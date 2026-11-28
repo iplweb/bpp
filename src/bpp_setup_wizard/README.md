@@ -90,6 +90,12 @@ middleware's repair path never sends existing installs back into the
 PBN step. If the admin leaves before answering, the middleware keeps
 redirecting them to the PBN step until they answer.
 
+Na produkcji odczyty `Uczelnia` idą przez cacheops, a `QuerySet.update()`
+nie unieważnia tego cache. Dlatego `PbnSetupView.zakoncz()` po zgaszeniu
+flagi woła `invalidate_model(Uczelnia)` — bez tego pominięty krok wracał.
+Testy mają cacheops wyłączony; ten przypadek sprawdza `test_cacheops.py`
+w osobnym procesie.
+
 `bpp_setup_wizard.urls` is included at `setup/step/` *before* the
 engine's `include`, so `PbnSetupView` (`pbn/`) and `DaneDemoView`
 (`dane_demo/`, plus `dane_demo/postep/`) shadow the generic
