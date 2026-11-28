@@ -619,7 +619,7 @@ request z gałęzi `bot/third-party-licenses`); lokalnie: `make third-party-lice
 | xtend | 2.2.0 | MIT |
 | xtend | 4.0.2 | MIT |
 
-## Składniki dołączone do repozytorium i obrazu (16)
+## Składniki dołączone do repozytorium i obrazu (15)
 
 | Nazwa | Wersja | Licencja |
 |---|---|---|
@@ -638,7 +638,6 @@ request z gałęzi `bot/third-party-licenses`); lokalnie: `make third-party-lice
 | Select2 Polish translation | 4.0.7 | MIT |
 | Simple JavaScript Inheritance (JQClass) |  | MIT |
 | Source Sans 3 (font, used as 'Source Sans Pro') | 3.052 | OFL-1.1 |
-| Test server background illustration (pch.vector / Freepik) |  | Freepik free licence (attribution required) |
 
 ## Składniki bez tekstu licencji w dystrybucji
 
