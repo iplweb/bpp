@@ -4,13 +4,13 @@
 
 ## Wspierane wersje
 
-Aktywnie wspierana jest najnowsza wersja z serii kalendarzowej (obecnie
-`202604.x`). Łaty bezpieczeństwa wydawane są wyłącznie dla wersji aktualnie
+Aktywnie wspierana jest wyłącznie najnowsza wydana wersja (numeracja
+kalendarzowa `RRRRMM.numer`). Łaty bezpieczeństwa wydawane są wyłącznie dla wersji aktualnie
 oznaczonej jako `latest` na Docker Hub (`iplweb/bpp_appserver:latest`).
 
 | Wersja            | Wsparcie bezpieczeństwa |
 | ----------------- | ----------------------- |
-| `202604.x` (latest) | Tak                   |
+| najnowsza (`latest`) | Tak                   |
 | starsze            | Nie — proszę zaktualizować |
 
 ## Zgłaszanie luk bezpieczeństwa
@@ -80,7 +80,7 @@ wpływają na bezpieczeństwo):
 
 ## Supported Versions
 
-Only the latest calendar release (`202604.x` series, tagged `latest` on
+Only the latest release (calendar versioning, `YYYYMM.number`, tagged `latest` on
 Docker Hub as `iplweb/bpp_appserver:latest`) receives security patches.
 
 ## Reporting a Vulnerability
