@@ -100,8 +100,15 @@ class GlobalNavigationAutocomplete(
         # zwykłe pola tekstowe bez sanityzacji — MUSZĄ być zescapowane, inaczej
         # <script> w nazwisku wykonuje się u każdego, kto wpisze frazę.
         if isinstance(result, Autor):
-            if result.aktualna_funkcja_id is not None:
-                return format_html("{}, {}", str(result), result.aktualna_funkcja.nazwa)
+            # Mantis 1311: funkcję pokazujemy tylko, gdy ma się wyświetlać
+            # za nazwiskiem — jak na stronie autora i jednostki.
+            funkcja = (
+                result.aktualna_funkcja
+                if result.aktualna_funkcja_id is not None
+                else None
+            )
+            if funkcja is not None and funkcja.pokazuj_za_nazwiskiem:
+                return format_html("{}, {}", str(result), funkcja.nazwa)
             return escape(str(result))
         elif isinstance(result, Rekord):
             # opis_bibliograficzny_cache jest budowany z pól sanityzowanych
