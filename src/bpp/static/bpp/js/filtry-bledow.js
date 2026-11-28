@@ -1,4 +1,7 @@
-// Filtr zgłoszeń dla frontendowego Rollbara (`checkIgnore`).
+// Filtr zgłoszeń błędów z przeglądarki — wspólny dla Rollbara (`checkIgnore`,
+// patrz rollbar.html) i Sentry/GlitchTip (`beforeSend`, patrz
+// bledy-przegladarki-entry.js). Reguła jest jedna, różni się tylko odczyt
+// ramek i opisu wyjątku z payloadu danego backendu.
 //
 // Odsiewamy dwie klasy zgłoszeń, z którymi NIC nie da się zrobić:
 //
@@ -25,7 +28,8 @@
 //
 // Ten plik jest ZWYKŁYM skryptem, nie modułem: rollbar.html ładuje go wcześnie
 // w <head>, a `type="module"` odroczyłby wykonanie i część błędów z czasu
-// ładowania strony uciekłaby przed inicjalizacją Rollbara.
+// ładowania strony uciekłaby przed inicjalizacją Rollbara. Do paczki Sentry
+// wchodzi importem dla efektu ubocznego.
 (function (root) {
     "use strict";
 
@@ -104,11 +108,19 @@
             return false;
         }
 
-        var sciezki = zbierzRamki(payload)
-            .map(function (ramka) {
-                return ramka && ramka.filename;
-            })
-            .filter(czyUzytecznaSciezka);
+        var sciezki = zbierzRamki(payload).map(function (ramka) {
+            return ramka && ramka.filename;
+        });
+        return czyPominacOpis(
+            sciezki,
+            czyPustyOpis(opisWyjatku(body)),
+            origin,
+        );
+    }
+
+    // Wspólna reguła obu backendów.
+    function czyPominacOpis(wszystkieSciezki, pustyOpis, origin) {
+        var sciezki = wszystkieSciezki.filter(czyUzytecznaSciezka);
 
         if (sciezki.length) {
             var mamyNaszaRamke = sciezki.some(function (sciezka) {
@@ -126,11 +138,60 @@
         // (obce bez CORS dostają gołe "Script error."), więc konkretny
         // komunikat sugeruje, że któryś z NASZYCH statyków się nie parsuje —
         // czyli realną regresję kompatybilności, a nie szum.
-        return czyPustyOpis(opisWyjatku(body));
+        return pustyOpis;
     }
 
-    root.bppRollbarFilters = {
+    // --- Sentry / GlitchTip -------------------------------------------------
+
+    // Gdy window.onerror nie poda lokalizacji, SDK Sentry dokleja ramkę
+    // z adresem BIEŻĄCEJ STRONY i bez numeru linii. To nie jest lokalizacja
+    // błędu — bez tego wyjątku każde takie zgłoszenie wyglądałoby na nasze.
+    // Prawdziwy błąd skryptu inline ma numer linii i zostaje.
+    function czyRamkaZastepcza(ramka, href) {
+        return !ramka.lineno && !!href && ramka.filename === href;
+    }
+
+    // Odpowiednik Rollbarowego "(unknown)" / "{}": SDK Sentry opisuje gołe
+    // zdarzenie (nie Error) tekstem "Event `Event` (type=error) captured as …".
+    function czyPustyOpisSentry(wyjatek) {
+        if (!wyjatek) {
+            return false;
+        }
+        return (
+            czyPustyOpis({ class: wyjatek.type, message: wyjatek.value }) ||
+            (wyjatek.type === "Event" &&
+                /^Event `Event` \(type=error\) captured as /.test(
+                    wyjatek.value || "",
+                ))
+        );
+    }
+
+    function czyPominacSentry(event, origin, href) {
+        var wyjatki = event && event.exception && event.exception.values;
+        // Brak wyjątku = komunikat wysłany świadomie (captureMessage).
+        if (!Array.isArray(wyjatki) || !wyjatki.length || !origin) {
+            return false;
+        }
+
+        var sciezki = [];
+        wyjatki.forEach(function (wyjatek) {
+            var ramki = wyjatek && wyjatek.stacktrace && wyjatek.stacktrace.frames;
+            (Array.isArray(ramki) ? ramki : []).forEach(function (ramka) {
+                if (ramka && !czyRamkaZastepcza(ramka, href)) {
+                    sciezki.push(ramka.filename);
+                }
+            });
+        });
+        return czyPominacOpis(
+            sciezki,
+            wyjatki.every(czyPustyOpisSentry),
+            origin,
+        );
+    }
+
+    root.bppFiltryBledow = {
         czyPominac: czyPominac,
+        czyPominacSentry: czyPominacSentry,
         czyUzytecznaSciezka: czyUzytecznaSciezka,
     };
 })(typeof window !== "undefined" ? window : this);

@@ -203,6 +203,9 @@ env = environ.Env(
     # Pusty DSN = Sentry wyłączony (zachowanie jak przed jego dodaniem).
     #
     SENTRY_DSN=(str, ""),
+    # DSN dla błędów z PRZEGLĄDARKI — publiczny (widać go w HTML), dlatego
+    # osobny i nigdy nie brany z SENTRY_DSN. Pusty = nic się nie ładuje.
+    SENTRY_CLIENT_DSN=(str, ""),
     # Pusty = to samo środowisko, które dostaje Rollbar
     # (development / production / staging).
     SENTRY_ENVIRONMENT=(str, ""),
@@ -367,6 +370,7 @@ TEMPLATES = [
                 "bpp.context_processors.global_nav.user",
                 "bpp.context_processors.google_analytics.google_analytics",
                 "bpp.context_processors.rollbar.rollbar_client",
+                "bpp.context_processors.sentry.sentry_client",
                 "bpp.context_processors.pbn_token_aktualny.pbn_token_aktualny",
                 "bpp.context_processors.microsoft_auth.microsoft_auth_status",
                 "bpp.context_processors.orcid.orcid_auth_status",
@@ -2063,6 +2067,7 @@ ROLLBAR = {
 # bpp.zglaszanie_bledow do każdego skonfigurowanego.
 #
 SENTRY_DSN = env("SENTRY_DSN")
+SENTRY_CLIENT_DSN = env("SENTRY_CLIENT_DSN")
 # production.py przelicza to ponownie po ustawieniu środowiska Rollbara.
 SENTRY_ENVIRONMENT = env("SENTRY_ENVIRONMENT") or ROLLBAR["environment"]
 SENTRY_TRACES_SAMPLE_RATE = env("SENTRY_TRACES_SAMPLE_RATE")

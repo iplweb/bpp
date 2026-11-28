@@ -3,6 +3,7 @@
     "version": "v202611.1409",
     "license": "MIT",
     "devDependencies": {
+        "@sentry/browser": "11.12.0",
         "esbuild": "^0.28.1",
         "grunt": "^1.6.1",
         "grunt-concurrent": "^3.0.0",
