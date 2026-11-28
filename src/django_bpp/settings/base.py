@@ -274,6 +274,19 @@ USE_TZ = True
 # nowe_raporty.docx_export._convert_using_html2docx_service.
 HTML2DOCX_URL = env("DJANGO_BPP_HTML2DOCX_URL", default=None)
 
+# Pliki licencji pokazywane na publicznej stronie /licencje/. W obrazach
+# Dockera leżą w /app (obok /app/src), w checkoucie deweloperskim w korzeniu
+# repozytorium — w obu przypadkach dwa poziomy nad BASE_DIR (src/django_bpp).
+# Brak pliku nie jest błędem: strona pokaże wtedy krótką informację.
+_KORZEN_REPO = os.path.abspath(os.path.join(BASE_DIR, "..", ".."))
+BPP_LICENSE_PATH = env(
+    "DJANGO_BPP_LICENSE_PATH", default=os.path.join(_KORZEN_REPO, "LICENSE")
+)
+BPP_THIRD_PARTY_LICENSES_PATH = env(
+    "DJANGO_BPP_THIRD_PARTY_LICENSES_PATH",
+    default=os.path.join(_KORZEN_REPO, "THIRD_PARTY_LICENSES.txt"),
+)
+
 # Django 5.0 transitional; stanie się domyślne w 6.0. Wycisza
 # RemovedInDjango60Warning z forms.URLField dla URL-i bez schematu.
 FORMS_URLFIELD_ASSUME_HTTPS = True
@@ -433,6 +446,8 @@ FIRST_RUN_WIZARD_SKIP_PREFIXES = (
     # Endpointy dev-only django-dev-helpers (/__autologin__/, /__dev_reload__/)
     # — autologin jest z definicji anonimowy, nie może trafić na logowanie.
     "/__",
+    # Licencje oprogramowania — publiczne także przed konfiguracją.
+    "/licencje/",
 )
 
 INTERNAL_IPS = ("127.0.0.1",)

@@ -12,6 +12,8 @@
                 <a href="{% url "bpp:browse_deklaracja_dostepnosci" %}">deklaracja dostępności</a> |
             {% endif %}
 
+            <a href="{% url "licencje" %}">licencje</a> |
+
             {% if not request.user.is_anonymous %}
                 zalogowany/a jako {{ request.user.username }} -
             {% endif %}
