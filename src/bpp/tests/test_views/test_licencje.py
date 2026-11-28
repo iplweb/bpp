@@ -151,10 +151,14 @@ def test_licencje_bez_pliku_licencji_bpp(client, brak_spisu, tmp_path, settings)
 
 
 @pytest.mark.django_db
-def test_licencje_pokazuje_licencje_bpp_z_repozytorium(client, brak_spisu):
+def test_licencje_pokazuje_licencje_bpp(client, brak_spisu, tmp_path, settings):
+    plik = tmp_path / "LICENSE"
+    plik.write_text("Licencja MIT dla oprogramowania <BPP>\n", encoding="utf-8")
+    settings.BPP_LICENSE_PATH = str(plik)
+
     res = client.get(reverse("licencje"))
 
-    assert "Licencja MIT dla oprogramowania" in res.content.decode()
+    assert "Licencja MIT dla oprogramowania &lt;BPP&gt;" in res.content.decode()
 
 
 @pytest.mark.django_db
