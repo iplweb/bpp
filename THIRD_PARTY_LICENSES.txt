@@ -22,8 +22,8 @@ Summary
 -------
   Python packages (/app/.venv): 279
   JavaScript/CSS packages from npm (in /app/staticroot.baked): 314
-  Components bundled in the BPP repository or copied into the image: 16
-  Distinct licence texts: 588
+  Components bundled in the BPP repository or copied into the image: 15
+  Distinct licence texts: 587
   Components without a licence text: 17
 
 
@@ -1108,9 +1108,6 @@ Components bundled in the BPP repository or copied into the image
 * Source Sans 3 (font, used as 'Source Sans Pro') 3.052 -- OFL-1.1 -- texts: #587, #579
     https://github.com/adobe-fonts/source-sans
     Files: src/bpp/static/bpp/fonts/source-sans-pro/
-* Test server background illustration (pch.vector / Freepik) -- Freepik free licence (attribution required) -- texts: #588
-    http://www.freepik.com
-    Files: src/bpp/static/bpp/images/test_server_background.jpg
 
 Components without a licence text in their distribution
 ========================================================
@@ -37493,33 +37490,3 @@ Applies to:
 ------------------------------------------------------------------------------
 
 © 2023 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
-
-------------------------------------------------------------------------------
-#588
-Applies to:
-  - Test server background illustration (pch.vector / Freepik) [bundled] (licenses/texts/freepik-pch-vector.txt)
-------------------------------------------------------------------------------
-
-"Tiny people testing quality assurance in software" illustration
-Designed by pch.vector / Freepik (http://www.freepik.com)
-
-This image is used under the Freepik free licence, which requires
-attribution: "Designed by pch.vector / Freepik".
-
-You are free to use this image:
-- For both personal and commercial projects and to modify it.
-- In a website or presentation template or application or as part of your design.
-
-You are not allowed to:
-- Sub-license, resell or rent it.
-- Include it in any online or offline archive or database.
-
-The full terms of the license are described in section 7 of the Freepik
-terms of use, available online in the following link:
-  http://www.freepik.com/terms_of_use
-
-The terms described in the above link have precedence over the terms
-described in the present document. In case of disagreement, the Freepik
-Terms of Use will prevail.
-
-This image is NOT covered by the MIT License of BPP.

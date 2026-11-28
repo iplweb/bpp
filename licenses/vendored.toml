@@ -143,10 +143,3 @@ license = "Royalty-free licence (The Noun Project)"
 url = "https://thenounproject.com"
 files = ["src/bpp/static/bpp/svg/"]
 texts = ["texts/noun-project-icons.txt"]
-
-[[component]]
-name = "Test server background illustration (pch.vector / Freepik)"
-license = "Freepik free licence (attribution required)"
-url = "http://www.freepik.com"
-files = ["src/bpp/static/bpp/images/test_server_background.jpg"]
-texts = ["texts/freepik-pch-vector.txt"]
