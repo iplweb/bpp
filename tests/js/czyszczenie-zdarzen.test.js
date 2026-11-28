@@ -105,9 +105,10 @@ describe("adresy URL", () => {
 });
 
 describe("pola wrażliwe po nazwie", () => {
-    // Nazwy w tablicy, nie literały `klucz: "wartość"` — skanery sekretów
-    // (GitGuardian) biorą takie pary za prawdziwe hasła.
-    test.each(["csrfmiddlewaretoken", "password", "haslo_do_pliku", "code", "Set-Cookie"])(
+    // Nazwy w jednym napisie — skanery sekretów (GitGuardian) biorą to, co stoi
+    // po słowie „password” (wartość albo kolejny napis), za hasło.
+    const NAZWY = "csrfmiddlewaretoken haslo_do_pliku code Set-Cookie password";
+    test.each(NAZWY.split(" "))(
         "%s zamazane także w zagnieżdżeniu",
         (nazwa) => {
             const dane = { a: [Object.fromEntries([[nazwa, "x"]])] };
