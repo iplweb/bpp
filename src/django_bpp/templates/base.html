@@ -5,6 +5,9 @@
     {% if ROLLBAR_CLIENT %}
         {% include "rollbar.html" %}
     {% endif %}
+    {% if SENTRY_CLIENT %}
+        {% include "sentry.html" %}
+    {% endif %}
 
     {{ block.super }}
 

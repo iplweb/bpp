@@ -1,21 +1,21 @@
 // @vitest-environment jsdom
 //
-// Filtr `checkIgnore` dla frontendowego Rollbara: odsiewa zgłoszenia, na
+// Filtr błędów z przeglądarki (Rollbar `checkIgnore`, Sentry `beforeSend`): odsiewa zgłoszenia, na
 // których nie da się nic zrobić — błędy z obcych skryptów (widget dostępności
 // UserWay na CDN) oraz zdarzenia bez użytecznego stack trace'u.
 //
-// rollbar-filters.js jest ZWYKŁYM skryptem (nie modułem), bo rollbar.html
+// filtry-bledow.js jest ZWYKŁYM skryptem (nie modułem), bo rollbar.html
 // ładuje go wcześnie w <head> — `type="module"` odroczyłoby wykonanie i część
 // błędów z czasu ładowania strony uciekłaby przed inicjalizacją. Dlatego
 // ładujemy go tu dla efektu ubocznego i czytamy z `window`, tak samo jak
 // robi to djangoql-locate.test.js.
 import { describe, test, expect, beforeAll } from "vitest";
 
-let czyPominac;
+let czyPominac, czyPominacSentry;
 
 beforeAll(async () => {
-    await import("../../src/bpp/static/bpp/js/rollbar-filters.js");
-    ({ czyPominac } = window.bppRollbarFilters);
+    await import("../../src/bpp/static/bpp/js/filtry-bledow.js");
+    ({ czyPominac, czyPominacSentry } = window.bppFiltryBledow);
 });
 
 const ORIGIN = "https://bpp.piwet.pulawy.pl";
@@ -182,5 +182,66 @@ describe("odporność filtra", () => {
     test("host podszywający się pod nasz nie uchodzi za nasz", () => {
         const p = payloadZRamkami([`${ORIGIN}.evil.example/x.js`]);
         expect(czyPominac(p, ORIGIN)).toBe(true);
+    });
+});
+
+describe("ta sama reguła dla zdarzeń Sentry/GlitchTip", () => {
+    const HREF = `${ORIGIN}/bpp/szukaj/?q=x`;
+
+    function zdarzenie(frames, exc = { type: "TypeError", value: "x" }) {
+        return { exception: { values: [{ ...exc, stacktrace: { frames } }] } };
+    }
+
+    test("nasza ramka (także obok obcej) → raportuj", () => {
+        const e = zdarzenie([
+            { filename: "https://cdn.userway.org/w.js", lineno: 1 },
+            { filename: `${ORIGIN}/static/bpp/js/core.js`, lineno: 5 },
+        ]);
+        expect(czyPominacSentry(e, ORIGIN, HREF)).toBe(false);
+    });
+
+    test("wyłącznie obcy skrypt → pomiń", () => {
+        const e = zdarzenie([{ filename: "https://cdn.userway.org/w.js", lineno: 1 }]);
+        expect(czyPominacSentry(e, ORIGIN, HREF)).toBe(true);
+    });
+
+    test("gołe zdarzenie z ramką zastępczą SDK → pomiń", () => {
+        const e = zdarzenie([{ filename: HREF }], {
+            type: "Event",
+            value: "Event `Event` (type=error) captured as exception",
+        });
+        expect(czyPominacSentry(e, ORIGIN, HREF)).toBe(true);
+    });
+
+    test("konkretny wyjątek bez lokalizacji → raportuj", () => {
+        const e = zdarzenie([{ filename: HREF }], {
+            type: "SyntaxError",
+            value: "Unexpected token =",
+        });
+        expect(czyPominacSentry(e, ORIGIN, HREF)).toBe(false);
+    });
+
+    test("błąd skryptu inline (adres strony, ale z numerem linii) → raportuj", () => {
+        const e = zdarzenie([{ filename: HREF, lineno: 12 }]);
+        expect(czyPominacSentry(e, ORIGIN, HREF)).toBe(false);
+    });
+
+    test("captureMessage i nieznany kształt → raportuj", () => {
+        expect(czyPominacSentry({ message: "coś" }, ORIGIN, HREF)).toBe(false);
+        expect(czyPominacSentry({}, ORIGIN, HREF)).toBe(false);
+        expect(czyPominacSentry(null, ORIGIN, HREF)).toBe(false);
+        expect(czyPominacSentry(zdarzenie([]), undefined, HREF)).toBe(false);
+    });
+
+    test("mieszany łańcuch wyjątków: choć jedna nasza ramka → raportuj", () => {
+        const e = {
+            exception: {
+                values: [
+                    { type: "A", stacktrace: { frames: [{ filename: "https://x.example/a.js" }] } },
+                    { type: "B", stacktrace: { frames: [{ filename: "/static/a.js" }] } },
+                ],
+            },
+        };
+        expect(czyPominacSentry(e, ORIGIN, HREF)).toBe(false);
     });
 });

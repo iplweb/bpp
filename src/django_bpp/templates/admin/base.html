@@ -3,6 +3,10 @@
 <head>
     <title>{% if DJANGO_BPP_ENABLE_TEST_CONFIGURATION %}** SERWER TESTOWY ** {% endif %}{% block title %}{% endblock %}</title>
     <meta charset="utf-8"/>
+    {# Przed resztą skryptów, żeby łapać też błędy z ładowania strony. #}
+    {% if SENTRY_CLIENT %}
+        {% include "sentry.html" %}
+    {% endif %}
     {% block blockbots %}
         <meta name="robots" content="NONE,NOARCHIVE"/>{% endblock %}
     <!-- STYLESHEETS -->
