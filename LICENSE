@@ -21,6 +21,17 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
+Składniki zewnętrzne dołączone do BPP (pakiety Pythona i npm, fonty, ikony,
+skopiowane biblioteki JS/CSS) są rozpowszechniane na własnych licencjach;
+ich noty o prawach autorskich i teksty licencji zawiera plik
+THIRD_PARTY_LICENSES.txt (w obrazach Dockera BPP: /app/THIRD_PARTY_LICENSES.txt).
+
+Third-party components bundled with BPP (Python and npm packages, fonts,
+icons, copied JS/CSS libraries) are distributed under their own licences;
+their copyright notices and licence texts are in THIRD_PARTY_LICENSES.txt
+(in BPP Docker images: /app/THIRD_PARTY_LICENSES.txt).
+
+
 Includes software from:
 
 https://github.com/mvasilkov/django-yarn/
@@ -79,7 +90,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ----------------------------------------------------------------------------
 
-/src/bpp/static/bpp/images/10172.jpg
+src/bpp/static/bpp/images/test_server_background.jpg (Freepik image 10172)
 
 IMPORTANT NOTICE: This license only applies if you downloaded this content as
 an unsubscribed user. If you are a premium user (ie, you pay a subscription)
