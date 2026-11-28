@@ -1,0 +1,110 @@
+name: Third-party licenses
+
+# Regenerates THIRD_PARTY_LICENSES.txt and the docs page
+# docs/o-projekcie/licencje-zewnetrzne.md (bin/third-party-licenses.py)
+# from uv.lock, package.json/yarn.lock and licenses/vendored.toml.
+#
+# Runs weekly and on demand. When the output changed, it pushes the branch
+# `bot/third-party-licenses` (always rebuilt from dev) and opens a pull
+# request into dev, or updates the one that is already open. Nothing is
+# committed to dev directly: a person reviews and merges the PR.
+#
+# The Docker images do not depend on this workflow: docker/bpp_base/Dockerfile
+# runs the same generator in the `builder` stage, so /app/THIRD_PARTY_LICENSES.txt
+# in an image always matches that image. This workflow keeps the copy in the
+# repository and in the documentation current.
+#
+# Note: pull requests opened with GITHUB_TOKEN do not trigger other workflows
+# (GitHub rule). Close and reopen the PR, or push to the branch, to run CI.
+
+on:
+  schedule:
+    # Monday 05:00 UTC, before dependency-audit.yml (06:00).
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: third-party-licenses
+  cancel-in-progress: true
+
+env:
+  BRANCH: bot/third-party-licenses
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout dev
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: dev
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          # Pin as in tests.yml (job `lock-check`).
+          version: "0.13.5"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+
+      - name: Install system build deps
+        # Some wheels are built from source (python-ldap, pycairo, ...);
+        # same package list as the Docker images and tests.yml.
+        run: |
+          sudo apt-get update
+          xargs -a docker/bpp_base/build.txt sudo apt-get install -y
+
+      - name: Install production Python deps
+        # Same set as the `builder` stage of docker/bpp_base/Dockerfile.
+        run: uv sync --frozen --no-dev --no-install-project --extra ldap --extra office365
+
+      - name: Install npm deps
+        # Same flags as the `builder` stage (devDependencies are needed:
+        # rollbar and sass end up in the static files).
+        run: npx --yes yarn@1 install --frozen-lockfile --ignore-optional --non-interactive
+
+      - name: Generate
+        run: |
+          uv run --no-sync python bin/third-party-licenses.py \
+            --docs docs/o-projekcie/licencje-zewnetrzne.md
+
+      - name: Open or update the pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          FILES="THIRD_PARTY_LICENSES.txt docs/o-projekcie/licencje-zewnetrzne.md"
+          if git diff --quiet -- $FILES; then
+            echo "No licence changes"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add $FILES
+          git commit -m "chore(licenses): refresh third-party licences"
+          git push --force \
+            "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+            "HEAD:refs/heads/$BRANCH"
+          if gh pr list --head "$BRANCH" --base dev --state open --json number \
+              --jq '.[0].number' | grep -q .; then
+            echo "Pull request already open, branch updated"
+          else
+            gh pr create --base dev --head "$BRANCH" \
+              --title "chore(licenses): odświeżenie licencji składników zewnętrznych" \
+              --body "Automatyczne odświeżenie THIRD_PARTY_LICENSES.txt i strony docs/o-projekcie/licencje-zewnetrzne.md (workflow third-party-licenses.yml). Sprawdź listę braków na końcu strony docs."
+          fi
