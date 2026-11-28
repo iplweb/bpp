@@ -411,6 +411,13 @@ def test_worker_po_bledzie_sprzata_i_zapisuje_stan(pusta_baza, monkeypatch):
         raise RuntimeError("awaria generatora")
 
     monkeypatch.setattr(dane_demo, "_uruchom_generator", zepsuty_generator)
+    # This test is about the cleanup after a generator failure, not about the dictionaries: an earlier
+    # transactional test in the same CI shard may have flushed the ones the migrations create.
+    # (generuj_dane_demo imports both inside the function, so they are patched where they live)
+    monkeypatch.setattr(
+        "bpp.demo_data.default_dyscypliny.seed_default_dyscypliny", lambda stdout: None
+    )
+    monkeypatch.setattr("bpp.demo_data.preflight.check_required", lambda: [])
     op = _operacja(pusta_baza)
     with pytest.raises(RuntimeError, match="awaria generatora"):
         dane_demo.generuj_dane_demo(op, mock.Mock())
