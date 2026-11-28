@@ -168,7 +168,7 @@ def test_kreator_drugie_zgloszenie_odrzucone(
 
     _zrob_submit_calego_formularza(webtest_app, django_capture_on_commit_callbacks)
     assert Zgloszenie_Publikacji.objects.count() == 1
-    assert len(mail.outbox) == 1
+    assert len(_do_zespolu()) == 1
 
     page = _do_kroku2(webtest_app)
     page.forms[0]["2-tytul_oryginalny"] = "Drugie"
@@ -181,7 +181,7 @@ def test_kreator_drugie_zgloszenie_odrzucone(
     assert "Przekroczono limit zgłoszeń" in resp.text
     assert "2-tytul_oryginalny" in resp.text  # nadal krok 2
     assert Zgloszenie_Publikacji.objects.count() == 1
-    assert len(mail.outbox) == 1
+    assert len(_do_zespolu()) == 1
 
 
 @pytest.mark.django_db
@@ -325,8 +325,14 @@ def test_temat_maila_przyciety(
         django_capture_on_commit_callbacks,
         tytul_oryginalny="Długi tytuł " * 15,
     )
-    assert len(mail.outbox) == 1
-    temat = mail.outbox[0].subject
+    assert len(_do_zespolu()) == 1
+    temat = _do_zespolu()[0].subject
     assert "\n" not in temat and "\r" not in temat
     assert len(temat) < 200
     assert "…" in temat
+
+
+def _do_zespolu():
+    """Maile do obsługi zgłoszeń, bez potwierdzenia dla zgłaszającego
+    (Mantis 1288)."""
+    return [m for m in mail.outbox if m.to == ["zespol@example.com"]]

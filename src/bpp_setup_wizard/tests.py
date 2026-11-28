@@ -637,6 +637,15 @@ def test_niedokonczony_kreator_nie_przekierowuje_logowania_ani_healthchecku(
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize("path", ["/licencje/", "/licencje/THIRD_PARTY_LICENSES.txt"])
+def test_niedokonczony_kreator_nie_zaslania_licencji(admin_user, path):
+    # Licencje oprogramowania (#1196) są publiczne także przed konfiguracją.
+    Uczelnia.objects.all().delete()
+    response = Client().get(path)
+    assert response.status_code != 302, response.get("Location")
+
+
+@pytest.mark.django_db
 @pytest.mark.parametrize(
     "haslo",
     [
