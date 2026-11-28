@@ -29,7 +29,7 @@ function atrapaTransportu(options) {
 beforeEach(() => {
     wyslane = [];
     window.history.pushState({}, "", "/szukaj/?q=Kowalski");
-    document.cookie = "sessionid=ciasteczko-tajne";
+    document.cookie = "przyklad=ciasteczko-tajne";
     init({ ...opcje(KONFIG), transport: atrapaTransportu });
 });
 

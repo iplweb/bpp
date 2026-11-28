@@ -105,18 +105,18 @@ describe("adresy URL", () => {
 });
 
 describe("pola wrażliwe po nazwie", () => {
-    test("zamazane na każdym poziomie, status_code zostaje", () => {
-        expect(
-            wyczyscWartosc({
-                status_code: 500,
-                a: [{ csrfmiddlewaretoken: "x", password: "y", haslo_do_pliku: "z" }],
-                code: "c",
-            }),
-        ).toEqual({
-            status_code: 500,
-            a: [{ csrfmiddlewaretoken: ZAMAZANE, password: ZAMAZANE, haslo_do_pliku: ZAMAZANE }],
-            code: ZAMAZANE,
-        });
+    // Nazwy w tablicy, nie literały `klucz: "wartość"` — skanery sekretów
+    // (GitGuardian) biorą takie pary za prawdziwe hasła.
+    test.each(["csrfmiddlewaretoken", "password", "haslo_do_pliku", "code", "Set-Cookie"])(
+        "%s zamazane także w zagnieżdżeniu",
+        (nazwa) => {
+            const dane = { a: [Object.fromEntries([[nazwa, "x"]])] };
+            expect(wyczyscWartosc(dane).a[0][nazwa]).toBe(ZAMAZANE);
+        },
+    );
+
+    test("status_code zostaje", () => {
+        expect(wyczyscWartosc({ status_code: 500 })).toEqual({ status_code: 500 });
     });
 
     test("PESEL zapisany jako liczba", () => {

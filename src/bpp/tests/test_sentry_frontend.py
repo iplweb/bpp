@@ -124,7 +124,9 @@ def test_csp_dopuszcza_host_glitchtip_tylko_w_connect_src():
         SENTRY_CLIENT_DSN=DSN, BPP_CSP_POLICY="", BPP_CSP_REPORT_URI=""
     ):
         polityka = zbuduj_polityke()
-    assert "https://glitchtip.example.com" in _dyrektywa(polityka, "connect-src")
+    # split(): porównanie całego źródła, nie fragmentu napisu
+    zrodla = _dyrektywa(polityka, "connect-src").split()
+    assert zrodla.count("https://glitchtip.example.com") == 1
     assert polityka.count("glitchtip.example.com") == 1
     assert "klucz" not in polityka
 
