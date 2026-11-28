@@ -58,9 +58,10 @@ EXTRAS_PRODUKCYJNE = ("ldap", "office365")
 PYTHON_NIE_W_OBRAZIE = frozenset({"matplotlib", "contourpy", "kiwisolver", "cycler"})
 
 # devDependencies z package.json, których pliki mimo to trafiają do
-# plików statycznych: rollbar (Gruntfile: copyRollbar) i sass (Dart Sass
-# zbundlowany do konfiguratora wyglądu, sass-przegladarka-entry.js).
-NPM_DEV_DOSTARCZANE = ("rollbar", "sass")
+# plików statycznych: rollbar (Gruntfile: copyRollbar), sass (Dart Sass
+# zbundlowany do konfiguratora wyglądu, sass-przegladarka-entry.js)
+# i @sentry/browser (bledy-przegladarki-entry.js).
+NPM_DEV_DOSTARCZANE = ("@sentry/browser", "rollbar", "sass")
 
 # Nazwy plików z licencją / notą o prawach autorskich.
 _PLIK_LICENCJI = re.compile(

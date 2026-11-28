@@ -1,0 +1,7 @@
+{% load static %}
+{# Błędy z przeglądarki → Sentry/GlitchTip (SENTRY_CLIENT_DSN). #}
+{# Ładowane wcześnie w <head> i synchronicznie, jak rollbar.html, by łapać #}
+{# też błędy z czasu ładowania strony. Biblioteka lokalnie ze static (nie CDN). #}
+{# Konfiguracja musi stać PRZED skryptem — czyta ją on od razu przy starcie. #}
+{{ SENTRY_CLIENT|json_script:"bpp-bledy-przegladarki" }}
+<script src="{% static 'bpp/js/dist/bledy-przegladarki.js' %}"></script>
