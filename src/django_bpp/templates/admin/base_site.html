@@ -9,6 +9,8 @@
 {% endblock %}
 
 {% block extrahead %}
+    {# Zagnieżdżony blok — admin/login.html pomija extrahead z grappelli, a ten zachowuje. #}
+    {% block extrahead_base_site %}
     {{ global_nav_form.media }}
 
     <!-- HTMX for AJAX functionality -->
@@ -46,6 +48,7 @@
             window.addEventListener('load', showPage);
         })();
     </script>
+    {% endblock %}
 {% endblock %}
 
 {% block nav-global %}
