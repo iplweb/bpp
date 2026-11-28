@@ -24,7 +24,7 @@ Preferowany kanał zgłoszenia (oba są prywatne):
    [zakładki Security tego repozytorium](https://github.com/iplweb/bpp/security/advisories/new)
    i wybierz „Report a vulnerability". To najszybsza ścieżka — utrzymanie
    dostaje powiadomienie natychmiast.
-2. **E-mail** — `security@iplweb.pl` (jeśli nie masz konta GitHub lub
+2. **E-mail** — `m@iplweb.pl` (jeśli nie masz konta GitHub lub
    wolisz e-mail).
 
 W zgłoszeniu opisz proszę:
@@ -91,7 +91,7 @@ these private channels:
 1. **GitHub Security Advisory** — preferred. Go to
    [Security tab](https://github.com/iplweb/bpp/security/advisories/new) →
    "Report a vulnerability".
-2. **Email** — `security@iplweb.pl`.
+2. **Email** — `m@iplweb.pl`.
 
 Please include reproduction steps, impact, BPP version, and any PoC/logs.
 
