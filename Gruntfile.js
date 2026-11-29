@@ -398,6 +398,18 @@ module.exports = function (grunt) {
                     "autocomplete DAL bylby zepsuty. Sprawdz wzorzec sed " +
                     "w Gruntfile (patchBundle).' >&2; exit 1; }; }"
             },
+            // Błędy z przeglądarki → Sentry/GlitchTip. @sentry/browser nie
+            // publikuje gotowej paczki w npm, więc składamy własną: tylko
+            // potrzebne integracje, bez session replay i śledzenia wydajności.
+            // Ładowana w <head> tylko przy ustawionym SENTRY_CLIENT_DSN.
+            // Nazwa celowo bez „sentry” — blokery reklam tną takie adresy.
+            esbuildBledyPrzegladarki: {
+                command: 'npx esbuild ' +
+                         'src/bpp/static/bpp/js/bledy-przegladarki-entry.js ' +
+                         '--bundle --minify --format=iife --platform=browser ' +
+                         '--target=es2018 ' +
+                         '--outfile=src/bpp/static/bpp/js/dist/bledy-przegladarki.js'
+            },
             copyRollbar: {
                 command: 'mkdir -p src/bpp/static/rollbar && ' +
                          'cp node_modules/rollbar/dist/rollbar.umd.min.js ' +
@@ -504,6 +516,7 @@ module.exports = function (grunt) {
         'shell:esbuildCytoscape',
         'shell:esbuildThree',
         'shell:esbuildSass',
+        'shell:esbuildBledyPrzegladarki',
         'motywyZrodla',
         'shell:patchBundle',
         'shell:copyRollbar',
@@ -520,6 +533,7 @@ module.exports = function (grunt) {
         'shell:esbuildCytoscape',
         'shell:esbuildThree',
         'shell:esbuildSass',
+        'shell:esbuildBledyPrzegladarki',
         'motywyZrodla',
         'shell:patchBundle',
         'shell:copyRollbar'

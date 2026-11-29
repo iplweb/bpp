@@ -8,7 +8,7 @@ from django.shortcuts import get_object_or_404
 from django.template.context import RequestContext
 from django.template.response import TemplateResponse
 from django.urls import reverse
-from django.utils.functional import cached_property
+from django.utils.functional import SimpleLazyObject, cached_property
 from django.utils.http import content_disposition_header, urlencode
 from django.views.generic import FormView, TemplateView
 from django.views.generic.detail import DetailView
@@ -19,11 +19,13 @@ from formdefaults.helpers import FormDefaultsMixin
 
 from bpp.const import GR_RAPORTY_WYSWIETLANIE
 from bpp.models import Uczelnia
+from bpp.util.autor_spoza_uczelni import KOMUNIKAT_RAPORT_AUTORA_SPOZA_UCZELNI
 from bpp.views.mixins import UczelniaSettingRequiredMixin
 
 from .docx_export import as_docx
 from .forms import form_class_dla
 from .models import DefinicjaRaportu
+from .powrot import z_powrotem
 from .poziomy import POZIOMY
 from .query_backends import BladZapytaniaZrodlaDanych
 from .sortowanie import pola_dla
@@ -92,6 +94,30 @@ class BaseGenerujView(TemplateView):
         return kwargs
 
 
+# Górna granica kolumny ``integer`` w PostgreSQL (klucze główne modeli).
+MAKS_PK = 2147483647
+# Wyłącznie cyfry ASCII: ``str.isdigit()`` i ``\d`` przepuszczają też cyfry
+# Unicode („²" — ``int()`` rzuca ValueError; „١٢" — ``int()`` daje 12, czyli
+# prawdziwy rekord). 10 cyfr wystarcza na cały zakres ``integer``, a przy
+# okazji odcina ValueError z limitu długości konwersji ``int()`` (>4300 cyfr).
+PK_WZORZEC = re.compile(r"[0-9]{1,10}")
+
+
+def _pk_z_parametru(wartosc):
+    """Zwraca pk z ręcznie edytowalnego parametru URL albo ``None``.
+
+    ``None`` = brak wstępnego wyboru; dotyczy też liczby spoza zakresu
+    ``integer`` — taki pk nie może istnieć, więc nie pytamy bazy.
+    """
+    wartosc = wartosc.strip()
+    if not PK_WZORZEC.fullmatch(wartosc):
+        return None
+    pk = int(wartosc)
+    if pk > MAKS_PK:
+        return None
+    return pk
+
+
 class GenerujRaportBase(DetailView):
     template_name = "nowe_raporty/generuj.html"
 
@@ -121,6 +147,49 @@ class GenerujRaportBase(DetailView):
     def get_form_link_url(self):
         """URL do formularza raportu (breadcrumb). Generyczny widok nadpisuje."""
         return reverse(self.form_link)
+
+    def adres_powrotu(self):
+        """Adres bieżącego raportu (z parametrami formularza, bez eksportu)."""
+        params = self.request.GET.copy()
+        # Powrót ma pokazać raport na ekranie, a nie pobrać plik.
+        params.pop("_export", None)
+        if params:
+            return f"{self.request.path}?{params.urlencode()}"
+        return self.request.path
+
+    def zrodla_danych_do_edycji(self, report):
+        """Sekcje raportu z odnośnikami „edytuj źródło danych” (FD#448).
+
+        Tylko dla osób, które i tak mogą zmieniać źródła danych w module
+        redagowania. Odnośnik niesie adres raportu w parametrze ``powrot``
+        — po zapisaniu redaktor wraca do tego samego raportu.
+        """
+        user = self.request.user
+        if report is None or not (
+            user.is_staff and user.has_perm("flexible_reports.change_datasource")
+        ):
+            return []
+
+        powrot = self.adres_powrotu()
+        elementy = (
+            report.reportelement_set.filter(datasource__isnull=False)
+            .select_related("datasource")
+            .order_by("position")
+        )
+        return [
+            {
+                "sekcja": element.title,
+                "zrodlo": element.datasource,
+                "url": z_powrotem(
+                    reverse(
+                        "admin:flexible_reports_datasource_change",
+                        args=[element.datasource_id],
+                    ),
+                    powrot,
+                ),
+            }
+            for element in elementy
+        ]
 
     def get_context_data(self, **kwargs):
         report = self.get_report()
@@ -166,6 +235,11 @@ class GenerujRaportBase(DetailView):
                 report.set_order_by(*pola_sortowania)
 
         kwargs["report"] = report
+        # Leniwie: lista jest potrzebna tylko stronie HTML, eksport DOCX/XLSX
+        # nie płaci za nią zapytaniem.
+        kwargs["zrodla_danych"] = SimpleLazyObject(
+            lambda: self.zrodla_danych_do_edycji(report)
+        )
         kwargs["od_roku"] = self.kwargs["od_roku"]
         kwargs["do_roku"] = self.kwargs["do_roku"]
         kwargs["title"] = self.title
@@ -300,8 +374,11 @@ class RaportFormView(RaportDostepMixin, FormDefaultsMixin, FormView):
             # Szukamy w ``queryset``, nie w ``cfg.model`` — pk podrzucony w URL
             # spoza poziomu nie ma prawa przemycić obiektu, którego formularz
             # i tak by nie przyjął (ta sama zasada co w ``get_object``).
-            pk = self.request.GET.get("obiekt")
-            if pk:
+            # Tylko liczba: ``obiekt`` to ręcznie edytowalny parametr URL,
+            # a ``filter(pk="abc")`` rzuca ValueError (= 500). Śmieć traktujemy
+            # jak nieistniejący pk — formularz bez wstępnego wyboru.
+            pk = _pk_z_parametru(self.request.GET.get("obiekt", ""))
+            if pk is not None:
                 initial["obiekt"] = queryset.filter(pk=pk).first()
 
             if not initial.get("obiekt") and queryset.count() == 1:
@@ -339,7 +416,24 @@ class RaportGenerujView(RaportDostepMixin, GenerujRaportBase):
             # widoczne korzenie), nie z ``cfg.model`` — inaczej generujący URL
             # przyjąłby DOWOLNY pk Jednostki (walidacja jest tylko na polu
             # formularza, a bookmark celuje wprost w URL generowania).
-            return get_object_or_404(cfg.obiekt_queryset(), pk=self.kwargs["pk"])
+            pk = _pk_z_parametru(self.kwargs["pk"])
+            if pk is None:
+                # Wzorzec w urls.py przepuszcza 10 cyfr — powyżej zakresu
+                # ``integer`` rekord nie może istnieć.
+                raise Http404
+            obiekt = get_object_or_404(cfg.obiekt_queryset(), pk=pk)
+            if (
+                self.definicja.poziom == DefinicjaRaportu.POZIOM_AUTOR
+                and obiekt.jest_spoza_uczelni(
+                    Uczelnia.objects.get_for_request(self.request)
+                )
+            ):
+                # FD#640: wejście wprost z adresu (zakładka) — ta sama zasada
+                # co w formularzu: raportu dla autora spoza uczelni nie ma.
+                raise Http404(
+                    KOMUNIKAT_RAPORT_AUTORA_SPOZA_UCZELNI.format(autor=obiekt)
+                )
+            return obiekt
         return Uczelnia.objects.get_for_request(self.request)
 
     def get_base_queryset(self):

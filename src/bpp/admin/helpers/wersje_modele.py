@@ -111,6 +111,7 @@ MODELE_BEZ_HISTORII = {
     "deduplikator_autorow.logscalania": "log scalania autorów",
     "easyaudit.crudevent": "dziennik audytu",
     "easyaudit.loginevent": "dziennik audytu",
+    "historia_zmian.archiwalnyplik": "archiwum plików (tylko do odczytu)",
     "historia_zmian.zrodlozmiany": "sama historia zmian",
     "pbn_import.importinconsistency": "log importu z PBN",
     "pbn_import.importlog": "log importu z PBN",
@@ -122,6 +123,7 @@ MODELE_BEZ_HISTORII = {
     "rozbieznosci.rozbieznosclog": "log rozbieżności",
     # Wyniki zadań, obliczeń i skanów (odtwarzalne).
     "bpp.wersja_przeliczenia": "wynik przeliczenia",
+    "bpp_setup_wizard.generowaniedanychdemo": "zadanie w tle",
     "deduplikator_autorow.duplicatecandidate": "wynik skanu duplikatów",
     "deduplikator_autorow.duplicatescanrun": "wynik skanu duplikatów",
     "deduplikator_publikacji.publicationduplicatecandidate": "wynik skanu",

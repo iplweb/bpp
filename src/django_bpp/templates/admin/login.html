@@ -1,0 +1,20 @@
+{% extends "admin/login.html" %}
+{# Dziedziczy z grappelli: loader pomija przy extends plik, który już wczytał. #}
+{# Grappelli ustawia fokus przez $(window).load(fn) — w jQuery 3 tego zdarzenia #}
+{# nie ma i każde wejście na logowanie kończyło się wyjątkiem. Dlatego extrahead #}
+{# zastępujemy w całości, BEZ block.super; zawartość extrahead z base_site.html #}
+{# wraca przez zagnieżdżony blok extrahead_base_site. #}
+
+{% block extrahead %}
+    {% block extrahead_base_site %}{{ block.super }}{% endblock %}
+    <script type="text/javascript">
+        // Na window.load, nie DOMContentLoaded: do tego czasu strona bywa
+        // ukryta (anti-FOUC z base_site.html), a ukryte pole nie przyjmie fokusu.
+        window.addEventListener('load', function() {
+            // Nie zabieraj fokusu komuś, kto już zaczął wypełniać formularz.
+            if (!document.activeElement || document.activeElement === document.body) {
+                document.getElementById('id_username').focus();
+            }
+        });
+    </script>
+{% endblock %}

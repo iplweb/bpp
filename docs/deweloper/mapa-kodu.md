@@ -530,6 +530,7 @@ DJANGO_BPP_SECRET_KEY
 ROLLBAR_ACCESS_TOKEN (optional)         # Rollbar serwerowy (post_server_item) — sekretny
 ROLLBAR_CLIENT_ACCESS_TOKEN (optional)  # Rollbar front-end (post_client_item) — publiczny
 SENTRY_DSN (optional)                   # Sentry/GlitchTip serwerowy; pusty = wyłączony
+SENTRY_CLIENT_DSN (optional)            # Sentry/GlitchTip front-end — publiczny; pusty = wyłączony
 SENTRY_ENVIRONMENT (optional)           # domyślnie jak Rollbar (production/staging/…)
 SENTRY_TRACES_SAMPLE_RATE (optional)    # domyślnie 0 = bez śledzenia wydajności
 SENTRY_SEND_DEFAULT_PII (optional)      # domyślnie False
@@ -567,6 +568,7 @@ Rollbar).
 | Zmienna | Domyślnie | Znaczenie |
 |---|---|---|
 | `SENTRY_DSN` | (pusta) | DSN projektu w GlitchTip; pusty = Sentry wyłączony |
+| `SENTRY_CLIENT_DSN` | (pusta) | DSN dla błędów z przeglądarki; publiczny (w HTML), nigdy nie brany z `SENTRY_DSN`; pusty = nic się nie ładuje |
 | `SENTRY_ENVIRONMENT` | jak Rollbar | `development`, `production` albo `staging` (gdy `DJANGO_BPP_ENABLE_TEST_CONFIGURATION`) |
 | `SENTRY_TRACES_SAMPLE_RATE` | `0` | ułamek żądań do śledzenia wydajności; `0` = wyłączone |
 | `SENTRY_SEND_DEFAULT_PII` | `False` | czy wysyłać dane użytkownika, IP, ciasteczka |
@@ -582,7 +584,45 @@ Co łapie Sentry bez udziału kodu: nieobsłużone wyjątki widoków
 ERROR z loggerów z handlerem `sentry` w `LOGGING` (dziś: `denorm_queue`).
 Inicjalizacja i filtry: `src/bpp/sentry_config.py` — wyciszenia z
 `django_bpp.rollbar_filters` (np. `DJANGO_BPP_ROLLBAR_IGNORE_SMTP_AUTH_ERRORS`)
-obowiązują oba backendy. Front-end (Rollbar JS) na razie zostaje bez zmian.
+obowiązują oba backendy.
+
+Dane osobowe w zdarzeniach Sentry czyszczą dwie warstwy: `EventScrubber`
+z SDK (po nazwie klucza: hasła, tokeny, ciasteczka) i silnik Relay z Sentry
+(pakiet `sentry-relay`, w procesie, bez osobnej usługi) — po **wartości**:
+e-maile, adresy IP, PESEL, numery kont (także `PL61 1090 …` ze spacjami),
+karty, tokeny `Bearer`, hasła w URL-ach, klucze PEM. Działa też na zmiennych
+lokalnych ramek (`repr` obiektów), komunikatach wyjątków i breadcrumbs;
+kodu źródłowego ramek i ścieżek plików celowo nie rusza. Reguły:
+`KONFIGURACJA_PII` w `sentry_config.py`. Relay po cichu ignoruje nieznaną
+nazwę reguły, a błędny selektor wyłącza całe czyszczenie — każda reguła ma
+przypadek w `test_sentry_dane_osobowe.py` (tam też lista identyfikatorów,
+które muszą przejść nietknięte: ORCID, DOI, ISBN, ISSN, id PBN). Gdy Relay
+się wysypie, zdarzenie i tak idzie (oczyszczone samą warstwą 1) z tagiem
+`bpp_pii_relay=blad` — szukaj go w GlitchTipie po aktualizacji pakietu.
+
+#### Błędy z przeglądarki
+
+Front-end zgłasza błędy JavaScriptu do każdego skonfigurowanego backendu:
+Rollbara (`ROLLBAR_CLIENT_ACCESS_TOKEN`) i Sentry/GlitchTip
+(`SENTRY_CLIENT_DSN`). Skrypty wchodzą wcześnie w `<head>`: oba w `base.html`,
+a w panelu administracyjnym (`admin/base.html`) tylko Sentry/GlitchTip — Rollbar
+JS nigdy tam nie był ładowany.
+
+- `bledy-przegladarki-entry.js` → `dist/bledy-przegladarki.js` (Grunt:
+  `esbuildBledyPrzegladarki`; `@sentry/browser` z npm, bez CDN). Konfigurację
+  podaje context processor `bpp.context_processors.sentry` przez `json_script`.
+- `filtry-bledow.js` — wspólna reguła odsiewania szumu (obce skrypty,
+  zgłoszenia bez treści) dla obu backendów.
+- `czyszczenie-zdarzen.js` — dane osobowe. `sentry-relay` działa w procesie
+  serwera i zdarzeń z przeglądarki nie widzi, więc czyścimy w `beforeSend`:
+  wartości parametrów i fragmenty URL-i, tokeny w ścieżkach, ciasteczka, pola
+  wrażliwe po nazwie oraz e-maile, IP, PESEL, konta, karty i tokeny po wartości
+  (także w breadcrumbs). Gdy czyszczenie się wysypie, idzie zdarzenie okrojone do
+  typu wyjątku, z tagiem `bpp_pii=blad`. Zmieniając `KONFIGURACJA_PII`, zmień też
+  ten plik; testy: `tests/js/czyszczenie-zdarzen.test.js`.
+- SDK v11 **nie ma** `sendDefaultPii`, a `dataCollection` domyślnie zbiera
+  wszystko — wyłączamy je jawnie. Bez session replay, śledzenia wydajności,
+  sesji i breadcrumbs z konsoli.
 
 ---
 

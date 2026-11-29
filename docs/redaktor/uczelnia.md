@@ -35,6 +35,41 @@ rozwagę w edycji ustawień obiektu uczelnia.
     Inni użytkownicy edytujący rekord uczelni ich nie widzą, a zapis
     formularza nie zmienia tych ustawień.
 
+## Wydruki: marginesy, czcionka i orientacja raportu {#wydruki}
+
+Sekcja **„Wydruki”** formularza uczelni decyduje o tym, jak wyglądają
+wydruki stron serwisu — także plik PDF zapisany z okna drukowania
+przeglądarki („Zapisz jako PDF”).
+
+- **Margines górny / dolny / lewy / prawy wydruku** — marginesy kartki na
+  wszystkich wydrukach serwisu, domyślnie `2cm`. Wpisz liczbę z jednostką,
+  z kropką: np. `2cm`, `15mm`, `0.5cm` (zapis z przecinkiem, `0,5cm`, jest
+  przez przeglądarkę pomijany). Mniejszy margines to szerszy wiersz tekstu
+  na kartce. Wydruki sprzed września 2026 miały w praktyce margines
+  `0.5cm` — jeśli wolisz tamten wygląd, wpisz tę wartość we wszystkie
+  cztery pola. Te same marginesy trafiają do eksportu wyników wyszukiwania
+  do Worda.
+- **Wielkość czcionki wydruku wyników wyszukiwania (pt)** — wielkość tekstu
+  raportu z wyszukiwania (lista i tabela) na wydruku, domyślnie `9`
+  (tak drukował się raport przed wrześniem 2026). Dozwolone 6–16; mniejsza
+  czcionka mieści więcej tekstu w wierszu tabeli i zmniejsza liczbę stron.
+- **Orientacja kartki wydruku wyników wyszukiwania** —
+  „wybór w oknie drukowania” (domyślnie: orientację wybiera osoba drukująca),
+  „pionowa (portret)” albo „pozioma (pejzaż)”. Przy ustawieniu pionowym lub
+  poziomym przeglądarka drukuje raport w tej orientacji (niektóre, np.
+  Chrome, chowają wtedy wybór orientacji w oknie drukowania). Ustawienie jest
+  też domyślną orientacją eksportu do Worda — w menu „Eksport” zawsze można
+  wybrać „MS Word (portret)” albo „MS Word (pejzaż)”.
+
+!!! tip "Tabela drukuje się ciasno?"
+    Raport w formie tabeli ma kilka kolumn (IF, PK, charakter, typ), więc
+    przy wąskiej kartce opis pracy łamie się w wiele krótkich wierszy.
+    Najwięcej miejsca daje orientacja pozioma; pomaga też mniejsza czcionka
+    i mniejsze marginesy.
+
+Zmiany obowiązują od razu po zapisaniu formularza (odśwież stronę z wynikami
+przed drukowaniem).
+
 ## Integracja z Web Of Science
 
 Po rozwinięciu sekcji „Clarivate Analytics API” możemy uzupełnić nazwę
@@ -63,6 +98,14 @@ W systemie BPP powinna znajdować się jedna i wyłącznie jedna *Obca jednostka
 
 Jest to taka jednostka, do której trafiają autorzy, którzy afiliują na jednostkę nie będącą w strukturach uczelni.
 
+Autor przypisany wyłącznie do *Obcej jednostki* jest w publicznej części
+serwisu traktowany jako **autor spoza uczelni**: zamiast pełnej strony autora
+widać prostą stronę informacyjną z listą jego prac współautorskich (patrz
+[Autor spoza uczelni](../uzytkownik/przegladanie-i-wyszukiwanie.md#autor-spoza-uczelni)).
+Wystarczy jedno przypisanie (także zakończone) do innej jednostki uczelni, by
+autor miał pełną stronę. Bez wskazanej *Obcej jednostki* ten mechanizm nie
+działa — wszyscy autorzy mają pełne strony jak dotąd.
+
 Aby określić *Obcą jednostkę*, otwórz rekord uczelni (Redagowanie ➡ Struktura ➡ Uczelnia, jak opisano
 wyżej), wybierz jednostkę w polu *Obca jednostka* (na końcu pierwszej części formularza) i zapisz rekord.
 
@@ -71,4 +114,3 @@ wyżej), wybierz jednostkę w polu *Obca jednostka* (na końcu pierwszej częśc
 !!! note
 
     warto, aby *Obca jednostka* miała odznaczone [Pole *Skupia pracowników*](jednostki.md#pole-skupia-pracowników) oraz [Pole *Zarządzaj automatycznie*](jednostki.md#pole-zarządzaj-automatycznie)
-

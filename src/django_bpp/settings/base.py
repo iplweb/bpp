@@ -203,6 +203,9 @@ env = environ.Env(
     # Pusty DSN = Sentry wyłączony (zachowanie jak przed jego dodaniem).
     #
     SENTRY_DSN=(str, ""),
+    # DSN dla błędów z PRZEGLĄDARKI — publiczny (widać go w HTML), dlatego
+    # osobny i nigdy nie brany z SENTRY_DSN. Pusty = nic się nie ładuje.
+    SENTRY_CLIENT_DSN=(str, ""),
     # Pusty = to samo środowisko, które dostaje Rollbar
     # (development / production / staging).
     SENTRY_ENVIRONMENT=(str, ""),
@@ -273,6 +276,19 @@ USE_TZ = True
 # wyłączony, degradacja miękka (DocxConversionError). Patrz
 # nowe_raporty.docx_export._convert_using_html2docx_service.
 HTML2DOCX_URL = env("DJANGO_BPP_HTML2DOCX_URL", default=None)
+
+# Pliki licencji pokazywane na publicznej stronie /licencje/. W obrazach
+# Dockera leżą w /app (obok /app/src), w checkoucie deweloperskim w korzeniu
+# repozytorium — w obu przypadkach dwa poziomy nad BASE_DIR (src/django_bpp).
+# Brak pliku nie jest błędem: strona pokaże wtedy krótką informację.
+_KORZEN_REPO = os.path.abspath(os.path.join(BASE_DIR, "..", ".."))
+BPP_LICENSE_PATH = env(
+    "DJANGO_BPP_LICENSE_PATH", default=os.path.join(_KORZEN_REPO, "LICENSE")
+)
+BPP_THIRD_PARTY_LICENSES_PATH = env(
+    "DJANGO_BPP_THIRD_PARTY_LICENSES_PATH",
+    default=os.path.join(_KORZEN_REPO, "THIRD_PARTY_LICENSES.txt"),
+)
 
 # Django 5.0 transitional; stanie się domyślne w 6.0. Wycisza
 # RemovedInDjango60Warning z forms.URLField dla URL-i bez schematu.
@@ -354,6 +370,7 @@ TEMPLATES = [
                 "bpp.context_processors.global_nav.user",
                 "bpp.context_processors.google_analytics.google_analytics",
                 "bpp.context_processors.rollbar.rollbar_client",
+                "bpp.context_processors.sentry.sentry_client",
                 "bpp.context_processors.pbn_token_aktualny.pbn_token_aktualny",
                 "bpp.context_processors.microsoft_auth.microsoft_auth_status",
                 "bpp.context_processors.orcid.orcid_auth_status",
@@ -433,6 +450,8 @@ FIRST_RUN_WIZARD_SKIP_PREFIXES = (
     # Endpointy dev-only django-dev-helpers (/__autologin__/, /__dev_reload__/)
     # — autologin jest z definicji anonimowy, nie może trafić na logowanie.
     "/__",
+    # Licencje oprogramowania — publiczne także przed konfiguracją.
+    "/licencje/",
 )
 
 INTERNAL_IPS = ("127.0.0.1",)
@@ -838,10 +857,22 @@ CELERY_RESULT_BACKEND = (
 )
 BROKER_URL = CELERY_BROKER_URL  # legacy alias for any third-party code
 
-CELERY_BROKER_TRANSPORT_OPTIONS = {
-    # Redis re-delivers in-flight task after this timeout if worker dies;
-    # must exceed longest job (PBN export, POLON import).
-    "visibility_timeout": 3600 * 6,
+# UWAGA NA NAZWĘ: aplikacja Celery ładuje ustawienia bez ``namespace``
+# (``config_from_object`` w celery_tasks.py), więc rozpoznaje stare nazwy
+# (``BROKER_TRANSPORT_OPTIONS``, ``CELERY_ROUTES``…), a ``CELERY_BROKER_*``
+# pomija BEZ OSTRZEŻENIA. Pod nazwą ``CELERY_BROKER_TRANSPORT_OPTIONS`` to
+# ustawienie nie działało i obowiązywała domyślna 1 godzina. Pilnuje tego
+# test src/django_bpp/tests/test_celery_visibility_timeout.py.
+#
+# Po tym czasie Redis uznaje zadanie POBRANE, ale NIEPOTWIERDZONE za zgubione
+# i wystawia je ponownie. Zadanie już wykonywane jest potwierdzone (nie ma
+# ``acks_late``), więc jego czas trwania nie ma tu znaczenia. Niepotwierdzone
+# są zadania czekające w rezerwie workera oraz odroczone (``countdown``/
+# ``eta``) — jeśli czekają dłużej niż ten limit, wykonają się w kilku
+# kopiach. Wartość musi więc przekraczać najdłuższe odroczenie: ponowienia
+# kolejki eksportu PBN sięgają 6 godzin (pbn_export_queue).
+BROKER_TRANSPORT_OPTIONS = {
+    "visibility_timeout": 3600 * 8,
 }
 
 CELERY_RESULT_EXTENDED = False
@@ -985,6 +1016,15 @@ CELERYBEAT_SCHEDULE = {
         "task": "oauth_mcp.tasks.usun_osierocone_aplikacje_oauth",
         "schedule": crontab(hour=1, minute=45),  # Daily at 1:45 AM
     },
+    # Siatka bezpieczeństwa dla importu POLON/absencji z pliku zabezpieczonego
+    # hasłem: odszyfrowaną kopię kasuje sam przebieg importu, ale nie gdy
+    # import anulowano przed startem, worker zginął twardo albo kasowanie
+    # się nie udało. Co 15 minut kasujemy pliki zakończonych importów oraz
+    # niezakończonych starszych niż doba.
+    "import-polon-usun-zalegle-pliki-z-haslem": {
+        "task": "import_polon.tasks.usun_zalegle_pliki_z_haslem_importu_polon",
+        "schedule": crontab(minute="*/15"),
+    },
     # Typowe dyscypliny uczelni (najczęściej przypisywane w pracach z ostatnich
     # lat) — podpowiedź w importerze i formularzu zgłoszeń, gdy autor nie ma
     # dyscypliny na rok pracy (FD#620). Wynik siedzi w cache na dobę; przy
@@ -1081,6 +1121,16 @@ FIELD_ENCRYPTION_KEY = env("DJANGO_BPP_FIELD_ENCRYPTION_KEY", default="")
 # Dawna nazwa klucza — nadal obsługiwana (odczyt; szyfruje, gdy brak
 # DJANGO_BPP_FIELD_ENCRYPTION_KEY).
 DSPACE_CREDENTIALS_KEY = env("DSPACE_CREDENTIALS_KEY", default="")
+
+# Bezpiecznik „lokalna kopia produkcji": wstrzymuje AUTOMATY wysyłające do PBN
+# (ponowienie kolejki po zalogowaniu, watchdog, łańcuch „następny z kolejki",
+# wycofanie/wysyłka zlecane przez kosz). Ręczna wysyłka rekordu działa dalej.
+# Produkcja: wyłączone. ``settings/local.py`` włącza to domyślnie — deweloper
+# z kopią bazy klienta i prawdziwym tokenem nie może niczego wysłać do PBN
+# przypadkiem. Patrz ``pbn_export_queue/bezpiecznik.py``.
+PBN_WSTRZYMAJ_AUTOMATY = env(
+    "DJANGO_BPP_PBN_WSTRZYMAJ_AUTOMATY", default=False, cast=bool
+)
 
 SENDFILE_URL = MEDIA_URL
 
@@ -1987,6 +2037,10 @@ ROLLBAR_SCRUB_FIELDS = [
     "orcid_client_secret",
     "dspace_api_password",
     "clarivate_password",
+    # hasło do zaszyfrowanego pliku Excel w imporcie POLON/absencji (pole
+    # formularza ``haslo_do_pliku`` + zmienna lokalna ``haslo`` w ramkach):
+    "haslo_do_pliku",
+    "haslo",
 ]
 
 ROLLBAR = {
@@ -2013,6 +2067,7 @@ ROLLBAR = {
 # bpp.zglaszanie_bledow do każdego skonfigurowanego.
 #
 SENTRY_DSN = env("SENTRY_DSN")
+SENTRY_CLIENT_DSN = env("SENTRY_CLIENT_DSN")
 # production.py przelicza to ponownie po ustawieniu środowiska Rollbara.
 SENTRY_ENVIRONMENT = env("SENTRY_ENVIRONMENT") or ROLLBAR["environment"]
 SENTRY_TRACES_SAMPLE_RATE = env("SENTRY_TRACES_SAMPLE_RATE")

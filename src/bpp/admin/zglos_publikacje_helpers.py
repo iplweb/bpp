@@ -2,6 +2,7 @@
 GET ``numer_zgloszenia`` czyli wypełniać dane wstępne wg zawartości zgłoszenia
 o danym numerze ID."""
 
+from django.contrib import messages
 from django.utils import timezone
 
 from bpp import const
@@ -80,6 +81,26 @@ class UzupelniajWstepneDanePoNumerzeZgloszeniaMixin(
 
         return super().get_changeform_initial_data(request)
 
+    def response_add(self, request, obj, post_url_continue=None):
+        """Mantis 1288: rekord dodany ze zgłoszenia oznacza zgłoszenie jako
+        przyjęte i wysyła zgłaszającemu mail z linkiem do rekordu.
+
+        Formularz dodawania wysyła POST pod ten sam adres, więc
+        ``numer_zgloszenia`` zostaje w ``request.GET``.
+        """
+        nz = request.GET.get(const.NUMER_ZGLOSZENIA_PARAM, "")
+        if nz.isnumeric():
+            from zglos_publikacje.powiadomienia import oznacz_jako_przyjete
+
+            if oznacz_jako_przyjete(int(nz), obj, request.get_host()):
+                messages.info(
+                    request,
+                    f"Zgłoszenie nr {nz} oznaczono jako przyjęte; zgłaszający "
+                    "dostanie e-mail z linkiem do rekordu.",
+                    fail_silently=True,
+                )
+        return super().response_add(request, obj, post_url_continue)
+
     def get_formset_kwargs(self, request, obj, inline, prefix):
         if not (
             prefix == "autorzy_set"
@@ -93,15 +114,23 @@ class UzupelniajWstepneDanePoNumerzeZgloszeniaMixin(
         if z is None:
             return super().get_formset_kwargs(request, obj, inline, prefix)
 
+        from bpp.models import Uczelnia
+        from zglos_publikacje.dyscypliny import podpowiedz_dla_redakcji
+
+        # FD#640: dane zgłoszenia to propozycja — obcemu autorowi nie
+        # przenosimy jednostki uczelni ani dyscypliny, a dyscypliny bez
+        # przypisania na rok pracy nie wpisujemy (redaktor dostaje komunikat).
+        uczelnia = Uczelnia.objects.get_for_request(request)
         initial = []
-        for zpa in z.zgloszenie_publikacji_autor_set.all():
-            initial.append(
-                {
-                    "autor": zpa.autor_id,
-                    "jednostka": zpa.jednostka_id,
-                    "dyscyplina_naukowa": zpa.dyscyplina_naukowa_id,
-                }
-            )
+        for zpa in z.zgloszenie_publikacji_autor_set.select_related(
+            "autor", "jednostka", "dyscyplina_naukowa"
+        ):
+            if uczelnia is not None:
+                zpa._uczelnia = uczelnia
+            wiersz, uwagi = podpowiedz_dla_redakcji(zpa, z.rok)
+            initial.append(wiersz)
+            for uwaga in uwagi:
+                messages.warning(request, uwaga, fail_silently=True)
 
         return {
             "initial": initial,
