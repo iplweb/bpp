@@ -11,6 +11,7 @@ nie blokuje startu systemu. To widok kroku silnika ``PbnSetupStep``.
 
 from __future__ import annotations
 
+from cacheops import invalidate_model
 from django.db import transaction
 from django.http import Http404, JsonResponse
 from django.shortcuts import redirect, render
@@ -104,6 +105,11 @@ class PbnSetupView(FormView):
         Uczelnia.objects.filter(kreator_czeka_na_pbn=True).update(
             kreator_czeka_na_pbn=False
         )
+        # ``update()`` nie wysyła sygnałów, więc cacheops (produkcja) dalej
+        # zwracałby „czeka na PBN” — krok wracał po każdym pominięciu, aż do
+        # wygaśnięcia wpisu. Unieważniamy też wtedy, gdy ``update()`` niczego
+        # nie zmienił: nieświeży wpis mógł zostać po wcześniejszej odpowiedzi.
+        invalidate_model(Uczelnia)
         # Zapamiętaj zakończenie kreatora od razu, nie czekając na kolejny
         # request przez middleware.
         if registry.inspect().all_complete:
