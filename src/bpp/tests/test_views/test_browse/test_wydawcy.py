@@ -236,13 +236,37 @@ def test_podzial_wydawcy_na_ksiazki_i_rozdzialy(wydawca_ksiazki_rozdzialy):
 
 
 @pytest.mark.parametrize(
-    "liczba,opis",
-    [(1, "1 książka"), (4, "4 książki"), (5, "5 książek"), (12, "12 książek")],
+    "liczba,nazwa,mianownik,biernik",
+    [
+        (1, "książka", "1 książka", "1 książkę"),
+        (4, "książka", "4 książki", "4 książki"),
+        (5, "książka", "5 książek", "5 książek"),
+        (12, "książka", "12 książek", "12 książek"),
+        (22, "książka", "22 książki", "22 książki"),
+        (1, "rozdział", "1 rozdział", "1 rozdział"),
+        (5, "artykuł", "5 artykułów", "5 artykułów"),
+        (1, "inna praca", "1 inna praca", "1 inną pracę"),
+        (2, "inna praca", "2 inne prace", "2 inne prace"),
+        (5, "inna praca", "5 innych prac", "5 innych prac"),
+    ],
 )
-def test_odmiana_liczby_ksiazek(liczba, opis):
-    from bpp.podzial_wydawcy import KATEGORIE, _forma
+def test_odmiana_liczby_prac_wydawcy(liczba, nazwa, mianownik, biernik):
+    from polish_inflection import BIERNIK
 
-    assert f"{liczba} {_forma(liczba, KATEGORIE[0][2])}" == opis
+    from bpp.podzial_wydawcy import KATEGORIE, _z_liczba
+
+    assert nazwa in [kategoria[2] for kategoria in KATEGORIE]
+    assert _z_liczba(liczba, nazwa) == mianownik
+    assert _z_liczba(liczba, nazwa, BIERNIK) == biernik
+
+
+def test_strona_wydawcy_przycisk_jednej_ksiazki_w_bierniku(
+    client, wydawca_ksiazki_rozdzialy
+):
+    Wydawnictwo_Zwarte.objects.get(tytul_oryginalny="Monografia 2020").delete()
+    html = client.get(wydawca_ksiazki_rozdzialy.get_absolute_url()).content.decode()
+    assert "Pokaż 1 książkę" in html
+    assert "<strong>1 książka</strong>" in html
 
 
 def test_strona_wydawcy_ksiazki_i_rozdzialy(client, wydawca_ksiazki_rozdzialy):
