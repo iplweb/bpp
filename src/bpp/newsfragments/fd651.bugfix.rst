@@ -6,8 +6,10 @@ i habilitacjom, także takim, których nikt nie edytował. Skutek: filtr
 więc systemy zewnętrzne nie mogły pobierać samych zmian. Teraz przeliczenie
 techniczne nie rusza tej daty; zmieniają ją edycja i zapis rekordu oraz
 przeniesienie do kosza i przywrócenie. Daty już nadpisane BPP odtwarza sam,
-w tle, po aktualizacji, bez blokowania redagowania: bierze ostatni wpis
-z historii zmian rekordu, a gdy historii brak — datę utworzenia. Rekordy zmienione
+w tle, po aktualizacji (pomija rekordy zajęte w danej chwili przez redaktora
+i wraca do nich później): bierze ostatni wpis
+z historii zmian rekordu, a gdy historii brak — datę utworzenia. Dotyczy dat z godzin
+22:00–23:59, czyli z czasu nocnego przeliczenia. Rekordy zmienione
 w międzyczasie i rekordy w koszu pozostają bez zmian. Jeżeli rekord zmienił import
 albo skrypt, którego historia zmian nie zapisała, odtworzona data może być
 wcześniejsza od rzeczywistej.

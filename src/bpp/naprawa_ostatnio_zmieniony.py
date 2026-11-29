@@ -8,7 +8,7 @@ OAI/CERIF (odpięcie ostatniego autora uczelni): BPP świadomie podbija wtedy da
 a cofnięcie jej ukryłoby zmianę przed harvesterem. Zmiany, których żaden z tych dzienników nie zapisał (importy,
 skrypty), są nie do odtworzenia — rekord dostaje wtedy datę wcześniejszą.
 
-Naprawa nie blokuje redaktorów: małe paczki w krótkich transakcjach, rekordy
+Naprawa ustępuje redaktorom: małe paczki w krótkich transakcjach, rekordy
 zajęte przez kogoś są pomijane (``SKIP LOCKED``) i próbowane ponownie, a zapis
 następuje tylko, gdy znacznik jest nadal taki, jak przy odczycie — równoległa
 edycja zawsze wygrywa. Uruchamia ją ``bpp.przeliczenia`` po starcie workera
@@ -24,6 +24,7 @@ from django.apps import apps
 from django.contrib.contenttypes.models import ContentType
 from django.db import OperationalError, connection, transaction
 from django.db.models import Max
+from django.utils import timezone
 
 logger = logging.getLogger(__name__)
 
@@ -81,12 +82,16 @@ def _daty_z_dziennikow(model):
     return daty
 
 
-def wyznacz_poprawki(model):
+def wyznacz_poprawki(model, do=None):
     """Lista ``(pk, obecna data, poprawna data)`` rekordów ze stemplem nocnego
-    przeliczenia. Data, która nie cofa znacznika, nie jest poprawką."""
+    przeliczenia. Data, która nie cofa znacznika, nie jest poprawką.
+
+    ``do`` — górna granica stempli (początek pierwszej próby naprawy): późniejsze
+    daty są prawdziwe, bo działa już poprawiony kod."""
     kandydaci = list(
         model.objects.filter(
             ostatnio_zmieniony__gte=PIERWSZY_DZIEN,
+            ostatnio_zmieniony__lt=do or timezone.now(),
         )
         .order_by("pk")
         .values_list("pk", "ostatnio_zmieniony", "utworzono", "restored_at")
@@ -109,30 +114,45 @@ def wyznacz_poprawki(model):
 
 
 def _zapisz_paczke(model, paczka):
-    """Zwraca ``(liczba zapisanych, zajęte do ponowienia)``."""
-    with transaction.atomic():
-        with connection.cursor() as cur:
-            cur.execute("SET LOCAL lock_timeout = '2s'")
+    """Zwraca ``(liczba zapisanych, zajęte do ponowienia)``.
+
+    Na blokady nie czekamy. Wiersz zajęty pomija ``SKIP LOCKED``; blokadę
+    doradczą, którą biorą triggery cache (``bpp_refresh_*``, migracja 0432,
+    także przy zmianie samych autorstw), próbujemy wziąć PRZED zapisem. Czekanie
+    na nią z zablokowanym wierszem mogłoby zakleszczyć się z redaktorem i to
+    jego transakcję odrzuciłaby baza. ``no_key`` nie wstrzymuje dopisywania
+    autorów (``KEY SHARE`` na publikacji).
+    """
+    ct = ContentType.objects.get_for_model(model).pk
+    zajete = []
+    zapisane = 0
+    with transaction.atomic(), connection.cursor() as cur:
+        cur.execute("SET LOCAL lock_timeout = '500ms'")
         wolne = dict(
-            model.objects.select_for_update(skip_locked=True, of=("self",))
+            model.objects.select_for_update(skip_locked=True, no_key=True, of=("self",))
             .filter(pk__in=[pk for pk, _, _ in paczka])
             .order_by("pk")
             .values_list("pk", "ostatnio_zmieniony")
         )
-        zapisane = 0
         for pk, obecna, poprawna in paczka:
-            if wolne.get(pk) != obecna:
-                continue  # zajęty, edytowany albo w koszu
+            if pk not in wolne:
+                # Zajęty albo już w koszu — kosz odsieje ponowny odczyt.
+                zajete.append((pk, obecna, poprawna))
+                continue
+            if wolne[pk] != obecna:
+                continue  # edytowany w międzyczasie
+            cur.execute("SELECT pg_try_advisory_xact_lock(%s, %s)", [ct, pk])
+            if not cur.fetchone()[0]:
+                zajete.append((pk, obecna, poprawna))
+                continue
             zapisane += model.objects.filter(pk=pk).update(ostatnio_zmieniony=poprawna)
-    # Skasowane do kosza też tu trafią, ale w następnej próbie odsieje je
-    # ponowny odczyt (patrz ``napraw_model``).
-    return zapisane, [p for p in paczka if p[0] not in wolne]
+    return zapisane, zajete
 
 
-def napraw_model(model):
-    """Naprawia jeden model. Zwraca liczbę poprawionych rekordów."""
+def napraw_model(model, do=None):
+    """Naprawia jeden model. Zwraca ``(poprawione, nadal zajęte)``."""
     poprawione = 0
-    do_zrobienia = wyznacz_poprawki(model)
+    do_zrobienia = wyznacz_poprawki(model, do)
     logger.info("FD#651: %s: do poprawy %s", model.__name__, len(do_zrobienia))
     for proba in range(PROBY):
         if proba:
@@ -161,15 +181,10 @@ def napraw_model(model):
         if not do_zrobienia:
             break
     logger.info("FD#651: %s: poprawiono %s", model.__name__, poprawione)
-    if do_zrobienia:
-        # Wyjątek zostawia naprawę zaległą: następny start workera dokończy.
-        raise RuntimeError(
-            f"FD#651: {model.__name__}: {len(do_zrobienia)} rekordów nadal zajętych"
-        )
-    return poprawione
+    return poprawione, len(do_zrobienia)
 
 
-def napraw_ostatnio_zmieniony():
+def napraw_ostatnio_zmieniony(do=None):
     """Naprawia wszystkie modele publikacji. Zwraca liczbę poprawionych."""
     from bpp.models import (
         Patent,
@@ -179,13 +194,20 @@ def napraw_ostatnio_zmieniony():
         Wydawnictwo_Zwarte,
     )
 
-    return sum(
-        napraw_model(m)
-        for m in (
-            Wydawnictwo_Ciagle,
-            Wydawnictwo_Zwarte,
-            Patent,
-            Praca_Doktorska,
-            Praca_Habilitacyjna,
-        )
-    )
+    razem = 0
+    zajete = {}
+    for model in (
+        Wydawnictwo_Ciagle,
+        Wydawnictwo_Zwarte,
+        Patent,
+        Praca_Doktorska,
+        Praca_Habilitacyjna,
+    ):
+        poprawione, nadal_zajete = napraw_model(model, do)
+        razem += poprawione
+        if nadal_zajete:
+            zajete[model.__name__] = nadal_zajete
+    if zajete:
+        # Wyjątek zostawia naprawę zaległą: następny start workera dokończy.
+        raise RuntimeError(f"FD#651: rekordy nadal zajęte: {zajete}")
+    return razem

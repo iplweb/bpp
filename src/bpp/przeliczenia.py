@@ -8,6 +8,9 @@ patrz ``django_bpp/celery_tasks.py``) zleca zadanie
 z zapisanymi w tabeli :class:`bpp.models.Wersja_Przeliczenia` i dla każdego
 zaległego przeliczenia oznacza rekordy do przeliczenia w kolejce denorm.
 
+Wyjątek: wpis ``ostatnio_zmieniony`` (FD#651) nie oznacza niczego w denorm,
+tylko sam zapisuje dane paczkami w tym zadaniu.
+
 Samo przeliczanie robi istniejąca kolejka denorm (``denorm-queue`` + worker
 Celery, kolejka ``denorm``): rekordy liczone są partiami w tle, równolegle na
 wszystkich procesach workera, każdy rekord we własnej transakcji; błąd jednego
@@ -95,9 +98,18 @@ def oznacz_punktacje_dyscyplin():
 def napraw_daty_zmian():
     """Cofa daty „ostatnio zmieniony" przestemplowane przez nocny denorm
     (FD#651). Nie oznacza niczego w denorm — zapisuje od razu, paczkami."""
+    from bpp.models import Wersja_Przeliczenia
     from bpp.naprawa_ostatnio_zmieniony import napraw_ostatnio_zmieniony
 
-    return napraw_ostatnio_zmieniony()
+    # Granica z PIERWSZEJ próby: po niej działa poprawiony kod, więc ponowienie
+    # po błędzie nie może już cofać nowszych dat. Koniec naprawy nadpisze
+    # ``zlecono`` (patrz ``zlec_przeliczenie``).
+    stan, _ = Wersja_Przeliczenia.objects.get_or_create(nazwa="ostatnio_zmieniony")
+    Wersja_Przeliczenia.objects.filter(pk=stan.pk, zlecono=None).update(
+        zlecono=timezone.now()
+    )
+    stan.refresh_from_db()
+    return napraw_ostatnio_zmieniony(do=stan.zlecono)
 
 
 #: Rejestr przeliczeń. Historia wersji ``punktacja_dyscyplin``:
@@ -138,6 +150,7 @@ def zlec_przeliczenie(przeliczenie):
         stan.wersja,
         przeliczenie.wersja,
     )
+    # (Wyjątek: ``ostatnio_zmieniony`` nie wstawia znaczników, patrz wyżej).
     # Znaczniki wstawiamy partiami, każda partia w osobnej transakcji —
     # bez jednej długiej transakcji, która trzymałaby klucze unikalnego
     # indeksu znaczników i blokowała triggery przy edycjach redaktorów.

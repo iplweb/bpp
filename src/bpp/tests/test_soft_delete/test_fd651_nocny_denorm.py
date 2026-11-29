@@ -218,10 +218,9 @@ def test_zajete_rekordy_sa_ponawiane_a_potem_zgloszone():
     obj = _rekord()
     zajete = naprawa.wyznacz_poprawki(Wydawnictwo_Ciagle)
     with mock.patch.object(naprawa, "_zapisz_paczke", return_value=(0, zajete)) as m:
-        with pytest.raises(RuntimeError, match="zajętych"):
-            naprawa.napraw_model(Wydawnictwo_Ciagle)
+        assert naprawa.napraw_model(Wydawnictwo_Ciagle) == (0, 1)
         assert m.call_count == naprawa.PROBY
-    assert naprawa.napraw_model(Wydawnictwo_Ciagle) == 1
+    assert naprawa.napraw_model(Wydawnictwo_Ciagle) == (1, 0)
     assert _data(obj) == UTWORZONO
 
 
@@ -250,12 +249,49 @@ def test_rekord_zajety_przez_redaktora_nie_wstrzymuje_naprawy():
                 "SELECT 1 FROM bpp_wydawnictwo_ciagle WHERE id = %s FOR UPDATE",
                 [zajety.pk],
             )
-        with pytest.raises(RuntimeError, match="1 rekordów nadal zajętych"):
-            naprawa.napraw_model(Wydawnictwo_Ciagle)
+        with pytest.raises(RuntimeError, match="'Wydawnictwo_Ciagle': 1"):
+            naprawa.napraw_ostatnio_zmieniony()
         assert _data(wolny) == UTWORZONO
         assert _data(zajety) == STEMPEL
         drugie.rollback()
     finally:
         drugie.close()
-    assert naprawa.napraw_model(Wydawnictwo_Ciagle) == 1
+    assert naprawa.napraw_model(Wydawnictwo_Ciagle) == (1, 0)
     assert _data(zajety) == UTWORZONO
+
+
+@pytest.mark.django_db(transaction=True)
+def test_blokada_doradcza_triggerow_nie_wstrzymuje_naprawy():
+    """Transakcja zmieniająca same autorstwa trzyma blokadę doradczą bez
+    blokady wiersza publikacji. Naprawa ma ją pominąć, nie czekać."""
+    from django.db import connections
+
+    zajety, wolny = _rekord(), _rekord()
+    ct = ContentType.objects.get_for_model(Wydawnictwo_Ciagle).pk
+    drugie = connections["default"].copy()
+    try:
+        drugie.set_autocommit(False)
+        with drugie.cursor() as cur:
+            cur.execute("SELECT pg_advisory_xact_lock(%s, %s)", [ct, zajety.pk])
+        paczka = naprawa.wyznacz_poprawki(Wydawnictwo_Ciagle)
+        zapisane, zajete = naprawa._zapisz_paczke(Wydawnictwo_Ciagle, paczka)
+        assert (zapisane, [z[0] for z in zajete]) == (1, [zajety.pk])
+        assert _data(wolny) == UTWORZONO
+        drugie.rollback()
+    finally:
+        drugie.close()
+    assert naprawa.napraw_model(Wydawnictwo_Ciagle) == (1, 0)
+
+
+@pytest.mark.django_db
+def test_ponowienie_nie_rusza_dat_po_pierwszej_probie():
+    from bpp.models import Wersja_Przeliczenia
+    from bpp.przeliczenia import napraw_daty_zmian
+
+    obj = _rekord()
+    Wersja_Przeliczenia.objects.create(nazwa="ostatnio_zmieniony", zlecono=DZIENNA)
+    assert napraw_daty_zmian() == 0
+    assert _data(obj) == STEMPEL
+    Wersja_Przeliczenia.objects.update(zlecono=None)
+    assert napraw_daty_zmian() == 1
+    assert Wersja_Przeliczenia.objects.get().zlecono is not None
