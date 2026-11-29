@@ -191,3 +191,18 @@ def test_bledny_identyfikator_pokazuje_blad_formularza(client, django_user_model
     )
     assert resp.status_code == 200
     assert "Scopus Author ID to sam ciąg cyfr" in resp.content.decode()
+
+
+@pytest.mark.django_db
+def test_autor_bez_pbn_nie_ma_linku_do_pbn(client, uczelnia):
+    autor = baker.make(Autor, pbn_uid=None)
+    assert autor.link_do_pbn(uczelnia) is None
+    tresc = client.get(autor.get_absolute_url()).content.decode()
+    assert "Profil w PBN" not in tresc
+
+
+@pytest.mark.django_db
+def test_autor_z_pbn_ma_link_do_pbn(client, uczelnia):
+    autor = baker.make(Autor, pbn_uid=baker.make("pbn_api.Scientist"))
+    assert f"/{autor.pbn_uid_id}/" in autor.link_do_pbn(uczelnia)
+    assert "Profil w PBN" in client.get(autor.get_absolute_url()).content.decode()
