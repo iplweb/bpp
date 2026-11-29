@@ -45,9 +45,21 @@ Strona edycji ma adres `/bpp/profil/edycja/`.
 
 ### Zdjęcie
 
-Wgraj plik ze zdjęciem (do **5 MB**). System sam kadruje je do kwadratu,
-skaluje i zapisuje w formacie WebP. Na stronie autora zdjęcie można kliknąć,
-aby je powiększyć.
+Wgraj plik ze zdjęciem (do **5 MB**). Zdjęcie na stronie autora jest
+**kwadratowe** (400 × 400 pikseli, format WebP), dlatego po wybraniu pliku
+pojawia się edytor kadru — to, co widać w ramce, będzie Twoim zdjęciem:
+
+- **przesuń** zdjęcie myszą, palcem, przyciskami ze strzałkami albo
+  strzałkami na klawiaturze (gdy ramka jest zaznaczona),
+- zmień **powiększenie** suwakiem lub klawiszami `+` i `-`,
+- **obróć** zdjęcie o 90° przyciskiem „Obróć”.
+
+Wybór kadru jest **opcjonalny**: edytor zaczyna od środka zdjęcia, a przycisk
+**„Kadruj automatycznie”** wyłącza ręczny wybór. Zmiany zapisuje dopiero
+przycisk „Zapisz zmiany”. Oryginalny plik nie jest przechowywany — aby później
+zmienić kadr, wgraj zdjęcie jeszcze raz.
+
+Na stronie autora zdjęcie można kliknąć, aby je powiększyć.
 
 ### Biogram
 

@@ -1,0 +1,16 @@
+{# Zdjęcie autora w module redagowania: podgląd i ponowne kadrowanie zapisanego #}
+{# pliku (admin-zdjecie-autora.js) + wspólny widget z edytorem kadru. #}
+<div class="bpp-zdjecie">
+    {% if widget.is_initial %}
+        <div>
+            <img class="bpp-zdjecie__obecne" src="{{ widget.value.url }}"
+                 alt="Obecne zdjęcie">
+            <button type="button" class="kadrowanie__przycisk" hidden
+                    data-zdjecie-kadruj
+                    data-plik="{{ widget.attrs.id }}"
+                    data-adres="{{ widget.value.url }}">✂️ Wykadruj obecne zdjęcie</button>
+            <p role="status" data-zdjecie-komunikat hidden></p>
+        </div>
+    {% endif %}
+    {% include "bpp/widgets/zdjecie_z_kadrem.html" %}
+</div>
