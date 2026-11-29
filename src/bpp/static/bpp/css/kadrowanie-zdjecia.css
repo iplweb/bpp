@@ -60,7 +60,7 @@
 }
 
 .kadrowanie__przycisk:hover {
-  text-decoration: underline;
+  box-shadow: 0 0 0 1px currentColor;
 }
 
 .kadrowanie__scena:focus-visible,

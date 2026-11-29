@@ -533,6 +533,63 @@ def moj_profil_autora(page: Page, base: str, out: Path) -> None:
     )
     page.screenshot(path=out / "03-formularz-edycji.png", full_page=True)
 
+    # 4. crop editor for a freshly chosen photo (nothing is saved)
+    page.reload()  # drop the overlay from the previous shot
+    page.wait_for_load_state("networkidle")
+    page.set_input_files("input[name=zdjecie]", _portret_demo())
+    page.wait_for_selector("[data-kadrowanie-scena]", state="visible")
+    # Edytor na dół okna: przypięty pasek u góry zasłaniałby początek edytora.
+    page.locator(".kadrowanie").evaluate("e => e.scrollIntoView({block: 'end'})")
+    mark(
+        page,
+        [
+            {
+                "sel": "[data-kadrowanie-scena]",
+                "arrow": "right",
+                "label": "1. przesuń zdjęcie w ramce",
+            },
+            {
+                "sel": "[data-kadrowanie-zoom]",
+                "arrow": "right",
+                "label": "2. ustaw powiększenie",
+                "dy": -90,
+            },
+        ],
+    )
+    box = page.locator(".kadrowanie").bounding_box()
+    page.screenshot(
+        path=out / "04-kadr-zdjecia.png",
+        clip={
+            "x": box["x"] - 16,
+            "y": box["y"],
+            "width": box["width"] + 16,
+            "height": box["height"],
+        },
+    )
+
+
+def _portret_demo() -> dict:
+    """A drawn portrait (no real person), head near the top edge."""
+    import io
+
+    from PIL import Image, ImageDraw
+
+    img = Image.new("RGB", (1200, 1600), (150, 185, 205))
+    d = ImageDraw.Draw(img)
+    d.rectangle((0, 1100, 1200, 1600), fill=(90, 120, 90))
+    d.ellipse((330, 120, 790, 700), fill=(35, 30, 40))
+    d.ellipse((410, 180, 710, 580), fill=(238, 205, 180))
+    d.ellipse((480, 330, 520, 365), fill=(90, 60, 130))
+    d.ellipse((600, 330, 640, 365), fill=(90, 60, 130))
+    d.arc((490, 400, 630, 500), 20, 160, fill=(160, 50, 60), width=10)
+    d.polygon(
+        [(250, 1600), (330, 760), (560, 620), (790, 760), (870, 1600)],
+        fill=(40, 35, 60),
+    )
+    buf = io.BytesIO()
+    img.save(buf, format="JPEG", quality=90)
+    return {"name": "portret.jpg", "mimeType": "image/jpeg", "buffer": buf.getvalue()}
+
 
 # A made-up department page standing in for "your own website" in the widget
 # screenshots. Served by page.route() under a fake https:// origin, so the

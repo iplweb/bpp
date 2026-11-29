@@ -54,6 +54,8 @@ pojawia się edytor kadru — to, co widać w ramce, będzie Twoim zdjęciem:
 - zmień **powiększenie** suwakiem lub klawiszami `+` i `-`,
 - **obróć** zdjęcie o 90° przyciskiem „Obróć”.
 
+![Edytor kadru: zdjęcie w kwadratowej ramce, suwak powiększenia i przyciski](../images/uzytkownik/moj-profil-autora/04-kadr-zdjecia.png)
+
 Wybór kadru jest **opcjonalny**: edytor zaczyna od środka zdjęcia, a przycisk
 **„Kadruj automatycznie”** wyłącza ręczny wybór. Zmiany zapisuje dopiero
 przycisk „Zapisz zmiany”. Oryginalny plik nie jest przechowywany — aby później
