@@ -6,7 +6,7 @@ class Migration(migrations.Migration):
     atomic = False
 
     dependencies = [
-        ("bpp", "0533_uczelnia_wydruk_wyszukiwania"),
+        ("bpp", "0535_profil_autora"),
     ]
 
     operations = [

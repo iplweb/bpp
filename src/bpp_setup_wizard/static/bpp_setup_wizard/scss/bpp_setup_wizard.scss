@@ -318,6 +318,7 @@
         display: block;
         padding: 14px 20px;
         border: 2px solid #0a7cb8;
+        background: transparent;
         border-radius: 4px;
         color: var(--bpp-akcent, #0a7cb8);
         font-size: 16px;
@@ -347,8 +348,8 @@
     }
 
     button#{&}__choice {
+        // Bez `background` — ten selektor jest silniejszy niż `:hover` wyżej.
         width: 100%;
-        background: transparent;
         cursor: pointer;
     }
 

@@ -10,7 +10,6 @@ globalny per-Uczelnia i tu niedostępny (zarządza nim administrator).
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.core.files.uploadedfile import UploadedFile
 from django.http import JsonResponse
 from django.shortcuts import redirect
 from django.urls import reverse_lazy
@@ -19,7 +18,7 @@ from django.views.generic import UpdateView, View
 from bpp.models import Autor
 from bpp.util.biogram import renderuj_biogram
 from bpp.util.identyfikatory import IdentyfikatoryProfiliFormMixin
-from bpp.util.obrazy import MAKS_ROZMIAR_PLIKU_ZDJECIA, przetworz_zdjecie_autora
+from bpp.util.kadrowanie import ZdjecieAutoraField, ZdjecieZKadremInput
 from bpp.wersjonowanie import zmiana_ze_strony
 
 POLA_PROFILI_ZEWNETRZNYCH = (
@@ -39,19 +38,9 @@ class AutorProfilForm(IdentyfikatoryProfiliFormMixin, forms.ModelForm):
             "biogram_format",
             *POLA_PROFILI_ZEWNETRZNYCH,
         ]
-
-    def clean_zdjecie(self):
-        """Waliduj rozmiar i przeskaluj świeżo wgrane zdjęcie (kwadrat WebP).
-
-        Reużycie tej samej logiki co w adminie — jeden punkt prawdy dla
-        przetwarzania zdjęcia. Niezmieniony plik przechodzi bez przetwarzania.
-        """
-        plik = self.cleaned_data.get("zdjecie")
-        if not isinstance(plik, UploadedFile):
-            return plik
-        if plik.size > MAKS_ROZMIAR_PLIKU_ZDJECIA:
-            raise forms.ValidationError("Maksymalny rozmiar pliku zdjęcia to 5 MB.")
-        return przetworz_zdjecie_autora(plik, nazwa=plik.name)
+        # Walidacja, kadr i przetwarzanie zdjęcia: bpp.util.kadrowanie.
+        field_classes = {"zdjecie": ZdjecieAutoraField}
+        widgets = {"zdjecie": ZdjecieZKadremInput}
 
 
 class WymagajAutoraMixin(LoginRequiredMixin):

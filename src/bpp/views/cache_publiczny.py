@@ -69,6 +69,7 @@ import logging
 from functools import wraps
 from uuid import uuid4
 
+from django.contrib.messages import get_messages
 from django.core.cache import cache
 from django.db import transaction
 from django.http import HttpResponse, HttpResponseNotModified
@@ -236,18 +237,27 @@ def _mozna_cachowac_zadanie(request):
     return request.method in ("GET", "HEAD")
 
 
+def _czekaja_komunikaty(request):
+    """Czy ten odwiedzający ma do zobaczenia komunikat (``messages``)?
+
+    Np. „Prawidłowo wylogowano” po przekierowaniu na stronę główną. Strona
+    z cache'a by go nie pokazała, a zapisana do cache'a pokazałaby go obcym.
+    Sprawdzamy na WEJŚCIU: ciasteczko komunikatów kasuje ``MessageMiddleware``
+    już po tym dekoratorze, więc ``odpowiedz.cookies`` tego nie wykryje.
+    """
+    return len(get_messages(request)) > 0
+
+
 def _mozna_cachowac_odpowiedz(odpowiedz):
     if odpowiedz.status_code != 200:
         return False
     if getattr(odpowiedz, "streaming", False):
         return False
     if odpowiedz.cookies:
-        # UWAGA przy ewentualnym usuwaniu tego warunku: chroni on nie tylko
-        # przed zamrożeniem cudzego ``Set-Cookie``. Wyrenderowanie
-        # komunikatu ``django.contrib.messages`` modyfikuje sesję, ta
-        # ustawia ``sessionid`` — i właśnie ten warunek sprawia, że
-        # komunikat zaadresowany do jednego anonima nie trafia do cache'a
-        # i nie wyświetla się wszystkim pozostałym.
+        # UWAGA przy ewentualnym usuwaniu tego warunku: chroni nie tylko
+        # przed zamrożeniem cudzego ``Set-Cookie``, ale i przed innymi
+        # treściami zależnymi od odwiedzającego. Komunikatów ``messages``
+        # NIE wyłapuje — od tego jest ``_czekaja_komunikaty``.
         logger.debug("cache_publiczny: pomijam odpowiedź ustawiającą ciasteczka")
         return False
     # ``lower()`` bo ``window.CSRF``/``X-CSRFToken`` też są tokenami —
@@ -316,6 +326,11 @@ def cache_publiczny(ttl=DOMYSLNY_TTL):
         def _opakowany(request, *args, **kwargs):
             if not _mozna_cachowac_zadanie(request):
                 return view_func(request, *args, **kwargs)
+
+            if _czekaja_komunikaty(request):
+                odpowiedz = view_func(request, *args, **kwargs)
+                patch_cache_control(odpowiedz, private=True, no_store=True)
+                return odpowiedz
 
             klucz = _klucz(request)
             zapamietane = cache.get(klucz)

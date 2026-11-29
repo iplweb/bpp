@@ -10,6 +10,7 @@
 {% endblock %}
 
 {% block content %}
+{{ form.media }}
 <div class="row">
     <div class="medium-10 medium-centered columns">
         <h2><span class="fi-pencil"></span> Edytuj swój profil</h2>
@@ -31,7 +32,7 @@
                          class="autor-page__avatar"/>
                 {% endif %}
                 <label for="{{ form.zdjecie.id_for_label }}">
-                    Nowe zdjęcie (zostanie przeskalowane do kwadratu, maks. 5 MB)
+                    Nowe zdjęcie (zostanie przycięte do kwadratu, maks. 5 MB)
                 </label>
                 {{ form.zdjecie }}
                 {{ form.zdjecie.errors }}

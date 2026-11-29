@@ -5,13 +5,17 @@ i tylko własny biogram oraz zdjęcie (układ jest globalny per-Uczelnia, poza
 zasięgiem autora).
 """
 
+import io
 import json
 
 import pytest
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 from model_bakery import baker
+from PIL import Image
 
 from bpp.models import Autor
+from bpp.views.profil_edycja import AutorProfilForm
 
 pytestmark = pytest.mark.django_db
 
@@ -80,3 +84,73 @@ def test_link_edycji_na_stronie_profilu(client, django_user_model):
     client.force_login(user)
     resp = client.get(reverse("bpp:profil-uzytkownika"))
     assert reverse("bpp:profil-edycja") in resp.content.decode()
+
+
+def _png_dwukolorowy():
+    """600x200: lewa trzecia czerwona, reszta niebieska."""
+    obraz = Image.new("RGB", (600, 200), (0, 0, 255))
+    obraz.paste((255, 0, 0), (0, 0, 200, 200))
+    bufor = io.BytesIO()
+    obraz.save(bufor, format="PNG")
+    return SimpleUploadedFile("ja.png", bufor.getvalue(), content_type="image/png")
+
+
+def _wyslij_zdjecie(client, kadr, **dane):
+    return client.post(
+        reverse("bpp:profil-edycja"),
+        {"biogram": "", "biogram_format": "md", "zdjecie-kadr": kadr, **dane},
+    )
+
+
+@pytest.mark.parametrize(
+    "kadr,czerwony", [("0,0,200,0", True), ("", False)], ids=["reczny", "automat"]
+)
+def test_zapis_zdjecia_z_opcjonalnym_kadrem(
+    client, django_user_model, settings, tmp_path, kadr, czerwony
+):
+    settings.MEDIA_ROOT = tmp_path
+    user, autor = _user_z_autorem(django_user_model)
+    client.force_login(user)
+
+    resp = _wyslij_zdjecie(client, zdjecie=_png_dwukolorowy(), kadr=kadr)
+
+    assert resp.status_code == 302
+    autor.refresh_from_db()
+    with Image.open(autor.zdjecie) as obraz:
+        assert obraz.size == (400, 400)
+        r, _g, b = obraz.getpixel((200, 200))
+    assert (r > b) is czerwony
+
+
+@pytest.mark.parametrize("kadr", ["500,0,200,0", "bzdura"])
+def test_bledny_kadr_nie_zapisuje_zdjecia(
+    client, django_user_model, settings, tmp_path, kadr
+):
+    settings.MEDIA_ROOT = tmp_path
+    user, autor = _user_z_autorem(django_user_model)
+    client.force_login(user)
+
+    resp = _wyslij_zdjecie(client, zdjecie=_png_dwukolorowy(), kadr=kadr)
+
+    assert resp.status_code == 200
+    assert "Wybrany kadr nie pasuje do zdjęcia" in resp.content.decode()
+    autor.refresh_from_db()
+    assert not autor.zdjecie
+
+
+def test_sam_kadr_bez_pliku_nie_jest_zmiana():
+    form = AutorProfilForm(
+        {"biogram": "", "biogram_format": "md", "zdjecie-kadr": "0,0,200,0"},
+        instance=baker.make(Autor),
+    )
+    assert form.is_valid(), form.errors
+    assert "zdjecie" not in form.changed_data
+
+
+def test_formularz_zawiera_edytor_kadru(client, django_user_model):
+    user, _autor = _user_z_autorem(django_user_model)
+    client.force_login(user)
+    tresc = client.get(reverse("bpp:profil-edycja")).content.decode()
+    assert 'name="zdjecie-kadr"' in tresc
+    assert 'data-plik="id_zdjecie"' in tresc
+    assert "bpp/js/kadrowanie-zdjecia" in tresc
