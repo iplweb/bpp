@@ -215,3 +215,101 @@ def test_blad_w_sekcji_nie_psuje_pozostalych(client, django_user_model):
     assert formularze["profile"].errors
     assert formularze["biogram"].initial["biogram"] == "Z bazy"
     assert not formularze["biogram"].is_bound
+
+
+def test_podglad_pokazuje_zmiany_i_nic_nie_zapisuje(
+    client, django_user_model, uczelnia
+):
+    user, autor = _user_z_autorem(django_user_model)
+    client.force_login(user)
+    resp = client.post(
+        reverse("bpp:profil-podglad"),
+        {"sekcja": "zdjecie", "zdjecie": _png_dwukolorowy(), "zdjecie-kadr": ""},
+    )
+    assert resp.status_code == 200
+    tresc = resp.content.decode()
+    assert "nie są jeszcze zapisane" in tresc
+    assert "data:image/webp;base64," in tresc
+    autor.refresh_from_db()
+    assert not autor.zdjecie
+
+
+def test_podglad_biogramu_niezapisany(client, django_user_model, uczelnia):
+    user, autor = _user_z_autorem(django_user_model)
+    client.force_login(user)
+    resp = client.post(
+        reverse("bpp:profil-podglad"),
+        {"sekcja": "biogram", "biogram": "Nowy **tekst**", "biogram_format": "md"},
+    )
+    assert "Nowy <strong>tekst</strong>" in resp.content.decode()
+    autor.refresh_from_db()
+    assert autor.biogram == ""
+
+
+def test_podglad_z_bledem_pokazuje_zapisany_stan(client, django_user_model, uczelnia):
+    user, _autor = _user_z_autorem(django_user_model)
+    client.force_login(user)
+    resp = client.post(
+        reverse("bpp:profil-podglad"), {"sekcja": "profile", "scopus_author_id": "abc"}
+    )
+    tresc = resp.content.decode()
+    assert resp.status_code == 200
+    assert "zawierają błędy" in tresc
+    assert "Scopus Author ID to sam ciąg cyfr" in tresc
+
+
+def test_podglad_get_i_dostep(client, django_user_model, uczelnia):
+    url = reverse("bpp:profil-podglad")
+    assert client.get(url).status_code == 302
+    user, autor = _user_z_autorem(django_user_model)
+    client.force_login(user)
+    assert "To jest podgląd Twojej strony" in client.get(url).content.decode()
+    assert client.post(url, {"sekcja": "x"}).status_code == 400
+    # Zwykła strona autora bez notatki.
+    strona = client.get(reverse("bpp:browse_autor", args=(autor.pk,)))
+    assert "To jest podgląd" not in strona.content.decode()
+
+
+def test_bledy_nad_formularzem_i_przy_polu(client, django_user_model):
+    user, _autor = _user_z_autorem(django_user_model)
+    client.force_login(user)
+    resp = client.post(
+        reverse("bpp:profil-edycja"),
+        {"sekcja": "profile", "scopus_author_id": "abc"},
+    )
+    tresc = resp.content.decode()
+    assert tresc.count("Nie zapisano zmian") == 1
+    # Raz na liście nad formularzem, raz pod polem.
+    assert tresc.count("Scopus Author ID to sam ciąg cyfr") >= 2
+    assert tresc.index("Nie zapisano zmian") > tresc.index('id="profile"')
+
+
+def test_nie_obraz_pokazuje_blad_zdjecia(client, django_user_model):
+    user, autor = _user_z_autorem(django_user_model)
+    client.force_login(user)
+    plik = SimpleUploadedFile("ja.png", b"to nie obraz", content_type="image/png")
+    tresc = _wyslij_zdjecie(client, zdjecie=plik, kadr="").content.decode()
+    assert "Nie zapisano zmian" in tresc
+    assert 'class="errorlist' in tresc
+    autor.refresh_from_db()
+    assert not autor.zdjecie
+
+
+def test_podglad_laczy_wszystkie_czesci(client, django_user_model, uczelnia):
+    user, autor = _user_z_autorem(django_user_model)
+    client.force_login(user)
+    resp = client.post(
+        reverse("bpp:profil-podglad"),
+        {
+            "sekcja": ["zdjecie", "biogram"],
+            "zdjecie": _png_dwukolorowy(),
+            "biogram": "Nowy **tekst**",
+            "biogram_format": "md",
+        },
+    )
+    tresc = resp.content.decode()
+    assert "data:image/webp;base64," in tresc
+    assert "Nowy <strong>tekst</strong>" in tresc
+    autor.refresh_from_db()
+    assert not autor.zdjecie
+    assert autor.biogram == ""

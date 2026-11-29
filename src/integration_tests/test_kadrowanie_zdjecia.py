@@ -1,6 +1,7 @@
 """Edycja profilu autora: wybór kadru wgrywanego zdjęcia w przeglądarce."""
 
 import io
+import re
 
 import pytest
 from django.urls import reverse
@@ -47,7 +48,7 @@ def strona_edycji(channels_live_server, admin_page: Page, autor_admina):
 
 def _zapisz_i_sprawdz_kolor(page: Page, autor, kanal):
     expect(page.locator(PODGLAD)).to_be_visible()
-    page.locator("#zdjecie button[type=submit]").click()
+    page.locator("#zdjecie button.primary").click()
     expect(page.locator("#zdjecie [role=status]", has_text="Zapisano.")).to_be_visible()
     autor.refresh_from_db()
     with Image.open(autor.zdjecie) as obraz:
@@ -98,8 +99,27 @@ def test_ostrzezenie_o_niezapisanej_innej_sekcji(strona_edycji):
     strona_edycji.locator("#biogram textarea").fill("Niezapisane")
     okna = []
     strona_edycji.on("dialog", lambda d: (okna.append(d.type), d.dismiss()))
-    strona_edycji.locator("#zdjecie button[type=submit]").click()
+    strona_edycji.locator("#zdjecie button.primary").click()
     strona_edycji.wait_for_timeout(500)
     assert okna == ["beforeunload"]
     # Odmowa opuszczenia strony zostawia wpisany tekst.
     expect(strona_edycji.locator("#biogram textarea")).to_have_value("Niezapisane")
+
+
+def test_podglad_w_nowym_oknie_nie_gubi_zmian(strona_edycji, autor_admina):
+    strona_edycji.locator("#biogram textarea").fill("Roboczy biogram")
+    with strona_edycji.context.expect_page() as okno:
+        strona_edycji.locator("#zdjecie [data-podglad-strony]").click()
+    podglad = okno.value
+    expect(podglad.get_by_text("To jest podgląd Twojej strony")).to_be_visible()
+    expect(podglad.locator("img.autor-page__avatar")).to_have_attribute(
+        "src", re.compile("^data:image/webp")
+    )
+    expect(podglad.locator(".autor-page__biogram-tresc")).to_have_text(
+        "Roboczy biogram"
+    )
+    expect(strona_edycji.locator(KADR)).to_have_value("400,0,400,0")
+    with podglad.expect_event("close"):
+        podglad.get_by_role("button", name="Zamknij podgląd").click()
+    strona_edycji.on("dialog", lambda d: d.accept())
+    _zapisz_i_sprawdz_kolor(strona_edycji, autor_admina, kanal=1)

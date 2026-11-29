@@ -84,8 +84,34 @@
   font-size: 0.875rem;
 }
 
-.profil-edycja__podglad {
+.profil-edycja__uklad {
+  display: grid;
+  gap: 0 1.5rem;
+}
+
+.profil-edycja__formularze {
+  min-width: 0;
+  /* Długa nazwa wgranego pliku nie wystaje poza ramkę na telefonie. */
+  overflow-wrap: anywhere;
+}
+
+.profil-edycja__karta {
   display: flow-root;
+}
+
+/* Szeroki ekran: podgląd obok formularzy, widoczny przez cały czas edycji. */
+@media (min-width: 64em) {
+  .profil-edycja__uklad {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+
+  .profil-edycja__podglad {
+    position: sticky;
+    top: calc(var(--bpp-sticky-offset, 90px) + 1rem);
+    align-self: start;
+    max-height: calc(100vh - var(--bpp-sticky-offset, 90px) - 2rem);
+    overflow-y: auto;
+  }
 }
 
 /* Te same wymiary co na stronie autora, ale bez powiększania po kliknięciu. */
@@ -117,4 +143,26 @@
 
 .profil-edycja__avatar .help-text {
   line-height: 1.4;
+}
+
+/* Błędy: lista nad formularzem, komunikat pod polem i ramka pola. Kolor czytelny
+   (WCAG AA) w trybie jasnym; w ciemnym jaśniejszy odcień. */
+.profil-edycja__sekcja {
+  --profil-blad: var(--tc-blad-tekst, #b3261e);
+}
+
+.profil-edycja__sekcja .errorlist,
+.profil-edycja__bledy,
+.profil-edycja__sekcja .callout.alert strong {
+  color: var(--profil-blad);
+}
+
+.profil-edycja__sekcja .errorlist {
+  margin: 0 0 1rem;
+  list-style: none;
+  font-weight: bold;
+}
+
+.profil-edycja__sekcja [aria-invalid="true"] {
+  border-color: var(--profil-blad);
 }

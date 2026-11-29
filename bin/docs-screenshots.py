@@ -525,9 +525,9 @@ def moj_profil_autora(page: Page, base: str, out: Path) -> None:
                 "label": "profile w innych serwisach",
                 "dy": -60,
             },
-            {"sel": "#zdjecie button[type=submit]"},
-            {"sel": "#biogram button[type=submit]"},
-            {"sel": "#profile button[type=submit]"},
+            {"sel": "#zdjecie button.primary"},
+            {"sel": "#biogram button.primary"},
+            {"sel": "#profile button.primary"},
         ],
     )
     page.screenshot(path=out / "03-formularz-edycji.png", full_page=True)
@@ -538,7 +538,9 @@ def moj_profil_autora(page: Page, base: str, out: Path) -> None:
     page.set_input_files("input[name=zdjecie]", _portret_demo())
     page.wait_for_selector("[data-kadrowanie-scena]", state="visible")
     # Edytor na dół okna: przypięty pasek u góry zasłaniałby początek edytora.
-    page.locator("#zdjecie .grid-x").evaluate("e => e.scrollIntoView({block: 'end'})")
+    page.locator("#zdjecie .kadrowanie").evaluate(
+        "e => e.scrollIntoView({block: 'end'})"
+    )
     mark(
         page,
         [
@@ -556,14 +558,15 @@ def moj_profil_autora(page: Page, base: str, out: Path) -> None:
             },
         ],
     )
-    box = page.locator("#zdjecie .grid-x").bounding_box()
+    box = page.locator("#zdjecie .kadrowanie").bounding_box()
+    preview = page.locator(".profil-edycja__podglad").bounding_box()
     page.screenshot(
         path=out / "04-kadr-zdjecia.png",
         clip={
             "x": box["x"] - 16,
-            "y": box["y"],
-            "width": box["width"] + 16,
-            "height": box["height"] - 4,
+            "y": preview["y"],
+            "width": preview["x"] + preview["width"] - box["x"] + 16,
+            "height": box["y"] + box["height"] - preview["y"],
         },
     )
 

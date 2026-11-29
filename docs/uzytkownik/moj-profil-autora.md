@@ -48,6 +48,14 @@ serwisach** — a każda ma **własny przycisk zapisu** i zapisuje się niezale�
 od pozostałych. Jeśli w innej części są niezapisane zmiany, przeglądarka
 ostrzeże przed ich utratą.
 
+Przycisk **„Podgląd strony”** otwiera w nowym oknie Twoją stronę autora ze
+zmianami ze wszystkich części, których jeszcze nie zapisano. Notatka u góry okna
+przypomina, że to tylko podgląd — niczego nie zapisuje.
+
+Obok formularzy (na telefonie: pod nimi) jest wspólny **podgląd na żywo**
+zdjęcia i biogramu. Jeśli czegoś nie da się zapisać, nad daną częścią i przy
+polu pojawia się **czerwony komunikat** z opisem błędu.
+
 ### Zdjęcie
 
 Wgraj plik ze zdjęciem (do **5 MB**). Zdjęcie na stronie autora jest
@@ -62,8 +70,7 @@ pojawia się edytor kadru — to, co widać w ramce, będzie Twoim zdjęciem:
 ![Edytor kadru: zdjęcie w kwadratowej ramce, suwak powiększenia i przyciski](../images/uzytkownik/moj-profil-autora/04-kadr-zdjecia.png)
 
 Wybór kadru jest **opcjonalny**: edytor zaczyna od środka zdjęcia, a przycisk
-**„Kadruj automatycznie”** wyłącza ręczny wybór. Obok widać **podgląd na stronie** —
-zdjęcie w takim rozmiarze, w jakim pojawi się na stronie autora. Zmiany
+**„Kadruj automatycznie”** wyłącza ręczny wybór. Zmiany
 zapisuje dopiero przycisk **„Zapisz zdjęcie”**. Oryginalny plik nie jest przechowywany — aby później
 zmienić kadr, wgraj zdjęcie jeszcze raz.
 
@@ -76,8 +83,7 @@ Krótka nota o sobie, wyświetlana obok zdjęcia na stronie autora.
 - **Format** — wybierz **Markdown** (prosty zapis: `**pogrubienie**`,
   `*kursywa*`, listy `-`, nagłówki `###`, linki `[tekst](adres)`) albo
   **HTML**.
-- **Podgląd na żywo** — obok pola treści widać od razu, jak biogram będzie
-  wyglądał na stronie.
+- **Podgląd na żywo** pokazuje od razu, jak biogram będzie wyglądał na stronie.
 
 Ze względów bezpieczeństwa z biogramu usuwane są skrypty i niebezpieczne
 znaczniki; linki dostają atrybut `nofollow`.

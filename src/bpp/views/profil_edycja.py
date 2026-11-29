@@ -7,18 +7,24 @@ profili WoS / Scopus / Google Scholar i adres profilu w portalu uczelni. Układ 
 globalny per-Uczelnia i tu niedostępny (zarządza nim administrator).
 """
 
+import base64
+
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.core.files.base import ContentFile
 from django.http import HttpResponseBadRequest, JsonResponse
-from django.shortcuts import redirect
+from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
+from django.utils.decorators import method_decorator
+from django.views.decorators.cache import never_cache
 from django.views.generic import UpdateView, View
 
 from bpp.models import Autor
 from bpp.util.biogram import renderuj_biogram
 from bpp.util.identyfikatory import IdentyfikatoryProfiliFormMixin
 from bpp.util.kadrowanie import ZdjecieAutoraField, ZdjecieZKadremInput
+from bpp.views.browse import AutorView
 from bpp.wersjonowanie import zmiana_ze_strony
 
 POLA_PROFILI_ZEWNETRZNYCH = (
@@ -136,6 +142,63 @@ class ProfilEdycjaView(WymagajAutoraMixin, UpdateView):
             f"Samodzielna edycja profilu przez stronę: {zmienione}.",
         ):
             return super().form_valid(form)
+
+
+class _ZdjeciePodgladu:
+    """Niezapisane zdjęcie: szablon strony autora potrzebuje tylko ``url``."""
+
+    def __init__(self, plik):
+        dane = base64.b64encode(plik.read()).decode("ascii")
+        self.url = f"data:image/webp;base64,{dane}"
+
+
+@method_decorator(never_cache, name="dispatch")
+class ProfilPodgladView(WymagajAutoraMixin, AutorView):
+    """Podgląd własnej strony autora w nowym oknie — nic nie zapisuje.
+
+    GET pokazuje stan zapisany, POST (przycisk „Podgląd strony” w jednej
+    z części formularza) — stan z nałożonymi, niezapisanymi zmianami.
+    Widoczność strony jak w ``AutorView``.
+    """
+
+    def get_object(self, queryset=None):
+        return get_object_or_404(self.get_queryset(), pk=self.request.user.autor.pk)
+
+    def get(self, request, *args, **kwargs):
+        return self._pokaz(self.get_object())
+
+    def post(self, request, *args, **kwargs):
+        # JS dokłada do wysyłanej części pozostałe (bez JS jest tylko jedna).
+        sekcje = request.POST.getlist("sekcja")
+        if not sekcje or not set(sekcje) <= set(SEKCJE_PROFILU):
+            return HttpResponseBadRequest("Nieznana część profilu.")
+        # Formularze nakładają zmiany na ten sam, niezapisywany obiekt.
+        autor = self.get_object()
+        formularze = [
+            SEKCJE_PROFILU[sekcja](request.POST, request.FILES, instance=autor)
+            for sekcja in dict.fromkeys(sekcje)
+        ]
+        bledy = {}
+        for form in formularze:
+            bledy.update(form.errors)
+        if bledy:
+            # Walidacja zmieniła obiekt w pamięci — pokaż świeży.
+            return self._pokaz(self.get_object(), bledy=bledy)
+        for form in formularze:
+            zdjecie = form.cleaned_data.get("zdjecie")
+            if isinstance(zdjecie, ContentFile):
+                autor.zdjecie = _ZdjeciePodgladu(zdjecie)
+        return self._pokaz(
+            autor, niezapisane=any(form.has_changed() for form in formularze)
+        )
+
+    def _pokaz(self, autor, **podglad):
+        self.object = autor
+        return self.render_to_response(
+            self.get_context_data(
+                object=autor, podglad_profilu={"jest": True, **podglad}
+            )
+        )
 
 
 class ProfilBiogramPodgladView(WymagajAutoraMixin, View):

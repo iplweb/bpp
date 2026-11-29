@@ -1,0 +1,22 @@
+{# Notatka na podglądzie własnej strony autora (views.ProfilPodgladView). #}
+{% if podglad_profilu %}
+    <div class="callout {% if podglad_profilu.bledy %}alert{% else %}warning{% endif %}" role="status">
+        <p>
+            <span class="fi-eye" aria-hidden="true"></span>
+            <strong>To jest podgląd Twojej strony.</strong>
+            {% if podglad_profilu.bledy %}
+                Wpisanych zmian nie da się pokazać, bo zawierają błędy —
+                widzisz ostatnio zapisaną wersję.
+            {% elif podglad_profilu.niezapisane %}
+                Widzisz zmiany, które <strong>nie są jeszcze zapisane</strong>.
+                Aby je zachować, wróć do edycji i kliknij „Zapisz”.
+            {% else %}
+                Widzisz ostatnio zapisaną wersję.
+            {% endif %}
+        </p>
+        {% for lista in podglad_profilu.bledy.values %}{{ lista }}{% endfor %}
+        <button type="button" class="button small" onclick="window.close()">
+            Zamknij podgląd
+        </button>
+    </div>
+{% endif %}
