@@ -92,6 +92,14 @@ def oznacz_punktacje_dyscyplin():
     return razem
 
 
+def napraw_daty_zmian():
+    """Cofa daty „ostatnio zmieniony" przestemplowane przez nocny denorm
+    (FD#651). Nie oznacza niczego w denorm — zapisuje od razu, paczkami."""
+    from bpp.naprawa_ostatnio_zmieniony import napraw_ostatnio_zmieniony
+
+    return napraw_ostatnio_zmieniony()
+
+
 #: Rejestr przeliczeń. Historia wersji ``punktacja_dyscyplin``:
 #:   1 — √(k/m) i k/m z dokładnością do 4 miejsc (§ 13 ust. 6) i minimum 10%
 #:       także dla slotów (§ 16 ust. 2), FD#618/FD#610, PR #1099.
@@ -101,6 +109,14 @@ PRZELICZENIA = (
         wersja=1,
         oznacz=oznacz_punktacje_dyscyplin,
         opis="punktacja dyscyplin i sloty prac",
+    ),
+    # Na końcu, bo na dużej bazie trwa długo. Wersja 1 — odtworzenie z historii
+    # zmian.
+    Przeliczenie(
+        nazwa="ostatnio_zmieniony",
+        wersja=1,
+        oznacz=napraw_daty_zmian,
+        opis="daty „ostatnio zmieniony” nadpisane nocnym przeliczeniem (FD#651)",
     ),
 )
 
@@ -139,7 +155,7 @@ def zlec_przeliczenie(przeliczenie):
         stan.save()
 
     logger.warning(
-        "Przeliczenie %s zlecone: %s rekordów w kolejce denorm (postęp: "
+        "Przeliczenie %s zlecone: %s rekordów (postęp kolejki denorm: "
         "manage.py denorm_show_dirtyinstances_count)",
         przeliczenie.nazwa,
         oznaczono,
