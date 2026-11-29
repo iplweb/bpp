@@ -1,10 +1,12 @@
 """Automatyczne przeliczenie punktacji dyscyplin po aktualizacji (FD#618)."""
 
-from datetime import datetime, timezone
+import datetime
 from decimal import Decimal
 from unittest import mock
+from zoneinfo import ZoneInfo
 
 import pytest
+import time_machine
 from denorm import denorms
 from denorm.models import DirtyInstance
 from django.contrib.contenttypes.models import ContentType
@@ -121,6 +123,12 @@ def test_blad_nie_podbija_wersji_i_ponowienie_dziala(ciagle_z_dyscyplinami):
     assert Wersja_Przeliczenia.objects.get(nazwa="punktacja_dyscyplin").wersja == 1
 
 
+# Stała godzina, bo przeliczenie ``ostatnio_zmieniony`` (FD#651) cofa daty
+# z godzin nocnego denorm — bez tego test padał codziennie od 22:00 do 24:00.
+# Zegar tyka dalej (``tick=True``), więc zbędny zapis rekordu zmieni znacznik.
+@time_machine.travel(
+    datetime.datetime(2026, 12, 1, 12, 0, tzinfo=ZoneInfo("Europe/Warsaw")), tick=True
+)
 @pytest.mark.django_db
 def test_fd618_kolejka_denorm_przelicza_stara_punktacje(ciagle_z_dyscyplinami, rok):
     """Od zlecenia do poprawionych wartości: wartości policzone starym kodem
@@ -131,12 +139,8 @@ def test_fd618_kolejka_denorm_przelicza_stara_punktacje(ciagle_z_dyscyplinami, r
     # Stan bazy sprzed FD#618 (bez znaczników denorm — nic go nie poprawi).
     cacher.cache_punktacja_dyscypliny.update(pkd=Decimal("49.4975"))
     cacher.cache_punktacja_autora.update(pkdaut=Decimal("49.4975"))
-    # Stała, dawna data: ``zlec_zalegle_przeliczenia`` uruchamia też naprawę dat
-    # (FD#651), która cofa stemple z godzin 22–23 — z bieżącą datą test padałby,
-    # gdy biegnie wieczorem.
     Wydawnictwo_Ciagle.objects.filter(pk=rekord.pk).update(
-        cached_punkty_dyscyplin={"stary": "cache"},
-        ostatnio_zmieniony=datetime(2020, 1, 2, 3, 4, tzinfo=timezone.utc),
+        cached_punkty_dyscyplin={"stary": "cache"}
     )
     # Znaczniki od samej symulacji (triggery) usuwamy: w produkcji ten stan
     # był już dawno „przetrawiony” przez kolejkę denorm.

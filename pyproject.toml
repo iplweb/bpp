@@ -740,6 +740,7 @@ dev = [
     "django-dev-helpers>=0.2.0",
     "pytest-repeat>=0.9.4",
     "vulture>=2.16",
+    "time-machine>=3.0",
 ]
 
 [tool.towncrier]
