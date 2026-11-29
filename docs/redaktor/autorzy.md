@@ -82,6 +82,13 @@ Zasady są takie same jak przy samodzielnej edycji:
     przeniesiono do pola **„Adnotacje”** (pole wewnętrzne, niewidoczne na
     stronie WWW). Treść, którą chcesz opublikować, przenieś do biogramu.
 
+### Edycja na stronie autora (administrator)
+
+Administrator (superużytkownik) ma na górze strony każdego autora przycisk
+**„Edytuj profil autora (biogram etc.)”**. Otwiera ten sam formularz, którego
+autor używa do samodzielnej edycji (zdjęcie, biogram, linki do profili),
+razem z podglądem przed zapisaniem. Zmiana jest zapisana w historii autora.
+
 ### Powiązanie konta użytkownika z autorem {#powiązanie-konta-użytkownika-z-autorem}
 
 Autor może edytować swoją stronę tylko wtedy, gdy jego **konto w BPP jest

@@ -72,7 +72,7 @@ format.
 
 ### Podgląd przed zapisaniem
 
-**„Szybki podgląd”** wysuwa z prawej panel z Twoją stroną autora, a **„Podgląd
+**„Szybki podgląd”** otwiera prawie pełnoekranowe okno z Twoją stroną autora, a **„Podgląd
 w nowej karcie”** otwiera ją osobno. Oba pokazują wpisane, jeszcze
 **niezapisane** zmiany (bez nowo wybranego zdjęcia) i niczego nie zapisują.
 

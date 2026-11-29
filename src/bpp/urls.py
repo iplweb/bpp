@@ -199,6 +199,21 @@ urlpatterns = [
         name="profil-biogram-podglad",
     ),
     path(
+        "profil/edycja/<int:pk>/",
+        ProfilEdycjaView.as_view(),
+        name="profil-edycja-autora",
+    ),
+    path(
+        "profil/edycja/<int:pk>/podglad/",
+        ProfilPodgladView.as_view(),
+        name="profil-podglad-autora",
+    ),
+    path(
+        "profil/edycja/<int:pk>/podglad-biogramu/",
+        ProfilBiogramPodgladView.as_view(),
+        name="profil-biogram-podglad-autora",
+    ),
+    path(
         "profil/edycja/wybrane-publikacje/",
         ProfilWybranePublikacjeView.as_view(),
         name="profil-wybrane-publikacje",

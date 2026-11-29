@@ -1,22 +1,22 @@
 {% extends "base.html" %}
 
-{% block title %}Edytuj swój profil{% endblock %}
+{% block title %}{% if cudzy_profil %}Edytuj profil autora{% else %}Edytuj swój profil{% endif %}{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
     <li><a href="/">Strona główna</a></li>
-    <li><a href="{% url 'bpp:profil-uzytkownika' %}">Mój profil</a></li>
+    <li><a href="{{ url_powrotu }}">{% if cudzy_profil %}{{ object }}{% else %}Mój profil{% endif %}</a></li>
     <li class="current">Edycja</li>
 {% endblock %}
 
 {% block content %}
 <div class="row">
     <div class="medium-10 medium-centered columns">
-        <h2><span class="fi-pencil"></span> Edytuj swój profil</h2>
+        <h2><span class="fi-pencil"></span> {% if cudzy_profil %}Edytuj profil autora: {{ object }}{% else %}Edytuj swój profil{% endif %}</h2>
         <p class="lead">
-            Możesz zmienić swoje zdjęcie, biogram oraz linki do profili
+            Możesz zmienić zdjęcie, biogram oraz linki do profili
             w innych serwisach pokazywane na
-            <a href="{% url 'bpp:browse_autor' object.pk %}">Twojej podstronie autora</a>.
+            <a href="{% url 'bpp:browse_autor' object.pk %}">{% if cudzy_profil %}podstronie autora{% else %}Twojej podstronie autora{% endif %}</a>.
         </p>
 
         <form method="post" enctype="multipart/form-data" id="profil-edycja-form">
@@ -60,7 +60,7 @@
             <fieldset class="fieldset">
                 <legend><span class="fi-link"></span> Profile w innych serwisach</legend>
                 <p class="help-text">
-                    Możesz wkleić cały adres swojego profilu — identyfikator
+                    Możesz wkleić cały adres profilu — identyfikator
                     zostanie z niego wyciągnięty automatycznie.
                 </p>
                 {% for pole in form %}
@@ -79,7 +79,7 @@
             {# Podgląd wysyła NIEZAPISANE dane; bez JS ramka otworzy się w nowym oknie. #}
             <button type="submit"
                     class="button secondary large"
-                    formaction="{% url 'bpp:profil-podglad' %}"
+                    formaction="{{ url_podgladu }}"
                     formtarget="profil-podglad-ramka"
                     formnovalidate
                     data-podglad-panel>
@@ -87,26 +87,29 @@
             </button>
             <button type="submit"
                     class="button secondary large"
-                    formaction="{% url 'bpp:profil-podglad' %}"
+                    formaction="{{ url_podgladu }}"
                     formtarget="_blank"
                     formnovalidate>
                 <span class="fi-eye"></span> Podgląd w nowej karcie
             </button>
-            <a href="{% url 'bpp:profil-uzytkownika' %}" class="button secondary large">
+            <a href="{{ url_powrotu }}" class="button secondary large">
                 Anuluj
             </a>
         </form>
 
-        <hr/>
-        <a href="{% url 'bpp:profil-wybrane-publikacje' %}" class="button large">
-            <span class="fi-star"></span> Zarządzaj wyróżnionymi publikacjami
-        </a>
+        {# Wyróżnione publikacje tylko własne — widok nie zna cudzego autora. #}
+        {% if not cudzy_profil %}
+            <hr/>
+            <a href="{% url 'bpp:profil-wybrane-publikacje' %}" class="button large">
+                <span class="fi-star"></span> Zarządzaj wyróżnionymi publikacjami
+            </a>
+        {% endif %}
     </div>
 </div>
 
 <dialog class="profil-podglad" id="profil-podglad" aria-labelledby="profil-podglad-tytul">
     <div class="profil-podglad__naglowek">
-        <strong id="profil-podglad-tytul">Podgląd Twojej strony autora</strong>
+        <strong id="profil-podglad-tytul">Podgląd strony autora</strong>
         <button type="button" class="profil-podglad__zamknij" data-podglad-zamknij aria-label="Zamknij podgląd">&times;</button>
     </div>
     <iframe class="profil-podglad__ramka"
@@ -117,7 +120,7 @@
 <script>
 (function () {
     var panel = document.getElementById('profil-podglad');
-    // Formularz leci do ramki sam (formtarget) — tu tylko pokazujemy panel.
+    // Formularz leci do ramki sam (formtarget) — tu tylko pokazujemy okno.
     document.querySelector('[data-podglad-panel]').addEventListener('click', function () {
         if (!panel.open) {
             panel.showModal();
@@ -150,7 +153,7 @@
         var dane = new FormData();
         dane.append('biogram', biogram.value);
         dane.append('biogram_format', format.value);
-        fetch('{% url "bpp:profil-biogram-podglad" %}', {
+        fetch('{{ url_podgladu_biogramu }}', {
             method: 'POST',
             headers: {'X-CSRFToken': token},
             body: dane

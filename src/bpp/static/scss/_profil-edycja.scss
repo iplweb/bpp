@@ -1,21 +1,30 @@
 // =============================================================================
 // EDYCJA PROFILU AUTORA
-// Wysuwany z prawej panel szybkiego podglądu strony autora
+// Okno szybkiego podglądu strony autora (prawie cały ekran)
 // =============================================================================
 
 .profil-podglad {
   position: fixed;
-  inset: 0 0 0 auto;
-  width: min(60rem, 100vw);
+  // Cały ekran z lekkim marginesem — strona autora mieści się w 2 kolumnach.
+  --profil-podglad-margines: 1.5rem;
+  inset: var(--profil-podglad-margines);
+  width: auto;
   max-width: none;
-  height: 100dvh;
+  height: auto;
   max-height: none;
   margin: 0;
   padding: 0;
   border: 0;
+  border-radius: 8px;
+  overflow: hidden;
   background: var(--bpp-tlo-pow, #fff);
   color: var(--bpp-tekst, #0a0a0a);
-  box-shadow: -4px 0 24px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
+
+  @media screen and (max-width: 39.99875em) {
+    --profil-podglad-margines: 0px;
+    border-radius: 0;
+  }
 
   &[open] {
     display: flex;
@@ -56,7 +65,8 @@
 
 @keyframes profil-podglad-wjazd {
   from {
-    transform: translateX(100%);
+    opacity: 0;
+    transform: translateY(2rem);
   }
 }
 
