@@ -15,7 +15,7 @@ from model_bakery import baker
 from PIL import Image
 
 from bpp.models import Autor
-from bpp.views.profil_edycja import AutorProfilForm
+from bpp.views.profil_edycja import ZdjecieForm
 
 pytestmark = pytest.mark.django_db
 
@@ -59,7 +59,11 @@ def test_zapis_biogramu(client, django_user_model):
     client.force_login(user)
     resp = client.post(
         reverse("bpp:profil-edycja"),
-        {"biogram": "Nowy biogram autora", "biogram_format": "md"},
+        {
+            "sekcja": "biogram",
+            "biogram": "Nowy biogram autora",
+            "biogram_format": "md",
+        },
     )
     assert resp.status_code == 302
     autor.refresh_from_db()
@@ -98,7 +102,7 @@ def _png_dwukolorowy():
 def _wyslij_zdjecie(client, kadr, **dane):
     return client.post(
         reverse("bpp:profil-edycja"),
-        {"biogram": "", "biogram_format": "md", "zdjecie-kadr": kadr, **dane},
+        {"sekcja": "zdjecie", "zdjecie-kadr": kadr, **dane},
     )
 
 
@@ -139,10 +143,7 @@ def test_bledny_kadr_nie_zapisuje_zdjecia(
 
 
 def test_sam_kadr_bez_pliku_nie_jest_zmiana():
-    form = AutorProfilForm(
-        {"biogram": "", "biogram_format": "md", "zdjecie-kadr": "0,0,200,0"},
-        instance=baker.make(Autor),
-    )
+    form = ZdjecieForm({"zdjecie-kadr": "0,0,200,0"}, instance=baker.make(Autor))
     assert form.is_valid(), form.errors
     assert "zdjecie" not in form.changed_data
 
@@ -154,3 +155,161 @@ def test_formularz_zawiera_edytor_kadru(client, django_user_model):
     assert 'name="zdjecie-kadr"' in tresc
     assert 'data-plik="id_zdjecie"' in tresc
     assert "bpp/js/kadrowanie-zdjecia" in tresc
+
+
+@pytest.mark.parametrize("sekcja", [None, "", "nazwisko"])
+def test_nieznana_sekcja_odrzucona(client, django_user_model, sekcja):
+    user, autor = _user_z_autorem(django_user_model)
+    client.force_login(user)
+    dane = {"biogram": "x", "biogram_format": "md"}
+    if sekcja is not None:
+        dane["sekcja"] = sekcja
+    assert client.post(reverse("bpp:profil-edycja"), dane).status_code == 400
+    autor.refresh_from_db()
+    assert autor.biogram == ""
+
+
+def test_zapis_sekcji_nie_rusza_pozostalych(
+    client, django_user_model, settings, tmp_path
+):
+    settings.MEDIA_ROOT = tmp_path
+    user, autor = _user_z_autorem(django_user_model)
+    Autor.objects.filter(pk=autor.pk).update(
+        biogram="Zostaje", scopus_author_id="7004212771"
+    )
+    client.force_login(user)
+
+    resp = _wyslij_zdjecie(
+        client, zdjecie=_png_dwukolorowy(), kadr="", biogram="Zmiana"
+    )
+
+    assert resp.url == reverse("bpp:profil-edycja") + "#zdjecie"
+    autor.refresh_from_db()
+    assert autor.zdjecie
+    assert autor.biogram == "Zostaje"
+    assert autor.scopus_author_id == "7004212771"
+
+
+def test_po_zapisie_potwierdzenie_w_sekcji_tylko_raz(client, django_user_model):
+    user, _autor = _user_z_autorem(django_user_model)
+    client.force_login(user)
+    url = reverse("bpp:profil-edycja")
+    client.post(url, {"sekcja": "biogram", "biogram": "B", "biogram_format": "md"})
+
+    resp = client.get(url)
+    assert resp.context["zapisano"] == "biogram"
+    assert "Zapisano." in resp.content.decode()
+    assert "Zapisano." not in client.get(url).content.decode()
+
+
+def test_blad_w_sekcji_nie_psuje_pozostalych(client, django_user_model):
+    user, autor = _user_z_autorem(django_user_model)
+    Autor.objects.filter(pk=autor.pk).update(biogram="Z bazy")
+    client.force_login(user)
+    resp = client.post(
+        reverse("bpp:profil-edycja"),
+        {"sekcja": "profile", "scopus_author_id": "abc"},
+    )
+    assert resp.status_code == 200
+    formularze = resp.context["formularze"]
+    assert formularze["profile"].errors
+    assert formularze["biogram"].initial["biogram"] == "Z bazy"
+    assert not formularze["biogram"].is_bound
+
+
+def test_podglad_pokazuje_zmiany_i_nic_nie_zapisuje(
+    client, django_user_model, uczelnia
+):
+    user, autor = _user_z_autorem(django_user_model)
+    client.force_login(user)
+    resp = client.post(
+        reverse("bpp:profil-podglad"),
+        {"sekcja": "zdjecie", "zdjecie": _png_dwukolorowy(), "zdjecie-kadr": ""},
+    )
+    assert resp.status_code == 200
+    tresc = resp.content.decode()
+    assert "nie są jeszcze zapisane" in tresc
+    assert "data:image/webp;base64," in tresc
+    autor.refresh_from_db()
+    assert not autor.zdjecie
+
+
+def test_podglad_biogramu_niezapisany(client, django_user_model, uczelnia):
+    user, autor = _user_z_autorem(django_user_model)
+    client.force_login(user)
+    resp = client.post(
+        reverse("bpp:profil-podglad"),
+        {"sekcja": "biogram", "biogram": "Nowy **tekst**", "biogram_format": "md"},
+    )
+    assert "Nowy <strong>tekst</strong>" in resp.content.decode()
+    autor.refresh_from_db()
+    assert autor.biogram == ""
+
+
+def test_podglad_z_bledem_pokazuje_zapisany_stan(client, django_user_model, uczelnia):
+    user, _autor = _user_z_autorem(django_user_model)
+    client.force_login(user)
+    resp = client.post(
+        reverse("bpp:profil-podglad"), {"sekcja": "profile", "scopus_author_id": "abc"}
+    )
+    tresc = resp.content.decode()
+    assert resp.status_code == 200
+    assert "zawierają błędy" in tresc
+    assert "Scopus Author ID to sam ciąg cyfr" in tresc
+
+
+def test_podglad_get_i_dostep(client, django_user_model, uczelnia):
+    url = reverse("bpp:profil-podglad")
+    assert client.get(url).status_code == 302
+    user, autor = _user_z_autorem(django_user_model)
+    client.force_login(user)
+    assert "To jest podgląd Twojej strony" in client.get(url).content.decode()
+    assert client.post(url, {"sekcja": "x"}).status_code == 400
+    # Zwykła strona autora bez notatki.
+    strona = client.get(reverse("bpp:browse_autor", args=(autor.pk,)))
+    assert "To jest podgląd" not in strona.content.decode()
+
+
+def test_bledy_nad_formularzem_i_przy_polu(client, django_user_model):
+    user, _autor = _user_z_autorem(django_user_model)
+    client.force_login(user)
+    resp = client.post(
+        reverse("bpp:profil-edycja"),
+        {"sekcja": "profile", "scopus_author_id": "abc"},
+    )
+    tresc = resp.content.decode()
+    assert tresc.count("Nie zapisano zmian") == 1
+    # Raz na liście nad formularzem, raz pod polem.
+    assert tresc.count("Scopus Author ID to sam ciąg cyfr") >= 2
+    assert tresc.index("Nie zapisano zmian") > tresc.index('id="profile"')
+
+
+def test_nie_obraz_pokazuje_blad_zdjecia(client, django_user_model):
+    user, autor = _user_z_autorem(django_user_model)
+    client.force_login(user)
+    plik = SimpleUploadedFile("ja.png", b"to nie obraz", content_type="image/png")
+    tresc = _wyslij_zdjecie(client, zdjecie=plik, kadr="").content.decode()
+    assert "Nie zapisano zmian" in tresc
+    assert 'class="errorlist' in tresc
+    autor.refresh_from_db()
+    assert not autor.zdjecie
+
+
+def test_podglad_laczy_wszystkie_czesci(client, django_user_model, uczelnia):
+    user, autor = _user_z_autorem(django_user_model)
+    client.force_login(user)
+    resp = client.post(
+        reverse("bpp:profil-podglad"),
+        {
+            "sekcja": ["zdjecie", "biogram"],
+            "zdjecie": _png_dwukolorowy(),
+            "biogram": "Nowy **tekst**",
+            "biogram_format": "md",
+        },
+    )
+    tresc = resp.content.decode()
+    assert "data:image/webp;base64," in tresc
+    assert "Nowy <strong>tekst</strong>" in tresc
+    autor.refresh_from_db()
+    assert not autor.zdjecie
+    assert autor.biogram == ""
