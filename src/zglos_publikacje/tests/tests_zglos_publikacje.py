@@ -18,6 +18,13 @@ from zglos_publikacje.models import (
 PDF_PATH = os.path.join(os.path.dirname(__file__), "example.pdf")
 
 EMAIL = "test@panie.random.lol.pl"
+EMAIL_ZGLASZAJACEGO = "test@test.pl"  # domyślny e-mail w ``_krok2_dane``
+
+
+def _maile_do_redakcji():
+    """Maile do obsługi zgłoszeń — bez potwierdzenia dla zgłaszającego
+    (Mantis 1288)."""
+    return [m for m in mail.outbox if m.to != [EMAIL_ZGLASZAJACEGO]]
 
 
 def _krok0_rodzaj(page, rodzaj="ARTYKUL"):
@@ -191,7 +198,7 @@ def test_pelny_formularz_artykul(
         django_capture_on_commit_callbacks,
     )
     assert b"powiadomiony" in result.content
-    assert len(mail.outbox) == 1
+    assert len(_maile_do_redakcji()) == 1
 
 
 @pytest.mark.django_db
@@ -208,7 +215,7 @@ def test_pelny_formularz_inne_bez_platnosci(
         rodzaj="POZOSTALE",
         oczekuj_platnosci=False,
     )
-    assert b"zostanie zaakceptowane" in result.content
+    assert b"zostanie dodana do bazy BPP" in result.content
 
 
 @pytest.mark.django_db
@@ -238,7 +245,7 @@ def test_email_brak_ludzi_w_bazie(
     jednostka,
 ):
     _zrob_submit_calego_formularza(webtest_app, django_capture_on_commit_callbacks)
-    assert len(mail.outbox) == 0
+    assert len(_maile_do_redakcji()) == 0
 
 
 def test_email_do_grupy_zglaszanie_publikacji(
@@ -257,8 +264,8 @@ def test_email_do_grupy_zglaszanie_publikacji(
     )
 
     _zrob_submit_calego_formularza(webtest_app, django_capture_on_commit_callbacks)
-    assert len(mail.outbox) == 1
-    assert mail.outbox[0].to == [EMAIL]
+    assert len(_maile_do_redakcji()) == 1
+    assert _maile_do_redakcji()[0].to == [EMAIL]
 
 
 def test_email_tytul_z_nowymi_liniami(
@@ -281,7 +288,7 @@ def test_email_tytul_z_nowymi_liniami(
         django_capture_on_commit_callbacks,
         tytul_oryginalny="PANIE\nCzy to pojdzie?",
     )
-    assert len(mail.outbox) == 1
+    assert len(_maile_do_redakcji()) == 1
 
 
 def test_email_obslugujacym_zgloszenia(
@@ -310,8 +317,8 @@ def test_email_obslugujacym_zgloszenia(
         autor=autor_jan_kowalski,
         jednostka=aktualna_jednostka,
     )
-    assert len(mail.outbox) == 1
-    assert mail.outbox[0].to == [inny_user.email]
+    assert len(_maile_do_redakcji()) == 1
+    assert _maile_do_redakcji()[0].to == [inny_user.email]
 
 
 @pytest.mark.django_db
@@ -861,3 +868,23 @@ def test_rodzaj_zapisywany_prawidlowo(
     zp = Zgloszenie_Publikacji.objects.first()
     assert zp.rodzaj_zglaszanej_publikacji == (Zgloszenie_Publikacji.Rodzaje.MONOGRAFIA)
     assert zp.forma_dostepu == (Zgloszenie_Publikacji.FormyDostepu.OTWARTY)
+
+
+def test_mantis1288_potwierdzenie_odbioru_dla_zglaszajacego(
+    webtest_app,
+    django_capture_on_commit_callbacks,
+    typy_odpowiedzialnosci,
+    uczelnia,
+    wydzial,
+    jednostka,
+):
+    """Mantis 1288: zgłaszający dostaje potwierdzenie otrzymania zgłoszenia,
+    nawet gdy w systemie nie ma nikogo do powiadomienia po stronie redakcji."""
+    result = _zrob_submit_calego_formularza(
+        webtest_app, django_capture_on_commit_callbacks, tytul_oryginalny="Praca X"
+    )
+    do_zglaszajacego = [m for m in mail.outbox if m.to == [EMAIL_ZGLASZAJACEGO]]
+    assert len(do_zglaszajacego) == 1
+    assert "Otrzymaliśmy zgłoszenie publikacji" in do_zglaszajacego[0].subject
+    assert "Praca X" in do_zglaszajacego[0].body
+    assert "wysłaliśmy" in result.content.decode()

@@ -343,7 +343,7 @@ def test_migracja_tylko_dodaje_pole():
     """Migracja tylko dodaje pole (z ``default=""``) — bez RunPython: nowe pole
     jest wszędzie puste, więc żaden opis się nie zmienia i nie ma czego
     przeliczać."""
-    mod = importlib.import_module("bpp.migrations.0533_patent_pierwszenstwo_fd449")
+    mod = importlib.import_module("bpp.migrations.0534_patent_pierwszenstwo_fd449")
 
     operacje = mod.Migration.operations
     assert [type(op) for op in operacje] == [migrations.AddField]
