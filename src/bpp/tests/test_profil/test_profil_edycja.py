@@ -80,3 +80,69 @@ def test_link_edycji_na_stronie_profilu(client, django_user_model):
     client.force_login(user)
     resp = client.get(reverse("bpp:profil-uzytkownika"))
     assert reverse("bpp:profil-edycja") in resp.content.decode()
+
+
+def _dane_profilu(**kw):
+    return {"biogram": "", "biogram_format": "md", **kw}
+
+
+def test_bledny_formularz_daje_komunikat_i_oznacza_pole(client, django_user_model):
+    user, autor = _user_z_autorem(django_user_model)
+    client.force_login(user)
+    resp = client.post(
+        reverse("bpp:profil-edycja"),
+        _dane_profilu(url_profilu_uczelni="nie-adres"),
+    )
+    assert resp.status_code == 200
+    komunikaty = [str(m) for m in resp.context["messages"]]
+    assert any(
+        "Nie zapisano" in k and "Adres profilu w portalu uczelni" in k
+        for k in komunikaty
+    )
+    tresc = resp.content.decode()
+    assert "errorlist" in tresc
+    assert 'aria-invalid="true"' in tresc
+    autor.refresh_from_db()
+    assert autor.url_profilu_uczelni == ""
+
+
+def test_podglad_profilu_pokazuje_niezapisane_i_nie_zapisuje(client, django_user_model):
+    user, autor = _user_z_autorem(django_user_model)
+    client.force_login(user)
+    resp = client.post(
+        reverse("bpp:profil-podglad"),
+        _dane_profilu(biogram="Biogram z podgladu", scopus_author_id="7004212771"),
+    )
+    assert resp.status_code == 200
+    tresc = resp.content.decode()
+    assert "zmiany nie są zapisane" in tresc
+    assert "Biogram z podgladu" in tresc
+    assert "authorId=7004212771" in tresc
+    assert resp.headers["X-Frame-Options"] == "SAMEORIGIN"
+    autor.refresh_from_db()
+    assert autor.biogram == ""
+    assert autor.scopus_author_id == ""
+
+
+def test_podglad_profilu_pokazuje_bledy(client, django_user_model):
+    user, _autor = _user_z_autorem(django_user_model)
+    client.force_login(user)
+    resp = client.post(
+        reverse("bpp:profil-podglad"), _dane_profilu(scopus_author_id="abc")
+    )
+    assert resp.status_code == 200
+    assert "Scopus Author ID to sam ciąg cyfr" in resp.content.decode()
+
+
+def test_podglad_profilu_get_wraca_do_edycji(client, django_user_model):
+    user, _autor = _user_z_autorem(django_user_model)
+    client.force_login(user)
+    resp = client.get(reverse("bpp:profil-podglad"))
+    assert resp.status_code == 302
+    assert resp.url == reverse("bpp:profil-edycja")
+
+
+def test_podglad_profilu_anonim_na_login(client):
+    resp = client.post(reverse("bpp:profil-podglad"), _dane_profilu())
+    assert resp.status_code == 302
+    assert "login" in resp.url

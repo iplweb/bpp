@@ -70,7 +70,15 @@ W polach identyfikatorów można wkleić **cały adres profilu** skopiowany
 z przeglądarki — system sam wyciągnie z niego identyfikator i sprawdzi jego
 format.
 
+### Podgląd przed zapisaniem
+
+**„Szybki podgląd”** wysuwa z prawej panel z Twoją stroną autora, a **„Podgląd
+w nowej karcie”** otwiera ją osobno. Oba pokazują wpisane, jeszcze
+**niezapisane** zmiany (bez nowo wybranego zdjęcia) i niczego nie zapisują.
+
 Po wpisaniu zmian kliknij **„Zapisz zmiany”**.
+Jeśli któreś pole jest błędne, zmiany nie zostaną zapisane — zobaczysz
+komunikat z nazwami pól, a przy każdym z nich czerwony opis błędu.
 
 ## Wyróżnione publikacje
 

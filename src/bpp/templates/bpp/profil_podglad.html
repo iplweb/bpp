@@ -1,0 +1,20 @@
+{% extends "browse/autor.html" %}
+
+{% block extrahead %}
+    {{ block.super }}
+    <script>
+        // W panelu chowamy belkę, okruszki i stopkę (_profil-edycja.scss).
+        if (window.self !== window.top) {
+            document.documentElement.classList.add('profil-podglad-w-ramce');
+        }
+    </script>
+{% endblock %}
+
+{% block content %}
+    <div class="callout warning" role="status">
+        <span class="fi-eye" aria-hidden="true"></span>
+        <strong>Podgląd — zmiany nie są zapisane.</strong>
+        Nowo wybrane zdjęcie zobaczysz dopiero po zapisaniu.
+    </div>
+    {{ block.super }}
+{% endblock %}

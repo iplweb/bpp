@@ -67,14 +67,30 @@
                     {% if pole.name in pola_profili %}
                         <label for="{{ pole.id_for_label }}">{{ pole.label }}</label>
                         {{ pole }}
-                        <p class="help-text">{{ pole.help_text }}</p>
                         {{ pole.errors }}
+                        <p class="help-text">{{ pole.help_text }}</p>
                     {% endif %}
                 {% endfor %}
             </fieldset>
 
             <button type="submit" class="button primary large">
                 <span class="fi-save"></span> Zapisz zmiany
+            </button>
+            {# Podgląd wysyła NIEZAPISANE dane; bez JS ramka otworzy się w nowym oknie. #}
+            <button type="submit"
+                    class="button secondary large"
+                    formaction="{% url 'bpp:profil-podglad' %}"
+                    formtarget="profil-podglad-ramka"
+                    formnovalidate
+                    data-podglad-panel>
+                <span class="fi-eye"></span> Szybki podgląd
+            </button>
+            <button type="submit"
+                    class="button secondary large"
+                    formaction="{% url 'bpp:profil-podglad' %}"
+                    formtarget="_blank"
+                    formnovalidate>
+                <span class="fi-eye"></span> Podgląd w nowej karcie
             </button>
             <a href="{% url 'bpp:profil-uzytkownika' %}" class="button secondary large">
                 Anuluj
@@ -88,7 +104,36 @@
     </div>
 </div>
 
+<dialog class="profil-podglad" id="profil-podglad" aria-labelledby="profil-podglad-tytul">
+    <div class="profil-podglad__naglowek">
+        <strong id="profil-podglad-tytul">Podgląd Twojej strony autora</strong>
+        <button type="button" class="profil-podglad__zamknij" data-podglad-zamknij aria-label="Zamknij podgląd">&times;</button>
+    </div>
+    <iframe class="profil-podglad__ramka"
+            name="profil-podglad-ramka"
+            title="Podgląd strony autora"></iframe>
+</dialog>
+
 <script>
+(function () {
+    var panel = document.getElementById('profil-podglad');
+    // Formularz leci do ramki sam (formtarget) — tu tylko pokazujemy panel.
+    document.querySelector('[data-podglad-panel]').addEventListener('click', function () {
+        if (!panel.open) {
+            panel.showModal();
+        }
+    });
+    panel.querySelector('[data-podglad-zamknij]').addEventListener('click', function () {
+        panel.close();
+    });
+    // Klik w tło (poza zawartością) zamyka panel; Esc obsługuje sam <dialog>.
+    panel.addEventListener('click', function (e) {
+        if (e.target === panel) {
+            panel.close();
+        }
+    });
+})();
+
 (function () {
     var form = document.getElementById('profil-edycja-form');
     var biogram = document.getElementById('{{ form.biogram.id_for_label }}');

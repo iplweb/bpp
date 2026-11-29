@@ -12,7 +12,7 @@ from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.files.uploadedfile import UploadedFile
 from django.http import JsonResponse
-from django.shortcuts import redirect
+from django.shortcuts import redirect, render
 from django.urls import reverse_lazy
 from django.views.generic import UpdateView, View
 
@@ -20,6 +20,7 @@ from bpp.models import Autor
 from bpp.util.biogram import renderuj_biogram
 from bpp.util.identyfikatory import IdentyfikatoryProfiliFormMixin
 from bpp.util.obrazy import MAKS_ROZMIAR_PLIKU_ZDJECIA, przetworz_zdjecie_autora
+from bpp.views.browse import AutorView
 from bpp.wersjonowanie import zmiana_ze_strony
 
 POLA_PROFILI_ZEWNETRZNYCH = (
@@ -87,6 +88,16 @@ class ProfilEdycjaView(WymagajAutoraMixin, UpdateView):
         context["pola_profili"] = POLA_PROFILI_ZEWNETRZNYCH
         return context
 
+    def form_invalid(self, form):
+        pola = ", ".join(
+            str(form.fields[pole].label) for pole in form.errors if pole in form.fields
+        )
+        komunikat = "Nie zapisano zmian w profilu — popraw błędy w formularzu"
+        messages.error(
+            self.request, f"{komunikat}: {pola}." if pola else f"{komunikat}."
+        )
+        return super().form_invalid(form)
+
     def form_valid(self, form):
         messages.success(self.request, "Zapisano zmiany w profilu.")
         if not form.has_changed():
@@ -100,6 +111,32 @@ class ProfilEdycjaView(WymagajAutoraMixin, UpdateView):
             f"Samodzielna edycja profilu przez stronę: {zmienione}.",
         ):
             return super().form_valid(form)
+
+
+class ProfilPodgladView(WymagajAutoraMixin, AutorView):
+    """Podgląd strony autora z NIEZAPISANYMI wartościami formularza edycji.
+
+    Formularz wysyła tu swoje dane (``formaction``) do panelu na stronie
+    edycji albo do nowej karty. Wartości trafiają tylko na obiekt w pamięci —
+    nic nie jest zapisywane. Nowo wybrane zdjęcie pomijamy: plik istnieje
+    dopiero po zapisie, podgląd pokazuje dotychczasowe.
+    """
+
+    http_method_names = ["get", "post", "head", "options"]
+    template_name = "bpp/profil_podglad.html"
+
+    def get(self, request, *args, **kwargs):
+        # Odświeżenie/wklejenie adresu: bez danych formularza nie ma podglądu.
+        return redirect("bpp:profil-edycja")
+
+    def post(self, request, *args, **kwargs):
+        self.object = request.user.autor
+        form = AutorProfilForm(request.POST, instance=self.object)
+        # Pole poza formularzem nie ruszy ani pliku, ani „wyczyść zdjęcie”.
+        del form.fields["zdjecie"]
+        if not form.is_valid():
+            return render(request, "bpp/profil_podglad_bledy.html", {"form": form})
+        return self.render_to_response(self.get_context_data(object=self.object))
 
 
 class ProfilBiogramPodgladView(WymagajAutoraMixin, View):

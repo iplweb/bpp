@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block title %}Podgląd profilu{% endblock %}
+
+{% block extrahead %}
+    {{ block.super }}
+    <script>
+        if (window.self !== window.top) {
+            document.documentElement.classList.add('profil-podglad-w-ramce');
+        }
+    </script>
+{% endblock %}
+
+{% block content %}
+    <div class="callout alert" role="alert">
+        <strong>Nie można pokazać podglądu — popraw błędy w formularzu.</strong>
+    </div>
+    {{ form.non_field_errors }}
+    {% for pole in form %}
+        {% if pole.errors %}
+            <strong>{{ pole.label }}</strong>
+            {{ pole.errors }}
+        {% endif %}
+    {% endfor %}
+{% endblock %}

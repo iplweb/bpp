@@ -1,0 +1,72 @@
+// =============================================================================
+// EDYCJA PROFILU AUTORA
+// Wysuwany z prawej panel szybkiego podglądu strony autora
+// =============================================================================
+
+.profil-podglad {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(60rem, 100vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--bpp-tlo-pow, #fff);
+  color: var(--bpp-tekst, #0a0a0a);
+  box-shadow: -4px 0 24px rgba(0, 0, 0, 0.35);
+
+  &[open] {
+    display: flex;
+    flex-direction: column;
+    animation: profil-podglad-wjazd 0.25s ease-out;
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+
+  &::backdrop {
+    background: rgba(0, 0, 0, 0.5);
+  }
+
+  &__naglowek {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.5rem 1rem;
+    border-bottom: 1px solid var(--bpp-ramka, #e9ecef);
+  }
+
+  &__zamknij {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    font-size: 1.75rem;
+    line-height: 1;
+    color: inherit;
+  }
+
+  &__ramka {
+    flex: 1;
+    width: 100%;
+    border: 0;
+  }
+}
+
+@keyframes profil-podglad-wjazd {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+// Strona w ramce panelu: sama treść, bez nawigacji.
+.profil-podglad-w-ramce {
+  #breadcrumbs-wrapper,
+  .footer-container,
+  .sticky-header,
+  .top-bar,
+  .title-bar {
+    display: none !important;
+  }
+}
