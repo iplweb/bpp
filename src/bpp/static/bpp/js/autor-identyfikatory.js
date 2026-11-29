@@ -1,14 +1,14 @@
-// Kafle identyfikatorów na podstronie autora: kopiowanie do schowka.
+// Wiersze identyfikatorów na podstronie autora: kopiowanie do schowka.
 //
-// Każdy kafel ma przycisk [data-kopiuj] (dostępny z klawiatury). Klik w
-// dowolne miejsce kafla POZA linkiem przekazujemy do tego przycisku — więc
-// „klik w kafel kopiuje, klik w link przenosi na stronę docelową”.
+// Każdy wiersz ma przycisk [data-kopiuj] (dostępny z klawiatury). Klik w
+// dowolne miejsce wiersza POZA linkiem przekazujemy do tego przycisku — więc
+// „klik w wiersz kopiuje, klik w link przenosi na stronę docelową”.
 
 const CZAS_KOMUNIKATU_MS = 1500;
 
 async function kopiuj(przycisk) {
     const status = przycisk.querySelector(".autor-page__id-kopiuj-status");
-    const kafel = przycisk.closest("[data-id-kafel]");
+    const wiersz = przycisk.closest("[data-id-wiersz]");
     try {
         await navigator.clipboard.writeText(przycisk.dataset.kopiuj);
     } catch (blad) {
@@ -19,21 +19,21 @@ async function kopiuj(przycisk) {
         return;
     }
     if (status) status.textContent = "Skopiowano";
-    if (kafel) kafel.classList.add("autor-page__id-card--skopiowano");
+    if (wiersz) wiersz.classList.add("autor-page__id-row--skopiowano");
     setTimeout(() => {
         if (status) status.textContent = "";
-        if (kafel) kafel.classList.remove("autor-page__id-card--skopiowano");
+        if (wiersz) wiersz.classList.remove("autor-page__id-row--skopiowano");
     }, CZAS_KOMUNIKATU_MS);
 }
 
-export function inicjujKafel(kafel) {
-    const przycisk = kafel.querySelector("[data-kopiuj]");
+export function inicjujWiersz(wiersz) {
+    const przycisk = wiersz.querySelector("[data-kopiuj]");
     if (!przycisk) return;
     przycisk.addEventListener("click", (zdarzenie) => {
         zdarzenie.stopPropagation();
         kopiuj(przycisk);
     });
-    kafel.addEventListener("click", (zdarzenie) => {
+    wiersz.addEventListener("click", (zdarzenie) => {
         // Klik w link → zwykła nawigacja, bez kopiowania.
         if (zdarzenie.target.closest("a")) return;
         kopiuj(przycisk);
@@ -41,7 +41,7 @@ export function inicjujKafel(kafel) {
 }
 
 function inicjujWszystkie() {
-    document.querySelectorAll("[data-id-kafel]").forEach(inicjujKafel);
+    document.querySelectorAll("[data-id-wiersz]").forEach(inicjujWiersz);
 }
 
 if (typeof document !== "undefined") {

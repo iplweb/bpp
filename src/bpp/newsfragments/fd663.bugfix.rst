@@ -1,0 +1,2 @@
+Na stronie autora identyfikatory są wyświetlane w jednej liście, z osobnym
+wierszem i przyciskiem kopiowania dla każdego identyfikatora.
