@@ -69,7 +69,7 @@ def test_zlecenie_raz_na_wersje(ciagle_z_dyscyplinami):
 
     wynik = zlec_zalegle_przeliczenia()
 
-    assert set(wynik) == {"punktacja_dyscyplin"}
+    assert set(wynik) == {"punktacja_dyscyplin", "ostatnio_zmieniony"}
     stan = Wersja_Przeliczenia.objects.get(nazwa="punktacja_dyscyplin")
     assert stan.wersja == PRZELICZENIA[0].wersja
     assert stan.oznaczono_rekordow == wynik["punktacja_dyscyplin"] >= 1
