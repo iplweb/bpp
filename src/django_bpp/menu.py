@@ -379,7 +379,8 @@ def _build_user_menu(user):
         )
 
     column1_children.append(
-        _styled_item(str(_("Log out")), reverse("admin:logout"), ["column-1"])
+        # Wylogowanie wymaga POST — link obsługuje bpp/js/admin-wylogowanie.js.
+        _styled_item(str(_("Log out")), "#wyloguj", ["column-1"])
     )
     column1_children.append(_styled_item("---", "#", ["theme-separator", "column-1"]))
     for theme_name, theme_key, css_class in THEME_ITEMS_COL1:
