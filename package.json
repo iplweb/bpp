@@ -1,6 +1,6 @@
 {
     "name": "bpp-iplweb",
-    "version": "v202611.1410",
+    "version": "v202611.1411-rc1",
     "license": "MIT",
     "devDependencies": {
         "@sentry/browser": "11.12.0",
