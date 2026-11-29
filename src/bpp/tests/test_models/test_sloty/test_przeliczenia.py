@@ -1,5 +1,6 @@
 """Automatyczne przeliczenie punktacji dyscyplin po aktualizacji (FD#618)."""
 
+from datetime import datetime, timezone
 from decimal import Decimal
 from unittest import mock
 
@@ -130,8 +131,12 @@ def test_fd618_kolejka_denorm_przelicza_stara_punktacje(ciagle_z_dyscyplinami, r
     # Stan bazy sprzed FD#618 (bez znaczników denorm — nic go nie poprawi).
     cacher.cache_punktacja_dyscypliny.update(pkd=Decimal("49.4975"))
     cacher.cache_punktacja_autora.update(pkdaut=Decimal("49.4975"))
+    # Stała, dawna data: ``zlec_zalegle_przeliczenia`` uruchamia też naprawę dat
+    # (FD#651), która cofa stemple z godzin 22–23 — z bieżącą datą test padałby,
+    # gdy biegnie wieczorem.
     Wydawnictwo_Ciagle.objects.filter(pk=rekord.pk).update(
-        cached_punkty_dyscyplin={"stary": "cache"}
+        cached_punkty_dyscyplin={"stary": "cache"},
+        ostatnio_zmieniony=datetime(2020, 1, 2, 3, 4, tzinfo=timezone.utc),
     )
     # Znaczniki od samej symulacji (triggery) usuwamy: w produkcji ten stan
     # był już dawno „przetrawiony” przez kolejkę denorm.
