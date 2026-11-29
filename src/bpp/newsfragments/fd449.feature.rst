@@ -1,0 +1,12 @@
+Patenty: w formularzu patentu (Redagowanie → Patenty) doszło pole
+„Pierwszeństwo z polskiego patentu o nr zgłoszenia” — numer zgłoszenia
+polskiego patentu, z którego patent zagraniczny wywodzi pierwszeństwo (FD#449).
+Numer wpisuje się ręcznie, bez odnośnika do rekordu, nawet gdy polski patent
+jest w bazie. Pole, podobnie jak „Kraj”, pokazuje się i jest przyjmowane tylko
+przy typie patentu ``zagraniczny``. W opisie bibliograficznym numer pojawia się
+po numerze zgłoszenia, a przed datą zgłoszenia, np. ``Pierwszeństwo z polskiego
+patentu o nr zgłoszenia: P.123456``; puste pole nie zostawia śladu. Numer widać
+też na stronie rekordu (ramka „Patent” w karcie „Informacje dodatkowe”), w API
+(``/api/v1/patent/``), w eksporcie BibTeX i w wyszukiwaniu na liście patentów
+w module redagowania. Uczelnie z własnym szablonem opisu przypisanym do patentów
+zachowują swój szablon.
