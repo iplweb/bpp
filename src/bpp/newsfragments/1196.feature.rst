@@ -1,1 +1,0 @@
-Nowa publiczna strona „Licencje” (``/licencje/``, link w stopce każdej strony, dostępna bez logowania): pokazuje licencję BPP (MIT) oraz spis oprogramowania zewnętrznego dołączonego do BPP — biblioteki Pythona i JavaScript/CSS, fonty i ikony — z wersjami, licencjami i pełnymi tekstami licencji. Cały spis można pobrać jako plik tekstowy ``THIRD_PARTY_LICENSES.txt`` (#1196).

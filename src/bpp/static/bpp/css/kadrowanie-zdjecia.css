@@ -1,0 +1,70 @@
+/* Edytor kadru zdjęcia autora (bpp.util.kadrowanie). Działa na stronie
+   publicznej (Foundation, tryb jasny i ciemny) i w adminie (Grappelli), więc
+   bez zależności od ich klas; kolory dziedziczone przez currentColor. */
+
+.kadrowanie [hidden] {
+  display: none !important;
+}
+
+.kadrowanie__opis {
+  max-width: 32rem;
+  margin: 0.5rem 0;
+  font-size: 0.875rem;
+}
+
+.kadrowanie__scena {
+  display: block;
+  width: 320px;
+  max-width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 8px;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.25);
+  cursor: move;
+  /* Przeciąganie palcem przesuwa zdjęcie, a nie stronę. */
+  touch-action: none;
+}
+
+.kadrowanie__powiekszenie {
+  display: block;
+  float: none;
+  width: 320px;
+  max-width: 100%;
+  margin-top: 0.75rem;
+}
+
+.kadrowanie__powiekszenie input[type="range"] {
+  display: block;
+  width: 100%;
+  margin: 0.25rem 0;
+}
+
+.kadrowanie__przyciski {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+}
+
+.kadrowanie__przycisk {
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.kadrowanie__przycisk:hover {
+  text-decoration: underline;
+}
+
+.kadrowanie__scena:focus-visible,
+.kadrowanie__przycisk:focus-visible {
+  outline: 3px solid #1779ba;
+  outline-offset: 2px;
+}

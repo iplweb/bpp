@@ -1,2 +1,0 @@
-Na stronach autorów, jednostek i wydziałów przycisk wyświetlania wszystkich
-prac i jego menu nie zasłaniają paska okruszków podczas przewijania.
