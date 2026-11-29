@@ -41,7 +41,12 @@ Strona edycji ma adres `/bpp/profil/edycja/`.
 
 ## Co można zmienić
 
-![Formularz edycji profilu: zdjęcie, biogram, profile w innych serwisach i przycisk „Zapisz zmiany”](../images/uzytkownik/moj-profil-autora/03-formularz-edycji.png)
+![Formularz edycji profilu: zdjęcie, biogram, profile w innych serwisach z osobnymi przyciskami zapisu](../images/uzytkownik/moj-profil-autora/03-formularz-edycji.png)
+
+Strona ma trzy części — **zdjęcie**, **biogram** i **profile w innych
+serwisach** — a każda ma **własny przycisk zapisu** i zapisuje się niezależnie
+od pozostałych. Jeśli w innej części są niezapisane zmiany, przeglądarka
+ostrzeże przed ich utratą.
 
 ### Zdjęcie
 
@@ -57,8 +62,9 @@ pojawia się edytor kadru — to, co widać w ramce, będzie Twoim zdjęciem:
 ![Edytor kadru: zdjęcie w kwadratowej ramce, suwak powiększenia i przyciski](../images/uzytkownik/moj-profil-autora/04-kadr-zdjecia.png)
 
 Wybór kadru jest **opcjonalny**: edytor zaczyna od środka zdjęcia, a przycisk
-**„Kadruj automatycznie”** wyłącza ręczny wybór. Zmiany zapisuje dopiero
-przycisk „Zapisz zmiany”. Oryginalny plik nie jest przechowywany — aby później
+**„Kadruj automatycznie”** wyłącza ręczny wybór. Obok widać **podgląd na stronie** —
+zdjęcie w takim rozmiarze, w jakim pojawi się na stronie autora. Zmiany
+zapisuje dopiero przycisk **„Zapisz zdjęcie”**. Oryginalny plik nie jest przechowywany — aby później
 zmienić kadr, wgraj zdjęcie jeszcze raz.
 
 Na stronie autora zdjęcie można kliknąć, aby je powiększyć.
@@ -84,7 +90,7 @@ W polach identyfikatorów można wkleić **cały adres profilu** skopiowany
 z przeglądarki — system sam wyciągnie z niego identyfikator i sprawdzi jego
 format.
 
-Po wpisaniu zmian kliknij **„Zapisz zmiany”**.
+Po wpisaniu zmian kliknij **„Zapisz profile”**.
 
 ## Wyróżnione publikacje
 

@@ -68,3 +68,53 @@
   outline: 3px solid #1779ba;
   outline-offset: 2px;
 }
+
+/* Strona edycji własnego profilu (bpp/profil_edycja.html). */
+
+.profil-edycja__sekcja {
+  scroll-margin-top: calc(var(--bpp-sticky-offset, 90px) + 1rem);
+}
+
+.profil-edycja__sekcja .callout[role="status"] {
+  margin-top: 1rem;
+}
+
+.profil-edycja__etykieta {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.profil-edycja__podglad {
+  display: flow-root;
+}
+
+/* Te same wymiary co na stronie autora, ale bez powiększania po kliknięciu. */
+.profil-edycja__avatar {
+  max-width: 100%;
+  cursor: default;
+}
+
+.profil-edycja__avatar .autor-page__avatar {
+  width: 220px;
+  max-width: 100%;
+}
+
+/* Brak zdjęcia: sam tekst nad biogramem, bez opływania. */
+.profil-edycja__avatar:has(> .help-text:not([hidden])) {
+  float: none;
+}
+
+/* Domyślne min-width (min-content) fieldsetu i komórek rozpychało stronę
+   w bok na telefonie. */
+.profil-edycja__sekcja .fieldset,
+.profil-edycja__sekcja .cell {
+  min-width: 0;
+}
+
+.profil-edycja__avatar [hidden] {
+  display: none;
+}
+
+.profil-edycja__avatar .help-text {
+  line-height: 1.4;
+}

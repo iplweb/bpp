@@ -118,6 +118,14 @@ export function inicjujKadrowanie(kontener) {
     const tekst = znajdz("tekst");
     const recznie = znajdz("recznie");
     if (!pole || !ukryte || !edytor || !scena) return;
+    // Opcjonalny podgląd gdzieś na stronie: <canvas data-kadrowanie-podglad="id
+    // pola pliku"> i obok niego obecne zdjęcie (data-kadrowanie-obecne).
+    const podglad = document.querySelector(
+        `[data-kadrowanie-podglad="${pole.id}"]`,
+    );
+    const obecne = podglad?.parentElement.querySelector(
+        "[data-kadrowanie-obecne]",
+    );
 
     let obraz = null;
     let kadr = null;
@@ -125,10 +133,18 @@ export function inicjujKadrowanie(kontener) {
 
     const wymiary = () => [obraz.naturalWidth, obraz.naturalHeight];
 
+    function pokazPodglad(nowy) {
+        if (!podglad) return;
+        if (nowy) rysuj(podglad, obraz, nowy);
+        podglad.hidden = !nowy;
+        if (obecne) obecne.hidden = Boolean(nowy);
+    }
+
     function ustaw(nowy) {
         kadr = nowy;
         ukryte.value = zapiszKadr(kadr, ...wymiary());
         rysuj(scena, obraz, kadr);
+        pokazPodglad(kadr);
     }
 
     function pokazKomunikat(tresc, moznaRecznie) {
@@ -137,6 +153,8 @@ export function inicjujKadrowanie(kontener) {
         komunikat.hidden = false;
         edytor.hidden = true;
         ukryte.value = "";
+        // Bez ręcznego kadru serwer przytnie zdjęcie do środka.
+        pokazPodglad(obraz ? kadrCentralny(...wymiary()) : null);
     }
 
     function pokazEdytor() {
@@ -152,6 +170,7 @@ export function inicjujKadrowanie(kontener) {
         ukryte.value = "";
         edytor.hidden = true;
         komunikat.hidden = true;
+        pokazPodglad(null);
         if (adres) URL.revokeObjectURL(adres);
         adres = null;
     }

@@ -508,27 +508,26 @@ def moj_profil_autora(page: Page, base: str, out: Path) -> None:
         page,
         [
             {
-                "sel": "fieldset:nth-of-type(1) legend",
+                "sel": "#zdjecie legend",
                 "arrow": "right",
                 "label": "zdjęcie",
+                "dy": -45,
             },
             {
-                "sel": "fieldset:nth-of-type(2) legend",
+                "sel": "#biogram legend",
                 "arrow": "right",
                 "label": "biogram",
+                "dy": -60,
             },
             {
-                "sel": "fieldset:nth-of-type(3) legend",
+                "sel": "#profile legend",
                 "arrow": "right",
                 "label": "profile w innych serwisach",
+                "dy": -60,
             },
-            {
-                "sel": "button.button.primary.large[type=submit]",
-                "arrow": "above",
-                "label": "na koniec zapisz",
-                "dx": 260,
-                "dy": 75,
-            },
+            {"sel": "#zdjecie button[type=submit]"},
+            {"sel": "#biogram button[type=submit]"},
+            {"sel": "#profile button[type=submit]"},
         ],
     )
     page.screenshot(path=out / "03-formularz-edycji.png", full_page=True)
@@ -539,7 +538,7 @@ def moj_profil_autora(page: Page, base: str, out: Path) -> None:
     page.set_input_files("input[name=zdjecie]", _portret_demo())
     page.wait_for_selector("[data-kadrowanie-scena]", state="visible")
     # Edytor na dół okna: przypięty pasek u góry zasłaniałby początek edytora.
-    page.locator(".kadrowanie").evaluate("e => e.scrollIntoView({block: 'end'})")
+    page.locator("#zdjecie .grid-x").evaluate("e => e.scrollIntoView({block: 'end'})")
     mark(
         page,
         [
@@ -547,23 +546,24 @@ def moj_profil_autora(page: Page, base: str, out: Path) -> None:
                 "sel": "[data-kadrowanie-scena]",
                 "arrow": "right",
                 "label": "1. przesuń zdjęcie w ramce",
+                "dy": 60,
             },
             {
                 "sel": "[data-kadrowanie-zoom]",
                 "arrow": "right",
                 "label": "2. ustaw powiększenie",
-                "dy": -90,
+                "dy": -40,
             },
         ],
     )
-    box = page.locator(".kadrowanie").bounding_box()
+    box = page.locator("#zdjecie .grid-x").bounding_box()
     page.screenshot(
         path=out / "04-kadr-zdjecia.png",
         clip={
             "x": box["x"] - 16,
             "y": box["y"],
             "width": box["width"] + 16,
-            "height": box["height"],
+            "height": box["height"] - 4,
         },
     )
 

@@ -10,9 +10,9 @@ globalny per-Uczelnia i tu niedostępny (zarządza nim administrator).
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.http import JsonResponse
+from django.http import HttpResponseBadRequest, JsonResponse
 from django.shortcuts import redirect
-from django.urls import reverse_lazy
+from django.urls import reverse
 from django.views.generic import UpdateView, View
 
 from bpp.models import Autor
@@ -29,18 +29,37 @@ POLA_PROFILI_ZEWNETRZNYCH = (
 )
 
 
-class AutorProfilForm(IdentyfikatoryProfiliFormMixin, forms.ModelForm):
+class ZdjecieForm(forms.ModelForm):
     class Meta:
         model = Autor
-        fields = [
-            "zdjecie",
-            "biogram",
-            "biogram_format",
-            *POLA_PROFILI_ZEWNETRZNYCH,
-        ]
+        fields = ["zdjecie"]
         # Walidacja, kadr i przetwarzanie zdjęcia: bpp.util.kadrowanie.
         field_classes = {"zdjecie": ZdjecieAutoraField}
         widgets = {"zdjecie": ZdjecieZKadremInput}
+
+
+class BiogramForm(forms.ModelForm):
+    class Meta:
+        model = Autor
+        fields = ["biogram", "biogram_format"]
+
+
+class ProfileZewnetrzneForm(IdentyfikatoryProfiliFormMixin, forms.ModelForm):
+    class Meta:
+        model = Autor
+        fields = POLA_PROFILI_ZEWNETRZNYCH
+
+
+#: Niezależne części strony: każda ma własny formularz i przycisk zapisu.
+#: Klucz = wartość ukrytego pola ``sekcja`` i kotwica na stronie.
+SEKCJE_PROFILU = {
+    "zdjecie": ZdjecieForm,
+    "biogram": BiogramForm,
+    "profile": ProfileZewnetrzneForm,
+}
+#: Klucz sesji: sekcja, przy której po przekierowaniu pokazujemy „Zapisano”
+#: (zwykły komunikat wyświetla się na górze strony, poza kadrem).
+SESJA_ZAPISANO = "profil_edycja_zapisano"
 
 
 class WymagajAutoraMixin(LoginRequiredMixin):
@@ -64,20 +83,48 @@ class WymagajAutoraMixin(LoginRequiredMixin):
 
 
 class ProfilEdycjaView(WymagajAutoraMixin, UpdateView):
-    form_class = AutorProfilForm
     template_name = "bpp/profil_edycja.html"
-    success_url = reverse_lazy("bpp:profil-uzytkownika")
 
     def get_object(self, queryset=None):
-        return self.request.user.autor
+        # Świeża kopia: walidacja ModelForm zmienia obiekt w pamięci, a
+        # ``request.user.autor`` służy też pozostałym częściom strony.
+        return self._autor()
+
+    def _autor(self):
+        return Autor.objects.get(pk=self.request.user.autor.pk)
+
+    def post(self, request, *args, **kwargs):
+        self.sekcja = request.POST.get("sekcja")
+        if self.sekcja not in SEKCJE_PROFILU:
+            return HttpResponseBadRequest("Nieznana część profilu.")
+        return super().post(request, *args, **kwargs)
+
+    def get_form_class(self):
+        return SEKCJE_PROFILU[self.sekcja]
 
     def get_context_data(self, **kwargs):
+        # Wysłany z błędami formularz (``form``) zastępuje swoją sekcję;
+        # pozostałe pokazują stan z bazy.
+        wyslany = kwargs.get("form")
+        # UpdateView bez ``form`` budowałby go sam, a GET nie ma sekcji.
+        kwargs.setdefault("form", None)
+        autor = self._autor()
         context = super().get_context_data(**kwargs)
-        context["pola_profili"] = POLA_PROFILI_ZEWNETRZNYCH
+        context["autor"] = autor
+        context["formularze"] = {
+            sekcja: wyslany
+            if wyslany is not None and sekcja == self.sekcja
+            else klasa(instance=autor)
+            for sekcja, klasa in SEKCJE_PROFILU.items()
+        }
+        context["zapisano"] = self.request.session.pop(SESJA_ZAPISANO, None)
         return context
 
+    def get_success_url(self):
+        return f"{reverse('bpp:profil-edycja')}#{self.sekcja}"
+
     def form_valid(self, form):
-        messages.success(self.request, "Zapisano zmiany w profilu.")
+        self.request.session[SESJA_ZAPISANO] = self.sekcja
         if not form.has_changed():
             return super().form_valid(form)
         zmienione = ", ".join(

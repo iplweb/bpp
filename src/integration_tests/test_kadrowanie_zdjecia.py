@@ -12,6 +12,7 @@ from bpp.models import Autor
 from django_bpp.playwright_util import wait_for_page_load
 
 SCENA = "[data-kadrowanie-scena]"
+PODGLAD = "[data-kadrowanie-podglad]"
 KADR = "input[name='zdjecie-kadr']"
 
 
@@ -37,6 +38,7 @@ def strona_edycji(channels_live_server, admin_page: Page, autor_admina):
     admin_page.goto(channels_live_server.url + reverse("bpp:profil-edycja"))
     wait_for_page_load(admin_page)
     expect(admin_page.locator(SCENA)).to_be_hidden()
+    expect(admin_page.locator(PODGLAD)).to_be_hidden()
     admin_page.locator("input[type=file][name=zdjecie]").set_input_files(_zdjecie())
     expect(admin_page.locator(SCENA)).to_be_visible()
     expect(admin_page.locator(KADR)).to_have_value("400,0,400,0")
@@ -44,8 +46,9 @@ def strona_edycji(channels_live_server, admin_page: Page, autor_admina):
 
 
 def _zapisz_i_sprawdz_kolor(page: Page, autor, kanal):
-    page.locator("#profil-edycja-form button[type=submit]").click()
-    page.wait_for_url("**" + reverse("bpp:profil-uzytkownika"))
+    expect(page.locator(PODGLAD)).to_be_visible()
+    page.locator("#zdjecie button[type=submit]").click()
+    expect(page.locator("#zdjecie [role=status]", has_text="Zapisano.")).to_be_visible()
     autor.refresh_from_db()
     with Image.open(autor.zdjecie) as obraz:
         assert obraz.size == (400, 400)
@@ -89,3 +92,14 @@ def test_kadrowanie_automatyczne_i_powrot(strona_edycji, autor_admina):
     expect(strona_edycji.locator(SCENA)).to_be_visible()
     strona_edycji.locator("[data-kadrowanie-automat]").click()
     _zapisz_i_sprawdz_kolor(strona_edycji, autor_admina, kanal=1)
+
+
+def test_ostrzezenie_o_niezapisanej_innej_sekcji(strona_edycji):
+    strona_edycji.locator("#biogram textarea").fill("Niezapisane")
+    okna = []
+    strona_edycji.on("dialog", lambda d: (okna.append(d.type), d.dismiss()))
+    strona_edycji.locator("#zdjecie button[type=submit]").click()
+    strona_edycji.wait_for_timeout(500)
+    assert okna == ["beforeunload"]
+    # Odmowa opuszczenia strony zostawia wpisany tekst.
+    expect(strona_edycji.locator("#biogram textarea")).to_have_value("Niezapisane")
