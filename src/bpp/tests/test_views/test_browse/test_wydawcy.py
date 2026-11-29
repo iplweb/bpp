@@ -3,9 +3,11 @@ w multiseeku (razem z aliasami) i kafel na stronie głównej."""
 
 import importlib
 import json
+import re
 
 import pytest
 from django.apps import apps
+from django.db import connection
 from django.urls import reverse
 from model_bakery import baker
 from multiseek.views import MULTISEEK_SESSION_KEY
@@ -13,6 +15,7 @@ from multiseek.views import MULTISEEK_SESSION_KEY
 from bpp.models import Wydawca, Wydawnictwo_Zwarte
 from bpp.multiseek_registry import registry
 from bpp.util.text import slugify_wydawca
+from bpp.views.browse import _liczba_prac_wydawcy
 
 
 @pytest.fixture
@@ -47,6 +50,45 @@ def test_indeks_wydawcow_tylko_glowni_z_pracami(client, wydawcy):
     assert "2 publikacje" in html  # praca aliasu liczona u głównego
     assert alias.nazwa not in html
     assert pusty.nazwa not in html
+
+
+def test_liczba_prac_wydawcy_z_aliasami(wydawcy):
+    glowny, alias, pusty = wydawcy
+    obcy = baker.make(Wydawca, nazwa="Obcy")
+    baker.make(Wydawnictwo_Zwarte, rok=2021, wydawca=obcy)
+    liczby = dict(
+        Wydawca.objects.annotate(n=_liczba_prac_wydawcy()).values_list("pk", "n")
+    )
+    assert liczby[glowny.pk] == 2
+    assert liczby[alias.pk] == 1
+    assert liczby[pusty.pk] == 0
+    assert liczby[obcy.pk] == 1
+
+
+def test_liczba_prac_wydawcy_liczy_alias_z_kosza(wydawcy):
+    glowny, alias, _pusty = wydawcy
+    # Bezpośrednio w SQL, z pominięciem triggerów: guard kosza nie pozwala
+    # usunąć do kosza aliasu z pracami.
+    with connection.cursor() as cur:
+        cur.execute("SET LOCAL session_replication_role = replica")
+        cur.execute(
+            "UPDATE bpp_wydawca SET deleted_at = now() WHERE id = %s", [alias.pk]
+        )
+        cur.execute("SET LOCAL session_replication_role = origin")
+    wynik = Wydawca.objects.annotate(n=_liczba_prac_wydawcy()).get(pk=glowny.pk)
+    assert wynik.n == 2
+
+
+def test_liczba_prac_wydawcy_szuka_w_indeksie(wydawcy):
+    """Regresja: OR przez złączenie z aliasami czytał całość dla każdego
+    wydawcy, zamiast szukać w indeksie po jego PK."""
+    with connection.cursor() as cur:
+        # Tabela testowa jest mała: bez tego planner i tak wybierze Seq Scan.
+        cur.execute("SET LOCAL enable_seqscan = off")
+        cur.execute("SET LOCAL enable_bitmapscan = off")
+    plan = Wydawca.objects.annotate(n=_liczba_prac_wydawcy()).values_list("n").explain()
+    wzorzec = r"bpp_rekord_mat_wydawca_id_idx.*\n\s*Index Cond: \(wydawca_id ="
+    assert re.search(wzorzec, plan), plan
 
 
 def test_indeks_wydawcow_literka_i_szukanie(client, wydawcy):
