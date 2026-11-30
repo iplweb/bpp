@@ -4,8 +4,10 @@ from datetime import timedelta
 from unittest import mock
 
 import pytest
+from denorm.models import DirtyInstance
 from django.apps import apps
 from django.contrib.auth import get_user_model
+from django.contrib.contenttypes.models import ContentType
 from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
@@ -19,6 +21,7 @@ from bpp.models import Uczelnia, Wydawnictwo_Ciagle
 from bpp_setup_wizard import dane_demo
 from bpp_setup_wizard.dane_demo import (
     GenerowanieNiedozwolone,
+    PostepOpisow,
     RaportPostepu,
     rozpocznij_generowanie,
 )
@@ -442,6 +445,11 @@ def test_worker_odmawia_na_niepustej_bazie(pusta_baza):
 
 @pytest.mark.django_db
 def test_worker_po_bledzie_sprzata_i_zapisuje_stan(pusta_baza, monkeypatch):
+    # Import PRZED podmianą ``check_required``: orkiestrator importuje tę funkcję
+    # po nazwie, więc zaimportowany w trakcie testu zapamiętałby atrapę na stałe
+    # (i psuł późniejsze testy preflightu).
+    import bpp.demo_data.orchestrator  # noqa: F401
+
     def zepsuty_generator(operacja, manifest, wyjscie):
         wyjscie.write("[BLAD] cos poszlo nie tak\n")
         raise RuntimeError("awaria generatora")
@@ -485,7 +493,15 @@ def test_raport_postepu_mapuje_etapy_i_nie_cofa_paska(monkeypatch):
     assert raport.procent == wc
     assert raport.tekst == "Coś nowego"
 
-    raport.pasek("PBN — publikacje", 1, 1)
+    # WC i WZ to osobne etapy — pasek rośnie także przez całe „WZ”.
+    raport.pasek("Punkty/sloty WC", 2, 2)
+    punkty_wc = raport.procent
+    raport.pasek("Punkty/sloty WZ", 1, 2)
+    punkty_wz = raport.procent
+    raport.pasek("Liczba N i metryki", 1, 2)
+    assert punkty_wc < punkty_wz < raport.procent
+
+    raport.pasek("PBN — oświadczenia", 1, 1)
     assert raport.procent == dane_demo.PROCENT_GENERATOR_DO
     assert zapisy[-1]["percent"] == dane_demo.PROCENT_GENERATOR_DO
 
@@ -516,6 +532,8 @@ def test_etapy_generatora_pokrywaja_opisy_paskow():
         "Dwudyscyplinowcy",
         "Brudy — zdublowane prace",
         "Punkty/sloty WC",
+        "Punkty/sloty WZ",
+        "Liczba N i metryki",
         "PBN — publikacje",
     ):
         assert any(
@@ -577,5 +595,150 @@ def test_generowanie_naprawde_tworzy_dane(pusta_baza, monkeypatch):
 
     op.refresh_from_db()
     assert op.percent == 100
+    assert op.opisy_procent == 100
+    assert op.opisy_zostalo == 0
+    assert op.opisy_razem >= 10
+    assert not DirtyInstance.objects.exists()
     assert Uczelnia.objects.get().nazwa.startswith("Demo — ")
     assert Wydawnictwo_Ciagle.objects.count() >= 5
+
+
+# --- drugi pasek: opisy bibliograficzne -----------------------------------
+
+
+@pytest.fixture
+def raport(pusta_baza):
+    r = RaportPostepu(_operacja(pusta_baza), mock.Mock())
+    r.MIN_ODSTEP = 0
+    return r
+
+
+def _stan(raport):
+    op = GenerowanieDanychDemo.objects.get(pk=raport.operacja.pk)
+    return op.opisy_procent, op.opisy_zostalo, op.opisy_razem
+
+
+@pytest.mark.django_db
+def test_pasek_opisow_nie_cofa_sie_i_nie_przekracza_100(raport):
+    postep = PostepOpisow(raport)
+    postep.ustaw(100)
+    assert _stan(raport) == (0, 100, 100)
+    # Część przeliczył kto inny (worker) — liczy się to, co zostało.
+    postep.ustaw(60)
+    assert _stan(raport) == (40, 60, 100)
+    # Przybyło obiektów: rośnie „razem”, pasek stoi.
+    postep.ustaw(160)
+    assert _stan(raport) == (40, 160, 200)
+    postep.ustaw(100)
+    assert _stan(raport) == (50, 100, 200)
+    # Prawie koniec — ale nie 100%, dopóki coś zostało.
+    postep.ustaw(1)
+    assert _stan(raport) == (99, 1, 200)
+    postep.ustaw(0)
+    assert _stan(raport) == (100, 0, 200)
+    assert "zostało 0 z 200" in raport.tekst
+
+
+@pytest.fixture
+def brudne(raport, monkeypatch):
+    """Kolejka denorm z pięcioma obiektami i atrapą ``flush_single``."""
+    monkeypatch.setattr(dane_demo, "ODSTEP_PRZEBIEGOW", 0)
+    DirtyInstance.objects.all().delete()
+    ct = ContentType.objects.get_for_model(Wydawnictwo_Ciagle)
+    for pk in range(1, 6):
+        for pole in ("slug", "opis_bibliograficzny_cache"):
+            DirtyInstance.objects.create(content_type=ct, object_id=pk, func_name=pole)
+    return ct
+
+
+@pytest.mark.django_db
+def test_przelicz_opisy_pokazuje_postep_po_drodze(raport, brudne, monkeypatch):
+    """Także gdy w trakcie przybywa obiektów, a część zabiera worker."""
+    historia = []
+
+    def flush_single(ct, pk):
+        historia.append(_stan(raport))
+        DirtyInstance.objects.filter(content_type_id=ct, object_id=pk).delete()
+        if pk == 2:
+            for nowy in (50, 51, 52):
+                DirtyInstance.objects.create(content_type_id=ct, object_id=nowy)
+        if pk == 3:  # „worker” przeliczył kolejny obiekt za nas
+            DirtyInstance.objects.filter(content_type_id=ct, object_id=4).delete()
+
+    monkeypatch.setattr(dane_demo.denorms, "flush_single", flush_single)
+    monkeypatch.setattr(
+        dane_demo,
+        "_obiekty_do_przeliczenia",
+        lambda: (
+            DirtyInstance.objects.values_list("content_type_id", "object_id")
+            .distinct()
+            .order_by("object_id")
+        ),
+    )
+    dane_demo.przelicz_opisy(raport)
+
+    assert historia[0] == (0, 5, 5)  # obiekty, nie znaczniki (tych jest 10)
+    procenty = [p for p, _, _ in historia]
+    assert procenty == sorted(procenty)
+    assert len(set(procenty)) >= 4
+    assert max(procenty) < 100
+    assert _stan(raport) == (100, 0, 7)
+
+
+@pytest.mark.django_db
+def test_przelicz_opisy_konczy_prace_gdy_kolejka_sie_nie_oproznia(
+    raport, brudne, monkeypatch, caplog
+):
+    """Jak ``denorms.flush``: limit przebiegów i błąd w logu, bez wyjątku —
+    wygenerowanych danych nie wolno z tego powodu skasować."""
+    wolania = []
+    monkeypatch.setattr(dane_demo.denorms, "flush_single", lambda *a: wolania.append(a))
+    monkeypatch.setattr(dane_demo.denorm_settings, "DENORM_MAX_FLUSH_PASSES", 3)
+    with caplog.at_level("ERROR", logger="bpp_setup_wizard.dane_demo"):
+        dane_demo.przelicz_opisy(raport)
+    assert len(wolania) == 15
+    assert "zostało 5 obiektów" in caplog.text
+    assert _stan(raport) == (0, 5, 5)
+
+
+@pytest.mark.django_db
+def test_przelicz_opisy_pusta_kolejka(raport):
+    DirtyInstance.objects.all().delete()
+    dane_demo.przelicz_opisy(raport)
+    assert _stan(raport) == (100, 0, 0)
+
+
+@pytest.mark.django_db
+def test_drugi_pasek_dopiero_gdy_ruszaja_opisy(klient):
+    op = _operacja(klient_user(klient), started_on=timezone.now(), percent=40)
+    assert klient.get(URL_POSTEPU).json()["opisy"] is None
+    assert _pasek_opisow_ukryty(klient) is True
+
+    op.percent = 100
+    op.opisy_razem, op.opisy_zostalo, op.opisy_procent = 1680, 420, 75
+    op.save()
+    dane = klient.get(URL_POSTEPU).json()
+    assert dane["opisy"] == {"procent": 75, "zostalo": 420, "razem": 1680}
+    assert _pasek_opisow_ukryty(klient) is False
+    assert 'aria-valuenow="75"' in klient.get(URL).content.decode("utf-8")
+
+
+def _pasek_opisow_ukryty(klient):
+    body = klient.get(URL).content.decode("utf-8")
+    znacznik = body[body.index("data-opisy") :]
+    return "hidden" in znacznik[: znacznik.index(">")]
+
+
+def test_metryki_zglaszaja_postep():
+    """Liczba N i metryki nie mają paska tqdm — zgłaszają postęp wprost."""
+    from bpp.demo_data import ewaluacja
+    from bpp.demo_data.progress import obserwuj_postep
+
+    kroki = []
+    with obserwuj_postep(lambda *a: kroki.append(a)):
+        ewaluacja._raport_metryk(1, 2)(current=3, total=10, processed=2, autor=None)
+    ((desc, n, total),) = kroki
+    assert (n, total) == (13, 20)
+    assert any(
+        desc.startswith(prefiksy) for prefiksy, _, _ in dane_demo.ETAPY_GENERATORA
+    )

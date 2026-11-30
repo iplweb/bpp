@@ -56,23 +56,40 @@ miejscu jest od razu widoczna w drugim.
 
 ### Edycja w module redagowania
 
-Otwórz rekord autora: **Redagowanie ➡ Wprowadzanie danych ➡ Autorzy**,
-wyszukaj autora i kliknij go. Pola profilu są w zwijanych sekcjach
-formularza (kliknij nagłówek sekcji, aby ją rozwinąć):
+Tabela **Redagowanie ➡ Wprowadzanie danych ➡ Profile autorów** pokazuje
+wszystkich autorów wraz z tym, co mają na swojej stronie: miniaturę zdjęcia,
+początek biogramu, uzupełnione profile zewnętrzne i liczbę wyróżnionych prac.
+Filtry **„Biogram”** i **„Zdjęcie”** (uzupełnione / puste) pozwalają znaleźć
+autorów, których strony wymagają uzupełnienia. Kliknięcie autora otwiera
+formularz z samą treścią strony:
 
 | Sekcja formularza | Pola |
 |---|---|
-| **Profil na podstronie autora** | zdjęcie, biogram, format biogramu (Markdown / HTML) |
-| **Profile w serwisach zewnętrznych** | Web of Science (ResearcherID), Scopus (Author ID), Google Scholar, adres profilu w portalu uczelni |
-| identyfikatory (górna część formularza) | ORCID, „ORCID w PBN” |
-| **Wybrane publikacje autora** (tabela na dole) | wyróżnione prace i ich kolejność |
+| **Zdjęcie** | zdjęcie z wyborem kadru |
+| **Biogram** | edytor wizualny |
+| **Profile w serwisach zewnętrznych** | strona WWW, Web of Science (ResearcherID), Scopus (Author ID), Google Scholar, adres profilu w portalu uczelni |
 
-Zasady są takie same jak przy samodzielnej edycji:
+Tabelę widzi każdy, kto może oglądać rekordy autorów, a zmienia — kto może je
+zmieniać. Autorów dodaje się i usuwa w tabeli **Autorzy**. Przycisk „Historia”
+prowadzi do wspólnej [historii zmian autora](#historia-zmian-autora-i-przywracanie-poprzedniej-wersji).
 
-- **zdjęcie** (do 5 MB) jest automatycznie kadrowane do kwadratu, skalowane
-  i zapisywane w formacie WebP,
-- **biogram** wpisuje się w Markdown albo HTML; przy wyświetlaniu usuwane są
-  skrypty i niebezpieczne znaczniki,
+Te same pola są też w pełnym formularzu (**Autorzy**), w zwijanych sekcjach
+**„Profil na podstronie autora”** i **„Profile w serwisach zewnętrznych”**;
+tam również ORCID. Wyróżnione prace i ich kolejność — tabela **„Wybrane
+publikacje autora”** na dole — zmienia superużytkownik albo sam autor.
+
+Zasady:
+
+- **zdjęcie** (do 5 MB) jest kwadratowe: po wybraniu pliku można je przesunąć,
+  powiększyć i obrócić w ramce, a bez tego jest przycinane do środka. System
+  skaluje je i zapisuje w formacie WebP. Przycisk **„Wykadruj obecne
+  zdjęcie”** otwiera edytor kadru dla zdjęcia już zapisanego. Oryginalny plik
+  nie jest przechowywany, więc kadr można wtedy tylko zawęzić, a ciasny kadr
+  będzie mniej ostry niż zrobiony ze świeżo wgranego pliku,
+- **biogram** edytuje się wizualnie (pogrubienie, nagłówki, listy, linki,
+  tabele); kod HTML jest pod przyciskiem „Kod źródłowy”. Ten sam
+  edytor ma autor na stronie „Mój profil”. Skrypty
+  i niebezpieczne znaczniki są usuwane,
 - w polach **profili zewnętrznych** można wkleić cały adres profilu — system
   sam wyciągnie identyfikator.
 

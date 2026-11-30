@@ -149,6 +149,7 @@ ZGLOSZENIA_PUBLIKACJI_URL = "/admin/zglos_publikacje/zgloszenie_publikacji/"
 
 REDAKTOR_MENU = [
     ("Autorzy", "/admin/bpp/autor/"),
+    ("Profile autorów", "/admin/bpp/profilautora/"),
     (
         "Autorzy - udziały",
         "/admin/ewaluacja_liczba_n/iloscudzialowdlaautorazarok/",
