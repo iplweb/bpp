@@ -16,7 +16,7 @@ from django_bpp.minifikacja import minifikuj_html, minifikuj_js_inline
 from django_bpp.settings.production import BppMinifyHtmlMiddleware
 
 RE_PRZYPISANIE_LOGICZNE = re.compile(r"(?:&&|\|\||\?\?)=")
-RE_SKRYPT = re.compile(r"<script[^>]*>.*?</script>", re.DOTALL | re.IGNORECASE)
+RE_SKRYPT = re.compile(r"<script[^>]*>.*?</script[^>]*>", re.DOTALL | re.IGNORECASE)
 
 
 def _js(html):
@@ -37,6 +37,13 @@ def test_skladnia_nie_jest_przepisywana(kod):
     wynik = minifikuj_html(f"<body><script>{kod}</script></body>")
     assert re.sub(r"\s", "", kod).rstrip(";}") in re.sub(r"\s", "", wynik)
     assert not RE_PRZYPISANIE_LOGICZNE.search(wynik)
+
+
+@pytest.mark.parametrize("koniec", ["</script >", "</script\n>", "</SCRIPT x>"])
+def test_nietypowe_zamkniecie_skryptu(koniec):
+    html = f"<script>var  x = 1;{koniec}<p>a  // b</p><script>var  y = 2;</script>"
+    wynik = minifikuj_js_inline(html)
+    assert wynik == f"<script>var x=1;{koniec}<p>a  // b</p><script>var y=2;</script>"
 
 
 def test_komentarze_i_biale_znaki_znikaja():
@@ -105,7 +112,9 @@ def test_zagniezdzone_szablony_zostaja_w_calosci(literal):
 
 
 @pytest.mark.timeout(10)
-@pytest.mark.parametrize("wzor", ["<a \"<b x='", "<script>", "<!--", "<a b='", "<"])
+@pytest.mark.parametrize(
+    "wzor", ["<a \"<b x='", "<script>", "<!--", "<a b='", "<", "<script></script "]
+)
 def test_zlosliwy_html_nie_wiesza_serwera(wzor):
     html = wzor * 100_000
     assert minifikuj_js_inline(html) == html

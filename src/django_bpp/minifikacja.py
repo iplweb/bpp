@@ -36,7 +36,7 @@ _RE_KONIEC_LUB_CUDZYSLOW = re.compile(r"""[>"']""")
 # Elementy z surową treścią: napis „<script>” w środku nie jest skryptem.
 _SUROWE = {"script", "style", "textarea", "title", "noscript", "template"}
 _RE_ZAMKNIECIE = {
-    nazwa: re.compile(rf"</{nazwa}\s*>", re.IGNORECASE) for nazwa in _SUROWE
+    nazwa: re.compile(rf"</{nazwa}(?=[\s/>])", re.IGNORECASE) for nazwa in _SUROWE
 }
 
 _RE_SRC = re.compile(r"(?:^|\s)src\s*=", re.IGNORECASE)
@@ -121,7 +121,8 @@ def _skrypty(html):
                 return
             if element == "script":
                 yield html[nazwa.end() : tresc - 1], tresc, zamkniecie.start()
-            pozycja = zamkniecie.end()
+            # Sam znacznik zamykający (także „</script x>”) zje następny obrót.
+            pozycja = zamkniecie.start()
 
 
 def minifikuj_js_inline(html):
