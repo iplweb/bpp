@@ -230,6 +230,7 @@ class UczelniaAdmin(
                 "fields": (
                     "domyslnie_afiliuje",
                     "nowy_autor_z_formularza_pokazuj",
+                    "pokazuj_ukryty_jezyk_po_uzyciu",
                 ),
             },
         ),

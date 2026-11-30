@@ -544,7 +544,7 @@ class VerifyView(ImporterPermissionMixin, View):
             ImportSession,
             pk=session_id,
         )
-        form = VerifyForm(request.POST)
+        form = VerifyForm(request.POST, ukryty_jezyk=session.ukryty_jezyk)
 
         if not form.is_valid():
             return _render_verify_step(request, session, form=form)

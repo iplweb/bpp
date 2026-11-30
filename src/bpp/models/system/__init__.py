@@ -152,13 +152,36 @@ class Jezyk(NazwaISkrot):
                     return jezyk
         return None
 
-    def komunikat_ukryty(self):
+    @staticmethod
+    def czy_pokazywac_po_uzyciu(uczelnia):
+        """Ustawienie uczelni; gdy uczelni nie ustalono — wartość domyślna."""
+        return uczelnia is None or uczelnia.pokazuj_ukryty_jezyk_po_uzyciu
+
+    def komunikat_ukryty(self, uczelnia):
         """Wyjaśnienie dla redaktora, gdy źródło wskazuje na ukryty język."""
+        if self.czy_pokazywac_po_uzyciu(uczelnia):
+            skutek = "zostanie on z powrotem POKAZANY na listach"
+        else:
+            skutek = "pozostanie on UKRYTY (ustawienie uczelni)"
         return (
-            f"Źródło podaje język „{self.nazwa}”, ale jest on ukryty na listach "
-            f"wyboru. Wybierz inny język albo pokaż ten: Dane systemowe → "
-            f"Języki → zaznacz „{self.nazwa}” → akcja „Pokaż zaznaczone”."
+            f"Źródło podaje język „{self.nazwa}”, który jest ukryty na listach "
+            f"wyboru. Po zapisaniu rekordu w tym języku {skutek}. "
+            f"Jeśli to nie ten język, wybierz inny."
         )
+
+    def pokaz_bo_uzyty(self, uczelnia):
+        """Pokaż ukryty język, bo właśnie trafił do zapisanego rekordu —
+        o ile pozwala na to ustawienie uczelni.
+
+        Zwraca ``True``, gdy stan się zmienił (wołający dopisuje wtedy wpis
+        do „Historii” języka)."""
+        if not self.czy_pokazywac_po_uzyciu(uczelnia):
+            return False
+        zmieniono = (
+            type(self).objects.filter(pk=self.pk, widoczny=False).update(widoczny=True)
+        )
+        self.widoczny = True
+        return bool(zmieniono)
 
 
 class Typ_KBN(NazwaISkrot):

@@ -165,7 +165,7 @@ def _verify_context(request, session, form=None):
                 if zwarte
                 else ImportSession.RodzajRekordu.CIAGLE
             )
-        form = VerifyForm(initial=initial)
+        form = VerifyForm(initial=initial, ukryty_jezyk=session.ukryty_jezyk)
 
     existing = _find_duplicates(session)
 
@@ -188,17 +188,18 @@ def _verify_context(request, session, form=None):
             sort_keys=True,
         )
 
-    # Źródło wskazało język, który jest ukryty: nie ma go na liście wyboru,
-    # więc pole byłoby puste bez wyjaśnienia (FD#513).
-    ukryty_jezyk = None
-    if not is_patent and session.jezyk_id and not session.jezyk.widoczny:
-        ukryty_jezyk = session.jezyk
+    # Źródło wskazało język, który jest ukryty: uprzedzamy, co zrobi z nim
+    # utworzenie rekordu (zależy od ustawienia uczelni; FD#513).
+    ukryty_jezyk = None if is_patent else session.ukryty_jezyk
+    komunikat_o_jezyku = (
+        ukryty_jezyk.komunikat_ukryty(session.uczelnia) if ukryty_jezyk else ""
+    )
 
     return {
         "session": session,
         "form": form,
         "is_patent": is_patent,
-        "ukryty_jezyk": ukryty_jezyk,
+        "komunikat_o_jezyku": komunikat_o_jezyku,
         "existing": existing,
         "auto_charakter": (
             mapper.charakter_formalny_bpp

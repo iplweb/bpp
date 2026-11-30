@@ -60,6 +60,10 @@ class ZachowajUkrytaPozycjeSlownikaMixin:
     ale wartość już zapisana w edytowanym rekordzie zostaje na liście
     i przechodzi walidację modelu."""
 
+    #: nazwa pola → pk ukrytej pozycji dopuszczonej w NOWYM rekordzie (np.
+    #: język podany przez CrossRef). Ustawia podklasa z ``dopusc_ukryte``.
+    dopuszczone_ukryte = {}
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         #: nazwa pola → pk wartości, którą rekord miał przy otwarciu
@@ -70,6 +74,8 @@ class ZachowajUkrytaPozycjeSlownikaMixin:
             if warunek is None:
                 continue
             obecna = getattr(self.instance, f"{nazwa}_id", None)
+            if obecna is None and self.instance.pk is None:
+                obecna = self.dopuszczone_ukryte.get(nazwa)
             if obecna is not None:
                 warunek = warunek | Q(pk=obecna)
                 self._zachowane_wartosci[nazwa] = obecna
@@ -94,6 +100,14 @@ class ZachowajUkrytaPozycjeSlownikaMixin:
             if wybrana is not None and wybrana.pk == pk:
                 exclude.add(nazwa)
         return exclude
+
+
+def dopusc_ukryte(formularz, **pola):
+    """Podklasa ``formularz``, która w nowym rekordzie dopuszcza podane ukryte
+    pozycje (nazwa pola → pk)."""
+    return type(formularz)(
+        formularz.__name__, (formularz,), {"dopuszczone_ukryte": pola}
+    )
 
 
 class FormularzZUkrytymiSlownikami(ZachowajUkrytaPozycjeSlownikaMixin, forms.ModelForm):

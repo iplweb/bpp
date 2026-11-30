@@ -23,7 +23,7 @@ from bpp.models import (
 )
 
 from ..dyscypliny import przypisz_brakujace_dyscypliny, waliduj_dyscypliny_sesji
-from ..historia import komunikat_utworzenia, zapisz_utworzenie
+from ..historia import komunikat_utworzenia, zapisz_utworzenie, zapisz_zmiane
 from ..models import ImportedAuthor, ImportSession
 from .helpers import _detect_language
 from .pbn_check import _link_pbn_uid
@@ -362,6 +362,18 @@ def waliduj_afiliacje_sesji(session, uczelnia=None):
     )
 
 
+def _pokaz_uzyty_jezyk(session, user):
+    """Ukryty język, który redaktor zostawił w kroku weryfikacji, jest teraz
+    używany — wraca na listy wyboru, ze śladem w „Historii”, o ile pozwala na to
+    ustawienie uczelni (FD#513)."""
+    if session.jezyk_id and session.jezyk.pokaz_bo_uzyty(session.uczelnia):
+        zapisz_zmiane(
+            user,
+            session.jezyk,
+            "Pokazano ukryty język — użyto go w rekordzie dodanym importerem",
+        )
+
+
 @transaction.atomic
 def _create_publication(session, user=None):
     """Utwórz rekord publikacji na podstawie sesji.
@@ -442,6 +454,7 @@ def _create_publication(session, user=None):
     # tu AttributeError. Streszczenia patentu są poza zakresem modelu.
     if not is_patent:
         _create_streszczenia(session, record)
+        _pokaz_uzyty_jezyk(session, user or session.created_by)
 
     if session.zrodlo and normalized_data.get("year"):
         from bpp.models.zrodlo import (

@@ -642,6 +642,17 @@ class Uczelnia(
         "'Token aplikacji w PBN' oraz łączności między serwerem BPP a serwerem PBN. ",
     )
 
+    pokazuj_ukryty_jezyk_po_uzyciu = models.BooleanField(
+        default=True,
+        verbose_name="Ustawiaj status „widoczny” językom ukrytym, gdy tworzony "
+        "jest rekord z nimi",
+        help_text="Dotyczy rekordów dodawanych przez „Dodaj z CrossRef API” "
+        "i importer publikacji, gdy źródło podaje język ukryty na listach "
+        "wyboru. Włączone: zapisanie rekordu w tym języku z powrotem pokazuje "
+        "go na listach. Wyłączone: rekord dostaje ten język, ale język "
+        "pozostaje ukryty.",
+    )
+
     pbn_aktualizuj_na_biezaco = models.BooleanField(
         default=False,
         verbose_name="Włącz opcjonalną aktualizację przy edycji",

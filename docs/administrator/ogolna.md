@@ -235,6 +235,16 @@ uczelni" w rekordzie autora; gdy jest pusta, link opisany jest jako „Profil
 w portalu uczelni".
 ## Ukrywanie nieużywanych pozycji słowników
 
+!!! question "Mam 46 języków na liście, a używam trzech. Co zrobić?"
+
+    Wejdź w **Dane systemowe → Języki**, nie zaznaczaj żadnego wiersza,
+    z listy akcji wybierz **„Ukryj wszystkie nieużywane (bez
+    zaznaczania)…”**, obejrzyj podgląd i kliknij „Tak, ukryj”. Na listach
+    wyboru zostaną języki, których używasz. Rekordy się nie zmienią,
+    a operację można cofnąć. Akcja nie robi wyjątków dla pozycji takich
+    jak „inny” czy „brak danych”: nieużywane też zostaną ukryte. Jeśli chcesz
+    je zachować, pokaż je potem akcją „Pokaż zaznaczone”.
+
 Słowniki takie jak **Języki**, **Charaktery formalne**, **Typy KBN**
 i **Charakter PBN** (menu „Dane systemowe”) mają często setki
 pozycji, z których uczelnia używa kilkunastu — reszta tylko wydłuża listy
@@ -302,7 +312,7 @@ Administrator serwera może ukryć nieużywane języki także z wiersza poleceń
 zostałoby ukryte). Polecenie stosuje tę samą definicję „nieużywanego”
 języka co akcja w panelu.
 
-## Kody języków a pobieranie danych z CrossRef
+## Kody języków a pobieranie danych z CrossRef {#kody-jezykow-crossref}
 
 Gdy BPP pobiera opis publikacji z CrossRef (formularz „Dodaj z CrossRef
 API”, importer publikacji), język pracy przychodzi jako kod dwuliterowy
@@ -319,12 +329,19 @@ API”, importer publikacji), język pracy przychodzi jako kod dwuliterowy
    razu, zanim ktokolwiek uzupełni mu kody.
 
 Języki **widoczne mają pierwszeństwo** przed ukrytymi, niezależnie od pola.
-Jeśli kod pasuje wyłącznie do języka ukrytego, pole „Język” nowego rekordu
-zostaje puste (ukrytego języka nie ma na liście wyboru), a system mówi
-dlaczego: „Źródło podaje język „…”, ale jest on ukryty na listach wyboru…”
-— w formularzu „Dodaj z CrossRef API” jako komunikat u góry strony,
-w importerze publikacji pod polem „Język” w kroku weryfikacji. Wystarczy
-pokazać ten język akcją „Pokaż zaznaczone” albo wybrać inny.
+Jeśli kod pasuje wyłącznie do języka ukrytego, system wybiera ten język
+w nowym rekordzie i uprzedza, że był ukryty — w formularzu „Dodaj z CrossRef
+API” komunikatem u góry strony, w importerze publikacji pod polem „Język”
+w kroku weryfikacji. **Zapisanie rekordu w tym języku z powrotem pokazuje
+go na listach wyboru** (język jest od tej chwili używany), z wpisem
+w „Historii” języka. Samo otwarcie formularza niczego nie zmienia; jeśli
+źródło się myli, wybierz inny język — ukryty pozostanie ukryty.
+
+Jeśli ukryte języki mają pozostawać ukryte także wtedy, wyłącz w danych
+uczelni (**Struktura → Uczelnia**, sekcja **„Opcje edycji”**) pole
+**„Ustawiaj status „widoczny” językom ukrytym, gdy tworzony jest rekord
+z nimi”** (domyślnie włączone). Rekord dostanie wtedy język ze źródła,
+a sam język nie wróci na listy wyboru.
 
 ### Skąd biorą się kody
 
