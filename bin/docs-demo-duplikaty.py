@@ -1,4 +1,4 @@
-"""Seed the Witcher demo DB with author and source duplicates, for the
+"""Seed the Trylogia demo DB with author and source duplicates, for the
 screenshots of docs/redaktor/duplikaty.md (scenario ``duplikaty``).
 
 Run on the ready demo DB (docs/deweloper/zrzuty-ekranu.md), once:
@@ -8,11 +8,11 @@ Run on the ready demo DB (docs/deweloper/zrzuty-ekranu.md), once:
 
 What it does:
 
-- creates the demo editor ``vesemir`` (password == login, ``is_staff``,
+- creates the demo editor ``skrzetuski`` (password == login, ``is_staff``,
   group "wprowadzanie danych"),
-- turns one demo author into "Geralt z Rivii" (ORCID, title, unit) and adds
-  two duplicates of him, as an import would: "G. z Rivii" (2 works, filed
-  under a wrong unit) and "Geralt z Rivii" (3 works, no ORCID/title),
+- turns one demo author into "Michał Wołodyjowski" (ORCID, title, unit) and adds
+  two duplicates of him, as an import would: "M. Wołodyjowski" (2 works, filed
+  under a wrong unit) and "Michał Wołodyjowski" (3 works, no ORCID/title),
 - puts one journal on the ministerial list (a local PBN journal record
   with an MNiSW ID; nothing is sent to PBN) and splits off 4 of its
   publications into a duplicate source with the same name in capitals
@@ -36,7 +36,7 @@ from password_policies.models import PasswordHistory
 from bpp.demo_data.zrzuty import (
     MONGO_ID_ZDUBLOWANEGO_ZRODLA,
     autor_do_zdublowania,
-    bledna_jednostka_geralta,
+    bledna_jednostka_wolodyjowskiego,
     zrodlo_do_zdublowania,
 )
 from bpp.models import (
@@ -52,11 +52,11 @@ from pbn_api.models import Journal
 
 with transaction.atomic():
     u, _ = BppUser.objects.get_or_create(
-        username="vesemir",
+        username="skrzetuski",
         defaults=dict(
-            email="vesemir@example.com",
-            first_name="Vesemir",
-            last_name="z Kaer Morhen",
+            email="skrzetuski@example.com",
+            first_name="Jan",
+            last_name="Skrzetuski",
         ),
     )
     u.set_password(u.username)
@@ -65,18 +65,18 @@ with transaction.atomic():
     u.groups.add(Group.objects.get(name="wprowadzanie danych"))
     PasswordHistory.objects.create(user=u, password=u.password)
 
-    # demo author -> "Geralt z Rivii"
+    # demo author -> "Michał Wołodyjowski"
     g = autor_do_zdublowania()
-    print(f"Geralt z Rivii: dawniej {g} (pk {g.pk})")
-    g.nazwisko, g.imiona = "z Rivii", "Geralt"
+    print(f"Michał Wołodyjowski: dawniej {g} (pk {g.pk})")
+    g.nazwisko, g.imiona = "Wołodyjowski", "Michał"
     g.orcid = "0000-0002-1825-0097"  # ORCID's own fictional example record
     g.tytul = Tytul.objects.filter(skrot="dr").first()
     g.save()
     for klass in (Wydawnictwo_Ciagle_Autor, Wydawnictwo_Zwarte_Autor):
-        klass.objects.filter(autor=g).update(zapisany_jako="Geralt z Rivii")
+        klass.objects.filter(autor=g).update(zapisany_jako="Michał Wołodyjowski")
     jedn = g.aktualna_jednostka
     # a wrong unit: first other unit without subunits, alphabetically
-    inna = bledna_jednostka_geralta(g)
+    inna = bledna_jednostka_wolodyjowskiego(g)
 
     jego = Wydawnictwo_Ciagle.objects.filter(autorzy_set__autor=g)
     wolne = list(
@@ -84,8 +84,8 @@ with transaction.atomic():
         .filter(rok__gte=2023)
         .order_by("pk")[:5]
     )
-    d1 = Autor.objects.create(nazwisko="z Rivii", imiona="G.")
-    d2 = Autor.objects.create(nazwisko="z Rivii", imiona="Geralt")
+    d1 = Autor.objects.create(nazwisko="Wołodyjowski", imiona="M.")
+    d2 = Autor.objects.create(nazwisko="Wołodyjowski", imiona="Michał")
     for d, prace, jednostka in ((d1, wolne[:2], inna), (d2, wolne[2:], jedn)):
         jednostka.dodaj_autora(d)
         for p in prace:

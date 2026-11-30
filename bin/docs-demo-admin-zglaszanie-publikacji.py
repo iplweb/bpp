@@ -1,13 +1,14 @@
 """Demo state for the screenshots of docs/administrator/zglaszanie-publikacji.md.
 
-Run on the Witcher demo DB (docs/deweloper/zrzuty-ekranu.md):
+Run on the Trylogia demo DB (docs/deweloper/zrzuty-ekranu.md):
 
     uv run python src/manage.py shell < bin/docs-demo-admin-zglaszanie-publikacji.py
 
-- creates the editor account ``vesemir`` (is_staff + "wprowadzanie danych"
-  + "zgłoszenia publikacji") and the superuser ``regis`` (the university
+- creates the editor account ``skrzetuski`` (is_staff + "wprowadzanie danych"
+  + "zgłoszenia publikacji") and the superuser ``zagloba`` (the university
   settings and the Administracja menu are superuser screens),
-- assigns ``vesemir`` to one faculty (pierwszy alfabetycznie) in "Obsługa zgłoszeń prac - wydziały",
+- assigns ``skrzetuski`` to one faculty (pierwszy alfabetycznie)
+  in "Obsługa zgłoszeń prac - wydziały",
   so that list is not empty,
 - sets the submission form options to the values the page describes
   (button shown to everyone, no login required, fee questions for articles
@@ -37,19 +38,19 @@ def konto(username, email, first_name, last_name, **flags):
     return u
 
 
-vesemir = konto(
-    "vesemir", "vesemir@example.com", "Vesemir", "z Kaer Morhen", is_staff=True
+skrzetuski = konto(
+    "skrzetuski", "skrzetuski@example.com", "Jan", "Skrzetuski", is_staff=True
 )
-vesemir.groups.add(
+skrzetuski.groups.add(
     Group.objects.get(name=GR_WPROWADZANIE_DANYCH),
     Group.objects.get(name=GR_ZGLOSZENIA_PUBLIKACJI),
 )
 
 konto(
-    "regis",
-    "regis@example.com",
+    "zagloba",
+    "zagloba@example.com",
     "Emiel",
-    "Regis",
+    "Onufry",
     is_staff=True,
     is_superuser=True,
 )
@@ -59,7 +60,7 @@ konto(
 # jednostki”, które też nie mają nadrzędnej) — wspólne ze scenariuszem
 # ``admin-zglaszanie-publikacji``.
 wydzial = wydzial_zgloszen()
-Obslugujacy_Zgloszenia_Wydzialow.objects.get_or_create(user=vesemir, wydzial=wydzial)
+Obslugujacy_Zgloszenia_Wydzialow.objects.get_or_create(user=skrzetuski, wydzial=wydzial)
 
 Uczelnia.objects.update(
     pokazuj_formularz_zglaszania_publikacji="always",
@@ -69,4 +70,4 @@ Uczelnia.objects.update(
     wymagaj_oplatach_rozdzial=False,
     wymagaj_oplatach_inne=False,
 )
-print("OK: vesemir, regis, obsługujący zgłoszenia dla:", wydzial)
+print("OK: skrzetuski, zagloba, obsługujący zgłoszenia dla:", wydzial)

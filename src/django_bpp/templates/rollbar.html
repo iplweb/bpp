@@ -5,8 +5,8 @@
 {# Bez danych użytkownika (person) i bez gejtowania zgodą cookie. #}
 <script src="{% static 'rollbar/rollbar.umd.min.js' %}"></script>
 {# Filtr szumu (obce skrypty, zgłoszenia bez stack trace'u) — testowany #}
-{# jednostkowo w tests/js/rollbar-filters.test.js. #}
-<script src="{% static 'bpp/js/rollbar-filters.js' %}"></script>
+{# jednostkowo w tests/js/filtry-bledow.test.js. #}
+<script src="{% static 'bpp/js/filtry-bledow.js' %}"></script>
 <script>
     (function () {
         var _rollbarConfig = {
@@ -14,7 +14,7 @@
             captureUncaught: true,
             captureUnhandledRejections: true,
             checkIgnore: function (isUncaught, args, payload) {
-                var filtry = window.bppRollbarFilters;
+                var filtry = window.bppFiltryBledow;
                 if (!filtry) {
                     // Skrypt filtra się nie załadował — raportujemy wszystko,
                     // tak jak przed jego wprowadzeniem.

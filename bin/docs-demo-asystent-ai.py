@@ -1,10 +1,10 @@
 """Demo state for the screenshots of docs/uzytkownik/asystent-ai.md.
 
-Run on the Witcher demo DB (docs/deweloper/zrzuty-ekranu.md):
+Run on the Trylogia demo DB (docs/deweloper/zrzuty-ekranu.md):
 
     uv run python src/manage.py shell < bin/docs-demo-asystent-ai.py
 
-- creates the superuser ``regis`` (the "Serwer MCP dla asystentów AI (/mcp)"
+- creates the superuser ``zagloba`` (the "Serwer MCP dla asystentów AI (/mcp)"
   fieldset of the Uczelnia admin form; the scenario switches MCP off there
   for one screenshot and back on),
 - makes sure MCP is switched on for the demo university, so the /mcp/ page
@@ -16,9 +16,9 @@ from password_policies.models import PasswordHistory
 from bpp.models import BppUser, Uczelnia
 
 admin, _ = BppUser.objects.get_or_create(
-    username="regis",
+    username="zagloba",
     defaults=dict(
-        email="regis@example.com", first_name="Regis", last_name="z Toussaint"
+        email="zagloba@example.com", first_name="Onufry", last_name="Zagłoba"
     ),
 )
 admin.set_password(admin.username)  # demo DB only: password == login

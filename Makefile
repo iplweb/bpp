@@ -742,6 +742,12 @@ sleep-3: ## `sleep 3` (helper używany w pipeline release)
 generate-500-page: ## Wygeneruj statyczną stronę 500.html z szablonu 50x.html
 	uv run python src/manage.py generate_500_page
 
+.PHONY: third-party-licenses
+third-party-licenses: $(NODE_MODULES) ## Wygeneruj THIRD_PARTY_LICENSES.txt i stronę licencji w docs/
+	uv sync --frozen --extra ldap --extra office365 --inexact
+	uv run --no-sync python bin/third-party-licenses.py \
+		--docs docs/o-projekcie/licencje-zewnetrzne.md
+
 ##@ Wersjonowanie i release
 
 scan-deps: ## Skan zaleznosci (SBOM + OSV/Grype/Trivy) - blokuje przy HIGH/CRITICAL
@@ -880,7 +886,7 @@ loc: clean ## Pokaż statystyki liczby linii (pygount)
 	pygount -N ... -F "...,staticroot,migrations,fixtures" src --format=summary
 
 
-DOCKER_VERSION=202611.1409
+DOCKER_VERSION=202611.1410
 
 # Cache configuration for docker buildx bake
 # - local: use local cache (default for local builds)
