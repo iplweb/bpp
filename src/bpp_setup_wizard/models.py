@@ -50,6 +50,13 @@ class GenerowanieDanychDemo(LiveOperation):
     # nie wygeneruje drugiego kompletu danych.
     przejete = models.BooleanField(default=False)
     postep_zaktualizowano = models.DateTimeField(null=True, blank=True)
+
+    # Drugi pasek strony postępu: przeliczanie opisów bibliograficznych
+    # (``dane_demo.PostepOpisow``). ``opisy_razem`` = None — jeszcze nie
+    # wiadomo, ile obiektów jest do przeliczenia (trwa generator).
+    opisy_razem = models.PositiveIntegerField(null=True, blank=True)
+    opisy_zostalo = models.PositiveIntegerField(default=0)
+    opisy_procent = models.PositiveSmallIntegerField(default=0)
     manifest = models.CharField(max_length=512, blank=True, default="")
 
     # Po błędzie: czy częściowo wygenerowane dane udało się usunąć (wtedy
