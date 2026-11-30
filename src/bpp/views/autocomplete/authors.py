@@ -1,20 +1,24 @@
 """Author-related autocomplete views."""
 
 import json
+import logging
 from collections import OrderedDict
+from datetime import timedelta
 
 from braces.views import GroupRequiredMixin
 from dal import autocomplete
 from dal_select2_queryset_sequence.views import Select2QuerySetSequenceView
 from django import http
 from django.core.exceptions import ImproperlyConfigured
+from django.db import IntegrityError, transaction
+from django.utils import timezone
 from django.utils.safestring import mark_safe
 from queryset_sequence import QuerySetSequence
 
 from bpp.const import GR_WPROWADZANIE_DANYCH
 from bpp.jezyk_polski import warianty_zapisanego_nazwiska
 from bpp.models import Autor_Dyscyplina
-from bpp.models.autor import Autor, Autor_Jednostka
+from bpp.models.autor import Autor, Autor_Jednostka, nazwisko_i_imiona_z_tekstu
 from bpp.models.patent import Patent, Patent_Autor
 from bpp.models.wydawnictwo_ciagle import Wydawnictwo_Ciagle, Wydawnictwo_Ciagle_Autor
 from bpp.models.wydawnictwo_zwarte import Wydawnictwo_Zwarte, Wydawnictwo_Zwarte_Autor
@@ -24,6 +28,25 @@ from pbn_api.models import OsobaZInstytucji
 
 from .base import autocomplete_create_error
 from .mixins import SanitizedAutocompleteMixin
+
+logger = logging.getLogger(__name__)
+
+#: Unikat sluga autora — jedyny ``IntegrityError``, który „utwórz autora”
+#: traktuje jako równoległe utworzenie tej samej osoby.
+NAZWA_UNIKATU_SLUGA_AUTORA = "bpp_autor_slug_key"
+
+#: Opis wpisu w dzienniku zmian; po nim rozpoznajemy autorów dodanych z listy.
+OPIS_UTWORZENIA_Z_AUTOCOMPLETE = "Utworzono z formularza autocomplete"
+
+#: Drugie „utwórz” tej samej osoby przez tego samego użytkownika w tym czasie
+#: to podwójne kliknięcie. Krótko, bo dwie osoby o tym samym nazwisku są
+#: dopuszczalne i celowe dodanie drugiej ma działać.
+OKNO_PODWOJNEGO_KLIKNIECIA = timedelta(seconds=5)
+
+
+def _to_kolizja_sluga_autora(exc):
+    diag = getattr(exc.__cause__, "diag", None)
+    return getattr(diag, "constraint_name", None) == NAZWA_UNIKATU_SLUGA_AUTORA
 
 
 class AutorAutocompleteBase(
@@ -171,15 +194,47 @@ class AutorAutocomplete(GroupRequiredMixin, AutorAutocompleteBase):
     )
 
     def create_object(self, text):
+        try:
+            nazwisko, imiona = nazwisko_i_imiona_z_tekstu(text)
+        except ValueError:
+            return self.err
+
+        istniejacy = self._wlasnie_utworzony(nazwisko, imiona)
+        if istniejacy is not None:
+            return istniejacy
+
+        try:
+            # Autor i wpis w dzienniku zmian w jednej transakcji: równoległe
+            # żądanie, które przegra na unikacie sluga (czeka na ten COMMIT),
+            # widzi od razu oba i rozpozna po wpisie, kto dodał autora.
+            with transaction.atomic():
+                return self._utworz(text)
+        except IntegrityError as e:
+            if not _to_kolizja_sluga_autora(e):
+                raise
+            logger.info("Równoległe utworzenie autora %r: %s", text, e)
+
+        # Slug zajęło równoległe żądanie (AutoSlugField wybrał go przed jego
+        # COMMIT-em). To samo konto → podwójne kliknięcie, oddajemy tamtego
+        # autora. Inne konto albo inna osoba o tym samym slugu → nie zgadujemy.
+        istniejacy = self._wlasnie_utworzony(nazwisko, imiona)
+        if istniejacy is not None:
+            return istniejacy
+        return http.JsonResponse(
+            {
+                "error": "Autor o takim nazwisku i imieniu został właśnie dodany "
+                "przez kogoś innego. Wyszukaj ponownie i wybierz go z listy "
+                "albo, jeśli to inna osoba, utwórz ją jeszcze raz."
+            }
+        )
+
+    def _utworz(self, text):
         # Multi-hosted: nowy autor dziedziczy widoczność (``pokazuj``) z uczelni
         # Z REQUESTU (host), nie z pierwszej-z-brzegu.
         from bpp.models.uczelnia import Uczelnia
 
         uczelnia = Uczelnia.objects.get_for_request(getattr(self, "request", None))
-        try:
-            obj = Autor.objects.create_from_string(text, uczelnia=uczelnia)
-        except ValueError:
-            return self.err
+        obj = Autor.objects.create_from_string(text, uczelnia=uczelnia)
 
         from django.contrib.admin.models import ADDITION, LogEntry
         from django.contrib.contenttypes.models import ContentType
@@ -191,12 +246,38 @@ class AutorAutocomplete(GroupRequiredMixin, AutorAutocompleteBase):
                 object_id=str(obj.pk),
                 object_repr=str(obj)[:200],
                 action_flag=ADDITION,
-                change_message="Utworzono z formularza autocomplete",
+                change_message=OPIS_UTWORZENIA_Z_AUTOCOMPLETE,
             )
         except (AttributeError, TypeError):
-            pass
+            pass  # wywołanie bez żądania/użytkownika — nie ma kogo zapisać
 
         return obj
+
+    def _wlasnie_utworzony(self, nazwisko, imiona):
+        """Autor o tym nazwisku i imionach, którego TEN użytkownik dodał z listy
+        przed chwilą (``OKNO_PODWOJNEGO_KLIKNIECIA``) — albo ``None``."""
+        from django.contrib.admin.models import ADDITION, LogEntry
+        from django.contrib.contenttypes.models import ContentType
+
+        user = getattr(getattr(self, "request", None), "user", None)
+        if user is None:
+            return None
+
+        # ``list``: ``object_id`` jest tekstem, podzapytanie nie przejdzie typów.
+        pks = list(
+            LogEntry.objects.filter(
+                user_id=user.pk,
+                content_type_id=ContentType.objects.get_for_model(Autor).pk,
+                action_flag=ADDITION,
+                change_message=OPIS_UTWORZENIA_Z_AUTOCOMPLETE,
+                action_time__gte=timezone.now() - OKNO_PODWOJNEGO_KLIKNIECIA,
+            ).values_list("object_id", flat=True)
+        )
+        return (
+            Autor.objects.filter(pk__in=pks, nazwisko=nazwisko, imiona=imiona)
+            .order_by("-pk")
+            .first()
+        )
 
 
 class PublicAutorAutocomplete(AutorAutocompleteBase):
