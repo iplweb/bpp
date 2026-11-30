@@ -76,6 +76,18 @@ def test_mapowanie_get_pokazuje_kolumny(admin_client, admin_user):
 
 
 @pytest.mark.django_db
+def test_mapowanie_get_opisuje_podstawowe_miejsce_pracy(admin_client, admin_user):
+    """FD#597: ekran mapowania mówi, że „pomiń" = domyślnie TAK i że wynik
+    zmienia tylko wartość NIE."""
+    imp = _upload_csv(admin_user)
+    url = reverse("import_pracownikow:mapowanie", kwargs={"pk": imp.pk})
+    tresc = " ".join(admin_client.get(url).content.decode("utf-8").split())
+    assert "data-opis-podstawowe-miejsce" in tresc
+    assert "zmienia wynik tylko w wierszach z wartością <em>NIE</em>" in tresc
+    assert "<em>TAK</em> i puste komórki działają tak samo jak „pomiń" in tresc
+
+
+@pytest.mark.django_db
 def test_mapowanie_post_zapisuje_i_przechodzi_w_zmapowany(admin_client, admin_user):
     imp = _upload_csv(admin_user)
     url = reverse("import_pracownikow:mapowanie", kwargs={"pk": imp.pk})
