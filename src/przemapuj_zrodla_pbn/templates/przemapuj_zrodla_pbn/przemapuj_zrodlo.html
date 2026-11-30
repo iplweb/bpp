@@ -33,385 +33,50 @@
 
         {% if not preview %}
             <div class="formdefaults-wrap">{% bpp_formdefaults_button form %}</div>
-            <form method="post" action="" id="mappingForm">
-                {% csrf_token %}
-                {{ form.typ_wyboru }}
-                {{ form.journal_docelowy }}
-                <div style="display: none;">
-                    {{ form.zrodlo_docelowe }}
+            {% for blad in form.non_field_errors %}
+                <div class="callout alert">{{ blad }}</div>
+            {% endfor %}
+
+            {% if not liczba_rekordow %}
+                <div class="callout warning">
+                    <p><span class="fi-info"></span> To źródło nie ma już żadnych prac — nie ma czego przemapowywać.</p>
                 </div>
+            {% endif %}
 
-                <h3>Wybierz źródło docelowe</h3>
+            <h3>Wybierz źródło docelowe</h3>
+            <p>
+                Kliknij <strong>„Wybierz”</strong> przy źródle, do którego mają trafić prace.
+                Najpierw zobaczysz podgląd — nic nie zmieni się, dopóki go nie potwierdzisz.
+            </p>
 
-                <!-- SEKCJA 1: Źródła w BPP -->
-                <div class="source-table">
-                    <div class="source-table-header">
-                        <h4><span class="fi-database"></span> Źródła w BPP</h4>
-                        <p>Źródła które już istnieją w bazie danych</p>
-                    </div>
-
-                    {% if sugerowane.zrodla_bpp.najlepsze or sugerowane.zrodla_bpp.dobre or sugerowane.zrodla_bpp.akceptowalne %}
-                        <!-- NAJLEPSZE DOPASOWANIA -->
-                        {% if sugerowane.zrodla_bpp.najlepsze %}
-                            <div class="source-category">
-                                <h5><span class="fi-star"></span> Najlepsze dopasowania</h5>
-                                <ul class="source-list">
-                                    {% for zrodlo_item, typ, podobienstwo in sugerowane.zrodla_bpp.najlepsze %}
-                                        <li class="source-item {% if zrodlo_item.pbn_uid.mniswId %}has-mnisw-id{% endif %}"
-                                            data-type="zrodlo" data-id="{{ zrodlo_item.pk }}">
-                                            <div class="source-item-title">
-                                                {{ zrodlo_item.nazwa }}
-                                            </div>
-                                            <div class="source-item-meta">
-                                                <div class="source-item-meta-item">
-                                                    <span class="source-item-meta-label">MNISW ID:</span>
-                                                    {% if zrodlo_item.pbn_uid.mniswId %}
-                                                        <span class="mnisw-id">{{ zrodlo_item.pbn_uid.mniswId }}</span>
-                                                    {% else %}
-                                                        <span class="mnisw-id none">brak</span>
-                                                    {% endif %}
-                                                </div>
-                                                <div class="source-item-meta-item">
-                                                    <span class="source-item-meta-label">ISSN:</span>
-                                                    <span>{{ zrodlo_item.issn|default:"-" }}</span>
-                                                </div>
-                                                <div class="source-item-meta-item">
-                                                    <span class="source-item-meta-label">E-ISSN:</span>
-                                                    <span>{{ zrodlo_item.e_issn|default:"-" }}</span>
-                                                </div>
-                                                <div class="source-item-meta-item">
-                                                    <span class="match-type-badge match-type-best">{{ typ }}</span>
-                                                    {% if typ != "ISSN+NAZWA" %}
-                                                        <span class="similarity-badge">{{ podobienstwo|floatformat:2 }}</span>
-                                                    {% endif %}
-                                                </div>
-                                                {% if zrodlo_item.pbn_uid_id %}
-                                                <div class="source-item-meta-item">
-                                                    {% link_do_pbn zrodlo_item as pbn_url %}
-                                                    {% if pbn_url %}
-                                                    <a href="{{ pbn_url }}"
-                                                       target="_blank"
-                                                       class="button"
-                                                       data-stop-propagation="true">
-                                                        <span class="fi-eye"></span> Zobacz w PBN
-                                                    </a>
-                                                    {% endif %}
-                                                </div>
-                                                {% endif %}
-                                            </div>
-                                        </li>
-                                    {% endfor %}
-                                </ul>
-                            </div>
-                        {% endif %}
-
-                        <!-- DOBRE DOPASOWANIA -->
-                        {% if sugerowane.zrodla_bpp.dobre %}
-                            <div class="source-category">
-                                <h5><span class="fi-check"></span> Dobre dopasowania</h5>
-                                <ul class="source-list">
-                                    {% for zrodlo_item, typ, podobienstwo in sugerowane.zrodla_bpp.dobre %}
-                                        <li class="source-item {% if zrodlo_item.pbn_uid.mniswId %}has-mnisw-id{% endif %}"
-                                            data-type="zrodlo" data-id="{{ zrodlo_item.pk }}">
-                                            <div class="source-item-title">
-                                                {{ zrodlo_item.nazwa }}
-                                            </div>
-                                            <div class="source-item-meta">
-                                                <div class="source-item-meta-item">
-                                                    <span class="source-item-meta-label">MNISW ID:</span>
-                                                    {% if zrodlo_item.pbn_uid.mniswId %}
-                                                        <span class="mnisw-id">{{ zrodlo_item.pbn_uid.mniswId }}</span>
-                                                    {% else %}
-                                                        <span class="mnisw-id none">brak</span>
-                                                    {% endif %}
-                                                </div>
-                                                <div class="source-item-meta-item">
-                                                    <span class="source-item-meta-label">ISSN:</span>
-                                                    <span>{{ zrodlo_item.issn|default:"-" }}</span>
-                                                </div>
-                                                <div class="source-item-meta-item">
-                                                    <span class="source-item-meta-label">E-ISSN:</span>
-                                                    <span>{{ zrodlo_item.e_issn|default:"-" }}</span>
-                                                </div>
-                                                <div class="source-item-meta-item">
-                                                    <span class="match-type-badge match-type-good">{{ typ }}</span>
-                                                    {% if typ != "ISSN+NAZWA" %}
-                                                        <span class="similarity-badge">{{ podobienstwo|floatformat:2 }}</span>
-                                                    {% endif %}
-                                                </div>
-                                                {% if zrodlo_item.pbn_uid_id %}
-                                                <div class="source-item-meta-item">
-                                                    {% link_do_pbn zrodlo_item as pbn_url %}
-                                                    {% if pbn_url %}
-                                                    <a href="{{ pbn_url }}"
-                                                       target="_blank"
-                                                       class="button"
-                                                       data-stop-propagation="true">
-                                                        <span class="fi-eye"></span> Zobacz w PBN
-                                                    </a>
-                                                    {% endif %}
-                                                </div>
-                                                {% endif %}
-                                            </div>
-                                        </li>
-                                    {% endfor %}
-                                </ul>
-                            </div>
-                        {% endif %}
-
-                        <!-- AKCEPTOWALNE DOPASOWANIA (collapsible) -->
-                        {% if sugerowane.zrodla_bpp.akceptowalne %}
-                            <div class="source-category">
-                                <h5 class="collapsible-header" data-target="bpp-akceptowalne">
-                                    <span class="fi-arrow-right collapsible-icon"></span>
-                                    <span class="fi-info"></span>
-                                    <span>Akceptowalne dopasowania</span>
-                                </h5>
-                                <div class="collapsible-content" id="bpp-akceptowalne">
-                                    <ul class="source-list">
-                                        {% for zrodlo_item, typ, podobienstwo in sugerowane.zrodla_bpp.akceptowalne %}
-                                            <li class="source-item {% if zrodlo_item.pbn_uid.mniswId %}has-mnisw-id{% endif %}"
-                                                data-type="zrodlo" data-id="{{ zrodlo_item.pk }}">
-                                                <div class="source-item-title">
-                                                    {{ zrodlo_item.nazwa }}
-                                                </div>
-                                                <div class="source-item-meta">
-                                                    <div class="source-item-meta-item">
-                                                        <span class="source-item-meta-label">MNISW ID:</span>
-                                                        {% if zrodlo_item.pbn_uid.mniswId %}
-                                                            <span class="mnisw-id">{{ zrodlo_item.pbn_uid.mniswId }}</span>
-                                                        {% else %}
-                                                            <span class="mnisw-id none">brak</span>
-                                                        {% endif %}
-                                                    </div>
-                                                    <div class="source-item-meta-item">
-                                                        <span class="source-item-meta-label">ISSN:</span>
-                                                        <span>{{ zrodlo_item.issn|default:"-" }}</span>
-                                                    </div>
-                                                    <div class="source-item-meta-item">
-                                                        <span class="source-item-meta-label">E-ISSN:</span>
-                                                        <span>{{ zrodlo_item.e_issn|default:"-" }}</span>
-                                                    </div>
-                                                    <div class="source-item-meta-item">
-                                                        <span class="match-type-badge match-type-acceptable">{{ typ }}</span>
-                                                        {% if typ != "ISSN+NAZWA" %}
-                                                            <span class="similarity-badge">{{ podobienstwo|floatformat:2 }}</span>
-                                                        {% endif %}
-                                                    </div>
-                                                    {% if zrodlo_item.pbn_uid_id %}
-                                                    <div class="source-item-meta-item">
-                                                        {% link_do_pbn zrodlo_item as pbn_url %}
-                                                        {% if pbn_url %}
-                                                        <a href="{{ pbn_url }}"
-                                                           target="_blank"
-                                                           class="button"
-                                                           data-stop-propagation="true">
-                                                            <span class="fi-eye"></span> Zobacz w PBN
-                                                        </a>
-                                                        {% endif %}
-                                                    </div>
-                                                    {% endif %}
-                                                </div>
-                                            </li>
-                                        {% endfor %}
-                                    </ul>
-                                </div>
-                            </div>
-                        {% endif %}
-                    {% else %}
-                        <div class="callout">
-                            <p>Brak sugerowanych źródeł w BPP</p>
-                        </div>
-                    {% endif %}
+            {% for grupa in grupy %}
+                {% if grupa.zwijana %}
+                <details class="source-category" {% if grupa.otwarta %}open{% endif %}>
+                    <summary class="source-category-header"><span class="{{ grupa.ikona }}"></span> {{ grupa.tytul }} ({{ grupa.pozycje|length }})</summary>
+                {% else %}
+                <div class="source-category">
+                    <h5 class="source-category-header"><span class="{{ grupa.ikona }}"></span> {{ grupa.tytul }} ({{ grupa.pozycje|length }})</h5>
+                {% endif %}
+                <p class="source-category-opis">{{ grupa.opis }}</p>
+                <ul class="source-list">
+                    {% for poz in grupa.pozycje %}
+                        {% include "przemapuj_zrodla_pbn/_pozycja.html" %}
+                    {% endfor %}
+                </ul>
+                {% if grupa.zwijana %}</details>{% else %}</div>{% endif %}
+            {% empty %}
+                <div class="callout">
+                    <p>Nie znaleziono podobnych źródeł ani w BPP, ani w PBN.</p>
                 </div>
+            {% endfor %}
 
-                <!-- SEKCJA 2: Źródła z PBN -->
-                <div class="source-table">
-                    <div class="source-table-header">
-                        <h4><span class="fi-cloud"></span> Źródła z PBN</h4>
-                        <p>Źródła których nie ma w BPP - zostaną utworzone jako nowe</p>
-                    </div>
+            <hr>
 
-                    {% if sugerowane.journale_pbn.najlepsze or sugerowane.journale_pbn.dobre or sugerowane.journale_pbn.akceptowalne %}
-                        <!-- NAJLEPSZE DOPASOWANIA -->
-                        {% if sugerowane.journale_pbn.najlepsze %}
-                            <div class="source-category">
-                                <h5><span class="fi-star"></span> Najlepsze dopasowania</h5>
-                                <ul class="source-list">
-                                    {% for journal, typ, podobienstwo in sugerowane.journale_pbn.najlepsze %}
-                                        <li class="source-item {% if journal.mniswId %}has-mnisw-id{% endif %}"
-                                            data-type="journal" data-id="{{ journal.pk }}">
-                                            <div class="source-item-title">
-                                                {{ journal.title }}
-                                                <span class="new-source-indicator">Nowe w BPP</span>
-                                            </div>
-                                            <div class="source-item-meta">
-                                                <div class="source-item-meta-item">
-                                                    <span class="source-item-meta-label">MNISW ID:</span>
-                                                    {% if journal.mniswId %}
-                                                        <span class="mnisw-id">{{ journal.mniswId }}</span>
-                                                    {% else %}
-                                                        <span class="mnisw-id none">brak</span>
-                                                    {% endif %}
-                                                </div>
-                                                <div class="source-item-meta-item">
-                                                    <span class="source-item-meta-label">ISSN:</span>
-                                                    <span>{{ journal.issn|default:"-" }}</span>
-                                                </div>
-                                                <div class="source-item-meta-item">
-                                                    <span class="source-item-meta-label">E-ISSN:</span>
-                                                    <span>{{ journal.eissn|default:"-" }}</span>
-                                                </div>
-                                                <div class="source-item-meta-item">
-                                                    <span class="match-type-badge match-type-best">{{ typ }}</span>
-                                                    {% if typ != "ISSN+NAZWA" %}
-                                                        <span class="similarity-badge">{{ podobienstwo|floatformat:2 }}</span>
-                                                    {% endif %}
-                                                </div>
-                                                <div class="source-item-meta-item">
-                                                    {% link_do_pbn journal as pbn_url %}
-                                                    {% if pbn_url %}
-                                                    <a href="{{ pbn_url }}"
-                                                       target="_blank"
-                                                       class="button"
-                                                       data-stop-propagation="true">
-                                                        <span class="fi-eye"></span> Zobacz w PBN
-                                                    </a>
-                                                    {% endif %}
-                                                </div>
-                                            </div>
-                                        </li>
-                                    {% endfor %}
-                                </ul>
-                            </div>
-                        {% endif %}
-
-                        <!-- DOBRE DOPASOWANIA -->
-                        {% if sugerowane.journale_pbn.dobre %}
-                            <div class="source-category">
-                                <h5><span class="fi-check"></span> Dobre dopasowania</h5>
-                                <ul class="source-list">
-                                    {% for journal, typ, podobienstwo in sugerowane.journale_pbn.dobre %}
-                                        <li class="source-item {% if journal.mniswId %}has-mnisw-id{% endif %}"
-                                            data-type="journal" data-id="{{ journal.pk }}">
-                                            <div class="source-item-title">
-                                                {{ journal.title }}
-                                                <span class="new-source-indicator">Nowe w BPP</span>
-                                            </div>
-                                            <div class="source-item-meta">
-                                                <div class="source-item-meta-item">
-                                                    <span class="source-item-meta-label">MNISW ID:</span>
-                                                    {% if journal.mniswId %}
-                                                        <span class="mnisw-id">{{ journal.mniswId }}</span>
-                                                    {% else %}
-                                                        <span class="mnisw-id none">brak</span>
-                                                    {% endif %}
-                                                </div>
-                                                <div class="source-item-meta-item">
-                                                    <span class="source-item-meta-label">ISSN:</span>
-                                                    <span>{{ journal.issn|default:"-" }}</span>
-                                                </div>
-                                                <div class="source-item-meta-item">
-                                                    <span class="source-item-meta-label">E-ISSN:</span>
-                                                    <span>{{ journal.eissn|default:"-" }}</span>
-                                                </div>
-                                                <div class="source-item-meta-item">
-                                                    <span class="match-type-badge match-type-good">{{ typ }}</span>
-                                                    {% if typ != "ISSN+NAZWA" %}
-                                                        <span class="similarity-badge">{{ podobienstwo|floatformat:2 }}</span>
-                                                    {% endif %}
-                                                </div>
-                                                <div class="source-item-meta-item">
-                                                    {% link_do_pbn journal as pbn_url %}
-                                                    {% if pbn_url %}
-                                                    <a href="{{ pbn_url }}"
-                                                       target="_blank"
-                                                       class="button"
-                                                       data-stop-propagation="true">
-                                                        <span class="fi-eye"></span> Zobacz w PBN
-                                                    </a>
-                                                    {% endif %}
-                                                </div>
-                                            </div>
-                                        </li>
-                                    {% endfor %}
-                                </ul>
-                            </div>
-                        {% endif %}
-
-                        <!-- AKCEPTOWALNE DOPASOWANIA (collapsible) -->
-                        {% if sugerowane.journale_pbn.akceptowalne %}
-                            <div class="source-category">
-                                <h5 class="collapsible-header" data-target="pbn-akceptowalne">
-                                    <span class="fi-arrow-right collapsible-icon"></span>
-                                    <span class="fi-info"></span>
-                                    <span>Akceptowalne dopasowania</span>
-                                </h5>
-                                <div class="collapsible-content" id="pbn-akceptowalne">
-                                    <ul class="source-list">
-                                        {% for journal, typ, podobienstwo in sugerowane.journale_pbn.akceptowalne %}
-                                            <li class="source-item {% if journal.mniswId %}has-mnisw-id{% endif %}"
-                                                data-type="journal" data-id="{{ journal.pk }}">
-                                                <div class="source-item-title">
-                                                    {{ journal.title }}
-                                                    <span class="new-source-indicator">Nowe w BPP</span>
-                                                </div>
-                                                <div class="source-item-meta">
-                                                    <div class="source-item-meta-item">
-                                                        <span class="source-item-meta-label">MNISW ID:</span>
-                                                        {% if journal.mniswId %}
-                                                            <span class="mnisw-id">{{ journal.mniswId }}</span>
-                                                        {% else %}
-                                                            <span class="mnisw-id none">brak</span>
-                                                        {% endif %}
-                                                    </div>
-                                                    <div class="source-item-meta-item">
-                                                        <span class="source-item-meta-label">ISSN:</span>
-                                                        <span>{{ journal.issn|default:"-" }}</span>
-                                                    </div>
-                                                    <div class="source-item-meta-item">
-                                                        <span class="source-item-meta-label">E-ISSN:</span>
-                                                        <span>{{ journal.eissn|default:"-" }}</span>
-                                                    </div>
-                                                    <div class="source-item-meta-item">
-                                                        <span class="match-type-badge match-type-acceptable">{{ typ }}</span>
-                                                        {% if typ != "ISSN+NAZWA" %}
-                                                            <span class="similarity-badge">{{ podobienstwo|floatformat:2 }}</span>
-                                                        {% endif %}
-                                                    </div>
-                                                    <div class="source-item-meta-item">
-                                                        {% link_do_pbn journal as pbn_url %}
-                                                        {% if pbn_url %}
-                                                        <a href="{{ pbn_url }}"
-                                                           target="_blank"
-                                                           class="button"
-                                                           data-stop-propagation="true">
-                                                            <span class="fi-eye"></span> Zobacz w PBN
-                                                        </a>
-                                                        {% endif %}
-                                                    </div>
-                                                </div>
-                                            </li>
-                                        {% endfor %}
-                                    </ul>
-                                </div>
-                            </div>
-                        {% endif %}
-                    {% else %}
-                        <div class="callout">
-                            <p>Brak sugerowanych źródeł z PBN (wszystkie są już w BPP)</p>
-                        </div>
-                    {% endif %}
-                </div>
-
-                <hr>
-
-                <div class="button-group">
-                    <a href="{% url 'przemapuj_zrodla_pbn:lista_skasowanych_zrodel' %}" class="button secondary">
-                        <span class="fi-arrow-left"></span> Powrót do listy
-                    </a>
-                </div>
-            </form>
+            <div class="button-group">
+                <a href="{% url 'przemapuj_zrodla_pbn:lista_skasowanych_zrodel' %}" class="button secondary">
+                    <span class="fi-arrow-left"></span> Powrót do listy
+                </a>
+            </div>
 
             {% if historia %}
                 <hr>
@@ -568,7 +233,9 @@
             <h4>Podsumowanie</h4>
             <ul>
                 <li>Liczba rekordów do przemapowania: <strong>{{ liczba_rekordow }}</strong></li>
+                {% if wysylka_do_pbn %}
                 <li>Wszystkie rekordy zostaną dodane do kolejki eksportu PBN</li>
+                {% endif %}
             </ul>
 
             {% if rekordy_przyklad %}
@@ -609,82 +276,4 @@
     </div>
 </div>
 
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    // Handle stop propagation for links inside clickable items
-    document.addEventListener('click', function(e) {
-        if (e.target.closest('[data-stop-propagation]')) {
-            e.stopPropagation();
-        }
-    }, true);
-
-    const typWyboruField = document.getElementById('id_typ_wyboru');
-    const journalDocelowyField = document.getElementById('id_journal_docelowy');
-    const zrodloDoceloweField = document.getElementById('id_zrodlo_docelowe');
-
-    // Obsługa kliknięć na list items
-    const sourceItems = document.querySelectorAll('.source-item[data-type][data-id]');
-
-    sourceItems.forEach(function(item) {
-        item.addEventListener('click', function(e) {
-            // Usuń zaznaczenie z wszystkich items
-            sourceItems.forEach(i => i.classList.remove('selected'));
-
-            // Zaznacz bieżący item
-            this.classList.add('selected');
-
-            // Pobierz typ i id
-            const type = this.dataset.type;
-            const id = this.dataset.id;
-
-            // Ustaw wartości w formularzu
-            if (type === 'journal') {
-                typWyboruField.value = 'journal';
-                journalDocelowyField.value = id;
-                // Wyczyść pole zrodlo_docelowe
-                if (zrodloDoceloweField) {
-                    const radios = zrodloDoceloweField.querySelectorAll('input[type="radio"]');
-                    radios.forEach(opt => opt.checked = false);
-                }
-            } else {
-                typWyboruField.value = 'zrodlo';
-                journalDocelowyField.value = '';
-                // Zaznacz odpowiednie zrodlo_docelowe
-                if (zrodloDoceloweField) {
-                    const radios = zrodloDoceloweField.querySelectorAll('input[type="radio"]');
-                    radios.forEach(opt => {
-                        opt.checked = opt.value == id;
-                    });
-                }
-            }
-
-            // Dodaj hidden input dla preview i wyślij formularz
-            const previewInput = document.createElement('input');
-            previewInput.type = 'hidden';
-            previewInput.name = 'preview';
-            previewInput.value = '1';
-            document.getElementById('mappingForm').appendChild(previewInput);
-            document.getElementById('mappingForm').submit();
-        });
-    });
-
-    // Obsługa collapsible sections
-    const collapsibleHeaders = document.querySelectorAll('.collapsible-header');
-
-    collapsibleHeaders.forEach(function(header) {
-        header.addEventListener('click', function(e) {
-            e.stopPropagation(); // Prevent item selection
-
-            const targetId = this.dataset.target;
-            const content = document.getElementById(targetId);
-            const icon = this.querySelector('.collapsible-icon');
-
-            if (content && icon) {
-                content.classList.toggle('expanded');
-                icon.classList.toggle('expanded');
-            }
-        });
-    });
-});
-</script>
 {% endblock %}

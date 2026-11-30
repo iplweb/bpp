@@ -11,6 +11,7 @@ from django.http import Http404, HttpResponseRedirect
 from django.shortcuts import render
 from django.utils.functional import cached_property
 from django.views.generic import TemplateView
+from formtools.wizard.forms import ManagementForm
 from formtools.wizard.views import SessionWizardView
 from messages_extends import messages
 from templated_email import send_templated_mail
@@ -257,6 +258,23 @@ MODEL_FORMA_DOSTEPU_TO_FORM = {
 # replay-block). Trzymany w extra_data (NIE w sesji) — render_done po done()
 # i GET-restart robią storage.reset() → 1 PoW = 1 przebieg wizardu (sekcja B).
 ZGLOS_CAPTCHA_OK_KEY = "captcha_ok"
+
+# Kod nie wie, dlaczego krok nie pasuje do stanu kreatora ani czy zgłoszenie
+# wcześniej wysłano — komunikaty podają możliwe przyczyny i warunek, nie fakt.
+KOMUNIKAT_NIEZGODNY_KROK = (
+    "Nie można było przyjąć wysłanego kroku zgłoszenia: nie pasuje on do danych"
+    " zapamiętanych w tej sesji przeglądarki (na przykład sesja wygasła,"
+    " formularz otwarto od nowa albo w drugiej karcie, albo zgłoszenie już"
+    " zakończono). Dane z tego kroku nie zostały zapisane, a formularz zaczyna"
+    " się od początku. Jeśli przed chwilą wysłano to zgłoszenie i pojawiło się"
+    " potwierdzenie (na stronie albo e-mailem), nie trzeba wysyłać go drugi raz."
+)
+KOMUNIKAT_LINK_POPRAWY_NIEAKTUALNY = (
+    "Nie można było przyjąć wysłanego kroku: link do poprawy zgłoszenia jest już"
+    " nieaktualny. Dane z tego kroku nie zostały zapisane. Jeśli przed chwilą"
+    " wysłano poprawione zgłoszenie i pojawiło się potwierdzenie (na stronie albo"
+    " e-mailem), nie trzeba wysyłać go drugi raz."
+)
 
 
 class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardView):
@@ -558,18 +576,75 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
         # w żywej sesji. `self.storage` istnieje (ustawione w dispatch);
         # pierwsze wejście (brak extra_data) → no-op, bezpieczne.
         self._wyczysc_tmp_pliki()
-        kod_do_edycji = self.kwargs.get("kod_do_edycji")
-        if (
-            kod_do_edycji
-            and not Zgloszenie_Publikacji.objects.filter(
-                kod_do_edycji=kod_do_edycji
-            ).exists()
-        ):
+        if self._link_poprawy_nieaktualny():
             # Link do edycji zgłoszenia, którego nie ma albo jest w koszu
             # (``objects`` kosza nie widzi) — 404 od razu, nie dopiero po
             # przejściu dwóch kroków kreatora.
             raise Http404
         return super().get(request, *args, **kwargs)
+
+    def post(self, *args, **kwargs):
+        # GlitchTip BPP-2Q: formtools bierze krok z żądania (management form)
+        # i nie sprawdza, czy sesja pamięta kroki poprzednie. Krok opłat bez
+        # kroku 0 kończył się ``KeyError: '4'`` (500), pozostałe renderowały
+        # się bez kontekstu albo po cichu pokazywały krok 0.
+        krok = self._krok_z_zadania()
+        # ``None`` = brak/uszkodzony management form → 400 z formtools.
+        if krok is not None and not self._krok_zgodny_ze_stanem(krok):
+            return self._wroc_na_poczatek(krok)
+        return super().post(*args, **kwargs)
+
+    def _krok_z_zadania(self):
+        """Krok, który obsłuży formtools — ta sama kolejność co w jego
+        ``post()``: najpierw cofnięcie, potem management form."""
+        cel = self.request.POST.get("wizard_goto_step")
+        if cel and cel in self.get_form_list():
+            return cel
+        management_form = ManagementForm(self.request.POST, prefix=self.prefix)
+        if not management_form.is_valid():
+            return None
+        return management_form.cleaned_data["current_step"]
+
+    def _krok_zgodny_ze_stanem(self, krok):
+        """Czy ``krok`` obowiązuje w tym przebiegu i sesja ma dane wszystkich
+        kroków przed nim. Same dane, bez ich ważności: formtools zapisuje tylko
+        kroki ważne, a na końcu i tak waliduje je ponownie."""
+        for klucz in self.get_form_list():
+            if klucz == krok:
+                return True
+            if self.storage.get_step_data(klucz) is None:
+                return False
+        return False
+
+    def _link_poprawy_nieaktualny(self):
+        kod_do_edycji = self.kwargs.get("kod_do_edycji")
+        return bool(
+            kod_do_edycji
+            and not Zgloszenie_Publikacji.objects.filter(
+                kod_do_edycji=kod_do_edycji
+            ).exists()
+        )
+
+    def _wroc_na_poczatek(self, krok):
+        """Przekieruj na początek kreatora z komunikatem.
+
+        Stan i pliki tymczasowe zeruje GET pod tym samym adresem. Zużyty link
+        do poprawy nie ma „początku” (GET → 404), a nowe zgłoszenie
+        zachęcałoby do wysłania duplikatu — wtedy strona główna."""
+        logger.info(
+            "Kreator zgłoszeń: krok %r niezgodny ze stanem"
+            " (bieżący krok w sesji: %r, zapamiętane kroki: %s)",
+            krok,
+            self.storage.current_step,
+            [k for k in self.form_list if self.storage.get_step_data(k) is not None],
+        )
+        if self._link_poprawy_nieaktualny():
+            messages.add_message(
+                self.request, messages.WARNING, KOMUNIKAT_LINK_POPRAWY_NIEAKTUALNY
+            )
+            return HttpResponseRedirect("/")
+        messages.add_message(self.request, messages.WARNING, KOMUNIKAT_NIEZGODNY_KROK)
+        return HttpResponseRedirect(self.request.path)
 
     def render_done(self, form, **kwargs):
         # B2: odporność na late-completion. Cleanup kasuje tmp po 24 h, a

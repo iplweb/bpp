@@ -2,6 +2,7 @@ import logging
 import sys
 
 from django.contrib import messages
+from django.contrib.contenttypes.models import ContentType
 from django.contrib.postgres.search import TrigramSimilarity
 from django.db import models, transaction
 from django.db.models import Count, ProtectedError, Q
@@ -19,6 +20,8 @@ from bpp.wersjonowanie import (
 from bpp.zglaszanie_bledow import capture_exception
 from pbn_api.models import Journal
 from pbn_export_queue.models import PBN_Export_Queue
+from przemapuj_zrodlo.historia import opis_zrodla
+from przemapuj_zrodlo.pbn import wysylka_do_pbn_wlaczona
 
 from .forms import PrzeMapowanieZrodlaForm
 from .models import PrzeMapowanieZrodla
@@ -467,15 +470,108 @@ def _zbierz_wszystkie_journale(sugerowane):
     return wszystkie_journale
 
 
-def _utworz_zrodlo_z_journala(request, journal_docelowy):
+def _rodzaj_czasopisma():
+    """Rodzaj źródła dla czasopisma albo ``None``. Słownik BPP ma „periodyk”;
+    „czasopismo” — tylko instalacje, które je sobie dopisały."""
+    rodzaje = {
+        r.nazwa: r
+        for r in Rodzaj_Zrodla.objects.filter(nazwa__in=["periodyk", "czasopismo"])
+    }
+    return rodzaje.get("periodyk") or rodzaje.get("czasopismo")
+
+
+#: (klucz, tytuł, opis, ikona, klasa plakietki, zwijana)
+_GRUPY_DOPASOWAN = [
+    (
+        "najlepsze",
+        "Najlepsze dopasowania",
+        "Zgadza się ISSN i nazwa, a czasopismo jest na liście ministerstwa "
+        "(ma MNISW ID).",
+        "fi-star",
+        "match-type-best",
+        False,
+    ),
+    (
+        "dobre",
+        "Dobre dopasowania",
+        "Zgadza się ISSN albo początek nazwy, albo nazwa jest bardzo podobna "
+        "i czasopismo ma MNISW ID.",
+        "fi-check",
+        "match-type-good",
+        False,
+    ),
+    (
+        "akceptowalne",
+        "Akceptowalne dopasowania",
+        "Tylko podobna nazwa (co najmniej w połowie), bez zgodnego ISSN — to "
+        "może być zupełnie inne czasopismo, sprawdź je przed wyborem.",
+        "fi-info",
+        "match-type-acceptable",
+        True,
+    ),
+]
+
+_OPISY_DOPASOWANIA = {
+    "ISSN+NAZWA": "ISSN i nazwa",
+    "ISSN": "ISSN",
+    "PREFIX": "początek nazwy",
+}
+
+
+def _pozycja(typ, obiekt, dopasowanie, podobienstwo):
+    journal = typ == PrzeMapowanieZrodlaForm.TYP_JOURNAL
+    pbn = obiekt if journal else obiekt.pbn_uid
+    return {
+        "typ": typ,
+        "pk": obiekt.pk,
+        "obiekt": obiekt,
+        "nazwa": obiekt.title if journal else obiekt.nazwa,
+        "issn": obiekt.issn,
+        "e_issn": obiekt.eissn if journal else obiekt.e_issn,
+        "mnisw_id": pbn.mniswId if pbn else None,
+        "dopasowanie": _OPISY_DOPASOWANIA.get(dopasowanie)
+        or f"podobna nazwa ({podobienstwo:.0%})",
+    }
+
+
+def _grupy_dopasowan(sugerowane):
+    """Podpowiedzi od najlepszych; w grupie najpierw źródła z BPP, potem
+    czasopisma z PBN."""
+    grupy = []
+    for klucz, tytul, opis, ikona, klasa, zwijana in _GRUPY_DOPASOWAN:
+        pozycje = [
+            _pozycja(typ, *krotka)
+            for typ, tabela in (
+                (PrzeMapowanieZrodlaForm.TYP_ZRODLO, "zrodla_bpp"),
+                (PrzeMapowanieZrodlaForm.TYP_JOURNAL, "journale_pbn"),
+            )
+            for krotka in sugerowane[tabela][klucz]
+        ]
+        if not pozycje:
+            continue
+        grupy.append(
+            {
+                "tytul": tytul,
+                "opis": opis,
+                "ikona": ikona,
+                "klasa": klasa,
+                "pozycje": pozycje,
+                "zwijana": zwijana,
+                # Nic lepszego nie ma — nie chowaj jedynych podpowiedzi.
+                "otwarta": not grupy,
+            }
+        )
+    return grupy
+
+
+def _utworz_zrodlo_z_journala(request, journal_docelowy, rodzaj):
     """Utwórz nowe Zrodlo na podstawie wybranego Journal z PBN."""
-    rodzaj_czasopismo = Rodzaj_Zrodla.objects.get(nazwa="czasopismo")
     zrodlo_nowe = Zrodlo.objects.create(
         nazwa=journal_docelowy.title or "",
         issn=journal_docelowy.issn or "",
         e_issn=journal_docelowy.eissn or "",
         pbn_uid=journal_docelowy,
-        rodzaj=rodzaj_czasopismo,
+        rodzaj=rodzaj,
     )
     zarejestruj_utworzenie(
         request.user,
@@ -490,20 +586,31 @@ def _utworz_zrodlo_z_journala(request, journal_docelowy):
 
 
 def _zbierz_rekordy_do_przemapowania(zrodlo):
-    """Zbierz historię i oryginalne rekordy przed przemapowaniem źródła."""
-    rekordy_historia = []
-    rekordy_do_wyslania = []
-    for rekord in Rekord.objects.filter(zrodlo=zrodlo):
-        rekordy_historia.append(
-            {
-                "id": list(rekord.pk),
-                "tytul": rekord.tytul_oryginalny,
-                "rok": rekord.rok,
-                "opis_bibliograficzny": rekord.opis_bibliograficzny_cache or "",
-            }
-        )
-        rekordy_do_wyslania.append(rekord.original)
-    return rekordy_historia, rekordy_do_wyslania
+    """Zablokuj publikacje źródła i zwróć (log, publikacje).
+
+    Blokada (``SELECT … FOR UPDATE``) jest po to, żeby aktualizacja, log
+    operacji i historia objęły TEN SAM zestaw rekordów — bez niej drugi
+    redaktor mógłby w międzyczasie przenieść publikację gdzie indziej,
+    a ona i tak trafiłaby do logu i historii. Źródło mają tylko wydawnictwa
+    ciągłe; klucz w logu zostaje w formacie widoku ``Rekord``
+    (``[content_type_id, object_id]``).
+    """
+    ct_id = ContentType.objects.get_for_model(Wydawnictwo_Ciagle).pk
+    prace = list(
+        Wydawnictwo_Ciagle.objects.select_for_update(of=("self",))
+        .filter(zrodlo=zrodlo)
+        .order_by("pk")
+    )
+    rekordy_historia = [
+        {
+            "id": [ct_id, praca.pk],
+            "tytul": praca.tytul_oryginalny,
+            "rok": praca.rok,
+            "opis_bibliograficzny": praca.opis_bibliograficzny_cache or "",
+        }
+        for praca in prace
+    ]
+    return rekordy_historia, prace
 
 
 def _dodaj_rekordy_do_kolejki_pbn(request, rekordy_do_wyslania):
@@ -514,6 +621,8 @@ def _dodaj_rekordy_do_kolejki_pbn(request, rekordy_do_wyslania):
     # PBN-a wpis zostanie wysłany). Przywrócone po scaleniu dev — refaktor C901
     # na dev zgubił ten argument.
     uczelnia = Uczelnia.objects.get_for_request(request)
+    if not wysylka_do_pbn_wlaczona(uczelnia):
+        return sukces_pbn, bledy_pbn
     for original_rekord in rekordy_do_wyslania:
         try:
             PBN_Export_Queue.objects.sprobuj_utowrzyc_wpis(
@@ -539,7 +648,17 @@ def _obsluz_confirm(request, zrodlo, form):
     # Określ źródło docelowe
     if typ_wyboru == PrzeMapowanieZrodlaForm.TYP_JOURNAL:
         journal_docelowy = Journal.objects.get(pk=form.cleaned_data["journal_docelowy"])
-        zrodlo_nowe = _utworz_zrodlo_z_journala(request, journal_docelowy)
+        rodzaj = _rodzaj_czasopisma()
+        if rodzaj is None:
+            messages.error(
+                request,
+                "Nie można utworzyć źródła z czasopisma PBN: w słowniku rodzajów "
+                "źródeł nie ma pozycji „periodyk”.",
+            )
+            return redirect(
+                "przemapuj_zrodla_pbn:przemapuj_zrodlo", zrodlo_id=zrodlo.pk
+            )
+        zrodlo_nowe = _utworz_zrodlo_z_journala(request, journal_docelowy, rodzaj)
     else:
         zrodlo_nowe = form.cleaned_data["zrodlo_docelowe"]
 
@@ -557,24 +676,36 @@ def _obsluz_confirm(request, zrodlo, form):
                 zrodlo
             )
 
-            prace = Wydawnictwo_Ciagle.objects.filter(zrodlo=zrodlo)
+            prace_pks = [praca.pk for praca in rekordy_do_wyslania]
+            # Wpis w historii każdej pracy: kto, kiedy, z jakiego źródła na
+            # jakie — z identyfikatorami obu źródeł, UID-em skasowanego
+            # czasopisma PBN i numerem operacji, po którym da się trafić do
+            # logu przemapowań (FD#508).
+            komentarz = (
+                f"Przemapowano źródło skasowane w PBN "
+                f"{opis_zrodla(zrodlo, pbn_uid=True)} → {opis_zrodla(zrodlo_nowe)}"
+            )
             with zmiany_rekordow(
                 request.user,
                 Wydawnictwo_Ciagle,
-                list(prace.values_list("pk", flat=True)),
-                f"Przemapowano źródło skasowane w PBN „{zrodlo}” → "
-                f"„{zrodlo_nowe}” (przemapowanie źródeł PBN).",
-            ):
-                liczba_rekordow_updated = prace.update(zrodlo=zrodlo_nowe)
+                prace_pks,
+                komentarz + " (przemapowanie źródeł PBN).",
+            ) as zmiana:
+                liczba_rekordow_updated = Wydawnictwo_Ciagle.objects.filter(
+                    pk__in=prace_pks
+                ).update(zrodlo=zrodlo_nowe)
 
                 # Zapisz log operacji
-                PrzeMapowanieZrodla.objects.create(
+                operacja = PrzeMapowanieZrodla.objects.create(
                     zrodlo_skasowane_pbn_uid=zrodlo.pbn_uid,
                     zrodlo_stare=zrodlo,
                     zrodlo_nowe=zrodlo_nowe,
                     liczba_rekordow=liczba_rekordow_updated,
                     utworzono_przez=request.user,
                     rekordy_historia=rekordy_historia,
+                )
+                zmiana.komentarz = (
+                    f"{komentarz} (przemapowanie źródeł PBN nr {operacja.pk})."
                 )
 
             sukces_pbn, bledy_pbn = _dodaj_rekordy_do_kolejki_pbn(
@@ -584,8 +715,12 @@ def _obsluz_confirm(request, zrodlo, form):
             messages.success(
                 request,
                 f"Pomyślnie przemapowano {liczba_rekordow_updated} rekordów "
-                f'ze źródła "{zrodlo}" do źródła "{zrodlo_nowe}". '
-                f"Dodano {sukces_pbn} rekordów do kolejki eksportu PBN.",
+                f'ze źródła "{zrodlo}" do źródła "{zrodlo_nowe}".'
+                + (
+                    f" Dodano {sukces_pbn} rekordów do kolejki eksportu PBN."
+                    if sukces_pbn
+                    else ""
+                ),
             )
 
             if bledy_pbn:
@@ -629,6 +764,9 @@ def _obsluz_preview(request, zrodlo, form, liczba_rekordow, sugerowane):
         "form": form,
         "preview": True,
         "sugerowane": sugerowane,
+        "wysylka_do_pbn": wysylka_do_pbn_wlaczona(
+            Uczelnia.objects.get_for_request(request)
+        ),
     }
     return render(request, "przemapuj_zrodla_pbn/przemapuj_zrodlo.html", context)
 
@@ -685,6 +823,7 @@ def przemapuj_zrodlo(request, zrodlo_id):
         "form": form,
         "preview": False,
         "sugerowane": sugerowane,
+        "grupy": _grupy_dopasowan(sugerowane),
         "historia": historia,
     }
     return render(request, "przemapuj_zrodla_pbn/przemapuj_zrodlo.html", context)

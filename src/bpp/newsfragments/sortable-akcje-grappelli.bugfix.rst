@@ -1,0 +1,1 @@
+Moduł redagowania, listy z przeciąganiem wierszy (autorzy rekordu, rodzaje jednostek, widoczność pól wyszukiwania precyzyjnego): licznik zaznaczonych pozycji pokazuje właściwą liczbę, a zaznaczone wiersze są podświetlane. Wcześniej licznik stał na „Wybrano 0”, bo skrypt akcji kończył się błędem.

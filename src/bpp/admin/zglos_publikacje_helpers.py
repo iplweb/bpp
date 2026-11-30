@@ -133,5 +133,6 @@ class UzupelniajWstepneDanePoNumerzeZgloszeniaMixin(
                 messages.warning(request, uwaga, fail_silently=True)
 
         return {
+            **super().get_formset_kwargs(request, obj, inline, prefix),
             "initial": initial,
         }

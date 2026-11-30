@@ -7,6 +7,14 @@ export PGPASSWORD="${DJANGO_BPP_DB_PASSWORD}"
 
 cd /app
 
+# Komunikat INFO „Serwer startuje” w GlitchTipie/Rollbarze. W tle i bez wpływu
+# na start. Pozostałe dwa („przyjmuje połączenia”, „wyłącza się”) wysyła
+# gunicorn_conf.py. Bez skonfigurowanego monitoringu nic nie wysyła.
+(
+    python src/manage.py zglos_start_serwera \
+        || echo "  [bg] UWAGA: zglos_start_serwera nie powiodlo sie."
+) &
+
 # === PHASE 1: Migration (BLOCKING) ===
 # baseline_load fast-imports baseline.sql on an empty DB (no-op
 # otherwise); migrate then applies the small delta of newer migrations.

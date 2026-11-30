@@ -66,12 +66,6 @@ def test_kadrowanie_zapisanego_zdjecia_i_podkreslenie(
     channels_live_server, admin_page: Page, autor_ze_zdjeciem
 ):
     nazwa = "admin:bpp_profilautora_change"
-    # Serwer testowy nie podaje plików z MEDIA_ROOT.
-    plik = autor_ze_zdjeciem.zdjecie
-    admin_page.route(
-        f"**{plik.url}",
-        lambda route: route.fulfill(path=plik.path, content_type="image/webp"),
-    )
     _otworz(admin_page, channels_live_server, nazwa, autor_ze_zdjeciem)
 
     admin_page.evaluate(
@@ -79,7 +73,7 @@ def test_kadrowanie_zapisanego_zdjecia_i_podkreslenie(
         "e.selection.select(e.getBody(), true); e.execCommand('Underline'); }"
     )
 
-    admin_page.locator("[data-zdjecie-kadruj]").click()
+    admin_page.locator("[data-kadrowanie-zapisane]").click()
     expect(admin_page.locator("[data-kadrowanie-scena]")).to_be_visible()
     suwak = admin_page.locator("[data-kadrowanie-zoom]")
     expect(suwak).to_have_attribute("type", "range")

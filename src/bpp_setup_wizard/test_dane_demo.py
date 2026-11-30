@@ -16,7 +16,7 @@ from first_run_wizard.models import FirstRunWizardState
 from first_run_wizard.registry import registry
 from model_bakery import baker
 
-from bpp.demo_data.themes.registry import THEMES
+from bpp.demo_data.themes.registry import THEMES, nazwa_motywu
 from bpp.models import Uczelnia, Wydawnictwo_Ciagle
 from bpp_setup_wizard import dane_demo
 from bpp_setup_wizard.dane_demo import (
@@ -80,6 +80,37 @@ def test_motywy_to_wszystkie_motywy_create_demo_data():
 def test_formularz_przyjmuje_tylko_znane_motywy():
     assert DaneDemoForm({"motyw": "trylogia"}).is_valid()
     assert not DaneDemoForm({"motyw": "nie-ma-takiego"}).is_valid()
+
+
+@pytest.mark.django_db
+def test_interfejs_pokazuje_nazwe_motywu(klient):
+    op = _operacja(klient_user(klient), started_on=timezone.now())
+    GenerowanieDanychDemo.objects.update(motyw="pan-tadeusz")
+    op.refresh_from_db()
+    assert str(op).startswith("Generowanie danych demo (Pan Tadeusz, ")
+    body = klient.get(URL).content.decode("utf-8")
+    assert "Motyw: Pan Tadeusz" in body
+    assert "pan-tadeusz" not in body
+
+    FirstRunWizardState.mark_completed()
+    baker.make(Uczelnia)
+    szczegoly = reverse(
+        "admin:bpp_setup_wizard_generowaniedanychdemo_change", args=[op.pk]
+    )
+    body = klient.get(szczegoly).content.decode("utf-8")
+    assert "Pan Tadeusz" in body
+    assert "pan-tadeusz" not in body
+
+
+@pytest.mark.parametrize("klucz", sorted(THEMES))
+def test_nazwa_motywu(klucz):
+    nazwa = nazwa_motywu(klucz)
+    assert nazwa == THEMES[klucz].label
+    assert nazwa[0].isupper()
+
+
+def test_nazwa_motywu_spoza_rejestru_to_klucz():
+    assert nazwa_motywu("nie-ma-takiego") == "nie-ma-takiego"
 
 
 # Motywy usunięte z BPP — mogą być zapisane w dawnych operacjach.
@@ -493,15 +524,20 @@ def test_raport_postepu_mapuje_etapy_i_nie_cofa_paska(monkeypatch):
     assert raport.procent == wc
     assert raport.tekst == "Coś nowego"
 
+    raport.pasek("PBN — publikacje", 1, 2)
+    raport.pasek("PBN — oświadczenia", 1, 1)
+    pbn = raport.procent
+    assert wc < pbn
+
     # WC i WZ to osobne etapy — pasek rośnie także przez całe „WZ”.
     raport.pasek("Punkty/sloty WC", 2, 2)
     punkty_wc = raport.procent
     raport.pasek("Punkty/sloty WZ", 1, 2)
     punkty_wz = raport.procent
-    raport.pasek("Liczba N i metryki", 1, 2)
-    assert punkty_wc < punkty_wz < raport.procent
+    raport.pasek("Liczba N", 2, 2)
+    assert pbn < punkty_wc < punkty_wz < raport.procent
 
-    raport.pasek("PBN — oświadczenia", 1, 1)
+    raport.pasek("Historia rekordów", 15, 15)
     assert raport.procent == dane_demo.PROCENT_GENERATOR_DO
     assert zapisy[-1]["percent"] == dane_demo.PROCENT_GENERATOR_DO
 
@@ -533,7 +569,9 @@ def test_etapy_generatora_pokrywaja_opisy_paskow():
         "Brudy — zdublowane prace",
         "Punkty/sloty WC",
         "Punkty/sloty WZ",
+        "Liczba N",
         "Liczba N i metryki",
+        "Historia rekordów",
         "PBN — publikacje",
     ):
         assert any(
@@ -590,6 +628,11 @@ def test_generowanie_naprawde_tworzy_dane(pusta_baza, monkeypatch):
     monkeypatch.setitem(dane_demo.PARAMETRY_GENERATORA, "od_roku", 2024)
     monkeypatch.setitem(dane_demo.PARAMETRY_GENERATORA, "do_roku", 2025)
 
+    # Kreator liczy liczbę N, ale nie metryki autorów:
+    liczba_n, metryki = mock.Mock(), mock.Mock()
+    monkeypatch.setattr("ewaluacja_liczba_n.utils.oblicz_liczby_n_dla_okresu", liczba_n)
+    monkeypatch.setattr("ewaluacja_metryki.utils.generuj_metryki", metryki)
+
     op = _operacja(pusta_baza)
     dane_demo.generuj_dane_demo(op, mock.Mock())
 
@@ -601,6 +644,8 @@ def test_generowanie_naprawde_tworzy_dane(pusta_baza, monkeypatch):
     assert not DirtyInstance.objects.exists()
     assert Uczelnia.objects.get().nazwa.startswith("Demo — ")
     assert Wydawnictwo_Ciagle.objects.count() >= 5
+    assert liczba_n.called
+    assert not metryki.called
 
 
 # --- drugi pasek: opisy bibliograficzne -----------------------------------

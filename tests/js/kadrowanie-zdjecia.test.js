@@ -9,6 +9,8 @@ import {
     inicjujKadrowanie,
     kadrCentralny,
     obroc,
+    odczytajKadr,
+    suwakZBoku,
     wymiaryPoObrocie,
     zakresBoku,
     zapiszKadr,
@@ -65,6 +67,26 @@ describe("kadrowanie-zdjecia", () => {
     it("zapis: liczby całkowite w granicach zdjęcia", () => {
         const kadr = { x: 400.6, y: 0.2, bok: 599.6, obrot: 0 };
         expect(zapiszKadr(kadr, W, H)).toBe("400,0,600,0");
+    });
+
+    it("odczyt zapisanego kadru; pusty i błędny → centralny", () => {
+        expect(odczytajKadr("10,20,300,90", W, H)).toEqual({
+            x: 10,
+            y: 20,
+            bok: 300,
+            obrot: 90,
+        });
+        for (const zly of ["", undefined, "a,b,c,d", "1,2,0,0", "1,2,3,45"]) {
+            expect(odczytajKadr(zly, W, H)).toEqual(kadrCentralny(W, H));
+        }
+    });
+
+    it("suwak odtwarza bok kadru", () => {
+        const zakres = zakresBoku(W, H);
+        for (const suwak of [0, 30, 100]) {
+            expect(suwakZBoku(bokZeSuwaka(suwak, zakres), zakres)).toBeCloseTo(suwak);
+        }
+        expect(suwakZBoku(120, zakresBoku(150, 120))).toBe(0);
     });
 
     it("bez pliku czyści kadr z poprzedniego wysłania", () => {

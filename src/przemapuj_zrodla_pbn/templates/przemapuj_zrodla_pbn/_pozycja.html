@@ -1,0 +1,47 @@
+{% load prace %}
+<li class="source-item {% if poz.mnisw_id %}has-mnisw-id{% endif %}">
+    <div class="source-item-opis">
+        <div class="source-item-title">
+            {{ poz.nazwa }}
+            {% if poz.typ == "journal" %}
+                <span class="new-source-indicator">nowe z PBN — zostanie utworzone w BPP</span>
+            {% else %}
+                <span class="source-bpp-indicator">jest w BPP</span>
+            {% endif %}
+        </div>
+        <div class="source-item-meta">
+            <div class="source-item-meta-item">
+                <span class="source-item-meta-label">MNISW ID:</span>
+                {% if poz.mnisw_id %}
+                    <span class="mnisw-id">{{ poz.mnisw_id }}</span>
+                {% else %}
+                    <span class="mnisw-id none">brak</span>
+                {% endif %}
+            </div>
+            <div class="source-item-meta-item">
+                <span class="source-item-meta-label">ISSN:</span> <span>{{ poz.issn|default:"-" }}</span>
+            </div>
+            <div class="source-item-meta-item">
+                <span class="source-item-meta-label">E-ISSN:</span> <span>{{ poz.e_issn|default:"-" }}</span>
+            </div>
+            <div class="source-item-meta-item">
+                <span class="match-type-badge {{ grupa.klasa }}">{{ poz.dopasowanie }}</span>
+            </div>
+        </div>
+    </div>
+    <div class="source-item-akcje">
+        {% if poz.typ == "journal" or poz.obiekt.pbn_uid_id %}
+            {% link_do_pbn poz.obiekt as pbn_url %}
+            {% if pbn_url %}
+                <a href="{{ pbn_url }}" target="_blank" rel="noopener" class="button secondary"><span class="fi-eye"></span> Zobacz w PBN</a>
+            {% endif %}
+        {% endif %}
+        <form method="post" action="">
+            {% csrf_token %}
+            <input type="hidden" name="typ_wyboru" value="{{ poz.typ }}">
+            <input type="hidden" name="{% if poz.typ == "journal" %}journal_docelowy{% else %}zrodlo_docelowe{% endif %}" value="{{ poz.pk }}">
+            <button type="submit" name="preview" value="1" class="button success"
+                    aria-label="Wybierz: {{ poz.nazwa }}"><span class="fi-arrow-right"></span> Wybierz</button>
+        </form>
+    </div>
+</li>

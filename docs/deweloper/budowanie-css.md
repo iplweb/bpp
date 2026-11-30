@@ -315,11 +315,10 @@ Zawartości `<canvas>` nie ocenia.
 Przy każdym motywie `top_bar.html` pokazuje
 „pigułkę” ☀ | ☾ (`tryb_kolorow_pigulka.html`, dołączana dwa razy: pasek
 tytułowy na telefonie, prawa strona paska menu na komputerze — z odstępem na
-przycisk UserWay). Semantyka: `role="radiogroup"` z dwoma `role="radio"`
-(zaznaczone = widoczny tryb; roving tabindex, strzałki przenoszą wybór,
-Spacja/Enter na zaznaczonym przy wyborze ręcznym wraca do domyślnego).
-Klik w drugą połówkę wymusza tryb; klik w połówkę trybu domyślnego albo
-w wybraną ręcznie — wraca do domyślnego (bez wpisu w `localStorage`).
+przycisk UserWay). To **jeden przycisk** (`role="switch"`, `aria-checked` =
+widać tryb ciemny): klik w dowolne miejsce, Spacja albo Enter przełącza
+widoczny tryb na drugi. Przełączenie na tryb domyślny kasuje wpis
+w `localStorage`, na drugi — zapisuje go.
 
 Tryb domyślny motywu (`jasny`/`ciemny`/`auto`) liczy
 `tryb_kolorow_domyslny()` w `bpp/context_processors/config.py` (zwykły
@@ -329,9 +328,12 @@ w `<html data-tryb-domyslny>` (`bare.html`). Podświetlenie (suwak)
 i obwódkę wyboru ręcznego liczy **sam CSS**
 (`_tryb-kolorow-przelacznik.scss`: `data-tryb-domyslny`,
 `data-tryb-kolorow`, `prefers-color-scheme`) — poprawne od pierwszej
-klatki; JS ustawia tylko `aria-checked`, `tabindex`, `aria-label`, `title`.
-Połówki i suwak to `ul.dropdown.menu > li > a` (bez `data-dropdown-menu`),
-więc kolor napisów paska dają im reguły każdego motywu, a przezroczystości
+klatki; JS ustawia tylko `aria-checked` i `title`.
+Przyciskiem jest `li`, a wnętrze to `ul.dropdown.menu > li > a` (bez
+`data-dropdown-menu`), więc kolor napisów paska daje mu reguła każdego motywu.
+Wnętrze ma `pointer-events: none` — motywowe `li > a:hover` go nie dotyczy
+i ramka nie zmienia koloru pod kursorem (rozjaśnia się tylko tło całej
+pigułki). Przezroczystości
 są w `opacity` pseudoelementów (przetworzCss nie musi ich znać). Flagę
 `TRYB_KOLOROW_PRZELACZNIK` liczy `przelacznik_trybu_kolorow()` — zawsze,
 poza podglądem konfiguratora i przymiarką.

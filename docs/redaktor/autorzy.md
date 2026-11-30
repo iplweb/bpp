@@ -82,10 +82,10 @@ Zasady:
 
 - **zdjęcie** (do 5 MB) jest kwadratowe: po wybraniu pliku można je przesunąć,
   powiększyć i obrócić w ramce, a bez tego jest przycinane do środka. System
-  skaluje je i zapisuje w formacie WebP. Przycisk **„Wykadruj obecne
-  zdjęcie”** otwiera edytor kadru dla zdjęcia już zapisanego. Oryginalny plik
-  nie jest przechowywany, więc kadr można wtedy tylko zawęzić, a ciasny kadr
-  będzie mniej ostry niż zrobiony ze świeżo wgranego pliku,
+  skaluje je i zapisuje w formacie WebP. Przycisk **„Popraw kadr
+  zapisanego zdjęcia”** otwiera edytor z przechowywanym oryginałem (niepubliczny,
+  do 2000 pikseli, bez metadanych). Zdjęcia wgrane w starszych wersjach BPP nie
+  mają oryginału — kadr można wtedy tylko zawęzić, a ciasny będzie mniej ostry,
 - **biogram** edytuje się wizualnie (pogrubienie, nagłówki, listy, linki,
   tabele); kod HTML jest pod przyciskiem „Kod źródłowy”. Ten sam
   edytor ma autor na stronie „Mój profil”. Skrypty
@@ -98,6 +98,12 @@ Zasady:
     zastępuje je biogram. Jeśli autor miał wpisany opis, jego treść
     przeniesiono do pola **„Adnotacje”** (pole wewnętrzne, niewidoczne na
     stronie WWW). Treść, którą chcesz opublikować, przenieś do biogramu.
+
+### Skrót ze strony autora (administrator)
+
+Administrator (superużytkownik) ma na górze strony autora przycisk **„Edytuj
+profil autora (biogram etc.)”**. Otwiera on formularz tego autora z tabeli
+**Profile autorów**.
 
 ### Powiązanie konta użytkownika z autorem {#powiązanie-konta-użytkownika-z-autorem}
 
