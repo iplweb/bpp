@@ -3,9 +3,11 @@ w multiseeku (razem z aliasami) i kafel na stronie głównej."""
 
 import importlib
 import json
+import re
 
 import pytest
 from django.apps import apps
+from django.db import connection
 from django.urls import reverse
 from model_bakery import baker
 from multiseek.views import MULTISEEK_SESSION_KEY
@@ -13,6 +15,7 @@ from multiseek.views import MULTISEEK_SESSION_KEY
 from bpp.models import Wydawca, Wydawnictwo_Zwarte
 from bpp.multiseek_registry import registry
 from bpp.util.text import slugify_wydawca
+from bpp.views.browse import _liczba_prac_wydawcy
 
 
 @pytest.fixture
@@ -47,6 +50,45 @@ def test_indeks_wydawcow_tylko_glowni_z_pracami(client, wydawcy):
     assert "2 publikacje" in html  # praca aliasu liczona u głównego
     assert alias.nazwa not in html
     assert pusty.nazwa not in html
+
+
+def test_liczba_prac_wydawcy_z_aliasami(wydawcy):
+    glowny, alias, pusty = wydawcy
+    obcy = baker.make(Wydawca, nazwa="Obcy")
+    baker.make(Wydawnictwo_Zwarte, rok=2021, wydawca=obcy)
+    liczby = dict(
+        Wydawca.objects.annotate(n=_liczba_prac_wydawcy()).values_list("pk", "n")
+    )
+    assert liczby[glowny.pk] == 2
+    assert liczby[alias.pk] == 1
+    assert liczby[pusty.pk] == 0
+    assert liczby[obcy.pk] == 1
+
+
+def test_liczba_prac_wydawcy_liczy_alias_z_kosza(wydawcy):
+    glowny, alias, _pusty = wydawcy
+    # Bezpośrednio w SQL, z pominięciem triggerów: guard kosza nie pozwala
+    # usunąć do kosza aliasu z pracami.
+    with connection.cursor() as cur:
+        cur.execute("SET LOCAL session_replication_role = replica")
+        cur.execute(
+            "UPDATE bpp_wydawca SET deleted_at = now() WHERE id = %s", [alias.pk]
+        )
+        cur.execute("SET LOCAL session_replication_role = origin")
+    wynik = Wydawca.objects.annotate(n=_liczba_prac_wydawcy()).get(pk=glowny.pk)
+    assert wynik.n == 2
+
+
+def test_liczba_prac_wydawcy_szuka_w_indeksie(wydawcy):
+    """Regresja: OR przez złączenie z aliasami czytał całość dla każdego
+    wydawcy, zamiast szukać w indeksie po jego PK."""
+    with connection.cursor() as cur:
+        # Tabela testowa jest mała: bez tego planner i tak wybierze Seq Scan.
+        cur.execute("SET LOCAL enable_seqscan = off")
+        cur.execute("SET LOCAL enable_bitmapscan = off")
+    plan = Wydawca.objects.annotate(n=_liczba_prac_wydawcy()).values_list("n").explain()
+    wzorzec = r"bpp_rekord_mat_wydawca_id_idx.*\n\s*Index Cond: \(wydawca_id ="
+    assert re.search(wzorzec, plan), plan
 
 
 def test_indeks_wydawcow_literka_i_szukanie(client, wydawcy):
@@ -236,13 +278,37 @@ def test_podzial_wydawcy_na_ksiazki_i_rozdzialy(wydawca_ksiazki_rozdzialy):
 
 
 @pytest.mark.parametrize(
-    "liczba,opis",
-    [(1, "1 książka"), (4, "4 książki"), (5, "5 książek"), (12, "12 książek")],
+    "liczba,nazwa,mianownik,biernik",
+    [
+        (1, "książka", "1 książka", "1 książkę"),
+        (4, "książka", "4 książki", "4 książki"),
+        (5, "książka", "5 książek", "5 książek"),
+        (12, "książka", "12 książek", "12 książek"),
+        (22, "książka", "22 książki", "22 książki"),
+        (1, "rozdział", "1 rozdział", "1 rozdział"),
+        (5, "artykuł", "5 artykułów", "5 artykułów"),
+        (1, "inna praca", "1 inna praca", "1 inną pracę"),
+        (2, "inna praca", "2 inne prace", "2 inne prace"),
+        (5, "inna praca", "5 innych prac", "5 innych prac"),
+    ],
 )
-def test_odmiana_liczby_ksiazek(liczba, opis):
-    from bpp.podzial_wydawcy import KATEGORIE, _forma
+def test_odmiana_liczby_prac_wydawcy(liczba, nazwa, mianownik, biernik):
+    from polish_inflection import BIERNIK
 
-    assert f"{liczba} {_forma(liczba, KATEGORIE[0][2])}" == opis
+    from bpp.podzial_wydawcy import KATEGORIE, _z_liczba
+
+    assert nazwa in [kategoria[2] for kategoria in KATEGORIE]
+    assert _z_liczba(liczba, nazwa) == mianownik
+    assert _z_liczba(liczba, nazwa, BIERNIK) == biernik
+
+
+def test_strona_wydawcy_przycisk_jednej_ksiazki_w_bierniku(
+    client, wydawca_ksiazki_rozdzialy
+):
+    Wydawnictwo_Zwarte.objects.get(tytul_oryginalny="Monografia 2020").delete()
+    html = client.get(wydawca_ksiazki_rozdzialy.get_absolute_url()).content.decode()
+    assert "Pokaż 1 książkę" in html
+    assert "<strong>1 książka</strong>" in html
 
 
 def test_strona_wydawcy_ksiazki_i_rozdzialy(client, wydawca_ksiazki_rozdzialy):

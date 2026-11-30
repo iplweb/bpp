@@ -1,6 +1,7 @@
 """Edycja profilu autora: wybór kadru wgrywanego zdjęcia w przeglądarce."""
 
 import io
+import re
 
 import pytest
 from django.urls import reverse
@@ -12,6 +13,7 @@ from bpp.models import Autor
 from django_bpp.playwright_util import wait_for_page_load
 
 SCENA = "[data-kadrowanie-scena]"
+PODGLAD = "[data-kadrowanie-podglad]"
 KADR = "input[name='zdjecie-kadr']"
 
 
@@ -37,6 +39,7 @@ def strona_edycji(channels_live_server, admin_page: Page, autor_admina):
     admin_page.goto(channels_live_server.url + reverse("bpp:profil-edycja"))
     wait_for_page_load(admin_page)
     expect(admin_page.locator(SCENA)).to_be_hidden()
+    expect(admin_page.locator(PODGLAD)).to_be_hidden()
     admin_page.locator("input[type=file][name=zdjecie]").set_input_files(_zdjecie())
     expect(admin_page.locator(SCENA)).to_be_visible()
     expect(admin_page.locator(KADR)).to_have_value("400,0,400,0")
@@ -44,8 +47,9 @@ def strona_edycji(channels_live_server, admin_page: Page, autor_admina):
 
 
 def _zapisz_i_sprawdz_kolor(page: Page, autor, kanal):
-    page.locator("#profil-edycja-form button[type=submit]").click()
-    page.wait_for_url("**" + reverse("bpp:profil-uzytkownika"))
+    expect(page.locator(PODGLAD)).to_be_visible()
+    page.locator("#zdjecie button.primary").click()
+    expect(page.locator("#zdjecie [role=status]", has_text="Zapisano.")).to_be_visible()
     autor.refresh_from_db()
     with Image.open(autor.zdjecie) as obraz:
         assert obraz.size == (400, 400)
@@ -88,4 +92,45 @@ def test_kadrowanie_automatyczne_i_powrot(strona_edycji, autor_admina):
     strona_edycji.locator("[data-kadrowanie-recznie]").click()
     expect(strona_edycji.locator(SCENA)).to_be_visible()
     strona_edycji.locator("[data-kadrowanie-automat]").click()
+    _zapisz_i_sprawdz_kolor(strona_edycji, autor_admina, kanal=1)
+
+
+def _wpisz_biogram(page: Page, tekst):
+    page.wait_for_function("window.tinymce?.get('id_biogram')?.initialized")
+    tresc = page.frame_locator("#biogram .tox-edit-area iframe").locator("body")
+    tresc.click()
+    page.keyboard.type(tekst)
+    expect(page.locator("#biogram textarea")).to_have_value(f"<p>{tekst}</p>")
+
+
+def test_ostrzezenie_o_niezapisanej_innej_sekcji(strona_edycji):
+    _wpisz_biogram(strona_edycji, "Niezapisane")
+    okna = []
+    strona_edycji.on("dialog", lambda d: (okna.append(d.type), d.dismiss()))
+    strona_edycji.locator("#zdjecie button.primary").click()
+    strona_edycji.wait_for_timeout(500)
+    assert okna == ["beforeunload"]
+    # Odmowa opuszczenia strony zostawia wpisany tekst.
+    expect(strona_edycji.locator("#biogram textarea")).to_have_value(
+        "<p>Niezapisane</p>"
+    )
+
+
+def test_podglad_w_nowym_oknie_nie_gubi_zmian(strona_edycji, autor_admina):
+    _wpisz_biogram(strona_edycji, "Roboczy biogram")
+    expect(strona_edycji.locator("#biogram-podglad")).to_have_text("Roboczy biogram")
+    with strona_edycji.context.expect_page() as okno:
+        strona_edycji.locator("#zdjecie [data-podglad-strony]").click()
+    podglad = okno.value
+    expect(podglad.get_by_text("To jest podgląd Twojej strony")).to_be_visible()
+    expect(podglad.locator("img.autor-page__avatar")).to_have_attribute(
+        "src", re.compile("^data:image/webp")
+    )
+    expect(podglad.locator(".autor-page__biogram-tresc")).to_have_text(
+        "Roboczy biogram"
+    )
+    expect(strona_edycji.locator(KADR)).to_have_value("400,0,400,0")
+    with podglad.expect_event("close"):
+        podglad.get_by_role("button", name="Zamknij podgląd").click()
+    strona_edycji.on("dialog", lambda d: d.accept())
     _zapisz_i_sprawdz_kolor(strona_edycji, autor_admina, kanal=1)

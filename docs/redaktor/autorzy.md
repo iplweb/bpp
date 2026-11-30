@@ -87,9 +87,8 @@ Zasady:
   nie jest przechowywany, więc kadr można wtedy tylko zawęzić, a ciasny kadr
   będzie mniej ostry niż zrobiony ze świeżo wgranego pliku,
 - **biogram** edytuje się wizualnie (pogrubienie, nagłówki, listy, linki,
-  tabele); kod HTML jest pod przyciskiem „Kod źródłowy”. Biogram wpisany przez
-  autora w Markdown jest pokazywany już sformatowany, a po zmianie w edytorze
-  zapisuje się jako HTML; zapis bez zmian w treści zostawia Markdown. Skrypty
+  tabele); kod HTML jest pod przyciskiem „Kod źródłowy”. Ten sam
+  edytor ma autor na stronie „Mój profil”. Skrypty
   i niebezpieczne znaczniki są usuwane,
 - w polach **profili zewnętrznych** można wkleić cały adres profilu — system
   sam wyciągnie identyfikator.
@@ -100,12 +99,11 @@ Zasady:
     przeniesiono do pola **„Adnotacje”** (pole wewnętrzne, niewidoczne na
     stronie WWW). Treść, którą chcesz opublikować, przenieś do biogramu.
 
-### Edycja na stronie autora (administrator)
+### Skrót ze strony autora (administrator)
 
-Administrator (superużytkownik) ma na górze strony każdego autora przycisk
-**„Edytuj profil autora (biogram etc.)”**. Otwiera ten sam formularz, którego
-autor używa do samodzielnej edycji (zdjęcie, biogram, linki do profili),
-razem z podglądem przed zapisaniem. Zmiana jest zapisana w historii autora.
+Administrator (superużytkownik) ma na górze strony autora przycisk **„Edytuj
+profil autora (biogram etc.)”**. Otwiera on formularz tego autora z tabeli
+**Profile autorów**.
 
 ### Powiązanie konta użytkownika z autorem {#powiązanie-konta-użytkownika-z-autorem}
 

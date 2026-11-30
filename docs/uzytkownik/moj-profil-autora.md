@@ -41,7 +41,20 @@ Strona edycji ma adres `/bpp/profil/edycja/`.
 
 ## Co można zmienić
 
-![Formularz edycji profilu: zdjęcie, biogram, profile w innych serwisach i przycisk „Zapisz zmiany”](../images/uzytkownik/moj-profil-autora/03-formularz-edycji.png)
+![Formularz edycji profilu: zdjęcie, biogram, profile w innych serwisach z osobnymi przyciskami zapisu](../images/uzytkownik/moj-profil-autora/03-formularz-edycji.png)
+
+Strona ma trzy części — **zdjęcie**, **biogram** i **profile w innych
+serwisach** — a każda ma **własny przycisk zapisu** i zapisuje się niezależnie
+od pozostałych. Jeśli w innej części są niezapisane zmiany, przeglądarka
+ostrzeże przed ich utratą.
+
+Przycisk **„Podgląd strony”** otwiera w nowym oknie Twoją stronę autora ze
+zmianami ze wszystkich części, których jeszcze nie zapisano. Notatka u góry okna
+przypomina, że to tylko podgląd — niczego nie zapisuje.
+
+Obok formularzy (na telefonie: pod nimi) jest wspólny **podgląd na żywo**
+zdjęcia i biogramu. Jeśli czegoś nie da się zapisać, nad daną częścią i przy
+polu pojawia się **czerwony komunikat** z opisem błędu.
 
 ### Zdjęcie
 
@@ -54,9 +67,11 @@ pojawia się edytor kadru — to, co widać w ramce, będzie Twoim zdjęciem:
 - zmień **powiększenie** suwakiem lub klawiszami `+` i `-`,
 - **obróć** zdjęcie o 90° przyciskiem „Obróć”.
 
+![Edytor kadru: zdjęcie w kwadratowej ramce, suwak powiększenia i przyciski](../images/uzytkownik/moj-profil-autora/04-kadr-zdjecia.png)
+
 Wybór kadru jest **opcjonalny**: edytor zaczyna od środka zdjęcia, a przycisk
-**„Kadruj automatycznie”** wyłącza ręczny wybór. Zmiany zapisuje dopiero
-przycisk „Zapisz zmiany”. Oryginalny plik nie jest przechowywany — aby później
+**„Kadruj automatycznie”** wyłącza ręczny wybór. Zmiany
+zapisuje dopiero przycisk **„Zapisz zdjęcie”**. Oryginalny plik nie jest przechowywany — aby później
 zmienić kadr, wgraj zdjęcie jeszcze raz.
 
 Na stronie autora zdjęcie można kliknąć, aby je powiększyć.
@@ -65,11 +80,9 @@ Na stronie autora zdjęcie można kliknąć, aby je powiększyć.
 
 Krótka nota o sobie, wyświetlana obok zdjęcia na stronie autora.
 
-- **Format** — wybierz **Markdown** (prosty zapis: `**pogrubienie**`,
-  `*kursywa*`, listy `-`, nagłówki `###`, linki `[tekst](adres)`) albo
-  **HTML**.
-- **Podgląd na żywo** — obok pola treści widać od razu, jak biogram będzie
-  wyglądał na stronie.
+- **Edytor** działa jak w edytorze tekstu: pogrubienie, kursywa, nagłówki,
+  listy, linki i tabele są na pasku nad treścią.
+- **Podgląd na żywo** pokazuje od razu, jak biogram będzie wyglądał na stronie.
 
 Ze względów bezpieczeństwa z biogramu usuwane są skrypty i niebezpieczne
 znaczniki; linki dostają atrybut `nofollow`.
@@ -82,15 +95,7 @@ W polach identyfikatorów można wkleić **cały adres profilu** skopiowany
 z przeglądarki — system sam wyciągnie z niego identyfikator i sprawdzi jego
 format.
 
-### Podgląd przed zapisaniem
-
-**„Szybki podgląd”** otwiera prawie pełnoekranowe okno z Twoją stroną autora, a **„Podgląd
-w nowej karcie”** otwiera ją osobno. Oba pokazują wpisane, jeszcze
-**niezapisane** zmiany (bez nowo wybranego zdjęcia) i niczego nie zapisują.
-
-Po wpisaniu zmian kliknij **„Zapisz zmiany”**.
-Jeśli któreś pole jest błędne, zmiany nie zostaną zapisane — zobaczysz
-komunikat z nazwami pól, a przy każdym z nich czerwony opis błędu.
+Po wpisaniu zmian kliknij **„Zapisz profile”**.
 
 ## Wyróżnione publikacje
 

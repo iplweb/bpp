@@ -13,9 +13,9 @@ from PIL import Image
 from reversion.models import Version
 
 from bpp.admin.autor import AutorForm
-from bpp.admin.helpers.biogram import BiogramField
 from bpp.admin.profil_autora import ProfilAutoraAdmin, ProfilAutoraForm
 from bpp.models import Autor, ProfilAutora, Uczelnia
+from bpp.util.edytor_biogramu import BiogramAdminField
 from bpp.util.obrazy import ROZMIAR_ZDJECIA_AUTORA
 
 pytestmark = pytest.mark.django_db
@@ -43,7 +43,7 @@ def _autor(**kw):
 
 
 def test_lista_pokazuje_profil(admin_client):
-    autor = _autor(biogram="## Tytuł\n\n**Badaczka** gwiazd")
+    autor = _autor(biogram="<h2>Tytuł</h2>\n<p><b>Badaczka</b> gwiazd</p>")
     _autor(nazwisko="Bezbiogramowa")
     res = admin_client.get(reverse(LISTA))
     tresc = res.content.decode()
@@ -203,12 +203,12 @@ def test_redaktor_nie_widzi_autora_obcej_uczelni(client, django_user_model, ucze
 
 @pytest.mark.parametrize("formularz", [AutorForm, ProfilAutoraForm])
 def test_oba_formularze_maja_edytor(formularz):
-    assert isinstance(formularz.base_fields["biogram"], BiogramField)
+    assert isinstance(formularz.base_fields["biogram"], BiogramAdminField)
     assert "biogram_format" not in formularz.base_fields
 
 
 def test_admin_autora_ma_edytor(admin_client):
-    autor = _autor(biogram="**gruby**")
+    autor = _autor(biogram="<p><strong>gruby</strong></p>")
     tresc = admin_client.get(
         reverse("admin:bpp_autor_change", args=[autor.pk])
     ).content.decode()
