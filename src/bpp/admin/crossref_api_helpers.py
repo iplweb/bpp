@@ -192,9 +192,10 @@ class UzupelniajWstepneDanePoCrossRefAPIMixin(
                     }
                 )
 
-        # Bez ``prefix`` z Django dwa inline'y o tej samej nazwie domyślnej
-        # (elementy repozytorium + kosz) renderują się pod innym prefiksem,
-        # niż oczekuje POST — i rekordu nie da się zapisać.
+        # Reszta argumentów z Django jest konieczna: bez ``prefix`` dwa inline'y
+        # o tej samej nazwie domyślnej (elementy repozytorium i ich kosz) mają
+        # w formularzu ten sam prefiks, a POST oczekuje drugiego z sufiksem
+        # ``-2`` — rekordu nie da się wtedy zapisać.
         return {
             **super().get_formset_kwargs(request, obj, inline, prefix),
             "initial": initial,
