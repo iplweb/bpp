@@ -1,0 +1,145 @@
+# Składniki innych autorów dołączone wprost do repozytorium BPP albo
+# kopiowane do obrazu Dockera spoza pakietów Pythona/npm. Czyta to
+# bin/third-party-licenses.py (sekcja „bundled” w THIRD_PARTY_LICENSES.txt).
+#
+# Dodając do src/*/static/ cudzy plik (bibliotekę JS/CSS, font, ikonę,
+# obrazek), dopisz go tutaj razem z tekstem licencji w licenses/texts/.
+#
+# Pola: name, version, license (SPDX albo opis), url, files (ścieżki w repo
+# lub w obrazie), texts (pliki w licenses/), note, oraz opcjonalnie
+# same_license_as_python / same_license_as_npm — wtedy dołączane są teksty
+# licencji tego pakietu (plik jest kopią/fragmentem pakietu).
+
+# ---------------------------------------------------------------- binaria
+
+[[component]]
+name = "pandoc"
+version = "3.5"
+license = "GPL-2.0-or-later"
+url = "https://pandoc.org"
+files = ["/usr/local/bin/pandoc (copied from the pandoc/core:3.5-ubuntu image)"]
+texts = ["texts/pandoc-COPYRIGHT.txt", "texts/GPL-2.0.txt"]
+note = """
+Unmodified binary of pandoc 3.5 from the official pandoc/core Docker image.
+Corresponding source code: https://github.com/jgm/pandoc/tree/3.5
+(release archive: https://github.com/jgm/pandoc/archive/refs/tags/3.5.tar.gz),
+build recipe: https://github.com/pandoc/dockerfiles.
+The binary also contains statically linked Haskell libraries, each under
+its own licence; see https://hackage.haskell.org/package/pandoc-3.5 and the
+packages listed there."""
+
+# ------------------------------------------------------------------- fonty
+
+[[component]]
+name = "Inter (font)"
+version = "4.001"
+license = "OFL-1.1"
+url = "https://github.com/rsms/inter"
+files = [
+    "src/bpp/static/bpp/fonts/inter/",
+    "src/ewaluacja_metryki/static/ewaluacja_metryki/fonty/",
+]
+texts = ["texts/font-inter.txt", "texts/OFL-1.1.txt"]
+
+[[component]]
+name = "Lato (font)"
+version = "1.104"
+license = "OFL-1.1"
+url = "https://www.latofonts.com"
+files = ["src/bpp/static/bpp/fonts/lato/"]
+texts = ["texts/font-lato.txt", "texts/OFL-1.1.txt"]
+
+[[component]]
+name = "Open Sans (font)"
+version = "3.003"
+license = "OFL-1.1"
+url = "https://github.com/googlefonts/opensans"
+files = ["src/bpp/static/bpp/fonts/open-sans/"]
+texts = ["texts/font-open-sans.txt", "texts/OFL-1.1.txt"]
+
+[[component]]
+name = "Roboto (font)"
+version = "3.015"
+license = "OFL-1.1"
+url = "https://github.com/googlefonts/roboto-classic"
+files = ["src/bpp/static/bpp/fonts/roboto/"]
+texts = ["texts/font-roboto.txt", "texts/OFL-1.1.txt"]
+
+[[component]]
+name = "Source Sans 3 (font, used as 'Source Sans Pro')"
+version = "3.052"
+license = "OFL-1.1"
+url = "https://github.com/adobe-fonts/source-sans"
+files = ["src/bpp/static/bpp/fonts/source-sans-pro/"]
+texts = ["texts/font-source-sans.txt", "texts/OFL-1.1.txt"]
+
+# ------------------------------------------------------- biblioteki JS/CSS
+
+[[component]]
+name = "jQuery UI 'Flick' theme"
+version = "1.11.0"
+license = "MIT"
+url = "https://jqueryui.com"
+files = ["src/bpp/static/bpp/flick/"]
+texts = ["texts/jquery-ui-1.11.txt"]
+
+[[component]]
+name = "jQuery UI datepicker Polish translation (Jacek Wysocki)"
+version = "1.11"
+license = "MIT"
+url = "https://github.com/jquery/jquery-ui"
+files = ["src/bpp/static/grappelli/jquery/i18n/ui.datepicker-pl.js"]
+texts = ["texts/jquery-ui-1.11.txt"]
+
+[[component]]
+name = "jQuery Keypad (kbw-keypad)"
+version = "2.1.0"
+license = "MIT"
+url = "http://keith-wood.name/keypad.html"
+files = ["src/bpp/static/kbw-keypad/"]
+texts = ["texts/kbw-keypad.txt"]
+
+[[component]]
+name = "Simple JavaScript Inheritance (JQClass)"
+license = "MIT"
+url = "http://ejohn.org/"
+files = ["src/bpp/static/kbw-keypad/dist/js/jquery.plugin.js"]
+texts = ["texts/simple-javascript-inheritance.txt"]
+
+[[component]]
+name = "Select2 Polish translation"
+version = "4.0.7"
+license = "MIT"
+url = "https://github.com/select2/select2"
+files = ["src/bpp/static/autocomplete_light/i18n/pl.js"]
+same_license_as_npm = "select2"
+
+[[component]]
+name = "DataTables Polish translation"
+license = "MIT"
+url = "https://datatables.net/plug-ins/i18n/"
+files = ["src/bpp/static/bpp/js/Polish.json"]
+same_license_as_npm = "datatables.net"
+
+[[component]]
+name = "django-session-security script (patched copy)"
+license = "MIT"
+url = "https://github.com/yourlabs/django-session-security"
+files = ["src/bpp/static/bpp/session_security/script_patched.js"]
+same_license_as_python = "django-session-security"
+
+[[component]]
+name = "django-admin-sortable2 list-sortable.js (modified copy)"
+license = "MIT"
+url = "https://github.com/jrief/django-admin-sortable2"
+files = ["src/bpp/static/adminsortable2/js/list-sortable.js"]
+same_license_as_python = "django-admin-sortable2"
+
+# ----------------------------------------------------------------- grafika
+
+[[component]]
+name = "Icons from The Noun Project"
+license = "Royalty-free licence (The Noun Project)"
+url = "https://thenounproject.com"
+files = ["src/bpp/static/bpp/svg/"]
+texts = ["texts/noun-project-icons.txt"]

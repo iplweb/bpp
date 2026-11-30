@@ -2,14 +2,14 @@
 docs/administrator/ogolna.md, docs/redaktor/uczelnia.md,
 docs/redaktor/autorzy.md and docs/redaktor/wydawnictwa.md.
 
-Run on the Witcher demo DB (docs/deweloper/zrzuty-ekranu.md):
+Run on the Trylogia demo DB (docs/deweloper/zrzuty-ekranu.md):
 
     uv run python src/manage.py shell < bin/docs-demo-panel-uczelnia.py
 
-- creates the editor account ``vesemir`` (is_staff + "wprowadzanie danych")
-  and the superuser ``regis`` (the PBN/integration sections of the
+- creates the editor account ``skrzetuski`` (is_staff + "wprowadzanie danych")
+  and the superuser ``zagloba`` (the PBN/integration sections of the
   university form are shown to superusers only),
-- gives Margarita Merigold three workplaces (a finished one, the main one
+- gives Helena Kurcewicz three workplaces (a finished one, the main one
   and a second, current one), so "Aktualne miejsce pracy" has something
   to choose from,
 - fills the PBN section of the university with obviously fake values.
@@ -20,7 +20,7 @@ import datetime
 from django.contrib.auth.models import Group
 from password_policies.models import PasswordHistory
 
-from bpp.demo_data.zrzuty import aktualna_jednostka, inne_jednostki, margarita
+from bpp.demo_data.zrzuty import aktualna_jednostka, helena, inne_jednostki
 from bpp.models import Autor_Jednostka, BppUser, Uczelnia
 
 
@@ -42,15 +42,15 @@ def konto(username, first_name, last_name, superuser=False):
     return user
 
 
-redaktor = konto("vesemir", "Vesemir", "z Kaer Morhen")
+redaktor = konto("skrzetuski", "Jan", "Skrzetuski")
 redaktor.groups.add(Group.objects.get(name="wprowadzanie danych"))
-konto("regis", "Emiel Regis", "Rohellec Terzieff-Godefroy", superuser=True)
+konto("zagloba", "Onufry", "Zagłoba", superuser=True)
 
 # --- several workplaces of one author -------------------------------------
-autor = margarita()
+autor = helena()
 # Jednostki bierzemy z bazy, a nie po nazwie: nazwy losuje generator danych
 # demo z puli motywu, a po rozszerzeniu puli (commit 4be76d7aa) ten sam
-# --seed daje inne jednostki — np. „Klinika Mutacji” już nie powstaje.
+# --seed daje inne jednostki — a jednostka wpisana po nazwie mogłaby nie powstać.
 # Główne miejsce pracy = dotychczasowa jednostka autorki; dwie pozostałe =
 # pierwsze alfabetycznie zwykłe jednostki bez podjednostek (bez wydziałów
 # i jednostek technicznych) — bpp.demo_data.zrzuty.inne_jednostki.

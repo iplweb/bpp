@@ -1,12 +1,12 @@
 """Demo state for docs/administrator/metody-logowania.md (login methods).
 
-Run on the Witcher demo DB (docs/deweloper/zrzuty-ekranu.md):
+Run on the Trylogia demo DB (docs/deweloper/zrzuty-ekranu.md):
 
     uv run python src/manage.py shell < bin/docs-demo-logowanie-metody.py
 
 What it does:
 
-- creates the superuser ``regis`` and the editor ``vesemir``,
+- creates the superuser ``zagloba`` and the editor ``skrzetuski``,
 - fills the "ORCID" section of the university with obviously fake
   credentials, so the "logowanie ORCID" buttons appear (nothing ever talks
   to ORCID: the screenshots never click them),
@@ -34,8 +34,8 @@ from password_policies.models import PasswordHistory
 
 from bpp.models import BppUser, Uczelnia
 
-DEMO_USER_REDAKTOR = "vesemir"  # demo editor: is_staff + "wprowadzanie danych"
-DEMO_USER_ADMIN = "regis"  # demo superuser for administrator pages
+DEMO_USER_REDAKTOR = "skrzetuski"  # demo editor: is_staff + "wprowadzanie danych"
+DEMO_USER_ADMIN = "zagloba"  # demo superuser for administrator pages
 
 
 def konto(username, first_name, last_name, grupy=(), staff=False, superuser=False):
@@ -58,11 +58,11 @@ def konto(username, first_name, last_name, grupy=(), staff=False, superuser=Fals
     return u
 
 
-regis = konto(DEMO_USER_ADMIN, "Emiel", "Regis", superuser=True)
+zagloba = konto(DEMO_USER_ADMIN, "Onufry", "Zagłoba", superuser=True)
 konto(
     DEMO_USER_REDAKTOR,
-    "Vesemir",
-    "z Kaer Morhen",
+    "Jan",
+    "Skrzetuski",
     grupy=["wprowadzanie danych"],
     staff=True,
 )
@@ -74,16 +74,16 @@ ucz.orcid_sandbox = True
 ucz.orcid_tylko_dla_pracownikow = False
 ucz.save()
 
-AccessAttempt.objects.filter(username="geralt").delete()
+AccessAttempt.objects.filter(username="wolodyjowski").delete()
 AccessAttempt.objects.create(
-    username="geralt",
+    username="wolodyjowski",
     ip_address="192.0.2.15",
     user_agent="Mozilla/5.0 (X11; Linux x86_64)",
     http_accept="text/html",
     path_info="/accounts/login/local/",
     get_data="",
-    post_data="username=geralt",
+    post_data="username=wolodyjowski",
     failures_since_start=10,
 )
 
-print("logowanie-metody demo ready:", ucz, "| superuser:", regis.username)
+print("logowanie-metody demo ready:", ucz, "| superuser:", zagloba.username)
