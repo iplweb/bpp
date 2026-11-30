@@ -280,7 +280,7 @@ def uzupelnij_kody(apps, schema_editor):
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("bpp", "0532_patent_pola_fd449"),
+        ("bpp", "0538_oryginal_zdjecia_autora"),
     ]
 
     operations = [

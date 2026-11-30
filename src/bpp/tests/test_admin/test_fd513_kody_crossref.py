@@ -20,7 +20,7 @@ from crossref_bpp.core import Komparator
 from pbn_api.models import Language
 
 URL = "admin:bpp_jezyk_changelist"
-MIGRACJA = import_module("bpp.migrations.0533_jezyk_kody_crossref_fd513")
+MIGRACJA = import_module("bpp.migrations.0539_jezyk_kody_crossref_fd513")
 
 
 def _pbn(kod3, kod2=None, pl=None):
