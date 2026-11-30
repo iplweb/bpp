@@ -391,9 +391,11 @@
                 $('#filter-panel-reset').attr('hx-push-url', 'true');
                 $('#filter-panel-reset').attr('hx-indicator', '#filter-loading-indicator');
 
-                // Initialize HTMX for the reset button
-                if (typeof htmx !== 'undefined') {
-                    htmx.process($('#filter-panel-reset')[0]);
+                // Przycisk jest tylko na listach z filtrami. htmx.process(undefined)
+                // rzuca wyjątek i przerywa całą dalszą inicjalizację listy.
+                var resetBtn = $('#filter-panel-reset')[0];
+                if (resetBtn && typeof htmx !== 'undefined') {
+                    htmx.process(resetBtn);
                 }
 
                 // Handle collapsible filter titles
