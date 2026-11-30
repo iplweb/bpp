@@ -2,9 +2,8 @@
 i linki do profili w serwisach zewnętrznych.
 
 Zalogowany użytkownik powiązany z rekordem ``Autor`` edytuje TYLKO własny
-biogram (Markdown/HTML + podgląd na żywo), zdjęcie oraz identyfikatory
-profili WoS / Scopus / Google Scholar i adres profilu w portalu uczelni. Układ podstrony jest
-globalny per-Uczelnia i tu niedostępny (zarządza nim administrator).
+biogram, zdjęcie oraz identyfikatory profili WoS / Scopus / Google Scholar
+i adres profilu w portalu uczelni. Układ podstrony jest globalny per-Uczelnia i tu niedostępny (zarządza nim administrator).
 """
 
 import base64
@@ -13,8 +12,9 @@ from django import forms
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.files.base import ContentFile
-from django.http import HttpResponseBadRequest, JsonResponse
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
@@ -40,36 +40,27 @@ POLA_PROFILI_ZEWNETRZNYCH = (
 )
 
 
-class ZdjecieForm(ZdjecieAutoraFormMixin, forms.ModelForm):
+class ProfilForm(
+    ZdjecieAutoraFormMixin,
+    BiogramFormMixin,
+    IdentyfikatoryProfiliFormMixin,
+    forms.ModelForm,
+):
+    """Cały profil w jednym formularzu — każdy przycisk zapisuje wszystko."""
+
+    biogram = BiogramField()
+
     class Meta:
         model = Autor
-        fields = ["zdjecie"]
+        fields = ["zdjecie", "biogram", *POLA_PROFILI_ZEWNETRZNYCH]
         # Walidacja, kadr i przetwarzanie zdjęcia: bpp.util.kadrowanie.
         field_classes = {"zdjecie": ZdjecieAutoraField}
         widgets = {"zdjecie": ZdjecieZKadremInput}
 
 
-class BiogramForm(BiogramFormMixin, forms.ModelForm):
-    biogram = BiogramField()
-
-    class Meta:
-        model = Autor
-        fields = ["biogram"]
-
-
-class ProfileZewnetrzneForm(IdentyfikatoryProfiliFormMixin, forms.ModelForm):
-    class Meta:
-        model = Autor
-        fields = POLA_PROFILI_ZEWNETRZNYCH
-
-
-#: Niezależne części strony: każda ma własny formularz i przycisk zapisu.
-#: Klucz = wartość ukrytego pola ``sekcja`` i kotwica na stronie.
-SEKCJE_PROFILU = {
-    "zdjecie": ZdjecieForm,
-    "biogram": BiogramForm,
-    "profile": ProfileZewnetrzneForm,
-}
+#: Części strony (kotwice). Wartość ``zapisz`` mówi tylko, przy którym
+#: przycisku pokazać „Zapisano” — zapisywane jest zawsze wszystko.
+SEKCJE_PROFILU = ("zdjecie", "biogram", "profile")
 #: Klucz sesji: sekcja, przy której po przekierowaniu pokazujemy „Zapisano”
 #: (zwykły komunikat wyświetla się na górze strony, poza kadrem).
 SESJA_ZAPISANO = "profil_edycja_zapisano"
@@ -96,6 +87,7 @@ class WymagajAutoraMixin(LoginRequiredMixin):
 
 
 class ProfilEdycjaView(WymagajAutoraMixin, UpdateView):
+    form_class = ProfilForm
     template_name = "bpp/profil_edycja.html"
 
     def get_object(self, queryset=None):
@@ -106,38 +98,49 @@ class ProfilEdycjaView(WymagajAutoraMixin, UpdateView):
     def _autor(self):
         return Autor.objects.get(pk=self.request.user.autor.pk)
 
-    def post(self, request, *args, **kwargs):
-        self.sekcja = request.POST.get("sekcja")
-        if self.sekcja not in SEKCJE_PROFILU:
-            return HttpResponseBadRequest("Nieznana część profilu.")
-        return super().post(request, *args, **kwargs)
-
-    def get_form_class(self):
-        return SEKCJE_PROFILU[self.sekcja]
+    @property
+    def _przez_fetch(self):
+        """Wysłane przez JS: błędy pokazujemy bez przeładowania strony, żeby
+        nie zgubić wybranego pliku ze zdjęciem."""
+        return self.request.headers.get("X-Requested-With") == "XMLHttpRequest"
 
     def get_context_data(self, **kwargs):
-        # Wysłany z błędami formularz (``form``) zastępuje swoją sekcję;
-        # pozostałe pokazują stan z bazy.
-        wyslany = kwargs.get("form")
-        # UpdateView bez ``form`` budowałby go sam, a GET nie ma sekcji.
-        kwargs.setdefault("form", None)
-        autor = self._autor()
         context = super().get_context_data(**kwargs)
-        context["autor"] = autor
-        context["formularze"] = {
-            sekcja: wyslany
-            if wyslany is not None and sekcja == self.sekcja
-            else klasa(instance=autor)
-            for sekcja, klasa in SEKCJE_PROFILU.items()
-        }
+        # Zapisany stan — ``object`` może nieść zmiany z błędnego formularza.
+        context["autor"] = self._autor()
+        context["pola_profili"] = POLA_PROFILI_ZEWNETRZNYCH
         context["zapisano"] = self.request.session.pop(SESJA_ZAPISANO, None)
         return context
 
     def get_success_url(self):
-        return f"{reverse('bpp:profil-edycja')}#{self.sekcja}"
+        return f"{reverse('bpp:profil-edycja')}#{self._sekcja()}"
+
+    def _sekcja(self):
+        sekcja = self.request.POST.get("zapisz")
+        return sekcja if sekcja in SEKCJE_PROFILU else SEKCJE_PROFILU[0]
+
+    def form_invalid(self, form):
+        if not self._przez_fetch:
+            return super().form_invalid(form)
+        return JsonResponse(
+            {
+                "podsumowanie": render_to_string(
+                    "bpp/_profil_bledy.html", {"form": form}
+                ),
+                # Nie wprost: ErrorList serializuje się jako pusta lista.
+                "pola": {pole: list(bledy) for pole, bledy in form.errors.items()},
+            },
+            status=422,
+        )
 
     def form_valid(self, form):
-        self.request.session[SESJA_ZAPISANO] = self.sekcja
+        self.request.session[SESJA_ZAPISANO] = self._sekcja()
+        odpowiedz = self._zapisz(form)
+        if self._przez_fetch:
+            return JsonResponse({"adres": odpowiedz.url})
+        return odpowiedz
+
+    def _zapisz(self, form):
         if not form.has_changed():
             return super().form_valid(form)
         zmienione = ", ".join(
@@ -161,10 +164,10 @@ class _ZdjeciePodgladu:
 
 @method_decorator(never_cache, name="dispatch")
 class ProfilPodgladView(WymagajAutoraMixin, AutorView):
-    """Podgląd własnej strony autora w nowym oknie — nic nie zapisuje.
+    """Podgląd własnej strony autora w okienku na stronie — nic nie zapisuje.
 
-    GET pokazuje stan zapisany, POST (przycisk „Podgląd strony” w jednej
-    z części formularza) — stan z nałożonymi, niezapisanymi zmianami.
+    GET pokazuje stan zapisany, POST (przycisk „Podgląd strony” formularza) —
+    stan z nałożonymi, niezapisanymi zmianami.
     Widoczność strony jak w ``AutorView``.
     """
 
@@ -175,29 +178,15 @@ class ProfilPodgladView(WymagajAutoraMixin, AutorView):
         return self._pokaz(self.get_object())
 
     def post(self, request, *args, **kwargs):
-        # JS dokłada do wysyłanej części pozostałe (bez JS jest tylko jedna).
-        sekcje = request.POST.getlist("sekcja")
-        if not sekcje or not set(sekcje) <= set(SEKCJE_PROFILU):
-            return HttpResponseBadRequest("Nieznana część profilu.")
-        # Formularze nakładają zmiany na ten sam, niezapisywany obiekt.
+        # Formularz nakłada zmiany na obiekt, którego nie zapisujemy.
         autor = self.get_object()
-        formularze = [
-            SEKCJE_PROFILU[sekcja](request.POST, request.FILES, instance=autor)
-            for sekcja in dict.fromkeys(sekcje)
-        ]
-        bledy = {}
-        for form in formularze:
-            bledy.update(form.errors)
-        if bledy:
+        form = ProfilForm(request.POST, request.FILES, instance=autor)
+        if not form.is_valid():
             # Walidacja zmieniła obiekt w pamięci — pokaż świeży.
-            return self._pokaz(self.get_object(), bledy=bledy)
-        for form in formularze:
-            zdjecie = form.cleaned_data.get("zdjecie")
-            if isinstance(zdjecie, ContentFile):
-                autor.zdjecie = _ZdjeciePodgladu(zdjecie)
-        return self._pokaz(
-            autor, niezapisane=any(form.has_changed() for form in formularze)
-        )
+            return self._pokaz(self.get_object(), bledy=form.errors)
+        if isinstance(form.cleaned_data.get("zdjecie"), ContentFile):
+            autor.zdjecie = _ZdjeciePodgladu(form.cleaned_data["zdjecie"])
+        return self._pokaz(autor, niezapisane=form.has_changed())
 
     def _pokaz(self, autor, **podglad):
         self.object = autor

@@ -62,7 +62,7 @@ def klient_autora(client, django_user_model, autor):
 def _wyslij(klient, kadr="", **dane):
     return klient.post(
         reverse("bpp:profil-edycja"),
-        {"sekcja": "zdjecie", "zdjecie-kadr": kadr, **dane},
+        {"zdjecie-kadr": kadr, **dane},
     )
 
 
@@ -162,7 +162,7 @@ def test_podglad_kadru_zapisanego_nic_nie_zapisuje(klient_autora, autor, uczelni
     _wyslij(klient_autora, kadr="0,0,400,0", zdjecie=_plik())
     resp = klient_autora.post(
         reverse("bpp:profil-podglad"),
-        {"sekcja": "zdjecie", "zdjecie-kadr": "800,0,400,0"},
+        {"zdjecie-kadr": "800,0,400,0"},
     )
     assert "data:image/webp;base64," in resp.content.decode()
     assert OryginalZdjeciaAutora.objects.get().kadr == "0,0,400,0"

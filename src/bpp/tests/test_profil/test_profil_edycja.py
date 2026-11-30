@@ -60,7 +60,6 @@ def test_zapis_biogramu(client, django_user_model):
     resp = client.post(
         reverse("bpp:profil-edycja"),
         {
-            "sekcja": "biogram",
             "biogram": "Nowy biogram autora",
         },
     )
@@ -101,7 +100,7 @@ def _png_dwukolorowy():
 def _wyslij_zdjecie(client, kadr, **dane):
     return client.post(
         reverse("bpp:profil-edycja"),
-        {"sekcja": "zdjecie", "zdjecie-kadr": kadr, **dane},
+        {"zdjecie-kadr": kadr, **dane},
     )
 
 
@@ -150,64 +149,90 @@ def test_formularz_zawiera_edytor_kadru(client, django_user_model):
     assert "bpp/js/kadrowanie-zdjecia" in tresc
 
 
-@pytest.mark.parametrize("sekcja", [None, "", "nazwisko"])
-def test_nieznana_sekcja_odrzucona(client, django_user_model, sekcja):
-    user, autor = _user_z_autorem(django_user_model)
-    client.force_login(user)
-    dane = {"biogram": "x"}
-    if sekcja is not None:
-        dane["sekcja"] = sekcja
-    assert client.post(reverse("bpp:profil-edycja"), dane).status_code == 400
-    autor.refresh_from_db()
-    assert autor.biogram == ""
-
-
-def test_zapis_sekcji_nie_rusza_pozostalych(
+def test_jeden_zapis_obejmuje_wszystkie_czesci(
     client, django_user_model, settings, tmp_path
 ):
+    """Przycisk pod biogramem zapisuje też zdjęcie i profile."""
+    settings.MEDIA_ROOT = tmp_path
+    user, autor = _user_z_autorem(django_user_model)
+    client.force_login(user)
+    resp = client.post(
+        reverse("bpp:profil-edycja"),
+        {
+            "zapisz": "biogram",
+            "zdjecie": _png_dwukolorowy(),
+            "zdjecie-kadr": "",
+            "biogram": "<p>Nowy</p>",
+            "scopus_author_id": "7004212771",
+        },
+    )
+    assert resp.url == reverse("bpp:profil-edycja") + "#biogram"
+    autor.refresh_from_db()
+    assert autor.zdjecie
+    assert autor.biogram == "<p>Nowy</p>"
+    assert autor.scopus_author_id == "7004212771"
+
+
+def test_pola_nieobecne_w_wyslanych_danych_zostaja(
+    client, django_user_model, settings, tmp_path
+):
+    """Strona otwarta przed wdrożeniem wysyła tylko jedną część."""
     settings.MEDIA_ROOT = tmp_path
     user, autor = _user_z_autorem(django_user_model)
     Autor.objects.filter(pk=autor.pk).update(
         biogram="Zostaje", scopus_author_id="7004212771"
     )
     client.force_login(user)
-
-    resp = _wyslij_zdjecie(
-        client, zdjecie=_png_dwukolorowy(), kadr="", biogram="Zmiana"
-    )
-
-    assert resp.url == reverse("bpp:profil-edycja") + "#zdjecie"
+    assert _wyslij_zdjecie(client, zdjecie=_png_dwukolorowy(), kadr="").status_code
     autor.refresh_from_db()
     assert autor.zdjecie
     assert autor.biogram == "Zostaje"
     assert autor.scopus_author_id == "7004212771"
 
 
-def test_po_zapisie_potwierdzenie_w_sekcji_tylko_raz(client, django_user_model):
+@pytest.mark.parametrize(
+    "zapisz,kotwica",
+    [
+        ("biogram", "biogram"),
+        ("profile", "profile"),
+        ("x", "zdjecie"),
+        (None, "zdjecie"),
+    ],
+)
+def test_po_zapisie_potwierdzenie_przy_przycisku_tylko_raz(
+    client, django_user_model, zapisz, kotwica
+):
     user, _autor = _user_z_autorem(django_user_model)
     client.force_login(user)
     url = reverse("bpp:profil-edycja")
-    client.post(url, {"sekcja": "biogram", "biogram": "B"})
+    dane = {"biogram": "B"} | ({"zapisz": zapisz} if zapisz else {})
+    assert client.post(url, dane).url == f"{url}#{kotwica}"
 
     resp = client.get(url)
-    assert resp.context["zapisano"] == "biogram"
-    assert "Zapisano." in resp.content.decode()
+    assert resp.context["zapisano"] == kotwica
+    assert resp.content.decode().count("Zapisano.") == 1
     assert "Zapisano." not in client.get(url).content.decode()
 
 
-def test_blad_w_sekcji_nie_psuje_pozostalych(client, django_user_model):
+def test_zapis_przez_fetch(client, django_user_model):
     user, autor = _user_z_autorem(django_user_model)
-    Autor.objects.filter(pk=autor.pk).update(biogram="Z bazy")
     client.force_login(user)
+    url = reverse("bpp:profil-edycja")
+    naglowki = {"X-Requested-With": "XMLHttpRequest"}
+
+    resp = client.post(url, {"scopus_author_id": "abc"}, headers=naglowki)
+    assert resp.status_code == 422
+    dane = resp.json()
+    assert list(dane["pola"]) == ["scopus_author_id"]
+    assert "sam ciąg cyfr" in dane["pola"]["scopus_author_id"][0]
+    assert "Nie zapisano zmian" in dane["podsumowanie"]
+
     resp = client.post(
-        reverse("bpp:profil-edycja"),
-        {"sekcja": "profile", "scopus_author_id": "abc"},
+        url, {"zapisz": "profile", "scopus_author_id": "7004212771"}, headers=naglowki
     )
-    assert resp.status_code == 200
-    formularze = resp.context["formularze"]
-    assert formularze["profile"].errors
-    assert formularze["biogram"].initial["biogram"] == "Z bazy"
-    assert not formularze["biogram"].is_bound
+    assert resp.json() == {"adres": f"{url}#profile"}
+    autor.refresh_from_db()
+    assert autor.scopus_author_id == "7004212771"
 
 
 def test_podglad_pokazuje_zmiany_i_nic_nie_zapisuje(
@@ -217,7 +242,7 @@ def test_podglad_pokazuje_zmiany_i_nic_nie_zapisuje(
     client.force_login(user)
     resp = client.post(
         reverse("bpp:profil-podglad"),
-        {"sekcja": "zdjecie", "zdjecie": _png_dwukolorowy(), "zdjecie-kadr": ""},
+        {"zdjecie": _png_dwukolorowy(), "zdjecie-kadr": ""},
     )
     assert resp.status_code == 200
     tresc = resp.content.decode()
@@ -232,7 +257,7 @@ def test_podglad_biogramu_niezapisany(client, django_user_model, uczelnia):
     client.force_login(user)
     resp = client.post(
         reverse("bpp:profil-podglad"),
-        {"sekcja": "biogram", "biogram": "<p>Nowy <strong>tekst</strong></p>"},
+        {"biogram": "<p>Nowy <strong>tekst</strong></p>"},
     )
     assert "Nowy <strong>tekst</strong>" in resp.content.decode()
     autor.refresh_from_db()
@@ -242,9 +267,7 @@ def test_podglad_biogramu_niezapisany(client, django_user_model, uczelnia):
 def test_podglad_z_bledem_pokazuje_zapisany_stan(client, django_user_model, uczelnia):
     user, _autor = _user_z_autorem(django_user_model)
     client.force_login(user)
-    resp = client.post(
-        reverse("bpp:profil-podglad"), {"sekcja": "profile", "scopus_author_id": "abc"}
-    )
+    resp = client.post(reverse("bpp:profil-podglad"), {"scopus_author_id": "abc"})
     tresc = resp.content.decode()
     assert resp.status_code == 200
     assert "zawierają błędy" in tresc
@@ -257,7 +280,6 @@ def test_podglad_get_i_dostep(client, django_user_model, uczelnia):
     user, autor = _user_z_autorem(django_user_model)
     client.force_login(user)
     assert "To jest podgląd Twojej strony" in client.get(url).content.decode()
-    assert client.post(url, {"sekcja": "x"}).status_code == 400
     # Zwykła strona autora bez notatki.
     strona = client.get(reverse("bpp:browse_autor", args=(autor.pk,)))
     assert "To jest podgląd" not in strona.content.decode()
@@ -268,13 +290,13 @@ def test_bledy_nad_formularzem_i_przy_polu(client, django_user_model):
     client.force_login(user)
     resp = client.post(
         reverse("bpp:profil-edycja"),
-        {"sekcja": "profile", "scopus_author_id": "abc"},
+        {"scopus_author_id": "abc"},
     )
     tresc = resp.content.decode()
     assert tresc.count("Nie zapisano zmian") == 1
     # Raz na liście nad formularzem, raz pod polem.
     assert tresc.count("Scopus Author ID to sam ciąg cyfr") >= 2
-    assert tresc.index("Nie zapisano zmian") > tresc.index('id="profile"')
+    assert tresc.index("Nie zapisano zmian") < tresc.index('id="zdjecie"')
 
 
 def test_nie_obraz_pokazuje_blad_zdjecia(client, django_user_model):
@@ -294,7 +316,6 @@ def test_podglad_laczy_wszystkie_czesci(client, django_user_model, uczelnia):
     resp = client.post(
         reverse("bpp:profil-podglad"),
         {
-            "sekcja": ["zdjecie", "biogram"],
             "zdjecie": _png_dwukolorowy(),
             "biogram": "<p>Nowy <strong>tekst</strong></p>",
         },

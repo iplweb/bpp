@@ -1,0 +1,44 @@
+/* Okienko podglądu strony autora (bpp/_podglad_okno.html). */
+
+.podglad-okno {
+  width: min(1200px, 94vw);
+  height: 88vh;
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--tc-pow, #fff);
+  color: var(--tc-tekst, #0a0a0a);
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.45);
+}
+
+.podglad-okno[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.podglad-okno::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.podglad-okno__belka {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--tc-ramka, #cacaca);
+}
+
+.podglad-okno__zamknij.button {
+  margin: 0;
+}
+
+.podglad-okno__ramka {
+  flex: 1;
+  width: 100%;
+  border: 0;
+}
