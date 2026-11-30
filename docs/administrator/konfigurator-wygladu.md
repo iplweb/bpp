@@ -340,9 +340,10 @@ Niezależnie od tego ustawienia odwiedzający zawsze może przełączyć się na
 drugą wersję przełącznikiem ze słońcem i księżycem (☀ | ☾) na pasku menu —
 na komputerze po prawej stronie paska, na telefonie na pasku obok ikony
 menu (widoczny bez otwierania menu). Podświetlona połowa pokazuje wersję
-widoczną teraz. Kliknięcie drugiej połowy wybiera tę wersję na stałe
-(podświetlenie dostaje wtedy obwódkę); ponowne kliknięcie — albo
-kliknięcie połowy wersji domyślnej — wraca do ustawienia strony. Wybór
+widoczną teraz. Przełącznik działa jak jeden przycisk: każde kliknięcie,
+w słońce albo w księżyc, przełącza na drugą wersję. Wybranie wersji innej niż
+domyślna jest zapamiętywane (podświetlenie dostaje wtedy obwódkę), następne
+kliknięcie wraca do ustawienia strony. Wybór
 pamięta przeglądarka (bez logowania). Ten sam przełącznik mają wszystkie
 motywy wbudowane. W podglądach konfiguratora i przy przymiarce
 przełącznika nie ma (tam wersję pokazuje konfigurator).

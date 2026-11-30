@@ -76,6 +76,12 @@ Po rozwinięciu sekcji „Clarivate Analytics API” możemy uzupełnić nazwę
 użytkownika i hasło do Clarivate Analytics API. W ten sposób będziemy mogli
 zaciągać liczbę cytowań dla rekordów i autorów.
 
+!!! warning "Licencja"
+    Po wpisaniu danych dostępowych BPP pobiera liczbę cytowań przyciskiem
+    „Pobierz z Web of Science” w rekordzie oraz sam, co kilka dni. Upewnij się,
+    że umowa uczelni z Clarivate pozwala na takie pobieranie, przechowywanie
+    i publikowanie tych wartości.
+
 ## Integracja z PBN
 
 Jeżeli w PBN uzyskaliśmy rolę „Menedżer aplikacji”, możemy utworzyć token
