@@ -80,9 +80,8 @@ Na stronie autora zdjęcie można kliknąć, aby je powiększyć.
 
 Krótka nota o sobie, wyświetlana obok zdjęcia na stronie autora.
 
-- **Format** — wybierz **Markdown** (prosty zapis: `**pogrubienie**`,
-  `*kursywa*`, listy `-`, nagłówki `###`, linki `[tekst](adres)`) albo
-  **HTML**.
+- **Edytor** działa jak w edytorze tekstu: pogrubienie, kursywa, nagłówki,
+  listy, linki i tabele są na pasku nad treścią.
 - **Podgląd na żywo** pokazuje od razu, jak biogram będzie wyglądał na stronie.
 
 Ze względów bezpieczeństwa z biogramu usuwane są skrypty i niebezpieczne

@@ -1,15 +1,15 @@
 """Edycja biogramu autora w edytorze wizualnym (TinyMCE).
 
-Biogram może być zapisany jako Markdown albo HTML; edytor pracuje na HTML-u.
-Formularz pokazuje biogram po wyrenderowaniu, a zapisuje go jako HTML dopiero
-wtedy, gdy treść faktycznie się zmieniła — samo otwarcie i zapisanie rekordu
-nie zamienia Markdownu autora na HTML.
+Wspólne dla modułu redagowania i strony „Mój profil”. Biogram jest HTML-em.
+Wyjątek: dawne biogramy w Markdownie przywrócone z historii zmian albo
+z kosza — formularz pokazuje je po wyrenderowaniu i zapisuje jako HTML, gdy
+treść faktycznie się zmieniła.
 """
 
 import re
 
 from django import forms
-from tinymce.widgets import AdminTinyMCE
+from tinymce.widgets import AdminTinyMCE, TinyMCE
 
 from bpp.util.biogram import FORMAT_HTML, renderuj_biogram
 from bpp.util.text import safe_biogram_html
@@ -61,15 +61,33 @@ def _do_porownania(html):
     return re.sub(r"\s*(</?[a-z][^>]*>)\s*", r"\1", html).strip()
 
 
+#: Funkcja JS strony „Mój profil” (bpp/profil_edycja.html) wołana przez edytor.
+FUNKCJA_PO_UTWORZENIU = "bppEdytorBiogramu"
+
+
 class BiogramField(forms.CharField):
+    """Pole biogramu na stronie publicznej."""
+
     def __init__(self, **kwargs):
-        kwargs.setdefault(
-            "widget", AdminTinyMCE(mce_attrs=dict(KONFIGURACJA_EDYTORA_BIOGRAMU))
-        )
+        kwargs.setdefault("label", "Biogram")
+        kwargs.setdefault("required", False)
+        kwargs.setdefault("widget", self.utworz_widget())
         super().__init__(**kwargs)
+
+    def utworz_widget(self):
+        return TinyMCE(
+            mce_attrs={**KONFIGURACJA_EDYTORA_BIOGRAMU, "setup": FUNKCJA_PO_UTWORZENIU}
+        )
 
     def has_changed(self, initial, data):
         return _do_porownania(initial or "") != _do_porownania(data or "")
+
+
+class BiogramAdminField(BiogramField):
+    """Pole biogramu w module redagowania."""
+
+    def utworz_widget(self):
+        return AdminTinyMCE(mce_attrs=dict(KONFIGURACJA_EDYTORA_BIOGRAMU))
 
 
 class BiogramFormMixin:

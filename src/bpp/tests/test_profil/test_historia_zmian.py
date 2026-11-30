@@ -77,7 +77,7 @@ def test_edycja_profilu_przez_strone_tworzy_wersje_i_logentry(
 
     resp = client.post(
         reverse("bpp:profil-edycja"),
-        {"sekcja": "biogram", "biogram": "Nowy biogram", "biogram_format": "md"},
+        {"sekcja": "biogram", "biogram": "Nowy biogram"},
     )
     assert resp.status_code == 302
 
@@ -104,8 +104,8 @@ def test_druga_edycja_nie_dubluje_wersji_poczatkowej(client, django_user_model):
     autor = baker.make(Autor, biogram="v1")
     _zaloguj_jako_autora(client, django_user_model, autor)
     url = reverse("bpp:profil-edycja")
-    client.post(url, {"sekcja": "biogram", "biogram": "v2", "biogram_format": "md"})
-    client.post(url, {"sekcja": "biogram", "biogram": "v3", "biogram_format": "md"})
+    client.post(url, {"sekcja": "biogram", "biogram": "v2"})
+    client.post(url, {"sekcja": "biogram", "biogram": "v3"})
     assert [w.field_dict["biogram"] for w in _wersje(autor)] == ["v1", "v2", "v3"]
 
 
@@ -114,7 +114,7 @@ def test_zapis_bez_zmian_nie_tworzy_wersji(client, django_user_model):
     _zaloguj_jako_autora(client, django_user_model, autor)
     resp = client.post(
         reverse("bpp:profil-edycja"),
-        {"sekcja": "biogram", "biogram": "Bez zmian", "biogram_format": "md"},
+        {"sekcja": "biogram", "biogram": "<p>Bez zmian</p>"},
     )
     assert resp.status_code == 302
     assert _wersje(autor) == []
@@ -125,7 +125,7 @@ def test_przywrocenie_wersji_sprzed_edycji_przez_strone(client, django_user_mode
     _zaloguj_jako_autora(client, django_user_model, autor)
     client.post(
         reverse("bpp:profil-edycja"),
-        {"sekcja": "biogram", "biogram": "Zepsute", "biogram_format": "md"},
+        {"sekcja": "biogram", "biogram": "Zepsute"},
     )
 
     _wersje(autor)[0].revision.revert()
@@ -143,7 +143,7 @@ def test_historia_w_adminie_pokazuje_edycje_ze_strony(
     _zaloguj_jako_autora(client, django_user_model, autor, username="jan-hist")
     client.post(
         reverse("bpp:profil-edycja"),
-        {"sekcja": "biogram", "biogram": "b", "biogram_format": "md"},
+        {"sekcja": "biogram", "biogram": "b"},
     )
 
     resp = admin_client.get(reverse("admin:bpp_autor_history", args=[autor.pk]))
@@ -234,7 +234,7 @@ def test_przywrocenie_w_adminie_przelicza_aktualna_jednostke(
     _zaloguj_jako_autora(client, django_user_model, autor)
     client.post(
         reverse("bpp:profil-edycja"),
-        {"sekcja": "biogram", "biogram": "Po", "biogram_format": "md"},
+        {"sekcja": "biogram", "biogram": "Po"},
     )
     poczatkowa = _wersje(autor)[0]
 

@@ -95,19 +95,30 @@ def test_kadrowanie_automatyczne_i_powrot(strona_edycji, autor_admina):
     _zapisz_i_sprawdz_kolor(strona_edycji, autor_admina, kanal=1)
 
 
+def _wpisz_biogram(page: Page, tekst):
+    page.wait_for_function("window.tinymce?.get('id_biogram')?.initialized")
+    tresc = page.frame_locator("#biogram .tox-edit-area iframe").locator("body")
+    tresc.click()
+    page.keyboard.type(tekst)
+    expect(page.locator("#biogram textarea")).to_have_value(f"<p>{tekst}</p>")
+
+
 def test_ostrzezenie_o_niezapisanej_innej_sekcji(strona_edycji):
-    strona_edycji.locator("#biogram textarea").fill("Niezapisane")
+    _wpisz_biogram(strona_edycji, "Niezapisane")
     okna = []
     strona_edycji.on("dialog", lambda d: (okna.append(d.type), d.dismiss()))
     strona_edycji.locator("#zdjecie button.primary").click()
     strona_edycji.wait_for_timeout(500)
     assert okna == ["beforeunload"]
     # Odmowa opuszczenia strony zostawia wpisany tekst.
-    expect(strona_edycji.locator("#biogram textarea")).to_have_value("Niezapisane")
+    expect(strona_edycji.locator("#biogram textarea")).to_have_value(
+        "<p>Niezapisane</p>"
+    )
 
 
 def test_podglad_w_nowym_oknie_nie_gubi_zmian(strona_edycji, autor_admina):
-    strona_edycji.locator("#biogram textarea").fill("Roboczy biogram")
+    _wpisz_biogram(strona_edycji, "Roboczy biogram")
+    expect(strona_edycji.locator("#biogram-podglad")).to_have_text("Roboczy biogram")
     with strona_edycji.context.expect_page() as okno:
         strona_edycji.locator("#zdjecie [data-podglad-strony]").click()
     podglad = okno.value

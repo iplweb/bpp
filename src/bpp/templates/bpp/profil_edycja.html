@@ -11,6 +11,7 @@
 
 {% block content %}
 {{ formularze.zdjecie.media }}
+{{ formularze.biogram.media }}
 <div class="row">
     <div class="columns">
         <h2><span class="fi-pencil"></span> Edytuj swój profil</h2>
@@ -60,10 +61,6 @@
             <fieldset class="fieldset">
                 <legend><span class="fi-quote"></span> Biogram</legend>
                 {% with form=formularze.biogram %}
-                <label for="{{ form.biogram_format.id_for_label }}">Format</label>
-                {{ form.biogram_format }}
-                {{ form.biogram_format.errors }}
-
                 <label for="{{ form.biogram.id_for_label }}">Treść</label>
                 {{ form.biogram }}
                 {{ form.biogram.errors }}
@@ -158,9 +155,8 @@
 (function () {
     var form = document.getElementById('biogram');
     var biogram = document.getElementById('{{ formularze.biogram.biogram.id_for_label }}');
-    var format = document.getElementById('{{ formularze.biogram.biogram_format.id_for_label }}');
     var podglad = document.getElementById('biogram-podglad');
-    if (!form || !biogram || !format || !podglad) {
+    if (!form || !biogram || !podglad) {
         return;
     }
     var tokenInput = form.querySelector('input[name=csrfmiddlewaretoken]');
@@ -170,7 +166,6 @@
     function odswiezPodglad() {
         var dane = new FormData();
         dane.append('biogram', biogram.value);
-        dane.append('biogram_format', format.value);
         fetch('{% url "bpp:profil-biogram-podglad" %}', {
             method: 'POST',
             headers: {'X-CSRFToken': token},
@@ -189,7 +184,24 @@
     }
 
     biogram.addEventListener('input', zaplanujPodglad);
-    format.addEventListener('change', zaplanujPodglad);
+
+    // Wołane przez TinyMCE (opcja „setup”). Edytor sam przepisuje treść do pola
+    // dopiero przy wysyłaniu formularza, a podgląd, ostrzeżenie o niezapisanych
+    // zmianach i podgląd strony czytają pole.
+    window.bppEdytorBiogramu = function (edytor) {
+        edytor.on('input change undo redo', function () {
+            edytor.save();
+            biogram.dispatchEvent(new Event('input', {bubbles: true}));
+        });
+    };
+    // Motyw z trybem ciemnym: edytor też ciemny (konfigurację czyta
+    // init_tinymce.js po wczytaniu strony).
+    if (getComputedStyle(document.documentElement).colorScheme === 'dark') {
+        var konfiguracja = JSON.parse(biogram.dataset.mceConf);
+        konfiguracja.skin = 'oxide-dark';
+        konfiguracja.content_css = 'dark';
+        biogram.dataset.mceConf = JSON.stringify(konfiguracja);
+    }
     odswiezPodglad();
 })();
 

@@ -51,7 +51,8 @@ def test_user_z_autorem_widzi_formularz(client, django_user_model):
     assert resp.status_code == 200
     tresc = resp.content.decode()
     assert 'name="biogram"' in tresc
-    assert 'name="biogram_format"' in tresc
+    assert 'name="biogram_format"' not in tresc
+    assert "data-mce-conf" in tresc
 
 
 def test_zapis_biogramu(client, django_user_model):
@@ -62,7 +63,6 @@ def test_zapis_biogramu(client, django_user_model):
         {
             "sekcja": "biogram",
             "biogram": "Nowy biogram autora",
-            "biogram_format": "md",
         },
     )
     assert resp.status_code == 302
@@ -70,12 +70,12 @@ def test_zapis_biogramu(client, django_user_model):
     assert autor.biogram == "Nowy biogram autora"
 
 
-def test_podglad_renderuje_markdown_i_sanityzuje(client, django_user_model):
+def test_podglad_sanityzuje(client, django_user_model):
     user, _autor = _user_z_autorem(django_user_model)
     client.force_login(user)
     resp = client.post(
         reverse("bpp:profil-biogram-podglad"),
-        {"biogram": "**Pogrubione**<script>alert(1)</script>", "biogram_format": "md"},
+        {"biogram": "<strong>Pogrubione</strong><script>alert(1)</script>"},
     )
     assert resp.status_code == 200
     dane = json.loads(resp.content)
@@ -161,7 +161,7 @@ def test_formularz_zawiera_edytor_kadru(client, django_user_model):
 def test_nieznana_sekcja_odrzucona(client, django_user_model, sekcja):
     user, autor = _user_z_autorem(django_user_model)
     client.force_login(user)
-    dane = {"biogram": "x", "biogram_format": "md"}
+    dane = {"biogram": "x"}
     if sekcja is not None:
         dane["sekcja"] = sekcja
     assert client.post(reverse("bpp:profil-edycja"), dane).status_code == 400
@@ -194,7 +194,7 @@ def test_po_zapisie_potwierdzenie_w_sekcji_tylko_raz(client, django_user_model):
     user, _autor = _user_z_autorem(django_user_model)
     client.force_login(user)
     url = reverse("bpp:profil-edycja")
-    client.post(url, {"sekcja": "biogram", "biogram": "B", "biogram_format": "md"})
+    client.post(url, {"sekcja": "biogram", "biogram": "B"})
 
     resp = client.get(url)
     assert resp.context["zapisano"] == "biogram"
@@ -239,7 +239,7 @@ def test_podglad_biogramu_niezapisany(client, django_user_model, uczelnia):
     client.force_login(user)
     resp = client.post(
         reverse("bpp:profil-podglad"),
-        {"sekcja": "biogram", "biogram": "Nowy **tekst**", "biogram_format": "md"},
+        {"sekcja": "biogram", "biogram": "<p>Nowy <strong>tekst</strong></p>"},
     )
     assert "Nowy <strong>tekst</strong>" in resp.content.decode()
     autor.refresh_from_db()
@@ -303,8 +303,7 @@ def test_podglad_laczy_wszystkie_czesci(client, django_user_model, uczelnia):
         {
             "sekcja": ["zdjecie", "biogram"],
             "zdjecie": _png_dwukolorowy(),
-            "biogram": "Nowy **tekst**",
-            "biogram_format": "md",
+            "biogram": "<p>Nowy <strong>tekst</strong></p>",
         },
     )
     tresc = resp.content.decode()
