@@ -1,0 +1,1 @@
+Wyszukiwarka globalna i formularz wyszukiwania precyzyjnego działają także w starszych przeglądarkach (m.in. Chrome sprzed wersji 85 i Safari sprzed wersji 14): skracanie kodu strony na serwerze przepisywało skrypty na składnię, której te przeglądarki nie rozumieją, przez co skrypt przestawał działać.
