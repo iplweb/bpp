@@ -14,7 +14,7 @@ pracy osobno.
 !!! info "To narzędzie nie łączy dwóch autorów"
     Przemapowanie zmienia tylko **jednostkę** przy pracach tego samego
     rekordu autora. Nie przenosi prac na **inny rekord** autora. Jeśli ta
-    sama osoba jest w bazie dwa razy (np. „Geralt z Rivii” i „G. z Rivii”),
+    sama osoba jest w bazie dwa razy (np. „Michał Wołodyjowski” i „M. Wołodyjowski”),
     najpierw scal rekordy w [deduplikatorze
     autorów](duplikaty.md#deduplikator-autorow), a dopiero potem
     przemapuj prace, które po scaleniu zostały przy złej jednostce.
@@ -51,10 +51,10 @@ sposoby:
     jednostka”** (skrót jednostki). Przy osobie, o którą chodzi, kliknij
     **„Wybierz”**.
 
-    ![Wyszukiwarka autorów: dwie osoby „Daven Yarpen” z różnymi jednostkami i przycisk „Wybierz”](../images/redaktor/przemapowanie-prac-autora/02-wybierz-autora.png)
+    ![Wyszukiwarka autorów: dwie osoby „Billewicz Kosma” z różnymi jednostkami i przycisk „Wybierz”](../images/redaktor/przemapowanie-prac-autora/02-wybierz-autora.png)
 
     !!! tip "Dwie osoby o tym samym nazwisku"
-        Na zrzucie są dwa rekordy „Daven Yarpen” — z różnymi
+        Na zrzucie są dwa rekordy „Billewicz Kosma” — z różnymi
         jednostkami. To mogą być dwie różne osoby albo duplikat. Zanim
         klikniesz „Wybierz”, upewnij się na stronie autora (ORCID,
         jednostka, prace), że to ten właściwy. Przemapowanie dotyczy
@@ -186,11 +186,11 @@ można je cofnąć przyciskiem „Cofnij”.
 ## Przykłady {#przyklady}
 
 **Prace po imporcie trafiły do „Jednostki Domyślnej”.** Import dopisał
-autorowi Yarpenowi Davenowi 8 nowych prac, ale nie umiał ustalić
-jednostki, więc odłożył je do „Jednostki Domyślnej AKM”. Yarpen pracuje
-w Zakładzie Demonologii. Na stronie autora kliknij „Przemapuj
-prace” — formularz podpowie „Jednostka Domyślna AKM” → „Zakład
-Demonologii”. Kliknij „Podgląd zmian”, sprawdź liczbę 8 i potwierdź.
+autorowi Kosmie Billewiczowi 8 nowych prac, ale nie umiał ustalić
+jednostki, więc odłożył je do „Jednostki Domyślnej ARS”. Billewicz
+pracuje w Klinice Języków Wschodnich. Na stronie autora kliknij „Przemapuj
+prace” — formularz podpowie „Jednostka Domyślna ARS” → „Klinika
+Języków Wschodnich”. Kliknij „Podgląd zmian”, sprawdź liczbę 8 i potwierdź.
 
 **Autor zmienił jednostkę i chce mieć cały dorobek w nowej.** Najpierw
 dopisz autorowi nową jednostkę w module redagowania (zakładka jednostek
@@ -202,7 +202,7 @@ powstały), nie używaj przemapowania — zmień jednostkę ręcznie tylko
 w nowych pracach.
 
 **Pomyłka — przeniesiono do złej jednostki.** Wybrałeś jako docelową
-„Zakład Odwarów i Dekoktów” zamiast „Zakładu Demonologii”. Na tej samej
+„Zakład Miodosytnictwa” zamiast „Kliniki Języków Wschodnich”. Na tej samej
 stronie, w „Historii przemapowań”, kliknij „Cofnij” przy tym wpisie —
 prace wrócą tam, skąd przyszły — i przemapuj je jeszcze raz, tym razem
 do właściwej jednostki.

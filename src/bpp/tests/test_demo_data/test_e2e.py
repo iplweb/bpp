@@ -1,5 +1,7 @@
 """E2E smoke: srednia skala — 2 wydz., 3 jedn., 20 aut., 30 prac."""
 
+from dataclasses import replace
+
 import pytest
 from django.apps import apps
 from django.core.management import call_command
@@ -7,6 +9,7 @@ from django.db import connection
 from model_bakery import baker
 
 from bpp.demo_data.preflight import REQUIRED_DICTIONARIES
+from bpp.demo_data.themes.registry import THEMES
 from bpp.models import (
     Autor,
     Autor_Dyscyplina,
@@ -71,21 +74,28 @@ def test_e2e_medium_scale(fixtures_loaded, tmp_path):
 
 
 @pytest.mark.django_db
-def test_e2e_maly_motyw_wymusza_cyklowanie_nazw(fixtures_loaded, tmp_path):
-    """E2E dla motywu z MAŁĄ pulą (wiedzmin: 6 dziedzin wydziału, 7×8=56
-    kombinacji jednostek) przy skali, która wymusza cyklowanie obu pul:
+def test_e2e_maly_motyw_wymusza_cyklowanie_nazw(fixtures_loaded, tmp_path, monkeypatch):
+    """E2E dla motywu z MAŁĄ pulą (trylogia przycięta do 6 dziedzin wydziału
+    i 7×8=56 kombinacji jednostek) przy skali, która wymusza cyklowanie obu pul:
     8 wydziałów (>6) i 8×8=64 jednostek (>56).
 
     Regresja: dawniej ``wydzial_nazwy`` i losowa kompozycja jednostek
     tworzyły duplikaty → IntegrityError na ``bpp_wydzial_nazwa_key`` /
     ``bpp_jednostka_nazwa_key``. Cała komenda musi przejść i utworzyć
     globalnie unikalne nazwy."""
+    pelny = THEMES["trylogia"]
+    maly = replace(
+        pelny,
+        wydzial_dziedziny=pelny.wydzial_dziedziny[:6],
+        jednostka_dziedziny=pelny.jednostka_dziedziny[:8],
+    )
+    monkeypatch.setitem(THEMES, "trylogia", maly)
     manifest = tmp_path / "m.json"
     db_name = connection.settings_dict["NAME"]
     call_command(
         "create_demo_data",
         *BEZ_DODATKOW,
-        "--motyw=wiedzmin",
+        "--motyw=trylogia",
         "--wydzialow=8",
         "--jednostek-na-wydzial=8",
         "--autorow=15",

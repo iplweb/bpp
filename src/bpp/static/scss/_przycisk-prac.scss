@@ -13,8 +13,8 @@
   display: inline-flex;
   align-items: stretch;
   position: relative;
-  // Menu ma leżeć NAD kaflami podsumowania i resztą treści pod spodem.
-  z-index: 50;
+  // Przycisk i jego menu są nad treścią, ale pod paskiem okruszków (3).
+  z-index: 2;
   margin-bottom: 1rem;
   border-radius: 6px;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);

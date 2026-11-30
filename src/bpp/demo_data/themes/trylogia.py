@@ -1,9 +1,9 @@
 """Motyw 'trylogia' — Trylogia H. Sienkiewicza (Ogniem i mieczem, Potop,
-Pan Wołodyjowski)."""
+Pan Wołodyjowski). Domena publiczna."""
 
 from __future__ import annotations
 
-from bpp.demo_data.themes.base import Theme
+from bpp.demo_data.themes.base import ZRODLO_PREFIKSY_MNOGIE, Theme
 
 TRYLOGIA = Theme(
     key="trylogia",
@@ -113,6 +113,20 @@ TRYLOGIA = Theme(
         "Urszula",
         "Jadwiga",
     ),
+    imiona_zenskie=(
+        "Aleksandra",
+        "Helena",
+        "Barbara",
+        "Krystyna",
+        "Anna",
+        "Ewa",
+        "Ludwika",
+        "Horpyna",
+        "Dorota",
+        "Zofia",
+        "Urszula",
+        "Jadwiga",
+    ),
     autor_nazwiska=(
         # Bohaterowie:
         "Skrzetuski",
@@ -181,6 +195,7 @@ TRYLOGIA = Theme(
         "z Łubniów",
         "z Lubicza",
     ),
+    zrodlo_prefiksy=ZRODLO_PREFIKSY_MNOGIE,
     zrodlo_human=(
         "Sarmackie",
         "Szlacheckie",
@@ -327,7 +342,7 @@ TRYLOGIA = Theme(
         "Łubniach",
         "Czehryniu",
         "oblężonej Warszawie",
-        "Lwowie",
+        "Haliczu",
         "Czarcim Jarze",
         "Lubiczu",
         "Prusach Książęcych",
@@ -343,19 +358,28 @@ TRYLOGIA = Theme(
         "Pan Zagłoba utrzymuje, że wszystkie wnioski wymyślił sam,"
         " czego autorzy nie potwierdzają.",
         "Analiza diariuszy obozowych rzuca nowe światło na zagadnienie {topic}.",
-        "Przedstawiono model opisujący, jak {topic} kształtuje {subject}.",
+        "Przedstawiono model wpływu {topic} na {subject}.",
         "Materiał źródłowy zebrano w {context} oraz w archiwach Kiejdan.",
         "Szczególną uwagę poświęcono pomijanej dotąd roli {topic}.",
-        "Wykazano, że {topic} miało znaczenie większe, niż sądzili hetmani.",
-        "Praca stanowi kontynuację badań nad {topic} prowadzonych w {context}.",
-        "Obserwacje sugerują, że {topic} oddziałuje na {subject} silniej,"
+        "Wykazano, że znaczenie {topic} było większe, niż sądzili hetmani.",
+        "Praca stanowi kontynuację badań {topic} prowadzonych w {context}.",
+        "Obserwacje sugerują, że wpływ {topic} na {subject} jest silniejszy,"
         " niż przyznaje szlachta laudańska.",
         "Omówiono rozbieżności między relacjami pana Zagłoby a innymi źródłami.",
         "Wnioski poparto doświadczeniem trzech chorągwi i jednego małego rycerza.",
         "Wyniki mogą zainteresować zarówno hetmanów, jak i towarzyszy pancernych.",
         "Recenzenci ocenili pracę jako godną kontentacji i beczki miodu.",
-        "Wskazano kierunki dalszych badań nad {topic} w {context}.",
+        "Wskazano kierunki dalszych badań {topic} w {context}.",
         "Przeanalizowano wpływ {topic} na {subject} w trzech kampaniach.",
         "Dane zgromadzone w {context} wymagają potwierdzenia u pana Rzędziana.",
+    ),
+    # Skrypty bin/docs-demo-*.py (zrzuty ekranu) szukają ich po nazwisku:
+    autorzy_obowiazkowi=(
+        ("Aleksandra", "Billewicz"),
+        ("Helena", "Kurcewicz"),
+        ("Andrzej", "Kmicic"),
+        ("Roch", "Kowalski"),
+        ("Bogusław", "Radziwiłł"),
+        ("Jurko", "Bohun"),
     ),
 )

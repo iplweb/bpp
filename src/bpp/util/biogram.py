@@ -1,7 +1,7 @@
 """Renderowanie biogramu autora do bezpiecznego HTML.
 
-Autor podaje biogram w jednym z dwóch formatów: Markdown (``md``) albo HTML
-(``html``). Niezależnie od formatu wynik przechodzi przez ``safe_html`` (nh3),
+Biogram jest HTML-em z edytora wizualnego (``html``). Markdown (``md``) mają
+już tylko biogramy przywrócone z dawnych wersji albo z kosza. Niezależnie od formatu wynik przechodzi przez ``safe_html`` (nh3),
 więc istnieje dokładnie jeden punkt sanityzacji — niemożliwe jest wyrenderowanie
 niezaufanego HTML-a z pominięciem czyszczenia.
 """

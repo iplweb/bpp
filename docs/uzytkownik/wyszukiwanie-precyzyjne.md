@@ -41,7 +41,7 @@ Każdy wiersz formularza to jeden **warunek**. Ustawiasz go w trzech krokach:
 Czerwony przycisk **×** na końcu wiersza usuwa warunek (ostatniego,
 jedynego warunku usunąć się nie da).
 
-![Jeden warunek: pole „Nazwisko i imię”, operator „równe”, wartość „Merigold Yennefer” i przycisk usuwania](../images/uzytkownik/wyszukiwanie-precyzyjne/01-warunek.png)
+![Jeden warunek: pole „Nazwisko i imię”, operator „równe”, wartość „Billewicz Aleksandra” i przycisk usuwania](../images/uzytkownik/wyszukiwanie-precyzyjne/01-warunek.png)
 
 ### Jakie pola są do wyboru
 
@@ -82,7 +82,7 @@ licencja ustawiona**, **Dostęp dnia ustawiony**, **Strona WWW ustawiona**.
 Kilka operatorów wymaga wyjaśnienia:
 
 - **„zawiera” w polu „Tytuł pracy”** szuka **całych słów** — wpisz słowo
-  tak, jak występuje w tytule („eliksirów”, nie „eliksir”). Kilka słów
+  tak, jak występuje w tytule („fortelów”, nie „fortel”). Kilka słów
   oznacza, że tytuł musi zawierać je wszystkie, w dowolnej kolejności.
   Fragment początku tytułu znajdziesz operatorem „zaczyna się od”.
 - **„równa+podrzędne”** (jednostka) — wybrana jednostka **razem z jej
@@ -115,7 +115,7 @@ sprawdzane razem, tak jak wyrażenie w nawiasie. Ramka ma własne przyciski
 „Dodaj pole” i „Dodaj ramkę” (ramki można zagnieżdżać), a jej spójnik
 (i / lub / i nie) łączy całą grupę z warunkami nad nią.
 
-Przykład z obrazka: prace Yennefer Merigold, **i** (książka **lub**
+Przykład z obrazka: prace Aleksandry Billewicz, **i** (książka **lub**
 rozdział):
 
 ![Warunek autora połączony spójnikiem „i” z ramką, w której dwa warunki łączy „lub”](../images/uzytkownik/wyszukiwanie-precyzyjne/02-spojniki-ramka.png)
