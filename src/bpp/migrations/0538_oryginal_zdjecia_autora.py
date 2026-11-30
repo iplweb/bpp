@@ -5,7 +5,7 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("bpp", "0536_rekord_mat_wydawca_id_idx"),
+        ("bpp", "0537_biogram_tylko_html"),
     ]
 
     operations = [
