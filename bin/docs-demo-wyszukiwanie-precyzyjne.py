@@ -1,4 +1,4 @@
-"""Seed the Witcher demo DB for the screenshots of the "Wyszukiwanie
+"""Seed the Trylogia demo DB for the screenshots of the "Wyszukiwanie
 precyzyjne" series (docs/uzytkownik/wyszukiwanie-precyzyjne*.md, scenarios
 ``wyszukiwanie-precyzyjne*``).
 
@@ -8,16 +8,16 @@ Run on the ready demo DB (docs/deweloper/zrzuty-ekranu.md), once:
 
 What it does, so that every example query on the pages returns something:
 
-- creates the demo editor ``vesemir`` (password == login, ``is_staff``,
+- creates the demo editor ``skrzetuski`` (password == login, ``is_staff``,
   group "wprowadzanie danych") — only staff accounts may save search forms,
-- creates the demo superuser ``regis`` (password == login), for the admin
+- creates the demo superuser ``zagloba`` (password == login), for the admin
   list of saved forms,
 - gives Impact Factor to the journal articles of 2024 (the demo generator
   leaves IF at zero everywhere),
 - removes the DOI from every tenth journal article (the generator gives
   every record a DOI),
-- creates two saved search forms owned by ``vesemir``: a public one (prace
-  obecnej jednostki autorki konta „yennefer” — wybranej z bazy, bo nazwy
+- creates two saved search forms owned by ``skrzetuski``: a public one (prace
+  obecnej jednostki autorki konta „olenka” — wybranej z bazy, bo nazwy
   jednostek losuje generator danych demo) and a private one.
 
 Re-running this script is safe.
@@ -44,11 +44,11 @@ from bpp.views.browse import zrob_formularz
 
 with transaction.atomic():
     u, _ = BppUser.objects.get_or_create(
-        username="vesemir",
+        username="skrzetuski",
         defaults=dict(
-            email="vesemir@example.com",
-            first_name="Vesemir",
-            last_name="z Kaer Morhen",
+            email="skrzetuski@example.com",
+            first_name="Jan",
+            last_name="Skrzetuski",
         ),
     )
     u.set_password(u.username)
@@ -58,11 +58,11 @@ with transaction.atomic():
     PasswordHistory.objects.create(user=u, password=u.password)
 
     admin, _ = BppUser.objects.get_or_create(
-        username="regis",
+        username="zagloba",
         defaults=dict(
-            email="regis@example.com",
-            first_name="Regis",
-            last_name="Terzieff-Godefroy",
+            email="zagloba@example.com",
+            first_name="Onufry",
+            last_name="Zagłoba",
         ),
     )
     admin.set_password(admin.username)
@@ -84,11 +84,11 @@ with transaction.atomic():
             wc.save()
 
     # --- saved search forms ---------------------------------------------------
-    # Autorka konta „yennefer” i jej obecna jednostka — z bazy, nie po pk ani
+    # Autorka konta „olenka” i jej obecna jednostka — z bazy, nie po pk ani
     # nazwie (nazwy jednostek losuje generator danych demo).
     # Wspólne ze scenariuszami wyszukiwania (bpp.demo_data.zrzuty).
-    yennefer = zrzuty.yennefer()
-    klinika = zrzuty.aktualna_jednostka(yennefer)
+    olenka = zrzuty.olenka()
+    klinika = zrzuty.aktualna_jednostka(olenka)
     print("jednostka w formularzu:", klinika.nazwa)
     formularze = {
         f"{klinika.nazwa} — prace od 100 pkt": (
@@ -98,10 +98,10 @@ with transaction.atomic():
                 [make_field(PunktyKBNQueryObject, GREATER_OR_EQUAL, "100")],
             ),
         ),
-        "Yennefer — prace 2020–2024": (
+        "Aleksandra Billewicz — prace 2020–2024": (
             False,
             zrob_formularz(
-                [make_field(NazwiskoIImieQueryObject, EQUAL_NONE, yennefer.pk)],
+                [make_field(NazwiskoIImieQueryObject, EQUAL_NONE, olenka.pk)],
                 [make_field(ZakresLatQueryObject, IN_RANGE, "[2020,2024]")],
             ),
         ),

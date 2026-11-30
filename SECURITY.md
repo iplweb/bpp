@@ -4,13 +4,13 @@
 
 ## Wspierane wersje
 
-Aktywnie wspierana jest najnowsza wersja z serii kalendarzowej (obecnie
-`202604.x`). Łaty bezpieczeństwa wydawane są wyłącznie dla wersji aktualnie
+Aktywnie wspierana jest wyłącznie najnowsza wydana wersja (numeracja
+kalendarzowa `RRRRMM.numer`). Łaty bezpieczeństwa wydawane są wyłącznie dla wersji aktualnie
 oznaczonej jako `latest` na Docker Hub (`iplweb/bpp_appserver:latest`).
 
 | Wersja            | Wsparcie bezpieczeństwa |
 | ----------------- | ----------------------- |
-| `202604.x` (latest) | Tak                   |
+| najnowsza (`latest`) | Tak                   |
 | starsze            | Nie — proszę zaktualizować |
 
 ## Zgłaszanie luk bezpieczeństwa
@@ -24,7 +24,7 @@ Preferowany kanał zgłoszenia (oba są prywatne):
    [zakładki Security tego repozytorium](https://github.com/iplweb/bpp/security/advisories/new)
    i wybierz „Report a vulnerability". To najszybsza ścieżka — utrzymanie
    dostaje powiadomienie natychmiast.
-2. **E-mail** — `security@iplweb.pl` (jeśli nie masz konta GitHub lub
+2. **E-mail** — `m@iplweb.pl` (jeśli nie masz konta GitHub lub
    wolisz e-mail).
 
 W zgłoszeniu opisz proszę:
@@ -80,7 +80,7 @@ wpływają na bezpieczeństwo):
 
 ## Supported Versions
 
-Only the latest calendar release (`202604.x` series, tagged `latest` on
+Only the latest release (calendar versioning, `YYYYMM.number`, tagged `latest` on
 Docker Hub as `iplweb/bpp_appserver:latest`) receives security patches.
 
 ## Reporting a Vulnerability
@@ -91,7 +91,7 @@ these private channels:
 1. **GitHub Security Advisory** — preferred. Go to
    [Security tab](https://github.com/iplweb/bpp/security/advisories/new) →
    "Report a vulnerability".
-2. **Email** — `security@iplweb.pl`.
+2. **Email** — `m@iplweb.pl`.
 
 Please include reproduction steps, impact, BPP version, and any PoC/logs.
 
