@@ -2,10 +2,12 @@
 Małe klasy pomocnicze dla całego systemu
 """
 
+from django.core.validators import RegexValidator
 from django.db import models
-from django.db.models import CASCADE
+from django.db.models import CASCADE, Q
 
 from bpp import const
+from bpp.kody_jezykow import WZORZEC_KODU, podtag_podstawowy
 from bpp.models.abstract import ModelZNazwa, NazwaISkrot
 
 from .charakter_formalny import *  # noqa
@@ -58,18 +60,23 @@ class Typ_Odpowiedzialnosci(NazwaISkrot):
 
 
 class Jezyk(NazwaISkrot):
-    class SKROT_CROSSREF(models.TextChoices):
-        en = "en", "en - angielski"
-        es = "es", "es - hiszpański"
-        pl = "pl", "pl - polski"
-
     skrot_crossref = models.CharField(
         max_length=10,
         verbose_name="Skrót nazwy języka wg API CrossRef",
-        choices=SKROT_CROSSREF.choices,
         blank=True,
         null=True,
         unique=True,
+        validators=[
+            RegexValidator(
+                WZORZEC_KODU,
+                "Podaj kod języka małymi literami, np. „en”, „de”, „uk” "
+                "(ISO 639-1), ewentualnie z regionem, np. „en-GB”.",
+            )
+        ],
+        help_text="Dwuliterowy kod (ISO 639-1), pod jakim CrossRef opisuje "
+        "publikacje w tym języku, np. „en”, „de”, „uk”. Gdy puste, język "
+        "publikacji z CrossRef jest dopasowywany po polu „Kod języka wg "
+        "BCP 47”.",
     )
 
     pbn_uid = models.ForeignKey(
@@ -100,6 +107,81 @@ class Jezyk(NazwaISkrot):
             return self.skrot_dla_pbn
 
         return self.skrot
+
+    @classmethod
+    def dla_kodu(cls, kod):
+        """Język słownika dla kodu języka z CrossRef (albo z autodetekcji).
+
+        Kolejność: „Skrót CrossRef” (jawna decyzja redakcji), potem „Kod
+        języka wg BCP 47”, na końcu język PBN powiązany z językiem BPP
+        (jego kod dwu- albo trzyliterowy) — żeby język dociągnięty z PBN po
+        aktualizacji działał bez ręcznego uzupełniania kodów. Region jest
+        pomijany po obu stronach (``en-GB`` ↔ ``en``). Widoczne języki mają
+        pierwszeństwo przed ukrytymi niezależnie od pola (ukrytego nie ma
+        na liście wyboru nowego rekordu); przy remisie niższe ``pk`` — żeby
+        wynik był deterministyczny. Brak → ``None``.
+
+        Zwrócony język MOŻE być ukryty (``widoczny=False``) — kod wołający
+        decyduje, co wtedy zrobić.
+        """
+        if not kod:
+            return None
+        kod = str(kod).strip()
+        podtag = podtag_podstawowy(kod)
+        if not podtag:
+            return None
+
+        warunki = (
+            Q(skrot_crossref=kod) | Q(skrot_crossref__iexact=podtag),
+            Q(kod_bcp47__iexact=podtag) | Q(kod_bcp47__istartswith=f"{podtag}-"),
+            Q(pbn_uid__language__contains={"639-1": podtag})
+            | Q(pbn_uid__language__contains={"639-2": podtag})
+            | Q(pbn_uid_id=podtag),
+        )
+        # Najpierw WIDOCZNE po wszystkich polach, dopiero potem ukryte:
+        # ukryty język ze skrótem CrossRef nie może przesłonić widocznego
+        # z tym samym kodem BCP 47.
+        for widoczny in (True, False):
+            for warunek in warunki:
+                jezyk = (
+                    cls.objects.filter(warunek, widoczny=widoczny)
+                    .order_by("pk")
+                    .first()
+                )
+                if jezyk is not None:
+                    return jezyk
+        return None
+
+    @staticmethod
+    def czy_pokazywac_po_uzyciu(uczelnia):
+        """Ustawienie uczelni; gdy uczelni nie ustalono — wartość domyślna."""
+        return uczelnia is None or uczelnia.pokazuj_ukryty_jezyk_po_uzyciu
+
+    def komunikat_ukryty(self, uczelnia):
+        """Wyjaśnienie dla redaktora, gdy źródło wskazuje na ukryty język."""
+        if self.czy_pokazywac_po_uzyciu(uczelnia):
+            skutek = "zostanie on z powrotem POKAZANY na listach"
+        else:
+            skutek = "pozostanie on UKRYTY (ustawienie uczelni)"
+        return (
+            f"Źródło podaje język „{self.nazwa}”, który jest ukryty na listach "
+            f"wyboru. Po zapisaniu rekordu w tym języku {skutek}. "
+            f"Jeśli to nie ten język, wybierz inny."
+        )
+
+    def pokaz_bo_uzyty(self, uczelnia):
+        """Pokaż ukryty język, bo właśnie trafił do zapisanego rekordu —
+        o ile pozwala na to ustawienie uczelni.
+
+        Zwraca ``True``, gdy stan się zmienił (wołający dopisuje wtedy wpis
+        do „Historii” języka)."""
+        if not self.czy_pokazywac_po_uzyciu(uczelnia):
+            return False
+        zmieniono = (
+            type(self).objects.filter(pk=self.pk, widoczny=False).update(widoczny=True)
+        )
+        self.widoczny = True
+        return bool(zmieniono)
 
 
 class Typ_KBN(NazwaISkrot):

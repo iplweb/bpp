@@ -1,4 +1,3 @@
-from adminsortable2.admin import SortableAdminMixin
 from django.contrib import admin
 from django.contrib.admin.templatetags.admin_urls import add_preserved_filters
 from django.http import HttpResponseRedirect
@@ -8,11 +7,12 @@ from django.utils.text import Truncator
 
 from bpp.admin.core import DynamicAdminFilterMixin, generuj_formularz_dla_autorow
 from bpp.admin.helpers import get_rekord_id_from_GET_qs
+from bpp.admin.helpers.sortable import BppSortableAdminMixin
 from bpp.util import safe_tytul_html
 
 
 class Wydawnictwo_Autor_Base(
-    DynamicAdminFilterMixin, SortableAdminMixin, admin.ModelAdmin
+    DynamicAdminFilterMixin, BppSortableAdminMixin, admin.ModelAdmin
 ):
     # Wartosci do ustawienia dla developera:
 

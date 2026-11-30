@@ -5,6 +5,7 @@ import pytest
 
 from import_common.exceptions import DecompressionBombException
 from import_punktacji_zrodel.parser import wczytaj_plik_jcr
+from import_punktacji_zrodel.tests.conftest import LICZBA_CZASOPISM
 
 
 def test_odrzuca_bombe_dekompresji(tmp_path):
@@ -34,10 +35,10 @@ def test_wykrywa_rok(fmt, jcr_xlsx_path, jcr_csv_path):
 
 
 @pytest.mark.parametrize("fmt", ["xlsx", "csv"])
-def test_licznosc_czasopism_136(fmt, jcr_xlsx_path, jcr_csv_path):
+def test_licznosc_czasopism(fmt, jcr_xlsx_path, jcr_csv_path):
     path = jcr_xlsx_path if fmt == "xlsx" else jcr_csv_path
     parsed = wczytaj_plik_jcr(path)
-    assert len(parsed.czasopisma) == 136
+    assert len(parsed.czasopisma) == LICZBA_CZASOPISM
 
 
 @pytest.mark.parametrize("fmt", ["xlsx", "csv"])
@@ -49,36 +50,36 @@ def test_pomija_stopke_clarivate(fmt, jcr_xlsx_path, jcr_csv_path):
     assert not any("Terms of Use" in n for n in nazwy)
 
 
-def test_lancet_wartosci(jcr_xlsx_path):
+def test_wartosci(jcr_xlsx_path):
     parsed = wczytaj_plik_jcr(jcr_xlsx_path)
-    lancet = next(c for c in parsed.czasopisma if c.nazwa == "LANCET")
-    assert lancet.issn == "0140-6736"
-    assert lancet.e_issn == "1474-547X"
-    assert lancet.impact_factor == Decimal("109.0")
-    assert lancet.kwartyl_wos == 1  # Q1
+    alfa = next(c for c in parsed.czasopisma if c.nazwa == "ALFA TESTOWA")
+    assert alfa.issn == "1111-1111"
+    assert alfa.e_issn == "1111-112X"
+    assert alfa.impact_factor == Decimal("12.5")
+    assert alfa.kwartyl_wos == 1  # Q1
 
 
 def test_najlepszy_kwartyl_przy_wielu_kategoriach(jcr_xlsx_path):
-    # ISSN 0268-3369 (BONE MARROW TRANSPLANTATION) ma Q1,Q2,Q1,Q1 -> min=1
+    # BETA TESTOWA ma Q2, Q1, Q3 -> min=1
     parsed = wczytaj_plik_jcr(jcr_xlsx_path)
-    bmt = next(c for c in parsed.czasopisma if c.issn == "0268-3369")
-    assert bmt.kwartyl_wos == 1
-    assert len(bmt.kategorie) >= 2
+    beta = next(c for c in parsed.czasopisma if c.issn == "2222-2222")
+    assert beta.kwartyl_wos == 1
+    assert len(beta.kategorie) >= 2
 
 
 def test_na_w_issn_daje_none(jcr_xlsx_path):
-    # "Nature Cancer": ISSN N/A, eISSN 2662-1347
+    # „Gamma Testowa”: ISSN N/A, eISSN 3333-3333
     parsed = wczytaj_plik_jcr(jcr_xlsx_path)
-    nc = next(c for c in parsed.czasopisma if c.nazwa == "Nature Cancer")
+    nc = next(c for c in parsed.czasopisma if c.nazwa == "Gamma Testowa")
     assert nc.issn is None
-    assert nc.e_issn == "2662-1347"
+    assert nc.e_issn == "3333-3333"
 
 
-def test_elife_same_na(jcr_xlsx_path):
+def test_same_na(jcr_xlsx_path):
     parsed = wczytaj_plik_jcr(jcr_xlsx_path)
-    elife = next(c for c in parsed.czasopisma if c.nazwa == "eLife")
-    assert elife.impact_factor is None
-    assert elife.kwartyl_wos is None
+    zeta = next(c for c in parsed.czasopisma if c.nazwa == "zetaTest")
+    assert zeta.impact_factor is None
+    assert zeta.kwartyl_wos is None
 
 
 def test_csv_xlsx_parity(jcr_xlsx_path, jcr_csv_path):

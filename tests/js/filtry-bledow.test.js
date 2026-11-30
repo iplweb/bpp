@@ -228,6 +228,25 @@ describe("ta sama reguła dla zdarzeń Sentry/GlitchTip", () => {
         expect(czyPominacSentry(e, ORIGIN, HREF)).toBe(true);
     });
 
+    test.each([
+        "NetworkError when attempting to fetch resource. (api.userway.org)",
+        "Failed to fetch (api.userway.org)",
+        "Load failed (cdn.userway.org)",
+    ])("nieudane żądanie widgetu: %s → pomiń", (value) => {
+        const e = { exception: { values: [{ type: "TypeError", value, mechanism: ODRZUCENIE }] } };
+        expect(czyPominacSentry(e, ORIGIN, HREF)).toBe(true);
+    });
+
+    test.each([
+        "Failed to fetch",
+        "Failed to fetch (bpp.piwet.pulawy.pl)",
+        "Failed to fetch (userway.org.example.com)",
+        "Failed to fetch (zluserway.org)",
+    ])("nieudane żądanie nie do UserWay: %s → raportuj", (value) => {
+        const e = { exception: { values: [{ type: "TypeError", value, mechanism: ODRZUCENIE }] } };
+        expect(czyPominacSentry(e, ORIGIN, HREF)).toBe(false);
+    });
+
     test("odrzucona obietnica z treścią → raportuj", () => {
         for (const value of ["Błąd zapisu", "[object Object]", "x [object XMLHttpRequest]"]) {
             const e = { exception: { values: [{ type: "Error", value, mechanism: ODRZUCENIE }] } };

@@ -86,6 +86,12 @@ Dostawca **BibTeX** umożliwia import publikacji na podstawie wklejonego kodu Bi
   (przyciskiem „Importuj”, tym samym kreatorem) albo pomija. Lista pokazuje
   postęp („Zaimportowano X z Y”) i można do niej wrócić z „Importy w toku /
   ostatnie”.
+- **Wiele DOI naraz:** osobny ekran **„Import wielu DOI”** przyjmuje listę
+  numerów DOI (do 50 w jednym zleceniu; limit zmienia ustawienie
+  `IMPORTER_WIELE_DOI_LIMIT`), pobiera dane z CrossRef w tle i pokazuje dla
+  każdego DOI, czy praca jest już w BPP i w PBN. Rekordy powstają dopiero
+  po przejściu kreatora przez redaktora — opis w
+  [instrukcji redaktora](../redaktor/importer-publikacji.md#import-wielu-doi-naraz).
 
 - **Mapowanie typów BibTeX na typy CrossRef:**
 
@@ -216,7 +222,8 @@ W tym kroku użytkownik weryfikuje i ewentualnie koryguje:
   w czasopiśmie, książka, rozdział). Jeśli dostępne jest mapowanie CrossRef,
   pole jest wstępnie wypełnione.
 - **Typ KBN** -- klasyfikacja MNiSW.
-- **Język** -- język publikacji.
+- **Język** -- język publikacji (gdy źródło podaje język ukryty na listach
+  wyboru — patrz [Kody języków](ogolna.md#kody-jezykow-crossref)).
 - **Rodzaj rekordu** -- czy jest to wydawnictwo zwarte (książka/rozdział),
   ciągłe (artykuł w czasopiśmie) czy patent. Podpowiadany z typu publikacji
   według pola „Jest wydawnictwem zwartym” w mapowaniu typów CrossRef na BPP
