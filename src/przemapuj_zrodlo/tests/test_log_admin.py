@@ -191,7 +191,8 @@ def test_przycisk_cofnij_nie_wkleja_nazwy_zrodla_do_js(admin_client, operacja):
     assert 'data-potwierdzenie="' in przycisk
     assert "'" not in przycisk and przycisk.count('"') == 8  # …w pełni zakodowane
     assert reverse("przemapuj_zrodlo:cofnij", args=[operacja.pk]) in przycisk
-    assert "przemapuj_zrodlo/admin_cofnij.js" in tresc
+    # bez ".js": z manifestem statyków w nazwie jest hash
+    assert "przemapuj_zrodlo/admin_cofnij." in tresc
 
 
 @pytest.mark.django_db
