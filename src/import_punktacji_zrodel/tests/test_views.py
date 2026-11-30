@@ -210,3 +210,13 @@ def test_zatwierdz_wymaga_grupy(client, django_user_model):
     url = reverse("import_punktacji_zrodel:zatwierdz", args=[imp.pk])
     resp = client.post(url)
     assert resp.status_code in (403, 302)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("adres", ["new", "new-scopus"])
+def test_formularz_ostrzega_o_licencji(client, django_user_model, adres):
+    client.force_login(_user_w_grupie(django_user_model, f"licencja-{adres}"))
+
+    resp = client.get(reverse(f"import_punktacji_zrodel:{adres}"))
+
+    assert "Zanim zapiszesz wartości" in resp.content.decode()

@@ -96,7 +96,7 @@ def _candidates_queryset(zrodlo):
     return candidates
 
 
-def _base_filters(zrodlo):
+def podobne_zrodla_q(zrodlo):
     """Q łączące kryteria: identyczny ISSN/E-ISSN, to samo pbn_uid, podobna
     nazwa (trigram >= 0.5)."""
     filters = Q()
@@ -143,7 +143,7 @@ def znajdz_podobne_zrodla(zrodlo):
         QuerySet of Zrodlo objects that might be duplicates
     """
     candidates = _candidates_queryset(zrodlo)
-    filters = _base_filters(zrodlo)
+    filters = podobne_zrodla_q(zrodlo)
 
     # 4. Podobny skrót — rozszerza filtry o już-pasujących kandydatów ze
     # zbliżonym skrótem (trigram >= 0.6, niższy próg).

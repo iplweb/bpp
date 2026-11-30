@@ -1,0 +1,10 @@
+{% extends "admin/change_form.html" %}
+{# Log jest tylko do odczytu, więc zwykły pasek przycisków byłby pusty. #}
+{% block submit_buttons_bottom %}
+<footer class="grp-module grp-submit-row grp-fixed-footer">
+    <header style="display:none"><h1>Submit Options</h1></header>
+    <ul>
+        <li class="grp-float-left"><a href="{% url 'admin:przemapuj_zrodla_pbn_przemapowaniezrodla_changelist' %}" class="grp-button grp-cancel-link">Wróć do listy</a></li>
+    </ul>
+</footer>
+{% endblock %}

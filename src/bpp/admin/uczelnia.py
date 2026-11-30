@@ -440,6 +440,12 @@ class UczelniaAdmin(
             "Clarivate Analytics API",
             {
                 "classes": ("grp-collapse grp-closed",),
+                "description": (
+                    "Po wpisaniu danych BPP pobiera z Web of Science liczbę "
+                    "cytowań (przyciskiem w rekordzie i sam, co kilka dni). "
+                    "Upewnij się, że umowa instytucji z Clarivate pozwala te "
+                    "wartości pobierać, przechowywać i publikować."
+                ),
                 "fields": ("clarivate_username", "clarivate_password"),
             },
         ),

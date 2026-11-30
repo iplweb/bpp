@@ -7072,7 +7072,10 @@ CREATE TABLE public.bpp_punktacja_zrodla (
     zrodlo_id integer NOT NULL,
     punktacja_snip numeric(6,3) NOT NULL,
     kwartyl_w_scopus integer,
-    kwartyl_w_wos integer
+    kwartyl_w_wos integer,
+    citescore numeric(6,1),
+    citescore_percentyl smallint,
+    CONSTRAINT bpp_punktacja_zrodla_citescore_percentyl_check CHECK ((citescore_percentyl >= 0))
 );
 
 
@@ -11506,6 +11509,11 @@ CREATE TABLE public.import_punktacji_zrodel_importpunktacjizrodel (
     result_context jsonb,
     stage_states jsonb NOT NULL,
     status_text character varying(255) NOT NULL,
+    importuj_citescore boolean NOT NULL,
+    importuj_snip boolean NOT NULL,
+    nadpisz_istniejace boolean NOT NULL,
+    rodzaj_pliku character varying(10) NOT NULL,
+    wybory jsonb NOT NULL,
     CONSTRAINT import_punktacji_zrodel_importpunktacjizrodel_log_seq_check CHECK ((log_seq >= 0)),
     CONSTRAINT import_punktacji_zrodel_importpunktacjizrodel_percent_check CHECK ((percent >= 0))
 );
@@ -11526,6 +11534,8 @@ CREATE TABLE public.import_punktacji_zrodel_wierszimportupunktacjizrodel (
     duplicate_reason character varying(100) NOT NULL,
     parent_id uuid NOT NULL,
     zrodlo_id integer,
+    do_rozstrzygniecia boolean NOT NULL,
+    kandydaci jsonb NOT NULL,
     CONSTRAINT import_punktacji_zrodel_wierszimportupun_duplicate_of_row_check CHECK ((duplicate_of_row >= 0)),
     CONSTRAINT import_punktacji_zrodel_wierszimportupunktacji_nr_wiersza_check CHECK ((nr_wiersza >= 0))
 );
@@ -11766,6 +11776,7 @@ CREATE TABLE public.importer_publikacji_multipleworksimportentry (
     skipped boolean NOT NULL,
     parent_id integer NOT NULL,
     session_id integer,
+    sprawdzenie jsonb NOT NULL,
     CONSTRAINT importer_publikacji_multipleworksimportentry_order_check CHECK (("order" >= 0))
 );
 
@@ -16323,7 +16334,7 @@ COPY public.bpp_publikacja_habilitacyjna (id, kolejnosc, object_id, content_type
 -- Data for Name: bpp_punktacja_zrodla; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-COPY public.bpp_punktacja_zrodla (id, impact_factor, punkty_kbn, index_copernicus, punktacja_wewnetrzna, rok, zrodlo_id, punktacja_snip, kwartyl_w_scopus, kwartyl_w_wos) FROM stdin;
+COPY public.bpp_punktacja_zrodla (id, impact_factor, punkty_kbn, index_copernicus, punktacja_wewnetrzna, rok, zrodlo_id, punktacja_snip, kwartyl_w_scopus, kwartyl_w_wos, citescore, citescore_percentyl) FROM stdin;
 \.
 
 
@@ -17210,6 +17221,53 @@ COPY public.django_countdown_sitecountdown (id, countdown_time, message, long_de
 --
 
 COPY public.django_migrations (id, app, name, applied) FROM stdin;
+646	easyaudit	0013_auto_20190723_0126	2000-01-01 00:00:00+00
+820	pbn_api	0072_pbn_search_gin_indexes	2000-01-01 00:00:00+00
+821	komparator_pbn_udzialy	0001_initial	2000-01-01 00:00:00+00
+822	komparator_pbn_udzialy	0002_add_brakautora_model	2000-01-01 00:00:00+00
+919	rozbieznosci_dyscyplin	0018_recreate	2000-01-01 00:00:00+00
+823	komparator_pbn_udzialy	0003_remove_brakautorawpublikacji_komparator__autor_i_e007d7_idx_and_more	2000-01-01 00:00:00+00
+825	messages_extends	0001_initial	2000-01-01 00:00:00+00
+638	easyaudit	0005_auto_20170713_1155	2000-01-01 00:00:00+00
+826	siteblog	0001_initial	2000-01-01 00:00:00+00
+827	miniblog	0001_initial	2000-01-01 00:00:00+00
+828	miniblog	0002_auto_20180101_2017	2000-01-01 00:00:00+00
+830	miniblog	0004_migrate_to_siteblog_and_delete	2000-01-01 00:00:00+00
+832	oswiadczenia	0001_add_export_task_model	2000-01-01 00:00:00+00
+834	oswiadczenia	0003_fix_export_format_max_length	2000-01-01 00:00:00+00
+835	oswiadczenia	0004_add_przypieta_filter	2000-01-01 00:00:00+00
+1122	bpp	0480_cerif_mapowania_slownikow	2000-01-01 00:00:00+00
+1123	bpp	0481_uczelnia_eksport_cerif_osoby	2000-01-01 00:00:00+00
+1124	bpp	0482_alter_jednostka_ror_id_alter_uczelnia_ror_id	2000-01-01 00:00:00+00
+1125	bpp	0483_cerif_znak_towarowy	2000-01-01 00:00:00+00
+1126	bpp	0484_cerif_walidacja_ror	2000-01-01 00:00:00+00
+1127	oauth2_provider	0015_refreshtoken_token_checksum	2000-01-01 00:00:00+00
+1128	oauth2_provider	0016_alter_devicegrant_scope	2000-01-01 00:00:00+00
+1129	oauth2_provider	0017_application_dcr_created	2000-01-01 00:00:00+00
+1131	oauth2_provider	0019_application_registration_source	2000-01-01 00:00:00+00
+1132	oauth2_provider	0020_cimd_application_fields	2000-01-01 00:00:00+00
+836	oswiadczenia	0005_migrate_template_to_dbtemplate	2000-01-01 00:00:00+00
+837	password_policies	0001_initial	2000-01-01 00:00:00+00
+1208	deduplikator_autorow	0013_okres_skanu	2000-01-01 00:00:00+00
+1209	ewaluacja_metryki	0014_status_generowania_per_okres	2000-01-01 00:00:00+00
+1210	oswiadczenia	0006_oswiadczenie_lata_z_okresu	2000-01-01 00:00:00+00
+1211	oswiadczenia	0007_szablon_oswiadczenia_2026_2030	2000-01-01 00:00:00+00
+1212	snapshot_odpiec	0003_snapshot_okres_ewaluacji	2000-01-01 00:00:00+00
+1190	bpp	0515_drop_kronika_views	2000-01-01 00:00:00+00
+361	bpp	0268_auto_20210519_0238	2000-01-01 00:00:00+00
+85	bpp	0008_auto_20141126_1802	2000-01-01 00:00:00+00
+257	bpp	0172_auto_20190806_2052	2000-01-01 00:00:00+00
+453	bpp	0346_rename_multiseek_searchform_data	2000-01-01 00:00:00+00
+753	import_list_if	0001_initial	2000-01-01 00:00:00+00
+704	favicon	0001_initial	2000-01-01 00:00:00+00
+838	password_policies	0002_passwordprofile	2000-01-01 00:00:00+00
+839	password_policies	0003_update_passwordprofile	2000-01-01 00:00:00+00
+840	pbn_downloader_app	0001_initial	2000-01-01 00:00:00+00
+841	pbn_downloader_app	0002_pbninstitutionpeopletask	2000-01-01 00:00:00+00
+709	flexible_reports	0001_initial	2000-01-01 00:00:00+00
+160	bpp	0079_wydzial_skrot_nazwy	2000-01-01 00:00:00+00
+164	bpp	0083_afiliuje_zatrudniony	2000-01-01 00:00:00+00
+1176	ewaluacja_liczba_n	0012_okres_ewaluacji_wymagany	2000-01-01 00:00:00+00
 452	bpp	0345_alter_wydzial_opis	2000-01-01 00:00:00+00
 497	bpp	0390_add_filters_to_sumy_view	2000-01-01 00:00:00+00
 590	deduplikator_publikacji	0001_initial	2000-01-01 00:00:00+00
@@ -17688,6 +17746,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 193	bpp	0112_fix_refresh_cache	2000-01-01 00:00:00+00
 62	pbn_api	0028_gist_idx_publications	2000-01-01 00:00:00+00
 1226	import_polon	0018_plik_byl_zaszyfrowany	2000-01-01 00:00:00+00
+183	bpp	0102_auto_20170723_2318	2000-01-01 00:00:00+00
 463	bpp	0356_drop_kc_komisja_centralna	2000-01-01 00:00:00+00
 114	bpp	0037_auto_20160124_1336	2000-01-01 00:00:00+00
 63	pbn_api	0029_indeksy_gist_inne_tabele	2000-01-01 00:00:00+00
@@ -17800,7 +17859,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 179	bpp	0098_wybitnosc	2000-01-01 00:00:00+00
 181	bpp	0100_init_nagrody	2000-01-01 00:00:00+00
 182	bpp	0101_openaccess_w_multiseek	2000-01-01 00:00:00+00
-183	bpp	0102_auto_20170723_2318	2000-01-01 00:00:00+00
 184	bpp	0103_widoki_nowe_sumy	2000-01-01 00:00:00+00
 186	bpp	0105_rekord_z_konferencja	2000-01-01 00:00:00+00
 187	bpp	0106_pokazuj_uczelnia	2000-01-01 00:00:00+00
@@ -18213,7 +18271,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 642	easyaudit	0009_auto_20180314_2225	2000-01-01 00:00:00+00
 644	easyaudit	0011_auto_20181101_1339	2000-01-01 00:00:00+00
 645	easyaudit	0012_auto_20181018_0012	2000-01-01 00:00:00+00
-646	easyaudit	0013_auto_20190723_0126	2000-01-01 00:00:00+00
 648	easyaudit	0015_auto_20201019_1217	2000-01-01 00:00:00+00
 649	easyaudit	0016_alter_crudevent_event_type	2000-01-01 00:00:00+00
 650	easyaudit	0017_alter_requestevent_datetime	2000-01-01 00:00:00+00
@@ -18391,58 +18448,15 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 817	pbn_api	0069_sentdata_api_url	2000-01-01 00:00:00+00
 818	pbn_api	0070_drop_unused_indexes	2000-01-01 00:00:00+00
 819	pbn_api	0071_alter_institution_addresspostalcode_and_more	2000-01-01 00:00:00+00
-820	pbn_api	0072_pbn_search_gin_indexes	2000-01-01 00:00:00+00
-821	komparator_pbn_udzialy	0001_initial	2000-01-01 00:00:00+00
-822	komparator_pbn_udzialy	0002_add_brakautora_model	2000-01-01 00:00:00+00
-919	rozbieznosci_dyscyplin	0018_recreate	2000-01-01 00:00:00+00
-823	komparator_pbn_udzialy	0003_remove_brakautorawpublikacji_komparator__autor_i_e007d7_idx_and_more	2000-01-01 00:00:00+00
-825	messages_extends	0001_initial	2000-01-01 00:00:00+00
-638	easyaudit	0005_auto_20170713_1155	2000-01-01 00:00:00+00
-826	siteblog	0001_initial	2000-01-01 00:00:00+00
-827	miniblog	0001_initial	2000-01-01 00:00:00+00
-828	miniblog	0002_auto_20180101_2017	2000-01-01 00:00:00+00
-830	miniblog	0004_migrate_to_siteblog_and_delete	2000-01-01 00:00:00+00
-832	oswiadczenia	0001_add_export_task_model	2000-01-01 00:00:00+00
-834	oswiadczenia	0003_fix_export_format_max_length	2000-01-01 00:00:00+00
-835	oswiadczenia	0004_add_przypieta_filter	2000-01-01 00:00:00+00
-1122	bpp	0480_cerif_mapowania_slownikow	2000-01-01 00:00:00+00
-1123	bpp	0481_uczelnia_eksport_cerif_osoby	2000-01-01 00:00:00+00
-1124	bpp	0482_alter_jednostka_ror_id_alter_uczelnia_ror_id	2000-01-01 00:00:00+00
-1125	bpp	0483_cerif_znak_towarowy	2000-01-01 00:00:00+00
-1126	bpp	0484_cerif_walidacja_ror	2000-01-01 00:00:00+00
-1127	oauth2_provider	0015_refreshtoken_token_checksum	2000-01-01 00:00:00+00
-1128	oauth2_provider	0016_alter_devicegrant_scope	2000-01-01 00:00:00+00
-1129	oauth2_provider	0017_application_dcr_created	2000-01-01 00:00:00+00
-1131	oauth2_provider	0019_application_registration_source	2000-01-01 00:00:00+00
-1132	oauth2_provider	0020_cimd_application_fields	2000-01-01 00:00:00+00
-836	oswiadczenia	0005_migrate_template_to_dbtemplate	2000-01-01 00:00:00+00
-837	password_policies	0001_initial	2000-01-01 00:00:00+00
-1208	deduplikator_autorow	0013_okres_skanu	2000-01-01 00:00:00+00
-1209	ewaluacja_metryki	0014_status_generowania_per_okres	2000-01-01 00:00:00+00
-1210	oswiadczenia	0006_oswiadczenie_lata_z_okresu	2000-01-01 00:00:00+00
-1211	oswiadczenia	0007_szablon_oswiadczenia_2026_2030	2000-01-01 00:00:00+00
-1212	snapshot_odpiec	0003_snapshot_okres_ewaluacji	2000-01-01 00:00:00+00
-1190	bpp	0515_drop_kronika_views	2000-01-01 00:00:00+00
-361	bpp	0268_auto_20210519_0238	2000-01-01 00:00:00+00
-85	bpp	0008_auto_20141126_1802	2000-01-01 00:00:00+00
-257	bpp	0172_auto_20190806_2052	2000-01-01 00:00:00+00
-453	bpp	0346_rename_multiseek_searchform_data	2000-01-01 00:00:00+00
-753	import_list_if	0001_initial	2000-01-01 00:00:00+00
-704	favicon	0001_initial	2000-01-01 00:00:00+00
-838	password_policies	0002_passwordprofile	2000-01-01 00:00:00+00
-839	password_policies	0003_update_passwordprofile	2000-01-01 00:00:00+00
-840	pbn_downloader_app	0001_initial	2000-01-01 00:00:00+00
-841	pbn_downloader_app	0002_pbninstitutionpeopletask	2000-01-01 00:00:00+00
-709	flexible_reports	0001_initial	2000-01-01 00:00:00+00
-160	bpp	0079_wydzial_skrot_nazwy	2000-01-01 00:00:00+00
-164	bpp	0083_afiliuje_zatrudniony	2000-01-01 00:00:00+00
-1176	ewaluacja_liczba_n	0012_okres_ewaluacji_wymagany	2000-01-01 00:00:00+00
 1177	ewaluacja_metryki	0012_metrykaautora_okres	2000-01-01 00:00:00+00
 875	przemapuj_zrodla_pbn	0001_initial	2000-01-01 00:00:00+00
 1235	bpp	0536_rekord_mat_wydawca_id_idx	2000-01-01 00:00:00+00
 1236	bpp	0537_biogram_tylko_html	2000-01-01 00:00:00+00
 1237	bpp_setup_wizard	0002_postep_opisow	2000-01-01 00:00:00+00
 1238	bpp	0538_oryginal_zdjecia_autora	2000-01-01 00:00:00+00
+1239	bpp	0539_punktacja_zrodla_citescore	2000-01-01 00:00:00+00
+1240	import_punktacji_zrodel	0003_import_citescore_scopus	2000-01-01 00:00:00+00
+1241	importer_publikacji	0023_multipleworksimportentry_sprawdzenie	2000-01-01 00:00:00+00
 \.
 
 
@@ -19092,7 +19106,7 @@ COPY public.import_pracownikow_profilmapowania (id, nazwa, mapowanie, ostatnio_u
 -- Data for Name: import_punktacji_zrodel_importpunktacjizrodel; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-COPY public.import_punktacji_zrodel_importpunktacjizrodel (id, created_on, started_on, finished_on, finished_successfully, traceback, rok, plik, zapisz_zmiany_do_bazy, importuj_impact_factor, importuj_kwartyl_wos, ignoruj_zrodla_bez_odpowiednika, nie_porownuj_po_tytulach, owner_id, cancel_requested, cancelled, current_stage, language, log, log_seq, percent, result_context, stage_states, status_text) FROM stdin;
+COPY public.import_punktacji_zrodel_importpunktacjizrodel (id, created_on, started_on, finished_on, finished_successfully, traceback, rok, plik, zapisz_zmiany_do_bazy, importuj_impact_factor, importuj_kwartyl_wos, ignoruj_zrodla_bez_odpowiednika, nie_porownuj_po_tytulach, owner_id, cancel_requested, cancelled, current_stage, language, log, log_seq, percent, result_context, stage_states, status_text, importuj_citescore, importuj_snip, nadpisz_istniejace, rodzaj_pliku, wybory) FROM stdin;
 \.
 
 
@@ -19100,7 +19114,7 @@ COPY public.import_punktacji_zrodel_importpunktacjizrodel (id, created_on, start
 -- Data for Name: import_punktacji_zrodel_wierszimportupunktacjizrodel; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-COPY public.import_punktacji_zrodel_wierszimportupunktacjizrodel (id, dane_z_xls, nr_wiersza, rezultat, wymaga_zmian, is_duplicate, duplicate_of_row, duplicate_reason, parent_id, zrodlo_id) FROM stdin;
+COPY public.import_punktacji_zrodel_wierszimportupunktacjizrodel (id, dane_z_xls, nr_wiersza, rezultat, wymaga_zmian, is_duplicate, duplicate_of_row, duplicate_reason, parent_id, zrodlo_id, do_rozstrzygniecia, kandydaci) FROM stdin;
 \.
 
 
@@ -19164,7 +19178,7 @@ COPY public.importer_publikacji_multipleworksimport (id, provider_name, raw_inpu
 -- Data for Name: importer_publikacji_multipleworksimportentry; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-COPY public.importer_publikacji_multipleworksimportentry (id, "order", raw_bibtex, title, parse_error, skipped, parent_id, session_id) FROM stdin;
+COPY public.importer_publikacji_multipleworksimportentry (id, "order", raw_bibtex, title, parse_error, skipped, parent_id, session_id, sprawdzenie) FROM stdin;
 \.
 
 
@@ -20588,7 +20602,7 @@ SELECT pg_catalog.setval('public.django_countdown_sitecountdown_id_seq', 1, fals
 -- Name: django_migrations_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.django_migrations_id_seq', 1238, true);
+SELECT pg_catalog.setval('public.django_migrations_id_seq', 1241, true);
 
 
 --

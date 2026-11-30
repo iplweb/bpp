@@ -6,15 +6,27 @@ from pbn_export_queue.models import PBN_Export_Queue
 from przemapuj_zrodlo.models import PrzemapowaZrodla
 
 
-@pytest.mark.django_db
-def test_przemapuj_zrodlo_view_access_denied_anonymous(client):
-    """Test dostępu - użytkownik anonimowy."""
+def _adresy_redaktorskie():
     zrodlo = baker.make("bpp.Zrodlo")
-    url = reverse("przemapuj_zrodlo:przemapuj", args=[zrodlo.slug])
-    response = client.get(url)
+    # Bez publikacji: kontrola dostępu ma być przed sprawdzaniem źródła.
+    return [
+        reverse("przemapuj_zrodlo:przemapuj", args=[zrodlo.slug]),
+        reverse("przemapuj_zrodlo:info", args=[zrodlo.pk]),
+        reverse("przemapuj_zrodlo:cofnij", args=[1]),
+        reverse("przemapuj_zrodlo:przemapuj", args=["nie-ma-takiego-zrodla"]),
+    ]
 
-    # Powinien przekierować do strony logowania lub pokazać błąd
-    assert response.status_code in [302, 403]
+
+@pytest.mark.django_db
+def test_przemapuj_zrodlo_anonim_trafia_na_logowanie(client):
+    """Anonim: logowanie z powrotem pod ten adres, bez komunikatu o grupach."""
+    for adres in _adresy_redaktorskie():
+        response = client.get(adres)
+
+        assert response.status_code == 302
+        assert response.url == f"{reverse('login_form')}?next={adres}"
+        assert "messages" not in response.cookies
+        assert "_messages" not in client.session
 
 
 @pytest.mark.django_db
@@ -39,8 +51,11 @@ def test_przemapuj_zrodlo_view_access_denied_non_admin(client, normal_django_use
     url = reverse("przemapuj_zrodlo:przemapuj", args=[zrodlo.slug])
     response = client.get(url)
 
-    # Powinien przekierować z komunikatem o braku uprawnień
-    assert response.status_code == 302
+    # Odmowa bez wymieniania nazw grup
+    assert response.status_code == 403
+    tresc = response.content.decode()
+    assert GR_WPROWADZANIE_DANYCH not in tresc
+    assert "superuser" not in tresc
 
 
 @pytest.mark.django_db
@@ -271,8 +286,41 @@ def test_przemapuj_zrodlo_allowed_for_deleted_mnisw_source(client_with_group):
 
 
 @pytest.mark.django_db
-def test_przemapuj_zrodlo_with_pbn_queue_enabled(client_with_group, user_with_group):
+@pytest.mark.parametrize("integracja,na_biezaco", [(False, False), (True, False)])
+def test_przemapuj_zrodlo_bez_integracji_z_pbn(
+    client_with_group, uczelnia, integracja, na_biezaco
+):
+    """Uczelnia nie wysyła do PBN: pola nie ma, a wysłane w POST jest
+    ignorowane."""
+    uczelnia.pbn_integracja = integracja
+    uczelnia.pbn_aktualizuj_na_biezaco = na_biezaco
+    uczelnia.save()
+    zrodlo = baker.make("bpp.Zrodlo", nazwa="Źródło A")
+    docelowe = baker.make("bpp.Zrodlo", nazwa="Źródło B")
+    baker.make("bpp.Wydawnictwo_Ciagle", zrodlo=zrodlo)
+    url = reverse("przemapuj_zrodlo:przemapuj", args=[zrodlo.slug])
+
+    assert "wyslac_do_pbn" not in client_with_group.get(url).content.decode()
+    client_with_group.post(
+        url,
+        {
+            "zrodlo_docelowe": docelowe.pk,
+            "potwierdzenie": True,
+            "wyslac_do_pbn": True,
+        },
+    )
+
+    assert PrzemapowaZrodla.objects.count() == 1
+    assert not PBN_Export_Queue.objects.exists()
+
+
+@pytest.mark.django_db
+def test_przemapuj_zrodlo_with_pbn_queue_enabled(
+    client_with_group, user_with_group, uczelnia
+):
     """Test wykonania przemapowania z wysyłką do kolejki PBN (checkbox zaznaczony)."""
+    uczelnia.pbn_integracja = uczelnia.pbn_aktualizuj_na_biezaco = True
+    uczelnia.save()
     zrodlo = baker.make("bpp.Zrodlo", nazwa="Źródło A")
     zrodlo_docelowe = baker.make("bpp.Zrodlo", nazwa="Źródło B")
 

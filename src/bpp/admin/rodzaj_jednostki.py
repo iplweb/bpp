@@ -1,10 +1,10 @@
-from adminsortable2.admin import SortableAdminMixin
 from django.contrib import admin
 
+from bpp.admin.helpers.sortable import BppSortableAdminMixin
 from bpp.models import RodzajJednostki
 
 
-class RodzajJednostkiAdmin(SortableAdminMixin, admin.ModelAdmin):
+class RodzajJednostkiAdmin(BppSortableAdminMixin, admin.ModelAdmin):
     # Kolejność ustawiana przeciąganiem (adminsortable2) po polu ``kolejnosc``
     # (Meta.ordering) — dlatego ``kolejnosc`` znika z list_display/list_editable.
     list_display = [
