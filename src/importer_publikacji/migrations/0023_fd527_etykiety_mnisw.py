@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('bpp', '0533_fd527_etykiety_mnisw'),
+        ('bpp', '0539_fd527_etykiety_mnisw'),
         ('importer_publikacji', '0022_importedauthor_pbn_uid'),
     ]
 

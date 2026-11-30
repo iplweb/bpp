@@ -108,7 +108,7 @@ class Migration(migrations.Migration):
     dependencies = [
         ("multiseek", "0001_initial"),
         ("auth", "0012_alter_user_first_name_max_length"),
-        ("bpp", "0532_patent_pola_fd449"),
+        ("bpp", "0538_oryginal_zdjecia_autora"),
     ]
 
     operations = [

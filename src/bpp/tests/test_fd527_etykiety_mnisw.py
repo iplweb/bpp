@@ -186,7 +186,7 @@ def test_fd527_etykiety_wyszukiwarki_i_raportow_bez_mein():
 
 @pytest.fixture
 def migracja_bpp():
-    return importlib.import_module("bpp.migrations.0533_fd527_etykiety_mnisw")
+    return importlib.import_module("bpp.migrations.0539_fd527_etykiety_mnisw")
 
 
 @pytest.mark.django_db
