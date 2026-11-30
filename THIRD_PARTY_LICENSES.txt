@@ -21,9 +21,9 @@ Not listed here, but also present in BPP Docker images:
 Summary
 -------
   Python packages (/app/.venv): 279
-  JavaScript/CSS packages from npm (in /app/staticroot.baked): 314
+  JavaScript/CSS packages from npm (in /app/staticroot.baked): 322
   Components bundled in the BPP repository or copied into the image: 15
-  Distinct licence texts: 587
+  Distinct licence texts: 594
   Components without a licence text: 17
 
 
@@ -470,464 +470,478 @@ JavaScript/CSS packages from npm (in /app/staticroot.baked)
     https://github.com/rrweb-io/rrweb/tree/main/packages/@rrweb/types#readme
 * @rrweb/utils 2.0.1 -- MIT -- texts: #394
     https://github.com/rrweb-io/rrweb/tree/main/packages/@rrweb/utils#readme
-* @turf/area 7.4.0 -- MIT -- texts: #395
+* @sentry/browser 11.12.0 -- MIT -- texts: #395
+    https://github.com/getsentry/sentry-javascript/tree/master/packages/browser
+* @sentry/browser-utils 11.12.0 -- MIT -- texts: #396
+    https://github.com/getsentry/sentry-javascript/tree/master/packages/browser-utils
+* @sentry/conventions 0.32.0 -- MIT -- texts: #397
+    https://github.com/getsentry/sentry-conventions#readme
+* @sentry/core 11.12.0 -- MIT -- texts: #395
+    https://github.com/getsentry/sentry-javascript/tree/master/packages/core
+* @sentry/feedback 11.12.0 -- MIT -- texts: #398
+    https://github.com/getsentry/sentry-javascript/tree/master/packages/feedback
+* @sentry/replay 11.12.0 -- MIT -- texts: #399
+    https://docs.sentry.io/platforms/javascript/session-replay/
+* @sentry/replay-canvas 11.12.0 -- MIT -- texts: #400
+    https://docs.sentry.io/platforms/javascript/session-replay/
+* @turf/area 7.4.0 -- MIT -- texts: #401
     https://github.com/Turfjs/turf
-* @turf/centroid 7.4.0 -- MIT -- texts: #395
+* @turf/centroid 7.4.0 -- MIT -- texts: #401
     https://github.com/Turfjs/turf
-* @turf/helpers 7.4.0 -- MIT -- texts: #395
+* @turf/helpers 7.4.0 -- MIT -- texts: #401
     https://github.com/Turfjs/turf
-* @turf/meta 7.4.0 -- MIT -- texts: #395
+* @turf/meta 7.4.0 -- MIT -- texts: #401
     https://github.com/Turfjs/turf
-* @tweenjs/tween.js 25.0.0 -- MIT -- texts: #396
+* @tweenjs/tween.js 25.0.0 -- MIT -- texts: #402
     https://github.com/tweenjs/tween.js
-* @types/css-font-loading-module 0.0.7 -- MIT -- texts: #397
+* @types/css-font-loading-module 0.0.7 -- MIT -- texts: #403
     https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/css-font-loading-module
-* @types/d3 3.5.53 -- MIT -- texts: #397
+* @types/d3 3.5.53 -- MIT -- texts: #403
     https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3
-* @types/geojson 7946.0.16 -- MIT -- texts: #397
+* @types/geojson 7946.0.16 -- MIT -- texts: #403
     https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/geojson
-* @xstate/fsm 1.6.5 -- MIT -- texts: #398
+* @xstate/fsm 1.6.5 -- MIT -- texts: #404
     https://github.com/statelyai/xstate/tree/main/packages/xstate-fsm#readme
 * abs-svg-path 0.1.1 -- MIT -- texts: NONE FOUND
     git://github.com/jkroso/abs-svg-path.git
 * accessor-fn 1.5.3 -- MIT -- texts: #376
     https://github.com/vasturiano/accessor-fn
-* acorn 7.4.1 -- MIT -- texts: #399
+* acorn 7.4.1 -- MIT -- texts: #405
     https://github.com/acornjs/acorn
 * array-bounds 1.0.1 -- MIT -- texts: NONE FOUND
     https://github.com/dfcreative/array-bounds#readme
-* array-find-index 1.0.2 -- MIT -- texts: #400
+* array-find-index 1.0.2 -- MIT -- texts: #406
     sindresorhus/array-find-index
 * array-normalize 1.1.4 -- MIT -- texts: NONE FOUND
     https://github.com/dfcreative/array-normalize#readme
-* array-range 1.0.1 -- MIT -- texts: #401
+* array-range 1.0.1 -- MIT -- texts: #407
     https://github.com/mattdesl/array-range
-* async 3.2.6 -- MIT -- texts: #402
+* async 3.2.6 -- MIT -- texts: #408
     https://caolan.github.io/async/
-* base64-arraybuffer 1.0.2 -- MIT -- texts: #403
+* base64-arraybuffer 1.0.2 -- MIT -- texts: #409
     https://github.com/niklasvh/base64-arraybuffer
-* basic-ftp 6.2.4 -- MIT -- texts: #404
+* basic-ftp 6.2.4 -- MIT -- texts: #410
     https://github.com/patrickjuchli/basic-ftp.git
-* bidi-js 1.1.0 -- MIT -- texts: #405
+* bidi-js 1.1.0 -- MIT -- texts: #411
     https://github.com/lojjic/bidi-js.git
-* binary-search-bounds 2.0.5 -- MIT -- texts: #406
+* binary-search-bounds 2.0.5 -- MIT -- texts: #412
     git://github.com/mikolalysenko/binary-search-bounds.git
-* bit-twiddle 1.0.2 -- MIT -- texts: #407
+* bit-twiddle 1.0.2 -- MIT -- texts: #413
     git://github.com/mikolalysenko/bit-twiddle.git
 * bitmap-sdf 1.0.4 -- MIT -- texts: NONE FOUND
     https://github.com/dfcreative/bitmap-sdf#readme
-* bl 2.2.1 -- MIT -- texts: #408
+* bl 2.2.1 -- MIT -- texts: #414
     https://github.com/rvagg/bl
-* buffer-from 1.1.2 -- MIT -- texts: #409
+* buffer-from 1.1.2 -- MIT -- texts: #415
     LinusU/buffer-from
-* chart.js 4.5.1 -- MIT -- texts: #410
+* chart.js 4.5.1 -- MIT -- texts: #416
     https://www.chartjs.org
-* chokidar 4.0.3 -- MIT -- texts: #411
+* chokidar 4.0.3 -- MIT -- texts: #417
     https://github.com/paulmillr/chokidar
-* clamp 1.0.1 -- MIT -- texts: #412
+* clamp 1.0.1 -- MIT -- texts: #418
     git://github.com/hughsk/clamp
-* color-alpha 1.1.3 -- MIT -- texts: #413
+* color-alpha 1.1.3 -- MIT -- texts: #419
     https://github.com/colorjs/color-alpha#readme
-* color-id 1.1.0 -- MIT -- texts: #413
+* color-id 1.1.0 -- MIT -- texts: #419
     https://github.com/colorjs/color-id#readme
-* color-name 1.1.4 -- MIT -- texts: #414
+* color-name 1.1.4 -- MIT -- texts: #420
     https://github.com/colorjs/color-name
 * color-normalize 1.5.2 -- MIT -- texts: NONE FOUND
     https://github.com/colorjs/color-normalize#readme
-* color-parse 1.4.3 -- MIT -- texts: #414
+* color-parse 1.4.3 -- MIT -- texts: #420
     https://github.com/colorjs/color-parse
-* color-rgba 2.4.0 -- MIT -- texts: #415
+* color-rgba 2.4.0 -- MIT -- texts: #421
     https://github.com/colorjs/color-rgba#readme
-* color-space 2.3.2 -- Unlicense -- texts: #416
+* color-space 2.3.2 -- Unlicense -- texts: #422
     https://github.com/colorjs/color-space.git
-* commander 2.20.3 -- MIT -- texts: #417
+* commander 2.20.3 -- MIT -- texts: #423
     https://github.com/tj/commander.js.git
-* concat-stream 1.6.2 -- MIT -- texts: #418
+* concat-stream 1.6.2 -- MIT -- texts: #424
     http://github.com/maxogden/concat-stream.git
-* core-util-is 1.0.3 -- MIT -- texts: #419
+* core-util-is 1.0.3 -- MIT -- texts: #425
     git://github.com/isaacs/core-util-is
-* cose-base 2.2.0 -- MIT -- texts: #420
+* cose-base 2.2.0 -- MIT -- texts: #426
     https://github.com/iVis-at-Bilkent/cose-base#readme
-* country-iso-search 0.1.2 -- MIT -- texts: #421, #422
+* country-iso-search 0.1.2 -- MIT -- texts: #427, #428
     https://github.com/plotly/country-iso-search#readme
-* css-font 1.2.0 -- MIT -- texts: #423
+* css-font 1.2.0 -- MIT -- texts: #429
     https://github.com/dy/css-font#readme
-* css-font-size-keywords 1.0.0 -- MIT -- texts: #423
+* css-font-size-keywords 1.0.0 -- MIT -- texts: #429
     https://github.com/jedmao/css-font-size-keywords#readme
-* css-font-stretch-keywords 1.0.1 -- MIT -- texts: #423
+* css-font-stretch-keywords 1.0.1 -- MIT -- texts: #429
     https://github.com/jedmao/css-font-stretch-keywords#readme
-* css-font-style-keywords 1.0.1 -- MIT -- texts: #423
+* css-font-style-keywords 1.0.1 -- MIT -- texts: #429
     https://github.com/jedmao/css-font-style-keywords#readme
-* css-font-weight-keywords 1.0.0 -- MIT -- texts: #423
+* css-font-weight-keywords 1.0.0 -- MIT -- texts: #429
     https://github.com/jedmao/css-font-weight-keywords#readme
-* css-global-keywords 1.0.1 -- MIT -- texts: #423
+* css-global-keywords 1.0.1 -- MIT -- texts: #429
     https://github.com/jedmao/css-global-keywords#readme
-* css-system-font-keywords 1.0.0 -- MIT -- texts: #423
+* css-system-font-keywords 1.0.0 -- MIT -- texts: #429
     https://github.com/jedmao/css-system-font-keywords#readme
-* culori 4.0.2 -- MIT -- texts: #424
+* culori 4.0.2 -- MIT -- texts: #430
     git@github.com:Evercoder/culori.git
-* cytoscape 3.34.0 -- MIT -- texts: #425
+* cytoscape 3.34.0 -- MIT -- texts: #431
     http://js.cytoscape.org
-* cytoscape-fcose 2.2.0 -- MIT -- texts: #426
+* cytoscape-fcose 2.2.0 -- MIT -- texts: #432
     https://github.com/iVis-at-Bilkent/cytoscape.js-fcose
-* cytoscape-svg 0.4.0 -- GNU GPLv3 -- texts: #427
+* cytoscape-svg 0.4.0 -- GNU GPLv3 -- texts: #433
     https://github.com/kinimesi/cytoscape-svg
-* d 1.0.2 -- ISC -- texts: #428
+* d 1.0.2 -- ISC -- texts: #434
     medikoo/d
-* d3-array 1.2.4 -- BSD-3-Clause -- texts: #429
+* d3-array 1.2.4 -- BSD-3-Clause -- texts: #435
     https://d3js.org/d3-array/
-* d3-array 2.12.1 -- BSD-3-Clause -- texts: #430
+* d3-array 2.12.1 -- BSD-3-Clause -- texts: #436
     https://d3js.org/d3-array/
-* d3-array 3.2.4 -- ISC -- texts: #431
+* d3-array 3.2.4 -- ISC -- texts: #437
     https://d3js.org/d3-array/
-* d3-array 3.2.4 -- ISC -- texts: #431
+* d3-array 3.2.4 -- ISC -- texts: #437
     https://d3js.org/d3-array/
 * d3-binarytree 1.0.2 -- MIT -- texts: #376
     https://github.com/vasturiano/d3-binarytree
-* d3-collection 1.0.7 -- BSD-3-Clause -- texts: #432
+* d3-collection 1.0.7 -- BSD-3-Clause -- texts: #438
     https://d3js.org/d3-collection/
-* d3-color 3.1.0 -- ISC -- texts: #433
+* d3-color 3.1.0 -- ISC -- texts: #439
     https://d3js.org/d3-color/
-* d3-dispatch 1.0.6 -- BSD-3-Clause -- texts: #429
+* d3-dispatch 1.0.6 -- BSD-3-Clause -- texts: #435
     https://d3js.org/d3-dispatch/
-* d3-dispatch 3.0.1 -- ISC -- texts: #434
+* d3-dispatch 3.0.1 -- ISC -- texts: #440
     https://d3js.org/d3-dispatch/
-* d3-force 1.2.1 -- BSD-3-Clause -- texts: #429
+* d3-force 1.2.1 -- BSD-3-Clause -- texts: #435
     https://d3js.org/d3-force/
 * d3-force-3d 3.0.6 -- MIT -- texts: #376
     https://github.com/vasturiano/d3-force-3d
-* d3-format 1.4.5 -- BSD-3-Clause -- texts: #435
+* d3-format 1.4.5 -- BSD-3-Clause -- texts: #441
     https://d3js.org/d3-format/
-* d3-format 3.1.2 -- ISC -- texts: #436
+* d3-format 3.1.2 -- ISC -- texts: #442
     https://d3js.org/d3-format/
-* d3-geo 1.12.1 -- BSD-3-Clause -- texts: #437
+* d3-geo 1.12.1 -- BSD-3-Clause -- texts: #443
     https://d3js.org/d3-geo/
-* d3-geo-projection 2.9.0 -- BSD-3-Clause -- texts: #438
+* d3-geo-projection 2.9.0 -- BSD-3-Clause -- texts: #444
     https://d3js.org/d3-geo-projection/
-* d3-hierarchy 1.1.9 -- BSD-3-Clause -- texts: #429
+* d3-hierarchy 1.1.9 -- BSD-3-Clause -- texts: #435
     https://d3js.org/d3-hierarchy/
-* d3-interpolate 3.0.1 -- ISC -- texts: #434
+* d3-interpolate 3.0.1 -- ISC -- texts: #440
     https://d3js.org/d3-interpolate/
 * d3-octree 1.1.0 -- MIT -- texts: #376
     https://github.com/vasturiano/d3-octree
-* d3-path 1.0.9 -- BSD-3-Clause -- texts: #439
+* d3-path 1.0.9 -- BSD-3-Clause -- texts: #445
     https://d3js.org/d3-path/
-* d3-quadtree 1.0.7 -- BSD-3-Clause -- texts: #429
+* d3-quadtree 1.0.7 -- BSD-3-Clause -- texts: #435
     https://d3js.org/d3-quadtree/
-* d3-quadtree 3.0.1 -- ISC -- texts: #434
+* d3-quadtree 3.0.1 -- ISC -- texts: #440
     https://d3js.org/d3-quadtree/
-* d3-scale 4.0.2 -- ISC -- texts: #434
+* d3-scale 4.0.2 -- ISC -- texts: #440
     https://d3js.org/d3-scale/
-* d3-scale-chromatic 3.1.0 -- ISC -- texts: #440
+* d3-scale-chromatic 3.1.0 -- ISC -- texts: #446
     https://d3js.org/d3-scale-chromatic/
-* d3-selection 3.0.0 -- ISC -- texts: #434
+* d3-selection 3.0.0 -- ISC -- texts: #440
     https://d3js.org/d3-selection/
-* d3-shape 1.3.7 -- BSD-3-Clause -- texts: #435
+* d3-shape 1.3.7 -- BSD-3-Clause -- texts: #441
     https://d3js.org/d3-shape/
-* d3-time 1.1.0 -- BSD-3-Clause -- texts: #429
+* d3-time 1.1.0 -- BSD-3-Clause -- texts: #435
     https://d3js.org/d3-time/
-* d3-time 3.1.0 -- ISC -- texts: #433
+* d3-time 3.1.0 -- ISC -- texts: #439
     https://d3js.org/d3-time/
-* d3-time-format 2.3.0 -- BSD-3-Clause -- texts: #441
+* d3-time-format 2.3.0 -- BSD-3-Clause -- texts: #447
     https://d3js.org/d3-time-format/
-* d3-time-format 4.1.0 -- ISC -- texts: #434
+* d3-time-format 4.1.0 -- ISC -- texts: #440
     https://d3js.org/d3-time-format/
-* d3-timer 1.0.10 -- BSD-3-Clause -- texts: #429
+* d3-timer 1.0.10 -- BSD-3-Clause -- texts: #435
     https://d3js.org/d3-timer/
-* d3-timer 3.0.1 -- ISC -- texts: #434
+* d3-timer 3.0.1 -- ISC -- texts: #440
     https://d3js.org/d3-timer/
-* data-bind-mapper 1.0.3 -- MIT -- texts: #442
+* data-bind-mapper 1.0.3 -- MIT -- texts: #448
     https://github.com/vasturiano/data-bind-mapper
-* datatables.net 1.13.11 -- MIT -- texts: #443
+* datatables.net 1.13.11 -- MIT -- texts: #449
     https://datatables.net
-* datatables.net-dt 1.13.11 -- MIT -- texts: #443
+* datatables.net-dt 1.13.11 -- MIT -- texts: #449
     https://datatables.net
-* datatables.net-zf 1.13.11 -- MIT -- texts: #443
+* datatables.net-zf 1.13.11 -- MIT -- texts: #449
     https://datatables.net
-* debug 2.6.9 -- MIT -- texts: #444
+* debug 2.6.9 -- MIT -- texts: #450
     git://github.com/visionmedia/debug.git
-* debug 3.2.7 -- MIT -- texts: #444
+* debug 3.2.7 -- MIT -- texts: #450
     git://github.com/visionmedia/debug.git
-* defined 1.0.1 -- MIT -- texts: #445
+* defined 1.0.1 -- MIT -- texts: #451
     https://github.com/inspect-js/defined
 * detect-kerning 2.1.2 -- MIT -- texts: NONE FOUND
     https://github.com/dy/detect-kerning#readme
-* dtype 2.0.0 -- MIT -- texts: #446
+* dtype 2.0.0 -- MIT -- texts: #452
     https://github.com/shama/dtype
-* dup 1.0.0 -- MIT -- texts: #407
+* dup 1.0.0 -- MIT -- texts: #413
     git://github.com/mikolalysenko/dup.git
-* duplexify 3.7.1 -- MIT -- texts: #447
+* duplexify 3.7.1 -- MIT -- texts: #453
     https://github.com/mafintosh/duplexify
-* earcut 2.2.4 -- ISC -- texts: #448
+* earcut 2.2.4 -- ISC -- texts: #454
     git://github.com/mapbox/earcut.git
-* earcut 3.2.4 -- ISC -- texts: #449
+* earcut 3.2.4 -- ISC -- texts: #455
     git://github.com/mapbox/earcut.git
-* elementary-circuits-directed-graph 1.3.1 -- MIT -- texts: #450
+* elementary-circuits-directed-graph 1.3.1 -- MIT -- texts: #456
     https://github.com/antoinerg/elementary-circuits-directed-graph#readme
-* end-of-stream 1.4.5 -- MIT -- texts: #447
+* end-of-stream 1.4.5 -- MIT -- texts: #453
     https://github.com/mafintosh/end-of-stream
-* error-stack-parser-es 1.0.5 -- MIT -- texts: #451
+* error-stack-parser-es 1.0.5 -- MIT -- texts: #457
     https://github.com/antfu/error-stack-parser-es#readme
-* es-errors 1.3.0 -- MIT -- texts: #452
+* es-errors 1.3.0 -- MIT -- texts: #458
     https://github.com/ljharb/es-errors#readme
-* es5-ext 0.10.64 -- ISC -- texts: #453
+* es5-ext 0.10.64 -- ISC -- texts: #459
     medikoo/es5-ext
-* es6-iterator 2.0.3 -- MIT -- texts: #454
+* es6-iterator 2.0.3 -- MIT -- texts: #460
     git://github.com/medikoo/es6-iterator.git
-* es6-symbol 3.1.4 -- ISC -- texts: #428
+* es6-symbol 3.1.4 -- ISC -- texts: #434
     medikoo/es6-symbol
-* es6-weak-map 2.0.3 -- ISC -- texts: #455
+* es6-weak-map 2.0.3 -- ISC -- texts: #461
     git://github.com/medikoo/es6-weak-map.git
-* escodegen 2.1.0 -- BSD-2-Clause -- texts: #456
+* escodegen 2.1.0 -- BSD-2-Clause -- texts: #462
     http://github.com/estools/escodegen
-* esniff 2.0.1 -- ISC -- texts: #428
+* esniff 2.0.1 -- ISC -- texts: #434
     medikoo/esniff
-* esprima 4.0.1 -- BSD-2-Clause -- texts: #457
+* esprima 4.0.1 -- BSD-2-Clause -- texts: #463
     http://esprima.org
-* estraverse 5.3.0 -- BSD-2-Clause -- texts: #458
+* estraverse 5.3.0 -- BSD-2-Clause -- texts: #464
     https://github.com/estools/estraverse
-* esutils 2.0.3 -- BSD-2-Clause -- texts: #458
+* esutils 2.0.3 -- BSD-2-Clause -- texts: #464
     https://github.com/estools/esutils
-* event-emitter 0.3.5 -- MIT -- texts: #459
+* event-emitter 0.3.5 -- MIT -- texts: #465
     git://github.com/medikoo/event-emitter.git
-* events 3.3.0 -- MIT -- texts: #460
+* events 3.3.0 -- MIT -- texts: #466
     git://github.com/Gozala/events.git
-* ext 1.7.0 -- ISC -- texts: #461
+* ext 1.7.0 -- ISC -- texts: #467
     https://github.com/medikoo/es5-ext#ext
-* falafel 2.2.5 -- MIT -- texts: #462
+* falafel 2.2.5 -- MIT -- texts: #468
     git://github.com/substack/node-falafel.git
-* fast-isnumeric 1.1.4 -- MIT -- texts: #463
+* fast-isnumeric 1.1.4 -- MIT -- texts: #469
     https://github.com/plotly/fast-isnumeric#readme
-* flatten-vertex-data 1.0.2 -- MIT -- texts: #464
+* flatten-vertex-data 1.0.2 -- MIT -- texts: #470
     https://github.com/glo-js/flatten-vertex-data
-* float-tooltip 1.7.5 -- MIT -- texts: #465
+* float-tooltip 1.7.5 -- MIT -- texts: #471
     https://github.com/vasturiano/float-tooltip
-* font-atlas 2.1.0 -- MIT -- texts: #445
+* font-atlas 2.1.0 -- MIT -- texts: #451
     https://github.com/hughsk/font-atlas
 * font-measure 1.2.2 -- MIT -- texts: NONE FOUND
     https://github.com/dy/font-measure#readme
-* foundation-datepicker 1.5.6 -- UNKNOWN -- texts: #466
+* foundation-datepicker 1.5.6 -- UNKNOWN -- texts: #472
     https://github.com/najlepsiwebdesigner/foundation-datepicker
-* foundation-sites 6.9.0 -- MIT -- texts: #467
+* foundation-sites 6.9.0 -- MIT -- texts: #473
     https://get.foundation/sites
-* from2 2.3.0 -- MIT -- texts: #468
+* from2 2.3.0 -- MIT -- texts: #474
     https://github.com/hughsk/from2
-* function-bind 1.1.2 -- MIT -- texts: #469
+* function-bind 1.1.2 -- MIT -- texts: #475
     https://github.com/Raynos/function-bind
-* get-canvas-context 1.0.2 -- MIT -- texts: #470
+* get-canvas-context 1.0.2 -- MIT -- texts: #476
     https://github.com/Jam3/get-canvas-context
-* gl-mat4 1.2.0 -- Zlib -- texts: #471
+* gl-mat4 1.2.0 -- Zlib -- texts: #477
     https://github.com/stackgl/gl-mat4
-* gl-matrix 3.4.4 -- MIT -- texts: #472
+* gl-matrix 3.4.4 -- MIT -- texts: #478
     http://glmatrix.net
-* gl-text 1.4.0 -- MIT -- texts: #473
+* gl-text 1.4.0 -- MIT -- texts: #479
     https://github.com/a-vis/gl-text#readme
 * gl-util 3.1.3 -- MIT -- texts: NONE FOUND
     https://github.com/dy/gl-util#readme
-* glsl-inject-defines 1.0.3 -- MIT -- texts: #474
+* glsl-inject-defines 1.0.3 -- MIT -- texts: #480
     https://github.com/mattdesl/glsl-inject-defines
-* glsl-resolve 0.0.1 -- MIT -- texts: #468
+* glsl-resolve 0.0.1 -- MIT -- texts: #474
     http://hughsk.github.io/glsl-resolve
-* glsl-token-assignments 2.0.2 -- MIT -- texts: #474
+* glsl-token-assignments 2.0.2 -- MIT -- texts: #480
     https://github.com/stackgl/glsl-token-assignments
-* glsl-token-defines 1.0.0 -- MIT -- texts: #474
+* glsl-token-defines 1.0.0 -- MIT -- texts: #480
     https://github.com/stackgl/glsl-token-defines
-* glsl-token-depth 1.1.2 -- MIT -- texts: #474
+* glsl-token-depth 1.1.2 -- MIT -- texts: #480
     https://github.com/stackgl/glsl-token-depth
-* glsl-token-descope 1.0.2 -- MIT -- texts: #474
+* glsl-token-descope 1.0.2 -- MIT -- texts: #480
     https://github.com/stackgl/glsl-token-descope
-* glsl-token-inject-block 1.1.0 -- MIT -- texts: #470
+* glsl-token-inject-block 1.1.0 -- MIT -- texts: #476
     https://github.com/Jam3/glsl-token-inject-block
-* glsl-token-properties 1.0.1 -- MIT -- texts: #474
+* glsl-token-properties 1.0.1 -- MIT -- texts: #480
     https://github.com/stackgl/glsl-token-properties
-* glsl-token-scope 1.1.2 -- MIT -- texts: #474
+* glsl-token-scope 1.1.2 -- MIT -- texts: #480
     https://github.com/stackgl/glsl-token-scope
-* glsl-token-string 1.0.1 -- MIT -- texts: #474
+* glsl-token-string 1.0.1 -- MIT -- texts: #480
     https://github.com/stackgl/glsl-token-string
-* glsl-token-whitespace-trim 1.0.0 -- MIT -- texts: #475
+* glsl-token-whitespace-trim 1.0.0 -- MIT -- texts: #481
     https://github.com/hughsk/glsl-token-whitespace-trim
-* glsl-tokenizer 2.1.5 -- MIT -- texts: #476
+* glsl-tokenizer 2.1.5 -- MIT -- texts: #482
     git://github.com/gl-modules/glsl-tokenizer.git
-* glslify 7.1.1 -- MIT -- texts: #477
+* glslify 7.1.1 -- MIT -- texts: #483
     https://github.com/stackgl/glslify
-* glslify-bundle 5.1.1 -- MIT -- texts: #474
+* glslify-bundle 5.1.1 -- MIT -- texts: #480
     https://github.com/stackgl/glslify-bundle
 * glslify-deps 1.3.2 -- ISC -- texts: NONE FOUND
     https://github.com/stackgl/glslify-deps#readme
-* graceful-fs 4.2.11 -- ISC -- texts: #478
+* graceful-fs 4.2.11 -- ISC -- texts: #484
     https://github.com/isaacs/node-graceful-fs
-* graphology 0.26.0 -- MIT -- texts: #479
+* graphology 0.26.0 -- MIT -- texts: #485
     https://github.com/graphology/graphology#readme
-* graphology-utils 2.5.2 -- MIT -- texts: #480
+* graphology-utils 2.5.2 -- MIT -- texts: #486
     https://github.com/graphology/graphology#readme
 * has-hover 1.0.1 -- MIT -- texts: NONE FOUND
     https://github.com/dfcreative/has-hover#readme
 * has-passive-events 1.0.0 -- MIT -- texts: #392
     https://github.com/dfcreative/has-passive-events#readme
-* hasown 2.0.2 -- MIT -- texts: #481
+* hasown 2.0.2 -- MIT -- texts: #487
     https://github.com/inspect-js/hasOwn#readme
-* htmx.org 1.9.12 -- 0BSD -- texts: #482
+* htmx.org 1.9.12 -- 0BSD -- texts: #488
     https://htmx.org/
-* iconv-lite 0.4.24 -- MIT -- texts: #483
+* iconv-lite 0.4.24 -- MIT -- texts: #489
     https://github.com/ashtuchkin/iconv-lite
-* immutable 5.1.8 -- MIT -- texts: #484
+* immutable 5.1.8 -- MIT -- texts: #490
     https://immutable-js.com
-* inherits 2.0.4 -- ISC -- texts: #485
+* inherits 2.0.4 -- ISC -- texts: #491
     git://github.com/isaacs/inherits
-* internmap 1.0.1 -- ISC -- texts: #486
+* internmap 1.0.1 -- ISC -- texts: #492
     https://github.com/mbostock/internmap/
-* internmap 2.0.3 -- ISC -- texts: #486
+* internmap 2.0.3 -- ISC -- texts: #492
     https://github.com/mbostock/internmap/
-* is-browser 2.1.0 -- MIT -- texts: #487
+* is-browser 2.1.0 -- MIT -- texts: #493
     https://github.com/ForbesLindesay/is-browser.git
-* is-core-module 2.16.1 -- MIT -- texts: #488
+* is-core-module 2.16.1 -- MIT -- texts: #494
     https://github.com/inspect-js/is-core-module
-* is-finite 1.1.0 -- MIT -- texts: #489
+* is-finite 1.1.0 -- MIT -- texts: #495
     sindresorhus/is-finite
-* is-firefox 1.0.3 -- MIT -- texts: #490
+* is-firefox 1.0.3 -- MIT -- texts: #496
     gillstrom/is-firefox
-* is-mobile 5.0.0 -- MIT -- texts: #491
+* is-mobile 5.0.0 -- MIT -- texts: #497
     https://github.com/juliangruber/is-mobile
-* is-obj 1.0.1 -- MIT -- texts: #400
+* is-obj 1.0.1 -- MIT -- texts: #406
     sindresorhus/is-obj
-* is-plain-obj 1.1.0 -- MIT -- texts: #400
+* is-plain-obj 1.1.0 -- MIT -- texts: #406
     sindresorhus/is-plain-obj
-* is-string-blank 1.0.1 -- MIT -- texts: #463
+* is-string-blank 1.0.1 -- MIT -- texts: #469
     https://github.com/plotly/is-string-blank#readme
 * is-svg-path 1.0.2 -- MIT -- texts: NONE FOUND
     https://github.com/dfcreative/is-svg-path#readme
-* isarray 0.0.1 -- MIT -- texts: #492
+* isarray 0.0.1 -- MIT -- texts: #498
     https://github.com/juliangruber/isarray
-* isarray 1.0.0 -- MIT -- texts: #492
+* isarray 1.0.0 -- MIT -- texts: #498
     https://github.com/juliangruber/isarray
-* isarray 2.0.5 -- MIT -- texts: #492
+* isarray 2.0.5 -- MIT -- texts: #498
     https://github.com/juliangruber/isarray
 * jinplace 1.0.1 -- MIT -- texts: #64
     https://bitbucket.org/itinken/jinplace
-* jquery 3.7.1 -- MIT -- texts: #493, #56
+* jquery 3.7.1 -- MIT -- texts: #499, #56
     https://jquery.com
-* jquery-circle-progress 1.2.2 -- MIT -- texts: #494
+* jquery-circle-progress 1.2.2 -- MIT -- texts: #500
     git://github.com/kottenator/jquery-circle-progress.git
-* jquery-plugin 0.0.0-ignored -- UNKNOWN -- texts: #495, #496
+* jquery-plugin 0.0.0-ignored -- UNKNOWN -- texts: #501, #502
 * jquery-untouched 1.10.2 -- MIT -- texts: #56
     http://www.jquery.com
-* jquery.cookie 1.4.1 -- MIT -- texts: #497
+* jquery.cookie 1.4.1 -- MIT -- texts: #503
     git://github.com/carhartl/jquery-cookie.git
-* jqueryui 1.11.1 -- MIT -- texts: #498
+* jqueryui 1.11.1 -- MIT -- texts: #504
     https://github.com/sethmcl/jquery-ui#readme
-* json-stringify-pretty-compact 4.0.0 -- MIT -- texts: #499
+* json-stringify-pretty-compact 4.0.0 -- MIT -- texts: #505
     lydell/json-stringify-pretty-compact
-* json-stringify-safe 5.0.1 -- ISC -- texts: #500
+* json-stringify-safe 5.0.1 -- ISC -- texts: #506
     https://github.com/isaacs/json-stringify-safe
 * kapsule 1.16.3 -- MIT -- texts: #376
     https://github.com/vasturiano/kapsule
-* kdbush 4.1.0 -- ISC -- texts: #501
+* kdbush 4.1.0 -- ISC -- texts: #507
     git://github.com/mourner/kdbush.git
-* layout-base 2.0.1 -- MIT -- texts: #502
+* layout-base 2.0.1 -- MIT -- texts: #508
     https://github.com/iVis-at-Bilkent/layout-base#readme
-* lodash-es 4.18.1 -- MIT -- texts: #503
+* lodash-es 4.18.1 -- MIT -- texts: #509
     https://lodash.com/custom-builds
-* lodash.merge 4.6.2 -- MIT -- texts: #503
+* lodash.merge 4.6.2 -- MIT -- texts: #509
     https://lodash.com/
-* lru-cache 2.2.4 -- MIT -- texts: #504, #505
+* lru-cache 2.2.4 -- MIT -- texts: #510, #511
     git://github.com/isaacs/node-lru-cache.git
-* map-limit 0.0.1 -- MIT -- texts: #468
+* map-limit 0.0.1 -- MIT -- texts: #474
     https://github.com/hughsk/map-limit
-* maplibre-gl 6.11.2 -- BSD-3-Clause -- texts: #506
+* maplibre-gl 6.11.2 -- BSD-3-Clause -- texts: #512
     https://maplibre.org/
-* math-log2 1.0.1 -- MIT -- texts: #400
+* math-log2 1.0.1 -- MIT -- texts: #406
     sindresorhus/math-log2
-* minimist 1.2.8 -- MIT -- texts: #445
+* minimist 1.2.8 -- MIT -- texts: #451
     https://github.com/minimistjs/minimist
-* mitt 3.0.1 -- MIT -- texts: #507
+* mitt 3.0.1 -- MIT -- texts: #513
     https://github.com/developit/mitt
-* mouse-event-offset 3.0.2 -- MIT -- texts: #401
+* mouse-event-offset 3.0.2 -- MIT -- texts: #407
     https://github.com/mattdesl/mouse-event-offset
-* ms 2.0.0 -- MIT -- texts: #508
+* ms 2.0.0 -- MIT -- texts: #514
     zeit/ms
-* ms 2.1.3 -- MIT -- texts: #509
+* ms 2.1.3 -- MIT -- texts: #515
     vercel/ms
-* murmurhash-js 1.0.0 -- MIT -- texts: #510
+* murmurhash-js 1.0.0 -- MIT -- texts: #516
     git://github.com/mikolalysenko/murmurhash-js.git
-* nanoid 3.3.18 -- MIT -- texts: #511
+* nanoid 3.3.18 -- MIT -- texts: #517
     ai/nanoid
 * native-promise-only 0.8.1 -- MIT -- texts: NONE FOUND
     http://github.com/getify/native-promise-only
-* needle 2.9.1 -- MIT -- texts: #512
+* needle 2.9.1 -- MIT -- texts: #518
     https://github.com/tomas/needle.git
-* next-tick 1.1.0 -- ISC -- texts: #513
+* next-tick 1.1.0 -- ISC -- texts: #519
     git://github.com/medikoo/next-tick.git
-* ngraph.events 1.4.0 -- BSD-3-Clause -- texts: #514
+* ngraph.events 1.4.0 -- BSD-3-Clause -- texts: #520
     https://github.com/anvaka/ngraph.events.git
-* ngraph.forcelayout 3.3.1 -- BSD-3-Clause -- texts: #515
+* ngraph.forcelayout 3.3.1 -- BSD-3-Clause -- texts: #521
     https://github.com/anvaka/ngraph.forcelayout.git
-* ngraph.graph 20.1.2 -- BSD-3-Clause -- texts: #516
+* ngraph.graph 20.1.2 -- BSD-3-Clause -- texts: #522
     https://github.com/anvaka/ngraph.graph.git
-* ngraph.merge 1.0.0 -- MIT -- texts: #517
+* ngraph.merge 1.0.0 -- MIT -- texts: #523
     https://github.com/anvaka/ngraph.merge
-* ngraph.random 1.2.0 -- BSD-3-Clause -- texts: #518
+* ngraph.random 1.2.0 -- BSD-3-Clause -- texts: #524
     https://github.com/anvaka/ngraph.random.git
-* normalize-svg-path 1.1.0 -- MIT -- texts: #519
+* normalize-svg-path 1.1.0 -- MIT -- texts: #525
     git://github.com/jkroso/normalize-svg-path.git
-* number-is-integer 1.0.1 -- MIT -- texts: #400
+* number-is-integer 1.0.1 -- MIT -- texts: #406
     sindresorhus/number-is-integer
-* object-assign 4.1.1 -- MIT -- texts: #400
+* object-assign 4.1.1 -- MIT -- texts: #406
     sindresorhus/object-assign
-* once 1.3.3 -- ISC -- texts: #500
+* once 1.3.3 -- ISC -- texts: #506
     git://github.com/isaacs/once
-* once 1.4.0 -- ISC -- texts: #500
+* once 1.4.0 -- ISC -- texts: #506
     git://github.com/isaacs/once
-* parenthesis 3.1.8 -- MIT -- texts: #520
+* parenthesis 3.1.8 -- MIT -- texts: #526
     https://github.com/dy/parenthesis
 * parse-rect 1.2.0 -- MIT -- texts: #392
     git+https://github.com/dfcreative/parse-rect.git
-* parse-svg-path 0.1.2 -- MIT -- texts: #521
+* parse-svg-path 0.1.2 -- MIT -- texts: #527
     git://github.com/jkroso/parse-svg-path.git
-* parse-svg-path 0.2.0 -- MIT -- texts: #521
+* parse-svg-path 0.2.0 -- MIT -- texts: #527
     git://github.com/jkroso/parse-svg-path.git
-* parse-unit 1.0.1 -- MIT -- texts: #401
+* parse-unit 1.0.1 -- MIT -- texts: #407
     https://github.com/mattdesl/parse-unit
-* path-parse 1.0.7 -- MIT -- texts: #522
+* path-parse 1.0.7 -- MIT -- texts: #528
     https://github.com/jbgutierrez/path-parse#readme
-* pbf 5.1.2 -- BSD-3-Clause -- texts: #523
+* pbf 5.1.2 -- BSD-3-Clause -- texts: #529
     https://github.com/mapbox/pbf
-* performance-now 2.1.0 -- MIT -- texts: #524
+* performance-now 2.1.0 -- MIT -- texts: #530
     https://github.com/braveg1rl/performance-now
 * pick-by-alias 1.2.0 -- MIT -- texts: NONE FOUND
     https://github.com/dfcreative/pick-by-alias#readme
-* picocolors 1.1.1 -- ISC -- texts: #525
+* picocolors 1.1.1 -- ISC -- texts: #531
     alexeyraspopov/picocolors
-* picomatch 2.3.2 -- MIT -- texts: #526
+* picomatch 2.3.2 -- MIT -- texts: #532
     https://github.com/micromatch/picomatch
-* plotly.js 4.1.2 -- MIT -- texts: #527
+* plotly.js 4.1.2 -- MIT -- texts: #533
     git+https://github.com/plotly/plotly.js.git
-* point-in-polygon 1.1.0 -- MIT -- texts: #528
+* point-in-polygon 1.1.0 -- MIT -- texts: #534
     git://github.com/substack/point-in-polygon.git
-* polished 4.3.1 -- MIT -- texts: #529
+* polished 4.3.1 -- MIT -- texts: #535
     https://polished.js.org
-* polybooljs 1.2.2 -- MIT -- texts: #530
+* polybooljs 1.2.2 -- MIT -- texts: #536
     https://github.com/velipso/polybooljs
-* postcss 8.5.25 -- MIT -- texts: #531
+* postcss 8.5.25 -- MIT -- texts: #537
     https://postcss.org/
-* potpack 2.1.0 -- ISC -- texts: #532
+* potpack 2.1.0 -- ISC -- texts: #538
     https://mapbox.github.io/potpack/
-* preact 10.29.2 -- MIT -- texts: #533
+* preact 10.29.2 -- MIT -- texts: #539
     https://preactjs.com
-* probe-image-size 7.4.0 -- MIT -- texts: #534
+* probe-image-size 7.4.0 -- MIT -- texts: #540
     nodeca/probe-image-size
-* process-nextick-args 2.0.1 -- MIT -- texts: #535
+* process-nextick-args 2.0.1 -- MIT -- texts: #541
     https://github.com/calvinmetcalf/process-nextick-args
-* protocol-buffers-schema 3.6.1 -- MIT -- texts: #447
+* protocol-buffers-schema 3.6.1 -- MIT -- texts: #453
     https://github.com/mafintosh/protocol-buffers-schema
-* quickselect 3.0.0 -- ISC -- texts: #536
+* quickselect 3.0.0 -- ISC -- texts: #542
     github:mourner/quickselect
-* raf 3.4.1 -- MIT -- texts: #537
+* raf 3.4.1 -- MIT -- texts: #543
     git://github.com/chrisdickinson/raf.git
-* readable-stream 1.0.34 -- MIT -- texts: #538
+* readable-stream 1.0.34 -- MIT -- texts: #544
     git://github.com/isaacs/readable-stream
-* readable-stream 2.3.8 -- MIT -- texts: #539
+* readable-stream 2.3.8 -- MIT -- texts: #545
     git://github.com/nodejs/readable-stream
-* readdirp 4.1.2 -- MIT -- texts: #540
+* readdirp 4.1.2 -- MIT -- texts: #546
     https://github.com/paulmillr/readdirp
 * regl 2.1.1 -- MIT -- texts: #393
     https://regl-project.github.io/regl
@@ -937,19 +951,19 @@ JavaScript/CSS packages from npm (in /app/staticroot.baked)
     https://github.com/dy/regl-line2d#readme
 * regl-scatter2d 3.4.0 -- MIT -- texts: #392
     https://github.com/dy/regl-scatter2d#readme
-* regl-splom 1.0.14 -- MIT -- texts: #473
+* regl-splom 1.0.14 -- MIT -- texts: #479
     https://github.com/gl-vis/regl-splom#readme
-* request-ip 3.3.0 -- MIT -- texts: #541
+* request-ip 3.3.0 -- MIT -- texts: #547
     https://github.com/pbojinov/request-ip
-* require-from-string 2.0.2 -- MIT -- texts: #542
+* require-from-string 2.0.2 -- MIT -- texts: #548
     floatdrop/require-from-string
-* resolve 0.6.3 -- MIT -- texts: #445
+* resolve 0.6.3 -- MIT -- texts: #451
     git://github.com/substack/node-resolve.git
-* resolve 1.22.12 -- MIT -- texts: #462
+* resolve 1.22.12 -- MIT -- texts: #468
     ssh://github.com/browserify/resolve.git
-* resolve-protobuf-schema 2.1.0 -- MIT -- texts: #447
+* resolve-protobuf-schema 2.1.0 -- MIT -- texts: #453
     https://github.com/mafintosh/resolve-protobuf-schema
-* rollbar 4.0.0 -- MIT -- texts: #543
+* rollbar 4.0.0 -- MIT -- texts: #549
     git+https://github.com/rollbar/rollbar.js.git
 * rrdom 2.0.1 -- MIT -- texts: #394
     https://github.com/rrweb-io/rrweb/tree/main/packages/rrdom#readme
@@ -957,106 +971,108 @@ JavaScript/CSS packages from npm (in /app/staticroot.baked)
     https://github.com/rrweb-io/rrweb#readme
 * rrweb-snapshot 2.0.1 -- MIT -- texts: #394
     https://github.com/rrweb-io/rrweb/tree/master/packages/rrweb-snapshot#readme
-* safe-buffer 5.1.2 -- MIT -- texts: #544
+* safe-buffer 5.1.2 -- MIT -- texts: #550
     https://github.com/feross/safe-buffer
-* safe-buffer 5.2.1 -- MIT -- texts: #544
+* safe-buffer 5.2.1 -- MIT -- texts: #550
     https://github.com/feross/safe-buffer
-* safer-buffer 2.1.2 -- MIT -- texts: #545
+* safer-buffer 2.1.2 -- MIT -- texts: #551
     git+https://github.com/ChALkeR/safer-buffer.git
-* sass 1.99.0 -- MIT -- texts: #546
+* sass 1.99.0 -- MIT -- texts: #552
     https://github.com/sass/dart-sass
-* sax 1.6.0 -- BlueOak-1.0.0 -- texts: #547
+* sax 1.6.0 -- BlueOak-1.0.0 -- texts: #553
     git+ssh://git@github.com/isaacs/sax-js.git
 * select2 4.1.0-rc.0 -- MIT -- texts: #54
     https://select2.org
-* select2-foundation-theme 0.2.0 -- MIT -- texts: #548
+* select2-foundation-theme 0.2.0 -- MIT -- texts: #554
     https://github.com/zflat/select2-foundation.git
-* shallow-copy 0.0.1 -- MIT -- texts: #445
+* shallow-copy 0.0.1 -- MIT -- texts: #451
     https://github.com/substack/shallow-copy
-* sigma 3.0.2 -- MIT -- texts: #549
+* sigma 3.0.2 -- MIT -- texts: #555
     https://www.sigmajs.org
-* source-map 0.5.7 -- BSD-3-Clause -- texts: #550
+* source-map 0.5.7 -- BSD-3-Clause -- texts: #556
     https://github.com/mozilla/source-map
-* source-map-js 1.2.2 -- BSD-3-Clause -- texts: #550
+* source-map-js 1.2.2 -- BSD-3-Clause -- texts: #556
     https://github.com/7rulnik/source-map-js
-* stack-trace 0.0.9 -- UNKNOWN -- texts: #551
+* stack-trace 0.0.9 -- UNKNOWN -- texts: #557
     https://github.com/felixge/node-stack-trace
-* static-eval 2.1.1 -- MIT -- texts: #552
+* static-eval 2.1.1 -- MIT -- texts: #558
     https://github.com/browserify/static-eval
-* stream-parser 0.3.1 -- MIT -- texts: #553
+* stream-parser 0.3.1 -- MIT -- texts: #559
     git://github.com/TooTallNate/node-stream-parser.git
-* stream-shift 1.0.3 -- MIT -- texts: #554
+* stream-shift 1.0.3 -- MIT -- texts: #560
     https://github.com/mafintosh/stream-shift
-* string-split-by 1.0.0 -- MIT -- texts: #555
+* string-split-by 1.0.0 -- MIT -- texts: #561
     https://github.com/dy/string-split-by#readme
 * string_decoder 0.10.31 -- MIT -- texts: #173
     https://github.com/rvagg/string_decoder
-* string_decoder 1.1.1 -- MIT -- texts: #539
+* string_decoder 1.1.1 -- MIT -- texts: #545
     https://github.com/nodejs/string_decoder
-* strongly-connected-components 1.0.1 -- MIT -- texts: #407
+* strongly-connected-components 1.0.1 -- MIT -- texts: #413
     git://github.com/mikolalysenko/strongly-connected-components.git
-* supports-preserve-symlinks-flag 1.0.0 -- MIT -- texts: #556
+* supports-preserve-symlinks-flag 1.0.0 -- MIT -- texts: #562
     https://github.com/inspect-js/node-supports-preserve-symlinks-flag#readme
-* svg-arc-to-cubic-bezier 3.2.0 -- ISC -- texts: #557
+* svg-arc-to-cubic-bezier 3.2.0 -- ISC -- texts: #563
     https://github.com/colinmeinke/svg-arc-to-cubic-bezier
 * svg-path-bounds 1.0.2 -- MIT -- texts: NONE FOUND
     https://github.com/dfcreative/svg-path-bounds#readme
-* svg-path-sdf 2.0.0 -- MIT -- texts: #558
+* svg-path-sdf 2.0.0 -- MIT -- texts: #564
     https://github.com/dy/svg-path-sdf#readme
-* three 0.184.0 -- MIT -- texts: #559
+* three 0.184.0 -- MIT -- texts: #565
     https://threejs.org/
 * three-forcegraph 1.43.4 -- MIT -- texts: #376
     https://github.com/vasturiano/three-forcegraph
-* three-render-objects 1.42.0 -- MIT -- texts: #560
+* three-render-objects 1.42.0 -- MIT -- texts: #566
     https://github.com/vasturiano/three-render-objects
-* three-spritetext 1.10.0 -- MIT -- texts: #560
+* three-spritetext 1.10.0 -- MIT -- texts: #566
     https://github.com/vasturiano/three-spritetext
-* through2 0.6.5 -- MIT -- texts: #561
+* through2 0.6.5 -- MIT -- texts: #567
     https://github.com/rvagg/through2.git
-* through2 2.0.5 -- MIT -- texts: #562
+* through2 2.0.5 -- MIT -- texts: #568
     https://github.com/rvagg/through2.git
-* tinycolor2 1.6.0 -- MIT -- texts: #563
+* tinycolor2 1.6.0 -- MIT -- texts: #569
     https://github.com/bgrins/TinyColor.git
-* tinyqueue 3.0.0 -- ISC -- texts: #564
+* tinyqueue 3.0.0 -- ISC -- texts: #570
     https://github.com/mourner/tinyqueue
 * to-float32 1.1.0 -- MIT -- texts: #392
     https://github.com/dy/to-float32#readme
-* to-px 1.1.0 -- MIT -- texts: #565
+* to-px 1.1.0 -- MIT -- texts: #571
     https://github.com/mikolalysenko/to-px
-* topojson-client 3.1.0 -- ISC -- texts: #566
+* topojson-client 3.1.0 -- ISC -- texts: #572
     https://github.com/topojson/topojson-client
-* tslib 2.8.1 -- 0BSD -- texts: #567
+* tslib 2.8.1 -- 0BSD -- texts: #573
     https://www.typescriptlang.org/
-* type 2.7.3 -- ISC -- texts: #568
+* type 2.7.3 -- ISC -- texts: #574
     medikoo/type
-* typedarray 0.0.6 -- MIT -- texts: #569
+* typedarray 0.0.6 -- MIT -- texts: #575
     https://github.com/substack/typedarray
-* typedarray-pool 1.2.0 -- MIT -- texts: #407
+* typedarray-pool 1.2.0 -- MIT -- texts: #413
     git://github.com/mikolalysenko/typedarray-pool.git
-* unquote 1.1.1 -- MIT -- texts: #570
+* unquote 1.1.1 -- MIT -- texts: #576
     https://github.com/lakenen/node-unquote
 * update-diff 1.1.0 -- MIT -- texts: NONE FOUND
     https://github.com/dfcreative/update-diff#readme
-* util-deprecate 1.0.2 -- MIT -- texts: #571
+* util-deprecate 1.0.2 -- MIT -- texts: #577
     https://github.com/TooTallNate/util-deprecate
-* weak-map 1.0.8 -- Apache-2.0 -- texts: #572
+* weak-map 1.0.8 -- Apache-2.0 -- texts: #578
     git://github.com/drses/weak-map.git
-* webgl-context 2.2.0 -- MIT -- texts: #401
+* web-vitals 6.2.3 -- Apache-2.0 -- texts: #579
+    https://github.com/GoogleChrome/web-vitals.git
+* webgl-context 2.2.0 -- MIT -- texts: #407
     https://github.com/mattdesl/webgl-context
-* what-input 5.2.12 -- MIT -- texts: #573
+* what-input 5.2.12 -- MIT -- texts: #580
     https://github.com/ten1seven/what-input
-* world-calendars 1.0.4 -- MIT -- texts: #574
+* world-calendars 1.0.4 -- MIT -- texts: #581
     https://github.com/plotly/world-calendars#readme
-* wrappy 1.0.2 -- ISC -- texts: #500
+* wrappy 1.0.2 -- ISC -- texts: #506
     https://github.com/npm/wrappy
-* xtend 2.2.0 -- MIT -- texts: #575
+* xtend 2.2.0 -- MIT -- texts: #582
     https://github.com/Raynos/xtend
-* xtend 4.0.2 -- MIT -- texts: #576
+* xtend 4.0.2 -- MIT -- texts: #583
     https://github.com/Raynos/xtend
 
 Components bundled in the BPP repository or copied into the image
 =================================================================
-* DataTables Polish translation -- MIT -- texts: #443
+* DataTables Polish translation -- MIT -- texts: #449
     https://datatables.net/plug-ins/i18n/
     Files: src/bpp/static/bpp/js/Polish.json
 * django-admin-sortable2 list-sortable.js (modified copy) -- MIT -- texts: #61
@@ -1065,28 +1081,28 @@ Components bundled in the BPP repository or copied into the image
 * django-session-security script (patched copy) -- MIT -- texts: #136, #137
     https://github.com/yourlabs/django-session-security
     Files: src/bpp/static/bpp/session_security/script_patched.js
-* Icons from The Noun Project -- Royalty-free licence (The Noun Project) -- texts: #577
+* Icons from The Noun Project -- Royalty-free licence (The Noun Project) -- texts: #584
     https://thenounproject.com
     Files: src/bpp/static/bpp/svg/
-* Inter (font) 4.001 -- OFL-1.1 -- texts: #578, #579
+* Inter (font) 4.001 -- OFL-1.1 -- texts: #585, #586
     https://github.com/rsms/inter
     Files: src/bpp/static/bpp/fonts/inter/, src/ewaluacja_metryki/static/ewaluacja_metryki/fonty/
-* jQuery Keypad (kbw-keypad) 2.1.0 -- MIT -- texts: #580
+* jQuery Keypad (kbw-keypad) 2.1.0 -- MIT -- texts: #587
     http://keith-wood.name/keypad.html
     Files: src/bpp/static/kbw-keypad/
-* jQuery UI 'Flick' theme 1.11.0 -- MIT -- texts: #498
+* jQuery UI 'Flick' theme 1.11.0 -- MIT -- texts: #504
     https://jqueryui.com
     Files: src/bpp/static/bpp/flick/
-* jQuery UI datepicker Polish translation (Jacek Wysocki) 1.11 -- MIT -- texts: #498
+* jQuery UI datepicker Polish translation (Jacek Wysocki) 1.11 -- MIT -- texts: #504
     https://github.com/jquery/jquery-ui
     Files: src/bpp/static/grappelli/jquery/i18n/ui.datepicker-pl.js
-* Lato (font) 1.104 -- OFL-1.1 -- texts: #581, #579
+* Lato (font) 1.104 -- OFL-1.1 -- texts: #588, #586
     https://www.latofonts.com
     Files: src/bpp/static/bpp/fonts/lato/
-* Open Sans (font) 3.003 -- OFL-1.1 -- texts: #582, #579
+* Open Sans (font) 3.003 -- OFL-1.1 -- texts: #589, #586
     https://github.com/googlefonts/opensans
     Files: src/bpp/static/bpp/fonts/open-sans/
-* pandoc 3.5 -- GPL-2.0-or-later -- texts: #583, #584
+* pandoc 3.5 -- GPL-2.0-or-later -- texts: #590, #591
     https://pandoc.org
     Files: /usr/local/bin/pandoc (copied from the pandoc/core:3.5-ubuntu image)
     Unmodified binary of pandoc 3.5 from the official pandoc/core Docker image.
@@ -1096,16 +1112,16 @@ Components bundled in the BPP repository or copied into the image
     The binary also contains statically linked Haskell libraries, each under
     its own licence; see https://hackage.haskell.org/package/pandoc-3.5 and the
     packages listed there.
-* Roboto (font) 3.015 -- OFL-1.1 -- texts: #585, #579
+* Roboto (font) 3.015 -- OFL-1.1 -- texts: #592, #586
     https://github.com/googlefonts/roboto-classic
     Files: src/bpp/static/bpp/fonts/roboto/
 * Select2 Polish translation 4.0.7 -- MIT -- texts: #54
     https://github.com/select2/select2
     Files: src/bpp/static/autocomplete_light/i18n/pl.js
-* Simple JavaScript Inheritance (JQClass) -- MIT -- texts: #586
+* Simple JavaScript Inheritance (JQClass) -- MIT -- texts: #593
     http://ejohn.org/
     Files: src/bpp/static/kbw-keypad/dist/js/jquery.plugin.js
-* Source Sans 3 (font, used as 'Source Sans Pro') 3.052 -- OFL-1.1 -- texts: #587, #579
+* Source Sans 3 (font, used as 'Source Sans Pro') 3.052 -- OFL-1.1 -- texts: #594, #586
     https://github.com/adobe-fonts/source-sans
     Files: src/bpp/static/bpp/fonts/source-sans-pro/
 
@@ -28123,6 +28139,175 @@ SOFTWARE.
 ------------------------------------------------------------------------------
 #395
 Applies to:
+  - @sentry/browser 11.12.0 [npm] (@sentry/browser/LICENSE)
+  - @sentry/core 11.12.0 [npm] (@sentry/core/LICENSE)
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2019 Functional Software, Inc. dba Sentry
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------------
+#396
+Applies to:
+  - @sentry/browser-utils 11.12.0 [npm] (@sentry/browser-utils/LICENSE)
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2020 Functional Software, Inc. dba Sentry
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------------
+#397
+Applies to:
+  - @sentry/conventions 0.32.0 [npm] (@sentry/conventions/LICENSE)
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2023-2025 Functional Software, Inc. dba Sentry
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------------
+#398
+Applies to:
+  - @sentry/feedback 11.12.0 [npm] (@sentry/feedback/LICENSE)
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2023 Functional Software, Inc. dba Sentry
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------------
+#399
+Applies to:
+  - @sentry/replay 11.12.0 [npm] (@sentry/replay/LICENSE)
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2022 Functional Software, Inc. dba Sentry
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------------
+#400
+Applies to:
+  - @sentry/replay-canvas 11.12.0 [npm] (@sentry/replay-canvas/LICENSE)
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2024 Functional Software, Inc. dba Sentry
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------------
+#401
+Applies to:
   - @turf/area 7.4.0 [npm] (@turf/area/LICENSE)
   - @turf/centroid 7.4.0 [npm] (@turf/centroid/LICENSE)
   - @turf/helpers 7.4.0 [npm] (@turf/helpers/LICENSE)
@@ -28151,7 +28336,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#396
+#402
 Applies to:
   - @tweenjs/tween.js 25.0.0 [npm] (@tweenjs/tween.js/LICENSE)
 ------------------------------------------------------------------------------
@@ -28181,7 +28366,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#397
+#403
 Applies to:
   - @types/css-font-loading-module 0.0.7 [npm] (@types/css-font-loading-module/LICENSE)
   - @types/d3 3.5.53 [npm] (@types/d3/LICENSE)
@@ -28211,7 +28396,7 @@ Applies to:
     SOFTWARE
 
 ------------------------------------------------------------------------------
-#398
+#404
 Applies to:
   - @xstate/fsm 1.6.5 [npm] (@xstate/fsm/LICENSE)
 ------------------------------------------------------------------------------
@@ -28239,7 +28424,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-#399
+#405
 Applies to:
   - acorn 7.4.1 [npm] (acorn/LICENSE)
 ------------------------------------------------------------------------------
@@ -28267,7 +28452,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#400
+#406
 Applies to:
   - array-find-index 1.0.2 [npm] (array-find-index/license)
   - is-obj 1.0.1 [npm] (is-obj/license)
@@ -28300,7 +28485,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#401
+#407
 Applies to:
   - array-range 1.0.1 [npm] (array-range/LICENSE.md)
   - mouse-event-offset 3.0.2 [npm] (mouse-event-offset/LICENSE.md)
@@ -28330,7 +28515,7 @@ OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
 OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#402
+#408
 Applies to:
   - async 3.2.6 [npm] (async/LICENSE)
 ------------------------------------------------------------------------------
@@ -28356,7 +28541,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#403
+#409
 Applies to:
   - base64-arraybuffer 1.0.2 [npm] (base64-arraybuffer/LICENSE)
 ------------------------------------------------------------------------------
@@ -28385,7 +28570,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#404
+#410
 Applies to:
   - basic-ftp 6.2.4 [npm] (basic-ftp/LICENSE.txt)
 ------------------------------------------------------------------------------
@@ -28411,7 +28596,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-#405
+#411
 Applies to:
   - bidi-js 1.1.0 [npm] (bidi-js/LICENSE.txt)
 ------------------------------------------------------------------------------
@@ -28440,7 +28625,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#406
+#412
 Applies to:
   - binary-search-bounds 2.0.5 [npm] (binary-search-bounds/LICENSE)
 ------------------------------------------------------------------------------
@@ -28468,7 +28653,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#407
+#413
 Applies to:
   - bit-twiddle 1.0.2 [npm] (bit-twiddle/LICENSE)
   - dup 1.0.0 [npm] (dup/LICENSE)
@@ -28499,7 +28684,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#408
+#414
 Applies to:
   - bl 2.2.1 [npm] (bl/LICENSE.md)
 ------------------------------------------------------------------------------
@@ -28519,7 +28704,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#409
+#415
 Applies to:
   - buffer-from 1.1.2 [npm] (buffer-from/LICENSE)
 ------------------------------------------------------------------------------
@@ -28547,7 +28732,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-#410
+#416
 Applies to:
   - chart.js 4.5.1 [npm] (chart.js/LICENSE.md)
 ------------------------------------------------------------------------------
@@ -28563,7 +28748,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#411
+#417
 Applies to:
   - chokidar 4.0.3 [npm] (chokidar/LICENSE)
 ------------------------------------------------------------------------------
@@ -28591,7 +28776,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#412
+#418
 Applies to:
   - clamp 1.0.1 [npm] (clamp/LICENSE.md)
 ------------------------------------------------------------------------------
@@ -28619,7 +28804,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#413
+#419
 Applies to:
   - color-alpha 1.1.3 [npm] (licenses/overrides/npm/color-alpha.txt)
   - color-id 1.1.0 [npm] (licenses/overrides/npm/color-id.txt)
@@ -28648,7 +28833,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-#414
+#420
 Applies to:
   - color-name 1.1.4 [npm] (color-name/LICENSE)
   - color-parse 1.4.3 [npm] (color-parse/LICENSE)
@@ -28664,7 +28849,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#415
+#421
 Applies to:
   - color-rgba 2.4.0 [npm] (licenses/overrides/npm/color-rgba.txt)
 ------------------------------------------------------------------------------
@@ -28690,7 +28875,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-#416
+#422
 Applies to:
   - color-space 2.3.2 [npm] (color-space/LICENSE)
 ------------------------------------------------------------------------------
@@ -28721,7 +28906,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 For more information, please refer to <http://unlicense.org/>
 
 ------------------------------------------------------------------------------
-#417
+#423
 Applies to:
   - commander 2.20.3 [npm] (commander/LICENSE)
 ------------------------------------------------------------------------------
@@ -28750,7 +28935,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#418
+#424
 Applies to:
   - concat-stream 1.6.2 [npm] (concat-stream/LICENSE)
 ------------------------------------------------------------------------------
@@ -28781,7 +28966,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#419
+#425
 Applies to:
   - core-util-is 1.0.3 [npm] (core-util-is/LICENSE)
 ------------------------------------------------------------------------------
@@ -28807,7 +28992,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
 IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#420
+#426
 Applies to:
   - cose-base 2.2.0 [npm] (cose-base/LICENSE)
 ------------------------------------------------------------------------------
@@ -28835,7 +29020,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-#421
+#427
 Applies to:
   - country-iso-search 0.1.2 [npm] (country-iso-search/LICENSE)
 ------------------------------------------------------------------------------
@@ -28863,7 +29048,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#422
+#428
 Applies to:
   - country-iso-search 0.1.2 [npm] (country-iso-search/NOTICE)
 ------------------------------------------------------------------------------
@@ -28949,7 +29134,7 @@ attribution is not required, but is provided here as a courtesy.
   https://creativecommons.org/publicdomain/zero/1.0/
 
 ------------------------------------------------------------------------------
-#423
+#429
 Applies to:
   - css-font 1.2.0 [npm] (css-font/license.md)
   - css-font-size-keywords 1.0.0 [npm] (css-font-size-keywords/LICENSE)
@@ -28983,7 +29168,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-#424
+#430
 Applies to:
   - culori 4.0.2 [npm] (culori/LICENSE)
 ------------------------------------------------------------------------------
@@ -29011,7 +29196,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-#425
+#431
 Applies to:
   - cytoscape 3.34.0 [npm] (cytoscape/LICENSE)
 ------------------------------------------------------------------------------
@@ -29037,7 +29222,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-#426
+#432
 Applies to:
   - cytoscape-fcose 2.2.0 [npm] (cytoscape-fcose/LICENSE)
 ------------------------------------------------------------------------------
@@ -29063,7 +29248,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-#427
+#433
 Applies to:
   - cytoscape-svg 0.4.0 [npm] (cytoscape-svg/LICENSE)
 ------------------------------------------------------------------------------
@@ -29744,7 +29929,7 @@ Public License instead of this License.  But first, please read
 <http://www.gnu.org/philosophy/why-not-lgpl.html>.
 
 ------------------------------------------------------------------------------
-#428
+#434
 Applies to:
   - d 1.0.2 [npm] (d/LICENSE)
   - es6-symbol 3.1.4 [npm] (es6-symbol/LICENSE)
@@ -29768,7 +29953,7 @@ OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 PERFORMANCE OF THIS SOFTWARE.
 
 ------------------------------------------------------------------------------
-#429
+#435
 Applies to:
   - d3-array 1.2.4 [npm] (d3-array/LICENSE)
   - d3-dispatch 1.0.6 [npm] (d3-dispatch/LICENSE)
@@ -29808,7 +29993,7 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
-#430
+#436
 Applies to:
   - d3-array 2.12.1 [npm] (@plotly/d3-sankey/node_modules/d3-array/LICENSE)
 ------------------------------------------------------------------------------
@@ -29842,7 +30027,7 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
-#431
+#437
 Applies to:
   - d3-array 3.2.4 [npm] (d3-scale/node_modules/d3-array/LICENSE)
   - d3-array 3.2.4 [npm] (three-forcegraph/node_modules/d3-array/LICENSE)
@@ -29863,7 +30048,7 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 
 ------------------------------------------------------------------------------
-#432
+#438
 Applies to:
   - d3-collection 1.0.7 [npm] (d3-collection/LICENSE)
 ------------------------------------------------------------------------------
@@ -29897,7 +30082,7 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
-#433
+#439
 Applies to:
   - d3-color 3.1.0 [npm] (d3-color/LICENSE)
   - d3-time 3.1.0 [npm] (d3-scale/node_modules/d3-time/LICENSE)
@@ -29918,7 +30103,7 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 
 ------------------------------------------------------------------------------
-#434
+#440
 Applies to:
   - d3-dispatch 3.0.1 [npm] (d3-force-3d/node_modules/d3-dispatch/LICENSE)
   - d3-interpolate 3.0.1 [npm] (d3-interpolate/LICENSE)
@@ -29944,7 +30129,7 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 
 ------------------------------------------------------------------------------
-#435
+#441
 Applies to:
   - d3-format 1.4.5 [npm] (d3-format/LICENSE)
   - d3-shape 1.3.7 [npm] (d3-shape/LICENSE)
@@ -29979,7 +30164,7 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
-#436
+#442
 Applies to:
   - d3-format 3.1.2 [npm] (d3-scale/node_modules/d3-format/LICENSE)
 ------------------------------------------------------------------------------
@@ -29999,7 +30184,7 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 
 ------------------------------------------------------------------------------
-#437
+#443
 Applies to:
   - d3-geo 1.12.1 [npm] (d3-geo/LICENSE)
 ------------------------------------------------------------------------------
@@ -30054,7 +30239,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#438
+#444
 Applies to:
   - d3-geo-projection 2.9.0 [npm] (d3-geo-projection/LICENSE)
 ------------------------------------------------------------------------------
@@ -30115,7 +30300,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#439
+#445
 Applies to:
   - d3-path 1.0.9 [npm] (d3-path/LICENSE)
 ------------------------------------------------------------------------------
@@ -30149,7 +30334,7 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
-#440
+#446
 Applies to:
   - d3-scale-chromatic 3.1.0 [npm] (d3-scale-chromatic/LICENSE)
 ------------------------------------------------------------------------------
@@ -30184,7 +30369,7 @@ CONDITIONS OF ANY KIND, either express or implied. See the License for the
 specific language governing permissions and limitations under the License.
 
 ------------------------------------------------------------------------------
-#441
+#447
 Applies to:
   - d3-time-format 2.3.0 [npm] (d3-time-format/LICENSE)
 ------------------------------------------------------------------------------
@@ -30218,7 +30403,7 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
-#442
+#448
 Applies to:
   - data-bind-mapper 1.0.3 [npm] (data-bind-mapper/LICENSE)
 ------------------------------------------------------------------------------
@@ -30246,7 +30431,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-#443
+#449
 Applies to:
   - datatables.net 1.13.11 [npm] (datatables.net/License.txt)
   - datatables.net-dt 1.13.11 [npm] (datatables.net-dt/License.txt)
@@ -30278,7 +30463,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#444
+#450
 Applies to:
   - debug 2.6.9 [npm] (stream-parser/node_modules/debug/LICENSE)
   - debug 3.2.7 [npm] (debug/LICENSE)
@@ -30304,7 +30489,7 @@ WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN 
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#445
+#451
 Applies to:
   - defined 1.0.1 [npm] (defined/LICENSE)
   - font-atlas 2.1.0 [npm] (font-atlas/LICENSE.md)
@@ -30333,7 +30518,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#446
+#452
 Applies to:
   - dtype 2.0.0 [npm] (dtype/LICENSE-MIT)
 ------------------------------------------------------------------------------
@@ -30362,7 +30547,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#447
+#453
 Applies to:
   - duplexify 3.7.1 [npm] (duplexify/LICENSE)
   - end-of-stream 1.4.5 [npm] (end-of-stream/LICENSE)
@@ -30393,7 +30578,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#448
+#454
 Applies to:
   - earcut 2.2.4 [npm] (earcut/LICENSE)
 ------------------------------------------------------------------------------
@@ -30415,7 +30600,7 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 
 ------------------------------------------------------------------------------
-#449
+#455
 Applies to:
   - earcut 3.2.4 [npm] (maplibre-gl/node_modules/earcut/LICENSE)
 ------------------------------------------------------------------------------
@@ -30437,7 +30622,7 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 
 ------------------------------------------------------------------------------
-#450
+#456
 Applies to:
   - elementary-circuits-directed-graph 1.3.1 [npm] (elementary-circuits-directed-graph/LICENSE)
 ------------------------------------------------------------------------------
@@ -30465,7 +30650,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#451
+#457
 Applies to:
   - error-stack-parser-es 1.0.5 [npm] (error-stack-parser-es/LICENSE)
 ------------------------------------------------------------------------------
@@ -30494,7 +30679,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-#452
+#458
 Applies to:
   - es-errors 1.3.0 [npm] (es-errors/LICENSE)
 ------------------------------------------------------------------------------
@@ -30522,7 +30707,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-#453
+#459
 Applies to:
   - es5-ext 0.10.64 [npm] (es5-ext/LICENSE)
 ------------------------------------------------------------------------------
@@ -30544,7 +30729,7 @@ OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 PERFORMANCE OF THIS SOFTWARE.
 
 ------------------------------------------------------------------------------
-#454
+#460
 Applies to:
   - es6-iterator 2.0.3 [npm] (es6-iterator/LICENSE)
 ------------------------------------------------------------------------------
@@ -30572,7 +30757,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#455
+#461
 Applies to:
   - es6-weak-map 2.0.3 [npm] (es6-weak-map/LICENSE)
 ------------------------------------------------------------------------------
@@ -30594,7 +30779,7 @@ OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 PERFORMANCE OF THIS SOFTWARE.
 
 ------------------------------------------------------------------------------
-#456
+#462
 Applies to:
   - escodegen 2.1.0 [npm] (escodegen/LICENSE.BSD)
 ------------------------------------------------------------------------------
@@ -30622,7 +30807,7 @@ ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
-#457
+#463
 Applies to:
   - esprima 4.0.1 [npm] (esprima/LICENSE.BSD)
 ------------------------------------------------------------------------------
@@ -30650,7 +30835,7 @@ ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
-#458
+#464
 Applies to:
   - estraverse 5.3.0 [npm] (estraverse/LICENSE.BSD)
   - esutils 2.0.3 [npm] (esutils/LICENSE.BSD)
@@ -30677,7 +30862,7 @@ ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
-#459
+#465
 Applies to:
   - event-emitter 0.3.5 [npm] (event-emitter/LICENSE)
 ------------------------------------------------------------------------------
@@ -30703,7 +30888,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#460
+#466
 Applies to:
   - events 3.3.0 [npm] (events/LICENSE)
 ------------------------------------------------------------------------------
@@ -30732,7 +30917,7 @@ OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE
 USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#461
+#467
 Applies to:
   - ext 1.7.0 [npm] (ext/LICENSE)
 ------------------------------------------------------------------------------
@@ -30754,7 +30939,7 @@ OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 PERFORMANCE OF THIS SOFTWARE.
 
 ------------------------------------------------------------------------------
-#462
+#468
 Applies to:
   - falafel 2.2.5 [npm] (falafel/LICENSE)
   - resolve 1.22.12 [npm] (resolve/LICENSE)
@@ -30783,7 +30968,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-#463
+#469
 Applies to:
   - fast-isnumeric 1.1.4 [npm] (fast-isnumeric/LICENSE)
   - is-string-blank 1.0.1 [npm] (is-string-blank/LICENSE)
@@ -30812,7 +30997,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-#464
+#470
 Applies to:
   - flatten-vertex-data 1.0.2 [npm] (flatten-vertex-data/LICENSE.md)
 ------------------------------------------------------------------------------
@@ -30839,7 +31024,7 @@ OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
 OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#465
+#471
 Applies to:
   - float-tooltip 1.7.5 [npm] (float-tooltip/LICENSE)
 ------------------------------------------------------------------------------
@@ -30867,7 +31052,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-#466
+#472
 Applies to:
   - foundation-datepicker 1.5.6 [npm] (foundation-datepicker/LICENSE)
 ------------------------------------------------------------------------------
@@ -31075,7 +31260,7 @@ Applies to:
    limitations under the License.
 
 ------------------------------------------------------------------------------
-#467
+#473
 Applies to:
   - foundation-sites 6.9.0 [npm] (foundation-sites/LICENSE)
 ------------------------------------------------------------------------------
@@ -31104,7 +31289,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#468
+#474
 Applies to:
   - from2 2.3.0 [npm] (from2/LICENSE.md)
   - glsl-resolve 0.0.1 [npm] (glsl-resolve/LICENSE.md)
@@ -31134,7 +31319,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#469
+#475
 Applies to:
   - function-bind 1.1.2 [npm] (function-bind/LICENSE)
 ------------------------------------------------------------------------------
@@ -31160,7 +31345,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#470
+#476
 Applies to:
   - get-canvas-context 1.0.2 [npm] (get-canvas-context/LICENSE.md)
   - glsl-token-inject-block 1.1.0 [npm] (glsl-token-inject-block/LICENSE.md)
@@ -31188,7 +31373,7 @@ OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
 OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#471
+#477
 Applies to:
   - gl-mat4 1.2.0 [npm] (gl-mat4/LICENSE.md)
 ------------------------------------------------------------------------------
@@ -31214,7 +31399,7 @@ freely, subject to the following restrictions:
  3. This notice may not be removed or altered from any source distribution.
 
 ------------------------------------------------------------------------------
-#472
+#478
 Applies to:
   - gl-matrix 3.4.4 [npm] (gl-matrix/LICENSE.md)
 ------------------------------------------------------------------------------
@@ -31240,7 +31425,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#473
+#479
 Applies to:
   - gl-text 1.4.0 [npm] (gl-text/license.md)
   - regl-splom 1.0.14 [npm] (regl-splom/license.md)
@@ -31269,7 +31454,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-#474
+#480
 Applies to:
   - glsl-inject-defines 1.0.3 [npm] (glsl-inject-defines/LICENSE.md)
   - glsl-token-assignments 2.0.2 [npm] (glsl-token-assignments/LICENSE.md)
@@ -31296,7 +31481,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#475
+#481
 Applies to:
   - glsl-token-whitespace-trim 1.0.0 [npm] (glsl-token-whitespace-trim/LICENSE.md)
 ------------------------------------------------------------------------------
@@ -31323,7 +31508,7 @@ OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
 OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#476
+#482
 Applies to:
   - glsl-tokenizer 2.1.5 [npm] (glsl-tokenizer/LICENSE.md)
 ------------------------------------------------------------------------------
@@ -31340,7 +31525,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#477
+#483
 Applies to:
   - glslify 7.1.1 [npm] (glslify/LICENSE.md)
 ------------------------------------------------------------------------------
@@ -31372,7 +31557,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
 IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#478
+#484
 Applies to:
   - graceful-fs 4.2.11 [npm] (graceful-fs/LICENSE)
 ------------------------------------------------------------------------------
@@ -31394,7 +31579,7 @@ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
 IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 ------------------------------------------------------------------------------
-#479
+#485
 Applies to:
   - graphology 0.26.0 [npm] (graphology/LICENSE.txt)
 ------------------------------------------------------------------------------
@@ -31422,7 +31607,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#480
+#486
 Applies to:
   - graphology-utils 2.5.2 [npm] (graphology-utils/LICENSE.txt)
 ------------------------------------------------------------------------------
@@ -31450,7 +31635,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#481
+#487
 Applies to:
   - hasown 2.0.2 [npm] (hasown/LICENSE)
 ------------------------------------------------------------------------------
@@ -31478,7 +31663,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-#482
+#488
 Applies to:
   - htmx.org 1.9.12 [npm] (htmx.org/LICENSE)
 ------------------------------------------------------------------------------
@@ -31498,7 +31683,7 @@ AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT
 OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 ------------------------------------------------------------------------------
-#483
+#489
 Applies to:
   - iconv-lite 0.4.24 [npm] (needle/node_modules/iconv-lite/LICENSE)
 ------------------------------------------------------------------------------
@@ -31525,7 +31710,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#484
+#490
 Applies to:
   - immutable 5.1.8 [npm] (immutable/LICENSE)
 ------------------------------------------------------------------------------
@@ -31553,7 +31738,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-#485
+#491
 Applies to:
   - inherits 2.0.4 [npm] (inherits/LICENSE)
 ------------------------------------------------------------------------------
@@ -31575,7 +31760,7 @@ OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 PERFORMANCE OF THIS SOFTWARE.
 
 ------------------------------------------------------------------------------
-#486
+#492
 Applies to:
   - internmap 1.0.1 [npm] (@plotly/d3-sankey/node_modules/internmap/LICENSE)
   - internmap 2.0.3 [npm] (internmap/LICENSE)
@@ -31596,7 +31781,7 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 
 ------------------------------------------------------------------------------
-#487
+#493
 Applies to:
   - is-browser 2.1.0 [npm] (is-browser/LICENSE)
 ------------------------------------------------------------------------------
@@ -31622,7 +31807,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#488
+#494
 Applies to:
   - is-core-module 2.16.1 [npm] (is-core-module/LICENSE)
 ------------------------------------------------------------------------------
@@ -31649,7 +31834,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#489
+#495
 Applies to:
   - is-finite 1.1.0 [npm] (is-finite/license)
 ------------------------------------------------------------------------------
@@ -31665,7 +31850,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#490
+#496
 Applies to:
   - is-firefox 1.0.3 [npm] (is-firefox/license)
 ------------------------------------------------------------------------------
@@ -31693,7 +31878,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#491
+#497
 Applies to:
   - is-mobile 5.0.0 [npm] (licenses/overrides/npm/is-mobile.txt)
 ------------------------------------------------------------------------------
@@ -31708,7 +31893,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#492
+#498
 Applies to:
   - isarray 0.0.1 [npm] (licenses/overrides/npm/isarray.txt)
   - isarray 1.0.0 [npm] (licenses/overrides/npm/isarray.txt)
@@ -31738,7 +31923,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-#493
+#499
 Applies to:
   - jquery 3.7.1 [npm] (jquery/AUTHORS.txt)
 ------------------------------------------------------------------------------
@@ -32116,7 +32301,7 @@ Gabriela Gutierrez <gabigutierrez@google.com>
 Dimitri Papadopoulos Orfanos <3234522+DimitriPapadopoulos@users.noreply.github.com>
 
 ------------------------------------------------------------------------------
-#494
+#500
 Applies to:
   - jquery-circle-progress 1.2.2 [npm] (jquery-circle-progress/LICENSE)
 ------------------------------------------------------------------------------
@@ -32144,7 +32329,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-#495
+#501
 Applies to:
   - jquery-plugin 0.0.0-ignored [npm] (jquery-plugin/LICENSE-GPL-2.0)
 ------------------------------------------------------------------------------
@@ -32429,7 +32614,7 @@ PROGRAMS), EVEN IF SUCH HOLDER OR OTHER PARTY HAS BEEN ADVISED OF THE
 POSSIBILITY OF SUCH DAMAGES.
 
 ------------------------------------------------------------------------------
-#496
+#502
 Applies to:
   - jquery-plugin 0.0.0-ignored [npm] (jquery-plugin/LICENSE-MIT)
 ------------------------------------------------------------------------------
@@ -32458,7 +32643,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#497
+#503
 Applies to:
   - jquery.cookie 1.4.1 [npm] (licenses/overrides/npm/jquery.cookie.txt)
 ------------------------------------------------------------------------------
@@ -32485,7 +32670,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#498
+#504
 Applies to:
   - jqueryui 1.11.1 [npm] (licenses/overrides/npm/jqueryui.txt)
   - jQuery UI 'Flick' theme 1.11.0 [bundled] (licenses/texts/jquery-ui-1.11.txt)
@@ -32538,7 +32723,7 @@ own licenses; we recommend you read them, as their terms may differ from
 the terms above.
 
 ------------------------------------------------------------------------------
-#499
+#505
 Applies to:
   - json-stringify-pretty-compact 4.0.0 [npm] (json-stringify-pretty-compact/LICENSE)
 ------------------------------------------------------------------------------
@@ -32566,7 +32751,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#500
+#506
 Applies to:
   - json-stringify-safe 5.0.1 [npm] (json-stringify-safe/LICENSE)
   - once 1.3.3 [npm] (map-limit/node_modules/once/LICENSE)
@@ -32591,7 +32776,7 @@ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
 IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 ------------------------------------------------------------------------------
-#501
+#507
 Applies to:
   - kdbush 4.1.0 [npm] (kdbush/LICENSE)
 ------------------------------------------------------------------------------
@@ -32613,7 +32798,7 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 
 ------------------------------------------------------------------------------
-#502
+#508
 Applies to:
   - layout-base 2.0.1 [npm] (layout-base/LICENSE)
 ------------------------------------------------------------------------------
@@ -32641,7 +32826,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-#503
+#509
 Applies to:
   - lodash-es 4.18.1 [npm] (lodash-es/LICENSE)
   - lodash.merge 4.6.2 [npm] (lodash.merge/LICENSE)
@@ -32696,7 +32881,7 @@ licenses; we recommend you read them, as their terms may differ from the
 terms above.
 
 ------------------------------------------------------------------------------
-#504
+#510
 Applies to:
   - lru-cache 2.2.4 [npm] (lru-cache/AUTHORS)
 ------------------------------------------------------------------------------
@@ -32711,7 +32896,7 @@ Marco Rogers <marco.rogers@gmail.com>
 Jesse Dailey <jesse.dailey@gmail.com>
 
 ------------------------------------------------------------------------------
-#505
+#511
 Applies to:
   - lru-cache 2.2.4 [npm] (lru-cache/LICENSE)
 ------------------------------------------------------------------------------
@@ -32741,7 +32926,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#506
+#512
 Applies to:
   - maplibre-gl 6.11.2 [npm] (maplibre-gl/LICENSE.txt)
 ------------------------------------------------------------------------------
@@ -32864,7 +33049,7 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
-#507
+#513
 Applies to:
   - mitt 3.0.1 [npm] (mitt/LICENSE)
 ------------------------------------------------------------------------------
@@ -32892,7 +33077,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-#508
+#514
 Applies to:
   - ms 2.0.0 [npm] (stream-parser/node_modules/ms/license.md)
 ------------------------------------------------------------------------------
@@ -32920,7 +33105,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-#509
+#515
 Applies to:
   - ms 2.1.3 [npm] (ms/license.md)
 ------------------------------------------------------------------------------
@@ -32948,7 +33133,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-#510
+#516
 Applies to:
   - murmurhash-js 1.0.0 [npm] (licenses/overrides/npm/murmurhash-js.txt)
 ------------------------------------------------------------------------------
@@ -32962,7 +33147,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#511
+#517
 Applies to:
   - nanoid 3.3.18 [npm] (rrweb-snapshot/node_modules/nanoid/LICENSE)
 ------------------------------------------------------------------------------
@@ -32989,7 +33174,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#512
+#518
 Applies to:
   - needle 2.9.1 [npm] (needle/license.txt)
 ------------------------------------------------------------------------------
@@ -33015,7 +33200,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#513
+#519
 Applies to:
   - next-tick 1.1.0 [npm] (next-tick/LICENSE)
 ------------------------------------------------------------------------------
@@ -33037,7 +33222,7 @@ OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 PERFORMANCE OF THIS SOFTWARE.
 
 ------------------------------------------------------------------------------
-#514
+#520
 Applies to:
   - ngraph.events 1.4.0 [npm] (ngraph.events/LICENSE)
 ------------------------------------------------------------------------------
@@ -33071,7 +33256,7 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
-#515
+#521
 Applies to:
   - ngraph.forcelayout 3.3.1 [npm] (ngraph.forcelayout/LICENSE)
 ------------------------------------------------------------------------------
@@ -33105,7 +33290,7 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
-#516
+#522
 Applies to:
   - ngraph.graph 20.1.2 [npm] (ngraph.graph/LICENSE)
 ------------------------------------------------------------------------------
@@ -33139,7 +33324,7 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
-#517
+#523
 Applies to:
   - ngraph.merge 1.0.0 [npm] (ngraph.merge/LICENSE)
 ------------------------------------------------------------------------------
@@ -33167,7 +33352,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-#518
+#524
 Applies to:
   - ngraph.random 1.2.0 [npm] (ngraph.random/LICENSE)
 ------------------------------------------------------------------------------
@@ -33201,7 +33386,7 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
-#519
+#525
 Applies to:
   - normalize-svg-path 1.1.0 [npm] (normalize-svg-path/license.md)
 ------------------------------------------------------------------------------
@@ -33232,7 +33417,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#520
+#526
 Applies to:
   - parenthesis 3.1.8 [npm] (parenthesis/LICENSE)
 ------------------------------------------------------------------------------
@@ -33247,7 +33432,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#521
+#527
 Applies to:
   - parse-svg-path 0.1.2 [npm] (parse-svg-path/License)
   - parse-svg-path 0.2.0 [npm] (plotly.js/node_modules/parse-svg-path/LICENSE)
@@ -33277,7 +33462,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#522
+#528
 Applies to:
   - path-parse 1.0.7 [npm] (path-parse/LICENSE)
 ------------------------------------------------------------------------------
@@ -33305,7 +33490,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-#523
+#529
 Applies to:
   - pbf 5.1.2 [npm] (pbf/LICENSE)
 ------------------------------------------------------------------------------
@@ -33339,7 +33524,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
-#524
+#530
 Applies to:
   - performance-now 2.1.0 [npm] (performance-now/license.txt)
 ------------------------------------------------------------------------------
@@ -33353,7 +33538,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#525
+#531
 Applies to:
   - picocolors 1.1.1 [npm] (picocolors/LICENSE)
 ------------------------------------------------------------------------------
@@ -33375,7 +33560,7 @@ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 ------------------------------------------------------------------------------
-#526
+#532
 Applies to:
   - picomatch 2.3.2 [npm] (picomatch/LICENSE)
 ------------------------------------------------------------------------------
@@ -33403,7 +33588,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#527
+#533
 Applies to:
   - plotly.js 4.1.2 [npm] (plotly.js/LICENSE)
 ------------------------------------------------------------------------------
@@ -33431,7 +33616,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#528
+#534
 Applies to:
   - point-in-polygon 1.1.0 [npm] (point-in-polygon/LICENSE)
 ------------------------------------------------------------------------------
@@ -33459,7 +33644,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-#529
+#535
 Applies to:
   - polished 4.3.1 [npm] (polished/LICENSE.md)
 ------------------------------------------------------------------------------
@@ -33487,7 +33672,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-#530
+#536
 Applies to:
   - polybooljs 1.2.2 [npm] (polybooljs/LICENSE)
 ------------------------------------------------------------------------------
@@ -33515,7 +33700,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-#531
+#537
 Applies to:
   - postcss 8.5.25 [npm] (rrweb-snapshot/node_modules/postcss/LICENSE)
 ------------------------------------------------------------------------------
@@ -33542,7 +33727,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#532
+#538
 Applies to:
   - potpack 2.1.0 [npm] (potpack/LICENSE)
 ------------------------------------------------------------------------------
@@ -33564,7 +33749,7 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 
 ------------------------------------------------------------------------------
-#533
+#539
 Applies to:
   - preact 10.29.2 [npm] (preact/LICENSE)
 ------------------------------------------------------------------------------
@@ -33592,7 +33777,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-#534
+#540
 Applies to:
   - probe-image-size 7.4.0 [npm] (probe-image-size/LICENSE)
 ------------------------------------------------------------------------------
@@ -33621,7 +33806,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#535
+#541
 Applies to:
   - process-nextick-args 2.0.1 [npm] (process-nextick-args/license.md)
 ------------------------------------------------------------------------------
@@ -33647,7 +33832,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.**
 
 ------------------------------------------------------------------------------
-#536
+#542
 Applies to:
   - quickselect 3.0.0 [npm] (quickselect/LICENSE)
 ------------------------------------------------------------------------------
@@ -33669,7 +33854,7 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 
 ------------------------------------------------------------------------------
-#537
+#543
 Applies to:
   - raf 3.4.1 [npm] (raf/LICENSE)
 ------------------------------------------------------------------------------
@@ -33683,7 +33868,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#538
+#544
 Applies to:
   - readable-stream 1.0.34 [npm] (glsl-tokenizer/node_modules/readable-stream/LICENSE)
 ------------------------------------------------------------------------------
@@ -33708,7 +33893,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
 IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#539
+#545
 Applies to:
   - readable-stream 2.3.8 [npm] (readable-stream/LICENSE)
   - string_decoder 1.1.1 [npm] (readable-stream/node_modules/string_decoder/LICENSE)
@@ -33763,7 +33948,7 @@ IN THE SOFTWARE.
 """
 
 ------------------------------------------------------------------------------
-#540
+#546
 Applies to:
   - readdirp 4.1.2 [npm] (readdirp/LICENSE)
 ------------------------------------------------------------------------------
@@ -33791,7 +33976,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-#541
+#547
 Applies to:
   - request-ip 3.3.0 [npm] (request-ip/LICENSE.md)
 ------------------------------------------------------------------------------
@@ -33818,7 +34003,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#542
+#548
 Applies to:
   - require-from-string 2.0.2 [npm] (require-from-string/license)
 ------------------------------------------------------------------------------
@@ -33846,7 +34031,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#543
+#549
 Applies to:
   - rollbar 4.0.0 [npm] (rollbar/LICENSE)
 ------------------------------------------------------------------------------
@@ -33875,7 +34060,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#544
+#550
 Applies to:
   - safe-buffer 5.1.2 [npm] (safe-buffer/LICENSE)
   - safe-buffer 5.2.1 [npm] (bl/node_modules/safe-buffer/LICENSE)
@@ -33904,7 +34089,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#545
+#551
 Applies to:
   - safer-buffer 2.1.2 [npm] (safer-buffer/LICENSE)
 ------------------------------------------------------------------------------
@@ -33932,7 +34117,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-#546
+#552
 Applies to:
   - sass 1.99.0 [npm] (sass/LICENSE)
 ------------------------------------------------------------------------------
@@ -35659,7 +35844,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-#547
+#553
 Applies to:
   - sax 1.6.0 [npm] (sax/LICENSE.md)
 ------------------------------------------------------------------------------
@@ -35721,7 +35906,7 @@ will be liable to anyone for any damages related to this
 software or this license, under any kind of legal claim.***
 
 ------------------------------------------------------------------------------
-#548
+#554
 Applies to:
   - select2-foundation-theme 0.2.0 [npm] (licenses/overrides/npm/select2-foundation-theme.txt)
 ------------------------------------------------------------------------------
@@ -35748,7 +35933,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#549
+#555
 Applies to:
   - sigma 3.0.2 [npm] (sigma/LICENSE.txt)
 ------------------------------------------------------------------------------
@@ -35767,7 +35952,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OU
 IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#550
+#556
 Applies to:
   - source-map 0.5.7 [npm] (source-map/LICENSE)
   - source-map-js 1.2.2 [npm] (source-map-js/LICENSE)
@@ -35802,7 +35987,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
-#551
+#557
 Applies to:
   - stack-trace 0.0.9 [npm] (stack-trace/License)
 ------------------------------------------------------------------------------
@@ -35828,7 +36013,7 @@ Copyright (c) 2011 Felix Geisendörfer (felix@debuggable.com)
  THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#552
+#558
 Applies to:
   - static-eval 2.1.1 [npm] (static-eval/LICENSE)
 ------------------------------------------------------------------------------
@@ -35855,7 +36040,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#553
+#559
 Applies to:
   - stream-parser 0.3.1 [npm] (stream-parser/LICENSE)
 ------------------------------------------------------------------------------
@@ -35886,7 +36071,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#554
+#560
 Applies to:
   - stream-shift 1.0.3 [npm] (stream-shift/LICENSE)
 ------------------------------------------------------------------------------
@@ -35914,7 +36099,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#555
+#561
 Applies to:
   - string-split-by 1.0.0 [npm] (licenses/overrides/npm/string-split-by.txt)
 ------------------------------------------------------------------------------
@@ -35942,7 +36127,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#556
+#562
 Applies to:
   - supports-preserve-symlinks-flag 1.0.0 [npm] (supports-preserve-symlinks-flag/LICENSE)
 ------------------------------------------------------------------------------
@@ -35970,7 +36155,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-#557
+#563
 Applies to:
   - svg-arc-to-cubic-bezier 3.2.0 [npm] (svg-arc-to-cubic-bezier/LICENSE.md)
 ------------------------------------------------------------------------------
@@ -35993,7 +36178,7 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 
 ------------------------------------------------------------------------------
-#558
+#564
 Applies to:
   - svg-path-sdf 2.0.0 [npm] (svg-path-sdf/LICENSE)
 ------------------------------------------------------------------------------
@@ -36007,7 +36192,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#559
+#565
 Applies to:
   - three 0.184.0 [npm] (three/LICENSE)
 ------------------------------------------------------------------------------
@@ -36035,7 +36220,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#560
+#566
 Applies to:
   - three-render-objects 1.42.0 [npm] (three-render-objects/LICENSE)
   - three-spritetext 1.10.0 [npm] (three-spritetext/LICENSE)
@@ -36064,7 +36249,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-#561
+#567
 Applies to:
   - through2 0.6.5 [npm] (glsl-tokenizer/node_modules/through2/LICENSE)
 ------------------------------------------------------------------------------
@@ -36110,7 +36295,7 @@ programs and associated documentation files created by the
 Original Author, when distributed with the Software.
 
 ------------------------------------------------------------------------------
-#562
+#568
 Applies to:
   - through2 2.0.5 [npm] (through2/LICENSE.md)
 ------------------------------------------------------------------------------
@@ -36126,7 +36311,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#563
+#569
 Applies to:
   - tinycolor2 1.6.0 [npm] (tinycolor2/LICENSE)
 ------------------------------------------------------------------------------
@@ -36153,7 +36338,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#564
+#570
 Applies to:
   - tinyqueue 3.0.0 [npm] (tinyqueue/LICENSE)
 ------------------------------------------------------------------------------
@@ -36175,7 +36360,7 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 
 ------------------------------------------------------------------------------
-#565
+#571
 Applies to:
   - to-px 1.1.0 [npm] (to-px/LICENSE)
 ------------------------------------------------------------------------------
@@ -36203,7 +36388,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#566
+#572
 Applies to:
   - topojson-client 3.1.0 [npm] (topojson-client/LICENSE)
 ------------------------------------------------------------------------------
@@ -36223,7 +36408,7 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 
 ------------------------------------------------------------------------------
-#567
+#573
 Applies to:
   - tslib 2.8.1 [npm] (tslib/LICENSE.txt)
 ------------------------------------------------------------------------------
@@ -36242,7 +36427,7 @@ OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 PERFORMANCE OF THIS SOFTWARE.
 
 ------------------------------------------------------------------------------
-#568
+#574
 Applies to:
   - type 2.7.3 [npm] (type/LICENSE)
 ------------------------------------------------------------------------------
@@ -36264,7 +36449,7 @@ OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 PERFORMANCE OF THIS SOFTWARE.
 
 ------------------------------------------------------------------------------
-#569
+#575
 Applies to:
   - typedarray 0.0.6 [npm] (typedarray/LICENSE)
 ------------------------------------------------------------------------------
@@ -36306,7 +36491,7 @@ Applies to:
 //  * Allows typed_array.get/set() as alias for subscripts (typed_array[])
 
 ------------------------------------------------------------------------------
-#570
+#576
 Applies to:
   - unquote 1.1.1 [npm] (unquote/LICENSE)
 ------------------------------------------------------------------------------
@@ -36337,7 +36522,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#571
+#577
 Applies to:
   - util-deprecate 1.0.2 [npm] (util-deprecate/LICENSE)
 ------------------------------------------------------------------------------
@@ -36368,7 +36553,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#572
+#578
 Applies to:
   - weak-map 1.0.8 [npm] (licenses/overrides/npm/weak-map.txt)
 ------------------------------------------------------------------------------
@@ -36591,7 +36776,215 @@ limitations under the License.
    limitations under the License.
 
 ------------------------------------------------------------------------------
-#573
+#579
+Applies to:
+  - web-vitals 6.2.3 [npm] (web-vitals/LICENSE)
+------------------------------------------------------------------------------
+
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright 2020 Google LLC
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       https://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+
+------------------------------------------------------------------------------
+#580
 Applies to:
   - what-input 5.2.12 [npm] (what-input/LICENSE)
 ------------------------------------------------------------------------------
@@ -36619,7 +37012,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-#574
+#581
 Applies to:
   - world-calendars 1.0.4 [npm] (world-calendars/LICENSE)
 ------------------------------------------------------------------------------
@@ -36647,7 +37040,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-#575
+#582
 Applies to:
   - xtend 2.2.0 [npm] (glsl-resolve/node_modules/xtend/LICENCE)
 ------------------------------------------------------------------------------
@@ -36673,7 +37066,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#576
+#583
 Applies to:
   - xtend 4.0.2 [npm] (xtend/LICENSE)
 ------------------------------------------------------------------------------
@@ -36700,7 +37093,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#577
+#584
 Applies to:
   - Icons from The Noun Project [bundled] (licenses/texts/noun-project-icons.txt)
 ------------------------------------------------------------------------------
@@ -36712,7 +37105,7 @@ royalty-free icons and are not covered by the MIT License of BPP.
 thenounproject.com jako royalty-free i nie obejmuje ich licencja MIT projektu.)
 
 ------------------------------------------------------------------------------
-#578
+#585
 Applies to:
   - Inter (font) 4.001 [bundled] (licenses/texts/font-inter.txt)
 ------------------------------------------------------------------------------
@@ -36720,7 +37113,7 @@ Applies to:
 Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
 
 ------------------------------------------------------------------------------
-#579
+#586
 Applies to:
   - Inter (font) 4.001 [bundled] (licenses/texts/OFL-1.1.txt)
   - Lato (font) 1.104 [bundled] (licenses/texts/OFL-1.1.txt)
@@ -36817,7 +37210,7 @@ OTHERWISE, ARISING FROM, OUT OF THE USE OR INABILITY TO USE THE FONT
 SOFTWARE OR FROM OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ------------------------------------------------------------------------------
-#580
+#587
 Applies to:
   - jQuery Keypad (kbw-keypad) 2.1.0 [bundled] (licenses/texts/kbw-keypad.txt)
 ------------------------------------------------------------------------------
@@ -36854,7 +37247,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-#581
+#588
 Applies to:
   - Lato (font) 1.104 [bundled] (licenses/texts/font-lato.txt)
 ------------------------------------------------------------------------------
@@ -36863,7 +37256,7 @@ Copyright (c) 2010-2011 by tyPoland Lukasz Dziedzic with Reserved Font Name "Lat
 Licensed under the SIL Open Font License, Version 1.1.
 
 ------------------------------------------------------------------------------
-#582
+#589
 Applies to:
   - Open Sans (font) 3.003 [bundled] (licenses/texts/font-open-sans.txt)
 ------------------------------------------------------------------------------
@@ -36871,7 +37264,7 @@ Applies to:
 Copyright 2020 The Open Sans Project Authors (https://github.com/googlefonts/opensans)
 
 ------------------------------------------------------------------------------
-#583
+#590
 Applies to:
   - pandoc 3.5 [bundled] (licenses/texts/pandoc-COPYRIGHT.txt)
 ------------------------------------------------------------------------------
@@ -37077,7 +37470,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-#584
+#591
 Applies to:
   - pandoc 3.5 [bundled] (licenses/texts/GPL-2.0.txt)
 ------------------------------------------------------------------------------
@@ -37445,7 +37838,7 @@ License](https://www.gnu.org/licenses/lgpl.html) instead of this
 License.
 
 ------------------------------------------------------------------------------
-#585
+#592
 Applies to:
   - Roboto (font) 3.015 [bundled] (licenses/texts/font-roboto.txt)
 ------------------------------------------------------------------------------
@@ -37453,7 +37846,7 @@ Applies to:
 Copyright 2011 The Roboto Project Authors (https://github.com/googlefonts/roboto-classic)
 
 ------------------------------------------------------------------------------
-#586
+#593
 Applies to:
   - Simple JavaScript Inheritance (JQClass) [bundled] (licenses/texts/simple-javascript-inheritance.txt)
 ------------------------------------------------------------------------------
@@ -37484,7 +37877,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-#587
+#594
 Applies to:
   - Source Sans 3 (font, used as 'Source Sans Pro') 3.052 [bundled] (licenses/texts/font-source-sans.txt)
 ------------------------------------------------------------------------------
