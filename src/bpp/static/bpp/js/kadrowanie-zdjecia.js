@@ -82,6 +82,27 @@ export function obroc(kadr, szerokosc, wysokosc) {
     };
 }
 
+// Kadr zapisany w bazie („x,y,bok,obrot”); pusty lub niepasujący do zdjęcia
+// → kadr centralny.
+export function odczytajKadr(tekst, szerokosc, wysokosc) {
+    const [x, y, bok, obrot] = (tekst || "").split(",").map(Number);
+    const { max } = zakresBoku(szerokosc, wysokosc);
+    if (!(bok > 0) || ![0, 90, 180, 270].includes(obrot)) {
+        return kadrCentralny(szerokosc, wysokosc);
+    }
+    return dosun(
+        { x: x || 0, y: y || 0, bok: Math.min(bok, max), obrot },
+        szerokosc,
+        wysokosc,
+    );
+}
+
+// Odwrotność bokZeSuwaka (do ustawienia suwaka przy odczytanym kadrze).
+export function suwakZBoku(bok, { min, max }) {
+    if (max <= min) return 0;
+    return ogranicz((100 * Math.log(bok / max)) / Math.log(min / max), 0, 100);
+}
+
 export function zapiszKadr(kadr, szerokosc, wysokosc) {
     const [w, h] = wymiaryPoObrocie(szerokosc, wysokosc, kadr.obrot);
     const bok = Math.round(kadr.bok);
@@ -130,6 +151,11 @@ export function inicjujKadrowanie(kontener) {
     let obraz = null;
     let kadr = null;
     let adres = null;
+    // Edytujemy zdjęcie zapisane na serwerze, a nie świeżo wybrany plik.
+    let zapisane = false;
+    const przyciskZapisane = document.querySelector(
+        `[data-kadrowanie-zapisane="${pole.id}"]`,
+    );
 
     const wymiary = () => [obraz.naturalWidth, obraz.naturalHeight];
 
@@ -140,11 +166,17 @@ export function inicjujKadrowanie(kontener) {
         if (obecne) obecne.hidden = Boolean(nowy);
     }
 
+    // Ukryte pole nie zgłasza zmian samo — a strona pilnuje niezapisanych.
+    function oznaczZmiane() {
+        ukryte.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+
     function ustaw(nowy) {
         kadr = nowy;
         ukryte.value = zapiszKadr(kadr, ...wymiary());
         rysuj(scena, obraz, kadr);
         pokazPodglad(kadr);
+        oznaczZmiane();
     }
 
     function pokazKomunikat(tresc, moznaRecznie) {
@@ -152,21 +184,26 @@ export function inicjujKadrowanie(kontener) {
         recznie.hidden = !moznaRecznie;
         komunikat.hidden = false;
         edytor.hidden = true;
-        ukryte.value = "";
-        // Bez ręcznego kadru serwer przytnie zdjęcie do środka.
-        pokazPodglad(obraz ? kadrCentralny(...wymiary()) : null);
+        const centralny = obraz ? kadrCentralny(...wymiary()) : null;
+        // Bez kadru serwer przytnie nowy plik do środka. Dla zapisanego zdjęcia
+        // puste pole znaczy „bez zmian”, więc wysyłamy kadr centralny wprost.
+        ukryte.value =
+            zapisane && centralny ? zapiszKadr(centralny, ...wymiary()) : "";
+        pokazPodglad(centralny);
     }
 
-    function pokazEdytor() {
+    function pokazEdytor(poczatkowy = null) {
         komunikat.hidden = true;
         edytor.hidden = false;
-        zoom.value = "0";
-        ustaw(kadrCentralny(...wymiary()));
+        const start = poczatkowy || kadrCentralny(...wymiary());
+        zoom.value = String(suwakZBoku(start.bok, zakresBoku(...wymiary())));
+        ustaw(start);
     }
 
     function wyczysc() {
         obraz = null;
         kadr = null;
+        zapisane = false;
         ukryte.value = "";
         edytor.hidden = true;
         komunikat.hidden = true;
@@ -199,6 +236,31 @@ export function inicjujKadrowanie(kontener) {
         nowy.src = moj;
     }
 
+    // Oryginał (albo, gdy go nie ma, zapisany kwadrat) z serwera.
+    function wczytajZapisane() {
+        pole.value = "";
+        wyczysc();
+        const moj = przyciskZapisane.dataset.adres;
+        adres = moj;
+        const nowy = new Image();
+        nowy.onload = () => {
+            if (adres !== moj) return;
+            obraz = nowy;
+            zapisane = true;
+            pokazEdytor(
+                odczytajKadr(przyciskZapisane.dataset.kadrZapisany, ...wymiary()),
+            );
+        };
+        nowy.onerror = () => {
+            if (adres !== moj) return;
+            pokazKomunikat(
+                "Nie udało się wczytać zapisanego zdjęcia. Wgraj plik ponownie.",
+                false,
+            );
+        };
+        nowy.src = moj;
+    }
+
     function przesun(dx, dy) {
         if (!kadr) return;
         ustaw(
@@ -220,6 +282,15 @@ export function inicjujKadrowanie(kontener) {
     }
 
     pole.addEventListener("change", wczytaj);
+    if (przyciskZapisane) {
+        przyciskZapisane.hidden = false;
+        przyciskZapisane.addEventListener("click", wczytajZapisane);
+    }
+    znajdz("anuluj")?.addEventListener("click", () => {
+        pole.value = "";
+        wyczysc();
+        (przyciskZapisane || pole).focus();
+    });
     zoom.addEventListener("input", () => powieksz(Number(zoom.value)));
     kontener.querySelectorAll("[data-ruch]").forEach((przycisk) => {
         przycisk.addEventListener("click", () => krok(przycisk.dataset.ruch));

@@ -22,7 +22,7 @@ from bpp.wersjonowanie import zapewnij_wersje_poczatkowa
 
 from ..util.edytor_biogramu import BiogramAdminField, BiogramFormMixin
 from ..util.identyfikatory import IdentyfikatoryProfiliFormMixin
-from ..util.kadrowanie import ZdjecieAutoraField
+from ..util.kadrowanie import ZdjecieAutoraField, ZdjecieAutoraFormMixin
 from .autor import WybranaPublikacjaAutoraInline
 from .core import BaseBppAdminMixin
 from .filters import JednostkaFilter
@@ -58,6 +58,7 @@ class ZdjecieFilter(UzupelnioneFilter):
 
 
 class ProfilAutoraForm(
+    ZdjecieAutoraFormMixin,
     BiogramFormMixin,
     IdentyfikatoryProfiliFormMixin,
     forms.ModelForm,

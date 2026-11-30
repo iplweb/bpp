@@ -71,8 +71,15 @@ pojawia się edytor kadru — to, co widać w ramce, będzie Twoim zdjęciem:
 
 Wybór kadru jest **opcjonalny**: edytor zaczyna od środka zdjęcia, a przycisk
 **„Kadruj automatycznie”** wyłącza ręczny wybór. Zmiany
-zapisuje dopiero przycisk **„Zapisz zdjęcie”**. Oryginalny plik nie jest przechowywany — aby później
-zmienić kadr, wgraj zdjęcie jeszcze raz.
+zapisuje dopiero przycisk **„Zapisz zdjęcie”**. 
+
+Kadr można poprawić **w każdej chwili, bez ponownego wgrywania pliku** —
+przyciskiem **„Popraw kadr zapisanego zdjęcia”**. System przechowuje w tym celu
+oryginał (zmniejszony do 2000 pikseli, bez danych o miejscu wykonania
+zdjęcia). Nie jest on publiczny: widzisz go Ty i redaktorzy, którzy mogą
+edytować Twój profil. Oryginał znika po zaznaczeniu „Wyczyść” albo wgraniu
+innego zdjęcia. Dla zdjęć wgranych w starszych wersjach BPP oryginału nie ma —
+kadr można wtedy tylko zawęzić.
 
 Na stronie autora zdjęcie można kliknąć, aby je powiększyć.
 
