@@ -82,10 +82,10 @@ Zasady:
 
 - **zdjęcie** (do 5 MB) jest kwadratowe: po wybraniu pliku można je przesunąć,
   powiększyć i obrócić w ramce, a bez tego jest przycinane do środka. System
-  skaluje je i zapisuje w formacie WebP. Przycisk **„Wykadruj obecne
-  zdjęcie”** otwiera edytor kadru dla zdjęcia już zapisanego. Oryginalny plik
-  nie jest przechowywany, więc kadr można wtedy tylko zawęzić, a ciasny kadr
-  będzie mniej ostry niż zrobiony ze świeżo wgranego pliku,
+  skaluje je i zapisuje w formacie WebP. Przycisk **„Popraw kadr
+  zapisanego zdjęcia”** otwiera edytor z przechowywanym oryginałem (niepubliczny,
+  do 2000 pikseli, bez metadanych). Zdjęcia wgrane w starszych wersjach BPP nie
+  mają oryginału — kadr można wtedy tylko zawęzić, a ciasny będzie mniej ostry,
 - **biogram** edytuje się wizualnie (pogrubienie, nagłówki, listy, linki,
   tabele); kod HTML jest pod przyciskiem „Kod źródłowy”. Biogram wpisany przez
   autora w Markdown jest pokazywany już sformatowany, a po zmianie w edytorze

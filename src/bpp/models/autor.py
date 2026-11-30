@@ -326,6 +326,7 @@ POMIJANE_RELACJE_KOSZA_AUTORA = frozenset(
         "bpp.Autor_Absencja.autor",
         "bpp.Autor_Jednostka.autor",
         "bpp.WybranaPublikacjaAutora.autor",
+        "bpp.OryginalZdjeciaAutora.autor",
         "bpp.Cache_Punktacja_Autora.autor",
         "bpp.AutorEksportTask.autor",
         "bpp.Opi_2012_Afiliacja_Do_Wydzialu.autor",

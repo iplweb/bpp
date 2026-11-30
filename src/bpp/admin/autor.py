@@ -21,7 +21,7 @@ from ..models import (  # Publikacja_Habilitacyjna
     WybranaPublikacjaAutora,
 )
 from ..util.identyfikatory import IdentyfikatoryProfiliFormMixin
-from ..util.kadrowanie import ZdjecieAutoraField
+from ..util.kadrowanie import ZdjecieAutoraField, ZdjecieAutoraFormMixin
 from ..wersjonowanie import przelicz_aktualna_jednostke
 from .actions import (
     pokaz_autorow_wszedzie,
@@ -220,6 +220,7 @@ class Autor_JednostkaInline(admin.TabularInline):
 
 
 class AutorForm(
+    ZdjecieAutoraFormMixin,
     BiogramFormMixin,
     IdentyfikatoryProfiliFormMixin,
     forms.ModelForm,

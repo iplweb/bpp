@@ -123,3 +123,24 @@ def test_podglad_w_nowym_oknie_nie_gubi_zmian(strona_edycji, autor_admina):
         podglad.get_by_role("button", name="Zamknij podgląd").click()
     strona_edycji.on("dialog", lambda d: d.accept())
     _zapisz_i_sprawdz_kolor(strona_edycji, autor_admina, kanal=1)
+
+
+def test_poprawa_kadru_zapisanego_zdjecia(strona_edycji, autor_admina):
+    ramka = strona_edycji.locator(SCENA)
+    ramka.press("ArrowRight")
+    _zapisz_i_sprawdz_kolor(strona_edycji, autor_admina, kanal=1)
+
+    # Edytor otwiera oryginał w ostatnio zapisanym kadrze…
+    strona_edycji.locator("[data-kadrowanie-zapisane]").click()
+    expect(strona_edycji.locator(KADR)).to_have_value("380,0,400,0")
+    # …a „Anuluj” niczego nie zmienia.
+    strona_edycji.locator("[data-kadrowanie-anuluj]").click()
+    expect(ramka).to_be_hidden()
+    expect(strona_edycji.locator(KADR)).to_have_value("")
+
+    strona_edycji.locator("[data-kadrowanie-zapisane]").click()
+    expect(strona_edycji.locator(KADR)).to_have_value("380,0,400,0")
+    for _ in range(30):
+        ramka.press("ArrowRight")
+    expect(strona_edycji.locator(KADR)).to_have_value("0,0,400,0")
+    _zapisz_i_sprawdz_kolor(strona_edycji, autor_admina, kanal=0)

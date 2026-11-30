@@ -23,7 +23,11 @@ from django.views.generic import UpdateView, View
 from bpp.models import Autor
 from bpp.util.biogram import renderuj_biogram
 from bpp.util.identyfikatory import IdentyfikatoryProfiliFormMixin
-from bpp.util.kadrowanie import ZdjecieAutoraField, ZdjecieZKadremInput
+from bpp.util.kadrowanie import (
+    ZdjecieAutoraField,
+    ZdjecieAutoraFormMixin,
+    ZdjecieZKadremInput,
+)
 from bpp.views.browse import AutorView
 from bpp.wersjonowanie import zmiana_ze_strony
 
@@ -35,7 +39,7 @@ POLA_PROFILI_ZEWNETRZNYCH = (
 )
 
 
-class ZdjecieForm(forms.ModelForm):
+class ZdjecieForm(ZdjecieAutoraFormMixin, forms.ModelForm):
     class Meta:
         model = Autor
         fields = ["zdjecie"]

@@ -263,5 +263,6 @@ def test_formularz_ma_edytor_kadru(admin_client, nazwa):
     # Dokładnie jedno pole kadru — drugie nadpisałoby wybór pustą wartością.
     assert tresc.count('name="zdjecie-kadr"') == 1
     assert "data-kadrowanie-scena" in tresc
-    assert 'data-adres="/media/autor_zdjecia/a.webp"' in tresc
+    adres = reverse("bpp:oryginal-zdjecia-autora", args=[autor.pk])
+    assert f'data-adres="{adres}"' in tresc
     assert "bpp/js/kadrowanie-zdjecia" in tresc and 'type="module"' in tresc

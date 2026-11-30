@@ -15,7 +15,6 @@ from model_bakery import baker
 from PIL import Image
 
 from bpp.models import Autor
-from bpp.views.profil_edycja import ZdjecieForm
 
 pytestmark = pytest.mark.django_db
 
@@ -140,12 +139,6 @@ def test_bledny_kadr_nie_zapisuje_zdjecia(
     assert "Wybrany kadr nie pasuje do zdjęcia" in resp.content.decode()
     autor.refresh_from_db()
     assert not autor.zdjecie
-
-
-def test_sam_kadr_bez_pliku_nie_jest_zmiana():
-    form = ZdjecieForm({"zdjecie-kadr": "0,0,200,0"}, instance=baker.make(Autor))
-    assert form.is_valid(), form.errors
-    assert "zdjecie" not in form.changed_data
 
 
 def test_formularz_zawiera_edytor_kadru(client, django_user_model):
