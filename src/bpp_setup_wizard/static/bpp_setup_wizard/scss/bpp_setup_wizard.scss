@@ -401,6 +401,15 @@
         margin-bottom: 30px;
     }
 
+    &__pasek-tytul {
+        font-weight: bold;
+        margin: 0 0 6px 0;
+    }
+
+    &__pasek-opisow {
+        margin-top: 20px;
+    }
+
     &__pasek {
         height: 24px;
         background: var(--bpp-ramka, #e0e0e0);

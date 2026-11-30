@@ -118,7 +118,11 @@ from bpp.views.konfigurator_wygladu import (
 )
 from bpp.views.microsoft_auth_redirect import MicrosoftAuthRedirectView
 from bpp.views.oai import OAIView
-from bpp.views.profil_edycja import ProfilBiogramPodgladView, ProfilEdycjaView
+from bpp.views.profil_edycja import (
+    ProfilBiogramPodgladView,
+    ProfilEdycjaView,
+    ProfilPodgladView,
+)
 from bpp.views.profil_wybrane_publikacje import (
     ProfilWybranePublikacjeAkcjaView,
     ProfilWybranePublikacjeAutocompleteView,
@@ -183,6 +187,11 @@ urlpatterns = [
         "profil/edycja/",
         ProfilEdycjaView.as_view(),
         name="profil-edycja",
+    ),
+    path(
+        "profil/podglad/",
+        ProfilPodgladView.as_view(),
+        name="profil-podglad",
     ),
     path(
         "profil/edycja/podglad-biogramu/",

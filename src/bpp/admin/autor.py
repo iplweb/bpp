@@ -3,7 +3,6 @@ from django import forms
 from django.contrib import admin
 from django.contrib.admin.utils import unquote
 from django.core.exceptions import ValidationError
-from django.core.files.uploadedfile import UploadedFile
 from django.forms.models import BaseInlineFormSet
 from reversion_compare.admin import CompareVersionAdmin
 
@@ -21,8 +20,9 @@ from ..models import (  # Publikacja_Habilitacyjna
     Jednostka,
     WybranaPublikacjaAutora,
 )
+from ..util.edytor_biogramu import BiogramAdminField, BiogramFormMixin
 from ..util.identyfikatory import IdentyfikatoryProfiliFormMixin
-from ..util.obrazy import MAKS_ROZMIAR_PLIKU_ZDJECIA, przetworz_zdjecie_autora
+from ..util.kadrowanie import ZdjecieAutoraField
 from ..wersjonowanie import przelicz_aktualna_jednostke
 from .actions import (
     pokaz_autorow_wszedzie,
@@ -48,6 +48,7 @@ from .helpers.okresy_pracy import OkresyPracyFormSetMixin
 from .helpers.site_filtered import SiteFilteredAdminMixin
 from .helpers.wersje import HistoriaWersjiMixin
 from .helpers.widgets import CHARMAP_SINGLE_LINE
+from .helpers.zdjecie import ZdjecieAutoraAdminInput
 from .xlsx_export import resources
 from .xlsx_export.mixins import EksportDanychMixin
 
@@ -218,7 +219,15 @@ class Autor_JednostkaInline(admin.TabularInline):
 # Autorzy
 
 
-class AutorForm(IdentyfikatoryProfiliFormMixin, forms.ModelForm):
+class AutorForm(
+    BiogramFormMixin,
+    IdentyfikatoryProfiliFormMixin,
+    forms.ModelForm,
+):
+    biogram = BiogramAdminField(
+        help_text="Notka biograficzna pokazywana na podstronie autora.",
+    )
+
     pbn_uid = forms.ModelChoiceField(
         label="Odpowiednik w PBN",
         required=False,
@@ -252,7 +261,6 @@ class AutorForm(IdentyfikatoryProfiliFormMixin, forms.ModelForm):
             "zmarl",
             "zdjecie",
             "biogram",
-            "biogram_format",
             "poprzednie_nazwiska",
             "pokazuj_poprzednie_nazwiska",
             "orcid",
@@ -266,19 +274,12 @@ class AutorForm(IdentyfikatoryProfiliFormMixin, forms.ModelForm):
             "url_profilu_uczelni",
             "adnotacje",
         ]
-        widgets = {"imiona": CHARMAP_SINGLE_LINE, "nazwisko": CHARMAP_SINGLE_LINE}
-
-    def clean_zdjecie(self):
-        """Waliduj rozmiar i przeskaluj świeżo wgrane zdjęcie do kwadratu WebP.
-
-        Istniejący (niezmieniony) plik przechodzi bez przetwarzania.
-        """
-        plik = self.cleaned_data.get("zdjecie")
-        if not isinstance(plik, UploadedFile):
-            return plik
-        if plik.size > MAKS_ROZMIAR_PLIKU_ZDJECIA:
-            raise forms.ValidationError("Maksymalny rozmiar pliku zdjęcia to 5 MB.")
-        return przetworz_zdjecie_autora(plik, nazwa=plik.name)
+        field_classes = {"zdjecie": ZdjecieAutoraField}
+        widgets = {
+            "imiona": CHARMAP_SINGLE_LINE,
+            "nazwisko": CHARMAP_SINGLE_LINE,
+            "zdjecie": ZdjecieAutoraAdminInput,
+        }
 
 
 #: Modele publikacji (źródła ``Rekord``), które można wskazać jako wybraną
@@ -563,7 +564,6 @@ class AutorAdmin(
                 "fields": (
                     "zdjecie",
                     "biogram",
-                    "biogram_format",
                 ),
             },
         ),
