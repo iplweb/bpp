@@ -250,7 +250,7 @@ Najczęstsze przyczyny:
   w kilku wierszach (z tym samym ISSN, eISSN i tytułem), każdy ze swoim
   kwartylem. BPP łączy je w jedno czasopismo i zapisuje **najlepszy**
   kwartyl, czyli o najniższym numerze. Przykład z ilustracji: „Folia
-  Temerska” ma Q3 w jednej kategorii i Q2 w drugiej — w BPP zapisze się
+  Kresowe” ma Q3 w jednej kategorii i Q2 w drugiej — w BPP zapisze się
   **Q2**.
 - IF jest w tych wierszach taki sam; BPP bierze pierwszą niepustą wartość.
 

@@ -159,10 +159,26 @@
         }
         return (
             czyPustyOpis({ class: wyjatek.type, message: wyjatek.value }) ||
+            czyOdrzuconyObiekt(wyjatek) ||
             (wyjatek.type === "Event" &&
                 /^Event `Event` \(type=error\) captured as /.test(
                     wyjatek.value || "",
                 ))
+        );
+    }
+
+    // Odrzucona obietnica, której powodem jest goły obiekt przeglądarki zamiast
+    // błędu: SDK zapisuje wtedy samo "[object XMLHttpRequest]" — bez stosu,
+    // adresu i treści. U nas robi to widget UserWay, gdy nie pobierze swojego
+    // pliku z CDN (ponad 500 zgłoszeń na dobę, głównie z robotów). Warunki są
+    // celowo wąskie: własny odrzucony Error z treścią ma przejść.
+    function czyOdrzuconyObiekt(wyjatek) {
+        var mechanizm = (wyjatek && wyjatek.mechanism) || {};
+        return (
+            /(^|\.)onunhandledrejection$/.test(mechanizm.type || "") &&
+            /^\[object (XMLHttpRequest|HTML(Link|Script)Element)\]$/.test(
+                wyjatek.value || "",
+            )
         );
     }
 

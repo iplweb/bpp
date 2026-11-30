@@ -178,22 +178,23 @@ ręcznie:
 
 ### Przykład 1. Ten sam artykuł wpisany dwa razy {#przyklad-1}
 
-Na liście jest para „Analiza wpływu potworów na przeżywalność adeptów
-w laboratorium aretuzańskim (nr 58)” (2024), oba rekordy to artykuły,
+Na liście jest para „Analiza wpływu manewrów Czarnieckiego na sławę
+kawalerską w Czarcim Jarze (nr 155)” (2024), oba rekordy to artykuły,
 **Powody**: **DOI**, **źródło**, podobieństwo 100%. Na stronach rekordów
-widać ten sam tytuł i czasopismo „Zeszyty Naukowe Aretuzańska”; jeden ma
-DOI zapisany jako link i 2 autorów, drugi — DOI bez linku i 6 autorów.
+widać ten sam tytuł i czasopismo „Prace Sejmikowe”; jeden ma
+DOI zapisany jako link i 2 autorów, drugi — DOI bez linku i 7 autorów.
 
 To ta sama praca: kliknij **Potwierdź jako duplikat**. Zostaw rekord
-z 6 autorami. Sprawdź, czy dwóch autorów z drugiego rekordu ma te same
+z 7 autorami. Sprawdź, czy dwóch autorów z drugiego rekordu ma te same
 dyscypliny, potem usuń rekord z 2 autorami.
 
 ### Przykład 2. Artykuł wpisany ponownie jako rozdział {#przyklad-2}
 
-Para „Analiza wpływu glifów na handel w Novigradzie w pałacu w Wyzimie
-(nr 431)” (artykuł, Wydawnictwo ciągłe) i „Analiza wpływu glifów na handel
-w Novigradzie w pałacu w Wyzimie” (Wydawnictwo zwarte), **Powody**: **tytuł**, podobieństwo ok. 90%. Tytuły różnią się tylko
-końcówką, rok ten sam.
+Para „Analiza wpływu czajek kozackich na celność muszkietów w Taurogach
+(nr 321)” (artykuł, Wydawnictwo ciągłe) i „Analiza wpływu czajek kozackich
+na celność muszkietów w Taurogach” (Wydawnictwo zwarte), **Powody**:
+**tytuł**, podobieństwo ok. 90%. Tytuły różnią się tylko końcówką, rok ten
+sam.
 
 Sprawdź, czy rozdział nie jest przypadkiem osobną publikacją (np. ta sama
 praca wydana też w monografii). Jeśli to pomyłka przy wprowadzaniu,
@@ -201,7 +202,8 @@ potwierdź duplikat i usuń rekord o złym rodzaju — tu rozdział.
 
 ### Przykład 3. Podobne tytuły, różne prace {#przyklad-3}
 
-Para „Przegląd literatury dotyczącej szkoły Gryfa (nr 15)” i „… (nr 74)”
+Para „Interdyscyplinarne spojrzenie na problem obrony Zbaraża
+(nr 402)” i „… (nr 593)”
 (dwa artykuły w różnych czasopismach), **Powody**: **tytuł**. Tytuły różnią
 się tylko numerem, a na stronach rekordów widać innych autorów.
 

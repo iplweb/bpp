@@ -132,8 +132,9 @@ wizard replaces that with):
   conditional `UPDATE … SET przejete=True` (a redelivered Celery task does
   not generate a second set) and checks the empty database again.
 - Scale as in the bpp-wsl/bpp-vm installers (`PARAMETRY_GENERATORA`:
-  200 authors, 1000 + 500 works), names prefixed with „Demo — ”, then
-  `denorm_flush`. On error it runs `run_cleanup` with the manifest and
+  200 authors, 1000 + 500 works), names prefixed with „Demo — ”, then the
+  denormalized fields (`przelicz_opisy`, i.e. `denorm_flush` with
+  progress). On error it runs `run_cleanup` with the manifest and
   records whether the database is empty again (`dane_usuniete`).
 
 Progress: `GenerowanieDanychDemo` is a `django-liveops` operation (Celery
@@ -142,6 +143,13 @@ caller observe every `make_progress` bar (`obserwuj_postep`);
 `dane_demo.RaportPostepu` maps bar names to weighted stages
 (`ETAPY_GENERATORA`) and writes `percent` / `status_text` /
 `postep_zaktualizowano` to the operation at most once a second. The
+bibliographic descriptions (about as long as the generator itself) have a
+second bar: `przelicz_opisy` flushes the denorm queue object by object, each
+in its own transaction, and between them `PostepOpisow` stores `opisy_razem`
+/ `opisy_zostalo` / `opisy_procent`. It counts what is LEFT in the queue,
+because the denorm-queue worker may be draining it at the same time; when
+new dirty objects appear, the total grows and the bar waits (never goes
+back, never above 99% before the queue is empty). The
 progress page polls `DaneDemoPostepView` (`/setup/step/dane_demo/postep/`,
 JSON, superuser only) every 2 s — no WebSockets needed — and goes to `/`
 on success or reloads the step on error. No progress for 30 minutes →

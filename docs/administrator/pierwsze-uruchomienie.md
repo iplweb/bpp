@@ -29,12 +29,17 @@ uczelnią z wydziałami, jednostkami, ok. 200 autorami i 1500 publikacjami
     | Motyw | Opis |
     |---|---|
     | Realistyczny (polski akademicki) | realistyczne nazwiska, czasopisma i tytuły — najlepszy do pokazów i szkoleń |
-    | Stanisław Lem | Ijon Tichy, Solaris, cybernetyka |
-    | Wiedźmin | saga Andrzeja Sapkowskiego |
-    | Harry Potter | Hogwart, eliksiry, zaklęcia |
-    | Disney | klasyczne postacie Disneya |
     | Mitologia | mitologia grecka, rzymska, słowiańska i nordycka |
     | Trylogia Sienkiewicza | Ogniem i mieczem, Potop, Pan Wołodyjowski |
+    | Lalka Prusa | Wokulski, Rzecki, Łęccy i Warszawa epoki pozytywizmu |
+    | Pan Tadeusz | Soplicowo, zaścianek dobrzyński, ostatni zajazd na Litwie |
+    | Komedie Fredry | Zemsta, Śluby panieńskie, Pan Jowialski, Damy i huzary |
+    | Legendy polskie | smok wawelski, Popiel, bazyliszek, Pan Twardowski |
+    | Baśnie Andersena | Królowa Śniegu, brzydkie kaczątko, nowe szaty cesarza |
+    | Powieści Dostojewskiego | Zbrodnia i kara, Bracia Karamazow, Idiota, Biesy |
+    | Podróże Guliwera | Wielka Akademia w Lagado, Lilliput, Laputa, Brobdingnag |
+    | Juliusz Verne | Nautilus, podróż na Księżyc, wnętrze Ziemi, 80 dni dookoła świata |
+    | Alicja w Krainie Czarów | także Po drugiej stronie lustra Lewisa Carrolla |
     | Miks wszystkich motywów | wszystkie motywy fabularne naraz |
 
 2. Kliknij **Utwórz dane demo**. Generowanie trwa kilka minut i odbywa się

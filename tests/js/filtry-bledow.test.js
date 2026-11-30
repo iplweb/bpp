@@ -213,6 +213,38 @@ describe("ta sama reguła dla zdarzeń Sentry/GlitchTip", () => {
         expect(czyPominacSentry(e, ORIGIN, HREF)).toBe(true);
     });
 
+    const ODRZUCENIE = {
+        type: "auto.browser.global_handlers.onunhandledrejection",
+        handled: false,
+        synthetic: true,
+    };
+
+    test.each([
+        "[object XMLHttpRequest]",
+        "[object HTMLLinkElement]",
+        "[object HTMLScriptElement]",
+    ])("obietnica odrzucona gołym obiektem %s (UserWay) → pomiń", (value) => {
+        const e = { exception: { values: [{ type: "Error", value, mechanism: ODRZUCENIE }] } };
+        expect(czyPominacSentry(e, ORIGIN, HREF)).toBe(true);
+    });
+
+    test("odrzucona obietnica z treścią → raportuj", () => {
+        for (const value of ["Błąd zapisu", "[object Object]", "x [object XMLHttpRequest]"]) {
+            const e = { exception: { values: [{ type: "Error", value, mechanism: ODRZUCENIE }] } };
+            expect(czyPominacSentry(e, ORIGIN, HREF)).toBe(false);
+        }
+    });
+
+    test("goły obiekt, ale z naszą ramką albo nie z odrzuconej obietnicy → raportuj", () => {
+        const value = "[object XMLHttpRequest]";
+        const nasza = zdarzenie([{ filename: "/static/bpp/js/core.js", lineno: 3 }], {
+            type: "Error", value, mechanism: ODRZUCENIE,
+        });
+        expect(czyPominacSentry(nasza, ORIGIN, HREF)).toBe(false);
+        const inny = { exception: { values: [{ type: "Error", value, mechanism: { type: "generic" } }] } };
+        expect(czyPominacSentry(inny, ORIGIN, HREF)).toBe(false);
+    });
+
     test("konkretny wyjątek bez lokalizacji → raportuj", () => {
         const e = zdarzenie([{ filename: HREF }], {
             type: "SyntaxError",

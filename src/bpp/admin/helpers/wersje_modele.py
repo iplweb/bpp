@@ -102,6 +102,7 @@ MODELE_Z_HISTORIA = frozenset(
 
 #: Modele w adminie BEZ historii wersji — z powodem.
 MODELE_BEZ_HISTORII = {
+    "bpp.profilautora": "proxy Autora — historia jest w bpp.autor",
     # Logi i dzienniki (same są historią).
     "admin_dashboard.menuclick": "statystyka kliknięć menu",
     "axes.accessattempt": "log logowań",

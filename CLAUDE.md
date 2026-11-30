@@ -221,7 +221,7 @@ testy dotknięte zmianą w worktree PR-a. Szczegóły:
 Zrzuty z oznaczeniami (strzałki, ramki, podpisy) do `docs/` i do artykułów
 Freshdeska robi **wyłącznie** `bin/docs-screenshots.py` (scenariusz na
 artykuł) — nie ręcznie i nie ad hoc innym skryptem. Dane demo motyw
-`wiedzmin` z `--bez-prefiksu`, zwykłe konto `yennefer` (nie admin), PNG do
+`trylogia` z `--bez-prefiksu`, zwykłe konto `olenka` (nie admin), PNG do
 `docs/images/<sekcja>/<scenariusz>/`. Freshdesk linkuje te pliki z GitHub
 Pages, więc **nie przenoś/nie zmieniaj nazw** istniejących obrazków.
 Każdy wygenerowany zrzut obejrzyj (nakładające się podpisy, niedokończone
