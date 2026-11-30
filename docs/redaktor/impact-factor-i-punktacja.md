@@ -37,7 +37,10 @@ ręcznie.
 **Licencja.** BPP nie zawiera danych Web of Science ani JCR i nie pobiera ich
 samo — przetwarza wyłącznie plik, który wgrasz. Korzystanie z tych danych
 odbywa się na zasadach licencji Twojej uczelni (informacja prawna jest też
-na formularzu importu).
+na formularzu importu). Zanim zapiszesz wartości, upewnij się, że licencja
+pozwala je przechowywać w BPP i publikować. To samo dotyczy wartości CiteScore
+z pliku Scopus. Informacja o znakach towarowych jest na stronie „Licencje”
+(odnośnik w stopce).
 
 ## Krok 1. Pobierz listę ISSN z BPP {#krok-1}
 

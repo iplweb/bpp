@@ -1,0 +1,1 @@
+Strona „Licencje” (odnośnik w stopce): nowa część „Znaki towarowe” o nazwach Scopus, CiteScore, Web of Science, Journal Citation Reports i Journal Impact Factor. Na formularzach importu Impact Factor (JCR) i CiteScore (Scopus) jest przypomnienie, żeby przed zapisem sprawdzić, czy licencja instytucji pozwala przechowywać i publikować te wartości.
