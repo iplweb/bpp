@@ -59,6 +59,9 @@ class CreateOptions:
     polon_dyscypliny: list[str] | None = None
     polon_bez_blednych_wierszy: bool = False
     bez_ewaluacji: bool = False
+    # Punkty/sloty i liczba N tak, metryki autorów nie (kreator pierwszego
+    # uruchomienia — ich generowanie można uruchomić później z ekranu metryk).
+    bez_metryk: bool = False
     zgloszen: int = 40
     # Login uzytkownika, któremu przypisujemy wpisy „utworzono" w historii
     # (admin „Historia"). None → konto techniczne ``bpp-system``.
@@ -90,9 +93,9 @@ def run_create(opts: CreateOptions, *, stdin=None, stdout=None):
        jednostki → autorzy → dyscypliny → zrodla (+ punktacja) → wydawcy
        (+ poziomy) → WC → WZ → streszczenia → zgloszenia publikacji.
     5. Dodatki zmieniajace dane ewaluacji: rzadsze typy rekordow,
-       dwudyscyplinowcy, celowe brudy. Potem przeliczenie ewaluacji (cache
-       punktow/slotow, liczba N, metryki) — pomijane z `--bez-ewaluacji`.
-    6. Konta demo (opt-in), lustro PBN.
+       dwudyscyplinowcy, celowe brudy; konta demo (opt-in), lustro PBN.
+    6. Przeliczenie ewaluacji (cache punktow/slotow, liczba N, metryki) —
+       pomijane z `--bez-ewaluacji`; metryki — z `bez_metryk`.
     7. Manifest save + summary do stdout (i opcjonalny plik POL-on).
     """
     stdin = stdin or sys.stdin
@@ -295,22 +298,10 @@ def run_create(opts: CreateOptions, *, stdin=None, stdout=None):
         stdout=stdout,
     )
 
-    if not opts.bez_ewaluacji:
-        from bpp.demo_data.ewaluacja import przelicz_ewaluacje
-
-        przelicz_ewaluacje(
-            uczelnia=uczelnia,
-            prace_wc=wc + dwu_prace,
-            prace_wz=wz,
-            od_roku=opts.od_roku,
-            do_roku=opts.do_roku,
-            manifest=manifest,
-            stdout=stdout,
-            disable_progress=opts.disable_progress,
-        )
-
-    # 6. Konta (opt-in), lustro PBN:
-    _dodatki_po_ewaluacji(
+    # Konta (opt-in), lustro PBN. PRZED ewaluacją: lustro zapisuje pracom
+    # `pbn_uid`, a każda zmiana kolumny pracy oznacza jej punkty do ponownego
+    # przeliczenia.
+    _konta_i_lustro_pbn(
         opts,
         uczelnia=uczelnia,
         autorzy=autorzy + dwu_autorzy,
@@ -323,6 +314,22 @@ def run_create(opts: CreateOptions, *, stdin=None, stdout=None):
         manifest=manifest,
         stdout=stdout,
     )
+
+    # 6. Ewaluacja:
+    if not opts.bez_ewaluacji:
+        from bpp.demo_data.ewaluacja import przelicz_ewaluacje
+
+        przelicz_ewaluacje(
+            uczelnia=uczelnia,
+            prace_wc=wc + dwu_prace,
+            prace_wz=wz,
+            od_roku=opts.od_roku,
+            do_roku=opts.do_roku,
+            manifest=manifest,
+            stdout=stdout,
+            disable_progress=opts.disable_progress,
+            bez_metryk=opts.bez_metryk,
+        )
 
     # 7. Ślad w historii (admin „Historia") — bulk_create go nie zostawia;
     # PO wszystkich dodatkach, żeby objął też ich rekordy:
@@ -446,7 +453,7 @@ def _dodatki_przed_ewaluacja(
     return dwu_autorzy, dwu_prace
 
 
-def _dodatki_po_ewaluacji(
+def _konta_i_lustro_pbn(
     opts: CreateOptions,
     *,
     uczelnia,

@@ -12,7 +12,8 @@ uv run python src/manage.py create_demo_data \
 ```
 
 Z przeglądarki: kreator pierwszego uruchomienia (pusta baza) pyta
-„Utworzyć dane demo?” i generuje je w tle w tej samej skali — patrz
+„Utworzyć dane demo?” i generuje je w tle w tej samej skali (bez metryk
+ewaluacyjnych — polecenie konsolowe je liczy) — patrz
 [Pierwsze uruchomienie](../administrator/pierwsze-uruchomienie.md)
 i `src/bpp_setup_wizard/README.md`. Nowy motyw dopisz też do
 `OPISY_MOTYWOW` w `src/bpp_setup_wizard/dane_demo.py` (pilnuje tego test),
@@ -69,7 +70,7 @@ nie miałyby żadnego śladu na stronie „Historia" w adminie. Dlatego na konie
 generowania każdy utworzony rekord z własną stroną w adminie dostaje wpis
 historii (`LogEntry`, akcja „dodano") o treści:
 
-> Utworzono poleceniem create_demo_data (dane demonstracyjne, motyw=…, seed=…)
+> Utworzono poleceniem create_demo_data (dane demonstracyjne, motyw: …, seed=…)
 
 Dotyczy to: uczelni (tylko gdy stworzył ją generator), jednostek i wydziałów,
 autorów, powiązań autor–dyscyplina, źródeł, wydawców, wydawnictw ciągłych
@@ -171,6 +172,12 @@ więc dla danego `--seed` rdzeń danych jest taki sam jak bez dodatków.
   instancji demonstracyjnych — i nie dla bpp-wsl, gdzie pierwsze konto
   zakłada kreator (kreator pomija ten krok, gdy w bazie jest już
   jakiekolwiek konto).
+
+Kolejność ma znaczenie dla czasu: dodatki, które zmieniają prace (także
+lustro PBN), idą **przed** przeliczeniem punktów i slotów. Punkty każdej
+pracy generator liczy raz i kasuje przy tym jej znacznik denorm
+`cached_punkty_dyscyplin`; zmiana dowolnej kolumny pracy po tym etapie
+ustawia znacznik ponownie i `denorm_flush` liczy tę pracę jeszcze raz.
 
 Na skali bpp-wsl (200 autorów, 1000 + 500 prac) dodatki wydłużają
 generowanie o kilka sekund.
