@@ -264,6 +264,15 @@ class DaneDemoPostepView(View):
                 "stan": op.get_state(),
                 "procent": op.percent,
                 "opis": op.status_text,
+                "opisy": (
+                    None
+                    if op.opisy_razem is None
+                    else {
+                        "procent": op.opisy_procent,
+                        "zostalo": op.opisy_zostalo,
+                        "razem": op.opisy_razem,
+                    }
+                ),
                 "w_toku": op.w_toku,
                 "zawieszone": op.w_toku
                 and timezone.now() - ostatnio > dane_demo.PROG_ZAWIESZENIA,
