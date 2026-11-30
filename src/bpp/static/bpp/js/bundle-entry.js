@@ -62,6 +62,7 @@ import '../../../../../.venv/lib/python/site-packages/dal/static/autocomplete_li
 // `dal-language-loaded`).
 import './dal-i18n-pl.js';
 import '../../../../../.venv/lib/python/site-packages/dal_select2/static/autocomplete_light/select2.js';
+import './dal-blokada-podwojnego-tworzenia.js';
 
 // ===== 9. DJANGO I18N (static file) =====
 import './jsi18n-pl.js';

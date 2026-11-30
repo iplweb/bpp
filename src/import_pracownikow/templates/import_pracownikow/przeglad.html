@@ -98,17 +98,17 @@
                     </button>
                 {% endif %}
             </form>
-            {# Item 3: „tylko jednostki" ODRACZA tytuły, ale import osób ich NIE #}
-            {# utworzy po cichu — Krok 2 poprosi o utworzenie brakujących tytułów #}
-            {# przed zapisem osób. „jednostki + tytuły" robi to od razu. Objaśnienie #}
-            {# ma sens tylko, gdy oba przyciski są widoczne (są tytuły do utworzenia). #}
+            {# Item 3 / FD#597: co robi każdy z przycisków. Objaśnienie ma sens #}
+            {# tylko, gdy oba są widoczne (są słowniki do rozstrzygnięcia). Nazwa #}
+            {# pierwszego przycisku musi być taka, jak na przycisku wyżej. #}
             {% if pokaz_struktura_slowniki %}
                 <p class="help-text">
                     <span class="fi-info"></span>
-                    „Zapisz tylko jednostki" odkłada słowniki (tytuły / stopnie /
-                    stanowiska) — zanim zaimportujesz osoby, Krok 2 poprosi o ich
-                    utworzenie (import osób nie tworzy ich po cichu). Wybierz
-                    „jednostki + słowniki", żeby utworzyć je już teraz.
+                    <strong>Zapisz jednostki + słowniki</strong>: oprócz jednostek
+                    od razu zapisze tytuły, stopnie i stanowiska z pliku.
+                    <strong>{% if parent_object.nic_do_utworzenia %}Przejdź do kolejnego kroku{% else %}Zapisz tylko jednostki{% endif %}</strong>:
+                    tytuły, stopnie i stanowiska zapiszesz później, w Kroku 2,
+                    przed zapisaniem osób.
                 </p>
             {% endif %}
         </div>

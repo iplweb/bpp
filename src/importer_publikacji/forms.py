@@ -278,6 +278,15 @@ class VerifyForm(forms.Form):
         ),
     )
 
+    def __init__(self, *args, ukryty_jezyk=None, **kwargs):
+        """``ukryty_jezyk`` — ukryty język wskazany przez źródło: dopuszczamy
+        go na liście, a utworzenie rekordu go pokazuje (FD#513)."""
+        super().__init__(*args, **kwargs)
+        if ukryty_jezyk is not None:
+            self.fields["jezyk"].queryset = Jezyk.objects.filter(
+                Q(widoczny=True) | Q(pk=ukryty_jezyk.pk)
+            )
+
     def clean(self):
         cleaned = super().clean()
         rodzaj = cleaned.get("rodzaj_rekordu")

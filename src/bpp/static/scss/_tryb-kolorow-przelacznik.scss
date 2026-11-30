@@ -2,13 +2,13 @@
 // Pigułka trybu kolorów ☀ | ☾ (tryb_kolorow_pigulka.html, bpp/js/tryb-kolorow.js)
 // =============================================================================
 //
-// Dwie połówki (role="radio") i suwak podświetlenia pod nimi. Stan liczymy
-// wyłącznie z CSS — atrybutu <html data-tryb-kolorow> (ustawia go skrypt
-// w <head> przed CSS) i media query systemu — więc pigułka jest poprawna od
+// Jeden przycisk (li, role="switch") z dwiema ikonami i suwakiem podświetlenia
+// pod nimi. Stan liczymy wyłącznie z CSS — atrybutu <html data-tryb-kolorow>
+// (ustawia go skrypt w <head> przed CSS) i media query systemu — więc pigułka jest poprawna od
 // pierwszej klatki, także przy odświeżeniu i przejściach między stronami.
 //
-// Kolory: wszystko w `currentColor`. Połówki i suwak to `ul.dropdown.menu >
-// li > a`, więc kolor napisów paska dają im reguły motywu (app-*, ciemny
+// Kolory: wszystko w `currentColor`. Wnętrze to `ul.dropdown.menu >
+// li > a`, więc kolor napisów paska dają mu reguły motywu (app-*, ciemny
 // _tryb-ciemny.scss, konfigurator _app-konfig.scss) — bez osobnych reguł per
 // motyw. Przezroczystość przez `opacity` pseudoelementów (a nie color-mix):
 // przetworzCss konfiguratora nie musi nic o tych kolorach wiedzieć.
@@ -89,96 +89,90 @@ $pigulka-miejsce-userway: 4.25rem;
     background: transparent;
     vertical-align: middle;
 
-    > li {
-        position: relative;
+    > li.bpp-pigulka__przelacznik {
         display: block;
+        cursor: pointer;
+        outline: none;  // obrys fokusu rysuje wnętrze (w kolorze napisów paska)
+        -webkit-tap-highlight-color: transparent;
     }
 
-    > li > a.bpp-pigulka__polowka {
+    > li > a.bpp-pigulka__wnetrze {
         position: relative;
         display: flex;
         align-items: center;
-        justify-content: center;
-        width: $pigulka-polowka;
+        width: 2 * $pigulka-polowka;
         height: $pigulka-wysokosc;
         padding: 0;
         line-height: 1;
+        border-radius: $pigulka-wysokosc;
         background-color: transparent;
-        cursor: pointer;
         transition: none;
+        // Wskaźnik trafia w li, nie w a: reguły motywów `li > a:hover` nie
+        // zmieniają currentColor, więc ramka ma pod kursorem ten sam kolor.
+        pointer-events: none;
 
-        // Tło i obrys pigułki: każda połówka rysuje swoją część (bez kreski
-        // pośrodku), lekko przezroczyste.
+        // Tło i ramka całej pigułki, lekko przezroczyste.
         &::before,
         &::after {
             content: "";
             position: absolute;
             inset: 0;
             border-radius: inherit;
-            pointer-events: none;
         }
 
+        // Tło tylko wewnątrz ramki — pod półprzezroczystą ramką zmieniałoby jej
+        // kolor przy podświetleniu. (Przezroczysta ramka zamiast `inset`:
+        // zaokrągla się tak samo jak prawdziwa, więc nie zostaje szczelina).
         &::before {
+            border: $pigulka-ramka solid transparent;
             background: currentColor;
+            background-clip: padding-box;
             opacity: 0.08;
+            transition: opacity 0.2s ease;
         }
 
         &::after {
             border: $pigulka-ramka solid currentColor;
             opacity: 0.35;
         }
+    }
 
-        &:hover::before {
-            opacity: 0.16;
-        }
-
-        &:focus-visible {
-            outline: 2px solid currentColor;
-            outline-offset: 2px;
-            z-index: 2;
+    // Podświetlenie całej pigułki: tylko tło, ramka bez zmian. Bez dotyku —
+    // tam :hover zostawałby po stuknięciu.
+    @media (hover: hover) {
+        > li.bpp-pigulka__przelacznik:hover > a.bpp-pigulka__wnetrze::before {
+            opacity: 0.2;
         }
     }
 
-    > li > a.bpp-pigulka__jasny {
-        border-radius: $pigulka-wysokosc 0 0 $pigulka-wysokosc;
-
-        &::after {
-            border-right: 0;
-        }
-    }
-
-    > li > a.bpp-pigulka__ciemny {
-        border-radius: 0 $pigulka-wysokosc $pigulka-wysokosc 0;
-
-        &::after {
-            border-left: 0;
-        }
+    > li.bpp-pigulka__przelacznik:focus-visible > a.bpp-pigulka__wnetrze {
+        outline: 2px solid currentColor;
+        outline-offset: 2px;
     }
 
     .bpp-pigulka__ikona {
         position: relative;
         z-index: 1;
+        flex: 0 0 auto;
         display: block;
         width: 16px;
         height: 16px;
+        margin: 0 (($pigulka-polowka - 16px) * 0.5);
     }
 
     // Suwak podświetlenia pod widocznym trybem.
-    > li.bpp-pigulka__tor {
+    .bpp-pigulka__tor {
         position: absolute;
         top: 0;
         left: 0;
         width: $pigulka-polowka;
         height: $pigulka-wysokosc;
-        pointer-events: none;
     }
 
-    > li.bpp-pigulka__tor > a.bpp-pigulka__suwak {
+    .bpp-pigulka__suwak {
         position: absolute;
         inset: 0;
         display: block;
-        padding: 0;
-        background: transparent;
 
         // Wypełnienie.
         &::before {
@@ -204,7 +198,7 @@ $pigulka-miejsce-userway: 4.25rem;
 // --- Stan (niska specyficzność — warunki niżej muszą wygrywać) --------------
 
 // Krótka animacja przesunięcia suwaka (wyłączona przy prefers-reduced-motion).
-.bpp-pigulka > li.bpp-pigulka__tor {
+.bpp-pigulka .bpp-pigulka__tor {
     transition: transform 0.2s ease;
 }
 
@@ -213,7 +207,7 @@ $pigulka-miejsce-userway: 4.25rem;
 }
 
 // Domyślnie widać tryb jasny: przygaszony księżyc, bez obwódki suwaka.
-.bpp-pigulka .bpp-pigulka__ciemny .bpp-pigulka__ikona {
+.bpp-pigulka .bpp-pigulka__ciemny {
     opacity: 0.6;
 }
 
@@ -222,19 +216,19 @@ $pigulka-miejsce-userway: 4.25rem;
 }
 
 // Widać tryb ciemny → suwak pod księżycem, przygaszone słońce.
-.bpp-pigulka > li.bpp-pigulka__tor {
+.bpp-pigulka .bpp-pigulka__tor {
     @include pigulka-widac-ciemny {
         transform: translateX(100%);
     }
 }
 
-.bpp-pigulka .bpp-pigulka__jasny .bpp-pigulka__ikona {
+.bpp-pigulka .bpp-pigulka__jasny {
     @include pigulka-widac-ciemny {
         opacity: 0.6;
     }
 }
 
-.bpp-pigulka .bpp-pigulka__ciemny .bpp-pigulka__ikona {
+.bpp-pigulka .bpp-pigulka__ciemny {
     @include pigulka-widac-ciemny {
         opacity: 1;
     }
@@ -246,8 +240,9 @@ html[data-tryb-kolorow] .bpp-pigulka .bpp-pigulka__suwak::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .bpp-pigulka > li.bpp-pigulka__tor,
-    .bpp-pigulka .bpp-pigulka__ikona {
+    .bpp-pigulka .bpp-pigulka__tor,
+    .bpp-pigulka .bpp-pigulka__ikona,
+    .bpp-pigulka .bpp-pigulka__wnetrze::before {
         transition: none;
     }
 }

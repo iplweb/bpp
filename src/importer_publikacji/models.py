@@ -262,6 +262,13 @@ class ImportSession(models.Model):
         return f"{self.provider_name}: {self.identifier} ({self.get_status_display()})"
 
     @property
+    def ukryty_jezyk(self):
+        """Język sesji, jeśli jest ukryty na listach wyboru (FD#513)."""
+        if self.jezyk_id and not self.jezyk.widoczny:
+            return self.jezyk
+        return None
+
+    @property
     def kandydaci_zgloszen(self):
         """Zgłoszenia publikacji, które ta sesja importu mogłaby domknąć.
 
