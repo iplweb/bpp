@@ -280,7 +280,7 @@ def uzupelnij_kody(apps, schema_editor):
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("bpp", "0538_oryginal_zdjecia_autora"),
+        ("bpp", "0539_punktacja_zrodla_citescore"),
     ]
 
     operations = [

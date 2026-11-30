@@ -314,8 +314,8 @@ języka co akcja w panelu.
 
 ## Kody języków a pobieranie danych z CrossRef {#kody-jezykow-crossref}
 
-Gdy BPP pobiera opis publikacji z CrossRef (formularz „Dodaj z CrossRef
-API”, importer publikacji), język pracy przychodzi jako kod dwuliterowy
+Gdy BPP pobiera opis publikacji z CrossRef (formularz wypełniany
+danymi z CrossRef, importer publikacji), język pracy przychodzi jako kod dwuliterowy
 (ISO 639-1), np. `en`, `de`, `uk`. BPP szuka go w słowniku **Dane systemowe
 → Języki** kolejno w:
 
@@ -330,8 +330,8 @@ API”, importer publikacji), język pracy przychodzi jako kod dwuliterowy
 
 Języki **widoczne mają pierwszeństwo** przed ukrytymi, niezależnie od pola.
 Jeśli kod pasuje wyłącznie do języka ukrytego, system wybiera ten język
-w nowym rekordzie i uprzedza, że był ukryty — w formularzu „Dodaj z CrossRef
-API” komunikatem u góry strony, w importerze publikacji pod polem „Język”
+w nowym rekordzie i uprzedza, że był ukryty — w formularzu wypełnianym
+danymi z CrossRef komunikatem u góry strony, w importerze publikacji pod polem „Język”
 w kroku weryfikacji. **Zapisanie rekordu w tym języku z powrotem pokazuje
 go na listach wyboru** (język jest od tej chwili używany), z wpisem
 w „Historii” języka. Samo otwarcie formularza niczego nie zmienia; jeśli

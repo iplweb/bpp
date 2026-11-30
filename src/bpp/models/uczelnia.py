@@ -646,8 +646,8 @@ class Uczelnia(
         default=True,
         verbose_name="Ustawiaj status „widoczny” językom ukrytym, gdy tworzony "
         "jest rekord z nimi",
-        help_text="Dotyczy rekordów dodawanych przez „Dodaj z CrossRef API” "
-        "i importer publikacji, gdy źródło podaje język ukryty na listach "
+        help_text="Dotyczy rekordów dodawanych importerem publikacji i formularzem "
+        "wypełnianym danymi z CrossRef, gdy źródło podaje język ukryty na listach "
         "wyboru. Włączone: zapisanie rekordu w tym języku z powrotem pokazuje "
         "go na listach. Wyłączone: rekord dostaje ten język, ale język "
         "pozostaje ukryty.",

@@ -3,7 +3,7 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("bpp", "0539_jezyk_kody_crossref_fd513"),
+        ("bpp", "0540_jezyk_kody_crossref_fd513"),
     ]
 
     operations = [
@@ -14,8 +14,8 @@ class Migration(migrations.Migration):
                 default=True,
                 verbose_name="Ustawiaj status „widoczny” językom ukrytym, gdy tworzony "
                 "jest rekord z nimi",
-                help_text="Dotyczy rekordów dodawanych przez „Dodaj z CrossRef API” "
-                "i importer publikacji, gdy źródło podaje język ukryty na listach "
+                help_text="Dotyczy rekordów dodawanych importerem publikacji i formularzem "
+                "wypełnianym danymi z CrossRef, gdy źródło podaje język ukryty na listach "
                 "wyboru. Włączone: zapisanie rekordu w tym języku z powrotem pokazuje "
                 "go na listach. Wyłączone: rekord dostaje ten język, ale język "
                 "pozostaje ukryty.",
