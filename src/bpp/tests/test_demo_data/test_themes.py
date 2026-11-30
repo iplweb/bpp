@@ -215,7 +215,118 @@ def test_get_theme_known_and_unknown():
         get_theme("nie-istnieje")
 
 
-@pytest.mark.parametrize("key", ["lem", "wiedzmin", "harry-potter", "disney"])
+# Motywy oparte na chronionych światach i markach — BPP jest produktem
+# komercyjnym, więc nie mogą wrócić.
+USUNIETE_MOTYWY = ("lem", "wiedzmin", "harry-potter", "disney")
+
+MOTYWY_FABULARNE = {
+    "mitologia",
+    "trylogia",
+    "lalka",
+    "pan-tadeusz",
+    "andersen",
+    "dostojewski",
+    "guliwer",
+    "verne",
+    "fredro",
+    "legendy",
+    "alicja",
+}
+
+
+def test_tylko_domena_publiczna():
+    """Rejestr zawiera wyłącznie motyw realistyczny i motywy z domeny
+    publicznej (oraz ich sumę)."""
+    from bpp.demo_data.themes.registry import THEMES, get_theme
+
+    assert set(THEMES) == MOTYWY_FABULARNE | {"realistyczny", "miks"}
+    for key in USUNIETE_MOTYWY:
+        assert key not in THEMES
+        with pytest.raises(ValueError, match="Nieznany motyw"):
+            get_theme(key)
+
+
+def test_miks_to_suma_wszystkich_motywow_fabularnych():
+    from bpp.demo_data.themes.miks import SKLADNIKI
+
+    assert {t.key for t in SKLADNIKI} == MOTYWY_FABULARNE
+
+
+def test_andersen_bez_elementow_adaptacji_filmowych():
+    from bpp.demo_data.themes.registry import get_theme
+
+    theme = get_theme("andersen")
+    z_filmow = {"Elsa", "Anna", "Olaf", "Kristoff", "Sven", "Hans"}
+    z_filmow |= {"Ariel", "Sebastian", "Eryk", "Urszula", "Tryton"}
+    assert not z_filmow & (set(theme.autor_imiona) | set(theme.autor_nazwiska))
+
+
+@pytest.mark.parametrize(
+    ("key", "imie", "meskie", "zenskie"),
+    [
+        ("lalka", "Izabela", "Łęcki", "Łęcka"),
+        ("lalka", "Izabela", "z Powiśla", "z Powiśla"),
+        ("pan-tadeusz", "Zofia", "Dobrzyński", "Dobrzyńska"),
+        ("trylogia", "Aleksandra", "Billewicz", "Billewicz"),
+        ("dostojewski", "Sonia", "Marmieładow", "Marmieładowa"),
+        ("dostojewski", "Agłaja", "Jepanczyn", "Jepanczyna"),
+        ("miks", "Izabela", "Łęcki", "Łęcka"),
+    ],
+)
+def test_nazwisko_zgodne_z_rodzajem_imienia(key, imie, meskie, zenskie):
+    from bpp.demo_data.themes.compose import nazwisko_zenskie
+    from bpp.demo_data.themes.registry import get_theme
+
+    theme = get_theme(key)
+    assert imie in theme.imiona_zenskie
+    assert meskie in theme.autor_nazwiska
+    assert nazwisko_zenskie(theme, meskie) == zenskie
+
+
+@pytest.mark.parametrize("key", sorted(MOTYWY_FABULARNE))
+def test_imiona_zenskie_naleza_do_puli_i_autorzy_sa_odmienieni(key):
+    import random
+
+    from bpp.demo_data.themes.compose import compose_autor
+    from bpp.demo_data.themes.registry import get_theme
+
+    theme = get_theme(key)
+    assert set(theme.imiona_zenskie) <= set(theme.autor_imiona)
+    rng = random.Random(1)
+    for _ in range(500):
+        imiona, nazwisko = compose_autor(theme, rng)
+        if " " in nazwisko:
+            continue  # przydomek od miejsca („z Irkucka”)
+        if imiona in theme.imiona_zenskie:
+            assert not nazwisko.endswith(("ski", "cki")), (imiona, nazwisko)
+        else:
+            assert not nazwisko.endswith(("ska", "cka")), (imiona, nazwisko)
+
+
+@pytest.mark.parametrize("key", sorted(MOTYWY_FABULARNE))
+def test_pule_motywu_pelnej_wielkosci_i_bez_powtorek(key):
+    from bpp.demo_data.themes.registry import get_theme
+
+    theme = get_theme(key)
+    minimum = {
+        "wydzial_dziedziny": 12,
+        "jednostka_dziedziny": 25,
+        "autor_imiona": 50,
+        "autor_nazwiska": 55,
+        "zrodlo_human": 20,
+        "wydawcy": 15,
+        "tytul_topics": 45,
+        "tytul_subjects": 30,
+        "tytul_contexts": 30,
+        "streszczenie_templates": 18,
+    }
+    for pole, ile in minimum.items():
+        pula = getattr(theme, pole)
+        assert len(pula) >= ile, pole
+        assert len(set(pula)) == len(pula), pole
+
+
+@pytest.mark.parametrize("key", sorted(MOTYWY_FABULARNE))
 def test_themed_modules_registered_and_compose(key):
     import random
 
@@ -250,7 +361,8 @@ def test_autorzy_obowiazkowi_powstaja_raz(tmp_manifest_path):
     from bpp.demo_data.themes.registry import get_theme
     from bpp.models import Autor, Jednostka, Uczelnia
 
-    theme = get_theme("wiedzmin")
+    theme = get_theme("trylogia")
+    assert theme.autorzy_obowiazkowi
     uczelnia = Uczelnia.objects.first() or baker.make(Uczelnia)
     jednostka = baker.make(Jednostka, uczelnia=uczelnia)
     manifest = Manifest(path=tmp_manifest_path, database="db", command_args={})

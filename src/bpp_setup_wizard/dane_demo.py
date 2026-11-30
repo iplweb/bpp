@@ -44,18 +44,6 @@ OPISY_MOTYWOW: dict[str, str] = {
         "Polska uczelnia z realistycznymi nazwiskami, czasopismami "
         "i tytułami prac. Najlepszy do pokazów i szkoleń."
     ),
-    "lem": (
-        "Świat Stanisława Lema — Ijon Tichy, Solaris, cybernetyka i podróże gwiezdne."
-    ),
-    "wiedzmin": (
-        "Saga o wiedźminie Andrzeja Sapkowskiego — Kaer Morhen, Oxenfurt, "
-        "czarodziejki i potwory."
-    ),
-    "harry-potter": (
-        "Uniwersum Harry'ego Pottera — Hogwart, eliksiry, zaklęcia "
-        "i magiczne stworzenia."
-    ),
-    "disney": "Klasyczne postacie Disneya — bajkowe uczelnie, bohaterowie i tytuły.",
     "mitologia": (
         "Bogowie, herosi i stwory mitologii greckiej, rzymskiej, "
         "słowiańskiej i nordyckiej."
@@ -63,6 +51,38 @@ OPISY_MOTYWOW: dict[str, str] = {
     "trylogia": (
         "Trylogia Henryka Sienkiewicza — Ogniem i mieczem, Potop, Pan Wołodyjowski."
     ),
+    "lalka": (
+        "Lalka Bolesława Prusa — Wokulski, Rzecki, Łęccy i Warszawa epoki pozytywizmu."
+    ),
+    "pan-tadeusz": (
+        "Pan Tadeusz Adama Mickiewicza — Soplicowo, zaścianek dobrzyński "
+        "i ostatni zajazd na Litwie."
+    ),
+    "andersen": (
+        "Baśnie Hansa Christiana Andersena — Królowa Śniegu, brzydkie kaczątko, "
+        "nowe szaty cesarza."
+    ),
+    "dostojewski": (
+        "Powieści Fiodora Dostojewskiego — Zbrodnia i kara, Bracia Karamazow, "
+        "Idiota, Biesy."
+    ),
+    "guliwer": (
+        "Podróże Guliwera Jonathana Swifta — Wielka Akademia w Lagado, Lilliput, "
+        "Laputa i Brobdingnag."
+    ),
+    "verne": (
+        "Powieści Juliusza Verne'a — Nautilus, podróż na Księżyc, wnętrze Ziemi "
+        "i 80 dni dookoła świata."
+    ),
+    "fredro": (
+        "Komedie Aleksandra Fredry — Zemsta, Śluby panieńskie, Pan Jowialski, "
+        "Damy i huzary."
+    ),
+    "legendy": (
+        "Legendy polskie — smok wawelski, Popiel, bazyliszek, Pan Twardowski "
+        "i śpiący rycerze."
+    ),
+    "alicja": ("Alicja w Krainie Czarów i Po drugiej stronie lustra Lewisa Carrolla."),
     "miks": (
         "Wszystkie motywy fabularne naraz — największa różnorodność nazw i tytułów."
     ),

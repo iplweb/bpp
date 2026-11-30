@@ -51,7 +51,7 @@ def klient(pusta_baza):
 
 
 def _operacja(owner, **kw):
-    return GenerowanieDanychDemo.objects.create(owner=owner, motyw="lem", **kw)
+    return GenerowanieDanychDemo.objects.create(owner=owner, motyw="lalka", **kw)
 
 
 def _zakonczona(owner, *, sukces, **kw):
@@ -78,8 +78,42 @@ def test_motywy_to_wszystkie_motywy_create_demo_data():
 
 
 def test_formularz_przyjmuje_tylko_znane_motywy():
-    assert DaneDemoForm({"motyw": "wiedzmin"}).is_valid()
+    assert DaneDemoForm({"motyw": "trylogia"}).is_valid()
     assert not DaneDemoForm({"motyw": "nie-ma-takiego"}).is_valid()
+
+
+# Motywy usunięte z BPP — mogą być zapisane w dawnych operacjach.
+DAWNE_MOTYWY = ("lem", "wiedzmin", "harry-potter", "disney")
+
+
+@pytest.mark.parametrize("klucz", DAWNE_MOTYWY)
+def test_formularz_odrzuca_dawne_motywy(klucz):
+    assert not DaneDemoForm({"motyw": klucz}).is_valid()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("klucz", DAWNE_MOTYWY)
+def test_dawny_motyw_nie_psuje_wyswietlania(klient, klucz):
+    """Operacja zapisana z usuniętym motywem: strona postępu, JSON postępu
+    i panel admina nadal działają."""
+    op = _operacja(klient_user(klient), started_on=timezone.now())
+    GenerowanieDanychDemo.objects.filter(pk=op.pk).update(motyw=klucz)
+    op.refresh_from_db()
+    assert klucz in str(op)
+    body = klient.get(URL).content.decode("utf-8")
+    assert f"Motyw: {klucz}" in body
+    assert klient.get(URL_POSTEPU).status_code == 200
+
+    FirstRunWizardState.mark_completed()
+    baker.make(Uczelnia)
+    lista = reverse("admin:bpp_setup_wizard_generowaniedanychdemo_changelist")
+    assert klient.get(lista).status_code == 200
+    szczegoly = reverse(
+        "admin:bpp_setup_wizard_generowaniedanychdemo_change", args=[op.pk]
+    )
+    response = klient.get(szczegoly)
+    assert response.status_code == 200
+    assert klucz in response.content.decode("utf-8")
 
 
 # --- kolejność kroków ----------------------------------------------------
@@ -203,12 +237,12 @@ def test_start_generowania_kolejkuje_po_commicie(
 ):
     with django_capture_on_commit_callbacks(execute=True):
         response = klient.post(
-            URL + "?odpowiedz=tak", {"akcja": "generuj", "motyw": "wiedzmin"}
+            URL + "?odpowiedz=tak", {"akcja": "generuj", "motyw": "trylogia"}
         )
     assert response.status_code == 302
     assert response.url == URL
     op = GenerowanieDanychDemo.objects.get()
-    assert op.motyw == "wiedzmin"
+    assert op.motyw == "trylogia"
     assert op.owner == klient_user(klient)
     assert kolejka == [op.pk]
 
@@ -218,21 +252,21 @@ def test_podwojny_start_tworzy_jedna_operacje(
     klient, kolejka, django_capture_on_commit_callbacks
 ):
     """Podwójne kliknięcie, przeładowanie po POST-cie, druga karta."""
-    dane = {"akcja": "generuj", "motyw": "lem"}
+    dane = {"akcja": "generuj", "motyw": "lalka"}
     with django_capture_on_commit_callbacks(execute=True):
         klient.post(URL + "?odpowiedz=tak", dane)
         klient.post(URL + "?odpowiedz=tak", dane)
         Client().post(URL, dane)  # anonim — odbity przez widok
         druga_karta = Client()
         druga_karta.force_login(klient_user(klient))
-        druga_karta.post(URL + "?odpowiedz=tak", {**dane, "motyw": "disney"})
+        druga_karta.post(URL + "?odpowiedz=tak", {**dane, "motyw": "andersen"})
     assert GenerowanieDanychDemo.objects.count() == 1
     assert len(kolejka) == 1
 
 
 @pytest.mark.django_db
 def test_rozpocznij_generowanie_zwraca_trwajaca_operacje(pusta_baza, kolejka):
-    pierwsza = rozpocznij_generowanie(pusta_baza, "lem")
+    pierwsza = rozpocznij_generowanie(pusta_baza, "lalka")
     druga = rozpocznij_generowanie(pusta_baza, "miks")
     assert druga.pk == pierwsza.pk
     assert GenerowanieDanychDemo.objects.count() == 1
@@ -242,7 +276,7 @@ def test_rozpocznij_generowanie_zwraca_trwajaca_operacje(pusta_baza, kolejka):
 def test_rozpocznij_generowanie_tylko_na_pustej_bazie(pusta_baza, kolejka):
     baker.make(Wydawnictwo_Ciagle)
     with pytest.raises(GenerowanieNiedozwolone):
-        rozpocznij_generowanie(pusta_baza, "lem")
+        rozpocznij_generowanie(pusta_baza, "lalka")
     assert not GenerowanieDanychDemo.objects.exists()
 
 
@@ -250,7 +284,7 @@ def test_rozpocznij_generowanie_tylko_na_pustej_bazie(pusta_baza, kolejka):
 def test_rozpocznij_generowanie_nie_po_zakonczeniu_kreatora(pusta_baza, kolejka):
     FirstRunWizardState.mark_completed()
     with pytest.raises(GenerowanieNiedozwolone):
-        rozpocznij_generowanie(pusta_baza, "lem")
+        rozpocznij_generowanie(pusta_baza, "lalka")
 
 
 @pytest.mark.django_db
@@ -262,7 +296,9 @@ def test_rozpocznij_generowanie_odrzuca_nieznany_motyw(pusta_baza, kolejka):
 @pytest.mark.django_db
 def test_widok_pokazuje_blad_gdy_baza_niepusta(klient, kolejka):
     baker.make(Wydawnictwo_Ciagle)
-    response = klient.post(URL + "?odpowiedz=tak", {"akcja": "generuj", "motyw": "lem"})
+    response = klient.post(
+        URL + "?odpowiedz=tak", {"akcja": "generuj", "motyw": "lalka"}
+    )
     assert response.status_code == 200
     assert "tylko na pustej bazie" in response.content.decode("utf-8")
     assert not GenerowanieDanychDemo.objects.exists()
@@ -520,7 +556,7 @@ def test_sciezka_demo_pomija_uczelnie_i_pbn(
 
     monkeypatch.setattr(dane_demo, "generuj_dane_demo", atrapa)
     with django_capture_on_commit_callbacks(execute=True):
-        klient.post(URL + "?odpowiedz=tak", {"akcja": "generuj", "motyw": "lem"})
+        klient.post(URL + "?odpowiedz=tak", {"akcja": "generuj", "motyw": "lalka"})
 
     op = GenerowanieDanychDemo.objects.get()
     assert op.get_state() == "FINISHED_OK"

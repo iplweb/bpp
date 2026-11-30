@@ -1,4 +1,4 @@
-"""Seed the Witcher demo DB for the screenshots of
+"""Seed the Trylogia demo DB for the screenshots of
 docs/uzytkownik/tabela-krzyzowa.md (scenario ``tabela-krzyzowa``).
 
 Run on the ready demo DB (docs/deweloper/zrzuty-ekranu.md), then flush:
@@ -6,7 +6,7 @@ Run on the ready demo DB (docs/deweloper/zrzuty-ekranu.md), then flush:
     uv run python src/manage.py shell < bin/docs-demo-tabela-krzyzowa.py
     uv run python src/manage.py denorm_flush
 
-In the dump all 50 works of Yennefer Merigold are from 2020-2026, in one
+In the dump all 50 works of Aleksandra Billewicz are from 2020-2026, in one
 unit, spread over ~20 kinds of work. A cross table "unit x kind of work"
 would then be one row and twenty narrow columns. This script turns her
 works into a career that reads well in the table:
@@ -21,7 +21,7 @@ works into a career that reads well in the table:
 - four kinds of work (article, letter to the editor, book, book chapter)
   with plausible MNiSW points.
 
-It also makes sure the demo user ``yennefer`` exists (password == login),
+It also makes sure the demo user ``olenka`` exists (password == login),
 for the export screenshot. Re-running the script gives the same result.
 """
 
@@ -34,7 +34,7 @@ from bpp.demo_data.zrzuty import (
     TYTUL_PRACY_2027,
     aktualna_jednostka,
     inne_jednostki,
-    yennefer,
+    olenka,
 )
 from bpp.models import (
     Autor_Dyscyplina,
@@ -45,14 +45,14 @@ from bpp.models import (
     Wydawnictwo_Zwarte_Autor,
 )
 
-YENNEFER = yennefer()
+OLENKA = olenka()
 
 # Jednostki z bazy, a nie po nazwie: nazwy losuje generator danych demo z puli
 # motywu, a po rozszerzeniu puli (commit 4be76d7aa) ten sam --seed daje inne
 # jednostki. Ostatnia = obecna jednostka autorki; dwie wcześniejsze = pierwsze
 # alfabetycznie zwykłe jednostki bez podjednostek (bez wydziałów i jednostek
 # technicznych) — bpp.demo_data.zrzuty.inne_jednostki.
-OBECNA = aktualna_jednostka(YENNEFER)
+OBECNA = aktualna_jednostka(OLENKA)
 WCZESNIEJSZE = inne_jednostki(OBECNA, 2)
 
 JEDNOSTKI = [
@@ -83,15 +83,15 @@ PUNKTY_ART = [20, 40, 70, 100, 140, 200, 70, 40, 100]
 
 with transaction.atomic():
     u, _ = BppUser.objects.get_or_create(
-        username="yennefer",
+        username="olenka",
         defaults=dict(
-            email="yennefer@example.com",
-            first_name="Yennefer",
-            last_name="z Vengerbergu",
+            email="olenka@example.com",
+            first_name="Aleksandra",
+            last_name="Billewicz",
         ),
     )
     if u.autor_id is None:
-        u.autor = YENNEFER
+        u.autor = OLENKA
     u.set_password(u.username)
     u.save()
     PasswordHistory.objects.create(user=u, password=u.password)
@@ -99,14 +99,14 @@ with transaction.atomic():
     # (kind, through-row) sorted by record pk: deterministic order
     powiazania = [
         ("ciagle", wa)
-        for wa in Wydawnictwo_Ciagle_Autor.objects.filter(autor=YENNEFER)
+        for wa in Wydawnictwo_Ciagle_Autor.objects.filter(autor=OLENKA)
         # bez pracy z 2027 r. z bin/docs-demo-nowy-rok.py (ma zostać w 2027)
         .exclude(rekord__tytul_oryginalny=TYTUL_PRACY_2027)
         .select_related("rekord")
         .order_by("rekord_id")
     ] + [
         ("zwarte", wa)
-        for wa in Wydawnictwo_Zwarte_Autor.objects.filter(autor=YENNEFER)
+        for wa in Wydawnictwo_Zwarte_Autor.objects.filter(autor=OLENKA)
         .select_related("rekord")
         .order_by("rekord_id")
     ]
@@ -137,7 +137,7 @@ with transaction.atomic():
         wa.jednostka = jednostka_w_roku(rok)
         wa.afiliuje = True
         # a discipline must match the author's discipline in that year
-        ad = Autor_Dyscyplina.objects.filter(autor=YENNEFER, rok=rok).first()
+        ad = Autor_Dyscyplina.objects.filter(autor=OLENKA, rok=rok).first()
         wa.dyscyplina_naukowa = ad.dyscyplina_naukowa if ad else None
         wa.save()
 
@@ -148,13 +148,11 @@ with transaction.atomic():
         (OBECNA, datetime.date(2018, 1, 1), None),
     ]
     for jednostka, od, do in okresy:
-        aj, _ = Autor_Jednostka.objects.get_or_create(
-            autor=YENNEFER, jednostka=jednostka
-        )
+        aj, _ = Autor_Jednostka.objects.get_or_create(autor=OLENKA, jednostka=jednostka)
         aj.rozpoczal_prace = od
         aj.zakonczyl_prace = do
         aj.save()
 
-print("prace Yennefer:", n)
+print("prace Aleksandry Billewicz:", n)
 for do_roku, jednostka in JEDNOSTKI:
     print(f"do {do_roku}: {jednostka.nazwa} (/bpp/jednostka/{jednostka.slug}/)")
