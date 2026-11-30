@@ -1889,7 +1889,14 @@ ENABLE_SITEMAPS = env("DJANGO_BPP_ENABLE_SITEMAPS", default=True, cast=bool)
 if ENABLE_SITEMAPS:
     STATICSITEMAPS_ROOT_SITEMAP = "django_bpp.sitemaps.django_bpp_sitemaps"
     STATICSITEMAPS_REFRESH_AFTER = 24 * 60
-    STATICSITEMAPS_ROOT_DIR = os.path.relpath(STATIC_ROOT, os.getcwd())
+    # Katalog (STATIC_ROOT) zna SitemapStorage, a ROOT_DIR musi być pusty:
+    # static_sitemaps dokleja go też do nazwy pliku, a Django (od 4.2.14)
+    # odrzuca w Storage.save() nazwy bezwzględne i zawierające "..".
+    STATICSITEMAPS_STORAGE = "django_bpp.storage.SitemapStorage"
+    STATICSITEMAPS_ROOT_DIR = ""
+    # Bez tego indeks linkuje pliki przez http:// (adresy w samych plikach
+    # są już https -- patrz BppSitemap.protocol).
+    STATICSITEMAPS_FORCE_PROTOCOL = "https"
 else:
     if "static_sitemaps" in INSTALLED_APPS:
         INSTALLED_APPS.remove("static_sitemaps")

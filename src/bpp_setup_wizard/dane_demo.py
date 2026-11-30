@@ -10,7 +10,8 @@ Kreator uruchamia ten sam generator co ``manage.py create_demo_data``
   ``rozpocznij_generowanie``), i worker tuż przed generowaniem;
 * w tle — jako operacja liveops (worker Celery), bo generowanie trwa kilka
   minut; postęp ląduje w polach operacji, a strona kreatora go odpytuje;
-* w skali instalatorów bpp-wsl/bpp-vm (200 autorów, 1000 + 500 prac),
+* w skali instalatorów bpp-wsl/bpp-vm (200 autorów, 1000 + 500 prac), bez
+  metryk ewaluacyjnych (generuje się je przyciskiem na ekranie metryk),
   z prefiksem „Demo — ” w nazwach i z opisami bibliograficznymi
   (``przelicz_opisy`` — odpowiednik ``denorm_flush`` z postępem) na końcu;
 * po błędzie próbuje usunąć częściowo wygenerowane dane (manifest), żeby
@@ -193,7 +194,7 @@ def rozpocznij_generowanie(user, motyw: str) -> GenerowanieDanychDemo:
 # Etapy generatora rozpoznawane po początku opisu paska (``desc`` w
 # ``make_progress``), w kolejności wykonywania: (prefiksy, etykieta, waga).
 # Wagi z grubsza odpowiadają czasowi etapu w skali kreatora (pomiar na świeżej
-# bazie, przed pierwszym ANALYZE: 184 s, z tego punkty 95 s, metryki 62 s).
+# bazie: 593 s, z tego punkty 506 s, liczba N i historia 73 s).
 ETAPY_GENERATORA: list[tuple[tuple[str, ...], str, int]] = [
     (("Wydziały", "Jednostki"), "Struktura uczelni", 1),
     (("Autor",), "Autorzy", 1),
@@ -220,18 +221,12 @@ ETAPY_GENERATORA: list[tuple[tuple[str, ...], str, int]] = [
         "Rzadsze typy rekordów",
         1,
     ),
+    (("PBN",), "Dane PBN", 1),
     # WC i WZ osobno: wspólny etap stałby na końcu przez całe WZ.
-    (("Punkty/sloty WC",), "Przeliczanie punktów i slotów", 27),
-    (("Punkty/sloty WZ",), "Przeliczanie punktów i slotów", 24),
-    (("Liczba N",), "Liczba N i metryki ewaluacyjne", 28),
-    # Osobno, bo czas PBN to głównie przygotowanie publikacji i historia po nich.
-    (
-        ("PBN — instytucja", "PBN — czasopisma", "PBN — wydawcy", "PBN — naukowcy"),
-        "Dane PBN",
-        1,
-    ),
-    (("PBN — publikacje",), "Dane PBN", 6),
-    (("PBN",), "Dane PBN", 5),
+    (("Punkty/sloty WC",), "Przeliczanie punktów i slotów", 55),
+    (("Punkty/sloty WZ",), "Przeliczanie punktów i slotów", 29),
+    (("Liczba N",), "Liczba N", 5),
+    (("Historia",), "Historia rekordów", 7),
 ]
 _SUMA_WAG = sum(waga for _, _, waga in ETAPY_GENERATORA)
 
@@ -487,6 +482,7 @@ def _uruchom_generator(
         motyw=operacja.motyw,
         disable_progress=True,
         uzytkownik=operacja.owner.username,
+        bez_metryk=True,
     )
     try:
         run_create(opts, stdin=io.StringIO(), stdout=wyjscie)

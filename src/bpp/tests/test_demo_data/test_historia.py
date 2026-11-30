@@ -78,6 +78,7 @@ def test_create_demo_data_zapisuje_wpis_utworzono(fixtures_loaded, tmp_path):
             assert wpisy[0].action_flag == ADDITION
             assert wpisy[0].change_message.startswith(KOMENTARZ)
             assert "seed=7" in wpisy[0].change_message
+            assert "motyw: Realistyczny" in wpisy[0].change_message
             assert wpisy[0].user.username == NAZWA_KONTA_TECHNICZNEGO
         sprawdzone.append(label)
 

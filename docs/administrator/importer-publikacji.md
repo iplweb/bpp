@@ -158,7 +158,8 @@ W tym kroku użytkownik weryfikuje i ewentualnie koryguje:
   w czasopiśmie, książka, rozdział). Jeśli dostępne jest mapowanie CrossRef,
   pole jest wstępnie wypełnione.
 - **Typ KBN** -- klasyfikacja MNiSW.
-- **Język** -- język publikacji.
+- **Język** -- język publikacji (gdy źródło podaje język ukryty na listach
+  wyboru — patrz [Kody języków](ogolna.md#kody-jezykow-crossref)).
 - **Rodzaj rekordu** -- czy jest to wydawnictwo zwarte (książka/rozdział),
   ciągłe (artykuł w czasopiśmie) czy patent. Podpowiadany z typu publikacji
   według pola „Jest wydawnictwem zwartym” w mapowaniu typów CrossRef na BPP

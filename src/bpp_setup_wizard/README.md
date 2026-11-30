@@ -132,7 +132,8 @@ wizard replaces that with):
   conditional `UPDATE … SET przejete=True` (a redelivered Celery task does
   not generate a second set) and checks the empty database again.
 - Scale as in the bpp-wsl/bpp-vm installers (`PARAMETRY_GENERATORA`:
-  200 authors, 1000 + 500 works), names prefixed with „Demo — ”, then the
+  200 authors, 1000 + 500 works), no author metrics (`bez_metryk`; the
+  console `create_demo_data` does compute them), names prefixed with „Demo — ”, then the
   denormalized fields (`przelicz_opisy`, i.e. `denorm_flush` with
   progress). On error it runs `run_cleanup` with the manifest and
   records whether the database is empty again (`dane_usuniete`).
@@ -143,7 +144,7 @@ caller observe every `make_progress` bar (`obserwuj_postep`);
 `dane_demo.RaportPostepu` maps bar names to weighted stages
 (`ETAPY_GENERATORA`) and writes `percent` / `status_text` /
 `postep_zaktualizowano` to the operation at most once a second. The
-bibliographic descriptions (about as long as the generator itself) have a
+bibliographic descriptions (a quarter of the total time) have a
 second bar: `przelicz_opisy` flushes the denorm queue object by object, each
 in its own transaction, and between them `PostepOpisow` stores `opisy_razem`
 / `opisy_zostalo` / `opisy_procent`. It counts what is LEFT in the queue,

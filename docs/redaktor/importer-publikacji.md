@@ -97,6 +97,13 @@ Importer otworzysz na dwa sposoby:
     rekordu (np. dla książki *Wydawnictwo zwarte*), a **Charakter
     formalny** musisz wybrać samodzielnie. Kliknij **„Dalej”**.
 
+    Jeśli pod polem **„Język”** widzisz komunikat „Źródło podaje język „…”,
+    który jest ukryty na listach wyboru”, importer wybrał język ukryty przez
+    administratora. Jeśli to właściwy język, zostaw go — komunikat mówi, czy
+    po utworzeniu rekordu język wróci na listy wyboru, czy pozostanie ukryty
+    (zależy to od [ustawienia uczelni](../administrator/ogolna.md#kody-jezykow-crossref)).
+    Jeśli nie, wybierz inny.
+
     ![Weryfikacja danych publikacji: odczytane dane, rodzaj rekordu, charakter formalny, typ MNiSW, język](../images/redaktor/importer-publikacji/07-weryfikacja.png)
 
     Jeśli wpis zawiera DOI, na górze pojawi się propozycja
