@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block extratitle %}
+    Licencje
+{% endblock %}
+
+{% block extrahead %}
+    {{ block.super }}
+    <style>
+        .licencje pre {
+            white-space: pre-wrap;
+            word-break: break-word;
+            font-size: 0.8rem;
+            max-height: 30rem;
+            overflow-y: auto;
+            padding: 0.75rem;
+            border: 1px solid rgba(128, 128, 128, 0.35);
+            border-radius: 4px;
+        }
+        .licencje__skladniki { list-style: none; margin-left: 0; }
+        .licencje__skladniki li { padding: 0.2rem 0; }
+        .licencje__dodatkowe { font-size: 0.85rem; opacity: 0.8; margin-left: 1rem; }
+        .licencje__tekst { margin-top: 1.5rem; }
+        .licencje h3, .licencje__tekst { scroll-margin-top: 8rem; }
+        .licencje__tekst h4 { font-size: 1.1rem; }
+    </style>
+{% endblock %}
+
+{% block breadcrumbs %}
+    {{ block.super }}
+    <li><a href="{% url "licencje" %}">Licencje</a></li>
+{% endblock %}
+
+{% block content %}
+<div class="licencje">
+    <h1>Licencje</h1>
+
+    <h2 id="licencja-bpp">Licencja BPP</h2>
+    <p>
+        Oprogramowanie Bibliografia Publikacji Pracowników jest rozpowszechniane
+        na licencji MIT.
+    </p>
+    {% if licencja_bpp %}
+        <pre>{{ licencja_bpp }}</pre>
+    {% else %}
+        <p>
+            Treść licencji jest dostępna w
+            <a href="https://github.com/iplweb/bpp/blob/dev/LICENSE">repozytorium BPP</a>.
+        </p>
+    {% endif %}
+
+    <h2 id="skladniki-zewnetrzne">Oprogramowanie zewnętrzne</h2>
+    {% if spis is None %}
+        <div class="callout secondary">
+            Spis składników zewnętrznych (plik {{ nazwa_pliku_spisu }}) nie jest
+            dostępny w tej instalacji BPP. Każdy obraz Dockera BPP zawiera go
+            w pliku <code>/app/{{ nazwa_pliku_spisu }}</code>.
+        </div>
+    {% else %}
+        <p>
+            BPP zawiera oprogramowanie zewnętrzne (biblioteki Pythona,
+            biblioteki JavaScript i CSS, fonty, ikony), rozpowszechniane na
+            własnych licencjach. Poniżej spis tych składników z wersjami,
+            licencjami i pełnymi tekstami licencji.
+        </p>
+        <p>
+            <a class="button" href="{% url "licencje_txt" %}" download>
+                <span class="fi-download"></span>
+                Pobierz jako plik tekstowy ({{ nazwa_pliku_spisu }})
+            </a>
+        </p>
+
+        {% if spis.rozpoznany %}
+            <ul>
+                {% for sekcja in spis.sekcje %}
+                    {% if sekcja.skladniki %}
+                        <li>
+                            <a href="#{{ sekcja.kotwica }}">{{ sekcja.tytul }}</a>
+                            ({{ sekcja.skladniki|length }})
+                        </li>
+                    {% endif %}
+                {% endfor %}
+                {% if spis.teksty or spis.teksty_surowe %}
+                    <li><a href="#teksty-licencji">Teksty licencji</a></li>
+                {% endif %}
+            </ul>
+
+            {% for sekcja in spis.sekcje %}
+                <h3 id="{{ sekcja.kotwica }}">{{ sekcja.tytul }}</h3>
+                {% if sekcja.skladniki %}
+                    <ul class="licencje__skladniki">
+                        {% for skladnik in sekcja.skladniki %}
+                            <li>
+                                <strong>{{ skladnik.nazwa }}</strong>{% if skladnik.licencja %}
+                                — {{ skladnik.licencja }}{% endif %}{% if skladnik.teksty %}
+                                — tekst licencji:
+                                {% for numer in skladnik.teksty %}<a href="#tekst-{{ numer }}">#{{ numer }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}
+                                {% if skladnik.adresy or skladnik.uwagi %}
+                                    <div class="licencje__dodatkowe">
+                                        {% for adres in skladnik.adresy %}
+                                            <a href="{{ adres }}" rel="nofollow noopener">{{ adres }}</a><br>
+                                        {% endfor %}
+                                        {% for uwaga in skladnik.uwagi %}
+                                            {{ uwaga }}<br>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+                {% if sekcja.tekst %}
+                    <pre>{{ sekcja.tekst }}</pre>
+                {% endif %}
+            {% endfor %}
+
+            {% if spis.teksty or spis.teksty_surowe %}
+                <h3 id="teksty-licencji">Teksty licencji</h3>
+                {% if spis.teksty_surowe %}
+                    <pre>{{ spis.teksty_surowe }}</pre>
+                {% endif %}
+                {% for tekst in spis.teksty %}
+                    <div class="licencje__tekst" id="tekst-{{ tekst.numer }}">
+                        <h4>Tekst licencji #{{ tekst.numer }}</h4>
+                        {% if tekst.dotyczy %}
+                            <p>Dotyczy:</p>
+                            <ul>
+                                {% for skladnik in tekst.dotyczy %}
+                                    <li>{{ skladnik }}</li>
+                                {% endfor %}
+                            </ul>
+                        {% endif %}
+                        <pre>{{ tekst.tresc }}</pre>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% else %}
+            {# Format pliku nierozpoznany — pokazujemy go w całości. #}
+            <pre>{{ spis.surowy }}</pre>
+        {% endif %}
+    {% endif %}
+</div>
+{% endblock %}

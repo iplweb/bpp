@@ -1,4 +1,4 @@
-"""Seed the Witcher demo DB with duplicate publications, for the screenshots
+"""Seed the Trylogia demo DB with duplicate publications, for the screenshots
 of docs/redaktor/duplikaty-publikacji.md (scenario ``duplikaty_publikacji``).
 
 Run on the ready demo DB (docs/deweloper/zrzuty-ekranu.md), once, with a
@@ -8,7 +8,7 @@ Celery worker running (the scenario starts a real scan):
 
 What it does:
 
-- creates the demo editor ``vesemir`` (password == login, ``is_staff``,
+- creates the demo editor ``skrzetuski`` (password == login, ``is_staff``,
   group "wprowadzanie danych"),
 - enters three demo publications from 2024 a second time, the way it
   happens after an import or when two people add the same work:
@@ -49,11 +49,11 @@ def kopiuj_autorow(z, do, ile):
 
 with transaction.atomic():
     u, _ = BppUser.objects.get_or_create(
-        username="vesemir",
+        username="skrzetuski",
         defaults=dict(
-            email="vesemir@example.com",
-            first_name="Vesemir",
-            last_name="z Kaer Morhen",
+            email="skrzetuski@example.com",
+            first_name="Jan",
+            last_name="Skrzetuski",
         ),
     )
     u.set_password(u.username)

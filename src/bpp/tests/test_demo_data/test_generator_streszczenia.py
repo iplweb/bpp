@@ -32,7 +32,7 @@ def test_streszczenia_100_percent(prace, tmp_manifest_path):
     create_streszczenia(
         prace_wc=wc,
         prace_wz=wz,
-        theme=get_theme("wiedzmin"),
+        theme=get_theme("trylogia"),
         procent=100,
         manifest=m,
         rng=random.Random(1),
@@ -54,7 +54,7 @@ def test_streszczenia_0_percent(prace, tmp_manifest_path):
     create_streszczenia(
         prace_wc=wc,
         prace_wz=wz,
-        theme=get_theme("lem"),
+        theme=get_theme("lalka"),
         procent=0,
         manifest=m,
         rng=random.Random(1),

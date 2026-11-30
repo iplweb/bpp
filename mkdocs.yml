@@ -136,6 +136,7 @@ nav:
       - Duplikaty publikacji: redaktor/duplikaty-publikacji.md
       - "Raporty: tabele, kolumny i źródła danych": redaktor/raporty-tabele-i-zrodla-danych.md
   - Instrukcja administratora:
+      - Pierwsze uruchomienie: administrator/pierwsze-uruchomienie.md
       - Konfiguracja ogólna: administrator/ogolna.md
       - Konfigurator wyglądu: administrator/konfigurator-wygladu.md
       - Importer publikacji: administrator/importer-publikacji.md
@@ -174,3 +175,4 @@ nav:
   - O projekcie:
       - Autorzy: o-projekcie/autorzy.md
       - Historia zmian: o-projekcie/historia.md
+      - Licencje oprogramowania zewnętrznego: o-projekcie/licencje-zewnetrzne.md
