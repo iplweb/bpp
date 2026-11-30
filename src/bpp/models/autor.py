@@ -89,6 +89,15 @@ def autor_split_string(text):
     return text[0], text[1]
 
 
+def nazwisko_i_imiona_z_tekstu(text):
+    """Nazwisko i imiona w postaci, w jakiej ``create_from_string`` je zapisze.
+
+    ``ValueError``, gdy tekst nie składa się co najmniej z dwóch wyrazów.
+    """
+    nazwisko, imiona = autor_split_string(text)
+    return nazwisko.title(), imiona.title()
+
+
 class AutorQuerySet(BppSoftDeleteQuerySet):
     """Zakresy wyszukiwania autora (spec 2026-07-02).
 
@@ -243,7 +252,7 @@ class AutorManager(FulltextSearchMixin, models.Manager.from_queryset(AutorQueryS
         managerze Uczelni).
         """
 
-        text = autor_split_string(text)
+        nazwisko, imiona = nazwisko_i_imiona_z_tekstu(text)
 
         # Sprawdź ustawienie w modelu Uczelnia, czy nowy autor ma być widoczny
         from bpp.models.uczelnia import Uczelnia
@@ -253,8 +262,8 @@ class AutorManager(FulltextSearchMixin, models.Manager.from_queryset(AutorQueryS
         pokazuj = uczelnia.nowy_autor_z_formularza_pokazuj if uczelnia else False
 
         return self.create(
-            nazwisko=text[0].title(),
-            imiona=text[1].title(),
+            nazwisko=nazwisko,
+            imiona=imiona,
             pokazuj_na_stronie_jednostki=pokazuj,
             pokazuj_w_rankingu=pokazuj,
         )
