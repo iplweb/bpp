@@ -83,6 +83,10 @@ NAZWA_RELACJI_AUTORSTW = "autorzy_set"
 #: obsługuje autorstwa (faza 01), publikacje (faza 02) i ``Autor`` (04).
 POLE_ZNACZNIKA_ZMIANY = "ostatnio_zmieniony"
 
+#: Dokładnie te pola zapisuje soft-delete i restore (pakiet oraz nasze
+#: nadpisania). Zapis wykraczający poza tę listę nie jest operacją kosza.
+POLA_ZAPISU_KOSZA = frozenset({"deleted_at", "restored_at", "transaction_id"})
+
 
 _flaga_kosza = threading.local()
 
@@ -153,7 +157,11 @@ def dopisz_znacznik_zmiany(instance, update_fields):
         return update_fields
 
     nazwy = set(update_fields)
-    if "deleted_at" not in nazwy:
+    if "deleted_at" not in nazwy or not nazwy <= POLA_ZAPISU_KOSZA:
+        # Nie jest to zapis kosza. Sama obecność ``deleted_at`` nie wystarcza
+        # (FD#651): denorm przy pełnym przeliczeniu podaje w ``update_fields``
+        # WSZYSTKIE pola modelu poza znacznikiem — i nocny ``denorm_rebuild``
+        # stemplował przez to całą bazę.
         # Zwykły częściowy zapis — nie nasza sprawa. Podbijanie znacznika
         # przy KAŻDYM ``update_fields`` zmieniłoby semantykę daleko poza
         # soft-deletem (np. denorm celowo wyklucza pola ``auto_now``).

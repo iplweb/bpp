@@ -3,6 +3,10 @@
 <head>
     <title>{% if DJANGO_BPP_ENABLE_TEST_CONFIGURATION %}** SERWER TESTOWY ** {% endif %}{% block title %}{% endblock %}</title>
     <meta charset="utf-8"/>
+    {# Przed resztą skryptów, żeby łapać też błędy z ładowania strony. #}
+    {% if SENTRY_CLIENT %}
+        {% include "sentry.html" %}
+    {% endif %}
     {% block blockbots %}
         <meta name="robots" content="NONE,NOARCHIVE"/>{% endblock %}
     <!-- STYLESHEETS -->
@@ -140,6 +144,10 @@
                 <h1 id="grp-admin-title">{% if grappelli_admin_title %}{{ grappelli_admin_title }}{% else %}
                     {% get_admin_title %}{% endif %}</h1>
                 {% if user.is_authenticated and user.is_staff %}
+                    {# Cel: ogólne "logout", nie "admin:logout" — to ono kończy też sesję SSO. #}
+                    <form id="logout-form" action="{% url "logout" %}" method="post" hidden>
+                        {% csrf_token %}
+                    </form>
                     <ul id="grp-user-tools">
                         <!-- Userlinks -->
                         {% block userlinks %}
@@ -156,9 +164,8 @@
                                     {% trans 'Change password' %}</a></li>
                                     {% endif %}
                                     <!-- Logout -->
-                                    {% url 'admin:logout' as logout_url %}
-                                    <li><a href="{% if logout_url %}{{ logout_url }}{% else %}{{ root_path }}logout/{% endif %}">
-                                    {% trans 'Log out' %}</a></li>
+                                    {# POST przez #logout-form, patrz bpp/js/admin-wylogowanie.js #}
+                                    <li><a href="#wyloguj">{% trans 'Log out' %}</a></li>
                                 </ul>
                             </li>
                             <!-- JS tests -->
@@ -244,11 +251,37 @@
     {% block footer %}{% endblock %}
 
     {% if DJANGO_BPP_ENABLE_TEST_CONFIGURATION %}
-        <style>
+        {# Serwer testowy: ukośne pomarańczowe pasy w tle (czysty CSS, bez obrazka). #}
+        {# Pasy są półprzezroczyste na kolorze tła Grappelli, więc działają też w jego #}
+        {# trybie ciemnym; moduły z treścią mają własne tło i zostają czytelne. #}
+        <style media="screen">
             body {
-                background-image: url("{% static "bpp/images/test_server_background.jpg" %}") !important;
-                background-size: 100%;
-                background-repeat: repeat-y;
+                background-color: var(--grp-body-background-color, #fff) !important;
+                background-image: repeating-linear-gradient(
+                    -45deg,
+                    rgba(255, 152, 0, 0.16) 0,
+                    rgba(255, 152, 0, 0.16) 24px,
+                    transparent 24px,
+                    transparent 48px
+                ) !important;
+                background-attachment: fixed;
+            }
+            body::before {
+                content: "";
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                height: 4px;
+                background: repeating-linear-gradient(
+                    -45deg,
+                    #ff9800 0,
+                    #ff9800 10px,
+                    #212121 10px,
+                    #212121 20px
+                );
+                z-index: 10000;
+                pointer-events: none;
             }
         </style>
     {% endif %}

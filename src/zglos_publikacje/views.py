@@ -49,6 +49,7 @@ from zglos_publikacje.models import (
     Zgloszenie_Publikacji_Zalacznik,
     skroc_nazwe_pliku,
 )
+from zglos_publikacje.powiadomienia import wyslij_potwierdzenie_odbioru
 from zglos_publikacje.storage import zglos_tmp_dir
 from zglos_publikacje.validators import (
     MAX_LICZBA_PLIKOW,
@@ -807,6 +808,13 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
 
         transaction.on_commit(
             lambda: _send_notification_email(self.object, self.request)
+        )
+        # Mantis 1288: potwierdzenie odbioru dla zgłaszającego.
+        po_poprawkach = self.object.status == Zgloszenie_Publikacji.Statusy.PO_ZMIANACH
+        transaction.on_commit(
+            lambda: wyslij_potwierdzenie_odbioru(
+                self.object, self.request.get_host(), po_poprawkach=po_poprawkach
+            )
         )
 
         return render(

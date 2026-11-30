@@ -53,6 +53,7 @@ from .nieuzywane import UkryjNieuzywaneMixin
 from .patent import Patent_Admin  # noqa
 from .praca_doktorska import Praca_DoktorskaAdmin  # noqa
 from .praca_habilitacyjna import Praca_HabilitacyjnaAdmin  # noqa
+from .profil_autora import ProfilAutoraAdmin  # noqa
 from .projekt import Instytucja_FinansujacaAdmin, ProjektAdmin  # noqa
 from .rodzaj_jednostki import RodzajJednostkiAdmin  # noqa
 from .seria_wydawnicza import Seria_WydawniczaAdmin  # noqa

@@ -8,7 +8,7 @@
 //
 // Plik jest ZWYKŁYM skryptem (nie modułem) — szablon ładuje go tagiem
 // `<script src>` przed htmx.min.js. Importujemy go tu dla efektu ubocznego
-// i czytamy z `window`, tak samo jak robi to rollbar-filters.test.js.
+// i czytamy z `window`, tak samo jak robi to filtry-bledow.test.js.
 // Auto-start w pliku odpala się tylko gdy istnieje `document.currentScript`
 // z atrybutem `data-prefiks` — przy imporcie ESM `currentScript` jest null,
 // więc testy dostają czyste funkcje bez efektów ubocznych na `localStorage`.

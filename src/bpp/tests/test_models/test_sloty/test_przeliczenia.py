@@ -1,9 +1,12 @@
 """Automatyczne przeliczenie punktacji dyscyplin po aktualizacji (FD#618)."""
 
+import datetime
 from decimal import Decimal
 from unittest import mock
+from zoneinfo import ZoneInfo
 
 import pytest
+import time_machine
 from denorm import denorms
 from denorm.models import DirtyInstance
 from django.contrib.contenttypes.models import ContentType
@@ -69,7 +72,7 @@ def test_zlecenie_raz_na_wersje(ciagle_z_dyscyplinami):
 
     wynik = zlec_zalegle_przeliczenia()
 
-    assert set(wynik) == {"punktacja_dyscyplin"}
+    assert set(wynik) == {"punktacja_dyscyplin", "ostatnio_zmieniony"}
     stan = Wersja_Przeliczenia.objects.get(nazwa="punktacja_dyscyplin")
     assert stan.wersja == PRZELICZENIA[0].wersja
     assert stan.oznaczono_rekordow == wynik["punktacja_dyscyplin"] >= 1
@@ -120,6 +123,12 @@ def test_blad_nie_podbija_wersji_i_ponowienie_dziala(ciagle_z_dyscyplinami):
     assert Wersja_Przeliczenia.objects.get(nazwa="punktacja_dyscyplin").wersja == 1
 
 
+# Stała godzina, bo przeliczenie ``ostatnio_zmieniony`` (FD#651) cofa daty
+# z godzin nocnego denorm — bez tego test padał codziennie od 22:00 do 24:00.
+# Zegar tyka dalej (``tick=True``), więc zbędny zapis rekordu zmieni znacznik.
+@time_machine.travel(
+    datetime.datetime(2026, 12, 1, 12, 0, tzinfo=ZoneInfo("Europe/Warsaw")), tick=True
+)
 @pytest.mark.django_db
 def test_fd618_kolejka_denorm_przelicza_stara_punktacje(ciagle_z_dyscyplinami, rok):
     """Od zlecenia do poprawionych wartości: wartości policzone starym kodem

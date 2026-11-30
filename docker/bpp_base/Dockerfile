@@ -174,6 +174,18 @@ COPY src/przemapuj_zrodla_pbn/static/przemapuj_zrodla_pbn/scss/ \
 
 RUN npx grunt build-non-interactive
 
+# Licencje składników zewnętrznych (/app/THIRD_PARTY_LICENSES.txt w obrazie).
+# Generator biegnie TU, póki są pełne node_modules (rollbar i sass z
+# devDependencies też trafiają do staticów) i gotowy venv, więc plik
+# opisuje dokładnie to, co obraz zawiera — nie może się zestarzeć.
+# Wynik ląduje poza drzewem, które nadpisuje `COPY . .` niżej.
+# `uv export` w generatorze czyta pyproject.toml + uv.lock z /app.
+COPY bin/third-party-licenses.py bin/
+COPY licenses/ licenses/
+RUN mkdir -p /app/.third-party && \
+    /app/.venv/bin/python bin/third-party-licenses.py \
+        --output /app/.third-party/THIRD_PARTY_LICENSES.txt
+
 RUN rm -rf node_modules
 
 RUN --mount=type=cache,target=/root/.npm,id=npm-cache \
@@ -489,6 +501,8 @@ COPY conftest.py pytest.ini Makefile pyproject.toml uv.lock docker-bake.hcl /src
 COPY docker/bpp_base/Dockerfile /src/docker/bpp_base/Dockerfile
 # test_gunicorn_conf.py laduje prawdziwy config appservera (limit_concurrency).
 COPY docker/appserver/gunicorn_conf.py /src/docker/appserver/gunicorn_conf.py
+# test_third_party_licenses.py uruchamia generator licencji.
+COPY bin/third-party-licenses.py /src/bin/third-party-licenses.py
 COPY .github/workflows/build-docker-images.yml \
      .github/workflows/refresh-baseline.yml \
      .github/workflows/release-candidate.yml \
@@ -646,11 +660,17 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=apt-cache \
     --mount=type=cache,target=/var/lib/apt/lists,sharing=locked,id=apt-lists \
     apt-get update && \
     xargs -a /tmp/runtime.txt apt-get install -y && \
-    rm -rf /usr/share/doc/* /usr/share/man/* /var/lib/apt/lists/*
-# R15: rm /usr/share/{doc,man}/* + /var/lib/apt/lists/* (~3.4 MB).
-# Standardowy docker-slim pattern — runtime nigdy nie czyta README,
-# changelog.Debian.gz ani copyright. apt-lists i tak jest w cache mount,
-# ale explicite rm to defensive (BuildKit zostawia czasem residual).
+    find /usr/share/doc -type f ! -name copyright -delete && \
+    find /usr/share/doc -mindepth 1 -type d -empty -delete && \
+    rm -rf /usr/share/man/* /var/lib/apt/lists/*
+# R15: usuwamy dokumentację pakietów (README, changelog.Debian.gz),
+# man i apt-lists (~3.4 MB). ZOSTAWIAMY /usr/share/doc/*/copyright: to
+# noty licencyjne pakietów Debiana, które muszą towarzyszyć każdej
+# rozpowszechnianej kopii (obrazy BPP trafiają też do maszyny wirtualnej
+# i dystrybucji WSL). Bazowy python:*-slim robi to samo przez dpkg
+# path-include w /etc/dpkg/dpkg.cfg.d/docker. Symlinki katalogów
+# (/usr/share/doc/<pakiet> -> <inny>) zostają, bo `-type f` ich nie rusza.
+# apt-lists i tak jest w cache mount, ale explicite rm to defensive.
 
 # R7: pandoc binary z oficjalnego obrazu pandoc/core zamiast apt (~300 MB
 # oszczednosci + stabilna warstwa cache, niezalezna od rebuildow bpp).
@@ -703,6 +723,11 @@ COPY --from=builder /app/.venv ./.venv
 # on empty databases to skip 800+ migrations on a cold install.
 COPY --from=builder /app/src ./src
 COPY --from=builder /app/baseline-sql ./baseline-sql
+# Licencja BPP i licencje składników zewnętrznych. Stałe ścieżki: czyta je
+# m.in. obraz maszyny wirtualnej (iplweb/bpp-vm) — nie przenoś ich.
+COPY --from=builder /app/LICENSE ./LICENSE
+COPY --from=builder /app/.third-party/THIRD_PARTY_LICENSES.txt \
+     ./THIRD_PARTY_LICENSES.txt
 
 # Sanity-check: zapisuje GIT_SHA do pliku, żeby `cat /app/.git-sha`
 # w runtime od razu pokazywał commit, na podstawie którego zbudowano obraz.

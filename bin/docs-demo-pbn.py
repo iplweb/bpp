@@ -1,6 +1,6 @@
 """PBN demo state for the screenshots of docs/redaktor/pbn-wysylka-i-synchronizacja.md.
 
-Run on the Witcher demo DB (docs/deweloper/zrzuty-ekranu.md), after the demo
+Run on the Trylogia demo DB (docs/deweloper/zrzuty-ekranu.md), after the demo
 accounts exist:
 
     uv run python src/manage.py shell < bin/docs-demo-pbn.py
@@ -8,7 +8,7 @@ accounts exist:
 There is no PBN behind the demo, and there must never be one: the API root is
 set to an ``.invalid`` host, which never resolves. What this does:
 
-- creates the editor account ``vesemir`` (is_staff + "wprowadzanie danych"),
+- creates the editor account ``skrzetuski`` (is_staff + "wprowadzanie danych"),
 - turns on the PBN integration (menu "PBN", "Zapisz i wyślij do PBN" buttons),
 - maps "Artykuł w czasopismie" to the PBN type "article" (otherwise every
   article would be "excluded" from export),
@@ -51,9 +51,9 @@ from pbn_export_queue.models import PBN_Export_Queue
 
 # --- editor account -------------------------------------------------------
 user, _ = BppUser.objects.get_or_create(
-    username="vesemir",
+    username="skrzetuski",
     defaults=dict(
-        email="vesemir@example.com", first_name="Vesemir", last_name="z Kaer Morhen"
+        email="skrzetuski@example.com", first_name="Jan", last_name="Skrzetuski"
     ),
 )
 user.set_password(user.username)  # demo DB only: password == login
@@ -172,8 +172,8 @@ for i, rec in enumerate(ciagle[:3]):
     zakoncz_po(q)
 
 # Local PBN copy: two works PBN has and BPP doesn't, one deleted in PBN
-pbn_publication(101, title="Bestiariusz Temerii: przegląd krytyczny", year=2023)
-pbn_publication(102, title="Wiedźmińskie znaki w praktyce terenowej", year=2024)
+pbn_publication(101, title="Diariusze zbaraskie: przegląd krytyczny", year=2023)
+pbn_publication(102, title="Fortele Zagłoby w praktyce polowej", year=2024)
 rec = ciagle[12]
 rec.pbn_uid = pbn_publication(103, rec, status="DELETED")
 rec.save(update_fields=["pbn_uid"])

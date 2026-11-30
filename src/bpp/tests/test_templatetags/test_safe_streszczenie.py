@@ -12,17 +12,9 @@ poprawny, zbalansowany HTML.
 """
 
 import lxml.html
-import minify_html
 from django.template import Context, Template
 
-# Args identyczne z produkcyjnym BppMinifyHtmlMiddleware.minify_args
-# (django_bpp/settings/production.py).
-PROD_MINIFY_ARGS = dict(
-    minify_css=True,
-    minify_js=True,
-    keep_input_type_text_attr=True,
-    keep_closing_tags=True,
-)
+from django_bpp.minifikacja import minifikuj_html
 
 # Fragment realnego streszczenia (rekord 586 z bpp.ihit.waw.pl), który rozbijał
 # layout: '<' jako operator "mniejsze niż", bez zamykającego '>'.
@@ -45,9 +37,8 @@ PAGE_TEMPLATE = (
 def _render_and_minify(filter_expr, abstract):
     template_str = PAGE_TEMPLATE.replace("FILTER", filter_expr)
     rendered = Template(template_str).render(Context({"abstract": abstract}))
-    return minify_html.minify(
-        "<!DOCTYPE html><html><body>" + rendered + "</body></html>",
-        **PROD_MINIFY_ARGS,
+    return minifikuj_html(
+        "<!DOCTYPE html><html><body>" + rendered + "</body></html>"
     )
 
 

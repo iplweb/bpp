@@ -3,6 +3,8 @@ import os
 from django.core.exceptions import ImproperlyConfigured
 from django_minify_html.middleware import MinifyHtmlMiddleware
 
+from django_bpp.minifikacja import MINIFY_ARGS, minifikuj_html
+
 from .altcha_key_guard import altcha_klucz_niebezpieczny_placeholder
 from .base import *  # noqa
 from .base import (  # noqa
@@ -58,17 +60,15 @@ COMPRESS_OFFLINE = False
 
 
 class BppMinifyHtmlMiddleware(MinifyHtmlMiddleware):
-    # keep_input_type_text_attr: Foundation 6 stylizuje <input> selektorem
-    # input[type="text"]; bez atrybutu (minifier usuwa go jako domyślny
-    # per HTML5) selektor się nie dopasowuje i pole traci styling.
-    # keep_closing_tags: treści z BD (np. <jats:p> w abstraktach) po zrzuceniu
-    # opcjonalnych </li>, </p> łamią DOM i rozbijają layout (m.in. stopkę).
-    minify_args = {
-        "minify_css": True,
-        "minify_js": True,
-        "keep_input_type_text_attr": True,
-        "keep_closing_tags": True,
-    }
+    # Uzasadnienie argumentów i obsługi JS: django_bpp/minifikacja.py.
+    minify_args = MINIFY_ARGS
+
+    def maybe_minify(self, request, response):
+        if self.should_minify(request, response):
+            tresc = response.content.decode(response.charset)
+            response.content = minifikuj_html(tresc, **self.minify_args)
+            if "Content-Length" in response:
+                response["Content-Length"] = len(response.content)
 
     def should_minify(self, request, response):
         # HTMX swap-uje fragmenty przez hx-swap="innerHTML"; minify-html jest
