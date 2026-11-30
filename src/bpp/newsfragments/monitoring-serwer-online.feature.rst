@@ -1,0 +1,1 @@
+Monitoring błędów (GlitchTip/Rollbar): po każdym uruchomieniu serwer zgłasza „Serwer online” z numerem wersji, a przeglądarka zgłasza nieudane pobranie skryptów strony (adres pliku, kod odpowiedzi, rozmiar). Pomijane są zgłoszenia bez treści pochodzące z widgetu dostępności UserWay.
