@@ -82,7 +82,7 @@ zablokuje konta ofiary na stałe.
 3. Zaznacz wiersz z nazwą użytkownika i adresem IP, wybierz akcję usuwania
    i potwierdź.
 
-![Lista „Próby dostępu” z zablokowanym logowaniem użytkownika geralt](../images/administrator/logowanie-metody/06-blokady-logowania.png)
+![Lista „Próby dostępu” z zablokowanym logowaniem użytkownika wolodyjowski](../images/administrator/logowanie-metody/06-blokady-logowania.png)
 
 Z wiersza poleceń to samo robi `python src/manage.py axes_reset_username
 <login>`.

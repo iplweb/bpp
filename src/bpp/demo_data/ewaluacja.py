@@ -18,7 +18,9 @@ from django.contrib.contenttypes.models import ContentType
 from django.db import connection
 
 from bpp.demo_data.manifest import Manifest
-from bpp.demo_data.progress import make_progress
+from bpp.demo_data.progress import make_progress, zglos_postep
+
+DESC_METRYKI = "Liczba N i metryki"
 
 
 def okresy_dla_lat(od_roku: int, do_roku: int) -> list:
@@ -52,6 +54,15 @@ def przelicz_punkty_prac(
     return z_cache
 
 
+def _raport_metryk(idx: int, ile_okresow: int):
+    """Postęp autorów okresu nr ``idx`` na wspólnym pasku wszystkich okresów."""
+
+    def raportuj(current, total, **kwargs):
+        zglos_postep(DESC_METRYKI, idx * total + current, ile_okresow * total)
+
+    return raportuj
+
+
 def przelicz_ewaluacje(
     *,
     uczelnia,
@@ -76,10 +87,15 @@ def przelicz_ewaluacje(
     stdout.write(f"[OK] Cache punktacji: {wc} prac ciągłych, {wz} zwartych.\n")
 
     okresy = okresy_dla_lat(od_roku, do_roku)
-    for okres in okresy:
+    for idx, okres in enumerate(okresy):
         stdout.write(f"[..] Liczba N i metryki dla okresu {okres}...\n")
+        zglos_postep(DESC_METRYKI, 0, None)
         oblicz_liczby_n_dla_okresu(uczelnia, okres=okres)
-        generuj_metryki(uczelnia=uczelnia, okres=okres)
+        generuj_metryki(
+            uczelnia=uczelnia,
+            okres=okres,
+            progress_callback=_raport_metryk(idx, len(okresy)),
+        )
 
     _zapisz_wyniki_autorow_w_manifescie(manifest)
     manifest.append(

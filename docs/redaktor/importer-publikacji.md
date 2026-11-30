@@ -63,7 +63,7 @@ Importer otworzysz na dwa sposoby:
 
     - **BibTeX** — wklej cały wpis (od `@article{` do zamykającego `}`)
       w pole **„Dane publikacji”** i kliknij **„Importuj”**. W przykładzie
-      importujemy artykuł z czasopisma „Acta Wiedźmińska”.
+      importujemy artykuł z czasopisma „Acta Sarmackie”.
 
         ![Import BibTeX: wklejony wpis i przycisk „Importuj”](../images/redaktor/importer-publikacji/06-bibtex.png)
 
@@ -88,7 +88,10 @@ Importer otworzysz na dwa sposoby:
 
     Część pól może być już wypełniona — zielony komunikat „Na podstawie
     typu … ustawiono …” mówi, co importer dobrał sam. Zawsze możesz to
-    zmienić. Kliknij **„Dalej”**.
+    zmienić. Gdy zamiast niego widzisz szary komunikat „Na podstawie
+    typu … zaznaczono rodzaj rekordu …”, importer rozpoznał tylko rodzaj
+    rekordu (np. dla książki *Wydawnictwo zwarte*), a **Charakter
+    formalny** musisz wybrać samodzielnie. Kliknij **„Dalej”**.
 
     ![Weryfikacja danych publikacji: odczytane dane, rodzaj rekordu, charakter formalny, typ MNiSW, język](../images/redaktor/importer-publikacji/07-weryfikacja.png)
 
@@ -378,13 +381,13 @@ otwarta w PBN.
 ### Nawiasy klamrowe LaTeX-a w BibTeX-ie
 
 Wpisy BibTeX często chronią wielkie litery klamrami, np.
-`title = {Badania {Kaer Morhen}}`, albo zapisują polskie znaki kodami
+`title = {Badania {Czarci Jar}}`, albo zapisują polskie znaki kodami
 LaTeX-a (`{\'o}`, `{\l}`). W **nazwiskach autorów** importer usuwa
 klamry i kody, ale razem z nimi znika znak diakrytyczny, a czasem cała
 litera (`{\'o}` daje „o”, `{\l}` znika) — sprawdź pisownię w kolumnie
 „Autor (dane dostawcy)” i w razie potrzeby popraw pole „Zapisany jako”.
 W **tytule** klamry i kody LaTeX-a **zostają** — trafiają
-dosłownie do tytułu rekordu („Badania {Kaer Morhen}”), a tytułu nie da
+dosłownie do tytułu rekordu („Badania {Czarci Jar}”), a tytułu nie da
 się poprawić w kreatorze.
 
 Najlepiej usunąć klamry z tytułu **przed** wklejeniem. Jeśli zauważysz je

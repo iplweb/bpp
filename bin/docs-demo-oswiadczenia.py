@@ -1,6 +1,6 @@
 """Demo state for the screenshots of docs/redaktor/oswiadczenia.md.
 
-Run on the Witcher demo DB (docs/deweloper/zrzuty-ekranu.md):
+Run on the Trylogia demo DB (docs/deweloper/zrzuty-ekranu.md):
 
     uv run python src/manage.py shell < bin/docs-demo-oswiadczenia.py
 
@@ -8,7 +8,7 @@ There is no PBN behind the demo, and there must never be one: the API root is
 set to an ``.invalid`` host and the editor account has no PBN token, so the
 "send" button stops at "you are not logged in to PBN". What this does:
 
-- creates the editor account ``vesemir`` (is_staff + "wprowadzanie danych"),
+- creates the editor account ``skrzetuski`` (is_staff + "wprowadzanie danych"),
 - gives one author a second discipline for 2023 (two statements per work),
   an ORCID and statement dates,
 - "unpins" the disciplines of one work (for the "Tylko odpięte" filter),
@@ -28,7 +28,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.utils import timezone
 from password_policies.models import PasswordHistory
 
-from bpp.demo_data.zrzuty import regis as zrzuty_regis
+from bpp.demo_data.zrzuty import kmicic as zrzuty_kmicic
 from bpp.models import (
     Autor_Dyscyplina,
     BppUser,
@@ -44,9 +44,9 @@ from pbn_wysylka_oswiadczen.models import PbnWysylkaLog, PbnWysylkaOswiadczenTas
 
 # --- editor account -------------------------------------------------------
 user, _ = BppUser.objects.get_or_create(
-    username="vesemir",
+    username="skrzetuski",
     defaults=dict(
-        email="vesemir@example.com", first_name="Vesemir", last_name="z Kaer Morhen"
+        email="skrzetuski@example.com", first_name="Jan", last_name="Skrzetuski"
     ),
 )
 user.set_password(user.username)  # demo DB only: password == login
@@ -67,25 +67,25 @@ ucz.drukuj_alternatywne_oswiadczenia = True
 ucz.save()
 
 # --- an author with two disciplines in 2023 --------------------------------
-regis = zrzuty_regis()
+kmicic = zrzuty_kmicic()
 # Przykładowy iD z dokumentacji ORCID. Nie „0000-0002-1825-0097” — ten
-# bin/docs-demo-duplikaty.py nadaje Geraltowi z Rivii (ORCID jest unikalny).
-regis.orcid = "0000-0002-1694-233X"
-regis.save()
+# bin/docs-demo-duplikaty.py nadaje Michałowi Wołodyjowskiemu (ORCID jest unikalny).
+kmicic.orcid = "0000-0002-1694-233X"
+kmicic.save()
 filozofia = Dyscyplina_Naukowa.objects.get(nazwa="filozofia")
-ad = Autor_Dyscyplina.objects.filter(autor=regis, rok=2023).first()
+ad = Autor_Dyscyplina.objects.filter(autor=kmicic, rok=2023).first()
 if ad is None:
     # Generator danych demo nie każdemu autorowi przypisuje dyscyplinę (zależy
     # to od puli nazw i --seed), więc w razie potrzeby nadajemy ją tutaj —
     # razem z dyscypliną przy jego pracach z 2023 r.
     teologia = Dyscyplina_Naukowa.objects.get(nazwa="nauki teologiczne")
     ad = Autor_Dyscyplina.objects.create(
-        autor=regis,
+        autor=kmicic,
         rok=2023,
         dyscyplina_naukowa=teologia,
         rodzaj_autora=Rodzaj_Autora.objects.get(skrot="N"),
     )
-    Wydawnictwo_Ciagle_Autor.objects.filter(autor=regis, rekord__rok=2023).update(
+    Wydawnictwo_Ciagle_Autor.objects.filter(autor=kmicic, rekord__rok=2023).update(
         dyscyplina_naukowa=teologia, przypieta=True
     )
 if ad.dyscyplina_naukowa_id != filozofia.pk:
@@ -93,7 +93,7 @@ if ad.dyscyplina_naukowa_id != filozofia.pk:
     ad.save()
 
 Wydawnictwo_Ciagle_Autor.objects.filter(
-    autor=regis, rekord__rok=2023, dyscyplina_naukowa__isnull=False
+    autor=kmicic, rekord__rok=2023, dyscyplina_naukowa__isnull=False
 ).update(data_oswiadczenia=datetime.date(2024, 1, 15))
 
 # --- PBN UIDs on a few works -------------------------------------------------
@@ -223,6 +223,6 @@ print(
     len(prace),
     "works with PBN UID; unpinned:",
     odpieta.pk,
-    "; Regis 2023:",
+    "; Kmicic 2023:",
     ad,
 )

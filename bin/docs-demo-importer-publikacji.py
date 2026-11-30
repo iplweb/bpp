@@ -2,7 +2,7 @@
 ``importer-publikacji``).
 
 Uruchom na bazie demo (docs/deweloper/zrzuty-ekranu.md), po
-bin/docs-demo-import-list-ministerialnych.py (punktacja „Acta Wiedźmińskiej”
+bin/docs-demo-import-list-ministerialnych.py (punktacja „Acta Sarmackie”
 za 2025 r.):
 
     uv run python src/manage.py shell < bin/docs-demo-importer-publikacji.py
@@ -13,7 +13,7 @@ Skrypt:
   w czasopismie” (inaczej importer zostawia charakter formalny pusty),
 - ustawia obcą jednostkę uczelni, jeśli jej brak (importer przypisuje do niej
   autorów spoza uczelni),
-- tworzy redaktora ``vesemir`` (is_staff + „wprowadzanie danych”).
+- tworzy redaktora ``skrzetuski`` (is_staff + „wprowadzanie danych”).
 
 Autorów wpisu BibTeX (osoba z imiennikiem, osoba spoza BPP) wybiera scenariusz
 — bpp.demo_data.zrzuty.imiennicy_importera i NIEOBECNI_IMPORTER. Ponowne
@@ -37,9 +37,9 @@ if Uczelnia.objects.get().obca_jednostka_id is None:
     call_command("create_obca_jednostka")
 
 u, _ = BppUser.objects.get_or_create(
-    username="vesemir",
+    username="skrzetuski",
     defaults=dict(
-        email="vesemir@example.com", first_name="Vesemir", last_name="z Kaer Morhen"
+        email="skrzetuski@example.com", first_name="Jan", last_name="Skrzetuski"
     ),
 )
 u.is_staff = True

@@ -1,13 +1,13 @@
 """Demo state for the administrator integration pages (PBN, DSpace, CERIF, groups).
 
-Run on the Witcher demo DB (docs/deweloper/zrzuty-ekranu.md):
+Run on the Trylogia demo DB (docs/deweloper/zrzuty-ekranu.md):
 
     uv run python src/manage.py shell < bin/docs-demo-admin-integracje.py
 
 Used by the screenshots of docs/administrator/konfiguracja-pbn.md,
 integracja-dspace.md, eksport-cerif.md and grupy-uprawnien.md. What it does:
 
-- creates the superuser ``regis`` and the editor ``vesemir``
+- creates the superuser ``zagloba`` and the editor ``skrzetuski``
   (is_staff + "wprowadzanie danych", "eksport do DSpace"),
 - fills the PBN, DSpace and CERIF sections of the university with obviously
   fake values. Nothing here ever talks to PBN or DSpace: the values are
@@ -44,11 +44,11 @@ def konto(username, first_name, last_name, grupy=(), staff=False, superuser=Fals
     return u
 
 
-regis = konto("regis", "Emiel", "Regis", superuser=True)
+zagloba = konto("zagloba", "Onufry", "Zagłoba", superuser=True)
 konto(
-    "vesemir",
-    "Vesemir",
-    "z Kaer Morhen",
+    "skrzetuski",
+    "Jan",
+    "Skrzetuski",
     grupy=["wprowadzanie danych", GR_EKSPORT_DSPACE],
     staff=True,
 )
@@ -61,7 +61,7 @@ ucz.pbn_aktualizuj_na_biezaco = True
 ucz.pbn_api_root = "https://pbn-micro-alpha.opi.org.pl"
 ucz.pbn_app_name = "BPP-demo"
 ucz.pbn_app_token = "demo-token-0000"
-ucz.pbn_api_user = regis
+ucz.pbn_api_user = zagloba
 
 # --- DSpace: a made-up repository (example.org never answers) -------------
 ucz.dspace_aktywny = True
@@ -81,4 +81,4 @@ ucz.oai_identyfikator_repozytorium = "bpp.twoja-uczelnia.pl"
 # (no DNS) - fine for these values.
 ucz.save()
 
-print("admin-integracje demo ready:", ucz, "| superuser:", regis.username)
+print("admin-integracje demo ready:", ucz, "| superuser:", zagloba.username)

@@ -9,6 +9,8 @@
 {% endblock %}
 
 {% block extrahead %}
+    {# Zagnieżdżony blok — admin/login.html pomija extrahead z grappelli, a ten zachowuje. #}
+    {% block extrahead_base_site %}
     {{ global_nav_form.media }}
 
     <!-- HTMX for AJAX functionality -->
@@ -46,6 +48,7 @@
             window.addEventListener('load', showPage);
         })();
     </script>
+    {% endblock %}
 {% endblock %}
 
 {% block nav-global %}
@@ -208,6 +211,7 @@
         <script type="text/javascript" src="{{ STATIC_URL }}bpp/js/admin-theme-switcher.js"></script>
         {# FD#626: menu redagowania na ekranie dotykowym (stuknięcie otwiera/zamyka). #}
         <script type="text/javascript" src="{{ STATIC_URL }}bpp/js/admin-menu-dotyk.js"></script>
+        <script type="text/javascript" src="{{ STATIC_URL }}bpp/js/admin-wylogowanie.js"></script>
     {% endcompress %}
 
     <script type="text/javascript">

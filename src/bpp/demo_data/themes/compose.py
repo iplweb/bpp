@@ -13,7 +13,7 @@ def apply_prefix(nazwa: str, prefix: str) -> str:
 
 
 def compose_jednostka_nazwa(theme: Theme, rng: random.Random) -> str:
-    """'<prefiks> <dziedzina>', np. 'Katedra Eliksirologii'."""
+    """'<prefiks> <dziedzina>', np. 'Katedra Szermierki Szablowej'."""
     prefiks = rng.choice(theme.jednostka_prefiksy)
     dziedzina = rng.choice(theme.jednostka_dziedziny)
     return f"{prefiks} {dziedzina}"
@@ -77,6 +77,15 @@ def wydawca_nazwy(theme: Theme, rng: random.Random, n: int) -> list[str]:
     return out
 
 
+def nazwisko_zenskie(theme: Theme, nazwisko: str) -> str:
+    """Forma żeńska nazwiska („Łęcki” → „Łęcka”); bez pasującej końcówki —
+    bez zmian. Przydomki od miejsc („z Laudy”) nie są odmieniane."""
+    for meska, zenska in theme.koncowki_zenskie:
+        if " " not in nazwisko and nazwisko.endswith(meska):
+            return nazwisko.removesuffix(meska) + zenska
+    return nazwisko
+
+
 def compose_autor(theme: Theme, rng: random.Random) -> tuple[str, str]:
     """('<imiona>', '<nazwisko>'); nazwisko nigdy puste (gwarantuje motyw).
 
@@ -84,7 +93,11 @@ def compose_autor(theme: Theme, rng: random.Random) -> tuple[str, str]:
     skrypty zrzutów ekranu szukają ich po nazwisku i liczą na jednego."""
     zajete = set(theme.autorzy_obowiazkowi)
     while True:
-        para = rng.choice(theme.autor_imiona), rng.choice(theme.autor_nazwiska)
+        imiona = rng.choice(theme.autor_imiona)
+        nazwisko = rng.choice(theme.autor_nazwiska)
+        if imiona in theme.imiona_zenskie:
+            nazwisko = nazwisko_zenskie(theme, nazwisko)
+        para = imiona, nazwisko
         if para not in zajete:
             return para
 

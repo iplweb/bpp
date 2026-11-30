@@ -1,6 +1,6 @@
 """Demo state for the screenshots of docs/redaktor/rozbieznosci-dyscyplin.md.
 
-Run on the Witcher demo DB (docs/deweloper/zrzuty-ekranu.md):
+Run on the Trylogia demo DB (docs/deweloper/zrzuty-ekranu.md):
 
     uv run python src/manage.py shell < bin/docs-demo-rozbieznosci-dyscyplin.py
 
@@ -10,14 +10,14 @@ they come from imported or old data (a database trigger remaps the works
 when an author's discipline is edited in BPP, so the state has to be forced
 afterwards):
 
-- Regis z Cintry: 2024 discipline "filozofia" + second discipline
+- Andrzej Kmicic: 2024 discipline "filozofia" + second discipline
   "archeologia", while his 2024 articles carry "nauki teologiczne",
-- Cahir z Aretuzy: no 2024 discipline assignment, while his 2024 articles
+- Roch Kowalski: no 2024 discipline assignment, while his 2024 articles
   carry "archeologia",
 - two journals get a 2024 discipline, so "rozbieżności dyscyplin źródeł"
   has rows (pierwsze alfabetycznie czasopisma z pracami z 2024 r. — nazwy
   czasopism losuje generator danych demo, więc nie szukamy ich po nazwie),
-- creates the editor account ``vesemir`` (is_staff + "wprowadzanie danych").
+- creates the editor account ``skrzetuski`` (is_staff + "wprowadzanie danych").
 
 Updates go through querysets on purpose: model validation would (correctly)
 refuse to create such an inconsistent state by hand.
@@ -41,9 +41,9 @@ ROK = 2024
 
 # --- editor account -------------------------------------------------------
 user, _ = BppUser.objects.get_or_create(
-    username="vesemir",
+    username="skrzetuski",
     defaults=dict(
-        email="vesemir@example.com", first_name="Vesemir", last_name="z Kaer Morhen"
+        email="skrzetuski@example.com", first_name="Jan", last_name="Skrzetuski"
     ),
 )
 user.set_password(user.username)  # demo DB only: password == login
@@ -59,28 +59,28 @@ archeologia = Dyscyplina_Naukowa.objects.get(nazwa="archeologia")
 teologia = Dyscyplina_Naukowa.objects.get(nazwa="nauki teologiczne")
 
 # --- work discipline differs from both author disciplines -----------------
-regis = Autor.objects.get(imiona="Regis", nazwisko="z Cintry")
+kmicic = Autor.objects.get(imiona="Andrzej", nazwisko="Kmicic")
 # Generator danych demo nie każdemu autorowi przypisuje dyscyplinę (zależy to
 # od puli nazw i --seed) — w razie potrzeby tworzymy przypisanie na ROK.
 Autor_Dyscyplina.objects.get_or_create(
-    autor=regis,
+    autor=kmicic,
     rok=ROK,
     defaults=dict(
         dyscyplina_naukowa=filozofia,
         rodzaj_autora=Rodzaj_Autora.objects.get(skrot="N"),
     ),
 )
-Autor_Dyscyplina.objects.filter(autor=regis, rok=ROK).update(
+Autor_Dyscyplina.objects.filter(autor=kmicic, rok=ROK).update(
     dyscyplina_naukowa=filozofia, subdyscyplina_naukowa=archeologia
 )
-Wydawnictwo_Ciagle_Autor.objects.filter(autor=regis, rekord__rok=ROK).update(
+Wydawnictwo_Ciagle_Autor.objects.filter(autor=kmicic, rekord__rok=ROK).update(
     dyscyplina_naukowa=teologia
 )
 
 # --- work has a discipline, the author has no assignment for the year -----
-cahir = Autor.objects.get(imiona="Cahir", nazwisko="z Aretuzy")
-Autor_Dyscyplina.objects.filter(autor=cahir, rok=ROK).delete()
-Wydawnictwo_Ciagle_Autor.objects.filter(autor=cahir, rekord__rok=ROK).update(
+roch = Autor.objects.get(imiona="Roch", nazwisko="Kowalski")
+Autor_Dyscyplina.objects.filter(autor=roch, rok=ROK).delete()
+Wydawnictwo_Ciagle_Autor.objects.filter(autor=roch, rekord__rok=ROK).update(
     dyscyplina_naukowa=archeologia
 )
 
