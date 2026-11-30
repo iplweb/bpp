@@ -1,12 +1,12 @@
 """Demo state for the screenshots of docs/redaktor/import-list-ministerialnych.md.
 
-Run on the Witcher demo DB (docs/deweloper/zrzuty-ekranu.md):
+Run on the Trylogia demo DB (docs/deweloper/zrzuty-ekranu.md):
 
     uv run python src/manage.py shell < bin/docs-demo-import-list-ministerialnych.py
 
 What this does:
 
-- creates the editor account ``vesemir`` (is_staff + "wprowadzanie danych"),
+- creates the editor account ``skrzetuski`` (is_staff + "wprowadzanie danych"),
 - wipes the points and disciplines of the demo journals for the demo year
   (``WYKAZ_DEMO_ROK`` in bin/docs-screenshots.py) and the editor's earlier
   ministerial-list imports,
@@ -34,9 +34,9 @@ ROK = 2025  # keep in sync with WYKAZ_DEMO_ROK in bin/docs-screenshots.py
 # w bpp.demo_data.zrzuty — zgodnie z WYKAZ_DEMO_WIERSZE w bin/docs-screenshots.py.
 
 u, _ = BppUser.objects.get_or_create(
-    username="vesemir",
+    username="skrzetuski",
     defaults=dict(
-        email="vesemir@example.com", first_name="Vesemir", last_name="z Kaer Morhen"
+        email="skrzetuski@example.com", first_name="Jan", last_name="Skrzetuski"
     ),
 )
 u.is_staff = True
@@ -84,11 +84,11 @@ def ustaw(issn, punkty, dyscypliny):
         )
 
 
-# Acta Wiedźmińska: 70 in BPP, 100 in the list; one discipline more in the list.
+# Acta Sarmackie: 70 in BPP, 100 in the list; one discipline more in the list.
 ustaw("6746-8071", 70, ["filozofia"])
-# Folia Temerska: identical points and disciplines.
+# Folia Kresowe: identical points and disciplines.
 ustaw("7109-3248", 40, ["archeologia", "historia"])
-# Przegląd Temerska: a discipline the list no longer assigns.
+# Roczniki Kresowe: a discipline the list no longer assigns.
 ustaw("9938-6774", 100, ["historia", "nauki teologiczne"])
 
 print(f"Demo import-list-ministerialnych ready (rok {ROK}).")

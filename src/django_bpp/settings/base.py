@@ -203,6 +203,9 @@ env = environ.Env(
     # Pusty DSN = Sentry wyłączony (zachowanie jak przed jego dodaniem).
     #
     SENTRY_DSN=(str, ""),
+    # DSN dla błędów z PRZEGLĄDARKI — publiczny (widać go w HTML), dlatego
+    # osobny i nigdy nie brany z SENTRY_DSN. Pusty = nic się nie ładuje.
+    SENTRY_CLIENT_DSN=(str, ""),
     # Pusty = to samo środowisko, które dostaje Rollbar
     # (development / production / staging).
     SENTRY_ENVIRONMENT=(str, ""),
@@ -273,6 +276,19 @@ USE_TZ = True
 # wyłączony, degradacja miękka (DocxConversionError). Patrz
 # nowe_raporty.docx_export._convert_using_html2docx_service.
 HTML2DOCX_URL = env("DJANGO_BPP_HTML2DOCX_URL", default=None)
+
+# Pliki licencji pokazywane na publicznej stronie /licencje/. W obrazach
+# Dockera leżą w /app (obok /app/src), w checkoucie deweloperskim w korzeniu
+# repozytorium — w obu przypadkach dwa poziomy nad BASE_DIR (src/django_bpp).
+# Brak pliku nie jest błędem: strona pokaże wtedy krótką informację.
+_KORZEN_REPO = os.path.abspath(os.path.join(BASE_DIR, "..", ".."))
+BPP_LICENSE_PATH = env(
+    "DJANGO_BPP_LICENSE_PATH", default=os.path.join(_KORZEN_REPO, "LICENSE")
+)
+BPP_THIRD_PARTY_LICENSES_PATH = env(
+    "DJANGO_BPP_THIRD_PARTY_LICENSES_PATH",
+    default=os.path.join(_KORZEN_REPO, "THIRD_PARTY_LICENSES.txt"),
+)
 
 # Django 5.0 transitional; stanie się domyślne w 6.0. Wycisza
 # RemovedInDjango60Warning z forms.URLField dla URL-i bez schematu.
@@ -354,6 +370,7 @@ TEMPLATES = [
                 "bpp.context_processors.global_nav.user",
                 "bpp.context_processors.google_analytics.google_analytics",
                 "bpp.context_processors.rollbar.rollbar_client",
+                "bpp.context_processors.sentry.sentry_client",
                 "bpp.context_processors.pbn_token_aktualny.pbn_token_aktualny",
                 "bpp.context_processors.microsoft_auth.microsoft_auth_status",
                 "bpp.context_processors.orcid.orcid_auth_status",
@@ -433,6 +450,8 @@ FIRST_RUN_WIZARD_SKIP_PREFIXES = (
     # Endpointy dev-only django-dev-helpers (/__autologin__/, /__dev_reload__/)
     # — autologin jest z definicji anonimowy, nie może trafić na logowanie.
     "/__",
+    # Licencje oprogramowania — publiczne także przed konfiguracją.
+    "/licencje/",
 )
 
 INTERNAL_IPS = ("127.0.0.1",)
@@ -2048,6 +2067,7 @@ ROLLBAR = {
 # bpp.zglaszanie_bledow do każdego skonfigurowanego.
 #
 SENTRY_DSN = env("SENTRY_DSN")
+SENTRY_CLIENT_DSN = env("SENTRY_CLIENT_DSN")
 # production.py przelicza to ponownie po ustawieniu środowiska Rollbara.
 SENTRY_ENVIRONMENT = env("SENTRY_ENVIRONMENT") or ROLLBAR["environment"]
 SENTRY_TRACES_SAMPLE_RATE = env("SENTRY_TRACES_SAMPLE_RATE")

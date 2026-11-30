@@ -63,7 +63,7 @@ Importer otworzysz na dwa sposoby:
 
     - **BibTeX** — wklej cały wpis (od `@article{` do zamykającego `}`)
       w pole **„Dane publikacji”** i kliknij **„Importuj”**. W przykładzie
-      importujemy artykuł z czasopisma „Acta Wiedźmińska”.
+      importujemy artykuł z czasopisma „Acta Sarmackie”.
 
         ![Import BibTeX: wklejony wpis i przycisk „Importuj”](../images/redaktor/importer-publikacji/06-bibtex.png)
 
@@ -462,13 +462,13 @@ otwarta w PBN.
 ### Nawiasy klamrowe LaTeX-a w BibTeX-ie
 
 Wpisy BibTeX często chronią wielkie litery klamrami, np.
-`title = {Badania {Kaer Morhen}}`, albo zapisują polskie znaki kodami
+`title = {Badania {Czarci Jar}}`, albo zapisują polskie znaki kodami
 LaTeX-a (`{\'o}`, `{\l}`). W **nazwiskach autorów** importer usuwa
 klamry i kody, ale razem z nimi znika znak diakrytyczny, a czasem cała
 litera (`{\'o}` daje „o”, `{\l}` znika) — sprawdź pisownię w kolumnie
 „Autor (dane dostawcy)” i w razie potrzeby popraw pole „Zapisany jako”.
 W **tytule** klamry i kody LaTeX-a **zostają** — trafiają
-dosłownie do tytułu rekordu („Badania {Kaer Morhen}”), a tytułu nie da
+dosłownie do tytułu rekordu („Badania {Czarci Jar}”), a tytułu nie da
 się poprawić w kreatorze.
 
 Najlepiej usunąć klamry z tytułu **przed** wklejeniem. Jeśli zauważysz je

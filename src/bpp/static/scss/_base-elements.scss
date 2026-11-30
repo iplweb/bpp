@@ -7,6 +7,29 @@
   margin-top: 0 !important;
 }
 
+// Błędy walidacji formularzy Django ({{ pole.errors }}). Bez tego były zwykłym
+// tekstem w kolorze treści. Zmienne --bpp-* istnieją tylko w trybie ciemnym.
+ul.errorlist {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0.5rem 0.75rem;
+  border-left: 4px solid #c62828;
+  background: var(--bpp-tlo-blad, #fdecea);
+
+  li {
+    color: var(--bpp-tekst-blad, #a61b1b);
+    font-weight: 600;
+  }
+
+  li::before {
+    content: "⚠ ";
+  }
+}
+
+[aria-invalid="true"]:not(:focus) {
+  border-color: #c62828;
+}
+
 a:hover {
   text-decoration: underline;
 }

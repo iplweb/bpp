@@ -1,0 +1,168 @@
+/* Edytor kadru zdjęcia autora (bpp.util.kadrowanie). Działa na stronie
+   publicznej (Foundation, tryb jasny i ciemny) i w adminie (Grappelli), więc
+   bez zależności od ich klas; kolory dziedziczone przez currentColor. */
+
+.kadrowanie [hidden] {
+  display: none !important;
+}
+
+.kadrowanie__opis {
+  max-width: 32rem;
+  margin: 0.5rem 0;
+  font-size: 0.875rem;
+}
+
+.kadrowanie__scena {
+  display: block;
+  width: 320px;
+  max-width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 8px;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.25);
+  cursor: move;
+  /* Przeciąganie palcem przesuwa zdjęcie, a nie stronę. */
+  touch-action: none;
+}
+
+.kadrowanie__powiekszenie {
+  display: block;
+  float: none;
+  width: 320px;
+  max-width: 100%;
+  margin-top: 0.75rem;
+}
+
+.kadrowanie__powiekszenie input[type="range"] {
+  display: block;
+  width: 100%;
+  margin: 0.25rem 0;
+}
+
+.kadrowanie__przyciski {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+}
+
+.kadrowanie__przycisk {
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.kadrowanie__przycisk:hover {
+  box-shadow: 0 0 0 1px currentColor;
+}
+
+.kadrowanie__scena:focus-visible,
+.kadrowanie__przycisk:focus-visible {
+  outline: 3px solid #1779ba;
+  outline-offset: 2px;
+}
+
+/* Strona edycji własnego profilu (bpp/profil_edycja.html). */
+
+.profil-edycja__sekcja {
+  scroll-margin-top: calc(var(--bpp-sticky-offset, 90px) + 1rem);
+}
+
+.profil-edycja__sekcja .callout[role="status"] {
+  margin-top: 1rem;
+}
+
+.profil-edycja__etykieta {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.profil-edycja__uklad {
+  display: grid;
+  gap: 0 1.5rem;
+}
+
+.profil-edycja__formularze {
+  min-width: 0;
+  /* Długa nazwa wgranego pliku nie wystaje poza ramkę na telefonie. */
+  overflow-wrap: anywhere;
+}
+
+.profil-edycja__karta {
+  display: flow-root;
+}
+
+/* Szeroki ekran: podgląd obok formularzy, widoczny przez cały czas edycji. */
+@media (min-width: 64em) {
+  .profil-edycja__uklad {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+
+  .profil-edycja__podglad {
+    position: sticky;
+    top: calc(var(--bpp-sticky-offset, 90px) + 1rem);
+    align-self: start;
+    max-height: calc(100vh - var(--bpp-sticky-offset, 90px) - 2rem);
+    overflow-y: auto;
+  }
+}
+
+/* Te same wymiary co na stronie autora, ale bez powiększania po kliknięciu. */
+.profil-edycja__avatar {
+  max-width: 100%;
+  cursor: default;
+}
+
+.profil-edycja__avatar .autor-page__avatar {
+  width: 220px;
+  max-width: 100%;
+}
+
+/* Brak zdjęcia: sam tekst nad biogramem, bez opływania. */
+.profil-edycja__avatar:has(> .help-text:not([hidden])) {
+  float: none;
+}
+
+/* Domyślne min-width (min-content) fieldsetu i komórek rozpychało stronę
+   w bok na telefonie. */
+.profil-edycja__sekcja .fieldset,
+.profil-edycja__sekcja .cell {
+  min-width: 0;
+}
+
+.profil-edycja__avatar [hidden] {
+  display: none;
+}
+
+.profil-edycja__avatar .help-text {
+  line-height: 1.4;
+}
+
+/* Błędy: lista nad formularzem, komunikat pod polem i ramka pola. Kolor czytelny
+   (WCAG AA) w trybie jasnym; w ciemnym jaśniejszy odcień. */
+.profil-edycja__sekcja {
+  --profil-blad: var(--tc-blad-tekst, #b3261e);
+}
+
+.profil-edycja__sekcja .errorlist,
+.profil-edycja__bledy,
+.profil-edycja__sekcja .callout.alert strong {
+  color: var(--profil-blad);
+}
+
+.profil-edycja__sekcja .errorlist {
+  margin: 0 0 1rem;
+  list-style: none;
+  font-weight: bold;
+}
+
+.profil-edycja__sekcja [aria-invalid="true"] {
+  border-color: var(--profil-blad);
+}

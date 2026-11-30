@@ -1202,10 +1202,21 @@ def _liczba_prac_wydawcy():
     """Podzapytanie: liczba rekordów wydawcy razem z jego aliasami
     (bezpośrednimi — tak są wprowadzane w praktyce). ``COUNT(1)`` przez
     ``Func``, bo ``Rekord`` ma klucz złożony, a zwykły ``Count`` w podzapytaniu
-    dołożyłby ``GROUP BY``."""
+    dołożyłby ``GROUP BY``.
+
+    PK wydawcy i aliasów wybiera osobne podzapytanie, a NIE
+    ``Q(wydawca=…) | Q(wydawca__alias_dla=…)``: taki OR sięga dwóch złączonych
+    tabel, więc PostgreSQL nie szuka w indeksie po konkretnym wydawcy i czyta
+    całość dla każdego z nich. ``global_objects`` — tak jak poprzednie
+    złączenie nie odcina wydawców z kosza."""
+    pk_wydawcy = OuterRef(OuterRef("pk"))
     return Subquery(
         Rekord.objects.filter(
-            Q(wydawca_id=OuterRef("pk")) | Q(wydawca__alias_dla_id=OuterRef("pk"))
+            wydawca_id__in=Wydawca.global_objects.filter(
+                Q(pk=pk_wydawcy) | Q(alias_dla_id=pk_wydawcy)
+            )
+            .order_by()
+            .values("pk")
         )
         .order_by()
         .values(liczba=Func(Value(1), function="COUNT")),

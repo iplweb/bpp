@@ -8,13 +8,13 @@ językiem, zamiast odsyłać Cię do formularza wyszukiwania.
 
 Przykładowe pytania, które można zadać asystentowi po podłączeniu:
 
-- „Ile artykułów opublikowała Klinika Szlaku Wiedźmińskiego w 2024 roku
+- „Ile artykułów opublikowała Klinika Kartografii Kresowej w 2024 roku
   i ile mają łącznie punktów?”
 - „Znajdź moje publikacje z lat 2022–2024 i ułóż je w listę do
   sprawozdania.”
-- „Pokaż szczegóły pracy o DOI 10.1965/demo.2024.163: autorów, źródło
+- „Pokaż szczegóły pracy o DOI 10.3480/demo.2024.163: autorów, źródło
   i punkty.”
-- „W jakich czasopismach publikowała Yennefer Merigold w ostatnich
+- „W jakich czasopismach publikowała Aleksandra Billewicz w ostatnich
   trzech latach?”
 
 !!! note "Asystent tylko czyta"
@@ -75,7 +75,7 @@ Ogólny przebieg jest podobny w każdym programie:
 1. W ustawieniach programu znajdź miejsce na własne konektory lub serwery
    MCP i wybierz dodanie nowego.
 2. Wpisz nazwę (strona podaje ją w tabeli **„Parametry serwera”**, np.
-   `bpp-akm`) i wklej skopiowany adres serwera.
+   `bpp-ars`) i wklej skopiowany adres serwera.
 3. Zatwierdź. Jeśli to dostęp z logowaniem, program otworzy okno
    przeglądarki z logowaniem do BPP (krok 4).
 4. Sprawdź, czy asystent widzi narzędzia bibliografii — np. zapytaj go
@@ -157,7 +157,7 @@ w BPP, otwiera `/mcp/` (strona pokazuje teraz dostęp z logowaniem),
 kopiuje wiadomość z sekcji **„Najprościej”** i wkleja ją asystentowi.
 Asystent sam dodaje serwer, otwiera przeglądarkę, a ona klika **„Zezwól na
 odczyt”**. Teraz może zapytać: „Ile artykułów z 2024 roku ma Klinika
-Szlaku Wiedźmińskiego i ile łącznie mają punktów?”.
+Kartografii Kresowej i ile łącznie mają punktów?”.
 
 **Strona mówi, że serwer jest wyłączony.** Zamiast instrukcji widać
 tylko zdanie „Serwer MCP jest wyłączony dla tej uczelni.” — instytucja

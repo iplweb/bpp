@@ -1,0 +1,1 @@
+Kreator pierwszej konfiguracji: podczas tworzenia danych demo pasek nie stoi już na 86% — przeliczanie opisów bibliograficznych ma drugi pasek, który pokazuje, ile z ilu obiektów zostało, a pasek generowania rośnie także podczas liczenia slotów książek i metryk ewaluacyjnych.
