@@ -3,7 +3,7 @@
 
 Rules and the full how-to: docs/deweloper/zrzuty-ekranu.md
 
-Usage (with a run-site stack on the Witcher demo data running):
+Usage (with a run-site stack on the Trylogia demo data running):
 
     uv run python bin/docs-screenshots.py --base http://localhost:PORT moj-profil-autora
     uv run python bin/docs-screenshots.py --list
@@ -62,7 +62,7 @@ def _env_bazy_demo() -> dict:
 
 
 def demo(*klucze: str | int):
-    """Obiekt danych demo, np. ``demo("yennefer", "url")``.
+    """Obiekt danych demo, np. ``demo("olenka", "url")``.
 
     Gdy danych dla scenariusza nie przygotowano (brak skryptu docs-demo-*),
     kończy się komunikatem, który skrypt uruchomić."""
@@ -93,13 +93,13 @@ def demo(*klucze: str | int):
 
 # Demo account created per docs/deweloper/zrzuty-ekranu.md — an ordinary
 # author (no staff/superuser), so screenshots show what a typical user sees.
-DEMO_USER = "yennefer"
+DEMO_USER = "olenka"
 # Local throwaway demo DB only; password == username keeps secret scanners quiet.
 DEMO_PASSWORD = DEMO_USER
 # Second demo account with NO linked author, for "Brak powiązania z autorem".
-DEMO_USER_BEZ_AUTORA = "jaskier"
+DEMO_USER_BEZ_AUTORA = "rzedzian"
 # Third demo account in the group "generowanie raportów" (reports, slots).
-DEMO_USER_RAPORTY = "filippa"
+DEMO_USER_RAPORTY = "krystyna"
 # Co-author network (docs/uzytkownik/powiazania-autorow.md). Overlay marks
 # need CSS selectors, but graph nodes are drawn on a canvas - so we drop
 # invisible "pins" (absolutely positioned divs) over the nodes/edges we want
@@ -147,7 +147,7 @@ WEZEL_JS = r"""
 # for docs/administrator/import-pracownikow.md. Osoby i jednostkę wybiera
 # bpp.demo_data.zrzuty.import_pracownikow (demo("import_pracownikow")):
 # bin/docs-demo-admin-import-pracownikow.py zostawia „Zarządzaj automatycznie”
-# tylko na jednostce Margarity Merigold, więc dwie osoby tej jednostki
+# tylko na jednostce Heleny Kurcewicz, więc dwie osoby tej jednostki
 # pominięte w pliku ("spoza_pliku") to cała propozycja odpięć. Osoba "po_id"
 # ma imiennika, więc dopasowujemy ją po „BPP ID”; "wielu" też ma imiennika
 # i nie ma ID („wielu kandydatów”); "nowy" nie istnieje w BPP, a jego
@@ -185,7 +185,7 @@ def import_prac_wiersze() -> list[tuple]:
     """Wiersze pliku: (numer, nazwisko, imię, tytuł, jednostka, od, BPP ID)."""
     d = demo("import_pracownikow")
     osoby = [
-        (d["margarita"], d["jednostka"], None),
+        (d["helena"], d["jednostka"], None),
         (d["po_id"], d["jednostka"], d["po_id"]["pk"]),
         *[(a, d["jednostka"], None) for a in d["w_pliku"]],
         (d["wielu"], d["wielu"]["jednostka"], None),
@@ -199,11 +199,11 @@ def import_prac_wiersze() -> list[tuple]:
 
 
 # Demo author with three workplaces (bin/docs-demo-panel-uczelnia.py):
-# demo("margarita"). Demo article with three authors, for reordering them:
-# demo("oswiadczenia", "rekord") (praca Regisa z Cintry z 2023 r.).
+# demo("helena"). Demo article with three authors, for reordering them:
+# demo("oswiadczenia", "rekord") (praca Andrzeja Kmicica z 2023 r.).
 UCZELNIA_ZMIANA = "/admin/bpp/uczelnia/"
 # Demo work by an author with two disciplines in 2023 (bin/docs-demo-oswiadczenia.py):
-# demo("oswiadczenia") — praca i indeks Regisa z Cintry wśród jej autorów.
+# demo("oswiadczenia") — praca i indeks Andrzeja Kmicica wśród jej autorów.
 LISTA_ROZBIEZNOSCI = "/admin/rozbieznosci_dyscyplin/rozbieznosciview/"
 # A made-up ministerial journal list ("wykaz czasopism") in the layout the
 # import reads: two header rows (discipline NAMES in the first, codes in the
@@ -221,35 +221,35 @@ WYKAZ_DEMO_DYSCYPLINY = [
     ("702", "nauki teologiczne"),
 ]
 WYKAZ_DEMO_WIERSZE = [
-    (201001, "Acta Wiedźmińska", "6746-8071", 100, "filozofia, nauki teologiczne"),
+    (201001, "Acta Sarmackie", "6746-8071", 100, "filozofia, nauki teologiczne"),
     (
         201002,
-        "Annales Aretuzańska",
+        "Annales Laudańskie",
         "9770-3482",
         140,
         "biotechnologia, nauki chemiczne",
     ),
-    (201003, "Folia Temerska", "7109-3248", 40, "archeologia, historia"),
+    (201003, "Folia Kresowe", "7109-3248", 40, "archeologia, historia"),
     (
         201004,
-        "Studia Aretuzańska",
+        "Studia Laudańskie",
         "4990-913X",
         70,
         "biotechnologia, nauki biologiczne",
     ),
-    (201005, "Acta Oxenfurcka", "4936-183X", 20, "filozofia"),
-    (201006, "Przegląd Temerska", "9938-6774", 100, "historia"),
+    (201005, "Acta Zbaraskie", "4936-183X", 20, "filozofia"),
+    (201006, "Roczniki Kresowe", "9938-6774", 100, "historia"),
     (
         201007,
-        "Zoologia Brokilońska",
+        "Hippologia Stepowa",
         "1111-2228",
         70,
         "nauki biologiczne",
     ),  # not in BPP
-    (201001, "Acta Wiedźmińska", "6746-8071", 100, "filozofia, nauki teologiczne"),
+    (201001, "Acta Sarmackie", "6746-8071", 100, "filozofia, nauki teologiczne"),
 ]
-DEMO_USER_REDAKTOR = "vesemir"  # demo editor: is_staff + "wprowadzanie danych"
-DEMO_USER_ADMIN = "regis"  # demo superuser for administrator pages
+DEMO_USER_REDAKTOR = "skrzetuski"  # demo editor: is_staff + "wprowadzanie danych"
+DEMO_USER_ADMIN = "zagloba"  # demo superuser for administrator pages
 # The fake POL-on export of the demo university (docs/deweloper/dane-demo.md,
 # "Plik POL-on do importu"); generate it with
 # `manage.py generuj_plik_polon_demo --out <dir>` and point this at it.
@@ -264,34 +264,34 @@ AUTORZY_ZGL = "#zgloszenie_publikacji_autor_set-group"  # authors inline
 # quartile), one has "N/A" and one does not exist in BPP.
 JCR_DEMO_ROK = 2024
 JCR_DEMO_WIERSZE = [
-    ("Acta Wiedźmińska", "6746-8071", "MULTIDISCIPLINARY SCIENCES", "2.417", "Q2"),
-    ("Annales Aretuzańska", "9770-3482", "CHEMISTRY, APPLIED", "4.105", "Q1"),
-    ("Folia Temerska", "7109-3248", "HISTORY", "1.032", "Q3"),
-    ("Folia Temerska", "7109-3248", "AREA STUDIES", "1.032", "Q2"),
-    ("Studia Aretuzańska", "4990-913X", "ZOOLOGY", "3.250", "Q1"),
-    ("Przegląd Novigradzka", "7444-3135", "HUMANITIES", "N/A", "N/A"),
-    ("Journal of Applied Monsterology", "2049-3630", "ZOOLOGY", "0.874", "Q4"),
+    ("Acta Sarmackie", "6746-8071", "MULTIDISCIPLINARY SCIENCES", "2.417", "Q2"),
+    ("Annales Laudańskie", "9770-3482", "CHEMISTRY, APPLIED", "4.105", "Q1"),
+    ("Folia Kresowe", "7109-3248", "HISTORY", "1.032", "Q3"),
+    ("Folia Kresowe", "7109-3248", "AREA STUDIES", "1.032", "Q2"),
+    ("Studia Laudańskie", "4990-913X", "ZOOLOGY", "3.250", "Q1"),
+    ("Roczniki Zamojskie", "7444-3135", "HUMANITIES", "N/A", "N/A"),
+    ("Journal of Applied Swordsmanship", "2049-3630", "ZOOLOGY", "0.874", "Q4"),
 ]
 # Demo data for the "nowy rok" page (docs/redaktor/nowy-rok.md): an author
 # with disciplines for 2020-2026, a source with points/disciplines up to 2026
 # and a 2027 article - i.e. "January, the new year has no data yet".
-# Autorka: demo("yennefer"), czasopismo: demo("wykaz", "folia"), praca z 2027:
+# Autorka: demo("olenka"), czasopismo: demo("wykaz", "folia"), praca z 2027:
 # demo("praca_2027") — przygotowuje je bin/docs-demo-nowy-rok.py.
 # Demo article whose type is sent to PBN (bin/docs-demo-pbn.py maps it):
 # demo("rekord_pbn").
-# A made-up Witcher article for the importer walkthrough: one author matched
+# A made-up Trylogia article for the importer walkthrough: one author matched
 # exactly, one with two namesakes (pick by unit), one not in BPP at all.
-# Autorzy: Yennefer (dopasowana dokładnie), osoba z imiennikiem
+# Autorzy: Aleksandra Billewicz (dopasowana dokładnie), osoba z imiennikiem
 # (demo("importer", "imiennik")) i osoba spoza BPP (demo("importer", "nieobecny")).
-IMPORTER_BIBTEX = """@article{vesemir2025jaskolka,
-  title    = {Stabilność eliksiru Jaskółka w warunkach górskich},
-  author   = {Merigold, Yennefer and {imiennik} and {nieobecny}},
-  journal  = {Acta Wiedźmińska},
+IMPORTER_BIBTEX = """@article{skrzetuski2025podjazd,
+  title    = {Skuteczność podjazdu tatarskiego w warunkach stepowych},
+  author   = {Billewicz, Aleksandra and {imiennik} and {nieobecny}},
+  journal  = {Acta Sarmackie},
   year     = {2025},
   volume   = {12},
   number   = {3},
   pages    = {45--58},
-  doi      = {10.99999/aw.2025.0312},
+  doi      = {10.99999/as.2025.0312},
   language = {pl}
 }"""
 
@@ -542,7 +542,7 @@ EXAMPLE_SITE = "https://katedra.example"
 # Requests to it are proxied to the local stack (see proxy_public_bpp).
 PUBLIC_BPP = "https://bpp.twoja-uczelnia.pl"
 EXAMPLE_PAGE = """<!doctype html><html lang="pl"><head><meta charset="utf-8">
-<title>dr Yennefer z Vengerbergu — Katedra Magii Stosowanej</title>
+<title>dr Aleksandra Billewicz — Katedra Krasomówstwa</title>
 <style>
  body{margin:0;font:16px/1.5 Georgia,serif;color:#2b2233;background:#f6f3ee}
  header{background:#3b1f4a;color:#fff;padding:18px 40px}
@@ -555,14 +555,14 @@ EXAMPLE_PAGE = """<!doctype html><html lang="pl"><head><meta charset="utf-8">
  article{flex:1} h1{margin:0 0 4px} .rola{color:#6d5a78;margin:0 0 18px}
  h2{border-bottom:2px solid #c9b8d4;padding-bottom:4px}
 </style></head><body>
-<header><b>Aretuza — Akademia Magii</b><span>Katedra Magii Stosowanej</span></header>
+<header><b>Akademia Laudańska</b><span>Katedra Krasomówstwa</span></header>
 <nav><a href="#">Aktualności</a><a href="#">Pracownicy</a><a href="#">Dydaktyka</a>
 <a href="#">Badania</a><a href="#">Kontakt</a></nav>
 <main><aside><div class="foto"></div><p>pok. 12, Wieża Wschodnia<br>
 dyżur: wtorek 10–12</p></aside>
-<article><h1>dr Yennefer z Vengerbergu</h1><p class="rola">adiunkt</p>
-<p>Zajmuje się teorią i praktyką magii stosowanej, w szczególności
-zaklęciami ochronnymi i teleportacją.</p>
+<article><h1>dr Aleksandra Billewicz</h1><p class="rola">adiunkt</p>
+<p>Zajmuje się teorią i praktyką krasomówstwa, w szczególności
+korespondencją kawalerską i retoryką sejmikową.</p>
 <h2>Najnowsze publikacje</h2>
 <script src="__BASE__/static/embed/bpp-publikacje.js"
         data-autor="__AUTOR__" data-limit="5" async></script>
@@ -582,7 +582,7 @@ def page_box(page: Page, sel: str, text: str | None = None) -> dict:
     )
 
 
-# A demo record by Yennefer with points and slots (after the slot fix-up of
+# A demo record by Aleksandra Billewicz with points and slots (after the slot fix-up of
 # the demo DB, docs/deweloper/zrzuty-ekranu.md): demo("rekord_ze_slotami").
 
 
@@ -736,7 +736,7 @@ def widget_publikacji(page: Page, base: str, out: Path) -> None:
         EXAMPLE_SITE + "/**",
         lambda route: route.fulfill(body=html, content_type="text/html; charset=utf-8"),
     )
-    page.goto(EXAMPLE_SITE + "/pracownicy/yennefer/")
+    page.goto(EXAMPLE_SITE + "/pracownicy/olenka/")
     page.wait_for_selector(".bpp-publikacje__item")
     page.wait_for_timeout(300)
     mark(
@@ -854,7 +854,7 @@ def wyszukiwanie(page: Page, base: str, out: Path) -> None:
 
     # 4. author page at a glance: top, search form, export (stitched)
     page.mouse.move(640, 700)
-    page.goto(base + demo("yennefer", "url"))
+    page.goto(base + demo("olenka", "url"))
     page.wait_for_load_state("networkidle")
     sekcja = ".autor-page__pas-cela"
     mark(
@@ -938,7 +938,7 @@ def wyszukiwanie(page: Page, base: str, out: Path) -> None:
 
 def pobieranie_listy(page: Page, base: str, out: Path) -> None:
     """docs/uzytkownik/pobieranie-listy-publikacji.md: export one's own publication list."""
-    page.goto(base + demo("yennefer", "url"))
+    page.goto(base + demo("olenka", "url"))
     page.wait_for_load_state("networkidle")
     sekcja = ".autor-page__pas-cela"
     w = "Wyszukaj publikacje autora"
@@ -1015,7 +1015,7 @@ def pobieranie_listy(page: Page, base: str, out: Path) -> None:
     shot(page, out / "02-wyniki-eksport.png", 0, menu["y"] + menu["height"] + 80)
 
     # 3. the ready-made export buttons on the author page
-    page.goto(base + demo("yennefer", "url"))
+    page.goto(base + demo("olenka", "url"))
     page.wait_for_load_state("networkidle")
     mark(
         page,
@@ -1082,7 +1082,7 @@ def punkty_i_sloty(page: Page, base: str, out: Path) -> None:
     rap = new_session(page, base, DEMO_USER_RAPORTY)
 
     # 1. author page: the points chart is a few screens down
-    rap.goto(base + demo("yennefer", "url"))
+    rap.goto(base + demo("olenka", "url"))
     rap.wait_for_load_state("networkidle")
     rap.wait_for_timeout(1500)  # charts animate in
     top = shot(rap, None, 0, 420)
@@ -1131,7 +1131,7 @@ def punkty_i_sloty(page: Page, base: str, out: Path) -> None:
     # 4. the form
     rap.goto(f"{base}/raport_slotow/raport-slotow-autor/")
     rap.wait_for_load_state("networkidle")
-    select2(rap, "select[name=obiekt]", "Merigold Yennefer")
+    select2(rap, "select[name=obiekt]", "Billewicz Aleksandra")
     rap.fill("[name=od_roku]", "2022")
     rap.fill("[name=do_roku]", "2025")
     rap.mouse.move(5, 5)
@@ -1226,7 +1226,7 @@ def raporty(page: Page, base: str, out: Path) -> None:
     # 2. Raport jednostek: unit + years
     rap.goto(f"{base}/nowe_raporty/raport-jednostek/")
     rap.wait_for_load_state("networkidle")
-    select2(rap, "select[name=obiekt]", demo("yennefer_jednostka", "nazwa"))
+    select2(rap, "select[name=obiekt]", demo("olenka_jednostka", "nazwa"))
     lata()
     rap.mouse.move(5, 5)
     mark(
@@ -1850,7 +1850,7 @@ def obsluga_zgloszen(page: Page, base: str, out: Path) -> None:
     red.wait_for_load_state("networkidle")
     red.fill(
         "textarea[name=przyczyna_zwrotu]",
-        "Proszę uzupełnić drugiego autora z Aretuzy i dyscyplinę.",
+        "Proszę uzupełnić drugiego autora z Kiejdan i dyscyplinę.",
     )
     mark(
         red,
@@ -2072,7 +2072,7 @@ def impact_factor_i_punktacja(page: Page, base: str, out: Path) -> None:
                 "label": "zapisz, gdy podgląd się zgadza",
                 "dx": 20,
             },
-            {"sel": "tbody tr", "text": "Folia Temerska"},
+            {"sel": "tbody tr", "text": "Folia Kresowe"},
         ],
     )
     shot(red, out / "05-wyniki-podgladu.png", 0, bottom_of(red, "table", 30))
@@ -2275,7 +2275,7 @@ def nowy_rok(page: Page, base: str, out: Path) -> None:
     red.keyboard.press("Escape")
 
     # 3. author: disciplines per year, new row for 2027
-    red.goto(f"{base}/admin/bpp/autor/{demo('yennefer', 'pk')}/change/")
+    red.goto(f"{base}/admin/bpp/autor/{demo('olenka', 'pk')}/change/")
     red.wait_for_load_state("networkidle")
     grp = "#autor_dyscyplina_set-group"
     n = int(red.input_value("#id_autor_dyscyplina_set-TOTAL_FORMS")) - 1
@@ -2685,7 +2685,7 @@ def importer_publikacji(page: Page, base: str, out: Path) -> None:
 
     Needs a FRESH demo DB (re-run = restore the dump) prepared with
     bin/docs-demo-import-list-ministerialnych.py (Punktacja_Zrodla for "Acta
-    Wiedźmińska" 2025) and bin/docs-demo-importer-publikacji.py (vesemir,
+    Sarmackie" 2025) and bin/docs-demo-importer-publikacji.py (skrzetuski,
     Uczelnia.obca_jednostka, the CrossRef mapper journal-article -> "Artykuł
     w czasopismie"). No external service is called.
     """
@@ -2776,7 +2776,7 @@ def importer_publikacji(page: Page, base: str, out: Path) -> None:
     # 4. CrossRef: the first (and only) screen we show - no call to CrossRef
     red.click("a.tile-card[data-provider=CrossRef]")
     czekaj(500)
-    red.fill("#input-identifier input", "10.99999/aw.2025.0312")
+    red.fill("#input-identifier input", "10.99999/as.2025.0312")
     mark(
         red,
         [
@@ -3086,7 +3086,7 @@ def importer_publikacji(page: Page, base: str, out: Path) -> None:
 def duplikaty_szukaj_nazwiska(d: Page, out: Path) -> None:
     """Duplicate authors, step 3: search by surname, "Następny" to the next
     main author (when the surname matches more than one)."""
-    d.fill("#search_lastname", "Rivii")
+    d.fill("#search_lastname", "Wołodyjowski")
     d.locator(".deduplikator-autorow__top-search button[type=submit]").click()
     d.wait_for_load_state("networkidle")
     d.mouse.move(5, 5)
@@ -3218,7 +3218,7 @@ def duplikaty(page: Page, base: str, out: Path) -> None:
     )
 
     # 5. One candidate card: confidence, reasons, decision, merge buttons
-    g = card("z Rivii G.")
+    g = card("Wołodyjowski M.")
     box = page_box(d, g)
     d.evaluate("document.getElementById('kb-overlay')?.remove()")
     mark(
@@ -3294,7 +3294,7 @@ def duplikaty(page: Page, base: str, out: Path) -> None:
         shot(d, out / "07-scalono.png", 0, mbox["y"] + mbox["height"] + 30)
 
     # 8. Sidebar: recent merges (history)
-    d.goto(f"{dedup}?search_lastname=Rivii&mode=both&skip_count=1")
+    d.goto(f"{dedup}?search_lastname=Wołodyjowski&mode=both&skip_count=1")
     d.wait_for_load_state("networkidle")
     # The sidebar is position:fixed - a full-page shot would cut it at the
     # viewport height, so let it scroll with the page.
@@ -3341,7 +3341,7 @@ def duplikaty(page: Page, base: str, out: Path) -> None:
     )
 
     # 9. "Nie jest duplikatem" on another pair -> "Nie-duplikaty" panel
-    d.goto(f"{dedup}?search_lastname=Rivii&mode=both")
+    d.goto(f"{dedup}?search_lastname=Wołodyjowski&mode=both")
     d.wait_for_load_state("networkidle")
     d.locator("[data-mark-not-duplicate]").first.click()
     d.wait_for_timeout(2500)
@@ -3360,8 +3360,8 @@ def duplikaty(page: Page, base: str, out: Path) -> None:
     shot(d, out / "09-nie-duplikaty.png", 0, bottom_of(d, nd, 30))
 
     # 10. Author page: "Przemapuj prace" (works between units)
-    geralt = demo("duplikaty", "geralt", "pk")
-    d.goto(f"{base}/bpp/autor/{geralt}/")
+    wolodyjowski = demo("duplikaty", "wolodyjowski", "pk")
+    d.goto(f"{base}/bpp/autor/{wolodyjowski}/")
     d.wait_for_load_state("networkidle")
     d.mouse.move(5, 5)
     mark(
@@ -3379,9 +3379,9 @@ def duplikaty(page: Page, base: str, out: Path) -> None:
     shot(d, out / "10-strona-autora.png", 0, bottom_of(d, ".author-header", 90))
 
     # 11. Remap form: works sit in two units after the merge
-    d.goto(f"{base}/przemapuj_prace_autora/autor/{geralt}/")
+    d.goto(f"{base}/przemapuj_prace_autora/autor/{wolodyjowski}/")
     d.wait_for_load_state("networkidle")
-    # wrong unit (works of the merged "G. z Rivii") -> his own unit
+    # wrong unit (works of the merged "M. Wołodyjowski") -> his own unit
     bledna = demo("duplikaty", "bledna_jednostka")
     zly = d.evaluate(
         """(n) => [...document.querySelectorAll('select[name=jednostka_z] option')]
@@ -3392,7 +3392,7 @@ def duplikaty(page: Page, base: str, out: Path) -> None:
     dobra = d.evaluate(
         """(n) => [...document.querySelectorAll('select[name=jednostka_do] option')]
         .find(o => o.textContent.startsWith(n)).value""",
-        demo("duplikaty", "geralt", "jednostka"),
+        demo("duplikaty", "wolodyjowski", "jednostka"),
     )
     d.select_option("select[name=jednostka_do]", dobra)
     d.mouse.move(5, 5)
@@ -3750,9 +3750,11 @@ def metryki_ewaluacyjne(page: Page, base: str, out: Path) -> None:
     )
 
     # 7. Detail page of one author/discipline
-    m.goto(f"{lista}?nazwisko=Yennefer")
+    m.goto(f"{lista}?nazwisko=Billewicz")
     m.wait_for_load_state("networkidle")
-    m.locator("table.hover tbody tr:first-child td:first-child a").click()
+    m.locator("table.hover tbody tr", has_text="Billewicz Aleksandra").first.locator(
+        "td:first-child a"
+    ).click()
     m.wait_for_load_state("networkidle")
     m.wait_for_timeout(1500)  # charts and progress circle animate
     mark(
@@ -4220,7 +4222,7 @@ def import_list_ministerialnych(page: Page, base: str, out: Path) -> None:
     red.goto(f"{base}/import_list_ministerialnych/nowy/")
     red.wait_for_load_state("networkidle")
     zly = tmp / f"wykaz-czasopism-{rok}.csv"
-    zly.write_text("Lp.;Tytuł 1;issn\n1;Acta Wiedźmińska;6746-8071\n", encoding="utf-8")
+    zly.write_text("Lp.;Tytuł 1;issn\n1;Acta Sarmackie;6746-8071\n", encoding="utf-8")
     red.fill("input[name=rok]", str(rok))
     red.set_input_files("input[name=plik]", str(zly))
     red.click("#id_submit")
@@ -4244,8 +4246,8 @@ def import_list_ministerialnych(page: Page, base: str, out: Path) -> None:
     ws.append(
         ["Journal name", "ISSN", "eISSN", "Category", f"{rok} JIF", "JIF Quartile"]
     )
-    ws.append(["Acta Wiedźmińska", "6746-8071", "N/A", "ZOOLOGY", "2.417", "Q2"])
-    ws.append(["Folia Temerska", "7109-3248", "N/A", "HISTORY", "1.032", "Q3"])
+    ws.append(["Acta Sarmackie", "6746-8071", "N/A", "ZOOLOGY", "2.417", "Q2"])
+    ws.append(["Folia Kresowe", "7109-3248", "N/A", "HISTORY", "1.032", "Q3"])
     jcr = tmp / f"jcr-{rok}.xlsx"
     wb.save(jcr)
     red.goto(f"{base}/import_list_ministerialnych/nowy/")
@@ -4329,7 +4331,7 @@ def rozbieznosci_dyscyplin(page: Page, base: str, out: Path) -> None:
     red.screenshot(path=out / "03-filtry.png")
 
     # 4. one discrepancy: buttons to the record and the author
-    red.goto(f"{lista}?rok=2024&dyscyplina_rekordu_id=jest&q=Regis")
+    red.goto(f"{lista}?rok=2024&dyscyplina_rekordu_id=jest&q=Kmicic+Andrzej")
     red.wait_for_load_state("networkidle")
     red.locator("#result_list tbody tr a").first.click()
     red.wait_for_load_state("networkidle")
@@ -4348,7 +4350,7 @@ def rozbieznosci_dyscyplin(page: Page, base: str, out: Path) -> None:
     shot(red, out / "04-szczegoly.png", 0, 470)
 
     # 5. fix a few: tick the rows, pick the action, run
-    red.goto(f"{lista}?rok=2024&dyscyplina_rekordu_id=jest&q=Regis")
+    red.goto(f"{lista}?rok=2024&dyscyplina_rekordu_id=jest&q=Kmicic+Andrzej")
     red.wait_for_load_state("networkidle")
     for box in red.locator("#result_list tbody input.action-select").all():
         box.check()
@@ -4458,7 +4460,7 @@ def oswiadczenia(page: Page, base: str, out: Path) -> None:
         "/change/"
     )
     red.wait_for_load_state("networkidle")
-    f = f"#id_autorzy_set-{demo('oswiadczenia', 'indeks_regisa')}-"
+    f = f"#id_autorzy_set-{demo('oswiadczenia', 'indeks_kmicica')}-"
     mark(
         red,
         [
@@ -4498,8 +4500,8 @@ def oswiadczenia(page: Page, base: str, out: Path) -> None:
     red.wait_for_load_state("networkidle")
     wiele = "a[href*='/oswiadczenia/wiele/']"
     alt = "a[href*='/oswiadczenia/pojedyncze-alternatywna/']"
-    praca, regis = demo("oswiadczenia", "rekord", "pk"), demo("regis", "pk")
-    jedno = f"a[href*='/oswiadczenia/pojedyncze/'][href*='/{praca}/{regis}/']"
+    praca, kmicic = demo("oswiadczenia", "rekord", "pk"), demo("kmicic", "pk")
+    jedno = f"a[href*='/oswiadczenia/pojedyncze/'][href*='/{praca}/{kmicic}/']"
     mark(
         red,
         [
@@ -4568,7 +4570,7 @@ def oswiadczenia(page: Page, base: str, out: Path) -> None:
     red.wait_for_load_state("networkidle")
     red.fill("input[name=rok_od]", "2023")
     red.fill("input[name=rok_do]", "2023")
-    red.fill("input[name=szukaj_autor]", "Cintry")
+    red.fill("input[name=szukaj_autor]", "Kmicic")
     red.select_option("select[name=dyscyplina]", label="nauki teologiczne (7.2)")
     red.click("button:has-text('Filtruj')")
     red.wait_for_load_state("networkidle")
@@ -4796,7 +4798,7 @@ def oswiadczenia(page: Page, base: str, out: Path) -> None:
 def optymalizacja_ewaluacji(page: Page, base: str, out: Path) -> None:
     """docs/redaktor/optymalizacja-ewaluacji.md: choosing works for the evaluation slots.
 
-    Needs run-site WITH celery, the "vesemir" editor, and liczba N plus author
+    Needs run-site WITH celery, the "skrzetuski" editor, and liczba N plus author
     metrics computed on the demo DB (`manage.py oblicz_metryki`). The scenario
     really runs "Policz całą ewaluację" and "Optymalizuj, odpinając sloty";
     the latter unpins works, so restore the dump before running it again.
@@ -4942,7 +4944,7 @@ def optymalizacja_ewaluacji(page: Page, base: str, out: Path) -> None:
     )
 
     # 6. one author: works chosen and not chosen
-    red.locator("tbody tr", has_text="Merigold Yennefer").locator("a").first.click()
+    red.locator("tbody tr", has_text="Billewicz Aleksandra").locator("a").first.click()
     red.wait_for_load_state("networkidle")
     mark(
         red,
@@ -5889,14 +5891,14 @@ def panel_uczelnia_ogolna(page: Page, base: str, out: Path) -> None:
     """docs/administrator/ogolna.md: author visibility, "Strona wizualna",
     the author page tile editor and the column picker.
 
-    Needs bin/docs-demo-panel-uczelnia.py (accounts vesemir and regis).
+    Needs bin/docs-demo-panel-uczelnia.py (accounts skrzetuski and zagloba).
     """
     w = VIEWPORT["width"]
     red = new_session(page, base, DEMO_USER_REDAKTOR)
     adm = new_session(page, base, DEMO_USER_ADMIN)
 
     # 1. author form: "Pokazuj na stronie jednostki" in "Widoczność"
-    red.goto(f"{base}/admin/bpp/autor/{demo('margarita', 'pk')}/change/")
+    red.goto(f"{base}/admin/bpp/autor/{demo('helena', 'pk')}/change/")
     red.wait_for_load_state("networkidle")
     sekcja = open_fieldset(red, "Widoczność")
     mark(
@@ -6079,7 +6081,7 @@ def panel_uczelnia_ogolna(page: Page, base: str, out: Path) -> None:
 
 def panel_uczelnia_redaktor(page: Page, base: str, out: Path) -> None:
     """docs/redaktor/uczelnia.md: opening the university settings, PBN section,
-    "Obca jednostka". Needs bin/docs-demo-panel-uczelnia.py (superuser regis:
+    "Obca jednostka". Needs bin/docs-demo-panel-uczelnia.py (superuser zagloba:
     the PBN section is shown to superusers only)."""
     w = VIEWPORT["width"]
 
@@ -6216,7 +6218,7 @@ def panel_uczelnia_autorzy(page: Page, base: str, out: Path) -> None:
     """docs/redaktor/autorzy.md: "Aktualna jednostka" and the author's workplaces.
     Needs bin/docs-demo-panel-uczelnia.py."""
     red = new_session(page, base, DEMO_USER_REDAKTOR)
-    red.goto(f"{base}/admin/bpp/autor/{demo('margarita', 'pk')}/change/")
+    red.goto(f"{base}/admin/bpp/autor/{demo('helena', 'pk')}/change/")
     red.wait_for_load_state("networkidle")
     red.add_style_tag(content=".grp-fixed-footer{display:none!important}")
 
@@ -6519,29 +6521,29 @@ def import_pracownikow(page: Page, base: str, out: Path) -> None:
     red.wait_for_load_state("networkidle")
     osoby = demo("import_pracownikow")
     wiersz = "tbody[data-rekord]"
-    leo = red.locator(wiersz, has_text=osoby["wielu"]["imiona"]).filter(
+    wielu = red.locator(wiersz, has_text=osoby["wielu"]["imiona"]).filter(
         has_text=osoby["wielu"]["nazwisko"]
     )
-    vilgefortz = red.locator(wiersz, has_text=osoby["nowy"]["imiona"]).filter(
+    nowa_osoba = red.locator(wiersz, has_text=osoby["nowy"]["imiona"]).filter(
         has_text=osoby["nowy"]["nazwisko"]
     )
-    leo_id = leo.get_attribute("id")
-    vil_id = vilgefortz.get_attribute("id")
+    wielu_id = wielu.get_attribute("id")
+    nowa_osoba_id = nowa_osoba.get_attribute("id")
     mark(
         red,
         [
-            {"sel": f"#{leo_id} .label", "text": "wielu"},
+            {"sel": f"#{wielu_id} .label", "text": "wielu"},
             {
-                "sel": f"#{leo_id} button",
+                "sel": f"#{wielu_id} button",
                 "text": "potwierdź",
                 "arrow": "right",
                 "label": "potwierdź wybór",
                 "dx": 20,
                 "dy": 40,
             },
-            {"sel": f"#{vil_id} .label", "text": "brak"},
+            {"sel": f"#{nowa_osoba_id} .label", "text": "brak"},
             {
-                "sel": f"#{vil_id} label",
+                "sel": f"#{nowa_osoba_id} label",
                 "text": "Utwórz nowego",
                 "arrow": "right",
                 "label": "lub nowy autor",
@@ -6551,27 +6553,27 @@ def import_pracownikow(page: Page, base: str, out: Path) -> None:
         ],
     )
     tabela = page_box(red, "#tabela-autorow")
-    koniec = page_box(red, f"#{vil_id}")
+    koniec = page_box(red, f"#{nowa_osoba_id}")
     shot(
         red,
         out / "07-wiersze-importu.png",
         tabela["y"] - 20,
         koniec["y"] + koniec["height"] - tabela["y"] + 40,
     )
-    leo.locator("button", has_text="potwierdź").click()
+    wielu.locator("button", has_text="potwierdź").click()
     red.wait_for_timeout(1000)
-    red.locator(f"#{vil_id} input[name=wybor][value=utworz]").check()
+    red.locator(f"#{nowa_osoba_id} input[name=wybor][value=utworz]").check()
     red.wait_for_timeout(1000)
 
     # 8. people missing from the file: proposed unlinking
     red.goto(url + "odpiecia/")
     red.wait_for_load_state("networkidle")
     odpiety = osoby["spoza_pliku"][0]
-    cahir = red.locator("#tabela-odpiec tbody tr", has_text=odpiety["imiona"]).filter(
-        has_text=odpiety["nazwisko"]
-    )
-    cahir.locator("input[type=checkbox]").check()
-    cahir.evaluate("e => e.id = 'kb-odpiety'")
+    odpiety_wiersz = red.locator(
+        "#tabela-odpiec tbody tr", has_text=odpiety["imiona"]
+    ).filter(has_text=odpiety["nazwisko"])
+    odpiety_wiersz.locator("input[type=checkbox]").check()
+    odpiety_wiersz.evaluate("e => e.id = 'kb-odpiety'")
     red.wait_for_timeout(1000)
     mark(
         red,
@@ -6686,7 +6688,7 @@ def tabela_krzyzowa(page: Page, base: str, out: Path) -> None:
     sekcja = ".autor-page__pas-cela"
 
     # 1. author page: years 2002-2025, then "Szukaj publikacji"
-    page.goto(base + demo("yennefer", "url"))
+    page.goto(base + demo("olenka", "url"))
     page.wait_for_load_state("networkidle")
     zaznacz_lata(page, "2002", "2025")
     mark(
@@ -6855,7 +6857,7 @@ def tabela_krzyzowa(page: Page, base: str, out: Path) -> None:
     stitch(page, [gora, dol], out / "06-rok-charakter.png", "kolejne lata, aż do 2002")
 
     # 7. example: a unit's works - authors x years, sorted by RAZEM
-    page.goto(base + demo("yennefer_jednostka", "url"))
+    page.goto(base + demo("olenka_jednostka", "url"))
     page.wait_for_load_state("networkidle")
     zaznacz_lata(page, "2020", "2025")
     page.click("button.autor-page__search-btn")
@@ -7445,7 +7447,7 @@ def powiazania_autorow(page: Page, base: str, out: Path) -> None:
     The 3D view needs WebGL: headless Chromium has it (SwiftShader) only when
     no X display is configured, so run this scenario as `env -u DISPLAY …`.
     """
-    autor = f"{base}/bpp/autor/{demo('yennefer', 'pk')}/"
+    autor = f"{base}/bpp/autor/{demo('olenka', 'pk')}/"
     page.goto(autor)
     page.wait_for_load_state("networkidle")
 
@@ -7509,7 +7511,7 @@ def powiazania_autorow(page: Page, base: str, out: Path) -> None:
     page.goto(f"{autor}powiazania/")
     page.wait_for_load_state("networkidle")
     czekaj_na_graf(page)
-    centrum = demo("yennefer", "pk")
+    centrum = demo("olenka", "pk")
     silny = page.evaluate(NAJSILNIEJSZY_JS, centrum)
     # pad -8: the box hugs the inside of the node, so the name under it stays readable
     page.evaluate(PIN_CY_JS, ["kb-centrum", "node", centrum, 0, -8])
@@ -7998,7 +8000,7 @@ def dwudyscyplinowcy(page: Page, base: str, out: Path) -> None:
     karta_sel = ".ewaluacja-dwudyscyplinowcy__author-card"
     red.evaluate(
         """(sel) => { const c = [...document.querySelectorAll(sel)]
-            .find(e => e.textContent.includes('Merigold Yennefer'));
+            .find(e => e.textContent.includes('Billewicz Aleksandra'));
             c.id = 'kb-karta'; }""",
         karta_sel,
     )
@@ -8065,7 +8067,7 @@ def dwudyscyplinowcy(page: Page, base: str, out: Path) -> None:
     red.wait_for_timeout(800)
     zmien = ".ewaluacja-optymalizuj__badge--change-discipline"
     autor_karta = red.locator(
-        ".ewaluacja-optymalizuj__author-card", has_text="Merigold"
+        ".ewaluacja-optymalizuj__author-card", has_text="Billewicz Aleksandra"
     )
     autor_karta.evaluate("e => e.id = 'kb-autor'")
     mark(
@@ -8090,7 +8092,7 @@ def dwudyscyplinowcy(page: Page, base: str, out: Path) -> None:
     red.wait_for_load_state("networkidle")
     red.wait_for_timeout(1500)
     autor_karta = red.locator(
-        ".ewaluacja-optymalizuj__author-card", has_text="Merigold"
+        ".ewaluacja-optymalizuj__author-card", has_text="Billewicz Aleksandra"
     )
     autor_karta.evaluate("e => e.id = 'kb-autor'")
     mark(
@@ -8118,19 +8120,19 @@ def dwudyscyplinowcy(page: Page, base: str, out: Path) -> None:
     red.context.close()
 
 
-MS_AUTOR = "Merigold Yennefer"  # the demo author linked to the "yennefer" account
+MS_AUTOR = "Billewicz Aleksandra"  # the demo author linked to the "olenka" account
 
 
 def ms_wspolautor() -> tuple[str, str]:
     """Her most frequent co-author: (name in the list, text to type)."""
-    w = demo("yennefer_wspolautor")
+    w = demo("olenka_wspolautor")
     return w["nazwa"], f"{w['nazwisko'].split()[-1]} {w['imiona']}"
 
 
 def ms_jednostka() -> tuple[str, str]:
     """Her current unit (the saved forms of bin/docs-demo-wyszukiwanie-precyzyjne.py
     use it too): (name, text to type)."""
-    nazwa = demo("yennefer_jednostka", "nazwa")
+    nazwa = demo("olenka_jednostka", "nazwa")
     return nazwa, nazwa.split()[-1]
 
 
@@ -8230,7 +8232,7 @@ def wyszukiwanie_precyzyjne(page: Page, base: str, out: Path) -> None:
 
     # 1. one condition: field, operator, value
     ms_reset(anon, base)
-    ms_warunek(anon, 0, "Nazwisko i imię", "równe", MS_AUTOR, szukaj="Merigold Yen")
+    ms_warunek(anon, 0, "Nazwisko i imię", "równe", MS_AUTOR, szukaj="Billewicz Ale")
     ms_odstep(anon)
     mark(
         anon,
@@ -8367,7 +8369,7 @@ def wyszukiwanie_precyzyjne(page: Page, base: str, out: Path) -> None:
     anon.context.close()
 
     # 4. the form opened from the author page "Szukaj publikacji" button
-    page.goto(base + demo("yennefer", "url"))
+    page.goto(base + demo("olenka", "url"))
     page.wait_for_load_state("networkidle")
     for rok in ("2023", "2024"):
         page.locator(f"label.autor-page__chip:has(input[value='{rok}'])").click()
@@ -8394,7 +8396,7 @@ def wyszukiwanie_precyzyjne_przyklady(page: Page, base: str, out: Path) -> None:
     """docs/uzytkownik/wyszukiwanie-precyzyjne-przyklady.md: worked queries."""
     # 1. two co-authors: "równe" + "równe+wspólne"
     ms_reset(page, base)
-    ms_warunek(page, 0, "Nazwisko i imię", "równe", MS_AUTOR, szukaj="Merigold Yen")
+    ms_warunek(page, 0, "Nazwisko i imię", "równe", MS_AUTOR, szukaj="Billewicz Ale")
     ms_dodaj(page)
     ms_warunek(
         page,
@@ -8466,7 +8468,7 @@ def wyszukiwanie_precyzyjne_przyklady(page: Page, base: str, out: Path) -> None:
 def wyszukiwanie_precyzyjne_wyniki(page: Page, base: str, out: Path) -> None:
     """docs/uzytkownik/wyszukiwanie-precyzyjne-wyniki.md: the results page."""
     ms_reset(page, base)
-    ms_warunek(page, 0, "Nazwisko i imię", "równe", MS_AUTOR, szukaj="Merigold Yen")
+    ms_warunek(page, 0, "Nazwisko i imię", "równe", MS_AUTOR, szukaj="Billewicz Ale")
     ms_dodaj(page)
     ms_warunek(page, 1, "Zakres lat", "w zakresie", ["2020", "2024"])
     page.click("#multiseek-szukaj")
@@ -8528,7 +8530,7 @@ def wyszukiwanie_precyzyjne_wyniki(page: Page, base: str, out: Path) -> None:
     page.click("#edit-activator")
     page.wait_for_timeout(500)
     pole = page.locator(".multiseek-report-title textarea")
-    pole.fill("Yennefer z Vengerbergu — publikacje 2020–2024")
+    pole.fill("Aleksandra Billewicz — publikacje 2020–2024")
     mark(
         page,
         [
@@ -8714,11 +8716,11 @@ def przemapowanie_prac_autora(page: Page, base: str, out: Path) -> None:
     d.on("dialog", lambda dialog: dialog.accept())  # "Cofnąć to przemapowanie…?"
     # the author with a namesake whose works bin/docs-demo-przemapowanie-prac-autora.py
     # filed under "Jednostka Domyślna" (bpp.demo_data.zrzuty.autor_z_imiennikiem)
-    eskel = demo("przemapowanie", "autor", "pk")
+    autor_pk = demo("przemapowanie", "autor", "pk")
     imiennik = demo("przemapowanie", "imiennik", "pk")
 
     # 1. Author page: the "Przemapuj prace" button
-    d.goto(f"{base}/bpp/autor/{eskel}/")
+    d.goto(f"{base}/bpp/autor/{autor_pk}/")
     d.wait_for_load_state("networkidle")
     d.mouse.move(5, 5)
     mark(
@@ -8753,9 +8755,9 @@ def przemapowanie_prac_autora(page: Page, base: str, out: Path) -> None:
                 "dy": -80,
             },
             {"sel": wiersz.format(imiennik)},
-            {"sel": wiersz.format(eskel)},
+            {"sel": wiersz.format(autor_pk)},
             {
-                "sel": f"{rows} a.button[href$='/autor/{eskel}/']",
+                "sel": f"{rows} a.button[href$='/autor/{autor_pk}/']",
                 "arrow": "right",
                 "label": "2. wybierz",
                 "dx": 0,
@@ -8766,7 +8768,7 @@ def przemapowanie_prac_autora(page: Page, base: str, out: Path) -> None:
     shot(d, out / "02-wybierz-autora.png", 0, bottom_of(d, "table", 40))
 
     # 3. Form: distribution per unit, source/target pre-filled
-    d.goto(f"{base}/przemapuj_prace_autora/autor/{eskel}/")
+    d.goto(f"{base}/przemapuj_prace_autora/autor/{autor_pk}/")
     d.wait_for_load_state("networkidle")
     d.mouse.move(5, 5)
     mark(
@@ -9120,10 +9122,10 @@ def zgloszenie_publikacji(page: Page, base: str, out: Path) -> None:
     # 4. step "Dane"
     page.fill(
         "[name='2-tytul_oryginalny']",
-        "Wpływ fazy księżyca na skuteczność eliksiru Jaskółka",
+        "Wpływ pory roku na skuteczność podjazdu tatarskiego",
     )
     page.fill("[name='2-rok']", "2024")
-    page.fill("[name='2-strona_www']", "10.1234/aretuza.2024.017")
+    page.fill("[name='2-strona_www']", "10.1234/laudana.2024.017")
     mark(
         page,
         [
@@ -9151,12 +9153,12 @@ def zgloszenie_publikacji(page: Page, base: str, out: Path) -> None:
     def wybierz(pole: str, szukaj: str) -> None:
         page.locator(f"select[name='3-0-{pole}'] + .select2 .select2-selection").click()
         # Type into the search box only once it exists - typing right after
-        # the click loses the first letters ("Yennefer" -> "ennefer").
+        # the click loses the first letters ("Aleksandra" -> "leksandra").
         page.locator(".select2-container--open .select2-search__field").fill(szukaj)
         page.locator(".select2-results__option", has_text=szukaj).first.click()
         page.wait_for_timeout(500)
 
-    wybierz("autor", "Merigold Yennefer")
+    wybierz("autor", "Billewicz Aleksandra")
     # The list holds only the author's disciplines for that year; take the first.
     page.locator(
         "select[name='3-0-dyscyplina_naukowa'] + .select2 .select2-selection"
@@ -9281,7 +9283,7 @@ def logowanie(page: Page, base: str, out: Path) -> None:
         # Wrong on purpose (no such account). Login and password come from
         # one variable, the same trick as DEMO_PASSWORD above, so secret
         # scanners (GitGuardian) don't flag a literal password.
-        nieistniejacy = "geralt"
+        nieistniejacy = "wolodyjowski"
         anon.fill("input[name=username]", nieistniejacy)
         anon.fill("input[name=password]", nieistniejacy)
         anon.locator("form [type=submit]").first.click()
@@ -9386,7 +9388,7 @@ def konf_panel(
 def konfigurator_wygladu(page: Page, base: str, out: Path) -> None:
     """docs/administrator/konfigurator-wygladu.md + KB 'Jak zmienić wygląd i kolorystykę systemu'.
 
-    Superuser regis (bin/docs-demo-panel-uczelnia.py): "Zastosuj dla
+    Superuser zagloba (bin/docs-demo-panel-uczelnia.py): "Zastosuj dla
     wszystkich" is for superusers only. The scenario applies the example
     theme twice and at the end restores the theme from before the
     configurator ("Wróć do motywu sprzed konfiguratora"), so the demo DB
