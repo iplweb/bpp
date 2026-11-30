@@ -7627,7 +7627,13 @@ CREATE TABLE public.bpp_setup_wizard_generowaniedanychdemo (
     dane_usuniete boolean,
     blad_zaakceptowany boolean NOT NULL,
     owner_id integer NOT NULL,
+    opisy_procent smallint NOT NULL,
+    opisy_razem integer,
+    opisy_zostalo integer NOT NULL,
     CONSTRAINT bpp_setup_wizard_generowaniedanychdemo_log_seq_check CHECK ((log_seq >= 0)),
+    CONSTRAINT bpp_setup_wizard_generowaniedanychdemo_opisy_procent_check CHECK ((opisy_procent >= 0)),
+    CONSTRAINT bpp_setup_wizard_generowaniedanychdemo_opisy_razem_check CHECK ((opisy_razem >= 0)),
+    CONSTRAINT bpp_setup_wizard_generowaniedanychdemo_opisy_zostalo_check CHECK ((opisy_zostalo >= 0)),
     CONSTRAINT bpp_setup_wizard_generowaniedanychdemo_percent_check CHECK ((percent >= 0))
 );
 
@@ -16356,7 +16362,7 @@ COPY public.bpp_seria_wydawnicza (id, nazwa, deleted_at, restored_at, transactio
 -- Data for Name: bpp_setup_wizard_generowaniedanychdemo; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-COPY public.bpp_setup_wizard_generowaniedanychdemo (id, created_on, started_on, finished_on, finished_successfully, cancel_requested, cancelled, traceback, result_context, language, status_text, percent, log, log_seq, current_stage, stage_states, motyw, przejete, postep_zaktualizowano, manifest, dane_usuniete, blad_zaakceptowany, owner_id) FROM stdin;
+COPY public.bpp_setup_wizard_generowaniedanychdemo (id, created_on, started_on, finished_on, finished_successfully, cancel_requested, cancelled, traceback, result_context, language, status_text, percent, log, log_seq, current_stage, stage_states, motyw, przejete, postep_zaktualizowano, manifest, dane_usuniete, blad_zaakceptowany, owner_id, opisy_procent, opisy_razem, opisy_zostalo) FROM stdin;
 \.
 
 
@@ -17164,6 +17170,56 @@ COPY public.django_countdown_sitecountdown (id, countdown_time, message, long_de
 --
 
 COPY public.django_migrations (id, app, name, applied) FROM stdin;
+452	bpp	0345_alter_wydzial_opis	2000-01-01 00:00:00+00
+1104	import_polon	0017_liveops	2000-01-01 00:00:00+00
+74	sites	0001_initial	2000-01-01 00:00:00+00
+165	bpp	0084_strona_tom_nr_zeszytu	2000-01-01 00:00:00+00
+166	bpp	0085_strony_help_text	2000-01-01 00:00:00+00
+375	bpp	0282_auto_20210808_2334	2000-01-01 00:00:00+00
+377	bpp	0284_auto_20210814_0023	2000-01-01 00:00:00+00
+430	bpp	0335_autorzy_oswiadczenie_ken	2000-01-01 00:00:00+00
+477	bpp	0370_alter_autor_dyscyplina_options_jezyk_widoczny	2000-01-01 00:00:00+00
+478	bpp	0371_usun_spacje_z_nazw_dyscyplin	2000-01-01 00:00:00+00
+479	bpp	0372_autor_dyscyplina_dni_absencji_and_more	2000-01-01 00:00:00+00
+480	bpp	0373_alter_praca_doktorska_jezyk_and_more	2000-01-01 00:00:00+00
+481	bpp	0374_remove_autor_dyscyplina_dni_absencji_and_more	2000-01-01 00:00:00+00
+1140	bpp	0490_usun_unique_autor_kolejnosc	2000-01-01 00:00:00+00
+1141	importer_publikacji	0021_importsession_powrot_do_zgloszen	2000-01-01 00:00:00+00
+1142	bpp	0491_uczelnia_kreator_czeka_na_pbn	2000-01-01 00:00:00+00
+1143	nowe_raporty	0002_definicjaraportu_ikona	2000-01-01 00:00:00+00
+1144	bpp	0444_autor_biogram_autor_biogram_format_and_more	2000-01-01 00:00:00+00
+1145	bpp	0445_remove_autor_uklad_profilu_and_more	2000-01-01 00:00:00+00
+1147	bpp	0447_autoreksporttask	2000-01-01 00:00:00+00
+1148	bpp	0448_uczelnia_szerokosc_lewej_kolumny_and_more	2000-01-01 00:00:00+00
+1149	bpp	0454_merge_20260706_0757	2000-01-01 00:00:00+00
+1150	bpp	0487_merge_20260805_1305	2000-01-01 00:00:00+00
+1151	bpp	0491_merge_20261021_2141	2000-01-01 00:00:00+00
+1152	bpp	0492_autor_identyfikatory_profili	2000-01-01 00:00:00+00
+1153	bpp	0493_merge_20261024_0915	2000-01-01 00:00:00+00
+1154	bpp	0494_autor_opis_do_adnotacji	2000-01-01 00:00:00+00
+1155	bpp	0495_uczelnia_adresy_integracji_https	2000-01-01 00:00:00+00
+1156	bpp	0496_autoreksporttask_ukryte_statusy	2000-01-01 00:00:00+00
+1157	bpp	0497_uczelnia_bppuser_szyfrowanie_sekretow	2000-01-01 00:00:00+00
+1158	bpp	0498_autoreksporttask_tylko_dla_redakcji	2000-01-01 00:00:00+00
+1159	bpp	0499_autoreksporttask_zlecone_anonimowo	2000-01-01 00:00:00+00
+1160	bpp	0500_autor_flagi_widocznosci	2000-01-01 00:00:00+00
+1161	bpp	0501_autor_usun_pokazuj	2000-01-01 00:00:00+00
+1162	bpp	0502_autoreksporttask_xlsx	2000-01-01 00:00:00+00
+1163	bpp	0503_charakter_ogolny_rozdzialy_ksiazki	2000-01-01 00:00:00+00
+1164	taggit	0007_alter_taggeditem_options	2000-01-01 00:00:00+00
+1165	bpp	0504_wydawca_slug	2000-01-01 00:00:00+00
+1206	zglos_publikacje	0031_zgloszenie_kosz_zamrozony_trigger	2000-01-01 00:00:00+00
+314	bpp	0224_auto_20201007_0956	2000-01-01 00:00:00+00
+744	import_dyscyplin	0015_auto_20190326_0553	2000-01-01 00:00:00+00
+1166	bpp	0505_wydawca_slug_dane	2000-01-01 00:00:00+00
+1167	bpp	0506_wydawca_slug_unique	2000-01-01 00:00:00+00
+1169	bpp	0508_uczelnia_help_texty_pbn_profil	2000-01-01 00:00:00+00
+1170	zglos_publikacje	0028_obslugujacy_verbose_name	2000-01-01 00:00:00+00
+1171	nowe_raporty	0003_opis_bibliograficzny_link	2000-01-01 00:00:00+00
+1172	bpp	0509_uczelnia_kafel_wydzialy	2000-01-01 00:00:00+00
+1173	ewaluacja_common	0005_okres_ewaluacji	2000-01-01 00:00:00+00
+1174	ewaluacja_common	0006_okresy_ewaluacji_dane	2000-01-01 00:00:00+00
+1175	ewaluacja_liczba_n	0011_okres_ewaluacji	2000-01-01 00:00:00+00
 998	bpp	0455_faza_b_i2	2000-01-01 00:00:00+00
 634	easyaudit	0001_initial	2000-01-01 00:00:00+00
 1178	ewaluacja_metryki	0013_metrykaautora_okres_notnull	2000-01-01 00:00:00+00
@@ -17257,6 +17313,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 916	rozbieznosci_dyscyplin	0015_recreate	2000-01-01 00:00:00+00
 673	ewaluacja_liczba_n	0001_initial	2000-01-01 00:00:00+00
 930	snapshot_odpiec	0002_alter_snapshotodpiec_owner	2000-01-01 00:00:00+00
+448	multiseek	0001_initial	2000-01-01 00:00:00+00
 931	taggit	0006_rename_taggeditem_content_type_object_id_taggit_tagg_content_8fc721_idx	2000-01-01 00:00:00+00
 1233	bpp	0534_patent_pierwszenstwo_fd449	2000-01-01 00:00:00+00
 1234	bpp	0535_profil_autora	2000-01-01 00:00:00+00
@@ -17351,6 +17408,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1016	ewaluacja_liczba_n	0009_iloscudzialow_uczelnia	2000-01-01 00:00:00+00
 1018	ewaluacja_metryki	0006_metrykaautora_uczelnia	2000-01-01 00:00:00+00
 1019	ewaluacja_metryki	0007_statusgenerowania_uczelnia	2000-01-01 00:00:00+00
+185	bpp	0104_nowe_sumy_view	2000-01-01 00:00:00+00
 1020	ewaluacja_metryki	0008_metrykaautora_uczelnia_notnull	2000-01-01 00:00:00+00
 1021	ewaluacja_metryki	0009_merge_20260604_1952	2000-01-01 00:00:00+00
 1231	bpp_setup_wizard	0001_initial	2000-01-01 00:00:00+00
@@ -17548,7 +17606,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1226	import_polon	0018_plik_byl_zaszyfrowany	2000-01-01 00:00:00+00
 463	bpp	0356_drop_kc_komisja_centralna	2000-01-01 00:00:00+00
 114	bpp	0037_auto_20160124_1336	2000-01-01 00:00:00+00
-448	multiseek	0001_initial	2000-01-01 00:00:00+00
 63	pbn_api	0029_indeksy_gist_inne_tabele	2000-01-01 00:00:00+00
 64	pbn_api	0030_auto_20210818_2343	2000-01-01 00:00:00+00
 65	pbn_api	0031_auto_20210820_1544	2000-01-01 00:00:00+00
@@ -17661,7 +17718,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 182	bpp	0101_openaccess_w_multiseek	2000-01-01 00:00:00+00
 183	bpp	0102_auto_20170723_2318	2000-01-01 00:00:00+00
 184	bpp	0103_widoki_nowe_sumy	2000-01-01 00:00:00+00
-185	bpp	0104_nowe_sumy_view	2000-01-01 00:00:00+00
 186	bpp	0105_rekord_z_konferencja	2000-01-01 00:00:00+00
 187	bpp	0106_pokazuj_uczelnia	2000-01-01 00:00:00+00
 188	bpp	0107_poprawki_wydajnosci	2000-01-01 00:00:00+00
@@ -17986,7 +18042,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 543	bpp	0427_merge_20260604_1838	2000-01-01 00:00:00+00
 544	bpp	0428_weighted_publication_fulltext	2000-01-01 00:00:00+00
 1219	bpp	0527_wersja_przeliczenia	2000-01-01 00:00:00+00
-452	bpp	0345_alter_wydzial_opis	2000-01-01 00:00:00+00
 546	bpp	0430_rekord_mat_slug_idx	2000-01-01 00:00:00+00
 548	bpp	0440_port_plpython_to_plpgsql	2000-01-01 00:00:00+00
 161	bpp	0080_auto_20170708_2147	2000-01-01 00:00:00+00
@@ -18087,7 +18142,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 656	ewaluacja2021	0004_importmaksymalnychslotow_ostatnia_zmiana	2000-01-01 00:00:00+00
 1217	bpp	0525_autorzy_mat_bez_autora_z_kosza	2000-01-01 00:00:00+00
 1168	bpp	0507_zrodlo_issn_norm_indexes	2000-01-01 00:00:00+00
-1104	import_polon	0017_liveops	2000-01-01 00:00:00+00
 657	ewaluacja2021	0005_auto_20211028_0039	2000-01-01 00:00:00+00
 658	ewaluacja2021	0006_auto_20211110_0000	2000-01-01 00:00:00+00
 659	ewaluacja2021	0007_auto_20211110_0002	2000-01-01 00:00:00+00
@@ -18267,7 +18321,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 828	miniblog	0002_auto_20180101_2017	2000-01-01 00:00:00+00
 830	miniblog	0004_migrate_to_siteblog_and_delete	2000-01-01 00:00:00+00
 832	oswiadczenia	0001_add_export_task_model	2000-01-01 00:00:00+00
-74	sites	0001_initial	2000-01-01 00:00:00+00
 834	oswiadczenia	0003_fix_export_format_max_length	2000-01-01 00:00:00+00
 835	oswiadczenia	0004_add_przypieta_filter	2000-01-01 00:00:00+00
 1122	bpp	0480_cerif_mapowania_slownikow	2000-01-01 00:00:00+00
@@ -18343,58 +18396,12 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 709	flexible_reports	0001_initial	2000-01-01 00:00:00+00
 160	bpp	0079_wydzial_skrot_nazwy	2000-01-01 00:00:00+00
 164	bpp	0083_afiliuje_zatrudniony	2000-01-01 00:00:00+00
-165	bpp	0084_strona_tom_nr_zeszytu	2000-01-01 00:00:00+00
-166	bpp	0085_strony_help_text	2000-01-01 00:00:00+00
-375	bpp	0282_auto_20210808_2334	2000-01-01 00:00:00+00
-377	bpp	0284_auto_20210814_0023	2000-01-01 00:00:00+00
-430	bpp	0335_autorzy_oswiadczenie_ken	2000-01-01 00:00:00+00
-477	bpp	0370_alter_autor_dyscyplina_options_jezyk_widoczny	2000-01-01 00:00:00+00
-478	bpp	0371_usun_spacje_z_nazw_dyscyplin	2000-01-01 00:00:00+00
-479	bpp	0372_autor_dyscyplina_dni_absencji_and_more	2000-01-01 00:00:00+00
-480	bpp	0373_alter_praca_doktorska_jezyk_and_more	2000-01-01 00:00:00+00
-481	bpp	0374_remove_autor_dyscyplina_dni_absencji_and_more	2000-01-01 00:00:00+00
-1140	bpp	0490_usun_unique_autor_kolejnosc	2000-01-01 00:00:00+00
-1141	importer_publikacji	0021_importsession_powrot_do_zgloszen	2000-01-01 00:00:00+00
-1142	bpp	0491_uczelnia_kreator_czeka_na_pbn	2000-01-01 00:00:00+00
-1143	nowe_raporty	0002_definicjaraportu_ikona	2000-01-01 00:00:00+00
-1144	bpp	0444_autor_biogram_autor_biogram_format_and_more	2000-01-01 00:00:00+00
-1145	bpp	0445_remove_autor_uklad_profilu_and_more	2000-01-01 00:00:00+00
-1147	bpp	0447_autoreksporttask	2000-01-01 00:00:00+00
-1148	bpp	0448_uczelnia_szerokosc_lewej_kolumny_and_more	2000-01-01 00:00:00+00
-1149	bpp	0454_merge_20260706_0757	2000-01-01 00:00:00+00
-1150	bpp	0487_merge_20260805_1305	2000-01-01 00:00:00+00
-1151	bpp	0491_merge_20261021_2141	2000-01-01 00:00:00+00
-1152	bpp	0492_autor_identyfikatory_profili	2000-01-01 00:00:00+00
-1153	bpp	0493_merge_20261024_0915	2000-01-01 00:00:00+00
-1154	bpp	0494_autor_opis_do_adnotacji	2000-01-01 00:00:00+00
-1155	bpp	0495_uczelnia_adresy_integracji_https	2000-01-01 00:00:00+00
-1156	bpp	0496_autoreksporttask_ukryte_statusy	2000-01-01 00:00:00+00
-1157	bpp	0497_uczelnia_bppuser_szyfrowanie_sekretow	2000-01-01 00:00:00+00
-1158	bpp	0498_autoreksporttask_tylko_dla_redakcji	2000-01-01 00:00:00+00
-1159	bpp	0499_autoreksporttask_zlecone_anonimowo	2000-01-01 00:00:00+00
-1160	bpp	0500_autor_flagi_widocznosci	2000-01-01 00:00:00+00
-1161	bpp	0501_autor_usun_pokazuj	2000-01-01 00:00:00+00
-1162	bpp	0502_autoreksporttask_xlsx	2000-01-01 00:00:00+00
-1163	bpp	0503_charakter_ogolny_rozdzialy_ksiazki	2000-01-01 00:00:00+00
-1164	taggit	0007_alter_taggeditem_options	2000-01-01 00:00:00+00
-1165	bpp	0504_wydawca_slug	2000-01-01 00:00:00+00
-1206	zglos_publikacje	0031_zgloszenie_kosz_zamrozony_trigger	2000-01-01 00:00:00+00
-314	bpp	0224_auto_20201007_0956	2000-01-01 00:00:00+00
-744	import_dyscyplin	0015_auto_20190326_0553	2000-01-01 00:00:00+00
-1166	bpp	0505_wydawca_slug_dane	2000-01-01 00:00:00+00
-1167	bpp	0506_wydawca_slug_unique	2000-01-01 00:00:00+00
-1169	bpp	0508_uczelnia_help_texty_pbn_profil	2000-01-01 00:00:00+00
-1170	zglos_publikacje	0028_obslugujacy_verbose_name	2000-01-01 00:00:00+00
-1171	nowe_raporty	0003_opis_bibliograficzny_link	2000-01-01 00:00:00+00
-1172	bpp	0509_uczelnia_kafel_wydzialy	2000-01-01 00:00:00+00
-1173	ewaluacja_common	0005_okres_ewaluacji	2000-01-01 00:00:00+00
-1174	ewaluacja_common	0006_okresy_ewaluacji_dane	2000-01-01 00:00:00+00
-1175	ewaluacja_liczba_n	0011_okres_ewaluacji	2000-01-01 00:00:00+00
 1176	ewaluacja_liczba_n	0012_okres_ewaluacji_wymagany	2000-01-01 00:00:00+00
 1177	ewaluacja_metryki	0012_metrykaautora_okres	2000-01-01 00:00:00+00
 875	przemapuj_zrodla_pbn	0001_initial	2000-01-01 00:00:00+00
 1235	bpp	0536_rekord_mat_wydawca_id_idx	2000-01-01 00:00:00+00
 1236	bpp	0537_biogram_tylko_html	2000-01-01 00:00:00+00
+1237	bpp_setup_wizard	0002_postep_opisow	2000-01-01 00:00:00+00
 \.
 
 
@@ -20533,7 +20540,7 @@ SELECT pg_catalog.setval('public.django_countdown_sitecountdown_id_seq', 1, fals
 -- Name: django_migrations_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.django_migrations_id_seq', 1236, true);
+SELECT pg_catalog.setval('public.django_migrations_id_seq', 1237, true);
 
 
 --
