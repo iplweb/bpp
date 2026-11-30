@@ -15,6 +15,8 @@ from __future__ import annotations
 from django.db import models
 from liveops.models import LiveOperation
 
+from bpp.demo_data.themes.registry import nazwa_motywu
+
 
 class KreatorDanychDemo(models.Model):
     ODPOWIEDZ_NIE = "nie"
@@ -70,7 +72,11 @@ class GenerowanieDanychDemo(LiveOperation):
         verbose_name_plural = "generowanie danych demo"
 
     def __str__(self) -> str:
-        return f"Generowanie danych demo ({self.motyw}, {self.get_state()})"
+        return f"Generowanie danych demo ({self.nazwa_motywu}, {self.get_state()})"
+
+    @property
+    def nazwa_motywu(self) -> str:
+        return nazwa_motywu(self.motyw)
 
     def run(self, p) -> None:
         from bpp_setup_wizard.dane_demo import generuj_dane_demo
