@@ -164,9 +164,12 @@ repos:
         # CI (--from-ref/--to-ref, ten sam przypięty ruff), więc "przechodzi
         # lokalnie, pada w CI" znika. Nie da się tego złapać na pre-commit:
         # commit widzi tylko swoje staged pliki, nie cały zakres gałęzi.
+        #
+        # Fetch BEZ --depth (inaczej niż w CI): w zwykłym klonie płytki fetch
+        # ucina historię całego repo, wspólną dla wszystkich worktree.
         - id: ruff-zakres-galezi
           name: ruff + ruff-format na zakresie origin/dev..HEAD (jak CI)
-          entry: bash -c 'git fetch --no-tags -q --depth=100 origin dev || true; pre-commit run ruff --from-ref origin/dev --to-ref HEAD --show-diff-on-failure && pre-commit run ruff-format --from-ref origin/dev --to-ref HEAD --show-diff-on-failure'
+          entry: bash -c 'git fetch --no-tags -q origin dev || echo "Nie udało się odświeżyć origin/dev — sprawdzam względem lokalnej kopii." >&2; pre-commit run ruff --from-ref origin/dev --to-ref HEAD --show-diff-on-failure && pre-commit run ruff-format --from-ref origin/dev --to-ref HEAD --show-diff-on-failure'
           language: system
           stages: ["pre-push"]
           pass_filenames: false
