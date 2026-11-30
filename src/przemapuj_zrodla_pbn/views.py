@@ -21,7 +21,11 @@ from bpp.zglaszanie_bledow import capture_exception
 from pbn_api.models import Journal
 from pbn_export_queue.models import PBN_Export_Queue
 from przemapuj_zrodlo.historia import opis_zrodla
-from przemapuj_zrodlo.pbn import wysylka_do_pbn_wlaczona
+from przemapuj_zrodlo.pbn import (
+    TrwaWysylkaDoPBN,
+    wstrzymaj_wysylke,
+    wysylka_do_pbn_wlaczona,
+)
 
 from .forms import PrzeMapowanieZrodlaForm
 from .models import PrzeMapowanieZrodla
@@ -437,8 +441,8 @@ def lista_skasowanych_zrodel(request):
 def _zbuduj_sugerowane_queryset(sugerowane, zrodlo):
     """Zbuduj queryset źródeł BPP do formularza na podstawie sugestii.
 
-    Gdy są sugestie - ogranicz do nich; w przeciwnym razie pokaż do 20
-    aktywnych źródeł (najpierw z mniswId, potem alfabetycznie)."""
+    Bez sugestii nie ma czego wybrać — strona odsyła do zwykłego
+    przemapowania."""
     wszystkie_zrodla = []
     for kategoria in ["najlepsze", "dobre", "akceptowalne"]:
         wszystkie_zrodla.extend(sugerowane["zrodla_bpp"][kategoria])
@@ -448,18 +452,7 @@ def _zbuduj_sugerowane_queryset(sugerowane, zrodlo):
         sugerowane_ids = [item[0].pk for item in wszystkie_zrodla]
         return Zrodlo.objects.filter(pk__in=sugerowane_ids)
 
-    # Brak sugestii - pokaż wszystkie aktywne źródła
-    return (
-        Zrodlo.objects.filter(pbn_uid__status=ACTIVE)
-        .select_related("pbn_uid")
-        .order_by(
-            models.Case(
-                models.When(pbn_uid__mniswId__isnull=False, then=0),
-                default=1,
-            ),
-            "nazwa",
-        )[:20]
-    )
+    return Zrodlo.objects.none()
 
 
 def _zbierz_wszystkie_journale(sugerowane):
@@ -578,11 +571,45 @@ def _utworz_zrodlo_z_journala(request, journal_docelowy, rodzaj):
         zrodlo_nowe,
         f"Utworzono z czasopisma PBN {journal_docelowy.pk} (przemapowanie źródeł PBN).",
     )
-    messages.info(
-        request,
-        f'Utworzono nowe źródło "{zrodlo_nowe.nazwa}" na podstawie danych z PBN.',
-    )
     return zrodlo_nowe
+
+
+class BladPrzemapowania(Exception):
+    """Przemapowania nie można wykonać — treść jest dla użytkownika."""
+
+
+def _zrodlo_docelowe(request, form):
+    """Źródło docelowe (utworzone z czasopisma PBN, jeśli takie wybrano).
+
+    W transakcji przemapowania: błąd nie zostawia pustego źródła."""
+    if form.cleaned_data.get("typ_wyboru") != PrzeMapowanieZrodlaForm.TYP_JOURNAL:
+        zrodlo_nowe = form.cleaned_data["zrodlo_docelowe"]
+        if zrodlo_nowe.pbn_uid and zrodlo_nowe.pbn_uid.status == DELETED:
+            raise BladPrzemapowania(
+                "Nie można przemapować na źródło, które również jest skasowane w PBN!"
+            )
+        return zrodlo_nowe
+
+    # Blokada czasopisma: dwa równoczesne „Potwierdź” nie utworzą dwóch źródeł.
+    journal = Journal.objects.select_for_update(no_key=True).get(
+        pk=form.cleaned_data["journal_docelowy"]
+    )
+    if journal.status == DELETED:
+        raise BladPrzemapowania(
+            "Nie można przemapować na źródło, które również jest skasowane w PBN!"
+        )
+    if Zrodlo.objects.filter(pbn_uid=journal).exists():
+        raise BladPrzemapowania(
+            "Źródło z tego czasopisma PBN właśnie zostało dodane do BPP — wybierz "
+            "je z listy."
+        )
+    rodzaj = _rodzaj_czasopisma()
+    if rodzaj is None:
+        raise BladPrzemapowania(
+            "Nie można utworzyć źródła z czasopisma PBN: w słowniku rodzajów "
+            "źródeł nie ma pozycji „periodyk”."
+        )
+    return _utworz_zrodlo_z_journala(request, journal, rodzaj)
 
 
 def _zbierz_rekordy_do_przemapowania(zrodlo):
@@ -643,38 +670,17 @@ def _dodaj_rekordy_do_kolejki_pbn(request, rekordy_do_wyslania):
 def _obsluz_confirm(request, zrodlo, form):
     """Obsłuż potwierdzone przemapowanie. Zwróć HttpResponse (redirect) lub
     None gdy należy wyrenderować stronę (np. po błędzie)."""
-    typ_wyboru = form.cleaned_data.get("typ_wyboru")
-
-    # Określ źródło docelowe
-    if typ_wyboru == PrzeMapowanieZrodlaForm.TYP_JOURNAL:
-        journal_docelowy = Journal.objects.get(pk=form.cleaned_data["journal_docelowy"])
-        rodzaj = _rodzaj_czasopisma()
-        if rodzaj is None:
-            messages.error(
-                request,
-                "Nie można utworzyć źródła z czasopisma PBN: w słowniku rodzajów "
-                "źródeł nie ma pozycji „periodyk”.",
-            )
-            return redirect(
-                "przemapuj_zrodla_pbn:przemapuj_zrodlo", zrodlo_id=zrodlo.pk
-            )
-        zrodlo_nowe = _utworz_zrodlo_z_journala(request, journal_docelowy, rodzaj)
-    else:
-        zrodlo_nowe = form.cleaned_data["zrodlo_docelowe"]
-
-    # Walidacja: nie można przemapować na źródło również skasowane
-    if zrodlo_nowe.pbn_uid and zrodlo_nowe.pbn_uid.status == DELETED:
-        messages.error(
-            request,
-            "Nie można przemapować na źródło, które również jest skasowane w PBN!",
-        )
-        return redirect("przemapuj_zrodla_pbn:przemapuj_zrodlo", zrodlo_id=zrodlo.pk)
-
     try:
         with transaction.atomic():
             rekordy_historia, rekordy_do_wyslania = _zbierz_rekordy_do_przemapowania(
                 zrodlo
             )
+            if not rekordy_do_wyslania:
+                raise BladPrzemapowania(
+                    "To źródło nie ma już żadnych prac — nie ma czego przemapowywać."
+                )
+            wstrzymaj_wysylke(rekordy_do_wyslania)
+            zrodlo_nowe = _zrodlo_docelowe(request, form)
 
             prace_pks = [praca.pk for praca in rekordy_do_wyslania]
             # Wpis w historii każdej pracy: kto, kiedy, z jakiego źródła na
@@ -712,6 +718,12 @@ def _obsluz_confirm(request, zrodlo, form):
                 request, rekordy_do_wyslania
             )
 
+            if form.cleaned_data["typ_wyboru"] == PrzeMapowanieZrodlaForm.TYP_JOURNAL:
+                messages.info(
+                    request,
+                    f'Utworzono nowe źródło "{zrodlo_nowe.nazwa}" na podstawie '
+                    "danych z PBN.",
+                )
             messages.success(
                 request,
                 f"Pomyślnie przemapowano {liczba_rekordow_updated} rekordów "
@@ -732,6 +744,10 @@ def _obsluz_confirm(request, zrodlo, form):
 
             return redirect("przemapuj_zrodla_pbn:lista_skasowanych_zrodel")
 
+    except (BladPrzemapowania, TrwaWysylkaDoPBN) as e:
+        komunikat = str(e)
+        messages.error(request, f"Nie przemapowano źródła: {komunikat}")
+        return redirect("przemapuj_zrodla_pbn:przemapuj_zrodlo", zrodlo_id=zrodlo.pk)
     except Exception as e:
         capture_exception(sys.exc_info())
         messages.error(request, f"Wystąpił błąd podczas przemapowania: {str(e)}")

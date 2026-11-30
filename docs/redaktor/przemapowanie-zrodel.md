@@ -95,4 +95,7 @@ w kolumnie „Akcje” i w dolnym pasku strony operacji jest przycisk
 Publikacje, które po przemapowaniu wysłano do PBN, są po cofnięciu dodawane
 do kolejki eksportu jeszcze raz — już z przywróconym źródłem. Jeśli któraś
 jest właśnie wysyłana, cofnięcie trzeba powtórzyć za chwilę.
+Przemapowanie z wysyłką do PBN zachowuje się tak samo. Publikacja wysłana
+do PBN kilku uczelni trafia do kolejki jednej z nich; pozostałe wymienia
+komunikat — tam trzeba ją wysłać ponownie ręcznie.
 Przemapowania źródeł skasowanych w PBN nie mają przycisku cofania.
