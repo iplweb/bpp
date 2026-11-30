@@ -38,7 +38,8 @@ def test_bez_tekstu_podobne_do_10_bez_siebie(admin_client):
 @pytest.mark.django_db
 def test_bez_tekstu_najlepsze_dopasowanie_pierwsze(admin_client):
     zrodlo = _zrodlo("Roczniki Testowe")
-    _zrodlo("Roczniki Testowe Dodatek")
+    # Alfabetycznie przed identycznym — sama kolejność nazw nie wystarczy.
+    _zrodlo("A Roczniki Testowe Dodatek")
     identyczne = _zrodlo("ROCZNIKI TESTOWE")
 
     assert _wyniki(admin_client, zrodlo)[0] == identyczne.pk
@@ -96,5 +97,43 @@ def test_formularz_przekazuje_zrodlo_do_podpowiedzi(admin_client):
 
 
 @pytest.mark.django_db
-def test_podpowiedzi_tylko_dla_redakcji(client):
+def test_podpowiedzi_tylko_dla_redakcji(client, django_user_model):
     assert client.get(reverse(URL)).status_code in (302, 403)
+    client.force_login(baker.make(django_user_model))
+    assert client.get(reverse(URL)).status_code in (302, 403)
+
+
+@pytest.mark.django_db
+def test_limit_nie_odcina_zgodnego_issn(admin_client):
+    zrodlo = _zrodlo("Zeszyty Naukowe")
+    Zrodlo.objects.filter(pk=zrodlo.pk).update(issn="1234-5678")
+    for i in range(60):
+        _zrodlo(f"Zeszyty Naukowe {i:02}")
+    zgodne = _zrodlo("Zeszyty Naukowe. Seria Z")
+    Zrodlo.objects.filter(pk=zgodne.pk).update(issn="12345678")
+
+    assert _wyniki(admin_client, zrodlo)[0] == zgodne.pk
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("wartosc", ["²", "x", "", None, "999999"])
+def test_bledne_zrodlo_w_zapytaniu(admin_client, wartosc):
+    resp = admin_client.get(
+        reverse(URL), {"forward": json.dumps({"zrodlo_zrodlowe": wartosc})}
+    )
+    assert resp.status_code == 200
+    assert resp.json()["results"] == []
+
+
+@pytest.mark.django_db
+def test_o_kolejnosci_decyduje_ocena_a_nie_sama_nazwa(admin_client):
+    """Oba numery zgodne ważą więcej niż jeden numer i identyczna nazwa."""
+    zrodlo = _zrodlo("Roczniki Testowe")
+    nazwa = _zrodlo("Roczniki Testowe")
+    numery = _zrodlo("Kwartalnik o zmienionej nazwie")
+    Zrodlo.objects.filter(pk__in=[zrodlo.pk, numery.pk]).update(
+        issn="1234-5678", e_issn="8765-4321"
+    )
+    Zrodlo.objects.filter(pk=nazwa.pk).update(issn="1234-5678")
+
+    assert _wyniki(admin_client, zrodlo) == [numery.pk, nazwa.pk]

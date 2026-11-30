@@ -67,6 +67,9 @@
             {% empty %}
                 <div class="callout">
                     <p>Nie znaleziono podobnych źródeł ani w BPP, ani w PBN.</p>
+                    {% if liczba_rekordow %}
+                    <p><a href="{% url 'przemapuj_zrodlo:przemapuj' zrodlo.slug %}">Przemapuj prace na dowolne źródło w BPP</a></p>
+                    {% endif %}
                 </div>
             {% endfor %}
 
