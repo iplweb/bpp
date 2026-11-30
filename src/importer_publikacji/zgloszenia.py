@@ -434,4 +434,22 @@ def oznacz_jako_zaimportowane(session, record):
         session.pk,
         record.pk,
     )
+
+    # Mantis 1288: mail do zgłaszającego z linkiem do rekordu. Task nie ma
+    # requestu — domena z Site uczelni sesji (albo bieżącego Site).
+    from zglos_publikacje.powiadomienia import wyslij_powiadomienie_o_przyjeciu
+
+    zgl.refresh_from_db()
+    site_url = _domena_dla_sesji(session)
+    transaction.on_commit(lambda: wyslij_powiadomienie_o_przyjeciu(zgl, site_url))
     return True
+
+
+def _domena_dla_sesji(session):
+    """Domena serwisu dla linków w mailu wysyłanym z taska importu."""
+    from django.contrib.sites.models import Site
+
+    uczelnia = getattr(session, "uczelnia", None)
+    if uczelnia is not None and uczelnia.site_id:
+        return uczelnia.site.domain
+    return Site.objects.get_current().domain

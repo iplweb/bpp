@@ -7,12 +7,13 @@ class BppConfig(AppConfig):
 
     def ready(self):
         from django.apps import apps
-        from django.contrib.auth.signals import user_logged_in
+        from django.contrib.auth.signals import user_logged_in, user_logged_out
         from django.db.models.signals import post_migrate, post_save
 
         from . import checks  # noqa: F401
         from .auth.microsoft_conf import ostrzez_superusera_o_tenancie_microsoft
         from .konta_bez_uczelni import ostrzez_superusera_po_zalogowaniu
+        from .wylogowanie import komunikat_po_wylogowaniu
 
         # Rejestracja modeli w reversion (historia zmian) — także w procesach
         # bez admina (Celery, polecenia): importery i receiver kosza
@@ -29,6 +30,10 @@ class BppConfig(AppConfig):
         user_logged_in.connect(
             ostrzez_superusera_o_tenancie_microsoft,
             dispatch_uid="bpp.ostrzez_superusera_o_tenancie_microsoft",
+        )
+        user_logged_out.connect(
+            komunikat_po_wylogowaniu,
+            dispatch_uid="bpp.komunikat_po_wylogowaniu",
         )
 
         # Only register post_migrate signal when dbtemplates is available

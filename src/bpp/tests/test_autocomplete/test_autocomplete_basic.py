@@ -97,7 +97,9 @@ def test_global_navigation_autocomplete(test_user):
 
 @pytest.mark.django_db
 def test_global_navigation_autocomplete_query_for_id():
-    baker.make(Wydawnictwo_Ciagle, pk=123)
+    # Stały rok: losowy bywał np. 1234, a wyszukiwanie pełnotekstowe (po
+    # prefiksie) zwracało wtedy ten sam rekord drugi raz — obok trafienia po ID.
+    baker.make(Wydawnictwo_Ciagle, pk=123, rok=2020)
     x = autocomplete.GlobalNavigationAutocomplete()
     x.q = "123"
     assert len(x.get_queryset()) == 1
