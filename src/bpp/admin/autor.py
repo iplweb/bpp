@@ -20,6 +20,7 @@ from ..models import (  # Publikacja_Habilitacyjna
     Jednostka,
     WybranaPublikacjaAutora,
 )
+from ..util.edytor_biogramu import BiogramAdminField, BiogramFormMixin
 from ..util.identyfikatory import IdentyfikatoryProfiliFormMixin
 from ..util.kadrowanie import ZdjecieAutoraField, ZdjecieAutoraFormMixin
 from ..wersjonowanie import przelicz_aktualna_jednostke
@@ -41,7 +42,6 @@ from .filters import (
     PBNIDObecnyFilter,
     WydzialAutoraFilter,
 )
-from .helpers.biogram import BiogramField, BiogramFormMixin
 from .helpers.fieldsets import ADNOTACJE_FIELDSET, ZapiszZAdnotacjaMixin
 from .helpers.mixins import BppSoftDeleteAdminMixin
 from .helpers.okresy_pracy import OkresyPracyFormSetMixin
@@ -225,9 +225,7 @@ class AutorForm(
     IdentyfikatoryProfiliFormMixin,
     forms.ModelForm,
 ):
-    biogram = BiogramField(
-        label="Biogram",
-        required=False,
+    biogram = BiogramAdminField(
         help_text="Notka biograficzna pokazywana na podstronie autora.",
     )
 

@@ -21,7 +21,8 @@ from django.views.decorators.cache import never_cache
 from django.views.generic import UpdateView, View
 
 from bpp.models import Autor
-from bpp.util.biogram import renderuj_biogram
+from bpp.util.biogram import FORMAT_HTML, renderuj_biogram
+from bpp.util.edytor_biogramu import BiogramField, BiogramFormMixin
 from bpp.util.identyfikatory import IdentyfikatoryProfiliFormMixin
 from bpp.util.kadrowanie import (
     ZdjecieAutoraField,
@@ -48,10 +49,12 @@ class ZdjecieForm(ZdjecieAutoraFormMixin, forms.ModelForm):
         widgets = {"zdjecie": ZdjecieZKadremInput}
 
 
-class BiogramForm(forms.ModelForm):
+class BiogramForm(BiogramFormMixin, forms.ModelForm):
+    biogram = BiogramField()
+
     class Meta:
         model = Autor
-        fields = ["biogram", "biogram_format"]
+        fields = ["biogram"]
 
 
 class ProfileZewnetrzneForm(IdentyfikatoryProfiliFormMixin, forms.ModelForm):
@@ -210,8 +213,5 @@ class ProfilBiogramPodgladView(WymagajAutoraMixin, View):
     co przy zapisie, więc podgląd jest wierny i bezpieczny."""
 
     def post(self, request, *args, **kwargs):
-        html = renderuj_biogram(
-            request.POST.get("biogram", ""),
-            request.POST.get("biogram_format", "md"),
-        )
+        html = renderuj_biogram(request.POST.get("biogram", ""), FORMAT_HTML)
         return JsonResponse({"html": html})

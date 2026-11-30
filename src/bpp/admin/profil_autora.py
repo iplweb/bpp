@@ -20,12 +20,12 @@ from django.utils.html import format_html, strip_tags
 from bpp.models import Autor, ProfilAutora
 from bpp.wersjonowanie import zapewnij_wersje_poczatkowa
 
+from ..util.edytor_biogramu import BiogramAdminField, BiogramFormMixin
 from ..util.identyfikatory import IdentyfikatoryProfiliFormMixin
 from ..util.kadrowanie import ZdjecieAutoraField, ZdjecieAutoraFormMixin
 from .autor import WybranaPublikacjaAutoraInline
 from .core import BaseBppAdminMixin
 from .filters import JednostkaFilter
-from .helpers.biogram import BiogramField, BiogramFormMixin
 from .helpers.site_filtered import SiteFilteredAdminMixin
 from .helpers.zdjecie import ZdjecieAutoraAdminInput
 
@@ -63,9 +63,7 @@ class ProfilAutoraForm(
     IdentyfikatoryProfiliFormMixin,
     forms.ModelForm,
 ):
-    biogram = BiogramField(
-        label="Biogram",
-        required=False,
+    biogram = BiogramAdminField(
         help_text="Notka biograficzna pokazywana na podstronie autora.",
     )
 

@@ -46,7 +46,7 @@ from bpp.models.soft_delete import (
 )
 from bpp.models.soft_delete_context import soft_delete_context
 from bpp.util import FulltextSearchMixin, zaloguj_polkniety_wyjatek
-from bpp.util.biogram import FORMAT_MARKDOWN, FORMATY_BIOGRAMU
+from bpp.util.biogram import FORMAT_HTML, FORMATY_BIOGRAMU
 from bpp.util.identyfikatory import (
     GOOGLE_SCHOLAR_URL,
     SCOPUS_URL,
@@ -489,11 +489,14 @@ class Autor(
         default="",
         help_text="Notka biograficzna pokazywana na podstronie autora.",
     )
+    # Markdown mają już tylko biogramy przywrócone z dawnych wersji i z kosza;
+    # nowe są zawsze w HTML.
     biogram_format = models.CharField(
         "Format biogramu",
         max_length=4,
         choices=FORMATY_BIOGRAMU,
-        default=FORMAT_MARKDOWN,
+        default=FORMAT_HTML,
+        editable=False,
     )
     poprzednie_nazwiska = models.CharField(
         max_length=1024,
