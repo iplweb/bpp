@@ -2,17 +2,17 @@
 
 Uruchom na bazie demo (docs/deweloper/zrzuty-ekranu.md) PO
 bin/docs-demo-import-list-ministerialnych.py (nadaje czasopismu ISSN
-„Folii Temerskiej”):
+„Folia Kresowe”):
 
     uv run python src/manage.py shell < bin/docs-demo-nowy-rok.py
 
 Strona opisuje „styczeń, nowy rok jeszcze bez danych”. Skrypt:
 
-- dopisuje autorce konta ``yennefer`` brakujące przypisania do dyscypliny na
+- dopisuje autorce konta ``olenka`` brakujące przypisania do dyscypliny na
   lata 2020-2026 (z dyscypliną z ostatniego roku), bez roku 2027,
-- „Folii Temerskiej” (po ISSN) uzupełnia punktację i dyscypliny na lata
+- „Folia Kresowe” (po ISSN) uzupełnia punktację i dyscypliny na lata
   2024-2026 (wzorem najnowszego roku), bez roku 2027,
-- tworzy artykuł z 2027 r. w tym czasopiśmie, z Yennefer jako pierwszą
+- tworzy artykuł z 2027 r. w tym czasopiśmie, z Aleksandrą Billewicz jako pierwszą
   autorką (tytuł: ``TYTUL_PRACY_2027`` w bpp.demo_data.zrzuty — po nim
   scenariusz znajduje pracę).
 
@@ -38,18 +38,20 @@ LATA = range(2020, 2027)
 NOWY_ROK = 2027
 
 with transaction.atomic():
-    yen = zrzuty.yennefer()
-    jednostka = zrzuty.aktualna_jednostka(yen)
-    folia = zrzuty.zrodlo_po_issn(zrzuty.ISSN_FOLIA_TEMERSKA)
+    olenka = zrzuty.olenka()
+    jednostka = zrzuty.aktualna_jednostka(olenka)
+    folia = zrzuty.zrodlo_po_issn(zrzuty.ISSN_FOLIA_KRESOWE)
 
     # --- autorka: dyscypliny 2020-2026, bez 2027 -------------------------
-    Autor_Dyscyplina.objects.filter(autor=yen, rok__gte=NOWY_ROK).delete()
-    wzor = Autor_Dyscyplina.objects.filter(autor=yen).order_by("-rok").first()
+    Autor_Dyscyplina.objects.filter(autor=olenka, rok__gte=NOWY_ROK).delete()
+    wzor = Autor_Dyscyplina.objects.filter(autor=olenka).order_by("-rok").first()
     if wzor is None:
-        zrzuty.brak("przypisanie Yennefer do dyscypliny (bin/docs-demo-sloty.py)")
+        zrzuty.brak(
+            "przypisanie Aleksandry Billewicz do dyscypliny (bin/docs-demo-sloty.py)"
+        )
     for rok in LATA:
         Autor_Dyscyplina.objects.get_or_create(
-            autor=yen,
+            autor=olenka,
             rok=rok,
             defaults=dict(
                 dyscyplina_naukowa=wzor.dyscyplina_naukowa,
@@ -77,7 +79,7 @@ with transaction.atomic():
     )
     if not dyscypliny:
         zrzuty.brak(
-            "dyscypliny Folii Temerskiej (bin/docs-demo-import-list-ministerialnych.py)"
+            "dyscypliny „Folia Kresowe” (bin/docs-demo-import-list-ministerialnych.py)"
         )
     for rok in range(2024, NOWY_ROK):
         Punktacja_Zrodla.objects.get_or_create(
@@ -94,7 +96,7 @@ with transaction.atomic():
         Wydawnictwo_Ciagle.objects.filter(zrodlo=folia).order_by("-rok", "pk").first()
     )
     if wzor_pracy is None:
-        zrzuty.brak("praca w Folii Temerskiej")
+        zrzuty.brak("praca w „Folia Kresowe”")
     praca = Wydawnictwo_Ciagle.objects.create(
         tytul_oryginalny=zrzuty.TYTUL_PRACY_2027,
         rok=NOWY_ROK,
@@ -105,9 +107,9 @@ with transaction.atomic():
         status_korekty=wzor_pracy.status_korekty,
         szczegoly="s. 1-12",
     )
-    praca.dodaj_autora(yen, jednostka)
+    praca.dodaj_autora(olenka, jednostka)
 
 print(
-    f"nowy-rok: {yen} — dyscypliny {LATA.start}-{LATA.stop - 1}; "
+    f"nowy-rok: {olenka} — dyscypliny {LATA.start}-{LATA.stop - 1}; "
     f"{folia.nazwa} — punktacja do {NOWY_ROK - 1}; praca 2027: pk {praca.pk}"
 )

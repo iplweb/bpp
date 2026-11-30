@@ -1,13 +1,13 @@
 """Demo state for the screenshots of docs/api/index.md and
 docs/administrator/rest-api.md.
 
-Run on the Witcher demo DB (docs/deweloper/zrzuty-ekranu.md):
+Run on the Trylogia demo DB (docs/deweloper/zrzuty-ekranu.md):
 
     uv run python src/manage.py shell < bin/docs-demo-api-index.py
 
-- creates the superuser ``regis`` (the "REST API (/api/v1/)" fieldset of the
+- creates the superuser ``zagloba`` (the "REST API (/api/v1/)" fieldset of the
   Uczelnia admin form is shown to superusers only),
-- generates one "raport slotów - uczelnia" owned by ``filippa`` (group
+- generates one "raport slotów - uczelnia" owned by ``krystyna`` (group
   "generowanie raportów"), so /api/v1/raport_slotow_uczelnia_wiersz/ has
   rows. The report runs synchronously here, so no Celery worker is needed.
 """
@@ -24,9 +24,9 @@ from raport_slotow.models.uczelnia import RaportSlotowUczelnia
 
 # --- superuser ----------------------------------------------------------------
 admin, _ = BppUser.objects.get_or_create(
-    username="regis",
+    username="zagloba",
     defaults=dict(
-        email="regis@example.com", first_name="Regis", last_name="z Toussaint"
+        email="zagloba@example.com", first_name="Onufry", last_name="Zagłoba"
     ),
 )
 admin.set_password(admin.username)  # demo DB only: password == login
@@ -37,10 +37,10 @@ if not PasswordHistory.objects.filter(user=admin).exists():
     PasswordHistory.objects.create(user=admin, password=admin.password)
 
 # --- slot report owned by the "generowanie raportów" account ------------------
-filippa = BppUser.objects.get(username="filippa")
-RaportSlotowUczelnia.objects.filter(owner=filippa).delete()
+krystyna = BppUser.objects.get(username="krystyna")
+RaportSlotowUczelnia.objects.filter(owner=krystyna).delete()
 raport = RaportSlotowUczelnia.objects.create(
-    owner=filippa,
+    owner=krystyna,
     od_roku=2022,
     do_roku=2025,
     akcja=RaportSlotowUczelnia.Akcje.SLOTY,

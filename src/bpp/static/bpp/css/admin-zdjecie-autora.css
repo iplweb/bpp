@@ -1,0 +1,31 @@
+/* Podgląd zapisanego zdjęcia autora w module redagowania. */
+.bpp-zdjecie__obecne {
+    display: block;
+    width: 160px;
+    height: 160px;
+    margin-bottom: 8px;
+    object-fit: cover;
+    border-radius: 8px;
+}
+
+/* Grappelli ustawia display na <button>, więc sam atrybut nie wystarcza. */
+.bpp-zdjecie [hidden] {
+    display: none !important;
+}
+
+/* Grappelli nadaje każdemu <button> w wierszu pola 40px szerokości
+   i margines -25px, a polom stałą wysokość i ramkę. */
+.bpp-zdjecie button.kadrowanie__przycisk {
+    width: auto;
+    height: auto;
+    margin: 0;
+}
+
+.bpp-zdjecie .kadrowanie__powiekszenie input[type="range"] {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+}

@@ -7,35 +7,45 @@ wyników po kliknięciu. Liczy JEDNO zapytanie agregujące (rok × kategoria).
 """
 
 from django.db.models import Count, F
+from polish_inflection import (
+    BIERNIK,
+    DOPEŁNIACZ,
+    MIANOWNIK,
+    MNOGA,
+    POJEDYNCZA,
+    odmiana_liczebnikowa,
+    odmien_fraze,
+)
 
 from bpp import const
 from bpp.profil_autora_dane import OKNO_LAT_WYKRESU, ukryte_statusy_podgladu
 
-#: (kod charakteru ogólnego, wartość pola multiseeka, formy liczebnika
-#: (1, 2–4, 5+), nazwa wykresu w latach albo None — bez osobnego wykresu).
+#: (kod charakteru ogólnego, wartość pola multiseeka, nazwa w mianowniku l.poj.
+#: (odmienia ją polish_inflection), nazwa wykresu w latach albo None — bez
+#: osobnego wykresu).
 KATEGORIE = (
     (
         const.CHARAKTER_OGOLNY_KSIAZKA,
         "książka",
-        ("książka", "książki", "książek"),
+        "książka",
         "Książki w latach",
     ),
     (
         const.CHARAKTER_OGOLNY_ROZDZIAL,
         "rozdział",
-        ("rozdział", "rozdziały", "rozdziałów"),
+        "rozdział",
         "Rozdziały w latach",
     ),
     (
         const.CHARAKTER_OGOLNY_ARTYKUL,
         "artykuł",
-        ("artykuł", "artykuły", "artykułów"),
+        "artykuł",
         None,
     ),
     (
         const.CHARAKTER_OGOLNY_INNE,
         "inne",
-        ("inna praca", "inne prace", "innych prac"),
+        "inna praca",
         None,
     ),
 )
@@ -44,13 +54,20 @@ KATEGORIE = (
 _KOD = F("charakter_formalny__charakter_ogolny")
 
 
-def _forma(liczba, formy):
-    jedna, kilka, wiele = formy
-    if liczba == 1:
-        return jedna
-    if liczba % 10 in (2, 3, 4) and liczba % 100 not in (12, 13, 14):
-        return kilka
-    return wiele
+def _z_liczba(liczba, nazwa, przypadek=MIANOWNIK):
+    """„1 książka”, „5 książek”; w bierniku „1 książkę”, „1 inną pracę”."""
+    rzeczownik = nazwa.split()[-1]
+    forma = odmiana_liczebnikowa(rzeczownik, liczba, przypadek)
+    if rzeczownik != nazwa:
+        # odmiana_liczebnikowa zna pojedyncze wyrazy; przymiotnik dobieramy
+        # do formy, którą liczebnik narzucił rzeczownikowi.
+        frazy = (
+            odmien_fraze(nazwa, przypadek, POJEDYNCZA),
+            odmien_fraze(nazwa, przypadek, MNOGA),
+            odmien_fraze(nazwa, DOPEŁNIACZ, MNOGA),
+        )
+        forma = next(f for f in frazy if f.split()[-1] == forma)
+    return f"{liczba} {forma}"
 
 
 def _wiersze(prace, request):
@@ -71,8 +88,9 @@ def podzial_wydawcy(prace, request=None):
     """Zwraca ``{"podzial": [...], "wykresy_kategorii": [...]}``.
 
     ``podzial`` — niepuste kategorie w stałej kolejności (książki, rozdziały,
-    artykuły, inne): ``{"wartosc", "liczba", "opis"}``, gdzie ``wartosc`` idzie
-    do BuildSearch jako ``charakter_ogolny``, a ``opis`` to np. „12 książek”.
+    artykuły, inne): ``{"wartosc", "liczba", "opis", "opis_biernik"}``, gdzie
+    ``wartosc`` idzie do BuildSearch jako ``charakter_ogolny``, ``opis`` to np.
+    „1 książka”, a ``opis_biernik`` — „1 książkę” (przycisk „Pokaż …”).
 
     ``wykresy_kategorii`` — wykresy „Książki w latach” / „Rozdziały w latach”
     w kształcie ``wykresy.html``; ``pola`` dokłada do kliknięcia w rok filtr
@@ -89,7 +107,7 @@ def podzial_wydawcy(prace, request=None):
 
     podzial = []
     wykresy = []
-    for kod, wartosc, formy, nazwa_wykresu in KATEGORIE:
+    for kod, wartosc, nazwa, nazwa_wykresu in KATEGORIE:
         liczba = sumy.get(kod, 0)
         if not liczba:
             continue
@@ -97,7 +115,8 @@ def podzial_wydawcy(prace, request=None):
             {
                 "wartosc": wartosc,
                 "liczba": liczba,
-                "opis": f"{liczba} {_forma(liczba, formy)}",
+                "opis": _z_liczba(liczba, nazwa),
+                "opis_biernik": _z_liczba(liczba, nazwa, BIERNIK),
             }
         )
         dane = lata.get(kod, [])[-OKNO_LAT_WYKRESU:]
@@ -108,7 +127,7 @@ def podzial_wydawcy(prace, request=None):
                     "dane": {
                         "dane": dane,
                         "maks": max(wartosc_roku for _rok, wartosc_roku in dane),
-                        "etykieta": formy[2],
+                        "etykieta": odmien_fraze(nazwa, DOPEŁNIACZ, MNOGA),
                         "miejsca": 0,
                     },
                     "raport": None,

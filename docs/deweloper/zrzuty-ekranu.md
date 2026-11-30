@@ -27,12 +27,13 @@ plik z GitHub Pages (`<img src="https://iplweb.github.io/bpp/images/…">`).
 
 **Dane.** Wyłącznie dane demo (`create_demo_data`), nigdy zrzut bazy
 klienta — na obrazku nie może się znaleźć prawdziwe nazwisko, uczelnia ani
-adres. Domyślnie motyw **Wiedźmin** (`--motyw wiedzmin`) z flagą
+adres. Domyślnie motyw **Trylogia**
+(`--motyw trylogia`) z flagą
 **`--bez-prefiksu`** — bez niej nazwy mają przedrostek „Demo —”, który na
 zrzucie wygląda jak błąd.
 
 **Konto.** Zrzuty z punktu widzenia użytkownika robimy na **zwykłym**
-koncie demo `yennefer` (bez `is_staff`/`is_superuser`), powiązanym z
+koncie demo `olenka` (bez `is_staff`/`is_superuser`), powiązanym z
 autorem. Konto admina pokazuje pozycje menu, których zwykły użytkownik nie
 ma (np. „zaloguj jako inny użytkownik”). Zrzuty dla redaktora/administratora
 — na koncie z odpowiednią grupą, nie na superuserze, chyba że opisujemy
@@ -109,7 +110,7 @@ pomocy wyświetla go w małym okienku, więc:
            DJANGO_BPP_DB_PORT=$PGPORT DJANGO_BPP_DB_NAME=bpp \
            DJANGO_BPP_DB_USER=bpp DJANGO_BPP_DB_PASSWORD=password
     uv run python src/manage.py seed_default_dyscypliny
-    uv run python src/manage.py create_demo_data --motyw wiedzmin --bez-prefiksu \
+    uv run python src/manage.py create_demo_data --motyw trylogia --bez-prefiksu \
         --wydzialow 4 --jednostek-na-wydzial 3 --autorow 120 \
         --ile-ciaglych 600 --ile-zwartych 300 --zrodel 20 --wydawcow 8 \
         --seed 42 --bez-dodatkow --yes-i-am-sure --confirm-db bpp
@@ -117,8 +118,8 @@ pomocy wyświetla go w małym okienku, więc:
     ```
 
     `--bez-dodatkow` trzyma dane takie, jak przy istniejących zrzutach
-    (celowe duplikaty mogłyby np. przenieść pracę Yennefer na jej
-    „duplikat”). Do zrzutów ekranów PBN, deduplikatorów czy
+    (celowe duplikaty mogłyby np. przenieść pracę Aleksandry Billewicz
+    na jej „duplikat”). Do zrzutów ekranów PBN, deduplikatorów czy
     dwudyscyplinowców pomiń tę flagę — patrz [Dane demo](dane-demo.md).
 
     `.run-site-env.sh` eksportuje tylko `DATABASE_URL`/`PG*`, a ustawienia
@@ -130,22 +131,22 @@ pomocy wyświetla go w małym okienku, więc:
     uv run python src/manage.py shell -c "
     from bpp.models import Autor, BppUser
     from password_policies.models import PasswordHistory
-    a = Autor.objects.filter(imiona='Yennefer', nazwisko='Merigold').first()
-    u, _ = BppUser.objects.get_or_create(username='yennefer', defaults=dict(
-        email='yennefer@example.com', first_name='Yennefer', last_name='z Vengerbergu'))
-    u.set_password('yennefer'); u.autor = a; u.save()
+    a = Autor.objects.filter(imiona='Aleksandra', nazwisko='Billewicz').first()
+    u, _ = BppUser.objects.get_or_create(username='olenka', defaults=dict(
+        email='olenka@example.com', first_name='Aleksandra', last_name='Billewicz'))
+    u.set_password('olenka'); u.autor = a; u.save()
     PasswordHistory.objects.create(user=u, password=u.password)
     "
     ```
 
-    Hasło = login (`yennefer`) — to lokalna baza demo, a hasło o wyglądzie
+    Hasło = login (`olenka`) — to lokalna baza demo, a hasło o wyglądzie
     „prawdziwego” zatrzymuje PR na skanerze sekretów (GitGuardian).
     Wpis w `PasswordHistory` jest potrzebny, inaczej polityka haseł
     przekierowuje świeże konto na zmianę hasła i zrzut pokazuje zły ekran.
 
     Dwa kolejne konta tak samo (hasło = login, wpis w `PasswordHistory`):
-    **`jaskier`** — bez powiązanego autora (zrzut „Brak powiązania
-    z autorem”), **`filippa`** — w grupie **„generowanie raportów”**
+    **`rzedzian`** — bez powiązanego autora (zrzut „Brak powiązania
+    z autorem”), **`krystyna`** — w grupie **„generowanie raportów”**
     (menu raporty/ewaluacja, raporty slotów).
 
 3. Stan danych pod scenariusze. Generator nie wpisuje np. dyscyplin przy
@@ -194,18 +195,19 @@ Scenariusze **nie wpisują** identyfikatorów ani nazw obiektów (autorów,
 jednostek, prac, czasopism, zgłoszeń). Klucze główne zależą od tego, czy baza
 była już zapełniana, a nazwy jednostek i czasopism losuje generator z puli
 motywu — po zmianie puli albo `--seed` zrzut z wpisanym `pk=1130` czy
-„Klinika Mutacji” po cichu pokazuje co innego albo pada.
+„Klinika Jazdy Pancernej” po cichu pokazuje co innego albo pada.
 
 Zamiast tego obiekty wybierają funkcje z `src/bpp/demo_data/zrzuty.py`.
 Tych samych funkcji używają skrypty `bin/docs-demo-*.py`, więc skrypt
 przygotowujący dane i scenariusz zrzutu trafiają w **ten sam** obiekt.
 Reguły wyboru:
 
-- autorzy obowiązkowi motywu (Yennefer Merigold, Margarita Merigold,
-  Regis z Cintry…) — po imieniu i nazwisku, bo motyw tworzy ich zawsze;
-  Yennefer — przez konto `yennefer`,
+- autorzy obowiązkowi motywu (Aleksandra Billewicz, Helena Kurcewicz,
+  Andrzej Kmicic…) — po imieniu i nazwisku, bo motyw tworzy ich zawsze;
+  Aleksandra Billewicz — przez konto `olenka`,
 - poza tym pierwsze alfabetycznie obiekty spełniające warunek (np.
-  „pierwsza alfabetycznie para imienników”, „obecna jednostka Yennefer”,
+  „pierwsza alfabetycznie para imienników”, „obecna jednostka Aleksandry
+  Billewicz”,
   „pierwsze alfabetycznie zgłoszenie monografii do obsługi”),
 - obiekty tworzone przez skrypty — po tym, co skrypt ustawia (ISSN
   z wymyślonego wykazu, ORCID, stały tytuł),
@@ -216,7 +218,7 @@ Scenariusze działają w Playwright, poza ORM, więc `bin/docs-screenshots.py`
 na starcie raz uruchamia `manage.py obiekty_demo_zrzutow` (osobny proces,
 baza ze stosu `run-site` z plików `.dev_helpers_*`, chyba że ustawiłeś
 `DJANGO_BPP_DB_*`) i dostaje JSON z pk, nazwami i adresami. W scenariuszu:
-`demo("yennefer", "url")`, `demo("import_pracownikow", "wydzial")` itd.
+`demo("olenka", "url")`, `demo("import_pracownikow", "wydzial")` itd.
 Obiekty są pobierane **przed** pierwszym scenariuszem — scenariusze, które
 zmieniają dane, nie przesuwają wyboru w trakcie przebiegu.
 

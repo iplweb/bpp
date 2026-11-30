@@ -1,6 +1,6 @@
 """Demo state for the screenshots of docs/redaktor/dwudyscyplinowcy.md.
 
-Run on the Witcher demo DB (docs/deweloper/zrzuty-ekranu.md):
+Run on the Trylogia demo DB (docs/deweloper/zrzuty-ekranu.md):
 
     uv run python src/manage.py shell < bin/docs-demo-dwudyscyplinowcy.py
 
@@ -8,21 +8,21 @@ The dump has no author with two disciplines and no journal disciplines, so
 "Dwudyscyplinowcy" would be empty. This script:
 
 - gives five authors a second discipline (``subdyscyplina``) for some of
-  the years 2022-2025 (Renfri ze Stygga gets "historia", which no journal
+  the years 2022-2025 (Jurko Bohun gets "historia", which no journal
   has, so she is deliberately NOT on the list). Trzy osoby to autorzy
-  obowiązkowi motywu „wiedzmin” (zawsze istnieją); dwie pozostałe są
+  obowiązkowi motywu „trylogia” (zawsze istnieją); dwie pozostałe są
   wybierane z bazy — pierwsi alfabetycznie autorzy, którzy nie mają jeszcze
   tej dyscypliny (skrypt ich wypisuje),
 - gives every journal its disciplines for 2022-2025 (po kolei, wg
   alfabetu — nazwy czasopism losuje generator), so part of each author's
   articles match the second discipline and part do not,
-- moves a few matching articles of Yennefer Merigold to her second
+- moves a few matching articles of Aleksandra Billewicz to her second
   discipline (so the "Sloty" column has values) and rebuilds the points
   cache of those records,
 - computes the author metrics synchronously (``oblicz_metryki``), so the
   "Optymalizacja publikacji" page reached through the "Optymalizuj" button
   shows the author's slot usage instead of "Metryka autora nie istnieje",
-- creates the editor account ``vesemir`` (is_staff + "wprowadzanie danych").
+- creates the editor account ``skrzetuski`` (is_staff + "wprowadzanie danych").
 
 Updates go through querysets on purpose: database triggers would otherwise
 remap the authors' works when their disciplines are edited.
@@ -49,9 +49,9 @@ LATA = range(2022, 2026)
 
 # --- editor account -------------------------------------------------------
 user, _ = BppUser.objects.get_or_create(
-    username="vesemir",
+    username="skrzetuski",
     defaults=dict(
-        email="vesemir@example.com", first_name="Vesemir", last_name="z Kaer Morhen"
+        email="skrzetuski@example.com", first_name="Jan", last_name="Skrzetuski"
     ),
 )
 user.set_password(user.username)  # demo DB only: password == login
@@ -74,11 +74,11 @@ historia = dyscyplina("historia")
 
 # --- second disciplines ---------------------------------------------------
 # (first name, surname, second discipline, years)
-# Autorzy obowiązkowi motywu „wiedzmin” — zawsze są w danych demo.
+# Autorzy obowiązkowi motywu „trylogia” — zawsze są w danych demo.
 OBOWIAZKOWI = [
-    ("Yennefer", "Merigold", archeologia, LATA),
-    ("Rience", "z Aretuzy", filozofia, LATA),
-    ("Renfri", "ze Stygga", historia, LATA),
+    ("Aleksandra", "Billewicz", archeologia, LATA),
+    ("Bogusław", "Radziwiłł", filozofia, LATA),
+    ("Jurko", "Bohun", historia, LATA),
 ]
 # Pozostali dwaj — z bazy, nie po nazwisku (te losuje generator danych demo).
 WYBIERANI = [(teologia, range(2023, 2026)), (archeologia, range(2024, 2026))]
@@ -91,7 +91,7 @@ def autor_obowiazkowy(imiona, nazwisko):
     if autor is None:
         raise SystemExit(
             f"Brak autora {imiona} {nazwisko} — wygeneruj dane demo wg "
-            "docs/deweloper/zrzuty-ekranu.md (motyw „wiedzmin”)."
+            "docs/deweloper/zrzuty-ekranu.md (motyw „trylogia”)."
         )
     return autor
 
@@ -143,10 +143,10 @@ for i, zrodlo in enumerate(Zrodlo.objects.order_by("nazwa", "pk")):
             )
 
 # --- a few articles already counted in the second discipline --------------
-yennefer = DWUDYSCYPLINOWCY[0][0]
+olenka = DWUDYSCYPLINOWCY[0][0]
 przeniesione = (
     Wydawnictwo_Ciagle_Autor.objects.filter(
-        autor=yennefer,
+        autor=olenka,
         rekord__rok__in=[2023, 2024],
         rekord__zrodlo__dyscyplina_zrodla__dyscyplina=archeologia,
     )
