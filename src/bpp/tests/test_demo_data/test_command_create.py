@@ -135,7 +135,7 @@ def test_command_aborts_wrong_db_name(fixtures_loaded):
 
 @pytest.mark.django_db
 def test_command_with_theme_and_streszczenia(fixtures_loaded, tmp_path):
-    """Motyw wiedzmin + streszczenia 100% + bez prefiksu."""
+    """Motyw trylogia + streszczenia 100% + bez prefiksu."""
     from model_bakery import baker
 
     from bpp.models import Jezyk, Wydawnictwo_Ciagle_Streszczenie
@@ -147,7 +147,7 @@ def test_command_with_theme_and_streszczenia(fixtures_loaded, tmp_path):
     call_command(
         "create_demo_data",
         *BEZ_DODATKOW,
-        "--motyw=wiedzmin",
+        "--motyw=trylogia",
         "--bez-prefiksu",
         "--procent-ze-streszczeniem=100",
         "--wydzialow=1",
@@ -183,7 +183,7 @@ def test_cleanup_removes_streszczenia(fixtures_loaded, tmp_path):
     call_command(
         "create_demo_data",
         *BEZ_DODATKOW,
-        "--motyw=lem",
+        "--motyw=lalka",
         "--procent-ze-streszczeniem=100",
         "--wydzialow=1",
         "--jednostek-na-wydzial=1",

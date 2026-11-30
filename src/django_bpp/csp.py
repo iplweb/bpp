@@ -11,7 +11,12 @@ Ustawienia (czytane przy każdym żądaniu, z env przez ``settings/base.py``):
 - ``BPP_CSP_REPORT_ONLY`` — ``True``: Report-Only, ``False``: wymuszanie,
 - ``BPP_CSP_POLICY`` — własna polityka (pusta = :data:`DOMYSLNA_POLITYKA`),
 - ``BPP_CSP_REPORT_URI`` — opcjonalny adres zbierania raportów.
+
+Przy ustawionym ``SENTRY_CLIENT_DSN`` host z tego DSN jest dopisywany do
+``connect-src`` domyślnej polityki (własnej ``BPP_CSP_POLICY`` nie ruszamy).
 """
+
+from urllib.parse import urlsplit
 
 from django.conf import settings
 
@@ -51,8 +56,34 @@ NAGLOWEK_WYMUSZAJACY = "Content-Security-Policy"
 NAGLOWEK_REPORT_ONLY = "Content-Security-Policy-Report-Only"
 
 
+def origin_z_dsn(dsn):
+    """``https://klucz@host:port/1`` → ``https://host:port``; "" gdy nie DSN."""
+    if not isinstance(dsn, str):
+        return ""
+    try:
+        czesci = urlsplit(dsn.strip())
+    except ValueError:  # np. niedomknięty nawias IPv6 w adresie
+        return ""
+    host = czesci.netloc.rpartition("@")[2]
+    # Średnik/przecinek/odstęp rozbiłyby nagłówek CSP na inne dyrektywy.
+    if czesci.scheme not in ("http", "https") or not host:
+        return ""
+    if any(znak in host for znak in "; ,\t\r\n"):
+        return ""
+    return f"{czesci.scheme}://{host}"
+
+
+def domyslna_polityka():
+    origin = origin_z_dsn(getattr(settings, "SENTRY_CLIENT_DSN", ""))
+    if not origin:
+        return DOMYSLNA_POLITYKA
+    return DOMYSLNA_POLITYKA.replace(
+        "connect-src 'self' ", f"connect-src 'self' {origin} ", 1
+    )
+
+
 def zbuduj_polityke():
-    polityka = getattr(settings, "BPP_CSP_POLICY", "") or DOMYSLNA_POLITYKA
+    polityka = getattr(settings, "BPP_CSP_POLICY", "") or domyslna_polityka()
     report_uri = getattr(settings, "BPP_CSP_REPORT_URI", "")
     if report_uri:
         polityka = f"{polityka}; report-uri {report_uri}"

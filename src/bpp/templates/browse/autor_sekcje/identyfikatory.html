@@ -1,14 +1,11 @@
-{# Identyfikatory zewnętrzne autora (część karty „afiliacja”). BPP ID zawsze #}
-{# obecne, więc sekcja nigdy nie jest pusta. Kafel: klik w link → strona #}
-{# docelowa; klik w resztę kafla → kopiuje wartość (autor-identyfikatory.js #}
-{# przekazuje klik do przycisku kopiowania — z klawiatury działa sam przycisk). #}
+{# Identyfikatory autora w sekcji „Afiliacja”. BPP ID jest zawsze obecne. #}
 <div class="author-info-section">
-    <h3><i class="fi-link"></i> Identyfikatory</h3>
-    <div class="grid-x grid-margin-x autor-page__grid-gap">
+    <h3 id="identyfikatory-autora"><i class="fi-link"></i> Identyfikatory</h3>
+    <ul class="autor-page__id-list">
         {% if autor.orcid %}
             {% include "browse/autor_sekcje/_identyfikator.html" with etykieta="ORCID" wartosc=autor.orcid url="https://orcid.org/"|add:autor.orcid tekst=autor.orcid only %}
         {% endif %}
-        {# PBN: jeden kafel zamiast „PBN UID” + „Naukowiec z POL-on” (prowadziły #}
+        {# PBN: jeden wiersz zamiast „PBN UID” + „Naukowiec z POL-on” (prowadziły #}
         {# do tej samej strony). Surowego UID nie pokazujemy — kopiuje się link. #}
         {# Stary, numeryczny PBN ID (legacy) świadomie pominięty. #}
         {% if link_do_pbn %}
@@ -31,6 +28,6 @@
             {% include "browse/autor_sekcje/_identyfikator.html" with etykieta="System kadrowy" wartosc=autor.system_kadrowy_id tekst=autor.system_kadrowy_id only %}
         {% endif %}
         {% include "browse/autor_sekcje/_identyfikator.html" with etykieta="BPP ID" wartosc=autor.pk tekst=autor.pk opis="Unikalny, wewnętrzny identyfikator autora w systemie BPP" only %}
-    </div>
+    </ul>
 </div>
 <div class="shaded-hr-div-small"></div>

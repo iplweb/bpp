@@ -27,9 +27,13 @@ class LinkDoPBNMixin:
             uczelnia = Uczelnia.objects.get_single_uczelnia_or_none()
         if uczelnia is None:
             return None
+        pbn_uid_id = self.link_do_pbn_wartosc_id()
+        if not pbn_uid_id:
+            # Brak odpowiednika w PBN — link prowadziłby do „…/None/current”.
+            return None
         return self.url_do_pbn.format(
             pbn_api_root=uczelnia.pbn_api_root,
-            pbn_uid_id=self.link_do_pbn_wartosc_id(),
+            pbn_uid_id=pbn_uid_id,
         )
 
     def _get_lookup_id(self):

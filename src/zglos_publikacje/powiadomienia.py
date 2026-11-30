@@ -1,0 +1,131 @@
+"""Maile do zgłaszającego publikację (Mantis 1288).
+
+Zgłaszający dostaje:
+
+* **potwierdzenie odbioru** zaraz po wysłaniu zgłoszenia (także po
+  naniesieniu poprawek, o które prosiła redakcja),
+* **powiadomienie o przyjęciu**, gdy zgłoszenie trafi do bazy BPP: redaktor
+  ustawi status „zaakceptowany” w adminie albo importer prac oznaczy je jako
+  „zaimportowane”. Gdy znamy rekord, mail zawiera link do niego.
+
+Błąd wysyłki nie może wywrócić zapisu zgłoszenia ani importu, więc jest
+logowany z tracebackiem i zgłaszany do monitoringu, a funkcja zwraca
+``False``.
+"""
+
+import logging
+
+from django.conf import settings
+from templated_email import send_templated_mail
+
+from bpp.util import zaloguj_polkniety_wyjatek
+
+logger = logging.getLogger(__name__)
+
+
+def _wyslij(template_name, zgloszenie, context):
+    if not zgloszenie.email:
+        return False
+    try:
+        send_templated_mail(
+            template_name=template_name,
+            from_email=getattr(settings, "DEFAULT_FROM_EMAIL", "webmaster@localhost"),
+            recipient_list=[zgloszenie.email],
+            context={"object": zgloszenie, **context},
+        )
+    except Exception:
+        # Wysyłka maila to efekt uboczny — zgłoszenie/rekord już zapisane.
+        zaloguj_polkniety_wyjatek(
+            f"Wysyłka maila {template_name!r} do zgłaszającego "
+            f"(zgłoszenie pk={zgloszenie.pk})",
+            logger=logger,
+        )
+        return False
+    return True
+
+
+def wyslij_potwierdzenie_odbioru(zgloszenie, site_url, po_poprawkach=False):
+    """Mail „otrzymaliśmy Twoje zgłoszenie” do zgłaszającego."""
+    return _wyslij(
+        "potwierdzenie_odbioru",
+        zgloszenie,
+        {"site_url": site_url, "po_poprawkach": po_poprawkach},
+    )
+
+
+def _url_rekordu(zgloszenie, site_url):
+    """Publiczny adres rekordu powstałego ze zgłoszenia albo ``None``."""
+    if zgloszenie.content_type_id is None or not zgloszenie.object_id:
+        return None
+    try:
+        rekord = zgloszenie.odpowiednik_w_bpp
+    except AttributeError:
+        # GenericFK na model, którego już nie ma — mail pójdzie bez linku.
+        return None
+    if rekord is None or not hasattr(rekord, "get_absolute_url"):
+        return None
+    return f"https://{site_url}{rekord.get_absolute_url()}"
+
+
+def wyslij_powiadomienie_o_przyjeciu(zgloszenie, site_url):
+    """Mail „Twoje zgłoszenie zostało dodane do bazy BPP” do zgłaszającego."""
+    return _wyslij(
+        "zgloszenie_przyjete",
+        zgloszenie,
+        {"site_url": site_url, "url_rekordu": _url_rekordu(zgloszenie, site_url)},
+    )
+
+
+def statusy_koncowe():
+    """Statusy, z których zgłoszenie NIE przechodzi w „zaakceptowane” przy
+    dodaniu rekordu z redagowania: już przyjęte (drugi rekord tej samej pracy
+    nie wysyła drugiego maila) albo świadomie odrzucone."""
+    from zglos_publikacje.models import Zgloszenie_Publikacji
+
+    s = Zgloszenie_Publikacji.Statusy
+    return (s.ZAAKCEPTOWANY, s.ZAIMPORTOWANY, s.ODRZUCONO, s.SPAM)
+
+
+def oznacz_jako_przyjete(zgloszenie_pk, rekord, site_url):
+    """Redaktor dodał rekord ze zgłoszenia (``?numer_zgloszenia=``): zgłoszenie
+    dostaje status „zaakceptowany – dodany do bazy BPP”, wskazuje na rekord,
+    traci link do edycji, a zgłaszający — po commicie — mail z linkiem.
+
+    Zwraca ``True``, gdy zgłoszenie zostało oznaczone.
+    """
+    import reversion
+    from django.contrib.contenttypes.models import ContentType
+    from django.db import transaction
+    from django.utils import timezone
+
+    from zglos_publikacje.models import Zgloszenie_Publikacji
+
+    zgl = (
+        Zgloszenie_Publikacji.objects.filter(pk=zgloszenie_pk)
+        .exclude(status__in=statusy_koncowe())
+        .first()
+    )
+    if zgl is None:
+        return False
+
+    zgl.status = Zgloszenie_Publikacji.Statusy.ZAAKCEPTOWANY
+    zgl.content_type = ContentType.objects.get_for_model(rekord)
+    zgl.object_id = rekord.pk
+    zgl.kod_do_edycji = None
+    zgl.ostatnio_zmieniony = timezone.now()
+    zgl.save(
+        update_fields=[
+            "status",
+            "content_type",
+            "object_id",
+            "kod_do_edycji",
+            "ostatnio_zmieniony",
+        ]
+    )
+    # Admin rekordu zapisuje w ``reversion.create_revision`` — dokładamy
+    # zgłoszenie do tej samej wersji, żeby zmiana była w jego historii.
+    if reversion.is_active() and reversion.is_registered(Zgloszenie_Publikacji):
+        reversion.add_to_revision(zgl)
+
+    transaction.on_commit(lambda: wyslij_powiadomienie_o_przyjeciu(zgl, site_url))
+    return True

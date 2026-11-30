@@ -1,4 +1,4 @@
-"""Seed the Witcher demo DB for the screenshots of
+"""Seed the Trylogia demo DB for the screenshots of
 docs/redaktor/wyszukiwanie-redagowanie.md (scenario
 ``redaktor-wyszukiwanie-redagowanie``).
 
@@ -9,9 +9,9 @@ Run on the ready demo DB (docs/deweloper/zrzuty-ekranu.md), once:
 What it does, so that every example DjangoQL query on the page returns
 something on the demo data:
 
-- creates the demo editor ``vesemir`` (password == login, ``is_staff``,
+- creates the demo editor ``skrzetuski`` (password == login, ``is_staff``,
   group "wprowadzanie danych"),
-- adds a student research club unit "SKN Alchemików" (unit kind
+- adds a student research club unit "SKN Fechmistrzów" (unit kind
   "Koło naukowe", pod pierwszym alfabetycznie wydziałem) with three
   authors whose public profile is hidden, and
   files a few of their works under it,
@@ -46,11 +46,11 @@ UKRYJ = dict(
 
 with transaction.atomic():
     u, _ = BppUser.objects.get_or_create(
-        username="vesemir",
+        username="skrzetuski",
         defaults=dict(
-            email="vesemir@example.com",
-            first_name="Vesemir",
-            last_name="z Kaer Morhen",
+            email="skrzetuski@example.com",
+            first_name="Jan",
+            last_name="Skrzetuski",
         ),
     )
     u.set_password(u.username)
@@ -67,11 +67,11 @@ with transaction.atomic():
     # pierwszy alfabetycznie wydział (bez „Jednostki Domyślnej” i „Obcej
     # jednostki”, które też nie mają nadrzędnej).
     wydzial = wydzial_zgloszen()
-    skn = Jednostka.objects.filter(nazwa="SKN Alchemików").first()
+    skn = Jednostka.objects.filter(nazwa="SKN Fechmistrzów").first()
     if skn is None:
         skn = Jednostka.objects.create(
-            nazwa="SKN Alchemików",
-            skrot="SKN Alch.",
+            nazwa="SKN Fechmistrzów",
+            skrot="SKN Fecht.",
             parent=wydzial,
             wydzial=wydzial.wydzial,
             uczelnia=wydzial.uczelnia,
@@ -82,7 +82,8 @@ with transaction.atomic():
             zarzadzaj_automatycznie=False,
         )
     # Autorzy „pomocniczy” (bpp.demo_data.zrzuty.autorzy_pomocniczy) — nie
-    # ci, których pokazują inne zrzuty (np. Yennefer, duplikaty Geralta).
+    # ci, których pokazują inne zrzuty (np. Aleksandrę
+    # Billewicz, duplikaty Wołodyjowskiego).
     studenci = list(
         autorzy_pomocniczy()
         .filter(wydawnictwo_ciagle_autor__isnull=False)

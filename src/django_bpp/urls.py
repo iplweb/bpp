@@ -25,6 +25,7 @@ from bpp.views.admin import (
 )
 from bpp.views.formdefaults import BppSystemFormDefaultsView, BppUserFormDefaultsView
 from bpp.views.global_nav import global_nav_redir
+from bpp.views.licencje import LicencjeView, licencje_txt
 from bpp.views.mymultiseek import (
     BppMultiseekFormPage,
     BppMultiseekSaveForm,
@@ -74,9 +75,9 @@ def protected_media_serve(request, path, document_root=None):
 
 urlpatterns = (
     [
-        path(  # Krok 3 kreatora (PBN) — BPP-owy widok kroku silnika „pbn",
-            # przed include silnika, żeby przykryć generyczny widok (FD#499)
-            "setup/step/pbn/",
+        path(  # Kroki kreatora z własnymi widokami BPP („dane_demo", „pbn",
+            # FD#499) — przed include silnika, żeby przykryć generyczny widok
+            "setup/step/",
             include("bpp_setup_wizard.urls", namespace="bpp_setup_wizard"),
         ),
         path(  # Setup wizard URLs (engine from django-first-run-wizard;
@@ -108,6 +109,12 @@ urlpatterns = (
         path("", include("oauth_mcp.urls")),
         path("mcp/", include("mcp_server.urls", namespace="mcp_server")),
         url(r"^favicon\.ico$", favicon),
+        path("licencje/", LicencjeView.as_view(), name="licencje"),
+        path(
+            "licencje/THIRD_PARTY_LICENSES.txt",
+            licencje_txt,
+            name="licencje_txt",
+        ),
         path("test_403/", tylko_superuser(test_403_view)),
         path("test_500/", tylko_superuser(test_500_view)),
         path("test_exception/", tylko_superuser(test_exception_view)),
