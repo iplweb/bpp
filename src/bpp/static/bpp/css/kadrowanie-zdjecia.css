@@ -165,3 +165,7 @@
 .profil-edycja__sekcja [aria-invalid="true"] {
   border-color: var(--profil-blad);
 }
+
+.profil-edycja__sekcja .tox-tinymce {
+  margin-bottom: 1rem;
+}
