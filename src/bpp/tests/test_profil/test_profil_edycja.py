@@ -305,3 +305,16 @@ def test_podglad_laczy_wszystkie_czesci(client, django_user_model, uczelnia):
     autor.refresh_from_db()
     assert not autor.zdjecie
     assert autor.biogram == ""
+
+
+def test_przycisk_edycji_profilu_tylko_dla_admina(
+    client, admin_client, django_user_model
+):
+    autor = baker.make(Autor)
+    url = reverse("admin:bpp_profilautora_change", args=[autor.pk])
+    strona = autor.get_absolute_url()
+    assert url in admin_client.get(strona).content.decode()
+    assert admin_client.get(url).status_code == 200
+    user, _autor = _user_z_autorem(django_user_model)
+    client.force_login(user)
+    assert url not in client.get(strona).content.decode()

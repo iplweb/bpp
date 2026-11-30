@@ -69,28 +69,32 @@
     gap: 10px;
   }
 
-  // Identifier card (callout)
-  &__id-card {
-    background: #f8f9fa;
-    border: 1px solid #e9ecef;
-    border-radius: 6px;
-    padding: 12px;
+  #identyfikatory-autora {
+    scroll-margin-top: 8rem;
+  }
+
+  &__id-list {
+    list-style: none;
     margin: 0;
-    text-align: center;
-    min-width: 120px;
-    // Klik w kafel (poza linkiem) kopiuje wartość — autor-identyfikatory.js.
-    position: relative;
+  }
+
+  &__id-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
+    align-items: center;
+    gap: 0.5rem;
+    border-bottom: 1px solid #e9ecef;
+    padding: 0.25rem 0.5rem;
     cursor: copy;
-    transition: border-color 0.2s ease, background 0.2s ease;
+    overflow-wrap: anywhere;
 
     &:hover {
-      border-color: #c5ccd3;
+      background: rgba($anchor-color, 0.06);
     }
   }
 
-  &__id-card--skopiowano {
-    border-color: #2e7d32;
-    background: #eef7ee;
+  &__id-row--skopiowano {
+    background: rgba(#2e7d32, 0.12);
   }
 
   &__id-polon {
@@ -100,11 +104,10 @@
     white-space: nowrap;
   }
 
-  // Przycisk kopiowania w rogu kafla (dostępny z klawiatury).
   &__id-kopiuj {
-    position: absolute;
-    top: 4px;
-    right: 6px;
+    position: relative;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
     color: #7f8c8d;
     font-size: 0.85rem;
     cursor: copy;
@@ -123,29 +126,32 @@
   &__id-kopiuj-status {
     position: absolute;
     right: 100%;
-    margin-right: 4px;
+    top: 50%;
+    transform: translateY(-50%);
     white-space: nowrap;
     font-size: 0.7rem;
     color: #2e7d32;
+    background: var(--tc-pow-2, #fff);
+
+    &:empty {
+      display: none;
+    }
   }
 
   &__id-label {
     color: #2c3e50;
     font-weight: 600;
     font-size: 0.85rem;
-    margin-bottom: 4px;
   }
 
   &__id-link {
     color: $anchor-color;
     text-decoration: none;
-    font-family: monospace;
     font-size: 0.9rem;
   }
 
   &__id-value {
     color: #7f8c8d;
-    font-family: monospace;
     font-size: 0.9rem;
   }
 

@@ -229,7 +229,10 @@
             doPodgladu = Boolean(e.submitter &&
                 e.submitter.hasAttribute('data-podglad-strony'));
             if (doPodgladu) {
-                window.open('', 'podglad-profilu', 'width=1200,height=900');
+                window.open('', 'podglad-profilu',
+                    // Cały ekran z lekkim marginesem — strona w dwóch kolumnach.
+                    'left=40,top=40,width=' + (screen.availWidth - 80) +
+                    ',height=' + (screen.availHeight - 120));
                 return;
             }
             zmienione.delete(f);
