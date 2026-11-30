@@ -10,7 +10,7 @@ załączników. Scenariusz pokazuje zgłoszenie książki niedostępnej w sieci:
 z plikiem PDF i bez adresu WWW. Skrypt bierze zgłoszenie monografii
 „do obsługi” wybrane przez bpp.demo_data.zrzuty.zgloszenie_ksiazki (tę samą
 regułę stosuje scenariusz), usuwa adres WWW, ustawia dostęp ograniczony
-i dokłada mały plik PDF. Tworzy też redaktora ``vesemir`` w grupie
+i dokłada mały plik PDF. Tworzy też redaktora ``skrzetuski`` w grupie
 „zgłoszenia publikacji”. Ponowne uruchomienie daje ten sam stan.
 """
 
@@ -30,9 +30,9 @@ PDF = (
 )
 
 u, _ = BppUser.objects.get_or_create(
-    username="vesemir",
+    username="skrzetuski",
     defaults=dict(
-        email="vesemir@example.com", first_name="Vesemir", last_name="z Kaer Morhen"
+        email="skrzetuski@example.com", first_name="Jan", last_name="Skrzetuski"
     ),
 )
 u.is_staff = True

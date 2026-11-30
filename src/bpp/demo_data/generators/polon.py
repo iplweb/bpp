@@ -116,7 +116,7 @@ _STANOWISKA_DYDAKTYCZNE = (("162", "Adiunkt"), ("164", "Wykładowca"))
 _TYTULY = ("dr", "dr", "dr hab.", "prof. dr hab.", "mgr")
 
 # Wiersze celowo błędne (``bledne_wiersze=True``):
-DYSCYPLINA_SPOZA_SLOWNIKA = "eliksirologia stosowana"
+DYSCYPLINA_SPOZA_SLOWNIKA = "szermierka stosowana"
 OSOBA_SPOZA_BPP = ("Nieznana", "Spoza-Bazy-Demo")
 OBCA_UCZELNIA_DOMYSLNA = "Uniwersytet Spoza Demo"
 

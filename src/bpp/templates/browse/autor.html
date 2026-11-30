@@ -11,6 +11,7 @@
 {% endblock %}
 
 {% block content %}
+{% include "browse/_podglad_profilu.html" %}
 {# === Nagłówek (full-width nad gridem): H1 + funkcja + przyciski staff === #}
 <div class="author-header">
     <div class="grid-x grid-margin-x align-middle">
@@ -35,6 +36,13 @@
                        class="jednostka-edit-button">
                         <span class="fi fi-page-edit"></span>Otwórz do edycji
                     </a>
+                    {% if request.user.is_superuser %}
+                        <a href="{% url 'admin:bpp_profilautora_change' autor.pk %}"
+                           target="_blank"
+                           class="jednostka-edit-button">
+                            <span class="fi fi-pencil"></span>Edytuj profil autora (biogram etc.)
+                        </a>
+                    {% endif %}
                 {% endif %}
             </div>
         </div>

@@ -17,6 +17,11 @@ przeliczenia i zwracająca ich liczbę — zwykle wystarczy
 
 Nie pisz do tego migracji danych.
 
+Wyjątek od schematu „oznacz w denorm”: wpis `ostatnio_zmieniony` (FD#651,
+`src/bpp/naprawa_ostatnio_zmieniony.py`) od razu zapisuje dane — odtwarza z historii
+zmian daty nadpisane nocnym `denorm_rebuild`. Działa w zadaniu Celery, paczkami
+po 100 rekordów w krótkich transakcjach, i pomija rekordy zajęte przez redaktorów.
+
 ## Jak to działa
 
 1. Worker Celery po starcie (sygnał `worker_ready`, `django_bpp/celery_tasks.py`)
