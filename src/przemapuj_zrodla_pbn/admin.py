@@ -1,5 +1,6 @@
 from django.contrib import admin
 
+from bpp.admin.helpers.log_bez_usuwania import LogBezUsuwaniaMixin
 from bpp.admin.helpers.przemapowane_rekordy import przemapowane_publikacje_html
 
 from .models import PrzeMapowanieZrodla
@@ -18,7 +19,7 @@ def _pk_z_logu(klucz):
 
 
 @admin.register(PrzeMapowanieZrodla)
-class PrzeMapowanieZrodlaAdmin(admin.ModelAdmin):
+class PrzeMapowanieZrodlaAdmin(LogBezUsuwaniaMixin, admin.ModelAdmin):
     list_display = [
         "utworzono",
         "zrodlo_stare",
@@ -57,7 +58,3 @@ class PrzeMapowanieZrodlaAdmin(admin.ModelAdmin):
         # Log jest tylko do odczytu; podgląd daje uprawnienie ``view``
         # (grupa „wprowadzanie danych”).
         return False
-
-    def has_delete_permission(self, request, obj=None):
-        # Możesz zezwolić na usuwanie tylko superuserowi
-        return request.user.is_superuser

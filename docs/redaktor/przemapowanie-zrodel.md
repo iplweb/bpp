@@ -15,7 +15,8 @@ uprawnień](../administrator/grupy-uprawnien.md)).
 
 1. Otwórz stronę źródła w części publicznej i kliknij **„Przemapuj
    prace”**.
-2. Wskaż źródło docelowe i potwierdź przyciskiem **„Przemapuj
+2. Wskaż źródło docelowe (po kliknięciu pola widać do 10 podobnych
+   źródeł, po wpisaniu tekstu — wszystkie pasujące) i potwierdź przyciskiem **„Przemapuj
    publikacje”**.
 
 ### Źródło skasowane w PBN {#pbn}
@@ -25,11 +26,12 @@ uprawnień](../administrator/grupy-uprawnien.md)).
    publikacji można od razu usunąć przyciskiem **„Usuń”**; przy
    pozostałych jest przycisk **„Przemapuj”**.
 2. Strona **„Przemapowanie źródła”**, sekcja **„Wybierz źródło
-   docelowe”**: BPP podpowiada kandydatów w dwóch grupach — **„Źródła
-   w BPP”** (już istniejące) i **„Źródła z PBN”** (czasopisma, których
-   w BPP jeszcze nie ma; wybrane zostanie utworzone jako nowe źródło).
-   Kandydaci są ułożeni od najlepszych dopasowań; **„Zobacz w PBN”**
-   otwiera czasopismo w PBN. Kliknij wybrane źródło.
+   docelowe”**: BPP podpowiada kandydatów od najlepszych dopasowań.
+   Kandydat oznaczony **„jest w BPP”** już istnieje; **„nowe z PBN”** to
+   czasopismo, którego w BPP jeszcze nie ma — zostanie utworzone jako nowe
+   źródło. **„Akceptowalne dopasowania”** (tylko podobna nazwa) są zwinięte
+   — kliknij nagłówek, żeby je rozwinąć. **„Zobacz w PBN”** otwiera
+   czasopismo w PBN. Kliknij **„Wybierz”** przy wybranym źródle.
 3. **„Podgląd zmian”**: zestawienie „Ze źródła (SKASOWANE)” i „Do źródła
    (AKTYWNE)”, liczba rekordów do przemapowania i przykładowe rekordy.
    Nic jeszcze nie zostało zmienione — **„Anuluj”** wraca do wyboru.
@@ -67,8 +69,8 @@ Każda operacja jest zapisana w module redagowania, w menu
   skasowanych w PBN.
 
 Logi widzi ta sama grupa, która przemapowuje (**„wprowadzanie danych”**),
-oraz superużytkownik. Są **tylko do odczytu**: wpisów nie da się dodać
-ani zmienić, a usunąć może je wyłącznie superużytkownik. Po otwarciu
+oraz superużytkownik. Są **tylko do odczytu**: wpisów nie da się dodać,
+zmienić ani usunąć (także superużytkownik ich nie usunie). Po otwarciu
 operacji widać:
 
 - kto i kiedy ją wykonał, źródło wyjściowe i docelowe, liczbę publikacji,
@@ -87,7 +89,10 @@ z dopiskiem „rekord usunięty trwale”, bez linków.
 ## Cofanie {#cofanie}
 
 Zwykłe przemapowanie można cofnąć: na liście **„Przemapowania źródeł”**
-w kolumnie „Akcje” jest przycisk **„Cofnij”** (z pytaniem
-o potwierdzenie). Wracają tylko te publikacje, które nadal są przy
+w kolumnie „Akcje” i w dolnym pasku strony operacji jest przycisk
+**„Cofnij”** (z pytaniem o potwierdzenie). Wracają tylko te publikacje, które nadal są przy
 źródle docelowym; cofnięcie również trafia do historii każdej z nich.
+Publikacje, które po przemapowaniu wysłano do PBN, są po cofnięciu dodawane
+do kolejki eksportu jeszcze raz — już z przywróconym źródłem. Jeśli któraś
+jest właśnie wysyłana, cofnięcie trzeba powtórzyć za chwilę.
 Przemapowania źródeł skasowanych w PBN nie mają przycisku cofania.

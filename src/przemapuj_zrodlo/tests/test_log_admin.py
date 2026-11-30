@@ -112,6 +112,72 @@ def test_redaktor_z_grupy_nie_moze_zmieniac_logow(
 
 
 @pytest.mark.django_db
+def test_superuzytkownik_nie_usuwa_wpisow_logow(admin_client, operacja, operacja_pbn):
+    for lista, nazwa, obiekt in (
+        (LISTA, OPERACJA, operacja),
+        (LISTA_PBN, OPERACJA_PBN, operacja_pbn),
+    ):
+        zmiana = reverse(nazwa, args=[obiekt.pk])
+        usuwanie = zmiana.replace("/change/", "/delete/")
+
+        assert usuwanie not in admin_client.get(zmiana).content.decode()
+        assert admin_client.get(usuwanie).status_code == 403
+        assert admin_client.post(usuwanie, {"post": "yes"}).status_code == 403
+        assert (
+            "delete_selected" not in admin_client.get(reverse(lista)).content.decode()
+        )
+        admin_client.post(
+            reverse(lista),
+            {
+                "action": "delete_selected",
+                "_selected_action": [obiekt.pk],
+                "post": "yes",
+            },
+        )
+        assert type(obiekt).objects.filter(pk=obiekt.pk).exists()
+
+
+@pytest.mark.django_db
+def test_wpis_logu_nie_blokuje_usuniecia_konta_w_adminie(
+    admin_client, operacja, operacja_pbn
+):
+    """Wpis znika kaskadowo z kontem autora operacji — zakaz ręcznego
+    usuwania logu nie może zablokować usunięcia konta."""
+    konto = operacja.utworzono_przez
+    resp = admin_client.post(
+        reverse("admin:bpp_bppuser_delete", args=[konto.pk]), {"post": "yes"}
+    )
+    assert resp.status_code == 302
+    assert not type(konto).objects.filter(pk=konto.pk).exists()
+
+
+@pytest.mark.django_db
+def test_strona_operacji_ma_przycisk_cofnij(client, redaktor_staff, operacja):
+    client.force_login(redaktor_staff)
+    url = reverse(OPERACJA, args=[operacja.pk])
+    cofnij = reverse("przemapuj_zrodlo:cofnij", args=[operacja.pk])
+
+    tresc = client.get(url).content.decode()
+    # Przycisk jest w dolnym pasku, raz; pasek nie ma „Usuń” ani „Zapisz”.
+    assert tresc.count(f'href="{cofnij}"') == 1
+    pasek = tresc[tresc.index("grp-fixed-footer") :]
+    pasek = pasek[: pasek.index("</footer>")]
+    assert f'href="{cofnij}"' in pasek
+    assert "data-potwierdzenie=" in pasek
+    assert "/delete/" not in pasek and "_save" not in pasek
+    # Wysyłka do PBN wyłączona — pytanie o niej nie wspomina.
+    assert "PBN" not in pasek
+    assert "przemapuj_zrodlo/admin_cofnij." in tresc
+    assert "csrfmiddlewaretoken" in tresc
+
+    client.post(cofnij)
+
+    tresc = client.get(url).content.decode()
+    assert f'href="{cofnij}"' not in tresc
+    assert "Cofnięte" in tresc
+
+
+@pytest.mark.django_db
 def test_staff_spoza_grupy_nie_widzi_logow(
     client, staff_spoza_grupy, operacja, operacja_pbn
 ):
@@ -219,3 +285,15 @@ def test_przemapowanie_blokuje_publikacje_i_aktualizuje_ten_sam_zestaw(
     assert all('"id" IN' in s.split("WHERE")[1] for s in aktualizacje)
     praca.refresh_from_db()
     assert praca.zrodlo == zrodlo_do
+
+
+@pytest.mark.django_db
+def test_strona_operacji_pbn_ma_pasek_z_powrotem(admin_client, operacja_pbn):
+    tresc = admin_client.get(
+        reverse(OPERACJA_PBN, args=[operacja_pbn.pk])
+    ).content.decode()
+    pasek = tresc[tresc.index("grp-fixed-footer") :]
+    pasek = pasek[: pasek.index("</footer>")]
+    assert f'href="{reverse(LISTA_PBN)}"' in pasek
+    assert "Wróć do listy" in pasek
+    assert "/delete/" not in pasek

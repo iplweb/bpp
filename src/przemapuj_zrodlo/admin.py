@@ -1,14 +1,18 @@
 from django.contrib import admin
+from django.contrib.admin.utils import unquote
+from django.db.models import Exists
 from django.urls import reverse
 from django.utils.html import format_html
 
+from bpp.admin.helpers.log_bez_usuwania import LogBezUsuwaniaMixin
 from bpp.admin.helpers.przemapowane_rekordy import przemapowane_publikacje_html
+from bpp.models import Uczelnia
 
 from .models import PrzemapowaZrodla
 
 
 @admin.register(PrzemapowaZrodla)
-class PrzemapowaZrodlaAdmin(admin.ModelAdmin):
+class PrzemapowaZrodlaAdmin(LogBezUsuwaniaMixin, admin.ModelAdmin):
     """Admin interface dla historii przemapowań źródeł."""
 
     list_display = [
@@ -57,14 +61,47 @@ class PrzemapowaZrodlaAdmin(admin.ModelAdmin):
         """Nie pozwalaj na ręczne dodawanie - tylko przez formularz."""
         return False
 
-    def has_delete_permission(self, request, obj=None):
-        """Możesz zezwolić na usuwanie tylko superuserowi."""
-        return request.user.is_superuser
-
     def has_change_permission(self, request, obj=None):
         """Log jest tylko do odczytu; podgląd daje uprawnienie ``view``
         (grupa „wprowadzanie danych”)."""
         return False
+
+    def get_queryset(self, request):
+        return (
+            super()
+            .get_queryset(request)
+            .annotate(
+                wysylka_do_pbn=Exists(
+                    Uczelnia.objects.filter(
+                        pbn_integracja=True, pbn_aktualizuj_na_biezaco=True
+                    )
+                )
+            )
+        )
+
+    def _potwierdzenie_cofniecia(self, obj):
+        nazwa = obj.zrodlo_z.nazwa if obj.zrodlo_z else "[usunięte]"
+        tekst = (
+            "Czy na pewno chcesz cofnąć to przemapowanie?\n\n"
+            f"Przywróci to {obj.liczba_publikacji} publikacji "
+            f"do źródła „{nazwa}”."
+        )
+        if obj.wysylka_do_pbn:
+            tekst += (
+                " Publikacje wysłane do PBN po przemapowaniu zostaną dodane "
+                "do kolejki wysyłki ponownie."
+            )
+        return tekst
+
+    def change_view(self, request, object_id, form_url="", extra_context=None):
+        """Pasek przycisków na dole strony operacji ma „Cofnij”."""
+        obj = self.get_object(request, unquote(object_id))
+        extra_context = dict(extra_context or {})
+        if obj is not None:
+            extra_context["potwierdzenie_cofniecia"] = self._potwierdzenie_cofniecia(
+                obj
+            )
+        return super().change_view(request, object_id, form_url, extra_context)
 
     def akcje(self, obj):
         """Kolumna z przyciskami akcji."""
@@ -74,15 +111,12 @@ class PrzemapowaZrodlaAdmin(admin.ModelAdmin):
             # inline JS: przeglądarka dekoduje encje HTML przed wykonaniem
             # ``onclick``, więc apostrof w nazwie psuł potwierdzenie
             # (i pozwalał wstrzyknąć kod).
-            nazwa = obj.zrodlo_z.nazwa if obj.zrodlo_z else "[usunięte]"
             return format_html(
                 '<a href="{}" class="admin-action-btn--warning '
                 'przemapowanie-cofnij" data-potwierdzenie="{}">'
                 '<span class="fi-refresh"></span> Cofnij</a>',
                 reverse("przemapuj_zrodlo:cofnij", args=[obj.pk]),
-                "Czy na pewno chcesz cofnąć to przemapowanie?\n\n"
-                f"Przywróci to {obj.liczba_publikacji} publikacji "
-                f"do źródła „{nazwa}”.",
+                self._potwierdzenie_cofniecia(obj),
             )
         elif obj.jest_cofniete:
             return format_html(

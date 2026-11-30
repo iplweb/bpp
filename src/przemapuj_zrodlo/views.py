@@ -1,16 +1,16 @@
 import logging
 
 from django.contrib import messages
-from django.contrib.auth.mixins import UserPassesTestMixin
 from django.db import transaction
 from django.http import HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.decorators import method_decorator
 from django.views.generic import FormView, View
 
-from bpp.const import GR_WPROWADZANIE_DANYCH
 from bpp.models import Uczelnia, Wydawnictwo_Ciagle, Zrodlo
+from bpp.permissions import wprowadzanie_danych_wymagane
 from bpp.util import zaloguj_polkniety_wyjatek
 from bpp.wersjonowanie import zmiany_rekordow
 from pbn_api.exceptions import AlreadyEnqueuedError
@@ -19,41 +19,19 @@ from pbn_export_queue.models import PBN_Export_Queue
 from .forms import PrzemapowaZrodloForm
 from .historia import opis_zrodla
 from .models import PrzemapowaZrodla
+from .pbn import (
+    TrwaWysylkaDoPBN,
+    sprawdz_czy_nie_trwa_wysylka,
+    wyslane_po_przemapowaniu,
+    wysylka_do_pbn_wlaczona,
+    zakolejkuj_ponownie,
+)
 
 logger = logging.getLogger(__name__)
 
 
-class WprowadzanieDanychRequiredMixin(UserPassesTestMixin):
-    """Mixin sprawdzający czy użytkownik należy do grupy 'wprowadzanie danych' lub jest superuserem."""
-
-    def test_func(self):
-        # Sprawdź czy użytkownik jest zalogowany
-        if not self.request.user.is_authenticated:
-            return False
-
-        # Sprawdź czy użytkownik jest superuserem
-        if self.request.user.is_superuser:
-            return True
-
-        # Sprawdź czy użytkownik należy do grupy 'wprowadzanie danych'
-        # Użyj cached_groups jeśli dostępne (dla optymalizacji), w przeciwnym wypadku fallback
-        if hasattr(self.request.user, "cached_groups"):
-            return GR_WPROWADZANIE_DANYCH in [
-                x.name for x in self.request.user.cached_groups
-            ]
-        else:
-            return self.request.user.groups.filter(name=GR_WPROWADZANIE_DANYCH).exists()
-
-    def handle_no_permission(self):
-        messages.error(
-            self.request,
-            "Nie masz uprawnień do przemapowywania źródeł. "
-            "Funkcja dostępna tylko dla grupy 'wprowadzanie danych' oraz superuserów.",
-        )
-        return redirect("bpp:browse_zrodla")
-
-
-class PrzemapujZrodloView(WprowadzanieDanychRequiredMixin, FormView):
+@method_decorator(wprowadzanie_danych_wymagane, name="dispatch")
+class PrzemapujZrodloView(FormView):
     """Widok do przemapowania publikacji z jednego źródła do drugiego."""
 
     template_name = "przemapuj_zrodlo/przemapuj.html"
@@ -90,6 +68,9 @@ class PrzemapujZrodloView(WprowadzanieDanychRequiredMixin, FormView):
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
         kwargs["zrodlo_zrodlowe"] = self.zrodlo_zrodlowe
+        kwargs["wysylka_do_pbn"] = wysylka_do_pbn_wlaczona(
+            Uczelnia.objects.get_for_request(self.request)
+        )
         return kwargs
 
     def get_initial(self):
@@ -290,7 +271,8 @@ class PrzemapujZrodloView(WprowadzanieDanychRequiredMixin, FormView):
         )
 
 
-class ZrodloInfoView(WprowadzanieDanychRequiredMixin, View):
+@method_decorator(wprowadzanie_danych_wymagane, name="dispatch")
+class ZrodloInfoView(View):
     """Zwraca JSON z detalami pojedynczego źródła.
 
     Zasila prawy panel „Źródło docelowe" na stronie przemapowania: po zmianie
@@ -335,7 +317,8 @@ class ZrodloInfoView(WprowadzanieDanychRequiredMixin, View):
         )
 
 
-class CofnijPrzemapowaView(WprowadzanieDanychRequiredMixin, View):
+@method_decorator(wprowadzanie_danych_wymagane, name="dispatch")
+class CofnijPrzemapowaView(View):
     """Widok do cofnięcia przemapowania źródła."""
 
     def post(self, request, pk):
@@ -359,12 +342,14 @@ class CofnijPrzemapowaView(WprowadzanieDanychRequiredMixin, View):
                 # Cofnij przemapowanie: zmień z powrotem źródło. Blokada —
                 # jak przy przemapowaniu: ten sam zestaw rekordów idzie do
                 # aktualizacji i do historii.
-                do_cofniecia_pks = list(
+                do_cofniecia = list(
                     Wydawnictwo_Ciagle.objects.select_for_update(of=("self",))
                     .filter(pk__in=publikacje_ids, zrodlo=przemapowanie.zrodlo_do)
                     .order_by("pk")
-                    .values_list("pk", flat=True)
                 )
+                do_cofniecia_pks = [pub.pk for pub in do_cofniecia]
+                sprawdz_czy_nie_trwa_wysylka(do_cofniecia)
+                wyslane = wyslane_po_przemapowaniu(przemapowanie, do_cofniecia_pks)
                 with zmiany_rekordow(
                     request.user,
                     Wydawnictwo_Ciagle,
@@ -382,6 +367,13 @@ class CofnijPrzemapowaView(WprowadzanieDanychRequiredMixin, View):
                 przemapowanie.cofnieto_przez = request.user
                 przemapowanie.save()
 
+                # Wysłane do PBN po przemapowaniu — wyślij ponownie, już ze
+                # źródłem po cofnięciu (wpisy widać dopiero po zatwierdzeniu
+                # tej transakcji).
+                dodane, czekajace, pominiete = zakolejkuj_ponownie(
+                    request, do_cofniecia, wyslane
+                )
+
                 if liczba_cofnietych < len(publikacje_ids):
                     messages.warning(
                         request,
@@ -395,7 +387,20 @@ class CofnijPrzemapowaView(WprowadzanieDanychRequiredMixin, View):
                         f'Przywrócono {liczba_cofnietych} publikacji do źródła "{przemapowanie.zrodlo_z.nazwa}".',
                     )
 
+                if wyslane:
+                    messages.info(
+                        request,
+                        "Ponowna wysyłka do PBN po cofnięciu: dodano do kolejki "
+                        f"{dodane}, czekało już w kolejce {czekajace}, "
+                        f"pominięto (kosz lub wyłączona wysyłka) {pominiete}.",
+                    )
+
+        except TrwaWysylkaDoPBN as e:
+            messages.warning(request, f"Nie cofnięto przemapowania: {e}.")
         except Exception as e:
+            zaloguj_polkniety_wyjatek(
+                f"Cofanie przemapowania źródeł (pk={pk})", logger=logger
+            )
             messages.error(request, f"Błąd podczas cofania przemapowania: {str(e)}")
 
         return redirect("admin:przemapuj_zrodlo_przemapowazrodla_changelist")
