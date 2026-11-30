@@ -173,3 +173,4 @@ BPP_HASLA_SPRAWDZAJ_WYCIEKI = False
 # SENTRY_DSN w swoim .env (testy bpp.zglaszanie_bledow inicjalizują SDK same,
 # z atrapą transportu).
 SENTRY_DSN = ""
+SENTRY_CLIENT_DSN = ""

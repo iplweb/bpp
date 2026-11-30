@@ -1,7 +1,7 @@
 # Duplikaty autorów i źródeł — jak je scalić
 
-Ta sama osoba wpisana dwa razy („Geralt z Rivii” i „G. z Rivii”), to samo
-czasopismo pod dwiema nazwami („Acta Aretuzańska” i „ACTA ARETUZAŃSKA”) —
+Ta sama osoba wpisana dwa razy („Michał Wołodyjowski” i „M. Wołodyjowski”), to samo
+czasopismo pod dwiema nazwami („Acta Laudańskie” i „ACTA LAUDAŃSKIE”) —
 takie duplikaty powstają najczęściej przy imporcie danych. Rozbijają dorobek
 na dwa rekordy, więc raporty, sloty i eksport do PBN widzą tylko część prac.
 
@@ -72,7 +72,7 @@ do kolejki eksportu do PBN. Jeśli uczelnia wysyła dane do PBN, przeczytaj
    tylko wśród głównych rekordów). Przyciski **PBN / Ogólny / Oba** zawężają
    listę do jednej części skanowania.
 
-    ![Wyszukiwanie duplikatów po nazwisku „Rivii”](../images/redaktor/duplikaty/03-wyszukiwanie.png)
+    ![Wyszukiwanie duplikatów po nazwisku „Wołodyjowski”](../images/redaktor/duplikaty/03-wyszukiwanie.png)
 
 4. Niebieska ramka **„Główny rekord autora”** to rekord, który **zostaje**.
    System wybiera go sam: wygrywa rekord z ORCID, potem z identyfikatorem
@@ -178,8 +178,8 @@ Karta znika i autor trafia na listę **„Nie-duplikaty”** w panelu po lewej.
 !!! warning "Oznaczenie dotyczy autora, nie pary"
     „Nie jest duplikatem” zapisuje **samego kandydata**, a skanowanie
     pomija go potem we **wszystkich** parach — także z innym autorem,
-    którego naprawdę dubluje. Jeśli więc „G. z Rivii” nie pasuje do
-    jednego Geralta, ale może pasować do innego, nie oznaczaj go — przejdź
+    którego naprawdę dubluje. Jeśli więc „M. Wołodyjowski” nie pasuje do
+    jednego Wołodyjowskiego, ale może pasować do innego, nie oznaczaj go — przejdź
     dalej przyciskiem **„Następny autor”**.
 
 Przy kandydacie bez żadnych prac jest też przycisk **„Usuń autora (brak
@@ -199,7 +199,7 @@ scalenie autora z dwoma artykułami daje więc dwa wpisy. Przeniesienia
 wydawnictw zwartych i patentów w dzienniku się nie pojawiają. **„Zobacz wszystkie”** otwiera pełny dziennik
 wszystkich redaktorów, z podglądem zmienionych rekordów i zmian dyscyplin.
 
-![Panel „Ostatnie scalenia”: wpisy „z Rivii G. → z Rivii Geralt, dr” z datą i etykietą „Przeniesienie publikacji”](../images/redaktor/duplikaty/08-ostatnie-scalenia.png)
+![Panel „Ostatnie scalenia”: wpisy „Wołodyjowski M. → Wołodyjowski Michał, dr” z datą i etykietą „Przeniesienie publikacji”](../images/redaktor/duplikaty/08-ostatnie-scalenia.png)
 
 Dziennik służy do sprawdzenia, **co** się stało — przycisku „cofnij
 scalenie” nie ma. Pomyłkę naprawia się ręcznie: zakłada się autora od
@@ -220,7 +220,7 @@ warunki poniżej. Sprawdź po kolei:
 2. **Nazwiska się „spotykają”.** Porównywane są tylko osoby o tym samym
    nazwisku, o wspólnym członie nazwiska dwuczłonowego (także w odwrotnej
    kolejności) albo o nazwisku wpisanym u drugiej osoby w polu
-   **„Poprzednie nazwiska”**. Literówka w nazwisku („Rivii” / „Rivi”) albo
+   **„Poprzednie nazwiska”**. Literówka w nazwisku („Wołodyjowski” / „Wołodyjewski”) albo
    zmiana nazwiska bez wpisu w „Poprzednie nazwiska” sprawia, że pary nie
    ma. Popraw nazwisko albo uzupełnij poprzednie nazwiska w rekordzie
    autora i uruchom nowe skanowanie.
@@ -332,7 +332,7 @@ można przemapować prac do "Jednostki Domyślnej".” oraz „Autor … nie ma
       wraca przyciskiem **„Cofnij”** albo **„Przywróć wszystkie
       odłożone”**.
 
-    Na tej liście jest para „Acta Aretuzańska” i „ACTA ARETUZAŃSKA”
+    Na tej liście jest para „Acta Laudańskie” i „ACTA LAUDAŃSKIE”
     z tym samym ISSN (pewność 160) — to prawdziwy duplikat. Pary o takiej
     samej nazwie, ale z **innym ISSN** (niższa pewność) to raczej różne
     czasopisma — wtedy **„Nie duplikat”**.
@@ -361,7 +361,7 @@ można przemapować prac do "Jednostki Domyślnej".” oraz „Autor … nie ma
    przemapowano N publikacji ze źródła … do źródła …”. Źródło-duplikat
    zostaje w bazie, ale już bez publikacji.
 
-    ![Komunikat „Pomyślnie przemapowano 4 publikacji ze źródła "ACTA ARETUZAŃSKA" do źródła "Acta Aretuzańska"”](../images/redaktor/duplikaty/16-przemapowano-zrodlo.png)
+    ![Komunikat „Pomyślnie przemapowano 4 publikacji ze źródła "ACTA LAUDAŃSKIE" do źródła "Acta Laudańskie"”](../images/redaktor/duplikaty/16-przemapowano-zrodlo.png)
 
 **Cofnięcie.** Przemapowania źródeł są zapisywane w historii:
 **Przemapowania źródeł** w module redagowania (adres

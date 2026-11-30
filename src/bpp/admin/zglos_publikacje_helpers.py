@@ -81,6 +81,26 @@ class UzupelniajWstepneDanePoNumerzeZgloszeniaMixin(
 
         return super().get_changeform_initial_data(request)
 
+    def response_add(self, request, obj, post_url_continue=None):
+        """Mantis 1288: rekord dodany ze zgłoszenia oznacza zgłoszenie jako
+        przyjęte i wysyła zgłaszającemu mail z linkiem do rekordu.
+
+        Formularz dodawania wysyła POST pod ten sam adres, więc
+        ``numer_zgloszenia`` zostaje w ``request.GET``.
+        """
+        nz = request.GET.get(const.NUMER_ZGLOSZENIA_PARAM, "")
+        if nz.isnumeric():
+            from zglos_publikacje.powiadomienia import oznacz_jako_przyjete
+
+            if oznacz_jako_przyjete(int(nz), obj, request.get_host()):
+                messages.info(
+                    request,
+                    f"Zgłoszenie nr {nz} oznaczono jako przyjęte; zgłaszający "
+                    "dostanie e-mail z linkiem do rekordu.",
+                    fail_silently=True,
+                )
+        return super().response_add(request, obj, post_url_continue)
+
     def get_formset_kwargs(self, request, obj, inline, prefix):
         if not (
             prefix == "autorzy_set"

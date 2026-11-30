@@ -281,7 +281,7 @@ Aby pobrać ostatnie publikacje autora, należy użyć następującego endpoint'
 `/api/v1/recent_author_publications/{id}/`
 
 Gdzie `{id}` to identyfikator autora w systemie BPP (liczba) albo jego skrót z adresu
-strony autora, np. `Yennefer-Merigold`. Analogiczny adres dla jednostki to
+strony autora, np. `Aleksandra-Billewicz`. Analogiczny adres dla jednostki to
 `/api/v1/recent_unit_publications/{id}/`.
 
 ### Funkcjonalność

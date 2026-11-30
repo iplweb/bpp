@@ -1,0 +1,56 @@
+{# Pole pliku + edytor kadru (static/bpp/js/kadrowanie-zdjecia.js). Wspólne #}
+{# dla strony publicznej i admina, więc bez klas Foundation i Grappelli. #}
+{% include "django/forms/widgets/clearable_file_input.html" %}
+<input type="hidden" name="{{ widget.nazwa_kadru }}"
+       id="{{ widget.attrs.id }}-kadr">
+{% if widget.adres_oryginalu %}
+    <button type="button" class="kadrowanie__przycisk" hidden
+            data-kadrowanie-zapisane="{{ widget.attrs.id }}"
+            data-adres="{{ widget.adres_oryginalu }}"
+            data-kadr-zapisany="{{ widget.kadr_zapisany }}">Popraw kadr zapisanego zdjęcia</button>
+{% endif %}
+<div class="kadrowanie"
+     data-kadrowanie
+     data-plik="{{ widget.attrs.id }}"
+     data-kadr="{{ widget.attrs.id }}-kadr">
+    <div data-kadrowanie-edytor hidden>
+        <p class="kadrowanie__opis" id="{{ widget.attrs.id }}-kadr-opis">
+            To, co widać w ramce, będzie zdjęciem na profilu. Przeciągnij
+            zdjęcie myszą lub palcem, użyj przycisków albo strzałek na
+            klawiaturze (<kbd>+</kbd> i <kbd>-</kbd> zmieniają powiększenie).
+        </p>
+        <canvas class="kadrowanie__scena"
+                data-kadrowanie-scena
+                width="640" height="640"
+                tabindex="0"
+                role="application"
+                aria-label="Kadr zdjęcia"
+                aria-describedby="{{ widget.attrs.id }}-kadr-opis"></canvas>
+        <label class="kadrowanie__powiekszenie">
+            Powiększenie
+            <input type="range" min="0" max="100" step="1" value="0"
+                   data-kadrowanie-zoom>
+        </label>
+        <div class="kadrowanie__przyciski">
+            <button type="button" class="kadrowanie__przycisk"
+                    data-ruch="lewo" aria-label="Przesuń zdjęcie w lewo">←</button>
+            <button type="button" class="kadrowanie__przycisk"
+                    data-ruch="prawo" aria-label="Przesuń zdjęcie w prawo">→</button>
+            <button type="button" class="kadrowanie__przycisk"
+                    data-ruch="gora" aria-label="Przesuń zdjęcie w górę">↑</button>
+            <button type="button" class="kadrowanie__przycisk"
+                    data-ruch="dol" aria-label="Przesuń zdjęcie w dół">↓</button>
+            <button type="button" class="kadrowanie__przycisk"
+                    data-kadrowanie-obrot>Obróć</button>
+            <button type="button" class="kadrowanie__przycisk"
+                    data-kadrowanie-automat>Kadruj automatycznie</button>
+            <button type="button" class="kadrowanie__przycisk"
+                    data-kadrowanie-anuluj>Anuluj</button>
+        </div>
+    </div>
+    <div data-kadrowanie-komunikat hidden>
+        <p class="kadrowanie__opis" role="status" data-kadrowanie-tekst></p>
+        <button type="button" class="kadrowanie__przycisk"
+                data-kadrowanie-recznie>Wybierz kadr samodzielnie</button>
+    </div>
+</div>

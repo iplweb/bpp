@@ -231,7 +231,10 @@ Zmienne środowiskowe (plik `.env`):
 
 Domyślna polityka dopuszcza zasoby z własnej domeny. Z zewnątrz dopuszcza
 tylko Google Analytics, widget dostępności UserWay, widget wsparcia
-Freshworks/Freshdesk i wysyłkę błędów do Rollbara. Na razie zawiera też
+Freshworks/Freshdesk i wysyłkę błędów do Rollbara. Gdy ustawisz
+`SENTRY_CLIENT_DSN`, BPP sam dopisze do `connect-src` serwer GlitchTip z tego
+DSN; do własnej polityki (`DJANGO_BPP_CSP_POLICY`) musisz go dopisać ręcznie.
+Na razie polityka zawiera też
 `'unsafe-inline'` i `'unsafe-eval'`, bo szablony używają skryptów i stylów
 inline.
 
