@@ -1,3 +1,5 @@
+from urllib.parse import urlsplit
+
 from crossref_bpp.models import CrossrefAPICache
 from import_common.normalization import normalize_doi
 
@@ -8,6 +10,8 @@ from . import (
     register_provider,
 )
 
+CC_HOST = "creativecommons.org"
+
 
 def _wybierz_licencje(licencje) -> str | None:
     """Adres licencji: Creative Commons, a gdy jej nie ma — pierwszy podany.
@@ -16,7 +20,7 @@ def _wybierz_licencje(licencje) -> str | None:
     przed właściwą licencją pracy."""
     adresy = [lic["URL"] for lic in licencje if lic.get("URL")]
     for adres in adresy:
-        if "creativecommons.org/" in adres:
+        if (urlsplit(adres).hostname or "").removeprefix("www.") == CC_HOST:
             return adres
     return adresy[0] if adresy else None
 
