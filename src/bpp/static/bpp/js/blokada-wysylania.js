@@ -9,10 +9,13 @@
  * - formularze obsługiwane przez htmx/AJAX (preventDefault): htmx niżej,
  *   pozostałe pilnują się same.
  *
- * Odpowiedź-plik (strona się nie przeładowuje): akcje na listach redagowania
- * i formularze z atrybutem data-odpowiedz-plik wysyłają pole z tokenem,
- * a serwer odpowiada ciasteczkiem (django_bpp/odpowiedz_plik.py) — po nim
- * blokada schodzi.
+ * Eksporty (data-pobieranie, akcje list z data-akcje-plik) skrypt wysyła sam
+ * i sam zapisuje plik — strona zostaje także wtedy, gdy serwer zawiedzie
+ * (django_bpp/pobieranie.py).
+ *
+ * Pozostałe akcje na listach i formularze z data-odpowiedz-plik idą zwyczajnie;
+ * gdyby jednak odpowiedzią był plik, serwer daje znać ciasteczkiem
+ * (django_bpp/odpowiedz_plik.py).
  *
  * Link zmieniający dane (GET): atrybut data-jedno-klikniecie.
  *
@@ -31,15 +34,16 @@
     // Odpowiedź-plik: nginx czeka na aplikację 300 s (proxy_read_timeout) —
     // wcześniej serwer może jeszcze legalnie liczyć.
     var CZEKAJ_NA_SERWER_MS = 330000;
-    // Serwer zwrócił stronę, a ta nie przyszła (np. przerwane ładowanie);
-    // tyle samo trwa blokada przy wyłączonych ciasteczkach.
-    var ODBLOKUJ_KROTKO_MS = 3000;
+    var ODBLOKUJ_KROTKO_MS = 3000; // gdy sygnału z serwera nie będzie
     var SPRAWDZAJ_CO_MS = 200;
     var POLE_TOKENU = "bpp_odpowiedz";
     var PREFIKS_CIASTECZKA = "bpp_odp_";
     var BRAK_ODPOWIEDZI = "Nie dostaliśmy odpowiedzi serwera. Sprawdź, czy plik " +
         "się pobrał; jeśli nie, spróbuj ponownie.";
     var BLAD = "Błąd, pliku nie pobrano. Spróbuj ponownie.";
+    var BLAD_DOSTEPU = "Błąd, pliku nie pobrano. Brak dostępu — jeśli sesja " +
+        "wygasła, zaloguj się ponownie (np. w nowej karcie) i spróbuj jeszcze raz.";
+    var NAGLOWEK_POBIERANIA = "X-BPP-Pobieranie";
     // formularz → {odcisk, cofnij}; odcisk tylko dla wysłanych ze skryptu.
     var zablokowane = new Map();
     var zablokowaneLinki = new Map(); // link → timer
@@ -69,11 +73,26 @@
     }
 
     function mozliwyPlik(form, przycisk) {
-        if (form.hasAttribute("data-odpowiedz-plik")) {
+        if (form.hasAttribute("data-odpowiedz-plik") ||
+            form.hasAttribute("data-pobieranie")) {
             return true;
         }
         return form.getAttribute("id") === "grp-changelist-form" &&
             !(przycisk && przycisk.name === "_save");
+    }
+
+    // Czy odpowiedzią (o ile się uda) na pewno jest plik: formularz eksportu,
+    // raport w formacie innym niż HTML (data-pobieranie="pole formatu") albo
+    // akcja listy oznaczona na serwerze (zwraca_plik).
+    function pobieranie(form, przycisk) {
+        var dane = new FormData(form);
+        if (form.hasAttribute("data-pobieranie")) {
+            var pole = form.getAttribute("data-pobieranie");
+            return !pole || dane.get(pole) !== "html";
+        }
+        var akcje = (form.getAttribute("data-akcje-plik") || "").split(" ");
+        return !!przycisk && przycisk.name !== "_save" &&
+            akcje.indexOf(dane.get("action")) !== -1;
     }
 
     function daneFormularza(form) {
@@ -217,36 +236,18 @@
         pole.value = token;
         form.append(pole);
 
-        var limit;
-        var poprzedni = null;
-        function ustawLimit(ms, tekst) {
-            window.clearTimeout(limit);
-            limit = window.setTimeout(function () {
-                odblokuj(form);
-                if (tekst) {
-                    pokazKomunikat(form, przycisk, tekst);
-                }
-            }, ms);
-        }
-        ustawLimit(CZEKAJ_NA_SERWER_MS, BRAK_ODPOWIEDZI);
+        var limit = window.setTimeout(function () {
+            odblokuj(form);
+            pokazKomunikat(form, przycisk, BRAK_ODPOWIEDZI);
+        }, CZEKAJ_NA_SERWER_MS);
 
         var sprawdzanie = window.setInterval(function () {
             var wynik = ciasteczko(nazwa);
-            if (wynik === null || wynik === poprzedni) {
-                return;
-            }
-            poprzedni = wynik;
-            if (wynik.indexOf("dalej-") === 0) {
-                // Przekierowanie: liczy dopiero następne żądanie.
-                ustawLimit(CZEKAJ_NA_SERWER_MS, BRAK_ODPOWIEDZI);
+            if (wynik === null) {
                 return;
             }
             window.clearInterval(sprawdzanie);
             document.cookie = nazwa + "=; path=/; max-age=0; SameSite=Lax";
-            if (wynik === "strona") {
-                ustawLimit(ODBLOKUJ_KROTKO_MS, null); // zaraz zastąpi tę stronę
-                return;
-            }
             odblokuj(form);
             if (wynik === "blad") {
                 pokazKomunikat(form, przycisk, BLAD);
@@ -267,14 +268,142 @@
         };
     }
 
+    function nazwaPliku(odpowiedz) {
+        var naglowek = odpowiedz.headers.get("Content-Disposition") || "";
+        var kodowana = /filename\*\s*=\s*utf-8''([^;]+)/i.exec(naglowek);
+        if (kodowana) {
+            try {
+                return decodeURIComponent(kodowana[1].trim());
+            } catch (e) {
+                console.error("Niepoprawna nazwa pliku:", kodowana[1], e);
+            }
+        }
+        var zwykla = /filename\s*=\s*(?:"((?:[^"\\]|\\.)*)"|([^;]+))/i.exec(naglowek);
+        if (zwykla) {
+            return (zwykla[1] || zwykla[2] || "").replace(/\\(.)/g, "$1").trim();
+        }
+        return new URL(odpowiedz.url).pathname.split("/").filter(Boolean).pop() ||
+            "plik";
+    }
+
+    function zapiszPlik(blob, nazwa) {
+        var adres = URL.createObjectURL(blob);
+        var link = document.createElement("a");
+        link.href = adres;
+        link.download = nazwa;
+        link.hidden = true;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        // Przeglądarka czyta blob dopiero po kliknięciu.
+        window.setTimeout(function () { URL.revokeObjectURL(adres); }, 60000);
+    }
+
+    function trescZadania(form, przycisk) {
+        var dane = new FormData(form);
+        if (przycisk && przycisk.name) {
+            dane.append(przycisk.name, przycisk.value);
+        }
+        var multipart = form.getAttribute("enctype") === "multipart/form-data";
+        return multipart ? dane : new URLSearchParams(dane);
+    }
+
+    // Wysyła formularz i zapisuje plik. Wołać przed zmianą napisu na przycisku.
+    function pobierz(form, przycisk) {
+        var stan = zablokowane.get(form);
+        var sterowanie = new AbortController();
+        var opuszczona = false;
+        var odchodzi = false;
+        function zapamietajOdejscie() {
+            odchodzi = true;
+        }
+        function opusc() {
+            opuszczona = true;
+            sterowanie.abort();
+        }
+        // Limit tylko na początek odpowiedzi; duży plik może się pobierać dłużej.
+        var limit = window.setTimeout(function () {
+            sterowanie.abort();
+        }, CZEKAJ_NA_SERWER_MS);
+        window.addEventListener("beforeunload", zapamietajOdejscie);
+        window.addEventListener("pagehide", opusc);
+
+        function koniec(komunikat) {
+            window.removeEventListener("pagehide", opusc);
+            if (zablokowane.get(form) !== stan) {
+                return; // odblokowane inaczej, np. powrotem „wstecz”
+            }
+            odblokuj(form);
+            if (komunikat) {
+                pokazKomunikat(form, przycisk, komunikat);
+            }
+        }
+
+        function obsluz(odpowiedz) {
+            window.clearTimeout(limit);
+            var typ = odpowiedz.headers.get("Content-Type") || "";
+            if (odpowiedz.status >= 400) {
+                koniec(odpowiedz.status === 401 || odpowiedz.status === 403
+                    ? BLAD_DOSTEPU
+                    : BLAD);
+                sterowanie.abort();
+                return null;
+            }
+            if (odpowiedz.status === 204) {
+                koniec(null);
+                return null;
+            }
+            if (/^text\/html/i.test(typ) &&
+                !odpowiedz.headers.has("Content-Disposition")) {
+                // Nie plik, tylko strona (błędy formularza, komunikat). Serwer
+                // trzyma jej treść dla tego adresu — wejście nie powtarza POST-u.
+                // Blokada zostaje do zmiany strony.
+                window.location.assign(odpowiedz.url);
+                window.setTimeout(function () { koniec(null); }, ODBLOKUJ_PO_MS);
+                return null;
+            }
+            var rozmiar = odpowiedz.headers.has("Content-Encoding")
+                ? null
+                : odpowiedz.headers.get("Content-Length");
+            return odpowiedz.blob().then(function (blob) {
+                if (rozmiar !== null && blob.size < Number(rozmiar)) {
+                    throw new TypeError("Niepełny plik: " + blob.size + "/" + rozmiar);
+                }
+                zapiszPlik(blob, nazwaPliku(odpowiedz));
+                koniec(null);
+            });
+        }
+
+        var adres = (przycisk && przycisk.getAttribute("formaction")) ||
+            form.getAttribute("action") || window.location.href;
+        fetch(new URL(adres, document.baseURI), {
+            method: "POST",
+            body: trescZadania(form, przycisk),
+            headers: { [NAGLOWEK_POBIERANIA]: "1" },
+            signal: sterowanie.signal
+        }).then(obsluz).catch(function (blad) {
+            // Firefox i Safari przerywają żądanie na początku przejścia na inną
+            // stronę, przed pagehide — wtedy to nie błąd, o którym warto mówić.
+            window.setTimeout(function () {
+                if (!opuszczona) {
+                    console.error("Pobieranie pliku nie powiodło się", blad);
+                    koniec(BLAD);
+                }
+            }, odchodzi ? ODBLOKUJ_KROTKO_MS : 0);
+        }).finally(function () {
+            window.clearTimeout(limit);
+            window.removeEventListener("beforeunload", zapamietajOdejscie);
+        });
+    }
+
     function odliczaj(form, ms) {
         var limit = window.setTimeout(function () { odblokuj(form); }, ms);
         return function () { window.clearTimeout(limit); };
     }
 
-    function zablokuj(form, przycisk, odcisk) {
+    function zablokuj(form, przycisk, odcisk, skryptem) {
         var cofnij = [];
-        var plik = mozliwyPlik(form, przycisk);
+        var plik = skryptem || mozliwyPlik(form, przycisk);
         odblokuj(form);
         usunKomunikat(form);
         zablokowane.set(form, {
@@ -311,10 +440,23 @@
                 cofnij.push((safari ? spinnerSafari : spinnerTekstowy)(przycisk));
             }
         }, 10);
+        cofnij.push(function () { window.clearTimeout(opoznienie); });
+        if (skryptem) {
+            return; // koniec blokady wyznacza pobierz()
+        }
         cofnij.push(
-            function () { window.clearTimeout(opoznienie); },
             plik ? czekajNaSerwer(form, przycisk) : odliczaj(form, ODBLOKUJ_PO_MS)
         );
+    }
+
+    function wyslij(form, przycisk, odcisk, zatrzymajZwykle) {
+        if (pobieranie(form, przycisk)) {
+            zatrzymajZwykle();
+            zablokuj(form, przycisk, odcisk, true);
+            pobierz(form, przycisk);
+        } else {
+            zablokuj(form, przycisk, odcisk, false);
+        }
     }
 
     function odblokuj(form) {
@@ -344,7 +486,7 @@
     // Koniec bąbelkowania: wszystkie inne skrypty zdążyły zatrzymać wysłanie.
     window.addEventListener("submit", function (e) {
         if (!e.defaultPrevented && chroniony(e.target, e.submitter)) {
-            zablokuj(e.target, e.submitter, null);
+            wyslij(e.target, e.submitter, null, function () { e.preventDefault(); });
         }
     });
 
@@ -364,7 +506,11 @@
             if (powtorka) {
                 return;
             }
-            zablokuj(this, null, odcisk);
+            var skryptem = false;
+            wyslij(this, null, odcisk, function () { skryptem = true; });
+            if (skryptem) {
+                return;
+            }
         }
         wyslijNatywnie.call(this);
     };

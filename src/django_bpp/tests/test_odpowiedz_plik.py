@@ -1,9 +1,8 @@
-"""Ciasteczko „serwer odpowiedział” (OdpowiedzPlikMiddleware)."""
+"""Ciasteczko „strona zostaje” (OdpowiedzPlikMiddleware)."""
 
 import pytest
 from django.http import HttpResponse, HttpResponseRedirect, StreamingHttpResponse
-from django.test import Client, RequestFactory
-from django.urls import reverse
+from django.test import RequestFactory
 
 from django_bpp.odpowiedz_plik import POLE, PREFIKS, OdpowiedzPlikMiddleware
 
@@ -39,10 +38,6 @@ def _post(token=TOKEN, **kw):
         (StreamingHttpResponse([b"a"], content_type=XLSX), "plik"),
         (HttpResponse(status=204), "plik"),
         (_plik(status=500), "blad"),
-        (HttpResponse("strona"), "strona"),
-        (HttpResponse("błąd", status=500), "strona"),
-        (HttpResponse("brak uprawnień", status=403), "strona"),
-        (HttpResponseRedirect("https://example.com/x"), "strona"),
     ],
     ids=lambda o: o if isinstance(o, str) else f"{o.status_code}",
 )
@@ -96,58 +91,22 @@ def test_widok_czytajacy_strumien_dziala():
 
 
 @pytest.mark.parametrize(
-    "location", ["./5/ż/?a=1&b=%C5%BC", "http://testserver/a/5/%C5%BC/?a=1&b=%C5%BC"]
+    "odpowiedz",
+    [
+        HttpResponse("strona"),
+        HttpResponse("błąd", status=500),
+        HttpResponse("brak uprawnień", status=403),
+        HttpResponseRedirect("/b/"),
+    ],
+    ids=lambda o: str(o.status_code),
 )
-def test_przekierowanie_liczy_sie_dopiero_odpowiedz_na_get(location):
-    res = _uruchom(_post(), HttpResponseRedirect(location))
-    dalej = res.cookies[PREFIKS + TOKEN].value
-    assert dalej.startswith("dalej-")
-
-    rf = RequestFactory()
-    rf.cookies[PREFIKS + TOKEN] = dalej
-    # Inne żądania z tym ciasteczkiem (inna karta, odpytywanie) nic nie znaczą.
-    for adres in ("/a/5/%C5%BC/?a=2&b=%C5%BC", "/a/5/%C5%BC/", "/inny/"):
-        assert not _uruchom(rf.get(adres), _plik()).cookies
-
-    wynik = _uruchom(rf.get("/a/5/%C5%BC/?a=1&b=%C5%BC"), _plik())
-    assert wynik.cookies[PREFIKS + TOKEN].value == "plik"
+def test_odpowiedz_zastepujaca_strone_bez_ciasteczka(odpowiedz):
+    """Blokada ma zostać do zmiany strony, także gdy ta wczytuje się wolno."""
+    assert not _uruchom(_post(), odpowiedz).cookies
 
 
-def test_lancuch_przekierowan():
-    rf = RequestFactory()
-    res = _uruchom(_post(), HttpResponseRedirect("/b/"))
-    rf.cookies[PREFIKS + TOKEN] = res.cookies[PREFIKS + TOKEN].value
-    res = _uruchom(rf.get("/b/"), HttpResponseRedirect("/c/"))
-    rf.cookies[PREFIKS + TOKEN] = res.cookies[PREFIKS + TOKEN].value
-    res = _uruchom(rf.get("/c/"), HttpResponse("x"))
-    assert res.cookies[PREFIKS + TOKEN].value == "strona"
-
-
-@pytest.mark.django_db
-def test_podpiety_w_aplikacji_odpowiedz_bledu_csrf(admin_user):
-    """Cały stos middleware: 403 z CSRF też niesie sygnał."""
-    client = Client(enforce_csrf_checks=True)
-    client.force_login(admin_user)
-    client.cookies["csrftoken"] = "a" * 32
-    res = client.post(
-        reverse("admin:bpp_konferencja_changelist"),
-        {POLE: TOKEN, "csrfmiddlewaretoken": "b" * 32},
-    )
-    assert res.status_code == 403
-    assert res.cookies[PREFIKS + TOKEN].value == "strona"
-
-
-@pytest.mark.django_db
-def test_podpiety_w_aplikacji_wyjatek_widoku(admin_user, mocker):
-    def wybuch(self, request, *args, **kwargs):
-        assert request.POST[POLE] == TOKEN
-        raise RuntimeError
-
-    mocker.patch(
-        "bpp.admin.konferencja.KonferencjaAdmin.get_changelist_instance", wybuch
-    )
-    client = Client(raise_request_exception=False)
-    client.force_login(admin_user)
-    res = client.post(reverse("admin:bpp_konferencja_changelist"), {POLE: TOKEN})
-    assert res.status_code == 500
-    assert res.cookies[PREFIKS + TOKEN].value == "strona"
+def test_podpiety_w_aplikacji(settings):
+    nazwa = "django_bpp.odpowiedz_plik.OdpowiedzPlikMiddleware"
+    csrf = "django.middleware.csrf.CsrfViewMiddleware"
+    # Na zewnątrz CSRF: ten parsuje formularz, zanim odpowiedź tu wróci.
+    assert settings.MIDDLEWARE.index(nazwa) < settings.MIDDLEWARE.index(csrf)

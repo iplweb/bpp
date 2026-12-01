@@ -13,8 +13,8 @@
 {% endblock %}
 
 {% block content %}
-{# Odpowiedzią jest plik — blokada schodzi po sygnale z serwera. #}
-<form action="" method="post" data-odpowiedz-plik name="export_form" id="export_form">
+{# Plik pobiera skrypt blokada-wysylania.js — strona zostaje także po błędzie. #}
+<form action="" method="post" data-pobieranie name="export_form" id="export_form">
   {% csrf_token %}
 
     <fieldset class="module aligned">
