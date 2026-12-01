@@ -11,7 +11,7 @@ from django.views import View
 from django.views.generic import ListView
 from liveops.views import CreateLiveOperationView, RestartView
 
-from bpp.models import Zrodlo
+from bpp.models import Uczelnia, Zrodlo
 from import_punktacji_zrodel.forms import NowyImportForm, NowyImportScopusForm
 from import_punktacji_zrodel.models import (
     RODZAJ_SCOPUS,
@@ -30,6 +30,22 @@ FILTRY_WYNIKOW = (
 )
 
 
+KOMUNIKAT_SCOPUS_WYLACZONY = (
+    "Import z pliku Scopus jest wyłączony. Może go włączyć administrator "
+    "w formularzu uczelni (sekcja „Scopus”), po sprawdzeniu licencji uczelni."
+)
+
+
+def import_scopus_wlaczony(request) -> bool:
+    uczelnia = Uczelnia.objects.get_for_request(request)
+    return uczelnia is not None and uczelnia.import_scopus_wlaczony
+
+
+def _odmowa_scopus(request):
+    messages.error(request, KOMUNIKAT_SCOPUS_WYLACZONY)
+    return redirect("import_punktacji_zrodel:index")
+
+
 class ListaImportowView(GroupRequiredMixin, ListView):
     """Lista importów bieżącego użytkownika.
 
@@ -44,6 +60,11 @@ class ListaImportowView(GroupRequiredMixin, ListView):
     def get_queryset(self):
         return self.model.objects.filter(owner=self.request.user).order_by(
             "-created_on"
+        )
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(
+            import_scopus_wlaczony=import_scopus_wlaczony(self.request), **kwargs
         )
 
 
@@ -66,6 +87,16 @@ class NowyImportScopusView(NowyImportView):
 
     form_class = NowyImportScopusForm
     template_name = "import_punktacji_zrodel/importpunktacjizrodel_form_scopus.html"
+
+    def get(self, request, *args, **kwargs):
+        if not import_scopus_wlaczony(request):
+            return _odmowa_scopus(request)
+        return super().get(request, *args, **kwargs)
+
+    def post(self, request, *args, **kwargs):
+        if not import_scopus_wlaczony(request):
+            return _odmowa_scopus(request)
+        return super().post(request, *args, **kwargs)
 
 
 class ResultsView(GroupRequiredMixin, ListView):
@@ -165,6 +196,8 @@ class ZatwierdzImportView(RestartView):
 
     def post(self, request, *args, **kwargs):
         obj = self.get_object()
+        if obj.rodzaj_pliku == RODZAJ_SCOPUS and not import_scopus_wlaczony(request):
+            return _odmowa_scopus(request)
         obj.zapisz_zmiany_do_bazy = True
         obj.save(update_fields=["zapisz_zmiany_do_bazy"])
         return super().post(request, *args, **kwargs)

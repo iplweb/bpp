@@ -214,7 +214,9 @@ def test_zatwierdz_wymaga_grupy(client, django_user_model):
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("adres", ["new", "new-scopus"])
-def test_formularz_ostrzega_o_licencji(client, django_user_model, adres):
+def test_formularz_ostrzega_o_licencji(client, django_user_model, adres, uczelnia):
+    uczelnia.import_scopus_wlaczony = True
+    uczelnia.save()
     client.force_login(_user_w_grupie(django_user_model, f"licencja-{adres}"))
 
     resp = client.get(reverse(f"import_punktacji_zrodel:{adres}"))
