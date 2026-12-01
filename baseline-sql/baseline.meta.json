@@ -1,11 +1,11 @@
 {
-  "git_sha": "f966675aed31d7e233569c47c30716f3b2b77be5",
+  "git_sha": "3d47970d57eccadaa31ff6937970a5764ba7c567",
   "last_migration": {
     "admin": "0003_logentry_add_action_flag_choices",
     "admin_dashboard": "0001_initial",
     "auth": "0012_alter_user_first_name_max_length",
     "axes": "0010_accessattemptexpiration",
-    "bpp": "0539_punktacja_zrodla_citescore",
+    "bpp": "0542_uczelnia_import_scopus_wlaczony",
     "bpp_setup_wizard": "0002_postep_opisow",
     "cerif_export": "0001_odpieta_przynaleznosc",
     "channels_broadcast": "0001_initial",
