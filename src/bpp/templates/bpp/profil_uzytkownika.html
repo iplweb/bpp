@@ -9,6 +9,7 @@
 {% endblock %}
 
 {% block content %}
+{% if autor %}{% include "bpp/_podglad_okno.html" %}{% endif %}
 <div class="row">
     <div class="medium-8 medium-centered columns">
         <h2><span class="fi-torso"></span> Mój profil</h2>
@@ -44,8 +45,7 @@
                         <span class="fi-pencil"></span> Edytuj swoją stronę
                     </a>
                     <a href="{% url 'bpp:profil-podglad' %}" class="button hollow"
-                       target="podglad-profilu"
-                       onclick="window.open('', 'podglad-profilu', 'left=40,top=40,width=' + (screen.availWidth - 80) + ',height=' + (screen.availHeight - 120))">
+                       target="podglad-profilu" data-podglad-strony>
                         <span class="fi-eye"></span> Podgląd strony
                     </a>
                 </div>

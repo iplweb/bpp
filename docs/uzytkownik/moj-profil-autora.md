@@ -41,20 +41,20 @@ Strona edycji ma adres `/bpp/profil/edycja/`.
 
 ## Co można zmienić
 
-![Formularz edycji profilu: zdjęcie, biogram, profile w innych serwisach z osobnymi przyciskami zapisu](../images/uzytkownik/moj-profil-autora/03-formularz-edycji.png)
+![Formularz edycji profilu: zdjęcie, biogram, profile w innych serwisach z przyciskami zapisu](../images/uzytkownik/moj-profil-autora/03-formularz-edycji.png)
 
 Strona ma trzy części — **zdjęcie**, **biogram** i **profile w innych
-serwisach** — a każda ma **własny przycisk zapisu** i zapisuje się niezależnie
-od pozostałych. Jeśli w innej części są niezapisane zmiany, przeglądarka
-ostrzeże przed ich utratą.
+serwisach**. Przycisk **„Zapisz zmiany”** jest pod każdą z nich, ale zawsze
+zapisuje **wszystkie** zmiany na stronie.
 
-Przycisk **„Podgląd strony”** otwiera w nowym oknie Twoją stronę autora ze
-zmianami ze wszystkich części, których jeszcze nie zapisano. Notatka u góry okna
+Przycisk **„Podgląd strony”** otwiera na tej samej stronie okienko z Twoją stroną
+autora, razem ze zmianami, których jeszcze nie zapisano. Notatka u góry okienka
 przypomina, że to tylko podgląd — niczego nie zapisuje.
 
-Obok formularzy (na telefonie: pod nimi) jest wspólny **podgląd na żywo**
-zdjęcia i biogramu. Jeśli czegoś nie da się zapisać, nad daną częścią i przy
-polu pojawia się **czerwony komunikat** z opisem błędu.
+Obok formularza (na telefonie: pod nim) jest wspólny **podgląd na żywo**
+zdjęcia i biogramu. Jeśli czegoś nie da się zapisać, nad formularzem i przy
+polu pojawia się **czerwony komunikat** z opisem błędu, a wpisane zmiany
+i wybrane zdjęcie zostają na stronie.
 
 ### Zdjęcie
 
@@ -71,7 +71,7 @@ pojawia się edytor kadru — to, co widać w ramce, będzie Twoim zdjęciem:
 
 Wybór kadru jest **opcjonalny**: edytor zaczyna od środka zdjęcia, a przycisk
 **„Kadruj automatycznie”** wyłącza ręczny wybór. Zmiany
-zapisuje dopiero przycisk **„Zapisz zdjęcie”**. 
+zapisuje dopiero przycisk **„Zapisz zmiany”**.
 
 Kadr można poprawić **w każdej chwili, bez ponownego wgrywania pliku** —
 przyciskiem **„Popraw kadr zapisanego zdjęcia”**. System przechowuje w tym celu
@@ -102,7 +102,7 @@ W polach identyfikatorów można wkleić **cały adres profilu** skopiowany
 z przeglądarki — system sam wyciągnie z niego identyfikator i sprawdzi jego
 format.
 
-Po wpisaniu zmian kliknij **„Zapisz profile”**.
+Po wpisaniu zmian kliknij **„Zapisz zmiany”**.
 
 ## Wyróżnione publikacje
 

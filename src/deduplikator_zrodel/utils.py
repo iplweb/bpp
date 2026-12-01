@@ -96,22 +96,25 @@ def _candidates_queryset(zrodlo):
     return candidates
 
 
-def podobne_zrodla_q(zrodlo):
-    """Q łączące kryteria: identyczny ISSN/E-ISSN, to samo pbn_uid, podobna
-    nazwa (trigram >= 0.5)."""
+def zgodne_identyfikatory_q(zrodlo):
+    """Q: identyczny ISSN/E-ISSN (po normalizacji) albo to samo pbn_uid."""
     filters = Q()
-
-    # 1. Identyczny ISSN lub E-ISSN (po normalizacji)
     norm_issn = _norm(zrodlo.issn, normalize_issn)
     norm_e_issn = _norm(zrodlo.e_issn, normalize_issn)
     if norm_issn:
         filters |= Q(issn__iregex=r"[\s\.\-]*".join(norm_issn))
     if norm_e_issn:
         filters |= Q(e_issn__iregex=r"[\s\.\-]*".join(norm_e_issn))
-
-    # 2. To samo pbn_uid
     if zrodlo.pbn_uid_id:
         filters |= Q(pbn_uid_id=zrodlo.pbn_uid_id)
+    return filters
+
+
+def podobne_zrodla_q(zrodlo):
+    """Q łączące kryteria: identyczny ISSN/E-ISSN, to samo pbn_uid, podobna
+    nazwa (trigram >= 0.5)."""
+    # 1. Identyczny ISSN lub E-ISSN, 2. to samo pbn_uid
+    filters = zgodne_identyfikatory_q(zrodlo)
 
     # 3. Podobna nazwa (trigram similarity >= 0.5)
     if zrodlo.nazwa:

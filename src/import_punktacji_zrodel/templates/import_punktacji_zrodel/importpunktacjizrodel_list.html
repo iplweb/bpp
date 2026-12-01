@@ -4,8 +4,10 @@
   <h1>Import punktacji źródeł</h1>
   <p><a class="button" href="{% url 'import_punktacji_zrodel:new' %}">
      <i class="fi-plus"></i> Nowy import (JCR: IF i kwartyl WoS)</a>
+     {% if import_scopus_wlaczony %}
      <a class="button" href="{% url 'import_punktacji_zrodel:new-scopus' %}">
-     <i class="fi-plus"></i> Nowy import CiteScore (Scopus)</a></p>
+     <i class="fi-plus"></i> Nowy import CiteScore (Scopus)</a>
+     {% endif %}</p>
   <table>
     <thead><tr><th>Utworzono</th><th>Rodzaj pliku</th><th>Rok</th><th>Status</th></tr></thead>
     <tbody>
