@@ -171,6 +171,14 @@ Importer otworzysz na dwa sposoby:
     - **niedopasowany** (czerwony) — tej osoby nie ma w BPP,
     - **ręczne** — dopasowanie ustawione przez Ciebie.
 
+    Autor z BPP, który ma **inny PBN UID** niż osoba w danych pracy, nie
+    jest dopasowywany — według PBN to ktoś inny, nawet przy tym samym
+    nazwisku czy ORCID. Wiersz zostaje „niedopasowany”, z nazwiskiem
+    i PBN UID tego autora. Kliknij **„Edytuj”** i utwórz nowego autora
+    albo — jeśli wiesz, że to ta sama osoba — wybierz go i zaznacz
+    **„Tak, wybieram osobę z innym PBN UID”**. Zbiorcze tworzenie
+    niedopasowanych autorów pomija takie wiersze.
+
     W kolumnach **„Jednostka”** i **„Dyscyplina”** widać, z jaką
     afiliacją i dyscypliną autor trafi do rekordu. Dyscyplina jest
     podpowiadana sama, gdy autor ma w danym roku tylko jedną

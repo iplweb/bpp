@@ -30,6 +30,7 @@ from import_common.normalization import normalize_doi
 from ..crossref_fields import categorize_crossref_fields
 from ..dspace_fields import categorize_dspace_fields
 from ..forms import PunktacjaForm, SourceForm, VerifyForm
+from ..inny_pbn_uid import imiennicy, wiersze_bez_zgody
 from ..models import ImportedAuthor, ImportSession
 from .authors import _niedopasowani_bez_odpowiednika_pbn, _orcid_settable_qs
 from .helpers import (
@@ -384,6 +385,11 @@ def _authors_context(request, session):
             match_status=(ImportedAuthor.MatchStatus.UNMATCHED)
         ).count(),
     }
+
+    # FD#512: autor z innym PBN UID to nie dopasowanie.
+    stats["inny_pbn_uid"] = len(wiersze_bez_zgody(session))
+    stats["imiennicy"] = sum(1 for a in all_authors if imiennicy(a))
+    stats["do_utworzenia"] = stats["unmatched"] - stats["imiennicy"]
 
     orcid_settable_count = _orcid_settable_qs(session).count()
 

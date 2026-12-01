@@ -29,6 +29,17 @@ from ..forms import (
     SourceForm,
     VerifyForm,
 )
+from ..inny_pbn_uid import (
+    bez_zgody,
+    inny_pbn_uid,
+    jest_zgoda,
+    waliduj_pbn_uid_sesji,
+    wiersze_bez_zgody,
+    zapisz_zgode,
+)
+from ..inny_pbn_uid import (
+    komunikat as komunikat_innego_pbn_uid,
+)
 from ..models import (
     EntryStatus,
     ImportedAuthor,
@@ -791,6 +802,58 @@ class AuthorInfoView(ImporterPermissionMixin, View):
 class AuthorMatchView(ImporterPermissionMixin, View):
     """Aktualizacja dopasowania pojedynczego autora."""
 
+    def _wolno_wybrac(self, request, imported_author, wybrany) -> bool:
+        """FD#512: autor z innym PBN UID tylko z jawną zgodą redaktora."""
+        if not inny_pbn_uid(imported_author, wybrany) or jest_zgoda(
+            imported_author, wybrany
+        ):
+            return True
+        if request.POST.get("inny_pbn_uid") != "1":
+            return False
+        zapisz_zgode(imported_author, wybrany, request.user)
+        return True
+
+    def _odmow(self, request, session, imported_author, wybrany):
+        """Inny PBN UID to inna osoba — bez zgody nic nie zapisuj."""
+        imported_author.refresh_from_db()
+        return render(
+            request,
+            "importer_publikacji/partials/author_row.html",
+            {
+                "session": session,
+                "author": imported_author,
+                "row_error": (
+                    f"Nie zapisano: {wybrany} ma w BPP inny PBN UID "
+                    f"({wybrany.pbn_uid_id}) niż osoba w danych pracy "
+                    f"({imported_author.pbn_uid}). Zaznacz w „Edytuj” "
+                    "„Tak, wybieram osobę z innym PBN UID”."
+                ),
+            },
+        )
+
+    def _uzupelnij_jednostke_i_dyscypline(self, request, session, imported_author):
+        if imported_author.matched_dyscyplina:
+            imported_author.dyscyplina_source = ImportedAuthor.DyscyplinaSource.MANUAL
+
+        if not imported_author.matched_jednostka:
+            imported_author.matched_jednostka = ostatnia_jednostka(
+                request,
+                imported_author.matched_autor,
+            )
+        if not imported_author.matched_dyscyplina:
+            year = session.normalized_data.get("year")
+            if year:
+                dyscyplina = ostatnia_dyscyplina(
+                    request,
+                    imported_author.matched_autor,
+                    year,
+                )
+                imported_author.matched_dyscyplina = dyscyplina
+                if dyscyplina:
+                    imported_author.dyscyplina_source = (
+                        ImportedAuthor.DyscyplinaSource.AUTO_JEDYNA
+                    )
+
     def post(self, request, session_id, author_id):
         session = self.get_scoped_or_404(
             ImportSession,
@@ -824,35 +887,17 @@ class AuthorMatchView(ImporterPermissionMixin, View):
         if typ is not None:
             imported_author.typ_ogolny = typ
 
+        wybrany = form.cleaned_data.get("autor")
+        if not self._wolno_wybrac(request, imported_author, wybrany):
+            return self._odmow(request, session, imported_author, wybrany)
+
         if form.cleaned_data.get("autor"):
             imported_author.matched_autor = form.cleaned_data["autor"]
             imported_author.match_status = ImportedAuthor.MatchStatus.MANUAL
             imported_author.matched_jednostka = form.cleaned_data.get("jednostka")
             imported_author.matched_dyscyplina = form.cleaned_data.get("dyscyplina")
 
-            if imported_author.matched_dyscyplina:
-                imported_author.dyscyplina_source = (
-                    ImportedAuthor.DyscyplinaSource.MANUAL
-                )
-
-            if imported_author.matched_autor and not imported_author.matched_jednostka:
-                imported_author.matched_jednostka = ostatnia_jednostka(
-                    request,
-                    imported_author.matched_autor,
-                )
-            if imported_author.matched_autor and not imported_author.matched_dyscyplina:
-                year = session.normalized_data.get("year")
-                if year:
-                    dyscyplina = ostatnia_dyscyplina(
-                        request,
-                        imported_author.matched_autor,
-                        year,
-                    )
-                    imported_author.matched_dyscyplina = dyscyplina
-                    if dyscyplina:
-                        imported_author.dyscyplina_source = (
-                            ImportedAuthor.DyscyplinaSource.AUTO_JEDYNA
-                        )
+            self._uzupelnij_jednostke_i_dyscypline(request, session, imported_author)
         else:
             imported_author.match_status = ImportedAuthor.MatchStatus.UNMATCHED
             imported_author.matched_autor = None
@@ -953,7 +998,7 @@ class AuthorCreateNewView(ImporterPermissionMixin, View):
             imported_author.zapisany_jako = zapisany_jako
 
         dociagnij_osoby_pbn(session, [imported_author])
-        _create_single_author(imported_author, obca, request.user)
+        utworzony = _create_single_author(imported_author, obca, request.user)
 
         return render(
             request,
@@ -961,6 +1006,8 @@ class AuthorCreateNewView(ImporterPermissionMixin, View):
             {
                 "session": session,
                 "author": imported_author,
+                # ORCID zajęty przez autora z innym PBN UID — nic nie powstało.
+                "row_error": "" if utworzony else imported_author.pbn_uwagi,
             },
         )
 
@@ -991,6 +1038,12 @@ class AuthorsConfirmView(ImporterPermissionMixin, View):
                     f"lub utwórz jako nowych autorów w systemie."
                 )
             return _render_authors_step(request, session, error=error)
+
+        problemy = wiersze_bez_zgody(session)
+        if problemy:
+            return _render_authors_step(
+                request, session, error=komunikat_innego_pbn_uid(problemy)
+            )
 
         session.status = ImportSession.Status.AUTHORS_MATCHED
         session.modified_by = request.user
@@ -1084,6 +1137,7 @@ def _po_zmianie_odpowiednika(request, session, poprzedni):
     if not po_zmianie_odpowiednika(session, request.user, poprzedni):
         return None
     niedopasowani = session.authors.filter(matched_autor=None).count()
+    niedopasowani += len(wiersze_bez_zgody(session))
     if not niedopasowani:
         return None
     session.status = ImportSession.Status.SOURCE_MATCHED
@@ -1096,7 +1150,7 @@ def _po_zmianie_odpowiednika(request, session, poprzedni):
             "Po zmianie odpowiednika w PBN wycofano dane wzięte z poprzedniej "
             f"pracy. Autorów do ponownego dopasowania: {niedopasowani} — "
             "importer rozpoznał ich wcześniej po identyfikatorze osoby z tamtej "
-            "pracy. Dopasuj ich i potwierdź autorów jeszcze raz."
+            "pracy albo mają w BPP inny PBN UID niż w nowej. Dopasuj ich i potwierdź autorów jeszcze raz."
         ),
     )
 
@@ -1191,6 +1245,7 @@ class AuthorSetOrcidView(ImporterPermissionMixin, View):
             not imported.orcid
             or not imported.matched_autor
             or imported.matched_autor.orcid
+            or bez_zgody(imported)
         ):
             return HttpResponseBadRequest("Warunki ustawienia ORCID nie są spełnione.")
 
@@ -1318,6 +1373,7 @@ class CreateView(ImporterPermissionMixin, View):
 
         try:
             waliduj_afiliacje_sesji(session)
+            waliduj_pbn_uid_sesji(session)
             # FD#640: autor spoza uczelni z dyscypliną ze zgłoszenia (np.
             # redakcja odpięła go od jednostek uczelni po kroku „Autorzy”).
             waliduj_dyscypliny_autorow_spoza_uczelni(session)

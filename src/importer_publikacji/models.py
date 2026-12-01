@@ -558,6 +558,7 @@ POWOD_DISPLAY = {
     "iexact": "dokładne",
     "iexact_pierwsze_imie": "pierwsze imię",
     "polish_english": "wariant PL/EN",
+    "orcid": "ten sam ORCID",
 }
 
 

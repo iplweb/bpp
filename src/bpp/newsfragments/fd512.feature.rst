@@ -43,3 +43,7 @@ PBN UID wybranego odpowiednika.
 Autor tworzony w importerze dostaje odpowiednik w PBN także wtedy, gdy tej
 osoby nie było jeszcze w lokalnej kopii danych PBN, a dopasowanemu autorowi bez
 odpowiednika można go ustawić przyciskiem „PBN UID”.
+Importer nie dopasowuje już autora, który ma w BPP inny PBN UID niż osoba
+w danych pracy (wcześniej wystarczało to samo imię i nazwisko albo ORCID). Można
+go wybrać tylko ręcznie, zaznaczając „Tak, wybieram osobę z innym PBN UID”; bez
+tego nie da się przejść dalej ani utworzyć rekordu.

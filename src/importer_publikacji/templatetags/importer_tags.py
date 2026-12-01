@@ -100,6 +100,32 @@ def podstawa_dopasowania(author):
     return "po imieniu i nazwisku"
 
 
+@register.filter(name="inny_pbn_uid")
+def filtr_inny_pbn_uid(author):
+    """FD#512: ``"bez_zgody"`` / ``"zgoda"``, gdy dopasowany autor ma inny PBN
+    UID niż osoba w danych pracy; inaczej pusty tekst."""
+    from importer_publikacji.inny_pbn_uid import inny_pbn_uid, jest_zgoda
+
+    autor = author.matched_autor
+    if not inny_pbn_uid(author, autor):
+        return ""
+    return "zgoda" if jest_zgoda(author, autor) else "bez_zgody"
+
+
+@register.filter(name="imiennicy_z_innym_pbn_uid")
+def imiennicy_z_innym_pbn_uid(author):
+    from importer_publikacji.inny_pbn_uid import imiennicy
+
+    return imiennicy(author)
+
+
+@register.filter(name="url_osoby_w_pbn")
+def url_osoby_w_pbn(author, session):
+    from importer_publikacji.inny_pbn_uid import url_osoby_w_pbn as url
+
+    return url(session, author.pbn_uid)
+
+
 @register.filter(name="osoba_z_pbn_bez_pary")
 def osoba_z_pbn_bez_pary(author, session):
     """FD#512: jedyna osoba z PBN, która została bez pary, gdy bez pary jest
