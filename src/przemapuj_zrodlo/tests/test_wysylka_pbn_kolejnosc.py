@@ -9,7 +9,7 @@ from django.urls import reverse
 from django.utils import timezone
 from model_bakery import baker
 
-from bpp.models import Uczelnia, Wydawnictwo_Ciagle, Zrodlo
+from bpp.models import Rodzaj_Zrodla, Uczelnia, Wydawnictwo_Ciagle, Zrodlo
 from pbn_api.models import SentData
 from pbn_export_queue import models as kolejka
 from pbn_export_queue.models import PBN_Export_Queue, klucz_blokady_rekordu
@@ -172,7 +172,8 @@ def test_przemapowanie_skasowanego_w_trakcie_wysylki(admin_client, admin_user, w
     stare = baker.make(
         Zrodlo, nazwa="Gazeta", pbn_uid=skasowany, issn="1111-2222", e_issn=""
     )
-    baker.make("bpp.Rodzaj_Zrodla", nazwa="periodyk")
+    # Migracje danych sieją „periodyk”; po transakcyjnym flushu może go nie być.
+    Rodzaj_Zrodla.objects.get_or_create(nazwa="periodyk")
     cel = baker.make(
         "pbn_api.Journal",
         status="ACTIVE",
