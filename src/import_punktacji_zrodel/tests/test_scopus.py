@@ -535,6 +535,13 @@ def _user_w_grupie(django_user_model, username):
 
 
 @pytest.fixture
+def scopus_wlaczony(uczelnia):
+    uczelnia.import_scopus_wlaczony = True
+    uczelnia.save()
+    return uczelnia
+
+
+@pytest.fixture
 def podglad(tmp_path, django_user_model):
     """Gotowy podgląd: wiersz 1 jednoznaczny, 2 — dwa źródła, 3 — brak."""
     user = _user_w_grupie(django_user_model, "redaktor370")
@@ -603,7 +610,9 @@ def test_cudzy_import_niedostepny(client, django_user_model, podglad):
 
 
 @pytest.mark.django_db
-def test_formularz_tworzy_import_scopus_jako_podglad(client, django_user_model):
+def test_formularz_tworzy_import_scopus_jako_podglad(
+    client, django_user_model, scopus_wlaczony
+):
     from unittest.mock import patch
 
     user = _user_w_grupie(django_user_model, "nowy370")
@@ -627,7 +636,7 @@ def test_formularz_tworzy_import_scopus_jako_podglad(client, django_user_model):
 
 
 @pytest.mark.django_db
-def test_formularz_wymaga_roku(client, django_user_model):
+def test_formularz_wymaga_roku(client, django_user_model, scopus_wlaczony):
     user = _user_w_grupie(django_user_model, "bezroku370")
     client.force_login(user)
     plik = SimpleUploadedFile("scopus.xlsx", b"PK-nieistotne")
@@ -769,8 +778,51 @@ def test_strona_wynikow_po_zapisie(client, podglad):
 
 
 @pytest.mark.django_db
-def test_lista_importow_ma_przycisk_scopus(client, podglad):
+def test_lista_importow_ma_przycisk_scopus(client, podglad, scopus_wlaczony):
     client.force_login(podglad["user"])
     html = client.get(reverse("import_punktacji_zrodel:index")).content.decode()
     assert reverse("import_punktacji_zrodel:new-scopus") in html
     assert "Scopus (CiteScore)" in html
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("z_uczelnia", [True, False])
+def test_scopus_domyslnie_wylaczony(client, django_user_model, request, z_uczelnia):
+    if z_uczelnia:
+        request.getfixturevalue("uczelnia")
+    client.force_login(_user_w_grupie(django_user_model, "wylaczony370"))
+    lista = reverse("import_punktacji_zrodel:index")
+    url = reverse("import_punktacji_zrodel:new-scopus")
+
+    assert url not in client.get(lista).content.decode()
+    assert client.get(url).url == lista
+    plik = SimpleUploadedFile("scopus.xlsx", b"PK-nieistotne")
+    resp = client.post(url, {"plik": plik, "rok": "2025", "importuj_citescore": "on"})
+    assert resp.url == lista
+    assert not ImportPunktacjiZrodel.objects.exists()
+    assert "Import z pliku Scopus jest wyłączony" in client.get(lista).content.decode()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("wlaczony", [True, False])
+def test_zatwierdzenie_scopus_zalezy_od_ustawienia(client, podglad, uczelnia, wlaczony):
+    from unittest.mock import patch
+
+    uczelnia.import_scopus_wlaczony = wlaczony
+    uczelnia.save()
+    op = podglad["op"]
+    client.force_login(podglad["user"])
+
+    with patch.object(ImportPunktacjiZrodel, "enqueue") as enqueue:
+        client.post(reverse("import_punktacji_zrodel:zatwierdz", args=[op.pk]))
+
+    op.refresh_from_db()
+    assert op.zapisz_zmiany_do_bazy is wlaczony
+    assert enqueue.called is wlaczony
+
+
+@pytest.mark.django_db
+def test_jcr_dziala_przy_wylaczonym_scopusie(client, django_user_model, uczelnia):
+    client.force_login(_user_w_grupie(django_user_model, "jcr370"))
+    resp = client.get(reverse("import_punktacji_zrodel:new"))
+    assert resp.status_code == 200

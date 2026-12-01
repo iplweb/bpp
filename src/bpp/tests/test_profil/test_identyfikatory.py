@@ -155,7 +155,6 @@ def test_autor_zapisuje_profile_wklejajac_adresy(client, django_user_model):
     resp = client.post(
         reverse("bpp:profil-edycja"),
         {
-            "sekcja": "profile",
             "wos_researcherid": (
                 "https://www.webofscience.com/wos/author/record/ABC-1234-2019"
             ),
@@ -186,7 +185,7 @@ def test_bledny_identyfikator_pokazuje_blad_formularza(client, django_user_model
 
     resp = client.post(
         reverse("bpp:profil-edycja"),
-        {"sekcja": "profile", "scopus_author_id": "abc"},
+        {"scopus_author_id": "abc"},
     )
     assert resp.status_code == 200
     assert "Scopus Author ID to sam ciąg cyfr" in resp.content.decode()

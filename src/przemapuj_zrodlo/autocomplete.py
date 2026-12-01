@@ -1,14 +1,20 @@
 """Wybór źródła docelowego przemapowania."""
 
+from django.contrib.postgres.search import TrigramSimilarity
 from django.db.models import Case, IntegerField, Value, When
 
 from bpp.models import Zrodlo
 from bpp.views.autocomplete import ZrodloAutocompleteNoCreate
-from deduplikator_zrodel.utils import ocen_podobienstwo, podobne_zrodla_q
+from deduplikator_zrodel.utils import (
+    ocen_podobienstwo,
+    podobne_zrodla_q,
+    zgodne_identyfikatory_q,
+)
 
 from .forms import PrzemapowaZrodloForm
 
 MAKS_PODPOWIEDZI = 10
+MAKS_OCENIANYCH = 30
 
 
 class ZrodloDoceloweAutocomplete(ZrodloAutocompleteNoCreate):
@@ -17,7 +23,7 @@ class ZrodloDoceloweAutocomplete(ZrodloAutocompleteNoCreate):
 
     def _zrodlo_zrodlowe(self):
         pk = self.forwarded.get("zrodlo_zrodlowe")
-        if not str(pk or "").isdigit():
+        if not str(pk or "").isdecimal():
             return None
         return Zrodlo.objects.select_related("pbn_uid").filter(pk=pk).first()
 
@@ -58,8 +64,21 @@ class ZrodloDoceloweAutocomplete(ZrodloAutocompleteNoCreate):
                 pbn_uid__status="DELETED"
             )
         # Ocena to kilka zapytań na kandydata — stąd limit przed sortowaniem.
+        # Najpierw zgodne identyfikatory i najbardziej podobne nazwy, żeby
+        # limit nie odciął najlepszego kandydata.
+        kolejnosc = [TrigramSimilarity("nazwa", zrodlo.nazwa).desc(), "nazwa", "pk"]
+        zgodne = zgodne_identyfikatory_q(zrodlo)
+        if zgodne:
+            kolejnosc.insert(
+                0,
+                Case(
+                    When(zgodne, then=Value(0)),
+                    default=Value(1),
+                    output_field=IntegerField(),
+                ),
+            )
         ocenione = sorted(
-            kandydaci.order_by("nazwa", "pk")[:50],
+            kandydaci.order_by(*kolejnosc)[:MAKS_OCENIANYCH],
             key=lambda k: -ocen_podobienstwo(zrodlo, k),
         )[:MAKS_PODPOWIEDZI]
         if not ocenione:

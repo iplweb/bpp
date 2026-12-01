@@ -591,6 +591,16 @@ class Uczelnia(
         tzn za pomocą ustalonej przez administratora systemu kolejności. """,
     )
 
+    import_scopus_wlaczony = models.BooleanField(
+        "Uczelnia ma licencję pozwalającą na import z pliku Scopus",
+        default=False,
+        help_text="Włącza import CiteScore z pliku Scopus (operacje → import "
+        "punktacji źródeł). Zaznacz dopiero po sprawdzeniu, że umowa uczelni "
+        "z Elsevier pozwala te wartości pobierać, przechowywać w BPP "
+        "i publikować. Ręczne wpisywanie CiteScore przy źródle działa "
+        "niezależnie od tego ustawienia.",
+    )
+
     clarivate_username = models.CharField(
         verbose_name="Nazwa użytkownika", blank=True, default="", max_length=50
     )

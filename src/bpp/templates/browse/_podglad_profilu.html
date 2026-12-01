@@ -1,5 +1,13 @@
 {# Notatka na podglądzie własnej strony autora (views.ProfilPodgladView). #}
 {% if podglad_profilu %}
+    {# Podgląd w okienku: sama treść strony, bez menu i bez przechodzenia dalej. #}
+    <style>
+        .sticky-header, #breadcrumbs-wrapper, .footer-container,
+        #CookielawBanner, .autor-page__actions { display: none !important; }
+        #main-content a, #main-content button, #main-content form {
+            pointer-events: none;
+        }
+    </style>
     <div class="callout {% if podglad_profilu.bledy %}alert{% else %}warning{% endif %}" role="status">
         <p>
             <span class="fi-eye" aria-hidden="true"></span>
@@ -9,14 +17,11 @@
                 widzisz ostatnio zapisaną wersję.
             {% elif podglad_profilu.niezapisane %}
                 Widzisz zmiany, które <strong>nie są jeszcze zapisane</strong>.
-                Aby je zachować, wróć do edycji i kliknij „Zapisz”.
+                Aby je zachować, zamknij podgląd i kliknij „Zapisz zmiany”.
             {% else %}
                 Widzisz ostatnio zapisaną wersję.
             {% endif %}
         </p>
         {% for lista in podglad_profilu.bledy.values %}{{ lista }}{% endfor %}
-        <button type="button" class="button small" onclick="window.close()">
-            Zamknij podgląd
-        </button>
     </div>
 {% endif %}

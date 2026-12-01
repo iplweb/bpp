@@ -21,7 +21,7 @@ from .historia import opis_zrodla
 from .models import PrzemapowaZrodla
 from .pbn import (
     TrwaWysylkaDoPBN,
-    sprawdz_czy_nie_trwa_wysylka,
+    wstrzymaj_wysylke,
     wyslane_po_przemapowaniu,
     wysylka_do_pbn_wlaczona,
     zakolejkuj_ponownie,
@@ -144,6 +144,8 @@ class PrzemapujZrodloView(FormView):
                 )
                 sukces_pbn += 1
             except AlreadyEnqueuedError:
+                # Wysyłka nie trwa (``wstrzymaj_wysylke``), więc ten wpis
+                # pójdzie już z nowym źródłem.
                 bledy_pbn.append(f"Publikacja {pub.pk} jest już w kolejce")
             except Exception as e:
                 zaloguj_polkniety_wyjatek(
@@ -194,6 +196,8 @@ class PrzemapujZrodloView(FormView):
                     .order_by("pk")
                 )
                 publikacje_pks = [pub.pk for pub in publikacje]
+                if wyslac_do_pbn:
+                    wstrzymaj_wysylke(publikacje)
 
                 # Zbierz historię publikacji (do JSONa) i publikacje do wysłania do PBN
                 publikacje_historia, publikacje_do_wyslania = (
@@ -258,6 +262,9 @@ class PrzemapujZrodloView(FormView):
                         ),
                     )
 
+        except TrwaWysylkaDoPBN as e:
+            messages.warning(self.request, f"Nie przemapowano źródła: {e}.")
+            return self.form_invalid(form)
         except Exception as e:
             messages.error(
                 self.request,
@@ -321,19 +328,49 @@ class ZrodloInfoView(View):
 class CofnijPrzemapowaView(View):
     """Widok do cofnięcia przemapowania źródła."""
 
-    def post(self, request, pk):
-        # Pobierz przemapowanie
-        przemapowanie = get_object_or_404(PrzemapowaZrodla, pk=pk)
-
-        # Sprawdź czy nie zostało już cofnięte
-        if przemapowanie.jest_cofniete:
+    @staticmethod
+    def _komunikaty_kolejki(request, kolejka):
+        if kolejka.wstrzymane:
             messages.warning(
-                request, "To przemapowanie zostało już wcześniej cofnięte."
+                request,
+                "Wysyłka do PBN jest na tej instancji wstrzymana — publikacji "
+                "wysłanych po przemapowaniu nie dodano ponownie do kolejki.",
             )
-            return redirect("admin:przemapuj_zrodlo_przemapowazrodla_changelist")
+            return
+        messages.info(
+            request,
+            "Ponowna wysyłka do PBN po cofnięciu: dodano do kolejki "
+            f"{kolejka.dodane}, czekało już w kolejce {kolejka.czekajace}, "
+            f"pominięto (kosz lub wyłączona wysyłka) {kolejka.pominiete}.",
+        )
+        if kolejka.inne_uczelnie:
+            lista = ", ".join(
+                f"{skrot}: {ile}"
+                for skrot, ile in sorted(kolejka.inne_uczelnie.items())
+            )
+            messages.warning(
+                request,
+                "Część publikacji wysłano po przemapowaniu także do PBN innych "
+                f"uczelni ({lista}). Kolejka przyjmuje jeden wpis na publikację, "
+                "więc tam trzeba je wysłać ponownie ręcznie.",
+            )
+
+    def post(self, request, pk):
+        get_object_or_404(PrzemapowaZrodla, pk=pk)
 
         try:
             with transaction.atomic():
+                # Blokada wiersza: drugie równoczesne cofnięcie czeka i widzi,
+                # że operacja jest już cofnięta.
+                przemapowanie = PrzemapowaZrodla.objects.select_for_update().get(pk=pk)
+                if przemapowanie.jest_cofniete:
+                    messages.warning(
+                        request, "To przemapowanie zostało już wcześniej cofnięte."
+                    )
+                    return redirect(
+                        "admin:przemapuj_zrodlo_przemapowazrodla_changelist"
+                    )
+
                 # Pobierz IDs publikacji z historii
                 publikacje_ids = [
                     p["id"] for p in przemapowanie.publikacje_historia if p.get("id")
@@ -348,7 +385,7 @@ class CofnijPrzemapowaView(View):
                     .order_by("pk")
                 )
                 do_cofniecia_pks = [pub.pk for pub in do_cofniecia]
-                sprawdz_czy_nie_trwa_wysylka(do_cofniecia)
+                wstrzymaj_wysylke(do_cofniecia)
                 wyslane = wyslane_po_przemapowaniu(przemapowanie, do_cofniecia_pks)
                 with zmiany_rekordow(
                     request.user,
@@ -370,9 +407,7 @@ class CofnijPrzemapowaView(View):
                 # Wysłane do PBN po przemapowaniu — wyślij ponownie, już ze
                 # źródłem po cofnięciu (wpisy widać dopiero po zatwierdzeniu
                 # tej transakcji).
-                dodane, czekajace, pominiete = zakolejkuj_ponownie(
-                    request, do_cofniecia, wyslane
-                )
+                kolejka = zakolejkuj_ponownie(request, do_cofniecia, wyslane)
 
                 if liczba_cofnietych < len(publikacje_ids):
                     messages.warning(
@@ -388,12 +423,7 @@ class CofnijPrzemapowaView(View):
                     )
 
                 if wyslane:
-                    messages.info(
-                        request,
-                        "Ponowna wysyłka do PBN po cofnięciu: dodano do kolejki "
-                        f"{dodane}, czekało już w kolejce {czekajace}, "
-                        f"pominięto (kosz lub wyłączona wysyłka) {pominiete}.",
-                    )
+                    self._komunikaty_kolejki(request, kolejka)
 
         except TrwaWysylkaDoPBN as e:
             messages.warning(request, f"Nie cofnięto przemapowania: {e}.")

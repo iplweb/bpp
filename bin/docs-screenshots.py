@@ -560,7 +560,7 @@ def moj_profil_autora(page: Page, base: str, out: Path) -> None:
                 "sel": "[data-kadrowanie-zoom]",
                 "arrow": "right",
                 "label": "2. ustaw powiększenie",
-                "dy": -40,
+                "dy": -75,
             },
         ],
     )
