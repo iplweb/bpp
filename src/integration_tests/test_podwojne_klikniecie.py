@@ -169,7 +169,9 @@ def test_admin_zmiana_hasla(admin_page: Page, channels_live_server):
 
 def test_admin_toz_jedna_kopia(admin_page: Page, channels_live_server, wydawca):
     """„Toż” buduje przy każdym kliknięciu nowy formularz i woła form.submit()."""
-    rekord = baker.make(Wydawnictwo_Zwarte, tytul_oryginalny="Toż", wydawca=wydawca)
+    rekord = baker.make(
+        Wydawnictwo_Zwarte, rok=2024, tytul_oryginalny="Toż", wydawca=wydawca
+    )
     url = reverse("admin:bpp_wydawnictwo_zwarte_change", args=[rekord.pk])
     admin_page.goto(channels_live_server.url + url)
     wait_for_page_load(admin_page)

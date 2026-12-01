@@ -86,17 +86,17 @@
              data-dropdown data-auto-focus="true">
             <ul class="menu vertical" style="margin-bottom:0;">
                 <li>
-                    <a href="{{ multiseek_export_csv_url }}{% if print_removed %}?print-removed=1{% endif %}">
+                    <a data-pobieranie href="{{ multiseek_export_csv_url }}{% if print_removed %}?print-removed=1{% endif %}">
                         <i class="fi-download"></i> CSV
                     </a>
                 </li>
                 <li>
-                    <a href="{{ multiseek_export_xlsx_url }}{% if print_removed %}?print-removed=1{% endif %}">
+                    <a data-pobieranie href="{{ multiseek_export_xlsx_url }}{% if print_removed %}?print-removed=1{% endif %}">
                         <i class="fi-download"></i> XLS: dane
                     </a>
                 </li>
                 <li>
-                    <a href="{{ multiseek_export_xlsx_url }}?wariant=opis{% if print_removed %}&print-removed=1{% endif %}">
+                    <a data-pobieranie href="{{ multiseek_export_xlsx_url }}?wariant=opis{% if print_removed %}&print-removed=1{% endif %}">
                         <i class="fi-download"></i> XLS: opis bibliograficzny
                     </a>
                 </li>
@@ -104,25 +104,25 @@
                 {# BibTeX-view: .bib zamiast HTML/DOCX (D3). #}
                 {% if report_type == "bibtex" %}
                 <li>
-                    <a href="{{ multiseek_export_bib_url }}{% if print_removed %}?print-removed=1{% endif %}">
+                    <a data-pobieranie href="{{ multiseek_export_bib_url }}{% if print_removed %}?print-removed=1{% endif %}">
                         <i class="fi-download"></i> BibTeX (.bib)
                     </a>
                 </li>
                 {% else %}
                 <li>
-                    <a href="{{ multiseek_export_html_url }}{% if print_removed %}?print-removed=1{% endif %}">
+                    <a data-pobieranie href="{{ multiseek_export_html_url }}{% if print_removed %}?print-removed=1{% endif %}">
                         <i class="fi-download"></i> HTML
                     </a>
                 </li>
                 {# FD#444: kartka A4 pionowo albo poziomo — orientację #}
                 {# dopisuje do pliku nowe_raporty.docx_export. #}
                 <li>
-                    <a href="{{ multiseek_export_docx_url }}?orientacja=portrait{% if print_removed %}&print-removed=1{% endif %}">
+                    <a data-pobieranie href="{{ multiseek_export_docx_url }}?orientacja=portrait{% if print_removed %}&print-removed=1{% endif %}">
                         <i class="fi-download"></i> MS Word (portret)
                     </a>
                 </li>
                 <li>
-                    <a href="{{ multiseek_export_docx_url }}?orientacja=landscape{% if print_removed %}&print-removed=1{% endif %}">
+                    <a data-pobieranie href="{{ multiseek_export_docx_url }}?orientacja=landscape{% if print_removed %}&print-removed=1{% endif %}">
                         <i class="fi-download"></i> MS Word (pejzaż)
                     </a>
                 </li>

@@ -15,7 +15,7 @@ from django.urls import reverse
 from model_bakery import baker
 from playwright.sync_api import Page, expect
 
-from bpp.models import Wydawnictwo_Zwarte
+from bpp.models import Autor, Wydawnictwo_Zwarte
 from django_bpp.playwright_util import wait_for_page_load
 from integration_tests.test_podwojne_klikniecie import (
     _kliknij,
@@ -58,6 +58,10 @@ class _Posrednik(BaseHTTPRequestHandler):
         s = self.server
         tresc = self.rfile.read(int(self.headers.get("Content-Length") or 0))
         awaria = s.awaria if self.command == "POST" else None
+        if self.command == "GET" and s.awaria_get and s.awaria_get[0] in self.path:
+            awaria = s.awaria_get[1]
+        if self.command == "GET" and "/export/" in self.path:
+            time.sleep(s.opoznienie_get)
         if self.command == "POST":
             s.posty.append((self.path, tresc))
             time.sleep(s.opoznienie)
@@ -113,6 +117,8 @@ def serwer(channels_live_server):
     httpd.daemon_threads = True
     httpd.cel = (cel.hostname, cel.port)
     httpd.awaria = None
+    httpd.awaria_get = None  # (fragment adresu, awaria)
+    httpd.opoznienie_get = 0
     httpd.opoznienie = 0
     httpd.csp_wymuszane = False
     httpd.posty = []
@@ -128,7 +134,7 @@ def serwer(channels_live_server):
 def lista(admin_page: Page, serwer, uczelnia):
     """Lista z dwoma rekordami, zaznaczony jeden, wybrany eksport XLSX."""
     for tytul in ("Pierwszy", "Drugi"):
-        baker.make(Wydawnictwo_Zwarte, tytul_oryginalny=tytul)
+        baker.make(Wydawnictwo_Zwarte, rok=2024, tytul_oryginalny=tytul)
     admin_page.goto(serwer.url + reverse(LISTA))
     wait_for_page_load(admin_page)
     admin_page.locator("input.action-select").first.check()
@@ -221,7 +227,7 @@ def test_brak_wyboru_komunikat_admina_nie_przepada(lista: Page, przycisk, serwer
 def test_formularz_eksportu_bledy_walidacji_widoczne(
     admin_page: Page, serwer, uczelnia
 ):
-    baker.make(Wydawnictwo_Zwarte, tytul_oryginalny="Do eksportu")
+    baker.make(Wydawnictwo_Zwarte, rok=2024, tytul_oryginalny="Do eksportu")
     url = reverse("admin:bpp_wydawnictwo_zwarte_export")
     admin_page.goto(serwer.url + url)
     wait_for_page_load(admin_page)
@@ -294,11 +300,16 @@ def test_nazwa_pliku(admin_page: Page, serwer, uczelnia, naglowek, nazwa):
 
 
 def test_akcja_bez_oznaczenia_wysylana_zwyczajnie(lista: Page, przycisk, serwer):
+    """Zwykła akcja: blokada do zmiany strony, żadnych dodatków."""
     zadania = _licz_zadania(lista, reverse(LISTA))
     lista.select_option("select[name=action]", "delete_selected")
-    _kliknij(przycisk)
+    serwer.opoznienie = 1
+    # Z poziomu strony: Playwright czekałby z klikiem na koniec nawigacji.
+    przycisk.evaluate("b => [0, 300].forEach(ms => setTimeout(() => b.click(), ms))")
     expect(lista.locator("input[name=post]")).not_to_have_count(0)
+    assert len(zadania) == 1
     assert "x-bpp-pobieranie" not in zadania[0].headers
+    assert b"bpp_" not in serwer.posty[0][1]
 
 
 def test_opuszczenie_strony_przerywa_bez_komunikatu(lista: Page, przycisk, serwer):
@@ -316,7 +327,7 @@ def test_opuszczenie_strony_przerywa_bez_komunikatu(lista: Page, przycisk, serwe
 
 def test_pobieranie_przy_wymuszonej_polityce_csp(admin_page: Page, serwer, uczelnia):
     serwer.csp_wymuszane = True
-    baker.make(Wydawnictwo_Zwarte, tytul_oryginalny="Do eksportu")
+    baker.make(Wydawnictwo_Zwarte, rok=2024, tytul_oryginalny="Do eksportu")
     odp = admin_page.goto(serwer.url + reverse(LISTA))
     assert "connect-src" in odp.headers["content-security-policy"]
     wait_for_page_load(admin_page)
@@ -325,3 +336,128 @@ def test_pobieranie_przy_wymuszonej_polityce_csp(admin_page: Page, serwer, uczel
     with admin_page.expect_download() as pobranie:
         _kliknij(admin_page.locator("button[name=index]"))
     assert pobranie.value.suggested_filename == "export.xlsx"
+
+
+# --- linki i formularze GET ----------------------------------------------
+
+
+@pytest.fixture
+def eksport(admin_page: Page, serwer, uczelnia):
+    """Lista autorów z filtrem; „Eksport” daje tu plik od razu."""
+    baker.make(Autor, nazwisko="Kowalski", imiona="Jan")
+    baker.make(Autor, nazwisko="Inny", imiona="Adam")
+    admin_page.goto(serwer.url + reverse("admin:bpp_autor_changelist") + "?q=Kowalski")
+    wait_for_page_load(admin_page)
+    admin_page.evaluate("window.bppTaSama = true")
+    admin_page.gety = _licz_zadania(admin_page, "/autor/export/", "GET")
+    return admin_page.locator("a.export_link")
+
+
+def test_link_eksport_plik_od_razu(eksport, admin_page: Page, serwer):
+    napis = eksport.inner_text()
+    serwer.opoznienie_get = 1
+    with admin_page.expect_download() as pobranie:
+        _kliknij(eksport)
+        expect(eksport).to_have_text("Przygotowuję…")
+        _kliknij(eksport)
+    assert pobranie.value.suggested_filename.endswith(".xlsx")
+    expect(eksport).to_have_text(napis)
+    expect(eksport).not_to_have_attribute("aria-disabled", "true")
+    assert admin_page.evaluate("window.bppTaSama") is True
+    expect(admin_page.locator(KOMUNIKAT)).to_have_count(0)
+    # Jedno żądanie, z filtrem z listy i bez dopisków w adresie.
+    assert [urlsplit(r.url).query for r in admin_page.gety] == ["q=Kowalski"]
+
+
+@pytest.mark.parametrize("awaria", ["przed", "polowa", 500])
+def test_link_eksport_blad_i_ponowienie(eksport, admin_page: Page, serwer, awaria):
+    serwer.awaria_get = ("/autor/export/", awaria)
+    _kliknij(eksport)
+    komunikat = admin_page.locator(KOMUNIKAT)
+    expect(komunikat).to_contain_text("Błąd, pliku nie pobrano", timeout=10000)
+    expect(komunikat).to_be_in_viewport()
+    assert admin_page.evaluate("window.bppTaSama") is True
+    serwer.awaria_get = None
+    with admin_page.expect_download():
+        _kliknij(eksport)
+    expect(komunikat).to_have_count(0)
+    assert len(admin_page.gety) == 2
+
+
+def test_link_eksport_wygasla_sesja(eksport, admin_page: Page):
+    Session.objects.all().delete()
+    _kliknij(eksport)
+    expect(admin_page.locator(KOMUNIKAT)).to_contain_text("zaloguj się ponownie")
+    assert admin_page.evaluate("window.bppTaSama") is True
+
+
+def test_link_eksport_do_strony_wyboru_formatu(lista: Page, serwer):
+    link = lista.locator("a.export_link")
+    expect(link).not_to_have_attribute("data-pobieranie", "")
+    _kliknij(link)
+    expect(lista.locator("#export_form")).to_be_visible()
+
+
+def test_link_eksport_ctrl_klik_zwyczajnie(eksport, admin_page: Page):
+    zwykle = eksport.evaluate(
+        """link => {
+            const wyniki = [];
+            // Na końcu bąbelkowania: czy ktoś przejął kliknięcie. Sama nawigacja
+            // zatrzymana, żeby test nie otwierał kart.
+            window.addEventListener("click", e => {
+                wyniki.push(e.defaultPrevented);
+                e.preventDefault();
+            });
+            for (const opcje of [{ctrlKey: true}, {metaKey: true},
+                                 {shiftKey: true}, {button: 1}, {}]) {
+                link.dispatchEvent(new MouseEvent("click", {
+                    bubbles: true, cancelable: true, ...opcje}));
+            }
+            return wyniki;
+        }"""
+    )
+    assert zwykle == [False, False, False, False, True]
+
+
+def test_link_bez_js_daje_plik(admin_client, uczelnia):
+    res = admin_client.get(reverse("admin:bpp_autor_export"))
+    assert res["Content-Disposition"].startswith("attachment")
+
+
+def test_formularz_get_raport_zerowy(admin_page: Page, serwer, uczelnia):
+    admin_page.goto(
+        serwer.url + reverse("raport_slotow:raport-slotow-zerowy-parametry")
+    )
+    wait_for_page_load(admin_page)
+    admin_page.evaluate("window.bppTaSama = true")
+    url = admin_page.url
+    gety = _licz_zadania(admin_page, "raport-slotow-zerowy/pokaz/", "GET")
+    admin_page.locator("[name=_export][value=xlsx]").check(force=True)
+    przycisk = admin_page.locator("form[data-pobieranie] [type=submit]").first
+    with admin_page.expect_download() as pobranie:
+        _kliknij(przycisk)
+        _kliknij(przycisk)
+    assert pobranie.value.suggested_filename.endswith(".xlsx")
+    assert admin_page.evaluate("window.bppTaSama") is True
+    assert admin_page.url == url
+    assert len(gety) == 1
+    assert "bpp_" not in gety[0].url
+
+    expect(przycisk).not_to_have_attribute("aria-disabled", "true")
+    # Format HTML: zwykłe przejście.
+    admin_page.locator("[name=_export][value=html]").check(force=True)
+    _kliknij(przycisk)
+    admin_page.wait_for_url("**/pokaz/**")
+
+
+def test_komunikat_linku_ze_zwinietego_menu(admin_page: Page, serwer, uczelnia):
+    admin_page.goto(serwer.url + reverse("admin:index"))
+    wait_for_page_load(admin_page)
+    serwer.awaria_get = (PLIK, 500)
+    admin_page.evaluate(
+        f"""() => document.body.insertAdjacentHTML("afterbegin",
+            '<div style="display:none">' +
+            '<a id="ukryty" data-pobieranie href="{PLIK}">Plik</a></div>')"""
+    )
+    _kliknij(admin_page.locator("#ukryty"))
+    expect(admin_page.locator(KOMUNIKAT)).to_be_in_viewport()

@@ -9,13 +9,10 @@
  * - formularze obsługiwane przez htmx/AJAX (preventDefault): htmx niżej,
  *   pozostałe pilnują się same.
  *
- * Eksporty (data-pobieranie, akcje list z data-akcje-plik) skrypt wysyła sam
+ * Eksporty (data-pobieranie na formularzu, przycisku albo linku — także GET —
+ * i akcje list z data-akcje-plik) skrypt wysyła sam
  * i sam zapisuje plik — strona zostaje także wtedy, gdy serwer zawiedzie
  * (django_bpp/pobieranie.py).
- *
- * Pozostałe akcje na listach i formularze z data-odpowiedz-plik idą zwyczajnie;
- * gdyby jednak odpowiedzią był plik, serwer daje znać ciasteczkiem
- * (django_bpp/odpowiedz_plik.py).
  *
  * Link zmieniający dane (GET): atrybut data-jedno-klikniecie.
  *
@@ -31,20 +28,13 @@
     // Gdyby strona jednak nie odeszła (np. zerwane połączenie, przerwane
     // ładowanie), formularz sam wraca do użytku.
     var ODBLOKUJ_PO_MS = 60000;
-    // Odpowiedź-plik: nginx czeka na aplikację 300 s (proxy_read_timeout) —
-    // wcześniej serwer może jeszcze legalnie liczyć.
-    var CZEKAJ_NA_SERWER_MS = 330000;
-    var ODBLOKUJ_KROTKO_MS = 3000; // gdy sygnału z serwera nie będzie
-    var SPRAWDZAJ_CO_MS = 200;
-    var POLE_TOKENU = "bpp_odpowiedz";
-    var PREFIKS_CIASTECZKA = "bpp_odp_";
-    var BRAK_ODPOWIEDZI = "Nie dostaliśmy odpowiedzi serwera. Sprawdź, czy plik " +
-        "się pobrał; jeśli nie, spróbuj ponownie.";
     var BLAD = "Błąd, pliku nie pobrano. Spróbuj ponownie.";
     var BLAD_DOSTEPU = "Błąd, pliku nie pobrano. Brak dostępu — jeśli sesja " +
         "wygasła, zaloguj się ponownie (np. w nowej karcie) i spróbuj jeszcze raz.";
     var NAGLOWEK_POBIERANIA = "X-BPP-Pobieranie";
-    // formularz → {odcisk, cofnij}; odcisk tylko dla wysłanych ze skryptu.
+    // Firefox i Safari przerywają żądanie, zanim strona faktycznie odejdzie.
+    var CZEKAJ_NA_ODEJSCIE_MS = 3000;
+    // formularz lub link → {odcisk, cofnij}; odcisk tylko dla wysłanych ze skryptu.
     var zablokowane = new Map();
     var zablokowaneLinki = new Map(); // link → timer
     var klikZModyfikatorem = null;
@@ -57,7 +47,7 @@
         // getAttribute, bo pole o nazwie np. „target” przesłania form.target.
         var metoda = (przycisk && przycisk.getAttribute("formmethod")) ||
             form.getAttribute("method") || "";
-        if (metoda.toLowerCase() !== "post") {
+        if (metoda.toLowerCase() !== "post" && !pobieranie(form, przycisk)) {
             return false;
         }
         var cel = (przycisk && przycisk.getAttribute("formtarget")) ||
@@ -72,20 +62,14 @@
         return !bezBlokady(form) && !bezBlokady(przycisk);
     }
 
-    function mozliwyPlik(form, przycisk) {
-        if (form.hasAttribute("data-odpowiedz-plik") ||
-            form.hasAttribute("data-pobieranie")) {
-            return true;
-        }
-        return form.getAttribute("id") === "grp-changelist-form" &&
-            !(przycisk && przycisk.name === "_save");
-    }
-
-    // Czy odpowiedzią (o ile się uda) na pewno jest plik: formularz eksportu,
+    // Czy odpowiedzią (o ile się uda) na pewno jest plik: przycisk lub formularz,
     // raport w formacie innym niż HTML (data-pobieranie="pole formatu") albo
     // akcja listy oznaczona na serwerze (zwraca_plik).
     function pobieranie(form, przycisk) {
         var dane = new FormData(form);
+        if (przycisk && przycisk.hasAttribute("data-pobieranie")) {
+            return true;
+        }
         if (form.hasAttribute("data-pobieranie")) {
             var pole = form.getAttribute("data-pobieranie");
             return !pole || dane.get(pole) !== "html";
@@ -162,21 +146,6 @@
         };
     }
 
-    function losowyToken() {
-        var bajty = window.crypto.getRandomValues(new Uint8Array(16));
-        return Array.from(bajty, function (b) {
-            return b.toString(16).padStart(2, "0");
-        }).join("");
-    }
-
-    function ciasteczko(nazwa) {
-        var poczatek = nazwa + "=";
-        var znalezione = document.cookie.split("; ").find(function (c) {
-            return c.indexOf(poczatek) === 0;
-        });
-        return znalezione ? znalezione.slice(poczatek.length) : null;
-    }
-
     function stanPrzygotowywania(przycisk) {
         var napis = "Przygotowuję…";
         if (przycisk.tagName === "INPUT") {
@@ -191,14 +160,18 @@
         };
     }
 
+    var komunikaty = new WeakMap(); // formularz/link → pokazany komunikat
+
     function usunKomunikat(form) {
-        form.querySelectorAll("[data-blokada-komunikat]").forEach(function (k) {
-            k.remove();
-        });
+        var ramka = komunikaty.get(form);
+        if (ramka) {
+            ramka.remove();
+        }
     }
 
     function pokazKomunikat(form, przycisk, tekst) {
         var ramka = document.createElement("div");
+        komunikaty.set(form, ramka);
         ramka.setAttribute("data-blokada-komunikat", "");
         ramka.setAttribute("role", "status");
         ramka.setAttribute("aria-live", "polite");
@@ -219,53 +192,13 @@
         } else {
             form.append(ramka);
         }
+        if (ramka.getClientRects().length === 0) {
+            // Link w menu, które zdążyło się zwinąć.
+            ramka.style.cssText += ";position:fixed;left:16px;bottom:16px;z-index:10000";
+            document.body.append(ramka);
+        }
         // Czytnik ekranu ogłasza zmianę w regionie, który już jest na stronie.
         window.setTimeout(function () { tresc.textContent = tekst; }, 50);
-    }
-
-    // Czekanie na ciasteczko z odpowiedzi. Zwraca funkcję przerywającą.
-    function czekajNaSerwer(form, przycisk) {
-        if (!navigator.cookieEnabled) {
-            return odliczaj(form, ODBLOKUJ_KROTKO_MS);
-        }
-        var token = losowyToken();
-        var nazwa = PREFIKS_CIASTECZKA + token;
-        var pole = document.createElement("input");
-        pole.type = "hidden";
-        pole.name = POLE_TOKENU;
-        pole.value = token;
-        form.append(pole);
-
-        var limit = window.setTimeout(function () {
-            odblokuj(form);
-            pokazKomunikat(form, przycisk, BRAK_ODPOWIEDZI);
-        }, CZEKAJ_NA_SERWER_MS);
-
-        var sprawdzanie = window.setInterval(function () {
-            var wynik = ciasteczko(nazwa);
-            if (wynik === null) {
-                return;
-            }
-            window.clearInterval(sprawdzanie);
-            document.cookie = nazwa + "=; path=/; max-age=0; SameSite=Lax";
-            odblokuj(form);
-            if (wynik === "blad") {
-                pokazKomunikat(form, przycisk, BLAD);
-            }
-        }, SPRAWDZAJ_CO_MS);
-
-        function przerwij() {
-            window.clearInterval(sprawdzanie);
-            window.clearTimeout(limit);
-        }
-        // Strona odchodzi: nie ma na co czekać ani czego ogłaszać.
-        window.addEventListener("pagehide", przerwij);
-        // Pole musi dojść do serwera tylko w tym wysłaniu.
-        window.setTimeout(function () { pole.remove(); }, 10);
-        return function () {
-            przerwij();
-            window.removeEventListener("pagehide", przerwij);
-        };
     }
 
     function nazwaPliku(odpowiedz) {
@@ -299,17 +232,32 @@
         window.setTimeout(function () { URL.revokeObjectURL(adres); }, 60000);
     }
 
-    function trescZadania(form, przycisk) {
+    function zadanieFormularza(form, przycisk) {
         var dane = new FormData(form);
         if (przycisk && przycisk.name) {
             dane.append(przycisk.name, przycisk.value);
         }
+        var adres = new URL(
+            (przycisk && przycisk.getAttribute("formaction")) ||
+                form.getAttribute("action") || window.location.href,
+            document.baseURI
+        );
+        if ((form.getAttribute("method") || "").toLowerCase() !== "post") {
+            adres.search = new URLSearchParams(dane);
+            return { adres: adres, opcje: { method: "GET" } };
+        }
         var multipart = form.getAttribute("enctype") === "multipart/form-data";
-        return multipart ? dane : new URLSearchParams(dane);
+        return {
+            adres: adres,
+            opcje: {
+                method: "POST",
+                body: multipart ? dane : new URLSearchParams(dane)
+            }
+        };
     }
 
-    // Wysyła formularz i zapisuje plik. Wołać przed zmianą napisu na przycisku.
-    function pobierz(form, przycisk) {
+    // Wysyła żądanie i zapisuje plik; ``form`` to formularz albo link.
+    function pobierz(form, przycisk, zadanie) {
         var stan = zablokowane.get(form);
         var sterowanie = new AbortController();
         var opuszczona = false;
@@ -321,10 +269,6 @@
             opuszczona = true;
             sterowanie.abort();
         }
-        // Limit tylko na początek odpowiedzi; duży plik może się pobierać dłużej.
-        var limit = window.setTimeout(function () {
-            sterowanie.abort();
-        }, CZEKAJ_NA_SERWER_MS);
         window.addEventListener("beforeunload", zapamietajOdejscie);
         window.addEventListener("pagehide", opusc);
 
@@ -340,7 +284,6 @@
         }
 
         function obsluz(odpowiedz) {
-            window.clearTimeout(limit);
             var typ = odpowiedz.headers.get("Content-Type") || "";
             if (odpowiedz.status >= 400) {
                 koniec(odpowiedz.status === 401 || odpowiedz.status === 403
@@ -370,40 +313,29 @@
                     throw new TypeError("Niepełny plik: " + blob.size + "/" + rozmiar);
                 }
                 zapiszPlik(blob, nazwaPliku(odpowiedz));
-                koniec(null);
+                // Szybki eksport kończy się przed drugim kliknięciem z dwóch.
+                window.setTimeout(function () { koniec(null); }, 1000);
             });
         }
 
-        var adres = (przycisk && przycisk.getAttribute("formaction")) ||
-            form.getAttribute("action") || window.location.href;
-        fetch(new URL(adres, document.baseURI), {
-            method: "POST",
-            body: trescZadania(form, przycisk),
+        fetch(zadanie.adres, Object.assign({
             headers: { [NAGLOWEK_POBIERANIA]: "1" },
             signal: sterowanie.signal
-        }).then(obsluz).catch(function (blad) {
-            // Firefox i Safari przerywają żądanie na początku przejścia na inną
-            // stronę, przed pagehide — wtedy to nie błąd, o którym warto mówić.
+        }, zadanie.opcje)).then(obsluz).catch(function (blad) {
+            // Przerwane przez przejście na inną stronę to nie błąd do zgłaszania.
             window.setTimeout(function () {
                 if (!opuszczona) {
                     console.error("Pobieranie pliku nie powiodło się", blad);
                     koniec(BLAD);
                 }
-            }, odchodzi ? ODBLOKUJ_KROTKO_MS : 0);
+            }, odchodzi ? CZEKAJ_NA_ODEJSCIE_MS : 0);
         }).finally(function () {
-            window.clearTimeout(limit);
             window.removeEventListener("beforeunload", zapamietajOdejscie);
         });
     }
 
-    function odliczaj(form, ms) {
-        var limit = window.setTimeout(function () { odblokuj(form); }, ms);
-        return function () { window.clearTimeout(limit); };
-    }
-
     function zablokuj(form, przycisk, odcisk, skryptem) {
         var cofnij = [];
-        var plik = skryptem || mozliwyPlik(form, przycisk);
         odblokuj(form);
         usunKomunikat(form);
         zablokowane.set(form, {
@@ -431,7 +363,7 @@
                     b.removeAttribute("aria-disabled");
                 });
             });
-            if (przycisk && plik) {
+            if (przycisk && skryptem) {
                 cofnij.push(stanPrzygotowywania(przycisk));
             // Kręciołek ma style w admin/submit_line.html — tylko tam.
             } else if (przycisk && przycisk.tagName === "INPUT" &&
@@ -444,16 +376,18 @@
         if (skryptem) {
             return; // koniec blokady wyznacza pobierz()
         }
-        cofnij.push(
-            plik ? czekajNaSerwer(form, przycisk) : odliczaj(form, ODBLOKUJ_PO_MS)
-        );
+        var limit = window.setTimeout(function () {
+            odblokuj(form);
+        }, ODBLOKUJ_PO_MS);
+        cofnij.push(function () { window.clearTimeout(limit); });
     }
 
     function wyslij(form, przycisk, odcisk, zatrzymajZwykle) {
         if (pobieranie(form, przycisk)) {
             zatrzymajZwykle();
+            var zadanie = zadanieFormularza(form, przycisk);
             zablokuj(form, przycisk, odcisk, true);
-            pobierz(form, przycisk);
+            pobierz(form, przycisk, zadanie);
         } else {
             zablokuj(form, przycisk, odcisk, false);
         }
@@ -515,11 +449,31 @@
         wyslijNatywnie.call(this);
     };
 
+    function zwyklyKlik(e) {
+        return e.button === 0 &&
+            !(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey);
+    }
+
+    // Linki do pliku generowanego na serwerze. Ctrl/środkowy klik i „otwórz
+    // w nowej karcie” działają zwyczajnie.
+    window.addEventListener("click", function (e) {
+        var link = e.target instanceof Element &&
+            e.target.closest("a[data-pobieranie]");
+        if (!link || !zwyklyKlik(e) || e.defaultPrevented ||
+            (link.target && link.target !== "_self")) {
+            return;
+        }
+        e.preventDefault();
+        zablokuj(link, link, null, true);
+        pobierz(link, link, { adres: link.href, opcje: { method: "GET" } });
+    });
+
     // Linki wykonujące operację (GET). Przechwytywanie zatrzymuje drugie
     // kliknięcie przed „confirm”, bąbelkowanie włącza blokadę po nim.
     window.addEventListener("click", function (e) {
-        if (e.target instanceof Element &&
-            zablokowaneLinki.has(e.target.closest("a"))) {
+        var link = e.target instanceof Element && e.target.closest("a");
+        if (link && (zablokowaneLinki.has(link) ||
+            (zablokowane.has(link) && zwyklyKlik(e)))) {
             e.preventDefault();
             e.stopImmediatePropagation();
         }
@@ -528,8 +482,7 @@
     window.addEventListener("click", function (e) {
         var link = e.target instanceof Element &&
             e.target.closest("a[data-jedno-klikniecie]");
-        if (!link || e.defaultPrevented || e.button !== 0 ||
-            e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) {
+        if (!link || e.defaultPrevented || !zwyklyKlik(e)) {
             return;
         }
         link.setAttribute("aria-disabled", "true");

@@ -49,7 +49,7 @@
                             <td class="text-right">{{ w.liczba_autorow }}</td>
                             <td class="text-right">{{ w.punkty|floatformat:0|intcomma }}</td>
                             <td>
-                                <a class="button tiny margin-0" href="{% url 'ewaluacja_metryki:metryki_wydzialu' w.wydzial.pk %}">
+                                <a data-pobieranie class="button tiny margin-0" href="{% url 'ewaluacja_metryki:metryki_wydzialu' w.wydzial.pk %}">
                                     <span class="fi-download"></span> PDF
                                 </a>
                                 <a class="button tiny secondary margin-0" href="{% url 'ewaluacja_metryki:metryki_wydzialu' w.wydzial.pk %}?format=html">

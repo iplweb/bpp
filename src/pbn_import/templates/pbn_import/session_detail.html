@@ -198,7 +198,7 @@ document.addEventListener('click', function(e) {
                     Log tekstowy (błędy i ostrzeżenia)
                 </h2>
                 <p>
-                    <a href="{% url 'pbn_import:log_download' session.id %}"
+                    <a data-pobieranie href="{% url 'pbn_import:log_download' session.id %}"
                        class="button primary">
                         <span class="fi-download" aria-hidden="true"></span>
                         Pobierz log (.txt)

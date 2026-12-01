@@ -142,7 +142,7 @@
                             <span class="fi-x"></span> Wyczyść filtry
                         </a>
                         {% if not autor_only_mode %}
-                        <a href="{% url 'ewaluacja_metryki:export_lista_xlsx' %}?{{ request.GET.urlencode }}" class="button warning ewaluacja-metryki__filter-btn">
+                        <a data-pobieranie href="{% url 'ewaluacja_metryki:export_lista_xlsx' %}?{{ request.GET.urlencode }}" class="button warning ewaluacja-metryki__filter-btn">
                             <span class="fi-download"></span> Pobierz XLSX
                         </a>
                         <a href="{% url 'ewaluacja_metryki:statystyki' %}" class="button success">

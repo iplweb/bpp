@@ -74,6 +74,10 @@ class EksportDanychMixin(PerRequestChangelistInstanceMixin, ExportMixin):
 
     max_allowed_export_items = None
 
+    #: Link „Eksport” daje plik od razu (bez strony wyboru formatu), więc
+    #: pobiera go skrypt blokada-wysylania.js.
+    eksport_daje_plik = True
+
     def has_export_permission(self, request):
         try:
             cl = self.get_changelist_instance(request)

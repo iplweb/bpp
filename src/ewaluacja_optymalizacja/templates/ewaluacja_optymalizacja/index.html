@@ -140,11 +140,11 @@
             </span>
             {% endif %}
             {% if optimization_runs %}
-            <a href="{% url 'ewaluacja_optymalizacja:export-sedn-report-1' %}"
+            <a data-pobieranie href="{% url 'ewaluacja_optymalizacja:export-sedn-report-1' %}"
                class="button secondary">
                 <span class="fi-page-export"></span> Raport SEDN #1
             </a>
-            <a href="{% url 'ewaluacja_optymalizacja:export-sedn-report-2' %}"
+            <a data-pobieranie href="{% url 'ewaluacja_optymalizacja:export-sedn-report-2' %}"
                class="button secondary">
                 <span class="fi-page-export"></span> Raport SEDN #2
             </a>
