@@ -34,3 +34,5 @@ do kroku „Dopasowanie autorów”; ręczne decyzje redaktora zostają.
 Gdy po połączeniu list autorów zostaje bez pary dokładnie jeden autor ze
 źródła i dokładnie jedna osoba z PBN (np. CrossRef podał samo imię),
 importer pokazuje przy autorze dane tej osoby z przyciskiem „Użyj”.
+Krok „Sprawdź w PBN” pokazuje wyniki wyszukiwania tylko wtedy, gdy odpowiednik
+nie jest jeszcze wybrany; po „Wyczyść wybór” można poszukać innego.

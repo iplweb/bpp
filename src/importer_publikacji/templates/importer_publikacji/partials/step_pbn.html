@@ -28,11 +28,15 @@
                     <span class="fi-x"></span> Wyczyść wybór
                 </button>
             </form>
+            <br>
+            <small>Żeby poszukać innego odpowiednika, kliknij „Wyczyść wybór”.</small>
         </div>
     {% endif %}
 
     {% include "importer_publikacji/partials/_odpowiednik_pbn_zajety.html" %}
 
+    {# Odpowiednik jest — wyszukiwanie dopiero po „Wyczyść wybór” #}
+    {% if not selected %}
     {# --- Operator niezalogowany do PBN --------------------------------- #}
     {% if not logged_in %}
         <div class="callout warning">
@@ -110,6 +114,7 @@
         {% else %}
             <p><em>Brak wyników po stronie WWW (lokalny cache PBN).</em></p>
         {% endif %}
+    {% endif %}
     {% endif %}
 
     {# --- Nawigacja ----------------------------------------------------- #}

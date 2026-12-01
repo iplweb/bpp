@@ -619,8 +619,8 @@ def _pbn_context(request, session, *, do_search=True):
     """Zbuduj kontekst kroku „Sprawdź w PBN".
 
     Dla źródeł NIE-PBN sprawdza czy operator jest zalogowany do PBN i — jeśli
-    tak — wyszukuje odpowiednik po DOI / tytule / stronie WWW. Zawsze pokazuje
-    aktualnie wybrany odpowiednik (jeśli jest), niezależnie od wyszukiwania.
+    tak — wyszukuje odpowiednik po DOI / tytule / stronie WWW. Gdy odpowiednik
+    jest już wybrany, pokazuje tylko jego i nie odpytuje PBN.
     """
     from urllib.parse import quote
 
@@ -636,7 +636,7 @@ def _pbn_context(request, session, *, do_search=True):
     selected_pbn_url = _pbn_url(session.uczelnia, selected.pk) if selected else None
 
     search = None
-    if do_search and logged_in:
+    if do_search and logged_in and selected is None:
         search = _search_pbn_equivalents(session, request.user)
         # needs_auth w trakcie wyszukiwania = token nieważny po stronie PBN
         if search.get("needs_auth"):
