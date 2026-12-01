@@ -357,7 +357,9 @@ def test_wymagaj_logowania_false(webtest_app, uczelnia):
 
 
 @pytest.mark.django_db
-def test_konfigurowalne_platnosci_artykul(webtest_app, uczelnia):
+def test_konfigurowalne_platnosci_artykul(
+    webtest_app, uczelnia, typy_odpowiedzialnosci
+):
     """Sprawdź że opłaty są konfigurowalne per typ."""
     uczelnia.wymagaj_oplatach_artykul = False
     uczelnia.save()
