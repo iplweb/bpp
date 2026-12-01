@@ -67,16 +67,6 @@
             </div>
         {% endif %}
 
-        {% if search.duplikaty %}
-            <div class="callout warning">
-                <span class="fi-alert"></span>
-                W PBN jest <strong>{{ search.duplikaty }}</strong> rekordów, które
-                wyglądają na tę samą pracę (ten sam DOI albo tytuł i rok), z różnymi
-                PBN UID. To prawdopodobnie <strong>duplikat w PBN</strong> —
-                porównaj je, zanim wybierzesz odpowiednik.
-            </div>
-        {% endif %}
-
         {% if search.total_unique == 1 %}
             <div class="callout primary">
                 <span class="fi-info"></span>
@@ -92,39 +82,28 @@
             </div>
         {% endif %}
 
-        {# --- Oś: DOI --- #}
-        <h5><span class="fi-page"></span> Po DOI</h5>
-        {% if search.by_doi %}
-            {% include "importer_publikacji/partials/_pbn_result_list.html" with results=search.by_doi %}
-        {% else %}
-            <p><em>Brak wyników po DOI.</em></p>
-        {% endif %}
-
-        {# --- Oś: tytuł --- #}
-        <h5><span class="fi-page"></span> Po tytule</h5>
-        {% if search.by_title %}
-            {% include "importer_publikacji/partials/_pbn_result_list.html" with results=search.by_title %}
-        {% else %}
-            <p><em>Brak wyników po tytule.</em></p>
-        {% endif %}
-
-        {# --- Oś: ISBN (FD#512) — tylko gdy praca ma ISBN --- #}
-        {% if session.normalized_data.isbn or session.normalized_data.e_isbn %}
-            <h5><span class="fi-book"></span> Po ISBN</h5>
-            {% if search.by_isbn %}
-                {% include "importer_publikacji/partials/_pbn_result_list.html" with results=search.by_isbn %}
-            {% else %}
-                <p><em>Brak wyników po ISBN.</em></p>
+        {# Każdy rekord raz; duplikaty wcięte pod rekordem głównym #}
+        {% for grupa in search.grupy %}
+            {% include "importer_publikacji/partials/_pbn_result.html" with r=grupa.glowny %}
+            {% if grupa.duplikaty %}
+                <div class="pbn-duplikaty"
+                     style="margin:-.5rem 0 1rem 2rem; padding-left:1rem; border-left:3px solid #ffae00;">
+                    <p style="margin-bottom:.25rem">
+                        <span class="fi-alert"></span>
+                        <strong>Potencjalne duplikaty tego rekordu w PBN</strong>
+                        <br>
+                        <small>
+                            Osobne rekordy w PBN (inny PBN UID) o tym samym DOI
+                            albo tytule i roku — zapewne ta sama praca wpisana
+                            do PBN więcej niż raz.
+                        </small>
+                    </p>
+                    {% for d in grupa.duplikaty %}
+                        {% include "importer_publikacji/partials/_pbn_result.html" with r=d %}
+                    {% endfor %}
+                </div>
             {% endif %}
-        {% endif %}
-
-        {# --- Oś: strona WWW --- #}
-        <h5><span class="fi-link"></span> Po stronie WWW</h5>
-        {% if search.by_www %}
-            {% include "importer_publikacji/partials/_pbn_result_list.html" with results=search.by_www %}
-        {% else %}
-            <p><em>Brak wyników po stronie WWW (lokalny cache PBN).</em></p>
-        {% endif %}
+        {% endfor %}
     {% endif %}
     {% endif %}
 

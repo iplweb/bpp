@@ -347,7 +347,9 @@ Importer otworzysz na dwa sposoby:
     ISBN (książki) i adresie WWW, żeby powiązać rekord z jej
     odpowiednikiem i nie tworzyć w PBN duplikatu. Wyszukiwanie wymaga
     zalogowania do PBN (**„Zaloguj się do PBN”**). Jeśli nie chcesz tego
-    robić, kliknij **„Pomiń”** albo **„Dalej”**. Przy imporcie z PBN tego
+    robić, kliknij **„Pomiń”** albo **„Dalej”**. Gdy w PBN jest kilka
+    rekordów wyglądających na tę samą pracę, pod głównym widać wcięte
+    **„Potencjalne duplikaty tego rekordu w PBN”**. Przy imporcie z PBN tego
     kroku nie ma — odpowiednik jest znany od początku i utworzony rekord
     jest z nim powiązany.
 

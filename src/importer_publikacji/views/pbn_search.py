@@ -209,36 +209,78 @@ def _search_pbn_local_www(url, uczelnia):
     )
 
 
-def _oznacz_duplikaty(wyniki) -> int:
-    """Oznacz (``"duplikat"``) wyniki, które w PBN wyglądają na tę samą pracę:
-    różne rekordy o tym samym DOI albo tym samym tytule i roku.
+def _doi_wyniku(wynik):
+    return normalize_doi(wynik["doi"]) if wynik.get("doi") else None
 
-    Zwraca liczbę różnych rekordów PBN oznaczonych jako duplikaty."""
+
+def _zapewne_ta_sama_praca(a, b) -> bool:
+    """Dwa różne rekordy PBN wyglądające na tę samą pracę: ten sam DOI albo
+    ten sam tytuł i rok (chyba że mają różne DOI — wtedy to różne prace)."""
     from ..zrodla import _uproszczony_tytul
 
-    grupy = {}
+    doi_a, doi_b = _doi_wyniku(a), _doi_wyniku(b)
+    if doi_a and doi_b:
+        return doi_a == doi_b
+    tytul = _uproszczony_tytul(a.get("title") or "")
+    return bool(
+        tytul
+        and a.get("year")
+        and str(a["year"]) == str(b.get("year"))
+        and tytul == _uproszczony_tytul(b.get("title") or "")
+    )
+
+
+def _scal_wyniki(wyniki) -> list[dict]:
+    """Każdy rekord PBN raz, z listą ``"osie"``: po czym go znaleziono.
+
+    Puste pola uzupełnia z innych wystąpień tego samego rekordu."""
+    scalone = {}
     for r in wyniki:
         mongo_id = r.get("mongo_id")
         if not mongo_id:
             continue
-        tytul = _uproszczony_tytul(r.get("title") or "")
-        if tytul and r.get("year"):
-            grupy.setdefault(("tytul", tytul, str(r["year"])), set()).add(mongo_id)
-        doi = normalize_doi(r["doi"]) if r.get("doi") else None
-        if doi:
-            grupy.setdefault(("doi", doi), set()).add(mongo_id)
-    powtorzone = set().union(*(g for g in grupy.values() if len(g) > 1))
-    for r in wyniki:
-        r["duplikat"] = r.get("mongo_id") in powtorzone
-    return len(powtorzone)
+        rekord = scalone.setdefault(mongo_id, {**r, "osie": []})
+        if r["axis"] not in rekord["osie"]:
+            rekord["osie"].append(r["axis"])
+        for pole in ("title", "doi", "year", "pbn_url"):
+            rekord[pole] = rekord.get(pole) or r.get(pole)
+    return list(scalone.values())
+
+
+def _pogrupuj_wyniki(wyniki, doi=None) -> list[dict]:
+    """``[{"glowny": rekord, "duplikaty": [rekordy]}]``.
+
+    Główny jest rekord o DOI importowanej pracy, potem znaleziony na więcej
+    sposobów, potem taki, który ma DOI; przy remisie kolejność z PBN.
+    Duplikat porównujemy z rekordem głównym (nie przechodnio), żeby rekord
+    bez DOI nie skleił dwóch prac o różnych DOI.
+    """
+    doi = normalize_doi(doi) if doi else None
+    rekordy = _scal_wyniki(wyniki)
+    rekordy.sort(
+        key=lambda r: (
+            not (doi and _doi_wyniku(r) == doi),
+            -len(r["osie"]),
+            not r.get("doi"),
+        )
+    )
+    grupy = []
+    for r in rekordy:
+        for grupa in grupy:
+            if _zapewne_ta_sama_praca(grupa["glowny"], r):
+                grupa["duplikaty"].append(r)
+                break
+        else:
+            grupy.append({"glowny": r, "duplikaty": []})
+    return grupy
 
 
 def _search_pbn_equivalents(session, user) -> dict:
     """Wyszukaj odpowiedniki pracy w PBN po DOI / tytule / ISBN / stronie WWW.
 
     Zwraca dict:
-    ``{"by_doi", "by_title", "by_isbn", "by_www", "total_unique", "error",
-    "needs_auth"}``.
+    ``{"by_doi", "by_title", "by_isbn", "by_www", "total_unique", "grupy",
+    "error", "needs_auth"}`` (``grupy``: ``_pogrupuj_wyniki``).
     Osie serwerowe (DOI, tytuł) wymagają klienta PBN; oś WWW działa zawsze
     (lokalny cache). Błędy PBN degradują do komunikatu / needs_auth — bez
     wywalania kroku.
@@ -256,7 +298,7 @@ def _search_pbn_equivalents(session, user) -> dict:
         "by_isbn": [],
         "by_www": [],
         "total_unique": 0,
-        "duplikaty": 0,
+        "grupy": [],
         "error": None,
         "needs_auth": False,
     }
@@ -319,7 +361,7 @@ def _search_pbn_equivalents(session, user) -> dict:
     result["total_unique"] = len(
         {r["mongo_id"] for r in wszystkie if r.get("mongo_id")}
     )
-    result["duplikaty"] = _oznacz_duplikaty(wszystkie)
+    result["grupy"] = _pogrupuj_wyniki(wszystkie, doi)
     return result
 
 
