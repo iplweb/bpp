@@ -294,7 +294,8 @@ def test_htmx_powtorka_w_trakcie_zadania(strona: Page, channels_live_server, gdz
     posty = _licz_zadania(strona, "/__htmx__/")
     wstrzymane = _wstrzymuj(strona, "/__htmx__/")
     if not strona.evaluate("!!window.htmx"):
-        # Obraz CI nie ma node_modules, skąd redagowanie ładuje htmx.
+        # Obraz test-runner w CI nie ma node_modules, skąd redagowanie ładuje
+        # htmx (strona publiczna ma go w bundle.js).
         pytest.skip("htmx niedostępny na tej stronie")
     strona.evaluate(
         """() => {
@@ -322,3 +323,21 @@ def test_htmx_powtorka_w_trakcie_zadania(strona: Page, channels_live_server, gdz
     wstrzymane[1].fulfill(status=200, body="")
     strona.wait_for_timeout(500)
     assert len(posty) == 3
+
+
+def test_blokada_dziala_bez_htmx(admin_page: Page, channels_live_server):
+    """htmx się nie wczytał (tak jest w obrazie CI bez node_modules)."""
+    admin_page.route("**/htmx*.js", lambda route: route.abort())
+    bledy = []
+    admin_page.on("pageerror", lambda e: bledy.append(str(e)))
+    admin_page.goto(channels_live_server.url + reverse("admin:password_change"))
+    wait_for_page_load(admin_page)
+    assert not admin_page.evaluate("!!window.htmx")
+    _odpowiadaj_204(admin_page, ADRES)
+    przycisk = _wstaw_formularz(admin_page)
+    posty = _licz_zadania(admin_page, ADRES)
+    for _ in range(2):
+        _kliknij(przycisk)
+        admin_page.wait_for_timeout(250)
+    assert len(posty) == 1
+    assert [b for b in bledy if "blokada" in b or "htmx" in b] == []
