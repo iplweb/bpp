@@ -149,17 +149,19 @@ def test_pbn_template_renders_results(importer_user):
             "importer_publikacji:review", kwargs={"session_id": session.pk}
         ),
         "search": {
-            "by_doi": [
+            "grupy": [
                 {
-                    "mongo_id": "m1",
-                    "title": "Praca po DOI",
-                    "doi": "10.1/x",
-                    "year": 2021,
-                    "pbn_url": "https://pbn.example/m1",
+                    "glowny": {
+                        "mongo_id": "m1",
+                        "title": "Praca po DOI",
+                        "doi": "10.1/x",
+                        "year": 2021,
+                        "pbn_url": "https://pbn.example/m1",
+                        "osie": ["DOI"],
+                    },
+                    "duplikaty": [],
                 }
             ],
-            "by_title": [],
-            "by_www": [],
             "total_unique": 1,
             "error": None,
             "needs_auth": False,
