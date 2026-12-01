@@ -45,9 +45,8 @@ Oprogramowanie dystrybuowane jest na zasadach otwartoźródłowej
 Web of Science, Journal Citation Reports, Journal Impact Factor (Clarivate),
 Scopus i CiteScore (Elsevier) są znakami towarowymi lub oznaczeniami należącymi
 do wskazanych podmiotów. Nazw używamy wyłącznie po to, żeby wskazać źródło
-danych; BPP nie jest z nimi powiązane ani przez nie wspierane. Repozytorium nie
-zawiera danych z tych baz. Za zgodność z licencją wczytywanych danych odpowiada
-instytucja, która z BPP korzysta.
+danych; BPP nie jest z nimi powiązane ani przez nie wspierane. Za zgodność
+z licencją wczytywanych danych odpowiada instytucja, która z BPP korzysta.
 
 ## Integracje — BPP jako centralny hub danych
 

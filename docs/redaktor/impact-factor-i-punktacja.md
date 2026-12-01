@@ -34,8 +34,8 @@ Import zapisuje wartości **tylko przy źródle**. Na prace przenosisz je
 osobnym krokiem — świadomie, bo nie zawsze chcesz nadpisać wartość wpisaną
 ręcznie.
 
-**Licencja.** BPP nie zawiera danych Web of Science ani JCR, a ten import nie
-pobiera ich samodzielnie — przetwarza wyłącznie plik, który wgrasz. (Z Web of
+**Licencja.** Ten import nie pobiera samodzielnie danych Web of Science ani JCR —
+przetwarza wyłącznie plik, który wgrasz. (Z Web of
 Science BPP pobiera tylko liczbę cytowań i tylko wtedy, gdy uczelnia wpisze
 własne dane dostępowe do API Clarivate, czyli ma do niego dostęp — zob.
 [Integracja z Web of Science](uczelnia.md#integracja-z-web-of-science).)
