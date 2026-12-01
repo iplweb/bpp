@@ -49,3 +49,4 @@ go wybrać tylko ręcznie, zaznaczając „Tak, wybieram osobę z innym PBN UID�
 tego nie da się przejść dalej ani utworzyć rekordu.
 Ramka „Źródła danych” pokazuje tytuł pracy w PBN i CrossRef i ostrzega, gdy
 różni się od tytułu importowanej pracy.
+Gdy kolejny krok importera ładuje się dłużej, widać kręcące się kółko.
