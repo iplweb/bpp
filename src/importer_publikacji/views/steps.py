@@ -427,6 +427,8 @@ def _review_context(request, session):
     """Przygotuj kontekst dla kroku przeglądu."""
     from bpp.models import Uczelnia
 
+    from .publikacja import licencja_z_adresu
+
     authors = session.authors.select_related(
         "matched_autor",
         "matched_jednostka",
@@ -451,6 +453,7 @@ def _review_context(request, session):
         "session": session,
         "authors": authors,
         "data": session.normalized_data,
+        "licencja_bpp": licencja_z_adresu(session.normalized_data.get("license_url")),
         "back_step_url": back_step_url,
         "is_patent": is_patent,
     }

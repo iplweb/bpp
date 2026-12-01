@@ -160,6 +160,8 @@ def uzupelnij_brakujace_pola(glowne, dodatkowe, klucze=None) -> list[str]:
         if pole == "language" and not _jezyk_rozpoznawalny(wartosc):
             continue
         setattr(glowne, pole, wartosc)
+        if pole == "keywords":
+            glowne.extra["keyword_languages"] = dodatkowe.extra.get("keyword_languages")
         uzupelnione.append(etykieta)
         klucze.append(pole)
 

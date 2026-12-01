@@ -212,6 +212,12 @@
                         {% else %}
                             {{ data.license_url }}
                         {% endif %}
+                        {% if licencja_bpp and not is_patent %}
+                            → {{ licencja_bpp }}
+                        {% else %}
+                            <br>
+                            <span class="label warning">nie zostanie zapisana w rekordzie{% if not is_patent %} — nie ma takiej licencji w BPP{% endif %}</span>
+                        {% endif %}
                     </td>
                 </tr>
             {% endif %}

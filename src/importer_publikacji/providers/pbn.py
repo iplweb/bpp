@@ -218,19 +218,31 @@ def pobierz_brakujace_osoby(
     return pobrane
 
 
-def _extract_keywords(obj: dict) -> list[str]:
-    """Spłaszcz wielojęzyczny słownik keywords do listy."""
+def _keywords_wg_jezyka(obj: dict) -> dict[str, str]:
+    """``{słowo kluczowe: kod języka}``, w kolejności z PBN."""
     keywords_dict = obj.get("keywords")
     if not keywords_dict or not isinstance(keywords_dict, dict):
-        return []
+        return {}
 
-    result = []
-    for lang_keywords in keywords_dict.values():
-        if isinstance(lang_keywords, list):
-            result.extend(lang_keywords)
-        elif isinstance(lang_keywords, str):
-            result.append(lang_keywords)
+    result = {}
+    for jezyk, slowa in keywords_dict.items():
+        if isinstance(slowa, str):
+            slowa = [slowa]
+        elif not isinstance(slowa, list):
+            continue
+        if len(slowa) == 1 and isinstance(slowa[0], str):
+            # PBN miewa całą listę wpisaną jako jedno słowo.
+            slowa = re.split(r"[,;]", slowa[0])
+        for slowo in slowa:
+            slowo = str(slowo or "").strip()
+            if slowo:
+                result.setdefault(slowo, jezyk)
     return result
+
+
+def _extract_keywords(obj: dict) -> list[str]:
+    """Spłaszcz wielojęzyczny słownik keywords do listy."""
+    return list(_keywords_wg_jezyka(obj))
 
 
 def _extract_abstract(obj: dict) -> str | None:
@@ -439,5 +451,5 @@ def publikacja_z_danych_pbn(data: dict, uid: str) -> FetchedPublication | None:
         url=obj.get("publicUri"),
         license_url=_extract_license_url(obj),
         keywords=_extract_keywords(obj),
-        extra={"pbn_uid": uid},
+        extra={"pbn_uid": uid, "keyword_languages": _keywords_wg_jezyka(obj)},
     )

@@ -9,6 +9,18 @@ from . import (
 )
 
 
+def _wybierz_licencje(licencje) -> str | None:
+    """Adres licencji: Creative Commons, a gdy jej nie ma — pierwszy podany.
+
+    Wydawcy podają w CrossRef także warunki eksploracji tekstu (TDM), często
+    przed właściwą licencją pracy."""
+    adresy = [lic["URL"] for lic in licencje if lic.get("URL")]
+    for adres in adresy:
+        if "creativecommons.org/" in adres:
+            return adres
+    return adresy[0] if adresy else None
+
+
 @register_provider
 class CrossRefProvider(DataProvider):
     #: Timeout zapytania do CrossRef; ``None`` = domyślny z ustawień. Łączenie
@@ -74,12 +86,7 @@ class CrossRefProvider(DataProvider):
 
         year = data.get("published", {}).get("date-parts", [[None]])[0][0]
 
-        license_url = None
-        for lic in data.get("license", []):
-            url = lic.get("URL")
-            if url:
-                license_url = url
-                break
+        license_url = _wybierz_licencje(data.get("license", []))
 
         extra = _build_extra(data, title)
 

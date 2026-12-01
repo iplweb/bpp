@@ -340,6 +340,8 @@ def _store_normalized_data(session, result):
         "url": result.url,
         "license_url": result.license_url,
         "keywords": result.keywords,
+        # Języki słów kluczowych, jeśli źródło je podaje (PBN).
+        "keyword_languages": result.extra.get("keyword_languages"),
         "article_number": result.extra.get("article_number"),
         "original_title": result.extra.get("original_title"),
         "abstracts": _build_abstracts_list(result),
