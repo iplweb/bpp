@@ -47,7 +47,7 @@ from importer_publikacji.zrodla import (
 from importer_publikacji.zrodla import (
     _pobierz_z_crossref as _prawdziwe_pobierz_z_crossref,
 )
-from pbn_api.exceptions import HttpException
+from pbn_api.exceptions import HttpException, PublicationNotFound
 from pbn_api.models import Institution, OswiadczenieInstytucji, Publication, Scientist
 
 PRACA_PBN = "5e709189878c28a04737dc6f"
@@ -125,8 +125,8 @@ def _klient_pbn(po_doi=None, po_isbn=(), po_id=None):
     """Atrapa klienta PBN: odpowiedź na DOI, wyniki szukania po ISBN, po id."""
     client = MagicMock()
     if po_doi is None:
-        client.get_publication_by_doi.side_effect = HttpException(
-            404, "/api/v1/publications/doi/", "Not found"
+        client.get_publication_by_doi.side_effect = PublicationNotFound(
+            422, "/api/v1/publications/doi", "was not exists!"
         )
     elif isinstance(po_doi, Exception):
         client.get_publication_by_doi.side_effect = po_doi

@@ -8,6 +8,7 @@ from pbn_api.exceptions import (
     AccessDeniedException,
     HttpException,
     PraceSerwisoweException,
+    PublicationNotFound,
 )
 
 from . import (
@@ -371,10 +372,8 @@ class PBNProvider(DataProvider):
 
         try:
             data = client.get_publication_by_id(uid)
-        except HttpException as e:
-            if e.status_code == 404:
-                return None
-            raise
+        except PublicationNotFound:
+            return None
         except PraceSerwisoweException:
             logger.warning(
                 "PBN: prace serwisowe podczas pobierania publikacji %s",
