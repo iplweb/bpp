@@ -74,6 +74,11 @@ urlpatterns = [
         name="author-set-orcid",
     ),
     path(
+        "<int:session_id>/authors/<int:author_id>/use-pbn-person/",
+        views.AuthorUsePbnPersonView.as_view(),
+        name="author-use-pbn-person",
+    ),
+    path(
         "<int:session_id>/authors/set-orcids/",
         views.AuthorsSetOrcidsView.as_view(),
         name="authors-set-orcids",

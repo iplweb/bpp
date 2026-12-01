@@ -7,6 +7,7 @@ anulowanie sesji.
 
 import uuid
 
+from django.db import transaction
 from django.http import (
     HttpResponse,
     HttpResponseBadRequest,
@@ -38,6 +39,7 @@ from ..models import (
 from ..permissions import ImporterPermissionMixin
 from ..providers import InputMode, get_provider, get_providers_metadata
 from ..tasks import create_publication_task, fetch_session_task
+from ..zrodla import przyjmij_osobe_z_pbn
 from .authors import (
     _create_single_author,
     _create_unmatched_authors,
@@ -1192,6 +1194,29 @@ class AuthorSetOrcidView(ImporterPermissionMixin, View):
             "importer_publikacji/partials/author_row.html",
             {"session": session, "author": imported},
         )
+
+
+class AuthorUsePbnPersonView(ImporterPermissionMixin, View):
+    """Przyjmij podpowiedzianą osobę z PBN jako autora z wiersza (FD#512)."""
+
+    def post(self, request, session_id, author_id):
+        session = self.get_scoped_or_404(ImportSession, pk=session_id)
+        with transaction.atomic():
+            # Blokada wiersza: dwa kliknięcia naraz nie zgubią pierwotnego zapisu.
+            imported = get_object_or_404(
+                ImportedAuthor.objects.select_for_update(),
+                pk=author_id,
+                session=session,
+            )
+            przyjeto = przyjmij_osobe_z_pbn(
+                session, imported, request.POST.get("pbn_uid")
+            )
+        kontekst = {"session": session, "author": imported}
+        if not przyjeto:
+            kontekst["row_error"] = (
+                "Ta podpowiedź jest już nieaktualna — odśwież listę autorów."
+            )
+        return render(request, "importer_publikacji/partials/author_row.html", kontekst)
 
 
 class AuthorsSetOrcidsView(ImporterPermissionMixin, View):

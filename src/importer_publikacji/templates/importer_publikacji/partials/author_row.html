@@ -14,7 +14,30 @@
     data-zapisany-jako="{{ author.zapisany_jako|default:'' }}"
     data-typ="{{ author.typ_ogolny }}">
     <td>{{ author.order|add:1 }}</td>
-    <td>{{ author.display_name }}</td>
+    <td>
+        {{ author.display_name }}
+        {# FD#512: po obu stronach została jedna osoba bez pary — podpowiedź, nie automat #}
+        {% with osoba=author|osoba_z_pbn_bez_pary:session %}
+            {% if osoba %}
+                <form class="osoba-z-pbn"
+                      hx-post="{% url 'importer_publikacji:author-use-pbn-person' session.pk author.pk %}"
+                      hx-target="#author-row-{{ author.pk }}"
+                      hx-swap="outerHTML"
+                      hx-confirm="Zastąpić „{{ author.display_name }}” osobą z PBN: {{ osoba.family }} {{ osoba.given }}?">
+                    {% csrf_token %}
+                    <input type="hidden" name="pbn_uid" value="{{ osoba.pbn_uid }}">
+                    <small>
+                        W PBN bez pary została:
+                        <strong>{{ osoba.family }} {{ osoba.given }}</strong>
+                        (PBN UID: {{ osoba.pbn_uid }})
+                    </small>
+                    <button type="submit" class="button tiny">
+                        <span class="fi-check"></span> Użyj
+                    </button>
+                </form>
+            {% endif %}
+        {% endwith %}
+    </td>
     <td>
         {% if author.orcid %}
             <small class="autor-orcid">{{ author.orcid }}</small>

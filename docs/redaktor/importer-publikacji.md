@@ -248,7 +248,10 @@ Importer otworzysz na dwa sposoby:
     („dokładne”, „luźne”) importer podaje, po czym rozpoznał autora:
     *„po identyfikatorze PBN”*, *„po ORCID”* albo *„po imieniu
     i nazwisku”*. Pod numerem ORCID (z danych dostawcy i przy autorze
-    z BPP) widać **PBN UID** osoby. Kolumna ze źródłem dyscypliny pokazuje **„Z oświadczenia
+    z BPP) widać **PBN UID** osoby. Gdy bez pary zostaje dokładnie
+    jeden autor i dokładnie jedna osoba z PBN, przy autorze widać
+    **„W PBN bez pary została: …”** — przycisk **„Użyj”** wpisuje dane tej
+    osoby i dopasowuje autora od nowa. Sprawdź, czy to na pewno ona. Kolumna ze źródłem dyscypliny pokazuje **„Z oświadczenia
     w profilu instytucji w PBN”**, gdy dyscyplina pochodzi z oświadczenia
     autora dla tej pracy w PBN. Takie oświadczenie rozstrzyga np. autora
     z dwiema dyscyplinami. Aktualne oświadczenia importer pobiera z PBN,

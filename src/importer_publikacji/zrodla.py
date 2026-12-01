@@ -1018,6 +1018,136 @@ def uwagi_o_dyscyplinach(session) -> dict:
     return uwagi
 
 
+# --- Jedyna osoba bez pary ----------------------------------------------------
+
+
+def _publikacja_odpowiednika(mongo_id):
+    """Dane pracy z lokalnej kopii PBN (bez sieci) albo ``None``."""
+    from pbn_api.models import Publication
+
+    from .providers.pbn import publikacja_z_danych_pbn
+
+    pub = Publication.objects.filter(pk=mongo_id).first()
+    if pub is None or not isinstance(pub.versions, list):
+        return None
+    return publikacja_z_danych_pbn(
+        {"mongoId": mongo_id, "versions": pub.versions}, mongo_id
+    )
+
+
+def _osoba_z_wiersza(wiersz) -> dict:
+    return {
+        "family": wiersz.family_name,
+        "given": wiersz.given_name,
+        "orcid": wiersz.orcid,
+        "pbn_uid": wiersz.pbn_uid,
+        "typ_ogolny": wiersz.typ_ogolny,
+    }
+
+
+def pozostale_osoby_z_pbn(session) -> dict:
+    """Podpowiedzi dla wierszy, których importer nie umiał połączyć z PBN.
+
+    Zdarza się, że dostawca ma w danych błąd (np. samo imię w polu
+    nazwiska) i autora nie da się rozpoznać, choć wszyscy pozostali są już
+    połączeni. Gdy w danej roli zostaje DOKŁADNIE jeden wiersz i DOKŁADNIE
+    jedna osoba z PBN, to zapewne ta sama osoba — ale tylko zapewne, więc
+    to podpowiedź do zatwierdzenia, nigdy automat.
+
+    Zwraca ``{pk wiersza: osoba z PBN}``. Bez sieci; niczego nie zmienia.
+    """
+    mongo_id = (session.matched_data or {}).get("pbn_mongo_id")
+    if not mongo_id:
+        return {}
+    z_pbn = _publikacja_odpowiednika(mongo_id)
+    if z_pbn is None or not z_pbn.authors:
+        return {}
+
+    wiersze = list(session.authors.select_related("matched_autor"))
+    osoby_wierszy = {w.pk: _osoba_z_wiersza(w) for w in wiersze}
+    po_orcid = _indeks_orcid(z_pbn.authors)
+    obcy_po_nazwisku = _po_nazwisku(z_pbn.authors)
+    glowni_po_nazwisku = _po_nazwisku(osoby_wierszy.values())
+
+    def uid_pary(wiersz):
+        if wiersz.pbn_uid:
+            return wiersz.pbn_uid
+        if wiersz.matched_autor and wiersz.matched_autor.pbn_uid_id:
+            return wiersz.matched_autor.pbn_uid_id
+        druga = _ta_sama_osoba(
+            osoby_wierszy[wiersz.pk], po_orcid, obcy_po_nazwisku, glowni_po_nazwisku
+        )
+        return druga.get("pbn_uid") if druga else None
+
+    podpowiedzi = {}
+    for rola in (const.TO_AUTOR, const.TO_REDAKTOR):
+        osoby = {
+            o["pbn_uid"]: o
+            for o in z_pbn.authors
+            if _rola(o) == rola and o.get("pbn_uid")
+        }
+        w_roli = [w for w in wiersze if w.typ_ogolny == rola]
+        zajete = {w.pk: uid_pary(w) for w in w_roli}
+        bez_pary = [w for w in w_roli if zajete[w.pk] not in osoby]
+        wolne = [o for uid, o in osoby.items() if uid not in zajete.values()]
+        # Choć jedna para musi się zgadzać — inaczej to mogą być po prostu
+        # dwie różne prace.
+        if len(bez_pary) != 1 or len(wolne) != 1 or len(w_roli) < 2:
+            continue
+        wiersz, osoba = bez_pary[0], wolne[0]
+        if (
+            zajete[wiersz.pk]
+            or wiersz.match_status == ImportedAuthor.MatchStatus.MANUAL
+            or _orcidy_sprzeczne(osoby_wierszy[wiersz.pk], osoba)
+        ):
+            continue
+        podpowiedzi[wiersz.pk] = osoba
+    return podpowiedzi
+
+
+def przyjmij_osobe_z_pbn(session, imported, pbn_uid) -> bool:
+    """Wpisz wierszowi dane podpowiedzianej osoby z PBN i dopasuj go od nowa.
+
+    ``pbn_uid`` — osoba, którą widział redaktor; ``False``, gdy podpowiedź
+    jest już inna. Dotychczasowy zapis zostaje w ``pochodzenie``, żeby dało
+    się go przywrócić po zmianie odpowiednika w PBN.
+    """
+    from .views.authors import _dopasuj_ponownie, _prefill_dyscypliny_z_zgloszen
+
+    osoba = pozostale_osoby_z_pbn(session).get(imported.pk)
+    if osoba is None or osoba["pbn_uid"] != pbn_uid:
+        return False
+
+    mongo_id = session.matched_data["pbn_mongo_id"]
+    pochodzenie = {
+        **(imported.pochodzenie or {}),
+        "pbn_uid": mongo_id,
+        "zapis": mongo_id,
+        "poprzedni_zapis": {
+            pole: getattr(imported, pole)
+            for pole in ("family_name", "given_name", "zapisany_jako")
+        },
+    }
+    stary_zapis = f"{imported.family_name} {imported.given_name}".strip()
+    imported.family_name = (osoba.get("family") or "").strip()[:255]
+    imported.given_name = (osoba.get("given") or "").strip()[:255]
+    # Zapis zmieniony ręcznie przez redaktora zostaje.
+    if imported.zapisany_jako in ("", stary_zapis):
+        imported.zapisany_jako = (
+            f"{imported.family_name} {imported.given_name}".strip()[:512]
+        )
+    imported.pbn_uid = osoba["pbn_uid"][:32]
+    if not imported.orcid and osoba.get("orcid"):
+        imported.orcid = osoba["orcid"][:50]
+        pochodzenie["orcid"] = mongo_id
+    imported.pochodzenie = pochodzenie
+    _dopasuj_ponownie(imported, (session.normalized_data or {}).get("year"))
+    zastosuj_dyscypliny_z_profilu(session, tylko=[imported.pk])
+    _prefill_dyscypliny_z_zgloszen(session)
+    imported.refresh_from_db()
+    return True
+
+
 # --- Zmiana odpowiednika w kroku „Sprawdź w PBN” ------------------------------
 
 
@@ -1071,6 +1201,15 @@ def _wycofaj_wartosci_autora(imported, mongo_id) -> bool:
             setattr(imported, pole, "")
             del pochodzenie[pole]
             zabrano_identyfikator = True
+    if pochodzenie.get("zapis") == mongo_id:
+        # Redaktor przyjął osobę z tej pracy (``przyjmij_osobe_z_pbn``).
+        nadany = f"{imported.family_name} {imported.given_name}".strip()[:512]
+        poprzedni = pochodzenie.pop("poprzedni_zapis", {})
+        del pochodzenie["zapis"]
+        reczny_zapis = imported.zapisany_jako != nadany
+        for pole, wartosc in poprzedni.items():
+            if pole != "zapisany_jako" or not reczny_zapis:
+                setattr(imported, pole, wartosc)
     if pochodzenie.get("dyscyplina") == mongo_id:
         del pochodzenie["dyscyplina"]
         # Dyscyplinę zmienioną potem ręcznie (inne źródło) zostawiamy.
@@ -1107,19 +1246,9 @@ def _dolacz_wybrana_prace(session, mongo_id) -> set:
     pobieraniu danych. Zwraca identyfikatory wierszy autorów, którym coś
     dopisano.
     """
-    from pbn_api.models import Publication
-
-    from .providers.pbn import publikacja_z_danych_pbn
     from .views.pbn_search import _pbn_url
 
-    pub = Publication.objects.filter(pk=mongo_id).first()
-    z_pbn = (
-        publikacja_z_danych_pbn(
-            {"mongoId": mongo_id, "versions": pub.versions}, mongo_id
-        )
-        if pub is not None and isinstance(pub.versions, list)
-        else None
-    )
+    z_pbn = _publikacja_odpowiednika(mongo_id)
     wpis = _wpis(
         ZRODLO_PBN,
         STAN_ZNALEZIONO,
@@ -1142,16 +1271,7 @@ def _dolacz_wybrana_prace(session, mongo_id) -> set:
     wiersze = list(session.authors.all())
     if not wiersze:
         return set()
-    osoby = [
-        {
-            "family": w.family_name,
-            "given": w.given_name,
-            "orcid": w.orcid,
-            "pbn_uid": w.pbn_uid,
-            "typ_ogolny": w.typ_ogolny,
-        }
-        for w in wiersze
-    ]
+    osoby = [_osoba_z_wiersza(w) for w in wiersze]
     wpis["autorzy"] = uzupelnij_autorow(
         SimpleNamespace(authors=osoby), z_pbn, znacznik=mongo_id
     )

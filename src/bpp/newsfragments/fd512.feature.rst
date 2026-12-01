@@ -31,3 +31,6 @@ odpowiednika w tym kroku importer wycofuje dane wzięte z poprzedniej pracy
 w PBN (pola publikacji, identyfikatory osób, numery ORCID, dyscypliny
 z oświadczeń), pobiera dane nowo wskazanej pracy i — jeśli trzeba — wraca
 do kroku „Dopasowanie autorów”; ręczne decyzje redaktora zostają.
+Gdy po połączeniu list autorów zostaje bez pary dokładnie jeden autor ze
+źródła i dokładnie jedna osoba z PBN (np. CrossRef podał samo imię),
+importer pokazuje przy autorze dane tej osoby z przyciskiem „Użyj”.

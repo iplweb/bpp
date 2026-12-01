@@ -100,6 +100,21 @@ def podstawa_dopasowania(author):
     return "po imieniu i nazwisku"
 
 
+@register.filter(name="osoba_z_pbn_bez_pary")
+def osoba_z_pbn_bez_pary(author, session):
+    """FD#512: jedyna osoba z PBN, która została bez pary, gdy bez pary jest
+    też tylko ten wiersz (``zrodla.pozostale_osoby_z_pbn``) albo ``None``.
+
+    Liczone raz na renderowanie (atrybut obiektu sesji)."""
+    from importer_publikacji.zrodla import pozostale_osoby_z_pbn
+
+    osoby = getattr(session, "_fd512_osoby_bez_pary", None)
+    if osoby is None:
+        osoby = pozostale_osoby_z_pbn(session)
+        session._fd512_osoby_bez_pary = osoby
+    return osoby.get(author.pk)
+
+
 @register.filter(name="uwaga_o_dyscyplinie")
 def uwaga_o_dyscyplinie(author, session):
     """FD#512: rozbieżność między dyscypliną z oświadczenia w PBN a dyscypliną
