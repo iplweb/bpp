@@ -24,6 +24,7 @@ from pbn_api.exceptions import (
     AccessDeniedException,
     HttpException,
     PraceSerwisoweException,
+    PublicationNotFound,
 )
 from pbn_api.reporting import bpp_reporter
 
@@ -274,8 +275,8 @@ def test_fetch_saves_to_publication(mock_get_client, mock_save):
 @patch("importer_publikacji.providers.pbn._get_pbn_client")
 def test_fetch_not_found_returns_none(mock_get_client):
     mock_client = MagicMock()
-    mock_client.get_publication_by_id.side_effect = HttpException(
-        404, "/api/v1/publications/id/xyz", ""
+    mock_client.get_publication_by_id.side_effect = PublicationNotFound(
+        422, "/api/v1/publications/id/xyz", "was not exists!"
     )
     mock_get_client.return_value = mock_client
 
@@ -317,12 +318,14 @@ def test_fetch_access_denied_returns_none(
 
 
 @patch("importer_publikacji.providers.pbn._get_pbn_client")
+@pytest.mark.parametrize("status", [404, 500])
 def test_fetch_unexpected_http_error_propagates(
     mock_get_client,
+    status,
 ):
     mock_client = MagicMock()
     mock_client.get_publication_by_id.side_effect = HttpException(
-        500,
+        status,
         "/api/v1/publications/id/xyz",
         "Server Error",
     )

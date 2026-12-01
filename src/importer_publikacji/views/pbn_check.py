@@ -34,6 +34,7 @@ def _get_pbn_publication_by_doi(client, doi):
         HttpException,
         NeedsPBNAuthorisationException,
         PraceSerwisoweException,
+        PublicationNotFound,
     )
 
     result = _empty_pbn_result()
@@ -49,8 +50,17 @@ def _get_pbn_publication_by_doi(client, doi):
     except PraceSerwisoweException:
         result["pbn_error"] = "PBN w trakcie prac serwisowych"
         return None, result
+    except PublicationNotFound:
+        # PBN wprost odpowiedział, że nie zna tej pracy. Zwykłe 404 to co
+        # innego: nie ma takiego adresu API — wtedy nic nie sprawdzono.
+        return None, result
     except HttpException as e:
-        if getattr(e, "status_code", None) == 404:
+        if e.status_code == 404:
+            logger.error("PBN nie zna adresu zapytania o DOI (404): %s", e.url)
+            result["pbn_error"] = (
+                "PBN nie rozpoznał zapytania o DOI (błąd 404), więc nie wiadomo, "
+                "czy ta praca jest w PBN."
+            )
             return None, result
         result["pbn_error"] = f"Błąd komunikacji z PBN: {e}"
         return None, result

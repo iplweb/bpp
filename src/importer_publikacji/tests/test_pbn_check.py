@@ -15,6 +15,7 @@ from pbn_api.exceptions import (
     HttpException,
     NeedsPBNAuthorisationException,
     PraceSerwisoweException,
+    PublicationNotFound,
 )
 
 
@@ -71,15 +72,26 @@ def test_get_pbn_publication_by_doi_success():
     assert error is None
 
 
-def test_get_pbn_publication_by_doi_404():
+def test_get_pbn_publication_by_doi_brak_pracy():
+    client = MagicMock()
+    client.get_publication_by_doi.side_effect = PublicationNotFound(
+        422, "/api/v1/publications/doi", "was not exists!"
+    )
+    data, error = _get_pbn_publication_by_doi(client, "10.1234/test")
+    assert data is None
+    assert error is not None
+    assert error["pbn_error"] is None
+
+
+def test_get_pbn_publication_by_doi_404_to_nie_brak_pracy():
+    """404 = nieistniejący adres API; nie wolno mówić „nie ma w PBN”."""
     client = MagicMock()
     client.get_publication_by_doi.side_effect = HttpException(
         404, "/api/v1/publications/doi/", "Not found"
     )
     data, error = _get_pbn_publication_by_doi(client, "10.1234/test")
     assert data is None
-    assert error is not None
-    assert error["pbn_error"] is None
+    assert "404" in error["pbn_error"]
     assert error["pbn_needs_auth"] is False
 
 
