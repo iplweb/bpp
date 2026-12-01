@@ -80,7 +80,7 @@ Prace bez źródła, dyscypliny itp. trafiają do wiersza lub kolumny
   autorka opublikowała, pracując w Katedrze Dyplomacji Hetmańskiej.
   Pusta komórka oznacza, że takich prac nie ma.
 - Kolumna **RAZEM** to suma wiersza — tu odpowiedź na pytanie: najwięcej
-  punktów (1330) autorka zebrała w Klinice Kartografii Kresowej.
+  punktów (1170) autorka zebrała w Klinice Kartografii Kresowej.
 - Wiersz **RAZEM** na dole to suma kolumny, a jego ostatnia komórka — suma
   całej tabeli.
 - Kliknięcie nagłówka pierwszej kolumny (tu: **Jednostka**) sortuje wiersze
