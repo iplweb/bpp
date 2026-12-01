@@ -17,7 +17,11 @@
     <td>{{ author.display_name }}</td>
     <td>
         {% if author.orcid %}
-            <small>{{ author.orcid }}</small>
+            <small class="autor-orcid">{{ author.orcid }}</small>
+        {% endif %}
+        {% if author.pbn_uid %}
+            {% if author.orcid %}<br>{% endif %}
+            <small class="autor-pbn-uid" title="Identyfikator osoby w PBN">PBN UID: {{ author.pbn_uid }}</small>
         {% endif %}
     </td>
     <td>
@@ -44,6 +48,10 @@
             {% if author.matched_autor.orcid %}
                 <br>
                 <small>ORCID: {{ author.matched_autor.orcid }}</small>
+            {% endif %}
+            {% if author.matched_autor.pbn_uid_id %}
+                <br>
+                <small>PBN UID: {{ author.matched_autor.pbn_uid_id }}</small>
             {% endif %}
             {# FD#510: autor bez odpowiednika w PBN — oświadczenia nie trafią do PBN #}
             {% if not author.matched_autor.pbn_uid_id %}

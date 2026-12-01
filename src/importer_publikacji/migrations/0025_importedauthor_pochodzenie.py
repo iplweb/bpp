@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('importer_publikacji', '0023_importedauthor_dyscyplina_z_profilu_pbn'),
+        ('importer_publikacji', '0024_importedauthor_dyscyplina_z_profilu_pbn'),
     ]
 
     operations = [
