@@ -7,6 +7,12 @@
         {% if r.doi %}
             <br><small>DOI: {{ r.doi }}</small>
         {% endif %}
+        {% if r.mongo_id %}
+            <br><small>PBN UID: {{ r.mongo_id }}</small>
+        {% endif %}
+        {% if r.duplikat %}
+            <br><span class="label warning">prawdopodobny duplikat w PBN</span>
+        {% endif %}
         <div class="pbn-result-actions">
             {% if r.pbn_url %}
                 <a href="{{ r.pbn_url }}"

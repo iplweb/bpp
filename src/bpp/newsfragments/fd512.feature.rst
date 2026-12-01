@@ -36,3 +36,6 @@ Gdy po połączeniu list autorów zostaje bez pary dokładnie jeden autor ze
 importer pokazuje przy autorze dane tej osoby z przyciskiem „Użyj”.
 Krok „Sprawdź w PBN” pokazuje wyniki wyszukiwania tylko wtedy, gdy odpowiednik
 nie jest jeszcze wybrany; po „Wyczyść wybór” można poszukać innego.
+Wyniki wyszukiwania w PBN mają PBN UID i oznaczenie prawdopodobnych
+duplikatów w PBN (ten sam DOI albo tytuł i rok), a „Przegląd końcowy” pokazuje
+PBN UID wybranego odpowiednika.

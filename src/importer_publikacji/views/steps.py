@@ -447,9 +447,17 @@ def _review_context(request, session):
         kwargs={"session_id": session.pk},
     )
 
+    from .pbn_search import _pbn_url, _selected_pbn_publication
+
+    odpowiednik = None if is_patent else _selected_pbn_publication(session)
+
     ctx = {
         "session": session,
         "authors": authors,
+        "odpowiednik_pbn": odpowiednik,
+        "odpowiednik_pbn_url": (
+            _pbn_url(session.uczelnia, odpowiednik.pk) if odpowiednik else None
+        ),
         "data": session.normalized_data,
         "back_step_url": back_step_url,
         "is_patent": is_patent,

@@ -14,6 +14,7 @@
             <span class="fi-check"></span>
             <strong>Wybrany odpowiednik PBN:</strong>
             {{ selected }}
+            (PBN UID: {{ selected.pk }})
             {% if selected_pbn_url %}
                 &mdash;
                 <a href="{{ selected_pbn_url }}"
@@ -63,6 +64,16 @@
         {% if search.error %}
             <div class="callout alert">
                 <span class="fi-alert"></span> {{ search.error }}
+            </div>
+        {% endif %}
+
+        {% if search.duplikaty %}
+            <div class="callout warning">
+                <span class="fi-alert"></span>
+                W PBN jest <strong>{{ search.duplikaty }}</strong> rekordów, które
+                wyglądają na tę samą pracę (ten sam DOI albo tytuł i rok), z różnymi
+                PBN UID. To prawdopodobnie <strong>duplikat w PBN</strong> —
+                porównaj je, zanim wybierzesz odpowiednik.
             </div>
         {% endif %}
 

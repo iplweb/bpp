@@ -31,6 +31,18 @@
                     <td>{{ data.doi }}</td>
                 </tr>
             {% endif %}
+            {% if odpowiednik_pbn %}
+                <tr>
+                    <th>Odpowiednik w PBN</th>
+                    <td>
+                        PBN UID: {{ odpowiednik_pbn.pk }}
+                        {% if odpowiednik_pbn_url %}
+                            &mdash;
+                            <a href="{{ odpowiednik_pbn_url }}" target="_blank" rel="noopener">pokaż w PBN</a>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endif %}
             {% if data.year %}
                 <tr>
                     <th>Rok</th>

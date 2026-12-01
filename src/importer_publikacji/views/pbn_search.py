@@ -203,6 +203,30 @@ def _search_pbn_local_www(url, uczelnia):
     )
 
 
+def _oznacz_duplikaty(wyniki) -> int:
+    """Oznacz (``"duplikat"``) wyniki, które w PBN wyglądają na tę samą pracę:
+    różne rekordy o tym samym DOI albo tym samym tytule i roku.
+
+    Zwraca liczbę różnych rekordów PBN oznaczonych jako duplikaty."""
+    from ..zrodla import _uproszczony_tytul
+
+    grupy = {}
+    for r in wyniki:
+        mongo_id = r.get("mongo_id")
+        if not mongo_id:
+            continue
+        tytul = _uproszczony_tytul(r.get("title") or "")
+        if tytul and r.get("year"):
+            grupy.setdefault(("tytul", tytul, str(r["year"])), set()).add(mongo_id)
+        doi = normalize_doi(r["doi"]) if r.get("doi") else None
+        if doi:
+            grupy.setdefault(("doi", doi), set()).add(mongo_id)
+    powtorzone = set().union(*(g for g in grupy.values() if len(g) > 1))
+    for r in wyniki:
+        r["duplikat"] = r.get("mongo_id") in powtorzone
+    return len(powtorzone)
+
+
 def _search_pbn_equivalents(session, user) -> dict:
     """Wyszukaj odpowiedniki pracy w PBN po DOI / tytule / ISBN / stronie WWW.
 
@@ -226,6 +250,7 @@ def _search_pbn_equivalents(session, user) -> dict:
         "by_isbn": [],
         "by_www": [],
         "total_unique": 0,
+        "duplikaty": 0,
         "error": None,
         "needs_auth": False,
     }
@@ -280,13 +305,15 @@ def _search_pbn_equivalents(session, user) -> dict:
                 logger.warning("Błąd wyszukiwania PBN (%s): %s", axis, e)
                 result["error"] = f"Błąd wyszukiwania w PBN: {e}"
 
-    unique_ids = {
-        r["mongo_id"]
+    wszystkie = [
+        r
         for bucket in ("by_doi", "by_title", "by_isbn", "by_www")
         for r in result[bucket]
-        if r.get("mongo_id")
-    }
-    result["total_unique"] = len(unique_ids)
+    ]
+    result["total_unique"] = len(
+        {r["mongo_id"] for r in wszystkie if r.get("mongo_id")}
+    )
+    result["duplikaty"] = _oznacz_duplikaty(wszystkie)
     return result
 
 
