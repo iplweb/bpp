@@ -525,6 +525,7 @@ def _dolacz_pbn(session, result) -> dict:
             ZRODLO_PBN,
             STAN_ZNALEZIONO,
             po=po_czym,
+            tytul=z_pbn.title or "",
             identyfikator=mongo_id,
             url=_pbn_url(session.uczelnia, mongo_id) or "",
         ),
@@ -574,6 +575,7 @@ def _dolacz_crossref(result) -> dict | None:
             ZRODLO_CROSSREF,
             STAN_ZNALEZIONO,
             po="DOI",
+            tytul=z_crossref.title or "",
             identyfikator=doi,
             url=f"https://doi.org/{doi}",
         ),
@@ -1018,6 +1020,27 @@ def uwagi_o_dyscyplinach(session) -> dict:
     return uwagi
 
 
+def tytul_w_zrodle(session, wpis) -> dict | None:
+    """Tytuł pracy w drugim źródle i czy różni się od tytułu importowanej pracy.
+
+    Wpisy sesji sprzed zapisywania tytułu: PBN czytamy z lokalnej kopii.
+    """
+    if wpis.get("stan") != STAN_ZNALEZIONO:
+        return None
+    tytul = wpis.get("tytul")
+    if not tytul and wpis.get("zrodlo") == ZRODLO_PBN and wpis.get("identyfikator"):
+        praca = _publikacja_odpowiednika(wpis["identyfikator"])
+        tytul = praca.title if praca else ""
+    if not tytul:
+        return None
+    dane = session.normalized_data or {}
+    wlasne = [t for t in (dane.get("title"), dane.get("original_title")) if t]
+    return {
+        "tytul": tytul,
+        "inny": bool(wlasne) and not any(_ten_sam_tytul(t, tytul) for t in wlasne),
+    }
+
+
 # --- Jedyna osoba bez pary ----------------------------------------------------
 
 
@@ -1257,6 +1280,7 @@ def _dolacz_wybrana_prace(session, mongo_id) -> set:
         ZRODLO_PBN,
         STAN_ZNALEZIONO,
         reczny=True,
+        tytul=(z_pbn.title if z_pbn else "") or "",
         identyfikator=mongo_id,
         url=_pbn_url(session.uczelnia, mongo_id) or "",
         klucze=[],

@@ -100,6 +100,14 @@ def podstawa_dopasowania(author):
     return "po imieniu i nazwisku"
 
 
+@register.filter(name="tytul_w_zrodle")
+def tytul_w_zrodle(wpis, session):
+    """FD#512: tytuł pracy w drugim źródle (``zrodla.tytul_w_zrodle``)."""
+    from importer_publikacji.zrodla import tytul_w_zrodle as tytul
+
+    return tytul(session, wpis)
+
+
 @register.filter(name="inny_pbn_uid")
 def filtr_inny_pbn_uid(author):
     """FD#512: ``"bez_zgody"`` / ``"zgoda"``, gdy dopasowany autor ma inny PBN

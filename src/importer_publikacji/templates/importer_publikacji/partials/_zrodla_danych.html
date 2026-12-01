@@ -52,6 +52,20 @@
                                 &mdash; dyscypliny z oświadczeń ustawiono
                                 {{ z.dyscypliny }} autorom (oświadczenia {{ z.oswiadczenia }}).
                             {% endif %}
+                            {% with t=z|tytul_w_zrodle:session %}
+                                {% if t %}
+                                    <br>
+                                    Tytuł w {{ z.zrodlo }}:
+                                    <strong class="tytul-w-zrodle">{{ t.tytul }}</strong>
+                                    {% if t.inny %}
+                                        <br>
+                                        <span class="label alert inny-tytul-w-zrodle">inny tytuł</span>
+                                        Tytuł w danych pracy:
+                                        <strong>{{ session.normalized_data.title }}</strong>.
+                                        Sprawdź, czy to ta sama praca.
+                                    {% endif %}
+                                {% endif %}
+                            {% endwith %}
                             {% if z.pola %}
                                 <br>
                                 Uzupełniono: {{ z.pola|join:", " }}.

@@ -134,7 +134,9 @@ Importer otworzysz na dwa sposoby:
 
     Z drugiego źródła importer bierze **tylko to, czego brakuje** — danych
     ze źródła, które wybrałeś, nie nadpisuje. Wiersz „Uzupełniono: …”
-    wymienia pola pochodzące z drugiego źródła. Jeśli drugiego źródła nie
+    wymienia pola pochodzące z drugiego źródła. Wiersz „Tytuł w PBN: …”
+    (albo „Tytuł w CrossRef: …”) pozwala sprawdzić, czy to ta sama praca;
+    przy różnicy pojawia się czerwona etykieta „inny tytuł”. Jeśli drugiego źródła nie
     dało się sprawdzić (np. PBN nie odpowiada albo uczelnia nie ma
     skonfigurowanego dostępu), ramka podaje powód, a import działa dalej
     na danych pierwszego źródła. Gdy w PBN jest kilka książek o tym samym

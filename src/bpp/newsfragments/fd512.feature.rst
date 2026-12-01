@@ -47,3 +47,5 @@ Importer nie dopasowuje już autora, który ma w BPP inny PBN UID niż osoba
 w danych pracy (wcześniej wystarczało to samo imię i nazwisko albo ORCID). Można
 go wybrać tylko ręcznie, zaznaczając „Tak, wybieram osobę z innym PBN UID”; bez
 tego nie da się przejść dalej ani utworzyć rekordu.
+Ramka „Źródła danych” pokazuje tytuł pracy w PBN i CrossRef i ostrzega, gdy
+różni się od tytułu importowanej pracy.
