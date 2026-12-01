@@ -83,11 +83,13 @@ def _extract_object(elem):
     """Wyciągnij słownik ``object`` z elementu wyniku PBN.
 
     PBN owija dane publikacji w ``versions[].object`` (bieżąca wersja ma
-    ``current=True``). Funkcja jest defensywna — jeśli element ma płaską
-    strukturę, zwraca go bez zmian.
+    ``current=True``), a wyniki wyszukiwania — w ``objectJson``. Funkcja jest
+    defensywna — jeśli element ma płaską strukturę, zwraca go bez zmian.
     """
     if not isinstance(elem, dict):
         return {}
+    if isinstance(elem.get("objectJson"), dict):
+        return elem["objectJson"]
     versions = elem.get("versions")
     if isinstance(versions, list) and versions:
         current = next(
@@ -159,12 +161,16 @@ def _search_pbn_server(client, axis, key, value, uczelnia):
     (autocomplete wydawnictw nadrzędnych wymusza ``type="BOOK"``, my nie).
     """
     resource = client.search_publications(**{key: value})
-    results = [
-        _result_from_search_elem(elem, axis, uczelnia)
+    elementy = [
+        elem
         for elem in itertools.islice(resource, MAX_RESULTS_PER_AXIS)
         # Praca usunięta w PBN nie może być odpowiednikiem (FD#512).
         if not _usunieta_w_pbn(elem)
     ]
+    # Ta sama praca może trafić na listę kilkoma wersjami — pierwszeństwo ma
+    # bieżąca (sortowanie stabilne, kolejność prac z PBN zostaje).
+    elementy.sort(key=lambda e: isinstance(e, dict) and e.get("current") is False)
+    results = [_result_from_search_elem(elem, axis, uczelnia) for elem in elementy]
     return _dedup_by_mongo_id(results)
 
 

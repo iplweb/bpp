@@ -1,12 +1,13 @@
 """Krok „Sprawdź w PBN”: lista wyboru tylko wtedy, gdy nie ma odpowiednika."""
 
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 from django.urls import reverse
 from model_bakery import baker
 
-from importer_publikacji.views.pbn_search import _oznacz_duplikaty
+from importer_publikacji.views.pbn_search import _oznacz_duplikaty, _search_pbn_server
+from importer_publikacji.views.steps import _tytul_z_pbn
 from pbn_api.models import Publication
 
 from .test_fd512_laczenie_zrodel import PRACA_PBN, _praca_pbn, _sesja
@@ -151,3 +152,56 @@ def test_przeglad_koncowy_pokazuje_pbn_uid(importer_client, sesja, wybrany):
     ).content.decode()
 
     assert (f"PBN UID: {PRACA_PBN}" in tresc) is wybrany
+    assert ("Łączenie źródeł w praktyce" in tresc) is wybrany
+
+
+def _element(mongo_id, title, current=True, **pola):
+    """Kształt wyniku ``search_publications`` z prawdziwego PBN (12.2026)."""
+    return {
+        "id": f"{mongo_id}-wersja",
+        "mongoId": mongo_id,
+        "current": current,
+        "type": "PublicationContainer",
+        "text": f"2025 ARTICLE {title}",
+        "objectJson": {"title": title, "year": "2025", "mongoId": mongo_id, **pola},
+    }
+
+
+def _szukaj(*elementy):
+    client = MagicMock()
+    client.search_publications.return_value = iter(elementy)
+    return _search_pbn_server(client, "title", "title", "x", None)
+
+
+def test_wynik_wyszukiwania_ma_tytul_rok_i_doi():
+    (wynik,) = _szukaj(_element("a", "Rola kontroli", doi="10.1/x"))
+    assert (wynik["title"], wynik["year"], wynik["doi"]) == (
+        "Rola kontroli",
+        "2025",
+        "10.1/x",
+    )
+
+
+def test_z_kilku_wersji_bierzemy_biezaca():
+    wyniki = _szukaj(
+        _element("a", "Stary tytuł", current=False),
+        _element("a", "Bieżący tytuł"),
+        _element("b", "Inna praca"),
+    )
+    assert [w["title"] for w in wyniki] == ["Bieżący tytuł", "Inna praca"]
+
+
+@pytest.mark.django_db
+def test_tytul_odpowiednika_z_biezacej_wersji():
+    pub = baker.make(
+        Publication,
+        title="",
+        versions=[
+            {"current": False, "object": {"title": "Stary"}},
+            {"current": True, "object": {"title": "Bieżący"}},
+        ],
+    )
+    assert _tytul_z_pbn(pub) == "Bieżący"
+    assert _tytul_z_pbn(baker.make(Publication, title="", versions=[])) == (
+        "(bez tytułu)"
+    )

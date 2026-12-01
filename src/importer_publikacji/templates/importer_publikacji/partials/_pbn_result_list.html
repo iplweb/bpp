@@ -11,7 +11,8 @@
             <br><small>PBN UID: {{ r.mongo_id }}</small>
         {% endif %}
         {% if r.duplikat %}
-            <br><span class="label warning">prawdopodobny duplikat w PBN</span>
+            <br><span class="label warning"
+                      title="W PBN jest kilka osobnych rekordów (różne PBN UID) o tym samym DOI albo tytule i roku. To zapewne ta sama praca wpisana do PBN więcej niż raz.">prawdopodobny duplikat w PBN</span>
         {% endif %}
         <div class="pbn-result-actions">
             {% if r.pbn_url %}

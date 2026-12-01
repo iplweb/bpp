@@ -423,6 +423,12 @@ def _render_authors_full(request, session):
 # --- Review step --------------------------------------------------------------
 
 
+def _tytul_z_pbn(pub):
+    """Tytuł pracy z bieżącej wersji w PBN."""
+    wersja = pub.current_version or {}
+    return (wersja.get("object") or {}).get("title") or pub.title or "(bez tytułu)"
+
+
 def _review_context(request, session):
     """Przygotuj kontekst dla kroku przeglądu."""
     from bpp.models import Uczelnia
@@ -455,6 +461,7 @@ def _review_context(request, session):
         "session": session,
         "authors": authors,
         "odpowiednik_pbn": odpowiednik,
+        "odpowiednik_pbn_tytul": _tytul_z_pbn(odpowiednik) if odpowiednik else "",
         "odpowiednik_pbn_url": (
             _pbn_url(session.uczelnia, odpowiednik.pk) if odpowiednik else None
         ),
