@@ -1,6 +1,8 @@
 """Podwójne kliknięcie na stronach publicznych i w redagowaniu: blokada
 drugiego wysłania (bpp/js/blokada-wysylania.js)."""
 
+import re
+
 import pytest
 from django.urls import reverse
 from model_bakery import baker
@@ -327,10 +329,10 @@ def test_htmx_powtorka_w_trakcie_zadania(strona: Page, channels_live_server, gdz
 
 def test_blokada_dziala_bez_htmx(admin_page: Page, channels_live_server):
     """htmx się nie wczytał (tak jest w obrazie CI bez node_modules)."""
-    admin_page.route("**/htmx*.js", lambda route: route.abort())
+    admin_page.route(re.compile("htmx"), lambda route: route.abort())
     bledy = []
     admin_page.on("pageerror", lambda e: bledy.append(str(e)))
-    admin_page.goto(channels_live_server.url + reverse("admin:password_change"))
+    admin_page.goto(channels_live_server.url + reverse("admin:index"))
     wait_for_page_load(admin_page)
     assert not admin_page.evaluate("!!window.htmx")
     _odpowiadaj_204(admin_page, ADRES)
