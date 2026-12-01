@@ -297,6 +297,8 @@
             var integrateBtn = e.target.closest('[data-integrate-action]');
             if (integrateBtn) {
                 e.preventDefault();
+                if (integrateBtn.dataset.wToku) return;
+                integrateBtn.dataset.wToku = "1";
                 var modalId = integrateBtn.dataset.modalId;
                 var url = integrateBtn.dataset.integrateUrl;
                 if (modalId) {
@@ -307,6 +309,8 @@
                     method: 'POST',
                     headers: {"X-CSRFToken": "{{ csrf_token }}"},
                     data: {'web_page_uid': channelsBroadcast.messageCookieId}
+                }).always(function() {
+                    delete integrateBtn.dataset.wToku;
                 });
                 return;
             }

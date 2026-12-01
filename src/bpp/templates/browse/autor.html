@@ -71,7 +71,7 @@
     {# prace, strzałka obok — menu: zakresy lat, typy, najliczniejsze charaktery #}
     {# (z liczbami) i przejście do wyszukiwarki z filtrami na tej stronie. #}
     <div class="przycisk-prac">
-        <form method="post"
+        <form method="post" data-bez-blokady
               action="{% url "bpp:browse_build_search" %}"
               class="autor-page__quick-actions-form">
             {# Brak {% csrf_token %} celowo — BuildSearch jest @csrf_exempt. #}

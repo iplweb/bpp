@@ -165,7 +165,7 @@ class PublicationAdmin(
                     'class="admin-status--red admin-status--bold">!?!</br>inne PBN '
                     "UID<br/>usuń w PBN?</span>"
                     "<hr>"
-                    '<a href="{}" class="admin-link--danger" '
+                    '<a href="{}" class="admin-link--danger" data-jedno-klikniecie '
                     'title="Zaimportuj mimo ryzyka duplikatu">'
                     "Zaimportuj do BPP mimo wszystko [ryzyko duplikatu]</a>",
                     obj.pk,
@@ -201,7 +201,7 @@ class PublicationAdmin(
                 "admin:pbn_api_publication_import_to_bpp", args=[obj.pk]
             )
             return format_html(
-                '<a href="{}" class="admin-link--danger" '
+                '<a href="{}" class="admin-link--danger" data-jedno-klikniecie '
                 'title="Kliknij aby zaimportować do BPP">Zaimportuj do BPP</a>',
                 import_url,
             )

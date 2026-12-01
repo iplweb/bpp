@@ -84,7 +84,7 @@
             </div>
 
             <div class="medium-4 columns text-right">
-                <a href="{% url 'ewaluacja_liczba_n:autorzy-export' %}?{{ request.GET.urlencode }}" class="button success">
+                <a data-pobieranie href="{% url 'ewaluacja_liczba_n:autorzy-export' %}?{{ request.GET.urlencode }}" class="button success">
                     <i class="fi-download"></i> Eksport do XLSX
                 </a>
                 <a href="{% url 'ewaluacja_liczba_n:index' %}" class="button">

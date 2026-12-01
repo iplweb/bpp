@@ -95,7 +95,7 @@
                     <i class="fi-page-add"></i> Masz nową publikację? Zgłoś ją do bazy!
                 </a>
             {% endif %}
-            <form method="post" action="{% url 'bpp:browse_build_search' %}" class="uczelnia__form--inline">
+            <form method="post" data-bez-blokady action="{% url 'bpp:browse_build_search' %}" class="uczelnia__form--inline">
                 {# Brak {% csrf_token %} celowo — BuildSearch jest @csrf_exempt #}
                 {# (zapis tylko do własnej sesji), by strona weszła do cache. #}
                 {# najnowsze=1: raport „lista", sortowanie po „utworzono" malejąco. #}
