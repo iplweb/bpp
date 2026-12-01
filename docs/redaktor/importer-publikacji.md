@@ -251,7 +251,9 @@ Importer otworzysz na dwa sposoby:
     z BPP) widać **PBN UID** osoby. Gdy bez pary zostaje dokładnie
     jeden autor i dokładnie jedna osoba z PBN, przy autorze widać
     **„W PBN bez pary została: …”** — przycisk **„Użyj”** wpisuje dane tej
-    osoby i dopasowuje autora od nowa. Sprawdź, czy to na pewno ona. Kolumna ze źródłem dyscypliny pokazuje **„Z oświadczenia
+    osoby i dopasowuje autora od nowa. Sprawdź, czy to na pewno ona. Autorowi z BPP bez
+    odpowiednika w PBN ustawisz go przyciskiem **„PBN UID”** w kolumnie
+    „Akcje”. Kolumna ze źródłem dyscypliny pokazuje **„Z oświadczenia
     w profilu instytucji w PBN”**, gdy dyscyplina pochodzi z oświadczenia
     autora dla tej pracy w PBN. Takie oświadczenie rozstrzyga np. autora
     z dwiema dyscyplinami. Aktualne oświadczenia importer pobiera z PBN,

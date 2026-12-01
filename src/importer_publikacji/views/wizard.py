@@ -45,6 +45,8 @@ from .authors import (
     _create_unmatched_authors,
     _orcid_settable_qs,
     _ustaw_orcid_autora,
+    _ustaw_pbn_uid_autora,
+    dociagnij_osoby_pbn,
 )
 from .helpers import (
     BATCH_DETAIL,
@@ -950,6 +952,7 @@ class AuthorCreateNewView(ImporterPermissionMixin, View):
         if zapisany_jako:
             imported_author.zapisany_jako = zapisany_jako
 
+        dociagnij_osoby_pbn(session, [imported_author])
         _create_single_author(imported_author, obca, request.user)
 
         return render(
@@ -1162,6 +1165,10 @@ class CreateUnmatchedAuthorsView(ImporterPermissionMixin, View):
                 ),
             )
 
+        dociagnij_osoby_pbn(
+            session,
+            session.authors.filter(match_status=ImportedAuthor.MatchStatus.UNMATCHED),
+        )
         _create_unmatched_authors(session, obca, request.user)
         return _render_authors_step(request, session)
 
@@ -1194,6 +1201,33 @@ class AuthorSetOrcidView(ImporterPermissionMixin, View):
             "importer_publikacji/partials/author_row.html",
             {"session": session, "author": imported},
         )
+
+
+class AuthorSetPbnUidView(ImporterPermissionMixin, View):
+    """Ustaw autorowi BPP odpowiednik w PBN z wiersza importu (FD#512)."""
+
+    def post(self, request, session_id, author_id):
+        session = self.get_scoped_or_404(ImportSession, pk=session_id)
+        imported = get_object_or_404(
+            ImportedAuthor.objects.select_related("matched_autor"),
+            pk=author_id,
+            session=session,
+        )
+        if (
+            not imported.pbn_uid
+            or not imported.matched_autor
+            or imported.matched_autor.pbn_uid_id
+        ):
+            return HttpResponseBadRequest(
+                "Warunki ustawienia PBN UID nie są spełnione."
+            )
+
+        dociagnij_osoby_pbn(session, [imported])
+        kontekst = {"session": session, "author": imported}
+        blad = _ustaw_pbn_uid_autora(imported, request.user)
+        if blad:
+            kontekst["row_error"] = blad
+        return render(request, "importer_publikacji/partials/author_row.html", kontekst)
 
 
 class AuthorUsePbnPersonView(ImporterPermissionMixin, View):

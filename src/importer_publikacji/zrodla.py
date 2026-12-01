@@ -1095,11 +1095,9 @@ def pozostale_osoby_z_pbn(session) -> dict:
         if len(bez_pary) != 1 or len(wolne) != 1 or len(w_roli) < 2:
             continue
         wiersz, osoba = bez_pary[0], wolne[0]
-        if (
-            zajete[wiersz.pk]
-            or wiersz.match_status == ImportedAuthor.MatchStatus.MANUAL
-            or _orcidy_sprzeczne(osoby_wierszy[wiersz.pk], osoba)
-        ):
+        # Autora wybranego ręcznie, który ma odpowiednik w PBN, nie ruszamy
+        # (``zajete``); bez odpowiednika podpowiedź może go uzupełnić.
+        if zajete[wiersz.pk] or _orcidy_sprzeczne(osoby_wierszy[wiersz.pk], osoba):
             continue
         podpowiedzi[wiersz.pk] = osoba
     return podpowiedzi
@@ -1128,6 +1126,7 @@ def przyjmij_osobe_z_pbn(session, imported, pbn_uid) -> bool:
             for pole in ("family_name", "given_name", "zapisany_jako")
         },
     }
+    reczne = imported.match_status == ImportedAuthor.MatchStatus.MANUAL
     stary_zapis = f"{imported.family_name} {imported.given_name}".strip()
     imported.family_name = (osoba.get("family") or "").strip()[:255]
     imported.given_name = (osoba.get("given") or "").strip()[:255]
@@ -1141,7 +1140,12 @@ def przyjmij_osobe_z_pbn(session, imported, pbn_uid) -> bool:
         imported.orcid = osoba["orcid"][:50]
         pochodzenie["orcid"] = mongo_id
     imported.pochodzenie = pochodzenie
-    _dopasuj_ponownie(imported, (session.normalized_data or {}).get("year"))
+    if reczne:
+        # Ręczny wybór autora BPP zostaje; PBN UID redaktor ustawi mu
+        # osobnym przyciskiem.
+        imported.save()
+    else:
+        _dopasuj_ponownie(imported, (session.normalized_data or {}).get("year"))
     zastosuj_dyscypliny_z_profilu(session, tylko=[imported.pk])
     _prefill_dyscypliny_z_zgloszen(session)
     imported.refresh_from_db()

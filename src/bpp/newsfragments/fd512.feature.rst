@@ -40,3 +40,6 @@ Wyniki wyszukiwania w PBN mają PBN UID, każdy rekord jest na liście raz,
 a potencjalne duplikaty w PBN (ten sam DOI albo tytuł i rok) są wcięte pod
 rekordem głównym; „Przegląd końcowy” pokazuje
 PBN UID wybranego odpowiednika.
+Autor tworzony w importerze dostaje odpowiednik w PBN także wtedy, gdy tej
+osoby nie było jeszcze w lokalnej kopii danych PBN, a dopasowanemu autorowi bez
+odpowiednika można go ustawić przyciskiem „PBN UID”.

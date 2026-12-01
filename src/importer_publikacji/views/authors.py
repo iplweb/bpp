@@ -17,6 +17,7 @@ from import_common.normalization import normalize_doi
 
 from ..historia import (
     komunikat_orcid,
+    komunikat_pbn_uid,
     komunikat_utworzenia,
     komunikat_utworzenia_z_pbn,
     komunikat_zatrudnienia,
@@ -353,6 +354,55 @@ def _ustaw_orcid_autora(imported, user):
     zapisz_zmiane(user, autor, komunikat_orcid(imported.session, imported.orcid))
 
 
+def dociagnij_osoby_pbn(session, wiersze):
+    """Pobierz z PBN osoby z ``wiersze``, których nie ma w lokalnej kopii.
+
+    Wołać PRZED transakcją (sieć): bez lokalnego wpisu osoby autor nie może
+    dostać odpowiednika w PBN. Krótki timeout bez ponowień; błąd PBN nie
+    przerywa pracy — brak widać w kroku „Autorzy”."""
+    from ..providers.pbn import pobierz_brakujace_osoby
+    from ..zrodla import jedna_szybka_proba
+
+    identyfikatory = [w.pbn_uid for w in wiersze if w.pbn_uid]
+    if identyfikatory:
+        pobierz_brakujace_osoby(
+            session.uczelnia, identyfikatory, przygotuj_klienta=jedna_szybka_proba
+        )
+
+
+def _ustaw_pbn_uid_autora(imported, user) -> str:
+    """Ustaw autorowi BPP odpowiednik w PBN z wiersza — z wpisem w historii.
+
+    Zwraca komunikat błędu albo pusty tekst. Osoba musi już być w lokalnej
+    kopii danych PBN (``dociagnij_osoby_pbn``)."""
+    from pbn_client.const import DELETED
+
+    from pbn_api.models import Scientist
+
+    uid = imported.pbn_uid
+    if not Scientist.objects.filter(pk=uid).exclude(status=DELETED).exists():
+        return f"Nie udało się pobrać z PBN osoby o identyfikatorze {uid}."
+    with transaction.atomic():
+        # Blokada osoby: dwa równoczesne ustawienia nie dadzą jej dwóm autorom.
+        Scientist.objects.select_for_update(no_key=True).get(pk=uid)
+        autor = Autor.objects.select_for_update(of=("self",)).get(
+            pk=imported.matched_autor_id
+        )
+        if autor.pbn_uid_id:
+            return f"Autor {autor} ma już odpowiednik w PBN ({autor.pbn_uid_id})."
+        inny = Autor.objects.filter(pbn_uid_id=uid).first()
+        if inny is not None:
+            return f"Osoba PBN {uid} jest już przypisana do autora {inny}."
+        zapewnij_wersje_poczatkowa(autor)
+        autor.pbn_uid_id = uid
+        autor.save(update_fields=["pbn_uid"])
+        zapisz_zmiane(user, autor, komunikat_pbn_uid(imported.session, uid))
+        imported.matched_autor = autor
+        imported.pbn_uwagi = ""
+        imported.save(update_fields=["pbn_uwagi"])
+    return ""
+
+
 def _osoby_instytucji(session):
     """Osoby z PBN zatrudnione w uczelni sesji — do szukania odpowiednika
     nowego autora po imieniu i nazwisku."""
@@ -489,6 +539,10 @@ def _create_single_author(imported, obca, user=None, osoby_instytucji=None):
             )[:512]
     elif wynik.status == NIEJEDNOZNACZNE:
         imported.pbn_uwagi = wynik.opis[:512]
+    elif imported.pbn_uid:
+        imported.pbn_uwagi = (
+            f"Nie udało się pobrać z PBN osoby o identyfikatorze {imported.pbn_uid}."
+        )
     else:
         imported.pbn_uwagi = "Nie znaleziono tej osoby w danych pobranych z PBN."
 
