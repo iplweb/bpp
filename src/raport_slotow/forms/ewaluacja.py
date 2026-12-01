@@ -55,9 +55,9 @@ class ParametryRaportSlotowEwaluacjaForm(forms.Form):
     def __init__(self, *args, **kwargs):
         self.helper = FormHelper()
         self.helper.form_class = "custom"
-        # Odpowiedzią może być plik: strona zostaje, blokada podwójnego
-        # wysłania (blokada-wysylania.js) by nie zeszła.
-        self.helper.attrs = {"data-bez-blokady": ""}
+        # Odpowiedzią może być plik: blokada podwójnego wysłania
+        # (blokada-wysylania.js) schodzi po sygnale z serwera.
+        self.helper.attrs = {"data-odpowiedz-plik": ""}
         self.helper.form_action = "."
         self.helper.layout = Layout(
             Fieldset(

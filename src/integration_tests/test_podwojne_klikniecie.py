@@ -72,7 +72,7 @@ def _wstaw_formularz(page: Page, atrybuty="", przycisk="", adres=ADRES):
              <button name="ktory" value="a" ${przycisk}>Wyślij</button></form>`)""",
         [adres, atrybuty, przycisk],
     )
-    return page.locator("#proba button")
+    return page.locator("#proba [name=ktory]")
 
 
 @pytest.fixture
@@ -188,21 +188,6 @@ def test_admin_toz_jedna_kopia(admin_page: Page, channels_live_server, wydawca):
 # --- czego blokada nie może zepsuć ---------------------------------------
 
 
-def test_eksport_nie_blokuje(admin_page: Page, channels_live_server, uczelnia):
-    """Formularz raportu może odpowiedzieć plikiem — zostaje używalny."""
-    url = reverse("bpp:ranking_autorow_formularz")
-    admin_page.goto(channels_live_server.url + url)
-    wait_for_page_load(admin_page)
-    posty = _licz_zadania(admin_page, url)
-    _odpowiadaj_204(admin_page, url)
-    przycisk = admin_page.locator("[data-bez-blokady] [type=submit]").first
-    for ile in (1, 2):
-        _kliknij(przycisk)
-        admin_page.wait_for_timeout(250)
-        assert len(posty) == ile
-    expect(przycisk).not_to_have_attribute("aria-disabled", "true")
-
-
 def test_przerwany_submit_nie_blokuje(strona: Page):
     przycisk = _wstaw_formularz(strona)
     posty = _licz_zadania(strona, ADRES)
@@ -308,6 +293,9 @@ def test_htmx_powtorka_w_trakcie_zadania(strona: Page, channels_live_server, gdz
         wait_for_page_load(strona)
     posty = _licz_zadania(strona, "/__htmx__/")
     wstrzymane = _wstrzymuj(strona, "/__htmx__/")
+    if not strona.evaluate("!!window.htmx"):
+        # Obraz CI nie ma node_modules, skąd redagowanie ładuje htmx.
+        pytest.skip("htmx niedostępny na tej stronie")
     strona.evaluate(
         """() => {
             document.body.insertAdjacentHTML("afterbegin",

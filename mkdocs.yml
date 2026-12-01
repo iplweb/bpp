@@ -161,6 +161,7 @@ nav:
       - Pakiety klienckie PBN: deweloper/pakiety-pbn.md
       - Testowanie PBN lokalnie: deweloper/testowanie-pbn-lokalnie.md
       - Soft-delete (kosz): deweloper/soft-delete.md
+      - Podwójne kliknięcie: deweloper/podwojne-klikniecie.md
       - Przeliczenia po aktualizacji: deweloper/przeliczenia-po-aktualizacji.md
       - Historia zmian (reversion): deweloper/historia-zmian-reversion.md
       - Import z SQLite (harvestery): deweloper/import-sqlite.md

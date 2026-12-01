@@ -13,8 +13,8 @@
 {% endblock %}
 
 {% block content %}
-{# Odpowiedzią jest plik — strona zostaje, blokada by nie zeszła. #}
-<form action="" method="post" data-bez-blokady name="export_form" id="export_form">
+{# Odpowiedzią jest plik — blokada schodzi po sygnale z serwera. #}
+<form action="" method="post" data-odpowiedz-plik name="export_form" id="export_form">
   {% csrf_token %}
 
     <fieldset class="module aligned">

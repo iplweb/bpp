@@ -5,11 +5,14 @@
  * Domyślnie objęty jest KAŻDY formularz POST, także wysyłany ze skryptu przez
  * form.submit() i formularz budowany w locie („Toż”). Poza blokadą:
  * - GET oraz wysyłka do innego okna/ramki (target/formtarget, Ctrl+klik),
- * - formularz albo przycisk z atrybutem data-bez-blokady — odpowiedź-plik
- *   (strona się nie przeładowuje), wyszukiwarki,
+ * - formularz albo przycisk z atrybutem data-bez-blokady (wyszukiwarki),
  * - formularze obsługiwane przez htmx/AJAX (preventDefault): htmx niżej,
  *   pozostałe pilnują się same.
- * Akcje na listach redagowania mogą zwrócić plik, więc blokada jest tam krótka.
+ *
+ * Odpowiedź-plik (strona się nie przeładowuje): akcje na listach redagowania
+ * i formularze z atrybutem data-odpowiedz-plik wysyłają pole z tokenem,
+ * a serwer odpowiada ciasteczkiem (django_bpp/odpowiedz_plik.py) — po nim
+ * blokada schodzi.
  *
  * Link zmieniający dane (GET): atrybut data-jedno-klikniecie.
  *
@@ -25,8 +28,18 @@
     // Gdyby strona jednak nie odeszła (np. zerwane połączenie, przerwane
     // ładowanie), formularz sam wraca do użytku.
     var ODBLOKUJ_PO_MS = 60000;
-    // Akcja na liście może zwrócić plik — wtedy strona zostaje.
-    var ODBLOKUJ_AKCJE_PO_MS = 3000;
+    // Odpowiedź-plik: nginx czeka na aplikację 300 s (proxy_read_timeout) —
+    // wcześniej serwer może jeszcze legalnie liczyć.
+    var CZEKAJ_NA_SERWER_MS = 330000;
+    // Serwer zwrócił stronę, a ta nie przyszła (np. przerwane ładowanie);
+    // tyle samo trwa blokada przy wyłączonych ciasteczkach.
+    var ODBLOKUJ_KROTKO_MS = 3000;
+    var SPRAWDZAJ_CO_MS = 200;
+    var POLE_TOKENU = "bpp_odpowiedz";
+    var PREFIKS_CIASTECZKA = "bpp_odp_";
+    var BRAK_ODPOWIEDZI = "Nie dostaliśmy odpowiedzi serwera. Sprawdź, czy plik " +
+        "się pobrał; jeśli nie, spróbuj ponownie.";
+    var BLAD = "Błąd, pliku nie pobrano. Spróbuj ponownie.";
     // formularz → {odcisk, cofnij}; odcisk tylko dla wysłanych ze skryptu.
     var zablokowane = new Map();
     var zablokowaneLinki = new Map(); // link → timer
@@ -55,10 +68,12 @@
         return !bezBlokady(form) && !bezBlokady(przycisk);
     }
 
-    function czasBlokady(form, przycisk) {
-        var akcjaNaLiscie = form.getAttribute("id") === "grp-changelist-form" &&
+    function mozliwyPlik(form, przycisk) {
+        if (form.hasAttribute("data-odpowiedz-plik")) {
+            return true;
+        }
+        return form.getAttribute("id") === "grp-changelist-form" &&
             !(przycisk && przycisk.name === "_save");
-        return akcjaNaLiscie ? ODBLOKUJ_AKCJE_PO_MS : ODBLOKUJ_PO_MS;
     }
 
     function daneFormularza(form) {
@@ -128,9 +143,140 @@
         };
     }
 
+    function losowyToken() {
+        var bajty = window.crypto.getRandomValues(new Uint8Array(16));
+        return Array.from(bajty, function (b) {
+            return b.toString(16).padStart(2, "0");
+        }).join("");
+    }
+
+    function ciasteczko(nazwa) {
+        var poczatek = nazwa + "=";
+        var znalezione = document.cookie.split("; ").find(function (c) {
+            return c.indexOf(poczatek) === 0;
+        });
+        return znalezione ? znalezione.slice(poczatek.length) : null;
+    }
+
+    function stanPrzygotowywania(przycisk) {
+        var napis = "Przygotowuję…";
+        if (przycisk.tagName === "INPUT") {
+            var wartosc = przycisk.value;
+            przycisk.value = napis;
+            return function () { przycisk.value = wartosc; };
+        }
+        var tresc = Array.from(przycisk.childNodes);
+        przycisk.replaceChildren(napis);
+        return function () {
+            przycisk.replaceChildren.apply(przycisk, tresc);
+        };
+    }
+
+    function usunKomunikat(form) {
+        form.querySelectorAll("[data-blokada-komunikat]").forEach(function (k) {
+            k.remove();
+        });
+    }
+
+    function pokazKomunikat(form, przycisk, tekst) {
+        var ramka = document.createElement("div");
+        ramka.setAttribute("data-blokada-komunikat", "");
+        ramka.setAttribute("role", "status");
+        ramka.setAttribute("aria-live", "polite");
+        ramka.style.cssText = "clear:both;margin:8px 0;padding:8px 12px;" +
+            "border:1px solid #b7791f;background:#fffaeb;color:#4a3000;" +
+            "line-height:1.4;max-width:40em;white-space:normal;text-align:left";
+        var tresc = document.createElement("span");
+        var zamknij = document.createElement("button");
+        zamknij.type = "button";
+        zamknij.setAttribute("aria-label", "Zamknij komunikat");
+        zamknij.textContent = "×";
+        zamknij.style.cssText = "all:unset;cursor:pointer;float:right;" +
+            "margin-left:12px;font-size:1.3em;line-height:1;outline:revert";
+        zamknij.addEventListener("click", function () { ramka.remove(); });
+        ramka.append(zamknij, tresc);
+        if (przycisk && form.contains(przycisk)) {
+            przycisk.insertAdjacentElement("afterend", ramka);
+        } else {
+            form.append(ramka);
+        }
+        // Czytnik ekranu ogłasza zmianę w regionie, który już jest na stronie.
+        window.setTimeout(function () { tresc.textContent = tekst; }, 50);
+    }
+
+    // Czekanie na ciasteczko z odpowiedzi. Zwraca funkcję przerywającą.
+    function czekajNaSerwer(form, przycisk) {
+        if (!navigator.cookieEnabled) {
+            return odliczaj(form, ODBLOKUJ_KROTKO_MS);
+        }
+        var token = losowyToken();
+        var nazwa = PREFIKS_CIASTECZKA + token;
+        var pole = document.createElement("input");
+        pole.type = "hidden";
+        pole.name = POLE_TOKENU;
+        pole.value = token;
+        form.append(pole);
+
+        var limit;
+        var poprzedni = null;
+        function ustawLimit(ms, tekst) {
+            window.clearTimeout(limit);
+            limit = window.setTimeout(function () {
+                odblokuj(form);
+                if (tekst) {
+                    pokazKomunikat(form, przycisk, tekst);
+                }
+            }, ms);
+        }
+        ustawLimit(CZEKAJ_NA_SERWER_MS, BRAK_ODPOWIEDZI);
+
+        var sprawdzanie = window.setInterval(function () {
+            var wynik = ciasteczko(nazwa);
+            if (wynik === null || wynik === poprzedni) {
+                return;
+            }
+            poprzedni = wynik;
+            if (wynik.indexOf("dalej-") === 0) {
+                // Przekierowanie: liczy dopiero następne żądanie.
+                ustawLimit(CZEKAJ_NA_SERWER_MS, BRAK_ODPOWIEDZI);
+                return;
+            }
+            window.clearInterval(sprawdzanie);
+            document.cookie = nazwa + "=; path=/; max-age=0; SameSite=Lax";
+            if (wynik === "strona") {
+                ustawLimit(ODBLOKUJ_KROTKO_MS, null); // zaraz zastąpi tę stronę
+                return;
+            }
+            odblokuj(form);
+            if (wynik === "blad") {
+                pokazKomunikat(form, przycisk, BLAD);
+            }
+        }, SPRAWDZAJ_CO_MS);
+
+        function przerwij() {
+            window.clearInterval(sprawdzanie);
+            window.clearTimeout(limit);
+        }
+        // Strona odchodzi: nie ma na co czekać ani czego ogłaszać.
+        window.addEventListener("pagehide", przerwij);
+        // Pole musi dojść do serwera tylko w tym wysłaniu.
+        window.setTimeout(function () { pole.remove(); }, 10);
+        return function () {
+            przerwij();
+            window.removeEventListener("pagehide", przerwij);
+        };
+    }
+
+    function odliczaj(form, ms) {
+        var limit = window.setTimeout(function () { odblokuj(form); }, ms);
+        return function () { window.clearTimeout(limit); };
+    }
+
     function zablokuj(form, przycisk, odcisk) {
         var cofnij = [];
+        var plik = mozliwyPlik(form, przycisk);
         odblokuj(form);
+        usunKomunikat(form);
         zablokowane.set(form, {
             odcisk: odcisk,
             cofnij: function () {
@@ -156,20 +302,19 @@
                     b.removeAttribute("aria-disabled");
                 });
             });
+            if (przycisk && plik) {
+                cofnij.push(stanPrzygotowywania(przycisk));
             // Kręciołek ma style w admin/submit_line.html — tylko tam.
-            if (przycisk && przycisk.tagName === "INPUT" &&
+            } else if (przycisk && przycisk.tagName === "INPUT" &&
                 przycisk.closest("[data-blokada-zapisu]")) {
                 var safari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
                 cofnij.push((safari ? spinnerSafari : spinnerTekstowy)(przycisk));
             }
         }, 10);
-        var limit = window.setTimeout(function () {
-            odblokuj(form);
-        }, czasBlokady(form, przycisk));
-        cofnij.push(function () {
-            window.clearTimeout(opoznienie);
-            window.clearTimeout(limit);
-        });
+        cofnij.push(
+            function () { window.clearTimeout(opoznienie); },
+            plik ? czekajNaSerwer(form, przycisk) : odliczaj(form, ODBLOKUJ_PO_MS)
+        );
     }
 
     function odblokuj(form) {

@@ -391,6 +391,8 @@ MIDDLEWARE = [
     # from django-sendfile as the very last step; under ASGI a mismatch makes
     # uvicorn raise "Response content shorter than Content-Length".
     "django_bpp.middleware.OffloadedFileContentLengthMiddleware",
+    # Prawie na zewnątrz: ma widzieć każdą odpowiedź, też błędy i przekierowania.
+    "django_bpp.odpowiedz_plik.OdpowiedzPlikMiddleware",
     "django.middleware.locale.LocaleMiddleware",
     "django.middleware.security.SecurityMiddleware",
     # Zaraz po SecurityMiddleware: nagłówek CSP trafia też do odpowiedzi
