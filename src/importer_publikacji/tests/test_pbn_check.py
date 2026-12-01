@@ -214,3 +214,23 @@ def test_link_pbn_uid_publication_not_found():
     record = MagicMock()
     _link_pbn_uid(session, record)
     record.save.assert_not_called()
+
+
+def test_drugie_zrodlo_404_to_nie_sprawdzono():
+    """Łączenie źródeł (FD#512): 404 nie może skończyć się „nie znaleziono”."""
+    from types import SimpleNamespace
+
+    from importer_publikacji.zrodla import STAN_NIE_SPRAWDZONO, _szukaj_w_pbn
+
+    client = MagicMock()
+    client.get_publication_by_doi.side_effect = HttpException(
+        404, "/api/v1/publications/doi/", "Not found"
+    )
+
+    _, _, wpis = _szukaj_w_pbn(
+        client,
+        None,
+        SimpleNamespace(doi="10.1234/test", publication_type="journal-article"),
+    )
+
+    assert wpis["stan"] == STAN_NIE_SPRAWDZONO
