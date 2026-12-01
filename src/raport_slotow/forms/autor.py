@@ -111,6 +111,9 @@ class AutorRaportSlotowForm(forms.Form):
 
         self.helper = FormHelper()
         self.helper.form_class = "custom"
+        # Odpowiedzią może być plik: strona zostaje, blokada podwójnego
+        # wysłania (blokada-wysylania.js) by nie zeszła.
+        self.helper.attrs = {"data-bez-blokady": ""}
         self.helper.form_action = "."
         self.helper.layout = Layout(
             Fieldset(

@@ -183,6 +183,9 @@ class RankingAutorowForm(forms.Form):
 
         self.helper = FormHelper()
         self.helper.form_method = "post"
+        # Odpowiedzią może być plik: strona zostaje, blokada podwójnego
+        # wysłania (blokada-wysylania.js) by nie zeszła.
+        self.helper.attrs = {"data-bez-blokady": ""}
 
         # Build layout fields based on uzywaj_wydzialow
         layout_fields = [

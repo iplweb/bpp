@@ -1,5 +1,5 @@
 """Moduł redagowania: podwójne kliknięcie nie wysyła formularza dwa razy
-(bpp/js/admin-blokada-zapisu.js, dal-blokada-podwojnego-tworzenia.js)."""
+(bpp/js/blokada-wysylania.js, dal-blokada-podwojnego-tworzenia.js)."""
 
 import pytest
 from django.urls import reverse
@@ -166,7 +166,7 @@ def test_formularz_do_innego_okna_nie_jest_blokowany(
         assert len(posty) == ile
 
 
-def test_lista_z_edycja_zapis_blokowany_akcje_nie(
+def test_lista_z_edycja_zapis_blokowany_akcje_krotko(
     channels_live_server, admin_page: Page
 ):
     baker.make(Typ_KBN, nazwa="testowy", skrot="tst.")
@@ -184,19 +184,20 @@ def test_lista_z_edycja_zapis_blokowany_akcje_nie(
 
     admin_page.goto(channels_live_server.url + url)
     wait_for_page_load(admin_page)
-    # Akcja (może zwracać plik, strona zostaje) — bez blokady.
-    for ile in (2, 3):
-        with admin_page.expect_request(lambda r: r.method == "POST"):
-            admin_page.evaluate(
-                """() => {
-                    const f = document.getElementById("grp-changelist-form");
-                    const b = document.createElement("button");
-                    b.name = "index";
-                    f.appendChild(b);
-                    f.requestSubmit(b);
-                    b.remove();
-                }"""
-            )
+    # Akcja może zwrócić plik (strona zostaje) — blokada tylko na chwilę.
+    for czekaj_ms, ile in ((0, 2), (0, 2), (3200, 3)):
+        admin_page.wait_for_timeout(czekaj_ms)
+        admin_page.evaluate(
+            """() => {
+                const f = document.getElementById("grp-changelist-form");
+                const b = document.createElement("button");
+                b.name = "index";
+                f.appendChild(b);
+                f.requestSubmit(b);
+                b.remove();
+            }"""
+        )
+        admin_page.wait_for_timeout(250)
         assert len(posty) == ile
 
 

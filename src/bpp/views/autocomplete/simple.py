@@ -27,6 +27,7 @@ from .base import (
     NazwaMixin,
     NazwaTrigramMixin,
     autocomplete_create_error,
+    utworz_lub_istniejacy,
 )
 from .mixins import SanitizedAutocompleteMixin
 
@@ -152,7 +153,13 @@ class WydawcaAutocomplete(
     qset = Wydawca.objects.all()
 
     def create_object(self, text):
-        return self.get_queryset().create(nazwa=text.strip())
+        return utworz_lub_istniejacy(
+            Wydawca,
+            text.strip(),
+            # Unikaty „nazwa” i „slug” (slug liczony z nazwy) — baza zgłasza
+            # ten, który sprawdzi pierwszy.
+            ("bpp_wydawca_nazwa_key", "bpp_wydawca_slug_966f7806_uniq"),
+        )
 
 
 class PublicWydawcaAutocomplete(
@@ -205,6 +212,11 @@ class Seria_WydawniczaAutocomplete(
 
     create_field = "nazwa"
     qset = Seria_Wydawnicza.objects.all()
+
+    def create_object(self, text):
+        return utworz_lub_istniejacy(
+            Seria_Wydawnicza, text.strip(), ("bpp_seria_wydawnicza_nazwa_key",)
+        )
 
 
 class OrganPrzyznajacyNagrodyAutocomplete(
@@ -332,7 +344,11 @@ class ZrodloAutocomplete(GroupRequiredMixin, PublicZrodloAutocomplete):
                 " rodzaju źródła 'periodyk'"
             )
 
-        return self.get_queryset().create(nazwa=text.strip(), rodzaj=rz)
+        # Nazwa źródła nie jest unikalna; kolizja sluga znaczy, że równoległe
+        # żądanie właśnie dodało źródło (AutoSlugField nie widział go przed COMMIT).
+        return utworz_lub_istniejacy(
+            Zrodlo, text.strip(), ("bpp_zrodlo_slug_key",), rodzaj=rz
+        )
 
 
 class ZrodloAutocompleteNoCreate(ZrodloAutocomplete):

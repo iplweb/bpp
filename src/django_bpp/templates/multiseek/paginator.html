@@ -59,7 +59,7 @@
     {% if not is_live and rodzaje_raportu|length > 1 %}
         <div class="dropdown-pane multiseek-widok-menu" id="multiseek-widok-menu{% if magellan %}-bottom{% endif %}"
              data-dropdown data-auto-focus="true">
-            <form method="post" action="{% url "multiseek-rodzaj-raportu" %}">
+            <form method="post" data-bez-blokady action="{% url "multiseek-rodzaj-raportu" %}">
                 {% csrf_token %}
                 <ul class="menu vertical" style="margin-bottom:0;">
                     {% for rodzaj in rodzaje_raportu %}

@@ -11,11 +11,11 @@ from django import forms
 from django.core.exceptions import ValidationError
 from django.forms import RadioSelect
 
-from . import OUTPUT_FORMATS
-
 from bpp.const import PBN_MAX_ROK, PBN_MIN_ROK
 from bpp.models import Uczelnia
 from bpp.util import formdefaults_html_after, formdefaults_html_before
+
+from . import OUTPUT_FORMATS
 
 
 class ParametryRaportSlotowEwaluacjaForm(forms.Form):
@@ -55,6 +55,9 @@ class ParametryRaportSlotowEwaluacjaForm(forms.Form):
     def __init__(self, *args, **kwargs):
         self.helper = FormHelper()
         self.helper.form_class = "custom"
+        # Odpowiedzią może być plik: strona zostaje, blokada podwójnego
+        # wysłania (blokada-wysylania.js) by nie zeszła.
+        self.helper.attrs = {"data-bez-blokady": ""}
         self.helper.form_action = "."
         self.helper.layout = Layout(
             Fieldset(

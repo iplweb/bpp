@@ -26,7 +26,7 @@ from bpp.permissions import moze_wprowadzac_dane
 from bpp.util.ukryte_statusy import widoczni_autorzy, wyklucz_ukryte_statusy
 from pbn_api.models import OsobaZInstytucji
 
-from .base import autocomplete_create_error
+from .base import autocomplete_create_error, naruszony_unikat
 from .mixins import SanitizedAutocompleteMixin
 
 logger = logging.getLogger(__name__)
@@ -45,8 +45,7 @@ OKNO_PODWOJNEGO_KLIKNIECIA = timedelta(seconds=5)
 
 
 def _to_kolizja_sluga_autora(exc):
-    diag = getattr(exc.__cause__, "diag", None)
-    return getattr(diag, "constraint_name", None) == NAZWA_UNIKATU_SLUGA_AUTORA
+    return naruszony_unikat(exc) == NAZWA_UNIKATU_SLUGA_AUTORA
 
 
 class AutorAutocompleteBase(
