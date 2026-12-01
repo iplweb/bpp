@@ -21,8 +21,10 @@ Błąd drugiego źródła nigdy nie przerywa importu — wpis dostaje stan
 „nie sprawdzono” z powodem, a import idzie dalej na danych pierwszego.
 """
 
+import html
 import itertools
 import logging
+import re
 from types import SimpleNamespace
 
 import requests
@@ -354,10 +356,14 @@ def _polacz(glowne, dodatkowe, wpis) -> dict:
 # --- PBN jako drugie źródło ---------------------------------------------------
 
 
+#: Znaczniki w tytułach z CrossRef (``<i>``, ``<sub>``, ``<jats:bold>``). Znak
+#: „<” w treści (np. „p < 0,05”) nie jest znacznikiem.
+_ZNACZNIK = re.compile(r"</?[a-z][\w:-]*[^<>]*>", re.IGNORECASE)
+
+
 def _uproszczony_tytul(tytul) -> str:
-    return "".join(
-        z for z in normalize_nazwisko_do_porownania(tytul or "") if z.isalnum()
-    )
+    tytul = _ZNACZNIK.sub("", html.unescape(tytul or ""))
+    return "".join(z for z in normalize_nazwisko_do_porownania(tytul) if z.isalnum())
 
 
 def _ten_sam_tytul(a, b) -> bool:

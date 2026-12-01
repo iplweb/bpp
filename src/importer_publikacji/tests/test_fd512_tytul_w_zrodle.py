@@ -55,3 +55,23 @@ def test_starsza_sesja_bierze_tytul_z_lokalnej_kopii_pbn(importer_user):
 def test_bez_tytulu_nic_nie_pokazuje(importer_user):
     html = _ramka(importer_user, "Praca", zrodlo="PBN")
     assert "tytul-w-zrodle" not in html
+
+
+@pytest.mark.parametrize(
+    "a,b",
+    [
+        ("<i>Ceratonia siliqua</i>", "Ceratonia siliqua: Phytochemistry"),
+        ("TRAFFIC MANAGEMENT &amp; NAVIGATION", "Traffic Management & Navigation"),
+        ("H<sub>2</sub>O", "H2O"),
+    ],
+)
+def test_znaczniki_i_encje_nie_sa_roznica(a, b):
+    from importer_publikacji.zrodla import _ten_sam_tytul
+
+    assert _ten_sam_tytul(a, b)
+
+
+def test_znak_mniejszosci_nie_jest_znacznikiem():
+    from importer_publikacji.zrodla import _ten_sam_tytul
+
+    assert not _ten_sam_tytul("Wynik p < 0,05 a wiek > 60", "Wynik p 60")
