@@ -259,3 +259,13 @@ def test_nowy_autor_nie_dostaje_uid_innej_osoby(
     assert wiersz.matched_autor != imienniczka
     assert wiersz.matched_autor.pbn_uid_id is None
     assert "Nie udało się pobrać" in wiersz.pbn_uwagi
+
+
+@pytest.mark.django_db
+def test_okno_edycji_nie_wysyla_formularza_drugi_raz(importer_client, sesja, wiersz):
+    """``hx-post`` na formularzu wysyłał drugie żądanie, bez pola ze zgodą."""
+    tresc = importer_client.get(
+        reverse("importer_publikacji:authors", args=[sesja.pk])
+    ).content.decode()
+    assert "'hx-post', $row.data('match-url')" not in tresc
+    assert "htmx.process(" not in tresc

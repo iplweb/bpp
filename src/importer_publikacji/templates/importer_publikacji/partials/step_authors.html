@@ -769,7 +769,12 @@ $(document).ready(function() {
         }
         function link(id, uid, url) {
             var $a = $(id).text(uid);
-            if (url) { $a.attr('href', url); } else { $a.removeAttr('href'); }
+            // Tylko adres http(s) — wartość z atrybutu wiersza.
+            if (/^https?:\/\//.test(url || '')) {
+                $a[0].setAttribute('href', encodeURI(url));
+            } else {
+                $a.removeAttr('href');
+            }
         }
         link('#modal-pbn-uid-pracy', uidPracy, $row.attr('data-pbn-url'));
         link('#modal-pbn-uid-autora', uidAutora, info.pbn_url);
@@ -946,17 +951,15 @@ $(document).ready(function() {
         $('#modal-author-id').val(
             $row.data('author-id')
         );
-        $('#modal-author-form').attr(
-            'hx-post', $row.data('match-url')
-        ).attr(
-            'hx-target',
-            '#author-row-' + $row.data('author-id')
-        ).attr('hx-swap', 'outerHTML');
-        htmx.process(
-            document.getElementById(
-                'modal-author-form'
-            )
-        );
+        // Bez atrybutów hx-*: formularz wysyła handler „submit” niżej.
+        // Z hx-post szły dwa żądania naraz, a to od htmx omijało pytanie
+        // o zgodę na osobę z innym PBN UID.
+        $('#modal-author-form')
+            .attr('data-post-url', $row.data('match-url'))
+            .attr(
+                'data-target',
+                '#author-row-' + $row.data('author-id')
+            );
 
         // Set autor
         var $autor = $('#modal-autor-select');
@@ -1086,9 +1089,9 @@ $(document).ready(function() {
         }
         htmx.ajax(
             'POST',
-            $form.attr('hx-post'),
+            $form.attr('data-post-url'),
             {
-                target: $form.attr('hx-target'),
+                target: $form.attr('data-target'),
                 swap: 'outerHTML',
                 values: {
                     csrfmiddlewaretoken: $form.find(
