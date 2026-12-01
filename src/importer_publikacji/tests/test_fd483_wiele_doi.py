@@ -26,7 +26,7 @@ from importer_publikacji.models import (
 from importer_publikacji.providers import FetchedPublication
 from importer_publikacji.tasks import pobierz_paczke_doi_task
 from importer_publikacji.wiele_doi import parsuj_liste_doi
-from pbn_api.exceptions import HttpException
+from pbn_api.exceptions import HttpException, PublicationNotFound
 
 URL_FORMULARZA = reverse("importer_publikacji:wiele-doi")
 
@@ -70,9 +70,11 @@ def dostawca():
 
 @pytest.fixture
 def pbn():
-    """Klient PBN, który domyślnie nie zna żadnego DOI (HTTP 404)."""
+    """Klient PBN, który domyślnie nie zna żadnego DOI."""
     client = MagicMock()
-    client.get_publication_by_doi.side_effect = HttpException(404, "/doi", "")
+    client.get_publication_by_doi.side_effect = PublicationNotFound(
+        422, "/doi", "was not exists!"
+    )
     with patch("importer_publikacji.wiele_doi.klient_pbn", return_value=client):
         yield client
 
@@ -322,7 +324,7 @@ def test_praca_obecna_w_pbn_jest_oznaczona(importer_client, dostawca, pbn):
     def odpowiedz(doi):
         if doi == "10.1234/wpbn":
             return {"mongoId": "5e709189878c28a04737dc6f"}
-        raise HttpException(404, "/doi", "")
+        raise PublicationNotFound(422, "/doi", "was not exists!")
 
     pbn.get_publication_by_doi.side_effect = odpowiedz
 
@@ -338,6 +340,14 @@ def test_praca_obecna_w_pbn_jest_oznaczona(importer_client, dostawca, pbn):
     assert "provider=PBN&amp;identifier=5e709189878c28a04737dc6f" in tresc
     # Sprawdzenie w PBN niczego nie wybiera za redaktora w kreatorze.
     assert "pbn_mongo_id" not in w_pbn.session.matched_data
+
+
+@pytest.mark.django_db
+def test_404_to_nie_sprawdzono_a_nie_brak(importer_client, dostawca, pbn):
+    pbn.get_publication_by_doi.side_effect = HttpException(404, "/doi/", "Not Found")
+    importer_client.post(URL_FORMULARZA, {"lista_doi": "10.1234/a\n10.1234/b"})
+    for wpis in MultipleWorksImportEntry.objects.all():
+        assert wpis.sprawdzenie["pbn"]["stan"] == "nie_sprawdzono"
 
 
 @pytest.mark.django_db
