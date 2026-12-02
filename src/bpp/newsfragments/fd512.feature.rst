@@ -31,3 +31,22 @@ odpowiednika w tym kroku importer wycofuje dane wzięte z poprzedniej pracy
 w PBN (pola publikacji, identyfikatory osób, numery ORCID, dyscypliny
 z oświadczeń), pobiera dane nowo wskazanej pracy i — jeśli trzeba — wraca
 do kroku „Dopasowanie autorów”; ręczne decyzje redaktora zostają.
+Gdy po połączeniu list autorów zostaje bez pary dokładnie jeden autor ze
+źródła i dokładnie jedna osoba z PBN (np. CrossRef podał samo imię),
+importer pokazuje przy autorze dane tej osoby z przyciskiem „Użyj”.
+Krok „Sprawdź w PBN” pokazuje wyniki wyszukiwania tylko wtedy, gdy odpowiednik
+nie jest jeszcze wybrany; po „Wyczyść wybór” można poszukać innego.
+Wyniki wyszukiwania w PBN mają PBN UID, każdy rekord jest na liście raz,
+a potencjalne duplikaty w PBN (ten sam DOI albo tytuł i rok) są wcięte pod
+rekordem głównym; „Przegląd końcowy” pokazuje
+PBN UID wybranego odpowiednika.
+Autor tworzony w importerze dostaje odpowiednik w PBN także wtedy, gdy tej
+osoby nie było jeszcze w lokalnej kopii danych PBN, a dopasowanemu autorowi bez
+odpowiednika można go ustawić przyciskiem „PBN UID”.
+Importer nie dopasowuje już autora, który ma w BPP inny PBN UID niż osoba
+w danych pracy (wcześniej wystarczało to samo imię i nazwisko albo ORCID). Można
+go wybrać tylko ręcznie, zaznaczając „Tak, wybieram osobę z innym PBN UID”; bez
+tego nie da się przejść dalej ani utworzyć rekordu.
+Ramka „Źródła danych” pokazuje tytuł pracy w PBN i CrossRef i ostrzega, gdy
+różni się od tytułu importowanej pracy.
+Gdy kolejny krok importera ładuje się dłużej, widać kręcące się kółko.
