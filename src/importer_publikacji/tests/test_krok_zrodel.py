@@ -215,3 +215,37 @@ def test_wez_dane_z_pbn_odmawia(
     assert odp.status_code == 400
     sesja.refresh_from_db()
     assert sesja.provider_name == provider
+
+
+@pytest.mark.django_db
+def test_to_nie_ta_praca_w_kroku_2_zostaje_w_kroku_2(
+    importer_client, importer_user, praca_w_pbn
+):
+    """Zgłoszone przy testach: „To nie ta praca” przerzucało import do kroku
+    „Autorzy”, z pominięciem weryfikacji i źródła."""
+    from importer_publikacji.models import ImportedAuthor
+
+    sesja = _sesja(importer_user, matched_data={"pbn_mongo_id": PRACA_PBN})
+    # Autor rozpoznany po identyfikatorze osoby z tej pracy w PBN.
+    ImportedAuthor.objects.create(
+        session=sesja,
+        order=0,
+        family_name="Nowak",
+        pbn_uid="5e709189878c28a04737dc6f",
+        pochodzenie={"pbn_uid": PRACA_PBN},
+        match_status=ImportedAuthor.MatchStatus.AUTO_EXACT,
+        matched_autor=baker.make("bpp.Autor"),
+    )
+    with patch(
+        "importer_publikacji.views.pbn_search._operator_pbn_logged_in",
+        return_value=False,
+    ):
+        tresc = importer_client.post(
+            _url("pbn-clear", sesja), HTTP_HX_REQUEST="true"
+        ).content.decode()
+
+    sesja.refresh_from_db()
+    assert sesja.status == Status.FETCHED
+    assert "pbn_mongo_id" not in sesja.matched_data
+    assert "Krok 2: Sprawdź w innych źródłach" in tresc
+    assert "Dopasowanie autorów" not in tresc

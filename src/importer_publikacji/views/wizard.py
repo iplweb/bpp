@@ -1189,6 +1189,13 @@ def _po_zmianie_odpowiednika(request, session, poprzedni):
 
     if not po_zmianie_odpowiednika(session, request.user, poprzedni):
         return None
+    # W kroku 2 (zaraz po pobraniu) autorzy nie są jeszcze potwierdzeni —
+    # redaktor dojdzie do nich zwykłą drogą (weryfikacja, źródło, autorzy).
+    if session.status in (
+        ImportSession.Status.FETCHED,
+        ImportSession.Status.VERIFIED,
+    ):
+        return None
     niedopasowani = session.authors.filter(matched_autor=None).count()
     niedopasowani += len(wiersze_bez_zgody(session))
     if not niedopasowani:
