@@ -21,9 +21,11 @@ from bpp.models import (
     Wydawnictwo_Ciagle,
     Wydawnictwo_Zwarte,
 )
+from crossref_bpp.core import Komparator
 
 from ..dyscypliny import przypisz_brakujace_dyscypliny, waliduj_dyscypliny_sesji
 from ..historia import komunikat_utworzenia, zapisz_utworzenie, zapisz_zmiane
+from ..inny_pbn_uid import waliduj_pbn_uid_sesji
 from ..models import ImportedAuthor, ImportSession
 from .helpers import _detect_language
 from .pbn_check import _link_pbn_uid
@@ -374,6 +376,61 @@ def _pokaz_uzyty_jezyk(session, user):
         )
 
 
+def _zapisz_slowa_kluczowe(session, record):
+    """Zapisz słowa kluczowe: angielskie i pozostałe w osobnych polach.
+
+    Słowa kluczowe to tagi — można je dodać dopiero do istniejącego rekordu
+    (podane w ``objects.create`` były po cichu pomijane). Gdy źródło nie
+    podaje języka słowa, decyduje język pracy.
+    """
+    from pbn_integrator.importer.helpers import (
+        _dopisz_do_adnotacji,
+        przetworz_slowa_kluczowe,
+    )
+
+    dane = session.normalized_data
+    jezyki = dane.get("keyword_languages") or {}
+    # Kod zależy od słownika uczelni: BCP 47 („en”) albo z PBN („eng”).
+    praca_po_angielsku = session.jezyk is not None and session.jezyk in (
+        _resolve_jezyk("en"),
+        _resolve_jezyk("eng"),
+    )
+
+    angielskie, pozostale = [], []
+    for slowo in dict.fromkeys(str(s).strip() for s in dane.get("keywords") or []):
+        if not slowo:
+            continue
+        jezyk = jezyki.get(slowo)
+        po_angielsku = jezyk in ("eng", "en") if jezyk else praca_po_angielsku
+        (angielskie if po_angielsku else pozostale).append(slowo)
+
+    przetworz_slowa_kluczowe(pozostale, None, record)
+
+    limit = record._meta.get_field("slowa_kluczowe_eng").base_field.max_length
+    za_dlugie = [s for s in angielskie if len(s) > limit]
+    if za_dlugie:
+        _dopisz_do_adnotacji(record, "tagsTooLong", za_dlugie)
+    if angielskie:
+        record.slowa_kluczowe_eng = [s for s in angielskie if len(s) <= limit]
+        record.save(update_fields=["slowa_kluczowe_eng", "adnotacje"])
+
+
+def licencja_z_adresu(url):
+    """Licencja z BPP dla adresu licencji albo ``None``, gdy nieznana."""
+    if not url:
+        return None
+    return Komparator.porownaj_license({"URL": url}).rekord_po_stronie_bpp
+
+
+def _zapisz_licencje(session, record):
+    if isinstance(record, Patent):
+        return  # patent nie ma pól Open Access
+    licencja = licencja_z_adresu(session.normalized_data.get("license_url"))
+    if licencja is not None:
+        record.openaccess_licencja = licencja
+        record.save(update_fields=["openaccess_licencja"])
+
+
 @transaction.atomic
 def _create_publication(session, user=None):
     """Utwórz rekord publikacji na podstawie sesji.
@@ -387,6 +444,8 @@ def _create_publication(session, user=None):
     # FD#623: autor z przypisaniem na rok pracy do INNEJ dyscypliny niż
     # wybrana — czytelny komunikat zamiast błędu walidacji z ``dodaj_autora``.
     waliduj_dyscypliny_sesji(session)
+    # FD#512: autor z innym PBN UID tylko za zgodą redaktora.
+    waliduj_pbn_uid_sesji(session)
 
     normalized_data = session.normalized_data
 
@@ -406,9 +465,6 @@ def _create_publication(session, user=None):
         "www": normalized_data.get("url") or "",
         "issn": normalized_data.get("issn") or "",
         "e_issn": normalized_data.get("e_issn") or "",
-        "slowa_kluczowe": ", ".join(
-            f'"{kw}"' for kw in normalized_data.get("keywords", [])
-        ),
         "adnotacje": (f"Dodano przez importer publikacji ({session.provider_name})"),
         "charakter_formalny": session.charakter_formalny,
         "jezyk": session.jezyk,
@@ -443,6 +499,9 @@ def _create_publication(session, user=None):
             record = _create_wydawnictwo_ciagle(session, common_fields, normalized_data)
 
     is_patent = session.rodzaj_rekordu == ImportSession.RodzajRekordu.PATENT
+
+    _zapisz_slowa_kluczowe(session, record)
+    _zapisz_licencje(session, record)
 
     # FD#620: autor bez dyscypliny na rok pracy, któremu operator wybrał
     # dyscyplinę z typowych — przypisz mu ją na ten rok (inaczej walidacja

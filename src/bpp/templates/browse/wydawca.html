@@ -46,7 +46,7 @@
 
     {% if liczba_prac %}
         <div class="source-quick-actions">
-            <form method="post" action="{% url "bpp:browse_build_search" %}" style="display: inline;">
+            <form method="post" data-bez-blokady action="{% url "bpp:browse_build_search" %}" style="display: inline;">
                 {# Brak {% csrf_token %} celowo — BuildSearch jest @csrf_exempt #}
                 {# (zapis tylko do własnej sesji), by strona weszła do cache. #}
                 <input type="hidden" name="wydawca" value="{{ wydawca.pk }}"/>
@@ -92,7 +92,7 @@
             <div class="search-container autor-page__search-container">
                 {% include "browse/_wyszukiwarka_naglowek.html" with tytul="Wyszukaj u wydawcy" podtytul="Bez zaznaczonych filtrów wyszukiwanie pokaże wszystkie prace wydawcy (także wydane pod innymi nazwami). Zaznacz rodzaj lub lata, żeby zawęzić wyniki." %}
 
-                <form method="post"
+                <form method="post" data-bez-blokady
                       action="{% url "bpp:browse_build_search" %}"
                       class="browserForm autor-page__search-form">
                     {# Brak {% csrf_token %} celowo — BuildSearch jest @csrf_exempt. #}

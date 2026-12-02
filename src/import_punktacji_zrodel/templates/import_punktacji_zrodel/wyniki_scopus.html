@@ -45,7 +45,7 @@
   {% endif %}
 
   {% if niedopasowane_count %}
-    <p><a class="button secondary"
+    <p><a data-pobieranie class="button secondary"
           href="{% url 'import_punktacji_zrodel:niedopasowane-csv' object.pk %}">
        <i class="fi-download"></i> Pobierz listę niedopasowanych ({{ niedopasowane_count }})</a></p>
   {% endif %}

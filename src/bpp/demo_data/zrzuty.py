@@ -511,8 +511,7 @@ def _dyscypliny_zgodne(rekord):
 def rekord_pbn():
     """Artykuł z 2024 r. bez odpowiednika w PBN (do przycisków wysyłki):
     pierwszy po pk, w którym jest autor z przypiętą dyscypliną, afiliujący,
-    bez odpowiednika w PBN — wtedy wysyłka pokazuje ostrzeżenie „autor nie
-    posiada odpowiednika w PBN” — i którego dyscypliny autorów są zgodne
+    bez odpowiednika w PBN, i którego dyscypliny autorów są zgodne
     z przypisaniami (scenariusz zapisuje formularz pracy)."""
     kandydaci = (
         Wydawnictwo_Ciagle.objects.filter(
@@ -606,11 +605,12 @@ LICZBA_N_BIOTECHNOLOGIA = ("biotechnologia", 2, range(2024, 2026))
 
 def imiennicy_w_sieci(a):
     """Imię i nazwisko noszone przez co najmniej dwie osoby widoczne w sieci
-    powiązań autora (domyślny widok: głębokość 2, 15 współautorów) —
+    powiązań autora (głębokość 2, 10 współautorów na węzeł — tyle ustawia
+    scenariusz ``powiazania-autorow``) —
     pierwsze alfabetycznie. Wyszukiwarka grafu podświetla wtedy dwa kółka."""
     from powiazania_autorow.queries import _autorzy_widocznej_sieci
 
-    widoczni = _autorzy_widocznej_sieci(a.pk, depth=2, topn=15)
+    widoczni = _autorzy_widocznej_sieci(a.pk, depth=2, topn=10)
     for nazwisko, imiona in grupy_imiennikow():
         if sum(o.pk in widoczni for o in imiennicy(nazwisko, imiona)) >= 2:
             return imiona, nazwisko
@@ -886,8 +886,16 @@ def obiekty():
         }
 
     def oswiadczenia():
+        from bpp.models import Autor_Dyscyplina
+
         rekord, idx = rekord_oswiadczen()
-        return {"rekord": _rekord(rekord), "indeks_kmicica": idx}
+        ad = Autor_Dyscyplina.objects.get(autor=kmicic(), rok=rekord.rok)
+        return {
+            "rekord": _rekord(rekord),
+            "indeks_kmicica": idx,
+            # etykieta filtra „dyscyplina” na liście wydruku oświadczeń
+            "dyscyplina": str(ad.dyscyplina_naukowa),
+        }
 
     def duplikaty():
         g = wolodyjowski()

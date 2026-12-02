@@ -149,6 +149,7 @@ nav:
       - Eksport CERIF / OpenAIRE: administrator/eksport-cerif.md
       - Widget wsparcia Freshdesk: administrator/widget-wsparcia-freshdesk.md
       - Konfiguracja zaawansowana: administrator/zaawansowane.md
+      - Dodawanie i blokowanie użytkowników: administrator/dodawanie-uzytkownika.md
       - Grupy uprawnień: administrator/grupy-uprawnien.md
       - Metody logowania (LDAP, AD, Keycloak, ORCID…): administrator/metody-logowania.md
       - Pulpit administratora: administrator/panel-administracyjny.md
@@ -160,6 +161,7 @@ nav:
       - Pakiety klienckie PBN: deweloper/pakiety-pbn.md
       - Testowanie PBN lokalnie: deweloper/testowanie-pbn-lokalnie.md
       - Soft-delete (kosz): deweloper/soft-delete.md
+      - Podwójne kliknięcie: deweloper/podwojne-klikniecie.md
       - Przeliczenia po aktualizacji: deweloper/przeliczenia-po-aktualizacji.md
       - Historia zmian (reversion): deweloper/historia-zmian-reversion.md
       - Import z SQLite (harvestery): deweloper/import-sqlite.md

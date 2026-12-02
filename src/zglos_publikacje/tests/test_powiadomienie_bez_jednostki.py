@@ -28,7 +28,10 @@ def _zgloszenie(*wpisy):
 
 def _wyslij(zgloszenie, rf):
     with (
-        mock.patch.object(views, "send_templated_mail") as send,
+        mock.patch.object(views, "wyslij_szablon") as send,
+        mock.patch.object(
+            views.Uczelnia.objects, "get_for_request", return_value=None
+        ),
         mock.patch.object(
             views,
             "zgloszenia_publikacji_emails",
@@ -36,7 +39,8 @@ def _wyslij(zgloszenie, rf):
         ),
     ):
         views._send_notification_email(zgloszenie, rf.get("/"))
-    return send.call_args.kwargs["recipient_list"]
+    uczelnia, szablon, odbiorcy, context = send.call_args.args
+    return odbiorcy
 
 
 def test_autor_bez_jednostki_idzie_do_grupy(rf):

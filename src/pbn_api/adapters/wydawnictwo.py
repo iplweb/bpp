@@ -539,16 +539,37 @@ class WydawnictwoPBNAdapter:
         return institutions if institutions else None
 
     def _build_keywords(self, main_language: str) -> list | None:
-        """Build languageData keywords section."""
-        if (
-            hasattr(self.original, "slowa_kluczowe")
-            and self.original.slowa_kluczowe.exists()
-        ):
-            slowa_kluczowe = list(
+        """Sekcja ``languageData.keywords``.
+
+        „Słowa kluczowe -- język angielski” idą jako ``eng``. Pole „język
+        polski” idzie jako ``pol``, gdy rekord ma też słowa angielskie; bez
+        nich — jak dotąd — w języku pracy (stare rekordy trzymały tam słowa
+        w języku pracy, np. angielskie z CrossRef).
+        """
+        tagi = []
+        if hasattr(self.original, "slowa_kluczowe"):
+            tagi = list(
                 self.original.slowa_kluczowe.all().values_list("name", flat=True)
             )
-            return [{"keywords": slowa_kluczowe, "lang": main_language}]
-        return None
+        angielskie = [
+            s.strip()
+            for s in (getattr(self.original, "slowa_kluczowe_eng", None) or [])
+            if s and s.strip()
+        ]
+        po_jezyku = {}
+        for jezyk, slowa in (
+            ("pol" if angielskie else main_language, tagi),
+            ("eng", angielskie),
+        ):
+            for slowo in slowa:
+                lista = po_jezyku.setdefault(jezyk, [])
+                if slowo not in lista:
+                    lista.append(slowo)
+        if not po_jezyku:
+            return None
+        return [
+            {"keywords": slowa, "lang": jezyk} for jezyk, slowa in po_jezyku.items()
+        ]
 
     def _build_abstracts(self) -> list | None:
         """Build languageData abstracts section."""

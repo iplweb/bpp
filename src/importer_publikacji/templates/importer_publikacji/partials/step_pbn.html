@@ -3,9 +3,9 @@
 
     <p>
         Zanim utworzysz rekord, możesz wskazać jego odpowiednik w PBN.
-        Wyszukujemy pracę w PBN po <strong>DOI</strong>, <strong>tytule</strong>
-        i <strong>stronie WWW</strong>. Ten krok jest opcjonalny — możesz przejść
-        dalej bez wyboru odpowiednika.
+        Wyszukujemy pracę w PBN po <strong>DOI</strong>, <strong>tytule</strong>,
+        <strong>ISBN</strong> (książki) i <strong>stronie WWW</strong>. Ten krok
+        jest opcjonalny — możesz przejść dalej bez wyboru odpowiednika.
     </p>
 
     {# --- Aktualnie wybrany odpowiednik --------------------------------- #}
@@ -14,6 +14,7 @@
             <span class="fi-check"></span>
             <strong>Wybrany odpowiednik PBN:</strong>
             {{ selected }}
+            (PBN UID: {{ selected.pk }})
             {% if selected_pbn_url %}
                 &mdash;
                 <a href="{{ selected_pbn_url }}"
@@ -28,9 +29,15 @@
                     <span class="fi-x"></span> Wyczyść wybór
                 </button>
             </form>
+            <br>
+            <small>Żeby poszukać innego odpowiednika, kliknij „Wyczyść wybór”.</small>
         </div>
     {% endif %}
 
+    {% include "importer_publikacji/partials/_odpowiednik_pbn_zajety.html" %}
+
+    {# Odpowiednik jest — wyszukiwanie dopiero po „Wyczyść wybór” #}
+    {% if not selected %}
     {# --- Operator niezalogowany do PBN --------------------------------- #}
     {% if not logged_in %}
         <div class="callout warning">
@@ -75,29 +82,29 @@
             </div>
         {% endif %}
 
-        {# --- Oś: DOI --- #}
-        <h5><span class="fi-page"></span> Po DOI</h5>
-        {% if search.by_doi %}
-            {% include "importer_publikacji/partials/_pbn_result_list.html" with results=search.by_doi %}
-        {% else %}
-            <p><em>Brak wyników po DOI.</em></p>
-        {% endif %}
-
-        {# --- Oś: tytuł --- #}
-        <h5><span class="fi-page"></span> Po tytule</h5>
-        {% if search.by_title %}
-            {% include "importer_publikacji/partials/_pbn_result_list.html" with results=search.by_title %}
-        {% else %}
-            <p><em>Brak wyników po tytule.</em></p>
-        {% endif %}
-
-        {# --- Oś: strona WWW --- #}
-        <h5><span class="fi-link"></span> Po stronie WWW</h5>
-        {% if search.by_www %}
-            {% include "importer_publikacji/partials/_pbn_result_list.html" with results=search.by_www %}
-        {% else %}
-            <p><em>Brak wyników po stronie WWW (lokalny cache PBN).</em></p>
-        {% endif %}
+        {# Każdy rekord raz; duplikaty wcięte pod rekordem głównym #}
+        {% for grupa in search.grupy %}
+            {% include "importer_publikacji/partials/_pbn_result.html" with r=grupa.glowny %}
+            {% if grupa.duplikaty %}
+                <div class="pbn-duplikaty"
+                     style="margin:-.5rem 0 1rem 2rem; padding-left:1rem; border-left:3px solid #ffae00;">
+                    <p style="margin-bottom:.25rem">
+                        <span class="fi-alert"></span>
+                        <strong>Potencjalne duplikaty tego rekordu w PBN</strong>
+                        <br>
+                        <small>
+                            Osobne rekordy w PBN (inny PBN UID) o tym samym DOI
+                            albo tytule i roku — zapewne ta sama praca wpisana
+                            do PBN więcej niż raz.
+                        </small>
+                    </p>
+                    {% for d in grupa.duplikaty %}
+                        {% include "importer_publikacji/partials/_pbn_result.html" with r=d %}
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endfor %}
+    {% endif %}
     {% endif %}
 
     {# --- Nawigacja ----------------------------------------------------- #}

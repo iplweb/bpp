@@ -1,12 +1,14 @@
 import logging
 import sys
 import unicodedata
+import uuid
 
 from django.conf import settings
 from django.contrib.contenttypes.models import ContentType
+from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.files.storage import FileSystemStorage
-from django.db import transaction
+from django.db import connection, transaction
 from django.http import Http404, HttpResponseRedirect
 from django.shortcuts import render
 from django.utils.functional import cached_property
@@ -14,16 +16,17 @@ from django.views.generic import TemplateView
 from formtools.wizard.forms import ManagementForm
 from formtools.wizard.views import SessionWizardView
 from messages_extends import messages
-from templated_email import send_templated_mail
 
 from bpp.const import PUSTY_ADRES_EMAIL, TO_AUTOR
 from bpp.core import zgloszenia_publikacji_emails
 from bpp.models import Typ_Odpowiedzialnosci, Uczelnia
 from bpp.models.wydawca import Wydawca
 from bpp.models.wydawnictwo_zwarte import Wydawnictwo_Zwarte
+from bpp.poczta import wyslij_szablon
 from bpp.util import zaloguj_polkniety_wyjatek
 from bpp.views.mixins import UczelniaSettingRequiredMixin
 from bpp.zglaszanie_bledow import capture_exception, capture_message
+from django_bpp.db_locks import advisory_lock_id
 from import_common.normalization import normalize_tytul_publikacji
 from pbn_api.models.publication import (
     Publication as PBN_Publication,
@@ -206,20 +209,18 @@ def _send_notification_email(publication_object, request):
         recipient_list = zgloszenia_publikacji_emails()
 
     try:
-        send_templated_mail(
-            template_name="nowe_zgloszenie",
-            from_email=getattr(
-                settings,
-                "DEFAULT_FROM_EMAIL",
-                "webmaster@localhost",
-            ),
-            headers={"reply-to": publication_object.email},
-            recipient_list=recipient_list,
-            context={
+        # FD#672: nadawca i serwer SMTP uczelni, na której stronie złożono
+        # zgłoszenie.
+        wyslij_szablon(
+            Uczelnia.objects.get_for_request(request),
+            "nowe_zgloszenie",
+            recipient_list,
+            {
                 "object": publication_object,
                 "tytul_w_temacie": tytul_do_tematu(publication_object.tytul_oryginalny),
                 "site_url": request.get_host(),
             },
+            headers={"reply-to": publication_object.email},
         )
     except Exception:
         capture_exception(sys.exc_info())
@@ -258,6 +259,13 @@ MODEL_FORMA_DOSTEPU_TO_FORM = {
 # replay-block). Trzymany w extra_data (NIE w sesji) — render_done po done()
 # i GET-restart robią storage.reset() → 1 PoW = 1 przebieg wizardu (sekcja B).
 ZGLOS_CAPTCHA_OK_KEY = "captcha_ok"
+
+# Identyfikator jednego przebiegu kreatora (extra_data, nadawany w kroku 0).
+# Po nim drugie, równoległe wysłanie ostatniego kroku rozpoznaje, że zgłoszenie
+# już zapisano (``render_done``).
+ZGLOS_PRZEBIEG_KEY = "przebieg"
+# Jak długo pamiętamy numer zgłoszenia zapisanego w danym przebiegu.
+PAMIEC_PRZEBIEGU_SEKUNDY = 60 * 60
 
 # Kod nie wie, dlaczego krok nie pasuje do stanu kreatora ani czy zgłoszenie
 # wcześniej wysłano — komunikaty podają możliwe przyczyny i warunek, nie fakt.
@@ -305,6 +313,8 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
     }
 
     object = None
+    # Czy to żądanie zapisało zgłoszenie (``object`` ustawia też poprawka).
+    zapisano = False
 
     def get_template_names(self):
         templates = {
@@ -444,6 +454,7 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
             # w extra_data zdejmuje pole przy rewalidacji w render_done.
             extra = self.storage.extra_data
             extra[ZGLOS_CAPTCHA_OK_KEY] = True
+            extra.setdefault(ZGLOS_PRZEBIEG_KEY, uuid.uuid4().hex)
             self.storage.extra_data = extra
         if self.steps.current == "2":
             self.request.session[const.SESSION_KEY] = form.cleaned_data.get("rok")
@@ -647,6 +658,39 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
         return HttpResponseRedirect(self.request.path)
 
     def render_done(self, form, **kwargs):
+        przebieg = self.storage.extra_data.get(ZGLOS_PRZEBIEG_KEY)
+        if not przebieg:
+            # Kreator zaczęty przed wdrożeniem identyfikatora przebiegu.
+            return self._render_done(form, **kwargs)
+
+        # Podwójne kliknięcie „Zakończ i wyślij”: oba żądania mają ten sam stan
+        # sesji, więc drugie czeka na pierwsze (blokada do końca transakcji)
+        # i dostaje potwierdzenie zamiast drugiego zgłoszenia i drugiego maila.
+        klucz = f"zglos_publikacje:przebieg:{przebieg}"
+        with transaction.atomic():
+            with connection.cursor() as cur:
+                cur.execute(
+                    "SELECT pg_advisory_xact_lock(%s)", [advisory_lock_id(klucz)]
+                )
+            # Sprawdzane w bazie: numer mógł zapamiętać przebieg wycofany przy COMMIT.
+            pk = cache.get(klucz)
+            zapisane = pk and Zgloszenie_Publikacji.objects.filter(pk=pk).first()
+            if zapisane:
+                logger.info(
+                    "Kreator zgłoszeń: ponowne wysłanie zapisanego zgłoszenia %s", pk
+                )
+                self.storage.reset()
+                return render(
+                    self.request,
+                    "zglos_publikacje/sukces.html",
+                    {"object": zapisane},
+                )
+            odpowiedz = self._render_done(form, **kwargs)
+            if self.zapisano:
+                cache.set(klucz, self.object.pk, PAMIEC_PRZEBIEGU_SEKUNDY)
+            return odpowiedz
+
+    def _render_done(self, form, **kwargs):
         # B2: odporność na late-completion. Cleanup kasuje tmp po 24 h, a
         # sesja żyje 14 dni — user kończący wizard po > 24 h trafiłby na
         # FileNotFoundError w `_process_files` → HTTP 500. Sprawdzamy istnienie
@@ -790,6 +834,7 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
                 )
                 + f" (zgłaszający: {self.object.email})."
             )
+        self.zapisano = True
         return odpowiedz
 
     @transaction.atomic

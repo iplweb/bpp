@@ -15,6 +15,7 @@ from pbn_api.exceptions import (
     HttpException,
     NeedsPBNAuthorisationException,
     PraceSerwisoweException,
+    PublicationNotFound,
 )
 
 
@@ -71,15 +72,26 @@ def test_get_pbn_publication_by_doi_success():
     assert error is None
 
 
-def test_get_pbn_publication_by_doi_404():
+def test_get_pbn_publication_by_doi_brak_pracy():
+    client = MagicMock()
+    client.get_publication_by_doi.side_effect = PublicationNotFound(
+        422, "/api/v1/publications/doi", "was not exists!"
+    )
+    data, error = _get_pbn_publication_by_doi(client, "10.1234/test")
+    assert data is None
+    assert error is not None
+    assert error["pbn_error"] is None
+
+
+def test_get_pbn_publication_by_doi_404_to_nie_brak_pracy():
+    """404 = nieistniejący adres API; nie wolno mówić „nie ma w PBN”."""
     client = MagicMock()
     client.get_publication_by_doi.side_effect = HttpException(
         404, "/api/v1/publications/doi/", "Not found"
     )
     data, error = _get_pbn_publication_by_doi(client, "10.1234/test")
     assert data is None
-    assert error is not None
-    assert error["pbn_error"] is None
+    assert "404" in error["pbn_error"]
     assert error["pbn_needs_auth"] is False
 
 
@@ -202,3 +214,23 @@ def test_link_pbn_uid_publication_not_found():
     record = MagicMock()
     _link_pbn_uid(session, record)
     record.save.assert_not_called()
+
+
+def test_drugie_zrodlo_404_to_nie_sprawdzono():
+    """Łączenie źródeł (FD#512): 404 nie może skończyć się „nie znaleziono”."""
+    from types import SimpleNamespace
+
+    from importer_publikacji.zrodla import STAN_NIE_SPRAWDZONO, _szukaj_w_pbn
+
+    client = MagicMock()
+    client.get_publication_by_doi.side_effect = HttpException(
+        404, "/api/v1/publications/doi/", "Not found"
+    )
+
+    _, _, wpis = _szukaj_w_pbn(
+        client,
+        None,
+        SimpleNamespace(doi="10.1234/test", publication_type="journal-article"),
+    )
+
+    assert wpis["stan"] == STAN_NIE_SPRAWDZONO

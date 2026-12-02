@@ -113,7 +113,7 @@
                 </button>
                 {% endif %}
 
-                <a href="{% url 'pbn_wysylka_oswiadczen:export-excel' %}?rok_od={{ rok_od }}&rok_do={{ rok_do }}&tytul={{ tytul|urlencode }}&tylko_odpiete={{ tylko_odpiete|yesno:"true,false" }}" class="button secondary">
+                <a data-pobieranie href="{% url 'pbn_wysylka_oswiadczen:export-excel' %}?rok_od={{ rok_od }}&rok_do={{ rok_do }}&tytul={{ tytul|urlencode }}&tylko_odpiete={{ tylko_odpiete|yesno:"true,false" }}" class="button secondary">
                     <span class="fi-page-export"></span> Eksportuj do Excel
                 </a>
             </div>

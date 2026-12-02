@@ -193,7 +193,7 @@ def _identify(zadanie, argumenty):
     _pod(identify, "repositoryName", uczelnia.nazwa)
     _pod(identify, "baseURL", zadanie.base_url)
     _pod(identify, "protocolVersion", "2.0")
-    _pod(identify, "adminEmail", _adres_administratora())
+    _pod(identify, "adminEmail", _adres_administratora(uczelnia))
     _pod(identify, "earliestDatestamp", _najstarszy_datestamp(uczelnia, rejestr))
     _pod(identify, "deletedRecord", const.DELETED_RECORD)
     _pod(identify, "granularity", const.GRANULARITY)
@@ -771,11 +771,14 @@ def _najstarszy_datestamp(uczelnia, rejestr):
     return na_datestamp(najstarszy)
 
 
-def _adres_administratora():
+def _adres_administratora(uczelnia=None):
     jawny = getattr(settings, "CERIF_EXPORT_ADMIN_EMAIL", "")
     if jawny:
         return jawny
     admini = getattr(settings, "ADMINS", ())
     if admini:
         return admini[0][1]
-    return settings.DEFAULT_FROM_EMAIL
+    # FD#672: nadawca tej uczelni (``DEFAULT_FROM_EMAIL_<SKROT>``), gdy jest.
+    from bpp.poczta import nadawca
+
+    return nadawca(uczelnia)

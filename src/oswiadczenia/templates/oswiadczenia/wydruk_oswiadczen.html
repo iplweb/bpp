@@ -112,7 +112,7 @@
                 <div class="medium-6 columns">
                     <fieldset style="border: 1px solid #ccc; padding: 0.5rem; margin-bottom: 0.5rem;">
                         <legend style="font-weight: bold; padding: 0 0.5rem;">Jeden plik</legend>
-                        <a href="{% url 'oswiadczenia:wydruk-export' %}{% if filter_query_string %}?{{ filter_query_string }}{% endif %}"
+                        <a data-pobieranie href="{% url 'oswiadczenia:wydruk-export' %}{% if filter_query_string %}?{{ filter_query_string }}{% endif %}"
                            class="button success">
                             <span class="fi-download"></span> XLSX
                         </a>
