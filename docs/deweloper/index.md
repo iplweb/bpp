@@ -22,6 +22,7 @@ repozytorium. Poniższe strony rozwijają wybrane tematy:
 - [Soft-delete (kosz)](soft-delete.md) — co jest kasowane miękko
   (`deleted_at`), a co nie, i co dzieje się z danymi powiązanymi, PBN
   i historią wersji przy usunięciu i przywróceniu.
+- [Podwójne kliknięcie](podwojne-klikniecie.md) — blokada drugiego wysłania formularza
 - [Historia zmian (reversion)](historia-zmian-reversion.md) — spec historii
   edycji rekordów (django-reversion), kontrakty z koszem i plan rejestracji
   kolejnych modeli.

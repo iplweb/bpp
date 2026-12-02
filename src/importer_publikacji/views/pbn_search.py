@@ -83,11 +83,13 @@ def _extract_object(elem):
     """Wyciągnij słownik ``object`` z elementu wyniku PBN.
 
     PBN owija dane publikacji w ``versions[].object`` (bieżąca wersja ma
-    ``current=True``). Funkcja jest defensywna — jeśli element ma płaską
-    strukturę, zwraca go bez zmian.
+    ``current=True``), a wyniki wyszukiwania — w ``objectJson``. Funkcja jest
+    defensywna — jeśli element ma płaską strukturę, zwraca go bez zmian.
     """
     if not isinstance(elem, dict):
         return {}
+    if isinstance(elem.get("objectJson"), dict):
+        return elem["objectJson"]
     versions = elem.get("versions")
     if isinstance(versions, list) and versions:
         current = next(
@@ -159,12 +161,16 @@ def _search_pbn_server(client, axis, key, value, uczelnia):
     (autocomplete wydawnictw nadrzędnych wymusza ``type="BOOK"``, my nie).
     """
     resource = client.search_publications(**{key: value})
-    results = [
-        _result_from_search_elem(elem, axis, uczelnia)
+    elementy = [
+        elem
         for elem in itertools.islice(resource, MAX_RESULTS_PER_AXIS)
         # Praca usunięta w PBN nie może być odpowiednikiem (FD#512).
         if not _usunieta_w_pbn(elem)
     ]
+    # Ta sama praca może trafić na listę kilkoma wersjami — pierwszeństwo ma
+    # bieżąca (sortowanie stabilne, kolejność prac z PBN zostaje).
+    elementy.sort(key=lambda e: isinstance(e, dict) and e.get("current") is False)
+    results = [_result_from_search_elem(elem, axis, uczelnia) for elem in elementy]
     return _dedup_by_mongo_id(results)
 
 
@@ -203,12 +209,78 @@ def _search_pbn_local_www(url, uczelnia):
     )
 
 
+def _doi_wyniku(wynik):
+    return normalize_doi(wynik["doi"]) if wynik.get("doi") else None
+
+
+def _zapewne_ta_sama_praca(a, b) -> bool:
+    """Dwa różne rekordy PBN wyglądające na tę samą pracę: ten sam DOI albo
+    ten sam tytuł i rok (chyba że mają różne DOI — wtedy to różne prace)."""
+    from ..zrodla import _uproszczony_tytul
+
+    doi_a, doi_b = _doi_wyniku(a), _doi_wyniku(b)
+    if doi_a and doi_b:
+        return doi_a == doi_b
+    tytul = _uproszczony_tytul(a.get("title") or "")
+    return bool(
+        tytul
+        and a.get("year")
+        and str(a["year"]) == str(b.get("year"))
+        and tytul == _uproszczony_tytul(b.get("title") or "")
+    )
+
+
+def _scal_wyniki(wyniki) -> list[dict]:
+    """Każdy rekord PBN raz, z listą ``"osie"``: po czym go znaleziono.
+
+    Puste pola uzupełnia z innych wystąpień tego samego rekordu."""
+    scalone = {}
+    for r in wyniki:
+        mongo_id = r.get("mongo_id")
+        if not mongo_id:
+            continue
+        rekord = scalone.setdefault(mongo_id, {**r, "osie": []})
+        if r["axis"] not in rekord["osie"]:
+            rekord["osie"].append(r["axis"])
+        for pole in ("title", "doi", "year", "pbn_url"):
+            rekord[pole] = rekord.get(pole) or r.get(pole)
+    return list(scalone.values())
+
+
+def _pogrupuj_wyniki(wyniki, doi=None) -> list[dict]:
+    """``[{"glowny": rekord, "duplikaty": [rekordy]}]``.
+
+    Główny jest rekord o DOI importowanej pracy, potem znaleziony na więcej
+    sposobów, potem taki, który ma DOI; przy remisie kolejność z PBN.
+    Duplikat porównujemy z rekordem głównym (nie przechodnio), żeby rekord
+    bez DOI nie skleił dwóch prac o różnych DOI.
+    """
+    doi = normalize_doi(doi) if doi else None
+    rekordy = _scal_wyniki(wyniki)
+    rekordy.sort(
+        key=lambda r: (
+            not (doi and _doi_wyniku(r) == doi),
+            -len(r["osie"]),
+            not r.get("doi"),
+        )
+    )
+    grupy = []
+    for r in rekordy:
+        for grupa in grupy:
+            if _zapewne_ta_sama_praca(grupa["glowny"], r):
+                grupa["duplikaty"].append(r)
+                break
+        else:
+            grupy.append({"glowny": r, "duplikaty": []})
+    return grupy
+
+
 def _search_pbn_equivalents(session, user) -> dict:
     """Wyszukaj odpowiedniki pracy w PBN po DOI / tytule / ISBN / stronie WWW.
 
     Zwraca dict:
-    ``{"by_doi", "by_title", "by_isbn", "by_www", "total_unique", "error",
-    "needs_auth"}``.
+    ``{"by_doi", "by_title", "by_isbn", "by_www", "total_unique", "grupy",
+    "error", "needs_auth"}`` (``grupy``: ``_pogrupuj_wyniki``).
     Osie serwerowe (DOI, tytuł) wymagają klienta PBN; oś WWW działa zawsze
     (lokalny cache). Błędy PBN degradują do komunikatu / needs_auth — bez
     wywalania kroku.
@@ -226,6 +298,7 @@ def _search_pbn_equivalents(session, user) -> dict:
         "by_isbn": [],
         "by_www": [],
         "total_unique": 0,
+        "grupy": [],
         "error": None,
         "needs_auth": False,
     }
@@ -280,13 +353,15 @@ def _search_pbn_equivalents(session, user) -> dict:
                 logger.warning("Błąd wyszukiwania PBN (%s): %s", axis, e)
                 result["error"] = f"Błąd wyszukiwania w PBN: {e}"
 
-    unique_ids = {
-        r["mongo_id"]
+    wszystkie = [
+        r
         for bucket in ("by_doi", "by_title", "by_isbn", "by_www")
         for r in result[bucket]
-        if r.get("mongo_id")
-    }
-    result["total_unique"] = len(unique_ids)
+    ]
+    result["total_unique"] = len(
+        {r["mongo_id"] for r in wszystkie if r.get("mongo_id")}
+    )
+    result["grupy"] = _pogrupuj_wyniki(wszystkie, doi)
     return result
 
 

@@ -398,6 +398,9 @@ MIDDLEWARE = [
     "django_bpp.csp.ContentSecurityPolicyMiddleware",
     "bpp.middleware.MaliciousRequestBlockingMiddleware",  # Block malicious requests (pagination, PHP, .git, etc.) early
     "django.contrib.sessions.middleware.SessionMiddleware",
+    # Zaraz po sesji (tam chowa stronę), na zewnątrz reszty: ma widzieć komplet
+    # odpowiedzi, też przekierowania na logowanie.
+    "django_bpp.pobieranie.PobieranieMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",

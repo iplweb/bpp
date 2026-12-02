@@ -1,9 +1,9 @@
 /*
  * Listy wyboru (django-autocomplete-light): „Utwórz «…»” wysyła POST po każdym
  * kliknięciu, a lista zamyka się dopiero po odpowiedzi — podwójne kliknięcie
- * tworzyło rekord dwa razy. Dopóki trwa POST z listy, drugi na ten sam adres
- * z tym samym tekstem jest anulowany; po odpowiedzi (także błędzie) można
- * próbować ponownie.
+ * tworzyło rekord dwa razy. Dopóki trwa POST z listy (i chwilę po udanym), drugi
+ * na ten sam adres z tym samym tekstem jest anulowany; po błędzie można
+ * próbować od razu.
  */
 document.addEventListener("dal-init-function", function () {
     "use strict";
@@ -28,7 +28,11 @@ document.addEventListener("dal-init-function", function () {
             return;
         }
         wToku.add(klucz);
-        jqXHR.always(function () {
+        // Po sukcesie lista zamyka się z opóźnieniem — drugi klik potrafi
+        // trafić w nią już po szybkiej odpowiedzi.
+        jqXHR.done(function () {
+            window.setTimeout(function () { wToku.delete(klucz); }, 1000);
+        }).fail(function () {
             wToku.delete(klucz);
         });
     });

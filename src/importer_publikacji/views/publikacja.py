@@ -25,6 +25,7 @@ from crossref_bpp.core import Komparator
 
 from ..dyscypliny import przypisz_brakujace_dyscypliny, waliduj_dyscypliny_sesji
 from ..historia import komunikat_utworzenia, zapisz_utworzenie, zapisz_zmiane
+from ..inny_pbn_uid import waliduj_pbn_uid_sesji
 from ..models import ImportedAuthor, ImportSession
 from .helpers import _detect_language
 from .pbn_check import _link_pbn_uid
@@ -443,6 +444,8 @@ def _create_publication(session, user=None):
     # FD#623: autor z przypisaniem na rok pracy do INNEJ dyscypliny niż
     # wybrana — czytelny komunikat zamiast błędu walidacji z ``dodaj_autora``.
     waliduj_dyscypliny_sesji(session)
+    # FD#512: autor z innym PBN UID tylko za zgodą redaktora.
+    waliduj_pbn_uid_sesji(session)
 
     normalized_data = session.normalized_data
 

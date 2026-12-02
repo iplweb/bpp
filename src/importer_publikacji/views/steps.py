@@ -30,6 +30,7 @@ from import_common.normalization import normalize_doi
 from ..crossref_fields import categorize_crossref_fields
 from ..dspace_fields import categorize_dspace_fields
 from ..forms import PunktacjaForm, SourceForm, VerifyForm
+from ..inny_pbn_uid import imiennicy, wiersze_bez_zgody
 from ..models import ImportedAuthor, ImportSession
 from .authors import _niedopasowani_bez_odpowiednika_pbn, _orcid_settable_qs
 from .helpers import (
@@ -385,6 +386,11 @@ def _authors_context(request, session):
         ).count(),
     }
 
+    # FD#512: autor z innym PBN UID to nie dopasowanie.
+    stats["inny_pbn_uid"] = len(wiersze_bez_zgody(session))
+    stats["imiennicy"] = sum(1 for a in all_authors if imiennicy(a))
+    stats["do_utworzenia"] = stats["unmatched"] - stats["imiennicy"]
+
     orcid_settable_count = _orcid_settable_qs(session).count()
 
     return {
@@ -423,6 +429,12 @@ def _render_authors_full(request, session):
 # --- Review step --------------------------------------------------------------
 
 
+def _tytul_z_pbn(pub):
+    """Tytuł pracy z bieżącej wersji w PBN."""
+    wersja = pub.current_version or {}
+    return (wersja.get("object") or {}).get("title") or pub.title or "(bez tytułu)"
+
+
 def _review_context(request, session):
     """Przygotuj kontekst dla kroku przeglądu."""
     from bpp.models import Uczelnia
@@ -449,9 +461,18 @@ def _review_context(request, session):
         kwargs={"session_id": session.pk},
     )
 
+    from .pbn_search import _pbn_url, _selected_pbn_publication
+
+    odpowiednik = None if is_patent else _selected_pbn_publication(session)
+
     ctx = {
         "session": session,
         "authors": authors,
+        "odpowiednik_pbn": odpowiednik,
+        "odpowiednik_pbn_tytul": _tytul_z_pbn(odpowiednik) if odpowiednik else "",
+        "odpowiednik_pbn_url": (
+            _pbn_url(session.uczelnia, odpowiednik.pk) if odpowiednik else None
+        ),
         "data": session.normalized_data,
         "licencja_bpp": licencja_z_adresu(session.normalized_data.get("license_url")),
         "back_step_url": back_step_url,
@@ -622,8 +643,8 @@ def _pbn_context(request, session, *, do_search=True):
     """Zbuduj kontekst kroku „Sprawdź w PBN".
 
     Dla źródeł NIE-PBN sprawdza czy operator jest zalogowany do PBN i — jeśli
-    tak — wyszukuje odpowiednik po DOI / tytule / stronie WWW. Zawsze pokazuje
-    aktualnie wybrany odpowiednik (jeśli jest), niezależnie od wyszukiwania.
+    tak — wyszukuje odpowiednik po DOI / tytule / stronie WWW. Gdy odpowiednik
+    jest już wybrany, pokazuje tylko jego i nie odpytuje PBN.
     """
     from urllib.parse import quote
 
@@ -639,7 +660,7 @@ def _pbn_context(request, session, *, do_search=True):
     selected_pbn_url = _pbn_url(session.uczelnia, selected.pk) if selected else None
 
     search = None
-    if do_search and logged_in:
+    if do_search and logged_in and selected is None:
         search = _search_pbn_equivalents(session, request.user)
         # needs_auth w trakcie wyszukiwania = token nieważny po stronie PBN
         if search.get("needs_auth"):

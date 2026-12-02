@@ -1,5 +1,5 @@
 """Moduł redagowania: podwójne kliknięcie nie wysyła formularza dwa razy
-(bpp/js/admin-blokada-zapisu.js, dal-blokada-podwojnego-tworzenia.js)."""
+(bpp/js/blokada-wysylania.js, dal-blokada-podwojnego-tworzenia.js)."""
 
 import pytest
 from django.urls import reverse
@@ -166,9 +166,7 @@ def test_formularz_do_innego_okna_nie_jest_blokowany(
         assert len(posty) == ile
 
 
-def test_lista_z_edycja_zapis_blokowany_akcje_nie(
-    channels_live_server, admin_page: Page
-):
+def test_lista_z_edycja_zapis_blokowany(channels_live_server, admin_page: Page):
     baker.make(Typ_KBN, nazwa="testowy", skrot="tst.")
     url = reverse("admin:bpp_typ_kbn_changelist")
     admin_page.goto(channels_live_server.url + url)
@@ -181,23 +179,6 @@ def test_lista_z_edycja_zapis_blokowany_akcje_nie(
     expect(zapisz).to_have_attribute("aria-disabled", "true")
     _kliknij(zapisz)
     assert len(posty) == 1
-
-    admin_page.goto(channels_live_server.url + url)
-    wait_for_page_load(admin_page)
-    # Akcja (może zwracać plik, strona zostaje) — bez blokady.
-    for ile in (2, 3):
-        with admin_page.expect_request(lambda r: r.method == "POST"):
-            admin_page.evaluate(
-                """() => {
-                    const f = document.getElementById("grp-changelist-form");
-                    const b = document.createElement("button");
-                    b.name = "index";
-                    f.appendChild(b);
-                    f.requestSubmit(b);
-                    b.remove();
-                }"""
-            )
-        assert len(posty) == ile
 
 
 def _wpisz_w_liste(page: Page, pole, tekst):

@@ -134,7 +134,9 @@ Importer otworzysz na dwa sposoby:
 
     Z drugiego źródła importer bierze **tylko to, czego brakuje** — danych
     ze źródła, które wybrałeś, nie nadpisuje. Wiersz „Uzupełniono: …”
-    wymienia pola pochodzące z drugiego źródła. Jeśli drugiego źródła nie
+    wymienia pola pochodzące z drugiego źródła. Wiersz „Tytuł w PBN: …”
+    (albo „Tytuł w CrossRef: …”) pozwala sprawdzić, czy to ta sama praca;
+    przy różnicy pojawia się czerwona etykieta „inny tytuł”. Jeśli drugiego źródła nie
     dało się sprawdzić (np. PBN nie odpowiada albo uczelnia nie ma
     skonfigurowanego dostępu), ramka podaje powód, a import działa dalej
     na danych pierwszego źródła. Gdy w PBN jest kilka książek o tym samym
@@ -170,6 +172,14 @@ Importer otworzysz na dwa sposoby:
       „2 kandydatów”,
     - **niedopasowany** (czerwony) — tej osoby nie ma w BPP,
     - **ręczne** — dopasowanie ustawione przez Ciebie.
+
+    Autor z BPP, który ma **inny PBN UID** niż osoba w danych pracy, nie
+    jest dopasowywany — według PBN to ktoś inny, nawet przy tym samym
+    nazwisku czy ORCID. Wiersz zostaje „niedopasowany”, z nazwiskiem
+    i PBN UID tego autora. Kliknij **„Edytuj”** i utwórz nowego autora
+    albo — jeśli wiesz, że to ta sama osoba — wybierz go i zaznacz
+    **„Tak, wybieram osobę z innym PBN UID”**. Zbiorcze tworzenie
+    niedopasowanych autorów pomija takie wiersze.
 
     W kolumnach **„Jednostka”** i **„Dyscyplina”** widać, z jaką
     afiliacją i dyscypliną autor trafi do rekordu. Dyscyplina jest
@@ -248,7 +258,12 @@ Importer otworzysz na dwa sposoby:
     („dokładne”, „luźne”) importer podaje, po czym rozpoznał autora:
     *„po identyfikatorze PBN”*, *„po ORCID”* albo *„po imieniu
     i nazwisku”*. Pod numerem ORCID (z danych dostawcy i przy autorze
-    z BPP) widać **PBN UID** osoby. Kolumna ze źródłem dyscypliny pokazuje **„Z oświadczenia
+    z BPP) widać **PBN UID** osoby. Gdy bez pary zostaje dokładnie
+    jeden autor i dokładnie jedna osoba z PBN, przy autorze widać
+    **„W PBN bez pary została: …”** — przycisk **„Użyj”** wpisuje dane tej
+    osoby i dopasowuje autora od nowa. Sprawdź, czy to na pewno ona. Autorowi z BPP bez
+    odpowiednika w PBN ustawisz go przyciskiem **„PBN UID”** w kolumnie
+    „Akcje”. Kolumna ze źródłem dyscypliny pokazuje **„Z oświadczenia
     w profilu instytucji w PBN”**, gdy dyscyplina pochodzi z oświadczenia
     autora dla tej pracy w PBN. Takie oświadczenie rozstrzyga np. autora
     z dwiema dyscyplinami. Aktualne oświadczenia importer pobiera z PBN,
@@ -344,7 +359,9 @@ Importer otworzysz na dwa sposoby:
     ISBN (książki) i adresie WWW, żeby powiązać rekord z jej
     odpowiednikiem i nie tworzyć w PBN duplikatu. Wyszukiwanie wymaga
     zalogowania do PBN (**„Zaloguj się do PBN”**). Jeśli nie chcesz tego
-    robić, kliknij **„Pomiń”** albo **„Dalej”**. Przy imporcie z PBN tego
+    robić, kliknij **„Pomiń”** albo **„Dalej”**. Gdy w PBN jest kilka
+    rekordów wyglądających na tę samą pracę, pod głównym widać wcięte
+    **„Potencjalne duplikaty tego rekordu w PBN”**. Przy imporcie z PBN tego
     kroku nie ma — odpowiednik jest znany od początku i utworzony rekord
     jest z nim powiązany.
 

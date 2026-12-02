@@ -12,9 +12,35 @@
     data-dyscyplina-pk="{{ author.matched_dyscyplina.pk|default:'' }}"
     data-dyscyplina-name="{{ author.matched_dyscyplina|default:'' }}"
     data-zapisany-jako="{{ author.zapisany_jako|default:'' }}"
+    data-pbn-uid="{{ author.pbn_uid }}"
+    data-pbn-url="{{ author|url_osoby_w_pbn:session }}"
+    data-inny-pbn-uid-zgoda="{% if author|inny_pbn_uid == 'zgoda' %}{{ author.matched_autor.pbn_uid_id }}{% endif %}"
     data-typ="{{ author.typ_ogolny }}">
     <td>{{ author.order|add:1 }}</td>
-    <td>{{ author.display_name }}</td>
+    <td>
+        {{ author.display_name }}
+        {# FD#512: po obu stronach została jedna osoba bez pary — podpowiedź, nie automat #}
+        {% with osoba=author|osoba_z_pbn_bez_pary:session %}
+            {% if osoba %}
+                <form class="osoba-z-pbn"
+                      hx-post="{% url 'importer_publikacji:author-use-pbn-person' session.pk author.pk %}"
+                      hx-target="#author-row-{{ author.pk }}"
+                      hx-swap="outerHTML"
+                      hx-confirm="Zastąpić „{{ author.display_name }}” osobą z PBN: {{ osoba.family }} {{ osoba.given }}?">
+                    {% csrf_token %}
+                    <input type="hidden" name="pbn_uid" value="{{ osoba.pbn_uid }}">
+                    <small>
+                        W PBN bez pary została:
+                        <strong>{{ osoba.family }} {{ osoba.given }}</strong>
+                        (PBN UID: {{ osoba.pbn_uid }})
+                    </small>
+                    <button type="submit" class="button tiny">
+                        <span class="fi-check"></span> Użyj
+                    </button>
+                </form>
+            {% endif %}
+        {% endwith %}
+    </td>
     <td>
         {% if author.orcid %}
             <small class="autor-orcid">{{ author.orcid }}</small>
@@ -25,7 +51,9 @@
         {% endif %}
     </td>
     <td>
-        {% if author.match_status == 'auto_exact' %}
+        {% if author|inny_pbn_uid == 'bez_zgody' %}
+            <span class="label alert">inny PBN UID</span>
+        {% elif author.match_status == 'auto_exact' %}
             <span class="label success">dokładne</span>
         {% elif author.match_status == 'auto_loose' %}
             <span class="label warning">luźne</span>
@@ -53,6 +81,24 @@
                 <br>
                 <small>PBN UID: {{ author.matched_autor.pbn_uid_id }}</small>
             {% endif %}
+            {# FD#512: inny PBN UID to nie dopasowanie — potrzebna zgoda redaktora #}
+            {% if author|inny_pbn_uid == 'bez_zgody' %}
+                <div class="callout alert inny-pbn-uid"
+                     style="padding:0.4rem;margin:0.3rem 0 0">
+                    <small>
+                        <strong>To nie jest dopasowanie:</strong> osoba w danych
+                        pracy ma PBN UID {{ author.pbn_uid }}. Kliknij
+                        „Edytuj” i wybierz właściwego autora albo potwierdź
+                        wybór osoby z innym PBN UID.
+                    </small>
+                </div>
+            {% elif author|inny_pbn_uid == 'zgoda' %}
+                <br>
+                <span class="label warning inny-pbn-uid-zgoda"
+                      title="Osoba w danych pracy ma PBN UID {{ author.pbn_uid }}. Redaktor potwierdził wybór.">
+                    inny PBN UID — wybór potwierdzony
+                </span>
+            {% endif %}
             {# FD#510: autor bez odpowiednika w PBN — oświadczenia nie trafią do PBN #}
             {% if not author.matched_autor.pbn_uid_id %}
                 <br>
@@ -76,6 +122,21 @@
             {% endwith %}
         {% else %}
             <em>-</em>
+            {% with imiennicy=author|imiennicy_z_innym_pbn_uid %}
+                {% if imiennicy %}
+                    <div class="callout warning imiennik-inny-pbn-uid"
+                         style="padding:0.4rem;margin:0.3rem 0 0">
+                        <small>
+                            Nie dopasowano, bo w BPP jest autor z
+                            <strong>innym PBN UID</strong>:
+                            {% for autor in imiennicy %}{{ autor }}
+                            ({{ autor.pbn_uid_id }}){% if not forloop.last %}, {% endif %}{% endfor %}.
+                            Kliknij „Edytuj”: wybierz go świadomie albo
+                            utwórz nowego autora.
+                        </small>
+                    </div>
+                {% endif %}
+            {% endwith %}
         {% endif %}
     </td>
     <td>
@@ -169,7 +230,22 @@
             <span class="fi-pencil"></span>
             Edytuj
         </button>
-        {% if author.orcid and author.matched_autor and not author.matched_autor.orcid %}
+        {% if author.pbn_uid and author.matched_autor and not author.matched_autor.pbn_uid_id %}
+            <form style="display:inline"
+                  hx-post="{% url 'importer_publikacji:author-set-pbn-uid' session.pk author.pk %}"
+                  hx-target="#author-row-{{ author.pk }}"
+                  hx-swap="outerHTML"
+                  hx-confirm="Ustawić odpowiednik w PBN {{ author.pbn_uid }} ({{ author.display_name }}) autorowi {{ author.matched_autor }}?">
+                {% csrf_token %}
+                <button type="submit"
+                        class="button tiny success"
+                        title="Ustaw PBN UID {{ author.pbn_uid }} autorowi {{ author.matched_autor }}">
+                    <span class="fi-check"></span>
+                    PBN UID
+                </button>
+            </form>
+        {% endif %}
+        {% if author.orcid and author.matched_autor and not author.matched_autor.orcid and author|inny_pbn_uid != 'bez_zgody' %}
             <form style="display:inline"
                   hx-post="{% url 'importer_publikacji:author-set-orcid' session.pk author.pk %}"
                   hx-target="#author-row-{{ author.pk }}"
