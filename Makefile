@@ -886,7 +886,7 @@ loc: clean ## Pokaż statystyki liczby linii (pygount)
 	pygount -N ... -F "...,staticroot,migrations,fixtures" src --format=summary
 
 
-DOCKER_VERSION=202611.1411rc5
+DOCKER_VERSION=202611.1411rc6
 
 # Cache configuration for docker buildx bake
 # - local: use local cache (default for local builds)
