@@ -1,0 +1,217 @@
+"""Krok 2 „Sprawdź w innych źródłach” (zaraz po pobraniu danych).
+
+Zastąpił krok „Sprawdź w PBN” przed przeglądem: odpowiednik w PBN wybiera
+się na początku, a redaktor decyduje, czy wziąć dane z PBN, czy zostawić
+źródło i uzupełnić z PBN tylko braki.
+"""
+
+from unittest.mock import patch
+
+import pytest
+from django.urls import reverse
+from model_bakery import baker
+
+from importer_publikacji.models import KLUCZ_ZRODLA_SPRAWDZONE, ImportSession
+from pbn_api.models import Publication
+
+from .test_fd512_laczenie_zrodel import PRACA_PBN, _praca_pbn
+
+Status = ImportSession.Status
+
+
+def _sesja(importer_user, provider_name="CrossRef", status=Status.FETCHED, **kw):
+    kw.setdefault("matched_data", {})
+    return ImportSession.objects.create(
+        created_by=importer_user,
+        provider_name=provider_name,
+        identifier="10.1234/test",
+        status=status,
+        raw_data={},
+        normalized_data={
+            "doi": "10.1234/test",
+            "title": "Praca z CrossRef",
+            "year": 2024,
+            "authors": [{"family": "Nowak", "given": "Jan"}],
+        },
+        **kw,
+    )
+
+
+def _url(nazwa, sesja):
+    return reverse(f"importer_publikacji:{nazwa}", kwargs={"session_id": sesja.pk})
+
+
+@pytest.fixture
+def praca_w_pbn(db):
+    return baker.make(
+        Publication,
+        mongoId=PRACA_PBN,
+        status="ACTIVE",
+        versions=_praca_pbn()["versions"],
+    )
+
+
+# --- Kolejność kroków -----------------------------------------------------------
+
+
+@pytest.mark.django_db
+def test_po_pobraniu_krok_2_potem_weryfikacja(importer_user):
+    sesja = _sesja(importer_user)
+    assert sesja.get_continue_url() == _url("zrodla", sesja)
+    sesja.matched_data[KLUCZ_ZRODLA_SPRAWDZONE] = True
+    assert sesja.get_continue_url() == _url("verify", sesja)
+
+
+@pytest.mark.django_db
+def test_patent_pomija_krok_2(importer_user):
+    sesja = _sesja(importer_user, rodzaj_rekordu=ImportSession.RodzajRekordu.PATENT)
+    assert sesja.get_continue_url() == _url("verify", sesja)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("provider", ["CrossRef", "PBN"])
+def test_po_punktacji_przeglad(importer_client, importer_user, provider):
+    sesja = _sesja(importer_user, provider, status=Status.AUTHORS_MATCHED)
+    tresc = importer_client.post(
+        _url("punktacja", sesja), {"punkty_kbn": "20"}
+    ).content.decode()
+    sesja.refresh_from_db()
+    assert sesja.status == Status.PUNKTACJA
+    assert sesja.get_continue_url() == _url("review", sesja)
+    assert "Krok 2" not in tresc
+
+
+@pytest.mark.django_db
+def test_stary_status_kroku_pbn_prowadzi_do_przegladu(importer_user):
+    sesja = _sesja(importer_user, status=Status.PBN_CHECK)
+    assert sesja.get_continue_url() == _url("review", sesja)
+
+
+@pytest.mark.django_db
+def test_stary_adres_kroku_pbn_prowadzi_do_kroku_2(importer_client, importer_user):
+    sesja = _sesja(importer_user, status=Status.PUNKTACJA)
+    odp = importer_client.get(_url("pbn", sesja))
+    assert odp.status_code == 302
+    assert odp.url == _url("zrodla", sesja)
+
+
+# --- Krok 2 ------------------------------------------------------------------------
+
+
+@pytest.mark.django_db
+def test_dalej_prowadzi_do_weryfikacji(importer_client, importer_user):
+    sesja = _sesja(importer_user)
+    tresc = importer_client.post(
+        _url("zrodla", sesja), HTTP_HX_REQUEST="true"
+    ).content.decode()
+    sesja.refresh_from_db()
+    assert sesja.matched_data[KLUCZ_ZRODLA_SPRAWDZONE] is True
+    assert "Krok 3: Weryfikacja danych publikacji" in tresc
+
+
+@pytest.mark.django_db
+def test_niezalogowany_widzi_logowanie_i_dalej(importer_client, importer_user):
+    sesja = _sesja(importer_user)
+    tresc = importer_client.get(
+        _url("zrodla", sesja), HTTP_HX_REQUEST="true"
+    ).content.decode()
+    assert "Krok 2: Sprawdź w innych źródłach" in tresc
+    assert "Zaloguj się do PBN" in tresc
+    assert "Dalej" in tresc
+
+
+@pytest.mark.django_db
+def test_odpowiednik_porownanie_i_dwa_wybory(
+    importer_client, importer_user, praca_w_pbn
+):
+    sesja = _sesja(importer_user, matched_data={"pbn_mongo_id": PRACA_PBN})
+    with patch(
+        "importer_publikacji.views.pbn_search._search_pbn_equivalents"
+    ) as szukaj:
+        tresc = importer_client.get(
+            _url("zrodla", sesja), HTTP_HX_REQUEST="true"
+        ).content.decode()
+    szukaj.assert_not_called()
+    assert "porownanie-z-pbn" in tresc and "Praca z CrossRef" in tresc
+    assert "Weź dane z PBN" in tresc
+    assert "Zostaw CrossRef i uzupełnij z PBN" in tresc
+
+
+@pytest.mark.django_db
+def test_import_z_pbn_sprawdza_crossref(importer_client, importer_user):
+    sesja = _sesja(importer_user, "PBN", matched_data={"pbn_mongo_id": PRACA_PBN})
+    tresc = importer_client.get(
+        _url("zrodla", sesja), HTTP_HX_REQUEST="true"
+    ).content.decode()
+    assert "Krok 2: Sprawdź w CrossRef" in tresc
+    assert "Weź dane z PBN" not in tresc
+    assert "Zaloguj się do PBN" not in tresc
+
+
+@pytest.mark.django_db
+def test_powrot_z_przegladu_wraca_do_przegladu(
+    importer_client, importer_user, praca_w_pbn
+):
+    sesja = _sesja(
+        importer_user, status=Status.PUNKTACJA, matched_data={"pbn_mongo_id": PRACA_PBN}
+    )
+    przeglad = importer_client.get(_url("review", sesja)).content.decode()
+    assert "zmien-odpowiednik-pbn" in przeglad
+
+    tresc = importer_client.get(
+        _url("zrodla", sesja), HTTP_HX_REQUEST="true"
+    ).content.decode()
+    # Po pobraniu danych nie da się już zamienić źródła — tylko odpowiednik.
+    assert "Weź dane z PBN" not in tresc
+    assert "Wróć do importu" in tresc
+
+    odp = importer_client.post(_url("zrodla", sesja), HTTP_HX_REQUEST="true")
+    assert odp["HX-Redirect"] == _url("review", sesja)
+
+
+# --- „Weź dane z PBN” ---------------------------------------------------------------
+
+
+@pytest.mark.django_db
+def test_wez_dane_z_pbn_pobiera_od_nowa_z_pbn(
+    importer_client, importer_user, praca_w_pbn
+):
+    sesja = _sesja(importer_user, matched_data={"pbn_mongo_id": PRACA_PBN})
+    baker.make("importer_publikacji.ImportedAuthor", session=sesja, order=0)
+    with patch(
+        "importer_publikacji.views.wizard.fetch_session_task.apply_async"
+    ) as zadanie:
+        odp = importer_client.post(
+            _url("zrodla-z-pbn", sesja), {"mongo_id": PRACA_PBN}, HTTP_HX_REQUEST="true"
+        )
+
+    sesja.refresh_from_db()
+    assert odp["HX-Redirect"] == _url("task-status", sesja)
+    zadanie.assert_called_once()
+    assert (sesja.provider_name, sesja.identifier) == ("PBN", PRACA_PBN)
+    assert sesja.status == Status.FETCHING
+    assert sesja.matched_data == {
+        "poprzednie_zrodlo": {"provider": "CrossRef", "identifier": "10.1234/test"}
+    }
+    assert not sesja.authors.exists()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "mongo_id,status,provider",
+    [
+        ("inny" * 6, Status.FETCHED, "CrossRef"),
+        (PRACA_PBN, Status.VERIFIED, "CrossRef"),
+        (PRACA_PBN, Status.FETCHED, "PBN"),
+    ],
+)
+def test_wez_dane_z_pbn_odmawia(
+    importer_client, importer_user, mongo_id, status, provider
+):
+    sesja = _sesja(
+        importer_user, provider, status=status, matched_data={"pbn_mongo_id": PRACA_PBN}
+    )
+    odp = importer_client.post(_url("zrodla-z-pbn", sesja), {"mongo_id": mongo_id})
+    assert odp.status_code == 400
+    sesja.refresh_from_db()
+    assert sesja.provider_name == provider

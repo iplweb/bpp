@@ -43,6 +43,23 @@
                             &mdash;
                             <a href="{{ odpowiednik_pbn_url }}" target="_blank" rel="noopener">pokaż w PBN</a>
                         {% endif %}
+                        &mdash;
+                        <a href="{% url 'importer_publikacji:zrodla' session.pk %}"
+                           hx-get="{% url 'importer_publikacji:zrodla' session.pk %}"
+                           hx-target="#importer-wizard"
+                           class="zmien-odpowiednik-pbn">zmień</a>
+                    </td>
+                </tr>
+            {% elif not is_patent %}
+                <tr>
+                    <th>Odpowiednik w PBN</th>
+                    <td>
+                        brak — rekord nie zostanie powiązany z PBN
+                        &mdash;
+                        <a href="{% url 'importer_publikacji:zrodla' session.pk %}"
+                           hx-get="{% url 'importer_publikacji:zrodla' session.pk %}"
+                           hx-target="#importer-wizard"
+                           class="zmien-odpowiednik-pbn">wskaż odpowiednik</a>
                     </td>
                 </tr>
             {% endif %}

@@ -12,6 +12,11 @@ from bpp import const
 DEFAULT_STALL_TIMEOUT = 180
 
 
+#: ``ImportSession.matched_data``: redaktor przeszedł krok 2 „Sprawdź
+#: w innych źródłach” (bez tego sesja ``FETCHED`` wraca do kroku 2).
+KLUCZ_ZRODLA_SPRAWDZONE = "zrodla_sprawdzone"
+
+
 class ImportSession(models.Model):
     """Stan sesji importu publikacji."""
 
@@ -302,16 +307,21 @@ class ImportSession(models.Model):
         from django.urls import reverse
 
         status_url_map = {
-            self.Status.FETCHED: "verify",
+            # Krok 2 „Sprawdź w innych źródłach”, potem weryfikacja.
+            self.Status.FETCHED: (
+                "verify"
+                if (self.matched_data or {}).get(KLUCZ_ZRODLA_SPRAWDZONE)
+                else "zrodla"
+            ),
             self.Status.FETCHING: "task-status",
             self.Status.CREATING: "task-status",
             self.Status.IMPORT_FAILED: "task-status",
             self.Status.VERIFIED: "source",
             self.Status.SOURCE_MATCHED: "authors",
             self.Status.AUTHORS_MATCHED: "punktacja",
-            # Po punktacji: dla źródeł NIE-PBN wchodzimy w krok "Sprawdź w PBN",
-            # dla źródła PBN pomijamy go i idziemy prosto do przeglądu.
-            self.Status.PUNKTACJA: ("review" if self.provider_name == "PBN" else "pbn"),
+            # Odpowiednik w PBN wybiera się w kroku 2 — po punktacji przegląd.
+            self.Status.PUNKTACJA: "review",
+            # Status starego kroku „Sprawdź w PBN” (sesje sprzed zmiany).
             self.Status.PBN_CHECK: "review",
             self.Status.REVIEW: "review",
             self.Status.COMPLETED: "done",
@@ -319,6 +329,7 @@ class ImportSession(models.Model):
         # Patent pomija kroki Source i PBN — wznowienie z listy/paczki nie może
         # kierować w te kroki (SourceView.post skorumpowałby sesję patentową).
         if self.rodzaj_rekordu == self.RodzajRekordu.PATENT:
+            status_url_map[self.Status.FETCHED] = "verify"
             status_url_map[self.Status.VERIFIED] = "authors"
             status_url_map[self.Status.PUNKTACJA] = "review"
         name = status_url_map.get(self.status)

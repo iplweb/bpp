@@ -1,0 +1,176 @@
+<div class="callout krok-zrodla">
+    <h4>
+        <span class="fi-magnifying-glass"></span>
+        {% if z_pbn_importu %}
+            Krok 2: Sprawdź w CrossRef
+        {% else %}
+            Krok 2: Sprawdź w innych źródłach
+        {% endif %}
+    </h4>
+
+    {% if session.matched_data.poprzednie_zrodlo %}
+        <div class="callout primary zrodlo-zmienione">
+            <span class="fi-info"></span>
+            Dane pobrano od nowa z PBN — wcześniej źródłem był
+            <strong>{{ session.matched_data.poprzednie_zrodlo.provider }}</strong>
+            ({{ session.matched_data.poprzednie_zrodlo.identifier }}).
+        </div>
+    {% endif %}
+
+    {% include "importer_publikacji/partials/_zrodla_danych.html" %}
+
+    {% if not z_pbn_importu %}
+        {% if selected %}
+            {# --- Praca jest w PBN: porównanie i decyzja ------------------- #}
+            <div class="callout success odpowiednik-pbn">
+                <h6>
+                    <span class="fi-check"></span>
+                    Odpowiednik w PBN: PBN UID {{ selected.pk }}
+                    {% if selected_pbn_url %}
+                        &mdash;
+                        <a href="{{ selected_pbn_url }}" target="_blank" rel="noopener">pokaż w PBN</a>
+                    {% endif %}
+                </h6>
+                {% if porownanie %}
+                    <table class="porownanie-z-pbn">
+                        <thead>
+                            <tr>
+                                <th></th>
+                                <th>{{ session.provider_name }}</th>
+                                <th>PBN</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for w in porownanie %}
+                                <tr>
+                                    <th>{{ w.pole }}</th>
+                                    <td>{{ w.nasze|default:"—" }}</td>
+                                    <td>{{ w.pbn|default:"—" }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% endif %}
+
+                {% if pierwsze_przejscie %}
+                    <p style="margin-bottom:.5rem">Jak importować tę pracę?</p>
+                    <form hx-post="{% url 'importer_publikacji:zrodla-z-pbn' session.pk %}"
+                          hx-target="#importer-wizard"
+                          hx-confirm="Dane pracy zostaną pobrane od nowa z PBN, a {{ session.provider_name }} tylko uzupełni braki. Kontynuować?"
+                          style="display:inline;">
+                        {% csrf_token %}
+                        <input type="hidden" name="mongo_id" value="{{ selected.pk }}">
+                        <button type="submit" class="button">
+                            <span class="fi-download"></span> Weź dane z PBN
+                        </button>
+                    </form>
+                    <form hx-post="{% url 'importer_publikacji:zrodla' session.pk %}"
+                          hx-target="#importer-wizard"
+                          style="display:inline;">
+                        {% csrf_token %}
+                        <button type="submit" class="button secondary">
+                            Zostaw {{ session.provider_name }} i uzupełnij z PBN
+                            <span class="fi-arrow-right"></span>
+                        </button>
+                    </form>
+                    <p class="help-text">
+                        <strong>Weź dane z PBN</strong> — tytuł, autorzy (z PBN UID)
+                        i pozostałe dane z PBN; {{ session.provider_name }}
+                        uzupełni tylko braki.
+                        <strong>Zostaw</strong> — dane z {{ session.provider_name }};
+                        PBN uzupełni tylko braki. W obu przypadkach rekord zostanie
+                        powiązany z tym odpowiednikiem w PBN.
+                    </p>
+                {% endif %}
+
+                <form hx-post="{% url 'importer_publikacji:pbn-clear' session.pk %}"
+                      hx-target="#importer-wizard"
+                      style="margin-top:.5rem;">
+                    {% csrf_token %}
+                    <button type="submit" class="button tiny alert">
+                        <span class="fi-x"></span> To nie ta praca — poszukaj innej
+                    </button>
+                </form>
+            </div>
+
+            {% include "importer_publikacji/partials/_odpowiednik_pbn_zajety.html" %}
+        {% else %}
+            {# --- Brak odpowiednika: wyszukiwanie w PBN --------------------- #}
+            {% if not logged_in %}
+                <div class="callout warning">
+                    <span class="fi-info"></span>
+                    Nie jesteś zalogowany do PBN, więc nie można wyszukać pracy
+                    w PBN. Zaloguj się do PBN albo przejdź dalej bez powiązania
+                    z PBN.
+                    <div style="margin-top:.75rem;">
+                        <a href="{{ authorize_url }}" class="button">
+                            <span class="fi-key"></span> Zaloguj się do PBN
+                        </a>
+                    </div>
+                </div>
+            {% else %}
+                {% if search.error %}
+                    <div class="callout alert">
+                        <span class="fi-alert"></span> {{ search.error }}
+                    </div>
+                {% endif %}
+
+                {% if search.total_unique == 0 %}
+                    <div class="callout secondary">
+                        <span class="fi-info"></span>
+                        Nie znaleziono tej pracy w PBN (szukano po DOI, tytule,
+                        ISBN i stronie WWW). Możesz przejść dalej bez powiązania
+                        z PBN.
+                    </div>
+                {% elif search.total_unique %}
+                    <div class="callout primary">
+                        <span class="fi-info"></span>
+                        Importer nie powiązał pracy z PBN sam. Jeśli któryś
+                        z rekordów poniżej to ta praca, kliknij „Wybierz jako
+                        odpowiednik”.
+                    </div>
+                {% endif %}
+
+                {# Każdy rekord raz; duplikaty wcięte pod rekordem głównym #}
+                {% for grupa in search.grupy %}
+                    {% include "importer_publikacji/partials/_pbn_result.html" with r=grupa.glowny %}
+                    {% if grupa.duplikaty %}
+                        <div class="pbn-duplikaty"
+                             style="margin:-.5rem 0 1rem 2rem; padding-left:1rem; border-left:3px solid #ffae00;">
+                            <p style="margin-bottom:.25rem">
+                                <span class="fi-alert"></span>
+                                <strong>Potencjalne duplikaty tego rekordu w PBN</strong>
+                                <br>
+                                <small>
+                                    Osobne rekordy w PBN (inny PBN UID) o tym samym DOI
+                                    albo tytule i roku — zapewne ta sama praca wpisana
+                                    do PBN więcej niż raz.
+                                </small>
+                            </p>
+                            {% for d in grupa.duplikaty %}
+                                {% include "importer_publikacji/partials/_pbn_result.html" with r=d %}
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% endfor %}
+            {% endif %}
+        {% endif %}
+    {% endif %}
+
+    {# --- Nawigacja ----------------------------------------------------- #}
+    {% if z_pbn_importu or not selected or not pierwsze_przejscie %}
+        <form hx-post="{% url 'importer_publikacji:zrodla' session.pk %}"
+              hx-target="#importer-wizard">
+            {% csrf_token %}
+            <button type="submit" class="button">
+                {% if pierwsze_przejscie %}Dalej{% else %}Wróć do importu{% endif %}
+                <span class="fi-arrow-right"></span>
+            </button>
+        </form>
+    {% endif %}
+    <a href="{% url 'importer_publikacji:index' %}"
+       class="button hollow secondary">
+        <span class="fi-list"></span>
+        Powrót do listy
+    </a>
+</div>

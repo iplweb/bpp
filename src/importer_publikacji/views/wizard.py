@@ -41,6 +41,7 @@ from ..inny_pbn_uid import (
     komunikat as komunikat_innego_pbn_uid,
 )
 from ..models import (
+    KLUCZ_ZRODLA_SPRAWDZONE,
     EntryStatus,
     ImportedAuthor,
     ImportSession,
@@ -78,12 +79,12 @@ from .helpers import (
 from .steps import (
     _is_chapter,
     _render_authors_step,
-    _render_pbn_step,
     _render_punktacja_step,
     _render_review_step,
     _render_source_step,
     _render_verify_full,
     _render_verify_step,
+    _render_zrodla_step,
 )
 
 
@@ -1075,52 +1076,104 @@ class PunktacjaView(ImporterPermissionMixin, View):
         session.modified_by = request.user
         session.save()
 
-        # Patent nie idzie do PBN — pomijamy krok „Sprawdź w PBN" i idziemy
-        # prosto do przeglądu.
-        if session.rodzaj_rekordu == ImportSession.RodzajRekordu.PATENT:
-            return _render_review_step(request, session)
-        # Dla źródeł NIE-PBN wchodzimy w krok „Sprawdź w PBN"; dla źródła PBN
-        # pomijamy go (odpowiednik i tak jest znany) i idziemy do przeglądu.
-        if session.provider_name == "PBN":
-            return _render_review_step(request, session)
-        return _render_pbn_step(request, session)
+        # Odpowiednik w PBN wybiera się w kroku 2 — stąd prosto do przeglądu.
+        return _render_review_step(request, session)
 
 
 class PbnCheckView(ImporterPermissionMixin, View):
-    """Krok „Sprawdź w PBN" — wyszukanie i wybór odpowiednika PBN.
+    """Dawny krok „Sprawdź w PBN” przed przeglądem.
 
-    Tylko dla źródeł NIE-PBN. Dla źródła PBN przekierowuje do przeglądu
-    (krok nie dotyczy). Jeśli operator nie jest zalogowany do PBN — pokazuje
-    panel z propozycją logowania lub pominięcia (weryfikacja opcjonalna).
-    """
+    Odpowiednik wybiera się teraz w kroku 2 („Sprawdź w innych źródłach”);
+    stary adres (zakładki, otwarte karty) prowadzi tam."""
+
+    def get(self, request, session_id):
+        session = self.get_scoped_or_404(ImportSession, pk=session_id)
+        return _hx_or_redirect(
+            request,
+            reverse("importer_publikacji:zrodla", kwargs={"session_id": session.pk}),
+        )
+
+    def post(self, request, session_id):
+        session = self.get_scoped_or_404(ImportSession, pk=session_id)
+        return _hx_or_redirect(
+            request, session.get_continue_url() or reverse("importer_publikacji:index")
+        )
+
+
+class ZrodlaView(ImporterPermissionMixin, View):
+    """Krok 2 „Sprawdź w innych źródłach” (PBN, a przy imporcie z PBN —
+    CrossRef). „Dalej” = zostaw źródło i uzupełnij z drugiego tylko braki."""
 
     def get(self, request, session_id):
         session = self.get_scoped_or_404(ImportSession, pk=session_id)
         guard = _patent_guard(request, session)
         if guard is not None:
             return guard
-        if session.provider_name == "PBN":
-            return HttpResponseRedirect(
-                reverse(
-                    "importer_publikacji:review",
-                    kwargs={"session_id": session.pk},
-                )
-            )
-        if request.headers.get("HX-Request"):
-            return _render_pbn_step(request, session)
-        from .steps import _render_pbn_full
+        if _is_htmx_partial(request):
+            return _render_zrodla_step(request, session)
+        from .steps import _render_zrodla_full
 
-        return _render_pbn_full(request, session)
+        return _render_zrodla_full(request, session)
 
     def post(self, request, session_id):
         session = self.get_scoped_or_404(ImportSession, pk=session_id)
-        guard = _patent_guard(request, session)
-        if guard is not None:
-            return guard
-        session.status = ImportSession.Status.PBN_CHECK
+        session.matched_data[KLUCZ_ZRODLA_SPRAWDZONE] = True
         session.modified_by = request.user
-        session.save()
-        return _render_review_step(request, session)
+        session.save(update_fields=["matched_data", "modified_by", "modified"])
+        if session.status == ImportSession.Status.FETCHED:
+            return _render_verify_step(request, session)
+        # Powrót z przeglądu (zmiana odpowiednika) — tam, gdzie sesja stoi.
+        return _hx_or_redirect(
+            request, session.get_continue_url() or reverse("importer_publikacji:index")
+        )
+
+
+class WezDaneZPbnView(ImporterPermissionMixin, View):
+    """„Weź dane z PBN”: odpowiednik w PBN staje się źródłem głównym.
+
+    Sesja zostaje ta sama (wiązanie ze zgłoszeniem, powrót do listy
+    zgłoszeń), ale dane pobieramy od nowa z PBN — tak jak „Ponów” po błędzie
+    pobierania. Pierwotne źródło sprawdzi i uzupełni braki samo, jako drugie.
+    """
+
+    def post(self, request, session_id):
+        session = self.get_scoped_or_404(ImportSession, pk=session_id)
+        mongo_id = (request.POST.get("mongo_id") or "").strip()
+        if (
+            session.provider_name == "PBN"
+            or session.status != ImportSession.Status.FETCHED
+            or not mongo_id
+            or mongo_id != (session.matched_data or {}).get("pbn_mongo_id")
+        ):
+            return HttpResponseBadRequest("Nie można przełączyć źródła na PBN.")
+
+        with transaction.atomic():
+            ImportSession.objects.select_for_update().get(pk=session.pk)
+            session.authors.all().delete()
+            session.matched_data = {
+                "poprzednie_zrodlo": {
+                    "provider": session.provider_name,
+                    "identifier": session.identifier,
+                }
+            }
+            session.provider_name = "PBN"
+            session.identifier = mongo_id
+            session.raw_data = {}
+            session.normalized_data = {}
+            session.status = ImportSession.Status.FETCHING
+            session.modified_by = request.user
+            session.celery_task_id = str(uuid.uuid4())
+            session.save()
+
+        fetch_session_task.apply_async(
+            args=[session.pk, request.user.pk], task_id=session.celery_task_id
+        )
+        return _hx_or_redirect(
+            request,
+            reverse(
+                "importer_publikacji:task-status", kwargs={"session_id": session.pk}
+            ),
+        )
 
 
 def _po_zmianie_odpowiednika(request, session, poprzedni):
@@ -1166,7 +1219,7 @@ class PbnSelectView(ImporterPermissionMixin, View):
         mongo_id = (request.POST.get("mongo_id") or "").strip()
 
         from .pbn_search import _select_pbn_equivalent
-        from .steps import _render_pbn_step as _render
+        from .steps import _render_zrodla_step as _render
 
         poprzedni = session.matched_data.get("pbn_mongo_id")
         _select_pbn_equivalent(session, request.user, mongo_id)
@@ -1193,7 +1246,7 @@ class PbnClearView(ImporterPermissionMixin, View):
         wymaga_autorow = _po_zmianie_odpowiednika(request, session, poprzedni)
         if wymaga_autorow is not None:
             return wymaga_autorow
-        return _render_pbn_step(request, session)
+        return _render_zrodla_step(request, session)
 
 
 class CreateUnmatchedAuthorsView(ImporterPermissionMixin, View):
