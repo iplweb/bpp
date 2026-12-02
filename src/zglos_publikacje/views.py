@@ -16,13 +16,13 @@ from django.views.generic import TemplateView
 from formtools.wizard.forms import ManagementForm
 from formtools.wizard.views import SessionWizardView
 from messages_extends import messages
-from templated_email import send_templated_mail
 
 from bpp.const import PUSTY_ADRES_EMAIL, TO_AUTOR
 from bpp.core import zgloszenia_publikacji_emails
 from bpp.models import Typ_Odpowiedzialnosci, Uczelnia
 from bpp.models.wydawca import Wydawca
 from bpp.models.wydawnictwo_zwarte import Wydawnictwo_Zwarte
+from bpp.poczta import wyslij_szablon
 from bpp.util import zaloguj_polkniety_wyjatek
 from bpp.views.mixins import UczelniaSettingRequiredMixin
 from bpp.zglaszanie_bledow import capture_exception, capture_message
@@ -209,20 +209,18 @@ def _send_notification_email(publication_object, request):
         recipient_list = zgloszenia_publikacji_emails()
 
     try:
-        send_templated_mail(
-            template_name="nowe_zgloszenie",
-            from_email=getattr(
-                settings,
-                "DEFAULT_FROM_EMAIL",
-                "webmaster@localhost",
-            ),
-            headers={"reply-to": publication_object.email},
-            recipient_list=recipient_list,
-            context={
+        # FD#672: nadawca i serwer SMTP uczelni, na której stronie złożono
+        # zgłoszenie.
+        wyslij_szablon(
+            Uczelnia.objects.get_for_request(request),
+            "nowe_zgloszenie",
+            recipient_list,
+            {
                 "object": publication_object,
                 "tytul_w_temacie": tytul_do_tematu(publication_object.tytul_oryginalny),
                 "site_url": request.get_host(),
             },
+            headers={"reply-to": publication_object.email},
         )
     except Exception:
         capture_exception(sys.exc_info())
