@@ -11,6 +11,7 @@ from unittest import mock
 import pytest
 from django.contrib.auth import get_user_model
 from django.core import mail
+from django.core.exceptions import ImproperlyConfigured
 from django.test import override_settings
 from model_bakery import baker
 
@@ -27,14 +28,13 @@ POCZTA = {
     "UAFM": {
         "DEFAULT_FROM_EMAIL": UAFM,
         "SERVER_EMAIL": UAFM_SERWER,
-        "EMAIL_CONFIG": {
-            "EMAIL_HOST": "smtp.example.edu.pl",
-            "EMAIL_PORT": 25,
-            "EMAIL_USE_TLS": True,
-            "EMAIL_HOST_USER": "",
-            "EMAIL_HOST_PASSWORD": "",
-            "EMAIL_BACKEND": "django.core.mail.backends.smtp.EmailBackend",
-            "EMAIL_FILE_PATH": "",
+        "POLACZENIE": {
+            "host": "smtp.example.edu.pl",
+            "port": 25,
+            "username": "",
+            "password": "",
+            "use_tls": True,
+            "use_ssl": False,
         },
     }
 }
@@ -65,10 +65,14 @@ def test_poczta_uczelni_z_env():
 
     assert set(wynik) == {"UAFM", "UV"}
     assert wynik["UAFM"]["DEFAULT_FROM_EMAIL"] == UAFM
-    konfiguracja = wynik["UAFM"]["EMAIL_CONFIG"]
-    assert konfiguracja["EMAIL_HOST"] == "smtp.example.edu.pl"
-    assert konfiguracja["EMAIL_PORT"] == 25
-    assert konfiguracja["EMAIL_USE_TLS"] is True
+    assert wynik["UAFM"]["POLACZENIE"] == {
+        "host": "smtp.example.edu.pl",
+        "port": 25,
+        "username": "",
+        "password": "",
+        "use_tls": True,
+        "use_ssl": False,
+    }
     assert wynik["UV"] == {"SERVER_EMAIL": "x@vizja.pl"}
 
 
@@ -117,22 +121,13 @@ def test_polaczenie_z_email_url_uczelni():
     with mock.patch.object(poczta.mail, "get_connection") as get_connection:
         poczta.polaczenie(uafm)
 
-    get_connection.assert_called_once_with(
-        fail_silently=False,
-        host="smtp.example.edu.pl",
-        port=25,
-        username="",
-        password="",
-        use_tls=True,
-        use_ssl=False,
-    )
+    # Do backendu (i do argumentów zadania Celery) idzie tylko sufiks.
+    get_connection.assert_called_once_with(fail_silently=False, bpp_sufiks="UAFM")
 
 
 @pytest.mark.django_db
 def test_polaczenie_uczelni_nie_bierze_loginu_ani_tls_z_ogolnego():
     """Serwer uczelni bez loginu i bez TLS nie dostaje danych serwera ogólnego."""
-    from django.core.mail.backends.smtp import EmailBackend
-
     konfiguracja = poczta_uczelni_z_env(
         {"EMAIL_URL_UAFM": "smtp://relay.abc.edu.pl:25?timeout=7"}
     )
@@ -140,20 +135,71 @@ def test_polaczenie_uczelni_nie_bierze_loginu_ani_tls_z_ogolnego():
 
     with override_settings(
         POCZTA_UCZELNI=konfiguracja,
-        EMAIL_BACKEND="django.core.mail.backends.smtp.EmailBackend",
+        EMAIL_BACKEND="bpp.poczta.SMTPUczelniBackend",
         EMAIL_HOST_USER="ogolny@iplweb.pl",
         EMAIL_HOST_PASSWORD="".join(["haslo", "-ogolne"]),  # nie sekret
         EMAIL_USE_TLS=True,
     ):
         polaczenie = poczta.polaczenie(uafm)
 
-    assert isinstance(polaczenie, EmailBackend)
+    assert isinstance(polaczenie, poczta.SMTPUczelniBackend)
     assert polaczenie.host == "relay.abc.edu.pl"
     assert polaczenie.username == ""
     assert polaczenie.password == ""
     assert polaczenie.use_tls is False
     assert polaczenie.use_ssl is False
     assert polaczenie.timeout == 7
+
+
+@pytest.mark.parametrize(
+    "url,port",
+    [
+        ("smtp+tls://smtp.abc.edu.pl", 587),
+        ("smtp+ssl://smtp.abc.edu.pl", 465),
+        ("smtp://smtp.abc.edu.pl", 25),
+    ],
+)
+def test_port_domyslny_dla_schematu(url, port):
+    """Bez portu w adresie nie wolno brać portu serwera ogólnego."""
+    wynik = poczta_uczelni_z_env({"EMAIL_URL_ABC": url})
+
+    assert wynik["ABC"]["POLACZENIE"]["port"] == port
+
+
+@pytest.mark.parametrize(
+    "url", ["smtp+tls://login:haslo@:587", "smtp://relay:abc", "smtp+tls://"]
+)
+def test_niepoprawny_email_url_uczelni_zatrzymuje_start(url):
+    with pytest.raises(ImproperlyConfigured, match="EMAIL_URL_ABC"):
+        poczta_uczelni_z_env({"EMAIL_URL_ABC": url})
+
+
+def test_haslo_nie_trafia_do_argumentow_zadania_celery():
+    """Argumenty zadań Celery widać w zdarzeniach monitoringu (Flower)."""
+    from djcelery_email.backends import CeleryEmailBackend
+
+    with override_settings(POCZTA_UCZELNI={"ABC": {"POLACZENIE": {"password": "x"}}}):
+        backend = CeleryEmailBackend(bpp_sufiks="ABC")
+
+    assert backend.init_kwargs == {"bpp_sufiks": "ABC"}
+
+
+def test_backend_uczelni_bez_konfiguracji_w_workerze():
+    with override_settings(POCZTA_UCZELNI={}):
+        with pytest.raises(ImproperlyConfigured, match="EMAIL_URL_ABC"):
+            poczta.SMTPUczelniBackend(bpp_sufiks="ABC")
+
+
+@pytest.mark.django_db
+@ustawienia
+def test_kolizja_sufiksow_uczelni_bierze_ustawienia_ogolne():
+    """``UAFM`` i ``uafm`` dają ten sam sufiks — żadna nie dostaje cudzych."""
+    uafm = baker.make(Uczelnia, skrot="UAFM")
+    baker.make(Uczelnia, skrot="u-afm")
+    baker.make(Uczelnia, skrot="uafm")
+
+    assert poczta.nadawca(uafm) == OGOLNY
+    assert poczta.polaczenie(uafm) is None
 
 
 @pytest.mark.django_db

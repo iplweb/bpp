@@ -15,34 +15,53 @@ Funkcje przyjmują ``uczelnia=None`` (brak kontekstu uczelni — zadanie
 w tle, polecenie CLI) i wtedy używają ustawień ogólnych.
 """
 
+import logging
+
 from django.conf import settings
 from django.core import mail
+from django.core.exceptions import ImproperlyConfigured
+from django.core.mail.backends import smtp
 from templated_email import get_connection as templated_get_connection
 
 from django_bpp.poczta_env import sufiks_dla_skrotu
 
-# Klucze ``environ.Env.email_url_config`` → argumenty ``EmailBackend``
-# z wartością, gdy klucza brak albo jest ``None``. Wartość jawna jest
-# konieczna: ``smtp.EmailBackend`` dla ``None`` bierze ustawienie ogólne
-# (``EMAIL_URL``), więc np. serwer uczelni bez logowania dostałby login
-# i hasło serwera ogólnego oraz jego STARTTLS.
-_ARGUMENTY_POLACZENIA = {
-    "EMAIL_HOST": ("host", None),
-    "EMAIL_PORT": ("port", None),
-    "EMAIL_HOST_USER": ("username", ""),
-    "EMAIL_HOST_PASSWORD": ("password", ""),
-    "EMAIL_USE_TLS": ("use_tls", False),
-    "EMAIL_USE_SSL": ("use_ssl", False),
-}
+logger = logging.getLogger(__name__)
+
+
+def _poczta_uczelni():
+    return getattr(settings, "POCZTA_UCZELNI", {})
+
+
+def _sufiks_uczelni(uczelnia):
+    """Sufiks zmiennych uczelni albo ``None``.
+
+    Dwa różne skróty mogą dać ten sam sufiks (``UL-LEK`` i ``UL LEK``).
+    Wtedy żadna z tych uczelni nie dostaje ustawień z sufiksem — inaczej
+    jedna wysyłałaby maile (także linki resetu hasła) z nadawcą i przez
+    serwer drugiej.
+    """
+    if uczelnia is None:
+        return None
+    sufiks = sufiks_dla_skrotu(uczelnia.skrot)
+    if sufiks is None or sufiks not in _poczta_uczelni():
+        return None
+
+    from bpp.models import Uczelnia
+
+    skroty = Uczelnia.global_objects.values_list("skrot", flat=True)
+    if sum(1 for s in skroty if sufiks_dla_skrotu(s) == sufiks) > 1:
+        logger.error(
+            "FD#672: kilka uczelni ma skrót dający sufiks %s — ustawienia "
+            "poczty z tym sufiksem są pomijane, obowiązują ogólne.",
+            sufiks,
+        )
+        return None
+    return sufiks
 
 
 def _ustawienia_uczelni(uczelnia):
-    if uczelnia is None:
-        return {}
-    sufiks = sufiks_dla_skrotu(uczelnia.skrot)
-    if sufiks is None:
-        return {}
-    return getattr(settings, "POCZTA_UCZELNI", {}).get(sufiks, {})
+    sufiks = _sufiks_uczelni(uczelnia)
+    return {} if sufiks is None else _poczta_uczelni()[sufiks]
 
 
 def nadawca(uczelnia):
@@ -57,27 +76,39 @@ def nadawca_serwera(uczelnia):
     return _ustawienia_uczelni(uczelnia).get("SERVER_EMAIL", settings.SERVER_EMAIL)
 
 
+class SMTPUczelniBackend(smtp.EmailBackend):
+    """Backend SMTP, który parametry serwera uczelni czyta z ``settings``.
+
+    Do backendu (a na produkcji — do argumentów zadania Celery) trafia tylko
+    ``bpp_sufiks``, nie login ani hasło: argumenty zadań Celery widać
+    w zdarzeniach monitoringu (``task-received``, Flower).
+    """
+
+    def __init__(self, bpp_sufiks=None, **kwargs):
+        if bpp_sufiks:
+            ustawienia = _poczta_uczelni().get(bpp_sufiks, {})
+            if "POLACZENIE" not in ustawienia:
+                # Proces wysyłający ma inne środowisko niż ten, który
+                # zlecił wysyłkę — nie wysyłamy przez serwer ogólny z nadawcą
+                # uczelni (i tak zostałby odrzucony).
+                raise ImproperlyConfigured(
+                    f"Brak EMAIL_URL_{bpp_sufiks} w procesie wysyłającym pocztę"
+                )
+            kwargs.update(ustawienia["POLACZENIE"])
+        super().__init__(**kwargs)
+
+
 def polaczenie(uczelnia, fail_silently=False):
     """Połączenie z serwerem SMTP uczelni albo ``None`` (= połączenie
     domyślne z ``EMAIL_URL``).
 
     Klasa backendu zostaje ogólna (``EMAIL_BACKEND``; na produkcji kolejka
-    Celery) — z ``EMAIL_URL_<SKROT>`` brane są tylko parametry serwera, które
-    kolejka przekazuje dalej do backendu SMTP.
+    Celery, która przekazuje ``bpp_sufiks`` do ``SMTPUczelniBackend``).
     """
-    konfiguracja = _ustawienia_uczelni(uczelnia).get("EMAIL_CONFIG")
-    if not konfiguracja:
+    sufiks = _sufiks_uczelni(uczelnia)
+    if sufiks is None or "POLACZENIE" not in _poczta_uczelni()[sufiks]:
         return None
-    argumenty = {}
-    for klucz, (argument, domyslna) in _ARGUMENTY_POLACZENIA.items():
-        wartosc = konfiguracja.get(klucz)
-        argumenty[argument] = domyslna if wartosc is None else wartosc
-    # ``?timeout=…`` w adresie trafia do ``OPTIONS``.
-    opcje = {k.lower(): v for k, v in konfiguracja.get("OPTIONS", {}).items()}
-    timeout = opcje.get("timeout")
-    if timeout is not None:
-        argumenty["timeout"] = int(timeout)
-    return mail.get_connection(fail_silently=fail_silently, **argumenty)
+    return mail.get_connection(fail_silently=fail_silently, bpp_sufiks=sufiks)
 
 
 def wyslij_szablon(uczelnia, template_name, recipient_list, context, headers=None):

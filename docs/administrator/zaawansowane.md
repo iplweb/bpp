@@ -51,10 +51,12 @@ nie ma zmiennej z jej skrótem, obowiązuje ustawienie ogólne. Ustawiaj
 `EMAIL_URL_<SKRÓT>` razem z `DEFAULT_FROM_EMAIL_<SKRÓT>`: serwer pocztowy
 uczelni zwykle przyjmuje tylko nadawców z jej domeny.
 
-Parametry serwera uczelni (także login i hasło z `EMAIL_URL_<SKRÓT>`) są
-przekazywane do kolejki zadań (Redis) razem z wiadomością. Gdy uczelnia może
-wpuścić serwer BPP po adresie IP (np. konektor Microsoft 365), wybierz tę
-drogę: w adresie nie ma wtedy hasła.
+Niepoprawny `EMAIL_URL_<SKRÓT>` (np. bez nazwy serwera) zatrzymuje start
+aplikacji z komunikatem wskazującym zmienną — tak samo jak niepoprawny
+`EMAIL_URL`. Gdy w adresie nie ma portu, BPP przyjmuje 587 dla `smtp+tls`,
+465 dla `smtp+ssl` i 25 dla `smtp`. Jeśli dwie uczelnie mają skróty dające
+ten sam sufiks (np. `UL-LEK` i `UL LEK`), ustawienia z tym sufiksem są
+pomijane i obie uczelnie korzystają z ustawień ogólnych.
 
 Komunikaty o błędach systemu, które nie dotyczą konkretnej uczelni, zawsze
 wychodzą z ustawień ogólnych.

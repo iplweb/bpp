@@ -1739,6 +1739,9 @@ DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL")
 # Per uczelnia (FD#672): DEFAULT_FROM_EMAIL_<SKROT>, SERVER_EMAIL_<SKROT>,
 # EMAIL_URL_<SKROT> — patrz ``bpp.poczta`` i ``django_bpp.poczta_env``.
 POCZTA_UCZELNI = poczta_uczelni_z_env(os.environ)
+if EMAIL_BACKEND == "django.core.mail.backends.smtp.EmailBackend":  # noqa: F821
+    # Ten sam backend SMTP, ale umie wysłać przez serwer uczelni (FD#672).
+    EMAIL_BACKEND = "bpp.poczta.SMTPUczelniBackend"
 
 #
 # Koniec konfiguracji serwera pocztowego
