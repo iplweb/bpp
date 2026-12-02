@@ -17,6 +17,7 @@ from bpp.auth.microsoft_conf import normalize_microsoft_tenant_id
 from bpp.util import slugify_function
 from django_bpp.channels_prefix import get_channels_prefix
 from django_bpp.motywy_z_konfiguracji import wczytaj_motywy
+from django_bpp.poczta_env import poczta_uczelni_z_env
 from django_bpp.rollbar_filters import zbuduj_exception_level_filters
 from django_bpp.version import VERSION
 
@@ -1734,6 +1735,10 @@ EMAIL_CONFIG = env.email("EMAIL_URL")
 vars().update(EMAIL_CONFIG)
 SERVER_EMAIL = env("SERVER_EMAIL")
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL")
+
+# Per uczelnia (FD#672): DEFAULT_FROM_EMAIL_<SKROT>, SERVER_EMAIL_<SKROT>,
+# EMAIL_URL_<SKROT> — patrz ``bpp.poczta`` i ``django_bpp.poczta_env``.
+POCZTA_UCZELNI = poczta_uczelni_z_env(os.environ)
 
 #
 # Koniec konfiguracji serwera pocztowego

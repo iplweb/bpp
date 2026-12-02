@@ -18,6 +18,48 @@ Zmienne można nadpisać.
 Jeżeli zainstalujemy BPP korzystając z pakietu [bpp-on-ansible](https://github.com/iplweb/bpp-on-ansible) ,
 to utworzy on domyślny plik `.env`. Za zmienne odpowiada plik [config.yml](https://github.com/iplweb/bpp-on-ansible/blob/develop/ansible/roles/bpp-site/tasks/config.yml#L13).
 
+## Poczta wychodząca (e-mail) {#poczta-wychodzaca}
+
+BPP wysyła maile: powiadomienia o zgłoszeniach publikacji, zwroty zgłoszeń do
+poprawy, resety haseł oraz komunikaty dla administratorów. Serwer pocztowy
+i nadawcę ustawia się w pliku `.env`:
+
+| Zmienna | Znaczenie |
+|---|---|
+| `EMAIL_URL` | serwer SMTP, np. `smtp+tls://login:haslo@smtp.example.edu.pl:587` |
+| `DEFAULT_FROM_EMAIL` | nadawca maili do użytkowników, np. `BPP <bpp@example.edu.pl>` |
+| `SERVER_EMAIL` | nadawca maili do administratorów |
+
+Bez `EMAIL_URL` BPP próbuje wysyłać przez `127.0.0.1:25` i maile nie wychodzą.
+
+### Osobny nadawca i serwer dla każdej uczelni
+
+W instalacji obsługującej kilka uczelni (`DJANGO_BPP_HOSTNAMES`) każdą zmienną
+można ustawić osobno dla uczelni, dopisując do nazwy **skrót uczelni** (pole
+„Skrót” w formularzu uczelni) wielkimi literami. Polskie znaki są zamieniane
+na łacińskie, a znaki inne niż litery i cyfry na `_`:
+
+```
+DEFAULT_FROM_EMAIL_UAFM=BPP <bpp@uafm.edu.pl>
+SERVER_EMAIL_UAFM=BPP <bpp@uafm.edu.pl>
+EMAIL_URL_UAFM=smtp+tls://uafm-edu-pl.mail.protection.outlook.com:25
+```
+
+Mail idzie w imieniu uczelni, której strona obsługuje daną czynność (np. strony,
+na której złożono zgłoszenie albo poproszono o reset hasła). Gdy dla uczelni
+nie ma zmiennej z jej skrótem, obowiązuje ustawienie ogólne. Ustawiaj
+`EMAIL_URL_<SKRÓT>` razem z `DEFAULT_FROM_EMAIL_<SKRÓT>`: serwer pocztowy
+uczelni zwykle przyjmuje tylko nadawców z jej domeny.
+
+Komunikaty o błędach systemu, które nie dotyczą konkretnej uczelni, zawsze
+wychodzą z ustawień ogólnych.
+
+Sprawdzenie (z kontenera aplikacji):
+
+```bash
+python src/manage.py sendtesttemplatedemail --uczelnia UAFM ktos@example.com
+```
+
 ## Szyfrowanie sekretów integracji {#szyfrowanie-sekretow-integracji}
 
 Sekrety integracji zapisywane w bazie danych — token aplikacji PBN, tokeny

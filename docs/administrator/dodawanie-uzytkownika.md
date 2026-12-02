@@ -107,7 +107,9 @@ Najbezpieczniej, gdy nowa osoba **sama ustawi hasło** i nikt inny go nie zna:
    niech sprawdzi spam i poprosi o sprawdzenie adresu w koncie.
 
 Jeśli wiadomości z systemu nie dochodzą, przekaż hasło tymczasowe z kroku 1
-telefonicznie lub osobiście i poproś o zmianę zaraz po zalogowaniu.
+telefonicznie lub osobiście i poproś o zmianę zaraz po zalogowaniu. Administrator
+serwera sprawdzi konfigurację poczty — zobacz
+[Poczta wychodząca](zaawansowane.md#poczta-wychodzaca).
 Superużytkownik może **wymusić zmianę hasła** przy najbliższym wejściu na
 stronę — zobacz
 [Wymuszenie zmiany hasła](zaawansowane.md#wymuszenie-zmiany-hasła).
