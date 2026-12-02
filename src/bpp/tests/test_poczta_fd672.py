@@ -118,12 +118,53 @@ def test_polaczenie_z_email_url_uczelni():
         poczta.polaczenie(uafm)
 
     get_connection.assert_called_once_with(
+        fail_silently=False,
         host="smtp.example.edu.pl",
         port=25,
         username="",
         password="",
         use_tls=True,
+        use_ssl=False,
     )
+
+
+@pytest.mark.django_db
+def test_polaczenie_uczelni_nie_bierze_loginu_ani_tls_z_ogolnego():
+    """Serwer uczelni bez loginu i bez TLS nie dostaje danych serwera ogólnego."""
+    from django.core.mail.backends.smtp import EmailBackend
+
+    konfiguracja = poczta_uczelni_z_env(
+        {"EMAIL_URL_UAFM": "smtp://relay.abc.edu.pl:25?timeout=7"}
+    )
+    uafm = baker.make(Uczelnia, skrot="UAFM")
+
+    with override_settings(
+        POCZTA_UCZELNI=konfiguracja,
+        EMAIL_BACKEND="django.core.mail.backends.smtp.EmailBackend",
+        EMAIL_HOST_USER="ogolny@iplweb.pl",
+        EMAIL_HOST_PASSWORD="".join(["haslo", "-ogolne"]),  # nie sekret
+        EMAIL_USE_TLS=True,
+    ):
+        polaczenie = poczta.polaczenie(uafm)
+
+    assert isinstance(polaczenie, EmailBackend)
+    assert polaczenie.host == "relay.abc.edu.pl"
+    assert polaczenie.username == ""
+    assert polaczenie.password == ""
+    assert polaczenie.use_tls is False
+    assert polaczenie.use_ssl is False
+    assert polaczenie.timeout == 7
+
+
+@pytest.mark.django_db
+@ustawienia
+def test_mail_admins_uczelni_fail_silently_dociera_do_polaczenia():
+    uafm = baker.make(Uczelnia, skrot="UAFM")
+
+    with mock.patch.object(poczta.mail, "get_connection") as get_connection:
+        poczta.mail_admins_uczelni(uafm, "Temat", "Treść", fail_silently=True)
+
+    assert get_connection.call_args.kwargs["fail_silently"] is True
 
 
 # --- wysyłka ----------------------------------------------------------------

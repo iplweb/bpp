@@ -51,6 +51,11 @@ nie ma zmiennej z jej skrótem, obowiązuje ustawienie ogólne. Ustawiaj
 `EMAIL_URL_<SKRÓT>` razem z `DEFAULT_FROM_EMAIL_<SKRÓT>`: serwer pocztowy
 uczelni zwykle przyjmuje tylko nadawców z jej domeny.
 
+Parametry serwera uczelni (także login i hasło z `EMAIL_URL_<SKRÓT>`) są
+przekazywane do kolejki zadań (Redis) razem z wiadomością. Gdy uczelnia może
+wpuścić serwer BPP po adresie IP (np. konektor Microsoft 365), wybierz tę
+drogę: w adresie nie ma wtedy hasła.
+
 Komunikaty o błędach systemu, które nie dotyczą konkretnej uczelni, zawsze
 wychodzą z ustawień ogólnych.
 

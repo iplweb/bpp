@@ -21,15 +21,18 @@ from templated_email import get_connection as templated_get_connection
 
 from django_bpp.poczta_env import sufiks_dla_skrotu
 
-# Klucze ``environ.Env.email_url_config`` → argumenty ``EmailBackend``.
+# Klucze ``environ.Env.email_url_config`` → argumenty ``EmailBackend``
+# z wartością, gdy klucza brak albo jest ``None``. Wartość jawna jest
+# konieczna: ``smtp.EmailBackend`` dla ``None`` bierze ustawienie ogólne
+# (``EMAIL_URL``), więc np. serwer uczelni bez logowania dostałby login
+# i hasło serwera ogólnego oraz jego STARTTLS.
 _ARGUMENTY_POLACZENIA = {
-    "EMAIL_HOST": "host",
-    "EMAIL_PORT": "port",
-    "EMAIL_HOST_USER": "username",
-    "EMAIL_HOST_PASSWORD": "password",
-    "EMAIL_USE_TLS": "use_tls",
-    "EMAIL_USE_SSL": "use_ssl",
-    "EMAIL_TIMEOUT": "timeout",
+    "EMAIL_HOST": ("host", None),
+    "EMAIL_PORT": ("port", None),
+    "EMAIL_HOST_USER": ("username", ""),
+    "EMAIL_HOST_PASSWORD": ("password", ""),
+    "EMAIL_USE_TLS": ("use_tls", False),
+    "EMAIL_USE_SSL": ("use_ssl", False),
 }
 
 
@@ -54,7 +57,7 @@ def nadawca_serwera(uczelnia):
     return _ustawienia_uczelni(uczelnia).get("SERVER_EMAIL", settings.SERVER_EMAIL)
 
 
-def polaczenie(uczelnia):
+def polaczenie(uczelnia, fail_silently=False):
     """Połączenie z serwerem SMTP uczelni albo ``None`` (= połączenie
     domyślne z ``EMAIL_URL``).
 
@@ -65,12 +68,16 @@ def polaczenie(uczelnia):
     konfiguracja = _ustawienia_uczelni(uczelnia).get("EMAIL_CONFIG")
     if not konfiguracja:
         return None
-    argumenty = {
-        argument: konfiguracja[klucz]
-        for klucz, argument in _ARGUMENTY_POLACZENIA.items()
-        if klucz in konfiguracja
-    }
-    return mail.get_connection(**argumenty)
+    argumenty = {}
+    for klucz, (argument, domyslna) in _ARGUMENTY_POLACZENIA.items():
+        wartosc = konfiguracja.get(klucz)
+        argumenty[argument] = domyslna if wartosc is None else wartosc
+    # ``?timeout=…`` w adresie trafia do ``OPTIONS``.
+    opcje = {k.lower(): v for k, v in konfiguracja.get("OPTIONS", {}).items()}
+    timeout = opcje.get("timeout")
+    if timeout is not None:
+        argumenty["timeout"] = int(timeout)
+    return mail.get_connection(fail_silently=fail_silently, **argumenty)
 
 
 def wyslij_szablon(uczelnia, template_name, recipient_list, context, headers=None):
@@ -100,6 +107,6 @@ def mail_admins_uczelni(uczelnia, subject, message, fail_silently=False):
         message,
         nadawca_serwera(uczelnia),
         _adresy(settings.ADMINS),
-        connection=polaczenie(uczelnia),
+        connection=polaczenie(uczelnia, fail_silently=fail_silently),
     )
     wiadomosc.send(fail_silently=fail_silently)
