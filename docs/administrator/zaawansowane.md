@@ -40,9 +40,9 @@ można ustawić osobno dla uczelni, dopisując do nazwy **skrót uczelni** (pole
 na łacińskie, a znaki inne niż litery i cyfry na `_`:
 
 ```
-DEFAULT_FROM_EMAIL_UAFM=BPP <bpp@uafm.edu.pl>
-SERVER_EMAIL_UAFM=BPP <bpp@uafm.edu.pl>
-EMAIL_URL_UAFM=smtp+tls://uafm-edu-pl.mail.protection.outlook.com:25
+DEFAULT_FROM_EMAIL_ABC=BPP <bpp@abc.edu.pl>
+SERVER_EMAIL_ABC=BPP <bpp@abc.edu.pl>
+EMAIL_URL_ABC=smtp+tls://abc-edu-pl.mail.protection.outlook.com:25
 ```
 
 Mail idzie w imieniu uczelni, której strona obsługuje daną czynność (np. strony,
@@ -57,7 +57,7 @@ wychodzą z ustawień ogólnych.
 Sprawdzenie (z kontenera aplikacji):
 
 ```bash
-python src/manage.py sendtesttemplatedemail --uczelnia UAFM ktos@example.com
+python src/manage.py sendtesttemplatedemail --uczelnia ABC ktos@example.com
 ```
 
 ## Szyfrowanie sekretów integracji {#szyfrowanie-sekretow-integracji}

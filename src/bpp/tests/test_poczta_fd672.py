@@ -20,15 +20,15 @@ from django_bpp.poczta_env import poczta_uczelni_z_env, sufiks_dla_skrotu
 
 OGOLNY = "BPP <serwer@iplweb.pl>"
 OGOLNY_SERWER = "BPP <root@iplweb.pl>"
-UAFM = "BPP <bpp@uafm.edu.pl>"
-UAFM_SERWER = "BPP serwer <bpp-serwer@uafm.edu.pl>"
+UAFM = "BPP <bpp@abc.edu.pl>"
+UAFM_SERWER = "BPP serwer <bpp-serwer@abc.edu.pl>"
 
 POCZTA = {
     "UAFM": {
         "DEFAULT_FROM_EMAIL": UAFM,
         "SERVER_EMAIL": UAFM_SERWER,
         "EMAIL_CONFIG": {
-            "EMAIL_HOST": "uafm-edu-pl.mail.protection.outlook.com",
+            "EMAIL_HOST": "smtp.example.edu.pl",
             "EMAIL_PORT": 25,
             "EMAIL_USE_TLS": True,
             "EMAIL_HOST_USER": "",
@@ -57,7 +57,7 @@ def test_poczta_uczelni_z_env():
             "DEFAULT_FROM_EMAIL": OGOLNY,
             "DEFAULT_FROM_EMAIL_UAFM": UAFM,
             "SERVER_EMAIL_UV": "x@vizja.pl",
-            "EMAIL_URL_UAFM": "smtp+tls://uafm-edu-pl.mail.protection.outlook.com:25",
+            "EMAIL_URL_UAFM": "smtp+tls://smtp.example.edu.pl:25",
             "DEFAULT_FROM_EMAIL_MWSL": "  ",
             "DJANGO_BPP_HOSTNAMES": "a,b",
         }
@@ -66,7 +66,7 @@ def test_poczta_uczelni_z_env():
     assert set(wynik) == {"UAFM", "UV"}
     assert wynik["UAFM"]["DEFAULT_FROM_EMAIL"] == UAFM
     konfiguracja = wynik["UAFM"]["EMAIL_CONFIG"]
-    assert konfiguracja["EMAIL_HOST"] == "uafm-edu-pl.mail.protection.outlook.com"
+    assert konfiguracja["EMAIL_HOST"] == "smtp.example.edu.pl"
     assert konfiguracja["EMAIL_PORT"] == 25
     assert konfiguracja["EMAIL_USE_TLS"] is True
     assert wynik["UV"] == {"SERVER_EMAIL": "x@vizja.pl"}
@@ -118,7 +118,7 @@ def test_polaczenie_z_email_url_uczelni():
         poczta.polaczenie(uafm)
 
     get_connection.assert_called_once_with(
-        host="uafm-edu-pl.mail.protection.outlook.com",
+        host="smtp.example.edu.pl",
         port=25,
         username="",
         password="",
