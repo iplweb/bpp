@@ -1,3 +1,5 @@
+from urllib.parse import urlsplit
+
 from crossref_bpp.models import CrossrefAPICache
 from import_common.normalization import normalize_doi
 
@@ -7,6 +9,20 @@ from . import (
     dolacz_redaktorow,
     register_provider,
 )
+
+CC_HOST = "creativecommons.org"
+
+
+def _wybierz_licencje(licencje) -> str | None:
+    """Adres licencji: Creative Commons, a gdy jej nie ma — pierwszy podany.
+
+    Wydawcy podają w CrossRef także warunki eksploracji tekstu (TDM), często
+    przed właściwą licencją pracy."""
+    adresy = [lic["URL"] for lic in licencje if lic.get("URL")]
+    for adres in adresy:
+        if (urlsplit(adres).hostname or "").removeprefix("www.") == CC_HOST:
+            return adres
+    return adresy[0] if adresy else None
 
 
 @register_provider
@@ -74,12 +90,7 @@ class CrossRefProvider(DataProvider):
 
         year = data.get("published", {}).get("date-parts", [[None]])[0][0]
 
-        license_url = None
-        for lic in data.get("license", []):
-            url = lic.get("URL")
-            if url:
-                license_url = url
-                break
+        license_url = _wybierz_licencje(data.get("license", []))
 
         extra = _build_extra(data, title)
 

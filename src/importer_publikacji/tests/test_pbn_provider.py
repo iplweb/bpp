@@ -237,7 +237,8 @@ def test_fetch_success_article(mock_get_client, mock_save):
     assert pub.publisher == "Wydawnictwo Testowe"
     assert pub.url == "https://example.com/pub/123"
     assert pub.license_url == "https://creativecommons.org/licenses/by/4.0/"
-    assert pub.extra == {"pbn_uid": SAMPLE_PBN_UID}
+    assert pub.extra["pbn_uid"] == SAMPLE_PBN_UID
+    assert pub.extra["keyword_languages"]["testing"] == "en"
 
     mock_client.get_publication_by_id.assert_called_once_with(SAMPLE_PBN_UID)
 
