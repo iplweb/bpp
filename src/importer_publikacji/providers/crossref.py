@@ -57,6 +57,10 @@ class CrossRefProvider(DataProvider):
     def fetch(self, identifier: str) -> FetchedPublication | None:
         doi = self.validate_identifier(identifier)
         if doi is None:
+            self.komunikat_braku = (
+                f"„{identifier.strip()[:100]}” nie wygląda na numer DOI. "
+                "Wklej DOI w postaci 10.xxxx/… albo adres https://doi.org/…"
+            )
             return None
 
         if self.timeout is None:
@@ -64,6 +68,10 @@ class CrossRefProvider(DataProvider):
         else:
             data = CrossrefAPICache.objects.get_by_doi(doi, timeout=self.timeout)
         if data is None:
+            self.komunikat_braku = (
+                f"CrossRef nie zna numeru DOI {doi[:120]}. Sprawdź, czy jest "
+                "wpisany w całości — często brakuje ostatniego znaku."
+            )
             return None
 
         title = data.get("title", [])
