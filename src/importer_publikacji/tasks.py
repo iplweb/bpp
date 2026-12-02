@@ -108,6 +108,17 @@ def _jako_wlasciciel(task, session):
         ImportSession.objects.filter(pk=session.pk).update(modified=timezone.now())
 
 
+def _komunikat_braku(provider) -> str:
+    """Komunikat dla redaktora, gdy dostawca nic nie zwrócił."""
+    powod = getattr(provider, "powod_braku", None)
+    if isinstance(powod, str) and powod:
+        return f"Problem dostawcy: {powod}"
+    komunikat = getattr(provider, "komunikat_braku", None)
+    if isinstance(komunikat, str) and komunikat:
+        return komunikat
+    return user_safe_message(ProviderReturnedNothing(), task_kind="fetch")
+
+
 @shared_task(bind=True)
 def fetch_session_task(self, session_id, request_user_id):
     """Pobierz dane od dostawcy + auto-dopasuj autorów + uzupełnij
@@ -156,15 +167,11 @@ def fetch_session_task(self, session_id, request_user_id):
             # logował ERROR-a ani @task_failure.connect nie zgłaszał do
             # Rollbara. Status sesji wystarczy do pokazania user-owi
             # komunikatu w widoku statusu.
-            powod = getattr(provider, "powod_braku", None)
+            komunikat = _komunikat_braku(provider)
             with _jako_wlasciciel(self, session):
                 session.status = ImportSession.Status.IMPORT_FAILED
                 session.last_failed_stage = "fetch"
-                session.last_error_message = (
-                    f"Problem dostawcy: {powod}"
-                    if isinstance(powod, str) and powod
-                    else user_safe_message(ProviderReturnedNothing(), task_kind="fetch")
-                )[
+                session.last_error_message = komunikat[
                     # Dostawca wie, dlaczego odmawia (np. praca usunięta
                     # w PBN) — to lepsze niż ogólne „sprawdź identyfikator”.
                     :255

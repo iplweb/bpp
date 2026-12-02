@@ -103,6 +103,10 @@ class DataProvider(ABC):
     # Dostawcy zależni od konfiguracji PBN (``PbnProvider``) czytają z niej
     # credentiale; dostawcy niezależni (CrossRef, DSpace) ignorują.
     uczelnia = None
+    #: Pełny komunikat dla redaktora, gdy ``fetch`` zwrócił ``None``, bo
+    #: dostawca nie zna identyfikatora (zwykle literówka) — zamiast ogólnego
+    #: „Problem dostawcy”, który sugeruje awarię serwera.
+    komunikat_braku = None
 
     @property
     @abstractmethod
