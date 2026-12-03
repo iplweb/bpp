@@ -280,3 +280,105 @@ def test_lista_z_pbn_ma_opcje_zadna_z_tych(importer_client, importer_user):
     assert "Wybierz jako odpowiednik" in tresc
     assert "Żadna z tych prac" in tresc
     assert "button tiny" not in tresc
+
+
+# --- Ręczne wskazanie odpowiednika (PBN UID albo link) ---------------------------
+
+UID = "5e7099a246e3b2194410ee03"
+
+
+@pytest.mark.parametrize(
+    "wpisane,oczekiwane",
+    [
+        (UID, UID),
+        (f"  {UID.upper()} ", UID),
+        (f"https://pbn.nauka.gov.pl/core/#/publication/view/{UID}/current", UID),
+        ("10.1234/abc", None),
+        ("", None),
+        (UID + "0", None),  # 25 znaków — to nie PBN UID
+    ],
+)
+def test_wyluskaj_pbn_uid(wpisane, oczekiwane):
+    from importer_publikacji.views.pbn_search import wyluskaj_pbn_uid
+
+    assert wyluskaj_pbn_uid(wpisane) == oczekiwane
+
+
+def _wskaz_recznie(importer_client, sesja, wpisane, *, udany=True):
+    def wybierz(session, user, mongo_id):
+        if udany:
+            session.matched_data["pbn_mongo_id"] = mongo_id
+            session.save(update_fields=["matched_data"])
+        return udany
+
+    with (
+        patch(
+            "importer_publikacji.views.pbn_search._select_pbn_equivalent",
+            side_effect=wybierz,
+        ) as wybor,
+        patch(
+            "importer_publikacji.views.pbn_search._operator_pbn_logged_in",
+            return_value=False,
+        ),
+    ):
+        tresc = importer_client.post(
+            _url("pbn-select", sesja),
+            {"pbn_reczny": wpisane},
+            HTTP_HX_REQUEST="true",
+        ).content.decode()
+    return tresc, wybor
+
+
+@pytest.mark.django_db
+def test_reczne_wskazanie_linkiem(importer_client, importer_user):
+    sesja = _sesja(importer_user)
+    link = f"https://pbn.nauka.gov.pl/core/#/publication/view/{UID}/current"
+    _, wybor = _wskaz_recznie(importer_client, sesja, link)
+
+    assert wybor.call_args.args[2] == UID
+    sesja.refresh_from_db()
+    assert sesja.matched_data["pbn_mongo_id"] == UID
+    assert sesja.status == Status.FETCHED
+
+
+@pytest.mark.django_db
+def test_reczne_wskazanie_nierozpoznane(importer_client, importer_user):
+    sesja = _sesja(importer_user)
+    tresc, wybor = _wskaz_recznie(importer_client, sesja, "10.1234/abc")
+
+    wybor.assert_not_called()
+    assert "Nie rozpoznano PBN UID" in tresc
+    sesja.refresh_from_db()
+    assert "pbn_mongo_id" not in sesja.matched_data
+
+
+@pytest.mark.django_db
+def test_reczne_wskazanie_brak_w_pbn(importer_client, importer_user):
+    sesja = _sesja(importer_user)
+    tresc, _ = _wskaz_recznie(importer_client, sesja, UID, udany=False)
+
+    assert f"Nie udało się wskazać rekordu PBN UID {UID}" in tresc
+    assert "Krok 2: Sprawdź w innych źródłach" in tresc
+    sesja.refresh_from_db()
+    assert "pbn_mongo_id" not in sesja.matched_data
+
+
+@pytest.mark.django_db
+def test_pole_recznego_wskazania_na_liscie(importer_client, importer_user):
+    sesja = _sesja(importer_user)
+    wynik = {"total_unique": 0, "grupy": [], "error": None, "needs_auth": False}
+    with (
+        patch(
+            "importer_publikacji.views.pbn_search._operator_pbn_logged_in",
+            return_value=True,
+        ),
+        patch(
+            "importer_publikacji.views.pbn_search._search_pbn_equivalents",
+            return_value=wynik,
+        ),
+    ):
+        tresc = importer_client.get(
+            _url("zrodla", sesja), HTTP_HX_REQUEST="true"
+        ).content.decode()
+
+    assert 'name="pbn_reczny"' in tresc

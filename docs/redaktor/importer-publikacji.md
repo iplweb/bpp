@@ -140,8 +140,12 @@ Importer otworzysz na dwa sposoby:
     wyboru (**„Wybierz jako odpowiednik”**). Gdy w PBN jest kilka rekordów
     wyglądających na tę samą pracę, pod głównym widać wcięte
     **„Potencjalne duplikaty tego rekordu w PBN”**. Wyszukiwanie wymaga
-    zalogowania do PBN (**„Zaloguj się do PBN”**). Jeśli pracy nie ma
-    w PBN, kliknij **„Dalej”** — rekord powstanie bez powiązania z PBN.
+    zalogowania do PBN (**„Zaloguj się do PBN”**). Gdy wyszukiwanie nie
+    znalazło pracy, a wiesz, gdzie jest w PBN, wpisz jej PBN UID albo
+    wklej link do niej w PBN w polu pod listą i kliknij **„Wskaż jako
+    odpowiednik”**. Jeśli żaden rekord nie pasuje, kliknij **„Żadna z tych
+    prac — dalej bez powiązania z PBN”** (gdy lista jest pusta: **„Dalej”**)
+    — rekord powstanie bez powiązania z PBN.
 
     **Zmiana lub usunięcie odpowiednika.** Gdy wyczyścisz wybór albo
     wskażesz inną pracę, importer wycofuje wszystko, co wziął z poprzedniej

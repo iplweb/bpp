@@ -19,6 +19,12 @@
 
     {% include "importer_publikacji/partials/_zrodla_danych.html" %}
 
+    {% if blad_wyboru %}
+        <div class="callout alert blad-wyboru">
+            <span class="fi-alert"></span> {{ blad_wyboru }}
+        </div>
+    {% endif %}
+
     {% if not z_pbn_importu %}
         {% if selected %}
             {# --- Praca jest w PBN: porównanie i decyzja ------------------- #}
@@ -153,6 +159,31 @@
                         </div>
                     {% endif %}
                 {% endfor %}
+
+                {# Ręczne wskazanie, gdy wyszukiwanie nie znalazło pracy #}
+                <form class="pbn-reczny"
+                      hx-post="{% url 'importer_publikacji:pbn-select' session.pk %}"
+                      hx-target="#importer-wizard"
+                      style="margin:1rem 0;">
+                    {% csrf_token %}
+                    <label for="pbn-reczny-{{ session.pk }}">
+                        <strong>Znasz tę pracę w PBN?</strong>
+                        Wpisz PBN UID albo wklej link do pracy w PBN:
+                    </label>
+                    <div class="input-group" style="margin-bottom:0;">
+                        <input id="pbn-reczny-{{ session.pk }}"
+                               class="input-group-field"
+                               type="text"
+                               name="pbn_reczny"
+                               required
+                               placeholder="np. 5e7099a246e3b2194410ee03 albo https://pbn.nauka.gov.pl/core/#/publication/view/…">
+                        <div class="input-group-button">
+                            <button type="submit" class="button">
+                                <span class="fi-check"></span> Wskaż jako odpowiednik
+                            </button>
+                        </div>
+                    </div>
+                </form>
             {% endif %}
         {% endif %}
     {% endif %}

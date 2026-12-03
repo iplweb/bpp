@@ -1223,13 +1223,37 @@ class PbnSelectView(ImporterPermissionMixin, View):
         guard = _patent_guard(request, session)
         if guard is not None:
             return guard
-        mongo_id = (request.POST.get("mongo_id") or "").strip()
-
-        from .pbn_search import _select_pbn_equivalent
+        from .pbn_search import _select_pbn_equivalent, wyluskaj_pbn_uid
         from .steps import _render_zrodla_step as _render
 
+        reczny = "pbn_reczny" in request.POST
+        if reczny:
+            # Redaktor wpisał PBN UID albo wkleił link do pracy w PBN.
+            wpisane = (request.POST.get("pbn_reczny") or "").strip()
+            mongo_id = wyluskaj_pbn_uid(wpisane)
+            if mongo_id is None:
+                return _render(
+                    request,
+                    session,
+                    blad_wyboru=(
+                        f"Nie rozpoznano PBN UID w „{wpisane}”. Wpisz PBN UID "
+                        "(24 znaki, cyfry i litery a–f) albo wklej link "
+                        "do pracy w PBN."
+                    ),
+                )
+        else:
+            mongo_id = (request.POST.get("mongo_id") or "").strip()
+
         poprzedni = session.matched_data.get("pbn_mongo_id")
-        _select_pbn_equivalent(session, request.user, mongo_id)
+        if not _select_pbn_equivalent(session, request.user, mongo_id):
+            return _render(
+                request,
+                session,
+                blad_wyboru=(
+                    f"Nie udało się wskazać rekordu PBN UID {mongo_id}: nie ma "
+                    "go w PBN albo został tam usunięty."
+                ),
+            )
         wymaga_autorow = _po_zmianie_odpowiednika(request, session, poprzedni)
         if wymaga_autorow is not None:
             return wymaga_autorow

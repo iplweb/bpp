@@ -658,7 +658,7 @@ def _porownanie_z_pbn(session, z_pbn):
     ]
 
 
-def _zrodla_context(request, session, *, do_search=True):
+def _zrodla_context(request, session, *, do_search=True, blad_wyboru=None):
     """Kontekst kroku 2 „Sprawdź w innych źródłach”.
 
     Import spoza PBN: gdy odpowiednik w PBN jest już wybrany, porównanie
@@ -708,12 +708,17 @@ def _zrodla_context(request, session, *, do_search=True):
         # Krok 2 w trakcie pierwszego przejścia — później wraca się tu
         # z przeglądu, żeby zmienić odpowiednik.
         "pierwsze_przejscie": session.status == ImportSession.Status.FETCHED,
+        # Komunikat, gdy nie udało się wskazać rekordu (np. ręcznie wpisany
+        # PBN UID, którego nie ma w PBN).
+        "blad_wyboru": blad_wyboru,
     }
 
 
-def _render_zrodla_step(request, session, *, do_search=True):
+def _render_zrodla_step(request, session, *, do_search=True, blad_wyboru=None):
     """Renderuj partial kroku PBN z HX-Push-Url."""
-    ctx = _zrodla_context(request, session, do_search=do_search)
+    ctx = _zrodla_context(
+        request, session, do_search=do_search, blad_wyboru=blad_wyboru
+    )
     url = reverse("importer_publikacji:zrodla", kwargs={"session_id": session.pk})
     response = render(request, STEP_ZRODLA, ctx)
     response = _with_breadcrumbs_oob(response, request, session)
