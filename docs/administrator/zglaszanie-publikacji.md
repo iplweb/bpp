@@ -66,6 +66,29 @@ publikacji”** — niezalogowani zostaną przekierowani na stronę logowania. P
 integracji z [LDAP (ActiveDirectory)](zaawansowane.md#konfiguracja-ldap-activedirectory)
 użytkownicy logują się kontem sieci intranet — nie trzeba każdemu zakładać loginu i hasła.
 
+## Dyscypliny autorów bez przypisania na rok publikacji
+
+Ustawienie uczelni **„Formularz zgłaszania prac: podpowiadaj dyscypliny
+autorom bez przypisania”** (moduł redagowania → Uczelnia → sekcja
+„Podpowiadanie dyscyplin”, domyślnie zaznaczone) decyduje, co formularz
+pokazuje dla autora uczelni, który **nie ma przypisanej dyscypliny na rok
+publikacji**:
+
+- **zaznaczone** — lista „Dyscyplina” podpowiada jego dyscypliny
+  z wcześniejszego roku (a gdy nie miał ich nigdy — typowe dla uczelni);
+  zgłaszający może wybrać jedną z nich jako **propozycję dla redakcji**;
+- **odznaczone** — lista pokazuje tylko *„Brak przypisania dla roku …”*,
+  a formularz przyjmuje wyłącznie dyscyplinę przypisaną autorowi na rok
+  publikacji; autorowi bez przypisania pole zostaje puste.
+
+Wysłanie zgłoszenia nigdy nie zmienia dyscyplin autora. Przypisanie na rok
+publikacji może założyć dopiero importer publikacji przy zatwierdzaniu
+zgłoszenia — o tym decyduje osobne ustawienie **„Importer prac: dopisuj
+autorom brakujące dyscypliny”** (zob. [Importer
+publikacji](importer-publikacji.md)). Ustawienia są niezależne: można np.
+nie pozwalać zgłaszającym proponować dyscyplin, a redakcji — pozwolić
+przypisywać je w importerze.
+
 ## Wymaganie wpisania informacji o opłatach za publikację
 
 To, czy formularz pyta o opłaty, ustawiamy osobno dla każdego rodzaju pracy. W [edycji danych

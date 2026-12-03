@@ -77,6 +77,15 @@ def dyscyplina_do_przypisania(author, session):
     return author.matched_autor_id not in z_przypisaniem
 
 
+@register.filter(name="dopisywanie_dozwolone")
+def dopisywanie_dozwolone(author, session):
+    """Czy uczelnia autora pozwala importerowi dopisać mu brakującą
+    dyscyplinę na rok pracy (``Uczelnia.dopisuj_dyscypliny_w_imporcie_prac``)."""
+    from importer_publikacji.dyscypliny import dopisywanie_dozwolone_dla
+
+    return dopisywanie_dozwolone_dla(session, author)
+
+
 @register.filter(name="podstawa_dopasowania")
 def podstawa_dopasowania(author):
     """FD#512: po czym importer rozpoznał autora — identyfikator osoby

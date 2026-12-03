@@ -1366,6 +1366,7 @@ class CreateView(ImporterPermissionMixin, View):
 
         from ..dyscypliny import (
             autorzy_z_niezgodna_dyscyplina,
+            waliduj_dopisywanie_dyscyplin,
             waliduj_dyscypliny_autorow_spoza_uczelni,
         )
         from .publikacja import waliduj_afiliacje_sesji
@@ -1377,6 +1378,9 @@ class CreateView(ImporterPermissionMixin, View):
             # FD#640: autor spoza uczelni z dyscypliną ze zgłoszenia (np.
             # redakcja odpięła go od jednostek uczelni po kroku „Autorzy”).
             waliduj_dyscypliny_autorow_spoza_uczelni(session)
+            # Uczelnia z wyłączonym dopisywaniem dyscyplin — autor bez
+            # przypisania na rok pracy nie może dostać wybranej dyscypliny.
+            waliduj_dopisywanie_dyscyplin(session)
         except ValidationError as exc:
             error = " ".join(exc.messages)
             if request.headers.get("HX-Request"):

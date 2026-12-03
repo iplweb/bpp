@@ -317,10 +317,13 @@ def _prefill_dyscypliny_z_zgloszen(session):
             zpa._uczelnia = session.uczelnia
         zpa_by_autor[zpa.autor_id] = zpa
 
+    from ..dyscypliny import dopisywanie_dozwolone_dla, ma_przypisanie_na_rok
+
+    rok = (session.normalized_data or {}).get("year")
     to_update = session.authors.filter(
         matched_autor__isnull=False,
         matched_dyscyplina__isnull=True,
-    )
+    ).select_related("matched_autor", "matched_jednostka__uczelnia")
 
     for imported in to_update:
         zpa = zpa_by_autor.get(imported.matched_autor_id)
@@ -333,6 +336,15 @@ def _prefill_dyscypliny_z_zgloszen(session):
         # stanie się przypisaniem dopiero przy tworzeniu rekordu
         # (``przypisz_brakujace_dyscypliny``, w imieniu redaktora).
         dyscyplina = zpa.dyscyplina_dla_redakcji()
+        if (
+            dyscyplina is not None
+            and not dopisywanie_dozwolone_dla(session, imported)
+            and not ma_przypisanie_na_rok(imported.matched_autor, rok)
+        ):
+            # Uczelnia z wyłączonym dopisywaniem dyscyplin: propozycji
+            # autorowi bez przypisania na rok pracy nie przenosimy —
+            # zablokowałaby utworzenie pracy.
+            dyscyplina = None
         if dyscyplina is not None:
             imported.matched_dyscyplina = dyscyplina
             imported.dyscyplina_source = ImportedAuthor.DyscyplinaSource.ZGLOSZENIE
