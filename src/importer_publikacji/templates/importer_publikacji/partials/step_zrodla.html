@@ -73,7 +73,7 @@
                             <span class="fi-arrow-right"></span>
                         </button>
                     </form>
-                    <p class="help-text">
+                    <p style="margin-top:.5rem">
                         <strong>Weź dane z PBN</strong> — tytuł, autorzy (z PBN UID)
                         i pozostałe dane z PBN; {{ session.provider_name }}
                         uzupełni tylko braki.
@@ -87,7 +87,7 @@
                       hx-target="#importer-wizard"
                       style="margin-top:.5rem;">
                     {% csrf_token %}
-                    <button type="submit" class="button tiny alert">
+                    <button type="submit" class="button alert">
                         <span class="fi-x"></span> To nie ta praca — poszukaj innej
                     </button>
                 </form>
