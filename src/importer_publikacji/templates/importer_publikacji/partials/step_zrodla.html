@@ -163,7 +163,16 @@
               hx-target="#importer-wizard">
             {% csrf_token %}
             <button type="submit" class="button">
-                {% if pierwsze_przejscie %}Dalej{% else %}Wróć do importu{% endif %}
+                {% if not z_pbn_importu and not selected and search.total_unique %}
+                    <span class="fi-x"></span>
+                    Żadna z tych prac —
+                    {% if pierwsze_przejscie %}dalej{% else %}wróć do importu{% endif %}
+                    bez powiązania z PBN
+                {% elif pierwsze_przejscie %}
+                    Dalej
+                {% else %}
+                    Wróć do importu
+                {% endif %}
                 <span class="fi-arrow-right"></span>
             </button>
         </form>

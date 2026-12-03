@@ -249,3 +249,34 @@ def test_to_nie_ta_praca_w_kroku_2_zostaje_w_kroku_2(
     assert "pbn_mongo_id" not in sesja.matched_data
     assert "Krok 2: Sprawdź w innych źródłach" in tresc
     assert "Dopasowanie autorów" not in tresc
+
+
+@pytest.mark.django_db
+def test_lista_z_pbn_ma_opcje_zadna_z_tych(importer_client, importer_user):
+    """Zgłoszone przy testach: na liście rekordów z PBN brakowało wyraźnej
+    opcji „to nie jest żadna z tych prac”, a przyciski były malutkie."""
+    sesja = _sesja(importer_user)
+    rekord = {"mongo_id": "abc123", "title": "Inna praca", "year": 2024}
+    wynik = {
+        "total_unique": 1,
+        "grupy": [{"glowny": rekord, "duplikaty": []}],
+        "error": None,
+        "needs_auth": False,
+    }
+    with (
+        patch(
+            "importer_publikacji.views.pbn_search._operator_pbn_logged_in",
+            return_value=True,
+        ),
+        patch(
+            "importer_publikacji.views.pbn_search._search_pbn_equivalents",
+            return_value=wynik,
+        ),
+    ):
+        tresc = importer_client.get(
+            _url("zrodla", sesja), HTTP_HX_REQUEST="true"
+        ).content.decode()
+
+    assert "Wybierz jako odpowiednik" in tresc
+    assert "Żadna z tych prac" in tresc
+    assert "button tiny" not in tresc
