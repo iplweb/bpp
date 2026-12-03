@@ -431,11 +431,13 @@ def _szukaj_w_pbn_po_isbn(client, uczelnia, result):
         PraceSerwisoweException,
         requests.RequestException,
     ) as e:
-        logger.warning("PBN: błąd szukania po ISBN %s: %s", isbny, e)
+        from .bledy_polaczenia import zglos_blad_polaczenia
+
+        komunikat = zglos_blad_polaczenia(ZRODLO_PBN, e, isbn=isbny)
         return None, _wpis(
             ZRODLO_PBN,
             STAN_NIE_SPRAWDZONO,
-            komunikat=f"Nie udało się wyszukać pracy w PBN po ISBN: {e}"[:300],
+            komunikat=f"Wyszukiwanie po ISBN: {komunikat}"[:300],
         )
 
     from .providers.pbn import _get_current_version_object
@@ -567,11 +569,12 @@ def _dolacz_crossref(result) -> dict | None:
     try:
         z_crossref = _pobierz_z_crossref(doi)
     except requests.RequestException as e:
-        logger.warning("CrossRef: błąd pobierania %s: %s", doi, e)
+        from .bledy_polaczenia import zglos_blad_polaczenia
+
         return _wpis(
             ZRODLO_CROSSREF,
             STAN_NIE_SPRAWDZONO,
-            komunikat=f"Nie udało się pobrać danych z CrossRef: {e}"[:300],
+            komunikat=zglos_blad_polaczenia(ZRODLO_CROSSREF, e, doi=doi)[:300],
         )
     if z_crossref is None:
         return _wpis(ZRODLO_CROSSREF, STAN_BRAK)

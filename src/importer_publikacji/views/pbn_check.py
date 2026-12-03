@@ -66,8 +66,11 @@ def _get_pbn_publication_by_doi(client, doi):
         result["pbn_error"] = f"Błąd komunikacji z PBN: {e}"
         return None, result
     except Exception as e:
-        logger.warning("Błąd sprawdzania PBN: %s", e)
-        result["pbn_error"] = f"Błąd sprawdzania PBN: {e}"
+        # Najczęściej brak połączenia (proxy, DNS, timeout). Redaktor dostaje
+        # zdanie z nazwą błędu, traceback idzie do GlitchTipa jako ostrzeżenie.
+        from ..bledy_polaczenia import zglos_blad_polaczenia
+
+        result["pbn_error"] = zglos_blad_polaczenia("PBN", e)
         return None, result
 
     return data, None

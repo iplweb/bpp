@@ -109,8 +109,9 @@ Importer otworzysz na dwa sposoby:
     (albo „Tytuł w CrossRef: …”) pozwala sprawdzić, czy to ta sama praca;
     przy różnicy pojawia się czerwona etykieta „inny tytuł”. Jeśli drugiego źródła nie
     dało się sprawdzić (np. PBN nie odpowiada albo uczelnia nie ma
-    skonfigurowanego dostępu), ramka podaje powód, a import działa dalej
-    na danych pierwszego źródła. Gdy w PBN jest kilka książek o tym samym
+    skonfigurowanego dostępu), ramka podaje powód, np. „Nie udało się
+    połączyć z PBN (ProxyError)” (nazwa błędu w nawiasie pomaga
+    administratorowi), a import działa dalej na danych pierwszego źródła. Gdy w PBN jest kilka książek o tym samym
     ISBN albo książka o innym tytule, importer niczego nie wiąże sam —
     wskażesz właściwą pracę w tym kroku.
 
@@ -146,6 +147,8 @@ Importer otworzysz na dwa sposoby:
     odpowiednik”**. Jeśli żaden rekord nie pasuje, kliknij **„Żadna z tych
     prac — dalej bez powiązania z PBN”** (gdy lista jest pusta: **„Dalej”**)
     — rekord powstanie bez powiązania z PBN.
+
+    ![Krok 2 „Sprawdź w innych źródłach”: ramka „Źródła danych”, prośba o zalogowanie do PBN i przycisk „Dalej”](../images/redaktor/importer-publikacji/06a-inne-zrodla.png)
 
     **Zmiana lub usunięcie odpowiednika.** Gdy wyczyścisz wybór albo
     wskażesz inną pracę, importer wycofuje wszystko, co wziął z poprzedniej
