@@ -29,6 +29,16 @@ urlpatterns = [
         name="verify",
     ),
     path(
+        "<int:session_id>/zrodla/",
+        views.ZrodlaView.as_view(),
+        name="zrodla",
+    ),
+    path(
+        "<int:session_id>/zrodla/z-pbn/",
+        views.WezDaneZPbnView.as_view(),
+        name="zrodla-z-pbn",
+    ),
+    path(
         "<int:session_id>/source/",
         views.SourceView.as_view(),
         name="source",

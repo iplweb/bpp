@@ -20,6 +20,7 @@ mieć tysiące pozycji).
 
 import itertools
 import logging
+import re
 
 from pbn_client.const import DELETED
 
@@ -363,6 +364,17 @@ def _search_pbn_equivalents(session, user) -> dict:
     )
     result["grupy"] = _pogrupuj_wyniki(wszystkie, doi)
     return result
+
+
+#: PBN UID (identyfikator rekordu w PBN) — 24 znaki szesnastkowe; w linkach
+#: PBN stoi np. w ``…/core/#/publication/view/<UID>/current``.
+PBN_UID_RE = re.compile(r"(?<![0-9a-fA-F])([0-9a-fA-F]{24})(?![0-9a-fA-F])")
+
+
+def wyluskaj_pbn_uid(tekst):
+    """PBN UID z wpisanego UID-a albo wklejonego linku; ``None`` gdy go brak."""
+    znalezione = PBN_UID_RE.search(tekst or "")
+    return znalezione.group(1).lower() if znalezione else None
 
 
 def _select_pbn_equivalent(session, user, mongo_id):

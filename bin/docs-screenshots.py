@@ -2916,6 +2916,25 @@ def importer_publikacji(page: Page, base: str, out: Path) -> None:
     )
     shot(red, out / "06-bibtex.png", 0, bottom_of(red, "#input-text"))
     red.click("#input-text button[type=submit]")
+    red.wait_for_url("**/zrodla/", timeout=60000)
+    czekaj()
+
+    # 6a. krok 2 „Sprawdź w innych źródłach” (bez logowania do PBN)
+    mark(
+        red,
+        [
+            {
+                "sel": f"{wizard} button[type=submit]",
+                "text": "Dalej",
+                "arrow": "right",
+                "label": "praca bez odpowiednika w PBN — Dalej",
+                "dx": 0,
+                "dy": -40,
+            }
+        ],
+    )
+    shot(red, out / "06a-inne-zrodla.png", 0, bottom_of(red, wizard, 0))
+    dalej("Dalej")
     red.wait_for_url("**/verify/", timeout=60000)
     czekaj()
 
@@ -3081,23 +3100,6 @@ def importer_publikacji(page: Page, base: str, out: Path) -> None:
     shot(red, out / "13-punktacja.png", 0, bottom_of(red, wizard, 0))
     dalej("Dalej")
 
-    # 13. "Sprawdź w PBN" (optional; not logged in to PBN here)
-    mark(
-        red,
-        [
-            {
-                "sel": f"{wizard} a, {wizard} button",
-                "text": "Pomiń",
-                "arrow": "right",
-                "label": "krok opcjonalny — Pomiń",
-                "dx": 0,
-                "dy": -40,
-            }
-        ],
-    )
-    shot(red, out / "14-pbn-sprawdz.png", 0, bottom_of(red, wizard, 0))
-    dalej("Dalej")
-
     # 14. review + "Utwórz publikację" far below
     top = shot(red, None, 0, 520)
     mark(
@@ -3141,6 +3143,9 @@ def importer_publikacji(page: Page, base: str, out: Path) -> None:
     czekaj(500)
     red.fill("textarea", importer_bibtex())
     red.click("#input-text button[type=submit]")
+    red.wait_for_url("**/zrodla/", timeout=60000)
+    czekaj()
+    dalej("Dalej")
     red.wait_for_url("**/verify/", timeout=60000)
     czekaj()
     mark(red, [{"sel": f"{wizard} .callout.alert"}])

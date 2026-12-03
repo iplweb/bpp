@@ -69,7 +69,7 @@ class CrossRefProvider(DataProvider):
             data = CrossrefAPICache.objects.get_by_doi(doi, timeout=self.timeout)
         if data is None:
             self.komunikat_braku = (
-                f"CrossRef nie zna numeru DOI {doi[:120]}. Sprawdź, czy jest "
+                f"CrossRef nie zna numeru DOI „{doi[:120]}”. Sprawdź, czy jest "
                 "wpisany w całości — często brakuje ostatniego znaku."
             )
             return None

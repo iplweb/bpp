@@ -197,7 +197,7 @@ def test_post_tworzy_paczke_i_zwykla_sesje_dla_kazdego_doi(
         assert sesja.normalized_data["doi"] == wpis.raw_bibtex
         assert sesja.celery_task_id == ""
         assert sesja.get_continue_url() == reverse(
-            "importer_publikacji:verify", kwargs={"session_id": sesja.pk}
+            "importer_publikacji:zrodla", kwargs={"session_id": sesja.pk}
         )
     assert dostawca.pobrane == ["10.1234/a", "10.1234/b"]
 

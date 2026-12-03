@@ -16,7 +16,7 @@
             <a href="{{ r.pbn_url }}"
                target="_blank"
                rel="noopener"
-               class="button tiny secondary">
+               class="button secondary">
                 <span class="fi-link"></span> Otwórz w PBN
             </a>
         {% endif %}
@@ -25,7 +25,7 @@
               style="display:inline;">
             {% csrf_token %}
             <input type="hidden" name="mongo_id" value="{{ r.mongo_id }}">
-            <button type="submit" class="button tiny">
+            <button type="submit" class="button">
                 <span class="fi-check"></span> Wybierz jako odpowiednik
             </button>
         </form>

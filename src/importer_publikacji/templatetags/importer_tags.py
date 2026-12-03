@@ -1,7 +1,10 @@
 import json
+import re
 
 from django import template
 from django.urls import NoReverseMatch, reverse
+from django.utils.html import conditional_escape
+from django.utils.safestring import mark_safe
 
 register = template.Library()
 
@@ -18,6 +21,19 @@ def pretty_json(value):
         )
     except (TypeError, ValueError):
         return str(value)
+
+
+#: Tekst w polskim cudzysłowie „…” — w komunikatach o błędach importu tak
+#: oznaczamy identyfikator wpisany przez redaktora (DOI, PBN UID).
+_CUDZYSLOW_RE = re.compile(r"„([^„”]{1,300})”")
+
+
+@register.filter(name="wyroznij_identyfikatory")
+def wyroznij_identyfikatory(value):
+    """Pokaż identyfikatory z komunikatu „…” stałą czcionką na szarym tle,
+    żeby było widać każdy znak (np. kropkę na końcu DOI)."""
+    tekst = conditional_escape(value or "")
+    return mark_safe(_CUDZYSLOW_RE.sub(r'<code class="identyfikator">\1</code>', tekst))
 
 
 @register.filter(name="admin_change_url")
