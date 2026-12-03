@@ -34,7 +34,7 @@ def test_nieznany_doi(importer_user):
         return_value=None,
     ):
         komunikat = _pobierz(importer_user, "CrossRef", "10.3846/tede.2026.2554")
-    assert komunikat.startswith("CrossRef nie zna numeru DOI 10.3846/tede.2026.2554")
+    assert komunikat.startswith("CrossRef nie zna numeru DOI „10.3846/tede.2026.2554”")
     assert "Problem dostawcy" not in komunikat
 
 
@@ -47,3 +47,37 @@ def test_brak_pracy_w_pbn(importer_user):
         klient.return_value.get_publication_by_id.side_effect = brak
         komunikat = _pobierz(importer_user, "PBN", "5e709189878c28a04737dc6f")
     assert komunikat.startswith("W PBN nie ma pracy o identyfikatorze")
+
+
+@pytest.mark.django_db
+def test_strona_bledu_wyroznia_doi_i_pozwala_poprawic(importer_client, importer_user):
+    """Zgłoszone przy testach: kropka na końcu DOI była niewidoczna
+    w komunikacie, a z błędu nie dało się wrócić do formularza z wpisanym
+    DOI, żeby go poprawić."""
+    from django.urls import reverse
+
+    with patch(
+        "crossref_bpp.models.CrossrefAPICacheManager.api_get_by_doi",
+        return_value=None,
+    ):
+        _pobierz(importer_user, "CrossRef", "10.35808/ersj/4029.")
+    sesja = ImportSession.objects.get(identifier="10.35808/ersj/4029.")
+
+    tresc = importer_client.get(
+        reverse("importer_publikacji:task-status", args=[sesja.pk])
+    ).content.decode()
+
+    assert '<code class="identyfikator">10.35808/ersj/4029.</code>' in tresc
+    assert "?provider=CrossRef&amp;identifier=10.35808/ersj/4029." in tresc
+    assert "Popraw i pobierz ponownie" in tresc
+
+
+def test_wyroznienie_escapuje_html():
+    from importer_publikacji.templatetags.importer_tags import (
+        wyroznij_identyfikatory,
+    )
+
+    wynik = wyroznij_identyfikatory("DOI „<b>x</b>” nie istnieje")
+    assert wynik == (
+        'DOI <code class="identyfikator">&lt;b&gt;x&lt;/b&gt;</code> nie istnieje'
+    )

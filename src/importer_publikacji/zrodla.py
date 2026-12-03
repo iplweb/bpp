@@ -419,7 +419,7 @@ def _szukaj_w_pbn_po_isbn(client, uczelnia, result):
                 po="ISBN",
                 komunikat=(
                     f"W PBN jest kilka prac o tym numerze ISBN ({len(znalezione)}). "
-                    "Wskaż właściwą w kroku „Sprawdź w PBN”."
+                    "Wskaż właściwą w kroku „Sprawdź w innych źródłach”."
                 ),
             )
         if not znalezione:
@@ -450,7 +450,7 @@ def _szukaj_w_pbn_po_isbn(client, uczelnia, result):
             komunikat=(
                 "W PBN jest praca o tym numerze ISBN, ale o innym tytule: "
                 f"„{tytul_pbn[:200]}”. Jeśli to ta sama praca, wskaż ją "
-                "w kroku „Sprawdź w PBN”."
+                "w kroku „Sprawdź w innych źródłach”."
             ),
         )
     return dane, None

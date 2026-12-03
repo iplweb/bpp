@@ -382,3 +382,29 @@ def test_pole_recznego_wskazania_na_liscie(importer_client, importer_user):
         ).content.decode()
 
     assert 'name="pbn_reczny"' in tresc
+
+
+@pytest.mark.django_db
+def test_odrzucony_odpowiednik_pokazuje_tytul(importer_user):
+    """Zgłoszone przy testach: przy pracy „odrzuconej jako odpowiednik” nie
+    było widać, jaka to praca."""
+    from django.template.loader import render_to_string
+
+    sesja = _sesja(importer_user)
+    sesja.normalized_data["zrodla_dodatkowe"] = [
+        {
+            "zrodlo": "PBN",
+            "stan": "znaleziono",
+            "identyfikator": PRACA_PBN,
+            "tytul": "Odrzucona praca z PBN",
+            "url": "https://pbn.nauka.gov.pl/core/#/publication/view/x/current",
+            "wycofano": True,
+        }
+    ]
+    tresc = render_to_string(
+        "importer_publikacji/partials/_zrodla_danych.html", {"session": sesja}
+    )
+    assert "„Odrzucona praca z PBN”" in tresc
+    assert f"PBN UID {PRACA_PBN}" in tresc
+    assert "Sprawdź w innych źródłach" in tresc
+    assert "Sprawdź w PBN" not in tresc
