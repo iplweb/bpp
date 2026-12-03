@@ -882,7 +882,8 @@ $(document).ready(function() {
         // dyscypliny na rok pracy, serwer podpowie dyscypliny autora
         // z wcześniejszego roku albo typowe dla uczelni.
         var fwd = JSON.stringify({
-            autor: String(autorId), rok: String(rok), typowe: true
+            autor: String(autorId), rok: String(rok), typowe: true,
+            miejsce: 'importer'
         });
         $.ajax({
             url: $d.data('url'),
@@ -930,6 +931,20 @@ $(document).ready(function() {
                 // którą przypiszemy autorowi.
                 $d.trigger('change.select2');
                 return;
+            }
+            // Brak dyscyplin do wyboru (np. autor bez przypisania na rok
+            // pracy, a uczelnia wyłączyła dopisywanie dyscyplin) — serwer
+            // zwraca sam komunikat bez ID; pokaż go zamiast pustej listy.
+            if (!withId.length) {
+                var komunikaty = data.results.filter(function(item) {
+                    return !item.id && !item.children && item.text;
+                });
+                if (komunikaty.length) {
+                    $info.text(
+                        komunikaty[0].text + '. Dyscyplinę przypisz '
+                        + 'autorowi w jego edycji.'
+                    ).show();
+                }
             }
             // Auto-select gdy dla autora+roku istnieje DOKLADNIE jedna
             // dyscyplina i user jeszcze nic nie wybrał — odzwierciedla

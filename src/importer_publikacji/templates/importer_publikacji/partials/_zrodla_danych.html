@@ -117,6 +117,13 @@
                             i nie jest autorem uczelni (uwaga przy autorze w kroku
                             „Dopasowanie autorów”).
                         {% endif %}
+                        {% if z.pominiete_bez_dopisywania %}
+                            <br>
+                            Nie przyjęto oświadczeń {{ z.pominiete_bez_dopisywania }}
+                            autorów: autor nie ma w BPP przypisania dyscypliny na rok
+                            pracy, a uczelnia wyłączyła dopisywanie dyscyplin autorom
+                            (uwaga przy autorze w kroku „Dopasowanie autorów”).
+                        {% endif %}
                     </li>
                 {% endfor %}
             </ul>

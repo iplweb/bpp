@@ -789,6 +789,7 @@ def _dyscyplina_z_pbn(po_osobie, imported):
 #: Powody, dla których dyscypliny z oświadczenia nie da się przyjąć.
 INNE_PRZYPISANIE = "inne_przypisanie"
 SPOZA_UCZELNI = "spoza_uczelni"
+BEZ_DOPISYWANIA = "bez_dopisywania"
 
 
 def _przeszkoda_dla_dyscypliny(session, imported, dyscyplina, rok) -> str | None:
@@ -798,7 +799,9 @@ def _przeszkoda_dla_dyscypliny(session, imported, dyscyplina, rok) -> str | None
     Te same reguły, co przy tworzeniu rekordu: autor z przypisaniem na rok
     pracy musi mieć w nim tę dyscyplinę (FD#623, ``INNE_PRZYPISANIE``);
     autor bez przypisania dostanie je przy tworzeniu rekordu tylko jako
-    autor uczelni (FD#620, FD#640; inaczej ``SPOZA_UCZELNI``). Oświadczenia,
+    autor uczelni (FD#620, FD#640; inaczej ``SPOZA_UCZELNI``) i tylko gdy
+    uczelnia nie wyłączyła dopisywania dyscyplin (``BEZ_DOPISYWANIA``).
+    Oświadczenia,
     którego nie da się zapisać, nie przyjmujemy — zablokowałoby utworzenie
     pracy — ale redaktor widzi je przy autorze (``uwagi_o_dyscyplinach``).
     """
@@ -806,7 +809,11 @@ def _przeszkoda_dla_dyscypliny(session, imported, dyscyplina, rok) -> str | None
 
     from bpp.models import Autor_Dyscyplina
 
-    from .dyscypliny import _uczelnia_autora, ma_przypisanie_na_rok
+    from .dyscypliny import (
+        _uczelnia_autora,
+        dopisywanie_dozwolone_dla,
+        ma_przypisanie_na_rok,
+    )
 
     autor = imported.matched_autor
     if not rok:
@@ -820,9 +827,11 @@ def _przeszkoda_dla_dyscypliny(session, imported, dyscyplina, rok) -> str | None
             .exists()
         )
         return None if zgodne else INNE_PRZYPISANIE
-    if autor.jest_autorem_uczelni(_uczelnia_autora(session, imported)):
-        return None
-    return SPOZA_UCZELNI
+    if not autor.jest_autorem_uczelni(_uczelnia_autora(session, imported)):
+        return SPOZA_UCZELNI
+    if not dopisywanie_dozwolone_dla(session, imported):
+        return BEZ_DOPISYWANIA
+    return None
 
 
 def zastosuj_dyscypliny_z_profilu(session, tylko=None) -> dict:
@@ -834,12 +843,19 @@ def zastosuj_dyscypliny_z_profilu(session, tylko=None) -> dict:
     Zwraca ``{"dyscypliny": ustawione, "pominiete": …, "pominiete_spoza": …}``:
     ``pominiete`` to oświadczenia niezgodne z przypisaniem dyscyplin autora
     w BPP na rok pracy, ``pominiete_spoza`` — oświadczenia autorów bez
-    przypisania na ten rok, którzy nie są autorami uczelni.
+    przypisania na ten rok, którzy nie są autorami uczelni,
+    ``pominiete_bez_dopisywania`` — autorów uczelni bez przypisania na ten
+    rok, gdy uczelnia wyłączyła dopisywanie dyscyplin.
 
     ``tylko`` — identyfikatory wierszy autorów, do których ograniczyć
     działanie (np. właśnie utworzeni autorzy); ``None`` = wszyscy.
     """
-    wynik = {"dyscypliny": 0, "pominiete": 0, "pominiete_spoza": 0}
+    wynik = {
+        "dyscypliny": 0,
+        "pominiete": 0,
+        "pominiete_spoza": 0,
+        "pominiete_bez_dopisywania": 0,
+    }
     po_osobie = _oswiadczenia_po_osobie(session)
     if not po_osobie:
         return wynik
@@ -847,7 +863,11 @@ def zastosuj_dyscypliny_z_profilu(session, tylko=None) -> dict:
     mongo_id = session.matched_data["pbn_mongo_id"]
     rok = (session.normalized_data or {}).get("year")
     Zrodlo = ImportedAuthor.DyscyplinaSource
-    licznik = {INNE_PRZYPISANIE: "pominiete", SPOZA_UCZELNI: "pominiete_spoza"}
+    licznik = {
+        INNE_PRZYPISANIE: "pominiete",
+        SPOZA_UCZELNI: "pominiete_spoza",
+        BEZ_DOPISYWANIA: "pominiete_bez_dopisywania",
+    }
     wiersze = session.authors.filter(matched_autor__isnull=False)
     if tylko is not None:
         wiersze = wiersze.filter(pk__in=tylko)
@@ -987,6 +1007,9 @@ def uwagi_o_dyscyplinach(session) -> dict:
       oświadczenia z inną),
     * ``spoza_uczelni`` — autor nie ma przypisania na rok pracy i nie jest
       autorem uczelni, więc dyscypliny z PBN nie przyjęto,
+    * ``bez_dopisywania`` — autor uczelni nie ma przypisania na rok pracy,
+      a uczelnia wyłączyła dopisywanie dyscyplin, więc dyscypliny z PBN nie
+      przyjęto,
     * ``rok`` — rok pracy.
 
     Liczone przy wyświetlaniu, z bieżącego stanu bazy — niczego nie zmienia.
@@ -1017,12 +1040,12 @@ def uwagi_o_dyscyplinach(session) -> dict:
         przypisane = na_rok.get(imported.matched_autor_id)
         if przypisane and z_pbn not in przypisane:
             uwaga["na_rok"] = przypisane
-        elif (
-            imported.matched_dyscyplina != z_pbn
-            and _przeszkoda_dla_dyscypliny(session, imported, z_pbn, rok)
-            == SPOZA_UCZELNI
-        ):
-            uwaga["spoza_uczelni"] = True
+        elif imported.matched_dyscyplina != z_pbn:
+            przeszkoda = _przeszkoda_dla_dyscypliny(session, imported, z_pbn, rok)
+            if przeszkoda == SPOZA_UCZELNI:
+                uwaga["spoza_uczelni"] = True
+            elif przeszkoda == BEZ_DOPISYWANIA:
+                uwaga["bez_dopisywania"] = True
         if len(uwaga) > 3:
             uwagi[imported.pk] = uwaga
     return uwagi

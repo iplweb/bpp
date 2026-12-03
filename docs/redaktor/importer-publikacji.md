@@ -247,6 +247,16 @@ Importer otworzysz na dwa sposoby:
     (sesja importu #116, rekord #9398)”*. Autorowi, który ma już
     przypisanie na ten rok, importer niczego nie zmienia.
 
+    Uczelnia może to wyłączyć (ustawienie **„Importer prac: dopisuj
+    autorom brakujące dyscypliny”** w danych uczelni). Wtedy autor bez
+    przypisania na rok publikacji nie dostaje podpowiedzi (lista pokazuje
+    *„Brak przypisania dla roku …”*), a dyscyplina ze zgłoszenia ani
+    z oświadczenia w PBN nie jest mu przenoszona. Jeśli ma mimo to wybraną
+    dyscyplinę (np. sprzed zmiany ustawienia), wiersz pokazuje czerwoną
+    etykietę **„brak przypisania na rok …”** i pracy nie da się utworzyć.
+    Usuń wtedy dyscyplinę autora albo przypisz mu ją w module redagowania
+    (autor → „Powiązania autor-dyscyplina”).
+
     ![Okno edycji autora: lista kandydatów i przycisk „Zapisz”](../images/redaktor/importer-publikacji/10-kandydaci.png)
 
     Gdy nikt z listy nie pasuje, w polu **„Autor w BPP”** zacznij pisać

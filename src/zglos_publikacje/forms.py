@@ -13,6 +13,10 @@ from django.urls import reverse_lazy
 from django_altcha import AltchaField
 
 from bpp.models import Autor, Dyscyplina_Naukowa, Jednostka, Uczelnia
+from bpp.util.typowe_dyscypliny import (
+    MIEJSCE_ZGLOSZENIE,
+    dopisywanie_dyscyplin_dozwolone,
+)
 from zglos_publikacje.identyfikatory import normalizuj_identyfikator
 from zglos_publikacje.limity import KOMUNIKAT_LIMIT_ZGLOSZEN
 from zglos_publikacje.models import (
@@ -568,7 +572,12 @@ class Zgloszenie_Publikacji_AutorForm(forms.ModelForm):
             # FD#620: ``typowe`` — autor bez dyscypliny na rok pracy dostaje
             # podpowiedź (jego dyscypliny z wcześniejszego roku albo typowe
             # dla uczelni).
-            forward=["autor", "rok", forward.Const(True, "typowe")],
+            forward=[
+                "autor",
+                "rok",
+                forward.Const(True, "typowe"),
+                forward.Const("zgloszenie", "miejsce"),
+            ],
             # FD#640: ``autorform_dependant.js`` ukrywa pole, gdy wybrany
             # autor nie jest autorem uczelni.
             attrs={"data-tylko-autor-uczelni": "1"},
@@ -605,7 +614,20 @@ class Zgloszenie_Publikacji_AutorForm(forms.ModelForm):
         # FD#620: zgoda na dyscyplinę z podpowiedzi dla autora bez
         # przypisania na rok pracy (sprawdza ``Zgloszenie_Publikacji_Autor
         # .clean``); w module redagowania walidacja zostaje ścisła.
-        self.instance.dopusc_propozycje_dyscypliny = True
+        # Uczelnia z wyłączonym dopisywaniem dyscyplin — walidacja ścisła:
+        # tylko dyscyplina przypisana autorowi na rok pracy.
+        dozwolone = dopisywanie_dyscyplin_dozwolone(
+            MIEJSCE_ZGLOSZENIE, None if uczelnia is _NIE_PODANO else uczelnia
+        )
+        self.instance.dopusc_propozycje_dyscypliny = dozwolone
+        if not dozwolone:
+            self.fields["dyscyplina_naukowa"].help_text = (
+                "Dyscyplinę podaje się tylko dla autorów uczelni — dla autora "
+                "spoza uczelni to pole nie jest pokazywane. Można wybrać "
+                "wyłącznie dyscyplinę przypisaną autorowi na rok publikacji; "
+                "jeśli autor nie ma przypisania na ten rok, pozostaw to pole "
+                "puste."
+            )
         # FD#640: „autor uczelni” liczony względem uczelni z requestu
         # (multi-hosted). Kreator przekazuje ją zawsze — także ``None``, które
         # model traktuje fail-closed. Bez argumentu (kod, testy) model bierze

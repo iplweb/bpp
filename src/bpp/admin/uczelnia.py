@@ -398,7 +398,11 @@ class UczelniaAdmin(
             "Podpowiadanie dyscyplin",
             {
                 "classes": ("grp-collapse grp-opened",),
-                "fields": ("podpowiadaj_dyscypliny",),
+                "fields": (
+                    "podpowiadaj_dyscypliny",
+                    "dopisuj_dyscypliny_w_imporcie_prac",
+                    "dopisuj_dyscypliny_w_zgloszeniach",
+                ),
             },
         ),
         (
