@@ -8,6 +8,8 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views import View
 
+from ewaluacja_common.okres import lata_okresu
+
 from ..models import KomparatorZrodelMeta, RozbieznoscZrodlaPBN
 from ..utils import is_pbn_journals_data_fresh
 from .forms import PrzebudujForm
@@ -31,6 +33,8 @@ class PrzebudujRozbieznosciView(GroupRequiredMixin, View):
                 "pbn_data_fresh": is_fresh,
                 "pbn_stale_message": stale_message,
                 "pbn_last_download": last_download,
+                # Domyślnie od pierwszego roku wybranego okresu ewaluacji.
+                "min_rok": lata_okresu(request)[0],
             },
         )
 
@@ -47,7 +51,7 @@ class PrzebudujRozbieznosciView(GroupRequiredMixin, View):
 
         from ..tasks import porownaj_zrodla_task
 
-        form = PrzebudujForm(request.POST)
+        form = PrzebudujForm(request.POST, domyslny_min_rok=lata_okresu(request)[0])
         if not form.is_valid():
             messages.error(
                 request,

@@ -1,0 +1,34 @@
+{% load prace %}
+{# Panel „Działania” w szczegółach problemu PBN — co można od razu zrobić. #}
+{# Oczekuje: pbn_publikacja (pbn_api.Publication albo nic), publikacja (rekord BPP albo nic), #}
+{# naukowiec (pbn_api.Scientist albo nic), autor (Autor BPP albo nic). #}
+<div class="panel">
+    <h3>Działania</h3>
+    <div class="button-group">
+        {% if pbn_publikacja and not publikacja %}
+            <a href="{% url 'importer_publikacji:index' %}?provider=PBN&amp;identifier={{ pbn_publikacja.pk|urlencode }}"
+               class="button" target="_blank"
+               title="Otwórz importer publikacji z danymi tej pracy z PBN">
+                <span class="fi-download"></span> Zaimportuj pracę z PBN do BPP
+            </a>
+        {% endif %}
+        {% if naukowiec and not autor %}
+            <a href="{% url 'admin:bpp_autor_add' %}?imiona={{ naukowiec.name|urlencode }}&amp;nazwisko={{ naukowiec.lastName|urlencode }}{% if naukowiec.orcid %}&amp;orcid={{ naukowiec.orcid|urlencode }}{% endif %}&amp;pbn_uid={{ naukowiec.pk|urlencode }}"
+               class="button" target="_blank"
+               title="Formularz nowego autora z imieniem, nazwiskiem, ORCID i identyfikatorem PBN z PBN">
+                <span class="fi-plus"></span> Utwórz autora w BPP
+            </a>
+        {% endif %}
+        {% if pbn_publikacja %}
+            {% link_do_pbn pbn_publikacja as pbn_url %}
+            {% if pbn_url %}
+                <a href="{{ pbn_url }}" class="button secondary" target="_blank" rel="noopener">
+                    <span class="fi-link"></span> Otwórz pracę w PBN
+                </a>
+            {% endif %}
+        {% endif %}
+    </div>
+    {% if pbn_publikacja and not publikacja %}
+        <p class="help-text">Importer sam sprawdzi, czy praca nie jest już w BPP (np. pod innym tytułem albo bez powiązania z PBN).</p>
+    {% endif %}
+</div>

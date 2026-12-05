@@ -21,13 +21,28 @@ def uruchomienie(db):
         yield delay
 
 
-def test_puste_pole_minimalny_rok_nie_daje_bledu(admin_client, uruchomienie):
-    """Puste pole (dawniej błąd serwera) = domyślny rok 2022."""
+@pytest.mark.parametrize("slug,rok", [("2022-2025", 2022), ("2026-2030", 2026)])
+def test_puste_pole_minimalny_rok_to_poczatek_okresu(
+    admin_client, uruchomienie, slug, rok
+):
+    """Puste pole (dawniej błąd serwera, potem 2022 na sztywno) = pierwszy
+    rok okresu ewaluacji wybranego na pasku."""
+    admin_client.get(f"/komparator-zrodel-pbn/{slug}/")  # wybór okresu
+
     response = admin_client.post(URL, {"min_rok": "", "clear_existing": "on"})
 
     assert response.status_code == 302
     assert "zadanie-1" in response["Location"]
-    uruchomienie.assert_called_once_with(min_rok=2022, clear_existing=True)
+    uruchomienie.assert_called_once_with(min_rok=rok, clear_existing=True)
+
+
+@pytest.mark.parametrize("slug,rok", [("2022-2025", 2022), ("2026-2030", 2026)])
+def test_formularz_proponuje_poczatek_okresu(admin_client, uruchomienie, slug, rok):
+    admin_client.get(f"/komparator-zrodel-pbn/{slug}/")
+
+    tresc = admin_client.get(URL).content.decode()
+
+    assert f'name="min_rok" value="{rok}"' in tresc
 
 
 @pytest.mark.parametrize("wartosc", ["abc", "1500", "20222"])

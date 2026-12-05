@@ -31,6 +31,12 @@
             </div>
         </div>
 
+        {% if brak_autora.typ == TYP_BRAK_AUTORA %}
+            {% include "komparator_pbn_udzialy/_dzialania.html" with pbn_publikacja=brak_autora.oswiadczenie_instytucji.publicationId naukowiec=brak_autora.pbn_scientist %}
+        {% else %}
+            {% include "komparator_pbn_udzialy/_dzialania.html" with pbn_publikacja=brak_autora.oswiadczenie_instytucji.publicationId naukowiec=None %}
+        {% endif %}
+
         <!-- Informacje o naukowcu PBN -->
         <div class="panel">
             <h3>Naukowiec PBN</h3>
