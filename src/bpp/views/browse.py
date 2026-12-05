@@ -1861,12 +1861,14 @@ class WyswietlDeklaracjeDostepnosci(TemplateView):
         return {"tekst": tekst, "url": url, "uczelnia": uczelnia}
 
 
-def _plik_bibtex(bibtex_content, praca, model, pk):
-    """Odpowiedź z plikiem .bib; nazwa ze sluga pracy, inaczej model-pk."""
-    nazwa = getattr(praca, "slug", None) or f"{model}-{pk}"
+def _plik_bibtex(bibtex_content, praca):
+    """Odpowiedź z plikiem .bib; nazwa jak w menedżerach bibliografii
+    (nazwisko-rok-tytul.bib, patrz ``bpp.util.nazwa_pliku_bibtex``)."""
+    from bpp.util import nazwa_pliku_bibtex
+
     response = HttpResponse(bibtex_content, content_type="text/x-bibtex; charset=utf-8")
     response["Content-Disposition"] = content_disposition_header(
-        as_attachment=True, filename=f"{nazwa}.bib"
+        as_attachment=True, filename=nazwa_pliku_bibtex(praca)
     )
     return response
 
@@ -1915,7 +1917,7 @@ def bibtex_view(request, model, pk):
         if hasattr(praca, "to_bibtex"):
             bibtex_content = praca.to_bibtex()
             if request.GET.get("pobierz"):
-                return _plik_bibtex(bibtex_content, praca, model, pk)
+                return _plik_bibtex(bibtex_content, praca)
             return JsonResponse(
                 {
                     "bibtex": bibtex_content,

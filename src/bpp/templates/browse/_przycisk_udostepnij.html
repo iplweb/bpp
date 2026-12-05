@@ -5,6 +5,7 @@
 {# Strona pracy dodatkowo: opis — opis bibliograficzny (HTML, zostaje sam #}
 {# tekst), bibtex_url — endpoint BibTeX (?pobierz=1 → plik .bib); wtedy menu ma drugą grupę #}
 {# „cytowanie” i przycisk zawsze otwiera menu (także z Web Share API). #}
+{# bibtex_nazwa — nazwa pobieranego pliku .bib (filtr nazwa_pliku_bibtex). #}
 {# Klasa — dodatkowe klasy kontenera (np. pełna szerokość w karcie). #}
 {# Logika: bpp/js/przycisk-udostepnij.js (w bundle.js), style: _udostepnij.scss. #}
 {# Menu ma wygląd podmenu paska górnego (mixiny podmenu-* z top_bar.scss). #}
@@ -38,7 +39,7 @@
                 <a href="#" role="menuitem" data-akcja="kopiuj-bibtex"><i class="fi-clipboard-notes" aria-hidden="true"></i> Kopiuj BibTeX</a>
             </li>
             <li role="none">
-                <a href="{{ bibtex_url }}?pobierz=1" role="menuitem" data-akcja="pobierz-bibtex" download><i class="fi-download" aria-hidden="true"></i> Pobierz plik BibTeX (.bib)</a>
+                <a href="{{ bibtex_url }}?pobierz=1" role="menuitem" data-akcja="pobierz-bibtex" download="{{ bibtex_nazwa }}"><i class="fi-download" aria-hidden="true"></i> Pobierz plik BibTeX (.bib)</a>
             </li>
         {% endif %}
         <li role="none" class="udostepnij__pole-wiersz">

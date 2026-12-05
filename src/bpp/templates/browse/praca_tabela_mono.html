@@ -275,7 +275,7 @@
             {% if links != "admin" %}
                 {% url "bpp:bibtex_view" rekord.content_type.model praca.pk as bibtex_url %}
                 <div class="praca-mono__udostepnij">
-                    {% include "browse/_przycisk_udostepnij.html" with tytul=praca.tytul_oryginalny opis=praca.opis_bibliograficzny_cache bibtex_url=bibtex_url klasa="udostepnij--szeroki" only %}
+                    {% include "browse/_przycisk_udostepnij.html" with tytul=praca.tytul_oryginalny opis=praca.opis_bibliograficzny_cache bibtex_url=bibtex_url bibtex_nazwa=praca|nazwa_pliku_bibtex klasa="udostepnij--szeroki" only %}
                 </div>
             {% endif %}
 

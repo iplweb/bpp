@@ -9,7 +9,13 @@ from django.contrib.contenttypes.models import ContentType
 from django.urls import reverse
 from model_bakery import baker
 
-from bpp.models import Autor, Uczelnia, Wydawnictwo_Ciagle, Wydawnictwo_Zwarte
+from bpp.models import (
+    Autor,
+    Jednostka,
+    Uczelnia,
+    Wydawnictwo_Ciagle,
+    Wydawnictwo_Zwarte,
+)
 
 
 def _sprawdz_przycisk(tresc):
@@ -94,9 +100,17 @@ def test_przycisk_udostepnij_na_stronie_autora(client):
 
 @pytest.mark.django_db
 def test_bibtex_pobierz_daje_plik_bib(client):
-    """``?pobierz=1`` — plik .bib jako załącznik, nazwa ze sluga pracy."""
+    """``?pobierz=1`` — plik .bib jako załącznik, krótka nazwa
+    nazwisko-rok-tytul; ta sama w atrybucie ``download`` linku w menu."""
     baker.make(Uczelnia)
-    praca = baker.make(Wydawnictwo_Ciagle, tytul_oryginalny="Koty", rok=2025)
+    praca = baker.make(
+        Wydawnictwo_Ciagle,
+        tytul_oryginalny="Udostępnianie danych badawczych &amp; otwarta nauka",
+        rok=2025,
+    )
+    autor = baker.make(Autor, nazwisko="Kowalska", imiona="Anna")
+    jednostka = baker.make(Jednostka)
+    praca.dodaj_autora(autor, jednostka)
     ct = ContentType.objects.get_for_model(Wydawnictwo_Ciagle)
     url = reverse("bpp:bibtex_view", args=(ct.model, praca.pk))
 
@@ -104,25 +118,11 @@ def test_bibtex_pobierz_daje_plik_bib(client):
 
     assert res.status_code == 200
     assert res["Content-Type"] == "text/x-bibtex; charset=utf-8"
-    assert res["Content-Disposition"].startswith("attachment;")
-    praca.refresh_from_db()
-    nazwa = praca.slug or f"wydawnictwo_ciagle-{praca.pk}"
-    assert f'filename="{nazwa}.bib"' in res["Content-Disposition"]
-    assert "Koty" in res.content.decode()
+    nazwa = "kowalska-2025-udostepnianie-danych-badawczych-otwarta.bib"
+    assert res["Content-Disposition"] == f'attachment; filename="{nazwa}"'
+    assert "Udostępnianie" in res.content.decode()
 
-
-@pytest.mark.django_db
-def test_bibtex_pobierz_bez_sluga_nazwa_z_modelu_i_pk(client):
-    baker.make(Uczelnia)
-    praca = baker.make(Wydawnictwo_Zwarte, tytul_oryginalny="Psy", rok=2025)
-    Wydawnictwo_Zwarte.objects.filter(pk=praca.pk).update(slug=None)
-    ct = ContentType.objects.get_for_model(Wydawnictwo_Zwarte)
-
-    res = client.get(
-        reverse("bpp:bibtex_view", args=(ct.model, praca.pk)), {"pobierz": "1"}
-    )
-
-    assert res.status_code == 200
-    assert (
-        f'filename="wydawnictwo_zwarte-{praca.pk}.bib"' in res["Content-Disposition"]
-    )
+    strona = client.get(
+        reverse("bpp:browse_praca", args=(ct.pk, praca.pk)), follow=True
+    ).content.decode()
+    assert f'download="{nazwa}"' in strona

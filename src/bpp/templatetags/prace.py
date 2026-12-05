@@ -1,8 +1,7 @@
-import html
 import json
 
 from django.template import Library
-from django.utils.html import format_html, strip_tags
+from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 
 register = Library()
@@ -168,7 +167,18 @@ def tekst_bez_html(value):
     ``|striptags`` zostawia encje (``&amp;``), które autoescape uciekałby
     drugi raz. Wynik NIE jest oznaczony jako bezpieczny: autoescape go ucieka.
     """
-    return html.unescape(strip_tags(str(value or "")))
+    from bpp.util import tekst_bez_html as _tekst_bez_html
+
+    return _tekst_bez_html(value)
+
+
+@register.filter(name="nazwa_pliku_bibtex")
+def nazwa_pliku_bibtex(praca):
+    """Krótka nazwa pliku .bib (atrybut ``download`` w menu „Udostępnij”);
+    ta sama, co w Content-Disposition widoku ``bibtex_view``."""
+    from bpp.util import nazwa_pliku_bibtex as _nazwa
+
+    return _nazwa(praca)
 
 
 @register.filter(name="jsonify")
