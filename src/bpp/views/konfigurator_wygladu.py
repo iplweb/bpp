@@ -17,6 +17,7 @@ import io
 import json
 import logging
 import re
+from pathlib import Path
 
 from django.conf import settings
 from django.contrib import messages
@@ -26,6 +27,7 @@ from django.core.management import call_command
 from django.db.models.fields.json import KT
 from django.http import Http404, HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, render
+from django.templatetags.static import static
 from django.urls import NoReverseMatch, reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.timezone import localtime, now
@@ -220,6 +222,18 @@ def _odpowiedz_bledem_kompilacji(wynik):
     return JsonResponse(dane, status=400)
 
 
+# Miniaturki gotowych motywów (``bin/zrzuty-motywow.py``) — klucz motywu z
+# ``GOTOWE`` w motyw-konfig.js → adres pliku statycznego.
+KATALOG_MINIATUR = Path(__file__).resolve().parent.parent / "static/bpp/images/motywy"
+
+
+def _miniatury_motywow():
+    return {
+        plik.stem: static(f"bpp/images/motywy/{plik.name}")
+        for plik in sorted(KATALOG_MINIATUR.glob("*.webp"))
+    }
+
+
 def _motywy_zapisane(uczelnia):
     return [
         {
@@ -282,6 +296,7 @@ def konfigurator_wygladu(request):
                 "zapisany_w_wersji": zapisany.wersja_bpp if zapisany else None,
                 "wersja_bpp": VERSION,
                 "motywy_zapisane": _motywy_zapisane(uczelnia),
+                "miniatury_motywow": _miniatury_motywow(),
                 "adres_motyw_zapisz": reverse("bpp:konfigurator_wygladu_motyw_zapisz"),
                 "adres_motyw": reverse(
                     "bpp:konfigurator_wygladu_motyw", args=(0,)

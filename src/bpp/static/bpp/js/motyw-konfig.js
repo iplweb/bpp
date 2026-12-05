@@ -182,7 +182,7 @@
                 "wersja zgodna z ustawieniami jego systemu. Drugą wersję " +
                 "odwiedzający zawsze włączy przełącznikiem ☀ | ☾ na pasku " +
                 "menu. Wersja ciemna powstaje sama z wybranych kolorów. " +
-                "Wysoki kontrast zapewnia przycisk dostępności UserWay.",
+                "Do wysokiego kontrastu służy gotowy motyw „Wysoki kontrast”.",
             opcje: [
                 ["jasny", "Jasny"],
                 ["ciemny", "Ciemny"],
@@ -336,6 +336,14 @@
             domyslnie: true,
         },
         {
+            klucz: "strzalki_w_menu",
+            typ: "tak_nie",
+            grupa: "Menu",
+            etykieta: "Strzałki przy rozwijanych pozycjach menu",
+            opis: "Trójkąciki przy „szukaj”, „przeglądaj”, „raporty”… Bez nich menu jest spokojniejsze.",
+            domyslnie: true,
+        },
+        {
             klucz: "menu_zaokraglone",
             typ: "tak_nie",
             grupa: "Menu",
@@ -347,6 +355,7 @@
             typ: "wybor",
             grupa: "Menu",
             etykieta: "Cień pod paskiem menu",
+            opis: "Gdy pod menu jest pasek ścieżki (okruszki), cień pada spod niego — wspólny dla obu pasków.",
             opcje: [
                 ["brak", "Brak"],
                 ["delikatny", "Delikatny"],
@@ -493,8 +502,23 @@
                 ["pelne", "Pełne, płaskie"],
                 ["obrys", "Z obrysem (wypełniają się po najechaniu)"],
                 ["cien", "Pełne z cieniem"],
+                ["gradient", "Z gradientem (lekko wypukłe)"],
+                ["3d", "Trójwymiarowe (wciskają się po kliknięciu)"],
+                ["miekkie", "Miękkie (jasne tło w kolorze przycisku)"],
             ],
             domyslnie: "pelne",
+        },
+        {
+            klucz: "przyciski_napisy",
+            typ: "wybor",
+            grupa: "Przyciski",
+            etykieta: "Napisy na przyciskach",
+            opcje: [
+                ["zwykle", "Zwykłe"],
+                ["wielkie", "WIELKIE LITERY"],
+                ["pogrubione", "Pogrubione"],
+            ],
+            domyslnie: "zwykle",
         },
         {
             klucz: "przyciski_kolory",
@@ -574,11 +598,13 @@
             typ: "wybor",
             grupa: "Okruszki i stopka",
             etykieta: "Pasek ścieżki (okruszki) pod menu",
-            opis: "Np. „Uczelnia / Autorzy / Jan Kowalski”. Kolor tekstu i linków dobiera się sam.",
+            opis:
+                "Np. „Uczelnia / Autorzy / Jan Kowalski”. Połączony: ten sam kolor co " +
+                "menu, oba paski wyglądają jak jeden. Kolor tekstu i linków dobiera się sam.",
             opcje: [
-                ["jasne", "Jasnoszary"],
-                ["jak_pasek", "W kolorze paska menu"],
-                ["wlasny", "Własny kolor"],
+                ["jasne", "Osobny, jasnoszary"],
+                ["wlasny", "Osobny, własny kolor"],
+                ["jak_pasek", "Połączony z menu"],
             ],
             domyslnie: "jasne",
         },
@@ -591,6 +617,32 @@
                 return k.okruszki_tlo === "wlasny";
             },
             domyslnie: "#f0f0f0",
+        },
+        {
+            klucz: "okruszki_linia",
+            typ: "wybor",
+            grupa: "Okruszki i stopka",
+            etykieta: "Linia między menu a okruszkami",
+            pokaz: function (k) {
+                return k.okruszki_tlo === "jak_pasek";
+            },
+            opcje: [
+                ["brak", "Brak"],
+                ["ciagla", "Ciągła"],
+                ["przerywana", "Przerywana"],
+                ["kropkowana", "Kropkowana"],
+            ],
+            domyslnie: "ciagla",
+        },
+        {
+            klucz: "okruszki_linia_kolor",
+            typ: "kolor",
+            grupa: "Okruszki i stopka",
+            etykieta: "Kolor linii",
+            pokaz: function (k) {
+                return k.okruszki_tlo === "jak_pasek" && k.okruszki_linia !== "brak";
+            },
+            domyslnie: "#ffffff",
         },
         {
             klucz: "stopka_tlo",
@@ -634,8 +686,76 @@
                 ["ikony_glowny", "Jasne, ikony w kolorze głównym"],
                 ["obrys", "Przezroczyste z obrysem w kolorze głównym"],
                 ["wypelnione", "Wypełnione kolorem głównym"],
+                ["gradient", "Gradient w kolorze głównym"],
+                ["gradient_jasny", "Jasny gradient z odcieniem koloru głównego"],
             ],
             domyslnie: "kolorowe",
+        },
+        {
+            klucz: "kafle_efekt",
+            typ: "wybor",
+            grupa: "Strona główna i wykresy",
+            etykieta: "Efekt pod kursorem",
+            opis:
+                "Światło: jasna plama na kaflu podąża za myszą. Przestrzenny: kafel " +
+                "dodatkowo przechyla się w stronę kursora. Na telefonie bez efektu.",
+            opcje: [
+                ["brak", "Brak"],
+                ["swiatlo", "Światło za kursorem"],
+                ["3d", "Przestrzenny (przechyla się)"],
+            ],
+            domyslnie: "brak",
+        },
+        {
+            klucz: "kafle_swiatlo_kolor",
+            typ: "kolor_auto",
+            grupa: "Strona główna i wykresy",
+            etykieta: "Kolor światła pod kursorem",
+            auto: "Dobierany do kafla",
+            pokaz: function (k) {
+                return k.kafle_efekt !== "brak";
+            },
+            domyslnie: "",
+        },
+        {
+            klucz: "kafle_faktura",
+            typ: "wybor",
+            grupa: "Strona główna i wykresy",
+            etykieta: "Faktura kafli",
+            opis: "Lekko chropowata powierzchnia zamiast gładkiej.",
+            opcje: [
+                ["brak", "Gładkie"],
+                ["ziarno", "Drobne ziarno"],
+                ["papier", "Papier"],
+                ["kreski", "Ukośne kreski"],
+            ],
+            domyslnie: "brak",
+        },
+        {
+            klucz: "kafle_cien",
+            typ: "wybor",
+            grupa: "Strona główna i wykresy",
+            etykieta: "Cień albo blask kafli",
+            opis: "Blask to poświata dookoła kafla w wybranym kolorze.",
+            opcje: [
+                ["brak", "Brak"],
+                ["cien", "Cień"],
+                ["cien_mocny", "Mocny cień"],
+                ["blask", "Blask"],
+                ["blask_hover", "Blask po najechaniu"],
+            ],
+            domyslnie: "brak",
+        },
+        {
+            klucz: "kafle_blask_kolor",
+            typ: "kolor_auto",
+            grupa: "Strona główna i wykresy",
+            etykieta: "Kolor blasku",
+            auto: "Taki sam jak kolor główny",
+            pokaz: function (k) {
+                return k.kafle_cien === "blask" || k.kafle_cien === "blask_hover";
+            },
+            domyslnie: "",
         },
         {
             klucz: "tlo_obraz",
@@ -698,10 +818,24 @@
             domyslnie: "30",
         },
         {
+            klucz: "userway",
+            typ: "tak_nie",
+            grupa: "Przycisk dostępności (UserWay)",
+            etykieta: "Pokaż przycisk dostępności UserWay",
+            opis:
+                "Zewnętrzna nakładka (skrypt z serwerów UserWay). Wyłączona — skrypt " +
+                "w ogóle się nie wczytuje. Dostępność strony (WCAG) zapewnia sama " +
+                "strona, nie nakładka.",
+            domyslnie: true,
+        },
+        {
             klucz: "kolor_userway",
             typ: "kolor_auto",
             grupa: "Przycisk dostępności (UserWay)",
             etykieta: "Kolor przycisku",
+            pokaz: function (k) {
+                return k.userway !== false;
+            },
             opis: "Okrągły przycisk z ludzikiem, który otwiera ustawienia dostępności.",
             auto: "Taki sam jak kolor główny",
             domyslnie: "",
@@ -711,6 +845,9 @@
             typ: "wybor",
             grupa: "Przycisk dostępności (UserWay)",
             etykieta: "Cień przycisku",
+            pokaz: function (k) {
+                return k.userway !== false;
+            },
             opcje: [
                 ["brak", "Brak"],
                 ["delikatny", "Delikatny"],
@@ -1697,6 +1834,7 @@
             "$cfg-naglowek-ciemny: " + w.naglowekCiemny + ";",
             "$cfg-ikony-w-menu: " + k.ikony_w_menu + ";",
             "$cfg-menu-zaokraglone: " + k.menu_zaokraglone + ";",
+            "$cfg-strzalki-w-menu: " + k.strzalki_w_menu + ";",
             "$cfg-cien-menu: " + CIENIE[k.cien_menu] + ";",
             "$cfg-promien-przyciskow: " + promienPrzyciskow + ";",
             '$cfg-przyciski-styl: "' + k.przyciski_styl + '";',
@@ -1704,6 +1842,7 @@
             "$cfg-tlo-szare: " + (k.tlo_strony === "szare" || k.tlo_strony === "wlasne") + ";",
             "$cfg-userway-kolor: " + w.kolorUserway + ";",
             "$cfg-userway-cien: " + CIENIE[k.cien_userway] + ";",
+            "$cfg-userway: " + (k.userway !== false) + ";",
             "$cfg-tlo-obraz: " + (k.tlo_obraz ? str(k.tlo_obraz) : "null") + ";",
             "$cfg-tlo-pozycja: " + TLO_POZYCJE[k.tlo_pozycja] + ";",
             '$cfg-tlo-tryb: "' + k.tlo_pozycja + '";',
@@ -1721,8 +1860,20 @@
             "$cfg-logo-uczelni: " + (k.logo_uczelni ? str(k.logo_uczelni) : "null") + ";",
             "$cfg-logo-uczelni-szerokosc: " + Math.round(k.logo_uczelni_szerokosc || 28) + "px;",
             '$cfg-kafle-styl: "' + k.kafle_styl + '";',
+            '$cfg-kafle-efekt: "' + k.kafle_efekt + '";',
+            "$cfg-kafle-swiatlo-kolor: " + (k.kafle_swiatlo_kolor || "null") + ";",
+            '$cfg-kafle-faktura: "' + k.kafle_faktura + '";',
+            '$cfg-kafle-cien: "' + k.kafle_cien + '";',
+            "$cfg-kafle-blask-kolor: " + (k.kafle_blask_kolor || "null") + ";",
+            '$cfg-przyciski-napisy: "' + k.przyciski_napisy + '";',
             "$cfg-kolor-wykresow: " + (k.kolor_wykresow || k.kolor_glowny) + ";",
             "$cfg-okruszki: " + mapaPaska(w.okruszki) + ";",
+            "$cfg-okruszki-linia: " +
+                (k.okruszki_tlo === "jak_pasek" && k.okruszki_linia !== "brak"
+                    ? { ciagla: "solid", przerywana: "dashed", kropkowana: "dotted" }[k.okruszki_linia] +
+                      " " + k.okruszki_linia_kolor
+                    : "null") +
+                ";",
             "$cfg-stopka: " + mapaPaska(w.stopka) + ";",
             "$cfg-kafle-tekst: " + w.kafleTekst + ";",
             "$cfg-komunikaty: (" +
@@ -2070,7 +2221,11 @@
         var zmiana = false;
         var wynik = lista.map(function (d) {
             var rola = rolaWlasciwosci(d.prop);
-            if (!rola) return d.tekst;
+            // Deklaracja bez koloru (padding, font-size…) nie trafia do ciemnej
+            // kopii reguły: kopia ma wyższą specyficzność (`html…`) i nadpisałaby
+            // bardziej szczegółowe reguły jasnej wersji (np. miejsce na strzałkę
+            // przy pozycjach menu z podmenu).
+            if (!rola) return null;
             var nowa = zamienKolory(d.wartosc, function (k) {
                 var wyj = k;
                 var zmienione = false;

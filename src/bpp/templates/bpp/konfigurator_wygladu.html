@@ -70,8 +70,6 @@
         .obraz-wybor .obraz-opis { flex: 1; color: #555; }
         .kolor input:disabled { opacity: 0.4; }
         .uklad-podgladow[hidden] { display: none; }
-        .wersje-kolorow { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; flex: 1 1 20rem; }
-        .wersje-kolorow .wersje-opis { color: var(--szary); font-size: 0.85rem; }
         .zakladki { display: flex; gap: 0; }
         .zakladki button { border-radius: 0; font-weight: 600; padding: 0.45rem 1.1rem; }
         .zakladki button:first-child { border-radius: 6px 0 0 6px; }
@@ -83,8 +81,10 @@
         .wersja-naglowek { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.35rem; min-height: 1.8rem; }
         .wersja-naglowek button { padding: 0.15rem 0.5rem; font-size: 0.8rem; }
         .wersja .okno { border: 1px solid var(--ramka); border-radius: 6px; }
-        .siatka.obie-wersje { grid-template-columns: 1fr; }
-        .wersje-kolorow [hidden] { display: none; }
+        .siatka.obie-wersje, .siatka.jedna-strona { grid-template-columns: 1fr; }
+        /* Telefony są wąskie — jasna i ciemna wersja obok siebie. */
+        .siatka.obie-wersje.waskie { grid-template-columns: 1fr 1fr; }
+        .siatka.obie-wersje.waskie .karta-telefony { grid-column: auto; }
         .uklad-podgladow { display: flex; gap: 0.3rem; align-items: center; font-size: 0.85rem; color: var(--szary); white-space: nowrap; }
         .uklad-podgladow button { padding: 0.25rem 0.6rem; font-size: 0.85rem; }
         .uklad-podgladow button[aria-pressed="true"] { border-color: var(--akcent); box-shadow: inset 0 0 0 1px var(--akcent); background: #eff6ff; font-weight: 600; }
@@ -122,17 +122,55 @@
         .historia-lista .aktualny { color: var(--szary); font-size: 0.8rem; margin-left: 0.3rem; }
         .historia-lista .probki { display: inline-flex; gap: 2px; margin-right: 0.4rem; vertical-align: middle; }
         .historia-lista .probka { width: 0.9rem; height: 0.9rem; border-radius: 3px; border: 1px solid var(--ramka); display: inline-block; }
-        .gotowe { margin: 0 0 1rem; }
+        .gotowe { margin: 0 0 1.5rem; }
+        /* Błędy w ustawieniach: zamiast podglądu (błąd blokuje budowę) albo
+           nad nim (kontrast — podgląd się buduje). Pozycje prowadzą do pola. */
+        .bledy-podgladu[hidden] { display: none; }
+        .bledy-podgladu { border: 2px solid #dc2626; background: #fef2f2; color: #991b1b; border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 1rem; }
+        /* Błąd blokujący: podgląd zostaje, ale wyszarzony i rozmyty, a lista
+           błędów stoi na nim jako czerwona karta. */
+        .obszar-podgladu { position: relative; }
+        .bledy-podgladu.blokujace {
+            position: absolute; z-index: 5; top: 3rem; left: 50%; transform: translateX(-50%);
+            width: min(40rem, calc(100% - 2rem)); padding: 1.75rem 2.25rem; font-size: 1.05rem;
+            background: #fff; border-width: 3px; box-shadow: 0 12px 40px rgba(127, 29, 29, 0.3);
+        }
+        .siatka.zablokowana { filter: grayscale(0.9) blur(3px); opacity: 0.55; pointer-events: none; user-select: none; transition: filter 0.3s, opacity 0.3s; }
+        .bledy-podgladu h2 { font-size: 1.15rem; margin: 0 0 0.5rem; color: #b91c1c; }
+        .bledy-podgladu.ostrzezenie h2 { font-size: 0.95rem; }
+        .bledy-podgladu ul { list-style: none; margin: 0; padding: 0; }
+        .bledy-podgladu li + li { margin-top: 0.4rem; }
+        .bledy-podgladu button { all: unset; cursor: pointer; display: block; }
+        .bledy-podgladu button:hover .gdzie, .bledy-podgladu button:focus-visible .gdzie { text-decoration: underline; }
+        .bledy-podgladu .gdzie { font-weight: 700; }
+        .bledy-podgladu p { margin: 0 0 0.6rem; color: #7f1d1d; }
+        .bledy-podgladu pre.komunikat-kompilatora { margin: 0; padding: 0.6rem 0.8rem; background: #fef2f2; border-radius: 6px; font-size: 0.8rem; white-space: pre-wrap; max-height: 12rem; overflow: auto; color: #450a0a; }
+        .bledy-podgladu .co { display: block; color: #7f1d1d; }
+        .bledy-podgladu button.popraw { display: inline-block; margin-top: 0.4rem; padding: 0.3rem 0.7rem; border: 1px solid #b91c1c; border-radius: 6px; color: #b91c1c; font-size: 0.85rem; font-weight: 600; }
+        .bledy-podgladu button.popraw:hover { background: #b91c1c; color: #fff; }
+        .pole.wskazane { animation: bpp-wskazane 1.6s ease-out; border-radius: 6px; }
+        @keyframes bpp-wskazane { from { box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.45); } to { box-shadow: 0 0 0 4px rgba(220, 38, 38, 0); } }
         .sekcje-sterowanie { display: flex; justify-content: flex-end; gap: 0.4rem; margin: 0 0 0.5rem; }
         .sekcje-sterowanie button { padding: 0.2rem 0.6rem; font-size: 0.8rem; }
         .akcje {
+            /* Od samej góry panelu (ujemny margines znosi jego padding). */
             position: sticky; top: -1.25rem; z-index: 5; background: var(--panel);
-            margin: 0 -1.25rem 1rem; padding: 0.75rem 1.25rem 0.5rem;
+            margin: -1.25rem -1.25rem 1rem; padding: 0 1.25rem 0.6rem;
             border-bottom: 1px solid var(--ramka); box-shadow: 0 4px 6px -6px rgba(0,0,0,0.25);
         }
-        .akcje .przyciski { margin-top: 0; }
-        .akcje .status { margin-top: 0.4rem; min-height: 1.2em; }
-        .gotowe label { display: block; font-weight: 600; margin-bottom: 0.3rem; }
+        /* Akcje na szarym pasku — oddzielone od kroków kreatora pod nimi. */
+        .akcje .przyciski {
+            margin: 0 -1.25rem; padding: 0.5rem 1.25rem; gap: 0.3rem; flex-wrap: nowrap;
+            background: #e5e7eb; border-bottom: 1px solid var(--ramka);
+        }
+        /* Przyciski na całą szerokość — równo z kafelkami kroków pod nimi. */
+        .akcje .przyciski button { flex: 1 1 0; min-width: 0; }
+        .akcje .przyciski button { padding: 0.35rem 0.6rem; font-size: 0.85rem; white-space: nowrap; }
+
+        .gotowe h3 { font-size: 0.85rem; font-weight: 600; margin: 0.5rem 0 0.4rem; color: var(--szary); }
+        #usun-zapisany { margin: -0.5rem 0 0.75rem; font-size: 0.8rem; }
+        .kafelek .miniatura { display: block; width: 100%; aspect-ratio: 8 / 5; object-fit: cover; border-radius: 4px; border: 1px solid var(--ramka); background: #f3f4f6; }
+        .kafelek .kiedy { font-size: 0.72rem; color: var(--szary); font-weight: 400; }
         .gotowe-wiersz { display: flex; gap: 0.5rem; }
         .uwaga-info { background: #eff6ff; border-color: #93c5fd; }
         .karta-przegladarki { display: inline-flex; align-items: center; gap: 0.45rem; background: #e5e7eb; border-radius: 8px 8px 0 0; padding: 0.4rem 0.75rem; font-size: 0.8rem; max-width: 100%; margin: 0.5rem 0; }
@@ -140,11 +178,71 @@
         .favicon-rozmiary { display: flex; gap: 0.75rem; align-items: flex-end; margin-bottom: 0.5rem; }
         .favicon-rozmiary img, .karta-przegladarki img { image-rendering: auto; background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0 / 8px 8px; }
         .favicon-rozmiary img[src=""], .karta-przegladarki img[src=""] { visibility: hidden; }
+        /* Kreator: pasek kroków, panele kroków, „Więcej opcji”, kafelki. */
+        .szukaj-opcji { position: relative; margin-top: 0.45rem; }
+        .szukaj-opcji input { width: 100%; padding: 0.4rem 4.5rem 0.4rem 0.6rem; border: 1px solid var(--ramka); border-radius: 6px; font: inherit; font-size: 0.88rem; }
+        .szukaj-opcji .wynik-szukania { position: absolute; right: 0.6rem; top: 50%; transform: translateY(-50%); font-size: 0.75rem; color: var(--szary); pointer-events: none; }
+        /* Szukanie: wszystkie kroki naraz, widać tylko pasujące pola. */
+        body.szukanie .krok[hidden] { display: block; }
+        body.szukanie .krok > :not(h2):not(form):not([data-pola-krok]):not(.grupa-podstawowa):not(details.sekcja:not(.historia)) { display: none; }
+        body.szukanie .krok.bez-wynikow, body.szukanie .sekcja.bez-wynikow, body.szukanie .grupa-podstawowa.bez-wynikow,
+        body.szukanie .pole.nie-pasuje, body.szukanie details.historia { display: none; }
+        body.szukanie .krok h2 { margin-top: 0.75rem; padding-bottom: 0.2rem; border-bottom: 1px solid var(--ramka); }
+        .kroki { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.3rem; margin: 0.6rem 0 0; }
+        .akcje #tylko-superuzytkownik { margin: 0.4rem 0 0; }
+        .kroki button { display: flex; align-items: center; gap: 0.3rem; padding: 0.4rem 0.55rem; font-size: 0.85rem; text-align: left; min-width: 0; }
+        .kroki .nazwa { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .kroki button[aria-selected="true"] { border-color: var(--akcent); box-shadow: inset 0 0 0 1px var(--akcent); background: #eff6ff; font-weight: 700; }
+        /* Liczba zmienionych ustawień — po prawej stronie przycisku kroku. */
+        .kroki .zmiany { margin-left: auto; flex: none; min-width: 1.1rem; padding: 0 0.3rem; border-radius: 0.55rem; background: var(--akcent); color: #fff; font-size: 0.68rem; font-weight: 700; line-height: 1.1rem; text-align: center; }
+        .kroki .zmiany[hidden] { display: none; }
+        .kroki button.ma-blad { border-color: var(--blad); color: var(--blad); }
+        .kroki button.ma-blad .zmiany { background: var(--blad); }
+        .krok[hidden] { display: none; }
+        .krok h2 { font-size: 1.1rem; margin: 0 0 0.25rem; }
+        .krok > .opis-maly { margin-top: 0; margin-bottom: 0.9rem; }
+        .etykieta-kroku { font-weight: 600; margin: 0.6rem 0 0.4rem; }
+        .grupa-podstawowa { margin-bottom: 0.75rem; }
+        .grupa-tytul { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--szary); margin: 0 0 0.6rem; }
+        .kafelki { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem; margin-bottom: 1rem; }
+        .kafelek { display: flex; flex-direction: column; gap: 0.4rem; align-items: stretch; text-align: left; padding: 0.5rem; font-size: 0.82rem; line-height: 1.25; }
+        .kafelek:hover:not(:disabled) { border-color: var(--akcent); }
+        .kafelek[aria-pressed="true"] { border-color: var(--akcent); box-shadow: inset 0 0 0 1px var(--akcent); background: #eff6ff; font-weight: 600; }
+        .kafelek .probki { display: flex; height: 1.6rem; border-radius: 4px; overflow: hidden; border: 1px solid var(--ramka); }
+        .kafelek .probki span { flex: 1; }
+        .kafelek .probki span:first-child { flex: 2; }
+        .kafelek .wzor-czcionki { font-size: 1.3rem; line-height: 1.1; }
+        .kafelek .wzor-tekstu { font-size: 0.8rem; color: var(--szary); }
+        .kafelek .wkrotce { font-size: 0.7rem; color: var(--szary); font-weight: 400; }
+        /* Miniatury układów — szkic strony z paskiem menu. */
+        .szkic { position: relative; height: 3.6rem; border: 1px solid var(--ramka); border-radius: 4px; background: #f9fafb; overflow: hidden; }
+        .szkic i { position: absolute; background: var(--akcent); }
+        .szkic b { position: absolute; background: #d1d5db; border-radius: 2px; }
+        .szkic.pelny i, .szkic.lista i, .szkic.panel i { left: 0; right: 0; top: 0; height: 0.55rem; }
+        .szkic.plywajacy i { left: 28%; right: 28%; top: 0.3rem; height: 0.55rem; border-radius: 1rem; }
+        .szkic.dok i { left: 30%; right: 30%; bottom: 0.3rem; height: 0.6rem; border-radius: 0.3rem; }
+        .szkic.lewo i { left: 0; top: 0; bottom: 0; width: 22%; }
+        .szkic.prawo i { right: 0; top: 0; bottom: 0; width: 22%; }
+        .szkic.dol i { left: 0; right: 0; bottom: 0; height: 0.55rem; }
+        .szkic.prawo b.t1, .szkic.prawo b.t2, .szkic.prawo b.t3 { right: 32%; }
+        .szkic b.t1 { left: 12%; right: 12%; top: 1.1rem; height: 0.3rem; }
+        .szkic b.t2 { left: 12%; right: 30%; top: 1.7rem; height: 0.3rem; }
+        .szkic b.t3 { left: 12%; right: 45%; top: 2.3rem; height: 0.3rem; }
+        .szkic.lewo b.t1, .szkic.lewo b.t2, .szkic.lewo b.t3 { left: 32%; }
+        .szkic b.m { top: 0.55rem; background: #93c5fd; }
+        .szkic.lista b.m { left: 18%; width: 22%; height: 1.9rem; }
+        .szkic.panel b.m { left: 6%; right: 6%; height: 2.4rem; }
         .status { font-size: 0.85rem; color: var(--szary); min-height: 1.3em; margin-top: 0.6rem; }
-        .status.blad { color: var(--blad); }
+        .status.blad { color: var(--blad); font-weight: 700; }
 
         .podglady { overflow-y: auto; padding: 1.25rem; }
-        .podglady-naglowek { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem 1rem; margin-bottom: 0.75rem; }
+        .podglady-naglowek { display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: 0.5rem 0.6rem; margin-bottom: 0.75rem; }
+        select.lista-strony { width: 10rem; padding: 0.35rem 0.4rem; font-size: 0.85rem; }
+        .podglady-naglowek .zakladki button { padding: 0.35rem 0.65rem; font-size: 0.85rem; white-space: nowrap; }
+        .podglady-naglowek [data-wersja], .podglady-naglowek [data-zakladka], .podglady-naglowek button.ikona { font-size: 1rem; padding: 0.3rem 0.6rem; line-height: 1.2; display: inline-flex; align-items: center; height: 2.1rem; }
+        .podglady-naglowek svg { display: block; }
+        .podglady-naglowek .status { margin: 0; flex: 1 1 8rem; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .lista-strony[hidden] { display: none; }
         .podglady-naglowek p { margin: 0; color: var(--szary); font-size: 0.9rem; }
         .siatka { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 1rem; align-items: start; }
         .karta { background: var(--panel); border: 1px solid var(--ramka); border-radius: 8px; overflow: hidden; }
@@ -163,6 +261,33 @@
             background: rgba(255,255,255,0.85); color: var(--szary); font-size: 0.9rem; transition: opacity 0.2s;
         }
         .okno .zaslona.ukryta { opacity: 0; pointer-events: none; }
+        /* Przebudowa motywu: cienki pasek postępu sunie po górnej krawędzi
+           podglądu, a strona pod nim jest rozmyta, przyciemniona i lekko
+           „oddycha” (ciemnieje i jaśnieje). Po zbudowaniu wraca płynnie do ostrości. */
+        .okno::after {
+            content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px;
+            pointer-events: none; opacity: 0; transition: opacity 0.3s; z-index: 2;
+            background: linear-gradient(90deg, transparent, var(--akcent), transparent) no-repeat;
+            background-size: 35% 100%;
+        }
+        .okno iframe { transition: filter 0.4s ease-out; }
+        body.przebudowa .okno::after { opacity: 1; animation: bpp-pasek 1.1s ease-in-out infinite; }
+        body.przebudowa .okno iframe {
+            filter: blur(1.5px) saturate(0.7) brightness(0.85);
+            animation: bpp-oddech 1.6s ease-in-out infinite;
+        }
+        @keyframes bpp-pasek {
+            from { background-position: -40% 0; }
+            to { background-position: 140% 0; }
+        }
+        @keyframes bpp-oddech {
+            0%, 100% { filter: blur(1.5px) saturate(0.7) brightness(0.85); }
+            50% { filter: blur(1.5px) saturate(0.7) brightness(0.7); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            body.przebudowa .okno::after { animation: none; background: var(--akcent); }
+            body.przebudowa .okno iframe { animation: none; filter: brightness(0.8); }
+        }
 
         .powiekszenie {
             position: fixed; inset: 0; background: rgba(17,24,39,0.6); display: none;
@@ -195,130 +320,184 @@
 <body>
 <div class="uklad">
     <aside class="panel">
-        <h1>Konfigurator wyglądu</h1>
-        <p class="wstep">
-            Wybierz kolory i styl. Podgląd po prawej pokazuje prawdziwe strony
-            tej bazy. Gdy wygląd Ci odpowiada, kliknij „Zastosuj dla wszystkich” — zmiana od
-            razu obejmie całą stronę.
-        </p>
         {# Akcje na górze, przyklejone — widoczne przy przewijaniu długiej listy sekcji. #}
         <div class="akcje">
             <div class="przyciski">
-                <button type="button" class="glowny" id="zastosuj" hidden>Zastosuj dla wszystkich</button>
-                <button type="button" id="zapisz-jako">Zapisz jako…</button>
-                <button type="button" id="zapisz" hidden>Zapisz do zastosowania później</button>
-                <button type="button" id="przymierz" hidden>Przymierz (tylko ja)</button>
-                <button type="button" id="wroc-do-zapisanego" hidden>Wróć do zastosowanych</button>
+                <button type="button" class="glowny" id="zastosuj" hidden title="Zastosuj ten wygląd dla wszystkich odwiedzających">Zastosuj</button>
+                <button type="button" id="zapisz-jako" title="Zapisz jako… — zapisz motyw pod nazwą, żeby wczytać go później">Zapisz…</button>
+                <button type="button" id="zapisz" hidden title="Zapisz do zastosowania później (np. przez superużytkownika)">Odłóż</button>
+                <button type="button" id="przymierz" hidden title="Przetestuj cały serwis w tym wyglądzie — widzisz go tylko Ty">Testuj</button>
+                <button type="button" id="wroc-do-zapisanego" hidden title="Wróć do zastosowanych: wczytaj do edytora ustawienia, które są teraz na stronie">Reset</button>
             </div>
             <p class="opis-maly" id="tylko-superuzytkownik" hidden>
                 Zastosować motyw może tylko superużytkownik.
             </p>
-            <div class="status" id="status" role="status" aria-live="polite"></div>
+            {# Kreator: kroki od ogólnych do szczegółowych; każdy krok jest klikalny. #}
+            <nav class="kroki" role="tablist" aria-label="Kroki konfiguratora">
+                <button type="button" role="tab" data-krok="start"><span class="nazwa">Start</span></button>
+                <button type="button" role="tab" data-krok="uklad"><span class="nazwa">Układ</span></button>
+                <button type="button" role="tab" data-krok="kolory"><span class="nazwa">Kolory</span></button>
+                <button type="button" role="tab" data-krok="czcionki"><span class="nazwa">Czcionki</span></button>
+                <button type="button" role="tab" data-krok="ksztalt"><span class="nazwa">Kształt</span></button>
+                <button type="button" role="tab" data-krok="szczegoly"><span class="nazwa">Szczegóły</span></button>
+            </nav>
+            <div class="szukaj-opcji">
+                <input type="search" id="szukaj-opcji" placeholder="Szukaj opcji, np. cień, logo, stopka…"
+                       aria-label="Szukaj opcji" autocomplete="off">
+                <span class="wynik-szukania" id="wynik-szukania" aria-live="polite"></span>
+            </div>
         </div>
         <div class="uwaga" id="uwaga-wersja" hidden></div>
         <div class="uwaga" id="uwaga-kompilator" hidden></div>
         <div class="uwaga uwaga-info" id="uwaga-roboczy" hidden></div>
-        <div class="gotowe">
-            <label for="gotowy-motyw">Wczytaj motyw</label>
-            <div class="gotowe-wiersz">
-                <select id="gotowy-motyw" class="lista"></select>
-                <button type="button" id="wczytaj-gotowy">Wczytaj</button>
-                <button type="button" id="usun-zapisany" hidden>Usuń</button>
-            </div>
-        </div>
-        <div class="sekcje-sterowanie">
-            <button type="button" id="rozwin-wszystkie">Rozwiń wszystkie</button>
-            <button type="button" id="zwin-wszystkie">Zwiń wszystkie</button>
-        </div>
         <form id="formularz" novalidate>
-            <div id="pola"></div>
+            <section class="krok" data-krok="start" role="tabpanel">
+                <div class="gotowe">
+                    <h2>Wczytaj motyw</h2>
+                    <p class="opis-maly">
+                        Motyw ustawia wszystko naraz: kolory, czcionki, kształt, menu.
+                        Potem każdą z tych rzeczy możesz zmienić.
+                    </p>
+                    <div id="moje-motywy" hidden>
+                        <h3>Zapisane w tej bazie</h3>
+                        <div class="kafelki" id="kafelki-moich"></div>
+                        <button type="button" id="usun-zapisany" hidden>Usuń zaznaczony motyw</button>
+                    </div>
+                    <h3 id="naglowek-gotowych" hidden>Gotowe motywy</h3>
+                    <div class="kafelki kafelki-motywow" id="kafelki-motywow"></div>
+                </div>
+                <h2>Kolorystyka</h2>
+                <p class="opis-maly">Zmienia tylko kolory — czcionki, kształt i menu zostają.</p>
+                <div class="kafelki" id="kafelki-palet"></div>
+                <details class="sekcja historia" data-sekcja="historia">
+                    <summary>Historia i cofanie zmian</summary>
+                    <div class="sekcja-tresc">
+                        <div class="opis">
+                            Ostatnie zastosowane motywy. „Wczytaj” wstawia ustawienia do
+                            edytora — żeby przywrócić je na stronie, kliknij „Zastosuj”.
+                        </div>
+                        <ol class="historia-lista" id="historia-lista"></ol>
+                        <p class="opis-maly" id="historia-pusta">Nie zastosowano jeszcze żadnego motywu.</p>
+                        <div id="motyw-sprzed" hidden>
+                            <button type="button" id="przywroc-sprzed"></button>
+                            <div class="opis">Bez kompilacji — od razu.</div>
+                        </div>
+                    </div>
+                </details>
+                <details class="sekcja plik" data-sekcja="plik">
+                    <summary>Eksport i import (plik)</summary>
+                    <div class="sekcja-tresc">
+                        <p class="opis-maly">
+                            Do zapisania motywu w tej bazie służy „Zapisz jako…” na górze.
+                            Plik (.json) przydaje się do przeniesienia motywu do innej bazy
+                            BPP albo wysłania go do IPLweb.
+                        </p>
+                        <div class="przyciski">
+                            <button type="button" id="pobierz">Zapisz do pliku</button>
+                            <label class="przycisk" for="wczytaj">Wczytaj z pliku…</label>
+                            <input type="file" id="wczytaj" accept=".json,application/json" hidden>
+                            <button type="button" id="kopiuj">Kopiuj do schowka</button>
+                        </div>
+                        <div class="pole">
+                            <label for="pole-opis">Opis motywu (opcjonalnie)</label>
+                            <input type="text" class="tekst" id="pole-opis" maxlength="80"
+                                   placeholder="np. Granatowy, czcionka Inter">
+                        </div>
+                        <div class="pole">
+                            <label for="pole-nazwa">Nazwa pliku (opcjonalnie)</label>
+                            <input type="text" class="tekst" id="pole-nazwa" maxlength="41"
+                                   placeholder="motyw-bpp" spellcheck="false">
+                            <div class="opis">Małe litery bez polskich znaków, cyfry i myślniki.</div>
+                            <div class="blad" id="blad-nazwa" hidden></div>
+                        </div>
+                    </div>
+                </details>
+            </section>
+            <section class="krok" data-krok="uklad" role="tabpanel" hidden>
+                <h2>Układ strony</h2>
+                <p class="opis-maly">Gdzie stoi pasek menu i jak rozwijają się jego pozycje.</p>
+                <div class="etykieta-kroku">Położenie paska menu</div>
+                <div class="kafelki kafelki-ukladu" id="kafelki-ukladu"></div>
+                <div class="etykieta-kroku">Rozwijanie podmenu</div>
+                <div class="kafelki kafelki-ukladu" id="kafelki-rozwijania"></div>
+                <div data-pola-krok="uklad"></div>
+            </section>
+            <section class="krok" data-krok="kolory" role="tabpanel" hidden>
+                <h2>Kolory</h2>
+                <p class="opis-maly">Pojedyncze kolory. Gotową kolorystykę wybierzesz w kroku „Start”.</p>
+                <div data-pola-krok="kolory"></div>
+            </section>
+            <section class="krok" data-krok="czcionki" role="tabpanel" hidden>
+                <h2>Czcionki</h2>
+                <p class="opis-maly">Wybierz parę czcionek (tekst + nagłówki) albo ustaw je osobno.</p>
+                <div class="kafelki" id="kafelki-czcionek"></div>
+                <div data-pola-krok="czcionki"></div>
+            </section>
+            <section class="krok" data-krok="ksztalt" role="tabpanel" hidden>
+                <h2>Kształt</h2>
+                <p class="opis-maly">Rogi przycisków, pól i kart oraz styl przycisków.</p>
+                <div data-pola-krok="ksztalt"></div>
+            </section>
+            <section class="krok" data-krok="szczegoly" role="tabpanel" hidden>
+                <h2>Szczegóły</h2>
+                <p class="opis-maly">Logo, napisy, menu na telefonie, stopka, grafika w tle, ikona strony.</p>
+                <div data-pola-krok="szczegoly"></div>
+                <details class="sekcja favicon" data-sekcja="favicon">
+                    <summary>Ikona strony (favicon)</summary>
+                    <div class="opis">
+                        Ikonka na karcie przeglądarki i w zakładkach. PNG (najlepiej
+                        kwadrat, co najmniej 64×64 px) albo ICO, do 1 MB. Zapisuje się
+                        razem z „Zastosuj dla wszystkich”.
+                    </div>
+                    <div class="karta-przegladarki" aria-hidden="true">
+                        <img id="favicon-podglad" alt="" width="16" height="16">
+                        <span id="favicon-tytul">Bibliografia Publikacji Pracowników</span>
+                    </div>
+                    <div class="favicon-rozmiary" aria-hidden="true">
+                        <img id="favicon-32" alt="" width="32" height="32">
+                        <img id="favicon-64" alt="" width="64" height="64">
+                    </div>
+                    <div class="przyciski">
+                        <label class="przycisk" for="favicon-plik">Wybierz ikonę…</label>
+                        <input type="file" id="favicon-plik" accept="image/png,image/x-icon,image/vnd.microsoft.icon,.ico" hidden>
+                        <button type="button" id="favicon-cofnij" hidden>Cofnij zmianę ikony</button>
+                    </div>
+                    <div class="blad" id="favicon-blad" hidden></div>
+                </details>
+            </section>
         </form>
-        <details class="sekcja favicon" data-sekcja="favicon">
-            <summary>Ikona strony (favicon)</summary>
-            <div class="opis">
-                Ikonka na karcie przeglądarki i w zakładkach. PNG (najlepiej
-                kwadrat, co najmniej 64×64 px) albo ICO, do 1 MB. Zapisuje się
-                razem z „Zastosuj dla wszystkich”.
-            </div>
-            <div class="karta-przegladarki" aria-hidden="true">
-                <img id="favicon-podglad" alt="" width="16" height="16">
-                <span id="favicon-tytul">Bibliografia Publikacji Pracowników</span>
-            </div>
-            <div class="favicon-rozmiary" aria-hidden="true">
-                <img id="favicon-32" alt="" width="32" height="32">
-                <img id="favicon-64" alt="" width="64" height="64">
-            </div>
-            <div class="przyciski">
-                <label class="przycisk" for="favicon-plik">Wybierz ikonę…</label>
-                <input type="file" id="favicon-plik" accept="image/png,image/x-icon,image/vnd.microsoft.icon,.ico" hidden>
-                <button type="button" id="favicon-cofnij" hidden>Cofnij zmianę ikony</button>
-            </div>
-            <div class="blad" id="favicon-blad" hidden></div>
-        </details>
-        <details class="sekcja historia" data-sekcja="historia">
-            <summary>Historia i cofanie zmian</summary>
-            <div class="sekcja-tresc">
-                <div class="opis">
-                    Ostatnie zastosowane motywy. „Wczytaj” wstawia ustawienia do
-                    edytora — żeby przywrócić je na stronie, kliknij „Zastosuj dla wszystkich”.
-                </div>
-                <ol class="historia-lista" id="historia-lista"></ol>
-                <p class="opis-maly" id="historia-pusta">Nie zastosowano jeszcze żadnego motywu.</p>
-                <div id="motyw-sprzed" hidden>
-                    <button type="button" id="przywroc-sprzed"></button>
-                    <div class="opis">Bez kompilacji — od razu.</div>
-                </div>
-            </div>
-        </details>
-        <details class="sekcja plik" data-sekcja="plik">
-            <summary>Eksport i import (plik)</summary>
-            <div class="sekcja-tresc">
-                <p class="opis-maly">
-                    Do zapisania motywu w tej bazie służy „Zapisz jako…” na górze.
-                    Plik (.json) przydaje się do przeniesienia motywu do innej bazy
-                    BPP albo wysłania go do IPLweb.
-                </p>
-                <div class="przyciski">
-                    <button type="button" id="pobierz">Zapisz do pliku</button>
-                    <label class="przycisk" for="wczytaj">Wczytaj z pliku…</label>
-                    <input type="file" id="wczytaj" accept=".json,application/json" hidden>
-                    <button type="button" id="kopiuj">Kopiuj do schowka</button>
-                </div>
-                <div class="pole">
-                    <label for="pole-opis">Opis motywu (opcjonalnie)</label>
-                    <input type="text" class="tekst" id="pole-opis" maxlength="80"
-                           placeholder="np. Granatowy, czcionka Inter">
-                </div>
-                <div class="pole">
-                    <label for="pole-nazwa">Nazwa pliku (opcjonalnie)</label>
-                    <input type="text" class="tekst" id="pole-nazwa" maxlength="41"
-                           placeholder="motyw-bpp" spellcheck="false">
-                    <div class="opis">Małe litery bez polskich znaków, cyfry i myślniki.</div>
-                    <div class="blad" id="blad-nazwa" hidden></div>
-                </div>
-            </div>
-        </details>
     </aside>
 
     <main class="podglady">
         <div class="podglady-naglowek">
             <div class="zakladki" role="tablist" aria-label="Rodzaj ekranu">
-                <button type="button" role="tab" data-zakladka="komputer">Komputer</button>
-                <button type="button" role="tab" data-zakladka="telefon">Telefon</button>
-                <button type="button" role="tab" data-zakladka="tablet">Tablet</button>
+                <button type="button" role="tab" data-zakladka="komputer" aria-label="Komputer" title="Komputer"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="1.5" y="2.5" width="15" height="10" rx="1"/><path d="M6 15.5h6M9 12.5v3"/></svg></button>
+                <button type="button" role="tab" data-zakladka="telefon" aria-label="Telefon" title="Telefon"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="5" y="1.5" width="8" height="15" rx="1.5"/><path d="M8 14h2"/></svg></button>
+                <button type="button" role="tab" data-zakladka="tablet" aria-label="Tablet" title="Tablet"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="3" y="1.5" width="12" height="15" rx="1.5"/><path d="M8 14h2"/></svg></button>
             </div>
             <div class="zakladki" role="tablist" aria-label="Kto ogląda stronę">
-                <button type="button" role="tab" data-widok="gosc" title="Strona tak, jak widzi ją niezalogowany odwiedzający">Gość</button>
-                <button type="button" role="tab" data-widok="obsluga" title="Strona z przyciskami edycji, jak widzi ją zalogowana obsługa">Obsługa</button>
+                <button type="button" role="tab" data-widok="gosc" title="Strona tak, jak widzi ją niezalogowany odwiedzający">Anonim</button>
+                <button type="button" role="tab" data-widok="obsluga" title="Strona z przyciskami edycji, jak widzi ją zalogowana obsługa">Zalogowany</button>
             </div>
-            <div class="wersje-kolorow">
-                <span class="wersje-opis" id="wersje-opis"></span>
-                <button type="button" id="wersje-obie" hidden>Dodaj drugą wersję (jasna + ciemna)</button>
+            {# Ile stron naraz — każda strona to zapytanie do serwera, więc domyślnie jedna. #}
+            <div class="zakladki" role="tablist" aria-label="Ile stron w podglądzie">
+                <button type="button" role="tab" data-ile="1" title="Jedna strona — najszybciej" aria-label="Jedna strona">1</button>
+                <button type="button" role="tab" data-ile="4" title="Cztery strony" aria-label="Cztery strony">4</button>
+                <button type="button" role="tab" data-ile="wszystkie" title="Wszystkie strony — wolniej na słabszym serwerze">Wszystkie</button>
             </div>
-            <button type="button" id="inspektor" aria-pressed="false" title="Kliknij element na podglądzie, a podświetlą się opcje, które go ustawiają">Inspektor</button>
-            <p>Podglądy są „żywe” — można w nie klikać. Kliknij „Powiększ”, żeby obejrzeć stronę w pełnym rozmiarze.</p>
+            <select id="wybor-strony" class="lista lista-strony" aria-label="Strona w podglądzie"></select>
+            <div class="zakladki" role="tablist" aria-label="Wersja kolorystyczna w podglądzie">
+                <button type="button" role="tab" data-wersja="jasny" title="Wersja jasna" aria-label="Wersja jasna">☀</button>
+                <button type="button" role="tab" data-wersja="ciemny" title="Wersja ciemna" aria-label="Wersja ciemna">☾</button>
+                <button type="button" role="tab" data-wersja="obie" title="Jasna i ciemna obok siebie — dwa razy więcej stron do wczytania" aria-label="Obie wersje"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>
+            </div>
+            <button type="button" id="inspektor" class="ikona" aria-pressed="false" aria-label="Inspektor" title="Inspektor: kliknij element na podglądzie, a podświetlą się opcje, które go ustawiają"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="9" r="5.5"/><path d="M9 1v4M9 13v4M1 9h4M13 9h4"/></svg></button>
+            <div class="status" id="status" role="status" aria-live="polite"></div>
         </div>
-        <div class="siatka" id="siatka"></div>
+        <div class="obszar-podgladu">
+            <div class="bledy-podgladu" id="bledy-podgladu" role="alert" hidden></div>
+            <div class="siatka" id="siatka"></div>
+        </div>
     </main>
 </div>
 
