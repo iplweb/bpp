@@ -221,7 +221,7 @@ W tym kroku użytkownik weryfikuje i ewentualnie koryguje:
 - **Charakter formalny** -- typ publikacji w systemie BPP (np. artykuł
   w czasopiśmie, książka, rozdział). Jeśli dostępne jest mapowanie CrossRef,
   pole jest wstępnie wypełnione.
-- **Typ KBN** -- klasyfikacja MNiSW.
+- **Typ MNiSW** -- klasyfikacja ministerialna (dawniej „typ KBN”).
 - **Język** -- język publikacji (gdy źródło podaje język ukryty na listach
   wyboru — patrz [Kody języków](ogolna.md#kody-jezykow-crossref)).
 - **Rodzaj rekordu** -- czy jest to wydawnictwo zwarte (książka/rozdział),
