@@ -603,6 +603,16 @@ które muszą przejść nietknięte: ORCID, DOI, ISBN, ISSN, id PBN). Gdy Relay
 się wysypie, zdarzenie i tak idzie (oczyszczone samą warstwą 1) z tagiem
 `bpp_pii_relay=blad` — szukaj go w GlitchTipie po aktualizacji pakietu.
 
+**Sprawdzenie na żywo** (po aktualizacji sentry-sdk, zmianie
+`sentry_config.py` albo GlitchTipa): `python src/manage.py test_sentry`
+(na serwerze `docker compose exec appserver python src/manage.py test_sentry`).
+Polecenie wysyła do środowiska `test` (bez alertów produkcyjnych) zgłoszenie
+„TEST czyszczenia danych osobowych [znacznik]” z fałszywym PESEL-em,
+e-mailem, hasłem, IBAN-em, kartą, IP i tokenami w komunikacie, zmiennych
+ramek, `extra`, breadcrumbs i nagłówkach, i wypisuje te wartości — żadnej
+nie może być w zdarzeniu w GlitchTipie. Ten sam scenariusz z atrapą
+transportu sprawdza w CI `test_polecenie_test_sentry.py`.
+
 #### Błędy z przeglądarki
 
 Front-end zgłasza błędy JavaScriptu do każdego skonfigurowanego backendu:
