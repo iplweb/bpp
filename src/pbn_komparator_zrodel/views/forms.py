@@ -92,13 +92,16 @@ class DyscyplinyFilterForm(_LataOkresuMixin, forms.Form):
 
 
 class PrzebudujForm(forms.Form):
-    """Formularz przebudowy porównania; puste „Minimalny rok” = domyślny."""
-
-    DOMYSLNY_MIN_ROK = 2022
+    """Formularz przebudowy porównania; puste „Minimalny rok” = pierwszy rok
+    wybranego okresu ewaluacji (``domyslny_min_rok``)."""
 
     min_rok = forms.IntegerField(required=False, min_value=2000, max_value=2100)
     clear_existing = forms.BooleanField(required=False)
 
+    def __init__(self, *args, domyslny_min_rok, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.domyslny_min_rok = domyslny_min_rok
+
     def clean_min_rok(self):
         min_rok = self.cleaned_data.get("min_rok")
-        return self.DOMYSLNY_MIN_ROK if min_rok is None else min_rok
+        return self.domyslny_min_rok if min_rok is None else min_rok

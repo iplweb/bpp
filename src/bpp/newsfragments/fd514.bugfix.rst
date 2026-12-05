@@ -17,7 +17,17 @@ komparatorze źródeł i „Problemach PBN” nie przenosi już ręcznie wpisany
 okresu, więc pasek nie wskazuje innego okresu niż dane (pozostałe filtry,
 np. wyszukiwana fraza, zostają). W komparatorze źródeł PBN puste albo
 błędne pole „Minimalny rok” na stronie „Przebuduj” nie kończy się już
-błędem serwera: puste oznacza rok 2022, a błędna wartość daje komunikat.
+błędem serwera, a błędna wartość daje komunikat. „Minimalny rok” jest
+domyślnie pierwszym rokiem okresu wybranego na pasku (dla 2026–2030 — 2026,
+dotąd zawsze 2022); puste pole oznacza ten sam rok. Strona postępu
+przebudowy nie zostaje już na „Inicjalizacja…”, gdy automatyczne
+odświeżanie nie ruszy — przeładowuje się sama i po zakończeniu przechodzi
+do listy. W „Problemach PBN” szczegóły problemu mają panel „Działania”:
+przy pracy z PBN, której nie ma w BPP — „Zaimportuj pracę z PBN do BPP”
+(importer publikacji z wpisanym identyfikatorem PBN), przy autorze, którego
+nie ma w BPP — „Utwórz autora w BPP” (formularz z imieniem, nazwiskiem,
+ORCID i identyfikatorem PBN), a przy każdym problemie — „Otwórz pracę
+w PBN”.
 Na wszystkich stronach z paskiem „Okres ewaluacji” (także liczba N,
 optymalizacja ewaluacji, metryki) przełączenie okresu wraca teraz na pierwszą
 stronę listy i kasuje filtr pojedynczego roku, żeby nie zostawał rok spoza
