@@ -1046,6 +1046,13 @@ class AuthorsConfirmView(ImporterPermissionMixin, View):
                 request, session, error=komunikat_innego_pbn_uid(problemy)
             )
 
+        # FD#517: sesja dodająca autorów do istniejącego rekordu kończy się
+        # tutaj — nie przechodzi do punktacji ani tworzenia rekordu.
+        from ..wzbogacanie import dodawanie_autorow
+
+        if dodawanie_autorow.jest_sesja_wzbogacania(session):
+            return dodawanie_autorow.potwierdz(request, session, _render_authors_step)
+
         session.status = ImportSession.Status.AUTHORS_MATCHED
         session.modified_by = request.user
         session.save()
