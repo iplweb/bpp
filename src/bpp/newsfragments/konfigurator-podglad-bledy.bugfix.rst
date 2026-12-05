@@ -1,1 +1,0 @@
-Konfigurator wyglądu: w trybie ciemnym strzałki przy „szukaj”, „przeglądaj” i „raporty” nie przysuwają się już do napisu; podgląd komputera nie pokazuje czasem menu telefonu; strona „Komunikaty i przyciski” w podglądzie „Anonim” nie wisi na „Buduję podgląd…”; widżet UserWay wczytuje się tylko w pierwszej ramce podglądu zamiast w każdej.

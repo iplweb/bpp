@@ -1,2 +1,0 @@
-Aktualizacja sentry-sdk do 3.x (zgłaszanie błędów do GlitchTipa). Czyszczenie haseł, tokenów i ciasteczek po nazwie pola przeniesione z usuniętego w SDK ``EventScrubber`` do własnej warstwy w ``before_send`` (obejmuje też treść żądań POST); kanał „Sentry Logs” wyłączony, bo omija czyszczenie danych osobowych.
-Nowe polecenie ``manage.py test_sentry`` wysyła do GlitchTipa testowe zgłoszenie z fałszywymi danymi osobowymi (PESEL, e-mail, hasło, IBAN, karta, IP, tokeny), żeby sprawdzić, że dochodzą zamazane.
