@@ -461,6 +461,20 @@ describe("kompilacja SCSS", () => {
         );
     }, 30000);
 
+    test("menu na środku: siatka 1fr | menu | 1fr, pigułka nie przesuwa menu", () => {
+        const css = kompiluj({ ...PEŁNY, menu_polozenie: "srodek" });
+        expect(css).toMatch(
+            /\.top-bar\{display:grid;grid-template-columns:1fr auto 1fr;align-items:center\}/,
+        );
+        expect(css).toMatch(/\.top-bar \.top-bar-left\{grid-column:2;/);
+        expect(css).toMatch(
+            /\.top-bar \.bpp-pigulka-miejsce\{grid-column:3;justify-self:end;margin-left:0\}/,
+        );
+        expect(kompiluj({ ...PEŁNY, menu_polozenie: "lewo" })).not.toContain(
+            "grid-template-columns:1fr auto 1fr",
+        );
+    }, 30000);
+
     test.each(["pelne", "cien"])("styl przycisków %s się kompiluje", (styl) => {
         expect(kompiluj({ ...PEŁNY, przyciski_styl: styl })).toContain(".button");
     }, 30000);

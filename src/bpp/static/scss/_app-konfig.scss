@@ -193,15 +193,29 @@ html.bpp-js-init .top-bar .dropdown.menu > li:has(> a[aria-haspopup]):not(.has-s
 // Położenie menu na komputerze (na telefonie menu i tak jest listą).
 @if $cfg-menu-polozenie == "srodek" {
   @include breakpoint(medium) {
+    // Siatka 1fr | menu | 1fr: menu stoi na środku CAŁEGO paska, a pigułka
+    // trybu kolorów w prawej kolumnie go nie przesuwa. Przy flexie z auto
+    // marginesami wolne miejsce dzieliło się też z pigułką (margin-left:
+    // auto), więc menu wypadało ok. 160–250 px na lewo od środka. Gdy brak
+    // miejsca, prawa kolumna trzyma szerokość pigułki, a menu ustępuje
+    // w lewo — nie nachodzą na siebie.
     .top-bar {
-      justify-content: center;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
     }
 
     .top-bar .top-bar-left {
-      flex: 0 1 auto;
-      // BPP przykleja menu do lewej (margin-right: auto) — tu z obu stron.
-      margin-left: auto;
-      margin-right: auto;
+      grid-column: 2;
+      min-width: 0;
+      margin-left: 0;
+      margin-right: 0;
+    }
+
+    .top-bar .bpp-pigulka-miejsce {
+      grid-column: 3;
+      justify-self: end;
+      margin-left: 0;
     }
 
     .top-bar .top-bar-left > .dropdown.menu {
