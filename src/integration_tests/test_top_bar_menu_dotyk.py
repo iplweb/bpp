@@ -112,11 +112,13 @@ def test_telefon_menu_wielokolumnowe_miesci_sie_i_da_sie_wybrac_pozycje(
 
     # Wszystkie pozycje (obie kolumny) mieszczą się na szerokość ekranu...
     assert _linki_poza_ekranem(podmenu) == []
-    # ...a podmenu nie wychodzi poniżej ekranu (reszta przewija się w nim).
-    dol = podmenu.evaluate("e => e.getBoundingClientRect().bottom")
-    assert dol <= TELEFON["viewport"]["height"]
+    # ...a menu nie wychodzi poniżej ekranu (reszta przewija się w nim).
+    dol = admin_page.locator("#example-menu").evaluate(
+        "e => e.getBoundingClientRect().bottom"
+    )
+    assert dol <= TELEFON["viewport"]["height"] + 1
 
-    # Ostatnia pozycja drugiej kolumny: trzeba do niej przewinąć podmenu.
+    # Ostatnia pozycja drugiej kolumny: trzeba do niej przewinąć menu.
     link = podmenu.locator("ul.column-2 li a").last
     cel = link.get_attribute("href")
     link.tap()
@@ -464,3 +466,69 @@ def test_tablet_ma_podpowiedz_klawisza_w_szybkim_wyszukiwaniu(
     _otworz_strone(admin_page, channels_live_server.url)
 
     assert _podpowiedz_klawisza_widoczna(admin_page)
+
+
+# --- akordeon na telefonie
+
+
+def _prostokat(lokator) -> dict:
+    return lokator.evaluate(
+        """(e) => {
+            const r = e.getBoundingClientRect();
+            return {left: r.left, right: r.right, top: r.top, bottom: r.bottom};
+        }"""
+    )
+
+
+@pytest.mark.browser_context_args(**TELEFON)
+def test_telefon_menu_jest_akordeonem(channels_live_server, admin_page: Page, uczelnia):
+    """Po stuknięciu „Menu” pozycje stoją jedna pod drugą na całą szerokość
+    (wcześniej układały się obok siebie w kratkę), a stuknięcie pozycji
+    rozwija jej podmenu POD nią — kolejne pozycje zjeżdżają w dół, zamiast
+    być przykryte panelem."""
+    _otworz_strone(admin_page, channels_live_server.url)
+
+    pozycje = [
+        _prostokat(li.locator("> a"))
+        for li in admin_page.locator(POZYCJE_MENU).all()
+        if li.locator("> a").is_visible()
+    ]
+    assert len(pozycje) > 3
+    szerokosc = TELEFON["viewport"]["width"]
+    for poprzednia, nastepna in zip(pozycje, pozycje[1:], strict=False):
+        assert nastepna["top"] >= poprzednia["bottom"] - 1
+        assert abs(nastepna["left"] - poprzednia["left"]) <= 1
+    for r in pozycje:
+        assert r["right"] - r["left"] > 0.9 * szerokosc
+        assert r["bottom"] - r["top"] >= 44
+
+    przegladaj = _pozycja(admin_page, "przeglądaj")
+    raporty = _pozycja(admin_page, "raporty")
+    podmenu = _podmenu(przegladaj)
+    raporty_przed = _prostokat(raporty)
+
+    _stuknij(przegladaj)
+    _oczekuj_otwarte(podmenu)
+    rozwiniete = _prostokat(podmenu)
+    assert rozwiniete["top"] >= _prostokat(przegladaj.locator("> a"))["bottom"] - 1
+    # Następna pozycja zjechała pod rozwinięte podmenu.
+    assert _prostokat(raporty)["top"] >= rozwiniete["bottom"] - 1
+    # Pozycje podmenu wygodne do stuknięcia palcem.
+    wysokosci = podmenu.locator("a").evaluate_all(
+        "(a) => a.map((e) => e.getBoundingClientRect().height)"
+    )
+    assert wysokosci and min(wysokosci) >= 44, wysokosci
+
+    # Ponowne stuknięcie zwija; reszta wraca na miejsce.
+    _stuknij(przegladaj)
+    _oczekuj_zamkniete(podmenu)
+    assert abs(_prostokat(raporty)["top"] - raporty_przed["top"]) <= 1
+
+    # Blok wielokolumnowy też rozwija się pod swoją pozycją.
+    ewaluacja = _pozycja(admin_page, "ewaluacja")
+    _stuknij(ewaluacja)
+    blok = _podmenu(ewaluacja)
+    _oczekuj_otwarte(blok)
+    assert _prostokat(blok)["top"] >= _prostokat(ewaluacja.locator("> a"))["bottom"] - 1
+    _stuknij(ewaluacja)
+    _oczekuj_zamkniete(blok)

@@ -461,50 +461,136 @@ body .uwy.userway_p1 .userway_buttons_wrapper {
         }
     }
 
-    // FD#626, telefon: blok wielokolumnowy na całą szerokość paska, kolumny
-    // jedna pod drugą. Wcześniej był przypięty do swojej pozycji (np. do
-    // „ewaluacja” w połowie wiersza) i wystawał poza ekran — druga kolumna
-    // była ucięta. Pozycja przestaje być punktem odniesienia (static), więc
-    // blok układa się względem całej listy; `top: auto` zostawia go tuż pod
-    // stukniętą pozycją. `!important`, bo stronę otwarcia ustawia też skrypt
-    // (style w atrybucie) i klasa `opens-left`.
-    @media screen and (max-width: 639px) {
-        .dropdown.menu > li.has-submenu {
-            position: static;
-        }
-
-        .dropdown.menu > li.has-submenu > .menu-columns-wrapper[data-submenu] {
-            display: block !important;
-            top: auto;
-            left: 0 !important;
-            right: 0 !important;
-            width: auto;
-            max-width: none;
-        }
-
-        // To samo dla zwykłych (jednokolumnowych) podmenu: na telefonie
-        // KAŻDE podmenu ma całą szerokość paska — inaczej część otwierała
-        // się wąsko pod swoją pozycją, a część szeroko, i wyglądało to
-        // jak błąd.
-        .dropdown.menu > li.is-dropdown-submenu-parent {
-            position: static;
-        }
-
-        .dropdown.menu > li.is-dropdown-submenu-parent > ul.menu {
-            top: auto;
-            left: 0 !important;
-            right: 0 !important;
-            width: auto;
-            min-width: 0;
-            max-width: none;
-        }
-    }
-
     // Telefon poziomo i tablet pionowo: blok wielokolumnowy nigdy nie jest
     // szerszy niż okno (stronę i przesunięcie dobiera top-bar-menu.js).
     @media screen and (min-width: 640px) {
         .dropdown.menu > li.has-submenu > .menu-columns-wrapper[data-submenu] {
             max-width: calc(100vw - 16px);
+        }
+    }
+}
+
+// Telefon (do 639 px): menu jako dwustopniowy akordeon. Stuknięcie ikony
+// „Menu” pokazuje pozycje jedna pod drugą na całą szerokość, stuknięcie
+// pozycji rozwija jej podmenu POD nią (reszta zjeżdża w dół), ponowne —
+// zwija. Wcześniej pozycje układały się obok siebie w kratkę, a podmenu
+// otwierało się jako panel nad treścią strony.
+//
+// Na komputerze i tablecie (medium+) nic się nie zmienia — dalej działa
+// Foundation DropdownMenu z regułami wyżej. Otwarciem steruje na telefonie
+// ta sama klasa `is-active` (Foundation dla zwykłych podmenu,
+// top-bar-menu.js dla wielokolumnowych); tu zmienia się tylko układ.
+//
+// Selektory od `#example-menu`, a ukrywanie z `!important`: reguły wyżej
+// pokazują podmenu z `!important` (display, także przez :hover), a skrypt
+// myszy wpisuje widoczność w atrybut style.
+// Pilnuje tego test src/integration_tests/test_top_bar_menu_dotyk.py.
+@media screen and (max-width: 639px) {
+    #example-menu {
+        // Pasek jest przyklejony do góry (sticky), więc rozwinięte menu
+        // wyższe niż ekran przewija się w środku — inaczej dolnych pozycji
+        // nie dałoby się dosięgnąć. --bpp-menu-gora (dolna krawędź paska
+        // z ikoną menu) ustawia top-bar-menu.js.
+        max-height: calc(100vh - var(--bpp-menu-gora, 3.5rem));
+        max-height: calc(100dvh - var(--bpp-menu-gora, 3.5rem));
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+
+        .top-bar-left > .dropdown.menu {
+            flex-direction: column;
+            flex-wrap: nowrap;
+            align-items: stretch;
+        }
+
+        .dropdown.menu > li {
+            width: 100%;
+            position: relative;
+        }
+
+        // Pozycje pierwszego poziomu: cały wiersz do stuknięcia, strzałka
+        // przy prawej krawędzi.
+        .dropdown.menu > li > a {
+            position: relative;
+            display: flex;
+            align-items: center;
+            min-height: 48px;
+            padding-right: 2.5rem;
+        }
+
+        .dropdown.menu > li.is-dropdown-submenu-parent > a::after,
+        .dropdown.menu > li.has-submenu > a::after,
+        &:is(html.bpp-js-init *) .dropdown.menu > li:has(> a[aria-haspopup]) > a::after {
+            position: absolute;
+            top: 50%;
+            right: 1rem;
+            left: auto;
+            margin: -3px 0 0;
+            border-bottom-width: 0;
+            transition: transform 0.2s ease;
+        }
+
+        // Strzałka: w dół = zwinięte, w górę = rozwinięte.
+        .dropdown.menu > li.is-dropdown-submenu-parent.is-active > a::after,
+        .dropdown.menu > li.has-submenu.is-active > a::after {
+            transform: rotate(180deg);
+        }
+
+        .dropdown.menu > li > ul.menu,
+        .dropdown.menu > li > .menu.vertical,
+        .dropdown.menu > li > .menu-columns-wrapper {
+            display: none !important;
+            position: static !important;
+            top: auto;
+            left: auto !important;
+            right: auto !important;
+            width: auto;
+            min-width: 0;
+            max-width: none;
+            max-height: none !important;
+            margin: 0 0.5rem 0.5rem;
+            // Bez przewijania w środku podmenu (FD#626, `(hover: none)`
+            // wyżej) — przewija się całe menu; `hidden` przycina tło pozycji
+            // do zaokrąglonych rogów.
+            overflow: hidden !important;
+            opacity: 1 !important;
+            visibility: visible !important;
+            transform: none !important;
+            transition: none;
+            box-shadow: none;
+        }
+
+        .dropdown.menu > li.is-active > ul.menu,
+        .dropdown.menu > li.is-active > .menu.vertical,
+        .dropdown.menu > li.is-active > .menu-columns-wrapper {
+            display: block !important;
+            pointer-events: auto;
+        }
+
+        // Kolumny bloku wielokolumnowego jedna pod drugą, w jednej karcie:
+        // bez własnych ramek (podwójna linia między kolumnami), oddzielone
+        // cienką kreską jak `<hr>` w podmenu.
+        .menu-columns-wrapper ul.menu.vertical {
+            min-width: 0;
+            width: 100%;
+            padding: 10px 0;
+            border: none;
+            border-radius: 0;
+            box-shadow: none;
+        }
+
+        .menu-columns-wrapper ul.menu.vertical:has(li) ~ ul.menu.vertical:has(li) {
+            border-top: 1px solid rgba(0, 0, 0, 0.08);
+        }
+
+        // Pozycje podmenu wygodne do stuknięcia (min. 44 px), ale bez
+        // ogromnych odstępów z wersji na komputer.
+        .dropdown.menu .menu.vertical li a {
+            display: flex;
+            align-items: center;
+            min-height: 44px;
+            padding: 8px 16px;
+            line-height: 1.3;
         }
     }
 }
