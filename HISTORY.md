@@ -2,6 +2,13 @@
 
 <!-- towncrier release notes start -->
 
+## bpp 202612.1412 (2026-12-05)
+
+### Usprawnienie
+
+- Metryki jednostek: jednostka, która ma podjednostki (np. wydział z katedrami i zakładami), ma na liście drugi wiersz „z podjednostkami” — zestawienie PDF i podgląd obejmują wtedy osoby z całej jednostki i wszystkich jej podjednostek, z tabelą „Jednostki składowe”. Działa także na uczelniach bez ustawienia „Używaj wydziałów”, więc wydział dostaje swoje metryki obok instytutów (FD#699). ([#fd699](https://github.com/iplweb/bpp/issues/fd699))
+
+
 ## bpp 202611.1411 (2026-12-05)
 
 ### Naprawione
