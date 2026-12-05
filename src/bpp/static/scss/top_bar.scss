@@ -32,6 +32,51 @@ nav.sticky-header {
     padding-right: $padding-x - $shift;
 }
 
+// Wygląd rozwijanego podmenu paska (panel + pozycje). Wspólny z innymi
+// menu rozwijanymi na stronie (np. „Udostępnij”, _udostepnij.scss), żeby
+// wyglądały tak samo. Selektory tych menu dopisane są też obok podmenu
+// paska w _app-konfig.scss (motywy) i w trybie ciemnym.
+@mixin podmenu-panel {
+    background: #ffffff;  // Solid white background for better contrast
+    padding: 10px 0;  // Vertical padding for the menu
+    border: 1px solid rgba(0, 0, 0, 0.1);  // Subtle border
+    border-radius: 12px;  // More rounded corners
+}
+
+// Cień podmenu (w pasku nadawany na `> li > ul.menu`, nie przez mixin —
+// zagnieżdżone listy w menu wielokolumnowym nie mają cienia).
+$podmenu-cien: 0 4px 12px rgba(0, 0, 0, 0.15);
+
+@mixin podmenu-pozycja {
+    padding: 14px 24px;  // Much more padding for better click targets
+    color: #2c3e50;  // Dark text for excellent contrast
+    font-size: 0.95rem;  // Larger font size
+    font-weight: 400;  // Normal weight but still readable
+    line-height: 1.6;  // Better line spacing
+    transition: background-color 0.2s ease, color 0.2s ease,
+                padding-left 0.2s ease, padding-right 0.2s ease;
+
+    // Icons in menu items
+    i {
+        margin-right: 8px;
+        width: 16px;
+        display: inline-block;
+    }
+}
+
+// Duża ikona fi-* przed pozycją podmenu (lista ikon w „Menu icon styling”).
+@mixin podmenu-ikona {
+    font-size: 1.6rem;
+    margin-right: 0.8rem;
+}
+
+// Pozycja wskazana myszą (w menu „Udostępnij” także fokus z klawiatury).
+@mixin podmenu-pozycja-wskazana {
+    background-color: rgba($primary-color, 0.08);  // Lighter hover background
+    color: $primary-color;
+    @include menu-hover-indent(24px);
+}
+
 // FD#626: `:hover` otwiera podmenu tylko tam, gdzie da się najechać kursorem.
 // Na telefonie „najechanie” po stuknięciu zostaje na elemencie do następnego
 // stuknięcia w coś klikalnego (na iOS — nieraz długo), więc podmenu nie dało
@@ -114,7 +159,7 @@ body .uwy.userway_p1 .userway_buttons_wrapper {
                 transition: max-height 0.15s ease-out,
                            opacity 0.12s ease-out,
                            transform 0.12s ease-out;
-                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+                box-shadow: $podmenu-cien;
                 border-radius: 12px;  // More rounded corners
                 overflow: hidden;
                 display: block !important;
@@ -202,33 +247,15 @@ body .uwy.userway_p1 .userway_buttons_wrapper {
         // Dropdown submenus - bigger with more padding
         .menu.vertical,
         ul.menu.vertical {
-            background: #ffffff;  // Solid white background for better contrast
+            @include podmenu-panel;
             min-width: 280px;  // Wider dropdowns for better readability
-            padding: 10px 0;  // Vertical padding for the menu
-            border: 1px solid rgba(0, 0, 0, 0.1);  // Subtle border
-            border-radius: 12px;  // More rounded corners
             display: block !important;  // Ensure display is block
 
             li a {
-                padding: 14px 24px;  // Much more padding for better click targets
-                color: #2c3e50;  // Dark text for excellent contrast
-                font-size: 0.95rem;  // Larger font size
-                font-weight: 400;  // Normal weight but still readable
-                line-height: 1.6;  // Better line spacing
-                transition: background-color 0.2s ease, color 0.2s ease,
-                            padding-left 0.2s ease, padding-right 0.2s ease;
+                @include podmenu-pozycja;
 
                 &:hover {
-                    background-color: rgba($primary-color, 0.08);  // Lighter hover background
-                    color: $primary-color;
-                    @include menu-hover-indent(24px);
-                }
-
-                // Icons in menu items
-                i {
-                    margin-right: 8px;
-                    width: 16px;
-                    display: inline-block;
+                    @include podmenu-pozycja-wskazana;
                 }
             }
 
@@ -779,8 +806,7 @@ body .uwy.userway_p1 .userway_buttons_wrapper {
     .menu.vertical .fi-x-circle,
     // Raporty z DefinicjaRaportu: ikona wybierana w adminie, dowolna z fontu.
     .menu.vertical .ikona-raportu {
-        font-size: 1.6rem;
-        margin-right: 0.8rem;
+        @include podmenu-ikona;
     }
 }
 
