@@ -1,0 +1,1 @@
+Aktualizacja sentry-sdk do 3.x (zgłaszanie błędów do GlitchTipa). Czyszczenie haseł, tokenów i ciasteczek po nazwie pola przeniesione z usuniętego w SDK ``EventScrubber`` do własnej warstwy w ``before_send`` (obejmuje też treść żądań POST); kanał „Sentry Logs” wyłączony, bo omija czyszczenie danych osobowych.
