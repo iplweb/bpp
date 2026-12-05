@@ -497,6 +497,12 @@ body .uwy.userway_p1 .userway_buttons_wrapper {
         overscroll-behavior: contain;
         -webkit-overflow-scrolling: touch;
 
+        // Rozwijanie i zwijanie całego menu (top-bar-menu-animacja.js):
+        // bez paska przewijania w trakcie zmiany wysokości.
+        &.bpp-animacja {
+            overflow: hidden;
+        }
+
         .top-bar-left > .dropdown.menu {
             flex-direction: column;
             flex-wrap: nowrap;
@@ -527,7 +533,12 @@ body .uwy.userway_p1 .userway_buttons_wrapper {
             left: auto;
             margin: -3px 0 0;
             border-bottom-width: 0;
-            transition: transform 0.2s ease;
+            // Obraca się razem z rozwijaniem podmenu (top-bar-menu-animacja.js).
+            transition: transform 0.25s ease-out;
+
+            @media (prefers-reduced-motion: reduce) {
+                transition: none;
+            }
         }
 
         // Strzałka: w dół = zwinięte, w górę = rozwinięte.
@@ -565,6 +576,15 @@ body .uwy.userway_p1 .userway_buttons_wrapper {
         .dropdown.menu > li.is-active > .menu-columns-wrapper {
             display: block !important;
             pointer-events: auto;
+        }
+
+        // Zwijane podmenu zostaje widoczne do końca animacji
+        // (top-bar-menu-animacja.js), ale nie da się już w nie stuknąć.
+        .dropdown.menu > li.bpp-zwijanie > ul.menu,
+        .dropdown.menu > li.bpp-zwijanie > .menu.vertical,
+        .dropdown.menu > li.bpp-zwijanie > .menu-columns-wrapper {
+            display: block !important;
+            pointer-events: none;
         }
 
         // Kolumny bloku wielokolumnowego jedna pod drugą, w jednej karcie:

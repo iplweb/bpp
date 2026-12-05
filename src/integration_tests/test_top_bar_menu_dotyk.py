@@ -20,6 +20,8 @@ Safari na iPhonie — te testy pilnują logiki skryptu i układu, a nie
 zachowania konkretnej przeglądarki.
 """
 
+import re
+
 import pytest
 from playwright.sync_api import Page, expect
 
@@ -58,6 +60,20 @@ def _otworz_strone(page: Page, url: str) -> None:
     if ikona.is_visible():
         ikona.tap()
     page.locator("#example-menu").wait_for(state="visible")
+    _czekaj_na_koniec_animacji(page)
+
+
+# Animacje menu na telefonie (top-bar-menu-animacja.js i przejścia CSS
+# w menu) — dopiero po nich wymiary i położenie pozycji są ostateczne.
+ANIMACJE_MENU = """() => document.getAnimations().filter((a) => {
+    const cel = a.effect && a.effect.target;
+    return cel && cel.closest && cel.closest('#example-menu')
+        && a.playState === 'running';
+})"""
+
+
+def _czekaj_na_koniec_animacji(page: Page) -> None:
+    page.wait_for_function(f"() => ({ANIMACJE_MENU})().length === 0")
 
 
 def _pozycja(page: Page, nazwa: str):
@@ -77,10 +93,12 @@ def _podmenu(pozycja):
 def _oczekuj_otwarte(podmenu) -> None:
     expect(podmenu).to_be_visible()
     expect(podmenu).to_have_css("opacity", "1")
+    _czekaj_na_koniec_animacji(podmenu.page)
 
 
 def _oczekuj_zamkniete(podmenu) -> None:
     expect(podmenu).to_be_hidden()
+    _czekaj_na_koniec_animacji(podmenu.page)
 
 
 def _linki_poza_ekranem(podmenu) -> list[str]:
@@ -532,3 +550,67 @@ def test_telefon_menu_jest_akordeonem(channels_live_server, admin_page: Page, uc
     assert _prostokat(blok)["top"] >= _prostokat(ewaluacja.locator("> a"))["bottom"] - 1
     _stuknij(ewaluacja)
     _oczekuj_zamkniete(blok)
+
+
+def _animacje_podmenu(podmenu) -> int:
+    return podmenu.evaluate("(e) => e.getAnimations().length")
+
+
+@pytest.mark.browser_context_args(**TELEFON)
+def test_telefon_akordeon_rozwija_i_zwija_sie_z_animacja(
+    channels_live_server, admin_page: Page, uczelnia
+):
+    """Rozwijanie i zwijanie podmenu oraz całego menu jest animowane —
+    wysokość zmienia się płynnie, a zwijane podmenu znika dopiero po
+    animacji (nie dostaje od razu ``display: none``)."""
+    _otworz_strone(admin_page, channels_live_server.url)
+    # Animacje 10× wolniej — sprawdzenia „w trakcie” nie zależą od tego,
+    # jak szybko odpowiada obciążona maszyna.
+    cdp = admin_page.context.new_cdp_session(admin_page)
+    cdp.send("Animation.enable")
+    cdp.send("Animation.setPlaybackRate", {"playbackRate": 0.1})
+    przegladaj = _pozycja(admin_page, "przeglądaj")
+    podmenu = _podmenu(przegladaj)
+
+    _stuknij(przegladaj)
+    assert _animacje_podmenu(podmenu) > 0
+    _oczekuj_otwarte(podmenu)
+    pelna = _prostokat(podmenu)["bottom"] - _prostokat(podmenu)["top"]
+
+    # Zwijanie: zaraz po stuknięciu podmenu jest jeszcze widoczne
+    # i niższe niż rozwinięte, a po animacji znika.
+    _stuknij(przegladaj)
+    assert _animacje_podmenu(podmenu) > 0
+    expect(przegladaj).to_have_class(re.compile(r"\bbpp-zwijanie\b"))
+    admin_page.wait_for_timeout(500)  # ok. 1/5 animacji przy 10× wolniej
+    assert podmenu.evaluate("(e) => getComputedStyle(e).display") == "block"
+    assert 0 < _prostokat(podmenu)["bottom"] - _prostokat(podmenu)["top"] < pelna
+    _oczekuj_zamkniete(podmenu)
+    expect(przegladaj).not_to_have_class(re.compile(r"\bbpp-zwijanie\b"))
+
+    # Całe menu: zamknięcie ikoną też jest animowane.
+    menu = admin_page.locator("#example-menu")
+    admin_page.locator(".title-bar .menu-icon").tap()
+    assert menu.evaluate("(e) => e.getAnimations().length") > 0
+    expect(menu).to_be_hidden()
+    expect(admin_page.locator(".title-bar .menu-icon")).to_have_attribute(
+        "aria-expanded", "false"
+    )
+
+
+@pytest.mark.browser_context_args(**TELEFON, reduced_motion="reduce")
+def test_telefon_akordeon_bez_animacji_przy_ograniczonym_ruchu(
+    channels_live_server, admin_page: Page, uczelnia
+):
+    """``prefers-reduced-motion: reduce``: podmenu rozwija się i zwija od
+    razu, bez animacji."""
+    _otworz_strone(admin_page, channels_live_server.url)
+    przegladaj = _pozycja(admin_page, "przeglądaj")
+    podmenu = _podmenu(przegladaj)
+
+    _stuknij(przegladaj)
+    assert _animacje_podmenu(podmenu) == 0
+    _oczekuj_otwarte(podmenu)
+
+    _stuknij(przegladaj)
+    assert podmenu.evaluate("(e) => getComputedStyle(e).display") == "none"
