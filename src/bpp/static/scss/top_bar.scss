@@ -603,6 +603,54 @@ body .uwy.userway_p1 .userway_buttons_wrapper {
             border-top: 1px solid rgba(0, 0, 0, 0.08);
         }
 
+        // Wybrana pozycja prowadząca do strony (top-bar-menu.js): menu
+        // zostaje otwarte, pozycja jest podświetlona, a na jej dole biegnie
+        // pasek postępu aż do przejścia na nową stronę. Kolor z motywu
+        // ($primary-color), jak pasek postępu szybkiego wyszukiwania.
+        // Tło na <li> i pasek w ::after, bo linki w menu mają
+        // `background: none !important`.
+        .dropdown.menu li.bpp-wybrane {
+            position: relative;
+            background-color: rgba($primary-color, 0.16);
+            box-shadow: inset 4px 0 0 $primary-color;
+
+            > a,
+            > a:hover,
+            > a:focus {
+                color: $primary-color;
+                font-weight: bold;
+            }
+
+            &::after {
+                content: "";
+                position: absolute;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                height: 3px;
+                pointer-events: none;
+                background-image: linear-gradient(
+                    90deg,
+                    transparent,
+                    $primary-color,
+                    transparent
+                );
+                background-size: 40% 100%;
+                background-repeat: no-repeat;
+                background-position: -70% 0;
+                animation: wybranaPozycjaPostep 1s linear infinite;
+            }
+
+            // Bez ruchu: pasek stoi, na całą szerokość.
+            @media (prefers-reduced-motion: reduce) {
+                &::after {
+                    animation: none;
+                    background-image: none;
+                    background-color: $primary-color;
+                }
+            }
+        }
+
         // Pozycje podmenu wygodne do stuknięcia (min. 44 px), ale bez
         // ogromnych odstępów z wersji na komputer.
         .dropdown.menu .menu.vertical li a {
@@ -915,6 +963,15 @@ html.global-search-scrollbar-gutter {
         background-repeat: no-repeat;
         background-position: -70% 100%;
         animation: globalSearchProgress 1s linear infinite;
+    }
+}
+
+@keyframes wybranaPozycjaPostep {
+    from {
+        background-position: -70% 0;
+    }
+    to {
+        background-position: 170% 0;
     }
 }
 

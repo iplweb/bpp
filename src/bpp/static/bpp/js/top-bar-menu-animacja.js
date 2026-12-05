@@ -40,7 +40,12 @@
   ];
 
   function animowac() {
-    return AKORDEON.matches && !MNIEJ_RUCHU.matches;
+    return (
+      AKORDEON.matches &&
+      !MNIEJ_RUCHU.matches &&
+      // Zamykanie menu po powrocie „Wstecz” (top-bar-menu.js) — bez animacji.
+      !document.documentElement.classList.contains("bpp-menu-bez-animacji")
+    );
   }
 
   function podmenu(li) {

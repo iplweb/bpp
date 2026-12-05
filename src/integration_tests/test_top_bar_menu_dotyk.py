@@ -20,6 +20,7 @@ Safari na iPhonie — te testy pilnują logiki skryptu i układu, a nie
 zachowania konkretnej przeglądarki.
 """
 
+import json
 import re
 
 import pytest
@@ -614,3 +615,116 @@ def test_telefon_akordeon_bez_animacji_przy_ograniczonym_ruchu(
 
     _stuknij(przegladaj)
     assert podmenu.evaluate("(e) => getComputedStyle(e).display") == "none"
+
+
+# --- wybór pozycji prowadzącej do strony (telefon)
+
+# Zapisuje w sessionStorage stan menu z chwili opuszczania strony (pagehide):
+# czy menu i podmenu były jeszcze otwarte, a wybrana pozycja podświetlona.
+ZAPISZ_STAN_PRZY_WYJSCIU = """(href) => {
+    const a = document.querySelector(`#example-menu a[href="${href}"]`);
+    window.addEventListener('pagehide', () => {
+        const li = a.closest('li');
+        sessionStorage.setItem('stan-menu', JSON.stringify({
+            menu: getComputedStyle(document.getElementById('example-menu')).display,
+            podmenu: getComputedStyle(a.closest('ul')).display,
+            wybrane: li.classList.contains('bpp-wybrane'),
+            busy: a.getAttribute('aria-busy'),
+            pasek: getComputedStyle(li, '::after').content,
+        }));
+    });
+}"""
+
+
+def _przejdz_pozycja_i_odczytaj_stan(page: Page, link, przytrzymaj_ms=800) -> dict:
+    """Stuknij link w menu; odpowiedź serwera wstrzymaj na chwilę (wolna
+    strona) i zwróć stan menu z chwili opuszczania strony."""
+    cel = link.get_attribute("href")
+    # Strona główna pobiera kafle z wyprzedzeniem (speculationrules) — takie
+    # żądanie omija przechwytywanie, a przejście nie czekałoby na serwer.
+    page.evaluate(
+        "document.querySelectorAll('script[type=speculationrules]')"
+        ".forEach((s) => s.remove())"
+    )
+    page.evaluate(ZAPISZ_STAN_PRZY_WYJSCIU, cel)
+    wstrzymane = []
+    page.route(lambda url: url.endswith(cel), lambda route: wstrzymane.append(route))
+    if page.viewport_size["width"] < 640:
+        link.tap(no_wait_after=True)
+    else:
+        link.click(no_wait_after=True)
+    page.wait_for_timeout(przytrzymaj_ms)
+    assert wstrzymane, "przejście nie dotarło do serwera"
+    wstrzymane[0].continue_()
+    page.unroute_all()
+    page.wait_for_url(f"**{cel}")
+    return json.loads(page.evaluate("sessionStorage.getItem('stan-menu')"))
+
+
+@pytest.mark.browser_context_args(**TELEFON)
+def test_telefon_wybrana_pozycja_podswietlona_az_do_przejscia(
+    channels_live_server, admin_page: Page, uczelnia
+):
+    """Po stuknięciu pozycji prowadzącej do strony menu się nie zamyka:
+    wybrana pozycja jest podświetlona z paskiem postępu aż do opuszczenia
+    strony (wcześniej Foundation od razu zwijało podmenu)."""
+    _otworz_strone(admin_page, channels_live_server.url)
+    przegladaj = _pozycja(admin_page, "przeglądaj")
+    _stuknij(przegladaj)
+    _oczekuj_otwarte(_podmenu(przegladaj))
+
+    link = _podmenu(przegladaj).locator("a", has_text="autorzy")
+    stan = _przejdz_pozycja_i_odczytaj_stan(admin_page, link)
+    assert stan == {
+        "menu": "flex",
+        "podmenu": "block",
+        "wybrane": True,
+        "busy": "true",
+        "pasek": '""',
+    }
+
+
+@pytest.mark.browser_context_args(**TELEFON)
+def test_telefon_powrot_wstecz_zdejmuje_wybor_i_zamyka_menu(
+    channels_live_server, admin_page: Page, uczelnia
+):
+    """Strona przywrócona z pamięci przeglądarki (bfcache, przycisk
+    „Wstecz”) wraca bez podświetlonej pozycji i z zamkniętym menu."""
+    _otworz_strone(admin_page, channels_live_server.url)
+    przegladaj = _pozycja(admin_page, "przeglądaj")
+    _stuknij(przegladaj)
+    _oczekuj_otwarte(_podmenu(przegladaj))
+    link = _podmenu(przegladaj).locator("a", has_text="autorzy")
+    link.evaluate(
+        "(a) => { a.closest('li').classList.add('bpp-wybrane');"
+        " a.setAttribute('aria-busy', 'true'); }"
+    )
+
+    admin_page.evaluate(
+        "window.dispatchEvent(new PageTransitionEvent('pageshow', {persisted: true}))"
+    )
+
+    expect(admin_page.locator("#example-menu .bpp-wybrane")).to_have_count(0)
+    expect(link).not_to_have_attribute("aria-busy", "true")
+    expect(admin_page.locator("#example-menu")).to_be_hidden()
+    expect(_podmenu(przegladaj)).to_be_hidden()
+    expect(admin_page.locator(".title-bar .menu-icon")).to_have_attribute(
+        "aria-expanded", "false"
+    )
+
+
+def test_komputer_wybrana_pozycja_bez_podswietlenia(
+    channels_live_server, admin_page: Page, uczelnia
+):
+    """Na komputerze kliknięcie pozycji nie podświetla jej — ładowanie
+    pokazuje sama przeglądarka."""
+    admin_page.set_viewport_size({"width": 1280, "height": 800})
+    _otworz_strone(admin_page, channels_live_server.url)
+    przegladaj = _pozycja(admin_page, "przeglądaj")
+    przegladaj.locator("> a").hover()
+    _oczekuj_otwarte(_podmenu(przegladaj))
+
+    link = _podmenu(przegladaj).locator("a", has_text="autorzy")
+    stan = _przejdz_pozycja_i_odczytaj_stan(admin_page, link)
+    assert stan["wybrane"] is False
+    assert stan["busy"] is None

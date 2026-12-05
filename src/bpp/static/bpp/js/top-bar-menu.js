@@ -406,6 +406,96 @@
       { capture: true, passive: true },
     );
 
+    // --- Akordeon: wybór pozycji prowadzącej do strony ------------------
+    // Na telefonie po stuknięciu linku menu zostaje otwarte, a wybrana
+    // pozycja podświetla się z paskiem postępu (top_bar.scss,
+    // `.bpp-wybrane`) aż do opuszczenia strony — widać, co się wybrało
+    // i że coś się dzieje. Nawigacja rusza od razu, bez opóźniania.
+    // Foundation domyślnie zamyka podmenu po kliknięciu pozycji-liścia
+    // (closeOnClickInside) — dla takich kliknięć zatrzymujemy zdarzenie,
+    // zanim do niego dotrze. Na komputerze (medium+) nic się nie zmienia.
+    var calyPasek = document.getElementById("example-menu");
+
+    function linkDoStrony(a, e) {
+      if (
+        !a ||
+        e.defaultPrevented ||
+        e.button !== 0 ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.shiftKey ||
+        e.altKey
+      ) {
+        return false;
+      }
+      var href = a.getAttribute("href");
+      return !(
+        !href ||
+        href.charAt(0) === "#" ||
+        /^javascript:/i.test(href) ||
+        a.hasAttribute("target") ||
+        a.hasAttribute("download") ||
+        a.hasAttribute("data-action") ||
+        a.hasAttribute("aria-haspopup") ||
+        a.hasAttribute("data-toggle")
+      );
+    }
+
+    function zdejmijWybor() {
+      calyPasek.querySelectorAll(".bpp-wybrane").forEach(function (li) {
+        li.classList.remove("bpp-wybrane");
+        var a = li.querySelector(":scope > a");
+        if (a) {
+          a.removeAttribute("aria-busy");
+        }
+      });
+    }
+
+    if (calyPasek) {
+      calyPasek.addEventListener(
+        "click",
+        function (e) {
+          if (!trybAkordeonu() || !e.target.closest) {
+            return;
+          }
+          var a = e.target.closest(".dropdown.menu a");
+          if (!linkDoStrony(a, e)) {
+            return;
+          }
+          e.stopPropagation();
+          zdejmijWybor();
+          a.closest("li").classList.add("bpp-wybrane");
+          a.setAttribute("aria-busy", "true");
+        },
+        true,
+      );
+
+      // Powrót przyciskiem „Wstecz” z pamięci podręcznej przeglądarki
+      // (bfcache): strona wraca w stanie sprzed przejścia — zdejmij wybór
+      // i zamknij menu, bez animacji (top-bar-menu-animacja.js).
+      window.addEventListener("pageshow", function (e) {
+        if (!e.persisted) {
+          return;
+        }
+        var html = document.documentElement;
+        html.classList.add("bpp-menu-bez-animacji");
+        zdejmijWybor();
+        zamknijWielokolumnowe(null);
+        zamknijZwykle();
+        if (trybAkordeonu()) {
+          calyPasek.style.display = "none";
+          document
+            .querySelectorAll("[data-responsive-toggle] .bpp-ikona-menu")
+            .forEach(function (b) {
+              b.setAttribute("aria-expanded", "false");
+            });
+        }
+        setTimeout(function () {
+          html.classList.remove("bpp-menu-bez-animacji");
+        }, 0);
+      });
+    }
+
     // Akordeon: najechanie myszą (wąskie okno na komputerze) nie rozwija
     // pozycji. Foundation nasłuchuje najechania przez mouseover/mouseout
     // (tak jQuery realizuje mouseenter/mouseleave).
