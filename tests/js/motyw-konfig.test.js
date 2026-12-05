@@ -124,6 +124,50 @@ describe("czcionki", () => {
         expect(M.waliduj(ok)).toEqual([]);
         expect(M.wylicz(ok).czcionkiWebUrl).toContain("red-hat-display");
     });
+
+    test.each([
+        ["Fira Code", true],
+        ["  jetbrains   MONO ", true],
+        ["Source Code Pro", true],
+        ["Courier Prime", true],
+        ["Inconsolata", true],
+        ["VT323", true],
+        ["Fira Sans", false],
+        ["Encode Sans", false],
+        ["Monoton", false],
+        ["Lexend", false],
+        ["Atkinson Hyperlegible Next", false],
+    ])("czcionka o stałej szerokości: %s → %s", (nazwa, wynik) => {
+        expect(M.czyCzcionkaStalejSzerokosci(nazwa)).toBe(wynik);
+    });
+
+    test("nowej czcionki o stałej szerokości nie wolno wybrać", () => {
+        const k = { ...PEŁNY, czcionka: M.WLASNA, czcionka_wlasna: "Fira Code" };
+        const bledy = M.waliduj(k);
+        expect(bledy.map((b) => b.pole)).toEqual(["czcionka_wlasna"]);
+        expect(bledy[0].komunikat).toContain("stałej szerokości");
+        // Także jako czcionka nagłówków.
+        const nagl = { ...PEŁNY, czcionka_naglowkow: M.WLASNA, czcionka_wlasna: "Roboto Mono" };
+        expect(M.waliduj(nagl).map((b) => b.pole)).toEqual(["czcionka_wlasna"]);
+    });
+
+    test("motyw, który już ma taką czcionkę, ją zachowuje", () => {
+        const k = { ...PEŁNY, czcionka: M.WLASNA, czcionka_wlasna: "Fira Code" };
+        expect(M.waliduj(k, { dozwolonaCzcionkaStala: "fira  code" })).toEqual([]);
+        // …ale nie może jej zamienić na inną o stałej szerokości.
+        const inna = { ...k, czcionka_wlasna: "JetBrains Mono" };
+        expect(M.waliduj(inna, { dozwolonaCzcionkaStala: "Fira Code" })).not.toEqual([]);
+        // Przebudowa zatwierdzonych motywów (kompilator bez „Zastosuj”).
+        expect(M.waliduj(inna, { bezSprawdzaniaCzcionkiStalej: true })).toEqual([]);
+    });
+
+    test("czcionki o zwiększonej czytelności są na liście i oznaczone", () => {
+        for (const nazwa of ["Atkinson Hyperlegible Next", "Lexend", "Andika", "Inclusive Sans"]) {
+            const c = M.CZCIONKI["web:" + nazwa];
+            expect(c.czytelna).toBe(true);
+            expect(M.waliduj({ ...PEŁNY, czcionka: "web:" + nazwa })).toEqual([]);
+        }
+    });
 });
 
 describe("UserWay i obrazek tła", () => {

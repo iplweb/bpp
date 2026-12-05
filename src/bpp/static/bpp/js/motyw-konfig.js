@@ -67,15 +67,21 @@
         },
     };
 
+    // Trzeci element: zaprojektowana z myślą o czytelności (słabowidzący,
+    // dysleksja) — w etykiecie na liście.
     var CZCIONKI_WEB = [
+        ["Andika", "bezszeryfowa", true],
         ["Archivo", "bezszeryfowa"],
+        ["Atkinson Hyperlegible Next", "bezszeryfowa", true],
         ["Barlow", "bezszeryfowa"],
         ["Cabin", "bezszeryfowa"],
         ["DM Sans", "bezszeryfowa"],
         ["Exo 2", "bezszeryfowa"],
         ["Fira Sans", "bezszeryfowa"],
         ["IBM Plex Sans", "bezszeryfowa"],
+        ["Inclusive Sans", "bezszeryfowa", true],
         ["Josefin Sans", "bezszeryfowa"],
+        ["Lexend", "bezszeryfowa", true],
         ["Manrope", "bezszeryfowa"],
         ["Montserrat", "bezszeryfowa"],
         ["Noto Sans", "bezszeryfowa"],
@@ -105,17 +111,55 @@
     }
 
     CZCIONKI_WEB.forEach(function (c) {
-        CZCIONKI[kluczWeb(c[0])] = { nazwa: c[0], web: true, kategoria: c[1] };
+        CZCIONKI[kluczWeb(c[0])] = {
+            nazwa: c[0],
+            web: true,
+            kategoria: c[1],
+            czytelna: !!c[2],
+        };
     });
 
     var WLASNA = "wlasna";
     var RE_WLASNA_CZCIONKA = /^[A-Za-z0-9][A-Za-z0-9 ]{1,40}$/;
+
+    // Czcionki o stałej szerokości (do kodu, nie do tekstu) — nie wolno ich
+    // wybrać jako „Inna z Google Fonts”. Wyrażenie łapie nazwy z „Mono”,
+    // „Code”, „Coding” itd. (np. Fira Code, JetBrains Mono); lista — pozostałe
+    // z kategorii „Monospace” Google Fonts i popularne systemowe.
+    var RE_STALA_SZEROKOSC = /(^| )(mono|code|coding|courier|consolas|typewriter)( |$)/;
+    var CZCIONKI_STALEJ_SZEROKOSCI = [
+        "anonymous pro",
+        "cousine",
+        "datatype",
+        "inconsolata",
+        "iosevka",
+        "iosevka charon",
+        "lekton",
+        "lilex",
+        "menlo",
+        "monaco",
+        "monofett",
+        "sixtyfour",
+        "sixtyfour convergence",
+        "vt323",
+        "workbench",
+    ];
+
+    function normalizujNazweCzcionki(nazwa) {
+        return (nazwa || "").trim().toLowerCase().replace(/ +/g, " ");
+    }
+
+    function czyCzcionkaStalejSzerokosci(nazwa) {
+        var n = normalizujNazweCzcionki(nazwa);
+        return RE_STALA_SZEROKOSC.test(n) || CZCIONKI_STALEJ_SZEROKOSCI.indexOf(n) !== -1;
+    }
 
     function opcjeCzcionek(zJakTekst) {
         var opcje = zJakTekst ? [["jak_tekst", "Taka sama jak tekst"]] : [];
         Object.keys(CZCIONKI).forEach(function (k) {
             var c = CZCIONKI[k];
             var etykieta = c.etykieta || c.nazwa;
+            if (c.czytelna) etykieta += " — zwiększona czytelność";
             if (c.web) etykieta += " (z internetu)";
             opcje.push([k, etykieta]);
         });
@@ -236,8 +280,9 @@
             grupa: "Tekst",
             etykieta: "Nazwa czcionki z Google Fonts",
             opis:
-                "Dokładnie tak, jak na fonts.google.com, np. „Lexend” albo " +
-                "„Red Hat Display”. Sprawdź na podglądzie polskie znaki.",
+                "Dokładnie tak, jak na fonts.google.com, np. „Red Hat Display”. " +
+                "Sprawdź na podglądzie polskie znaki. Czcionki o stałej " +
+                "szerokości (np. „Fira Code”, „Roboto Mono”) są niedozwolone.",
             pokaz: function (k) {
                 return k.czcionka === WLASNA || k.czcionka_naglowkow === WLASNA;
             },
@@ -1313,6 +1358,23 @@
                     "Wpisz nazwę czcionki z Google Fonts (litery, cyfry i spacje, " +
                     "np. „Red Hat Display”).",
             });
+        } else if (
+            wlasnaUzywana &&
+            !opcje.bezSprawdzaniaCzcionkiStalej &&
+            czyCzcionkaStalejSzerokosci(k.czcionka_wlasna) &&
+            normalizujNazweCzcionki(k.czcionka_wlasna) !==
+                normalizujNazweCzcionki(opcje.dozwolonaCzcionkaStala)
+        ) {
+            // Motyw, który już ma taką czcionkę, ją zachowuje
+            // (`dozwolonaCzcionkaStala`); nowych nie dopuszczamy.
+            bledy.push({
+                pole: "czcionka_wlasna",
+                komunikat:
+                    "„" + k.czcionka_wlasna.trim() + "” to czcionka o stałej szerokości — " +
+                    "do kodu, nie do tekstu. Długie tytuły i listy autorów czyta się w niej " +
+                    "gorzej, a na telefonie napisy się nie mieszczą. Wybierz czcionkę " +
+                    "proporcjonalną, np. „Atkinson Hyperlegible Next” albo „Lexend”.",
+            });
         }
 
         if (k.tlo_strony === "wlasne" && RE_KOLOR.test(k.kolor_tla_strony || "")) {
@@ -2189,6 +2251,7 @@
         DOMYSLNE: DOMYSLNE,
         GOTOWE: GOTOWE,
         CZCIONKI: CZCIONKI,
+        czyCzcionkaStalejSzerokosci: czyCzcionkaStalejSzerokosci,
         WLASNA: WLASNA,
         PROG_KONTRASTU: PROG_KONTRASTU,
         MAKS_DLUGOSC_OBRAZU: MAKS_DLUGOSC_OBRAZU,

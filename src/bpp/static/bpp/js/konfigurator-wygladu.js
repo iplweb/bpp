@@ -57,6 +57,17 @@
         }
     }
 
+    // Czcionki o stałej szerokości są niedozwolone — poza tą, którą ma już
+    // zastosowany motyw (zostaje, ale nowej takiej wybrać się nie da).
+    function opcjeWalidacji(bezNazwy) {
+        var z = serwer.zapisany_konfig || {};
+        var wlasna = z.czcionka === "wlasna" || z.czcionka_naglowkow === "wlasna";
+        return {
+            bezNazwy: bezNazwy,
+            dozwolonaCzcionkaStala: wlasna ? z.czcionka_wlasna || "" : "",
+        };
+    }
+
     function zapiszWPamieci() {
         window.localStorage.setItem(KLUCZ_PAMIECI, JSON.stringify(stan));
     }
@@ -504,7 +515,7 @@
             b.hidden = true;
             b.textContent = "";
         });
-        var bledy = M.waliduj(stan, { bezNazwy: !zNazwa });
+        var bledy = M.waliduj(stan, opcjeWalidacji(!zNazwa));
         bledy.forEach(function (b) {
             var miejsce = document.getElementById("blad-" + b.pole);
             if (!miejsce) return;
@@ -586,7 +597,7 @@
         // Błąd formatu (np. kolor albo nazwa czcionki w trakcie pisania) —
         // nie kompilujemy. Błędy kontrastu (z poprawką) nie blokują podglądu,
         // żeby było widać, czemu kolor nie przechodzi.
-        var zlyFormat = M.waliduj(stan, { bezNazwy: true }).some(function (b) {
+        var zlyFormat = M.waliduj(stan, opcjeWalidacji(true)).some(function (b) {
             return !b.poprawka;
         });
         if (zlyFormat) return;
@@ -1246,7 +1257,7 @@
         zbudujFormularz();
         pokazWersje();
         zaplanujKompilacje();
-        var bledy = M.waliduj(stan, { bezNazwy: true });
+        var bledy = M.waliduj(stan, opcjeWalidacji(true));
         rozwinSekcjeZBledami(bledy);
         ustawStatus(
             "Wczytano: " + opis + "." +
@@ -1309,7 +1320,7 @@
     });
 
     document.getElementById("zapisz-jako").addEventListener("click", function () {
-        var bledy = M.waliduj(stan, { bezNazwy: true }).filter(function (b) {
+        var bledy = M.waliduj(stan, opcjeWalidacji(true)).filter(function (b) {
             return !b.poprawka;
         });
         if (bledy.length) {

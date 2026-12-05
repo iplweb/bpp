@@ -353,12 +353,14 @@ def konfigurator_wygladu_zastosuj(request):
         favicon, blad = _favicon_z_data_url(dane["favicon"])
         if blad:
             return JsonResponse({"blad": blad}, status=400)
-    wynik = skompiluj(konfig)
+    uczelnia = _uczelnia(request)
+    wynik = skompiluj(
+        konfig, czcionka_stala_dozwolona=_zastosowana_czcionka_wlasna(uczelnia)
+    )
     if not wynik.ok:
         return _odpowiedz_bledem_kompilacji(wynik)
     css = wynik.css
 
-    uczelnia = _uczelnia(request)
     motyw_przed = uczelnia.theme_name
     if favicon is not None:
         _zapisz_favicon(request, uczelnia, favicon)
@@ -384,6 +386,25 @@ def konfigurator_wygladu_zastosuj(request):
     # Aktualna historia (z identyfikatorami) — konfigurator od razu pokazuje
     # „Wczytaj” przy nowym wpisie, bez przeładowania strony.
     return JsonResponse({"ok": True, "historia": _historia(uczelnia)})
+
+
+def _zastosowana_czcionka_wlasna(uczelnia):
+    """Czcionka „Inna z Google Fonts” zastosowanego motywu (albo ``""``).
+
+    Czcionek o stałej szerokości nie wolno wybrać, ale motyw, który już ma
+    taką czcionkę, może ją zachować przy kolejnym „Zastosuj”.
+    """
+    konfig = (
+        MotywWlasny.objects.filter(uczelnia=uczelnia)
+        .values_list("konfig", flat=True)
+        .first()
+    )
+    if not isinstance(konfig, dict):
+        return ""
+    if "wlasna" not in (konfig.get("czcionka"), konfig.get("czcionka_naglowkow")):
+        return ""
+    nazwa = konfig.get("czcionka_wlasna")
+    return nazwa if isinstance(nazwa, str) else ""
 
 
 def _przebuduj_strony_bledu(uczelnia):
