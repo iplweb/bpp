@@ -31,6 +31,7 @@ Dokłada do widoków reversion:
 import logging
 from contextlib import nullcontext
 from contextvars import ContextVar
+from dataclasses import dataclass
 
 from django.contrib.admin.models import LogEntry
 from django.contrib.admin.utils import unquote
@@ -72,6 +73,47 @@ class PrzeszkodaPrzywrocenia(Exception):
     def __init__(self, przeszkody):
         super().__init__(" ".join(przeszkody))
         self.przeszkody = przeszkody
+
+    def komunikat(self):
+        return f"Nie przywrócono wersji: {' '.join(self.przeszkody)}"
+
+
+class KonfliktPrzywrocenia(PrzeszkodaPrzywrocenia):
+    """Pozycje list z wersji należą teraz do innego rekordu
+    (``_konflikty_przywrocenia``); ``przeszkody`` to ich opisy."""
+
+    def komunikat(self):
+        return (
+            "Nie przywrócono wersji: te pozycje należą teraz do innego "
+            f"rekordu: {'; '.join(self.przeszkody)}. Popraw je ręcznie albo "
+            "najpierw przenieś je z powrotem."
+        )
+
+
+class KolizjaPrzywrocenia(PrzeszkodaPrzywrocenia):
+    """Stan z wersji narusza ograniczenie bazy (transakcja cofnięta)."""
+
+    def __init__(self):
+        super().__init__([])
+
+    def komunikat(self):
+        return (
+            "Nie przywrócono wersji: stan z tej wersji koliduje z obecnymi "
+            "danymi (np. powtórzony autor albo kolejność na liście autorów). "
+            "Rekord pozostał bez zmian — popraw go ręcznie w formularzu."
+        )
+
+
+@dataclass
+class WynikPrzywrocenia:
+    """Udane przywrócenie wersji (``HistoriaWersjiMixin.przywroc_wersje``)."""
+
+    rekord: object
+    #: etykiety pól i list zmienionych przez przywrócenie
+    zmienione: list
+    #: opisy pozycji pominiętych, bo są teraz w koszu
+    pominiete_w_koszu: list
+    komentarz: str
 
 
 def zachowaj_pola_wrazliwe(sender, instance, raw=False, **kwargs):
@@ -623,25 +665,60 @@ class HistoriaWersjiMixin:
         historia = HttpResponseRedirect(
             reverse(f"{nazwa}_history", args=(quote(obj.pk),))
         )
+        try:
+            wynik = self.przywroc_wersje(request, obj, wersja)
+        except PrzeszkodaPrzywrocenia as e:
+            self.message_user(request, e.komunikat(), level=messages.ERROR)
+            return historia
+        swiezy = wynik.rekord
+        zmienione = wynik.zmienione
+        w_koszu = wynik.pominiete_w_koszu
+
+        url = reverse(f"{nazwa}_change", args=(quote(swiezy.pk),))
+        self.message_user(
+            request,
+            format_html(
+                '♻️ Przywrócono wersję z {} rekordu „<a href="{}">{}</a>”.{}',
+                data,
+                url,
+                swiezy,
+                f" Zmieniono: {', '.join(zmienione)}." if zmienione else "",
+            ),
+            level=messages.SUCCESS,
+        )
+        if w_koszu:
+            self.message_user(
+                request,
+                "🗑️ Nie przywrócono pozycji usuniętych do kosza: "
+                f"{', '.join(w_koszu)}. Przywracanie wersji "
+                "nie wyjmuje niczego z kosza — jeśli plik ma wrócić, przywróć "
+                "go w formularzu rekordu (sekcja „pliki repozytorium w koszu”).",
+                level=messages.WARNING,
+            )
+        return HttpResponseRedirect(url)
+
+    def przywroc_wersje(self, request, obj, wersja):
+        """Przywróć ``wersja`` rekordu ``obj`` w imieniu ``request.user``:
+        kontrola konfliktów i przeszkód, zapis (``_zapisz_przywrocenie``) i
+        wpis ``LogEntry``. Wspólne dla przycisku w adminie i dla
+        ``/api/v1/redakcja/`` — ``request`` wystarczy z atrybutem ``user``.
+
+        Uprawnienia, zakres uczelni i przypadek „wersja jak obecna” sprawdza
+        wołający. Niepowodzenie: ``PrzeszkodaPrzywrocenia`` (lub podklasa) —
+        ``komunikat()`` daje zdanie dla użytkownika; rekord bez zmian.
+        """
+        from django.utils import formats, timezone
+
+        data = formats.date_format(
+            timezone.localtime(wersja.revision.date_created), "j E Y, H:i"
+        )
         zmienione = self._zmienione_przy_przywroceniu(obj, wersja)
         konflikty = self._konflikty_przywrocenia(obj, wersja)
         if konflikty:
-            self.message_user(
-                request,
-                "Nie przywrócono wersji: te pozycje należą teraz do innego "
-                f"rekordu: {'; '.join(konflikty)}. Popraw je ręcznie albo "
-                "najpierw przenieś je z powrotem.",
-                level=messages.ERROR,
-            )
-            return historia
+            raise KonfliktPrzywrocenia(konflikty)
         przeszkody = self.przeszkody_przywrocenia(obj, wersja)
         if przeszkody:
-            self.message_user(
-                request,
-                f"Nie przywrócono wersji: {' '.join(przeszkody)}",
-                level=messages.ERROR,
-            )
-            return historia
+            raise PrzeszkodaPrzywrocenia(przeszkody)
 
         wersje = self._wersje_rekordu_w_rewizji(obj, wersja)
         w_koszu = self._pozycje_w_koszu(wersje[1:])
@@ -662,14 +739,7 @@ class HistoriaWersjiMixin:
             swiezy = self._zapisz_przywrocenie(
                 request, obj, wersje, do_przywrocenia, komentarz
             )
-        except PrzeszkodaPrzywrocenia as e:
-            self.message_user(
-                request,
-                f"Nie przywrócono wersji: {' '.join(e.przeszkody)}",
-                level=messages.ERROR,
-            )
-            return historia
-        except IntegrityError:
+        except IntegrityError as e:
             # Np. dwóch autorów zamienionych miejscami (te same wiersze,
             # zamienione osoby) — unikalność nie przepuści stanu pośredniego.
             # Transakcja jest cofnięta w całości, rekord bez zmian.
@@ -679,40 +749,16 @@ class HistoriaWersjiMixin:
                 obj.pk,
                 exc_info=True,
             )
-            self.message_user(
-                request,
-                "Nie przywrócono wersji: stan z tej wersji koliduje z obecnymi "
-                "danymi (np. powtórzony autor albo kolejność na liście autorów). "
-                "Rekord pozostał bez zmian — popraw go ręcznie w formularzu.",
-                level=messages.ERROR,
-            )
-            return historia
+            raise KolizjaPrzywrocenia() from e
         finally:
             _przywracanie_wersji.reset(token)
         self.log_change(request, swiezy, komentarz)
-
-        url = reverse(f"{nazwa}_change", args=(quote(swiezy.pk),))
-        self.message_user(
-            request,
-            format_html(
-                '♻️ Przywrócono wersję z {} rekordu „<a href="{}">{}</a>”.{}',
-                data,
-                url,
-                swiezy,
-                f" Zmieniono: {', '.join(zmienione)}." if zmienione else "",
-            ),
-            level=messages.SUCCESS,
+        return WynikPrzywrocenia(
+            rekord=swiezy,
+            zmienione=zmienione,
+            pominiete_w_koszu=sorted(w_koszu.values()),
+            komentarz=komentarz,
         )
-        if w_koszu:
-            self.message_user(
-                request,
-                "🗑️ Nie przywrócono pozycji usuniętych do kosza: "
-                f"{', '.join(sorted(w_koszu.values()))}. Przywracanie wersji "
-                "nie wyjmuje niczego z kosza — jeśli plik ma wrócić, przywróć "
-                "go w formularzu rekordu (sekcja „pliki repozytorium w koszu”).",
-                level=messages.WARNING,
-            )
-        return HttpResponseRedirect(url)
 
     def _zapisz_przywrocenie(self, request, obj, wersje, do_przywrocenia, komentarz):
         """Zapis przywrócenia: rekord, listy, rewizja, punktacja i hook — w

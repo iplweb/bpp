@@ -6,10 +6,25 @@
   <div class="column">
     <h3><span class="fi-key"></span> {% trans "Autoryzacja aplikacji" %}</h3>
     {% if not error %}
+    {% if "write" in scopes %}
+    <p>
+      {% blocktrans with name=application.name %}Aplikacja <strong>{{ name }}</strong>
+      prosi o <strong>ODCZYT i ZAPIS</strong> danych BPP w Twoim imieniu.{% endblocktrans %}
+    </p>
+    <p class="help-text">
+      {% blocktrans trimmed %}
+        Zapis oznacza tworzenie i poprawianie rekordów prac — tylko jeśli masz
+        uprawnienia redaktora i administrator włączył tę możliwość. Każda zmiana
+        trafia do historii rekordu z Twoim nazwiskiem i nazwą aplikacji; można
+        ją cofnąć.
+      {% endblocktrans %}
+    </p>
+    {% else %}
     <p>
       {% blocktrans with name=application.name %}Aplikacja <strong>{{ name }}</strong>
       prosi o <strong>ODCZYT</strong> danych BPP w Twoim imieniu.{% endblocktrans %}
     </p>
+    {% endif %}
     <p>
       {% trans "Adres przekierowania (dokąd trafi autoryzacja):" %}
       <strong>{{ redirect_uri|host_z_uri|default:"?" }}</strong>
@@ -32,7 +47,7 @@
         {% trans "Odmów" %}
       </button>
       <button type="submit" class="button success" name="allow" value="Authorize">
-        {% trans "Zezwól na odczyt" %}
+        {% if "write" in scopes %}{% trans "Zezwól na odczyt i zapis" %}{% else %}{% trans "Zezwól na odczyt" %}{% endif %}
       </button>
     </form>
     {% else %}

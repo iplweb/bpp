@@ -131,6 +131,43 @@ Jeśli administrator udostępnił API bibliografii tylko zalogowanym,
 dostęp publiczny nie zwróci danych — wtedy potrzebny jest dostęp
 z logowaniem.
 
+## Dodawanie i poprawianie prac przez asystenta {#redagowanie-przez-asystenta}
+
+Redaktor (grupa „wprowadzanie danych”) może poprosić asystenta o **zapis**
+— np. wkleić PDF artykułu i napisać „wrzuć mi to do bazy”, poprawić tom
+i strony w istniejącej pracy, dołączyć plik z pełnym tekstem albo cofnąć
+pracę do wcześniejszej wersji. Dotyczy to artykułów (wydawnictw ciągłych)
+oraz książek i rozdziałów (wydawnictw zwartych).
+
+Jak to działa:
+
+1. Asystent najpierw **dopasowuje** dane z bazą: autorów, czasopismo
+   i ewentualne duplikaty. Gdy autora nie da się jednoznacznie wskazać,
+   pyta Cię, o którą osobę chodzi.
+2. Potem pokazuje **podgląd**: jak będzie wyglądał rekord, kto zostanie
+   dopisany jako autor, co się zmieni, oraz ostrzeżenia (np. „w bazie jest
+   już praca o tym DOI”). W bazie nic się jeszcze nie zmienia.
+3. Zapis następuje dopiero, gdy **potwierdzisz** podgląd. BPP odrzuci zapis,
+   którego nie poprzedził podgląd, różniący się od pokazanego albo
+   wykonany, gdy ktoś inny zdążył zmienić ten rekord.
+
+Każdy zapis trafia do **historii zmian** rekordu z Twoim nazwiskiem i nazwą
+programu (np. „API / MCP — Claude”). Historię zobaczysz w module
+redagowania, a każdą zmianę cofniesz tam przyciskiem „Przywróć tę wersję”
+albo prosząc o to asystenta.
+
+Warunki:
+
+- administrator włączył zapis dla uczelni (patrz niżej),
+- Twoje konto jest w grupie „wprowadzanie danych” (albo jest kontem
+  superużytkownika),
+- przy podłączaniu asystenta na ekranie zgody wybrano **„Zezwól na
+  odczyt i zapis”**. Asystent podłączony wcześniej, tylko do odczytu,
+  dostanie przy próbie zapisu odmowę — odłącz go i podłącz ponownie.
+
+Plik dołączony przez asystenta jest domyślnie **niejawny** (widoczny tylko
+w module redagowania). Jawnym staje się wyłącznie na Twoją wyraźną prośbę.
+
 ## Prywatność: co widzi asystent
 
 - Asystent widzi **tylko dane bibliograficzne**, które BPP udostępnia
@@ -201,3 +238,12 @@ czyta dane przez REST API, więc gdy API jest wyłączone, asystent i tak nie
 dostanie danych — zobacz [REST API (/api/v1/)](../administrator/rest-api.md).
 Warunkiem działania jest też prawidłowy certyfikat SSL z kompletnym
 łańcuchem.
+
+### Zapis przez asystentów AI
+
+Dodawanie i poprawianie prac przez asystentów AI (i przez REST API) jest
+domyślnie **wyłączone**. Włącza się je w **Redagowanie → Struktura →
+Uczelnia**, w sekcji REST API, polem **„Pozwól redagować rekordy przez API
+i asystentów AI (zapis)”**. Nawet po włączeniu zapisywać mogą tylko konta
+z uprawnieniami redaktora, a każdy zapis jest widoczny w historii zmian
+rekordu.
