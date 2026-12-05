@@ -183,7 +183,7 @@ def _z_node(dane):
 KLUCZ_BLOKADY = "bpp:motyw_kompilator:blokada"
 
 
-def skompiluj(konfig, czekaj_s=0):
+def skompiluj(konfig, czekaj_s=0, czcionka_stala_dozwolona=None):
     """Ustawienia motywu → ``WynikKompilacji`` (bez wyjątków).
 
     Naraz najwyżej JEDNA kompilacja na całą instalację (blokada w cache,
@@ -191,11 +191,17 @@ def skompiluj(konfig, czekaj_s=0):
     równoległych „Zastosuj” trzymałoby tyle samo procesów czekających na
     kompilator. ``czekaj_s`` — ile czekać na wolną blokadę (migracja
     wyglądu czeka; „Zastosuj” od razu zgłasza zajętość).
+
+    ``czcionka_stala_dozwolona`` — ``None``: bez zakazu czcionek o stałej
+    szerokości (przebudowa zatwierdzonych motywów); napis: zakaz włączony,
+    wolno tylko tę czcionkę (już zastosowaną; ``""`` — żadnej).
     """
     blad = wstepna_walidacja(konfig)
     if blad:
         return WynikKompilacji(rodzaj=NIEPOPRAWNE, blad=blad)
     dane = {"konfig": konfig, "czcionkiUrl": static("bpp/fonts").rstrip("/")}
+    if czcionka_stala_dozwolona is not None:
+        dane["czcionkaStala"] = {"dozwolona": czcionka_stala_dozwolona}
 
     koniec = time.monotonic() + czekaj_s
     while not cache.add(KLUCZ_BLOKADY, 1, timeout=LIMIT_CZASU_S + 10):

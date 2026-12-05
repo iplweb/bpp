@@ -139,7 +139,7 @@ stronę.
 
 | Kolumna | Co pokazuje |
 |---|---|
-| **Autor** | kliknięcie (albo w dowolne miejsce wiersza) otwiera [szczegóły](#szczegoly-autora); nagłówek sortuje alfabetycznie |
+| **Autor** | kliknięcie (albo w dowolne miejsce wiersza) otwiera [szczegóły](#szczegoly-autora); nagłówek sortuje alfabetycznie. Pod nazwiskiem — funkcja z podstawowego miejsca pracy (np. „Rektor-Komendant”), jeśli ma zaznaczone „Pokazuj za nazwiskiem” |
 | **Rodzaj autora** | N, B, D… z **najnowszego** roku, w którym autor ma tę dyscyplinę; „Brak danych”, gdy rodzaju nie wpisano |
 | **Dyscyplina** | znika, gdy w metrykach jest tylko jedna dyscyplina |
 | **Jednostka** | **aktualna** jednostka autora (skrót) — nie ta, w której pisał prace |

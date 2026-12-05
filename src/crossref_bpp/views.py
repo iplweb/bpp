@@ -1,12 +1,17 @@
+import logging
+
 from django.contrib import messages
 from django.http import HttpResponseRedirect
 from django.template.response import TemplateResponse
 
 from bpp.models import Crossref_Mapper, Uczelnia
+from pbn_api.exceptions import PublicationNotFound
 
 from .admin.helpers import merge_crossref_and_pbn_data
 from .core import Komparator, StatusPorownania
 from .forms import PobierzZCrossrefAPIForm
+
+logger = logging.getLogger(__name__)
 
 
 def _czy_typ_jest_wydawnictwem_zwartym(typ_pracy: str) -> bool:
@@ -126,7 +131,11 @@ def _pobierz_dane_z_pbn(request, doi):
             pbn_data = pbn_client.get_publication_by_doi(doi)
             if pbn_data:
                 messages.success(request, f"Znaleziono rekord w PBN dla DOI: {doi}")
+        except PublicationNotFound:
+            pbn_error = f"Nie znaleziono w PBN pracy o DOI: {doi}"
+            messages.info(request, pbn_error)
         except Exception as e:
+            logger.exception("Pobieranie danych z PBN po DOI %s", doi)
             pbn_error = f"Nie udało się pobrać danych z PBN: {str(e)}"
             messages.warning(request, pbn_error)
     except Exception as e:

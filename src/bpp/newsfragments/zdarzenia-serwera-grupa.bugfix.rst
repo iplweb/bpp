@@ -1,0 +1,1 @@
+Komunikat „Serwer przyjmuje połączenia” (i pozostałe zdarzenia startu/zatrzymania serwera) po aktualizacji sentry-sdk do 3.x tworzył w GlitchTipie nowy wpis zamiast trafiać do dotychczasowego, przez co alert „nowy błąd” z produkcji odpalał się przy zwykłym starcie serwera; zdarzenia mają teraz stałą grupę.

@@ -173,7 +173,7 @@ pasku pojawi się przycisk **„Wybierz wszystkie(-kich) N rozbieżności
 rekordów i dyscyplin”**. Po jego kliknięciu akcja obejmie **wszystkie
 wiersze pasujące do filtrów**, ze wszystkich stron listy.
 
-![Przycisk „Wybierz wszystkie(-kich) 144 rozbieżności rekordów i dyscyplin”](../images/redaktor/rozbieznosci-dyscyplin/08-zaznacz-wszystkie.png)
+![Przycisk „Wybierz wszystkie(-kich) 44 rozbieżności rekordów i dyscyplin”](../images/redaktor/rozbieznosci-dyscyplin/08-zaznacz-wszystkie.png)
 
 Przy **20 i więcej** zaznaczonych wierszach (także gdy zaznaczysz całą
 25-wierszową stronę) operacja idzie w tle. Zamiast listy
@@ -203,7 +203,7 @@ Kolumny: **Wydawnictwo ciągłe** (tytuł artykułu), **Rok**, **Źródło**
 (czasopismo), **Autor**, **Dyscyplina naukowa** (dyscyplina autora w tym
 artykule), **Punkty MNiSW** (punkty artykułu) i **Charakter formalny**. W panelu **Filtruj**
 są m.in. filtry **rok**, **dyscyplina naukowa**, **Autor pracuje na
-uczelni?**, **punkty MNISW/MEIN** (np. „większe niż 20”) i **charakter
+uczelni?**, **punkty MNiSW** (np. „większe niż 20”) i **charakter
 formalny**.
 
 Ten raport **nie ma akcji** — nic nie poprawia. Kliknij tytuł, a na stronie

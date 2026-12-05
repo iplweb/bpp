@@ -17,6 +17,7 @@ import io
 import json
 import logging
 import re
+from pathlib import Path
 
 from django.conf import settings
 from django.contrib import messages
@@ -26,6 +27,7 @@ from django.core.management import call_command
 from django.db.models.fields.json import KT
 from django.http import Http404, HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, render
+from django.templatetags.static import static
 from django.urls import NoReverseMatch, reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.timezone import localtime, now
@@ -220,6 +222,18 @@ def _odpowiedz_bledem_kompilacji(wynik):
     return JsonResponse(dane, status=400)
 
 
+# Miniaturki gotowych motywów (``bin/zrzuty-motywow.py``) — klucz motywu z
+# ``GOTOWE`` w motyw-konfig.js → adres pliku statycznego.
+KATALOG_MINIATUR = Path(__file__).resolve().parent.parent / "static/bpp/images/motywy"
+
+
+def _miniatury_motywow():
+    return {
+        plik.stem: static(f"bpp/images/motywy/{plik.name}")
+        for plik in sorted(KATALOG_MINIATUR.glob("*.webp"))
+    }
+
+
 def _motywy_zapisane(uczelnia):
     return [
         {
@@ -282,6 +296,7 @@ def konfigurator_wygladu(request):
                 "zapisany_w_wersji": zapisany.wersja_bpp if zapisany else None,
                 "wersja_bpp": VERSION,
                 "motywy_zapisane": _motywy_zapisane(uczelnia),
+                "miniatury_motywow": _miniatury_motywow(),
                 "adres_motyw_zapisz": reverse("bpp:konfigurator_wygladu_motyw_zapisz"),
                 "adres_motyw": reverse(
                     "bpp:konfigurator_wygladu_motyw", args=(0,)
@@ -353,12 +368,14 @@ def konfigurator_wygladu_zastosuj(request):
         favicon, blad = _favicon_z_data_url(dane["favicon"])
         if blad:
             return JsonResponse({"blad": blad}, status=400)
-    wynik = skompiluj(konfig)
+    uczelnia = _uczelnia(request)
+    wynik = skompiluj(
+        konfig, czcionka_stala_dozwolona=_zastosowana_czcionka_wlasna(uczelnia)
+    )
     if not wynik.ok:
         return _odpowiedz_bledem_kompilacji(wynik)
     css = wynik.css
 
-    uczelnia = _uczelnia(request)
     motyw_przed = uczelnia.theme_name
     if favicon is not None:
         _zapisz_favicon(request, uczelnia, favicon)
@@ -384,6 +401,25 @@ def konfigurator_wygladu_zastosuj(request):
     # Aktualna historia (z identyfikatorami) — konfigurator od razu pokazuje
     # „Wczytaj” przy nowym wpisie, bez przeładowania strony.
     return JsonResponse({"ok": True, "historia": _historia(uczelnia)})
+
+
+def _zastosowana_czcionka_wlasna(uczelnia):
+    """Czcionka „Inna z Google Fonts” zastosowanego motywu (albo ``""``).
+
+    Czcionek o stałej szerokości nie wolno wybrać, ale motyw, który już ma
+    taką czcionkę, może ją zachować przy kolejnym „Zastosuj”.
+    """
+    konfig = (
+        MotywWlasny.objects.filter(uczelnia=uczelnia)
+        .values_list("konfig", flat=True)
+        .first()
+    )
+    if not isinstance(konfig, dict):
+        return ""
+    if "wlasna" not in (konfig.get("czcionka"), konfig.get("czcionka_naglowkow")):
+        return ""
+    nazwa = konfig.get("czcionka_wlasna")
+    return nazwa if isinstance(nazwa, str) else ""
 
 
 def _przebuduj_strony_bledu(uczelnia):

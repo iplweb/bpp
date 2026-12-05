@@ -209,3 +209,35 @@ def propozycja_dla_autora_bez_przypisania(autor_id, rok, uczelnia=None):
         rok_od=typowe.rok_od,
         rok_do=typowe.rok_do,
     )
+
+
+#: Gdzie użytkownik wybiera dyscyplinę autorowi bez przypisania na rok pracy.
+MIEJSCE_IMPORTER = "importer"
+MIEJSCE_ZGLOSZENIE = "zgloszenie"
+
+_POLE_USTAWIENIA = {
+    MIEJSCE_IMPORTER: "dopisuj_dyscypliny_w_imporcie_prac",
+    MIEJSCE_ZGLOSZENIE: "dopisuj_dyscypliny_w_zgloszeniach",
+}
+
+
+def dopisywanie_dyscyplin_dozwolone(miejsce, uczelnia=None):
+    """Czy uczelnia pozwala podpowiadać i dopisywać dyscypliny autorowi bez
+    przypisania na rok pracy w ``miejsce``:
+
+    - ``MIEJSCE_IMPORTER`` — importer publikacji
+      (``Uczelnia.dopisuj_dyscypliny_w_imporcie_prac``): podpowiedź w oknie
+      edycji autora i założenie ``Autor_Dyscyplina`` przy tworzeniu rekordu;
+    - ``MIEJSCE_ZGLOSZENIE`` — formularz zgłaszania prac
+      (``Uczelnia.dopisuj_dyscypliny_w_zgloszeniach``): podpowiedź i
+      przyjęcie dyscypliny-propozycji w zgłoszeniu.
+
+    Bez uczelni — jedyna uczelnia w systemie; gdy i tej nie ma, zachowanie
+    domyślne (dozwolone).
+    """
+    from bpp.models import Uczelnia
+
+    pole = _POLE_USTAWIENIA[miejsce]
+    if uczelnia is None:
+        uczelnia = Uczelnia.objects.get_single_uczelnia_or_none()
+    return uczelnia is None or getattr(uczelnia, pole)

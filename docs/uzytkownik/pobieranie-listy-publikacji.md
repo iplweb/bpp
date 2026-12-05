@@ -31,7 +31,7 @@ wyszukiwarce (**szukaj → szybko**, klawisz `/`) albo wybierz je z listy
     - **XLS: dane** / **CSV** — tabela z poszczególnymi polami (rok,
       źródło, punkty…), do własnych zestawień.
 
-    ![Wyniki wyszukiwania z rozwiniętym menu „Eksport”: CSV, XLS, HTML, DOCX (Word)](../images/uzytkownik/pobieranie-listy-publikacji/02-wyniki-eksport.png)
+    ![Wyniki wyszukiwania z rozwiniętym menu „Eksport”: CSV, XLS, HTML, MS Word (portret i pejzaż)](../images/uzytkownik/pobieranie-listy-publikacji/02-wyniki-eksport.png)
 
 !!! tip "Jeśli nie widzisz przycisku „Eksport”"
     Nie jesteś zalogowany. Bez logowania wyniki można tylko obejrzeć

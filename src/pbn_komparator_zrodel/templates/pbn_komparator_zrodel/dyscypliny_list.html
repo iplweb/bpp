@@ -181,7 +181,7 @@
                         <span class="fi-refresh"></span> Przebuduj rozbieżności
                     </a>
                     {% if page_obj.paginator.count > 0 %}
-                    <a href="{% url 'pbn_komparator_zrodel:dyscypliny_eksport_xlsx' %}{% if filter_query_string %}?{{ filter_query_string }}{% endif %}"
+                    <a data-pobieranie href="{% url 'pbn_komparator_zrodel:dyscypliny_eksport_xlsx' %}{% if filter_query_string %}?{{ filter_query_string }}{% endif %}"
                        class="button success">
                         <span class="fi-download"></span> Eksport XLSX
                     </a>

@@ -1,8 +1,9 @@
+{% load importer_tags %}
 <div class="callout alert">
     {# Naglowek bledu importu - polski komunikat dla usera #}
     <h4><span class="fi-x"></span> Wystąpił błąd</h4>
 
-    <p>{{ session.last_error_message }}</p>
+    <p>{{ session.last_error_message|wyroznij_identyfikatory }}</p>
 
     {% if autorzy_niezgodna_dyscyplina %}
         {% include "importer_publikacji/partials/_autorzy_niezgodna_dyscyplina.html" with retry_hint=True %}
@@ -19,6 +20,15 @@
             </button>
         </form>
 
+        {% if session.last_failed_stage == "fetch" and session.identifier %}
+            {# Błąd pobierania — zwykle literówka w identyfikatorze: wróć #}
+            {# do formularza z wpisaną wartością, żeby ją poprawić. #}
+            <a href="{% url 'importer_publikacji:index' %}?provider={{ session.provider_name|urlencode }}&amp;identifier={{ session.identifier|urlencode }}"
+               class="button secondary popraw-identyfikator"
+               style="margin:0;">
+                <span class="fi-pencil"></span> Popraw i pobierz ponownie
+            </a>
+        {% endif %}
         <a href="{% url 'importer_publikacji:index' %}" class="button secondary"
            style="margin:0;">
             <span class="fi-arrow-left"></span> Wróć do początku

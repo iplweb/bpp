@@ -1,4 +1,0 @@
-Na stronie autora identyfikatory są wyświetlane w jednej liście, z osobnym
-wierszem i przyciskiem kopiowania dla każdego identyfikatora.
-Wartości identyfikatorów nie są już pisane czcionką o stałej szerokości.
-Kopiowanie identyfikatora działa też na serwerach bez HTTPS.

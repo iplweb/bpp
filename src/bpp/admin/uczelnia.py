@@ -60,7 +60,13 @@ class Ukryj_Status_KorektyInline(admin.StackedInline):
 
 #: Fieldsety z konfiguracją integracji (adresy API, poświadczenia) —
 #: widoczne i edytowalne wyłącznie dla superużytkownika.
-FIELDSETY_INTEGRACJI = ("PBN API", "Clarivate Analytics API", "ORCID", "DSpace")
+FIELDSETY_INTEGRACJI = (
+    "PBN API",
+    "Scopus",
+    "Clarivate Analytics API",
+    "ORCID",
+    "DSpace",
+)
 
 #: Sekrety integracji — w formularzu write-only (wartość nie jest
 #: renderowana; puste pole przy zapisie zachowuje dotychczasową wartość).
@@ -230,6 +236,7 @@ class UczelniaAdmin(
                 "fields": (
                     "domyslnie_afiliuje",
                     "nowy_autor_z_formularza_pokazuj",
+                    "pokazuj_ukryty_jezyk_po_uzyciu",
                 ),
             },
         ),
@@ -391,7 +398,11 @@ class UczelniaAdmin(
             "Podpowiadanie dyscyplin",
             {
                 "classes": ("grp-collapse grp-opened",),
-                "fields": ("podpowiadaj_dyscypliny",),
+                "fields": (
+                    "podpowiadaj_dyscypliny",
+                    "dopisuj_dyscypliny_w_imporcie_prac",
+                    "dopisuj_dyscypliny_w_zgloszeniach",
+                ),
             },
         ),
         (
@@ -436,9 +447,22 @@ class UczelniaAdmin(
         ),
         ADNOTACJE_FIELDSET,
         (
+            "Scopus",
+            {
+                "classes": ("grp-collapse grp-closed",),
+                "fields": ("import_scopus_wlaczony",),
+            },
+        ),
+        (
             "Clarivate Analytics API",
             {
                 "classes": ("grp-collapse grp-closed",),
+                "description": (
+                    "Po wpisaniu danych BPP pobiera z Web of Science liczbę "
+                    "cytowań (przyciskiem w rekordzie i sam, co kilka dni). "
+                    "Upewnij się, że umowa instytucji z Clarivate pozwala te "
+                    "wartości pobierać, przechowywać i publikować."
+                ),
                 "fields": ("clarivate_username", "clarivate_password"),
             },
         ),

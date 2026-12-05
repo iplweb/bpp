@@ -56,7 +56,9 @@ def test_opcje_domyslne(settings):
     assert opcje["environment"] == "staging"  # jak Rollbar
     assert opcje["release"] == VERSION
     assert opcje["traces_sample_rate"] is None  # śledzenie wyłączone
-    assert opcje["send_default_pii"] is False
+    # sentry-sdk 3.x: bez PII ani danych użytkownika/IP, ani ciasteczek
+    assert opcje["data_collection"]["user_info"] is False
+    assert opcje["data_collection"]["cookies"] == {"mode": "off"}
     rodzaje = {type(i) for i in opcje["integrations"]}
     assert rodzaje == {DjangoIntegration, CeleryIntegration, LoggingIntegration}
     # MCP/Starlette itp. łapałyby to, czego mcp_server celowo nie zgłasza.
@@ -65,7 +67,10 @@ def test_opcje_domyslne(settings):
         i for i in opcje["integrations"] if isinstance(i, LoggingIntegration)
     )
     # Jak Rollbar: logger.error NIE staje się automatycznie zdarzeniem.
-    assert logging_int._handler is None
+    assert logging_int._event_handler is None
+    # „Sentry Logs” omijają before_send (bez czyszczenia danych osobowych).
+    assert logging_int._logs_handler is None
+    assert logging_int._breadcrumb_handler is not None
 
 
 def test_opcje_jawne(settings):
@@ -77,7 +82,8 @@ def test_opcje_jawne(settings):
 
     assert opcje["environment"] == "glitchtip-test"
     assert opcje["traces_sample_rate"] == 0.25
-    assert opcje["send_default_pii"] is True
+    assert opcje["data_collection"]["user_info"] is True
+    assert opcje["data_collection"]["cookies"]["mode"] == "denylist"
 
 
 def test_lista_pol_zawiera_nasze_i_code():
@@ -155,7 +161,7 @@ def test_filtry_z_ustawien_dzialaja_end_to_end(settings):
         default_integrations=False,
         auto_enabling_integrations=False,
         before_send=opcje["before_send"],
-        event_scrubber=opcje["event_scrubber"],
+        data_collection=opcje["data_collection"],
     )
     try:
         try:
@@ -193,3 +199,98 @@ def test_handler_sentry_podpiety_tam_gdzie_rollbar():
         django_settings.LOGGING["handlers"]["sentry"]["class"]
         == "sentry_sdk.integrations.logging.EventHandler"
     )
+
+
+# --- warstwa 1 po sentry-sdk 3.0 (zastępuje dawny EventScrubber) -----------
+
+
+def test_zamaz_pola_wrazliwe_dane_post_i_zagniezdzone():
+    """Hasło z formularza i zagnieżdżone słowniki: tego ``data_collection``
+    z sentry-sdk 3.x sam nie czyści (treść żądania idzie w całości)."""
+    zdarzenie = {
+        "request": {
+            "data": {"login": "jan", "password": "tajne1"},
+            "headers": {"Authorization": "Bearer tajne2"},
+            "cookies": {"sessionid": "tajne3"},
+        },
+        "extra": {"kontekst": {"token": "tajne4", "lista": [{"secret": "tajne5"}]}},
+        "breadcrumbs": {"values": [{"data": {"passwd": "tajne6"}}]},
+        "exception": {
+            "values": [
+                {
+                    "stacktrace": {
+                        "frames": [
+                            {"vars": {"dane": {"haslo": "x", "api_key": "tajne7"}}}
+                        ]
+                    }
+                }
+            ]
+        },
+    }
+
+    sentry_config.zamaz_pola_wrazliwe(zdarzenie, lista_pol_do_zamazania())
+
+    tekst = str(zdarzenie)
+    for i in range(1, 8):
+        assert f"tajne{i}" not in tekst
+    assert zdarzenie["request"]["data"]["login"] == "jan"
+
+
+def test_zamaz_pola_wrazliwe_ip_tylko_bez_pii():
+    def zdarzenie():
+        return {
+            "user": {"id": 1, "ip_address": "10.1.2.3"},
+            "request": {"headers": {"X-Forwarded-For": "10.1.2.3"}},
+        }
+
+    bez_pii = sentry_config.zamaz_pola_wrazliwe(zdarzenie(), [], False)
+    assert "ip_address" not in bez_pii["user"]
+    assert bez_pii["request"]["headers"]["X-Forwarded-For"] == "[Filtered]"
+
+    z_pii = sentry_config.zamaz_pola_wrazliwe(zdarzenie(), [], True)
+    assert z_pii["user"]["ip_address"] == "10.1.2.3"
+
+
+def test_end_to_end_haslo_z_post_i_zmiennej_ramki_nie_wychodzi():
+    """Pełna ścieżka SDK 3.x z opcjami z ``opcje_sentry()``."""
+    opcje = opcje_sentry()
+    transport = AtrapaTransportu()
+    sentry_sdk.init(
+        dsn="https://klucz@glitchtip.invalid/1",
+        transport=transport,
+        default_integrations=False,
+        auto_enabling_integrations=False,
+        before_send=opcje["before_send"],
+        data_collection=opcje["data_collection"],
+    )
+
+    def logowanie(formularz):
+        raise ValueError("padło")
+
+    # sklejane, żeby wartość nie pojawiła się w linii kodu ramki
+    haslo = "bardzo-" + "tajne-haslo"
+    try:
+        try:
+            logowanie({"username": "jan", "password": haslo})
+        except ValueError as e:
+            with sentry_sdk.new_scope() as scope:
+                scope.set_context("request", {})
+                sentry_sdk.capture_exception(e)
+    finally:
+        sentry_sdk.get_global_scope().set_client(None)
+
+    (zdarzenie,) = transport.zdarzenia
+    assert haslo not in str(zdarzenie)
+
+
+def test_opcje_sdk_3_przechodza_walidacje_klienta():
+    """``sentry_sdk.init`` odrzuca nieznane opcje (np. dawne
+    ``send_default_pii``/``event_scrubber``) — pełny zestaw musi przejść."""
+    opcje = opcje_sentry()
+    opcje["dsn"] = "https://klucz@glitchtip.invalid/1"
+    opcje["transport"] = AtrapaTransportu()
+    try:
+        sentry_sdk.init(**opcje)
+        assert sentry_sdk.get_client().is_active()
+    finally:
+        sentry_sdk.get_global_scope().set_client(None)

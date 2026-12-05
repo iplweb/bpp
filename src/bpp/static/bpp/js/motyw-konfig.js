@@ -67,15 +67,21 @@
         },
     };
 
+    // Trzeci element: zaprojektowana z myślą o czytelności (słabowidzący,
+    // dysleksja) — w etykiecie na liście.
     var CZCIONKI_WEB = [
+        ["Andika", "bezszeryfowa", true],
         ["Archivo", "bezszeryfowa"],
+        ["Atkinson Hyperlegible Next", "bezszeryfowa", true],
         ["Barlow", "bezszeryfowa"],
         ["Cabin", "bezszeryfowa"],
         ["DM Sans", "bezszeryfowa"],
         ["Exo 2", "bezszeryfowa"],
         ["Fira Sans", "bezszeryfowa"],
         ["IBM Plex Sans", "bezszeryfowa"],
+        ["Inclusive Sans", "bezszeryfowa", true],
         ["Josefin Sans", "bezszeryfowa"],
+        ["Lexend", "bezszeryfowa", true],
         ["Manrope", "bezszeryfowa"],
         ["Montserrat", "bezszeryfowa"],
         ["Noto Sans", "bezszeryfowa"],
@@ -105,17 +111,55 @@
     }
 
     CZCIONKI_WEB.forEach(function (c) {
-        CZCIONKI[kluczWeb(c[0])] = { nazwa: c[0], web: true, kategoria: c[1] };
+        CZCIONKI[kluczWeb(c[0])] = {
+            nazwa: c[0],
+            web: true,
+            kategoria: c[1],
+            czytelna: !!c[2],
+        };
     });
 
     var WLASNA = "wlasna";
     var RE_WLASNA_CZCIONKA = /^[A-Za-z0-9][A-Za-z0-9 ]{1,40}$/;
+
+    // Czcionki o stałej szerokości (do kodu, nie do tekstu) — nie wolno ich
+    // wybrać jako „Inna z Google Fonts”. Wyrażenie łapie nazwy z „Mono”,
+    // „Code”, „Coding” itd. (np. Fira Code, JetBrains Mono); lista — pozostałe
+    // z kategorii „Monospace” Google Fonts i popularne systemowe.
+    var RE_STALA_SZEROKOSC = /(^| )(mono|code|coding|courier|consolas|typewriter)( |$)/;
+    var CZCIONKI_STALEJ_SZEROKOSCI = [
+        "anonymous pro",
+        "cousine",
+        "datatype",
+        "inconsolata",
+        "iosevka",
+        "iosevka charon",
+        "lekton",
+        "lilex",
+        "menlo",
+        "monaco",
+        "monofett",
+        "sixtyfour",
+        "sixtyfour convergence",
+        "vt323",
+        "workbench",
+    ];
+
+    function normalizujNazweCzcionki(nazwa) {
+        return (nazwa || "").trim().toLowerCase().replace(/ +/g, " ");
+    }
+
+    function czyCzcionkaStalejSzerokosci(nazwa) {
+        var n = normalizujNazweCzcionki(nazwa);
+        return RE_STALA_SZEROKOSC.test(n) || CZCIONKI_STALEJ_SZEROKOSCI.indexOf(n) !== -1;
+    }
 
     function opcjeCzcionek(zJakTekst) {
         var opcje = zJakTekst ? [["jak_tekst", "Taka sama jak tekst"]] : [];
         Object.keys(CZCIONKI).forEach(function (k) {
             var c = CZCIONKI[k];
             var etykieta = c.etykieta || c.nazwa;
+            if (c.czytelna) etykieta += " — zwiększona czytelność";
             if (c.web) etykieta += " (z internetu)";
             opcje.push([k, etykieta]);
         });
@@ -138,7 +182,7 @@
                 "wersja zgodna z ustawieniami jego systemu. Drugą wersję " +
                 "odwiedzający zawsze włączy przełącznikiem ☀ | ☾ na pasku " +
                 "menu. Wersja ciemna powstaje sama z wybranych kolorów. " +
-                "Wysoki kontrast zapewnia przycisk dostępności UserWay.",
+                "Do wysokiego kontrastu służy gotowy motyw „Wysoki kontrast”.",
             opcje: [
                 ["jasny", "Jasny"],
                 ["ciemny", "Ciemny"],
@@ -236,8 +280,9 @@
             grupa: "Tekst",
             etykieta: "Nazwa czcionki z Google Fonts",
             opis:
-                "Dokładnie tak, jak na fonts.google.com, np. „Lexend” albo " +
-                "„Red Hat Display”. Sprawdź na podglądzie polskie znaki.",
+                "Dokładnie tak, jak na fonts.google.com, np. „Red Hat Display”. " +
+                "Sprawdź na podglądzie polskie znaki. Czcionki o stałej " +
+                "szerokości (np. „Fira Code”, „Roboto Mono”) są niedozwolone.",
             pokaz: function (k) {
                 return k.czcionka === WLASNA || k.czcionka_naglowkow === WLASNA;
             },
@@ -291,6 +336,14 @@
             domyslnie: true,
         },
         {
+            klucz: "strzalki_w_menu",
+            typ: "tak_nie",
+            grupa: "Menu",
+            etykieta: "Strzałki przy rozwijanych pozycjach menu",
+            opis: "Trójkąciki przy „szukaj”, „przeglądaj”, „raporty”… Bez nich menu jest spokojniejsze.",
+            domyslnie: true,
+        },
+        {
             klucz: "menu_zaokraglone",
             typ: "tak_nie",
             grupa: "Menu",
@@ -302,6 +355,7 @@
             typ: "wybor",
             grupa: "Menu",
             etykieta: "Cień pod paskiem menu",
+            opis: "Gdy pod menu jest pasek ścieżki (okruszki), cień pada spod niego — wspólny dla obu pasków.",
             opcje: [
                 ["brak", "Brak"],
                 ["delikatny", "Delikatny"],
@@ -448,8 +502,23 @@
                 ["pelne", "Pełne, płaskie"],
                 ["obrys", "Z obrysem (wypełniają się po najechaniu)"],
                 ["cien", "Pełne z cieniem"],
+                ["gradient", "Z gradientem (lekko wypukłe)"],
+                ["3d", "Trójwymiarowe (wciskają się po kliknięciu)"],
+                ["miekkie", "Miękkie (jasne tło w kolorze przycisku)"],
             ],
             domyslnie: "pelne",
+        },
+        {
+            klucz: "przyciski_napisy",
+            typ: "wybor",
+            grupa: "Przyciski",
+            etykieta: "Napisy na przyciskach",
+            opcje: [
+                ["zwykle", "Zwykłe"],
+                ["wielkie", "WIELKIE LITERY"],
+                ["pogrubione", "Pogrubione"],
+            ],
+            domyslnie: "zwykle",
         },
         {
             klucz: "przyciski_kolory",
@@ -529,11 +598,13 @@
             typ: "wybor",
             grupa: "Okruszki i stopka",
             etykieta: "Pasek ścieżki (okruszki) pod menu",
-            opis: "Np. „Uczelnia / Autorzy / Jan Kowalski”. Kolor tekstu i linków dobiera się sam.",
+            opis:
+                "Np. „Uczelnia / Autorzy / Jan Kowalski”. Połączony: ten sam kolor co " +
+                "menu, oba paski wyglądają jak jeden. Kolor tekstu i linków dobiera się sam.",
             opcje: [
-                ["jasne", "Jasnoszary"],
-                ["jak_pasek", "W kolorze paska menu"],
-                ["wlasny", "Własny kolor"],
+                ["jasne", "Osobny, jasnoszary"],
+                ["wlasny", "Osobny, własny kolor"],
+                ["jak_pasek", "Połączony z menu"],
             ],
             domyslnie: "jasne",
         },
@@ -546,6 +617,32 @@
                 return k.okruszki_tlo === "wlasny";
             },
             domyslnie: "#f0f0f0",
+        },
+        {
+            klucz: "okruszki_linia",
+            typ: "wybor",
+            grupa: "Okruszki i stopka",
+            etykieta: "Linia między menu a okruszkami",
+            pokaz: function (k) {
+                return k.okruszki_tlo === "jak_pasek";
+            },
+            opcje: [
+                ["brak", "Brak"],
+                ["ciagla", "Ciągła"],
+                ["przerywana", "Przerywana"],
+                ["kropkowana", "Kropkowana"],
+            ],
+            domyslnie: "ciagla",
+        },
+        {
+            klucz: "okruszki_linia_kolor",
+            typ: "kolor",
+            grupa: "Okruszki i stopka",
+            etykieta: "Kolor linii",
+            pokaz: function (k) {
+                return k.okruszki_tlo === "jak_pasek" && k.okruszki_linia !== "brak";
+            },
+            domyslnie: "#ffffff",
         },
         {
             klucz: "stopka_tlo",
@@ -589,8 +686,76 @@
                 ["ikony_glowny", "Jasne, ikony w kolorze głównym"],
                 ["obrys", "Przezroczyste z obrysem w kolorze głównym"],
                 ["wypelnione", "Wypełnione kolorem głównym"],
+                ["gradient", "Gradient w kolorze głównym"],
+                ["gradient_jasny", "Jasny gradient z odcieniem koloru głównego"],
             ],
             domyslnie: "kolorowe",
+        },
+        {
+            klucz: "kafle_efekt",
+            typ: "wybor",
+            grupa: "Strona główna i wykresy",
+            etykieta: "Efekt pod kursorem",
+            opis:
+                "Światło: jasna plama na kaflu podąża za myszą. Przestrzenny: kafel " +
+                "dodatkowo przechyla się w stronę kursora. Na telefonie bez efektu.",
+            opcje: [
+                ["brak", "Brak"],
+                ["swiatlo", "Światło za kursorem"],
+                ["3d", "Przestrzenny (przechyla się)"],
+            ],
+            domyslnie: "brak",
+        },
+        {
+            klucz: "kafle_swiatlo_kolor",
+            typ: "kolor_auto",
+            grupa: "Strona główna i wykresy",
+            etykieta: "Kolor światła pod kursorem",
+            auto: "Dobierany do kafla",
+            pokaz: function (k) {
+                return k.kafle_efekt !== "brak";
+            },
+            domyslnie: "",
+        },
+        {
+            klucz: "kafle_faktura",
+            typ: "wybor",
+            grupa: "Strona główna i wykresy",
+            etykieta: "Faktura kafli",
+            opis: "Lekko chropowata powierzchnia zamiast gładkiej.",
+            opcje: [
+                ["brak", "Gładkie"],
+                ["ziarno", "Drobne ziarno"],
+                ["papier", "Papier"],
+                ["kreski", "Ukośne kreski"],
+            ],
+            domyslnie: "brak",
+        },
+        {
+            klucz: "kafle_cien",
+            typ: "wybor",
+            grupa: "Strona główna i wykresy",
+            etykieta: "Cień albo blask kafli",
+            opis: "Blask to poświata dookoła kafla w wybranym kolorze.",
+            opcje: [
+                ["brak", "Brak"],
+                ["cien", "Cień"],
+                ["cien_mocny", "Mocny cień"],
+                ["blask", "Blask"],
+                ["blask_hover", "Blask po najechaniu"],
+            ],
+            domyslnie: "brak",
+        },
+        {
+            klucz: "kafle_blask_kolor",
+            typ: "kolor_auto",
+            grupa: "Strona główna i wykresy",
+            etykieta: "Kolor blasku",
+            auto: "Taki sam jak kolor główny",
+            pokaz: function (k) {
+                return k.kafle_cien === "blask" || k.kafle_cien === "blask_hover";
+            },
+            domyslnie: "",
         },
         {
             klucz: "tlo_obraz",
@@ -653,10 +818,24 @@
             domyslnie: "30",
         },
         {
+            klucz: "userway",
+            typ: "tak_nie",
+            grupa: "Przycisk dostępności (UserWay)",
+            etykieta: "Pokaż przycisk dostępności UserWay",
+            opis:
+                "Zewnętrzna nakładka (skrypt z serwerów UserWay). Wyłączona — skrypt " +
+                "w ogóle się nie wczytuje. Dostępność strony (WCAG) zapewnia sama " +
+                "strona, nie nakładka.",
+            domyslnie: true,
+        },
+        {
             klucz: "kolor_userway",
             typ: "kolor_auto",
             grupa: "Przycisk dostępności (UserWay)",
             etykieta: "Kolor przycisku",
+            pokaz: function (k) {
+                return k.userway !== false;
+            },
             opis: "Okrągły przycisk z ludzikiem, który otwiera ustawienia dostępności.",
             auto: "Taki sam jak kolor główny",
             domyslnie: "",
@@ -666,6 +845,9 @@
             typ: "wybor",
             grupa: "Przycisk dostępności (UserWay)",
             etykieta: "Cień przycisku",
+            pokaz: function (k) {
+                return k.userway !== false;
+            },
             opcje: [
                 ["brak", "Brak"],
                 ["delikatny", "Delikatny"],
@@ -1313,6 +1495,23 @@
                     "Wpisz nazwę czcionki z Google Fonts (litery, cyfry i spacje, " +
                     "np. „Red Hat Display”).",
             });
+        } else if (
+            wlasnaUzywana &&
+            !opcje.bezSprawdzaniaCzcionkiStalej &&
+            czyCzcionkaStalejSzerokosci(k.czcionka_wlasna) &&
+            normalizujNazweCzcionki(k.czcionka_wlasna) !==
+                normalizujNazweCzcionki(opcje.dozwolonaCzcionkaStala)
+        ) {
+            // Motyw, który już ma taką czcionkę, ją zachowuje
+            // (`dozwolonaCzcionkaStala`); nowych nie dopuszczamy.
+            bledy.push({
+                pole: "czcionka_wlasna",
+                komunikat:
+                    "„" + k.czcionka_wlasna.trim() + "” to czcionka o stałej szerokości — " +
+                    "do kodu, nie do tekstu. Długie tytuły i listy autorów czyta się w niej " +
+                    "gorzej, a na telefonie napisy się nie mieszczą. Wybierz czcionkę " +
+                    "proporcjonalną, np. „Atkinson Hyperlegible Next” albo „Lexend”.",
+            });
         }
 
         if (k.tlo_strony === "wlasne" && RE_KOLOR.test(k.kolor_tla_strony || "")) {
@@ -1635,6 +1834,7 @@
             "$cfg-naglowek-ciemny: " + w.naglowekCiemny + ";",
             "$cfg-ikony-w-menu: " + k.ikony_w_menu + ";",
             "$cfg-menu-zaokraglone: " + k.menu_zaokraglone + ";",
+            "$cfg-strzalki-w-menu: " + k.strzalki_w_menu + ";",
             "$cfg-cien-menu: " + CIENIE[k.cien_menu] + ";",
             "$cfg-promien-przyciskow: " + promienPrzyciskow + ";",
             '$cfg-przyciski-styl: "' + k.przyciski_styl + '";',
@@ -1642,6 +1842,7 @@
             "$cfg-tlo-szare: " + (k.tlo_strony === "szare" || k.tlo_strony === "wlasne") + ";",
             "$cfg-userway-kolor: " + w.kolorUserway + ";",
             "$cfg-userway-cien: " + CIENIE[k.cien_userway] + ";",
+            "$cfg-userway: " + (k.userway !== false) + ";",
             "$cfg-tlo-obraz: " + (k.tlo_obraz ? str(k.tlo_obraz) : "null") + ";",
             "$cfg-tlo-pozycja: " + TLO_POZYCJE[k.tlo_pozycja] + ";",
             '$cfg-tlo-tryb: "' + k.tlo_pozycja + '";',
@@ -1659,8 +1860,20 @@
             "$cfg-logo-uczelni: " + (k.logo_uczelni ? str(k.logo_uczelni) : "null") + ";",
             "$cfg-logo-uczelni-szerokosc: " + Math.round(k.logo_uczelni_szerokosc || 28) + "px;",
             '$cfg-kafle-styl: "' + k.kafle_styl + '";',
+            '$cfg-kafle-efekt: "' + k.kafle_efekt + '";',
+            "$cfg-kafle-swiatlo-kolor: " + (k.kafle_swiatlo_kolor || "null") + ";",
+            '$cfg-kafle-faktura: "' + k.kafle_faktura + '";',
+            '$cfg-kafle-cien: "' + k.kafle_cien + '";',
+            "$cfg-kafle-blask-kolor: " + (k.kafle_blask_kolor || "null") + ";",
+            '$cfg-przyciski-napisy: "' + k.przyciski_napisy + '";',
             "$cfg-kolor-wykresow: " + (k.kolor_wykresow || k.kolor_glowny) + ";",
             "$cfg-okruszki: " + mapaPaska(w.okruszki) + ";",
+            "$cfg-okruszki-linia: " +
+                (k.okruszki_tlo === "jak_pasek" && k.okruszki_linia !== "brak"
+                    ? { ciagla: "solid", przerywana: "dashed", kropkowana: "dotted" }[k.okruszki_linia] +
+                      " " + k.okruszki_linia_kolor
+                    : "null") +
+                ";",
             "$cfg-stopka: " + mapaPaska(w.stopka) + ";",
             "$cfg-kafle-tekst: " + w.kafleTekst + ";",
             "$cfg-komunikaty: (" +
@@ -2008,7 +2221,11 @@
         var zmiana = false;
         var wynik = lista.map(function (d) {
             var rola = rolaWlasciwosci(d.prop);
-            if (!rola) return d.tekst;
+            // Deklaracja bez koloru (padding, font-size…) nie trafia do ciemnej
+            // kopii reguły: kopia ma wyższą specyficzność (`html…`) i nadpisałaby
+            // bardziej szczegółowe reguły jasnej wersji (np. miejsce na strzałkę
+            // przy pozycjach menu z podmenu).
+            if (!rola) return null;
             var nowa = zamienKolory(d.wartosc, function (k) {
                 var wyj = k;
                 var zmienione = false;
@@ -2189,6 +2406,7 @@
         DOMYSLNE: DOMYSLNE,
         GOTOWE: GOTOWE,
         CZCIONKI: CZCIONKI,
+        czyCzcionkaStalejSzerokosci: czyCzcionkaStalejSzerokosci,
         WLASNA: WLASNA,
         PROG_KONTRASTU: PROG_KONTRASTU,
         MAKS_DLUGOSC_OBRAZU: MAKS_DLUGOSC_OBRAZU,

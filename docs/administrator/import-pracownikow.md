@@ -82,6 +82,11 @@ i ewentualnie popraw.
 
 ![Ekran mapowania kolumn: próbka danych, opcje i pola](../images/administrator/import-pracownikow/03-mapowanie-kolumn.png)
 
+Pole **Podstawowe miejsce pracy** zmienia wynik importu tylko w wierszach
+z wartością `NIE` — ich jednostka nie będzie podstawowym miejscem pracy.
+Bez tej kolumny (albo przy „— pomiń —”) oraz przy `TAK` lub pustej komórce
+import uznaje jednostkę z wiersza za podstawowe miejsce pracy.
+
 Na tym ekranie są też opcje:
 
 - **Zapisz to mapowanie jako profil** (z **Nazwą profilu**) — przy kolejnym
@@ -114,7 +119,8 @@ osób jest zablokowany, dopóki nie zapiszesz struktury.
    **Zobacz stanowiska** — sprawdź je tak samo.
 3. Kliknij **Zapisz tylko jednostki** albo **Zapisz jednostki + słowniki**
    (ten drugi przycisk tworzy od razu także brakujące tytuły, stopnie
-   i stanowiska). Gdy nic nowego nie powstaje, przycisk nazywa się
+   i stanowiska; po pierwszym utworzysz je w Kroku 2, przed zapisaniem
+   osób). Gdy nic nowego nie powstaje, przycisk nazywa się
    **Przejdź do kolejnego kroku**.
 
 !!! info

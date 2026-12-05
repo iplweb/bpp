@@ -63,6 +63,7 @@ from bpp.models.wydawnictwo_ciagle import Wydawnictwo_Ciagle_Autor
 from crossref_bpp.mixins import AdminCrossrefAPIMixin, AdminCrossrefPBNAPIMixin
 from dspace_api.actions import wyslij_do_dspace, wyslij_do_dspace_w_tle
 from dspace_api.admin_mixins import DSpaceLinkAdminMixin
+from importer_publikacji.wzbogacanie.admin import WzbogacanieRekorduAdminMixin
 from pbn_api.models import Publication
 
 from . import BaseBppAdminMixin
@@ -99,6 +100,10 @@ from .helpers.mixins import (
     BppSoftDeleteAdminMixin,
     OptionalPBNSaveMixin,
     RestrictDeletionWhenPBNUIDSetMixin,
+)
+from .helpers.ukryte_slowniki import (
+    FormularzZUkrytymiSlownikami,
+    ZachowajUkrytaPozycjeSlownikaMixin,
 )
 from .helpers.wersje import HistoriaWersjiMixin
 from .xlsx_export import resources
@@ -141,7 +146,10 @@ class CleanDOIWWWPublicWWWMixin:
 
 
 class Wydawnictwo_CiagleForm(
-    OpenAccessDataUdostepnieniaFormMixin, CleanDOIWWWPublicWWWMixin, forms.ModelForm
+    ZachowajUkrytaPozycjeSlownikaMixin,
+    OpenAccessDataUdostepnieniaFormMixin,
+    CleanDOIWWWPublicWWWMixin,
+    forms.ModelForm,
 ):
     zrodlo = forms.ModelChoiceField(
         queryset=Zrodlo.objects.all(),
@@ -267,6 +275,7 @@ class Wydawnictwo_Ciagle_Zewnetrzna_Baza_DanychForm(forms.ModelForm):
 
 class Wydawnictwo_Ciagle_TytulInline(admin.StackedInline):
     model = Wydawnictwo_Ciagle_Tytul
+    form = FormularzZUkrytymiSlownikami
     extra = 0
     fields = ["jezyk", "kod_jezyka_pbn", "tytul"]
 
@@ -275,6 +284,7 @@ class Wydawnictwo_Ciagle_StreszczenieInline(
     KorzystaZCrossRefAPIStreszczenieInlineMixin, admin.StackedInline
 ):
     model = Wydawnictwo_Ciagle_Streszczenie
+    form = FormularzZUkrytymiSlownikami
     extra = 0
     fields = ["jezyk_streszczenia", "streszczenie"]
 
@@ -286,6 +296,7 @@ class Wydawnictwo_Ciagle_Zewnetrzna_Baza_DanychInline(admin.StackedInline):
 
 
 class Wydawnictwo_CiagleAdmin(
+    WzbogacanieRekorduAdminMixin,
     OdroczPunktyDyscyplinMixin,
     BlokujRekordPrzedZapisemMixin,
     DSpaceLinkAdminMixin,

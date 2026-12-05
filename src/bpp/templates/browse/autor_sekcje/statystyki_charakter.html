@@ -19,7 +19,7 @@
             {% for nazwa_charakteru, liczba in dane.wiersze %}
                 <tr{% if forloop.counter > 8 %} class="autor-page__rozwin-wiersz"{% endif %}>
                     <td>
-                        <form method="post"
+                        <form method="post" data-bez-blokady
                               action="{% url 'bpp:browse_build_search' %}"
                               class="autor-page__staty-form">
                             {# Brak {% csrf_token %} celowo — BuildSearch jest #}

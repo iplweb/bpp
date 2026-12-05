@@ -39,7 +39,11 @@
                         <span class="label success">ORCID</span>
                     {% endif %}
                     {% if c.autor.pbn_uid_id %}
-                        <span class="label success">PBN</span>
+                        {% if author.pbn_uid and author.pbn_uid != c.autor.pbn_uid_id %}
+                            <span class="label alert">inny PBN UID</span>
+                        {% else %}
+                            <span class="label success">PBN</span>
+                        {% endif %}
                     {% endif %}
                 </button>
             </li>

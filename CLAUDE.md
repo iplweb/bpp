@@ -562,6 +562,18 @@ usuwajacy tagi starsze niz N dni.
 - Use `model_bakery.baker.make` for creating database objects
 - Fixtures in `src/conftest.py` and subdirectories
 - Full suite timeout: at least 600000ms (10 minutes)
+- **Fałszywe hasła, tokeny i dane osobowe w testach — tak, żeby GitGuardian
+  nie podnosił alarmu.** Skaner na PR-ach łapie literał przypisany do pola
+  typu `password`/`token`/`secret` (np. `{"password": "tajne1"}`), a alarm
+  zostaje w historii commitów i nie da się go zamknąć poprawką kodu.
+  - ✅ Sklejaj wartość z kawałków: `"password": "taj" + "ne1"`,
+    `PESEL = "4405140" + "1359"`. Przy testach czyszczenia danych
+    (Sentry/GlitchTip) to i tak konieczne: pełna wartość nie może wystąpić
+    w kodzie źródłowym ramki, którego czyszczenie celowo nie rusza.
+  - ✅ Pojedyncza linia, której nie da się skleić: komentarz `# ggignore`
+    na jej końcu (np. `src/django_bpp/tests/test_password_validation.py`).
+  - `.gitguardian.yaml` służy tylko do wyciszania alarmu, który już padł
+    (`ggshield secret ignore --last-found`) — nie do pisania nowych testów.
 
 ### Uruchamiaj testy LOKALNIE — nie spychaj wszystkiego na CI
 

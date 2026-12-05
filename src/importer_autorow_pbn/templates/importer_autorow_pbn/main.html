@@ -356,6 +356,7 @@
 
             // Confirm ignore
             $('#confirm-ignore').on('click', function() {
+                var $przycisk = $(this).prop('disabled', true);
                 var scientistId = $('#ignore-scientist-id').val();
                 var reason = $('textarea[name="reason"]').val();
 
@@ -379,6 +380,9 @@
                     },
                     error: function() {
                         alert('Wystąpił błąd podczas ignorowania naukowca.');
+                    },
+                    complete: function() {
+                        $przycisk.prop('disabled', false);
                     }
                 });
             });
@@ -397,6 +401,7 @@
 
             // Confirm link
             $('#confirm-link').on('click', function() {
+                var $przycisk = $(this).prop('disabled', true);
                 var scientistId = $('#link-scientist-id').val();
                 var autorId = $('#link-autor-id').val();
 
@@ -417,6 +422,9 @@
                     },
                     error: function() {
                         alert('Wystąpił błąd podczas powiązywania naukowca.');
+                    },
+                    complete: function() {
+                        $przycisk.prop('disabled', false);
                     }
                 });
             });

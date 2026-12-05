@@ -79,7 +79,7 @@
                         <button type="submit" class="button">Zastosuj filtry</button>
                         <a href="{% url 'komparator_publikacji_pbn:comparison_list' %}?reset=1" class="button secondary">Resetuj</a>
                         {% if comparisons %}
-                            <a href="{{ export_url }}" class="button success">
+                            <a data-pobieranie href="{{ export_url }}" class="button success">
                                 <span class="fi-download"></span> Eksportuj do XLSX
                             </a>
                         {% endif %}

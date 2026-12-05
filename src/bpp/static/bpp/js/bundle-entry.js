@@ -62,6 +62,7 @@ import '../../../../../.venv/lib/python/site-packages/dal/static/autocomplete_li
 // `dal-language-loaded`).
 import './dal-i18n-pl.js';
 import '../../../../../.venv/lib/python/site-packages/dal_select2/static/autocomplete_light/select2.js';
+import './dal-blokada-podwojnego-tworzenia.js';
 
 // ===== 9. DJANGO I18N (static file) =====
 import './jsi18n-pl.js';
@@ -73,6 +74,8 @@ import './form-handlers.js';
 import './radon-profil.js';
 // Kafle identyfikatorów autora — klik w kafel kopiuje wartość do schowka.
 import './autor-identyfikatory.js';
+// Przycisk „Udostępnij” na stronie pracy i autora (Web Share API albo menu).
+import './przycisk-udostepnij.js';
 // Lata w wyszukiwarce autora: zakres „od–do” kliknięciami (Ctrl/⌘ = pojedynczo).
 import './zakres-lat.js';
 // Eksport BibTeX/RIS: „Generuj” dopiero po zakończonej weryfikacji ALTCHA.

@@ -19,7 +19,7 @@ from zglos_publikacje.models import Zgloszenie_Publikacji
 from zglos_publikacje.storage import ZGLOS_TMP_DIRNAME
 from zglos_publikacje.views import Zgloszenie_PublikacjiWizard, tytul_do_tematu
 
-from .tests_zglos_publikacje import _zrob_submit_calego_formularza
+from .test_zglos_publikacje import _zrob_submit_calego_formularza
 
 PDF_PATH = os.path.join(os.path.dirname(__file__), "example.pdf")
 

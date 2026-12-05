@@ -43,9 +43,9 @@
 
     {% for table in tables %}
         <div class="hide-for-print">
-        <a href="?_export=xlsx&n={{ forloop.counter0 }}"><i class="fi-page-export-csv"></i> pobierz XLS</a>
+        <a data-pobieranie href="?_export=xlsx&n={{ forloop.counter0 }}"><i class="fi-page-export-csv"></i> pobierz XLS</a>
         <span style="padding-left: 1em;"></span>
-        <a href="?_export=pdf&n={{ forloop.counter0 }}"><i class="fi-page-export-pdf"></i> pobierz PDF</a>
+        <a data-pobieranie href="?_export=pdf&n={{ forloop.counter0 }}"><i class="fi-page-export-pdf"></i> pobierz PDF</a>
         </div>
         {% render_table table %}
     {% endfor %}
