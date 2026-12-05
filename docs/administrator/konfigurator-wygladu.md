@@ -4,7 +4,7 @@ Konfigurator wyglądu pozwala ustawić wygląd i kolorystykę stron BPP:
 kolory, czcionki, menu, przyciski, stopkę, grafikę w tle i ikonę strony.
 Każdą zmianę od razu widać na podglądzie prawdziwych stron tej bazy —
 w wersji jasnej i ciemnej, na komputerze, telefonie i tablecie. Gdy wygląd
-odpowiada, przycisk **Zastosuj dla wszystkich** włącza go dla wszystkich
+odpowiada, przycisk **Zastosuj** włącza go dla wszystkich
 odwiedzających, bez udziału IPLweb i bez aktualizacji systemu.
 
 ## Gdzie go znaleźć i kto ma dostęp
@@ -29,8 +29,8 @@ Kto ma dostęp:
 
 | Kto | Co może |
 |-----|---------|
-| superużytkownik | wszystko, także **Zastosuj dla wszystkich** |
-| obsługa (dostęp do modułu redagowania) w grupie **web** albo **administracja** | oglądać podglądy, próbować ustawień, przymierzać motyw, zapisywać motywy (**Zapisz jako…**, **Zapisz do zastosowania później**) |
+| superużytkownik | wszystko, także **Zastosuj** |
+| obsługa (dostęp do modułu redagowania) w grupie **web** albo **administracja** | oglądać podglądy, próbować ustawień, testować motyw na całej stronie (**Testuj**), zapisywać motywy (**Zapisz…**, **Odłóż**) |
 | pozostali | nie widzą linków; adres konfiguratora zwraca „brak dostępu” |
 
 Osoba z grupy „web” może więc przygotować motyw i go zapisać, a
@@ -41,54 +41,59 @@ Użytkownicy** (patrz [Grupy uprawnień](grupy-uprawnien.md)).
 
 Po lewej jest panel ustawień, po prawej podglądy stron.
 
-![Panel ustawień: przyciski akcji, lista „Wczytaj motyw” i zwinięte sekcje ustawień](../images/administrator/konfigurator-wygladu/04-panel-ustawien.png)
+![Panel ustawień: przyciski akcji, kroki kreatora, wyszukiwarka opcji i gotowe motywy w kroku „Start”](../images/administrator/konfigurator-wygladu/04-panel-ustawien.png)
 
 1. **Przyciski akcji** — przyklejone na górze panelu, widoczne także przy
-   przewijaniu (opis w części [Zapisywanie, przymiarka i
-   zastosowanie](#zapisywanie-przymiarka-i-zastosowanie)). Pod nimi pasek
-   stanu: „Buduję podgląd…”, „Podgląd aktualny (1.0 s).” albo komunikat
-   o błędzie.
-2. **Wczytaj motyw** — lista punktów wyjścia: **Moje motywy** (zapisane
-   w tej bazie) i **Gotowe motywy**. Wybierz pozycję i kliknij
-   **Wczytaj**.
-3. **Sekcje ustawień** — zwijane grupy opcji. **Rozwiń wszystkie** /
-   **Zwiń wszystkie** otwiera albo zamyka wszystkie naraz.
+   przewijaniu: **Zastosuj**, **Zapisz…**, **Testuj**, **Reset** (opis
+   w części [Zapisywanie, testowanie i
+   zastosowanie](#zapisywanie-testowanie-i-zastosowanie)).
+2. **Kroki kreatora** — ustawienia są podzielone na kroki, od ogólnych do
+   szczegółowych: **Start**, **Układ**, **Kolory**, **Czcionki**,
+   **Kształt**, **Szczegóły**. Każdy krok można kliknąć w dowolnej
+   kolejności.
+3. **Szukaj opcji** — wpisz fragment nazwy (np. „cień”, „logo”, „stopka”),
+   a konfigurator pokaże pasujące opcje ze wszystkich kroków. Polskie znaki
+   nie są wymagane; **Esc** czyści pole.
+4. **Gotowe motywy** — kafelki ze zrzutem strony głównej. Kliknięcie od
+   razu wczytuje motyw.
 
-Ustawienia, których jeszcze nie zastosowano, przeglądarka pamięta także po
-zamknięciu karty — można wrócić do pracy później.
+W krokach część opcji jest zawsze widoczna, a pozostałe są w zwijanych
+sekcjach. Ustawienia, których jeszcze nie zastosowano, przeglądarka pamięta
+także po zamknięciu karty — można wrócić do pracy później.
 
 ### Podglądy
 
-![Podglądy: zakładki Komputer/Telefon/Tablet, przełącznik Gość/Obsługa, przycisk Inspektor i wersja jasna obok ciemnej](../images/administrator/konfigurator-wygladu/05-podglady.png)
+![Pasek podglądów: rodzaj ekranu, Anonim/Zalogowany, liczba stron, wersja jasna/ciemna i Inspektor](../images/administrator/konfigurator-wygladu/05-podglady.png)
 
-- **Komputer / Telefon / Tablet** — rodzaj ekranu. Na komputerze widać
-  stronę główną, wyszukiwarkę, listę autorów, stronę autora, publikacji,
-  jednostki, raporty oraz stronę przykładową ze wszystkimi rodzajami
-  komunikatów, przycisków i pól formularza. Na telefonie — stronę główną,
-  autora i publikację; na tablecie — widoki pionowe i poziome.
-- **Gość / Obsługa** — strona tak, jak widzi ją niezalogowany odwiedzający,
-  albo tak, jak widzi ją zalogowana obsługa (z przyciskami edycji).
-- **Wersja jasna i ciemna obok siebie** — przy trybie kolorów
-  „Automatyczny” każdy podgląd jest pokazany dwa razy: po lewej wersja
-  jasna, po prawej ciemna. Przy trybie tylko jasnym albo tylko ciemnym
-  przycisk **Dodaj drugą wersję (jasna + ciemna)** przełącza na tryb
-  automatyczny.
-- **Powiększ** — otwiera stronę w pełnym rozmiarze. Podglądy są „żywe”:
-  można w nie klikać i przechodzić między stronami.
+- **Komputer / Telefon / Tablet** (ikony) — rodzaj ekranu.
+- **Anonim / Zalogowany** — strona tak, jak widzi ją niezalogowany
+  odwiedzający, albo tak, jak widzi ją zalogowana obsługa (z przyciskami
+  edycji).
+- **1 / 4 / Wszystkie** — ile stron pokazać naraz. Domyślnie jedna, wybrana
+  z listy obok (strona główna, wyszukiwarka, autor, publikacja, jednostka,
+  raporty, strona ze wszystkimi rodzajami komunikatów, przycisków i pól
+  formularza). Każda strona to osobne zapytanie do serwera, więc przy kilku
+  stronach podglądy wczytują się **po kolei** — na każdej ramce widać, czy
+  się wczytuje, czy czeka w kolejce.
+- **☀ / ☾ / obie** — wersja jasna, ciemna albo obie obok siebie.
 - **Inspektor** — opisany niżej.
 
-Podgląd przebudowuje się po każdej zmianie, zwykle w ciągu 1–2 sekund.
+Podglądy są „żywe”: można w nie klikać i przechodzić między stronami.
+Po każdej zmianie podgląd przebudowuje się, zwykle w ciągu 1–2 sekund —
+w tym czasie jest lekko przyciemniony i rozmyty, a nad nim przesuwa się
+pasek postępu.
 
-![Zakładka „Telefon”: strona główna, autor i publikacja w widoku telefonu](../images/administrator/konfigurator-wygladu/10-telefon.png)
+![Zakładka „Telefon”: podgląd strony w widoku telefonu](../images/administrator/konfigurator-wygladu/10-telefon.png)
 
 ### Inspektor: co ustawia ten element?
 
-Kliknij **Inspektor**, a potem dowolny element na podglądzie (np. pasek
-menu, przycisk, stopkę). Konfigurator rozwinie właściwe sekcje i podświetli
-opcje, które ten element ustawiają, a pasek stanu je wymieni („Ten element
-ustawiają: …”). Gdy elementu nie da się zmienić konfiguratorem, pojawi się
-„Tego elementu konfigurator nie zmienia.”. Ponowne kliknięcie
-**Inspektor** wyłącza ten tryb.
+Kliknij **Inspektor** (ikona celownika), a potem dowolny element na
+podglądzie (np. pasek menu, przycisk, stopkę). Konfigurator przejdzie do
+właściwego kroku, rozwinie sekcje i podświetli opcje, które ten element
+ustawiają, a pasek stanu je wymieni („Ten element ustawiają: …”). Gdy
+elementu nie da się zmienić konfiguratorem, pojawi się „Tego elementu
+konfigurator nie zmienia.”. Ponowne kliknięcie **Inspektor** wyłącza ten
+tryb.
 
 ![Inspektor: po kliknięciu paska menu na podglądzie podświetlona jest opcja „Kolor paska menu”, a pasek stanu wymienia wszystkie opcje paska](../images/administrator/konfigurator-wygladu/09-inspektor.png)
 
@@ -99,7 +104,30 @@ przycisk **↺ domyślne**. Przywraca tylko tę jedną opcję.
 
 ## Co można ustawić
 
-### Kolory
+### Krok „Start”
+
+- **Wczytaj motyw** — **Zapisane w tej bazie** (motywy zapisane przyciskiem
+  **Zapisz…**, z datą; **Usuń zaznaczony motyw** usuwa wybrany) i **Gotowe
+  motywy** (patrz [Gotowe motywy](#gotowe-motywy)). Motyw ustawia wszystko
+  naraz: kolory, czcionki, kształt, menu.
+- **Kolorystyka** — gotowe zestawy kolorów. Zmieniają tylko kolory;
+  czcionki, kształt i menu zostają.
+- **Historia i cofanie zmian** oraz **Eksport i import (plik)** — opisane
+  niżej.
+
+### Krok „Układ”
+
+| Ustawienie | Opis |
+|------------|------|
+| Położenie paska menu | u góry z pozycjami do lewej albo na środku. Kafelki z dopiskiem „wkrótce” (pływający pasek, dok, menu na dole, po lewej, po prawej, duży panel) to zapowiedź — nie da się ich jeszcze wybrać |
+| Pasek ścieżki (okruszki) pod menu | **Osobny, jasnoszary**, **Osobny, własny kolor** albo **Połączony z menu** (w kolorze paska menu) |
+| Linia między menu a okruszkami | przy „Połączony z menu”: brak, ciągła, przerywana albo kropkowana, w wybranym kolorze |
+| Cień pod paskiem menu | brak, delikatny, wyraźny, mocny. Gdy pod menu jest pasek ścieżki, cień pada spod niego — wspólny dla obu pasków |
+| Ikony w menu | małe ikonki obok pozycji menu (tak/nie) |
+| Strzałki przy rozwijanych pozycjach menu | tak/nie |
+| Zaokrąglone rozwijane menu | tak/nie |
+
+### Krok „Kolory”
 
 | Ustawienie | Opis |
 |------------|------|
@@ -109,95 +137,95 @@ przycisk **↺ domyślne**. Przywraca tylko tę jedną opcję.
 | Kolor dodatkowy | przyciski drugorzędne, np. „Pokaż wszystkie” |
 | Tło strony | **Białe**, **Jasnoszare** (białe karty na szarym tle) albo **Własny kolor** (białe karty na kolorowym tle — pojawia się pole **Kolor tła strony**; wybierz jasny odcień) |
 | Tło treści | **Pełne**, **Półprzezroczyste** albo **Przezroczyste** — dwa ostatnie odsłaniają tło strony i grafikę w tle; menu, okienka i pola formularzy zawsze zostają pełne |
+| Przyciski | **Różne kolory** (zależnie od rodzaju przycisku; osobne kolory przycisków potwierdzenia, ostrzegawczych i usuwania) albo **Wszystkie w kolorze głównym**. Przyciski usuwania i operacji nieodwracalnych zawsze zostają czerwone |
+| Komunikaty | kolory komunikatów u góry strony: **Informacja**, **Sukces**, **Ostrzeżenie**, **Błąd**. Jasne tło i czytelny tekst wyliczają się z wybranego koloru |
+| Kolor stopki | przy stopce we własnym kolorze (krok „Szczegóły”) |
+| Kolor wykresów | słupki i linie wykresów „w latach” na stronach autorów, jednostek i źródeł; domyślnie taki sam jak kolor główny |
+| Przycisk dostępności (UserWay) | patrz [Przycisk dostępności (UserWay)](#przycisk-dostępności-userway) |
 
 Kolor wpisuje się w polu tekstowym jako kod (np. `#1f3a5f`) albo wybiera
 próbnikiem po lewej stronie pola.
 
-![Sekcja „Kolory”: kod koloru paska menu i przycisk „↺ domyślne” przy kolorze głównym](../images/administrator/konfigurator-wygladu/07-kolory.png)
+![Krok „Kolory”: kod koloru paska menu i przycisk „↺ domyślne” przy kolorze głównym](../images/administrator/konfigurator-wygladu/07-kolory.png)
 
-### Tekst
+### Krok „Czcionki”
+
+Na górze kroku są kafelki z gotowymi parami czcionek (tekst + nagłówki).
+Pod nimi:
 
 | Ustawienie | Opis |
 |------------|------|
 | Czcionka tekstu | czcionka całej strony |
 | Czcionka nagłówków | osobna czcionka nagłówków albo „Taka sama jak tekst” |
 | Nazwa czcionki z Google Fonts | pojawia się po wybraniu „Inna z Google Fonts (wpisz nazwę niżej)” |
-| Skąd pobierać czcionki z internetu | **Bunny Fonts (zalecane)** albo **Google Fonts** — pojawia się tylko przy czcionce z internetu |
 | Wielkość tekstu | **Standardowa** albo **Większa** |
 | Nagłówki | **Zwykłe** albo **Pogrubione** |
+| Skąd pobierać czcionki z internetu | **Bunny Fonts (zalecane)** albo **Google Fonts** — pojawia się tylko przy czcionce z internetu |
 
 Czcionki:
 
 - **Lokalne** — systemowa (Helvetica, Arial), Inter, Lato, Open Sans,
   Roboto, Source Sans Pro. Są zapisane na serwerze BPP i nie wymagają
   łączenia się z zewnętrznymi serwisami.
-- **Z internetu** (na liście z dopiskiem „z internetu”) — ok. 30
+- **Z internetu** (na liście z dopiskiem „z internetu”) — ok. 35
   popularnych czcionek z polskimi znakami, np. Montserrat, Poppins, IBM Plex
-  Sans, Lora, Merriweather, Playfair Display, Roboto Slab, EB Garamond.
+  Sans, Lora, Merriweather, Playfair Display, Roboto Slab, EB Garamond, oraz
+  cztery zaprojektowane z myślą o czytelności (dopisek „zwiększona
+  czytelność”): Atkinson Hyperlegible Next, Lexend, Andika, Inclusive Sans.
 - **Dowolna z Google Fonts** — wybierz „Inna z Google Fonts (wpisz nazwę
   niżej)” i wpisz nazwę dokładnie tak, jak na fonts.google.com (np.
-  „Lexend”, „Red Hat Display”). Sprawdź na podglądzie polskie znaki: nie
-  każda czcionka je ma.
+  „Red Hat Display”). Sprawdź na podglądzie polskie znaki: nie każda
+  czcionka je ma. Czcionek o stałej szerokości (do kodu) nie można wybrać.
 
 Czcionki z internetu są domyślnie pobierane z **Bunny Fonts** —
 europejskiej kopii Google Fonts, która nie zbiera danych odwiedzających.
 To zalecany wybór ze względu na RODO.
 
-![Sekcja „Tekst”: czcionka z internetu i wybór źródła czcionek (Bunny Fonts albo Google Fonts)](../images/administrator/konfigurator-wygladu/08-czcionka.png)
+![Krok „Czcionki”: czcionka z internetu i wybór źródła czcionek (Bunny Fonts albo Google Fonts)](../images/administrator/konfigurator-wygladu/08-czcionka.png)
 
-### Menu
+### Krok „Kształt”
 
 | Ustawienie | Opis |
 |------------|------|
-| Ikony w menu | małe ikonki obok pozycji menu (tak/nie) |
-| Zaokrąglone rozwijane menu | tak/nie |
-| Cień pod paskiem menu | brak, delikatny, wyraźny, mocny |
+| Rogi przycisków, pól i kart | kanciaste, lekko zaokrąglone, mocno zaokrąglone albo przyciski okrągłe („pigułki”) |
+| Styl przycisków | pełne płaskie, z obrysem (wypełniają się po najechaniu), pełne z cieniem, z gradientem (lekko wypukłe), trójwymiarowe (wciskają się po kliknięciu), miękkie (jasne tło w kolorze przycisku) |
+| Napisy na przyciskach | zwykłe, WIELKIE LITERY albo pogrubione |
+| Cień przycisku dostępności | brak, delikatny, wyraźny, mocny |
+
+**Kafle na stronie głównej** („Przeglądaj bazę publikacji”):
+
+| Ustawienie | Opis |
+|------------|------|
+| Kafle | jasne z kolorowymi ikonami, jasne z ikonami w kolorze głównym, przezroczyste z obrysem, wypełnione kolorem głównym, gradient w kolorze głównym, jasny gradient z odcieniem koloru głównego |
+| Efekt pod kursorem | brak, **światło za kursorem** (jasna plama podąża za myszą) albo **przestrzenny** (kafel przechyla się w stronę kursora) |
+| Kolor światła pod kursorem | przy włączonym efekcie; domyślnie dobierany do kafla |
+| Faktura kafli | gładkie, drobne ziarno, papier albo ukośne kreski |
+| Cień albo blask kafli | brak, cień, mocny cień, **blask** (poświata dookoła kafla) albo blask tylko po najechaniu |
+| Kolor blasku | przy blasku; domyślnie taki sam jak kolor główny |
+
+Efekty pod kursorem działają tylko przy myszy; na telefonie kafle są
+zwykłe. Odwiedzający, którzy mają w systemie włączone ograniczenie animacji,
+nie zobaczą przechylania.
+
+![Krok „Kształt”: kafle z gradientem, światłem pod kursorem i blaskiem](../images/administrator/konfigurator-wygladu/15-kafle.png)
+
+### Krok „Szczegóły”
+
+| Ustawienie | Opis |
+|------------|------|
 | Logo BPP na pasku menu | szare (kolorowe po najechaniu; na ciemnym pasku zawsze kolorowe), zawsze pomarańczowe, w kolorze napisów paska, ukryte |
+| Logo uczelni na pasku menu | małe logo przed napisem, zmniejszane do wysokości paska; żeby pokazać je **zamiast** logo BPP, ustaw „Logo BPP na pasku menu: Ukryte” |
 | Napis obok logo | „BPP”, własny skrót (do 20 znaków) albo bez napisu |
-| Położenie menu (komputer) | pozycje paska przy lewej krawędzi albo wyśrodkowane |
 | Ikona menu na telefonie | trzy paski, dwa paski, trzy paski różnej długości, trzy kropki |
 | Po otwarciu menu na telefonie | ikona zmienia się w „X” albo zostaje bez zmian |
 | Napis przy ikonie menu | „Menu”, własny napis (do 20 znaków) albo bez napisu |
-| Logo uczelni na pasku menu | małe logo przed napisem, zmniejszane do wysokości paska; żeby pokazać je **zamiast** logo BPP, ustaw „Logo BPP na pasku menu: Ukryte” |
-
-### Przyciski
-
-| Ustawienie | Opis |
-|------------|------|
-| Styl przycisków | pełne płaskie, z obrysem (wypełniają się po najechaniu), pełne z cieniem |
-| Kolory przycisków | **Różne kolory** (zależnie od rodzaju przycisku) albo **Wszystkie w kolorze głównym** |
-| Przyciski potwierdzenia, ostrzegawcze, usuwania | osobne kolory — tylko przy „Różne kolory” |
-
-Przyciski usuwania i operacji nieodwracalnych zawsze zostają czerwone.
-
-### Kształt
-
-**Rogi przycisków, pól i kart**: kanciaste, lekko zaokrąglone, mocno
-zaokrąglone albo przyciski okrągłe („pigułki”).
-
-### Strona główna i wykresy
-
-| Ustawienie | Opis |
-|------------|------|
-| Kolor wykresów | słupki i linie wykresów „w latach” na stronach autorów, jednostek i źródeł; domyślnie taki sam jak kolor główny |
-| Kafle „Przeglądaj bazę publikacji” | jasne z kolorowymi ikonami, jasne z ikonami w kolorze głównym, przezroczyste z obrysem, wypełnione kolorem głównym |
-
-### Okruszki i stopka
-
-| Ustawienie | Opis |
-|------------|------|
-| Pasek ścieżki (okruszki) pod menu | jasnoszary, w kolorze paska menu albo własny kolor |
 | Stopka | jasnoszara, w kolorze paska menu, własny kolor albo **ukryta** |
+| Grafika w tle | patrz niżej |
+| Ikona strony (favicon) | patrz niżej |
 
 Kolor tekstu i linków na pasku ścieżki i w stopce dobiera się sam.
 
-### Komunikaty
-
-Kolory komunikatów u góry strony: **Informacja**, **Sukces**,
-**Ostrzeżenie**, **Błąd**. Jasne tło i czytelny tekst wyliczają się
-z wybranego koloru.
-
-### Grafika w tle
+#### Grafika w tle
 
 Obrazek PNG, JPG, WebP, GIF albo SVG, do 10 MB i do 10 000 px na bok. Duże
 zdjęcia konfigurator sam zmniejsza (do 1200 px). Po wgraniu obrazka
@@ -211,19 +239,27 @@ pojawiają się opcje:
 Najlepiej sprawdzają się ornamenty i logo z przezroczystym tłem, w rogu,
 z widocznością „słaba” albo „ledwo widoczna”, żeby nie przeszkadzały
 w czytaniu. Grafika nie jest drukowana. Żeby była widoczna także pod
-treścią, ustaw w sekcji „Kolory” **Tło treści: Półprzezroczyste**.
+treścią, ustaw w kroku „Kolory” **Tło treści: Półprzezroczyste**.
 
-### Przycisk dostępności (UserWay)
-
-Kolor okrągłego przycisku z ludzikiem, który otwiera ustawienia dostępności
-(domyślnie taki sam jak kolor główny), i jego cień.
-
-### Ikona strony (favicon)
+#### Ikona strony (favicon)
 
 Ikonka na karcie przeglądarki i w zakładkach: PNG (najlepiej kwadrat, co
 najmniej 64×64 px) albo ICO, do 1 MB. Konfigurator pokazuje ją na makiecie
 karty przeglądarki; **Cofnij zmianę ikony** wraca do poprzedniej. Nowa ikona
-zapisuje się razem z **Zastosuj dla wszystkich**.
+zapisuje się razem z **Zastosuj**.
+
+### Przycisk dostępności (UserWay)
+
+**Pokaż przycisk dostępności UserWay** (krok „Kolory”) włącza albo wyłącza
+okrągły przycisk z ludzikiem, który otwiera nakładkę UserWay (powiększanie
+tekstu, kontrast itp.). Domyślnie jest włączony. Po wyłączeniu
+i zastosowaniu motywu skrypt UserWay w ogóle nie wczytuje się na stronach
+uczelni.
+
+Nakładka to skrypt z zewnętrznych serwerów UserWay. Nie zastępuje
+dostępności samej strony (WCAG) i nie jest wymagana przepisami — tę
+zapewnia sama strona BPP. Przy włączonym przycisku można ustawić jego kolor
+(krok „Kolory”, domyślnie kolor główny) i cień (krok „Kształt”).
 
 ## Czytelność jest pilnowana automatycznie
 
@@ -234,14 +270,18 @@ zapisuje się razem z **Zastosuj dla wszystkich**.
   proponuje najbliższy ciemniejszy odcień, który spełnia wymagania
   dostępności (WCAG AA, kontrast 4,5:1) — wystarczy kliknąć **Użyj
   czytelnego odcienia**.
-- Ustawień z błędami czytelności nie da się przymierzyć, zapisać ani
-  zastosować — konfigurator rozwinie sekcje z zaznaczonymi polami.
+- Dopóki są błędy, podgląd jest wyszarzony i rozmyty, a na nim stoi
+  czerwona karta: co jest źle i gdzie to poprawić (krok › sekcja › pole).
+  Kliknięcie nazwy pola przenosi do niego; przy kolorach jest też przycisk
+  **Użyj czytelnego odcienia**.
+- Ustawień z błędami nie da się testować, zapisać ani zastosować — karta
+  mówi wtedy, co najpierw poprawić.
 
-![Za jasny kolor główny: komunikat o kontraście i przycisk „Użyj czytelnego odcienia”](../images/administrator/konfigurator-wygladu/06-czytelnosc.png)
+![Za jasny kolor główny: komunikat o kontraście przy polu i czerwona karta na rozmytym podglądzie](../images/administrator/konfigurator-wygladu/06-czytelnosc.png)
 
 ## Gotowe motywy
 
-Lista **Wczytaj motyw** → **Gotowe motywy** to punkty wyjścia, które potem
+Kafelki **Gotowe motywy** w kroku „Start” to punkty wyjścia, które potem
 można dowolnie zmieniać:
 
 - **Domyślny konfiguratora**,
@@ -257,25 +297,25 @@ Część dotychczasowych motywów ma kolor główny za jasny dla wymogów
 dostępności; po wczytaniu konfigurator zaznaczy to od razu i zaproponuje
 czytelny odcień.
 
-## Zapisywanie, przymiarka i zastosowanie
+## Zapisywanie, testowanie i zastosowanie
 
 | Przycisk | Co robi | Kto |
 |----------|---------|-----|
-| **Zastosuj dla wszystkich** | zapisuje ustawienia i włącza je na stronie dla wszystkich odwiedzających | superużytkownik |
-| **Zapisz jako…** | zapisuje motyw w tej bazie pod podaną nazwą; strona się nie zmienia. Motyw pojawia się na liście **Wczytaj motyw** → **Moje motywy** (z datą i autorem). Ta sama nazwa nadpisuje wcześniejszy zapis; przycisk **Usuń** obok listy usuwa wybrany zapisany motyw | każdy z dostępem |
-| **Przymierz (tylko ja)** | otwiera stronę w nowej karcie z motywem widocznym **tylko dla Ciebie** | każdy z dostępem |
-| **Zapisz do zastosowania później** | zapisuje ustawienia jako motyw czekający na zastosowanie; konfigurator wczyta je przy następnym otwarciu, a na górze panelu pojawi się informacja „Jest zapisany, jeszcze niezastosowany motyw” | widoczny zamiast „Zastosuj dla wszystkich”, gdy nie masz prawa stosowania motywu albo kompilator motywów jest chwilowo niedostępny |
-| **Wróć do zastosowanych** | wczytuje do edytora ustawienia, które są teraz na stronie (porzuca niezastosowane zmiany) | każdy z dostępem |
+| **Zastosuj** | zapisuje ustawienia i włącza je na stronie dla wszystkich odwiedzających | superużytkownik |
+| **Zapisz…** | zapisuje motyw w tej bazie pod podaną nazwą; strona się nie zmienia. Motyw pojawia się w kroku „Start” → **Zapisane w tej bazie** (z datą). Ta sama nazwa nadpisuje wcześniejszy zapis | każdy z dostępem |
+| **Testuj** | otwiera stronę w nowej karcie z motywem widocznym **tylko dla Ciebie** (przymiarka) | każdy z dostępem |
+| **Odłóż** | zapisuje ustawienia jako motyw czekający na zastosowanie; konfigurator wczyta je przy następnym otwarciu, a na górze panelu pojawi się informacja „Jest zapisany, jeszcze niezastosowany motyw” | widoczny zamiast **Zastosuj**, gdy nie masz prawa stosowania motywu albo kompilator motywów jest chwilowo niedostępny |
+| **Reset** | wczytuje do edytora ustawienia, które są teraz na stronie (porzuca niezastosowane zmiany) | każdy z dostępem |
 
 Gdy kompilator motywów jest chwilowo niedostępny, konfigurator wyświetla
-ostrzeżenie, a przycisków **Zastosuj dla wszystkich** i **Przymierz (tylko
-ja)** nie ma — motyw można wtedy zapisać i zastosować później.
+ostrzeżenie, a przycisków **Zastosuj** i **Testuj** nie ma — motyw można
+wtedy odłożyć i zastosować później.
 
-### Przymiarka na całej stronie
+### Testowanie na całej stronie (przymiarka)
 
-**Przymierz (tylko ja)** włącza ustawienia z edytora na wszystkich stronach
-BPP — ale tylko w Twojej sesji. Odwiedzający dalej widzą obecny wygląd. Na
-górze każdej strony jest pasek „Przymierzasz motyw” z linkiem **Wróć do
+**Testuj** włącza ustawienia z edytora na wszystkich stronach BPP — ale
+tylko w Twojej sesji. Odwiedzający dalej widzą obecny wygląd. Na górze
+każdej strony jest pasek „Przymierzasz motyw” z linkiem **Wróć do
 konfiguratora** i przyciskiem **Zakończ przymiarkę**. Przymiarka kończy się
 sama po dobie. Moduł redagowania nie jest objęty motywem.
 
@@ -283,11 +323,11 @@ sama po dobie. Moduł redagowania nie jest objęty motywem.
 
 ### Zastosowanie
 
-**Zastosuj dla wszystkich** prosi o potwierdzenie, buduje motyw na serwerze
-(kilka sekund) i przełącza uczelnię na motyw „Własny (z konfiguratora
-wyglądu)”. Zmianę widzą od razu wszyscy odwiedzający.
+**Zastosuj** prosi o potwierdzenie, buduje motyw na serwerze (kilka sekund)
+i przełącza uczelnię na motyw „Własny (z konfiguratora wyglądu)”. Zmianę
+widzą od razu wszyscy odwiedzający.
 
-![Po kliknięciu „Zastosuj dla wszystkich”: komunikat „Zastosowano. Nowy wygląd widzą już wszyscy odwiedzający.”](../images/administrator/konfigurator-wygladu/12-zastosowano.png)
+![Po kliknięciu „Zastosuj”: komunikat „Zastosowano. Nowy wygląd widzą już wszyscy odwiedzający.”](../images/administrator/konfigurator-wygladu/12-zastosowano.png)
 
 Po każdym zastosowaniu przebudowywana jest także statyczna strona błędu,
 którą serwer pokazuje, gdy BPP chwilowo nie działa — odwiedzający widzą
@@ -302,17 +342,17 @@ w każdej chwili.
     Przy aktualizacji BPP motyw przebudowuje się sam z zapisanych ustawień,
     więc obejmuje także nowe strony i elementy. Gdyby to się nie udało,
     konfigurator wyświetli przypomnienie („Motyw zbudowano w wersji BPP …”)
-    — wystarczy wtedy kliknąć **Zastosuj dla wszystkich** jeszcze raz.
+    — wystarczy wtedy kliknąć **Zastosuj** jeszcze raz.
 
 ## Historia i cofanie zmian
 
-Sekcja **Historia i cofanie zmian** pokazuje 10 ostatnich zastosowanych
+Sekcja **Historia i cofanie zmian** (krok „Start”) pokazuje 10 ostatnich zastosowanych
 motywów: kiedy, kto, próbki koloru paska i koloru głównego oraz tryb
 kolorów. Wersja, która jest teraz na stronie, ma dopisek „(na stronie
 teraz)”.
 
 - **Wczytaj** przy wybranej wersji wstawia ją do edytora. Żeby przywrócić ją
-  na stronie, kliknij **Zastosuj dla wszystkich**.
+  na stronie, kliknij **Zastosuj**.
 - Jeśli uczelnia przed konfiguratorem miała jeden z wbudowanych motywów BPP
   (np. zielony), jest też przycisk **Wróć do motywu sprzed konfiguratora:
   …** — działa od razu, bez budowania motywu. Ustawienia z konfiguratora
@@ -326,7 +366,7 @@ Każdy wygląd strony ma **wersję jasną i ciemną**. Wersja ciemna
 **powstaje automatycznie** z ustawień wersji jasnej: jasne tła zamieniają
 się w ciemne (z zachowaniem odcienia), ciemny tekst w jasny, a kolory
 przycisków, paska menu i wykresów zostają. Nie ma osobnych ustawień dla
-wersji ciemnej. Wysoki kontrast zapewnia przycisk dostępności UserWay.
+wersji ciemnej. Do wysokiego kontrastu służy gotowy motyw „Wysoki kontrast”.
 
 Ustawienie **Tryb kolorów** decyduje, co odwiedzający widzi, zanim sam
 coś wybierze:
@@ -340,9 +380,10 @@ Niezależnie od tego ustawienia odwiedzający zawsze może przełączyć się na
 drugą wersję przełącznikiem ze słońcem i księżycem (☀ | ☾) na pasku menu —
 na komputerze po prawej stronie paska, na telefonie na pasku obok ikony
 menu (widoczny bez otwierania menu). Podświetlona połowa pokazuje wersję
-widoczną teraz. Kliknięcie drugiej połowy wybiera tę wersję na stałe
-(podświetlenie dostaje wtedy obwódkę); ponowne kliknięcie — albo
-kliknięcie połowy wersji domyślnej — wraca do ustawienia strony. Wybór
+widoczną teraz. Przełącznik działa jak jeden przycisk: każde kliknięcie,
+w słońce albo w księżyc, przełącza na drugą wersję. Wybranie wersji innej niż
+domyślna jest zapamiętywane (podświetlenie dostaje wtedy obwódkę), następne
+kliknięcie wraca do ustawienia strony. Wybór
 pamięta przeglądarka (bez logowania). Ten sam przełącznik mają wszystkie
 motywy wbudowane. W podglądach konfiguratora i przy przymiarce
 przełącznika nie ma (tam wersję pokazuje konfigurator).
@@ -351,11 +392,11 @@ przełącznika nie ma (tam wersję pokazuje konfigurator).
 
 ## Eksport i import (plik)
 
-Sekcja **Eksport i import (plik)** zapisuje bieżące ustawienia jako plik
+Sekcja **Eksport i import (plik)** (krok „Start”) zapisuje bieżące ustawienia jako plik
 `.json` (do katalogu pobranych plików przeglądarki), wczytuje je z powrotem
 albo kopiuje do schowka — np. żeby przenieść motyw do innej bazy BPP albo
 wysłać go do IPLweb. Opis i nazwa pliku są opcjonalne. Do zapisania motywu
-w tej samej bazie wygodniej użyć **Zapisz jako…**. Z takiego pliku IPLweb
+w tej samej bazie wygodniej użyć **Zapisz…**. Z takiego pliku IPLweb
 może też przygotować motyw wbudowany w system (opis dla programistów:
 [Budowanie CSS](../deweloper/budowanie-css.md#motywy-z-konfiguracji)).
 
@@ -364,42 +405,44 @@ może też przygotować motyw wbudowany w system (opis dla programistów:
 ### Granatowy pasek, kolor uczelni, czcionka z internetu, tryb automatyczny
 
 1. Otwórz konfigurator (menu **redagowanie** → **Konfigurator wyglądu**).
-2. **Wczytaj motyw** → **Domyślny konfiguratora** → **Wczytaj** — czysty
-   punkt wyjścia.
-3. Sekcja **Kolory**:
+2. Krok **Start** → kafelek **Domyślny konfiguratora** — czysty punkt
+   wyjścia.
+3. Krok **Kolory**:
     - **Tryb kolorów**: **Automatyczny (jak w systemie odwiedzającego)**,
     - **Kolor paska menu**: wpisz `#1f3a5f` (granat),
     - **Kolor główny**: wpisz kolor z księgi znaku uczelni, np. `#8a1538`.
       Jeśli pojawi się komunikat o za słabym kontraście, kliknij **Użyj
       czytelnego odcienia**.
-4. Sekcja **Tekst**: **Czcionka tekstu** → **Montserrat (z internetu)**;
+4. Krok **Czcionki**: **Czcionka tekstu** → **Montserrat (z internetu)**;
    **Skąd pobierać czcionki z internetu** zostaw na **Bunny Fonts
    (zalecane)**.
-5. Sprawdź podglądy: wersję jasną i ciemną, potem zakładkę **Telefon**.
-6. Kliknij **Zastosuj dla wszystkich** i potwierdź.
+5. Sprawdź podglądy: wersję jasną i ciemną (przycisk „obie”), potem ikonę
+   telefonu.
+6. Kliknij **Zastosuj** i potwierdź.
 
-### Najpierw przymierzyć, potem zastosować
+### Najpierw przetestować, potem zastosować
 
 1. Ustaw wygląd w konfiguratorze.
-2. Kliknij **Przymierz (tylko ja)** — w nowej karcie otworzy się strona
-   z Twoim motywem. Przejdź po kilku stronach (autor, publikacja,
-   wyszukiwarka, raporty); odwiedzający nadal widzą stary wygląd.
+2. Kliknij **Testuj** — w nowej karcie otworzy się strona z Twoim motywem.
+   Przejdź po kilku stronach (autor, publikacja, wyszukiwarka, raporty);
+   odwiedzający nadal widzą stary wygląd.
 3. Wróć do konfiguratora linkiem **Wróć do konfiguratora** na żółtym pasku,
-   popraw, co trzeba, i w razie potrzeby przymierz jeszcze raz.
-4. Gdy wszystko pasuje, kliknij **Zastosuj dla wszystkich**, a na karcie
-   z przymiarką — **Zakończ przymiarkę**.
+   popraw, co trzeba, i w razie potrzeby przetestuj jeszcze raz.
+4. Gdy wszystko pasuje, kliknij **Zastosuj**, a na karcie z przymiarką —
+   **Zakończ przymiarkę**.
 
-Jeśli nie jesteś superużytkownikiem: zamiast kroku 4 kliknij **Zapisz do
-zastosowania później** (albo **Zapisz jako…** pod własną nazwą) i poproś
-superużytkownika o zastosowanie motywu.
+Jeśli nie jesteś superużytkownikiem: zamiast kroku 4 kliknij **Odłóż**
+(albo **Zapisz…** pod własną nazwą) i poproś superużytkownika
+o zastosowanie motywu.
 
 ### Cofnąć zmianę z historii
 
-1. Otwórz konfigurator i rozwiń sekcję **Historia i cofanie zmian**.
+1. Otwórz konfigurator; w kroku **Start** rozwiń sekcję **Historia
+   i cofanie zmian**.
 2. Przy wersji, do której chcesz wrócić (data i próbki kolorów pomagają ją
    znaleźć), kliknij **Wczytaj** — ustawienia trafią do edytora, podglądy
    się odświeżą.
-3. Kliknij **Zastosuj dla wszystkich**.
+3. Kliknij **Zastosuj**.
 
 Żeby wrócić do wbudowanego motywu sprzed konfiguratora, kliknij **Wróć do
 motywu sprzed konfiguratora: …** — wtedy punkt 3 nie jest potrzebny.

@@ -41,7 +41,7 @@
             <a href="{% url 'ewaluacja_optymalizacja:analyze-unpinning' %}" class="button">
                 <span class="fi-refresh"></span> Przelicz ponownie
             </a>
-            <a href="{% url 'ewaluacja_optymalizacja:unpinning-export-xlsx' %}?{% if selected_dyscyplina %}dyscyplina={{ selected_dyscyplina }}&{% endif %}{% if selected_punktacja_zrodla %}punktacja_zrodla={{ selected_punktacja_zrodla }}&{% endif %}{% if only_sensible %}only_sensible=1{% endif %}" class="button success">
+            <a data-pobieranie href="{% url 'ewaluacja_optymalizacja:unpinning-export-xlsx' %}?{% if selected_dyscyplina %}dyscyplina={{ selected_dyscyplina }}&{% endif %}{% if selected_punktacja_zrodla %}punktacja_zrodla={{ selected_punktacja_zrodla }}&{% endif %}{% if only_sensible %}only_sensible=1{% endif %}" class="button success">
                 <span class="fi-page-export-csv"></span> Eksport do Excel
             </a>
             {% if request.GET.fullwidth %}
@@ -88,7 +88,7 @@ Proces może potrwać 20-30 minut w zależności od liczby dyscyplin.">
         {% endif %}
 
         <!-- Filtry -->
-        <form method="GET" action="{% url 'ewaluacja_optymalizacja:unpinning-list' %}" id="filterForm">
+        <form method="get" action="{% url 'ewaluacja_optymalizacja:unpinning-list' %}" id="filterForm">
             <!-- Hidden inputs to preserve sorting when filtering -->
             <input type="hidden" name="sort_by" value="{{ sort_by }}">
             <input type="hidden" name="sort_dir" value="{{ sort_dir }}">
@@ -158,6 +158,8 @@ Proces może potrwać 20-30 minut w zależności od liczby dyscyplin.">
             });
         </script>
 
+        {# Celowo domyka i otwiera znaczniki z base.html. #}
+        {# djlint:off H025 #}
         {% if request.GET.fullwidth %}
             {# Full-width mode: close .large-12.columns and .row divs, then break out of base.html containers #}
             </div>
@@ -175,6 +177,7 @@ Proces może potrwać 20-30 minut w zależności od liczby dyscyplin.">
             <div class="grid-x">
                 <div class="cell">
                     <div id="content">
+        {# djlint:on #}
         {% else %}
             {# Normal mode: table stays within .large-12.columns #}
             {% include 'ewaluacja_optymalizacja/_unpinning_opportunities_table.html' %}

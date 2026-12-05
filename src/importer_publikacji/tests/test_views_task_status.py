@@ -101,7 +101,8 @@ def test_task_status_terminal_status_redirects_with_hx_redirect(
 
     assert response.status_code == 200
     assert "HX-Redirect" in response.headers
-    assert "verify" in response.headers["HX-Redirect"]
+    # Po pobraniu: krok 2 „Sprawdź w innych źródłach”.
+    assert "zrodla" in response.headers["HX-Redirect"]
 
 
 @pytest.mark.django_db

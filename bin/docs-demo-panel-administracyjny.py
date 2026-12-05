@@ -161,13 +161,21 @@ for nazwa, pozycje in KLIKI.items():
         )
     # clicked_at is auto_now_add: spread the clicks over the last six weeks
     dni = dni_robocze(42)
-    for pk in MenuClick.objects.filter(user=u).values_list("pk", flat=True):
+    for pk in (
+        MenuClick.objects.filter(user=u).order_by("pk").values_list("pk", flat=True)
+    ):
         MenuClick.objects.filter(pk=pk).update(
             clicked_at=chwila_w_dniu(rnd.choice(dni))
         )
 
 # --- edit history (django.contrib.admin LogEntry) ---------------------------
 LogEntry.objects.filter(user__in=[zagloba, skrzetuski]).delete()
+# Wpisy „Utworzono poleceniem create_demo_data” mają datę wygenerowania bazy —
+# jeden słupek z ponad tysiącem edycji przykryłby resztę wykresów. Cofamy je
+# poza zakres wykresów (ostatnie pół roku) i listy „Ostatnio edytowane”.
+LogEntry.objects.filter(change_message__contains="create_demo_data").update(
+    action_time=timezone.now() - timedelta(days=400)
+)
 ct_ciagle = ContentType.objects.get_for_model(Wydawnictwo_Ciagle)
 ct_zwarte = ContentType.objects.get_for_model(Wydawnictwo_Zwarte)
 ct_autor = ContentType.objects.get_for_model(Autor)
@@ -203,14 +211,14 @@ LogEntry.objects.bulk_create(wpisy)
 
 # --- publication creation dates and impact factor ---------------------------
 for model in (Wydawnictwo_Ciagle, Wydawnictwo_Zwarte):
-    for pk, rok in model.objects.values_list("pk", "rok"):
+    for pk, rok in model.objects.order_by("pk").values_list("pk", "rok"):
         start = timezone.make_aware(datetime(rok, 1, 15, 9), tz)
         koniec = min(timezone.make_aware(datetime(rok + 1, 6, 30, 15), tz), teraz)
         sek = int((koniec - start).total_seconds())
         model.objects.filter(pk=pk).update(
             utworzono=start + timedelta(seconds=rnd.randint(0, max(sek, 0)))
         )
-for pk in Wydawnictwo_Ciagle.objects.values_list("pk", flat=True):
+for pk in Wydawnictwo_Ciagle.objects.order_by("pk").values_list("pk", flat=True):
     if rnd.random() < 0.45:
         Wydawnictwo_Ciagle.objects.filter(pk=pk).update(
             impact_factor=Decimal(rnd.randint(300, 6500)) / 1000

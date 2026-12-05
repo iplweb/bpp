@@ -23,7 +23,7 @@ from model_bakery import baker
 from bpp.models import Autor, Autor_Dyscyplina, Autor_Jednostka, Jednostka
 from zglos_publikacje.forms import Zgloszenie_Publikacji_AutorForm
 from zglos_publikacje.models import Zgloszenie_Publikacji, Zgloszenie_Publikacji_Autor
-from zglos_publikacje.tests.tests_zglos_publikacje import (
+from zglos_publikacje.tests.test_zglos_publikacje import (
     _krok2_dane,
     _przejdz_do_kroku_danych,
 )

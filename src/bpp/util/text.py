@@ -1,9 +1,11 @@
+import html
 import re
 
 import lxml.html
 import nh3
 from django.conf import settings
 from django.utils.html import strip_tags
+from django.utils.text import slugify
 from unidecode import unidecode
 
 non_url = re.compile(r"[^\w-]+")
@@ -36,6 +38,75 @@ def fulltext_tokenize(s):
         for elem in strip_extra_spaces(strip_nonalphanumeric(strip_tags(s))).split(" ")
         if elem
     ]
+
+
+def tekst_bez_html(value):
+    """Czysty tekst: bez znaczników HTML i bez encji (``&amp;`` → ``&``).
+
+    Wynik nie jest oznaczony jako bezpieczny — w szablonie ucieka go
+    autoescape (filtr ``tekst_bez_html`` w ``prace``)."""
+    return html.unescape(strip_tags(str(value or "")))
+
+
+# Krótkie słowa pomijane w nazwie pliku .bib (po transliteracji do ASCII).
+_SLOWA_POMIJANE_W_NAZWIE = frozenset(
+    "a an and at by do dla for i in na o od of on or oraz po przez the to u w we "
+    "z za ze".split()
+)
+MAKS_DLUGOSC_NAZWY_PLIKU = 60
+SLOW_TYTULU_W_NAZWIE = 4
+
+
+def _ascii_slug(tekst):
+    return slugify(unidecode(tekst_bez_html(tekst)))
+
+
+def nazwa_pliku_bib(nazwisko, rok, tytul, pk):
+    """Nazwa pliku BibTeX w stylu menedżerów bibliografii, np.
+    ``kowalska-2025-udostepnianie-danych-badawczych-otwarta.bib``.
+
+    ASCII, małe litery, myślniki: nazwisko pierwszego autora, rok i kilka
+    pierwszych znaczących słów tytułu; pusty człon jest pomijany, całość
+    przycięta do ok. 60 znaków na granicy słowa. Gdy nic nie zostanie —
+    ``publikacja-<pk>.bib``."""
+    slowa_tytulu = [
+        slowo
+        for slowo in _ascii_slug(tytul).split("-")
+        if slowo and slowo not in _SLOWA_POMIJANE_W_NAZWIE
+    ][:SLOW_TYTULU_W_NAZWIE]
+
+    slowa = [
+        *_ascii_slug(nazwisko).split("-"),
+        *(_ascii_slug(rok).split("-") if rok else []),
+        *slowa_tytulu,
+    ]
+    nazwa = ""
+    for slowo in filter(None, slowa):
+        kandydat = f"{nazwa}-{slowo}" if nazwa else slowo
+        if len(kandydat) > MAKS_DLUGOSC_NAZWY_PLIKU:
+            if not nazwa:  # jedno bardzo długie słowo — przycinamy je
+                nazwa = kandydat[:MAKS_DLUGOSC_NAZWY_PLIKU]
+            break
+        nazwa = kandydat
+    return f"{nazwa or f'publikacja-{pk}'}.bib"
+
+
+def nazwa_pliku_bibtex(praca):
+    """``nazwa_pliku_bib`` dla rekordu publikacji (pierwszy autor wg
+    kolejności; prace doktorskie/habilitacyjne mają jednego ``autor``)."""
+    nazwisko = ""
+    if hasattr(praca, "autorzy_dla_opisu"):
+        pierwszy = next(iter(praca.autorzy_dla_opisu()), None)
+        if pierwszy is not None:
+            nazwisko = pierwszy.autor.nazwisko
+    elif getattr(praca, "autor_id", None):
+        nazwisko = praca.autor.nazwisko
+    return nazwa_pliku_bib(
+        nazwisko,
+        getattr(praca, "rok", None),
+        getattr(praca, "tytul_oryginalny", ""),
+        praca.pk,
+    )
 
 
 def strip_html(s):

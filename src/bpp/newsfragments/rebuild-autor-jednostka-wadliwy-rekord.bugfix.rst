@@ -1,0 +1,1 @@
+Nocne przeliczanie aktualnej jednostki i funkcji autorów (``rebuild_autor_jednostka``): jedno powiązanie autora z jednostką z błędnymi danymi (np. data rozpoczęcia pracy równa dacie zakończenia) nie wycofuje już przeliczenia wszystkich pozostałych. Wadliwe powiązania są pomijane i zgłaszane zbiorczo do monitoringu, z liczbą i identyfikatorami rekordów do ręcznej poprawy.

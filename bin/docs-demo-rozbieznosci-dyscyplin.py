@@ -4,8 +4,8 @@ Run on the Trylogia demo DB (docs/deweloper/zrzuty-ekranu.md):
 
     uv run python src/manage.py shell < bin/docs-demo-rozbieznosci-dyscyplin.py
 
-The dump already has plenty of "author has a discipline, the work has none"
-rows (edited books). This adds the two other kinds, both in 2024, the way
+The generator copies the authors' disciplines onto the works, so the list would
+be almost empty. This adds the three kinds of rows, all in 2024, the way
 they come from imported or old data (a database trigger remaps the works
 when an author's discipline is edited in BPP, so the state has to be forced
 afterwards):
@@ -14,6 +14,8 @@ afterwards):
   "archeologia", while his 2024 articles carry "nauki teologiczne",
 - Roch Kowalski: no 2024 discipline assignment, while his 2024 articles
   carry "archeologia",
+- the authors of the 2024 book chapters lose the discipline on the work (the
+  author still has one),
 - two journals get a 2024 discipline, so "rozbieżności dyscyplin źródeł"
   has rows (pierwsze alfabetycznie czasopisma z pracami z 2024 r. — nazwy
   czasopism losuje generator danych demo, więc nie szukamy ich po nazwie),
@@ -33,8 +35,11 @@ from bpp.models import (
     Dyscyplina_Naukowa,
     Dyscyplina_Zrodla,
     Wydawnictwo_Ciagle_Autor,
+    Wydawnictwo_Zwarte,
+    Wydawnictwo_Zwarte_Autor,
     Zrodlo,
 )
+from bpp.models.sloty.core import IPunktacjaCacher
 from ewaluacja_common.models import Rodzaj_Autora
 
 ROK = 2024
@@ -83,6 +88,23 @@ Autor_Dyscyplina.objects.filter(autor=roch, rok=ROK).delete()
 Wydawnictwo_Ciagle_Autor.objects.filter(autor=roch, rekord__rok=ROK).update(
     dyscyplina_naukowa=archeologia
 )
+
+# --- author has a discipline, the work has none --------------------------
+# Rozdziały z ROK: lista musi mieć więcej niż jedną stronę (25 wierszy), żeby
+# pokazać przycisk „Wybierz wszystkie(-kich) …”.
+bez_dyscypliny = Wydawnictwo_Zwarte_Autor.objects.filter(
+    rekord__rok=ROK,
+    rekord__charakter_formalny__skrot="ROZ",
+    dyscyplina_naukowa__isnull=False,
+)
+rozdzialy = list(Wydawnictwo_Zwarte.objects.filter(autorzy_set__in=bez_dyscypliny))
+print(
+    "rozdziały bez dyscyplin autorów:", bez_dyscypliny.update(dyscyplina_naukowa=None)
+)
+for rozdzial in {r.pk: r for r in rozdzialy}.values():
+    cacher = IPunktacjaCacher(rozdzial)
+    cacher.removeEntries()
+    cacher.rebuildEntries()
 
 # --- journal disciplines -----------------------------------------------------
 zrodla = list(

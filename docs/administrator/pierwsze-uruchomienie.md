@@ -50,6 +50,12 @@ uczelnią z wydziałami, jednostkami, ok. 200 autorami i 1500 publikacjami
    więc kroki „Dane uczelni” i „Integracja z PBN” są pomijane — dane PBN
    można później wpisać w **Administracja → Uczelnia**.
 
+Kreator liczy punkty, sloty i liczbę N, ale nie liczy metryk
+ewaluacyjnych autorów. Jeśli są potrzebne (metryki, optymalizacja
+ewaluacji), uruchom je po zakończeniu: menu **ewaluacja → metryki
+ewaluacyjne**, przycisk **Uruchom generowanie** — patrz
+[Metryki ewaluacyjne](../redaktor/metryki-ewaluacyjne.md).
+
 Dane demo można wygenerować tylko raz i tylko na pustej bazie: drugie
 kliknięcie, odświeżenie strony czy druga karta przeglądarki pokazują
 postęp tego samego generowania.

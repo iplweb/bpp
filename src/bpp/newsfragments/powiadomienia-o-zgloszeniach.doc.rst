@@ -1,0 +1,1 @@
+Nowa strona dokumentacji administratora „Powiadomienia o zgłoszeniach publikacji”: kto dostaje e-mail o nowym zgłoszeniu (obsługujący wydziału, grupa „zgłoszenia publikacji”, grupa „wprowadzanie danych”) i jak ustawić powiadomienia osobno dla każdej uczelni we wspólnej instalacji. Poprawiony opis w „Zgłaszaniu publikacji”, który błędnie podawał tylko grupę „wprowadzanie danych”.

@@ -173,6 +173,9 @@ class BaseRaportForm(forms.Form):
 
         self.helper = FormHelper()
         self.helper.form_class = "custom"
+        # Format inny niż „html” (pole ``_export``) pobiera skrypt
+        # blokada-wysylania.js — strona zostaje także po błędzie.
+        self.helper.attrs = {"data-pobieranie": "_export"}
         self.helper.form_action = "."
 
         self.helper.layout = Layout(

@@ -126,7 +126,7 @@ wpisano trzy razy, na liście są wszystkie trzy pary.
 Kliknij oba tytuły z pary — każdy otworzy się w nowej karcie. Porównaj
 autorów, źródło, DOI i pozostałe dane.
 
-![Dwa rekordy jednej pary: ten sam tytuł, 2 i 6 autorów, DOI zapisany raz jako link, raz bez niego](../images/redaktor/duplikaty-publikacji/05-porownanie-pary.png)
+![Dwa rekordy jednej pary: ten sam tytuł, 7 i 2 autorów, DOI zapisany raz jako link, raz bez niego](../images/redaktor/duplikaty-publikacji/05-porownanie-pary.png)
 
 Potem wróć do listy i w kolumnie **Akcje** kliknij:
 
@@ -202,8 +202,8 @@ potwierdź duplikat i usuń rekord o złym rodzaju — tu rozdział.
 
 ### Przykład 3. Podobne tytuły, różne prace {#przyklad-3}
 
-Para „Interdyscyplinarne spojrzenie na problem obrony Zbaraża
-(nr 402)” i „… (nr 593)”
+Para „Przegląd literatury dotyczącej zalotów kawalerskich (nr 92)”
+i „… (nr 124)”
 (dwa artykuły w różnych czasopismach), **Powody**: **tytuł**. Tytuły różnią
 się tylko numerem, a na stronach rekordów widać innych autorów.
 

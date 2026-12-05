@@ -48,3 +48,11 @@ def get_theme(key: str) -> Theme:
         raise ValueError(
             f"Nieznany motyw '{key}'. Dostępne: {sorted(THEMES)}"
         ) from None
+
+
+def nazwa_motywu(key: str) -> str:
+    """Nazwa motywu do pokazania („Pan Tadeusz” zamiast „pan-tadeusz”).
+
+    Motyw spoza rejestru (usunięty, zapisany w dawnym rekordzie) → sam klucz."""
+    motyw = THEMES.get(key)
+    return motyw.label if motyw else key

@@ -65,6 +65,8 @@
         Dopasowanie autorów
     </h4>
 
+    {% include "importer_publikacji/partials/_zrodla_danych.html" %}
+
     <div class="callout secondary">
         <div class="grid-x grid-margin-x small-up-2 medium-up-4">
             <div class="cell">
@@ -99,8 +101,17 @@
         </div>
     {% endif %}
 
-    {% if stats.unmatched > 0 %}
-        {% if stats.unmatched == 1 %}
+    {# FD#512: wiersze z imiennikiem o innym PBN UID nie są tworzone zbiorczo #}
+    {% if stats.imiennicy %}
+        <div class="callout warning" id="imiennicy-inny-pbn-uid">
+            <span class="fi-alert"></span>
+            Niedopasowani, bo autor w BPP ma inny PBN UID:
+            <strong>{{ stats.imiennicy }}</strong>. Zbiorcze tworzenie ich
+            pomija — rozstrzygnij każdego przyciskiem „Edytuj”.
+        </div>
+    {% endif %}
+    {% if stats.do_utworzenia > 0 %}
+        {% if stats.do_utworzenia == 1 %}
             <form hx-post="{% url 'importer_publikacji:authors-create-unmatched' session.pk %}"
                   hx-target="#importer-wizard"
                   hx-confirm="Czy na pewno chcesz utworzyć nowego autora w systemie BPP? Nowy autor zostanie przypisany do obcej jednostki.{% if bez_odpowiednika_pbn %} Nie będzie miał odpowiednika w PBN — jego oświadczenia nie trafią do PBN, dopóki nie zostanie powiązany z osobą w PBN.{% elif bez_odpowiednika_pbn is None %} Nie sprawdzono, czy ma odpowiednik w PBN.{% endif %}">
@@ -113,11 +124,11 @@
         {% else %}
             <form hx-post="{% url 'importer_publikacji:authors-create-unmatched' session.pk %}"
                   hx-target="#importer-wizard"
-                  hx-confirm="Czy na pewno chcesz utworzyć {{ stats.unmatched }} nowych autorów w systemie BPP? Nowi autorzy zostaną przypisani do obcej jednostki.{% if bez_odpowiednika_pbn %} Bez odpowiednika w PBN: {{ bez_odpowiednika_pbn }} z {{ stats.unmatched }} — oświadczenia tych autorów nie trafią do PBN, dopóki nie zostaną powiązani z osobami w PBN.{% elif bez_odpowiednika_pbn is None %} Nie sprawdzono, ilu z nich ma odpowiednik w PBN (zbyt wielu autorów).{% endif %}">
+                  hx-confirm="Czy na pewno chcesz utworzyć {{ stats.do_utworzenia }} nowych autorów w systemie BPP? Nowi autorzy zostaną przypisani do obcej jednostki.{% if bez_odpowiednika_pbn %} Bez odpowiednika w PBN: {{ bez_odpowiednika_pbn }} z {{ stats.do_utworzenia }} — oświadczenia tych autorów nie trafią do PBN, dopóki nie zostaną powiązani z osobami w PBN.{% elif bez_odpowiednika_pbn is None %} Nie sprawdzono, ilu z nich ma odpowiednik w PBN (zbyt wielu autorów).{% endif %}">
                 {% csrf_token %}
                 <button type="submit" class="button warning">
                     <span class="fi-torsos-all"></span>
-                    Utwórz {{ stats.unmatched }}
+                    Utwórz {{ stats.do_utworzenia }}
                     niedopasowanych autorów
                 </button>
             </form>
@@ -170,7 +181,7 @@
             <tr>
                 <th>#</th>
                 <th>Autor (dane dostawcy)</th>
-                <th>ORCID</th>
+                <th>ORCID / PBN UID</th>
                 <th>Dopasowanie</th>
                 <th>Autor w BPP</th>
                 <th>Jednostka</th>
@@ -214,6 +225,24 @@
         </div>
     {% endif %}
 
+    {% if stats.inny_pbn_uid > 0 %}
+        <div class="callout alert" id="inny-pbn-uid-warning">
+            <span class="fi-alert"></span>
+            Nie można przejść dalej — autorzy z innym PBN UID niż w danych
+            pracy: <strong>{{ stats.inny_pbn_uid }}</strong>. Kliknij „Edytuj”
+            i wybierz właściwego autora albo potwierdź wybór osoby z innym
+            PBN UID.
+            <button type="button"
+                    class="button small hollow"
+                    style="margin-left:1rem"
+                    hx-get="{% url 'importer_publikacji:authors' session.pk %}"
+                    hx-target="#importer-wizard">
+                <span class="fi-refresh"></span>
+                Sprawdź ponownie
+            </button>
+        </div>
+    {% endif %}
+
     <div class="grid-x">
         <div class="cell">
             <form hx-post="{% url 'importer_publikacji:authors-confirm' session.pk %}"
@@ -234,7 +263,7 @@
                 </button>
                 <button type="submit"
                         class="button"
-                        {% if stats.unmatched > 0 %}
+                        {% if stats.unmatched > 0 or stats.inny_pbn_uid > 0 %}
                             disabled
                         {% endif %}>
                     <span class="fi-arrow-right"></span>
@@ -292,6 +321,28 @@
                 {# Linki do wybranego autora (admin/BPP/PBN/ORCID) #}
                 <div class="modal-author-links"
                      id="modal-author-links"></div>
+                {# FD#512: wybór osoby z innym PBN UID wymaga jawnej zgody #}
+                <div class="callout alert small"
+                     id="modal-inny-pbn-uid"
+                     style="display:none;margin-top:0.4rem;padding:0.5rem">
+                    <p style="margin-bottom:0.4rem">
+                        Według PBN to <strong>dwie różne osoby</strong>.<br>
+                        W danych pracy: PBN UID
+                        <a id="modal-pbn-uid-pracy" target="_blank"></a><br>
+                        Wybrany autor w BPP: PBN UID
+                        <a id="modal-pbn-uid-autora" target="_blank"></a>
+                    </p>
+                    <label style="margin:0">
+                        <input type="checkbox"
+                               id="modal-inny-pbn-uid-zgoda"
+                               style="margin-bottom:0">
+                        Tak, wybieram osobę z innym PBN UID
+                    </label>
+                    <p id="modal-inny-pbn-uid-blad"
+                       style="display:none;margin:0.4rem 0 0;font-weight:bold">
+                        Zaznacz zgodę albo wybierz innego autora.
+                    </p>
+                </div>
             </div>
         </div>
 
@@ -703,12 +754,50 @@ $(document).ready(function() {
         }
     }
 
+    // FD#512: ostrzeżenie, gdy wybrany autor ma inny PBN UID niż osoba
+    // w danych pracy. Serwer sprawdza to samo przy zapisie.
+    function pokazInnyPbnUid(info) {
+        var $box = $('#modal-inny-pbn-uid');
+        var $row = $('#author-row-' + $('#modal-author-id').val());
+        var uidPracy = $row.attr('data-pbn-uid') || '';
+        var uidAutora = (info && info.pbn_uid_id) || '';
+        $('#modal-inny-pbn-uid-blad').hide();
+        $('#modal-inny-pbn-uid-zgoda').prop('checked', false);
+        if (!uidPracy || !uidAutora || uidPracy === uidAutora) {
+            $box.hide();
+            return;
+        }
+        function link(id, uid, url) {
+            var $a = $(id).text(uid);
+            // Tylko adres http(s) — wartość z atrybutu wiersza.
+            if (/^https?:\/\//.test(url || '')) {
+                $a[0].setAttribute('href', encodeURI(url));
+            } else {
+                $a.removeAttr('href');
+            }
+        }
+        link('#modal-pbn-uid-pracy', uidPracy, $row.attr('data-pbn-url'));
+        link('#modal-pbn-uid-autora', uidAutora, info.pbn_url);
+        $('#modal-inny-pbn-uid-zgoda').prop(
+            'checked', $row.attr('data-inny-pbn-uid-zgoda') === uidAutora
+        );
+        $box.show();
+    }
+
     // Fetch info dla wybranego autora BPP i odśwież linki.
     function updateAuthorLinks(autorPk) {
         var $links = $('#modal-author-links');
+        pokazInnyPbnUid(null);
         if (!autorPk) { $links.empty(); return; }
         var base = $modal.data('author-info-base');
-        $.getJSON(base + autorPk + '/info/').done(renderAuthorLinks)
+        $.getJSON(base + autorPk + '/info/').done(function(info) {
+            // Odpowiedź dla autora, którego redaktor już zmienił — pomiń.
+            if (String($('#modal-autor-select').val()) !== String(info.pk)) {
+                return;
+            }
+            renderAuthorLinks(info);
+            pokazInnyPbnUid(info);
+        })
             .fail(function() { $links.empty(); });
     }
 
@@ -793,7 +882,8 @@ $(document).ready(function() {
         // dyscypliny na rok pracy, serwer podpowie dyscypliny autora
         // z wcześniejszego roku albo typowe dla uczelni.
         var fwd = JSON.stringify({
-            autor: String(autorId), rok: String(rok), typowe: true
+            autor: String(autorId), rok: String(rok), typowe: true,
+            miejsce: 'importer'
         });
         $.ajax({
             url: $d.data('url'),
@@ -842,6 +932,20 @@ $(document).ready(function() {
                 $d.trigger('change.select2');
                 return;
             }
+            // Brak dyscyplin do wyboru (np. autor bez przypisania na rok
+            // pracy, a uczelnia wyłączyła dopisywanie dyscyplin) — serwer
+            // zwraca sam komunikat bez ID; pokaż go zamiast pustej listy.
+            if (!withId.length) {
+                var komunikaty = data.results.filter(function(item) {
+                    return !item.id && !item.children && item.text;
+                });
+                if (komunikaty.length) {
+                    $info.text(
+                        komunikaty[0].text + '. Dyscyplinę przypisz '
+                        + 'autorowi w jego edycji.'
+                    ).show();
+                }
+            }
             // Auto-select gdy dla autora+roku istnieje DOKLADNIE jedna
             // dyscyplina i user jeszcze nic nie wybrał — odzwierciedla
             // server-side ostatnia_dyscyplina() z bpp.views.api.
@@ -862,17 +966,15 @@ $(document).ready(function() {
         $('#modal-author-id').val(
             $row.data('author-id')
         );
-        $('#modal-author-form').attr(
-            'hx-post', $row.data('match-url')
-        ).attr(
-            'hx-target',
-            '#author-row-' + $row.data('author-id')
-        ).attr('hx-swap', 'outerHTML');
-        htmx.process(
-            document.getElementById(
-                'modal-author-form'
-            )
-        );
+        // Bez atrybutów hx-*: formularz wysyła handler „submit” niżej.
+        // Z hx-post szły dwa żądania naraz, a to od htmx omijało pytanie
+        // o zgodę na osobę z innym PBN UID.
+        $('#modal-author-form')
+            .attr('data-post-url', $row.data('match-url'))
+            .attr(
+                'data-target',
+                '#author-row-' + $row.data('author-id')
+            );
 
         // Set autor
         var $autor = $('#modal-autor-select');
@@ -995,11 +1097,16 @@ $(document).ready(function() {
     $('#modal-author-form').on('submit', function(e) {
         e.preventDefault();
         var $form = $(this);
+        var innyPbnUid = $('#modal-inny-pbn-uid-zgoda').is(':checked');
+        if ($('#modal-inny-pbn-uid').is(':visible') && !innyPbnUid) {
+            $('#modal-inny-pbn-uid-blad').show();
+            return;
+        }
         htmx.ajax(
             'POST',
-            $form.attr('hx-post'),
+            $form.attr('data-post-url'),
             {
-                target: $form.attr('hx-target'),
+                target: $form.attr('data-target'),
                 swap: 'outerHTML',
                 values: {
                     csrfmiddlewaretoken: $form.find(
@@ -1017,7 +1124,8 @@ $(document).ready(function() {
                     zapisany_jako: $(
                         '#modal-zapisany-jako'
                     ).val() || '',
-                    typ: $('#modal-typ-select').val() || '0'
+                    typ: $('#modal-typ-select').val() || '0',
+                    inny_pbn_uid: innyPbnUid ? '1' : ''
                 }
             }
         );
