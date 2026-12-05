@@ -16,7 +16,7 @@ def test_prm_zwraca_wlasciwe_urle(client, settings):
     dane = odp.json()
     assert dane["resource"] == "http://bpp.example.test/mcp"
     assert dane["authorization_servers"] == ["http://bpp.example.test"]
-    assert dane["scopes_supported"] == ["read"]
+    assert dane["scopes_supported"] == ["read", "write"]
 
 
 @pytest.mark.django_db
