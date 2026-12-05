@@ -350,3 +350,29 @@ def _przelicz(przebieg, komparator, progress_callback):
         "with_differences": z_roznicami,
         "errors": len(bledy_prac),
     }
+
+
+def przelicz_prace(typ, rekord_id):
+    """Odśwież wiersz jednej pracy w bieżących wynikach komparatora — po
+    zmianie zrobionej strzałką „ustaw w BPP tak jak w PBN”, żeby poprawiona
+    różnica od razu zniknęła z listy (bez przeliczania wszystkich prac).
+
+    Praca bez różnic znika z wyników; praca skasowana albo bez odpowiednika
+    w PBN — też. Gdy żadne przeliczenie się jeszcze nie skończyło, nic nie
+    robimy (nie ma czego odświeżać)."""
+    from .views import PublicationComparisonView
+
+    meta = KomparatorPublikacjiMeta.get_instance()
+    if not meta.przebieg:
+        return
+    model = dict(_MODELE)[typ]
+    praca = _prace(model).filter(pk=rekord_id).first()
+    roznice = []
+    if praca is not None:
+        roznice = roznice_pracy(PublicationComparisonView(), praca, typ, bledy=[])
+    with transaction.atomic():
+        RoznicaPublikacjiPBN.objects.filter(
+            przebieg=meta.przebieg, typ=typ, rekord_id=rekord_id
+        ).delete()
+        if roznice:
+            _wiersz(meta.przebieg, typ, praca, roznice).save()

@@ -4,11 +4,15 @@
 
 {% block title %}Komparator publikacji PBN - {{ block.super }}{% endblock %}
 
-{% block extra_css %}
+{# base.html nie ma bloku extra_css — arkusz w nim nigdy nie trafiał na stronę. #}
+{% block extrahead %}
     {{ block.super }}
     <link rel="stylesheet"
           href="{% static 'komparator_publikacji_pbn/css/komparator_publikacji_pbn.css' %}">
 {% endblock %}
+
+{# Tabele różnic na całą szerokość okna (długie tytuły, adresy, streszczenia). #}
+{% block klasa_kontenera_tresci %} fluid{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
@@ -17,24 +21,24 @@
 {% endblock %}
 
 {% block content %}
-<div class="row">
+<div class="row expanded">
     <div class="large-12 columns">
         <h1>Komparator publikacji PBN</h1>
         <p class="lead">Porównanie danych publikacji między BPP a PBN API — publikacje z lat {{ rok_od_listy }}–{{ rok_do_listy }}</p>
     </div>
 </div>
 
-<div class="row">
+<div class="row expanded">
     <div class="large-12 columns">
         {% include "includes/pbn_freshness_warning.html" with custom_message="Porównanie publikacji opiera się na lokalnej kopii danych PBN. Wyniki mogą być nieaktualne." %}
     </div>
 </div>
 
-<div class="row">
+<div class="row expanded">
     <div class="large-12 columns">
         <div class="panel">
             <form method="get" class="search-form" id="filter-form">
-                <div class="row">
+                <div class="row expanded">
                     <div class="medium-3 columns">
                         <label for="type">Typ publikacji:</label>
                         <select name="type" id="type">
@@ -57,7 +61,7 @@
                     </div>
                 </div>
 
-                <div class="row komparator-publikacji-pbn__filter-section">
+                <div class="row expanded komparator-publikacji-pbn__filter-section">
                     <div class="large-12 columns">
                         <fieldset>
                             <legend>Porównywane pola:</legend>
@@ -74,7 +78,7 @@
                     </div>
                 </div>
 
-                <div class="row komparator-publikacji-pbn__filter-section">
+                <div class="row expanded komparator-publikacji-pbn__filter-section">
                     <div class="large-12 columns">
                         <button type="submit" class="button">Zastosuj filtry</button>
                         <a href="{% url 'komparator_publikacji_pbn:comparison_list' %}?reset=1" class="button secondary">Resetuj</a>
@@ -90,7 +94,7 @@
     </div>
 </div>
 
-<div class="row">
+<div class="row expanded">
     <div class="large-12 columns">
         <div class="panel" id="stan-przeliczenia">
             {% if przeliczanie_w_toku %}
@@ -147,7 +151,7 @@
     </div>
 </div>
 
-<div class="row">
+<div class="row expanded">
     <div class="large-12 columns">
         {% if comparisons %}
             <p>Znaleziono: <strong>{{ paginator.count }}</strong> prac z różnicami{% if is_paginated %} (strona {{ page_obj.number }} z {{ paginator.num_pages }}){% endif %}</p>
@@ -155,8 +159,9 @@
                 <h4>Publikacje z różnicami między BPP a PBN</h4>
 
                 {% for comparison in comparisons %}
-                    <div class="panel komparator-publikacji-pbn__comparison-panel">
-                        <div class="row">
+                    <div class="panel komparator-publikacji-pbn__comparison-panel"
+                         id="praca-{{ comparison.type }}-{{ comparison.bpp_id }}">
+                        <div class="row expanded">
                             <div class="large-12 columns">
                                 <h5>
                                     {% if comparison.type == 'ciagle' %}
@@ -182,6 +187,7 @@
                                     <tr>
                                         <th class="komparator-publikacji-pbn__col-field">Pole</th>
                                         <th class="komparator-publikacji-pbn__col-value">Wartość w BPP</th>
+                                        <th class="komparator-publikacji-pbn__col-arrow"><span class="show-for-sr">Ustaw w BPP</span></th>
                                         <th class="komparator-publikacji-pbn__col-value">Wartość w PBN</th>
                                     </tr>
                                 </thead>
@@ -196,6 +202,24 @@
                                                     </span>
                                                 {% else %}
                                                     <em class="text-muted">(brak)</em>
+                                                {% endif %}
+                                            </td>
+                                            <td class="komparator-publikacji-pbn__arrow">
+                                                {% if diff.strzalka %}
+                                                    {# Zapis przez „Wzbogać z PBN”: wpis w historii rekordu. #}
+                                                    <form method="post" action="{% url 'komparator_publikacji_pbn:ustaw_w_bpp' %}">
+                                                        {% csrf_token %}
+                                                        <input type="hidden" name="typ" value="{{ comparison.type }}">
+                                                        <input type="hidden" name="rekord" value="{{ comparison.bpp_id }}">
+                                                        <input type="hidden" name="zrodlo_id" value="{{ diff.strzalka.zrodlo_id }}">
+                                                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                                        {% for wybor in diff.strzalka.wybory %}
+                                                            <input type="hidden" name="pole" value="{{ wybor }}">
+                                                        {% endfor %}
+                                                        <button type="submit" class="button komparator-publikacji-pbn__arrow-button"
+                                                                title="Ustaw w BPP tak jak w PBN — {{ diff.strzalka.opis|truncatechars:300 }}"
+                                                                aria-label="Ustaw w BPP tak jak w PBN: {{ diff.field }}">← ustaw</button>
+                                                    </form>
                                                 {% endif %}
                                             </td>
                                             <td>
@@ -213,7 +237,7 @@
                             </table>
                         {% endif %}
 
-                        <div class="row komparator-publikacji-pbn__actions">
+                        <div class="row expanded komparator-publikacji-pbn__actions">
                             <div class="large-12 columns">
                                 <a href="/admin/bpp/wydawnictwo_{{ comparison.type }}/{{ comparison.bpp_id }}/"
                                    target="_blank"
