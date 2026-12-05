@@ -102,6 +102,50 @@ def test_zastosuj_odrzuca_zle_ustawienia(superuser_client, uczelnia, dane):
     assert not MotywWlasny.objects.exists()
 
 
+KONFIG_FIRA_CODE = {**KONFIG, "czcionka": "wlasna", "czcionka_wlasna": "Fira Code"}
+
+
+@pytest.mark.django_db
+def test_zastosuj_odrzuca_nowa_czcionke_stalej_szerokosci(superuser_client, uczelnia):
+    res = _zastosuj(superuser_client, konfig=KONFIG_FIRA_CODE)
+    assert res.status_code == 400
+    assert "stałej szerokości" in res.json()["blad"]
+    assert not MotywWlasny.objects.exists()
+
+
+@pytest.mark.django_db
+def test_zastosuj_zachowuje_juz_uzywana_czcionke_stalej_szerokosci(
+    superuser_client, uczelnia
+):
+    baker.make(MotywWlasny, uczelnia=uczelnia, konfig=KONFIG_FIRA_CODE, css=CSS)
+    zmieniony = {**KONFIG_FIRA_CODE, "kolor_glowny": "#1d3a7a"}
+    res = _zastosuj(superuser_client, konfig=zmieniony)
+    assert res.status_code == 200, res.content
+    assert MotywWlasny.objects.get(uczelnia=uczelnia).konfig == zmieniony
+
+    # Zamiana na INNĄ czcionkę o stałej szerokości — już nie.
+    inna = {**zmieniony, "czcionka_wlasna": "JetBrains Mono"}
+    res = _zastosuj(superuser_client, konfig=inna)
+    assert res.status_code == 400
+
+
+@pytest.mark.django_db
+def test_odswiez_motywy_przebudowuje_motyw_z_czcionka_stalej_szerokosci(uczelnia):
+    from django.core.management import call_command
+
+    motyw = baker.make(
+        MotywWlasny,
+        uczelnia=uczelnia,
+        konfig=KONFIG_FIRA_CODE,
+        css=CSS,
+        wersja_bpp="1.0",
+    )
+    call_command("odswiez_motywy")
+    motyw.refresh_from_db()
+    assert motyw.wersja_bpp == VERSION
+    assert "fira-code" in motyw.css
+
+
 @pytest.mark.django_db
 def test_zastosuj_odrzuca_zly_json(superuser_client, uczelnia):
     res = superuser_client.post(
