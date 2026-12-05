@@ -270,8 +270,8 @@
         <div class="praca-mono__column--right">
 
             {# „Udostępnij”: link do pracy (adres z link rel=canonical, praca.html) #}
-            {# oraz cytowanie — opis bibliograficzny i BibTeX z tego samego #}
-            {# endpointu, co „Eksport cytowania” niżej. #}
+            {# oraz cytowanie — opis bibliograficzny, BibTeX (kopiuj i pobierz plik #}
+            {# .bib) z endpointu bpp:bibtex_view. #}
             {% if links != "admin" %}
                 {% url "bpp:bibtex_view" rekord.content_type.model praca.pk as bibtex_url %}
                 <div class="praca-mono__udostepnij">
@@ -573,40 +573,20 @@
                 </div>
             </div>
 
-            <!-- Citation Export Card -->
+            <!-- Reference managers card -->
+            {# Kopiowanie i pobieranie BibTeX jest w menu „Udostępnij” (u góry kolumny). #}
             <div class="praca-mono__card">
                 <h3 class="praca-mono__card-title">
-                    <span class="fi-download"></span> Eksport cytowania
+                    <span class="fi-bookmark"></span> Menedżery bibliografii
                     <div class="shaded-hr-div-small"></div>
                 </h3>
-
-                <!-- Reference Manager Support Info -->
-                <div class="praca-mono__reference-info">
-                    <p class="praca-mono__reference-text">
-                        <span class="fi-info praca-mono__reference-icon"></span>
-                        <strong>Wsparcie dla menedżerów bibliografii:</strong><br>
-                        Ta strona wspiera automatyczny import do <strong>Zotero</strong>, <strong>Mendeley</strong> i <strong>EndNote</strong>.
-                        Użytkownicy z zainstalowanym rozszerzeniem przeglądarki mogą zapisać tę publikację jednym kliknięciem -
-                        ikona pojawi się automatycznie w pasku narzędzi przeglądarki.
-                    </p>
-                </div>
-
-                <button id="bibtex-toggle-btn" class="button expanded secondary" type="button">
-                    Pokaż BibTeX
-                </button>
-                <button id="bibtex-copy-btn"
-                        class="button expanded success praca-mono__bibtex-copy-btn"
-                        type="button">
-                    Skopiuj do schowka
-                </button>
-                <span id="bibtex-copy-feedback" class="praca-mono__bibtex-feedback">
-                    Skopiowane!
-                </span>
-                <div id="bibtex-container" class="praca-mono__bibtex-container">
-                    <textarea id="bibtex-content" readonly
-                              class="praca-mono__bibtex-textarea"
-                              title="Kliknij, aby skopiować BibTeX do schowka"></textarea>
-                </div>
+                <p class="praca-mono__reference-text">
+                    Tę publikację można zapisać jednym kliknięciem w <strong>Zotero</strong>,
+                    <strong>Mendeley</strong> i <strong>EndNote</strong> — przez rozszerzenie
+                    przeglądarki danego programu (jego ikona sama pojawi się w pasku
+                    narzędzi). Opis bibliograficzny i BibTeX skopiujesz lub pobierzesz
+                    przyciskiem „Udostępnij”.
+                </p>
             </div>
         </div>
     </div>
@@ -971,101 +951,6 @@
 <script type="text/javascript">
     (function ($) {
         $(document).ready(function () {
-            // BibTeX functionality
-            var bibtexToggleBtn = $('#bibtex-toggle-btn');
-            var bibtexContainer = $('#bibtex-container');
-            var bibtexContent = $('#bibtex-content');
-            var bibtexCopyBtn = $('#bibtex-copy-btn');
-            var bibtexCopyFeedback = $('#bibtex-copy-feedback');
-            var bibtexLoaded = false;
-
-            bibtexToggleBtn.click(function () {
-                if (bibtexContainer.is(':visible')) {
-                    bibtexContainer.hide();
-                    bibtexToggleBtn.text('Pokaż BibTeX');
-                    bibtexCopyBtn.hide();
-                } else {
-                    if (!bibtexLoaded) {
-                        loadBibTeX();
-                    } else {
-                        bibtexContainer.show();
-                        bibtexToggleBtn.text('Ukryj BibTeX');
-                        bibtexCopyBtn.show();
-                    }
-                }
-            });
-
-            bibtexCopyBtn.click(function () {
-                copyToClipboard();
-            });
-
-            // Kliknięcie w pole też kopiuje (jak przycisk „Kopiuj”).
-            bibtexContent.click(function () {
-                if (bibtexLoaded) copyToClipboard();
-            });
-
-            function loadBibTeX() {
-                bibtexToggleBtn.prop('disabled', true).text('⏳ Ładowanie...');
-                var modelName = '{{ rekord.content_type.model }}';
-                var pk = '{{ praca.pk }}';
-                var url = '/bpp/api/bibtex/' + modelName + '/' + pk + '/';
-
-                $.ajax({
-                    url: url,
-                    type: 'GET',
-                    dataType: 'json',
-                    success: function (data) {
-                        bibtexContent.val(data.bibtex);
-                        bibtexContainer.show();
-                        bibtexToggleBtn.text('Ukryj BibTeX');
-                        bibtexCopyBtn.show();
-                        bibtexLoaded = true;
-                    },
-                    error: function (xhr, status, error) {
-                        var errorMsg = 'Błąd podczas pobierania BibTeX';
-                        if (xhr.responseJSON && xhr.responseJSON.error) {
-                            errorMsg += ': ' + xhr.responseJSON.error;
-                        }
-                        bibtexContent.val(errorMsg);
-                        bibtexContainer.show();
-                        bibtexToggleBtn.text('Ukryj BibTeX (błąd)');
-                    },
-                    complete: function () {
-                        bibtexToggleBtn.prop('disabled', false);
-                    }
-                });
-            }
-
-            function copyToClipboard() {
-                if (navigator.clipboard && window.isSecureContext) {
-                    navigator.clipboard.writeText(bibtexContent.val()).then(function () {
-                        showCopyFeedback();
-                    }, function (err) {
-                        fallbackCopy();
-                    });
-                } else {
-                    fallbackCopy();
-                }
-            }
-
-            function fallbackCopy() {
-                bibtexContent.select();
-                bibtexContent[0].setSelectionRange(0, 99999);
-                try {
-                    document.execCommand('copy');
-                    showCopyFeedback();
-                } catch (err) {
-                    alert('Nie można skopiować do schowka. Proszę zaznacz tekst i skopiuj ręcznie (Ctrl+C).');
-                }
-            }
-
-            function showCopyFeedback() {
-                bibtexCopyFeedback.show();
-                setTimeout(function () {
-                    bibtexCopyFeedback.fadeOut();
-                }, 2000);
-            }
-
             // Lista autorów: przełączanie widoku skróconego <-> pełnego.
             document.querySelectorAll('[data-toggle-authors]').forEach(function (btn) {
                 btn.addEventListener('click', function () {

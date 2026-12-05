@@ -25,7 +25,9 @@ function zbuduj({ tytul = "Praca o „kotach” & psach", adres, cytowanie = fal
            <li role="none"><a href="#" role="menuitem"
                   data-akcja="kopiuj-opis">Kopiuj opis bibliograficzny</a></li>
            <li role="none"><a href="#" role="menuitem"
-                  data-akcja="kopiuj-bibtex">Kopiuj BibTeX</a></li>`
+                  data-akcja="kopiuj-bibtex">Kopiuj BibTeX</a></li>
+           <li role="none"><a href="/bpp/api/bibtex/wydawnictwo_ciagle/2/?pobierz=1"
+                  role="menuitem" data-akcja="pobierz-bibtex" download>Pobierz</a></li>`
         : "";
     document.body.innerHTML = `
         <p id="obok">tekst obok</p>
@@ -60,6 +62,7 @@ function zbuduj({ tytul = "Praca o „kotach” & psach", adres, cytowanie = fal
         mail: kontener.querySelector('[data-akcja="mail"]'),
         opis: kontener.querySelector('[data-akcja="kopiuj-opis"]'),
         bibtex: kontener.querySelector('[data-akcja="kopiuj-bibtex"]'),
+        pobierzBib: kontener.querySelector('[data-akcja="pobierz-bibtex"]'),
         pole: kontener.querySelector(".udostepnij__pole"),
     };
 }
@@ -424,6 +427,19 @@ describe("strona pracy: grupa cytowania", () => {
         );
         expect(dymek().className).toContain("callout alert");
         expect(writeText).not.toHaveBeenCalled();
+    });
+
+    it("„Pobierz plik BibTeX” to zwykły link (pobranie) i zamyka menu", () => {
+        const el = zbuduj({ cytowanie: true });
+        inicjujPrzycisk(el.kontener, { nawigator: {}, pobierz: odpowiedzBibtex() });
+        klikMysza(el.przycisk);
+
+        const zdarzenie = new MouseEvent("click", { bubbles: true, cancelable: true });
+        el.pobierzBib.dispatchEvent(zdarzenie);
+
+        // Domyślna akcja linku (pobranie pliku) nie jest blokowana.
+        expect(zdarzenie.defaultPrevented).toBe(false);
+        expect(el.menu.hidden).toBe(true);
     });
 
     it("strona autora (bez cytowania) z Web Share API od razu udostępnia", async () => {

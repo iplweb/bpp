@@ -51,8 +51,15 @@ def test_przycisk_udostepnij_na_stronie_pracy(client, model):
     # Przycisk w prawej kolumnie, nad kartą „Identyfikatory”.
     prawa = tresc.index("praca-mono__column--right")
     assert prawa < tresc.index("data-udostepnij") < tresc.index("Identyfikatory")
-    # Sekcja „Eksport cytowania” zostaje.
-    assert "Eksport cytowania" in tresc
+    assert f'href="{bibtex_url}?pobierz=1"' in tresc
+    assert "Pobierz plik BibTeX (.bib)" in tresc
+    # Dawna karta „Eksport cytowania” to teraz „Menedżery bibliografii”,
+    # bez przycisków BibTeX (są w menu „Udostępnij”).
+    assert "Menedżery bibliografii" in tresc
+    assert "Zotero" in tresc
+    assert "Eksport cytowania" not in tresc
+    assert "bibtex-toggle-btn" not in tresc
+    assert "Pokaż BibTeX" not in tresc
 
 
 @pytest.mark.django_db
@@ -83,3 +90,39 @@ def test_przycisk_udostepnij_na_stronie_autora(client):
     assert "Kopiuj BibTeX" not in tresc
     assert "data-zawsze-menu" not in tresc
     assert "Kowalski" in tresc.split("data-tytul=")[1].split(">")[0]
+
+
+@pytest.mark.django_db
+def test_bibtex_pobierz_daje_plik_bib(client):
+    """``?pobierz=1`` — plik .bib jako załącznik, nazwa ze sluga pracy."""
+    baker.make(Uczelnia)
+    praca = baker.make(Wydawnictwo_Ciagle, tytul_oryginalny="Koty", rok=2025)
+    ct = ContentType.objects.get_for_model(Wydawnictwo_Ciagle)
+    url = reverse("bpp:bibtex_view", args=(ct.model, praca.pk))
+
+    res = client.get(url, {"pobierz": "1"})
+
+    assert res.status_code == 200
+    assert res["Content-Type"] == "text/x-bibtex; charset=utf-8"
+    assert res["Content-Disposition"].startswith("attachment;")
+    praca.refresh_from_db()
+    nazwa = praca.slug or f"wydawnictwo_ciagle-{praca.pk}"
+    assert f'filename="{nazwa}.bib"' in res["Content-Disposition"]
+    assert "Koty" in res.content.decode()
+
+
+@pytest.mark.django_db
+def test_bibtex_pobierz_bez_sluga_nazwa_z_modelu_i_pk(client):
+    baker.make(Uczelnia)
+    praca = baker.make(Wydawnictwo_Zwarte, tytul_oryginalny="Psy", rok=2025)
+    Wydawnictwo_Zwarte.objects.filter(pk=praca.pk).update(slug=None)
+    ct = ContentType.objects.get_for_model(Wydawnictwo_Zwarte)
+
+    res = client.get(
+        reverse("bpp:bibtex_view", args=(ct.model, praca.pk)), {"pobierz": "1"}
+    )
+
+    assert res.status_code == 200
+    assert (
+        f'filename="wydawnictwo_zwarte-{praca.pk}.bib"' in res["Content-Disposition"]
+    )
