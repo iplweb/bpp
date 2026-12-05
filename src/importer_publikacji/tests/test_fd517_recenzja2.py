@@ -23,6 +23,7 @@ from importer_publikacji.wzbogacanie.autorzy import (
     porownaj_autorow,
 )
 from importer_publikacji.wzbogacanie.pola import BRAK_W_ZRODLE, ZGODNE, porownaj
+from pbn_api.models import Scientist
 
 pytestmark = pytest.mark.django_db
 
@@ -270,6 +271,52 @@ def test_rozne_pelne_imiona_wykluczaja_dopasowanie(rekord, jednostka):
     # Ten sam inicjał bez pełnego imienia i to samo imię — ta sama osoba.
     assert _statusy(rekord, [{"family": "Kowalski", "given": "J."}]) == [ZGODNY]
     assert _statusy(rekord, [{"family": "Kowalski", "given": "Jan Maria"}]) == [ZGODNY]
+
+
+def test_inny_identyfikator_pbn_przy_pelnym_imieniu_do_sprawdzenia(rekord, jednostka):
+    """Dane UAFM (książka 6063): PBN wskazuje Mirosława J. Szymańskiego pod
+    innym (zdublowanym) rekordem osoby niż ten zapisany w BPP. To nie jest
+    brakujący autor — kreator nie może zaproponować dodania go drugi raz."""
+    _z_autorem(
+        rekord,
+        jednostka,
+        "Mirosław",
+        "Szymański",
+        orcid="0000-0002-0545-5990",
+        pbn_uid=baker.make(Scientist, pk="5e70920f878c28a04738f422"),
+    )
+    osoba = {
+        "family": "Szymański",
+        "given": "Mirosław J.",
+        "pbn_uid": "6aa414b9bf907531e48eee71",
+    }
+
+    wynik = porownaj_autorow(rekord, [osoba])
+
+    assert [w.status for w in wynik.wiersze] == [DO_SPRAWDZENIA]
+    assert "inny identyfikator osoby w PBN" in wynik.wiersze[0].sposob
+    assert wynik.osoby_brakujace == []
+
+
+def test_inny_identyfikator_pbn_przy_inicjale_wyklucza(rekord, jednostka):
+    """Sam inicjał i inny rekord osoby w PBN to za mało na dopasowanie."""
+    _z_autorem(
+        rekord,
+        jednostka,
+        "Mirosław",
+        "Szymański",
+        pbn_uid=baker.make(Scientist, pk="5e70920f878c28a04738f422"),
+    )
+    osoba = {"family": "Szymański", "given": "M.", "pbn_uid": "6aa414b9bf9075"}
+
+    assert _statusy(rekord, [osoba]) == [BRAK_W_BPP, TYLKO_W_BPP]
+
+
+def test_inny_orcid_wyklucza_mimo_pelnego_imienia(rekord, jednostka):
+    _z_autorem(rekord, jednostka, "Jan", "Kowalski", orcid="0000-0001-1111-1111")
+    osoba = {"family": "Kowalski", "given": "Jan", "orcid": "0000-0002-2222-2222"}
+
+    assert _statusy(rekord, [osoba]) == [BRAK_W_BPP, TYLKO_W_BPP]
 
 
 def test_kilku_kandydatow_po_nazwisku_to_do_sprawdzenia(rekord, jednostka):

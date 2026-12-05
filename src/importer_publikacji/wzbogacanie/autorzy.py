@@ -1,10 +1,14 @@
 """Porównanie listy autorów ze źródła z autorami rekordu (tylko podgląd).
 
 Dopasowanie po kolei: identyfikator osoby w PBN → ORCID → nazwisko i imię.
-Sprzeczne identyfikatory (różne ORCID albo identyfikatory PBN) i dwa różne
-pełne imiona wykluczają dopasowanie po nazwisku; gdy kilku autorów rekordu
-pasuje równie dobrze, osoba jest „do sprawdzenia”, nie „zgodna”. Autorów nie przenosimy: dodanie autora wymaga wskazania
-jednostki i dyscypliny, a to robi się w formularzu rekordu.
+Różne ORCID i dwa różne pełne imiona wykluczają dopasowanie po nazwisku.
+Sam inny identyfikator osoby w PBN — nie: PBN ma zdublowane rekordy osób,
+więc przy zgodnym nazwisku i pełnym imieniu osoba jest „do sprawdzenia”
+(nie trafia do kreatora jako brakująca, żeby nie powstał duplikat w BPP);
+przy samym inicjale inny identyfikator PBN dalej wyklucza dopasowanie.
+Gdy kilku autorów rekordu pasuje równie dobrze, osoba też jest „do
+sprawdzenia”, nie „zgodna”. Autorów nie przenosimy: dodanie autora wymaga
+wskazania jednostki i dyscypliny, a to robi się w formularzu rekordu.
 """
 
 from dataclasses import dataclass, field
@@ -109,6 +113,8 @@ def _orcid(wartosc):
 
 PELNE_IMIE = "nazwisko i imię"
 INICJAL = "nazwisko i inicjał imienia"
+#: Dopisek do sposobu dopasowania, gdy identyfikatory osoby w PBN się różnią.
+INNY_PBN_UID = "inny identyfikator osoby w PBN — możliwy duplikat osoby w PBN"
 
 
 def _zgodnosc_imion(a, b):
@@ -149,35 +155,46 @@ class _AutorzyRekordu:
                 return nr
         return None
 
-    def _sprzeczne_identyfikatory(self, osoba, autor):
-        """Obie strony mają ORCID albo identyfikator PBN i są one RÓŻNE —
-        to na pewno dwie osoby, choćby nazwisko i inicjał się zgadzały."""
+    @staticmethod
+    def _inny_orcid(osoba, autor):
+        """Obie strony mają ORCID i są one RÓŻNE — to na pewno dwie osoby,
+        choćby nazwisko i imię się zgadzały."""
         orcid = _orcid(osoba.get("orcid"))
-        if orcid and _orcid(autor.orcid) and orcid != _orcid(autor.orcid):
-            return True
+        return bool(orcid and _orcid(autor.orcid) and orcid != _orcid(autor.orcid))
+
+    @staticmethod
+    def _inny_pbn_uid(osoba, autor):
+        """Obie strony mają identyfikator osoby w PBN i są one RÓŻNE. Słabszy
+        dowód niż ORCID: PBN ma zdublowane rekordy tej samej osoby."""
         pbn_uid = str(osoba.get("pbn_uid") or "")
         return bool(pbn_uid and autor.pbn_uid_id and pbn_uid != str(autor.pbn_uid_id))
 
     def _po_nazwisku(self, osoba):
         """(numer, sposób, czy do sprawdzenia) dla dopasowania po nazwisku.
 
-        Kandydaci to wolni autorzy rekordu o tym nazwisku, bez sprzecznych
-        identyfikatorów i bez innego pełnego imienia. Jeden kandydat —
-        dopasowanie; kilku równie dobrych — „do sprawdzenia” (redaktor
-        rozstrzyga, nie algorytm)."""
+        Kandydaci to wolni autorzy rekordu o tym nazwisku, bez innego ORCID
+        i bez innego pełnego imienia; z innym identyfikatorem PBN — tylko przy
+        pełnym imieniu. Jeden kandydat — dopasowanie; kilku równie dobrych
+        albo inny identyfikator PBN — „do sprawdzenia” (redaktor rozstrzyga,
+        nie algorytm). Kandydaci bez sprzeczności idą przed tymi z innym
+        identyfikatorem PBN."""
         kandydaci = {PELNE_IMIE: [], INICJAL: []}
         for nr in self.po_nazwisku.get(_nazwisko(osoba.get("family")), ()):
             autor = self.powiazania[nr].autor
-            if nr not in self.wolne or self._sprzeczne_identyfikatory(osoba, autor):
+            if nr not in self.wolne or self._inny_orcid(osoba, autor):
                 continue
             zgodnosc = _zgodnosc_imion(osoba.get("given"), autor.imiona)
-            if zgodnosc:
-                kandydaci[zgodnosc].append(nr)
+            inny_pbn = self._inny_pbn_uid(osoba, autor)
+            if zgodnosc == PELNE_IMIE or (zgodnosc and not inny_pbn):
+                kandydaci[zgodnosc].append((inny_pbn, nr))
         for sposob in (PELNE_IMIE, INICJAL):
             if kandydaci[sposob]:
-                nr = kandydaci[sposob][0]
+                inny_pbn, nr = min(kandydaci[sposob])
                 self.wolne.discard(nr)
-                return nr, sposob, len(kandydaci[sposob]) > 1
+                kilku = len(kandydaci[sposob]) > 1
+                if inny_pbn:
+                    sposob = f"{sposob}; {INNY_PBN_UID}"
+                return nr, sposob, inny_pbn or kilku
         return None, "", False
 
     def dopasuj(self, osoba):
