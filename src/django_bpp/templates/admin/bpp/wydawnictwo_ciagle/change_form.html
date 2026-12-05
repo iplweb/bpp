@@ -2,18 +2,8 @@
 {% load prace %}
 
 {% block object-tools-items %}
-    {% if original.pbn_uid_id %}
-        {% link_do_pbn original.pbn_uid as pbn_url %}
-        {% if pbn_url %}
-            <li><a target="_blank" href="{{ pbn_url }}">PBN</a></li>
-        {% endif %}
-        {% with pi_url=original|link_do_pi:uczelnia %}
-            {% if pi_url %}
-                <li><a target="_blank" href="{{ pi_url }}">PI</a></li>
-            {% endif %}
-        {% endwith %}
-        <li><a target="_blank" href="/admin/pbn_api/publication/{{ original.pbn_uid_id }}/change">Kopia PBN</a></li>
-    {% endif %}
+    {% include "admin/wydawnictwo/menu_narzedzi.html" %}
+    {% include "admin/wydawnictwo/przyciski_pbn.html" %}
     {% include "admin/wzbogacanie/przyciski.html" %}
     {% if original.pk %}
         <li><a

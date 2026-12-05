@@ -1,0 +1,48 @@
+{# Rozwijane menu w pasku przycisków formularza rekordu (PBN, Wzbogać). #}
+{# <details> działa z klawiatury i bez JS; skrypt tylko zamyka menu kliknięciem obok i klawiszem Esc. #}
+<style>
+    .grp-object-tools:has(.bpp-menu-narzedzi) { overflow: visible; display: flow-root; }
+    .bpp-menu-narzedzi { position: relative; }
+    .bpp-menu-narzedzi > details > summary {
+        list-style: none; cursor: pointer; display: block; padding: 4px 15px;
+        font-weight: bold; border-radius: 30px; opacity: .5;
+        color: var(--grp-font-color-inverted);
+        border: 1px solid var(--grp-object-tools-border-color);
+        background-image: linear-gradient(var(--grp-object-tools-gradient-from), var(--grp-object-tools-background-color));
+    }
+    .bpp-menu-narzedzi > details > summary::-webkit-details-marker { display: none; }
+    .bpp-menu-narzedzi > details > summary::after { content: " ▾"; }
+    .bpp-menu-narzedzi > details[open] > summary,
+    .bpp-menu-narzedzi > details > summary:hover,
+    .bpp-menu-narzedzi > details > summary:focus-visible { opacity: 1; }
+    .bpp-menu-narzedzi > details > ul {
+        position: absolute; right: 0; top: calc(100% + 4px); z-index: 1000;
+        margin: 0; padding: 4px 0; min-width: 14em; background: #fff;
+        border: 1px solid #ccc; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,.2);
+    }
+    .grp-object-tools .bpp-menu-narzedzi > details > ul > li { float: none; padding: 0; }
+    .grp-object-tools .bpp-menu-narzedzi > details > ul a,
+    .grp-object-tools .bpp-menu-narzedzi > details > ul a[target=_blank] {
+        display: block; padding: 6px 14px; border: 0; border-radius: 0; opacity: 1;
+        background: none; color: #222; font-weight: normal; white-space: nowrap;
+    }
+    .grp-object-tools .bpp-menu-narzedzi > details > ul a:hover,
+    .grp-object-tools .bpp-menu-narzedzi > details > ul a:focus-visible { background: #eef3f8; }
+</style>
+<script>
+    (function () {
+        if (window.bppMenuNarzedzi) { return; }
+        window.bppMenuNarzedzi = true;
+        function zamknij(oprocz) {
+            document.querySelectorAll(".bpp-menu-narzedzi > details[open]").forEach(function (d) {
+                if (d !== oprocz) { d.removeAttribute("open"); }
+            });
+        }
+        document.addEventListener("click", function (e) {
+            zamknij(e.target.closest(".bpp-menu-narzedzi > details"));
+        });
+        document.addEventListener("keydown", function (e) {
+            if (e.key === "Escape") { zamknij(null); }
+        });
+    })();
+</script>

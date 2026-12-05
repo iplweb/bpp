@@ -344,19 +344,33 @@ def test_widok_wymaga_prawa_zmiany_rekordu(client, rekord, crossref):
 
 def test_przyciski_w_formularzu_rekordu(admin_client, rekord, pbn_publication):
     url = reverse("admin:bpp_wydawnictwo_ciagle_change", args=(rekord.pk,))
+    crossref = reverse(
+        "admin:bpp_wydawnictwo_ciagle_wzbogac", args=(rekord.pk, "crossref")
+    )
+    pbn = reverse("admin:bpp_wydawnictwo_ciagle_wzbogac", args=(rekord.pk, "pbn"))
 
     tresc = admin_client.get(url).content.decode()
-    assert "Wzbogać z CrossRef" in tresc
-    assert "Wzbogać z PBN" not in tresc
+    assert "🧩 Wzbogać" in tresc
+    assert crossref in tresc
+    assert pbn not in tresc
+    # bez odpowiednika w PBN nie ma menu „PBN”
+    assert "Lokalna kopia PBN" not in tresc
 
     Wydawnictwo_Ciagle.objects.filter(pk=rekord.pk).update(
         doi=None, pbn_uid=pbn_publication
     )
     tresc = admin_client.get(url).content.decode()
-    assert "Wzbogać z CrossRef" not in tresc
-    assert "Wzbogać z PBN" in tresc
-    # Dotychczasowe przyciski odpowiednika w PBN zostają.
-    assert "Kopia PBN" in tresc
+    assert crossref not in tresc
+    assert pbn in tresc
+    # Odnośniki odpowiednika w PBN zebrane w menu „PBN”.
+    assert "Lokalna kopia PBN" in tresc
+
+
+def test_bez_doi_i_pbn_nie_ma_menu_wzbogac(admin_client, rekord):
+    Wydawnictwo_Ciagle.objects.filter(pk=rekord.pk).update(doi=None, pbn_uid=None)
+    url = reverse("admin:bpp_wydawnictwo_ciagle_change", args=(rekord.pk,))
+    tresc = admin_client.get(url).content.decode()
+    assert "🧩 Wzbogać" not in tresc
 
 
 def test_wydawnictwo_zwarte_isbn(admin_client, wydawnictwo_zwarte, crossref):
