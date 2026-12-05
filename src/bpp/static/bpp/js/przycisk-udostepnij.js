@@ -5,7 +5,7 @@
 // udostępniania systemu. Gdzie go nie ma (komputer) — klik rozwija małe menu:
 // „Kopiuj link” i „Wyślij mailem”.
 
-const CZAS_KOMUNIKATU_MS = 2000;
+const CZAS_KOMUNIKATU_MS = 3000;
 
 // Parametry śledzące, których nie przekazujemy dalej w udostępnianym adresie.
 const PARAMETRY_SLEDZACE = /^(utm_.*|fbclid|gclid|dclid|msclkid|mc_cid|mc_eid|yclid|_ga|igshid)$/i;
@@ -72,29 +72,54 @@ function kopiujZapasowo(pole, adres) {
     }
 }
 
+// Komunikat „Skopiowano” jako dymek (toast) w wyglądzie komunikatów Django
+// (Foundation callout) — position: fixed, więc nie przesuwa układu strony.
+// Kontener z aria-live istnieje od początku (pusty), żeby czytnik ekranu
+// zauważył pojawienie się treści.
+function kontenerKomunikatow(dokument) {
+    let kontener = dokument.querySelector(".udostepnij-toast");
+    if (!kontener) {
+        kontener = dokument.createElement("div");
+        kontener.className = "udostepnij-toast";
+        kontener.setAttribute("role", "status");
+        kontener.setAttribute("aria-live", "polite");
+        dokument.body.appendChild(kontener);
+    }
+    return kontener;
+}
+
+let zegarKomunikatu = null;
+
+export function pokazKomunikat(tekst, rodzaj = "success", dokument = document) {
+    const kontener = kontenerKomunikatow(dokument);
+    const dymek = dokument.createElement("div");
+    dymek.className = `callout ${rodzaj} udostepnij-toast__dymek`;
+    dymek.textContent = tekst;
+    kontener.replaceChildren(dymek);
+    clearTimeout(zegarKomunikatu);
+    zegarKomunikatu = setTimeout(() => {
+        kontener.replaceChildren();
+    }, CZAS_KOMUNIKATU_MS);
+    return dymek;
+}
+
 export function inicjujPrzycisk(kontener, opcje = {}) {
     const nawigator = opcje.nawigator || navigator;
     const przycisk = kontener.querySelector(".udostepnij__przycisk");
     const menu = kontener.querySelector(".udostepnij__menu");
-    const status = kontener.querySelector(".udostepnij__status");
     const pole = kontener.querySelector(".udostepnij__adres");
     const mail = kontener.querySelector('[data-akcja="mail"]');
     const kopiuj = kontener.querySelector('[data-akcja="kopiuj"]');
     if (!przycisk || !menu) return;
 
-    let zegar = null;
     const pozycje = () => Array.from(menu.querySelectorAll('[role="menuitem"]'));
+    // Kontener na dymek od razu, żeby aria-live działało przy pierwszym użyciu.
+    kontenerKomunikatow(document);
 
-    function pokazStatus(tekst) {
-        if (!status) return;
-        status.textContent = tekst;
-        clearTimeout(zegar);
-        zegar = setTimeout(() => {
-            status.textContent = "";
-        }, CZAS_KOMUNIKATU_MS);
-    }
-
-    function otworz() {
+    // Fokus na pierwszą pozycję tylko przy otwarciu z klawiatury (jak w
+    // menu WAI-ARIA); po kliknięciu myszą menu wygląda jak podmenu paska —
+    // bez podświetlonej pozycji.
+    function otworz(zKlawiatury = true) {
         const adres = adresDoUdostepnienia(kontener);
         if (mail) mail.href = zbudujMailto(tytulDoUdostepnienia(kontener), adres);
         if (pole) pole.hidden = true;
@@ -102,7 +127,7 @@ export function inicjujPrzycisk(kontener, opcje = {}) {
         kontener.classList.add("udostepnij--otwarte");
         przycisk.setAttribute("aria-expanded", "true");
         const pierwsza = pozycje()[0];
-        if (pierwsza) pierwsza.focus();
+        if (zKlawiatury && pierwsza) pierwsza.focus();
     }
 
     function zamknij(przywrocFokus) {
@@ -129,24 +154,26 @@ export function inicjujPrzycisk(kontener, opcje = {}) {
         }
     }
 
-    przycisk.addEventListener("click", () => {
+    przycisk.addEventListener("click", (zdarzenie) => {
         if (czyNatywneUdostepnianie(nawigator)) {
             udostepnijNatywnie();
         } else if (menu.hidden) {
-            otworz();
+            // detail === 0: „klik” wywołany Enterem/Spacją, nie myszą.
+            otworz(zdarzenie.detail === 0);
         } else {
             zamknij(false);
         }
     });
 
     if (kopiuj) {
-        kopiuj.addEventListener("click", async () => {
+        kopiuj.addEventListener("click", async (zdarzenie) => {
+            zdarzenie.preventDefault();
             const adres = adresDoUdostepnienia(kontener);
             if (nawigator.clipboard && window.isSecureContext) {
                 try {
                     await nawigator.clipboard.writeText(adres);
                     zamknij(true);
-                    pokazStatus("Skopiowano");
+                    pokazKomunikat("Skopiowano link do schowka");
                     return;
                 } catch (blad) {
                     console.warn("Schowek niedostępny, zaznaczam adres", blad);
@@ -154,9 +181,9 @@ export function inicjujPrzycisk(kontener, opcje = {}) {
             }
             if (pole && kopiujZapasowo(pole, adres)) {
                 zamknij(true);
-                pokazStatus("Skopiowano");
+                pokazKomunikat("Skopiowano link do schowka");
             } else {
-                pokazStatus("Adres zaznaczony — skopiuj go (Ctrl+C)");
+                pokazKomunikat("Adres zaznaczony — skopiuj go (Ctrl+C)", "warning");
             }
         });
     }
@@ -194,13 +221,16 @@ export function inicjujPrzycisk(kontener, opcje = {}) {
     });
 
     przycisk.addEventListener("keydown", (zdarzenie) => {
-        if (zdarzenie.key === "ArrowDown" && menu.hidden) {
-            zdarzenie.preventDefault();
-            if (czyNatywneUdostepnianie(nawigator)) {
-                udostepnijNatywnie();
-            } else {
-                otworz();
-            }
+        if (zdarzenie.key !== "ArrowDown") return;
+        zdarzenie.preventDefault();
+        if (!menu.hidden) {
+            // Menu otwarte myszą — strzałka przenosi fokus do pozycji.
+            const pierwsza = pozycje()[0];
+            if (pierwsza) pierwsza.focus();
+        } else if (czyNatywneUdostepnianie(nawigator)) {
+            udostepnijNatywnie();
+        } else {
+            otworz();
         }
     });
 

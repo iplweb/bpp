@@ -320,7 +320,8 @@ html.bpp-js-init .top-bar .dropdown.menu > li:has(> a[aria-haspopup]):not(.has-s
 // Rozwijane podmenu zostają białe niezależnie od koloru paska.
 .top-bar .dropdown.menu .menu.vertical,
 .top-bar .dropdown.menu ul.menu.vertical,
-.top-bar .menu-columns-wrapper {
+.top-bar .menu-columns-wrapper,
+.udostepnij .udostepnij__menu {
   background: $white;
 }
 
@@ -328,7 +329,8 @@ html.bpp-js-init .top-bar .dropdown.menu > li:has(> a[aria-haspopup]):not(.has-s
   .top-bar .dropdown.menu .menu.vertical,
   .top-bar .dropdown.menu ul.menu.vertical,
   .top-bar .menu-columns-wrapper,
-  .top-bar .menu-columns-wrapper * {
+  .top-bar .menu-columns-wrapper *,
+  .udostepnij .udostepnij__menu {
     border-radius: 0 !important;
   }
 }

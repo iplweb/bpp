@@ -9,6 +9,7 @@ import {
     czyNatywneUdostepnianie,
     inicjujPrzycisk,
     oczyscAdres,
+    pokazKomunikat,
     zbudujMailto,
 } from "../../src/bpp/static/bpp/js/przycisk-udostepnij.js";
 
@@ -19,14 +20,13 @@ function zbuduj({ tytul = "Praca o „kotach” & psach", adres } = {}) {
              ${adres ? `data-adres="${adres}"` : ""}>
             <button type="button" class="udostepnij__przycisk"
                     aria-expanded="false">Udostępnij</button>
-            <span class="udostepnij__status"></span>
-            <div class="udostepnij__menu" role="menu" hidden>
-                <button type="button" class="udostepnij__pozycja" role="menuitem"
-                        data-akcja="kopiuj">Kopiuj link</button>
-                <a class="udostepnij__pozycja" role="menuitem" data-akcja="mail"
-                   href="mailto:">Wyślij mailem</a>
-                <input class="udostepnij__adres" readonly hidden/>
-            </div>
+            <ul class="menu vertical udostepnij__menu" role="menu" hidden>
+                <li role="none"><a href="#" role="menuitem"
+                       data-akcja="kopiuj">Kopiuj link</a></li>
+                <li role="none"><a href="mailto:" role="menuitem"
+                       data-akcja="mail">Wyślij mailem</a></li>
+                <li role="none"><input class="udostepnij__adres" readonly hidden/></li>
+            </ul>
         </div>`;
     const kontener = document.querySelector("[data-udostepnij]");
     // Tytuł z cudzysłowami ustawiamy wprost — atrybut w szablonie HTML-a
@@ -36,12 +36,13 @@ function zbuduj({ tytul = "Praca o „kotach” & psach", adres } = {}) {
         kontener,
         przycisk: kontener.querySelector(".udostepnij__przycisk"),
         menu: kontener.querySelector(".udostepnij__menu"),
-        status: kontener.querySelector(".udostepnij__status"),
         kopiuj: kontener.querySelector('[data-akcja="kopiuj"]'),
         mail: kontener.querySelector('[data-akcja="mail"]'),
         pole: kontener.querySelector(".udostepnij__adres"),
     };
 }
+
+const dymek = () => document.querySelector(".udostepnij-toast__dymek");
 
 describe("oczyscAdres", () => {
     it("usuwa parametry śledzące i kotwicę, zostawia resztę", () => {
@@ -111,6 +112,16 @@ describe("zbudujMailto", () => {
     });
 });
 
+describe("pokazKomunikat", () => {
+    it("nowy komunikat zastępuje poprzedni (jeden dymek naraz)", () => {
+        pokazKomunikat("pierwszy");
+        pokazKomunikat("drugi", "warning");
+        const dymki = document.querySelectorAll(".udostepnij-toast__dymek");
+        expect(dymki).toHaveLength(1);
+        expect(dymki[0].textContent).toBe("drugi");
+    });
+});
+
 describe("czyNatywneUdostepnianie", () => {
     it("tylko gdy navigator.share jest funkcją", () => {
         expect(czyNatywneUdostepnianie({ share: () => {} })).toBe(true);
@@ -163,12 +174,36 @@ describe("inicjujPrzycisk", () => {
         const el = zbuduj({ tytul: "Tytuł", adres: "https://bpp.example/r/" });
         inicjujPrzycisk(el.kontener, { nawigator: {} });
 
-        el.przycisk.click();
+        // Klik myszą: detail = liczba kliknięć (≥ 1).
+        el.przycisk.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
 
         expect(el.menu.hidden).toBe(false);
         expect(el.przycisk.getAttribute("aria-expanded")).toBe("true");
         expect(el.mail.getAttribute("href")).toBe(
             "mailto:?subject=Tytu%C5%82&body=https%3A%2F%2Fbpp.example%2Fr%2F",
+        );
+        // Otwarte myszą: bez podświetlonej pozycji, jak podmenu paska.
+        expect(document.activeElement).not.toBe(el.kopiuj);
+    });
+
+    it("otwarte z klawiatury (Enter) daje fokus pierwszej pozycji", () => {
+        const el = zbuduj();
+        inicjujPrzycisk(el.kontener, { nawigator: {} });
+
+        // Enter/Spacja na <button> → click z detail === 0.
+        el.przycisk.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 0 }));
+
+        expect(el.menu.hidden).toBe(false);
+        expect(document.activeElement).toBe(el.kopiuj);
+    });
+
+    it("strzałka w dół na przycisku przenosi fokus do otwartego menu", () => {
+        const el = zbuduj();
+        inicjujPrzycisk(el.kontener, { nawigator: {} });
+        el.przycisk.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+
+        el.przycisk.dispatchEvent(
+            new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }),
         );
         expect(document.activeElement).toBe(el.kopiuj);
     });
@@ -191,7 +226,7 @@ describe("inicjujPrzycisk", () => {
     it("strzałki przechodzą między pozycjami menu", () => {
         const el = zbuduj();
         inicjujPrzycisk(el.kontener, { nawigator: {} });
-        el.przycisk.click();
+        el.przycisk.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 0 }));
 
         el.menu.dispatchEvent(
             new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }),
@@ -203,7 +238,7 @@ describe("inicjujPrzycisk", () => {
         expect(document.activeElement).toBe(el.kopiuj);
     });
 
-    it("Kopiuj link kopiuje adres i pokazuje „Skopiowano”", async () => {
+    it("Kopiuj link kopiuje adres i pokazuje dymek „Skopiowano”", async () => {
         vi.useFakeTimers();
         const el = zbuduj({ adres: "https://bpp.example/r/" });
         const writeText = vi.fn().mockResolvedValue(undefined);
@@ -211,12 +246,19 @@ describe("inicjujPrzycisk", () => {
 
         el.przycisk.click();
         el.kopiuj.click();
-        await vi.waitFor(() => expect(el.status.textContent).toBe("Skopiowano"));
+        await vi.waitFor(() =>
+            expect(dymek()?.textContent).toBe("Skopiowano link do schowka"),
+        );
 
         expect(writeText).toHaveBeenCalledWith("https://bpp.example/r/");
         expect(el.menu.hidden).toBe(true);
-        vi.advanceTimersByTime(2500);
-        expect(el.status.textContent).toBe("");
+        // Dymek poza przyciskiem (nie przesuwa go), w kontenerze aria-live.
+        expect(el.kontener.contains(dymek())).toBe(false);
+        expect(dymek().className).toContain("callout success");
+        const kontenerToastu = document.querySelector(".udostepnij-toast");
+        expect(kontenerToastu.getAttribute("aria-live")).toBe("polite");
+        vi.advanceTimersByTime(3500);
+        expect(dymek()).toBeNull();
     });
 
     it("bez schowka zaznacza pole z adresem", async () => {
@@ -226,9 +268,8 @@ describe("inicjujPrzycisk", () => {
 
         el.przycisk.click();
         el.kopiuj.click();
-        await vi.waitFor(() =>
-            expect(el.status.textContent).toContain("skopiuj go"),
-        );
+        await vi.waitFor(() => expect(dymek()?.textContent).toContain("skopiuj go"));
+        expect(dymek().className).toContain("callout warning");
 
         expect(el.pole.hidden).toBe(false);
         expect(el.pole.value).toBe("https://bpp.example/r/");

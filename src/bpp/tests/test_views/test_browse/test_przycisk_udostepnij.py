@@ -16,6 +16,10 @@ def _sprawdz_przycisk(tresc):
     assert "data-udostepnij" in tresc
     assert 'class="button hollow small udostepnij__przycisk"' in tresc
     assert 'aria-expanded="false"' in tresc
+    # Menu w markupie podmenu paska górnego (ul.menu.vertical, role=menu).
+    assert 'class="menu vertical udostepnij__menu"' in tresc
+    assert 'role="menu"' in tresc
+    assert 'data-akcja="kopiuj"' in tresc
     assert "Kopiuj link" in tresc
     assert "Wyślij mailem" in tresc
 

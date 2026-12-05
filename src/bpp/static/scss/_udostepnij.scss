@@ -4,12 +4,10 @@
 // =============================================================================
 
 // Sam przycisk to Foundation `button hollow small` — kolor bierze z motywu.
-// Menu ma neutralne tło; w trybie ciemnym przemalowuje je
-// _tryb-ciemny-komponenty.scss (grupy razem z .przycisk-prac__lista).
+// Menu wygląda jak podmenu paska górnego: te same mixiny (top_bar.scss),
+// a w _app-konfig.scss i trybie ciemnym selektor menu stoi obok podmenu paska.
 .udostepnij {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
+  display: inline-block;
   position: relative;
   // Menu nad treścią, ale pod paskiem okruszków (3) — jak .przycisk-prac.
   z-index: 2;
@@ -28,72 +26,102 @@
     margin: 0;
     white-space: nowrap;
 
-    .fi-share {
-      margin-right: 0.25rem;
+    // fi-share w rozmiarze tekstu wyglądał jak „>” — dopiero większy
+    // pokazuje trzy połączone kropki (znany symbol udostępniania).
+    i {
+      margin-right: 0.3rem;
+      font-size: 1.35em;
+      line-height: 0;
+      vertical-align: -0.1em;
     }
   }
 
-  &__status {
-    font-size: 0.875rem;
-    font-weight: 600;
-
-    &:empty {
-      display: none;
-    }
-  }
-
-  &__menu {
+  // ul.menu.vertical — Foundation robi z niego flex; [hidden] musi wygrać.
+  .udostepnij__menu {
+    @include podmenu-panel;
+    box-shadow: $podmenu-cien;
     position: absolute;
-    top: calc(100% + 3px);
+    top: calc(100% + 4px);
     left: 0;
     z-index: 20;
-    min-width: 12rem;
-    box-sizing: border-box;
-    padding: 4px 0;
-    background: #fff;
-    border: 1px solid rgba(0, 0, 0, 0.15);
-    border-radius: 6px;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
+    min-width: 220px;
+    margin: 0;
+    overflow: hidden;
     text-align: left;
 
     &[hidden] {
       display: none;
     }
-  }
 
-  &__pozycja {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    box-sizing: border-box;
-    width: 100%;
-    margin: 0;
-    padding: 10px 16px;
-    font-size: 1rem;
-    line-height: 1.2;
-    text-align: left;
-    color: inherit;
-    background: none;
-    border: 0;
-    cursor: pointer;
-    text-decoration: none;
+    li a {
+      @include podmenu-pozycja;
+      display: block;
+      white-space: nowrap;
 
-    &:hover,
-    &:focus {
-      background: rgba(0, 0, 0, 0.06);
-      color: inherit;
-      text-decoration: none;
+      i {
+        @include podmenu-ikona;
+      }
+
+      &:hover,
+      &:focus-visible {
+        @include podmenu-pozycja-wskazana;
+      }
+
+      &:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: -4px;
+      }
     }
   }
 
   // Zapasowe pole z adresem (brak dostępu do schowka) — do Ctrl+C.
   &__adres {
-    width: calc(100% - 32px);
-    margin: 4px 16px 8px;
+    width: calc(100% - 48px);
+    margin: 4px 24px 8px;
 
     &[hidden] {
       display: none;
     }
+  }
+}
+
+// Dymek „Skopiowano link do schowka”: wygląd komunikatów Django (callout
+// success/warning z flash_messages.scss), ale position: fixed — nie
+// przesuwa układu strony. Kontener stoi zawsze (pusty) dla aria-live.
+.udostepnij-toast {
+  position: fixed;
+  left: 50%;
+  // U góry, pod paskiem menu i okruszkami — na dole zasłaniał go pasek
+  // ciasteczek.
+  top: 6.5rem;
+  transform: translateX(-50%);
+  // Nad treścią i paskiem menu (2000), pod modalami Reveal.
+  z-index: 2100;
+  max-width: calc(100vw - 2rem);
+  pointer-events: none;
+
+  &__dymek.callout {
+    margin: 0;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    animation: udostepnij-toast-wejscie 0.2s ease-out;
+  }
+}
+
+@keyframes udostepnij-toast-wejscie {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .udostepnij-toast__dymek.callout {
+    animation: none;
   }
 }
 
