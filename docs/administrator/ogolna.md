@@ -245,7 +245,7 @@ w portalu uczelni".
     jak „inny” czy „brak danych”: nieużywane też zostaną ukryte. Jeśli chcesz
     je zachować, pokaż je potem akcją „Pokaż zaznaczone”.
 
-Słowniki takie jak **Języki**, **Charaktery formalne**, **Typy KBN**
+Słowniki takie jak **Języki**, **Charaktery formalne**, **Typy MNiSW**
 i **Charakter PBN** (menu „Dane systemowe”) mają często setki
 pozycji, z których uczelnia używa kilkunastu — reszta tylko wydłuża listy
 wyboru przy wprowadzaniu rekordów.

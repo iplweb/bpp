@@ -586,8 +586,11 @@ Inicjalizacja i filtry: `src/bpp/sentry_config.py` — wyciszenia z
 `django_bpp.rollbar_filters` (np. `DJANGO_BPP_ROLLBAR_IGNORE_SMTP_AUTH_ERRORS`)
 obowiązują oba backendy.
 
-Dane osobowe w zdarzeniach Sentry czyszczą dwie warstwy: `EventScrubber`
-z SDK (po nazwie klucza: hasła, tokeny, ciasteczka) i silnik Relay z Sentry
+Dane osobowe w zdarzeniach Sentry czyszczą dwie warstwy: `zamaz_pola_wrazliwe`
+w `before_send` (po nazwie klucza, rekurencyjnie: hasła, tokeny, ciasteczka —
+także w treści żądań POST; dawniej `EventScrubber` z SDK, usunięty
+w sentry-sdk 3.0, którego następca `data_collection` nie czyści treści
+żądań) i silnik Relay z Sentry
 (pakiet `sentry-relay`, w procesie, bez osobnej usługi) — po **wartości**:
 e-maile, adresy IP, PESEL, numery kont (także `PL61 1090 …` ze spacjami),
 karty, tokeny `Bearer`, hasła w URL-ach, klucze PEM. Działa też na zmiennych
@@ -599,6 +602,16 @@ przypadek w `test_sentry_dane_osobowe.py` (tam też lista identyfikatorów,
 które muszą przejść nietknięte: ORCID, DOI, ISBN, ISSN, id PBN). Gdy Relay
 się wysypie, zdarzenie i tak idzie (oczyszczone samą warstwą 1) z tagiem
 `bpp_pii_relay=blad` — szukaj go w GlitchTipie po aktualizacji pakietu.
+
+**Sprawdzenie na żywo** (po aktualizacji sentry-sdk, zmianie
+`sentry_config.py` albo GlitchTipa): `python src/manage.py test_sentry`
+(na serwerze `docker compose exec appserver python src/manage.py test_sentry`).
+Polecenie wysyła do środowiska `test` (bez alertów produkcyjnych) zgłoszenie
+„TEST czyszczenia danych osobowych [znacznik]” z fałszywym PESEL-em,
+e-mailem, hasłem, IBAN-em, kartą, IP i tokenami w komunikacie, zmiennych
+ramek, `extra`, breadcrumbs i nagłówkach, i wypisuje te wartości — żadnej
+nie może być w zdarzeniu w GlitchTipie. Ten sam scenariusz z atrapą
+transportu sprawdza w CI `test_polecenie_test_sentry.py`.
 
 #### Błędy z przeglądarki
 

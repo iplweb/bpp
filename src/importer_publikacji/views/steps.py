@@ -35,11 +35,11 @@ from ..models import ImportedAuthor, ImportSession
 from .authors import _niedopasowani_bez_odpowiednika_pbn, _orcid_settable_qs
 from .helpers import (
     STEP_AUTHORS,
-    STEP_PBN,
     STEP_PUNKTACJA,
     STEP_REVIEW,
     STEP_SOURCE,
     STEP_VERIFY,
+    STEP_ZRODLA,
     _get_crossref_mapper,
     _push_url,
     _render_full_page,
@@ -452,10 +452,7 @@ def _review_context(request, session):
     # Krok wstecz z przeglądu: patent pomija PBN → cofa do punktacji; dla
     # źródeł NIE-PBN prowadzi do kroku „Sprawdź w PBN", dla źródła PBN —
     # bezpośrednio do punktacji (krok PBN pominięty).
-    if is_patent or session.provider_name == "PBN":
-        back_step = "punktacja"
-    else:
-        back_step = "pbn"
+    back_step = "punktacja"
     back_step_url = reverse(
         f"importer_publikacji:{back_step}",
         kwargs={"session_id": session.pk},
@@ -639,15 +636,39 @@ def _render_punktacja_full(request, session, form=None):
 # --- PBN check step -----------------------------------------------------------
 
 
-def _pbn_context(request, session, *, do_search=True):
-    """Zbuduj kontekst kroku „Sprawdź w PBN".
+def _porownanie_z_pbn(session, z_pbn):
+    """Wiersze tabeli „dane pracy ↔ PBN” w kroku 2."""
+    dane = session.normalized_data or {}
 
-    Dla źródeł NIE-PBN sprawdza czy operator jest zalogowany do PBN i — jeśli
-    tak — wyszukuje odpowiednik po DOI / tytule / stronie WWW. Gdy odpowiednik
-    jest już wybrany, pokazuje tylko jego i nie odpytuje PBN.
+    def autorzy(osoby):
+        return len(osoby or [])
+
+    wiersze = [
+        ("Tytuł", dane.get("title"), z_pbn.title),
+        ("Rok", dane.get("year"), z_pbn.year),
+        ("DOI", dane.get("doi"), z_pbn.doi),
+        ("Źródło", dane.get("source_title"), z_pbn.source_title),
+        ("ISBN", dane.get("isbn"), z_pbn.isbn),
+        ("Liczba autorów", autorzy(dane.get("authors")), autorzy(z_pbn.authors)),
+    ]
+    return [
+        {"pole": pole, "nasze": nasze, "pbn": pbn}
+        for pole, nasze, pbn in wiersze
+        if nasze not in (None, "") or pbn not in (None, "")
+    ]
+
+
+def _zrodla_context(request, session, *, do_search=True, blad_wyboru=None):
+    """Kontekst kroku 2 „Sprawdź w innych źródłach”.
+
+    Import spoza PBN: gdy odpowiednik w PBN jest już wybrany, porównanie
+    danych i wybór „Weź dane z PBN” / „Zostaw i uzupełnij”; gdy go nie ma —
+    wyszukiwanie w PBN po DOI / tytule / ISBN / stronie WWW (wymaga
+    zalogowania do PBN). Import z PBN: tylko wynik sprawdzenia w CrossRef.
     """
     from urllib.parse import quote
 
+    from ..zrodla import _publikacja_odpowiednika
     from .pbn_search import (
         _operator_pbn_logged_in,
         _pbn_url,
@@ -655,46 +676,56 @@ def _pbn_context(request, session, *, do_search=True):
         _selected_pbn_publication,
     )
 
+    z_pbn_importu = session.provider_name == "PBN"
+    selected = None if z_pbn_importu else _selected_pbn_publication(session)
     logged_in = _operator_pbn_logged_in(request.user)
-    selected = _selected_pbn_publication(session)
-    selected_pbn_url = _pbn_url(session.uczelnia, selected.pk) if selected else None
 
     search = None
-    if do_search and logged_in and selected is None:
+    if do_search and logged_in and selected is None and not z_pbn_importu:
         search = _search_pbn_equivalents(session, request.user)
         # needs_auth w trakcie wyszukiwania = token nieważny po stronie PBN
         if search.get("needs_auth"):
             logged_in = False
 
-    step_url = reverse("importer_publikacji:pbn", kwargs={"session_id": session.pk})
-    authorize_url = f"{reverse('pbn_api:authorize')}?next={quote(step_url)}"
+    porownanie = []
+    if selected is not None:
+        z_pbn = _publikacja_odpowiednika(selected.pk)
+        if z_pbn is not None:
+            porownanie = _porownanie_z_pbn(session, z_pbn)
 
+    step_url = reverse("importer_publikacji:zrodla", kwargs={"session_id": session.pk})
     return {
         "session": session,
+        "z_pbn_importu": z_pbn_importu,
         "logged_in": logged_in,
         "search": search,
         "selected": selected,
-        "selected_pbn_url": selected_pbn_url,
-        "authorize_url": authorize_url,
-        "punktacja_url": reverse(
-            "importer_publikacji:punktacja", kwargs={"session_id": session.pk}
-        ),
-        "review_url": reverse(
-            "importer_publikacji:review", kwargs={"session_id": session.pk}
-        ),
+        "selected_pbn_url": _pbn_url(session.uczelnia, selected.pk)
+        if selected
+        else None,
+        "porownanie": porownanie,
+        "authorize_url": f"{reverse('pbn_api:authorize')}?next={quote(step_url)}",
+        # Krok 2 w trakcie pierwszego przejścia — później wraca się tu
+        # z przeglądu, żeby zmienić odpowiednik.
+        "pierwsze_przejscie": session.status == ImportSession.Status.FETCHED,
+        # Komunikat, gdy nie udało się wskazać rekordu (np. ręcznie wpisany
+        # PBN UID, którego nie ma w PBN).
+        "blad_wyboru": blad_wyboru,
     }
 
 
-def _render_pbn_step(request, session, *, do_search=True):
+def _render_zrodla_step(request, session, *, do_search=True, blad_wyboru=None):
     """Renderuj partial kroku PBN z HX-Push-Url."""
-    ctx = _pbn_context(request, session, do_search=do_search)
-    url = reverse("importer_publikacji:pbn", kwargs={"session_id": session.pk})
-    response = render(request, STEP_PBN, ctx)
+    ctx = _zrodla_context(
+        request, session, do_search=do_search, blad_wyboru=blad_wyboru
+    )
+    url = reverse("importer_publikacji:zrodla", kwargs={"session_id": session.pk})
+    response = render(request, STEP_ZRODLA, ctx)
     response = _with_breadcrumbs_oob(response, request, session)
     return _push_url(response, url)
 
 
-def _render_pbn_full(request, session, *, do_search=True):
+def _render_zrodla_full(request, session, *, do_search=True):
     """Renderuj pełną stronę z krokiem PBN."""
-    ctx = _pbn_context(request, session, do_search=do_search)
-    return _render_full_page(request, STEP_PBN, ctx)
+    ctx = _zrodla_context(request, session, do_search=do_search)
+    return _render_full_page(request, STEP_ZRODLA, ctx)

@@ -2,6 +2,7 @@ import json
 import logging
 
 from django.http import HttpResponse
+from django.urls import reverse
 from django.utils.deprecation import MiddlewareMixin
 from rollbar.contrib.django.middleware import RollbarNotifierMiddleware
 
@@ -539,6 +540,9 @@ class PodgladJakoGoscMiddleware:
             "podglad_motywu" in request.GET
             and request.GET.get("podglad_jako") == "gosc"
             and moze_konfigurowac_wyglad(user)
+            # Strona demo („Komunikaty i przyciski”) jest tylko dla obsługi —
+            # jako anonim przekierowałaby na logowanie i podgląd by wisiał.
+            and request.path != reverse("bpp:konfigurator_wygladu_demo")
         ):
             from django.contrib.auth.models import AnonymousUser
 

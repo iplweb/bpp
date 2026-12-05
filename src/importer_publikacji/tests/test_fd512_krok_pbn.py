@@ -1,4 +1,5 @@
-"""Krok „Sprawdź w PBN”: lista wyboru tylko wtedy, gdy nie ma odpowiednika."""
+"""Krok 2 „Sprawdź w innych źródłach”: lista wyboru tylko wtedy, gdy nie ma
+odpowiednika w PBN."""
 
 from unittest.mock import MagicMock, patch
 
@@ -54,7 +55,7 @@ def _otworz(klient, sesja, zalogowany=True):
         ) as szukaj,
     ):
         tresc = klient.get(
-            reverse("importer_publikacji:pbn", args=[sesja.pk])
+            reverse("importer_publikacji:zrodla", args=[sesja.pk])
         ).content.decode()
     return tresc, szukaj
 
@@ -70,9 +71,9 @@ def test_wybrany_odpowiednik_bez_listy_i_bez_pytania_pbn(
     tresc, szukaj = _otworz(importer_client, sesja, zalogowany)
 
     szukaj.assert_not_called()
-    assert "Wybrany odpowiednik PBN" in tresc
-    assert "Wyczyść wybór" in tresc
-    assert "Nie znaleziono w PBN" not in tresc
+    assert f"Odpowiednik w PBN: PBN UID {PRACA_PBN}" in tresc
+    assert "To nie ta praca" in tresc
+    assert "Nie znaleziono tej pracy w PBN" not in tresc
     assert "Nie jesteś zalogowany do PBN" not in tresc
 
 
@@ -81,8 +82,8 @@ def test_bez_odpowiednika_jest_lista(importer_client, sesja):
     tresc, szukaj = _otworz(importer_client, sesja)
 
     szukaj.assert_called_once()
-    assert "Nie znaleziono w PBN" in tresc
-    assert "Wyczyść wybór" not in tresc
+    assert "Nie znaleziono tej pracy w PBN" in tresc
+    assert "To nie ta praca" not in tresc
 
 
 def _wynik(mongo_id, title="Rola kontroli", year=2025, doi="", axis="tytuł"):
@@ -182,7 +183,7 @@ def test_lista_grupuje_duplikaty_pod_rekordem_glownym(importer_client, sesja):
         ),
     ):
         tresc = importer_client.get(
-            reverse("importer_publikacji:pbn", args=[sesja.pk])
+            reverse("importer_publikacji:zrodla", args=[sesja.pk])
         ).content.decode()
 
     naglowek = "Potencjalne duplikaty tego rekordu w PBN"

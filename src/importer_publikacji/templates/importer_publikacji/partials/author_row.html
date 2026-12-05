@@ -158,10 +158,18 @@
             {# FD#620: autor nie ma dyscypliny na rok pracy #}
             {% if author|dyscyplina_do_przypisania:session %}
                 <br>
-                <span class="label warning"
-                      title="Autor nie ma przypisanej dyscypliny na rok {{ session.normalized_data.year }}. Przy tworzeniu rekordu ta dyscyplina zostanie mu przypisana na ten rok (wpis w historii autora).">
-                    przypiszę na rok {{ session.normalized_data.year }}
-                </span>
+                {% if author|dopisywanie_dozwolone:session %}
+                    <span class="label warning"
+                          title="Autor nie ma przypisanej dyscypliny na rok {{ session.normalized_data.year }}. Przy tworzeniu rekordu ta dyscyplina zostanie mu przypisana na ten rok (wpis w historii autora).">
+                        przypiszę na rok {{ session.normalized_data.year }}
+                    </span>
+                {% else %}
+                    {# Uczelnia wyłączyła dopisywanie dyscyplin autorom #}
+                    <span class="label alert"
+                          title="Autor nie ma przypisanej dyscypliny na rok {{ session.normalized_data.year }}, a uczelnia wyłączyła dopisywanie dyscyplin autorom. Usuń dyscyplinę albo przypisz ją autorowi w edycji autora — inaczej nie da się utworzyć pracy.">
+                        brak przypisania na rok {{ session.normalized_data.year }}
+                    </span>
+                {% endif %}
             {% endif %}
         {% else %}
             <em>-</em>
@@ -195,6 +203,20 @@
                         <strong>{{ uwaga.przyjeta|default:"brak dyscypliny" }}</strong>.
                         Jeśli to pracownik uczelni, przypisz go do jednostki
                         uczelni i wybierz dyscyplinę przyciskiem „Edytuj”.
+                    </small>
+                </div>
+            {% endif %}
+            {% if uwaga.bez_dopisywania %}
+                <div class="callout warning uwaga-dyscyplina-bez-dopisywania"
+                     style="padding:0.4rem;margin:0.3rem 0 0">
+                    <small>
+                        <strong>Uwaga:</strong> oświadczenie w PBN:
+                        <strong>{{ uwaga.pbn }}</strong>. Autor nie ma w BPP
+                        przypisania dyscypliny na rok {{ uwaga.rok }}, a uczelnia
+                        wyłączyła dopisywanie dyscyplin autorom, więc importer nie
+                        przyjął tej dyscypliny. Przyjęto:
+                        <strong>{{ uwaga.przyjeta|default:"brak dyscypliny" }}</strong>.
+                        Przypisz autorowi dyscyplinę na ten rok w edycji autora.
                     </small>
                 </div>
             {% endif %}

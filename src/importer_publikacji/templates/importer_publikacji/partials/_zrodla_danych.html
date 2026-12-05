@@ -19,24 +19,28 @@
                     <li class="zrodlo-{{ z.stan }}">
                         <strong>{{ z.zrodlo|capfirst }}</strong>
                         {% if z.wycofano %}
-                            &mdash; praca{% if z.url %}
-                                (<a href="{{ z.url }}" target="_blank" rel="noopener">pokaż w PBN</a>){% endif %}
-                            odrzucona jako odpowiednik w kroku „Sprawdź w PBN”.
+                            &mdash; praca
+                            {% with t=z|tytul_w_zrodle:session %}
+                                {% if t %}<strong class="tytul-odrzuconej">„{{ t.tytul }}”</strong>{% endif %}
+                            {% endwith %}
+                            (PBN UID {{ z.identyfikator }}{% if z.url %},
+                                <a href="{{ z.url }}" target="_blank" rel="noopener">pokaż w PBN</a>{% endif %})
+                            odrzucona jako odpowiednik w kroku „Sprawdź w innych źródłach”.
                             Dane wzięte z tej pracy (pola publikacji,
                             identyfikatory osób, numery ORCID, dyscypliny
                             z oświadczeń) zostały wycofane.
                         {% elif z.stan == "znaleziono" %}
                             {% if z.zrodlo == "PBN" %}
-                                &mdash; {% if z.reczny %}praca wskazana przez redaktora w kroku „Sprawdź w PBN”{% else %}praca jest w PBN (znaleziona po {{ z.po }}){% endif %}{% if z.url %},
+                                &mdash; {% if z.reczny %}praca wskazana przez redaktora w kroku „Sprawdź w innych źródłach”{% else %}praca jest w PBN (znaleziona po {{ z.po }}){% endif %}{% if z.url %},
                                     <a href="{{ z.url }}" target="_blank" rel="noopener">pokaż w PBN</a>{% endif %}.
-                                {# Stan bieżący: redaktor mógł zmienić wybór w kroku „Sprawdź w PBN” #}
+                                {# Stan bieżący: redaktor mógł zmienić wybór w kroku „Sprawdź w innych źródłach” #}
                                 {% if z.identyfikator != session.matched_data.pbn_mongo_id %}
                                     {% if session.matched_data.pbn_mongo_id %}
-                                        W kroku „Sprawdź w PBN” wybrano potem inny
+                                        W kroku „Sprawdź w innych źródłach” wybrano potem inny
                                         odpowiednik — rekord zostanie powiązany z nim.
                                     {% else %}
                                         Odpowiednik został potem usunięty w kroku
-                                        „Sprawdź w PBN” — rekord nie zostanie powiązany z PBN.
+                                        „Sprawdź w innych źródłach” — rekord nie zostanie powiązany z PBN.
                                     {% endif %}
                                 {% elif session|rekord_z_odpowiednikiem_pbn %}
                                     Rekord <strong>nie zostanie powiązany</strong> z tym
@@ -116,6 +120,13 @@
                             autor nie ma w BPP przypisania dyscypliny na rok pracy
                             i nie jest autorem uczelni (uwaga przy autorze w kroku
                             „Dopasowanie autorów”).
+                        {% endif %}
+                        {% if z.pominiete_bez_dopisywania %}
+                            <br>
+                            Nie przyjęto oświadczeń {{ z.pominiete_bez_dopisywania }}
+                            autorów: autor nie ma w BPP przypisania dyscypliny na rok
+                            pracy, a uczelnia wyłączyła dopisywanie dyscyplin autorom
+                            (uwaga przy autorze w kroku „Dopasowanie autorów”).
                         {% endif %}
                     </li>
                 {% endfor %}

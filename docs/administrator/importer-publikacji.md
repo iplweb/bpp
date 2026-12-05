@@ -221,7 +221,7 @@ W tym kroku użytkownik weryfikuje i ewentualnie koryguje:
 - **Charakter formalny** -- typ publikacji w systemie BPP (np. artykuł
   w czasopiśmie, książka, rozdział). Jeśli dostępne jest mapowanie CrossRef,
   pole jest wstępnie wypełnione.
-- **Typ KBN** -- klasyfikacja MNiSW.
+- **Typ MNiSW** -- klasyfikacja ministerialna (dawniej „typ KBN”).
 - **Język** -- język publikacji (gdy źródło podaje język ukryty na listach
   wyboru — patrz [Kody języków](ogolna.md#kody-jezykow-crossref)).
 - **Rodzaj rekordu** -- czy jest to wydawnictwo zwarte (książka/rozdział),
@@ -299,6 +299,32 @@ o jej pochodzeniu:
   publikacji — jako informację (co jest w PBN, co w drugim źródle, co
   przyjęto).
 - *(Wybór użytkownika)* -- dyscyplina została wybrana ręcznie.
+
+**Dopisywanie brakujących dyscyplin autorom**
+
+Ustawienie uczelni **„Importer prac: dopisuj autorom brakujące
+dyscypliny”** (moduł redagowania → Uczelnia → sekcja „Podpowiadanie
+dyscyplin”, domyślnie zaznaczone) decyduje, co importer robi z autorem
+uczelni, który **nie ma przypisanej dyscypliny na rok publikacji**:
+
+| | zaznaczone (domyślnie) | odznaczone |
+|---|---|---|
+| lista „Dyscyplina” w oknie edycji autora | podpowiada dyscypliny autora z wcześniejszego roku albo typowe dla uczelni | tylko *„Brak przypisania dla roku …”* |
+| dyscyplina ze zgłoszenia publikacji | przenoszona do importu | pomijana |
+| dyscyplina z oświadczenia w PBN | przyjmowana | pomijana (uwaga przy autorze, liczba w podsumowaniu źródeł) |
+| „Utwórz publikację” | przypisuje autorowi wybraną dyscyplinę na rok publikacji (wpis w historii autora) | nie zmienia dyscyplin autora |
+
+Gdy ustawienie jest odznaczone, a autor bez przypisania ma mimo to
+wybraną dyscyplinę (np. wybraną przed zmianą ustawienia), wiersz autora
+pokazuje czerwoną etykietę **„brak przypisania na rok …”**, a próba
+utworzenia pracy kończy się komunikatem z listą takich autorów. Usuń im
+dyscyplinę albo przypisz ją w edycji autora („Powiązania
+autor-dyscyplina”) lub importem dyscyplin.
+
+Autorów, którzy **mają** przypisanie na rok publikacji, ustawienie nie
+dotyczy — dla nich lista zawsze zawiera ich dyscypliny z tego roku.
+Formularz zgłaszania publikacji ma własne, niezależne ustawienie (zob.
+[Zgłaszanie publikacji](zglaszanie-publikacji.md)).
 
 **Tworzenie autorów dla niedopasowanych**
 

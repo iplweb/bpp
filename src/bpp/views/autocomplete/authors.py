@@ -664,9 +664,25 @@ class Dyscyplina_Naukowa_PrzypisanieAutocomplete(
             return None
 
         from bpp.models import Uczelnia
-        from bpp.util.typowe_dyscypliny import propozycja_dla_autora_bez_przypisania
+        from bpp.util.typowe_dyscypliny import (
+            MIEJSCE_IMPORTER,
+            MIEJSCE_ZGLOSZENIE,
+            dopisywanie_dyscyplin_dozwolone,
+            propozycja_dla_autora_bez_przypisania,
+        )
 
         uczelnia = Uczelnia.objects.get_for_request(self.request)
+        # Uczelnia z wyłączonym dopisywaniem dyscyplin w danym miejscu: bez
+        # podpowiedzi — lista jak dla każdego autora („Brak przypisania dla
+        # roku …”). ``miejsce`` przysyła klient; bez niego (stare klienty)
+        # obowiązuje ustawienie formularza zgłoszeń, dostępnego publicznie.
+        miejsce = (
+            MIEJSCE_IMPORTER
+            if self.forwarded.get("miejsce") == MIEJSCE_IMPORTER
+            else MIEJSCE_ZGLOSZENIE
+        )
+        if not dopisywanie_dyscyplin_dozwolone(miejsce, uczelnia):
+            return None
         return rok, propozycja_dla_autora_bez_przypisania(autor, rok, uczelnia)
 
     def get(self, request, *args, **kwargs):
