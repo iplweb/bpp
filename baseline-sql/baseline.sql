@@ -10616,7 +10616,7 @@ CREATE TABLE public.flexible_reports_table (
     sort_option integer NOT NULL,
     group_prefix character varying(200),
     empty_template text,
-    base_model_id integer NOT NULL,
+    base_model_id integer,
     attrs jsonb
 );
 
@@ -14854,12 +14854,9 @@ COPY public.auth_permission (id, name, content_type_id, codename) FROM stdin;
 260	Can change status korekty	68	change_status_korekty
 261	Can delete status korekty	68	delete_status_korekty
 262	Can view status korekty	68	view_status_korekty
-263	Can add typ MNiSW/MEiN	69	add_typ_kbn
-264	Can change typ MNiSW/MEiN	69	change_typ_kbn
-265	Can delete typ MNiSW/MEiN	69	delete_typ_kbn
-266	Can view typ MNiSW/MEiN	69	view_typ_kbn
 267	Can add typ odpowiedzialności	70	add_typ_odpowiedzialnosci
 268	Can change typ odpowiedzialności	70	change_typ_odpowiedzialnosci
+263	Can add typ MNiSW	69	add_typ_kbn
 269	Can delete typ odpowiedzialności	70	delete_typ_odpowiedzialnosci
 270	Can view typ odpowiedzialności	70	view_typ_odpowiedzialnosci
 271	Can add tytuł	71	add_tytul
@@ -15757,6 +15754,9 @@ COPY public.auth_permission (id, name, content_type_id, codename) FROM stdin;
 1184	Can change oryginał zdjęcia autora	296	change_oryginalzdjeciaautora
 1185	Can delete oryginał zdjęcia autora	296	delete_oryginalzdjeciaautora
 1186	Can view oryginał zdjęcia autora	296	view_oryginalzdjeciaautora
+264	Can change typ MNiSW	69	change_typ_kbn
+265	Can delete typ MNiSW	69	delete_typ_kbn
+266	Can view typ MNiSW	69	view_typ_kbn
 \.
 
 
@@ -17234,6 +17234,38 @@ COPY public.django_countdown_sitecountdown (id, countdown_time, message, long_de
 --
 
 COPY public.django_migrations (id, app, name, applied) FROM stdin;
+955	zglos_publikacje	0021_fix_file_paths	2000-01-01 00:00:00+00
+41	pbn_api	0007_publication	2000-01-01 00:00:00+00
+335	bpp	0242_auto_20210307_1110	2000-01-01 00:00:00+00
+1221	bpp	0529_motyw_zapisany	2000-01-01 00:00:00+00
+371	bpp	0278_autorzy_profil_orcid	2000-01-01 00:00:00+00
+487	bpp	0380_rekord_wydawca	2000-01-01 00:00:00+00
+592	deduplikator_zrodel	0001_initial	2000-01-01 00:00:00+00
+674	ewaluacja_liczba_n	0002_rename_dyscyplinanieraportowana_2022_2025_dyscyplinanieraportowana_and_more	2000-01-01 00:00:00+00
+552	bpp	0442_drop_plpython3u	2000-01-01 00:00:00+00
+675	ewaluacja_liczba_n	0003_add_liczba_n_to_dyscyplina_nieraportowana	2000-01-01 00:00:00+00
+676	ewaluacja_liczba_n	0004_add_ilosc_udzialow_za_calosc	2000-01-01 00:00:00+00
+765	import_polon	0001_initial	2000-01-01 00:00:00+00
+677	ewaluacja_liczba_n	0005_iloscudzialowdlaautorazarok_autor_dyscyplina	2000-01-01 00:00:00+00
+678	ewaluacja_liczba_n	0006_alter_iloscudzialowdlaautorazacalosc_unique_together_and_more	2000-01-01 00:00:00+00
+679	ewaluacja_liczba_n	0007_alter_iloscudzialowdlaautorazacalosc_komentarz	2000-01-01 00:00:00+00
+848	pbn_export_queue	0005_reclassify_old_validation_errors	2000-01-01 00:00:00+00
+1216	ewaluacja_metryki	0015_statusgenerowania_reset_sekwencji	2000-01-01 00:00:00+00
+681	ewaluacja_liczba_n	0009_alter_dyscyplinanieraportowana_uczelnia_and_more	2000-01-01 00:00:00+00
+685	ewaluacja_metryki	0004_metrykaautora_rodzaj_autora	2000-01-01 00:00:00+00
+686	ewaluacja_metryki	0005_alter_metrykaautora_rodzaj_autora_and_more	2000-01-01 00:00:00+00
+687	ewaluacja_metryki	0006_alter_metrykaautora_autor_and_more	2000-01-01 00:00:00+00
+688	ewaluacja_optymalizacja	0001_initial	2000-01-01 00:00:00+00
+690	ewaluacja_optymalizacja	0003_unpinningopportunity_punkty_roznica_b_and_more	2000-01-01 00:00:00+00
+691	ewaluacja_optymalizacja	0004_unpinningopportunity_punkty_roznica_a_and_more	2000-01-01 00:00:00+00
+692	ewaluacja_optymalizacja	0005_add_real_unpinning_values	2000-01-01 00:00:00+00
+693	ewaluacja_optymalizacja	0006_add_status_optymalizacji_z_odpinaniem	2000-01-01 00:00:00+00
+694	ewaluacja_optymalizacja	0007_add_status_optymalizacji_bulk	2000-01-01 00:00:00+00
+695	ewaluacja_optymalizacja	0008_add_status_unpinning_analizy	2000-01-01 00:00:00+00
+696	ewaluacja_optymalizacja	0009_add_plik_zip_wszystkie_xls	2000-01-01 00:00:00+00
+697	ewaluacja_optymalizacja	0010_add_is_optimal_to_optimizationrun	2000-01-01 00:00:00+00
+698	ewaluacja_optymalizacja	0011_move_files_to_protected	2000-01-01 00:00:00+00
+699	ewaluacja_optymalizacja	0012_add_discipline_swap_models	2000-01-01 00:00:00+00
 993	bpp	0450_jednostka_rodzaj	2000-01-01 00:00:00+00
 234	bpp	0152_merge	2000-01-01 00:00:00+00
 707	favicon	0004_faviconimg_favicon_size_rel_unique	2000-01-01 00:00:00+00
@@ -17621,7 +17653,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 952	zglos_publikacje	0018_alter_zgloszenie_publikacji_rodzaj_zglaszanej_publikacji	2000-01-01 00:00:00+00
 953	zglos_publikacje	0019_zgloszenie_publikacji_autor_ostatnio_zmieniony	2000-01-01 00:00:00+00
 954	zglos_publikacje	0020_move_files_to_protected	2000-01-01 00:00:00+00
-955	zglos_publikacje	0021_fix_file_paths	2000-01-01 00:00:00+00
 956	zglos_publikacje	0022_uuid_filenames	2000-01-01 00:00:00+00
 957	zglos_publikacje	0023_nowy_formularz_zgloszenia	2000-01-01 00:00:00+00
 958	zglos_publikacje	0024_migracja_danych_nowy_formularz	2000-01-01 00:00:00+00
@@ -17713,7 +17744,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1043	import_pracownikow	0010_liveops	2000-01-01 00:00:00+00
 1058	import_pracownikow	0019_alter_importpracownikow_stan	2000-01-01 00:00:00+00
 1059	importer_publikacji	0017_multiple_works_import	2000-01-01 00:00:00+00
-41	pbn_api	0007_publication	2000-01-01 00:00:00+00
 27	axes	0008_accessfailurelog	2000-01-01 00:00:00+00
 593	denorm	0001_initial	2000-01-01 00:00:00+00
 682	ewaluacja_metryki	0001_initial	2000-01-01 00:00:00+00
@@ -18131,7 +18161,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 332	bpp	0239_egeria_import_new_autor_flds	2000-01-01 00:00:00+00
 333	bpp	0240_auto_20210228_1739	2000-01-01 00:00:00+00
 334	bpp	0241_auto_20210228_1916	2000-01-01 00:00:00+00
-335	bpp	0242_auto_20210307_1110	2000-01-01 00:00:00+00
 336	bpp	0243_auto_20210307_1452	2000-01-01 00:00:00+00
 337	bpp	0244_auto_20210307_2329	2000-01-01 00:00:00+00
 338	bpp	0245_auto_20210308_1246	2000-01-01 00:00:00+00
@@ -18235,7 +18264,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 459	bpp	0352_dyscyplina_zrodla_rok	2000-01-01 00:00:00+00
 460	bpp	0353_rekord_mat_kwartyle	2000-01-01 00:00:00+00
 461	bpp	0354_alter_dyscyplina_zrodla_options_and_more	2000-01-01 00:00:00+00
-1221	bpp	0529_motyw_zapisany	2000-01-01 00:00:00+00
 1184	zglos_publikacje	0029_autor_slowniki_protect	2000-01-01 00:00:00+00
 262	bpp	0176_auto_20190903_0108	2000-01-01 00:00:00+00
 462	bpp	0355_uczelnia_drukuj_oswiadczenia_and_more	2000-01-01 00:00:00+00
@@ -18420,34 +18448,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 671	ewaluacja2021	0019_remove_null_from_string_fields	2000-01-01 00:00:00+00
 672	ewaluacja2021	0020_delete_ewaluacja2021_models	2000-01-01 00:00:00+00
 991	bpp	0448_rodzajjednostki	2000-01-01 00:00:00+00
-371	bpp	0278_autorzy_profil_orcid	2000-01-01 00:00:00+00
-487	bpp	0380_rekord_wydawca	2000-01-01 00:00:00+00
-592	deduplikator_zrodel	0001_initial	2000-01-01 00:00:00+00
-674	ewaluacja_liczba_n	0002_rename_dyscyplinanieraportowana_2022_2025_dyscyplinanieraportowana_and_more	2000-01-01 00:00:00+00
-552	bpp	0442_drop_plpython3u	2000-01-01 00:00:00+00
-675	ewaluacja_liczba_n	0003_add_liczba_n_to_dyscyplina_nieraportowana	2000-01-01 00:00:00+00
-676	ewaluacja_liczba_n	0004_add_ilosc_udzialow_za_calosc	2000-01-01 00:00:00+00
-765	import_polon	0001_initial	2000-01-01 00:00:00+00
-677	ewaluacja_liczba_n	0005_iloscudzialowdlaautorazarok_autor_dyscyplina	2000-01-01 00:00:00+00
-678	ewaluacja_liczba_n	0006_alter_iloscudzialowdlaautorazacalosc_unique_together_and_more	2000-01-01 00:00:00+00
-679	ewaluacja_liczba_n	0007_alter_iloscudzialowdlaautorazacalosc_komentarz	2000-01-01 00:00:00+00
-848	pbn_export_queue	0005_reclassify_old_validation_errors	2000-01-01 00:00:00+00
-1216	ewaluacja_metryki	0015_statusgenerowania_reset_sekwencji	2000-01-01 00:00:00+00
-681	ewaluacja_liczba_n	0009_alter_dyscyplinanieraportowana_uczelnia_and_more	2000-01-01 00:00:00+00
-685	ewaluacja_metryki	0004_metrykaautora_rodzaj_autora	2000-01-01 00:00:00+00
-686	ewaluacja_metryki	0005_alter_metrykaautora_rodzaj_autora_and_more	2000-01-01 00:00:00+00
-687	ewaluacja_metryki	0006_alter_metrykaautora_autor_and_more	2000-01-01 00:00:00+00
-688	ewaluacja_optymalizacja	0001_initial	2000-01-01 00:00:00+00
-690	ewaluacja_optymalizacja	0003_unpinningopportunity_punkty_roznica_b_and_more	2000-01-01 00:00:00+00
-691	ewaluacja_optymalizacja	0004_unpinningopportunity_punkty_roznica_a_and_more	2000-01-01 00:00:00+00
-692	ewaluacja_optymalizacja	0005_add_real_unpinning_values	2000-01-01 00:00:00+00
-693	ewaluacja_optymalizacja	0006_add_status_optymalizacji_z_odpinaniem	2000-01-01 00:00:00+00
-694	ewaluacja_optymalizacja	0007_add_status_optymalizacji_bulk	2000-01-01 00:00:00+00
-695	ewaluacja_optymalizacja	0008_add_status_unpinning_analizy	2000-01-01 00:00:00+00
-696	ewaluacja_optymalizacja	0009_add_plik_zip_wszystkie_xls	2000-01-01 00:00:00+00
-697	ewaluacja_optymalizacja	0010_add_is_optimal_to_optimizationrun	2000-01-01 00:00:00+00
-698	ewaluacja_optymalizacja	0011_move_files_to_protected	2000-01-01 00:00:00+00
-699	ewaluacja_optymalizacja	0012_add_discipline_swap_models	2000-01-01 00:00:00+00
 700	ewaluacja_optymalizacja	0013_add_status_przegladarka_recalc	2000-01-01 00:00:00+00
 701	ewaluacja_optymalizacja	0014_add_optimality_gap_to_optimization_run	2000-01-01 00:00:00+00
 702	ewaluacja_optymalizacja	0015_remove_disciplineswapopportunity_ewaluacja_o_uczelni_ed0a90_idx_and_more	2000-01-01 00:00:00+00
@@ -18476,6 +18476,13 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1245	importer_publikacji	0024_importedauthor_dyscyplina_z_profilu_pbn	2000-01-01 00:00:00+00
 1246	importer_publikacji	0025_importedauthor_pochodzenie	2000-01-01 00:00:00+00
 1247	bpp	0543_uczelnia_dopisuj_dyscypliny_osobno	2000-01-01 00:00:00+00
+1248	admin_dashboard	0002_fd527_menu_typy_mnisw	2000-01-01 00:00:00+00
+1249	bpp	0544_fd527_etykiety_mnisw	2000-01-01 00:00:00+00
+1250	flexible_reports	0015_table_base_model_optional	2000-01-01 00:00:00+00
+1251	flexible_reports	0016_table_base_model_reverse	2000-01-01 00:00:00+00
+1252	importer_publikacji	0026_fd527_etykiety_mnisw	2000-01-01 00:00:00+00
+1253	nowe_raporty	0004_fd527_etykiety_kbn_na_mnisw	2000-01-01 00:00:00+00
+1254	zglos_publikacje	0032_fd527_etykiety_mnisw	2000-01-01 00:00:00+00
 \.
 
 
@@ -20621,7 +20628,7 @@ SELECT pg_catalog.setval('public.django_countdown_sitecountdown_id_seq', 1, fals
 -- Name: django_migrations_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.django_migrations_id_seq', 1247, true);
+SELECT pg_catalog.setval('public.django_migrations_id_seq', 1254, true);
 
 
 --
