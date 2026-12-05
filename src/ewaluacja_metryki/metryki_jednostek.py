@@ -150,6 +150,15 @@ class WierszAutora:
         return self.metryka.autor
 
     @property
+    def funkcja(self):
+        """Funkcja autora do pokazania przy nazwisku — tylko gdy ma zaznaczone
+        „pokazuj za nazwiskiem”, tak jak na stronie autora."""
+        funkcja = self.autor.aktualna_funkcja
+        if funkcja is not None and funkcja.pokazuj_za_nazwiskiem:
+            return funkcja
+        return None
+
+    @property
     def opis_kwadrantu(self):
         return opis_kwadrantu(self.kwadrant, self.slowa)
 
@@ -576,7 +585,12 @@ def _grupa(metryki, uczelnia, okres, slowa) -> GrupaDyscypliny:
 
 def _zbuduj(obiekt, metryki, uczelnia, okres, rodzaj) -> MetrykiJednostki:
     metryki = scope_metryki(
-        metryki.select_related("autor", "dyscyplina_naukowa", "jednostka"),
+        metryki.select_related(
+            "autor",
+            "autor__aktualna_funkcja",
+            "dyscyplina_naukowa",
+            "jednostka",
+        ),
         uczelnia,
         okres,
     )

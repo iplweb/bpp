@@ -73,7 +73,7 @@
                             <td class="text-right">{{ j.liczba_autorow }}</td>
                             <td class="text-right">{{ j.punkty|floatformat:0|intcomma }}</td>
                             <td>
-                                <a class="button tiny margin-0" href="{% url 'ewaluacja_metryki:metryki_jednostki' j.jednostka_id %}">
+                                <a data-pobieranie class="button tiny margin-0" href="{% url 'ewaluacja_metryki:metryki_jednostki' j.jednostka_id %}">
                                     <span class="fi-download"></span> PDF
                                 </a>
                                 <a class="button tiny secondary margin-0" href="{% url 'ewaluacja_metryki:metryki_jednostki' j.jednostka_id %}?format=html">

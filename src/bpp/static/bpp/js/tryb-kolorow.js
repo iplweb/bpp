@@ -4,27 +4,25 @@
  * Każdy motyw ma tryb domyślny — <html data-tryb-domyslny="jasny|ciemny|auto">
  * (zwykłe motywy: jasny, `*-ciemny`: ciemny, `*-auto` i konfigurator
  * w trybie automatycznym: wg ustawień systemu) — i drugą wersję, którą
- * odwiedzający włącza pigułką. Podświetlona połówka = tryb, który faktycznie
- * widać. Klik w połówkę trybu domyślnego albo w połówkę wybraną ręcznie
- * wraca do domyślnego; klik w drugą — wymusza ją.
+ * odwiedzający włącza pigułką. Cała pigułka to JEDEN przycisk: każdy klik
+ * (w słońce, w księżyc — bez różnicy) przełącza widoczny tryb na drugi.
+ * Przełączenie na tryb domyślny kasuje wybór ręczny, na drugi — zapisuje go.
  *
  * Wybór trzymamy w localStorage („bpp-tryb-kolorow”), bez serwera — działa
  * dla niezalogowanych, a strona główna jest dla nich w cache. Atrybut
  * <html data-tryb-kolorow="jasny|ciemny"> ustawia przy wczytaniu krótki
- * skrypt w <head> (bare.html, przed CSS). Wygląd pigułki (która połówka
- * podświetlona, znacznik wyboru ręcznego) liczy CSS z tych atrybutów i media
- * query systemu — od pierwszej klatki, bez czekania na ten skrypt. Tu tylko
- * kliknięcia, klawiatura oraz aria-checked / tabindex / opisy.
+ * skrypt w <head> (bare.html, przed CSS). Wygląd pigułki (położenie suwaka,
+ * znacznik wyboru ręcznego) liczy CSS z tych atrybutów i media query systemu
+ * — od pierwszej klatki, bez czekania na ten skrypt. Tu tylko kliknięcia,
+ * klawiatura (Spacja/Enter) oraz aria-checked i title.
  *
- * Semantyka: role="radiogroup" z dwoma role="radio". Zaznaczone radio to
- * widoczny tryb; strzałki przenoszą wybór (jak w każdej grupie radio),
- * Spacja/Enter na zaznaczonym przy wyborze ręcznym wraca do domyślnego.
+ * Semantyka: role="switch" „Tryb ciemny”, aria-checked = widać tryb ciemny.
  */
 (function () {
     "use strict";
 
     var KLUCZ = "bpp-tryb-kolorow";
-    var NAZWA = { jasny: "Tryb jasny", ciemny: "Tryb ciemny" };
+    var DRUGI = { jasny: "ciemny", ciemny: "jasny" };
     var systemCiemny = window.matchMedia
         ? window.matchMedia("(prefers-color-scheme: dark)")
         : null;
@@ -64,102 +62,47 @@
         }
     }
 
-    function opis(tryb, zaznaczony, reczny) {
-        var powrot =
-            domyslny() === "auto" ? "ustawień systemu" : "domyślnego wyglądu strony";
-        if (zaznaczony && reczny) {
-            return (
-                NAZWA[tryb] +
-                " (wybrany ręcznie) — kliknij, aby wrócić do " +
-                powrot
-            );
-        }
-        if (zaznaczony) {
-            return (
-                NAZWA[tryb] +
-                (domyslny() === "auto"
-                    ? " (zgodnie z ustawieniami systemu)"
-                    : " (domyślny wygląd strony)")
-            );
-        }
-        if (reczny && tryb === domyslnyWidoczny()) {
-            return NAZWA[tryb] + " — kliknij, aby wrócić do " + powrot;
-        }
-        return NAZWA[tryb] + " — kliknij, aby wybrać";
-    }
-
     function odswiezPigulki() {
         var tryb = widoczny();
-        var reczny = biezacy() !== "auto";
-        document.querySelectorAll(".bpp-pigulka").forEach(function (grupa) {
-            grupa
-                .querySelectorAll("[data-ustaw-tryb-kolorow]")
-                .forEach(function (radio) {
-                    var t = radio.getAttribute("data-ustaw-tryb-kolorow");
-                    var zaznaczony = t === tryb;
-                    var tekst = opis(t, zaznaczony, reczny);
-                    radio.setAttribute("aria-checked", zaznaczony ? "true" : "false");
-                    radio.setAttribute("tabindex", zaznaczony ? "0" : "-1");
-                    radio.setAttribute("aria-label", tekst);
-                    radio.setAttribute("title", tekst);
-                });
+        document.querySelectorAll(".bpp-pigulka__przelacznik").forEach(function (el) {
+            el.setAttribute("aria-checked", tryb === "ciemny" ? "true" : "false");
+            el.setAttribute("title", "Przełącz na tryb " + DRUGI[tryb]);
         });
     }
 
     function ustaw(tryb) {
-        if (tryb !== "auto" && !NAZWA[tryb]) return;
+        if (tryb !== "auto" && !DRUGI[tryb]) return;
         if (tryb === "auto") document.documentElement.removeAttribute("data-tryb-kolorow");
         else document.documentElement.setAttribute("data-tryb-kolorow", tryb);
         zapamietaj(tryb);
         odswiezPigulki();
     }
 
-    // Klik w połówkę: tryb domyślny albo już wybrany ręcznie → wróć do
-    // domyślnego (bez wpisu w localStorage); drugi tryb → wymuś go.
-    function wybierz(tryb) {
-        if (tryb === domyslnyWidoczny() || tryb === biezacy()) ustaw("auto");
-        else ustaw(tryb);
+    // Widoczny tryb → drugi. Gdy ten drugi jest domyślny — bez wyboru ręcznego
+    // (bez wpisu w localStorage), inaczej wymuś go.
+    function przelacz() {
+        var tryb = DRUGI[widoczny()];
+        ustaw(tryb === domyslnyWidoczny() ? "auto" : tryb);
     }
 
-    function radioZe(zdarzenie) {
+    function naPrzelaczniku(zdarzenie) {
         var cel = zdarzenie.target;
-        return cel && cel.closest
-            ? cel.closest(".bpp-pigulka [data-ustaw-tryb-kolorow]")
-            : null;
+        return !!(cel && cel.closest && cel.closest(".bpp-pigulka__przelacznik"));
     }
 
     document.addEventListener("click", function (e) {
-        var radio = radioZe(e);
-        if (!radio) return;
+        if (!naPrzelaczniku(e)) return;
         e.preventDefault();
-        wybierz(radio.getAttribute("data-ustaw-tryb-kolorow"));
+        przelacz();
     });
-
-    var STRZALKI = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"];
 
     document.addEventListener("keydown", function (e) {
-        var radio = radioZe(e);
-        if (!radio) return;
-        if (e.key === " " || e.key === "Enter") {
-            e.preventDefault();
-            wybierz(radio.getAttribute("data-ustaw-tryb-kolorow"));
-            return;
-        }
-        if (STRZALKI.indexOf(e.key) === -1) return;
-        // Dwa radio — każda strzałka przechodzi na drugie i je zaznacza.
+        if ((e.key !== " " && e.key !== "Enter") || !naPrzelaczniku(e)) return;
         e.preventDefault();
-        var drugi = Array.prototype.filter.call(
-            radio.closest(".bpp-pigulka").querySelectorAll("[data-ustaw-tryb-kolorow]"),
-            function (r) {
-                return r !== radio;
-            }
-        )[0];
-        if (!drugi) return;
-        wybierz(drugi.getAttribute("data-ustaw-tryb-kolorow"));
-        drugi.focus();
+        if (!e.repeat) przelacz(); // przytrzymany klawisz nie miga trybami
     });
 
-    // Zmiana trybu w systemie (tryb automatyczny) — zaznaczona inna połówka.
+    // Zmiana trybu w systemie (tryb automatyczny) — inny widoczny tryb.
     if (systemCiemny && systemCiemny.addEventListener) {
         systemCiemny.addEventListener("change", odswiezPigulki);
     }
@@ -184,6 +127,7 @@
 
     window.bppTrybKolorow = {
         ustaw: ustaw,
+        przelacz: przelacz,
         biezacy: biezacy,
         domyslny: domyslny,
         widoczny: widoczny,

@@ -43,5 +43,16 @@
         </div>
     {% endif %}
 
+    {# FD#597: przy „pomiń" nie widać różnicy, bo domyślnie każdy wiersz = TAK. #}
+    <p data-opis-podstawowe-miejsce>
+        <span class="fi-info"></span>
+        <strong>Podstawowe miejsce pracy:</strong> import uznaje jednostkę
+        z każdego wiersza za podstawowe miejsce pracy, także gdy przy tej
+        kolumnie wybierzesz „pomiń" albo nie ma jej w pliku. Wskazanie pola
+        „Podstawowe miejsce pracy" zmienia wynik tylko w wierszach z wartością
+        <em>NIE</em>: ich jednostka nie będzie podstawowym miejscem pracy.
+        <em>TAK</em> i puste komórki działają tak samo jak „pomiń".
+    </p>
+
     {% crispy form %}
 {% endblock %}

@@ -183,6 +183,9 @@ class RankingAutorowForm(forms.Form):
 
         self.helper = FormHelper()
         self.helper.form_method = "post"
+        # Format inny niż „html” (pole ``_export``) pobiera skrypt
+        # blokada-wysylania.js — strona zostaje także po błędzie.
+        self.helper.attrs = {"data-pobieranie": "_export"}
 
         # Build layout fields based on uzywaj_wydzialow
         layout_fields = [

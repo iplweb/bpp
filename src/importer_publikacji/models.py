@@ -12,6 +12,11 @@ from bpp import const
 DEFAULT_STALL_TIMEOUT = 180
 
 
+#: ``ImportSession.matched_data``: redaktor przeszedł krok 2 „Sprawdź
+#: w innych źródłach” (bez tego sesja ``FETCHED`` wraca do kroku 2).
+KLUCZ_ZRODLA_SPRAWDZONE = "zrodla_sprawdzone"
+
+
 class ImportSession(models.Model):
     """Stan sesji importu publikacji."""
 
@@ -262,6 +267,13 @@ class ImportSession(models.Model):
         return f"{self.provider_name}: {self.identifier} ({self.get_status_display()})"
 
     @property
+    def ukryty_jezyk(self):
+        """Język sesji, jeśli jest ukryty na listach wyboru (FD#513)."""
+        if self.jezyk_id and not self.jezyk.widoczny:
+            return self.jezyk
+        return None
+
+    @property
     def kandydaci_zgloszen(self):
         """Zgłoszenia publikacji, które ta sesja importu mogłaby domknąć.
 
@@ -295,16 +307,21 @@ class ImportSession(models.Model):
         from django.urls import reverse
 
         status_url_map = {
-            self.Status.FETCHED: "verify",
+            # Krok 2 „Sprawdź w innych źródłach”, potem weryfikacja.
+            self.Status.FETCHED: (
+                "verify"
+                if (self.matched_data or {}).get(KLUCZ_ZRODLA_SPRAWDZONE)
+                else "zrodla"
+            ),
             self.Status.FETCHING: "task-status",
             self.Status.CREATING: "task-status",
             self.Status.IMPORT_FAILED: "task-status",
             self.Status.VERIFIED: "source",
             self.Status.SOURCE_MATCHED: "authors",
             self.Status.AUTHORS_MATCHED: "punktacja",
-            # Po punktacji: dla źródeł NIE-PBN wchodzimy w krok "Sprawdź w PBN",
-            # dla źródła PBN pomijamy go i idziemy prosto do przeglądu.
-            self.Status.PUNKTACJA: ("review" if self.provider_name == "PBN" else "pbn"),
+            # Odpowiednik w PBN wybiera się w kroku 2 — po punktacji przegląd.
+            self.Status.PUNKTACJA: "review",
+            # Status starego kroku „Sprawdź w PBN” (sesje sprzed zmiany).
             self.Status.PBN_CHECK: "review",
             self.Status.REVIEW: "review",
             self.Status.COMPLETED: "done",
@@ -312,6 +329,7 @@ class ImportSession(models.Model):
         # Patent pomija kroki Source i PBN — wznowienie z listy/paczki nie może
         # kierować w te kroki (SourceView.post skorumpowałby sesję patentową).
         if self.rodzaj_rekordu == self.RodzajRekordu.PATENT:
+            status_url_map[self.Status.FETCHED] = "verify"
             status_url_map[self.Status.VERIFIED] = "authors"
             status_url_map[self.Status.PUNKTACJA] = "review"
         name = status_url_map.get(self.status)
@@ -439,6 +457,8 @@ class ImportedAuthor(models.Model):
             "zgloszenie",
             "Z aplikacji zgłoszeń publikacji",
         )
+        # FD#512: dyscyplina z oświadczenia autora w profilu instytucji w PBN.
+        PBN_PROFIL = "pbn_profil", "Z oświadczenia w profilu instytucji w PBN"
         MANUAL = "manual", "Wybór użytkownika"
 
     session = models.ForeignKey(
@@ -465,6 +485,15 @@ class ImportedAuthor(models.Model):
     # (np. „pasuje kilka osób”) — pokazywane w kroku „Autorzy”.
     pbn_uwagi = models.CharField(
         "uwagi o odpowiedniku w PBN", max_length=512, blank=True, default=""
+    )
+    # Skąd przyszły wartości dociągnięte z drugiego źródła (FD#512):
+    # ``{"pbn_uid": <id pracy w PBN>, "orcid": <id pracy w PBN albo
+    # "CrossRef">, "dyscyplina": <id pracy w PBN>}``. Gdy redaktor zmieni
+    # lub usunie odpowiednik pracy w PBN, wartości pochodzące z poprzedniej
+    # pracy są wycofywane — inaczej zostałyby w rekordzie dane z pracy,
+    # którą redaktor odrzucił.
+    pochodzenie = models.JSONField(
+        "pochodzenie wartości z innych źródeł", default=dict, blank=True
     )
     # Pełen zapis "tak jak ma figurować w publikacji" — domyślnie
     # tworzony z family_name+given_name dostawcy, ale edytowalny w UI
@@ -540,6 +569,7 @@ POWOD_DISPLAY = {
     "iexact": "dokładne",
     "iexact_pierwsze_imie": "pierwsze imię",
     "polish_english": "wariant PL/EN",
+    "orcid": "ten sam ORCID",
 }
 
 
@@ -634,6 +664,13 @@ class MultipleWorksImport(models.Model):
         return f"{self.provider_name}: paczka #{self.pk}"
 
     @property
+    def jest_lista_doi(self) -> bool:
+        """Paczka z ekranu „Import wielu DOI” (FD#483): wpisy to numery DOI,
+        a dane pobiera zadanie w tle. Paczki BibTeX mają dostawcę „BibTeX”
+        i import każdego wpisu startuje ręcznie."""
+        return self.provider_name == "CrossRef"
+
+    @property
     def progress(self) -> dict:
         entries = list(self.entries.select_related("session"))
         imported = sum(1 for e in entries if e.status == EntryStatus.IMPORTED)
@@ -662,6 +699,8 @@ class MultipleWorksImportEntry(models.Model):
         verbose_name="paczka",
     )
     order = models.PositiveIntegerField("kolejność", default=0)
+    # Dla paczek z listy DOI (FD#483) pole trzyma numer DOI — to po prostu
+    # identyfikator przekazywany dostawcy przy tworzeniu sesji importu.
     raw_bibtex = models.TextField("pojedynczy wpis BibTeX")
     title = models.TextField("tytuł (podgląd)", blank=True, default="")
     parse_error = models.TextField("błąd parsowania", blank=True, default="")
@@ -673,6 +712,16 @@ class MultipleWorksImportEntry(models.Model):
         blank=True,
         related_name="batch_entry",
         verbose_name="sesja importu",
+    )
+    sprawdzenie = models.JSONField(
+        "wynik sprawdzenia w BPP i PBN",
+        default=dict,
+        blank=True,
+        help_text=(
+            "Wypełniane przy imporcie wielu DOI: rekordy BPP wyglądające na "
+            "tę samą pracę (klucz „bpp”) i wynik zapytania PBN o DOI "
+            "(klucz „pbn”). Stan z chwili pobrania danych."
+        ),
     )
 
     class Meta:

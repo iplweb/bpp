@@ -1,0 +1,9 @@
+Import pracowników i jednostek: poprawione opisy dwóch ustawień, działanie importu
+się nie zmienia. Na ekranie „Zweryfikuj kolumny” dodano objaśnienie pola „Podstawowe
+miejsce pracy” — wcześniej nie było widać, dlaczego wybór „pomiń” niczego nie zmienia.
+Teraz ekran mówi wprost, że import uznaje jednostkę z każdego wiersza za podstawowe
+miejsce pracy, a wynik zmienia tylko wartość ``NIE`` (``TAK`` i puste komórki działają
+tak samo jak „pomiń”). W przeglądzie importu, w Kroku 1, niejasny komunikat
+o „odkładaniu słowników” zastąpiono krótkim opisem obu przycisków: „Zapisz jednostki +
+słowniki” od razu zapisuje też tytuły, stopnie i stanowiska z pliku, a po „Zapisz tylko
+jednostki” zapisuje się je w Kroku 2, przed zapisaniem osób.

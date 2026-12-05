@@ -1,0 +1,184 @@
+// =============================================================================
+// PRZYCISK „UDOSTĘPNIJ” (strona pracy i strona autora)
+// Szablon: browse/_przycisk_udostepnij.html, skrypt: bpp/js/przycisk-udostepnij.js
+// =============================================================================
+
+// Sam przycisk to Foundation `button hollow small` — kolor bierze z motywu.
+// Menu wygląda jak podmenu paska górnego: te same mixiny (top_bar.scss),
+// a w _app-konfig.scss i trybie ciemnym selektor menu stoi obok podmenu paska.
+.udostepnij {
+  display: inline-block;
+  position: relative;
+  // Menu nad treścią, ale pod paskiem okruszków (3) — jak .przycisk-prac.
+  z-index: 2;
+  vertical-align: middle;
+
+  // Otwarte menu nad sąsiednimi przyciskami z tym samym z-index (np.
+  // „Pokaż wszystkie prace” pod nim na telefonie). Tylko na czas otwarcia,
+  // żeby zamknięty przycisk nie wchodził na przyklejony pasek okruszków (3).
+  &--otwarte {
+    z-index: 4;
+  }
+
+  // Podwójna klasa: Foundation i motywy dają .button dolny margines,
+  // który odsuwał menu od przycisku.
+  &__przycisk.button {
+    margin: 0;
+    white-space: nowrap;
+
+    // fi-share w rozmiarze tekstu wyglądał jak „>” — dopiero większy
+    // pokazuje trzy połączone kropki (znany symbol udostępniania).
+    i {
+      margin-right: 0.3rem;
+      font-size: 1.35em;
+      line-height: 0;
+      vertical-align: -0.1em;
+    }
+  }
+
+  // ul.menu.vertical — Foundation robi z niego flex; [hidden] musi wygrać.
+  .udostepnij__menu {
+    @include podmenu-panel;
+    box-shadow: $podmenu-cien;
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    z-index: 20;
+    min-width: 220px;
+    margin: 0;
+    overflow: hidden;
+    text-align: left;
+
+    &[hidden] {
+      display: none;
+    }
+
+    // Separator grup jak <hr> w podmenu paska (top_bar.scss).
+    .udostepnij__separator hr {
+      margin: 8px 0;
+      border-color: rgba(0, 0, 0, 0.08);
+    }
+
+    li a {
+      @include podmenu-pozycja;
+      display: block;
+      white-space: nowrap;
+
+      i {
+        @include podmenu-ikona;
+      }
+
+      &:hover,
+      &:focus-visible {
+        @include podmenu-pozycja-wskazana;
+      }
+
+      &:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: -4px;
+      }
+    }
+  }
+
+  // Zapasowe pole z tekstem (brak dostępu do schowka) — do Ctrl+C.
+  &__pole {
+    width: calc(100% - 48px);
+    margin: 4px 24px 8px;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+}
+
+// Dymek „Skopiowano link do schowka”: wygląd komunikatów Django (callout
+// success/warning z flash_messages.scss), ale position: fixed — nie
+// przesuwa układu strony. Kontener stoi zawsze (pusty) dla aria-live.
+.udostepnij-toast {
+  position: fixed;
+  left: 50%;
+  // U góry, pod paskiem menu i okruszkami — na dole zasłaniał go pasek
+  // ciasteczek.
+  top: 6.5rem;
+  transform: translateX(-50%);
+  // Nad treścią i paskiem menu (2000), pod modalami Reveal.
+  z-index: 2100;
+  max-width: calc(100vw - 2rem);
+  pointer-events: none;
+
+  &__dymek.callout {
+    margin: 0;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    animation: udostepnij-toast-wejscie 0.2s ease-out;
+  }
+}
+
+@keyframes udostepnij-toast-wejscie {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .udostepnij-toast__dymek.callout {
+    animation: none;
+  }
+}
+
+// Strona pracy: na górze prawej kolumny, nad kartami (Linki zewnętrzne,
+// Identyfikatory…) — przycisk na całą szerokość kolumny, menu też.
+.praca-mono__udostepnij {
+  margin-bottom: 20px;  // jak .praca-mono__card
+}
+
+.udostepnij--szeroki {
+  display: block;
+
+  .udostepnij__przycisk.button {
+    display: block;
+    width: 100%;
+    padding-top: 0.85em;
+    padding-bottom: 0.85em;
+    font-size: 1rem;
+  }
+
+  .udostepnij__menu {
+    right: 0;
+    min-width: 0;
+  }
+}
+
+// Telefon/wąski ekran: kolumny stają jedna pod drugą i prawa kolumna
+// lądowałaby pod całą lewą. Prawa kolumna „znika” z układu (contents),
+// a „Udostępnij” wskakuje przed lewą kolumnę — tuż pod tytuł i autorów.
+// Próg jak w praca_detail.scss (kolumny w pionie).
+@media screen and (max-width: 768px) {
+  .praca-mono__column--right:has(> .praca-mono__udostepnij) {
+    display: contents;
+  }
+
+  .praca-mono__udostepnij {
+    order: -1;
+    width: 100%;
+  }
+}
+
+// Strona autora: przycisk w rzędzie z przyciskami redakcji. Od szerokości
+// „medium” stoi przy prawej krawędzi — menu otwiera się wtedy w lewo, żeby
+// nie wychodziło poza ekran (na telefonie przycisk jest pod nazwiskiem, z lewej).
+.autor-page__actions .udostepnij {
+  margin-right: 10px;
+
+  @media screen and (min-width: 40em) {
+    .udostepnij__menu {
+      left: auto;
+      right: 0;
+    }
+  }
+}

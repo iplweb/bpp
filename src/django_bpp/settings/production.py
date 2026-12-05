@@ -200,7 +200,9 @@ if (
     and ".dummy." not in EMAIL_BACKEND  # noqa
     and ".locmem." not in EMAIL_BACKEND  # noqa
 ):
-    # Użyj djcelery_email wyłacznie gdy ustawiony jest "prawdziwy" backend
+    # Użyj djcelery_email wyłacznie gdy ustawiony jest "prawdziwy" backend;
+    # worker wysyła przez backend z EMAIL_URL (FD#672: SMTPUczelniBackend).
+    CELERY_EMAIL_BACKEND = EMAIL_BACKEND  # noqa
     EMAIL_BACKEND = "djcelery_email.backends.CeleryEmailBackend"
     INSTALLED_APPS.append("djcelery_email")  # noqa
 

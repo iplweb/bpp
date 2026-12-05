@@ -133,6 +133,7 @@ nav:
       - Eksportowanie do DSpace: redaktor/eksportowanie-do-dspace.md
       - Dwudyscyplinowcy: redaktor/dwudyscyplinowcy.md
       - Przemapowanie prac autora: redaktor/przemapowanie-prac-autora.md
+      - Przemapowanie źródeł: redaktor/przemapowanie-zrodel.md
       - Duplikaty publikacji: redaktor/duplikaty-publikacji.md
       - "Raporty: tabele, kolumny i źródła danych": redaktor/raporty-tabele-i-zrodla-danych.md
   - Instrukcja administratora:
@@ -142,6 +143,7 @@ nav:
       - Importer publikacji: administrator/importer-publikacji.md
       - Import pracowników: administrator/import-pracownikow.md
       - Zgłaszanie publikacji: administrator/zglaszanie-publikacji.md
+      - Powiadomienia o zgłoszeniach: administrator/powiadomienia-o-zgloszeniach.md
       - Konfiguracja PBN: administrator/konfiguracja-pbn.md
       - Integracja z PBN: administrator/integracja-pbn.md
       - Integracja z DSpace: administrator/integracja-dspace.md
@@ -149,6 +151,7 @@ nav:
       - Eksport CERIF / OpenAIRE: administrator/eksport-cerif.md
       - Widget wsparcia Freshdesk: administrator/widget-wsparcia-freshdesk.md
       - Konfiguracja zaawansowana: administrator/zaawansowane.md
+      - Dodawanie i blokowanie użytkowników: administrator/dodawanie-uzytkownika.md
       - Grupy uprawnień: administrator/grupy-uprawnien.md
       - Metody logowania (LDAP, AD, Keycloak, ORCID…): administrator/metody-logowania.md
       - Pulpit administratora: administrator/panel-administracyjny.md
@@ -160,6 +163,7 @@ nav:
       - Pakiety klienckie PBN: deweloper/pakiety-pbn.md
       - Testowanie PBN lokalnie: deweloper/testowanie-pbn-lokalnie.md
       - Soft-delete (kosz): deweloper/soft-delete.md
+      - Podwójne kliknięcie: deweloper/podwojne-klikniecie.md
       - Przeliczenia po aktualizacji: deweloper/przeliczenia-po-aktualizacji.md
       - Historia zmian (reversion): deweloper/historia-zmian-reversion.md
       - Import z SQLite (harvestery): deweloper/import-sqlite.md

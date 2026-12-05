@@ -32,6 +32,51 @@ nav.sticky-header {
     padding-right: $padding-x - $shift;
 }
 
+// Wygląd rozwijanego podmenu paska (panel + pozycje). Wspólny z innymi
+// menu rozwijanymi na stronie (np. „Udostępnij”, _udostepnij.scss), żeby
+// wyglądały tak samo. Selektory tych menu dopisane są też obok podmenu
+// paska w _app-konfig.scss (motywy) i w trybie ciemnym.
+@mixin podmenu-panel {
+    background: #ffffff;  // Solid white background for better contrast
+    padding: 10px 0;  // Vertical padding for the menu
+    border: 1px solid rgba(0, 0, 0, 0.1);  // Subtle border
+    border-radius: 12px;  // More rounded corners
+}
+
+// Cień podmenu (w pasku nadawany na `> li > ul.menu`, nie przez mixin —
+// zagnieżdżone listy w menu wielokolumnowym nie mają cienia).
+$podmenu-cien: 0 4px 12px rgba(0, 0, 0, 0.15);
+
+@mixin podmenu-pozycja {
+    padding: 14px 24px;  // Much more padding for better click targets
+    color: #2c3e50;  // Dark text for excellent contrast
+    font-size: 0.95rem;  // Larger font size
+    font-weight: 400;  // Normal weight but still readable
+    line-height: 1.6;  // Better line spacing
+    transition: background-color 0.2s ease, color 0.2s ease,
+                padding-left 0.2s ease, padding-right 0.2s ease;
+
+    // Icons in menu items
+    i {
+        margin-right: 8px;
+        width: 16px;
+        display: inline-block;
+    }
+}
+
+// Duża ikona fi-* przed pozycją podmenu (lista ikon w „Menu icon styling”).
+@mixin podmenu-ikona {
+    font-size: 1.6rem;
+    margin-right: 0.8rem;
+}
+
+// Pozycja wskazana myszą (w menu „Udostępnij” także fokus z klawiatury).
+@mixin podmenu-pozycja-wskazana {
+    background-color: rgba($primary-color, 0.08);  // Lighter hover background
+    color: $primary-color;
+    @include menu-hover-indent(24px);
+}
+
 // FD#626: `:hover` otwiera podmenu tylko tam, gdzie da się najechać kursorem.
 // Na telefonie „najechanie” po stuknięciu zostaje na elemencie do następnego
 // stuknięcia w coś klikalnego (na iOS — nieraz długo), więc podmenu nie dało
@@ -114,7 +159,7 @@ body .uwy.userway_p1 .userway_buttons_wrapper {
                 transition: max-height 0.15s ease-out,
                            opacity 0.12s ease-out,
                            transform 0.12s ease-out;
-                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+                box-shadow: $podmenu-cien;
                 border-radius: 12px;  // More rounded corners
                 overflow: hidden;
                 display: block !important;
@@ -202,33 +247,15 @@ body .uwy.userway_p1 .userway_buttons_wrapper {
         // Dropdown submenus - bigger with more padding
         .menu.vertical,
         ul.menu.vertical {
-            background: #ffffff;  // Solid white background for better contrast
+            @include podmenu-panel;
             min-width: 280px;  // Wider dropdowns for better readability
-            padding: 10px 0;  // Vertical padding for the menu
-            border: 1px solid rgba(0, 0, 0, 0.1);  // Subtle border
-            border-radius: 12px;  // More rounded corners
             display: block !important;  // Ensure display is block
 
             li a {
-                padding: 14px 24px;  // Much more padding for better click targets
-                color: #2c3e50;  // Dark text for excellent contrast
-                font-size: 0.95rem;  // Larger font size
-                font-weight: 400;  // Normal weight but still readable
-                line-height: 1.6;  // Better line spacing
-                transition: background-color 0.2s ease, color 0.2s ease,
-                            padding-left 0.2s ease, padding-right 0.2s ease;
+                @include podmenu-pozycja;
 
                 &:hover {
-                    background-color: rgba($primary-color, 0.08);  // Lighter hover background
-                    color: $primary-color;
-                    @include menu-hover-indent(24px);
-                }
-
-                // Icons in menu items
-                i {
-                    margin-right: 8px;
-                    width: 16px;
-                    display: inline-block;
+                    @include podmenu-pozycja-wskazana;
                 }
             }
 
@@ -461,50 +488,204 @@ body .uwy.userway_p1 .userway_buttons_wrapper {
         }
     }
 
-    // FD#626, telefon: blok wielokolumnowy na całą szerokość paska, kolumny
-    // jedna pod drugą. Wcześniej był przypięty do swojej pozycji (np. do
-    // „ewaluacja” w połowie wiersza) i wystawał poza ekran — druga kolumna
-    // była ucięta. Pozycja przestaje być punktem odniesienia (static), więc
-    // blok układa się względem całej listy; `top: auto` zostawia go tuż pod
-    // stukniętą pozycją. `!important`, bo stronę otwarcia ustawia też skrypt
-    // (style w atrybucie) i klasa `opens-left`.
-    @media screen and (max-width: 639px) {
-        .dropdown.menu > li.has-submenu {
-            position: static;
-        }
-
-        .dropdown.menu > li.has-submenu > .menu-columns-wrapper[data-submenu] {
-            display: block !important;
-            top: auto;
-            left: 0 !important;
-            right: 0 !important;
-            width: auto;
-            max-width: none;
-        }
-
-        // To samo dla zwykłych (jednokolumnowych) podmenu: na telefonie
-        // KAŻDE podmenu ma całą szerokość paska — inaczej część otwierała
-        // się wąsko pod swoją pozycją, a część szeroko, i wyglądało to
-        // jak błąd.
-        .dropdown.menu > li.is-dropdown-submenu-parent {
-            position: static;
-        }
-
-        .dropdown.menu > li.is-dropdown-submenu-parent > ul.menu {
-            top: auto;
-            left: 0 !important;
-            right: 0 !important;
-            width: auto;
-            min-width: 0;
-            max-width: none;
-        }
-    }
-
     // Telefon poziomo i tablet pionowo: blok wielokolumnowy nigdy nie jest
     // szerszy niż okno (stronę i przesunięcie dobiera top-bar-menu.js).
     @media screen and (min-width: 640px) {
         .dropdown.menu > li.has-submenu > .menu-columns-wrapper[data-submenu] {
             max-width: calc(100vw - 16px);
+        }
+    }
+}
+
+// Telefon (do 639 px): menu jako dwustopniowy akordeon. Stuknięcie ikony
+// „Menu” pokazuje pozycje jedna pod drugą na całą szerokość, stuknięcie
+// pozycji rozwija jej podmenu POD nią (reszta zjeżdża w dół), ponowne —
+// zwija. Wcześniej pozycje układały się obok siebie w kratkę, a podmenu
+// otwierało się jako panel nad treścią strony.
+//
+// Na komputerze i tablecie (medium+) nic się nie zmienia — dalej działa
+// Foundation DropdownMenu z regułami wyżej. Otwarciem steruje na telefonie
+// ta sama klasa `is-active` (Foundation dla zwykłych podmenu,
+// top-bar-menu.js dla wielokolumnowych); tu zmienia się tylko układ.
+//
+// Selektory od `#example-menu`, a ukrywanie z `!important`: reguły wyżej
+// pokazują podmenu z `!important` (display, także przez :hover), a skrypt
+// myszy wpisuje widoczność w atrybut style.
+// Pilnuje tego test src/integration_tests/test_top_bar_menu_dotyk.py.
+@media screen and (max-width: 639px) {
+    #example-menu {
+        // Pasek jest przyklejony do góry (sticky), więc rozwinięte menu
+        // wyższe niż ekran przewija się w środku — inaczej dolnych pozycji
+        // nie dałoby się dosięgnąć. --bpp-menu-gora (dolna krawędź paska
+        // z ikoną menu) ustawia top-bar-menu.js.
+        max-height: calc(100vh - var(--bpp-menu-gora, 3.5rem));
+        max-height: calc(100dvh - var(--bpp-menu-gora, 3.5rem));
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+
+        // Rozwijanie i zwijanie całego menu (top-bar-menu-animacja.js):
+        // bez paska przewijania w trakcie zmiany wysokości.
+        &.bpp-animacja {
+            overflow: hidden;
+        }
+
+        .top-bar-left > .dropdown.menu {
+            flex-direction: column;
+            flex-wrap: nowrap;
+            align-items: stretch;
+        }
+
+        .dropdown.menu > li {
+            width: 100%;
+            position: relative;
+        }
+
+        // Pozycje pierwszego poziomu: cały wiersz do stuknięcia, strzałka
+        // przy prawej krawędzi.
+        .dropdown.menu > li > a {
+            position: relative;
+            display: flex;
+            align-items: center;
+            min-height: 48px;
+            padding-right: 2.5rem;
+        }
+
+        .dropdown.menu > li.is-dropdown-submenu-parent > a::after,
+        .dropdown.menu > li.has-submenu > a::after,
+        &:is(html.bpp-js-init *) .dropdown.menu > li:has(> a[aria-haspopup]) > a::after {
+            position: absolute;
+            top: 50%;
+            right: 1rem;
+            left: auto;
+            margin: -3px 0 0;
+            border-bottom-width: 0;
+            // Obraca się razem z rozwijaniem podmenu (top-bar-menu-animacja.js).
+            transition: transform 0.25s ease-out;
+
+            @media (prefers-reduced-motion: reduce) {
+                transition: none;
+            }
+        }
+
+        // Strzałka: w dół = zwinięte, w górę = rozwinięte.
+        .dropdown.menu > li.is-dropdown-submenu-parent.is-active > a::after,
+        .dropdown.menu > li.has-submenu.is-active > a::after {
+            transform: rotate(180deg);
+        }
+
+        .dropdown.menu > li > ul.menu,
+        .dropdown.menu > li > .menu.vertical,
+        .dropdown.menu > li > .menu-columns-wrapper {
+            display: none !important;
+            position: static !important;
+            top: auto;
+            left: auto !important;
+            right: auto !important;
+            width: auto;
+            min-width: 0;
+            max-width: none;
+            max-height: none !important;
+            margin: 0 0.5rem 0.5rem;
+            // Bez przewijania w środku podmenu (FD#626, `(hover: none)`
+            // wyżej) — przewija się całe menu; `hidden` przycina tło pozycji
+            // do zaokrąglonych rogów.
+            overflow: hidden !important;
+            opacity: 1 !important;
+            visibility: visible !important;
+            transform: none !important;
+            transition: none;
+            box-shadow: none;
+        }
+
+        .dropdown.menu > li.is-active > ul.menu,
+        .dropdown.menu > li.is-active > .menu.vertical,
+        .dropdown.menu > li.is-active > .menu-columns-wrapper {
+            display: block !important;
+            pointer-events: auto;
+        }
+
+        // Zwijane podmenu zostaje widoczne do końca animacji
+        // (top-bar-menu-animacja.js), ale nie da się już w nie stuknąć.
+        .dropdown.menu > li.bpp-zwijanie > ul.menu,
+        .dropdown.menu > li.bpp-zwijanie > .menu.vertical,
+        .dropdown.menu > li.bpp-zwijanie > .menu-columns-wrapper {
+            display: block !important;
+            pointer-events: none;
+        }
+
+        // Kolumny bloku wielokolumnowego jedna pod drugą, w jednej karcie:
+        // bez własnych ramek (podwójna linia między kolumnami), oddzielone
+        // cienką kreską jak `<hr>` w podmenu.
+        .menu-columns-wrapper ul.menu.vertical {
+            min-width: 0;
+            width: 100%;
+            padding: 10px 0;
+            border: none;
+            border-radius: 0;
+            box-shadow: none;
+        }
+
+        .menu-columns-wrapper ul.menu.vertical:has(li) ~ ul.menu.vertical:has(li) {
+            border-top: 1px solid rgba(0, 0, 0, 0.08);
+        }
+
+        // Wybrana pozycja prowadząca do strony (top-bar-menu.js): menu
+        // zostaje otwarte, pozycja jest podświetlona, a na jej dole biegnie
+        // pasek postępu aż do przejścia na nową stronę. Kolor z motywu
+        // ($primary-color), jak pasek postępu szybkiego wyszukiwania.
+        // Tło na <li> i pasek w ::after, bo linki w menu mają
+        // `background: none !important`.
+        .dropdown.menu li.bpp-wybrane {
+            position: relative;
+            background-color: rgba($primary-color, 0.16);
+            box-shadow: inset 4px 0 0 $primary-color;
+
+            > a,
+            > a:hover,
+            > a:focus {
+                color: $primary-color;
+                font-weight: bold;
+            }
+
+            &::after {
+                content: "";
+                position: absolute;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                height: 3px;
+                pointer-events: none;
+                background-image: linear-gradient(
+                    90deg,
+                    transparent,
+                    $primary-color,
+                    transparent
+                );
+                background-size: 40% 100%;
+                background-repeat: no-repeat;
+                background-position: -70% 0;
+                animation: wybranaPozycjaPostep 1s linear infinite;
+            }
+
+            // Bez ruchu: pasek stoi, na całą szerokość.
+            @media (prefers-reduced-motion: reduce) {
+                &::after {
+                    animation: none;
+                    background-image: none;
+                    background-color: $primary-color;
+                }
+            }
+        }
+
+        // Pozycje podmenu wygodne do stuknięcia (min. 44 px), ale bez
+        // ogromnych odstępów z wersji na komputer.
+        .dropdown.menu .menu.vertical li a {
+            display: flex;
+            align-items: center;
+            min-height: 44px;
+            padding: 8px 16px;
+            line-height: 1.3;
         }
     }
 }
@@ -625,8 +806,7 @@ body .uwy.userway_p1 .userway_buttons_wrapper {
     .menu.vertical .fi-x-circle,
     // Raporty z DefinicjaRaportu: ikona wybierana w adminie, dowolna z fontu.
     .menu.vertical .ikona-raportu {
-        font-size: 1.6rem;
-        margin-right: 0.8rem;
+        @include podmenu-ikona;
     }
 }
 
@@ -809,6 +989,15 @@ html.global-search-scrollbar-gutter {
         background-repeat: no-repeat;
         background-position: -70% 100%;
         animation: globalSearchProgress 1s linear infinite;
+    }
+}
+
+@keyframes wybranaPozycjaPostep {
+    from {
+        background-position: -70% 0;
+    }
+    to {
+        background-position: 170% 0;
     }
 }
 

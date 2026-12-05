@@ -436,9 +436,9 @@ def test_scoping_obcy_import_404(client, django_user_model, admin_user):
 
 @pytest.mark.django_db
 def test_krok1_wyjasnia_ze_tylko_jednostki_odracza_tytuly(admin_client, admin_user):
-    """Uwaga reviewera #2 (decyzja: odroczenie): hub Kroku 1 wprost tłumaczy, że
-    „tylko jednostki" odkłada słowniki (utworzą się przy imporcie osób), żeby
-    wybór nie zaskakiwał operatora. Objaśnienie pokazuje się tylko, gdy są
+    """Uwaga reviewera #2 (decyzja: odroczenie) i FD#597: hub Kroku 1 wprost
+    tłumaczy, co robi każdy z dwóch przycisków, żeby wybór nie zaskakiwał
+    operatora. Objaśnienie pokazuje się tylko, gdy są
     słowniki do utworzenia (są oba przyciski) — dlatego dodajemy decyzję o
     tytule."""
     imp = _imp(admin_user, stan=ImportPracownikow.STAN_PRZEANALIZOWANY)
@@ -451,8 +451,34 @@ def test_krok1_wyjasnia_ze_tylko_jednostki_odracza_tytuly(admin_client, admin_us
     )
     resp = admin_client.get(_url(imp))
     assert resp.status_code == 200
-    tresc = resp.content.decode("utf-8")
-    assert "odkłada słowniki" in tresc
+    tresc = " ".join(resp.content.decode("utf-8").split())
+    assert (
+        "<strong>Zapisz jednostki + słowniki</strong>: oprócz jednostek od razu "
+        "zapisze tytuły, stopnie i stanowiska z pliku." in tresc
+    )
+    assert (
+        "<strong>Zapisz tylko jednostki</strong>: tytuły, stopnie i stanowiska "
+        "zapiszesz później, w Kroku 2, przed zapisaniem osób." in tresc
+    )
+    assert "odkłada słowniki" not in tresc
+
+
+@pytest.mark.django_db
+def test_krok1_objasnienie_nazywa_przycisk_tak_jak_widac(admin_client, admin_user):
+    """FD#597: gdy nic nowego nie powstanie, pierwszy przycisk nazywa się „Przejdź
+    do kolejnego kroku" — objaśnienie nie może mówić o „Zapisz tylko jednostki"."""
+    imp = _imp(admin_user, stan=ImportPracownikow.STAN_PRZEANALIZOWANY)
+    baker.make(
+        ImportPracownikowTytul,
+        parent=imp,
+        nazwa_zrodlowa="prof.",
+        tryb=ImportPracownikowTytul.TRYB_ZGADYWANIE,
+        utworzony=None,
+    )
+    resp = admin_client.get(_url(imp))
+    tresc = " ".join(resp.content.decode("utf-8").split())
+    assert "<strong>Przejdź do kolejnego kroku</strong>: tytuły, stopnie" in tresc
+    assert "Zapisz tylko jednostki" not in tresc
 
 
 @pytest.mark.django_db

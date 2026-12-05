@@ -212,7 +212,12 @@
                         data[n] = $("#id_" + n).val();
                     });
 
+                    // Podwójne kliknięcie: do odpowiedzi drugie nie wychodzi.
+                    var przycisk = $(this).prop("disabled", true);
                     var y = $.ajax({type: "POST", url: url, data: data});
+                    y.always(function () {
+                        przycisk.prop("disabled", false);
+                    });
 
                     y.done(
                         function (res) {

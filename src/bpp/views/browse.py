@@ -18,11 +18,14 @@ from django.db.models import (
     Value,
 )
 from django.db.models.functions import Substr
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.utils.functional import cached_property
-from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.http import (
+    content_disposition_header,
+    url_has_allowed_host_and_scheme,
+)
 from django.views.decorators.csrf import csrf_exempt
 
 try:
@@ -1858,6 +1861,18 @@ class WyswietlDeklaracjeDostepnosci(TemplateView):
         return {"tekst": tekst, "url": url, "uczelnia": uczelnia}
 
 
+def _plik_bibtex(bibtex_content, praca):
+    """Odpowiedź z plikiem .bib; nazwa jak w menedżerach bibliografii
+    (nazwisko-rok-tytul.bib, patrz ``bpp.util.nazwa_pliku_bibtex``)."""
+    from bpp.util import nazwa_pliku_bibtex
+
+    response = HttpResponse(bibtex_content, content_type="text/x-bibtex; charset=utf-8")
+    response["Content-Disposition"] = content_disposition_header(
+        as_attachment=True, filename=nazwa_pliku_bibtex(praca)
+    )
+    return response
+
+
 def bibtex_view(request, model, pk):
     """
     AJAX endpoint to get BibTeX representation of a publication.
@@ -1868,7 +1883,10 @@ def bibtex_view(request, model, pk):
         pk: Primary key of the publication
 
     Returns:
-        JsonResponse with BibTeX content or error message
+        JsonResponse with BibTeX content or error message.
+        Z ``?pobierz=1`` — plik ``.bib`` do pobrania (Content-Disposition:
+        attachment), np. dla „Pobierz plik BibTeX (.bib)” w menu
+        „Udostępnij” na stronie pracy.
     """
     try:
         # Handle model parameter (can be name or ContentType ID)
@@ -1898,6 +1916,8 @@ def bibtex_view(request, model, pk):
         # Generate BibTeX using the model's to_bibtex method
         if hasattr(praca, "to_bibtex"):
             bibtex_content = praca.to_bibtex()
+            if request.GET.get("pobierz"):
+                return _plik_bibtex(bibtex_content, praca)
             return JsonResponse(
                 {
                     "bibtex": bibtex_content,

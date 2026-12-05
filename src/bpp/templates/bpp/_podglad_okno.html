@@ -1,0 +1,17 @@
+{# Okienko podglądu własnej strony autora NA bieżącej stronie (bez nowego okna #}
+{# przeglądarki). Otwierają je elementy z data-podglad-strony, kierowane #}
+{# do ramki o nazwie podglad-profilu. #}
+{% load static %}
+<link rel="stylesheet" href="{% static 'bpp/css/podglad-okno.css' %}"/>
+<dialog class="podglad-okno" id="podglad-okno" aria-labelledby="podglad-okno-tytul">
+    <div class="podglad-okno__belka">
+        <strong id="podglad-okno-tytul">
+            <span class="fi-eye" aria-hidden="true"></span> Podgląd strony
+        </strong>
+        <button type="button" class="button small podglad-okno__zamknij"
+                data-podglad-zamknij>Zamknij podgląd</button>
+    </div>
+    <iframe class="podglad-okno__ramka" name="podglad-profilu"
+            title="Podgląd strony autora"></iframe>
+</dialog>
+<script src="{% static 'bpp/js/podglad-okno.js' %}" defer></script>
