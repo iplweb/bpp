@@ -557,6 +557,25 @@ input[type="reset"],
   border-radius: $cfg-promien-przyciskow !important;
 }
 
+// Przycisk dzielony „Pokaż wszystkie prace” + strzałka menu (strona autora,
+// jednostki, wydziału; _przycisk-prac.scss) to JEDEN przycisk: zaokrąglenie
+// ma całość, a części mają proste rogi tam, gdzie się stykają. Bez tego przy
+// „pigułce” powstawały dwa osobne kółka. Reguła wyżej ma specyficzność 0,3,1
+// (`button:not(…):not(…):not(…)`), stąd potrojona klasa (0,4,0).
+.przycisk-prac {
+  border-radius: $cfg-promien-przyciskow;
+}
+
+.przycisk-prac .przycisk-prac__glowny.przycisk-prac__glowny.przycisk-prac__glowny {
+  border-top-right-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+}
+
+.przycisk-prac .przycisk-prac__strzalka.przycisk-prac__strzalka.przycisk-prac__strzalka {
+  border-top-left-radius: 0 !important;
+  border-bottom-left-radius: 0 !important;
+}
+
 // Zakładka „Pomoc” przyklejona do dolnej krawędzi ekranu: górne rogi według
 // wybranego zaokrąglenia, dolne ZAWSZE proste — to zakładka, nie przycisk.
 .bpp-support-button {

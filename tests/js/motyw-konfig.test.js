@@ -449,6 +449,18 @@ describe("kompilacja SCSS", () => {
         expect(css).toContain("[class*=__card]{border-radius:" + gora + " !important}");
     }, 30000);
 
+    test("pigułka: przycisk dzielony „Pokaż prace” zaokrąglony jako całość", () => {
+        const css = kompiluj({ ...PEŁNY, zaokraglenia: "pigulka" });
+        expect(css).toContain(".przycisk-prac{border-radius:999px}");
+        // Potrojona klasa przebija `button:not(…):not(…):not(…)` (0,3,1).
+        expect(css).toMatch(
+            /\.przycisk-prac \.przycisk-prac__glowny\.przycisk-prac__glowny\.przycisk-prac__glowny\{border-top-right-radius:0 ?!important;border-bottom-right-radius:0 ?!important\}/,
+        );
+        expect(css).toMatch(
+            /\.przycisk-prac \.przycisk-prac__strzalka\.przycisk-prac__strzalka\.przycisk-prac__strzalka\{border-top-left-radius:0 ?!important;border-bottom-left-radius:0 ?!important\}/,
+        );
+    }, 30000);
+
     test.each(["pelne", "cien"])("styl przycisków %s się kompiluje", (styl) => {
         expect(kompiluj({ ...PEŁNY, przyciski_styl: styl })).toContain(".button");
     }, 30000);
