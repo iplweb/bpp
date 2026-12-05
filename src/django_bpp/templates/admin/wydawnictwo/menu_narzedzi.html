@@ -3,18 +3,21 @@
 <style>
     .grp-object-tools:has(.bpp-menu-narzedzi) { overflow: visible; display: flow-root; }
     .bpp-menu-narzedzi { position: relative; }
+    /* Wygląd jak sąsiednie przyciski paska („Autorzy”, „Historia”). */
     .bpp-menu-narzedzi > details > summary {
-        list-style: none; cursor: pointer; display: block; padding: 4px 15px;
-        font-weight: bold; border-radius: 30px; opacity: .5;
-        color: var(--grp-font-color-inverted);
-        border: 1px solid var(--grp-object-tools-border-color);
-        background-image: linear-gradient(var(--grp-object-tools-gradient-from), var(--grp-object-tools-background-color));
+        list-style: none; cursor: pointer; display: block; padding: 5px 12px;
+        font-weight: normal; font-size: 12px; line-height: 16px;
+        border-radius: 3px; opacity: 1; color: #fff;
+        border: 1px solid rgb(77, 77, 77);
+        background-image: linear-gradient(rgb(107, 107, 107), rgb(94, 94, 94));
+    }
+    .bpp-menu-narzedzi > details[open] > summary,
+    .bpp-menu-narzedzi > details > summary:hover,
+    .bpp-menu-narzedzi > details > summary:focus-visible {
+        background-image: linear-gradient(rgb(77, 77, 77), rgb(64, 64, 64));
     }
     .bpp-menu-narzedzi > details > summary::-webkit-details-marker { display: none; }
     .bpp-menu-narzedzi > details > summary::after { content: " ▾"; }
-    .bpp-menu-narzedzi > details[open] > summary,
-    .bpp-menu-narzedzi > details > summary:hover,
-    .bpp-menu-narzedzi > details > summary:focus-visible { opacity: 1; }
     .bpp-menu-narzedzi > details > ul {
         position: absolute; right: 0; top: calc(100% + 4px); z-index: 1000;
         margin: 0; padding: 4px 0; min-width: 14em; background: #fff;
