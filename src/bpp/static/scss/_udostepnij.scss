@@ -1,0 +1,117 @@
+// =============================================================================
+// PRZYCISK „UDOSTĘPNIJ” (strona pracy i strona autora)
+// Szablon: browse/_przycisk_udostepnij.html, skrypt: bpp/js/przycisk-udostepnij.js
+// =============================================================================
+
+// Sam przycisk to Foundation `button hollow small` — kolor bierze z motywu.
+// Menu ma neutralne tło; w trybie ciemnym przemalowuje je
+// _tryb-ciemny-komponenty.scss (grupy razem z .przycisk-prac__lista).
+.udostepnij {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  position: relative;
+  // Menu nad treścią, ale pod paskiem okruszków (3) — jak .przycisk-prac.
+  z-index: 2;
+  vertical-align: middle;
+
+  // Otwarte menu nad sąsiednimi przyciskami z tym samym z-index (np.
+  // „Pokaż wszystkie prace” pod nim na telefonie). Tylko na czas otwarcia,
+  // żeby zamknięty przycisk nie wchodził na przyklejony pasek okruszków (3).
+  &--otwarte {
+    z-index: 4;
+  }
+
+  // Podwójna klasa: Foundation i motywy dają .button dolny margines,
+  // który odsuwał menu od przycisku.
+  &__przycisk.button {
+    margin: 0;
+    white-space: nowrap;
+
+    .fi-share {
+      margin-right: 0.25rem;
+    }
+  }
+
+  &__status {
+    font-size: 0.875rem;
+    font-weight: 600;
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  &__menu {
+    position: absolute;
+    top: calc(100% + 3px);
+    left: 0;
+    z-index: 20;
+    min-width: 12rem;
+    box-sizing: border-box;
+    padding: 4px 0;
+    background: #fff;
+    border: 1px solid rgba(0, 0, 0, 0.15);
+    border-radius: 6px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
+    text-align: left;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  &__pozycja {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0;
+    padding: 10px 16px;
+    font-size: 1rem;
+    line-height: 1.2;
+    text-align: left;
+    color: inherit;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    text-decoration: none;
+
+    &:hover,
+    &:focus {
+      background: rgba(0, 0, 0, 0.06);
+      color: inherit;
+      text-decoration: none;
+    }
+  }
+
+  // Zapasowe pole z adresem (brak dostępu do schowka) — do Ctrl+C.
+  &__adres {
+    width: calc(100% - 32px);
+    margin: 4px 16px 8px;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+}
+
+// Strona pracy: pasek akcji pod tytułem i autorami.
+.praca-mono__akcje {
+  margin-top: 0.75rem;
+}
+
+// Strona autora: przycisk w rzędzie z przyciskami redakcji. Od szerokości
+// „medium” stoi przy prawej krawędzi — menu otwiera się wtedy w lewo, żeby
+// nie wychodziło poza ekran (na telefonie przycisk jest pod nazwiskiem, z lewej).
+.autor-page__actions .udostepnij {
+  margin-right: 10px;
+
+  @media screen and (min-width: 40em) {
+    .udostepnij__menu {
+      left: auto;
+      right: 0;
+    }
+  }
+}

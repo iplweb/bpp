@@ -1,0 +1,1 @@
+Na stronie publikacji i na stronie autora jest przycisk „Udostępnij”: na telefonie otwiera systemowe menu udostępniania, a na komputerze rozwija menu z pozycjami „Kopiuj link” (z potwierdzeniem „Skopiowano”) i „Wyślij mailem”; udostępniany jest stały adres strony, bez parametrów śledzących.

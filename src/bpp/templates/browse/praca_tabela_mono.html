@@ -65,6 +65,13 @@
             </div>
         </div>
         {% endif %}
+
+        {# Adres do udostępnienia skrypt bierze z link rel=canonical (praca.html). #}
+        {% if links != "admin" %}
+            <div class="praca-mono__akcje">
+                {% include "browse/_przycisk_udostepnij.html" with tytul=praca.tytul_oryginalny only %}
+            </div>
+        {% endif %}
     </div>
 
     <!-- Main content in two columns -->

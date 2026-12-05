@@ -74,6 +74,8 @@ import './form-handlers.js';
 import './radon-profil.js';
 // Kafle identyfikatorów autora — klik w kafel kopiuje wartość do schowka.
 import './autor-identyfikatory.js';
+// Przycisk „Udostępnij” na stronie pracy i autora (Web Share API albo menu).
+import './przycisk-udostepnij.js';
 // Lata w wyszukiwarce autora: zakres „od–do” kliknięciami (Ctrl/⌘ = pojedynczo).
 import './zakres-lat.js';
 // Eksport BibTeX/RIS: „Generuj” dopiero po zakończonej weryfikacji ALTCHA.

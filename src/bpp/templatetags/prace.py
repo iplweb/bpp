@@ -1,7 +1,8 @@
+import html
 import json
 
 from django.template import Library
-from django.utils.html import format_html
+from django.utils.html import format_html, strip_tags
 from django.utils.safestring import mark_safe
 
 register = Library()
@@ -157,6 +158,17 @@ def safe_tytul(value):
     from bpp.util import safe_tytul_html
 
     return mark_safe(safe_tytul_html(value))
+
+
+@register.filter(name="tekst_bez_html")
+def tekst_bez_html(value):
+    """Czysty tekst tytułu: bez znaczników HTML i bez encji.
+
+    Dla atrybutów i danych dla skryptów (np. tytuł do udostępnienia) — samo
+    ``|striptags`` zostawia encje (``&amp;``), które autoescape uciekałby
+    drugi raz. Wynik NIE jest oznaczony jako bezpieczny: autoescape go ucieka.
+    """
+    return html.unescape(strip_tags(str(value or "")))
 
 
 @register.filter(name="jsonify")

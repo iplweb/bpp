@@ -1,0 +1,52 @@
+"""Przycisk „Udostępnij” na publicznej stronie pracy i stronie autora.
+
+Logikę (Web Share API albo menu „Kopiuj link”/„Wyślij mailem”) testuje
+tests/js/przycisk-udostepnij.test.js; tu sprawdzamy, że strony go renderują.
+"""
+
+import pytest
+from django.contrib.contenttypes.models import ContentType
+from django.urls import reverse
+from model_bakery import baker
+
+from bpp.models import Autor, Uczelnia, Wydawnictwo_Ciagle, Wydawnictwo_Zwarte
+
+
+def _sprawdz_przycisk(tresc):
+    assert "data-udostepnij" in tresc
+    assert 'class="button hollow small udostepnij__przycisk"' in tresc
+    assert 'aria-expanded="false"' in tresc
+    assert "Kopiuj link" in tresc
+    assert "Wyślij mailem" in tresc
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("model", [Wydawnictwo_Ciagle, Wydawnictwo_Zwarte])
+def test_przycisk_udostepnij_na_stronie_pracy(client, model):
+    baker.make(Uczelnia)
+    praca = baker.make(model, tytul_oryginalny="Koty & <b>psy</b>")
+    ct = ContentType.objects.get_for_model(model)
+
+    res = client.get(reverse("bpp:browse_praca", args=(ct.pk, praca.pk)), follow=True)
+
+    assert res.status_code == 200
+    tresc = res.content.decode()
+    _sprawdz_przycisk(tresc)
+    # Tytuł bez znaczników HTML, poprawnie ucieczony w atrybucie.
+    assert 'data-tytul="Koty &amp; psy"' in tresc
+    # Adres bierze skrypt z link rel=canonical strony rekordu.
+    assert 'rel="canonical"' in tresc
+
+
+@pytest.mark.django_db
+def test_przycisk_udostepnij_na_stronie_autora(client):
+    baker.make(Uczelnia)
+    autor = baker.make(Autor, imiona="Jan", nazwisko="Kowalski")
+
+    res = client.get(reverse("bpp:browse_autor", args=(autor.slug,)))
+
+    assert res.status_code == 200
+    tresc = res.content.decode()
+    _sprawdz_przycisk(tresc)
+    assert f'data-adres="http://testserver/bpp/autor/{autor.slug}/"' in tresc
+    assert "Kowalski" in tresc.split("data-tytul=")[1].split(">")[0]

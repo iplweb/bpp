@@ -1,0 +1,30 @@
+{# Przycisk „Udostępnij” (strona pracy i strona autora). #}
+{% load prace %}
+{# Parametry: tytul — tytuł do udostępnienia; adres — opcjonalny adres #}
+{# kanoniczny (bez niego skrypt bierze link rel=canonical albo bieżący adres). #}
+{# Logika: bpp/js/przycisk-udostepnij.js (w bundle.js), style: _udostepnij.scss. #}
+<div class="udostepnij hide-for-print" data-udostepnij
+     data-tytul="{{ tytul|tekst_bez_html }}"{% if adres %} data-adres="{{ adres }}"{% endif %}>
+    <button type="button"
+            class="button hollow small udostepnij__przycisk"
+            aria-haspopup="menu"
+            aria-expanded="false"
+            aria-controls="udostepnij-menu">
+        <span class="fi-share" aria-hidden="true"></span> Udostępnij
+    </button>
+    <span class="udostepnij__status" role="status" aria-live="polite"></span>
+    <div class="udostepnij__menu" id="udostepnij-menu" role="menu"
+         aria-label="Udostępnij" hidden>
+        <button type="button" class="udostepnij__pozycja" role="menuitem"
+                data-akcja="kopiuj">
+            <span class="fi-link" aria-hidden="true"></span> Kopiuj link
+        </button>
+        <a class="udostepnij__pozycja" role="menuitem" data-akcja="mail"
+           href="mailto:">
+            <span class="fi-mail" aria-hidden="true"></span> Wyślij mailem
+        </a>
+        <label class="show-for-sr" for="udostepnij-adres">Adres strony</label>
+        <input type="text" class="udostepnij__adres" id="udostepnij-adres"
+               readonly hidden/>
+    </div>
+</div>
