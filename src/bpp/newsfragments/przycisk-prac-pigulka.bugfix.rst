@@ -1,1 +1,0 @@
-Motyw z zaokrągleniem „pigułka” z kreatora wyglądu: przycisk „Pokaż wszystkie prace/publikacje” na stronie autora, jednostki i wydziału wyglądał jak dwa osobne kółka (przycisk i strzałka menu). Teraz jest to jeden zaokrąglony przycisk ze strzałką jako jego częścią.

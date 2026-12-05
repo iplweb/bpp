@@ -1,1 +1,0 @@
-Monitoring błędów (GlitchTip/Rollbar): serwer zgłasza komunikaty informacyjne „Serwer startuje”, „Serwer przyjmuje połączenia” i „Serwer wyłącza się” z numerem wersji, a przeglądarka zgłasza nieudane pobranie skryptów strony (adres pliku, kod odpowiedzi, rozmiar). Pomijane są zgłoszenia bez treści pochodzące z widgetu dostępności UserWay.

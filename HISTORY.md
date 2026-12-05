@@ -2,6 +2,248 @@
 
 <!-- towncrier release notes start -->
 
+## bpp 202611.1411 (2026-12-05)
+
+### Naprawione
+
+- Moduł redagowania: na listach bez panelu filtrów (np. rodzaje jednostek) skrypt strony nie kończy się już błędem przerywającym dalszą inicjalizację listy. ([#admin-lista-bez-filtrow](https://github.com/iplweb/bpp/issues/admin-lista-bez-filtrow))
+- Autorzy i inne rekordy bez odpowiednika w PBN nie mają już linku do PBN
+  (wcześniej prowadził pod nieistniejący adres „…/None/current”). ([#autor-link-pbn-none](https://github.com/iplweb/bpp/issues/autor-link-pbn-none))
+- Błędy pól w publicznych formularzach są czerwone, także w trybie ciemnym. ([#bledy-pol-formularzy](https://github.com/iplweb/bpp/issues/bledy-pol-formularzy))
+- Wydawnictwo ciągłe lub zwarte dodawane w module redagowania ze stron „Pobierz z CrossRef API” i „Pobierz z CrossRef ORAZ PBN” (adres formularza z parametrem ``identyfikator_doi``) znów daje się zapisać. Od wersji 202611.1410 zapis kończył się komunikatem o brakujących danych formularza (ManagementForm) i rekord nie powstawał. Importera publikacji, do którego prowadzi przycisk „Dodaj z CrossRef API”, błąd nie dotyczył. ([#crossref-zapis-rekordu](https://github.com/iplweb/bpp/issues/crossref-zapis-rekordu))
+- Generowanie danych demo trwa krócej: punkty i sloty każdej pracy są liczone raz (dotąd 3–4 razy: w generatorze i ponownie przy przeliczaniu opisów bibliograficznych). Kreator pierwszego uruchomienia nie liczy już metryk ewaluacyjnych autorów — można je wygenerować później przyciskiem „Uruchom generowanie” na ekranie metryk; polecenie ``create_demo_data`` liczy je nadal. Kreator, panel administracyjny i historia rekordów pokazują nazwę motywu danych demo („Pan Tadeusz”) zamiast jego klucza („pan-tadeusz”). ([#demo-bez-podwojnych-slotow](https://github.com/iplweb/bpp/issues/demo-bez-podwojnych-slotow))
+- Wylogowanie z modułu redagowania znów działa: pozycja „Wyloguj” w menu
+  kończyła się błędem 405, a teraz wylogowuje tak samo jak na stronie głównej
+  (także z serwera logowania uczelni lub Microsoft). Po każdym wylogowaniu
+  pojawia się komunikat „Prawidłowo wylogowano z systemu.”. ([#flash-wylogowanie](https://github.com/iplweb/bpp/issues/flash-wylogowanie))
+- Importer publikacji: gdy PBN albo CrossRef nie odpowiada, ramka „Źródła danych”
+  pokazuje zdanie po polsku z nazwą błędu w nawiasie, np. „Nie udało się połączyć
+  z CrossRef (ProxyError). Spróbuj ponownie później…”, zamiast długiego
+  technicznego tekstu w rodzaju „HTTPSConnectionPool(host=…): Max retries
+  exceeded…”. Szczegóły błędu trafiają do systemu zgłaszania błędów jako
+  ostrzeżenie. ([#importer-blad-polaczenia](https://github.com/iplweb/bpp/issues/importer-blad-polaczenia))
+- Importer publikacji mówi wprost, gdy CrossRef albo PBN nie zna podanego
+  identyfikatora (np. „CrossRef nie zna numeru DOI …. Sprawdź, czy jest wpisany
+  w całości”). Wcześniej pokazywał „Problem dostawcy: nie udało się pobrać danych”,
+  co sugerowało awarię serwera, choć zwykle była to literówka. ([#importer-nieznany-identyfikator](https://github.com/iplweb/bpp/issues/importer-nieznany-identyfikator))
+- Importer publikacji zapisuje w utworzonym rekordzie słowa kluczowe i licencję.
+  Wcześniej pokazywał je w kroku „Przegląd”, ale nie trafiały do rekordu. Słowa
+  angielskie idą do pola „Słowa kluczowe -- język angielski”, pozostałe do pola
+  „Słowa kluczowe -- język polski” (język podaje PBN, a gdy źródło go nie zna —
+  decyduje język pracy). Gdy licencji nie ma w słowniku BPP, przegląd mówi, że nie
+  zostanie zapisana. Spośród licencji podanych przez CrossRef importer wybiera
+  Creative Commons przed warunkami eksploracji tekstu wydawcy. ([#importer-slowa-licencja](https://github.com/iplweb/bpp/issues/importer-slowa-licencja))
+- Konfigurator wyglądu: w trybie ciemnym strzałki przy „szukaj”, „przeglądaj” i „raporty” nie przysuwają się już do napisu; podgląd komputera nie pokazuje czasem menu telefonu; strona „Komunikaty i przyciski” w podglądzie „Anonim” nie wisi na „Buduję podgląd…”; widżet UserWay wczytuje się tylko w pierwszej ramce podglądu zamiast w każdej. ([#konfigurator-podglad-bledy](https://github.com/iplweb/bpp/issues/konfigurator-podglad-bledy))
+- Kreator pierwszej konfiguracji: przycisk „Nie, skonfiguruję własną uczelnię” w pytaniu o dane demo jest czytelny po najechaniu myszą i po zaznaczeniu klawiaturą (wcześniej biały tekst na białym tle). ([#kreator-hover-przycisk](https://github.com/iplweb/bpp/issues/kreator-hover-przycisk))
+- Kreator pierwszej konfiguracji: podczas tworzenia danych demo pasek nie stoi już na 86% — przeliczanie opisów bibliograficznych ma drugi pasek, który pokazuje, ile z ilu obiektów zostało, a pasek generowania rośnie także podczas liczenia slotów książek i metryk ewaluacyjnych. ([#kreator-postep-opisow](https://github.com/iplweb/bpp/issues/kreator-postep-opisow))
+- Zgłaszanie publikacji: wysłanie kroku formularza, który nie pasuje do danych zapamiętanych w sesji (np. po „wstecz” lub odświeżeniu po zakończonym zgłoszeniu, po otwarciu formularza w drugiej karcie albo po wygaśnięciu sesji), nie kończy się już błędem serwera ani pustym formularzem bez wyjaśnienia — formularz wraca na początek z komunikatem, że dane z tego kroku nie zostały zapisane, a zgłoszenia już wysłanego i potwierdzonego nie trzeba wysyłać drugi raz. Przy nieaktualnym już linku do poprawy zgłoszenia komunikat pojawia się na stronie głównej. ([#kreator-zgloszenia-powrot](https://github.com/iplweb/bpp/issues/kreator-zgloszenia-powrot))
+- Kreator wyglądu, opcja „Menu: na środku”: menu na komputerze stało wyraźnie na lewo od środka paska (o ok. 160–250 px, zależnie od szerokości ekranu), bo przełącznik trybu jasny/ciemny po prawej zabierał część wolnego miejsca. Teraz menu stoi dokładnie na środku paska; na wąskich ekranach ustępuje w lewo, nie nachodząc na przełącznik. ([#menu-srodek-idealnie](https://github.com/iplweb/bpp/issues/menu-srodek-idealnie))
+- Wyszukiwarka globalna i formularz wyszukiwania precyzyjnego działają także w starszych przeglądarkach (m.in. Chrome sprzed wersji 85 i Safari sprzed wersji 14): skracanie kodu strony na serwerze przepisywało skrypty na składnię, której te przeglądarki nie rozumieją, przez co skrypt przestawał działać. ([#minifikacja-starsze-przegladarki](https://github.com/iplweb/bpp/issues/minifikacja-starsze-przegladarki))
+- Wysyłka do PBN obejmuje „Słowa kluczowe -- język angielski” (jako słowa
+  w języku angielskim). Wcześniej to pole było pomijane. Gdy praca ma słowa
+  w obu polach, „Słowa kluczowe -- język polski” idą do PBN jako polskie; bez
+  słów angielskich — jak dotąd — w języku pracy. ([#pbn-slowa-kluczowe-angielskie](https://github.com/iplweb/bpp/issues/pbn-slowa-kluczowe-angielskie))
+- Przełącznik trybu jasny/ciemny (słońce i księżyc na pasku menu) działa jak
+  jeden przycisk: każde kliknięcie, w słońce albo w księżyc, przełącza wygląd na
+  drugi (dotąd kolejne kliknięcia w podświetlone słońce nic nie robiły). Po
+  najechaniu myszą podświetla się cały przełącznik, a jego ramka nie zmienia
+  koloru. ([#pigulka-trybu-jeden-przycisk](https://github.com/iplweb/bpp/issues/pigulka-trybu-jeden-przycisk))
+- Moduł redagowania, podwójne kliknięcie: „Utwórz «…»” na listach wyboru (autor, wydawca, źródło, konferencja itd.) wysyła teraz jedno żądanie, a dwa równoczesne utworzenia tego samego autora nie kończą się błędem serwera — użytkownik dostaje tego samego autora, a gdy w tej samej chwili dodał go ktoś inny, czytelny komunikat. Celowe dodanie drugiej osoby o tym samym nazwisku działa jak dotąd. Blokada drugiego kliknięcia przycisków zapisu formularza obejmuje też „Zapisz” na listach z edycją w wierszach i nie zostawia już zablokowanego formularza po przerwanym wysłaniu ani po powrocie przyciskiem „wstecz”. ([#podwojne-klikniecie](https://github.com/iplweb/bpp/issues/podwojne-klikniecie))
+- Podwójne kliknięcie: blokada drugiego wysłania obejmuje teraz domyślnie wszystkie formularze zapisujące dane — strony publiczne (zgłaszanie publikacji, zmiana hasła, importery, deduplikatory, wysyłki do PBN) i moduł redagowania (potwierdzenia usunięcia, zmiana hasła, import plików, „Toż”, „Wyślij ponownie”, akcje na listach). Eksport z listy redagowania (akcje i przycisk „Eksport”), strona eksportu, raporty i inne pliki generowane na serwerze pobierają się bez opuszczania strony: przycisk pokazuje „Przygotowuję…” do końca pobierania, a gdy serwer zawiedzie albo połączenie się zerwie, strona i zaznaczenia zostają, a przy przycisku pojawia się „Błąd, pliku nie pobrano”. Wyszukiwarki działają jak dotąd. „Utwórz «…»” wydawcy, źródła i serii kliknięte dwa razy (albo przez dwie osoby naraz) oddaje ten sam rekord zamiast błędu serwera, a dwa równoczesne wysłania ostatniego kroku zgłoszenia publikacji zapisują jedno zgłoszenie i wysyłają jedno powiadomienie. ([#podwojne-klikniecie-wszedzie](https://github.com/iplweb/bpp/issues/podwojne-klikniecie-wszedzie))
+- Edycja własnego profilu autora: zdjęcie, biogram i profile w innych serwisach są
+  jednym formularzem — każdy przycisk „Zapisz zmiany” zapisuje wszystko, bez pytania
+  o opuszczenie strony. Błąd w jednym polu nie gubi wybranego zdjęcia. „Podgląd
+  strony” otwiera się w okienku na tej samej stronie, a nie w nowym oknie
+  przeglądarki. ([#profil-jeden-formularz](https://github.com/iplweb/bpp/issues/profil-jeden-formularz))
+- Motyw z zaokrągleniem „pigułka” z kreatora wyglądu: przycisk „Pokaż wszystkie prace/publikacje” na stronie autora, jednostki i wydziału wyglądał jak dwa osobne kółka (przycisk i strzałka menu). Teraz jest to jeden zaokrąglony przycisk ze strzałką jako jego częścią. ([#przycisk-prac-pigulka](https://github.com/iplweb/bpp/issues/przycisk-prac-pigulka))
+- Nocne przeliczanie aktualnej jednostki i funkcji autorów (``rebuild_autor_jednostka``): jedno powiązanie autora z jednostką z błędnymi danymi (np. data rozpoczęcia pracy równa dacie zakończenia) nie wycofuje już przeliczenia wszystkich pozostałych. Wadliwe powiązania są pomijane i zgłaszane zbiorczo do monitoringu, z liczbą i identyfikatorami rekordów do ręcznej poprawy. ([#rebuild-autor-jednostka-wadliwy-rekord](https://github.com/iplweb/bpp/issues/rebuild-autor-jednostka-wadliwy-rekord))
+- Mapa strony dla wyszukiwarek (``/sitemap.xml`` i pliki
+  ``/static/sitemap-*.xml.gz``) znowu odświeża się co noc. Na serwerach, gdzie
+  katalog plików statycznych leży poza katalogiem programu, komenda
+  ``refresh_sitemap`` kończyła się błędem „Detected path traversal attempt”,
+  a wyszukiwarki dostawały starą mapę. Odnośniki w indeksie mapy prowadzą teraz
+  przez ``https://``. ([#sitemapy-zapis](https://github.com/iplweb/bpp/issues/sitemapy-zapis))
+- Moduł redagowania, listy z przeciąganiem wierszy (autorzy rekordu, rodzaje jednostek, widoczność pól wyszukiwania precyzyjnego): licznik zaznaczonych pozycji pokazuje właściwą liczbę, a zaznaczone wiersze są podświetlane. Wcześniej licznik stał na „Wybrano 0”, bo skrypt akcji kończył się błędem. ([#sortable-akcje-grappelli](https://github.com/iplweb/bpp/issues/sortable-akcje-grappelli))
+- Strona wydawcy: przycisk pokazujący książki wydawcy z jedną książką miał
+  napis „Pokaż 1 książka”, teraz „Pokaż 1 książkę” (odmiana przez słownik
+  polish-inflection zamiast form wpisanych na sztywno). ([#wydawca-pokaz-biernik](https://github.com/iplweb/bpp/issues/wydawca-pokaz-biernik))
+- Przeglądanie wydawców: indeks wydawców A–Z wczytuje się szybko także
+  w dużych bazach. Wcześniej liczenie publikacji każdego wydawcy wymagało
+  czytania całej tabeli rekordów i strona potrafiła nie wczytać się wcale. ([#wydawcy-indeks-szybkosc](https://github.com/iplweb/bpp/issues/wydawcy-indeks-szybkosc))
+- Przemapowanie źródeł zostawia pełny i czytelny ślad. (1) Wpis na stronie „Historia” przemapowanej publikacji podaje teraz przy nazwie każdego źródła jego identyfikator w BPP, a przy źródłach skasowanych w PBN (menu PBN → „źródła skasowane w PBN”) także UID skasowanego czasopisma i numer operacji, np. „Przemapowano źródło skasowane w PBN „Gazeta” (ID 120, PBN UID …) → „Gazeta” (ID 45) (przemapowanie źródeł PBN nr 7)”. Wcześniej przy dwóch źródłach o tej samej nazwie wpis brzmiał „Gazeta → Gazeta”, a wpis dla źródeł PBN nie miał numeru operacji. (2) Logi przemapowań są dostępne dla grupy „wprowadzanie danych” w module redagowania, w menu Wprowadzanie danych: „Przemapowania źródeł” i „Przemapowania źródeł PBN”. Są tylko do odczytu: wpisów nie można dodać, zmienić ani usunąć (wcześniej superużytkownik mógł je usuwać). Wcześniej redaktor, który przemapowywał źródła, nie miał do nich wejścia z menu, a log źródeł PBN odmawiał mu dostępu. (3) Strona operacji pokazuje zamiast surowych danych technicznych listę przemapowanych publikacji z linkami „edytuj” i „historia” oraz link „Pokaż w module redagowania” do listy wydawnictw ciągłych zawężonej do tej operacji; publikacje w koszu i usunięte trwale są na niej oznaczone. (4) Przycisk „Cofnij” jest teraz także na stronie operacji, nie tylko na liście „Przemapowania źródeł”, i działa także wtedy, gdy nazwa źródła zawiera apostrof lub cudzysłów — wcześniej w takim przypadku cofnięcie się nie wykonywało. (5) Gdy dwie osoby jednocześnie przenoszą publikacje tego samego źródła, log i historia obejmują dokładnie te publikacje, które operacja faktycznie przeniosła. (6) Niezalogowana osoba, która otworzy adres przemapowania źródła, trafia na stronę logowania, a zalogowana bez uprawnień widzi zwykłą stronę odmowy dostępu. Wcześniej obie dostawały komunikat z nazwą wymaganej grupy. (7) Cofnięcie przemapowania dodaje do kolejki eksportu PBN te publikacje, które po przemapowaniu wysłano do PBN, żeby wróciło tam także poprzednie źródło. Wcześniej w PBN zostawało źródło sprzed cofnięcia. (8) Pole „Źródło docelowe” po kliknięciu podpowiada do 10 podobnych źródeł, a po wpisaniu tekstu pokazuje wszystkie pasujące. Przemapowywanego źródła nie ma już na liście. (9) Gdy w ustawieniach uczelni integracja z PBN albo aktualizacja przy edycji jest wyłączona, przemapowanie nie proponuje wysyłki do PBN i nie dodaje publikacji do kolejki eksportu. Wcześniej robiło to zawsze. (10) Przemapowanie źródła skasowanego w PBN na czasopismo z listy „Źródła z PBN” tworzy źródło rodzaju „periodyk”. Wcześniej kończyło się błędem 500, bo program szukał rodzaju „czasopismo”, którego nie ma w słowniku. (11) Strona „Przemapowanie źródła” dla źródeł skasowanych w PBN: przy każdym źródle docelowym jest przycisk „Wybierz”, dopasowania idą od najlepszych (wcześniej najlepsze czasopisma z PBN były na końcu), każda grupa ma objaśnienie, a „Akceptowalne dopasowania” się rozwijają. (12) Gdy któraś z publikacji jest właśnie wysyłana do PBN, przemapowanie (z wysyłką) i cofnięcie odmawiają i proszą o powtórzenie za chwilę, żeby w PBN nie zostało poprzednie źródło. Gdy publikację wysłano do PBN kilku uczelni, cofnięcie dodaje ją do kolejki jednej z nich i wymienia pozostałe. (13) Powtórzone „Potwierdź” przy wyborze czasopisma z PBN nie tworzy drugiego źródła, a gdy nie ma podobnych źródeł, strona odsyła do zwykłego przemapowania. ([#fd508](https://github.com/iplweb/bpp/issues/fd508))
+- Import pracowników i jednostek: poprawione opisy dwóch ustawień, działanie importu
+  się nie zmienia. Na ekranie „Zweryfikuj kolumny” dodano objaśnienie pola „Podstawowe
+  miejsce pracy” — wcześniej nie było widać, dlaczego wybór „pomiń” niczego nie zmienia.
+  Teraz ekran mówi wprost, że import uznaje jednostkę z każdego wiersza za podstawowe
+  miejsce pracy, a wynik zmienia tylko wartość ``NIE`` (``TAK`` i puste komórki działają
+  tak samo jak „pomiń”). W przeglądzie importu, w Kroku 1, niejasny komunikat
+  o „odkładaniu słowników” zastąpiono krótkim opisem obu przycisków: „Zapisz jednostki +
+  słowniki” od razu zapisuje też tytuły, stopnie i stanowiska z pliku, a po „Zapisz tylko
+  jednostki” zapisuje się je w Kroku 2, przed zapisaniem osób. ([#fd597](https://github.com/iplweb/bpp/issues/fd597))
+- Na stronie autora identyfikatory są wyświetlane w jednej liście, z osobnym
+  wierszem i przyciskiem kopiowania dla każdego identyfikatora.
+  Wartości identyfikatorów nie są już pisane czcionką o stałej szerokości.
+  Kopiowanie identyfikatora działa też na serwerach bez HTTPS. ([#fd663](https://github.com/iplweb/bpp/issues/fd663))
+- Importer publikacji (także import wielu DOI) i porównanie z CrossRef: wyszukiwanie pracy w PBN po DOI znowu działa — PBN przestał przyjmować dotychczasowy adres zapytania i program pokazywał „nie znaleziono” dla każdej pracy. Gdy PBN nie rozpozna zapytania, importer pokazuje teraz „nie sprawdzono” z powodem; „nie ma w PBN” pojawia się tylko wtedy, gdy PBN odpowie, że nie zna tej pracy. ([#pbn-doi-404](https://github.com/iplweb/bpp/issues/pbn-doi-404))
+
+### Dokumentacja
+
+- Dokumentacja: nowa strona „Dodawanie i blokowanie użytkowników” — zakładanie konta krok po kroku ze zrzutami ekranu, wybór grup, ustawienie hasła i blokowanie konta. ([#dodawanie-uzytkownika](https://github.com/iplweb/bpp/issues/dodawanie-uzytkownika))
+- Nowa strona dokumentacji administratora „Powiadomienia o zgłoszeniach publikacji”: kto dostaje e-mail o nowym zgłoszeniu (obsługujący wydziału, grupa „zgłoszenia publikacji”, grupa „wprowadzanie danych”) i jak ustawić powiadomienia osobno dla każdej uczelni we wspólnej instalacji. Poprawiony opis w „Zgłaszaniu publikacji”, który błędnie podawał tylko grupę „wprowadzanie danych”. ([#powiadomienia-o-zgloszeniach](https://github.com/iplweb/bpp/issues/powiadomienia-o-zgloszeniach))
+- Dokumentacja: w instrukcji redaktora, na stronie „Wyszukiwanie i redagowanie”, nowa odpowiedź na pytanie „Ile rekordów w danym miesiącu wprowadził dany użytkownik?” — jak połączyć filtr „Utworzone przez” z zapytaniem o datę utworzenia na listach wydawnictw ciągłych, zwartych, patentów, prac doktorskich i habilitacyjnych oraz czego taka liczba nie obejmuje (rekordy w koszu, rekordy bez zapisanego autora wpisu). Program działa bez zmian. ([#fd694](https://github.com/iplweb/bpp/issues/fd694))
+
+### Usprawnienie
+
+- Biogram autora edytuje się w tym samym edytorze wizualnym na stronie „Mój
+  profil” i w module redagowania; wyboru formatu Markdown / HTML już nie ma.
+  Dotychczasowe biogramy w Markdownie zostały zamienione na HTML bez zmiany
+  wyglądu. ([#biogram-tinymce](https://github.com/iplweb/bpp/issues/biogram-tinymce))
+- Dwa nowe ustawienia uczelni (domyślnie włączone): „Importer prac: dopisuj autorom brakujące dyscypliny” i „Formularz zgłaszania prac: podpowiadaj dyscypliny autorom bez przypisania”. Po odznaczeniu odpowiednio importer publikacji albo formularz zgłoszeń nie podpowiada dyscyplin autorowi bez przypisania na rok pracy (a importer nie przypisuje mu ich przy tworzeniu rekordu) — można wybrać tylko dyscyplinę przypisaną autorowi na ten rok. ([#blokada-dopisywania-dyscyplin](https://github.com/iplweb/bpp/issues/blokada-dopisywania-dyscyplin))
+- Importer publikacji sprawdza pracę w PBN w kroku 2 („Sprawdź w innych
+  źródłach”), zaraz po pobraniu danych, a nie przed przeglądem końcowym. Gdy praca
+  jest w PBN, krok zestawia dane z wybranego źródła z danymi z PBN i daje wybór:
+  „Weź dane z PBN” (praca pobierana od nowa z PBN, wybrane źródło uzupełnia tylko
+  braki) albo „Zostaw … i uzupełnij z PBN”. Gdy importer nie powiązał pracy z PBN,
+  ten sam krok pokazuje listę rekordów z PBN do wyboru; pracę, której wyszukiwanie
+  nie znalazło, można wskazać, wpisując jej PBN UID albo wklejając link do niej
+  w PBN. Przy imporcie z PBN krok 2
+  pokazuje wynik sprawdzenia w CrossRef. Odpowiednik w PBN można zmienić
+  z przeglądu końcowego (odnośnik „zmień”). Importy rozpoczęte przed aktualizacją
+  dokończy się bez zmian. ([#importer-krok-zrodel](https://github.com/iplweb/bpp/issues/importer-krok-zrodel))
+- Autor edytujący własny profil („Mój profil” → „Edytuj swoją stronę”) może
+  wybrać kadr wgrywanego zdjęcia: przesunąć je, powiększyć i obrócić w kwadratowej
+  ramce przed zapisem. Wybór kadru jest opcjonalny — bez niego zdjęcie jest, jak
+  dotąd, przycinane do środka. Zdjęcie,
+  biogram i profile w innych serwisach mają osobne przyciski zapisu i wspólny
+  podgląd na żywo, a „Podgląd strony” otwiera w nowym oknie stronę autora
+  z niezapisanymi zmianami. Błędy są widoczne na czerwono nad formularzem
+  i przy polach. ([#kadrowanie-zdjecia-autora](https://github.com/iplweb/bpp/issues/kadrowanie-zdjecia-autora))
+- Kreator wyglądu: czcionek o stałej szerokości (np. „Fira Code”, „Roboto Mono”) nie można już wybrać jako „Inna z Google Fonts” — to czcionki do kodu, w których długie tytuły i listy autorów czyta się gorzej, a na telefonie napisy się nie mieszczą. Motyw, który już ma taką czcionkę, ją zachowuje. Na liście czcionek doszły cztery zaprojektowane z myślą o czytelności (także dla osób słabowidzących i z dysleksją): Atkinson Hyperlegible Next, Lexend, Andika i Inclusive Sans. ([#konfigurator-bez-czcionek-stalej-szerokosci](https://github.com/iplweb/bpp/issues/konfigurator-bez-czcionek-stalej-szerokosci))
+- Konfigurator wyglądu jest teraz kreatorem w krokach (Start, Układ, Kolory, Czcionki, Kształt, Szczegóły) z wyszukiwarką opcji. Krok „Start” pokazuje gotowe motywy jako kafelki ze zrzutem strony — kliknięcie od razu wczytuje motyw — a pod nimi samą kolorystykę do wyboru. Podgląd pokazuje domyślnie jedną stronę (do wyboru 4 albo wszystkie) w wersji jasnej, ciemnej albo obu; strony wczytują się po kolei, żeby nie obciążać serwera. Źle ustawiona opcja wyświetla na rozmytym podglądzie czerwoną kartę z informacją, co i gdzie poprawić. Nowe opcje: pasek ścieżki (okruszki) osobny albo połączony z menu (z linią ciągłą, przerywaną lub kropkowaną w wybranym kolorze), wspólny cień menu i okruszków, menu bez strzałek, kafle na stronie głównej z gradientem, fakturą, cieniem albo blaskiem i efektem pod kursorem (światło albo przechył 3D), nowe style przycisków (gradient, trójwymiarowe, miękkie, wielkie litery, pogrubione) oraz możliwość wyłączenia przycisku dostępności UserWay. ([#konfigurator-kreator](https://github.com/iplweb/bpp/issues/konfigurator-kreator))
+- Menu główne na telefonie działa jak akordeon: po stuknięciu „Menu” pozycje
+  stoją jedna pod drugą na całą szerokość ekranu, a stuknięcie pozycji rozwija
+  jej podmenu bezpośrednio pod nią (ponowne stuknięcie je zwija). Rozwijanie
+  i zwijanie — całego menu i podmenu — jest płynnie animowane, a strzałka przy
+  pozycji obraca się, więc widać, co się skąd rozwija (przy włączonym w systemie
+  ograniczeniu ruchu menu zmienia się bez animacji). Po stuknięciu pozycji
+  prowadzącej do strony menu zostaje otwarte, a wybrana pozycja jest
+  podświetlona z paskiem postępu aż do wczytania nowej strony. Wcześniej
+  pozycje układały się obok siebie w kratkę, a podmenu otwierało się jako panel
+  przykrywający resztę menu. Na komputerze i tablecie menu się nie zmieniło. ([#menu-telefon-akordeon](https://github.com/iplweb/bpp/issues/menu-telefon-akordeon))
+- Monitoring błędów (GlitchTip/Rollbar): serwer zgłasza komunikaty informacyjne „Serwer startuje”, „Serwer przyjmuje połączenia” i „Serwer wyłącza się” z numerem wersji, a przeglądarka zgłasza nieudane pobranie skryptów strony (adres pliku, kod odpowiedzi, rozmiar). Pomijane są zgłoszenia bez treści pochodzące z widgetu dostępności UserWay. ([#monitoring-serwer-online](https://github.com/iplweb/bpp/issues/monitoring-serwer-online))
+- Dane demonstracyjne (kreator pierwszego uruchomienia i polecenie
+  ``create_demo_data``) mają dziewięć nowych motywów z domeny publicznej: Lalka
+  Prusa, Pan Tadeusz, komedie Fredry, legendy polskie, baśnie Andersena, powieści
+  Dostojewskiego, Podróże Guliwera, Juliusz Verne i Alicja w Krainie Czarów.
+  Nazwiska autorek w motywach z polskimi i rosyjskimi
+  nazwiskami są odmieniane („Izabela Łęcka”). ([#motywy-demo-domena-publiczna](https://github.com/iplweb/bpp/issues/motywy-demo-domena-publiczna))
+- Kadr zdjęcia autora można poprawić w każdej chwili bez ponownego wgrywania pliku
+  („Popraw kadr zapisanego zdjęcia” — na stronie edycji własnego profilu i w module
+  redagowania). System przechowuje w tym celu niepubliczny oryginał, bez metadanych;
+  usuwa go wyczyszczenie lub podmiana zdjęcia. ([#oryginal-zdjecia-autora](https://github.com/iplweb/bpp/issues/oryginal-zdjecia-autora))
+- Strona główna: po najechaniu na kafel w sekcji „Przeglądaj bazę publikacji” (autorzy, jednostki lub wydziały, źródła, wydawcy, lata) przeglądarka pobiera jego stronę z wyprzedzeniem, dzięki czemu po kliknięciu otwiera się szybciej. Działa w przeglądarkach obsługujących Speculation Rules (Chrome, Edge); w pozostałych nic się nie zmienia. ([#prefetch-kafle](https://github.com/iplweb/bpp/issues/prefetch-kafle))
+- Administrator ma na stronie autora przycisk „Edytuj profil autora (biogram
+  etc.)”, który otwiera formularz autora z tabeli „Profile autorów”. Podgląd
+  własnej strony otwiera się w oknie na prawie cały ekran. ([#profil-edycja-administrator](https://github.com/iplweb/bpp/issues/profil-edycja-administrator))
+- Moduł redagowania: nowa tabela „Profile autorów” (Wprowadzanie danych) pokazuje,
+  którzy autorzy mają zdjęcie, biogram i linki do profili zewnętrznych, i pozwala
+  je edytować. Biogram — tu oraz w formularzu autora — edytuje się w edytorze
+  wizualnym zamiast wpisywać Markdown lub HTML, a kadr zdjęcia (także już
+  zapisanego) wybiera się w edytorze kadru. ([#profile-autorow-admin](https://github.com/iplweb/bpp/issues/profile-autorow-admin))
+- Na stronie publikacji (na górze prawej kolumny, na telefonie tuż pod autorami) i na stronie autora jest przycisk „Udostępnij”. Na stronie publikacji otwiera menu z pozycjami „Kopiuj link”, „Wyślij link mailem” (na telefonie także „Udostępnij…” z systemowym menu) oraz „Kopiuj opis bibliograficzny”, „Kopiuj BibTeX” i „Pobierz plik BibTeX (.bib)”; na stronie autora na telefonie od razu otwiera systemowe menu udostępniania, a na komputerze menu z „Kopiuj link” i „Wyślij link mailem”. Po skopiowaniu dymek mówi, co trafiło do schowka; udostępniany jest stały adres strony, bez parametrów śledzących. Karta „Eksport cytowania” na stronie publikacji zmieniła się w krótką „Menedżery bibliografii” (zapis do Zotero, Mendeley i EndNote przez rozszerzenie przeglądarki) — BibTeX jest teraz w menu „Udostępnij”. ([#przycisk-udostepnij](https://github.com/iplweb/bpp/issues/przycisk-udostepnij))
+- Strona „Licencje” (odnośnik w stopce): nowa część „Znaki towarowe” o nazwach Scopus, CiteScore, Web of Science, Journal Citation Reports i Journal Impact Factor. Na formularzach importu Impact Factor (JCR) i CiteScore (Scopus) oraz przy danych dostępowych do API Clarivate (formularz uczelni) jest przypomnienie, żeby sprawdzić, czy licencja instytucji pozwala te wartości pobierać, przechowywać i publikować. ([#znaki-towarowe](https://github.com/iplweb/bpp/issues/znaki-towarowe))
+- Formularz źródła (moduł redagowania → „Źródło”), tabela „Punktacja źródła”: dwie nowe, opcjonalne kolumny na wskaźniki z serwisu Scopus — „CiteScore” (liczba nieujemna z jednym miejscem po przecinku, np. ``7,3``; przecinek i kropka działają tak samo) oraz „CiteScore (najwyższy percentyl)” (liczba całkowita od ``0`` do ``100``). Wartości spoza zakresu nie dają się zapisać. Na podstawie percentyla system podpowiada kwartyl: jeśli w wierszu danego roku „Kwartyl w SCOPUS” jest ustawiony na „brak”, przy zapisie zostaje wypełniony — ``Q1`` dla percentyla 75–100, ``Q2`` dla 50–74, ``Q3`` dla 25–49, ``Q4`` dla 0–24. Kwartyl wybrany ręcznie ma pierwszeństwo i nie jest nadpisywany, także po późniejszej zmianie percentyla; żeby przeliczyć go ponownie, trzeba ustawić „brak” i zapisać źródło. Istniejące wiersze punktacji pozostają bez zmian (nowe kolumny są w nich puste, kwartyle nietknięte).
+
+  Nowe wartości można też wczytać z pliku: menu „operacje” → „import punktacji źródeł” → przycisk „Nowy import CiteScore (Scopus)”. Import jest domyślnie wyłączony: włącza go administrator (superużytkownik) w formularzu uczelni, sekcja „Scopus”, polem „Uczelnia ma licencję pozwalającą na import z pliku Scopus”, po sprawdzeniu licencji uczelni. Ręczne wpisywanie działa bez tego ustawienia. Import przyjmuje plik XLSX wyeksportowany z listy źródeł Scopus (kolumny ``Source title``, ``CiteScore``, ``Highest percentile``; opcjonalnie ``SNIP`` — pole „Importuj SNIP”, domyślnie odznaczone). Plik nie zawiera roku, więc „Rok” podaje się w formularzu. Źródła są dopasowywane najpierw po ISSN/E-ISSN (jeśli plik ma takie kolumny), a potem po tytule — identycznym z nazwą albo skrótem źródła, bez względu na wielkość liter i znaki diakrytyczne; podobne, ale nie identyczne tytuły nie są dopasowywane. Najpierw pokazywany jest podgląd z wartością obecną i nową, a zapis następuje dopiero po kliknięciu „Zatwierdź i zapisz do bazy”. Gdy wiersz pliku pasuje do kilku źródeł albo kilka wierszy pasuje do jednego źródła, system niczego nie wybiera sam: pokazuje kandydatów (nazwa, ISSN, E-ISSN, wydawca, liczba prac, odnośnik do źródła) i czeka na wskazanie właściwego albo na „pomiń ten wiersz” — wiersz bez decyzji nie jest zapisywany. Czasopisma, których nie ma w BPP, trafiają na osobną listę do pobrania („Pobierz listę niedopasowanych”); nowe źródła nie są tworzone. Wartość już wpisana przy źródle za dany rok zostaje, chyba że zaznaczono „Nadpisz istniejące”; kwartyl Scopus wpisany wcześniej nie jest zmieniany nigdy. Każde zmienione źródło dostaje wpis w historii zmian.
+
+  Czego zmiana nie rusza: dotychczasowy import z pliku JCR nadal zmienia tylko Impact Factor i kwartyl WoS. CiteScore jest zapisywany wyłącznie przy źródle — przyciski „Uzupełnij punktację” i „Dodaj punktację do źródła” w formularzu publikacji oraz strona „rozbieżności punktacji/kwartyli” go nie przenoszą (na publikacje trafia, jak dotąd, sam kwartyl Scopus). ([#fd370](https://github.com/iplweb/bpp/issues/fd370))
+- Patenty: w formularzu patentu (Redagowanie → Patenty) doszło pole
+  „Pierwszeństwo z polskiego patentu o nr zgłoszenia” — numer zgłoszenia
+  polskiego patentu, z którego patent zagraniczny wywodzi pierwszeństwo (FD#449).
+  Numer wpisuje się ręcznie, bez odnośnika do rekordu, nawet gdy polski patent
+  jest w bazie. Pole, podobnie jak „Kraj”, pokazuje się i jest przyjmowane tylko
+  przy typie patentu ``zagraniczny``. W opisie bibliograficznym numer pojawia się
+  po numerze zgłoszenia, a przed datą zgłoszenia, np. ``Pierwszeństwo z polskiego
+  patentu o nr zgłoszenia: P.123456``; puste pole nie zostawia śladu. Numer widać
+  też na stronie rekordu (ramka „Patent” w karcie „Informacje dodatkowe”), w API
+  (``/api/v1/patent/``), w eksporcie BibTeX i w wyszukiwaniu na liście patentów
+  w module redagowania. Uczelnie z własnym szablonem opisu przypisanym do patentów
+  zachowują swój szablon. ([#fd449](https://github.com/iplweb/bpp/issues/fd449))
+- Importer publikacji: nowy ekran **„Import wielu DOI”** — zamiast wklejać numery DOI pojedynczo, można wkleić całą listę. Kafelek „Import wielu DOI” jest na stronie głównej importera (menu „redagowanie” → „Import publikacji”), a odnośnik „Zaimportuj wiele DOI naraz” — na ekranie importu po DOI.
+
+  Jak to działa: w pole „Lista numerów DOI” wkleja się numery po jednym w linii (sam numer, np. ``10.1234/abcd.2025.17``, albo adres ``https://doi.org/…``; puste linie i powtórzenia są pomijane) i klika „Pobierz dane”. Otwiera się ekran „Import wielu DOI — paczka nr …” z tabelą, w której każde DOI ma własny wiersz. Dane pobierają się w tle z bazy CrossRef, a tabela odświeża się sama. Dla każdego DOI widać: stan pobierania („W kolejce”, „Pobrano”, „Błąd pobierania” z opisem), informację „już jest w BPP” z odnośnikiem do istniejącego rekordu (to samo DOI albo identyczny tytuł) oraz informację „jest w PBN” z odnośnikami „pokaż w PBN” i „importuj z PBN”.
+
+  System nie tworzy żadnego rekordu sam. Każdą pracę otwiera się przyciskiem „Otwórz w kreatorze” w dotychczasowym kreatorze importu, sprawdza i poprawia (typ, źródło, autorzy, dyscypliny, punktacja, krok „Sprawdź w PBN”) i dopiero wtedy klika „Utwórz publikację”; przycisk „Wróć do paczki” prowadzi z powrotem do tabeli. Prace, których nie trzeba importować, można oznaczyć przyciskiem „Pomiń”, a nieudane pobranie powtórzyć przyciskiem „Ponów”. Błąd pobierania jednego DOI nie zatrzymuje pozostałych.
+
+  Na liście „Sesje importu” doszedł filtr „Nr paczki” — pokazuje importy z jednej paczki (także z wklejonego wielo-wpisowego BibTeX-a); pod tytułem pracy widać odnośnik „paczka nr …”.
+
+  Ograniczenia: jedno zlecenie może zawierać najwyżej 50 różnych numerów DOI (dłuższą listę trzeba podzielić); dane pochodzą wyłącznie z CrossRef, więc DOI zarejestrowane w innych agencjach kończą się „Błędem pobierania”; kolumny „W BPP” i „W PBN” pokazują stan z chwili pobrania danych; sprawdzenie w PBN wymaga skonfigurowanego dostępu uczelni do PBN (bez niego w kolumnie jest „nie sprawdzono”). Import pojedynczej pracy po DOI działa jak dotąd. ([#fd483](https://github.com/iplweb/bpp/issues/fd483))
+- Importer publikacji łączy teraz dane z kilku źródeł. Dotąd import po DOI
+  (CrossRef), z BibTeX-a, ze strony WWW lub z repozytorium nie wiedział, że
+  praca jest już w PBN — odpowiednik trzeba było wyszukać ręcznie dopiero
+  w kroku „Sprawdź w PBN”, a autorzy byli dopasowywani wyłącznie po ORCID
+  i nazwisku. Teraz zaraz po pobraniu danych importer sam szuka pracy w PBN
+  (po DOI, a książki także po ISBN): wiąże rekord z odpowiednikiem w PBN,
+  uzupełnia brakujące pola i dopisuje autorom identyfikatory osób z PBN, po
+  których rozpoznaje ich w BPP. Przy imporcie z PBN, z BibTeX-a, ze strony
+  WWW i z repozytorium importer sam pobiera brakujące dane z CrossRef po
+  numerze DOI (np. tytuł czasopisma, streszczenie, strony, licencję, numery
+  ORCID) — bez zastępowania danych źródła; przycisk „Pobierz z CrossRef”
+  zostaje na wypadek błędnych danych źródła i znika, gdy CrossRef nie zna
+  numeru DOI. Rekord utworzony z PBN jest od razu powiązany z pracą w PBN.
+  Gdy praca jest w PBN, dyscypliny autorów są podpowiadane z oświadczeń
+  w profilu instytucji (źródło dyscypliny: „Z oświadczenia w profilu
+  instytucji w PBN”); gdy oświadczenie w PBN różni się od przypisania
+  dyscyplin autora na rok pracy albo od zgłoszenia publikacji, przy autorze
+  w kroku „Dopasowanie autorów” pojawia się ostrzeżenie lub informacja: co
+  jest w PBN, co w drugim źródle i co przyjęto. Skąd pochodzi która informacja, widać w ramce „Źródła
+  danych” w krokach „Weryfikacja danych publikacji” i „Dopasowanie autorów”;
+  przy każdym automatycznie dopasowanym autorze importer podaje, czy
+  rozpoznał go po identyfikatorze PBN, po ORCID, czy po imieniu i nazwisku.
+  Pod numerem ORCID autora widać też jego PBN UID.
+  Jeśli praca znaleziona w PBN jest już powiązana z innym rekordem w BPP,
+  kreator pokazuje ostrzeżenie „Odpowiednik w PBN jest już zajęty”
+  z odnośnikiem do tego rekordu. Niedostępność PBN lub CrossRef nie
+  wstrzymuje importu — dodatkowe źródło dostaje jedną krótką próbę, a ramka
+  podaje, że go nie sprawdzono. Krok „Sprawdź w PBN” wyszukuje też po ISBN
+  i nie pozwala wybrać pracy usuniętej w PBN. Po zmianie albo usunięciu
+  odpowiednika w tym kroku importer wycofuje dane wzięte z poprzedniej pracy
+  w PBN (pola publikacji, identyfikatory osób, numery ORCID, dyscypliny
+  z oświadczeń), pobiera dane nowo wskazanej pracy i — jeśli trzeba — wraca
+  do kroku „Dopasowanie autorów”; ręczne decyzje redaktora zostają.
+  Gdy po połączeniu list autorów zostaje bez pary dokładnie jeden autor ze
+  źródła i dokładnie jedna osoba z PBN (np. CrossRef podał samo imię),
+  importer pokazuje przy autorze dane tej osoby z przyciskiem „Użyj”.
+  Krok „Sprawdź w PBN” pokazuje wyniki wyszukiwania tylko wtedy, gdy odpowiednik
+  nie jest jeszcze wybrany; po „Wyczyść wybór” można poszukać innego.
+  Wyniki wyszukiwania w PBN mają PBN UID, każdy rekord jest na liście raz,
+  a potencjalne duplikaty w PBN (ten sam DOI albo tytuł i rok) są wcięte pod
+  rekordem głównym; „Przegląd końcowy” pokazuje
+  PBN UID wybranego odpowiednika.
+  Autor tworzony w importerze dostaje odpowiednik w PBN także wtedy, gdy tej
+  osoby nie było jeszcze w lokalnej kopii danych PBN, a dopasowanemu autorowi bez
+  odpowiednika można go ustawić przyciskiem „PBN UID”.
+  Importer nie dopasowuje już autora, który ma w BPP inny PBN UID niż osoba
+  w danych pracy (wcześniej wystarczało to samo imię i nazwisko albo ORCID). Można
+  go wybrać tylko ręcznie, zaznaczając „Tak, wybieram osobę z innym PBN UID”; bez
+  tego nie da się przejść dalej ani utworzyć rekordu.
+  Ramka „Źródła danych” pokazuje tytuł pracy w PBN i CrossRef i ostrzega, gdy
+  różni się od tytułu importowanej pracy.
+  Gdy kolejny krok importera ładuje się dłużej, widać kręcące się kółko. ([#fd512](https://github.com/iplweb/bpp/issues/fd512))
+- Słownik języków („Dane systemowe” → „Języki”): nieużywane języki można ukryć jednym ruchem, z podglądem. Nowa akcja „Ukryj wszystkie nieużywane (bez zaznaczania)…” oraz dotychczasowa „Ukryj nieużywane spośród zaznaczonych…” najpierw pokazują listę języków, które zostaną ukryte, i tych, które pozostaną widoczne, bo są używane — zmiana następuje dopiero po potwierdzeniu, dotyczy dokładnie listy z podglądu i cofa się ją akcją „Pokaż zaznaczone”. Lista języków ma nowe kolumny „Liczba publikacji” i „Używane” (z sortowaniem) oraz filtr „dwuliterowy kod dla CrossRef: jest / brak”. Te same akcje i kolumna „Używane” działają w słownikach „Charaktery formalne”, „Typy KBN” i „Charakter PBN”. Naprawiono edycję rekordu z ukrytą pozycją słownika: dotąd rekord z ukrytym językiem, typem MNiSW/MEiN lub charakterem formalnym pokazywał puste pole albo nie dawał się zapisać („Wybierz poprawną wartość”) — teraz rekord dalej pokazuje swoją wartość i daje się zapisać, a ukryte pozycje nie pojawiają się na listach wyboru także w polach „Język alternatywny”, „Język oryginalny”, „Charakter formalny”, w języku streszczenia, dodatkowego tytułu i źródła. Import z CrossRef rozpoznaje język pracy w dowolnym języku ze słownika (dotąd formularz wypełniany danymi z CrossRef rozpoznawał tylko angielski, hiszpański i polski, a języki założone z PBN — z kodem trzyliterowym, np. „ukr” — nie dopasowywały się wcale). Pole „Skrót nazwy języka wg API CrossRef” przyjmuje teraz dowolny kod (np. „de”, „uk”) i przy aktualizacji zostało wypełnione dwuliterowym kodem z powiązanego języka PBN (zapasowo z polskiej nazwy języka); tę operację można powtórzyć akcją „Uzupełnij kody CrossRef z PBN (bez zaznaczania)…”, która pokazuje podgląd zmian przed zapisem. Uwaga: przy tej okazji „Kod języka wg BCP 47” języków z kodem trzyliterowym wpisanym automatycznie (np. „ukr”) zmienia się na dwuliterowy („uk”) — ten kod jest używany także w atrybucie ``lang`` tytułów obcojęzycznych na stronach publicznych i w ``xml:lang`` eksportu CERIF/OpenAIRE; kody wpisane ręcznie pozostają bez zmian. Gdy CrossRef wskazuje język, który jest ukryty, formularz wypełniany danymi z CrossRef i krok weryfikacji importera wybierają go i uprzedzają, że po zapisaniu rekordu język zostanie z powrotem pokazany na listach wyboru (z wpisem w „Historii” języka); wybranie innego języka pozostawia go ukrytym. Pokazywanie można wyłączyć w danych uczelni, w sekcji „Opcje edycji”, polem „Ustawiaj status „widoczny” językom ukrytym, gdy tworzony jest rekord z nimi” (domyślnie włączone) — rekord dostaje wtedy język ze źródła, ale język pozostaje ukryty. ([#fd513](https://github.com/iplweb/bpp/issues/fd513))
+- W całym interfejsie obowiązuje jedna nazwa: „MNiSW”. Zniknęła nazwa „KBN” (nieistniejącego od lat Komitetu Badań Naukowych) oraz dotychczasowa forma „MNiSW/MEiN” — jest „Typ MNiSW”, „Typy MNiSW”, „Punkty MNiSW”. W module redagowania pozycja menu „Dane systemowe” → „Typy KBN” nazywa się „Typy MNiSW” (tak samo nagłówek listy i formularza tego słownika), pola w formularzach publikacji to „Typ MNiSW” i „Punkty MNiSW”, a na liście „Charakter PBN” kolumna „Typy kbn” to teraz „Typy MNiSW”. Nową nazwę mają też pola wyszukiwarki („Punkty MNiSW”, „Typ MNiSW” — zapisane formularze wyszukiwania oraz formularz, który użytkownik miał akurat otwarty w wyszukiwarce, działają dalej — dawne nazwy pól są rozpoznawane; gdyby zapamiętanego formularza mimo to nie dało się odtworzyć, wyszukiwarka czyści go i pokazuje komunikat, zamiast kończyć się błędem), strona pracy, ranking autorów, raporty slotów oraz nagłówki kolumn w plikach pobieranych z wyszukiwarki i ze strony autora. W raportach kolumna „Typ KBN” nosi nagłówek „Typ MNiSW” — na ekranie oraz w plikach MS Word i XLSX. Aktualizacja sama poprawia etykiety kolumn raportów zapisane w bazie („Raporty” → „Tabele” → sekcja „Kolumny”): słowo „KBN” w etykiecie zostaje zastąpione przez „MNiSW”, a frazy „Typ MNiSW/MEiN”, „Punkty MNiSW/MEiN” i „Pkt. MNiSW/MEiN” (także z dopiskiem, np. „Punkty MNiSW/MEiN (suma)”) tracą końcówkę „/MEiN”; pozostałe etykiety zostają bez zmian. Wyjątek: jeżeli po zmianie dwie kolumny tej samej tabeli miałyby identyczną etykietę (np. tabela ma już i „Typ KBN”, i „Typ MNiSW”), dawna etykieta zostaje — trzeba ją wtedy poprawić ręcznie, bo dwie kolumny o tej samej nazwie nie mogą wystąpić w jednej tabeli. W kaflu „najczęściej używane” w panelu administracyjnym dawne „Typy KBN” to teraz „Typy MNiSW”. W pliku CSV pobieranym z wyszukiwarki (wariant z danymi) kolumna ``typ_mnisw_mein`` nazywa się teraz ``typ_mnisw``. Poprawiono też podpowiedź przy polu „Rok” w formularzach publikacji oraz dokumentację. Zmiana dotyczy wyłącznie napisów: dane, zapisane zapytania, adresy stron i nazwy pól w API (``typ_kbn``, ``punkty_kbn``) pozostają takie same. ([#fd527](https://github.com/iplweb/bpp/issues/fd527))
+- Instalacje obsługujące kilka uczelni (np. jedna baza BPP dla kilku stron) mogą wysyłać maile każdej uczelni z jej własnego adresu i przez jej własny serwer pocztowy. Wcześniej wszystkie maile — potwierdzenia i powiadomienia o zgłoszeniach publikacji, zwroty zgłoszeń do poprawy, resety haseł — wychodziły z jednego wspólnego adresu, więc np. użytkownik strony jednej uczelni dostawał mail z adresu w domenie innej uczelni albo firmy obsługującej serwer. Administrator serwera ustawia w pliku ``.env`` zmienne ``DEFAULT_FROM_EMAIL_<SKRÓT>``, ``SERVER_EMAIL_<SKRÓT>`` i ``EMAIL_URL_<SKRÓT>``, gdzie ``<SKRÓT>`` to skrót uczelni z formularza uczelni, wielkimi literami (np. ``DEFAULT_FROM_EMAIL_ABC``). Uczelnia bez tych zmiennych nadal korzysta z ustawień ogólnych (``DEFAULT_FROM_EMAIL``, ``SERVER_EMAIL``, ``EMAIL_URL``), więc instalacje z jedną uczelnią nie wymagają żadnych zmian. Mail testowy w imieniu wybranej uczelni wysyła polecenie ``sendtesttemplatedemail --uczelnia <SKRÓT>``. ([#fd672](https://github.com/iplweb/bpp/issues/fd672))
+- Zestawienie metryk jednostek (podgląd na stronie i PDF, także metryki wydziałów) pokazuje przy nazwisku osoby jej funkcję, np. „Rektor-Komendant” albo „Prorektor”. Wcześniej przy osobie było tylko imię i nazwisko, więc nie było widać, że w metrykach instytutu liczy się np. rektor. Funkcja jest w kartach osób, w liście efektywności i w tabeli „Gdzie leży potencjał” (pod nazwiskiem), a w zaleceniach — w nawiasie po nazwisku. Tę samą funkcję widać też pod nazwiskiem w tabeli metryk ewaluacyjnych autorów. Funkcja pochodzi z podstawowego miejsca pracy autora i pojawia się tylko wtedy, gdy w słowniku „Funkcje w jednostce” (menu „Dane systemowe”) ma zaznaczone „Pokazuj za nazwiskiem” — tak samo jak na stronie autora. Zmiana nie wpływa na to, w której jednostce osoba jest liczona, ani na eksport tabeli metryk do Excela. ([#fd699](https://github.com/iplweb/bpp/issues/fd699))
+- Aktualizacja sentry-sdk do 3.x (zgłaszanie błędów do GlitchTipa). Czyszczenie haseł, tokenów i ciasteczek po nazwie pola przeniesione z usuniętego w SDK ``EventScrubber`` do własnej warstwy w ``before_send`` (obejmuje też treść żądań POST); kanał „Sentry Logs” wyłączony, bo omija czyszczenie danych osobowych.
+  Nowe polecenie ``manage.py test_sentry`` wysyła do GlitchTipa testowe zgłoszenie z fałszywymi danymi osobowymi (PESEL, e-mail, hasło, IBAN, karta, IP, tokeny), żeby sprawdzić, że dochodzą zamazane. ([#sentry-sdk-3](https://github.com/iplweb/bpp/issues/sentry-sdk-3))
+
+### Usunięto
+
+- Z generatora danych demonstracyjnych usunięto motywy oparte na chronionych
+  światach i markach (Stanisław Lem, Wiedźmin, Harry Potter, Disney). Dane demo
+  utworzone wcześniej pozostają w bazie bez zmian. ([#motywy-demo-domena-publiczna](https://github.com/iplweb/bpp/issues/motywy-demo-domena-publiczna))
+
+
 ## bpp 202611.1410 (2026-11-29)
 
 ### Naprawione

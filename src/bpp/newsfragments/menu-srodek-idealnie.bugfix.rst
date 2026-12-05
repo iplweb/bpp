@@ -1,1 +1,0 @@
-Kreator wyglądu, opcja „Menu: na środku”: menu na komputerze stało wyraźnie na lewo od środka paska (o ok. 160–250 px, zależnie od szerokości ekranu), bo przełącznik trybu jasny/ciemny po prawej zabierał część wolnego miejsca. Teraz menu stoi dokładnie na środku paska; na wąskich ekranach ustępuje w lewo, nie nachodząc na przełącznik.
