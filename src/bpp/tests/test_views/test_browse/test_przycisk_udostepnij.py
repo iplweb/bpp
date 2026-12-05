@@ -21,7 +21,7 @@ def _sprawdz_przycisk(tresc):
     assert 'role="menu"' in tresc
     assert 'data-akcja="kopiuj"' in tresc
     assert "Kopiuj link" in tresc
-    assert "Wyślij mailem" in tresc
+    assert "Wyślij link mailem" in tresc
 
 
 @pytest.mark.django_db
@@ -40,6 +40,32 @@ def test_przycisk_udostepnij_na_stronie_pracy(client, model):
     assert 'data-tytul="Koty &amp; psy"' in tresc
     # Adres bierze skrypt z link rel=canonical strony rekordu.
     assert 'rel="canonical"' in tresc
+    # Grupa cytowania: opis bibliograficzny i BibTeX z endpointu, którego
+    # używa też sekcja „Eksport cytowania”; menu zawsze (także z Web Share).
+    assert "Kopiuj opis bibliograficzny" in tresc
+    assert "Kopiuj BibTeX" in tresc
+    assert "data-zawsze-menu" in tresc
+    bibtex_url = reverse("bpp:bibtex_view", args=(ct.model, praca.pk))
+    assert f'data-bibtex-url="{bibtex_url}"' in tresc
+    assert "data-opis=" in tresc
+    # Przycisk w prawej kolumnie, nad kartą „Identyfikatory”.
+    prawa = tresc.index("praca-mono__column--right")
+    assert prawa < tresc.index("data-udostepnij") < tresc.index("Identyfikatory")
+    # Sekcja „Eksport cytowania” zostaje.
+    assert "Eksport cytowania" in tresc
+
+
+@pytest.mark.django_db
+def test_bibtex_z_przycisku_udostepnij_odpowiada(client):
+    """Endpoint z data-bibtex-url zwraca JSON z polem ``bibtex``."""
+    baker.make(Uczelnia)
+    praca = baker.make(Wydawnictwo_Ciagle, tytul_oryginalny="Koty", rok=2025)
+    ct = ContentType.objects.get_for_model(Wydawnictwo_Ciagle)
+
+    res = client.get(reverse("bpp:bibtex_view", args=(ct.model, praca.pk)))
+
+    assert res.status_code == 200
+    assert "Koty" in res.json()["bibtex"]
 
 
 @pytest.mark.django_db
@@ -53,4 +79,7 @@ def test_przycisk_udostepnij_na_stronie_autora(client):
     tresc = res.content.decode()
     _sprawdz_przycisk(tresc)
     assert f'data-adres="http://testserver/bpp/autor/{autor.slug}/"' in tresc
+    # Na stronie autora tylko grupa linku — bez cytowania.
+    assert "Kopiuj BibTeX" not in tresc
+    assert "data-zawsze-menu" not in tresc
     assert "Kowalski" in tresc.split("data-tytul=")[1].split(">")[0]

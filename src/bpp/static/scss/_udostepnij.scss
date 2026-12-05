@@ -53,6 +53,12 @@
       display: none;
     }
 
+    // Separator grup jak <hr> w podmenu paska (top_bar.scss).
+    .udostepnij__separator hr {
+      margin: 8px 0;
+      border-color: rgba(0, 0, 0, 0.08);
+    }
+
     li a {
       @include podmenu-pozycja;
       display: block;
@@ -74,8 +80,8 @@
     }
   }
 
-  // Zapasowe pole z adresem (brak dostępu do schowka) — do Ctrl+C.
-  &__adres {
+  // Zapasowe pole z tekstem (brak dostępu do schowka) — do Ctrl+C.
+  &__pole {
     width: calc(100% - 48px);
     margin: 4px 24px 8px;
 
@@ -125,9 +131,42 @@
   }
 }
 
-// Strona pracy: pasek akcji pod tytułem i autorami.
-.praca-mono__akcje {
-  margin-top: 0.75rem;
+// Strona pracy: na górze prawej kolumny, nad kartami (Linki zewnętrzne,
+// Identyfikatory…) — przycisk na całą szerokość kolumny, menu też.
+.praca-mono__udostepnij {
+  margin-bottom: 20px;  // jak .praca-mono__card
+}
+
+.udostepnij--szeroki {
+  display: block;
+
+  .udostepnij__przycisk.button {
+    display: block;
+    width: 100%;
+    padding-top: 0.85em;
+    padding-bottom: 0.85em;
+    font-size: 1rem;
+  }
+
+  .udostepnij__menu {
+    right: 0;
+    min-width: 0;
+  }
+}
+
+// Telefon/wąski ekran: kolumny stają jedna pod drugą i prawa kolumna
+// lądowałaby pod całą lewą. Prawa kolumna „znika” z układu (contents),
+// a „Udostępnij” wskakuje przed lewą kolumnę — tuż pod tytuł i autorów.
+// Próg jak w praca_detail.scss (kolumny w pionie).
+@media screen and (max-width: 768px) {
+  .praca-mono__column--right:has(> .praca-mono__udostepnij) {
+    display: contents;
+  }
+
+  .praca-mono__udostepnij {
+    order: -1;
+    width: 100%;
+  }
 }
 
 // Strona autora: przycisk w rzędzie z przyciskami redakcji. Od szerokości

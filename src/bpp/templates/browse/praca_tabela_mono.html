@@ -65,13 +65,6 @@
             </div>
         </div>
         {% endif %}
-
-        {# Adres do udostępnienia skrypt bierze z link rel=canonical (praca.html). #}
-        {% if links != "admin" %}
-            <div class="praca-mono__akcje">
-                {% include "browse/_przycisk_udostepnij.html" with tytul=praca.tytul_oryginalny only %}
-            </div>
-        {% endif %}
     </div>
 
     <!-- Main content in two columns -->
@@ -275,6 +268,16 @@
 
         <!-- Right Column - Identifiers and Metadata -->
         <div class="praca-mono__column--right">
+
+            {# „Udostępnij”: link do pracy (adres z link rel=canonical, praca.html) #}
+            {# oraz cytowanie — opis bibliograficzny i BibTeX z tego samego #}
+            {# endpointu, co „Eksport cytowania” niżej. #}
+            {% if links != "admin" %}
+                {% url "bpp:bibtex_view" rekord.content_type.model praca.pk as bibtex_url %}
+                <div class="praca-mono__udostepnij">
+                    {% include "browse/_przycisk_udostepnij.html" with tytul=praca.tytul_oryginalny opis=praca.opis_bibliograficzny_cache bibtex_url=bibtex_url klasa="udostepnij--szeroki" only %}
+                </div>
+            {% endif %}
 
             <!-- External Links Card - Redesigned -->
             {% dspace_repo_links praca as dspace_repo_links %}

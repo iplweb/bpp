@@ -1,46 +1,81 @@
 // @vitest-environment jsdom
 //
 // Przycisk „Udostępnij”: Web Share API (telefon) albo menu „Kopiuj link”
-// / „Wyślij mailem” (komputer), budowa adresu i linku mailto.
+// / „Wyślij mailem” (komputer), budowa adresu i linku mailto; na stronie
+// pracy dodatkowo grupa cytowania (opis bibliograficzny, BibTeX).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
     adresDoUdostepnienia,
     czyNatywneUdostepnianie,
     inicjujPrzycisk,
+    normalizujOpis,
     oczyscAdres,
+    pobierzBibtex,
     pokazKomunikat,
     zbudujMailto,
 } from "../../src/bpp/static/bpp/js/przycisk-udostepnij.js";
 
-function zbuduj({ tytul = "Praca o „kotach” & psach", adres } = {}) {
+function zbuduj({ tytul = "Praca o „kotach” & psach", adres, cytowanie = false } = {}) {
+    const atrybutyCytowania = cytowanie
+        ? 'data-zawsze-menu data-bibtex-url="/bpp/api/bibtex/wydawnictwo_ciagle/2/"'
+        : "";
+    const pozycjeCytowania = cytowanie
+        ? `<li role="separator"><hr/></li>
+           <li role="none"><a href="#" role="menuitem"
+                  data-akcja="kopiuj-opis">Kopiuj opis bibliograficzny</a></li>
+           <li role="none"><a href="#" role="menuitem"
+                  data-akcja="kopiuj-bibtex">Kopiuj BibTeX</a></li>`
+        : "";
     document.body.innerHTML = `
         <p id="obok">tekst obok</p>
         <div class="udostepnij" data-udostepnij data-tytul="${tytul}"
-             ${adres ? `data-adres="${adres}"` : ""}>
+             ${adres ? `data-adres="${adres}"` : ""} ${atrybutyCytowania}>
             <button type="button" class="udostepnij__przycisk"
                     aria-expanded="false">Udostępnij</button>
             <ul class="menu vertical udostepnij__menu" role="menu" hidden>
+                <li role="none" hidden><a href="#" role="menuitem"
+                       data-akcja="systemowe">Udostępnij…</a></li>
                 <li role="none"><a href="#" role="menuitem"
                        data-akcja="kopiuj">Kopiuj link</a></li>
                 <li role="none"><a href="mailto:" role="menuitem"
-                       data-akcja="mail">Wyślij mailem</a></li>
-                <li role="none"><input class="udostepnij__adres" readonly hidden/></li>
+                       data-akcja="mail">Wyślij link mailem</a></li>
+                ${pozycjeCytowania}
+                <li role="none"><textarea class="udostepnij__pole" readonly hidden></textarea></li>
             </ul>
         </div>`;
     const kontener = document.querySelector("[data-udostepnij]");
     // Tytuł z cudzysłowami ustawiamy wprost — atrybut w szablonie HTML-a
     // byłby uciekany przez Django.
     kontener.dataset.tytul = tytul;
+    if (cytowanie) {
+        kontener.dataset.opis = "  Kowalska A.\n  Koty &   psy.  2025. ";
+    }
     return {
         kontener,
         przycisk: kontener.querySelector(".udostepnij__przycisk"),
         menu: kontener.querySelector(".udostepnij__menu"),
+        systemowe: kontener.querySelector('[data-akcja="systemowe"]'),
         kopiuj: kontener.querySelector('[data-akcja="kopiuj"]'),
         mail: kontener.querySelector('[data-akcja="mail"]'),
-        pole: kontener.querySelector(".udostepnij__adres"),
+        opis: kontener.querySelector('[data-akcja="kopiuj-opis"]'),
+        bibtex: kontener.querySelector('[data-akcja="kopiuj-bibtex"]'),
+        pole: kontener.querySelector(".udostepnij__pole"),
     };
 }
+
+const BIBTEX = "@article{kowalska2025,\n  title = {Koty},\n}";
+
+function odpowiedzBibtex(status = 200, dane = { bibtex: BIBTEX }) {
+    return vi.fn().mockResolvedValue({
+        ok: status === 200,
+        status,
+        json: async () => dane,
+    });
+}
+
+const klikMysza = (el) =>
+    el.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
 
 const dymek = () => document.querySelector(".udostepnij-toast__dymek");
 
@@ -247,7 +282,7 @@ describe("inicjujPrzycisk", () => {
         el.przycisk.click();
         el.kopiuj.click();
         await vi.waitFor(() =>
-            expect(dymek()?.textContent).toBe("Skopiowano link do schowka"),
+            expect(dymek()?.textContent).toBe("Skopiowano link"),
         );
 
         expect(writeText).toHaveBeenCalledWith("https://bpp.example/r/");
@@ -261,7 +296,7 @@ describe("inicjujPrzycisk", () => {
         expect(dymek()).toBeNull();
     });
 
-    it("bez schowka zaznacza pole z adresem", async () => {
+    it("bez schowka zaznacza pole z tekstem", async () => {
         const el = zbuduj({ adres: "https://bpp.example/r/" });
         document.execCommand = vi.fn().mockReturnValue(false);
         inicjujPrzycisk(el.kontener, { nawigator: {} });
@@ -275,5 +310,128 @@ describe("inicjujPrzycisk", () => {
         expect(el.pole.value).toBe("https://bpp.example/r/");
         expect(document.activeElement).toBe(el.pole);
         expect(el.menu.hidden).toBe(false);
+    });
+});
+
+describe("normalizujOpis / pobierzBibtex", () => {
+    it("opis bibliograficzny to jeden wiersz bez nadmiarowych spacji", () => {
+        expect(normalizujOpis("  Kowalska A.\n  Koty &   psy. ")).toBe(
+            "Kowalska A. Koty & psy.",
+        );
+        expect(normalizujOpis(undefined)).toBe("");
+    });
+
+    it("BibTeX z endpointu JSON (pole bibtex)", async () => {
+        const pobierz = odpowiedzBibtex();
+        await expect(pobierzBibtex("/bpp/api/bibtex/x/1/", pobierz)).resolves.toBe(
+            BIBTEX,
+        );
+        expect(pobierz.mock.calls[0][0]).toBe("/bpp/api/bibtex/x/1/");
+    });
+
+    it("błąd HTTP endpointu BibTeX to wyjątek", async () => {
+        await expect(
+            pobierzBibtex("/x/", odpowiedzBibtex(404, { error: "brak" })),
+        ).rejects.toThrow("HTTP 404");
+    });
+});
+
+describe("strona pracy: grupa cytowania", () => {
+    beforeEach(() => {
+        Object.defineProperty(window, "isSecureContext", {
+            value: true,
+            configurable: true,
+        });
+    });
+    afterEach(() => vi.restoreAllMocks());
+
+    it("z Web Share API przycisk i tak otwiera menu, z pozycją „Udostępnij…”", async () => {
+        const el = zbuduj({ cytowanie: true, adres: "https://bpp.example/r/" });
+        const share = vi.fn().mockResolvedValue(undefined);
+        inicjujPrzycisk(el.kontener, {
+            nawigator: { share },
+            pobierz: odpowiedzBibtex(),
+        });
+
+        klikMysza(el.przycisk);
+        expect(el.menu.hidden).toBe(false);
+        expect(share).not.toHaveBeenCalled();
+        expect(el.systemowe.closest("li").hidden).toBe(false);
+
+        el.systemowe.click();
+        await vi.waitFor(() => expect(share).toHaveBeenCalled());
+        expect(share.mock.calls[0][0].url).toBe("https://bpp.example/r/");
+        expect(el.menu.hidden).toBe(true);
+    });
+
+    it("bez Web Share API pozycja „Udostępnij…” jest ukryta", () => {
+        const el = zbuduj({ cytowanie: true });
+        inicjujPrzycisk(el.kontener, { nawigator: {}, pobierz: odpowiedzBibtex() });
+        expect(el.systemowe.closest("li").hidden).toBe(true);
+    });
+
+    it("„Kopiuj opis bibliograficzny” kopiuje sam tekst opisu", async () => {
+        const el = zbuduj({ cytowanie: true });
+        const writeText = vi.fn().mockResolvedValue(undefined);
+        inicjujPrzycisk(el.kontener, {
+            nawigator: { clipboard: { writeText } },
+            pobierz: odpowiedzBibtex(),
+        });
+
+        klikMysza(el.przycisk);
+        el.opis.click();
+        await vi.waitFor(() =>
+            expect(dymek()?.textContent).toBe("Skopiowano opis bibliograficzny"),
+        );
+        expect(writeText).toHaveBeenCalledWith("Kowalska A. Koty & psy. 2025.");
+    });
+
+    it("„Kopiuj BibTeX” kopiuje BibTeX z endpointu (pobrany raz)", async () => {
+        const el = zbuduj({ cytowanie: true });
+        const writeText = vi.fn().mockResolvedValue(undefined);
+        const pobierz = odpowiedzBibtex();
+        inicjujPrzycisk(el.kontener, {
+            nawigator: { clipboard: { writeText } },
+            pobierz,
+        });
+
+        klikMysza(el.przycisk);
+        el.bibtex.click();
+        await vi.waitFor(() => expect(dymek()?.textContent).toBe("Skopiowano BibTeX"));
+        expect(writeText).toHaveBeenCalledWith(BIBTEX);
+
+        klikMysza(el.przycisk);
+        el.bibtex.click();
+        await vi.waitFor(() => expect(writeText).toHaveBeenCalledTimes(2));
+        // Pobranie przy otwarciu menu + cache: jedno zapytanie.
+        expect(pobierz).toHaveBeenCalledTimes(1);
+    });
+
+    it("błąd pobierania BibTeX daje komunikat zamiast kopiowania", async () => {
+        const el = zbuduj({ cytowanie: true });
+        const writeText = vi.fn().mockResolvedValue(undefined);
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        vi.spyOn(console, "debug").mockImplementation(() => {});
+        inicjujPrzycisk(el.kontener, {
+            nawigator: { clipboard: { writeText } },
+            pobierz: odpowiedzBibtex(500),
+        });
+
+        klikMysza(el.przycisk);
+        el.bibtex.click();
+        await vi.waitFor(() =>
+            expect(dymek()?.textContent).toBe("Nie udało się skopiować: BibTeX"),
+        );
+        expect(dymek().className).toContain("callout alert");
+        expect(writeText).not.toHaveBeenCalled();
+    });
+
+    it("strona autora (bez cytowania) z Web Share API od razu udostępnia", async () => {
+        const el = zbuduj();
+        const share = vi.fn().mockResolvedValue(undefined);
+        inicjujPrzycisk(el.kontener, { nawigator: { share } });
+        klikMysza(el.przycisk);
+        await vi.waitFor(() => expect(share).toHaveBeenCalled());
+        expect(el.menu.hidden).toBe(true);
     });
 });

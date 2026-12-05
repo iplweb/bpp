@@ -55,10 +55,10 @@ export function czyNatywneUdostepnianie(nawigator) {
 }
 
 // Zapasowo bez navigator.clipboard (np. serwer po http): pokazujemy pole
-// z adresem, zaznaczamy je i próbujemy execCommand("copy"). Zwraca, czy
-// kopiowanie się udało — jeśli nie, adres zostaje zaznaczony do Ctrl+C.
-function kopiujZapasowo(pole, adres) {
-    pole.value = adres;
+// z tekstem, zaznaczamy je i próbujemy execCommand("copy"). Zwraca, czy
+// kopiowanie się udało — jeśli nie, tekst zostaje zaznaczony do Ctrl+C.
+function kopiujZapasowo(pole, tekst) {
+    pole.value = tekst;
     pole.hidden = false;
     pole.focus({ preventScroll: true });
     pole.select();
@@ -70,6 +70,28 @@ function kopiujZapasowo(pole, adres) {
         console.warn("execCommand('copy') odrzucone", blad);
         return false;
     }
+}
+
+// Opis bibliograficzny jako jeden wiersz czystego tekstu.
+export function normalizujOpis(tekst) {
+    return (tekst || "").replace(/\s+/g, " ").trim();
+}
+
+// BibTeX z tego samego endpointu, co „Eksport cytowania” → „Pokaż BibTeX”
+// (/bpp/api/bibtex/<model>/<pk>/ → {"bibtex": "..."}).
+export async function pobierzBibtex(url, pobierz = globalThis.fetch) {
+    const odpowiedz = await pobierz(url, {
+        headers: { Accept: "application/json" },
+        credentials: "same-origin",
+    });
+    if (!odpowiedz.ok) {
+        throw new Error(`Nie udało się pobrać BibTeX (HTTP ${odpowiedz.status})`);
+    }
+    const dane = await odpowiedz.json();
+    if (!dane || typeof dane.bibtex !== "string") {
+        throw new Error("Odpowiedź bez pola bibtex");
+    }
+    return dane.bibtex;
 }
 
 // Komunikat „Skopiowano” jako dymek (toast) w wyglądzie komunikatów Django
@@ -105,16 +127,38 @@ export function pokazKomunikat(tekst, rodzaj = "success", dokument = document) {
 
 export function inicjujPrzycisk(kontener, opcje = {}) {
     const nawigator = opcje.nawigator || navigator;
+    const pobierz = opcje.pobierz || globalThis.fetch;
     const przycisk = kontener.querySelector(".udostepnij__przycisk");
     const menu = kontener.querySelector(".udostepnij__menu");
-    const pole = kontener.querySelector(".udostepnij__adres");
+    const pole = kontener.querySelector(".udostepnij__pole");
     const mail = kontener.querySelector('[data-akcja="mail"]');
-    const kopiuj = kontener.querySelector('[data-akcja="kopiuj"]');
+    const systemowe = kontener.querySelector('[data-akcja="systemowe"]');
     if (!przycisk || !menu) return;
 
-    const pozycje = () => Array.from(menu.querySelectorAll('[role="menuitem"]'));
+    // Strona pracy: przycisk zawsze otwiera menu (są w nim też opcje
+    // cytowania), a systemowe udostępnianie to jedna z pozycji.
+    const zawszeMenu = kontener.hasAttribute("data-zawsze-menu");
+    const natywne = czyNatywneUdostepnianie(nawigator);
+    if (systemowe) systemowe.closest("li").hidden = !natywne;
+
+    const pozycje = () =>
+        Array.from(menu.querySelectorAll('[role="menuitem"]')).filter(
+            (el) => !el.closest("[hidden]"),
+        );
     // Kontener na dymek od razu, żeby aria-live działało przy pierwszym użyciu.
     kontenerKomunikatow(document);
+
+    let bibtex = null; // Promise z treścią BibTeX (pobierana raz)
+    function bibtexRaz() {
+        if (!bibtex) {
+            bibtex = pobierzBibtex(kontener.dataset.bibtexUrl, pobierz);
+            // Błąd nie zostaje w pamięci — kolejna próba pobierze od nowa.
+            bibtex.catch(() => {
+                bibtex = null;
+            });
+        }
+        return bibtex;
+    }
 
     // Fokus na pierwszą pozycję tylko przy otwarciu z klawiatury (jak w
     // menu WAI-ARIA); po kliknięciu myszą menu wygląda jak podmenu paska —
@@ -154,44 +198,79 @@ export function inicjujPrzycisk(kontener, opcje = {}) {
         }
     }
 
-    przycisk.addEventListener("click", (zdarzenie) => {
-        if (czyNatywneUdostepnianie(nawigator)) {
-            udostepnijNatywnie();
-        } else if (menu.hidden) {
-            // detail === 0: „klik” wywołany Enterem/Spacją, nie myszą.
-            otworz(zdarzenie.detail === 0);
+    // Kopiuje tekst (albo Promise z tekstem) i mówi w dymku, CO skopiowano.
+    async function kopiujDoSchowka(tekstLubObietnica, coSkopiowano) {
+        let tekst;
+        try {
+            tekst = await tekstLubObietnica;
+        } catch (blad) {
+            console.error(blad);
+            pokazKomunikat(`Nie udało się skopiować: ${coSkopiowano}`, "alert");
+            return;
+        }
+        if (nawigator.clipboard && window.isSecureContext) {
+            try {
+                await nawigator.clipboard.writeText(tekst);
+                zamknij(true);
+                pokazKomunikat(`Skopiowano ${coSkopiowano}`);
+                return;
+            } catch (blad) {
+                console.warn("Schowek niedostępny, zaznaczam tekst", blad);
+            }
+        }
+        if (pole && kopiujZapasowo(pole, tekst)) {
+            zamknij(true);
+            pokazKomunikat(`Skopiowano ${coSkopiowano}`);
         } else {
+            pokazKomunikat("Tekst zaznaczony — skopiuj go (Ctrl+C)", "warning");
+        }
+    }
+
+    const akcje = {
+        kopiuj: () => kopiujDoSchowka(adresDoUdostepnienia(kontener), "link"),
+        "kopiuj-opis": () =>
+            kopiujDoSchowka(
+                normalizujOpis(kontener.dataset.opis),
+                "opis bibliograficzny",
+            ),
+        "kopiuj-bibtex": () => kopiujDoSchowka(bibtexRaz(), "BibTeX"),
+        systemowe: () => {
+            zamknij(false);
+            udostepnijNatywnie();
+        },
+    };
+
+    menu.addEventListener("click", (zdarzenie) => {
+        const pozycja = zdarzenie.target.closest("[data-akcja]");
+        if (!pozycja) return;
+        const akcja = akcje[pozycja.dataset.akcja];
+        if (akcja) {
+            zdarzenie.preventDefault();
+            akcja();
+        } else {
+            // „Wyślij mailem” — zwykły link mailto; menu nie jest już potrzebne.
             zamknij(false);
         }
     });
 
-    if (kopiuj) {
-        kopiuj.addEventListener("click", async (zdarzenie) => {
-            zdarzenie.preventDefault();
-            const adres = adresDoUdostepnienia(kontener);
-            if (nawigator.clipboard && window.isSecureContext) {
-                try {
-                    await nawigator.clipboard.writeText(adres);
-                    zamknij(true);
-                    pokazKomunikat("Skopiowano link do schowka");
-                    return;
-                } catch (blad) {
-                    console.warn("Schowek niedostępny, zaznaczam adres", blad);
-                }
+    przycisk.addEventListener("click", (zdarzenie) => {
+        if (natywne && !zawszeMenu) {
+            udostepnijNatywnie();
+        } else if (menu.hidden) {
+            // detail === 0: „klik” wywołany Enterem/Spacją, nie myszą.
+            otworz(zdarzenie.detail === 0);
+            // BibTeX pobieramy już przy otwarciu — przy kliknięciu w pozycję
+            // jest zwykle gotowy (krócej czeka się na dymek).
+            if (kontener.dataset.bibtexUrl) {
+                // Błąd pokażemy dopiero, gdy ktoś wybierze „Kopiuj BibTeX”.
+                bibtexRaz().catch((blad) =>
+                    console.debug("BibTeX: pobranie z wyprzedzeniem nieudane", blad),
+                );
             }
-            if (pole && kopiujZapasowo(pole, adres)) {
-                zamknij(true);
-                pokazKomunikat("Skopiowano link do schowka");
-            } else {
-                pokazKomunikat("Adres zaznaczony — skopiuj go (Ctrl+C)", "warning");
-            }
-        });
-    }
-
-    if (mail) {
-        // Po wyborze klienta poczty menu nie jest już potrzebne.
-        mail.addEventListener("click", () => zamknij(false));
-    }
+        } else {
+            zamknij(false);
+        }
+    });
 
     menu.addEventListener("keydown", (zdarzenie) => {
         const lista = pozycje();
@@ -227,7 +306,7 @@ export function inicjujPrzycisk(kontener, opcje = {}) {
             // Menu otwarte myszą — strzałka przenosi fokus do pozycji.
             const pierwsza = pozycje()[0];
             if (pierwsza) pierwsza.focus();
-        } else if (czyNatywneUdostepnianie(nawigator)) {
+        } else if (natywne && !zawszeMenu) {
             udostepnijNatywnie();
         } else {
             otworz();
