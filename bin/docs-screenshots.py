@@ -9671,11 +9671,16 @@ def konf_ustaw_kolor(page: Page, klucz: str, kolor: str) -> None:
     page.fill(f"{konf_pole(klucz)} input[type=text]", kolor)
 
 
-def konf_sekcja(page: Page, nazwa: str) -> str:
-    """Open one collapsible section of the left panel (closing the others)
-    and scroll it to the top of the panel; returns its selector."""
+def konf_krok(page: Page, krok: str, sekcja: str | None = None) -> str | None:
+    """Switch the wizard to one step; optionally open one collapsible
+    section of that step (by its title, or "historia"/"plik"/"favicon") and
+    scroll it to the top of the panel. Returns the section's selector."""
+    page.click(f"nav.kroki [data-krok='{krok}']")
+    if not sekcja:
+        page.evaluate("document.querySelector('.panel').scrollTop = 0")
+        return None
+    nazwa = sekcja if sekcja in ("historia", "plik", "favicon") else f"{krok}:{sekcja}"
     sel = f'details.sekcja[data-sekcja="{nazwa}"]'
-    page.click("#zwin-wszystkie")
     page.evaluate(
         """(sel) => { const s = document.querySelector(sel); s.open = true;
         const p = document.querySelector('.panel');
@@ -9685,6 +9690,37 @@ def konf_sekcja(page: Page, nazwa: str) -> str:
     )
     page.wait_for_timeout(300)
     return sel
+
+
+def konf_przewin(page: Page, klucz: str) -> None:
+    """Scroll the left panel so the field sits right under the sticky
+    action bar."""
+    page.evaluate(
+        """(sel) => { const e = document.querySelector(sel);
+        const p = document.querySelector('.panel');
+        p.scrollTop += e.getBoundingClientRect().top - p.getBoundingClientRect().top
+            - p.querySelector('.akcje').offsetHeight - 8; }""",
+        konf_pole(klucz),
+    )
+    page.wait_for_timeout(300)
+
+
+def konf_paleta(path: Path) -> None:
+    """Gradients make a full-screen PNG too big for the repo (pre-commit
+    limit 500 KB); a 256-colour palette with dithering looks the same."""
+    from PIL import Image
+
+    obraz = Image.open(path).convert("RGB")
+    obraz.quantize(
+        colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.FLOYDSTEINBERG
+    ).save(path, optimize=True)
+
+
+def konf_wybierz(page: Page, klucz: str, wartosc: str) -> None:
+    """Pick a radio option; a plain click lands on the sticky step bar."""
+    page.locator(f'{konf_pole(klucz)} input[value="{wartosc}"]').evaluate(
+        "e => e.click()"
+    )
 
 
 def konf_panel(
@@ -9763,33 +9799,40 @@ def konfigurator_wygladu(page: Page, base: str, out: Path) -> None:
     box = page_box(adm, ".form-row.theme_name")
     shot(adm, out / "03-uczelnia-motyw.png", box["y"] - 60, box["height"] + 200)
 
-    # 4. overview: actions, "Wczytaj motyw", sections, preview tabs
+    # 4. overview: actions, wizard steps, option search, ready-made themes
     konf_otworz(adm, base)
-    adm.click("#zwin-wszystkie")
-    konf_podglady_na_gore(adm)
+    konf_ramki(adm)
+    konf_krok(adm, "start")
     mark(
         adm,
         [
             {
                 "sel": ".akcje .przyciski",
                 "arrow": "right",
-                "label": "1. zapisz / przymierz / zastosuj",
+                "label": "1. zastosuj / zapisz / testuj",
                 "dx": 40,
-                "dy": 10,
+                "dy": 70,
             },
             {
-                "sel": ".gotowe",
+                "sel": "nav.kroki",
                 "arrow": "right",
-                "label": "2. gotowe i zapisane motywy",
+                "label": "2. kroki kreatora",
                 "dx": 40,
-                "dy": 30,
+                "dy": 70,
             },
             {
-                "sel": "#pola",
+                "sel": "#szukaj-opcji",
                 "arrow": "right",
-                "label": "3. sekcje ustawień",
+                "label": "3. szukaj opcji",
                 "dx": 40,
-                "dy": 0,
+                "dy": 70,
+            },
+            {
+                "sel": "#kafelki-motywow",
+                "arrow": "right",
+                "label": "4. gotowe motywy — kliknij, by wczytać",
+                "dx": 40,
+                "dy": -60,
             },
         ],
     )
@@ -9807,20 +9850,29 @@ def konfigurator_wygladu(page: Page, base: str, out: Path) -> None:
             {
                 "sel": ".zakladki[aria-label='Kto ogląda stronę']",
                 "arrow": "below",
-                "label": "gość / obsługa",
-                "dx": 200,
+                "label": "anonim / zalogowany",
+                "dx": 40,
                 "dy": 150,
             },
+            {
+                "sel": ".zakladki[aria-label='Ile stron w podglądzie']",
+                "arrow": "below",
+                "label": "ile stron naraz",
+                "dx": 120,
+                "dy": 60,
+            },
+            {"sel": ".zakladki[aria-label='Wersja kolorystyczna w podglądzie']"},
             {"sel": "#inspektor"},
-            {"sel": ".karta .wersje", "text": "Wersja ciemna"},
         ],
     )
     adm.screenshot(path=out / "05-podglady.png")
 
-    # 5. colours + readability check: too light main colour
-    konf_sekcja(adm, "Kolory")
+    # 5. colours + readability check: too light main colour; the preview is
+    # blurred under a red card that says what to fix
+    konf_krok(adm, "kolory")
     konf_ustaw_kolor(adm, "kolor_glowny", KONF_ZA_JASNY)
     adm.wait_for_selector("#blad-kolor_glowny button")
+    adm.wait_for_selector("#bledy-podgladu:not([hidden]) .popraw")
     adm.evaluate(
         "(sel) => document.querySelector(sel).scrollIntoView({block: 'center'})",
         konf_pole("kolor_glowny"),
@@ -9835,17 +9887,18 @@ def konfigurator_wygladu(page: Page, base: str, out: Path) -> None:
                 "dx": 20,
                 "dy": -60,
             },
+            {"sel": "#bledy-podgladu"},
         ],
     )
-    konf_panel(adm, out / "06-czytelnosc.png")
+    adm.screenshot(path=out / "06-czytelnosc.png")
     adm.click("#blad-kolor_glowny button")
     konf_czekaj(adm)
 
-    # 6. example: navy menu bar, main colour, Lato, automatic mode
+    # 6. example: navy menu bar, main colour, Montserrat, automatic mode
     konf_ustaw_kolor(adm, "kolor_naglowka", KONF_PASEK)
     konf_ustaw_kolor(adm, "kolor_glowny", KONF_GLOWNY)
     konf_czekaj(adm)
-    konf_sekcja(adm, "Kolory")
+    konf_krok(adm, "kolory")
     mark(
         adm,
         [
@@ -9867,9 +9920,10 @@ def konfigurator_wygladu(page: Page, base: str, out: Path) -> None:
     )
     konf_panel(adm, out / "07-kolory.png")
 
-    konf_sekcja(adm, "Tekst")
+    konf_krok(adm, "czcionki", "Nagłówki i źródło czcionek")
     adm.select_option(konf_pole("czcionka") + " select", KONF_CZCIONKA)
     konf_czekaj(adm)
+    konf_przewin(adm, "czcionka")
     mark(
         adm,
         [
@@ -9886,8 +9940,7 @@ def konfigurator_wygladu(page: Page, base: str, out: Path) -> None:
     konf_panel(adm, out / "08-czcionka.png")
 
     # 7. inspector: click the menu bar in the first preview
-    konf_sekcja(adm, "Kolory")
-    adm.click("#zwin-wszystkie")
+    konf_krok(adm, "start")
     adm.click("#inspektor")
     ramka = adm.frame_locator("#siatka iframe").first
     # a synthetic click on the bar itself: a real mouse click would hover a
@@ -9902,15 +9955,51 @@ def konfigurator_wygladu(page: Page, base: str, out: Path) -> None:
             {"sel": ".pole.inspektor"},
             {
                 "sel": "#status",
-                "arrow": "right",
+                "arrow": "below",
                 "label": "co ustawia kliknięty element",
-                "dx": 30,
+                "dx": -120,
                 "dy": 60,
             },
         ],
     )
     adm.screenshot(path=out / "09-inspektor.png")
     adm.click("#inspektor")
+
+    # 7a. homepage tiles: gradient, light under the cursor, glow
+    konf_krok(adm, "ksztalt", "Kafle na stronie głównej")
+    # a different style first, so the preview rebuilds even when the tiles
+    # already had these options (rerun on the same demo database)
+    konf_wybierz(adm, "kafle_styl", "wypelnione")
+    konf_czekaj(adm)
+    konf_wybierz(adm, "kafle_styl", "gradient")
+    konf_wybierz(adm, "kafle_efekt", "swiatlo")
+    konf_wybierz(adm, "kafle_cien", "blask")
+    konf_czekaj(adm)
+    konf_ramki(adm)
+    # the tiles sit below the fold of the home page preview; the mouse over
+    # a tile shows the light under the cursor
+    kafel = adm.frame_locator("#siatka iframe").first.locator(".browse-tile").nth(1)
+    kafel.evaluate("e => e.scrollIntoView({block: 'center'})")
+    adm.wait_for_timeout(500)
+    box = kafel.bounding_box()
+    adm.mouse.move(box["x"] + box["width"] * 0.3, box["y"] + box["height"] * 0.3)
+    adm.wait_for_timeout(800)
+    konf_przewin(adm, "kafle_efekt")
+    mark(
+        adm,
+        [
+            {"sel": konf_pole("kafle_efekt") + " .wybor"},
+            {
+                "sel": konf_pole("kafle_cien") + " .wybor",
+                "arrow": "right",
+                "label": "blask wokół kafli",
+                "dx": 60,
+                "dy": -90,
+            },
+        ],
+    )
+    adm.screenshot(path=out / "15-kafle.png")
+    konf_paleta(out / "15-kafle.png")
 
     # 8. phone previews
     adm.click("[data-zakladka='telefon']")
@@ -9967,7 +10056,7 @@ def konfigurator_wygladu(page: Page, base: str, out: Path) -> None:
         "document.getElementById('status').textContent.startsWith('Zastosowano')",
         timeout=120000,
     )
-    adm.evaluate("document.querySelector('.panel').scrollTop = 0")
+    konf_krok(adm, "start")
     mark(
         adm,
         [
@@ -10000,7 +10089,7 @@ def konfigurator_wygladu(page: Page, base: str, out: Path) -> None:
     strona.context.close()
 
     # second apply (a different main colour), then the history
-    konf_sekcja(adm, "Kolory")
+    konf_krok(adm, "kolory")
     konf_ustaw_kolor(adm, "kolor_glowny", "#1d5f8a")
     konf_czekaj(adm)
     adm.click("#zastosuj")
@@ -10010,7 +10099,7 @@ def konfigurator_wygladu(page: Page, base: str, out: Path) -> None:
     )
     # reopen: the list and "Wróć do motywu sprzed konfiguratora" as on arrival
     konf_otworz(adm, base)
-    konf_sekcja(adm, "historia")
+    konf_krok(adm, "start", "historia")
     mark(
         adm,
         [

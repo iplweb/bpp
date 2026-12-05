@@ -187,6 +187,34 @@ def test_strona_dolacza_motyw_wlasny(client, uczelnia):
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize(
+    "userway,oczekiwane", [(None, True), (True, True), (False, False)]
+)
+def test_motyw_wlasny_wylacza_userway(client, uczelnia, userway, oczekiwane):
+    konfig = dict(KONFIG)
+    if userway is not None:
+        konfig["userway"] = userway
+    baker.make(MotywWlasny, uczelnia=uczelnia, konfig=konfig, css=CSS)
+    uczelnia.theme_name = MOTYW_WLASNY
+    uczelnia.save()
+
+    assert client.get("/").context["USERWAY_WLACZONY"] is oczekiwane
+
+
+@pytest.mark.django_db
+def test_userway_wylaczony_zostaje_w_podgladzie(superuser_client, uczelnia):
+    # W podglądzie konfiguratora przełącznik działa na żywo przez CSS motywu,
+    # więc skrypt UserWay zostaje na stronie.
+    konfig = dict(KONFIG, userway=False)
+    baker.make(MotywWlasny, uczelnia=uczelnia, konfig=konfig, css=CSS)
+    uczelnia.theme_name = MOTYW_WLASNY
+    uczelnia.save()
+
+    res = superuser_client.get("/?podglad_motywu=1")
+    assert res.context["USERWAY_WLACZONY"] is True
+
+
+@pytest.mark.django_db
 def test_motyw_wlasny_bez_zapisu_wraca_do_domyslnego(client, uczelnia, settings):
     uczelnia.theme_name = MOTYW_WLASNY
     uczelnia.save()
@@ -206,6 +234,20 @@ def test_podglad_motywu_tylko_dla_obslugi(staff_client, uczelnia):
     html = staff_client.get("/?podglad_motywu=1").content.decode()
     assert 'id="bpp-motyw-podglad"' in html
     assert not RE_MOTYW_STATYCZNY.search(html)
+
+
+@pytest.mark.django_db
+def test_podglad_bez_userway(staff_client, uczelnia):
+    """Ramki podglądu poza pierwszą (``bez_userway``) nie wczytują widgetu
+    UserWay; parametr działa tylko w podglądzie motywu."""
+    res = staff_client.get("/?podglad_motywu=1&bez_userway=1")
+    assert res.context["PODGLAD_BEZ_USERWAY"] is True
+
+    res = staff_client.get("/?podglad_motywu=1")
+    assert res.context["PODGLAD_BEZ_USERWAY"] is False
+
+    res = Client().get("/?bez_userway=1")
+    assert res.context["PODGLAD_BEZ_USERWAY"] is False
 
 
 # --- admin uczelni ----------------------------------------------------------------
@@ -909,6 +951,18 @@ def test_konfigurator_pokazuje_zapisane_motywy(staff_client, uczelnia):
 
 
 @pytest.mark.django_db
+def test_konfigurator_ma_miniatury_gotowych_motywow(staff_client, uczelnia):
+    res = staff_client.get(reverse("bpp:konfigurator_wygladu"))
+    miniatury = res.context["stan_serwera"]["miniatury_motywow"]
+    # Klucze z GOTOWE w motyw-konfig.js — pliki z bin/zrzuty-motywow.py.
+    # Z hashem w nazwie, gdy statyki idą przez manifest (nocny.<hash>.webp).
+    assert re.search(
+        r"/bpp/images/motywy/nocny(\.[0-9a-f]+)?\.webp$", miniatury["nocny"]
+    )
+    assert "domyslny" in miniatury
+
+
+@pytest.mark.django_db
 def test_podglad_jako_gosc_ukrywa_przyciski_obslugi(superuser_client, uczelnia):
     from bpp.models import Autor
 
@@ -921,6 +975,17 @@ def test_podglad_jako_gosc_ukrywa_przyciski_obslugi(superuser_client, uczelnia):
     assert "Otwórz do edycji" not in tresc
     # Nadal tryb podglądu (miejsce na motyw z konfiguratora).
     assert 'id="bpp-motyw-podglad"' in tresc
+
+
+@pytest.mark.django_db
+def test_podglad_jako_gosc_strona_demo_dziala(superuser_client, uczelnia):
+    # Strona demo jest tylko dla obsługi — w trybie „Anonim” nie może
+    # przekierować na logowanie (podgląd wisiałby na „Buduję podgląd…”).
+    res = superuser_client.get(
+        reverse("bpp:konfigurator_wygladu_demo") + "?podglad_motywu=1&podglad_jako=gosc"
+    )
+    assert res.status_code == 200
+    assert 'id="bpp-motyw-podglad"' in res.content.decode()
 
 
 @pytest.mark.django_db

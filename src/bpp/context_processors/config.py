@@ -69,6 +69,13 @@ def bpp_configuration(request):
         and moze_konfigurowac_wyglad(user)
     ) or bool(getattr(request, "podglad_motywu", False))
 
+    # Przycisk UserWay: zastosowany motyw z konfiguratora może go wyłączyć.
+    # W podglądzie i przymiarce skrypt zostaje — przycisk chowa CSS motywu,
+    # więc przełącznik działa na żywo.
+    userway_wlaczony = True
+    if theme == MOTYW_WLASNY and uczelnia and not podglad_motywu:
+        userway_wlaczony = MotywWlasny.userway_dla(uczelnia.pk)
+
     # Przymiarka (tylko ta sesja obsługi) wygrywa z motywem uczelni.
     przymiarka = przymiarka_aktywna(request) if request is not None else None
     if przymiarka:
@@ -80,6 +87,10 @@ def bpp_configuration(request):
         ),
         "TRYB_KOLOROW_DOMYSLNY": tryb_kolorow_domyslny(theme, uczelnia),
         "PODGLAD_MOTYWU": podglad_motywu,
+        # Ramki podglądu konfiguratora poza pierwszą — bez widgetu UserWay
+        # (zewnętrzny skrypt w każdej ramce to dużo danych i pracy przeglądarki).
+        "PODGLAD_BEZ_USERWAY": podglad_motywu and "bez_userway" in request.GET,
+        "USERWAY_WLACZONY": userway_wlaczony or bool(przymiarka),
         # Link „Konfigurator wyglądu” w menu „redagowanie” (top_bar.html).
         "MOZE_KONFIGUROWAC_WYGLAD": SimpleLazyObject(
             lambda: moze_konfigurowac_wyglad(user)

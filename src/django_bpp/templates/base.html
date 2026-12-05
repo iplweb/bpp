@@ -304,7 +304,7 @@
         {% endif %}
     {% endif %}
 
-    {% if not TESTING %}
+    {% if not TESTING and not PODGLAD_BEZ_USERWAY and USERWAY_WLACZONY %}
         <!-- Widget dostępności UserWay (WCAG) -->
         <script>
             (function(d){
