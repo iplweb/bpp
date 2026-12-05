@@ -6,13 +6,14 @@ Generator syntetycznych danych demo z wymiennymi motywami.
 
 ```bash
 uv run python src/manage.py create_demo_data \
-    --motyw wiedzmin \
+    --motyw trylogia \
     --autorow 200 --ile-ciaglych 1000 --ile-zwartych 500 \
     --yes-i-am-sure --confirm-db <NAZWA_BAZY>
 ```
 
 Z przeglądarki: kreator pierwszego uruchomienia (pusta baza) pyta
-„Utworzyć dane demo?” i generuje je w tle w tej samej skali — patrz
+„Utworzyć dane demo?” i generuje je w tle w tej samej skali (bez metryk
+ewaluacyjnych — polecenie konsolowe je liczy) — patrz
 [Pierwsze uruchomienie](../administrator/pierwsze-uruchomienie.md)
 i `src/bpp_setup_wizard/README.md`. Nowy motyw dopisz też do
 `OPISY_MOTYWOW` w `src/bpp_setup_wizard/dane_demo.py` (pilnuje tego test),
@@ -22,18 +23,33 @@ w tym samym pliku, żeby pasek kreatora nie stał w miejscu.
 ## Motywy (`--motyw`)
 
 - `realistyczny` (domyślny) — polskie dane akademickie
-- `lem` — Stanisław Lem
-- `wiedzmin` — Wiedźmin
-- `harry-potter` — Harry Potter
-- `disney` — Disney
 - `mitologia` — mitologia grecka, rzymska, słowiańska i nordycka
 - `trylogia` — Trylogia Sienkiewicza
+- `lalka` — „Lalka” Bolesława Prusa
+- `pan-tadeusz` — „Pan Tadeusz” Adama Mickiewicza
+- `fredro` — komedie Aleksandra Fredry
+- `legendy` — legendy polskie
+- `andersen` — baśnie Hansa Christiana Andersena
+- `dostojewski` — powieści Fiodora Dostojewskiego
+- `guliwer` — „Podróże Guliwera” Jonathana Swifta (Wielka Akademia w Lagado)
+- `verne` — powieści Juliusza Verne'a
+- `alicja` — „Alicja w Krainie Czarów” i „Po drugiej stronie lustra”
+  Lewisa Carrolla
 - `miks` — wszystkie motywy fabularne naraz (bez `realistyczny`):
   największa różnorodność imion, nazwisk i tytułów
 
+BPP jest produktem komercyjnym, więc motyw fabularny może powstać **tylko
+z treści należących do domeny publicznej** — pilnuje tego test rejestru
+(`test_tylko_domena_publiczna`). Z dzieł obcych bierzemy imiona, miejsca
+i powszechnie znane tytuły; zdań ani neologizmów ze współczesnych przekładów
+nie kopiujemy, elementów adaptacji filmowych nie używamy.
+
+Motyw może mieć listę `imiona_zenskie` — przy tych imionach generator
+odmienia nazwiska przymiotnikowe („Łęcki” → „Izabela Łęcka”).
+
 Motyw może mieć „autorów obowiązkowych” (`autorzy_obowiazkowi`), tworzonych
-zawsze jako pierwsi i nigdy nie losowanych drugi raz. `wiedzmin` (i `miks`)
-ma ich kilku — Yennefer Merigold, Regis z Cintry, Cahir z Aretuzy itd. —
+zawsze jako pierwsi i nigdy nie losowanych drugi raz. `trylogia` (i `miks`)
+ma ich kilku — Aleksandra Billewicz, Andrzej Kmicic, Roch Kowalski itd. —
 bo skrypty zrzutów ekranu (`bin/docs-demo-*.py`) szukają ich po nazwisku.
 
 ## Wybrane flagi
@@ -54,7 +70,7 @@ nie miałyby żadnego śladu na stronie „Historia" w adminie. Dlatego na konie
 generowania każdy utworzony rekord z własną stroną w adminie dostaje wpis
 historii (`LogEntry`, akcja „dodano") o treści:
 
-> Utworzono poleceniem create_demo_data (dane demonstracyjne, motyw=…, seed=…)
+> Utworzono poleceniem create_demo_data (dane demonstracyjne, motyw: …, seed=…)
 
 Dotyczy to: uczelni (tylko gdy stworzył ją generator), jednostek i wydziałów,
 autorów, powiązań autor–dyscyplina, źródeł, wydawców, wydawnictw ciągłych
@@ -157,6 +173,12 @@ więc dla danego `--seed` rdzeń danych jest taki sam jak bez dodatków.
   zakłada kreator (kreator pomija ten krok, gdy w bazie jest już
   jakiekolwiek konto).
 
+Kolejność ma znaczenie dla czasu: dodatki, które zmieniają prace (także
+lustro PBN), idą **przed** przeliczeniem punktów i slotów. Punkty każdej
+pracy generator liczy raz i kasuje przy tym jej znacznik denorm
+`cached_punkty_dyscyplin`; zmiana dowolnej kolumny pracy po tym etapie
+ustawia znacznik ponownie i `denorm_flush` liczy tę pracę jeszcze raz.
+
 Na skali bpp-wsl (200 autorów, 1000 + 500 prac) dodatki wydłużają
 generowanie o kilka sekund.
 
@@ -169,7 +191,7 @@ z POLON" i „ewaluacja → liczba N" na bazie demo.
 Przy tworzeniu danych (plik powstaje na samym końcu):
 
 ```bash
-uv run python src/manage.py create_demo_data --motyw wiedzmin --seed 42 \
+uv run python src/manage.py create_demo_data --motyw trylogia --seed 42 \
     --polon-plik /tmp/ \
     --yes-i-am-sure --confirm-db <NAZWA_BAZY>
 ```
@@ -200,7 +222,7 @@ Zawartość pliku:
   (importer nie rozstrzygnie imienników); brakujący ORCID dostaje fałszywy,
   poprawny numer (wyłączenie w `generuj_plik_polon_demo`: `--bez-orcid`);
 - cztery celowo błędne wiersze: zatrudnienie w innej uczelni (pominięty),
-  osoba spoza BPP, dyscyplina spoza słownika („eliksirologia stosowana") i
+  osoba spoza BPP, dyscyplina spoza słownika („szermierka stosowana") i
   osoba w N bez wymiaru etatu. Wyłączenie: `--bez-blednych-wierszy`
   (w `create_demo_data`: `--polon-bez-blednych-wierszy`).
 

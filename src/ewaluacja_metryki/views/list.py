@@ -147,6 +147,7 @@ class MetrykiListView(EwaluacjaRequiredMixin, ListView):
             .get_queryset()
             .select_related(
                 "autor",
+                "autor__aktualna_funkcja",
                 "dyscyplina_naukowa",
                 "jednostka",
                 "jednostka__wydzial",

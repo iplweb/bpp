@@ -1,6 +1,6 @@
 """Demo state for docs/administrator/panel-administracyjny.md (the admin dashboard).
 
-Run on the Witcher demo DB (docs/deweloper/zrzuty-ekranu.md):
+Run on the Trylogia demo DB (docs/deweloper/zrzuty-ekranu.md):
 
     uv run python src/manage.py shell < bin/docs-demo-panel-administracyjny.py
 
@@ -8,10 +8,10 @@ The dashboard ("Panel Sterowania", /admin/) draws its charts from data that a
 freshly restored demo DB does not have, so every chart would be empty or flat.
 This script, using demo users only:
 
-- creates the superuser ``regis`` and the editor ``vesemir``,
+- creates the superuser ``zagloba`` and the editor ``skrzetuski``,
 - replaces the login history (easyaudit ``LoginEvent``) with realistic
   weekday logins of the demo accounts over the last six weeks,
-- writes menu clicks (``MenuClick``) for ``regis`` and ``vesemir``, so the
+- writes menu clicks (``MenuClick``) for ``zagloba`` and ``skrzetuski``, so the
   "Najczęściej używane" box has icons,
 - writes admin edit history (``LogEntry``) over the last six months, weighted
   towards Monday-Thursday ("Edycje w dni tygodnia", "Aktywność w dniach
@@ -40,8 +40,8 @@ from password_policies.models import PasswordHistory
 from admin_dashboard.models import MenuClick
 from bpp.models import Autor, BppUser, Wydawnictwo_Ciagle, Wydawnictwo_Zwarte
 
-DEMO_USER_REDAKTOR = "vesemir"  # demo editor: is_staff + "wprowadzanie danych"
-DEMO_USER_ADMIN = "regis"  # demo superuser for administrator pages
+DEMO_USER_REDAKTOR = "skrzetuski"  # demo editor: is_staff + "wprowadzanie danych"
+DEMO_USER_ADMIN = "zagloba"  # demo superuser for administrator pages
 
 rnd = random.Random(42)
 teraz = timezone.now()
@@ -68,11 +68,11 @@ def konto(username, first_name, last_name, grupy=(), staff=False, superuser=Fals
     return u
 
 
-regis = konto(DEMO_USER_ADMIN, "Emiel", "Regis", superuser=True)
-vesemir = konto(
+zagloba = konto(DEMO_USER_ADMIN, "Onufry", "Zagłoba", superuser=True)
+skrzetuski = konto(
     DEMO_USER_REDAKTOR,
-    "Vesemir",
-    "z Kaer Morhen",
+    "Jan",
+    "Skrzetuski",
     grupy=["wprowadzanie danych"],
     staff=True,
 )
@@ -99,16 +99,16 @@ LoginEvent.objects.all().delete()
 konta = {
     u.username: u
     for u in BppUser.objects.filter(
-        username__in=["regis", "vesemir", "yennefer", "filippa", "jaskier"]
+        username__in=["zagloba", "skrzetuski", "olenka", "krystyna", "rzedzian"]
     )
 }
 # how likely each account logs in on a given weekday
 czestosc = {
-    "vesemir": 0.9,
-    "regis": 0.6,
-    "filippa": 0.35,
-    "yennefer": 0.2,
-    "jaskier": 0.1,
+    "skrzetuski": 0.9,
+    "zagloba": 0.6,
+    "krystyna": 0.35,
+    "olenka": 0.2,
+    "rzedzian": 0.1,
 }
 logowania = []
 for dzien in dni_robocze(42):
@@ -133,7 +133,7 @@ for ev, kiedy in zip(logowania, daty, strict=True):
 # --- menu clicks ------------------------------------------------------------
 # (label as shown in the editing-module menu, URL, how often)
 KLIKI = {
-    "regis": [
+    "zagloba": [
         ("Wydawnictwa ciągłe", "/admin/bpp/wydawnictwo_ciagle/", 64),
         ("Autorzy", "/admin/bpp/autor/", 41),
         ("Wydawnictwa zwarte", "/admin/bpp/wydawnictwo_zwarte/", 33),
@@ -145,14 +145,14 @@ KLIKI = {
         ("Grupy", "/admin/auth/group/", 7),
         ("Charaktery formalne", "/admin/bpp/charakter_formalny/", 5),
     ],
-    "vesemir": [
+    "skrzetuski": [
         ("Wydawnictwa ciągłe", "/admin/bpp/wydawnictwo_ciagle/", 120),
         ("Autorzy", "/admin/bpp/autor/", 75),
         ("Wydawnictwa zwarte", "/admin/bpp/wydawnictwo_zwarte/", 52),
         ("Źródła", "/admin/bpp/zrodlo/", 30),
     ],
 }
-MenuClick.objects.filter(user__in=[regis, vesemir]).delete()
+MenuClick.objects.filter(user__in=[zagloba, skrzetuski]).delete()
 for nazwa, pozycje in KLIKI.items():
     u = konta[nazwa]
     for label, url, ile in pozycje:
@@ -161,13 +161,21 @@ for nazwa, pozycje in KLIKI.items():
         )
     # clicked_at is auto_now_add: spread the clicks over the last six weeks
     dni = dni_robocze(42)
-    for pk in MenuClick.objects.filter(user=u).values_list("pk", flat=True):
+    for pk in (
+        MenuClick.objects.filter(user=u).order_by("pk").values_list("pk", flat=True)
+    ):
         MenuClick.objects.filter(pk=pk).update(
             clicked_at=chwila_w_dniu(rnd.choice(dni))
         )
 
 # --- edit history (django.contrib.admin LogEntry) ---------------------------
-LogEntry.objects.filter(user__in=[regis, vesemir]).delete()
+LogEntry.objects.filter(user__in=[zagloba, skrzetuski]).delete()
+# Wpisy „Utworzono poleceniem create_demo_data” mają datę wygenerowania bazy —
+# jeden słupek z ponad tysiącem edycji przykryłby resztę wykresów. Cofamy je
+# poza zakres wykresów (ostatnie pół roku) i listy „Ostatnio edytowane”.
+LogEntry.objects.filter(change_message__contains="create_demo_data").update(
+    action_time=timezone.now() - timedelta(days=400)
+)
 ct_ciagle = ContentType.objects.get_for_model(Wydawnictwo_Ciagle)
 ct_zwarte = ContentType.objects.get_for_model(Wydawnictwo_Zwarte)
 ct_autor = ContentType.objects.get_for_model(Autor)
@@ -180,7 +188,7 @@ wpisy = []
 for dzien in dni_robocze(182):
     ile = rnd.randint(0, 6) if rnd.random() < waga_dnia[dzien.weekday()] else 0
     for _ in range(ile):
-        u = vesemir if rnd.random() < 0.75 else regis
+        u = skrzetuski if rnd.random() < 0.75 else zagloba
         los = rnd.random()
         if los < 0.6:
             obj, ct = rnd.choice(ciagle), ct_ciagle
@@ -203,14 +211,14 @@ LogEntry.objects.bulk_create(wpisy)
 
 # --- publication creation dates and impact factor ---------------------------
 for model in (Wydawnictwo_Ciagle, Wydawnictwo_Zwarte):
-    for pk, rok in model.objects.values_list("pk", "rok"):
+    for pk, rok in model.objects.order_by("pk").values_list("pk", "rok"):
         start = timezone.make_aware(datetime(rok, 1, 15, 9), tz)
         koniec = min(timezone.make_aware(datetime(rok + 1, 6, 30, 15), tz), teraz)
         sek = int((koniec - start).total_seconds())
         model.objects.filter(pk=pk).update(
             utworzono=start + timedelta(seconds=rnd.randint(0, max(sek, 0)))
         )
-for pk in Wydawnictwo_Ciagle.objects.values_list("pk", flat=True):
+for pk in Wydawnictwo_Ciagle.objects.order_by("pk").values_list("pk", flat=True):
     if rnd.random() < 0.45:
         Wydawnictwo_Ciagle.objects.filter(pk=pk).update(
             impact_factor=Decimal(rnd.randint(300, 6500)) / 1000
@@ -220,6 +228,6 @@ cache.clear()  # chart views are cached for 24 h
 
 print(
     f"panel-administracyjny: {len(logowania)} logins, "
-    f"{MenuClick.objects.filter(user__in=[regis, vesemir]).count()} menu clicks, "
+    f"{MenuClick.objects.filter(user__in=[zagloba, skrzetuski]).count()} menu clicks, "
     f"{len(wpisy)} edit-log entries"
 )

@@ -144,6 +144,10 @@
                 <h1 id="grp-admin-title">{% if grappelli_admin_title %}{{ grappelli_admin_title }}{% else %}
                     {% get_admin_title %}{% endif %}</h1>
                 {% if user.is_authenticated and user.is_staff %}
+                    {# Cel: ogólne "logout", nie "admin:logout" — to ono kończy też sesję SSO. #}
+                    <form id="logout-form" action="{% url "logout" %}" method="post" hidden>
+                        {% csrf_token %}
+                    </form>
                     <ul id="grp-user-tools">
                         <!-- Userlinks -->
                         {% block userlinks %}
@@ -160,9 +164,8 @@
                                     {% trans 'Change password' %}</a></li>
                                     {% endif %}
                                     <!-- Logout -->
-                                    {% url 'admin:logout' as logout_url %}
-                                    <li><a href="{% if logout_url %}{{ logout_url }}{% else %}{{ root_path }}logout/{% endif %}">
-                                    {% trans 'Log out' %}</a></li>
+                                    {# POST przez #logout-form, patrz bpp/js/admin-wylogowanie.js #}
+                                    <li><a href="#wyloguj">{% trans 'Log out' %}</a></li>
                                 </ul>
                             </li>
                             <!-- JS tests -->

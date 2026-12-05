@@ -19,6 +19,7 @@
 {% endblock %}
 
 {% block content %}
+{% include "browse/_podglad_profilu.html" %}
 <div class="author-header">
     <div class="grid-x grid-margin-x align-middle">
         <div class="cell small-12 medium-auto">
@@ -60,7 +61,7 @@
 {% endif %}
 
 <div class="autor-page__quick-actions">
-    <form method="post"
+    <form method="post" data-bez-blokady
           action="{% url "bpp:browse_build_search" %}"
           class="autor-page__quick-actions-form">
         {# Brak {% csrf_token %} celowo — BuildSearch jest @csrf_exempt. #}

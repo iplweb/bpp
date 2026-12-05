@@ -35,6 +35,13 @@ def obserwuj_postep(callback: ObserwatorPostepu):
         _obserwator.reset(token)
 
 
+def zglos_postep(desc: str, n: int, total: int | None) -> None:
+    """Krok pracy, która nie ma własnego paska (nie jest pętlą generatora)."""
+    callback = _obserwator.get()
+    if callback is not None:
+        callback(desc, n, total)
+
+
 def make_progress(
     iterable: Iterable[T],
     *,

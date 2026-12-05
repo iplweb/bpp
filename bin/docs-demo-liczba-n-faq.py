@@ -1,6 +1,6 @@
 """Demo state for the screenshots of docs/redaktor/liczba-n-faq.md.
 
-Run on the Witcher demo DB (docs/deweloper/zrzuty-ekranu.md):
+Run on the Trylogia demo DB (docs/deweloper/zrzuty-ekranu.md):
 
     uv run python src/manage.py shell < bin/docs-demo-liczba-n-faq.py
 
@@ -23,7 +23,7 @@ w bpp.demo_data.zrzuty, wspólna ze scenariuszem ``liczba-n-faq``. Skrypt wypisu
 - one author who left: current unit moved to a unit that does not
   "skupia pracowników".
 
-It also creates the editor account ``vesemir`` (is_staff + "wprowadzanie
+It also creates the editor account ``skrzetuski`` (is_staff + "wprowadzanie
 danych") and computes the N number. Meant for a disposable demo DB.
 """
 
@@ -123,8 +123,10 @@ Autor.objects.filter(pk=ODESZLA).update(aktualna_jednostka=emeryci)
 
 # editor account
 u, _ = BppUser.objects.get_or_create(
-    username="vesemir",
-    defaults=dict(email="vesemir@example.com", first_name="Vesemir"),
+    username="skrzetuski",
+    defaults=dict(
+        email="skrzetuski@example.com", first_name="Jan", last_name="Skrzetuski"
+    ),
 )
 u.is_staff = True
 u.set_password(u.username)  # demo DB only; password == login

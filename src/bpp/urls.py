@@ -65,7 +65,6 @@ from bpp.views.autocomplete import (
     Zewnetrzna_Baza_DanychAutocomplete,
     ZgloszenieJednostkaAutocomplete,
     ZrodloAutocomplete,
-    ZrodloAutocompleteNoCreate,
 )
 from bpp.views.autocomplete.pbn_api import (
     JournalAutocomplete,
@@ -118,7 +117,12 @@ from bpp.views.konfigurator_wygladu import (
 )
 from bpp.views.microsoft_auth_redirect import MicrosoftAuthRedirectView
 from bpp.views.oai import OAIView
-from bpp.views.profil_edycja import ProfilBiogramPodgladView, ProfilEdycjaView
+from bpp.views.oryginal_zdjecia import oryginal_zdjecia_autora
+from bpp.views.profil_edycja import (
+    ProfilBiogramPodgladView,
+    ProfilEdycjaView,
+    ProfilPodgladView,
+)
 from bpp.views.profil_wybrane_publikacje import (
     ProfilWybranePublikacjeAkcjaView,
     ProfilWybranePublikacjeAutocompleteView,
@@ -183,6 +187,16 @@ urlpatterns = [
         "profil/edycja/",
         ProfilEdycjaView.as_view(),
         name="profil-edycja",
+    ),
+    path(
+        "autor/<int:pk>/zdjecie-oryginal/",
+        oryginal_zdjecia_autora,
+        name="oryginal-zdjecia-autora",
+    ),
+    path(
+        "profil/podglad/",
+        ProfilPodgladView.as_view(),
+        name="profil-podglad",
     ),
     path(
         "profil/edycja/podglad-biogramu/",
@@ -632,11 +646,6 @@ urlpatterns = [
         r"^admin-zrodlo-autocomplete/$",
         ZrodloAutocomplete.as_view(),
         name="admin-zrodlo-autocomplete",
-    ),
-    url(
-        r"^przemapuj-zrodlo-autocomplete/$",
-        ZrodloAutocompleteNoCreate.as_view(),
-        name="przemapuj-zrodlo-autocomplete",
     ),
     url(
         r"^autor-z-uczelni-autocomplete/$",

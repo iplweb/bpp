@@ -436,7 +436,15 @@
         // Use DOMContentLoaded instead of load to avoid conflicts
         document.addEventListener("DOMContentLoaded", () => {
             function sendData(form) {
+                {# Podwójne kliknięcie: do końca żądania drugie nie wychodzi. #}
+                if (form.dataset.wToku) {
+                    return;
+                }
+                form.dataset.wToku = "1";
                 const XHR = new XMLHttpRequest();
+                XHR.addEventListener("loadend", () => {
+                    delete form.dataset.wToku;
+                });
                 const FD = new FormData(form);
 
                 XHR.addEventListener("load", (event) => {
@@ -521,7 +529,7 @@
 
                     {% if elem.atrybut == "container-title" %}
                         {% if dane_nowego_zrodla %}
-                            <form action="{% url "admin:bpp_zrodlo_add" %}" method="GET" target="_blank">
+                            <form action="{% url "admin:bpp_zrodlo_add" %}" method="get" target="_blank">
                                 <input type="hidden" name="nazwa" value="{{ dane_nowego_zrodla.nazwa }}"/>
                                 <input type="hidden" name="skrot" value="{{ dane_nowego_zrodla.skrot }}"/>
                                 <input type="hidden" name="issn" value="{{ dane_nowego_zrodla.issn }}"/>
@@ -533,7 +541,7 @@
                     {% if elem.orig_atrybut == "author" %}
                         {# umożliwiaj dodanie autora #}
                         {% if elem.rezultat.status != 'ok' %}
-                            <form action="{% url "admin:bpp_autor_add" %}" method="GET" target="_blank">
+                            <form action="{% url "admin:bpp_autor_add" %}" method="get" target="_blank">
                                 <input type="hidden" name="nazwisko" value="{{ elem.wartosc_z_crossref.family }}"/>
                                 <input type="hidden" name="imiona" value="{{ elem.wartosc_z_crossref.given }}"/>
                                 <input type="hidden" name="orcid" value="{{ elem.wartosc_z_crossref.ORCID }}"/>

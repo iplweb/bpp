@@ -9,6 +9,7 @@
 {% endblock %}
 
 {% block content %}
+{% if autor %}{% include "bpp/_podglad_okno.html" %}{% endif %}
 <div class="row">
     <div class="medium-8 medium-centered columns">
         <h2><span class="fi-torso"></span> Mój profil</h2>
@@ -37,12 +38,17 @@
                         </a>
                     </strong>
                 </p>
-                <a href="{% url 'bpp:profil-edycja' %}" class="button">
-                    <span class="fi-pencil"></span> Edytuj swoją stronę
-                </a>
-                <a href="{% url 'bpp:browse_autor' autor.pk %}" class="button hollow">
-                    <span class="fi-eye"></span> Zobacz swoją stronę
-                </a>
+                {# Wspólny kontener: Foundation zeruje dolny margines ostatniego #}
+                {# dziecka .callout, przez co drugi przycisk wypadał niżej. #}
+                <div>
+                    <a href="{% url 'bpp:profil-edycja' %}" class="button">
+                        <span class="fi-pencil"></span> Edytuj swoją stronę
+                    </a>
+                    <a href="{% url 'bpp:profil-podglad' %}" class="button hollow"
+                       target="podglad-profilu" data-podglad-strony>
+                        <span class="fi-eye"></span> Podgląd strony
+                    </a>
+                </div>
             </div>
 
             {% if metryki %}
@@ -117,7 +123,7 @@
                         {% for w in metryki_wydzialow %}
                             <li>
                                 <strong>{{ w.wydzial.nazwa }}</strong>
-                                <a class="button small margin-0" href="{% url 'ewaluacja_metryki:metryki_wydzialu' w.wydzial.pk %}"><span class="fi-download"></span> PDF</a>
+                                <a data-pobieranie class="button small margin-0" href="{% url 'ewaluacja_metryki:metryki_wydzialu' w.wydzial.pk %}"><span class="fi-download"></span> PDF</a>
                                 <a class="button small secondary margin-0" href="{% url 'ewaluacja_metryki:metryki_wydzialu' w.wydzial.pk %}?format=html"><span class="fi-eye"></span> podgląd</a>
                             </li>
                         {% endfor %}
@@ -137,7 +143,7 @@
                                 <td>{{ j.jednostka__nazwa }}</td>
                                 <td>{{ j.liczba_autorow }}</td>
                                 <td>
-                                    <a class="button small margin-0" href="{% url 'ewaluacja_metryki:metryki_jednostki' j.jednostka_id %}">
+                                    <a data-pobieranie class="button small margin-0" href="{% url 'ewaluacja_metryki:metryki_jednostki' j.jednostka_id %}">
                                         <span class="fi-download"></span> PDF
                                     </a>
                                     <a class="button small secondary margin-0" href="{% url 'ewaluacja_metryki:metryki_jednostki' j.jednostka_id %}?format=html">

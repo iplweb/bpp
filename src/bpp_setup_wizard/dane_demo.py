@@ -10,9 +10,10 @@ Kreator uruchamia ten sam generator co ``manage.py create_demo_data``
   ``rozpocznij_generowanie``), i worker tuż przed generowaniem;
 * w tle — jako operacja liveops (worker Celery), bo generowanie trwa kilka
   minut; postęp ląduje w polach operacji, a strona kreatora go odpytuje;
-* w skali instalatorów bpp-wsl/bpp-vm (200 autorów, 1000 + 500 prac),
+* w skali instalatorów bpp-wsl/bpp-vm (200 autorów, 1000 + 500 prac), bez
+  metryk ewaluacyjnych (generuje się je przyciskiem na ekranie metryk),
   z prefiksem „Demo — ” w nazwach i z opisami bibliograficznymi
-  (``denorm_flush``) na końcu;
+  (``przelicz_opisy`` — odpowiednik ``denorm_flush`` z postępem) na końcu;
 * po błędzie próbuje usunąć częściowo wygenerowane dane (manifest), żeby
   kreator mógł wrócić do pytania o dane demo.
 """
@@ -26,7 +27,9 @@ import time
 from datetime import timedelta
 from pathlib import Path
 
-from django.core.management import call_command
+from denorm import denorms
+from denorm.conf import settings as denorm_settings
+from denorm.models import DirtyInstance
 from django.db import connection, transaction
 from django.utils import timezone
 
@@ -42,18 +45,6 @@ OPISY_MOTYWOW: dict[str, str] = {
         "Polska uczelnia z realistycznymi nazwiskami, czasopismami "
         "i tytułami prac. Najlepszy do pokazów i szkoleń."
     ),
-    "lem": (
-        "Świat Stanisława Lema — Ijon Tichy, Solaris, cybernetyka i podróże gwiezdne."
-    ),
-    "wiedzmin": (
-        "Saga o wiedźminie Andrzeja Sapkowskiego — Kaer Morhen, Oxenfurt, "
-        "czarodziejki i potwory."
-    ),
-    "harry-potter": (
-        "Uniwersum Harry'ego Pottera — Hogwart, eliksiry, zaklęcia "
-        "i magiczne stworzenia."
-    ),
-    "disney": "Klasyczne postacie Disneya — bajkowe uczelnie, bohaterowie i tytuły.",
     "mitologia": (
         "Bogowie, herosi i stwory mitologii greckiej, rzymskiej, "
         "słowiańskiej i nordyckiej."
@@ -61,6 +52,38 @@ OPISY_MOTYWOW: dict[str, str] = {
     "trylogia": (
         "Trylogia Henryka Sienkiewicza — Ogniem i mieczem, Potop, Pan Wołodyjowski."
     ),
+    "lalka": (
+        "Lalka Bolesława Prusa — Wokulski, Rzecki, Łęccy i Warszawa epoki pozytywizmu."
+    ),
+    "pan-tadeusz": (
+        "Pan Tadeusz Adama Mickiewicza — Soplicowo, zaścianek dobrzyński "
+        "i ostatni zajazd na Litwie."
+    ),
+    "andersen": (
+        "Baśnie Hansa Christiana Andersena — Królowa Śniegu, brzydkie kaczątko, "
+        "nowe szaty cesarza."
+    ),
+    "dostojewski": (
+        "Powieści Fiodora Dostojewskiego — Zbrodnia i kara, Bracia Karamazow, "
+        "Idiota, Biesy."
+    ),
+    "guliwer": (
+        "Podróże Guliwera Jonathana Swifta — Wielka Akademia w Lagado, Lilliput, "
+        "Laputa i Brobdingnag."
+    ),
+    "verne": (
+        "Powieści Juliusza Verne'a — Nautilus, podróż na Księżyc, wnętrze Ziemi "
+        "i 80 dni dookoła świata."
+    ),
+    "fredro": (
+        "Komedie Aleksandra Fredry — Zemsta, Śluby panieńskie, Pan Jowialski, "
+        "Damy i huzary."
+    ),
+    "legendy": (
+        "Legendy polskie — smok wawelski, Popiel, bazyliszek, Pan Twardowski "
+        "i śpiący rycerze."
+    ),
+    "alicja": ("Alicja w Krainie Czarów i Po drugiej stronie lustra Lewisa Carrolla."),
     "miks": (
         "Wszystkie motywy fabularne naraz — największa różnorodność nazw i tytułów."
     ),
@@ -170,18 +193,19 @@ def rozpocznij_generowanie(user, motyw: str) -> GenerowanieDanychDemo:
 
 # Etapy generatora rozpoznawane po początku opisu paska (``desc`` w
 # ``make_progress``), w kolejności wykonywania: (prefiksy, etykieta, waga).
-# Wagi z grubsza odpowiadają czasowi etapu w skali kreatora.
+# Wagi z grubsza odpowiadają czasowi etapu w skali kreatora (pomiar na świeżej
+# bazie: 593 s, z tego punkty 506 s, liczba N i historia 73 s).
 ETAPY_GENERATORA: list[tuple[tuple[str, ...], str, int]] = [
-    (("Wydziały", "Jednostki"), "Struktura uczelni", 2),
-    (("Autor",), "Autorzy", 6),
+    (("Wydziały", "Jednostki"), "Struktura uczelni", 1),
+    (("Autor",), "Autorzy", 1),
     (
         ("Źródła", "Wydawcy", "Punktacja", "Dyscypliny źródeł", "Poziomy"),
         "Czasopisma i wydawcy",
-        6,
+        1,
     ),
-    (("Wydawnictwa ciągłe", "WC "), "Artykuły w czasopismach", 18),
-    (("WZ ",), "Książki i rozdziały", 14),
-    (("Streszczenia", "Zgłoszenia"), "Streszczenia i zgłoszenia publikacji", 6),
+    (("Wydawnictwa ciągłe", "WC "), "Artykuły w czasopismach", 2),
+    (("WZ ",), "Książki i rozdziały", 1),
+    (("Streszczenia", "Zgłoszenia"), "Streszczenia i zgłoszenia publikacji", 1),
     (
         (
             "Prace",
@@ -195,18 +219,23 @@ ETAPY_GENERATORA: list[tuple[tuple[str, ...], str, int]] = [
             "Brudy",
         ),
         "Rzadsze typy rekordów",
-        6,
+        1,
     ),
-    (("Punkty/sloty",), "Przeliczanie punktów i slotów", 22),
-    (("PBN",), "Dane PBN", 8),
+    (("PBN",), "Dane PBN", 1),
+    # WC i WZ osobno: wspólny etap stałby na końcu przez całe WZ.
+    (("Punkty/sloty WC",), "Przeliczanie punktów i slotów", 55),
+    (("Punkty/sloty WZ",), "Przeliczanie punktów i slotów", 29),
+    (("Liczba N",), "Liczba N", 5),
+    (("Historia",), "Historia rekordów", 7),
 ]
 _SUMA_WAG = sum(waga for _, _, waga in ETAPY_GENERATORA)
 
-# Przedziały paska postępu (w procentach) dla kroków generowania.
+# Przedziały paska postępu (w procentach) dla kroków generowania. Opisy
+# bibliograficzne mają własny pasek (``PostepOpisow``), więc ten kończy się
+# na 100%, gdy generator skończy pracę.
 PROCENT_SLOWNIKI = 1
 PROCENT_GENERATOR_OD = 3
-PROCENT_GENERATOR_DO = 85
-PROCENT_OPISY = 86
+PROCENT_GENERATOR_DO = 99
 
 
 class RaportPostepu:
@@ -224,7 +253,8 @@ class RaportPostepu:
         self._ostatni_zapis = 0.0
         self._etap = -1
 
-    def ustaw(self, procent: float, tekst: str, *, wymus: bool = False) -> None:
+    def ustaw(self, procent: float, tekst: str, *, wymus: bool = False, **pola) -> None:
+        """``pola`` — dodatkowe pola operacji zapisywane razem z postępem."""
         # Pasek nigdy się nie cofa (etapy o nieznanym opisie, zaokrąglenia).
         self.procent = max(self.procent, min(100, int(procent)))
         self.tekst = tekst
@@ -236,6 +266,7 @@ class RaportPostepu:
             percent=self.procent,
             status_text=self.tekst[:255],
             postep_zaktualizowano=timezone.now(),
+            **pola,
         )
         self.p.status(self.tekst)
         self.p.percent(self.procent)
@@ -263,10 +294,46 @@ class RaportPostepu:
         ulamek = n / total if total else 0
         zakres = PROCENT_GENERATOR_DO - PROCENT_GENERATOR_OD
         procent = PROCENT_GENERATOR_OD + zakres * (przed + waga * ulamek) / _SUMA_WAG
-        tekst = f"{etykieta} — {desc}"
+        tekst = etykieta if desc in etykieta else f"{etykieta} — {desc}"
         if total and total > 1:
             tekst += f" ({n}/{total})"
         self.ustaw(procent, tekst, wymus=nowy_etap)
+
+
+class PostepOpisow:
+    """Drugi pasek: ile z ilu obiektów zostało do przeliczenia.
+
+    Liczymy to, co ZOSTAŁO w kolejce denorm, a nie to, co sami przeliczyliśmy:
+    tę samą kolejkę opróżnia równolegle worker Celery (usługa denorm-queue).
+    Przeliczanie jednego obiektu może dopisać do kolejki inne — wtedy rośnie
+    liczba „razem”, ale pasek się nie cofa i nie przekracza 100%.
+    """
+
+    TEKST = "Opisy bibliograficzne"
+
+    def __init__(self, raport: RaportPostepu) -> None:
+        self.raport = raport
+        self.razem = 0
+        self.zrobione = 0
+        self.procent = 0
+
+    def ustaw(self, zostalo: int, *, wymus: bool = False) -> None:
+        self.zrobione = max(self.zrobione, self.razem - zostalo)
+        self.razem = max(self.razem, self.zrobione + zostalo)
+        if zostalo == 0:
+            procent = 100
+        else:
+            # Przed opróżnieniem kolejki najwyżej 99%.
+            procent = min(99, 100 * self.zrobione // self.razem)
+        self.procent = max(self.procent, procent)
+        self.raport.ustaw(
+            100,
+            f"{self.TEKST} — zostało {zostalo} z {self.razem}",
+            wymus=wymus,
+            opisy_razem=self.razem,
+            opisy_zostalo=zostalo,
+            opisy_procent=self.procent,
+        )
 
 
 class WyjscieGeneratora(io.TextIOBase):
@@ -337,12 +404,7 @@ def generuj_dane_demo(operacja: GenerowanieDanychDemo, p) -> None:
         with obserwuj_postep(raport.pasek):
             _uruchom_generator(operacja, manifest, wyjscie)
 
-        raport.ustaw(
-            PROCENT_OPISY,
-            "Opisy bibliograficzne — to może potrwać kilka minut",
-            wymus=True,
-        )
-        call_command("denorm_flush", stdout=wyjscie, stderr=wyjscie)
+        przelicz_opisy(raport)
     except Exception:
         logger.exception(
             "Generowanie danych demo %s nie powiodło się; ostatnie komunikaty:\n%s",
@@ -353,6 +415,54 @@ def generuj_dane_demo(operacja: GenerowanieDanychDemo, p) -> None:
         raise
 
     raport.ustaw(100, "Dane demo gotowe", wymus=True)
+
+
+def _obiekty_do_przeliczenia():
+    """Różne obiekty w kolejce denorm (obiekt miewa po kilka znaczników)."""
+    return DirtyInstance.objects.values_list("content_type_id", "object_id").distinct()
+
+
+# Odstęp między przebiegami, gdy kolejka nie jest jeszcze pusta — pozostałe
+# obiekty przelicza wtedy zwykle worker (``flush_single`` pomija zablokowane).
+ODSTEP_PRZEBIEGOW = 1.0
+
+
+def przelicz_opisy(raport: RaportPostepu) -> None:
+    """Odpowiednik ``denorm_flush`` (``denorms.flush``) z postępem.
+
+    Każdy ``flush_single`` to osobna, zatwierdzana od razu transakcja, a postęp
+    zapisujemy między nimi — strona kreatora widzi go na bieżąco. Tak jak
+    ``flush`` robimy przebiegi do opróżnienia kolejki, najwyżej
+    ``DENORM_MAX_FLUSH_PASSES``.
+    """
+    postep = PostepOpisow(raport)
+    postep.ustaw(_obiekty_do_przeliczenia().count(), wymus=True)
+
+    ostatnio = time.monotonic()
+    for przebieg in range(denorm_settings.DENORM_MAX_FLUSH_PASSES):
+        obiekty = list(_obiekty_do_przeliczenia())
+        if not obiekty:
+            break
+        if przebieg:
+            time.sleep(ODSTEP_PRZEBIEGOW)
+        for content_type_id, object_id in obiekty:
+            denorms.flush_single(content_type_id, object_id)
+            teraz = time.monotonic()
+            if teraz - ostatnio >= raport.MIN_ODSTEP:
+                ostatnio = teraz
+                postep.ustaw(_obiekty_do_przeliczenia().count(), wymus=True)
+
+    zostalo = _obiekty_do_przeliczenia().count()
+    if zostalo:
+        # Tak samo kończy ``denorms.flush``: znaczniki zostają w kolejce
+        # (dokończy ją denorm-queue), danych demo z tego powodu nie kasujemy.
+        logger.error(
+            "Dane demo: po %s przebiegach zostało %s obiektów do przeliczenia "
+            "(znaczniki denorm zostają w kolejce).",
+            denorm_settings.DENORM_MAX_FLUSH_PASSES,
+            zostalo,
+        )
+    postep.ustaw(zostalo, wymus=True)
 
 
 def _uruchom_generator(
@@ -372,6 +482,7 @@ def _uruchom_generator(
         motyw=operacja.motyw,
         disable_progress=True,
         uzytkownik=operacja.owner.username,
+        bez_metryk=True,
     )
     try:
         run_create(opts, stdin=io.StringIO(), stdout=wyjscie)

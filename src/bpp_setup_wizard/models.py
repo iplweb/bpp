@@ -15,6 +15,8 @@ from __future__ import annotations
 from django.db import models
 from liveops.models import LiveOperation
 
+from bpp.demo_data.themes.registry import nazwa_motywu
+
 
 class KreatorDanychDemo(models.Model):
     ODPOWIEDZ_NIE = "nie"
@@ -50,6 +52,13 @@ class GenerowanieDanychDemo(LiveOperation):
     # nie wygeneruje drugiego kompletu danych.
     przejete = models.BooleanField(default=False)
     postep_zaktualizowano = models.DateTimeField(null=True, blank=True)
+
+    # Drugi pasek strony postępu: przeliczanie opisów bibliograficznych
+    # (``dane_demo.PostepOpisow``). ``opisy_razem`` = None — jeszcze nie
+    # wiadomo, ile obiektów jest do przeliczenia (trwa generator).
+    opisy_razem = models.PositiveIntegerField(null=True, blank=True)
+    opisy_zostalo = models.PositiveIntegerField(default=0)
+    opisy_procent = models.PositiveSmallIntegerField(default=0)
     manifest = models.CharField(max_length=512, blank=True, default="")
 
     # Po błędzie: czy częściowo wygenerowane dane udało się usunąć (wtedy
@@ -63,7 +72,11 @@ class GenerowanieDanychDemo(LiveOperation):
         verbose_name_plural = "generowanie danych demo"
 
     def __str__(self) -> str:
-        return f"Generowanie danych demo ({self.motyw}, {self.get_state()})"
+        return f"Generowanie danych demo ({self.nazwa_motywu}, {self.get_state()})"
+
+    @property
+    def nazwa_motywu(self) -> str:
+        return nazwa_motywu(self.motyw)
 
     def run(self, p) -> None:
         from bpp_setup_wizard.dane_demo import generuj_dane_demo

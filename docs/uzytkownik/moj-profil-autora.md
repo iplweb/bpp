@@ -41,23 +41,55 @@ Strona edycji ma adres `/bpp/profil/edycja/`.
 
 ## Co można zmienić
 
-![Formularz edycji profilu: zdjęcie, biogram, profile w innych serwisach i przycisk „Zapisz zmiany”](../images/uzytkownik/moj-profil-autora/03-formularz-edycji.png)
+![Formularz edycji profilu: zdjęcie, biogram, profile w innych serwisach z przyciskami zapisu](../images/uzytkownik/moj-profil-autora/03-formularz-edycji.png)
+
+Strona ma trzy części — **zdjęcie**, **biogram** i **profile w innych
+serwisach**. Przycisk **„Zapisz zmiany”** jest pod każdą z nich, ale zawsze
+zapisuje **wszystkie** zmiany na stronie.
+
+Przycisk **„Podgląd strony”** otwiera na tej samej stronie okienko z Twoją stroną
+autora, razem ze zmianami, których jeszcze nie zapisano. Notatka u góry okienka
+przypomina, że to tylko podgląd — niczego nie zapisuje.
+
+Obok formularza (na telefonie: pod nim) jest wspólny **podgląd na żywo**
+zdjęcia i biogramu. Jeśli czegoś nie da się zapisać, nad formularzem i przy
+polu pojawia się **czerwony komunikat** z opisem błędu, a wpisane zmiany
+i wybrane zdjęcie zostają na stronie.
 
 ### Zdjęcie
 
-Wgraj plik ze zdjęciem (do **5 MB**). System sam kadruje je do kwadratu,
-skaluje i zapisuje w formacie WebP. Na stronie autora zdjęcie można kliknąć,
-aby je powiększyć.
+Wgraj plik ze zdjęciem (do **5 MB**). Zdjęcie na stronie autora jest
+**kwadratowe** (400 × 400 pikseli, format WebP), dlatego po wybraniu pliku
+pojawia się edytor kadru — to, co widać w ramce, będzie Twoim zdjęciem:
+
+- **przesuń** zdjęcie myszą, palcem, przyciskami ze strzałkami albo
+  strzałkami na klawiaturze (gdy ramka jest zaznaczona),
+- zmień **powiększenie** suwakiem lub klawiszami `+` i `-`,
+- **obróć** zdjęcie o 90° przyciskiem „Obróć”.
+
+![Edytor kadru: zdjęcie w kwadratowej ramce, suwak powiększenia i przyciski](../images/uzytkownik/moj-profil-autora/04-kadr-zdjecia.png)
+
+Wybór kadru jest **opcjonalny**: edytor zaczyna od środka zdjęcia, a przycisk
+**„Kadruj automatycznie”** wyłącza ręczny wybór. Zmiany
+zapisuje dopiero przycisk **„Zapisz zmiany”**.
+
+Kadr można poprawić **w każdej chwili, bez ponownego wgrywania pliku** —
+przyciskiem **„Popraw kadr zapisanego zdjęcia”**. System przechowuje w tym celu
+oryginał (zmniejszony do 2000 pikseli, bez danych o miejscu wykonania
+zdjęcia). Nie jest on publiczny: widzisz go Ty i redaktorzy, którzy mogą
+edytować Twój profil. Oryginał znika po zaznaczeniu „Wyczyść” albo wgraniu
+innego zdjęcia. Dla zdjęć wgranych w starszych wersjach BPP oryginału nie ma —
+kadr można wtedy tylko zawęzić.
+
+Na stronie autora zdjęcie można kliknąć, aby je powiększyć.
 
 ### Biogram
 
 Krótka nota o sobie, wyświetlana obok zdjęcia na stronie autora.
 
-- **Format** — wybierz **Markdown** (prosty zapis: `**pogrubienie**`,
-  `*kursywa*`, listy `-`, nagłówki `###`, linki `[tekst](adres)`) albo
-  **HTML**.
-- **Podgląd na żywo** — obok pola treści widać od razu, jak biogram będzie
-  wyglądał na stronie.
+- **Edytor** działa jak w edytorze tekstu: pogrubienie, kursywa, nagłówki,
+  listy, linki i tabele są na pasku nad treścią.
+- **Podgląd na żywo** pokazuje od razu, jak biogram będzie wyglądał na stronie.
 
 Ze względów bezpieczeństwa z biogramu usuwane są skrypty i niebezpieczne
 znaczniki; linki dostają atrybut `nofollow`.

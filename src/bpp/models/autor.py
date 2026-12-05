@@ -46,7 +46,7 @@ from bpp.models.soft_delete import (
 )
 from bpp.models.soft_delete_context import soft_delete_context
 from bpp.util import FulltextSearchMixin, zaloguj_polkniety_wyjatek
-from bpp.util.biogram import FORMAT_MARKDOWN, FORMATY_BIOGRAMU
+from bpp.util.biogram import FORMAT_HTML, FORMATY_BIOGRAMU
 from bpp.util.identyfikatory import (
     GOOGLE_SCHOLAR_URL,
     SCOPUS_URL,
@@ -87,6 +87,15 @@ def autor_split_string(text):
         raise ValueError(text)
 
     return text[0], text[1]
+
+
+def nazwisko_i_imiona_z_tekstu(text):
+    """Nazwisko i imiona w postaci, w jakiej ``create_from_string`` je zapisze.
+
+    ``ValueError``, gdy tekst nie składa się co najmniej z dwóch wyrazów.
+    """
+    nazwisko, imiona = autor_split_string(text)
+    return nazwisko.title(), imiona.title()
 
 
 class AutorQuerySet(BppSoftDeleteQuerySet):
@@ -243,7 +252,7 @@ class AutorManager(FulltextSearchMixin, models.Manager.from_queryset(AutorQueryS
         managerze Uczelni).
         """
 
-        text = autor_split_string(text)
+        nazwisko, imiona = nazwisko_i_imiona_z_tekstu(text)
 
         # Sprawdź ustawienie w modelu Uczelnia, czy nowy autor ma być widoczny
         from bpp.models.uczelnia import Uczelnia
@@ -253,8 +262,8 @@ class AutorManager(FulltextSearchMixin, models.Manager.from_queryset(AutorQueryS
         pokazuj = uczelnia.nowy_autor_z_formularza_pokazuj if uczelnia else False
 
         return self.create(
-            nazwisko=text[0].title(),
-            imiona=text[1].title(),
+            nazwisko=nazwisko,
+            imiona=imiona,
             pokazuj_na_stronie_jednostki=pokazuj,
             pokazuj_w_rankingu=pokazuj,
         )
@@ -326,6 +335,7 @@ POMIJANE_RELACJE_KOSZA_AUTORA = frozenset(
         "bpp.Autor_Absencja.autor",
         "bpp.Autor_Jednostka.autor",
         "bpp.WybranaPublikacjaAutora.autor",
+        "bpp.OryginalZdjeciaAutora.autor",
         "bpp.Cache_Punktacja_Autora.autor",
         "bpp.AutorEksportTask.autor",
         "bpp.Opi_2012_Afiliacja_Do_Wydzialu.autor",
@@ -488,11 +498,14 @@ class Autor(
         default="",
         help_text="Notka biograficzna pokazywana na podstronie autora.",
     )
+    # Markdown mają już tylko biogramy przywrócone z dawnych wersji i z kosza;
+    # nowe są zawsze w HTML.
     biogram_format = models.CharField(
         "Format biogramu",
         max_length=4,
         choices=FORMATY_BIOGRAMU,
-        default=FORMAT_MARKDOWN,
+        default=FORMAT_HTML,
+        editable=False,
     )
     poprzednie_nazwiska = models.CharField(
         max_length=1024,

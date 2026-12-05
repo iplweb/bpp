@@ -90,3 +90,53 @@ class BppPasswordResetForm(PasswordResetForm):
             if is_password_usable(user.password)
         ]
         return email
+
+    def save(
+        self,
+        domain_override=None,
+        subject_template_name="registration/password_reset_subject.txt",
+        email_template_name="registration/password_reset_email.txt",
+        email_html_template_name="registration/password_reset_email.html",
+        use_https=False,
+        from_email=None,
+        request=None,
+    ):
+        """Jak ``PasswordResetForm.save`` z ``password_policies``, ale mail
+        idzie od nadawcy i przez serwer SMTP uczelni z adresu strony (FD#672).
+
+        Pętla jest kopią z ``password_policies`` (wersja przypięta
+        w ``pyproject.toml``) — bazowa metoda nie pozwala podać połączenia.
+        """
+        from django.core import signing
+        from django.core.mail import EmailMultiAlternatives
+        from django.template import loader
+        from django.utils.encoding import force_bytes
+        from django.utils.http import urlsafe_base64_encode
+
+        from bpp.models import Uczelnia
+        from bpp.poczta import nadawca, polaczenie
+
+        uczelnia = Uczelnia.objects.get_for_request(request)
+        from_email = from_email or nadawca(uczelnia)
+        connection = polaczenie(uczelnia)
+
+        context = self.get_context_data(request, domain_override, use_https)
+        signer = signing.TimestampSigner()
+        for user in self.users_cache:
+            c = context
+            var = signer.sign(user.password).split(":")
+            c["email"] = user.email
+            c["signature"] = var[2]
+            c["timestamp"] = var[1]
+            c["uid"] = urlsafe_base64_encode(force_bytes(user.id))
+            c["user"] = user
+            subject = loader.render_to_string(subject_template_name, c)
+            # Temat nie może zawierać znaków nowej linii.
+            subject = "".join(subject.splitlines())
+            email = loader.render_to_string(email_template_name, c)
+            html = loader.render_to_string(email_html_template_name, c)
+            msg = EmailMultiAlternatives(
+                subject, email, from_email, [user.email], connection=connection
+            )
+            msg.attach_alternative(html, "text/html")
+            msg.send()

@@ -180,6 +180,16 @@ dyscyplin nie da się porównywać:
   i szacunkiem punktów do zdobycia.
 - **Zalecenia** — co robić z każdą grupą osób.
 
+**Funkcja przy nazwisku.** Gdy osoba pełni funkcję (np. „Rektor-Komendant”,
+„Prorektor”), zestawienie pokazuje ją pod nazwiskiem — w kartach osób, liście
+efektywności i tabeli potencjału — a w zaleceniach w nawiasie po nazwisku.
+Funkcja pochodzi z **podstawowego miejsca pracy** autora (tabela
+„Powiązania autor-jednostka” w [edycji autora](autorzy.md)) i jest
+wyświetlana tylko wtedy, gdy w słowniku **Dane systemowe ➡ Funkcje w jednostce** ma
+zaznaczone **„Pokazuj za nazwiskiem”** — tak samo jak na stronie autora.
+Dzięki temu np. rektor zatrudniony w instytucie jest liczony w metrykach
+instytutu, a przy nazwisku i tak widać jego funkcję.
+
 Dyscypliny z jedną lub dwiema osobami mają **skrócony układ** (karty osób,
 wnioski, struktura punktacji, zalecenia), żeby nie zajmowały osobnych stron.
 

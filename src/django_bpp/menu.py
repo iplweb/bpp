@@ -97,7 +97,7 @@ SYSTEM_MENU_2 = [
     ("Stanowiska dydaktyczne", "/admin/bpp/stanowiskodydaktyczne/"),
     ("Statusy korekt", "/admin/bpp/status_korekty/"),
     ("Stopnie służbowe", "/admin/bpp/stopiensluzbowy/"),
-    ("Typy KBN", "/admin/bpp/typ_kbn/"),
+    ("Typy MNiSW", "/admin/bpp/typ_kbn/"),
     ("Typy odpowiedzialności", "/admin/bpp/typ_odpowiedzialnosci/"),
     ("Tytuły", "/admin/bpp/tytul/"),
     ("Wydawcy", "/admin/bpp/wydawca/"),
@@ -149,11 +149,18 @@ ZGLOSZENIA_PUBLIKACJI_URL = "/admin/zglos_publikacje/zgloszenie_publikacji/"
 
 REDAKTOR_MENU = [
     ("Autorzy", "/admin/bpp/autor/"),
+    ("Profile autorów", "/admin/bpp/profilautora/"),
     (
         "Autorzy - udziały",
         "/admin/ewaluacja_liczba_n/iloscudzialowdlaautorazarok/",
     ),
     ("Źródła", "/admin/bpp/zrodlo/"),
+    # Logi przemapowań źródeł — tylko do odczytu (FD#508).
+    ("Przemapowania źródeł", "/admin/przemapuj_zrodlo/przemapowazrodla/"),
+    (
+        "Przemapowania źródeł PBN",
+        "/admin/przemapuj_zrodla_pbn/przemapowaniezrodla/",
+    ),
     ("Serie wydawnicze", "/admin/bpp/seria_wydawnicza/"),
     ("Konferencje", "/admin/bpp/konferencja/"),
     ("Wydawcy", "/admin/bpp/wydawca/"),
@@ -379,7 +386,8 @@ def _build_user_menu(user):
         )
 
     column1_children.append(
-        _styled_item(str(_("Log out")), reverse("admin:logout"), ["column-1"])
+        # Wylogowanie wymaga POST — link obsługuje bpp/js/admin-wylogowanie.js.
+        _styled_item(str(_("Log out")), "#wyloguj", ["column-1"])
     )
     column1_children.append(_styled_item("---", "#", ["theme-separator", "column-1"]))
     for theme_name, theme_key, css_class in THEME_ITEMS_COL1:

@@ -12,7 +12,7 @@
         {% if liczby.okresy %}
             <div class="przycisk-prac__naglowek">Z lat</div>
             {% for okres in liczby.okresy %}
-                <form method="post" action="{% url "bpp:browse_build_search" %}" class="przycisk-prac__form">
+                <form method="post" data-bez-blokady action="{% url "bpp:browse_build_search" %}" class="przycisk-prac__form">
                     {# Brak {% csrf_token %} celowo — BuildSearch jest @csrf_exempt. #}
                     {% for nazwa, wartosc in pola %}<input type="hidden" name="{{ nazwa }}" value="{{ wartosc }}"/>{% endfor %}
                     <input type="hidden" name="zakres_lat" value="[{{ okres.rok_od|stringformat:"d" }},{{ okres.rok_do|stringformat:"d" }}]"/>
@@ -27,7 +27,7 @@
         {% if liczby.typy %}
             <div class="przycisk-prac__naglowek">Według typu</div>
             {% for typ in liczby.typy %}
-                <form method="post" action="{% url "bpp:browse_build_search" %}" class="przycisk-prac__form">
+                <form method="post" data-bez-blokady action="{% url "bpp:browse_build_search" %}" class="przycisk-prac__form">
                     {% for nazwa, wartosc in pola %}<input type="hidden" name="{{ nazwa }}" value="{{ wartosc }}"/>{% endfor %}
                     <input type="hidden" name="typ" value="{{ typ.nazwa }}"/>
                     <input type="hidden" name="suggested-title" value="{{ tytul }} — {{ typ.nazwa }}"/>
@@ -39,7 +39,7 @@
         {% if liczby.charaktery %}
             <div class="przycisk-prac__naglowek">Według charakteru</div>
             {% for charakter in liczby.charaktery %}
-                <form method="post" action="{% url "bpp:browse_build_search" %}" class="przycisk-prac__form">
+                <form method="post" data-bez-blokady action="{% url "bpp:browse_build_search" %}" class="przycisk-prac__form">
                     {% for nazwa, wartosc in pola %}<input type="hidden" name="{{ nazwa }}" value="{{ wartosc }}"/>{% endfor %}
                     <input type="hidden" name="charakter_formalny" value="{{ charakter.nazwa }}"/>
                     <input type="hidden" name="suggested-title" value="{{ tytul }} — {{ charakter.nazwa }}"/>

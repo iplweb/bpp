@@ -59,8 +59,8 @@ Do wyboru są:
 
 | Lista | Dostępne wartości |
 |---|---|
-| **Wiersze** | Rok, Charakter formalny, Charakter ogólny (rodzaj), Typ MNiSW/MEiN, Koszyk punktów PK, Język, Źródło, Jednostka, Dyscyplina naukowa, Autor |
-| **Kolumny** | (brak), Rok, Charakter formalny, Charakter ogólny (rodzaj), Typ MNiSW/MEiN, Koszyk punktów PK, Język, Dyscyplina naukowa |
+| **Wiersze** | Rok, Charakter formalny, Charakter ogólny (rodzaj), Typ MNiSW, Koszyk punktów PK, Język, Źródło, Jednostka, Dyscyplina naukowa, Autor |
+| **Kolumny** | (brak), Rok, Charakter formalny, Charakter ogólny (rodzaj), Typ MNiSW, Koszyk punktów PK, Język, Dyscyplina naukowa |
 | **W komórce** | Liczba prac, Σ punkty PK, Σ Impact Factor, Σ liczba cytowań, Σ punktacja wewnętrzna |
 
 **Źródło**, **Jednostka** i **Autor** mogą być tylko wierszami — mają tak
@@ -76,11 +76,11 @@ Prace bez źródła, dyscypliny itp. trafiają do wiersza lub kolumny
 ![Tabela krzyżowa: punkty jednostek według charakteru formalnego, z wierszem i kolumną RAZEM](../images/uzytkownik/tabela-krzyzowa/04-wynik-razem.png)
 
 - Każda **komórka** to wartość dla przecięcia wiersza i kolumny — tu
-  (zaznaczona na obrazku): 580 punktów za artykuły w czasopismach, które
-  autorka opublikowała, pracując w Katedrze i Zakładzie Medycyny Polowej.
+  (zaznaczona na obrazku): 770 punktów za artykuły w czasopismach, które
+  autorka opublikowała, pracując w Katedrze Dyplomacji Hetmańskiej.
   Pusta komórka oznacza, że takich prac nie ma.
 - Kolumna **RAZEM** to suma wiersza — tu odpowiedź na pytanie: najwięcej
-  punktów (795) autorka zebrała w Katedrze Smoków i Draconidów.
+  punktów (1170) autorka zebrała w Klinice Kartografii Kresowej.
 - Wiersz **RAZEM** na dole to suma kolumny, a jego ostatnia komórka — suma
   całej tabeli.
 - Kliknięcie nagłówka pierwszej kolumny (tu: **Jednostka**) sortuje wiersze

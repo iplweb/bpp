@@ -135,6 +135,7 @@
     --tc-sukces-tlo: #1d3326;
     --tc-ostrzezenie-tlo: #3a3017;
     --tc-blad-tlo: #3d1f1c;
+    --tc-blad-tekst: #ff8a7a;
     --tc-sukces-ramka: #3f8f5c;
     --tc-ostrzezenie-ramka: #a8822a;
     --tc-blad-ramka: #b3554a;
@@ -270,6 +271,7 @@
     .is-dropdown-submenu,
     .top-bar .is-dropdown-submenu,
     .top-bar .dropdown.menu .menu.vertical,
+    .udostepnij .udostepnij__menu,
     .dropdown-pane,
     .menu.vertical.submenu {
       background: var(--tc-pow-2);

@@ -17,6 +17,11 @@ zakładamy przypisania na podstawie dyscypliny ze zgłoszenia pracy — np. gdy
 redakcja po wczytaniu zgłoszenia odpięła autora od jednostek uczelni.
 Taki autor blokuje utworzenie pracy z czytelnym komunikatem
 (``autorzy_spoza_uczelni_bez_prawa_do_dyscypliny``).
+
+Uczelnia może dopisywanie dyscyplin wyłączyć
+(``Uczelnia.dopisuj_dyscypliny_w_imporcie_prac``). Wtedy importer nie zakłada
+przypisań wcale, a autor z wybraną dyscypliną bez przypisania na rok pracy
+blokuje utworzenie pracy (``autorzy_bez_przypisania_do_dopisania``).
 """
 
 from django.core.exceptions import ValidationError
@@ -24,6 +29,10 @@ from django.db.models import Q
 
 from bpp.models import Autor_Dyscyplina, Uczelnia
 from bpp.models.autor import _jednostki_uczelni_bez_sztucznych
+from bpp.util.typowe_dyscypliny import (
+    MIEJSCE_IMPORTER,
+    dopisywanie_dyscyplin_dozwolone,
+)
 from bpp.wersjonowanie import zapewnij_wersje_poczatkowa
 
 from .historia import komunikat_dyscypliny, zapisz_utworzenie, zapisz_zmiane
@@ -100,6 +109,7 @@ def waliduj_dyscypliny_sesji(session):
     zmiany w międzyczasie). Najpierw FD#640 — autor spoza uczelni z
     dyscypliną bez przypisania na rok pracy."""
     waliduj_dyscypliny_autorow_spoza_uczelni(session)
+    waliduj_dopisywanie_dyscyplin(session)
     problemy = autorzy_z_niezgodna_dyscyplina(session)
     if not problemy:
         return
@@ -146,6 +156,51 @@ def _moze_dostac_przypisanie(session, imported):
         _jednostki_uczelni_bez_sztucznych(uczelnia)
         .filter(pk=imported.matched_jednostka_id)
         .exists()
+    )
+
+
+def dopisywanie_dozwolone_dla(session, imported):
+    """Czy uczelnia autora (``_uczelnia_autora``) pozwala importerowi
+    dopisywać brakujące dyscypliny
+    (``Uczelnia.dopisuj_dyscypliny_w_imporcie_prac``)."""
+    return dopisywanie_dyscyplin_dozwolone(
+        MIEJSCE_IMPORTER, _uczelnia_autora(session, imported)
+    )
+
+
+def autorzy_bez_przypisania_do_dopisania(session, rok=None):
+    """Dopasowani autorzy z wybraną dyscypliną, bez przypisania na rok pracy,
+    których uczelnia ma wyłączone dopisywanie dyscyplin. Utworzenie pracy
+    wymagałoby założenia im ``Autor_Dyscyplina`` — dlatego je blokujemy
+    (``waliduj_dopisywanie_dyscyplin``)."""
+    if rok is None:
+        rok = (session.normalized_data or {}).get("year")
+    if not rok:
+        return []
+    return [
+        imported
+        for imported in _autorzy_z_wybrana_dyscyplina(session)
+        if not ma_przypisanie_na_rok(imported.matched_autor, rok)
+        and not dopisywanie_dozwolone_dla(session, imported)
+    ]
+
+
+def waliduj_dopisywanie_dyscyplin(session, rok=None):
+    """Rzuca ``ValidationError``, gdy utworzenie pracy wymagałoby dopisania
+    dyscypliny autorowi uczelni, która dopisywanie wyłączyła."""
+    problemy = autorzy_bez_przypisania_do_dopisania(session, rok)
+    if not problemy:
+        return
+    if rok is None:
+        rok = session.normalized_data.get("year")
+    linie = "; ".join(
+        f"{ia.matched_autor} (wybrana: {ia.matched_dyscyplina})" for ia in problemy
+    )
+    raise ValidationError(
+        "Nie można utworzyć pracy — uczelnia ma wyłączone dopisywanie "
+        f"dyscyplin autorom w importerze prac, a część autorów nie ma przypisania na rok {rok}: "
+        f"{linie}. Usuń dyscyplinę autora w kroku „Autorzy” albo przypisz mu "
+        "dyscyplinę na ten rok w edycji autora i spróbuj ponownie."
     )
 
 
@@ -202,6 +257,8 @@ def przypisz_brakujace_dyscypliny(session, record, user):
     # sprawdzane tuż przed zapisem (stan autora mógł się zmienić po kroku
     # „Autorzy”); błąd wycofuje transakcję tworzenia rekordu.
     waliduj_dyscypliny_autorow_spoza_uczelni(session, rok)
+    # Uczelnia z wyłączonym dopisywaniem — żadnych nowych przypisań.
+    waliduj_dopisywanie_dyscyplin(session, rok)
 
     for imported in _autorzy_z_wybrana_dyscyplina(session):
         autor = imported.matched_autor

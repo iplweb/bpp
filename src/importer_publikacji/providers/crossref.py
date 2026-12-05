@@ -1,3 +1,5 @@
+from urllib.parse import urlsplit
+
 from crossref_bpp.models import CrossrefAPICache
 from import_common.normalization import normalize_doi
 
@@ -8,9 +10,27 @@ from . import (
     register_provider,
 )
 
+CC_HOST = "creativecommons.org"
+
+
+def _wybierz_licencje(licencje) -> str | None:
+    """Adres licencji: Creative Commons, a gdy jej nie ma — pierwszy podany.
+
+    Wydawcy podają w CrossRef także warunki eksploracji tekstu (TDM), często
+    przed właściwą licencją pracy."""
+    adresy = [lic["URL"] for lic in licencje if lic.get("URL")]
+    for adres in adresy:
+        if (urlsplit(adres).hostname or "").removeprefix("www.") == CC_HOST:
+            return adres
+    return adresy[0] if adresy else None
+
 
 @register_provider
 class CrossRefProvider(DataProvider):
+    #: Timeout zapytania do CrossRef; ``None`` = domyślny z ustawień. Łączenie
+    #: źródeł (FD#512) ustawia tu krótszy — CrossRef jest wtedy dodatkiem.
+    timeout = None
+
     @property
     def name(self) -> str:
         return "CrossRef"
@@ -37,10 +57,21 @@ class CrossRefProvider(DataProvider):
     def fetch(self, identifier: str) -> FetchedPublication | None:
         doi = self.validate_identifier(identifier)
         if doi is None:
+            self.komunikat_braku = (
+                f"„{identifier.strip()[:100]}” nie wygląda na numer DOI. "
+                "Wklej DOI w postaci 10.xxxx/… albo adres https://doi.org/…"
+            )
             return None
 
-        data = CrossrefAPICache.objects.get_by_doi(doi)
+        if self.timeout is None:
+            data = CrossrefAPICache.objects.get_by_doi(doi)
+        else:
+            data = CrossrefAPICache.objects.get_by_doi(doi, timeout=self.timeout)
         if data is None:
+            self.komunikat_braku = (
+                f"CrossRef nie zna numeru DOI „{doi[:120]}”. Sprawdź, czy jest "
+                "wpisany w całości — często brakuje ostatniego znaku."
+            )
             return None
 
         title = data.get("title", [])
@@ -67,12 +98,7 @@ class CrossRefProvider(DataProvider):
 
         year = data.get("published", {}).get("date-parts", [[None]])[0][0]
 
-        license_url = None
-        for lic in data.get("license", []):
-            url = lic.get("URL")
-            if url:
-                license_url = url
-                break
+        license_url = _wybierz_licencje(data.get("license", []))
 
         extra = _build_extra(data, title)
 

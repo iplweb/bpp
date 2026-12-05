@@ -213,6 +213,57 @@ describe("ta sama reguła dla zdarzeń Sentry/GlitchTip", () => {
         expect(czyPominacSentry(e, ORIGIN, HREF)).toBe(true);
     });
 
+    const ODRZUCENIE = {
+        type: "auto.browser.global_handlers.onunhandledrejection",
+        handled: false,
+        synthetic: true,
+    };
+
+    test.each([
+        "[object XMLHttpRequest]",
+        "[object HTMLLinkElement]",
+        "[object HTMLScriptElement]",
+    ])("obietnica odrzucona gołym obiektem %s (UserWay) → pomiń", (value) => {
+        const e = { exception: { values: [{ type: "Error", value, mechanism: ODRZUCENIE }] } };
+        expect(czyPominacSentry(e, ORIGIN, HREF)).toBe(true);
+    });
+
+    test.each([
+        "NetworkError when attempting to fetch resource. (api.userway.org)",
+        "Failed to fetch (api.userway.org)",
+        "Load failed (cdn.userway.org)",
+    ])("nieudane żądanie widgetu: %s → pomiń", (value) => {
+        const e = { exception: { values: [{ type: "TypeError", value, mechanism: ODRZUCENIE }] } };
+        expect(czyPominacSentry(e, ORIGIN, HREF)).toBe(true);
+    });
+
+    test.each([
+        "Failed to fetch",
+        "Failed to fetch (bpp.piwet.pulawy.pl)",
+        "Failed to fetch (userway.org.example.com)",
+        "Failed to fetch (zluserway.org)",
+    ])("nieudane żądanie nie do UserWay: %s → raportuj", (value) => {
+        const e = { exception: { values: [{ type: "TypeError", value, mechanism: ODRZUCENIE }] } };
+        expect(czyPominacSentry(e, ORIGIN, HREF)).toBe(false);
+    });
+
+    test("odrzucona obietnica z treścią → raportuj", () => {
+        for (const value of ["Błąd zapisu", "[object Object]", "x [object XMLHttpRequest]"]) {
+            const e = { exception: { values: [{ type: "Error", value, mechanism: ODRZUCENIE }] } };
+            expect(czyPominacSentry(e, ORIGIN, HREF)).toBe(false);
+        }
+    });
+
+    test("goły obiekt, ale z naszą ramką albo nie z odrzuconej obietnicy → raportuj", () => {
+        const value = "[object XMLHttpRequest]";
+        const nasza = zdarzenie([{ filename: "/static/bpp/js/core.js", lineno: 3 }], {
+            type: "Error", value, mechanism: ODRZUCENIE,
+        });
+        expect(czyPominacSentry(nasza, ORIGIN, HREF)).toBe(false);
+        const inny = { exception: { values: [{ type: "Error", value, mechanism: { type: "generic" } }] } };
+        expect(czyPominacSentry(inny, ORIGIN, HREF)).toBe(false);
+    });
+
     test("konkretny wyjątek bez lokalizacji → raportuj", () => {
         const e = zdarzenie([{ filename: HREF }], {
             type: "SyntaxError",

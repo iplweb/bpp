@@ -59,7 +59,7 @@
                 Podgląd zestawienia za okres <strong>{{ raport.okres }}</strong> — tak samo wygląda w PDF.
             </div>
             <div>
-                <a class="button" href="{{ url_pdf }}"><span class="fi-download"></span> Pobierz PDF</a>
+                <a data-pobieranie class="button" href="{{ url_pdf }}"><span class="fi-download"></span> Pobierz PDF</a>
                 {% if raport.wydzial %}
                     <a class="button secondary" href="{% url 'ewaluacja_metryki:metryki_wydzialow' %}"><span class="fi-list"></span> Inny wydział</a>
                 {% else %}

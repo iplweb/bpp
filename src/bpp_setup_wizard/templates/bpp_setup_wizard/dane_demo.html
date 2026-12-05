@@ -137,7 +137,7 @@
         {% elif tryb == "postep" %}
             <div class="bpp-setup-wizard__info">
                 <h3 class="bpp-setup-wizard__info-title">
-                    <span class="fi-info"></span> Motyw: {{ operacja.motyw }}
+                    <span class="fi-info"></span> Motyw: {{ operacja.nazwa_motywu }}
                 </h3>
                 <p class="bpp-setup-wizard__info-text">
                     Dane powstają w tle. Zamknięcie tej strony nie przerywa
@@ -148,9 +148,12 @@
 
             <div class="bpp-setup-wizard__generowanie" id="postep-generowania"
                  data-url="{{ url_postepu }}">
+                <p class="bpp-setup-wizard__pasek-tytul" id="tytul-paska-danych">
+                    Dane demo
+                </p>
                 <div class="bpp-setup-wizard__pasek"
                      role="progressbar"
-                     aria-label="Postęp generowania danych demo"
+                     aria-labelledby="tytul-paska-danych"
                      aria-valuemin="0" aria-valuemax="100"
                      aria-valuenow="{{ operacja.percent }}">
                     <div class="bpp-setup-wizard__pasek-wypelnienie"
@@ -159,6 +162,24 @@
                 <p class="bpp-setup-wizard__pasek-procent">
                     <span data-procent>{{ operacja.percent }}</span>%
                 </p>
+                <div class="bpp-setup-wizard__pasek-opisow" data-opisy
+                     {% if operacja.opisy_razem is None %}hidden{% endif %}>
+                    <p class="bpp-setup-wizard__pasek-tytul" id="tytul-paska-opisow">
+                        Opisy bibliograficzne
+                    </p>
+                    <div class="bpp-setup-wizard__pasek"
+                         role="progressbar"
+                         aria-labelledby="tytul-paska-opisow"
+                         aria-valuemin="0" aria-valuemax="100"
+                         aria-valuenow="{{ operacja.opisy_procent }}"
+                         data-opisy-pasek>
+                        <div class="bpp-setup-wizard__pasek-wypelnienie"
+                             style="width: {{ operacja.opisy_procent }}%"></div>
+                    </div>
+                    <p class="bpp-setup-wizard__pasek-procent">
+                        <span data-opisy-procent>{{ operacja.opisy_procent }}</span>%
+                    </p>
+                </div>
                 <p class="bpp-setup-wizard__pasek-opis" aria-live="polite" data-opis>
                     {{ operacja.status_text|default:"Oczekiwanie na uruchomienie…" }}
                 </p>
@@ -190,6 +211,14 @@
                     function pokaz(sel, widoczny) {
                         box.querySelector(sel).hidden = !widoczny;
                     }
+                    function ustawOpisy(o) {
+                        pokaz("[data-opisy]", !!o);
+                        if (!o) { return; }
+                        var p = box.querySelector("[data-opisy-pasek]");
+                        p.firstElementChild.style.width = o.procent + "%";
+                        p.setAttribute("aria-valuenow", o.procent);
+                        box.querySelector("[data-opisy-procent]").textContent = o.procent;
+                    }
                     function odpytaj() {
                         fetch(box.dataset.url, {
                             credentials: "same-origin",
@@ -199,6 +228,7 @@
                             return r.json();
                         }).then(function (d) {
                             pokaz("[data-brak-polaczenia]", false);
+                            ustawOpisy(d.opisy);
                             if (d.stan === "FINISHED_OK") {
                                 wypelnienie.style.width = "100%";
                                 pasek.setAttribute("aria-valuenow", "100");
