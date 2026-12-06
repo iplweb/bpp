@@ -99,7 +99,7 @@ def test_przycisk_udostepnij_na_stronie_autora(client):
 
 
 @pytest.mark.django_db
-def test_bibtex_pobierz_daje_plik_bib(client):
+def test_bibtex_pobierz_daje_plik_bib(client, typ_odpowiedzialnosci_autor):
     """``?pobierz=1`` — plik .bib jako załącznik, krótka nazwa
     nazwisko-rok-tytul; ta sama w atrybucie ``download`` linku w menu."""
     baker.make(Uczelnia)

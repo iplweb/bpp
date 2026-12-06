@@ -133,17 +133,27 @@ def test_strona_glowna_bez_distinct_w_sql(
 
 
 @pytest.mark.django_db
-def test_scope_rekord_doklada_distinct_tylko_gdy_joinuje(uczelnia):
-    """Kontrakt helpera: DISTINCT idzie w parze z JOIN-em, nie osobno."""
+def test_scope_rekord_nigdy_nie_doklada_distinct(uczelnia):
+    """Kontrakt helpera: bez DISTINCT także w multi-host.
+
+    ``DISTINCT`` na ``Rekord`` porównuje wszystkie kolumny widoku
+    zmaterializowanego (teksty, tsvector) i psuje ``LIMIT`` po indeksie.
+    W multi-host helper filtruje podzapytaniem po ``pk``, które nie mnoży
+    wierszy.
+    """
     from bpp.models.cache import Rekord
     from bpp.util.uczelnia_scope import scope_rekord_do_uczelni
 
-    # single-host → no-op, bez JOIN-a i bez DISTINCT
+    # single-host → no-op
     assert not scope_rekord_do_uczelni(Rekord.objects.all(), uczelnia).query.distinct
 
-    # multi-host → JOIN po M2M ``autorzy`` + DISTINCT (helper dokłada sam)
+    # multi-host → podzapytanie, nadal bez DISTINCT i bez JOIN-a w głównym
     baker.make("bpp.Uczelnia", nazwa="Druga uczelnia", skrot="DU")
-    assert scope_rekord_do_uczelni(Rekord.objects.all(), uczelnia).query.distinct
+    qs = scope_rekord_do_uczelni(Rekord.objects.all(), uczelnia)
+    assert not qs.query.distinct
+    assert not {
+        getattr(j, "table_name", None) for j in qs.query.alias_map.values()
+    } & {"bpp_autorzy_mat"}
 
 
 # ---------------------------------------------------------------------------
