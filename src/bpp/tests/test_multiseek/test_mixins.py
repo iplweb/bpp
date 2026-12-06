@@ -68,20 +68,24 @@ def test_BppMultiseekVisibilityMixin_request_admin_user(rf, admin_user):
 
     vis = b._get_or_create()
 
-    req = rf.get("/")
-    req.user = admin_user
+    def req():
+        # Ustawienia widoczności są wczytywane raz na request — zmiana
+        # obowiązuje od następnego żądania, więc każde sprawdzenie na nowym.
+        r = rf.get("/")
+        r.user = admin_user
+        return r
 
     vis.authenticated = False
     vis.staff = False
     vis.save()
-    assert not b.enabled(req)
+    assert not b.enabled(req())
 
     vis.authenticated = True
     vis.staff = False
     vis.save()
-    assert not b.enabled(req)
+    assert not b.enabled(req())
 
     vis.authenticated = False
     vis.staff = True
     vis.save()
-    assert b.enabled(req)
+    assert b.enabled(req())

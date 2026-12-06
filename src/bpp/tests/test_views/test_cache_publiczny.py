@@ -445,8 +445,7 @@ def test_cache_nie_przenosi_zgody_miedzy_odwiedzajacymi(
         "która wyraziła zgodę."
     )
     assert "googletagmanager.com" not in odmawiajacy.content.decode(), (
-        "OBEJŚCIE ZGODY: strona dla odmawiającego niesie znacznik Google "
-        "Analytics."
+        "OBEJŚCIE ZGODY: strona dla odmawiającego niesie znacznik Google Analytics."
     )
 
 
@@ -785,9 +784,7 @@ def test_izolacja_multi_host_strona_autora(
 
 
 @pytest.mark.django_db
-def test_build_search_dziala_bez_tokenu_csrf(
-    client, site1, uczelnia1, autor_uczelnia1
-):
+def test_build_search_dziala_bez_tokenu_csrf(client, site1, uczelnia1, autor_uczelnia1):
     """POST na ``browse_build_search`` bez tokenu CSRF nie zwraca 403.
 
     ``@csrf_exempt`` na ``BuildSearch`` sprawia, że formularz bez
@@ -808,8 +805,7 @@ def test_build_search_dziala_bez_tokenu_csrf(
     )
 
     assert odp.status_code != 403, (
-        "POST bez tokenu CSRF dostał 403 — @csrf_exempt na BuildSearch nie "
-        "zadziałał."
+        "POST bez tokenu CSRF dostał 403 — @csrf_exempt na BuildSearch nie zadziałał."
     )
     assert odp.status_code == 302
 
@@ -910,3 +906,170 @@ def test_baker_rekord_widoczny_po_inwalidacji(
 
     po = client.get(url, HTTP_HOST=site1.domain)
     assert po["X-BPP-Cache"] == "MISS"
+
+
+# ---------------------------------------------------------------------------
+# Strona główna i to, co zmienia stronę główną (artykuły, odliczanie)
+# ---------------------------------------------------------------------------
+
+
+def _artykul(**kwargs):
+    from siteblog.models import Article
+
+    kwargs.setdefault("status", Article.STATUS.published)
+    kwargs.setdefault("slug", "artykul-testowy")
+    return Article.objects.create(article_body="Treść", **kwargs)
+
+
+@pytest.mark.django_db
+def test_strona_glowna_jest_cachowana(client, cache_locmem, site1, uczelnia1):
+    """Strona główna (``root``) idzie z cache'a tak jak ``browse_uczelnia``."""
+    pierwsza = client.get("/", HTTP_HOST=site1.domain)
+    assert pierwsza.status_code == 200
+    assert pierwsza["X-BPP-Cache"] == "MISS"
+
+    druga = client.get("/", HTTP_HOST=site1.domain)
+    assert druga["X-BPP-Cache"] == "HIT"
+    assert druga.content == pierwsza.content
+
+
+@pytest.mark.django_db
+def test_strona_glowna_zalogowany_bez_cache(
+    client, cache_locmem, site1, uczelnia1, superuser_multisite
+):
+    client.force_login(superuser_multisite)
+    odpowiedz = client.get("/", HTTP_HOST=site1.domain)
+    assert odpowiedz.status_code == 200
+    assert "X-BPP-Cache" not in odpowiedz
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("status", ["published", "draft"])
+def test_zapis_artykulu_uniewaznia_strone_glowna(
+    status,
+    client,
+    cache_locmem,
+    site1,
+    uczelnia1,
+    django_capture_on_commit_callbacks,
+    czysta_kolejka_on_commit,
+):
+    """Także zapis szkicu: zdjęcie artykułu z publikacji zmienia stronę."""
+    client.get("/", HTTP_HOST=site1.domain)
+    assert client.get("/", HTTP_HOST=site1.domain)["X-BPP-Cache"] == "HIT"
+
+    with django_capture_on_commit_callbacks(execute=True):
+        _artykul(title="Nowy artykuł", status=status)
+
+    assert client.get("/", HTTP_HOST=site1.domain)["X-BPP-Cache"] == "MISS"
+
+
+@pytest.mark.django_db
+def test_usuniecie_artykulu_uniewaznia_strone_glowna(
+    client,
+    cache_locmem,
+    site1,
+    uczelnia1,
+    django_capture_on_commit_callbacks,
+    czysta_kolejka_on_commit,
+):
+    artykul = _artykul(title="Do usunięcia")
+    from django.db import transaction
+
+    transaction.get_connection().run_on_commit.clear()
+
+    client.get("/", HTTP_HOST=site1.domain)
+    assert client.get("/", HTTP_HOST=site1.domain)["X-BPP-Cache"] == "HIT"
+
+    with django_capture_on_commit_callbacks(execute=True):
+        artykul.delete()
+
+    assert client.get("/", HTTP_HOST=site1.domain)["X-BPP-Cache"] == "MISS"
+
+
+@pytest.mark.django_db
+def test_odliczanie_uniewaznia_cache(
+    client,
+    cache_locmem,
+    site1,
+    uczelnia1,
+    django_capture_on_commit_callbacks,
+    czysta_kolejka_on_commit,
+):
+    """Baner odliczania jest w ``base.html`` — musi pojawić się od razu."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    url = reverse("bpp:browse_lata")
+    client.get(url, HTTP_HOST=site1.domain)
+    assert client.get(url, HTTP_HOST=site1.domain)["X-BPP-Cache"] == "HIT"
+
+    with django_capture_on_commit_callbacks(execute=True):
+        baker.make(
+            "django_countdown.SiteCountdown",
+            site=site1,
+            countdown_time=timezone.now() + timedelta(hours=1),
+            maintenance_until=timezone.now() + timedelta(hours=2),
+        )
+
+    assert client.get(url, HTTP_HOST=site1.domain)["X-BPP-Cache"] == "MISS"
+
+
+# ---------------------------------------------------------------------------
+# Statystyki trafień / unieważnień
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.django_db
+def test_statystyki_licza_hit_i_miss_per_host(client, cache_locmem, site1, uczelnia1):
+    import datetime
+
+    from bpp.views.cache_publiczny import HIT, MISS, klucz_statystyki
+
+    url = reverse("bpp:browse_lata")
+    for _ in range(3):
+        client.get(url, HTTP_HOST=site1.domain)
+
+    dzis = datetime.date.today()
+    assert cache.get(klucz_statystyki(dzis, "host", site1.domain, MISS)) == 1
+    assert cache.get(klucz_statystyki(dzis, "host", site1.domain, HIT)) == 2
+
+
+@pytest.mark.django_db
+def test_statystyki_zapisuja_model_ktory_uniewaznil(
+    cache_locmem,
+    jednostka_uczelnia1,
+    django_capture_on_commit_callbacks,
+    czysta_kolejka_on_commit,
+):
+    import datetime
+
+    from bpp.views.cache_publiczny import klucz_statystyki
+
+    with django_capture_on_commit_callbacks(execute=True):
+        jednostka_uczelnia1.save()
+
+    klucz = klucz_statystyki(datetime.date.today(), "bump", "bpp.Jednostka")
+    assert cache.get(klucz) == 1
+
+
+def test_statystyki_rozbior_kluczy():
+    import datetime
+
+    from bpp.management.commands.cache_publiczny_statystyki import zbierz
+    from bpp.views.cache_publiczny import HIT, MISS, klucz_statystyki
+
+    dzis = datetime.date.today()
+    dawno = dzis - datetime.timedelta(days=30)
+    dane = [
+        (klucz_statystyki(dzis, "host", "bpp.example.pl:8000", HIT), 9),
+        (klucz_statystyki(dzis, "host", "bpp.example.pl:8000", MISS), 1),
+        (klucz_statystyki(dzis, "bump", "bpp.Autor"), 4),
+        (klucz_statystyki(dawno, "bump", "bpp.Autor"), 100),
+        ("bpp-pub-cache:v1:stat:smieci", 5),
+    ]
+    hosty, bumpy = zbierz(dane, dzis - datetime.timedelta(days=6))
+
+    assert hosty == {(dzis, "bpp.example.pl:8000"): {HIT: 9, MISS: 1}}
+    assert bumpy == {(dzis, "bpp.Autor"): 4}
