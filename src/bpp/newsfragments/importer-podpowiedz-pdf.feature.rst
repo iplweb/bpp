@@ -1,0 +1,1 @@
+Importer publikacji: na stronie startowej, pod nagłówkiem, pojawia się zdanie „Masz plik PDF pracy? Przeciągnij go na to okno albo wybierz kafelek »Plik PDF«” (gdy odczyt PDF jest włączony). Kafelek nazywa się teraz krótko „Plik PDF” i nie zawiera już instrukcji przeciągania.

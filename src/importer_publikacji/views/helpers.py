@@ -414,9 +414,15 @@ def _landing_context(request):
     """Kontekst kafelkowej strony głównej importera: lista dostawców danych
     (z ikoną i krótkim podpisem „co i skąd") oraz licznik importów w toku
     (pojedynczych sesji + paczek) do slim-baru pod kafelkami."""
+    from ..providers.pdf import NAZWA as NAZWA_PDF
+
     count = _in_progress_sessions_count(request) + _in_progress_batches_count(request)
+    providers = get_providers_metadata()
     return {
-        "providers": list(get_providers_metadata().values()),
+        "providers": list(providers.values()),
+        # Podpowiedź o przeciąganiu PDF-a — tylko gdy kafelek PDF jest
+        # widoczny (GROBID skonfigurowany).
+        "pdf_dostepny": NAZWA_PDF in providers,
         "in_progress_count": count,
         "in_progress_label": _polish_plural(count, "import", "importy", "importów"),
         "ostatni_import": _ostatni_otwarty_import(request),

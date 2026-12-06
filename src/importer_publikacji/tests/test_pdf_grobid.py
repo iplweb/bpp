@@ -153,12 +153,18 @@ def test_strona_glowna_upuszczanie_pdf(settings, importer_client):
     tresc = importer_client.get(url).content.decode()
     assert "importer-pdf-drop-form" not in tresc
     assert f'data-provider="{NAZWA}"' not in tresc
+    assert "importer-podpowiedz-pdf" not in tresc
 
     settings.GROBID_URL = GROBID
     tresc = importer_client.get(url).content.decode()
     assert "importer-pdf-drop-form" in tresc
     assert "pdf_drop_importer" in tresc
     assert f'data-provider="{NAZWA}"' in tresc
+    # O przeciąganiu mówi nagłówek strony, kafelek ma krótką nazwę i opis.
+    assert "importer-podpowiedz-pdf" in tresc
+    assert "Przeciągnij go na to okno" in tresc
+    assert get_provider(NAZWA).choice_label == "Plik PDF"
+    assert "upuścić" not in get_provider(NAZWA).landing_caption
 
 
 @pytest.mark.django_db

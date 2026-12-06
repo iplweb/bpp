@@ -134,6 +134,9 @@ tylko wtedy, gdy na serwerze włączono opcjonalny odczyt PDF — patrz
 - **Dane wejściowe:** plik PDF (do 50 MB) — wybrany na kafelku albo
   **upuszczony w dowolnym miejscu strony importera** (na stronie z kafelkami
   i w kroku 1 dowolnego dostawcy; w trakcie importu upuszczenie nic nie robi).
+  O upuszczaniu przypomina zdanie pod nagłówkiem strony z kafelkami
+  („Masz plik PDF pracy? Przeciągnij go na to okno…”) — widoczne tylko
+  razem z kafelkiem.
 - **Sposób działania:** GROBID odczytuje stronę tytułową: tytuł, autorów
   z afiliacjami, DOI, rok, czasopismo, streszczenie, słowa kluczowe. Gdy
   w pliku jest DOI, brakujące pola uzupełniają CrossRef i PBN

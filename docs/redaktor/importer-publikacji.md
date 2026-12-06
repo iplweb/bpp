@@ -38,12 +38,13 @@ Importer otworzysz na dwa sposoby:
     - **BibTeX** — gdy masz opis w formacie BibTeX (np. wyeksportowany
       z Zotero, Mendeleya, Google Scholar albo ze strony wydawcy).
 
-    Jeśli masz **plik PDF** pracy, a na stronie jest kafelek **„Plik
-    PDF”**, po prostu **przeciągnij plik w dowolne miejsce strony
+    Jeśli masz **plik PDF** pracy, a pod nagłówkiem strony widzisz zdanie
+    „Masz plik PDF pracy? Przeciągnij go na to okno…” (i kafelek **„Plik
+    PDF”**), po prostu **przeciągnij plik w dowolne miejsce strony
     importera** — BPP odczyta z niego tytuł, autorów, DOI i czasopismo,
     a gdy znajdzie DOI, resztę uzupełni z CrossRef. Dane z PDF przejrzyj
     uważnie: czasem na liście autorów trafi się nazwa instytucji.
-    Kafelka nie ma, gdy uczelnia nie włączyła tej opcji.
+    Zdania i kafelka nie ma, gdy uczelnia nie włączyła tej opcji.
 
     Kafelki **DSpace** i **Pozostałe strony WWW** służą do importu ze
     strony pracy w repozytorium lub u wydawcy — opisuje je

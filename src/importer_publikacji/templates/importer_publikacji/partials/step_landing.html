@@ -16,6 +16,13 @@
     <p>
         Wybierz źródło danych, z którego chcesz zaimportować publikację.
     </p>
+    {% if pdf_dostepny %}
+        <p id="importer-podpowiedz-pdf">
+            <span class="fi-page-pdf" aria-hidden="true"></span>
+            Masz plik PDF pracy? <strong>Przeciągnij go na to okno</strong>
+            albo wybierz kafelek „Plik PDF”.
+        </p>
+    {% endif %}
 
     {# Kafelki przekazują dalej kontekst, z którym operator tu przyszedł: #}
     {# ?zgloszenie= (wiązanie ze zgłoszeniem publikacji, FD#443), #}
