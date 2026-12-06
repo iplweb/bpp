@@ -17,7 +17,7 @@ from bpp.punktacja_sugestia import progi_zwarte
 
 from ... import const
 from ...const import PBN_MAX_ROK, PBN_MIN_ROK
-from .exceptions import CannotAdapt
+from .exceptions import CannotAdapt, PracaNiepunktowana
 from .wydawnictwo_ciagle import (
     SlotKalkulator_Wydawnictwo_Ciagle_Prog1,
     SlotKalkulator_Wydawnictwo_Ciagle_Prog2,
@@ -71,8 +71,25 @@ def ISlot(original, uczelnia=None):  # noqa
     return kalkulator
 
 
+def _sprawdz_czy_punktowana(original):
+    """Praca z 0 pkt MNiSW nie należy do żadnej grupy — nie ma czego liczyć.
+
+    Zero to świadoma wartość (np. podręcznik, który nie jest monografią
+    naukową), a nie błąd dopasowania, więc zgłaszamy osobny wyjątek
+    (FD#645). Praca z punktami > 0, której nie da się dopasować, dalej
+    kończy się zwykłym ``CannotAdapt`` z opisem przyczyny.
+    """
+    if original.punkty_kbn == 0:
+        raise PracaNiepunktowana(
+            "praca ma 0 punktów MNiSW, więc nie jest punktowana — punkty "
+            "dla dyscyplin nie będą liczone."
+        )
+
+
 def _dopasuj_kalkulator(original, uczelnia=None):  # noqa: C901
     if isinstance(original, Wydawnictwo_Ciagle):
+        _sprawdz_czy_punktowana(original)
+
         if original.rok in [2017, 2018]:
             if original.punkty_kbn >= 30:
                 return SlotKalkulator_Wydawnictwo_Ciagle_Prog1(original)
@@ -99,6 +116,8 @@ def _dopasuj_kalkulator(original, uczelnia=None):  # noqa: C901
             raise CannotAdapt(
                 f"Rok poza zakresem procedur liczacych ({original.rok}). "
             )
+
+        _sprawdz_czy_punktowana(original)
 
         poziom_wydawcy = -1
 

@@ -147,6 +147,10 @@ def _verify_context(request, session, form=None):
             initial.update(_patent_verify_initial(session))
         else:
             initial["typ_kbn"] = session.typ_kbn_id
+            if initial["typ_kbn"] is None and mapper:
+                # Sesje sprzed FD#639 (albo mapowanie uzupełnione później):
+                # podpowiedź typu MNiSW wprost z mapowania typów CrossRef.
+                initial["typ_kbn"] = mapper.typ_kbn_bpp_id
             initial["jezyk"] = session.jezyk_id
             # Użyj wartości sesji gdy istnieją (user już submitował), inaczej
             # auto-podpowiedź z mappera CrossRef. rodzaj_rekordu (radio)
@@ -219,6 +223,9 @@ def _verify_context(request, session, form=None):
             else None
         ),
         "auto_zwarte": (mapper.jest_wydawnictwem_zwartym if mapper else None),
+        "auto_typ_kbn": (
+            mapper.typ_kbn_bpp if mapper and mapper.typ_kbn_bpp_id else None
+        ),
         # Typ rozpoznany, ale bez zamapowanego charakteru formalnego: rodzaj
         # rekordu i tak jest podpowiedziany, charakter wybiera operator.
         "auto_tylko_rodzaj": bool(

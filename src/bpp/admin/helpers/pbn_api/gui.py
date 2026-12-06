@@ -10,7 +10,7 @@ from bpp.admin.helpers.pbn_api.common import (
 )
 from bpp.const import PBN_MAX_ROK, PBN_MIN_ROK
 from bpp.models.sloty.core import ISlot
-from bpp.models.sloty.exceptions import CannotAdapt
+from bpp.models.sloty.exceptions import CannotAdapt, PracaNiepunktowana
 from pbn_api.exceptions import (
     AlreadyEnqueuedError,
     BrakZdefiniowanegoObiektuUczelniaWSystemieError,
@@ -28,6 +28,18 @@ def sprobuj_policzyc_sloty(request, obj):
                 request,
                 format_html(
                     'Punkty dla dyscyplin dla "{}" będą mogły być obliczone.',
+                    link_do_obiektu(obj),
+                ),
+            )
+        except PracaNiepunktowana:
+            # FD#645: 0 pkt to świadoma wartość (np. podręcznik, który nie
+            # jest monografią naukową), nie błąd — ostrzeżenie zamiast błędu.
+            messages.warning(
+                request,
+                format_html(
+                    'Praca "{}" ma 0 punktów MNiSW, więc nie jest punktowana '
+                    "— punkty dla dyscyplin nie będą liczone. Jeżeli praca "
+                    "powinna mieć punkty, uzupełnij pole „Punkty MNiSW”.",
                     link_do_obiektu(obj),
                 ),
             )

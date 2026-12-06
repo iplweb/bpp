@@ -152,8 +152,8 @@ użytkownik klika przycisk "Pobierz". System:
 2.  Pobiera i normalizuje metadane publikacji.
 3.  Tworzy **sesję importu** z pobranymi danymi.
 4.  Automatycznie dopasowuje język publikacji.
-5.  Automatycznie dopasowuje typ publikacji (charakter formalny) na podstawie
-    mapowania CrossRef (patrz: konfiguracja Crossref Mapper w instrukcji
+5.  Automatycznie dopasowuje typ publikacji (charakter formalny, a jeśli jest
+    ustawiony w mapowaniu — także typ MNiSW) na podstawie mapowania CrossRef (patrz: konfiguracja Crossref Mapper w instrukcji
     administratora).
 6.  Automatycznie dopasowuje autorów do istniejących rekordów w BPP.
 7.  Uzupełnia brakujące dyscypliny z danych zgłoszeń publikacji (jeśli istnieje
@@ -238,7 +238,9 @@ W tym kroku użytkownik weryfikuje i ewentualnie koryguje:
 - **Charakter formalny** -- typ publikacji w systemie BPP (np. artykuł
   w czasopiśmie, książka, rozdział). Jeśli dostępne jest mapowanie CrossRef,
   pole jest wstępnie wypełnione.
-- **Typ MNiSW** -- klasyfikacja ministerialna (dawniej „typ KBN”).
+- **Typ MNiSW** -- klasyfikacja ministerialna (dawniej „typ KBN”). Wstępnie
+  wypełniony, jeśli typ publikacji ma przypisany typ MNiSW w mapowaniu typów
+  CrossRef na BPP.
 - **Język** -- język publikacji (gdy źródło podaje język ukryty na listach
   wyboru — patrz [Kody języków](ogolna.md#kody-jezykow-crossref)).
 - **Rodzaj rekordu** -- czy jest to wydawnictwo zwarte (książka/rozdział),

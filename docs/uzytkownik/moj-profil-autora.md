@@ -90,6 +90,12 @@ Krótka nota o sobie, wyświetlana obok zdjęcia na stronie autora.
 - **Edytor** działa jak w edytorze tekstu: pogrubienie, kursywa, nagłówki,
   listy, linki i tabele są na pasku nad treścią.
 - **Podgląd na żywo** pokazuje od razu, jak biogram będzie wyglądał na stronie.
+- **Skróty jak w Markdownie** działają przy pisaniu w edytorze: `**tekst**`
+  pogrubia, `*tekst*` pochyla, `##` i spacja na początku wiersza robi
+  nagłówek (`###` — mniejszy), `-` i spacja zaczyna listę. Wklejony tekst
+  ze znakami Markdowna nie jest zamieniany — sformatuj go przyciskami.
+- Na stronie autora tekst biogramu jest **wyjustowany** (z dzieleniem
+  wyrazów), nagłówki są pogrubione.
 
 Ze względów bezpieczeństwa z biogramu usuwane są skrypty i niebezpieczne
 znaczniki; linki dostają atrybut `nofollow`.
