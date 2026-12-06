@@ -463,11 +463,15 @@ $(document).ready(function() {
     var table = $('#authors-table');
     if (table.length && $.fn.DataTable
         && !$.fn.DataTable.isDataTable(table)) {
+        // Do 10 wierszy wszystko mieści się na jednej stronie: bez
+        // stronicowania, wyboru „Pokaż N pozycji” i licznika.
+        var wieleWierszy = table.find('tbody tr').length > 10;
         table.DataTable({
-            paging: true,
+            paging: wieleWierszy,
+            lengthChange: wieleWierszy,
             pageLength: 10,
             ordering: false,
-            info: true,
+            info: wieleWierszy,
             searching: true,
             language: {
                 url: "{% static 'bpp/js/Polish.json' %}"
