@@ -1,1 +1,0 @@
-Szybsza strona główna, przeglądanie po latach, podpowiedzi wyszukiwania, OAI i API na serwerach obsługujących kilka uczelni. Zawężanie publikacji do uczelni nie porównuje już całych rekordów (z opisem, streszczeniami i indeksem wyszukiwania), żeby usunąć powtórzenia, tylko wybiera je po identyfikatorze.
