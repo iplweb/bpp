@@ -1,9 +1,9 @@
 """Przetwarzanie zdjęcia autora.
 
 Wejściowy plik (dowolny format obsługiwany przez Pillow, do 5 MB) jest
-korygowany wg orientacji EXIF, przycinany do kwadratu (wg kadru wybranego przez
-użytkownika, a bez niego — centralnie), skalowany do ``ROZMIAR_ZDJECIA_AUTORA``
-i zapisywany jako WebP. Walidacja rozmiaru pliku
+korygowany wg orientacji EXIF, przycinany do kwadratu albo do portretu 3:4
+(wg kadru wybranego przez użytkownika, a bez niego — centralnie do kwadratu),
+skalowany do szerokości ``ROZMIAR_ZDJECIA_AUTORA`` i zapisywany jako WebP. Walidacja rozmiaru pliku
 i typu MIME należy do formularza; tutaj walidujemy tylko, że da się to w ogóle
 otworzyć jako obraz.
 """
@@ -35,10 +35,19 @@ KOMUNIKAT_ZLY_KADR = (
 #: O tyle pikseli kadr może wyjść poza obraz (zaokrąglenia po stronie
 #: przeglądarki) — taki kadr dosuwamy do krawędzi zamiast odrzucać.
 TOLERANCJA_KADRU = 2
+#: Dozwolone proporcje kadru (wysokość / szerokość): kwadrat i portret 3:4.
+PROPORCJA_KWADRAT = 1
+PROPORCJA_PORTRET = 4 / 3
+PROPORCJE_KADRU = (PROPORCJA_KWADRAT, PROPORCJA_PORTRET)
+#: Względna odchyłka proporcji kadru z przeglądarki (zaokrąglenia do pikseli).
+TOLERANCJA_PROPORCJI = 0.02
 
 
 class Kadr(NamedTuple):
-    """Kwadratowy wycinek zdjęcia, w pikselach.
+    """Wycinek zdjęcia (kwadrat albo portret 3:4), w pikselach.
+
+    ``bok`` to szerokość kadru; ``wysokosc`` = ``None`` oznacza kwadrat
+    (tak zapisywano kadry, zanim doszedł kadr portretowy).
 
     Współrzędne odnoszą się do obrazu PO korekcie EXIF i PO obrocie o ``obrot``
     stopni zgodnie z ruchem wskazówek zegara — czyli do tego, co użytkownik
@@ -49,21 +58,41 @@ class Kadr(NamedTuple):
     y: int
     bok: int
     obrot: int = 0
+    wysokosc: int | None = None
+
+    @property
+    def wys(self):
+        return self.bok if self.wysokosc is None else self.wysokosc
+
+
+def proporcja_kadru(kadr):
+    """Dozwolona proporcja (wysokość / szerokość) najbliższa kadrowi albo
+    ``None``, gdy kadr nie pasuje do żadnej. Brak kadru → kwadrat."""
+    if kadr is None:
+        return PROPORCJA_KWADRAT
+    proporcja = kadr.wys / kadr.bok
+    for dozwolona in PROPORCJE_KADRU:
+        if abs(proporcja / dozwolona - 1) <= TOLERANCJA_PROPORCJI:
+            return dozwolona
+    return None
 
 
 def _wytnij_kadr(obraz, kadr):
-    """Obróć obraz i wytnij z niego kwadrat wskazany przez użytkownika."""
+    """Obróć obraz i wytnij z niego prostokąt wskazany przez użytkownika."""
     if kadr.obrot:
         # Pillow obraca PRZECIWNIE do wskazówek zegara.
         obraz = obraz.rotate(-kadr.obrot, expand=True)
     szerokosc, wysokosc = obraz.size
-    bok = min(kadr.bok, szerokosc, wysokosc)
-    x = min(max(kadr.x, 0), szerokosc - bok)
-    y = min(max(kadr.y, 0), wysokosc - bok)
-    przesuniecie = max(abs(x - kadr.x), abs(y - kadr.y), kadr.bok - bok)
+    szer = min(kadr.bok, szerokosc)
+    wys = min(kadr.wys, wysokosc)
+    x = min(max(kadr.x, 0), szerokosc - szer)
+    y = min(max(kadr.y, 0), wysokosc - wys)
+    przesuniecie = max(
+        abs(x - kadr.x), abs(y - kadr.y), kadr.bok - szer, kadr.wys - wys
+    )
     if przesuniecie > TOLERANCJA_KADRU:
         raise ValidationError(KOMUNIKAT_ZLY_KADR)
-    return obraz.crop((x, y, x + bok, y + bok))
+    return obraz.crop((x, y, x + szer, y + wys))
 
 
 def _otworz(plik):
@@ -102,18 +131,27 @@ def _zapisz_webp(obraz, nazwa, jakosc):
 def przetworz_zdjecie_autora(
     plik, nazwa=None, rozmiar=ROZMIAR_ZDJECIA_AUTORA, kadr=None
 ):
-    """Zwróć ``ContentFile`` z kwadratowym zdjęciem WebP gotowym do zapisu.
+    """Zwróć ``ContentFile`` ze zdjęciem WebP gotowym do zapisu: kwadrat
+    ``rozmiar`` × ``rozmiar`` albo portret 3:4 o szerokości ``rozmiar``.
 
-    :param kadr: ``Kadr`` wybrany przez użytkownika; ``None`` → kadr centralny.
+    :param kadr: ``Kadr`` wybrany przez użytkownika; ``None`` → centralny
+        kwadrat.
     :raises ValidationError: gdy pliku nie da się odczytać jako obrazu
         albo kadr leży poza obrazem.
     """
+    proporcja = proporcja_kadru(kadr)
+    if proporcja is None:
+        raise ValidationError(KOMUNIKAT_ZLY_KADR)
     obraz = _otworz(plik)
     if kadr is not None:
         obraz = _wytnij_kadr(obraz, kadr)
-    # Przycięcie (centralne) i skala do kwadratu jednym przejściem.
+    # Przycięcie (centralne, wyrównuje też zaokrąglenia kadru z przeglądarki)
+    # i skala do docelowego rozmiaru jednym przejściem.
     obraz = ImageOps.fit(
-        obraz, (rozmiar, rozmiar), method=Image.LANCZOS, centering=(0.5, 0.5)
+        obraz,
+        (rozmiar, round(rozmiar * proporcja)),
+        method=Image.LANCZOS,
+        centering=(0.5, 0.5),
     )
     rdzen_nazwy = Path(nazwa).stem if nazwa else "zdjecie"
     return _zapisz_webp(obraz, f"{rdzen_nazwy}.webp", JAKOSC_WEBP)
@@ -136,5 +174,6 @@ def przygotuj_oryginal(plik, kadr=None):
                 *(round(v * skala) for v in (kadr.x, kadr.y)),
                 max(1, round(kadr.bok * skala)),
                 kadr.obrot,
+                None if kadr.wysokosc is None else max(1, round(kadr.wys * skala)),
             )
     return _zapisz_webp(obraz, "oryginal.webp", JAKOSC_ORYGINALU), kadr

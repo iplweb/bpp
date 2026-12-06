@@ -44,6 +44,10 @@ PUBLICATION_REFERENCE_DELETES = [
     GenericReferenceSpec("bpp.Publikacja_Habilitacyjna", "content_type", "object_id"),
     GenericReferenceSpec("denorm.DirtyInstance", "content_type", "object_id"),
     GenericReferenceSpec("dspace_api.SentToDSpace", "content_type", "object_id"),
+    GenericReferenceSpec("dspace_api.Odpowiednik_DSpace", "content_type", "object_id"),
+    GenericReferenceSpec(
+        "dspace_api.Propozycja_Odpowiednika_DSpace", "content_type", "object_id"
+    ),
     GenericReferenceSpec(
         "komparator_pbn_udzialy.BrakAutoraWPublikacji",
         "content_type",

@@ -20,7 +20,12 @@ from django.utils.html import format_html, strip_tags
 from bpp.models import Autor, ProfilAutora
 from bpp.wersjonowanie import zapewnij_wersje_poczatkowa
 
-from ..util.edytor_biogramu import BiogramAdminField, BiogramFormMixin
+from ..util.edytor_biogramu import (
+    PODPOWIEDZ_EDYTORA_BIOGRAMU,
+    BiogramAdminField,
+    BiogramFormMixin,
+    TytulBiogramuInput,
+)
 from ..util.identyfikatory import IdentyfikatoryProfiliFormMixin
 from ..util.kadrowanie import ZdjecieAutoraField, ZdjecieAutoraFormMixin
 from .autor import WybranaPublikacjaAutoraInline
@@ -64,14 +69,17 @@ class ProfilAutoraForm(
     forms.ModelForm,
 ):
     biogram = BiogramAdminField(
-        help_text="Notka biograficzna pokazywana na podstronie autora.",
+        help_text="Notka biograficzna pokazywana na podstronie autora. "
+        + PODPOWIEDZ_EDYTORA_BIOGRAMU,
     )
 
     class Meta:
         model = ProfilAutora
         fields = [
             "zdjecie",
+            "biogram_tytul",
             "biogram",
+            "telefon",
             "www",
             "wos_researcherid",
             "scopus_author_id",
@@ -79,7 +87,10 @@ class ProfilAutoraForm(
             "url_profilu_uczelni",
         ]
         field_classes = {"zdjecie": ZdjecieAutoraField}
-        widgets = {"zdjecie": ZdjecieAutoraAdminInput}
+        widgets = {
+            "zdjecie": ZdjecieAutoraAdminInput,
+            "biogram_tytul": TytulBiogramuInput(attrs={"class": "vTextField"}),
+        }
 
 
 @admin.register(ProfilAutora)
@@ -115,7 +126,8 @@ class ProfilAutoraAdmin(SiteFilteredAdminMixin, BaseBppAdminMixin, admin.ModelAd
     fieldsets = (
         (None, {"fields": ("autor", "aktualna_jednostka", "ostatnio_zmieniony")}),
         ("Zdjęcie", {"fields": ("zdjecie",)}),
-        ("Biogram", {"fields": ("biogram",)}),
+        ("Biogram", {"fields": ("biogram_tytul", "biogram")}),
+        ("Kontakt", {"fields": ("telefon",)}),
         (
             "Profile w serwisach zewnętrznych",
             {
@@ -204,8 +216,10 @@ class ProfilAutoraAdmin(SiteFilteredAdminMixin, BaseBppAdminMixin, admin.ModelAd
         if not obj.zdjecie:
             return "—"
         return format_html(
-            '<img src="{}" alt="" width="48" height="48" loading="lazy" '
-            'style="object-fit: cover; border-radius: 4px">',
+            # Kwadrat albo portret 3:4 — wysokość wg zdjęcia.
+            '<img src="{}" alt="" width="48" loading="lazy" '
+            'style="height: auto; max-height: 64px; object-fit: cover; '
+            'border-radius: 4px">',
             obj.zdjecie.url,
         )
 

@@ -14,3 +14,26 @@ def queue_dspace_export_batch(app_label, model_name, record_ids, user_id=None):
         except Exception:
             capture_exception()
             raise
+
+
+@app.task
+def wyszukaj_odpowiedniki_w_dspace(dopasowanie_id):
+    """Zadanie w tle: przeszukaj repozytorium DSpace uczelni i zapisz
+    propozycje odpowiedników rekordów BPP (FD#658)."""
+    from django.utils import timezone
+
+    from dspace_api.models import Dopasowanie_DSpace
+    from dspace_api.odpowiedniki import przeszukaj
+
+    dopasowanie = Dopasowanie_DSpace.objects.select_related("uczelnia").get(
+        pk=dopasowanie_id
+    )
+    try:
+        przeszukaj(dopasowanie)
+    except Exception as e:
+        capture_exception()
+        dopasowanie.status = Dopasowanie_DSpace.STATUS.BLAD
+        dopasowanie.blad = str(e)
+        dopasowanie.zakonczono = timezone.now()
+        dopasowanie.save()
+        raise

@@ -351,6 +351,9 @@ def _store_normalized_data(session, result):
         "keyword_languages": result.extra.get("keyword_languages"),
         "article_number": result.extra.get("article_number"),
         "original_title": result.extra.get("original_title"),
+        # FD#638 (CrossRef): data „Dostęp dnia” i DOI pracy nadrzędnej.
+        "dostep_dnia": result.extra.get("dostep_dnia"),
+        "doi_nadrzednego": result.extra.get("doi_nadrzednego"),
         "abstracts": _build_abstracts_list(result),
         # Pola patentowe (best-effort, biblatex @patent) — patrz
         # FetchedPublication oraz views.publikacja._create_patent, który
@@ -390,6 +393,10 @@ def _auto_match_type_and_language(session, result):
         session.jest_wydawnictwem_zwartym = mapper.jest_wydawnictwem_zwartym
         if mapper.charakter_formalny_bpp_id:
             session.charakter_formalny = mapper.charakter_formalny_bpp
+        # Typ MNiSW z mapowania typów CrossRef na BPP (FD#639); puste
+        # w mapowaniu = typ wybiera operator w kroku weryfikacji.
+        if mapper.typ_kbn_bpp_id:
+            session.typ_kbn = mapper.typ_kbn_bpp
 
     language_code = result.language
     if not language_code:

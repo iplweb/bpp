@@ -20,18 +20,21 @@ from bpp.models import Wydawnictwo_Ciagle, Wydawnictwo_Zwarte
 from bpp.punktacja_sugestia import (
     RodzajBraku,
     SugestiaPunktacji,
+    tryb_hst_dyscyplin,
     zaproponuj_punkty_ciagle,
     zaproponuj_punkty_zwarte,
 )
 from crossref_bpp.core import Komparator
 from crossref_bpp.duplikaty import ostrzez_o_zduplikowanych_zrodlach
 from import_common.normalization import normalize_doi
+from pbn_api.models import Publication as PBNPublication
 
 from ..crossref_fields import categorize_crossref_fields
 from ..dspace_fields import categorize_dspace_fields
 from ..forms import PunktacjaForm, SourceForm, VerifyForm
 from ..inny_pbn_uid import imiennicy, wiersze_bez_zgody
 from ..models import ImportedAuthor, ImportSession
+from ..providers.crossref import jest_licencja_cc
 from .authors import _niedopasowani_bez_odpowiednika_pbn, _orcid_settable_qs
 from .helpers import (
     STEP_AUTHORS,
@@ -146,6 +149,10 @@ def _verify_context(request, session, form=None):
             initial.update(_patent_verify_initial(session))
         else:
             initial["typ_kbn"] = session.typ_kbn_id
+            if initial["typ_kbn"] is None and mapper:
+                # Sesje sprzed FD#639 (albo mapowanie uzupełnione później):
+                # podpowiedź typu MNiSW wprost z mapowania typów CrossRef.
+                initial["typ_kbn"] = mapper.typ_kbn_bpp_id
             initial["jezyk"] = session.jezyk_id
             # Użyj wartości sesji gdy istnieją (user już submitował), inaczej
             # auto-podpowiedź z mappera CrossRef. rodzaj_rekordu (radio)
@@ -218,6 +225,9 @@ def _verify_context(request, session, form=None):
             else None
         ),
         "auto_zwarte": (mapper.jest_wydawnictwem_zwartym if mapper else None),
+        "auto_typ_kbn": (
+            mapper.typ_kbn_bpp if mapper and mapper.typ_kbn_bpp_id else None
+        ),
         # Typ rozpoznany, ale bez zamapowanego charakteru formalnego: rodzaj
         # rekordu i tak jest podpowiedziany, charakter wybiera operator.
         "auto_tylko_rodzaj": bool(
@@ -226,6 +236,10 @@ def _verify_context(request, session, form=None):
         "suggest_crossref": suggest_crossref,
         "crossref_doi": doi if suggest_crossref else None,
         "field_categories": field_categories,
+        # FD#638: do którego pola „Dostęp dnia” trafi data z CrossRef.
+        "dostep_dnia_wolny": jest_licencja_cc(
+            session.normalized_data.get("license_url")
+        ),
         "raw_json_pretty": raw_json_pretty,
     }
 
@@ -300,6 +314,26 @@ def _source_initial_auto_match(session):
     return initial
 
 
+def _wydawnictwo_nadrzedne_po_doi(session):
+    """Wydawnictwo nadrzędne rozdziału po DOI z CrossRef (FD#638).
+
+    CrossRef podaje DOI książki w ``relation.is-part-of``. Szukamy jej
+    najpierw w BPP, potem wśród publikacji PBN. Zwraca parę
+    ``(wydawnictwo_zwarte, publikacja_pbn)`` — co najwyżej jedno niepuste.
+    """
+    doi = (session.normalized_data or {}).get("doi_nadrzednego")
+    if not doi or not _is_chapter(session):
+        return None, None
+    wydawnictwo = (
+        Wydawnictwo_Zwarte.objects.filter(doi__iexact=doi)
+        .order_by("-ostatnio_zmieniony")
+        .first()
+    )
+    if wydawnictwo is not None:
+        return wydawnictwo, None
+    return None, PBNPublication.objects.filter(doi__iexact=doi).first()
+
+
 def _ostrzez_o_duplikatach_zrodla(request, session):
     """Po auto-matchu źródła odeślij do deduplikatora, jeśli dopasowanie
     zablokowały zduplikowane źródła (ta sama nazwa, różne ISSN)."""
@@ -309,20 +343,33 @@ def _ostrzez_o_duplikatach_zrodla(request, session):
 def _source_context(request, session, form=None):
     """Przygotuj kontekst dla kroku źródła."""
     is_chapter = _is_chapter(session)
+    nadrzedne = session.wydawnictwo_nadrzedne
+    nadrzedne_w_pbn = session.wydawnictwo_nadrzedne_w_pbn
 
     if form is None:
         initial = _source_initial_from_session(session)
         if not initial:
             initial = _source_initial_auto_match(session)
             _ostrzez_o_duplikatach_zrodla(request, session)
+            nadrzedne, nadrzedne_w_pbn = _wydawnictwo_nadrzedne_po_doi(session)
+            if nadrzedne is not None:
+                initial["wydawnictwo_nadrzedne"] = nadrzedne.pk
+            if nadrzedne_w_pbn is not None:
+                initial["wydawnictwo_nadrzedne_w_pbn"] = nadrzedne_w_pbn.pk
         form = SourceForm(initial=initial)
 
     return {
         "session": session,
         "form": form,
         "is_chapter": is_chapter,
-        "wydawnictwo_nadrzedne_obj": (session.wydawnictwo_nadrzedne),
-        "wydawnictwo_nadrzedne_w_pbn_obj": (session.wydawnictwo_nadrzedne_w_pbn),
+        "wydawnictwo_nadrzedne_obj": nadrzedne,
+        "wydawnictwo_nadrzedne_w_pbn_obj": nadrzedne_w_pbn,
+        # FD#638: DOI książki z CrossRef — podpowiedź dla redaktora.
+        "doi_nadrzednego": (
+            (session.normalized_data or {}).get("doi_nadrzednego")
+            if is_chapter
+            else None
+        ),
     }
 
 
@@ -529,6 +576,19 @@ def _render_review_full(request, session, error=None, extra=None):
     return _render_full_page(request, STEP_REVIEW, ctx)
 
 
+def _tryb_hst_sesji(session):
+    """Tryb HST z dyscyplin dopasowanych autorów (jak kalkulator slotów).
+
+    ``True`` — wszystkie dyscypliny HST, ``False`` — żadna, ``None`` —
+    mieszane albo brak dyscyplin.
+    """
+    return tryb_hst_dyscyplin(
+        session.authors.exclude(matched_autor=None)
+        .exclude(matched_dyscyplina=None)
+        .values_list("matched_dyscyplina_id", flat=True)
+    )
+
+
 def _oblicz_sugestie(session):
     """Policz sugestię punktacji dla sesji (ciągłe/zwarte) + poziom wydawcy.
 
@@ -581,6 +641,7 @@ def _oblicz_sugestie(session):
         rozdzial=bool(cf and cf.charakter_sloty == const.CHARAKTER_SLOTY_ROZDZIAL),
         autorstwo=matched.filter(typ_ogolny=const.TO_AUTOR).exists(),
         redakcja=matched.filter(typ_ogolny=const.TO_REDAKTOR).exists(),
+        hst=_tryb_hst_sesji(session),
     )
     return sugestia, poziom
 
@@ -597,9 +658,20 @@ def _punktacja_context(request, session, form=None):
             zrodlo=session.zrodlo, rok=rok
         ).first()
 
-    ostrzezenie_hst = any(
-        a.matched_dyscyplina.dyscyplina_hst
-        for a in session.authors.exclude(matched_dyscyplina=None)
+    # Zwiększenie HST dotyczy tylko wydawnictw zwartych. Gdy wszystkie
+    # dyscypliny są HST, sugestia już je uwzględnia; gdy HST miesza się
+    # z nie-HST — rekord dostaje punktację bazową i to mówi ostrzeżenie.
+    hst = _tryb_hst_sesji(session) if session.jest_wydawnictwem_zwartym else False
+    punktacja_hst = hst is True
+    ostrzezenie_hst = (
+        hst is None
+        and session.jest_wydawnictwem_zwartym
+        and any(
+            a.matched_dyscyplina.dyscyplina_hst
+            for a in session.authors.exclude(matched_autor=None)
+            .exclude(matched_dyscyplina=None)
+            .select_related("matched_dyscyplina")
+        )
     )
 
     if form is None:
@@ -617,6 +689,7 @@ def _punktacja_context(request, session, form=None):
         "poziom_wydawcy": poziom,
         "rok": rok,
         "ostrzezenie_hst": ostrzezenie_hst,
+        "punktacja_hst": punktacja_hst,
     }
 
 

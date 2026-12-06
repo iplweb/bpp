@@ -7,6 +7,12 @@
 2.  Jeżeli daną pracę uda się dopasować do odpowiedniego algorytmu kalkulacji punktów,
     użytkownik otrzyma komunikat na górze ekranu. Podobnie otrzyma komunikat, jeżeli nie da
     się takiej publikacji dopasować.
+    Wyjątek: praca z 0 punktów MNiSW (np. podręcznik, który nie jest monografią
+    naukową) nie jest punktowana. Po zapisie system pokazuje żółte ostrzeżenie
+    „Praca … ma 0 punktów MNiSW, więc nie jest punktowana — punkty dla dyscyplin
+    nie będą liczone”, a nie czerwony błąd dopasowania. Praca, która ma punkty
+    większe od zera, ale nie pasuje do żadnej grupy (np. 7 punktów za monografię),
+    nadal dostaje czerwony komunikat o błędzie.
 3.  Reguły dla poszczególnych typów prac - warunki, które musi spełnić dany rekord, aby
     został włączony algorytm - opisane są poniżej.
 4.  W chwili tworzenia niniejszej dokumentacji system powinien liczyć punkty dla prac
@@ -306,6 +312,16 @@ Dla dyscyplin będących w grupie HST (nauki humanistyczne, nauki społeczne, te
 - jeżeli publikacja zawiera dyscypliny HST oraz dyscypliny "zwykłe", wpisujemy punktację bazową;
   system w takim przypadku zwiększy o 1.5x punktację bazową dla dyscyplin HST przy obliczeniach
   punktacji za slot.
+
+Wartości zwiększone dla publikacji wyłącznie z dyscyplinami HST:
+
+| Rodzaj | Wydawca poziom II | Wydawca poziom I | Wydawca spoza wykazu |
+|---|---|---|---|
+| Monografia (autorstwo) | 300 (zamiast 200) | 120 (zamiast 80) | 20 |
+| Redakcja monografii | 150 (zamiast 100) | 40 (zamiast 20) | 10 (zamiast 5) |
+| Rozdział | 75 (zamiast 50) | 20 | 5 |
+
+Te same progi podpowiada importer publikacji w kroku „Punktacja”.
 
 W ten sposób może dochodzić do rozbieżności w raportach, gdy zbierana (sumowana) jest punktacja PK całego rekordu
 nie zaś punktacja slotu.

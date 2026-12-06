@@ -41,9 +41,9 @@
                 <div id="authors-collapsed"
                      class="praca-mono__authors-list praca-mono__authors-collapsed" data-authors-collapsed>
                     {{ praca.tekst_przed_pierwszym_autorem|default:"" }}
-                    {% for autor in box.pierwsi %}{% ifchanged autor.typ_odpowiedzialnosci %}<span class="praca-mono__author-type-badge">{{ autor.typ_odpowiedzialnosci.skrot|upper }}</span> {% endifchanged %}{% autor_nazwa autor links %}{% if not forloop.last %}, {% endif %}{% endfor %}
+                    {% for autor in box.pierwsi %}{% ifchanged autor.typ_odpowiedzialnosci %}<span class="praca-mono__author-type-badge">{{ autor.typ_odpowiedzialnosci.skrot|upper }}</span> {% endifchanged %}{% autor_nazwa autor links prefiks="s" %}{% if not forloop.last %}, {% endif %}{% endfor %}
                     <span class="praca-mono__authors-ellipsis">…</span>
-                    {% for autor in box.nasi_dalej %}{% ifchanged autor.typ_odpowiedzialnosci %}<span class="praca-mono__author-type-badge">{{ autor.typ_odpowiedzialnosci.skrot|upper }}</span> {% endifchanged %}{% autor_nazwa autor links pokaz_pozycje=True %}{% if not forloop.last %}, {% endif %}{% endfor %}
+                    {% for autor in box.nasi_dalej %}{% ifchanged autor.typ_odpowiedzialnosci %}<span class="praca-mono__author-type-badge">{{ autor.typ_odpowiedzialnosci.skrot|upper }}</span> {% endifchanged %}{% autor_nazwa autor links pokaz_pozycje=True prefiks="s" %}{% if not forloop.last %}, {% endif %}{% endfor %}
                     <button class="button tiny secondary praca-mono__authors-toggle-btn"
                             data-toggle-authors="show"
                             aria-controls="authors-full authors-collapsed"
@@ -55,7 +55,7 @@
                  class="praca-mono__authors-list praca-mono__authors-full"
                  data-authors-full{% if box.skrocony %} hidden tabindex="-1" aria-label="Pełna lista autorów ({{ box.liczba }})"{% endif %}>
                 {{ praca.tekst_przed_pierwszym_autorem|default:"" }}
-                {% for autor in box.wszyscy %}{% ifchanged autor.typ_odpowiedzialnosci %}<span class="praca-mono__author-type-badge">{{ autor.typ_odpowiedzialnosci.skrot|upper }}</span> {% endifchanged %}{% autor_nazwa autor links %}{% if not forloop.last %}, {% else %}{{ praca.tekst_po_ostatnim_autorze|default:"" }}.{% endif %}{% endfor %}
+                {% for autor in box.wszyscy %}{% ifchanged autor.typ_odpowiedzialnosci %}<span class="praca-mono__author-type-badge">{{ autor.typ_odpowiedzialnosci.skrot|upper }}</span> {% endifchanged %}{% autor_nazwa autor links prefiks="p" %}{% if not forloop.last %}, {% else %}{{ praca.tekst_po_ostatnim_autorze|default:"" }}.{% endif %}{% endfor %}
                 {% if box.skrocony %}
                     <button class="button tiny secondary praca-mono__authors-toggle-btn"
                             data-toggle-authors="hide"
@@ -982,6 +982,76 @@
                     }
                 });
             });
+
+            // Dymki z afiliacją autora (FD#671). Mysz i klawiatura działają
+            // przez CSS (:hover / :focus-within); tu dotyk i Escape.
+            (function () {
+                var tipy = document.querySelectorAll('[data-author-tip]');
+                if (!tipy.length) { return; }
+                var OTWARTY = 'author-tip--otwarty';
+                var ZAMKNIETY = 'author-tip--zamkniety';
+                var ostatniDotyk = false;
+
+                function zamknijWszystkie(oprocz) {
+                    tipy.forEach(function (t) {
+                        if (t !== oprocz) { t.classList.remove(OTWARTY); }
+                    });
+                }
+
+                document.addEventListener('pointerdown', function (e) {
+                    ostatniDotyk = e.pointerType === 'touch';
+                    var tip = e.target.closest && e.target.closest('[data-author-tip]');
+                    zamknijWszystkie(tip);
+                }, true);
+
+                // Escape chowa widoczne dymki bez ruszania myszą ani fokusem
+                // (WCAG 1.4.13); wracają po ponownym najechaniu / fokusie.
+                document.addEventListener('keydown', function (e) {
+                    if (e.key !== 'Escape' && e.key !== 'Esc') { return; }
+                    tipy.forEach(function (t) {
+                        t.classList.remove(OTWARTY);
+                        t.classList.add(ZAMKNIETY);
+                    });
+                });
+
+                tipy.forEach(function (tip) {
+                    // Dotyk: pierwsze stuknięcie w nazwisko pokazuje dymek,
+                    // drugie przechodzi na stronę autora (jeśli jest link).
+                    tip.addEventListener('click', function (e) {
+                        if (!ostatniDotyk || e.target.closest('.author-tip__dymek')) {
+                            return;
+                        }
+                        if (!tip.classList.contains(OTWARTY)) {
+                            e.preventDefault();
+                            tip.classList.remove(ZAMKNIETY);
+                            tip.classList.add(OTWARTY);
+                            dopasuj();
+                        }
+                    });
+                    // Dymek przy nazwisku blisko prawej krawędzi ekranu
+                    // przesuwamy w lewo, żeby nie wychodził poza okno.
+                    function dopasuj() {
+                        var dymek = tip.querySelector('.author-tip__dymek');
+                        if (!dymek) { return; }
+                        dymek.style.left = '';
+                        window.requestAnimationFrame(function () {
+                            var r = dymek.getBoundingClientRect();
+                            var nadmiar = r.right
+                                - document.documentElement.clientWidth + 8;
+                            if (r.width && nadmiar > 0) {
+                                dymek.style.left = (-nadmiar) + 'px';
+                            }
+                        });
+                    }
+                    function odmroz() {
+                        tip.classList.remove(ZAMKNIETY);
+                        dopasuj();
+                    }
+                    // Ponowne najechanie / wejście fokusem znów pokazuje dymek.
+                    tip.addEventListener('mouseenter', odmroz);
+                    tip.addEventListener('focusin', odmroz);
+                });
+            })();
 
             // Opis bibliograficzny: 1. klik/Enter rozwija, kolejny kopiuje.
             (function () {

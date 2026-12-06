@@ -195,6 +195,14 @@ class Jednostka(
     )
     email = models.EmailField("E-mail", max_length=128, blank=True, default="")
     www = models.URLField("WWW", max_length=1024, blank=True, default="")
+    telefon = models.CharField(
+        "Telefon",
+        max_length=50,
+        blank=True,
+        default="",
+        help_text="Ogólny numer telefonu jednostki, np. sekretariatu. "
+        "Pokazywany na stronie jednostki.",
+    )
 
     ror_id = models.CharField(
         "Identyfikator ROR",

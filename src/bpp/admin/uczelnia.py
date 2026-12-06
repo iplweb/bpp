@@ -225,6 +225,7 @@ class UczelniaAdmin(
                     "pbn_id",
                     "favicon_ico",
                     "tytul_strony_glownej",
+                    "komunikat_strony_glownej",
                     "obca_jednostka",
                 )
             },
@@ -338,6 +339,7 @@ class UczelniaAdmin(
                     "pokazuj_praca_recenzowana",
                     "pokazuj_liczbe_cytowan_w_rankingu",
                     "pokazuj_liczbe_cytowan_na_stronie_autora",
+                    "pokazuj_telefony",
                     "pokazuj_tabele_slotow_na_stronie_rekordu",
                     "pokazuj_raport_slotow_autor",
                     "pokazuj_raport_slotow_zerowy",
@@ -373,6 +375,9 @@ class UczelniaAdmin(
                 "fields": (
                     "uklad_profilu_autora",
                     "etykieta_profilu_uczelni",
+                    "pokazuj_historie_zatrudnienia_na_stronie_autora",
+                    "pokazuj_metryki_na_stronie_autora",
+                    "pokazuj_raport_autora_za_4_lata",
                 ),
             },
         ),
@@ -489,6 +494,7 @@ class UczelniaAdmin(
                     "dspace_api_username",
                     "dspace_api_password",
                     "dspace_domyslny_jezyk_dc",
+                    "dspace_link_przez_hdl",
                 ),
             },
         ),

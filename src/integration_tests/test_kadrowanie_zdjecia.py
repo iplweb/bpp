@@ -62,13 +62,15 @@ def _zapisz(page: Page, sekcja):
     ).to_be_visible()
 
 
-def _zapisz_i_sprawdz_kolor(page: Page, autor, kanal, sekcja="zdjecie"):
+def _zapisz_i_sprawdz_kolor(
+    page: Page, autor, kanal, sekcja="zdjecie", rozmiar=(400, 400)
+):
     expect(page.locator(PODGLAD)).to_be_visible()
     _zapisz(page, sekcja)
     autor.refresh_from_db()
     with Image.open(autor.zdjecie) as obraz:
-        assert obraz.size == (400, 400)
-        piksel = obraz.getpixel((200, 200))
+        assert obraz.size == rozmiar
+        piksel = obraz.getpixel((rozmiar[0] // 2, rozmiar[1] // 2))
     assert piksel.index(max(piksel)) == kanal
 
 
@@ -98,6 +100,18 @@ def test_klawiatura_zoom_i_obrot(strona_edycji, autor_admina):
     strona_edycji.locator("[data-kadrowanie-obrot]").click()
     expect(kadr).to_have_value("100,520,200,90")
     _zapisz_i_sprawdz_kolor(strona_edycji, autor_admina, kanal=1)
+
+
+def test_kadr_portretowy(strona_edycji, autor_admina):
+    portret = strona_edycji.locator("[data-kadrowanie-proporcja=portret]")
+    portret.click()
+    expect(portret).to_have_attribute("aria-pressed", "true")
+    # Zdjęcie ma 400 px wysokości → portret 300x400, na środku (zielony).
+    expect(strona_edycji.locator(KADR)).to_have_value("450,0,300,400,0")
+    # Płótna edytora i podglądu przyjmują kształt kadru.
+    expect(strona_edycji.locator(SCENA)).to_have_attribute("height", "853")
+    expect(strona_edycji.locator(PODGLAD)).to_have_attribute("height", "587")
+    _zapisz_i_sprawdz_kolor(strona_edycji, autor_admina, kanal=1, rozmiar=(400, 533))
 
 
 def test_kadrowanie_automatyczne_i_powrot(strona_edycji, autor_admina):

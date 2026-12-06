@@ -163,6 +163,8 @@ def test_grupa_eksport_dspace_dodaje_menu_dspace():
     assert [c.url for c in _child(m, "DSpace").children] == [
         "/admin/dspace_api/mapowanie_dspace/",
         "/admin/dspace_api/senttodspace/",
+        "/admin/dspace_api/odpowiednik_dspace/",
+        "/admin/dspace_api/dopasowanie_dspace/",
     ]
 
 

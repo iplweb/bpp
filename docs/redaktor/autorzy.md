@@ -66,7 +66,8 @@ formularz z samą treścią strony:
 | Sekcja formularza | Pola |
 |---|---|
 | **Zdjęcie** | zdjęcie z wyborem kadru |
-| **Biogram** | edytor wizualny |
+| **Biogram** | tytuł sekcji, edytor wizualny |
+| **Kontakt** | telefon autora |
 | **Profile w serwisach zewnętrznych** | strona WWW, Web of Science (ResearcherID), Scopus (Author ID), Google Scholar, adres profilu w portalu uczelni |
 
 Tabelę widzi każdy, kto może oglądać rekordy autorów, a zmienia — kto może je
@@ -80,16 +81,26 @@ publikacje autora”** na dole — zmienia superużytkownik albo sam autor.
 
 Zasady:
 
-- **zdjęcie** (do 5 MB) jest kwadratowe: po wybraniu pliku można je przesunąć,
-  powiększyć i obrócić w ramce, a bez tego jest przycinane do środka. System
+- **zdjęcie** (do 5 MB) jest **kwadratowe** albo **portretowe (3:4)** — kształt
+  wybiera się przyciskami „Kwadrat” / „Portret (3:4)” nad ramką edytora,
+  osobno dla każdego zdjęcia. Po wybraniu pliku można je przesunąć,
+  powiększyć i obrócić w ramce, a bez tego jest przycinane do środka, do
+  kwadratu. Na stronie autora i w liście „Profile autorów” zdjęcie ma kształt
+  wybranego kadru; zdjęcia zapisane wcześniej zostają kwadratowe. System
   skaluje je i zapisuje w formacie WebP. Przycisk **„Popraw kadr
   zapisanego zdjęcia”** otwiera edytor z przechowywanym oryginałem (niepubliczny,
   do 2000 pikseli, bez metadanych). Zdjęcia wgrane w starszych wersjach BPP nie
   mają oryginału — kadr można wtedy tylko zawęzić, a ciasny będzie mniej ostry,
 - **biogram** edytuje się wizualnie (pogrubienie, nagłówki, listy, linki,
-  tabele); kod HTML jest pod przyciskiem „Kod źródłowy”. Ten sam
-  edytor ma autor na stronie „Mój profil”. Skrypty
+  tabele); kod HTML jest pod przyciskiem „Kod źródłowy”. Przy pisaniu
+  działają też skróty jak w Markdownie (`**tekst**` — pogrubienie, `##`
+  i spacja — nagłówek, `-` i spacja — lista). Na stronie autora biogram jest
+  wyjustowany. Ten sam edytor ma autor na stronie „Mój profil”. Skrypty
   i niebezpieczne znaczniki są usuwane,
+- **tytuł sekcji biogramu** to nagłówek nad biogramem na stronie autora;
+  można wybrać gotowy („Biogram”, „O mnie”, „Nota biograficzna”,
+  „Zainteresowania naukowe”) albo wpisać własny. Puste pole oznacza
+  „Biogram”. Ten sam wybór ma autor na stronie „Mój profil”,
 - w polach **profili zewnętrznych** można wkleić cały adres profilu — system
   sam wyciągnie identyfikator.
 
@@ -98,6 +109,29 @@ Zasady:
     zastępuje je biogram. Jeśli autor miał wpisany opis, jego treść
     przeniesiono do pola **„Adnotacje”** (pole wewnętrzne, niewidoczne na
     stronie WWW). Treść, którą chcesz opublikować, przenieś do biogramu.
+
+### Numery telefonów {#numery-telefonow}
+
+BPP przechowuje trzy rodzaje numerów telefonów:
+
+| Numer | Gdzie się go wpisuje | Gdzie jest widoczny |
+|---|---|---|
+| **Telefon autora** (jego własny numer) | pole **„Telefon”** w formularzu autora (tabela **Autorzy**, obok e-maila i WWW, albo **Profile autorów**, sekcja „Kontakt”) albo sam autor na stronie [Mój profil autora](../uzytkownik/moj-profil-autora.md#kontakt) | strona autora, sekcja „Kontakt” |
+| **Telefon autora w jednostce** (np. do pokoju lub katedry) | kolumna **„Telefon w jednostce”** w tabeli powiązań autora z jednostkami — w formularzu autora albo w formularzu jednostki | strona autora, sekcja „Kontakt”, jako „Telefon w jednostce *nazwa jednostki*” |
+| **Telefon jednostki** (ogólny, np. sekretariatu) | pole **„Telefon”** w formularzu jednostki (**Struktura ➡ Jednostki**) | strona jednostki, pod jej nazwą |
+
+Na stronie autora pokazywane są telefony tylko z **trwających** powiązań
+z jednostkami — numer z zakończonego zatrudnienia znika sam, gdy minie data
+w kolumnie „Zakończył pracę”. Autor pracujący w kilku jednostkach może mieć
+przy każdej z nich inny numer.
+
+Telefon autora i telefon autora w jednostce to **dane osobowe**. To, kto je
+widzi na stronie autora, ustala opcja **„Pokazuj numery telefonów autorów”**
+w [ustawieniach uczelni](uczelnia.md) (sekcja „Strona wizualna”): *zawsze*,
+*tylko dla zalogowanych* (domyślnie), *tylko dla zespołu* albo *nigdy*.
+Ogólny telefon jednostki widać na stronie jednostki zawsze. W API telefon
+autora dostają, tak jak jego e-mail, wyłącznie użytkownicy z uprawnieniem
+do wprowadzania danych.
 
 ### Skrót ze strony autora (administrator)
 
