@@ -286,15 +286,17 @@ def wlacz_konta_sql(konta: list[str]) -> str:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="polecenie", required=True)
-    u = sub.add_parser("uruchom", help="pobierz i uruchom run-site na danych demo")
-    u.add_argument("reszta", nargs=argparse.REMAINDER, help="argumenty run-site")
+    # Argumenty run-site (np. --no-browser) przechodzą bez zmian: parse_known_args.
+    sub.add_parser("uruchom", help="pobierz i uruchom run-site na danych demo")
     p = sub.add_parser("pobierz", help="pobierz do cache i wypisz ścieżkę dumpa")
     p.add_argument("--media", type=Path, help="rozpakuj pliki media do katalogu")
     z = sub.add_parser("zbuduj", help="zbuduj dump z bieżącego kodu")
     z.add_argument("--wyjscie", type=Path, default=REPO / "demo-dump")
     o = sub.add_parser("opublikuj", help="zbuduj i wyślij do GitHub Release")
     o.add_argument("--wyjscie", type=Path, default=REPO / "demo-dump")
-    args = ap.parse_args()
+    args, reszta = ap.parse_known_args()
+    if reszta and args.polecenie != "uruchom":
+        ap.error(f"nieznane argumenty: {' '.join(reszta)}")
 
     if args.polecenie == "zbuduj":
         zbuduj(args.wyjscie)
@@ -305,9 +307,7 @@ def main() -> int:
     else:
         dump = pobierz(REPO / "src" / "media")
         run_site = Path(sys.executable).with_name("run-site")
-        os.execv(
-            run_site, [str(run_site), "run", "--from-dump", str(dump), *args.reszta]
-        )
+        os.execv(run_site, [str(run_site), "run", "--from-dump", str(dump), *reszta])
     return 0
 
 
