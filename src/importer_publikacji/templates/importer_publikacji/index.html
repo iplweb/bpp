@@ -116,7 +116,14 @@
             var xhr = e.detail.xhr;
             trwa.add(xhr);
             clearTimeout(zegar);
-            zegar = setTimeout(function() { pokaz(true); }, 200);
+            // Wysyłka PDF ma własny pasek postępu (pdf_drop_importer.js) —
+            // kółko na środku tylko by go zasłaniało.
+            if (e.detail.elt.closest('[data-pdf-postep]')) {
+                var wizard = document.getElementById('importer-wizard');
+                if (wizard) wizard.classList.add('wizard-laduje');
+            } else {
+                zegar = setTimeout(function() { pokaz(true); }, 200);
+            }
             // loadend przychodzi też po błędzie, przerwaniu i timeoucie.
             xhr.addEventListener('loadend', function() {
                 trwa.delete(xhr);
@@ -164,6 +171,9 @@
     {# zamiast przywracać nieświeży snapshot z zainicjowanym select2 #}
     {# (co dawało zduplikowany „drugi select"). #}
     <div id="wizard-kolko" role="status" aria-label="Ładowanie"></div>
+    {# Postęp wysyłania pliku PDF i stan „analizuję” (pdf_drop_importer.js). #}
+    {# Poza #importer-wizard, który na czas żądania jest przygaszony. #}
+    <div id="importer-pdf-postep" role="status" aria-live="polite" hidden></div>
     <div id="importer-wizard" hx-history="false">
         {% include step_template %}
     </div>
@@ -172,7 +182,7 @@
         {# PDF upuszczony w dowolnym miejscu okna trafia do tego formularza #}
         {# (pdf_drop_importer.js) i jedzie tym samym FetchView co kafel „Plik PDF”. #}
         {# Aktywne tylko na kafelkach i w kroku 1 — nie w środku importu. #}
-        <form id="importer-pdf-drop-form" hidden
+        <form id="importer-pdf-drop-form" hidden data-pdf-postep
               hx-post="{% url 'importer_publikacji:fetch' %}"
               hx-target="#importer-wizard"
               hx-encoding="multipart/form-data">
@@ -183,6 +193,7 @@
             <input type="file" name="plik" accept=".pdf,application/pdf">
         </form>
         <script src="{% static 'bpp/js/pdf_drop.js' %}"></script>
+        <script src="{% static 'bpp/js/pdf_postep.js' %}"></script>
         <script src="{% static 'importer_publikacji/js/pdf_drop_importer.js' %}"></script>
     {% endif %}
 

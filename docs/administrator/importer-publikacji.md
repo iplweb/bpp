@@ -136,7 +136,9 @@ tylko wtedy, gdy na serwerze włączono opcjonalny odczyt PDF — patrz
   i w kroku 1 dowolnego dostawcy; w trakcie importu upuszczenie nic nie robi).
   O upuszczaniu przypomina zdanie pod nagłówkiem strony z kafelkami
   („Masz plik PDF pracy? Przeciągnij go na to okno…”) — widoczne tylko
-  razem z kafelkiem.
+  razem z kafelkiem. Nad kreatorem widać pasek z procentem wysłanej części
+  pliku, a po wysłaniu komunikat „Plik wysłany — analizuję dane z pliku…”,
+  aż serwer odpowie.
 - **Sposób działania:** GROBID odczytuje stronę tytułową: tytuł, autorów
   z afiliacjami, DOI, rok, czasopismo, streszczenie, słowa kluczowe. Gdy
   w pliku jest DOI, brakujące pola uzupełniają CrossRef i PBN

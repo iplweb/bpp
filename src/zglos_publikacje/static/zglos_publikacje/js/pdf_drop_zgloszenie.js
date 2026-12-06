@@ -17,7 +17,8 @@
     var prefix = skrypt.dataset.prefix;
     var status = document.getElementById("zglos-pdf-status");
     var formularz = document.getElementById("form-container");
-    if (!url || !formularz || !window.bpp || !window.bpp.pdfDrop) return;
+    if (!url || !formularz || !window.bpp || !window.bpp.pdfDrop ||
+        !window.bpp.pdfPostep) return;
 
     var ETYKIETY = {
         tytul_oryginalny: "tytuł",
@@ -35,17 +36,9 @@
         return el ? el.value : "";
     }
 
-    function pokaz(klasa, tekst, kolko) {
+    function pokaz(klasa, tekst) {
         status.className = "callout " + klasa;
-        status.textContent = "";
-        if (kolko) {
-            // Kręcące się kółko na czas odczytu (styl w step_dane.html).
-            var k = document.createElement("span");
-            k.className = "zglos-pdf-kolko";
-            k.setAttribute("aria-hidden", "true");
-            status.appendChild(k);
-        }
-        status.appendChild(document.createTextNode(tekst));
+        status.textContent = tekst;
     }
 
     function dolaczDoPlikow(file) {
@@ -82,16 +75,16 @@
     }
 
     function odczytaj(file, dolaczony) {
-        pokaz("secondary", "Odczytuję dane z pliku „" + file.name + "”…", true);
         var dane = new FormData();
         dane.append("plik", file);
-        fetch(url, {
-            method: "POST",
-            body: dane,
-            credentials: "same-origin",
-            headers: { "X-CSRFToken": csrf() }
+        // Pasek wysyłania, potem „Plik wysłany — analizuję…” (pdf_postep.js).
+        window.bpp.pdfPostep.wyslij({
+            url: url,
+            dane: dane,
+            csrf: csrf(),
+            widok: window.bpp.pdfPostep.widok(status, "callout secondary"),
+            nazwa: file.name
         })
-            .then(function (r) { return r.json(); })
             .then(function (odp) {
                 if (!odp.ok) {
                     pokaz("warning", odp.blad || "Nie udało się odczytać pliku.");
