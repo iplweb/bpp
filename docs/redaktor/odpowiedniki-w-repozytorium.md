@@ -4,27 +4,70 @@ Na publicznej stronie pracy, w karcie „Linki zewnętrzne”, może być link
 **„Repozytorium DSpace”** do tej samej pracy w repozytorium uczelnianym.
 Prace wysłane do repozytorium z BPP dostają go automatycznie (patrz
 [Eksportowanie do DSpace](eksportowanie-do-dspace.md)). Wiele prac trafiło
-jednak do repozytorium inną drogą — dla nich BPP potrafi **odszukać
-odpowiednik w repozytorium** i zapisać do niego link. Niczego przy tym nie
-wysyła do repozytorium ani nie zmienia w nim.
+jednak do repozytorium inną drogą — dla nich link można:
 
-## Wymagania
+- **wpisać ręcznie** w formularzu pracy (pojedyncze prace), albo
+- **odszukać automatycznie** dla wszystkich prac naraz — BPP przeszukuje
+  repozytorium i proponuje powiązania do zatwierdzenia.
+
+W żadnym z tych przypadków BPP niczego nie wysyła do repozytorium ani nie
+zmienia w nim.
+
+## Ręczny link w formularzu pracy
+
+Otwórz pracę do edycji (wydawnictwo ciągłe lub zwarte, patent, praca
+doktorska albo habilitacyjna) i przewiń na dół formularza, do sekcji
+**„Repozytorium DSpace”**. W polu **„Link do pracy w repozytorium”**
+wklej adres tej pracy z repozytorium, np.:
+
+- `https://repozytorium.uczelnia.pl/items/<UUID>` — adres skopiowany
+  z paska przeglądarki na stronie pracy w repozytorium,
+- `https://repozytorium.uczelnia.pl/handle/11315/31255`,
+- `https://hdl.handle.net/11315/31255`,
+- albo sam handle `11315/31255` (wymaga ustawionego adresu repozytorium
+  uczelni — inaczej z samego handle nie da się zbudować linku).
+
+Zapisz rekord. Link od razu pojawia się na publicznej stronie pracy;
+w sekcji „Repozytorium DSpace” obok pola widać też gotowy link
+(„Zobacz w repozytorium”). Żeby link usunąć, wyczyść pole i zapisz.
+Wpisany link zastępuje powiązanie znalezione wcześniej automatycznie
+(sposób dopasowania zmienia się na „wpisany ręcznie”). Ręczny link nie
+wymaga skonfigurowanego API DSpace ani żadnych dodatkowych uprawnień —
+wystarczy prawo do edycji rekordu.
+
+W tej samej sekcji jest odnośnik **„Znajdź automatycznie dla wszystkich
+prac →”**, prowadzący do wyszukiwania opisanego niżej.
+
+## Automatyczne wyszukiwanie — wymagania
 
 - Repozytorium DSpace w wersji **7 lub nowszej** z publicznym REST API
-  (adres kończy się na `/server/api`). Wyszukiwanie odbywa się
+  (adres `…/server/api`). Wyszukiwanie odbywa się
   **anonimowo** — BPP znajdzie tylko rekordy widoczne dla każdego
   czytelnika repozytorium. Repozytoria DSpace 6 i starsze nie są
   obsługiwane.
-- Uczelnia ma ustawiony **Adres API DSpace** (Struktura → Uczelnia →
-  sekcja „DSpace”, patrz [Integracja z DSpace](../administrator/integracja-dspace.md)).
-  Do wyszukiwania odpowiedników **nie** trzeba włączać eksportu ani podawać
-  loginu i hasła do API.
+- Adres repozytorium — wpisujesz go wprost w formularzu wyszukiwania
+  (pole **„Adres repozytorium DSpace”**, patrz niżej). Do wyszukiwania
+  odpowiedników **nie** trzeba włączać eksportu ani podawać loginu i hasła
+  do API.
 - Superużytkownik albo członkostwo w grupie **„eksport do DSpace”**.
 
 ## 1. Uruchom wyszukiwanie
 
 W menu **DSpace** (albo **Dane systemowe**) wybierz **Wyszukiwanie
-odpowiedników w DSpace**, kliknij **„Dodaj”**, wybierz uczelnię i zapisz.
+odpowiedników w DSpace** (u góry listy jest krótki opis działania
+automatu), kliknij **„Dodaj”**, wybierz uczelnię, wpisz **adres
+repozytorium DSpace** i zapisz.
+
+W polu adresu wystarczy adres strony repozytorium, np.
+`https://repozytorium.uczelnia.pl` — BPP sam dopisze `/server/api`
+(można też wkleić adres API albo dowolnej podstrony repozytorium).
+Przed uruchomieniem BPP sprawdza, czy pod tym adresem odpowiada API
+DSpace 7 lub nowszego, i zapamiętuje adres w ustawieniach uczelni (w sekcji
+„Repozytorium DSpace (eksport i linki)”), więc przy kolejnym wyszukiwaniu
+pole jest już wypełnione. Gdy uczelnia ma zapisane **hasło** API DSpace
+(do eksportu prac), adres może zmienić tylko superużytkownik — dla
+pozostałych pole jest wtedy tylko do odczytu, a wyszukiwanie korzysta
+z zapisanego adresu.
 Wyszukiwanie działa w tle dla wszystkich prac w BPP (wydawnictwa ciągłe
 i zwarte, patenty, prace doktorskie i habilitacyjne), które nie mają
 jeszcze linku do repozytorium tej uczelni. Przy dużej bazie trwa to
@@ -69,8 +112,10 @@ repozytorium) — prace, które mają już link, są pomijane.
 
 ## Lista odpowiedników
 
-**Odpowiedniki w DSpace** to lista wszystkich zapisanych powiązań. Można
-tu poprawić handle albo adres rekordu w repozytorium (sposób dopasowania
+**Odpowiedniki w DSpace** to lista wszystkich zapisanych powiązań (ręcznych
+i znalezionych automatycznie). Nowe powiązanie dodaje się w formularzu
+pracy (sekcja „Repozytorium DSpace”). Na liście można poprawić handle albo
+adres rekordu w repozytorium (sposób dopasowania
 zmieni się wtedy na „wpisany ręcznie”) albo usunąć błędne powiązanie —
 link zniknie ze strony pracy.
 
@@ -85,6 +130,7 @@ Link powstaje z **handle** rekordu (np. `11315/31255`):
   `https://hdl.handle.net/11315/31255`.
 
 Gdy rekord nie ma handle, link prowadzi bezpośrednio do strony rekordu
-w repozytorium (`…/items/<UUID>`). Jeśli praca została też wysłana do
+w repozytorium (`…/items/<UUID>`) — także dla linku wpisanego ręcznie
+jako `…/items/<UUID>`. Jeśli praca została też wysłana do
 repozytorium z BPP, pokazywany jest link z wysyłki — zawsze jeden link na
 uczelnię.

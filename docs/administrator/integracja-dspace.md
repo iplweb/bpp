@@ -38,15 +38,16 @@ nadać wybranym redaktorom w **Administracja → Użytkownicy**.
 
 Sekcję widzi i zmienia wyłącznie **superużytkownik**. W module
 redagowania wybierz z górnego menu **Struktura → Uczelnia**, otwórz obiekt
-uczelni i przewiń do sekcji **„DSpace"**. Ustaw:
+uczelni i przewiń do sekcji **„Repozytorium DSpace (eksport i linki)"**
+(do grudnia 2026 nazywała się „DSpace”). Ustaw:
 
-![Sekcja „DSpace” w formularzu uczelni](../images/administrator/integracja-dspace/01-sekcja-dspace.png)
+![Sekcja „Repozytorium DSpace (eksport i linki)” w formularzu uczelni](../images/administrator/integracja-dspace/01-sekcja-dspace.png)
 
 
 | Pole | Znaczenie |
 |---|---|
 | **Włącz eksport do DSpace** | Główny przełącznik. Dopóki wyłączony, rekordy tej uczelni nie są wysyłane. |
-| **Adres API DSpace** | Pełny adres REST API, np. `https://repozytorium.example.org/server/api`. |
+| **Adres API DSpace** | Pełny adres REST API, np. `https://repozytorium.example.org/server/api`. Ten sam adres wyznacza linki do repozytorium na stronach prac. Redaktor może go też wpisać w formularzu **Wyszukiwanie odpowiedników w DSpace** (podając po prostu adres strony repozytorium) — ale tylko wtedy, gdy uczelnia nie ma zapisanego hasła API DSpace albo adres jest pusty; gdy hasło jest zapisane, adres zmienia wyłącznie superużytkownik, bo zmiana adresu przekierowałaby login i hasło na inny serwer. |
 | **Użytkownik API DSpace** | Login konta API. |
 | **Hasło API DSpace** | Hasło konta API. Przechowywane w bazie **w postaci zaszyfrowanej**. Zapisanego hasła formularz nie wyświetla — pole zostaje puste; wpisz hasło tylko wtedy, gdy chcesz je zmienić. |
 | **Domyślny język dc.language.iso** | Język wpisywany do metadanych Dublin Core, gdy rekord go nie określa (domyślnie `pl`). |

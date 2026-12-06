@@ -80,7 +80,7 @@ FIELDSETY_INTEGRACJI = (
     "Scopus",
     "Clarivate Analytics API",
     "ORCID",
-    "DSpace",
+    "Repozytorium DSpace (eksport i linki)",
 )
 
 #: Sekrety integracji — w formularzu write-only (wartość nie jest
@@ -500,9 +500,18 @@ class UczelniaAdmin(
             },
         ),
         (
-            "DSpace",
+            "Repozytorium DSpace (eksport i linki)",
             {
                 "classes": ("grp-collapse grp-closed",),
+                "description": (
+                    "Adres API, login i hasło służą eksportowi prac do "
+                    "repozytorium DSpace; adres API wyznacza też linki do "
+                    "repozytorium na stronach prac. Adres potrzebny do samego "
+                    "wyszukiwania odpowiedników (bez loginu i hasła) można też "
+                    'wpisać w formularzu <a href="/admin/dspace_api/'
+                    'dopasowanie_dspace/add/">Wyszukiwanie odpowiedników w '
+                    "DSpace</a> (menu Dane systemowe)."
+                ),
                 "fields": (
                     "dspace_aktywny",
                     "dspace_api_endpoint",

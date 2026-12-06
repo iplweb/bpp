@@ -195,3 +195,29 @@ def zastosuj_pewne(dopasowanie: Dopasowanie_DSpace) -> int:
         decyzja=Propozycja_Odpowiednika_DSpace.DECYZJA.CZEKA,
     ).select_related("dopasowanie")
     return zastosuj_propozycje(list(qs))
+
+
+def ustaw_odpowiednik_reczny(rec, uczelnia, link) -> Odpowiednik_DSpace | None:
+    """Zapisz ręcznie wpisany link rekordu do repozytorium uczelni.
+
+    ``link`` to wynik ``rozpoznaj_link_do_repozytorium``; ``None`` usuwa
+    odpowiednik rekordu w repozytorium tej uczelni. Nie łączy się z
+    repozytorium — to czysty link, działa także bez skonfigurowanego API."""
+    ct = ContentType.objects.get_for_model(rec)
+    if link is None:
+        Odpowiednik_DSpace.objects.filter(
+            content_type=ct, object_id=rec.pk, uczelnia=uczelnia
+        ).delete()
+        return None
+    odp, _created = Odpowiednik_DSpace.objects.update_or_create(
+        content_type=ct,
+        object_id=rec.pk,
+        uczelnia=uczelnia,
+        defaults={
+            "handle": link.handle,
+            "dspace_uuid": link.dspace_uuid,
+            "url": link.url,
+            "sposob": SPOSOB_DOPASOWANIA.RECZNIE,
+        },
+    )
+    return odp
