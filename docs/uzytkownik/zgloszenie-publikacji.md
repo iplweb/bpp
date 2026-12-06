@@ -58,6 +58,12 @@ punktacji ani opisu bibliograficznego: wystarczy tytuł, rok i link albo plik.
     autora. Dyscyplina zostanie przypisana autorowi na rok publikacji
     dopiero wtedy, gdy redakcja zatwierdzi zgłoszenie (doda pracę do bazy).
 
+    Uczelnia może tę podpowiedź wyłączyć. Wtedy dla autora bez
+    przypisanej dyscypliny na rok publikacji lista pokazuje tylko
+    *„Brak przypisania dla roku …”*, a formularz nie przyjmie innej
+    dyscypliny — pozostaw pole **Dyscyplina** puste. Dyscyplinę przypisze
+    autorowi redakcja (albo dział kadr), a nie formularz zgłoszenia.
+
     **Dyscyplinę i jednostkę uczelni podaje się tylko dla autorów
     uczelni** — osób, które są lub były przypisane do którejś z jednostek
     uczelni (także doktorantów, studentów czy emerytów). Po wybraniu

@@ -6,7 +6,14 @@ export PGPORT="${DJANGO_BPP_DB_PORT}"
 export PGPASSWORD="${DJANGO_BPP_DB_PASSWORD}"
 
 cd /app
-BPP_START_KONTENERA=$(date +%s)
+
+# Komunikat INFO „Serwer startuje” w GlitchTipie/Rollbarze. W tle i bez wpływu
+# na start. Pozostałe dwa („przyjmuje połączenia”, „wyłącza się”) wysyła
+# gunicorn_conf.py. Bez skonfigurowanego monitoringu nic nie wysyła.
+(
+    python src/manage.py zglos_start_serwera \
+        || echo "  [bg] UWAGA: zglos_start_serwera nie powiodlo sie."
+) &
 
 # === PHASE 1: Migration (BLOCKING) ===
 # baseline_load fast-imports baseline.sql on an empty DB (no-op
@@ -92,12 +99,6 @@ echo "Starting background tasks..."
     echo "  [bg] generate_500_page done."
 
     echo "  [bg] All background tasks completed."
-
-    # Znacznik na osi czasu błędów w GlitchTipie/Rollbarze: od tej chwili
-    # serwer odpowiada i statyki (CACHE/) są gotowe. Bez skonfigurowanego
-    # monitoringu nic nie wysyła. Błąd nie zatrzymuje kontenera.
-    python src/manage.py zglos_serwer_online --start "$BPP_START_KONTENERA" \
-        || echo "  [bg] UWAGA: zglos_serwer_online nie powiodlo sie."
 ) &
 
 # === PHASE 3: Start server (immediately) ===

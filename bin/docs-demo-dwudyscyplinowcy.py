@@ -31,21 +31,31 @@ remap the authors' works when their disciplines are edited.
 from decimal import Decimal
 
 from django.contrib.auth.models import Group
+from django.contrib.contenttypes.models import ContentType
 from django.core.management import call_command
 from password_policies.models import PasswordHistory
 
+from bpp.demo_data.zrzuty import (
+    LICZBA_N_BIOTECHNOLOGIA,
+    LICZBA_N_FILOZOFIA,
+    ROK_OKRESU_ZRZUTOW,
+    liczba_n_autorzy,
+)
 from bpp.models import (
     Autor,
     Autor_Dyscyplina,
     BppUser,
+    Cache_Punktacja_Autora,
     Dyscyplina_Naukowa,
     Dyscyplina_Zrodla,
+    Wydawnictwo_Ciagle,
     Wydawnictwo_Ciagle_Autor,
     Zrodlo,
 )
 from bpp.models.sloty.core import IPunktacjaCacher
 
 LATA = range(2022, 2026)
+CT_WC = ContentType.objects.get_for_model(Wydawnictwo_Ciagle)
 
 # --- editor account -------------------------------------------------------
 user, _ = BppUser.objects.get_or_create(
@@ -81,6 +91,13 @@ OBOWIAZKOWI = [
     ("Jurko", "Bohun", historia, LATA),
 ]
 # Pozostali dwaj — z bazy, nie po nazwisku (te losuje generator danych demo).
+# Bez osób z bin/docs-demo-liczba-n-faq.py — druga dyscyplina zatarłaby np.
+# „75% przy jednej dyscyplinie” na zrzutach scenariusza ``liczba-n-faq``.
+Z_LICZBY_N = [
+    a.pk
+    for grupa in (LICZBA_N_FILOZOFIA, LICZBA_N_BIOTECHNOLOGIA)
+    for a in liczba_n_autorzy(*grupa)
+]
 WYBIERANI = [(teologia, range(2023, 2026)), (archeologia, range(2024, 2026))]
 
 
@@ -104,7 +121,7 @@ for sub, lata in WYBIERANI:
     autor = (
         Autor.objects.filter(autor_dyscyplina__rok__in=list(lata))
         .exclude(autor_dyscyplina__dyscyplina_naukowa=sub)
-        .exclude(pk__in=[a.pk for a, _, _ in DWUDYSCYPLINOWCY])
+        .exclude(pk__in=[a.pk for a, _, _ in DWUDYSCYPLINOWCY] + Z_LICZBY_N)
         .distinct()
         .order_by("nazwisko", "imiona", "pk")
         .first()
@@ -162,7 +179,40 @@ for rekord in rekordy:
     cacher.removeEntries()
     cacher.rebuildEntries()
 
+# Punkty i sloty prac są denormalizowane: bez przeliczenia zaległości po
+# wcześniejszych skryptach metryki liczyłyby się z nieaktualnych danych.
+call_command("denorm_flush")
+
+# --- artykuł z 2022 r. pasujący do obu dyscyplin --------------------------
+# Przykład 1 na stronie: w filozofii udział jest „niewybrany”, po zmianie na
+# archeologię — „wybrany”. Bierzemy artykuł Aleksandry Billewicz z 2022 r.
+# z najmniejszą liczbą punktów i dopisujemy archeologię jego czasopismu
+# (dyscypliny czasopism losuje generator danych demo).
+praca_2022 = (
+    Cache_Punktacja_Autora.objects.filter(
+        autor=olenka,
+        dyscyplina=filozofia,
+        rekord_id__in=[
+            [CT_WC.pk, pk]
+            for pk in Wydawnictwo_Ciagle_Autor.objects.filter(
+                autor=olenka, rekord__rok=2022
+            ).values_list("rekord_id", flat=True)
+        ],
+    )
+    .order_by("pkdaut", "rekord_id")
+    .first()
+)
+if praca_2022 is None:
+    raise SystemExit("Brak artykułu Aleksandry Billewicz z 2022 r. ze slotem.")
+praca_2022 = Wydawnictwo_Ciagle.objects.get(pk=praca_2022.rekord_id[1])
+for d in (filozofia, archeologia):
+    Dyscyplina_Zrodla.objects.get_or_create(
+        zrodlo=praca_2022.zrodlo, rok=2022, dyscyplina=d
+    )
+print(f"praca z 2022 r. do zmiany dyscypliny: {praca_2022} ({praca_2022.zrodlo})")
+
 # --- author metrics (synchronously) ---------------------------------------
-call_command("oblicz_metryki", nadpisz=True)
+# okres zrzutów (2022-2025), a nie domyślny — bieżący 2026-2030 jest pusty
+call_command("oblicz_metryki", okres=ROK_OKRESU_ZRZUTOW, nadpisz=True)
 
 print("OK: dwudyscyplinowcy seeded")

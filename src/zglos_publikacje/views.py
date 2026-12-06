@@ -1,28 +1,32 @@
 import logging
 import sys
 import unicodedata
+import uuid
 
 from django.conf import settings
 from django.contrib.contenttypes.models import ContentType
+from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.files.storage import FileSystemStorage
-from django.db import transaction
+from django.db import connection, transaction
 from django.http import Http404, HttpResponseRedirect
 from django.shortcuts import render
 from django.utils.functional import cached_property
 from django.views.generic import TemplateView
+from formtools.wizard.forms import ManagementForm
 from formtools.wizard.views import SessionWizardView
 from messages_extends import messages
-from templated_email import send_templated_mail
 
 from bpp.const import PUSTY_ADRES_EMAIL, TO_AUTOR
 from bpp.core import zgloszenia_publikacji_emails
 from bpp.models import Typ_Odpowiedzialnosci, Uczelnia
 from bpp.models.wydawca import Wydawca
 from bpp.models.wydawnictwo_zwarte import Wydawnictwo_Zwarte
+from bpp.poczta import wyslij_szablon
 from bpp.util import zaloguj_polkniety_wyjatek
 from bpp.views.mixins import UczelniaSettingRequiredMixin
 from bpp.zglaszanie_bledow import capture_exception, capture_message
+from django_bpp.db_locks import advisory_lock_id
 from import_common.normalization import normalize_tytul_publikacji
 from pbn_api.models.publication import (
     Publication as PBN_Publication,
@@ -205,20 +209,18 @@ def _send_notification_email(publication_object, request):
         recipient_list = zgloszenia_publikacji_emails()
 
     try:
-        send_templated_mail(
-            template_name="nowe_zgloszenie",
-            from_email=getattr(
-                settings,
-                "DEFAULT_FROM_EMAIL",
-                "webmaster@localhost",
-            ),
-            headers={"reply-to": publication_object.email},
-            recipient_list=recipient_list,
-            context={
+        # FD#672: nadawca i serwer SMTP uczelni, na której stronie złożono
+        # zgłoszenie.
+        wyslij_szablon(
+            Uczelnia.objects.get_for_request(request),
+            "nowe_zgloszenie",
+            recipient_list,
+            {
                 "object": publication_object,
                 "tytul_w_temacie": tytul_do_tematu(publication_object.tytul_oryginalny),
                 "site_url": request.get_host(),
             },
+            headers={"reply-to": publication_object.email},
         )
     except Exception:
         capture_exception(sys.exc_info())
@@ -258,6 +260,30 @@ MODEL_FORMA_DOSTEPU_TO_FORM = {
 # i GET-restart robią storage.reset() → 1 PoW = 1 przebieg wizardu (sekcja B).
 ZGLOS_CAPTCHA_OK_KEY = "captcha_ok"
 
+# Identyfikator jednego przebiegu kreatora (extra_data, nadawany w kroku 0).
+# Po nim drugie, równoległe wysłanie ostatniego kroku rozpoznaje, że zgłoszenie
+# już zapisano (``render_done``).
+ZGLOS_PRZEBIEG_KEY = "przebieg"
+# Jak długo pamiętamy numer zgłoszenia zapisanego w danym przebiegu.
+PAMIEC_PRZEBIEGU_SEKUNDY = 60 * 60
+
+# Kod nie wie, dlaczego krok nie pasuje do stanu kreatora ani czy zgłoszenie
+# wcześniej wysłano — komunikaty podają możliwe przyczyny i warunek, nie fakt.
+KOMUNIKAT_NIEZGODNY_KROK = (
+    "Nie można było przyjąć wysłanego kroku zgłoszenia: nie pasuje on do danych"
+    " zapamiętanych w tej sesji przeglądarki (na przykład sesja wygasła,"
+    " formularz otwarto od nowa albo w drugiej karcie, albo zgłoszenie już"
+    " zakończono). Dane z tego kroku nie zostały zapisane, a formularz zaczyna"
+    " się od początku. Jeśli przed chwilą wysłano to zgłoszenie i pojawiło się"
+    " potwierdzenie (na stronie albo e-mailem), nie trzeba wysyłać go drugi raz."
+)
+KOMUNIKAT_LINK_POPRAWY_NIEAKTUALNY = (
+    "Nie można było przyjąć wysłanego kroku: link do poprawy zgłoszenia jest już"
+    " nieaktualny. Dane z tego kroku nie zostały zapisane. Jeśli przed chwilą"
+    " wysłano poprawione zgłoszenie i pojawiło się potwierdzenie (na stronie albo"
+    " e-mailem), nie trzeba wysyłać go drugi raz."
+)
+
 
 class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardView):
     uczelnia_attr = "pokazuj_formularz_zglaszania_publikacji"
@@ -287,6 +313,8 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
     }
 
     object = None
+    # Czy to żądanie zapisało zgłoszenie (``object`` ustawia też poprawka).
+    zapisano = False
 
     def get_template_names(self):
         templates = {
@@ -426,6 +454,7 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
             # w extra_data zdejmuje pole przy rewalidacji w render_done.
             extra = self.storage.extra_data
             extra[ZGLOS_CAPTCHA_OK_KEY] = True
+            extra.setdefault(ZGLOS_PRZEBIEG_KEY, uuid.uuid4().hex)
             self.storage.extra_data = extra
         if self.steps.current == "2":
             self.request.session[const.SESSION_KEY] = form.cleaned_data.get("rok")
@@ -558,20 +587,110 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
         # w żywej sesji. `self.storage` istnieje (ustawione w dispatch);
         # pierwsze wejście (brak extra_data) → no-op, bezpieczne.
         self._wyczysc_tmp_pliki()
-        kod_do_edycji = self.kwargs.get("kod_do_edycji")
-        if (
-            kod_do_edycji
-            and not Zgloszenie_Publikacji.objects.filter(
-                kod_do_edycji=kod_do_edycji
-            ).exists()
-        ):
+        if self._link_poprawy_nieaktualny():
             # Link do edycji zgłoszenia, którego nie ma albo jest w koszu
             # (``objects`` kosza nie widzi) — 404 od razu, nie dopiero po
             # przejściu dwóch kroków kreatora.
             raise Http404
         return super().get(request, *args, **kwargs)
 
+    def post(self, *args, **kwargs):
+        # GlitchTip BPP-2Q: formtools bierze krok z żądania (management form)
+        # i nie sprawdza, czy sesja pamięta kroki poprzednie. Krok opłat bez
+        # kroku 0 kończył się ``KeyError: '4'`` (500), pozostałe renderowały
+        # się bez kontekstu albo po cichu pokazywały krok 0.
+        krok = self._krok_z_zadania()
+        # ``None`` = brak/uszkodzony management form → 400 z formtools.
+        if krok is not None and not self._krok_zgodny_ze_stanem(krok):
+            return self._wroc_na_poczatek(krok)
+        return super().post(*args, **kwargs)
+
+    def _krok_z_zadania(self):
+        """Krok, który obsłuży formtools — ta sama kolejność co w jego
+        ``post()``: najpierw cofnięcie, potem management form."""
+        cel = self.request.POST.get("wizard_goto_step")
+        if cel and cel in self.get_form_list():
+            return cel
+        management_form = ManagementForm(self.request.POST, prefix=self.prefix)
+        if not management_form.is_valid():
+            return None
+        return management_form.cleaned_data["current_step"]
+
+    def _krok_zgodny_ze_stanem(self, krok):
+        """Czy ``krok`` obowiązuje w tym przebiegu i sesja ma dane wszystkich
+        kroków przed nim. Same dane, bez ich ważności: formtools zapisuje tylko
+        kroki ważne, a na końcu i tak waliduje je ponownie."""
+        for klucz in self.get_form_list():
+            if klucz == krok:
+                return True
+            if self.storage.get_step_data(klucz) is None:
+                return False
+        return False
+
+    def _link_poprawy_nieaktualny(self):
+        kod_do_edycji = self.kwargs.get("kod_do_edycji")
+        return bool(
+            kod_do_edycji
+            and not Zgloszenie_Publikacji.objects.filter(
+                kod_do_edycji=kod_do_edycji
+            ).exists()
+        )
+
+    def _wroc_na_poczatek(self, krok):
+        """Przekieruj na początek kreatora z komunikatem.
+
+        Stan i pliki tymczasowe zeruje GET pod tym samym adresem. Zużyty link
+        do poprawy nie ma „początku” (GET → 404), a nowe zgłoszenie
+        zachęcałoby do wysłania duplikatu — wtedy strona główna."""
+        logger.info(
+            "Kreator zgłoszeń: krok %r niezgodny ze stanem"
+            " (bieżący krok w sesji: %r, zapamiętane kroki: %s)",
+            krok,
+            self.storage.current_step,
+            [k for k in self.form_list if self.storage.get_step_data(k) is not None],
+        )
+        if self._link_poprawy_nieaktualny():
+            messages.add_message(
+                self.request, messages.WARNING, KOMUNIKAT_LINK_POPRAWY_NIEAKTUALNY
+            )
+            return HttpResponseRedirect("/")
+        messages.add_message(self.request, messages.WARNING, KOMUNIKAT_NIEZGODNY_KROK)
+        return HttpResponseRedirect(self.request.path)
+
     def render_done(self, form, **kwargs):
+        przebieg = self.storage.extra_data.get(ZGLOS_PRZEBIEG_KEY)
+        if not przebieg:
+            # Kreator zaczęty przed wdrożeniem identyfikatora przebiegu.
+            return self._render_done(form, **kwargs)
+
+        # Podwójne kliknięcie „Zakończ i wyślij”: oba żądania mają ten sam stan
+        # sesji, więc drugie czeka na pierwsze (blokada do końca transakcji)
+        # i dostaje potwierdzenie zamiast drugiego zgłoszenia i drugiego maila.
+        klucz = f"zglos_publikacje:przebieg:{przebieg}"
+        with transaction.atomic():
+            with connection.cursor() as cur:
+                cur.execute(
+                    "SELECT pg_advisory_xact_lock(%s)", [advisory_lock_id(klucz)]
+                )
+            # Sprawdzane w bazie: numer mógł zapamiętać przebieg wycofany przy COMMIT.
+            pk = cache.get(klucz)
+            zapisane = pk and Zgloszenie_Publikacji.objects.filter(pk=pk).first()
+            if zapisane:
+                logger.info(
+                    "Kreator zgłoszeń: ponowne wysłanie zapisanego zgłoszenia %s", pk
+                )
+                self.storage.reset()
+                return render(
+                    self.request,
+                    "zglos_publikacje/sukces.html",
+                    {"object": zapisane},
+                )
+            odpowiedz = self._render_done(form, **kwargs)
+            if self.zapisano:
+                cache.set(klucz, self.object.pk, PAMIEC_PRZEBIEGU_SEKUNDY)
+            return odpowiedz
+
+    def _render_done(self, form, **kwargs):
         # B2: odporność na late-completion. Cleanup kasuje tmp po 24 h, a
         # sesja żyje 14 dni — user kończący wizard po > 24 h trafiłby na
         # FileNotFoundError w `_process_files` → HTTP 500. Sprawdzamy istnienie
@@ -715,6 +834,7 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
                 )
                 + f" (zgłaszający: {self.object.email})."
             )
+        self.zapisano = True
         return odpowiedz
 
     @transaction.atomic

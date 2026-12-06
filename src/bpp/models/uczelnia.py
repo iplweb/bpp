@@ -585,10 +585,49 @@ class Uczelnia(
         pożądaną dyscyplinę będzie trzeba wybrać ręcznie, niezależnie od ustawienia tego pola. """,
     )
 
+    dopisuj_dyscypliny_w_imporcie_prac = models.BooleanField(
+        "Importer prac: dopisuj autorom brakujące dyscypliny",
+        default=True,
+        help_text="Dotyczy importera publikacji (moduł redagowania). Gdy "
+        "zaznaczone: autor uczelni bez przypisanej dyscypliny na rok pracy "
+        "dostaje w oknie edycji autora podpowiedź dyscypliny (z "
+        "wcześniejszego roku albo typowe dla uczelni), a przy tworzeniu "
+        "rekordu importer przypisuje mu wybraną dyscyplinę na ten rok (wpis "
+        "w historii autora). Gdy odznaczone: importer nie zmienia dyscyplin "
+        "autorów — można wybrać tylko dyscyplinę już przypisaną autorowi na "
+        "rok pracy, a dyscypliny ze zgłoszenia i z oświadczeń w PBN dla "
+        "autora bez przypisania są pomijane. Pracy z autorem, który ma "
+        "wybraną dyscyplinę bez przypisania na rok, nie da się utworzyć.",
+    )
+
+    dopisuj_dyscypliny_w_zgloszeniach = models.BooleanField(
+        "Formularz zgłaszania prac: podpowiadaj dyscypliny autorom bez przypisania",
+        default=True,
+        help_text="Dotyczy publicznego formularza zgłaszania publikacji. Gdy "
+        "zaznaczone: dla autora uczelni bez przypisanej dyscypliny na rok "
+        "publikacji lista podpowiada jego dyscypliny z wcześniejszego roku "
+        "(albo typowe dla uczelni), a zgłaszający może wybrać jedną z nich "
+        "jako propozycję dla redakcji. Gdy odznaczone: formularz przyjmuje "
+        "wyłącznie dyscyplinę przypisaną autorowi na rok publikacji; autorowi "
+        "bez przypisania pole dyscypliny zostaje puste. Zgłoszenie samo nigdy "
+        "nie zmienia dyscyplin autora — przypisanie zakłada importer prac "
+        "(patrz ustawienie powyżej).",
+    )
+
     sortuj_jednostki_alfabetycznie = models.BooleanField(
         default=True,
         help_text="""Jeżeli ustawione na 'FAŁSZ', sortowanie jednostek będzie odbywało się ręcznie
         tzn za pomocą ustalonej przez administratora systemu kolejności. """,
+    )
+
+    import_scopus_wlaczony = models.BooleanField(
+        "Uczelnia ma licencję pozwalającą na import z pliku Scopus",
+        default=False,
+        help_text="Włącza import CiteScore z pliku Scopus (operacje → import "
+        "punktacji źródeł). Zaznacz dopiero po sprawdzeniu, że umowa uczelni "
+        "z Elsevier pozwala te wartości pobierać, przechowywać w BPP "
+        "i publikować. Ręczne wpisywanie CiteScore przy źródle działa "
+        "niezależnie od tego ustawienia.",
     )
 
     clarivate_username = models.CharField(
@@ -640,6 +679,17 @@ class Uczelnia(
         verbose_name="Czy używać integracji z PBN?",
         help_text="Wymaga prawidłowo wypełnionych pól 'Adres API w PBN', 'Nazwa aplikacji w PBN', "
         "'Token aplikacji w PBN' oraz łączności między serwerem BPP a serwerem PBN. ",
+    )
+
+    pokazuj_ukryty_jezyk_po_uzyciu = models.BooleanField(
+        default=True,
+        verbose_name="Ustawiaj status „widoczny” językom ukrytym, gdy tworzony "
+        "jest rekord z nimi",
+        help_text="Dotyczy rekordów dodawanych importerem publikacji i formularzem "
+        "wypełnianym danymi z CrossRef, gdy źródło podaje język ukryty na listach "
+        "wyboru. Włączone: zapisanie rekordu w tym języku z powrotem pokazuje "
+        "go na listach. Wyłączone: rekord dostaje ten język, ale język "
+        "pozostaje ukryty.",
     )
 
     pbn_aktualizuj_na_biezaco = models.BooleanField(

@@ -278,7 +278,7 @@ def test_pigulka_i_skrypt_w_head_przy_kazdym_motywie(client, uczelnia, motyw, do
     tresc = client.get("/").content.decode()
     # Dwie pigułki: pasek tytułowy (telefon) i pasek menu (komputer).
     assert tresc.count('class="dropdown menu bpp-pigulka"') == 2
-    assert 'role="radiogroup" aria-label="Tryb kolorów"' in tresc
+    assert 'class="bpp-pigulka__przelacznik" role="switch"' in tresc
     assert 'localStorage.getItem("bpp-tryb-kolorow")' in tresc
     assert f'data-tryb-domyslny="{domyslny}"' in tresc
     # Stara pozycja menu „kolory” z listą zniknęła.
@@ -287,9 +287,20 @@ def test_pigulka_i_skrypt_w_head_przy_kazdym_motywie(client, uczelnia, motyw, do
     assert tresc.index("bpp-tryb-kolorow") < tresc.index('rel="stylesheet"')
 
 
-def _polowka(page, tryb):
-    """Widoczna połówka pigułki (komputer: pasek menu; telefon: tytułowy)."""
-    return page.locator(f'.bpp-pigulka:visible [data-ustaw-tryb-kolorow="{tryb}"]')
+def _przelacznik(page):
+    """Widoczna pigułka (komputer: pasek menu; telefon: tytułowy)."""
+    return page.locator(".bpp-pigulka__przelacznik:visible")
+
+
+def _klik(page, tryb):
+    """Kliknij w pigułkę w miejscu ikony: "jasny" — słońce, "ciemny" — księżyc."""
+    ramka = _przelacznik(page).bounding_box()
+    x = ramka["width"] * (0.25 if tryb == "jasny" else 0.75)
+    _przelacznik(page).click(position={"x": x, "y": ramka["height"] / 2})
+
+
+def _widac_ciemny(page):
+    return _przelacznik(page).get_attribute("aria-checked") == "true"
 
 
 def _tlo_strony(page):
@@ -325,10 +336,9 @@ def test_pigulka_klik_przeladowanie_i_powrot_do_auto(
     page.goto(channels_live_server.url + "/")
     page.wait_for_load_state("networkidle")
     jasne = _tlo_strony(page)
-    assert _polowka(page, "jasny").get_attribute("aria-checked") == "true"
-    assert _polowka(page, "ciemny").get_attribute("aria-checked") == "false"
+    assert not _widac_ciemny(page)
 
-    _polowka(page, "ciemny").click()
+    _klik(page, "ciemny")
     assert _wybor(page) == ["ciemny", "ciemny"]
     assert _tlo_strony(page) != jasne
 
@@ -336,22 +346,21 @@ def test_pigulka_klik_przeladowanie_i_powrot_do_auto(
     page.wait_for_load_state("networkidle")
     assert _wybor(page) == ["ciemny", "ciemny"]
     assert _tlo_strony(page) != jasne
-    ksiezyc = _polowka(page, "ciemny")
-    assert ksiezyc.get_attribute("aria-checked") == "true"
-    assert "wrócić do ustawień systemu" in ksiezyc.get_attribute("aria-label")
+    assert _widac_ciemny(page)
+    assert _przelacznik(page).get_attribute("title") == "Przełącz na tryb jasny"
     wynik = page.evaluate(_js_audytu(), [0.8, 40])
     assert wynik["plamy"] == []
 
-    ksiezyc.click()  # wybrany ręcznie → automatyczny
+    _klik(page, "ciemny")  # wybrany ręcznie → automatyczny
     assert _wybor(page) == [None, None]
     assert _tlo_strony(page) == jasne
-    assert _polowka(page, "jasny").get_attribute("aria-checked") == "true"
+    assert not _widac_ciemny(page)
 
 
 @pytest.mark.django_db(transaction=True)
 def test_pigulka_ciemny_system_i_klawiatura(channels_live_server, page, uczelnia):
-    """Ciemny system: suwak pod księżycem z CSS; strzałka wymusza jasny,
-    Spacja na wybranej połówce wraca do automatycznego."""
+    """Ciemny system: suwak pod księżycem z CSS; Enter wymusza jasny,
+    Spacja wraca do automatycznego."""
     uczelnia.theme_name = "app-blue-auto"
     uczelnia.save()
 
@@ -363,16 +372,11 @@ def test_pigulka_ciemny_system_i_klawiatura(channels_live_server, page, uczelnia
     ciemne = _tlo_strony(page)
     assert _suwak_przesuniety(page)
 
-    _polowka(page, "ciemny").focus()
-    page.keyboard.press("ArrowLeft")
+    _przelacznik(page).focus()
+    page.keyboard.press("Enter")
     assert _wybor(page) == ["jasny", "jasny"]
     assert _tlo_strony(page) != ciemne
     assert not _suwak_przesuniety(page)
-    aktywny = "document.activeElement.getAttribute('data-ustaw-tryb-kolorow')"
-    assert page.evaluate(aktywny) == "jasny"
-    assert _polowka(page, "jasny").get_attribute("tabindex") == "0"
-    assert _polowka(page, "ciemny").get_attribute("tabindex") == "-1"
-
     page.keyboard.press(" ")
     assert _wybor(page) == [None, None]
     assert _tlo_strony(page) == ciemne
@@ -398,7 +402,7 @@ def test_pigulka_na_telefonie_bez_otwierania_menu(channels_live_server, page, uc
     assert ramka["x"] > ikona["x"] + ikona["width"]
     assert ramka["x"] + ramka["width"] < 390 * 0.6  # z dala od UserWay
 
-    _polowka(page, "ciemny").click()
+    _klik(page, "ciemny")
     assert _wybor(page) == ["ciemny", "ciemny"]
 
 
@@ -421,11 +425,9 @@ def test_zwykly_motyw_jasny_przy_ciemnym_systemie_ciemny_z_pigulki(
     page.wait_for_load_state("networkidle")
     assert _tlo_strony(page) == jasne_przy_jasnym
     assert not _suwak_przesuniety(page)
-    slonce = _polowka(page, "jasny")
-    assert slonce.get_attribute("aria-checked") == "true"
-    assert "domyślny wygląd strony" in slonce.get_attribute("aria-label")
+    assert not _widac_ciemny(page)
 
-    _polowka(page, "ciemny").click()
+    _klik(page, "ciemny")
     assert _wybor(page) == ["ciemny", "ciemny"]
     assert _tlo_strony(page) != jasne_przy_jasnym
     assert _suwak_przesuniety(page)
@@ -435,7 +437,7 @@ def test_zwykly_motyw_jasny_przy_ciemnym_systemie_ciemny_z_pigulki(
     wynik = page.evaluate(_js_audytu(), [0.8, 40])
     assert wynik["plamy"] == []
 
-    _polowka(page, "jasny").click()
+    _klik(page, "jasny")
     assert _wybor(page) == [None, None]
     assert _tlo_strony(page) == jasne_przy_jasnym
 
@@ -453,11 +455,78 @@ def test_motyw_ciemny_pigulka_wymusza_jasny(channels_live_server, page, uczelnia
     ciemne = _tlo_strony(page)
     assert _suwak_przesuniety(page)
 
-    _polowka(page, "jasny").click()
+    _klik(page, "jasny")
     assert _wybor(page) == ["jasny", "jasny"]
     assert _tlo_strony(page) != ciemne
     assert not _suwak_przesuniety(page)
 
-    _polowka(page, "jasny").click()
+    _klik(page, "jasny")
     assert _wybor(page) == [None, None]
     assert _tlo_strony(page) == ciemne
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("motyw", ["app-blue", "app-blue-auto", "app-blue-ciemny"])
+@pytest.mark.parametrize("ikona", ["jasny", "ciemny"])
+def test_pigulka_to_jeden_przycisk(channels_live_server, page, uczelnia, motyw, ikona):
+    """Każdy kolejny klik w to samo miejsce (słońce albo księżyc) przełącza."""
+    uczelnia.theme_name = motyw
+    uczelnia.save()
+
+    page.emulate_media(color_scheme="light", reduced_motion="reduce")
+    page.goto(channels_live_server.url + "/")
+    page.wait_for_load_state("networkidle")
+    ciemny = motyw == "app-blue-ciemny"
+    tla = {ciemny: _tlo_strony(page)}
+    for _ in range(4):
+        assert _widac_ciemny(page) is ciemny
+        assert _suwak_przesuniety(page) is ciemny
+        _klik(page, ikona)
+        ciemny = not ciemny
+        assert tla.setdefault(ciemny, _tlo_strony(page)) == _tlo_strony(page)
+    assert tla[True] != tla[False]
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize(
+    "motyw", [m for m in _motywy_reczne() if not m.endswith("-auto")]
+)
+def test_pigulka_hover_rozjasnia_calosc_bez_zmiany_ramki(
+    channels_live_server, page, uczelnia, motyw
+):
+    """Kursor nad pigułką: jaśniejsze tło całości, ramka i ikony bez zmian."""
+    uczelnia.theme_name = motyw
+    uczelnia.save()
+
+    page.emulate_media(color_scheme="light", reduced_motion="reduce")
+    page.goto(channels_live_server.url + "/")
+    page.wait_for_load_state("networkidle")
+    page.mouse.move(5, 700)
+    styl = """() => {
+        const a = [...document.querySelectorAll('.bpp-pigulka__wnetrze')]
+            .find((e) => e.offsetParent);
+        const s = (p) => getComputedStyle(a, p);
+        const ramka = s('::after');
+        return {
+            tlo: Number(s('::before').opacity),
+            przyciecie: s('::before').backgroundClip,
+            odstep: parseFloat(s('::before').borderTopWidth),
+            grubosc: parseFloat(ramka.borderTopWidth),
+            reszta: [getComputedStyle(a).color, getComputedStyle(a).backgroundColor,
+                ramka.borderTopColor, ramka.borderTopWidth, ramka.opacity],
+        };
+    }"""
+    przed = page.evaluate(styl)
+    # Tło nie wchodzi pod półprzezroczystą ramkę (zmieniałoby jej kolor).
+    assert przed["przyciecie"] == "padding-box"
+    assert przed["odstep"] == przed["grubosc"] > 0
+    ramka = _przelacznik(page).bounding_box()
+    for ulamek in (0.25, 0.75):
+        page.mouse.move(
+            ramka["x"] + ramka["width"] * ulamek, ramka["y"] + ramka["height"] / 2
+        )
+        # Kolor paska w niektórych motywach ma transition — odczekaj je.
+        page.wait_for_timeout(400)
+        pod = page.evaluate(styl)
+        assert pod["tlo"] > przed["tlo"]
+        assert pod["reszta"] == przed["reszta"]

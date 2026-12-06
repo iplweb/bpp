@@ -82,8 +82,12 @@ def test_import_crossref_doi_author_modal_single_open(
     page.fill('input[name="identifier"]', "10.1182/blood-2025-848")
     page.locator('#input-identifier button[type="submit"]').click()
 
-    # Wait for step 2 (verify) to appear
-    page.wait_for_selector("text=Krok 2", timeout=30000)
+    # Krok 2 „Sprawdź w innych źródłach” — przechodzimy dalej bez zmian.
+    page.wait_for_selector("text=Krok 2: Sprawdź w innych źródłach", timeout=30000)
+    page.locator('#importer-wizard button[type="submit"]:has-text("Dalej")').click()
+
+    # Krok 3: weryfikacja
+    page.wait_for_selector("text=Krok 3: Weryfikacja", timeout=30000)
 
     # Step 2: Select charakter_formalny, typ_kbn, jezyk
     # and submit
@@ -107,8 +111,8 @@ def test_import_crossref_doi_author_modal_single_open(
 
     page.locator('button[type="submit"]:has-text("Dalej")').click()
 
-    # Wait for step 3 (source) to appear
-    page.wait_for_selector("text=Krok 3", timeout=30000)
+    # Krok 4: źródło
+    page.wait_for_selector("text=Krok 4: Dopasowanie źródła", timeout=30000)
 
     # Step 3: Source matching - for journal articles
     # the zrodlo field needs a value. Since we don't have
@@ -129,7 +133,7 @@ def test_import_crossref_doi_author_modal_single_open(
     page.locator('button[type="submit"]:has-text("Dalej")').click()
 
     # Wait for step 4 (authors) to appear
-    page.wait_for_selector("text=Krok 4", timeout=30000)
+    page.wait_for_selector("text=Dopasowanie autorów", timeout=30000)
 
     # Verify authors table is present
     expect(page.locator("#authors-table")).to_be_visible()

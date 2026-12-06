@@ -140,11 +140,11 @@
             </span>
             {% endif %}
             {% if optimization_runs %}
-            <a href="{% url 'ewaluacja_optymalizacja:export-sedn-report-1' %}"
+            <a data-pobieranie href="{% url 'ewaluacja_optymalizacja:export-sedn-report-1' %}"
                class="button secondary">
                 <span class="fi-page-export"></span> Raport SEDN #1
             </a>
-            <a href="{% url 'ewaluacja_optymalizacja:export-sedn-report-2' %}"
+            <a data-pobieranie href="{% url 'ewaluacja_optymalizacja:export-sedn-report-2' %}"
                class="button secondary">
                 <span class="fi-page-export"></span> Raport SEDN #2
             </a>
@@ -418,7 +418,7 @@
                             Zobacz szczegóły
                         </a>
                         {% if run.pin_stats.unpinned > 0 %}
-                        <a href="{% url 'ewaluacja_optymalizacja:reset-discipline-pins' run.dyscyplina_naukowa.pk %}"
+                        <a href="{% url 'ewaluacja_optymalizacja:reset-discipline-pins' run.dyscyplina_naukowa.pk %}" data-jedno-klikniecie
                            class="button tiny warning reset-pins-btn{% if dirty_count > 0 %} disabled{% endif %}"
                            {% if dirty_count > 0 %}data-disabled-alert="Czekamy na przeliczenie punktów. Obecnie jest {{ dirty_count }} rekordów do przeliczenia."{% else %}data-confirm="Czy na pewno chcesz zresetować przypięcia dla dyscypliny '{{ run.dyscyplina_naukowa.nazwa }}'?\n\nTa operacja:\n1. Utworzy snapshot obecnego stanu\n2. Ustawi przypieta=True dla wszystkich {{ run.pin_stats.total }} rekordów z lat {{ okres_ewaluacji.rok_od }}-{{ okres_ewaluacji.rok_do }}\n3. Automatycznie przeliczy punktację\n\nProces może potrwać kilka minut."{% endif %}>
                             <span class="fi-refresh"></span> Resetuj przypięcia
@@ -449,7 +449,7 @@
                     </td>
                     <td>
                         {% if summary.total_unpinned > 0 %}
-                        <a href="{% url 'ewaluacja_optymalizacja:reset-all-pins' %}"
+                        <a href="{% url 'ewaluacja_optymalizacja:reset-all-pins' %}" data-jedno-klikniecie
                            class="button tiny warning reset-pins-btn{% if dirty_count > 0 %} disabled{% endif %}"
                            id="reset-all-pins-btn"
                            {% if dirty_count > 0 %}data-disabled-alert="Czekamy na przeliczenie punktów. Obecnie jest {{ dirty_count }} rekordów do przeliczenia."{% else %}data-confirm="Czy na pewno chcesz zresetować przypięcia dla WSZYSTKICH dyscyplin?\n\nTa operacja:\n1. Utworzy snapshot obecnego stanu\n2. Ustawi przypieta=True dla wszystkich rekordów z lat {{ okres_ewaluacji.rok_od }}-{{ okres_ewaluacji.rok_do }}\n3. Dotyczy autorów którzy mają dyscyplinę, są zatrudnieni i afiliują\n4. Automatycznie przeliczy punktację\n\nProces może potrwać kilkanaście minut."{% endif %}>

@@ -29,6 +29,16 @@ urlpatterns = [
         name="verify",
     ),
     path(
+        "<int:session_id>/zrodla/",
+        views.ZrodlaView.as_view(),
+        name="zrodla",
+    ),
+    path(
+        "<int:session_id>/zrodla/z-pbn/",
+        views.WezDaneZPbnView.as_view(),
+        name="zrodla-z-pbn",
+    ),
+    path(
         "<int:session_id>/source/",
         views.SourceView.as_view(),
         name="source",
@@ -72,6 +82,16 @@ urlpatterns = [
         "<int:session_id>/authors/<int:author_id>/set-orcid/",
         views.AuthorSetOrcidView.as_view(),
         name="author-set-orcid",
+    ),
+    path(
+        "<int:session_id>/authors/<int:author_id>/set-pbn-uid/",
+        views.AuthorSetPbnUidView.as_view(),
+        name="author-set-pbn-uid",
+    ),
+    path(
+        "<int:session_id>/authors/<int:author_id>/use-pbn-person/",
+        views.AuthorUsePbnPersonView.as_view(),
+        name="author-use-pbn-person",
     ),
     path(
         "<int:session_id>/authors/set-orcids/",
@@ -127,6 +147,16 @@ urlpatterns = [
         "<int:session_id>/zgloszenie/wybierz/",
         ZgloszenieWyborView.as_view(),
         name="zgloszenie-wybierz",
+    ),
+    path(
+        "wiele-doi/",
+        views.WieleDoiView.as_view(),
+        name="wiele-doi",
+    ),
+    path(
+        "batch/<int:batch_id>/wznow/",
+        views.BatchResumeView.as_view(),
+        name="batch-resume",
     ),
     path(
         "batch/<int:batch_id>/",

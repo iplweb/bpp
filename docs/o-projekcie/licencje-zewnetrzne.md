@@ -300,7 +300,7 @@ request z gałęzi `bot/third-party-licenses`); lokalnie: `make third-party-lice
 | zxcvbn | 4.5.0 | MIT |
 | zxcvbn-pl | 0.3.0 | MIT |
 
-## Pakiety JavaScript/CSS (npm) (314)
+## Pakiety JavaScript/CSS (npm) (322)
 
 | Nazwa | Wersja | Licencja |
 |---|---|---|
@@ -326,6 +326,13 @@ request z gałęzi `bot/third-party-licenses`); lokalnie: `make third-party-lice
 | @rrweb/record | 2.0.1 | MIT |
 | @rrweb/types | 2.0.1 | MIT |
 | @rrweb/utils | 2.0.1 | MIT |
+| @sentry/browser | 11.12.0 | MIT |
+| @sentry/browser-utils | 11.12.0 | MIT |
+| @sentry/conventions | 0.32.0 | MIT |
+| @sentry/core | 11.12.0 | MIT |
+| @sentry/feedback | 11.12.0 | MIT |
+| @sentry/replay | 11.12.0 | MIT |
+| @sentry/replay-canvas | 11.12.0 | MIT |
 | @turf/area | 7.4.0 | MIT |
 | @turf/centroid | 7.4.0 | MIT |
 | @turf/helpers | 7.4.0 | MIT |
@@ -612,6 +619,7 @@ request z gałęzi `bot/third-party-licenses`); lokalnie: `make third-party-lice
 | update-diff | 1.1.0 | MIT |
 | util-deprecate | 1.0.2 | MIT |
 | weak-map | 1.0.8 | Apache-2.0 |
+| web-vitals | 6.2.3 | Apache-2.0 |
 | webgl-context | 2.2.0 | MIT |
 | what-input | 5.2.12 | MIT |
 | world-calendars | 1.0.4 | MIT |

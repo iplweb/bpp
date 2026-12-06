@@ -22,7 +22,7 @@
             </div>
 
             <div class="export-section">
-                <a href="?{{ request.GET.urlencode }}&_export=xlsx" class="button export-button" title="Pobierz jako XLSX">
+                <a data-pobieranie href="?{{ request.GET.urlencode }}&_export=xlsx" class="button export-button" title="Pobierz jako XLSX">
                     <span class="fi-page-export"></span> Pobierz XLSX
                 </a>
                 <div class="export-dropdown">
@@ -30,16 +30,16 @@
                         Inne formaty <span class="fi-arrow-down"></span>
                     </button>
                     <ul id="export-dropdown" class="dropdown-content" data-dropdown data-auto-focus="true">
-                        <li><a href="?{{ request.GET.urlencode }}&_export=csv">
+                        <li><a data-pobieranie href="?{{ request.GET.urlencode }}&_export=csv">
                             <span class="fi-page-csv"></span> CSV
                         </a></li>
-                        <li><a href="?{{ request.GET.urlencode }}&_export=json">
+                        <li><a data-pobieranie href="?{{ request.GET.urlencode }}&_export=json">
                             <span class="fi-page-code"></span> JSON
                         </a></li>
-                        <li><a href="?{{ request.GET.urlencode }}&_export=xls">
+                        <li><a data-pobieranie href="?{{ request.GET.urlencode }}&_export=xls">
                             <span class="fi-page-export"></span> XLS (Legacy)
                         </a></li>
-                        <li><a href="?{{ request.GET.urlencode }}&_export=ods">
+                        <li><a data-pobieranie href="?{{ request.GET.urlencode }}&_export=ods">
                             <span class="fi-page"></span> ODS
                         </a></li>
                     </ul>
@@ -69,7 +69,7 @@
             {% if selected_typy %}
             <p class="filter-info">
                 <span class="fi-filter"></span>
-                <strong>Typ MNiSW/MEiN:</strong>
+                <strong>Typ MNiSW:</strong>
                 {% for typ in selected_typy %}{{ typ.nazwa }}{% if not forloop.last %}, {% endif %}{% endfor %}
             </p>
             {% endif %}

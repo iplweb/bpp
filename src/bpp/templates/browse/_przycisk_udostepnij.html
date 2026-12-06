@@ -1,0 +1,51 @@
+{# Przycisk „Udostępnij” (strona pracy i strona autora). #}
+{% load prace %}
+{# Parametry: tytul — tytuł do udostępnienia; adres — opcjonalny adres #}
+{# kanoniczny (bez niego skrypt bierze link rel=canonical albo bieżący adres). #}
+{# Strona pracy dodatkowo: opis — opis bibliograficzny (HTML, zostaje sam #}
+{# tekst), bibtex_url — endpoint BibTeX (?pobierz=1 → plik .bib); wtedy menu ma drugą grupę #}
+{# „cytowanie” i przycisk zawsze otwiera menu (także z Web Share API). #}
+{# bibtex_nazwa — nazwa pobieranego pliku .bib (filtr nazwa_pliku_bibtex). #}
+{# Klasa — dodatkowe klasy kontenera (np. pełna szerokość w karcie). #}
+{# Logika: bpp/js/przycisk-udostepnij.js (w bundle.js), style: _udostepnij.scss. #}
+{# Menu ma wygląd podmenu paska górnego (mixiny podmenu-* z top_bar.scss). #}
+<div class="udostepnij hide-for-print{% if klasa %} {{ klasa }}{% endif %}" data-udostepnij
+     data-tytul="{{ tytul|tekst_bez_html }}"{% if adres %} data-adres="{{ adres }}"{% endif %}{% if bibtex_url %} data-zawsze-menu data-opis="{{ opis|tekst_bez_html }}" data-bibtex-url="{{ bibtex_url }}"{% endif %}>
+    <button type="button"
+            class="button hollow small udostepnij__przycisk"
+            aria-haspopup="menu"
+            aria-expanded="false"
+            aria-controls="udostepnij-menu">
+        <i class="fi-share" aria-hidden="true"></i> Udostępnij
+    </button>
+    <ul class="menu vertical udostepnij__menu" id="udostepnij-menu" role="menu"
+        aria-label="Udostępnij" hidden>
+        {# Pokazywane przez skrypt tylko tam, gdzie jest navigator.share. #}
+        <li role="none" hidden>
+            <a href="#" role="menuitem" data-akcja="systemowe"><i class="fi-share" aria-hidden="true"></i> Udostępnij…</a>
+        </li>
+        <li role="none">
+            <a href="#" role="menuitem" data-akcja="kopiuj"><i class="fi-link" aria-hidden="true"></i> Kopiuj link</a>
+        </li>
+        <li role="none">
+            <a href="mailto:" role="menuitem" data-akcja="mail"><i class="fi-mail" aria-hidden="true"></i> Wyślij link mailem</a>
+        </li>
+        {% if bibtex_url %}
+            <li role="separator" class="udostepnij__separator"><hr/></li>
+            <li role="none">
+                <a href="#" role="menuitem" data-akcja="kopiuj-opis"><i class="fi-page-copy" aria-hidden="true"></i> Kopiuj opis bibliograficzny</a>
+            </li>
+            <li role="none">
+                <a href="#" role="menuitem" data-akcja="kopiuj-bibtex"><i class="fi-clipboard-notes" aria-hidden="true"></i> Kopiuj BibTeX</a>
+            </li>
+            <li role="none">
+                <a href="{{ bibtex_url }}?pobierz=1" role="menuitem" data-akcja="pobierz-bibtex" download="{{ bibtex_nazwa }}"><i class="fi-download" aria-hidden="true"></i> Pobierz plik BibTeX (.bib)</a>
+            </li>
+        {% endif %}
+        <li role="none" class="udostepnij__pole-wiersz">
+            <label class="show-for-sr" for="udostepnij-pole">Tekst do skopiowania</label>
+            <textarea class="udostepnij__pole" id="udostepnij-pole" rows="3"
+                      readonly hidden></textarea>
+        </li>
+    </ul>
+</div>

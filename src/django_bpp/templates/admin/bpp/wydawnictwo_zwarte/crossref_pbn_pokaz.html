@@ -118,7 +118,15 @@
     <script type="text/javascript">
         window.addEventListener("load", () => {
             function sendData(form) {
+                {# Podwójne kliknięcie: do końca żądania drugie nie wychodzi. #}
+                if (form.dataset.wToku) {
+                    return;
+                }
+                form.dataset.wToku = "1";
                 const XHR = new XMLHttpRequest();
+                XHR.addEventListener("loadend", () => {
+                    delete form.dataset.wToku;
+                });
                 const FD = new FormData(form);
 
                 XHR.addEventListener("load", (event) => {

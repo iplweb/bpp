@@ -152,7 +152,9 @@
     }
 
     function podepnijPrzyciski(li) {
-        li.querySelector('.wpa-usun').addEventListener('click', function () {
+        var usun = li.querySelector('.wpa-usun');
+        usun.addEventListener('click', function () {
+            usun.disabled = true;
             var pk = li.getAttribute('data-pk');
             var dane = new FormData();
             dane.append('akcja', 'usun');
@@ -162,6 +164,8 @@
                     li.parentNode.removeChild(li);
                     odswiezPusta();
                 }
+            }).finally(function () {
+                usun.disabled = false;
             });
         });
         li.querySelector('.wpa-gora').addEventListener('click', function () {

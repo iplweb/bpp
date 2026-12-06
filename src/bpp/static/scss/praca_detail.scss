@@ -916,57 +916,11 @@
     color: #7f8c8d;
 }
 
-// Citation export / Reference manager info
-.praca-mono__reference-info {
-    background: #f0f9ff;
-    border-left: 3px solid #3498db;
-    padding: 10px 15px;
-    margin-bottom: 15px;
-    border-radius: 4px;
-}
-
+// Karta „Menedżery bibliografii” (dawniej „Eksport cytowania”)
 .praca-mono__reference-text {
     margin: 0;
     font-size: 0.9em;
     color: #2c3e50;
-}
-
-.praca-mono__reference-icon {
-    color: #3498db;
-    margin-right: 5px;
-}
-
-.praca-mono__bibtex-copy-btn {
-    margin-top: 10px;
-    display: none;
-}
-
-.praca-mono__bibtex-feedback {
-    display: none;
-    color: #27ae60;
-    font-weight: bold;
-}
-
-.praca-mono__bibtex-container {
-    display: none;
-    margin-top: 15px;
-}
-
-.praca-mono__bibtex-textarea {
-    width: 100%;
-    min-height: 200px;
-    font-family: monospace;
-    font-size: 0.9em;
-    padding: 10px;
-    border: 1px solid #ddd;
-    border-radius: 4px;
-    background: #f8f9fa;
-}
-
-// Foundation daje polom readonly kursor „zakaz” (textarea[readonly]) — tu
-// kliknięcie kopiuje BibTeX do schowka (praca_tabela_mono.html).
-.praca-mono__bibtex-textarea[readonly] {
-    cursor: copy;
 }
 
 // Additional info section
@@ -1246,8 +1200,6 @@
 // Print styles for praca-mono
 @media print {
     .praca-mono .button,
-    .praca-mono #bibtex-toggle-btn,
-    .praca-mono #bibtex-copy-btn,
     .praca-mono .hide-for-print,
     .praca-mono .print-button {
         display: none !important;

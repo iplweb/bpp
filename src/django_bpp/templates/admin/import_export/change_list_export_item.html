@@ -1,0 +1,8 @@
+{% load i18n %}
+{% load admin_urls %}
+
+{# data-pobieranie tylko tam, gdzie link daje plik od razu (EksportDanychMixin); #}
+{# pozostałe otwierają stronę wyboru formatu. #}
+{% if has_export_permission %}
+<li><a href="{% url opts|admin_urlname:'export' %}{{cl.get_query_string}}" class="export_link"{% if cl.model_admin.eksport_daje_plik %} data-pobieranie{% endif %}>{% translate "Export" %}</a></li>
+{% endif %}

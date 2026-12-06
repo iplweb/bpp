@@ -11,7 +11,7 @@
                 {% if w.autor.pokazuj_w_wyszukiwaniu %}
                 {# Brak {% csrf_token %} celowo — BuildSearch jest @csrf_exempt, #}
                 {# a token blokowałby cache_publiczny strony (_ZAWIERA_CSRF). #}
-                <form method="post"
+                <form method="post" data-bez-blokady
                       action="{% url "bpp:browse_build_search" %}"
                       class="autor-page__staty-form">
                     <input type="hidden" name="autor" value="{{ autor.pk }}"/>

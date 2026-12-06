@@ -4,7 +4,6 @@ import uuid
 from functools import update_wrapper
 
 import reversion
-from django.conf import settings
 from django.contrib import admin, messages
 from django.contrib.admin import helpers
 from django.contrib.admin.templatetags.admin_urls import add_preserved_filters
@@ -18,13 +17,14 @@ from django.utils.html import format_html, format_html_join
 from django.utils.http import urlencode
 from django_sendfile import sendfile
 from reversion_compare.admin import CompareVersionAdmin
-from templated_email import send_templated_mail
 
 from bpp.admin.core import DynamicAdminFilterMixin
 from bpp.admin.helpers.djangoql import BppDjangoQLSearchMixin
 from bpp.admin.helpers.fieldsets import MODEL_Z_OPLATA_ZA_PUBLIKACJE
 from bpp.admin.helpers.mixins import BppSoftDeleteAdminMixin
 from bpp.admin.helpers.wersje import HistoriaWersjiMixin
+from bpp.models import Uczelnia
+from bpp.poczta import wyslij_szablon
 from bpp.util import zaloguj_polkniety_wyjatek
 from bpp.wersjonowanie import zapewnij_wersje_poczatkowa
 from bpp.zglaszanie_bledow import capture_exception
@@ -235,8 +235,6 @@ class Zgloszenie_PublikacjiAdmin(
     def changelist_view(self, request, extra_context=None):
         # FD#640: bez obcej jednostki uczelni nie da się zgłosić autora spoza
         # uczelni — przypominamy redakcji tam, gdzie obsługuje zgłoszenia.
-        from bpp.models import Uczelnia
-
         for uczelnia in Uczelnia.objects.filter(obca_jednostka=None).order_by("nazwa"):
             messages.warning(
                 request,
@@ -374,17 +372,17 @@ class Zgloszenie_PublikacjiAdmin(
                 def _():
                     sent_okay = None
                     try:
-                        send_templated_mail(
-                            template_name="zwroc_zgloszenie",
-                            from_email=getattr(
-                                settings, "DEFAULT_FROM_EMAIL", "webmaster@localhost"
-                            ),
-                            headers={"reply-to": request.user.email},
-                            recipient_list=[obj.email],
-                            context={
+                        # FD#672: nadawca i serwer SMTP uczelni z adresu,
+                        # pod którym redakcja obsługuje zgłoszenie.
+                        wyslij_szablon(
+                            Uczelnia.objects.get_for_request(request),
+                            "zwroc_zgloszenie",
+                            [obj.email],
+                            {
                                 "object": obj,
                                 "site_url": request.get_host(),
                             },
+                            headers={"reply-to": request.user.email},
                         )
                         sent_okay = True
                     except Exception:
