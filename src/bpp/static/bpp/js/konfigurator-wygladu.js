@@ -34,7 +34,8 @@
     var odliczanie = null;
     var startKompilacji = 0;
 
-    var elPola = document.getElementById("pola");
+    // Cały formularz kreatora — pola siedzą w panelach kroków.
+    var elPola = document.getElementById("formularz");
     var elStatus = document.getElementById("status");
     var elNazwa = document.getElementById("pole-nazwa");
     var elOpis = document.getElementById("pole-opis");
@@ -55,6 +56,17 @@
             if (e instanceof SyntaxError) return M.normalizuj({}); // uszkodzony wpis
             throw e;
         }
+    }
+
+    // Czcionki o stałej szerokości są niedozwolone — poza tą, którą ma już
+    // zastosowany motyw (zostaje, ale nowej takiej wybrać się nie da).
+    function opcjeWalidacji(bezNazwy) {
+        var z = serwer.zapisany_konfig || {};
+        var wlasna = z.czcionka === "wlasna" || z.czcionka_naglowkow === "wlasna";
+        return {
+            bezNazwy: bezNazwy,
+            dozwolonaCzcionkaStala: wlasna ? z.czcionka_wlasna || "" : "",
+        };
     }
 
     function zapiszWPamieci() {
@@ -371,66 +383,425 @@
     }
 
     function odswiezResety() {
+        odswiezLicznikiKrokow();
+        odswiezKafelki();
         M.SCHEMAT.forEach(function (p) {
             var b = elPola.querySelector('[data-reset="' + p.klucz + '"]');
             if (b) b.hidden = stan[p.klucz] === p.domyslnie;
         });
     }
 
+    function zbudujPole(p) {
+        var pole = el("div", { class: "pole", "data-klucz": p.klucz });
+        var nazwa = ETYKIETY_KREATORA[p.klucz] || p.etykieta;
+        if (p.typ !== "tak_nie") {
+            var tag = ["kolor", "lista", "tekst", "obraz"].indexOf(p.typ) !== -1 ? "label" : "div";
+            var etykieta = el(tag, { class: "etykieta", id: "etykieta-" + p.klucz, tekst: nazwa });
+            if (tag === "label") etykieta.setAttribute("for", "pole-" + p.klucz);
+            pole.appendChild(etykieta);
+        }
+        pole.appendChild(przyciskResetu(p));
+        if (p.opis) pole.appendChild(el("div", { class: "opis", tekst: p.opis }));
+        pole.appendChild(BUDOWNICZOWIE[p.typ](p));
+        pole.appendChild(el("div", { class: "blad", id: "blad-" + p.klucz, hidden: "" }));
+        return pole;
+    }
+
     function zbudujFormularz() {
-        elPola.textContent = "";
-        var grupy = {};
+        var wSchemacie = {};
         M.SCHEMAT.forEach(function (p) {
-            if (p.ukryte) return; // wyliczane (np. szerokość logo), bez pola
-            if (!grupy[p.grupa]) {
-                var sekcja = el("details", { class: "sekcja", "data-sekcja": p.grupa }, [
-                    el("summary", { tekst: p.grupa }),
-                ]);
-                grupy[p.grupa] = el("div", { class: "sekcja-tresc" });
-                sekcja.appendChild(grupy[p.grupa]);
-                elPola.appendChild(sekcja);
+            wSchemacie[p.klucz] = p;
+        });
+        var uzyte = {};
+        Object.keys(GRUPY_KROKOW).forEach(function (krok) {
+            var miejsce = document.querySelector('[data-pola-krok="' + krok + '"]');
+            miejsce.textContent = "";
+            var grupy = GRUPY_KROKOW[krok].slice();
+            if (krok === "szczegoly") {
+                // Pola spoza listy (np. nowe w schemacie) — żeby nie zniknęły.
+                var inne = M.SCHEMAT.filter(function (p) {
+                    return !p.ukryte && !POLA_Z_KAFELKOW[p.klucz] && !GRUPA_POLA[p.klucz];
+                }).map(function (p) {
+                    return p.klucz;
+                });
+                if (inne.length) grupy.push({ tytul: "Inne", pola: inne });
             }
-            var pole = el("div", { class: "pole", "data-klucz": p.klucz });
-            if (p.typ !== "tak_nie") {
-                var tag = ["kolor", "lista", "tekst", "obraz"].indexOf(p.typ) !== -1 ? "label" : "div";
-                var etykieta = el(tag, { class: "etykieta", id: "etykieta-" + p.klucz, tekst: p.etykieta });
-                if (tag === "label") etykieta.setAttribute("for", "pole-" + p.klucz);
-                pole.appendChild(etykieta);
-            }
-            pole.appendChild(przyciskResetu(p));
-            if (p.opis) pole.appendChild(el("div", { class: "opis", tekst: p.opis }));
-            pole.appendChild(BUDOWNICZOWIE[p.typ](p));
-            pole.appendChild(el("div", { class: "blad", id: "blad-" + p.klucz, hidden: "" }));
-            grupy[p.grupa].appendChild(pole);
+            grupy.forEach(function (g, i) {
+                var tresc;
+                if (g.zawsze) {
+                    // Najważniejsze pola kroku — zawsze widoczne.
+                    tresc = el("div", { class: "grupa-podstawowa" });
+                    if (g.tytul) tresc.appendChild(el("div", { class: "grupa-tytul", tekst: g.tytul }));
+                    miejsce.appendChild(tresc);
+                } else {
+                    tresc = el("div", { class: "sekcja-tresc" });
+                    miejsce.appendChild(
+                        el(
+                            "details",
+                            {
+                                class: "sekcja",
+                                "data-sekcja": krok + ":" + g.tytul,
+                                "data-otwarta": g.otwarta ? "1" : "0",
+                            },
+                            [el("summary", { tekst: g.tytul }), tresc],
+                        ),
+                    );
+                }
+                g.pola.forEach(function (k) {
+                    var p = wSchemacie[k];
+                    if (!p || p.ukryte || uzyte[k]) return;
+                    uzyte[k] = true;
+                    tresc.appendChild(zbudujPole(p));
+                });
+            });
         });
         elNazwa.value = stan.nazwa;
         elOpis.value = stan.opis;
-        // Sekcje według ważności (kolejność w SCHEMAT wynika z budowy pól).
-        KOLEJNOSC_SEKCJI.slice().reverse().forEach(function (nazwa) {
-            var sekcja = elPola.querySelector('.sekcja[data-sekcja="' + nazwa + '"]');
-            if (sekcja) elPola.insertBefore(sekcja, elPola.firstChild);
-        });
         przywrocSekcje();
         odswiezWidocznosc();
         pokazBledy();
+        // Przebudowa pól (np. po wczytaniu motywu) nie gubi wyników szukania.
+        if (elSzukaj && elSzukaj.value) szukajOpcji();
     }
 
-    var KOLEJNOSC_SEKCJI = [
-        "Kolory",
-        "Tekst",
-        "Menu",
-        "Przyciski",
-        "Kształt",
-        "Strona główna i wykresy",
-        "Okruszki i stopka",
-        "Komunikaty",
-        "Grafika w tle",
-        "Przycisk dostępności (UserWay)",
-    ];
+    // --- Kreator: kroki ------------------------------------------------------------
 
-    // Które sekcje są rozwinięte — pamiętane w przeglądarce; na start
-    // pierwsza („Kolory”).
-    var KLUCZ_SEKCJI = "bpp-konfigurator-wygladu-sekcje";
+    var KROKI = ["start", "uklad", "kolory", "czcionki", "ksztalt", "szczegoly"];
+
+    // Pola w krokach, w nazwanych grupach. `zawsze` — grupa zawsze widoczna
+    // (bez zwijania); pozostałe są zwijane, `otwarta` — rozwinięta na start.
+    var GRUPY_KROKOW = {
+        uklad: [
+            {
+                tytul: "Pasek menu i okruszki",
+                otwarta: true,
+                pola: [
+                    "okruszki_tlo",
+                    "okruszki_kolor",
+                    "okruszki_linia",
+                    "okruszki_linia_kolor",
+                    "cien_menu",
+                    "ikony_w_menu",
+                    "strzalki_w_menu",
+                    "menu_zaokraglone",
+                ],
+            },
+        ],
+        kolory: [
+            {
+                zawsze: true,
+                pola: ["tryb_kolorow", "kolor_naglowka", "kolor_glowny", "kolor_dodatkowy"],
+            },
+            { tytul: "Tło strony", pola: ["tlo_strony", "kolor_tla_strony", "tlo_tresci"] },
+            {
+                tytul: "Przyciski",
+                pola: [
+                    "przyciski_kolory",
+                    "kolor_przycisku_sukces",
+                    "kolor_przycisku_ostrzezenie",
+                    "kolor_przycisku_alert",
+                ],
+            },
+            {
+                tytul: "Komunikaty",
+                pola: [
+                    "kolor_komunikatu_info",
+                    "kolor_komunikatu_sukces",
+                    "kolor_komunikatu_ostrzezenie",
+                    "kolor_komunikatu_blad",
+                ],
+            },
+            { tytul: "Stopka i wykresy", pola: ["stopka_kolor", "kolor_wykresow"] },
+            { tytul: "Przycisk dostępności (UserWay)", pola: ["userway", "kolor_userway"] },
+        ],
+        czcionki: [
+            { zawsze: true, pola: ["czcionka", "czcionka_naglowkow", "czcionka_wlasna", "rozmiar_tekstu"] },
+            { tytul: "Nagłówki i źródło czcionek", pola: ["naglowki", "zrodlo_czcionek"] },
+        ],
+        ksztalt: [
+            { zawsze: true, pola: ["zaokraglenia", "przyciski_styl", "przyciski_napisy"] },
+            {
+                tytul: "Kafle na stronie głównej",
+                otwarta: true,
+                pola: [
+                    "kafle_styl",
+                    "kafle_efekt",
+                    "kafle_swiatlo_kolor",
+                    "kafle_faktura",
+                    "kafle_cien",
+                    "kafle_blask_kolor",
+                ],
+            },
+            { tytul: "Przycisk dostępności (UserWay)", pola: ["cien_userway"] },
+        ],
+        szczegoly: [
+            {
+                tytul: "Logo i napis na pasku menu",
+                otwarta: true,
+                pola: ["logo_bpp", "logo_uczelni", "napis_w_pasku", "napis_wlasny"],
+            },
+            {
+                tytul: "Menu na telefonie",
+                pola: ["ikona_menu", "ikona_menu_animacja", "napis_menu", "napis_menu_wlasny"],
+            },
+            { tytul: "Stopka", pola: ["stopka_tlo"] },
+            { tytul: "Grafika w tle", pola: ["tlo_obraz", "tlo_pozycja", "tlo_rozmiar", "tlo_widocznosc"] },
+        ],
+    };
+
+    // Krótsze nazwy pól, gdy grupa już mówi, czego dotyczą.
+    var ETYKIETY_KREATORA = {
+        logo_bpp: "Logo BPP",
+        logo_uczelni: "Logo uczelni",
+        napis_w_pasku: "Napis obok logo",
+        ikona_menu: "Ikona menu",
+        ikona_menu_animacja: "Po otwarciu menu",
+        napis_menu: "Napis przy ikonie",
+        napis_menu_wlasny: "Własny napis przy ikonie",
+        okruszki_tlo: "Pasek ścieżki (okruszki)",
+        kafle_styl: "Styl kafli „Przeglądaj bazę publikacji”",
+        kolor_userway: "Kolor przycisku",
+        cien_userway: "Cień przycisku",
+    };
+
+    var GRUPA_POLA = {};
+    Object.keys(GRUPY_KROKOW).forEach(function (krok) {
+        GRUPY_KROKOW[krok].forEach(function (g) {
+            g.pola.forEach(function (k) {
+                GRUPA_POLA[k] = krok;
+            });
+        });
+    });
+
+    // Pola ustawiane kafelkami (bez osobnego pola w formularzu).
+    var POLA_Z_KAFELKOW = { menu_polozenie: "uklad" };
+
+    function krokPola(klucz) {
+        return POLA_Z_KAFELKOW[klucz] || GRUPA_POLA[klucz] || "szczegoly";
+    }
+
+    var KLUCZ_KROKU = "bpp-konfigurator-wygladu-krok";
+    var elKroki = document.querySelector(".kroki");
+    var biezacyKrok = window.localStorage.getItem(KLUCZ_KROKU);
+    if (KROKI.indexOf(biezacyKrok) === -1) biezacyKrok = "start";
+
+    function pokazKrok(krok, przewin) {
+        biezacyKrok = krok;
+        window.localStorage.setItem(KLUCZ_KROKU, krok);
+        elKroki.querySelectorAll("[data-krok]").forEach(function (b) {
+            b.setAttribute("aria-selected", b.dataset.krok === krok ? "true" : "false");
+        });
+        document.querySelectorAll(".krok").forEach(function (s) {
+            s.hidden = s.dataset.krok !== krok;
+        });
+        // Kroki są w przyklejonym nagłówku — nowy krok pokazujemy od góry.
+        if (przewin) document.querySelector(".panel").scrollTop = 0;
+    }
+
+    elKroki.querySelectorAll("[data-krok]").forEach(function (b) {
+        b.appendChild(el("span", { class: "zmiany", hidden: "" }));
+        b.addEventListener("click", function () {
+            pokazKrok(b.dataset.krok, false);
+        });
+    });
+
+    // Liczba zmienionych (względem domyślnych) ustawień przy każdym kroku.
+    function odswiezLicznikiKrokow() {
+        var liczby = {};
+        M.SCHEMAT.forEach(function (p) {
+            if (p.ukryte || stan[p.klucz] === p.domyslnie) return;
+            var krok = krokPola(p.klucz);
+            liczby[krok] = (liczby[krok] || 0) + 1;
+        });
+        elKroki.querySelectorAll("[data-krok]").forEach(function (b) {
+            var z = b.querySelector(".zmiany");
+            var n = liczby[b.dataset.krok] || 0;
+            z.hidden = !n;
+            z.textContent = n ? String(n) : "";
+            z.title = n ? "Zmienione ustawienia: " + n : "";
+        });
+    }
+
+    function oznaczBledyKrokow(bledy) {
+        var zBledem = {};
+        bledy.forEach(function (b) {
+            zBledem[krokPola(b.pole)] = true;
+        });
+        elKroki.querySelectorAll("[data-krok]").forEach(function (b) {
+            b.classList.toggle("ma-blad", !!zBledem[b.dataset.krok]);
+        });
+    }
+
+    // --- Kreator: kafelki ----------------------------------------------------------
+
+    function poleSchematu(klucz) {
+        return M.SCHEMAT.filter(function (p) {
+            return p.klucz === klucz;
+        })[0];
+    }
+
+    function wartoscZ(gotowy, klucz) {
+        var v = gotowy.konfig[klucz];
+        return v === undefined ? poleSchematu(klucz).domyslnie : v;
+    }
+
+    function kolorZ(gotowy, klucz) {
+        var v = wartoscZ(gotowy, klucz);
+        return /^#[0-9a-fA-F]{6}$/.test(v || "") ? v : null;
+    }
+
+    function probki(gotowy) {
+        var glowny = kolorZ(gotowy, "kolor_glowny") || "#1779ba";
+        var kolory = [
+            kolorZ(gotowy, "kolor_naglowka") || glowny,
+            glowny,
+            kolorZ(gotowy, "kolor_dodatkowy") || "#767676",
+            kolorZ(gotowy, "kolor_tla_strony") || "#ffffff",
+        ];
+        var p = el("span", { class: "probki", "aria-hidden": "true" });
+        kolory.forEach(function (k) {
+            var s = el("span");
+            s.style.background = k;
+            p.appendChild(s);
+        });
+        return p;
+    }
+
+    function krotkaNazwa(gotowy) {
+        return gotowy.etykieta.split(" (")[0];
+    }
+
+    function kafelek(dzieci, opis, akcja) {
+        var b = el("button", { type: "button", class: "kafelek", "aria-pressed": "false", title: opis || "" }, dzieci);
+        if (akcja) b.addEventListener("click", akcja);
+        else b.disabled = true;
+        return b;
+    }
+
+    // Ustawienia jednej osi (np. tylko kolory) z gotowego motywu — reszta zostaje.
+    function zastosujCzesc(gotowy, klucze, co) {
+        klucze.forEach(function (k) {
+            stan[k] = wartoscZ(gotowy, k);
+        });
+        zapiszWPamieci();
+        zbudujFormularz();
+        pokazWersje();
+        zaplanujKompilacje();
+        ustawStatus(co + ": " + krotkaNazwa(gotowy) + ".");
+    }
+
+    function kluczeKroku(krok) {
+        return M.SCHEMAT.filter(function (p) {
+            return !p.ukryte && krokPola(p.klucz) === krok && p.klucz !== "tryb_kolorow";
+        }).map(function (p) {
+            return p.klucz;
+        });
+    }
+
+    var KLUCZE_CZCIONEK = ["czcionka", "czcionka_naglowkow", "czcionka_wlasna"];
+    var kafelkiPalet = [];
+    var kafelkiCzcionek = [];
+    var kafelkiUkladu = [];
+
+    function zgodne(gotowy, klucze) {
+        return klucze.every(function (k) {
+            return stan[k] === wartoscZ(gotowy, k);
+        });
+    }
+
+    function nazwaCzcionki(klucz, wartosc) {
+        if (wartosc === "wlasna") return stan.czcionka_wlasna || "własna";
+        var o = (poleSchematu(klucz).opcje || []).filter(function (x) {
+            return x[0] === wartosc;
+        })[0];
+        return o ? o[1].replace(" (z internetu)", "") : wartosc;
+    }
+
+    function zbudujKafelki() {
+        var elPalety = document.getElementById("kafelki-palet");
+        var elCzcionki = document.getElementById("kafelki-czcionek");
+        var kolory = kluczeKroku("kolory");
+        var pary = {};
+        M.GOTOWE.forEach(function (g) {
+            var paleta = kafelek([probki(g), el("span", { tekst: krotkaNazwa(g) })], g.etykieta, function () {
+                zastosujCzesc(g, kolory, "Kolorystyka");
+            });
+            kafelkiPalet.push({ el: paleta, g: g, klucze: kolory });
+            elPalety.appendChild(paleta);
+
+            var para = wartoscZ(g, "czcionka") + "|" + wartoscZ(g, "czcionka_naglowkow");
+            if (pary[para]) return;
+            pary[para] = true;
+            var tekst = nazwaCzcionki("czcionka", wartoscZ(g, "czcionka"));
+            var nagl = wartoscZ(g, "czcionka_naglowkow");
+            var naglNazwa = nagl === "jak_tekst" ? tekst : nazwaCzcionki("czcionka_naglowkow", nagl);
+            var wzor = el("span", { class: "wzor-czcionki", tekst: "Aa Bibliografia" });
+            wzor.style.fontFamily = '"' + naglNazwa + '", system-ui, sans-serif';
+            var opisPary = el("span", {
+                class: "wzor-tekstu",
+                tekst: naglNazwa === tekst ? tekst : naglNazwa + " + " + tekst,
+            });
+            var k = kafelek([wzor, opisPary], "Z motywu: " + g.etykieta, function () {
+                zastosujCzesc(g, KLUCZE_CZCIONEK, "Czcionki");
+            });
+            kafelkiCzcionek.push({ el: k, g: g, klucze: KLUCZE_CZCIONEK });
+            elCzcionki.appendChild(k);
+        });
+
+        // Układ: działające dziś warianty + zapowiedź nowych (MVP).
+        function szkic(klasa, menu) {
+            var dzieci = [el("i"), el("b", { class: "t1" }), el("b", { class: "t2" }), el("b", { class: "t3" })];
+            if (menu) dzieci.push(el("b", { class: "m" }));
+            return el("span", { class: "szkic " + klasa, "aria-hidden": "true" }, dzieci);
+        }
+        var UKLADY = [
+            ["pelny", "U góry, pozycje do lewej", "lewo"],
+            ["pelny", "U góry, pozycje na środku", "srodek"],
+            ["plywajacy", "U góry, pływający", null],
+            ["dok", "Dok na dole (jak w macOS)", null],
+            ["dol", "Na dole, pełna szerokość", null],
+            ["lewo", "Po lewej", null],
+            ["prawo", "Po prawej", null],
+        ];
+        var elUklad = document.getElementById("kafelki-ukladu");
+        UKLADY.forEach(function (u) {
+            var dzieci = [szkic(u[0]), el("span", { tekst: u[1] })];
+            if (!u[2]) dzieci.push(el("span", { class: "wkrotce", tekst: "wkrótce" }));
+            var k = kafelek(
+                dzieci,
+                u[1],
+                u[2] &&
+                    function () {
+                        ustaw("menu_polozenie", u[2]);
+                    },
+            );
+            if (u[2]) kafelkiUkladu.push({ el: k, wartosc: u[2] });
+            elUklad.appendChild(k);
+        });
+        var elRozwijanie = document.getElementById("kafelki-rozwijania");
+        var lista = kafelek([szkic("lista", true), el("span", { tekst: "Lista (jak dziś)" })], "", function () {});
+        lista.setAttribute("aria-pressed", "true");
+        elRozwijanie.appendChild(lista);
+        elRozwijanie.appendChild(
+            kafelek(
+                [szkic("panel", true), el("span", { tekst: "Duży panel (mega-menu)" }), el("span", { class: "wkrotce", tekst: "wkrótce" })],
+                "",
+                null,
+            ),
+        );
+    }
+
+    function odswiezKafelki() {
+        kafelkiPalet.concat(kafelkiCzcionek).forEach(function (k) {
+            k.el.setAttribute("aria-pressed", zgodne(k.g, k.klucze) ? "true" : "false");
+        });
+        kafelkiUkladu.forEach(function (k) {
+            k.el.setAttribute("aria-pressed", stan.menu_polozenie === k.wartosc ? "true" : "false");
+        });
+    }
+
+    // Które „Więcej opcji” są rozwinięte — pamiętane w przeglądarce.
+    var KLUCZ_SEKCJI = "bpp-konfigurator-wygladu-sekcje-kreator";
 
     function przywrocSekcje() {
         var otwarte;
@@ -440,9 +811,9 @@
             if (!(e instanceof SyntaxError)) throw e;
             otwarte = null; // uszkodzony wpis — jak przy pierwszej wizycie
         }
-        document.querySelectorAll(".sekcja").forEach(function (sekcja, i) {
+        document.querySelectorAll(".sekcja").forEach(function (sekcja) {
             var nazwa = sekcja.dataset.sekcja;
-            sekcja.open = otwarte ? otwarte.indexOf(nazwa) !== -1 : i === 0;
+            sekcja.open = otwarte ? otwarte.indexOf(nazwa) !== -1 : sekcja.dataset.otwarta === "1";
             if (!sekcja.bppPodpieta) {
                 sekcja.bppPodpieta = true;
                 sekcja.addEventListener("toggle", zapamietajSekcje);
@@ -458,27 +829,16 @@
         window.localStorage.setItem(KLUCZ_SEKCJI, JSON.stringify(otwarte));
     }
 
-    function ustawWszystkieSekcje(otwarte) {
-        document.querySelectorAll(".panel .sekcja").forEach(function (sekcja) {
-            sekcja.open = otwarte;
-        });
-        zapamietajSekcje();
-    }
-
-    document.getElementById("rozwin-wszystkie").addEventListener("click", function () {
-        ustawWszystkieSekcje(true);
-    });
-    document.getElementById("zwin-wszystkie").addEventListener("click", function () {
-        ustawWszystkieSekcje(false);
-    });
-
-    // Błąd w zwiniętej sekcji — rozwiń ją, żeby był widoczny.
+    // Błąd w zwiniętym „Więcej opcji” albo w innym kroku — pokaż go.
     function rozwinSekcjeZBledami(bledy) {
+        var wBiezacym = false;
         bledy.forEach(function (b) {
             var pole = document.getElementById("blad-" + b.pole);
             var sekcja = pole && pole.closest(".sekcja");
             if (sekcja) sekcja.open = true;
+            if (krokPola(b.pole) === biezacyKrok) wBiezacym = true;
         });
+        if (bledy.length && !wBiezacym) pokazKrok(krokPola(bledy[0].pole), true);
     }
 
     // Pola zależne od innych (np. położenie grafiki tylko, gdy jest obrazek).
@@ -504,7 +864,7 @@
             b.hidden = true;
             b.textContent = "";
         });
-        var bledy = M.waliduj(stan, { bezNazwy: !zNazwa });
+        var bledy = M.waliduj(stan, opcjeWalidacji(!zNazwa));
         bledy.forEach(function (b) {
             var miejsce = document.getElementById("blad-" + b.pole);
             if (!miejsce) return;
@@ -521,7 +881,179 @@
                 miejsce.appendChild(przycisk);
             }
         });
+        oznaczBledyKrokow(bledy);
+        pokazBledyNaPodgladzie(bledy);
         return bledy;
+    }
+
+    // --- Wyszukiwarka opcji -------------------------------------------------------
+    // Pokazuje naraz wszystkie kroki, a w nich tylko pola, których etykieta,
+    // opis albo opcje pasują do wpisanego tekstu (bez polskich znaków i
+    // wielkości liter: „zaokraglenia” znajdzie „Zaokrąglenia”).
+    var elSzukaj = document.getElementById("szukaj-opcji");
+    var elWynikSzukania = document.getElementById("wynik-szukania");
+    var otwarteSprzedSzukania = null;
+
+    function bezOgonkow(t) {
+        return t
+            .toLowerCase()
+            .replace(/ł/g, "l")
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "");
+    }
+
+    function szukajOpcji() {
+        var slowa = bezOgonkow(elSzukaj.value).split(/\s+/).filter(Boolean);
+        var szukanie = slowa.length > 0;
+        var sekcje = elPola.querySelectorAll("details.sekcja");
+        if (szukanie && !otwarteSprzedSzukania) {
+            otwarteSprzedSzukania = [];
+            sekcje.forEach(function (d) {
+                otwarteSprzedSzukania.push([d, d.open]);
+            });
+        }
+        document.body.classList.toggle("szukanie", szukanie);
+        var trafienia = 0;
+        elPola.querySelectorAll(".pole[data-klucz]").forEach(function (pole) {
+            var tekst = bezOgonkow(pole.textContent + " " + pole.dataset.klucz.replace(/_/g, " "));
+            var pasuje =
+                !szukanie ||
+                slowa.every(function (s) {
+                    return tekst.indexOf(s) !== -1;
+                });
+            pole.classList.toggle("nie-pasuje", !pasuje);
+            if (szukanie && pasuje && !pole.hidden) trafienia += 1;
+        });
+        function maWyniki(kontener) {
+            return !!kontener.querySelector(".pole[data-klucz]:not(.nie-pasuje):not([hidden])");
+        }
+        sekcje.forEach(function (d) {
+            var ma = maWyniki(d);
+            d.classList.toggle("bez-wynikow", szukanie && !ma);
+            if (szukanie && ma) d.open = true;
+        });
+        elPola.querySelectorAll(".grupa-podstawowa").forEach(function (g) {
+            g.classList.toggle("bez-wynikow", szukanie && !maWyniki(g));
+        });
+        elPola.querySelectorAll(".krok").forEach(function (k) {
+            k.classList.toggle("bez-wynikow", szukanie && !maWyniki(k));
+        });
+        if (!szukanie && otwarteSprzedSzukania) {
+            otwarteSprzedSzukania.forEach(function (para) {
+                para[0].open = para[1];
+            });
+            otwarteSprzedSzukania = null;
+        }
+        elWynikSzukania.textContent = szukanie
+            ? trafienia
+                ? trafienia + " " + odmianaOpcji(trafienia)
+                : "brak"
+            : "";
+    }
+
+    function odmianaOpcji(n) {
+        if (n === 1) return "opcja";
+        var j = n % 10;
+        var d = n % 100;
+        return j >= 2 && j <= 4 && (d < 12 || d > 14) ? "opcje" : "opcji";
+    }
+
+    elSzukaj.addEventListener("input", szukajOpcji);
+    elSzukaj.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") {
+            elSzukaj.value = "";
+            szukajOpcji();
+        }
+    });
+
+    // Błędy w miejscu podglądu: „gdzie” (krok › sekcja › pole) i „co”.
+    // Błąd formatu blokuje budowę — wtedy lista zastępuje podgląd; błąd
+    // kontrastu (z poprawką) nie blokuje — lista stoi nad podglądem.
+    var elBledyPodgladu = document.getElementById("bledy-podgladu");
+    var elSiatka = document.getElementById("siatka");
+
+    function gdziePole(klucz) {
+        var czesci = [];
+        var przycisk = elKroki.querySelector('[data-krok="' + krokPola(klucz) + '"] .nazwa');
+        if (przycisk) czesci.push(przycisk.textContent.trim());
+        var pole = elPola.querySelector('.pole[data-klucz="' + klucz + '"]');
+        var sekcja = pole && pole.closest("details.sekcja");
+        if (sekcja) czesci.push(sekcja.querySelector("summary").textContent.trim());
+        var p = poleSchematu(klucz);
+        if (klucz === "nazwa") czesci.push("Nazwa motywu");
+        else if (p) czesci.push(ETYKIETY_KREATORA[klucz] || p.etykieta);
+        return czesci.join(" › ");
+    }
+
+    function odrzucAkcje(bledy, akcja) {
+        odrzuconaAkcja = akcja;
+        pokazBledyNaPodgladzie(bledy);
+        rozwinSekcjeZBledami(bledy);
+        ustawStatus(akcja + " — popraw ustawienia zaznaczone na czerwono.", true);
+    }
+
+    function przejdzDoPola(klucz) {
+        pokazKrok(krokPola(klucz), false);
+        var pole = elPola.querySelector('.pole[data-klucz="' + klucz + '"]');
+        if (!pole) return;
+        var sekcja = pole.closest("details.sekcja");
+        if (sekcja) sekcja.open = true;
+        pole.scrollIntoView({ block: "center", behavior: "smooth" });
+        pole.classList.remove("wskazane");
+        void pole.offsetWidth; // restart animacji podświetlenia
+        pole.classList.add("wskazane");
+        var wejscie = pole.querySelector("input, select, textarea");
+        if (wejscie) wejscie.focus({ preventScroll: true });
+    }
+
+    // Akcja (Testuj, Zastosuj…) odrzucona przez błędy — karta na podglądzie
+    // mówi, czego nie zrobiono, dopóki błędy nie znikną.
+    var odrzuconaAkcja = null;
+
+    function pokazBledyNaPodgladzie(bledy) {
+        if (!bledy.length) odrzuconaAkcja = null;
+        if (bladKompilacjiTekst && !bledy.length) return;
+        var blokujace = bledy.filter(function (b) {
+            return !b.poprawka;
+        });
+        var karta = blokujace.length > 0 || !!odrzuconaAkcja;
+        var pokazane = blokujace.length ? blokujace : bledy;
+        elBledyPodgladu.textContent = "";
+        elBledyPodgladu.hidden = !pokazane.length;
+        elBledyPodgladu.className = "bledy-podgladu " + (karta ? "blokujace" : "ostrzezenie");
+        elSiatka.classList.toggle("zablokowana", karta && pokazane.length > 0);
+        if (blokujace.length && !odrzuconaAkcja) {
+            ustawStatus("Podgląd wstrzymany — popraw ustawienia.", true);
+        }
+        if (!pokazane.length) return;
+        var tytul;
+        if (odrzuconaAkcja) tytul = odrzuconaAkcja + " — najpierw popraw:";
+        else if (blokujace.length) tytul = "Podglądu nie da się zbudować — popraw:";
+        else tytul = "Ten wygląd nie spełnia wymogów czytelności — popraw:";
+        elBledyPodgladu.appendChild(el("h2", { tekst: tytul }));
+        var lista = el("ul");
+        pokazane.forEach(function (b) {
+            var przycisk = el("button", { type: "button", title: "Przejdź do tego ustawienia" }, [
+                el("span", { class: "gdzie", tekst: gdziePole(b.pole) }),
+                el("span", { class: "co", tekst: b.komunikat }),
+            ]);
+            przycisk.addEventListener("click", function () {
+                przejdzDoPola(b.pole);
+            });
+            var pozycja = el("li", {}, [przycisk]);
+            if (b.poprawka) {
+                var popraw = el("button", { type: "button", class: "popraw", tekst: "Użyj czytelnego odcienia " + b.poprawka });
+                popraw.addEventListener("click", function () {
+                    stan[b.pole] = b.poprawka;
+                    zapiszWPamieci();
+                    zbudujFormularz();
+                    zaplanujKompilacje();
+                });
+                pozycja.appendChild(popraw);
+            }
+            lista.appendChild(pozycja);
+        });
+        elBledyPodgladu.appendChild(lista);
     }
 
     // --- Kompilacja --------------------------------------------------------------
@@ -541,21 +1073,44 @@
     var kompilacjaTrwa = false;
     var czekaKolejna = false;
 
+    // Fala przesuwająca się po podglądach, dopóki motyw się przebudowuje.
+    // Pokazujemy ją co najmniej przez jeden przebieg animacji — szybka
+    // kompilacja nie kończy się wtedy ledwo widocznym mignięciem.
+    var MIN_FALA_MS = 700;
+    var startFali = 0;
+    var koniecFali = null;
+
+    function pokazFale() {
+        window.clearTimeout(koniecFali);
+        if (!document.body.classList.contains("przebudowa")) startFali = Date.now();
+        document.body.classList.add("przebudowa");
+    }
+
+    function schowajFale() {
+        var zostalo = Math.max(0, MIN_FALA_MS - (Date.now() - startFali));
+        koniecFali = window.setTimeout(function () {
+            document.body.classList.remove("przebudowa");
+        }, zostalo);
+    }
+
     function kompilacjaZakonczona() {
         kompilacjaTrwa = false;
         if (czekaKolejna) {
             czekaKolejna = false;
             kompiluj();
+            return;
         }
+        schowajFale();
     }
 
     worker.onmessage = function (e) {
         if (e.data.id !== ostatnieZlecenie) return; // nieaktualny wynik
         if (e.data.blad) {
-            ustawStatus("Nie udało się zbudować podglądu: " + e.data.blad, true);
+            bladKompilacji(e.data.blad);
             kompilacjaZakonczona();
             return;
         }
+        bladKompilacji(null);
         css = e.data.css;
         // Strony w ramkach czytają to synchronicznie przy starcie (bare.html):
         // wersję wybierają po atrybucie data-wariant ramki.
@@ -573,9 +1128,37 @@
     };
 
     worker.onerror = function (e) {
-        ustawStatus("Błąd kompilatora podglądu: " + e.message, true);
+        bladKompilacji(e.message || "kompilator w przeglądarce przestał działać");
         kompilacjaZakonczona();
     };
+
+    // Błąd kompilacji motywu — karta na podglądzie zamiast ucinanego statusu.
+    // Najczęstsza przyczyna po aktualizacji BPP: przeglądarka trzyma stare
+    // pliki konfiguratora obok nowych.
+    var bladKompilacjiTekst = null;
+
+    function bladKompilacji(tekst) {
+        if (tekst === bladKompilacjiTekst) return;
+        bladKompilacjiTekst = tekst;
+        if (!tekst) {
+            pokazBledy(!!stan.nazwa);
+            return;
+        }
+        ustawStatus("Nie udało się zbudować podglądu.", true);
+        elBledyPodgladu.textContent = "";
+        elBledyPodgladu.hidden = false;
+        elBledyPodgladu.className = "bledy-podgladu blokujace";
+        elSiatka.classList.add("zablokowana");
+        elBledyPodgladu.appendChild(el("h2", { tekst: "Nie udało się zbudować podglądu" }));
+        elBledyPodgladu.appendChild(
+            el("p", {
+                tekst:
+                    "Odśwież stronę z pominięciem pamięci podręcznej (Ctrl+Shift+R, " +
+                    "na Macu Cmd+Shift+R). Jeśli błąd zostanie, prześlij IPLweb poniższy komunikat.",
+            }),
+        );
+        elBledyPodgladu.appendChild(el("pre", { class: "komunikat-kompilatora", tekst: tekst }));
+    }
 
     function zaplanujKompilacje() {
         window.clearTimeout(odliczanie);
@@ -586,7 +1169,7 @@
         // Błąd formatu (np. kolor albo nazwa czcionki w trakcie pisania) —
         // nie kompilujemy. Błędy kontrastu (z poprawką) nie blokują podglądu,
         // żeby było widać, czemu kolor nie przechodzi.
-        var zlyFormat = M.waliduj(stan, { bezNazwy: true }).some(function (b) {
+        var zlyFormat = M.waliduj(stan, opcjeWalidacji(true)).some(function (b) {
             return !b.poprawka;
         });
         if (zlyFormat) return;
@@ -598,43 +1181,55 @@
         ostatnieZlecenie += 1;
         startKompilacji = Date.now();
         ustawStatus("Buduję podgląd…");
+        pokazFale();
         worker.postMessage({
             id: ostatnieZlecenie,
             konfig: stan,
             czcionkiUrl: adresy.czcionki.replace(/\/$/, ""),
-            warianty: warianty().map(function (w) {
-                return [w, stan.tryb_kolorow === "automatyczny" ? w : null];
-            }),
+            warianty: [
+                ["jasny", "jasny"],
+                ["ciemny", "ciemny"],
+            ],
         });
     }
 
-    // Wersje kolorystyczne na podglądach: obie przy trybie automatycznym.
+    // Która wersja kolorystyczna jest na podglądach: jasna, ciemna albo obie
+    // obok siebie (dwa razy więcej stron do wczytania). Kompilujemy zawsze
+    // obie — to jedna kompilacja SCSS i dwa szybkie przetworzenia.
+    var KLUCZ_WERSJI = "bpp-konfigurator-wygladu-wersja";
+    var wersjaPodgladu = window.localStorage.getItem(KLUCZ_WERSJI);
+
     function warianty() {
-        return stan.tryb_kolorow === "automatyczny" ? ["jasny", "ciemny"] : [stan.tryb_kolorow];
+        if (wersjaPodgladu === "obie") return ["jasny", "ciemny"];
+        if (wersjaPodgladu === "jasny" || wersjaPodgladu === "ciemny") return [wersjaPodgladu];
+        // Bez wyboru: wersja, którą odwiedzający zobaczy domyślnie.
+        return [stan.tryb_kolorow === "ciemny" ? "ciemny" : "jasny"];
     }
 
     function kluczWariantow() {
         return warianty().join(",");
     }
 
-    var elWersjeOpis = document.getElementById("wersje-opis");
-    var elWersjeObie = document.getElementById("wersje-obie");
-
     function pokazWersje() {
-        var obie = stan.tryb_kolorow === "automatyczny";
-        elWersjeOpis.textContent = obie
-            ? "Strona ma obie wersje: po lewej jasna, po prawej ciemna. Odwiedzający dostaje tę z ustawień swojego systemu."
-            : "Strona ma tylko wersję " + (stan.tryb_kolorow === "ciemny" ? "ciemną." : "jasną.");
-        elWersjeObie.hidden = obie;
+        var w = kluczWariantow();
+        document.querySelectorAll("[data-wersja]").forEach(function (b) {
+            var wartosc = b.dataset.wersja === "obie" ? "jasny,ciemny" : b.dataset.wersja;
+            b.setAttribute("aria-selected", String(wartosc === w));
+        });
+        if (zbudowaneWarianty && w !== zbudowaneWarianty) zbudujPodglady();
     }
 
-    elWersjeObie.addEventListener("click", function () {
-        ustaw("tryb_kolorow", "automatyczny");
-        zbudujFormularz();
+    document.querySelectorAll("[data-wersja]").forEach(function (b) {
+        b.addEventListener("click", function () {
+            wersjaPodgladu = b.dataset.wersja;
+            window.localStorage.setItem(KLUCZ_WERSJI, wersjaPodgladu);
+            pokazWersje();
+        });
     });
 
     function ustawStatus(tekst, blad) {
         elStatus.textContent = tekst;
+        elStatus.title = tekst; // w belce podglądów długi komunikat jest ucinany
         elStatus.classList.toggle("blad", !!blad);
     }
 
@@ -645,9 +1240,13 @@
     var KLUCZ_WIDOKU = "bpp-konfigurator-wygladu-widok";
     var widok = window.localStorage.getItem(KLUCZ_WIDOKU) === "obsluga" ? "obsluga" : "gosc";
 
-    function adresPodgladu(adres) {
+    function adresPodgladu(adres, bezUserway) {
         var url = new URL(adres, window.location.href);
         url.searchParams.set("podglad_motywu", "1");
+        // Widget UserWay (zewnętrzny skrypt) tylko w pierwszej ramce — w każdej
+        // to sporo danych i pracy przeglądarki.
+        if (bezUserway) url.searchParams.set("bez_userway", "1");
+        else url.searchParams.delete("bez_userway");
         if (widok === "gosc") url.searchParams.set("podglad_jako", "gosc");
         else url.searchParams.delete("podglad_jako");
         return url.href;
@@ -659,6 +1258,25 @@
 
     function wszystkieRamki() {
         return Array.prototype.slice.call(document.querySelectorAll("iframe[data-podglad]"));
+    }
+
+    // Foundation czyta progi ekranu (small/medium/large) z CSS przy starcie
+    // strony. Gdy wystartował, zanim w ramce był motyw, uznał podgląd
+    // komputera za telefon (menu „hamburger”) — po wstawieniu motywu czyta
+    // je jeszcze raz i powiadamia komponenty (pasek menu) o zmianie.
+    function odswiezProgiEkranu(okno) {
+        var F = okno && okno.Foundation;
+        if (!F || !F.MediaQuery || !okno.jQuery) return;
+        var przed = F.MediaQuery.current;
+        // Pełne _reInit tylko, gdy progów w ogóle nie odczytał (każde
+        // wywołanie dokłada nasłuch „resize”); inaczej wystarczy przeliczyć.
+        // (Bez motywu Foundation odczytuje śmieć, np. „Times New Roman”.)
+        if (!F.MediaQuery.get("medium")) F.MediaQuery._reInit();
+        var po = F.MediaQuery._getCurrentSize();
+        if (po && po !== przed) {
+            F.MediaQuery.current = po;
+            okno.jQuery(okno).trigger("changed.zf.mediaquery", [po, przed]);
+        }
     }
 
     // Wstawia motyw do strony w ramce. Strona bez miejsca na motyw (np. po
@@ -675,8 +1293,14 @@
                 url.origin === window.location.origin &&
                 (!url.searchParams.has("podglad_motywu") || !adresZgodnyZWidokiem(url))
             ) {
-                ramka.contentWindow.location.replace(adresPodgladu(url.href));
+                ramka.contentWindow.location.replace(
+                    adresPodgladu(url.href, ramka.dataset.bezUserway === "1"),
+                );
+                return;
             }
+            // Strona bez miejsca na motyw mimo adresu podglądu (np. strona
+            // logowania po przekierowaniu) — nie wisimy na „Buduję podgląd…”.
+            napisZaslony(ramka, "Tej strony nie da się pokazać w podglądzie.");
             return;
         }
         if (!doc.getElementById("bpp-motyw-podglad-dodatki")) {
@@ -687,6 +1311,7 @@
         }
         if (css === null) return;
         miejsce.textContent = css[wariant] || css[Object.keys(css)[0]];
+        odswiezProgiEkranu(ramka.contentWindow);
         pilnujLudzika(doc);
         podepnijInspektor(doc, ramka);
         // Ramki w ramce (np. wyniki multiseek) — ten sam motyw.
@@ -741,16 +1366,16 @@
     // Kliknięcie elementu na podglądzie podświetla opcje, które go ustawiają.
     // Reguły: najbliższy przodek pasujący do selektora → klucze z SCHEMAT.
     var REGULY_INSPEKTORA = [
-        ["#breadcrumbs-wrapper", ["okruszki_tlo", "okruszki_kolor"]],
+        ["#breadcrumbs-wrapper", ["okruszki_tlo", "okruszki_kolor", "okruszki_linia", "okruszki_linia_kolor", "cien_menu"]],
         [".footer-container", ["stopka_tlo", "stopka_kolor"]],
         [".bpp-strona-glowna, .bpp-logo, .bpp-napis", ["logo_bpp", "napis_w_pasku", "napis_wlasny", "logo_uczelni"]],
         [".top-bar .menu.vertical, .top-bar .menu-columns-wrapper", ["menu_zaokraglone", "cien_menu", "ikony_w_menu"]],
         [".menu-icon, .title-bar-title", ["ikona_menu", "ikona_menu_animacja", "napis_menu", "napis_menu_wlasny"]],
-        ["nav.sticky-header, .top-bar, .title-bar", ["kolor_naglowka", "menu_polozenie", "ikony_w_menu", "menu_zaokraglone", "cien_menu"]],
+        ["nav.sticky-header, .top-bar, .title-bar", ["kolor_naglowka", "menu_polozenie", "ikony_w_menu", "strzalki_w_menu", "menu_zaokraglone", "cien_menu"]],
         [".uczelnia__tile, .browse-tile", ["kafle_styl", "kolor_glowny"]],
         [".autor-page__slupek, .autor-page__wykres-linia, .autor-page__wykres-punkt", ["kolor_wykresow"]],
         ["h1, h2, h3, h4, h5, h6", ["czcionka_naglowkow", "naglowki", "czcionka_wlasna"]],
-        ["[id^=userway], .uwy", ["kolor_userway", "cien_userway"]],
+        ["[id^=userway], .uwy", ["userway", "kolor_userway", "cien_userway"]],
         [".card, table, input, select, textarea", ["tlo_tresci", "zaokraglenia"]],
     ];
     var KLASY_KOLOROW = [
@@ -846,7 +1471,10 @@
             pole.classList.add("inspektor");
             var sekcja = pole.closest("details");
             if (sekcja) sekcja.open = true;
-            if (!pierwsze) pierwsze = pole;
+            if (!pierwsze) {
+                pierwsze = pole;
+                pokazKrok(krokPola(k), false);
+            }
             var p = M.SCHEMAT.filter(function (x) {
                 return x.klucz === k;
             })[0];
@@ -882,11 +1510,15 @@
 
     var NAZWY_WARIANTOW = { jasny: "Wersja jasna", ciemny: "Wersja ciemna" };
 
+    var licznikRamek = 0;
+
     function oknoPodgladu(p, wariant) {
         // Adres ustawiamy dopiero, gdy jest pierwszy CSS (uruchomRamki):
         // strona bez motywu przy starcie źle rozpoznałaby rozmiar ekranu.
+        var bezUserway = licznikRamek++ > 0;
         var ramka = el("iframe", {
-            "data-src": adresPodgladu(p.adres),
+            "data-src": adresPodgladu(p.adres, bezUserway),
+            "data-bez-userway": bezUserway ? "1" : "0",
             title: "Podgląd: " + p.tytul + " (" + NAZWY_WARIANTOW[wariant] + ")",
             "data-podglad": p.urzadzenie,
             "data-wariant": wariant,
@@ -928,18 +1560,65 @@
         ]);
     }
 
+    // Ile stron naraz: każda ramka to osobne zapytanie do serwera, więc
+    // domyślnie jedna strona (wybierana z listy).
+    var KLUCZ_ILE = "bpp-konfigurator-wygladu-ile";
+    var KLUCZ_STRONY = "bpp-konfigurator-wygladu-strona";
+    var ileStron = window.localStorage.getItem(KLUCZ_ILE);
+    if (["1", "4", "wszystkie"].indexOf(ileStron) === -1) ileStron = "1";
+    var elWyborStrony = document.getElementById("wybor-strony");
+
+    function stronyZakladki() {
+        return podglady.filter(function (p) {
+            // Zakładka „Tablet”: obie orientacje.
+            return p.urzadzenie === zakladka || p.urzadzenie === zakladka + "-poziomo";
+        });
+    }
+
+    function krotkiTytul(p) {
+        return p.tytul.replace(/^(Telefon|Tablet): /, "");
+    }
+
+    function wybraneStrony() {
+        var wszystkie = stronyZakladki();
+        elWyborStrony.textContent = "";
+        wszystkie.forEach(function (p, i) {
+            elWyborStrony.appendChild(el("option", { value: String(i), tekst: krotkiTytul(p) }));
+        });
+        elWyborStrony.hidden = ileStron !== "1";
+        if (ileStron === "wszystkie") return wszystkie;
+        if (ileStron === "4") return wszystkie.slice(0, 4);
+        var i = parseInt(window.localStorage.getItem(KLUCZ_STRONY + "-" + zakladka) || "0", 10);
+        if (!(i >= 0 && i < wszystkie.length)) i = 0;
+        elWyborStrony.value = String(i);
+        return wszystkie.slice(i, i + 1);
+    }
+
+    elWyborStrony.addEventListener("change", function () {
+        window.localStorage.setItem(KLUCZ_STRONY + "-" + zakladka, elWyborStrony.value);
+        zbudujPodglady();
+    });
+    document.querySelectorAll("[data-ile]").forEach(function (b) {
+        b.addEventListener("click", function () {
+            if (ileStron === b.dataset.ile) return;
+            ileStron = b.dataset.ile;
+            window.localStorage.setItem(KLUCZ_ILE, ileStron);
+            zbudujPodglady();
+        });
+    });
+
     function zbudujPodglady() {
         var siatka = document.getElementById("siatka");
         wstrzymajRamki();
         siatka.textContent = "";
+        licznikRamek = 0;
         var w = warianty();
         var obie = w.length > 1;
         zbudowaneWarianty = kluczWariantow();
         siatka.classList.toggle("obie-wersje", obie);
-        var strony = podglady.filter(function (p) {
-            // Zakładka „Tablet”: obie orientacje.
-            return p.urzadzenie === zakladka || p.urzadzenie === zakladka + "-poziomo";
-        });
+        siatka.classList.toggle("jedna-strona", ileStron === "1");
+        siatka.classList.toggle("waskie", zakladka === "telefon");
+        var strony = wybraneStrony();
         if (zakladka === "komputer") {
             strony.forEach(function (p) {
                 siatka.appendChild(
@@ -973,7 +1652,7 @@
                             strony.map(function (p) {
                                 return el("div", { class: "telefon", "data-rozmiar": p.urzadzenie }, [
                                     el("div", { class: "telefon-naglowek" }, [
-                                        el("span", { tekst: p.tytul.replace(/^(Telefon|Tablet): /, "") }),
+                                        el("span", { tekst: krotkiTytul(p) }),
                                         przyciskPowieksz(p, wariant),
                                     ]),
                                     oknoPodgladu(p, wariant),
@@ -990,6 +1669,10 @@
         document.querySelectorAll("[data-widok]").forEach(function (b) {
             b.setAttribute("aria-selected", String(b.dataset.widok === widok));
         });
+        document.querySelectorAll("[data-ile]").forEach(function (b) {
+            b.setAttribute("aria-selected", String(b.dataset.ile === ileStron));
+        });
+        pokazWersje();
         przeskaluj();
         if (css !== null) uruchomRamki();
     }
@@ -1020,12 +1703,31 @@
     var ladowanaRamka = null;
     var bezpiecznik = null;
 
+    // Napis na zasłonie: która ramka się wczytuje, które czekają.
+    function opiszKolejke() {
+        var wszystkich = kolejkaRamek.length + (ladowanaRamka ? 1 : 0);
+        if (wszystkich < 2) {
+            if (ladowanaRamka) napisZaslony(ladowanaRamka, "Buduję podgląd…");
+            return;
+        }
+        if (ladowanaRamka) napisZaslony(ladowanaRamka, "Wczytuję stronę…");
+        kolejkaRamek.forEach(function (ramka, i) {
+            napisZaslony(ramka, i === 0 ? "Czeka — następna w kolejce" : "Czeka w kolejce (" + (i + 1) + ".)");
+        });
+    }
+
+    function napisZaslony(ramka, tekst) {
+        var zaslona = ramka.parentNode && ramka.parentNode.querySelector(".zaslona");
+        if (zaslona) zaslona.textContent = tekst;
+    }
+
     function nastepnaRamka() {
         window.clearTimeout(bezpiecznik);
         ladowanaRamka = null;
         if (!kolejkaRamek.length) return;
         ladowanaRamka = kolejkaRamek.shift();
         ladowanaRamka.src = ladowanaRamka.dataset.src;
+        opiszKolejke();
         // Gdyby strona nie zgłosiła „load” (zerwane połączenie), nie
         // blokujemy reszty podglądów.
         bezpiecznik = window.setTimeout(nastepnaRamka, 30000);
@@ -1055,6 +1757,7 @@
             }
         });
         if (!ladowanaRamka) nastepnaRamka();
+        else opiszKolejke();
     }
 
     function ustawSkale(okno, rodzaj, szerokosc) {
@@ -1083,9 +1786,11 @@
                 suma += ROZMIAR[t.dataset.rozmiar].szerokosc;
             });
             var dostepne = karta.clientWidth - 2 * odstep - odstep * (telefony.length - 1);
+            // Gęstsza siatka: telefon najwyżej w 3/4 prawdziwej wielkości.
+            var skala = Math.min(dostepne / suma, 0.75);
             telefony.forEach(function (t) {
                 var r = ROZMIAR[t.dataset.rozmiar];
-                ustawSkale(t.querySelector(".okno"), t.dataset.rozmiar, (r.szerokosc * dostepne) / suma);
+                ustawSkale(t.querySelector(".okno"), t.dataset.rozmiar, r.szerokosc * skala);
             });
         });
     }
@@ -1151,9 +1856,7 @@
     function gotowyDoPobrania() {
         var bledy = pokazBledy(!!stan.nazwa);
         if (bledy.length) {
-            ustawStatus("Popraw zaznaczone pola: " + bledy.map(function (b) {
-                return b.komunikat;
-            }).join(" "), true);
+            odrzucAkcje(bledy, "Nie można pobrać pliku");
             return false;
         }
         return true;
@@ -1203,39 +1906,60 @@
         e.target.value = "";
     });
 
-    // „Wczytaj motyw”: zapisane w tej bazie („Zapisz jako…”) i gotowe.
-    var elGotowy = document.getElementById("gotowy-motyw");
+    // „Wczytaj motyw”: kafelki zapisanych w tej bazie („Zapisz…”) i gotowych
+    // motywów (ze zrzutem strony, bin/zrzuty-motywow.py). Kliknięcie od razu
+    // wczytuje motyw.
+    var elMoje = document.getElementById("moje-motywy");
+    var elKafelkiMoich = document.getElementById("kafelki-moich");
+    var elKafelkiGotowych = document.getElementById("kafelki-motywow");
     var elUsunZapisany = document.getElementById("usun-zapisany");
-    var PREFIKS_ZAPISANEGO = "zapisany:";
+    var wybranyMotyw = null; // {zapisany: id} albo {gotowy: klucz}
+    var kafelkiMotywow = [];
 
-    function zbudujListeMotywow(wybrany) {
-        elGotowy.textContent = "";
-        if (serwer.motywy_zapisane.length) {
-            var moje = el("optgroup", { label: "Moje motywy" });
-            serwer.motywy_zapisane.forEach(function (m) {
-                moje.appendChild(
-                    el("option", {
-                        value: PREFIKS_ZAPISANEGO + m.id,
-                        tekst: m.nazwa + " (" + m.kiedy + (m.kto ? ", " + m.kto : "") + ")",
-                    }),
-                );
-            });
-            elGotowy.appendChild(moje);
-        }
-        var gotowe = el("optgroup", { label: "Gotowe motywy" });
-        M.GOTOWE.forEach(function (g) {
-            gotowe.appendChild(el("option", { value: g.klucz, tekst: g.etykieta }));
+    function zaznaczMotyw(wybor) {
+        wybranyMotyw = wybor;
+        kafelkiMotywow.forEach(function (k) {
+            var tak = !!wybor && k.zapisany === wybor.zapisany && k.gotowy === wybor.gotowy;
+            k.el.setAttribute("aria-pressed", tak ? "true" : "false");
         });
-        elGotowy.appendChild(gotowe);
-        if (wybrany) elGotowy.value = wybrany;
-        pokazUsun();
+        elUsunZapisany.hidden = !(wybor && wybor.zapisany);
     }
 
-    function pokazUsun() {
-        elUsunZapisany.hidden = elGotowy.value.indexOf(PREFIKS_ZAPISANEGO) !== 0;
+    function zbudujListeMotywow(wybor) {
+        elKafelkiMoich.textContent = "";
+        elKafelkiGotowych.textContent = "";
+        kafelkiMotywow = [];
+        serwer.motywy_zapisane.forEach(function (m) {
+            var id = String(m.id);
+            var k = kafelek(
+                [
+                    el("span", { tekst: m.nazwa }),
+                    el("span", { class: "kiedy", tekst: m.kiedy + (m.kto ? ", " + m.kto : "") }),
+                ],
+                m.nazwa,
+                function () {
+                    wczytajZapisany(id);
+                },
+            );
+            elKafelkiMoich.appendChild(k);
+            kafelkiMotywow.push({ el: k, zapisany: id, gotowy: undefined });
+        });
+        elMoje.hidden = !serwer.motywy_zapisane.length;
+        document.getElementById("naglowek-gotowych").hidden = !serwer.motywy_zapisane.length;
+        var miniatury = serwer.miniatury_motywow || {};
+        M.GOTOWE.forEach(function (g) {
+            var podglad = miniatury[g.klucz]
+                ? el("img", { class: "miniatura", src: miniatury[g.klucz], alt: "", loading: "lazy" })
+                : probki(g);
+            var k = kafelek([podglad, el("span", { tekst: krotkaNazwa(g) })], g.etykieta, function () {
+                zaznaczMotyw({ gotowy: g.klucz });
+                wczytajKonfig(g.konfig, g.etykieta);
+            });
+            elKafelkiGotowych.appendChild(k);
+            kafelkiMotywow.push({ el: k, zapisany: undefined, gotowy: g.klucz });
+        });
+        zaznaczMotyw(wybor || null);
     }
-
-    elGotowy.addEventListener("change", pokazUsun);
 
     function wczytajKonfig(konfig, opis) {
         konfig = JSON.parse(JSON.stringify(konfig));
@@ -1246,7 +1970,7 @@
         zbudujFormularz();
         pokazWersje();
         zaplanujKompilacje();
-        var bledy = M.waliduj(stan, { bezNazwy: true });
+        var bledy = M.waliduj(stan, opcjeWalidacji(true));
         rozwinSekcjeZBledami(bledy);
         ustawStatus(
             "Wczytano: " + opis + "." +
@@ -1270,28 +1994,21 @@
         });
     }
 
-    document.getElementById("wczytaj-gotowy").addEventListener("click", function () {
-        var wartosc = elGotowy.value;
-        if (wartosc.indexOf(PREFIKS_ZAPISANEGO) === 0) {
-            var id = wartosc.slice(PREFIKS_ZAPISANEGO.length);
-            zapytanie(serwer.adres_motyw.replace("{id}", id)).then(
-                function (odp) {
-                    wczytajKonfig(odp.konfig, odp.nazwa);
-                },
-                function (blad) {
-                    ustawStatus("Nie udało się wczytać motywu: " + blad.message, true);
-                },
-            );
-            return;
-        }
-        var gotowy = M.GOTOWE.filter(function (g) {
-            return g.klucz === wartosc;
-        })[0];
-        wczytajKonfig(gotowy.konfig, gotowy.etykieta);
-    });
+    function wczytajZapisany(id) {
+        zaznaczMotyw({ zapisany: id });
+        zapytanie(serwer.adres_motyw.replace("{id}", id)).then(
+            function (odp) {
+                wczytajKonfig(odp.konfig, odp.nazwa);
+            },
+            function (blad) {
+                ustawStatus("Nie udało się wczytać motywu: " + blad.message, true);
+            },
+        );
+    }
 
     elUsunZapisany.addEventListener("click", function () {
-        var id = elGotowy.value.slice(PREFIKS_ZAPISANEGO.length);
+        if (!wybranyMotyw || !wybranyMotyw.zapisany) return;
+        var id = wybranyMotyw.zapisany;
         var m = serwer.motywy_zapisane.filter(function (x) {
             return String(x.id) === id;
         })[0];
@@ -1309,17 +2026,16 @@
     });
 
     document.getElementById("zapisz-jako").addEventListener("click", function () {
-        var bledy = M.waliduj(stan, { bezNazwy: true }).filter(function (b) {
+        var bledy = M.waliduj(stan, opcjeWalidacji(true)).filter(function (b) {
             return !b.poprawka;
         });
         if (bledy.length) {
             pokazBledy(false);
-            rozwinSekcjeZBledami(bledy);
-            ustawStatus("Popraw zaznaczone pola przed zapisaniem.", true);
+            odrzucAkcje(bledy, "Nie można zapisać motywu");
             return;
         }
         var obecny = serwer.motywy_zapisane.filter(function (x) {
-            return PREFIKS_ZAPISANEGO + x.id === elGotowy.value;
+            return !!wybranyMotyw && String(x.id) === wybranyMotyw.zapisany;
         })[0];
         var nazwa = window.prompt(
             "Nazwa motywu (zapisze się w tej bazie; ta sama nazwa nadpisze wcześniejszy zapis):",
@@ -1331,8 +2047,8 @@
         zapytanie(serwer.adres_motyw_zapisz, { nazwa: nazwa, konfig: stan }).then(
             function (odp) {
                 serwer.motywy_zapisane = odp.motywy;
-                zbudujListeMotywow(PREFIKS_ZAPISANEGO + odp.id);
-                ustawStatus("Zapisano motyw „" + nazwa + "”. Strona się nie zmieniła — wczytasz go z listy „Wczytaj motyw”.");
+                zbudujListeMotywow({ zapisany: String(odp.id) });
+                ustawStatus("Zapisano motyw „" + nazwa + "”. Strona się nie zmieniła — znajdziesz go w kroku „Start”.");
             },
             function (blad) {
                 ustawStatus("Nie udało się zapisać motywu: " + blad.message, true);
@@ -1537,8 +2253,7 @@
     elPrzymierz.addEventListener("click", function () {
         var bledy = pokazBledy(false);
         if (bledy.length) {
-            rozwinSekcjeZBledami(bledy);
-            ustawStatus("Popraw zaznaczone pola przed przymiarką.", true);
+            odrzucAkcje(bledy, "Nie można przymierzyć");
             return;
         }
         elPrzymierz.disabled = true;
@@ -1571,8 +2286,7 @@
     elZapisz.addEventListener("click", function () {
         var bledy = pokazBledy(false);
         if (bledy.length) {
-            rozwinSekcjeZBledami(bledy);
-            ustawStatus("Popraw zaznaczone pola przed zapisaniem.", true);
+            odrzucAkcje(bledy, "Nie można odłożyć wersji roboczej");
             return;
         }
         elZapisz.disabled = true;
@@ -1605,8 +2319,7 @@
     elZastosuj.addEventListener("click", function () {
         var bledy = pokazBledy(false);
         if (bledy.length) {
-            rozwinSekcjeZBledami(bledy);
-            ustawStatus("Popraw zaznaczone pola przed zastosowaniem.", true);
+            odrzucAkcje(bledy, "Nie można zastosować");
             return;
         }
         if (!window.confirm("Zmienić wygląd strony dla wszystkich użytkowników?")) return;
@@ -1697,7 +2410,9 @@
     pokazRoboczy();
     pokazFavicon();
     pokazWersje();
+    zbudujKafelki();
     zbudujFormularz();
+    pokazKrok(biezacyKrok, false);
     zbudujPodglady();
     kompiluj();
 })();

@@ -1,4 +1,4 @@
-from dal import autocomplete
+from dal import autocomplete, forward
 from django import forms
 
 from bpp.models import Zrodlo
@@ -12,10 +12,14 @@ class PrzemapowaZrodloForm(forms.Form):
         label="Źródło docelowe",
         help_text=(
             '<span class="form-help-text-block">'
-            "Wybierz źródło, do którego chcesz przemapować wszystkie publikacje"
+            "Wybierz źródło, do którego chcesz przemapować wszystkie publikacje. "
+            "Po kliknięciu pojawiają się podobne źródła (do 10); wpisz tekst, "
+            "żeby szukać we wszystkich."
             "</span>"
         ),
-        widget=autocomplete.ModelSelect2(url="bpp:przemapuj-zrodlo-autocomplete"),
+        widget=autocomplete.ModelSelect2(
+            url="przemapuj_zrodlo:zrodlo-docelowe-autocomplete"
+        ),
         required=True,
     )
 
@@ -35,9 +39,16 @@ class PrzemapowaZrodloForm(forms.Form):
         required=True,
     )
 
-    def __init__(self, *args, zrodlo_zrodlowe=None, **kwargs):
+    def __init__(self, *args, zrodlo_zrodlowe=None, wysylka_do_pbn=False, **kwargs):
         super().__init__(*args, **kwargs)
+        if not wysylka_do_pbn:
+            # Uczelnia nie wysyła do PBN — nie proponuj i nie przyjmuj.
+            del self.fields["wyslac_do_pbn"]
         self.zrodlo_zrodlowe = zrodlo_zrodlowe
+        if zrodlo_zrodlowe is not None:
+            self.fields["zrodlo_docelowe"].widget.forward = [
+                forward.Const(zrodlo_zrodlowe.pk, "zrodlo_zrodlowe")
+            ]
 
     @staticmethod
     def _mnisw_id(zrodlo):

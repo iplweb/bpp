@@ -144,9 +144,12 @@ def _collect_links(page, current_url, base_url):
         pass  # strona bez bare.html (np. admin) — linki zbieramy i tak
 
     try:
-        # Use JavaScript to get all links for better reliability
+        # Use JavaScript to get all links for better reliability.
+        # Linki z atrybutem download (np. „Pobierz plik BibTeX (.bib)” w menu
+        # „Udostępnij”) pobierają plik — page.goto() kończy się wtedy
+        # „Download is starting”, więc crawler ich nie odwiedza.
         hrefs_raw = page.evaluate("""
-            () => Array.from(document.querySelectorAll('a[href]'))
+            () => Array.from(document.querySelectorAll('a[href]:not([download])'))
                 .map(a => a.getAttribute('href'))
                 .filter(h => h)
         """)

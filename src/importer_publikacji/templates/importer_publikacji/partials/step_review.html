@@ -16,6 +16,8 @@
         {% include "importer_publikacji/partials/_autorzy_niezgodna_dyscyplina.html" %}
     {% endif %}
 
+    {% include "importer_publikacji/partials/_odpowiednik_pbn_zajety.html" %}
+
     <div class="callout secondary">
         <h6>Dane publikacji</h6>
         <table>
@@ -27,6 +29,38 @@
                 <tr>
                     <th>DOI</th>
                     <td>{{ data.doi }}</td>
+                </tr>
+            {% endif %}
+            {% if odpowiednik_pbn %}
+                <tr>
+                    <th>Odpowiednik w PBN</th>
+                    <td>
+                        <strong>{{ odpowiednik_pbn_tytul }}</strong>
+                        {% if odpowiednik_pbn.year %}({{ odpowiednik_pbn.year }}){% endif %}
+                        <br>
+                        PBN UID: {{ odpowiednik_pbn.pk }}
+                        {% if odpowiednik_pbn_url %}
+                            &mdash;
+                            <a href="{{ odpowiednik_pbn_url }}" target="_blank" rel="noopener">pokaż w PBN</a>
+                        {% endif %}
+                        &mdash;
+                        <a href="{% url 'importer_publikacji:zrodla' session.pk %}"
+                           hx-get="{% url 'importer_publikacji:zrodla' session.pk %}"
+                           hx-target="#importer-wizard"
+                           class="zmien-odpowiednik-pbn">zmień</a>
+                    </td>
+                </tr>
+            {% elif not is_patent %}
+                <tr>
+                    <th>Odpowiednik w PBN</th>
+                    <td>
+                        brak — rekord nie zostanie powiązany z PBN
+                        &mdash;
+                        <a href="{% url 'importer_publikacji:zrodla' session.pk %}"
+                           hx-get="{% url 'importer_publikacji:zrodla' session.pk %}"
+                           hx-target="#importer-wizard"
+                           class="zmien-odpowiednik-pbn">wskaż odpowiednik</a>
+                    </td>
                 </tr>
             {% endif %}
             {% if data.year %}
@@ -209,6 +243,12 @@
                             </a>
                         {% else %}
                             {{ data.license_url }}
+                        {% endif %}
+                        {% if licencja_bpp and not is_patent %}
+                            → {{ licencja_bpp }}
+                        {% else %}
+                            <br>
+                            <span class="label warning">nie zostanie zapisana w rekordzie{% if not is_patent %} — nie ma takiej licencji w BPP{% endif %}</span>
                         {% endif %}
                     </td>
                 </tr>

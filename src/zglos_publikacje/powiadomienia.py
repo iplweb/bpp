@@ -15,23 +15,42 @@ logowany z tracebackiem i zgłaszany do monitoringu, a funkcja zwraca
 
 import logging
 
-from django.conf import settings
-from templated_email import send_templated_mail
-
+from bpp.poczta import wyslij_szablon
 from bpp.util import zaloguj_polkniety_wyjatek
 
 logger = logging.getLogger(__name__)
+
+
+def _uczelnia(zgloszenie, site_url):
+    """Uczelnia, w imieniu której idzie mail (FD#672).
+
+    Formularz zgłoszenia ustawia ``_uczelnia`` z requestu; poza nim
+    (importer, admin) — uczelnia strony ``site_url``, a gdy się nie da,
+    jedyna uczelnia w systemie albo ``None`` (= ustawienia ogólne).
+    """
+    from django.contrib.sites.models import Site
+
+    from bpp.models import Uczelnia
+
+    uczelnia = getattr(zgloszenie, "_uczelnia", None)
+    if uczelnia is not None:
+        return uczelnia
+    domena = (site_url or "").split(":")[0]
+    return Uczelnia.objects.uczelnia_dla_site(
+        Site.objects.filter(domain=domena).first()
+    )
 
 
 def _wyslij(template_name, zgloszenie, context):
     if not zgloszenie.email:
         return False
     try:
-        send_templated_mail(
-            template_name=template_name,
-            from_email=getattr(settings, "DEFAULT_FROM_EMAIL", "webmaster@localhost"),
-            recipient_list=[zgloszenie.email],
-            context={"object": zgloszenie, **context},
+        # FD#672: nadawca i serwer SMTP uczelni, do której trafiło zgłoszenie.
+        wyslij_szablon(
+            _uczelnia(zgloszenie, context.get("site_url")),
+            template_name,
+            [zgloszenie.email],
+            {"object": zgloszenie, **context},
         )
     except Exception:
         # Wysyłka maila to efekt uboczny — zgłoszenie/rekord już zapisane.

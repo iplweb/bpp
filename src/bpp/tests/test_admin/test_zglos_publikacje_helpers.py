@@ -45,8 +45,15 @@ def test_WstepneDanePoNumerzeZgloszeniaMixin_get_formset_kwargs(
     class baseModel_AutorInline:
         pass
 
+    class Baza:
+        def get_formset_kwargs(self, request, obj, inline, prefix):
+            return {"instance": obj, "prefix": prefix}
+
+    class Admin(UzupelniajWstepneDanePoNumerzeZgloszeniaMixin, Baza):
+        pass
+
     req = rf.get("/", {NUMER_ZGLOSZENIA_PARAM: zgloszenie_publikacji.pk})
-    ret = UzupelniajWstepneDanePoNumerzeZgloszeniaMixin().get_formset_kwargs(
+    ret = Admin().get_formset_kwargs(
         request=req,
         obj=Mock(pk=None),
         inline=baseModel_AutorInline(),
@@ -56,6 +63,9 @@ def test_WstepneDanePoNumerzeZgloszeniaMixin_get_formset_kwargs(
         ret["initial"][0]["autor"]
         == zgloszenie_publikacji.zgloszenie_publikacji_autor_set.first().autor.pk
     )
+    # Argumenty z Django (m.in. ``prefix``) nie mogą zginąć.
+    assert ret["prefix"] == "autorzy_set"
+    assert ret["instance"].pk is None
 
 
 @pytest.mark.parametrize(["url"], [("wydawnictwo_ciagle",), ("wydawnictwo_zwarte",)])

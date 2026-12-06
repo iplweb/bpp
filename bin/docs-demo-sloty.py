@@ -23,12 +23,26 @@ from bpp.models import (
     Wydawnictwo_Ciagle_Autor,
 )
 from ewaluacja_common.models import Rodzaj_Autora
+from ewaluacja_liczba_n.models import (
+    IloscUdzialowDlaAutoraZaCalosc,
+    IloscUdzialowDlaAutoraZaRok,
+)
+from ewaluacja_metryki.models import MetrykaAutora
 
 # Autorka powiązana z kontem „olenka” (krok 2 w docs/deweloper/zrzuty-ekranu.md).
 # Nie po pk: klucze główne zależą od tego, czy baza była już wcześniej zapełniana.
 OLENKA = olenka().pk
 PROGI = [200, 140, 100, 70, 40, 20]
 NAZWY = ["filozofia", "nauki teologiczne", "biotechnologia", "archeologia"]
+
+# Generator policzył udziały i metryki (okres 2026–2030) dla dyscyplin, które
+# zaraz zmieniamy — bez tego strony autorów pokazywałyby dawne dyscypliny.
+for model in (
+    MetrykaAutora,
+    IloscUdzialowDlaAutoraZaRok,
+    IloscUdzialowDlaAutoraZaCalosc,
+):
+    model.objects.all().delete()
 
 with transaction.atomic():
     dysc = [Dyscyplina_Naukowa.objects.get(nazwa=n) for n in NAZWY]

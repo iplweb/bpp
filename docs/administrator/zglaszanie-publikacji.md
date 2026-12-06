@@ -34,35 +34,14 @@ dodatkowo grupa **„wprowadzanie danych”**. Grupy nadajemy w Redagowanie -> A
 
 ## Powiadamianie redaktorów
 
-Po wysłaniu zgłoszenia (i po każdej poprawce zwróconego zgłoszenia) system wysyła e-mail
-z linkiem do zgłoszenia. Kto go otrzymuje?
+Po wysłaniu zgłoszenia system wysyła e-mail do osób obsługujących zgłoszenia.
+Adresatów wybiera w tej kolejności: obsługujący zgłoszenia dla wydziału autora
+(Redagowanie -> Administracja -> Obsługa zgłoszeń prac - wydziały), a gdy ich nie
+ma, wszyscy z grupy "zgłoszenia publikacji", a gdy ta grupa jest pusta, wszyscy
+z grupy "wprowadzanie danych".
 
-1. Jeżeli do wydziału, którego dotyczy zgłoszenie, przypisano osoby w Redagowanie ->
-   Administracja -> **Obsługa zgłoszeń prac - wydziały** — tylko te osoby.
-2. W przeciwnym razie (także wtedy, gdy żadna z przypisanych osób nie ma adresu e-mail) —
-   wszystkie osoby z grupy **„zgłoszenia publikacji”**.
-3. Jeżeli w grupie „zgłoszenia publikacji” nie ma nikogo z adresem e-mail — wszystkie osoby
-   z grupy **„wprowadzanie danych”**.
-
-Powiadomienia trafiają tylko do osób, które mają wpisany adres e-mail.
-
-Aby przypisać osobę do wydziału:
-
-1. Wejdź w Redagowanie -> Administracja -> **Obsługa zgłoszeń prac - wydziały** i kliknij
-   „Dodaj”.
-2. W polu **„Użytkownik”** wybierz osobę, która ma dostawać powiadomienia.
-3. W polu **„Jednostka (i podrzędne)”** wybierz wydział — przypisanie obejmuje wydział razem
-   z jego jednostkami podrzędnymi.
-4. Kliknij „Zapisz”. Jedną osobę można przypisać do kilku wydziałów, a do jednego wydziału
-   — kilka osób.
-
-![Formularz dodawania osoby obsługującej zgłoszenia dla wydziału](../images/administrator/zglaszanie-publikacji/03-obsluga-zgloszen-wydzialy.png)
-
-O wydziale decyduje pierwszy w kolejności autor zgłoszenia, którego jednostka skupia
-pracowników uczelni — powiadamiane są osoby przypisane do wydziału, do którego należy jego
-jednostka. Formularz zgłoszenia i tak wymaga przy każdym autorze jednostki uczelni, do której
-można afiliować (nie przyjmie jednostki obcej ani samego wydziału), więc w praktyce decyduje
-jednostka pierwszego autora.
+Szczegóły, przykłady i konfiguracja dla instalacji obsługującej kilka uczelni:
+[Powiadomienia o zgłoszeniach publikacji](powiadomienia-o-zgloszeniach.md).
 
 ## Zwracanie zgłoszenia
 
@@ -86,6 +65,29 @@ formularza (także gdy ktoś wejdzie na niego bezpośrednim linkiem), zaznacz w 
 publikacji”** — niezalogowani zostaną przekierowani na stronę logowania. Przy włączonej
 integracji z [LDAP (ActiveDirectory)](zaawansowane.md#konfiguracja-ldap-activedirectory)
 użytkownicy logują się kontem sieci intranet — nie trzeba każdemu zakładać loginu i hasła.
+
+## Dyscypliny autorów bez przypisania na rok publikacji
+
+Ustawienie uczelni **„Formularz zgłaszania prac: podpowiadaj dyscypliny
+autorom bez przypisania”** (moduł redagowania → Uczelnia → sekcja
+„Podpowiadanie dyscyplin”, domyślnie zaznaczone) decyduje, co formularz
+pokazuje dla autora uczelni, który **nie ma przypisanej dyscypliny na rok
+publikacji**:
+
+- **zaznaczone** — lista „Dyscyplina” podpowiada jego dyscypliny
+  z wcześniejszego roku (a gdy nie miał ich nigdy — typowe dla uczelni);
+  zgłaszający może wybrać jedną z nich jako **propozycję dla redakcji**;
+- **odznaczone** — lista pokazuje tylko *„Brak przypisania dla roku …”*,
+  a formularz przyjmuje wyłącznie dyscyplinę przypisaną autorowi na rok
+  publikacji; autorowi bez przypisania pole zostaje puste.
+
+Wysłanie zgłoszenia nigdy nie zmienia dyscyplin autora. Przypisanie na rok
+publikacji może założyć dopiero importer publikacji przy zatwierdzaniu
+zgłoszenia — o tym decyduje osobne ustawienie **„Importer prac: dopisuj
+autorom brakujące dyscypliny”** (zob. [Importer
+publikacji](importer-publikacji.md)). Ustawienia są niezależne: można np.
+nie pozwalać zgłaszającym proponować dyscyplin, a redakcji — pozwolić
+przypisywać je w importerze.
 
 ## Wymaganie wpisania informacji o opłatach za publikację
 

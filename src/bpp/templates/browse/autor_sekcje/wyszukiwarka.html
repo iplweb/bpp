@@ -4,7 +4,7 @@
      id="wyszukaj-publikacje-autora">
     {% include "browse/_wyszukiwarka_naglowek.html" with tytul="Wyszukaj publikacje autora" podtytul="Bez zaznaczonych filtrów wyszukiwanie pokaże wszystkie prace autora. Zaznacz typy, lata lub jednostki, żeby zawęzić wyniki." %}
 
-    <form method="post"
+    <form method="post" data-bez-blokady
           action="{% url "bpp:browse_build_search" %}"
           class="browserForm autor-page__search-form">
         {# Brak {% csrf_token %} celowo — BuildSearch jest @csrf_exempt. #}

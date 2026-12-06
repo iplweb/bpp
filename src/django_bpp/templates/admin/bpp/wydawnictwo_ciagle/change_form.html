@@ -2,18 +2,9 @@
 {% load prace %}
 
 {% block object-tools-items %}
-    {% if original.pbn_uid_id %}
-        {% link_do_pbn original.pbn_uid as pbn_url %}
-        {% if pbn_url %}
-            <li><a target="_blank" href="{{ pbn_url }}">PBN</a></li>
-        {% endif %}
-        {% with pi_url=original|link_do_pi:uczelnia %}
-            {% if pi_url %}
-                <li><a target="_blank" href="{{ pi_url }}">PI</a></li>
-            {% endif %}
-        {% endwith %}
-        <li><a target="_blank" href="/admin/pbn_api/publication/{{ original.pbn_uid_id }}/change">Kopia PBN</a></li>
-    {% endif %}
+    {% include "admin/wydawnictwo/menu_narzedzi.html" %}
+    {% include "admin/wydawnictwo/przyciski_pbn.html" %}
+    {% include "admin/wzbogacanie/przyciski.html" %}
     {% if original.pk %}
         <li><a
                 {% if original.autorzy.count > 25 %}
@@ -212,7 +203,12 @@
                         data[n] = $("#id_" + n).val();
                     });
 
+                    // Podwójne kliknięcie: do odpowiedzi drugie nie wychodzi.
+                    var przycisk = $(this).prop("disabled", true);
                     var y = $.ajax({type: "POST", url: url, data: data});
+                    y.always(function () {
+                        przycisk.prop("disabled", false);
+                    });
 
                     y.done(
                         function (res) {

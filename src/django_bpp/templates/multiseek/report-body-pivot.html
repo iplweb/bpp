@@ -78,8 +78,8 @@ musi je przenosić przez ukryte pola i wskazać własny prefiks eksportu.
         {% with base=pivot_export_base|default:"../export/" %}
         <div class="multiseek-pivot-export hide-for-print">
             Eksport tabeli:
-            <a href="{{ base }}xlsx/?{{ request.GET.urlencode }}">XLSX</a>
-            <a href="{{ base }}csv/?{{ request.GET.urlencode }}">CSV</a>
+            <a data-pobieranie href="{{ base }}xlsx/?{{ request.GET.urlencode }}">XLSX</a>
+            <a data-pobieranie href="{{ base }}csv/?{{ request.GET.urlencode }}">CSV</a>
         </div>
         {% endwith %}
         {% endif %}

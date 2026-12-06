@@ -46,10 +46,25 @@ def strona_edycji(channels_live_server, admin_page: Page, autor_admina):
     return admin_page
 
 
-def _zapisz_i_sprawdz_kolor(page: Page, autor, kanal):
+@pytest.fixture(autouse=True)
+def bez_okien_przegladarki(page: Page):
+    """Żadnych pytań przeglądarki („czy opuścić stronę?”) przy edycji profilu."""
+    okna = []
+    page.on("dialog", lambda d: (okna.append(d.type), d.accept()))
+    yield
+    assert okna == []
+
+
+def _zapisz(page: Page, sekcja):
+    page.locator(f"#{sekcja} button.primary").click()
+    expect(
+        page.locator(f"#{sekcja} [role=status]", has_text="Zapisano.")
+    ).to_be_visible()
+
+
+def _zapisz_i_sprawdz_kolor(page: Page, autor, kanal, sekcja="zdjecie"):
     expect(page.locator(PODGLAD)).to_be_visible()
-    page.locator("#zdjecie button.primary").click()
-    expect(page.locator("#zdjecie [role=status]", has_text="Zapisano.")).to_be_visible()
+    _zapisz(page, sekcja)
     autor.refresh_from_db()
     with Image.open(autor.zdjecie) as obraz:
         assert obraz.size == (400, 400)
@@ -103,25 +118,41 @@ def _wpisz_biogram(page: Page, tekst):
     expect(page.locator("#biogram textarea")).to_have_value(f"<p>{tekst}</p>")
 
 
-def test_ostrzezenie_o_niezapisanej_innej_sekcji(strona_edycji):
-    _wpisz_biogram(strona_edycji, "Niezapisane")
-    okna = []
-    strona_edycji.on("dialog", lambda d: (okna.append(d.type), d.dismiss()))
-    strona_edycji.locator("#zdjecie button.primary").click()
-    strona_edycji.wait_for_timeout(500)
-    assert okna == ["beforeunload"]
-    # Odmowa opuszczenia strony zostawia wpisany tekst.
-    expect(strona_edycji.locator("#biogram textarea")).to_have_value(
-        "<p>Niezapisane</p>"
+def test_przycisk_pod_biogramem_zapisuje_tez_zdjecie(strona_edycji, autor_admina):
+    _wpisz_biogram(strona_edycji, "Nowy biogram")
+    _zapisz_i_sprawdz_kolor(strona_edycji, autor_admina, kanal=1, sekcja="biogram")
+    assert autor_admina.biogram == "<p>Nowy biogram</p>"
+
+
+def test_blad_nie_gubi_zdjecia_ani_biogramu(strona_edycji, autor_admina):
+    _wpisz_biogram(strona_edycji, "Nowy biogram")
+    scopus = strona_edycji.locator("[name=scopus_author_id]")
+    scopus.fill("abc")
+    strona_edycji.locator("#profile button.primary").click()
+
+    expect(strona_edycji.locator("[data-bledy-podsumowanie]")).to_contain_text(
+        "Nie zapisano zmian"
     )
+    expect(strona_edycji.locator("[data-bledy=scopus_author_id]")).to_contain_text(
+        "sam ciąg cyfr"
+    )
+    expect(scopus).to_have_attribute("aria-invalid", "true")
+    expect(strona_edycji.locator(KADR)).to_have_value("400,0,400,0")
+
+    scopus.fill("7004212771")
+    _zapisz_i_sprawdz_kolor(strona_edycji, autor_admina, kanal=1, sekcja="profile")
+    assert autor_admina.biogram == "<p>Nowy biogram</p>"
+    assert autor_admina.scopus_author_id == "7004212771"
 
 
-def test_podglad_w_nowym_oknie_nie_gubi_zmian(strona_edycji, autor_admina):
+def test_podglad_w_okienku_na_stronie(strona_edycji, autor_admina):
     _wpisz_biogram(strona_edycji, "Roboczy biogram")
     expect(strona_edycji.locator("#biogram-podglad")).to_have_text("Roboczy biogram")
-    with strona_edycji.context.expect_page() as okno:
-        strona_edycji.locator("#zdjecie [data-podglad-strony]").click()
-    podglad = okno.value
+    okno = strona_edycji.locator("#podglad-okno")
+    strona_edycji.locator("#biogram [data-podglad-strony]").click()
+    expect(okno).to_be_visible()
+
+    podglad = strona_edycji.frame_locator("iframe[name=podglad-profilu]")
     expect(podglad.get_by_text("To jest podgląd Twojej strony")).to_be_visible()
     expect(podglad.locator("img.autor-page__avatar")).to_have_attribute(
         "src", re.compile("^data:image/webp")
@@ -129,11 +160,31 @@ def test_podglad_w_nowym_oknie_nie_gubi_zmian(strona_edycji, autor_admina):
     expect(podglad.locator(".autor-page__biogram-tresc")).to_have_text(
         "Roboczy biogram"
     )
+    expect(podglad.locator(".sticky-header")).to_be_hidden()
+    # Nie otworzyło się żadne nowe okno ani karta.
+    assert len(strona_edycji.context.pages) == 1
+
+    okno.get_by_role("button", name="Zamknij podgląd").click()
+    expect(okno).to_be_hidden()
     expect(strona_edycji.locator(KADR)).to_have_value("400,0,400,0")
-    with podglad.expect_event("close"):
-        podglad.get_by_role("button", name="Zamknij podgląd").click()
-    strona_edycji.on("dialog", lambda d: d.accept())
+
+    strona_edycji.locator("#zdjecie [data-podglad-strony]").click()
+    expect(okno).to_be_visible()
+    expect(podglad.get_by_text("To jest podgląd Twojej strony")).to_be_visible()
+    strona_edycji.locator("[data-podglad-zamknij]").focus()
+    strona_edycji.keyboard.press("Escape")
+    expect(okno).to_be_hidden()
     _zapisz_i_sprawdz_kolor(strona_edycji, autor_admina, kanal=1)
+
+
+def test_podglad_z_mojego_profilu(channels_live_server, admin_page: Page, autor_admina):
+    admin_page.goto(channels_live_server.url + reverse("bpp:profil-uzytkownika"))
+    wait_for_page_load(admin_page)
+    admin_page.locator("[data-podglad-strony]").click()
+    expect(admin_page.locator("#podglad-okno")).to_be_visible()
+    podglad = admin_page.frame_locator("iframe[name=podglad-profilu]")
+    expect(podglad.get_by_text("ostatnio zapisaną wersję")).to_be_visible()
+    assert len(admin_page.context.pages) == 1
 
 
 def test_poprawa_kadru_zapisanego_zdjecia(strona_edycji, autor_admina):
