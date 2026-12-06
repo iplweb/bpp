@@ -68,15 +68,16 @@
                 <tbody>
                     {% for j in jednostki %}
                         <tr data-szukaj="{{ j.szukaj }}"{% if not j.pasuje %} hidden{% endif %}>
-                            <td>{{ j.jednostka__nazwa }}</td>
+                            <td>{{ j.jednostka__nazwa }}{% if j.z_podjednostkami %} <span class="label secondary" title="Suma dla jednostki i wszystkich jej podjednostek">z podjednostkami</span>{% endif %}</td>
                             {% if pokaz_wydzial %}<td>{{ j.jednostka__wydzial__nazwa|default:"" }}</td>{% endif %}
                             <td class="text-right">{{ j.liczba_autorow }}</td>
                             <td class="text-right">{{ j.punkty|floatformat:0|intcomma }}</td>
                             <td>
-                                <a data-pobieranie class="button tiny margin-0" href="{% url 'ewaluacja_metryki:metryki_jednostki' j.jednostka_id %}">
+                                {% if j.z_podjednostkami %}{% url 'ewaluacja_metryki:metryki_jednostki_z_podjednostkami' j.jednostka_id as url_zestawienia %}{% else %}{% url 'ewaluacja_metryki:metryki_jednostki' j.jednostka_id as url_zestawienia %}{% endif %}
+                                <a data-pobieranie class="button tiny margin-0" href="{{ url_zestawienia }}">
                                     <span class="fi-download"></span> PDF
                                 </a>
-                                <a class="button tiny secondary margin-0" href="{% url 'ewaluacja_metryki:metryki_jednostki' j.jednostka_id %}?format=html">
+                                <a class="button tiny secondary margin-0" href="{{ url_zestawienia }}?format=html">
                                     <span class="fi-eye"></span> podgląd
                                 </a>
                             </td>

@@ -8,7 +8,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.staticfiles import finders
 from django.contrib.staticfiles.storage import staticfiles_storage
 from django.core.exceptions import PermissionDenied
-from django.db.models import Count, Sum
+from django.db.models import Count, F, Sum
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
@@ -29,7 +29,11 @@ from ..dostep_jednostek import (
     ma_dostep_do_metryk_jednostek,
     moze_ogladac_metryki_jednostki,
 )
-from ..metryki_jednostek import zbuduj_metryki_jednostki, zbuduj_metryki_wydzialu
+from ..metryki_jednostek import (
+    zbuduj_metryki_jednostki,
+    zbuduj_metryki_jednostki_z_podjednostkami,
+    zbuduj_metryki_wydzialu,
+)
 from ..models import MetrykaAutora
 from ..uczelnia_scope import scope_metryki
 
@@ -95,6 +99,67 @@ def jednostki_z_metrykami(request):
     )
 
 
+def jednostki_z_podjednostkami_z_metrykami(request):
+    """Jednostki widoczne dla użytkownika, które mają podjednostki z metrykami
+    w wybranym okresie — z sumą dla całego poddrzewa (sama jednostka
+    i wszystkie podjednostki). Wiersze w tym samym kształcie co
+    ``jednostki_z_metrykami``, z ``z_podjednostkami=True``.
+
+    Dzięki temu np. wydział ma swoje metryki także wtedy, gdy uczelnia nie
+    włączyła „Używaj wydziałów” (wtedy nie ma „Metryk wydziałów”)."""
+    metryki = list(
+        scope_metryki(
+            MetrykaAutora.objects.filter(
+                jednostka__isnull=False, jednostka__skupia_pracownikow=True
+            ),
+            uczelnia_dla_odczytu(request),
+            okres_dla_request(request),
+        ).values_list(
+            "jednostka_id",
+            "jednostka__tree_id",
+            "jednostka__lft",
+            "autor_id",
+            "punkty_nazbierane",
+        )
+    )
+    if not metryki:
+        return []
+    kandydaci = Jednostka.objects.filter(
+        skupia_pracownikow=True,
+        tree_id__in={m[1] for m in metryki},
+        rght__gt=F("lft") + 1,  # ma podjednostki
+    )
+    dozwolone = jednostki_do_wgladu(request.user)
+    if dozwolone is not None:
+        kandydaci = kandydaci.filter(pk__in=dozwolone.values("pk"))
+
+    wynik = []
+    for jednostka in kandydaci.select_related("wydzial"):
+        w_poddrzewie = [
+            m
+            for m in metryki
+            if m[1] == jednostka.tree_id and jednostka.lft <= m[2] <= jednostka.rght
+        ]
+        # Tylko gdy podjednostki coś wnoszą — inaczej to ten sam wiersz,
+        # co metryki samej jednostki.
+        if not any(m[0] != jednostka.pk for m in w_poddrzewie):
+            continue
+        wynik.append(
+            {
+                "jednostka_id": jednostka.pk,
+                "jednostka__nazwa": jednostka.nazwa,
+                "jednostka__skrot": jednostka.skrot,
+                "jednostka__wydzial__nazwa": (
+                    jednostka.wydzial.nazwa if jednostka.wydzial else None
+                ),
+                "liczba_autorow": len({m[3] for m in w_poddrzewie}),
+                "punkty": sum((m[4] or 0 for m in w_poddrzewie), 0),
+                "z_podjednostkami": True,
+            }
+        )
+    return wynik
+
+
 # Polskie litery, których NFD nie rozkłada na literę + znak diakrytyczny.
 _BEZ_DIAKRYTYKOW = str.maketrans({"ł": "l", "Ł": "l"})
 
@@ -117,6 +182,7 @@ def tekst_wyszukiwania_jednostki(wiersz):
                     wiersz.get("jednostka__nazwa"),
                     wiersz.get("jednostka__skrot"),
                     wiersz.get("jednostka__wydzial__nazwa"),
+                    "z podjednostkami" if wiersz.get("z_podjednostkami") else None,
                 ),
             )
         )
@@ -192,13 +258,22 @@ class MetrykiJednostekListaView(DostepDoMetrykJednostekMixin, TemplateView):
         context = super().get_context_data(**kwargs)
         context["okres"] = okres_dla_request(self.request)
         wszystkie = list(jednostki_z_metrykami(self.request))
+        wszystkie += jednostki_z_podjednostkami_z_metrykami(self.request)
+        # Jednostka z podjednostkami zaraz po metrykach samej jednostki.
+        wszystkie.sort(
+            key=lambda w: (w["jednostka__nazwa"], bool(w.get("z_podjednostkami")))
+        )
         for wiersz in wszystkie:
+            wiersz["klucz"] = (
+                wiersz["jednostka_id"],
+                bool(wiersz.get("z_podjednostkami")),
+            )
             wiersz["szukaj"] = tekst_wyszukiwania_jednostki(wiersz)
         fraza = self.request.GET.get("q", "").strip()
         context["q"] = fraza
-        pasujace = {w["jednostka_id"] for w in filtruj_jednostki(wszystkie, fraza)}
+        pasujace = {w["klucz"] for w in filtruj_jednostki(wszystkie, fraza)}
         for wiersz in wszystkie:
-            wiersz["pasuje"] = wiersz["jednostka_id"] in pasujace
+            wiersz["pasuje"] = wiersz["klucz"] in pasujace
         # Wszystkie wiersze idą do szablonu (niepasujące ukryte), żeby
         # filtrowanie na żywo działało też po wejściu z linku ``?q=``.
         context["jednostki"] = wszystkie
@@ -331,6 +406,21 @@ class MetrykiJednostkiView(ZestawienieMetrykView):
 
     def zbuduj(self, obiekt, uczelnia, okres):
         return zbuduj_metryki_jednostki(obiekt, uczelnia, okres)
+
+
+class MetrykiJednostkiZPodjednostkamiView(ZestawienieMetrykView):
+    nazwa_url = "ewaluacja_metryki:metryki_jednostki_z_podjednostkami"
+    nazwa_url_listy = "ewaluacja_metryki:metryki_jednostek"
+    przedrostek_pliku = "metryki_jednostki_z_podjednostkami"
+
+    def pobierz_obiekt(self, request, pk):
+        jednostka = get_object_or_404(Jednostka, pk=pk, skupia_pracownikow=True)
+        if jednostka.is_leaf_node():
+            raise Http404("Jednostka nie ma podjednostek.")
+        return jednostka
+
+    def zbuduj(self, obiekt, uczelnia, okres):
+        return zbuduj_metryki_jednostki_z_podjednostkami(obiekt, uczelnia, okres)
 
 
 class MetrykiWydzialuView(ZestawienieMetrykView):

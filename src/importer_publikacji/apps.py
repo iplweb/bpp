@@ -7,4 +7,4 @@ class ImporterPublikacjiConfig(AppConfig):
     default_auto_field = "django.db.models.AutoField"
 
     def ready(self):
-        from .providers import bibtex, crossref, dspace, pbn, www  # noqa: F401
+        from .providers import bibtex, crossref, dspace, pbn, pdf, www  # noqa: F401

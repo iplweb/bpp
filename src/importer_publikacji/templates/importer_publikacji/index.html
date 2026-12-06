@@ -165,4 +165,22 @@
         {% include step_template %}
     </div>
 
+    {% if pdf_provider %}
+        {# PDF upuszczony w dowolnym miejscu okna trafia do tego formularza #}
+        {# (pdf_drop_importer.js) i jedzie tym samym FetchView co kafel „Plik PDF”. #}
+        {# Aktywne tylko na kafelkach i w kroku 1 — nie w środku importu. #}
+        <form id="importer-pdf-drop-form" hidden
+              hx-post="{% url 'importer_publikacji:fetch' %}"
+              hx-target="#importer-wizard"
+              hx-encoding="multipart/form-data">
+            {% csrf_token %}
+            <input type="hidden" name="provider" value="{{ pdf_provider }}">
+            <input type="hidden" name="zgloszenie" value="">
+            <input type="hidden" name="zgloszenia_filtry" value="">
+            <input type="file" name="plik" accept=".pdf,application/pdf">
+        </form>
+        <script src="{% static 'bpp/js/pdf_drop.js' %}"></script>
+        <script src="{% static 'importer_publikacji/js/pdf_drop_importer.js' %}"></script>
+    {% endif %}
+
 {% endblock %}

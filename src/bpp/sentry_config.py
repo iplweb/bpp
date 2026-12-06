@@ -23,7 +23,12 @@ Filtry wyjątków (``django_bpp.rollbar_filters``) obowiązują oba backendy:
 
 Dane osobowe czyścimy dwiema warstwami:
 
-1. ``EventScrubber`` z SDK — po NAZWIE klucza (hasła, tokeny, ciasteczka),
+1. :func:`zamaz_pola_wrazliwe` — po NAZWIE klucza (hasła, tokeny, ciasteczka),
+   rekurencyjnie w danych żądania, zmiennych ramek, ``extra``, breadcrumbs.
+   Do wersji 2.x robił to ``EventScrubber`` z SDK; sentry-sdk 3.0 go usunął,
+   a jego następca (opcja ``data_collection``) filtruje tylko nagłówki,
+   ciasteczka, query string i pierwszy poziom zmiennych ramek — treść
+   żądania POST (np. pole ``password``) wysłałby w całości,
 2. silnik Relay z Sentry (pakiet ``sentry-relay``, ten sam kod w Ruście,
    którego używa sentry.io) — po WARTOŚCI: e-maile, adresy IP, PESEL,
    numery kart, IBAN, tokeny ``Bearer``, hasła w URL-ach, klucze PEM. Działa
@@ -42,8 +47,10 @@ import sentry_sdk
 from django.conf import settings
 from sentry_sdk.integrations.celery import CeleryIntegration
 from sentry_sdk.integrations.django import DjangoIntegration
-from sentry_sdk.integrations.logging import LoggingIntegration, ignore_logger
-from sentry_sdk.scrubber import DEFAULT_DENYLIST, EventScrubber
+from sentry_sdk.integrations.logging import (
+    LoggingIntegration,
+    ignore_logger_for_events,
+)
 
 from bpp.zglaszanie_bledow import POZIOMY_SENTRY
 from django_bpp.version import VERSION
@@ -56,10 +63,67 @@ except ImportError:  # brak wheela dla platformy — działamy bez warstwy 2
 logger = logging.getLogger(__name__)
 # Komunikaty tego modułu NIE mogą wracać do Sentry: błąd w before_send
 # zgłoszony przez handler ``sentry`` znów przeszedłby przez before_send.
-ignore_logger(__name__)
+# (sentry-sdk 3.x: ``ignore_logger`` wycisza już tylko „Sentry Logs”, zdarzenia
+# i breadcrumbs wycisza ``ignore_logger_for_events``.)
+ignore_logger_for_events(__name__)
 
 #: Zamiennik zamazanej wartości w query stringach (jak w pyrollbarze).
 ZAMAZANE = "********"
+
+#: Zamiennik wartości pola wrażliwego (tak samo zamazuje SDK).
+ODFILTROWANE = "[Filtered]"
+
+#: Nazwy pól wrażliwych zawsze zamazywanych. Lista z dawnego
+#: ``sentry_sdk.scrubber.DEFAULT_DENYLIST`` (sentry-sdk 2.x, który wziął ją
+#: z Relaya) — w 3.0 moduł zniknął, więc trzymamy ją u siebie.
+POLA_WRAZLIWE = [
+    "password",
+    "passwd",
+    "secret",
+    "api_key",
+    "apikey",
+    "auth",
+    "credentials",
+    "mysql_pwd",
+    "privatekey",
+    "private_key",
+    "token",
+    "session",
+    "csrftoken",
+    "sessionid",
+    "x_csrftoken",
+    "x_forwarded_for",
+    "set_cookie",
+    "cookie",
+    "authorization",
+    "proxy-authorization",
+    "x_api_key",
+    "aiohttp_session",
+    "connect.sid",
+    "csrf_token",
+    "csrf",
+    "_csrf",
+    "_csrf_token",
+    "phpsessid",
+    "_session",
+    "symfony",
+    "user_session",
+    "_xsrf",
+    "xsrf-token",
+]
+
+#: Pola z adresem IP klienta — zamazywane, gdy ``SENTRY_SEND_DEFAULT_PII``
+#: jest wyłączone (dawne ``DEFAULT_PII_DENYLIST``; nagłówki HTTP dochodzą
+#: z myślnikami, stąd oba warianty).
+POLA_PII = [
+    "x_forwarded_for",
+    "x-forwarded-for",
+    "x_real_ip",
+    "x-real-ip",
+    "forwarded",
+    "ip_address",
+    "remote_addr",
+]
 
 #: Gdzie NIE szukamy danych osobowych po wartości: kod źródłowy, ścieżki
 #: plików i metadane SDK. Tam ich nie ma, a reguła ``@ip`` cięłaby numery
@@ -118,7 +182,7 @@ def wyczysc_dane_osobowe(event, konfiguracja=None):
     """Czyści dane osobowe po wartości silnikiem Relay (warstwa 2).
 
     Nigdy nie gubi zdarzenia: gdy Relay jest niedostępny albo się wysypie,
-    zwraca zdarzenie bez tej warstwy (``EventScrubber`` już przeszedł),
+    zwraca zdarzenie bez tej warstwy (warstwa 1 już przeszła),
     z tagiem ``bpp_pii_relay``, żeby było to widać w GlitchTipie.
     """
     if konfiguracja is None:
@@ -133,7 +197,7 @@ def wyczysc_dane_osobowe(event, konfiguracja=None):
     except Exception:
         # Celowo szeroko: biblioteka w Ruście rzuca własne wyjątki, a błąd
         # serializacji też ma nie zabić zgłoszenia. Logujemy z tracebackiem
-        # (logger wyłączony z Sentry — patrz ignore_logger wyżej).
+        # (logger wyłączony z Sentry — patrz ignore_logger_for_events wyżej).
         logger.exception(
             "Czyszczenie danych osobowych (Relay) nie powiodło się; "
             "zdarzenie idzie bez tej warstwy"
@@ -168,18 +232,92 @@ def lista_pol_do_zamazania():
     bo pyrollbar trzyma pod tą nazwą linię kodu ramki tracebacku. Sentry
     trzyma ją pod ``context_line``, więc tu wystarczy zwykły wpis na liście.
     """
-    pola = list(DEFAULT_DENYLIST)
+    pola = list(POLA_WRAZLIWE)
     pola += settings.ROLLBAR.get("scrub_fields") or []
     pola.append("code")
     # bez duplikatów, z zachowaniem kolejności
     return list(dict.fromkeys(pole.lower() for pole in pola))
 
 
+def _zamaz_slownik(slownik, pola):
+    """Zamazuje w miejscu wartości kluczy z ``pola``, rekurencyjnie."""
+    if isinstance(slownik, list):
+        for element in slownik:
+            _zamaz_slownik(element, pola)
+        return
+    if not isinstance(slownik, dict):
+        return
+    for klucz, wartosc in slownik.items():
+        if isinstance(klucz, str) and klucz.lower() in pola:
+            slownik[klucz] = ODFILTROWANE
+        else:
+            _zamaz_slownik(wartosc, pola)
+
+
+def zamaz_pola_wrazliwe(event, pola, send_default_pii=False):
+    """Warstwa 1: zamazuje pola wrażliwe po NAZWIE klucza (w miejscu).
+
+    Zakres jak dawny ``EventScrubber(recursive=True)`` z sentry-sdk 2.x:
+    nagłówki, ciasteczka i dane żądania, ``extra``, ``user``, dane
+    breadcrumbs, zmienne ramek i dane spanów. Bez ``send_default_pii``
+    zamazuje też pola z adresem IP klienta.
+
+    :param pola: nazwy pól (małe litery), np. z :func:`lista_pol_do_zamazania`.
+    """
+    pola = set(pola)
+    if not send_default_pii:
+        pola.update(POLA_PII)
+
+    request = event.get("request")
+    if isinstance(request, dict):
+        for czesc in ("headers", "cookies", "data"):
+            _zamaz_slownik(request.get(czesc), pola)
+
+    _zamaz_slownik(event.get("extra"), pola)
+
+    user = event.get("user")
+    if isinstance(user, dict):
+        if not send_default_pii:
+            user.pop("ip_address", None)
+        _zamaz_slownik(user, pola)
+
+    breadcrumbs = event.get("breadcrumbs")
+    if isinstance(breadcrumbs, dict):
+        _zamaz_pole_elementow(breadcrumbs.get("values"), "data", pola)
+    _zamaz_pole_elementow(_ramki(event), "vars", pola)
+    _zamaz_pole_elementow(event.get("spans"), "data", pola)
+    return event
+
+
+def _zamaz_pole_elementow(elementy, pole, pola):
+    """Zamazuje ``element[pole]`` w każdym słowniku z ``elementy``."""
+    for element in elementy or []:
+        if isinstance(element, dict):
+            _zamaz_slownik(element.get(pole), pola)
+
+
+def _ramki(event):
+    """Ramki wszystkich stacktrace'ów zdarzenia (wyjątki i wątki)."""
+    stosy = []
+    if isinstance(event.get("stacktrace"), dict):
+        stosy.append(event["stacktrace"])
+    for klucz in ("exception", "threads"):
+        sekcja = event.get(klucz)
+        if isinstance(sekcja, dict):
+            for wartosc in sekcja.get("values") or []:
+                if isinstance(wartosc, dict) and isinstance(
+                    wartosc.get("stacktrace"), dict
+                ):
+                    stosy.append(wartosc["stacktrace"])
+    for stos in stosy:
+        yield from stos.get("frames") or []
+
+
 def zamaz_parametry_url(wartosc, pola):
     """Zamazuje wartości wrażliwych parametrów w URL-u lub query stringu.
 
-    EventScrubber Sentry czyści słowniki (dane POST, nagłówki, ciasteczka,
-    zmienne ramek), ale NIE parametry w ``query_string`` ani w nagłówku
+    Warstwa 1 czyści słowniki (dane POST, nagłówki, ciasteczka, zmienne
+    ramek), ale NIE parametry w ``query_string`` ani w nagłówku
     ``Referer`` — a tam bywa ``?code=`` z /orcid/callback/.
     """
     if not isinstance(wartosc, str) or not wartosc:
@@ -228,7 +366,7 @@ def _poziom_z_filtrow(exc, filtry):
     return None
 
 
-def zbuduj_before_send(filtry, pola, hostname):
+def zbuduj_before_send(filtry, pola, hostname, send_default_pii=False):
     """Zwraca hook ``before_send`` dla ``sentry_sdk.init``.
 
     :param filtry: lista ``(klasa_wyjątku, poziom)`` w formacie
@@ -237,6 +375,8 @@ def zbuduj_before_send(filtry, pola, hostname):
     :param pola: pola wrażliwe (małe litery) do zamazania w query stringach.
     :param hostname: ``DJANGO_BPP_HOSTNAME`` — tag identyfikujący instalację
         (w Rollbarze ``custom.DJANGO_BPP_HOSTNAME``).
+    :param send_default_pii: ``SENTRY_SEND_DEFAULT_PII`` — gdy False,
+        zamazujemy także adresy IP klienta.
     """
 
     def before_send(event, hint):
@@ -252,10 +392,33 @@ def zbuduj_before_send(filtry, pola, hostname):
         if isinstance(event["tags"], dict):
             event["tags"].setdefault("DJANGO_BPP_HOSTNAME", hostname)
 
+        zamaz_pola_wrazliwe(event, pola, send_default_pii)
         _zamaz_request(event.get("request"), pola)
         return wyczysc_dane_osobowe(event)
 
     return before_send
+
+
+def konfiguracja_zbierania(pola, send_default_pii):
+    """Opcja ``data_collection`` (sentry-sdk 3.x) odpowiadająca temu, co SDK
+    2.x robiło przy ``send_default_pii``.
+
+    Bez PII: bez danych użytkownika i jego IP (``user_info``), bez ciasteczek.
+    Nagłówki i query string SDK filtruje swoją listą + naszymi polami (SDK
+    dopasowuje je jako podciągi). Treść żądań i zmienne ramek zostają —
+    czyści je :func:`zamaz_pola_wrazliwe` i Relay w ``before_send``.
+    """
+    terminy = list(pola)
+    if not send_default_pii:
+        terminy += POLA_PII
+    odfiltruj = {"mode": "denylist", "terms": terminy}
+    return {
+        "user_info": send_default_pii,
+        "cookies": odfiltruj if send_default_pii else {"mode": "off"},
+        "http_headers": {"request": odfiltruj},
+        "url_query_params": odfiltruj,
+        "stack_frame_variables": True,
+    }
 
 
 def opcje_sentry():
@@ -272,9 +435,11 @@ def opcje_sentry():
         "environment": srodowisko,
         "release": VERSION,
         # None (a nie 0.0) = śledzenie wydajności całkiem wyłączone, bez
-        # tworzenia niewysyłanych transakcji.
+        # tworzenia niewysyłanych transakcji. UWAGA: spany (sentry-sdk 3.x)
+        # NIE przechodzą przez before_send — włączając śledzenie, dodaj
+        # ``before_send_span`` z tym samym czyszczeniem.
         "traces_sample_rate": traces if traces > 0 else None,
-        "send_default_pii": send_default_pii,
+        "data_collection": konfiguracja_zbierania(pola, send_default_pii),
         # Tylko integracje wymienione niżej (+ domyślne: dedupe, excepthook,
         # stdlib…). Automatyczne włączanie WYŁĄCZONE: m.in. integracje MCP
         # i Starlette łapałyby wyjątki narzędzi MCP, które mcp_server celowo
@@ -285,17 +450,18 @@ def opcje_sentry():
         "integrations": [
             DjangoIntegration(),
             CeleryIntegration(),
-            LoggingIntegration(level=logging.INFO, event_level=None),
+            # sentry-sdk 3.x: ``level`` to poziom „Sentry Logs” (osobny kanał,
+            # z pominięciem before_send, czyli bez czyszczenia danych
+            # osobowych) — wyłączony; breadcrumbs od INFO jak dotąd.
+            LoggingIntegration(
+                level=None, event_level=None, breadcrumb_level=logging.INFO
+            ),
         ],
-        "event_scrubber": EventScrubber(
-            denylist=pola,
-            recursive=True,
-            send_default_pii=send_default_pii,
-        ),
         "before_send": zbuduj_before_send(
             settings.ROLLBAR.get("exception_level_filters") or [],
             set(pola),
             getattr(settings, "DJANGO_BPP_HOSTNAME", "unknown"),
+            send_default_pii,
         ),
     }
 

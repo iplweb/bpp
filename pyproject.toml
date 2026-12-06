@@ -1,6 +1,6 @@
 [project]
 name = "bpp_iplweb"
-version = "202611.1410"
+version = "202612.1412"
 description = ""
 authors = [
     { name = "Michał Pasternak", email = "michal.dtz@gmail.com" }
@@ -50,6 +50,12 @@ dependencies = [
     # formularzu raportów (FD467) nie ma jak nadpisać ColumnOrder tabeli.
     # >=0.5.1: wieloliniowy {# #} nad przyciskiem „Klonuj" wyciekał jako
     # tekst do formularza raportu w adminie.
+    # >=0.6.0: edytor zapytań źródła danych (FD#521), ustawienie
+    # FLEXIBLE_REPORTS_BASE_MODELS (FD#522), model wybierany tylko w źródle
+    # danych (FD#524; migracja flexible_reports.0015).
+    # >=0.6.1: zapis raportu po przełączeniu sekcji „Inne” z zapisanym
+    # modelem na źródło danych kończył się błędem 500; „Formatuj” nie
+    # rusza zapytań, w których zmienna szablonu styka się z tekstem.
     "django-flexible-reports>=0.6.1",
     "django-dsl>=0.1.15",
     "django-group-by==0.3.1",
@@ -169,7 +175,7 @@ dependencies = [
     "celery-singleton>=0.3.1",
     "rollbar>=1.5.0",
     # GlitchTip (protokół Sentry) — równolegle z Rollbarem, patrz bpp.zglaszanie_bledow
-    "sentry-sdk[celery,django]>=2.75.0",
+    "sentry-sdk[celery,django]>=3.0.2",
     "django-prometheus>=2.5.0",
     "ortools>=9.15.6755",
     "psycopg2-binary>=2.9.13", # ZOSTAW psycopg2 dla django-denorm
@@ -282,7 +288,7 @@ include = [
 ]
 
 [tool.bumpver]
-current_version = "v202611.1410"
+current_version = "v202612.1412"
 version_pattern = "vYYYY0M.BUILD[-TAGNUM]"
 commit_message = "bump version {old_version} -> {new_version}"
 commit = true
@@ -745,7 +751,7 @@ dev = [
 
 [tool.towncrier]
 package = "bpp"
-version = "202611.1410"
+version = "202612.1412"
 package_dir = "src"
 filename = "HISTORY.md"
 start_string = "<!-- towncrier release notes start -->\n"

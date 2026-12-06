@@ -370,7 +370,7 @@ class FetchView(ImporterPermissionMixin, View):
     """Walidacja identyfikatora + utworzenie sesji + enqueue Celery task-a."""
 
     def post(self, request):
-        form = FetchForm(request.POST)
+        form = FetchForm(request.POST, request.FILES)
         if not form.is_valid():
             return render(
                 request,
@@ -387,6 +387,15 @@ class FetchView(ImporterPermissionMixin, View):
         if provider.input_mode == InputMode.TEXT:
             raw_input = form.cleaned_data["text_input"]
             error_field = "text_input"
+        elif provider.input_mode == InputMode.FILE:
+            # Plik zapisujemy od razu — zadanie Celery dostaje tylko id
+            # sesji, a identyfikatorem jest klucz zapisanego pliku. Każde
+            # przesłanie to nowy klucz, więc guard double-click niżej go nie
+            # złapie; podwójne upuszczenie da dwie sesje, nic gorszego.
+            from ..pdf_storage import zapisz_pdf
+
+            raw_input = zapisz_pdf(form.cleaned_data["plik"])
+            error_field = "plik"
         else:
             raw_input = form.cleaned_data["identifier"]
             error_field = "identifier"
@@ -1045,6 +1054,13 @@ class AuthorsConfirmView(ImporterPermissionMixin, View):
             return _render_authors_step(
                 request, session, error=komunikat_innego_pbn_uid(problemy)
             )
+
+        # FD#517: sesja dodająca autorów do istniejącego rekordu kończy się
+        # tutaj — nie przechodzi do punktacji ani tworzenia rekordu.
+        from ..wzbogacanie import dodawanie_autorow
+
+        if dodawanie_autorow.jest_sesja_wzbogacania(session):
+            return dodawanie_autorow.potwierdz(request, session, _render_authors_step)
 
         session.status = ImportSession.Status.AUTHORS_MATCHED
         session.modified_by = request.user

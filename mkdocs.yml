@@ -128,6 +128,7 @@ nav:
       - Jednostki: redaktor/jednostki.md
       - Autorzy: redaktor/autorzy.md
       - Wydawnictwa: redaktor/wydawnictwa.md
+      - "Wzbogacanie rekordu z CrossRef i PBN": redaktor/wzbogacanie-rekordu.md
       - Sloty: redaktor/sloty.md
       - Eksportowanie do DSpace: redaktor/eksportowanie-do-dspace.md
       - Dwudyscyplinowcy: redaktor/dwudyscyplinowcy.md
@@ -140,6 +141,7 @@ nav:
       - Konfiguracja ogólna: administrator/ogolna.md
       - Konfigurator wyglądu: administrator/konfigurator-wygladu.md
       - Importer publikacji: administrator/importer-publikacji.md
+      - "Odczyt danych z plików PDF (GROBID)": administrator/odczyt-pdf-grobid.md
       - Import pracowników: administrator/import-pracownikow.md
       - Zgłaszanie publikacji: administrator/zglaszanie-publikacji.md
       - Powiadomienia o zgłoszeniach: administrator/powiadomienia-o-zgloszeniach.md

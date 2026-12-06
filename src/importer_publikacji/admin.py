@@ -23,6 +23,8 @@ logger = logging.getLogger(__name__)
 
 @admin.register(ImportSession)
 class ImportSessionAdmin(DynamicAdminFilterMixin, admin.ModelAdmin):
+    # Przycisk „Pliki PDF” w narzędziach listy (strona admin_pliki_pdf).
+    change_list_template = "admin/importer_publikacji/importsession/change_list.html"
     list_display = [
         "id",
         "created",
@@ -273,6 +275,21 @@ class ImportSessionAdmin(DynamicAdminFilterMixin, admin.ModelAdmin):
         return reverse(
             f"admin:{opts.app_label}_{opts.model_name}_change", args=[obj.pk]
         )
+
+    def get_urls(self):
+        from django.urls import path
+
+        from .admin_pliki_pdf import pliki_pdf_view
+
+        return [
+            path(
+                "pliki-pdf/",
+                self.admin_site.admin_view(
+                    lambda request: pliki_pdf_view(self, request)
+                ),
+                name="importer_publikacji_pliki_pdf",
+            ),
+        ] + super().get_urls()
 
     def has_add_permission(self, request):
         return False
