@@ -160,3 +160,73 @@ def test_dlugie_wartosci_nie_sa_obcinane(admin_client, uczelnia):
     tresc = admin_client.get(URL).content.decode()
     assert dlugi.strip() + " PBN" in tresc
     assert dlugi.strip() + " BPP" in tresc
+
+
+@pytest.mark.django_db
+def test_adres_doi_org_bez_strzalki_z_wyjasnieniem(admin_client, uczelnia):
+    """PBN podaje adres doi.org — BPP go nie przyjmuje (tworzy go sam
+    z pola DOI): strzałki nie ma, jest wyjaśnienie."""
+    pbn = baker.make(
+        Publication,
+        mongoId="pbn-doi-org",
+        title="Ta sama",
+        year=2023,
+        status="ACTIVE",
+        publicUri="https://doi.org/10.1234/abc",
+        versions=[
+            {
+                "current": True,
+                "object": {
+                    "title": "Ta sama",
+                    "publicUri": "https://doi.org/10.1234/abc",
+                },
+            }
+        ],
+    )
+    baker.make(Wydawnictwo_Ciagle, tytul_oryginalny="Ta sama", rok=2023, pbn_uid=pbn)
+    core.przelicz()
+
+    res = admin_client.get(URL + "?fields=url")
+    roznica = next(
+        r
+        for p in res.context["comparisons"]
+        for r in p["differences"]
+        if r["key"] == "url"
+    )
+    assert "strzalka" not in roznica
+    assert "doi.org" in roznica["bez_strzalki"]
+    assert "ⓘ" in res.content.decode()
+
+
+@pytest.mark.django_db
+def test_adres_z_pbn_trafia_do_wolnego_dostepu(admin_client, uczelnia):
+    pbn = baker.make(
+        Publication,
+        mongoId="pbn-www",
+        title="Ta sama",
+        year=2023,
+        status="ACTIVE",
+        publicUri="https://wydawca.example/praca",
+        versions=[
+            {
+                "current": True,
+                "object": {
+                    "title": "Ta sama",
+                    "publicUri": "https://wydawca.example/praca",
+                },
+            }
+        ],
+    )
+    praca = baker.make(
+        Wydawnictwo_Ciagle, tytul_oryginalny="Ta sama", rok=2023, pbn_uid=pbn
+    )
+    core.przelicz()
+    res = admin_client.get(URL + "?fields=url")
+    strzalka = _strzalka(res, "url")
+    assert "wolny dostęp" in strzalka["opis"]
+
+    admin_client.post(URL_USTAW, _dane(praca, strzalka, klucz="url"))
+
+    praca.refresh_from_db()
+    assert praca.public_www == "https://wydawca.example/praca"
+    assert praca.www == ""

@@ -237,6 +237,10 @@
                                                     {# ISSN/ISBN: strzałka przenosi też e-ISSN/e-ISBN — pokaż co. #}
                                                     <br><small class="text-muted">Strzałka ustawi: {{ diff.strzalka.opis }}</small>
                                                 {% endif %}
+                                                {% if diff.bez_strzalki and not diff.ustawiono %}
+                                                    {# Czemu nie ma strzałki: np. BPP nie przyjmuje adresu doi.org. #}
+                                                    <br><small class="komparator-publikacji-pbn__bez-strzalki">ⓘ {{ diff.bez_strzalki }}</small>
+                                                {% endif %}
                                             </td>
                                         </tr>
                                     {% endfor %}

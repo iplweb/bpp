@@ -276,11 +276,10 @@ class PublicationComparisonView(ListView):
             pola = POLA_WZBOGACANIA.get(roznica["key"])
             if not pola:
                 continue
-            do_przeniesienia = [
-                w
-                for w in porownaj_pola(praca, dane.publikacja, pola=list(pola))
-                if w.mozna_przeniesc
-            ]
+            wiersze = porownaj_pola(praca, dane.publikacja, pola=list(pola))
+            do_przeniesienia = [w for w in wiersze if w.mozna_przeniesc]
+            if not do_przeniesienia:
+                roznica["bez_strzalki"] = self._czemu_bez_strzalki(wiersze)
             if do_przeniesienia:
                 roznica["strzalka"] = {
                     "wybory": [w.wartosc_wyboru for w in do_przeniesienia],
@@ -289,6 +288,31 @@ class PublicationComparisonView(ListView):
                         f"{w.etykieta}: {w.zrodlo}" for w in do_przeniesienia
                     ),
                 }
+
+    @staticmethod
+    def _czemu_bez_strzalki(wiersze):
+        """Krótkie wyjaśnienie, czemu przy różnicy nie ma strzałki: wartość
+        z PBN, której BPP nie przyjmuje (np. adres doi.org w polu WWW), albo
+        różnica, która po ujednoliceniu zapisu nie jest różnicą."""
+        uwagi = [w.uwaga for w in wiersze if w.rozni_sie and w.uwaga]
+        if uwagi:
+            return " ".join(dict.fromkeys(uwagi))
+        uwagi = [w.uwaga for w in wiersze if w.uwaga]
+        if uwagi:
+            return " ".join(dict.fromkeys(uwagi))
+        if not wiersze:
+            # Np. rozdział: PBN nie ma jego adresu, komparator pokazuje adres
+            # książki nadrzędnej — tego nie przenosimy do rozdziału.
+            return (
+                "Tej wartości nie ma w danych samej pracy w PBN (pochodzi np. "
+                "z książki nadrzędnej) — jeśli pasuje, wpisz ją ręcznie."
+            )
+        if all(not w.rozni_sie for w in wiersze):
+            return (
+                "Różni się tylko zapis (wielkość liter, odstępy, myślniki, "
+                "http/https) — to ta sama wartość, nie ma czego przenosić."
+            )
+        return ""
 
     def _compare_publication(self, bpp_pub, pub_type, enabled_fields):
         """Compare a BPP publication with its PBN counterpart."""

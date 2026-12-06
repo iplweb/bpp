@@ -93,6 +93,14 @@
         white-space: nowrap;
     }
 
+    // Różnica bez strzałki: powód w podpowiedzi (BPP nie przyjmie wartości).
+    &__bez-strzalki {
+        display: inline-block;
+        margin-top: 0.25rem;
+        color: var(--bpp-tekst-przygaszony, #6c757d);
+        font-size: 0.8rem;
+    }
+
     &__arrow-button {
         margin: 0;
         font-size: 0.85rem;
