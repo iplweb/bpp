@@ -17641,7 +17641,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 438	pbn_api	0041_alter_publisher_options	2000-01-01 00:00:00+00
 439	pbn_api	0042_delete_tlumaczdyscyplinmanager_and_more	2000-01-01 00:00:00+00
 440	pbn_api	0043_remove_oswiadczenieinstytucji_id_and_more	2000-01-01 00:00:00+00
-171	bpp	0090_pbn_id_dla_prac	2000-01-01 00:00:00+00
 441	pbn_api	0044_oswiadczenieinstytucji_id_and_more	2000-01-01 00:00:00+00
 465	bpp	0358_nowe_sumy_view_add_pk	2000-01-01 00:00:00+00
 1221	bpp	0529_motyw_zapisany	2000-01-01 00:00:00+00
@@ -17831,7 +17830,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 645	easyaudit	0012_auto_20181018_0012	2000-01-01 00:00:00+00
 648	easyaudit	0015_auto_20201019_1217	2000-01-01 00:00:00+00
 649	easyaudit	0016_alter_crudevent_event_type	2000-01-01 00:00:00+00
-831	nowe_raporty	0001_initial	2000-01-01 00:00:00+00
 650	easyaudit	0017_alter_requestevent_datetime	2000-01-01 00:00:00+00
 651	easyaudit	0018_rename_crudevent_object_id_content_type_index	2000-01-01 00:00:00+00
 652	easyaudit	0019_alter_crudevent_changed_fields_and_more	2000-01-01 00:00:00+00
@@ -18204,8 +18202,8 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 892	raport_slotow	0013_nullbooleanfield	2000-01-01 00:00:00+00
 893	raport_slotow	0014_alter_raportslotowuczelnia_do_roku	2000-01-01 00:00:00+00
 1121	bpp	0479_cerif_export_pola	2000-01-01 00:00:00+00
-997	bpp	0454_faza_b_i1	2000-01-01 00:00:00+00
 894	raport_slotow	0015_alter_raportslotowuczelnia_do_roku	2000-01-01 00:00:00+00
+69	pbn_api	0035_django32	2000-01-01 00:00:00+00
 895	raport_slotow	0016_alter_raportslotowuczelnia_do_roku	2000-01-01 00:00:00+00
 896	raport_slotow	0017_alter_raportslotowuczelnia_do_roku	2000-01-01 00:00:00+00
 1017	ewaluacja_liczba_n	0010_merge_20260604_1952	2000-01-01 00:00:00+00
@@ -18393,9 +18391,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1114	bpp	0475_merge_20260724_1726	2000-01-01 00:00:00+00
 1115	ewaluacja_optymalizacja	0016_statusodpinaniawszystkich	2000-01-01 00:00:00+00
 284	bpp	0197_auto_20200223_2142	2000-01-01 00:00:00+00
-318	bpp	0224_auto_20201111_1341	2000-01-01 00:00:00+00
 1116	import_list_ministerialnych	0009_alter_importlistministerialnych_options_and_more	2000-01-01 00:00:00+00
-69	pbn_api	0035_django32	2000-01-01 00:00:00+00
 786	import_pracownikow	0007_django32	2000-01-01 00:00:00+00
 1072	oauth2_provider	0012_add_token_checksum	2000-01-01 00:00:00+00
 273	bpp	0186_auto_20191021_2008	2000-01-01 00:00:00+00
@@ -18602,6 +18598,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 167	bpp	0086_calkowita_liczba_redaktorow	2000-01-01 00:00:00+00
 168	bpp	0087_pokazuj_ic_pkt_wew	2000-01-01 00:00:00+00
 169	bpp	0088_orcid	2000-01-01 00:00:00+00
+171	bpp	0090_pbn_id_dla_prac	2000-01-01 00:00:00+00
 172	bpp	0091_charakter_pbn_dla_typu_kbn	2000-01-01 00:00:00+00
 173	bpp	0092_pokazuj_status_korekty	2000-01-01 00:00:00+00
 1224	ewaluacja_common	0008_odczyt_przebiegu	2000-01-01 00:00:00+00
@@ -18711,6 +18708,9 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 290	bpp	0203_auto_20200315_2021	2000-01-01 00:00:00+00
 496	bpp	0389_alter_uczelnia_uzywaj_wydzialow	2000-01-01 00:00:00+00
 469	bpp	0362_rzeczownik	2000-01-01 00:00:00+00
+831	nowe_raporty	0001_initial	2000-01-01 00:00:00+00
+997	bpp	0454_faza_b_i1	2000-01-01 00:00:00+00
+318	bpp	0224_auto_20201111_1341	2000-01-01 00:00:00+00
 320	bpp	0228_merge_20201225_1931	2000-01-01 00:00:00+00
 415	bpp	0321_aktualna_jednostka_moze_byc_zadna	2000-01-01 00:00:00+00
 526	bpp	0416_rename_dynamic_columns_to_admin	2000-01-01 00:00:00+00
@@ -18764,7 +18764,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1260	bpp	0548_fd667_telefony	2000-01-01 00:00:00+00
 1261	bpp	0549_fd658_odpowiedniki_dspace	2000-01-01 00:00:00+00
 1262	dspace_api	0005_fd658_odpowiedniki_dspace	2000-01-01 00:00:00+00
-1263	bpp	0550_kadr_portretowy_help_text	2000-01-01 00:00:00+00
 \.
 
 
@@ -20958,7 +20957,7 @@ SELECT pg_catalog.setval('public.django_countdown_sitecountdown_id_seq', 1, fals
 -- Name: django_migrations_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.django_migrations_id_seq', 1263, true);
+SELECT pg_catalog.setval('public.django_migrations_id_seq', 1262, true);
 
 
 --
