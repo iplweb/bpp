@@ -7,6 +7,12 @@
 2.  Jeżeli daną pracę uda się dopasować do odpowiedniego algorytmu kalkulacji punktów,
     użytkownik otrzyma komunikat na górze ekranu. Podobnie otrzyma komunikat, jeżeli nie da
     się takiej publikacji dopasować.
+    Wyjątek: praca z 0 punktów MNiSW (np. podręcznik, który nie jest monografią
+    naukową) nie jest punktowana. Po zapisie system pokazuje żółte ostrzeżenie
+    „Praca … ma 0 punktów MNiSW, więc nie jest punktowana — punkty dla dyscyplin
+    nie będą liczone”, a nie czerwony błąd dopasowania. Praca, która ma punkty
+    większe od zera, ale nie pasuje do żadnej grupy (np. 7 punktów za monografię),
+    nadal dostaje czerwony komunikat o błędzie.
 3.  Reguły dla poszczególnych typów prac - warunki, które musi spełnić dany rekord, aby
     został włączony algorytm - opisane są poniżej.
 4.  W chwili tworzenia niniejszej dokumentacji system powinien liczyć punkty dla prac
