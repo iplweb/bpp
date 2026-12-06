@@ -48,6 +48,9 @@ def test_liczby_n_osobno_dla_okresow_wszystkie_zwiniete(admin_client, uczelnia, 
     }
     assert "grp-closed" in inlines[naglowek_stary].classes
     assert "grp-closed" in inlines[naglowek_nowy].classes
+    # Skrypt rozwijający sekcje z danymi nie może ich otworzyć.
+    for naglowek in (naglowek_nowy, naglowek_stary):
+        assert "grp-never-open-automatically" in inlines[naglowek].classes
 
 
 @pytest.mark.django_db

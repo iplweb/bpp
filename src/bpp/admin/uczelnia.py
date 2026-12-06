@@ -49,7 +49,9 @@ def inline_liczby_n_dla_okresu(okres):
 
     class LiczbaNDlaOkresuInline(LiczbaNDlaUczelniInline):
         verbose_name_plural = f"Liczby N dla uczelni — okres ewaluacji {okres}"
-        classes = ("grp-collapse", "grp-closed")
+        # „grp-never-open-automatically”: skrypt w admin/change_form.html
+        # rozwija sekcje z danymi — tabele liczb N mają zostać zwinięte.
+        classes = ("grp-collapse", "grp-closed", "grp-never-open-automatically")
         exclude = ["okres"]
 
         def get_queryset(self, request):
