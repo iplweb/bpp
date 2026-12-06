@@ -1,1 +1,0 @@
-Strona główna: po najechaniu na kafel w sekcji „Przeglądaj bazę publikacji” (autorzy, jednostki lub wydziały, źródła, wydawcy, lata) przeglądarka pobiera jego stronę z wyprzedzeniem, dzięki czemu po kliknięciu otwiera się szybciej. Działa w przeglądarkach obsługujących Speculation Rules (Chrome, Edge); w pozostałych nic się nie zmienia.

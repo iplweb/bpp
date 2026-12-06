@@ -61,7 +61,7 @@
 {% endif %}
 
 <div class="autor-page__quick-actions">
-    <form method="post"
+    <form method="post" data-bez-blokady
           action="{% url "bpp:browse_build_search" %}"
           class="autor-page__quick-actions-form">
         {# Brak {% csrf_token %} celowo — BuildSearch jest @csrf_exempt. #}

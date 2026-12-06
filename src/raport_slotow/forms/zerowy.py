@@ -12,11 +12,11 @@ from django.db import models
 from django.forms import RadioSelect
 from django.urls import reverse
 
-from . import OUTPUT_FORMATS
-
 from bpp.const import PBN_MAX_ROK, PBN_MIN_ROK
 from bpp.models import Uczelnia
 from bpp.util import formdefaults_html_after, formdefaults_html_before
+
+from . import OUTPUT_FORMATS
 
 
 class RaportSlotowZerowyParametryFormularz(forms.Form):
@@ -70,6 +70,8 @@ class RaportSlotowZerowyParametryFormularz(forms.Form):
         helper = FormHelper()
         helper.form_method = "GET"
         helper.form_class = "custom"
+        # Format inny niż „html” pobiera skrypt blokada-wysylania.js.
+        helper.attrs = {"data-pobieranie": "_export"}
         helper.form_action = reverse("raport_slotow:raport-slotow-zerowy-wyniki")
         helper.layout = Layout(
             Fieldset(

@@ -7072,7 +7072,10 @@ CREATE TABLE public.bpp_punktacja_zrodla (
     zrodlo_id integer NOT NULL,
     punktacja_snip numeric(6,3) NOT NULL,
     kwartyl_w_scopus integer,
-    kwartyl_w_wos integer
+    kwartyl_w_wos integer,
+    citescore numeric(6,1),
+    citescore_percentyl smallint,
+    CONSTRAINT bpp_punktacja_zrodla_citescore_percentyl_check CHECK ((citescore_percentyl >= 0))
 );
 
 
@@ -8058,6 +8061,10 @@ CREATE TABLE public.bpp_uczelnia (
     pbn_wysylaj_bez_identyfikatora_autora boolean NOT NULL,
     wydruk_wyszukiwania_czcionka numeric(3,1) NOT NULL,
     wydruk_wyszukiwania_orientacja character varying(10) NOT NULL,
+    pokazuj_ukryty_jezyk_po_uzyciu boolean NOT NULL,
+    import_scopus_wlaczony boolean NOT NULL,
+    dopisuj_dyscypliny_w_imporcie_prac boolean NOT NULL,
+    dopisuj_dyscypliny_w_zgloszeniach boolean NOT NULL,
     CONSTRAINT bpp_uczelnia_ilosc_jednostek_na_strone_check CHECK ((ilosc_jednostek_na_strone >= 0)),
     CONSTRAINT bpp_uczelnia_pokazuj_deklaracje_dostepnosci_check CHECK ((pokazuj_deklaracje_dostepnosci >= 0))
 );
@@ -10609,7 +10616,7 @@ CREATE TABLE public.flexible_reports_table (
     sort_option integer NOT NULL,
     group_prefix character varying(200),
     empty_template text,
-    base_model_id integer NOT NULL,
+    base_model_id integer,
     attrs jsonb
 );
 
@@ -11506,6 +11513,11 @@ CREATE TABLE public.import_punktacji_zrodel_importpunktacjizrodel (
     result_context jsonb,
     stage_states jsonb NOT NULL,
     status_text character varying(255) NOT NULL,
+    importuj_citescore boolean NOT NULL,
+    importuj_snip boolean NOT NULL,
+    nadpisz_istniejace boolean NOT NULL,
+    rodzaj_pliku character varying(10) NOT NULL,
+    wybory jsonb NOT NULL,
     CONSTRAINT import_punktacji_zrodel_importpunktacjizrodel_log_seq_check CHECK ((log_seq >= 0)),
     CONSTRAINT import_punktacji_zrodel_importpunktacjizrodel_percent_check CHECK ((percent >= 0))
 );
@@ -11526,6 +11538,8 @@ CREATE TABLE public.import_punktacji_zrodel_wierszimportupunktacjizrodel (
     duplicate_reason character varying(100) NOT NULL,
     parent_id uuid NOT NULL,
     zrodlo_id integer,
+    do_rozstrzygniecia boolean NOT NULL,
+    kandydaci jsonb NOT NULL,
     CONSTRAINT import_punktacji_zrodel_wierszimportupun_duplicate_of_row_check CHECK ((duplicate_of_row >= 0)),
     CONSTRAINT import_punktacji_zrodel_wierszimportupunktacji_nr_wiersza_check CHECK ((nr_wiersza >= 0))
 );
@@ -11625,6 +11639,7 @@ CREATE TABLE public.importer_publikacji_importedauthor (
     typ_ogolny smallint NOT NULL,
     pbn_uid character varying(32) NOT NULL,
     pbn_uwagi character varying(512) NOT NULL,
+    pochodzenie jsonb NOT NULL,
     CONSTRAINT importer_publikacji_importedauthor_order_check CHECK (("order" >= 0))
 );
 
@@ -11766,6 +11781,7 @@ CREATE TABLE public.importer_publikacji_multipleworksimportentry (
     skipped boolean NOT NULL,
     parent_id integer NOT NULL,
     session_id integer,
+    sprawdzenie jsonb NOT NULL,
     CONSTRAINT importer_publikacji_multipleworksimportentry_order_check CHECK (("order" >= 0))
 );
 
@@ -14559,6 +14575,14 @@ COPY public.auth_group_permissions (id, group_id, permission_id) FROM stdin;
 446	8	1172
 447	8	1173
 448	8	1174
+449	3	899
+450	3	900
+451	3	901
+452	3	902
+453	3	903
+454	3	904
+455	3	905
+456	3	906
 \.
 
 
@@ -14830,12 +14854,9 @@ COPY public.auth_permission (id, name, content_type_id, codename) FROM stdin;
 260	Can change status korekty	68	change_status_korekty
 261	Can delete status korekty	68	delete_status_korekty
 262	Can view status korekty	68	view_status_korekty
-263	Can add typ MNiSW/MEiN	69	add_typ_kbn
-264	Can change typ MNiSW/MEiN	69	change_typ_kbn
-265	Can delete typ MNiSW/MEiN	69	delete_typ_kbn
-266	Can view typ MNiSW/MEiN	69	view_typ_kbn
 267	Can add typ odpowiedzialności	70	add_typ_odpowiedzialnosci
 268	Can change typ odpowiedzialności	70	change_typ_odpowiedzialnosci
+263	Can add typ MNiSW	69	add_typ_kbn
 269	Can delete typ odpowiedzialności	70	delete_typ_odpowiedzialnosci
 270	Can view typ odpowiedzialności	70	view_typ_odpowiedzialnosci
 271	Can add tytuł	71	add_tytul
@@ -15733,6 +15754,9 @@ COPY public.auth_permission (id, name, content_type_id, codename) FROM stdin;
 1184	Can change oryginał zdjęcia autora	296	change_oryginalzdjeciaautora
 1185	Can delete oryginał zdjęcia autora	296	delete_oryginalzdjeciaautora
 1186	Can view oryginał zdjęcia autora	296	view_oryginalzdjeciaautora
+264	Can change typ MNiSW	69	change_typ_kbn
+265	Can delete typ MNiSW	69	delete_typ_kbn
+266	Can view typ MNiSW	69	view_typ_kbn
 \.
 
 
@@ -16109,12 +16133,12 @@ COPY public.bpp_jezyk (id, nazwa, skrot, pbn_uid_id, skrot_crossref, widoczny, k
 4	brak danych	b/d	\N	\N	t	
 6	inny	in.	\N	\N	t	
 1	polski	pol.	\N	pl	t	pl
-2	angielski	ang.	\N	\N	t	en
-3	francuski	fr.	\N	\N	t	fr
-7	hiszpański	hiszp.	\N	\N	t	es
-5	niemiecki	niem.	\N	\N	t	de
-8	rosyjski	ros.	\N	\N	t	ru
-9	włoski	wł.	\N	\N	t	it
+2	angielski	ang.	\N	en	t	en
+3	francuski	fr.	\N	fr	t	fr
+7	hiszpański	hiszp.	\N	es	t	es
+5	niemiecki	niem.	\N	de	t	de
+8	rosyjski	ros.	\N	ru	t	ru
+9	włoski	wł.	\N	it	t	it
 \.
 
 
@@ -16323,7 +16347,7 @@ COPY public.bpp_publikacja_habilitacyjna (id, kolejnosc, object_id, content_type
 -- Data for Name: bpp_punktacja_zrodla; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-COPY public.bpp_punktacja_zrodla (id, impact_factor, punkty_kbn, index_copernicus, punktacja_wewnetrzna, rok, zrodlo_id, punktacja_snip, kwartyl_w_scopus, kwartyl_w_wos) FROM stdin;
+COPY public.bpp_punktacja_zrodla (id, impact_factor, punkty_kbn, index_copernicus, punktacja_wewnetrzna, rok, zrodlo_id, punktacja_snip, kwartyl_w_scopus, kwartyl_w_wos, citescore, citescore_percentyl) FROM stdin;
 \.
 
 
@@ -16556,7 +16580,7 @@ COPY public.bpp_tytul (id, nazwa, skrot) FROM stdin;
 -- Data for Name: bpp_uczelnia; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-COPY public.bpp_uczelnia (id, ostatnio_zmieniony, adnotacje, nazwa, skrot, nazwa_dopelniacz_field, slug, logo_www, logo_svg, favicon_ico, pbn_id, obca_jednostka_id, pokazuj_index_copernicus, pokazuj_punktacje_wewnetrzna, pokazuj_status_korekty, pokazuj_ranking_autorow, pokazuj_praca_recenzowana, clarivate_password, clarivate_username, domyslnie_afiliuje, pokazuj_liczbe_cytowan_w_rankingu, pokazuj_liczbe_cytowan_na_stronie_autora, wydruk_logo, wydruk_parametry_zapytania, wydruk_logo_szerokosc, wyszukiwanie_rekordy_na_strone_anonim, wyszukiwanie_rekordy_na_strone_zalogowany, pokazuj_punktacja_snip, podpowiadaj_dyscypliny, pokazuj_tabele_slotow_na_stronie_rekordu, pokazuj_raport_slotow_autor, pokazuj_raport_slotow_uczelnia, ranking_autorow_rozbij_domyslnie, pokazuj_raport_slotow_zerowy, sortuj_jednostki_alfabetycznie, metoda_do_roku_formularze, pbn_uid_id, pbn_api_root, pbn_app_name, pbn_app_token, pbn_aktualizuj_na_biezaco, pbn_integracja, pbn_api_user_id, pbn_api_nie_wysylaj_prac_bez_pk, ilosc_jednostek_na_strone, pokazuj_tylko_jednostki_nadrzedne, wymagaj_informacji_o_oplatach, pokazuj_formularz_zglaszania_publikacji, pbn_api_afiliacja_zawsze_na_uczelnie, pbn_wysylaj_bez_oswiadczen, deklaracja_dostepnosci_tekst, deklaracja_dostepnosci_url, pokazuj_deklaracje_dostepnosci, ranking_autorow_bez_kol_naukowych, pokazuj_autorow_obcych_w_przegladaniu_danych, pokazuj_autorow_bez_prac_w_przegladaniu_danych, drukuj_alternatywne_oswiadczenia, drukuj_oswiadczenia, pokazuj_zrodla_bez_prac_w_przegladaniu_danych, pokazuj_jednostki_na_pierwszej_stronie, pokazuj_wydzialy_na_pierwszej_stronie, przydzielaj_1_slot_gdy_udzial_mniejszy, pytaj_o_zgode_na_publikacje_pelnego_tekstu, uzywaj_wydzialow, tytul_strony_glownej, wymagaj_logowania_zglos_publikacje, nowy_autor_z_formularza_pokazuj, orcid_client_id, orcid_client_secret, orcid_sandbox, orcid_tylko_dla_pracownikow, wymagaj_oplatach_artykul, wymagaj_oplatach_inne, wymagaj_oplatach_monografia, wymagaj_oplatach_rozdzial, pbn_kasuj_dyscypliny_selektywnie, pokazuj_siec_powiazan, dspace_aktywny, dspace_api_endpoint, dspace_api_password, dspace_api_username, dspace_domyslny_jezyk_dc, site_id, theme_name, google_analytics_property_id, google_verification_code, pokazuj_oswiadczenie_ken, skrot_wydzialu_w_nazwie_jednostki, wydruk_margines_dol, wydruk_margines_gora, wydruk_margines_lewo, wydruk_margines_prawo, zwijaj_dlugie_listy_autorow, oai_identyfikator_repozytorium, oai_pmh_aktywny, api_v1_wlaczone, eksport_cerif_wlaczony, ror_id, eksport_cerif_osoby, eksport_cerif_kwoty, api_v1_dane_bibliograficzne, api_v1_kafelki, api_v1_narzedzia_redaktorskie, api_v1_tylko_zalogowani, api_v1_wyszukiwanie, mcp_wlaczone, kreator_czeka_na_pbn, uklad_profilu_autora, etykieta_profilu_uczelni, kafel_wydzialy_zamiast_jednostek, deleted_at, restored_at, transaction_id, pbn_wysylaj_bez_identyfikatora_autora, wydruk_wyszukiwania_czcionka, wydruk_wyszukiwania_orientacja) FROM stdin;
+COPY public.bpp_uczelnia (id, ostatnio_zmieniony, adnotacje, nazwa, skrot, nazwa_dopelniacz_field, slug, logo_www, logo_svg, favicon_ico, pbn_id, obca_jednostka_id, pokazuj_index_copernicus, pokazuj_punktacje_wewnetrzna, pokazuj_status_korekty, pokazuj_ranking_autorow, pokazuj_praca_recenzowana, clarivate_password, clarivate_username, domyslnie_afiliuje, pokazuj_liczbe_cytowan_w_rankingu, pokazuj_liczbe_cytowan_na_stronie_autora, wydruk_logo, wydruk_parametry_zapytania, wydruk_logo_szerokosc, wyszukiwanie_rekordy_na_strone_anonim, wyszukiwanie_rekordy_na_strone_zalogowany, pokazuj_punktacja_snip, podpowiadaj_dyscypliny, pokazuj_tabele_slotow_na_stronie_rekordu, pokazuj_raport_slotow_autor, pokazuj_raport_slotow_uczelnia, ranking_autorow_rozbij_domyslnie, pokazuj_raport_slotow_zerowy, sortuj_jednostki_alfabetycznie, metoda_do_roku_formularze, pbn_uid_id, pbn_api_root, pbn_app_name, pbn_app_token, pbn_aktualizuj_na_biezaco, pbn_integracja, pbn_api_user_id, pbn_api_nie_wysylaj_prac_bez_pk, ilosc_jednostek_na_strone, pokazuj_tylko_jednostki_nadrzedne, wymagaj_informacji_o_oplatach, pokazuj_formularz_zglaszania_publikacji, pbn_api_afiliacja_zawsze_na_uczelnie, pbn_wysylaj_bez_oswiadczen, deklaracja_dostepnosci_tekst, deklaracja_dostepnosci_url, pokazuj_deklaracje_dostepnosci, ranking_autorow_bez_kol_naukowych, pokazuj_autorow_obcych_w_przegladaniu_danych, pokazuj_autorow_bez_prac_w_przegladaniu_danych, drukuj_alternatywne_oswiadczenia, drukuj_oswiadczenia, pokazuj_zrodla_bez_prac_w_przegladaniu_danych, pokazuj_jednostki_na_pierwszej_stronie, pokazuj_wydzialy_na_pierwszej_stronie, przydzielaj_1_slot_gdy_udzial_mniejszy, pytaj_o_zgode_na_publikacje_pelnego_tekstu, uzywaj_wydzialow, tytul_strony_glownej, wymagaj_logowania_zglos_publikacje, nowy_autor_z_formularza_pokazuj, orcid_client_id, orcid_client_secret, orcid_sandbox, orcid_tylko_dla_pracownikow, wymagaj_oplatach_artykul, wymagaj_oplatach_inne, wymagaj_oplatach_monografia, wymagaj_oplatach_rozdzial, pbn_kasuj_dyscypliny_selektywnie, pokazuj_siec_powiazan, dspace_aktywny, dspace_api_endpoint, dspace_api_password, dspace_api_username, dspace_domyslny_jezyk_dc, site_id, theme_name, google_analytics_property_id, google_verification_code, pokazuj_oswiadczenie_ken, skrot_wydzialu_w_nazwie_jednostki, wydruk_margines_dol, wydruk_margines_gora, wydruk_margines_lewo, wydruk_margines_prawo, zwijaj_dlugie_listy_autorow, oai_identyfikator_repozytorium, oai_pmh_aktywny, api_v1_wlaczone, eksport_cerif_wlaczony, ror_id, eksport_cerif_osoby, eksport_cerif_kwoty, api_v1_dane_bibliograficzne, api_v1_kafelki, api_v1_narzedzia_redaktorskie, api_v1_tylko_zalogowani, api_v1_wyszukiwanie, mcp_wlaczone, kreator_czeka_na_pbn, uklad_profilu_autora, etykieta_profilu_uczelni, kafel_wydzialy_zamiast_jednostek, deleted_at, restored_at, transaction_id, pbn_wysylaj_bez_identyfikatora_autora, wydruk_wyszukiwania_czcionka, wydruk_wyszukiwania_orientacja, pokazuj_ukryty_jezyk_po_uzyciu, import_scopus_wlaczony, dopisuj_dyscypliny_w_imporcie_prac, dopisuj_dyscypliny_w_zgloszeniach) FROM stdin;
 \.
 
 
@@ -17210,6 +17234,200 @@ COPY public.django_countdown_sitecountdown (id, countdown_time, message, long_de
 --
 
 COPY public.django_migrations (id, app, name, applied) FROM stdin;
+955	zglos_publikacje	0021_fix_file_paths	2000-01-01 00:00:00+00
+41	pbn_api	0007_publication	2000-01-01 00:00:00+00
+335	bpp	0242_auto_20210307_1110	2000-01-01 00:00:00+00
+1221	bpp	0529_motyw_zapisany	2000-01-01 00:00:00+00
+371	bpp	0278_autorzy_profil_orcid	2000-01-01 00:00:00+00
+487	bpp	0380_rekord_wydawca	2000-01-01 00:00:00+00
+592	deduplikator_zrodel	0001_initial	2000-01-01 00:00:00+00
+674	ewaluacja_liczba_n	0002_rename_dyscyplinanieraportowana_2022_2025_dyscyplinanieraportowana_and_more	2000-01-01 00:00:00+00
+552	bpp	0442_drop_plpython3u	2000-01-01 00:00:00+00
+675	ewaluacja_liczba_n	0003_add_liczba_n_to_dyscyplina_nieraportowana	2000-01-01 00:00:00+00
+676	ewaluacja_liczba_n	0004_add_ilosc_udzialow_za_calosc	2000-01-01 00:00:00+00
+765	import_polon	0001_initial	2000-01-01 00:00:00+00
+677	ewaluacja_liczba_n	0005_iloscudzialowdlaautorazarok_autor_dyscyplina	2000-01-01 00:00:00+00
+678	ewaluacja_liczba_n	0006_alter_iloscudzialowdlaautorazacalosc_unique_together_and_more	2000-01-01 00:00:00+00
+679	ewaluacja_liczba_n	0007_alter_iloscudzialowdlaautorazacalosc_komentarz	2000-01-01 00:00:00+00
+848	pbn_export_queue	0005_reclassify_old_validation_errors	2000-01-01 00:00:00+00
+1216	ewaluacja_metryki	0015_statusgenerowania_reset_sekwencji	2000-01-01 00:00:00+00
+681	ewaluacja_liczba_n	0009_alter_dyscyplinanieraportowana_uczelnia_and_more	2000-01-01 00:00:00+00
+685	ewaluacja_metryki	0004_metrykaautora_rodzaj_autora	2000-01-01 00:00:00+00
+686	ewaluacja_metryki	0005_alter_metrykaautora_rodzaj_autora_and_more	2000-01-01 00:00:00+00
+687	ewaluacja_metryki	0006_alter_metrykaautora_autor_and_more	2000-01-01 00:00:00+00
+688	ewaluacja_optymalizacja	0001_initial	2000-01-01 00:00:00+00
+690	ewaluacja_optymalizacja	0003_unpinningopportunity_punkty_roznica_b_and_more	2000-01-01 00:00:00+00
+691	ewaluacja_optymalizacja	0004_unpinningopportunity_punkty_roznica_a_and_more	2000-01-01 00:00:00+00
+692	ewaluacja_optymalizacja	0005_add_real_unpinning_values	2000-01-01 00:00:00+00
+693	ewaluacja_optymalizacja	0006_add_status_optymalizacji_z_odpinaniem	2000-01-01 00:00:00+00
+694	ewaluacja_optymalizacja	0007_add_status_optymalizacji_bulk	2000-01-01 00:00:00+00
+695	ewaluacja_optymalizacja	0008_add_status_unpinning_analizy	2000-01-01 00:00:00+00
+696	ewaluacja_optymalizacja	0009_add_plik_zip_wszystkie_xls	2000-01-01 00:00:00+00
+697	ewaluacja_optymalizacja	0010_add_is_optimal_to_optimizationrun	2000-01-01 00:00:00+00
+698	ewaluacja_optymalizacja	0011_move_files_to_protected	2000-01-01 00:00:00+00
+699	ewaluacja_optymalizacja	0012_add_discipline_swap_models	2000-01-01 00:00:00+00
+993	bpp	0450_jednostka_rodzaj	2000-01-01 00:00:00+00
+234	bpp	0152_merge	2000-01-01 00:00:00+00
+707	favicon	0004_faviconimg_favicon_size_rel_unique	2000-01-01 00:00:00+00
+710	flexible_reports	0002_auto_20170823_2225	2000-01-01 00:00:00+00
+711	flexible_reports	0003_table_attrs	2000-01-01 00:00:00+00
+712	flexible_reports	0004_auto_20170823_2342	2000-01-01 00:00:00+00
+714	flexible_reports	0006_default_ordering	2000-01-01 00:00:00+00
+715	flexible_reports	0007_sort_desc	2000-01-01 00:00:00+00
+1215	pbn_api	0081_uzupelnij_tlumacza_dyscyplin_fd608	2000-01-01 00:00:00+00
+829	miniblog	0003_alter_article_article_body	2000-01-01 00:00:00+00
+1146	bpp	0446_merge_20260619_2128	2000-01-01 00:00:00+00
+512	bpp	0405_add_rok_to_oplaty_log	2000-01-01 00:00:00+00
+706	favicon	0003_site_manager	2000-01-01 00:00:00+00
+1135	bpp	0487_api_v1_przelaczniki	2000-01-01 00:00:00+00
+554	constance	0001_initial	2000-01-01 00:00:00+00
+808	integrator2	0001_initial	2000-01-01 00:00:00+00
+716	flexible_reports	0008_auto_20171025_0553	2000-01-01 00:00:00+00
+717	flexible_reports	0009_auto_20171025_0558	2000-01-01 00:00:00+00
+718	flexible_reports	0010_auto_20171026_0340	2000-01-01 00:00:00+00
+805	importer_publikacji	0007_merge_20260421_1248	2000-01-01 00:00:00+00
+719	flexible_reports	0011_alter_reportelement_options_alter_column_attrs_and_more	2000-01-01 00:00:00+00
+720	flexible_reports	0012_add_query_language	2000-01-01 00:00:00+00
+721	flexible_reports	0013_add_sample_context	2000-01-01 00:00:00+00
+722	flexible_reports	0014_alter_datasource_sample_context	2000-01-01 00:00:00+00
+724	formdefaults	0002_django32	2000-01-01 00:00:00+00
+725	formdefaults	0003_formrepresentation_pre_registered	2000-01-01 00:00:00+00
+726	formdefaults	0004_unique_field_user	2000-01-01 00:00:00+00
+727	formdefaults	0005_unique_field_system	2000-01-01 00:00:00+00
+728	formdefaults	0006_formfielddefaultvalue_is_auto_snapshot	2000-01-01 00:00:00+00
+266	bpp	0179_auto_20190910_1416	2000-01-01 00:00:00+00
+729	formdefaults	0007_backfill_is_auto_snapshot	2000-01-01 00:00:00+00
+730	import_dyscyplin	0001_initial	2000-01-01 00:00:00+00
+731	import_dyscyplin	0002_import_dyscyplin_web_page_uid	2000-01-01 00:00:00+00
+732	import_dyscyplin	0003_auto_20180409_1129	2000-01-01 00:00:00+00
+733	import_dyscyplin	0004_auto_20180409_1240	2000-01-01 00:00:00+00
+734	import_dyscyplin	0005_auto_20180414_1801	2000-01-01 00:00:00+00
+735	import_dyscyplin	0006_auto_20180414_1841	2000-01-01 00:00:00+00
+736	import_dyscyplin	0007_auto_20180414_1917	2000-01-01 00:00:00+00
+737	import_dyscyplin	0008_auto_20180415_0813	2000-01-01 00:00:00+00
+418	bpp	0324_django32	2000-01-01 00:00:00+00
+310	bpp	0215_auto_20200806_0146	2000-01-01 00:00:00+00
+738	import_dyscyplin	0009_auto_20180415_0847	2000-01-01 00:00:00+00
+739	import_dyscyplin	0010_auto_20180415_1107	2000-01-01 00:00:00+00
+740	import_dyscyplin	0011_auto_20180415_2223	2000-01-01 00:00:00+00
+741	import_dyscyplin	0012_import_dyscyplin_row_dyscyplina_ostateczna	2000-01-01 00:00:00+00
+742	import_dyscyplin	0013_auto_20190324_1826	2000-01-01 00:00:00+00
+743	import_dyscyplin	0014_auto_20190324_1906	2000-01-01 00:00:00+00
+299	bpp	0211_oznaczenie_wydania	2000-01-01 00:00:00+00
+745	import_dyscyplin	0016_auto_20190327_0129	2000-01-01 00:00:00+00
+746	import_dyscyplin	0017_auto_20190327_2246	2000-01-01 00:00:00+00
+747	import_dyscyplin	0018_auto_20200329_1719	2000-01-01 00:00:00+00
+748	import_dyscyplin	0019_drop_pesel_md5	2000-01-01 00:00:00+00
+749	import_dyscyplin	0020_django32	2000-01-01 00:00:00+00
+750	import_dyscyplin	0021_import_pustych_do_skasowania	2000-01-01 00:00:00+00
+751	import_dyscyplin	0022_move_files_to_protected	2000-01-01 00:00:00+00
+752	import_dyscyplin	0023_remove_null_from_string_fields	2000-01-01 00:00:00+00
+754	import_list_if	0002_auto_20210308_1246	2000-01-01 00:00:00+00
+755	import_list_if	0003_django32	2000-01-01 00:00:00+00
+756	import_list_if	0004_alter_importlistif_plik_xls	2000-01-01 00:00:00+00
+757	import_list_ministerialnych	0001_initial	2000-01-01 00:00:00+00
+758	import_list_ministerialnych	0002_alter_wierszimportudyscyplinzrodel_nr_wiersza	2000-01-01 00:00:00+00
+759	import_list_ministerialnych	0003_rename_wierszimportudyscyplinzrodel_wierszimportulistyministerialnej	2000-01-01 00:00:00+00
+760	import_list_ministerialnych	0004_importlistministerialnych_ignoruj_zrodla_bez_odpowiednika	2000-01-01 00:00:00+00
+970	bpp	0417_ensure_uczelnia_site_not_null	2000-01-01 00:00:00+00
+761	import_list_ministerialnych	0005_add_duplicate_tracking_fields	2000-01-01 00:00:00+00
+762	import_list_ministerialnych	0006_importlistministerialnych_nie_porownuj_po_tytulach	2000-01-01 00:00:00+00
+763	import_list_ministerialnych	0007_move_files_to_protected	2000-01-01 00:00:00+00
+764	import_list_ministerialnych	0008_remove_null_from_string_fields	2000-01-01 00:00:00+00
+766	import_polon	0002_remove_wierszimportuplikupolon_orig_and_more	2000-01-01 00:00:00+00
+767	import_polon	0003_wierszimportuplikupolon_dyscyplina_naukowa_and_more	2000-01-01 00:00:00+00
+768	import_polon	0004_importplikupolon_rok	2000-01-01 00:00:00+00
+769	import_polon	0005_alter_wierszimportuplikupolon_options_and_more	2000-01-01 00:00:00+00
+1214	bpp	0524_bppuser_jednostki_metryk	2000-01-01 00:00:00+00
+1203	pbn_integrator	0001_initial	2000-01-01 00:00:00+00
+102	bpp	0025_auto_20150830_1740	2000-01-01 00:00:00+00
+162	bpp	0081_konferencje	2000-01-01 00:00:00+00
+1183	bpp	0510_slowniki_protect	2000-01-01 00:00:00+00
+771	import_polon	0007_importplikupolon_ukryj_niezmatchowanych_autorow	2000-01-01 00:00:00+00
+772	import_polon	0008_importplikuabsencji	2000-01-01 00:00:00+00
+774	import_polon	0010_alter_wierszimportuplikuabsencji_options_and_more	2000-01-01 00:00:00+00
+775	import_polon	0011_alter_wierszimportuplikuabsencji_ile_dni_and_more	2000-01-01 00:00:00+00
+776	import_polon	0012_importpolonoverride	2000-01-01 00:00:00+00
+777	import_polon	0013_alter_importpolonoverride_options_and_more	2000-01-01 00:00:00+00
+778	import_polon	0014_add_ignoruj_miejsce_pracy	2000-01-01 00:00:00+00
+780	import_pracownikow	0001_initial	2000-01-01 00:00:00+00
+781	import_pracownikow	0002_importpracownikowrow	2000-01-01 00:00:00+00
+782	import_pracownikow	0003_auto_20210228_1916	2000-01-01 00:00:00+00
+783	import_pracownikow	0004_auto_20210307_1110	2000-01-01 00:00:00+00
+784	import_pracownikow	0005_auto_20210307_1204	2000-01-01 00:00:00+00
+785	import_pracownikow	0006_importpracownikowrow_tytul	2000-01-01 00:00:00+00
+787	import_pracownikow	0008_nullbooleanfield	2000-01-01 00:00:00+00
+788	import_pracownikow	0009_move_files_to_protected	2000-01-01 00:00:00+00
+789	pbn_api	0067_fix_osobazinstytucji_title_not_null	2000-01-01 00:00:00+00
+790	pbn_api	0068_add_cache_models	2000-01-01 00:00:00+00
+792	importer_autorow_pbn	0002_add_cache_models	2000-01-01 00:00:00+00
+793	importer_publikacji	0001_initial	2000-01-01 00:00:00+00
+794	importer_publikacji	0002_remove_skip_match_status	2000-01-01 00:00:00+00
+795	importer_publikacji	0003_importedauthor_dyscyplina_source	2000-01-01 00:00:00+00
+796	importer_publikacji	0004_rename_user_to_created_by_add_modified_by	2000-01-01 00:00:00+00
+797	importer_publikacji	0005_importsession_wydawnictwo_nadrzedne	2000-01-01 00:00:00+00
+798	importer_publikacji	0005_alter_importsession_created_by	2000-01-01 00:00:00+00
+1213	first_run_wizard	0002_stamp_existing_superuser	2000-01-01 00:00:00+00
+617	django_celery_results	0008_chordcounter	2000-01-01 00:00:00+00
+799	importer_publikacji	0006_merge_20260421_1100	2000-01-01 00:00:00+00
+801	importer_publikacji	0008_identifier_textfield	2000-01-01 00:00:00+00
+1133	bpp	0485_projekt_finansowanie	2000-01-01 00:00:00+00
+1134	bpp	0486_seed_instytucje_finansujace	2000-01-01 00:00:00+00
+1089	import_pracownikow	0027_profil_uczelnia	2000-01-01 00:00:00+00
+520	bpp	0411_nowy_formularz_zgloszenia	2000-01-01 00:00:00+00
+802	importer_publikacji	0009_importedauthor_candidate	2000-01-01 00:00:00+00
+803	importer_publikacji	0010_importedauthor_zapisany_jako	2000-01-01 00:00:00+00
+804	importer_publikacji	0006_merge_20260420_2212	2000-01-01 00:00:00+00
+806	importer_publikacji	0011_merge_20260601_0632	2000-01-01 00:00:00+00
+807	importer_publikacji	0012_alter_importedauthor_session	2000-01-01 00:00:00+00
+812	integrator2	0005_nullbooleanfield	2000-01-01 00:00:00+00
+646	easyaudit	0013_auto_20190723_0126	2000-01-01 00:00:00+00
+820	pbn_api	0072_pbn_search_gin_indexes	2000-01-01 00:00:00+00
+821	komparator_pbn_udzialy	0001_initial	2000-01-01 00:00:00+00
+822	komparator_pbn_udzialy	0002_add_brakautora_model	2000-01-01 00:00:00+00
+919	rozbieznosci_dyscyplin	0018_recreate	2000-01-01 00:00:00+00
+823	komparator_pbn_udzialy	0003_remove_brakautorawpublikacji_komparator__autor_i_e007d7_idx_and_more	2000-01-01 00:00:00+00
+825	messages_extends	0001_initial	2000-01-01 00:00:00+00
+638	easyaudit	0005_auto_20170713_1155	2000-01-01 00:00:00+00
+826	siteblog	0001_initial	2000-01-01 00:00:00+00
+827	miniblog	0001_initial	2000-01-01 00:00:00+00
+828	miniblog	0002_auto_20180101_2017	2000-01-01 00:00:00+00
+830	miniblog	0004_migrate_to_siteblog_and_delete	2000-01-01 00:00:00+00
+832	oswiadczenia	0001_add_export_task_model	2000-01-01 00:00:00+00
+834	oswiadczenia	0003_fix_export_format_max_length	2000-01-01 00:00:00+00
+835	oswiadczenia	0004_add_przypieta_filter	2000-01-01 00:00:00+00
+1122	bpp	0480_cerif_mapowania_slownikow	2000-01-01 00:00:00+00
+1123	bpp	0481_uczelnia_eksport_cerif_osoby	2000-01-01 00:00:00+00
+1124	bpp	0482_alter_jednostka_ror_id_alter_uczelnia_ror_id	2000-01-01 00:00:00+00
+1125	bpp	0483_cerif_znak_towarowy	2000-01-01 00:00:00+00
+1126	bpp	0484_cerif_walidacja_ror	2000-01-01 00:00:00+00
+1127	oauth2_provider	0015_refreshtoken_token_checksum	2000-01-01 00:00:00+00
+1128	oauth2_provider	0016_alter_devicegrant_scope	2000-01-01 00:00:00+00
+1129	oauth2_provider	0017_application_dcr_created	2000-01-01 00:00:00+00
+1131	oauth2_provider	0019_application_registration_source	2000-01-01 00:00:00+00
+1132	oauth2_provider	0020_cimd_application_fields	2000-01-01 00:00:00+00
+836	oswiadczenia	0005_migrate_template_to_dbtemplate	2000-01-01 00:00:00+00
+837	password_policies	0001_initial	2000-01-01 00:00:00+00
+1208	deduplikator_autorow	0013_okres_skanu	2000-01-01 00:00:00+00
+1209	ewaluacja_metryki	0014_status_generowania_per_okres	2000-01-01 00:00:00+00
+1210	oswiadczenia	0006_oswiadczenie_lata_z_okresu	2000-01-01 00:00:00+00
+1211	oswiadczenia	0007_szablon_oswiadczenia_2026_2030	2000-01-01 00:00:00+00
+1212	snapshot_odpiec	0003_snapshot_okres_ewaluacji	2000-01-01 00:00:00+00
+1190	bpp	0515_drop_kronika_views	2000-01-01 00:00:00+00
+361	bpp	0268_auto_20210519_0238	2000-01-01 00:00:00+00
+85	bpp	0008_auto_20141126_1802	2000-01-01 00:00:00+00
+257	bpp	0172_auto_20190806_2052	2000-01-01 00:00:00+00
+453	bpp	0346_rename_multiseek_searchform_data	2000-01-01 00:00:00+00
+753	import_list_if	0001_initial	2000-01-01 00:00:00+00
+704	favicon	0001_initial	2000-01-01 00:00:00+00
+838	password_policies	0002_passwordprofile	2000-01-01 00:00:00+00
+839	password_policies	0003_update_passwordprofile	2000-01-01 00:00:00+00
+840	pbn_downloader_app	0001_initial	2000-01-01 00:00:00+00
+841	pbn_downloader_app	0002_pbninstitutionpeopletask	2000-01-01 00:00:00+00
+709	flexible_reports	0001_initial	2000-01-01 00:00:00+00
+160	bpp	0079_wydzial_skrot_nazwy	2000-01-01 00:00:00+00
+164	bpp	0083_afiliuje_zatrudniony	2000-01-01 00:00:00+00
+1176	ewaluacja_liczba_n	0012_okres_ewaluacji_wymagany	2000-01-01 00:00:00+00
 452	bpp	0345_alter_wydzial_opis	2000-01-01 00:00:00+00
 497	bpp	0390_add_filters_to_sumy_view	2000-01-01 00:00:00+00
 590	deduplikator_publikacji	0001_initial	2000-01-01 00:00:00+00
@@ -17435,7 +17653,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 952	zglos_publikacje	0018_alter_zgloszenie_publikacji_rodzaj_zglaszanej_publikacji	2000-01-01 00:00:00+00
 953	zglos_publikacje	0019_zgloszenie_publikacji_autor_ostatnio_zmieniony	2000-01-01 00:00:00+00
 954	zglos_publikacje	0020_move_files_to_protected	2000-01-01 00:00:00+00
-955	zglos_publikacje	0021_fix_file_paths	2000-01-01 00:00:00+00
 956	zglos_publikacje	0022_uuid_filenames	2000-01-01 00:00:00+00
 957	zglos_publikacje	0023_nowy_formularz_zgloszenia	2000-01-01 00:00:00+00
 958	zglos_publikacje	0024_migracja_danych_nowy_formularz	2000-01-01 00:00:00+00
@@ -17475,7 +17692,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 990	bpp	0447_fd390_aktualna_jednostka_demote_obca	2000-01-01 00:00:00+00
 1119	bpp	0477_uczelnia_oai_identyfikator_repozytorium	2000-01-01 00:00:00+00
 992	bpp	0449_seed_rodzajjednostki	2000-01-01 00:00:00+00
-993	bpp	0450_jednostka_rodzaj	2000-01-01 00:00:00+00
 994	bpp	0451_backfill_jednostka_rodzaj	2000-01-01 00:00:00+00
 995	bpp	0452_jednostka_pola_faza_a	2000-01-01 00:00:00+00
 1000	bpp	0457_faza_b_i4	2000-01-01 00:00:00+00
@@ -17500,6 +17716,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 2	auth	0001_initial	2000-01-01 00:00:00+00
 584	deduplikator_autorow	0007_add_duplicate_scan_models	2000-01-01 00:00:00+00
 79	bpp	0002_auto_20141020_1738	2000-01-01 00:00:00+00
+196	bpp	0115_auto_20171111_0038	2000-01-01 00:00:00+00
 1022	import_dyscyplin	0024_faza_b_ii2_repoint_wydzial	2000-01-01 00:00:00+00
 1023	import_polon	0016_importplikupolon_uczelnia	2000-01-01 00:00:00+00
 1024	import_punktacji_zrodel	0001_initial	2000-01-01 00:00:00+00
@@ -17527,7 +17744,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1043	import_pracownikow	0010_liveops	2000-01-01 00:00:00+00
 1058	import_pracownikow	0019_alter_importpracownikow_stan	2000-01-01 00:00:00+00
 1059	importer_publikacji	0017_multiple_works_import	2000-01-01 00:00:00+00
-41	pbn_api	0007_publication	2000-01-01 00:00:00+00
 27	axes	0008_accessfailurelog	2000-01-01 00:00:00+00
 593	denorm	0001_initial	2000-01-01 00:00:00+00
 682	ewaluacja_metryki	0001_initial	2000-01-01 00:00:00+00
@@ -17543,10 +17759,10 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1051	importer_publikacji	0015_alter_importsession_status	2000-01-01 00:00:00+00
 1117	bpp	0476_jednostka_nie_eksportuj_przez_api	2000-01-01 00:00:00+00
 388	bpp	0295_instaluj_szablony	2000-01-01 00:00:00+00
+236	bpp	0154_auto_20190303_1029	2000-01-01 00:00:00+00
 1052	importer_publikacji	0016_alter_importsession_status	2000-01-01 00:00:00+00
 1230	bpp	0532_patent_pola_fd449	2000-01-01 00:00:00+00
 155	bpp	0074_django110	2000-01-01 00:00:00+00
-162	bpp	0081_konferencje	2000-01-01 00:00:00+00
 810	integrator2	0003_django110_py3k	2000-01-01 00:00:00+00
 1207	pbn_downloader_app	0005_task_user_opcjonalny	2000-01-01 00:00:00+00
 256	bpp	0171_auto_20190806_2015	2000-01-01 00:00:00+00
@@ -17688,6 +17904,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 193	bpp	0112_fix_refresh_cache	2000-01-01 00:00:00+00
 62	pbn_api	0028_gist_idx_publications	2000-01-01 00:00:00+00
 1226	import_polon	0018_plik_byl_zaszyfrowany	2000-01-01 00:00:00+00
+183	bpp	0102_auto_20170723_2318	2000-01-01 00:00:00+00
 463	bpp	0356_drop_kc_komisja_centralna	2000-01-01 00:00:00+00
 114	bpp	0037_auto_20160124_1336	2000-01-01 00:00:00+00
 63	pbn_api	0029_indeksy_gist_inne_tabele	2000-01-01 00:00:00+00
@@ -17736,7 +17953,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 149	bpp	0068_indeks_liczba_znakow	2000-01-01 00:00:00+00
 281	bpp	0194_auto_20200213_2148	2000-01-01 00:00:00+00
 419	bpp	0325_nullbooleanfield	2000-01-01 00:00:00+00
-418	bpp	0324_django32	2000-01-01 00:00:00+00
 190	bpp	0109_rekordview	2000-01-01 00:00:00+00
 791	importer_autorow_pbn	0001_initial	2000-01-01 00:00:00+00
 76	taggit	0001_initial	2000-01-01 00:00:00+00
@@ -17800,7 +18016,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 179	bpp	0098_wybitnosc	2000-01-01 00:00:00+00
 181	bpp	0100_init_nagrody	2000-01-01 00:00:00+00
 182	bpp	0101_openaccess_w_multiseek	2000-01-01 00:00:00+00
-183	bpp	0102_auto_20170723_2318	2000-01-01 00:00:00+00
 184	bpp	0103_widoki_nowe_sumy	2000-01-01 00:00:00+00
 186	bpp	0105_rekord_z_konferencja	2000-01-01 00:00:00+00
 187	bpp	0106_pokazuj_uczelnia	2000-01-01 00:00:00+00
@@ -17810,7 +18025,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 192	bpp	0111_autorzy_afiliacja_zatrudniony	2000-01-01 00:00:00+00
 194	bpp	0113_auto_20171111_0035	2000-01-01 00:00:00+00
 195	bpp	0114_auto_20171111_0036	2000-01-01 00:00:00+00
-196	bpp	0115_auto_20171111_0038	2000-01-01 00:00:00+00
 197	bpp	0116_typ_odpowiedzialnosci_typ_ogolny	2000-01-01 00:00:00+00
 198	bpp	0117_auto_20180221_2327	2000-01-01 00:00:00+00
 199	bpp	0118_auto_20180221_2335	2000-01-01 00:00:00+00
@@ -17859,7 +18073,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 230	bpp	0148_charakter_formalny_nadrzedny	2000-01-01 00:00:00+00
 231	bpp	0149_ranking_afiliacje	2000-01-01 00:00:00+00
 232	bpp	0150_auto_20181125_1202	2000-01-01 00:00:00+00
-236	bpp	0154_auto_20190303_1029	2000-01-01 00:00:00+00
 237	bpp	0155_CASCADE	2000-01-01 00:00:00+00
 238	bpp	0156_auto_20190324_1828	2000-01-01 00:00:00+00
 239	bpp	0157_auto_20190324_1834	2000-01-01 00:00:00+00
@@ -17882,7 +18095,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 811	integrator2	0004_django32	2000-01-01 00:00:00+00
 263	bpp	0177_cache_punktacja_autora_query	2000-01-01 00:00:00+00
 1223	historia_zmian	0002_zrodlo_system_etykieta	2000-01-01 00:00:00+00
-234	bpp	0152_merge	2000-01-01 00:00:00+00
 163	bpp	0082_konferencja_opcjonalne	2000-01-01 00:00:00+00
 865	pbn_wysylka_oswiadczen	0001_initial	2000-01-01 00:00:00+00
 250	bpp	0167_auto_20190707_2029	2000-01-01 00:00:00+00
@@ -17923,7 +18135,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 305	bpp	0216_element_repozytorium	2000-01-01 00:00:00+00
 307	bpp	0218_auto_20200727_2307	2000-01-01 00:00:00+00
 309	bpp	0220_auto_20200728_0011	2000-01-01 00:00:00+00
-310	bpp	0215_auto_20200806_0146	2000-01-01 00:00:00+00
 311	bpp	0221_merge_20200806_0851	2000-01-01 00:00:00+00
 313	bpp	0223_auto_20200812_1930	2000-01-01 00:00:00+00
 315	bpp	0225_auto_20201007_1002	2000-01-01 00:00:00+00
@@ -17950,7 +18161,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 332	bpp	0239_egeria_import_new_autor_flds	2000-01-01 00:00:00+00
 333	bpp	0240_auto_20210228_1739	2000-01-01 00:00:00+00
 334	bpp	0241_auto_20210228_1916	2000-01-01 00:00:00+00
-335	bpp	0242_auto_20210307_1110	2000-01-01 00:00:00+00
 336	bpp	0243_auto_20210307_1452	2000-01-01 00:00:00+00
 337	bpp	0244_auto_20210307_2329	2000-01-01 00:00:00+00
 338	bpp	0245_auto_20210308_1246	2000-01-01 00:00:00+00
@@ -18054,7 +18264,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 459	bpp	0352_dyscyplina_zrodla_rok	2000-01-01 00:00:00+00
 460	bpp	0353_rekord_mat_kwartyle	2000-01-01 00:00:00+00
 461	bpp	0354_alter_dyscyplina_zrodla_options_and_more	2000-01-01 00:00:00+00
-1221	bpp	0529_motyw_zapisany	2000-01-01 00:00:00+00
 1184	zglos_publikacje	0029_autor_slowniki_protect	2000-01-01 00:00:00+00
 262	bpp	0176_auto_20190903_0108	2000-01-01 00:00:00+00
 462	bpp	0355_uczelnia_drukuj_oswiadczenia_and_more	2000-01-01 00:00:00+00
@@ -18213,7 +18422,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 642	easyaudit	0009_auto_20180314_2225	2000-01-01 00:00:00+00
 644	easyaudit	0011_auto_20181101_1339	2000-01-01 00:00:00+00
 645	easyaudit	0012_auto_20181018_0012	2000-01-01 00:00:00+00
-646	easyaudit	0013_auto_20190723_0126	2000-01-01 00:00:00+00
 648	easyaudit	0015_auto_20201019_1217	2000-01-01 00:00:00+00
 649	easyaudit	0016_alter_crudevent_event_type	2000-01-01 00:00:00+00
 650	easyaudit	0017_alter_requestevent_datetime	2000-01-01 00:00:00+00
@@ -18240,209 +18448,41 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 671	ewaluacja2021	0019_remove_null_from_string_fields	2000-01-01 00:00:00+00
 672	ewaluacja2021	0020_delete_ewaluacja2021_models	2000-01-01 00:00:00+00
 991	bpp	0448_rodzajjednostki	2000-01-01 00:00:00+00
-371	bpp	0278_autorzy_profil_orcid	2000-01-01 00:00:00+00
-487	bpp	0380_rekord_wydawca	2000-01-01 00:00:00+00
-592	deduplikator_zrodel	0001_initial	2000-01-01 00:00:00+00
-674	ewaluacja_liczba_n	0002_rename_dyscyplinanieraportowana_2022_2025_dyscyplinanieraportowana_and_more	2000-01-01 00:00:00+00
-552	bpp	0442_drop_plpython3u	2000-01-01 00:00:00+00
-675	ewaluacja_liczba_n	0003_add_liczba_n_to_dyscyplina_nieraportowana	2000-01-01 00:00:00+00
-676	ewaluacja_liczba_n	0004_add_ilosc_udzialow_za_calosc	2000-01-01 00:00:00+00
-765	import_polon	0001_initial	2000-01-01 00:00:00+00
-677	ewaluacja_liczba_n	0005_iloscudzialowdlaautorazarok_autor_dyscyplina	2000-01-01 00:00:00+00
-678	ewaluacja_liczba_n	0006_alter_iloscudzialowdlaautorazacalosc_unique_together_and_more	2000-01-01 00:00:00+00
-679	ewaluacja_liczba_n	0007_alter_iloscudzialowdlaautorazacalosc_komentarz	2000-01-01 00:00:00+00
-848	pbn_export_queue	0005_reclassify_old_validation_errors	2000-01-01 00:00:00+00
-1216	ewaluacja_metryki	0015_statusgenerowania_reset_sekwencji	2000-01-01 00:00:00+00
-681	ewaluacja_liczba_n	0009_alter_dyscyplinanieraportowana_uczelnia_and_more	2000-01-01 00:00:00+00
-685	ewaluacja_metryki	0004_metrykaautora_rodzaj_autora	2000-01-01 00:00:00+00
-686	ewaluacja_metryki	0005_alter_metrykaautora_rodzaj_autora_and_more	2000-01-01 00:00:00+00
-687	ewaluacja_metryki	0006_alter_metrykaautora_autor_and_more	2000-01-01 00:00:00+00
-688	ewaluacja_optymalizacja	0001_initial	2000-01-01 00:00:00+00
-690	ewaluacja_optymalizacja	0003_unpinningopportunity_punkty_roznica_b_and_more	2000-01-01 00:00:00+00
-691	ewaluacja_optymalizacja	0004_unpinningopportunity_punkty_roznica_a_and_more	2000-01-01 00:00:00+00
-692	ewaluacja_optymalizacja	0005_add_real_unpinning_values	2000-01-01 00:00:00+00
-693	ewaluacja_optymalizacja	0006_add_status_optymalizacji_z_odpinaniem	2000-01-01 00:00:00+00
-694	ewaluacja_optymalizacja	0007_add_status_optymalizacji_bulk	2000-01-01 00:00:00+00
-1183	bpp	0510_slowniki_protect	2000-01-01 00:00:00+00
-695	ewaluacja_optymalizacja	0008_add_status_unpinning_analizy	2000-01-01 00:00:00+00
-696	ewaluacja_optymalizacja	0009_add_plik_zip_wszystkie_xls	2000-01-01 00:00:00+00
-697	ewaluacja_optymalizacja	0010_add_is_optimal_to_optimizationrun	2000-01-01 00:00:00+00
-698	ewaluacja_optymalizacja	0011_move_files_to_protected	2000-01-01 00:00:00+00
-699	ewaluacja_optymalizacja	0012_add_discipline_swap_models	2000-01-01 00:00:00+00
 700	ewaluacja_optymalizacja	0013_add_status_przegladarka_recalc	2000-01-01 00:00:00+00
 701	ewaluacja_optymalizacja	0014_add_optimality_gap_to_optimization_run	2000-01-01 00:00:00+00
 702	ewaluacja_optymalizacja	0015_remove_disciplineswapopportunity_ewaluacja_o_uczelni_ed0a90_idx_and_more	2000-01-01 00:00:00+00
 703	ewaluacja_optymalizuj_publikacje	0001_initial	2000-01-01 00:00:00+00
-707	favicon	0004_faviconimg_favicon_size_rel_unique	2000-01-01 00:00:00+00
-710	flexible_reports	0002_auto_20170823_2225	2000-01-01 00:00:00+00
-711	flexible_reports	0003_table_attrs	2000-01-01 00:00:00+00
-712	flexible_reports	0004_auto_20170823_2342	2000-01-01 00:00:00+00
-714	flexible_reports	0006_default_ordering	2000-01-01 00:00:00+00
-715	flexible_reports	0007_sort_desc	2000-01-01 00:00:00+00
-1215	pbn_api	0081_uzupelnij_tlumacza_dyscyplin_fd608	2000-01-01 00:00:00+00
-829	miniblog	0003_alter_article_article_body	2000-01-01 00:00:00+00
-1146	bpp	0446_merge_20260619_2128	2000-01-01 00:00:00+00
-512	bpp	0405_add_rok_to_oplaty_log	2000-01-01 00:00:00+00
-706	favicon	0003_site_manager	2000-01-01 00:00:00+00
-1135	bpp	0487_api_v1_przelaczniki	2000-01-01 00:00:00+00
-554	constance	0001_initial	2000-01-01 00:00:00+00
-808	integrator2	0001_initial	2000-01-01 00:00:00+00
-716	flexible_reports	0008_auto_20171025_0553	2000-01-01 00:00:00+00
-717	flexible_reports	0009_auto_20171025_0558	2000-01-01 00:00:00+00
-718	flexible_reports	0010_auto_20171026_0340	2000-01-01 00:00:00+00
-805	importer_publikacji	0007_merge_20260421_1248	2000-01-01 00:00:00+00
-719	flexible_reports	0011_alter_reportelement_options_alter_column_attrs_and_more	2000-01-01 00:00:00+00
-720	flexible_reports	0012_add_query_language	2000-01-01 00:00:00+00
-721	flexible_reports	0013_add_sample_context	2000-01-01 00:00:00+00
-722	flexible_reports	0014_alter_datasource_sample_context	2000-01-01 00:00:00+00
-724	formdefaults	0002_django32	2000-01-01 00:00:00+00
-725	formdefaults	0003_formrepresentation_pre_registered	2000-01-01 00:00:00+00
-726	formdefaults	0004_unique_field_user	2000-01-01 00:00:00+00
-727	formdefaults	0005_unique_field_system	2000-01-01 00:00:00+00
-728	formdefaults	0006_formfielddefaultvalue_is_auto_snapshot	2000-01-01 00:00:00+00
-266	bpp	0179_auto_20190910_1416	2000-01-01 00:00:00+00
-729	formdefaults	0007_backfill_is_auto_snapshot	2000-01-01 00:00:00+00
-730	import_dyscyplin	0001_initial	2000-01-01 00:00:00+00
-731	import_dyscyplin	0002_import_dyscyplin_web_page_uid	2000-01-01 00:00:00+00
-732	import_dyscyplin	0003_auto_20180409_1129	2000-01-01 00:00:00+00
-733	import_dyscyplin	0004_auto_20180409_1240	2000-01-01 00:00:00+00
-734	import_dyscyplin	0005_auto_20180414_1801	2000-01-01 00:00:00+00
-735	import_dyscyplin	0006_auto_20180414_1841	2000-01-01 00:00:00+00
-736	import_dyscyplin	0007_auto_20180414_1917	2000-01-01 00:00:00+00
-737	import_dyscyplin	0008_auto_20180415_0813	2000-01-01 00:00:00+00
-738	import_dyscyplin	0009_auto_20180415_0847	2000-01-01 00:00:00+00
-739	import_dyscyplin	0010_auto_20180415_1107	2000-01-01 00:00:00+00
-740	import_dyscyplin	0011_auto_20180415_2223	2000-01-01 00:00:00+00
-741	import_dyscyplin	0012_import_dyscyplin_row_dyscyplina_ostateczna	2000-01-01 00:00:00+00
-742	import_dyscyplin	0013_auto_20190324_1826	2000-01-01 00:00:00+00
-743	import_dyscyplin	0014_auto_20190324_1906	2000-01-01 00:00:00+00
-299	bpp	0211_oznaczenie_wydania	2000-01-01 00:00:00+00
-745	import_dyscyplin	0016_auto_20190327_0129	2000-01-01 00:00:00+00
-746	import_dyscyplin	0017_auto_20190327_2246	2000-01-01 00:00:00+00
-747	import_dyscyplin	0018_auto_20200329_1719	2000-01-01 00:00:00+00
-748	import_dyscyplin	0019_drop_pesel_md5	2000-01-01 00:00:00+00
-749	import_dyscyplin	0020_django32	2000-01-01 00:00:00+00
-750	import_dyscyplin	0021_import_pustych_do_skasowania	2000-01-01 00:00:00+00
-751	import_dyscyplin	0022_move_files_to_protected	2000-01-01 00:00:00+00
-752	import_dyscyplin	0023_remove_null_from_string_fields	2000-01-01 00:00:00+00
-754	import_list_if	0002_auto_20210308_1246	2000-01-01 00:00:00+00
-755	import_list_if	0003_django32	2000-01-01 00:00:00+00
-756	import_list_if	0004_alter_importlistif_plik_xls	2000-01-01 00:00:00+00
-757	import_list_ministerialnych	0001_initial	2000-01-01 00:00:00+00
-758	import_list_ministerialnych	0002_alter_wierszimportudyscyplinzrodel_nr_wiersza	2000-01-01 00:00:00+00
-759	import_list_ministerialnych	0003_rename_wierszimportudyscyplinzrodel_wierszimportulistyministerialnej	2000-01-01 00:00:00+00
-760	import_list_ministerialnych	0004_importlistministerialnych_ignoruj_zrodla_bez_odpowiednika	2000-01-01 00:00:00+00
-970	bpp	0417_ensure_uczelnia_site_not_null	2000-01-01 00:00:00+00
-761	import_list_ministerialnych	0005_add_duplicate_tracking_fields	2000-01-01 00:00:00+00
-762	import_list_ministerialnych	0006_importlistministerialnych_nie_porownuj_po_tytulach	2000-01-01 00:00:00+00
-763	import_list_ministerialnych	0007_move_files_to_protected	2000-01-01 00:00:00+00
-764	import_list_ministerialnych	0008_remove_null_from_string_fields	2000-01-01 00:00:00+00
-766	import_polon	0002_remove_wierszimportuplikupolon_orig_and_more	2000-01-01 00:00:00+00
-767	import_polon	0003_wierszimportuplikupolon_dyscyplina_naukowa_and_more	2000-01-01 00:00:00+00
-768	import_polon	0004_importplikupolon_rok	2000-01-01 00:00:00+00
-769	import_polon	0005_alter_wierszimportuplikupolon_options_and_more	2000-01-01 00:00:00+00
-1214	bpp	0524_bppuser_jednostki_metryk	2000-01-01 00:00:00+00
-1203	pbn_integrator	0001_initial	2000-01-01 00:00:00+00
-102	bpp	0025_auto_20150830_1740	2000-01-01 00:00:00+00
 25	axes	0006_remove_accesslog_trusted	2000-01-01 00:00:00+00
 684	ewaluacja_metryki	0003_add_liczba_do_przetworzenia	2000-01-01 00:00:00+00
 770	import_polon	0006_importplikupolon_zapisz_zmiany_do_bazy	2000-01-01 00:00:00+00
-771	import_polon	0007_importplikupolon_ukryj_niezmatchowanych_autorow	2000-01-01 00:00:00+00
-772	import_polon	0008_importplikuabsencji	2000-01-01 00:00:00+00
-774	import_polon	0010_alter_wierszimportuplikuabsencji_options_and_more	2000-01-01 00:00:00+00
-775	import_polon	0011_alter_wierszimportuplikuabsencji_ile_dni_and_more	2000-01-01 00:00:00+00
-776	import_polon	0012_importpolonoverride	2000-01-01 00:00:00+00
-777	import_polon	0013_alter_importpolonoverride_options_and_more	2000-01-01 00:00:00+00
-778	import_polon	0014_add_ignoruj_miejsce_pracy	2000-01-01 00:00:00+00
-780	import_pracownikow	0001_initial	2000-01-01 00:00:00+00
-781	import_pracownikow	0002_importpracownikowrow	2000-01-01 00:00:00+00
-782	import_pracownikow	0003_auto_20210228_1916	2000-01-01 00:00:00+00
-783	import_pracownikow	0004_auto_20210307_1110	2000-01-01 00:00:00+00
-784	import_pracownikow	0005_auto_20210307_1204	2000-01-01 00:00:00+00
-785	import_pracownikow	0006_importpracownikowrow_tytul	2000-01-01 00:00:00+00
-787	import_pracownikow	0008_nullbooleanfield	2000-01-01 00:00:00+00
-788	import_pracownikow	0009_move_files_to_protected	2000-01-01 00:00:00+00
-789	pbn_api	0067_fix_osobazinstytucji_title_not_null	2000-01-01 00:00:00+00
-790	pbn_api	0068_add_cache_models	2000-01-01 00:00:00+00
-792	importer_autorow_pbn	0002_add_cache_models	2000-01-01 00:00:00+00
-793	importer_publikacji	0001_initial	2000-01-01 00:00:00+00
-794	importer_publikacji	0002_remove_skip_match_status	2000-01-01 00:00:00+00
-795	importer_publikacji	0003_importedauthor_dyscyplina_source	2000-01-01 00:00:00+00
-796	importer_publikacji	0004_rename_user_to_created_by_add_modified_by	2000-01-01 00:00:00+00
-797	importer_publikacji	0005_importsession_wydawnictwo_nadrzedne	2000-01-01 00:00:00+00
-798	importer_publikacji	0005_alter_importsession_created_by	2000-01-01 00:00:00+00
-1213	first_run_wizard	0002_stamp_existing_superuser	2000-01-01 00:00:00+00
-617	django_celery_results	0008_chordcounter	2000-01-01 00:00:00+00
-799	importer_publikacji	0006_merge_20260421_1100	2000-01-01 00:00:00+00
-801	importer_publikacji	0008_identifier_textfield	2000-01-01 00:00:00+00
-1133	bpp	0485_projekt_finansowanie	2000-01-01 00:00:00+00
-1134	bpp	0486_seed_instytucje_finansujace	2000-01-01 00:00:00+00
-1089	import_pracownikow	0027_profil_uczelnia	2000-01-01 00:00:00+00
-520	bpp	0411_nowy_formularz_zgloszenia	2000-01-01 00:00:00+00
-802	importer_publikacji	0009_importedauthor_candidate	2000-01-01 00:00:00+00
-803	importer_publikacji	0010_importedauthor_zapisany_jako	2000-01-01 00:00:00+00
-804	importer_publikacji	0006_merge_20260420_2212	2000-01-01 00:00:00+00
-806	importer_publikacji	0011_merge_20260601_0632	2000-01-01 00:00:00+00
-807	importer_publikacji	0012_alter_importedauthor_session	2000-01-01 00:00:00+00
-812	integrator2	0005_nullbooleanfield	2000-01-01 00:00:00+00
 813	integrator2	0006_move_files_to_protected	2000-01-01 00:00:00+00
 815	komparator_pbn	0002_pbndownloadtask_current_step_and_more	2000-01-01 00:00:00+00
 816	komparator_pbn	0003_delete_pbndownloadtask	2000-01-01 00:00:00+00
 817	pbn_api	0069_sentdata_api_url	2000-01-01 00:00:00+00
 818	pbn_api	0070_drop_unused_indexes	2000-01-01 00:00:00+00
 819	pbn_api	0071_alter_institution_addresspostalcode_and_more	2000-01-01 00:00:00+00
-820	pbn_api	0072_pbn_search_gin_indexes	2000-01-01 00:00:00+00
-821	komparator_pbn_udzialy	0001_initial	2000-01-01 00:00:00+00
-822	komparator_pbn_udzialy	0002_add_brakautora_model	2000-01-01 00:00:00+00
-919	rozbieznosci_dyscyplin	0018_recreate	2000-01-01 00:00:00+00
-823	komparator_pbn_udzialy	0003_remove_brakautorawpublikacji_komparator__autor_i_e007d7_idx_and_more	2000-01-01 00:00:00+00
-825	messages_extends	0001_initial	2000-01-01 00:00:00+00
-638	easyaudit	0005_auto_20170713_1155	2000-01-01 00:00:00+00
-826	siteblog	0001_initial	2000-01-01 00:00:00+00
-827	miniblog	0001_initial	2000-01-01 00:00:00+00
-828	miniblog	0002_auto_20180101_2017	2000-01-01 00:00:00+00
-830	miniblog	0004_migrate_to_siteblog_and_delete	2000-01-01 00:00:00+00
-832	oswiadczenia	0001_add_export_task_model	2000-01-01 00:00:00+00
-834	oswiadczenia	0003_fix_export_format_max_length	2000-01-01 00:00:00+00
-835	oswiadczenia	0004_add_przypieta_filter	2000-01-01 00:00:00+00
-1122	bpp	0480_cerif_mapowania_slownikow	2000-01-01 00:00:00+00
-1123	bpp	0481_uczelnia_eksport_cerif_osoby	2000-01-01 00:00:00+00
-1124	bpp	0482_alter_jednostka_ror_id_alter_uczelnia_ror_id	2000-01-01 00:00:00+00
-1125	bpp	0483_cerif_znak_towarowy	2000-01-01 00:00:00+00
-1126	bpp	0484_cerif_walidacja_ror	2000-01-01 00:00:00+00
-1127	oauth2_provider	0015_refreshtoken_token_checksum	2000-01-01 00:00:00+00
-1128	oauth2_provider	0016_alter_devicegrant_scope	2000-01-01 00:00:00+00
-1129	oauth2_provider	0017_application_dcr_created	2000-01-01 00:00:00+00
-1131	oauth2_provider	0019_application_registration_source	2000-01-01 00:00:00+00
-1132	oauth2_provider	0020_cimd_application_fields	2000-01-01 00:00:00+00
-836	oswiadczenia	0005_migrate_template_to_dbtemplate	2000-01-01 00:00:00+00
-837	password_policies	0001_initial	2000-01-01 00:00:00+00
-1208	deduplikator_autorow	0013_okres_skanu	2000-01-01 00:00:00+00
-1209	ewaluacja_metryki	0014_status_generowania_per_okres	2000-01-01 00:00:00+00
-1210	oswiadczenia	0006_oswiadczenie_lata_z_okresu	2000-01-01 00:00:00+00
-1211	oswiadczenia	0007_szablon_oswiadczenia_2026_2030	2000-01-01 00:00:00+00
-1212	snapshot_odpiec	0003_snapshot_okres_ewaluacji	2000-01-01 00:00:00+00
-1190	bpp	0515_drop_kronika_views	2000-01-01 00:00:00+00
-361	bpp	0268_auto_20210519_0238	2000-01-01 00:00:00+00
-85	bpp	0008_auto_20141126_1802	2000-01-01 00:00:00+00
-257	bpp	0172_auto_20190806_2052	2000-01-01 00:00:00+00
-453	bpp	0346_rename_multiseek_searchform_data	2000-01-01 00:00:00+00
-753	import_list_if	0001_initial	2000-01-01 00:00:00+00
-704	favicon	0001_initial	2000-01-01 00:00:00+00
-838	password_policies	0002_passwordprofile	2000-01-01 00:00:00+00
-839	password_policies	0003_update_passwordprofile	2000-01-01 00:00:00+00
-840	pbn_downloader_app	0001_initial	2000-01-01 00:00:00+00
-841	pbn_downloader_app	0002_pbninstitutionpeopletask	2000-01-01 00:00:00+00
-709	flexible_reports	0001_initial	2000-01-01 00:00:00+00
-160	bpp	0079_wydzial_skrot_nazwy	2000-01-01 00:00:00+00
-164	bpp	0083_afiliuje_zatrudniony	2000-01-01 00:00:00+00
-1176	ewaluacja_liczba_n	0012_okres_ewaluacji_wymagany	2000-01-01 00:00:00+00
 1177	ewaluacja_metryki	0012_metrykaautora_okres	2000-01-01 00:00:00+00
 875	przemapuj_zrodla_pbn	0001_initial	2000-01-01 00:00:00+00
 1235	bpp	0536_rekord_mat_wydawca_id_idx	2000-01-01 00:00:00+00
 1236	bpp	0537_biogram_tylko_html	2000-01-01 00:00:00+00
 1237	bpp_setup_wizard	0002_postep_opisow	2000-01-01 00:00:00+00
 1238	bpp	0538_oryginal_zdjecia_autora	2000-01-01 00:00:00+00
+1239	bpp	0539_punktacja_zrodla_citescore	2000-01-01 00:00:00+00
+1240	import_punktacji_zrodel	0003_import_citescore_scopus	2000-01-01 00:00:00+00
+1241	importer_publikacji	0023_multipleworksimportentry_sprawdzenie	2000-01-01 00:00:00+00
+1242	bpp	0540_jezyk_kody_crossref_fd513	2000-01-01 00:00:00+00
+1243	bpp	0541_uczelnia_pokazuj_ukryty_jezyk_fd513	2000-01-01 00:00:00+00
+1244	bpp	0542_uczelnia_import_scopus_wlaczony	2000-01-01 00:00:00+00
+1245	importer_publikacji	0024_importedauthor_dyscyplina_z_profilu_pbn	2000-01-01 00:00:00+00
+1246	importer_publikacji	0025_importedauthor_pochodzenie	2000-01-01 00:00:00+00
+1247	bpp	0543_uczelnia_dopisuj_dyscypliny_osobno	2000-01-01 00:00:00+00
+1248	admin_dashboard	0002_fd527_menu_typy_mnisw	2000-01-01 00:00:00+00
+1249	bpp	0544_fd527_etykiety_mnisw	2000-01-01 00:00:00+00
+1250	flexible_reports	0015_table_base_model_optional	2000-01-01 00:00:00+00
+1251	flexible_reports	0016_table_base_model_reverse	2000-01-01 00:00:00+00
+1252	importer_publikacji	0026_fd527_etykiety_mnisw	2000-01-01 00:00:00+00
+1253	nowe_raporty	0004_fd527_etykiety_kbn_na_mnisw	2000-01-01 00:00:00+00
+1254	zglos_publikacje	0032_fd527_etykiety_mnisw	2000-01-01 00:00:00+00
 \.
 
 
@@ -19092,7 +19132,7 @@ COPY public.import_pracownikow_profilmapowania (id, nazwa, mapowanie, ostatnio_u
 -- Data for Name: import_punktacji_zrodel_importpunktacjizrodel; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-COPY public.import_punktacji_zrodel_importpunktacjizrodel (id, created_on, started_on, finished_on, finished_successfully, traceback, rok, plik, zapisz_zmiany_do_bazy, importuj_impact_factor, importuj_kwartyl_wos, ignoruj_zrodla_bez_odpowiednika, nie_porownuj_po_tytulach, owner_id, cancel_requested, cancelled, current_stage, language, log, log_seq, percent, result_context, stage_states, status_text) FROM stdin;
+COPY public.import_punktacji_zrodel_importpunktacjizrodel (id, created_on, started_on, finished_on, finished_successfully, traceback, rok, plik, zapisz_zmiany_do_bazy, importuj_impact_factor, importuj_kwartyl_wos, ignoruj_zrodla_bez_odpowiednika, nie_porownuj_po_tytulach, owner_id, cancel_requested, cancelled, current_stage, language, log, log_seq, percent, result_context, stage_states, status_text, importuj_citescore, importuj_snip, nadpisz_istniejace, rodzaj_pliku, wybory) FROM stdin;
 \.
 
 
@@ -19100,7 +19140,7 @@ COPY public.import_punktacji_zrodel_importpunktacjizrodel (id, created_on, start
 -- Data for Name: import_punktacji_zrodel_wierszimportupunktacjizrodel; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-COPY public.import_punktacji_zrodel_wierszimportupunktacjizrodel (id, dane_z_xls, nr_wiersza, rezultat, wymaga_zmian, is_duplicate, duplicate_of_row, duplicate_reason, parent_id, zrodlo_id) FROM stdin;
+COPY public.import_punktacji_zrodel_wierszimportupunktacjizrodel (id, dane_z_xls, nr_wiersza, rezultat, wymaga_zmian, is_duplicate, duplicate_of_row, duplicate_reason, parent_id, zrodlo_id, do_rozstrzygniecia, kandydaci) FROM stdin;
 \.
 
 
@@ -19132,7 +19172,7 @@ COPY public.importer_autorow_pbn_matchcacherebuildoperation (id, created_on, las
 -- Data for Name: importer_publikacji_importedauthor; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-COPY public.importer_publikacji_importedauthor (id, "order", family_name, given_name, orcid, match_status, matched_autor_id, matched_dyscyplina_id, matched_jednostka_id, session_id, dyscyplina_source, zapisany_jako, typ_ogolny, pbn_uid, pbn_uwagi) FROM stdin;
+COPY public.importer_publikacji_importedauthor (id, "order", family_name, given_name, orcid, match_status, matched_autor_id, matched_dyscyplina_id, matched_jednostka_id, session_id, dyscyplina_source, zapisany_jako, typ_ogolny, pbn_uid, pbn_uwagi, pochodzenie) FROM stdin;
 \.
 
 
@@ -19164,7 +19204,7 @@ COPY public.importer_publikacji_multipleworksimport (id, provider_name, raw_inpu
 -- Data for Name: importer_publikacji_multipleworksimportentry; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-COPY public.importer_publikacji_multipleworksimportentry (id, "order", raw_bibtex, title, parse_error, skipped, parent_id, session_id) FROM stdin;
+COPY public.importer_publikacji_multipleworksimportentry (id, "order", raw_bibtex, title, parse_error, skipped, parent_id, session_id, sprawdzenie) FROM stdin;
 \.
 
 
@@ -19776,7 +19816,7 @@ SELECT pg_catalog.setval('public.auth_group_id_seq', 10, true);
 -- Name: auth_group_permissions_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.auth_group_permissions_id_seq', 448, true);
+SELECT pg_catalog.setval('public.auth_group_permissions_id_seq', 456, true);
 
 
 --
@@ -20588,7 +20628,7 @@ SELECT pg_catalog.setval('public.django_countdown_sitecountdown_id_seq', 1, fals
 -- Name: django_migrations_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.django_migrations_id_seq', 1238, true);
+SELECT pg_catalog.setval('public.django_migrations_id_seq', 1254, true);
 
 
 --

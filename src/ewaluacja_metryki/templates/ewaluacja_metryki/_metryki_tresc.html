@@ -8,14 +8,14 @@
     <div class="meta">
         <span>okres ewaluacji {{ raport.okres }}</span>
         <span>{{ raport.liczba_autorow }} os. z metrykami</span>
-        {% if raport.wydzial %}<span>{{ raport.jednostki|length }} jedn.</span>{% endif %}
+        {% if raport.z_podjednostkami %}<span>{{ raport.jednostki|length }} jedn.</span>{% endif %}
         {% if raport.wiele_dyscyplin %}<span>{{ raport.grupy|length }} dyscypliny</span>{% endif %}
         <span>stan na {{ wygenerowano|date:"j E Y" }}</span>
     </div>
     <div class="linia"></div>
 </div>
 
-{% if raport.wiele_dyscyplin or raport.wydzial %}
+{% if raport.wiele_dyscyplin or raport.z_podjednostkami %}
     <div class="kpi">
         <div>
             {% pierscien_jednostki raport.wypelnienie raport.wypelnienie|floatformat:"0"|add:"%" raport.status_wypelnienia %}
@@ -54,11 +54,11 @@
     </table>
     {% endif %}
 
-    {% if raport.wydzial %}
-    <h3>Jednostki wydziału</h3>
+    {% if raport.z_podjednostkami %}
+    <h3>{{ raport.slowa.jednostki_skladowe }}</h3>
     <p class="objasnienie">
         Sumy po wszystkich dyscyplinach, od największej liczby punktów. Potencjał liczony medianą
-        wydziału w danej dyscyplinie.{% if podglad %} Nazwa jednostki prowadzi do jej zestawienia.{% endif %}
+        {{ raport.slowa.dopelniacz }} w danej dyscyplinie.{% if podglad %} Nazwa jednostki prowadzi do jej zestawienia.{% endif %}
     </p>
     <table class="dane-tab">
         <thead><tr>
@@ -130,7 +130,7 @@
         </div>
     {% endif %}
 
-    {% if not raport.wydzial or grupa.mala %}
+    {% if not raport.z_podjednostkami or grupa.mala %}
     {# W zestawieniu wydziału karty osób tylko dla małych dyscyplin — przy setkach osób to dziesiątki stron; #}
     {# każdą osobę i tak pokazuje lista efektywności. #}
     <h3>Sloty i punkty — każda osoba</h3>
@@ -141,7 +141,7 @@
     <div class="karty">
         {% for w in grupa.wiersze %}
             <div class="karta">
-                <div class="nazwisko">{{ w.autor.nazwisko }} {{ w.autor.imiona }}</div>
+                <div class="nazwisko">{{ w.autor.nazwisko }} {{ w.autor.imiona }}{% if w.funkcja %}<span class="funkcja-osoby">{{ w.funkcja.nazwa }}</span>{% endif %}</div>
                 <table><tr>
                     <td class="pod">{{ w|pierscien_wypelnienia }}sloty</td>
                     <td class="pod">{{ w|pierscien_punktow }}punkty</td>
@@ -189,7 +189,7 @@
         {% for w in grupa.wiersze_wg_sredniej %}
             <tr>
                 <td class="l slabe">{{ forloop.counter }}</td>
-                <td class="osoba">{{ w.autor.nazwisko }} {{ w.autor.imiona }}{% if w.metryka.rodzaj_autora %} <span class="rodzaj">{{ w.metryka.rodzaj_autora }}</span>{% endif %}{% if raport.wydzial %}<span class="jednostka-osoby">{{ w.metryka.jednostka.nazwa }}</span>{% endif %}</td>
+                <td class="osoba">{{ w.autor.nazwisko }} {{ w.autor.imiona }}{% if w.metryka.rodzaj_autora %} <span class="rodzaj">{{ w.metryka.rodzaj_autora }}</span>{% endif %}{% if w.funkcja %}<span class="funkcja-osoby">{{ w.funkcja.nazwa }}</span>{% endif %}{% if raport.z_podjednostkami %}<span class="jednostka-osoby">{{ w.metryka.jednostka.nazwa }}</span>{% endif %}</td>
                 <td class="l">{{ w.metryka.prace_nazbierane|length }}</td>
                 <td class="l">{{ w.metryka.slot_nazbierany|floatformat:2 }} / {{ w.metryka.slot_maksymalny|floatformat:2 }}</td>
                 <td class="l"><span class="status status-{{ w.status_wypelnienia }}">{{ w.wypelnienie|floatformat:0 }}%</span></td>
@@ -236,7 +236,7 @@
                 <tbody>
                 {% for w in grupa.wiersze_wg_potencjalu %}
                     <tr>
-                        <td class="osoba">{{ w.autor.nazwisko }} {{ w.autor.imiona }}{% if raport.wydzial %}<span class="jednostka-osoby">{{ w.metryka.jednostka.nazwa }}</span>{% endif %}</td>
+                        <td class="osoba">{{ w.autor.nazwisko }} {{ w.autor.imiona }}{% if w.funkcja %}<span class="funkcja-osoby">{{ w.funkcja.nazwa }}</span>{% endif %}{% if raport.z_podjednostkami %}<span class="jednostka-osoby">{{ w.metryka.jednostka.nazwa }}</span>{% endif %}</td>
                         <td class="l">{{ w.brakujace_sloty|floatformat:2 }}</td>
                         <td class="l"><strong>+{{ w.potencjal_punktow|floatformat:0 }}</strong></td>
                         <td>{{ w.opis_kwadrantu }}</td>
@@ -252,7 +252,7 @@
         <div class="zalecenie">
             <span class="tytul">{{ opis }}</span> · {{ osoby|length }} os.<br>
             {{ zalecenie }}
-            <div class="osoby">{% for w in osoby %}{{ w.autor.nazwisko }} {{ w.autor.imiona }}{% if not forloop.last %}, {% endif %}{% endfor %}</div>
+            <div class="osoby">{% for w in osoby %}{{ w.autor.nazwisko }} {{ w.autor.imiona }}{% if w.funkcja %} ({{ w.funkcja.nazwa }}){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</div>
         </div>
     {% endfor %}
 </section>

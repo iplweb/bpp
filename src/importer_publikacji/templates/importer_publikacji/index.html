@@ -48,6 +48,30 @@
     #importer-wizard > .callout {
         animation: wizardFadeIn 0.3s ease-out;
     }
+    /* Kółko na czas żądania, które zmienia krok kreatora. */
+    @keyframes wizardSpin { to { transform: rotate(360deg); } }
+    #importer-wizard.wizard-laduje {
+        opacity: .45;
+        pointer-events: none;
+    }
+    #wizard-kolko { display: none; }
+    #wizard-kolko.widoczne {
+        display: block;
+        position: fixed;
+        top: 45%;
+        left: 50%;
+        z-index: 1000;
+        width: 3rem;
+        height: 3rem;
+        margin: -1.5rem 0 0 -1.5rem;
+        border: 5px solid var(--bpp-ramka, #ccc);
+        border-top-color: #1779ba;
+        border-radius: 50%;
+        animation: wizardSpin .8s linear infinite;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        #wizard-kolko.widoczne { animation-duration: 3s; }
+    }
     </style>
     {# Kasuje nieświeże snapshoty HTMX-a dla stron importera z localStorage. #}
     {# Musi pójść PRZED htmx.min.js: `restoreHistory()` czyta cache mimo #}
@@ -73,6 +97,32 @@
         box.appendChild(strong);
         wizard.appendChild(box);
     }
+    // Kółko, gdy krok ładuje się dłużej niż 200 ms (krótsze by migało).
+    (function() {
+        var trwa = new Set();
+        var zegar = null;
+        function pokaz(widoczne) {
+            var wizard = document.getElementById('importer-wizard');
+            var kolko = document.getElementById('wizard-kolko');
+            if (!wizard || !kolko) return;
+            wizard.classList.toggle('wizard-laduje', widoczne);
+            kolko.classList.toggle('widoczne', widoczne);
+        }
+        document.addEventListener('htmx:beforeSend', function(e) {
+            if (e.detail.target.id !== 'importer-wizard') return;
+            var xhr = e.detail.xhr;
+            trwa.add(xhr);
+            clearTimeout(zegar);
+            zegar = setTimeout(function() { pokaz(true); }, 200);
+            // loadend przychodzi też po błędzie, przerwaniu i timeoucie.
+            xhr.addEventListener('loadend', function() {
+                trwa.delete(xhr);
+                if (trwa.size) return;
+                clearTimeout(zegar);
+                pokaz(false);
+            });
+        });
+    })();
     document.addEventListener('htmx:responseError',
         function(e) {
             showWizardError(
@@ -110,6 +160,7 @@
     {# Forward HTMX pyta serwer o pełną stronę (patrz _is_htmx_partial), #}
     {# zamiast przywracać nieświeży snapshot z zainicjowanym select2 #}
     {# (co dawało zduplikowany „drugi select"). #}
+    <div id="wizard-kolko" role="status" aria-label="Ładowanie"></div>
     <div id="importer-wizard" hx-history="false">
         {% include step_template %}
     </div>

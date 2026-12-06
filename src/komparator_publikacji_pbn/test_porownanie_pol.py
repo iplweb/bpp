@@ -10,9 +10,12 @@ seria, punkty) są porównywane jak dotąd — ich testy przypinają stan zastan
 """
 
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from model_bakery import baker
 
 from bpp.models import Jezyk
+from komparator_publikacji_pbn import core
 from komparator_publikacji_pbn.views import (
     COMPARISON_FIELDS,
     PublicationComparisonView,
@@ -167,13 +170,13 @@ def test_tytul(para_ciagle, bpp, pbn, rozni_sie):
     assert ("Tytuł" in _roznice(ustaw(title=pbn), "ciagle")) is rozni_sie
 
 
-def test_dlugie_wartosci_sa_skracane(para_ciagle):
+def test_dlugie_wartosci_nie_sa_skracane(para_ciagle):
     """BYŁO: tytuł skracany do 100 znaków (różnica dalej była niewidoczna).
-    JEST: wartości do 300 znaków w całości, dłuższe skrócone."""
+    JEST: wartości w całości (także streszczenia)."""
     rekord, ustaw = para_ciagle
     rekord.tytul_oryginalny = "A" * 150
     roznice = _roznice(ustaw(title="B" * 400), "ciagle")
-    assert roznice["Tytuł"] == ("A" * 150, "B" * 300 + "...")
+    assert roznice["Tytuł"] == ("A" * 150, "B" * 400)
 
 
 @pytest.mark.parametrize(
@@ -526,11 +529,19 @@ def test_porownanie_wielu_prac_bez_zapytan_na_prace(
     assert len(prace) == 5
     komparator = PublicationComparisonView()
 
-    with django_assert_num_queries(8):
-        for praca in prace:
+    def porownaj_prace(lista):
+        for praca in lista:
             # Pole po polu — tak woła porównanie przeliczanie w tle.
             for pole in WSZYSTKIE_POLA:
                 komparator._compare_publication(praca, "ciagle", [pole])
+
+    # Pierwsza praca: wyszukanie języków (raz na kod — ile zapytań, zależy
+    # od reguł dopasowania języka). Kolejne prace: zero zapytań.
+    with CaptureQueriesContext(connection) as pierwsza:
+        porownaj_prace(prace[:1])
+    assert all("bpp_jezyk" in q["sql"] for q in pierwsza.captured_queries)
+    with django_assert_num_queries(0):
+        porownaj_prace(prace[1:])
 
 
 def _prace_z_roznicami(wzor, ile):
@@ -578,6 +589,7 @@ def test_widok_nie_robi_zapytan_na_prace(admin_client, wydawnictwo_ciagle):
 
     def zapytania(ile):
         _prace_z_roznicami(wydawnictwo_ciagle, ile)
+        core.przelicz()
         admin_client.get(url, parametry)  # rozgrzanie pamięci podręcznych
         with CaptureQueriesContext(connection) as ctx:
             res = admin_client.get(url, parametry)

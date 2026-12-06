@@ -24,6 +24,8 @@ def test_przemapuj_zrodlo_enqueue_sets_uczelnia_from_request(
     client, uczelnia1, site1, settings, denorms
 ):
     settings.ALLOWED_HOSTS = ["*"]
+    uczelnia1.pbn_integracja = uczelnia1.pbn_aktualizuj_na_biezaco = True
+    uczelnia1.save()
 
     user = baker.make("bpp.BppUser")
     user.groups.add(Group.objects.get_or_create(name=GR_WPROWADZANIE_DANYCH)[0])

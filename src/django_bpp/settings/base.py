@@ -17,6 +17,7 @@ from bpp.auth.microsoft_conf import normalize_microsoft_tenant_id
 from bpp.util import slugify_function
 from django_bpp.channels_prefix import get_channels_prefix
 from django_bpp.motywy_z_konfiguracji import wczytaj_motywy
+from django_bpp.poczta_env import poczta_uczelni_z_env
 from django_bpp.rollbar_filters import zbuduj_exception_level_filters
 from django_bpp.version import VERSION
 
@@ -398,6 +399,9 @@ MIDDLEWARE = [
     "django_bpp.csp.ContentSecurityPolicyMiddleware",
     "bpp.middleware.MaliciousRequestBlockingMiddleware",  # Block malicious requests (pagination, PHP, .git, etc.) early
     "django.contrib.sessions.middleware.SessionMiddleware",
+    # Zaraz po sesji (tam chowa stronę), na zewnątrz reszty: ma widzieć komplet
+    # odpowiedzi, też przekierowania na logowanie.
+    "django_bpp.pobieranie.PobieranieMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
@@ -1732,6 +1736,13 @@ vars().update(EMAIL_CONFIG)
 SERVER_EMAIL = env("SERVER_EMAIL")
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL")
 
+# Per uczelnia (FD#672): DEFAULT_FROM_EMAIL_<SKROT>, SERVER_EMAIL_<SKROT>,
+# EMAIL_URL_<SKROT> — patrz ``bpp.poczta`` i ``django_bpp.poczta_env``.
+POCZTA_UCZELNI = poczta_uczelni_z_env(os.environ)
+if EMAIL_BACKEND == "django.core.mail.backends.smtp.EmailBackend":  # noqa: F821
+    # Ten sam backend SMTP, ale umie wysłać przez serwer uczelni (FD#672).
+    EMAIL_BACKEND = "bpp.poczta.SMTPUczelniBackend"
+
 #
 # Koniec konfiguracji serwera pocztowego
 #
@@ -1889,7 +1900,14 @@ ENABLE_SITEMAPS = env("DJANGO_BPP_ENABLE_SITEMAPS", default=True, cast=bool)
 if ENABLE_SITEMAPS:
     STATICSITEMAPS_ROOT_SITEMAP = "django_bpp.sitemaps.django_bpp_sitemaps"
     STATICSITEMAPS_REFRESH_AFTER = 24 * 60
-    STATICSITEMAPS_ROOT_DIR = os.path.relpath(STATIC_ROOT, os.getcwd())
+    # Katalog (STATIC_ROOT) zna SitemapStorage, a ROOT_DIR musi być pusty:
+    # static_sitemaps dokleja go też do nazwy pliku, a Django (od 4.2.14)
+    # odrzuca w Storage.save() nazwy bezwzględne i zawierające "..".
+    STATICSITEMAPS_STORAGE = "django_bpp.storage.SitemapStorage"
+    STATICSITEMAPS_ROOT_DIR = ""
+    # Bez tego indeks linkuje pliki przez http:// (adresy w samych plikach
+    # są już https -- patrz BppSitemap.protocol).
+    STATICSITEMAPS_FORCE_PROTOCOL = "https"
 else:
     if "static_sitemaps" in INSTALLED_APPS:
         INSTALLED_APPS.remove("static_sitemaps")

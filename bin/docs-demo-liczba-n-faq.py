@@ -124,7 +124,9 @@ Autor.objects.filter(pk=ODESZLA).update(aktualna_jednostka=emeryci)
 # editor account
 u, _ = BppUser.objects.get_or_create(
     username="skrzetuski",
-    defaults=dict(email="skrzetuski@example.com", first_name="Jan"),
+    defaults=dict(
+        email="skrzetuski@example.com", first_name="Jan", last_name="Skrzetuski"
+    ),
 )
 u.is_staff = True
 u.set_password(u.username)  # demo DB only; password == login

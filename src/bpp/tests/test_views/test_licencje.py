@@ -180,3 +180,12 @@ def test_stopka_linkuje_licencje(client, spis_licencji):
     res = client.get(reverse("licencje"))
 
     assert f'href="{reverse("licencje")}">licencje</a>' in res.content.decode()
+
+
+@pytest.mark.django_db
+def test_licencje_znaki_towarowe(client, brak_spisu):
+    """Nota o znakach nie zależy od pliku ze spisem składników."""
+    tresc = client.get(reverse("licencje")).content.decode()
+
+    for nazwa in ("CiteScore", "Elsevier B.V.", "Clarivate", "Web of Science"):
+        assert nazwa in tresc

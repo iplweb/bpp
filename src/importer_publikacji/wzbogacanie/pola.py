@@ -506,6 +506,26 @@ def _wiersz_streszczenia(nr, tekst, kod, jezyk, obecne, znajdz_jezyk):
     return wiersz
 
 
+def _wiersz_www(rekord, p):
+    """Adres strony publikacji. PBN podaje publiczny adres (``publicUri``),
+    więc trafia do pola wolnego dostępu; CrossRef — adres u wydawcy, często
+    za opłatą — do pola płatnego. Adres w drugim polu też jest „na miejscu”.
+    Odnośników doi.org BPP nie przyjmuje w żadnym z pól (tworzy je sam)."""
+    if p.extra.get("pbn_uid"):
+        nazwa, alternatywa = "public_www", "www"
+    else:
+        nazwa, alternatywa = "www", "public_www"
+    return _wiersz_prosty(
+        rekord,
+        nazwa,
+        p.url,
+        normalizuj=reguly.adres,
+        alternatywa=alternatywa,
+        walidatory=(nie_zawiera_adresu_doi_org,),
+        brak_sprawdza_alternatywe=True,
+    )
+
+
 def _prosty(nazwa, wartosc, blizniacze=None, **opcje):
     """``blizniacze`` — wartość ze źródła dla pola ``alternatywa``."""
 
@@ -525,10 +545,13 @@ def _prosty(nazwa, wartosc, blizniacze=None, **opcje):
 #: ``(rekord, publikacja, znajdz_jezyk)`` zwracająca wiersz, listę wierszy
 #: albo ``None`` (pole nie dotyczy rekordu / puste po obu stronach).
 POLA = {
-    "tytul_oryginalny": _prosty("tytul_oryginalny", lambda p: p.title),
+    "tytul_oryginalny": _prosty(
+        "tytul_oryginalny", lambda p: p.title, normalizuj=reguly.tytul
+    ),
     "tytul": _prosty(
         "tytul",
         lambda p: p.extra.get("original_title"),
+        normalizuj=reguly.tytul,
         pomin_gdy_brak_w_zrodle=True,
     ),
     "rok": _prosty("rok", lambda p: p.year, normalizuj=reguly.rok, do_zapisu=int),
@@ -564,14 +587,7 @@ POLA = {
         normalizuj=reguly.numer,
         alternatywa="isbn",
     ),
-    "www": _prosty(
-        "www",
-        lambda p: p.url,
-        normalizuj=reguly.adres,
-        alternatywa="public_www",
-        walidatory=(nie_zawiera_adresu_doi_org,),
-        brak_sprawdza_alternatywe=True,
-    ),
+    "www": lambda rekord, p, _jezyk: _wiersz_www(rekord, p),
     "jezyk": lambda rekord, p, jezyk: _wiersz_slownikowy(
         rekord,
         "jezyk",

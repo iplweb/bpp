@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Edytuj swój profil{% endblock %}
 
@@ -10,40 +11,39 @@
 {% endblock %}
 
 {% block content %}
-{{ formularze.zdjecie.media }}
-{{ formularze.biogram.media }}
+{{ form.media }}
+{% include "bpp/_podglad_okno.html" %}
 <div class="row">
     <div class="columns">
         <h2><span class="fi-pencil"></span> Edytuj swój profil</h2>
         <p class="lead">
             Możesz zmienić swoje zdjęcie, biogram oraz linki do profili
-            w innych serwisach (każdą część zapisuje się osobno) pokazywane na
+            w innych serwisach pokazywane na
             <a href="{% url 'bpp:browse_autor' autor.pk %}">Twojej podstronie autora</a>.
         </p>
 
         <div class="profil-edycja__uklad">
         <div class="profil-edycja__formularze">
-        <form method="post" enctype="multipart/form-data" id="zdjecie" class="profil-edycja__sekcja"
-              action="{% url 'bpp:profil-edycja' %}#zdjecie" data-profil-sekcja>
+        {# Jeden formularz: każdy z przycisków „Zapisz zmiany” zapisuje wszystko. #}
+        <form method="post" enctype="multipart/form-data" id="profil-edycja-form"
+              class="profil-edycja__formularz">
             {% csrf_token %}
-            <input type="hidden" name="sekcja" value="zdjecie">
-            {% include "bpp/_profil_bledy.html" with form=formularze.zdjecie only %}
-            <fieldset class="fieldset">
+            <div data-bledy-podsumowanie tabindex="-1">{% include "bpp/_profil_bledy.html" %}</div>
+
+            <fieldset class="fieldset profil-edycja__sekcja" id="zdjecie">
                 <legend><span class="fi-photo"></span> Zdjęcie</legend>
-                {% with form=formularze.zdjecie %}
                 <label for="{{ form.zdjecie.id_for_label }}">
                     Nowe zdjęcie (zostanie przycięte do kwadratu, maks. 5 MB)
                 </label>
                 {{ form.zdjecie }}
-                {{ form.zdjecie.errors }}
-                {% endwith %}
+                <div data-bledy="zdjecie">{{ form.zdjecie.errors }}</div>
                 {% if zapisano == "zdjecie" %}
                     <div class="callout success" role="status">
                         <span class="fi-check"></span> Zapisano.
                     </div>
                 {% endif %}
-                <button type="submit" class="button primary">
-                    <span class="fi-save"></span> Zapisz zdjęcie
+                <button type="submit" class="button primary" name="zapisz" value="zdjecie">
+                    <span class="fi-save"></span> Zapisz zmiany
                 </button>
                 <button type="submit" class="button hollow" data-podglad-strony
                         formaction="{% url 'bpp:profil-podglad' %}"
@@ -51,27 +51,19 @@
                     <span class="fi-eye"></span> Podgląd strony
                 </button>
             </fieldset>
-        </form>
 
-        <form method="post" enctype="multipart/form-data" id="biogram" class="profil-edycja__sekcja"
-              action="{% url 'bpp:profil-edycja' %}#biogram" data-profil-sekcja>
-            {% csrf_token %}
-            <input type="hidden" name="sekcja" value="biogram">
-            {% include "bpp/_profil_bledy.html" with form=formularze.biogram only %}
-            <fieldset class="fieldset">
+            <fieldset class="fieldset profil-edycja__sekcja" id="biogram">
                 <legend><span class="fi-quote"></span> Biogram</legend>
-                {% with form=formularze.biogram %}
                 <label for="{{ form.biogram.id_for_label }}">Treść</label>
                 {{ form.biogram }}
-                {{ form.biogram.errors }}
-                {% endwith %}
+                <div data-bledy="biogram">{{ form.biogram.errors }}</div>
                 {% if zapisano == "biogram" %}
                     <div class="callout success" role="status">
                         <span class="fi-check"></span> Zapisano.
                     </div>
                 {% endif %}
-                <button type="submit" class="button primary">
-                    <span class="fi-save"></span> Zapisz biogram
+                <button type="submit" class="button primary" name="zapisz" value="biogram">
+                    <span class="fi-save"></span> Zapisz zmiany
                 </button>
                 <button type="submit" class="button hollow" data-podglad-strony
                         formaction="{% url 'bpp:profil-podglad' %}"
@@ -79,32 +71,28 @@
                     <span class="fi-eye"></span> Podgląd strony
                 </button>
             </fieldset>
-        </form>
 
-        <form method="post" enctype="multipart/form-data" id="profile" class="profil-edycja__sekcja"
-              action="{% url 'bpp:profil-edycja' %}#profile" data-profil-sekcja>
-            {% csrf_token %}
-            <input type="hidden" name="sekcja" value="profile">
-            {% include "bpp/_profil_bledy.html" with form=formularze.profile only %}
-            <fieldset class="fieldset">
+            <fieldset class="fieldset profil-edycja__sekcja" id="profile">
                 <legend><span class="fi-link"></span> Profile w innych serwisach</legend>
                 <p class="help-text">
                     Możesz wkleić cały adres swojego profilu — identyfikator
                     zostanie z niego wyciągnięty automatycznie.
                 </p>
-                {% for pole in formularze.profile %}
-                    <label for="{{ pole.id_for_label }}">{{ pole.label }}</label>
-                    {{ pole }}
-                    <p class="help-text">{{ pole.help_text }}</p>
-                    {{ pole.errors }}
+                {% for pole in form %}
+                    {% if pole.name in pola_profili %}
+                        <label for="{{ pole.id_for_label }}">{{ pole.label }}</label>
+                        {{ pole }}
+                        <p class="help-text">{{ pole.help_text }}</p>
+                        <div data-bledy="{{ pole.name }}">{{ pole.errors }}</div>
+                    {% endif %}
                 {% endfor %}
                 {% if zapisano == "profile" %}
                     <div class="callout success" role="status">
                         <span class="fi-check"></span> Zapisano.
                     </div>
                 {% endif %}
-                <button type="submit" class="button primary">
-                    <span class="fi-save"></span> Zapisz profile
+                <button type="submit" class="button primary" name="zapisz" value="profile">
+                    <span class="fi-save"></span> Zapisz zmiany
                 </button>
                 <button type="submit" class="button hollow" data-podglad-strony
                         formaction="{% url 'bpp:profil-podglad' %}"
@@ -113,7 +101,6 @@
                 </button>
             </fieldset>
         </form>
-
         </div>
 
         {# Jeden wspólny podgląd zdjęcia i biogramu — oba na żywo. #}
@@ -137,7 +124,7 @@
                             role="img"
                             aria-label="Podgląd nowego zdjęcia"
                             class="autor-page__avatar"
-                            data-kadrowanie-podglad="{{ formularze.zdjecie.zdjecie.id_for_label }}"></canvas>
+                            data-kadrowanie-podglad="{{ form.zdjecie.id_for_label }}"></canvas>
                 </div>
                 <div id="biogram-podglad" class="autor-page__biogram-tresc"></div>
             </div>
@@ -153,8 +140,8 @@
 
 <script>
 (function () {
-    var form = document.getElementById('biogram');
-    var biogram = document.getElementById('{{ formularze.biogram.biogram.id_for_label }}');
+    var form = document.getElementById('profil-edycja-form');
+    var biogram = document.getElementById('{{ form.biogram.id_for_label }}');
     var podglad = document.getElementById('biogram-podglad');
     if (!form || !biogram || !podglad) {
         return;
@@ -186,8 +173,7 @@
     biogram.addEventListener('input', zaplanujPodglad);
 
     // Wołane przez TinyMCE (opcja „setup”). Edytor sam przepisuje treść do pola
-    // dopiero przy wysyłaniu formularza, a podgląd, ostrzeżenie o niezapisanych
-    // zmianach i podgląd strony czytają pole.
+    // dopiero przy wysyłaniu formularza, a podgląd na żywo czyta pole.
     window.bppEdytorBiogramu = function (edytor) {
         edytor.on('input change undo redo', function () {
             edytor.save();
@@ -204,45 +190,6 @@
     }
     odswiezPodglad();
 })();
-
-(function () {
-    // Zapis jednej części przeładowuje stronę — nie gub po cichu zmian
-    // wpisanych w pozostałych.
-    var zmienione = new Set();
-    document.querySelectorAll('[data-profil-sekcja]').forEach(function (f) {
-        function zaznacz() { zmienione.add(f); }
-        f.addEventListener('input', zaznacz);
-        f.addEventListener('change', zaznacz);
-        var doPodgladu = false;
-        // Podgląd pokazuje zmiany ze wszystkich części, nie tylko z tej.
-        f.addEventListener('formdata', function (e) {
-            if (!doPodgladu) return;
-            document.querySelectorAll('[data-profil-sekcja]').forEach(function (g) {
-                if (g === f) return;
-                new FormData(g).forEach(function (wartosc, nazwa) {
-                    e.formData.append(nazwa, wartosc);
-                });
-            });
-        });
-        f.addEventListener('submit', function (e) {
-            // Podgląd otwiera się w osobnym oknie i niczego nie zapisuje.
-            doPodgladu = Boolean(e.submitter &&
-                e.submitter.hasAttribute('data-podglad-strony'));
-            if (doPodgladu) {
-                window.open('', 'podglad-profilu',
-                    // Cały ekran z lekkim marginesem — strona w dwóch kolumnach.
-                    'left=40,top=40,width=' + (screen.availWidth - 80) +
-                    ',height=' + (screen.availHeight - 120));
-                return;
-            }
-            zmienione.delete(f);
-        });
-    });
-    window.addEventListener('beforeunload', function (e) {
-        if (zmienione.size) {
-            e.preventDefault();
-        }
-    });
-})();
 </script>
+<script src="{% static 'bpp/js/profil-edycja.js' %}"></script>
 {% endblock %}

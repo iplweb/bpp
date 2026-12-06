@@ -90,7 +90,7 @@
         {# poddrzewa byłby wtedy pusty/zignorowany albo dał pusty raport. #}
         <div class="jednostka__quick-actions">
             <div class="przycisk-prac">
-            <form method="post" action="{% url "bpp:browse_build_search" %}" class="jednostka__quick-actions-form">
+            <form method="post" data-bez-blokady action="{% url "bpp:browse_build_search" %}" class="jednostka__quick-actions-form">
                 {# Brak {% csrf_token %} celowo — BuildSearch jest @csrf_exempt #}
                 {# (zapis tylko do własnej sesji), by strona weszła do cache. #}
                 {% if not jednostka.parent_id and jednostka.ma_poddrzewo %}
@@ -427,7 +427,7 @@
     <!-- Quick Actions -->
     <div class="jednostka__quick-actions">
         <div class="przycisk-prac">
-        <form method="post" action="{% url "bpp:browse_build_search" %}" class="jednostka__quick-actions-form">
+        <form method="post" data-bez-blokady action="{% url "bpp:browse_build_search" %}" class="jednostka__quick-actions-form">
             {# Brak {% csrf_token %} celowo — BuildSearch jest @csrf_exempt. #}
             <input type="hidden" name="jednostka" value="{{ jednostka.pk }}"/>
             {% for descendant in descendants %}
@@ -459,7 +459,7 @@
     <div class="search-container autor-page__search-container" id="wyszukaj-publikacje">
         {% include "browse/_wyszukiwarka_naglowek.html" with tytul="Wyszukaj publikacje" podtytul="Bez zaznaczonych filtrów wyszukiwanie pokaże wszystkie prace jednostki (razem z jednostkami podrzędnymi). Zaznacz typy, autorów lub lata, żeby zawęzić wyniki." %}
 
-        <form method="post"
+        <form method="post" data-bez-blokady
               action="{% url "bpp:browse_build_search" %}"
               class="browserForm autor-page__search-form">
             {# Brak {% csrf_token %} celowo — BuildSearch jest @csrf_exempt. #}

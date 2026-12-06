@@ -209,8 +209,12 @@
         <script src="{% static 'bpp/js/dist/bundle.js' %}"></script>
         {# Centralized event handlers: data-confirm, data-submit-on-change, data-open-url #}
         <script src="{% static 'bpp/js/event-handlers.js' %}"></script>
+        {# Podwójne kliknięcie: blokada drugiego wysłania formularza (także w redagowaniu). #}
+        <script src="{% static 'bpp/js/blokada-wysylania.js' %}"></script>
         {# Menu górne: mysz i dotyk (podmenu zwykłe i wielokolumnowe). #}
         <script src="{% static 'bpp/js/top-bar-menu.js' %}"></script>
+        {# Menu na telefonie: animacja rozwijania i zwijania akordeonu. #}
+        <script src="{% static 'bpp/js/top-bar-menu-animacja.js' %}"></script>
         <script src="{% static 'bpp/js/tryb-kolorow.js' %}"></script>
     {% endcompress %}
 
