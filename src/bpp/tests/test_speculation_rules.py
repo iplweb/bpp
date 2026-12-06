@@ -58,6 +58,30 @@ def test_brak_regul_gdy_wylaczone(uczelnia, client, admin_user, zalogowany):
 
 
 @pytest.mark.django_db
+def test_strona_glowna_jeden_blok_regul(uczelnia, client):
+    """Kafle „Przeglądaj bazę” obejmują wspólne reguły — bez osobnego bloku."""
+    _ustaw(uczelnia, True)
+
+    res = client.get("/", follow=True)
+
+    assert res.status_code == 200
+    html = res.content.decode()
+    assert 'class="browse-tile' in html or "browse-tile" in html
+    assert _reguly_ze_strony(html) == reguly()
+
+
+@pytest.mark.django_db
+def test_strona_glowna_bez_regul_gdy_wylaczone(uczelnia, client):
+    """Wyłączony przełącznik wyłącza też pobieranie stron kafli."""
+    _ustaw(uczelnia, False)
+
+    res = client.get("/", follow=True)
+
+    assert res.status_code == 200
+    assert "speculationrules" not in res.content.decode()
+
+
+@pytest.mark.django_db
 def test_brak_regul_w_adminie(uczelnia, admin_client):
     _ustaw(uczelnia, True)
 
