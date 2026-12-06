@@ -96,7 +96,12 @@ from bpp.util.ukryte_statusy import (
     widoczni_autorzy,
     wyklucz_ukryte_statusy,
 )
-from bpp.views.cache_publiczny import DOMYSLNY_TTL, _generacja, cache_publiczny
+from bpp.views.cache_publiczny import (
+    DOMYSLNY_TTL,
+    _generacja,
+    cache_publiczny,
+    uniewaznij_cache_publiczny,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -107,14 +112,23 @@ TYPY = [PUBLIKACJE, STRESZCZENIA, INNE]
 
 
 def invalidate_uczelnia_cache_on_article_change(sender, instance, **kwargs):
-    """Invalidate main page cache when a published Article is saved.
+    """Unieważnij stronę główną po zapisie LUB usunięciu artykułu.
 
-    Wired in ``bpp.apps.BppConfig.ready`` against ``siteblog.Article``.
-    siteblog is a generic package and intentionally does not know about
-    BPP's cache, so the receiver lives here.
+    Podpięte w ``bpp.apps.BppConfig.ready`` pod ``post_save`` i
+    ``post_delete`` modelu ``siteblog.Article`` (siteblog to ogólny pakiet,
+    nie zna cache'a BPP, więc receiver mieszka tutaj).
+
+    Bez względu na status: zdjęcie artykułu z publikacji (opublikowany →
+    szkic) też zmienia stronę główną, a w ``post_save`` nie znamy już
+    poprzedniego statusu. Zbędny bump przy zapisie szkicu kosztuje
+    najwyżej jedno przeliczenie strony.
+
+    Kasujemy oba cache'e: kontekst strony głównej (cacheops,
+    ``get_uczelnia_context_data``) i gotowe strony HTML dla anonimów
+    (``cache_publiczny`` — strona główna i ``browse_uczelnia``).
     """
-    if instance.status == sender.STATUS.published:
-        uniewaznij_strone_glowna()
+    uniewaznij_strone_glowna()
+    uniewaznij_cache_publiczny(sender=sender)
 
 
 # ``extra`` = generacja: unieważnianie przez ``uniewaznij_strone_glowna``,

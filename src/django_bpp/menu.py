@@ -97,7 +97,7 @@ SYSTEM_MENU_2 = [
     ("Stanowiska dydaktyczne", "/admin/bpp/stanowiskodydaktyczne/"),
     ("Statusy korekt", "/admin/bpp/status_korekty/"),
     ("Stopnie służbowe", "/admin/bpp/stopiensluzbowy/"),
-    ("Typy KBN", "/admin/bpp/typ_kbn/"),
+    ("Typy MNiSW", "/admin/bpp/typ_kbn/"),
     ("Typy odpowiedzialności", "/admin/bpp/typ_odpowiedzialnosci/"),
     ("Tytuły", "/admin/bpp/tytul/"),
     ("Wydawcy", "/admin/bpp/wydawca/"),
@@ -177,6 +177,10 @@ REDAKTOR_MENU = [
     (
         "Rozbieżności dyscyplin źródeł",
         "/admin/rozbieznosci_dyscyplin/rozbieznoscizrodelview/",
+    ),
+    (
+        "Pobieranie odpowiedników z PBN",
+        "/admin/pbn_integrator/pobieranieodpowiednikowpbn/",
     ),
     ("Zgłoszenia publikacji", ZGLOSZENIA_PUBLIKACJI_URL),
     ("Importer publikacji", "/importer_publikacji/"),

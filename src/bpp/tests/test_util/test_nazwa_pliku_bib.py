@@ -74,7 +74,7 @@ def test_nazwa_pliku_bib_jedno_bardzo_dlugie_slowo():
 
 
 @pytest.mark.django_db
-def test_nazwa_pliku_bibtex_pierwszy_autor_wg_kolejnosci():
+def test_nazwa_pliku_bibtex_pierwszy_autor_wg_kolejnosci(typ_odpowiedzialnosci_autor):
     praca = baker.make(Wydawnictwo_Zwarte, tytul_oryginalny="Psy i koty", rok=2021)
     jednostka = baker.make(Jednostka)
     praca.dodaj_autora(baker.make(Autor, nazwisko="Żak", imiona="Jan"), jednostka)

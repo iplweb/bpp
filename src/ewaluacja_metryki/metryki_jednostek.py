@@ -102,6 +102,9 @@ MAX_PODPISOW_WYKRESU = 30
 
 RODZAJ_JEDNOSTKA = "jednostka"
 RODZAJ_WYDZIAL = "wydzial"
+# Jednostka razem ze wszystkimi podjednostkami (np. wydział na uczelni bez
+# ustawienia „Używaj wydziałów”, katedra z zakładami).
+RODZAJ_PODDRZEWO = "poddrzewo"
 
 # Odmiana nazwy obiektu zestawienia w tekstach wniosków i szablonu.
 SLOWA = {
@@ -110,12 +113,21 @@ SLOWA = {
         "dopelniacz": "jednostki",
         "miejscownik": "jednostce",
         "odbiorca": "kierownika jednostki",
+        "jednostki_skladowe": "Jednostki składowe",
     },
     RODZAJ_WYDZIAL: {
         "mianownik": "Wydział",
         "dopelniacz": "wydziału",
         "miejscownik": "wydziale",
         "odbiorca": "władz wydziału",
+        "jednostki_skladowe": "Jednostki wydziału",
+    },
+    RODZAJ_PODDRZEWO: {
+        "mianownik": "Jednostka",
+        "dopelniacz": "jednostki",
+        "miejscownik": "jednostce",
+        "odbiorca": "kierownika jednostki",
+        "jednostki_skladowe": "Jednostki składowe",
     },
 }
 
@@ -295,6 +307,12 @@ class MetrykiJednostki:
     @property
     def wydzial(self):
         return self.rodzaj == RODZAJ_WYDZIAL
+
+    @property
+    def z_podjednostkami(self):
+        """Zestawienie obejmuje też podjednostki (wydział albo jednostka
+        z podjednostkami) — z tabelą jednostek składowych."""
+        return self.rodzaj in (RODZAJ_WYDZIAL, RODZAJ_PODDRZEWO)
 
     @property
     def slowa(self):
@@ -652,6 +670,39 @@ def zbuduj_metryki_wydzialu(wydzial, uczelnia, okres) -> MetrykiJednostki:
         uczelnia,
         okres,
         RODZAJ_WYDZIAL,
+    )
+    raport.jednostki = podsumowanie_jednostek(raport.grupy)
+    return raport
+
+
+def metryki_poddrzewa(jednostka):
+    """Metryki autorów z ``jednostka`` i wszystkich jej podjednostek."""
+    from bpp.models import Jednostka
+
+    # Pozycja w drzewie z bazy, nie z obiektu: MPTT przenumerowuje drzewa,
+    # więc wartości w pamięci bywają nieaktualne.
+    tree_id, lft, rght = Jednostka.objects.values_list("tree_id", "lft", "rght").get(
+        pk=jednostka.pk
+    )
+    return MetrykaAutora.objects.filter(
+        jednostka__tree_id=tree_id,
+        jednostka__lft__gte=lft,
+        jednostka__rght__lte=rght,
+    )
+
+
+def zbuduj_metryki_jednostki_z_podjednostkami(
+    jednostka, uczelnia, okres
+) -> MetrykiJednostki:
+    """Zbuduj raport ``jednostka`` razem z jej podjednostkami — np. wydział
+    na uczelni, która nie włączyła „Używaj wydziałów”, albo katedra
+    z zakładami. Osoby z całego poddrzewa liczone są na tle tej jednostki."""
+    raport = _zbuduj(
+        jednostka,
+        metryki_poddrzewa(jednostka),
+        uczelnia,
+        okres,
+        RODZAJ_PODDRZEWO,
     )
     raport.jednostki = podsumowanie_jednostek(raport.grupy)
     return raport

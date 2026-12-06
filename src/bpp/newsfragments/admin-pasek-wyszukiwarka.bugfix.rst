@@ -1,0 +1,1 @@
+Moduł redagowania: na węższych ekranach (poniżej ok. 1200 px) pole wyszukiwania w górnym pasku zawsze spadało do osobnego wiersza, choć obok ikon menu zostawało sporo miejsca. Teraz stoi zaraz za ostatnią ikoną i sięga do prawej krawędzi, a do nowego wiersza przechodzi dopiero, gdy brakuje mu miejsca. Przy bardzo wąskim oknie tytuł strony nie chowa się już pod paskiem nawigacji.
