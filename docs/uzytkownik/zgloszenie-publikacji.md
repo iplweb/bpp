@@ -183,7 +183,10 @@ Dla zalogowanych, gdy uczelnia ma włączony odczyt danych z plików PDF:
 
 1. Na ekranie **„Masz plik PDF pracy?”** wskaż plik przyciskiem **„Wskaż
    plik PDF”** albo przeciągnij go na okno. Odczyt trwa zwykle kilka
-   do kilkunastu sekund. **Plik od razu dołączamy do zgłoszenia** — przy
+   do kilkunastu sekund. Podczas wysyłania widać pasek z procentem
+   przesłanej części pliku, a po wysłaniu komunikat **„Plik wysłany —
+   analizuję dane z pliku…”** — trwa do chwili, gdy dane są gotowe (tak samo
+   w kroku „Dane”). **Plik od razu dołączamy do zgłoszenia** — przy
    otwartym i przy ograniczonym dostępie.
 
 2. Formularz odczytuje z pliku **tytuł, rok, DOI i autorów**. Gdy w pliku

@@ -41,6 +41,7 @@
     {{ wizard.form|crispy }}
     {% if pdf_metadane_url %}
         <script src="{% static 'bpp/js/pdf_drop.js' %}"></script>
+        <script src="{% static 'bpp/js/pdf_postep.js' %}"></script>
         <script src="{% static 'zglos_publikacje/js/pdf_drop_zgloszenie.js' %}"
                 data-url="{{ pdf_metadane_url }}"
                 data-prefix="{{ wizard.form.prefix }}"></script>

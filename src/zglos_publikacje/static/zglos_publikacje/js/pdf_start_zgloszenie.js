@@ -15,7 +15,8 @@
     var formularz = document.getElementById("form-container");
     var wybierz = document.getElementById("zglos-pdf-wybierz");
     var wskaz = document.getElementById("zglos-pdf-wskaz");
-    if (!url || !formularz || !wskaz || !window.bpp || !window.bpp.pdfDrop) return;
+    if (!url || !formularz || !wskaz || !window.bpp || !window.bpp.pdfDrop ||
+        !window.bpp.pdfPostep) return;
 
     var trwa = false;
 
@@ -45,17 +46,16 @@
         if (trwa) return;
         trwa = true;
         wskaz.disabled = true;
-        pokaz("secondary", "Odczytuję dane z pliku „" + file.name + "”. " +
-            "To może potrwać kilkanaście sekund…", true);
         var dane = new FormData();
         dane.append("plik", file);
-        fetch(url, {
-            method: "POST",
-            body: dane,
-            credentials: "same-origin",
-            headers: { "X-CSRFToken": csrf() }
+        // Pasek wysyłania, potem „Plik wysłany — analizuję…” (pdf_postep.js).
+        window.bpp.pdfPostep.wyslij({
+            url: url,
+            dane: dane,
+            csrf: csrf(),
+            widok: window.bpp.pdfPostep.widok(status, "callout secondary"),
+            nazwa: file.name
         })
-            .then(function (r) { return r.json(); })
             .then(function (odp) {
                 if (odp.ok && odp.dalej) {
                     pokaz("success", "Odczytano plik „" + file.name + "”. " +
