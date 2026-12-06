@@ -1012,6 +1012,18 @@ class Uczelnia(
         "autor może je nadpisać własnym polem 'Pokazuj sieć powiązań'.",
     )
 
+    przyspieszaj_nawigacje = models.BooleanField(
+        verbose_name="Przyspieszaj przechodzenie między stronami "
+        "(pobieranie z wyprzedzeniem)",
+        default=True,
+        help_text="Gdy odwiedzający zatrzyma kursor na linku do innej strony "
+        "bazy (autor, publikacja, jednostka, źródło), przeglądarka pobiera ją "
+        "zawczasu, więc po kliknięciu otwiera się szybciej. Nie dotyczy "
+        "eksportów, wydruków, raportów ani modułu redagowania. Wyłącz, jeżeli "
+        "serwer jest mocno obciążony — każde takie pobranie to dodatkowe "
+        "zapytanie do serwera.",
+    )
+
     uzywaj_wydzialow = models.BooleanField(
         verbose_name="Używaj wydziałów",
         default=True,
