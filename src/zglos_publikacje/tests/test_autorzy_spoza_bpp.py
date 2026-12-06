@@ -1029,3 +1029,189 @@ def test_dopasowanie_jednego_wiersza_nowym_autorem(
 def test_dopasowanie_nieprawidlowy_wiersz_404(admin_client, zgloszenie):
     res = admin_client.get(f"{_url_dopasowania(zgloszenie)}?wiersz=abc")
     assert res.status_code == 404
+
+
+# --- Dopasowanie a dyscyplina autora na rok zgłoszenia ---------------------------
+
+
+@pytest.fixture
+def autor_uczelni_do_dopasowania(jednostka):
+    autor = baker.make(Autor, imiona="Roch", nazwisko="Billewicz")
+    Autor_Jednostka.objects.create(autor=autor, jednostka=jednostka)
+    return autor
+
+
+def _dopasuj_wiersz(admin_client, zgloszenie, zpa, autor, **kw):
+    dane = {
+        "dopasuj-TOTAL_FORMS": "1",
+        "dopasuj-INITIAL_FORMS": "1",
+        "dopasuj-0-wiersz": str(zpa.pk),
+        "dopasuj-0-autor": str(autor.pk),
+        "dopasuj-0-jednostka": "",
+    }
+    dane.update({f"dopasuj-0-{k}": v for k, v in kw.items()})
+    return admin_client.post(f"{_url_dopasowania(zgloszenie)}?wiersz={zpa.pk}", dane)
+
+
+@pytest.mark.django_db
+def test_dopasowanie_autora_z_jedna_dyscyplina_ustawia_ja(
+    admin_client,
+    zgloszenie,
+    typy_odpowiedzialnosci,
+    uczelnia,
+    autor_uczelni_do_dopasowania,
+    dyscyplina1,
+):
+    """Autor z jedną dyscypliną na rok zgłoszenia — dawniej 500
+    (ValidationError z modelu), teraz dyscyplina ustawia się sama."""
+    from bpp.models import Autor_Dyscyplina
+
+    Autor_Dyscyplina.objects.create(
+        autor=autor_uczelni_do_dopasowania, rok=ROK, dyscyplina_naukowa=dyscyplina1
+    )
+    zpa = _autor_spoza_bpp(zgloszenie, typy_odpowiedzialnosci["aut."])
+
+    res = _dopasuj_wiersz(admin_client, zgloszenie, zpa, autor_uczelni_do_dopasowania)
+
+    assert res.status_code == 302
+    zpa.refresh_from_db()
+    assert zpa.autor == autor_uczelni_do_dopasowania
+    assert zpa.dyscyplina_naukowa == dyscyplina1
+
+
+@pytest.mark.django_db
+def test_dopasowanie_autora_z_dwiema_dyscyplinami_wymaga_wyboru(
+    admin_client,
+    zgloszenie,
+    typy_odpowiedzialnosci,
+    uczelnia,
+    autor_uczelni_do_dopasowania,
+    dyscyplina1,
+    dyscyplina2,
+    dyscyplina3,
+):
+    from bpp.models import Autor_Dyscyplina
+
+    Autor_Dyscyplina.objects.create(
+        autor=autor_uczelni_do_dopasowania,
+        rok=ROK,
+        dyscyplina_naukowa=dyscyplina1,
+        subdyscyplina_naukowa=dyscyplina2,
+    )
+    zpa = _autor_spoza_bpp(zgloszenie, typy_odpowiedzialnosci["aut."])
+
+    res = _dopasuj_wiersz(admin_client, zgloszenie, zpa, autor_uczelni_do_dopasowania)
+
+    assert res.status_code == 200
+    html = res.content.decode()
+    assert "wybierz jedną" in html
+    zpa.refresh_from_db()
+    assert zpa.autor is None
+    # Lista dyscyplin zawężona do dyscyplin autora w roku zgłoszenia.
+    pole = res.context["formset"].forms[0].fields["dyscyplina_naukowa"]
+    assert set(pole.queryset) == {dyscyplina1, dyscyplina2}
+
+    # Dyscyplina spoza przypisania autora — błąd formularza, nie 500.
+    res = _dopasuj_wiersz(
+        admin_client,
+        zgloszenie,
+        zpa,
+        autor_uczelni_do_dopasowania,
+        dyscyplina_naukowa=str(dyscyplina3.pk),
+    )
+    assert res.status_code == 200
+    zpa.refresh_from_db()
+    assert zpa.autor is None
+
+    res = _dopasuj_wiersz(
+        admin_client,
+        zgloszenie,
+        zpa,
+        autor_uczelni_do_dopasowania,
+        dyscyplina_naukowa=str(dyscyplina2.pk),
+    )
+    assert res.status_code == 302
+    zpa.refresh_from_db()
+    assert zpa.autor == autor_uczelni_do_dopasowania
+    assert zpa.dyscyplina_naukowa == dyscyplina2
+
+
+@pytest.mark.django_db
+def test_dopasowanie_autora_bez_dyscyplin_zapisuje_bez_dyscypliny(
+    admin_client,
+    zgloszenie,
+    typy_odpowiedzialnosci,
+    uczelnia,
+    autor_uczelni_do_dopasowania,
+):
+    zpa = _autor_spoza_bpp(zgloszenie, typy_odpowiedzialnosci["aut."])
+
+    res = _dopasuj_wiersz(admin_client, zgloszenie, zpa, autor_uczelni_do_dopasowania)
+
+    assert res.status_code == 302
+    zpa.refresh_from_db()
+    assert zpa.autor == autor_uczelni_do_dopasowania
+    assert zpa.dyscyplina_naukowa is None
+
+
+@pytest.mark.django_db
+def test_dopasowanie_obcego_autora_z_dyscyplina_bez_dyscypliny(
+    admin_client,
+    zgloszenie,
+    typy_odpowiedzialnosci,
+    uczelnia,
+    obca_jednostka,
+    dyscyplina1,
+):
+    """Autor spoza uczelni z przypisaniem na rok — bez dyscypliny (FD#640);
+    wskazanie mu dyscypliny to błąd formularza, nie 500."""
+    from bpp.models import Autor_Dyscyplina
+
+    uczelnia.obca_jednostka = obca_jednostka
+    uczelnia.save()
+    autor = baker.make(Autor, imiona="Oktay", nazwisko="Yilmaz")
+    Autor_Jednostka.objects.create(autor=autor, jednostka=obca_jednostka)
+    Autor_Dyscyplina.objects.create(
+        autor=autor, rok=ROK, dyscyplina_naukowa=dyscyplina1
+    )
+    zpa = _autor_spoza_bpp(zgloszenie, typy_odpowiedzialnosci["aut."])
+
+    res = _dopasuj_wiersz(
+        admin_client, zgloszenie, zpa, autor, dyscyplina_naukowa=str(dyscyplina1.pk)
+    )
+    assert res.status_code == 200
+    assert "nie podaje się dyscypliny" in res.content.decode()
+
+    res = _dopasuj_wiersz(admin_client, zgloszenie, zpa, autor)
+    assert res.status_code == 302
+    zpa.refresh_from_db()
+    assert zpa.autor == autor
+    assert zpa.dyscyplina_naukowa is None
+
+
+@pytest.mark.django_db
+def test_dopasowanie_blad_walidacji_przy_zapisie_to_komunikat(
+    admin_client, zgloszenie, typy_odpowiedzialnosci, uczelnia, jednostka
+):
+    """Błąd walidacji modelu przy samym zapisie (np. dane zmienione
+    w międzyczasie) — komunikat na stronie, bez zmian w bazie, nie 500."""
+    from zglos_publikacje.admin.zgloszenie_publikacji import (
+        Zgloszenie_PublikacjiAdmin,
+    )
+
+    autor = baker.make(Autor, imiona="Anna", nazwisko="Zewnętrzna")
+    zpa = _autor_spoza_bpp(zgloszenie, typy_odpowiedzialnosci["aut."])
+
+    with patch.object(
+        Zgloszenie_PublikacjiAdmin,
+        "_zapisz_dopasowanie",
+        side_effect=ValidationError({"dyscyplina_naukowa": "Coś się zmieniło."}),
+    ):
+        res = _dopasuj_wiersz(
+            admin_client, zgloszenie, zpa, autor, jednostka=str(jednostka.pk)
+        )
+
+    assert res.status_code == 200
+    assert "Nie zapisano dopasowania: Coś się zmieniło." in res.content.decode()
+    zpa.refresh_from_db()
+    assert zpa.autor is None

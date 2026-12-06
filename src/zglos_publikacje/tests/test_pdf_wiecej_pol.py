@@ -578,6 +578,41 @@ def test_lista_z_pdf_osoba_spoza_bazy_wskazana_w_bazie(
 
 
 @pytest.mark.django_db
+def test_lista_z_pdf_wskazany_autor_z_dyscyplina_bez_dyscypliny_to_blad(
+    client,
+    uczelnia,
+    typy_odpowiedzialnosci,
+    aktualna_jednostka,
+    autor_uczelni_spoza_pliku,
+    dyscyplina1,
+):
+    """„Wskaż w bazie” autora z dyscypliną na rok pracy bez wybrania
+    dyscypliny — błąd przy polu (krok zostaje), nie błąd serwera."""
+    Autor_Dyscyplina.objects.create(
+        autor=autor_uczelni_spoza_pliku, rok=2023, dyscyplina_naukowa=dyscyplina1
+    )
+    _do_kroku_autorow_z_pdf(client)
+    dane = {
+        "3-TOTAL_FORMS": "2",
+        "3-INITIAL_FORMS": "0",
+        "3-0-rok": "2023",
+        "3-0-rodzaj": "bpp",
+        "3-0-autor": str(autor_uczelni_spoza_pliku.pk),
+        "3-0-jednostka": str(aktualna_jednostka.pk),
+        "3-1-rok": "2023",
+    }
+    res = _wyslij(client, "3", dane)
+
+    assert res.status_code == 200
+    assert res.context["wizard"]["steps"].current == "3"
+    form = res.context["wizard"]["form"].forms[0]
+    assert "nie może być puste" in str(form.errors["dyscyplina_naukowa"])
+
+    res = _wyslij(client, "3", {**dane, "3-0-dyscyplina_naukowa": str(dyscyplina1.pk)})
+    assert res.context["wizard"]["steps"].current == "4"
+
+
+@pytest.mark.django_db
 def test_kreator_bez_pdf_jak_dotad(client, uczelnia):
     client.get(reverse(URL_KREATORA))
     _wyslij(client, "0", {"0-rodzaj": "ARTYKUL"})

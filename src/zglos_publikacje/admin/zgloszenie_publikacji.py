@@ -9,7 +9,7 @@ from django.contrib.admin import helpers
 from django.contrib.admin.options import IS_POPUP_VAR
 from django.contrib.admin.templatetags.admin_urls import add_preserved_filters
 from django.contrib.auth import get_permission_codename
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.http import Http404, HttpResponseRedirect
 from django.shortcuts import render
@@ -523,7 +523,7 @@ class Zgloszenie_PublikacjiAdmin(
             fs = FormSet(
                 data,
                 initial=[{"wiersz": zpa.pk} for zpa in wiersze],
-                form_kwargs={"uczelnia": uczelnia},
+                form_kwargs={"uczelnia": uczelnia, "wiersze": po_pk, "rok": obj.rok},
                 prefix="dopasuj",
             )
             for form, zpa in zip(fs.forms, wiersze, strict=False):
@@ -535,23 +535,9 @@ class Zgloszenie_PublikacjiAdmin(
         if request.method == "POST":
             formset = _formset(request.POST)
             if formset.is_valid():
-                zmiany = []
-                for form in formset:
-                    autor = form.cleaned_data.get("wybrany_autor")
-                    zpa = po_pk.get(form.cleaned_data.get("wiersz"))
-                    if autor is None or zpa is None:
-                        continue
-                    zmiany.append((zpa, autor, form.cleaned_data["wybrana_jednostka"]))
-                if zmiany:
-                    self._zapisz_dopasowanie(request, obj, zmiany)
-                    messages.info(
-                        request,
-                        f"Dopasowano autorów spoza BPP: {len(zmiany)}. Sprawdź "
-                        "jednostkę przy dopasowanym autorze.",
-                    )
-                else:
-                    messages.warning(request, "Nie wybrano żadnego autora.")
-                return HttpResponseRedirect("../change/")
+                odpowiedz = self._obsluz_dopasowanie(request, obj, formset, po_pk)
+                if odpowiedz is not None:
+                    return odpowiedz
         else:
             formset = _formset()
 
@@ -574,6 +560,43 @@ class Zgloszenie_PublikacjiAdmin(
             ],
         }
         return render(request, self.dopasuj_autorow_template, context)
+
+    def _obsluz_dopasowanie(self, request, obj, formset, po_pk):
+        """Zapis poprawnego formsetu dopasowania. Zwraca przekierowanie albo
+        ``None``, gdy zapis się nie udał (strona pokazuje się ponownie)."""
+        zmiany = []
+        for form in formset:
+            autor = form.cleaned_data.get("wybrany_autor")
+            zpa = po_pk.get(form.cleaned_data.get("wiersz"))
+            if autor is None or zpa is None:
+                continue
+            zmiany.append(
+                (
+                    zpa,
+                    autor,
+                    form.cleaned_data["wybrana_jednostka"],
+                    form.cleaned_data.get("wybrana_dyscyplina"),
+                )
+            )
+        if not zmiany:
+            messages.warning(request, "Nie wybrano żadnego autora.")
+            return HttpResponseRedirect("../change/")
+        try:
+            self._zapisz_dopasowanie(request, obj, zmiany)
+        except ValidationError as e:
+            # Formularz sprawdza wiersze walidacją modelu; tu trafia tylko
+            # to, co zmieniło się w bazie w międzyczasie. Zapis jest
+            # w transakcji — nic nie zostało zmienione.
+            messages.error(
+                request, "Nie zapisano dopasowania: " + "; ".join(e.messages)
+            )
+            return None
+        messages.info(
+            request,
+            f"Dopasowano autorów spoza BPP: {len(zmiany)}. Sprawdź "
+            "jednostkę i dyscyplinę przy dopasowanym autorze.",
+        )
+        return HttpResponseRedirect("../change/")
 
     @staticmethod
     def _wiersze_do_dopasowania(obj, jeden_wiersz=""):
@@ -604,11 +627,12 @@ class Zgloszenie_PublikacjiAdmin(
         zapewnij_wersje_poczatkowa(Zgloszenie_Publikacji.objects.get(pk=obj.pk))
         opisy = []
         with reversion.create_revision():
-            for zpa, autor, jednostka in zmiany:
-                opisy.append(f"{zpa.opis_autora_spoza_bpp()} → {autor} ({jednostka})")
+            for zpa, autor, jednostka, dyscyplina in zmiany:
+                opis = f"{jednostka}" + (f", {dyscyplina}" if dyscyplina else "")
+                opisy.append(f"{zpa.opis_autora_spoza_bpp()} → {autor} ({opis})")
                 zpa.autor = autor
                 zpa.jednostka = jednostka
-                zpa.dyscyplina_naukowa = None
+                zpa.dyscyplina_naukowa = dyscyplina
                 zpa.afiliuje = jednostka.przyjmuje_afiliacje()
                 if uczelnia := Uczelnia.objects.get_for_request(request):
                     zpa._uczelnia = uczelnia
