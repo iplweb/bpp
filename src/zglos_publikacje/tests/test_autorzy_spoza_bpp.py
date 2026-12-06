@@ -937,3 +937,94 @@ def test_dopasowanie_wymaga_uprawnienia_change(
     res = client.get(_url_dopasowania(zgloszenie))
 
     assert res.status_code == 403
+
+
+@pytest.mark.django_db
+def test_klikniecie_autora_spoza_bpp_prowadzi_do_jego_wiersza(
+    admin_client, zgloszenie, typy_odpowiedzialnosci
+):
+    """Autor spoza BPP na stronie zgłoszenia to link do dopasowania tego
+    jednego wiersza: dodanie jako nowego autora albo wskazanie istniejącego."""
+    zpa = _autor_spoza_bpp(
+        zgloszenie, typy_odpowiedzialnosci["aut."], orcid="0000-0002-1825-0097"
+    )
+    _autor_spoza_bpp(
+        zgloszenie, typy_odpowiedzialnosci["aut."], kolejnosc=1, nazwisko="Inna"
+    )
+    html = admin_client.get(
+        reverse(
+            "admin:zglos_publikacje_zgloszenie_publikacji_change",
+            args=[zgloszenie.pk],
+        )
+    ).content.decode()
+    url = f"{_url_dopasowania(zgloszenie)}?wiersz={zpa.pk}"
+    assert f'href="{url}"' in html
+
+    res = admin_client.get(url)
+    html = res.content.decode()
+    assert res.status_code == 200
+    assert "Anna Zewnętrzna" in html
+    assert "Anna Inna" not in html
+    # Formularz nowego autora (popup) z danymi z wiersza zgłoszenia.
+    assert "➕ Dodaj jako nowego autora" in html
+    assert (
+        reverse("admin:bpp_autor_add")
+        + "?_popup=1&amp;imiona=Anna&amp;nazwisko=Zewn%C4%99trzna"
+        + "&amp;orcid=0000-0002-1825-0097"
+    ) in html
+    assert 'data-pole="id_dopasuj-0-autor"' in html
+
+
+@pytest.mark.django_db
+def test_formularz_nowego_autora_wypelniony_z_wiersza(admin_client):
+    res = admin_client.get(
+        reverse("admin:bpp_autor_add"),
+        {
+            "_popup": "1",
+            "imiona": "Anna",
+            "nazwisko": "Zewnętrzna",
+            "orcid": "0000-0002-1825-0097",
+        },
+    )
+    assert res.status_code == 200
+    form = res.context["adminform"].form
+    assert form.initial["imiona"] == "Anna"
+    assert form.initial["nazwisko"] == "Zewnętrzna"
+    assert form.initial["orcid"] == "0000-0002-1825-0097"
+
+
+@pytest.mark.django_db
+def test_dopasowanie_jednego_wiersza_nowym_autorem(
+    admin_client, zgloszenie, typy_odpowiedzialnosci, jednostka
+):
+    """Po zapisie nowego autora w popupie strona od razu wysyła dopasowanie
+    jednego wiersza (``?wiersz=``) — pozostałe wiersze nie są ruszane."""
+    zpa = _autor_spoza_bpp(zgloszenie, typy_odpowiedzialnosci["aut."])
+    drugi = _autor_spoza_bpp(
+        zgloszenie, typy_odpowiedzialnosci["aut."], kolejnosc=1, nazwisko="Inna"
+    )
+    nowy = baker.make(Autor, imiona="Anna", nazwisko="Zewnętrzna")
+
+    res = admin_client.post(
+        f"{_url_dopasowania(zgloszenie)}?wiersz={zpa.pk}",
+        {
+            "dopasuj-TOTAL_FORMS": "1",
+            "dopasuj-INITIAL_FORMS": "1",
+            "dopasuj-0-wiersz": str(zpa.pk),
+            "dopasuj-0-autor": str(nowy.pk),
+            "dopasuj-0-jednostka": str(jednostka.pk),
+        },
+    )
+
+    assert res.status_code == 302
+    zpa.refresh_from_db()
+    drugi.refresh_from_db()
+    assert zpa.autor == nowy
+    assert zpa.jednostka == jednostka
+    assert drugi.autor is None
+
+
+@pytest.mark.django_db
+def test_dopasowanie_nieprawidlowy_wiersz_404(admin_client, zgloszenie):
+    res = admin_client.get(f"{_url_dopasowania(zgloszenie)}?wiersz=abc")
+    assert res.status_code == 404

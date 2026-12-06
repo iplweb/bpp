@@ -18,12 +18,15 @@
 {% endblock %}
 
 {% block content %}
-    <p>
+    <p class="grp-description">
         Zgłaszający wpisał tych autorów tekstem — nie ma ich (jeszcze) w BPP.
-        Wybierz autora z podpowiedzi albo wyszukaj go (w wyszukiwarce możesz
-        też założyć nowego autora). Dopasowany autor trafi do „Dodaj wyd.
-        ciągłe/zwarte” jak każdy autor zgłoszenia; dane ze zgłoszenia zostają
-        jako ślad. Wiersz bez wyboru pozostaje autorem spoza BPP.
+        Dla każdej osoby: <strong>➕ dodaj ją jako nowego autora</strong>
+        (formularz autora otworzy się w nowym oknie, z imionami, nazwiskiem
+        i ORCID ze zgłoszenia) albo <strong>wskaż istniejącego autora</strong>
+        (podpowiedzi kandydatów lub wyszukiwarka). Dopasowany autor trafi do
+        „Dodaj wyd. ciągłe/zwarte” jak każdy autor zgłoszenia; dane ze
+        zgłoszenia zostają jako ślad, a zmiana — w historii zgłoszenia.
+        Wiersz bez wyboru pozostaje autorem spoza BPP.
     </p>
     {% if not wiersze %}
         <p>📭 Zgłoszenie nie ma autorów spoza BPP.</p>
@@ -32,13 +35,23 @@
             {% csrf_token %}
             {{ formset.management_form }}
             {% if formset.non_form_errors %}<div class="errornote">{{ formset.non_form_errors }}</div>{% endif %}
-            {% for form, zpa, nr in wiersze %}
-                <fieldset class="module aligned" id="dopasuj-wiersz-{{ zpa.pk }}">
+            {% for form, zpa, nr, nowy_autor_url in wiersze %}
+                <fieldset class="grp-module" id="dopasuj-wiersz-{{ zpa.pk }}">
                     <h2>{{ nr }}. 👤 {{ zpa.opis_autora_spoza_bpp }}</h2>
                     {{ form.wiersz }}
+                    {% if moze_dodac_autora %}
+                        <div class="grp-row">
+                            <a href="{{ nowy_autor_url }}" class="grp-button dodaj-nowego-autora"
+                               data-pole="{{ form.autor.id_for_label }}">➕ Dodaj jako nowego autora</a>
+                            <p class="grp-help">
+                                Otwiera formularz autora w nowym oknie; po zapisie
+                                {% if jeden_wiersz %}wiersz zgłoszenia od razu wskazuje nowego autora.{% else %}nowy autor jest wybrany w polu „albo wskaż istniejącego autora”.{% endif %}
+                            </p>
+                        </div>
+                    {% endif %}
                     {% if form.non_field_errors %}<div class="errornote">{{ form.non_field_errors }}</div>{% endif %}
                     {% for pole in form.visible_fields %}
-                        <div class="form-row">
+                        <div class="grp-row">
                             {{ pole.errors }}
                             <label>{{ pole.label }}</label>
                             {% if pole.name == "kandydat" and pole.field.choices|length == 1 %}
@@ -46,15 +59,48 @@
                             {% else %}
                                 {{ pole }}
                             {% endif %}
-                            {% if pole.help_text %}<div class="help">{{ pole.help_text }}</div>{% endif %}
+                            {% if pole.help_text %}<p class="grp-help">{{ pole.help_text }}</p>{% endif %}
                         </div>
                     {% endfor %}
                 </fieldset>
             {% endfor %}
-            <div class="submit-row">
-                <input type="submit" class="default" value="💾 Zapisz dopasowanie">
-                <a href="../change/" class="closelink">Anuluj</a>
-            </div>
+            <footer class="grp-module grp-submit-row">
+                <ul>
+                    <li><a href="../change/" class="grp-button">Anuluj</a></li>
+                    <li><input type="submit" class="grp-button grp-default" value="💾 Zapisz dopasowanie"></li>
+                </ul>
+            </footer>
         </form>
+        <script>
+            (function () {
+                // ➕ Dodaj jako nowego autora: formularz autora w oknie popup
+                // (jak „+” przy polach w adminie). Po zapisie Django woła
+                // ``opener.dismissAddRelatedObjectPopup`` — wpisujemy nowego
+                // autora do pola wyszukiwarki wiersza, a gdy strona dotyczy
+                // jednego wiersza, od razu zapisujemy dopasowanie.
+                var formularz = document.querySelector(
+                    'fieldset[id^=dopasuj-wiersz]').closest('form');
+                var zapiszOdRazu = {{ jeden_wiersz|yesno:"true,false" }};
+                document.querySelectorAll('.dodaj-nowego-autora').forEach(function (a) {
+                    a.addEventListener('click', function (e) {
+                        e.preventDefault();
+                        var okno = window.open(
+                            a.href, a.dataset.pole,
+                            'height=800,width=1100,resizable=yes,scrollbars=yes'
+                        );
+                        if (okno) okno.focus();
+                    });
+                });
+                window.dismissAddRelatedObjectPopup = function (okno, id, nazwa) {
+                    var pole = document.getElementById(okno.name);
+                    okno.close();
+                    if (!pole) return;
+                    pole.appendChild(new Option(nazwa, id, true, true));
+                    var $ = window.django && django.jQuery || window.jQuery;
+                    if ($) $(pole).trigger('change');
+                    if (zapiszOdRazu) formularz.submit();
+                };
+            })();
+        </script>
     {% endif %}
 {% endblock %}

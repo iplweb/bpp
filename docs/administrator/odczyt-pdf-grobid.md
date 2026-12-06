@@ -56,9 +56,10 @@ Przyciskiem **„Zacznij listę od nowa ręcznie”** zgłaszający porzuca list
 z pliku i wpisuje autorów sam — to jedyne wyjście, gdy w pliku nie
 rozpoznano żadnego autora uczelni. Zgłoszenie musi mieć co najmniej jednego autora uczelni wybranego z bazy —
 same osoby spoza BPP nie wystarczą. Autorów spoza BPP redaktor widzi na
-stronie zgłoszenia (👤, z ORCID i afiliacją) i dopasowuje do autorów w BPP
-przyciskiem **„🔗 Dopasuj autorów spoza BPP”** (podpowiedź kandydatów, bez
-automatycznego wiązania; zmiana w historii zgłoszenia). Do **„Dodaj wyd.
+stronie zgłoszenia (👤, z ORCID i afiliacją); po kliknięciu osoby dodaje ją
+jako nowego autora (formularz autora w oknie popup, z danymi ze zgłoszenia)
+albo wskazuje istniejącego autora (podpowiedź kandydatów, bez automatycznego
+wiązania). Zmiana trafia do historii zgłoszenia. Do **„Dodaj wyd.
 ciągłe/zwarte”** ze zgłoszenia trafiają tylko autorzy z BPP — niedopasowanych
 wymienia komunikat nad formularzem. Importer publikacji bierze listę autorów ze
 źródła (DOI, strona WWW), a nie ze zgłoszenia, i tam dopasowuje albo

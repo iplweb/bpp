@@ -35,7 +35,7 @@ class DopasujAutoraForm(forms.Form):
         widget=forms.RadioSelect,
     )
     autor = forms.ModelChoiceField(
-        label="albo wyszukaj autora",
+        label="albo wskaż istniejącego autora",
         queryset=Autor.objects.all(),
         required=False,
         widget=autocomplete.ModelSelect2(url="bpp:autor-autocomplete"),

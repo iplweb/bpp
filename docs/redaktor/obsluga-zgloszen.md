@@ -105,20 +105,29 @@ Odpowiedź na wiadomość („Odpowiedz”) trafia prosto do zgłaszającego.
     jest puste, a **Autor spoza BPP** pokazuje 👤 imiona i nazwisko (oraz
     ORCID i afiliację, jeśli je podano).
 
-    !!! tip "🔗 Dopasuj autorów spoza BPP"
-        Gdy zgłoszenie ma autorów spoza BPP, nad formularzem jest przycisk
-        **„🔗 Dopasuj autorów spoza BPP (N)”** (wymaga uprawnienia do zmiany
-        zgłoszeń). Na tej stronie przy każdej takiej osobie widzisz
-        **kandydatów w BPP** — podpowiedź według tych samych reguł co
-        importer (ORCID, imiona i nazwisko); nic nie jest wiązane samo.
-        Wybierz kandydata albo wyszukaj autora (w wyszukiwarce możesz też
-        założyć nowego) i — opcjonalnie — **Jednostkę**: pusta oznacza
-        aktualną jednostkę autora, a gdy jej nie ma, obcą jednostkę
-        uczelni. Po **„💾 Zapisz dopasowanie”** wiersz staje się zwykłym
-        autorem z BPP; dane wpisane przez zgłaszającego zostają jako ślad
-        (*„🔗 dopasowany przez redakcję; zgłoszono jako …”*), a zmiana
-        trafia do historii zgłoszenia. Wiersze bez wyboru zostają autorami
-        spoza BPP.
+    !!! tip "Autor spoza BPP: dodaj nowego albo wskaż istniejącego"
+        Kliknij nazwisko autora spoza BPP (👤 … — spoza bazy) — otworzy się
+        strona dopasowania tej jednej osoby (wymaga uprawnienia do zmiany
+        zgłoszeń). Masz dwie drogi:
+
+        - **„➕ Dodaj jako nowego autora”** — formularz autora otwiera się
+          w nowym oknie, z imionami, nazwiskiem i ORCID ze zgłoszenia.
+          Po zapisie okno się zamyka, a wiersz zgłoszenia od razu wskazuje
+          nowego autora.
+        - **wskaż istniejącego autora** — wybierz jednego z **kandydatów
+          w BPP** (podpowiedź według tych samych reguł co importer: ORCID,
+          imiona i nazwisko; nic nie jest wiązane samo) albo wyszukaj autora
+          w polu **„albo wskaż istniejącego autora”** i kliknij
+          **„💾 Zapisz dopasowanie”**.
+
+        **Jednostka** — pusta oznacza aktualną jednostkę autora, a gdy jej
+        nie ma, obcą jednostkę uczelni; po dopasowaniu sprawdź ją (i popraw)
+        w wierszu autora na stronie zgłoszenia. Dopasowany wiersz staje się
+        zwykłym autorem z BPP; dane wpisane przez zgłaszającego zostają jako
+        ślad (*„🔗 dopasowany przez redakcję; zgłoszono jako …”*), a zmiana
+        trafia do historii zgłoszenia. Wszystkich autorów spoza BPP naraz
+        dopasujesz przyciskiem **„🔗 Dopasuj autorów spoza BPP (N)”** nad
+        formularzem.
 
     ![Zgłoszenie książki: dostęp ograniczony, plik PDF, autorzy](../images/redaktor/obsluga-zgloszen/05-zgloszenie-plik.png)
 
