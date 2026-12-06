@@ -215,7 +215,7 @@
                                                         <input type="hidden" name="rekord" value="{{ comparison.bpp_id }}">
                                                         <input type="hidden" name="klucz" value="{{ diff.key }}">
                                                         <input type="hidden" name="zrodlo_id" value="{{ diff.strzalka.zrodlo_id }}">
-                                                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                                        <input type="hidden" name="filtry" value="{{ request.GET.urlencode }}">
                                                         {% for wybor in diff.strzalka.wybory %}
                                                             <input type="hidden" name="pole" value="{{ wybor }}">
                                                         {% endfor %}

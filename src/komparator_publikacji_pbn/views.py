@@ -6,12 +6,12 @@ from django.contrib import admin, messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.db import transaction
 from django.db.models import Exists, OuterRef, Q
-from django.http import FileResponse, Http404, HttpResponse
+from django.http import FileResponse, Http404, HttpResponse, QueryDict
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.decorators import method_decorator
-from django.utils.http import url_has_allowed_host_and_scheme, urlencode
+from django.utils.http import urlencode
 from django.views import View
 from django.views.generic import ListView
 from openpyxl import Workbook
@@ -842,9 +842,10 @@ class UstawWBppView(View):
             ):
                 oznacz_ustawione(typ, praca.pk, klucz)
 
-        powrot = request.POST.get("next", "")
-        if not url_has_allowed_host_and_scheme(
-            powrot, allowed_hosts={request.get_host()}
-        ):
-            powrot = reverse("komparator_publikacji_pbn:comparison_list")
-        return redirect(f"{powrot}#praca-{typ}-{rekord_id}")
+        # Powrót na listę z tymi samymi filtrami i stroną. Adres jest stały
+        # (nasza lista), z formularza bierzemy tylko parametry zapytania.
+        parametry = QueryDict(request.POST.get("filtry", "")).urlencode()
+        powrot = reverse("komparator_publikacji_pbn:comparison_list")
+        if parametry:
+            powrot += "?" + parametry
+        return redirect(f"{powrot}#praca-{typ}-{int(rekord_id)}")

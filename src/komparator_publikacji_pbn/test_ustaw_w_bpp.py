@@ -42,14 +42,14 @@ def _strzalka(response, klucz):
     raise AssertionError(f"brak różnicy w polu {klucz}")
 
 
-def _dane(praca, strzalka, nastepna=URL, klucz="title"):
+def _dane(praca, strzalka, filtry="", klucz="title"):
     return {
         "typ": "ciagle",
         "rekord": praca.pk,
         "klucz": klucz,
         "zrodlo_id": strzalka["zrodlo_id"],
         "pole": strzalka["wybory"],
-        "next": nastepna,
+        "filtry": filtry,
     }
 
 
@@ -102,12 +102,23 @@ def test_rekord_zmieniony_od_wyswietlenia_listy_nie_jest_nadpisany(admin_client,
 
 
 @pytest.mark.django_db
-def test_powrot_tylko_na_adres_tej_strony(admin_client, praca):
+def test_powrot_na_liste_z_filtrami_i_strona(admin_client, praca):
     strzalka = _strzalka(admin_client.get(URL), "title")
     res = admin_client.post(
-        URL_USTAW, _dane(praca, strzalka, nastepna="https://zly.example/")
+        URL_USTAW, _dane(praca, strzalka, filtry="page=2&fields=title")
     )
-    assert res["Location"].startswith("/komparator-publikacji-pbn/")
+    assert res["Location"] == (f"{URL}?page=2&fields=title#praca-ciagle-{praca.pk}")
+
+
+@pytest.mark.django_db
+def test_powrot_nigdy_poza_liste(admin_client, praca):
+    """Filtry z formularza to tylko parametry zapytania — nie da się nimi
+    przekierować na inny adres."""
+    strzalka = _strzalka(admin_client.get(URL), "title")
+    res = admin_client.post(
+        URL_USTAW, _dane(praca, strzalka, filtry="//zly.example/?a=1")
+    )
+    assert res["Location"].startswith(URL + "?")
 
 
 @pytest.mark.django_db
@@ -194,7 +205,7 @@ def test_adres_doi_org_bez_strzalki_z_wyjasnieniem(admin_client, uczelnia):
         if r["key"] == "url"
     )
     assert "strzalka" not in roznica
-    assert "doi.org" in roznica["bez_strzalki"]
+    assert "odnośnika do serwisu" in roznica["bez_strzalki"]
     assert "ⓘ" in res.content.decode()
 
 
