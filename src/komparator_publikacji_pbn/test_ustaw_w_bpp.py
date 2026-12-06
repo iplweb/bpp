@@ -42,10 +42,11 @@ def _strzalka(response, klucz):
     raise AssertionError(f"brak różnicy w polu {klucz}")
 
 
-def _dane(praca, strzalka, nastepna=URL):
+def _dane(praca, strzalka, nastepna=URL, klucz="title"):
     return {
         "typ": "ciagle",
         "rekord": praca.pk,
+        "klucz": klucz,
         "zrodlo_id": strzalka["zrodlo_id"],
         "pole": strzalka["wybory"],
         "next": nastepna,
@@ -69,9 +70,13 @@ def test_strzalka_przenosi_wartosc_z_pbn_i_zapisuje_historie(admin_client, praca
     assert "Wzbogacono z PBN" in wpis.change_message
     wersja = Version.objects.get_for_object(praca).first()
     assert "Wzbogacono z PBN" in wersja.revision.comment
-    # Wynik tej pracy przeliczony od razu: różnicy w tytule już nie ma.
-    wiersz = RoznicaPublikacjiPBN.objects.filter(rekord_id=praca.pk).first()
-    assert wiersz is None or "title" not in wiersz.pola
+    # Różnica zostaje na liście, oznaczona jako ustawiona (bez strzałki).
+    wiersz = RoznicaPublikacjiPBN.objects.get(rekord_id=praca.pk)
+    tytul = next(r for r in wiersz.roznice if r["key"] == "title")
+    assert tytul["ustawiono"] is True
+    res = admin_client.get(URL)
+    assert _strzalka(res, "title") is None
+    assert "✓ ustawiono" in res.content.decode()
 
 
 @pytest.mark.django_db
@@ -92,6 +97,8 @@ def test_rekord_zmieniony_od_wyswietlenia_listy_nie_jest_nadpisany(admin_client,
 
     praca.refresh_from_db()
     assert praca.tytul_oryginalny == "Poprawione ręcznie"
+    wiersz = RoznicaPublikacjiPBN.objects.get(rekord_id=praca.pk)
+    assert not any(r.get("ustawiono") for r in wiersz.roznice)
 
 
 @pytest.mark.django_db
@@ -132,3 +139,24 @@ def test_nieznany_typ_pracy(admin_client):
     assert (
         admin_client.post(URL_USTAW, {"typ": "xxx", "rekord": "1"}).status_code == 404
     )
+
+
+@pytest.mark.django_db
+def test_dlugie_wartosci_nie_sa_obcinane(admin_client, uczelnia):
+    dlugi = "Bardzo długi tytuł pracy " * 10
+    pbn = baker.make(
+        Publication,
+        mongoId="pbn-dlugi",
+        title=dlugi + "PBN",
+        year=2023,
+        status="ACTIVE",
+        versions=[{"current": True, "object": {"title": dlugi + "PBN"}}],
+    )
+    baker.make(
+        Wydawnictwo_Ciagle, tytul_oryginalny=dlugi + "BPP", rok=2023, pbn_uid=pbn
+    )
+    core.przelicz()
+
+    tresc = admin_client.get(URL).content.decode()
+    assert dlugi.strip() + " PBN" in tresc
+    assert dlugi.strip() + " BPP" in tresc

@@ -78,6 +78,21 @@
         }
     }
 
+    // Różnica poprawiona strzałką — zostaje na liście do przeliczenia.
+    &__ustawiono td {
+        background-color: var(--bpp-tlo-sukces, #e6f4ea);
+    }
+
+    &__ustawiono &__value-bpp {
+        text-decoration: line-through;
+    }
+
+    &__ustawiono-znak {
+        color: var(--bpp-tekst-sukces, #1e7e34);
+        font-weight: bold;
+        white-space: nowrap;
+    }
+
     &__arrow-button {
         margin: 0;
         font-size: 0.85rem;

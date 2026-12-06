@@ -28,7 +28,7 @@ from importer_publikacji.wzbogacanie.pola import porownaj as porownaj_pola
 from pbn_api.models import Publication
 from pbn_downloader_app.freshness import is_pbn_publications_data_fresh
 
-from .core import przelicz_prace, przeliczanie_porzucone, przeliczanie_w_toku
+from .core import oznacz_ustawione, przeliczanie_porzucone, przeliczanie_w_toku
 from .models import KomparatorPublikacjiMeta, RoznicaPublikacjiPBN
 
 # All available comparison fields
@@ -341,10 +341,8 @@ class PublicationComparisonView(ListView):
             differences.append(
                 {
                     "field": "Tytuł",
-                    "bpp_value": bpp_title[:100]
-                    + ("..." if len(bpp_title) > 100 else ""),
-                    "pbn_value": pbn_title[:100]
-                    + ("..." if len(pbn_title) > 100 else ""),
+                    "bpp_value": bpp_title,
+                    "pbn_value": pbn_title,
                 }
             )
 
@@ -399,8 +397,8 @@ class PublicationComparisonView(ListView):
             differences.append(
                 {
                     "field": "URL/WWW",
-                    "bpp_value": bpp_www[:80] + ("..." if len(bpp_www) > 80 else ""),
-                    "pbn_value": pbn_uri[:80] + ("..." if len(pbn_uri) > 80 else ""),
+                    "bpp_value": bpp_www,
+                    "pbn_value": pbn_uri,
                 }
             )
 
@@ -456,10 +454,8 @@ class PublicationComparisonView(ListView):
             differences.append(
                 {
                     "field": "Wydawca",
-                    "bpp_value": bpp_publisher[:50]
-                    + ("..." if len(bpp_publisher) > 50 else ""),
-                    "pbn_value": pbn_publisher[:50]
-                    + ("..." if len(pbn_publisher) > 50 else ""),
+                    "bpp_value": bpp_publisher,
+                    "pbn_value": pbn_publisher,
                 }
             )
 
@@ -521,10 +517,8 @@ class PublicationComparisonView(ListView):
             differences.append(
                 {
                     "field": "Konferencja",
-                    "bpp_value": bpp_conference[:100]
-                    + ("..." if len(bpp_conference) > 100 else ""),
-                    "pbn_value": pbn_conference[:100]
-                    + ("..." if len(pbn_conference) > 100 else ""),
+                    "bpp_value": bpp_conference,
+                    "pbn_value": pbn_conference,
                 }
             )
 
@@ -551,10 +545,8 @@ class PublicationComparisonView(ListView):
             differences.append(
                 {
                     "field": "Słowa kluczowe",
-                    "bpp_value": bpp_keywords[:200]
-                    + ("..." if len(bpp_keywords) > 200 else ""),
-                    "pbn_value": pbn_keywords[:200]
-                    + ("..." if len(pbn_keywords) > 200 else ""),
+                    "bpp_value": bpp_keywords,
+                    "pbn_value": pbn_keywords,
                 }
             )
 
@@ -629,10 +621,8 @@ class PublicationComparisonView(ListView):
             differences.append(
                 {
                     "field": "Seria wydawnicza",
-                    "bpp_value": bpp_series[:100]
-                    + ("..." if len(bpp_series) > 100 else ""),
-                    "pbn_value": pbn_series[:100]
-                    + ("..." if len(pbn_series) > 100 else ""),
+                    "bpp_value": bpp_series,
+                    "pbn_value": pbn_series,
                 }
             )
 
@@ -932,7 +922,7 @@ class UstawWBppView(View):
     (``WzbogacanieRekorduAdminMixin.wzbogac_view``): uprawnienie zmiany
     rekordu jak w jego formularzu, blokada wiersza, pominięcie pola, którego
     wartość zmieniła się od wyświetlenia listy, wpis w historii rekordu
-    i wersja reversion. Potem odświeżamy wynik tej jednej pracy."""
+    i wersja reversion. Różnica zostaje na liście, oznaczona jako ustawiona."""
 
     http_method_names = ["post"]
 
@@ -941,9 +931,24 @@ class UstawWBppView(View):
         rekord_id = request.POST.get("rekord", "")
         if typ not in RODZAJE_PRAC or not rekord_id.isdigit():
             raise Http404("Nie ma takiej pracy.")
-        model_admin = admin.site._registry[RODZAJE_PRAC[typ]]
+        model = RODZAJE_PRAC[typ]
+        model_admin = admin.site._registry[model]
         model_admin.wzbogac_view(request, rekord_id, zrodla.PBN)
-        przelicz_prace(typ, int(rekord_id))
+
+        # Udało się, jeśli w tym polu nie ma już czego przenosić z PBN.
+        klucz = request.POST.get("klucz", "")
+        praca = model.objects.filter(pk=rekord_id).first()
+        if praca is not None and klucz in POLA_WZBOGACANIA:
+            dane = zrodla.pobierz_z_pbn(
+                praca, Uczelnia.objects.get_for_request(request)
+            )
+            if dane.publikacja is not None and not any(
+                w.mozna_przeniesc
+                for w in porownaj_pola(
+                    praca, dane.publikacja, pola=list(POLA_WZBOGACANIA[klucz])
+                )
+            ):
+                oznacz_ustawione(typ, praca.pk, klucz)
 
         powrot = request.POST.get("next", "")
         if not url_has_allowed_host_and_scheme(
