@@ -1,1 +1,0 @@
-„Zgłoś publikację”: w podpowiedzi o pliku PDF w kroku „Dane” jest przycisk „Wskaż plik PDF”. Dotąd plik dało się tylko przeciągnąć na okno albo wybrać w polu „Pliki PDF”, którego przy otwartym dostępie nie ma — więc przy pracy w otwartym dostępie bez przeciągania nie było jak wczytać PDF-a.

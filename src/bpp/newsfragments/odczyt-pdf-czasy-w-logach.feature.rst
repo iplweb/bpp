@@ -1,1 +1,0 @@
-Odczyt danych z plików PDF (GROBID) zapisuje w logach serwera czas każdego odczytu: ile trwało zapytanie do GROBID-a (z nazwą i rozmiarem pliku), dociąganie danych z CrossRef i PBN oraz dopasowanie autorów — w importerze publikacji i w „Zgłoś publikację”. Wpisy mają nazwę ``odczyt_pdf``, a zapytanie, na które GROBID nie odpowiedział, jest odnotowane z czasem oczekiwania.
