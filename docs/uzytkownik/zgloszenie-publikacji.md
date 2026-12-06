@@ -18,6 +18,15 @@ punktacji ani opisu bibliograficznego: wystarczy tytuł, rok i link albo plik.
 
     ![Strona główna BPP z przyciskiem „Masz nową publikację? Zgłoś ją do bazy!”](../images/uzytkownik/zgloszenie-publikacji/01-strona-glowna.png)
 
+    !!! tip "Jesteś zalogowany? Zacznij od pliku PDF"
+        Jeśli jesteś zalogowany, a uczelnia ma włączony odczyt danych
+        z plików PDF, formularz zaczyna się od pytania **„Masz plik PDF
+        pracy?”**. Kliknij **„Wskaż plik PDF”** albo przeciągnij plik
+        w dowolne miejsce okna. Nie masz pliku? Kliknij **„Nie mam pliku
+        PDF — wypełnię ręcznie”** — dalej wszystko idzie jak w punktach
+        2–7 poniżej. Opis zgłoszenia zaczętego od pliku znajdziesz
+        w części [Zgłoszenie zaczęte od pliku PDF](#zgłoszenie-zaczęte-od-pliku-pdf).
+
 2. **Rodzaj** — kliknij kafelek: **Artykuł**, **Książka / Monografia**,
    **Rozdział** albo **Inne**. Formularz od razu przejdzie dalej.
 
@@ -167,6 +176,58 @@ punktacji ani opisu bibliograficznego: wystarczy tytuł, rok i link albo plik.
 7. Gotowe — zobaczysz **„Dziękujemy!”**.
 
     ![Potwierdzenie „Dziękujemy! Zgłoszenie zostało przesłane pomyślnie.”](../images/uzytkownik/zgloszenie-publikacji/07-sukces.png)
+
+## Zgłoszenie zaczęte od pliku PDF
+
+Dla zalogowanych, gdy uczelnia ma włączony odczyt danych z plików PDF:
+
+1. Na ekranie **„Masz plik PDF pracy?”** wskaż plik przyciskiem **„Wskaż
+   plik PDF”** albo przeciągnij go na okno. Odczyt trwa zwykle kilka
+   do kilkunastu sekund. **Plik od razu dołączamy do zgłoszenia** — przy
+   otwartym i przy ograniczonym dostępie.
+
+2. Formularz odczytuje z pliku **tytuł, rok, DOI i autorów**. Gdy w pliku
+   jest **DOI**, brakujące dane, **typ pracy** i **licencję** pobiera po
+   tym numerze z **PBN** i **CrossRef** (wysyłany jest tylko numer DOI,
+   nie plik). Gdy DOI w pliku nie ma, formularz szuka go **po tytule**:
+   najpierw w danych PBN zapisanych w BPP, potem w CrossRef (wysyłany jest
+   tytuł i nazwiska autorów). Przyjmuje tylko pewne trafienie — ten sam
+   tytuł i ten sam rok. DOI znaleziony po tytule jest oznaczony
+   *„w pliku go nie było; znaleziony po tytule…, sprawdź”*.
+
+3. Ekran **„Sprawdź dane odczytane z pliku”** pokazuje, co odczytano, oraz
+   kafelki **rodzaju publikacji** i **formy dostępu**. Kafelek rozpoznany
+   z pliku jest **zaznaczony**, a nad kafelkami jest napisane, skąd to
+   wiadomo — np. *„typ pracy w CrossRef: journal-article”* albo
+   *„licencja Creative Commons”*. Nic nie jest wybierane za Ciebie bez
+   pokazania: sprawdź zaznaczenie, w razie potrzeby kliknij inny kafelek
+   i kliknij **„Następny krok”**.
+
+    - **Rodzaj** rozpoznajemy z typu pracy w CrossRef albo PBN: artykuł
+      w czasopiśmie → **Artykuł**, książka, monografia, książka pod
+      redakcją, tom materiałów konferencyjnych → **Książka / Monografia**,
+      rozdział → **Rozdział**, materiał konferencyjny → **Rozdział**
+      (w tomie z ISBN) albo **Artykuł** (w serii z samym ISSN), rozprawa,
+      preprint, raport → **Inne**.
+    - Gdy typu nie ma, podpowiada sam plik: **czasopismo albo ISSN** →
+      zaznaczony **Artykuł**; **sam ISBN** → książka albo rozdział
+      (oba kafelki mają przerywaną ramkę, nic nie jest zaznaczone).
+    - Gdy i to nie wystarcza — wybierz rodzaj sam.
+    - **Licencja Creative Commons** (CC BY itp.) → zaznaczony **otwarty
+      dostęp**. Bez takiej licencji formę dostępu wybierasz sam.
+
+4. **Dane** — tytuł, rok i link (DOI) są już wpisane — sprawdź je.
+   Przy rozdziale tytuł książki trafia do pola „Wydawnictwo nadrzędne
+   (wpisz ręcznie)”. Plik z pierwszego ekranu jest już dołączony, więc
+   także przy dostępie ograniczonym nie trzeba go wskazywać drugi raz;
+   w polu **„Dodatkowe pliki PDF”** możesz dodać kolejne. Przycisk
+   **„Poprzedni krok”** wraca do ekranu z rodzajem i formą dostępu.
+
+5. **Autorzy**, **Płatności** i wysłanie — jak w punktach 5–7 wyżej.
+   Lista autorów pochodzi z pliku (patrz „Lista autorów z pliku PDF”).
+
+Inny plik wczytasz linkiem **„Wczytaj inny plik albo zacznij od nowa”**
+na ekranie „Sprawdź dane”.
 
 ## Co dalej
 

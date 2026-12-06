@@ -1,4 +1,5 @@
-"""„Zgłoś publikację”: plik PDF wypełnia krok „Dane” i krok „Autorzy”.
+"""„Zgłoś publikację”: plik PDF wypełnia krok „Dane” i krok „Autorzy”,
+a zalogowany zaczyna zgłoszenie od pliku PDF (ekran „Sprawdź dane”).
 
 Serwer Daphne działa w osobnym procesie, więc ``settings``/``patch`` z procesu
 testowego go nie dotyczą — GROBID włącza i podstawia callback
@@ -7,6 +8,7 @@ testowego go nie dotyczą — GROBID włącza i podstawia callback
 
 import os
 import re
+import shutil
 from functools import partial
 
 import pytest
@@ -23,17 +25,21 @@ from zglos_publikacje.models import Zgloszenie_Publikacji
 KATALOG_ZRZUTOW = os.environ.get("BPP_ZRZUTY_ZGLOS_AUTORZY")
 
 
-def _zrzut(page, nazwa):
-    """Zrzut formularza w trybie jasnym i ciemnym."""
+def _zrzut(page, nazwa, cala_strona=False):
+    """Zrzut formularza (albo całej strony) w trybie jasnym i ciemnym."""
     if not KATALOG_ZRZUTOW:
         return
-    formularz = page.locator("#form-container")
-    formularz.screenshot(path=os.path.join(KATALOG_ZRZUTOW, nazwa))
+
+    def zrob(sciezka):
+        if cala_strona:
+            page.screenshot(path=sciezka, full_page=True)
+        else:
+            page.locator("#form-container").screenshot(path=sciezka)
+
+    zrob(os.path.join(KATALOG_ZRZUTOW, nazwa))
     page.evaluate("document.documentElement.dataset.trybKolorow = 'ciemny'")
     page.wait_for_timeout(600)  # przejścia CSS (transition) kolorów
-    formularz.screenshot(
-        path=os.path.join(KATALOG_ZRZUTOW, nazwa.replace(".png", "-ciemny.png"))
-    )
+    zrob(os.path.join(KATALOG_ZRZUTOW, nazwa.replace(".png", "-ciemny.png")))
     page.evaluate("delete document.documentElement.dataset.trybKolorow")
 
 
@@ -90,7 +96,12 @@ def test_pdf_uzupelnia_dane_i_autorow(
     autor_jan_kowalski.aktualna_jednostka = jednostka
     autor_jan_kowalski.save()
 
-    page.goto(grobid_live_server.url + reverse("zglos_publikacje:nowe_zgloszenie"))
+    # Bez pliku na start („Nie mam pliku PDF”) — plik wskazany w kroku „Dane”.
+    page.goto(
+        grobid_live_server.url
+        + reverse("zglos_publikacje:nowe_zgloszenie")
+        + "?bez_pdf=1"
+    )
     page.evaluate("if(window.Cookielaw) Cookielaw.accept()")
     page.click(".tile-card[data-value='ARTYKUL']")
     page.wait_for_load_state("domcontentloaded")
@@ -181,7 +192,12 @@ def test_pdf_bez_autora_uczelni_dodaj_autora_z_bazy(
     autor.aktualna_jednostka = jednostka
     autor.save()
 
-    page.goto(grobid_live_server.url + reverse("zglos_publikacje:nowe_zgloszenie"))
+    # Bez pliku na start („Nie mam pliku PDF”) — plik wskazany w kroku „Dane”.
+    page.goto(
+        grobid_live_server.url
+        + reverse("zglos_publikacje:nowe_zgloszenie")
+        + "?bez_pdf=1"
+    )
     page.evaluate("if(window.Cookielaw) Cookielaw.accept()")
     page.click(".tile-card[data-value='ARTYKUL']")
     page.wait_for_load_state("domcontentloaded")
@@ -242,3 +258,204 @@ def test_pdf_bez_autora_uczelni_dodaj_autora_z_bazy(
         (None, "Piotr Wiśniewski"),
         (autor.pk, str(autor)),
     ]
+
+
+# --- Zgłoszenie zaczęte od pliku PDF -------------------------------------------
+
+
+@pytest.fixture
+def autor_uczelni(autor_jan_kowalski, jednostka):
+    """Kowalski z pliku jest autorem uczelni (z jednostką) w bazie."""
+    Autor_Jednostka.objects.get_or_create(autor=autor_jan_kowalski, jednostka=jednostka)
+    autor_jan_kowalski.aktualna_jednostka = jednostka
+    autor_jan_kowalski.save()
+    return autor_jan_kowalski
+
+
+def _plik(tmp_path, nazwa):
+    """Kopia przykładowego PDF pod nazwą, po której atrapa GROBID-a
+    (``_grobid_daphne_setup``) wybiera odpowiedź."""
+    sciezka = tmp_path / nazwa
+    shutil.copy(PDF, sciezka)
+    return str(sciezka)
+
+
+def _start_z_pdf(page, live_server, plik):
+    page.goto(live_server.url + reverse("zglos_publikacje:nowe_zgloszenie"))
+    page.evaluate("if(window.Cookielaw) Cookielaw.accept()")
+    expect(page.locator("#zglos-pdf-start h3")).to_have_text("Masz plik PDF pracy?")
+    expect(page.locator("#zglos-bez-pdf")).to_contain_text(
+        "Nie mam pliku PDF — wypełnię ręcznie"
+    )
+    _zrzut(page, "ekran-pdf-start.png", cala_strona=True)
+    page.set_input_files("#zglos-pdf-wybierz", plik)
+    expect(page.locator("#form-container h3")).to_contain_text(
+        "Sprawdź dane odczytane z pliku", timeout=15000
+    )
+
+
+def _wyslij_do_konca(page):
+    page.click("#id-wizard-submit")
+    page.wait_for_load_state("domcontentloaded")
+    if page.locator("[name='4-opl_pub_cost_free']").count():
+        page.select_option("[name='4-opl_pub_cost_free']", "true")
+        page.click("#id-wizard-submit")
+        page.wait_for_load_state("domcontentloaded")
+    expect(page.locator("h1")).to_contain_text("Dziękujemy", timeout=10000)
+
+
+def test_zgloszenie_od_pdf_z_doi(
+    grobid_live_server,
+    preauth_page: Page,
+    normal_django_user,
+    uczelnia,
+    autor_uczelni,
+    typy_odpowiedzialnosci,
+    tmp_path,
+):
+    """PDF z DOI: CrossRef podaje typ (artykuł) i licencję CC (otwarty
+    dostęp) — oba zaznaczone na ekranie „Sprawdź dane”, zgłaszający je
+    potwierdza i wysyła zgłoszenie z plikiem jako załącznikiem."""
+    normal_django_user.email = "autor@example.com"
+    normal_django_user.save()
+    page = preauth_page
+
+    _start_z_pdf(page, grobid_live_server, _plik(tmp_path, "artykul-z-doi.pdf"))
+
+    expect(page.locator(".tile-card[data-value='ARTYKUL']")).to_have_class(
+        re.compile("selected")
+    )
+    expect(page.locator(".tile-card[data-value='OTWARTY']")).to_have_class(
+        re.compile("selected")
+    )
+    expect(page.locator(".tile-card.selected")).to_have_count(2)
+    expect(page.locator("#zglos-rodzaj-podpowiedz")).to_contain_text(
+        "typ pracy w CrossRef: journal-article"
+    )
+    expect(page.locator("#zglos-forma-podpowiedz")).to_contain_text(
+        "licencja Creative Commons"
+    )
+    expect(page.locator("#zglos-z-pdf-doi")).to_contain_text("10.1234/zglos.pdf.z.doi")
+    expect(page.locator("#zglos-z-pdf-dane")).to_contain_text(
+        "rozpoznani w bazie BPP: " + str(autor_uczelni)
+    )
+    _zrzut(page, "ekran-sprawdz-dane-z-doi.png", cala_strona=True)
+
+    # Rodzaj da się zmienić — i wrócić do rozpoznanego.
+    page.click(".tile-card[data-value='MONOGRAFIA']")
+    expect(page.locator(".tile-card[data-value='ARTYKUL']")).not_to_have_class(
+        re.compile("selected")
+    )
+    page.click(".tile-card[data-value='ARTYKUL']")
+
+    page.click("#id-wizard-submit")
+    page.wait_for_load_state("domcontentloaded")
+    # Od razu krok „Dane” (forma dostępu wybrana na poprzednim ekranie).
+    expect(page.locator("legend")).to_contain_text("Krok 2 z")
+    assert page.input_value("[name='2-tytul_oryginalny']") == (
+        "Zastosowanie metod uczenia maszynowego w bibliometrii"
+    )
+    assert page.input_value("[name='2-rok']") == "2023"
+    assert page.input_value("[name='2-strona_www']") == (
+        "https://doi.org/10.1234/zglos.pdf.z.doi"
+    )
+    expect(page.locator("#zglos-pdf-dane-z-pliku")).to_contain_text(
+        "Plik „artykul-z-doi.pdf” jest dołączony do zgłoszenia."
+    )
+    _zrzut(page, "krok-dane-z-pdf.png", cala_strona=True)
+
+    page.click("#id-wizard-submit")
+    page.wait_for_load_state("domcontentloaded")
+    expect(page.locator("#lista-autorow > .wiersz-autora")).to_have_count(3)
+    _wyslij_do_konca(page)
+
+    zgloszenie = Zgloszenie_Publikacji.objects.get()
+    assert zgloszenie.rodzaj_zglaszanej_publikacji == (
+        Zgloszenie_Publikacji.Rodzaje.ARTYKUL
+    )
+    assert zgloszenie.forma_dostepu == Zgloszenie_Publikacji.FormyDostepu.OTWARTY
+    assert [z.oryginalna_nazwa_pliku for z in zgloszenie.zalaczniki.all()] == [
+        "artykul-z-doi.pdf"
+    ]
+
+
+def test_zgloszenie_od_pdf_bez_doi_wybor_kafelkiem(
+    grobid_live_server,
+    preauth_page: Page,
+    normal_django_user,
+    uczelnia,
+    autor_uczelni,
+    typy_odpowiedzialnosci,
+    tmp_path,
+):
+    """PDF bez DOI (i bez czasopisma/ISBN): nic nie jest zaznaczone,
+    zgłaszający wybiera rodzaj i formę dostępu kafelkami; tytuł i rok
+    z pliku są już wpisane w kroku „Dane”."""
+    normal_django_user.email = "autor@example.com"
+    normal_django_user.save()
+    page = preauth_page
+
+    _start_z_pdf(page, grobid_live_server, _plik(tmp_path, "praca-bez-doi.pdf"))
+
+    expect(page.locator(".tile-card.selected")).to_have_count(0)
+    expect(page.locator("#zglos-rodzaj-podpowiedz")).to_contain_text(
+        "Nie udało się rozpoznać rodzaju publikacji"
+    )
+    expect(page.locator("#zglos-z-pdf-doi")).to_contain_text("nie znaleziono")
+    _zrzut(page, "ekran-sprawdz-dane-bez-doi.png", cala_strona=True)
+
+    # Bez wyboru — komunikaty przy obu grupach kafelków.
+    page.click("#id-wizard-submit")
+    page.wait_for_load_state("domcontentloaded")
+    expect(page.locator("#form-container")).to_contain_text(
+        "Wybierz rodzaj publikacji."
+    )
+    expect(page.locator("#form-container")).to_contain_text("Wybierz formę dostępu.")
+
+    page.click(".tile-card[data-value='POZOSTALE']")
+    page.click(".tile-card[data-value='OGRANICZONY']")
+    expect(page.locator(".tile-card.selected")).to_have_count(2)
+    page.click("#id-wizard-submit")
+    page.wait_for_load_state("domcontentloaded")
+
+    assert page.input_value("[name='2-tytul_oryginalny']") == "Praca bez numeru DOI"
+    assert page.input_value("[name='2-rok']") == "2023"
+    # „Poprzedni krok” wraca do ekranu „Sprawdź dane” z zachowanym wyborem.
+    page.click("button[name='wizard_goto_step']")
+    page.wait_for_load_state("domcontentloaded")
+    expect(page.locator(".tile-card[data-value='POZOSTALE']")).to_have_class(
+        re.compile("selected")
+    )
+    page.click("#id-wizard-submit")
+    page.wait_for_load_state("domcontentloaded")
+
+    # Dostęp ograniczony nie wymaga drugiego pliku — PDF już jest dołączony.
+    page.click("#id-wizard-submit")
+    page.wait_for_load_state("domcontentloaded")
+    expect(page.locator("#lista-autorow > .wiersz-autora")).to_have_count(3)
+    _wyslij_do_konca(page)
+
+    zgloszenie = Zgloszenie_Publikacji.objects.get()
+    assert zgloszenie.rodzaj_zglaszanej_publikacji == (
+        Zgloszenie_Publikacji.Rodzaje.INNE
+    )
+    assert zgloszenie.forma_dostepu == Zgloszenie_Publikacji.FormyDostepu.OGRANICZONY
+    assert zgloszenie.zalaczniki.count() == 1
+
+
+def test_nie_mam_pliku_pdf(
+    grobid_live_server, preauth_page: Page, normal_django_user, uczelnia
+):
+    """„Nie mam pliku PDF — wypełnię ręcznie” prowadzi do zwykłego kreatora."""
+    page = preauth_page
+    page.goto(grobid_live_server.url + reverse("zglos_publikacje:nowe_zgloszenie"))
+    page.evaluate("if(window.Cookielaw) Cookielaw.accept()")
+    page.click("#zglos-bez-pdf")
+    page.wait_for_load_state("domcontentloaded")
+
+    expect(page.locator("#form-container h3")).to_contain_text(
+        "Wybierz rodzaj publikacji"
+    )
+    page.click(".tile-card[data-value='ARTYKUL']")
+    page.wait_for_load_state("domcontentloaded")
+    expect(page.locator("#form-container h3")).to_contain_text("Wybierz formę dostępu")

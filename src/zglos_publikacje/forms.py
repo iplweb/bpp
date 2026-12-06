@@ -27,6 +27,7 @@ from zglos_publikacje.models import (
 )
 from zglos_publikacje.validators import (
     MAX_LICZBA_PLIKOW,
+    max_laczny_rozmiar_plikow,
     validate_file_extension_pdf,
     validate_file_size,
     validate_laczny_rozmiar,
@@ -190,8 +191,25 @@ class RodzajPublikacjiForm(forms.Form):
         widget=forms.RadioSelect,
     )
 
-    def __init__(self, *args, captcha_wymagany=False, **kwargs):
+    def __init__(self, *args, captcha_wymagany=False, z_pdf=False, **kwargs):
         super().__init__(*args, **kwargs)
+        if z_pdf:
+            # Zgłoszenie zaczęte od pliku PDF: ekran „Sprawdź dane” pokazuje
+            # rodzaj i formę dostępu razem, oba rozpoznane z pliku i do
+            # potwierdzenia. Wybraną formę kreator zapisuje jako krok 1
+            # i go pomija (``Zgloszenie_PublikacjiWizard.process_step``).
+            self.fields["forma_dostepu"] = forms.ChoiceField(
+                label="Forma dostępu",
+                choices=FormaDostepuForm.base_fields["forma_dostepu"].choices,
+                widget=forms.RadioSelect,
+                error_messages={"required": "Wybierz formę dostępu."},
+            )
+            self.fields["rodzaj"].error_messages["required"] = (
+                "Wybierz rodzaj publikacji."
+            )
+            # Radia są ukryte w kafelkach — atrybut `required` blokowałby
+            # wysłanie bez widocznego komunikatu; brak wyboru pokazuje serwer.
+            self.use_required_attribute = False
         # Bramka anon-only (sekcja B): pole ALTCHA powstaje TYLKO gdy wizard
         # tak zażąda (captcha ON + anonim + brak markera). Dla zalogowanych
         # i przy captcha OFF pola nie ma → dotychczasowa suita bez zmian.
@@ -322,7 +340,16 @@ class Zgloszenie_Publikacji_DaneForm(forms.ModelForm):
 
     def _usun_pola_wg_formy_dostepu(self, forma_dostepu):
         """Usuwa/modyfikuje pola zależne od formy dostępu."""
-        if forma_dostepu == "OTWARTY":
+        if self.plik_z_pdf and forma_dostepu in ("OTWARTY", "OGRANICZONY"):
+            # Zgłoszenie zaczęte od pliku PDF: plik już jest załącznikiem,
+            # tu można dołożyć kolejne.
+            pole = self.fields["pliki"]
+            pole.label = "Dodatkowe pliki PDF (nieobowiązkowo)"
+            pole.help_text = (
+                f"Plik „{self.plik_z_pdf}” jest już dołączony do zgłoszenia. "
+                "Tu możesz dodać kolejne pliki PDF, np. suplement."
+            )
+        elif forma_dostepu == "OTWARTY":
             # Przy otwartym dostępie plik nie jest wymagany (wystarczy link),
             # ale można go dołączyć — PDF wczytany do odczytu danych trafia
             # tu sam, żeby redakcja dostała oryginalny plik.
@@ -387,9 +414,15 @@ class Zgloszenie_Publikacji_DaneForm(forms.ModelForm):
         pliki_juz_zapisane=False,
         email_zablokowany=False,
         limit_przekroczony=False,
+        plik_z_pdf=None,
+        rozmiar_z_pdf=0,
         **kw,
     ):
         self.rodzaj = rodzaj
+        # Zgłoszenie zaczęte od PDF: nazwa i rozmiar pliku już dołączonego
+        # do zgłoszenia — liczą się do limitów pola „pliki”.
+        self.plik_z_pdf = plik_z_pdf
+        self.rozmiar_z_pdf = rozmiar_z_pdf
         # Limit zgłoszeń na godzinę już wyczerpany (liczony w widoku) → krok
         # jest nieważny, więc wizard nie utrwala plików tymczasowych.
         self.limit_przekroczony = limit_przekroczony
@@ -437,6 +470,29 @@ class Zgloszenie_Publikacji_DaneForm(forms.ModelForm):
 
         self._zbuduj_layout()
 
+    def _sprawdz_limity_z_plikiem_pdf(self):
+        """Plik PDF, od którego zaczęto zgłoszenie, liczy się do limitu
+        liczby i łącznego rozmiaru plików razem z dodanymi w tym kroku."""
+        if not self.plik_z_pdf:
+            return
+        nowe = self.cleaned_data.get("pliki") or []
+        if not isinstance(nowe, (list, tuple)):
+            nowe = [nowe]
+        if len(nowe) + 1 > MAX_LICZBA_PLIKOW:
+            self.add_error(
+                "pliki",
+                f"Można załączyć maksymalnie {MAX_LICZBA_PLIKOW} plików "
+                f"(razem z plikiem „{self.plik_z_pdf}”).",
+            )
+            return
+        rozmiar = self.rozmiar_z_pdf + sum(f.size for f in nowe)
+        if rozmiar > max_laczny_rozmiar_plikow():
+            self.add_error(
+                "pliki",
+                "Łączny rozmiar plików jest za duży (razem z plikiem "
+                f"„{self.plik_z_pdf}”).",
+            )
+
     def _sprawdz_limit_zgloszen(self):
         if self.limit_przekroczony:
             raise ValidationError(KOMUNIKAT_LIMIT_ZGLOSZEN)
@@ -470,6 +526,8 @@ class Zgloszenie_Publikacji_DaneForm(forms.ModelForm):
                     " wydawnictwa nadrzędnego -- wybierz"
                     " z wyszukiwarki lub wpisz ręcznie."
                 )
+
+        self._sprawdz_limity_z_plikiem_pdf()
 
         # Dla dostępu ograniczonego wymagany min. 1 plik
         if self.forma_dostepu == "OGRANICZONY":

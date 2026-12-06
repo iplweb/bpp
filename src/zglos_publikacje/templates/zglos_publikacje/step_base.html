@@ -32,7 +32,11 @@
         {{ wizard.management_form }}
 
         <fieldset class="fieldset">
-            <legend>Krok {{ wizard.steps.step1 }} z {{ wizard.steps.count }}</legend>
+            {% if ekran_pdf %}
+                <legend>Zgłoszenie z pliku PDF</legend>
+            {% else %}
+                <legend>Krok {{ numer_kroku|default:wizard.steps.step1 }} z {{ liczba_krokow|default:wizard.steps.count }}</legend>
+            {% endif %}
 
             {% if wybrany_rodzaj_label %}
                 <div class="wizard-wybor-info">
@@ -46,22 +50,22 @@
 
         {% block wizard_buttons %}
         <div class="wizard-nav">
-            {% if wizard.steps.prev %}
+            {% if poprzedni_krok %}
                 <button name="wizard_goto_step" type="submit"
                         class="wizard-nav-btn" formnovalidate
-                        value="{{ wizard.steps.prev }}">
+                        value="{{ poprzedni_krok }}">
                     <span class="tile-icon">⬅️</span>
                     <span class="tile-title">Poprzedni krok</span>
                 </button>
             {% endif %}
             {% if wizard.steps.next %}
-                <button type="submit" class="wizard-nav-btn{% if not wizard.steps.prev %} nav-single{% endif %}"
+                <button type="submit" class="wizard-nav-btn{% if not poprzedni_krok %} nav-single{% endif %}"
                         id="id-wizard-submit">
                     <span class="tile-icon">➡️</span>
                     <span class="tile-title">Następny krok</span>
                 </button>
             {% else %}
-                <button type="submit" class="wizard-nav-btn{% if not wizard.steps.prev %} nav-single{% endif %}"
+                <button type="submit" class="wizard-nav-btn{% if not poprzedni_krok %} nav-single{% endif %}"
                         id="id-wizard-submit">
                     <span class="tile-icon">✅</span>
                     <span class="tile-title">Zakończ i wyślij</span>
