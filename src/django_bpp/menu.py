@@ -60,9 +60,14 @@ PBN_MENU = [
 ]
 
 
-DSPACE_MENU = [
+# Konfiguracja eksportu do DSpace — „Dane systemowe”.
+DSPACE_KONFIGURACJA_MENU = [
     ("Mapowania DSpace", "/admin/dspace_api/mapowanie_dspace/"),
     ("Wysyłki do DSpace", "/admin/dspace_api/senttodspace/"),
+]
+
+# Powiązania prac z repozytorium to praca redakcyjna — „Wprowadzanie danych”.
+DSPACE_ODPOWIEDNIKI_MENU = [
     ("Odpowiedniki w DSpace", "/admin/dspace_api/odpowiednik_dspace/"),
     (
         "Wyszukiwanie odpowiedników w DSpace",
@@ -70,12 +75,14 @@ DSPACE_MENU = [
     ),
 ]
 
+DSPACE_MENU = [*DSPACE_KONFIGURACJA_MENU, *DSPACE_ODPOWIEDNIKI_MENU]
+
 
 SYSTEM_MENU = [
     ("Charaktery formalne", "/admin/bpp/charakter_formalny/"),
     ("Crossref Mapper", "/admin/bpp/crossref_mapper/"),
     ("Charakter PBN", "/admin/bpp/charakter_pbn/"),
-    *DSPACE_MENU,
+    *DSPACE_KONFIGURACJA_MENU,
     ("Dyscypliny naukowe", "/admin/bpp/dyscyplina_naukowa/"),
     ("Formularze - wartości domyślne", "/admin/formdefaults/formrepresentation/"),
     ("Funkcje w jednostce", "/admin/bpp/funkcja_autora/"),
@@ -187,6 +194,7 @@ REDAKTOR_MENU = [
         "Pobieranie odpowiedników z PBN",
         "/admin/pbn_integrator/pobieranieodpowiednikowpbn/",
     ),
+    *DSPACE_ODPOWIEDNIKI_MENU,
     ("Zgłoszenia publikacji", ZGLOSZENIA_PUBLIKACJI_URL),
     ("Importer publikacji", "/importer_publikacji/"),
 ]

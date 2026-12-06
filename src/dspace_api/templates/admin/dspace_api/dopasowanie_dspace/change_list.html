@@ -1,7 +1,8 @@
 {% extends "admin/change_list.html" %}
 {# Lista przebiegów wyszukiwania odpowiedników — z opisem automatu u góry. #}
-{% block content_title %}
-    {{ block.super }}
+{# Opis w bloku „content”, nie „content_title” — w nagłówku nachodził na #}
+{# przycisk „Dodaj” (object-tools Grappelli stoją w prawym górnym rogu). #}
+{% block content %}
     <div class="grp-module">
         <div class="grp-row">
             {% for komunikat in trwajace_wyszukiwania %}
@@ -17,4 +18,5 @@
             </p>
         </div>
     </div>
+    {{ block.super }}
 {% endblock %}

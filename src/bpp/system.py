@@ -180,6 +180,11 @@ groups = {
         Ukryj_Status_Korekty,
     ],
     GR_WPROWADZANIE_DANYCH: [
+        # Powiązania prac z repozytorium DSpace (linki na stronie pracy)
+        # i wyszukiwanie odpowiedników — praca redakcyjna.
+        Odpowiednik_DSpace,
+        Dopasowanie_DSpace,
+        Propozycja_Odpowiednika_DSpace,
         Zrodlo,
         Autor,
         Autor_Dyscyplina,
