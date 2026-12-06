@@ -13,6 +13,7 @@ konkretnie ``zgloszenie`` dopisywane gałęzią idempotency w ``FetchView``
 """
 
 import logging
+import time
 import traceback
 from contextlib import contextmanager
 
@@ -160,7 +161,9 @@ def fetch_session_task(self, session_id, request_user_id):
         znak_zycia()
         report_progress(self, "provider_fetch", stages=FETCH_STAGES)
         provider = get_provider(session.provider_name, uczelnia=session.uczelnia)
+        start = time.monotonic()
         result = provider.fetch(session.identifier)
+        czas_pobrania = time.monotonic() - start
         if result is None:
             # Oczekiwany failure: dostawca nie zna identyfikatora.
             # NIE jest to bug naszego kodu — nie raise, żeby Celery nie
@@ -185,7 +188,15 @@ def fetch_session_task(self, session_id, request_user_id):
         # dla importu spoza PBN, CrossRef dla importu spoza CrossRef)
         # i uzupełnij to, czego dostawca nie podał. Bez nowego etapu paska
         # postępu — ``report_progress`` zna tylko etapy z FETCH_STAGES.
+        start = time.monotonic()
         zrodla = polacz_zrodla(session, result, znak_zycia=znak_zycia)
+        logging.getLogger("odczyt_pdf").info(
+            "Importer, sesja %s (%s): pobranie %.2f s, inne źródła %.2f s",
+            session.pk,
+            session.provider_name,
+            czas_pobrania,
+            time.monotonic() - start,
+        )
         with _jako_wlasciciel(self, session):
             _store_normalized_data(session, result)
             session.normalized_data[KLUCZ_ZRODEL] = zrodla
