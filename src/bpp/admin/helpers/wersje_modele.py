@@ -78,6 +78,7 @@ MODELE_Z_HISTORIA = frozenset(
         "deduplikator_zrodel.notaduplicate",
         "django_countdown.sitecountdown",
         "dspace_api.mapowanie_dspace",
+        "dspace_api.odpowiednik_dspace",
         "ewaluacja_common.okresewaluacji",
         "ewaluacja_common.rodzaj_autora",
         "ewaluacja_liczba_n.dyscyplinanieraportowana",
@@ -163,6 +164,8 @@ MODELE_BEZ_HISTORII = {
     "importer_publikacji.multipleworksimport": "sesja importu",
     "pbn_import.importsession": "sesja importu",
     "dspace_api.senttodspace": "log wysyłki do DSpace",
+    "dspace_api.dopasowanie_dspace": "zadanie w tle",
+    "dspace_api.propozycja_odpowiednika_dspace": "wynik wyszukiwania w DSpace",
     # Kopie danych pobranych z PBN (źródłem prawdy jest PBN).
     "pbn_api.conference": "kopia danych z PBN",
     "pbn_api.discipline": "kopia danych z PBN",

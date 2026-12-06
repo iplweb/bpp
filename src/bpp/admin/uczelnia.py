@@ -494,6 +494,7 @@ class UczelniaAdmin(
                     "dspace_api_username",
                     "dspace_api_password",
                     "dspace_domyslny_jezyk_dc",
+                    "dspace_link_przez_hdl",
                 ),
             },
         ),
