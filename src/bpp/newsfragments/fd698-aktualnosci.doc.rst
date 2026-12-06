@@ -1,0 +1,1 @@
+Dokumentacja: w „Instrukcji administratora” (Konfiguracja ogólna) doszła instrukcja „Aktualności na stronie głównej” — jak dodać, edytować, ukryć i usunąć wpis, kto ma do tego uprawnienia i czym aktualności różnią się od komunikatu na stronie głównej.

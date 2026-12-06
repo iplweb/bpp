@@ -160,10 +160,107 @@ z lat poprzedzających 2026 r. nie są kompletne.”
 Tekst można formatować (pogrubienie, odnośniki). Aby usunąć komunikat,
 wyczyść pole i zapisz rekord uczelni — puste pole oznacza brak ramki.
 
-Do dłuższych lub zmieniających się informacji służą **aktualności**
-(przycisk „Zarządzaj aktualnościami” na stronie głównej po zalogowaniu) —
-pokazują się na liście aktualności, od najnowszej. Komunikat zostaje
-na stałe na górze strony, dopóki go nie usuniesz.
+Do dłuższych lub zmieniających się informacji służą
+[aktualności](#aktualnosci-na-stronie-glownej) — pokazują się na liście
+aktualności, od najnowszej. Komunikat zostaje na stałe na górze strony,
+dopóki go nie usuniesz.
+
+#### Aktualności na stronie głównej {#aktualnosci-na-stronie-glownej}
+
+Aktualności to krótkie wpisy (artykuły) z datą, wyświetlane na stronie
+głównej w sekcji **„Aktualności”**. Strona główna pokazuje **5 najnowszych**
+opublikowanych wpisów, od najnowszego według pola „Opublikowany dnia”.
+Każdy wpis ma też własną podstronę z pełną treścią (klik w tytuł).
+
+**Komunikat czy aktualność?**
+
+| | Komunikat na stronie głównej | Aktualności |
+|---|---|---|
+| Gdzie się ustawia | Redagowanie ➡ Struktura ➡ Uczelnia, pole „Komunikat na stronie głównej” | Redagowanie ➡ WWW ➡ Blog (albo przyciski na stronie głównej) |
+| Jak wygląda | jedna wyróżniona ramka na samej górze strony głównej | lista wpisów z datą w sekcji „Aktualności” |
+| Ile naraz | jeden tekst | wiele wpisów, na stronie głównej 5 najnowszych |
+| Kto może zmieniać | grupa „struktura” (rekord uczelni) | grupa „web” |
+| Do czego | stała, ważna informacja dla wszystkich, np. „Baza jest uzupełniana, dane sprzed 2026 r. nie są kompletne” | ogłoszenia z datą: nowe funkcje, terminy, przerwy techniczne, zmiany zasad |
+
+**Kto może zarządzać aktualnościami.** Superużytkownik i osoby z grupą
+uprawnień **„web”** (patrz [Grupy uprawnień](grupy-uprawnien.md); ta grupa
+pozwala też edytować szablony stron i favicony, więc nadawaj ją rozważnie).
+Takie osoby po zalogowaniu widzą na stronie głównej sekcję „Aktualności”
+zawsze — także pustą, z napisem „Brak opublikowanych aktualności.” — oraz
+dwa przyciski nad listą wpisów:
+
+- **„Zarządzaj aktualnościami”** — otwiera listę wszystkich wpisów
+  (w nowej karcie przeglądarki),
+- **„Dodaj artykuł”** — otwiera od razu formularz nowego wpisu.
+
+Ta sama lista jest dostępna w module redagowania: **Redagowanie ➡ WWW ➡
+Blog**. Pozostali odwiedzający (także niezalogowani) widzą sekcję
+„Aktualności” tylko wtedy, gdy jest w niej co najmniej jeden opublikowany
+wpis.
+
+##### Dodawanie wpisu
+
+1. Kliknij „Dodaj artykuł” na stronie głównej (albo przycisk „Dodaj
+   Artykuł” nad listą wpisów).
+2. Wypełnij pola formularza:
+    - **Tytuł** — tytuł wpisu, widoczny na liście aktualności.
+    - **Treść artykułu** — treść wpisu. Pole przyjmuje **HTML**: akapity
+      ujmij w `<p>…</p>`, pogrubienie to `<strong>…</strong>`, odnośnik
+      `<a href="https://…">…</a>`. Zwykły tekst bez znaczników też się
+      wyświetli, ale bez podziału na akapity.
+    - **Stan** — **szkic** albo **opublikowany**. Nowy wpis ma domyślnie
+      stan **szkic**, czyli **nie jest widoczny** na stronie głównej. Żeby
+      się pokazał, wybierz „opublikowany”.
+    - **Opublikowany dnia** — data i godzina wpisu (domyślnie: teraz).
+      Wyświetla się przy wpisie i decyduje o kolejności na liście. Data
+      **nie wstrzymuje** publikacji — opublikowany wpis z datą
+      w przyszłości widać od razu.
+    - **Slug** — fragment adresu podstrony wpisu. Wypełnia się sam podczas
+      wpisywania tytułu; musi być niepowtarzalny (jeśli taki adres już
+      istnieje, formularz pokaże błąd — dopisz np. rok).
+    - **Strony** — w instalacji z jedną uczelnią **zostaw puste** (wpis
+      jest wtedy widoczny wszędzie). W instalacji obsługującej kilka
+      uczelni pod różnymi adresami zaznacz serwis, na którym wpis ma się
+      pokazać.
+3. Kliknij **„Zapisz”**. Zmiana jest widoczna na stronie głównej od razu.
+
+**Skrót na stronie głównej.** Na liście aktualności wpis jest pokazywany
+w skrócie — domyślnie dwa pierwsze akapity (bloki tekstu oddzielone pustą
+linią). Możesz sam wskazać, gdzie kończy się skrót: wstaw w treści,
+**w osobnej linii**, znacznik
+
+```html
+<!-- tutaj -->
+```
+
+Tekst przed znacznikiem trafi na stronę główną, a pod wpisem pojawi się
+odnośnik „Czytaj więcej” prowadzący do pełnej treści. (Podpowiedź pod
+polem „Treść artykułu” mówi o tym samym, po angielsku: „Use the split
+marker…”.)
+
+##### Edycja wpisu
+
+- Na liście wpisów (przycisk „Zarządzaj aktualnościami” albo
+  Redagowanie ➡ WWW ➡ Blog) kliknij tytuł wpisu, popraw pola i kliknij
+  „Zapisz”.
+- Albo otwórz wpis na stronie (klik w tytuł na stronie głównej) i kliknij
+  **„Edytuj artykuł”** pod tytułem — widoczne dla grupy „web”.
+
+Lista wpisów ma kolumny „Tytuł”, „Stan”, „Utworzono” i „Opublikowany
+dnia”, wyszukiwarkę (po tytule i treści) oraz filtr po stanie. Przycisk
+„Historia” w formularzu wpisu pokazuje jego wcześniejsze wersje.
+
+##### Ukrywanie i usuwanie wpisu
+
+- **Ukrycie bez usuwania** — otwórz wpis, zmień „Stan” na **szkic**
+  i zapisz. Wpis znika z listy aktualności na stronie głównej, ale zostaje
+  w module redagowania i można go później ponownie opublikować.
+  Uwaga: podstrona wpisu-szkicu nadal otwiera się pod swoim bezpośrednim
+  adresem (np. zapamiętanym w zakładkach) — jeśli treść ma zniknąć
+  całkowicie, usuń wpis.
+- **Usunięcie** — otwórz wpis, kliknij **„Usuń”** na dole formularza
+  i potwierdź. Kilka wpisów naraz: na liście zaznacz je, z listy akcji
+  wybierz „Usuń wybrane(-nych) Artykuły” i kliknij „Wykonaj”.
 
 #### Ukrywanie lub wyświetlanie formularzy wyszukiwania
 
