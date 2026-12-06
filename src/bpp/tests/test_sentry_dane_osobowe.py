@@ -11,7 +11,7 @@ import json
 import pytest
 import sentry_sdk
 from sentry_relay.processing import validate_pii_config
-from sentry_sdk.integrations.logging import _IGNORED_LOGGERS
+from sentry_sdk.integrations.logging import _IGNORED_LOGGERS_EVENTS
 
 from bpp import sentry_config
 from bpp.sentry_config import opcje_sentry, wyczysc_dane_osobowe
@@ -163,7 +163,7 @@ def _wyslij_przez_sdk(funkcja):
         default_integrations=False,
         auto_enabling_integrations=False,
         before_send=opcje["before_send"],
-        event_scrubber=opcje["event_scrubber"],
+        data_collection=opcje["data_collection"],
     )
     try:
         try:
@@ -219,4 +219,4 @@ def test_end_to_end_awaria_relaya_nie_zapetla_sie(monkeypatch):
 
     assert len(zdarzenia) == 1
     assert zdarzenia[0]["tags"]["bpp_pii_relay"] == "blad"
-    assert sentry_config.__name__ in _IGNORED_LOGGERS
+    assert sentry_config.__name__ in _IGNORED_LOGGERS_EVENTS

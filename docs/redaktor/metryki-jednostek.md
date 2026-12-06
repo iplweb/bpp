@@ -123,6 +123,28 @@ także w bloku „Metryki jednostek” na stronie **Mój profil**.
 Gdy uczelnia nie używa wydziałów, „Metryki wydziałów” nie pojawiają się
 w menu.
 
+## Jednostka razem z podjednostkami {#z-podjednostkami}
+
+Jednostka, która ma podjednostki z metrykami (np. wydział z katedrami
+i zakładami albo katedra z zakładami), ma na liście jednostek **drugi
+wiersz z etykietą „z podjednostkami”**. To zestawienie obejmuje osoby
+z samej jednostki i ze **wszystkich jej podjednostek, na każdym poziomie**.
+Działa także na uczelni, która **nie** włączyła „Używaj wydziałów” — tak
+można dostać jedno zestawienie dla całego wydziału obok zestawień instytutów.
+
+Zestawienie wygląda jak [metryki wydziału](#metryki-wydzialow): ma tabelę
+**„Jednostki składowe”**, a pod nazwiskiem widać jednostkę osoby. Grupy
+osób, mediany i potencjał liczone są na tle tej jednostki razem
+z podjednostkami.
+
+Wiersz bez etykiety to nadal metryki **samej** jednostki — tylko osób, które
+mają ją jako aktualne miejsce pracy. Wiersz „z podjednostkami” pojawia się
+tylko wtedy, gdy podjednostki mają metryki w wybranym okresie.
+
+**Kto widzi:** ten, kto ma wgląd w tę jednostkę ([Nadanie
+dostępu](#nadanie-dostepu)). Wgląd w jeden zakład nie daje wglądu w całą
+katedrę ani wydział.
+
 ## Zanim zaczniesz {#zanim-zaczniesz}
 
 Zestawienie nie liczy niczego od zera — bierze gotowe
@@ -179,6 +201,16 @@ dyscyplin nie da się porównywać:
 - **Gdzie leży potencjał** — osoby z największą liczbą wolnych slotów
   i szacunkiem punktów do zdobycia.
 - **Zalecenia** — co robić z każdą grupą osób.
+
+**Funkcja przy nazwisku.** Gdy osoba pełni funkcję (np. „Rektor-Komendant”,
+„Prorektor”), zestawienie pokazuje ją pod nazwiskiem — w kartach osób, liście
+efektywności i tabeli potencjału — a w zaleceniach w nawiasie po nazwisku.
+Funkcja pochodzi z **podstawowego miejsca pracy** autora (tabela
+„Powiązania autor-jednostka” w [edycji autora](autorzy.md)) i jest
+wyświetlana tylko wtedy, gdy w słowniku **Dane systemowe ➡ Funkcje w jednostce** ma
+zaznaczone **„Pokazuj za nazwiskiem”** — tak samo jak na stronie autora.
+Dzięki temu np. rektor zatrudniony w instytucie jest liczony w metrykach
+instytutu, a przy nazwisku i tak widać jego funkcję.
 
 Dyscypliny z jedną lub dwiema osobami mają **skrócony układ** (karty osób,
 wnioski, struktura punktacji, zalecenia), żeby nie zajmowały osobnych stron.

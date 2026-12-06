@@ -36,6 +36,23 @@
                  hx-swap="innerHTML">
                 {% include "pbn_komparator_zrodel/_progress.html" %}
             </div>
+            {# Zapas: gdy odpytywanie HTMX nie ruszy (u użytkownika strona stała #}
+            {# na „Inicjalizacja…”, choć zadanie dawno się skończyło), co 10 s #}
+            {# przeładuj całą stronę — gotowe zadanie przekieruje na listę. #}
+            <script>
+                (function () {
+                    var ostatnio = Date.now();
+                    var kontener = document.getElementById("progress-container");
+                    kontener.addEventListener("htmx:afterRequest", function () {
+                        ostatnio = Date.now();
+                    });
+                    setInterval(function () {
+                        if (Date.now() - ostatnio > 12000) {
+                            window.location.reload();
+                        }
+                    }, 10000);
+                })();
+            </script>
 
             <div class="button-group" style="margin-top: 1rem;">
                 <a href="{% url 'pbn_komparator_zrodel:list' %}" class="button secondary">

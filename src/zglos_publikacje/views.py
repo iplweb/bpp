@@ -11,6 +11,7 @@ from django.core.files.storage import FileSystemStorage
 from django.db import connection, transaction
 from django.http import Http404, HttpResponseRedirect
 from django.shortcuts import render
+from django.urls import reverse
 from django.utils.functional import cached_property
 from django.views.generic import TemplateView
 from formtools.wizard.forms import ManagementForm
@@ -27,6 +28,7 @@ from bpp.util import zaloguj_polkniety_wyjatek
 from bpp.views.mixins import UczelniaSettingRequiredMixin
 from bpp.zglaszanie_bledow import capture_exception, capture_message
 from django_bpp.db_locks import advisory_lock_id
+from import_common.grobid import grobid_dostepny
 from import_common.normalization import normalize_tytul_publikacji
 from pbn_api.models.publication import (
     Publication as PBN_Publication,
@@ -782,6 +784,9 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
                 )
                 kwargs["wybrany_rodzaj_ikona"] = self.RODZAJ_IKONY.get(rodzaj, "")
                 kwargs["wybrany_rodzaj_label"] = rodzaj_choices.get(rodzaj, rodzaj)
+        # Uzupełnianie danych z PDF (GROBID) — tylko krok „Dane o publikacji”.
+        if self.steps.current == "2" and grobid_dostepny():
+            kwargs["pdf_metadane_url"] = reverse("zglos_publikacje:pdf-metadane")
         return super().get_context_data(form, **kwargs)
 
     def done(self, form_list, **kwargs):

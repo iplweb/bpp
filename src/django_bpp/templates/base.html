@@ -237,7 +237,8 @@
     {% include "django_countdown/countdown_banner.html" %}
 
     <div class="grid-container-fluid" data-sticky-container>
-        <div class="grid-container">
+        {# Strona z szerokimi tabelami może dać tu " fluid" (pełna szerokość okna). #}
+        <div class="grid-container{% block klasa_kontenera_tresci %}{% endblock %}">
             <div class="grid-x">
                 <div class="cell">
                     <div id="messagesPlaceholder"></div>
@@ -304,7 +305,7 @@
         {% endif %}
     {% endif %}
 
-    {% if not TESTING %}
+    {% if not TESTING and not PODGLAD_BEZ_USERWAY and USERWAY_WLACZONY %}
         <!-- Widget dostępności UserWay (WCAG) -->
         <script>
             (function(d){
