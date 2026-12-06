@@ -140,6 +140,63 @@ def test_zalogowanie_ma_osobny_cache(client, admin_client, dwa_rekordy, locmem_c
     assert res.context["paginator_count"] == 2
 
 
+def _zapisz_i_zatwierdz(django_capture_on_commit_callbacks, zapis):
+    """Wykonaj zapis jak w prawdziwej transakcji: unieważnienie cache'a
+    (``transaction.on_commit``) leci po ``COMMIT``. Kolejkę czyścimy po
+    obu stronach — inaczej dedup unieważnień uznałby je za zaplanowane
+    już przez fixture'y."""
+    from django.db import transaction
+
+    polaczenie = transaction.get_connection()
+    polaczenie.run_on_commit.clear()
+    with django_capture_on_commit_callbacks(execute=True):
+        zapis()
+    polaczenie.run_on_commit.clear()
+
+
+@pytest.mark.django_db
+def test_nowy_rekord_od_razu_zmienia_licznik(
+    client, dwa_rekordy, locmem_cache, django_capture_on_commit_callbacks
+):
+    """Dodanie pasującego rekordu unieważnia agregaty od razu, a nie po
+    30 minutach TTL — klucz zawiera generację danych z cache_publiczny."""
+    _ustaw_filtr(client, TYTUL_PREFIX)
+    assert client.get(reverse("multiseek:results")).context["paginator_count"] == 2
+
+    _zapisz_i_zatwierdz(
+        django_capture_on_commit_callbacks,
+        lambda: any_ciagle(
+            tytul_oryginalny=f"{TYTUL_PREFIX} gamma",
+            rok=2022,
+            impact_factor=Decimal("1.000"),
+        ),
+    )
+
+    res = client.get(reverse("multiseek:results"))
+    assert res.context["paginator_count"] == 3
+    assert res.context["sumy"]["impact_factor__sum"] == Decimal("5.000")
+
+
+@pytest.mark.django_db
+def test_edycja_rekordu_od_razu_zmienia_sumy(
+    client, dwa_rekordy, locmem_cache, django_capture_on_commit_callbacks
+):
+    """Zmiana punktacji w istniejącym rekordzie: liczba wyników ta sama,
+    ale suma IF w stopce musi być nowa (tu FD#503-owy bezpiecznik
+    z pustą listą by nie pomógł)."""
+    _ustaw_filtr(client, TYTUL_PREFIX)
+    res = client.get(reverse("multiseek:results"))
+    assert res.context["sumy"]["impact_factor__sum"] == Decimal("4.000")
+
+    rekord = dwa_rekordy[0]
+    rekord.impact_factor = Decimal("10.000")
+    _zapisz_i_zatwierdz(django_capture_on_commit_callbacks, rekord.save)
+
+    res = client.get(reverse("multiseek:results"))
+    assert res.context["paginator_count"] == 2
+    assert res.context["sumy"]["impact_factor__sum"] == Decimal("12.500")
+
+
 @pytest.mark.django_db
 @pytest.mark.parametrize("report_type", [LIST_REPORT_TYPE, TABLE_REPORT_TYPE])
 def test_fd503_pusty_wynik_przelicza_nieaktualny_licznik(
