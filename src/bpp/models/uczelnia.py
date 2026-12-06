@@ -467,6 +467,14 @@ class Uczelnia(
         help_text="""Liczba cytowań będzie wyświetlana, gdy większa od 0""",
     )
 
+    pokazuj_telefony = OpcjaWyswietlaniaField(
+        "Pokazuj numery telefonów autorów",
+        default=OpcjaWyswietlaniaField.POKAZUJ_ZALOGOWANYM,
+        help_text="Dotyczy telefonu autora i telefonu autora w jednostce na "
+        "stronie autora (to dane osobowe). Ogólny telefon jednostki jest "
+        "widoczny na stronie jednostki zawsze.",
+    )
+
     pokazuj_tabele_slotow_na_stronie_rekordu = OpcjaWyswietlaniaField(
         "Pokazuj tabelę slotów na stronie rekordu",
         default=OpcjaWyswietlaniaField.POKAZUJ_ZALOGOWANYM,

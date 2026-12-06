@@ -338,6 +338,7 @@ class UczelniaAdmin(
                     "pokazuj_praca_recenzowana",
                     "pokazuj_liczbe_cytowan_w_rankingu",
                     "pokazuj_liczbe_cytowan_na_stronie_autora",
+                    "pokazuj_telefony",
                     "pokazuj_tabele_slotow_na_stronie_rekordu",
                     "pokazuj_raport_slotow_autor",
                     "pokazuj_raport_slotow_zerowy",

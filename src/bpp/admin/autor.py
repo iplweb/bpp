@@ -159,6 +159,7 @@ class Autor_JednostkaInlineForm(forms.ModelForm):
             "podstawowe_miejsce_pracy",
             "grupa_pracownicza",
             "wymiar_etatu",
+            "telefon",
         ]
 
 
@@ -258,6 +259,7 @@ class AutorForm(
             "pokazuj_strone_autora",
             "email",
             "www",
+            "telefon",
             "plec",
             "urodzony",
             "zmarl",
@@ -429,6 +431,7 @@ class AutorAdmin(
         "pokazuj_w_api",
         "pokazuj_strone_autora",
         "www",
+        "telefon",
         "plec",
         "urodzony",
         "zmarl",
@@ -491,6 +494,7 @@ class AutorAdmin(
         "poprzednie_nazwiska",
         "email",
         "www",
+        "telefon",
         "id",
         "pbn_id",
         "system_kadrowy_id",
@@ -512,6 +516,7 @@ class AutorAdmin(
                     "pokazuj_siec_powiazan",
                     "email",
                     "www",
+                    "telefon",
                     "orcid",
                     "orcid_w_pbn",
                     "pbn_id",
