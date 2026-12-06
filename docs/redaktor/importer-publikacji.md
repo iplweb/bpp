@@ -204,6 +204,23 @@ Importer otworzysz na dwa sposoby:
     wtedy w całości zastąpiony danymi z CrossRef. Przycisku nie ma, gdy
     CrossRef nie zna tego numeru DOI.
 
+    Przy imporcie z CrossRef w tabeli odczytanych danych jest też wiersz
+    **„Dostęp dnia”** — data utworzenia rekordu w CrossRef (pole
+    `created`). Trafi do pola **„Dostęp dnia (wolny dostęp)”**, gdy praca
+    ma licencję Creative Commons, a w każdym innym przypadku (inna
+    licencja albo brak licencji) do **„Dostęp dnia (płatny dostęp)”**.
+    Rok publikacji importer bierze z daty wydania (`published`), a gdy jej
+    brak — z `issued`, `published-online` albo `published-print`. Podtytuł
+    (`subtitle`) dopisuje do tytułu po dwukropku.
+
+    Rozwijana ramka **„Kategoryzacja pól z API”** pokazuje, co importer
+    zrobił z każdym polem odpowiedzi CrossRef: **„Wyodrębnione”** — pola
+    odczytane, **„Pominięte celowo — metadane techniczne Crossref”** — pola
+    opisujące sam wpis w rejestrze CrossRef (np. data indeksowania, numer
+    członka, prefiks DOI) albo dane, na które BPP nie ma miejsca (lista
+    cytowanej literatury); przy każdym jest powód pominięcia. Ich
+    pominięcie nie oznacza utraty danych publikacji.
+
 5. **Dopasowanie źródła** (ekran „Krok 4: Dopasowanie źródła”). Dla
    artykułu importer szuka w BPP czasopisma o **podobnej nazwie** do tej
    z danych źródłowych (widać ją w ramce „Źródło w danych dostawcy”).
@@ -641,6 +658,14 @@ rozdział się ukazał: **„Wydawnictwo nadrzędne (BPP)”** albo
 błąd *„Dla rozdziału wymagane jest wydawnictwo nadrzędne.”*, a gdy
 wypełnisz oba pola — *„Podaj tylko jedno: wydawnictwo nadrzędne lub
 wydawnictwo nadrzędne w PBN.”*
+
+Przy imporcie z CrossRef importer sam szuka książki po jej numerze DOI,
+który CrossRef podaje dla rozdziału (pole `relation` → `is-part-of`):
+najpierw w BPP, potem wśród publikacji PBN, i od razu ją wybiera. Nad
+polami widać wtedy komunikat *„Według CrossRef rozdział jest częścią
+pracy o DOI …”*, a gdy książki o tym DOI nie ma ani w BPP, ani w PBN —
+dodatkowo *„Nie ma jej w BPP ani wśród publikacji PBN — wybierz
+ręcznie.”*
 
 Jeśli książki nie ma jeszcze w BPP, **najpierw zaimportuj lub dodaj
 książkę**, a potem wróć do rozdziału (przerwany import znajdziesz

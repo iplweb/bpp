@@ -184,6 +184,19 @@
                     </td>
                 </tr>
             {% endif %}
+            {% if session.normalized_data.dostep_dnia and not is_patent %}
+                <tr>
+                    <th>Dostęp dnia</th>
+                    <td>
+                        {{ session.normalized_data.dostep_dnia }}
+                        {% if dostep_dnia_wolny %}
+                            (wolny dostęp — licencja Creative Commons)
+                        {% else %}
+                            (płatny dostęp — brak licencji Creative Commons)
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endif %}
             {% if session.normalized_data.keywords %}
                 <tr>
                     <th>Słowa kluczowe</th>
@@ -215,6 +228,9 @@
             <summary>
                 Kategoryzacja p&oacute;l z API
                 ({{ field_categories.wyodrebnione|length }} wyodr.,
+                {% if field_categories.pominiete %}
+                    {{ field_categories.pominiete|length }} technicznych,
+                {% endif %}
                 {{ field_categories.ignorowane|length }} ignor.,
                 {{ field_categories.obce|length }} nieznanych)
             </summary>
@@ -235,6 +251,42 @@
                                 <td>
                                     <code>{{ key }}</code>
                                 </td>
+                                <td>
+                                    <pre style="font-size:0.8rem;
+                                                margin:0;
+                                                white-space:pre-wrap;
+                                                max-height:200px;
+                                                overflow-y:auto;">{{ value|pretty_json }}</pre>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% endif %}
+
+            {% if field_categories.pominiete %}
+                <h6>Pomini&eogon;te celowo &mdash; metadane techniczne Crossref
+                    ({{ field_categories.pominiete|length }})</h6>
+                <p class="help-text">
+                    Te pola opisuj&aogon; rekord w rejestrze Crossref, a nie sam&aogon; prac&eogon;,
+                    albo BPP nie ma na nie miejsca. Ich pomini&eogon;cie nie powoduje utraty
+                    danych publikacji.
+                </p>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Pole</th>
+                            <th>Dlaczego pomini&eogon;te</th>
+                            <th>Warto&sacute;&cacute;</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for key, value, powod in field_categories.pominiete %}
+                            <tr>
+                                <td>
+                                    <code>{{ key }}</code>
+                                </td>
+                                <td>{{ powod }}</td>
                                 <td>
                                     <pre style="font-size:0.8rem;
                                                 margin:0;
