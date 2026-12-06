@@ -37,7 +37,8 @@
     <div class="formdefaults-wrap">{% bpp_formdefaults_button form %}</div>
     <form hx-post="{% url 'importer_publikacji:fetch' %}"
           hx-target="#importer-wizard"
-          hx-indicator="#fetch-spinner">
+          hx-indicator="#fetch-spinner"
+          {% if provider_meta.input_mode == "file" %}id="importer-pdf-form" hx-encoding="multipart/form-data"{% endif %}>
         {% csrf_token %}
         <input type="hidden" name="provider" value="{{ provider_name }}">
         {# Przenosi ?zgloszenie=<pk> z przycisku „Użyj importera” do POST-a. #}
@@ -77,6 +78,36 @@
                     <button type="submit" class="button expanded">
                         <span class="fi-magnifying-glass"></span>
                         Importuj
+                    </button>
+                </div>
+            </div>
+        {% elif provider_meta.input_mode == "file" %}
+            {# Dostawca plikowy (PDF przez GROBID). Plik można też upuścić #}
+            {# w dowolnym miejscu okna — patrz importer_publikacji/js/pdf_drop.js. #}
+            <div id="input-file" class="grid-x grid-margin-x">
+                <div class="cell medium-8">
+                    <label for="{{ form.plik.id_for_label }}">
+                        {{ provider_meta.identifier_label }}
+                    </label>
+                    <input type="file" name="plik" id="{{ form.plik.id_for_label }}"
+                           accept=".pdf,application/pdf" required>
+                    {% if provider_meta.input_help_text %}
+                        <p class="help-text">
+                            {{ provider_meta.input_help_text }}
+                        </p>
+                    {% endif %}
+                    {% if form.plik.errors %}
+                        {% for error in form.plik.errors %}
+                            <p class="help-text"
+                               style="color: var(--bpp-tekst-blad, red);">{{ error }}</p>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+                <div class="cell medium-4">
+                    <label>&nbsp;</label>
+                    <button type="submit" class="button expanded">
+                        <span class="fi-upload"></span>
+                        Odczytaj dane z PDF
                     </button>
                 </div>
             </div>

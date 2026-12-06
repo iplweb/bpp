@@ -270,6 +270,7 @@ class UczelniaAdmin(
                     "api_v1_wyszukiwanie",
                     "api_v1_kafelki",
                     "api_v1_narzedzia_redaktorskie",
+                    "api_v1_redakcja",
                 ),
             },
         ),

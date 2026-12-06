@@ -1,0 +1,133 @@
+from unittest.mock import MagicMock, patch
+
+import pytest
+import requests
+
+from import_common.grobid import (
+    GrobidError,
+    grobid_dostepny,
+    metadane_z_pdf,
+    parsuj_tei,
+    wyglada_na_pdf,
+)
+from import_common.tests.grobid_tei_przyklad import (
+    PDF_BAJTY,
+    TEI_ARTYKUL,
+    TEI_PUSTY,
+)
+
+GROBID = "http://grobid:8070"
+
+
+def test_parsuj_tei_artykul():
+    meta = parsuj_tei(TEI_ARTYKUL)
+
+    assert meta.title == "Zastosowanie metod uczenia maszynowego w bibliometrii"
+    assert [(o.family, o.given) for o in meta.authors] == [
+        ("Kowalski", "Jan Maria"),
+        ("Nowak", "Anna"),
+    ]
+    assert meta.authors[0].orcid == "0000-0001-2345-6789"
+    assert meta.authors[0].afiliacje == ["Katedra Informatyki, Uniwersytet Testowy"]
+    assert meta.doi == "10.1234/TEST.2023.001"
+    assert meta.year == 2023
+    assert meta.source_title == "Journal of Testing"
+    assert meta.source_abbreviation == "J. Test."
+    assert meta.issn == "1234-5678"
+    assert meta.e_issn == "8765-4321"
+    assert (meta.volume, meta.issue, meta.pages) == ("12", "3", "101-115")
+    assert meta.publisher == "Wydawnictwo Testowe"
+    assert meta.abstract == "Pierwszy akapit streszczenia.\n\nDrugi akapit."
+    assert meta.keywords == ["bibliometria", "uczenie maszynowe"]
+    assert meta.language == "en"
+
+
+def test_parsuj_tei_pusty():
+    meta = parsuj_tei(TEI_PUSTY)
+    assert meta.pusty
+    assert meta.year is None
+
+
+def test_parsuj_tei_zly_xml():
+    with pytest.raises(GrobidError):
+        parsuj_tei("to nie jest xml")
+
+
+def test_wyglada_na_pdf():
+    assert wyglada_na_pdf(PDF_BAJTY)
+    assert not wyglada_na_pdf(b"<html>")
+
+
+def test_grobid_dostepny(settings):
+    settings.GROBID_URL = None
+    assert not grobid_dostepny()
+    settings.GROBID_URL = GROBID
+    assert grobid_dostepny()
+
+
+def _odpowiedz(status, content=b""):
+    res = MagicMock()
+    res.status_code = status
+    res.content = content
+    res.text = content.decode() if isinstance(content, bytes) else content
+    return res
+
+
+def test_metadane_z_pdf_wysyla_plik_bez_konsolidacji(settings):
+    settings.GROBID_URL = GROBID + "/"
+    with patch(
+        "import_common.grobid.requests.post",
+        return_value=_odpowiedz(200, TEI_ARTYKUL.encode()),
+    ) as post:
+        meta = metadane_z_pdf(PDF_BAJTY, "praca.pdf")
+
+    assert meta.doi == "10.1234/TEST.2023.001"
+    args, kwargs = post.call_args
+    assert args[0] == GROBID + "/api/processHeaderDocument"
+    assert kwargs["files"]["input"][0] == "praca.pdf"
+    assert kwargs["data"] == {"consolidateHeader": "0"}
+
+
+def test_metadane_z_pdf_204_brak_naglowka(settings):
+    settings.GROBID_URL = GROBID
+    with patch("import_common.grobid.requests.post", return_value=_odpowiedz(204)):
+        assert metadane_z_pdf(PDF_BAJTY) is None
+
+
+def test_metadane_z_pdf_pusty_naglowek_to_none(settings):
+    settings.GROBID_URL = GROBID
+    with patch(
+        "import_common.grobid.requests.post",
+        return_value=_odpowiedz(200, TEI_PUSTY.encode()),
+    ):
+        assert metadane_z_pdf(PDF_BAJTY) is None
+
+
+@pytest.mark.parametrize("status,fragment", [(503, "zajęta"), (500, "HTTP 500")])
+def test_metadane_z_pdf_bledy_http(settings, status, fragment):
+    settings.GROBID_URL = GROBID
+    with patch(
+        "import_common.grobid.requests.post", return_value=_odpowiedz(status, b"x")
+    ):
+        with pytest.raises(GrobidError, match=fragment):
+            metadane_z_pdf(PDF_BAJTY)
+
+
+@pytest.mark.parametrize(
+    "wyjatek,fragment",
+    [
+        (requests.ConnectionError, "niedostępna"),
+        (requests.Timeout, "na czas"),
+    ],
+)
+def test_metadane_z_pdf_bledy_polaczenia(settings, wyjatek, fragment):
+    settings.GROBID_URL = GROBID
+    with patch("import_common.grobid.requests.post", side_effect=wyjatek()):
+        with pytest.raises(GrobidError, match=fragment):
+            metadane_z_pdf(PDF_BAJTY)
+
+
+def test_metadane_z_pdf_bez_konfiguracji(settings):
+    settings.GROBID_URL = None
+    with pytest.raises(GrobidError, match="nie jest włączony"):
+        metadane_z_pdf(PDF_BAJTY)

@@ -160,10 +160,10 @@ def get_uczelnia_context_data(uczelnia, article_slug=None):
         # bpp_rekord_mat porównuje 49 kolumn (w tym tsvector ``search_index``
         # i duże ``opis_bibliograficzny_cache``), więc Postgres musi
         # zmaterializować i posortować CAŁĄ tabelę zanim zadziała LIMIT 12 —
-        # indeks (ostatnio_zmieniony) idzie do kosza. Deduplikacja należy do
-        # ``scope_rekord_do_uczelni``: JOIN po M2M ``autorzy`` (jedyne źródło
-        # duplikatów tutaj) istnieje wyłącznie w trybie multi-host i helper
-        # dokłada tam ``.distinct()`` sam.
+        # indeks (ostatnio_zmieniony) idzie do kosza. Duplikatów i tak nie
+        # ma: ``scope_rekord_do_uczelni`` w multi-host filtruje podzapytaniem
+        # po ``pk``, które nie mnoży wierszy (dawniej JOIN + DISTINCT — ten
+        # sam koszt, tylko tylnymi drzwiami).
         # Treść cache'owana wspólnie dla wszystkich (bez requestu) — statusy
         # ukryte w kanale "podglad" wykluczamy bezwarunkowo.
         widoczne_rekordy = wyklucz_ukryte_statusy(
@@ -1042,6 +1042,10 @@ class ZrodlaView(Browser):
         qry = (
             super()
             .get_queryset()
+            # ``select_related`` jest konieczne: samo ``only("pbn_uid__status")``
+            # nie złącza tabeli, więc szablon (``item.pbn_uid.status``)
+            # dociągał rekord PBN osobnym zapytaniem dla każdej karty.
+            .select_related("pbn_uid")
             .only("nazwa", "poprzednia_nazwa", "slug", "pbn_uid__status")
             # Podzapytanie skalarne (nie JOIN) — wierszy nie mnoży, więc bez
             # ``.distinct()``; zastępuje ``item.rekord_set.count`` (N+1).
@@ -1341,12 +1345,12 @@ class LataView(ListView):
             ),
             uczelnia,
         )
-        # ``Count("id", distinct=True)``, NIE ``Count("*")``: w multi-host
-        # ``scope_rekord_do_uczelni`` dokłada JOIN po M2M ``autorzy``, więc
-        # ``Count("*")`` liczył wiersze złączenia — rekord z dwoma
-        # autorstwami tej samej uczelni podbijał licznik roku do 2.
-        # ``.distinct()`` z helpera tego nie ratuje: dotyczy zwiniętych par
-        # ``(rok, count)``, a nie wierszy wchodzących do agregatu.
+        # ``Count("id", distinct=True)``, NIE ``Count("*")``: zabezpieczenie
+        # na wypadek złączenia mnożącego wiersze. Dawniej
+        # ``scope_rekord_do_uczelni`` robił w multi-host JOIN po M2M
+        # ``autorzy`` i rekord z dwoma autorstwami tej samej uczelni podbijał
+        # licznik roku do 2; dziś filtruje podzapytaniem, ale test
+        # ``test_multihost_lata_view_nie_zawyza_licznika`` pilnuje obu.
         return [
             {"year": row["rok"], "count": row["count"]}
             for row in qs.values("rok")

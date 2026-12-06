@@ -120,7 +120,12 @@ def _with_breadcrumbs_oob(response, request, session=None):
 
 def _render_full_page(request, step_template, context):
     """Renderuj pełną stronę z danym krokiem w wizardzie."""
+    from ..providers.pdf import NAZWA, PdfProvider
+
     context["step_template"] = step_template
+    # Upuszczanie PDF-a na okno (dostawca „Plik PDF”, gdy GROBID włączony).
+    if PdfProvider.dostepny():
+        context["pdf_provider"] = NAZWA
     return render(request, INDEX, context)
 
 

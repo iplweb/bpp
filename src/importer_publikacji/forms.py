@@ -21,6 +21,7 @@ from pbn_api.models import Publication as PBNPublication
 
 from .models import DEFAULT_STALL_TIMEOUT, ImportSession
 from .providers import (
+    get_all_providers,
     get_available_providers,
     get_providers_metadata,
 )
@@ -53,6 +54,11 @@ class FetchForm(forms.Form):
         label="Dane publikacji",
         widget=forms.Textarea(attrs={"rows": 12, "cols": 80}),
         required=False,
+    )
+    plik = forms.FileField(
+        label="Plik PDF",
+        required=False,
+        widget=forms.ClearableFileInput(attrs={"accept": ".pdf,application/pdf"}),
     )
     # Przenosi ``?zgloszenie=<pk>`` z linku „Użyj importera" przez rundę
     # GET → render → POST: sesję importu tworzy dopiero ``FetchView.post``,
@@ -116,6 +122,8 @@ class FetchForm(forms.Form):
                     "text_input",
                     "To pole jest wymagane.",
                 )
+        elif mode == "file":
+            self._waliduj_plik(cleaned.get("plik"))
         else:
             if not cleaned.get("identifier", "").strip():
                 self.add_error(
@@ -124,6 +132,25 @@ class FetchForm(forms.Form):
                 )
 
         return cleaned
+
+    def _waliduj_plik(self, plik):
+        from import_common.grobid import wyglada_na_pdf
+
+        from .pdf_storage import MAX_ROZMIAR_PDF
+
+        if not plik:
+            self.add_error("plik", "Wybierz plik PDF.")
+            return
+        if plik.size > MAX_ROZMIAR_PDF:
+            self.add_error(
+                "plik",
+                f"Plik jest za duży (maks. {MAX_ROZMIAR_PDF // (1024 * 1024)} MB).",
+            )
+            return
+        poczatek = plik.read(1024)
+        plik.seek(0)
+        if not wyglada_na_pdf(poczatek):
+            self.add_error("plik", f"Plik „{plik.name}” nie jest plikiem PDF.")
 
 
 class WieleDoiForm(forms.Form):
@@ -498,7 +525,7 @@ class SessionFilterForm(forms.Form):
         self.fields["created_by"].queryset = users_qs
         self.fields["modified_by"].queryset = users_qs
 
-        providers = get_available_providers()
+        providers = get_all_providers()
         self.fields["provider_name"].choices = [
             ("", "---------"),
         ] + [(p, p) for p in providers]
