@@ -1,0 +1,1 @@
+Moduł redagowania: przycisk „Pokaż na stronie” prowadzi teraz na stronę rekordu na tym samym serwerze, na którym jesteś zalogowany. Dotąd adres brał domenę z ustawień witryny, więc na serwerze testowym z kopią bazy produkcyjnej przycisk otwierał stronę na serwerze produkcyjnym.
