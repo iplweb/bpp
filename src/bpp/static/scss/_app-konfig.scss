@@ -998,6 +998,10 @@ textarea,
   }
 }
 
+// Przyciski i kafle importera publikacji — po stylu przycisków, bo go
+// nadpisują w kreatorze importu ($cfg-importer-przyciski).
+@import "importer-przyciski";
+
 // --- Obce arkusze (Select2, jQuery UI) ---------------------------------------------
 
 // Ładują się po motywie z własnymi jasnymi kolorami. Powtarzamy je tu

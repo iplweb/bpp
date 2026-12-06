@@ -758,6 +758,23 @@
             domyslnie: "",
         },
         {
+            klucz: "importer_przyciski",
+            typ: "wybor",
+            grupa: "Importer publikacji",
+            etykieta: "Przyciski i kafle importera publikacji",
+            opis:
+                "Kreator importu ma wiele przycisków na jednym ekranie — " +
+                "obrys bez kolorów jest najspokojniejszy. Przyciski usuwania " +
+                "zawsze zostają czerwone.",
+            opcje: [
+                ["obrys", "Neutralny obrys, bez kolorów"],
+                ["obrys_glowny", "Obrys w kolorze głównym"],
+                ["wypelnione", "Główna akcja wypełniona kolorem głównym, reszta z obrysem"],
+                ["kolorowe", "Jak w całym serwisie (różne kolory)"],
+            ],
+            domyslnie: "obrys",
+        },
+        {
             klucz: "tlo_obraz",
             typ: "obraz",
             grupa: "Grafika w tle",
@@ -1866,6 +1883,7 @@
             '$cfg-kafle-cien: "' + k.kafle_cien + '";',
             "$cfg-kafle-blask-kolor: " + (k.kafle_blask_kolor || "null") + ";",
             '$cfg-przyciski-napisy: "' + k.przyciski_napisy + '";',
+            '$cfg-importer-przyciski: "' + k.importer_przyciski + '";',
             "$cfg-kolor-wykresow: " + (k.kolor_wykresow || k.kolor_glowny) + ";",
             "$cfg-okruszki: " + mapaPaska(w.okruszki) + ";",
             "$cfg-okruszki-linia: " +
