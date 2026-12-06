@@ -664,7 +664,14 @@ Aby skonfigurować mapowanie charakterów CrossRef na charaktery formalne BPP:
 
     1)  Kliknij na rekord, który chcesz skonfigurować
     2)  W polu "Charakter formalny bpp" wybierz odpowiedni charakter z listy rozwijanej
-    3)  Zapisz zmiany przyciskiem "Zapisz"
+    3)  Opcjonalnie w polu "Typ MNiSW" wybierz typ MNiSW, który importer ma
+        ustawiać pracom tego typu CrossRef (np. `journal-article` → „PO”);
+        puste pole oznacza, że typ MNiSW wybiera redaktor przy imporcie
+    4)  Zapisz zmiany przyciskiem "Zapisz"
+
+    Typ MNiSW z mapowania jest podpowiadany w kroku „Weryfikacja” importera
+    publikacji oraz w formularzu nowego rekordu wypełnianym przyciskiem
+    „Pobierz z CrossRef”. Redaktor zawsze może go zmienić.
 
 ### Ważne zasady mapowania
 

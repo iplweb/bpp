@@ -393,6 +393,10 @@ def _auto_match_type_and_language(session, result):
         session.jest_wydawnictwem_zwartym = mapper.jest_wydawnictwem_zwartym
         if mapper.charakter_formalny_bpp_id:
             session.charakter_formalny = mapper.charakter_formalny_bpp
+        # Typ MNiSW z mapowania typów CrossRef na BPP (FD#639); puste
+        # w mapowaniu = typ wybiera operator w kroku weryfikacji.
+        if mapper.typ_kbn_bpp_id:
+            session.typ_kbn = mapper.typ_kbn_bpp
 
     language_code = result.language
     if not language_code:
