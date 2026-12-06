@@ -2,6 +2,13 @@
 
 <!-- towncrier release notes start -->
 
+## bpp 202612.1417 (2026-12-06)
+
+### Usprawnienie
+
+- Strona autora: wykresy w latach mają linię bazową (oś X), więc słupki o wartości zero i niskie nie wiszą już w powietrzu; rok stoi poziomo, z odstępem pod słupkiem (w bardzo wąskich słupkach jako skrót „’24”). Autor z bardzo małym dorobkiem (mniej niż 10 prac albo prace z mniej niż 3 różnych lat) nie dostaje wykresów — ich miejsce zajmuje kolejna sekcja profilu, a karta afiliacji i identyfikatorów stojąca na całą szerokość układa treść w kolumny zamiast zostawiać pustą prawą połowę. ([#wykresy-autora-linia-bazowa-prog](https://github.com/iplweb/bpp/issues/wykresy-autora-linia-bazowa-prog))
+
+
 ## bpp 202612.1416 (2026-12-06)
 
 ### Naprawione
