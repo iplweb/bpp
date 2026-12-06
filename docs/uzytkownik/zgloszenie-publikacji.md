@@ -42,8 +42,8 @@ punktacji ani opisu bibliograficznego: wystarczy tytuł, rok i link albo plik.
 
     !!! tip "Masz plik PDF? Przeciągnij go na stronę"
         Jeśli jesteś zalogowany i nad formularzem widzisz podpowiedź o pliku
-        PDF, przeciągnij plik pracy w dowolne miejsce okna (albo wybierz go
-        w polu „Pliki PDF”). Formularz sam wpisze dane odczytane z pliku — **tylko
+        PDF, przeciągnij plik pracy w dowolne miejsce okna albo kliknij
+        **„Wskaż plik PDF”** w tej podpowiedzi. Formularz sam wpisze dane odczytane z pliku — **tylko
         w pustych polach**, niczego, co już wpisałeś, nie zmieni:
 
         - **tytuł**, **rok** i **link DOI**,

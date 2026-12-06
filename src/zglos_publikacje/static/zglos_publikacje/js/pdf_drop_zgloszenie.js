@@ -137,6 +137,23 @@
         }
     });
 
+    // Przycisk „Wskaż plik PDF” w podpowiedzi — to samo co upuszczenie pliku.
+    var wybierz = document.getElementById("zglos-pdf-wybierz");
+    var wskaz = document.getElementById("zglos-pdf-wskaz");
+    if (wybierz && wskaz) {
+        wskaz.addEventListener("click", function () { wybierz.click(); });
+        wybierz.addEventListener("change", function () {
+            var file = wybierz.files[0];
+            wybierz.value = "";
+            if (!file) return;
+            if (!/\.pdf$/i.test(file.name) && file.type !== "application/pdf") {
+                pokaz("warning", "Wybrany plik nie jest plikiem PDF.");
+                return;
+            }
+            odczytaj(file, dolaczDoPlikow(file));
+        });
+    }
+
     // Plik wybrany ręcznie w polu „Pliki PDF” — odczytaj pierwszy PDF.
     var input = pole("pliki");
     if (input) {

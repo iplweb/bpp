@@ -7,10 +7,19 @@
         <div class="callout secondary" id="zglos-pdf-podpowiedz">
             <span class="fi-page-pdf"></span>
             Masz plik PDF z pracą? Przeciągnij go w dowolne miejsce okna
-            albo wybierz w polu „Pliki PDF” — uzupełnimy na jego podstawie
+            albo kliknij „Wskaż plik PDF” — uzupełnimy na jego podstawie
             tytuł, rok i DOI (przy rozdziale także tytuł książki), a autorów
             z uczelni wpiszemy w kroku „Autorzy”. Gdy w pliku jest DOI,
             brakujące dane pobierzemy z PBN i CrossRef.
+            {# Bez atrybutu name — wybrany tu plik nie idzie z formularzem; #}
+            {# przy dostępie ograniczonym JS dokłada go do pola „Pliki PDF”. #}
+            <input type="file" id="zglos-pdf-wybierz" accept="application/pdf,.pdf" hidden>
+            <div>
+                <button type="button" class="button small" id="zglos-pdf-wskaz"
+                        style="margin: .5rem 0 0">
+                    <span class="fi-upload"></span> Wskaż plik PDF
+                </button>
+            </div>
         </div>
         <div id="zglos-pdf-status" role="status" aria-live="polite"></div>
     {% endif %}

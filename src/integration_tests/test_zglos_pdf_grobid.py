@@ -95,3 +95,28 @@ def test_pdf_uzupelnia_dane_i_autorow(
     # Krok „Autorzy”: rozpoznany autor uczelni już wpisany, z jednostką.
     expect(page.locator("#id_3-0-autor")).to_have_value(str(autor_jan_kowalski.pk))
     expect(page.locator("#id_3-0-jednostka")).to_have_value(str(jednostka.pk))
+
+
+def test_przycisk_wskaz_plik_pdf_przy_otwartym_dostepie(
+    grobid_live_server, preauth_page: Page, normal_django_user, uczelnia
+):
+    """Otwarty dostęp nie ma pola „Pliki PDF” — plik wskazuje się
+    przyciskiem „Wskaż plik PDF” w podpowiedzi."""
+    normal_django_user.email = "autor@example.com"
+    normal_django_user.save()
+    page = preauth_page
+
+    page.goto(grobid_live_server.url + reverse("zglos_publikacje:nowe_zgloszenie"))
+    page.evaluate("if(window.Cookielaw) Cookielaw.accept()")
+    page.click(".tile-card[data-value='ARTYKUL']")
+    page.wait_for_load_state("domcontentloaded")
+    page.click(".tile-card[data-value='OTWARTY']")
+    page.wait_for_load_state("domcontentloaded")
+
+    assert page.locator("[name='2-pliki']").count() == 0
+    with page.expect_file_chooser() as wybor:
+        page.click("#zglos-pdf-wskaz")
+    wybor.value.set_files(os.path.abspath(PDF))
+
+    expect(page.locator("#zglos-pdf-status")).to_contain_text("Uzupełniono z pliku")
+    assert page.input_value("[name='2-rok']") == "2023"
