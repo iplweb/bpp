@@ -689,7 +689,9 @@
 }
 
 .author-tip:hover > .author-tip__dymek,
-.author-tip:focus-within > .author-tip__dymek,
+// Fokus pokazuje dymek tylko z klawiatury (klasę ustawia JS): fokus po
+// kliknięciu myszą przeglądarka przywraca po „wstecz” i dymek wisiałby.
+.author-tip--fokus > .author-tip__dymek,
 .author-tip--otwarty > .author-tip__dymek {
     display: block;
 }

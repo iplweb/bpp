@@ -983,14 +983,37 @@
                 });
             });
 
-            // Dymki z afiliacją autora (FD#671). Mysz i klawiatura działają
-            // przez CSS (:hover / :focus-within); tu dotyk i Escape.
+            // Dymki z afiliacją autora (FD#671). Mysz działa przez CSS (:hover);
+            // tu dotyk, fokus z klawiatury, Escape i powrót przyciskiem „wstecz”.
             (function () {
                 var tipy = document.querySelectorAll('[data-author-tip]');
                 if (!tipy.length) { return; }
                 var OTWARTY = 'author-tip--otwarty';
                 var ZAMKNIETY = 'author-tip--zamkniety';
+                var FOKUS = 'author-tip--fokus';
                 var ostatniDotyk = false;
+                // Czy ostatnio użyto myszy/dotyku (a nie klawiatury) — fokus
+                // po kliknięciu nie pokazuje dymka.
+                var wskaznik = false;
+                document.addEventListener('keydown', function () {
+                    wskaznik = false;
+                }, true);
+
+                // Powrót „wstecz” (bfcache) przywraca stronę z fokusem na
+                // klikniętym nazwisku i otwartymi dymkami — chowamy wszystko.
+                function schowajWszystkie() {
+                    tipy.forEach(function (t) {
+                        t.classList.remove(OTWARTY);
+                        t.classList.remove(FOKUS);
+                    });
+                    var aktywny = document.activeElement;
+                    if (aktywny && aktywny.closest &&
+                            aktywny.closest('[data-author-tip]')) {
+                        aktywny.blur();
+                    }
+                }
+                window.addEventListener('pagehide', schowajWszystkie);
+                window.addEventListener('pageshow', schowajWszystkie);
 
                 function zamknijWszystkie(oprocz) {
                     tipy.forEach(function (t) {
@@ -999,6 +1022,7 @@
                 }
 
                 document.addEventListener('pointerdown', function (e) {
+                    wskaznik = true;
                     ostatniDotyk = e.pointerType === 'touch';
                     var tip = e.target.closest && e.target.closest('[data-author-tip]');
                     zamknijWszystkie(tip);
@@ -1049,7 +1073,16 @@
                     }
                     // Ponowne najechanie / wejście fokusem znów pokazuje dymek.
                     tip.addEventListener('mouseenter', odmroz);
-                    tip.addEventListener('focusin', odmroz);
+                    tip.addEventListener('focusin', function () {
+                        if (wskaznik) { return; }
+                        tip.classList.add(FOKUS);
+                        odmroz();
+                    });
+                    tip.addEventListener('focusout', function (e) {
+                        if (!tip.contains(e.relatedTarget)) {
+                            tip.classList.remove(FOKUS);
+                        }
+                    });
                 });
             })();
 
