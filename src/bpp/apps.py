@@ -63,6 +63,17 @@ class BppConfig(AppConfig):
                 dispatch_uid="bpp.invalidate_uczelnia_cache_on_article_delete",
             )
 
+        # Po każdym ``migrate``: zgłoś modele unmanaged bez tabeli/widoku
+        # w bazie (patrz ``bpp.relacje_unmanaged``). Bez ``sender`` — handler
+        # sam czeka na ostatnią aplikację, żeby inne handlery zdążyły
+        # odtworzyć swoje widoki.
+        from .relacje_unmanaged import zglos_braki_po_migracji
+
+        post_migrate.connect(
+            zglos_braki_po_migracji,
+            dispatch_uid="bpp.zglos_braki_relacji_unmanaged",
+        )
+
         self._podepnij_inwalidacje_cache_publicznego()
 
         # Ensure BppUserAdmin takes precedence over microsoft_auth's UserAdmin

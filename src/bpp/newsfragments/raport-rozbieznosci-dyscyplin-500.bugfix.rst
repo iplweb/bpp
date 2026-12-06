@@ -1,0 +1,1 @@
+Raport „Rozbieżności rekordów i dyscyplin” (moduł redagowania) zwracał błąd 500 na instalacjach aktualizowanych od grudnia 2025 — aktualizacja bazy kasowała widoki, z których raport czyta, i nie odtwarzała ich. Widoki są teraz odtwarzane przy każdej aktualizacji, a system sam zgłasza administratorom, gdyby po aktualizacji brakowało w bazie jakiejkolwiek tabeli lub widoku.
