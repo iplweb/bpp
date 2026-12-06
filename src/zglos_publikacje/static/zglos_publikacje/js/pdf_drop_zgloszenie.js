@@ -1,8 +1,9 @@
 /*
  * „Zgłoś publikację”, krok „Dane o publikacji”: plik PDF upuszczony na okno
  * albo wybrany w polu „Pliki PDF” idzie do GROBID-a (widok pdf-metadane),
- * a odczytane dane wypełniają PUSTE pola formularza. Pól wpisanych przez
- * zgłaszającego nie nadpisujemy.
+ * a odczytane dane (przy DOI uzupełnione z PBN i CrossRef) wypełniają PUSTE
+ * pola formularza. Pól wpisanych przez zgłaszającego nie nadpisujemy.
+ * Autorów uczelni rozpoznanych w BPP serwer zapamiętuje dla kroku „Autorzy”.
  *
  * Upuszczony plik dokładamy też do pola „Pliki PDF”, więc trafia do
  * zgłoszenia jak wybrany ręcznie. Przy otwartym dostępie tego pola nie ma
@@ -21,7 +22,8 @@
     var ETYKIETY = {
         tytul_oryginalny: "tytuł",
         rok: "rok",
-        strona_www: "link (DOI)"
+        strona_www: "link (DOI)",
+        wydawnictwo_nadrzedne_tekst: "wydawnictwo nadrzędne"
     };
 
     function pole(nazwa) {
@@ -100,7 +102,15 @@
                     zdania.push("Pola wypełnione wcześniej zostawiono bez zmian: " +
                         w.pominiete.join(", ") + ".");
                 }
-                if (odp.autorzy && odp.autorzy.length) {
+                if (odp.zrodla && odp.zrodla.length) {
+                    zdania.push("Brakujące dane pobrano po DOI z: " +
+                        odp.zrodla.join(", ") + ".");
+                }
+                if (odp.autorzy_bpp && odp.autorzy_bpp.length) {
+                    zdania.push("Autorzy z uczelni rozpoznani w pliku: " +
+                        odp.autorzy_bpp.join(", ") + " — wpiszemy ich " +
+                        "w następnym kroku; sprawdź jednostki i dyscypliny.");
+                } else if (odp.autorzy && odp.autorzy.length) {
                     zdania.push("Autorzy w pliku: " + odp.autorzy.join(", ") +
                         " — wskażesz ich w następnym kroku.");
                 }

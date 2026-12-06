@@ -55,6 +55,7 @@ from zglos_publikacje.models import (
     Zgloszenie_Publikacji_Zalacznik,
     skroc_nazwe_pliku,
 )
+from zglos_publikacje.pdf_autorzy import wiersze_autorow
 from zglos_publikacje.powiadomienia import wyslij_potwierdzenie_odbioru
 from zglos_publikacje.storage import zglos_tmp_dir
 from zglos_publikacje.validators import (
@@ -384,6 +385,10 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
             kwargs["form_kwargs"] = {
                 "uczelnia": Uczelnia.objects.get_for_request(self.request)
             }
+            # Autorzy uczelni rozpoznani w pliku PDF — każdy we własnym
+            # wierszu (wartości początkowe z ``get_form_initial``).
+            rok = self.request.session.get(const.SESSION_KEY)
+            kwargs["wierszy"] = len(self._autorzy_z_pdf(rok))
         if step == "4":
             # Krok opłat to też ModelForm na Zgloszenie_Publikacji → odpala
             # model.clean (walidacja opłat). Bez uczelni z requestu spada do
@@ -445,9 +450,20 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
 
         if step == "3":
             rok = self.request.session.get(const.SESSION_KEY)
-            return [{"rok": rok}] * 512
+            return self._autorzy_z_pdf(rok) + [{"rok": rok}] * 512
 
         return super().get_form_initial(step)
+
+    def _autorzy_z_pdf(self, rok):
+        """Wiersze kroku „Autorzy” dla autorów uczelni rozpoznanych w PDF.
+
+        Tylko przy nowym zgłoszeniu — przy poprawce zwróconego zgłoszenia
+        krok pokazuje autorów zapisanych w zgłoszeniu.
+        """
+        if self.kwargs.get("kod_do_edycji"):
+            return []
+        pks = self.storage.extra_data.get(const.PDF_AUTORZY_KEY) or []
+        return wiersze_autorow(pks, rok) if pks else []
 
     def process_step(self, form):
         if self.steps.current == "0":
@@ -784,8 +800,13 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
                 )
                 kwargs["wybrany_rodzaj_ikona"] = self.RODZAJ_IKONY.get(rodzaj, "")
                 kwargs["wybrany_rodzaj_label"] = rodzaj_choices.get(rodzaj, rodzaj)
-        # Uzupełnianie danych z PDF (GROBID) — tylko krok „Dane o publikacji”.
-        if self.steps.current == "2" and grobid_dostepny():
+        # Uzupełnianie danych z PDF (GROBID) — tylko krok „Dane o publikacji”
+        # i tylko dla zalogowanych (endpoint i tak odmawia anonimom).
+        if (
+            self.steps.current == "2"
+            and self.request.user.is_authenticated
+            and grobid_dostepny()
+        ):
             kwargs["pdf_metadane_url"] = reverse("zglos_publikacje:pdf-metadane")
         return super().get_context_data(form, **kwargs)
 

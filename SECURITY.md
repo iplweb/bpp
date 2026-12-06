@@ -34,7 +34,10 @@ W zgłoszeniu opisz proszę:
 - wersję BPP (`docker image inspect` lub strona `/admin/`),
 - ewentualny PoC / log / screenshot.
 
-## SLA
+## Czasy docelowe (bez zobowiązania umownego)
+
+Poniższe czasy są celami, do których dążymy, a nie zobowiązaniem umownym;
+wiążące terminy obsługi określa umowa serwisowa zawarta z IPLweb.
 
 | Etap                  | Czas docelowy                    |
 | --------------------- | -------------------------------- |
@@ -95,7 +98,10 @@ these private channels:
 
 Please include reproduction steps, impact, BPP version, and any PoC/logs.
 
-## SLA
+## Target response times (not a contractual commitment)
+
+These are targets, not contractual commitments; binding service terms are
+defined by the service agreement with IPLweb.
 
 - Acknowledgement: within 3 business days.
 - Triage: within 7 business days.

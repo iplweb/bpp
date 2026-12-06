@@ -7,13 +7,38 @@ z tego dwa miejsca:
 - **Importer publikacji** — kafelek **„Plik PDF”**; plik można też upuścić
   w dowolnym miejscu strony importera
   (patrz [Importer publikacji](importer-publikacji.md#plik-pdf)),
-- **Zgłoś publikację** — w kroku „Dane” przeciągnięty albo wybrany PDF
-  uzupełnia tytuł, rok i DOI, a przy dostępie ograniczonym od razu trafia
-  do zgłoszenia jako załącznik
+- **Zgłoś publikację** (tylko dla zalogowanych — niezalogowany zgłaszający,
+  także gdy uczelnia przyjmuje zgłoszenia bez logowania, wypełnia dane
+  ręcznie, a PDF może tylko dołączyć jako plik) — w kroku „Dane”
+  przeciągnięty albo wybrany PDF
+  uzupełnia puste pola: tytuł, rok, DOI, a przy rozdziale tytuł książki;
+  autorów uczelni rozpoznanych w BPP wpisuje w kroku „Autorzy” (z aktualną
+  jednostką i — gdy autor ma na rok pracy jedną — dyscypliną). Przy
+  dostępie ograniczonym plik od razu trafia do zgłoszenia jako załącznik
   (patrz [Jak zgłosić nową publikację](../uzytkownik/zgloszenie-publikacji.md)).
 
-Gdy w pliku jest DOI, importer sam dociąga brakujące dane z CrossRef i PBN
+Gdy w pliku jest DOI, importer i formularz zgłoszeń same dociągają brakujące
+dane z CrossRef i PBN
 ([łączenie źródeł danych](importer-publikacji.md#łączenie-źródeł-danych)).
+Do CrossRef i PBN trafia tylko numer DOI — nigdy plik. PBN sprawdzany jest
+dostępem aplikacji uczelni (jak w importerze); bez skonfigurowanego dostępu
+do PBN zostaje sam CrossRef.
+
+### Autorzy w formularzu zgłoszeń
+
+Formularz szuka osób z pliku w BPP tymi samymi regułami co importer
+(identyfikator osoby w PBN, ORCID, imiona i nazwisko), ale ostrzej, bo nie
+ma redaktora, który poprawi złe dopasowanie:
+
+- wpisuje tylko autora dopasowanego jednoznacznie — jednego kandydata,
+  zgodnego co najmniej co do pierwszego imienia i nazwiska (sam inicjał
+  nie wystarcza),
+- tylko **autorów uczelni** — osoby spoza uczelni zgłaszający dodaje sam,
+- autor z innym identyfikatorem PBN niż osoba w pliku to inna osoba.
+
+Zgłaszający widzi wpisanych autorów i może ich zmienić albo usunąć.
+Czasopisma, streszczenia i słów kluczowych formularz zgłoszeń nie zapisuje
+(nie ma na nie pól) — redaktor dostaje je z importera przy dodawaniu pracy.
 
 ## To opcja — domyślnie wyłączona
 

@@ -1,7 +1,7 @@
 # Integracja z DSpace — dla administratora
 
 BPP potrafi wysyłać rekordy publikacji do zewnętrznego repozytorium
-[DSpace](https://dspace.org/) (wspierane wersje 7–9) przez REST API.
+[DSpace](https://dspace.org/) (wspierane wersje 7–10) przez REST API.
 Każda uczelnia ma **własną** instalację DSpace, własną konfigurację
 i własne kolekcje — eksport jest więc konfigurowany per uczelnia.
 
@@ -11,7 +11,7 @@ wysyłkę rekordów przez redaktora opisuje rozdział
 
 ## Wymagania
 
-- Działająca instalacja DSpace 7–9 z włączonym REST API (adres zwykle
+- Działająca instalacja DSpace 7–10 z włączonym REST API (adres zwykle
   kończy się na `/server/api`).
 - Konto użytkownika DSpace z prawem tworzenia itemów w docelowych
   kolekcjach (login + hasło do API).
