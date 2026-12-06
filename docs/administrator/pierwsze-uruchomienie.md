@@ -86,3 +86,10 @@ Jeśli dane demo zostały utworzone wcześniej z konsoli (np. instalator
 `bpp-ctl init --demo <motyw>` albo `bpp-ctl demo` w bpp-wsl / bpp-vm,
 `manage.py create_demo_data`), kreator nie pyta już o dane demo — po
 utworzeniu konta administratora od razu przechodzi do BPP.
+
+## Co dalej
+
+Po skonfigurowaniu uczelni zacznij od listy
+[Pierwszy miesiąc z BPP](../redaktor/pierwszy-miesiac.md): konta dla
+zespołu, import pracowników, dane z POL-on i PBN, duplikaty i pierwsza
+wysyłka do PBN.
