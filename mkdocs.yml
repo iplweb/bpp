@@ -141,6 +141,7 @@ nav:
       - Konfiguracja ogólna: administrator/ogolna.md
       - Konfigurator wyglądu: administrator/konfigurator-wygladu.md
       - Importer publikacji: administrator/importer-publikacji.md
+      - "Odczyt danych z plików PDF (GROBID)": administrator/odczyt-pdf-grobid.md
       - Import pracowników: administrator/import-pracownikow.md
       - Zgłaszanie publikacji: administrator/zglaszanie-publikacji.md
       - Powiadomienia o zgłoszeniach: administrator/powiadomienia-o-zgloszeniach.md

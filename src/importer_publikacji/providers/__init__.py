@@ -5,6 +5,9 @@ from dataclasses import dataclass, field
 class InputMode:
     IDENTIFIER = "identifier"
     TEXT = "text"
+    #: Plik wysyłany w formularzu (PDF) — ``FetchView`` zapisuje go i jako
+    #: identyfikator przekazuje dostawcy klucz zapisanego pliku.
+    FILE = "file"
 
 
 @dataclass
@@ -159,6 +162,14 @@ class DataProvider(ABC):
         zwięźlejszą, bardziej przystępną wersją."""
         return self.input_help_text
 
+    @classmethod
+    def dostepny(cls) -> bool:
+        """Czy dostawca ma być widoczny w importerze (np. skonfigurowana
+        usługa zewnętrzna). Niedostępnego nie ma na kafelkach ani w
+        formularzu, ale ``get_provider`` nadal go zwraca — dla sesji
+        rozpoczętych, zanim usługę wyłączono."""
+        return True
+
     def split_input(self, text: str) -> list["SplitRecord"]:
         """Rozbij surowe wejście na pojedyncze rekordy.
 
@@ -202,14 +213,21 @@ def get_provider(name: str, uczelnia=None) -> DataProvider:
     return provider
 
 
-def get_available_providers() -> list[str]:
+def get_all_providers() -> list[str]:
+    """Wszyscy dostawcy, także niedostępni — np. do filtrowania sesji."""
     return list(_providers.keys())
+
+
+def get_available_providers() -> list[str]:
+    return [name for name, cls in _providers.items() if cls.dostepny()]
 
 
 def get_providers_metadata() -> dict[str, dict]:
     """Zwraca metadane providerów dla formularza."""
     result = {}
     for name, cls in _providers.items():
+        if not cls.dostepny():
+            continue
         instance = cls()
         result[name] = {
             "name": name,

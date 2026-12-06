@@ -31,6 +31,7 @@ System obsługuje import z wielu źródeł danych. Każde źródło nazywane jes
 | [BibTeX](#bibtex) | wklejony kod BibTeX — jedna praca lub wiele naraz |
 | [DSpace](#dspace) | adres strony pracy w repozytorium DSpace |
 | [Pozostałe strony WWW](#pozostałe-strony-www) | adres strony publikacji |
+| [Plik PDF](#plik-pdf) | plik PDF z pełnym tekstem pracy (opcja, wymaga GROBID) |
 
 ### CrossRef
 
@@ -123,6 +124,22 @@ osobnego dostawcy.
   Core, Schema.org (JSON-LD), OpenGraph oraz abstrakty z treści strony.
   Strony systemu **Omega-PSIR** są rozpoznawane automatycznie i czytane
   przez ich własny opis JSON-LD.
+
+### Plik PDF
+
+Dostawca **Plik PDF** odczytuje metadane z pliku PDF pracy. Jest widoczny
+tylko wtedy, gdy na serwerze włączono opcjonalny odczyt PDF — patrz
+[Odczyt danych z plików PDF (GROBID)](odczyt-pdf-grobid.md).
+
+- **Dane wejściowe:** plik PDF (do 50 MB) — wybrany na kafelku albo
+  **upuszczony w dowolnym miejscu strony importera** (na stronie z kafelkami
+  i w kroku 1 dowolnego dostawcy; w trakcie importu upuszczenie nic nie robi).
+- **Sposób działania:** GROBID odczytuje stronę tytułową: tytuł, autorów
+  z afiliacjami, DOI, rok, czasopismo, streszczenie, słowa kluczowe. Gdy
+  w pliku jest DOI, brakujące pola uzupełniają CrossRef i PBN
+  ([łączenie źródeł danych](#łączenie-źródeł-danych)).
+- **Ograniczenia:** skany bez warstwy tekstowej nie dają wyniku; typ pracy
+  i źródło spoza czasopisma wybiera redaktor.
 
 ## Kroki importu
 

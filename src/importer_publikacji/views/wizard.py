@@ -370,7 +370,7 @@ class FetchView(ImporterPermissionMixin, View):
     """Walidacja identyfikatora + utworzenie sesji + enqueue Celery task-a."""
 
     def post(self, request):
-        form = FetchForm(request.POST)
+        form = FetchForm(request.POST, request.FILES)
         if not form.is_valid():
             return render(
                 request,
@@ -387,6 +387,15 @@ class FetchView(ImporterPermissionMixin, View):
         if provider.input_mode == InputMode.TEXT:
             raw_input = form.cleaned_data["text_input"]
             error_field = "text_input"
+        elif provider.input_mode == InputMode.FILE:
+            # Plik zapisujemy od razu — zadanie Celery dostaje tylko id
+            # sesji, a identyfikatorem jest klucz zapisanego pliku. Każde
+            # przesłanie to nowy klucz, więc guard double-click niżej go nie
+            # złapie; podwójne upuszczenie da dwie sesje, nic gorszego.
+            from ..pdf_storage import zapisz_pdf
+
+            raw_input = zapisz_pdf(form.cleaned_data["plik"])
+            error_field = "plik"
         else:
             raw_input = form.cleaned_data["identifier"]
             error_field = "identifier"
