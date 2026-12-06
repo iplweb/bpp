@@ -1,0 +1,1 @@
+Strona pracy: dymek z danymi autora nie zostaje już na stałe po kliknięciu w nazwisko i powrocie przyciskiem „wstecz” (wcześniej wisiał, a najechanie na kolejnych autorów dokładało ich dymki). Dymek pokazuje się po najechaniu myszą i znika po jej odjechaniu; przy obsłudze klawiaturą pokazuje się po przejściu Tabem na nazwisko.
