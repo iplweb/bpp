@@ -52,6 +52,7 @@ bpp.autor:
   autorzy                       -> bpp.autorzy?
   biogram                       str
   biogram_format                str  "Format biogramu"  choices: Markdown | HTML
+  biogram_tytul                 str  "Tytuł sekcji biogramu" — Nagłówek sekcji biogramu na podstronie autora, np. „O mnie” albo „Nota biograficzna”. Puste pole oznacza „Biogram”.
   cache_punktacja_autora        -> bpp.cache_punktacja_autora?
   deleted_at                    datetime?
   expertus_id                   str?  "Identyfikator w bazie Expertus"
