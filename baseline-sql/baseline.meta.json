@@ -1,5 +1,5 @@
 {
-  "git_sha": "b2bf92972707d232625a5b89122404979d7c1fe5",
+  "git_sha": "9f8ec667b96b5d5235ac1b28d3e8bed8c7bc2fa5",
   "last_migration": {
     "admin": "0003_logentry_add_action_flag_choices",
     "admin_dashboard": "0002_fd527_menu_typy_mnisw",
@@ -60,7 +60,7 @@
     "pbn_downloader_app": "0005_task_user_opcjonalny",
     "pbn_export_queue": "0012_zamowil_protect",
     "pbn_import": "0013_alter_importinconsistency_inconsistency_type",
-    "pbn_integrator": "0001_initial",
+    "pbn_integrator": "0002_pobieranieodpowiednikowpbn",
     "pbn_komparator_zrodel": "0003_remove_rozbieznosczrodlapbn_pbn_kompara_zrodlo__8665da_idx_and_more",
     "pbn_wysylka_oswiadczen": "0004_alter_pbnwysylkalog_content_type_and_more",
     "powiazania_autorow": "0004_alter_authorconnection_primary_author",
