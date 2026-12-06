@@ -43,13 +43,13 @@ class LiczbaNDlaUczelniInline(admin.TabularInline):
         fields = ["dyscyplina_naukowa", "liczba_n"]
 
 
-def inline_liczby_n_dla_okresu(okres, zwiniety):
+def inline_liczby_n_dla_okresu(okres):
     """Inline liczb N uczelni z jednego okresu ewaluacji — osobna, zwijana
-    grupa na okres; okresy inne niż bieżący są domyślnie zwinięte."""
+    grupa na okres, domyślnie zwinięta."""
 
     class LiczbaNDlaOkresuInline(LiczbaNDlaUczelniInline):
         verbose_name_plural = f"Liczby N dla uczelni — okres ewaluacji {okres}"
-        classes = ("grp-collapse", "grp-closed" if zwiniety else "grp-open")
+        classes = ("grp-collapse", "grp-closed")
         exclude = ["okres"]
 
         def get_queryset(self, request):
@@ -546,22 +546,17 @@ class UczelniaAdmin(
 
     def get_inlines(self, request, obj):
         """Liczby N uczelni — osobna grupa na każdy okres ewaluacji, który
-        ma dane (od najnowszego); rozwinięty tylko okres bieżący."""
+        ma dane (od najnowszego); wszystkie domyślnie zwinięte."""
         inlines = [i for i in super().get_inlines(request, obj)]
         if obj is None or LiczbaNDlaUczelniInline not in inlines:
             return inlines
         from ewaluacja_common.models import OkresEwaluacji
-        from ewaluacja_common.okres import okres_domyslny
 
-        biezacy = okres_domyslny()
         okresy = OkresEwaluacji.objects.filter(
             pk__in=LiczbaNDlaUczelni.objects.filter(uczelnia=obj).values("okres")
         ).order_by("-rok_od")
         idx = inlines.index(LiczbaNDlaUczelniInline)
-        inlines[idx : idx + 1] = [
-            inline_liczby_n_dla_okresu(okres, zwiniety=okres != biezacy)
-            for okres in okresy
-        ]
+        inlines[idx : idx + 1] = [inline_liczby_n_dla_okresu(okres) for okres in okresy]
         return inlines
 
     def get_fieldsets(self, request, obj=None):

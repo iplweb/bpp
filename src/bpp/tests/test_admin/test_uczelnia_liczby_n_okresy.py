@@ -22,7 +22,7 @@ def okresy(db):
 
 
 @pytest.mark.django_db
-def test_liczby_n_osobno_dla_okresow_stary_zwiniety(admin_client, uczelnia, okresy):
+def test_liczby_n_osobno_dla_okresow_wszystkie_zwiniete(admin_client, uczelnia, okresy):
     stary, nowy = okresy
     for okres in okresy:
         LiczbaNDlaUczelni.objects.create(
@@ -47,7 +47,7 @@ def test_liczby_n_osobno_dla_okresow_stary_zwiniety(admin_client, uczelnia, okre
         and [f.opts for f in res.context["inline_admin_formsets"]]
     }
     assert "grp-closed" in inlines[naglowek_stary].classes
-    assert "grp-open" in inlines[naglowek_nowy].classes
+    assert "grp-closed" in inlines[naglowek_nowy].classes
 
 
 @pytest.mark.django_db
