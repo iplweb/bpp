@@ -51,8 +51,18 @@ def grobid_live_server(transactional_db):
 
 
 def test_pdf_uzupelnia_dane_i_autorow(
-    grobid_live_server, page: Page, uczelnia, autor_jan_kowalski, jednostka
+    grobid_live_server,
+    preauth_page: Page,
+    normal_django_user,
+    uczelnia,
+    autor_jan_kowalski,
+    jednostka,
 ):
+    # Odczyt PDF jest tylko dla zalogowanych; zalogowanemu kreator bierze
+    # e-mail z konta (pole jest wtedy nieedytowalne).
+    normal_django_user.email = "autor@example.com"
+    normal_django_user.save()
+    page = preauth_page
     Autor_Jednostka.objects.get_or_create(autor=autor_jan_kowalski, jednostka=jednostka)
     autor_jan_kowalski.aktualna_jednostka = jednostka
     autor_jan_kowalski.save()
@@ -66,7 +76,6 @@ def test_pdf_uzupelnia_dane_i_autorow(
 
     # Tytuł wpisany przez zgłaszającego zostaje — PDF wypełnia puste pola.
     page.fill("[name='2-tytul_oryginalny']", "Mój tytuł")
-    page.fill("[name='2-email']", "autor@example.com")
     page.set_input_files("[name='2-pliki']", os.path.abspath(PDF))
 
     status = page.locator("#zglos-pdf-status")
