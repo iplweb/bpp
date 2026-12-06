@@ -14814,6 +14814,18 @@ COPY public.auth_group_permissions (id, group_id, permission_id) FROM stdin;
 454	3	904
 455	3	905
 456	3	906
+457	10	1199
+458	10	1200
+459	10	1201
+460	10	1202
+461	10	1203
+462	10	1204
+463	10	1205
+464	10	1206
+465	10	1207
+466	10	1208
+467	10	1209
+468	10	1210
 \.
 
 
@@ -17496,6 +17508,31 @@ COPY public.django_countdown_sitecountdown (id, countdown_time, message, long_de
 
 COPY public.django_migrations (id, app, name, applied) FROM stdin;
 359	bpp	0266_auto_20210519_0236	2000-01-01 00:00:00+00
+550	bpp	0432_cache_trigger_plpgsql	2000-01-01 00:00:00+00
+809	integrator2	0002_auto_20160124_1336	2000-01-01 00:00:00+00
+170	bpp	0089_legacy_data	2000-01-01 00:00:00+00
+291	bpp	0204_cache_punktacja_autora_query_view	2000-01-01 00:00:00+00
+292	bpp	0202_fix_autorzy_bez_nazwisk	2000-01-01 00:00:00+00
+293	bpp	0205_merge_20200315_2208	2000-01-01 00:00:00+00
+294	bpp	0206_auto_20200315_2212	2000-01-01 00:00:00+00
+295	bpp	0207_uczelnia_analiza_view	2000-01-01 00:00:00+00
+296	bpp	0208_auto_20200329_1719	2000-01-01 00:00:00+00
+297	bpp	0209_auto_20200421_0013	2000-01-01 00:00:00+00
+298	bpp	0210_uczelnia_sortuj_jednostki_alfabetycznie	2000-01-01 00:00:00+00
+300	bpp	0212_upowaznienie_pbn	2000-01-01 00:00:00+00
+301	bpp	0212_charakter_formalny_charakter_ogolny	2000-01-01 00:00:00+00
+302	bpp	0213_merge_20200607_2047	2000-01-01 00:00:00+00
+303	bpp	0214_auto_20200628_2344	2000-01-01 00:00:00+00
+304	bpp	0215_auto_20200727_1407	2000-01-01 00:00:00+00
+305	bpp	0216_element_repozytorium	2000-01-01 00:00:00+00
+307	bpp	0218_auto_20200727_2307	2000-01-01 00:00:00+00
+309	bpp	0220_auto_20200728_0011	2000-01-01 00:00:00+00
+311	bpp	0221_merge_20200806_0851	2000-01-01 00:00:00+00
+315	bpp	0225_auto_20201007_1002	2000-01-01 00:00:00+00
+316	bpp	0226_rekord_mat_status	2000-01-01 00:00:00+00
+317	bpp	0227_auto_20201011_0010	2000-01-01 00:00:00+00
+282	bpp	0195_cc0	2000-01-01 00:00:00+00
+180	bpp	0099_nagrody	2000-01-01 00:00:00+00
 3	bpp	0001_initial	2000-01-01 00:00:00+00
 321	bpp	0229_nowe_sumy_status_korekty	2000-01-01 00:00:00+00
 322	bpp	0230_metoda_do_roku_uczelnia	2000-01-01 00:00:00+00
@@ -17698,7 +17735,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 546	bpp	0430_rekord_mat_slug_idx	2000-01-01 00:00:00+00
 548	bpp	0440_port_plpython_to_plpgsql	2000-01-01 00:00:00+00
 549	bpp	0441_drop_trigger_tytul_sort	2000-01-01 00:00:00+00
-550	bpp	0432_cache_trigger_plpgsql	2000-01-01 00:00:00+00
 551	bpp	0433_cache_trigger_when_gate	2000-01-01 00:00:00+00
 553	channels_broadcast	0001_initial	2000-01-01 00:00:00+00
 555	constance	0002_migrate_from_old_table	2000-01-01 00:00:00+00
@@ -18166,8 +18202,8 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 892	raport_slotow	0013_nullbooleanfield	2000-01-01 00:00:00+00
 893	raport_slotow	0014_alter_raportslotowuczelnia_do_roku	2000-01-01 00:00:00+00
 1121	bpp	0479_cerif_export_pola	2000-01-01 00:00:00+00
-809	integrator2	0002_auto_20160124_1336	2000-01-01 00:00:00+00
 894	raport_slotow	0015_alter_raportslotowuczelnia_do_roku	2000-01-01 00:00:00+00
+69	pbn_api	0035_django32	2000-01-01 00:00:00+00
 895	raport_slotow	0016_alter_raportslotowuczelnia_do_roku	2000-01-01 00:00:00+00
 896	raport_slotow	0017_alter_raportslotowuczelnia_do_roku	2000-01-01 00:00:00+00
 1017	ewaluacja_liczba_n	0010_merge_20260604_1952	2000-01-01 00:00:00+00
@@ -18356,7 +18392,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1115	ewaluacja_optymalizacja	0016_statusodpinaniawszystkich	2000-01-01 00:00:00+00
 284	bpp	0197_auto_20200223_2142	2000-01-01 00:00:00+00
 1116	import_list_ministerialnych	0009_alter_importlistministerialnych_options_and_more	2000-01-01 00:00:00+00
-69	pbn_api	0035_django32	2000-01-01 00:00:00+00
 786	import_pracownikow	0007_django32	2000-01-01 00:00:00+00
 1072	oauth2_provider	0012_add_token_checksum	2000-01-01 00:00:00+00
 273	bpp	0186_auto_20191021_2008	2000-01-01 00:00:00+00
@@ -18563,7 +18598,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 167	bpp	0086_calkowita_liczba_redaktorow	2000-01-01 00:00:00+00
 168	bpp	0087_pokazuj_ic_pkt_wew	2000-01-01 00:00:00+00
 169	bpp	0088_orcid	2000-01-01 00:00:00+00
-170	bpp	0089_legacy_data	2000-01-01 00:00:00+00
 171	bpp	0090_pbn_id_dla_prac	2000-01-01 00:00:00+00
 172	bpp	0091_charakter_pbn_dla_typu_kbn	2000-01-01 00:00:00+00
 173	bpp	0092_pokazuj_status_korekty	2000-01-01 00:00:00+00
@@ -18672,29 +18706,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 287	bpp	0200_auto_20200304_2253	2000-01-01 00:00:00+00
 289	bpp	0202_auto_20200308_2204	2000-01-01 00:00:00+00
 290	bpp	0203_auto_20200315_2021	2000-01-01 00:00:00+00
-291	bpp	0204_cache_punktacja_autora_query_view	2000-01-01 00:00:00+00
-292	bpp	0202_fix_autorzy_bez_nazwisk	2000-01-01 00:00:00+00
-293	bpp	0205_merge_20200315_2208	2000-01-01 00:00:00+00
-294	bpp	0206_auto_20200315_2212	2000-01-01 00:00:00+00
-295	bpp	0207_uczelnia_analiza_view	2000-01-01 00:00:00+00
-296	bpp	0208_auto_20200329_1719	2000-01-01 00:00:00+00
-297	bpp	0209_auto_20200421_0013	2000-01-01 00:00:00+00
-298	bpp	0210_uczelnia_sortuj_jednostki_alfabetycznie	2000-01-01 00:00:00+00
-300	bpp	0212_upowaznienie_pbn	2000-01-01 00:00:00+00
-301	bpp	0212_charakter_formalny_charakter_ogolny	2000-01-01 00:00:00+00
-302	bpp	0213_merge_20200607_2047	2000-01-01 00:00:00+00
-303	bpp	0214_auto_20200628_2344	2000-01-01 00:00:00+00
-304	bpp	0215_auto_20200727_1407	2000-01-01 00:00:00+00
-305	bpp	0216_element_repozytorium	2000-01-01 00:00:00+00
-307	bpp	0218_auto_20200727_2307	2000-01-01 00:00:00+00
-309	bpp	0220_auto_20200728_0011	2000-01-01 00:00:00+00
-311	bpp	0221_merge_20200806_0851	2000-01-01 00:00:00+00
-315	bpp	0225_auto_20201007_1002	2000-01-01 00:00:00+00
-316	bpp	0226_rekord_mat_status	2000-01-01 00:00:00+00
-317	bpp	0227_auto_20201011_0010	2000-01-01 00:00:00+00
-282	bpp	0195_cc0	2000-01-01 00:00:00+00
 496	bpp	0389_alter_uczelnia_uzywaj_wydzialow	2000-01-01 00:00:00+00
-180	bpp	0099_nagrody	2000-01-01 00:00:00+00
 469	bpp	0362_rzeczownik	2000-01-01 00:00:00+00
 831	nowe_raporty	0001_initial	2000-01-01 00:00:00+00
 997	bpp	0454_faza_b_i1	2000-01-01 00:00:00+00
@@ -20133,7 +20145,7 @@ SELECT pg_catalog.setval('public.auth_group_id_seq', 10, true);
 -- Name: auth_group_permissions_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.auth_group_permissions_id_seq', 456, true);
+SELECT pg_catalog.setval('public.auth_group_permissions_id_seq', 468, true);
 
 
 --
