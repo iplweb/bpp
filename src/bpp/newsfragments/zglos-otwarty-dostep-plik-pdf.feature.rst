@@ -1,0 +1,1 @@
+„Zgłoś publikację” przy otwartym dostępie: w kroku „Dane” jest nieobowiązkowe pole „Plik PDF”, a plik wczytany do odczytu danych (przeciągnięty albo wskazany przyciskiem „Wskaż plik PDF”) dołącza się do zgłoszenia sam — redakcja dostaje oryginalny plik pracy. Dotąd przy otwartym dostępie plik służył tylko do odczytu danych i do zgłoszenia nie trafiał.

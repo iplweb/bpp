@@ -100,8 +100,8 @@ def test_pdf_uzupelnia_dane_i_autorow(
 def test_przycisk_wskaz_plik_pdf_przy_otwartym_dostepie(
     grobid_live_server, preauth_page: Page, normal_django_user, uczelnia
 ):
-    """Otwarty dostęp nie ma pola „Pliki PDF” — plik wskazuje się
-    przyciskiem „Wskaż plik PDF” w podpowiedzi."""
+    """Plik wskazany przyciskiem „Wskaż plik PDF” wypełnia dane i — także
+    przy otwartym dostępie — dołącza się do zgłoszenia jako oryginał."""
     normal_django_user.email = "autor@example.com"
     normal_django_user.save()
     page = preauth_page
@@ -113,10 +113,14 @@ def test_przycisk_wskaz_plik_pdf_przy_otwartym_dostepie(
     page.click(".tile-card[data-value='OTWARTY']")
     page.wait_for_load_state("domcontentloaded")
 
-    assert page.locator("[name='2-pliki']").count() == 0
     with page.expect_file_chooser() as wybor:
         page.click("#zglos-pdf-wskaz")
     wybor.value.set_files(os.path.abspath(PDF))
 
-    expect(page.locator("#zglos-pdf-status")).to_contain_text("Uzupełniono z pliku")
+    status = page.locator("#zglos-pdf-status")
+    expect(status).to_contain_text("Uzupełniono z pliku")
+    expect(status).to_contain_text("Plik dołączono do zgłoszenia")
     assert page.input_value("[name='2-rok']") == "2023"
+    assert page.evaluate(
+        "document.querySelector(\"[name='2-pliki']\").files[0].name"
+    ) == os.path.basename(PDF)
