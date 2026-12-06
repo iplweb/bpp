@@ -31,9 +31,13 @@ rozwagę w edycji ustawień obiektu uczelnia.
 
 !!! note "Sekcje integracji widzi tylko superużytkownik"
     Sekcje **„PBN API”**, **„Clarivate Analytics API”**, **„ORCID”**
-    i **„DSpace”** są widoczne w formularzu wyłącznie dla superużytkownika.
-    Inni użytkownicy edytujący rekord uczelni ich nie widzą, a zapis
-    formularza nie zmienia tych ustawień.
+    i **„Repozytorium DSpace (eksport i linki)”** są widoczne w formularzu
+    wyłącznie dla superużytkownika. Inni użytkownicy edytujący rekord
+    uczelni ich nie widzą, a zapis formularza nie zmienia tych ustawień.
+    Adres repozytorium potrzebny tylko do wyszukiwania odpowiedników prac
+    w repozytorium można też wpisać w formularzu **Wyszukiwanie
+    odpowiedników w DSpace** — patrz
+    [Linki do repozytorium](odpowiedniki-w-repozytorium.md).
 
 ## Wydruki: marginesy, czcionka i orientacja raportu {#wydruki}
 

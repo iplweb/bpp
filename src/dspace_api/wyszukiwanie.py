@@ -17,8 +17,10 @@ from __future__ import annotations
 import re
 import unicodedata
 from dataclasses import dataclass, field
+from urllib.parse import urlparse
 
 import requests
+from django.core.exceptions import ValidationError
 from django.utils.html import strip_tags
 
 from dspace_api.links import _frontend_base
@@ -171,3 +173,85 @@ def znajdz_kandydatow(klient: PublicznyKlientDSpace, rec) -> list[Kandydat]:
         for r in klient.szukaj_po_tytule(tytul)
         if normalizuj_tytul(r.tytul) == tytul and r.rok == str(rok)
     ]
+
+
+# --- Adres repozytorium wpisany przez redaktora -----------------------------
+
+# Ścieżki frontu DSpace 7+ (Angular) — gdy ktoś wklei adres podstrony
+# repozytorium, obcinamy ją i zostawiamy adres bazowy instalacji.
+SCIEZKI_FRONTU = (
+    "home",
+    "items",
+    "entities",
+    "handle",
+    "search",
+    "browse",
+    "communities",
+    "collections",
+    "community-list",
+    "statistics",
+    "login",
+)
+
+
+def normalizuj_adres_api_dspace(adres: str) -> str:
+    """Adres API DSpace 7+ (``…/server/api``) z adresu wpisanego przez
+    redaktora: strony repozytorium (``https://repo.uczelnia.pl``), dowolnej
+    jej podstrony, adresu ``…/server`` albo już adresu API.
+
+    Nie łączy się z siecią. Pusty adres → pusty napis."""
+    adres = (adres or "").strip()
+    if not adres:
+        return ""
+    if "://" not in adres:
+        adres = f"https://{adres}"
+    parsed = urlparse(adres)
+    sciezka = parsed.path or ""
+
+    if "/server/api" in sciezka:
+        sciezka = sciezka[: sciezka.index("/server/api")]
+    else:
+        segmenty = [s for s in sciezka.split("/") if s]
+        if segmenty and segmenty[-1] == "server":
+            segmenty = segmenty[:-1]
+        for i, segment in enumerate(segmenty):
+            if segment in SCIEZKI_FRONTU:
+                segmenty = segmenty[:i]
+                break
+        sciezka = "/" + "/".join(segmenty) if segmenty else ""
+
+    sciezka = sciezka.rstrip("/")
+    return f"{parsed.scheme}://{parsed.netloc}{sciezka}/server/api"
+
+
+def sprawdz_api_dspace(api: str, session=None, timeout=15) -> dict:
+    """Sprawdź, czy pod ``api`` odpowiada REST API DSpace 7+ (główny
+    dokument API zawiera klucz ``dspaceServer``). Zwraca ten dokument.
+
+    Adres musi być wcześniej zwalidowany (``waliduj_url_integracji``).
+    Przekierowań nie śledzimy — omijałyby walidację adresu. Rzuca
+    ``ValidationError`` z komunikatem dla redaktora."""
+    session = session or requests.Session()
+    try:
+        res = session.get(
+            api,
+            headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
+            timeout=timeout,
+            allow_redirects=False,
+        )
+        res.raise_for_status()
+        dane = res.json()
+    except (requests.RequestException, ValueError):
+        raise ValidationError(
+            f"Pod adresem {api} nie odpowiada API repozytorium DSpace. "
+            "Sprawdź adres — wpisz adres strony głównej repozytorium, np. "
+            "https://repozytorium.uczelnia.pl. Obsługiwany jest DSpace 7 "
+            "lub nowszy."
+        ) from None
+    if not isinstance(dane, dict) or "dspaceServer" not in dane:
+        raise ValidationError(
+            f"Adres {api} odpowiada, ale to nie jest API repozytorium DSpace 7 "
+            "lub nowszego. Starsze wersje DSpace (6 i wcześniejsze) nie są "
+            "obsługiwane."
+        )
+    return dane

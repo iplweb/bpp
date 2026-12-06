@@ -11,9 +11,17 @@ Dlatego ``hdl.handle.net`` jest opcją uczelni (``dspace_link_przez_hdl``).
 
 1. udana wysyłka z BPP (``SentToDSpace``) z handle,
 2. zatwierdzony odpowiednik (``Odpowiednik_DSpace``) — handle, a gdy go brak,
-   zapisany adres rekordu w repozytorium (FD#658)."""
+   zapisany adres rekordu w repozytorium (FD#658) — także wpisany ręcznie
+   w formularzu rekordu (``rozpoznaj_link_do_repozytorium``)."""
 
 from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from urllib.parse import urlparse
+
+from django.core.exceptions import ValidationError
+from django.core.validators import URLValidator
 
 HDL_RESOLVER = "https://hdl.handle.net"
 
@@ -88,3 +96,66 @@ def public_links_for_rec(rec) -> list[tuple]:
         if url:
             wyniki[odp.uczelnia_id] = (odp.uczelnia, url)
     return list(wyniki.values())
+
+
+# --- Ręcznie wpisany link do rekordu w repozytorium ------------------------
+
+# Handle: ``prefiks/sufiks``, np. ``11315/31255`` albo ``20.500.12345/678``.
+_HANDLE_RE = re.compile(r"^\d+(?:\.\d+)*/[^\s/?#]+$")
+_HANDLE_W_SCIEZCE_RE = re.compile(r"/handle/(\d+(?:\.\d+)*/[^/?#\s]+)")
+_HDL_RE = re.compile(
+    r"^https?://(?:hdl\.handle\.net|handle\.net)/(\d+(?:\.\d+)*/[^/?#\s]+)",
+    re.IGNORECASE,
+)
+_UUID_RE = re.compile(
+    r"/(?:items|entities/[^/]+)/"
+    r"([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})",
+    re.IGNORECASE,
+)
+
+
+@dataclass
+class LinkDoRepozytorium:
+    """Rozpoznany, ręcznie wpisany adres rekordu w repozytorium."""
+
+    handle: str = ""
+    dspace_uuid: str | None = None
+    url: str = ""
+
+
+def rozpoznaj_link_do_repozytorium(tekst: str) -> LinkDoRepozytorium:
+    """Rozpoznaj wklejony adres rekordu w repozytorium DSpace albo sam handle.
+
+    Obsługiwane: ``https://repo/items/<uuid>``, ``https://repo/entities/<typ>/
+    <uuid>``, ``https://repo/handle/123/456``, ``https://hdl.handle.net/123/456``,
+    sam handle ``123/456`` oraz dowolny inny adres http(s) (zapisany jako
+    adres rekordu). Rzuca ``ValidationError`` dla innych wartości."""
+    tekst = (tekst or "").strip()
+    if not tekst:
+        raise ValidationError("Wpisz adres rekordu w repozytorium.")
+
+    if _HANDLE_RE.match(tekst):
+        return LinkDoRepozytorium(handle=tekst)
+
+    if urlparse(tekst).scheme.lower() not in ("http", "https"):
+        raise ValidationError(
+            "Wklej pełny adres pracy w repozytorium (zaczynający się od "
+            "https://) albo sam handle, np. 11315/31255."
+        )
+    try:
+        URLValidator(schemes=["http", "https"])(tekst)
+    except ValidationError:
+        raise ValidationError(
+            "To nie jest poprawny adres strony internetowej."
+        ) from None
+    if len(tekst) > 1024:
+        raise ValidationError("Adres jest za długi (maks. 1024 znaki).")
+
+    wynik = LinkDoRepozytorium(url=tekst)
+    if m := _HDL_RE.match(tekst):
+        wynik.handle = m.group(1)
+    elif m := _HANDLE_W_SCIEZCE_RE.search(urlparse(tekst).path):
+        wynik.handle = m.group(1)
+    if m := _UUID_RE.search(urlparse(tekst).path):
+        wynik.dspace_uuid = m.group(1).lower()
+    return wynik

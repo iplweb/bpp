@@ -2,6 +2,7 @@ from dspace_api.models.mapowanie import Mapowanie_DSpace
 from dspace_api.models.odpowiednik import (
     PEWNOSC,
     SPOSOB_DOPASOWANIA,
+    ZAWIESZONY_PO,
     Dopasowanie_DSpace,
     Odpowiednik_DSpace,
     Propozycja_Odpowiednika_DSpace,
@@ -16,4 +17,5 @@ __all__ = [
     "Propozycja_Odpowiednika_DSpace",
     "PEWNOSC",
     "SPOSOB_DOPASOWANIA",
+    "ZAWIESZONY_PO",
 ]
