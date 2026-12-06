@@ -32,7 +32,7 @@ def _praca(nr, model=Wydawnictwo_Ciagle, rok=2023, zgodna=False, autorzy=0):
         title=tytul_pbn,
         year=rok,
         status="ACTIVE",
-        versions=[{"current": True, "object": {"title": tytul_pbn}}],
+        versions=[{"current": True, "object": {"title": tytul_pbn, "year": rok}}],
     )
     praca = baker.make(model, tytul_oryginalny=f"Praca {nr:04}", rok=rok, pbn_uid=pbn)
     for kolejnosc in range(autorzy):
@@ -159,8 +159,9 @@ def test_przeliczanie_bez_zapytan_na_prace(django_assert_max_num_queries):
     for nr in range(30):
         _praca(nr, Wydawnictwo_Zwarte, autorzy=2)
 
-    # Zmierzone: 23 dla 60 prac ze 150 autorami (jedna paczka na typ pracy).
-    with django_assert_max_num_queries(30):
+    # Zmierzone: 23 dla 60 prac ze 150 autorami (jedna paczka na typ pracy);
+    # +1 na paczkę: streszczenia dociągane dla wspólnego silnika (FD#517).
+    with django_assert_max_num_queries(32):
         stats = core.przelicz()
 
     assert stats["processed"] == 60

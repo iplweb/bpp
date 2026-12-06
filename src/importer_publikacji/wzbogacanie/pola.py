@@ -545,10 +545,13 @@ def _prosty(nazwa, wartosc, blizniacze=None, **opcje):
 #: ``(rekord, publikacja, znajdz_jezyk)`` zwracająca wiersz, listę wierszy
 #: albo ``None`` (pole nie dotyczy rekordu / puste po obu stronach).
 POLA = {
-    "tytul_oryginalny": _prosty("tytul_oryginalny", lambda p: p.title),
+    "tytul_oryginalny": _prosty(
+        "tytul_oryginalny", lambda p: p.title, normalizuj=reguly.tytul
+    ),
     "tytul": _prosty(
         "tytul",
         lambda p: p.extra.get("original_title"),
+        normalizuj=reguly.tytul,
         pomin_gdy_brak_w_zrodle=True,
     ),
     "rok": _prosty("rok", lambda p: p.year, normalizuj=reguly.rok, do_zapisu=int),

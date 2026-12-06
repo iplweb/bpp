@@ -38,7 +38,9 @@ def _praca(nr, obj=None, rok=2023, **pola):
         title=tytul,
         year=rok,
         status="ACTIVE",
-        versions=[{"current": True, "object": {"title": tytul, **(obj or {})}}],
+        versions=[
+            {"current": True, "object": {"title": tytul, "year": rok, **(obj or {})}}
+        ],
     )
     return baker.make(
         Wydawnictwo_Ciagle,
@@ -81,7 +83,9 @@ def _widoczne():
 )
 def test_ksztalty_danych_spotykane_w_pbn_sa_porownywane_bez_bledu(obj):
     """Te kształty występują w prawdziwych danych PBN — porównanie ma je
-    obsłużyć, a nie tylko przeżyć (dawniej wywracały całe przeliczenie)."""
+    przeżyć (dawniej wywracały całe przeliczenie). Słowa kluczowe jako lista
+    (bez podziału na języki) wspólny silnik porównania (FD#517) pomija, tak
+    jak importer — nie są różnicą; pozostałe kształty są porównane."""
     _praca(1, obj, nr_zeszytu="5", strony="1-10")
 
     stats = core.przelicz()
@@ -89,10 +93,12 @@ def test_ksztalty_danych_spotykane_w_pbn_sa_porownywane_bez_bledu(obj):
     assert stats["errors"] == 0
     assert _meta().status == "completed"
     wiersz = _widoczne().get()
-    assert set(obj) <= {"keywords", "pages", "issue"}
-    assert {"keywords": "keywords", "pages": "pages", "issue": "issue"}[
-        next(iter(obj))
-    ] in wiersz.pola
+    klucz = next(iter(obj))
+    assert klucz in {"keywords", "pages", "issue"}
+    if isinstance(obj.get("keywords"), list):
+        assert "keywords" not in wiersz.pola
+    else:
+        assert klucz in wiersz.pola
 
 
 @pytest.mark.django_db
@@ -133,15 +139,15 @@ def test_blad_porownania_jednego_pola_jest_izolowany_logowany_i_pokazany(
     licznik „nie udało się porównać”."""
     zla = _praca(1, {"doi": "10.1/pbn"}, doi="10.1/bpp")
     _praca(2)
-    prawdziwe = PublicationComparisonView._compare_doi
+    prawdziwe = PublicationComparisonView._roznice_silnika
 
-    def wybuchowe(self, bpp_pub, pbn_pub, differences):
-        if bpp_pub.pk == zla.pk:
+    def wybuchowe(self, bpp_pub, pbn_pub, field_name):
+        if field_name == "doi" and bpp_pub.pk == zla.pk:
             raise AttributeError("'dict' object has no attribute 'strip'")
-        return prawdziwe(self, bpp_pub, pbn_pub, differences)
+        return prawdziwe(self, bpp_pub, pbn_pub, field_name)
 
     with (
-        mock.patch.object(PublicationComparisonView, "_compare_doi", wybuchowe),
+        mock.patch.object(PublicationComparisonView, "_roznice_silnika", wybuchowe),
         caplog.at_level(logging.ERROR, logger="komparator_publikacji_pbn.core"),
     ):
         stats = core.przelicz()
@@ -166,10 +172,15 @@ def test_log_nie_puchnie_gdy_ten_sam_blad_dotyczy_wielu_prac(caplog):
     for nr in range(core.LIMIT_TRACEBACKOW + 15):
         _praca(nr)
 
+    prawdziwe = PublicationComparisonView._roznice_silnika
+
+    def wybuchowe(self, bpp_pub, pbn_pub, field_name):
+        if field_name == "doi":
+            raise TypeError("x")
+        return prawdziwe(self, bpp_pub, pbn_pub, field_name)
+
     with (
-        mock.patch.object(
-            PublicationComparisonView, "_compare_doi", side_effect=TypeError("x")
-        ),
+        mock.patch.object(PublicationComparisonView, "_roznice_silnika", wybuchowe),
         caplog.at_level(logging.WARNING, logger="komparator_publikacji_pbn.core"),
     ):
         stats = core.przelicz()

@@ -50,3 +50,17 @@ def test_adres_i_rok():
     assert reguly.adres(" https://a.pl/x/ ") == "https://a.pl/x"
     assert reguly.rok("2023") == reguly.rok(2023) == "2023"
     assert reguly.rok(None) == reguly.rok("b.r.") == ""
+
+
+@pytest.mark.parametrize(
+    "a,b,zgodne",
+    [
+        ("Tytuł pracy.", "Tytuł pracy", True),
+        ("Tytuł pracy .", "Tytuł <i>pracy</i>", True),
+        ("Czy to działa?", "Czy to działa", False),
+        ("Tytuł i…", "Tytuł i", False),
+        ("Tytuł...", "Tytuł", False),
+    ],
+)
+def test_tytul_kropka_na_koncu_bez_znaczenia(a, b, zgodne):
+    assert (reguly.tytul(a) == reguly.tytul(b)) is zgodne

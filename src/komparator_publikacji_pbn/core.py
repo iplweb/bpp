@@ -62,6 +62,7 @@ def _prace(model):
         .prefetch_related(
             Prefetch("autorzy_set", queryset=autorzy.objects.only("pk", "rekord_id")),
             "slowa_kluczowe",
+            "streszczenia",
         )
         .order_by("pk")
     )

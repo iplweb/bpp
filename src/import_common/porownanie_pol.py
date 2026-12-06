@@ -35,6 +35,15 @@ def tekst(wartosc) -> str:
     return odstepy(html.unescape(strip_tags(str(wartosc or ""))))
 
 
+def tytul(wartosc) -> str:
+    """Tytuł jak ``tekst``; kropka na końcu bez znaczenia („Tytuł.” = „Tytuł”).
+    Wielokropek zostaje — to część tytułu, nie znak końca zdania."""
+    wynik = tekst(wartosc)
+    if wynik.endswith(".") and not wynik.endswith(".."):
+        wynik = wynik[:-1].rstrip()
+    return wynik
+
+
 def numer(wartosc) -> str:
     """ISSN / ISBN bez kresek, kropek i odstępów; znak kontrolny „X” bez
     rozróżniania wielkości liter."""
