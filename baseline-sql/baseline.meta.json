@@ -1,11 +1,11 @@
 {
-  "git_sha": "e0008e8ddd7b7d45a3e8b857b067a09f0fcbadb0",
+  "git_sha": "86994f7038e090b6a636a7d649082b82fe4b36cb",
   "last_migration": {
     "admin": "0003_logentry_add_action_flag_choices",
     "admin_dashboard": "0002_fd527_menu_typy_mnisw",
     "auth": "0012_alter_user_first_name_max_length",
     "axes": "0010_accessattemptexpiration",
-    "bpp": "0548_fd667_telefony",
+    "bpp": "0549_fd658_odpowiedniki_dspace",
     "bpp_setup_wizard": "0002_postep_opisow",
     "cerif_export": "0001_odpieta_przynaleznosc",
     "channels_broadcast": "0001_initial",
@@ -20,7 +20,7 @@
     "denorm": "0019_conditional_notify_during_flush",
     "django_celery_results": "0014_alter_taskresult_status",
     "django_countdown": "0005_alter_sitecountdown_options_and_more",
-    "dspace_api": "0004_senttodspace_dspace_handle",
+    "dspace_api": "0005_fd658_odpowiedniki_dspace",
     "dynamic_admin_columns": "0001_initial",
     "easyaudit": "0019_alter_crudevent_changed_fields_and_more",
     "ewaluacja2021": "0020_delete_ewaluacja2021_models",
