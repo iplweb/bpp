@@ -182,6 +182,7 @@ danych dostawcy wybranego przez operatora nie nadpisuje.
 | CrossRef, BibTeX, DSpace, strona WWW | PBN: po DOI, a dla książek (typy `book`, `edited-book`, `monograph` itp.) także po ISBN | odpowiednik pracy w PBN, identyfikatory osób w PBN i ORCID autorów, brakujące pola (np. streszczenie, licencja, ISBN) |
 | PBN, BibTeX, DSpace, strona WWW (gdy praca ma DOI) | CrossRef po DOI | brakujące pola (np. streszczenie, strony, licencja, tytuł źródła), ORCID autorów |
 | dowolnego źródła, gdy praca ma odpowiednik w PBN | oświadczenia z profilu instytucji w PBN | dyscypliny dopasowanych autorów |
+| dowolnego źródła, gdy praca ma DOI, a uczelnia ma ustawiony „Adres API DSpace” | repozytorium DSpace uczelni po DOI | odpowiednik pracy w repozytorium (link „Repozytorium DSpace” na stronie pracy); danych z repozytorium importer nie bierze |
 
 - Zapytania do PBN o pracę (DOI, ISBN) idą danymi aplikacji z rekordu
   uczelni, tylko do odczytu. Bez skonfigurowanego dostępu do PBN
@@ -227,6 +228,17 @@ danych dostawcy wybranego przez operatora nie nadpisuje.
   zostanie wtedy powiązany z PBN. Dotyczy każdego rodzaju rekordu: praca
   w PBN powiązana z wydawnictwem ciągłym nie zostanie drugi raz powiązana
   z wydawnictwem zwartym.
+- Repozytorium DSpace uczelni (DSpace 7 lub nowszy) jest pytane przez
+  publiczne API, bez logowania, i dostaje **wyłącznie numer DOI**. Pracę
+  uznajemy za odpowiednik tylko wtedy, gdy w repozytorium jest dokładnie
+  jeden rekord z tym samym DOI; ramka „Źródła danych” pokazuje wtedy link
+  „pokaż w repozytorium”, a przy utworzeniu rekordu w BPP zapisuje się
+  odpowiednik w repozytorium (sposób dopasowania „zgodny DOI”) — ten sam,
+  który zapisuje wyszukiwanie odpowiedników w module DSpace. Kilka rekordów
+  z tym samym DOI — odpowiednik wskazuje się ręcznie w formularzu pracy.
+  Bez ustawionego adresu API DSpace sprawdzenie jest pomijane bez
+  komunikatu; gdy repozytorium nie odpowiada (ten sam krótki timeout co
+  dla PBN i CrossRef), import idzie dalej, a ramka podaje „nie sprawdzono”.
 - Patenty nie są sprawdzane w żadnym dodatkowym źródle.
 - Przycisk „Pobierz z CrossRef” w kroku weryfikacji (zastępuje całą sesję
   danymi z CrossRef) pozostaje dla importów spoza CrossRef: łączenie źródeł
@@ -426,6 +438,10 @@ Automatycznie uzupełniana jest punktacja na podstawie danych źródła
 dla danego roku (jeśli dostępne).
 
 Rekord otrzymuje adnotację `Dodano przez importer publikacji (nazwa dostawcy)`.
+
+Jeśli w łączeniu źródeł znaleziono pracę w repozytorium DSpace uczelni,
+rekord dostaje od razu odpowiednik w repozytorium — link „Repozytorium
+DSpace” jest widoczny na stronie pracy.
 
 Na tym etapie oprócz zwykłego zapisu dostępny jest wariant **„Zapisz i wyślij
 do PBN”** (nie dla patentów, które do PBN nie trafiają).
