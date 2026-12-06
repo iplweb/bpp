@@ -22,6 +22,23 @@
             </div>
         </div>
         <div id="zglos-pdf-status" role="status" aria-live="polite"></div>
+        <style>
+            @keyframes zglosPdfKolko { to { transform: rotate(360deg); } }
+            .zglos-pdf-kolko {
+                display: inline-block;
+                width: 1em;
+                height: 1em;
+                margin-right: .5em;
+                vertical-align: -0.15em;
+                border: 2px solid currentColor;
+                border-right-color: transparent;
+                border-radius: 50%;
+                animation: zglosPdfKolko .8s linear infinite;
+            }
+            @media (prefers-reduced-motion: reduce) {
+                .zglos-pdf-kolko { animation-duration: 3s; }
+            }
+        </style>
     {% endif %}
     {{ wizard.form|crispy }}
     {% if pdf_metadane_url %}

@@ -35,9 +35,17 @@
         return el ? el.value : "";
     }
 
-    function pokaz(klasa, tekst) {
+    function pokaz(klasa, tekst, kolko) {
         status.className = "callout " + klasa;
-        status.textContent = tekst;
+        status.textContent = "";
+        if (kolko) {
+            // Kręcące się kółko na czas odczytu (styl w step_dane.html).
+            var k = document.createElement("span");
+            k.className = "zglos-pdf-kolko";
+            k.setAttribute("aria-hidden", "true");
+            status.appendChild(k);
+        }
+        status.appendChild(document.createTextNode(tekst));
     }
 
     function dolaczDoPlikow(file) {
@@ -74,7 +82,7 @@
     }
 
     function odczytaj(file, dolaczony) {
-        pokaz("secondary", "Odczytuję dane z pliku „" + file.name + "”…");
+        pokaz("secondary", "Odczytuję dane z pliku „" + file.name + "”…", true);
         var dane = new FormData();
         dane.append("plik", file);
         fetch(url, {
