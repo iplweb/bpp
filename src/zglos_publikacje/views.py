@@ -517,17 +517,24 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
         ):
             return {}
 
-        # OTWARTY: pole `pliki` usunięte z formularza → plików nie oczekujemy.
-        # Wyczyść ew. tmp z wcześniejszego przejścia jako OGRANICZONY
-        # (scenariusz OGRANICZONY→krok 1→OTWARTY→koniec), inaczej
-        # `_process_files` doczepiłoby stare pliki do zgłoszenia otwartego.
+        # Bez pola `pliki` plików nie oczekujemy — wyczyść ew. tmp
+        # z wcześniejszego przejścia, inaczej `_process_files` doczepiłoby
+        # stare pliki do zgłoszenia.
         if "pliki" not in form.fields:
             self._wyczysc_tmp_pliki()
             return {}
 
         files = form.files or {}
+        if not hasattr(files, "getlist") and form.forma_dostepu == "OTWARTY":
+            # OTWARTY: plik jest nieobowiązkowy i nie ma wymogu „pliki już
+            # zapisane” — wysłanie kroku bez pliku znaczy „bez załącznika”.
+            # Tmp z przejścia jako OGRANICZONY (OGRANICZONY → krok 1 →
+            # OTWARTY) nie może się doczepić.
+            self._wyczysc_tmp_pliki()
         if hasattr(files, "getlist"):
             pliki = self._pliki_w_limicie(files.getlist("2-pliki"))
+            if not pliki and form.forma_dostepu == "OTWARTY":
+                self._wyczysc_tmp_pliki()  # jw.
             if pliki:
                 # Wyczyść poprzednie tmp pliki (powrót do kroku 2).
                 self._wyczysc_tmp_pliki()
