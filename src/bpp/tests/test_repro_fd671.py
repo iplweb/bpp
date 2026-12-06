@@ -1,8 +1,9 @@
 """FD#671 — dymek z afiliacją i dyscypliną autora na stronie rekordu.
 
 Po najechaniu myszą (albo fokusie / stuknięciu) na nazwisko autora na liście
-autorów strony pracy ma się pokazać afiliacja autora W TEJ PRACY (jednostka
-i uczelnia z przypisania autor–rekord) oraz dyscyplina, jeśli przypisana.
+autorów strony pracy ma się pokazać: pełne imię i nazwisko z tytułem
+naukowym, afiliacja autora W TEJ PRACY (jednostka i uczelnia z przypisania
+autor–rekord), dyscyplina, jeśli przypisana, oraz ORCID, jeśli jest.
 """
 
 import re
@@ -15,7 +16,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from model_bakery import baker
 
-from bpp.models import Autor, Autor_Dyscyplina, Wydawnictwo_Ciagle_Autor
+from bpp.models import Autor, Autor_Dyscyplina, Tytul, Wydawnictwo_Ciagle_Autor
 from bpp.templatetags.prace import autor_nazwa
 
 
@@ -51,9 +52,15 @@ def test_dymek_afiliacja_i_dyscyplina_na_stronie_rekordu(
     typ_odpowiedzialnosci_autor,
     denorms,
 ):
+    autor_jan_kowalski.orcid = "0000-0002-1825-0097"
+    autor_jan_kowalski.save()
     _przypisz_dyscypline(autor_jan_kowalski, dyscyplina1, wydawnictwo_ciagle.rok)
+    # Na liście autor zapisany z inicjałem — dymek pokazuje pełne dane.
     wa = wydawnictwo_ciagle.dodaj_autora(
-        autor_jan_kowalski, jednostka, dyscyplina_naukowa=dyscyplina1
+        autor_jan_kowalski,
+        jednostka,
+        zapisany_jako="Kowalski J.",
+        dyscyplina_naukowa=dyscyplina1,
     )
     denorms.flush()
 
@@ -71,6 +78,13 @@ def test_dymek_afiliacja_i_dyscyplina_na_stronie_rekordu(
         lista,
     )
     assert dymek is not None
+    linie = re.findall(r"<span class=\"author-tip__linia\">(.*?)</span>", dymek.group(0))
+    assert linie == [
+        "prof. dr hab. med. Jan Kowalski",
+        f"Afiliacja: {jednostka.nazwa}, {jednostka.uczelnia.nazwa}",
+        f"Dyscyplina: {dyscyplina1.nazwa}",
+        "ORCID: 0000-0002-1825-0097",
+    ]
     tresc = dymek.group(1)
     assert jednostka.nazwa in tresc
     assert jednostka.uczelnia.nazwa in tresc
@@ -100,13 +114,22 @@ def test_dymek_bez_afiliacji_i_obca_jednostka(
     assert "(bez afiliacji)" in lista
     # Obca jednostka: sama nazwa, bez przypisywania jej do uczelni.
     assert f"Jednostka: {obca_jednostka.nazwa}</span>" in lista
-    # Bez przypisanej dyscypliny nie ma linii o dyscyplinie.
+    # Bez przypisanej dyscypliny i bez ORCID nie ma tych linii.
     assert "Dyscyplina:" not in lista
+    assert "ORCID:" not in lista
+    assert "dr Jan Nowak</span>" in lista
 
 
 def _dodaj_autorow(rekord, jednostka, dyscyplina, ile):
+    tytul = Tytul.objects.get_or_create(skrot="dr hab.", defaults={"nazwa": "dr hab."})[0]
     for i in range(ile):
-        autor = baker.make(Autor, nazwisko=f"Nazwisko{i:03d}", imiona="Imię")
+        autor = baker.make(
+            Autor,
+            nazwisko=f"Nazwisko{i:03d}",
+            imiona="Imię",
+            tytul=tytul,
+            orcid=f"0000-0002-{rekord.pk % 10000:04d}-{i:04d}",
+        )
         _przypisz_dyscypline(autor, dyscyplina, rekord.rok)
         rekord.dodaj_autora(
             autor,

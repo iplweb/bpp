@@ -242,9 +242,11 @@ autora), źródłem, rokiem, charakterem formalnym, danymi Open Access
 ![Strona publikacji: przycisk otwierający DOI, metryki z punktami i eksport cytowania](../images/uzytkownik/wyszukiwanie/05-strona-publikacji.png)
 
 - **Dymek przy nazwisku autora** — po najechaniu myszą na nazwisko na
-  liście autorów (pod tytułem pracy) pojawia się dymek z afiliacją autora
-  **w tej pracy**: jednostka i uczelnia, a pod spodem dyscyplina, jeśli
-  ją przypisano. To dane z przypisania autora do tej konkretnej pracy, nie
+  liście autorów (pod tytułem pracy) pojawia się dymek: w pierwszej linii
+  pełne imię i nazwisko autora z tytułem naukowym (na liście autor bywa
+  zapisany z inicjałem), dalej afiliacja autora **w tej pracy** (jednostka
+  i uczelnia), dyscyplina, jeśli ją przypisano, oraz numer ORCID, jeśli
+  autor go ma. Afiliacja i dyscyplina to dane z przypisania autora do tej konkretnej pracy, nie
   bieżące zatrudnienie autora. Dopiski: „(bez afiliacji)” — autor podany
   w jednostce, ale bez afiliowania na uczelnię; „(odpięta)” — dyscyplina
   odpięta od autora w tej pracy. Przy autorach z *Obcej jednostki* dymek

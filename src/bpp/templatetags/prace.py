@@ -433,16 +433,31 @@ def autorzy_skrocony(context, praca, uczelnia=None):
 
 def opis_afiliacji_autora(autor):
     """Linie dymka przy nazwisku autora na stronie rekordu (FD#671):
-    afiliacja autora W TEJ PRACY (jednostka i uczelnia z przypisania
-    autor–rekord, nie bieżące zatrudnienie) oraz dyscyplina, jeśli jest.
+    pełne imię i nazwisko z tytułem naukowym, afiliacja autora W TEJ PRACY
+    (jednostka i uczelnia z przypisania autor–rekord, nie bieżące
+    zatrudnienie), dyscyplina, jeśli jest, oraz ORCID, jeśli jest.
 
     Zwraca listę napisów (pusta = nie ma czego pokazać). Czyta wyłącznie
-    pola relacji, które strona rekordu ma już dociągnięte (``jednostka``,
-    ``jednostka.uczelnia``, ``dyscyplina_naukowa``) — bez dodatkowych zapytań.
+    pola relacji, które strona rekordu ma już dociągnięte (``autor.tytul``,
+    ``jednostka``, ``jednostka.uczelnia``, ``dyscyplina_naukowa``) — bez
+    dodatkowych zapytań.
     ``getattr`` z domyślnymi wartościami, bo doktorat/habilitacja podsuwają
     sztucznego autora bez części tych pól.
     """
     linie = []
+    osoba = getattr(autor, "autor", None)
+    if osoba is not None:
+        # Na liście autor bywa zapisany z inicjałem — w dymku pełne dane.
+        tytul = getattr(osoba, "tytul", None)
+        czesci = [
+            tytul.skrot if tytul is not None else "",
+            osoba.imiona or "",
+            osoba.nazwisko or "",
+        ]
+        pelne = " ".join(c for c in czesci if c)
+        if pelne:
+            linie.append(pelne)
+
     jednostka = getattr(autor, "jednostka", None)
     if jednostka is not None:
         if jednostka.skupia_pracownikow:
@@ -464,6 +479,10 @@ def opis_afiliacji_autora(autor):
         if not getattr(autor, "przypieta", True):
             tekst += " (odpięta)"
         linie.append(tekst)
+
+    orcid = getattr(osoba, "orcid", None) if osoba is not None else None
+    if orcid:
+        linie.append(f"ORCID: {orcid}")
     return linie
 
 

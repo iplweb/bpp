@@ -300,9 +300,10 @@ class ModelZOpisemBibliograficznym(models.Model):
 
 
 #: Relacje wpisu autor–rekord, po które sięga lista autorów na stronie
-#: rekordu: "nasz" autor (jednostka, jej uczelnia) i dymek z afiliacją
-#: oraz dyscypliną przy nazwisku (FD#671).
+#: rekordu: "nasz" autor (jednostka, jej uczelnia) i dymek przy nazwisku
+#: (FD#671): pełne imię i nazwisko z tytułem, afiliacja, dyscyplina, ORCID.
 POWIAZANIA_AUTORA_NA_STRONIE_REKORDU = (
+    "autor__tytul",
     "jednostka",
     "jednostka__uczelnia",
     "dyscyplina_naukowa",
