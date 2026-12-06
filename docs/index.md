@@ -41,6 +41,7 @@ wyszukiwanie, własny dorobek, punkty, raporty.
 Codzienne czynności redakcyjne — dla bibliotekarzy i redaktorów po
 zalogowaniu.
 
+- [Pierwszy miesiąc z BPP — od czego zacząć](redaktor/pierwszy-miesiac.md)
 - [Wyszukiwanie i redagowanie](redaktor/wyszukiwanie-redagowanie.md)
 - [Jak dodać publikację importerem](redaktor/importer-publikacji.md)
 - [Obsługa zgłoszeń publikacji](redaktor/obsluga-zgloszen.md)
