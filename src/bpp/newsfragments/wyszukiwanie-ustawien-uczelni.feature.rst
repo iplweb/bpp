@@ -1,0 +1,1 @@
+Wyszukiwanie globalne w module redagowania znajduje teraz także ustawienia uczelni: po wpisaniu np. „pokazuj raport autora” w grupie „Ustawienia uczelni” pojawiają się pasujące pola formularza uczelni. Kliknięcie otwiera formularz uczelni z rozwiniętą sekcją, przewija do wybranego pola i na chwilę je podświetla.

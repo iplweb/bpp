@@ -35,6 +35,7 @@ from .search_services import (
     globalne_wyszukiwanie_zrodla,
     jest_pbn_uid,
 )
+from .ustawienia import UstawienieUczelni, wyszukaj_ustawienia_uczelni
 
 
 class StaffRequired(UserPassesTestMixin):
@@ -240,10 +241,11 @@ class AdminNavigationAutocomplete(
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.django_items = []
+        self.ustawienia = []
 
     def get_result_value(self, result):
         """Get the value to use for the result's ID."""
-        if isinstance(result, DjangoApp | DjangoModel):
+        if isinstance(result, DjangoApp | DjangoModel | UstawienieUczelni):
             return result.pk
         return super().get_result_value(result)
 
@@ -255,6 +257,10 @@ class AdminNavigationAutocomplete(
             if result.is_add_action:
                 return f"➕ Dodaj {result.verbose_name.lower()}"
             return f"📄 {result.verbose_name}"
+        elif isinstance(result, UstawienieUczelni):
+            # Etykiety pól i nazwy sekcji to stałe z kodu, ale nazwa uczelni
+            # pochodzi z bazy — escapujemy całość.
+            return format_html("⚙️ {}", str(result))
 
         # Publikacje - wyświetl opis_bibliograficzny_cache
         elif isinstance(
@@ -295,7 +301,26 @@ class AdminNavigationAutocomplete(
             groups.setdefault(type(result), [])
             groups[type(result)].append(result)
 
-        results = [
+        results = []
+
+        # Ustawienia uczelni na samej górze: trafień jest mało i są precyzyjne,
+        # a pod długą listą publikacji nikt by ich nie zauważył.
+        if self.ustawienia:
+            results.append(
+                {
+                    "id": None,
+                    "text": "Ustawienia uczelni",
+                    "children": [
+                        {
+                            "id": self.get_result_value(ustawienie),
+                            "text": self.get_result_label(ustawienie),
+                        }
+                        for ustawienie in self.ustawienia
+                    ],
+                }
+            )
+
+        results += [
             {
                 "id": None,
                 "text": capfirst(self.get_model_name(model)),
@@ -577,6 +602,9 @@ class AdminNavigationAutocomplete(
 
         # Store Django apps and models separately (don't add to QuerySetSequence)
         self.django_items = self.get_django_apps_and_models()
+        self.ustawienia = wyszukaj_ustawienia_uczelni(
+            getattr(self, "request", None), self.q
+        )
 
         ret = QuerySetSequence(*querysets)
         return self.mixup_querysets(ret)
