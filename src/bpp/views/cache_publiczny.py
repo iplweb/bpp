@@ -136,6 +136,17 @@ def _generacja():
     return wartosc
 
 
+def generacja():
+    """Bieżąca generacja danych publicznych — do kluczy innych cache'y.
+
+    Zmienia się przy każdym unieważnieniu (zapis/usunięcie modelu
+    redagowanego w adminie, akcje masowe), więc wpis z tą generacją
+    w kluczu przestaje być czytany od razu po zmianie danych. Używają jej
+    np. agregaty wyników multiseeka (``bpp.views.mymultiseek``).
+    """
+    return _generacja()
+
+
 def klucz_statystyki(dzien, *czesci):
     """Klucz dziennego licznika, np. ``(dzien, "host", "bpp.umlub.pl", "hit")``."""
     return ":".join([PREFIKS_STATYSTYK, dzien.isoformat(), *czesci])
