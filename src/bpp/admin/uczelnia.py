@@ -225,6 +225,7 @@ class UczelniaAdmin(
                     "pbn_id",
                     "favicon_ico",
                     "tytul_strony_glownej",
+                    "komunikat_strony_glownej",
                     "obca_jednostka",
                 )
             },
@@ -373,6 +374,9 @@ class UczelniaAdmin(
                 "fields": (
                     "uklad_profilu_autora",
                     "etykieta_profilu_uczelni",
+                    "pokazuj_historie_zatrudnienia_na_stronie_autora",
+                    "pokazuj_metryki_na_stronie_autora",
+                    "pokazuj_raport_autora_za_4_lata",
                 ),
             },
         ),

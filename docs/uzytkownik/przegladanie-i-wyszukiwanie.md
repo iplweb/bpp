@@ -184,9 +184,10 @@ W układzie domyślnym, od góry:
 - **Zdjęcie i biogram** — zdjęcie jest klikalne (powiększenie w osobnym
   okienku). Zdjęcie i biogram uzupełnia sam autor (patrz
   [Mój profil autora](moj-profil-autora.md)) albo redaktor.
-- **Afiliacja i identyfikatory** — aktualna jednostka, historia zatrudnienia,
-  dyscypliny naukowe, stopnie naukowe (doktorat, habilitacja) oraz kafle
-  identyfikatorów (patrz niżej).
+- **Afiliacja i identyfikatory** — aktualna jednostka, historia zatrudnienia
+  (gdy autor ma więcej niż jedno miejsce zatrudnienia; uczelnia może ją też
+  ukryć), dyscypliny naukowe, stopnie naukowe (doktorat, habilitacja) oraz
+  kafle identyfikatorów (patrz niżej).
 - **Wykresy w latach** — liczba publikacji, suma punktów MNiSW oraz suma
   Impact Factor; domyślnie obejmują ostatnie 10 lat. Gdy autor nie ma
   zdjęcia ani biogramu, wykresy stają obok afiliacji, jeden pod drugim.
@@ -197,7 +198,7 @@ W układzie domyślnym, od góry:
   [Sieć powiązań autorów](powiazania-autorow.md).
 - **Liczba cytowań** (o ile uczelnia pobiera takie dane) oraz **metryki
   ewaluacyjne** — te ostatnie widzi tylko zalogowany autor na własnej
-  stronie i osoby uprawnione do metryk.
+  stronie i osoby uprawnione do metryk (o ile uczelnia ich nie ukryła).
 - **Osiągnięcia naukowe** pobierane z systemu RAD-on (dla autorów z ORCID).
 - Formularz **„Wyszukaj publikacje autora”** — zawężenie listy prac
   m.in. po typie, jednostce, roku.

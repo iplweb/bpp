@@ -1,6 +1,8 @@
 {# Historia zatrudnienia w jednostkach (lewa kolumna). #}
 {# Dane: context `historia_zatrudnienia` (queryset Autor_Jednostka — bez #}
 {# Obcej jednostki i bez wierszy bez daty rozpoczęcia; patrz AutorView). #}
+{# Pusta, gdy uczelnia ukryła sekcję albo jedyny wpis to aktualna jednostka #}
+{# (FD#698, FD#666 — AutorView._historia_zatrudnienia). #}
 {% with historia=historia_zatrudnienia %}
     {% if historia %}
         <div class="author-info-section autor-page__historia">

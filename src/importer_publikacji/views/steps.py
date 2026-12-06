@@ -20,6 +20,7 @@ from bpp.models import Wydawnictwo_Ciagle, Wydawnictwo_Zwarte
 from bpp.punktacja_sugestia import (
     RodzajBraku,
     SugestiaPunktacji,
+    tryb_hst_dyscyplin,
     zaproponuj_punkty_ciagle,
     zaproponuj_punkty_zwarte,
 )
@@ -146,6 +147,10 @@ def _verify_context(request, session, form=None):
             initial.update(_patent_verify_initial(session))
         else:
             initial["typ_kbn"] = session.typ_kbn_id
+            if initial["typ_kbn"] is None and mapper:
+                # Sesje sprzed FD#639 (albo mapowanie uzupełnione później):
+                # podpowiedź typu MNiSW wprost z mapowania typów CrossRef.
+                initial["typ_kbn"] = mapper.typ_kbn_bpp_id
             initial["jezyk"] = session.jezyk_id
             # Użyj wartości sesji gdy istnieją (user już submitował), inaczej
             # auto-podpowiedź z mappera CrossRef. rodzaj_rekordu (radio)
@@ -218,6 +223,9 @@ def _verify_context(request, session, form=None):
             else None
         ),
         "auto_zwarte": (mapper.jest_wydawnictwem_zwartym if mapper else None),
+        "auto_typ_kbn": (
+            mapper.typ_kbn_bpp if mapper and mapper.typ_kbn_bpp_id else None
+        ),
         # Typ rozpoznany, ale bez zamapowanego charakteru formalnego: rodzaj
         # rekordu i tak jest podpowiedziany, charakter wybiera operator.
         "auto_tylko_rodzaj": bool(
@@ -529,6 +537,19 @@ def _render_review_full(request, session, error=None, extra=None):
     return _render_full_page(request, STEP_REVIEW, ctx)
 
 
+def _tryb_hst_sesji(session):
+    """Tryb HST z dyscyplin dopasowanych autorów (jak kalkulator slotów).
+
+    ``True`` — wszystkie dyscypliny HST, ``False`` — żadna, ``None`` —
+    mieszane albo brak dyscyplin.
+    """
+    return tryb_hst_dyscyplin(
+        session.authors.exclude(matched_autor=None)
+        .exclude(matched_dyscyplina=None)
+        .values_list("matched_dyscyplina_id", flat=True)
+    )
+
+
 def _oblicz_sugestie(session):
     """Policz sugestię punktacji dla sesji (ciągłe/zwarte) + poziom wydawcy.
 
@@ -581,6 +602,7 @@ def _oblicz_sugestie(session):
         rozdzial=bool(cf and cf.charakter_sloty == const.CHARAKTER_SLOTY_ROZDZIAL),
         autorstwo=matched.filter(typ_ogolny=const.TO_AUTOR).exists(),
         redakcja=matched.filter(typ_ogolny=const.TO_REDAKTOR).exists(),
+        hst=_tryb_hst_sesji(session),
     )
     return sugestia, poziom
 
@@ -597,9 +619,20 @@ def _punktacja_context(request, session, form=None):
             zrodlo=session.zrodlo, rok=rok
         ).first()
 
-    ostrzezenie_hst = any(
-        a.matched_dyscyplina.dyscyplina_hst
-        for a in session.authors.exclude(matched_dyscyplina=None)
+    # Zwiększenie HST dotyczy tylko wydawnictw zwartych. Gdy wszystkie
+    # dyscypliny są HST, sugestia już je uwzględnia; gdy HST miesza się
+    # z nie-HST — rekord dostaje punktację bazową i to mówi ostrzeżenie.
+    hst = _tryb_hst_sesji(session) if session.jest_wydawnictwem_zwartym else False
+    punktacja_hst = hst is True
+    ostrzezenie_hst = (
+        hst is None
+        and session.jest_wydawnictwem_zwartym
+        and any(
+            a.matched_dyscyplina.dyscyplina_hst
+            for a in session.authors.exclude(matched_autor=None)
+            .exclude(matched_dyscyplina=None)
+            .select_related("matched_dyscyplina")
+        )
     )
 
     if form is None:
@@ -617,6 +650,7 @@ def _punktacja_context(request, session, form=None):
         "poziom_wydawcy": poziom,
         "rok": rok,
         "ostrzezenie_hst": ostrzezenie_hst,
+        "punktacja_hst": punktacja_hst,
     }
 
 

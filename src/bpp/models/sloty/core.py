@@ -13,10 +13,11 @@ from bpp.models.sloty.wydawnictwo_zwarte import (
 )
 from bpp.models.wydawnictwo_ciagle import Wydawnictwo_Ciagle
 from bpp.models.wydawnictwo_zwarte import Wydawnictwo_Zwarte
+from bpp.punktacja_sugestia import progi_zwarte
 
 from ... import const
 from ...const import PBN_MAX_ROK, PBN_MIN_ROK
-from .exceptions import CannotAdapt
+from .exceptions import CannotAdapt, PracaNiepunktowana
 from .wydawnictwo_ciagle import (
     SlotKalkulator_Wydawnictwo_Ciagle_Prog1,
     SlotKalkulator_Wydawnictwo_Ciagle_Prog2,
@@ -70,8 +71,25 @@ def ISlot(original, uczelnia=None):  # noqa
     return kalkulator
 
 
+def _sprawdz_czy_punktowana(original):
+    """Praca z 0 pkt MNiSW nie należy do żadnej grupy — nie ma czego liczyć.
+
+    Zero to świadoma wartość (np. podręcznik, który nie jest monografią
+    naukową), a nie błąd dopasowania, więc zgłaszamy osobny wyjątek
+    (FD#645). Praca z punktami > 0, której nie da się dopasować, dalej
+    kończy się zwykłym ``CannotAdapt`` z opisem przyczyny.
+    """
+    if original.punkty_kbn == 0:
+        raise PracaNiepunktowana(
+            "praca ma 0 punktów MNiSW, więc nie jest punktowana — punkty "
+            "dla dyscyplin nie będą liczone."
+        )
+
+
 def _dopasuj_kalkulator(original, uczelnia=None):  # noqa: C901
     if isinstance(original, Wydawnictwo_Ciagle):
+        _sprawdz_czy_punktowana(original)
+
         if original.rok in [2017, 2018]:
             if original.punkty_kbn >= 30:
                 return SlotKalkulator_Wydawnictwo_Ciagle_Prog1(original)
@@ -98,6 +116,8 @@ def _dopasuj_kalkulator(original, uczelnia=None):  # noqa: C901
             raise CannotAdapt(
                 f"Rok poza zakresem procedur liczacych ({original.rok}). "
             )
+
+        _sprawdz_czy_punktowana(original)
 
         poziom_wydawcy = -1
 
@@ -189,29 +209,40 @@ def _dopasuj_kalkulator(original, uczelnia=None):  # noqa: C901
                     "sytuacja przy obliczaniu punktacji nieprzewidziana, zgłoś autorowi oprogramowania"
                 )
 
+        # Progi z bpp.punktacja_sugestia — to samo źródło reguł, z którego
+        # importer publikacji sugeruje punkty (FD 637: sugestia 20 pkt za
+        # redakcję HST przy walidacji wymagającej 40 pkt). Dodatkowe wartości
+        # dopisane obok tabel to historycznie akceptowane warianty.
+        baza = progi_zwarte(poziom_wydawcy)
+        hst = progi_zwarte(poziom_wydawcy, hst=True)
+
         if poziom_wydawcy == 2:
             warunek_dla_monografii = (
                 ksiazka
                 and autorstwo
                 and (
-                    (tryb_hst is not True and original.punkty_kbn in [200, 100])
-                    or (tryb_hst is True and original.punkty_kbn == 300)
+                    (tryb_hst is not True and original.punkty_kbn in [baza["KS"], 100])
+                    or (tryb_hst is True and original.punkty_kbn == hst["KS"])
                 )
             )
             warunek_dla_redakcji = (
                 ksiazka
                 and redakcja
                 and (
-                    (tryb_hst is not True and original.punkty_kbn in [100, 50])
-                    or (tryb_hst is True and original.punkty_kbn == 150)
+                    (tryb_hst is not True and original.punkty_kbn in [baza["RED"], 50])
+                    or (tryb_hst is True and original.punkty_kbn == hst["RED"])
                 )
             )
             warunek_dla_rozdzialow = rozdzial and (
-                (tryb_hst is not True and original.punkty_kbn in [50, 25])
-                or (tryb_hst is True and original.punkty_kbn == 75)
+                (tryb_hst is not True and original.punkty_kbn in [baza["ROZ"], 25])
+                or (tryb_hst is True and original.punkty_kbn == hst["ROZ"])
             )
 
-            if wiele_hst is True and original.punkty_kbn in [300, 150, 75]:
+            if wiele_hst is True and original.punkty_kbn in [
+                hst["KS"],
+                hst["RED"],
+                hst["ROZ"],
+            ]:
                 raise CannotAdapt(
                     "Publikacja ma autorów z dyscyplin HST oraz nie-HST; dla rekordu wpisz punktację "
                     "bazową (czyli np. 200, 100, 50 punktów). Dla autorów dyscyplin HST przy "
@@ -228,24 +259,27 @@ def _dopasuj_kalkulator(original, uczelnia=None):  # noqa: C901
                 ksiazka
                 and autorstwo
                 and (
-                    (tryb_hst is not True and original.punkty_kbn in [80, 40, 100])
-                    or (tryb_hst is True and original.punkty_kbn == 120)
+                    (
+                        tryb_hst is not True
+                        and original.punkty_kbn in [baza["KS"], 40, 100]
+                    )
+                    or (tryb_hst is True and original.punkty_kbn == hst["KS"])
                 )
             )
             warunek_dla_redakcji = (
                 ksiazka
                 and redakcja
                 and (
-                    (tryb_hst is not True and original.punkty_kbn == 20)
-                    or (tryb_hst is True and original.punkty_kbn == 40)
+                    (tryb_hst is not True and original.punkty_kbn == baza["RED"])
+                    or (tryb_hst is True and original.punkty_kbn == hst["RED"])
                 )
             )
             warunek_dla_rozdzialow = rozdzial and (
-                (tryb_hst is not True and original.punkty_kbn == 20)
-                or (tryb_hst is True and original.punkty_kbn == 20)
+                (tryb_hst is not True and original.punkty_kbn == baza["ROZ"])
+                or (tryb_hst is True and original.punkty_kbn == hst["ROZ"])
             )
 
-            if wiele_hst is True and original.punkty_kbn in [120, 40]:
+            if wiele_hst is True and original.punkty_kbn in [hst["KS"], hst["RED"]]:
                 raise CannotAdapt(
                     "Publikacja ma autorów z dyscyplin HST oraz nie-HST; dla rekordu wpisz punktację "
                     "bazową (czyli np. 80 lub 20). Dla autorów dyscyplin HST przy "
@@ -269,21 +303,21 @@ def _dopasuj_kalkulator(original, uczelnia=None):  # noqa: C901
                 ksiazka
                 and autorstwo
                 and (
-                    (tryb_hst is not True and original.punkty_kbn in [20, 10])
-                    or (tryb_hst is True and original.punkty_kbn in [20, 120])
+                    (tryb_hst is not True and original.punkty_kbn in [baza["KS"], 10])
+                    or (tryb_hst is True and original.punkty_kbn in [hst["KS"], 120])
                 )
             )
             warunek_dla_redakcji = (
                 ksiazka
                 and redakcja
                 and (
-                    (tryb_hst is not True and original.punkty_kbn in [5, 2.5])
-                    or (tryb_hst is True and original.punkty_kbn in [10, 20])
+                    (tryb_hst is not True and original.punkty_kbn in [baza["RED"], 2.5])
+                    or (tryb_hst is True and original.punkty_kbn in [hst["RED"], 20])
                 )
             )
             warunek_dla_rozdzialow = rozdzial and (
-                (tryb_hst is not True and original.punkty_kbn in [5, 2.5])
-                or (tryb_hst is True and original.punkty_kbn in [5, 20])
+                (tryb_hst is not True and original.punkty_kbn in [baza["ROZ"], 2.5])
+                or (tryb_hst is True and original.punkty_kbn in [hst["ROZ"], 20])
             )
 
             if wiele_hst is True and original.punkty_kbn in [

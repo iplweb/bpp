@@ -49,7 +49,18 @@ KONFIGURACJA_EDYTORA_BIOGRAMU = {
     # innym adresem niż formularz.
     "convert_urls": False,
     "entity_encoding": "raw",
+    # Edytor pokazuje akapity tak jak strona autora: wyjustowane (FD 659).
+    "content_style": "p, li, blockquote, dd { text-align: justify; }",
 }
+
+#: Podpowiedź pod edytorem. Skróty to wbudowane wzorce tekstowe TinyMCE
+#: (``text_patterns``): działają przy pisaniu, nie przy wklejaniu.
+PODPOWIEDZ_EDYTORA_BIOGRAMU = (
+    "Formatowanie: przyciski na pasku albo skróty jak w Markdownie, wpisywane "
+    "w edytorze — **tekst** pogrubia, *tekst* pochyla, ## i spacja na początku "
+    "wiersza robi nagłówek, ### i spacja mniejszy nagłówek, - i spacja listę. "
+    "Na stronie autora tekst biogramu jest wyjustowany."
+)
 
 
 def _do_porownania(html):
@@ -71,6 +82,7 @@ class BiogramField(forms.CharField):
     def __init__(self, **kwargs):
         kwargs.setdefault("label", "Biogram")
         kwargs.setdefault("required", False)
+        kwargs.setdefault("help_text", PODPOWIEDZ_EDYTORA_BIOGRAMU)
         kwargs.setdefault("widget", self.utworz_widget())
         super().__init__(**kwargs)
 

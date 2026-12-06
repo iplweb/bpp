@@ -148,6 +148,23 @@ zespołu** albo **nigdy**.
 
 ![Sekcja „Strona wizualna” rekordu uczelni: ustawienia widoczności elementów serwisu](../images/administrator/ogolna/02-strona-wizualna.png)
 
+#### Komunikat na stronie głównej {#komunikat-na-stronie-glownej}
+
+W rekordzie uczelni (Redagowanie ➡ Struktura ➡ Uczelnia), w pierwszej
+sekcji pod polem „Tytuł strony głównej”, jest pole **„Komunikat na stronie
+głównej”**. Wpisany tam tekst pokazuje się na stronie głównej w wyróżnionej
+ramce, pod tytułem i nazwą uczelni, wszystkim odwiedzającym — także
+niezalogowanym. Przykład: „Baza jest na bieżąco uzupełniana. Dane
+z lat poprzedzających 2026 r. nie są kompletne.”
+
+Tekst można formatować (pogrubienie, odnośniki). Aby usunąć komunikat,
+wyczyść pole i zapisz rekord uczelni — puste pole oznacza brak ramki.
+
+Do dłuższych lub zmieniających się informacji służą **aktualności**
+(przycisk „Zarządzaj aktualnościami” na stronie głównej po zalogowaniu) —
+pokazują się na liście aktualności, od najnowszej. Komunikat zostaje
+na stałe na górze strony, dopóki go nie usuniesz.
+
 #### Ukrywanie lub wyświetlanie formularzy wyszukiwania
 
 Gdy stworzysz formularz wyszukiwania w opcji Wyszukaj, możesz go zapisać. W ten
@@ -227,6 +244,38 @@ i wyróżnione publikacje.
     Prace o statusach korekty ukrytych przez uczelnię nadal nie są
     pokazywane (ani na podstronie, ani w eksporcie). W instalacji z jedną
     uczelnią ta uwaga nie ma znaczenia.
+
+#### Ukrywanie historii zatrudnienia, metryk i raportu za 4 lata {#ukrywanie-elementow-podstrony-autora}
+
+W tej samej sekcji **„Profil autora (podstrona)”** są trzy ustawienia
+widoczności. Każde z nich pozwala wybrać, komu dany element jest widoczny:
+**zawsze**, **tylko dla zalogowanych** (każdy zalogowany użytkownik),
+**tylko dla zespołu** (konta z dostępem do panelu redagowania) albo
+**nigdy**. Domyślnie wszystkie mają wartość **zawsze**, czyli podstrona
+wygląda tak jak dotychczas.
+
+- **„Pokazuj historię zatrudnienia na podstronie autora”** — sekcja
+  „Historia zatrudnienia” w karcie afiliacji (jednostki z latami pracy
+  i funkcją). Ustawienie nie ukrywa pola „Aktualna jednostka”.
+- **„Pokazuj metryki ewaluacyjne na podstronie autora”** — sekcja
+  „Metryki ewaluacyjne” z przyciskami „Metryka dla …”. Nawet przy
+  ustawieniu **zawsze** widzą ją wyłącznie osoby z uprawnieniami do
+  ewaluacji oraz sam autor na własnej stronie — to ustawienie może ją tylko
+  dodatkowo ukryć (np. **nigdy**, gdy dane z poprzednich lat są niepełne
+  i metryki dawałyby fałszywy obraz dorobku; **tylko dla zespołu** ukryje
+  je przed autorami). Metryki nadal są dostępne w menu **ewaluacja →
+  metryki ewaluacyjne**.
+- **„Pokazuj przycisk „Raport za ostatnie 4 lata” na podstronie
+  autora”** — tylko ten jeden przycisk w sekcji „Raport autora”. Przyciski
+  „Raport za rok …” i „Raport szczegółowy…” zostają. Całą sekcję „Raport
+  autora” ukryjesz, odznaczając ją w edytorze układu.
+
+!!! note "Jedno miejsce zatrudnienia — bez sekcji „Historia zatrudnienia”"
+    Gdy autor ma tylko jedno miejsce zatrudnienia i jest nim jego aktualna
+    jednostka, sekcja „Historia zatrudnienia” się nie pokazuje — jednostkę
+    widać w polu „Aktualna jednostka” tuż nad nią. Sekcja pojawia się, gdy
+    miejsc zatrudnienia jest co najmniej dwa (albo gdy jedyne miejsce
+    w historii to inna jednostka niż aktualna).
 
 W tej samej sekcji ustawisz **etykietę linku do profilu w portalu uczelni**
 (pole „Etykieta linku do profilu w portalu uczelni”, np. nazwa portalu
@@ -664,7 +713,14 @@ Aby skonfigurować mapowanie charakterów CrossRef na charaktery formalne BPP:
 
     1)  Kliknij na rekord, który chcesz skonfigurować
     2)  W polu "Charakter formalny bpp" wybierz odpowiedni charakter z listy rozwijanej
-    3)  Zapisz zmiany przyciskiem "Zapisz"
+    3)  Opcjonalnie w polu "Typ MNiSW" wybierz typ MNiSW, który importer ma
+        ustawiać pracom tego typu CrossRef (np. `journal-article` → „PO”);
+        puste pole oznacza, że typ MNiSW wybiera redaktor przy imporcie
+    4)  Zapisz zmiany przyciskiem "Zapisz"
+
+    Typ MNiSW z mapowania jest podpowiadany w kroku „Weryfikacja” importera
+    publikacji oraz w formularzu nowego rekordu wypełnianym przyciskiem
+    „Pobierz z CrossRef”. Redaktor zawsze może go zmienić.
 
 ### Ważne zasady mapowania
 
