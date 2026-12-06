@@ -17516,13 +17516,31 @@ COPY public.django_countdown_sitecountdown (id, countdown_time, message, long_de
 --
 
 COPY public.django_migrations (id, app, name, applied) FROM stdin;
+146	bpp	0065_merge	2000-01-01 00:00:00+00
+2	auth	0001_initial	2000-01-01 00:00:00+00
+115	bpp	0038_auto_20160708_0732	2000-01-01 00:00:00+00
+116	bpp	0039_wydzial_archiwalny	2000-01-01 00:00:00+00
+117	bpp	0040_auto_20160802_2209	2000-01-01 00:00:00+00
+118	bpp	0041_auto_20160802_2211	2000-01-01 00:00:00+00
+119	bpp	0042_auto_20160802_2346	2000-01-01 00:00:00+00
+120	bpp	0043_auto_20160817_1151	2000-01-01 00:00:00+00
+121	bpp	0044_zaktualizuj_obce_archiwalne	2000-01-01 00:00:00+00
+123	bpp	0046_ostatnia_jednostka_trigger	2000-01-01 00:00:00+00
+124	bpp	0038_autor_pesel_md5	2000-01-01 00:00:00+00
+126	bpp	0041_auto_20160722_2230	2000-01-01 00:00:00+00
+127	bpp	0047_merge	2000-01-01 00:00:00+00
+129	bpp	0049_auto_20160920_0333	2000-01-01 00:00:00+00
+130	bpp	0050_usun_model_historyczny	2000-01-01 00:00:00+00
+131	bpp	0051_uczelnia_obca_jednostka	2000-01-01 00:00:00+00
+132	bpp	0052_skupia_pracownikow_zarzadzaj_automatycznie	2000-01-01 00:00:00+00
+133	bpp	0053_obiekt_jednostka_pole_uczelnia	2000-01-01 00:00:00+00
+134	bpp	0054_obiekt_jednostka_pole_aktualna	2000-01-01 00:00:00+00
 176	bpp	0095_issn_dla_zwartego	2000-01-01 00:00:00+00
 140	bpp	0060_auto_20161114_1905	2000-01-01 00:00:00+00
 141	bpp	0061_utworz_jednostka_wydzial	2000-01-01 00:00:00+00
 142	bpp	0062_auto_20161119_2207	2000-01-01 00:00:00+00
 143	bpp	0063_autor_aktualny	2000-01-01 00:00:00+00
 144	bpp	0064_autor_jednostka_aktualna	2000-01-01 00:00:00+00
-146	bpp	0065_merge	2000-01-01 00:00:00+00
 52	pbn_api	0018_auto_20210714_0104	2000-01-01 00:00:00+00
 167	bpp	0086_calkowita_liczba_redaktorow	2000-01-01 00:00:00+00
 168	bpp	0087_pokazuj_ic_pkt_wew	2000-01-01 00:00:00+00
@@ -18360,7 +18378,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 930	snapshot_odpiec	0002_alter_snapshotodpiec_owner	2000-01-01 00:00:00+00
 448	multiseek	0001_initial	2000-01-01 00:00:00+00
 931	taggit	0006_rename_taggeditem_content_type_object_id_taggit_tagg_content_8fc721_idx	2000-01-01 00:00:00+00
-2	auth	0001_initial	2000-01-01 00:00:00+00
 1233	bpp	0534_patent_pierwszenstwo_fd449	2000-01-01 00:00:00+00
 1234	bpp	0535_profil_autora	2000-01-01 00:00:00+00
 344	bpp	0252_slug	2000-01-01 00:00:00+00
@@ -18495,6 +18512,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1046	import_pracownikow	0013_confidence_kandydaci	2000-01-01 00:00:00+00
 1047	import_pracownikow	0014_utworz_nowego_odpiecie	2000-01-01 00:00:00+00
 1048	import_pracownikow	0015_przepnij_prace	2000-01-01 00:00:00+00
+13	auth	0006_require_contenttypes_0002	2000-01-01 00:00:00+00
 1049	import_punktacji_zrodel	0002_alter_importpunktacjizrodel_options_and_more	2000-01-01 00:00:00+00
 1050	importer_publikacji	0014_importedauthor_typ_ogolny	2000-01-01 00:00:00+00
 1051	importer_publikacji	0015_alter_importsession_status	2000-01-01 00:00:00+00
@@ -18589,7 +18607,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 10	auth	0003_alter_user_email_max_length	2000-01-01 00:00:00+00
 11	auth	0004_alter_user_username_opts	2000-01-01 00:00:00+00
 12	auth	0005_alter_user_last_login_null	2000-01-01 00:00:00+00
-13	auth	0006_require_contenttypes_0002	2000-01-01 00:00:00+00
 14	auth	0007_alter_validators_add_error_messages	2000-01-01 00:00:00+00
 1227	bpp	0530_uczelnia_pbn_wysylaj_bez_identyfikatora_autora	2000-01-01 00:00:00+00
 1228	importer_publikacji	0022_importedauthor_pbn_uid	2000-01-01 00:00:00+00
@@ -18695,23 +18712,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 689	ewaluacja_optymalizacja	0002_unpinningopportunity	2000-01-01 00:00:00+00
 857	pbn_import	0007_add_last_updated_field	2000-01-01 00:00:00+00
 113	bpp	0036_auto_20160117_2147	2000-01-01 00:00:00+00
-115	bpp	0038_auto_20160708_0732	2000-01-01 00:00:00+00
-116	bpp	0039_wydzial_archiwalny	2000-01-01 00:00:00+00
-117	bpp	0040_auto_20160802_2209	2000-01-01 00:00:00+00
-118	bpp	0041_auto_20160802_2211	2000-01-01 00:00:00+00
-119	bpp	0042_auto_20160802_2346	2000-01-01 00:00:00+00
-120	bpp	0043_auto_20160817_1151	2000-01-01 00:00:00+00
-121	bpp	0044_zaktualizuj_obce_archiwalne	2000-01-01 00:00:00+00
-123	bpp	0046_ostatnia_jednostka_trigger	2000-01-01 00:00:00+00
-124	bpp	0038_autor_pesel_md5	2000-01-01 00:00:00+00
-126	bpp	0041_auto_20160722_2230	2000-01-01 00:00:00+00
-127	bpp	0047_merge	2000-01-01 00:00:00+00
-129	bpp	0049_auto_20160920_0333	2000-01-01 00:00:00+00
-130	bpp	0050_usun_model_historyczny	2000-01-01 00:00:00+00
-131	bpp	0051_uczelnia_obca_jednostka	2000-01-01 00:00:00+00
-132	bpp	0052_skupia_pracownikow_zarzadzaj_automatycznie	2000-01-01 00:00:00+00
-133	bpp	0053_obiekt_jednostka_pole_uczelnia	2000-01-01 00:00:00+00
-134	bpp	0054_obiekt_jednostka_pole_aktualna	2000-01-01 00:00:00+00
 135	bpp	0055_jednostka_wydzial	2000-01-01 00:00:00+00
 136	bpp	0056_jednostka_trigger_jednostka_wydzial	2000-01-01 00:00:00+00
 137	bpp	0057_jednostka_wydzial_jest_opcjonalny	2000-01-01 00:00:00+00
