@@ -20,6 +20,63 @@ i `src/bpp_setup_wizard/README.md`. Nowy motyw dopisz też do
 a nowy pasek postępu (`desc=` w `make_progress`) — do `ETAPY_GENERATORA`
 w tym samym pliku, żeby pasek kreatora nie stał w miejscu.
 
+## Gotowa baza demo do pobrania (`make demo`)
+
+Zamiast generować dane od nowa przy każdym uruchomieniu, pobierz gotową bazę:
+
+```bash
+make demo                           # pobierz (raz) i uruchom run-site
+make demo ARGS="--no-browser"       # argumenty dla run-site
+make pr PR=856 DUMP=demo            # PR na tej samej bazie demo
+uv run python bin/demo-dump.py pobierz   # tylko ścieżka do pliku w cache
+```
+
+Baza to motyw **Trylogia** (`--bez-prefiksu --seed 42`, skala zrzutów
+ekranu) w stanie „glowny” z `bin/docs-screenshots-wszystko.py`: dane ze
+wszystkich skryptów `bin/docs-demo-*.py` poza stanami osobnymi (import
+POL-on, tabela krzyżowa), przeliczony `denorm`. `run-site` dokłada migracje
+nowsze niż dump, więc starszy dump działa z nowszym kodem.
+
+**Konta.** W opublikowanym dumpie **żadne konto nie działa** — wszystkie są
+wyłączone i bez hasła (rekordy zostają, bo odwołuje się do nich historia
+zmian i zgłoszenia). Lokalnie `make demo` / `make pr DUMP=demo` (czyli
+`bin/demo-dump.py pobierz`) włącza konta demo z hasłem = login, a `run-site`
+zakłada jak zawsze `admin`/`admin`:
+
+| Konto | Rola | Grupy |
+|---|---|---|
+| `zagloba` | superużytkownik | — |
+| `podbipieta` | panel admina | wprowadzanie danych, administracja |
+| `skrzetuski` | panel admina | wprowadzanie danych, eksport do DSpace, zgłoszenia publikacji |
+| `charlamp` | panel admina | wprowadzanie danych |
+| `krystyna` | zwykłe konto | generowanie raportów |
+| `olenka` | zwykłe konto, powiązane z autorką Aleksandrą Billewicz | — |
+| `rzedzian` | zwykłe konto | — |
+
+Lista włączanych kont jest w `meta.json` (`konta_demo`).
+
+Pliki leżą w GitHub Release
+[`demo-data`](https://github.com/iplweb/bpp-demo-data/releases/tag/demo-data)
+osobnego, publicznego repozytorium `iplweb/bpp-demo-data` (żeby nie mieszać
+się z wydaniami BPP). Release jest jeden i nadpisywany przy przebudowie —
+nie powstaje przy każdym wydaniu BPP:
+`bpp-demo-trylogia.sql.gz`, archiwum plików media (np. PDF zgłoszenia,
+rozpakowywane do `src/media/`) i `meta.json` (data, commit). Cache:
+`~/.cache/bpp-demo/` (`BPP_DEMO_CACHE`); skrypt pobiera ponownie tylko wtedy,
+gdy na GitHubie jest nowsza wersja, a bez sieci używa cache.
+
+**Przebudowa** — po zmianach generatora, skryptów `docs-demo-*` albo gdy
+lista migracji do dociągnięcia zrobi się długa:
+
+```bash
+systemd-run --user --scope -q --slice=pytest.slice -p MemoryMax=12G -- \
+    make demo-dump-opublikuj
+```
+
+Buduje z czystego drzewa roboczego (dump musi odpowiadać commitowi), trwa
+kilkanaście minut i nadpisuje pliki w release. Sam dump bez wysyłania:
+`uv run python bin/demo-dump.py zbuduj` (wynik w `demo-dump/`).
+
 ## Motywy (`--motyw`)
 
 - `realistyczny` (domyślny) — polskie dane akademickie

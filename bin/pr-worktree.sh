@@ -14,6 +14,7 @@
 #   make pr PR=856 NO_RUN=1         # tylko przygotuj worktree
 #   make pr PR=856 DUMP=example     # run-site na najnowszym backupie hosta
 #   make pr PR=856 DUMP=plik.sql.gz # ... albo na konkretnym pliku dumpa
+#   make pr PR=856 DUMP=demo        # ... albo na gotowej bazie demo (Trylogia)
 #   make pr PR=856 ARGS="--no-celery --no-browser"
 #   make pr-list                    # lokalne worktree PR-ów + otwarte PR-y
 #   make pr-clean PR=856            # usuń worktree i gałąź pr-856
@@ -36,6 +37,7 @@ start  Pobiera głowę PR-a (refs/pull/<PR>/head — działa też dla forków),
        tworzy worktree bpp-pr-<PR> (albo resetuje istniejący do najnowszego
        commita PR-a), synchronizuje .venv i uruchamia `uv run run-site run`.
        --dump HOST bierze najnowszy db-backup-* z ~/Backups/*HOST*/;
+       --dump demo bierze gotową bazę demo (bin/demo-dump.py, cache);
        bez --dump używany jest $BPP_PR_DUMP (jeśli ustawiony).
 list   Pokazuje lokalne worktree bpp-pr-*, dostępne backupy hostów oraz
        otwarte PR-y na GitHubie.
@@ -91,6 +93,11 @@ backup_host_dirs() {
 # (np. "example" -> najnowszy db-backup-* z ~/Backups/bpp.example.edu.pl/).
 resolve_dump() {
     local spec=$1
+    if [[ "$spec" == "demo" ]]; then
+        # Gotowa baza demo z GitHub Release (pobierana raz, potem z cache).
+        (cd "$MAIN" && uv run --quiet python bin/demo-dump.py pobierz)
+        return
+    fi
     if [[ -e "$spec" ]]; then
         echo "$(cd "$(dirname "$spec")" && pwd)/$(basename "$spec")"
         return
@@ -167,6 +174,8 @@ cmd_start() {
         esac
     done
     [[ "$dump" == "none" ]] && dump=""
+    local demo=""
+    [[ "$dump" == "demo" ]] && demo=1
     if [[ -n "$dump" ]]; then
         dump=$(resolve_dump "$dump") || exit 1
         echo "Dump: $dump ($(du -h "$dump" | cut -f1), $(date -r "$dump" '+%Y-%m-%d'))"
@@ -211,6 +220,12 @@ cmd_start() {
     echo
 
     prepare_node_modules "$wt"
+
+    if [[ -n "$demo" ]]; then
+        echo "-> pliki media bazy demo do $wt/src/media"
+        (cd "$MAIN" && uv run --quiet python bin/demo-dump.py pobierz \
+            --media "$wt/src/media" >/dev/null)
+    fi
 
     echo "-> uv sync --frozen (własne .venv worktree)"
     (cd "$wt" && uv sync --frozen --quiet)
