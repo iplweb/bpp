@@ -27,12 +27,14 @@ from bpp.punktacja_sugestia import (
 from crossref_bpp.core import Komparator
 from crossref_bpp.duplikaty import ostrzez_o_zduplikowanych_zrodlach
 from import_common.normalization import normalize_doi
+from pbn_api.models import Publication as PBNPublication
 
 from ..crossref_fields import categorize_crossref_fields
 from ..dspace_fields import categorize_dspace_fields
 from ..forms import PunktacjaForm, SourceForm, VerifyForm
 from ..inny_pbn_uid import imiennicy, wiersze_bez_zgody
 from ..models import ImportedAuthor, ImportSession
+from ..providers.crossref import jest_licencja_cc
 from .authors import _niedopasowani_bez_odpowiednika_pbn, _orcid_settable_qs
 from .helpers import (
     STEP_AUTHORS,
@@ -234,6 +236,10 @@ def _verify_context(request, session, form=None):
         "suggest_crossref": suggest_crossref,
         "crossref_doi": doi if suggest_crossref else None,
         "field_categories": field_categories,
+        # FD#638: do którego pola „Dostęp dnia” trafi data z CrossRef.
+        "dostep_dnia_wolny": jest_licencja_cc(
+            session.normalized_data.get("license_url")
+        ),
         "raw_json_pretty": raw_json_pretty,
     }
 
@@ -308,6 +314,26 @@ def _source_initial_auto_match(session):
     return initial
 
 
+def _wydawnictwo_nadrzedne_po_doi(session):
+    """Wydawnictwo nadrzędne rozdziału po DOI z CrossRef (FD#638).
+
+    CrossRef podaje DOI książki w ``relation.is-part-of``. Szukamy jej
+    najpierw w BPP, potem wśród publikacji PBN. Zwraca parę
+    ``(wydawnictwo_zwarte, publikacja_pbn)`` — co najwyżej jedno niepuste.
+    """
+    doi = (session.normalized_data or {}).get("doi_nadrzednego")
+    if not doi or not _is_chapter(session):
+        return None, None
+    wydawnictwo = (
+        Wydawnictwo_Zwarte.objects.filter(doi__iexact=doi)
+        .order_by("-ostatnio_zmieniony")
+        .first()
+    )
+    if wydawnictwo is not None:
+        return wydawnictwo, None
+    return None, PBNPublication.objects.filter(doi__iexact=doi).first()
+
+
 def _ostrzez_o_duplikatach_zrodla(request, session):
     """Po auto-matchu źródła odeślij do deduplikatora, jeśli dopasowanie
     zablokowały zduplikowane źródła (ta sama nazwa, różne ISSN)."""
@@ -317,20 +343,33 @@ def _ostrzez_o_duplikatach_zrodla(request, session):
 def _source_context(request, session, form=None):
     """Przygotuj kontekst dla kroku źródła."""
     is_chapter = _is_chapter(session)
+    nadrzedne = session.wydawnictwo_nadrzedne
+    nadrzedne_w_pbn = session.wydawnictwo_nadrzedne_w_pbn
 
     if form is None:
         initial = _source_initial_from_session(session)
         if not initial:
             initial = _source_initial_auto_match(session)
             _ostrzez_o_duplikatach_zrodla(request, session)
+            nadrzedne, nadrzedne_w_pbn = _wydawnictwo_nadrzedne_po_doi(session)
+            if nadrzedne is not None:
+                initial["wydawnictwo_nadrzedne"] = nadrzedne.pk
+            if nadrzedne_w_pbn is not None:
+                initial["wydawnictwo_nadrzedne_w_pbn"] = nadrzedne_w_pbn.pk
         form = SourceForm(initial=initial)
 
     return {
         "session": session,
         "form": form,
         "is_chapter": is_chapter,
-        "wydawnictwo_nadrzedne_obj": (session.wydawnictwo_nadrzedne),
-        "wydawnictwo_nadrzedne_w_pbn_obj": (session.wydawnictwo_nadrzedne_w_pbn),
+        "wydawnictwo_nadrzedne_obj": nadrzedne,
+        "wydawnictwo_nadrzedne_w_pbn_obj": nadrzedne_w_pbn,
+        # FD#638: DOI książki z CrossRef — podpowiedź dla redaktora.
+        "doi_nadrzednego": (
+            (session.normalized_data or {}).get("doi_nadrzednego")
+            if is_chapter
+            else None
+        ),
     }
 
 

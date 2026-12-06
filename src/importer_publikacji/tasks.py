@@ -351,6 +351,9 @@ def _store_normalized_data(session, result):
         "keyword_languages": result.extra.get("keyword_languages"),
         "article_number": result.extra.get("article_number"),
         "original_title": result.extra.get("original_title"),
+        # FD#638 (CrossRef): data „Dostęp dnia” i DOI pracy nadrzędnej.
+        "dostep_dnia": result.extra.get("dostep_dnia"),
+        "doi_nadrzednego": result.extra.get("doi_nadrzednego"),
         "abstracts": _build_abstracts_list(result),
         # Pola patentowe (best-effort, biblatex @patent) — patrz
         # FetchedPublication oraz views.publikacja._create_patent, który
