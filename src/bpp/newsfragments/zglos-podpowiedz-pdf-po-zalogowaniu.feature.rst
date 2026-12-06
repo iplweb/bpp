@@ -1,0 +1,1 @@
+„Zgłoś publikację”: niezalogowany zgłaszający widzi pod weryfikacją, że po zalogowaniu może pominąć weryfikację i zacząć zgłoszenie od pliku PDF, z którego system odczyta dane publikacji (tylko na serwerach z włączonym odczytem PDF).

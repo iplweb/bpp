@@ -963,6 +963,11 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
                 )
                 kwargs["wybrany_rodzaj_ikona"] = self.RODZAJ_IKONY.get(rodzaj, "")
                 kwargs["wybrany_rodzaj_label"] = rodzaj_choices.get(rodzaj, rodzaj)
+        # Anonim przy włączonym GROBID-zie: podpowiedź pod weryfikacją, że po
+        # zalogowaniu zgłoszenie można zacząć od pliku PDF.
+        kwargs["pdf_po_zalogowaniu"] = (
+            not self.request.user.is_authenticated and grobid_dostepny()
+        )
         # Uzupełnianie danych z PDF (GROBID) — tylko krok „Dane o publikacji”
         # i tylko dla zalogowanych (endpoint i tak odmawia anonimom).
         if (
