@@ -56,6 +56,7 @@
                 <legend><span class="fi-quote"></span> Biogram</legend>
                 <label for="{{ form.biogram.id_for_label }}">Treść</label>
                 {{ form.biogram }}
+                <p class="help-text">{{ form.biogram.help_text }}</p>
                 <div data-bledy="biogram">{{ form.biogram.errors }}</div>
                 {% if zapisano == "biogram" %}
                     <div class="callout success" role="status">
@@ -147,7 +148,7 @@
                             class="autor-page__avatar"
                             data-kadrowanie-podglad="{{ form.zdjecie.id_for_label }}"></canvas>
                 </div>
-                <div id="biogram-podglad" class="autor-page__biogram-tresc"></div>
+                <div id="biogram-podglad" class="autor-page__biogram-tresc" lang="pl"></div>
             </div>
         </aside>
         </div>

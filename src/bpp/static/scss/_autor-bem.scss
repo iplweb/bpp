@@ -1204,3 +1204,54 @@
 .radon-osiagniecia[data-radon-laduje] .radon-osiagniecia__zrodlo {
   display: none;
 }
+
+// Treść biogramu (FD 659) — na stronie autora i w podglądzie na żywo na
+// stronie „Mój profil”. Tekst wyjustowany, z dzieleniem wyrazów (szablony
+// dają `lang="pl"`, bez tego przeglądarka nie dzieli). Nagłówki z edytora
+// są pogrubione i mniejsze od nagłówka sekcji „Biogram”. Selektory z dwiema
+// klasami, żeby wygrać z `.author-info-section h3` (nagłówek sekcji)
+// i resetem nagłówków Foundation (`$header-font-weight: normal`).
+.autor-page__biogram-sekcja .autor-page__biogram-tresc,
+#biogram-podglad.autor-page__biogram-tresc {
+  p,
+  li,
+  blockquote,
+  dd {
+    text-align: justify;
+    hyphens: auto;
+  }
+
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-weight: bold;
+    line-height: 1.3;
+    margin: 1rem 0 0.5rem;
+    text-align: left;
+  }
+
+  > :first-child {
+    margin-top: 0;
+  }
+
+  h2 {
+    font-size: 1.25rem;
+  }
+
+  h3 {
+    font-size: 1.125rem;
+  }
+
+  h4,
+  h5,
+  h6 {
+    font-size: 1rem;
+  }
+
+  strong,
+  b {
+    font-weight: bold;
+  }
+}

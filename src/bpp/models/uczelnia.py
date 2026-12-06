@@ -500,6 +500,39 @@ class Uczelnia(
         "w portalu uczelni”.",
     )
 
+    # FD#698: uczelnie z niepełnymi danymi historycznymi chcą ukryć część
+    # informacji na podstronie autora. Domyślnie „zawsze” = zachowanie
+    # sprzed wprowadzenia opcji.
+    pokazuj_historie_zatrudnienia_na_stronie_autora = OpcjaWyswietlaniaField(
+        "Pokazuj historię zatrudnienia na podstronie autora",
+        help_text="Sekcja „Historia zatrudnienia” w karcie afiliacji. Przy "
+        "jednym miejscu zatrudnienia sekcji i tak nie ma — jednostkę widać "
+        "w „Aktualna jednostka”.",
+    )
+
+    pokazuj_metryki_na_stronie_autora = OpcjaWyswietlaniaField(
+        "Pokazuj metryki ewaluacyjne na podstronie autora",
+        help_text="Przyciski „Metryka dla …” w sekcji „Metryki ewaluacyjne”. "
+        "Niezależnie od tej opcji widzą je tylko osoby z uprawnieniami do "
+        "ewaluacji i sam autor — opcja może je wyłącznie dodatkowo ukryć. "
+        "„zawsze” = dotychczasowe zachowanie.",
+    )
+
+    pokazuj_raport_autora_za_4_lata = OpcjaWyswietlaniaField(
+        "Pokazuj przycisk „Raport za ostatnie 4 lata” na podstronie autora",
+        help_text="Przycisk w sekcji „Raport autora”. Pozostałe przyciski "
+        "(raport za bieżący rok, raport szczegółowy) zostają.",
+    )
+
+    komunikat_strony_glownej = HTMLField(
+        "Komunikat na stronie głównej",
+        blank=True,
+        default="",
+        help_text="Wyróżniona ramka z tym tekstem pod tytułem strony głównej, "
+        "widoczna dla wszystkich, np. „Baza jest uzupełniana — dane sprzed "
+        "2026 r. nie są kompletne.” Puste = brak komunikatu.",
+    )
+
     pokazuj_raport_slotow_autor = OpcjaWyswietlaniaField(
         "Pokazuj raport slotów - autor",
         default=OpcjaWyswietlaniaField.POKAZUJ_ZALOGOWANYM,
@@ -1164,13 +1197,16 @@ class Uczelnia(
                     raise ValidationError({pole: e.messages}) from e
 
     def clean(self):
-        # Oba pola są renderowane na publicznych stronach; ``save()`` woła
+        # Te pola są renderowane na publicznych stronach; ``save()`` woła
         # ``clean()``, więc sanityzacja obejmuje też zapis poza formularzem.
         self.tytul_strony_glownej = sanityzuj_jesli_html(
             self.tytul_strony_glownej, safe_opis_html
         )
         self.deklaracja_dostepnosci_tekst = sanityzuj_jesli_html(
             self.deklaracja_dostepnosci_tekst, safe_opis_html
+        )
+        self.komunikat_strony_glownej = sanityzuj_jesli_html(
+            self.komunikat_strony_glownej, safe_opis_html
         )
 
         self._waliduj_adresy_i_pliki()

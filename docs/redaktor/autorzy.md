@@ -88,8 +88,10 @@ Zasady:
   do 2000 pikseli, bez metadanych). Zdjęcia wgrane w starszych wersjach BPP nie
   mają oryginału — kadr można wtedy tylko zawęzić, a ciasny będzie mniej ostry,
 - **biogram** edytuje się wizualnie (pogrubienie, nagłówki, listy, linki,
-  tabele); kod HTML jest pod przyciskiem „Kod źródłowy”. Ten sam
-  edytor ma autor na stronie „Mój profil”. Skrypty
+  tabele); kod HTML jest pod przyciskiem „Kod źródłowy”. Przy pisaniu
+  działają też skróty jak w Markdownie (`**tekst**` — pogrubienie, `##`
+  i spacja — nagłówek, `-` i spacja — lista). Na stronie autora biogram jest
+  wyjustowany. Ten sam edytor ma autor na stronie „Mój profil”. Skrypty
   i niebezpieczne znaczniki są usuwane,
 - w polach **profili zewnętrznych** można wkleić cały adres profilu — system
   sam wyciągnie identyfikator.

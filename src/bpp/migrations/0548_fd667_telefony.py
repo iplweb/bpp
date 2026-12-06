@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('bpp', '0546_crossref_mapper_typ_kbn'),
+        ('bpp', '0547_uczelnia_opcje_strony_autora_fd698'),
     ]
 
     operations = [
