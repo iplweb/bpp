@@ -181,7 +181,9 @@ Importer otworzysz na dwa sposoby:
     - **Charakter formalny**, **Typ MNiSW** i **Język**.
 
     Część pól może być już wypełniona — zielony komunikat „Na podstawie
-    typu … ustawiono …” mówi, co importer dobrał sam. Zawsze możesz to
+    typu … ustawiono …” mówi, co importer dobrał sam (charakter formalny,
+    a jeśli administrator ustawił go w mapowaniu typów CrossRef — także
+    typ MNiSW). Zawsze możesz to
     zmienić. Gdy zamiast niego widzisz szary komunikat „Na podstawie
     typu … zaznaczono rodzaj rekordu …”, importer rozpoznał tylko rodzaj
     rekordu (np. dla książki *Wydawnictwo zwarte*), a **Charakter
