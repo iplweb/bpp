@@ -762,6 +762,9 @@ $cien-kafla-hover: none;
   fill: $cfg-kolor-wykresow;
 }
 
+// Kolejne karty wykresów — odcienie koloru wykresów (_wykresy-lat.scss).
+@include wykresy-lat-kolory($cfg-kolor-wykresow, #fff);
+
 // --- Komunikaty (flash_messages.scss: kolory na sztywno) -----------------------------
 
 @each $typ, $k in $cfg-komunikaty {

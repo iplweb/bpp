@@ -1,0 +1,147 @@
+// =============================================================================
+// WYKRESY „W LATACH” — osobne karty i osobne kolory serii
+// =============================================================================
+//
+// Pas wykresów (browse/autor_sekcje/wykresy.html: strona autora, jednostki,
+// źródła, wydawcy) stawia kilka wykresów obok siebie albo — na węższym
+// układzie — jeden pod drugim. Z jednym kolorem i bez obrysu zlewały się
+// w jeden wykres. Każdy wykres jest więc osobną kartą (obrys, górny pasek
+// w kolorze serii), a kolejne wykresy dostają różne odcienie koloru
+// bazowego (cyklicznie co trzy).
+//
+// Kolory wyprowadzamy z koloru bazowego motywu (domyślnie #2c3e50,
+// w motywie z konfiguratora — „kolor wykresów”), obracając barwę o ±120°,
+// i dopasowujemy do tła tak, żeby kontrast był >= 3:1 (WCAG 1.4.11).
+// Ciemny wariant (motywy wbudowane) woła mixin z tłem ciemnej powierzchni
+// (_tryb-ciemny.scss); motywy z konfiguratora przelicza motyw-konfig.js.
+// =============================================================================
+
+@use "sass:color";
+@use "sass:list";
+@use "sass:math";
+
+// Funkcje kontrastu (tc-kontrast) — partial nie emituje CSS-a.
+@import "tryb-ciemny";
+
+$wykresy-lat-kolor-bazowy: #2c3e50 !default;
+
+// Przyciemnia (na jasnym tle) albo rozjaśnia (na ciemnym) `$kolor`, aż
+// osiągnie `$min` kontrastu względem `$tlo`.
+@function wykresy-lat-czytelny($kolor, $tlo, $min: 3) {
+  $domieszka: if(tc-luminancja($tlo) > 0.18, #000, #fff);
+  $wynik: $kolor;
+  $krok: 0;
+  @while tc-kontrast($wynik, $tlo) < $min and $krok < 100 {
+    $krok: $krok + 4;
+    $wynik: color.mix($domieszka, $kolor, $krok * 1%);
+  }
+  // Kanały zaokrąglone do całości — w CSS-ie zwykły kolor sRGB (hex).
+  @return rgb(
+    math.round(color.channel($wynik, "red", $space: rgb)),
+    math.round(color.channel($wynik, "green", $space: rgb)),
+    math.round(color.channel($wynik, "blue", $space: rgb))
+  );
+}
+
+// Trzy odróżnialne odcienie: bazowy i bazowy z barwą obróconą o +120°
+// i -120° (nasycenie co najmniej 45%, żeby przygaszony granat nie dawał
+// trzech prawie szarych serii). Kolor bez barwy (szarości, czerń) —
+// różnimy jasnością.
+@function wykresy-lat-odcienie($bazowy, $tlo) {
+  $s: color.channel($bazowy, "saturation", $space: hsl);
+  $l: color.channel($bazowy, "lightness", $space: hsl);
+  $odcienie: ();
+  @if $s < 8% {
+    $odcienie: (
+      $bazowy,
+      color.change($bazowy, $lightness: math.min($l + 25%, 60%), $space: hsl),
+      color.change($bazowy, $lightness: math.min($l + 40%, 70%), $space: hsl)
+    );
+  } @else {
+    $s2: math.max($s, 45%);
+    $l2: math.min(math.max($l, 38%), 50%);
+    $odcienie: (
+      $bazowy,
+      color.change(
+        color.adjust($bazowy, $hue: 120deg, $space: hsl),
+        $saturation: $s2,
+        $lightness: $l2,
+        $space: hsl
+      ),
+      color.change(
+        color.adjust($bazowy, $hue: -120deg, $space: hsl),
+        $saturation: $s2,
+        $lightness: $l2,
+        $space: hsl
+      )
+    );
+  }
+  $wynik: ();
+  @each $k in $odcienie {
+    $wynik: list.append($wynik, wykresy-lat-czytelny($k, $tlo), comma);
+  }
+  @return $wynik;
+}
+
+/// Kolory serii dla kolejnych kart wykresów.
+/// @param $bazowy  kolor bazowy wykresów
+/// @param $tlo     tło karty wykresu (do kontrastu >= 3:1)
+/// @param $korzen  prefiks selektora (np. korzeń trybu ciemnego) albo null
+@mixin wykresy-lat-kolory($bazowy, $tlo, $korzen: null) {
+  $odcienie: wykresy-lat-odcienie($bazowy, $tlo);
+  @for $i from 1 through 3 {
+    $k: list.nth($odcienie, $i);
+    $poz: ".autor-page__wykresy-pozycja:nth-child(3n + #{$i})";
+    @if $korzen {
+      $poz: "#{$korzen} #{$poz}";
+    }
+
+    #{$poz} {
+      border-top-color: $k;
+
+      .autor-page__wykres h3 .fi-graph-bar,
+      .autor-page__wykres-punkt {
+        color: $k;
+        fill: $k;
+      }
+
+      .autor-page__slupek-bar,
+      .autor-page__slupek:hover .autor-page__slupek-bar,
+      .autor-page__slupek:focus-visible .autor-page__slupek-bar {
+        background: $k;
+      }
+
+      .autor-page__slupek:hover,
+      .autor-page__slupek:focus-visible,
+      .autor-page__wykres-kolumna:hover,
+      .autor-page__wykres-kolumna:focus-visible {
+        background: rgba($k, 0.12);
+      }
+
+      .autor-page__wykres-linia {
+        stroke: $k;
+      }
+    }
+  }
+}
+
+// --- Karta wykresu -----------------------------------------------------------
+
+.autor-page__wykresy-pozycja {
+  padding: 0.75rem 1rem;
+  background: #fff;
+  border: 1px solid #e3e6ea;
+  border-top: 4px solid $wykresy-lat-kolor-bazowy;
+  border-radius: 6px;
+
+  // Sekcja w karcie nie potrzebuje dolnego marginesu sekcji strony.
+  .autor-page__wykres {
+    margin-bottom: 0;
+  }
+
+  .autor-page__wykres h3 {
+    margin-bottom: 0.5rem;
+  }
+}
+
+@include wykresy-lat-kolory($wykresy-lat-kolor-bazowy, #fff);
