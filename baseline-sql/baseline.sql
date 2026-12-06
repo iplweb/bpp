@@ -17513,6 +17513,27 @@ COPY public.django_countdown_sitecountdown (id, countdown_time, message, long_de
 --
 
 COPY public.django_migrations (id, app, name, applied) FROM stdin;
+303	bpp	0214_auto_20200628_2344	2000-01-01 00:00:00+00
+431	bpp	0336_jednostka_opis_html	2000-01-01 00:00:00+00
+1122	bpp	0480_cerif_mapowania_slownikow	2000-01-01 00:00:00+00
+981	bpp	0428_cpd_uczelnia_not_null	2000-01-01 00:00:00+00
+174	bpp	0093_konferencja_wydawnictwo_ciagle	2000-01-01 00:00:00+00
+175	bpp	0094_seria_wydawnicza	2000-01-01 00:00:00+00
+177	bpp	0096_adnotacje_not_null	2000-01-01 00:00:00+00
+179	bpp	0098_wybitnosc	2000-01-01 00:00:00+00
+181	bpp	0100_init_nagrody	2000-01-01 00:00:00+00
+182	bpp	0101_openaccess_w_multiseek	2000-01-01 00:00:00+00
+184	bpp	0103_widoki_nowe_sumy	2000-01-01 00:00:00+00
+186	bpp	0105_rekord_z_konferencja	2000-01-01 00:00:00+00
+187	bpp	0106_pokazuj_uczelnia	2000-01-01 00:00:00+00
+188	bpp	0107_poprawki_wydajnosci	2000-01-01 00:00:00+00
+189	bpp	0108_bpp_nowe_sumy_view_bug	2000-01-01 00:00:00+00
+191	bpp	0110_uczelnia_pokazuj_praca_recenzowana	2000-01-01 00:00:00+00
+192	bpp	0111_autorzy_afiliacja_zatrudniony	2000-01-01 00:00:00+00
+194	bpp	0113_auto_20171111_0035	2000-01-01 00:00:00+00
+195	bpp	0114_auto_20171111_0036	2000-01-01 00:00:00+00
+197	bpp	0116_typ_odpowiedzialnosci_typ_ogolny	2000-01-01 00:00:00+00
+201	bpp	0120_kc_if_3_cyfry	2000-01-01 00:00:00+00
 662	ewaluacja2021	0010_django32	2000-01-01 00:00:00+00
 418	bpp	0324_django32	2000-01-01 00:00:00+00
 755	import_list_if	0003_django32	2000-01-01 00:00:00+00
@@ -17625,7 +17646,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 300	bpp	0212_upowaznienie_pbn	2000-01-01 00:00:00+00
 301	bpp	0212_charakter_formalny_charakter_ogolny	2000-01-01 00:00:00+00
 302	bpp	0213_merge_20200607_2047	2000-01-01 00:00:00+00
-303	bpp	0214_auto_20200628_2344	2000-01-01 00:00:00+00
 304	bpp	0215_auto_20200727_1407	2000-01-01 00:00:00+00
 305	bpp	0216_element_repozytorium	2000-01-01 00:00:00+00
 307	bpp	0218_auto_20200727_2307	2000-01-01 00:00:00+00
@@ -17735,7 +17755,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 427	bpp	0332_pbn_zawsze_uid_uczelni	2000-01-01 00:00:00+00
 428	bpp	0333_autorzy_kierunek_studiow	2000-01-01 00:00:00+00
 429	bpp	0334_oswiadczenie_ken_modele	2000-01-01 00:00:00+00
-431	bpp	0336_jednostka_opis_html	2000-01-01 00:00:00+00
 432	bpp	0337_oswiadczenie_ken_cleanup	2000-01-01 00:00:00+00
 433	bpp	0338_wydzial_pokazuj_opis	2000-01-01 00:00:00+00
 435	bpp	0340_skasuj_anonimowe_zdarzenia	2000-01-01 00:00:00+00
@@ -18106,7 +18125,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 832	oswiadczenia	0001_add_export_task_model	2000-01-01 00:00:00+00
 834	oswiadczenia	0003_fix_export_format_max_length	2000-01-01 00:00:00+00
 835	oswiadczenia	0004_add_przypieta_filter	2000-01-01 00:00:00+00
-1122	bpp	0480_cerif_mapowania_slownikow	2000-01-01 00:00:00+00
 1123	bpp	0481_uczelnia_eksport_cerif_osoby	2000-01-01 00:00:00+00
 1124	bpp	0482_alter_jednostka_ror_id_alter_uczelnia_ror_id	2000-01-01 00:00:00+00
 1125	bpp	0483_cerif_znak_towarowy	2000-01-01 00:00:00+00
@@ -18691,24 +18709,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1224	ewaluacja_common	0008_odczyt_przebiegu	2000-01-01 00:00:00+00
 330	bpp	0237_auto_20210223_2228	2000-01-01 00:00:00+00
 833	oswiadczenia	0002_add_offset_limit	2000-01-01 00:00:00+00
-981	bpp	0428_cpd_uczelnia_not_null	2000-01-01 00:00:00+00
-174	bpp	0093_konferencja_wydawnictwo_ciagle	2000-01-01 00:00:00+00
-175	bpp	0094_seria_wydawnicza	2000-01-01 00:00:00+00
-177	bpp	0096_adnotacje_not_null	2000-01-01 00:00:00+00
-179	bpp	0098_wybitnosc	2000-01-01 00:00:00+00
-181	bpp	0100_init_nagrody	2000-01-01 00:00:00+00
-182	bpp	0101_openaccess_w_multiseek	2000-01-01 00:00:00+00
-184	bpp	0103_widoki_nowe_sumy	2000-01-01 00:00:00+00
-186	bpp	0105_rekord_z_konferencja	2000-01-01 00:00:00+00
-187	bpp	0106_pokazuj_uczelnia	2000-01-01 00:00:00+00
-188	bpp	0107_poprawki_wydajnosci	2000-01-01 00:00:00+00
-189	bpp	0108_bpp_nowe_sumy_view_bug	2000-01-01 00:00:00+00
-191	bpp	0110_uczelnia_pokazuj_praca_recenzowana	2000-01-01 00:00:00+00
-192	bpp	0111_autorzy_afiliacja_zatrudniony	2000-01-01 00:00:00+00
-194	bpp	0113_auto_20171111_0035	2000-01-01 00:00:00+00
-195	bpp	0114_auto_20171111_0036	2000-01-01 00:00:00+00
-197	bpp	0116_typ_odpowiedzialnosci_typ_ogolny	2000-01-01 00:00:00+00
-201	bpp	0120_kc_if_3_cyfry	2000-01-01 00:00:00+00
 202	bpp	0121_rekord_ostatnio_zmieniony_dla	2000-01-01 00:00:00+00
 610	django_celery_results	0001_initial	2000-01-01 00:00:00+00
 215	bpp	0134_uczelnia_domyslnie_afiliuje	2000-01-01 00:00:00+00

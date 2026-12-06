@@ -1,5 +1,5 @@
 {
-  "git_sha": "ddc2e56df42caa19674bb429fa97929836228c85",
+  "git_sha": "486fff09b6068293c1f8bd11f74a53e8349a5fbc",
   "last_migration": {
     "admin": "0003_logentry_add_action_flag_choices",
     "admin_dashboard": "0002_fd527_menu_typy_mnisw",
