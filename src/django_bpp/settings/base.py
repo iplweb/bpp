@@ -2221,6 +2221,13 @@ LOGGING = {
             "level": "WARNING",
             "propagate": False,
         },
+        # Czasy odczytu PDF: GROBID i dociąganie danych z CrossRef/PBN
+        # (importer publikacji, „Zgłoś publikację”) — jedna linia na plik.
+        "odczyt_pdf": {
+            "handlers": ["console"],
+            "level": "INFO",
+            "propagate": False,
+        },
         # OIDC (Keycloak). Domyślnie WARNING — zwykła praca milczy. Diagnostyka
         # claimów realmu (`_log_claims_debug` w backends.py zrzuca KAŻDY klucz
         # i wartość) wymaga opt-in: ustaw DJANGO_BPP_OIDC_DEBUG_CLAIMS=1 i zaloguj

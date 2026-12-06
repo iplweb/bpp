@@ -20,6 +20,7 @@ To publiczny endpoint, który obciąża GROBID-a, dlatego:
 """
 
 import logging
+import time
 from types import SimpleNamespace
 
 from django.http import JsonResponse
@@ -40,6 +41,7 @@ from .pdf_autorzy import dopasuj_autorow_uczelni
 from .validators import MAX_ROZMIAR_PLIKU
 
 logger = logging.getLogger(__name__)
+logger_czasow = logging.getLogger("odczyt_pdf")
 
 #: Ile plików jedna sesja przeglądarki może dać do odczytu.
 LIMIT_ODCZYTOW_NA_SESJE = 20
@@ -204,9 +206,21 @@ class PdfMetadaneView(UczelniaSettingRequiredMixin, View):
             return JsonResponse({"ok": True, "pola": {}, "autorzy": []})
 
         uczelnia = Uczelnia.objects.get_for_request(request)
+        start = time.monotonic()
         publikacja, tytul, zrodla = _uzupelnij_po_doi(meta, plik.name, uczelnia)
+        czas_zrodel = time.monotonic() - start
         autorzy_bpp = dopasuj_autorow_uczelni(publikacja.authors, uczelnia)
         _zapamietaj_autorow(request, autorzy_bpp)
+        logger_czasow.info(
+            "Zgłoś publikację: %s — CrossRef/PBN %.2f s (%s), dopasowanie "
+            "autorów %.2f s (%d z %d)",
+            plik.name,
+            czas_zrodel,
+            ", ".join(zrodla) or "brak",
+            time.monotonic() - start - czas_zrodel,
+            len(autorzy_bpp),
+            len(publikacja.authors),
+        )
 
         return JsonResponse(
             {

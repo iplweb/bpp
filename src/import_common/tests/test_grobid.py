@@ -131,3 +131,32 @@ def test_metadane_z_pdf_bez_konfiguracji(settings):
     settings.GROBID_URL = None
     with pytest.raises(GrobidError, match="nie jest włączony"):
         metadane_z_pdf(PDF_BAJTY)
+
+
+def test_metadane_z_pdf_loguje_czas(settings):
+    settings.GROBID_URL = GROBID
+    with (
+        patch(
+            "import_common.grobid.requests.post",
+            return_value=_odpowiedz(200, TEI_ARTYKUL.encode()),
+        ),
+        patch("import_common.grobid.logger_czasow") as log,
+    ):
+        metadane_z_pdf(PDF_BAJTY, "praca.pdf")
+
+    szablon, nazwa, _kb, status, czas = log.info.call_args.args
+    assert "GROBID" in szablon
+    assert (nazwa, status) == ("praca.pdf", 200)
+    assert czas >= 0
+
+
+def test_metadane_z_pdf_loguje_brak_odpowiedzi(settings):
+    settings.GROBID_URL = GROBID
+    with (
+        patch("import_common.grobid.requests.post", side_effect=requests.Timeout()),
+        patch("import_common.grobid.logger_czasow") as log,
+        pytest.raises(GrobidError),
+    ):
+        metadane_z_pdf(PDF_BAJTY, "praca.pdf")
+
+    assert "brak odpowiedzi" in log.warning.call_args.args[0]
