@@ -1042,6 +1042,10 @@ class ZrodlaView(Browser):
         qry = (
             super()
             .get_queryset()
+            # ``select_related`` jest konieczne: samo ``only("pbn_uid__status")``
+            # nie złącza tabeli, więc szablon (``item.pbn_uid.status``)
+            # dociągał rekord PBN osobnym zapytaniem dla każdej karty.
+            .select_related("pbn_uid")
             .only("nazwa", "poprzednia_nazwa", "slug", "pbn_uid__status")
             # Podzapytanie skalarne (nie JOIN) — wierszy nie mnoży, więc bez
             # ``.distinct()``; zastępuje ``item.rekord_set.count`` (N+1).
