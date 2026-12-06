@@ -440,3 +440,24 @@ def test_admin_propozycje_lista_i_akcja_zastosuj(admin_client, uczelnia_dspace):
     res = admin_client.get(reverse("admin:dspace_api_odpowiednik_dspace_changelist"))
     assert res.status_code == 200
     assert "11315/7" in res.content.decode()
+
+
+@pytest.mark.django_db
+def test_admin_formularze_tylko_do_odczytu_renderuja_sie(admin_client, uczelnia_dspace):
+    from dspace_api.models import PEWNOSC, Dopasowanie_DSpace, Odpowiednik_DSpace
+
+    d = Dopasowanie_DSpace.objects.create(uczelnia=uczelnia_dspace)
+    rec = baker.make("bpp.Wydawnictwo_Ciagle", tytul_oryginalny="Tytuł X")
+    p = _propozycja(d, rec, "11315/8", PEWNOSC.PEWNE)
+    odp = Odpowiednik_DSpace.objects.create(
+        rekord=rec, uczelnia=uczelnia_dspace, handle="11315/8"
+    )
+
+    for url in (
+        reverse("admin:dspace_api_dopasowanie_dspace_change", args=[d.pk]),
+        reverse("admin:dspace_api_dopasowanie_dspace_add"),
+        reverse("admin:dspace_api_propozycja_odpowiednika_dspace_change", args=[p.pk]),
+        reverse("admin:dspace_api_odpowiednik_dspace_change", args=[odp.pk]),
+    ):
+        res = admin_client.get(url)
+        assert res.status_code == 200, url
