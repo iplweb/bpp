@@ -241,6 +241,19 @@ autora), źródłem, rokiem, charakterem formalnym, danymi Open Access
 
 ![Strona publikacji: przycisk otwierający DOI, metryki z punktami i eksport cytowania](../images/uzytkownik/wyszukiwanie/05-strona-publikacji.png)
 
+- **Dymek przy nazwisku autora** — po najechaniu myszą na nazwisko na
+  liście autorów (pod tytułem pracy) pojawia się dymek: w pierwszej linii
+  pełne imię i nazwisko autora z tytułem naukowym (na liście autor bywa
+  zapisany z inicjałem), dalej afiliacja autora **w tej pracy** (jednostka
+  i uczelnia), dyscyplina, jeśli ją przypisano, oraz numer ORCID, jeśli
+  autor go ma. Afiliacja i dyscyplina to dane z przypisania autora do tej konkretnej pracy, nie
+  bieżące zatrudnienie autora. Dopiski: „(bez afiliacji)” — autor podany
+  w jednostce, ale bez afiliowania na uczelnię; „(odpięta)” — dyscyplina
+  odpięta od autora w tej pracy. Przy autorach z *Obcej jednostki* dymek
+  pokazuje samą nazwę jednostki. Dymek otwiera się też klawiaturą
+  (klawisz Tab na nazwisku), znika po naciśnięciu Esc; na telefonie
+  pierwsze stuknięcie w nazwisko pokazuje dymek, drugie przechodzi na
+  stronę autora.
 - **„Otwórz”** przy DOI (i przy innych linkach zewnętrznych, np. PubMed,
   PBN) prowadzi do pełnego tekstu lub rekordu w danym serwisie; ikona obok
   kopiuje identyfikator do schowka.
