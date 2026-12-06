@@ -1,6 +1,22 @@
 {% extends "zglos_publikacje/step_base.html" %}
-{% load crispy_forms_tags %}
+{% load crispy_forms_tags static %}
 
 {% block wizard_content %}
+    {% if pdf_metadane_url %}
+        {# Uzupełnianie danych z PDF (GROBID): pdf_drop_zgloszenie.js. #}
+        <div class="callout secondary" id="zglos-pdf-podpowiedz">
+            <span class="fi-page-pdf"></span>
+            Masz plik PDF z pracą? Przeciągnij go w dowolne miejsce okna
+            albo wybierz w polu „Pliki PDF” — tytuł, rok i DOI uzupełnimy
+            na jego podstawie.
+        </div>
+        <div id="zglos-pdf-status" role="status" aria-live="polite"></div>
+    {% endif %}
     {{ wizard.form|crispy }}
+    {% if pdf_metadane_url %}
+        <script src="{% static 'bpp/js/pdf_drop.js' %}"></script>
+        <script src="{% static 'zglos_publikacje/js/pdf_drop_zgloszenie.js' %}"
+                data-url="{{ pdf_metadane_url }}"
+                data-prefix="{{ wizard.form.prefix }}"></script>
+    {% endif %}
 {% endblock %}
