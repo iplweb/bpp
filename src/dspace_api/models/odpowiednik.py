@@ -12,9 +12,17 @@ Trzy modele:
   czekający na zatwierdzenie przez redaktora.
 """
 
+from datetime import timedelta
+
 from django.conf import settings
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.db import models
+from django.utils import timezone
+
+#: Przebieg „oczekuje”/„trwa” starszy niż tyle uznajemy za przerwany (np. po
+#: awarii procesu w tle) — nie blokuje uruchomienia kolejnego. Pełny przebieg
+#: dużej bazy trwa kilka godzin, więc doba to bezpieczny zapas.
+ZAWIESZONY_PO = timedelta(hours=24)
 
 
 class SPOSOB_DOPASOWANIA(models.TextChoices):
@@ -72,6 +80,24 @@ class Odpowiednik_DSpace(models.Model):
         return self.handle or self.url or f"Odpowiednik {self.pk}"
 
 
+class Dopasowanie_DSpaceQuerySet(models.QuerySet):
+    def w_toku(self):
+        """Przebiegi oczekujące albo trwające (także zawieszone)."""
+        return self.filter(
+            status__in=(
+                Dopasowanie_DSpace.STATUS.OCZEKUJE,
+                Dopasowanie_DSpace.STATUS.TRWA,
+            )
+        )
+
+    def trwajace(self):
+        """Przebiegi w toku, które nie są jeszcze uznane za zawieszone."""
+        return self.w_toku().filter(utworzono__gte=timezone.now() - ZAWIESZONY_PO)
+
+    def zawieszone(self):
+        return self.w_toku().filter(utworzono__lt=timezone.now() - ZAWIESZONY_PO)
+
+
 class Dopasowanie_DSpace(models.Model):
     class STATUS(models.TextChoices):
         OCZEKUJE = "oczekuje", "oczekuje na uruchomienie"
@@ -98,6 +124,19 @@ class Dopasowanie_DSpace(models.Model):
     do_sprawdzenia = models.PositiveIntegerField("Rekordów do sprawdzenia", default=0)
     bez_odpowiednika = models.PositiveIntegerField("Bez odpowiednika", default=0)
     blad = models.TextField("Opis błędu", blank=True, default="")
+    zastosuj_pewne_od_razu = models.BooleanField(
+        "Od razu zastosuj pewne dopasowania (zgodny DOI)",
+        default=False,
+        help_text="Po zakończeniu wyszukiwania propozycje pewne (zgodny DOI) "
+        "zostaną zapisane jako linki do repozytorium bez ręcznego "
+        "zatwierdzania. Prawdopodobne (zgodny tytuł i rok) zawsze czekają na "
+        "przejrzenie.",
+    )
+    zastosowano_pewnych = models.PositiveIntegerField(
+        "Zastosowano pewnych automatycznie", default=0
+    )
+
+    objects = Dopasowanie_DSpaceQuerySet.as_manager()
 
     class Meta:
         verbose_name = "Wyszukiwanie odpowiedników w DSpace"

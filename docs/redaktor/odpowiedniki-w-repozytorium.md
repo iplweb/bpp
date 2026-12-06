@@ -1,5 +1,10 @@
 # Linki do repozytorium dla prac niewysłanych z BPP
 
+**Gdzie to jest:** menu **Dane systemowe → Wyszukiwanie odpowiedników
+w DSpace** (członkowie samej grupy „eksport do DSpace” mają je w menu
+**DSpace → Wyszukiwanie odpowiedników w DSpace**); ręczny link — na dole
+formularza edycji pracy, w sekcji „Repozytorium DSpace”.
+
 Na publicznej stronie pracy, w karcie „Linki zewnętrzne”, może być link
 **„Repozytorium DSpace”** do tej samej pracy w repozytorium uczelnianym.
 Prace wysłane do repozytorium z BPP dostają go automatycznie (patrz
@@ -68,6 +73,22 @@ pole jest już wypełnione. Gdy uczelnia ma zapisane **hasło** API DSpace
 (do eksportu prac), adres może zmienić tylko superużytkownik — dla
 pozostałych pole jest wtedy tylko do odczytu, a wyszukiwanie korzysta
 z zapisanego adresu.
+Zaznacz **„Od razu zastosuj pewne dopasowania (zgodny DOI)”**, jeśli
+propozycje pewne mają zostać zapisane jako linki bez ręcznego
+zatwierdzania — zrobi to BPP sam po zakończeniu przebiegu (pomija prace,
+które w międzyczasie dostały link, np. wpisany ręcznie). Propozycje
+prawdopodobne zawsze czekają na przejrzenie. Domyślnie opcja jest
+wyłączona; kolumna **„Pewne od razu”** na liście pokazuje, czy przebieg
+miał ją włączoną i ile pewnych dopasowań zastosowano.
+
+Dla jednej uczelni naraz może trwać tylko **jedno** wyszukiwanie. Gdy
+poprzednie jeszcze oczekuje albo trwa, formularz pokaże błąd z linkiem do
+trwającego przebiegu, a u góry listy widać komunikat „trwa wyszukiwanie
+z … — poczekaj na koniec”. Przebieg, który nie zakończył się w ciągu
+doby (np. po awarii procesu w tle), nie blokuje nowego — przy
+uruchomieniu kolejnego zostaje oznaczony jako błąd „Przerwane…”, a jego
+dotychczasowe propozycje można dalej przejrzeć.
+
 Wyszukiwanie działa w tle dla wszystkich prac w BPP (wydawnictwa ciągłe
 i zwarte, patenty, prace doktorskie i habilitacyjne), które nie mają
 jeszcze linku do repozytorium tej uczelni. Przy dużej bazie trwa to

@@ -4,6 +4,9 @@
     {{ block.super }}
     <div class="grp-module">
         <div class="grp-row">
+            {% for komunikat in trwajace_wyszukiwania %}
+                <p class="grp-description"><strong>⏳ {{ komunikat }}</strong></p>
+            {% endfor %}
             <p class="grp-description">{{ opis_wyszukiwania }}</p>
             <p class="grp-description">
                 Kolejność: 1) „Dodaj” — wybierz uczelnię i wpisz adres repozytorium,
