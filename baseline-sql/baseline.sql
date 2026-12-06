@@ -14247,16 +14247,21 @@ CREATE TABLE public.zglos_publikacje_zgloszenie_publikacji_autor (
     upowaznienie_pbn boolean NOT NULL,
     profil_orcid boolean NOT NULL,
     data_oswiadczenia date,
-    autor_id integer NOT NULL,
+    autor_id integer,
     dyscyplina_naukowa_id integer,
-    jednostka_id integer NOT NULL,
+    jednostka_id integer,
     rekord_id bigint NOT NULL,
     typ_odpowiedzialnosci_id integer NOT NULL,
     rok smallint NOT NULL,
     kierunek_studiow_id integer,
     oswiadczenie_ken boolean,
     ostatnio_zmieniony timestamp with time zone NOT NULL,
-    CONSTRAINT zglos_publikacje_zgloszenie_publikacji_autor_rok_check CHECK ((rok >= 0))
+    afiliacja character varying(1024) NOT NULL,
+    imiona character varying(512) NOT NULL,
+    nazwisko character varying(256) NOT NULL,
+    orcid character varying(19) NOT NULL,
+    CONSTRAINT zglos_publikacje_zgloszenie_publikacji_autor_rok_check CHECK ((rok >= 0)),
+    CONSTRAINT zgloszenie_autor_z_bpp_albo_nazwisko CHECK ((((autor_id IS NOT NULL) AND (jednostka_id IS NOT NULL)) OR ((autor_id IS NULL) AND (jednostka_id IS NULL) AND (NOT ((nazwisko)::text = ''::text)))))
 );
 
 
@@ -17508,6 +17513,28 @@ COPY public.django_countdown_sitecountdown (id, countdown_time, message, long_de
 --
 
 COPY public.django_migrations (id, app, name, applied) FROM stdin;
+662	ewaluacja2021	0010_django32	2000-01-01 00:00:00+00
+418	bpp	0324_django32	2000-01-01 00:00:00+00
+755	import_list_if	0003_django32	2000-01-01 00:00:00+00
+203	bpp	0122_import_dyscyplin	2000-01-01 00:00:00+00
+207	bpp	0126_zewnetrzna_baza_danych	2000-01-01 00:00:00+00
+208	bpp	0127_auto_20180416_1303	2000-01-01 00:00:00+00
+209	bpp	0128_zewnetrzne_bazy_view	2000-01-01 00:00:00+00
+210	bpp	0129_zewnetrznebazydanychview	2000-01-01 00:00:00+00
+258	bpp	0173_auto_20190812_1412	2000-01-01 00:00:00+00
+259	bpp	0174_uczelnia_podpowiadaj_dyscypliny_konfig	2000-01-01 00:00:00+00
+260	bpp	0174_rodzaj_pbn_dla_charakteru	2000-01-01 00:00:00+00
+261	bpp	0175_merge_20190824_0948	2000-01-01 00:00:00+00
+390	bpp	0297_wydawca_denorm	2000-01-01 00:00:00+00
+495	bpp	0388_uczelnia_uzywaj_wydzialow	2000-01-01 00:00:00+00
+594	denorm	0002_dirtyinstance_func_name	2000-01-01 00:00:00+00
+942	zglos_publikacje	0008_auto_20220816_1255	2000-01-01 00:00:00+00
+545	bpp	0429_cache_trigger_v3	2000-01-01 00:00:00+00
+211	bpp	0130_clarivate_analytics	2000-01-01 00:00:00+00
+212	bpp	0131_liczba_cytowan	2000-01-01 00:00:00+00
+213	bpp	0132_unique_rekord_id_kolejnosc	2000-01-01 00:00:00+00
+214	bpp	0133_liczba_autorow	2000-01-01 00:00:00+00
+1220	bpp	0528_motyw_wlasny	2000-01-01 00:00:00+00
 999	bpp	0456_faza_b_i3	2000-01-01 00:00:00+00
 845	pbn_export_queue	0002_initial	2000-01-01 00:00:00+00
 1038	rozbieznosci	0001_initial	2000-01-01 00:00:00+00
@@ -17731,7 +17758,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 454	bpp	0347_uczelnia_deklaracja_dostepnosci_tekst_and_more	2000-01-01 00:00:00+00
 455	bpp	0348_remove_uczelnia_pokazuj_raport_dla_komisji_centralnej_and_more	2000-01-01 00:00:00+00
 456	bpp	0349_uczelnia_ranking_autorow_bez_kol_naukowych	2000-01-01 00:00:00+00
-662	ewaluacja2021	0010_django32	2000-01-01 00:00:00+00
 457	bpp	0350_uczelnia_pokazuj_autorow_obcych_w_przegladaniu_danych	2000-01-01 00:00:00+00
 458	bpp	0351_uczelnia_pokazuj_autorow_bez_prac_w_przegladaniu_danych	2000-01-01 00:00:00+00
 459	bpp	0352_dyscyplina_zrodla_rok	2000-01-01 00:00:00+00
@@ -17989,7 +18015,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 735	import_dyscyplin	0006_auto_20180414_1841	2000-01-01 00:00:00+00
 736	import_dyscyplin	0007_auto_20180414_1917	2000-01-01 00:00:00+00
 737	import_dyscyplin	0008_auto_20180415_0813	2000-01-01 00:00:00+00
-418	bpp	0324_django32	2000-01-01 00:00:00+00
 310	bpp	0215_auto_20200806_0146	2000-01-01 00:00:00+00
 738	import_dyscyplin	0009_auto_20180415_0847	2000-01-01 00:00:00+00
 739	import_dyscyplin	0010_auto_20180415_1107	2000-01-01 00:00:00+00
@@ -18007,7 +18032,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 751	import_dyscyplin	0022_move_files_to_protected	2000-01-01 00:00:00+00
 752	import_dyscyplin	0023_remove_null_from_string_fields	2000-01-01 00:00:00+00
 754	import_list_if	0002_auto_20210308_1246	2000-01-01 00:00:00+00
-755	import_list_if	0003_django32	2000-01-01 00:00:00+00
 756	import_list_if	0004_alter_importlistif_plik_xls	2000-01-01 00:00:00+00
 757	import_list_ministerialnych	0001_initial	2000-01-01 00:00:00+00
 178	bpp	0097_nagrody	2000-01-01 00:00:00+00
@@ -18686,25 +18710,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 197	bpp	0116_typ_odpowiedzialnosci_typ_ogolny	2000-01-01 00:00:00+00
 201	bpp	0120_kc_if_3_cyfry	2000-01-01 00:00:00+00
 202	bpp	0121_rekord_ostatnio_zmieniony_dla	2000-01-01 00:00:00+00
-203	bpp	0122_import_dyscyplin	2000-01-01 00:00:00+00
-207	bpp	0126_zewnetrzna_baza_danych	2000-01-01 00:00:00+00
-208	bpp	0127_auto_20180416_1303	2000-01-01 00:00:00+00
-209	bpp	0128_zewnetrzne_bazy_view	2000-01-01 00:00:00+00
-210	bpp	0129_zewnetrznebazydanychview	2000-01-01 00:00:00+00
-258	bpp	0173_auto_20190812_1412	2000-01-01 00:00:00+00
-259	bpp	0174_uczelnia_podpowiadaj_dyscypliny_konfig	2000-01-01 00:00:00+00
-260	bpp	0174_rodzaj_pbn_dla_charakteru	2000-01-01 00:00:00+00
-261	bpp	0175_merge_20190824_0948	2000-01-01 00:00:00+00
-390	bpp	0297_wydawca_denorm	2000-01-01 00:00:00+00
-495	bpp	0388_uczelnia_uzywaj_wydzialow	2000-01-01 00:00:00+00
-594	denorm	0002_dirtyinstance_func_name	2000-01-01 00:00:00+00
-942	zglos_publikacje	0008_auto_20220816_1255	2000-01-01 00:00:00+00
-545	bpp	0429_cache_trigger_v3	2000-01-01 00:00:00+00
-211	bpp	0130_clarivate_analytics	2000-01-01 00:00:00+00
-212	bpp	0131_liczba_cytowan	2000-01-01 00:00:00+00
-213	bpp	0132_unique_rekord_id_kolejnosc	2000-01-01 00:00:00+00
-214	bpp	0133_liczba_autorow	2000-01-01 00:00:00+00
-1220	bpp	0528_motyw_wlasny	2000-01-01 00:00:00+00
 610	django_celery_results	0001_initial	2000-01-01 00:00:00+00
 215	bpp	0134_uczelnia_domyslnie_afiliuje	2000-01-01 00:00:00+00
 216	bpp	0134_liczba_cytowan_wyszukaj	2000-01-01 00:00:00+00
@@ -18767,6 +18772,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1262	dspace_api	0005_fd658_odpowiedniki_dspace	2000-01-01 00:00:00+00
 1263	bpp	0550_kadr_portretowy_help_text	2000-01-01 00:00:00+00
 1264	bpp	0551_autor_biogram_tytul	2000-01-01 00:00:00+00
+1265	zglos_publikacje	0033_autor_spoza_bpp	2000-01-01 00:00:00+00
 \.
 
 
@@ -20104,7 +20110,7 @@ COPY public.zglos_publikacje_zgloszenie_publikacji (id, tytul_oryginalny, tytul,
 -- Data for Name: zglos_publikacje_zgloszenie_publikacji_autor; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-COPY public.zglos_publikacje_zgloszenie_publikacji_autor (id, kolejnosc, zapisany_jako, afiliuje, zatrudniony, procent, przypieta, upowaznienie_pbn, profil_orcid, data_oswiadczenia, autor_id, dyscyplina_naukowa_id, jednostka_id, rekord_id, typ_odpowiedzialnosci_id, rok, kierunek_studiow_id, oswiadczenie_ken, ostatnio_zmieniony) FROM stdin;
+COPY public.zglos_publikacje_zgloszenie_publikacji_autor (id, kolejnosc, zapisany_jako, afiliuje, zatrudniony, procent, przypieta, upowaznienie_pbn, profil_orcid, data_oswiadczenia, autor_id, dyscyplina_naukowa_id, jednostka_id, rekord_id, typ_odpowiedzialnosci_id, rok, kierunek_studiow_id, oswiadczenie_ken, ostatnio_zmieniony, afiliacja, imiona, nazwisko, orcid) FROM stdin;
 \.
 
 
@@ -20960,7 +20966,7 @@ SELECT pg_catalog.setval('public.django_countdown_sitecountdown_id_seq', 1, fals
 -- Name: django_migrations_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.django_migrations_id_seq', 1264, true);
+SELECT pg_catalog.setval('public.django_migrations_id_seq', 1265, true);
 
 
 --
