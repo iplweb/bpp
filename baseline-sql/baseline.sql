@@ -9488,9 +9488,12 @@ CREATE TABLE public.dspace_api_dopasowanie_dspace (
     blad text NOT NULL,
     uczelnia_id integer NOT NULL,
     utworzyl_id integer,
+    zastosowano_pewnych integer NOT NULL,
+    zastosuj_pewne_od_razu boolean NOT NULL,
     CONSTRAINT dspace_api_dopasowanie_dspace_bez_odpowiednika_check CHECK ((bez_odpowiednika >= 0)),
     CONSTRAINT dspace_api_dopasowanie_dspace_do_sprawdzenia_check CHECK ((do_sprawdzenia >= 0)),
-    CONSTRAINT dspace_api_dopasowanie_dspace_sprawdzono_check CHECK ((sprawdzono >= 0))
+    CONSTRAINT dspace_api_dopasowanie_dspace_sprawdzono_check CHECK ((sprawdzono >= 0)),
+    CONSTRAINT dspace_api_dopasowanie_dspace_zastosowano_pewnych_check CHECK ((zastosowano_pewnych >= 0))
 );
 
 
@@ -17513,6 +17516,28 @@ COPY public.django_countdown_sitecountdown (id, countdown_time, message, long_de
 --
 
 COPY public.django_migrations (id, app, name, applied) FROM stdin;
+176	bpp	0095_issn_dla_zwartego	2000-01-01 00:00:00+00
+140	bpp	0060_auto_20161114_1905	2000-01-01 00:00:00+00
+141	bpp	0061_utworz_jednostka_wydzial	2000-01-01 00:00:00+00
+142	bpp	0062_auto_20161119_2207	2000-01-01 00:00:00+00
+143	bpp	0063_autor_aktualny	2000-01-01 00:00:00+00
+144	bpp	0064_autor_jednostka_aktualna	2000-01-01 00:00:00+00
+146	bpp	0065_merge	2000-01-01 00:00:00+00
+52	pbn_api	0018_auto_20210714_0104	2000-01-01 00:00:00+00
+167	bpp	0086_calkowita_liczba_redaktorow	2000-01-01 00:00:00+00
+168	bpp	0087_pokazuj_ic_pkt_wew	2000-01-01 00:00:00+00
+169	bpp	0088_orcid	2000-01-01 00:00:00+00
+171	bpp	0090_pbn_id_dla_prac	2000-01-01 00:00:00+00
+172	bpp	0091_charakter_pbn_dla_typu_kbn	2000-01-01 00:00:00+00
+173	bpp	0092_pokazuj_status_korekty	2000-01-01 00:00:00+00
+1224	ewaluacja_common	0008_odczyt_przebiegu	2000-01-01 00:00:00+00
+330	bpp	0237_auto_20210223_2228	2000-01-01 00:00:00+00
+833	oswiadczenia	0002_add_offset_limit	2000-01-01 00:00:00+00
+202	bpp	0121_rekord_ostatnio_zmieniony_dla	2000-01-01 00:00:00+00
+610	django_celery_results	0001_initial	2000-01-01 00:00:00+00
+215	bpp	0134_uczelnia_domyslnie_afiliuje	2000-01-01 00:00:00+00
+216	bpp	0134_liczba_cytowan_wyszukaj	2000-01-01 00:00:00+00
+997	bpp	0454_faza_b_i1	2000-01-01 00:00:00+00
 303	bpp	0214_auto_20200628_2344	2000-01-01 00:00:00+00
 431	bpp	0336_jednostka_opis_html	2000-01-01 00:00:00+00
 1122	bpp	0480_cerif_mapowania_slownikow	2000-01-01 00:00:00+00
@@ -17734,6 +17759,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 405	bpp	0311_wyd_ciagle_kwartyle	2000-01-01 00:00:00+00
 407	bpp	0313_meta_zewn_baza	2000-01-01 00:00:00+00
 408	bpp	0314_punktacja_zrodla_kwarty	2000-01-01 00:00:00+00
+377	bpp	0284_auto_20210814_0023	2000-01-01 00:00:00+00
 409	bpp	0315_aktualna_jednostka_ostatnia_przypisana	2000-01-01 00:00:00+00
 410	bpp	0316_uczelnia_jednostek_na_strone	2000-01-01 00:00:00+00
 411	bpp	0317_uczelnia_pokaz_tylko_nadrzedne	2000-01-01 00:00:00+00
@@ -17937,7 +17963,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 636	easyaudit	0003_auto_20170228_1505	2000-01-01 00:00:00+00
 637	easyaudit	0004_auto_20170620_1354	2000-01-01 00:00:00+00
 955	zglos_publikacje	0021_fix_file_paths	2000-01-01 00:00:00+00
-176	bpp	0095_issn_dla_zwartego	2000-01-01 00:00:00+00
 161	bpp	0080_auto_20170708_2147	2000-01-01 00:00:00+00
 640	easyaudit	0007_auto_20180105_0838	2000-01-01 00:00:00+00
 641	easyaudit	0008_auto_20180220_1908	2000-01-01 00:00:00+00
@@ -18106,7 +18131,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 520	bpp	0411_nowy_formularz_zgloszenia	2000-01-01 00:00:00+00
 802	importer_publikacji	0009_importedauthor_candidate	2000-01-01 00:00:00+00
 803	importer_publikacji	0010_importedauthor_zapisany_jako	2000-01-01 00:00:00+00
-377	bpp	0284_auto_20210814_0023	2000-01-01 00:00:00+00
 804	importer_publikacji	0006_merge_20260420_2212	2000-01-01 00:00:00+00
 806	importer_publikacji	0011_merge_20260601_0632	2000-01-01 00:00:00+00
 807	importer_publikacji	0012_alter_importedauthor_session	2000-01-01 00:00:00+00
@@ -18693,29 +18717,8 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 137	bpp	0057_jednostka_wydzial_jest_opcjonalny	2000-01-01 00:00:00+00
 138	bpp	0058_auto_20161113_2332	2000-01-01 00:00:00+00
 139	bpp	0059_auto_20161114_0945	2000-01-01 00:00:00+00
-140	bpp	0060_auto_20161114_1905	2000-01-01 00:00:00+00
-141	bpp	0061_utworz_jednostka_wydzial	2000-01-01 00:00:00+00
-142	bpp	0062_auto_20161119_2207	2000-01-01 00:00:00+00
-143	bpp	0063_autor_aktualny	2000-01-01 00:00:00+00
-144	bpp	0064_autor_jednostka_aktualna	2000-01-01 00:00:00+00
-146	bpp	0065_merge	2000-01-01 00:00:00+00
-52	pbn_api	0018_auto_20210714_0104	2000-01-01 00:00:00+00
-167	bpp	0086_calkowita_liczba_redaktorow	2000-01-01 00:00:00+00
-168	bpp	0087_pokazuj_ic_pkt_wew	2000-01-01 00:00:00+00
-169	bpp	0088_orcid	2000-01-01 00:00:00+00
-171	bpp	0090_pbn_id_dla_prac	2000-01-01 00:00:00+00
-172	bpp	0091_charakter_pbn_dla_typu_kbn	2000-01-01 00:00:00+00
-173	bpp	0092_pokazuj_status_korekty	2000-01-01 00:00:00+00
-1224	ewaluacja_common	0008_odczyt_przebiegu	2000-01-01 00:00:00+00
-330	bpp	0237_auto_20210223_2228	2000-01-01 00:00:00+00
-833	oswiadczenia	0002_add_offset_limit	2000-01-01 00:00:00+00
-202	bpp	0121_rekord_ostatnio_zmieniony_dla	2000-01-01 00:00:00+00
-610	django_celery_results	0001_initial	2000-01-01 00:00:00+00
-215	bpp	0134_uczelnia_domyslnie_afiliuje	2000-01-01 00:00:00+00
-216	bpp	0134_liczba_cytowan_wyszukaj	2000-01-01 00:00:00+00
 217	bpp	0135_merge_20180612_2304	2000-01-01 00:00:00+00
 496	bpp	0389_alter_uczelnia_uzywaj_wydzialow	2000-01-01 00:00:00+00
-997	bpp	0454_faza_b_i1	2000-01-01 00:00:00+00
 318	bpp	0224_auto_20201111_1341	2000-01-01 00:00:00+00
 320	bpp	0228_merge_20201225_1931	2000-01-01 00:00:00+00
 415	bpp	0321_aktualna_jednostka_moze_byc_zadna	2000-01-01 00:00:00+00
@@ -18773,6 +18776,8 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1263	bpp	0550_kadr_portretowy_help_text	2000-01-01 00:00:00+00
 1264	bpp	0551_autor_biogram_tytul	2000-01-01 00:00:00+00
 1265	zglos_publikacje	0033_autor_spoza_bpp	2000-01-01 00:00:00+00
+1266	bpp	0552_dspace_link_hdl_help_text	2000-01-01 00:00:00+00
+1267	dspace_api	0006_dopasowanie_zastosuj_pewne_od_razu	2000-01-01 00:00:00+00
 \.
 
 
@@ -18807,7 +18812,7 @@ COPY public.django_template_sites (id, template_id, site_id) FROM stdin;
 -- Data for Name: dspace_api_dopasowanie_dspace; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-COPY public.dspace_api_dopasowanie_dspace (id, utworzono, zakonczono, status, sprawdzono, do_sprawdzenia, bez_odpowiednika, blad, uczelnia_id, utworzyl_id) FROM stdin;
+COPY public.dspace_api_dopasowanie_dspace (id, utworzono, zakonczono, status, sprawdzono, do_sprawdzenia, bez_odpowiednika, blad, uczelnia_id, utworzyl_id, zastosowano_pewnych, zastosuj_pewne_od_razu) FROM stdin;
 \.
 
 
@@ -20966,7 +20971,7 @@ SELECT pg_catalog.setval('public.django_countdown_sitecountdown_id_seq', 1, fals
 -- Name: django_migrations_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.django_migrations_id_seq', 1265, true);
+SELECT pg_catalog.setval('public.django_migrations_id_seq', 1267, true);
 
 
 --
