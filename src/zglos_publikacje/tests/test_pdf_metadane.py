@@ -21,6 +21,19 @@ def grobid(settings):
     settings.ZGLOS_CAPTCHA_ENABLED = False
 
 
+@pytest.fixture(autouse=True)
+def bez_sieci():
+    """PBN bez konfiguracji, CrossRef nie zna DOI — żadnych zapytań do sieci."""
+    with (
+        patch(
+            "importer_publikacji.providers.pbn._get_pbn_client",
+            side_effect=ValueError("Brak konfiguracji PBN"),
+        ),
+        patch("importer_publikacji.zrodla._pobierz_z_crossref", return_value=None),
+    ):
+        yield
+
+
 def _post(client, dane=PDF_BAJTY, nazwa="praca.pdf"):
     return client.post(
         reverse(URL), {"plik": SimpleUploadedFile(nazwa, dane, "application/pdf")}
@@ -44,6 +57,8 @@ def test_zwraca_pola_formularza(grobid, client, uczelnia):
         "strona_www": "https://doi.org/10.1234/test.2023.001",
     }
     assert dane["autorzy"] == ["Jan Maria Kowalski", "Anna Nowak"]
+    assert dane["autorzy_bpp"] == []
+    assert dane["zrodla"] == []
 
 
 @pytest.mark.django_db

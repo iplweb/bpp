@@ -635,6 +635,15 @@ class Zgloszenie_Publikacji_AutorForm(forms.ModelForm):
         if uczelnia is not _NIE_PODANO:
             self.instance._uczelnia = uczelnia
 
+    def has_changed(self):
+        # Wiersz z wybranym autorem to zawsze wiersz do zapisu — także gdy
+        # autor pochodzi z wartości początkowych (autorzy rozpoznani w pliku
+        # PDF) i zgłaszający niczego w nim nie zmienił. Bez tego formset
+        # uznałby taki wiersz za pusty i po cichu go pominął.
+        if self.is_bound and self.data.get(self.add_prefix("autor")):
+            return True
+        return super().has_changed()
+
     def clean_jednostka(self):
         # #438: zgłoszony autor dostaje ``afiliuje=True`` (formularz nie ma
         # pola do odznaczenia), więc jednostka MUSI przyjmować afiliację.
@@ -687,13 +696,26 @@ class Zgloszenie_Publikacji_AutorForm(forms.ModelForm):
         return cleaned_data
 
 
-Zgloszenie_Publikacji_AutorFormSet = inlineformset_factory(
+_AutorFormSetBazowy = inlineformset_factory(
     Zgloszenie_Publikacji,
     Zgloszenie_Publikacji_Autor,
     form=Zgloszenie_Publikacji_AutorForm,
     extra=1,
     validate_min=True,
 )
+
+
+class Zgloszenie_Publikacji_AutorFormSet(_AutorFormSetBazowy):
+    """Formset autorów; ``wierszy`` — ile pustych wierszy pokazać na start.
+
+    Kreator podaje tu liczbę autorów uczelni rozpoznanych w pliku PDF
+    (``pdf_autorzy``), żeby każdy dostał własny, wypełniony wiersz.
+    """
+
+    def __init__(self, *args, wierszy=None, **kwargs):
+        if wierszy:
+            self.extra = wierszy
+        super().__init__(*args, **kwargs)
 
 
 class Zgloszenie_Publikacji_KosztPublikacjiForm(forms.ModelForm):

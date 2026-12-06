@@ -43,16 +43,39 @@ punktacji ani opisu bibliograficznego: wystarczy tytuł, rok i link albo plik.
     !!! tip "Masz plik PDF? Przeciągnij go na stronę"
         Jeśli nad formularzem widzisz podpowiedź o pliku PDF, przeciągnij
         plik pracy w dowolne miejsce okna (albo wybierz go w polu „Pliki
-        PDF”). Formularz sam wpisze **tytuł**, **rok** i **link DOI**
-        odczytane z pliku — tylko w pustych polach, niczego, co już
-        wpisałeś, nie zmieni. Przy **dostępie ograniczonym** przeciągnięty
-        plik od razu dołącza się do zgłoszenia. Sprawdź uzupełnione dane
-        przed przejściem dalej.
+        PDF”). Formularz sam wpisze dane odczytane z pliku — **tylko
+        w pustych polach**, niczego, co już wpisałeś, nie zmieni:
+
+        - **tytuł**, **rok** i **link DOI**,
+        - przy **rozdziale** — tytuł książki w polu „Wydawnictwo
+          nadrzędne (wpisz ręcznie)”,
+        - **autorów z Twojej uczelni** — w następnym kroku („Autorzy”)
+          znajdziesz ich już wpisanych, z aktualną jednostką, a gdy autor
+          ma na rok publikacji jedną dyscyplinę — także z nią. Wpisujemy
+          tylko osoby, które BPP rozpoznał jednoznacznie (po numerze
+          ORCID, identyfikatorze w PBN albo imieniu i nazwisku); pozostałych
+          dodasz sam.
+
+        Gdy w pliku jest **DOI**, brakujące dane (np. rok, gdy nie ma go na
+        stronie tytułowej) formularz pobierze po tym numerze z **PBN**
+        i **CrossRef** — wysyłany jest tylko numer DOI, nie plik.
+
+        Pod podpowiedzią zobaczysz, co zostało uzupełnione. Przy
+        **dostępie ograniczonym** przeciągnięty plik od razu dołącza się
+        do zgłoszenia. **Sprawdź uzupełnione dane** przed przejściem dalej
+        — wszystko możesz poprawić albo usunąć.
+
+        Czasopisma, streszczenia ani słów kluczowych formularz nie ma —
+        redakcja pobierze je przy dodawaniu pracy do bazy (z DOI albo
+        z dołączonego pliku).
 
     ![Krok „Dane”: tytuł, rok, link lub DOI, e-mail](../images/uzytkownik/zgloszenie-publikacji/04-dane.png)
 
-5. **Autorzy** — w polu **Autor** zacznij pisać nazwisko i wybierz osobę
-   z listy. **Jednostka** uzupełni się sama, a **Dyscyplina** podpowie
+5. **Autorzy** — jeśli w poprzednim kroku dodałeś plik PDF, autorzy
+   z uczelni rozpoznani w pliku są już wpisani; sprawdź ich jednostki
+   i dyscypliny, a przy zbędnym wierszu zaznacz **„Usuń”**. Kolejnego
+   autora wpiszesz tak: w polu **Autor** zacznij pisać nazwisko i wybierz
+   osobę z listy. **Jednostka** uzupełni się sama, a **Dyscyplina** podpowie
    dyscypliny przypisane autorowi w danym roku. Współautorów z uczelni
    dodasz przyciskiem **„Dodaj kolejnego autora”**.
 
