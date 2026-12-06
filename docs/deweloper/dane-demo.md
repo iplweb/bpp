@@ -32,11 +32,28 @@ uv run python bin/demo-dump.py pobierz   # tylko ścieżka do pliku w cache
 ```
 
 Baza to motyw **Trylogia** (`--bez-prefiksu --seed 42`, skala zrzutów
-ekranu) w stanie „glowny” z `bin/docs-screenshots-wszystko.py`: konta demo
-`olenka`, `rzedzian`, `krystyna` (hasło = login), dane ze wszystkich skryptów
-`bin/docs-demo-*.py` poza stanami osobnymi (import POL-on, tabela
-krzyżowa), przeliczony `denorm`. `run-site` dokłada konto `admin`/`admin`
-i migracje nowsze niż dump, więc starszy dump działa z nowszym kodem.
+ekranu) w stanie „glowny” z `bin/docs-screenshots-wszystko.py`: dane ze
+wszystkich skryptów `bin/docs-demo-*.py` poza stanami osobnymi (import
+POL-on, tabela krzyżowa), przeliczony `denorm`. `run-site` dokłada migracje
+nowsze niż dump, więc starszy dump działa z nowszym kodem.
+
+**Konta.** W opublikowanym dumpie **żadne konto nie działa** — wszystkie są
+wyłączone i bez hasła (rekordy zostają, bo odwołuje się do nich historia
+zmian i zgłoszenia). Lokalnie `make demo` / `make pr DUMP=demo` (czyli
+`bin/demo-dump.py pobierz`) włącza konta demo z hasłem = login, a `run-site`
+zakłada jak zawsze `admin`/`admin`:
+
+| Konto | Rola | Grupy |
+|---|---|---|
+| `zagloba` | superużytkownik | — |
+| `podbipieta` | panel admina | wprowadzanie danych, administracja |
+| `skrzetuski` | panel admina | wprowadzanie danych, eksport do DSpace, zgłoszenia publikacji |
+| `charlamp` | panel admina | wprowadzanie danych |
+| `krystyna` | zwykłe konto | generowanie raportów |
+| `olenka` | zwykłe konto, powiązane z autorką Aleksandrą Billewicz | — |
+| `rzedzian` | zwykłe konto | — |
+
+Lista włączanych kont jest w `meta.json` (`konta_demo`).
 
 Pliki leżą w GitHub Release
 [`demo-data`](https://github.com/iplweb/bpp-demo-data/releases/tag/demo-data)

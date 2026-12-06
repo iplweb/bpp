@@ -19,11 +19,14 @@ Opis: docs/deweloper/dane-demo.md, sekcja „Gotowa baza demo do pobrania”.
 from __future__ import annotations
 
 import argparse
+import base64
 import datetime
 import gzip
+import hashlib
 import importlib.util
 import json
 import os
+import secrets
 import shutil
 import subprocess
 import sys
@@ -48,6 +51,26 @@ CACHE = Path(
 
 # Pliki z pól FileField/ImageField, które istnieją w MEDIA_ROOT: tylko te
 # trafiają do archiwum media (katalog src/media bywa zaśmiecony innymi).
+# W publicznym dumpie żadne konto nie działa: wszystkie wyłączone, bez hasła,
+# bez historii haseł. Lista kont aktywnych przed wyłączeniem idzie do
+# meta.json — lokalnie `pobierz` włącza je z hasłem = login.
+WYLACZ_KONTA = """
+import json
+from pathlib import Path
+from password_policies.models import PasswordChangeRequired, PasswordHistory
+from bpp.models import BppUser
+
+konta = sorted(BppUser.objects.filter(is_active=True).values_list(
+    "username", flat=True))
+for u in BppUser.objects.all():
+    u.is_active = False
+    u.set_unusable_password()
+    u.save(update_fields=["is_active", "password"])
+PasswordHistory.objects.all().delete()
+PasswordChangeRequired.objects.all().delete()
+Path(OUT).write_text(json.dumps(konta))
+"""
+
 PLIKI_MEDIA = """
 from pathlib import Path
 from django.apps import apps
@@ -113,6 +136,8 @@ def zbuduj(wyjscie: Path) -> None:
         # przygotuj_dane kończy na stanie „glowny” w bazie roboczej.
         lista = robocze / "media.txt"
         s.shell(f"OUT = {str(lista)!r}\n" + PLIKI_MEDIA, "lista plików media")
+        konta = robocze / "konta.json"
+        s.shell(f"OUT = {str(konta)!r}\n" + WYLACZ_KONTA, "wyłączenie kont")
         print("  pg_dump", flush=True)
         pg_dump(kontener_pg(s.pg_port), w.BAZA, wyjscie / DUMP)
     log = (robocze / "dane.log").read_text()
@@ -130,6 +155,7 @@ def zbuduj(wyjscie: Path) -> None:
         "motyw": "trylogia",
         "stan": "glowny (bin/docs-screenshots-wszystko.py)",
         "pliki_media": len(nazwy),
+        "konta_demo": json.loads(konta.read_text()),
         "rozmiar_dumpa": (wyjscie / DUMP).stat().st_size,
     }
     (wyjscie / META).write_text(json.dumps(meta, indent=2, ensure_ascii=False))
@@ -221,12 +247,40 @@ def pobierz(media: Path | None) -> Path:
         with tarfile.open(CACHE / MEDIA) as tar:
             tar.extractall(media, filter="data")
     # Zwykły .sql run-site ładuje skryptem startowym kontenera; .sql.gz
-    # wymagałby klienta psql na hoście.
-    sql = CACHE / DUMP.removesuffix(".gz")
+    # wymagałby klienta psql na hoście. Na końcu: konta demo włączone.
+    sql = CACHE / DUMP.replace(".sql.gz", "-lokalnie.sql")
     if not sql.exists() or sql.stat().st_mtime < (CACHE / DUMP).stat().st_mtime:
+        konta = json.loads((CACHE / META).read_text()).get("konta_demo", [])
         with gzip.open(CACHE / DUMP) as zrodlo, sql.open("wb") as cel:
             shutil.copyfileobj(zrodlo, cel)
+            cel.write(wlacz_konta_sql(konta).encode())
     return sql
+
+
+def haslo_django(haslo: str, iteracje: int = 100_000) -> str:
+    """Hash w formacie PBKDF2PasswordHasher Django (przy logowaniu Django
+    sam podniesie liczbę iteracji)."""
+    sol = secrets.token_hex(11)
+    skrot = hashlib.pbkdf2_hmac("sha256", haslo.encode(), sol.encode(), iteracje)
+    return f"pbkdf2_sha256${iteracje}${sol}${base64.b64encode(skrot).decode()}"
+
+
+def wlacz_konta_sql(konta: list[str]) -> str:
+    """Tylko do lokalnej kopii: konta demo z hasłem = login, ze świeżą
+    historią hasła (inaczej password_policies wymusi zmianę)."""
+    linie = ["\n-- bin/demo-dump.py: konta demo włączone lokalnie, hasło = login"]
+    for login in konta:
+        if not login.replace("-", "").replace("_", "").isalnum():
+            raise SystemExit(f"Nietypowy login w meta.json: {login!r}")
+        haslo = haslo_django(login)
+        uzytkownik = f"(SELECT id FROM public.bpp_bppuser WHERE username = '{login}')"
+        linie += [
+            f"UPDATE public.bpp_bppuser SET is_active = true, password = '{haslo}'"
+            f" WHERE username = '{login}';",
+            "INSERT INTO public.password_policies_passwordhistory"
+            f" (created, password, user_id) VALUES (now(), '{haslo}', {uzytkownik});",
+        ]
+    return "\n".join(linie) + "\n"
 
 
 def main() -> int:
