@@ -28,6 +28,17 @@ CROSSREF = "importer_publikacji.zrodla._pobierz_z_crossref"
 
 
 @pytest.fixture(autouse=True)
+def zalogowany(client, normal_django_user):
+    """Odczyt PDF jest tylko dla zalogowanych — testy domyślnie logują.
+
+    Zalogowanemu kreator bierze e-mail z konta (pole jest nieedytowalne).
+    """
+    normal_django_user.email = "test@test.pl"
+    normal_django_user.save()
+    client.force_login(normal_django_user)
+
+
+@pytest.fixture(autouse=True)
 def grobid(settings):
     settings.GROBID_URL = "http://grobid:8070"
     settings.ZGLOS_CAPTCHA_ENABLED = False

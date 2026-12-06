@@ -800,8 +800,13 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
                 )
                 kwargs["wybrany_rodzaj_ikona"] = self.RODZAJ_IKONY.get(rodzaj, "")
                 kwargs["wybrany_rodzaj_label"] = rodzaj_choices.get(rodzaj, rodzaj)
-        # Uzupełnianie danych z PDF (GROBID) — tylko krok „Dane o publikacji”.
-        if self.steps.current == "2" and grobid_dostepny():
+        # Uzupełnianie danych z PDF (GROBID) — tylko krok „Dane o publikacji”
+        # i tylko dla zalogowanych (endpoint i tak odmawia anonimom).
+        if (
+            self.steps.current == "2"
+            and self.request.user.is_authenticated
+            and grobid_dostepny()
+        ):
             kwargs["pdf_metadane_url"] = reverse("zglos_publikacje:pdf-metadane")
         return super().get_context_data(form, **kwargs)
 
