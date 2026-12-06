@@ -4,11 +4,15 @@
 
 {% block title %}Komparator publikacji PBN - {{ block.super }}{% endblock %}
 
-{% block extra_css %}
+{# base.html nie ma bloku extra_css — arkusz w nim nigdy nie trafiał na stronę. #}
+{% block extrahead %}
     {{ block.super }}
     <link rel="stylesheet"
           href="{% static 'komparator_publikacji_pbn/css/komparator_publikacji_pbn.css' %}">
 {% endblock %}
+
+{# Tabele różnic na całą szerokość okna (długie tytuły, adresy, streszczenia). #}
+{% block klasa_kontenera_tresci %} fluid{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
@@ -17,24 +21,24 @@
 {% endblock %}
 
 {% block content %}
-<div class="row">
+<div class="row expanded">
     <div class="large-12 columns">
         <h1>Komparator publikacji PBN</h1>
-        <p class="lead">Porównanie danych publikacji między BPP a PBN API — publikacje z lat {{ year_min }}–{{ year_max }}</p>
+        <p class="lead">Porównanie danych publikacji między BPP a PBN API — publikacje z lat {{ rok_od_listy }}–{{ rok_do_listy }}</p>
     </div>
 </div>
 
-<div class="row">
+<div class="row expanded">
     <div class="large-12 columns">
         {% include "includes/pbn_freshness_warning.html" with custom_message="Porównanie publikacji opiera się na lokalnej kopii danych PBN. Wyniki mogą być nieaktualne." %}
     </div>
 </div>
 
-<div class="row">
+<div class="row expanded">
     <div class="large-12 columns">
         <div class="panel">
             <form method="get" class="search-form" id="filter-form">
-                <div class="row">
+                <div class="row expanded">
                     <div class="medium-3 columns">
                         <label for="type">Typ publikacji:</label>
                         <select name="type" id="type">
@@ -57,7 +61,7 @@
                     </div>
                 </div>
 
-                <div class="row komparator-publikacji-pbn__filter-section">
+                <div class="row expanded komparator-publikacji-pbn__filter-section">
                     <div class="large-12 columns">
                         <fieldset>
                             <legend>Porównywane pola:</legend>
@@ -74,7 +78,7 @@
                     </div>
                 </div>
 
-                <div class="row komparator-publikacji-pbn__filter-section">
+                <div class="row expanded komparator-publikacji-pbn__filter-section">
                     <div class="large-12 columns">
                         <button type="submit" class="button">Zastosuj filtry</button>
                         <a href="{% url 'komparator_publikacji_pbn:comparison_list' %}?reset=1" class="button secondary">Resetuj</a>
@@ -90,15 +94,74 @@
     </div>
 </div>
 
-<div class="row">
+<div class="row expanded">
+    <div class="large-12 columns">
+        <div class="panel" id="stan-przeliczenia">
+            {% if przeliczanie_w_toku %}
+                <p>
+                    <span class="fi-loop"></span>
+                    <strong>Trwa przeliczanie porównania</strong> (rozpoczęte {{ meta.rozpoczeto|date:"Y-m-d H:i" }}).
+                    {% if meta.ostatnie_uruchomienie %}Poniżej wyniki poprzedniego przeliczenia — stan na {{ meta.ostatnie_uruchomienie|date:"Y-m-d H:i" }}.{% endif %}
+                </p>
+                {% if meta.task_id %}
+                    <a href="{% url 'komparator_publikacji_pbn:task_status' meta.task_id %}" class="button info">
+                        <span class="fi-magnifying-glass"></span> Pokaż postęp
+                    </a>
+                {% endif %}
+            {% else %}
+                {% if przeliczanie_porzucone %}
+                    <p class="text-alert">
+                        <strong>Ostatnie przeliczanie zostało przerwane</strong>
+                        (rozpoczęte {{ meta.rozpoczeto|date:"Y-m-d H:i" }}, bez postępu od {{ meta.ostatni_postep|date:"Y-m-d H:i" }}).
+                        Poniższe wyniki pochodzą z poprzedniego zakończonego przeliczenia — uruchom przeliczanie ponownie.
+                    </p>
+                {% endif %}
+                {% if meta.ostatnie_uruchomienie %}
+                    <p>
+                        <strong>Stan na {{ meta.ostatnie_uruchomienie|date:"Y-m-d H:i" }}.</strong>
+                        Porównano wszystkie prace powiązane z PBN ({{ meta.liczba_prac }}).
+                        Zmiany w BPP i dane pobrane z PBN po tej chwili będą widoczne po ponownym przeliczeniu.
+                    </p>
+                {% else %}
+                    <p>
+                        <strong>Porównanie nie było jeszcze przeliczane.</strong>
+                        Kliknij „Przelicz porównanie” — BPP porówna w tle wszystkie prace powiązane z PBN
+                        z lokalną kopią danych PBN (nic nie jest wysyłane do PBN).
+                    </p>
+                {% endif %}
+                {% if meta.ostatnie_uruchomienie and meta.liczba_bledow %}
+                    <p class="text-alert">
+                        <strong>Nie udało się porównać: {{ meta.liczba_bledow }}</strong>
+                        (prace, w których co najmniej jedno pole ma w PBN dane w nieobsługiwanej postaci;
+                        pozostałe pola tych prac zostały porównane). Przykład: {{ meta.przyklad_bledu }}.
+                        Szczegóły są w logu serwera.
+                    </p>
+                {% endif %}
+                {% if meta.status == "error" %}
+                    <p class="text-alert">Ostatnie przeliczenie zakończyło się błędem: {{ meta.ostatni_blad }}</p>
+                {% endif %}
+                <form method="post" action="{% url 'komparator_publikacji_pbn:przelicz' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="button alert">
+                        <span class="fi-refresh"></span> Przelicz porównanie
+                    </button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="row expanded">
     <div class="large-12 columns">
         {% if comparisons %}
+            <p>Znaleziono: <strong>{{ paginator.count }}</strong> prac z różnicami{% if is_paginated %} (strona {{ page_obj.number }} z {{ paginator.num_pages }}){% endif %}</p>
             <div class="comparisons-list">
                 <h4>Publikacje z różnicami między BPP a PBN</h4>
 
                 {% for comparison in comparisons %}
-                    <div class="panel komparator-publikacji-pbn__comparison-panel">
-                        <div class="row">
+                    <div class="panel komparator-publikacji-pbn__comparison-panel"
+                         id="praca-{{ comparison.type }}-{{ comparison.bpp_id }}">
+                        <div class="row expanded">
                             <div class="large-12 columns">
                                 <h5>
                                     {% if comparison.type == 'ciagle' %}
@@ -106,7 +169,7 @@
                                     {% else %}
                                         <span class="label primary">Wydawnictwo zwarte</span>
                                     {% endif %}
-                                    {{ comparison.bpp_publication.tytul_oryginalny|truncatewords:15 }}
+                                    {{ comparison.bpp_publication.tytul_oryginalny }}
                                 </h5>
                                 <p class="text-muted">
                                     <small>
@@ -124,12 +187,13 @@
                                     <tr>
                                         <th class="komparator-publikacji-pbn__col-field">Pole</th>
                                         <th class="komparator-publikacji-pbn__col-value">Wartość w BPP</th>
+                                        <th class="komparator-publikacji-pbn__col-arrow"><span class="show-for-sr">Ustaw w BPP</span></th>
                                         <th class="komparator-publikacji-pbn__col-value">Wartość w PBN</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {% for diff in comparison.differences %}
-                                        <tr>
+                                        <tr{% if diff.ustawiono %} class="komparator-publikacji-pbn__ustawiono"{% endif %}>
                                             <td><strong>{{ diff.field }}</strong></td>
                                             <td>
                                                 {% if diff.bpp_value %}
@@ -140,6 +204,27 @@
                                                     <em class="text-muted">(brak)</em>
                                                 {% endif %}
                                             </td>
+                                            <td class="komparator-publikacji-pbn__arrow">
+                                                {% if diff.ustawiono %}
+                                                    <span class="komparator-publikacji-pbn__ustawiono-znak" title="Wartość z PBN zapisana w BPP">✓ ustawiono</span>
+                                                {% elif diff.strzalka %}
+                                                    {# Zapis przez „Wzbogać z PBN”: wpis w historii rekordu. #}
+                                                    <form method="post" action="{% url 'komparator_publikacji_pbn:ustaw_w_bpp' %}">
+                                                        {% csrf_token %}
+                                                        <input type="hidden" name="typ" value="{{ comparison.type }}">
+                                                        <input type="hidden" name="rekord" value="{{ comparison.bpp_id }}">
+                                                        <input type="hidden" name="klucz" value="{{ diff.key }}">
+                                                        <input type="hidden" name="zrodlo_id" value="{{ diff.strzalka.zrodlo_id }}">
+                                                        <input type="hidden" name="filtry" value="{{ request.GET.urlencode }}">
+                                                        {% for wybor in diff.strzalka.wybory %}
+                                                            <input type="hidden" name="pole" value="{{ wybor }}">
+                                                        {% endfor %}
+                                                        <button type="submit" class="button komparator-publikacji-pbn__arrow-button"
+                                                                title="Ustaw w BPP tak jak w PBN — {{ diff.strzalka.opis|truncatechars:300 }}"
+                                                                aria-label="Ustaw w BPP tak jak w PBN: {{ diff.field }}">← ustaw</button>
+                                                    </form>
+                                                {% endif %}
+                                            </td>
                                             <td>
                                                 {% if diff.pbn_value %}
                                                     <span class="komparator-publikacji-pbn__value-pbn">
@@ -148,6 +233,14 @@
                                                 {% else %}
                                                     <em class="text-muted">(brak)</em>
                                                 {% endif %}
+                                                {% if diff.strzalka and diff.key == "issn" or diff.strzalka and diff.key == "isbn" %}
+                                                    {# ISSN/ISBN: strzałka przenosi też e-ISSN/e-ISBN — pokaż co. #}
+                                                    <br><small class="text-muted">Strzałka ustawi: {{ diff.strzalka.opis }}</small>
+                                                {% endif %}
+                                                {% if diff.bez_strzalki and not diff.ustawiono %}
+                                                    {# Czemu nie ma strzałki: np. BPP nie przyjmuje adresu doi.org. #}
+                                                    <br><small class="komparator-publikacji-pbn__bez-strzalki">ⓘ {{ diff.bez_strzalki }}</small>
+                                                {% endif %}
                                             </td>
                                         </tr>
                                     {% endfor %}
@@ -155,7 +248,7 @@
                             </table>
                         {% endif %}
 
-                        <div class="row komparator-publikacji-pbn__actions">
+                        <div class="row expanded komparator-publikacji-pbn__actions">
                             <div class="large-12 columns">
                                 <a href="/admin/bpp/wydawnictwo_{{ comparison.type }}/{{ comparison.bpp_id }}/"
                                    target="_blank"
@@ -176,43 +269,7 @@
                 {% endfor %}
             </div>
 
-            {% if is_paginated %}
-                <div class="pagination-centered">
-                    <ul class="pagination">
-                        {% if page_obj.has_previous %}
-                            <li class="arrow">
-                                <a href="?page={{ page_obj.previous_page_number }}">
-                                    &laquo;
-                                </a>
-                            </li>
-                        {% else %}
-                            <li class="arrow unavailable"><a href="">&laquo;</a></li>
-                        {% endif %}
-
-                        {% for num in page_obj.paginator.page_range %}
-                            {% if page_obj.number == num %}
-                                <li class="current"><a href="">{{ num }}</a></li>
-                            {% else %}
-                                <li>
-                                    <a href="?page={{ num }}">
-                                        {{ num }}
-                                    </a>
-                                </li>
-                            {% endif %}
-                        {% endfor %}
-
-                        {% if page_obj.has_next %}
-                            <li class="arrow">
-                                <a href="?page={{ page_obj.next_page_number }}">
-                                    &raquo;
-                                </a>
-                            </li>
-                        {% else %}
-                            <li class="arrow unavailable"><a href="">&raquo;</a></li>
-                        {% endif %}
-                    </ul>
-                </div>
-            {% endif %}
+            {% include "pagination/pagination_with_anchor.html" %}
         {% else %}
             <div class="alert-box info">
                 {% if query or publication_type != 'all' %}
@@ -224,4 +281,14 @@
         {% endif %}
     </div>
 </div>
+<script>
+    {# Powrót po „← ustaw”: przewiń do pracy, z poprawką na przyklejone paski. #}
+    document.addEventListener("DOMContentLoaded", function () {
+        if (!location.hash.startsWith("#praca-")) { return; }
+        var cel = document.getElementById(location.hash.slice(1));
+        if (cel && window.bpp && window.bpp.scrollToVisible) {
+            window.bpp.scrollToVisible(cel, {behavior: "instant"});
+        }
+    });
+</script>
 {% endblock %}

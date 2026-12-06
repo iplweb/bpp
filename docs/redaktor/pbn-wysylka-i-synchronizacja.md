@@ -387,8 +387,20 @@ redagowania: **Uczelnia** → pole **„Odpowiednik w PBN”**. Bez niego zamias
 listy pojawia się komunikat, że nie da się ustalić, które oświadczenia
 dotyczą tej uczelni. W instalacji z jedną uczelnią nic nie trzeba ustawiać.
 
-Komparator publikacji przegląda **do 100 prac każdego typu naraz** —
-przy dużej bazie zawęź lata albo wyszukaj po tytule, DOI lub ISBN.
+Komparator publikacji pokazuje **gotowe wyniki ostatniego przeliczenia** —
+nad listą widać „Stan na …” (datę przeliczenia). Przycisk **Przelicz
+porównanie** uruchamia w tle porównanie **wszystkich** prac powiązanych
+z PBN (bez limitu liczby prac) z lokalną kopią danych PBN; na stronie postępu
+widać pasek z liczbą porównanych prac, a po zakończeniu wraca się do listy.
+Do czasu zakończenia lista pokazuje poprzednie wyniki. Zmiany wprowadzone
+w BPP i dane pobrane z PBN po przeliczeniu pojawią się dopiero po kolejnym
+przeliczeniu. Lista jest stronicowana, a filtry (lata, typ, wyszukiwana
+fraza, wybór porównywanych pól) i eksport do XLSX obejmują całość wyników,
+nie jedną stronę. Przeliczenie niczego nie wysyła do PBN. Jeśli dane
+którejś pracy mają w PBN nietypową postać, nad listą pojawia się „Nie udało
+się porównać: N” — pozostałe prace i pola są porównane. Przeliczanie
+przerwane (np. restartem serwera) strona rozpoznaje po kilku minutach bez
+postępu i pozwala uruchomić je ponownie; dotychczasowe wyniki zostają.
 Komparatory źródeł i udziałów mają przycisk **Przebuduj** — przelicza
 rozbieżności po pobraniu nowych danych.
 
