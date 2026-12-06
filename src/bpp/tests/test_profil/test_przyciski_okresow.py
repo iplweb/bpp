@@ -13,6 +13,7 @@ from django.urls import reverse
 from model_bakery import baker
 
 from bpp.models import Autor
+from bpp.profil_autora_dane import MIN_PRAC_WYKRESOW
 from bpp.views.browse import liczby_prac_autora
 from ewaluacja_common.models import OkresEwaluacji
 from fixtures.conftest_publications import _wydawnictwo_ciagle_maker
@@ -188,8 +189,11 @@ def test_skroty_na_stronie_autora_prowadza_do_listy_prac(
     zakresy lat, rok na wykresie, statystyki wg charakteru, współautorzy)
     niesie ``cel=wyniki`` — klik prowadzi prosto do listy prac. Wyjątek:
     formularz z filtrami „Wyszukaj publikacje autora”."""
-    for rok in (2022, 2023, 2027):
-        praca = _wydawnictwo_ciagle_maker(rok=rok, tytul_oryginalny=f"Praca {rok}")
+    # Tyle prac, żeby strona pokazała wykresy (próg MIN_PRAC_WYKRESOW).
+    lata = (2022, 2023, 2027)
+    for i in range(MIN_PRAC_WYKRESOW):
+        rok = lata[i % len(lata)]
+        praca = _wydawnictwo_ciagle_maker(rok=rok, tytul_oryginalny=f"Praca {i}")
         praca.dodaj_autora(autor_jan_kowalski, jednostka)
         praca.dodaj_autora(autor_jan_nowak, jednostka)
     # Sekcja współautorów czyta przeliczone powiązania (powiazania_autorow).

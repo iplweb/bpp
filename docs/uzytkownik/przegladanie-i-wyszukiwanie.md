@@ -191,6 +191,9 @@ W układzie domyślnym, od góry:
 - **Wykresy w latach** — liczba publikacji, suma punktów MNiSW oraz suma
   Impact Factor; domyślnie obejmują ostatnie 10 lat. Gdy autor nie ma
   zdjęcia ani biogramu, wykresy stają obok afiliacji, jeden pod drugim.
+  Autor z bardzo małym dorobkiem (mniej niż 10 prac albo prace z mniej niż
+  3 różnych lat) nie ma wykresów — kilka słupków niczego by nie pokazało,
+  a liczbę prac, punkty i Impact Factor widać w podsumowaniu dorobku.
 - **Statystyki wg charakteru formalnego** (np. ile artykułów, ile
   rozdziałów) oraz **najczęstsi współautorzy** — z odnośnikiem do
   wizualnej sieci powiązań. Jak czytać tę sieć i co można w niej

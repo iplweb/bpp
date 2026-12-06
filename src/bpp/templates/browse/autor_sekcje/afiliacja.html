@@ -1,5 +1,8 @@
 {# Karta afiliacji: jednostka, historia zatrudnienia, dyscypliny, stopnie, #}
 {# identyfikatory. Razem, bo osobno byłyby to drobne karty parowane po dwie. #}
+{# Na całą szerokość (gdy karta nie ma pary, np. autor bez wykresów) treść #}
+{# układa się w kolumny — zamiast wąskiego paska po lewej i pustki po prawej. #}
+<div class="autor-page__afiliacja">
 {% include "browse/autor_sekcje/jednostka.html" %}
 {% include "browse/autor_sekcje/kontakt.html" %}
 {% include "browse/autor_sekcje/historia_zatrudnienia.html" %}
@@ -7,3 +10,4 @@
 {% include "browse/autor_sekcje/stopnie.html" %}
 {% include "browse/autor_sekcje/identyfikatory.html" %}
 {% include "browse/autor_sekcje/poprzednie_nazwiska.html" %}
+</div>

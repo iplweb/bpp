@@ -278,9 +278,33 @@ _WYKRESY = (
 )
 
 
+#: Próg pokazania pasa wykresów: co najmniej tyle prac w ogóle i tyle
+#: RÓŻNYCH lat z pracami. Poniżej wykres „w latach” nie mówi nic, czego nie
+#: mówią kafle podsumowania (liczba prac, IF, punkty) — dwa–trzy słupki po
+#: 1–2 prace wyglądają za to jak pusta, niedokończona karta. Trzy lata to
+#: minimum, przy którym widać jakikolwiek przebieg w czasie; dziesięć prac
+#: to mniej więcej tyle, ile mieści się w samych listach prac na profilu.
+MIN_PRAC_WYKRESOW = 10
+MIN_LAT_WYKRESOW = 3
+
+
+def _dosc_danych_na_wykresy(autor, request):
+    """Czy autor ma dość prac (i lat z pracami), żeby pokazać wykresy."""
+    lata = Counter(
+        rok for _id, rok in _prace(autor, request).values_list("id", "rok").distinct()
+    )
+    liczba_prac = sum(lata.values())
+    lata.pop(None, None)
+    return liczba_prac >= MIN_PRAC_WYKRESOW and len(lata) >= MIN_LAT_WYKRESOW
+
+
 def _wykresy(autor, limit, request):
     # Wykresy stoją obok siebie w jednym pasie (równe wysokości z natury);
     # pusty wykres (np. autor bez IF) odpada, a pozostałe dzielą szerokość.
+    # Autor z bardzo małym dorobkiem nie dostaje wykresów wcale — sekcja
+    # znika, a sąsiednia połówka dobiera sobie inną parę (``zloz_pasy``).
+    if not _dosc_danych_na_wykresy(autor, request):
+        return None
     wykresy = []
     for nazwa, builder, raport in _WYKRESY:
         dane = builder(autor, limit, request)

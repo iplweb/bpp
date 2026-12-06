@@ -58,6 +58,9 @@
                               x1="0" y1="200" x2="1000" y2="200"/>
                         <line class="autor-page__wykres-siatka"
                               x1="0" y1="100" x2="1000" y2="100"/>
+                        {# Linia bazowa (poziom 0) — widoczna także przy zerach. #}
+                        <line class="autor-page__wykres-baza"
+                              x1="0" y1="0" x2="1000" y2="0"/>
                         <polyline class="autor-page__wykres-linia"
                                   fill="none"
                                   points="{% for rok, wartosc in dane.dane %}{% widthratio forloop.counter0 ostatni 1000 %},{% widthratio wartosc dane.maks 200 %} {% endfor %}"/>
@@ -100,7 +103,8 @@
                 <span>0</span>
             </div>
             <div class="autor-page__wykres-lata autor-page__wykres-lata--siatka">
-                {# Górna linia siatki na wysokości najwyższego słupka. #}
+                {# Górna linia siatki na wysokości najwyższego słupka; linia #}
+                {# bazowa (oś X, poziom 0) to ::after kontenera (SCSS). #}
                 <span class="autor-page__wykres-siatka
                              autor-page__wykres-siatka--slupki"></span>
                 {% for rok, wartosc in dane.dane %}
@@ -116,7 +120,9 @@
                         {# (--wykres-wys-slupkow) — mniejsza w połówce pary. #}
                         <span class="autor-page__slupek-bar"
                               style="--udzial: {% widthratio wartosc dane.maks 100 %}"></span>
-                        <span class="autor-page__slupek-rok">{{ rok }}</span>
+                        {# Rok poziomo; gdy słupek jest za wąski na cztery cyfry, #}
+                        {# CSS (container query) podmienia go na skrót „’24”. #}
+                        <span class="autor-page__slupek-rok"><span class="autor-page__slupek-rok-pelny">{{ rok }}</span><span class="autor-page__slupek-rok-krotki" aria-hidden="true">’{{ rok|stringformat:"d"|slice:"-2:" }}</span></span>
                     </button>
                 {% endfor %}
             </div>

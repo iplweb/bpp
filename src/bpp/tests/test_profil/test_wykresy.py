@@ -6,13 +6,18 @@ import pytest
 from bs4 import BeautifulSoup
 from django.template.loader import render_to_string
 from django.utils import translation
+from model_bakery import baker
 
+from bpp.models import Autor, Jednostka, Wydawnictwo_Ciagle
 from bpp.profil_autora_dane import (
+    MIN_LAT_WYKRESOW,
+    MIN_PRAC_WYKRESOW,
     OKNO_LAT_WYKRESU,
     _agreguj_po_latach,
     _ostatnie_lata,
     _wykres_if_lata,
     _wykres_pk_lata,
+    _wykresy,
 )
 
 pytestmark = pytest.mark.django_db
@@ -190,3 +195,83 @@ def test_pas_wykresow_kazdy_wykres_w_osobnej_karcie():
         tytuly = karta.select(".autor-page__wykres h3")
         assert len(tytuly) == 1
         assert tytuly[0].get_text(strip=True) == nazwa
+
+
+# --- Próg pokazania pasa wykresów (mały dorobek → bez wykresów) -------------
+
+
+def _autor_z_pracami_w_latach(lata):
+    """Autor z jedną pracą (z punktami i IF) w każdym roku z ``lata``."""
+    autor = baker.make(Autor, imiona="Jan", nazwisko="Kowalski")
+    jednostka = baker.make(Jednostka)
+    for rok in lata:
+        praca = baker.make(
+            Wydawnictwo_Ciagle,
+            rok=rok,
+            punkty_kbn=Decimal("20"),
+            impact_factor=Decimal("1.5"),
+        )
+        praca.dodaj_autora(autor, jednostka)
+    return autor
+
+
+def test_wykresy_ukryte_przy_malej_liczbie_prac():
+    # Cztery prace w czterech latach: wykres nic nie wnosi ponad kafle
+    # podsumowania — pas wykresów znika.
+    autor = _autor_z_pracami_w_latach([2020, 2021, 2022, 2023])
+    assert _wykresy(autor, None, None) is None
+
+
+def test_wykresy_ukryte_gdy_za_malo_lat():
+    # Dość prac, ale wszystkie w dwóch latach — brak przebiegu w czasie.
+    lata = [2022] * 5 + [2023] * (MIN_PRAC_WYKRESOW - 5)
+    autor = _autor_z_pracami_w_latach(lata)
+    assert _wykresy(autor, None, None) is None
+
+
+def test_wykresy_widoczne_od_progu():
+    lata = [2020 + i % MIN_LAT_WYKRESOW for i in range(MIN_PRAC_WYKRESOW)]
+    autor = _autor_z_pracami_w_latach(lata)
+    dane = _wykresy(autor, None, None)
+    assert dane is not None
+    assert [w["nazwa"] for w in dane["wykresy"]] == [
+        "Publikacje w latach",
+        "Punkty MNiSW w latach",
+        "Impact Factor w latach",
+    ]
+
+
+def test_wykresy_tuz_pod_progiem_prac():
+    lata = [2020 + i % MIN_LAT_WYKRESOW for i in range(MIN_PRAC_WYKRESOW - 1)]
+    autor = _autor_z_pracami_w_latach(lata)
+    assert _wykresy(autor, None, None) is None
+
+
+# --- Linia bazowa i podpisy lat -----------------------------------------------
+
+
+def test_slupkowy_ma_linie_bazowa_i_poziome_lata():
+    # Linia bazowa słupków to ::after kontenera z siatką; rok ma pełny
+    # i skrócony wariant (skrót włącza CSS, gdy słupek jest za wąski).
+    dane = [(2020, 0), (2021, 3), (2024, 0)]
+    soup = BeautifulSoup(_render(dane), "html.parser")
+    assert soup.select_one(".autor-page__wykres-lata--siatka") is not None
+    roki = soup.select(".autor-page__slupek-rok")
+    assert [r.select_one(".autor-page__slupek-rok-pelny").text for r in roki] == [
+        "2020",
+        "2021",
+        "2024",
+    ]
+    assert [r.select_one(".autor-page__slupek-rok-krotki").text for r in roki] == [
+        "’20",
+        "’21",
+        "’24",
+    ]
+
+
+def test_liniowy_ma_linie_bazowa():
+    dane = [(2000 + i, 0 if i % 2 else 3) for i in range(12)]
+    soup = BeautifulSoup(_render(dane), "html.parser")
+    baza = soup.select_one("line.autor-page__wykres-baza")
+    assert baza is not None
+    assert (baza["y1"], baza["y2"]) == ("0", "0")
