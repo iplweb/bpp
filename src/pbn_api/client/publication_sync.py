@@ -5,7 +5,6 @@ import sys
 import time
 
 from django.contrib.contenttypes.models import ContentType
-from django.core.mail import mail_admins
 from django.db import transaction
 from django.db.models import Model
 from pbn_client.const import (
@@ -14,6 +13,7 @@ from pbn_client.const import (
 )
 from pbn_client.statements import StatementsMixin
 
+from bpp.poczta import mail_admins_uczelni
 from bpp.zglaszanie_bledow import capture_exception
 from pbn_api.adapters.wydawnictwo import (
     OplataZaWydawnictwoPBNAdapter,
@@ -497,7 +497,12 @@ class PublicationSyncMixin(StatementsMixin):
         except NoPBNUIDException:
             capture_exception(sys.exc_info())
 
-        mail_admins("Serwer PBN nie zwrocil ID publikacji", msg, fail_silently=True)
+        mail_admins_uczelni(
+            self.uczelnia,
+            "Serwer PBN nie zwrocil ID publikacji",
+            msg,
+            fail_silently=True,
+        )
 
     def _download_statements_with_retry(
         self, publication, objectId, notificator, max_tries=3
@@ -581,8 +586,11 @@ class PublicationSyncMixin(StatementsMixin):
         except PBNUIDChangedException:
             capture_exception(sys.exc_info())
 
-        mail_admins(
-            "Zmiana PBN UID publikacji przez serwer PBN", message, fail_silently=True
+        mail_admins_uczelni(
+            self.uczelnia,
+            "Zmiana PBN UID publikacji przez serwer PBN",
+            message,
+            fail_silently=True,
         )
 
         PBNOdpowiedziNiepozadane.objects.create(
@@ -629,7 +637,8 @@ class PublicationSyncMixin(StatementsMixin):
         except PBNUIDSetToExistentException:
             capture_exception(sys.exc_info())
 
-        mail_admins(
+        mail_admins_uczelni(
+            self.uczelnia,
             "Ustawienie ISTNIEJĄCEGO JUŻ W BAZIE PBN UID publikacji przez serwer PBN",
             message,
             fail_silently=True,

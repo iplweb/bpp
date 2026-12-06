@@ -101,6 +101,44 @@ pomocy wyświetla go w małym okienku, więc:
 
 ## Jak wygenerować
 
+### Wszystkie zrzuty jednym poleceniem
+
+```bash
+uv run playwright install chromium      # raz na maszynie
+uv run python bin/docs-screenshots-wszystko.py
+```
+
+Skrypt sam stawia `run-site` na losowym porcie, buduje dane demo motywu
+„trylogia” i konta, uruchamia `bin/docs-demo-*.py` we właściwej kolejności,
+zapamiętuje potrzebne stany bazy i robi każdy scenariusz
+z `bin/docs-screenshots.py` na **świeżej kopii** swojego stanu (scenariusze
+zmieniające dane nie psują się nawzajem). Na końcu zatrzymuje to, co sam
+uruchomił. Poczta jest wyłączona, a klient HTTP serwera kierowany na zamknięty
+port — nic nie wychodzi na zewnątrz (wyjątek: `konfigurator-wygladu`, gdzie
+przeglądarka pobiera czcionkę z Bunny Fonts). Całość trwa ok. 30 minut i zajmuje do
+8 GB RAM; na współdzielonej maszynie zamknij ją w limicie:
+
+```bash
+systemd-run --user --scope -q --slice=pytest.slice -p MemoryMax=8G -- \
+    uv run python bin/docs-screenshots-wszystko.py
+```
+
+Jeden albo kilka scenariuszy: podaj ich nazwy (`bin/docs-screenshots.py
+--list`). Z `--zostaw` serwer i bazy zostają do Ctrl-C — do poprawiania
+pojedynczego scenariusza przez `bin/docs-screenshots.py --base …`.
+
+Potem obejrzyj wynik — stare obok nowych, w przeglądarce:
+
+```bash
+uv run python bin/docs-screenshots-galeria.py ~/zrzuty-bpp --arkusze
+```
+
+Galeria bierze stare obrazy z gita (`--wzgledem`, domyślnie HEAD), nowe
+z `docs/images`; pokazuje stronę dokumentacji, w której obraz jest użyty,
+i oznacza obrazy niezmienione. `--arkusze` dokłada arkusze stykowe PNG.
+
+### Krok po kroku (ręcznie)
+
 1. Postaw stack i bazę demo (szczegóły: [Dane demo](dane-demo.md)):
 
     ```bash
@@ -121,6 +159,10 @@ pomocy wyświetla go w małym okienku, więc:
     (celowe duplikaty mogłyby np. przenieść pracę Aleksandry Billewicz
     na jej „duplikat”). Do zrzutów ekranów PBN, deduplikatorów czy
     dwudyscyplinowców pomiń tę flagę — patrz [Dane demo](dane-demo.md).
+
+    Ustaw też `export LOGNAME=bpp`: import i przeliczenia zakładają konto
+    techniczne `system-user-<login systemowy>`, a lista użytkowników trafia na
+    zrzuty.
 
     `.run-site-env.sh` eksportuje tylko `DATABASE_URL`/`PG*`, a ustawienia
     BPP czytają `DJANGO_BPP_DB_*` — stąd drugi `export`.
@@ -152,21 +194,31 @@ pomocy wyświetla go w małym okienku, więc:
 3. Stan danych pod scenariusze. Generator nie wpisuje np. dyscyplin przy
    autorach prac (raporty slotów byłyby puste), nie tworzy duplikatów, plików
    zgłoszeń ani pracy z przyszłego roku. Dokładają to skrypty
-   `bin/docs-demo-*.py` (każdy opisuje w nagłówku, co robi). Uruchom
-   **wszystkie, w tej kolejności** — kilka z nich nadpisuje to, co ustawiają
+   `bin/docs-demo-*.py` (każdy opisuje w nagłówku, co robi). Uruchom je
+   **w tej kolejności** — kilka z nich nadpisuje to, co ustawiają
    inne (np. `liczba-n-faq` zaczyna od wyzerowania przypisań do dyscyplin,
    `wyszukiwanie-precyzyjne` usuwa DOI co dziesiątej pracy):
 
     ```bash
     PIERWSZE="sloty liczba-n-faq wyszukiwanie-precyzyjne"
     RESZTA=$(ls bin/docs-demo-*.py | sed 's|bin/docs-demo-||; s|\.py$||' \
-        | grep -vxF -e sloty -e liczba-n-faq -e wyszukiwanie-precyzyjne)
+        | grep -vxF -e sloty -e liczba-n-faq -e wyszukiwanie-precyzyjne \
+                    -e tabela-krzyzowa -e import-polon-liczba-n)
     for n in $PIERWSZE $RESZTA; do
         echo "== $n"
         uv run python src/manage.py shell < bin/docs-demo-$n.py || break
     done
     uv run python src/manage.py denorm_flush
     ```
+
+    Trzy scenariusze potrzebują innego stanu bazy — zrób dla nich osobne
+    zrzuty bazy (krok 4):
+
+    | Scenariusz | Stan bazy |
+    |---|---|
+    | `import-polon-liczba-n` | kroki 1–2 i tylko `docs-demo-import-polon-liczba-n.py`, potem na tej samej bazie `generuj_plik_polon_demo` (plik wskaż w `BPP_DOCS_PLIK_POLON`) |
+    | `optymalizacja-ewaluacji` | kroki 1–2, `skrzetuski` (grupy „wprowadzanie danych” i „raporty”), tylko `docs-demo-sloty.py`, potem `denorm_flush`, `oblicz_metryki --okres 2022` i `ustaw_okres_zrzutow()` z `bpp.demo_data.zrzuty`. Po kliknięciu „Optymalizuj, odpinając sloty” zadanie czeka na przeliczenie punktów — w drugim terminalu uruchom `manage.py denorm_flush` |
+    | `tabela-krzyzowa` | wszystkie skrypty, na końcu `docs-demo-tabela-krzyzowa.py` — rozkłada prace Aleksandry Billewicz na lata 2002–2026, więc psuje scenariusze pokazujące jej prace z lat 2022–2025 (np. `dwudyscyplinowcy`) |
 
     Skrypty wypisują, które obiekty wybrały. Scenariusze, które zmieniają
     dane (scalanie duplikatów, importy, przemapowania), opisują to

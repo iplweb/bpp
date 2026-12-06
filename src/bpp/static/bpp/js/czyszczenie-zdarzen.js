@@ -1,6 +1,6 @@
 // Czyszczenie danych osobowych ze zdarzeń Sentry wysyłanych z przeglądarki.
 //
-// Odpowiednik `KONFIGURACJA_PII` i `EventScrubber` z `bpp/sentry_config.py`:
+// Odpowiednik `KONFIGURACJA_PII` i `zamaz_pola_wrazliwe` z `bpp/sentry_config.py`:
 // tamte działają w procesie serwera i zdarzeń z przeglądarki nie widzą.
 // Zmieniając reguły tam, zmień je też tutaj.
 //

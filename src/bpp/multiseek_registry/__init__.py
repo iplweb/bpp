@@ -55,10 +55,18 @@ registry.order_boxes = ["Sortuj według", "następnie"]
 def _get_fields(self, request):
     """Ta funkcja sortuje pola zgodnie z ustawieniem pola ui_order (czyli bazodanowy
     sort_order obiektu BppMultiseekVisibility) i zwraca je w kolejności.
+
+    Kolejność bierzemy przez ``kolejnosc(request)``, czyli z ustawień
+    wczytanych raz dla requestu (``mixins.widocznosci``), a nie przez
+    ``ui_order``, które czyta bazę osobno dla każdego pola.
     """
-    return sorted(
-        (x for x in self.fields if x.enabled(request)), key=lambda x: x.ui_order
-    )
+
+    def _kolejnosc(pole):
+        if hasattr(pole, "kolejnosc"):
+            return pole.kolejnosc(request)
+        return pole.ui_order
+
+    return sorted((x for x in self.fields if x.enabled(request)), key=_kolejnosc)
 
 
 registry.get_fields = lambda request, registry=registry: _get_fields(registry, request)

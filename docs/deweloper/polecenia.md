@@ -141,6 +141,23 @@ Note: The script requires `expect` to be installed on the system.
   - To modify the error page, edit `src/bpp/templates/50x.html` and run
     `make generate-500-page`
 
+## Cache stron publicznych dla anonimów
+
+Gotowe strony HTML dla niezalogowanych (`bpp.views.cache_publiczny`) mają
+dzienne liczniki w Redisie. Na serwerze klienta:
+
+```bash
+python src/manage.py cache_publiczny_statystyki          # ostatnie 7 dni
+python src/manage.py cache_publiczny_statystyki --dni 30
+```
+
+Pierwsza tabela: per host ile żądań anonimów dostało gotową stronę (HIT),
+a ile trzeba było wyrenderować (MISS). Druga: które modele unieważniały cały
+cache i ile razy. Unieważnienie jest wspólne dla wszystkich uczelni na
+serwerze, więc gdy któryś model kasuje cache setki razy dziennie, HIT% spada
+wszystkim — to sygnał do zawężenia unieważniania. Na dev/test (DummyCache)
+polecenie nie ma czego pokazać.
+
 ## Running a local script on a client's server
 
 ```bash

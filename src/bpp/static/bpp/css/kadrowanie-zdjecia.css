@@ -132,8 +132,7 @@
 
 /* Domyślne min-width (min-content) fieldsetu i komórek rozpychało stronę
    w bok na telefonie. */
-.profil-edycja__sekcja .fieldset,
-.profil-edycja__sekcja .cell {
+.profil-edycja__sekcja {
   min-width: 0;
 }
 
@@ -147,13 +146,13 @@
 
 /* Błędy: lista nad formularzem, komunikat pod polem i ramka pola. Kolor czytelny
    (WCAG AA) w trybie jasnym; w ciemnym jaśniejszy odcień. */
-.profil-edycja__sekcja {
+.profil-edycja__formularz {
   --profil-blad: var(--tc-blad-tekst, #b3261e);
 }
 
 .profil-edycja__sekcja .errorlist,
 .profil-edycja__bledy,
-.profil-edycja__sekcja .callout.alert strong {
+.profil-edycja__formularz .callout.alert {
   color: var(--profil-blad);
 }
 
@@ -165,4 +164,8 @@
 
 .profil-edycja__sekcja [aria-invalid="true"] {
   border-color: var(--profil-blad);
+}
+
+.profil-edycja__sekcja .tox-tinymce {
+  margin-bottom: 1rem;
 }

@@ -18,11 +18,14 @@ from django.db.models import (
     Value,
 )
 from django.db.models.functions import Substr
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.utils.functional import cached_property
-from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.http import (
+    content_disposition_header,
+    url_has_allowed_host_and_scheme,
+)
 from django.views.decorators.csrf import csrf_exempt
 
 try:
@@ -93,7 +96,12 @@ from bpp.util.ukryte_statusy import (
     widoczni_autorzy,
     wyklucz_ukryte_statusy,
 )
-from bpp.views.cache_publiczny import DOMYSLNY_TTL, _generacja, cache_publiczny
+from bpp.views.cache_publiczny import (
+    DOMYSLNY_TTL,
+    _generacja,
+    cache_publiczny,
+    uniewaznij_cache_publiczny,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -104,14 +112,23 @@ TYPY = [PUBLIKACJE, STRESZCZENIA, INNE]
 
 
 def invalidate_uczelnia_cache_on_article_change(sender, instance, **kwargs):
-    """Invalidate main page cache when a published Article is saved.
+    """Unieważnij stronę główną po zapisie LUB usunięciu artykułu.
 
-    Wired in ``bpp.apps.BppConfig.ready`` against ``siteblog.Article``.
-    siteblog is a generic package and intentionally does not know about
-    BPP's cache, so the receiver lives here.
+    Podpięte w ``bpp.apps.BppConfig.ready`` pod ``post_save`` i
+    ``post_delete`` modelu ``siteblog.Article`` (siteblog to ogólny pakiet,
+    nie zna cache'a BPP, więc receiver mieszka tutaj).
+
+    Bez względu na status: zdjęcie artykułu z publikacji (opublikowany →
+    szkic) też zmienia stronę główną, a w ``post_save`` nie znamy już
+    poprzedniego statusu. Zbędny bump przy zapisie szkicu kosztuje
+    najwyżej jedno przeliczenie strony.
+
+    Kasujemy oba cache'e: kontekst strony głównej (cacheops,
+    ``get_uczelnia_context_data``) i gotowe strony HTML dla anonimów
+    (``cache_publiczny`` — strona główna i ``browse_uczelnia``).
     """
-    if instance.status == sender.STATUS.published:
-        uniewaznij_strone_glowna()
+    uniewaznij_strone_glowna()
+    uniewaznij_cache_publiczny(sender=sender)
 
 
 # ``extra`` = generacja: unieważnianie przez ``uniewaznij_strone_glowna``,
@@ -1858,6 +1875,18 @@ class WyswietlDeklaracjeDostepnosci(TemplateView):
         return {"tekst": tekst, "url": url, "uczelnia": uczelnia}
 
 
+def _plik_bibtex(bibtex_content, praca):
+    """Odpowiedź z plikiem .bib; nazwa jak w menedżerach bibliografii
+    (nazwisko-rok-tytul.bib, patrz ``bpp.util.nazwa_pliku_bibtex``)."""
+    from bpp.util import nazwa_pliku_bibtex
+
+    response = HttpResponse(bibtex_content, content_type="text/x-bibtex; charset=utf-8")
+    response["Content-Disposition"] = content_disposition_header(
+        as_attachment=True, filename=nazwa_pliku_bibtex(praca)
+    )
+    return response
+
+
 def bibtex_view(request, model, pk):
     """
     AJAX endpoint to get BibTeX representation of a publication.
@@ -1868,7 +1897,10 @@ def bibtex_view(request, model, pk):
         pk: Primary key of the publication
 
     Returns:
-        JsonResponse with BibTeX content or error message
+        JsonResponse with BibTeX content or error message.
+        Z ``?pobierz=1`` — plik ``.bib`` do pobrania (Content-Disposition:
+        attachment), np. dla „Pobierz plik BibTeX (.bib)” w menu
+        „Udostępnij” na stronie pracy.
     """
     try:
         # Handle model parameter (can be name or ContentType ID)
@@ -1898,6 +1930,8 @@ def bibtex_view(request, model, pk):
         # Generate BibTeX using the model's to_bibtex method
         if hasattr(praca, "to_bibtex"):
             bibtex_content = praca.to_bibtex()
+            if request.GET.get("pobierz"):
+                return _plik_bibtex(bibtex_content, praca)
             return JsonResponse(
                 {
                     "bibtex": bibtex_content,

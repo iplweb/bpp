@@ -9,7 +9,7 @@ from model_bakery import baker
 from reversion.models import Version
 
 from zglos_publikacje.models import Zgloszenie_Publikacji
-from zglos_publikacje.tests.tests_zglos_publikacje import (
+from zglos_publikacje.tests.test_zglos_publikacje import (
     _zrob_submit_calego_formularza,
 )
 

@@ -740,25 +740,21 @@ class Komparator:
 
     @classmethod
     def porownaj_language(cls, wartosc):
-        if wartosc not in Jezyk.SKROT_CROSSREF.values:
-            return WynikPorownania(
-                StatusPorownania.BLAD,
-                f'w systemie BPP nie zdefiniowano wartosci dla typu jezyka "{wartosc}",'
-                f" prosimy o zgłoszenie tej sytuacji autorowi programu. ",
-            )
-
-        try:
-            c = Jezyk.objects.get(skrot_crossref=wartosc)
-            return WynikPorownania(
-                StatusPorownania.DOKLADNE, "określony jezyk", rekordy=[c]
-            )
-        except Jezyk.DoesNotExist:
-            return WynikPorownania(
-                StatusPorownania.BLAD,
-                f'w systemie BPP nie zdefiniowano wartosci dla typu jezyka "{wartosc}",'
-                f" wejdz w Dane Systemowe -> Języki i wybierz typ charakteru crossref "
-                f"dla któregoś z języków. ",
-            )
+        jezyk = Jezyk.dla_kodu(wartosc)
+        if jezyk is not None:
+            # Ukryty język też jest dopasowaniem: formularz nowego rekordu go
+            # dopuszcza, a skutek zapisu zależy od ustawienia uczelni (FD#513).
+            opis = "określony jezyk"
+            if not jezyk.widoczny:
+                opis = f"język „{jezyk.nazwa}” — ukryty na listach wyboru"
+            return WynikPorownania(StatusPorownania.DOKLADNE, opis, rekordy=[jezyk])
+        return WynikPorownania(
+            StatusPorownania.BLAD,
+            f'w systemie BPP żaden język nie ma kodu "{wartosc}" — wejdź '
+            f"w Dane systemowe → Języki i wpisz ten kod w polu „Kod języka wg "
+            f"BCP 47” (albo „Skrót nazwy języka wg API CrossRef”) właściwego "
+            f"języka. ",
+        )
 
     @classmethod
     def utworz_dane_porownania(cls, json_data):

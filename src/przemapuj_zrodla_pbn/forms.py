@@ -73,6 +73,14 @@ class PrzeMapowanieZrodlaForm(forms.Form):
         elif typ_wyboru == self.TYP_JOURNAL:
             if not journal_docelowy:
                 raise forms.ValidationError("Wybierz źródło docelowe z PBN")
+            # Tylko podpowiedziane czasopisma: aktywne w PBN i jeszcze bez
+            # źródła w BPP. Zatrzymuje też powtórzone „Potwierdź”.
+            dozwolone = {str(krotka[0].pk) for krotka in self.sugerowane_journale}
+            if journal_docelowy not in dozwolone:
+                raise forms.ValidationError(
+                    "Wybranego czasopisma z PBN nie ma wśród podpowiedzi — mogło "
+                    "już zostać dodane do BPP. Wybierz źródło jeszcze raz."
+                )
         else:
             raise forms.ValidationError("Nieprawidłowy typ wyboru")
 

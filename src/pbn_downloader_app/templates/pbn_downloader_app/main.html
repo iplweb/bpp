@@ -514,6 +514,7 @@
             // Retry button handlers
             $(document).on('click', '#retry-btn', function() {
                 var btn = $(this);
+                if (btn.hasClass('disabled')) return false;
                 btn.addClass('disabled').html('<i class="fi-refresh"></i> Ponawiam...');
 
                 $.ajax({
@@ -537,6 +538,7 @@
 
             $(document).on('click', '#people-retry-btn', function() {
                 var btn = $(this);
+                if (btn.hasClass('disabled')) return false;
                 btn.addClass('disabled').html('<i class="fi-refresh"></i> Ponawiam...');
 
                 $.ajax({
@@ -586,6 +588,7 @@
 
             $(document).on('click', '#journals-retry-btn', function() {
                 var btn = $(this);
+                if (btn.hasClass('disabled')) return false;
                 btn.addClass('disabled').html('<i class="fi-refresh"></i> Ponawiam...');
 
                 $.ajax({
@@ -917,6 +920,7 @@
                     return;
                 }
                 var btn = $(this);
+                if (btn.hasClass('disabled')) return false;
                 btn.addClass('disabled').html('<span class="fi-refresh"></span> Anulowanie...');
 
                 $.ajax({
@@ -943,6 +947,7 @@
                     return;
                 }
                 var btn = $(this);
+                if (btn.hasClass('disabled')) return false;
                 btn.addClass('disabled').html('<span class="fi-refresh"></span> Anulowanie...');
 
                 $.ajax({
@@ -969,6 +974,7 @@
                     return;
                 }
                 var btn = $(this);
+                if (btn.hasClass('disabled')) return false;
                 btn.addClass('disabled').html('<span class="fi-refresh"></span> Anulowanie...');
 
                 $.ajax({

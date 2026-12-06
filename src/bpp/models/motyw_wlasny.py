@@ -23,6 +23,10 @@ def _klucz_cache_trybu(uczelnia_id):
     return f"bpp:motyw_wlasny:tryb:{uczelnia_id}"
 
 
+def _klucz_cache_userway(uczelnia_id):
+    return f"bpp:motyw_wlasny:userway:{uczelnia_id}"
+
+
 class MotywWlasny(models.Model):
     uczelnia = models.OneToOneField(
         "bpp.Uczelnia", on_delete=models.CASCADE, related_name="motyw_wlasny"
@@ -73,6 +77,7 @@ class MotywWlasny(models.Model):
         super().save(*args, **kwargs)
         cache.delete(_klucz_cache(self.uczelnia_id))
         cache.delete(_klucz_cache_trybu(self.uczelnia_id))
+        cache.delete(_klucz_cache_userway(self.uczelnia_id))
 
     @classmethod
     def skrot_dla(cls, uczelnia_id):
@@ -105,6 +110,23 @@ class MotywWlasny(models.Model):
             tryb = (konfig or {}).get("tryb_kolorow") or ""
             cache.set(klucz, tryb, 3600)
         return tryb or None
+
+    @classmethod
+    def userway_dla(cls, uczelnia_id):
+        """Czy zastosowany motyw pokazuje przycisk UserWay (domyślnie tak,
+        także bez motywu) — z cache."""
+        klucz = _klucz_cache_userway(uczelnia_id)
+        wlaczony = cache.get(klucz)
+        if wlaczony is None:
+            konfig = (
+                cls.objects.filter(uczelnia_id=uczelnia_id)
+                .exclude(css="")
+                .values_list("konfig", flat=True)
+                .first()
+            )
+            wlaczony = (konfig or {}).get("userway", True) is not False
+            cache.set(klucz, wlaczony, 3600)
+        return wlaczony
 
 
 # Ile ostatnich zastosowanych wersji trzymamy na uczelnię (konfig z obrazkami

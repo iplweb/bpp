@@ -274,7 +274,7 @@ def test_fd640_dyscyplina_ukryta_dla_autora_spoza_uczelni(
 
 # Pełna integracja zgłoszenia z plikami (1 i wiele) jest pokryta
 # webtest-owymi testami `test_pelny_formularz_ograniczony_*`
-# w `tests_zglos_publikacje.py`. Browser tu nie jest potrzebny
+# w `test_zglos_publikacje.py`. Browser tu nie jest potrzebny
 # (a wprowadza flakiness przy autouzupełnianiu jednostki przez
 # autorform_dependant.js).
 

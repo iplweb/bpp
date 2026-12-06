@@ -17,12 +17,14 @@ from import_common.normalization import normalize_doi
 
 from ..historia import (
     komunikat_orcid,
+    komunikat_pbn_uid,
     komunikat_utworzenia,
     komunikat_utworzenia_z_pbn,
     komunikat_zatrudnienia,
     zapisz_utworzenie,
     zapisz_zmiane,
 )
+from ..inny_pbn_uid import imiennicy, inny_pbn_uid, wiersze_bez_zgody
 from ..models import ImportedAuthor, ImportedAuthor_Candidate
 
 
@@ -54,6 +56,8 @@ def _orcid_settable_qs(session):
             ~Q(orcid=""),
             matched_autor__isnull=False,
         )
+        # ORCID osoby X nie może trafić do autora z innym PBN UID.
+        .exclude(pk__in=[w.pk for w in wiersze_bez_zgody(session)])
         .filter(
             Q(matched_autor__orcid__isnull=True) | Q(matched_autor__orcid=""),
         )
@@ -120,7 +124,42 @@ def _auto_match_single_author(session, author_data, order, year):
         pbn_uid=pbn_uid,
         typ_ogolny=typ_ogolny,
         zapisany_jako=f"{family} {given}".strip()[:512],
+        # FD#512: z której pracy w PBN (albo z CrossRef) są identyfikatory.
+        pochodzenie=dict(author_data.get("pochodzenie") or {}),
     )
+    return _dopasuj_wiersz(imported, author_data, year)
+
+
+def _dopasuj_ponownie(imported, year):
+    """Dopasuj od nowa wiersz, którego identyfikatory się zmieniły (FD#512:
+    redaktor zmienił albo usunął odpowiednik pracy w PBN).
+
+    Tylko dla dopasowań automatycznych — ręczny wybór redaktora zostaje.
+    Poprzednie dopasowanie, kandydaci i dyscyplina są zerowane: opierały
+    się na identyfikatorach, których wiersz już nie ma.
+    """
+    imported.candidates.all().delete()
+    imported.match_status = ImportedAuthor.MatchStatus.UNMATCHED
+    imported.matched_autor = None
+    imported.matched_jednostka = None
+    imported.matched_dyscyplina = None
+    imported.dyscyplina_source = ""
+    imported.pbn_uwagi = ""
+    return _dopasuj_wiersz(
+        imported,
+        {
+            "family": imported.family_name,
+            "given": imported.given_name,
+            "orcid": imported.orcid,
+            "pbn_uid": imported.pbn_uid,
+        },
+        year,
+    )
+
+
+def _dopasuj_wiersz(imported, author_data, year):
+    """Znajdź autora BPP dla istniejącego wiersza i zapisz wynik."""
+    pbn_uid = imported.pbn_uid
 
     # Identyfikator osoby w PBN to najmocniejszy klucz (FD#510): jeśli
     # dokładnie jeden autor BPP jest z nią powiązany, to jest to ta osoba —
@@ -140,6 +179,12 @@ def _auto_match_single_author(session, author_data, order, year):
     result = Komparator.porownaj_author(author_data)
     bpp_autor = result.sugerowany or result.rekord_po_stronie_bpp
 
+    odrzucony = None
+    if inny_pbn_uid(imported, bpp_autor):
+        # Inny PBN UID = inna osoba. Zostaje na liście kandydatów, ale
+        # wybrać może go tylko redaktor, z jawną zgodą.
+        odrzucony, bpp_autor = bpp_autor, None
+
     if result.status == StatusPorownania.DOKLADNE and bpp_autor:
         imported.match_status = ImportedAuthor.MatchStatus.AUTO_EXACT
     elif (
@@ -157,20 +202,27 @@ def _auto_match_single_author(session, author_data, order, year):
 
     imported.save()
 
-    if result.kandydaci:
-        ImportedAuthor_Candidate.objects.bulk_create(
-            [
-                ImportedAuthor_Candidate(
-                    imported_author=imported,
-                    autor=k.autor,
-                    pewnosc=k.pewnosc,
-                    powod=k.powod,
-                    publikacji_count=k.publikacji,
-                )
-                for k in result.kandydaci
-            ]
+    kandydaci = [
+        ImportedAuthor_Candidate(
+            imported_author=imported,
+            autor=k.autor,
+            pewnosc=k.pewnosc,
+            powod=k.powod,
+            publikacji_count=k.publikacji,
         )
+        for k in result.kandydaci or []
+    ]
+    if odrzucony is not None and odrzucony.pk not in {k.autor_id for k in kandydaci}:
+        # Dopasowanie po ORCID nie zwraca listy kandydatów.
+        kandydaci.append(_kandydat_po_orcid(imported, odrzucony))
+    ImportedAuthor_Candidate.objects.bulk_create(kandydaci)
     return imported
+
+
+def _kandydat_po_orcid(imported, autor):
+    return ImportedAuthor_Candidate(
+        imported_author=imported, autor=autor, pewnosc=1.0, powod="orcid"
+    )
 
 
 def _auto_match_authors(session, authors_data, year):
@@ -265,10 +317,13 @@ def _prefill_dyscypliny_z_zgloszen(session):
             zpa._uczelnia = session.uczelnia
         zpa_by_autor[zpa.autor_id] = zpa
 
+    from ..dyscypliny import dopisywanie_dozwolone_dla, ma_przypisanie_na_rok
+
+    rok = (session.normalized_data or {}).get("year")
     to_update = session.authors.filter(
         matched_autor__isnull=False,
         matched_dyscyplina__isnull=True,
-    )
+    ).select_related("matched_autor", "matched_jednostka__uczelnia")
 
     for imported in to_update:
         zpa = zpa_by_autor.get(imported.matched_autor_id)
@@ -281,6 +336,15 @@ def _prefill_dyscypliny_z_zgloszen(session):
         # stanie się przypisaniem dopiero przy tworzeniu rekordu
         # (``przypisz_brakujace_dyscypliny``, w imieniu redaktora).
         dyscyplina = zpa.dyscyplina_dla_redakcji()
+        if (
+            dyscyplina is not None
+            and not dopisywanie_dozwolone_dla(session, imported)
+            and not ma_przypisanie_na_rok(imported.matched_autor, rok)
+        ):
+            # Uczelnia z wyłączonym dopisywaniem dyscyplin: propozycji
+            # autorowi bez przypisania na rok pracy nie przenosimy —
+            # zablokowałaby utworzenie pracy.
+            dyscyplina = None
         if dyscyplina is not None:
             imported.matched_dyscyplina = dyscyplina
             imported.dyscyplina_source = ImportedAuthor.DyscyplinaSource.ZGLOSZENIE
@@ -316,6 +380,55 @@ def _ustaw_orcid_autora(imported, user):
     autor.orcid = imported.orcid
     autor.save(update_fields=["orcid"])
     zapisz_zmiane(user, autor, komunikat_orcid(imported.session, imported.orcid))
+
+
+def dociagnij_osoby_pbn(session, wiersze):
+    """Pobierz z PBN osoby z ``wiersze``, których nie ma w lokalnej kopii.
+
+    Wołać PRZED transakcją (sieć): bez lokalnego wpisu osoby autor nie może
+    dostać odpowiednika w PBN. Krótki timeout bez ponowień; błąd PBN nie
+    przerywa pracy — brak widać w kroku „Autorzy”."""
+    from ..providers.pbn import pobierz_brakujace_osoby
+    from ..zrodla import jedna_szybka_proba
+
+    identyfikatory = [w.pbn_uid for w in wiersze if w.pbn_uid]
+    if identyfikatory:
+        pobierz_brakujace_osoby(
+            session.uczelnia, identyfikatory, przygotuj_klienta=jedna_szybka_proba
+        )
+
+
+def _ustaw_pbn_uid_autora(imported, user) -> str:
+    """Ustaw autorowi BPP odpowiednik w PBN z wiersza — z wpisem w historii.
+
+    Zwraca komunikat błędu albo pusty tekst. Osoba musi już być w lokalnej
+    kopii danych PBN (``dociagnij_osoby_pbn``)."""
+    from pbn_client.const import DELETED
+
+    from pbn_api.models import Scientist
+
+    uid = imported.pbn_uid
+    if not Scientist.objects.filter(pk=uid).exclude(status=DELETED).exists():
+        return f"Nie udało się pobrać z PBN osoby o identyfikatorze {uid}."
+    with transaction.atomic():
+        # Blokada osoby: dwa równoczesne ustawienia nie dadzą jej dwóm autorom.
+        Scientist.objects.select_for_update(no_key=True).get(pk=uid)
+        autor = Autor.objects.select_for_update(of=("self",)).get(
+            pk=imported.matched_autor_id
+        )
+        if autor.pbn_uid_id:
+            return f"Autor {autor} ma już odpowiednik w PBN ({autor.pbn_uid_id})."
+        inny = Autor.objects.filter(pbn_uid_id=uid).first()
+        if inny is not None:
+            return f"Osoba PBN {uid} jest już przypisana do autora {inny}."
+        zapewnij_wersje_poczatkowa(autor)
+        autor.pbn_uid_id = uid
+        autor.save(update_fields=["pbn_uid"])
+        zapisz_zmiane(user, autor, komunikat_pbn_uid(imported.session, uid))
+        imported.matched_autor = autor
+        imported.pbn_uwagi = ""
+        imported.save(update_fields=["pbn_uwagi"])
+    return ""
 
 
 def _osoby_instytucji(session):
@@ -393,6 +506,28 @@ def _dopasuj_istniejacego(imported, existing, obca, user):
     return existing
 
 
+def _odmow_orcid_innej_osoby(imported, existing):
+    """Ten sam ORCID, inny PBN UID: nie łączymy (to decyzja redaktora),
+    a nowego autora nie utworzymy, bo ORCID w BPP jest unikalny."""
+    if not imported.candidates.filter(autor=existing).exists():
+        _kandydat_po_orcid(imported, existing).save()
+    imported.pbn_uwagi = (
+        f"Autor {existing} w BPP ma ten sam ORCID, ale inny PBN UID "
+        f"({existing.pbn_uid_id})."
+    )[:512]
+    imported.save()
+
+
+def _osoba_o_innym_uid(imported, wynik) -> bool:
+    """Osoby z danych pracy nie ma lokalnie, a ORCID albo nazwisko wskazały
+    kogoś o innym PBN UID — to inna osoba."""
+    return bool(
+        imported.pbn_uid
+        and wynik.scientist_id
+        and wynik.scientist_id != imported.pbn_uid
+    )
+
+
 @transaction.atomic
 def _create_single_author(imported, obca, user=None, osoby_instytucji=None):
     """Utwórz (lub dopasuj po ORCID / osobie PBN) rekord ``Autor`` dla
@@ -425,10 +560,11 @@ def _create_single_author(imported, obca, user=None, osoby_instytucji=None):
 
     orcid = imported.orcid.strip() or None
 
-    if orcid:
-        existing = Autor.objects.filter(orcid=orcid).first()
-        if existing:
-            return _dopasuj_istniejacego(imported, existing, obca, user)
+    existing = Autor.objects.filter(orcid=orcid).first() if orcid else None
+    if existing:
+        if inny_pbn_uid(imported, existing):
+            return _odmow_orcid_innej_osoby(imported, existing)
+        return _dopasuj_istniejacego(imported, existing, obca, user)
 
     if osoby_instytucji is None:
         osoby_instytucji = _osoby_instytucji(imported.session)
@@ -436,7 +572,11 @@ def _create_single_author(imported, obca, user=None, osoby_instytucji=None):
 
     pbn_uid = None
     imported.pbn_uwagi = ""
-    if wynik.status == JEDNOZNACZNE:
+    if _osoba_o_innym_uid(imported, wynik):
+        imported.pbn_uwagi = (
+            f"Nie udało się pobrać z PBN osoby o identyfikatorze {imported.pbn_uid}."
+        )
+    elif wynik.status == JEDNOZNACZNE:
         powiazani = list(Autor.objects.filter(pbn_uid_id=wynik.scientist_id)[:2])
         if not powiazani:
             pbn_uid = wynik.scientist_id
@@ -454,6 +594,10 @@ def _create_single_author(imported, obca, user=None, osoby_instytucji=None):
             )[:512]
     elif wynik.status == NIEJEDNOZNACZNE:
         imported.pbn_uwagi = wynik.opis[:512]
+    elif imported.pbn_uid:
+        imported.pbn_uwagi = (
+            f"Nie udało się pobrać z PBN osoby o identyfikatorze {imported.pbn_uid}."
+        )
     else:
         imported.pbn_uwagi = "Nie znaleziono tej osoby w danych pobranych z PBN."
 
@@ -492,7 +636,12 @@ def _create_unmatched_authors(session, obca, user=None):
     # rozpoznać i utworzyłby dwa identyczne rekordy ``Autor``; drugi wiersz
     # dostaje więc rekord utworzony dla pierwszego.
     utworzeni = {}
-    for imported in unmatched.order_by("order"):
+    wiersze = list(unmatched.values_list("pk", flat=True))
+    for imported in unmatched.order_by("order").prefetch_related("candidates__autor"):
+        if imiennicy(imported):
+            # W BPP jest imiennik z innym PBN UID — zbiorczo powstałby
+            # duplikat. Redaktor rozstrzyga przyciskiem „Edytuj”.
+            continue
         klucz = (
             imported.orcid.strip()
             or imported.pbn_uid
@@ -504,7 +653,15 @@ def _create_unmatched_authors(session, obca, user=None):
                 imported, obca, user, osoby_instytucji
             )
             continue
+        if inny_pbn_uid(imported, autor):
+            continue
         imported.matched_autor = autor
         imported.matched_jednostka = obca
         imported.match_status = ImportedAuthor.MatchStatus.MANUAL
         imported.save()
+
+    # FD#512: nowo utworzeni autorzy z odpowiednikiem w PBN mogą mieć
+    # oświadczenie w profilu instytucji — podpowiedz im dyscyplinę.
+    from ..zrodla import zastosuj_dyscypliny_z_profilu
+
+    zastosuj_dyscypliny_z_profilu(session, tylko=wiersze)

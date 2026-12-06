@@ -23,7 +23,9 @@ się dokładnie tak jak dziś — bez cache-bustingu, ale działają; i tak ~nig
 się nie zmieniają między wydaniami.
 """
 
+from django.conf import settings
 from django.contrib.staticfiles.storage import ManifestStaticFilesStorage
+from django.core.files.storage import FileSystemStorage
 
 
 class TolerantManifestStaticFilesStorage(ManifestStaticFilesStorage):
@@ -68,3 +70,18 @@ class TolerantManifestStaticFilesStorage(ManifestStaticFilesStorage):
         if not self.hashed_files:
             return name
         return super().stored_name(name)
+
+
+class SitemapStorage(FileSystemStorage):
+    """Zapis map strony (django-static-sitemaps) wprost do STATIC_ROOT.
+
+    Stamtąd podaje je nginx (``/static/sitemap-*.xml.gz``) i widok
+    ``/sitemap.xml``. Ponowny zapis nadpisuje plik zamiast tworzyć
+    ``sitemap_abc1234.xml``.
+
+    ``location`` przekazuje biblioteka (STATICSITEMAPS_ROOT_DIR) i jest celowo
+    pomijane: u nas to pusty napis, czyli dla Django katalog bieżący.
+    """
+
+    def __init__(self, location=None):
+        super().__init__(location=settings.STATIC_ROOT, allow_overwrite=True)

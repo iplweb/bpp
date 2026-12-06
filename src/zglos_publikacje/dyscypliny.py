@@ -70,12 +70,21 @@ def podpowiedz_dla_redakcji(zpa, rok):
             rok=rok,
         ).exists()
     ):
+        from bpp.util.typowe_dyscypliny import (
+            MIEJSCE_IMPORTER,
+            dopisywanie_dyscyplin_dozwolone,
+        )
+
+        rada = "Przypisz dyscyplinę autorowi (edycja autora) i uzupełnij ją w rekordzie"
+        if dopisywanie_dyscyplin_dozwolone(MIEJSCE_IMPORTER, zpa.uczelnia_zgloszenia()):
+            rada += (
+                " albo zatwierdź zgłoszenie importerem publikacji, który "
+                "założy przypisanie"
+            )
         uwagi.append(
             f"Zgłoszenie proponuje dla autora {zpa.autor} dyscyplinę "
             f"„{dyscyplina}”, ale autor nie ma do niej przypisania na rok {rok} "
-            "— pominięto ją. Przypisz dyscyplinę autorowi (edycja autora) i "
-            "uzupełnij ją w rekordzie albo zatwierdź zgłoszenie importerem "
-            "publikacji, który założy przypisanie."
+            f"— pominięto ją. {rada}."
         )
         dyscyplina = None
 

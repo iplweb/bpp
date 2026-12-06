@@ -16,6 +16,13 @@
  * ignorowane. Ścieżka myszy (pokazanie od razu, chowanie z opóźnieniem)
  * działa jak dotąd.
  *
+ * Telefon (do 639 px, top_bar.scss): menu jest akordeonem — podmenu
+ * rozwija się pod swoją pozycją, a nie nad treścią strony. Pozycje
+ * przełącza wtedy dopiero kliknięcie (stuknięcie bez przesunięcia palca),
+ * nie `touchstart`: menu przewija się w środku, a przewijanie zaczęte na
+ * pozycji nie może jej rozwijać ani zwijać. Ścieżka myszy jest tam
+ * wyłączona — najechanie nie rozwija akordeonu.
+ *
  * Pilnuje tego test src/integration_tests/test_top_bar_menu_dotyk.py.
  */
 (function () {
@@ -41,6 +48,13 @@
 
   var ostatniDotyk = 0;
   var zegary = new WeakMap();
+
+  // Ta sama granica co w top_bar.scss (akordeon na telefonie).
+  var AKORDEON = window.matchMedia("screen and (max-width: 639px)");
+
+  function trybAkordeonu() {
+    return AKORDEON.matches;
+  }
 
   function dotykPrzedChwila() {
     return Date.now() - ostatniDotyk < OKNO_DOTYKU_MS;
@@ -165,6 +179,39 @@
     );
   }
 
+  /**
+   * Akordeon: rozwinięte podmenu ma być widać — menu przewija się
+   * w środku, więc przesuwamy je tak, żeby podmenu zmieściło się pod
+   * dolną krawędzią, ale pozycja nie uciekła za górną.
+   */
+  function pokazWPanelu(li) {
+    var panel = li.closest(".top-bar");
+    if (!panel) {
+      return;
+    }
+    var p = panel.getBoundingClientRect();
+    var r = li.getBoundingClientRect();
+    if (r.bottom > p.bottom) {
+      panel.scrollTop += Math.min(r.bottom - p.bottom, r.top - p.top);
+    }
+  }
+
+  /**
+   * Akordeon: wysokość paska z ikoną menu. Pasek jest przyklejony do góry,
+   * więc menu pod nim może mieć najwyżej resztę ekranu (top_bar.scss,
+   * --bpp-menu-gora).
+   */
+  function ustawGoreMenu() {
+    var pasek = document.querySelector("nav.sticky-header .title-bar");
+    var wysokosc = pasek ? pasek.getBoundingClientRect().height : 0;
+    if (wysokosc) {
+      document.documentElement.style.setProperty(
+        "--bpp-menu-gora",
+        Math.round(wysokosc) + "px",
+      );
+    }
+  }
+
   function init() {
     var pozycje = Array.prototype.filter.call(
       document.querySelectorAll(".top-bar .dropdown.menu > li"),
@@ -218,11 +265,16 @@
       zamknijWielokolumnowe(li);
       if (otworz) {
         zamknijZwykle();
-        var sub = podmenu(li);
-        ustawStrone(li, sub);
-        ograniczWysokosc(li, sub);
+        if (!trybAkordeonu()) {
+          var sub = podmenu(li);
+          ustawStrone(li, sub);
+          ograniczWysokosc(li, sub);
+        }
       }
       ustawOtwarte(li, otworz);
+      if (otworz && trybAkordeonu()) {
+        pokazWPanelu(li);
+      }
     }
 
     // --- Dotyk -----------------------------------------------------------
@@ -240,10 +292,21 @@
       });
       // Stuknięcie poza otwartym blokiem wielokolumnowym zamyka go. Zwykłe
       // podmenu zamyka w tej sytuacji samo Foundation.
-      var wSrodku = e.target.closest
-        ? e.target.closest(".top-bar .dropdown.menu > li.has-submenu.is-active")
-        : null;
-      zamknijWielokolumnowe(wSrodku);
+      if (!e.target.closest) {
+        return;
+      }
+      if (trybAkordeonu()) {
+        // Akordeon: dotknięcie w obrębie menu (np. żeby je przewinąć)
+        // nie zwija rozwiniętej pozycji — robi to dopiero stuknięcie
+        // innej pozycji albo poza menu.
+        if (!e.target.closest(".top-bar")) {
+          zamknijWielokolumnowe(null);
+        }
+        return;
+      }
+      zamknijWielokolumnowe(
+        e.target.closest(".top-bar .dropdown.menu > li.has-submenu.is-active"),
+      );
     }
 
     document.addEventListener("touchstart", poDotyku, {
@@ -280,6 +343,10 @@
       link.addEventListener(
         "touchstart",
         function (e) {
+          if (trybAkordeonu()) {
+            // Akordeon: przełącza kliknięcie (niżej).
+            return;
+          }
           e.preventDefault();
           przelaczWielokolumnowe(li);
         },
@@ -291,8 +358,9 @@
         // i po kliknięciu zamyka wszystkie menu — także to, które właśnie
         // otwieramy.
         e.stopPropagation();
-        // Klawiatura (Enter na pozycji): detail === 0.
-        if (e.detail === 0) {
+        // Klawiatura (Enter na pozycji): detail === 0. Akordeon: każde
+        // kliknięcie, także stuknięcie palcem.
+        if (e.detail === 0 || trybAkordeonu()) {
           przelaczWielokolumnowe(li);
         }
       });
@@ -318,6 +386,131 @@
       }
     });
 
+    // Akordeon: zwykłe podmenu (Foundation) przełącza kliknięcie, nie
+    // `touchstart` — Foundation reaguje na oba, więc `touchstart` na
+    // pozycjach z podmenu zatrzymujemy, zanim do niego dotrze. Inaczej
+    // przewijanie menu zaczęte na pozycji rozwijałoby ją (i blokowało
+    // przewijanie przez preventDefault Foundation).
+    var menuGlowne = document.querySelector(".top-bar .dropdown.menu");
+    menuGlowne.addEventListener(
+      "touchstart",
+      function (e) {
+        if (
+          trybAkordeonu() &&
+          e.target.closest &&
+          e.target.closest(".dropdown.menu > li > a")
+        ) {
+          e.stopPropagation();
+        }
+      },
+      { capture: true, passive: true },
+    );
+
+    // --- Akordeon: wybór pozycji prowadzącej do strony ------------------
+    // Na telefonie po stuknięciu linku menu zostaje otwarte, a wybrana
+    // pozycja podświetla się z paskiem postępu (top_bar.scss,
+    // `.bpp-wybrane`) aż do opuszczenia strony — widać, co się wybrało
+    // i że coś się dzieje. Nawigacja rusza od razu, bez opóźniania.
+    // Foundation domyślnie zamyka podmenu po kliknięciu pozycji-liścia
+    // (closeOnClickInside) — dla takich kliknięć zatrzymujemy zdarzenie,
+    // zanim do niego dotrze. Na komputerze (medium+) nic się nie zmienia.
+    var calyPasek = document.getElementById("example-menu");
+
+    function linkDoStrony(a, e) {
+      if (
+        !a ||
+        e.defaultPrevented ||
+        e.button !== 0 ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.shiftKey ||
+        e.altKey
+      ) {
+        return false;
+      }
+      var href = a.getAttribute("href");
+      return !(
+        !href ||
+        href.charAt(0) === "#" ||
+        /^javascript:/i.test(href) ||
+        a.hasAttribute("target") ||
+        a.hasAttribute("download") ||
+        a.hasAttribute("data-action") ||
+        a.hasAttribute("aria-haspopup") ||
+        a.hasAttribute("data-toggle")
+      );
+    }
+
+    function zdejmijWybor() {
+      calyPasek.querySelectorAll(".bpp-wybrane").forEach(function (li) {
+        li.classList.remove("bpp-wybrane");
+        var a = li.querySelector(":scope > a");
+        if (a) {
+          a.removeAttribute("aria-busy");
+        }
+      });
+    }
+
+    if (calyPasek) {
+      calyPasek.addEventListener(
+        "click",
+        function (e) {
+          if (!trybAkordeonu() || !e.target.closest) {
+            return;
+          }
+          var a = e.target.closest(".dropdown.menu a");
+          if (!linkDoStrony(a, e)) {
+            return;
+          }
+          e.stopPropagation();
+          zdejmijWybor();
+          a.closest("li").classList.add("bpp-wybrane");
+          a.setAttribute("aria-busy", "true");
+        },
+        true,
+      );
+
+      // Powrót przyciskiem „Wstecz” z pamięci podręcznej przeglądarki
+      // (bfcache): strona wraca w stanie sprzed przejścia — zdejmij wybór
+      // i zamknij menu, bez animacji (top-bar-menu-animacja.js).
+      window.addEventListener("pageshow", function (e) {
+        if (!e.persisted) {
+          return;
+        }
+        var html = document.documentElement;
+        html.classList.add("bpp-menu-bez-animacji");
+        zdejmijWybor();
+        zamknijWielokolumnowe(null);
+        zamknijZwykle();
+        if (trybAkordeonu()) {
+          calyPasek.style.display = "none";
+          document
+            .querySelectorAll("[data-responsive-toggle] .bpp-ikona-menu")
+            .forEach(function (b) {
+              b.setAttribute("aria-expanded", "false");
+            });
+        }
+        setTimeout(function () {
+          html.classList.remove("bpp-menu-bez-animacji");
+        }, 0);
+      });
+    }
+
+    // Akordeon: najechanie myszą (wąskie okno na komputerze) nie rozwija
+    // pozycji. Foundation nasłuchuje najechania przez mouseover/mouseout
+    // (tak jQuery realizuje mouseenter/mouseleave).
+    ["mouseover", "mouseout"].forEach(function (typ) {
+      menuGlowne.addEventListener(
+        typ,
+        function (e) {
+          if (trybAkordeonu()) {
+            e.stopPropagation();
+          }
+        },
+        true,
+      );
+    });
+
     if (window.jQuery) {
       // Foundation otworzyło zwykłe podmenu (mysz, dotyk albo klawiatura).
       window
@@ -325,11 +518,27 @@
         .on("show.zf.dropdownMenu", function (e, $sub) {
           zamknijWielokolumnowe(null);
           var sub = $sub && $sub[0];
-          if (sub && dotykPrzedChwila()) {
+          if (!sub) {
+            return;
+          }
+          if (trybAkordeonu()) {
+            pokazWPanelu(sub.parentElement);
+          } else if (dotykPrzedChwila()) {
             ograniczWysokosc(sub.parentElement, sub);
           }
         });
+
+      // Menu na telefonie otwarte ikoną — dopasuj jego wysokość do ekranu.
+      window
+        .jQuery(document)
+        .on(
+          "toggled.zf.responsiveToggle",
+          "[data-responsive-toggle]",
+          ustawGoreMenu,
+        );
     }
+    ustawGoreMenu();
+    window.addEventListener("resize", ustawGoreMenu);
 
     // --- Mysz ------------------------------------------------------------
     // Widocznością steruje tu skrypt (style w atrybucie), nie samo :hover:
@@ -340,7 +549,7 @@
       var sub = podmenu(li);
 
       li.addEventListener("mouseenter", function () {
-        if (dotykPrzedChwila()) {
+        if (dotykPrzedChwila() || trybAkordeonu()) {
           return;
         }
         if (li.classList.contains("has-submenu")) {
@@ -359,7 +568,7 @@
       });
 
       li.addEventListener("mouseleave", function (e) {
-        if (dotykPrzedChwila()) {
+        if (dotykPrzedChwila() || trybAkordeonu()) {
           return;
         }
         var naInnaPozycje =

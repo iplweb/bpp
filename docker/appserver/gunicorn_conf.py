@@ -24,10 +24,14 @@ Dev (ENABLE_AUTORELOAD_ON_CODE_CHANGE=1) NIE używa tego configu — tam entrypo
 zostaje na ``uvicorn --reload``. Ten config dotyczy tylko gałęzi produkcyjnej.
 """
 
+import asyncio
 import logging
+import multiprocessing
 import os
 import sys
 
+from gunicorn.arbiter import Arbiter
+from uvicorn.server import Server
 from uvicorn_worker import UvicornWorker
 
 # Liczba workerów. Domyślnie 1 — zachowuje dotychczasowe single-process
@@ -71,6 +75,66 @@ def _limit_concurrency(surowa):
     return int(surowa) or None
 
 
+# Wspólne dla workerów (tworzone w masterze, dziedziczone przez fork): przy kilku
+# workerach „wyłącza się” zgłasza tylko pierwszy, który dostał sygnał.
+# Kontekst „fork”: domyślny „forkserver” (Python 3.14) uruchamia przy blokadzie
+# dodatkowy proces resource_tracker.
+_wylaczenie_zgloszone = multiprocessing.get_context("fork").Value("b", 0)
+
+
+def _pierwszy_zglaszajacy_wylaczenie():
+    with _wylaczenie_zgloszone.get_lock():
+        pierwszy = not _wylaczenie_zgloszone.value
+        _wylaczenie_zgloszone.value = 1
+        return pierwszy
+
+
+def _zglos(nazwa):
+    # Import dopiero w workerze: master nie ładuje Django.
+    try:
+        from bpp import zdarzenia_serwera
+
+        zdarzenia_serwera.zglos(getattr(zdarzenia_serwera, nazwa))
+    except Exception:
+        # Komunikat informacyjny nie może położyć ani zatrzymać serwera.
+        logging.getLogger("gunicorn.error").exception("Nie zgłoszono %s", nazwa)
+
+
+class BppServer(Server):
+    """Uvicorn zgłaszający do monitoringu otwarcie portu i zatrzymanie (INFO)."""
+
+    def __init__(self, config, *, pierwszy_worker):
+        super().__init__(config)
+        self._pierwszy_worker = pierwszy_worker
+        self._sygnal = None
+        self._zgloszenie_startu = None
+
+    def handle_exit(self, sig, frame):
+        # Tylko zapamiętanie: w handlerze sygnału nie wolno robić sieci ani
+        # brać blokad. Recykling po max_requests nie idzie przez sygnał.
+        self._sygnal = sig
+        super().handle_exit(sig, frame)
+
+    async def startup(self, sockets=None):
+        await super().startup(sockets=sockets)
+        # age == 1 to pierwszy worker od startu mastera; recyklowane mają więcej.
+        if self.started and self._pierwszy_worker:
+            # Referencja w atrybucie: pętla trzyma zadania tylko słabo.
+            self._zgloszenie_startu = asyncio.create_task(
+                asyncio.to_thread(_zglos, "PRZYJMUJE_POLACZENIA")
+            )
+
+    async def shutdown(self, sockets=None):
+        zgloszenie = None
+        if self._sygnal is not None and _pierwszy_zglaszajacy_wylaczenie():
+            # Równolegle z zamykaniem: Docker po 10 s zabija kontener, a
+            # zamykanie połączeń (WebSockety) może trwać dłużej.
+            zgloszenie = asyncio.create_task(asyncio.to_thread(_zglos, "WYLACZA_SIE"))
+        await super().shutdown(sockets=sockets)
+        if zgloszenie is not None:
+            await zgloszenie
+
+
 class BppUvicornWorker(UvicornWorker):
     # uvicorn_worker nie przekłada żadnego ustawienia gunicorna na
     # limit_concurrency; jedyną drogą jest CONFIG_KWARGS, doklejany do
@@ -82,6 +146,16 @@ class BppUvicornWorker(UvicornWorker):
             os.environ.get("GUNICORN_LIMIT_CONCURRENCY")
         ),
     }
+
+    async def _serve(self):
+        # Kopia UvicornWorker._serve z podmienioną klasą serwera — pakiet nie
+        # daje innego punktu zaczepienia.
+        self.config.app = self.wsgi
+        server = BppServer(config=self.config, pierwszy_worker=self.age == 1)
+        self._install_sigquit_handler()
+        await server.serve(sockets=self.sockets)
+        if not server.started:
+            sys.exit(Arbiter.WORKER_BOOT_ERROR)
 
 
 # Pakiet ``uvicorn-worker`` (osobny od uvicorn): oficjalna kontynuacja dawnego

@@ -8,7 +8,7 @@
 {% with form_id="wykres-szukaj-"|add:nazwa|slugify %}
 <div class="author-info-section autor-page__sekcja autor-page__wykres">
     <h3><i class="fi-graph-bar autor-page__icon--mr-sm"></i>{{ nazwa }}</h3>
-    <form method="post"
+    <form method="post" data-bez-blokady
           id="{{ form_id }}"
           action="{% url "bpp:browse_build_search" %}"
           class="autor-page__wykres-form">

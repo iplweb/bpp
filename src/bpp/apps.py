@@ -8,7 +8,7 @@ class BppConfig(AppConfig):
     def ready(self):
         from django.apps import apps
         from django.contrib.auth.signals import user_logged_in, user_logged_out
-        from django.db.models.signals import post_migrate, post_save
+        from django.db.models.signals import post_delete, post_migrate, post_save
 
         from . import checks  # noqa: F401
         from .auth.microsoft_conf import ostrzez_superusera_o_tenancie_microsoft
@@ -50,6 +50,11 @@ class BppConfig(AppConfig):
                 invalidate_uczelnia_cache_on_article_change,
                 sender=apps.get_model("siteblog", "Article"),
                 dispatch_uid="bpp.invalidate_uczelnia_cache_on_article_change",
+            )
+            post_delete.connect(
+                invalidate_uczelnia_cache_on_article_change,
+                sender=apps.get_model("siteblog", "Article"),
+                dispatch_uid="bpp.invalidate_uczelnia_cache_on_article_delete",
             )
 
         self._podepnij_inwalidacje_cache_publicznego()
@@ -199,6 +204,17 @@ class BppConfig(AppConfig):
         # najpierw napraw integrator („zapisuj tylko gdy się zmieniło").
     )
 
+    #: Modele spoza aplikacji ``bpp`` (etykieta aplikacji, nazwa modelu),
+    #: których zapis zmienia treść KAŻDEJ strony objętej cache'em:
+    #: baner odliczania do przerwy technicznej jest w ``base.html``, a
+    #: szablony z ``dbtemplates`` (np. stopka) edytuje się w adminie.
+    #: ``siteblog.Article`` ma własny receiver
+    #: (``invalidate_uczelnia_cache_on_article_change``).
+    MODELE_SPOZA_BPP_INWALIDUJACE_CACHE_PUBLICZNY = (
+        ("django_countdown", "SiteCountdown"),
+        ("dbtemplates", "Template"),
+    )
+
     def _podepnij_inwalidacje_cache_publicznego(self):
         """Zapis w adminie ma NATYCHMIAST odświeżyć publiczne strony.
 
@@ -212,13 +228,23 @@ class BppConfig(AppConfig):
 
         from bpp.views.cache_publiczny import uniewaznij_cache_publiczny
 
-        for nazwa in self.MODELE_INWALIDUJACE_CACHE_PUBLICZNY:
-            model = apps.get_model("bpp", nazwa)
+        modele = [("bpp", nazwa) for nazwa in self.MODELE_INWALIDUJACE_CACHE_PUBLICZNY]
+        modele += [
+            (aplikacja, nazwa)
+            for aplikacja, nazwa in self.MODELE_SPOZA_BPP_INWALIDUJACE_CACHE_PUBLICZNY
+            # Okrojone INSTALLED_APPS (np. auth_server) mogą ich nie mieć.
+            if apps.is_installed(aplikacja)
+        ]
+
+        for aplikacja, nazwa in modele:
+            model = apps.get_model(aplikacja, nazwa)
             for etykieta, sygnal in (("save", post_save), ("delete", post_delete)):
                 sygnal.connect(
                     uniewaznij_cache_publiczny,
                     sender=model,
-                    dispatch_uid=f"bpp.cache_publiczny.{nazwa}.{etykieta}",
+                    dispatch_uid=(
+                        f"bpp.cache_publiczny.{aplikacja}.{nazwa}.{etykieta}"
+                    ),
                 )
 
     def _register_bpp_user_admin(self):

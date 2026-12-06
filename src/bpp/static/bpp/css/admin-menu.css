@@ -385,26 +385,34 @@
 
 
 /* Navigation layout containers */
+/* Pozycje menu i wyszukiwarka są elementami JEDNEGO wiersza flex (kontener
+   menu i lista menu mają display: contents). Wyszukiwarka zajmuje całe
+   miejsce za ostatnią ikoną, aż do prawej krawędzi — także za drugim
+   wierszem ikon na wąskim ekranie — a do nowego wiersza przechodzi dopiero,
+   gdy zostaje jej mniej niż 200 px. Wcześniej poniżej 1200 px zawsze
+   dostawała osobny wiersz, choć obok ikon było sporo wolnego miejsca. */
 #nav-global-container {
     display: flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
+    gap: 0;
     flex: 1;
+    /* Bez tego kontener nie zwęża się poniżej szerokości select2. */
+    min-width: 0;
 }
 
-#menu-container {
-    display: inline-flex;
-    align-items: center;
+#grp-navigation #nav-global-container > #menu-container,
+#grp-navigation #nav-global-container ul#navigation-menu {
+    display: contents !important;
 }
 
 #search-container {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    flex: 1;
-    padding-top: 0px;
-    margin-top: 0px;
-    /* Allow search container to grow and fill available space */
+    flex: 1 1 200px;
+    min-width: min(200px, 100%);
+    padding: 0 0 0 7px;
+    margin: 0;
 }
 
 /* Ensure crispy form wrapper takes full width */
@@ -417,8 +425,9 @@
 #search-container .select2-container {
     margin-left: 3px;
     margin-right: 10px !important;
-    /* Allow select2 to expand to fill container and grow to right */
-    min-width: 200px;
+    /* Allow select2 to expand to fill container and grow to right;
+       minimalną szerokość pilnuje #search-container. */
+    min-width: 0;
     max-width: 100%;
     width: 100% !important;
 }
@@ -570,42 +579,12 @@ header#grp-header #grp-navigation ul#grp-user-tools {
 /* Responsive search wrapping for narrow screens */
 /* -------------------------------------------------------------------------------- */
 
-/* At 1200px: Allow search to wrap to next line */
-@media (max-width: 1200px) {
-    /* Pusty pas między paskiem menu a zawiniętą wyszukiwarką robił row-gap
-       flexa (gap: 12px + margin-top: 2px), a nie margines wyszukiwarki -
-       dlatego wyzerowanie jej margin-top nic nie dawało. Wiersze idą bez
-       przerwy; wyszukiwarka ma tylko mały odstęp od dołu. */
-    #nav-global-container {
-        flex-wrap: wrap;
-        gap: 0 12px;
-    }
-
-    #search-container {
-        flex-basis: 100%;
-        margin-left: 0;
-        margin-top: 0;
-        padding-bottom: 3px;
-        justify-content: flex-start;
-    }
-
-    /*#div_id_global_nav_value {*/
-    /*    width: 100%;*/
-    /*}*/
-
-    #div_id_global_nav_value .select2-container {
-        margin-left: 0px;
-    }
-}
+/* Przejście wyszukiwarki do nowego wiersza: patrz #nav-global-container. */
 
 /* At 900px and below: Adjust grp-navigation to allow more wrapping */
 @media (max-width: 900px) {
     #grp-navigation {
         min-width: 100% !important;
-    }
-
-    #search-container {
-        padding-left: 0px;
     }
 }
 
@@ -613,19 +592,26 @@ header#grp-header #grp-navigation ul#grp-user-tools {
 /* Adjust content padding when menu wraps to two lines */
 /* -------------------------------------------------------------------------------- */
 
-/* When search wraps to new line (< 1200px), increase padding to accommodate two-line menu */
-/* Nagłówek ma tu ok. 93 px (menu 34 + wyszukiwarka 28+3 + okruszki 27). */
+/* Odstęp treści od nagłówka liczy admin-wysokosc-naglowka.js z faktycznej
+   wysokości nagłówka (--bpp-odstep-tresci = wysokość + 18 px, jak w
+   Grappelli: 62 + 18 = 80). Wysokość zależy od tego, czy ikony i
+   wyszukiwarka zmieściły się w jednym wierszu — progi szerokości tego nie
+   oddają (przy 402 px tytuł strony wchodził pod okruszki). Wartości niżej
+   to tylko zapas na wypadek, gdyby skrypt się nie wykonał. */
+/* Okna podręczne (body.grp-popup) nie mają nagłówka — zostaje 20 px Grappelli. */
+body:not(.grp-popup) #grp-content {
+    padding-top: var(--bpp-odstep-tresci, 80px) !important;
+}
+
 @media (max-width: 1200px) {
-    #grp-content {
-        padding-top: 108px !important;
+    body:not(.grp-popup) #grp-content {
+        padding-top: var(--bpp-odstep-tresci, 108px) !important;
     }
 }
 
-/* Poniżej 1050 px menu ma same (większe) ikony - pasek ma 46 px,
-   nagłówek ok. 105 px. */
 @media (max-width: 1050px) {
-    #grp-content {
-        padding-top: 120px !important;
+    body:not(.grp-popup) #grp-content {
+        padding-top: var(--bpp-odstep-tresci, 120px) !important;
     }
 }
 

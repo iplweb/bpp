@@ -159,6 +159,28 @@ def safe_tytul(value):
     return mark_safe(safe_tytul_html(value))
 
 
+@register.filter(name="tekst_bez_html")
+def tekst_bez_html(value):
+    """Czysty tekst tytułu: bez znaczników HTML i bez encji.
+
+    Dla atrybutów i danych dla skryptów (np. tytuł do udostępnienia) — samo
+    ``|striptags`` zostawia encje (``&amp;``), które autoescape uciekałby
+    drugi raz. Wynik NIE jest oznaczony jako bezpieczny: autoescape go ucieka.
+    """
+    from bpp.util import tekst_bez_html as _tekst_bez_html
+
+    return _tekst_bez_html(value)
+
+
+@register.filter(name="nazwa_pliku_bibtex")
+def nazwa_pliku_bibtex(praca):
+    """Krótka nazwa pliku .bib (atrybut ``download`` w menu „Udostępnij”);
+    ta sama, co w Content-Disposition widoku ``bibtex_view``."""
+    from bpp.util import nazwa_pliku_bibtex as _nazwa
+
+    return _nazwa(praca)
+
+
 @register.filter(name="jsonify")
 def jsonify(value):
     """Convert a value to a JSON literal for use inside a <script> JSON-LD block.

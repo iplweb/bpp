@@ -12,7 +12,7 @@
 
 {% block content %}
     <h1>Raport slotów - ewaluacja</h1>
-    <a href="?_export=xlsx&od_roku={{ od_roku }}&do_roku={{ do_roku }}&upowaznienie_pbn={{ upowaznienie_pbn }}"><i class="fi-page-export-csv"></i> pobierz XLS</a>
+    <a data-pobieranie href="?_export=xlsx&od_roku={{ od_roku }}&do_roku={{ do_roku }}&upowaznienie_pbn={{ upowaznienie_pbn }}"><i class="fi-page-export-csv"></i> pobierz XLS</a>
 
     <style>
         form.filtry input[type=number] {
@@ -40,7 +40,7 @@
                         <input type="hidden" name="_export" value="html"/>
 
                         <input type="reset" value="Usuń filtry" data-open-url="?od_roku={{ od_roku }}&do_roku={{ do_roku }}&upowaznienie_pbn={{ upowaznienie_pbn }}&_export=html" data-target="_self"/>
-                        <input type="button" value="Pobierz XLS" data-open-url="?{{ export_link }}" data-target="_self"/>
+                        <a class="button small" data-pobieranie href="?{{ export_link }}">Pobierz XLS</a>
                     </td>
                 </tr>
             </table>

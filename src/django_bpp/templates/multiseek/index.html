@@ -216,6 +216,7 @@
                 var form = $("<form/>").attr({
                     method: "post",
                     action: "./live-results/",
+                    "data-bez-blokady": "",
                     target: "list_frame"
                 }).append($("<input/>").attr('name', 'json').attr({"value": value}));
 
@@ -230,7 +231,8 @@
 
                 var form = $("<form/>").attr({
                     method: "post",
-                    action: "./results/"
+                    action: "./results/",
+                    "data-bez-blokady": ""
                 }).append($("<input/>").attr('name', 'json').attr({"value": value}));
 
                 $("body").append(form);
