@@ -2,6 +2,13 @@
 
 <!-- towncrier release notes start -->
 
+## bpp 202612.1418 (2026-12-06)
+
+### Usprawnienie
+
+- Wysyłanie pliku PDF do odczytu danych pokazuje postęp: w „Zgłoś publikację” (ekran „Masz plik PDF pracy?” i krok „Dane”) oraz w importerze publikacji (kafelek „Plik PDF” i plik przeciągnięty na okno) widać pasek z procentem wysłanej części pliku, a po wysłaniu komunikat „Plik wysłany — analizuję dane z pliku…” aż do odczytania danych. Wcześniej przy wolnym łączu przez dłuższą chwilę nic nie wskazywało, że plik jest wysyłany. ([#pdf-postep-wysylania](https://github.com/iplweb/bpp/issues/pdf-postep-wysylania))
+
+
 ## bpp 202612.1417 (2026-12-06)
 
 ### Usprawnienie
