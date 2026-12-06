@@ -24,11 +24,23 @@ def scope_rekord_do_uczelni(qs, uczelnia):
 
     No-op (zwraca ten sam qs) gdy brak uczelni (brak mapowania Site→Uczelnia)
     albo gdy w systemie jest dokładnie jedna uczelnia — wynik identyczny,
-    a unikamy JOIN-a przez M2M ``autorzy`` + ``DISTINCT``.
+    a unikamy filtra w ogóle.
+
+    Filtr idzie przez podzapytanie po ``pk`` (jak ``scope_publikacje_do_uczelni``),
+    a NIE przez JOIN po M2M ``autorzy`` + ``DISTINCT``. ``DISTINCT`` na
+    ``Rekord`` porównywał wszystkie kolumny widoku zmaterializowanego, łącznie
+    z długimi tekstami (opis, streszczenia, wektor wyszukiwania) — na
+    serwerach z kilkoma uczelniami było to najdroższe zapytanie strony
+    głównej, roku i podpowiedzi wyszukiwania. Podzapytanie nie mnoży wierszy,
+    więc ``DISTINCT`` nie jest potrzebny, a ``order_by``/``count``/agregaty
+    wołającego działają na rekordach, nie na wierszach złączenia.
     """
     if uczelnia is None or tylko_jedna_uczelnia():
         return qs
-    return qs.filter(autorzy__jednostka__uczelnia=uczelnia).distinct()
+    pasujace = qs.model._default_manager.filter(
+        autorzy__jednostka__uczelnia=uczelnia
+    ).values("pk")
+    return qs.filter(pk__in=pasujace)
 
 
 def scope_publikacje_do_uczelni(qs, uczelnia, lookup="autorzy_set__jednostka"):
