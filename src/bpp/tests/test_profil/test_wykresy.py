@@ -3,6 +3,7 @@
 from decimal import Decimal
 
 import pytest
+from bs4 import BeautifulSoup
 from django.template.loader import render_to_string
 from django.utils import translation
 
@@ -153,3 +154,39 @@ def test_impact_factor_dwa_miejsca(lat):
     assert "1,50 IF" in html
     assert f"{lat},50<" in html  # oś Y: maks
     assert "1.5 " not in html
+
+
+def test_pas_wykresow_kazdy_wykres_w_osobnej_karcie():
+    # Trzy wykresy obok siebie (albo jeden pod drugim) nie mogą wyglądać
+    # jak jeden: każdy siedzi w osobnej karcie (.autor-page__wykresy-pozycja,
+    # obrys i kolor serii z _wykresy-lat.scss) z własnym tytułem.
+    def wykres(nazwa):
+        return {
+            "nazwa": nazwa,
+            "dane": {
+                "dane": [(2020, 1), (2021, 2)],
+                "maks": 2,
+                "etykieta": "",
+                "miejsca": 0,
+            },
+            "raport": None,
+            "pola": [],
+        }
+
+    nazwy = ["Publikacje w latach", "Punkty MNiSW w latach", "Impact Factor w latach"]
+    html = render_to_string(
+        "browse/autor_sekcje/wykresy.html",
+        {
+            "dane": {"wykresy": [wykres(n) for n in nazwy]},
+            "szukaj_pola": [("jednostka", "1")],
+            "szukaj_tytul": "Jednostka",
+        },
+    )
+    karty = BeautifulSoup(html, "html.parser").select(
+        ".autor-page__wykresy > .autor-page__wykresy-pozycja"
+    )
+    assert len(karty) == 3
+    for karta, nazwa in zip(karty, nazwy, strict=True):
+        tytuly = karta.select(".autor-page__wykres h3")
+        assert len(tytuly) == 1
+        assert tytuly[0].get_text(strip=True) == nazwa
