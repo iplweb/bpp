@@ -306,7 +306,11 @@ Strona sama dba o to, by nie powstawały puste miejsca:
   pokazuje się**, a sekcja „½”, która straciła przez to parę, zajmuje cały pas,
 - **wykresy w latach** są wyjątkiem: domyślnie zajmują cały pas (trzy obok
   siebie), ale gdy tuż przed nimi została samotna sekcja „½”, stają obok niej
-  (jeden pod drugim, w niższej wersji).
+  (jeden pod drugim, w niższej wersji),
+- **wykresy w latach** pokazują się dopiero autorom z co najmniej 10 pracami
+  z co najmniej 3 różnych lat; przy mniejszym dorobku sekcja znika jak każda
+  pusta sekcja, a afiliacja dobiera sobie w parę następną sekcję „½”. Karta
+  afiliacji, która została na cały pas, układa swoją treść w kolumny.
 
 !!! tip
     **Pusty układ oznacza układ domyślny** — system pokaże rozsądny,
