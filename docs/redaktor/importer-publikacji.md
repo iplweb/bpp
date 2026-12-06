@@ -430,9 +430,19 @@ Importer otworzysz na dwa sposoby:
    MNiSW na podstawie punktacji czasopisma za rok publikacji (dla
    książek — poziomu wydawcy) i pokazuje, skąd je wziął. Popraw wartość
    w polu **„Punkty MNiSW”**, jeśli trzeba, albo zostaw ją pustą.
-   Czerwony komunikat o dyscyplinach HST przypomina, że w naukach
-   humanistycznych, społecznych i teologicznych próg może być wyższy.
-   Kliknij **„Dalej”**.
+   Dla książek i rozdziałów sugestia uwzględnia dyscypliny HST (nauki
+   humanistyczne, społeczne, teologiczne, o rodzinie) tak samo, jak
+   sprawdza je liczenie punktów dla dyscyplin:
+
+    - gdy **wszystkie** dyscypliny autorów są HST, importer od razu
+      proponuje punktację zwiększoną (np. redakcja monografii u wydawcy
+      z poziomu I: 40 pkt zamiast 20 pkt, monografia u wydawcy z poziomu
+      II: 300 pkt zamiast 200 pkt) i pisze o tym pod sugestią,
+    - gdy dyscypliny HST mieszają się z innymi, importer proponuje
+      punktację bazową, a żółty komunikat przypomina, żeby jej nie
+      zwiększać — zwiększenie dla autorów HST system policzy sam.
+
+    Kliknij **„Dalej”**.
 
     ![Krok „Punktacja”: sugerowana punktacja i pole „Punkty MNiSW”](../images/redaktor/importer-publikacji/13-punktacja.png)
 

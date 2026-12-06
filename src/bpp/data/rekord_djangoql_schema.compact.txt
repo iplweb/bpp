@@ -414,6 +414,7 @@ bpp.autor:
   autorzy                       -> bpp.autorzy?
   biogram                       str
   biogram_format                str  "Format biogramu"  choices: Markdown | HTML
+  biogram_tytul                 str  "Tytuł sekcji biogramu" — Nagłówek sekcji biogramu na podstronie autora, np. „O mnie” albo „Nota biograficzna”. Puste pole oznacza „Biogram”.
   cache_punktacja_autora        -> bpp.cache_punktacja_autora?
   deleted_at                    datetime?
   expertus_id                   str?  "Identyfikator w bazie Expertus"
@@ -461,7 +462,7 @@ bpp.autor:
   wydawnictwo_ciagle_autor      -> bpp.wydawnictwo_ciagle_autor?
   wydawnictwo_zwarte            -> bpp.wydawnictwo_zwarte?
   wydawnictwo_zwarte_autor      -> bpp.wydawnictwo_zwarte_autor?
-  zdjecie                       unknown?  "Zdjęcie" — Zdjęcie profilowe autora. Przy zapisie przez formularz jest przeskalowane do kwadratu.
+  zdjecie                       unknown?  "Zdjęcie" — Zdjęcie profilowe autora. Przy zapisie przez formularz jest przycinane do kwadratu albo portretu 3:4 i przeskalowane.
   zmarl                         date?
 
 bpp.dyscyplina_naukowa:
@@ -514,6 +515,7 @@ bpp.jednostka:
   skupia_pracownikow           bool  "Skupia pracowników" — Ta jednostka skupia osoby będące faktycznymi pracownikami uczelni. Odznacz dla jednostek
          typu 'Studenci', 'Doktoranci', 'Pracownicy emerytowani' itp. Odznacz dla 'obcych' jednostek.
   slug                         str
+  telefon                      str
   tree_id                      int
   uczelnia                     -> bpp.uczelnia
   wchodzi_do_rankingu_autorow  bool  "Wlicza prace jednostki do rankingu autorów" — Jeżeli odznaczone, prace z tej jednostki NIE sumują się w rankingu autorów.

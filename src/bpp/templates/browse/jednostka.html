@@ -37,6 +37,7 @@
                     <h1 class="page-title">
                         <i class="fi-foundation"></i>{{ jednostka }}
                     </h1>
+                    {% include "browse/_jednostka_telefon.html" %}
 
                     {% if jednostka.pokazuj_opis and jednostka.opis %}
                         <div class="wydzial-description">
@@ -373,6 +374,7 @@
                     </div>
                 {% endif %}
                 {% endwith %}
+                {% include "browse/_jednostka_telefon.html" %}
             </div>
             <div class="cell shrink">
                 {% include "browse/go_to_admin_change.html" with url="admin:bpp_jednostka_change" pk=jednostka.pk group="struktura" %}

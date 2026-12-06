@@ -1,8 +1,8 @@
-"""Self-service edycja profilu autora (Faza 2, §3.8): biogram, zdjęcie
-i linki do profili w serwisach zewnętrznych.
+"""Self-service edycja profilu autora (Faza 2, §3.8): biogram, zdjęcie,
+telefon i linki do profili w serwisach zewnętrznych.
 
 Zalogowany użytkownik powiązany z rekordem ``Autor`` edytuje TYLKO własny
-biogram, zdjęcie oraz identyfikatory profili WoS / Scopus / Google Scholar
+biogram, zdjęcie, telefon (FD#667) oraz identyfikatory profili WoS / Scopus / Google Scholar
 i adres profilu w portalu uczelni. Układ podstrony jest globalny per-Uczelnia i tu niedostępny (zarządza nim administrator).
 """
 
@@ -22,7 +22,11 @@ from django.views.generic import UpdateView, View
 
 from bpp.models import Autor
 from bpp.util.biogram import FORMAT_HTML, renderuj_biogram
-from bpp.util.edytor_biogramu import BiogramField, BiogramFormMixin
+from bpp.util.edytor_biogramu import (
+    BiogramField,
+    BiogramFormMixin,
+    TytulBiogramuInput,
+)
 from bpp.util.identyfikatory import IdentyfikatoryProfiliFormMixin
 from bpp.util.kadrowanie import (
     ZdjecieAutoraField,
@@ -52,15 +56,29 @@ class ProfilForm(
 
     class Meta:
         model = Autor
-        fields = ["zdjecie", "biogram", *POLA_PROFILI_ZEWNETRZNYCH]
+        fields = [
+            "zdjecie",
+            "biogram_tytul",
+            "biogram",
+            "telefon",
+            *POLA_PROFILI_ZEWNETRZNYCH,
+        ]
+        help_texts = {
+            "telefon": "Np. +48 81 448 60 00. Kto widzi numer na Twojej "
+            "podstronie, ustala administrator w ustawieniach uczelni. Zostaw "
+            "puste, żeby go nie pokazywać.",
+        }
         # Walidacja, kadr i przetwarzanie zdjęcia: bpp.util.kadrowanie.
         field_classes = {"zdjecie": ZdjecieAutoraField}
-        widgets = {"zdjecie": ZdjecieZKadremInput}
+        widgets = {
+            "zdjecie": ZdjecieZKadremInput,
+            "biogram_tytul": TytulBiogramuInput,
+        }
 
 
 #: Części strony (kotwice). Wartość ``zapisz`` mówi tylko, przy którym
 #: przycisku pokazać „Zapisano” — zapisywane jest zawsze wszystko.
-SEKCJE_PROFILU = ("zdjecie", "biogram", "profile")
+SEKCJE_PROFILU = ("zdjecie", "biogram", "kontakt", "profile")
 #: Klucz sesji: sekcja, przy której po przekierowaniu pokazujemy „Zapisano”
 #: (zwykły komunikat wyświetla się na górze strony, poza kadrem).
 SESJA_ZAPISANO = "profil_edycja_zapisano"

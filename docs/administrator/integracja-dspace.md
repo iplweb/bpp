@@ -50,6 +50,7 @@ uczelni i przewiń do sekcji **„DSpace"**. Ustaw:
 | **Użytkownik API DSpace** | Login konta API. |
 | **Hasło API DSpace** | Hasło konta API. Przechowywane w bazie **w postaci zaszyfrowanej**. Zapisanego hasła formularz nie wyświetla — pole zostaje puste; wpisz hasło tylko wtedy, gdy chcesz je zmienić. |
 | **Domyślny język dc.language.iso** | Język wpisywany do metadanych Dublin Core, gdy rekord go nie określa (domyślnie `pl`). |
+| **Linki do repozytorium przez hdl.handle.net** | Gdy zaznaczone, link „Repozytorium DSpace” na stronie pracy prowadzi przez globalny resolver `https://hdl.handle.net/<handle>`. Zaznacz tylko wtedy, gdy prefiks handle repozytorium jest zarejestrowany i serwer handle repozytorium jest osiągalny z internetu (sprawdź, czy przykładowy link `https://hdl.handle.net/<handle>` otwiera rekord). Domyślnie odznaczone — link prowadzi przez adres repozytorium (`…/handle/<handle>`), co działa zawsze. |
 
 !!! note "Bezpieczeństwo hasła"
     Hasło API jest szyfrowane (Fernet) wspólnym kluczem instalacji
@@ -112,3 +113,16 @@ Ten sam link pojawia się też:
   doktorskie/habilitacyjne) — sekcja **„Repozytorium DSpace"**,
 - na **publicznej** stronie szczegółów rekordu — w karcie „Linki
   zewnętrzne" jako **„Repozytorium DSpace"**.
+
+Gdy w ustawieniach uczelni zaznaczono **„Linki do repozytorium przez
+hdl.handle.net”**, link ma postać `https://hdl.handle.net/{handle}`.
+
+## 4. Odpowiedniki prac niewysłanych z BPP
+
+Prace, które trafiły do repozytorium inną drogą niż wysyłka z BPP, można
+powiązać z rekordami repozytorium hurtowo: **Wyszukiwanie odpowiedników
+w DSpace** przeszukuje publiczne (anonimowe) REST API repozytorium po DOI,
+a potem po tytule i roku, a redaktor zatwierdza propozycje. Wymaga tylko
+**Adresu API DSpace** — nie trzeba włączać eksportu ani podawać loginu
+i hasła. Szczegóły:
+[Linki do repozytorium dla prac niewysłanych z BPP](../redaktor/odpowiedniki-w-repozytorium.md).

@@ -25,27 +25,51 @@ from bpp.util.obrazy import (
     KOMUNIKAT_ZLY_KADR,
     MAKS_ROZMIAR_PLIKU_ZDJECIA,
     Kadr,
+    proporcja_kadru,
     przetworz_zdjecie_autora,
     przygotuj_oryginal,
 )
 
 
 def parsuj_kadr(wartosc):
-    """Zamień ``"x,y,bok,obrot"`` z przeglądarki na ``Kadr``; puste → ``None``."""
+    """Zamień kadr z przeglądarki na ``Kadr``; puste → ``None``.
+
+    Dwa formaty: ``"x,y,bok,obrot"`` (kwadrat — także wszystkie kadry
+    zapisane, zanim doszedł kadr portretowy) i ``"x,y,szerokosc,wysokosc,obrot"``
+    (portret 3:4).
+    """
     if not wartosc:
         return None
     try:
-        x, y, bok, obrot = (int(v) for v in wartosc.split(","))
+        liczby = [int(v) for v in wartosc.split(",")]
     except ValueError as e:
-        # Nie-liczba albo zła liczba współrzędnych.
         raise ValidationError(KOMUNIKAT_ZLY_KADR) from e
-    if bok <= 0 or obrot not in (0, 90, 180, 270):
+    if len(liczby) == 4:
+        x, y, bok, obrot = liczby
+        wysokosc = None
+    elif len(liczby) == 5:
+        x, y, bok, wysokosc, obrot = liczby
+    else:
         raise ValidationError(KOMUNIKAT_ZLY_KADR)
-    return Kadr(x, y, bok, obrot)
+    if bok <= 0 or (wysokosc is not None and wysokosc <= 0):
+        raise ValidationError(KOMUNIKAT_ZLY_KADR)
+    if obrot not in (0, 90, 180, 270):
+        raise ValidationError(KOMUNIKAT_ZLY_KADR)
+    kadr = Kadr(x, y, bok, obrot, wysokosc)
+    if proporcja_kadru(kadr) is None:
+        raise ValidationError(KOMUNIKAT_ZLY_KADR)
+    return kadr
 
 
 def zapis_kadru(kadr):
-    return "" if kadr is None else ",".join(str(int(v)) for v in kadr)
+    """Odwrotność ``parsuj_kadr``; kwadrat zawsze w krótszym formacie."""
+    if kadr is None:
+        return ""
+    if kadr.wysokosc is None or kadr.wysokosc == kadr.bok:
+        liczby = (kadr.x, kadr.y, kadr.bok, kadr.obrot)
+    else:
+        liczby = (kadr.x, kadr.y, kadr.bok, kadr.wysokosc, kadr.obrot)
+    return ",".join(str(int(v)) for v in liczby)
 
 
 class KadrZapisanego(str):
@@ -89,7 +113,8 @@ class ZdjecieZKadremInput(forms.ClearableFileInput):
 
 
 class ZdjecieAutoraField(forms.ImageField):
-    """Świeżo wgrany plik → kwadrat WebP; niezmieniony przechodzi bez zmian."""
+    """Świeżo wgrany plik → kwadrat albo portret WebP; niezmieniony przechodzi
+    bez zmian."""
 
     widget = ZdjecieZKadremInput
 
@@ -108,8 +133,8 @@ class ZdjecieAutoraField(forms.ImageField):
 
     def _nowy_kadr(self, surowy, initial):
         """Wytnij nowy kadr z oryginału, a gdy go nie ma (zdjęcie sprzed
-        przechowywania oryginałów) — z zapisanego kwadratu, który od tej pory
-        sam jest oryginałem (kolejne zmiany nie pogarszają go dalej)."""
+        przechowywania oryginałów) — z zapisanego zdjęcia, które od tej pory
+        samo jest oryginałem (kolejne zmiany nie pogarszają go dalej)."""
         kadr = parsuj_kadr(surowy)
         if not initial:
             raise ValidationError(KOMUNIKAT_ZLY_KADR)

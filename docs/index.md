@@ -61,6 +61,7 @@ zalogowaniu.
 - [Wydawnictwa](redaktor/wydawnictwa.md)
 - [Sloty](redaktor/sloty.md)
 - [Eksportowanie do DSpace](redaktor/eksportowanie-do-dspace.md)
+- [Linki do repozytorium dla prac niewysłanych z BPP](redaktor/odpowiedniki-w-repozytorium.md)
 - [Dwudyscyplinowcy](redaktor/dwudyscyplinowcy.md)
 - [Przemapowanie prac autora](redaktor/przemapowanie-prac-autora.md)
 - [Przemapowanie źródeł](redaktor/przemapowanie-zrodel.md)

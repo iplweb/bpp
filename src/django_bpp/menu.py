@@ -63,6 +63,11 @@ PBN_MENU = [
 DSPACE_MENU = [
     ("Mapowania DSpace", "/admin/dspace_api/mapowanie_dspace/"),
     ("Wysyłki do DSpace", "/admin/dspace_api/senttodspace/"),
+    ("Odpowiedniki w DSpace", "/admin/dspace_api/odpowiednik_dspace/"),
+    (
+        "Wyszukiwanie odpowiedników w DSpace",
+        "/admin/dspace_api/dopasowanie_dspace/",
+    ),
 ]
 
 

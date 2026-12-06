@@ -184,9 +184,10 @@ W układzie domyślnym, od góry:
 - **Zdjęcie i biogram** — zdjęcie jest klikalne (powiększenie w osobnym
   okienku). Zdjęcie i biogram uzupełnia sam autor (patrz
   [Mój profil autora](moj-profil-autora.md)) albo redaktor.
-- **Afiliacja i identyfikatory** — aktualna jednostka, historia zatrudnienia,
-  dyscypliny naukowe, stopnie naukowe (doktorat, habilitacja) oraz kafle
-  identyfikatorów (patrz niżej).
+- **Afiliacja i identyfikatory** — aktualna jednostka, historia zatrudnienia
+  (gdy autor ma więcej niż jedno miejsce zatrudnienia; uczelnia może ją też
+  ukryć), dyscypliny naukowe, stopnie naukowe (doktorat, habilitacja) oraz
+  kafle identyfikatorów (patrz niżej).
 - **Wykresy w latach** — liczba publikacji, suma punktów MNiSW oraz suma
   Impact Factor; domyślnie obejmują ostatnie 10 lat. Gdy autor nie ma
   zdjęcia ani biogramu, wykresy stają obok afiliacji, jeden pod drugim.
@@ -197,7 +198,7 @@ W układzie domyślnym, od góry:
   [Sieć powiązań autorów](powiazania-autorow.md).
 - **Liczba cytowań** (o ile uczelnia pobiera takie dane) oraz **metryki
   ewaluacyjne** — te ostatnie widzi tylko zalogowany autor na własnej
-  stronie i osoby uprawnione do metryk.
+  stronie i osoby uprawnione do metryk (o ile uczelnia ich nie ukryła).
 - **Osiągnięcia naukowe** pobierane z systemu RAD-on (dla autorów z ORCID).
 - Formularz **„Wyszukaj publikacje autora”** — zawężenie listy prac
   m.in. po typie, jednostce, roku.
@@ -240,6 +241,19 @@ autora), źródłem, rokiem, charakterem formalnym, danymi Open Access
 
 ![Strona publikacji: przycisk otwierający DOI, metryki z punktami i eksport cytowania](../images/uzytkownik/wyszukiwanie/05-strona-publikacji.png)
 
+- **Dymek przy nazwisku autora** — po najechaniu myszą na nazwisko na
+  liście autorów (pod tytułem pracy) pojawia się dymek: w pierwszej linii
+  pełne imię i nazwisko autora z tytułem naukowym (na liście autor bywa
+  zapisany z inicjałem), dalej afiliacja autora **w tej pracy** (jednostka
+  i uczelnia), dyscyplina, jeśli ją przypisano, oraz numer ORCID, jeśli
+  autor go ma. Afiliacja i dyscyplina to dane z przypisania autora do tej konkretnej pracy, nie
+  bieżące zatrudnienie autora. Dopiski: „(bez afiliacji)” — autor podany
+  w jednostce, ale bez afiliowania na uczelnię; „(odpięta)” — dyscyplina
+  odpięta od autora w tej pracy. Przy autorach z *Obcej jednostki* dymek
+  pokazuje samą nazwę jednostki. Dymek otwiera się też klawiaturą
+  (klawisz Tab na nazwisku), znika po naciśnięciu Esc; na telefonie
+  pierwsze stuknięcie w nazwisko pokazuje dymek, drugie przechodzi na
+  stronę autora.
 - **„Otwórz”** przy DOI (i przy innych linkach zewnętrznych, np. PubMed,
   PBN) prowadzi do pełnego tekstu lub rekordu w danym serwisie; ikona obok
   kopiuje identyfikator do schowka.

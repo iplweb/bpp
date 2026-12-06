@@ -19,6 +19,16 @@
             zdjęcie myszą lub palcem, użyj przycisków albo strzałek na
             klawiaturze (<kbd>+</kbd> i <kbd>-</kbd> zmieniają powiększenie).
         </p>
+        <div class="kadrowanie__ksztalt" role="group"
+             aria-label="Kształt kadru">
+            Kształt kadru:
+            <button type="button" class="kadrowanie__przycisk"
+                    aria-pressed="true"
+                    data-kadrowanie-proporcja="kwadrat">Kwadrat</button>
+            <button type="button" class="kadrowanie__przycisk"
+                    aria-pressed="false"
+                    data-kadrowanie-proporcja="portret">Portret (3:4)</button>
+        </div>
         <canvas class="kadrowanie__scena"
                 data-kadrowanie-scena
                 width="640" height="640"

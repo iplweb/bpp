@@ -216,3 +216,57 @@ def test_oryginal_zmniejszony_kadr_przeliczony_bez_metadanych():
         assert max(obraz.size) == MAKS_BOK_ORYGINALU
         assert not obraz.getexif()
     assert kadr == Kadr(1000, 0, 500, 0)
+
+
+# --- FD 660: kadr portretowy (3:4) -----------------------------------------
+
+
+def _rozmiar_i_kanal(autor):
+    autor.refresh_from_db()
+    with Image.open(autor.zdjecie) as obraz:
+        szer, wys = obraz.size
+        piksel = obraz.getpixel((szer // 2, wys // 2))
+    return (szer, wys), piksel.index(max(piksel))
+
+
+def test_wgranie_z_kadrem_portretowym(klient_autora, autor):
+    # Środkowy (zielony) pas 1200x400 → portret 300x400.
+    assert (
+        _wyslij(klient_autora, kadr="450,0,300,400,0", zdjecie=_plik()).status_code
+        == 302
+    )
+    assert _rozmiar_i_kanal(autor) == ((400, 533), 1)
+    assert OryginalZdjeciaAutora.objects.get().kadr == "450,0,300,400,0"
+
+
+def test_zmiana_kadru_kwadrat_na_portret_i_z_powrotem(klient_autora, autor):
+    _wyslij(klient_autora, kadr="0,0,400,0", zdjecie=_plik())
+    assert _rozmiar_i_kanal(autor) == ((400, 400), 0)
+    _wyslij(klient_autora, kadr="850,0,300,400,0")
+    assert _rozmiar_i_kanal(autor) == ((400, 533), 2)
+    _wyslij(klient_autora, kadr="400,0,400,0")
+    assert _rozmiar_i_kanal(autor) == ((400, 400), 1)
+    assert OryginalZdjeciaAutora.objects.get().kadr == "400,0,400,0"
+
+
+def test_formularz_podaje_kadr_portretowy_i_wybor_ksztaltu(klient_autora, autor):
+    _wyslij(klient_autora, kadr="450,0,300,400,0", zdjecie=_plik())
+    tresc = klient_autora.get(reverse("bpp:profil-edycja")).content.decode()
+    assert 'data-kadr-zapisany="450,0,300,400,0"' in tresc
+    assert 'data-kadrowanie-proporcja="portret"' in tresc
+    assert 'data-kadrowanie-proporcja="kwadrat"' in tresc
+
+
+def test_kadr_o_innej_proporcji_odrzucony(klient_autora, autor):
+    resp = _wyslij(klient_autora, kadr="0,0,200,400,0", zdjecie=_plik())
+    assert resp.status_code == 200
+    assert "Wybrany kadr nie pasuje" in resp.content.decode()
+    autor.refresh_from_db()
+    assert not autor.zdjecie
+
+
+def test_oryginal_zmniejszony_kadr_portretowy_przeliczony():
+    bufor = io.BytesIO()
+    _obraz(4000, 2000).save(bufor, format="PNG")
+    _plik_oryginalu, kadr = przygotuj_oryginal(bufor, Kadr(2000, 0, 1200, 0, 1600))
+    assert kadr == Kadr(1000, 0, 600, 0, 800)

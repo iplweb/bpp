@@ -2,7 +2,9 @@
 .bpp-zdjecie__obecne {
     display: block;
     width: 160px;
-    height: 160px;
+    /* Kwadrat albo portret 3:4. */
+    height: auto;
+    max-height: 214px;
     margin-bottom: 8px;
     object-fit: cover;
     border-radius: 8px;

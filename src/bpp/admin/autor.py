@@ -20,7 +20,12 @@ from ..models import (  # Publikacja_Habilitacyjna
     Jednostka,
     WybranaPublikacjaAutora,
 )
-from ..util.edytor_biogramu import BiogramAdminField, BiogramFormMixin
+from ..util.edytor_biogramu import (
+    PODPOWIEDZ_EDYTORA_BIOGRAMU,
+    BiogramAdminField,
+    BiogramFormMixin,
+    TytulBiogramuInput,
+)
 from ..util.identyfikatory import IdentyfikatoryProfiliFormMixin
 from ..util.kadrowanie import ZdjecieAutoraField, ZdjecieAutoraFormMixin
 from ..wersjonowanie import przelicz_aktualna_jednostke
@@ -159,6 +164,7 @@ class Autor_JednostkaInlineForm(forms.ModelForm):
             "podstawowe_miejsce_pracy",
             "grupa_pracownicza",
             "wymiar_etatu",
+            "telefon",
         ]
 
 
@@ -227,7 +233,8 @@ class AutorForm(
     forms.ModelForm,
 ):
     biogram = BiogramAdminField(
-        help_text="Notka biograficzna pokazywana na podstronie autora.",
+        help_text="Notka biograficzna pokazywana na podstronie autora. "
+        + PODPOWIEDZ_EDYTORA_BIOGRAMU,
     )
 
     pbn_uid = forms.ModelChoiceField(
@@ -258,10 +265,12 @@ class AutorForm(
             "pokazuj_strone_autora",
             "email",
             "www",
+            "telefon",
             "plec",
             "urodzony",
             "zmarl",
             "zdjecie",
+            "biogram_tytul",
             "biogram",
             "poprzednie_nazwiska",
             "pokazuj_poprzednie_nazwiska",
@@ -281,6 +290,7 @@ class AutorForm(
             "imiona": CHARMAP_SINGLE_LINE,
             "nazwisko": CHARMAP_SINGLE_LINE,
             "zdjecie": ZdjecieAutoraAdminInput,
+            "biogram_tytul": TytulBiogramuInput(attrs={"class": "vTextField"}),
         }
 
 
@@ -429,6 +439,7 @@ class AutorAdmin(
         "pokazuj_w_api",
         "pokazuj_strone_autora",
         "www",
+        "telefon",
         "plec",
         "urodzony",
         "zmarl",
@@ -491,6 +502,7 @@ class AutorAdmin(
         "poprzednie_nazwiska",
         "email",
         "www",
+        "telefon",
         "id",
         "pbn_id",
         "system_kadrowy_id",
@@ -512,6 +524,7 @@ class AutorAdmin(
                     "pokazuj_siec_powiazan",
                     "email",
                     "www",
+                    "telefon",
                     "orcid",
                     "orcid_w_pbn",
                     "pbn_id",
@@ -566,6 +579,7 @@ class AutorAdmin(
                 "classes": ("grp-collapse grp-closed",),
                 "fields": (
                     "zdjecie",
+                    "biogram_tytul",
                     "biogram",
                 ),
             },
