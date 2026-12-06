@@ -109,3 +109,96 @@ def test_ekran_zgody_mowi_o_zapisie_gdy_prosi_o_write(client, django_user_model)
     tresc = resp.content.decode()
     assert "ODCZYT i ZAPIS" in tresc
     assert "Zezwól na odczyt i zapis" in tresc
+
+
+def _aplikacja_i_parametry(django_user_model, scope):
+    baker.make("bpp.Uczelnia")
+    Application = get_application_model()
+    user = baker.make(django_user_model)
+    app = Application.objects.create(
+        user=user,
+        client_type=Application.CLIENT_PUBLIC,
+        authorization_grant_type=Application.GRANT_AUTHORIZATION_CODE,
+        redirect_uris="https://claude.ai/cb",
+        name="Claude",
+    )
+    parametry = {
+        "response_type": "code",
+        "client_id": app.client_id,
+        "redirect_uri": "https://claude.ai/cb",
+        "code_challenge": "x" * 43,
+        "code_challenge_method": "S256",
+        "scope": scope,
+        "state": "abc",
+    }
+    return user, parametry
+
+
+@pytest.mark.django_db
+def test_ekran_zgody_tylko_odczyt_mowi_ze_nic_nie_zmieni(client, django_user_model):
+    user, parametry = _aplikacja_i_parametry(django_user_model, "read")
+    client.force_login(user)
+    tresc = client.get("/o/authorize/", parametry).content.decode()
+    assert "TYLKO DO ODCZYTU" in tresc
+    assert "Nie będzie mogła niczego dodać, zmienić ani usunąć." in tresc
+    assert "Zezwól tylko na odczyt" in tresc
+    assert user.username in tresc
+    assert "rozumiem_ryzyko_ai" not in tresc
+
+
+@pytest.mark.django_db
+def test_ekran_zgody_zapis_ostrzega_o_bledach_ai(client, django_user_model):
+    user, parametry = _aplikacja_i_parametry(django_user_model, "read write")
+    client.force_login(user)
+    tresc = client.get("/o/authorize/", parametry).content.decode()
+    assert "Asystenci AI popełniają błędy." in tresc
+    assert 'name="rozumiem_ryzyko_ai"' in tresc
+    # zwykły użytkownik bez grupy „wprowadzanie danych”
+    assert "nie ma uprawnień redaktora" in tresc
+
+
+@pytest.mark.django_db
+def test_zgoda_na_zapis_bez_potwierdzenia_nie_wydaje_kodu(client, django_user_model):
+    user, parametry = _aplikacja_i_parametry(django_user_model, "read write")
+    client.force_login(user)
+    resp = client.post("/o/authorize/", {**parametry, "allow": "Authorize"})
+    assert resp.status_code == 302
+    assert resp["Location"].startswith("/o/authorize/?")
+    assert "brak_potwierdzenia=1" in resp["Location"]
+    assert "code=" not in resp["Location"]
+
+    tresc = client.get(resp["Location"]).content.decode()
+    assert "zaznacz potwierdzenie" in tresc
+
+
+@pytest.mark.django_db
+def test_zgoda_na_zapis_z_potwierdzeniem_wydaje_kod(client, django_user_model):
+    user, parametry = _aplikacja_i_parametry(django_user_model, "read write")
+    client.force_login(user)
+    resp = client.post(
+        "/o/authorize/",
+        {**parametry, "allow": "Authorize", "rozumiem_ryzyko_ai": "1"},
+    )
+    assert resp.status_code == 302
+    assert resp["Location"].startswith("https://claude.ai/cb?")
+    assert "code=" in resp["Location"]
+
+
+@pytest.mark.django_db
+def test_zgoda_na_odczyt_nie_wymaga_potwierdzenia(client, django_user_model):
+    user, parametry = _aplikacja_i_parametry(django_user_model, "read")
+    client.force_login(user)
+    resp = client.post("/o/authorize/", {**parametry, "allow": "Authorize"})
+    assert resp.status_code == 302
+    assert resp["Location"].startswith("https://claude.ai/cb?")
+    assert "code=" in resp["Location"]
+
+
+@pytest.mark.django_db
+def test_odmowa_zapisu_bez_potwierdzenia_wraca_do_klienta(client, django_user_model):
+    user, parametry = _aplikacja_i_parametry(django_user_model, "read write")
+    client.force_login(user)
+    resp = client.post("/o/authorize/", {**parametry, "allow": ""})
+    assert resp.status_code == 302
+    assert resp["Location"].startswith("https://claude.ai/cb?")
+    assert "error=access_denied" in resp["Location"]

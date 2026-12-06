@@ -93,8 +93,12 @@ strona BPP pisze o tym przy instrukcji dla Claude.
 Przy dostępie z logowaniem program AI otworzy w przeglądarce stronę BPP.
 Zaloguj się (jeśli trzeba) i na ekranie **„Autoryzacja aplikacji”**
 sprawdź **adres przekierowania** — to adres programu, któremu dajesz
-dostęp (np. `claude.ai`). Jeśli go rozpoznajesz, kliknij **„Zezwól na
-odczyt”**; w przeciwnym razie kliknij **„Odmów”**.
+dostęp (np. `claude.ai`) — oraz **konto**, na które jesteś zalogowany
+(ekran je podaje; asystent działa z uprawnieniami tego konta). Ekran mówi
+też wprost, o jaki dostęp prosi program: **„tylko do odczytu”** (nie może
+niczego dodać, zmienić ani usunąć) albo **„odczyt i zapis”**. Jeśli
+rozpoznajesz adres, kliknij **„Zezwól tylko na odczyt”**; w przeciwnym
+razie kliknij **„Odmów”**.
 
 ![Ekran „Autoryzacja aplikacji”: adres przekierowania claude.ai i przycisk „Zezwól na odczyt”](../images/uzytkownik/asystent-ai/04-zgoda.png)
 
@@ -161,8 +165,11 @@ Warunki:
 - administrator włączył zapis dla uczelni (patrz niżej),
 - Twoje konto jest w grupie „wprowadzanie danych” (albo jest kontem
   superużytkownika),
-- przy podłączaniu asystenta na ekranie zgody wybrano **„Zezwól na
-  odczyt i zapis”**. Asystent podłączony wcześniej, tylko do odczytu,
+- przy podłączaniu asystenta na ekranie zgody zaznaczono potwierdzenie
+  „Rozumiem, że asystent AI może popełniać błędy…” i wybrano **„Zezwól na
+  odczyt i zapis”** (bez zaznaczenia BPP nie da zgody na zapis). Ekran
+  ostrzega, że asystenci AI mylą się — potrafią źle odczytać plik, pomylić
+  autorów albo czasopismo — więc sprawdzaj podgląd przed zatwierdzeniem. Asystent podłączony wcześniej, tylko do odczytu,
   dostanie przy próbie zapisu odmowę — odłącz go i podłącz ponownie.
 
 Plik dołączony przez asystenta jest domyślnie **niejawny** (widoczny tylko

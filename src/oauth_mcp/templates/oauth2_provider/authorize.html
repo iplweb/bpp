@@ -1,30 +1,60 @@
 {% extends "base.html" %}
 {# nadpisuje domyślny szablon zgody django-oauth-toolkit #}
+{# widok: oauth_mcp.views_authorize.AutoryzacjaBPPView (potwierdzenie przy zapisie) #}
 {% load i18n oauth_mcp_tags %}
 {% block content %}
 <div class="row">
   <div class="column">
     <h3><span class="fi-key"></span> {% trans "Autoryzacja aplikacji" %}</h3>
     {% if not error %}
+    <p>
+      {% blocktrans with kto=request.user.get_full_name|default:request.user.username login=request.user.username %}Jesteś zalogowany jako <strong>{{ kto }}</strong> ({{ login }}).{% endblocktrans %}
+      {% trans "Aplikacja będzie działać w BPP z uprawnieniami tego konta. Jeśli to nie Twoje konto, wyloguj się i zaloguj ponownie." %}
+    </p>
+
     {% if "write" in scopes %}
-    <p>
-      {% blocktrans with name=application.name %}Aplikacja <strong>{{ name }}</strong>
-      prosi o <strong>ODCZYT i ZAPIS</strong> danych BPP w Twoim imieniu.{% endblocktrans %}
-    </p>
-    <p class="help-text">
-      {% blocktrans trimmed %}
-        Zapis oznacza tworzenie i poprawianie rekordów prac — tylko jeśli masz
-        uprawnienia redaktora i administrator włączył tę możliwość. Każda zmiana
-        trafia do historii rekordu z Twoim nazwiskiem i nazwą aplikacji; można
-        ją cofnąć.
-      {% endblocktrans %}
-    </p>
+    <div class="callout warning">
+      <p>
+        {% blocktrans with name=application.name %}Aplikacja <strong>{{ name }}</strong>
+        prosi o <strong>ODCZYT i ZAPIS</strong> danych BPP w Twoim imieniu.{% endblocktrans %}
+      </p>
+      <p>
+        {% blocktrans trimmed %}
+          Zapis oznacza tworzenie i poprawianie rekordów prac. Każda zmiana
+          trafia do historii rekordu z Twoim nazwiskiem i nazwą aplikacji;
+          można ją cofnąć. Przed zapisem asystent musi pokazać podgląd zmian.
+        {% endblocktrans %}
+      </p>
+      <p>
+        <strong>{% trans "Asystenci AI popełniają błędy." %}</strong>
+        {% blocktrans trimmed %}
+          Potrafią źle odczytać plik, pomylić autorów, przypisać pracę do
+          niewłaściwego czasopisma albo wpisać nieistniejące dane. Sprawdzaj
+          podgląd przed zatwierdzeniem i przeglądaj zapisane rekordy.
+          Odpowiedzialność za dane w BPP pozostaje po Twojej stronie.
+        {% endblocktrans %}
+      </p>
+      {% if not moze_redagowac %}
+      <p>
+        {% blocktrans trimmed %}
+          Twoje konto nie ma uprawnień redaktora (grupa „wprowadzanie danych”),
+          więc zapis i tak nie zadziała — aplikacja będzie mogła tylko czytać.
+        {% endblocktrans %}
+      </p>
+      {% endif %}
+    </div>
     {% else %}
-    <p>
-      {% blocktrans with name=application.name %}Aplikacja <strong>{{ name }}</strong>
-      prosi o <strong>ODCZYT</strong> danych BPP w Twoim imieniu.{% endblocktrans %}
-    </p>
+    <div class="callout primary">
+      <p>
+        {% blocktrans with name=application.name %}Aplikacja <strong>{{ name }}</strong>
+        prosi o dostęp <strong>TYLKO DO ODCZYTU</strong> danych BPP w Twoim imieniu.{% endblocktrans %}
+      </p>
+      <p>
+        {% trans "Nie będzie mogła niczego dodać, zmienić ani usunąć." %}
+      </p>
+    </div>
     {% endif %}
+
     <p>
       {% trans "Adres przekierowania (dokąd trafi autoryzacja):" %}
       <strong>{{ redirect_uri|host_z_uri|default:"?" }}</strong>
@@ -43,11 +73,24 @@
     <form method="post" action="{% url 'oauth2_provider:authorize' %}">
       {% csrf_token %}
       {% for field in form %}{% if field.is_hidden %}{{ field }}{% endif %}{% endfor %}
+      {% if "write" in scopes %}
+      {% if brak_potwierdzenia %}
+      <p class="callout alert">
+        {% trans "Żeby zezwolić na zapis, zaznacz potwierdzenie poniżej." %}
+      </p>
+      {% endif %}
+      <p>
+        <label>
+          <input type="checkbox" name="{{ pole_potwierdzenia }}" value="1">
+          {% trans "Rozumiem, że asystent AI może popełniać błędy, i będę sprawdzać zmiany, które zapisuje w moim imieniu." %}
+        </label>
+      </p>
+      {% endif %}
       <button type="submit" class="button alert" name="allow" value="">
         {% trans "Odmów" %}
       </button>
       <button type="submit" class="button success" name="allow" value="Authorize">
-        {% if "write" in scopes %}{% trans "Zezwól na odczyt i zapis" %}{% else %}{% trans "Zezwól na odczyt" %}{% endif %}
+        {% if "write" in scopes %}{% trans "Zezwól na odczyt i zapis" %}{% else %}{% trans "Zezwól tylko na odczyt" %}{% endif %}
       </button>
     </form>
     {% else %}
