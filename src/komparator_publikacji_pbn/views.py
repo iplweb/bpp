@@ -2,31 +2,33 @@ import logging
 import tempfile
 import uuid
 
-from django.contrib import messages
+from django.contrib import admin, messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.db import transaction
 from django.db.models import Exists, OuterRef, Q
-from django.http import FileResponse, HttpResponse
+from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.utils.html import strip_tags
-from django.utils.http import urlencode
+from django.utils.http import url_has_allowed_host_and_scheme, urlencode
 from django.views import View
 from django.views.generic import ListView
 from openpyxl import Workbook
 from openpyxl.cell import WriteOnlyCell
 from openpyxl.styles import Alignment, Font, PatternFill
 
-from bpp.models import Wydawnictwo_Ciagle, Wydawnictwo_Zwarte
+from bpp.models import Uczelnia, Wydawnictwo_Ciagle, Wydawnictwo_Zwarte
 from bpp.util import sanitize_xlsx_row
 from ewaluacja_common.okres import lata_okresu
 from import_common.normalization import normalize_isbn, normalize_issn
+from importer_publikacji.wzbogacanie import zrodla
+from importer_publikacji.wzbogacanie.pola import porownaj as porownaj_pola
 from pbn_api.models import Publication
 from pbn_downloader_app.freshness import is_pbn_publications_data_fresh
 
-from .core import przeliczanie_porzucone, przeliczanie_w_toku
+from .core import oznacz_ustawione, przeliczanie_porzucone, przeliczanie_w_toku
 from .models import KomparatorPublikacjiMeta, RoznicaPublikacjiPBN
 
 # All available comparison fields
@@ -61,6 +63,25 @@ RODZAJE_PRAC = {
 }
 
 DEFAULT_FIELDS = ["title", "year", "doi", "isbn", "issn", "url", "authors"]
+
+#: Pole komparatora → pola „Wzbogać z PBN” (``importer_publikacji.wzbogacanie
+#: .pola.POLA``), którymi strzałka „ustaw w BPP tak jak w PBN” przenosi
+#: wartość z PBN. Pól spoza tej listy (autorzy, wydawca, konferencja, seria,
+#: miejsce wydania, punkty) wzbogacanie nie przenosi — strzałki nie ma.
+POLA_WZBOGACANIA = {
+    "title": ("tytul_oryginalny",),
+    "year": ("rok",),
+    "doi": ("doi",),
+    "isbn": ("isbn", "e_isbn"),
+    "issn": ("issn", "e_issn"),
+    "url": ("www",),
+    "volume": ("tom",),
+    "pages": ("strony",),
+    "issue": ("nr_zeszytu",),
+    "language": ("jezyk",),
+    "keywords": ("slowa_kluczowe",),
+    "abstract": ("streszczenie",),
+}
 SESSION_KEY = "komparator_publikacji_filters"
 
 
@@ -210,12 +231,18 @@ class PublicationComparisonView(ListView):
                     prace[typ, praca.pk] = praca
         pbn = Publication.objects.in_bulk({w.pbn_uid_id for w in wiersze})
 
+        uczelnia = Uczelnia.objects.get_for_request(self.request)
         porownania = []
         for wiersz in wiersze:
             praca = prace.get((wiersz.typ, wiersz.rekord_id))
             if praca is None:
                 continue  # praca skasowana po przeliczeniu
-            differences = [r for r in wiersz.roznice if r["key"] in enabled_fields]
+            differences = [
+                dict(r) for r in wiersz.roznice if r["key"] in enabled_fields
+            ]
+            self._dodaj_strzalki(
+                praca, wiersz.typ, differences, uczelnia, pbn.get(wiersz.pbn_uid_id)
+            )
             porownania.append(
                 {
                     "bpp_publication": praca,
@@ -228,6 +255,64 @@ class PublicationComparisonView(ListView):
                 }
             )
         return porownania
+
+    def _dodaj_strzalki(self, praca, typ, differences, uczelnia, pbn_publication):
+        """Przy różnicach, które da się przenieść, dopisz ``strzalka``: dane
+        formularza „ustaw w BPP tak jak w PBN”. Wartości i tokeny liczy ten
+        sam kod co widok „Wzbogać z PBN” (lokalna kopia PBN, bez sieci),
+        a zapis idzie przez jego zatwierdzenie — te same uprawnienia,
+        blokada rekordu i wpis w historii (reversion)."""
+        klucze = [d["key"] for d in differences if d["key"] in POLA_WZBOGACANIA]
+        if not klucze:
+            return
+        model_admin = admin.site._registry[RODZAJE_PRAC[typ]]
+        if not model_admin.has_change_permission(self.request, praca):
+            return
+        dane = zrodla.pobierz_z_pbn(praca, uczelnia, pbn_publication=pbn_publication)
+        if dane.publikacja is None:
+            return
+        zrodlo_id = zrodla.identyfikator(praca, zrodla.PBN)
+        for roznica in differences:
+            pola = POLA_WZBOGACANIA.get(roznica["key"])
+            if not pola:
+                continue
+            wiersze = porownaj_pola(praca, dane.publikacja, pola=list(pola))
+            do_przeniesienia = [w for w in wiersze if w.mozna_przeniesc]
+            if not do_przeniesienia:
+                roznica["bez_strzalki"] = self._czemu_bez_strzalki(wiersze)
+            if do_przeniesienia:
+                roznica["strzalka"] = {
+                    "wybory": [w.wartosc_wyboru for w in do_przeniesienia],
+                    "zrodlo_id": zrodlo_id,
+                    "opis": "; ".join(
+                        f"{w.etykieta}: {w.zrodlo}" for w in do_przeniesienia
+                    ),
+                }
+
+    @staticmethod
+    def _czemu_bez_strzalki(wiersze):
+        """Krótkie wyjaśnienie, czemu przy różnicy nie ma strzałki: wartość
+        z PBN, której BPP nie przyjmuje (np. adres doi.org w polu WWW), albo
+        różnica, która po ujednoliceniu zapisu nie jest różnicą."""
+        uwagi = [w.uwaga for w in wiersze if w.rozni_sie and w.uwaga]
+        if uwagi:
+            return " ".join(dict.fromkeys(uwagi))
+        uwagi = [w.uwaga for w in wiersze if w.uwaga]
+        if uwagi:
+            return " ".join(dict.fromkeys(uwagi))
+        if not wiersze:
+            # Np. rozdział: PBN nie ma jego adresu, komparator pokazuje adres
+            # książki nadrzędnej — tego nie przenosimy do rozdziału.
+            return (
+                "Tej wartości nie ma w danych samej pracy w PBN (pochodzi np. "
+                "z książki nadrzędnej) — jeśli pasuje, wpisz ją ręcznie."
+            )
+        if all(not w.rozni_sie for w in wiersze):
+            return (
+                "Różni się tylko zapis (wielkość liter, odstępy, myślniki, "
+                "http/https) — to ta sama wartość, nie ma czego przenosić."
+            )
+        return ""
 
     def _compare_publication(self, bpp_pub, pub_type, enabled_fields):
         """Compare a BPP publication with its PBN counterpart."""
@@ -280,10 +365,8 @@ class PublicationComparisonView(ListView):
             differences.append(
                 {
                     "field": "Tytuł",
-                    "bpp_value": bpp_title[:100]
-                    + ("..." if len(bpp_title) > 100 else ""),
-                    "pbn_value": pbn_title[:100]
-                    + ("..." if len(pbn_title) > 100 else ""),
+                    "bpp_value": bpp_title,
+                    "pbn_value": pbn_title,
                 }
             )
 
@@ -338,8 +421,8 @@ class PublicationComparisonView(ListView):
             differences.append(
                 {
                     "field": "URL/WWW",
-                    "bpp_value": bpp_www[:80] + ("..." if len(bpp_www) > 80 else ""),
-                    "pbn_value": pbn_uri[:80] + ("..." if len(pbn_uri) > 80 else ""),
+                    "bpp_value": bpp_www,
+                    "pbn_value": pbn_uri,
                 }
             )
 
@@ -395,10 +478,8 @@ class PublicationComparisonView(ListView):
             differences.append(
                 {
                     "field": "Wydawca",
-                    "bpp_value": bpp_publisher[:50]
-                    + ("..." if len(bpp_publisher) > 50 else ""),
-                    "pbn_value": pbn_publisher[:50]
-                    + ("..." if len(pbn_publisher) > 50 else ""),
+                    "bpp_value": bpp_publisher,
+                    "pbn_value": pbn_publisher,
                 }
             )
 
@@ -460,10 +541,8 @@ class PublicationComparisonView(ListView):
             differences.append(
                 {
                     "field": "Konferencja",
-                    "bpp_value": bpp_conference[:100]
-                    + ("..." if len(bpp_conference) > 100 else ""),
-                    "pbn_value": pbn_conference[:100]
-                    + ("..." if len(pbn_conference) > 100 else ""),
+                    "bpp_value": bpp_conference,
+                    "pbn_value": pbn_conference,
                 }
             )
 
@@ -490,10 +569,8 @@ class PublicationComparisonView(ListView):
             differences.append(
                 {
                     "field": "Słowa kluczowe",
-                    "bpp_value": bpp_keywords[:200]
-                    + ("..." if len(bpp_keywords) > 200 else ""),
-                    "pbn_value": pbn_keywords[:200]
-                    + ("..." if len(pbn_keywords) > 200 else ""),
+                    "bpp_value": bpp_keywords,
+                    "pbn_value": pbn_keywords,
                 }
             )
 
@@ -568,10 +645,8 @@ class PublicationComparisonView(ListView):
             differences.append(
                 {
                     "field": "Seria wydawnicza",
-                    "bpp_value": bpp_series[:100]
-                    + ("..." if len(bpp_series) > 100 else ""),
-                    "pbn_value": pbn_series[:100]
-                    + ("..." if len(pbn_series) > 100 else ""),
+                    "bpp_value": bpp_series,
+                    "pbn_value": pbn_series,
                 }
             )
 
@@ -861,3 +936,47 @@ class TaskStatusView(View):
                 status=200 if not context["task_ready"] else 286,
             )
         return render(request, "komparator_publikacji_pbn/task_status.html", context)
+
+
+@method_decorator(staff_member_required, name="dispatch")
+class UstawWBppView(View):
+    """Strzałka „ustaw w BPP tak jak w PBN” przy różnicy w komparatorze.
+
+    Zapis robi zatwierdzenie widoku „Wzbogać z PBN” w module redagowania
+    (``WzbogacanieRekorduAdminMixin.wzbogac_view``): uprawnienie zmiany
+    rekordu jak w jego formularzu, blokada wiersza, pominięcie pola, którego
+    wartość zmieniła się od wyświetlenia listy, wpis w historii rekordu
+    i wersja reversion. Różnica zostaje na liście, oznaczona jako ustawiona."""
+
+    http_method_names = ["post"]
+
+    def post(self, request):
+        typ = request.POST.get("typ")
+        rekord_id = request.POST.get("rekord", "")
+        if typ not in RODZAJE_PRAC or not rekord_id.isdigit():
+            raise Http404("Nie ma takiej pracy.")
+        model = RODZAJE_PRAC[typ]
+        model_admin = admin.site._registry[model]
+        model_admin.wzbogac_view(request, rekord_id, zrodla.PBN)
+
+        # Udało się, jeśli w tym polu nie ma już czego przenosić z PBN.
+        klucz = request.POST.get("klucz", "")
+        praca = model.objects.filter(pk=rekord_id).first()
+        if praca is not None and klucz in POLA_WZBOGACANIA:
+            dane = zrodla.pobierz_z_pbn(
+                praca, Uczelnia.objects.get_for_request(request)
+            )
+            if dane.publikacja is not None and not any(
+                w.mozna_przeniesc
+                for w in porownaj_pola(
+                    praca, dane.publikacja, pola=list(POLA_WZBOGACANIA[klucz])
+                )
+            ):
+                oznacz_ustawione(typ, praca.pk, klucz)
+
+        powrot = request.POST.get("next", "")
+        if not url_has_allowed_host_and_scheme(
+            powrot, allowed_hosts={request.get_host()}
+        ):
+            powrot = reverse("komparator_publikacji_pbn:comparison_list")
+        return redirect(f"{powrot}#praca-{typ}-{rekord_id}")

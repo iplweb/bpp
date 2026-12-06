@@ -350,3 +350,23 @@ def _przelicz(przebieg, komparator, progress_callback):
         "with_differences": z_roznicami,
         "errors": len(bledy_prac),
     }
+
+
+def oznacz_ustawione(typ, rekord_id, klucz):
+    """Zaznacz w bieżących wynikach, że różnicę w polu ``klucz`` tej pracy
+    poprawiono strzałką „ustaw w BPP tak jak w PBN”. Wiersz zostaje na
+    liście (redaktor widzi, co zmienił, i nie traci miejsca na stronie);
+    zniknie przy następnym przeliczeniu komparatora."""
+    meta = KomparatorPublikacjiMeta.get_instance()
+    with transaction.atomic():
+        wiersz = (
+            RoznicaPublikacjiPBN.objects.select_for_update()
+            .filter(przebieg=meta.przebieg, typ=typ, rekord_id=rekord_id)
+            .first()
+        )
+        if wiersz is None:
+            return
+        for roznica in wiersz.roznice:
+            if roznica["key"] == klucz:
+                roznica["ustawiono"] = True
+        wiersz.save(update_fields=["roznice"])

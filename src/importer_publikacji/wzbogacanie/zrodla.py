@@ -298,10 +298,13 @@ def _ostrzezenia_o_wersjach(wersje):
     return []
 
 
-def pobierz_z_pbn(rekord, uczelnia, wersja=None) -> DaneZrodla:
+def pobierz_z_pbn(rekord, uczelnia, wersja=None, pbn_publication=None) -> DaneZrodla:
     """Dane odpowiednika rekordu w PBN z LOKALNEJ kopii, w wersji ``wersja``
     (identyfikator wersji) albo domyślnej. Nie łączy się z PBN — lokalną
-    kopię odświeża ``odswiez_z_pbn`` (przycisk „Odśwież z PBN”)."""
+    kopię odświeża ``odswiez_z_pbn`` (przycisk „Odśwież z PBN”).
+
+    ``pbn_publication`` — kopia już odczytana przez wołającego (lista wielu
+    prac naraz); domyślnie czytamy ją świeżo z bazy."""
     from pbn_api.models import Publication
 
     dane = DaneZrodla(PBN)
@@ -311,8 +314,9 @@ def pobierz_z_pbn(rekord, uczelnia, wersja=None) -> DaneZrodla:
             "w PBN” i zapisz rekord, a potem spróbuj ponownie."
         )
         return dane
-    # Świeży odczyt: kopia mogła być przed chwilą odświeżona.
-    pbn_publication = Publication.objects.get(pk=rekord.pbn_uid_id)
+    if pbn_publication is None or pbn_publication.pk != rekord.pbn_uid_id:
+        # Świeży odczyt: kopia mogła być przed chwilą odświeżona.
+        pbn_publication = Publication.objects.get(pk=rekord.pbn_uid_id)
     dane.stan_danych = (
         f"Dane z lokalnej kopii PBN z {_kiedy(pbn_publication.last_updated_on)}."
     )
