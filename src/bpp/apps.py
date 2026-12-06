@@ -6,11 +6,17 @@ class BppConfig(AppConfig):
     verbose_name = "BPP"
 
     def ready(self):
+        from dal.views import BaseQuerySetView
         from django.apps import apps
         from django.contrib.auth.signals import user_logged_in, user_logged_out
         from django.db.models.signals import post_delete, post_migrate, post_save
 
         from . import checks  # noqa: F401
+        from .paginator_autocomplete import PaginatorBezLiczenia
+
+        # Pola autouzupełniania (select2) bez ``COUNT(*)`` przy każdym
+        # kliknięciu i literze — patrz ``bpp.paginator_autocomplete``.
+        BaseQuerySetView.paginator_class = PaginatorBezLiczenia
         from .auth.microsoft_conf import ostrzez_superusera_o_tenancie_microsoft
         from .konta_bez_uczelni import ostrzez_superusera_po_zalogowaniu
         from .wylogowanie import komunikat_po_wylogowaniu
