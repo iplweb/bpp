@@ -103,8 +103,22 @@ Odpowiedź na wiadomość („Odpowiedz”) trafia prosto do zgłaszającego.
     zgłaszającego, w kolejności ze zgłoszenia. Osoby, których nie ma
     w BPP, zgłaszający wpisuje tekstem — przy takim autorze pole **Autor**
     jest puste, a **Autor spoza BPP** pokazuje 👤 imiona i nazwisko (oraz
-    ORCID i afiliację, jeśli je podano). Takiego autora dodajesz do bazy
-    (albo znajdujesz w niej) przy przyjmowaniu zgłoszenia.
+    ORCID i afiliację, jeśli je podano).
+
+    !!! tip "🔗 Dopasuj autorów spoza BPP"
+        Gdy zgłoszenie ma autorów spoza BPP, nad formularzem jest przycisk
+        **„🔗 Dopasuj autorów spoza BPP (N)”** (wymaga uprawnienia do zmiany
+        zgłoszeń). Na tej stronie przy każdej takiej osobie widzisz
+        **kandydatów w BPP** — podpowiedź według tych samych reguł co
+        importer (ORCID, imiona i nazwisko); nic nie jest wiązane samo.
+        Wybierz kandydata albo wyszukaj autora (w wyszukiwarce możesz też
+        założyć nowego) i — opcjonalnie — **Jednostkę**: pusta oznacza
+        aktualną jednostkę autora, a gdy jej nie ma, obcą jednostkę
+        uczelni. Po **„💾 Zapisz dopasowanie”** wiersz staje się zwykłym
+        autorem z BPP; dane wpisane przez zgłaszającego zostają jako ślad
+        (*„🔗 dopasowany przez redakcję; zgłoszono jako …”*), a zmiana
+        trafia do historii zgłoszenia. Wiersze bez wyboru zostają autorami
+        spoza BPP.
 
     ![Zgłoszenie książki: dostęp ograniczony, plik PDF, autorzy](../images/redaktor/obsluga-zgloszen/05-zgloszenie-plik.png)
 
@@ -159,10 +173,11 @@ Odpowiedź na wiadomość („Odpowiedz”) trafia prosto do zgłaszającego.
    adresem WWW (z datą dostępu = dziś), opłatami, wydawcą i wydawnictwem
    nadrzędnym (jeśli autor wybrał je z listy) oraz autorami z jednostkami
    i dyscyplinami. W polu **Adnotacje** zostaje e-mail zgłaszającego
-   i numer zgłoszenia. Uzupełnij resztę opisu i zapisz rekord. **Autorów
-   spoza BPP** formularz nie wpisuje (nie ma ich w bazie) — komunikat nad
-   formularzem wymienia ich z numerem pozycji na liście; dodaj ich ręcznie
-   we właściwej kolejności (w razie potrzeby najpierw utwórz autora).
+   i numer zgłoszenia. Uzupełnij resztę opisu i zapisz rekord. Trafiają tu
+   tylko autorzy z BPP — **najpierw dopasuj autorów spoza BPP** (przycisk
+   „🔗 Dopasuj autorów spoza BPP”, krok 4). Niedopasowanych formularz nie
+   wpisuje — komunikat nad formularzem wymienia ich z numerem pozycji na
+   liście.
    Importer publikacji bierze autorów ze źródła (DOI, strona WWW) i tam
    dopasowuje albo zakłada brakujących.
 

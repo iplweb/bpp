@@ -567,3 +567,306 @@ def test_autor_spoza_bpp_nie_wplywa_na_powiazania_autorow(
 ):
     _autor_spoza_bpp(zgloszenie, typy_odpowiedzialnosci["aut."])
     assert not Autor_Jednostka.objects.exists()
+
+
+# --- Wymagany autor uczelni w kreatorze ------------------------------------------
+
+
+def _wyslij_autorow(client, wiersze):
+    dane = {"3-TOTAL_FORMS": str(len(wiersze)), "3-INITIAL_FORMS": "0"}
+    for nr, wiersz in enumerate(wiersze):
+        dane[f"3-{nr}-rok"] = str(ROK)
+        for pole, wartosc in wiersz.items():
+            dane[f"3-{nr}-{pole}"] = str(wartosc)
+    return _wyslij(client, "3", dane)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("wariant", ["sami_spoza_bpp", "obcy_z_bpp", "usuniety"])
+def test_kreator_wymaga_autora_uczelni(
+    client,
+    uczelnia,
+    obca_jednostka,
+    autor_jan_kowalski,
+    jednostka,
+    typy_odpowiedzialnosci,
+    settings,
+    wariant,
+):
+    """Bez żadnego autora uczelni wybranego z bazy zgłoszenia nie da się
+    wysłać — także gdy jedynego autora uczelni oznaczono do usunięcia."""
+    settings.ZGLOS_CAPTCHA_ENABLED = False
+    uczelnia.obca_jednostka = obca_jednostka
+    uczelnia.save()
+    obcy = baker.make(Autor, imiona="Olga", nazwisko="Obca")
+    spoza = {"imiona": "Anna", "nazwisko": "Zewnętrzna"}
+    wiersze = {
+        "sami_spoza_bpp": [spoza],
+        "obcy_z_bpp": [spoza, {"autor": obcy.pk, "jednostka": obca_jednostka.pk}],
+        "usuniety": [
+            spoza,
+            {
+                "autor": autor_jan_kowalski.pk,
+                "jednostka": jednostka.pk,
+                "DELETE": "on",
+            },
+        ],
+    }[wariant]
+    _do_kroku_autorow(client)
+
+    res = _wyslij_autorow(client, wiersze)
+
+    assert res.context["wizard"]["steps"].current == "3"
+    html = res.content.decode()
+    assert 'id="bledy-autorow"' in html
+    assert "co najmniej jednego autora z uczelni" in html
+    assert not Zgloszenie_Publikacji.objects.exists()
+
+
+@pytest.mark.django_db
+def test_poprawka_zgloszenia_wymaga_autora_uczelni(
+    client, zgloszenie, typy_odpowiedzialnosci, uczelnia, settings
+):
+    """Poprawka zwróconego zgłoszenia (link z e-maila) to ten sam kreator —
+    reguła obowiązuje i tam."""
+    import uuid
+
+    settings.ZGLOS_CAPTCHA_ENABLED = False
+    zgloszenie.kod_do_edycji = uuid.uuid4()
+    zgloszenie.status = Zgloszenie_Publikacji.Statusy.WYMAGA_ZMIAN
+    zgloszenie.save()
+    zpa = _autor_spoza_bpp(zgloszenie, typy_odpowiedzialnosci["aut."])
+    url = reverse(
+        "zglos_publikacje:edycja_zgloszenia",
+        kwargs={"kod_do_edycji": zgloszenie.kod_do_edycji},
+    )
+    client.get(url)
+    client.post(url, {CURRENT_STEP: "0", "0-rodzaj": "ARTYKUL"})
+    client.post(url, {CURRENT_STEP: "1", "1-forma_dostepu": "OTWARTY"})
+    client.post(
+        url,
+        {
+            CURRENT_STEP: "2",
+            "2-tytul_oryginalny": "Praca zbiorowa",
+            "2-rok": str(ROK),
+            "2-email": "zglaszajacy@example.com",
+            "2-strona_www": "https://example.com/praca",
+        },
+    )
+
+    res = client.post(
+        url,
+        {
+            CURRENT_STEP: "3",
+            "3-TOTAL_FORMS": "1",
+            "3-INITIAL_FORMS": "1",
+            "3-0-id": str(zpa.pk),
+            "3-0-rekord": str(zgloszenie.pk),
+            "3-0-imiona": "Anna",
+            "3-0-nazwisko": "Zewnętrzna",
+            "3-0-rok": str(ROK),
+        },
+    )
+
+    assert res.context["wizard"]["steps"].current == "3"
+    assert "co najmniej jednego autora z uczelni" in res.content.decode()
+    zgloszenie.refresh_from_db()
+    assert zgloszenie.status == Zgloszenie_Publikacji.Statusy.WYMAGA_ZMIAN
+
+
+# --- Dopasowanie autorów spoza BPP przez redakcję --------------------------------
+
+
+def _url_dopasowania(zgloszenie):
+    return reverse(
+        "admin:zglos_publikacje_zgloszenie_publikacji_dopasuj_autorow",
+        args=[zgloszenie.pk],
+    )
+
+
+@pytest.mark.django_db
+def test_strona_zgloszenia_ma_przycisk_dopasowania(
+    admin_client, zgloszenie, typy_odpowiedzialnosci
+):
+    _autor_spoza_bpp(zgloszenie, typy_odpowiedzialnosci["aut."])
+    res = admin_client.get(
+        reverse(
+            "admin:zglos_publikacje_zgloszenie_publikacji_change",
+            args=[zgloszenie.pk],
+        )
+    )
+    assert "Dopasuj autorów spoza BPP (1)" in res.content.decode()
+
+
+@pytest.mark.django_db
+def test_dopasowanie_podpowiada_kandydatow(
+    admin_client, zgloszenie, typy_odpowiedzialnosci, tytuly
+):
+    kandydat = baker.make(Autor, imiona="Anna", nazwisko="Zewnętrzna")
+    _autor_spoza_bpp(zgloszenie, typy_odpowiedzialnosci["aut."])
+
+    res = admin_client.get(_url_dopasowania(zgloszenie))
+
+    assert res.status_code == 200
+    html = res.content.decode()
+    assert "1. 👤 Anna Zewnętrzna" in html
+    assert f'value="{kandydat.pk}"' in html
+    # Podpowiedź niczego sama nie wiąże.
+    assert Zgloszenie_Publikacji_Autor.objects.get().autor is None
+
+
+@pytest.mark.django_db
+def test_dopasowanie_zapisuje_autora_z_historia(
+    admin_client,
+    admin_user,
+    zgloszenie,
+    typy_odpowiedzialnosci,
+    autor_jan_kowalski,
+    jednostka,
+    tytuly,
+):
+    from reversion.models import Version
+
+    kandydat = baker.make(Autor, imiona="Anna", nazwisko="Zewnętrzna")
+    zpa = _autor_spoza_bpp(
+        zgloszenie, typy_odpowiedzialnosci["aut."], orcid="0000-0002-1825-0097"
+    )
+    drugi = _autor_spoza_bpp(
+        zgloszenie, typy_odpowiedzialnosci["aut."], kolejnosc=1, nazwisko="Inna"
+    )
+
+    res = admin_client.post(
+        _url_dopasowania(zgloszenie),
+        {
+            "dopasuj-TOTAL_FORMS": "2",
+            "dopasuj-INITIAL_FORMS": "2",
+            "dopasuj-0-wiersz": str(zpa.pk),
+            "dopasuj-0-kandydat": str(kandydat.pk),
+            "dopasuj-0-jednostka": str(jednostka.pk),
+            # Drugi wiersz bez wyboru — zostaje autorem spoza BPP.
+            "dopasuj-1-wiersz": str(drugi.pk),
+        },
+    )
+
+    assert res.status_code == 302
+    zpa.refresh_from_db()
+    drugi.refresh_from_db()
+    assert zpa.autor == kandydat
+    assert zpa.jednostka == jednostka
+    assert zpa.afiliuje is True
+    # Ślad, jak osobę zgłoszono.
+    assert zpa.nazwisko == "Zewnętrzna"
+    assert zpa.orcid == "0000-0002-1825-0097"
+    assert drugi.autor is None
+    komentarze = list(
+        Version.objects.get_for_object(zgloszenie).values_list(
+            "revision__comment", flat=True
+        )
+    )
+    assert any("Redakcja dopasowała autorów spoza BPP" in k for k in komentarze)
+
+    # Strona zgłoszenia pokazuje ślad dopasowania.
+    html = admin_client.get(
+        reverse(
+            "admin:zglos_publikacje_zgloszenie_publikacji_change",
+            args=[zgloszenie.pk],
+        )
+    ).content.decode()
+    assert "dopasowany przez redakcję" in html
+    assert "Dopasuj autorów spoza BPP (1)" in html
+
+
+@pytest.mark.django_db
+def test_dopasowany_autor_trafia_do_dodaj_rekord(
+    admin_client, zgloszenie, typy_odpowiedzialnosci, jednostka, uczelnia
+):
+    autor = baker.make(Autor, imiona="Anna", nazwisko="Zewnętrzna")
+    zpa = _autor_spoza_bpp(zgloszenie, typy_odpowiedzialnosci["aut."])
+    admin_client.post(
+        _url_dopasowania(zgloszenie),
+        {
+            "dopasuj-TOTAL_FORMS": "1",
+            "dopasuj-INITIAL_FORMS": "1",
+            "dopasuj-0-wiersz": str(zpa.pk),
+            "dopasuj-0-autor": str(autor.pk),
+            "dopasuj-0-jednostka": str(jednostka.pk),
+        },
+    )
+
+    req = RequestFactory().get("/", {NUMER_ZGLOSZENIA_PARAM: zgloszenie.pk})
+    assert KorzystaZNumeruZgloszeniaInlineMixin().get_extra(req) == 1
+
+
+@pytest.mark.django_db
+def test_dopasowanie_bez_jednostki_bierze_obca(
+    admin_client, zgloszenie, typy_odpowiedzialnosci, uczelnia, obca_jednostka
+):
+    """Autor bez aktualnej jednostki — obca jednostka uczelni, bez afiliacji."""
+    uczelnia.obca_jednostka = obca_jednostka
+    uczelnia.save()
+    autor = baker.make(Autor, imiona="Anna", nazwisko="Zewnętrzna")
+    zpa = _autor_spoza_bpp(zgloszenie, typy_odpowiedzialnosci["aut."])
+
+    admin_client.post(
+        _url_dopasowania(zgloszenie),
+        {
+            "dopasuj-TOTAL_FORMS": "1",
+            "dopasuj-INITIAL_FORMS": "1",
+            "dopasuj-0-wiersz": str(zpa.pk),
+            "dopasuj-0-autor": str(autor.pk),
+        },
+    )
+
+    zpa.refresh_from_db()
+    assert zpa.autor == autor
+    assert zpa.jednostka == obca_jednostka
+    assert zpa.afiliuje is False
+
+
+@pytest.mark.django_db
+def test_dopasowanie_nie_dotyka_wierszy_innych_zgloszen(
+    admin_client, zgloszenie, typy_odpowiedzialnosci, jednostka
+):
+    inne = baker.make(
+        Zgloszenie_Publikacji,
+        tytul_oryginalny="Inne",
+        email="x@example.com",
+        rok=ROK,
+        rodzaj_zglaszanej_publikacji=Zgloszenie_Publikacji.Rodzaje.ARTYKUL,
+    )
+    _autor_spoza_bpp(zgloszenie, typy_odpowiedzialnosci["aut."])
+    obcy_wiersz = _autor_spoza_bpp(inne, typy_odpowiedzialnosci["aut."])
+
+    admin_client.post(
+        _url_dopasowania(zgloszenie),
+        {
+            "dopasuj-TOTAL_FORMS": "1",
+            "dopasuj-INITIAL_FORMS": "1",
+            "dopasuj-0-wiersz": str(obcy_wiersz.pk),
+            "dopasuj-0-autor": str(baker.make(Autor).pk),
+            "dopasuj-0-jednostka": str(jednostka.pk),
+        },
+    )
+
+    obcy_wiersz.refresh_from_db()
+    assert obcy_wiersz.autor is None
+
+
+@pytest.mark.django_db
+def test_dopasowanie_wymaga_uprawnienia_change(
+    client, zgloszenie, typy_odpowiedzialnosci, django_user_model
+):
+    from django.contrib.auth.models import Permission
+
+    user = django_user_model.objects.create_user(
+        "redaktor", password="has" + "lo-testowe", is_staff=True
+    )
+    user.user_permissions.add(
+        Permission.objects.get(codename="view_zgloszenie_publikacji")
+    )
+    client.force_login(user)
+    _autor_spoza_bpp(zgloszenie, typy_odpowiedzialnosci["aut."])
+
+    res = client.get(_url_dopasowania(zgloszenie))
+
+    assert res.status_code == 403

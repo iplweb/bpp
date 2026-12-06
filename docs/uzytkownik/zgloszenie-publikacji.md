@@ -94,6 +94,14 @@ punktacji ani opisu bibliograficznego: wystarczy tytuł, rok i link albo plik.
         przy przyjmowaniu zgłoszenia — wysłanie zgłoszenia nie zakłada
         nowych autorów.
 
+    !!! warning "Co najmniej jeden autor z uczelni"
+        Zgłoszenie musi mieć co najmniej jednego **autora z uczelni
+        wybranego z bazy** (w polu **Autor**, z jednostką). Samych autorów
+        spoza BPP — ani samych autorów spoza uczelni — formularz nie
+        przyjmie: nad listą autorów pojawi się komunikat *„Zgłoszenie musi
+        mieć co najmniej jednego autora z uczelni…”*. Dotyczy to także
+        poprawki zwróconego zgłoszenia.
+
     Jeśli autor **nie ma przypisanej dyscypliny na rok publikacji**, lista
     **Dyscyplina** ma nagłówek *„Autor nie ma dyscypliny na rok …”*
     i podpowiada jego dyscypliny z ubiegłego roku (albo z najbliższego

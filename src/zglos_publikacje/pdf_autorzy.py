@@ -186,3 +186,22 @@ def wiersze_autorow(pozycje, rok) -> list[dict]:
             wiersz["dyscyplina_naukowa"] = dyscyplina.pk
         wiersze.append(wiersz)
     return wiersze
+
+
+def kandydaci_w_bpp(zpa, limit=10) -> list[tuple[Autor, str]]:
+    """Podpowiedź dla redakcji: autorzy BPP pasujący do autora spoza BPP
+    ze zgłoszenia ``zpa`` (te same reguły, co importer i odczyt PDF —
+    ``Komparator.porownaj_author``: ORCID, imiona i nazwisko).
+
+    Zwraca ``[(autor, opis dopasowania)]`` — niczego nie wiąże; wybór
+    należy do redaktora (``admin`` → „Dopasuj autorów spoza BPP”).
+    """
+    wynik = Komparator.porownaj_author(
+        {"family": zpa.nazwisko, "given": zpa.imiona, "orcid": zpa.orcid}
+    )
+    if wynik.kandydaci:
+        return [
+            (k.autor, f"{k.powod}, pewność {k.pewnosc:.2f}")
+            for k in wynik.kandydaci[:limit]
+        ]
+    return [(autor, wynik.opis) for autor in (wynik.rekordy or [])[:limit]]

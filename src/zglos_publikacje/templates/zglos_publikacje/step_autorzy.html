@@ -3,6 +3,11 @@
 
 {% block wizard_content %}
     {{ wizard.form.management_form }}
+    {% if wizard.form.non_form_errors %}
+        <div class="callout alert" id="bledy-autorow">
+            {% for blad in wizard.form.non_form_errors %}<p>{{ blad }}</p>{% endfor %}
+        </div>
+    {% endif %}
     <p>
         Podaj wszystkich autorów pracy, w kolejności z publikacji. Autora,
         którego nie ma w bazie, wpisz ręcznie (imiona i nazwisko) — redakcja

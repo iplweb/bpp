@@ -1,0 +1,60 @@
+{% extends "admin/base_site.html" %}
+{% load i18n admin_urls %}
+
+{% block extrahead %}
+    {{ block.super }}
+    <script src="{% url 'admin:jsi18n' %}"></script>
+    {{ formset.media }}
+{% endblock %}
+
+{% block breadcrumbs %}
+    <div class="breadcrumbs">
+        <a href="{% url 'admin:index' %}">{% translate 'Home' %}</a>
+        &rsaquo; <a href="{% url 'admin:app_list' app_label=opts.app_label %}">{{ opts.app_config.verbose_name }}</a>
+        &rsaquo; <a href="{% url opts|admin_urlname:'changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a>
+        &rsaquo; <a href="{% url opts|admin_urlname:'change' original.pk|admin_urlquote %}">{{ original.tytul_oryginalny|truncatewords:12 }}</a>
+        &rsaquo; Dopasuj autorów spoza BPP
+    </div>
+{% endblock %}
+
+{% block content %}
+    <p>
+        Zgłaszający wpisał tych autorów tekstem — nie ma ich (jeszcze) w BPP.
+        Wybierz autora z podpowiedzi albo wyszukaj go (w wyszukiwarce możesz
+        też założyć nowego autora). Dopasowany autor trafi do „Dodaj wyd.
+        ciągłe/zwarte” jak każdy autor zgłoszenia; dane ze zgłoszenia zostają
+        jako ślad. Wiersz bez wyboru pozostaje autorem spoza BPP.
+    </p>
+    {% if not wiersze %}
+        <p>📭 Zgłoszenie nie ma autorów spoza BPP.</p>
+    {% else %}
+        <form method="post">
+            {% csrf_token %}
+            {{ formset.management_form }}
+            {% if formset.non_form_errors %}<div class="errornote">{{ formset.non_form_errors }}</div>{% endif %}
+            {% for form, zpa, nr in wiersze %}
+                <fieldset class="module aligned" id="dopasuj-wiersz-{{ zpa.pk }}">
+                    <h2>{{ nr }}. 👤 {{ zpa.opis_autora_spoza_bpp }}</h2>
+                    {{ form.wiersz }}
+                    {% if form.non_field_errors %}<div class="errornote">{{ form.non_field_errors }}</div>{% endif %}
+                    {% for pole in form.visible_fields %}
+                        <div class="form-row">
+                            {{ pole.errors }}
+                            <label>{{ pole.label }}</label>
+                            {% if pole.name == "kandydat" and pole.field.choices|length == 1 %}
+                                <p>Brak kandydatów w BPP (po ORCID, imionach i nazwisku).</p>
+                            {% else %}
+                                {{ pole }}
+                            {% endif %}
+                            {% if pole.help_text %}<div class="help">{{ pole.help_text }}</div>{% endif %}
+                        </div>
+                    {% endfor %}
+                </fieldset>
+            {% endfor %}
+            <div class="submit-row">
+                <input type="submit" class="default" value="💾 Zapisz dopasowanie">
+                <a href="../change/" class="closelink">Anuluj</a>
+            </div>
+        </form>
+    {% endif %}
+{% endblock %}

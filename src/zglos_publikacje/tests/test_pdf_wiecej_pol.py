@@ -367,19 +367,24 @@ def test_wiersz_z_pdf_mozna_usunac(
         client,
         "3",
         {
-            "3-TOTAL_FORMS": "1",
+            "3-TOTAL_FORMS": "2",
             "3-INITIAL_FORMS": "0",
             "3-0-autor": str(kowalski_uczelni.pk),
             "3-0-jednostka": str(aktualna_jednostka.pk),
             "3-0-rok": "2023",
-            "3-0-DELETE": "on",
+            "3-1-imiona": "Anna",
+            "3-1-nazwisko": "Nowak",
+            "3-1-rok": "2023",
+            "3-1-DELETE": "on",
         },
     )
     if res.context and res.context["wizard"]["steps"].current == "4":
         _wyslij(client, "4", {"4-opl_pub_cost_free": "true"})
 
     zgloszenie = Zgloszenie_Publikacji.objects.get()
-    assert not Zgloszenie_Publikacji_Autor.objects.filter(rekord=zgloszenie).exists()
+    assert [
+        a.autor for a in Zgloszenie_Publikacji_Autor.objects.filter(rekord=zgloszenie)
+    ] == [kowalski_uczelni]
 
 
 @pytest.mark.django_db

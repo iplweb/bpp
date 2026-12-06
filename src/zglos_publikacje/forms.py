@@ -804,6 +804,15 @@ _AutorFormSetBazowy = inlineformset_factory(
 )
 
 
+KOMUNIKAT_BRAK_AUTORA_UCZELNI = (
+    "Zgłoszenie musi mieć co najmniej jednego autora z uczelni, wybranego "
+    "z bazy w polu „Autor” (z jednostką). Autorów spoza BPP możesz dopisać "
+    "obok, ale nie zastąpią oni autora z uczelni. Jeśli nie możesz znaleźć "
+    "siebie ani współautora z uczelni w wyszukiwarce, skontaktuj się "
+    "z biblioteką lub redakcją."
+)
+
+
 class Zgloszenie_Publikacji_AutorFormSet(_AutorFormSetBazowy):
     """Formset autorów; ``wierszy`` — ile pustych wierszy pokazać na start.
 
@@ -815,6 +824,27 @@ class Zgloszenie_Publikacji_AutorFormSet(_AutorFormSetBazowy):
         if wierszy:
             self.extra = wierszy
         super().__init__(*args, **kwargs)
+
+    def clean(self):
+        """Zgłoszenie musi mieć co najmniej jednego autora uczelni wybranego
+        z bazy (ta sama reguła „autora uczelni”, co FD#640). Same osoby
+        spoza BPP (albo spoza uczelni) nie wskazują, czyja to praca.
+
+        Formset służy wyłącznie kreatorowi zgłaszającego (nowe zgłoszenie
+        i poprawka zwróconego); moduł redagowania tej reguły nie stosuje.
+        """
+        super().clean()
+        if any(self.errors):
+            return
+        for form in self.forms:
+            if self.can_delete and self._should_delete_form(form):
+                continue
+            autor = (getattr(form, "cleaned_data", None) or {}).get("autor")
+            if autor is not None and autor.jest_autorem_uczelni(
+                form.instance.uczelnia_zgloszenia()
+            ):
+                return
+        raise ValidationError(KOMUNIKAT_BRAK_AUTORA_UCZELNI, code="brak_autora_uczelni")
 
 
 class Zgloszenie_Publikacji_KosztPublikacjiForm(forms.ModelForm):

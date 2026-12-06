@@ -147,9 +147,10 @@ class UzupelniajWstepneDanePoNumerzeZgloszeniaMixin(
                 "Zgłoszenie zawiera autorów spoza BPP (nie ma ich w bazie), "
                 "których nie wpisano do rekordu: "
                 + "; ".join(spoza_bpp)
-                + ". Dodaj ich ręcznie we właściwej kolejności (w razie potrzeby "
-                "najpierw utwórz autora) albo przyjmij zgłoszenie importerem "
-                "publikacji.",
+                + ". Najpierw dopasuj ich do autorów w BPP na stronie zgłoszenia "
+                "(„🔗 Dopasuj autorów spoza BPP”) i otwórz ten formularz "
+                "ponownie, dodaj ich tu ręcznie we właściwej kolejności albo "
+                "przyjmij zgłoszenie importerem publikacji.",
                 fail_silently=True,
             )
 

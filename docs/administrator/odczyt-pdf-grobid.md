@@ -48,10 +48,13 @@ nazwisko, ORCID i afiliacja z pliku, bez jednostki i dyscypliny. Do
 zgłoszenia wpisujemy najwyżej 300 osób z pliku.
 
 Zgłaszający widzi wpisanych autorów i może każdy wiersz zmienić albo usunąć.
-Autorów spoza BPP redaktor widzi na stronie zgłoszenia (👤, z ORCID
-i afiliacją). Przy **„Dodaj wyd. ciągłe/zwarte”** ze zgłoszenia nie trafiają
-oni do wierszy rekordu (nie ma ich w bazie) — komunikat nad formularzem
-wymienia ich z numerem pozycji. Importer publikacji bierze listę autorów ze
+Zgłoszenie musi mieć co najmniej jednego autora uczelni wybranego z bazy —
+same osoby spoza BPP nie wystarczą. Autorów spoza BPP redaktor widzi na
+stronie zgłoszenia (👤, z ORCID i afiliacją) i dopasowuje do autorów w BPP
+przyciskiem **„🔗 Dopasuj autorów spoza BPP”** (podpowiedź kandydatów, bez
+automatycznego wiązania; zmiana w historii zgłoszenia). Do **„Dodaj wyd.
+ciągłe/zwarte”** ze zgłoszenia trafiają tylko autorzy z BPP — niedopasowanych
+wymienia komunikat nad formularzem. Importer publikacji bierze listę autorów ze
 źródła (DOI, strona WWW), a nie ze zgłoszenia, i tam dopasowuje albo
 zakłada autorów — autorzy spoza BPP ze zgłoszenia niczego w nim nie
 zmieniają.
