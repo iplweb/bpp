@@ -65,3 +65,7 @@ w repozytorium:
   odwiedzających),
 - w dzienniku **DSpace API → Informacje o wysłaniu do DSpace** (dostęp
   administracyjny).
+
+Prace, które trafiły do repozytorium inną drogą niż wysyłka z BPP, też
+mogą mieć ten link — patrz
+[Linki do repozytorium dla prac niewysłanych z BPP](odpowiedniki-w-repozytorium.md).

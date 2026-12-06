@@ -87,7 +87,13 @@ from bpp.models.struktura import Jednostka_Rodzic
 from bpp.models.system import Charakter_PBN
 from bpp.models.wydawca import Poziom_Wydawcy, Wydawca
 from deduplikator_autorow.models import IgnoredScientist, LogScalania, NotADuplicate
-from dspace_api.models import Mapowanie_DSpace, SentToDSpace
+from dspace_api.models import (
+    Dopasowanie_DSpace,
+    Mapowanie_DSpace,
+    Odpowiednik_DSpace,
+    Propozycja_Odpowiednika_DSpace,
+    SentToDSpace,
+)
 from ewaluacja_common.models import Rodzaj_Autora
 from ewaluacja_liczba_n.models import (
     IloscUdzialowDlaAutoraZaCalosc,
@@ -257,7 +263,13 @@ groups = {
     # Wysyłka rekordów do repozytorium DSpace (akcje admina) i konfiguracja
     # mapowań kolekcji. Grupy nie nadaje się automatycznie — przydziela ją
     # superuser.
-    GR_EKSPORT_DSPACE: [Mapowanie_DSpace, SentToDSpace],
+    GR_EKSPORT_DSPACE: [
+        Mapowanie_DSpace,
+        SentToDSpace,
+        Odpowiednik_DSpace,
+        Dopasowanie_DSpace,
+        Propozycja_Odpowiednika_DSpace,
+    ],
 }
 
 # Słownik na podstawie którego dodajemy użytkowników z danej grupy automatycznie

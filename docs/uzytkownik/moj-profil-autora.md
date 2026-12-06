@@ -2,7 +2,8 @@
 
 Każdy autor ma w BPP publiczną
 [stronę autora](przegladanie-i-wyszukiwanie.md#strona-autora). Część danych
-na niej — **zdjęcie, biogram, linki do profili w innych serwisach** oraz
+na niej — **zdjęcie, biogram, numer telefonu, linki do profili w innych
+serwisach** oraz
 **wyróżnione publikacje** — autor może uzupełnić **sam**, po zalogowaniu,
 bez pośrednictwa redaktora.
 
@@ -43,8 +44,8 @@ Strona edycji ma adres `/bpp/profil/edycja/`.
 
 ![Formularz edycji profilu: zdjęcie, biogram, profile w innych serwisach z przyciskami zapisu](../images/uzytkownik/moj-profil-autora/03-formularz-edycji.png)
 
-Strona ma trzy części — **zdjęcie**, **biogram** i **profile w innych
-serwisach**. Przycisk **„Zapisz zmiany”** jest pod każdą z nich, ale zawsze
+Strona ma cztery części — **zdjęcie**, **biogram**, **kontakt** i **profile
+w innych serwisach**. Przycisk **„Zapisz zmiany”** jest pod każdą z nich, ale zawsze
 zapisuje **wszystkie** zmiany na stronie.
 
 Przycisk **„Podgląd strony”** otwiera na tej samej stronie okienko z Twoją stroną
@@ -106,6 +107,17 @@ Krótka nota o sobie, wyświetlana obok zdjęcia na stronie autora.
 
 Ze względów bezpieczeństwa z biogramu usuwane są skrypty i niebezpieczne
 znaczniki; linki dostają atrybut `nofollow`.
+
+### Kontakt {#kontakt}
+
+Pole **„Telefon”** na Twój własny numer telefonu, np. `+48 81 448 60 00`.
+Numer pojawia się na Twojej stronie autora w sekcji „Kontakt”. Kto go widzi
+(wszyscy, tylko zalogowani albo nikt), ustala administrator w ustawieniach
+uczelni. Żeby usunąć numer ze strony, wyczyść pole i zapisz zmiany.
+
+Numer do pokoju lub katedry w konkretnej jednostce wpisuje redaktor przy
+Twoim powiązaniu z tą jednostką — patrz
+[Numery telefonów](../redaktor/autorzy.md#numery-telefonow).
 
 ### Profile w innych serwisach
 

@@ -313,5 +313,15 @@ Dla dyscyplin będących w grupie HST (nauki humanistyczne, nauki społeczne, te
   system w takim przypadku zwiększy o 1.5x punktację bazową dla dyscyplin HST przy obliczeniach
   punktacji za slot.
 
+Wartości zwiększone dla publikacji wyłącznie z dyscyplinami HST:
+
+| Rodzaj | Wydawca poziom II | Wydawca poziom I | Wydawca spoza wykazu |
+|---|---|---|---|
+| Monografia (autorstwo) | 300 (zamiast 200) | 120 (zamiast 80) | 20 |
+| Redakcja monografii | 150 (zamiast 100) | 40 (zamiast 20) | 10 (zamiast 5) |
+| Rozdział | 75 (zamiast 50) | 20 | 5 |
+
+Te same progi podpowiada importer publikacji w kroku „Punktacja”.
+
 W ten sposób może dochodzić do rozbieżności w raportach, gdy zbierana (sumowana) jest punktacja PK całego rekordu
 nie zaś punktacja slotu.

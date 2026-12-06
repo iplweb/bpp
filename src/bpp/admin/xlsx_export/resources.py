@@ -314,6 +314,7 @@ class JednostkaResource(resources.ModelResource):
             "pokazuj_opis",
             "email",
             "www",
+            "telefon",
             "pbn_id",
             "pbn_uid",
             "zarzadzaj_automatycznie",

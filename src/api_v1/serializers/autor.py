@@ -65,16 +65,18 @@ class AutorSerializer(
     # do wprowadzania danych lub superuser (``widzi_dane_osobowe``). Każdy
     # inny — anonim i zwykły zalogowany — dostaje identyczną, okrojoną wersję.
     email = serializers.SerializerMethodField()
+    telefon = serializers.SerializerMethodField()
     urodzony = serializers.SerializerMethodField()
     poprzednie_nazwiska = serializers.SerializerMethodField()
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # E-mail jest USUWANY z odpowiedzi (klucz nieobecny), nie tylko
-        # maskowany. ``urodzony`` i ``poprzednie_nazwiska`` zostają w kształcie
+        # E-mail i telefon (FD#667) są USUWANE z odpowiedzi (klucz
+        # nieobecny), nie tylko maskowane. ``urodzony`` i ``poprzednie_nazwiska`` zostają w kształcie
         # odpowiedzi (maskowane w get_*), żeby nie zmieniać kontraktu pól.
         if not self._widzi_dane_osobowe():
             self.fields.pop("email", None)
+            self.fields.pop("telefon", None)
 
     def _widzi_dane_osobowe(self):
         return widzi_dane_osobowe(self.context.get("request"))
@@ -88,6 +90,9 @@ class AutorSerializer(
 
     def get_email(self, obj):
         return obj.email if self._widzi_dane_osobowe() else ""
+
+    def get_telefon(self, obj):
+        return obj.telefon if self._widzi_dane_osobowe() else ""
 
     def get_urodzony(self, obj):
         # Pełna data urodzenia to dana osobowa — bez uprawnień None.
@@ -111,6 +116,7 @@ class AutorSerializer(
             "aktualna_funkcja",
             "www",
             "email",
+            "telefon",
             "urodzony",
             "zmarl",
             "poprzednie_nazwiska",
