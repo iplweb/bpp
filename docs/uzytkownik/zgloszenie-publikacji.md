@@ -49,12 +49,14 @@ punktacji ani opisu bibliograficznego: wystarczy tytuł, rok i link albo plik.
         - **tytuł**, **rok** i **link DOI**,
         - przy **rozdziale** — tytuł książki w polu „Wydawnictwo
           nadrzędne (wpisz ręcznie)”,
-        - **autorów z Twojej uczelni** — w następnym kroku („Autorzy”)
-          znajdziesz ich już wpisanych, z aktualną jednostką, a gdy autor
-          ma na rok publikacji jedną dyscyplinę — także z nią. Wpisujemy
-          tylko osoby, które BPP rozpoznał jednoznacznie (po numerze
-          ORCID, identyfikatorze w PBN albo imieniu i nazwisku); pozostałych
-          dodasz sam.
+        - **wszystkich autorów z pliku**, w kolejności z pliku — w następnym
+          kroku („Autorzy”) znajdziesz ich już wpisanych. Autorów z Twojej
+          uczelni, których BPP rozpoznał jednoznacznie (po numerze ORCID,
+          identyfikatorze w PBN albo imieniu i nazwisku), wpisujemy jako
+          osoby z bazy — z aktualną jednostką, a gdy autor ma na rok
+          publikacji jedną dyscyplinę, także z nią. Pozostałe osoby
+          wpisujemy jako **autorów spoza BPP** — z imionami, nazwiskiem
+          i (jeśli są w pliku) numerem ORCID i afiliacją.
 
         Gdy w pliku jest **DOI**, brakujące dane (np. rok, gdy nie ma go na
         stronie tytułowej) formularz pobierze po tym numerze z **PBN**
@@ -71,13 +73,26 @@ punktacji ani opisu bibliograficznego: wystarczy tytuł, rok i link albo plik.
 
     ![Krok „Dane”: tytuł, rok, link lub DOI, e-mail](../images/uzytkownik/zgloszenie-publikacji/04-dane.png)
 
-5. **Autorzy** — jeśli w poprzednim kroku dodałeś plik PDF, autorzy
-   z uczelni rozpoznani w pliku są już wpisani; sprawdź ich jednostki
-   i dyscypliny, a przy zbędnym wierszu zaznacz **„Usuń”**. Kolejnego
-   autora wpiszesz tak: w polu **Autor** zacznij pisać nazwisko i wybierz
-   osobę z listy. **Jednostka** uzupełni się sama, a **Dyscyplina** podpowie
-   dyscypliny przypisane autorowi w danym roku. Współautorów z uczelni
-   dodasz przyciskiem **„Dodaj kolejnego autora”**.
+5. **Autorzy** — podaj wszystkich autorów pracy, w kolejności
+   z publikacji. Jeśli w poprzednim kroku dodałeś plik PDF, autorzy z pliku
+   są już wpisani (w kolejności z pliku); sprawdź ich dane, a przy zbędnym
+   wierszu zaznacz **„Usuń”**. Kolejnego autora wpiszesz tak: w polu
+   **Autor** zacznij pisać nazwisko i wybierz osobę z listy. **Jednostka**
+   uzupełni się sama, a **Dyscyplina** podpowie dyscypliny przypisane
+   autorowi w danym roku. Kolejne wiersze dodasz przyciskiem **„Dodaj
+   kolejnego autora”**.
+
+    !!! tip "Autora nie ma w bazie? Wpisz go ręcznie"
+        Osobę, której nie ma w wyszukiwarce (np. współautora z innej
+        instytucji), dodasz przyciskiem **„Dodaj autora spoza BPP”** albo
+        linkiem **„Autora nie ma w bazie — wpisz go ręcznie”** pod polem
+        **Autor**. Podaj **Imiona** i **Nazwisko** (nazwisko jest
+        wymagane), a jeśli znasz — **ORCID** i **Afiliację** (uczelnię lub
+        instytucję). Jednostki ani dyscypliny dla takiej osoby się nie
+        podaje. Link **„Wybierz autora z bazy”** wraca do wyszukiwarki.
+        Autorów spoza BPP redakcja doda do bazy (albo znajdzie w niej)
+        przy przyjmowaniu zgłoszenia — wysłanie zgłoszenia nie zakłada
+        nowych autorów.
 
     Jeśli autor **nie ma przypisanej dyscypliny na rok publikacji**, lista
     **Dyscyplina** ma nagłówek *„Autor nie ma dyscypliny na rok …”*

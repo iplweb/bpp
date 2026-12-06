@@ -385,7 +385,7 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
             kwargs["form_kwargs"] = {
                 "uczelnia": Uczelnia.objects.get_for_request(self.request)
             }
-            # Autorzy uczelni rozpoznani w pliku PDF — każdy we własnym
+            # Autorzy z pliku PDF (z BPP i spoza BPP) — każdy we własnym
             # wierszu (wartości początkowe z ``get_form_initial``).
             rok = self.request.session.get(const.SESSION_KEY)
             kwargs["wierszy"] = len(self._autorzy_z_pdf(rok))
@@ -455,15 +455,16 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
         return super().get_form_initial(step)
 
     def _autorzy_z_pdf(self, rok):
-        """Wiersze kroku „Autorzy” dla autorów uczelni rozpoznanych w PDF.
+        """Wiersze kroku „Autorzy” dla autorów z pliku PDF — z BPP i spoza
+        BPP, w kolejności z pliku.
 
         Tylko przy nowym zgłoszeniu — przy poprawce zwróconego zgłoszenia
         krok pokazuje autorów zapisanych w zgłoszeniu.
         """
         if self.kwargs.get("kod_do_edycji"):
             return []
-        pks = self.storage.extra_data.get(const.PDF_AUTORZY_KEY) or []
-        return wiersze_autorow(pks, rok) if pks else []
+        pozycje = self.storage.extra_data.get(const.PDF_AUTORZY_KEY) or []
+        return wiersze_autorow(pozycje, rok) if pozycje else []
 
     def process_step(self, form):
         if self.steps.current == "0":

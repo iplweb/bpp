@@ -100,7 +100,11 @@ Odpowiedź na wiadomość („Odpowiedz”) trafia prosto do zgłaszającego.
     Zgłoszenie z **dostępem ograniczonym** nie ma linku — zamiast tego
     autor dołącza plik (PDF). Pobierzesz go z pola **Pliki**. Na dole
     strony są autorzy z jednostkami i dyscyplinami wskazanymi przez
-    zgłaszającego.
+    zgłaszającego, w kolejności ze zgłoszenia. Osoby, których nie ma
+    w BPP, zgłaszający wpisuje tekstem — przy takim autorze pole **Autor**
+    jest puste, a **Autor spoza BPP** pokazuje 👤 imiona i nazwisko (oraz
+    ORCID i afiliację, jeśli je podano). Takiego autora dodajesz do bazy
+    (albo znajdujesz w niej) przy przyjmowaniu zgłoszenia.
 
     ![Zgłoszenie książki: dostęp ograniczony, plik PDF, autorzy](../images/redaktor/obsluga-zgloszen/05-zgloszenie-plik.png)
 
@@ -155,7 +159,12 @@ Odpowiedź na wiadomość („Odpowiedz”) trafia prosto do zgłaszającego.
    adresem WWW (z datą dostępu = dziś), opłatami, wydawcą i wydawnictwem
    nadrzędnym (jeśli autor wybrał je z listy) oraz autorami z jednostkami
    i dyscyplinami. W polu **Adnotacje** zostaje e-mail zgłaszającego
-   i numer zgłoszenia. Uzupełnij resztę opisu i zapisz rekord.
+   i numer zgłoszenia. Uzupełnij resztę opisu i zapisz rekord. **Autorów
+   spoza BPP** formularz nie wpisuje (nie ma ich w bazie) — komunikat nad
+   formularzem wymienia ich z numerem pozycji na liście; dodaj ich ręcznie
+   we właściwej kolejności (w razie potrzeby najpierw utwórz autora).
+   Importer publikacji bierze autorów ze źródła (DOI, strona WWW) i tam
+   dopasowuje albo zakłada brakujących.
 
     !!! note "Dyscypliny i jednostki ze zgłoszenia to propozycje"
         Zgłoszenie nie zmienia danych autorów — dyscyplina wybrana przez

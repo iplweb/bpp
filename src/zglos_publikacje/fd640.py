@@ -341,6 +341,7 @@ def znajdz_jednostki_bez_dyscyplin(pomin_autorow=()):
     zgloszenia_autora = {}
     for autor_id, zgloszenie_id in (
         Zgloszenie_Publikacji_Autor.all_objects.exclude(autor_id__in=pomin_autorow)
+        .exclude(autor_id=None)  # autorzy spoza BPP — bez powiązań z jednostkami
         .values_list("autor_id", "rekord_id")
         .distinct()
     ):

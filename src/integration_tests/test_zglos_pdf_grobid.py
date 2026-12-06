@@ -14,6 +14,7 @@ from playwright.sync_api import Page, expect
 
 from bpp.models import Autor_Jednostka
 from integration_tests._grobid_daphne_setup import setup_grobid_daphne
+from zglos_publikacje.models import Zgloszenie_Publikacji
 
 PDF = os.path.join(
     os.path.dirname(__file__), "..", "zglos_publikacje", "tests", "example.pdf"
@@ -51,7 +52,12 @@ def grobid_live_server(transactional_db):
 
 
 def test_pdf_uzupelnia_dane_i_autorow(
-    grobid_live_server, page: Page, uczelnia, autor_jan_kowalski, jednostka
+    grobid_live_server,
+    page: Page,
+    uczelnia,
+    autor_jan_kowalski,
+    jednostka,
+    typy_odpowiedzialnosci,
 ):
     Autor_Jednostka.objects.get_or_create(autor=autor_jan_kowalski, jednostka=jednostka)
     autor_jan_kowalski.aktualna_jednostka = jednostka
@@ -70,8 +76,8 @@ def test_pdf_uzupelnia_dane_i_autorow(
     page.set_input_files("[name='2-pliki']", os.path.abspath(PDF))
 
     status = page.locator("#zglos-pdf-status")
-    expect(status).to_contain_text("Autorzy z uczelni rozpoznani w pliku")
-    expect(status).to_contain_text(str(autor_jan_kowalski))
+    expect(status).to_contain_text("rozpoznani w bazie: " + str(autor_jan_kowalski))
+    expect(status).to_contain_text("spoza bazy: Anna Nowak")
     expect(status).to_contain_text("Pola wypełnione wcześniej")
     assert page.input_value("[name='2-tytul_oryginalny']") == "Mój tytuł"
     assert page.input_value("[name='2-rok']") == "2023"
@@ -83,6 +89,49 @@ def test_pdf_uzupelnia_dane_i_autorow(
     page.click("#id-wizard-submit")
     page.wait_for_load_state("domcontentloaded")
 
-    # Krok „Autorzy”: rozpoznany autor uczelni już wpisany, z jednostką.
+    # Krok „Autorzy”: cała lista z pliku, w kolejności z pliku — rozpoznany
+    # autor uczelni z jednostką, osoba spoza BPP jako wiersz tekstowy.
     expect(page.locator("#id_3-0-autor")).to_have_value(str(autor_jan_kowalski.pk))
     expect(page.locator("#id_3-0-jednostka")).to_have_value(str(jednostka.pk))
+    expect(page.locator("#id_3-0-nazwisko")).to_be_hidden()
+    expect(page.locator("#id_3-1-nazwisko")).to_have_value("Nowak")
+    expect(page.locator("#id_3-1-nazwisko")).to_be_visible()
+    expect(page.locator("#div_id_3-1-autor")).to_be_hidden()
+    expect(page.locator("#div_id_3-1-jednostka")).to_be_hidden()
+
+    # Zgłaszający dopisuje ręcznie kolejnego autora spoza BPP.
+    page.click("#add-form-spoza-bpp")
+    expect(page.locator("#id_3-2-nazwisko")).to_be_visible()
+    expect(page.locator("#div_id_3-2-autor")).to_be_hidden()
+    page.fill("#id_3-2-imiona", "Ewa")
+    page.fill("#id_3-2-nazwisko", "Ręczna")
+
+    # „Wybierz autora z bazy” wraca do wyszukiwarki i czyści opis tekstowy.
+    wiersz = page.locator(".wiersz-autora", has=page.locator("#id_3-1-nazwisko"))
+    wiersz.locator(".przelacz-na-bpp").click()
+    expect(page.locator("#div_id_3-1-autor")).to_be_visible()
+    expect(page.locator("#id_3-1-nazwisko")).to_be_hidden()
+    expect(page.locator("#id_3-1-nazwisko")).to_have_value("")
+    wiersz.locator(".przelacz-na-spoza-bpp").click()
+    expect(page.locator("#id_3-1-nazwisko")).to_be_visible()
+    page.fill("#id_3-1-imiona", "Anna")
+    page.fill("#id_3-1-nazwisko", "Nowak")
+
+    # Wysłanie: zgłoszenie ma całą listę autorów w kolejności z formularza.
+    page.click("#id-wizard-submit")
+    page.wait_for_load_state("domcontentloaded")
+    if page.locator("[name='4-opl_pub_cost_free']").count():
+        page.select_option("[name='4-opl_pub_cost_free']", "true")
+        page.click("#id-wizard-submit")
+        page.wait_for_load_state("domcontentloaded")
+    expect(page.locator("h1")).to_contain_text("Dziękujemy", timeout=10000)
+
+    zgloszenie = Zgloszenie_Publikacji.objects.get()
+    assert [
+        (a.autor_id, a.nazwa_autora())
+        for a in zgloszenie.zgloszenie_publikacji_autor_set.all()
+    ] == [
+        (autor_jan_kowalski.pk, str(autor_jan_kowalski)),
+        (None, "Anna Nowak"),
+        (None, "Ewa Ręczna"),
+    ]

@@ -192,7 +192,13 @@ def test_autor_zgloszenia_w_koszu(bez_celery):
     zgloszenie = baker.make(
         Zgloszenie_Publikacji, email="a@example.com", rok=2024, tytul_oryginalny="Z"
     )
-    baker.make(Zgloszenie_Publikacji_Autor, rekord=zgloszenie, autor=autor, rok=2024)
+    baker.make(
+        Zgloszenie_Publikacji_Autor,
+        rekord=zgloszenie,
+        autor=autor,
+        rok=2024,
+        _fill_optional=["jednostka"],
+    )
     with pytest.raises(ProtectedError):
         autor.delete()
 

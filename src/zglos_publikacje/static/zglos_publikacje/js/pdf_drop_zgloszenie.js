@@ -106,13 +106,20 @@
                     zdania.push("Brakujące dane pobrano po DOI z: " +
                         odp.zrodla.join(", ") + ".");
                 }
-                if (odp.autorzy_bpp && odp.autorzy_bpp.length) {
-                    zdania.push("Autorzy z uczelni rozpoznani w pliku: " +
-                        odp.autorzy_bpp.join(", ") + " — wpiszemy ich " +
-                        "w następnym kroku; sprawdź jednostki i dyscypliny.");
-                } else if (odp.autorzy && odp.autorzy.length) {
-                    zdania.push("Autorzy w pliku: " + odp.autorzy.join(", ") +
-                        " — wskażesz ich w następnym kroku.");
+                var bpp = odp.autorzy_bpp || [];
+                var spoza = odp.autorzy_spoza_bpp || [];
+                if (bpp.length || spoza.length) {
+                    var o = [];
+                    if (bpp.length) {
+                        o.push("rozpoznani w bazie: " + bpp.join(", ") +
+                            " (sprawdź jednostki i dyscypliny)");
+                    }
+                    if (spoza.length) {
+                        o.push("spoza bazy: " + spoza.join(", ") +
+                            " (sprawdź imiona i nazwiska)");
+                    }
+                    zdania.push("Autorów z pliku wpiszemy w następnym kroku, " +
+                        "w kolejności z pliku — " + o.join("; ") + ".");
                 }
                 if (dolaczony === true) {
                     zdania.push("Plik dołączono do zgłoszenia.");

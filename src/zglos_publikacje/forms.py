@@ -1,3 +1,5 @@
+import re
+
 from crispy_forms.helper import FormHelper
 from crispy_forms_foundation.layout import Fieldset, Layout
 from dal import autocomplete, forward
@@ -531,17 +533,72 @@ class Zgloszenie_Publikacji_Plik(forms.ModelForm):
 _NIE_PODANO = object()
 
 
+#: Pola wiersza autora spoza BPP (opis osoby tekstem).
+POLA_AUTORA_SPOZA_BPP = ("imiona", "nazwisko", "orcid", "afiliacja")
+
+_ORCID_RE = re.compile(r"(\d{4}-\d{4}-\d{4}-\d{3}[\dXx])")
+
+
+def normalizuj_orcid(wartosc) -> str:
+    """ORCID w postaci ``0000-0000-0000-000X`` — także z adresu
+    ``https://orcid.org/…``. Gdy nie da się go rozpoznać, wartość bez
+    zmian (walidator pola zgłosi błąd)."""
+    wartosc = (wartosc or "").strip()
+    znaleziony = _ORCID_RE.search(wartosc)
+    if znaleziony:
+        return znaleziony.group(1).upper()
+    return wartosc
+
+
 class Zgloszenie_Publikacji_AutorForm(forms.ModelForm):
+    """Wiersz kroku „Autorzy”: autor z BPP albo autor spoza BPP.
+
+    Autor z BPP — wybrany w polu „Autor”, z jednostką (i dyscypliną dla
+    autora uczelni, FD#640). Autor spoza BPP — pole „Autor” puste, osoba
+    opisana tekstem (imiona, nazwisko, ORCID, afiliacja); jednostki ani
+    dyscypliny się dla niego nie podaje. Gdy wypełniono oba warianty,
+    wygrywa autor z BPP (pola tekstowe są czyszczone).
+    """
+
     class Media:
         js = ["/static/bpp/js/autorform_dependant.js"]
 
     class Meta:
         model = Zgloszenie_Publikacji_Autor
-        fields = ["autor", "jednostka", "dyscyplina_naukowa", "rok"]
+        fields = [
+            "autor",
+            "jednostka",
+            "dyscyplina_naukowa",
+            "imiona",
+            "nazwisko",
+            "orcid",
+            "afiliacja",
+            "rok",
+        ]
 
     autor = forms.ModelChoiceField(
         queryset=Autor.objects.all(),
         widget=autocomplete.ModelSelect2(url="bpp:public-autor-autocomplete"),
+        required=False,
+        help_text=(
+            "Wyszukaj autora w bazie. Jeśli go nie ma, wybierz „Autora nie ma "
+            "w bazie — wpisz go ręcznie” i podaj imiona i nazwisko."
+        ),
+    )
+
+    imiona = forms.CharField(label="Imiona", max_length=512, required=False)
+    nazwisko = forms.CharField(label="Nazwisko", max_length=256, required=False)
+    orcid = forms.CharField(
+        label="ORCID",
+        max_length=64,
+        required=False,
+        help_text="Opcjonalnie, np. 0000-0002-1825-0097.",
+    )
+    afiliacja = forms.CharField(
+        label="Afiliacja",
+        max_length=1024,
+        required=False,
+        help_text="Opcjonalnie: uczelnia lub instytucja autora.",
     )
 
     jednostka = forms.ModelChoiceField(
@@ -555,6 +612,9 @@ class Zgloszenie_Publikacji_AutorForm(forms.ModelForm):
                 )
             )
         ),
+        # Wymagana dla autora z BPP — sprawdza ``clean`` (autor spoza BPP
+        # jednostki nie ma).
+        required=False,
         widget=autocomplete.ModelSelect2(
             url="bpp:zgloszenie-jednostka-autocomplete",
             # FD#640: autorowi spoza uczelni lista podpowiada tylko jednostkę
@@ -607,6 +667,7 @@ class Zgloszenie_Publikacji_AutorForm(forms.ModelForm):
                 "autor",
                 "jednostka",
                 "dyscyplina_naukowa",
+                *POLA_AUTORA_SPOZA_BPP,
                 "rok",
             )
         )
@@ -636,13 +697,20 @@ class Zgloszenie_Publikacji_AutorForm(forms.ModelForm):
             self.instance._uczelnia = uczelnia
 
     def has_changed(self):
-        # Wiersz z wybranym autorem to zawsze wiersz do zapisu — także gdy
-        # autor pochodzi z wartości początkowych (autorzy rozpoznani w pliku
-        # PDF) i zgłaszający niczego w nim nie zmienił. Bez tego formset
-        # uznałby taki wiersz za pusty i po cichu go pominął.
-        if self.is_bound and self.data.get(self.add_prefix("autor")):
+        # Wiersz z wybranym autorem (albo z nazwiskiem autora spoza BPP) to
+        # zawsze wiersz do zapisu — także gdy pochodzi z wartości
+        # początkowych (autorzy z pliku PDF) i zgłaszający niczego w nim nie
+        # zmienił. Bez tego formset uznałby taki wiersz za pusty i po cichu
+        # go pominął.
+        if self.is_bound and (
+            self.data.get(self.add_prefix("autor"))
+            or (self.data.get(self.add_prefix("nazwisko")) or "").strip()
+        ):
             return True
         return super().has_changed()
+
+    def clean_orcid(self):
+        return normalizuj_orcid(self.cleaned_data.get("orcid"))
 
     def clean_jednostka(self):
         # #438: zgłoszony autor dostaje ``afiliuje=True`` (formularz nie ma
@@ -653,9 +721,13 @@ class Zgloszenie_Publikacji_AutorForm(forms.ModelForm):
         if jednostka is None:
             return jednostka
 
+        autor = self.cleaned_data.get("autor")
+        if autor is None:
+            # Autor spoza BPP nie ma jednostki (``clean``) — wybór pomijamy.
+            return None
+
         # FD#640: autor spoza uczelni może mieć wyłącznie obcą jednostkę
         # uczelni, bez afiliacji (obca jednostka nigdy nie afiliuje).
-        autor = self.cleaned_data.get("autor")
         uczelnia = getattr(self.instance, "_uczelnia", jednostka.uczelnia)
         if autor is not None and not autor.jest_autorem_uczelni(uczelnia):
             blad = Zgloszenie_Publikacji_Autor.blad_jednostki_autora_spoza_uczelni(
@@ -675,15 +747,42 @@ class Zgloszenie_Publikacji_AutorForm(forms.ModelForm):
             )
         return jednostka
 
+    def _clean_autor_spoza_bpp(self, cleaned_data):
+        """Wiersz bez autora z BPP: osoba opisana tekstem."""
+        cleaned_data["jednostka"] = None
+        cleaned_data["dyscyplina_naukowa"] = None
+        self.instance.afiliuje = False
+        # Brak nazwiska zgłasza ``Zgloszenie_Publikacji_Autor.clean``.
+        for pole in ("imiona", "nazwisko", "afiliacja"):
+            if pole in cleaned_data:
+                cleaned_data[pole] = (cleaned_data[pole] or "").strip()
+
     def clean(self):
         cleaned_data = super().clean()
+        autor = cleaned_data.get("autor")
+        if autor is None:
+            self._clean_autor_spoza_bpp(cleaned_data)
+            return cleaned_data
+
+        # Autor z BPP: opis tekstowy niepotrzebny (np. wpisany wcześniej,
+        # zanim zgłaszający znalazł autora w wyszukiwarce).
+        for pole in POLA_AUTORA_SPOZA_BPP:
+            cleaned_data[pole] = ""
+        if cleaned_data.get("jednostka") is None and not self.has_error("jednostka"):
+            self.add_error(
+                "jednostka",
+                forms.ValidationError(
+                    self.fields["jednostka"].error_messages["required"],
+                    code="required",
+                ),
+            )
+
         # FD#640: autor spoza uczelni bez wybranej jednostki — zamiast
         # ogólnego „To pole jest wymagane” pokaż, jaką jednostkę można mu
         # wybrać (albo że uczelnia nie ma obcej jednostki). Gdy uczelnia jej
         # nie ma, wyszukiwarka jednostek nie podpowiada temu autorowi nic,
         # więc ogólny komunikat byłby jedynym, jaki zobaczy zgłaszający.
-        autor = cleaned_data.get("autor")
-        if autor is not None and self.has_error("jednostka", code="required"):
+        if self.has_error("jednostka", code="required"):
             if hasattr(self.instance, "_uczelnia"):
                 uczelnia = self.instance._uczelnia
             else:

@@ -972,7 +972,7 @@ def _dyscypliny_ze_zgloszenia(session) -> dict:
     return {
         zpa.autor_id: zpa.dyscyplina_naukowa
         for zpa in Zgloszenie_Publikacji_Autor.objects.filter(
-            rekord=zgloszenie, dyscyplina_naukowa__isnull=False
+            rekord=zgloszenie, autor__isnull=False, dyscyplina_naukowa__isnull=False
         ).select_related("dyscyplina_naukowa")
     }
 

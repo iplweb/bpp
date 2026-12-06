@@ -55,8 +55,27 @@ def _nazwa_pliku_do_pobrania(plik, oryginalna_nazwa_pliku=""):
 
 class Zgloszenie_Publikacji_AutorInline(admin.StackedInline):
     model = Zgloszenie_Publikacji_Autor
-    fields = ["autor", "jednostka", "dyscyplina_naukowa"]
+    fields = [
+        "kolejnosc",
+        "autor",
+        "autor_spoza_bpp",
+        "jednostka",
+        "dyscyplina_naukowa",
+    ]
+    readonly_fields = ["autor_spoza_bpp"]
     extra = 0
+
+    @admin.display(description="Autor spoza BPP")
+    def autor_spoza_bpp(self, obj):
+        """Osoba wpisana tekstem (nie ma jej w BPP) — redaktor zakłada albo
+        dopasowuje autora przy przyjmowaniu zgłoszenia."""
+        if obj is None or not obj.spoza_bpp:
+            return "-"
+        return format_html(
+            "👤 <strong>{}</strong> — brak w BPP; dodaj autora przy "
+            "przyjmowaniu zgłoszenia",
+            obj.opis_autora_spoza_bpp(),
+        )
 
 
 class Zgloszenie_Publikacji_ZalacznikInline(admin.TabularInline):

@@ -19,8 +19,9 @@ pracownikom naukowym uczelni.
 Formularz ma kilka kroków: **Rodzaj** (artykuł, książka / monografia,
 rozdział, inne), **Dostęp** (otwarty — zgłaszający poda link albo DOI;
 ograniczony — dołączy plik PDF), **Dane** (tytuł, rok, link lub DOI,
-e-mail), **Autorzy** (autor, jednostka, dyscyplina) i — zależnie od rodzaju
-pracy i ustawień uczelni — **Płatności**. Aktualne zrzuty ekranu i opis
+e-mail), **Autorzy** (autor z bazy z jednostką i dyscypliną albo autor
+spoza BPP wpisany tekstem) i — zależnie od rodzaju pracy i ustawień
+uczelni — **Płatności**. Aktualne zrzuty ekranu i opis
 krok po kroku: [Jak zgłosić nową publikację](../uzytkownik/zgloszenie-publikacji.md).
 
 Jak redaktor obsługuje zgłoszenia (lista, import, zwrot do autora, usuwanie):

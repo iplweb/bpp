@@ -715,7 +715,12 @@ def test_komenda_nie_zaklada_typow_zawartosci(uczelnia, autor_obcy):
 
     from zglos_publikacje.fd640 import znajdz_jednostki_bez_dyscyplin
 
-    baker.make(Zgloszenie_Publikacji_Autor, autor=autor_obcy, rok=ROK)
+    baker.make(
+        Zgloszenie_Publikacji_Autor,
+        autor=autor_obcy,
+        rok=ROK,
+        _fill_optional=["jednostka"],
+    )
     ContentType.objects.filter(
         app_label="bpp", model__in=["autor", "autor_dyscyplina"]
     ).delete()

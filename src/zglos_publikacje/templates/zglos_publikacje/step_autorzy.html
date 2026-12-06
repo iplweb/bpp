@@ -3,11 +3,16 @@
 
 {% block wizard_content %}
     {{ wizard.form.management_form }}
+    <p>
+        Podaj wszystkich autorów pracy, w kolejności z publikacji. Autora,
+        którego nie ma w bazie, wpisz ręcznie (imiona i nazwisko) — redakcja
+        doda go przy przyjmowaniu zgłoszenia.
+    </p>
     <div class="form-template" style="display:none;">
-        {{ wizard.form.empty_form|crispy }}
+        <div class="wiersz-autora">{{ wizard.form.empty_form|crispy }}</div>
     </div>
     {% for form in wizard.form.forms %}
-        {{ form|crispy }}
+        <div class="wiersz-autora">{{ form|crispy }}</div>
     {% endfor %}
 
     <input type="hidden" name="rok" id="id_rok" value="{{ rok }}"/>
@@ -16,15 +21,107 @@
         <span class="fi-plus"></span>
         Dodaj kolejnego autora
     </button>
+    <button id="add-form-spoza-bpp" type="button" class="button secondary">
+        <span class="fi-torso"></span>
+        Dodaj autora spoza BPP
+    </button>
 
     <script type="text/javascript">
         (function ($) {
-            $('#add-form').click(function () {
-                var index = $('#id_3-TOTAL_FORMS').val()
-                var newTable = $('div.form-template').clone()
+            // Wiersz autora ma dwa tryby: autor z BPP (wyszukiwarka, jednostka,
+            // dyscyplina) albo autor spoza BPP (imiona, nazwisko, ORCID,
+            // afiliacja). Serwer rozpoznaje tryb po danych: wybrany autor
+            // wygrywa, bez niego wiersz to autor spoza BPP.
+            var POLA_BPP = ['autor', 'jednostka', 'dyscyplina_naukowa'];
+            var POLA_SPOZA = ['imiona', 'nazwisko', 'orcid', 'afiliacja'];
+
+            var pole = function ($wiersz, nazwa) {
+                return $wiersz.find(':input').filter(function () {
+                    var n = $(this).attr('name') || '';
+                    return n.slice(-(nazwa.length + 1)) === '-' + nazwa;
+                });
+            };
+
+            var holder = function ($wiersz, nazwa) {
+                return pole($wiersz, nazwa).closest('.holder');
+            };
+
+            var ustawTryb = function ($wiersz, spoza) {
+                $wiersz.toggleClass('tryb-spoza-bpp', spoza);
+                $wiersz.find('.autor-spoza-bpp-opis').toggle(spoza);
+                POLA_SPOZA.forEach(function (nazwa) {
+                    holder($wiersz, nazwa).toggle(spoza);
+                });
+                $wiersz.find('.przelacz-na-spoza-bpp').toggle(!spoza);
+                $wiersz.find('.przelacz-na-bpp').toggle(spoza);
+                POLA_BPP.forEach(function (nazwa) {
+                    var h = holder($wiersz, nazwa);
+                    if (spoza) {
+                        if (pole($wiersz, nazwa).val())
+                            pole($wiersz, nazwa).val(null).trigger('change');
+                        h.hide();
+                    } else if (nazwa !== 'dyscyplina_naukowa' ||
+                        !pole($wiersz, 'autor').val()) {
+                        // Dyscyplinę wybranego autora pokazuje/chowa
+                        // autorform_dependant.js (tylko autorzy uczelni).
+                        h.show();
+                    }
+                });
+                if (!spoza) {
+                    POLA_SPOZA.forEach(function (nazwa) {
+                        pole($wiersz, nazwa).val('');
+                    });
+                }
+            };
+
+            var przygotujWiersz = function ($wiersz) {
+                if ($wiersz.data('przygotowany')) return;
+                $wiersz.data('przygotowany', true);
+                var $przelaczniki = $(
+                    '<p class="przelaczniki-autora">' +
+                    '<a href="#" class="przelacz-na-spoza-bpp">' +
+                    'Autora nie ma w bazie — wpisz go ręcznie</a>' +
+                    '<a href="#" class="przelacz-na-bpp">' +
+                    'Wybierz autora z bazy</a></p>'
+                );
+                holder($wiersz, 'autor').after($przelaczniki);
+                holder($wiersz, 'imiona').before($(
+                    '<p class="autor-spoza-bpp-opis">Autor spoza BPP — osoby ' +
+                    'nie ma w bazie, redakcja doda ją przy przyjmowaniu ' +
+                    'zgłoszenia.</p>'
+                ));
+                $przelaczniki.find('.przelacz-na-spoza-bpp').on('click', function (e) {
+                    e.preventDefault();
+                    ustawTryb($wiersz, true);
+                    pole($wiersz, 'nazwisko').focus();
+                });
+                $przelaczniki.find('.przelacz-na-bpp').on('click', function (e) {
+                    e.preventDefault();
+                    ustawTryb($wiersz, false);
+                });
+                var spoza = !pole($wiersz, 'autor').val() &&
+                    $.trim(pole($wiersz, 'nazwisko').val() || '') !== '';
+                // Wiersz z błędem w polach autora spoza BPP też pokazujemy
+                // w tym trybie (np. zły ORCID).
+                POLA_SPOZA.forEach(function (nazwa) {
+                    if (holder($wiersz, nazwa).find('.is-invalid-label').length)
+                        spoza = true;
+                });
+                ustawTryb($wiersz, spoza);
+            };
+
+            $('#form-container .wiersz-autora')
+                .not('.form-template .wiersz-autora')
+                .each(function () {
+                    przygotujWiersz($(this));
+                });
+
+            var dodajWiersz = function () {
+                var index = $('#id_3-TOTAL_FORMS').val();
+                var newTable = $('div.form-template').clone();
 
                 newTable.find(':input').each(function () {
-                    for (attr of ['name', 'id',]) {
+                    for (var attr of ['name', 'id']) {
                         if ($(this).attr(attr) === undefined)
                             continue;
 
@@ -35,29 +132,40 @@
                     }
                 });
 
-                newTable.find('div').each(function () {
-                        $(this).attr(
-                            "id",
-                            $(this).attr("id").replace('__prefix__', index)
-                        );
-                    }
-                );
-                newTable.find('label').each(function () {
-                        $(this).attr(
-                            "for",
-                            $(this).attr("for").replace('__prefix__', index)
-                        );
-                    }
-                );
+                newTable.find('div[id]').each(function () {
+                    $(this).attr(
+                        "id",
+                        $(this).attr("id").replace('__prefix__', index)
+                    );
+                });
+                newTable.find('label[for]').each(function () {
+                    $(this).attr(
+                        "for",
+                        $(this).attr("for").replace('__prefix__', index)
+                    );
+                });
 
-                newTable.attr("class", "")
+                newTable.attr("class", "");
 
-                newTable.find("#id_3-" + index + "-rok").val("{{ rok }}")
+                newTable.find("#id_3-" + index + "-rok").val("{{ rok }}");
 
-                newTable.insertBefore($(this))
-                $('#id_3-TOTAL_FORMS').val(parseInt($('#id_3-TOTAL_FORMS').val()) + 1)
-                newTable.slideDown()
-            })
-        })($)
+                newTable.insertBefore($('#add-form'));
+                $('#id_3-TOTAL_FORMS').val(parseInt($('#id_3-TOTAL_FORMS').val()) + 1);
+                var $wiersz = newTable.find('.wiersz-autora');
+                przygotujWiersz($wiersz);
+                newTable.slideDown();
+                return $wiersz;
+            };
+
+            $('#add-form').click(function () {
+                dodajWiersz();
+            });
+
+            $('#add-form-spoza-bpp').click(function () {
+                var $wiersz = dodajWiersz();
+                ustawTryb($wiersz, true);
+                pole($wiersz, 'nazwisko').focus();
+            });
+        })($);
     </script>
 {% endblock %}

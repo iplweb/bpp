@@ -7,8 +7,9 @@ go nie zapisuje.
 
 Gdy w pliku jest DOI, dane uzupełniamy z PBN i CrossRef tą samą drogą, co
 importer publikacji (``importer_publikacji.zrodla.polacz_zrodla``) — na
-zewnątrz idzie wyłącznie DOI, nigdy plik. Autorów uczelni rozpoznanych
-w BPP (``pdf_autorzy``) zapamiętujemy w danych kreatora; krok „Autorzy”
+zewnątrz idzie wyłącznie DOI, nigdy plik. Listę autorów z pliku
+(``pdf_autorzy``: autorzy uczelni rozpoznani w BPP i autorzy spoza BPP,
+w kolejności z pliku) zapamiętujemy w danych kreatora; krok „Autorzy”
 wpisze ich na start.
 
 To publiczny endpoint, który obciąża GROBID-a, dlatego:
@@ -26,7 +27,7 @@ from django.conf import settings
 from django.http import JsonResponse
 from django.views import View
 
-from bpp.models import Uczelnia
+from bpp.models import Autor, Uczelnia
 from bpp.views.mixins import UczelniaSettingRequiredMixin
 from import_common.grobid import (
     GrobidError,
@@ -37,7 +38,7 @@ from import_common.grobid import (
 from import_common.normalization import normalize_doi
 
 from . import const
-from .pdf_autorzy import dopasuj_autorow_uczelni
+from .pdf_autorzy import pozycje_autorow
 from .validators import MAX_ROZMIAR_PLIKU
 
 logger = logging.getLogger(__name__)
@@ -82,8 +83,9 @@ def _rodzaj_z_kreatora(request) -> str | None:
     return wartosci[0] if wartosci else None
 
 
-def _zapamietaj_autorow(request, autorzy) -> None:
-    """Zapisz rozpoznanych autorów w danych bieżącego przebiegu kreatora.
+def _zapamietaj_autorow(request, pozycje) -> None:
+    """Zapisz autorów z pliku (``pdf_autorzy.pozycje_autorow``) w danych
+    bieżącego przebiegu kreatora.
 
     Dane kreatora zeruje każde rozpoczęcie zgłoszenia od nowa, więc autorzy
     z pliku nie przejdą do następnego zgłoszenia. Bez rozpoczętego kreatora
@@ -94,7 +96,7 @@ def _zapamietaj_autorow(request, autorzy) -> None:
     if not isinstance(dane, dict):
         return
     extra = dict(dane.get("extra_data") or {})
-    extra[const.PDF_AUTORZY_KEY] = [a.pk for a in autorzy]
+    extra[const.PDF_AUTORZY_KEY] = pozycje
     dane["extra_data"] = extra
     request.session[klucz] = dane
 
@@ -216,8 +218,11 @@ class PdfMetadaneView(UczelniaSettingRequiredMixin, View):
 
         uczelnia = Uczelnia.objects.get_for_request(request)
         publikacja, tytul, zrodla = _uzupelnij_po_doi(meta, plik.name, uczelnia)
-        autorzy_bpp = dopasuj_autorow_uczelni(publikacja.authors, uczelnia)
-        _zapamietaj_autorow(request, autorzy_bpp)
+        pozycje = pozycje_autorow(publikacja.authors, uczelnia)
+        _zapamietaj_autorow(request, pozycje)
+        autorzy_bpp = Autor.objects.in_bulk(
+            [p["autor"] for p in pozycje if "autor" in p]
+        )
 
         return JsonResponse(
             {
@@ -226,7 +231,16 @@ class PdfMetadaneView(UczelniaSettingRequiredMixin, View):
                     publikacja, tytul, _rodzaj_z_kreatora(request)
                 ),
                 "autorzy": [_nazwa_osoby(o) for o in publikacja.authors],
-                "autorzy_bpp": [str(a) for a in autorzy_bpp],
+                "autorzy_bpp": [
+                    str(autorzy_bpp[p["autor"]])
+                    for p in pozycje
+                    if p.get("autor") in autorzy_bpp
+                ],
+                "autorzy_spoza_bpp": [
+                    f"{p['imiona']} {p['nazwisko']}".strip()
+                    for p in pozycje
+                    if "autor" not in p
+                ],
                 "zrodla": zrodla,
             }
         )

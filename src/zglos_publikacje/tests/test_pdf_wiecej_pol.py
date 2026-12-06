@@ -2,7 +2,7 @@
 
 Przy DOI dane z pliku uzupełniają PBN i CrossRef (logika importera), przy
 rozdziale tytuł książki trafia do pola wydawnictwa nadrzędnego, a autorzy
-uczelni rozpoznani w BPP są wpisywani w kroku „Autorzy”.
+z pliku (rozpoznani w BPP i spoza BPP) są wpisywani w kroku „Autorzy”.
 """
 
 from unittest.mock import patch
@@ -224,9 +224,14 @@ def test_odczyt_zwraca_i_zapamietuje_autorow(client, uczelnia, kowalski_uczelni)
     dane, _ = _odczytaj(client, parsuj_tei(TEI_ARTYKUL))
 
     assert dane["autorzy_bpp"] == [str(kowalski_uczelni)]
+    assert dane["autorzy_spoza_bpp"] == ["Anna Nowak"]
     klucz = "wizard_zgloszenie__publikacji_wizard"
     extra = client.session[klucz]["extra_data"]
-    assert extra[const.PDF_AUTORZY_KEY] == [kowalski_uczelni.pk]
+    # Cała lista z pliku, w kolejności z pliku — także osoba spoza BPP.
+    assert extra[const.PDF_AUTORZY_KEY] == [
+        {"autor": kowalski_uczelni.pk},
+        {"imiona": "Anna", "nazwisko": "Nowak", "orcid": "", "afiliacja": ""},
+    ]
 
 
 @pytest.mark.django_db
@@ -272,37 +277,61 @@ def test_kreator_wpisuje_autorow_z_pdf(
 
     formset = res.context["wizard"]["form"]
     assert res.context["wizard"]["steps"].current == "3"
-    assert len(formset.forms) == 1
+    # Cała lista autorów z pliku, w kolejności z pliku: autor uczelni
+    # rozpoznany w BPP i dwie osoby spoza BPP (wiersze tekstowe).
+    assert len(formset.forms) == 3
     assert formset.forms[0].initial == {
         "rok": 2023,
         "autor": kowalski_uczelni.pk,
         "jednostka": aktualna_jednostka.pk,
         "dyscyplina_naukowa": dyscyplina.pk,
     }
+    assert formset.forms[1].initial == {
+        "rok": 2023,
+        "imiona": "Anna",
+        "nazwisko": "Nowak",
+        "orcid": "",
+        "afiliacja": "",
+    }
+    assert formset.forms[2].initial["nazwisko"] == "Spoza"
     # Wiersz da się usunąć (pole „Usuń” formsetu).
     assert 'name="3-0-DELETE"' in res.content.decode()
 
-    # Zgłaszający akceptuje wiersz bez zmian — autor i tak jest zapisany.
+    # Zgłaszający akceptuje wiersze bez zmian — wszystkie są zapisane.
     res = _wyslij(
         client,
         "3",
         {
-            "3-TOTAL_FORMS": "1",
+            "3-TOTAL_FORMS": "3",
             "3-INITIAL_FORMS": "0",
             "3-0-autor": str(kowalski_uczelni.pk),
             "3-0-jednostka": str(aktualna_jednostka.pk),
             "3-0-dyscyplina_naukowa": str(dyscyplina.pk),
             "3-0-rok": "2023",
+            "3-1-imiona": "Anna",
+            "3-1-nazwisko": "Nowak",
+            "3-1-rok": "2023",
+            "3-2-imiona": "Ktoś",
+            "3-2-nazwisko": "Spoza",
+            "3-2-rok": "2023",
         },
     )
     if res.context and res.context["wizard"]["steps"].current == "4":
         _wyslij(client, "4", {"4-opl_pub_cost_free": "true"})
 
     zgloszenie = Zgloszenie_Publikacji.objects.get()
-    autor = Zgloszenie_Publikacji_Autor.objects.get(rekord=zgloszenie)
-    assert autor.autor == kowalski_uczelni
-    assert autor.jednostka == aktualna_jednostka
-    assert autor.dyscyplina_naukowa == dyscyplina
+    autorzy = list(Zgloszenie_Publikacji_Autor.objects.filter(rekord=zgloszenie))
+    assert [a.nazwa_autora() for a in autorzy] == [
+        str(kowalski_uczelni),
+        "Anna Nowak",
+        "Ktoś Spoza",
+    ]
+    assert [a.kolejnosc for a in autorzy] == [0, 1, 2]
+    assert autorzy[0].autor == kowalski_uczelni
+    assert autorzy[0].jednostka == aktualna_jednostka
+    assert autorzy[0].dyscyplina_naukowa == dyscyplina
+    assert autorzy[1].autor is None
+    assert autorzy[1].jednostka is None
 
 
 @pytest.mark.django_db
