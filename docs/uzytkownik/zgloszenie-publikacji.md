@@ -40,6 +40,15 @@ punktacji ani opisu bibliograficznego: wystarczy tytuł, rok i link albo plik.
    — jeśli jesteś zalogowany — podpowie się sam. Kliknij **„Następny
    krok”**.
 
+    !!! tip "Masz plik PDF? Przeciągnij go na stronę"
+        Jeśli nad formularzem widzisz podpowiedź o pliku PDF, przeciągnij
+        plik pracy w dowolne miejsce okna (albo wybierz go w polu „Pliki
+        PDF”). Formularz sam wpisze **tytuł**, **rok** i **link DOI**
+        odczytane z pliku — tylko w pustych polach, niczego, co już
+        wpisałeś, nie zmieni. Przy **dostępie ograniczonym** przeciągnięty
+        plik od razu dołącza się do zgłoszenia. Sprawdź uzupełnione dane
+        przed przejściem dalej.
+
     ![Krok „Dane”: tytuł, rok, link lub DOI, e-mail](../images/uzytkownik/zgloszenie-publikacji/04-dane.png)
 
 5. **Autorzy** — w polu **Autor** zacznij pisać nazwisko i wybierz osobę
