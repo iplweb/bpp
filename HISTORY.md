@@ -2,6 +2,21 @@
 
 <!-- towncrier release notes start -->
 
+## bpp 202612.1416 (2026-12-06)
+
+### Naprawione
+
+- Strona pracy: dymek z danymi autora nie zostaje już na stałe po kliknięciu w nazwisko i powrocie przyciskiem „wstecz” (wcześniej wisiał, a najechanie na kolejnych autorów dokładało ich dymki). Dymek pokazuje się po najechaniu myszą i znika po jej odjechaniu; przy obsłudze klawiaturą pokazuje się po przejściu Tabem na nazwisko. ([#dymek-autora-po-powrocie](https://github.com/iplweb/bpp/issues/dymek-autora-po-powrocie))
+
+### Dokumentacja
+
+- Dokumentacja: w „Instrukcji administratora” (Konfiguracja ogólna) doszła instrukcja „Aktualności na stronie głównej” — jak dodać, edytować, ukryć i usunąć wpis, kto ma do tego uprawnienia i czym aktualności różnią się od komunikatu na stronie głównej. ([#fd698-aktualnosci](https://github.com/iplweb/bpp/issues/fd698-aktualnosci))
+
+### Usprawnienie
+
+- „Zgłoś publikację”: niezalogowany zgłaszający widzi pod weryfikacją, że po zalogowaniu może pominąć weryfikację i zacząć zgłoszenie od pliku PDF, z którego system odczyta dane publikacji (tylko na serwerach z włączonym odczytem PDF). ([#zglos-podpowiedz-pdf-po-zalogowaniu](https://github.com/iplweb/bpp/issues/zglos-podpowiedz-pdf-po-zalogowaniu))
+
+
 ## bpp 202612.1415 (2026-12-06)
 
 ### Naprawione
