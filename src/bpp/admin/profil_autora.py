@@ -209,8 +209,10 @@ class ProfilAutoraAdmin(SiteFilteredAdminMixin, BaseBppAdminMixin, admin.ModelAd
         if not obj.zdjecie:
             return "—"
         return format_html(
-            '<img src="{}" alt="" width="48" height="48" loading="lazy" '
-            'style="object-fit: cover; border-radius: 4px">',
+            # Kwadrat albo portret 3:4 — wysokość wg zdjęcia.
+            '<img src="{}" alt="" width="48" loading="lazy" '
+            'style="height: auto; max-height: 64px; object-fit: cover; '
+            'border-radius: 4px">',
             obj.zdjecie.url,
         )
 

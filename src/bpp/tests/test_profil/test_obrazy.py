@@ -6,7 +6,7 @@ import pytest
 from django.core.exceptions import ValidationError
 from PIL import Image
 
-from bpp.util.kadrowanie import parsuj_kadr
+from bpp.util.kadrowanie import parsuj_kadr, zapis_kadru
 from bpp.util.obrazy import (
     ROZMIAR_ZDJECIA_AUTORA,
     Kadr,
@@ -143,3 +143,67 @@ def test_parsuj_kadr_poprawny():
 def test_parsuj_kadr_bledny(wartosc):
     with pytest.raises(ValidationError):
         parsuj_kadr(wartosc)
+
+
+# --- FD 660: kadr portretowy (3:4) obok kwadratowego ---------------------
+
+
+def test_kadr_portretowy_daje_zdjecie_3_na_4():
+    # 300x400 z lewej części obrazu 400x400.
+    obraz = Image.new("RGB", (400, 400), (255, 0, 0))
+    obraz.paste((0, 0, 255), (300, 0, 400, 400))
+    wynik = przetworz_zdjecie_autora(_plik(obraz), kadr=Kadr(0, 0, 300, 0, 400))
+    assert Image.open(wynik).size == (ROZMIAR_ZDJECIA_AUTORA, 533)
+    # Niebieski pas z prawej został poza kadrem.
+    assert _kolor(wynik, x=390, y=500) == "czerwony"
+
+
+def test_kadr_portretowy_po_obrocie():
+    # 400x200 po obrocie o 90° → 200x400; lewa (czerwona) połowa na górze.
+    wynik = przetworz_zdjecie_autora(
+        _plik(_obraz_cwiartki()), kadr=Kadr(0, 133, 200, 90, 267)
+    )
+    assert Image.open(wynik).size == (ROZMIAR_ZDJECIA_AUTORA, 533)
+    assert _kolor(wynik, y=520) == "niebieski"
+
+
+def test_kadr_portretowy_poza_obrazem_odrzucony():
+    with pytest.raises(ValidationError, match="kadr nie pasuje"):
+        przetworz_zdjecie_autora(
+            _plik(_obraz_cwiartki()), kadr=Kadr(0, 0, 200, 0, 267)
+        )
+
+
+def test_parsuj_kadr_portretowy():
+    assert parsuj_kadr("1,2,300,400,90") == Kadr(1, 2, 300, 90, 400)
+    # Zaokrąglenia z przeglądarki mieszczą się w tolerancji proporcji.
+    assert parsuj_kadr("0,0,301,400,0") == Kadr(0, 0, 301, 0, 400)
+
+
+@pytest.mark.parametrize(
+    "wartosc",
+    # Proporcje inne niż 1:1 i 3:4, zerowa wysokość, za dużo liczb.
+    ["0,0,300,600,0", "0,0,400,300,0", "0,0,300,0,0", "0,0,3,4,0,0"],
+)
+def test_parsuj_kadr_portretowy_bledny(wartosc):
+    with pytest.raises(ValidationError):
+        parsuj_kadr(wartosc)
+
+
+@pytest.mark.parametrize(
+    "zapis", ["1,2,300,90", "0,0,300,400,0", "5,6,450,600,270"]
+)
+def test_zapis_kadru_odwraca_parsowanie(zapis):
+    assert zapis_kadru(parsuj_kadr(zapis)) == zapis
+
+
+def test_stary_kadr_kwadratowy_dalej_dziala():
+    # Kadry zapisane przed FD 660 mają cztery liczby i oznaczają kwadrat.
+    kadr = parsuj_kadr("200,0,200,0")
+    assert kadr.wys == 200
+    wynik = przetworz_zdjecie_autora(_plik(_obraz_cwiartki()), kadr=kadr)
+    assert Image.open(wynik).size == (
+        ROZMIAR_ZDJECIA_AUTORA,
+        ROZMIAR_ZDJECIA_AUTORA,
+    )
+    assert _kolor(wynik) == "niebieski"

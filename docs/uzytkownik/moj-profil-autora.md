@@ -58,10 +58,13 @@ i wybrane zdjęcie zostają na stronie.
 
 ### Zdjęcie
 
-Wgraj plik ze zdjęciem (do **5 MB**). Zdjęcie na stronie autora jest
-**kwadratowe** (400 × 400 pikseli, format WebP), dlatego po wybraniu pliku
-pojawia się edytor kadru — to, co widać w ramce, będzie Twoim zdjęciem:
+Wgraj plik ze zdjęciem (do **5 MB**). Po wybraniu pliku pojawia się edytor
+kadru — to, co widać w ramce, będzie Twoim zdjęciem:
 
+- wybierz **kształt kadru**: **„Kwadrat”** (400 × 400 pikseli) albo
+  **„Portret (3:4)”** (400 × 533 pikseli, typowe zdjęcie legitymacyjne);
+  zdjęcie zapisuje się w formacie WebP, a na stronie autora ma ten sam
+  kształt co ramka,
 - **przesuń** zdjęcie myszą, palcem, przyciskami ze strzałkami albo
   strzałkami na klawiaturze (gdy ramka jest zaznaczona),
 - zmień **powiększenie** suwakiem lub klawiszami `+` i `-`,
@@ -70,7 +73,9 @@ pojawia się edytor kadru — to, co widać w ramce, będzie Twoim zdjęciem:
 ![Edytor kadru: zdjęcie w kwadratowej ramce, suwak powiększenia i przyciski](../images/uzytkownik/moj-profil-autora/04-kadr-zdjecia.png)
 
 Wybór kadru jest **opcjonalny**: edytor zaczyna od środka zdjęcia, a przycisk
-**„Kadruj automatycznie”** wyłącza ręczny wybór. Zmiany
+**„Kadruj automatycznie”** wyłącza ręczny wybór (zdjęcie zostanie wtedy
+przycięte do kwadratu, do środka). Przy nowym pliku edytor proponuje kształt
+obecnego zdjęcia; zmiana kształtu nie przesuwa środka kadru. Zmiany
 zapisuje dopiero przycisk **„Zapisz zmiany”**.
 
 Kadr można poprawić **w każdej chwili, bez ponownego wgrywania pliku** —
@@ -78,8 +83,10 @@ przyciskiem **„Popraw kadr zapisanego zdjęcia”**. System przechowuje w tym 
 oryginał (zmniejszony do 2000 pikseli, bez danych o miejscu wykonania
 zdjęcia). Nie jest on publiczny: widzisz go Ty i redaktorzy, którzy mogą
 edytować Twój profil. Oryginał znika po zaznaczeniu „Wyczyść” albo wgraniu
-innego zdjęcia. Dla zdjęć wgranych w starszych wersjach BPP oryginału nie ma —
-kadr można wtedy tylko zawęzić.
+innego zdjęcia. Przy poprawianiu kadru można też zmienić jego kształt
+(np. kwadrat na portret). Dla zdjęć wgranych w starszych wersjach BPP oryginału
+nie ma — kadr można wtedy tylko zawęzić. Zdjęcia zapisane wcześniej zostają
+kwadratowe, dopóki nie zmienisz kadru.
 
 Na stronie autora zdjęcie można kliknąć, aby je powiększyć.
 

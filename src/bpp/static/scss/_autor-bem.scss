@@ -481,10 +481,14 @@
     }
   }
 
+  // Kwadrat albo portret 3:4 (kadr wybrany w edytorze zdjęcia) — wysokość
+  // wg zdjęcia; wyższe od portretu (wgrane z pominięciem edytora) przycina
+  // object-fit.
   &__avatar {
     width: 100%;
     max-width: 220px;
-    aspect-ratio: 1 / 1;
+    height: auto;
+    max-height: calc(220px * 4 / 3);
     object-fit: cover;
     border-radius: 8px;
     box-shadow: 0 1px 6px rgba(0, 0, 0, 0.25);
