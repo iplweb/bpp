@@ -77,6 +77,7 @@ class ProfilAutoraForm(
         fields = [
             "zdjecie",
             "biogram",
+            "telefon",
             "www",
             "wos_researcherid",
             "scopus_author_id",
@@ -121,6 +122,7 @@ class ProfilAutoraAdmin(SiteFilteredAdminMixin, BaseBppAdminMixin, admin.ModelAd
         (None, {"fields": ("autor", "aktualna_jednostka", "ostatnio_zmieniony")}),
         ("Zdjęcie", {"fields": ("zdjecie",)}),
         ("Biogram", {"fields": ("biogram",)}),
+        ("Kontakt", {"fields": ("telefon",)}),
         (
             "Profile w serwisach zewnętrznych",
             {

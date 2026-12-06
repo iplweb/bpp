@@ -1,0 +1,6 @@
+{# Ogólny telefon jednostki (FD#667) — dana jednostki, nie osobowa, więc bez bramki widoczności. #}
+{% if jednostka.telefon %}
+    <div class="subheader jednostka__subheader jednostka__telefon">
+        <i class="fi-telephone jednostka__icon--mr-xs"></i>Telefon: {{ jednostka.telefon }}
+    </div>
+{% endif %}

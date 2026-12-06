@@ -506,6 +506,7 @@ class AutorView(RekordUsunietyDetailMixin, DetailView):
             link_do_pbn=self.object.link_do_pbn(uczelnia),
             sekcje_profilu=przygotuj_sekcje(self.object, uczelnia, request),
             historia_zatrudnienia=self._historia_zatrudnienia(uczelnia, request),
+            telefony_w_jednostkach=self.object.telefony_w_jednostkach(uczelnia),
             raport_links=self._raport_links(request, uczelnia),
             pokazuj_metryki=self._pokazuj_metryki(request, uczelnia),
             liczby_prac=liczby_prac_autora(
