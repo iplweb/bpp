@@ -7,7 +7,10 @@ z tego dwa miejsca:
 - **Importer publikacji** — kafelek **„Plik PDF”**; plik można też upuścić
   w dowolnym miejscu strony importera
   (patrz [Importer publikacji](importer-publikacji.md#plik-pdf)),
-- **Zgłoś publikację** — w kroku „Dane” przeciągnięty albo wybrany PDF
+- **Zgłoś publikację** (tylko dla zalogowanych — niezalogowany zgłaszający,
+  także gdy uczelnia przyjmuje zgłoszenia bez logowania, wypełnia dane
+  ręcznie, a PDF może tylko dołączyć jako plik) — w kroku „Dane”
+  przeciągnięty albo wybrany PDF
   uzupełnia puste pola: tytuł, rok, DOI, a przy rozdziale tytuł książki;
   w kroku „Autorzy” wpisuje wszystkich autorów z pliku, w kolejności
   z pliku: autorów uczelni rozpoznanych w BPP (z aktualną jednostką i —

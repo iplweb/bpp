@@ -5,12 +5,10 @@ from unittest.mock import patch
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
-from formtools.wizard.views import normalize_name
 
 from import_common.grobid import GrobidError, parsuj_tei
 from import_common.tests.grobid_tei_przyklad import PDF_BAJTY, TEI_ARTYKUL
 from zglos_publikacje.pdf_metadane import KLUCZ_LICZNIKA, LIMIT_ODCZYTOW_NA_SESJE
-from zglos_publikacje.views import ZGLOS_CAPTCHA_OK_KEY, Zgloszenie_PublikacjiWizard
 
 URL = "zglos_publikacje:pdf-metadane"
 
@@ -19,6 +17,12 @@ URL = "zglos_publikacje:pdf-metadane"
 def grobid(settings):
     settings.GROBID_URL = "http://grobid:8070"
     settings.ZGLOS_CAPTCHA_ENABLED = False
+
+
+@pytest.fixture(autouse=True)
+def zalogowany(client, normal_django_user):
+    """Odczyt PDF jest tylko dla zalogowanych — testy domyślnie logują."""
+    client.force_login(normal_django_user)
 
 
 @pytest.fixture(autouse=True)
@@ -111,19 +115,18 @@ def test_limit_na_sesje(grobid, client, uczelnia):
 
 
 @pytest.mark.django_db
-def test_captcha_anonim_musi_przejsc_krok_0(grobid, settings, client, uczelnia):
-    settings.ZGLOS_CAPTCHA_ENABLED = True
-    with patch(
-        "zglos_publikacje.pdf_metadane.metadane_z_pdf", return_value=None
-    ) as grobid_mock:
-        assert _post(client).status_code == 403
-        grobid_mock.assert_not_called()
-
-        sesja = client.session
-        prefix = normalize_name(Zgloszenie_PublikacjiWizard.__name__)
-        sesja[f"wizard_{prefix}"] = {"extra_data": {ZGLOS_CAPTCHA_OK_KEY: True}}
-        sesja.save()
-        assert _post(client).status_code == 200
+@pytest.mark.parametrize("wymagaj_logowania", [True, False])
+def test_anonim_nie_czyta_pdf(grobid, client, uczelnia, wymagaj_logowania):
+    """Anonim nie dostaje odczytu PDF, także gdy uczelnia przyjmuje
+    zgłoszenia bez logowania."""
+    uczelnia.wymagaj_logowania_zglos_publikacje = wymagaj_logowania
+    uczelnia.save()
+    client.logout()
+    with patch("zglos_publikacje.pdf_metadane.metadane_z_pdf") as grobid_mock:
+        res = _post(client)
+    assert res.status_code == 403
+    assert "po zalogowaniu" in res.json()["blad"]
+    grobid_mock.assert_not_called()
 
 
 @pytest.mark.django_db
@@ -134,3 +137,27 @@ def test_krok_dane_ma_skrypt_tylko_z_grobidem(settings, uczelnia):
     assert views.grobid_dostepny() is False
     settings.GROBID_URL = "http://grobid:8070"
     assert views.grobid_dostepny() is True
+
+
+def _krok_dane(client):
+    """Przejdź kreator do kroku „Dane o publikacji” i zwróć jego HTML."""
+    url = reverse("zglos_publikacje:nowe_zgloszenie")
+    pole = "zgloszenie__publikacji_wizard-current_step"
+    client.get(url)
+    client.post(url, {pole: "0", "0-rodzaj": "ARTYKUL"})
+    res = client.post(url, {pole: "1", "1-forma_dostepu": "OTWARTY"})
+    assert res.context["wizard"]["steps"].current == "2"
+    return res.content.decode()
+
+
+@pytest.mark.django_db
+def test_krok_dane_bez_odczytu_pdf_dla_anonima(grobid, client, uczelnia):
+    uczelnia.wymagaj_logowania_zglos_publikacje = False
+    uczelnia.save()
+    client.logout()
+    assert reverse(URL) not in _krok_dane(client)
+
+
+@pytest.mark.django_db
+def test_krok_dane_z_odczytem_pdf_dla_zalogowanego(grobid, client, uczelnia):
+    assert reverse(URL) in _krok_dane(client)

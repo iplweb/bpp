@@ -14,16 +14,15 @@ wpisze ich na start.
 
 To publiczny endpoint, który obciąża GROBID-a, dlatego:
 
-* działa tylko dla użytkownika, który ma prawo do formularza zgłoszeń
-  (``UczelniaSettingRequiredMixin``) i — gdy anonimowi rozwiązują captchę —
-  przeszedł krok 0 kreatora w tej sesji,
+* działa tylko dla zalogowanego użytkownika, który ma prawo do formularza
+  zgłoszeń (``UczelniaSettingRequiredMixin``) — anonim, nawet gdy uczelnia
+  przyjmuje zgłoszenia bez logowania, wypełnia formularz ręcznie,
 * ma limit odczytów na sesję i limit rozmiaru pliku (jak pole ``pliki``).
 """
 
 import logging
 from types import SimpleNamespace
 
-from django.conf import settings
 from django.http import JsonResponse
 from django.views import View
 
@@ -69,13 +68,6 @@ def _dane_kreatora(request) -> dict:
     return request.session.get(_klucz_kreatora()) or {}
 
 
-def _krok_0_zaliczony(request) -> bool:
-    from .views import ZGLOS_CAPTCHA_OK_KEY
-
-    dane = _dane_kreatora(request)
-    return bool((dane.get("extra_data") or {}).get(ZGLOS_CAPTCHA_OK_KEY))
-
-
 def _rodzaj_z_kreatora(request) -> str | None:
     """Rodzaj pracy wybrany w kroku 0 (``ROZDZIAL``, ``ARTYKUL``…)."""
     krok_0 = (_dane_kreatora(request).get("step_data") or {}).get("0") or {}
@@ -106,13 +98,10 @@ def _odmowa_dostepu(request):
     if not grobid_dostepny():
         return _blad("Odczyt danych z PDF nie jest włączony.", status=404)
 
-    uczelnia = Uczelnia.objects.get_for_request(request)
-    anonim = not request.user.is_authenticated
-    if uczelnia and uczelnia.wymagaj_logowania_zglos_publikacje and anonim:
-        return _blad("Zaloguj się, aby zgłosić publikację.", status=403)
-
-    if settings.ZGLOS_CAPTCHA_ENABLED and anonim and not _krok_0_zaliczony(request):
-        return _blad("Najpierw przejdź pierwszy krok formularza.", status=403)
+    # Odczyt PDF obciąża GROBID-a i odpytuje CrossRef/PBN — tylko dla
+    # zalogowanych, także gdy uczelnia przyjmuje zgłoszenia od anonimów.
+    if not request.user.is_authenticated:
+        return _blad("Odczyt danych z PDF jest dostępny po zalogowaniu.", 403)
 
     if request.session.get(KLUCZ_LICZNIKA, 0) >= LIMIT_ODCZYTOW_NA_SESJE:
         return _blad(
