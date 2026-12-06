@@ -378,9 +378,13 @@ Warunki ustawienia ORCID:
 System proponuje punktację MNiSW na podstawie danych źródła (punkty
 czasopisma za rok publikacji) albo poziomu wydawcy z wykazu (dla wydawnictw
 zwartych) i pokazuje podstawę wyliczenia. Wartość można zmienić albo
-zostawić pustą. Gdy wśród autorów są osoby z dyscyplin HST, system
-przypomina, że właściwy próg może być wyższy (np. 300 punktów dla
-monografii).
+zostawić pustą. Dla wydawnictw zwartych sugestia uwzględnia dyscypliny HST
+według tych samych progów, które sprawdza liczenie punktów dla dyscyplin
+(patrz [Sloty — wydawnictwa HST](../redaktor/sloty.md#wydawnictwa-hst)):
+gdy wszystkie dyscypliny autorów są HST, proponowana jest punktacja
+zwiększona (np. redakcja u wydawcy z poziomu I: 40 zamiast 20 punktów);
+gdy HST mieszają się z innymi dyscyplinami — punktacja bazowa z
+ostrzeżeniem.
 
 ### Krok 6: Sprawdź w PBN
 
