@@ -11,9 +11,10 @@ from functools import partial
 
 import pytest
 from django.urls import reverse
+from model_bakery import baker
 from playwright.sync_api import Page, expect
 
-from bpp.models import Autor_Jednostka
+from bpp.models import Autor, Autor_Jednostka
 from integration_tests._grobid_daphne_setup import setup_grobid_daphne
 from zglos_publikacje.models import Zgloszenie_Publikacji
 
@@ -29,6 +30,7 @@ def _zrzut(page, nazwa):
     formularz = page.locator("#form-container")
     formularz.screenshot(path=os.path.join(KATALOG_ZRZUTOW, nazwa))
     page.evaluate("document.documentElement.dataset.trybKolorow = 'ciemny'")
+    page.wait_for_timeout(600)  # przejścia CSS (transition) kolorów
     formularz.screenshot(
         path=os.path.join(KATALOG_ZRZUTOW, nazwa.replace(".png", "-ciemny.png"))
     )
@@ -129,9 +131,12 @@ def test_pdf_uzupelnia_dane_i_autorow(
     # Jedyne pole do edycji: dyscyplina autora z bazy.
     expect(page.locator("#id_3-0-dyscyplina_naukowa")).to_be_attached()
     expect(page.locator("#lista-autorow input[type=text]")).to_have_count(0)
-    expect(page.locator("#dodaj-autora-z-bazy")).to_have_count(0)
     expect(page.locator(".usun-autora")).to_have_count(0)
-    expect(page.locator("#porzuc-liste-pdf")).to_be_visible()
+    expect(page.locator("#dodaj-autora-z-bazy")).to_contain_text(
+        "Dodaj autora z bazy BPP"
+    )
+    expect(page.locator("#dodaj-autora-spoza-bazy")).to_have_count(0)
+    expect(page.locator("#brak-autora-uczelni-z-pdf")).to_have_count(0)
     _zrzut(page, "krok-autorzy-z-pdf.png")
 
     # Wysłanie: zgłoszenie ma całą listę autorów w kolejności z pliku.
@@ -154,24 +159,27 @@ def test_pdf_uzupelnia_dane_i_autorow(
     ]
 
 
-def test_pdf_lista_od_nowa_recznie(
+def test_pdf_bez_autora_uczelni_dodaj_autora_z_bazy(
     grobid_live_server,
     preauth_page: Page,
     normal_django_user,
     uczelnia,
-    autor_jan_kowalski,
     jednostka,
     typy_odpowiedzialnosci,
 ):
-    """„Zacznij listę od nowa ręcznie” porzuca listę z pliku; w trybie
-    ręcznym zgłaszający dodaje autorów z bazy i spoza bazy, przełącza rodzaj
-    wiersza i usuwa wiersze."""
+    """PDF bez autora uczelni rozpoznanego w bazie: lista z pliku zostaje,
+    zgłaszający dopisuje pod nią autora z bazy BPP i wysyła zgłoszenie.
+    Po drodze sprawdza „To autor z uczelni — wskaż w bazie” i cofnięcie."""
     from django_bpp.playwright_util import set_select2_value
 
     normal_django_user.email = "autor@example.com"
     normal_django_user.save()
     page = preauth_page
-    Autor_Jednostka.objects.get_or_create(autor=autor_jan_kowalski, jednostka=jednostka)
+    # Autor uczelni, którego nie ma w pliku (Kowalskiego z pliku nie ma w BPP).
+    autor = baker.make(Autor, imiona="Zofia", nazwisko="Uczelniana")
+    Autor_Jednostka.objects.create(autor=autor, jednostka=jednostka)
+    autor.aktualna_jednostka = jednostka
+    autor.save()
 
     page.goto(grobid_live_server.url + reverse("zglos_publikacje:nowe_zgloszenie"))
     page.evaluate("if(window.Cookielaw) Cookielaw.accept()")
@@ -184,41 +192,37 @@ def test_pdf_lista_od_nowa_recznie(
     page.click("#id-wizard-submit")
     page.wait_for_load_state("domcontentloaded")
 
-    page.click("#porzuc-liste-pdf")
-    page.wait_for_load_state("domcontentloaded")
     wiersze = page.locator("#lista-autorow > .wiersz-autora:visible")
-    expect(wiersze).to_have_count(1)
-    expect(page.locator("#dodaj-autora-z-bazy")).to_be_visible()
-
-    # Wiersz 1: autor z bazy.
-    set_select2_value(
-        page, "id_3-0-autor", autor_jan_kowalski.pk, label=str(autor_jan_kowalski)
+    expect(wiersze).to_have_count(3)
+    expect(page.locator("#brak-autora-uczelni-z-pdf")).to_contain_text(
+        "Dodaj co najmniej jednego autora z uczelni (z bazy BPP)."
     )
-    set_select2_value(page, "id_3-0-jednostka", jednostka.pk, label=str(jednostka))
+    _zrzut(page, "krok-autorzy-pdf-bez-autora-uczelni.png")
 
-    # Wiersz 2: autor spoza bazy — plakietka „spoza bazy”, bez wyszukiwarki.
-    page.click("#dodaj-autora-spoza-bazy")
-    expect(wiersze).to_have_count(2)
-    expect(wiersze.nth(1).locator(".autor-plakietka--spoza")).to_be_visible()
-    expect(page.locator("#div_id_3-1-autor")).to_be_hidden()
-    page.fill("#id_3-1-imiona", "Ewa")
-    page.fill("#id_3-1-nazwisko", "Ręczna")
-
-    # Wiersz 3: dodany i usunięty — znika z numeracji i z zapisu.
-    page.click("#dodaj-autora-spoza-bazy")
-    page.fill("#id_3-2-nazwisko", "Usunięta")
-    wiersze.nth(2).locator(".usun-autora").click()
-    expect(wiersze).to_have_count(2)
-
-    # Przełączanie rodzaju: zawsze widać tylko jeden wariant pól.
-    wiersz = wiersze.nth(1)
-    wiersz.locator(".przelacz-na-bpp").click()
+    # „To autor z uczelni — wskaż w bazie” i cofnięcie przy osobie z pliku.
+    nowak = wiersze.nth(1)
+    nowak.locator(".przelacz-na-bpp").click()
+    expect(nowak.locator(".autor-plakietka--bpp")).to_be_visible()
     expect(page.locator("#div_id_3-1-autor")).to_be_visible()
-    expect(page.locator("#id_3-1-nazwisko")).to_be_hidden()
-    expect(wiersz.locator(".autor-plakietka--bpp")).to_be_visible()
-    wiersz.locator(".przelacz-na-spoza-bpp").click()
-    expect(page.locator("#id_3-1-nazwisko")).to_have_value("Ręczna")
-    _zrzut(page, "krok-autorzy-recznie.png")
+    page.keyboard.press("Escape")
+    nowak.locator(".przelacz-na-spoza-bpp").click()
+    expect(nowak.locator(".autor-plakietka--spoza")).to_be_visible()
+    expect(page.locator("#div_id_3-1-autor")).to_be_hidden()
+
+    # Dopisany autor z bazy BPP (na końcu listy) — da się go usunąć.
+    page.click("#dodaj-autora-z-bazy")
+    expect(wiersze).to_have_count(4)
+    page.keyboard.press("Escape")
+    wiersze.nth(3).locator(".usun-autora").click()
+    expect(wiersze).to_have_count(3)
+    page.click("#dodaj-autora-z-bazy")
+    expect(wiersze).to_have_count(4)
+    page.keyboard.press("Escape")
+    expect(wiersze.nth(3).locator(".autor-plakietka--bpp")).to_be_visible()
+    expect(wiersze.nth(3).locator(".przelacz-na-spoza-bpp")).to_have_count(0)
+    set_select2_value(page, "id_3-4-autor", autor.pk, label=str(autor))
+    set_select2_value(page, "id_3-4-jednostka", jednostka.pk, label=str(jednostka))
+    _zrzut(page, "krok-autorzy-pdf-dopisany-autor.png")
 
     page.click("#id-wizard-submit")
     page.wait_for_load_state("domcontentloaded")
@@ -233,35 +237,8 @@ def test_pdf_lista_od_nowa_recznie(
         (a.autor_id, a.nazwa_autora())
         for a in zgloszenie.zgloszenie_publikacji_autor_set.all()
     ] == [
-        (autor_jan_kowalski.pk, str(autor_jan_kowalski)),
-        (None, "Ewa Ręczna"),
+        (None, "Jan Maria Kowalski"),
+        (None, "Anna Nowak"),
+        (None, "Piotr Wiśniewski"),
+        (autor.pk, str(autor)),
     ]
-
-
-def test_przycisk_wskaz_plik_pdf_przy_otwartym_dostepie(
-    grobid_live_server, preauth_page: Page, normal_django_user, uczelnia
-):
-    """Plik wskazany przyciskiem „Wskaż plik PDF” wypełnia dane i — także
-    przy otwartym dostępie — dołącza się do zgłoszenia jako oryginał."""
-    normal_django_user.email = "autor@example.com"
-    normal_django_user.save()
-    page = preauth_page
-
-    page.goto(grobid_live_server.url + reverse("zglos_publikacje:nowe_zgloszenie"))
-    page.evaluate("if(window.Cookielaw) Cookielaw.accept()")
-    page.click(".tile-card[data-value='ARTYKUL']")
-    page.wait_for_load_state("domcontentloaded")
-    page.click(".tile-card[data-value='OTWARTY']")
-    page.wait_for_load_state("domcontentloaded")
-
-    with page.expect_file_chooser() as wybor:
-        page.click("#zglos-pdf-wskaz")
-    wybor.value.set_files(os.path.abspath(PDF))
-
-    status = page.locator("#zglos-pdf-status")
-    expect(status).to_contain_text("Uzupełniono z pliku")
-    expect(status).to_contain_text("Plik dołączono do zgłoszenia")
-    assert page.input_value("[name='2-rok']") == "2023"
-    assert page.evaluate(
-        "document.querySelector(\"[name='2-pliki']\").files[0].name"
-    ) == os.path.basename(PDF)

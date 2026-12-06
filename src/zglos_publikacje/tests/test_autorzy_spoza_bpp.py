@@ -344,8 +344,9 @@ def test_kreator_reczny_autor_spoza_bpp_przeplatany(
     res = _do_kroku_autorow(client)
     assert res.context["wizard"]["steps"].current == "3"
     html = res.content.decode()
-    assert "Dodaj autora spoza bazy" in html
-    assert "Dodaj autora z bazy" in html
+    assert "Dodaj autora spoza bazy BPP" in html
+    assert "(osoba, której jeszcze nie ma w BPP)" in html
+    assert "Dodaj autora z bazy BPP" in html
     assert 'name="3-0-nazwisko"' in html
     assert 'name="3-0-rodzaj"' in html
 

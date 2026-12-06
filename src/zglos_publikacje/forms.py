@@ -593,7 +593,7 @@ class Zgloszenie_Publikacji_AutorForm(forms.ModelForm):
         required=False,
         help_text=(
             "Wyszukaj autora w bazie. Jeśli go nie ma, wybierz „Zmień na "
-            "autora spoza bazy” i podaj imiona i nazwisko."
+            "autora spoza bazy BPP” i podaj imiona i nazwisko."
         ),
     )
 
@@ -677,8 +677,17 @@ class Zgloszenie_Publikacji_AutorForm(forms.ModelForm):
 
     rok = forms.IntegerField(widget=HiddenInput)
 
-    def __init__(self, *args, uczelnia=_NIE_PODANO, zablokowany=False, **kw):
+    def __init__(
+        self,
+        *args,
+        uczelnia=_NIE_PODANO,
+        zablokowany=False,
+        tylko_z_bazy=False,
+        **kw,
+    ):
         self.zablokowany = zablokowany
+        #: Wiersz dopisany pod listą z pliku PDF: wyłącznie autor z bazy.
+        self.tylko_z_bazy = tylko_z_bazy
         self.helper = FormHelper()
         self.helper.form_tag = False
         self.helper.form_class = "custom"
@@ -728,6 +737,13 @@ class Zgloszenie_Publikacji_AutorForm(forms.ModelForm):
             )
         if zablokowany:
             self._zablokuj()
+        elif tylko_z_bazy:
+            self.initial["rodzaj"] = RODZAJ_BPP
+            self.fields["rodzaj"].disabled = True
+            self.fields["autor"].help_text = (
+                "Wyszukaj w bazie BPP autora z uczelni, którego brakuje na "
+                "liście z pliku."
+            )
 
     def _zablokuj(self):
         """Wiersz listy autorów z pliku PDF: lista jest narzucona przez plik.
@@ -735,15 +751,18 @@ class Zgloszenie_Publikacji_AutorForm(forms.ModelForm):
         Pola ``disabled`` — Django bierze ich wartości z ``initial`` (z listy
         zapamiętanej w sesji), a nie z żądania, więc serwer wymusza blokadę
         niezależnie od interfejsu. Autorowi z bazy można zmienić wyłącznie
-        dyscyplinę (i wybrać jednostkę, gdy z pliku nie dało się jej ustalić);
-        autor spoza bazy jest w całości tylko do odczytu.
+        dyscyplinę (i wybrać jednostkę, gdy z pliku nie dało się jej ustalić).
+        Dane autora spoza bazy są tylko do odczytu; zgłaszający może jedynie
+        wskazać, że to autor z uczelni, i wybrać go w bazie („To autor
+        z uczelni — wskaż w bazie”) — wiersz zostaje na swoim miejscu listy.
         """
         z_bazy = bool(self.initial.get("autor"))
-        zablokowane = ["rodzaj", "autor", *POLA_AUTORA_SPOZA_BPP]
-        if not z_bazy or self.initial.get("jednostka"):
-            zablokowane.append("jednostka")
-        if not z_bazy:
-            zablokowane.append("dyscyplina_naukowa")
+        if z_bazy:
+            zablokowane = ["rodzaj", "autor", *POLA_AUTORA_SPOZA_BPP]
+            if self.initial.get("jednostka"):
+                zablokowane.append("jednostka")
+        else:
+            zablokowane = list(POLA_AUTORA_SPOZA_BPP)
         for pole in zablokowane:
             self.fields[pole].disabled = True
         self.autor_z_pliku = (
@@ -906,6 +925,10 @@ KOMUNIKAT_BRAK_AUTORA_UCZELNI = (
 )
 
 
+#: Ilu autorów z bazy można dopisać pod listą z pliku PDF.
+MAKS_DOPISANYCH_AUTOROW = 50
+
+
 class Zgloszenie_Publikacji_AutorFormSet(_AutorFormSetBazowy):
     """Formset autorów; ``wierszy`` — ile pustych wierszy pokazać na start.
 
@@ -916,26 +939,40 @@ class Zgloszenie_Publikacji_AutorFormSet(_AutorFormSetBazowy):
     def __init__(self, *args, wierszy=None, z_pdf=False, **kwargs):
         #: Lista autorów narzucona przez plik PDF (tryb tylko do odczytu).
         self.z_pdf = bool(z_pdf and wierszy)
+        #: Liczba wierszy z pliku PDF — pierwsze wiersze formsetu.
+        self.wierszy_z_pliku = wierszy if self.z_pdf else 0
         if self.z_pdf:
-            # Dokładnie tyle wierszy, ile osób z pliku: bez dodawania
-            # i usuwania (sprawdza to też walidacja formsetu).
+            # Wiersze z pliku zostają (bez usuwania i zmiany kolejności);
+            # pod nimi można dopisać autorów z bazy (``tylko_z_bazy``).
+            # Liczbę wierszy sprawdza walidacja formsetu.
             self.extra = 0
-            self.min_num = self.max_num = self.absolute_max = wierszy
+            self.min_num = wierszy
+            self.max_num = self.absolute_max = wierszy + MAKS_DOPISANYCH_AUTOROW
             self.validate_min = self.validate_max = True
-            self.can_delete = False
-            kwargs["form_kwargs"] = {
-                **(kwargs.get("form_kwargs") or {}),
-                "zablokowany": True,
-            }
         elif wierszy:
             self.extra = wierszy
         super().__init__(*args, **kwargs)
 
+    def get_form_kwargs(self, index):
+        kwargs = super().get_form_kwargs(index)
+        if self.z_pdf:
+            if index is not None and index < self.wierszy_z_pliku:
+                kwargs["zablokowany"] = True
+            else:
+                kwargs["tylko_z_bazy"] = True
+        return kwargs
+
+    def add_fields(self, form, index):
+        super().add_fields(form, index)
+        # Wiersza z pliku nie da się usunąć — tylko dopisane.
+        if self.z_pdf and index is not None and index < self.wierszy_z_pliku:
+            form.fields.pop("DELETE", None)
+
     @property
     def ma_autora_uczelni(self):
-        """Czy lista z pliku PDF ma autora uczelni z bazy (bez niego listy
-        nie da się wysłać — zostaje „Zacznij listę od nowa ręcznie”)."""
-        for form in self.forms:
+        """Czy lista z pliku PDF ma autora uczelni z bazy — bez niego
+        zgłaszający musi dopisać albo wskazać autora z uczelni."""
+        for form in self.forms[: self.wierszy_z_pliku]:
             autor = getattr(form, "autor_z_pliku", None)
             if autor is not None and autor.jest_autorem_uczelni(
                 form.instance.uczelnia_zgloszenia()

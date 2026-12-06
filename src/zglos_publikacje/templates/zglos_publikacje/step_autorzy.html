@@ -7,19 +7,21 @@
 
     {% if formset.z_pdf %}
         <p class="lista-autorow__wstep">
-            Lista autorów pochodzi z wczytanego pliku PDF, w kolejności z pliku,
-            i nie można jej zmieniać. Autorom
+            Lista autorów pochodzi z wczytanego pliku PDF, w kolejności z pliku.
+            Autorom
             <span class="autor-plakietka autor-plakietka--bpp"><span class="fi-check"></span> w bazie BPP</span>
             wybierz dyscyplinę; autorów
-            <span class="autor-plakietka autor-plakietka--spoza"><span class="fi-torso"></span> spoza bazy</span>
-            redakcja doda przy przyjmowaniu zgłoszenia.
+            <span class="autor-plakietka autor-plakietka--spoza"><span class="fi-torso"></span> spoza bazy BPP</span>
+            redakcja doda przy przyjmowaniu zgłoszenia. Brakującego autora
+            z uczelni dodasz przyciskiem pod listą albo wskażesz w bazie przy jego
+            wierszu.
         </p>
     {% else %}
         <p class="lista-autorow__wstep">
             Podaj wszystkich autorów pracy w kolejności z publikacji. Autora
             <span class="autor-plakietka autor-plakietka--bpp"><span class="fi-check"></span> w bazie BPP</span>
             wyszukaj po nazwisku; osobę, której w bazie nie ma, wpisz jako autora
-            <span class="autor-plakietka autor-plakietka--spoza"><span class="fi-torso"></span> spoza bazy</span>
+            <span class="autor-plakietka autor-plakietka--spoza"><span class="fi-torso"></span> spoza bazy BPP</span>
             — redakcja doda ją przy przyjmowaniu zgłoszenia.
         </p>
     {% endif %}
@@ -28,18 +30,17 @@
         <div class="callout alert lista-autorow__wymog" id="bledy-autorow">
             {% for blad in formset.non_form_errors %}<p>{{ blad }}</p>{% endfor %}
         </div>
-    {% else %}
+    {% elif not formset.z_pdf or formset.ma_autora_uczelni %}
         <p class="lista-autorow__wymog" id="wymog-autora-uczelni">
             <span class="fi-info"></span>
             Co najmniej jeden autor musi być autorem uczelni z bazy BPP.
         </p>
     {% endif %}
 
-    {% if formset.z_pdf and not formset.ma_autora_uczelni %}
+    {% if formset.z_pdf and not formset.ma_autora_uczelni and not formset.non_form_errors %}
         <div class="callout warning" id="brak-autora-uczelni-z-pdf">
-            W pliku PDF nie rozpoznaliśmy żadnego autora uczelni z bazy BPP,
-            więc tej listy nie da się wysłać. Kliknij „Zacznij listę od nowa
-            ręcznie” i wpisz autorów samodzielnie.
+            Dodaj co najmniej jednego autora z uczelni (z bazy BPP). Kolejność
+            autorów sprawdzi redaktor.
         </div>
     {% endif %}
 
@@ -50,39 +51,29 @@
         {% endfor %}
     </ol>
 
-    {% if formset.z_pdf %}
-        <div class="lista-autorow__akcje">
-            <button type="submit" name="porzuc_liste_pdf" value="1"
-                    formnovalidate id="porzuc-liste-pdf"
-                    class="button{% if formset.ma_autora_uczelni %} secondary hollow{% endif %}">
-                <span class="fi-refresh"></span>
-                Zacznij listę od nowa ręcznie
-            </button>
-        </div>
-    {% else %}
-        <template id="szablon-wiersza-autora">
-            {% with form=formset.empty_form %}
-                {% include "zglos_publikacje/_wiersz_autora.html" %}
-            {% endwith %}
-        </template>
-        <div class="lista-autorow__akcje">
-            <button id="dodaj-autora-z-bazy" type="button" class="button">
-                <span class="fi-magnifying-glass"></span>
-                Dodaj autora z bazy
-            </button>
+    <template id="szablon-wiersza-autora">
+        {% with form=formset.empty_form %}
+            {% include "zglos_publikacje/_wiersz_autora.html" %}
+        {% endwith %}
+    </template>
+    <div class="lista-autorow__akcje">
+        <button id="dodaj-autora-z-bazy" type="button" class="button">
+            <span class="fi-magnifying-glass"></span>
+            Dodaj autora z bazy BPP
+        </button>
+        {% if not formset.z_pdf %}
             <button id="dodaj-autora-spoza-bazy" type="button" class="button secondary">
                 <span class="fi-torso"></span>
-                Dodaj autora spoza bazy
+                Dodaj autora spoza bazy BPP
+                <small class="lista-autorow__podpowiedz">(osoba, której jeszcze nie ma w BPP)</small>
             </button>
-        </div>
-    {% endif %}
+        {% endif %}
+    </div>
 
     <input type="hidden" name="rok" id="id_rok" value="{{ rok }}"/>
     {% endwith %}
 
-    {% if not wizard.form.z_pdf %}
-        <script type="text/javascript"
-                src="{% static "zglos_publikacje/js/lista_autorow.js" %}"
-                data-prefix="{{ wizard.form.prefix }}"></script>
-    {% endif %}
+    <script type="text/javascript"
+            src="{% static "zglos_publikacje/js/lista_autorow.js" %}"
+            data-prefix="{{ wizard.form.prefix }}"></script>
 {% endblock %}
