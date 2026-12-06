@@ -263,3 +263,21 @@ def test_podmiana_pliku_w_transakcji_blokuje_wiersz(zgloszenie_publikacji):
         zgloszenie_publikacji.plik = _plik("drugi.pdf")
         zgloszenie_publikacji.save()
     assert ArchiwalnyPlik.objects.get().powod == ArchiwalnyPlik.Powody.PODMIENIONO
+
+
+@pytest.mark.django_db
+def test_sekcja_kosza_plikow_tylko_gdy_sa_w_koszu(admin_client, wydawnictwo_ciagle):
+    """Rekord bez usuniętych plików nie pokazuje pustej sekcji kosza."""
+    from django.urls import reverse
+
+    from bpp.models import Element_Repozytorium
+
+    url = reverse("admin:bpp_wydawnictwo_ciagle_change", args=[wydawnictwo_ciagle.pk])
+    naglowek = "pliki repozytorium w koszu"
+    assert naglowek not in admin_client.get(url).content.decode().lower()
+
+    element = _element(wydawnictwo_ciagle)
+    assert naglowek not in admin_client.get(url).content.decode().lower()
+
+    element.delete()
+    assert naglowek in admin_client.get(url).content.decode().lower()
