@@ -9,9 +9,14 @@ treść faktycznie się zmieniła.
 import re
 
 from django import forms
+from django.utils.html import format_html, format_html_join
 from tinymce.widgets import AdminTinyMCE, TinyMCE
 
-from bpp.util.biogram import FORMAT_HTML, renderuj_biogram
+from bpp.util.biogram import (
+    FORMAT_HTML,
+    PODPOWIEDZI_TYTULU_BIOGRAMU,
+    renderuj_biogram,
+)
 from bpp.util.text import safe_biogram_html
 
 #: Pasek narzędzi daje tylko to, co przepuszcza ``safe_biogram_html`` —
@@ -122,3 +127,25 @@ class BiogramFormMixin:
         super()._post_clean()
         if "biogram" in self.cleaned_data and "biogram" in self.changed_data:
             self.instance.biogram_format = FORMAT_HTML
+
+
+class TytulBiogramuInput(forms.TextInput):
+    """Tytuł sekcji biogramu: pole tekstowe z listą gotowych nagłówków.
+
+    Przeglądarka podpowiada nagłówki z ``<datalist>``, ale można wpisać
+    dowolny własny (FD#664).
+    """
+
+    def __init__(self, attrs=None, podpowiedzi=PODPOWIEDZI_TYTULU_BIOGRAMU):
+        super().__init__(attrs)
+        self.podpowiedzi = podpowiedzi
+
+    def render(self, name, value, attrs=None, renderer=None):
+        attrs = dict(attrs or {})
+        id_listy = f"{attrs.get('id') or 'id_' + name}_podpowiedzi"
+        attrs["list"] = id_listy
+        pole = super().render(name, value, attrs, renderer)
+        opcje = format_html_join(
+            "", '<option value="{}"></option>', ((p,) for p in self.podpowiedzi)
+        )
+        return pole + format_html('<datalist id="{}">{}</datalist>', id_listy, opcje)

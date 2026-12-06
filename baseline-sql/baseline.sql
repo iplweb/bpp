@@ -4224,6 +4224,7 @@ CREATE TABLE public.bpp_autor (
     restored_at timestamp with time zone,
     transaction_id uuid,
     telefon character varying(50) NOT NULL,
+    biogram_tytul character varying(100) NOT NULL,
     CONSTRAINT bpp_autor_strona_schowana_wymaga_ukrycia CHECK ((pokazuj_strone_autora OR ((NOT pokazuj_w_indeksie) AND (NOT pokazuj_w_wyszukiwaniu)))),
     CONSTRAINT bpp_autor_system_kadrowy_id_check CHECK ((system_kadrowy_id >= 0))
 );
@@ -16063,7 +16064,7 @@ COPY public.axes_accesslog (id, user_agent, ip_address, username, http_accept, p
 -- Data for Name: bpp_autor; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-COPY public.bpp_autor (id, ostatnio_zmieniony, adnotacje, imiona, nazwisko, email, www, urodzony, zmarl, poprzednie_nazwiska, search, slug, sort, aktualna_jednostka_id, plec_id, tytul_id, pbn_id, aktualna_funkcja_id, orcid, expertus_id, pseudonim, system_kadrowy_id, pbn_uid_id, pokazuj_poprzednie_nazwiska, orcid_w_pbn, pokazuj_siec_powiazan, stopien_sluzbowy_id, biogram, biogram_format, zdjecie, google_scholar_id, scopus_author_id, url_profilu_uczelni, wos_researcherid, pokazuj_na_stronie_jednostki, pokazuj_w_rankingu, pokazuj_w_wyszukiwaniu, pokazuj_w_indeksie, pokazuj_w_api, pokazuj_strone_autora, deleted_at, restored_at, transaction_id, telefon) FROM stdin;
+COPY public.bpp_autor (id, ostatnio_zmieniony, adnotacje, imiona, nazwisko, email, www, urodzony, zmarl, poprzednie_nazwiska, search, slug, sort, aktualna_jednostka_id, plec_id, tytul_id, pbn_id, aktualna_funkcja_id, orcid, expertus_id, pseudonim, system_kadrowy_id, pbn_uid_id, pokazuj_poprzednie_nazwiska, orcid_w_pbn, pokazuj_siec_powiazan, stopien_sluzbowy_id, biogram, biogram_format, zdjecie, google_scholar_id, scopus_author_id, url_profilu_uczelni, wos_researcherid, pokazuj_na_stronie_jednostki, pokazuj_w_rankingu, pokazuj_w_wyszukiwaniu, pokazuj_w_indeksie, pokazuj_w_api, pokazuj_strone_autora, deleted_at, restored_at, transaction_id, telefon, biogram_tytul) FROM stdin;
 \.
 
 
@@ -17507,6 +17508,31 @@ COPY public.django_countdown_sitecountdown (id, countdown_time, message, long_de
 --
 
 COPY public.django_migrations (id, app, name, applied) FROM stdin;
+999	bpp	0456_faza_b_i3	2000-01-01 00:00:00+00
+845	pbn_export_queue	0002_initial	2000-01-01 00:00:00+00
+1038	rozbieznosci	0001_initial	2000-01-01 00:00:00+00
+218	bpp	0136_ranking_liczba_cytowan	2000-01-01 00:00:00+00
+219	bpp	0137_auto_20180613_0015	2000-01-01 00:00:00+00
+220	bpp	0138_uczelnia_pokazuj_liczbe_cytowan_w_rankingu	2000-01-01 00:00:00+00
+221	bpp	0139_uczelnia_pokazuj_liczbe_cytowan_na_stronie_autora	2000-01-01 00:00:00+00
+222	bpp	0140_auto_20180624_1620	2000-01-01 00:00:00+00
+351	bpp	0259_auto_20210421_2323	2000-01-01 00:00:00+00
+223	bpp	0141_konferencja_typ_konferencji	2000-01-01 00:00:00+00
+224	bpp	0142_auto_20180624_2245	2000-01-01 00:00:00+00
+339	bpp	0246_auto_20210312_1228	2000-01-01 00:00:00+00
+225	bpp	0143_uczelnia_wydruk_logo_szerokosc	2000-01-01 00:00:00+00
+226	bpp	0144_wyrzuc_w_z_informacji	2000-01-01 00:00:00+00
+227	bpp	0145_auto_20180629_1816	2000-01-01 00:00:00+00
+228	bpp	0146_auto_20180629_1835	2000-01-01 00:00:00+00
+229	bpp	0147_auto_20180707_1517	2000-01-01 00:00:00+00
+230	bpp	0148_charakter_formalny_nadrzedny	2000-01-01 00:00:00+00
+231	bpp	0149_ranking_afiliacje	2000-01-01 00:00:00+00
+232	bpp	0150_auto_20181125_1202	2000-01-01 00:00:00+00
+238	bpp	0156_auto_20190324_1828	2000-01-01 00:00:00+00
+239	bpp	0157_auto_20190324_1834	2000-01-01 00:00:00+00
+240	bpp	0156_auto_20190319_1648	2000-01-01 00:00:00+00
+241	bpp	0158_merge_20190325_2135	2000-01-01 00:00:00+00
+831	nowe_raporty	0001_initial	2000-01-01 00:00:00+00
 159	bpp	0078_django110_py3k	2000-01-01 00:00:00+00
 993	bpp	0450_jednostka_rodzaj	2000-01-01 00:00:00+00
 153	bpp	0072_gist_to_gin	2000-01-01 00:00:00+00
@@ -17720,6 +17746,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 467	bpp	0360_uczelnia_pokazuj_zrodla_bez_prac_w_przegladaniu_danych_and_more	2000-01-01 00:00:00+00
 468	bpp	0361_alter_patent_slowa_kluczowe_eng_and_more	2000-01-01 00:00:00+00
 470	bpp	0363_uczelnia_pokazuj_jednostki_na_pierwszej_stronie_and_more	2000-01-01 00:00:00+00
+349	bpp	0257_wydawca_pbn_uid	2000-01-01 00:00:00+00
 473	bpp	0366_alter_uczelnia_pbn_api_afiliacja_zawsze_na_uczelnie	2000-01-01 00:00:00+00
 475	bpp	0368_wydawnictwo_zwarte_wydawnictwo_nadrzedne_w_pbn	2000-01-01 00:00:00+00
 482	bpp	0375_alter_autor_absencja_options_and_more	2000-01-01 00:00:00+00
@@ -17816,7 +17843,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 105	bpp	0028_openaccess	2000-01-01 00:00:00+00
 680	ewaluacja_liczba_n	0008_add_sankcje	2000-01-01 00:00:00+00
 350	bpp	0258_auto_20210407_2320	2000-01-01 00:00:00+00
-349	bpp	0257_wydawca_pbn_uid	2000-01-01 00:00:00+00
 474	bpp	0367_bppuser_przedstawiaj_w_pbn_jako	2000-01-01 00:00:00+00
 581	deduplikator_autorow	0004_alter_notaduplicate_unique_together_and_more	2000-01-01 00:00:00+00
 582	deduplikator_autorow	0005_replace_log_model	2000-01-01 00:00:00+00
@@ -17841,7 +17867,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 607	denorm	0015_remove_dirtyinstance_processing_finished_and_more	2000-01-01 00:00:00+00
 609	denorm	0017_dirtyinstance_unique_index	2000-01-01 00:00:00+00
 128	bpp	0048_wyczysc_nazwy_jednostek	2000-01-01 00:00:00+00
-999	bpp	0456_faza_b_i3	2000-01-01 00:00:00+00
 613	django_celery_results	0004_auto_20190516_0412	2000-01-01 00:00:00+00
 614	django_celery_results	0005_taskresult_worker	2000-01-01 00:00:00+00
 616	django_celery_results	0007_remove_taskresult_hidden	2000-01-01 00:00:00+00
@@ -18095,7 +18120,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 843	pbn_downloader_app	0004_alter_error_message_fields	2000-01-01 00:00:00+00
 934	test_bpp	0003_testreport	2000-01-01 00:00:00+00
 844	pbn_export_queue	0001_rename_table	2000-01-01 00:00:00+00
-845	pbn_export_queue	0002_initial	2000-01-01 00:00:00+00
 846	pbn_export_queue	0003_add_rodzaj_bledu	2000-01-01 00:00:00+00
 847	pbn_export_queue	0004_add_wykluczone_field	2000-01-01 00:00:00+00
 849	pbn_export_queue	0006_reclassify_list_format_validation_errors	2000-01-01 00:00:00+00
@@ -18285,6 +18309,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 939	zglos_publikacje	0005_auto_20220807_2329	2000-01-01 00:00:00+00
 940	zglos_publikacje	0006_auto_20220815_1752	2000-01-01 00:00:00+00
 941	zglos_publikacje	0007_auto_20220816_1019	2000-01-01 00:00:00+00
+95	bpp	0018_auto_20150824_1233	2000-01-01 00:00:00+00
 943	zglos_publikacje	0009_alter_zgloszenie_publikacji_status	2000-01-01 00:00:00+00
 944	zglos_publikacje	0010_auto_20220818_0012	2000-01-01 00:00:00+00
 959	zglos_publikacje	0025_alter_obslugujacy_zgloszenia_wydzialow_user	2000-01-01 00:00:00+00
@@ -18388,7 +18413,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1035	pbn_import	0012_alter_importinconsistency_inconsistency_type	2000-01-01 00:00:00+00
 1036	raport_slotow	0020_raportslotowuczelnia_uczelnia	2000-01-01 00:00:00+00
 1037	raport_slotow	0021_merge_20260604_1952	2000-01-01 00:00:00+00
-1038	rozbieznosci	0001_initial	2000-01-01 00:00:00+00
 1039	rozbieznosci	0002_usun_stare_rozbieznosci	2000-01-01 00:00:00+00
 1040	zglos_publikacje	0026_faza_b_ii2_repoint_wydzial	2000-01-01 00:00:00+00
 1042	bpp	0467_seed_crossref_mapper_rows	2000-01-01 00:00:00+00
@@ -18577,7 +18601,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 91	bpp	0014_auto_20150530_1942	2000-01-01 00:00:00+00
 92	bpp	0015_auto_20150617_2247	2000-01-01 00:00:00+00
 93	bpp	0016_auto_20150824_1051	2000-01-01 00:00:00+00
-95	bpp	0018_auto_20150824_1233	2000-01-01 00:00:00+00
 96	bpp	0019_charakter_formalny_charakter_pbn	2000-01-01 00:00:00+00
 97	bpp	0020_auto_20150824_1609	2000-01-01 00:00:00+00
 98	bpp	0021_auto_20150825_2301	2000-01-01 00:00:00+00
@@ -18686,29 +18709,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 215	bpp	0134_uczelnia_domyslnie_afiliuje	2000-01-01 00:00:00+00
 216	bpp	0134_liczba_cytowan_wyszukaj	2000-01-01 00:00:00+00
 217	bpp	0135_merge_20180612_2304	2000-01-01 00:00:00+00
-218	bpp	0136_ranking_liczba_cytowan	2000-01-01 00:00:00+00
-219	bpp	0137_auto_20180613_0015	2000-01-01 00:00:00+00
-220	bpp	0138_uczelnia_pokazuj_liczbe_cytowan_w_rankingu	2000-01-01 00:00:00+00
-221	bpp	0139_uczelnia_pokazuj_liczbe_cytowan_na_stronie_autora	2000-01-01 00:00:00+00
-222	bpp	0140_auto_20180624_1620	2000-01-01 00:00:00+00
-351	bpp	0259_auto_20210421_2323	2000-01-01 00:00:00+00
-223	bpp	0141_konferencja_typ_konferencji	2000-01-01 00:00:00+00
-224	bpp	0142_auto_20180624_2245	2000-01-01 00:00:00+00
-339	bpp	0246_auto_20210312_1228	2000-01-01 00:00:00+00
-225	bpp	0143_uczelnia_wydruk_logo_szerokosc	2000-01-01 00:00:00+00
-226	bpp	0144_wyrzuc_w_z_informacji	2000-01-01 00:00:00+00
-227	bpp	0145_auto_20180629_1816	2000-01-01 00:00:00+00
-228	bpp	0146_auto_20180629_1835	2000-01-01 00:00:00+00
-229	bpp	0147_auto_20180707_1517	2000-01-01 00:00:00+00
-230	bpp	0148_charakter_formalny_nadrzedny	2000-01-01 00:00:00+00
-231	bpp	0149_ranking_afiliacje	2000-01-01 00:00:00+00
-232	bpp	0150_auto_20181125_1202	2000-01-01 00:00:00+00
-238	bpp	0156_auto_20190324_1828	2000-01-01 00:00:00+00
-239	bpp	0157_auto_20190324_1834	2000-01-01 00:00:00+00
-240	bpp	0156_auto_20190319_1648	2000-01-01 00:00:00+00
-241	bpp	0158_merge_20190325_2135	2000-01-01 00:00:00+00
 496	bpp	0389_alter_uczelnia_uzywaj_wydzialow	2000-01-01 00:00:00+00
-831	nowe_raporty	0001_initial	2000-01-01 00:00:00+00
 997	bpp	0454_faza_b_i1	2000-01-01 00:00:00+00
 318	bpp	0224_auto_20201111_1341	2000-01-01 00:00:00+00
 320	bpp	0228_merge_20201225_1931	2000-01-01 00:00:00+00
@@ -18765,6 +18766,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1261	bpp	0549_fd658_odpowiedniki_dspace	2000-01-01 00:00:00+00
 1262	dspace_api	0005_fd658_odpowiedniki_dspace	2000-01-01 00:00:00+00
 1263	bpp	0550_kadr_portretowy_help_text	2000-01-01 00:00:00+00
+1264	bpp	0551_autor_biogram_tytul	2000-01-01 00:00:00+00
 \.
 
 
@@ -20958,7 +20960,7 @@ SELECT pg_catalog.setval('public.django_countdown_sitecountdown_id_seq', 1, fals
 -- Name: django_migrations_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.django_migrations_id_seq', 1263, true);
+SELECT pg_catalog.setval('public.django_migrations_id_seq', 1264, true);
 
 
 --

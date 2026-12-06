@@ -24,6 +24,7 @@ from ..util.edytor_biogramu import (
     PODPOWIEDZ_EDYTORA_BIOGRAMU,
     BiogramAdminField,
     BiogramFormMixin,
+    TytulBiogramuInput,
 )
 from ..util.identyfikatory import IdentyfikatoryProfiliFormMixin
 from ..util.kadrowanie import ZdjecieAutoraField, ZdjecieAutoraFormMixin
@@ -269,6 +270,7 @@ class AutorForm(
             "urodzony",
             "zmarl",
             "zdjecie",
+            "biogram_tytul",
             "biogram",
             "poprzednie_nazwiska",
             "pokazuj_poprzednie_nazwiska",
@@ -288,6 +290,7 @@ class AutorForm(
             "imiona": CHARMAP_SINGLE_LINE,
             "nazwisko": CHARMAP_SINGLE_LINE,
             "zdjecie": ZdjecieAutoraAdminInput,
+            "biogram_tytul": TytulBiogramuInput(attrs={"class": "vTextField"}),
         }
 
 
@@ -576,6 +579,7 @@ class AutorAdmin(
                 "classes": ("grp-collapse grp-closed",),
                 "fields": (
                     "zdjecie",
+                    "biogram_tytul",
                     "biogram",
                 ),
             },

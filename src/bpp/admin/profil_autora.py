@@ -24,6 +24,7 @@ from ..util.edytor_biogramu import (
     PODPOWIEDZ_EDYTORA_BIOGRAMU,
     BiogramAdminField,
     BiogramFormMixin,
+    TytulBiogramuInput,
 )
 from ..util.identyfikatory import IdentyfikatoryProfiliFormMixin
 from ..util.kadrowanie import ZdjecieAutoraField, ZdjecieAutoraFormMixin
@@ -76,6 +77,7 @@ class ProfilAutoraForm(
         model = ProfilAutora
         fields = [
             "zdjecie",
+            "biogram_tytul",
             "biogram",
             "telefon",
             "www",
@@ -85,7 +87,10 @@ class ProfilAutoraForm(
             "url_profilu_uczelni",
         ]
         field_classes = {"zdjecie": ZdjecieAutoraField}
-        widgets = {"zdjecie": ZdjecieAutoraAdminInput}
+        widgets = {
+            "zdjecie": ZdjecieAutoraAdminInput,
+            "biogram_tytul": TytulBiogramuInput(attrs={"class": "vTextField"}),
+        }
 
 
 @admin.register(ProfilAutora)
@@ -121,7 +126,7 @@ class ProfilAutoraAdmin(SiteFilteredAdminMixin, BaseBppAdminMixin, admin.ModelAd
     fieldsets = (
         (None, {"fields": ("autor", "aktualna_jednostka", "ostatnio_zmieniony")}),
         ("Zdjęcie", {"fields": ("zdjecie",)}),
-        ("Biogram", {"fields": ("biogram",)}),
+        ("Biogram", {"fields": ("biogram_tytul", "biogram")}),
         ("Kontakt", {"fields": ("telefon",)}),
         (
             "Profile w serwisach zewnętrznych",

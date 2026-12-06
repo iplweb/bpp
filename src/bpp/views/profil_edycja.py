@@ -22,7 +22,11 @@ from django.views.generic import UpdateView, View
 
 from bpp.models import Autor
 from bpp.util.biogram import FORMAT_HTML, renderuj_biogram
-from bpp.util.edytor_biogramu import BiogramField, BiogramFormMixin
+from bpp.util.edytor_biogramu import (
+    BiogramField,
+    BiogramFormMixin,
+    TytulBiogramuInput,
+)
 from bpp.util.identyfikatory import IdentyfikatoryProfiliFormMixin
 from bpp.util.kadrowanie import (
     ZdjecieAutoraField,
@@ -52,7 +56,13 @@ class ProfilForm(
 
     class Meta:
         model = Autor
-        fields = ["zdjecie", "biogram", "telefon", *POLA_PROFILI_ZEWNETRZNYCH]
+        fields = [
+            "zdjecie",
+            "biogram_tytul",
+            "biogram",
+            "telefon",
+            *POLA_PROFILI_ZEWNETRZNYCH,
+        ]
         help_texts = {
             "telefon": "Np. +48 81 448 60 00. Kto widzi numer na Twojej "
             "podstronie, ustala administrator w ustawieniach uczelni. Zostaw "
@@ -60,7 +70,10 @@ class ProfilForm(
         }
         # Walidacja, kadr i przetwarzanie zdjęcia: bpp.util.kadrowanie.
         field_classes = {"zdjecie": ZdjecieAutoraField}
-        widgets = {"zdjecie": ZdjecieZKadremInput}
+        widgets = {
+            "zdjecie": ZdjecieZKadremInput,
+            "biogram_tytul": TytulBiogramuInput,
+        }
 
 
 #: Części strony (kotwice). Wartość ``zapisz`` mówi tylko, przy którym

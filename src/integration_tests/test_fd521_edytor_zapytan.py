@@ -118,9 +118,13 @@ def test_fd521_zmiana_modelu_odswieza_podpowiedzi(
         query_language="djangoql",
         dsl_query='nazwisko = "x"',
     )
-    admin_page.goto(
-        channels_live_server.url + f"/admin/flexible_reports/datasource/{ds.pk}/change/"
-    )
+    # Schemat modelu dociąga się osobnym żądaniem — bez niego nie ma czego
+    # podpowiadać, więc czekamy na tę odpowiedź, zanim zaczniemy pisać.
+    with admin_page.expect_response(lambda r: "query-editor/schema" in r.url):
+        admin_page.goto(
+            channels_live_server.url
+            + f"/admin/flexible_reports/datasource/{ds.pk}/change/"
+        )
     wait_for_page_load(admin_page)
     admin_page.wait_for_selector(POLE + "[data-fr-query-editor=on]", timeout=10000)
 

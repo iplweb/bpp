@@ -46,7 +46,11 @@ from bpp.models.soft_delete import (
 )
 from bpp.models.soft_delete_context import soft_delete_context
 from bpp.util import FulltextSearchMixin, zaloguj_polkniety_wyjatek
-from bpp.util.biogram import FORMAT_HTML, FORMATY_BIOGRAMU
+from bpp.util.biogram import (
+    DOMYSLNY_TYTUL_BIOGRAMU,
+    FORMAT_HTML,
+    FORMATY_BIOGRAMU,
+)
 from bpp.util.identyfikatory import (
     GOOGLE_SCHOLAR_URL,
     SCOPUS_URL,
@@ -508,6 +512,14 @@ class Autor(
         default="",
         help_text="Notka biograficzna pokazywana na podstronie autora.",
     )
+    biogram_tytul = models.CharField(
+        "Tytuł sekcji biogramu",
+        max_length=100,
+        blank=True,
+        default="",
+        help_text="Nagłówek sekcji biogramu na podstronie autora, np. „O mnie” "
+        "albo „Nota biograficzna”. Puste pole oznacza „Biogram”.",
+    )
     # Markdown mają już tylko biogramy przywrócone z dawnych wersji i z kosza;
     # nowe są zawsze w HTML.
     biogram_format = models.CharField(
@@ -657,6 +669,11 @@ class Autor(
         if not self.google_scholar_id:
             return ""
         return GOOGLE_SCHOLAR_URL.format(self.google_scholar_id)
+
+    @property
+    def biogram_tytul_wyswietlany(self):
+        """Nagłówek sekcji biogramu na stronie autora (puste → „Biogram”)."""
+        return self.biogram_tytul.strip() or DOMYSLNY_TYTUL_BIOGRAMU
 
     @cached_property
     def biogram_html(self):

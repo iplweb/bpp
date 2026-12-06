@@ -95,6 +95,9 @@ Na stronie autora zdjęcie można kliknąć, aby je powiększyć.
 
 Krótka nota o sobie, wyświetlana obok zdjęcia na stronie autora.
 
+- **Tytuł sekcji** to nagłówek nad biogramem na stronie autora. Wybierz go
+  z listy podpowiedzi („Biogram”, „O mnie”, „Nota biograficzna”,
+  „Zainteresowania naukowe”) albo wpisz własny. Puste pole oznacza „Biogram”.
 - **Edytor** działa jak w edytorze tekstu: pogrubienie, kursywa, nagłówki,
   listy, linki i tabele są na pasku nad treścią.
 - **Podgląd na żywo** pokazuje od razu, jak biogram będzie wyglądał na stronie.
