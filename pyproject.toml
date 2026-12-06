@@ -1,6 +1,6 @@
 [project]
 name = "bpp_iplweb"
-version = "202612.1417rc1"
+version = "202612.1417"
 description = ""
 authors = [
     { name = "Michał Pasternak", email = "michal.dtz@gmail.com" }
@@ -288,7 +288,7 @@ include = [
 ]
 
 [tool.bumpver]
-current_version = "v202612.1417-rc1"
+current_version = "v202612.1417"
 version_pattern = "vYYYY0M.BUILD[-TAGNUM]"
 commit_message = "bump version {old_version} -> {new_version}"
 commit = true
@@ -751,7 +751,7 @@ dev = [
 
 [tool.towncrier]
 package = "bpp"
-version = "202612.1417rc1"
+version = "202612.1417"
 package_dir = "src"
 filename = "HISTORY.md"
 start_string = "<!-- towncrier release notes start -->\n"
