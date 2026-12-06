@@ -236,3 +236,32 @@ def test_pdf_lista_od_nowa_recznie(
         (autor_jan_kowalski.pk, str(autor_jan_kowalski)),
         (None, "Ewa Ręczna"),
     ]
+
+
+def test_przycisk_wskaz_plik_pdf_przy_otwartym_dostepie(
+    grobid_live_server, preauth_page: Page, normal_django_user, uczelnia
+):
+    """Plik wskazany przyciskiem „Wskaż plik PDF” wypełnia dane i — także
+    przy otwartym dostępie — dołącza się do zgłoszenia jako oryginał."""
+    normal_django_user.email = "autor@example.com"
+    normal_django_user.save()
+    page = preauth_page
+
+    page.goto(grobid_live_server.url + reverse("zglos_publikacje:nowe_zgloszenie"))
+    page.evaluate("if(window.Cookielaw) Cookielaw.accept()")
+    page.click(".tile-card[data-value='ARTYKUL']")
+    page.wait_for_load_state("domcontentloaded")
+    page.click(".tile-card[data-value='OTWARTY']")
+    page.wait_for_load_state("domcontentloaded")
+
+    with page.expect_file_chooser() as wybor:
+        page.click("#zglos-pdf-wskaz")
+    wybor.value.set_files(os.path.abspath(PDF))
+
+    status = page.locator("#zglos-pdf-status")
+    expect(status).to_contain_text("Uzupełniono z pliku")
+    expect(status).to_contain_text("Plik dołączono do zgłoszenia")
+    assert page.input_value("[name='2-rok']") == "2023"
+    assert page.evaluate(
+        "document.querySelector(\"[name='2-pliki']\").files[0].name"
+    ) == os.path.basename(PDF)

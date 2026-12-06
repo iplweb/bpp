@@ -2,6 +2,21 @@
 
 <!-- towncrier release notes start -->
 
+## bpp 202612.1414 (2026-12-06)
+
+### Naprawione
+
+- „Zgłoś publikację”: odczyt danych z pliku PDF (przeciągnięcie PDF-a na okno albo wybór w polu „Pliki PDF” uzupełniający tytuł, rok, DOI i autorów) jest dostępny tylko dla zalogowanych. Dotąd, gdy uczelnia przyjmuje zgłoszenia bez logowania, z odczytu korzystał także niezalogowany użytkownik. Niezalogowany zgłaszający nadal może dołączyć plik PDF do zgłoszenia, ale dane wpisuje ręcznie. ([#zglos-pdf-tylko-zalogowani](https://github.com/iplweb/bpp/issues/zglos-pdf-tylko-zalogowani))
+
+### Dokumentacja
+
+- Dokumentacja: wysyłka do DSpace opisana jako wspierana dla wersji 7–10, a w polityce bezpieczeństwa tabela „SLA” przemianowana na „Czasy docelowe (bez zobowiązania umownego)” z dopiskiem, że wiążące terminy określa umowa serwisowa. ([#docs-dspace10-sla](https://github.com/iplweb/bpp/issues/docs-dspace10-sla))
+
+### Usprawnienie
+
+- Formularz „Zgłoś publikację” odczytuje z upuszczonego pliku PDF więcej danych. Dotąd wpisywał tylko tytuł, rok i link DOI. Teraz, gdy w pliku jest DOI, brakujące dane pobiera po tym numerze z PBN i CrossRef (wysyłany jest tylko DOI, nie plik); przy rozdziale wpisuje tytuł książki w pole wydawnictwa nadrzędnego; a autorów z uczelni rozpoznanych jednoznacznie w BPP wpisuje od razu w kroku „Autorzy” — z aktualną jednostką i, gdy autor ma na rok publikacji jedną dyscyplinę, z dyscypliną. Formularz nadal wypełnia tylko puste pola, a zgłaszający widzi i może poprawić wszystko przed wysłaniem. Funkcja działa, gdy włączony jest odczyt PDF (GROBID). ([#zgloszenie-pdf-wiecej-pol](https://github.com/iplweb/bpp/issues/zgloszenie-pdf-wiecej-pol))
+
+
 ## bpp 202612.1413 (2026-12-06)
 
 ### Naprawione

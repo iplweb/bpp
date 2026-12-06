@@ -60,6 +60,18 @@
             {% else %}
                 Brak importów w toku.
             {% endif %}
+            {% if ostatni_import %}
+                {% with url=ostatni_import.get_continue_url %}
+                    <a id="ostatni-import-link"
+                       href="{{ url }}"
+                       hx-get="{{ url }}"
+                       hx-target="#importer-wizard"
+                       hx-push-url="true">Przejdź do ostatniego otwartego, nieukończonego importu</a>
+                    {% if ostatni_import.normalized_data.title %}
+                        <span class="text-muted">(„{{ ostatni_import.normalized_data.title|striptags|truncatechars:60 }}”)</span>
+                    {% endif %}
+                {% endwith %}
+            {% endif %}
         </div>
         <div class="cell shrink">
             <a class="button secondary"

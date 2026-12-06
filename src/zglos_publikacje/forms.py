@@ -323,7 +323,15 @@ class Zgloszenie_Publikacji_DaneForm(forms.ModelForm):
     def _usun_pola_wg_formy_dostepu(self, forma_dostepu):
         """Usuwa/modyfikuje pola zależne od formy dostępu."""
         if forma_dostepu == "OTWARTY":
-            self.fields.pop("pliki", None)
+            # Przy otwartym dostępie plik nie jest wymagany (wystarczy link),
+            # ale można go dołączyć — PDF wczytany do odczytu danych trafia
+            # tu sam, żeby redakcja dostała oryginalny plik.
+            pole = self.fields["pliki"]
+            pole.label = "Plik PDF (nieobowiązkowo)"
+            pole.help_text = (
+                "Pełny tekst pracy w PDF — nieobowiązkowy przy otwartym "
+                "dostępie. Plik wczytany do odczytu danych dołącza się tu sam."
+            )
         elif forma_dostepu == "OGRANICZONY":
             pass  # strona_www wymagana, pliki wymagane — nic nie zmieniamy
         else:

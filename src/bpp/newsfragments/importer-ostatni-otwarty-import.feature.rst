@@ -1,0 +1,1 @@
+Importer publikacji: na pasku „Masz N importów w toku” pod kafelkami jest link „Przejdź do ostatniego otwartego, nieukończonego importu” — prowadzi do kroku, na którym stoi ostatnio zmieniany, niedokończony import zalogowanego użytkownika (obok w nawiasie tytuł pracy). Ikona zegarka na tym pasku już się nie obraca.

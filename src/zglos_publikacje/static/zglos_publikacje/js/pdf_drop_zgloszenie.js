@@ -35,9 +35,17 @@
         return el ? el.value : "";
     }
 
-    function pokaz(klasa, tekst) {
+    function pokaz(klasa, tekst, kolko) {
         status.className = "callout " + klasa;
-        status.textContent = tekst;
+        status.textContent = "";
+        if (kolko) {
+            // Kręcące się kółko na czas odczytu (styl w step_dane.html).
+            var k = document.createElement("span");
+            k.className = "zglos-pdf-kolko";
+            k.setAttribute("aria-hidden", "true");
+            status.appendChild(k);
+        }
+        status.appendChild(document.createTextNode(tekst));
     }
 
     function dolaczDoPlikow(file) {
@@ -74,7 +82,7 @@
     }
 
     function odczytaj(file, dolaczony) {
-        pokaz("secondary", "Odczytuję dane z pliku „" + file.name + "”…");
+        pokaz("secondary", "Odczytuję dane z pliku „" + file.name + "”…", true);
         var dane = new FormData();
         dane.append("plik", file);
         fetch(url, {
@@ -143,6 +151,23 @@
             pokaz("warning", "Upuszczony plik nie jest plikiem PDF.");
         }
     });
+
+    // Przycisk „Wskaż plik PDF” w podpowiedzi — to samo co upuszczenie pliku.
+    var wybierz = document.getElementById("zglos-pdf-wybierz");
+    var wskaz = document.getElementById("zglos-pdf-wskaz");
+    if (wybierz && wskaz) {
+        wskaz.addEventListener("click", function () { wybierz.click(); });
+        wybierz.addEventListener("change", function () {
+            var file = wybierz.files[0];
+            wybierz.value = "";
+            if (!file) return;
+            if (!/\.pdf$/i.test(file.name) && file.type !== "application/pdf") {
+                pokaz("warning", "Wybrany plik nie jest plikiem PDF.");
+                return;
+            }
+            odczytaj(file, dolaczDoPlikow(file));
+        });
+    }
 
     // Plik wybrany ręcznie w polu „Pliki PDF” — odczytaj pierwszy PDF.
     var input = pole("pliki");
