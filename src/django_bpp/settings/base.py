@@ -2318,7 +2318,15 @@ OAUTH2_PROVIDER = {
     # nagłówek ``Authorization: Bearer``.
     "COMPLIANT_BCP_RFC9700_ACCESS_TOKEN_TRANSPORT": True,
     "DEFAULT_SCOPES": ["read"],
-    "SCOPES": {"read": "Odczyt danych BPP w Twoim imieniu"},
+    # ``write`` daje tylko /api/v1/redakcja/ (tworzenie i poprawianie prac),
+    # i to wyłącznie redaktorom — patrz ``api_v1.redakcja.uprawnienia``.
+    # Reszta API zostaje tylko do odczytu także z tym zakresem
+    # (``oauth_mcp.middleware.ApiReadOnlyForBearerMiddleware``).
+    "SCOPES": {
+        "read": "Odczyt danych BPP w Twoim imieniu",
+        "write": "Tworzenie i poprawianie rekordów prac w Twoim imieniu "
+        "(tylko gdy masz uprawnienia redaktora)",
+    },
     "ROTATE_REFRESH_TOKEN": True,
     "ACCESS_TOKEN_EXPIRE_SECONDS": 60 * 30,  # 30 min
     "REFRESH_TOKEN_EXPIRE_SECONDS": 60 * 60 * 24 * 7,  # 7 dni (NIE None!)

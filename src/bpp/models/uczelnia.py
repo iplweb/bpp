@@ -246,6 +246,7 @@ class GrupaApiV1(models.TextChoices):
     WYSZUKIWANIE = "wyszukiwanie", "wyszukiwanie"
     KAFELKI = "kafelki", "kafelki do osadzania"
     NARZEDZIA_REDAKTORSKIE = "narzedzia_redaktorskie", "narzędzia redaktorskie"
+    REDAKCJA = "redakcja", "redagowanie rekordów (zapis)"
 
 
 class Uczelnia(
@@ -816,6 +817,17 @@ class Uczelnia(
         "uczelni. Wymagają konta redaktora także wtedy, gdy to pole jest "
         "zaznaczone — decyduje ono wyłącznie o tym, czy endpointy w ogóle "
         "istnieją.",
+    )
+
+    api_v1_redakcja = models.BooleanField(
+        "Pozwól redagować rekordy przez API i asystentów AI (zapis)",
+        default=False,
+        help_text="Endpointy /api/v1/redakcja/: tworzenie i poprawianie "
+        "wydawnictw ciągłych i zwartych, dołączanie plików, historia i "
+        "przywracanie wersji — także przez asystenta AI (MCP). Zapisywać "
+        "mogą tylko osoby z grupy „wprowadzanie danych” (i superużytkownicy), "
+        "a aplikacja OAuth musi dostać od nich zgodę na zapis. Każda zmiana "
+        "trafia do historii rekordu i da się ją cofnąć.",
     )
 
     mcp_wlaczone = models.BooleanField(
