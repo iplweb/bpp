@@ -504,7 +504,7 @@ class Autor(
         blank=True,
         null=True,
         help_text="Zdjęcie profilowe autora. Przy zapisie przez formularz "
-        "jest przeskalowane do kwadratu.",
+        "jest przycinane do kwadratu albo portretu 3:4 i przeskalowane.",
     )
     biogram = models.TextField(
         "Biogram",

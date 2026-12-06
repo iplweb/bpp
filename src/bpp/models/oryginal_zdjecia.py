@@ -63,7 +63,8 @@ class OryginalZdjeciaAutora(models.Model):
         max_length=64,
         blank=True,
         default="",
-        help_text="Ostatnio użyty kadr „x,y,bok,obrot”; pusty = automatyczny.",
+        help_text="Ostatnio użyty kadr: „x,y,bok,obrot” (kwadrat) albo "
+        "„x,y,szerokosc,wysokosc,obrot” (portret); pusty = automatyczny.",
     )
     zdjecie_nazwa = models.CharField("Plik zdjęcia", max_length=255)
 

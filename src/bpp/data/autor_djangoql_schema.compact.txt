@@ -82,7 +82,7 @@ bpp.autor:
   wydawnictwo_ciagle_autor      -> bpp.wydawnictwo_ciagle_autor?
   wydawnictwo_zwarte            -> bpp.wydawnictwo_zwarte?
   wydawnictwo_zwarte_autor      -> bpp.wydawnictwo_zwarte_autor?
-  zdjecie                       unknown?  "Zdjęcie" — Zdjęcie profilowe autora. Przy zapisie przez formularz jest przeskalowane do kwadratu.
+  zdjecie                       unknown?  "Zdjęcie" — Zdjęcie profilowe autora. Przy zapisie przez formularz jest przycinane do kwadratu albo portretu 3:4 i przeskalowane.
   zmarl                         date?
 
 bpp.funkcja_autora:

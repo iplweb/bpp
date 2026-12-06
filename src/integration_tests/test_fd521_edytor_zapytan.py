@@ -123,6 +123,9 @@ def test_fd521_zmiana_modelu_odswieza_podpowiedzi(
     )
     wait_for_page_load(admin_page)
     admin_page.wait_for_selector(POLE + "[data-fr-query-editor=on]", timeout=10000)
+    # Schemat modelu dociąga się osobnym żądaniem — bez niego nie ma czego
+    # podpowiadać (tak jak w ``_otworz_nowe_zrodlo_danych``).
+    admin_page.wait_for_selector(".fr-query-hints:not([hidden])", timeout=10000)
 
     admin_page.fill(POLE, "")
     admin_page.click(POLE)

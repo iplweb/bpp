@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('bpp', '0549_fd658_odpowiedniki_dspace'),
+        ('bpp', '0550_kadr_portretowy_help_text'),
     ]
 
     operations = [
