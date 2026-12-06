@@ -81,8 +81,12 @@ publikacje autora”** na dole — zmienia superużytkownik albo sam autor.
 
 Zasady:
 
-- **zdjęcie** (do 5 MB) jest kwadratowe: po wybraniu pliku można je przesunąć,
-  powiększyć i obrócić w ramce, a bez tego jest przycinane do środka. System
+- **zdjęcie** (do 5 MB) jest **kwadratowe** albo **portretowe (3:4)** — kształt
+  wybiera się przyciskami „Kwadrat” / „Portret (3:4)” nad ramką edytora,
+  osobno dla każdego zdjęcia. Po wybraniu pliku można je przesunąć,
+  powiększyć i obrócić w ramce, a bez tego jest przycinane do środka, do
+  kwadratu. Na stronie autora i w liście „Profile autorów” zdjęcie ma kształt
+  wybranego kadru; zdjęcia zapisane wcześniej zostają kwadratowe. System
   skaluje je i zapisuje w formacie WebP. Przycisk **„Popraw kadr
   zapisanego zdjęcia”** otwiera edytor z przechowywanym oryginałem (niepubliczny,
   do 2000 pikseli, bez metadanych). Zdjęcia wgrane w starszych wersjach BPP nie

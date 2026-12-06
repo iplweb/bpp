@@ -1,9 +1,14 @@
-// Edycja profilu autora: wybór kwadratowego kadru wgrywanego zdjęcia.
+// Edycja profilu autora: wybór kadru wgrywanego zdjęcia — kwadratowego albo
+// portretowego (3:4).
 //
-// Przeglądarka NIE przycina pliku — wysyła oryginał i kadr „x,y,bok,obrot”
-// w ukrytym polu, a wycina serwer (bpp/util/obrazy.py, klasa Kadr). Współrzędne
-// są w pikselach obrazu po korekcie EXIF (tak wczytuje go <img>) i po obrocie.
-// Puste pole = kadr automatyczny (centralny).
+// Przeglądarka NIE przycina pliku — wysyła oryginał i kadr w ukrytym polu,
+// a wycina serwer (bpp/util/obrazy.py, klasa Kadr). Format: „x,y,bok,obrot”
+// dla kwadratu (tak zapisane są też wszystkie starsze kadry) albo
+// „x,y,szerokosc,wysokosc,obrot” dla portretu. Współrzędne są w pikselach
+// obrazu po korekcie EXIF (tak wczytuje go <img>) i po obrocie. Puste pole =
+// kadr automatyczny (centralny kwadrat).
+//
+// W obiekcie kadru ``bok`` to szerokość, a ``proporcja`` = wysokość/szerokość.
 
 // Najmniejszy wycinek, jaki można wybrać (px źródła). Poniżej zdjęcie po
 // przeskalowaniu do 400 px robi się nieostre.
@@ -11,6 +16,9 @@ export const MIN_BOK = 200;
 // Krok strzałek / przycisków jako ułamek boku kadru.
 const KROK = 0.05;
 const KROK_ZOOMU = 5;
+
+// Wysokość / szerokość kadru; to samo co PROPORCJE_KADRU w bpp/util/obrazy.py.
+export const PROPORCJE = { kwadrat: 1, portret: 4 / 3 };
 
 const RUCHY = {
     // Przesuwamy ZDJĘCIE pod nieruchomą ramką, więc kadr jedzie odwrotnie.
@@ -34,8 +42,14 @@ export function wymiaryPoObrocie(szerokosc, wysokosc, obrot) {
     return obrot % 180 === 0 ? [szerokosc, wysokosc] : [wysokosc, szerokosc];
 }
 
-export function zakresBoku(szerokosc, wysokosc) {
-    const max = Math.min(szerokosc, wysokosc);
+export function wysokoscKadru(kadr) {
+    return kadr.bok * (kadr.proporcja || 1);
+}
+
+// Szerokość kadru: od MIN_BOK do największej, przy której kadr mieści się
+// w zdjęciu.
+export function zakresBoku(szerokosc, wysokosc, proporcja = 1) {
+    const max = Math.min(szerokosc, wysokosc / proporcja);
     return { min: Math.min(MIN_BOK, max), max };
 }
 
@@ -44,54 +58,99 @@ export function bokZeSuwaka(suwak, { min, max }) {
     return max * Math.pow(min / max, suwak / 100);
 }
 
-export function kadrCentralny(szerokosc, wysokosc, obrot = 0) {
+export function kadrCentralny(szerokosc, wysokosc, obrot = 0, proporcja = 1) {
     const [w, h] = wymiaryPoObrocie(szerokosc, wysokosc, obrot);
-    const bok = Math.min(w, h);
-    return { x: (w - bok) / 2, y: (h - bok) / 2, bok, obrot };
+    const bok = Math.min(w, h / proporcja);
+    return {
+        x: (w - bok) / 2,
+        y: (h - bok * proporcja) / 2,
+        bok,
+        obrot,
+        proporcja,
+    };
 }
 
-// Kadr zawsze mieści się w zdjęciu.
+// Kadr zawsze mieści się w zdjęciu (za duży jest najpierw zmniejszany).
 export function dosun(kadr, szerokosc, wysokosc) {
     const [w, h] = wymiaryPoObrocie(szerokosc, wysokosc, kadr.obrot);
+    const proporcja = kadr.proporcja || 1;
+    const bok = Math.min(kadr.bok, zakresBoku(w, h, proporcja).max);
+    // Zmniejszenie kadru trzyma jego środek.
+    const x = kadr.x + (kadr.bok - bok) / 2;
+    const y = kadr.y + ((kadr.bok - bok) * proporcja) / 2;
     return {
         ...kadr,
-        x: ogranicz(kadr.x, 0, w - kadr.bok),
-        y: ogranicz(kadr.y, 0, h - kadr.bok),
+        bok,
+        proporcja,
+        x: ogranicz(x, 0, w - bok),
+        y: ogranicz(y, 0, h - bok * proporcja),
     };
 }
 
 // Zmiana powiększenia ze stałym środkiem kadru.
 export function zmienBok(kadr, bok, szerokosc, wysokosc) {
+    const proporcja = kadr.proporcja || 1;
     const delta = (kadr.bok - bok) / 2;
     return dosun(
-        { ...kadr, bok, x: kadr.x + delta, y: kadr.y + delta },
+        { ...kadr, bok, x: kadr.x + delta, y: kadr.y + delta * proporcja },
         szerokosc,
         wysokosc,
     );
 }
 
-// Obrót o 90° zgodnie z zegarem: środek kadru zostaje na tym samym miejscu
-// zdjęcia, bok bez zmian.
-export function obroc(kadr, szerokosc, wysokosc) {
-    const [, h] = wymiaryPoObrocie(szerokosc, wysokosc, kadr.obrot);
-    return {
-        bok: kadr.bok,
-        x: h - kadr.y - kadr.bok,
-        y: kadr.x,
-        obrot: (kadr.obrot + 90) % 360,
-    };
+// Zmiana kształtu kadru (kwadrat ↔ portret): środek i szerokość zostają,
+// o ile nowy kadr mieści się w zdjęciu.
+export function zmienProporcje(kadr, proporcja, szerokosc, wysokosc) {
+    const stara = kadr.proporcja || 1;
+    const delta = (kadr.bok * (proporcja - stara)) / 2;
+    return dosun(
+        { ...kadr, proporcja, y: kadr.y - delta },
+        szerokosc,
+        wysokosc,
+    );
 }
 
-// Kadr zapisany w bazie („x,y,bok,obrot”); pusty lub niepasujący do zdjęcia
-// → kadr centralny.
+// Obrót zdjęcia o 90° zgodnie z zegarem: ramka kadru się nie obraca (portret
+// zostaje portretem), a jej środek zostaje na tym samym miejscu zdjęcia.
+export function obroc(kadr, szerokosc, wysokosc) {
+    const [, h] = wymiaryPoObrocie(szerokosc, wysokosc, kadr.obrot);
+    const wys = wysokoscKadru(kadr);
+    // Środek kadru (cx, cy) przechodzi w (h - cy, cx).
+    const sx = h - (kadr.y + wys / 2);
+    const sy = kadr.x + kadr.bok / 2;
+    return dosun(
+        {
+            ...kadr,
+            proporcja: kadr.proporcja || 1,
+            x: sx - kadr.bok / 2,
+            y: sy - wys / 2,
+            obrot: (kadr.obrot + 90) % 360,
+        },
+        szerokosc,
+        wysokosc,
+    );
+}
+
+// Najbliższa dozwolona proporcja (zaokrąglenia do pikseli w zapisie).
+function najblizszaProporcja(proporcja) {
+    return Object.values(PROPORCJE).reduce((a, b) =>
+        Math.abs(b - proporcja) < Math.abs(a - proporcja) ? b : a,
+    );
+}
+
+// Kadr zapisany w bazie („x,y,bok,obrot” albo „x,y,szer,wys,obrot”); pusty
+// lub niepasujący do zdjęcia → centralny kwadrat.
 export function odczytajKadr(tekst, szerokosc, wysokosc) {
-    const [x, y, bok, obrot] = (tekst || "").split(",").map(Number);
-    const { max } = zakresBoku(szerokosc, wysokosc);
-    if (!(bok > 0) || ![0, 90, 180, 270].includes(obrot)) {
+    const liczby = (tekst || "").split(",").map(Number);
+    let x, y, bok, wys, obrot;
+    if (liczby.length === 5) [x, y, bok, wys, obrot] = liczby;
+    else [x, y, bok, obrot] = liczby;
+    if (liczby.length > 5 || !(bok > 0) || ![0, 90, 180, 270].includes(obrot)) {
         return kadrCentralny(szerokosc, wysokosc);
     }
+    const proporcja = wys > 0 ? najblizszaProporcja(wys / bok) : 1;
     return dosun(
-        { x: x || 0, y: y || 0, bok: Math.min(bok, max), obrot },
+        { x: x || 0, y: y || 0, bok, obrot, proporcja },
         szerokosc,
         wysokosc,
     );
@@ -105,13 +164,24 @@ export function suwakZBoku(bok, { min, max }) {
 
 export function zapiszKadr(kadr, szerokosc, wysokosc) {
     const [w, h] = wymiaryPoObrocie(szerokosc, wysokosc, kadr.obrot);
+    const proporcja = kadr.proporcja || 1;
     const bok = Math.round(kadr.bok);
+    const wys = Math.min(Math.round(kadr.bok * proporcja), Math.floor(h));
     const x = ogranicz(Math.round(kadr.x), 0, w - bok);
-    const y = ogranicz(Math.round(kadr.y), 0, h - bok);
-    return [x, y, bok, kadr.obrot].join(",");
+    const y = ogranicz(Math.round(kadr.y), 0, h - wys);
+    // Kwadrat w starym, czteroelementowym formacie.
+    if (proporcja === 1) return [x, y, bok, kadr.obrot].join(",");
+    return [x, y, bok, wys, kadr.obrot].join(",");
+}
+
+// Wysokość płótna (scena, podgląd) idzie za kształtem kadru; szerokość stała.
+function dopasujPlotno(plotno, proporcja) {
+    const wys = Math.round(plotno.width * proporcja);
+    if (plotno.height !== wys) plotno.height = wys;
 }
 
 function rysuj(scena, obraz, kadr) {
+    dopasujPlotno(scena, kadr.proporcja || 1);
     const ctx = scena.getContext("2d");
     const [w, h] = wymiaryPoObrocie(
         obraz.naturalWidth,
@@ -138,6 +208,9 @@ export function inicjujKadrowanie(kontener) {
     const komunikat = znajdz("komunikat");
     const tekst = znajdz("tekst");
     const recznie = znajdz("recznie");
+    const przyciskiProporcji = kontener.querySelectorAll(
+        "[data-kadrowanie-proporcja]",
+    );
     if (!pole || !ukryte || !edytor || !scena) return;
     // Opcjonalny podgląd gdzieś na stronie: <canvas data-kadrowanie-podglad="id
     // pola pliku"> i obok niego obecne zdjęcie (data-kadrowanie-obecne).
@@ -158,6 +231,21 @@ export function inicjujKadrowanie(kontener) {
     );
 
     const wymiary = () => [obraz.naturalWidth, obraz.naturalHeight];
+
+    // Kształt kadru dla nowego pliku: taki jak zapisanego zdjęcia (kadr
+    // portretowy → portret), a bez niego kwadrat.
+    let proporcja = przyciskZapisane
+        ? odczytajKadr(przyciskZapisane.dataset.kadrZapisany, 1000, 1000)
+              .proporcja
+        : PROPORCJE.kwadrat;
+
+    function pokazProporcje() {
+        przyciskiProporcji.forEach((przycisk) => {
+            const wybrany =
+                PROPORCJE[przycisk.dataset.kadrowanieProporcja] === proporcja;
+            przycisk.setAttribute("aria-pressed", String(wybrany));
+        });
+    }
 
     function pokazPodglad(nowy) {
         if (!podglad) return;
@@ -195,9 +283,17 @@ export function inicjujKadrowanie(kontener) {
     function pokazEdytor(poczatkowy = null) {
         komunikat.hidden = true;
         edytor.hidden = false;
-        const start = poczatkowy || kadrCentralny(...wymiary());
-        zoom.value = String(suwakZBoku(start.bok, zakresBoku(...wymiary())));
+        const start =
+            poczatkowy || kadrCentralny(...wymiary(), 0, proporcja);
+        proporcja = start.proporcja;
+        pokazProporcje();
+        ustawSuwak(start);
         ustaw(start);
+    }
+
+    function ustawSuwak(nowy) {
+        const [w, h] = wymiaryPoObrocie(...wymiary(), nowy.obrot);
+        zoom.value = String(suwakZBoku(nowy.bok, zakresBoku(w, h, proporcja)));
     }
 
     function wyczysc() {
@@ -277,7 +373,8 @@ export function inicjujKadrowanie(kontener) {
     function powieksz(suwak) {
         if (!kadr) return;
         zoom.value = String(ogranicz(suwak, 0, 100));
-        const bok = bokZeSuwaka(Number(zoom.value), zakresBoku(...wymiary()));
+        const [w, h] = wymiaryPoObrocie(...wymiary(), kadr.obrot);
+        const bok = bokZeSuwaka(Number(zoom.value), zakresBoku(w, h, proporcja));
         ustaw(zmienBok(kadr, bok, ...wymiary()));
     }
 
@@ -296,7 +393,20 @@ export function inicjujKadrowanie(kontener) {
         przycisk.addEventListener("click", () => krok(przycisk.dataset.ruch));
     });
     znajdz("obrot").addEventListener("click", () => {
-        if (kadr) ustaw(obroc(kadr, ...wymiary()));
+        if (!kadr) return;
+        const nowy = obroc(kadr, ...wymiary());
+        ustawSuwak(nowy);
+        ustaw(nowy);
+    });
+    przyciskiProporcji.forEach((przycisk) => {
+        przycisk.addEventListener("click", () => {
+            proporcja = PROPORCJE[przycisk.dataset.kadrowanieProporcja];
+            pokazProporcje();
+            if (!kadr) return;
+            const nowy = zmienProporcje(kadr, proporcja, ...wymiary());
+            ustawSuwak(nowy);
+            ustaw(nowy);
+        });
     });
     znajdz("automat").addEventListener("click", () => {
         pokazKomunikat(
