@@ -35,9 +35,17 @@
         return el ? el.value : "";
     }
 
-    function pokaz(klasa, tekst) {
+    function pokaz(klasa, tekst, kolko) {
         status.className = "callout " + klasa;
-        status.textContent = tekst;
+        status.textContent = "";
+        if (kolko) {
+            // Kręcące się kółko na czas odczytu (styl w step_dane.html).
+            var k = document.createElement("span");
+            k.className = "zglos-pdf-kolko";
+            k.setAttribute("aria-hidden", "true");
+            status.appendChild(k);
+        }
+        status.appendChild(document.createTextNode(tekst));
     }
 
     function dolaczDoPlikow(file) {
@@ -74,7 +82,7 @@
     }
 
     function odczytaj(file, dolaczony) {
-        pokaz("secondary", "Odczytuję dane z pliku „" + file.name + "”…");
+        pokaz("secondary", "Odczytuję dane z pliku „" + file.name + "”…", true);
         var dane = new FormData();
         dane.append("plik", file);
         fetch(url, {
@@ -106,13 +114,20 @@
                     zdania.push("Brakujące dane pobrano po DOI z: " +
                         odp.zrodla.join(", ") + ".");
                 }
-                if (odp.autorzy_bpp && odp.autorzy_bpp.length) {
-                    zdania.push("Autorzy z uczelni rozpoznani w pliku: " +
-                        odp.autorzy_bpp.join(", ") + " — wpiszemy ich " +
-                        "w następnym kroku; sprawdź jednostki i dyscypliny.");
-                } else if (odp.autorzy && odp.autorzy.length) {
-                    zdania.push("Autorzy w pliku: " + odp.autorzy.join(", ") +
-                        " — wskażesz ich w następnym kroku.");
+                var bpp = odp.autorzy_bpp || [];
+                var spoza = odp.autorzy_spoza_bpp || [];
+                if (bpp.length || spoza.length) {
+                    var o = [];
+                    if (bpp.length) {
+                        o.push("rozpoznani w bazie: " + bpp.join(", ") +
+                            " (sprawdź jednostki i dyscypliny)");
+                    }
+                    if (spoza.length) {
+                        o.push("spoza bazy: " + spoza.join(", ") +
+                            " (sprawdź imiona i nazwiska)");
+                    }
+                    zdania.push("Autorów z pliku wpiszemy w następnym kroku, " +
+                        "w kolejności z pliku — " + o.join("; ") + ".");
                 }
                 if (dolaczony === true) {
                     zdania.push("Plik dołączono do zgłoszenia.");
@@ -136,6 +151,23 @@
             pokaz("warning", "Upuszczony plik nie jest plikiem PDF.");
         }
     });
+
+    // Przycisk „Wskaż plik PDF” w podpowiedzi — to samo co upuszczenie pliku.
+    var wybierz = document.getElementById("zglos-pdf-wybierz");
+    var wskaz = document.getElementById("zglos-pdf-wskaz");
+    if (wybierz && wskaz) {
+        wskaz.addEventListener("click", function () { wybierz.click(); });
+        wybierz.addEventListener("change", function () {
+            var file = wybierz.files[0];
+            wybierz.value = "";
+            if (!file) return;
+            if (!/\.pdf$/i.test(file.name) && file.type !== "application/pdf") {
+                pokaz("warning", "Wybrany plik nie jest plikiem PDF.");
+                return;
+            }
+            odczytaj(file, dolaczDoPlikow(file));
+        });
+    }
 
     // Plik wybrany ręcznie w polu „Pliki PDF” — odczytaj pierwszy PDF.
     var input = pole("pliki");

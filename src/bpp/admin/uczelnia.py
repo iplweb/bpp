@@ -43,6 +43,23 @@ class LiczbaNDlaUczelniInline(admin.TabularInline):
         fields = ["dyscyplina_naukowa", "liczba_n"]
 
 
+def inline_liczby_n_dla_okresu(okres):
+    """Inline liczb N uczelni z jednego okresu ewaluacji — osobna, zwijana
+    grupa na okres, domyślnie zwinięta."""
+
+    class LiczbaNDlaOkresuInline(LiczbaNDlaUczelniInline):
+        verbose_name_plural = f"Liczby N dla uczelni — okres ewaluacji {okres}"
+        # „grp-never-open-automatically”: skrypt w admin/change_form.html
+        # rozwija sekcje z danymi — tabele liczb N mają zostać zwinięte.
+        classes = ("grp-collapse", "grp-closed", "grp-never-open-automatically")
+        exclude = ["okres"]
+
+        def get_queryset(self, request):
+            return super().get_queryset(request).filter(okres=okres)
+
+    return LiczbaNDlaOkresuInline
+
+
 class Ukryj_Status_KorektyInline(admin.StackedInline):
     model = Ukryj_Status_Korekty
     fields = [
@@ -65,7 +82,7 @@ FIELDSETY_INTEGRACJI = (
     "Scopus",
     "Clarivate Analytics API",
     "ORCID",
-    "DSpace",
+    "Repozytorium DSpace (eksport i linki)",
 )
 
 #: Sekrety integracji — w formularzu write-only (wartość nie jest
@@ -485,9 +502,18 @@ class UczelniaAdmin(
             },
         ),
         (
-            "DSpace",
+            "Repozytorium DSpace (eksport i linki)",
             {
                 "classes": ("grp-collapse grp-closed",),
+                "description": (
+                    "Adres API, login i hasło służą eksportowi prac do "
+                    "repozytorium DSpace; adres API wyznacza też linki do "
+                    "repozytorium na stronach prac. Adres potrzebny do samego "
+                    "wyszukiwania odpowiedników (bez loginu i hasła) można też "
+                    'wpisać w formularzu <a href="/admin/dspace_api/'
+                    'dopasowanie_dspace/add/">Wyszukiwanie odpowiedników w '
+                    "DSpace</a> (menu Dane systemowe)."
+                ),
                 "fields": (
                     "dspace_aktywny",
                     "dspace_api_endpoint",
@@ -519,6 +545,21 @@ class UczelniaAdmin(
         Ukryj_Status_KorektyInline,
         LiczbaNDlaUczelniInline,
     ]
+
+    def get_inlines(self, request, obj):
+        """Liczby N uczelni — osobna grupa na każdy okres ewaluacji, który
+        ma dane (od najnowszego); wszystkie domyślnie zwinięte."""
+        inlines = [i for i in super().get_inlines(request, obj)]
+        if obj is None or LiczbaNDlaUczelniInline not in inlines:
+            return inlines
+        from ewaluacja_common.models import OkresEwaluacji
+
+        okresy = OkresEwaluacji.objects.filter(
+            pk__in=LiczbaNDlaUczelni.objects.filter(uczelnia=obj).values("okres")
+        ).order_by("-rok_od")
+        idx = inlines.index(LiczbaNDlaUczelniInline)
+        inlines[idx : idx + 1] = [inline_liczby_n_dla_okresu(okres) for okres in okresy]
+        return inlines
 
     def get_fieldsets(self, request, obj=None):
         fieldsets = super().get_fieldsets(request, obj)

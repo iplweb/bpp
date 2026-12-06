@@ -35,7 +35,9 @@ class KorzystaZNumeruZgloszeniaInlineMixin(KorzystaZNumeruZgloszeniaMixin):
     def get_extra(self, request, obj=None, **kwargs):
         z = self.get_zgloszenie_publikacji(request)
         if z is not None:
-            return z.zgloszenie_publikacji_autor_set.count()
+            # Autorów spoza BPP nie da się wpisać w wiersz rekordu (nie ma
+            # ich w bazie) — ``get_formset_kwargs`` wymienia ich redaktorowi.
+            return z.zgloszenie_publikacji_autor_set.filter(autor__isnull=False).count()
         return super().get_extra(request=request, obj=obj, **kwargs)
 
 
@@ -90,6 +92,8 @@ class UzupelniajWstepneDanePoNumerzeZgloszeniaMixin(
         """
         nz = request.GET.get(const.NUMER_ZGLOSZENIA_PARAM, "")
         if nz.isnumeric():
+            self._dolacz_pliki_zgloszenia(request, obj, int(nz))
+
             from zglos_publikacje.powiadomienia import oznacz_jako_przyjete
 
             if oznacz_jako_przyjete(int(nz), obj, request.get_host()):
@@ -100,6 +104,23 @@ class UzupelniajWstepneDanePoNumerzeZgloszeniaMixin(
                     fail_silently=True,
                 )
         return super().response_add(request, obj, post_url_continue)
+
+    def _dolacz_pliki_zgloszenia(self, request, obj, pk):
+        """Plik i załączniki zgłoszenia — kopie jako niejawne elementy
+        repozytorium nowego rekordu (ten sam helper co w importerze)."""
+        from bpp.pliki_repozytorium import dolacz_pliki_do_rekordu, pliki_zgloszenia
+        from zglos_publikacje.models import Zgloszenie_Publikacji
+
+        z = Zgloszenie_Publikacji.objects.filter(pk=pk).first()
+        if z is None:
+            return
+        wynik = dolacz_pliki_do_rekordu(obj, pliki_zgloszenia(z))
+        if wynik.dolaczone:
+            messages.info(request, wynik.komunikat_o_dolaczonych(), fail_silently=True)
+        if wynik.brakujace:
+            messages.warning(
+                request, wynik.komunikat_o_brakujacych(), fail_silently=True
+            )
 
     def get_formset_kwargs(self, request, obj, inline, prefix):
         if not (
@@ -122,15 +143,35 @@ class UzupelniajWstepneDanePoNumerzeZgloszeniaMixin(
         # przypisania na rok pracy nie wpisujemy (redaktor dostaje komunikat).
         uczelnia = Uczelnia.objects.get_for_request(request)
         initial = []
-        for zpa in z.zgloszenie_publikacji_autor_set.select_related(
-            "autor", "jednostka", "dyscyplina_naukowa"
+        spoza_bpp = []
+        for nr, zpa in enumerate(
+            z.zgloszenie_publikacji_autor_set.select_related(
+                "autor", "jednostka", "dyscyplina_naukowa"
+            ),
+            start=1,
         ):
+            if zpa.spoza_bpp:
+                spoza_bpp.append(f"{nr}. {zpa.opis_autora_spoza_bpp()}")
+                continue
             if uczelnia is not None:
                 zpa._uczelnia = uczelnia
             wiersz, uwagi = podpowiedz_dla_redakcji(zpa, z.rok)
             initial.append(wiersz)
             for uwaga in uwagi:
                 messages.warning(request, uwaga, fail_silently=True)
+
+        if spoza_bpp:
+            messages.warning(
+                request,
+                "Zgłoszenie zawiera autorów spoza BPP (nie ma ich w bazie), "
+                "których nie wpisano do rekordu: "
+                + "; ".join(spoza_bpp)
+                + ". Najpierw dopasuj ich do autorów w BPP na stronie zgłoszenia "
+                "(„🔗 Dopasuj autorów spoza BPP”) i otwórz ten formularz "
+                "ponownie, dodaj ich tu ręcznie we właściwej kolejności albo "
+                "przyjmij zgłoszenie importerem publikacji.",
+                fail_silently=True,
+            )
 
         return {
             **super().get_formset_kwargs(request, obj, inline, prefix),

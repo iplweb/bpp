@@ -8,7 +8,11 @@ danych importer sam sprawdza pozostałe źródła:
 * import zaczęty POZA PBN (CrossRef, DSpace, strona WWW, BibTeX) — szuka
   pracy w PBN po DOI, a dla książek także po ISBN,
 * import zaczęty POZA CrossRef (PBN, DSpace, strona WWW, BibTeX) — pobiera
-  dane z CrossRef po DOI.
+  dane z CrossRef po DOI,
+* każdy import z DOI — szuka pracy w repozytorium DSpace uczelni (gdy
+  uczelnia ma ustawiony adres API DSpace). Z repozytorium nie bierzemy
+  danych, tylko odpowiednik: link do pracy w repozytorium, zapisywany
+  przy tworzeniu rekordu w BPP (``Odpowiednik_DSpace``).
 
 Z drugiego źródła bierzemy WYŁĄCZNIE to, czego brakuje w pierwszym — dane
 źródła wybranego przez redaktora nigdy nie są nadpisywane. Co skąd przyszło,
@@ -25,6 +29,7 @@ import html
 import itertools
 import logging
 import re
+import time
 from types import SimpleNamespace
 
 import requests
@@ -50,6 +55,11 @@ KLUCZ_ZRODEL = "zrodla_dodatkowe"
 ZRODLO_PBN = "PBN"
 ZRODLO_CROSSREF = "CrossRef"
 ZRODLO_PROFIL = "profil instytucji w PBN"
+ZRODLO_DSPACE = "repozytorium DSpace"
+
+#: Klucz w ``ImportSession.matched_data`` z pewnym odpowiednikiem pracy
+#: w repozytorium DSpace uczelni (``handle``, ``uuid``, ``url``).
+KLUCZ_DSPACE = "dspace_odpowiednik"
 
 STAN_ZNALEZIONO = "znaleziono"
 STAN_BRAK = "brak"
@@ -595,6 +605,91 @@ def _dolacz_crossref(result) -> dict | None:
     )
 
 
+# --- Repozytorium DSpace uczelni: odpowiednik po DOI --------------------------
+
+
+def _klient_dspace(api_endpoint):
+    """Publiczny klient wyszukiwarki repozytorium. Osobna funkcja, żeby testy
+    mogły podstawić klienta bez sieci."""
+    from dspace_api.wyszukiwanie import PublicznyKlientDSpace
+
+    return PublicznyKlientDSpace(api_endpoint, timeout=timeout_drugiego_zrodla())
+
+
+def _dolacz_dspace(session, result) -> dict | None:
+    """Znajdź pracę w repozytorium DSpace uczelni po DOI.
+
+    ``None`` (źródło pominięte po cichu) = uczelnia nie ma adresu API DSpace
+    albo praca nie ma DOI. Do repozytorium wysyłamy wyłącznie DOI.
+    Odpowiednik jest PEWNY tylko przy jednym rekordzie z tym samym DOI —
+    jak w wyszukiwaniu odpowiedników (``dspace_api.wyszukiwanie``); wtedy
+    trafia do ``session.matched_data[KLUCZ_DSPACE]`` i przy tworzeniu
+    rekordu w BPP zapisuje się jako ``Odpowiednik_DSpace``.
+    """
+    from dspace_api.wyszukiwanie import _normalizuj_doi_z_wartosci
+
+    uczelnia = session.uczelnia
+    endpoint = (getattr(uczelnia, "dspace_api_endpoint", "") or "").strip()
+    if not endpoint:
+        return None
+    doi = _normalizuj_doi_z_wartosci(result.doi if isinstance(result.doi, str) else "")
+    if not doi:
+        return None
+
+    start = time.monotonic()
+    try:
+        rekordy = _klient_dspace(endpoint).szukaj_po_doi(doi)
+    except (requests.RequestException, ValueError):
+        # ValueError: odpowiedź, która nie jest JSON-em. Repozytorium to
+        # dodatek — import idzie dalej bez odpowiednika.
+        logger.warning(
+            "Sesja importu %s: repozytorium DSpace (%s) nie odpowiedziało "
+            "na zapytanie o DOI %s (%.1f s)",
+            session.pk,
+            endpoint,
+            doi,
+            time.monotonic() - start,
+            exc_info=True,
+        )
+        return _wpis(
+            ZRODLO_DSPACE,
+            STAN_NIE_SPRAWDZONO,
+            komunikat="Repozytorium nie odpowiedziało — spróbuj później "
+            "albo wskaż odpowiednik ręcznie w formularzu pracy.",
+        )
+    logger.info(
+        "Sesja importu %s: repozytorium DSpace sprawdzone po DOI w %.1f s",
+        session.pk,
+        time.monotonic() - start,
+    )
+
+    zgodne = [r for r in rekordy if doi in r.doi]
+    if not zgodne:
+        return _wpis(ZRODLO_DSPACE, STAN_BRAK)
+    if len(zgodne) > 1:
+        return _wpis(
+            ZRODLO_DSPACE,
+            STAN_NIEJEDNOZNACZNE,
+            komunikat=f"W repozytorium jest {len(zgodne)} rekordów z tym DOI — "
+            "odpowiednik trzeba wskazać ręcznie w formularzu pracy.",
+        )
+
+    rekord = zgodne[0]
+    session.matched_data[KLUCZ_DSPACE] = {
+        "handle": rekord.handle,
+        "uuid": rekord.uuid,
+        "url": rekord.url,
+    }
+    return _wpis(
+        ZRODLO_DSPACE,
+        STAN_ZNALEZIONO,
+        po="DOI",
+        tytul=rekord.tytul or "",
+        identyfikator=rekord.handle or rekord.uuid,
+        url=rekord.url,
+    )
+
+
 def _bezpiecznie(session, zrodlo, funkcja, *args):
     """Wywołaj dołączenie jednego źródła tak, by jego awaria nie zabrała
     redaktorowi danych, które już ma (ani nie zablokowała kolejnego
@@ -617,7 +712,8 @@ def polacz_zrodla(session, result, znak_zycia=None) -> list[dict]:
     """Sprawdź pozostałe źródła i uzupełnij ``result`` tym, czego mu brakuje.
 
     Import spoza PBN sprawdza PBN; każdy import poza zaczętym od CrossRef
-    sprawdza CrossRef (gdy praca ma DOI).
+    sprawdza CrossRef (gdy praca ma DOI); każdy import z DOI sprawdza
+    repozytorium DSpace uczelni (gdy ma ustawiony adres API).
 
     Wywoływane w zadaniu pobierania, zaraz po odpowiedzi dostawcy i PRZED
     dopasowaniem typu, języka i autorów — dzięki temu identyfikator osoby
@@ -628,11 +724,13 @@ def polacz_zrodla(session, result, znak_zycia=None) -> list[dict]:
     za zawieszone zadanie.
 
     Zmienia ``result`` w miejscu oraz ``session.matched_data`` (odpowiednik
-    pracy w PBN). Zwraca listę wpisów dla ``normalized_data[KLUCZ_ZRODEL]``.
+    pracy w PBN i w repozytorium DSpace). Zwraca listę wpisów dla
+    ``normalized_data[KLUCZ_ZRODEL]``.
     """
     # Ponowienie pobierania zaczyna od zera — odpowiednik z poprzedniej
     # próby mógł dotyczyć innej odpowiedzi dostawcy.
     session.matched_data.pop("pbn_mongo_id", None)
+    session.matched_data.pop(KLUCZ_DSPACE, None)
 
     # Patent nie trafia do PBN i nie ma DOI w CrossRef.
     if result.publication_type == "patent":
@@ -655,6 +753,11 @@ def polacz_zrodla(session, result, znak_zycia=None) -> list[dict]:
         if znak_zycia is not None:
             znak_zycia()
         wpisy.append(_bezpiecznie(session, ZRODLO_CROSSREF, _dolacz_crossref, result))
+
+    # Na końcu: DOI mógł dopiero przyjść z PBN.
+    if znak_zycia is not None:
+        znak_zycia()
+    wpisy.append(_bezpiecznie(session, ZRODLO_DSPACE, _dolacz_dspace, session, result))
     return [w for w in wpisy if w is not None]
 
 
@@ -972,7 +1075,7 @@ def _dyscypliny_ze_zgloszenia(session) -> dict:
     return {
         zpa.autor_id: zpa.dyscyplina_naukowa
         for zpa in Zgloszenie_Publikacji_Autor.objects.filter(
-            rekord=zgloszenie, dyscyplina_naukowa__isnull=False
+            rekord=zgloszenie, autor__isnull=False, dyscyplina_naukowa__isnull=False
         ).select_related("dyscyplina_naukowa")
     }
 

@@ -16,6 +16,13 @@
     <p>
         Wybierz źródło danych, z którego chcesz zaimportować publikację.
     </p>
+    {% if pdf_dostepny %}
+        <p id="importer-podpowiedz-pdf">
+            <span class="fi-page-pdf" aria-hidden="true"></span>
+            Masz plik PDF pracy? <strong>Przeciągnij go na to okno</strong>
+            albo wybierz kafelek „Plik PDF”.
+        </p>
+    {% endif %}
 
     {# Kafelki przekazują dalej kontekst, z którym operator tu przyszedł: #}
     {# ?zgloszenie= (wiązanie ze zgłoszeniem publikacji, FD#443), #}
@@ -59,6 +66,18 @@
                 {{ in_progress_label }} w toku.
             {% else %}
                 Brak importów w toku.
+            {% endif %}
+            {% if ostatni_import %}
+                {% with url=ostatni_import.get_continue_url %}
+                    <a id="ostatni-import-link"
+                       href="{{ url }}"
+                       hx-get="{{ url }}"
+                       hx-target="#importer-wizard"
+                       hx-push-url="true">Przejdź do ostatniego otwartego, nieukończonego importu</a>
+                    {% if ostatni_import.normalized_data.title %}
+                        <span class="text-muted">(„{{ ostatni_import.normalized_data.title|striptags|truncatechars:60 }}”)</span>
+                    {% endif %}
+                {% endwith %}
             {% endif %}
         </div>
         <div class="cell shrink">

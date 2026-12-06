@@ -84,7 +84,7 @@ def test_superuser_redaktor_zachowuje_importer_publikacji():
     u = baker.make("bpp.BppUser", is_superuser=True, is_staff=True)
     m = _menu_for(u)
     redaktor = _child(m, "Wprowadzanie danych")
-    assert len(redaktor.children) == 20
+    assert len(redaktor.children) == 22
     assert str(redaktor.children[-1].title) == "Importer publikacji"
 
 
@@ -128,7 +128,7 @@ def test_bez_grupy_zgloszen_znika_wlasnie_pozycja_zgloszen():
     assert _labels(m) == ["BPP", "Dashboard", "Wprowadzanie danych", "Mój profil"]
     redaktor = _child(m, "Wprowadzanie danych")
     etykiety = [str(c.title) for c in redaktor.children]
-    assert len(redaktor.children) == 19
+    assert len(redaktor.children) == 21
     assert "Zgłoszenia publikacji" not in etykiety
     assert etykiety[-1] == "Importer publikacji"
 
@@ -140,7 +140,7 @@ def test_grupa_zgloszenia_publikacji_nie_kasuje_elementu():
     u.groups.add(Group.objects.get_or_create(name="zgłoszenia publikacji")[0])
     m = _menu_for(u)
     redaktor = _child(m, "Wprowadzanie danych")
-    assert len(redaktor.children) == 20
+    assert len(redaktor.children) == 22
     assert str(redaktor.children[-1].title) == "Importer publikacji"
 
 
@@ -280,3 +280,15 @@ def test_grupa_web_ma_konfigurator_w_www():
     u.groups.add(Group.objects.get_or_create(name="web")[0])
     adresy = [c.url for c in _child(_menu_for(u), "WWW").children]
     assert "/bpp/konfigurator-wygladu/" in adresy
+
+
+def test_odpowiedniki_dspace_w_wprowadzaniu_danych_nie_w_danych_systemowych():
+    """Wyszukiwanie odpowiedników w DSpace to praca redakcyjna — jest
+    w „Wprowadzaniu danych”; w „Danych systemowych” zostaje tylko
+    konfiguracja eksportu (mapowania, wysyłki)."""
+    from django_bpp.menu import REDAKTOR_MENU, SYSTEM_MENU
+
+    url = "/admin/dspace_api/dopasowanie_dspace/"
+    assert url in [u for _, u in REDAKTOR_MENU]
+    assert url not in [u for _, u in SYSTEM_MENU]
+    assert "/admin/dspace_api/mapowanie_dspace/" in [u for _, u in SYSTEM_MENU]

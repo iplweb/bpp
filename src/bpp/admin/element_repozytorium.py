@@ -56,6 +56,34 @@ class Element_RepozytoriumKoszInline(GenericTabularInline):
         return False
 
     @staticmethod
+    def _sa_w_koszu(obj):
+        """Czy rekord ma pliki w koszu. Bez nich sekcja kosza się nie
+        pokazuje (pusty nagłówek mylił — wyglądało, jakby coś było usunięte)."""
+        if obj is None or obj.pk is None:
+            return False
+        from django.contrib.contenttypes.models import ContentType
+
+        return Element_Repozytorium.deleted_objects.filter(
+            content_type=ContentType.objects.get_for_model(obj),
+            object_id=obj.pk,
+        ).exists()
+
+    def has_view_permission(self, request, obj=None):
+        if obj is not None and not self._sa_w_koszu(obj):
+            return False
+        return super().has_view_permission(request, obj)
+
+    def has_delete_permission(self, request, obj=None):
+        # Z kosza się nie usuwa (``can_delete = False``); bez tego Django
+        # pokazywałby sekcję każdemu, kto ma prawo usuwania plików.
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        if obj is not None and not self._sa_w_koszu(obj):
+            return False
+        return super().has_change_permission(request, obj)
+
+    @staticmethod
     def moze_przywracac(request):
         """Jak w ``BppSoftDeleteAdminMixin.moze_przywracac``: przywracanie
         z kosza = uprawnienia ``delete`` + ``change`` do elementów."""

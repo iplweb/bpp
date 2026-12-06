@@ -2,7 +2,7 @@
 
 Przy DOI dane z pliku uzupełniają PBN i CrossRef (logika importera), przy
 rozdziale tytuł książki trafia do pola wydawnictwa nadrzędnego, a autorzy
-uczelni rozpoznani w BPP są wpisywani w kroku „Autorzy”.
+z pliku (rozpoznani w BPP i spoza BPP) są wpisywani w kroku „Autorzy”.
 """
 
 from unittest.mock import patch
@@ -235,9 +235,14 @@ def test_odczyt_zwraca_i_zapamietuje_autorow(client, uczelnia, kowalski_uczelni)
     dane, _ = _odczytaj(client, parsuj_tei(TEI_ARTYKUL))
 
     assert dane["autorzy_bpp"] == [str(kowalski_uczelni)]
+    assert dane["autorzy_spoza_bpp"] == ["Anna Nowak"]
     klucz = "wizard_zgloszenie__publikacji_wizard"
     extra = client.session[klucz]["extra_data"]
-    assert extra[const.PDF_AUTORZY_KEY] == [kowalski_uczelni.pk]
+    # Cała lista z pliku, w kolejności z pliku — także osoba spoza BPP.
+    assert extra[const.PDF_AUTORZY_KEY] == [
+        {"autor": kowalski_uczelni.pk},
+        {"imiona": "Anna", "nazwisko": "Nowak", "orcid": "", "afiliacja": ""},
+    ]
 
 
 @pytest.mark.django_db
@@ -283,48 +288,77 @@ def test_kreator_wpisuje_autorow_z_pdf(
 
     formset = res.context["wizard"]["form"]
     assert res.context["wizard"]["steps"].current == "3"
-    assert len(formset.forms) == 1
+    # Cała lista autorów z pliku, w kolejności z pliku: autor uczelni
+    # rozpoznany w BPP i dwie osoby spoza BPP (wiersze tekstowe).
+    assert len(formset.forms) == 3
     assert formset.forms[0].initial == {
         "rok": 2023,
         "autor": kowalski_uczelni.pk,
         "jednostka": aktualna_jednostka.pk,
         "dyscyplina_naukowa": dyscyplina.pk,
+        "rodzaj": "bpp",
     }
-    # Wiersz da się usunąć (pole „Usuń” formsetu).
-    assert 'name="3-0-DELETE"' in res.content.decode()
+    assert formset.forms[1].initial == {
+        "rok": 2023,
+        "imiona": "Anna",
+        "nazwisko": "Nowak",
+        "orcid": "",
+        "afiliacja": "",
+        "rodzaj": "spoza",
+    }
+    assert formset.forms[2].initial["nazwisko"] == "Spoza"
+    # Lista z pliku jest narzucona: wierszy z pliku nie da się usunąć;
+    # pod listą można tylko dopisać autora z bazy BPP.
+    tresc = res.content.decode()
+    assert formset.z_pdf
+    assert 'name="3-0-DELETE"' not in tresc
+    assert "Dodaj autora z bazy BPP" in tresc
+    assert "dodaj-autora-spoza-bazy" not in tresc
+    assert "porzuc-liste-pdf" not in tresc
 
-    # Zgłaszający akceptuje wiersz bez zmian — autor i tak jest zapisany.
+    # Zgłaszający akceptuje wiersze bez zmian — wszystkie są zapisane.
     res = _wyslij(
         client,
         "3",
         {
-            "3-TOTAL_FORMS": "1",
+            "3-TOTAL_FORMS": "3",
             "3-INITIAL_FORMS": "0",
             "3-0-autor": str(kowalski_uczelni.pk),
             "3-0-jednostka": str(aktualna_jednostka.pk),
             "3-0-dyscyplina_naukowa": str(dyscyplina.pk),
             "3-0-rok": "2023",
+            "3-1-imiona": "Anna",
+            "3-1-nazwisko": "Nowak",
+            "3-1-rok": "2023",
+            "3-2-imiona": "Ktoś",
+            "3-2-nazwisko": "Spoza",
+            "3-2-rok": "2023",
         },
     )
     if res.context and res.context["wizard"]["steps"].current == "4":
         _wyslij(client, "4", {"4-opl_pub_cost_free": "true"})
 
     zgloszenie = Zgloszenie_Publikacji.objects.get()
-    autor = Zgloszenie_Publikacji_Autor.objects.get(rekord=zgloszenie)
-    assert autor.autor == kowalski_uczelni
-    assert autor.jednostka == aktualna_jednostka
-    assert autor.dyscyplina_naukowa == dyscyplina
+    autorzy = list(Zgloszenie_Publikacji_Autor.objects.filter(rekord=zgloszenie))
+    assert [a.nazwa_autora() for a in autorzy] == [
+        str(kowalski_uczelni),
+        "Anna Nowak",
+        "Ktoś Spoza",
+    ]
+    assert [a.kolejnosc for a in autorzy] == [0, 1, 2]
+    assert autorzy[0].autor == kowalski_uczelni
+    assert autorzy[0].jednostka == aktualna_jednostka
+    assert autorzy[0].dyscyplina_naukowa == dyscyplina
+    assert autorzy[1].autor is None
+    assert autorzy[1].jednostka is None
 
 
-@pytest.mark.django_db
-def test_wiersz_z_pdf_mozna_usunac(
-    client, uczelnia, kowalski_uczelni, aktualna_jednostka, typy_odpowiedzialnosci
-):
+def _do_kroku_autorow_z_pdf(client, meta=None):
     client.get(reverse(URL_KREATORA))
     _wyslij(client, "0", {"0-rodzaj": "ARTYKUL"})
     _wyslij(client, "1", {"1-forma_dostepu": "OTWARTY"})
-    _odczytaj(client, parsuj_tei(TEI_ARTYKUL))
-    _wyslij(
+    _odczytaj(client, meta or parsuj_tei(TEI_ARTYKUL))
+    return _wyslij(
         client,
         "2",
         {
@@ -334,23 +368,248 @@ def test_wiersz_z_pdf_mozna_usunac(
             "2-strona_www": "https://example.com/",
         },
     )
+
+
+@pytest.mark.django_db
+def test_lista_z_pdf_niezmienna_po_stronie_serwera(
+    client, uczelnia, kowalski_uczelni, aktualna_jednostka, typy_odpowiedzialnosci
+):
+    """Spreparowany POST nie zmieni listy z pliku: autor, jednostka i dane
+    autora spoza bazy pochodzą z listy zapamiętanej w sesji; zgłaszający
+    zmienia wyłącznie dyscyplinę autora z bazy (wskazanie osoby spoza bazy
+    w bazie — osobny test)."""
+    inny = baker.make(Autor, nazwisko="Podmieniony")
+    dyscyplina = baker.make("bpp.Dyscyplina_Naukowa")
+    _do_kroku_autorow_z_pdf(client)
     res = _wyslij(
         client,
         "3",
         {
-            "3-TOTAL_FORMS": "1",
+            "3-TOTAL_FORMS": "2",
             "3-INITIAL_FORMS": "0",
-            "3-0-autor": str(kowalski_uczelni.pk),
+            "3-0-rodzaj": "spoza",
+            "3-0-autor": str(inny.pk),
             "3-0-jednostka": str(aktualna_jednostka.pk),
+            "3-0-dyscyplina_naukowa": str(dyscyplina.pk),
+            "3-0-nazwisko": "Ktoś",
             "3-0-rok": "2023",
-            "3-0-DELETE": "on",
+            "3-1-imiona": "Zmieniona",
+            "3-1-nazwisko": "Zmieniona",
+            "3-1-rok": "2023",
+            "3-1-DELETE": "on",
         },
     )
-    if res.context and res.context["wizard"]["steps"].current == "4":
-        _wyslij(client, "4", {"4-opl_pub_cost_free": "true"})
+    assert res.context["wizard"]["steps"].current == "4"
+    _wyslij(client, "4", {"4-opl_pub_cost_free": "true"})
 
     zgloszenie = Zgloszenie_Publikacji.objects.get()
-    assert not Zgloszenie_Publikacji_Autor.objects.filter(rekord=zgloszenie).exists()
+    autorzy = list(Zgloszenie_Publikacji_Autor.objects.filter(rekord=zgloszenie))
+    assert [a.nazwa_autora() for a in autorzy] == [str(kowalski_uczelni), "Anna Nowak"]
+    assert autorzy[0].autor == kowalski_uczelni
+    assert autorzy[0].dyscyplina_naukowa == dyscyplina
+    assert autorzy[1].autor is None
+
+
+@pytest.mark.django_db
+def test_lista_z_pdf_nie_mozna_skrocic(
+    client, uczelnia, kowalski_uczelni, aktualna_jednostka, typy_odpowiedzialnosci
+):
+    _do_kroku_autorow_z_pdf(client)
+    res = _wyslij(
+        client, "3", {"3-TOTAL_FORMS": "1", "3-INITIAL_FORMS": "0", "3-0-rok": "2023"}
+    )
+
+    assert res.context["wizard"]["steps"].current == "3"
+    assert res.context["wizard"]["form"].non_form_errors()
+    assert not Zgloszenie_Publikacji.objects.exists()
+
+
+@pytest.fixture
+def autor_uczelni_spoza_pliku(aktualna_jednostka):
+    """Autor uczelni, którego nie ma w pliku PDF (plik ma Kowalskiego
+    i Annę Nowak)."""
+    autor = baker.make(Autor, imiona="Zofia", nazwisko="Uczelniana")
+    Autor_Jednostka.objects.create(autor=autor, jednostka=aktualna_jednostka)
+    autor.aktualna_jednostka = aktualna_jednostka
+    autor.save()
+    return autor
+
+
+def _zapisani_autorzy():
+    zgloszenie = Zgloszenie_Publikacji.objects.get()
+    return [
+        (a.autor, a.nazwa_autora())
+        for a in Zgloszenie_Publikacji_Autor.objects.filter(rekord=zgloszenie)
+    ]
+
+
+@pytest.mark.django_db
+def test_lista_z_pdf_bez_autora_uczelni_prosi_o_dodanie(
+    client, uczelnia, typy_odpowiedzialnosci
+):
+    """Z pliku nie rozpoznano autora uczelni: krótki komunikat „Dodaj co
+    najmniej jednego autora z uczelni”, bez odsyłania do wpisywania listy od
+    nowa; sama lista z pliku nie przejdzie walidacji."""
+    res = _do_kroku_autorow_z_pdf(client)
+    formset = res.context["wizard"]["form"]
+    assert formset.z_pdf
+    assert not formset.ma_autora_uczelni
+    tresc = res.content.decode()
+    assert "Dodaj co najmniej jednego autora z uczelni (z bazy BPP)" in tresc
+    assert "Zacznij listę od nowa" not in tresc
+
+    res = _wyslij(
+        client,
+        "3",
+        {
+            "3-TOTAL_FORMS": str(len(formset.forms)),
+            "3-INITIAL_FORMS": "0",
+            **{f"3-{nr}-rok": "2023" for nr in range(len(formset.forms))},
+        },
+    )
+    assert res.context["wizard"]["steps"].current == "3"
+    bledy = res.context["wizard"]["form"].non_form_errors().as_data()
+    assert [b.code for b in bledy] == ["brak_autora_uczelni"]
+
+
+@pytest.mark.django_db
+def test_lista_z_pdf_dopisany_autor_z_bazy(
+    client,
+    uczelnia,
+    typy_odpowiedzialnosci,
+    aktualna_jednostka,
+    autor_uczelni_spoza_pliku,
+):
+    """Pod listą z pliku dopisuje się autora z bazy BPP — trafia na koniec
+    listy; wiersze z pliku zostają bez zmian (spreparowane wartości
+    i ``DELETE`` przy wierszach z pliku są ignorowane)."""
+    _do_kroku_autorow_z_pdf(client)
+    res = _wyslij(
+        client,
+        "3",
+        {
+            "3-TOTAL_FORMS": "4",
+            "3-INITIAL_FORMS": "0",
+            "3-0-rok": "2023",
+            "3-0-imiona": "Podmienione",
+            "3-0-nazwisko": "Podmienione",
+            "3-0-DELETE": "on",
+            "3-1-rok": "2023",
+            "3-1-rodzaj": "spoza",
+            # Dopisany autor z bazy.
+            "3-2-rok": "2023",
+            "3-2-autor": str(autor_uczelni_spoza_pliku.pk),
+            "3-2-jednostka": str(aktualna_jednostka.pk),
+            # Dopisany i usunięty.
+            "3-3-rok": "2023",
+            "3-3-autor": str(autor_uczelni_spoza_pliku.pk),
+            "3-3-jednostka": str(aktualna_jednostka.pk),
+            "3-3-DELETE": "on",
+        },
+    )
+    assert res.context["wizard"]["steps"].current == "4"
+    _wyslij(client, "4", {"4-opl_pub_cost_free": "true"})
+
+    assert _zapisani_autorzy() == [
+        (None, "Jan Maria Kowalski"),
+        (None, "Anna Nowak"),
+        (autor_uczelni_spoza_pliku, str(autor_uczelni_spoza_pliku)),
+    ]
+
+
+@pytest.mark.django_db
+def test_lista_z_pdf_dopisany_wiersz_tylko_z_bazy(
+    client, uczelnia, typy_odpowiedzialnosci, autor_uczelni_spoza_pliku
+):
+    """Dopisać można tylko autora z bazy — spreparowany wiersz „spoza bazy”
+    jest traktowany jak wiersz z bazy bez autora (błąd)."""
+    _do_kroku_autorow_z_pdf(client)
+    res = _wyslij(
+        client,
+        "3",
+        {
+            "3-TOTAL_FORMS": "3",
+            "3-INITIAL_FORMS": "0",
+            "3-0-rok": "2023",
+            "3-1-rok": "2023",
+            "3-2-rok": "2023",
+            "3-2-rodzaj": "spoza",
+            "3-2-nazwisko": "Dopisany",
+        },
+    )
+    assert res.context["wizard"]["steps"].current == "3"
+    form = res.context["wizard"]["form"].forms[2]
+    assert form.errors == {"autor": ["Wybierz autora z bazy."]}
+    assert not Zgloszenie_Publikacji.objects.exists()
+
+
+@pytest.mark.django_db
+def test_lista_z_pdf_osoba_spoza_bazy_wskazana_w_bazie(
+    client,
+    uczelnia,
+    typy_odpowiedzialnosci,
+    aktualna_jednostka,
+    autor_uczelni_spoza_pliku,
+):
+    """„To autor z uczelni — wskaż w bazie”: osoba spoza bazy z pliku staje
+    się autorem z bazy na swoim miejscu listy."""
+    _do_kroku_autorow_z_pdf(client)
+    res = _wyslij(
+        client,
+        "3",
+        {
+            "3-TOTAL_FORMS": "2",
+            "3-INITIAL_FORMS": "0",
+            "3-0-rok": "2023",
+            "3-0-rodzaj": "bpp",
+            "3-0-autor": str(autor_uczelni_spoza_pliku.pk),
+            "3-0-jednostka": str(aktualna_jednostka.pk),
+            "3-0-nazwisko": "Podmienione",
+            "3-1-rok": "2023",
+        },
+    )
+    assert res.context["wizard"]["steps"].current == "4"
+    _wyslij(client, "4", {"4-opl_pub_cost_free": "true"})
+
+    assert _zapisani_autorzy() == [
+        (autor_uczelni_spoza_pliku, str(autor_uczelni_spoza_pliku)),
+        (None, "Anna Nowak"),
+    ]
+
+
+@pytest.mark.django_db
+def test_lista_z_pdf_wskazany_autor_z_dyscyplina_bez_dyscypliny_to_blad(
+    client,
+    uczelnia,
+    typy_odpowiedzialnosci,
+    aktualna_jednostka,
+    autor_uczelni_spoza_pliku,
+    dyscyplina1,
+):
+    """„Wskaż w bazie” autora z dyscypliną na rok pracy bez wybrania
+    dyscypliny — błąd przy polu (krok zostaje), nie błąd serwera."""
+    Autor_Dyscyplina.objects.create(
+        autor=autor_uczelni_spoza_pliku, rok=2023, dyscyplina_naukowa=dyscyplina1
+    )
+    _do_kroku_autorow_z_pdf(client)
+    dane = {
+        "3-TOTAL_FORMS": "2",
+        "3-INITIAL_FORMS": "0",
+        "3-0-rok": "2023",
+        "3-0-rodzaj": "bpp",
+        "3-0-autor": str(autor_uczelni_spoza_pliku.pk),
+        "3-0-jednostka": str(aktualna_jednostka.pk),
+        "3-1-rok": "2023",
+    }
+    res = _wyslij(client, "3", dane)
+
+    assert res.status_code == 200
+    assert res.context["wizard"]["steps"].current == "3"
+    form = res.context["wizard"]["form"].forms[0]
+    assert "nie może być puste" in str(form.errors["dyscyplina_naukowa"])
+
+    res = _wyslij(client, "3", {**dane, "3-0-dyscyplina_naukowa": str(dyscyplina1.pk)})
+    assert res.context["wizard"]["steps"].current == "4"
 
 
 @pytest.mark.django_db
@@ -371,4 +630,5 @@ def test_kreator_bez_pdf_jak_dotad(client, uczelnia):
 
     formset = res.context["wizard"]["form"]
     assert len(formset.forms) == 1
-    assert formset.forms[0].initial == {"rok": 2023}
+    assert formset.forms[0].initial == {"rok": 2023, "rodzaj": "bpp"}
+    assert not formset.z_pdf

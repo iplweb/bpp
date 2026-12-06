@@ -52,6 +52,11 @@
                             {% elif z.zrodlo == "CrossRef" %}
                                 &mdash; praca jest w CrossRef (znaleziona po {{ z.po }}){% if z.url %},
                                     <a href="{{ z.url }}" target="_blank" rel="noopener">{{ z.identyfikator }}</a>{% endif %}.
+                            {% elif z.zrodlo == "repozytorium DSpace" %}
+                                &mdash; praca jest w repozytorium uczelni (znaleziona po {{ z.po }}){% if z.url %},
+                                    <a class="odpowiednik-dspace" href="{{ z.url }}" target="_blank" rel="noopener">pokaż w repozytorium</a>{% endif %}.
+                                Rekord zostanie powiązany z tym odpowiednikiem — link
+                                „Repozytorium DSpace” pojawi się na stronie pracy.
                             {% else %}
                                 &mdash; dyscypliny z oświadczeń ustawiono
                                 {{ z.dyscypliny }} autorom (oświadczenia {{ z.oswiadczenia }}).
@@ -95,6 +100,8 @@
                                 &mdash; nie znaleziono tej pracy w PBN. {{ z.komunikat }}
                             {% elif z.zrodlo == "CrossRef" %}
                                 &mdash; CrossRef nie zna numeru DOI tej pracy.
+                            {% elif z.zrodlo == "repozytorium DSpace" %}
+                                &mdash; w repozytorium uczelni nie ma pracy z tym DOI.
                             {% else %}
                                 &mdash; brak oświadczeń do wykorzystania dla
                                 dopasowanych autorów (oświadczenia {{ z.oswiadczenia }}).

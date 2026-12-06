@@ -6,7 +6,7 @@ from .autocomplete import (
     PublicWydawcaAutocomplete,
     PublicWydawnictwoNadrzedneAutocomplete,
 )
-from .pdf_metadane import PdfMetadaneView
+from .pdf_metadane import PdfMetadaneView, PdfStartView
 
 urlpatterns = [
     path(
@@ -22,6 +22,8 @@ urlpatterns = [
     path("sukces/", views.Sukces.as_view()),
     # Dane z pliku PDF (GROBID) do kroku „Dane o publikacji”.
     path("pdf-metadane/", PdfMetadaneView.as_view(), name="pdf-metadane"),
+    # Zgłoszenie zaczęte od pliku PDF (pierwszy ekran kreatora zalogowanego).
+    path("pdf-start/", PdfStartView.as_view(), name="pdf-start"),
     # Endpoint wyzwania ALTCHA (self-host); montowany bezwarunkowo — przy
     # captcha OFF pole nie powstaje, więc nikt go nie woła (patrz spec C).
     path(

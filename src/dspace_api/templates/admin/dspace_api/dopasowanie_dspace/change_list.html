@@ -1,0 +1,22 @@
+{% extends "admin/change_list.html" %}
+{# Lista przebiegów wyszukiwania odpowiedników — z opisem automatu u góry. #}
+{# Opis w bloku „content”, nie „content_title” — w nagłówku nachodził na #}
+{# przycisk „Dodaj” (object-tools Grappelli stoją w prawym górnym rogu). #}
+{% block content %}
+    <div class="grp-module">
+        <div class="grp-row">
+            {% for komunikat in trwajace_wyszukiwania %}
+                <p class="grp-description"><strong>⏳ {{ komunikat }}</strong></p>
+            {% endfor %}
+            <p class="grp-description">{{ opis_wyszukiwania }}</p>
+            <p class="grp-description">
+                Kolejność: 1) „Dodaj” — wybierz uczelnię i wpisz adres repozytorium,
+                2) poczekaj, aż stan zmieni się na „zakończone” (odśwież stronę),
+                3) „Przejrzyj propozycje” — zatwierdź pewne hurtem akcją
+                „Zastosuj wszystkie pewne dopasowania”, a prawdopodobne
+                przejrzyj i zatwierdź albo odrzuć.
+            </p>
+        </div>
+    </div>
+    {{ block.super }}
+{% endblock %}

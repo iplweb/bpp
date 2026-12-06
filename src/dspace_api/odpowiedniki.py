@@ -129,6 +129,10 @@ def przeszukaj(dopasowanie: Dopasowanie_DSpace, klient=None) -> Dopasowanie_DSpa
             if dopasowanie.sprawdzono % CO_ILE_ZAPIS_POSTEPU == 0:
                 dopasowanie.save(update_fields=["sprawdzono", "bez_odpowiednika"])
 
+    if dopasowanie.zastosuj_pewne_od_razu:
+        # Tylko pewne (zgodny DOI); nie nadpisujemy powiązań dodanych w
+        # trakcie przebiegu (np. ręcznie w formularzu pracy).
+        dopasowanie.zastosowano_pewnych = zastosuj_pewne(dopasowanie, nie_nadpisuj=True)
     dopasowanie.status = Dopasowanie_DSpace.STATUS.ZAKONCZONE
     dopasowanie.zakonczono = timezone.now()
     dopasowanie.save()
@@ -140,8 +144,11 @@ class KonfliktPropozycji(ValueError):
 
 
 @transaction.atomic
-def zastosuj_propozycje(propozycje) -> int:
+def zastosuj_propozycje(propozycje, nie_nadpisuj=False) -> int:
     """Zapisz wybrane propozycje jako odpowiedniki rekordów.
+
+    ``nie_nadpisuj`` — pomiń rekordy, które mają już odpowiednik w
+    repozytorium tej uczelni (ich propozycje zostają do przejrzenia).
 
     Pozostałe czekające propozycje dla tych samych rekordów (z dowolnego
     przebiegu tej uczelni) oznaczamy jako odrzucone. Propozycje już
@@ -160,6 +167,15 @@ def zastosuj_propozycje(propozycje) -> int:
                 "propozycję. Zaznacz tylko jedną."
             )
         klucze[klucz] = p
+
+    if nie_nadpisuj:
+        klucze = {
+            klucz: p
+            for klucz, p in klucze.items()
+            if not Odpowiednik_DSpace.objects.filter(
+                content_type_id=klucz[0], object_id=klucz[1], uczelnia_id=klucz[2]
+            ).exists()
+        }
 
     for (ct_id, object_id, uczelnia_id), p in klucze.items():
         Odpowiednik_DSpace.objects.update_or_create(
@@ -188,10 +204,36 @@ def zastosuj_propozycje(propozycje) -> int:
     return len(klucze)
 
 
-def zastosuj_pewne(dopasowanie: Dopasowanie_DSpace) -> int:
+def zastosuj_pewne(dopasowanie: Dopasowanie_DSpace, nie_nadpisuj=False) -> int:
     """Zastosuj wszystkie czekające pewne propozycje przebiegu."""
     qs = dopasowanie.propozycje.filter(
         pewnosc=PEWNOSC.PEWNE,
         decyzja=Propozycja_Odpowiednika_DSpace.DECYZJA.CZEKA,
     ).select_related("dopasowanie")
-    return zastosuj_propozycje(list(qs))
+    return zastosuj_propozycje(list(qs), nie_nadpisuj=nie_nadpisuj)
+
+
+def ustaw_odpowiednik_reczny(rec, uczelnia, link) -> Odpowiednik_DSpace | None:
+    """Zapisz ręcznie wpisany link rekordu do repozytorium uczelni.
+
+    ``link`` to wynik ``rozpoznaj_link_do_repozytorium``; ``None`` usuwa
+    odpowiednik rekordu w repozytorium tej uczelni. Nie łączy się z
+    repozytorium — to czysty link, działa także bez skonfigurowanego API."""
+    ct = ContentType.objects.get_for_model(rec)
+    if link is None:
+        Odpowiednik_DSpace.objects.filter(
+            content_type=ct, object_id=rec.pk, uczelnia=uczelnia
+        ).delete()
+        return None
+    odp, _created = Odpowiednik_DSpace.objects.update_or_create(
+        content_type=ct,
+        object_id=rec.pk,
+        uczelnia=uczelnia,
+        defaults={
+            "handle": link.handle,
+            "dspace_uuid": link.dspace_uuid,
+            "url": link.url,
+            "sposob": SPOSOB_DOPASOWANIA.RECZNIE,
+        },
+    )
+    return odp

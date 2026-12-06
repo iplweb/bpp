@@ -227,6 +227,29 @@ describe("przyciski, komunikaty, kafle, logo", () => {
     }, 30000);
 });
 
+describe("przyciski importera publikacji", () => {
+    const ZAKRES = ":is(#importer-wizard,#author-edit-modal,#importer-publikacji-status)";
+
+    test("domyślnie neutralny obrys w kolorze tekstu", () => {
+        expect(M.normalizuj({}).importer_przyciski).toBe("obrys");
+        const css = kompiluj(PEŁNY);
+        expect(css).toContain(ZAKRES + " .button:not(.clear):not(.close-button){");
+        expect(css).toMatch(/color:var\(--bpp-tekst, ?#[0-9a-f]+\)/);
+        expect(css).toContain(ZAKRES + " .tile-card .tile-icon{");
+    }, 30000);
+
+    test("wypełnione: akcja główna na kolorze głównym z białym napisem", () => {
+        const css = kompiluj({ ...PEŁNY, importer_przyciski: "wypelnione" });
+        expect(css).toMatch(/background-color:var\(--tc-akcent-tlo, ?#284fab\)/);
+        expect(css).not.toContain(ZAKRES + " .tile-card .tile-icon{");
+    }, 30000);
+
+    test("kolorowe: bez osobnych reguł dla importera", () => {
+        const css = kompiluj({ ...PEŁNY, importer_przyciski: "kolorowe" });
+        expect(css).not.toContain("#importer-wizard");
+    }, 30000);
+});
+
 describe("przetworzCss — tryb ciemny i tło treści", () => {
     const CSS =
         '@import"x";a{color:#1779ba}body{background:#fefefe;color:#0a0a0a}' +

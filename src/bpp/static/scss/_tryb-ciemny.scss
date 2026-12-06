@@ -176,6 +176,9 @@
   // przy równej specyficzności wygrywają te drugie.
   @include bpp-tryb-ciemny-komponenty($korzen);
   @include bpp-tryb-ciemny-reguly($korzen);
+  // Kolory serii wykresów w latach — rozjaśnione do kontrastu >= 3:1
+  // względem karty wykresu (--tc-pow). Mixin: _wykresy-lat.scss.
+  @include wykresy-lat-kolory($wykresy-lat-kolor-bazowy, $pow, $korzen);
 }
 
 // Reguły — osobny mixin, żeby dało się je czytać bez szumu palety.
@@ -982,15 +985,6 @@
     // ---------------------------------------------------------------------
     // Ciemne wypełnienia, które na ciemnym tle znikają
     // ---------------------------------------------------------------------
-    .autor-page__slupek-bar {
-      background: #6f8193;
-    }
-
-    .autor-page__slupek:hover .autor-page__slupek-bar,
-    .autor-page__slupek:focus-visible .autor-page__slupek-bar {
-      background: var(--tc-akcent);
-    }
-
     .spinner > div {
       background-color: var(--tc-przygaszony);
     }

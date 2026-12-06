@@ -532,6 +532,7 @@
                     "kafle_blask_kolor",
                 ],
             },
+            { tytul: "Importer publikacji", pola: ["importer_przyciski"] },
             { tytul: "Przycisk dostępności (UserWay)", pola: ["cien_userway"] },
         ],
         szczegoly: [
@@ -1373,6 +1374,7 @@
         [".menu-icon, .title-bar-title", ["ikona_menu", "ikona_menu_animacja", "napis_menu", "napis_menu_wlasny"]],
         ["nav.sticky-header, .top-bar, .title-bar", ["kolor_naglowka", "menu_polozenie", "ikony_w_menu", "strzalki_w_menu", "menu_zaokraglone", "cien_menu"]],
         [".uczelnia__tile, .browse-tile", ["kafle_styl", "kolor_glowny"]],
+        ["#importer-wizard, #author-edit-modal", ["importer_przyciski"]],
         [".autor-page__slupek, .autor-page__wykres-linia, .autor-page__wykres-punkt", ["kolor_wykresow"]],
         ["h1, h2, h3, h4, h5, h6", ["czcionka_naglowkow", "naglowki", "czcionka_wlasna"]],
         ["[id^=userway], .uwy", ["userway", "kolor_userway", "cien_userway"]],

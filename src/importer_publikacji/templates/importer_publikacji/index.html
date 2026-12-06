@@ -54,6 +54,9 @@
         opacity: .45;
         pointer-events: none;
     }
+    /* Zegarek przy „importach w toku” stoi — globalna reguła z */
+    /* ewaluacja_optymalizacja.scss obraca każdy .fi-clock w .callout.secondary. */
+    #import-progress-bar .fi-clock { animation: none; }
     #wizard-kolko { display: none; }
     #wizard-kolko.widoczne {
         display: block;

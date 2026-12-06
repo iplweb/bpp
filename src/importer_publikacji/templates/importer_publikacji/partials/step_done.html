@@ -35,6 +35,22 @@
         </p>
     </div>
 
+    {# Pliki pracy skopiowane do rekordu jako elementy repozytorium. #}
+    {% with pliki=session.matched_data.pliki_repozytorium %}
+        {% if pliki.dolaczone %}
+            <div class="callout primary" id="pliki-repozytorium-dolaczone">
+                <span class="fi-page-pdf"></span>
+                {{ pliki.dolaczone }}
+            </div>
+        {% endif %}
+        {% if pliki.brakujace %}
+            <div class="callout warning" id="pliki-repozytorium-brakujace">
+                <span class="fi-alert"></span>
+                {{ pliki.brakujace }}
+            </div>
+        {% endif %}
+    {% endwith %}
+
     {# Baner domknięcia zgłoszenia: widoczny tylko gdy sesja była związana #}
     {# ze zgłoszeniem i zapis zwrotny faktycznie ustawił status. #}
     {% if domkniete_zgloszenie %}

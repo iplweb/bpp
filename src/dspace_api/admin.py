@@ -5,9 +5,11 @@ from django.contrib import admin, messages
 from django.db import transaction
 from django.http import HttpResponseRedirect, JsonResponse
 from django.urls import NoReverseMatch, path, reverse
+from django.utils import timezone
 from django.utils.html import format_html, strip_tags
 from django.utils.translation import ngettext
 
+from bpp.util.ssrf import waliduj_url_integracji
 from dspace_api.admin_mixins import moze_eksportowac_do_dspace
 from dspace_api.links import (
     public_url_for_odpowiednik,
@@ -17,6 +19,7 @@ from dspace_api.links import (
 from dspace_api.models import (
     PEWNOSC,
     SPOSOB_DOPASOWANIA,
+    ZAWIESZONY_PO,
     Dopasowanie_DSpace,
     Mapowanie_DSpace,
     Odpowiednik_DSpace,
@@ -29,6 +32,19 @@ from dspace_api.odpowiedniki import (
     zastosuj_propozycje,
 )
 from dspace_api.tasks import wyszukaj_odpowiedniki_w_dspace
+from dspace_api.wyszukiwanie import normalizuj_adres_api_dspace, sprawdz_api_dspace
+
+OPIS_WYSZUKIWANIA = (
+    "Automat przeszukuje publiczne API repozytorium DSpace uczelni i dla "
+    "każdej pracy z BPP, która nie ma jeszcze linku do repozytorium, szuka "
+    "odpowiednika: najpierw po DOI, potem po tytule i roku. Repozytorium "
+    "jest tylko czytane — nic w nim nie zmieniamy, nie trzeba też loginu ani "
+    "hasła. Wynikiem są propozycje: pewne (zgodny DOI) i prawdopodobne "
+    "(zgodny tytuł i rok), które zatwierdzasz albo odrzucasz. Link do "
+    "repozytorium pojawia się na stronie pracy dopiero po zatwierdzeniu "
+    "propozycji. Pojedynczy link wpiszesz też ręcznie w formularzu pracy, "
+    "w sekcji „Repozytorium DSpace”."
+)
 
 logger = logging.getLogger(__name__)
 
@@ -265,7 +281,9 @@ class Odpowiednik_DSpaceAdmin(_TylkoDostepneUczelnieMixin, admin.ModelAdmin):
     ]
 
     def has_add_permission(self, request):
-        # Odpowiedniki powstają z zatwierdzonych propozycji wyszukiwania.
+        # Odpowiedniki powstają z zatwierdzonych propozycji wyszukiwania albo
+        # z linku wpisanego ręcznie w formularzu pracy (sekcja „Repozytorium
+        # DSpace”) — tam wiadomo, którego rekordu dotyczą.
         return False
 
     @admin.display(description="Rekord w BPP")
@@ -286,24 +304,147 @@ class Odpowiednik_DSpaceAdmin(_TylkoDostepneUczelnieMixin, admin.ModelAdmin):
         super().save_model(request, obj, form, change)
 
 
+def adres_dspace_zablokowany_dla(user, uczelnia):
+    """Czy ``user`` NIE może zmienić adresu API DSpace ``uczelnia``.
+
+    Ten sam adres służy eksportowi do DSpace z loginem i hasłem
+    (``DSpaceClient``) — zmiana adresu przekierowałaby poświadczenia na inny
+    serwer. Dlatego poza superużytkownikiem adres można ustawić tylko, gdy
+    uczelnia nie ma zapisanego hasła API DSpace albo nie ma jeszcze adresu."""
+    if user.is_superuser or uczelnia is None:
+        return False
+    return bool(
+        (uczelnia.dspace_api_endpoint or "").strip() and uczelnia.dspace_api_password
+    )
+
+
+def trwajace_wyszukiwanie(uczelnia):
+    """Najnowszy niezawieszony przebieg w toku dla uczelni albo ``None``."""
+    return (
+        Dopasowanie_DSpace.objects.trwajace()
+        .filter(uczelnia=uczelnia)
+        .order_by("-utworzono")
+        .first()
+    )
+
+
+def _kiedy(dt):
+    return f"{timezone.localtime(dt):%Y-%m-%d %H:%M}"
+
+
 class Dopasowanie_DSpaceForm(forms.ModelForm):
+    adres_repozytorium = forms.CharField(
+        label="Adres repozytorium DSpace",
+        required=False,
+        max_length=200,
+        widget=forms.TextInput(attrs={"size": 60}),
+        help_text=(
+            "Adres strony repozytorium uczelni, np. "
+            "https://repozytorium.uczelnia.pl (adres API …/server/api też "
+            "zadziała). Zapamiętamy go w ustawieniach uczelni."
+        ),
+    )
+
     class Meta:
         model = Dopasowanie_DSpace
-        fields = ["uczelnia"]
+        fields = ["uczelnia", "zastosuj_pewne_od_razu"]
 
-    def clean_uczelnia(self):
-        uczelnia = self.cleaned_data["uczelnia"]
-        if not (uczelnia.dspace_api_endpoint or "").strip():
-            raise forms.ValidationError(
-                "Ta uczelnia nie ma ustawionego adresu API DSpace (Uczelnia → "
-                "DSpace → „Adres API DSpace”)."
+    #: Ustawiane przez ``Dopasowanie_DSpaceAdmin.get_form``.
+    request_user = None
+    uczelnia_poczatkowa = None
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        uczelnia = self.uczelnia_poczatkowa
+        if uczelnia is not None:
+            self.fields["adres_repozytorium"].initial = uczelnia.dspace_api_endpoint
+        if self.request_user is not None and adres_dspace_zablokowany_dla(
+            self.request_user, uczelnia
+        ):
+            pole = self.fields["adres_repozytorium"]
+            pole.disabled = True
+            pole.help_text = (
+                "Adresu nie można tu zmienić: tej samej konfiguracji używa "
+                "eksport do DSpace z zapisanym hasłem. Zmienić go może "
+                "administrator systemu (superużytkownik) w ustawieniach "
+                "uczelni, w sekcji „Repozytorium DSpace (eksport i linki)”."
             )
-        return uczelnia
+
+    def clean(self):
+        cleaned = super().clean()
+        uczelnia = cleaned.get("uczelnia")
+        if uczelnia is None:
+            return cleaned
+
+        trwajacy = trwajace_wyszukiwanie(uczelnia)
+        if trwajacy is not None:
+            self.add_error(
+                "uczelnia",
+                format_html(
+                    "Dla tej uczelni trwa już wyszukiwanie odpowiedników "
+                    '(uruchomione {}) — <a href="{}">zobacz jego postęp</a> '
+                    "i poczekaj, aż się zakończy.",
+                    _kiedy(trwajacy.utworzono),
+                    reverse(
+                        "admin:dspace_api_dopasowanie_dspace_change",
+                        args=[trwajacy.pk],
+                    ),
+                ),
+            )
+            return cleaned
+
+        zapisany = (uczelnia.dspace_api_endpoint or "").strip()
+        zablokowany = self.request_user is not None and adres_dspace_zablokowany_dla(
+            self.request_user, uczelnia
+        )
+        wpisany = (cleaned.get("adres_repozytorium") or "").strip()
+        if zablokowany and self.fields["adres_repozytorium"].disabled:
+            # Pole tylko do odczytu — liczy się adres zapisany w uczelni.
+            wpisany = ""
+
+        if not wpisany:
+            if not zapisany:
+                self.add_error(
+                    "adres_repozytorium",
+                    "Wpisz adres repozytorium DSpace uczelni w tym polu, np. "
+                    "https://repozytorium.uczelnia.pl — bez niego nie ma gdzie "
+                    "szukać.",
+                )
+            cleaned["adres_repozytorium"] = zapisany
+            return cleaned
+
+        adres = normalizuj_adres_api_dspace(wpisany)
+        if adres == zapisany.rstrip("/"):
+            cleaned["adres_repozytorium"] = zapisany
+            return cleaned
+
+        if zablokowany:
+            self.add_error(
+                "adres_repozytorium",
+                "Nie możesz zmienić adresu repozytorium tej uczelni: tej samej "
+                "konfiguracji używa eksport do DSpace z zapisanym hasłem. "
+                "Poproś administratora systemu o zmianę adresu.",
+            )
+            return cleaned
+
+        if len(adres) > 200:
+            self.add_error("adres_repozytorium", "Adres jest za długi.")
+            return cleaned
+        try:
+            waliduj_url_integracji(adres)
+            sprawdz_api_dspace(adres)
+        except forms.ValidationError as e:
+            self.add_error("adres_repozytorium", e)
+            return cleaned
+        cleaned["adres_repozytorium"] = adres
+        return cleaned
 
 
 @admin.register(Dopasowanie_DSpace)
 class Dopasowanie_DSpaceAdmin(_TylkoDostepneUczelnieMixin, admin.ModelAdmin):
     form = Dopasowanie_DSpaceForm
+    # Lista z opisem działania automatu u góry strony.
+    change_list_template = "admin/dspace_api/dopasowanie_dspace/change_list.html"
     list_display = [
         "utworzono",
         "uczelnia",
@@ -312,6 +453,7 @@ class Dopasowanie_DSpaceAdmin(_TylkoDostepneUczelnieMixin, admin.ModelAdmin):
         "pewne_czekaja",
         "prawdopodobne_czekaja",
         "bez_odpowiednika",
+        "pewne_od_razu",
         "propozycje_link",
     ]
     list_filter = ["uczelnia", "status"]
@@ -326,6 +468,7 @@ class Dopasowanie_DSpaceAdmin(_TylkoDostepneUczelnieMixin, admin.ModelAdmin):
         "pewne_czekaja",
         "prawdopodobne_czekaja",
         "bez_odpowiednika",
+        "pewne_od_razu",
         "propozycje_link",
         "blad",
     ]
@@ -335,10 +478,42 @@ class Dopasowanie_DSpaceAdmin(_TylkoDostepneUczelnieMixin, admin.ModelAdmin):
             return []
         return self.readonly_fields
 
-    def get_fields(self, request, obj=None):
+    def get_fieldsets(self, request, obj=None):
         if obj is None:
-            return ["uczelnia"]
-        return self.readonly_fields
+            return [
+                (
+                    None,
+                    {
+                        "fields": [
+                            "uczelnia",
+                            "adres_repozytorium",
+                            "zastosuj_pewne_od_razu",
+                        ],
+                        "description": OPIS_WYSZUKIWANIA,
+                    },
+                )
+            ]
+        return [(None, {"fields": self.readonly_fields})]
+
+    def get_form(self, request, obj=None, change=False, **kwargs):
+        from bpp.models import Uczelnia
+
+        form = super().get_form(request, obj, change=change, **kwargs)
+        if obj is not None:
+            return form
+        uczelnia_id = request.GET.get("uczelnia") or request.POST.get("uczelnia")
+        uczelnia = None
+        if uczelnia_id and str(uczelnia_id).isdigit():
+            uczelnia = (
+                _uczelnie_dostepne_dla(request.user).filter(pk=uczelnia_id).first()
+            )
+        if uczelnia is None:
+            uczelnia = Uczelnia.objects.get_for_request(request)
+        return type(
+            form.__name__,
+            (form,),
+            {"request_user": request.user, "uczelnia_poczatkowa": uczelnia},
+        )
 
     def formfield_for_foreignkey(self, db_field, request, **kwargs):
         if db_field.name == "uczelnia":
@@ -355,6 +530,19 @@ class Dopasowanie_DSpaceAdmin(_TylkoDostepneUczelnieMixin, admin.ModelAdmin):
                 data["uczelnia"] = uczelnia.pk
         return data
 
+    def changelist_view(self, request, extra_context=None):
+        trwajace = self.get_queryset(request)
+        extra_context = {
+            "opis_wyszukiwania": OPIS_WYSZUKIWANIA,
+            "trwajace_wyszukiwania": [
+                f"{d.uczelnia}: trwa wyszukiwanie z {_kiedy(d.utworzono)} — "
+                "poczekaj na koniec (odśwież stronę, żeby zobaczyć postęp)."
+                for d in trwajace.trwajace().select_related("uczelnia")
+            ],
+            **(extra_context or {}),
+        }
+        return super().changelist_view(request, extra_context)
+
     def has_change_permission(self, request, obj=None):
         # Przebieg ogląda się, nie edytuje. Uprawnienie „change” zostaje na
         # liście (akcja „zastosuj pewne”), ale formularz jest tylko do odczytu.
@@ -363,12 +551,68 @@ class Dopasowanie_DSpaceAdmin(_TylkoDostepneUczelnieMixin, admin.ModelAdmin):
         return super().has_change_permission(request, obj)
 
     def save_model(self, request, obj, form, change):
+        adres = form.cleaned_data.get("adres_repozytorium")
+        uczelnia = obj.uczelnia
+        if adres and adres != (uczelnia.dspace_api_endpoint or "").strip():
+            # Bez Uczelnia.save(): pełna walidacja modelu mogłaby zablokować
+            # zapis przez niezwiązane z DSpace pola; adres jest już
+            # zwalidowany w formularzu.
+            type(uczelnia).objects.filter(pk=uczelnia.pk).update(
+                dspace_api_endpoint=adres
+            )
+            uczelnia.dspace_api_endpoint = adres
+            self.log_change(
+                request,
+                uczelnia,
+                f"Zmieniono adres API DSpace na {adres} (formularz "
+                "wyszukiwania odpowiedników w DSpace).",
+            )
         obj.utworzyl = request.user
+
+        # Dwa kliknięcia naraz: blokada wiersza uczelni szereguje zapisy,
+        # a drugi widzi już przebieg pierwszego.
+        type(uczelnia).objects.select_for_update().filter(pk=uczelnia.pk).first()
+        trwajacy = trwajace_wyszukiwanie(uczelnia)
+        if trwajacy is not None:
+            obj.status = Dopasowanie_DSpace.STATUS.BLAD
+            obj.blad = (
+                "Nie uruchomiono: dla tej uczelni trwa już wyszukiwanie "
+                f"z {_kiedy(trwajacy.utworzono)}."
+            )
+            obj.zakonczono = timezone.now()
+            super().save_model(request, obj, form, change)
+            obj._nie_uruchomiono = True
+            return
+
+        zawieszone = Dopasowanie_DSpace.objects.zawieszone().filter(uczelnia=uczelnia)
+        if zawieszone.exists():
+            ile = zawieszone.update(
+                status=Dopasowanie_DSpace.STATUS.BLAD,
+                zakonczono=timezone.now(),
+                blad=(
+                    "Przerwane: brak zakończenia przez "
+                    f"{int(ZAWIESZONY_PO.total_seconds() // 3600)} godz. "
+                    "(prawdopodobnie zatrzymano proces w tle). Wyniki "
+                    "częściowe można przejrzeć; uruchom wyszukiwanie ponownie."
+                ),
+            )
+            self.message_user(
+                request,
+                f"Poprzednie wyszukiwanie tej uczelni nie zakończyło się "
+                f"w ciągu doby — oznaczono je jako przerwane ({ile}).",
+                messages.WARNING,
+            )
+
         super().save_model(request, obj, form, change)
         pk = obj.pk
         transaction.on_commit(lambda: wyszukaj_odpowiedniki_w_dspace.delay(pk))
 
     def response_add(self, request, obj, post_url_continue=None):
+        if getattr(obj, "_nie_uruchomiono", False):
+            self.message_user(request, obj.blad, messages.ERROR)
+            return HttpResponseRedirect(
+                reverse("admin:dspace_api_dopasowanie_dspace_changelist")
+            )
         self.message_user(
             request,
             "Uruchomiono wyszukiwanie odpowiedników w repozytorium (w tle). "
@@ -383,6 +627,14 @@ class Dopasowanie_DSpaceAdmin(_TylkoDostepneUczelnieMixin, admin.ModelAdmin):
         return obj.propozycje.filter(
             pewnosc=pewnosc, decyzja=Propozycja_Odpowiednika_DSpace.DECYZJA.CZEKA
         ).count()
+
+    @admin.display(description="Pewne od razu")
+    def pewne_od_razu(self, obj):
+        if not obj.zastosuj_pewne_od_razu:
+            return "nie"
+        if obj.status == Dopasowanie_DSpace.STATUS.ZAKONCZONE:
+            return f"tak — zastosowano {obj.zastosowano_pewnych}"
+        return "tak"
 
     @admin.display(description="Postęp")
     def postep(self, obj):

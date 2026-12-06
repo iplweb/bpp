@@ -45,7 +45,12 @@ def zgloszenie(db):
         status=Zgloszenie_Publikacji.Statusy.NOWY,
         kod_do_edycji=uuid.uuid4(),
     )
-    baker.make(Zgloszenie_Publikacji_Autor, rekord=zgl, rok=2024)
+    baker.make(
+        Zgloszenie_Publikacji_Autor,
+        rekord=zgl,
+        rok=2024,
+        _fill_optional=["autor", "jednostka"],
+    )
     baker.make(
         Zgloszenie_Publikacji_Zalacznik,
         zgloszenie=zgl,

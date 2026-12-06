@@ -28,6 +28,10 @@ def wyszukaj_odpowiedniki_w_dspace(dopasowanie_id):
     dopasowanie = Dopasowanie_DSpace.objects.select_related("uczelnia").get(
         pk=dopasowanie_id
     )
+    if dopasowanie.status != Dopasowanie_DSpace.STATUS.OCZEKUJE:
+        # Ponownie dostarczone zadanie albo przebieg odrzucony przy zapisie —
+        # nie przeszukujemy drugi raz.
+        return
     try:
         przeszukaj(dopasowanie)
     except Exception as e:

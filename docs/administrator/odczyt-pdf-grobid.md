@@ -12,8 +12,10 @@ z tego dwa miejsca:
   ręcznie, a PDF może tylko dołączyć jako plik) — w kroku „Dane”
   przeciągnięty albo wybrany PDF
   uzupełnia puste pola: tytuł, rok, DOI, a przy rozdziale tytuł książki;
-  autorów uczelni rozpoznanych w BPP wpisuje w kroku „Autorzy” (z aktualną
-  jednostką i — gdy autor ma na rok pracy jedną — dyscypliną). Przy
+  w kroku „Autorzy” wpisuje wszystkich autorów z pliku, w kolejności
+  z pliku: autorów uczelni rozpoznanych w BPP (z aktualną jednostką i —
+  gdy autor ma na rok pracy jedną — dyscypliną), a pozostałe osoby jako
+  autorów spoza BPP (imiona, nazwisko, ORCID, afiliacja z pliku). Przy
   dostępie ograniczonym plik od razu trafia do zgłoszenia jako załącznik
   (patrz [Jak zgłosić nową publikację](../uzytkownik/zgloszenie-publikacji.md)).
 
@@ -26,17 +28,44 @@ do PBN zostaje sam CrossRef.
 
 ### Autorzy w formularzu zgłoszeń
 
-Formularz szuka osób z pliku w BPP tymi samymi regułami co importer
+Do kroku „Autorzy” trafia **cała lista autorów z pliku**, w kolejności
+z pliku. Formularz szuka osób z pliku w BPP tymi samymi regułami co importer
 (identyfikator osoby w PBN, ORCID, imiona i nazwisko), ale ostrzej, bo nie
-ma redaktora, który poprawi złe dopasowanie:
+ma redaktora, który poprawi złe dopasowanie. Jako **autora z BPP** wpisuje
+osobę tylko wtedy, gdy:
 
-- wpisuje tylko autora dopasowanego jednoznacznie — jednego kandydata,
-  zgodnego co najmniej co do pierwszego imienia i nazwiska (sam inicjał
-  nie wystarcza),
-- tylko **autorów uczelni** — osoby spoza uczelni zgłaszający dodaje sam,
-- autor z innym identyfikatorem PBN niż osoba w pliku to inna osoba.
+- dopasowanie jest jednoznaczne — jeden kandydat, zgodny co najmniej co do
+  pierwszego imienia i nazwiska (sam inicjał nie wystarcza),
+- to **autor uczelni** (FD#640),
+- identyfikator PBN autora nie różni się od identyfikatora osoby w pliku
+  (inny identyfikator to inna osoba),
+- osoba jest wśród pierwszych 50 autorów pliku (dalszych w BPP nie
+  szukamy — przy pracach z setkami autorów to zbędne zapytania).
 
-Zgłaszający widzi wpisanych autorów i może ich zmienić albo usunąć.
+Każda inna osoba (także autor z BPP spoza uczelni i drugie dopasowanie do
+tego samego autora) trafia do zgłoszenia jako **autor spoza BPP**: imiona,
+nazwisko, ORCID i afiliacja z pliku, bez jednostki i dyscypliny. Do
+zgłoszenia wpisujemy najwyżej 300 osób z pliku.
+
+Lista z pliku jest **narzucona**: zgłaszający nie zmienia kolejności, nie
+usuwa osób z pliku i nie poprawia danych autorów spoza BPP — może wybrać
+dyscyplinę autorom z bazy (i jednostkę, gdy nie dało się jej ustalić). Osobę
+spoza bazy z pliku może wskazać w bazie („To autor z uczelni — wskaż
+w bazie”; zostaje na swoim miejscu listy), a pod listą dopisać autorów z bazy
+BPP (tylko z bazy; dopisane wiersze można usuwać). Pilnuje tego serwer, nie
+tylko interfejs: pola zablokowane biorą wartości z listy zapamiętanej
+w sesji, wierszy nie może być mniej niż osób w pliku, a dopisany wiersz musi
+wskazywać autora z bazy. Zgłoszenie musi mieć co najmniej jednego autora uczelni wybranego z bazy —
+same osoby spoza BPP nie wystarczą. Autorów spoza BPP redaktor widzi na
+stronie zgłoszenia (👤, z ORCID i afiliacją); po kliknięciu osoby dodaje ją
+jako nowego autora (formularz autora w oknie popup, z danymi ze zgłoszenia)
+albo wskazuje istniejącego autora (podpowiedź kandydatów, bez automatycznego
+wiązania). Zmiana trafia do historii zgłoszenia. Do **„Dodaj wyd.
+ciągłe/zwarte”** ze zgłoszenia trafiają tylko autorzy z BPP — niedopasowanych
+wymienia komunikat nad formularzem. Importer publikacji bierze listę autorów ze
+źródła (DOI, strona WWW), a nie ze zgłoszenia, i tam dopasowuje albo
+zakłada autorów — autorzy spoza BPP ze zgłoszenia niczego w nim nie
+zmieniają.
 Czasopisma, streszczenia i słów kluczowych formularz zgłoszeń nie zapisuje
 (nie ma na nie pól) — redaktor dostaje je z importera przy dodawaniu pracy.
 

@@ -271,3 +271,254 @@
         animation: none;
     }
 }
+
+// Zgłoszenie zaczęte od pliku PDF — pierwszy ekran „Masz plik PDF pracy?”.
+.zglos-pdf-start {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 0.75rem;
+    margin: 1.5rem auto;
+    max-width: 40rem;
+
+    .zglos-pdf-start__ikona {
+        font-size: 4rem;
+        line-height: 1;
+        color: $primary-color;
+    }
+
+    h3 {
+        margin: 0;
+    }
+
+    .zglos-pdf-start__opis {
+        margin: 0;
+    }
+
+    .button.large {
+        margin: 0.5rem 0 0;
+    }
+
+    #zglos-pdf-status:empty {
+        display: none;
+    }
+
+    .zglos-pdf-start__bez-pliku {
+        margin: 1rem 0 0;
+        padding-top: 1rem;
+        border-top: 1px solid var(--bpp-ramka, #e0e0e0);
+        width: 100%;
+
+        .button {
+            margin: 0;
+        }
+    }
+}
+
+// Kręcące się kółko na czas odczytu pliku PDF (oba ekrany z PDF).
+@keyframes zglos-pdf-kolko {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.zglos-pdf-kolko {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    margin-right: 0.5em;
+    vertical-align: -0.15em;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: zglos-pdf-kolko 0.8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .zglos-pdf-kolko {
+        animation-duration: 3s;
+    }
+}
+
+// Ekran „Sprawdź dane” zgłoszenia z PDF: dane odczytane z pliku
+// i kafelki rodzaju/formy dostępu, które tylko zaznaczają wybór.
+.zglos-z-pdf-dane {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.4rem 1.25rem;
+    margin: 1rem 0 0.5rem;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--bpp-ramka, #e0e0e0);
+    border-radius: 8px;
+    background: var(--bpp-tlo-pow, #fafafa);
+
+    dt {
+        font-weight: bold;
+        margin: 0;
+    }
+
+    dd {
+        margin: 0;
+    }
+}
+
+.zglos-z-pdf-uwaga {
+    color: var(--bpp-tekst-przygaszony, #666);
+    font-size: 0.9rem;
+}
+
+.zglos-z-pdf-uwaga--sprawdz {
+    color: var(--bpp-tekst-ostrzezenie, #8a6100);
+}
+
+.zglos-z-pdf-podpowiedz {
+    margin-bottom: 0;
+}
+
+.tile-card.selected {
+    border-color: var(--bpp-akcent, $primary-color);
+    border-width: 3px;
+    background: var(--bpp-tlo-hover, rgba($primary-color, 0.08));
+}
+
+// Kafelek pasujący do pliku, gdy nie da się wybrać jednego (np. ISBN:
+// książka albo rozdział) — przerywana ramka, bez zaznaczenia.
+.tile-card--pasuje {
+    border-style: dashed;
+    border-color: var(--bpp-akcent, $primary-color);
+}
+
+// Krok „Autorzy” kreatora zgłoszeń: numerowana lista autorów. Jeden wiersz
+// = jedna osoba; klasa `wiersz-autora--bpp` / `--spoza` decyduje, którą
+// plakietkę i które pola widać (drugi wariant pól jest schowany).
+.autor-plakietka {
+    display: inline-block;
+    padding: 0.1rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: bold;
+    white-space: nowrap;
+    border: 1px solid transparent;
+    vertical-align: baseline;
+}
+
+.autor-plakietka--bpp {
+    background: rgba($primary-color, 0.12);
+    border-color: rgba($primary-color, 0.45);
+    color: darken($primary-color, 10%);
+}
+
+.autor-plakietka--spoza {
+    background: #ececec;
+    border-color: #b5b5b5;
+    color: #4a4a4a;
+}
+
+.lista-autorow__wymog {
+    font-size: 0.9rem;
+    color: #555;
+}
+
+.lista-autorow {
+    list-style: none;
+    margin: 0 0 1rem;
+    counter-reset: autor;
+}
+
+.wiersz-autora {
+    // `body ol li` (style ogólne) daje numer listy i wcięcie — tu numer
+    // rysuje licznik CSS w nagłówku wiersza.
+    list-style: none;
+    margin-left: 0;
+    counter-increment: autor;
+    border: 1px solid #d6d6d6;
+    border-left: 4px solid $primary-color;
+    border-radius: 6px;
+    background: #fff;
+    padding: 0.75rem 1rem 0.25rem;
+    margin-bottom: 0.75rem;
+
+    .wiersz-autora__naglowek {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem 0.75rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .wiersz-autora__nr::before {
+        content: counter(autor) ".";
+        font-weight: bold;
+        font-size: 1.1rem;
+        min-width: 1.8rem;
+        display: inline-block;
+    }
+
+    .wiersz-autora__nazwa {
+        font-weight: bold;
+    }
+
+    .wiersz-autora__akcje {
+        margin-left: auto;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem 1rem;
+        font-size: 0.9rem;
+    }
+
+    .wiersz-autora__opis {
+        margin-bottom: 0.5rem;
+        color: #555;
+    }
+
+    .wiersz-autora__usun {
+        display: none;
+    }
+
+    // Domyślnie (autor z bazy) widać tylko pola i plakietkę „w bazie BPP”.
+    .autor-plakietka--spoza,
+    .wiersz-autora__pola--spoza,
+    .przelacz-na-bpp {
+        display: none;
+    }
+
+    &.wiersz-autora--spoza {
+        background: #f4f4f4;
+        border-color: #c4c4c4;
+        border-left: 4px dashed #8a8a8a;
+
+        .autor-plakietka--bpp,
+        .wiersz-autora__pola--bpp,
+        .przelacz-na-spoza-bpp {
+            display: none;
+        }
+
+        .autor-plakietka--spoza,
+        .przelacz-na-bpp {
+            display: inline-block;
+        }
+
+        .wiersz-autora__pola--spoza {
+            display: flex;
+        }
+    }
+
+    &.wiersz-autora--zablokowany {
+        padding-bottom: 0.25rem;
+    }
+}
+
+.lista-autorow__akcje {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: flex-start;
+}
+
+.lista-autorow__podpowiedz {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: normal;
+    margin-top: 0.2rem;
+}

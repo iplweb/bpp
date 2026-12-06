@@ -15,6 +15,7 @@ zajmuje się już importer (łączenie źródeł, FD#512), z własnym cache.
 
 import logging
 import re
+import time
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 
@@ -22,6 +23,8 @@ import requests
 from django.conf import settings
 
 logger = logging.getLogger(__name__)
+#: Czasy odczytu PDF — wspólny logger z importerem i „Zgłoś publikację”.
+logger_czasow = logging.getLogger("odczyt_pdf")
 
 TEI = "{http://www.tei-c.org/ns/1.0}"
 XML_LANG = "{http://www.w3.org/XML/1998/namespace}lang"
@@ -249,6 +252,7 @@ def metadane_z_pdf(dane: bytes, nazwa: str = "plik.pdf") -> MetadanePdf | None:
     if not url:
         raise GrobidError("Odczyt danych z PDF nie jest włączony na tym serwerze.")
 
+    start = time.monotonic()
     try:
         res = requests.post(
             f"{url}/api/processHeaderDocument",
@@ -258,6 +262,12 @@ def metadane_z_pdf(dane: bytes, nazwa: str = "plik.pdf") -> MetadanePdf | None:
             timeout=(5, settings.GROBID_TIMEOUT),
         )
     except requests.Timeout as e:
+        logger_czasow.warning(
+            "GROBID: %s (%d kB) — brak odpowiedzi po %.1f s",
+            nazwa,
+            len(dane) // 1024,
+            time.monotonic() - start,
+        )
         raise GrobidError(
             "Usługa odczytu PDF (GROBID) nie odpowiedziała na czas."
         ) from e
@@ -266,6 +276,14 @@ def metadane_z_pdf(dane: bytes, nazwa: str = "plik.pdf") -> MetadanePdf | None:
         raise GrobidError(
             "Usługa odczytu PDF (GROBID) jest niedostępna. Spróbuj później."
         ) from e
+
+    logger_czasow.info(
+        "GROBID: %s (%d kB) — HTTP %s w %.2f s",
+        nazwa,
+        len(dane) // 1024,
+        res.status_code,
+        time.monotonic() - start,
+    )
 
     # 204: GROBID przetworzył plik, ale nie znalazł nagłówka pracy.
     if res.status_code == 204:

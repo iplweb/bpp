@@ -1,0 +1,155 @@
+// Przyciski i kafle importera publikacji (importer_publikacji).
+//
+// Kreator importu ma kilkanaście przycisków na ekranie; w kolorach Foundation
+// (zielony „Ustaw ORCIDy”, pomarańczowy „Utwórz autora”, czerwony „Ponów”)
+// wyglądał jak tęcza. Domyślnie są więc neutralne, z obrysem: akcja główna
+// wyróżniona tylko mocniejszym obrysem i wagą napisu, akcje usuwające — kolorem
+// błędu (jedyny kolor, który zostaje).
+//
+// Styl wybiera się w konfiguratorze wyglądu (krok „Kształt”, „Importer
+// publikacji”, klucz `importer_przyciski` → `$cfg-importer-przyciski`).
+// Motywy stałe (app-blue, app-green…) dostają wartość domyślną:
+//   obrys         — neutralny obrys w kolorze tekstu (domyślnie),
+//   obrys_glowny  — obrys i napis w kolorze głównym,
+//   wypelnione    — akcja główna wypełniona kolorem głównym, reszta obrys,
+//   kolorowe      — bez zmian: przyciski jak w całym serwisie.
+//
+// Kolory idą przez zmienne `--bpp-*` (_tryb-ciemny.scss, ZMIENNE_KOLOROW
+// w motyw-konfig.js) — w trybie jasnym ich nie ma i zostaje kolor zapasowy,
+// w ciemnym dostają ciemne wartości.
+//
+// Zakres to identyfikatory, nie klasa: reguły trybu ciemnego mają
+// specyficzność do (0,7,1) (`html .button:not(...)×6`), a styl przycisków
+// z konfiguratora (0,4,0) — z identyfikatorem wygrywamy z każdą bez
+// `!important`. `#author-edit-modal` osobno, bo Foundation Reveal
+// przenosi okno do <body>, poza `#importer-wizard`.
+
+@use "sass:color";
+
+$cfg-importer-przyciski: "obrys" !default;
+
+$importer-zakres: "#importer-wizard, #author-edit-modal, #importer-publikacji-status";
+
+// Kolor główny przyciemniony do kontrastu AA (4.5:1) z białym — na napis
+// na jasnym tle i na tło pod biały napis (np. pomarańcz #f26621 ma 3.1:1).
+@function importer-czytelny($kolor) {
+  $wynik: $kolor;
+  $krok: 0;
+  @while color-contrast($wynik, #fff) < 4.5 and $krok < 100 {
+    $krok: $krok + 4;
+    $wynik: color.mix(#000, $kolor, $krok * 1%);
+  }
+  @return $wynik;
+}
+
+$importer-glowny: importer-czytelny($primary-color);
+$importer-tekst: var(--bpp-tekst, #{$body-font-color});
+$importer-ramka: var(--bpp-tekst-przygaszony, #6c757d);
+$importer-blad: var(--bpp-tekst-blad, #c0392b);
+$importer-akcent: var(--bpp-akcent, #{$importer-glowny});
+
+@if $cfg-importer-przyciski != "kolorowe" {
+  $kolor: $importer-tekst;
+  $kolor-ramki: $importer-ramka;
+
+  @if $cfg-importer-przyciski == "obrys_glowny" or $cfg-importer-przyciski == "wypelnione" {
+    $kolor: $importer-akcent;
+    $kolor-ramki: $importer-akcent;
+  }
+
+  :is(#{$importer-zakres}) {
+    // Wszystkie przyciski: przezroczyste, z obrysem. Szerokość ramki zostaje
+    // 1px (jak w Foundation) — mocniejszy obrys to cień wewnętrzny, więc
+    // przyciski obok siebie nie zmieniają rozmiaru.
+    .button:not(.clear):not(.close-button) {
+      background-color: transparent;
+      background-image: none;
+      border: 1px solid $kolor-ramki;
+      box-shadow: none;
+      color: $kolor;
+      text-shadow: none;
+      transform: none;
+
+      &:hover,
+      &:focus {
+        background-color: var(--bpp-tlo-hover, #eef1f4);
+        border-color: $kolor;
+        color: $kolor;
+        box-shadow: inset 0 0 0 1px $kolor;
+      }
+
+      &:focus-visible {
+        outline: 2px solid $importer-akcent;
+        outline-offset: 2px;
+      }
+
+      // Przycisk-przełącznik (np. „Tylko błędy” na liście importów).
+      &[aria-pressed="true"] {
+        background-color: var(--bpp-tlo-hover, #eef1f4);
+        box-shadow: inset 0 0 0 1px $kolor;
+      }
+
+      // Akcja główna (`.button`, `.primary`, `.success`, `.warning`):
+      // mocniejszy obrys i pogrubiony napis zamiast koloru.
+      &:not(.secondary):not(.hollow):not(.alert) {
+        border-color: $kolor;
+        box-shadow: inset 0 0 0 1px $kolor;
+        font-weight: 600;
+      }
+
+      // Akcje usuwające i ponawianie po błędzie zostają w kolorze błędu.
+      &.alert,
+      &.alert:hover,
+      &.alert:focus {
+        border-color: $importer-blad;
+        color: $importer-blad;
+      }
+
+      &.alert:hover,
+      &.alert:focus,
+      &.alert[aria-pressed="true"] {
+        background-color: var(--bpp-tlo-blad, #fdecea);
+        box-shadow: inset 0 0 0 1px $importer-blad;
+      }
+    }
+
+    @if $cfg-importer-przyciski == "wypelnione" {
+      // Tło: kolor główny przyciemniony pod biały napis; w ciemnym motywie
+      // stałym — jego `--tc-akcent-tlo` (ta sama zasada).
+      .button:not(.clear):not(.close-button):not(.secondary):not(.hollow):not(.alert) {
+        $tlo: var(--tc-akcent-tlo, #{$importer-glowny});
+
+        background-color: $tlo;
+        border-color: $tlo;
+        box-shadow: none;
+        color: #fff;
+
+        &:hover,
+        &:focus {
+          background-color: color.mix(#000, $importer-glowny, 15%);
+          border-color: color.mix(#000, $importer-glowny, 15%);
+          box-shadow: none;
+          color: #fff;
+        }
+      }
+    }
+
+    // Kafle wyboru źródła danych: ikona w kolorze tekstu zamiast dużej,
+    // kolorowej — w tym samym duchu co przyciski.
+    @if $cfg-importer-przyciski == "obrys" {
+      .tile-card .tile-icon {
+        color: var(--bpp-tekst-przygaszony, #6c757d);
+        font-size: 2.25rem;
+      }
+
+      .tile-card:hover,
+      .tile-card:focus {
+        border-color: $importer-tekst;
+      }
+
+      .tile-card:focus-visible {
+        outline-color: $importer-akcent;
+      }
+    }
+  }
+}

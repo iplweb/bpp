@@ -804,11 +804,11 @@ class Uczelnia(
         "Linki do repozytorium przez hdl.handle.net",
         default=False,
         help_text="Gdy zaznaczone, link „Repozytorium DSpace” na stronie pracy "
-        "prowadzi przez globalny resolver https://hdl.handle.net/<handle>. "
+        "prowadzi przez globalny resolver https://hdl.handle.net/(handle). "
         "Zaznacz tylko wtedy, gdy prefiks handle repozytorium jest "
         "zarejestrowany i serwer handle repozytorium jest osiągalny z "
         "internetu. Gdy odznaczone, link prowadzi przez adres repozytorium "
-        "(<adres repozytorium>/handle/<handle>) — to działa zawsze.",
+        "(adres repozytorium/handle/(handle)) — to działa zawsze.",
     )
 
     ror_id = models.CharField(
