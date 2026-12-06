@@ -1,1 +1,0 @@
-Nowa strona dokumentacji „Pierwszy miesiąc z BPP” — lista kolejnych kroków dla biblioteki po wdrożeniu BPP (konta, importy z kadr, POL-on i PBN, duplikaty, zgłoszenia, oświadczenia, wysyłka do PBN, raporty) z odnośnikami do szczegółowych instrukcji.
