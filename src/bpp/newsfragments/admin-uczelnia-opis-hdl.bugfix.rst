@@ -1,1 +1,0 @@
-Moduł redagowania, formularz uczelni: opis pola „Linki do repozytorium przez hdl.handle.net” zawierał znaczniki w nawiasach ostrych, przez co przeglądarka ucinała tekst, a kolejna sekcja („Deklaracja dostępności”) wyświetlała się wcięta. Opis jest teraz zwykłym tekstem.

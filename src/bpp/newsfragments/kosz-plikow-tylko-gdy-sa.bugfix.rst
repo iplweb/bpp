@@ -1,1 +1,0 @@
-Moduł redagowania, formularz rekordu: sekcja „pliki repozytorium w koszu” pokazywała się przy każdym rekordzie, także gdy żaden jego plik nie był usunięty, co wyglądało, jakby coś trafiło do kosza. Teraz sekcja pojawia się tylko wtedy, gdy rekord ma pliki w koszu.
