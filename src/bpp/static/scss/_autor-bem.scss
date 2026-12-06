@@ -663,9 +663,12 @@
     justify-content: flex-start;
     padding-top: 10px;
 
+    // „0” wyśrodkowane na linii bazowej: nad wierszem lat (--wykres-wys-roku),
+    // cofnięte o pół wysokości własnej linii tekstu.
     span:last-child {
       margin-top: auto;
-      padding-bottom: 1.5rem;
+      line-height: 1;
+      padding-bottom: calc(var(--wykres-wys-roku, 1.4rem) - 0.35rem);
     }
   }
 
@@ -688,6 +691,20 @@
   &__wykres-lata--siatka {
     position: relative;
     flex: 1 1 auto;
+
+    // Linia bazowa (oś X, poziom 0) tuż nad wierszem lat — bez niej słupki
+    // „0” (min. 2 px) i niskie wyglądają, jakby wisiały w powietrzu.
+    // currentColor: kolor tekstu karty, więc działa w jasnym i ciemnym
+    // trybie oraz w motywach z konfiguratora bez osobnych reguł.
+    &::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: var(--wykres-wys-roku, 1.4rem);
+      border-top: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+      pointer-events: none;
+    }
   }
 
   // Górna linia siatki dla słupków: pozioma kreska na poziomie maks.
@@ -720,6 +737,9 @@
     font: inherit;
     color: inherit;
     cursor: pointer;
+    // Szerokość słupka decyduje, czy rok zmieści się w czterech cyfrach
+    // (patrz &__slupek-rok-krotki).
+    container-type: inline-size;
 
     &:hover,
     &:focus-visible {
@@ -745,11 +765,34 @@
     border-radius: 2px 2px 0 0;
   }
 
+  // Wiersz lat pod linią bazową: stała wysokość (--wykres-wys-roku), z której
+  // liczą się też linia bazowa i „0” na osi Y; odstęp od słupka to padding.
   &__slupek-rok {
     display: block;
+    box-sizing: border-box;
+    width: 100%;
+    height: var(--wykres-wys-roku, 1.4rem);
+    padding-top: 0.4rem;
     font-size: 0.7rem;
-    margin-top: 3px;
-    transform: rotate(-45deg);
+    line-height: 1;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  &__slupek-rok-krotki {
+    display: none;
+  }
+
+  // Za wąski słupek na „2024” (wiele lat w wąskiej karcie, telefon) —
+  // skrót „’24” zamiast obracania etykiety.
+  @container (max-width: 1.9rem) {
+    &__slupek-rok-pelny {
+      display: none;
+    }
+
+    &__slupek-rok-krotki {
+      display: inline;
+    }
   }
 
   &__slupek-liczba {
@@ -879,6 +922,7 @@
   &__wykresy-pozycja {
     min-width: 0;
   }
+
 
   // W połówce pary (wykresy dobrane do samotnej sekcji) — zawsze jeden pod
   // drugim; obok siebie słupki z podpisami lat nie mieszczą się i wyjeżdżają.
@@ -1014,6 +1058,14 @@
       box-shadow: none !important;
       transform: none !important;
     }
+  }
+
+  // Linia bazowa wariantu liniowego (poziom 0), jak ::after słupków.
+  &__wykres-baza {
+    stroke: currentColor;
+    stroke-opacity: 0.45;
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
   }
 
   &__wykres-linia {
@@ -1257,5 +1309,23 @@
   strong,
   b {
     font-weight: bold;
+  }
+}
+
+// Karta afiliacji bez pary (na cały pas): podsekcje w kolumnach, żeby krótka
+// treść (jednostka + jeden identyfikator) nie zostawiała pustej prawej
+// połowy. W połówce pary kolumna jest jedna (za wąsko na dwie).
+.autor-page__pas-cela:not(.autor-page__pas-cela--polowka) .autor-page__afiliacja {
+  columns: 18rem 3;
+  column-gap: 2.5rem;
+
+  .author-info-section {
+    break-inside: avoid;
+  }
+
+  // Separatory między podsekcjami przelewają się na szczyt kolejnej
+  // kolumny jako wiszące kreski; kolumny same oddzielają treść.
+  .shaded-hr-div-small {
+    display: none;
   }
 }
