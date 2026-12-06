@@ -1,63 +1,88 @@
 {% extends "zglos_publikacje/step_base.html" %}
-{% load crispy_forms_tags %}
+{% load static %}
 
 {% block wizard_content %}
-    {{ wizard.form.management_form }}
-    <div class="form-template" style="display:none;">
-        {{ wizard.form.empty_form|crispy }}
-    </div>
-    {% for form in wizard.form.forms %}
-        {{ form|crispy }}
-    {% endfor %}
+    {% with formset=wizard.form %}
+    {{ formset.management_form }}
+
+    {% if formset.z_pdf %}
+        <p class="lista-autorow__wstep">
+            Lista autorów pochodzi z wczytanego pliku PDF, w kolejności z pliku,
+            i nie można jej zmieniać. Autorom
+            <span class="autor-plakietka autor-plakietka--bpp"><span class="fi-check"></span> w bazie BPP</span>
+            wybierz dyscyplinę; autorów
+            <span class="autor-plakietka autor-plakietka--spoza"><span class="fi-torso"></span> spoza bazy</span>
+            redakcja doda przy przyjmowaniu zgłoszenia.
+        </p>
+    {% else %}
+        <p class="lista-autorow__wstep">
+            Podaj wszystkich autorów pracy w kolejności z publikacji. Autora
+            <span class="autor-plakietka autor-plakietka--bpp"><span class="fi-check"></span> w bazie BPP</span>
+            wyszukaj po nazwisku; osobę, której w bazie nie ma, wpisz jako autora
+            <span class="autor-plakietka autor-plakietka--spoza"><span class="fi-torso"></span> spoza bazy</span>
+            — redakcja doda ją przy przyjmowaniu zgłoszenia.
+        </p>
+    {% endif %}
+
+    {% if formset.non_form_errors %}
+        <div class="callout alert lista-autorow__wymog" id="bledy-autorow">
+            {% for blad in formset.non_form_errors %}<p>{{ blad }}</p>{% endfor %}
+        </div>
+    {% else %}
+        <p class="lista-autorow__wymog" id="wymog-autora-uczelni">
+            <span class="fi-info"></span>
+            Co najmniej jeden autor musi być autorem uczelni z bazy BPP.
+        </p>
+    {% endif %}
+
+    {% if formset.z_pdf and not formset.ma_autora_uczelni %}
+        <div class="callout warning" id="brak-autora-uczelni-z-pdf">
+            W pliku PDF nie rozpoznaliśmy żadnego autora uczelni z bazy BPP,
+            więc tej listy nie da się wysłać. Kliknij „Zacznij listę od nowa
+            ręcznie” i wpisz autorów samodzielnie.
+        </div>
+    {% endif %}
+
+    <ol class="lista-autorow{% if formset.z_pdf %} lista-autorow--z-pdf{% endif %}"
+        id="lista-autorow">
+        {% for form in formset.forms %}
+            {% include "zglos_publikacje/_wiersz_autora.html" %}
+        {% endfor %}
+    </ol>
+
+    {% if formset.z_pdf %}
+        <div class="lista-autorow__akcje">
+            <button type="submit" name="porzuc_liste_pdf" value="1"
+                    formnovalidate id="porzuc-liste-pdf"
+                    class="button{% if formset.ma_autora_uczelni %} secondary hollow{% endif %}">
+                <span class="fi-refresh"></span>
+                Zacznij listę od nowa ręcznie
+            </button>
+        </div>
+    {% else %}
+        <template id="szablon-wiersza-autora">
+            {% with form=formset.empty_form %}
+                {% include "zglos_publikacje/_wiersz_autora.html" %}
+            {% endwith %}
+        </template>
+        <div class="lista-autorow__akcje">
+            <button id="dodaj-autora-z-bazy" type="button" class="button">
+                <span class="fi-magnifying-glass"></span>
+                Dodaj autora z bazy
+            </button>
+            <button id="dodaj-autora-spoza-bazy" type="button" class="button secondary">
+                <span class="fi-torso"></span>
+                Dodaj autora spoza bazy
+            </button>
+        </div>
+    {% endif %}
 
     <input type="hidden" name="rok" id="id_rok" value="{{ rok }}"/>
+    {% endwith %}
 
-    <button id="add-form" type="button" class="button">
-        <span class="fi-plus"></span>
-        Dodaj kolejnego autora
-    </button>
-
-    <script type="text/javascript">
-        (function ($) {
-            $('#add-form').click(function () {
-                var index = $('#id_3-TOTAL_FORMS').val()
-                var newTable = $('div.form-template').clone()
-
-                newTable.find(':input').each(function () {
-                    for (attr of ['name', 'id',]) {
-                        if ($(this).attr(attr) === undefined)
-                            continue;
-
-                        $(this).attr(
-                            attr,
-                            $(this).attr(attr).replace('__prefix__', index)
-                        );
-                    }
-                });
-
-                newTable.find('div').each(function () {
-                        $(this).attr(
-                            "id",
-                            $(this).attr("id").replace('__prefix__', index)
-                        );
-                    }
-                );
-                newTable.find('label').each(function () {
-                        $(this).attr(
-                            "for",
-                            $(this).attr("for").replace('__prefix__', index)
-                        );
-                    }
-                );
-
-                newTable.attr("class", "")
-
-                newTable.find("#id_3-" + index + "-rok").val("{{ rok }}")
-
-                newTable.insertBefore($(this))
-                $('#id_3-TOTAL_FORMS').val(parseInt($('#id_3-TOTAL_FORMS').val()) + 1)
-                newTable.slideDown()
-            })
-        })($)
-    </script>
+    {% if not wizard.form.z_pdf %}
+        <script type="text/javascript"
+                src="{% static "zglos_publikacje/js/lista_autorow.js" %}"
+                data-prefix="{{ wizard.form.prefix }}"></script>
+    {% endif %}
 {% endblock %}

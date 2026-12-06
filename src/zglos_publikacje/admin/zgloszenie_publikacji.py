@@ -6,6 +6,7 @@ from functools import update_wrapper
 import reversion
 from django.contrib import admin, messages
 from django.contrib.admin import helpers
+from django.contrib.admin.options import IS_POPUP_VAR
 from django.contrib.admin.templatetags.admin_urls import add_preserved_filters
 from django.contrib.auth import get_permission_codename
 from django.core.exceptions import PermissionDenied
@@ -23,7 +24,7 @@ from bpp.admin.helpers.djangoql import BppDjangoQLSearchMixin
 from bpp.admin.helpers.fieldsets import MODEL_Z_OPLATA_ZA_PUBLIKACJE
 from bpp.admin.helpers.mixins import BppSoftDeleteAdminMixin
 from bpp.admin.helpers.wersje import HistoriaWersjiMixin
-from bpp.models import Uczelnia
+from bpp.models import Autor, Uczelnia
 from bpp.poczta import wyslij_szablon
 from bpp.util import zaloguj_polkniety_wyjatek
 from bpp.wersjonowanie import zapewnij_wersje_poczatkowa
@@ -42,7 +43,7 @@ from .filters import (
     StanObslugiFilter,
     WydzialJednostkiPierwszegoAutora,
 )
-from .forms import ZwrocEmailForm
+from .forms import DopasujAutoraForm, ZwrocEmailForm
 
 logger = logging.getLogger(__name__)
 
@@ -55,8 +56,42 @@ def _nazwa_pliku_do_pobrania(plik, oryginalna_nazwa_pliku=""):
 
 class Zgloszenie_Publikacji_AutorInline(admin.StackedInline):
     model = Zgloszenie_Publikacji_Autor
-    fields = ["autor", "jednostka", "dyscyplina_naukowa"]
+    fields = [
+        "kolejnosc",
+        "autor",
+        "autor_spoza_bpp",
+        "jednostka",
+        "dyscyplina_naukowa",
+    ]
+    readonly_fields = ["autor_spoza_bpp"]
     extra = 0
+
+    @admin.display(description="Autor spoza BPP")
+    def autor_spoza_bpp(self, obj):
+        """Osoba wpisana tekstem (nie ma jej w BPP) — redaktor dopasowuje ją
+        do autora w BPP („🔗 Dopasuj autorów spoza BPP”). Po dopasowaniu
+        zostaje ślad, jak osobę zgłoszono."""
+        if obj is None:
+            return "-"
+        if obj.spoza_bpp:
+            url = reverse(
+                "admin:zglos_publikacje_zgloszenie_publikacji_dopasuj_autorow",
+                args=[obj.rekord_id],
+            )
+            return format_html(
+                '<a href="{}?{}" class="autor-spoza-bpp-link">👤 <strong>{}</strong>'
+                " — spoza bazy</a> · kliknij, aby dodać go jako nowego autora "
+                "albo wskazać istniejącego",
+                url,
+                urlencode({"wiersz": obj.pk}),
+                obj.opis_autora_spoza_bpp(),
+            )
+        if obj.nazwisko:
+            return format_html(
+                "🔗 dopasowany przez redakcję; zgłoszono jako: {}",
+                obj.opis_autora_spoza_bpp(),
+            )
+        return "-"
 
 
 class Zgloszenie_Publikacji_ZalacznikInline(admin.TabularInline):
@@ -217,6 +252,11 @@ class Zgloszenie_PublikacjiAdmin(
                 name=f"{info[0]}_{info[1]}_zwroc",
             ),
             url(
+                r"^(.+)/dopasuj-autorow/$",
+                wrap(self.dopasuj_autorow_view),
+                name=f"{info[0]}_{info[1]}_dopasuj_autorow",
+            ),
+            url(
                 r"^(.+)/pobierz_plik/$",
                 wrap(self.pobierz_plik_view),
                 name=f"{info[0]}_{info[1]}_pobierz_plik",
@@ -263,6 +303,9 @@ class Zgloszenie_PublikacjiAdmin(
                 extra_context["importer_url"] = self.importer_url(
                     obj, changelist_filters=request.GET.get("_changelist_filters")
                 )
+            extra_context["autorow_spoza_bpp"] = (
+                obj.zgloszenie_publikacji_autor_set.filter(autor=None).count()
+            )
             if obj.czy_zaimportowane:
                 # Panel „📥 Zaimportowane …" nad formularzem (FD#443, §8).
                 url, nazwa = self._rekord_url_i_nazwa(obj)
@@ -437,6 +480,144 @@ class Zgloszenie_PublikacjiAdmin(
         context.update(extra_context or {})
 
         return render(request, self.zwroc_view_template, context)
+
+    dopasuj_autorow_template = (
+        "admin/zglos_publikacje/zgloszenie_publikacji/dopasuj_autorow.html"
+    )
+
+    def dopasuj_autorow_view(self, request, id):
+        """Redakcja dopasowuje autorów spoza BPP ze zgłoszenia do autorów
+        w BPP (wybór z podpowiedzi albo wyszukiwarka z zakładaniem autora).
+
+        Dopasowany wiersz staje się zwykłym autorem z BPP z jednostką;
+        imiona, nazwisko, ORCID i afiliacja zostają jako ślad, jak osobę
+        zgłoszono. Zmiana to wersja w historii zgłoszenia (FD#587).
+        Reguła kreatora „co najmniej jeden autor uczelni” tu nie obowiązuje.
+        """
+        from django.forms import formset_factory
+
+        from zglos_publikacje.pdf_autorzy import kandydaci_w_bpp
+
+        if not self.moze_zwracac(request):
+            raise PermissionDenied
+        obj = self.get_object(request, id)
+        if obj is None or obj.deleted_at is not None:
+            raise Http404("Zgłoszenie nie istnieje albo jest w koszu")
+
+        jeden_wiersz = request.GET.get("wiersz", "")
+        wiersze = self._wiersze_do_dopasowania(obj, jeden_wiersz)
+        pozycje = {
+            pk: nr
+            for nr, pk in enumerate(
+                obj.zgloszenie_publikacji_autor_set.values_list("pk", flat=True),
+                start=1,
+            )
+        }
+        uczelnia = Uczelnia.objects.get_for_request(request)
+        kandydaci = {zpa.pk: kandydaci_w_bpp(zpa) for zpa in wiersze}
+        po_pk = {zpa.pk: zpa for zpa in wiersze}
+
+        FormSet = formset_factory(DopasujAutoraForm, extra=0)
+
+        def _formset(data=None):
+            fs = FormSet(
+                data,
+                initial=[{"wiersz": zpa.pk} for zpa in wiersze],
+                form_kwargs={"uczelnia": uczelnia},
+                prefix="dopasuj",
+            )
+            for form, zpa in zip(fs.forms, wiersze, strict=False):
+                form.fields["kandydat"].choices = [("", "— nie wybieraj —")] + [
+                    (str(a.pk), f"{a} ({opis})") for a, opis in kandydaci[zpa.pk]
+                ]
+            return fs
+
+        if request.method == "POST":
+            formset = _formset(request.POST)
+            if formset.is_valid():
+                zmiany = []
+                for form in formset:
+                    autor = form.cleaned_data.get("wybrany_autor")
+                    zpa = po_pk.get(form.cleaned_data.get("wiersz"))
+                    if autor is None or zpa is None:
+                        continue
+                    zmiany.append((zpa, autor, form.cleaned_data["wybrana_jednostka"]))
+                if zmiany:
+                    self._zapisz_dopasowanie(request, obj, zmiany)
+                    messages.info(
+                        request,
+                        f"Dopasowano autorów spoza BPP: {len(zmiany)}. Sprawdź "
+                        "jednostkę przy dopasowanym autorze.",
+                    )
+                else:
+                    messages.warning(request, "Nie wybrano żadnego autora.")
+                return HttpResponseRedirect("../change/")
+        else:
+            formset = _formset()
+
+        context = {
+            **self.admin_site.each_context(request),
+            "title": f"Dopasuj autorów spoza BPP — {obj.tytul_oryginalny}",
+            "jeden_wiersz": bool(jeden_wiersz),
+            "moze_dodac_autora": self._moze_dodac_autora(request),
+            "opts": self.model._meta,
+            "original": obj,
+            "formset": formset,
+            "wiersze": [
+                (
+                    form,
+                    po_pk[form.initial["wiersz"]],
+                    pozycje[form.initial["wiersz"]],
+                    self._url_nowego_autora(po_pk[form.initial["wiersz"]]),
+                )
+                for form in formset.forms
+            ],
+        }
+        return render(request, self.dopasuj_autorow_template, context)
+
+    @staticmethod
+    def _wiersze_do_dopasowania(obj, jeden_wiersz=""):
+        """Autorzy spoza BPP zgłoszenia. ``jeden_wiersz`` (``?wiersz=<pk>``,
+        kliknięcie autora spoza BPP na stronie zgłoszenia) zawęża do niego."""
+        wiersze = obj.zgloszenie_publikacji_autor_set.filter(autor=None)
+        if jeden_wiersz:
+            if not jeden_wiersz.isdigit():
+                raise Http404("Nieprawidłowy wiersz")
+            wiersze = wiersze.filter(pk=jeden_wiersz)
+        return list(wiersze.order_by("kolejnosc", "pk"))
+
+    def _moze_dodac_autora(self, request):
+        autor_admin = self.admin_site._registry.get(Autor)
+        return autor_admin is not None and autor_admin.has_add_permission(request)
+
+    @staticmethod
+    def _url_nowego_autora(zpa):
+        """Formularz dodawania autora (okno popup) z imionami, nazwiskiem
+        i ORCID z wiersza zgłoszenia."""
+        dane = {IS_POPUP_VAR: 1, "imiona": zpa.imiona, "nazwisko": zpa.nazwisko}
+        if zpa.orcid:
+            dane["orcid"] = zpa.orcid
+        return reverse("admin:bpp_autor_add") + "?" + urlencode(dane)
+
+    @transaction.atomic
+    def _zapisz_dopasowanie(self, request, obj, zmiany):
+        zapewnij_wersje_poczatkowa(Zgloszenie_Publikacji.objects.get(pk=obj.pk))
+        opisy = []
+        with reversion.create_revision():
+            for zpa, autor, jednostka in zmiany:
+                opisy.append(f"{zpa.opis_autora_spoza_bpp()} → {autor} ({jednostka})")
+                zpa.autor = autor
+                zpa.jednostka = jednostka
+                zpa.dyscyplina_naukowa = None
+                zpa.afiliuje = jednostka.przyjmuje_afiliacje()
+                if uczelnia := Uczelnia.objects.get_for_request(request):
+                    zpa._uczelnia = uczelnia
+                zpa.save()
+            reversion.add_to_revision(Zgloszenie_Publikacji.objects.get(pk=obj.pk))
+            reversion.set_user(request.user)
+            komentarz = "Redakcja dopasowała autorów spoza BPP: " + "; ".join(opisy)
+            reversion.set_comment(komentarz)
+        self.log_change(request, obj, komentarz)
 
     def pobierz_plik_view(self, request, id):
         """Pobierz plik załącznika przez X-Accel-Redirect (legacy)."""

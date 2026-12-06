@@ -100,7 +100,34 @@ Odpowiedź na wiadomość („Odpowiedz”) trafia prosto do zgłaszającego.
     Zgłoszenie z **dostępem ograniczonym** nie ma linku — zamiast tego
     autor dołącza plik (PDF). Pobierzesz go z pola **Pliki**. Na dole
     strony są autorzy z jednostkami i dyscyplinami wskazanymi przez
-    zgłaszającego.
+    zgłaszającego, w kolejności ze zgłoszenia. Osoby, których nie ma
+    w BPP, zgłaszający wpisuje tekstem — przy takim autorze pole **Autor**
+    jest puste, a **Autor spoza BPP** pokazuje 👤 imiona i nazwisko (oraz
+    ORCID i afiliację, jeśli je podano).
+
+    !!! tip "Autor spoza BPP: dodaj nowego albo wskaż istniejącego"
+        Kliknij nazwisko autora spoza BPP (👤 … — spoza bazy) — otworzy się
+        strona dopasowania tej jednej osoby (wymaga uprawnienia do zmiany
+        zgłoszeń). Masz dwie drogi:
+
+        - **„➕ Dodaj jako nowego autora”** — formularz autora otwiera się
+          w nowym oknie, z imionami, nazwiskiem i ORCID ze zgłoszenia.
+          Po zapisie okno się zamyka, a wiersz zgłoszenia od razu wskazuje
+          nowego autora.
+        - **wskaż istniejącego autora** — wybierz jednego z **kandydatów
+          w BPP** (podpowiedź według tych samych reguł co importer: ORCID,
+          imiona i nazwisko; nic nie jest wiązane samo) albo wyszukaj autora
+          w polu **„albo wskaż istniejącego autora”** i kliknij
+          **„💾 Zapisz dopasowanie”**.
+
+        **Jednostka** — pusta oznacza aktualną jednostkę autora, a gdy jej
+        nie ma, obcą jednostkę uczelni; po dopasowaniu sprawdź ją (i popraw)
+        w wierszu autora na stronie zgłoszenia. Dopasowany wiersz staje się
+        zwykłym autorem z BPP; dane wpisane przez zgłaszającego zostają jako
+        ślad (*„🔗 dopasowany przez redakcję; zgłoszono jako …”*), a zmiana
+        trafia do historii zgłoszenia. Wszystkich autorów spoza BPP naraz
+        dopasujesz przyciskiem **„🔗 Dopasuj autorów spoza BPP (N)”** nad
+        formularzem.
 
     ![Zgłoszenie książki: dostęp ograniczony, plik PDF, autorzy](../images/redaktor/obsluga-zgloszen/05-zgloszenie-plik.png)
 
@@ -155,7 +182,13 @@ Odpowiedź na wiadomość („Odpowiedz”) trafia prosto do zgłaszającego.
    adresem WWW (z datą dostępu = dziś), opłatami, wydawcą i wydawnictwem
    nadrzędnym (jeśli autor wybrał je z listy) oraz autorami z jednostkami
    i dyscyplinami. W polu **Adnotacje** zostaje e-mail zgłaszającego
-   i numer zgłoszenia. Uzupełnij resztę opisu i zapisz rekord.
+   i numer zgłoszenia. Uzupełnij resztę opisu i zapisz rekord. Trafiają tu
+   tylko autorzy z BPP — **najpierw dopasuj autorów spoza BPP** (przycisk
+   „🔗 Dopasuj autorów spoza BPP”, krok 4). Niedopasowanych formularz nie
+   wpisuje — komunikat nad formularzem wymienia ich z numerem pozycji na
+   liście.
+   Importer publikacji bierze autorów ze źródła (DOI, strona WWW) i tam
+   dopasowuje albo zakłada brakujących.
 
     !!! note "Dyscypliny i jednostki ze zgłoszenia to propozycje"
         Zgłoszenie nie zmienia danych autorów — dyscyplina wybrana przez

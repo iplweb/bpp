@@ -1,5 +1,5 @@
 {
-  "git_sha": "cac03c2aeeeb6f786838c4592a153ddea6099073",
+  "git_sha": "ddc2e56df42caa19674bb429fa97929836228c85",
   "last_migration": {
     "admin": "0003_logentry_add_action_flag_choices",
     "admin_dashboard": "0002_fd527_menu_typy_mnisw",
@@ -77,7 +77,7 @@
     "snapshot_odpiec": "0003_snapshot_okres_ewaluacji",
     "taggit": "0007_alter_taggeditem_options",
     "test_bpp": "0003_testreport",
-    "zglos_publikacje": "0032_fd527_etykiety_mnisw"
+    "zglos_publikacje": "0033_autor_spoza_bpp"
   },
   "meta_version": 1,
   "postgres_version": "PostgreSQL 16.13 (Debian 16.13-1.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit"

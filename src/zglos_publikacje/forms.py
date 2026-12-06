@@ -1,3 +1,5 @@
+import re
+
 from crispy_forms.helper import FormHelper
 from crispy_forms_foundation.layout import Fieldset, Layout
 from dal import autocomplete, forward
@@ -539,17 +541,85 @@ class Zgloszenie_Publikacji_Plik(forms.ModelForm):
 _NIE_PODANO = object()
 
 
+RODZAJ_BPP = "bpp"
+RODZAJ_SPOZA = "spoza"
+
+#: Pola wiersza autora spoza BPP (opis osoby tekstem).
+POLA_AUTORA_SPOZA_BPP = ("imiona", "nazwisko", "orcid", "afiliacja")
+
+_ORCID_RE = re.compile(r"(\d{4}-\d{4}-\d{4}-\d{3}[\dXx])")
+
+
+def normalizuj_orcid(wartosc) -> str:
+    """ORCID w postaci ``0000-0000-0000-000X`` — także z adresu
+    ``https://orcid.org/…``. Gdy nie da się go rozpoznać, wartość bez
+    zmian (walidator pola zgłosi błąd)."""
+    wartosc = (wartosc or "").strip()
+    znaleziony = _ORCID_RE.search(wartosc)
+    if znaleziony:
+        return znaleziony.group(1).upper()
+    return wartosc
+
+
 class Zgloszenie_Publikacji_AutorForm(forms.ModelForm):
+    """Wiersz kroku „Autorzy”: autor z BPP albo autor spoza BPP.
+
+    Autor z BPP — wybrany w polu „Autor”, z jednostką (i dyscypliną dla
+    autora uczelni, FD#640). Autor spoza BPP — pole „Autor” puste, osoba
+    opisana tekstem (imiona, nazwisko, ORCID, afiliacja); jednostki ani
+    dyscypliny się dla niego nie podaje. Rodzaj wiersza wybiera zgłaszający
+    (ukryte pole ``rodzaj``); pola drugiego rodzaju są pomijane.
+    """
+
     class Media:
         js = ["/static/bpp/js/autorform_dependant.js"]
 
     class Meta:
         model = Zgloszenie_Publikacji_Autor
-        fields = ["autor", "jednostka", "dyscyplina_naukowa", "rok"]
+        fields = [
+            "autor",
+            "jednostka",
+            "dyscyplina_naukowa",
+            "imiona",
+            "nazwisko",
+            "orcid",
+            "afiliacja",
+            "rok",
+        ]
 
     autor = forms.ModelChoiceField(
         queryset=Autor.objects.all(),
         widget=autocomplete.ModelSelect2(url="bpp:public-autor-autocomplete"),
+        required=False,
+        help_text=(
+            "Wyszukaj autora w bazie. Jeśli go nie ma, wybierz „Zmień na "
+            "autora spoza bazy” i podaj imiona i nazwisko."
+        ),
+    )
+
+    #: Rodzaj wiersza, wybrany jawnie w interfejsie (plakietka wiersza):
+    #: ``bpp`` — autor z bazy, ``spoza`` — autor spoza bazy (opis tekstem).
+    #: Pola drugiego rodzaju są wtedy pomijane. Bez wartości (np. stary
+    #: formularz) rodzaj wynika z danych: wybrany autor → ``bpp``.
+    rodzaj = forms.ChoiceField(
+        choices=[(RODZAJ_BPP, "autor z bazy"), (RODZAJ_SPOZA, "autor spoza bazy")],
+        required=False,
+        widget=HiddenInput,
+    )
+
+    imiona = forms.CharField(label="Imiona", max_length=512, required=False)
+    nazwisko = forms.CharField(label="Nazwisko", max_length=256, required=False)
+    orcid = forms.CharField(
+        label="ORCID",
+        max_length=64,
+        required=False,
+        help_text="Opcjonalnie, np. 0000-0002-1825-0097.",
+    )
+    afiliacja = forms.CharField(
+        label="Afiliacja",
+        max_length=1024,
+        required=False,
+        help_text="Opcjonalnie: uczelnia lub instytucja autora.",
     )
 
     jednostka = forms.ModelChoiceField(
@@ -563,6 +633,9 @@ class Zgloszenie_Publikacji_AutorForm(forms.ModelForm):
                 )
             )
         ),
+        # Wymagana dla autora z BPP — sprawdza ``clean`` (autor spoza BPP
+        # jednostki nie ma).
+        required=False,
         widget=autocomplete.ModelSelect2(
             url="bpp:zgloszenie-jednostka-autocomplete",
             # FD#640: autorowi spoza uczelni lista podpowiada tylko jednostkę
@@ -604,7 +677,8 @@ class Zgloszenie_Publikacji_AutorForm(forms.ModelForm):
 
     rok = forms.IntegerField(widget=HiddenInput)
 
-    def __init__(self, *args, uczelnia=_NIE_PODANO, **kw):
+    def __init__(self, *args, uczelnia=_NIE_PODANO, zablokowany=False, **kw):
+        self.zablokowany = zablokowany
         self.helper = FormHelper()
         self.helper.form_tag = False
         self.helper.form_class = "custom"
@@ -615,6 +689,7 @@ class Zgloszenie_Publikacji_AutorForm(forms.ModelForm):
                 "autor",
                 "jednostka",
                 "dyscyplina_naukowa",
+                *POLA_AUTORA_SPOZA_BPP,
                 "rok",
             )
         )
@@ -643,14 +718,69 @@ class Zgloszenie_Publikacji_AutorForm(forms.ModelForm):
         if uczelnia is not _NIE_PODANO:
             self.instance._uczelnia = uczelnia
 
+        if not self.initial.get("rodzaj"):
+            # Kopia: formset podaje wielu wierszom ten sam słownik ``initial``.
+            self.initial = dict(self.initial)
+            self.initial["rodzaj"] = (
+                RODZAJ_SPOZA
+                if not self.initial.get("autor") and self.initial.get("nazwisko")
+                else RODZAJ_BPP
+            )
+        if zablokowany:
+            self._zablokuj()
+
+    def _zablokuj(self):
+        """Wiersz listy autorów z pliku PDF: lista jest narzucona przez plik.
+
+        Pola ``disabled`` — Django bierze ich wartości z ``initial`` (z listy
+        zapamiętanej w sesji), a nie z żądania, więc serwer wymusza blokadę
+        niezależnie od interfejsu. Autorowi z bazy można zmienić wyłącznie
+        dyscyplinę (i wybrać jednostkę, gdy z pliku nie dało się jej ustalić);
+        autor spoza bazy jest w całości tylko do odczytu.
+        """
+        z_bazy = bool(self.initial.get("autor"))
+        zablokowane = ["rodzaj", "autor", *POLA_AUTORA_SPOZA_BPP]
+        if not z_bazy or self.initial.get("jednostka"):
+            zablokowane.append("jednostka")
+        if not z_bazy:
+            zablokowane.append("dyscyplina_naukowa")
+        for pole in zablokowane:
+            self.fields[pole].disabled = True
+        self.autor_z_pliku = (
+            Autor.objects.filter(pk=self.initial["autor"]).first() if z_bazy else None
+        )
+        self.jednostka_z_pliku = (
+            Jednostka.objects.filter(pk=self.initial["jednostka"]).first()
+            if z_bazy and self.initial.get("jednostka")
+            else None
+        )
+
+    @property
+    def tryb(self):
+        """Rodzaj wiersza do wyświetlenia (``bpp`` albo ``spoza``)."""
+        wartosc = self["rodzaj"].value()
+        return RODZAJ_SPOZA if wartosc == RODZAJ_SPOZA else RODZAJ_BPP
+
     def has_changed(self):
-        # Wiersz z wybranym autorem to zawsze wiersz do zapisu — także gdy
-        # autor pochodzi z wartości początkowych (autorzy rozpoznani w pliku
-        # PDF) i zgłaszający niczego w nim nie zmienił. Bez tego formset
-        # uznałby taki wiersz za pusty i po cichu go pominął.
-        if self.is_bound and self.data.get(self.add_prefix("autor")):
+        if self.zablokowany:
+            # Wiersz listy z pliku PDF zawsze jest zapisywany.
             return True
-        return super().has_changed()
+        # Wiersz z wybranym autorem (albo z nazwiskiem autora spoza BPP) to
+        # zawsze wiersz do zapisu — także gdy pochodzi z wartości
+        # początkowych (autorzy z pliku PDF) i zgłaszający niczego w nim nie
+        # zmienił. Bez tego formset uznałby taki wiersz za pusty i po cichu
+        # go pominął.
+        if self.is_bound and (
+            self.data.get(self.add_prefix("autor"))
+            or (self.data.get(self.add_prefix("nazwisko")) or "").strip()
+        ):
+            return True
+        # Sam wybór rodzaju (np. pusty wiersz przełączony na „spoza bazy”)
+        # nie czyni wiersza wypełnionym — pusty wiersz jest pomijany.
+        return any(pole != "rodzaj" for pole in self.changed_data)
+
+    def clean_orcid(self):
+        return normalizuj_orcid(self.cleaned_data.get("orcid"))
 
     def clean_jednostka(self):
         # #438: zgłoszony autor dostaje ``afiliuje=True`` (formularz nie ma
@@ -661,9 +791,13 @@ class Zgloszenie_Publikacji_AutorForm(forms.ModelForm):
         if jednostka is None:
             return jednostka
 
+        autor = self.cleaned_data.get("autor")
+        if autor is None:
+            # Autor spoza BPP nie ma jednostki (``clean``) — wybór pomijamy.
+            return None
+
         # FD#640: autor spoza uczelni może mieć wyłącznie obcą jednostkę
         # uczelni, bez afiliacji (obca jednostka nigdy nie afiliuje).
-        autor = self.cleaned_data.get("autor")
         uczelnia = getattr(self.instance, "_uczelnia", jednostka.uczelnia)
         if autor is not None and not autor.jest_autorem_uczelni(uczelnia):
             blad = Zgloszenie_Publikacji_Autor.blad_jednostki_autora_spoza_uczelni(
@@ -683,15 +817,65 @@ class Zgloszenie_Publikacji_AutorForm(forms.ModelForm):
             )
         return jednostka
 
+    def _post_clean(self):
+        # Wiersz „z bazy” bez wybranego autora ma już czytelny błąd przy
+        # polu „Autor”; walidacja modelu dodałaby drugi (o nazwisku autora
+        # spoza bazy), mylący w tym trybie.
+        if getattr(self, "cleaned_data", {}).get(
+            "rodzaj"
+        ) == RODZAJ_BPP and self.has_error("autor"):
+            return
+        super()._post_clean()
+
+    def _clean_autor_spoza_bpp(self, cleaned_data):
+        """Wiersz bez autora z BPP: osoba opisana tekstem."""
+        cleaned_data["jednostka"] = None
+        cleaned_data["dyscyplina_naukowa"] = None
+        self.instance.afiliuje = False
+        # Brak nazwiska zgłasza ``Zgloszenie_Publikacji_Autor.clean``.
+        for pole in ("imiona", "nazwisko", "afiliacja"):
+            if pole in cleaned_data:
+                cleaned_data[pole] = (cleaned_data[pole] or "").strip()
+
     def clean(self):
         cleaned_data = super().clean()
+        rodzaj = cleaned_data.get("rodzaj") or (
+            RODZAJ_BPP if cleaned_data.get("autor") is not None else RODZAJ_SPOZA
+        )
+        cleaned_data["rodzaj"] = rodzaj
+        if rodzaj == RODZAJ_SPOZA:
+            # Wiersz „spoza bazy”: pola autora z bazy są pomijane.
+            cleaned_data["autor"] = None
+            self.errors.pop("autor", None)
+            self.errors.pop("jednostka", None)
+            self.errors.pop("dyscyplina_naukowa", None)
+            self._clean_autor_spoza_bpp(cleaned_data)
+            return cleaned_data
+
+        # Wiersz „z bazy”: opis tekstowy jest pomijany.
+        for pole in POLA_AUTORA_SPOZA_BPP:
+            cleaned_data[pole] = ""
+        self.errors.pop("orcid", None)
+        autor = cleaned_data.get("autor")
+        if autor is None:
+            if not self.has_error("autor"):
+                self.add_error("autor", "Wybierz autora z bazy.")
+            return cleaned_data
+        if cleaned_data.get("jednostka") is None and not self.has_error("jednostka"):
+            self.add_error(
+                "jednostka",
+                forms.ValidationError(
+                    self.fields["jednostka"].error_messages["required"],
+                    code="required",
+                ),
+            )
+
         # FD#640: autor spoza uczelni bez wybranej jednostki — zamiast
         # ogólnego „To pole jest wymagane” pokaż, jaką jednostkę można mu
         # wybrać (albo że uczelnia nie ma obcej jednostki). Gdy uczelnia jej
         # nie ma, wyszukiwarka jednostek nie podpowiada temu autorowi nic,
         # więc ogólny komunikat byłby jedynym, jaki zobaczy zgłaszający.
-        autor = cleaned_data.get("autor")
-        if autor is not None and self.has_error("jednostka", code="required"):
+        if self.has_error("jednostka", code="required"):
             if hasattr(self.instance, "_uczelnia"):
                 uczelnia = self.instance._uczelnia
             else:
@@ -713,6 +897,15 @@ _AutorFormSetBazowy = inlineformset_factory(
 )
 
 
+KOMUNIKAT_BRAK_AUTORA_UCZELNI = (
+    "Zgłoszenie musi mieć co najmniej jednego autora z uczelni, wybranego "
+    "z bazy w polu „Autor” (z jednostką). Autorów spoza BPP możesz dopisać "
+    "obok, ale nie zastąpią oni autora z uczelni. Jeśli nie możesz znaleźć "
+    "siebie ani współautora z uczelni w wyszukiwarce, skontaktuj się "
+    "z biblioteką lub redakcją."
+)
+
+
 class Zgloszenie_Publikacji_AutorFormSet(_AutorFormSetBazowy):
     """Formset autorów; ``wierszy`` — ile pustych wierszy pokazać na start.
 
@@ -720,10 +913,56 @@ class Zgloszenie_Publikacji_AutorFormSet(_AutorFormSetBazowy):
     (``pdf_autorzy``), żeby każdy dostał własny, wypełniony wiersz.
     """
 
-    def __init__(self, *args, wierszy=None, **kwargs):
-        if wierszy:
+    def __init__(self, *args, wierszy=None, z_pdf=False, **kwargs):
+        #: Lista autorów narzucona przez plik PDF (tryb tylko do odczytu).
+        self.z_pdf = bool(z_pdf and wierszy)
+        if self.z_pdf:
+            # Dokładnie tyle wierszy, ile osób z pliku: bez dodawania
+            # i usuwania (sprawdza to też walidacja formsetu).
+            self.extra = 0
+            self.min_num = self.max_num = self.absolute_max = wierszy
+            self.validate_min = self.validate_max = True
+            self.can_delete = False
+            kwargs["form_kwargs"] = {
+                **(kwargs.get("form_kwargs") or {}),
+                "zablokowany": True,
+            }
+        elif wierszy:
             self.extra = wierszy
         super().__init__(*args, **kwargs)
+
+    @property
+    def ma_autora_uczelni(self):
+        """Czy lista z pliku PDF ma autora uczelni z bazy (bez niego listy
+        nie da się wysłać — zostaje „Zacznij listę od nowa ręcznie”)."""
+        for form in self.forms:
+            autor = getattr(form, "autor_z_pliku", None)
+            if autor is not None and autor.jest_autorem_uczelni(
+                form.instance.uczelnia_zgloszenia()
+            ):
+                return True
+        return False
+
+    def clean(self):
+        """Zgłoszenie musi mieć co najmniej jednego autora uczelni wybranego
+        z bazy (ta sama reguła „autora uczelni”, co FD#640). Same osoby
+        spoza BPP (albo spoza uczelni) nie wskazują, czyja to praca.
+
+        Formset służy wyłącznie kreatorowi zgłaszającego (nowe zgłoszenie
+        i poprawka zwróconego); moduł redagowania tej reguły nie stosuje.
+        """
+        super().clean()
+        if any(self.errors):
+            return
+        for form in self.forms:
+            if self.can_delete and self._should_delete_form(form):
+                continue
+            autor = (getattr(form, "cleaned_data", None) or {}).get("autor")
+            if autor is not None and autor.jest_autorem_uczelni(
+                form.instance.uczelnia_zgloszenia()
+            ):
+                return
+        raise ValidationError(KOMUNIKAT_BRAK_AUTORA_UCZELNI, code="brak_autora_uczelni")
 
 
 class Zgloszenie_Publikacji_KosztPublikacjiForm(forms.ModelForm):

@@ -310,8 +310,10 @@ def _prefill_dyscypliny_z_zgloszen(session):
         return
 
     zpa_by_autor = {}
+    # Autorzy spoza BPP (bez ``autor``) nie mają czego podpowiadać — ich
+    # dopasowuje/zakłada importer z listy autorów źródła.
     for zpa in Zgloszenie_Publikacji_Autor.objects.filter(
-        rekord=zgloszenie,
+        rekord=zgloszenie, autor__isnull=False
     ).select_related("dyscyplina_naukowa", "jednostka", "autor"):
         if session.uczelnia_id is not None:
             zpa._uczelnia = session.uczelnia
