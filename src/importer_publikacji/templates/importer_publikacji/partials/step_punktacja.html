@@ -32,10 +32,20 @@
         </div>
     {% endif %}
 
+    {% if punktacja_hst %}
+        <div class="callout secondary">
+            Wszystkie dyscypliny autorów należą do dziedzin HST — sugerowana
+            punktacja uwzględnia zwiększenie HST (np. redakcja u wydawcy
+            z poziomu I: 40 pkt zamiast 20 pkt).
+        </div>
+    {% endif %}
+
     {% if ostrzezenie_hst %}
         <div class="callout warning">
-            Autorzy z dyscyplin HST — właściwy próg może być wyższy
-            (np. 300 dla monografii). Zweryfikuj wartość.
+            Autorzy z dyscyplin HST oraz nie-HST — dla rekordu wpisz punktację
+            bazową (bez zwiększenia HST). Zwiększenie dla autorów z dyscyplin
+            HST zostanie policzone automatycznie przy liczeniu punktów dla
+            dyscyplin.
         </div>
     {% endif %}
 

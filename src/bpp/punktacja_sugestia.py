@@ -1,7 +1,9 @@
 """Sugerowanie punktacji ministerialnej (punkty_kbn).
 
 Jedno źródło prawdy o progach zwartych — współdzielone przez importer
-publikacji (nowy krok „Punktacja") i komendę ``ustaw_zwrotnie_punkty_zwartych``.
+publikacji (krok „Punktacja"), komendę ``ustaw_zwrotnie_punkty_zwartych``
+i kalkulator slotów (``bpp.models.sloty.core``), który sprawdza punkty
+rekordu przy zapisie. Dzięki temu sugestia i walidacja się zgadzają.
 """
 
 import enum
@@ -39,20 +41,80 @@ PROGI_ZWARTE = [
     {"KS": Decimal(200), "RED": Decimal(100), "ROZ": Decimal(50)},
 ]
 
+# Wariant progów dla publikacji, w których WSZYSTKIE dyscypliny autorów
+# należą do dziedzin HST (humanistyczne, społeczne, teologiczne, o rodzinie).
+# Zwiększenie wg rozporządzenia (§ 8 ust. 5 — wartości bazowe z PROGI_ZWARTE):
+# monografia 200/80 pkt → +50% (300/120), redakcja 100 pkt → +50% (150),
+# redakcja 20 pkt → +100% (40), redakcja 5 pkt → +100% (10),
+# rozdział 50 pkt → +50% (75). Pozostałe wartości bez zmian.
+PROGI_ZWARTE_HST = [
+    {"KS": Decimal(20), "RED": Decimal(10), "ROZ": Decimal(5)},
+    {"KS": Decimal(120), "RED": Decimal(40), "ROZ": Decimal(20)},
+    {"KS": Decimal(300), "RED": Decimal(150), "ROZ": Decimal(75)},
+]
+
 _OPIS_POZIOMU = {0: "spoza wykazu", 1: "I", 2: "II"}
 
 
-def zaproponuj_punkty_zwarte(*, poziom, ksiazka, rozdzial, autorstwo, redakcja):
+def tryb_hst(flagi_hst):
+    """Rozstrzygnij tryb HST publikacji z flag ``dyscyplina_hst`` jej dyscyplin.
+
+    Zwraca ``True`` — wszystkie dyscypliny HST (punktacja zwiększona),
+    ``False`` — żadna nie jest HST, ``None`` — mieszane HST i nie-HST
+    (dla rekordu wpisuje się punktację bazową, zwiększenie dla autorów HST
+    liczy kalkulator slotów) albo brak dyscyplin.
+    """
+    rodzaje = set(bool(x) for x in flagi_hst)
+    if len(rodzaje) == 1:
+        return rodzaje.pop()
+    return None
+
+
+def tryb_hst_dyscyplin(dyscypliny_ids):
+    """:func:`tryb_hst` dla zbioru id dyscyplin (``dyscyplina_hst`` to
+    właściwość modelu liczona z kodu dziedziny, nie kolumna w bazie)."""
+    from bpp.models import Dyscyplina_Naukowa
+
+    return tryb_hst(
+        d.dyscyplina_hst
+        for d in Dyscyplina_Naukowa.objects.filter(pk__in=set(dyscypliny_ids))
+    )
+
+
+def progi_zwarte(poziom, *, hst=False):
+    """Progi (KS/RED/ROZ) dla poziomu wydawcy; ``hst=True`` → wariant HST."""
+    if poziom in (-1, None):
+        poziom = 0
+    return (PROGI_ZWARTE_HST if hst else PROGI_ZWARTE)[poziom]
+
+
+def zaproponuj_punkty_zwarte(
+    *, poziom, ksiazka, rozdzial, autorstwo, redakcja, hst=False
+):
     """Zaproponuj punkty_kbn dla wydawnictwa zwartego na bazie prymitywów.
 
     ``poziom`` = wynik ``Wydawca.get_tier(rok)`` (-1/None → 0 „spoza wykazu").
     ``ksiazka``/``rozdzial`` z ``charakter_sloty``; ``autorstwo``/``redakcja`` z
-    ról autorów. Nie dotyka bazy, nie rzuca — braki zwraca w ``rodzaj_braku``.
+    ról autorów. ``hst`` — wynik :func:`tryb_hst`: tylko ``True`` (wszystkie
+    dyscypliny HST) daje punktację zwiększoną; mieszane HST/nie-HST dostają
+    punktację bazową. Nie dotyka bazy, nie rzuca — braki zwraca w
+    ``rodzaj_braku``.
     """
     if poziom in (-1, None):
         poziom = 0
-    progi = PROGI_ZWARTE[poziom]
+    hst = hst is True
+    progi = progi_zwarte(poziom, hst=hst)
+    bazowe = progi_zwarte(poziom)
     opis = _OPIS_POZIOMU[poziom]
+
+    def _sugestia(klucz, nazwa):
+        podstawa = f"Wydawca poziom {opis} — {nazwa}"
+        if hst and progi[klucz] != bazowe[klucz]:
+            podstawa += (
+                f"; dyscypliny HST — zwiększenie z {bazowe[klucz]} pkt"
+                f" do {progi[klucz]} pkt"
+            )
+        return SugestiaPunktacji(progi[klucz], podstawa)
 
     if not autorstwo and not redakcja:
         return SugestiaPunktacji(
@@ -67,11 +129,11 @@ def zaproponuj_punkty_zwarte(*, poziom, ksiazka, rozdzial, autorstwo, redakcja):
             powod_braku="Rekord jest jednocześnie książką i rozdziałem",
         )
     if ksiazka and autorstwo:
-        return SugestiaPunktacji(progi["KS"], f"Wydawca poziom {opis} — monografia")
+        return _sugestia("KS", "monografia")
     if ksiazka and redakcja:
-        return SugestiaPunktacji(progi["RED"], f"Wydawca poziom {opis} — redakcja")
+        return _sugestia("RED", "redakcja")
     if rozdzial and autorstwo:
-        return SugestiaPunktacji(progi["ROZ"], f"Wydawca poziom {opis} — rozdział")
+        return _sugestia("ROZ", "rozdział")
     return SugestiaPunktacji(
         punkty=None,
         rodzaj_braku=RodzajBraku.NIEOBSLUZONA_KOMBINACJA,

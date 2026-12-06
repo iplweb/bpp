@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('bpp', '0547_fd658_odpowiedniki_dspace'),
+        ('bpp', '0549_fd658_odpowiedniki_dspace'),
         ('contenttypes', '0002_remove_content_type_name'),
         ('dspace_api', '0004_senttodspace_dspace_handle'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),

@@ -89,6 +89,14 @@
         <div class="large-12 cell">
             <div class="shaded-hr-div"></div>
         </div>
+        {# FD#698: komunikat uczelni (Uczelnia → „Komunikat na stronie głównej”). #}
+        {% if uczelnia.komunikat_strony_glownej %}
+            <div class="large-12 cell">
+                <div class="callout warning uczelnia__komunikat" role="status">
+                    {{ uczelnia.komunikat_strony_glownej|safe_opis }}
+                </div>
+            </div>
+        {% endif %}
         <div class="large-12 cell uczelnia-main-content">
             {% if show_zglos_button %}
                 <a href="/zglos_publikacje/nowe_zgloszenie/" class=" main-page-button-primary">

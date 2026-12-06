@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('bpp', '0546_crossref_mapper_typ_kbn'),
+        ('bpp', '0548_fd667_telefony'),
     ]
 
     operations = [

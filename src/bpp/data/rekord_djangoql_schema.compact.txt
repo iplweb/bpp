@@ -514,6 +514,7 @@ bpp.jednostka:
   skupia_pracownikow           bool  "Skupia pracowników" — Ta jednostka skupia osoby będące faktycznymi pracownikami uczelni. Odznacz dla jednostek
          typu 'Studenci', 'Doktoranci', 'Pracownicy emerytowani' itp. Odznacz dla 'obcych' jednostek.
   slug                         str
+  telefon                      str
   tree_id                      int
   uczelnia                     -> bpp.uczelnia
   wchodzi_do_rankingu_autorow  bool  "Wlicza prace jednostki do rankingu autorów" — Jeżeli odznaczone, prace z tej jednostki NIE sumują się w rankingu autorów.

@@ -73,7 +73,13 @@ class Autor_JednostkaForm(forms.ModelForm):
     model = Autor_Jednostka
 
     class Meta:
-        fields = ["autor", "rozpoczal_prace", "zakonczyl_prace", "funkcja"]
+        fields = [
+            "autor",
+            "rozpoczal_prace",
+            "zakonczyl_prace",
+            "funkcja",
+            "telefon",
+        ]
 
 
 class Autor_JednostkaFormSet(OkresyPracyFormSetMixin, LimitingFormset):
@@ -293,6 +299,7 @@ class JednostkaAdmin(
                     "zarzadzaj_automatycznie",
                     "email",
                     "www",
+                    "telefon",
                     "ror_id",
                 ),
             },
