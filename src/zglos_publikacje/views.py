@@ -263,6 +263,10 @@ MODEL_FORMA_DOSTEPU_TO_FORM = {
 # i GET-restart robią storage.reset() → 1 PoW = 1 przebieg wizardu (sekcja B).
 ZGLOS_CAPTCHA_OK_KEY = "captcha_ok"
 
+# Przycisk kroku „Autorzy”: porzuć listę autorów z pliku PDF i wypełnij
+# listę ręcznie.
+PORZUC_LISTE_PDF = "porzuc_liste_pdf"
+
 # Identyfikator jednego przebiegu kreatora (extra_data, nadawany w kroku 0).
 # Po nim drugie, równoległe wysłanie ostatniego kroku rozpoznaje, że zgłoszenie
 # już zapisano (``render_done``).
@@ -386,9 +390,13 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
                 "uczelnia": Uczelnia.objects.get_for_request(self.request)
             }
             # Autorzy z pliku PDF (z BPP i spoza BPP) — każdy we własnym
-            # wierszu (wartości początkowe z ``get_form_initial``).
+            # wierszu (wartości początkowe z ``get_form_initial``). Lista
+            # z pliku jest narzucona: tylko do odczytu poza dyscypliną
+            # autorów z bazy (``z_pdf``).
             rok = self.request.session.get(const.SESSION_KEY)
-            kwargs["wierszy"] = len(self._autorzy_z_pdf(rok))
+            wiersze = self._autorzy_z_pdf(rok)
+            kwargs["wierszy"] = len(wiersze)
+            kwargs["z_pdf"] = bool(wiersze)
         if step == "4":
             # Krok opłat to też ModelForm na Zgloszenie_Publikacji → odpala
             # model.clean (walidacja opłat). Bez uczelni z requestu spada do
@@ -450,7 +458,10 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
 
         if step == "3":
             rok = self.request.session.get(const.SESSION_KEY)
-            return self._autorzy_z_pdf(rok) + [{"rok": rok}] * 512
+            wiersze = self._autorzy_z_pdf(rok)
+            if wiersze:
+                return wiersze
+            return [{"rok": rok}] * 512
 
         return super().get_form_initial(step)
 
@@ -622,7 +633,20 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
         # ``None`` = brak/uszkodzony management form → 400 z formtools.
         if krok is not None and not self._krok_zgodny_ze_stanem(krok):
             return self._wroc_na_poczatek(krok)
+        if krok == "3" and self.request.POST.get(PORZUC_LISTE_PDF):
+            return self._porzuc_liste_z_pdf()
         return super().post(*args, **kwargs)
+
+    def _porzuc_liste_z_pdf(self):
+        """„Zacznij listę od nowa ręcznie”: porzuca listę autorów z pliku
+        PDF (narzuconą, tylko do odczytu) i pokazuje krok „Autorzy” w trybie
+        ręcznym — pustą listą do wypełnienia. Plik zostaje w zgłoszeniu,
+        a dane z kroku „Dane” bez zmian."""
+        extra = dict(self.storage.extra_data)
+        extra.pop(const.PDF_AUTORZY_KEY, None)
+        self.storage.extra_data = extra
+        self.storage.current_step = "3"
+        return self.render(self.get_form())
 
     def _krok_z_zadania(self):
         """Krok, który obsłuży formtools — ta sama kolejność co w jego

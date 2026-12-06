@@ -1,0 +1,65 @@
+{% load crispy_forms_filters %}
+{# Jeden wiersz listy autorów (krok „Autorzy”): jedna osoba. #}
+{# Klasa wiersz-autora--bpp / --spoza decyduje, którą plakietkę i które pola widać. #}
+<li class="wiersz-autora wiersz-autora--{{ form.tryb }}{% if form.zablokowany %} wiersz-autora--zablokowany{% endif %}"
+    data-prefix="{{ form.prefix }}">
+    <div class="wiersz-autora__naglowek">
+        <span class="wiersz-autora__nr" aria-hidden="true"></span>
+        <span class="autor-plakietka autor-plakietka--bpp"><span class="fi-check"></span> w bazie BPP</span>
+        <span class="autor-plakietka autor-plakietka--spoza"><span class="fi-torso"></span> spoza bazy</span>
+        {% if form.zablokowany %}
+            <span class="wiersz-autora__nazwa">
+                {% if form.autor_z_pliku %}{{ form.autor_z_pliku }}{% else %}{{ form.initial.imiona }} {{ form.initial.nazwisko }}{% endif %}
+            </span>
+        {% else %}
+            <span class="wiersz-autora__akcje">
+                <a href="#" class="przelacz-na-spoza-bpp"><span class="fi-torso"></span> Zmień na autora spoza bazy</a>
+                <a href="#" class="przelacz-na-bpp"><span class="fi-magnifying-glass"></span> Wyszukaj w bazie</a>
+                <a href="#" class="usun-autora" title="Usuń autora z listy"><span class="fi-x"></span> Usuń</a>
+            </span>
+        {% endif %}
+    </div>
+
+    {% for pole in form.hidden_fields %}{{ pole }}{% endfor %}
+    {% if form.DELETE %}<span class="wiersz-autora__usun">{{ form.DELETE }}</span>{% endif %}
+    {% if form.non_field_errors %}
+        <div class="callout alert small">{% for blad in form.non_field_errors %}<p>{{ blad }}</p>{% endfor %}</div>
+    {% endif %}
+
+    {% if form.zablokowany %}
+        {% if form.autor_z_pliku %}
+            {# Autor z pliku (pole zablokowane — serwer bierze go z listy w sesji). #}
+            {# Kopia wartości tylko dla podpowiedzi jednostki i dyscypliny (forward DAL). #}
+            <input type="hidden" name="{{ form.autor.html_name }}" value="{{ form.autor_z_pliku.pk }}">
+            <div class="grid-x grid-margin-x">
+                <div class="cell medium-6">
+                    <p class="wiersz-autora__opis">
+                        Jednostka:
+                        {% if form.jednostka_z_pliku %}<strong>{{ form.jednostka_z_pliku }}</strong>{% endif %}
+                    </p>
+                    {% if not form.jednostka_z_pliku %}{{ form.jednostka|as_crispy_field }}{% endif %}
+                </div>
+                <div class="cell medium-6">{{ form.dyscyplina_naukowa|as_crispy_field }}</div>
+            </div>
+        {% else %}
+            <p class="wiersz-autora__opis">
+                {% if form.initial.orcid %}ORCID: {{ form.initial.orcid }}{% endif %}
+                {% if form.initial.orcid and form.initial.afiliacja %}<br>{% endif %}
+                {% if form.initial.afiliacja %}Afiliacja: {{ form.initial.afiliacja }}{% endif %}
+                {% if not form.initial.orcid and not form.initial.afiliacja %}Osoby nie ma w bazie — redakcja doda ją przy przyjmowaniu zgłoszenia.{% endif %}
+            </p>
+        {% endif %}
+    {% else %}
+        <div class="wiersz-autora__pola wiersz-autora__pola--bpp grid-x grid-margin-x">
+            <div class="cell">{{ form.autor|as_crispy_field }}</div>
+            <div class="cell medium-6">{{ form.jednostka|as_crispy_field }}</div>
+            <div class="cell medium-6">{{ form.dyscyplina_naukowa|as_crispy_field }}</div>
+        </div>
+        <div class="wiersz-autora__pola wiersz-autora__pola--spoza grid-x grid-margin-x">
+            <div class="cell medium-6">{{ form.imiona|as_crispy_field }}</div>
+            <div class="cell medium-6">{{ form.nazwisko|as_crispy_field }}</div>
+            <div class="cell medium-4">{{ form.orcid|as_crispy_field }}</div>
+            <div class="cell medium-8">{{ form.afiliacja|as_crispy_field }}</div>
+        </div>
+    {% endif %}
+</li>

@@ -1203,6 +1203,36 @@
       background-color: var(--tc-pow-hover);
     }
 
+    // Lista autorów kreatora zgłoszeń (krok „Autorzy”)
+    .wiersz-autora {
+      background-color: var(--tc-pow);
+      border-color: var(--tc-ramka);
+      border-left-color: var(--tc-akcent);
+    }
+
+    .wiersz-autora.wiersz-autora--spoza {
+      background-color: var(--tc-tlo);
+      border-color: var(--tc-ramka);
+      border-left-color: var(--tc-przygaszony);
+    }
+
+    .wiersz-autora .wiersz-autora__opis,
+    .lista-autorow__wymog {
+      color: var(--tc-przygaszony);
+    }
+
+    .autor-plakietka--bpp {
+      background-color: var(--tc-akcent-slaby);
+      border-color: var(--tc-akcent);
+      color: var(--tc-akcent);
+    }
+
+    .autor-plakietka--spoza {
+      background-color: var(--tc-pow-hover);
+      border-color: var(--tc-ramka);
+      color: var(--tc-tekst);
+    }
+
     // tlo: --tc-sukces-tlo
     .cookie-pasek__btn--tak:focus,
     .cookie-pasek__btn--tak:hover,

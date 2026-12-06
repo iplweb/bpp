@@ -344,8 +344,10 @@ def test_kreator_reczny_autor_spoza_bpp_przeplatany(
     res = _do_kroku_autorow(client)
     assert res.context["wizard"]["steps"].current == "3"
     html = res.content.decode()
-    assert "Dodaj autora spoza BPP" in html
+    assert "Dodaj autora spoza bazy" in html
+    assert "Dodaj autora z bazy" in html
     assert 'name="3-0-nazwisko"' in html
+    assert 'name="3-0-rodzaj"' in html
 
     res = _wyslij(
         client,
@@ -379,6 +381,71 @@ def test_kreator_reczny_autor_spoza_bpp_przeplatany(
     assert autorzy[0].jednostka is None
     # Autor spoza BPP nie zmienia niczego w bazie autorów.
     assert not Autor.objects.filter(nazwisko="Zewnętrzna").exists()
+
+
+@pytest.mark.django_db
+def test_kreator_rodzaj_wiersza_decyduje_o_polach(
+    client, uczelnia, autor_jan_kowalski, jednostka, typy_odpowiedzialnosci, settings
+):
+    """Rodzaj wiersza wybiera zgłaszający; pola drugiego rodzaju są pomijane
+    (np. autor wybrany w wyszukiwarce, a potem przełączony na „spoza bazy”)."""
+    settings.ZGLOS_CAPTCHA_ENABLED = False
+    _do_kroku_autorow(client)
+    res = _wyslij(
+        client,
+        "3",
+        {
+            "3-TOTAL_FORMS": "2",
+            "3-INITIAL_FORMS": "0",
+            "3-0-rodzaj": "bpp",
+            "3-0-autor": str(autor_jan_kowalski.pk),
+            "3-0-jednostka": str(jednostka.pk),
+            "3-0-nazwisko": "Pominięte",
+            "3-0-rok": str(ROK),
+            "3-1-rodzaj": "spoza",
+            "3-1-autor": str(autor_jan_kowalski.pk),
+            "3-1-jednostka": str(jednostka.pk),
+            "3-1-imiona": "Anna",
+            "3-1-nazwisko": "Zewnętrzna",
+            "3-1-rok": str(ROK),
+        },
+    )
+    if res.context and res.context["wizard"]["steps"].current == "4":
+        _wyslij(client, "4", {"4-opl_pub_cost_free": "true"})
+
+    zgloszenie = Zgloszenie_Publikacji.objects.get()
+    autorzy = list(zgloszenie.zgloszenie_publikacji_autor_set.all())
+    assert [(a.autor, a.nazwisko) for a in autorzy] == [
+        (autor_jan_kowalski, ""),
+        (None, "Zewnętrzna"),
+    ]
+    assert autorzy[1].jednostka is None
+
+
+@pytest.mark.django_db
+def test_kreator_wiersz_z_bazy_bez_autora_pokazuje_blad(
+    client, uczelnia, autor_jan_kowalski, jednostka, typy_odpowiedzialnosci, settings
+):
+    settings.ZGLOS_CAPTCHA_ENABLED = False
+    _do_kroku_autorow(client)
+    res = _wyslij(
+        client,
+        "3",
+        {
+            "3-TOTAL_FORMS": "2",
+            "3-INITIAL_FORMS": "0",
+            "3-0-rodzaj": "bpp",
+            "3-0-autor": str(autor_jan_kowalski.pk),
+            "3-0-jednostka": str(jednostka.pk),
+            "3-0-rok": str(ROK),
+            "3-1-rodzaj": "bpp",
+            "3-1-nazwisko": "Wpisane",
+            "3-1-rok": str(ROK),
+        },
+    )
+    assert res.context["wizard"]["steps"].current == "3"
+    form = res.context["wizard"]["form"].forms[1]
+    assert form.errors == {"autor": ["Wybierz autora z bazy."]}
 
 
 @pytest.mark.django_db

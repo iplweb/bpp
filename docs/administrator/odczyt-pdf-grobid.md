@@ -47,8 +47,14 @@ tego samego autora) trafia do zgłoszenia jako **autor spoza BPP**: imiona,
 nazwisko, ORCID i afiliacja z pliku, bez jednostki i dyscypliny. Do
 zgłoszenia wpisujemy najwyżej 300 osób z pliku.
 
-Zgłaszający widzi wpisanych autorów i może każdy wiersz zmienić albo usunąć.
-Zgłoszenie musi mieć co najmniej jednego autora uczelni wybranego z bazy —
+Lista z pliku jest **narzucona**: zgłaszający nie zmienia kolejności, nie
+dodaje ani nie usuwa osób i nie poprawia danych autorów spoza BPP — może tylko
+wybrać dyscyplinę autorom z bazy (i jednostkę, gdy nie dało się jej ustalić).
+Pilnuje tego serwer, nie tylko interfejs: pola zablokowane biorą wartości
+z listy zapamiętanej w sesji, a liczba wierszy musi się zgadzać z plikiem.
+Przyciskiem **„Zacznij listę od nowa ręcznie”** zgłaszający porzuca listę
+z pliku i wpisuje autorów sam — to jedyne wyjście, gdy w pliku nie
+rozpoznano żadnego autora uczelni. Zgłoszenie musi mieć co najmniej jednego autora uczelni wybranego z bazy —
 same osoby spoza BPP nie wystarczą. Autorów spoza BPP redaktor widzi na
 stronie zgłoszenia (👤, z ORCID i afiliacją) i dopasowuje do autorów w BPP
 przyciskiem **„🔗 Dopasuj autorów spoza BPP”** (podpowiedź kandydatów, bez

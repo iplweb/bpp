@@ -73,26 +73,38 @@ punktacji ani opisu bibliograficznego: wystarczy tytuł, rok i link albo plik.
 
     ![Krok „Dane”: tytuł, rok, link lub DOI, e-mail](../images/uzytkownik/zgloszenie-publikacji/04-dane.png)
 
-5. **Autorzy** — podaj wszystkich autorów pracy, w kolejności
-   z publikacji. Jeśli w poprzednim kroku dodałeś plik PDF, autorzy z pliku
-   są już wpisani (w kolejności z pliku); sprawdź ich dane, a przy zbędnym
-   wierszu zaznacz **„Usuń”**. Kolejnego autora wpiszesz tak: w polu
-   **Autor** zacznij pisać nazwisko i wybierz osobę z listy. **Jednostka**
-   uzupełni się sama, a **Dyscyplina** podpowie dyscypliny przypisane
-   autorowi w danym roku. Kolejne wiersze dodasz przyciskiem **„Dodaj
-   kolejnego autora”**.
+5. **Autorzy** — numerowana lista wszystkich autorów pracy, w kolejności
+   z publikacji; jeden wiersz to jedna osoba. Plakietka przy numerze mówi,
+   kim jest osoba: **„w bazie BPP”** (autor wybrany z bazy — z jednostką
+   i dyscypliną) albo **„spoza bazy”** (szary wiersz, osoba opisana
+   tekstem). Autora z bazy dodasz przyciskiem **„Dodaj autora z bazy”**:
+   w polu **Autor** zacznij pisać nazwisko i wybierz osobę z listy.
+   **Jednostka** uzupełni się sama, a **Dyscyplina** podpowie dyscypliny
+   przypisane autorowi w danym roku. Zbędny wiersz usuniesz linkiem
+   **„Usuń”** w jego nagłówku.
 
     !!! tip "Autora nie ma w bazie? Wpisz go ręcznie"
         Osobę, której nie ma w wyszukiwarce (np. współautora z innej
-        instytucji), dodasz przyciskiem **„Dodaj autora spoza BPP”** albo
-        linkiem **„Autora nie ma w bazie — wpisz go ręcznie”** pod polem
-        **Autor**. Podaj **Imiona** i **Nazwisko** (nazwisko jest
-        wymagane), a jeśli znasz — **ORCID** i **Afiliację** (uczelnię lub
-        instytucję). Jednostki ani dyscypliny dla takiej osoby się nie
-        podaje. Link **„Wybierz autora z bazy”** wraca do wyszukiwarki.
-        Autorów spoza BPP redakcja doda do bazy (albo znajdzie w niej)
-        przy przyjmowaniu zgłoszenia — wysłanie zgłoszenia nie zakłada
-        nowych autorów.
+        instytucji), dodasz przyciskiem **„Dodaj autora spoza bazy”** albo
+        linkiem **„Zmień na autora spoza bazy”** w nagłówku wiersza. Podaj
+        **Imiona** i **Nazwisko** (nazwisko jest wymagane), a jeśli znasz
+        — **ORCID** i **Afiliację** (uczelnię lub instytucję). Jednostki
+        ani dyscypliny dla takiej osoby się nie podaje. Link **„Wyszukaj
+        w bazie”** zamienia wiersz z powrotem na autora z bazy. Wiersz
+        pokazuje zawsze tylko pola jednego rodzaju; liczy się rodzaj
+        widoczny na plakietce. Autorów spoza bazy redakcja doda do bazy
+        (albo znajdzie w niej) przy przyjmowaniu zgłoszenia — wysłanie
+        zgłoszenia nie zakłada nowych autorów.
+
+    !!! info "Lista autorów z pliku PDF"
+        Jeśli w poprzednim kroku dodałeś plik PDF, lista autorów pochodzi
+        z pliku i **nie można jej zmieniać**: kolejność, liczba osób i dane
+        autorów spoza bazy są takie jak w pliku. Autorom z bazy wybierasz
+        tylko **dyscyplinę** (i jednostkę, gdy nie dało się jej ustalić).
+        Gdy lista z pliku się nie nadaje — np. nie rozpoznano w niej żadnego
+        autora z uczelni — kliknij **„Zacznij listę od nowa ręcznie”**:
+        lista z pliku zostanie porzucona, a autorów wpiszesz sam (plik
+        i dane z kroku „Dane” zostają w zgłoszeniu).
 
     !!! warning "Co najmniej jeden autor z uczelni"
         Zgłoszenie musi mieć co najmniej jednego **autora z uczelni
@@ -133,7 +145,7 @@ punktacji ani opisu bibliograficznego: wystarczy tytuł, rok i link albo plik.
     autora w bazie (jego aktualnej jednostki). Zgłoszenie, także poprawione
     po zwrocie, nie zmienia żadnych danych autorów.
 
-    ![Krok „Autorzy”: autor, jednostka, dyscyplina i przycisk „Dodaj kolejnego autora”](../images/uzytkownik/zgloszenie-publikacji/05-autorzy.png)
+    ![Krok „Autorzy”: autor, jednostka, dyscyplina i przycisk „Dodaj autora z bazy”](../images/uzytkownik/zgloszenie-publikacji/05-autorzy.png)
 
 6. **Płatności** (tylko przy niektórych rodzajach prac) — zaznacz, czy
    publikacja była **bezkosztowa** (to pole jest wymagane). Jeśli

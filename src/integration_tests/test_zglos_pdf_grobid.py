@@ -6,6 +6,7 @@ testowego go nie dotyczą — GROBID włącza i podstawia callback
 """
 
 import os
+import re
 from functools import partial
 
 import pytest
@@ -15,6 +16,24 @@ from playwright.sync_api import Page, expect
 from bpp.models import Autor_Jednostka
 from integration_tests._grobid_daphne_setup import setup_grobid_daphne
 from zglos_publikacje.models import Zgloszenie_Publikacji
+
+#: Katalog na zrzuty ekranu kroku „Autorzy” (podgląd dla człowieka);
+#: bez zmiennej środowiskowej zrzuty nie są robione.
+KATALOG_ZRZUTOW = os.environ.get("BPP_ZRZUTY_ZGLOS_AUTORZY")
+
+
+def _zrzut(page, nazwa):
+    """Zrzut formularza w trybie jasnym i ciemnym."""
+    if not KATALOG_ZRZUTOW:
+        return
+    formularz = page.locator("#form-container")
+    formularz.screenshot(path=os.path.join(KATALOG_ZRZUTOW, nazwa))
+    page.evaluate("document.documentElement.dataset.trybKolorow = 'ciemny'")
+    formularz.screenshot(
+        path=os.path.join(KATALOG_ZRZUTOW, nazwa.replace(".png", "-ciemny.png"))
+    )
+    page.evaluate("delete document.documentElement.dataset.trybKolorow")
+
 
 PDF = os.path.join(
     os.path.dirname(__file__), "..", "zglos_publikacje", "tests", "example.pdf"
@@ -94,35 +113,28 @@ def test_pdf_uzupelnia_dane_i_autorow(
     page.click("#id-wizard-submit")
     page.wait_for_load_state("domcontentloaded")
 
-    # Krok „Autorzy”: cała lista z pliku, w kolejności z pliku — rozpoznany
-    # autor uczelni z jednostką, osoba spoza BPP jako wiersz tekstowy.
-    expect(page.locator("#id_3-0-autor")).to_have_value(str(autor_jan_kowalski.pk))
-    expect(page.locator("#id_3-0-jednostka")).to_have_value(str(jednostka.pk))
-    expect(page.locator("#id_3-0-nazwisko")).to_be_hidden()
-    expect(page.locator("#id_3-1-nazwisko")).to_have_value("Nowak")
-    expect(page.locator("#id_3-1-nazwisko")).to_be_visible()
-    expect(page.locator("#div_id_3-1-autor")).to_be_hidden()
-    expect(page.locator("#div_id_3-1-jednostka")).to_be_hidden()
+    # Krok „Autorzy”: cała lista z pliku, w kolejności z pliku, tylko do
+    # odczytu — autor z bazy (z jednostką) i dwie osoby spoza bazy.
+    wiersze = page.locator("#lista-autorow > .wiersz-autora")
+    expect(wiersze).to_have_count(3)
+    expect(wiersze.nth(0)).to_have_class(re.compile("wiersz-autora--bpp"))
+    expect(wiersze.nth(0).locator(".autor-plakietka--bpp")).to_be_visible()
+    expect(wiersze.nth(0).locator(".autor-plakietka--spoza")).to_be_hidden()
+    expect(wiersze.nth(0)).to_contain_text(str(jednostka))
+    expect(wiersze.nth(1)).to_have_class(re.compile("wiersz-autora--spoza"))
+    expect(wiersze.nth(1).locator(".autor-plakietka--spoza")).to_be_visible()
+    expect(wiersze.nth(1)).to_contain_text("Anna Nowak")
+    expect(wiersze.nth(2)).to_contain_text("Piotr Wiśniewski")
+    expect(wiersze.nth(2)).to_contain_text("0000-0002-1825-0097")
+    # Jedyne pole do edycji: dyscyplina autora z bazy.
+    expect(page.locator("#id_3-0-dyscyplina_naukowa")).to_be_attached()
+    expect(page.locator("#lista-autorow input[type=text]")).to_have_count(0)
+    expect(page.locator("#dodaj-autora-z-bazy")).to_have_count(0)
+    expect(page.locator(".usun-autora")).to_have_count(0)
+    expect(page.locator("#porzuc-liste-pdf")).to_be_visible()
+    _zrzut(page, "krok-autorzy-z-pdf.png")
 
-    # Zgłaszający dopisuje ręcznie kolejnego autora spoza BPP.
-    page.click("#add-form-spoza-bpp")
-    expect(page.locator("#id_3-2-nazwisko")).to_be_visible()
-    expect(page.locator("#div_id_3-2-autor")).to_be_hidden()
-    page.fill("#id_3-2-imiona", "Ewa")
-    page.fill("#id_3-2-nazwisko", "Ręczna")
-
-    # „Wybierz autora z bazy” wraca do wyszukiwarki i czyści opis tekstowy.
-    wiersz = page.locator(".wiersz-autora", has=page.locator("#id_3-1-nazwisko"))
-    wiersz.locator(".przelacz-na-bpp").click()
-    expect(page.locator("#div_id_3-1-autor")).to_be_visible()
-    expect(page.locator("#id_3-1-nazwisko")).to_be_hidden()
-    expect(page.locator("#id_3-1-nazwisko")).to_have_value("")
-    wiersz.locator(".przelacz-na-spoza-bpp").click()
-    expect(page.locator("#id_3-1-nazwisko")).to_be_visible()
-    page.fill("#id_3-1-imiona", "Anna")
-    page.fill("#id_3-1-nazwisko", "Nowak")
-
-    # Wysłanie: zgłoszenie ma całą listę autorów w kolejności z formularza.
+    # Wysłanie: zgłoszenie ma całą listę autorów w kolejności z pliku.
     page.click("#id-wizard-submit")
     page.wait_for_load_state("domcontentloaded")
     if page.locator("[name='4-opl_pub_cost_free']").count():
@@ -138,5 +150,89 @@ def test_pdf_uzupelnia_dane_i_autorow(
     ] == [
         (autor_jan_kowalski.pk, str(autor_jan_kowalski)),
         (None, "Anna Nowak"),
+        (None, "Piotr Wiśniewski"),
+    ]
+
+
+def test_pdf_lista_od_nowa_recznie(
+    grobid_live_server,
+    preauth_page: Page,
+    normal_django_user,
+    uczelnia,
+    autor_jan_kowalski,
+    jednostka,
+    typy_odpowiedzialnosci,
+):
+    """„Zacznij listę od nowa ręcznie” porzuca listę z pliku; w trybie
+    ręcznym zgłaszający dodaje autorów z bazy i spoza bazy, przełącza rodzaj
+    wiersza i usuwa wiersze."""
+    from django_bpp.playwright_util import set_select2_value
+
+    normal_django_user.email = "autor@example.com"
+    normal_django_user.save()
+    page = preauth_page
+    Autor_Jednostka.objects.get_or_create(autor=autor_jan_kowalski, jednostka=jednostka)
+
+    page.goto(grobid_live_server.url + reverse("zglos_publikacje:nowe_zgloszenie"))
+    page.evaluate("if(window.Cookielaw) Cookielaw.accept()")
+    page.click(".tile-card[data-value='ARTYKUL']")
+    page.wait_for_load_state("domcontentloaded")
+    page.click(".tile-card[data-value='OGRANICZONY']")
+    page.wait_for_load_state("domcontentloaded")
+    page.set_input_files("[name='2-pliki']", os.path.abspath(PDF))
+    expect(page.locator("#zglos-pdf-status")).to_contain_text("spoza bazy")
+    page.click("#id-wizard-submit")
+    page.wait_for_load_state("domcontentloaded")
+
+    page.click("#porzuc-liste-pdf")
+    page.wait_for_load_state("domcontentloaded")
+    wiersze = page.locator("#lista-autorow > .wiersz-autora:visible")
+    expect(wiersze).to_have_count(1)
+    expect(page.locator("#dodaj-autora-z-bazy")).to_be_visible()
+
+    # Wiersz 1: autor z bazy.
+    set_select2_value(
+        page, "id_3-0-autor", autor_jan_kowalski.pk, label=str(autor_jan_kowalski)
+    )
+    set_select2_value(page, "id_3-0-jednostka", jednostka.pk, label=str(jednostka))
+
+    # Wiersz 2: autor spoza bazy — plakietka „spoza bazy”, bez wyszukiwarki.
+    page.click("#dodaj-autora-spoza-bazy")
+    expect(wiersze).to_have_count(2)
+    expect(wiersze.nth(1).locator(".autor-plakietka--spoza")).to_be_visible()
+    expect(page.locator("#div_id_3-1-autor")).to_be_hidden()
+    page.fill("#id_3-1-imiona", "Ewa")
+    page.fill("#id_3-1-nazwisko", "Ręczna")
+
+    # Wiersz 3: dodany i usunięty — znika z numeracji i z zapisu.
+    page.click("#dodaj-autora-spoza-bazy")
+    page.fill("#id_3-2-nazwisko", "Usunięta")
+    wiersze.nth(2).locator(".usun-autora").click()
+    expect(wiersze).to_have_count(2)
+
+    # Przełączanie rodzaju: zawsze widać tylko jeden wariant pól.
+    wiersz = wiersze.nth(1)
+    wiersz.locator(".przelacz-na-bpp").click()
+    expect(page.locator("#div_id_3-1-autor")).to_be_visible()
+    expect(page.locator("#id_3-1-nazwisko")).to_be_hidden()
+    expect(wiersz.locator(".autor-plakietka--bpp")).to_be_visible()
+    wiersz.locator(".przelacz-na-spoza-bpp").click()
+    expect(page.locator("#id_3-1-nazwisko")).to_have_value("Ręczna")
+    _zrzut(page, "krok-autorzy-recznie.png")
+
+    page.click("#id-wizard-submit")
+    page.wait_for_load_state("domcontentloaded")
+    if page.locator("[name='4-opl_pub_cost_free']").count():
+        page.select_option("[name='4-opl_pub_cost_free']", "true")
+        page.click("#id-wizard-submit")
+        page.wait_for_load_state("domcontentloaded")
+    expect(page.locator("h1")).to_contain_text("Dziękujemy", timeout=10000)
+
+    zgloszenie = Zgloszenie_Publikacji.objects.get()
+    assert [
+        (a.autor_id, a.nazwa_autora())
+        for a in zgloszenie.zgloszenie_publikacji_autor_set.all()
+    ] == [
+        (autor_jan_kowalski.pk, str(autor_jan_kowalski)),
         (None, "Ewa Ręczna"),
     ]
