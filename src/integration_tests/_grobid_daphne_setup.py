@@ -11,6 +11,9 @@ więc tu nie ma importów Django na poziomie modułu.
 #: licencja Creative Commons).
 DOI_ZNANY_CROSSREF = "10.1234/zglos.pdf.z.doi"
 
+#: Ile „myśli” atrapa GROBID-a nad plikiem z ``wolny`` w nazwie.
+SEKUNDY_ANALIZY_WOLNEGO_PLIKU = 4
+
 
 def setup_grobid_daphne():
     """Wykonywane W SUBPROCESIE Daphne, przed startem serwera."""
@@ -18,6 +21,8 @@ def setup_grobid_daphne():
 
     set_database_connection()
 
+    import tempfile
+    import time
     from unittest import mock
 
     from django.conf import settings
@@ -48,7 +53,12 @@ def setup_grobid_daphne():
         * ``…bez-doi…`` — praca bez DOI, czasopisma, ISSN i ISBN,
         * ``…z-doi…`` — artykuł z DOI, który zna atrapa CrossRef,
         * inne — ``metadane`` (DOI, którego CrossRef nie zna).
+
+        ``…wolny…`` w nazwie — GROBID „myśli” kilka sekund (stan
+        „Plik wysłany — analizuję…” w przeglądarce).
         """
+        if "wolny" in nazwa:
+            time.sleep(SEKUNDY_ANALIZY_WOLNEGO_PLIKU)
         if "bez-doi" in nazwa:
             return MetadanePdf(
                 title="Praca bez numeru DOI",
@@ -79,6 +89,12 @@ def setup_grobid_daphne():
         "zglos_publikacje.pdf_metadane.metadane_z_pdf",
         side_effect=odczyt_pliku,
     ).start()
+    # Importer publikacji, dostawca „Plik PDF”.
+    mock.patch(
+        "importer_publikacji.providers.pdf.metadane_z_pdf",
+        side_effect=odczyt_pliku,
+    ).start()
+    settings.MEDIA_ROOT = tempfile.mkdtemp(prefix="bpp-grobid-daphne-")
     mock.patch(
         "importer_publikacji.zrodla._pobierz_z_crossref", side_effect=crossref
     ).start()

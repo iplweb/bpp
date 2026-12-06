@@ -341,6 +341,71 @@
     }
 }
 
+// Postęp wysyłania pliku PDF do odczytu danych (bpp/js/pdf_postep.js):
+// „Zgłoś publikację” (oba ekrany z PDF) i importer publikacji.
+// Kolory z motywu — w trybie ciemnym zmienne --bpp-* dostają ciemne wartości.
+@keyframes bpp-pdf-postep-nieokreslony {
+    from {
+        transform: translateX(-100%);
+    }
+
+    to {
+        transform: translateX(250%);
+    }
+}
+
+.bpp-pdf-postep {
+    text-align: left;
+
+    // Ekran startowy zgłoszenia zwęża komunikat do treści — pasek musi
+    // mieć z czego rosnąć.
+    &.bpp-pdf-postep--wysylanie {
+        min-width: min(26rem, 80vw);
+    }
+
+    .bpp-pdf-postep__tekst {
+        margin: 0;
+    }
+
+    .bpp-pdf-postep__procent {
+        font-weight: bold;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .bpp-pdf-postep__pasek {
+        position: relative;
+        overflow: hidden;
+        height: 0.75rem;
+        margin-top: 0.5rem;
+        border: 1px solid var(--bpp-ramka, #cacaca);
+        border-radius: 999px;
+        background: var(--bpp-tlo-pow-2, #fefefe);
+    }
+
+    .bpp-pdf-postep__wypelnienie {
+        width: 0;
+        height: 100%;
+        background: var(--bpp-akcent, #{$primary-color});
+        transition: width 0.2s linear;
+    }
+
+    // Rozmiar nieznany (lengthComputable === false): przesuwający się pasek.
+    .bpp-pdf-postep__pasek--nieokreslony .bpp-pdf-postep__wypelnienie {
+        width: 40%;
+        animation: bpp-pdf-postep-nieokreslony 1.2s ease-in-out infinite;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bpp-pdf-postep .bpp-pdf-postep__pasek--nieokreslony .bpp-pdf-postep__wypelnienie {
+        animation-duration: 4s;
+    }
+}
+
+#importer-pdf-postep[hidden] {
+    display: none;
+}
+
 // Ekran „Sprawdź dane” zgłoszenia z PDF: dane odczytane z pliku
 // i kafelki rodzaju/formy dostępu, które tylko zaznaczają wybór.
 .zglos-z-pdf-dane {

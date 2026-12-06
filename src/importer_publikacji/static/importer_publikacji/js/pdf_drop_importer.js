@@ -6,12 +6,35 @@
  *
  * Aktywne tylko na stronie wyboru źródła i w kroku 1 (formularz dowolnego
  * dostawcy); w środku importu upuszczenie nic nie robi.
+ *
+ * Obie wysyłki PDF (upuszczenie i formularz kafelka „Plik PDF”,
+ * #importer-pdf-form) pokazują nad kreatorem pasek wysyłania, a po nim stan
+ * „Plik wysłany — analizuję…” do odpowiedzi serwera (pdf_postep.js).
+ * HTMX wysyła sam; podpinamy się pod jego XMLHttpRequest w htmx:beforeSend.
  */
 (function () {
     "use strict";
 
     var form = document.getElementById("importer-pdf-drop-form");
+    var postep = document.getElementById("importer-pdf-postep");
     if (!form || !window.bpp || !window.bpp.pdfDrop) return;
+
+    if (postep && window.bpp.pdfPostep) {
+        document.addEventListener("htmx:beforeSend", function (e) {
+            // data-pdf-postep: #importer-pdf-form (kafelek) i
+            // #importer-pdf-drop-form (upuszczenie).
+            var zrodlo = e.detail.elt.closest("[data-pdf-postep]");
+            if (!zrodlo) return;
+            var plik = zrodlo.querySelector("input[name='plik']");
+            if (!plik || !plik.files.length) return;
+            var widok = window.bpp.pdfPostep.widok(postep, "callout secondary");
+            var xhr = e.detail.xhr;
+            window.bpp.pdfPostep.sledz(xhr, widok, plik.files[0].name);
+            // loadend przychodzi też po błędzie, przerwaniu i timeoucie.
+            xhr.addEventListener("loadend", function () { widok.ukryj(); });
+            if (window.bpp.scrollToVisible) window.bpp.scrollToVisible(postep);
+        });
+    }
 
     function aktywny() {
         return !!document.querySelector(

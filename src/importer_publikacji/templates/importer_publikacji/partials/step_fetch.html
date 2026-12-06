@@ -38,7 +38,7 @@
     <form hx-post="{% url 'importer_publikacji:fetch' %}"
           hx-target="#importer-wizard"
           hx-indicator="#fetch-spinner"
-          {% if provider_meta.input_mode == "file" %}id="importer-pdf-form" hx-encoding="multipart/form-data"{% endif %}>
+          {% if provider_meta.input_mode == "file" %}id="importer-pdf-form" data-pdf-postep hx-encoding="multipart/form-data"{% endif %}>
         {% csrf_token %}
         <input type="hidden" name="provider" value="{{ provider_name }}">
         {# Przenosi ?zgloszenie=<pk> z przycisku „Użyj importera” do POST-a. #}

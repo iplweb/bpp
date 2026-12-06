@@ -459,3 +459,193 @@ def test_nie_mam_pliku_pdf(
     page.click(".tile-card[data-value='ARTYKUL']")
     page.wait_for_load_state("domcontentloaded")
     expect(page.locator("#form-container h3")).to_contain_text("Wybierz formę dostępu")
+
+
+# --- Postęp wysyłania pliku i stan „analizuję” (pdf_postep.js) -----------------
+
+#: Zapisuje kolejne stany kontenera postępu: wartości paska (aria-valuenow,
+#: „nieokreslony” bez wartości) i tekst. Pasek bywa widoczny ułamek sekundy
+#: (mały plik, lokalny serwer), więc sprawdzamy historię, nie chwilę.
+_OBSERWUJ_POSTEP = """
+document.addEventListener("DOMContentLoaded", () => {
+    window.__postep = [];
+    const kontener = document.querySelector("%s");
+    if (!kontener) return;
+    new MutationObserver(() => {
+        const pasek = kontener.querySelector("[role=progressbar]");
+        if (pasek) {
+            window.__postep.push(
+                "pasek:" + (pasek.getAttribute("aria-valuenow") || "nieokreslony")
+            );
+        }
+        window.__postep.push("tekst:" + kontener.textContent);
+    }).observe(kontener, {
+        childList: true, subtree: true, attributes: true, characterData: true,
+    });
+});
+"""
+
+
+def _obserwuj_postep(page, selektor):
+    """Obserwator stanu postępu — jako init script, bo zgoda na cookies
+    przeładowuje stronę."""
+    page.add_init_script(_OBSERWUJ_POSTEP % selektor)
+
+
+def _sprawdz_historie_postepu(page, nazwa):
+    stany = page.evaluate("window.__postep")
+    assert "tekst:Wysyłam plik „" + nazwa + "”… " in stany, stany
+    assert "pasek:100" in stany, stany
+
+
+def test_pdf_start_pokazuje_postep_i_analize(
+    grobid_live_server,
+    preauth_page: Page,
+    normal_django_user,
+    uczelnia,
+    autor_uczelni,
+    typy_odpowiedzialnosci,
+    tmp_path,
+):
+    """Ekran „Masz plik PDF pracy?”: pasek wysyłania z procentem, potem
+    „Plik wysłany — analizuję…” aż do odpowiedzi; dalej „Sprawdź dane”."""
+    normal_django_user.email = "autor@example.com"
+    normal_django_user.save()
+    page = preauth_page
+    _obserwuj_postep(page, "#zglos-pdf-status")
+    page.goto(grobid_live_server.url + reverse("zglos_publikacje:nowe_zgloszenie"))
+    page.evaluate("if(window.Cookielaw) Cookielaw.accept()")
+    expect(page.locator("#zglos-pdf-wskaz")).to_be_visible()
+
+    page.set_input_files("#zglos-pdf-wybierz", _plik(tmp_path, "wolny-z-doi.pdf"))
+
+    status = page.locator("#zglos-pdf-status")
+    expect(status).to_contain_text(
+        "Plik wysłany — analizuję dane z pliku „wolny-z-doi.pdf”…"
+    )
+    expect(status.locator(".zglos-pdf-kolko")).to_be_visible()
+    expect(status.locator("[role=progressbar]")).to_have_count(0)
+    _sprawdz_historie_postepu(page, "wolny-z-doi.pdf")
+
+    expect(page.locator("#form-container h3")).to_contain_text(
+        "Sprawdź dane odczytane z pliku", timeout=15000
+    )
+    expect(page.locator("#zglos-z-pdf-doi")).to_contain_text("10.1234/zglos.pdf.z.doi")
+
+
+def test_krok_dane_pokazuje_postep_i_analize(
+    grobid_live_server,
+    preauth_page: Page,
+    normal_django_user,
+    uczelnia,
+    typy_odpowiedzialnosci,
+    tmp_path,
+):
+    """Krok „Dane”: ten sam pasek i stan „analizuję”, potem pola wypełnione
+    danymi z pliku, a stan postępu znika."""
+    normal_django_user.email = "autor@example.com"
+    normal_django_user.save()
+    page = preauth_page
+    _obserwuj_postep(page, "#zglos-pdf-status")
+    page.goto(
+        grobid_live_server.url
+        + reverse("zglos_publikacje:nowe_zgloszenie")
+        + "?bez_pdf=1"
+    )
+    page.evaluate("if(window.Cookielaw) Cookielaw.accept()")
+    page.click(".tile-card[data-value='ARTYKUL']")
+    page.wait_for_load_state("domcontentloaded")
+    page.click(".tile-card[data-value='OGRANICZONY']")
+    page.wait_for_load_state("domcontentloaded")
+
+    page.set_input_files("[name='2-pliki']", _plik(tmp_path, "wolny.pdf"))
+
+    status = page.locator("#zglos-pdf-status")
+    expect(status).to_contain_text("Plik wysłany — analizuję dane z pliku „wolny.pdf”")
+    _sprawdz_historie_postepu(page, "wolny.pdf")
+    assert page.input_value("[name='2-rok']") == ""
+
+    expect(status).to_contain_text("Uzupełniono z pliku", timeout=15000)
+    expect(status).not_to_contain_text("analizuję")
+    expect(status.locator(".bpp-pdf-postep")).to_have_count(0)
+    assert page.input_value("[name='2-rok']") == "2023"
+
+
+def test_importer_pdf_pokazuje_postep_i_analize(
+    grobid_live_server,
+    preauth_page: Page,
+    wprowadzanie_danych_user,
+    uczelnia,
+    tmp_path,
+):
+    """Importer publikacji, kafelek „Plik PDF”: pasek nad kreatorem, potem
+    „analizuję…”; po odpowiedzi pasek znika, a kreator idzie dalej."""
+    from importer_publikacji.providers.pdf import NAZWA
+
+    page = preauth_page
+    _obserwuj_postep(page, "#importer-pdf-postep")
+    page.goto(
+        grobid_live_server.url
+        + reverse("importer_publikacji:index")
+        + "?provider="
+        + NAZWA
+    )
+    page.evaluate("if(window.Cookielaw) Cookielaw.accept()")
+    expect(page.locator("#importer-pdf-form")).to_be_visible()
+    postep = page.locator("#importer-pdf-postep")
+    expect(postep).to_be_hidden()
+
+    page.set_input_files(
+        "#importer-pdf-form input[name='plik']", _plik(tmp_path, "wolny-importer.pdf")
+    )
+    page.click("#importer-pdf-form button[type=submit]")
+
+    expect(postep).to_contain_text(
+        "Plik wysłany — analizuję dane z pliku „wolny-importer.pdf”"
+    )
+    expect(page.locator("#wizard-kolko")).to_be_hidden()
+    _sprawdz_historie_postepu(page, "wolny-importer.pdf")
+
+    expect(postep).to_be_hidden(timeout=15000)
+    expect(page.locator("#importer-wizard h4")).to_contain_text(
+        "Krok 2: Sprawdź w innych źródłach", timeout=15000
+    )
+
+
+def test_importer_pdf_upuszczony_pokazuje_postep(
+    grobid_live_server,
+    preauth_page: Page,
+    wprowadzanie_danych_user,
+    uczelnia,
+):
+    """Importer publikacji: PDF upuszczony na stronę z kafelkami też
+    pokazuje pasek i „analizuję…” (ukryty formularz #importer-pdf-drop-form)."""
+    page = preauth_page
+    _obserwuj_postep(page, "#importer-pdf-postep")
+    page.goto(grobid_live_server.url + reverse("importer_publikacji:index"))
+    page.evaluate("if(window.Cookielaw) Cookielaw.accept()")
+    expect(page.locator("#importer-podpowiedz-pdf")).to_be_visible()
+
+    with open(PDF, "rb") as f:
+        bajty = list(f.read())
+    page.evaluate(
+        """(bajty) => {
+            const dt = new DataTransfer();
+            dt.items.add(new File([new Uint8Array(bajty)], "wolny-upuszczony.pdf",
+                                  {type: "application/pdf"}));
+            window.dispatchEvent(new DragEvent("drop", {
+                dataTransfer: dt, bubbles: true, cancelable: true,
+            }));
+        }""",
+        bajty,
+    )
+
+    postep = page.locator("#importer-pdf-postep")
+    expect(postep).to_contain_text(
+        "Plik wysłany — analizuję dane z pliku „wolny-upuszczony.pdf”"
+    )
+    _sprawdz_historie_postepu(page, "wolny-upuszczony.pdf")
+    expect(postep).to_be_hidden(timeout=15000)
+    expect(page.locator("#importer-wizard h4")).to_contain_text(
+        "Krok 2: Sprawdź w innych źródłach", timeout=15000
+    )
