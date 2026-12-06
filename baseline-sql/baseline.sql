@@ -17366,6 +17366,29 @@ COPY public.django_countdown_sitecountdown (id, countdown_time, message, long_de
 --
 
 COPY public.django_migrations (id, app, name, applied) FROM stdin;
+74	sites	0001_initial	2000-01-01 00:00:00+00
+359	bpp	0266_auto_20210519_0236	2000-01-01 00:00:00+00
+306	bpp	0217_grant	2000-01-01 00:00:00+00
+466	bpp	0359_patent_slowa_kluczowe_eng_and_more	2000-01-01 00:00:00+00
+467	bpp	0360_uczelnia_pokazuj_zrodla_bez_prac_w_przegladaniu_danych_and_more	2000-01-01 00:00:00+00
+468	bpp	0361_alter_patent_slowa_kluczowe_eng_and_more	2000-01-01 00:00:00+00
+470	bpp	0363_uczelnia_pokazuj_jednostki_na_pierwszej_stronie_and_more	2000-01-01 00:00:00+00
+473	bpp	0366_alter_uczelnia_pbn_api_afiliacja_zawsze_na_uczelnie	2000-01-01 00:00:00+00
+475	bpp	0368_wydawnictwo_zwarte_wydawnictwo_nadrzedne_w_pbn	2000-01-01 00:00:00+00
+482	bpp	0375_alter_autor_absencja_options_and_more	2000-01-01 00:00:00+00
+483	bpp	0376_alter_autor_dyscyplina_rodzaj_autora	2000-01-01 00:00:00+00
+484	bpp	0377_autor_dyscyplina_zatrudnienie_do_and_more	2000-01-01 00:00:00+00
+485	bpp	0378_alter_praca_doktorska_pbn_uid_and_more	2000-01-01 00:00:00+00
+486	bpp	0379_cache_liczba_n_last_updated_and_more	2000-01-01 00:00:00+00
+488	bpp	0381_uczelnia_przydzielaj_1_slot_gdy_udzial_mniejszy	2000-01-01 00:00:00+00
+489	bpp	0382_alter_uczelnia_przydzielaj_1_slot_gdy_udzial_mniejszy	2000-01-01 00:00:00+00
+490	bpp	0383_uczelnia_pytaj_o_zgode_na_publikacje_pelnego_tekstu	2000-01-01 00:00:00+00
+491	bpp	0384_remove_charakter_formalny_charakter_crossref_and_more	2000-01-01 00:00:00+00
+493	bpp	0386_alter_crossref_mapper_charakter_crossref	2000-01-01 00:00:00+00
+494	bpp	0387_fix_refresh_cache_locking_deadlocks	2000-01-01 00:00:00+00
+498	bpp	0391_migrate_rodzaj_autora_to_foreignkey	2000-01-01 00:00:00+00
+524	bpp	0414_code_review_2026_05_fixes	2000-01-01 00:00:00+00
+525	bpp	0415_merge_20260504_0907	2000-01-01 00:00:00+00
 653	ewaluacja2021	0001_initial	2000-01-01 00:00:00+00
 235	bpp	0153_django21	2000-01-01 00:00:00+00
 156	bpp	0075_auto_20170622_0057	2000-01-01 00:00:00+00
@@ -17769,7 +17792,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 122	bpp	0045_auto_20160809_0004	2000-01-01 00:00:00+00
 615	django_celery_results	0006_taskresult_date_created	2000-01-01 00:00:00+00
 1104	import_polon	0017_liveops	2000-01-01 00:00:00+00
-74	sites	0001_initial	2000-01-01 00:00:00+00
 165	bpp	0084_strona_tom_nr_zeszytu	2000-01-01 00:00:00+00
 166	bpp	0085_strony_help_text	2000-01-01 00:00:00+00
 375	bpp	0282_auto_20210808_2334	2000-01-01 00:00:00+00
@@ -17852,7 +17874,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 854	pbn_import	0004_add_bpp_publication_content_type	2000-01-01 00:00:00+00
 855	pbn_import	0005_remove_importstatistics	2000-01-01 00:00:00+00
 862	pbn_komparator_zrodel	0001_initial	2000-01-01 00:00:00+00
-359	bpp	0266_auto_20210519_0236	2000-01-01 00:00:00+00
 595	denorm	0003_auto_20211002_1955	2000-01-01 00:00:00+00
 856	pbn_import	0006_remove_importstep	2000-01-01 00:00:00+00
 858	pbn_import	0008_add_importsession_indexes	2000-01-01 00:00:00+00
@@ -18027,6 +18048,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1033	pbn_export_queue	0008_add_uczelnia_fk	2000-01-01 00:00:00+00
 1034	pbn_export_queue	0009_link_queue_to_uczelnia	2000-01-01 00:00:00+00
 1035	pbn_import	0012_alter_importinconsistency_inconsistency_type	2000-01-01 00:00:00+00
+104	bpp	0027_auto_20150921_2304	2000-01-01 00:00:00+00
 1036	raport_slotow	0020_raportslotowuczelnia_uczelnia	2000-01-01 00:00:00+00
 1037	raport_slotow	0021_merge_20260604_1952	2000-01-01 00:00:00+00
 1038	rozbieznosci	0001_initial	2000-01-01 00:00:00+00
@@ -18121,7 +18143,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 535	bpp	0421_cache_trigger_pk_filter	2000-01-01 00:00:00+00
 533	bpp	0419_merge_20260601_1319	2000-01-01 00:00:00+00
 329	bpp	0236_merge_20210202_0850	2000-01-01 00:00:00+00
-104	bpp	0027_auto_20150921_2304	2000-01-01 00:00:00+00
 442	pbn_api	0045_pbn_export_queue	2000-01-01 00:00:00+00
 447	taggit	0005_auto_20220424_2025	2000-01-01 00:00:00+00
 903	rozbieznosci_dyscyplin	0002_rok_2017_i_wyzej	2000-01-01 00:00:00+00
@@ -18473,7 +18494,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 374	bpp	0281_auto_20210725_2332	2000-01-01 00:00:00+00
 1222	historia_zmian	0001_zrodlo_zmiany	2000-01-01 00:00:00+00
 249	bpp	0166_auto_20190702_1200	2000-01-01 00:00:00+00
-306	bpp	0217_grant	2000-01-01 00:00:00+00
 94	bpp	0017_typy_pbn	2000-01-01 00:00:00+00
 379	bpp	0286_auto_20210814_0104	2000-01-01 00:00:00+00
 380	bpp	0287_trgrm_extnsn	2000-01-01 00:00:00+00
@@ -18550,26 +18570,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 462	bpp	0355_uczelnia_drukuj_oswiadczenia_and_more	2000-01-01 00:00:00+00
 464	bpp	0357_openaccess_data_opublikowania	2000-01-01 00:00:00+00
 465	bpp	0358_nowe_sumy_view_add_pk	2000-01-01 00:00:00+00
-466	bpp	0359_patent_slowa_kluczowe_eng_and_more	2000-01-01 00:00:00+00
-467	bpp	0360_uczelnia_pokazuj_zrodla_bez_prac_w_przegladaniu_danych_and_more	2000-01-01 00:00:00+00
-468	bpp	0361_alter_patent_slowa_kluczowe_eng_and_more	2000-01-01 00:00:00+00
-470	bpp	0363_uczelnia_pokazuj_jednostki_na_pierwszej_stronie_and_more	2000-01-01 00:00:00+00
-473	bpp	0366_alter_uczelnia_pbn_api_afiliacja_zawsze_na_uczelnie	2000-01-01 00:00:00+00
-475	bpp	0368_wydawnictwo_zwarte_wydawnictwo_nadrzedne_w_pbn	2000-01-01 00:00:00+00
-482	bpp	0375_alter_autor_absencja_options_and_more	2000-01-01 00:00:00+00
-483	bpp	0376_alter_autor_dyscyplina_rodzaj_autora	2000-01-01 00:00:00+00
-484	bpp	0377_autor_dyscyplina_zatrudnienie_do_and_more	2000-01-01 00:00:00+00
-485	bpp	0378_alter_praca_doktorska_pbn_uid_and_more	2000-01-01 00:00:00+00
-486	bpp	0379_cache_liczba_n_last_updated_and_more	2000-01-01 00:00:00+00
-488	bpp	0381_uczelnia_przydzielaj_1_slot_gdy_udzial_mniejszy	2000-01-01 00:00:00+00
-489	bpp	0382_alter_uczelnia_przydzielaj_1_slot_gdy_udzial_mniejszy	2000-01-01 00:00:00+00
-490	bpp	0383_uczelnia_pytaj_o_zgode_na_publikacje_pelnego_tekstu	2000-01-01 00:00:00+00
-491	bpp	0384_remove_charakter_formalny_charakter_crossref_and_more	2000-01-01 00:00:00+00
-493	bpp	0386_alter_crossref_mapper_charakter_crossref	2000-01-01 00:00:00+00
-494	bpp	0387_fix_refresh_cache_locking_deadlocks	2000-01-01 00:00:00+00
-498	bpp	0391_migrate_rodzaj_autora_to_foreignkey	2000-01-01 00:00:00+00
-524	bpp	0414_code_review_2026_05_fixes	2000-01-01 00:00:00+00
-525	bpp	0415_merge_20260504_0907	2000-01-01 00:00:00+00
 526	bpp	0416_rename_dynamic_columns_to_admin	2000-01-01 00:00:00+00
 880	raport_slotow	0001_initial	2000-01-01 00:00:00+00
 527	bpp	0417_remove_uczelnia_pokazuj_raport_autorow_and_more	2000-01-01 00:00:00+00
