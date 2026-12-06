@@ -39,7 +39,10 @@ krzyżowa), przeliczony `denorm`. `run-site` dokłada konto `admin`/`admin`
 i migracje nowsze niż dump, więc starszy dump działa z nowszym kodem.
 
 Pliki leżą w GitHub Release
-[`demo-data`](https://github.com/iplweb/bpp/releases/tag/demo-data):
+[`demo-data`](https://github.com/iplweb/bpp-demo-data/releases/tag/demo-data)
+osobnego, publicznego repozytorium `iplweb/bpp-demo-data` (żeby nie mieszać
+się z wydaniami BPP). Release jest jeden i nadpisywany przy przebudowie —
+nie powstaje przy każdym wydaniu BPP:
 `bpp-demo-trylogia.sql.gz`, archiwum plików media (np. PDF zgłoszenia,
 rozpakowywane do `src/media/`) i `meta.json` (data, commit). Cache:
 `~/.cache/bpp-demo/` (`BPP_DEMO_CACHE`); skrypt pobiera ponownie tylko wtedy,

@@ -9,8 +9,8 @@
 Dump to stan „glowny” z ``bin/docs-screenshots-wszystko.py``: ``create_demo_data``
 motywu Trylogia, konta demo (olenka, rzedzian, krystyna; hasło = login) i dane
 ze wszystkich skryptów ``bin/docs-demo-*.py`` poza stanami osobnymi (POLON,
-tabela krzyżowa). Leży w GitHub Release ``demo-data`` repozytorium iplweb/bpp
-razem z plikami media (np. PDF zgłoszenia) i ``meta.json``. ``run-site`` po
+tabela krzyżowa). Leży w GitHub Release ``demo-data`` repozytorium
+iplweb/bpp-demo-data razem z plikami media (np. PDF zgłoszenia) i ``meta.json``. ``run-site`` po
 odtworzeniu sam stosuje migracje nowsze niż dump.
 
 Opis: docs/deweloper/dane-demo.md, sekcja „Gotowa baza demo do pobrania”.
@@ -34,7 +34,8 @@ import urllib.request
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-GH_REPO = "iplweb/bpp"
+# Osobne repo: release danych demo nie miesza się z wydaniami BPP.
+GH_REPO = "iplweb/bpp-demo-data"
 TAG = "demo-data"
 DUMP = "bpp-demo-trylogia.sql.gz"
 MEDIA = "bpp-demo-trylogia-media.tar.gz"
@@ -168,8 +169,6 @@ def opublikuj(katalog: Path) -> None:
                 "--notes",
                 notatka,
                 "--prerelease",
-                "--target",
-                meta["commit"],
             ],
             check=True,
         )
