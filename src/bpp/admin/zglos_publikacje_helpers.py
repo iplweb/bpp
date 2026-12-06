@@ -92,6 +92,8 @@ class UzupelniajWstepneDanePoNumerzeZgloszeniaMixin(
         """
         nz = request.GET.get(const.NUMER_ZGLOSZENIA_PARAM, "")
         if nz.isnumeric():
+            self._dolacz_pliki_zgloszenia(request, obj, int(nz))
+
             from zglos_publikacje.powiadomienia import oznacz_jako_przyjete
 
             if oznacz_jako_przyjete(int(nz), obj, request.get_host()):
@@ -102,6 +104,23 @@ class UzupelniajWstepneDanePoNumerzeZgloszeniaMixin(
                     fail_silently=True,
                 )
         return super().response_add(request, obj, post_url_continue)
+
+    def _dolacz_pliki_zgloszenia(self, request, obj, pk):
+        """Plik i załączniki zgłoszenia — kopie jako niejawne elementy
+        repozytorium nowego rekordu (ten sam helper co w importerze)."""
+        from bpp.pliki_repozytorium import dolacz_pliki_do_rekordu, pliki_zgloszenia
+        from zglos_publikacje.models import Zgloszenie_Publikacji
+
+        z = Zgloszenie_Publikacji.objects.filter(pk=pk).first()
+        if z is None:
+            return
+        wynik = dolacz_pliki_do_rekordu(obj, pliki_zgloszenia(z))
+        if wynik.dolaczone:
+            messages.info(request, wynik.komunikat_o_dolaczonych(), fail_silently=True)
+        if wynik.brakujace:
+            messages.warning(
+                request, wynik.komunikat_o_brakujacych(), fail_silently=True
+            )
 
     def get_formset_kwargs(self, request, obj, inline, prefix):
         if not (

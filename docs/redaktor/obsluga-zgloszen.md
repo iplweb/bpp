@@ -189,6 +189,12 @@ Odpowiedź na wiadomość („Odpowiedz”) trafia prosto do zgłaszającego.
    liście.
    Importer publikacji bierze autorów ze źródła (DOI, strona WWW) i tam
    dopasowuje albo zakłada brakujących.
+   Po zapisie rekordu plik zgłoszenia i jego załączniki są **kopiowane**
+   do rekordu jako elementy repozytorium (rodzaj „pełny tekst”, tryb
+   dostępu **niejawny** — żeby udostępnić plik publicznie, zmień tryb
+   w sekcji „Elementy repozytorium”). Pliki zostają też przy zgłoszeniu;
+   ponowny zapis nie dubluje plików. Tak samo dzieje się przy imporcie
+   zgłoszenia importerem publikacji.
 
     !!! note "Dyscypliny i jednostki ze zgłoszenia to propozycje"
         Zgłoszenie nie zmienia danych autorów — dyscyplina wybrana przez

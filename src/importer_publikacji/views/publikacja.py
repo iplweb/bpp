@@ -479,6 +479,43 @@ def _zapisz_odpowiednik_dspace(session, record):
     return odpowiednik
 
 
+#: Klucz w ``ImportSession.matched_data`` z komunikatami o plikach
+#: dołączonych do rekordu (pokazywanymi na ekranie „Publikacja utworzona”).
+KLUCZ_PLIKOW = "pliki_repozytorium"
+
+
+def _dolacz_pliki_pracy(session, record):
+    """Skopiuj do rekordu plik PDF importu (źródło „Plik PDF”) oraz plik
+    i załączniki zgłoszenia powiązanego z sesją — wspólnym helperem
+    ``bpp.pliki_repozytorium`` (ten sam przy dodawaniu pracy ze zgłoszenia
+    w redagowaniu)."""
+    from bpp.pliki_repozytorium import dolacz_pliki_do_rekordu, pliki_zgloszenia
+
+    from .. import pdf_storage
+    from ..providers.pdf import NAZWA as NAZWA_PDF
+
+    pliki = []
+    if session.provider_name == NAZWA_PDF:
+        pliki.append(
+            (
+                pdf_storage.sciezka_pdf(session.identifier),
+                pdf_storage.nazwa_z_klucza(session.identifier),
+            )
+        )
+    if session.zgloszenie_id:
+        pliki.extend(pliki_zgloszenia(session.zgloszenie))
+    if not pliki:
+        return None
+
+    wynik = dolacz_pliki_do_rekordu(record, pliki)
+    session.matched_data[KLUCZ_PLIKOW] = {
+        "dolaczone": wynik.komunikat_o_dolaczonych(),
+        "brakujace": wynik.komunikat_o_brakujacych(),
+    }
+    session.save(update_fields=["matched_data"])
+    return wynik
+
+
 def _create_publication(session, user=None):
     """Utwórz rekord publikacji na podstawie sesji.
 
@@ -596,6 +633,10 @@ def _create_publication(session, user=None):
     # „Sprawdź w innych źródłach” — link „Repozytorium DSpace” od razu
     # na stronie pracy.
     _zapisz_odpowiednik_dspace(session, record)
+
+    # Plik PDF, z którego odczytano dane, i pliki powiązanego zgłoszenia
+    # — kopie jako niejawne elementy repozytorium rekordu.
+    _dolacz_pliki_pracy(session, record)
 
     # FD#441: ślad na stronie „Historia" rekordu w adminie (kto, skąd).
     zapisz_utworzenie(user or session.created_by, record, komunikat_utworzenia(session))

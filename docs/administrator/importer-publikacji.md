@@ -143,6 +143,12 @@ tylko wtedy, gdy na serwerze włączono opcjonalny odczyt PDF — patrz
   ([łączenie źródeł danych](#łączenie-źródeł-danych)).
 - **Ograniczenia:** skany bez warstwy tekstowej nie dają wyniku; typ pracy
   i źródło spoza czasopisma wybiera redaktor.
+- **Plik w rekordzie:** po utworzeniu rekordu kopia pliku PDF trafia do
+  niego jako element repozytorium (rodzaj „pełny tekst”, tryb dostępu
+  niejawny — redaktor sam decyduje o udostępnieniu). Gdy pliku nie ma już
+  na serwerze (np. usunięto go na stronie plików PDF importera), rekord
+  powstaje bez elementu, a ekran „Publikacja została utworzona” o tym
+  informuje.
 
 ## Kroki importu
 
@@ -464,6 +470,9 @@ Importer współpracuje z modułem [Zgłaszanie publikacji](zglaszanie-publikacj
   publiczny formularz zgłoszenia nie ma osobnego pola DOI,
 - dyscypliny wpisane przez zgłaszającego są używane w kroku dopasowania
   autorów,
+- plik zgłoszenia i jego załączniki są kopiowane do utworzonego rekordu
+  jako niejawne elementy repozytorium (rodzaj „pełny tekst”) — tak samo
+  jak przy ręcznym dodaniu pracy ze zgłoszenia,
 - po utworzeniu rekordu zgłoszenie dostaje automatycznie status
   **„zaimportowany przez importer prac”**; zgłoszenia odesłane autorowi do
   poprawek („wymaga zmian”) nie są wiązane.
