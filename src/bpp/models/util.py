@@ -182,7 +182,7 @@ class ModelZOpisemBibliograficznym(models.Model):
         # autorzy_dla_opisu() zwraca [] (zamiast QuerySetu) dla niezapisanego
         # rekordu (pk=None) — wtedy nie ma do czego doczepić select_related.
         if hasattr(autorzy, "select_related"):
-            autorzy = autorzy.select_related("jednostka")
+            autorzy = autorzy.select_related(*POWIAZANIA_AUTORA_NA_STRONIE_REKORDU)
         wszyscy = list(autorzy)
         uczelnia_pk = getattr(uczelnia, "pk", None)
         for pozycja, wpis in enumerate(wszyscy, start=1):
@@ -299,6 +299,16 @@ class ModelZOpisemBibliograficznym(models.Model):
         abstract = True
 
 
+#: Relacje wpisu autor–rekord, po które sięga lista autorów na stronie
+#: rekordu: "nasz" autor (jednostka, jej uczelnia) i dymek z afiliacją
+#: oraz dyscypliną przy nazwisku (FD#671).
+POWIAZANIA_AUTORA_NA_STRONIE_REKORDU = (
+    "jednostka",
+    "jednostka__uczelnia",
+    "dyscyplina_naukowa",
+)
+
+
 def prefetch_dane_strony_rekordu(praca):
     """Materializuje — jednym zapytaniem na zestaw — dane, po które szablon
     strony rekordu sięga wielokrotnie: autorów opisu i streszczenia.
@@ -322,8 +332,11 @@ def prefetch_dane_strony_rekordu(praca):
     if attr is not None and isinstance(descriptor, ReverseManyToOneDescriptor):
         # Praca_Doktorska/Habilitacyjna mają 'autorzy_set' jako property
         # zwracającą sztuczną listę — tam prefetch nie ma sensu i by się wywalił.
+        # Jednostka z uczelnią i dyscyplina: wyróżnienie "naszych" autorów
+        # oraz dymek z afiliacją przy nazwisku (FD#671) — bez zapytania
+        # na autora.
         autorzy = praca.autorzy_set.model.objects.select_related(
-            "autor", "typ_odpowiedzialnosci"
+            "autor", "typ_odpowiedzialnosci", *POWIAZANIA_AUTORA_NA_STRONIE_REKORDU
         ).order_by("kolejnosc")
         prefetch_related_objects(
             [praca],

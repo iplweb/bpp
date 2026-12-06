@@ -1,7 +1,7 @@
 import json
 
 from django.template import Library
-from django.utils.html import format_html
+from django.utils.html import format_html, format_html_join
 from django.utils.safestring import mark_safe
 
 register = Library()
@@ -431,8 +431,56 @@ def autorzy_skrocony(context, praca, uczelnia=None):
     return praca.autorzy_dla_opisu_skrocony(uczelnia=uczelnia, zwijaj=zwijaj)
 
 
+def opis_afiliacji_autora(autor):
+    """Linie dymka przy nazwisku autora na stronie rekordu (FD#671):
+    afiliacja autora W TEJ PRACY (jednostka i uczelnia z przypisania
+    autor–rekord, nie bieżące zatrudnienie) oraz dyscyplina, jeśli jest.
+
+    Zwraca listę napisów (pusta = nie ma czego pokazać). Czyta wyłącznie
+    pola relacji, które strona rekordu ma już dociągnięte (``jednostka``,
+    ``jednostka.uczelnia``, ``dyscyplina_naukowa``) — bez dodatkowych zapytań.
+    ``getattr`` z domyślnymi wartościami, bo doktorat/habilitacja podsuwają
+    sztucznego autora bez części tych pól.
+    """
+    linie = []
+    jednostka = getattr(autor, "jednostka", None)
+    if jednostka is not None:
+        if jednostka.skupia_pracownikow:
+            uczelnia = getattr(jednostka, "uczelnia", None)
+            miejsce = jednostka.nazwa
+            if uczelnia is not None:
+                miejsce = f"{miejsce}, {uczelnia.nazwa}"
+            if getattr(autor, "afiliuje", True):
+                linie.append(f"Afiliacja: {miejsce}")
+            else:
+                linie.append(f"Jednostka: {miejsce} (bez afiliacji)")
+        else:
+            # Obca jednostka — przypisanie do uczelni byłoby mylące.
+            linie.append(f"Jednostka: {jednostka.nazwa}")
+
+    dyscyplina = getattr(autor, "dyscyplina_naukowa", None)
+    if dyscyplina is not None:
+        tekst = f"Dyscyplina: {dyscyplina.nazwa}"
+        if not getattr(autor, "przypieta", True):
+            tekst += " (odpięta)"
+        linie.append(tekst)
+    return linie
+
+
+def _href_autora(autor, links):
+    """Adres, do którego prowadzi nazwisko autora na liście (albo ``None``)."""
+    from django.urls import reverse
+
+    if links == "admin":
+        return reverse("admin:bpp_autor_change", args=[autor.autor.pk])
+    if links == "normal" and autor.autor.pokazuj_strone_autora:
+        # Autor ze schowaną stroną: samo nazwisko, bez linku do 404.
+        return reverse("bpp:browse_autor", args=[autor.autor.slug])
+    return None
+
+
 @register.simple_tag
-def autor_nazwa(autor, links="", pokaz_pozycje=False):
+def autor_nazwa(autor, links="", pokaz_pozycje=False, prefiks="a"):
     """Renderuje pojedynczego autora na liście na stronie rekordu: nazwisko
     (opcjonalnie linkowane do admina/strony autora), z wyróżnieniem "naszego"
     autora oraz opcjonalnym numerem pozycji.
@@ -440,37 +488,66 @@ def autor_nazwa(autor, links="", pokaz_pozycje=False):
     Zwraca bezpieczny HTML bez otaczających białych znaków — w przeciwieństwie
     do ``{% include %}``, które (przez wymuszony przez pre-commit newline na
     końcu pliku) wstawiało spację przed przecinkiem między autorami.
-    """
-    from django.urls import reverse
 
+    Gdy znamy afiliację/dyscyplinę autora w tej pracy, nazwisko dostaje dymek
+    (FD#671): widoczny po najechaniu myszą, po przejściu klawiaturą (focus)
+    i po stuknięciu (obsługa dotyku w JS strony rekordu), powiązany z
+    nazwiskiem przez ``aria-describedby``, więc czytnik ekranu odczyta go
+    jako opis. ``prefiks`` rozróżnia identyfikatory dymków, gdy ten sam autor
+    jest renderowany na dwóch listach (skróconej i pełnej).
+    """
     klasa = "author-name"
     if not links:
         klasa += " praca-mono__author-name"
     if getattr(autor, "czy_nasz", False):
         klasa += " praca-mono__author-name--nasz"
 
-    nazwa = format_html(
-        '<span class="{}">{}</span>', klasa, (autor.zapisany_jako or "").upper()
-    )
+    linie = opis_afiliacji_autora(autor)
+    dymek_id = None
+    if linie:
+        numer = getattr(autor, "pk", None) or getattr(autor, "pozycja", None) or 0
+        dymek_id = f"afiliacja-{prefiks}-{numer}"
 
-    if links == "admin":
+    tekst = (autor.zapisany_jako or "").upper()
+    href = _href_autora(autor, links)
+
+    if href is not None:
+        nazwa = format_html('<span class="{}">{}</span>', klasa, tekst)
+        if dymek_id:
+            nazwa = format_html(
+                '<a href="{}" aria-describedby="{}">{}</a>', href, dymek_id, nazwa
+            )
+        else:
+            nazwa = format_html('<a href="{}">{}</a>', href, nazwa)
+    elif dymek_id:
+        # Bez linku nazwisko musi być osiągalne klawiaturą, żeby dymek dało
+        # się otworzyć fokusem.
         nazwa = format_html(
-            '<a href="{}">{}</a>',
-            reverse("admin:bpp_autor_change", args=[autor.autor.pk]),
-            nazwa,
+            '<span class="{}" tabindex="0" aria-describedby="{}">{}</span>',
+            klasa,
+            dymek_id,
+            tekst,
         )
-    elif links == "normal" and autor.autor.pokazuj_strone_autora:
-        # Autor ze schowaną stroną: samo nazwisko, bez linku do 404.
-        nazwa = format_html(
-            '<a href="{}">{}</a>',
-            reverse("bpp:browse_autor", args=[autor.autor.slug]),
-            nazwa,
-        )
+    else:
+        nazwa = format_html('<span class="{}">{}</span>', klasa, tekst)
 
     pozycja = getattr(autor, "pozycja", None)
     if pokaz_pozycje and pozycja:
         nazwa = format_html(
             '{} <span class="praca-mono__author-pozycja">({}.)</span>', nazwa, pozycja
+        )
+
+    if dymek_id:
+        tresc = format_html_join(
+            " ", '<span class="author-tip__linia">{}</span>', ((x,) for x in linie)
+        )
+        nazwa = format_html(
+            '<span class="author-tip" data-author-tip>{}'
+            '<span class="author-tip__dymek" role="tooltip" id="{}">{}</span>'
+            "</span>",
+            nazwa,
+            dymek_id,
+            tresc,
         )
     return nazwa
 
