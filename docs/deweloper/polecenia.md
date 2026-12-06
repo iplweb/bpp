@@ -195,6 +195,7 @@ make pr PR=856                      # pobierz PR, przygotuj worktree, uruchom ru
 make pr PR=856 ARGS="--no-celery"   # dodatkowe flagi dla `run-site run`
 make pr PR=856 DUMP=example         # na najnowszym backupie z ~/Backups/*example*/
 make pr PR=856 DUMP=~/x.sql.gz      # ... albo na konkretnym pliku dumpa
+make pr PR=856 DUMP=demo            # ... albo na gotowej bazie demo (Trylogia)
 make pr PR=856 DUMP=none            # goła baza mimo ustawionego BPP_PR_DUMP
 make pr PR=856 NO_RUN=1             # tylko przygotuj worktree, bez run-site
 make pr-list                        # worktree PR-ów, backupy do DUMP=, otwarte PR-y

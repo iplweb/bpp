@@ -1,0 +1,1 @@
+Dla deweloperów: gotowa baza demo (motyw Trylogia, stan po skryptach zrzutów ekranu) do pobrania z GitHub Release — ``make demo`` uruchamia na niej ``run-site``, ``make pr PR=N DUMP=demo`` testuje na niej PR, a ``make demo-dump-opublikuj`` ją przebudowuje.

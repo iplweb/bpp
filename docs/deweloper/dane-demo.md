@@ -20,6 +20,43 @@ i `src/bpp_setup_wizard/README.md`. Nowy motyw dopisz też do
 a nowy pasek postępu (`desc=` w `make_progress`) — do `ETAPY_GENERATORA`
 w tym samym pliku, żeby pasek kreatora nie stał w miejscu.
 
+## Gotowa baza demo do pobrania (`make demo`)
+
+Zamiast generować dane od nowa przy każdym uruchomieniu, pobierz gotową bazę:
+
+```bash
+make demo                           # pobierz (raz) i uruchom run-site
+make demo ARGS="--no-browser"       # argumenty dla run-site
+make pr PR=856 DUMP=demo            # PR na tej samej bazie demo
+uv run python bin/demo-dump.py pobierz   # tylko ścieżka do pliku w cache
+```
+
+Baza to motyw **Trylogia** (`--bez-prefiksu --seed 42`, skala zrzutów
+ekranu) w stanie „glowny” z `bin/docs-screenshots-wszystko.py`: konta demo
+`olenka`, `rzedzian`, `krystyna` (hasło = login), dane ze wszystkich skryptów
+`bin/docs-demo-*.py` poza stanami osobnymi (import POL-on, tabela
+krzyżowa), przeliczony `denorm`. `run-site` dokłada konto `admin`/`admin`
+i migracje nowsze niż dump, więc starszy dump działa z nowszym kodem.
+
+Pliki leżą w GitHub Release
+[`demo-data`](https://github.com/iplweb/bpp/releases/tag/demo-data):
+`bpp-demo-trylogia.sql.gz`, archiwum plików media (np. PDF zgłoszenia,
+rozpakowywane do `src/media/`) i `meta.json` (data, commit). Cache:
+`~/.cache/bpp-demo/` (`BPP_DEMO_CACHE`); skrypt pobiera ponownie tylko wtedy,
+gdy na GitHubie jest nowsza wersja, a bez sieci używa cache.
+
+**Przebudowa** — po zmianach generatora, skryptów `docs-demo-*` albo gdy
+lista migracji do dociągnięcia zrobi się długa:
+
+```bash
+systemd-run --user --scope -q --slice=pytest.slice -p MemoryMax=12G -- \
+    make demo-dump-opublikuj
+```
+
+Buduje z czystego drzewa roboczego (dump musi odpowiadać commitowi), trwa
+kilkanaście minut i nadpisuje pliki w release. Sam dump bez wysyłania:
+`uv run python bin/demo-dump.py zbuduj` (wynik w `demo-dump/`).
+
 ## Motywy (`--motyw`)
 
 - `realistyczny` (domyślny) — polskie dane akademickie
