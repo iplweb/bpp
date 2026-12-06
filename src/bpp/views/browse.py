@@ -55,6 +55,7 @@ from bpp.models import (
     Wydawnictwo_Ciagle_Streszczenie,
     Zrodlo,
 )
+from bpp.models.fields import OpcjaWyswietlaniaField
 from bpp.models.util import prefetch_dane_strony_rekordu
 from bpp.multiseek_registry import (
     CharakterFormalnyQueryObject,
@@ -504,9 +505,9 @@ class AutorView(RekordUsunietyDetailMixin, DetailView):
             ma_powiazania=ma_powiazania,
             link_do_pbn=self.object.link_do_pbn(uczelnia),
             sekcje_profilu=przygotuj_sekcje(self.object, uczelnia, request),
-            historia_zatrudnienia=self.object.historia_zatrudnienia(uczelnia),
-            raport_links=self._raport_links(request),
-            pokazuj_metryki=self._pokazuj_metryki(request),
+            historia_zatrudnienia=self._historia_zatrudnienia(uczelnia, request),
+            raport_links=self._raport_links(request, uczelnia),
+            pokazuj_metryki=self._pokazuj_metryki(request, uczelnia),
             liczby_prac=liczby_prac_autora(
                 self.object,
                 uczelnia,
@@ -563,21 +564,48 @@ class AutorView(RekordUsunietyDetailMixin, DetailView):
             .order_by("-okres__rok_od", "dyscyplina_naukowa__nazwa")
         )
 
-    def _pokazuj_metryki(self, request):
+    def _historia_zatrudnienia(self, uczelnia, request):
+        """Historia zatrudnienia do sekcji „Historia zatrudnienia”.
+
+        Pusta, gdy uczelnia ukryła sekcję (FD#698) albo gdy autor ma tylko
+        jedno miejsce zatrudnienia i jest nim aktualna jednostka (FD#666) —
+        wtedy sekcja powtarzałaby to, co już widać w „Aktualna jednostka”.
+        """
+        if not _opcja_uczelni_pozwala(
+            uczelnia, "historie_zatrudnienia_na_stronie_autora", request
+        ):
+            return []
+        historia = list(self.object.historia_zatrudnienia(uczelnia))
+        if (
+            len(historia) == 1
+            and historia[0].jednostka_id == self.object.aktualna_jednostka_id
+        ):
+            # Jedyne miejsce to aktualna jednostka — pokazana już wyżej.
+            # Gdy jedyny wpis to INNA jednostka (np. zakończone zatrudnienie),
+            # sekcja zostaje, bo to jedyne miejsce, gdzie ją widać.
+            return []
+        return historia
+
+    def _pokazuj_metryki(self, request, uczelnia=None):
         """Przycisk metryk ewaluacyjnych tylko dla tych, których wpuści
         ``MetrykaDetailView`` — reszta dostałaby 403. Anonim → ``False``,
-        więc treść dla ``cache_publiczny`` (anonim-only) się nie zmienia."""
+        więc treść dla ``cache_publiczny`` (anonim-only) się nie zmienia.
+        Opcja uczelni (FD#698) może przyciski dodatkowo ukryć."""
         if request is None:
+            return False
+
+        if not _opcja_uczelni_pozwala(uczelnia, "metryki_na_stronie_autora", request):
             return False
 
         from ewaluacja_metryki.views.mixins import moze_ogladac_metryki_autora
 
         return moze_ogladac_metryki_autora(request.user, self.object)
 
-    def _raport_links(self, request):
+    def _raport_links(self, request, uczelnia=None):
         """Linki do raportu autora — tylko gdy raport jest widoczny dla
         oglądającego (reużycie ``DefinicjaRaportu.widoczny_dla``). Trzy linki:
-        bieżący rok, ostatnie 4 lata oraz szczegółowy formularz."""
+        bieżący rok, ostatnie 4 lata oraz szczegółowy formularz. Link za
+        ostatnie 4 lata uczelnia może ukryć opcją (FD#698)."""
         if request is None:
             return []
 
@@ -591,7 +619,7 @@ class AutorView(RekordUsunietyDetailMixin, DetailView):
 
         rok = timezone.now().date().year
         pk = self.object.pk
-        return [
+        linki = [
             {
                 "label": f"Raport za rok {rok}",
                 "url": reverse(
@@ -599,13 +627,18 @@ class AutorView(RekordUsunietyDetailMixin, DetailView):
                     args=["raport-autorow", pk, rok, rok],
                 ),
             },
-            {
-                "label": "Raport za ostatnie 4 lata",
-                "url": reverse(
-                    "nowe_raporty:raport_generuj",
-                    args=["raport-autorow", pk, rok - 3, rok],
-                ),
-            },
+        ]
+        if _opcja_uczelni_pozwala(uczelnia, "raport_autora_za_4_lata", request):
+            linki.append(
+                {
+                    "label": "Raport za ostatnie 4 lata",
+                    "url": reverse(
+                        "nowe_raporty:raport_generuj",
+                        args=["raport-autorow", pk, rok - 3, rok],
+                    ),
+                }
+            )
+        linki.append(
             {
                 "label": "Raport szczegółowy…",
                 # ?obiekt=<pk> → formularz raportu od razu z wybranym autorem
@@ -614,8 +647,27 @@ class AutorView(RekordUsunietyDetailMixin, DetailView):
                     reverse("nowe_raporty:raport_form", args=["raport-autorow"])
                     + f"?obiekt={pk}"
                 ),
-            },
-        ]
+            }
+        )
+        return linki
+
+
+def _opcja_uczelni_pozwala(uczelnia, nazwa_opcji, request):
+    """Czy opcja wyświetlania uczelni ``pokazuj_<nazwa_opcji>`` pozwala
+    pokazać element oglądającemu. Bez uczelni (pusta baza) albo bez
+    uczelni — zachowanie domyślne, czyli pokazuj.
+
+    ``ignoruj_grupe``: „tylko dla zalogowanych” znaczy tu każdego
+    zalogowanego, bez wymogu grupy „raporty - wyświetlanie” (tak jak
+    w opcji liczby cytowań na podstronie autora).
+    """
+    if uczelnia is None:
+        return True
+    if request is None:
+        # Bez requestu nie znamy oglądającego — traktuj jak anonima.
+        wartosc = getattr(uczelnia, f"pokazuj_{nazwa_opcji}")
+        return wartosc == OpcjaWyswietlaniaField.POKAZUJ_ZAWSZE
+    return uczelnia.sprawdz_uprawnienie(nazwa_opcji, request, "ignoruj_grupe")
 
 
 LITERKI = "ABCDEFGHIJKLMNOPQRSTUVWYXZ"
