@@ -17,7 +17,7 @@
     <div class="columns">
         <h2><span class="fi-pencil"></span> Edytuj swój profil</h2>
         <p class="lead">
-            Możesz zmienić swoje zdjęcie, biogram oraz linki do profili
+            Możesz zmienić swoje zdjęcie, biogram, numer telefonu oraz linki do profili
             w innych serwisach pokazywane na
             <a href="{% url 'bpp:browse_autor' autor.pk %}">Twojej podstronie autora</a>.
         </p>
@@ -60,6 +60,7 @@
                 <div data-bledy="biogram_tytul">{{ form.biogram_tytul.errors }}</div>
                 <label for="{{ form.biogram.id_for_label }}">Treść</label>
                 {{ form.biogram }}
+                <p class="help-text">{{ form.biogram.help_text }}</p>
                 <div data-bledy="biogram">{{ form.biogram.errors }}</div>
                 {% if zapisano == "biogram" %}
                     <div class="callout success" role="status">
@@ -67,6 +68,27 @@
                     </div>
                 {% endif %}
                 <button type="submit" class="button primary" name="zapisz" value="biogram">
+                    <span class="fi-save"></span> Zapisz zmiany
+                </button>
+                <button type="submit" class="button hollow" data-podglad-strony
+                        formaction="{% url 'bpp:profil-podglad' %}"
+                        formtarget="podglad-profilu" formnovalidate>
+                    <span class="fi-eye"></span> Podgląd strony
+                </button>
+            </fieldset>
+
+            <fieldset class="fieldset profil-edycja__sekcja" id="kontakt">
+                <legend><span class="fi-telephone"></span> Kontakt</legend>
+                <label for="{{ form.telefon.id_for_label }}">{{ form.telefon.label }}</label>
+                {{ form.telefon }}
+                <p class="help-text">{{ form.telefon.help_text }}</p>
+                <div data-bledy="telefon">{{ form.telefon.errors }}</div>
+                {% if zapisano == "kontakt" %}
+                    <div class="callout success" role="status">
+                        <span class="fi-check"></span> Zapisano.
+                    </div>
+                {% endif %}
+                <button type="submit" class="button primary" name="zapisz" value="kontakt">
                     <span class="fi-save"></span> Zapisz zmiany
                 </button>
                 <button type="submit" class="button hollow" data-podglad-strony
@@ -130,7 +152,7 @@
                             class="autor-page__avatar"
                             data-kadrowanie-podglad="{{ form.zdjecie.id_for_label }}"></canvas>
                 </div>
-                <div id="biogram-podglad" class="autor-page__biogram-tresc"></div>
+                <div id="biogram-podglad" class="autor-page__biogram-tresc" lang="pl"></div>
             </div>
         </aside>
         </div>

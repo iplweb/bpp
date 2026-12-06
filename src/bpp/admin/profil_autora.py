@@ -21,6 +21,7 @@ from bpp.models import Autor, ProfilAutora
 from bpp.wersjonowanie import zapewnij_wersje_poczatkowa
 
 from ..util.edytor_biogramu import (
+    PODPOWIEDZ_EDYTORA_BIOGRAMU,
     BiogramAdminField,
     BiogramFormMixin,
     TytulBiogramuInput,
@@ -68,7 +69,8 @@ class ProfilAutoraForm(
     forms.ModelForm,
 ):
     biogram = BiogramAdminField(
-        help_text="Notka biograficzna pokazywana na podstronie autora.",
+        help_text="Notka biograficzna pokazywana na podstronie autora. "
+        + PODPOWIEDZ_EDYTORA_BIOGRAMU,
     )
 
     class Meta:
@@ -77,6 +79,7 @@ class ProfilAutoraForm(
             "zdjecie",
             "biogram_tytul",
             "biogram",
+            "telefon",
             "www",
             "wos_researcherid",
             "scopus_author_id",
@@ -124,6 +127,7 @@ class ProfilAutoraAdmin(SiteFilteredAdminMixin, BaseBppAdminMixin, admin.ModelAd
         (None, {"fields": ("autor", "aktualna_jednostka", "ostatnio_zmieniony")}),
         ("Zdjęcie", {"fields": ("zdjecie",)}),
         ("Biogram", {"fields": ("biogram_tytul", "biogram")}),
+        ("Kontakt", {"fields": ("telefon",)}),
         (
             "Profile w serwisach zewnętrznych",
             {

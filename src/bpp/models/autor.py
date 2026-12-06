@@ -482,6 +482,16 @@ class Autor(
 
     email = models.EmailField("E-mail", max_length=128, blank=True, default="")
     www = models.URLField("WWW", max_length=1024, blank=True, default="")
+    telefon = models.CharField(
+        "Telefon",
+        max_length=50,
+        blank=True,
+        default="",
+        help_text="Własny numer telefonu autora, np. +48 81 448 60 00. "
+        "Numer do pokoju lub katedry wpisuje się przy powiązaniu autora "
+        "z jednostką. Widoczność na stronie autora ustawia się "
+        "w konfiguracji uczelni.",
+    )
 
     plec = models.ForeignKey(Plec, CASCADE, null=True, blank=True)
 
@@ -1112,6 +1122,27 @@ class Autor(
             qs = qs.exclude(jednostka_id=uczelnia.obca_jednostka_id)
         return qs
 
+    def telefony_w_jednostkach(self, uczelnia=None):
+        """Aktualne powiązania autora z jednostkami, które mają wpisany
+        telefon (podstrona autora, FD#667).
+
+        Aktualne = trwające dziś (bez daty końca albo z datą końca w
+        przyszłości; bez daty początku albo z datą początku w przeszłości).
+        Gdy znamy uczelnię — bez sztucznej „Obcej jednostki".
+        """
+        dzis = date.today()
+        qs = (
+            Autor_Jednostka.objects.filter(autor=self)
+            .exclude(telefon="")
+            .filter(Q(rozpoczal_prace__isnull=True) | Q(rozpoczal_prace__lte=dzis))
+            .filter(Q(zakonczyl_prace__isnull=True) | Q(zakonczyl_prace__gte=dzis))
+            .select_related("jednostka")
+            .order_by("jednostka__nazwa")
+        )
+        if uczelnia is not None and uczelnia.obca_jednostka_id is not None:
+            qs = qs.exclude(jednostka_id=uczelnia.obca_jednostka_id)
+        return qs
+
     def zbieraj_sloty(
         self,
         zadany_slot,
@@ -1331,6 +1362,15 @@ class Autor_Jednostka(models.Model):
     )
 
     podstawowe_miejsce_pracy = models.BooleanField(null=True, blank=True, default=None)
+
+    telefon = models.CharField(
+        "Telefon w jednostce",
+        max_length=50,
+        blank=True,
+        default="",
+        help_text="Numer telefonu autora w tej jednostce, np. do pokoju lub "
+        "katedry. Pokazywany przy jednostce na stronie autora.",
+    )
 
     grupa_pracownicza = models.ForeignKey(
         "bpp.Grupa_Pracownicza", SET_NULL, null=True, blank=True

@@ -26,7 +26,7 @@ from bpp.models import (
     Zrodlo,
 )
 from bpp.models.wydawca import Poziom_Wydawcy
-from bpp.punktacja_sugestia import PROGI_ZWARTE
+from bpp.punktacja_sugestia import PROGI_ZWARTE, PROGI_ZWARTE_HST
 
 # Progi punktowe wykazu czasopism i wagi losowania (wiecej nisko/srednio
 # punktowanych niz 200-tek).
@@ -44,14 +44,8 @@ PUNKTY_SPOZA_WYKAZU = Decimal(5)
 POZIOMY_WYDAWCOW: tuple[tuple[int | None, int], ...] = ((2, 25), (1, 45), (None, 30))
 
 # Wariant progow dla publikacji, ktorych WSZYSCY autorzy z dyscyplina
-# reprezentuja dziedziny HST — kalkulator slotow (`_dopasuj_kalkulator`)
-# oczekuje wtedy podwyzszonej punktacji bazowej (monografia II: 300, I: 120;
-# rozdzial II: 75; redakcja II: 150, I: 40, spoza wykazu: 10).
-PROGI_ZWARTE_HST = [
-    {"KS": Decimal(20), "RED": Decimal(10), "ROZ": Decimal(5)},
-    {"KS": Decimal(120), "RED": Decimal(40), "ROZ": Decimal(20)},
-    {"KS": Decimal(300), "RED": Decimal(150), "ROZ": Decimal(75)},
-]
+# reprezentuja dziedziny HST — `PROGI_ZWARTE_HST` z `bpp.punktacja_sugestia`
+# (wspolne zrodlo regul z kalkulatorem slotow i importerem publikacji).
 
 
 def _bulk_create(objs, *, model, label, desc, manifest, batch_size, disable_progress):

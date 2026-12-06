@@ -327,6 +327,9 @@
             </strong> ustawiono:
             charakter formalny
             <strong>{{ auto_charakter }}</strong>,
+            {% if auto_typ_kbn %}
+                typ MNiSW <strong>{{ auto_typ_kbn }}</strong>,
+            {% endif %}
             {% if auto_zwarte %}
                 wydawnictwo zwarte.
             {% else %}
@@ -344,6 +347,9 @@
                 wydawnictwo zwarte.
             {% else %}
                 wydawnictwo ciągłe.
+            {% endif %}
+            {% if auto_typ_kbn %}
+                Ustawiono typ MNiSW <strong>{{ auto_typ_kbn }}</strong>.
             {% endif %}
             Charakter formalny wybierz poniżej — ten typ nie ma go
             przypisanego w mapowaniu typów CrossRef na BPP.
