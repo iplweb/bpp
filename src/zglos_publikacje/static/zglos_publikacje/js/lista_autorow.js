@@ -1,4 +1,4 @@
-// Krok „Autorzy” kreatora zgłoszeń, tryb ręczny: numerowana lista autorów.
+// Krok „Autorzy” kreatora zgłoszeń: numerowana lista autorów.
 //
 // Każdy wiersz to jedna osoba, jednego z dwóch rodzajów: autor z bazy BPP
 // (wyszukiwarka, jednostka, dyscyplina) albo autor spoza bazy (imiona,
@@ -6,6 +6,10 @@
 // ``wiersz-autora--bpp`` / ``--spoza`` decyduje, które pola i którą plakietkę
 // widać. Serwer pomija pola drugiego rodzaju, więc po przełączeniu nie trzeba
 // ich czyścić (powrót przywraca wpisane wartości).
+//
+// Lista z pliku PDF: wiersze z pliku są tylko do odczytu (pilnuje tego
+// serwer); osobę spoza bazy można wskazać w bazie („To autor z uczelni”),
+// a pod listą dopisać autorów z bazy.
 (function ($) {
     var skrypt = document.currentScript;
     var prefix = skrypt.getAttribute('data-prefix');
@@ -24,8 +28,14 @@
             pole($wiersz, 'imiona').trigger('focus');
         } else {
             var $autor = pole($wiersz, 'autor');
-            if ($autor.data('select2'))
+            if ($autor.data('select2')) {
                 $autor.select2('open');
+                // Osoba z pliku: wyszukiwarka od razu szuka jej nazwiska.
+                var szukaj = $wiersz.data('szukaj');
+                if (szukaj)
+                    $('.select2-container--open .select2-search__field')
+                        .val(szukaj).trigger('input');
+            }
         }
     };
 

@@ -76,8 +76,9 @@ punktacji ani opisu bibliograficznego: wystarczy tytuł, rok i link albo plik.
 5. **Autorzy** — numerowana lista wszystkich autorów pracy, w kolejności
    z publikacji; jeden wiersz to jedna osoba. Plakietka przy numerze mówi,
    kim jest osoba: **„w bazie BPP”** (autor wybrany z bazy — z jednostką
-   i dyscypliną) albo **„spoza bazy”** (szary wiersz, osoba opisana
-   tekstem). Autora z bazy dodasz przyciskiem **„Dodaj autora z bazy”**:
+   i dyscypliną) albo **„spoza bazy BPP”** (szary wiersz, osoba opisana
+   tekstem). Autora z bazy dodasz przyciskiem **„Dodaj autora z bazy
+   BPP”**:
    w polu **Autor** zacznij pisać nazwisko i wybierz osobę z listy.
    **Jednostka** uzupełni się sama, a **Dyscyplina** podpowie dyscypliny
    przypisane autorowi w danym roku. Zbędny wiersz usuniesz linkiem
@@ -85,12 +86,13 @@ punktacji ani opisu bibliograficznego: wystarczy tytuł, rok i link albo plik.
 
     !!! tip "Autora nie ma w bazie? Wpisz go ręcznie"
         Osobę, której nie ma w wyszukiwarce (np. współautora z innej
-        instytucji), dodasz przyciskiem **„Dodaj autora spoza bazy”** albo
-        linkiem **„Zmień na autora spoza bazy”** w nagłówku wiersza. Podaj
+        instytucji), dodasz przyciskiem **„Dodaj autora spoza bazy BPP”** (osoba,
+        której jeszcze nie ma w BPP) albo linkiem **„Zmień na autora spoza
+        bazy BPP”** w nagłówku wiersza. Podaj
         **Imiona** i **Nazwisko** (nazwisko jest wymagane), a jeśli znasz
         — **ORCID** i **Afiliację** (uczelnię lub instytucję). Jednostki
         ani dyscypliny dla takiej osoby się nie podaje. Link **„Wyszukaj
-        w bazie”** zamienia wiersz z powrotem na autora z bazy. Wiersz
+        w bazie BPP”** zamienia wiersz z powrotem na autora z bazy. Wiersz
         pokazuje zawsze tylko pola jednego rodzaju; liczy się rodzaj
         widoczny na plakietce. Autorów spoza bazy redakcja doda do bazy
         (albo znajdzie w niej) przy przyjmowaniu zgłoszenia — wysłanie
@@ -101,10 +103,18 @@ punktacji ani opisu bibliograficznego: wystarczy tytuł, rok i link albo plik.
         z pliku i **nie można jej zmieniać**: kolejność, liczba osób i dane
         autorów spoza bazy są takie jak w pliku. Autorom z bazy wybierasz
         tylko **dyscyplinę** (i jednostkę, gdy nie dało się jej ustalić).
-        Gdy lista z pliku się nie nadaje — np. nie rozpoznano w niej żadnego
-        autora z uczelni — kliknij **„Zacznij listę od nowa ręcznie”**:
-        lista z pliku zostanie porzucona, a autorów wpiszesz sam (plik
-        i dane z kroku „Dane” zostają w zgłoszeniu).
+        Jeśli w pliku nie rozpoznano żadnego autora z uczelni, zobaczysz
+        komunikat *„Dodaj co najmniej jednego autora z uczelni (z bazy
+        BPP)”*. Masz dwie drogi:
+
+        - przy osobie z pliku, która jest autorem z uczelni, kliknij
+          **„To autor z uczelni — wskaż w bazie”** i wybierz ją
+          w wyszukiwarce — zostaje na swoim miejscu listy (**„Cofnij”**
+          przywraca osobę spoza bazy),
+        - przyciskiem **„Dodaj autora z bazy BPP”** pod listą dopiszesz
+          autora z uczelni na końcu listy (dopisany wiersz możesz usunąć).
+
+        Kolejność autorów sprawdzi redaktor.
 
     !!! warning "Co najmniej jeden autor z uczelni"
         Zgłoszenie musi mieć co najmniej jednego **autora z uczelni
@@ -145,7 +155,7 @@ punktacji ani opisu bibliograficznego: wystarczy tytuł, rok i link albo plik.
     autora w bazie (jego aktualnej jednostki). Zgłoszenie, także poprawione
     po zwrocie, nie zmienia żadnych danych autorów.
 
-    ![Krok „Autorzy”: autor, jednostka, dyscyplina i przycisk „Dodaj autora z bazy”](../images/uzytkownik/zgloszenie-publikacji/05-autorzy.png)
+    ![Krok „Autorzy”: autor, jednostka, dyscyplina i przycisk „Dodaj autora z bazy BPP”](../images/uzytkownik/zgloszenie-publikacji/05-autorzy.png)
 
 6. **Płatności** (tylko przy niektórych rodzajach prac) — zaznacz, czy
    publikacja była **bezkosztowa** (to pole jest wymagane). Jeśli

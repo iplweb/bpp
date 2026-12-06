@@ -396,4 +396,12 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
+    align-items: flex-start;
+}
+
+.lista-autorow__podpowiedz {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: normal;
+    margin-top: 0.2rem;
 }
