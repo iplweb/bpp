@@ -1,4 +1,19 @@
 from dspace_api.models.mapowanie import Mapowanie_DSpace
+from dspace_api.models.odpowiednik import (
+    PEWNOSC,
+    SPOSOB_DOPASOWANIA,
+    Dopasowanie_DSpace,
+    Odpowiednik_DSpace,
+    Propozycja_Odpowiednika_DSpace,
+)
 from dspace_api.models.sentdata import SentToDSpace
 
-__all__ = ["Mapowanie_DSpace", "SentToDSpace"]
+__all__ = [
+    "Mapowanie_DSpace",
+    "SentToDSpace",
+    "Odpowiednik_DSpace",
+    "Dopasowanie_DSpace",
+    "Propozycja_Odpowiednika_DSpace",
+    "PEWNOSC",
+    "SPOSOB_DOPASOWANIA",
+]

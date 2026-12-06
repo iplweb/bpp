@@ -279,6 +279,8 @@ class Uczelnia(
             "cerif_export.OdpietaPrzynaleznosc.uczelnia",
             "dspace_api.Mapowanie_DSpace.uczelnia",
             "dspace_api.SentToDSpace.uczelnia",
+            "dspace_api.Odpowiednik_DSpace.uczelnia",
+            "dspace_api.Dopasowanie_DSpace.uczelnia",
             "pbn_export_queue.PBN_Export_Queue.uczelnia",
             "nowe_raporty.DefinicjaRaportu_uczelnie.uczelnia",
             "ewaluacja_liczba_n.LiczbaNDlaUczelni.uczelnia",
@@ -756,6 +758,16 @@ class Uczelnia(
         max_length=8,
         blank=True,
         default="pl",
+    )
+    dspace_link_przez_hdl = models.BooleanField(
+        "Linki do repozytorium przez hdl.handle.net",
+        default=False,
+        help_text="Gdy zaznaczone, link „Repozytorium DSpace” na stronie pracy "
+        "prowadzi przez globalny resolver https://hdl.handle.net/<handle>. "
+        "Zaznacz tylko wtedy, gdy prefiks handle repozytorium jest "
+        "zarejestrowany i serwer handle repozytorium jest osiągalny z "
+        "internetu. Gdy odznaczone, link prowadzi przez adres repozytorium "
+        "(<adres repozytorium>/handle/<handle>) — to działa zawsze.",
     )
 
     ror_id = models.CharField(
