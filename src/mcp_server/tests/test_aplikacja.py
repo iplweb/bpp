@@ -16,16 +16,38 @@ def test_pakiet_bpp_mcp_dostepny():
     assert callable(register_tools)
 
 
+#: Narzędzia redakcji prac (zapis) — w bpp-mcp od 0.5.0.
+NARZEDZIA_REDAKCJI = {
+    "redakcja_pola",
+    "redakcja_dopasuj",
+    "utworz_prace",
+    "zmien_prace",
+    "dolacz_plik",
+    "historia_pracy",
+    "przywroc_wersje_pracy",
+}
+
+
+def ma_redakcje():
+    import bpp_mcp.tools
+
+    return hasattr(bpp_mcp.tools, "utworz_prace")
+
+
 def test_zarejestrowano_komplet_narzedzi():
-    """11 narzędzi + 1 prompt — tyle daje register_tools z bpp-mcp 0.4.0."""
+    """11 narzędzi do odczytu (bpp-mcp 0.4) + 7 narzędzi redakcji (0.5)
+    i 1 prompt."""
     mcp_app, _ = build_application()
 
     async def scenariusz():
         serwer = mcp_app.state.serwer_mcp
-        return len(await serwer.list_tools()), len(await serwer.list_prompts())
+        nazwy = {n.name for n in await serwer.list_tools()}
+        return nazwy, len(await serwer.list_prompts())
 
-    narzedzia, prompty = uruchom(scenariusz)
-    assert narzedzia == 11
+    nazwy, prompty = uruchom(scenariusz)
+    assert len(nazwy) == (18 if ma_redakcje() else 11)
+    if ma_redakcje():
+        assert NARZEDZIA_REDAKCJI <= nazwy
     assert prompty == 1
 
 

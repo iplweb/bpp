@@ -18,6 +18,17 @@ FORMATY_BIOGRAMU = (
     (FORMAT_HTML, "HTML"),
 )
 
+#: Nagłówek sekcji biogramu, gdy autor nie wybrał innego (FD#664).
+DOMYSLNY_TYTUL_BIOGRAMU = "Biogram"
+
+#: Gotowe nagłówki podpowiadane w formularzach; można też wpisać własny.
+PODPOWIEDZI_TYTULU_BIOGRAMU = (
+    DOMYSLNY_TYTUL_BIOGRAMU,
+    "O mnie",
+    "Nota biograficzna",
+    "Zainteresowania naukowe",
+)
+
 
 def renderuj_biogram(tekst, format):
     """Zwróć bezpieczny HTML biogramu.

@@ -59,6 +59,14 @@
                     </strong>
                     Wybierz istniejącą książkę z BPP
                     lub publikację z PBN (jedno z dwóch).
+                    {% if doi_nadrzednego %}
+                        <br>
+                        Według CrossRef rozdział jest częścią pracy o DOI
+                        <code>{{ doi_nadrzednego }}</code>.
+                        {% if not wydawnictwo_nadrzedne_obj and not wydawnictwo_nadrzedne_w_pbn_obj %}
+                            Nie ma jej w BPP ani wśród publikacji PBN — wybierz ręcznie.
+                        {% endif %}
+                    {% endif %}
                 </div>
                 <div class="grid-x grid-margin-x">
                     <div class="cell medium-6">

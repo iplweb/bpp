@@ -66,7 +66,8 @@ formularz z samą treścią strony:
 | Sekcja formularza | Pola |
 |---|---|
 | **Zdjęcie** | zdjęcie z wyborem kadru |
-| **Biogram** | edytor wizualny |
+| **Biogram** | tytuł sekcji, edytor wizualny |
+| **Kontakt** | telefon autora |
 | **Profile w serwisach zewnętrznych** | strona WWW, Web of Science (ResearcherID), Scopus (Author ID), Google Scholar, adres profilu w portalu uczelni |
 
 Tabelę widzi każdy, kto może oglądać rekordy autorów, a zmienia — kto może je
@@ -80,16 +81,26 @@ publikacje autora”** na dole — zmienia superużytkownik albo sam autor.
 
 Zasady:
 
-- **zdjęcie** (do 5 MB) jest kwadratowe: po wybraniu pliku można je przesunąć,
-  powiększyć i obrócić w ramce, a bez tego jest przycinane do środka. System
+- **zdjęcie** (do 5 MB) jest **kwadratowe** albo **portretowe (3:4)** — kształt
+  wybiera się przyciskami „Kwadrat” / „Portret (3:4)” nad ramką edytora,
+  osobno dla każdego zdjęcia. Po wybraniu pliku można je przesunąć,
+  powiększyć i obrócić w ramce, a bez tego jest przycinane do środka, do
+  kwadratu. Na stronie autora i w liście „Profile autorów” zdjęcie ma kształt
+  wybranego kadru; zdjęcia zapisane wcześniej zostają kwadratowe. System
   skaluje je i zapisuje w formacie WebP. Przycisk **„Popraw kadr
   zapisanego zdjęcia”** otwiera edytor z przechowywanym oryginałem (niepubliczny,
   do 2000 pikseli, bez metadanych). Zdjęcia wgrane w starszych wersjach BPP nie
   mają oryginału — kadr można wtedy tylko zawęzić, a ciasny będzie mniej ostry,
 - **biogram** edytuje się wizualnie (pogrubienie, nagłówki, listy, linki,
-  tabele); kod HTML jest pod przyciskiem „Kod źródłowy”. Ten sam
-  edytor ma autor na stronie „Mój profil”. Skrypty
+  tabele); kod HTML jest pod przyciskiem „Kod źródłowy”. Przy pisaniu
+  działają też skróty jak w Markdownie (`**tekst**` — pogrubienie, `##`
+  i spacja — nagłówek, `-` i spacja — lista). Na stronie autora biogram jest
+  wyjustowany. Ten sam edytor ma autor na stronie „Mój profil”. Skrypty
   i niebezpieczne znaczniki są usuwane,
+- **tytuł sekcji biogramu** to nagłówek nad biogramem na stronie autora;
+  można wybrać gotowy („Biogram”, „O mnie”, „Nota biograficzna”,
+  „Zainteresowania naukowe”) albo wpisać własny. Puste pole oznacza
+  „Biogram”. Ten sam wybór ma autor na stronie „Mój profil”,
 - w polach **profili zewnętrznych** można wkleić cały adres profilu — system
   sam wyciągnie identyfikator.
 
@@ -98,6 +109,29 @@ Zasady:
     zastępuje je biogram. Jeśli autor miał wpisany opis, jego treść
     przeniesiono do pola **„Adnotacje”** (pole wewnętrzne, niewidoczne na
     stronie WWW). Treść, którą chcesz opublikować, przenieś do biogramu.
+
+### Numery telefonów {#numery-telefonow}
+
+BPP przechowuje trzy rodzaje numerów telefonów:
+
+| Numer | Gdzie się go wpisuje | Gdzie jest widoczny |
+|---|---|---|
+| **Telefon autora** (jego własny numer) | pole **„Telefon”** w formularzu autora (tabela **Autorzy**, obok e-maila i WWW, albo **Profile autorów**, sekcja „Kontakt”) albo sam autor na stronie [Mój profil autora](../uzytkownik/moj-profil-autora.md#kontakt) | strona autora, sekcja „Kontakt” |
+| **Telefon autora w jednostce** (np. do pokoju lub katedry) | kolumna **„Telefon w jednostce”** w tabeli powiązań autora z jednostkami — w formularzu autora albo w formularzu jednostki | strona autora, sekcja „Kontakt”, jako „Telefon w jednostce *nazwa jednostki*” |
+| **Telefon jednostki** (ogólny, np. sekretariatu) | pole **„Telefon”** w formularzu jednostki (**Struktura ➡ Jednostki**) | strona jednostki, pod jej nazwą |
+
+Na stronie autora pokazywane są telefony tylko z **trwających** powiązań
+z jednostkami — numer z zakończonego zatrudnienia znika sam, gdy minie data
+w kolumnie „Zakończył pracę”. Autor pracujący w kilku jednostkach może mieć
+przy każdej z nich inny numer.
+
+Telefon autora i telefon autora w jednostce to **dane osobowe**. To, kto je
+widzi na stronie autora, ustala opcja **„Pokazuj numery telefonów autorów”**
+w [ustawieniach uczelni](uczelnia.md) (sekcja „Strona wizualna”): *zawsze*,
+*tylko dla zalogowanych* (domyślnie), *tylko dla zespołu* albo *nigdy*.
+Ogólny telefon jednostki widać na stronie jednostki zawsze. W API telefon
+autora dostają, tak jak jego e-mail, wyłącznie użytkownicy z uprawnieniem
+do wprowadzania danych.
 
 ### Skrót ze strony autora (administrator)
 
@@ -117,6 +151,57 @@ Gdy dopasowanie automatyczne zawiedzie (np. inny e-mail w koncie niż
 w rekordzie autora, albo dwóch autorów o tym samym nazwisku), powiązanie
 ustawia się ręcznie: **Redagowanie ➡ Administracja ➡ Użytkownicy**, wybierz
 konto, w sekcji **„Powiązanie z autorem”** wskaż autora i zapisz.
+
+## Odpowiednik autora w PBN — przycisk „Pobierz z PBN” {#pobierz-z-pbn}
+
+Pole **Odpowiednik w PBN** w formularzu autora wskazuje osobę z PBN, do
+której trafiają oświadczenia autora. Gdy pole jest puste, obok niego jest
+przycisk **„🔎 Pobierz z PBN”** (znika, gdy autor ma odpowiednik). Po
+kliknięciu BPP ustala odpowiednik samo:
+
+1. **Autor ma ORCID** (liczy się wartość z formularza, także jeszcze
+   niezapisana) — BPP szuka osoby z tym ORCID w danych z PBN pobranych do
+   BPP, a gdy jej tam nie ma, pyta serwer PBN i pobiera znalezioną osobę.
+2. **Autor nie ma ORCID** albo ORCID niczego nie wskazał — BPP szuka po
+   **imieniu i nazwisku** (z poprzednimi nazwiskami) oraz po **autorach
+   prac**, które ten autor ma w BPP z ustawionym odpowiednikiem w PBN.
+
+Wynik pojawia się pod przyciskiem:
+
+- ✅ **wskazanie jednoznaczne** — zgodny ORCID albo imię i nazwisko
+  potwierdzone przez publikacje — osoba jest od razu wstawiona w pole.
+  **Zapisz autora**, żeby zachować odpowiednik;
+- 👉 **kilku kandydatów albo wskazanie niepewne** (np. samo imię
+  i nazwisko) — BPP pokazuje listę z przyciskami **„Wybierz”**. Na
+  samej górze jest osoba ze **zgodnym ORCID** (jeśli taka jest), po niej,
+  z gwiazdką ⭐, osoby z **profilu instytucji w PBN** (pracownicy uczelni
+  znani PBN), a na końcu pozostałe osoby o tym nazwisku. Przy każdej widać, co za nią przemawia (zgodny ORCID, liczba
+  wspólnych prac, ORCID zapisany w PBN);
+- ⚠️ **„już przypisany do: …”** — ta osoba PBN jest odpowiednikiem innego
+  autora w BPP. To zwykle zdublowany autor: zamiast wybierać, scal autorów
+  (patrz [Duplikaty autorów i źródeł](duplikaty.md));
+- ℹ️ **nie znaleziono** — PBN nie zna takiej osoby pod tym ORCID ani
+  imieniem i nazwiskiem.
+
+BPP nie wstawia też nikogo samo, gdy pod ORCID autora PBN ma **kilka
+profili** albo gdy wskazana osoba ma w PBN **inny ORCID** niż autor.
+Przy niedostępnym serwerze PBN zobaczysz kandydatów z danych już
+pobranych i dopisek „Serwer PBN nie odpowiada”.
+
+Samo imię i nazwisko nigdy nie wystarcza do wstawienia odpowiednika bez
+pytania — osoby o tym samym nazwisku to częsty przypadek, a błędne
+powiązanie skierowałoby oświadczenia do innej osoby.
+
+### Wielu autorów naraz
+
+Na liście autorów zaznacz osoby i wybierz akcję **„Pobierz odpowiedniki
+z PBN (w tle)”**. Zadanie działa w tle i ustawia odpowiednik **tylko**
+przy wskazaniach jednoznacznych (każde z wpisem w historii autora);
+pozostałych autorów wymienia w raporcie z powodem: do ręcznego wyboru,
+możliwy duplikat autora, nie znaleziono. Raport i postęp: odnośnik
+w komunikacie po zleceniu albo menu **Wprowadzanie danych → Pobieranie
+odpowiedników z PBN**. Jednym zleceniem można objąć najwyżej 500 autorów bez
+odpowiednika.
 
 ## Wyróżnione publikacje autora
 

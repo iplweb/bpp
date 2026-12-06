@@ -1,9 +1,9 @@
 {# Biogram autora (część karty „wizytówka”). Opływa pływające zdjęcie. #}
-{# Pusty → nic. #}
+{# Pusty → nic. Nagłówek ustawia autor/redaktor (FD#664), domyślnie „Biogram”. #}
 {% if autor.biogram_html %}
     <div class="author-info-section autor-page__biogram-sekcja">
-        <h3><i class="fi-quote autor-page__icon--mr-sm"></i> Biogram</h3>
-        <div class="autor-page__biogram-tresc">{{ autor.biogram_html|safe }}</div>
+        <h3><i class="fi-quote autor-page__icon--mr-sm"></i> {{ autor.biogram_tytul_wyswietlany }}</h3>
+        <div class="autor-page__biogram-tresc" lang="pl">{{ autor.biogram_html|safe }}</div>
     </div>
     <div class="shaded-hr-div-small"></div>
 {% endif %}

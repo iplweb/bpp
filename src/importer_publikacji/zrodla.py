@@ -84,6 +84,8 @@ POLA_DO_UZUPELNIENIA = (
 POLA_EXTRA_DO_UZUPELNIENIA = (
     ("article_number", "numer artykułu"),
     ("original_title", "tytuł oryginalny"),
+    ("dostep_dnia", "dostęp dnia"),
+    ("doi_nadrzednego", "DOI wydawnictwa nadrzędnego"),
 )
 
 #: Ile wyników jednego zapytania o ISBN czytamy — do rozstrzygnięcia „jedna

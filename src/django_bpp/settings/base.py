@@ -278,6 +278,13 @@ USE_TZ = True
 # nowe_raporty.docx_export._convert_using_html2docx_service.
 HTML2DOCX_URL = env("DJANGO_BPP_HTML2DOCX_URL", default=None)
 
+# URL usługi GROBID (sidecar HTTP, np. ``http://grobid:8070``) — odczyt
+# metadanych publikacji z plików PDF: dostawca „Plik PDF” w importerze
+# publikacji i uzupełnianie danych w formularzu zgłoszeń. None => funkcja
+# wyłączona (nie ma jej w UI). Patrz ``import_common.grobid``.
+GROBID_URL = env("DJANGO_BPP_GROBID_URL", default=None)
+GROBID_TIMEOUT = env.int("DJANGO_BPP_GROBID_TIMEOUT", default=60)
+
 # Pliki licencji pokazywane na publicznej stronie /licencje/. W obrazach
 # Dockera leżą w /app (obok /app/src), w checkoucie deweloperskim w korzeniu
 # repozytorium — w obu przypadkach dwa poziomy nad BASE_DIR (src/django_bpp).
@@ -682,6 +689,17 @@ ADMIN_TOOLS_MENU = "django_bpp.menu.CustomMenu"
 PROJECT_ROOT = BASE_DIR
 
 MULTISEEK_REGISTRY = "bpp.multiseek_registry"
+
+# FD#522: modele do wyboru w polu „Podstawowy model” źródła danych raportu
+# (Raporty → Źródła danych), w tej kolejności; pierwszy jest domyślny. Bez
+# tego ustawienia lista zawiera wszystkie modele w bazie (kilkaset pozycji).
+# Źródłem danych raportów jest realnie Rekord (po autorach filtruje się
+# w ramach Rekordu); gdy powstanie raport po samych autorach, wystarczy
+# dopisać tu model. To filtr formularza: źródła danych zapisane wcześniej
+# z innym modelem działają dalej i dają się edytować.
+FLEXIBLE_REPORTS_BASE_MODELS = [
+    "bpp.Rekord",
+]
 
 AUTOSLUG_SLUGIFY_FUNCTION = slugify_function
 
@@ -2300,7 +2318,15 @@ OAUTH2_PROVIDER = {
     # nagłówek ``Authorization: Bearer``.
     "COMPLIANT_BCP_RFC9700_ACCESS_TOKEN_TRANSPORT": True,
     "DEFAULT_SCOPES": ["read"],
-    "SCOPES": {"read": "Odczyt danych BPP w Twoim imieniu"},
+    # ``write`` daje tylko /api/v1/redakcja/ (tworzenie i poprawianie prac),
+    # i to wyłącznie redaktorom — patrz ``api_v1.redakcja.uprawnienia``.
+    # Reszta API zostaje tylko do odczytu także z tym zakresem
+    # (``oauth_mcp.middleware.ApiReadOnlyForBearerMiddleware``).
+    "SCOPES": {
+        "read": "Odczyt danych BPP w Twoim imieniu",
+        "write": "Tworzenie i poprawianie rekordów prac w Twoim imieniu "
+        "(tylko gdy masz uprawnienia redaktora)",
+    },
     "ROTATE_REFRESH_TOKEN": True,
     "ACCESS_TOKEN_EXPIRE_SECONDS": 60 * 30,  # 30 min
     "REFRESH_TOKEN_EXPIRE_SECONDS": 60 * 60 * 24 * 7,  # 7 dni (NIE None!)

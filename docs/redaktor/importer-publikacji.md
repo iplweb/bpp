@@ -38,6 +38,13 @@ Importer otworzysz na dwa sposoby:
     - **BibTeX** — gdy masz opis w formacie BibTeX (np. wyeksportowany
       z Zotero, Mendeleya, Google Scholar albo ze strony wydawcy).
 
+    Jeśli masz **plik PDF** pracy, a na stronie jest kafelek **„Plik
+    PDF”**, po prostu **przeciągnij plik w dowolne miejsce strony
+    importera** — BPP odczyta z niego tytuł, autorów, DOI i czasopismo,
+    a gdy znajdzie DOI, resztę uzupełni z CrossRef. Dane z PDF przejrzyj
+    uważnie: czasem na liście autorów trafi się nazwa instytucji.
+    Kafelka nie ma, gdy uczelnia nie włączyła tej opcji.
+
     Kafelki **DSpace** i **Pozostałe strony WWW** służą do importu ze
     strony pracy w repozytorium lub u wydawcy — opisuje je
     [instrukcja administratora](../administrator/importer-publikacji.md).
@@ -174,7 +181,9 @@ Importer otworzysz na dwa sposoby:
     - **Charakter formalny**, **Typ MNiSW** i **Język**.
 
     Część pól może być już wypełniona — zielony komunikat „Na podstawie
-    typu … ustawiono …” mówi, co importer dobrał sam. Zawsze możesz to
+    typu … ustawiono …” mówi, co importer dobrał sam (charakter formalny,
+    a jeśli administrator ustawił go w mapowaniu typów CrossRef — także
+    typ MNiSW). Zawsze możesz to
     zmienić. Gdy zamiast niego widzisz szary komunikat „Na podstawie
     typu … zaznaczono rodzaj rekordu …”, importer rozpoznał tylko rodzaj
     rekordu (np. dla książki *Wydawnictwo zwarte*), a **Charakter
@@ -196,6 +205,23 @@ Importer otworzysz na dwa sposoby:
     tytuł albo lista autorów ze strony WWW) — bieżący import zostanie
     wtedy w całości zastąpiony danymi z CrossRef. Przycisku nie ma, gdy
     CrossRef nie zna tego numeru DOI.
+
+    Przy imporcie z CrossRef w tabeli odczytanych danych jest też wiersz
+    **„Dostęp dnia”** — data utworzenia rekordu w CrossRef (pole
+    `created`). Trafi do pola **„Dostęp dnia (wolny dostęp)”**, gdy praca
+    ma licencję Creative Commons, a w każdym innym przypadku (inna
+    licencja albo brak licencji) do **„Dostęp dnia (płatny dostęp)”**.
+    Rok publikacji importer bierze z daty wydania (`published`), a gdy jej
+    brak — z `issued`, `published-online` albo `published-print`. Podtytuł
+    (`subtitle`) dopisuje do tytułu po dwukropku.
+
+    Rozwijana ramka **„Kategoryzacja pól z API”** pokazuje, co importer
+    zrobił z każdym polem odpowiedzi CrossRef: **„Wyodrębnione”** — pola
+    odczytane, **„Pominięte celowo — metadane techniczne Crossref”** — pola
+    opisujące sam wpis w rejestrze CrossRef (np. data indeksowania, numer
+    członka, prefiks DOI) albo dane, na które BPP nie ma miejsca (lista
+    cytowanej literatury); przy każdym jest powód pominięcia. Ich
+    pominięcie nie oznacza utraty danych publikacji.
 
 5. **Dopasowanie źródła** (ekran „Krok 4: Dopasowanie źródła”). Dla
    artykułu importer szuka w BPP czasopisma o **podobnej nazwie** do tej
@@ -404,9 +430,19 @@ Importer otworzysz na dwa sposoby:
    MNiSW na podstawie punktacji czasopisma za rok publikacji (dla
    książek — poziomu wydawcy) i pokazuje, skąd je wziął. Popraw wartość
    w polu **„Punkty MNiSW”**, jeśli trzeba, albo zostaw ją pustą.
-   Czerwony komunikat o dyscyplinach HST przypomina, że w naukach
-   humanistycznych, społecznych i teologicznych próg może być wyższy.
-   Kliknij **„Dalej”**.
+   Dla książek i rozdziałów sugestia uwzględnia dyscypliny HST (nauki
+   humanistyczne, społeczne, teologiczne, o rodzinie) tak samo, jak
+   sprawdza je liczenie punktów dla dyscyplin:
+
+    - gdy **wszystkie** dyscypliny autorów są HST, importer od razu
+      proponuje punktację zwiększoną (np. redakcja monografii u wydawcy
+      z poziomu I: 40 pkt zamiast 20 pkt, monografia u wydawcy z poziomu
+      II: 300 pkt zamiast 200 pkt) i pisze o tym pod sugestią,
+    - gdy dyscypliny HST mieszają się z innymi, importer proponuje
+      punktację bazową, a żółty komunikat przypomina, żeby jej nie
+      zwiększać — zwiększenie dla autorów HST system policzy sam.
+
+    Kliknij **„Dalej”**.
 
     ![Krok „Punktacja”: sugerowana punktacja i pole „Punkty MNiSW”](../images/redaktor/importer-publikacji/13-punktacja.png)
 
@@ -634,6 +670,14 @@ rozdział się ukazał: **„Wydawnictwo nadrzędne (BPP)”** albo
 błąd *„Dla rozdziału wymagane jest wydawnictwo nadrzędne.”*, a gdy
 wypełnisz oba pola — *„Podaj tylko jedno: wydawnictwo nadrzędne lub
 wydawnictwo nadrzędne w PBN.”*
+
+Przy imporcie z CrossRef importer sam szuka książki po jej numerze DOI,
+który CrossRef podaje dla rozdziału (pole `relation` → `is-part-of`):
+najpierw w BPP, potem wśród publikacji PBN, i od razu ją wybiera. Nad
+polami widać wtedy komunikat *„Według CrossRef rozdział jest częścią
+pracy o DOI …”*, a gdy książki o tym DOI nie ma ani w BPP, ani w PBN —
+dodatkowo *„Nie ma jej w BPP ani wśród publikacji PBN — wybierz
+ręcznie.”*
 
 Jeśli książki nie ma jeszcze w BPP, **najpierw zaimportuj lub dodaj
 książkę**, a potem wróć do rozdziału (przerwany import znajdziesz

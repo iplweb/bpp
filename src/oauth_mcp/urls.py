@@ -1,6 +1,7 @@
 from django.urls import include, path
 from oauth2_provider import views as oauth2_views
 
+from oauth_mcp.views_authorize import AutoryzacjaBPPView
 from oauth_mcp.views_dcr import DynamicClientRegistrationView
 from oauth_mcp.views_metadata import (
     oauth_authorization_server_metadata,
@@ -19,7 +20,7 @@ from oauth_mcp.views_metadata import (
 # CRUD dostępne każdemu zalogowanemu). Introspekcja odroczona (wariant whoami,
 # spec §5.4c/d) — doda się przy wariancie confidential-client.
 _authorization_server_urls = [
-    path("authorize/", oauth2_views.AuthorizationView.as_view(), name="authorize"),
+    path("authorize/", AutoryzacjaBPPView.as_view(), name="authorize"),
     path("token/", oauth2_views.TokenView.as_view(), name="token"),
     path(
         "revoke_token/",

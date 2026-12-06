@@ -869,7 +869,7 @@ test-package-from-vcs: check-git-clean uv-sync set-version-from-vcs ## Przetestu
 # opis: docs/deweloper/polecenia.md (sekcja „Testowanie pull requestów").
 .PHONY: pr pr-list pr-clean
 
-pr: ## Pobierz PR do worktree bpp-pr-N i uruchom run-site [PR=856 DUMP=host|plik|none NO_RUN=1 ARGS=...]
+pr: ## Pobierz PR do worktree bpp-pr-N i uruchom run-site [PR=856 DUMP=host|plik|demo|none NO_RUN=1 ARGS=...]
 	@test -n "$(PR)" || { echo "Użycie: make pr PR=<numer> [DUMP=host|plik|none] [NO_RUN=1] [ARGS=...]"; exit 2; }
 	bin/pr-worktree.sh start $(PR) $(if $(NO_RUN),--no-run) $(if $(DUMP),--dump "$(DUMP)") -- $(ARGS)
 
@@ -880,13 +880,23 @@ pr-clean: ## Usuń worktree bpp-pr-N i gałąź pr-N [PR=856 FORCE=1]
 	@test -n "$(PR)" || { echo "Użycie: make pr-clean PR=<numer> [FORCE=1]"; exit 2; }
 	bin/pr-worktree.sh clean $(PR) $(if $(FORCE),--force)
 
+##@ Dane demo
+
+demo: ## Uruchom run-site na gotowej bazie demo (Trylogia) z GitHub Release [ARGS=...]
+	uv run python bin/demo-dump.py uruchom $(ARGS)
+
+demo-dump-opublikuj: ## Zbuduj bazę demo z bieżącego commita i wyślij do GitHub Release
+	uv run python bin/demo-dump.py opublikuj
+
+.PHONY: demo demo-dump-opublikuj
+
 ##@ Różne
 
 loc: clean ## Pokaż statystyki liczby linii (pygount)
 	pygount -N ... -F "...,staticroot,migrations,fixtures" src --format=summary
 
 
-DOCKER_VERSION=202612.1412
+DOCKER_VERSION=202612.1413
 
 # Cache configuration for docker buildx bake
 # - local: use local cache (default for local builds)

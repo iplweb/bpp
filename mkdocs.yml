@@ -109,6 +109,7 @@ nav:
       - Sieć powiązań autorów: uzytkownik/powiazania-autorow.md
       - Bibliografia w asystencie AI: uzytkownik/asystent-ai.md
   - Instrukcja redaktora:
+      - Pierwszy miesiąc z BPP — od czego zacząć: redaktor/pierwszy-miesiac.md
       - Wyszukiwanie i redagowanie: redaktor/wyszukiwanie-redagowanie.md
       - Jak dodać publikację importerem: redaktor/importer-publikacji.md
       - Obsługa zgłoszeń publikacji: redaktor/obsluga-zgloszen.md
@@ -128,8 +129,10 @@ nav:
       - Jednostki: redaktor/jednostki.md
       - Autorzy: redaktor/autorzy.md
       - Wydawnictwa: redaktor/wydawnictwa.md
+      - "Wzbogacanie rekordu z CrossRef i PBN": redaktor/wzbogacanie-rekordu.md
       - Sloty: redaktor/sloty.md
       - Eksportowanie do DSpace: redaktor/eksportowanie-do-dspace.md
+      - "Linki do repozytorium dla prac niewysłanych z BPP": redaktor/odpowiedniki-w-repozytorium.md
       - Dwudyscyplinowcy: redaktor/dwudyscyplinowcy.md
       - Przemapowanie prac autora: redaktor/przemapowanie-prac-autora.md
       - Przemapowanie źródeł: redaktor/przemapowanie-zrodel.md
@@ -140,6 +143,7 @@ nav:
       - Konfiguracja ogólna: administrator/ogolna.md
       - Konfigurator wyglądu: administrator/konfigurator-wygladu.md
       - Importer publikacji: administrator/importer-publikacji.md
+      - "Odczyt danych z plików PDF (GROBID)": administrator/odczyt-pdf-grobid.md
       - Import pracowników: administrator/import-pracownikow.md
       - Zgłaszanie publikacji: administrator/zglaszanie-publikacji.md
       - Powiadomienia o zgłoszeniach: administrator/powiadomienia-o-zgloszeniach.md

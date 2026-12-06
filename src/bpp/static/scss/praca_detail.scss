@@ -655,6 +655,49 @@
     font-weight: 700;
 }
 
+// Dymek z afiliacją i dyscypliną autora w tej pracy (FD#671).
+// Pokazywany po najechaniu myszą (także na sam dymek — WCAG 1.4.13),
+// przy fokusie z klawiatury oraz po stuknięciu (klasa --otwarty z JS).
+// Klasa --zamkniety (Escape) chowa dymek bez ruszania wskaźnikiem.
+.author-tip {
+    position: relative;
+    display: inline;
+}
+
+.author-tip__dymek {
+    display: none;
+    position: absolute;
+    left: 0;
+    top: 100%;
+    z-index: 20;
+    width: max-content;
+    max-width: min(24rem, 80vw);
+    padding: 0.4rem 0.6rem;
+    border-radius: 4px;
+    background: #1f2937;
+    color: #fff;
+    font-size: 0.8rem;
+    font-weight: 400;
+    line-height: 1.4;
+    text-align: left;
+    white-space: normal;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+.author-tip__linia {
+    display: block;
+}
+
+.author-tip:hover > .author-tip__dymek,
+.author-tip:focus-within > .author-tip__dymek,
+.author-tip--otwarty > .author-tip__dymek {
+    display: block;
+}
+
+.author-tip.author-tip--zamkniety > .author-tip__dymek {
+    display: none;
+}
+
 // Numer pozycji autora na liście, np. "(264.)" — mały, wyszarzony.
 .praca-mono__author-pozycja {
     font-size: 0.75em;

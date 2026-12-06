@@ -1,3 +1,4 @@
+from datetime import date
 from urllib.parse import urlsplit
 
 from crossref_bpp.models import CrossrefAPICache
@@ -12,6 +13,18 @@ from . import (
 
 CC_HOST = "creativecommons.org"
 
+#: Daty publikacji CrossRef, z których bierzemy rok — w tej kolejności.
+#: ``published`` to najwcześniejsza z dat wydania (druk/online); gdy jej brak,
+#: ``issued`` i dalej (FD#638).
+POLA_ROKU = ("published", "issued", "published-online", "published-print")
+
+
+def jest_licencja_cc(adres: str | None) -> bool:
+    """Czy adres licencji to licencja Creative Commons (wolny dostęp)."""
+    if not adres:
+        return False
+    return (urlsplit(adres).hostname or "").removeprefix("www.") == CC_HOST
+
 
 def _wybierz_licencje(licencje) -> str | None:
     """Adres licencji: Creative Commons, a gdy jej nie ma — pierwszy podany.
@@ -20,9 +33,70 @@ def _wybierz_licencje(licencje) -> str | None:
     przed właściwą licencją pracy."""
     adresy = [lic["URL"] for lic in licencje if lic.get("URL")]
     for adres in adresy:
-        if (urlsplit(adres).hostname or "").removeprefix("www.") == CC_HOST:
+        if jest_licencja_cc(adres):
             return adres
     return adresy[0] if adresy else None
+
+
+def _czesci_daty(wartosc) -> list:
+    """Pierwsza data z pola daty CrossRef (``{"date-parts": [[r, m, d]]}``).
+
+    Zwraca listę liczb (rok, ewentualnie miesiąc i dzień) albo pustą listę.
+    """
+    if not isinstance(wartosc, dict):
+        return []
+    try:
+        czesci = wartosc["date-parts"][0]
+    except (KeyError, IndexError, TypeError):
+        return []
+    if not isinstance(czesci, list) or not czesci or czesci[0] is None:
+        return []
+    return czesci
+
+
+def _rok_publikacji(data: dict) -> int | None:
+    for pole in POLA_ROKU:
+        czesci = _czesci_daty(data.get(pole))
+        if czesci:
+            return czesci[0]
+    return None
+
+
+def _pelna_data(wartosc) -> str | None:
+    """Data ISO (RRRR-MM-DD) z pola daty CrossRef albo ``None``, gdy niepełna."""
+    czesci = _czesci_daty(wartosc)
+    if len(czesci) < 3:
+        return None
+    try:
+        return date(*(int(x) for x in czesci[:3])).isoformat()
+    except (TypeError, ValueError):
+        return None
+
+
+def _doi_nadrzednego(data: dict) -> str | None:
+    """DOI pracy nadrzędnej z ``relation.is-part-of`` (np. książki rozdziału)."""
+    relacje = data.get("relation")
+    if not isinstance(relacje, dict):
+        return None
+    for wpis in relacje.get("is-part-of") or []:
+        if isinstance(wpis, dict) and wpis.get("id-type") == "doi":
+            doi = normalize_doi(wpis.get("id") or "")
+            if doi:
+                return doi
+    return None
+
+
+def _dolacz_podtytul(title: str, data: dict) -> str:
+    """Dołącz podtytuł CrossRef (``subtitle``) do tytułu, jeśli go tam nie ma."""
+    podtytul = data.get("subtitle") or []
+    if isinstance(podtytul, list):
+        podtytul = ". ".join(p for p in podtytul if p)
+    podtytul = (podtytul or "").strip()
+    if not podtytul or podtytul.lower() in title.lower():
+        return title
+    if not title:
+        return podtytul
+    return f"{title}: {podtytul}"
 
 
 @register_provider
@@ -74,58 +148,67 @@ class CrossRefProvider(DataProvider):
             )
             return None
 
-        title = data.get("title", [])
-        if isinstance(title, list):
-            title = ". ".join(title) if title else ""
+        return publikacja_z_danych_crossref(data)
 
-        # Redaktorzy (CrossRef ``editor``) idą do kroku „Autorzy" z rolą
-        # „redaktor" — ale tylko dla książek/monografii; w rozdziale
-        # ``editor`` to redaktorzy książki nadrzędnej (FD#619).
-        authors = dolacz_redaktorow(
-            _parse_persons(data.get("author", [])),
-            _parse_persons(data.get("editor", [])),
-            data.get("type"),
-        )
 
-        container_title = data.get("container-title", [])
-        source_title = container_title[0] if container_title else None
+def publikacja_z_danych_crossref(data: dict) -> FetchedPublication:
+    """Zamień rekord CrossRef (``message``) na dane importera.
 
-        short_container = data.get("short-container-title", [])
-        source_abbr = short_container[0] if short_container else None
+    Wydzielone z ``CrossRefProvider.fetch``: wzbogacanie rekordu (FD#517)
+    konwertuje dane już pobrane, bez ponownego pytania CrossRef."""
+    title = data.get("title", [])
+    if isinstance(title, list):
+        title = ". ".join(title) if title else ""
+    title = _dolacz_podtytul(title, data)
 
-        issn, e_issn = _extract_issn(data)
-        isbn, e_isbn = _extract_isbn(data)
+    # Redaktorzy (CrossRef ``editor``) idą do kroku „Autorzy" z rolą
+    # „redaktor" — ale tylko dla książek/monografii; w rozdziale
+    # ``editor`` to redaktorzy książki nadrzędnej (FD#619).
+    authors = dolacz_redaktorow(
+        _parse_persons(data.get("author", [])),
+        _parse_persons(data.get("editor", [])),
+        data.get("type"),
+    )
 
-        year = data.get("published", {}).get("date-parts", [[None]])[0][0]
+    container_title = data.get("container-title", [])
+    source_title = container_title[0] if container_title else None
 
-        license_url = _wybierz_licencje(data.get("license", []))
+    short_container = data.get("short-container-title", [])
+    source_abbr = short_container[0] if short_container else None
 
-        extra = _build_extra(data, title)
+    issn, e_issn = _extract_issn(data)
+    isbn, e_isbn = _extract_isbn(data)
 
-        return FetchedPublication(
-            raw_data=data,
-            title=title,
-            doi=data.get("DOI"),
-            year=year,
-            authors=authors,
-            source_title=source_title,
-            source_abbreviation=source_abbr,
-            issn=issn,
-            e_issn=e_issn,
-            isbn=isbn,
-            e_isbn=e_isbn,
-            publisher=data.get("publisher"),
-            publication_type=data.get("type"),
-            language=data.get("language"),
-            abstract=data.get("abstract"),
-            volume=data.get("volume"),
-            issue=data.get("issue"),
-            pages=data.get("page"),
-            url=(data.get("resource", {}).get("primary", {}).get("URL")),
-            license_url=license_url,
-            keywords=data.get("subject", []),
-            extra=extra,
-        )
+    year = _rok_publikacji(data)
+
+    license_url = _wybierz_licencje(data.get("license", []))
+
+    extra = _build_extra(data, title)
+
+    return FetchedPublication(
+        raw_data=data,
+        title=title,
+        doi=data.get("DOI"),
+        year=year,
+        authors=authors,
+        source_title=source_title,
+        source_abbreviation=source_abbr,
+        issn=issn,
+        e_issn=e_issn,
+        isbn=isbn,
+        e_isbn=e_isbn,
+        publisher=data.get("publisher"),
+        publication_type=data.get("type"),
+        language=data.get("language"),
+        abstract=data.get("abstract"),
+        volume=data.get("volume"),
+        issue=data.get("issue"),
+        pages=data.get("page"),
+        url=(data.get("resource", {}).get("primary", {}).get("URL")),
+        license_url=license_url,
+        keywords=data.get("subject", []),
+        extra=extra,
+    )
 
 
 def _parse_persons(persons: list) -> list[dict]:
@@ -165,6 +248,16 @@ def _build_extra(data: dict, title: str) -> dict:
         original_title = None
     if original_title and original_title != title:
         extra["original_title"] = original_title
+
+    # FD#638: data utworzenia rekordu w CrossRef → „Dostęp dnia”; DOI pracy
+    # nadrzędnej → podpowiedź wydawnictwa nadrzędnego w kroku „Źródło”.
+    dostep_dnia = _pelna_data(data.get("created"))
+    if dostep_dnia:
+        extra["dostep_dnia"] = dostep_dnia
+
+    doi_nadrzednego = _doi_nadrzednego(data)
+    if doi_nadrzednego:
+        extra["doi_nadrzednego"] = doi_nadrzednego
 
     return extra
 

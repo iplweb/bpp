@@ -31,6 +31,7 @@ from bpp.models import Uczelnia
 from bpp.multiseek_registry import registry as multiseek_registry
 from bpp.multiseek_registry.dawne_etykiety import popraw_formularz
 from bpp.multiseek_registry.djangoql_export import multiseek_form_to_djangoql
+from bpp.views.cache_publiczny import generacja
 from bpp.views.multiseek_export import (
     EXTRA_TYPES,
     MULTISEEK_DEFAULT_REPORT_TITLE,
@@ -203,7 +204,9 @@ class MyMultiseekResults(FormularzZSesjiMixin, MultiseekResults):
         """Klucz cache agregatów wyników (count + sumy) — wszystkie wejścia
         wpływające na wynik: formularz multiseek (z report_type
         i ordering), lista wyrzuconych rekordów, tryb print-removed,
-        zalogowanie (ukryte statusy) i uczelnia."""
+        zalogowanie (ukryte statusy) i uczelnia — oraz generacja danych
+        z ``cache_publiczny``, żeby zapis rekordu w adminie od razu
+        unieważniał liczniki i sumy (bez niej wisiałyby do końca TTL)."""
         uczelnia = Uczelnia.objects.get_for_request(self.request)
         payload = json.dumps(
             [
@@ -212,6 +215,7 @@ class MyMultiseekResults(FormularzZSesjiMixin, MultiseekResults):
                 bool(self.request.GET.get("print-removed", False)),
                 bool(self.request.user.is_authenticated),
                 getattr(uczelnia, "pk", None),
+                generacja(),
             ],
             sort_keys=True,
             default=str,
@@ -275,8 +279,9 @@ class MyMultiseekResults(FormularzZSesjiMixin, MultiseekResults):
 
         # Agregaty (COUNT + sumy) sa cache'owane, zeby stronicowanie tych
         # samych wynikow nie powtarzalo drogiego skanu (DISTINCT + join do
-        # bpp_autorzy_mat) przy kazdej stronie. Staleness ograniczone TTL;
-        # kazda zmiana formularza / wyrzucenie rekordu zmienia klucz.
+        # bpp_autorzy_mat) przy kazdej stronie. Kazda zmiana formularza,
+        # wyrzucenie rekordu i zapis danych (generacja) zmienia klucz; TTL
+        # zostaje tylko na zmiany bez sygnalow (update(), importy, SQL).
         cache_key = self._aggregate_cache_key()
         agregaty = cache.get(cache_key)
         # Wszystkie rekordy zniknely z wynikow w czasie zycia wpisu: pusta

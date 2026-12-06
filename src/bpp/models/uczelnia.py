@@ -246,6 +246,7 @@ class GrupaApiV1(models.TextChoices):
     WYSZUKIWANIE = "wyszukiwanie", "wyszukiwanie"
     KAFELKI = "kafelki", "kafelki do osadzania"
     NARZEDZIA_REDAKTORSKIE = "narzedzia_redaktorskie", "narzędzia redaktorskie"
+    REDAKCJA = "redakcja", "redagowanie rekordów (zapis)"
 
 
 class Uczelnia(
@@ -278,6 +279,8 @@ class Uczelnia(
             "cerif_export.OdpietaPrzynaleznosc.uczelnia",
             "dspace_api.Mapowanie_DSpace.uczelnia",
             "dspace_api.SentToDSpace.uczelnia",
+            "dspace_api.Odpowiednik_DSpace.uczelnia",
+            "dspace_api.Dopasowanie_DSpace.uczelnia",
             "pbn_export_queue.PBN_Export_Queue.uczelnia",
             "nowe_raporty.DefinicjaRaportu_uczelnie.uczelnia",
             "ewaluacja_liczba_n.LiczbaNDlaUczelni.uczelnia",
@@ -466,6 +469,14 @@ class Uczelnia(
         help_text="""Liczba cytowań będzie wyświetlana, gdy większa od 0""",
     )
 
+    pokazuj_telefony = OpcjaWyswietlaniaField(
+        "Pokazuj numery telefonów autorów",
+        default=OpcjaWyswietlaniaField.POKAZUJ_ZALOGOWANYM,
+        help_text="Dotyczy telefonu autora i telefonu autora w jednostce na "
+        "stronie autora (to dane osobowe). Ogólny telefon jednostki jest "
+        "widoczny na stronie jednostki zawsze.",
+    )
+
     pokazuj_tabele_slotow_na_stronie_rekordu = OpcjaWyswietlaniaField(
         "Pokazuj tabelę slotów na stronie rekordu",
         default=OpcjaWyswietlaniaField.POKAZUJ_ZALOGOWANYM,
@@ -489,6 +500,39 @@ class Uczelnia(
         help_text="Nazwa pokazywana przy linku z pola „Adres profilu "
         "w portalu uczelni” autora, np. „Portal Pracowników”. Puste = „Profil "
         "w portalu uczelni”.",
+    )
+
+    # FD#698: uczelnie z niepełnymi danymi historycznymi chcą ukryć część
+    # informacji na podstronie autora. Domyślnie „zawsze” = zachowanie
+    # sprzed wprowadzenia opcji.
+    pokazuj_historie_zatrudnienia_na_stronie_autora = OpcjaWyswietlaniaField(
+        "Pokazuj historię zatrudnienia na podstronie autora",
+        help_text="Sekcja „Historia zatrudnienia” w karcie afiliacji. Przy "
+        "jednym miejscu zatrudnienia sekcji i tak nie ma — jednostkę widać "
+        "w „Aktualna jednostka”.",
+    )
+
+    pokazuj_metryki_na_stronie_autora = OpcjaWyswietlaniaField(
+        "Pokazuj metryki ewaluacyjne na podstronie autora",
+        help_text="Przyciski „Metryka dla …” w sekcji „Metryki ewaluacyjne”. "
+        "Niezależnie od tej opcji widzą je tylko osoby z uprawnieniami do "
+        "ewaluacji i sam autor — opcja może je wyłącznie dodatkowo ukryć. "
+        "„zawsze” = dotychczasowe zachowanie.",
+    )
+
+    pokazuj_raport_autora_za_4_lata = OpcjaWyswietlaniaField(
+        "Pokazuj przycisk „Raport za ostatnie 4 lata” na podstronie autora",
+        help_text="Przycisk w sekcji „Raport autora”. Pozostałe przyciski "
+        "(raport za bieżący rok, raport szczegółowy) zostają.",
+    )
+
+    komunikat_strony_glownej = HTMLField(
+        "Komunikat na stronie głównej",
+        blank=True,
+        default="",
+        help_text="Wyróżniona ramka z tym tekstem pod tytułem strony głównej, "
+        "widoczna dla wszystkich, np. „Baza jest uzupełniana — dane sprzed "
+        "2026 r. nie są kompletne.” Puste = brak komunikatu.",
     )
 
     pokazuj_raport_slotow_autor = OpcjaWyswietlaniaField(
@@ -756,6 +800,16 @@ class Uczelnia(
         blank=True,
         default="pl",
     )
+    dspace_link_przez_hdl = models.BooleanField(
+        "Linki do repozytorium przez hdl.handle.net",
+        default=False,
+        help_text="Gdy zaznaczone, link „Repozytorium DSpace” na stronie pracy "
+        "prowadzi przez globalny resolver https://hdl.handle.net/<handle>. "
+        "Zaznacz tylko wtedy, gdy prefiks handle repozytorium jest "
+        "zarejestrowany i serwer handle repozytorium jest osiągalny z "
+        "internetu. Gdy odznaczone, link prowadzi przez adres repozytorium "
+        "(<adres repozytorium>/handle/<handle>) — to działa zawsze.",
+    )
 
     ror_id = models.CharField(
         "Identyfikator ROR",
@@ -816,6 +870,17 @@ class Uczelnia(
         "uczelni. Wymagają konta redaktora także wtedy, gdy to pole jest "
         "zaznaczone — decyduje ono wyłącznie o tym, czy endpointy w ogóle "
         "istnieją.",
+    )
+
+    api_v1_redakcja = models.BooleanField(
+        "Pozwól redagować rekordy przez API i asystentów AI (zapis)",
+        default=False,
+        help_text="Endpointy /api/v1/redakcja/: tworzenie i poprawianie "
+        "wydawnictw ciągłych i zwartych, dołączanie plików, historia i "
+        "przywracanie wersji — także przez asystenta AI (MCP). Zapisywać "
+        "mogą tylko osoby z grupy „wprowadzanie danych” (i superużytkownicy), "
+        "a aplikacja OAuth musi dostać od nich zgodę na zapis. Każda zmiana "
+        "trafia do historii rekordu i da się ją cofnąć.",
     )
 
     mcp_wlaczone = models.BooleanField(
@@ -1144,13 +1209,16 @@ class Uczelnia(
                     raise ValidationError({pole: e.messages}) from e
 
     def clean(self):
-        # Oba pola są renderowane na publicznych stronach; ``save()`` woła
+        # Te pola są renderowane na publicznych stronach; ``save()`` woła
         # ``clean()``, więc sanityzacja obejmuje też zapis poza formularzem.
         self.tytul_strony_glownej = sanityzuj_jesli_html(
             self.tytul_strony_glownej, safe_opis_html
         )
         self.deklaracja_dostepnosci_tekst = sanityzuj_jesli_html(
             self.deklaracja_dostepnosci_tekst, safe_opis_html
+        )
+        self.komunikat_strony_glownej = sanityzuj_jesli_html(
+            self.komunikat_strony_glownej, safe_opis_html
         )
 
         self._waliduj_adresy_i_pliki()

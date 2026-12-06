@@ -230,26 +230,31 @@ def test_bpperror_5xx_z_prawdziwego_klienta_nie_trafia_do_rollbara(monkeypatch):
 
 
 def test_adnotacje_tylko_do_odczytu_przetrwaly_wrapper():
-    """Wszystkie narzędzia są tylko do odczytu i klient musi to wiedzieć.
+    """Narzędzia czytające są tylko do odczytu i klient musi to wiedzieć.
 
     ChatGPT traktuje narzędzie bez ``readOnlyHint`` jako zapisujące i każe
     potwierdzać KAŻDE wywołanie. Adnotacje ustawia ``bpp-mcp`` (od 0.4.2)
     argumentem ``mcp.tool(annotations=...)`` w ``register_tools`` — a ten
     argument przechodzi przez podmieniony ``serwer.tool`` z
-    ``_z_raportowaniem``. Test pilnuje, że wrapper go nie gubi.
+    ``_z_raportowaniem``. Test pilnuje, że wrapper go nie gubi. Narzędzia
+    zapisujące (redakcja prac, bpp-mcp 0.5) mają ``readOnlyHint: false``.
     """
+    from mcp_server.tests.test_aplikacja import NARZEDZIA_REDAKCJI
+
     mcp_app, _ = build_application()
     serwer = mcp_app.state.serwer_mcp
 
     narzedzia = uruchom(serwer.list_tools)
 
-    assert len(narzedzia) == 11
-    bez_adnotacji = [
-        n.name
-        for n in narzedzia
-        if n.annotations is None or n.annotations.read_only_hint is not True
-    ]
+    bez_adnotacji = [n.name for n in narzedzia if n.annotations is None]
     assert bez_adnotacji == []
+    zapisujace = {"utworz_prace", "zmien_prace", "dolacz_plik", "przywroc_wersje_pracy"}
+    for n in narzedzia:
+        assert n.annotations.read_only_hint is (n.name not in zapisujace), n.name
+    assert {n.name for n in narzedzia} & NARZEDZIA_REDAKCJI in (
+        set(),
+        NARZEDZIA_REDAKCJI,
+    )
 
 
 def test_context_i_schemat_przetrwaly_wrapper():

@@ -62,11 +62,21 @@ publikacji unieważnia cache NATYCHMIAST (bez enumerowania kluczy).
 sygnały nie łapią: ``QuerySet.update()``, ``bulk_create``, importery
 masowe i triggery SQL. Stąd 10 minut, a nie doba z
 ``CACHE_MIDDLEWARE_SECONDS``.
+
+STATYSTYKI
+==========
+
+Każde trafienie i chybienie zwiększa dzienny licznik w cache'u (per host),
+a każde unieważnienie — licznik z nazwą modelu, który je wywołał. Podgląd:
+``manage.py cache_publiczny_statystyki``. Odpowiada na pytanie, czy cache
+w ogóle trafia i co go najczęściej kasuje (generacja jest wspólna dla
+wszystkich uczelni na serwerze).
 """
 
+import datetime
 import hashlib
 import logging
-from functools import wraps
+from functools import partial, wraps
 from uuid import uuid4
 
 from django.contrib.messages import get_messages
@@ -85,6 +95,15 @@ DOMYSLNY_TTL = 600
 PREFIKS = "bpp-pub-cache:v1"
 
 _KLUCZ_GENERACJI = f"{PREFIKS}:generacja"
+
+#: Prefiks dziennych liczników (patrz ``zlicz``).
+PREFIKS_STATYSTYK = f"{PREFIKS}:stat"
+
+#: Jak długo trzymamy dzienne liczniki.
+TTL_STATYSTYK = 35 * 24 * 3600
+
+HIT = "hit"
+MISS = "miss"
 
 #: Nagłówki, których nigdy nie zapamiętujemy ani nie odtwarzamy.
 _NAGLOWKI_POMIJANE = frozenset({"set-cookie", "vary", "cache-control", "expires"})
@@ -117,9 +136,46 @@ def _generacja():
     return wartosc
 
 
-def _wykonaj_bump():
-    """Ustaw nową, nigdy wcześniej nieużytą generację."""
+def generacja():
+    """Bieżąca generacja danych publicznych — do kluczy innych cache'y.
+
+    Zmienia się przy każdym unieważnieniu (zapis/usunięcie modelu
+    redagowanego w adminie, akcje masowe), więc wpis z tą generacją
+    w kluczu przestaje być czytany od razu po zmianie danych. Używają jej
+    np. agregaty wyników multiseeka (``bpp.views.mymultiseek``).
+    """
+    return _generacja()
+
+
+def klucz_statystyki(dzien, *czesci):
+    """Klucz dziennego licznika, np. ``(dzien, "host", "bpp.umlub.pl", "hit")``."""
+    return ":".join([PREFIKS_STATYSTYK, dzien.isoformat(), *czesci])
+
+
+def zlicz(*czesci):
+    """Zwiększ dzisiejszy licznik o 1. Gubi pojedyncze zliczenia przy wyścigu
+    tworzenia klucza — to statystyka, nie księgowość."""
+    klucz = klucz_statystyki(datetime.date.today(), *czesci)
+    try:
+        cache.incr(klucz)
+    except ValueError:
+        # Pierwsze zliczenie dzisiaj — klucza jeszcze nie ma.
+        cache.add(klucz, 1, TTL_STATYSTYK)
+
+
+def _wykonaj_bump(przyczyna="inne"):
+    """Ustaw nową, nigdy wcześniej nieużytą generację.
+
+    ``przyczyna`` (etykieta modelu) trafia tylko do statystyk.
+    """
     cache.set(_KLUCZ_GENERACJI, uuid4().hex, None)
+    zlicz("bump", przyczyna)
+
+
+def _to_bump(callback):
+    """Czy callback z ``run_on_commit`` to nasze unieważnienie (także w
+    ``functools.partial`` z przyczyną)?"""
+    return getattr(callback, "func", callback) is _wykonaj_bump
 
 
 def _bump_juz_zaplanowany(polaczenie):
@@ -129,7 +185,7 @@ def _bump_juz_zaplanowany(polaczenie):
     Django czyści przy rollbacku. Własna flaga przetrwałaby wycofaną
     transakcję i wyciszyła wszystkie kolejne unieważnienia.
     """
-    return any(_wykonaj_bump in wpis for wpis in polaczenie.run_on_commit)
+    return any(_to_bump(el) for wpis in polaczenie.run_on_commit for el in wpis)
 
 
 def uniewaznij_cache_publiczny(sender=None, **kwargs):
@@ -152,7 +208,10 @@ def uniewaznij_cache_publiczny(sender=None, **kwargs):
     if _bump_juz_zaplanowany(polaczenie):
         return
     # Poza blokiem ``atomic`` ``on_commit`` wykonuje się natychmiast.
-    transaction.on_commit(_wykonaj_bump)
+    # Przyczyna do statystyk: przy kilku modelach w jednej transakcji liczy
+    # się pierwszy — bump i tak jest jeden.
+    przyczyna = sender._meta.label if hasattr(sender, "_meta") else "inne"
+    transaction.on_commit(partial(_wykonaj_bump, przyczyna))
 
 
 #: Nazwa ciasteczka zgody na ciasteczka (pakiet ``cookielaw``).
@@ -333,14 +392,17 @@ def cache_publiczny(ttl=DOMYSLNY_TTL):
                 return odpowiedz
 
             klucz = _klucz(request)
+            host = request.get_host().lower()
             zapamietane = cache.get(klucz)
             if zapamietane is not None:
+                zlicz("host", host, HIT)
                 odpowiedz = _odtworz(request, zapamietane)
                 patch_cache_control(
                     odpowiedz, private=True, max_age=0, must_revalidate=True
                 )
                 return odpowiedz
 
+            zlicz("host", host, MISS)
             odpowiedz = view_func(request, *args, **kwargs)
             odpowiedz["X-BPP-Cache"] = "MISS"
 

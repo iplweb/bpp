@@ -2,18 +2,9 @@
 {% load prace %}
 
 {% block object-tools-items %}
-    {% if original.pbn_uid_id %}
-        {% link_do_pbn original.pbn_uid as pbn_url %}
-        {% if pbn_url %}
-            <li><a target="_blank" href="{{ pbn_url }}">PBN</a></li>
-        {% endif %}
-        {% with pi_url=original|link_do_pi:uczelnia %}
-            {% if pi_url %}
-                <li><a target="_blank" href="{{ pi_url }}">PI</a></li>
-            {% endif %}
-        {% endwith %}
-        <li><a target="_blank" href="/admin/pbn_api/publication/{{ original.pbn_uid_id }}/change">Kopia PBN</a></li>
-    {% endif %}
+    {% include "admin/wydawnictwo/menu_narzedzi.html" %}
+    {% include "admin/wydawnictwo/przyciski_pbn.html" %}
+    {% include "admin/wzbogacanie/przyciski.html" %}
     {% if original.pk %}
         <li><a
                 {% if original.autorzy.count > 25 %}
@@ -36,7 +27,8 @@
     {{ block.super }}
 
     {% include "admin/strona_tom_nr_zeszytu_button_handler.html" %}
-    {% include "admin/get_pbn_by_doi_button_handler.html" %}
+    {% url "bpp:api_get_pbn_by_identifiers" as pobierz_z_pbn_url %}
+    {% include "admin/pobierz_z_pbn_button_handler.html" with url=pobierz_z_pbn_url model="ciagle" pola="doi www public_www isbn e_isbn tytul_oryginalny rok charakter_formalny wydawnictwo_nadrzedne" %}
     {% include "admin/copy_pbn_uid_button_handler.html" %}
     {% include "admin/liczba_arkuszy_wydawniczych.html" %}
     {% include "admin/uzupelnij_rok_wydawnictwo_ciagle_button_handler.html" %}

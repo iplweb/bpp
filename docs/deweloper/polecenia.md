@@ -141,6 +141,23 @@ Note: The script requires `expect` to be installed on the system.
   - To modify the error page, edit `src/bpp/templates/50x.html` and run
     `make generate-500-page`
 
+## Cache stron publicznych dla anonimów
+
+Gotowe strony HTML dla niezalogowanych (`bpp.views.cache_publiczny`) mają
+dzienne liczniki w Redisie. Na serwerze klienta:
+
+```bash
+python src/manage.py cache_publiczny_statystyki          # ostatnie 7 dni
+python src/manage.py cache_publiczny_statystyki --dni 30
+```
+
+Pierwsza tabela: per host ile żądań anonimów dostało gotową stronę (HIT),
+a ile trzeba było wyrenderować (MISS). Druga: które modele unieważniały cały
+cache i ile razy. Unieważnienie jest wspólne dla wszystkich uczelni na
+serwerze, więc gdy któryś model kasuje cache setki razy dziennie, HIT% spada
+wszystkim — to sygnał do zawężenia unieważniania. Na dev/test (DummyCache)
+polecenie nie ma czego pokazać.
+
 ## Running a local script on a client's server
 
 ```bash
@@ -178,6 +195,7 @@ make pr PR=856                      # pobierz PR, przygotuj worktree, uruchom ru
 make pr PR=856 ARGS="--no-celery"   # dodatkowe flagi dla `run-site run`
 make pr PR=856 DUMP=example         # na najnowszym backupie z ~/Backups/*example*/
 make pr PR=856 DUMP=~/x.sql.gz      # ... albo na konkretnym pliku dumpa
+make pr PR=856 DUMP=demo            # ... albo na gotowej bazie demo (Trylogia)
 make pr PR=856 DUMP=none            # goła baza mimo ustawionego BPP_PR_DUMP
 make pr PR=856 NO_RUN=1             # tylko przygotuj worktree, bez run-site
 make pr-list                        # worktree PR-ów, backupy do DUMP=, otwarte PR-y

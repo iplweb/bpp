@@ -1,0 +1,18 @@
+{# Telefony autora (FD#667): własny numer autora i numery w aktualnych #}
+{# jednostkach (context `telefony_w_jednostkach`, patrz AutorView). #}
+{# To dane osobowe — widoczność ustawia opcja uczelni „Pokazuj numery telefonów autorów”. #}
+{% load czy_pokazywac %}
+{% czy_pokazywac telefony ignoruj_grupe %}
+    {% if autor.telefon or telefony_w_jednostkach %}
+        <div class="author-info-section autor-page__kontakt">
+            <h3><i class="fi-telephone"></i> Kontakt</h3>
+            {% if autor.telefon %}
+                <p><strong>Telefon:</strong> {{ autor.telefon }}</p>
+            {% endif %}
+            {% for aj in telefony_w_jednostkach %}
+                <p><strong>Telefon w jednostce {{ aj.jednostka.nazwa }}:</strong> {{ aj.telefon }}</p>
+            {% endfor %}
+        </div>
+        <div class="shaded-hr-div-small"></div>
+    {% endif %}
+{% end_czy_pokazywac %}

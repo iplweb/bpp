@@ -1,5 +1,6 @@
 import math
 
+from bpp.models import Crossref_Mapper
 from crossref_bpp.core import Komparator
 from import_common.normalization import normalize_title
 
@@ -8,6 +9,24 @@ def _komparator_pk(metoda, wartosc):
     """Zwróć ``pk`` rekordu BPP dopasowanego przez dany komparator albo None."""
     rekord = metoda(wartosc).rekord_po_stronie_bpp
     return rekord.pk if rekord is not None else None
+
+
+def _typ_kbn_z_mapowania(typ_crossref):
+    """``pk`` typu MNiSW przypisanego typowi CrossRef w mapowaniu albo None.
+
+    FD#639 — mapowanie typów CrossRef na BPP podpowiada też typ MNiSW.
+    """
+    try:
+        wartosc = Crossref_Mapper.CHARAKTER_CROSSREF[
+            str(typ_crossref).upper().replace("-", "_")
+        ]
+    except KeyError:
+        return None  # typ spoza listy CrossRef — nie ma czego podpowiadać
+    return (
+        Crossref_Mapper.objects.filter(charakter_crossref=wartosc)
+        .values_list("typ_kbn_bpp_id", flat=True)
+        .first()
+    )
 
 
 def _extract_title(z: dict):
@@ -145,6 +164,7 @@ def convert_crossref_to_changeform_initial_data(z: dict) -> dict:
         "wydawca_opis": wydawca_txt,
         "doi": z.get("DOI"),
         "charakter_formalny": _komparator_pk(Komparator.porownaj_type, z.get("type")),
+        "typ_kbn": _typ_kbn_z_mapowania(z.get("type")),
         "jezyk": _komparator_pk(Komparator.porownaj_language, z.get("language")),
         "adnotacje": "Dodano na podstawie CrossRef API",
         "e_issn": e_issn,

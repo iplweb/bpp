@@ -55,6 +55,7 @@ from bpp.models import (
     Wydawnictwo_Ciagle_Streszczenie,
     Zrodlo,
 )
+from bpp.models.fields import OpcjaWyswietlaniaField
 from bpp.models.util import prefetch_dane_strony_rekordu
 from bpp.multiseek_registry import (
     CharakterFormalnyQueryObject,
@@ -96,7 +97,12 @@ from bpp.util.ukryte_statusy import (
     widoczni_autorzy,
     wyklucz_ukryte_statusy,
 )
-from bpp.views.cache_publiczny import DOMYSLNY_TTL, _generacja, cache_publiczny
+from bpp.views.cache_publiczny import (
+    DOMYSLNY_TTL,
+    _generacja,
+    cache_publiczny,
+    uniewaznij_cache_publiczny,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -107,14 +113,23 @@ TYPY = [PUBLIKACJE, STRESZCZENIA, INNE]
 
 
 def invalidate_uczelnia_cache_on_article_change(sender, instance, **kwargs):
-    """Invalidate main page cache when a published Article is saved.
+    """Unieważnij stronę główną po zapisie LUB usunięciu artykułu.
 
-    Wired in ``bpp.apps.BppConfig.ready`` against ``siteblog.Article``.
-    siteblog is a generic package and intentionally does not know about
-    BPP's cache, so the receiver lives here.
+    Podpięte w ``bpp.apps.BppConfig.ready`` pod ``post_save`` i
+    ``post_delete`` modelu ``siteblog.Article`` (siteblog to ogólny pakiet,
+    nie zna cache'a BPP, więc receiver mieszka tutaj).
+
+    Bez względu na status: zdjęcie artykułu z publikacji (opublikowany →
+    szkic) też zmienia stronę główną, a w ``post_save`` nie znamy już
+    poprzedniego statusu. Zbędny bump przy zapisie szkicu kosztuje
+    najwyżej jedno przeliczenie strony.
+
+    Kasujemy oba cache'e: kontekst strony głównej (cacheops,
+    ``get_uczelnia_context_data``) i gotowe strony HTML dla anonimów
+    (``cache_publiczny`` — strona główna i ``browse_uczelnia``).
     """
-    if instance.status == sender.STATUS.published:
-        uniewaznij_strone_glowna()
+    uniewaznij_strone_glowna()
+    uniewaznij_cache_publiczny(sender=sender)
 
 
 # ``extra`` = generacja: unieważnianie przez ``uniewaznij_strone_glowna``,
@@ -146,10 +161,10 @@ def get_uczelnia_context_data(uczelnia, article_slug=None):
         # bpp_rekord_mat porównuje 49 kolumn (w tym tsvector ``search_index``
         # i duże ``opis_bibliograficzny_cache``), więc Postgres musi
         # zmaterializować i posortować CAŁĄ tabelę zanim zadziała LIMIT 12 —
-        # indeks (ostatnio_zmieniony) idzie do kosza. Deduplikacja należy do
-        # ``scope_rekord_do_uczelni``: JOIN po M2M ``autorzy`` (jedyne źródło
-        # duplikatów tutaj) istnieje wyłącznie w trybie multi-host i helper
-        # dokłada tam ``.distinct()`` sam.
+        # indeks (ostatnio_zmieniony) idzie do kosza. Duplikatów i tak nie
+        # ma: ``scope_rekord_do_uczelni`` w multi-host filtruje podzapytaniem
+        # po ``pk``, które nie mnoży wierszy (dawniej JOIN + DISTINCT — ten
+        # sam koszt, tylko tylnymi drzwiami).
         # Treść cache'owana wspólnie dla wszystkich (bez requestu) — statusy
         # ukryte w kanale "podglad" wykluczamy bezwarunkowo.
         widoczne_rekordy = wyklucz_ukryte_statusy(
@@ -490,9 +505,10 @@ class AutorView(RekordUsunietyDetailMixin, DetailView):
             ma_powiazania=ma_powiazania,
             link_do_pbn=self.object.link_do_pbn(uczelnia),
             sekcje_profilu=przygotuj_sekcje(self.object, uczelnia, request),
-            historia_zatrudnienia=self.object.historia_zatrudnienia(uczelnia),
-            raport_links=self._raport_links(request),
-            pokazuj_metryki=self._pokazuj_metryki(request),
+            historia_zatrudnienia=self._historia_zatrudnienia(uczelnia, request),
+            telefony_w_jednostkach=self.object.telefony_w_jednostkach(uczelnia),
+            raport_links=self._raport_links(request, uczelnia),
+            pokazuj_metryki=self._pokazuj_metryki(request, uczelnia),
             liczby_prac=liczby_prac_autora(
                 self.object,
                 uczelnia,
@@ -549,21 +565,48 @@ class AutorView(RekordUsunietyDetailMixin, DetailView):
             .order_by("-okres__rok_od", "dyscyplina_naukowa__nazwa")
         )
 
-    def _pokazuj_metryki(self, request):
+    def _historia_zatrudnienia(self, uczelnia, request):
+        """Historia zatrudnienia do sekcji „Historia zatrudnienia”.
+
+        Pusta, gdy uczelnia ukryła sekcję (FD#698) albo gdy autor ma tylko
+        jedno miejsce zatrudnienia i jest nim aktualna jednostka (FD#666) —
+        wtedy sekcja powtarzałaby to, co już widać w „Aktualna jednostka”.
+        """
+        if not _opcja_uczelni_pozwala(
+            uczelnia, "historie_zatrudnienia_na_stronie_autora", request
+        ):
+            return []
+        historia = list(self.object.historia_zatrudnienia(uczelnia))
+        if (
+            len(historia) == 1
+            and historia[0].jednostka_id == self.object.aktualna_jednostka_id
+        ):
+            # Jedyne miejsce to aktualna jednostka — pokazana już wyżej.
+            # Gdy jedyny wpis to INNA jednostka (np. zakończone zatrudnienie),
+            # sekcja zostaje, bo to jedyne miejsce, gdzie ją widać.
+            return []
+        return historia
+
+    def _pokazuj_metryki(self, request, uczelnia=None):
         """Przycisk metryk ewaluacyjnych tylko dla tych, których wpuści
         ``MetrykaDetailView`` — reszta dostałaby 403. Anonim → ``False``,
-        więc treść dla ``cache_publiczny`` (anonim-only) się nie zmienia."""
+        więc treść dla ``cache_publiczny`` (anonim-only) się nie zmienia.
+        Opcja uczelni (FD#698) może przyciski dodatkowo ukryć."""
         if request is None:
+            return False
+
+        if not _opcja_uczelni_pozwala(uczelnia, "metryki_na_stronie_autora", request):
             return False
 
         from ewaluacja_metryki.views.mixins import moze_ogladac_metryki_autora
 
         return moze_ogladac_metryki_autora(request.user, self.object)
 
-    def _raport_links(self, request):
+    def _raport_links(self, request, uczelnia=None):
         """Linki do raportu autora — tylko gdy raport jest widoczny dla
         oglądającego (reużycie ``DefinicjaRaportu.widoczny_dla``). Trzy linki:
-        bieżący rok, ostatnie 4 lata oraz szczegółowy formularz."""
+        bieżący rok, ostatnie 4 lata oraz szczegółowy formularz. Link za
+        ostatnie 4 lata uczelnia może ukryć opcją (FD#698)."""
         if request is None:
             return []
 
@@ -577,7 +620,7 @@ class AutorView(RekordUsunietyDetailMixin, DetailView):
 
         rok = timezone.now().date().year
         pk = self.object.pk
-        return [
+        linki = [
             {
                 "label": f"Raport za rok {rok}",
                 "url": reverse(
@@ -585,13 +628,18 @@ class AutorView(RekordUsunietyDetailMixin, DetailView):
                     args=["raport-autorow", pk, rok, rok],
                 ),
             },
-            {
-                "label": "Raport za ostatnie 4 lata",
-                "url": reverse(
-                    "nowe_raporty:raport_generuj",
-                    args=["raport-autorow", pk, rok - 3, rok],
-                ),
-            },
+        ]
+        if _opcja_uczelni_pozwala(uczelnia, "raport_autora_za_4_lata", request):
+            linki.append(
+                {
+                    "label": "Raport za ostatnie 4 lata",
+                    "url": reverse(
+                        "nowe_raporty:raport_generuj",
+                        args=["raport-autorow", pk, rok - 3, rok],
+                    ),
+                }
+            )
+        linki.append(
             {
                 "label": "Raport szczegółowy…",
                 # ?obiekt=<pk> → formularz raportu od razu z wybranym autorem
@@ -600,8 +648,27 @@ class AutorView(RekordUsunietyDetailMixin, DetailView):
                     reverse("nowe_raporty:raport_form", args=["raport-autorow"])
                     + f"?obiekt={pk}"
                 ),
-            },
-        ]
+            }
+        )
+        return linki
+
+
+def _opcja_uczelni_pozwala(uczelnia, nazwa_opcji, request):
+    """Czy opcja wyświetlania uczelni ``pokazuj_<nazwa_opcji>`` pozwala
+    pokazać element oglądającemu. Bez uczelni (pusta baza) albo bez
+    uczelni — zachowanie domyślne, czyli pokazuj.
+
+    ``ignoruj_grupe``: „tylko dla zalogowanych” znaczy tu każdego
+    zalogowanego, bez wymogu grupy „raporty - wyświetlanie” (tak jak
+    w opcji liczby cytowań na podstronie autora).
+    """
+    if uczelnia is None:
+        return True
+    if request is None:
+        # Bez requestu nie znamy oglądającego — traktuj jak anonima.
+        wartosc = getattr(uczelnia, f"pokazuj_{nazwa_opcji}")
+        return wartosc == OpcjaWyswietlaniaField.POKAZUJ_ZAWSZE
+    return uczelnia.sprawdz_uprawnienie(nazwa_opcji, request, "ignoruj_grupe")
 
 
 LITERKI = "ABCDEFGHIJKLMNOPQRSTUVWYXZ"
@@ -1028,6 +1095,10 @@ class ZrodlaView(Browser):
         qry = (
             super()
             .get_queryset()
+            # ``select_related`` jest konieczne: samo ``only("pbn_uid__status")``
+            # nie złącza tabeli, więc szablon (``item.pbn_uid.status``)
+            # dociągał rekord PBN osobnym zapytaniem dla każdej karty.
+            .select_related("pbn_uid")
             .only("nazwa", "poprzednia_nazwa", "slug", "pbn_uid__status")
             # Podzapytanie skalarne (nie JOIN) — wierszy nie mnoży, więc bez
             # ``.distinct()``; zastępuje ``item.rekord_set.count`` (N+1).
@@ -1327,12 +1398,12 @@ class LataView(ListView):
             ),
             uczelnia,
         )
-        # ``Count("id", distinct=True)``, NIE ``Count("*")``: w multi-host
-        # ``scope_rekord_do_uczelni`` dokłada JOIN po M2M ``autorzy``, więc
-        # ``Count("*")`` liczył wiersze złączenia — rekord z dwoma
-        # autorstwami tej samej uczelni podbijał licznik roku do 2.
-        # ``.distinct()`` z helpera tego nie ratuje: dotyczy zwiniętych par
-        # ``(rok, count)``, a nie wierszy wchodzących do agregatu.
+        # ``Count("id", distinct=True)``, NIE ``Count("*")``: zabezpieczenie
+        # na wypadek złączenia mnożącego wiersze. Dawniej
+        # ``scope_rekord_do_uczelni`` robił w multi-host JOIN po M2M
+        # ``autorzy`` i rekord z dwoma autorstwami tej samej uczelni podbijał
+        # licznik roku do 2; dziś filtruje podzapytaniem, ale test
+        # ``test_multihost_lata_view_nie_zawyza_licznika`` pilnuje obu.
         return [
             {"year": row["rok"], "count": row["count"]}
             for row in qs.values("rok")

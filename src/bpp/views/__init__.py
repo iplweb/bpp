@@ -19,12 +19,19 @@ from django_sendfile import sendfile
 
 from bpp.models import Uczelnia
 from bpp.util import sanitize_multiseek_title
+from bpp.views.cache_publiczny import cache_publiczny
 
 
+@cache_publiczny()
 def root(request):
     """Wyświetl stronę główną z pierwszą dostępną w bazie danych
     uczelnią, lub wyświetl komunikat jeżeli nie ma żadnych uczelni wpisanych do
-    bazy danych."""
+    bazy danych.
+
+    Dla anonimów strona idzie z ``cache_publiczny`` — tak jak
+    ``UczelniaView``, który renderuje ten sam szablon. Komunikat po
+    wylogowaniu (przekierowanie tutaj) obsługuje sam dekorator.
+    """
     uczelnia = Uczelnia.objects.get_for_request(request)
 
     if uczelnia is None:

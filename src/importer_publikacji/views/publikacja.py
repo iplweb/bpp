@@ -27,6 +27,7 @@ from ..dyscypliny import przypisz_brakujace_dyscypliny, waliduj_dyscypliny_sesji
 from ..historia import komunikat_utworzenia, zapisz_utworzenie, zapisz_zmiane
 from ..inny_pbn_uid import waliduj_pbn_uid_sesji
 from ..models import ImportedAuthor, ImportSession
+from ..providers.crossref import jest_licencja_cc
 from .helpers import _detect_language
 from .pbn_check import _link_pbn_uid
 
@@ -431,6 +432,20 @@ def _zapisz_licencje(session, record):
         record.save(update_fields=["openaccess_licencja"])
 
 
+def _pola_dostepu_dnia(normalized_data):
+    """Data utworzenia rekordu w CrossRef → „Dostęp dnia” (FD#638).
+
+    Licencja Creative Commons → wolny dostęp, każda inna (albo brak) →
+    płatny. Zwraca ``{pole: data}`` albo pusty słownik.
+    """
+    dostep_dnia = _parse_iso_date(normalized_data.get("dostep_dnia"))
+    if dostep_dnia is None:
+        return {}
+    if jest_licencja_cc(normalized_data.get("license_url")):
+        return {"public_dostep_dnia": dostep_dnia}
+    return {"dostep_dnia": dostep_dnia}
+
+
 @transaction.atomic
 def _create_publication(session, user=None):
     """Utwórz rekord publikacji na podstawie sesji.
@@ -438,6 +453,12 @@ def _create_publication(session, user=None):
     ``user`` — kto prowadzi import (autor wpisu w historii zmian rekordu,
     FD#441); domyślnie twórca sesji.
     """
+    # FD#517: sesja dodająca autorów do istniejącego rekordu nigdy nie
+    # tworzy nowego (np. ręcznie wpisany adres kroku „Utwórz”).
+    from ..wzbogacanie.dodawanie_autorow import odmow_tworzenia_rekordu
+
+    odmow_tworzenia_rekordu(session)
+
     # Twardy guard afiliacji — przed jakimkolwiek zapisem do bazy (transakcja
     # atomowa i tak by wycofała, ale tu odmawiamy zanim cokolwiek powstanie).
     waliduj_afiliacje_sesji(session)
@@ -476,6 +497,8 @@ def _create_publication(session, user=None):
     original_title = normalized_data.get("original_title")
     if original_title:
         common_fields["tytul"] = original_title
+
+    common_fields.update(_pola_dostepu_dnia(normalized_data))
 
     # article-number z CrossRef → szczegoly
     article_number = normalized_data.get("article_number")

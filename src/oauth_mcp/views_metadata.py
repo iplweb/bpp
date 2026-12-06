@@ -15,7 +15,7 @@ def oauth_authorization_server_metadata(request):
             "token_endpoint": request.build_absolute_uri("/o/token/"),
             "revocation_endpoint": request.build_absolute_uri("/o/revoke_token/"),
             "registration_endpoint": request.build_absolute_uri("/o/register/"),
-            "scopes_supported": ["read"],
+            "scopes_supported": ["read", "write"],
             "response_types_supported": ["code"],
             "grant_types_supported": ["authorization_code", "refresh_token"],
             "code_challenge_methods_supported": ["S256"],
@@ -43,7 +43,7 @@ def oauth_protected_resource_metadata(request):
         {
             "resource": request.build_absolute_uri("/mcp"),
             "authorization_servers": [request.build_absolute_uri("/").rstrip("/")],
-            "scopes_supported": ["read"],
+            "scopes_supported": ["read", "write"],
             "bearer_methods_supported": ["header"],
         }
     )
