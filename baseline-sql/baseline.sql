@@ -17507,6 +17507,31 @@ COPY public.django_countdown_sitecountdown (id, countdown_time, message, long_de
 --
 
 COPY public.django_migrations (id, app, name, applied) FROM stdin;
+234	bpp	0152_merge	2000-01-01 00:00:00+00
+233	bpp	0151_snip	2000-01-01 00:00:00+00
+625	django_countdown	0001_initial	2000-01-01 00:00:00+00
+812	integrator2	0005_nullbooleanfield	2000-01-01 00:00:00+00
+998	bpp	0455_faza_b_i2	2000-01-01 00:00:00+00
+1001	bpp	0458_faza_b_ii1_views	2000-01-01 00:00:00+00
+18	auth	0011_update_proxy_permissions	2000-01-01 00:00:00+00
+263	bpp	0177_cache_punktacja_autora_query	2000-01-01 00:00:00+00
+1223	historia_zmian	0002_zrodlo_system_etykieta	2000-01-01 00:00:00+00
+163	bpp	0082_konferencja_opcjonalne	2000-01-01 00:00:00+00
+865	pbn_wysylka_oswiadczen	0001_initial	2000-01-01 00:00:00+00
+250	bpp	0167_auto_20190707_2029	2000-01-01 00:00:00+00
+265	bpp	0179_auto_20190910_2147	2000-01-01 00:00:00+00
+267	bpp	0180_merge_20190910_2236	2000-01-01 00:00:00+00
+393	bpp	0300_patent_denorm	2000-01-01 00:00:00+00
+268	bpp	0181_cache_punktacja_autora_sum_cache_punktacja_autora_sum_gruop	2000-01-01 00:00:00+00
+270	bpp	0183_auto_20191020_1535	2000-01-01 00:00:00+00
+271	bpp	0184_autor_expertus_id	2000-01-01 00:00:00+00
+272	bpp	0185_auto_20191021_2008	2000-01-01 00:00:00+00
+275	bpp	0188_auto_20191027_1737	2000-01-01 00:00:00+00
+276	bpp	0189_auto_20191027_2158	2000-01-01 00:00:00+00
+277	bpp	0190_auto_20191030_0532	2000-01-01 00:00:00+00
+1225	historia_zmian	0003_archiwum_plikow	2000-01-01 00:00:00+00
+278	bpp	0191_wydawnictwo_zwarte_zewnetrzna_baza_danych	2000-01-01 00:00:00+00
+280	bpp	0193_jednostka_dla_punktacji_dyscyplin	2000-01-01 00:00:00+00
 359	bpp	0266_auto_20210519_0236	2000-01-01 00:00:00+00
 550	bpp	0432_cache_trigger_plpgsql	2000-01-01 00:00:00+00
 809	integrator2	0002_auto_20160124_1336	2000-01-01 00:00:00+00
@@ -17644,7 +17669,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 441	pbn_api	0044_oswiadczenieinstytucji_id_and_more	2000-01-01 00:00:00+00
 465	bpp	0358_nowe_sumy_view_add_pk	2000-01-01 00:00:00+00
 1221	bpp	0529_motyw_zapisany	2000-01-01 00:00:00+00
-234	bpp	0152_merge	2000-01-01 00:00:00+00
 313	bpp	0223_auto_20200812_1930	2000-01-01 00:00:00+00
 443	pbn_api	0046_alter_pbn_export_queue_options_and_more	2000-01-01 00:00:00+00
 444	pbn_api	0047_alter_pbn_export_queue_options_and_more	2000-01-01 00:00:00+00
@@ -17739,7 +17763,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 553	channels_broadcast	0001_initial	2000-01-01 00:00:00+00
 555	constance	0002_migrate_from_old_table	2000-01-01 00:00:00+00
 556	constance	0003_drop_pickle	2000-01-01 00:00:00+00
-233	bpp	0151_snip	2000-01-01 00:00:00+00
 559	dbtemplates	0002_alter_template_creation_date_and_more	2000-01-01 00:00:00+00
 560	pbn_api	0049_tlumacz_dyscyplin_2025	2000-01-01 00:00:00+00
 561	pbn_api	0050_zamapuj_nowe_dyscypliny_2025	2000-01-01 00:00:00+00
@@ -17808,7 +17831,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 622	django_celery_results	0013_taskresult_django_cele_periodi_1993cf_idx	2000-01-01 00:00:00+00
 623	django_celery_results	0014_alter_taskresult_status	2000-01-01 00:00:00+00
 624	sites	0002_alter_domain_unique	2000-01-01 00:00:00+00
-625	django_countdown	0001_initial	2000-01-01 00:00:00+00
 626	django_countdown	0002_alter_sitecountdown_countdown_time	2000-01-01 00:00:00+00
 1136	bpp	0488_purge_praca_tabela_dbtemplate	2000-01-01 00:00:00+00
 627	django_countdown	0003_sitecountdown_maintenance_until	2000-01-01 00:00:00+00
@@ -17901,6 +17923,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 805	importer_publikacji	0007_merge_20260421_1248	2000-01-01 00:00:00+00
 719	flexible_reports	0011_alter_reportelement_options_alter_column_attrs_and_more	2000-01-01 00:00:00+00
 720	flexible_reports	0012_add_query_language	2000-01-01 00:00:00+00
+375	bpp	0282_auto_20210808_2334	2000-01-01 00:00:00+00
 721	flexible_reports	0013_add_sample_context	2000-01-01 00:00:00+00
 722	flexible_reports	0014_alter_datasource_sample_context	2000-01-01 00:00:00+00
 724	formdefaults	0002_django32	2000-01-01 00:00:00+00
@@ -17992,10 +18015,10 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 520	bpp	0411_nowy_formularz_zgloszenia	2000-01-01 00:00:00+00
 802	importer_publikacji	0009_importedauthor_candidate	2000-01-01 00:00:00+00
 803	importer_publikacji	0010_importedauthor_zapisany_jako	2000-01-01 00:00:00+00
+377	bpp	0284_auto_20210814_0023	2000-01-01 00:00:00+00
 804	importer_publikacji	0006_merge_20260420_2212	2000-01-01 00:00:00+00
 806	importer_publikacji	0011_merge_20260601_0632	2000-01-01 00:00:00+00
 807	importer_publikacji	0012_alter_importedauthor_session	2000-01-01 00:00:00+00
-812	integrator2	0005_nullbooleanfield	2000-01-01 00:00:00+00
 646	easyaudit	0013_auto_20190723_0126	2000-01-01 00:00:00+00
 820	pbn_api	0072_pbn_search_gin_indexes	2000-01-01 00:00:00+00
 821	komparator_pbn_udzialy	0001_initial	2000-01-01 00:00:00+00
@@ -18088,8 +18111,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1104	import_polon	0017_liveops	2000-01-01 00:00:00+00
 165	bpp	0084_strona_tom_nr_zeszytu	2000-01-01 00:00:00+00
 166	bpp	0085_strony_help_text	2000-01-01 00:00:00+00
-375	bpp	0282_auto_20210808_2334	2000-01-01 00:00:00+00
-377	bpp	0284_auto_20210814_0023	2000-01-01 00:00:00+00
 430	bpp	0335_autorzy_oswiadczenie_ken	2000-01-01 00:00:00+00
 477	bpp	0370_alter_autor_dyscyplina_options_jezyk_widoczny	2000-01-01 00:00:00+00
 478	bpp	0371_usun_spacje_z_nazw_dyscyplin	2000-01-01 00:00:00+00
@@ -18133,7 +18154,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1173	ewaluacja_common	0005_okres_ewaluacji	2000-01-01 00:00:00+00
 1174	ewaluacja_common	0006_okresy_ewaluacji_dane	2000-01-01 00:00:00+00
 1175	ewaluacja_liczba_n	0011_okres_ewaluacji	2000-01-01 00:00:00+00
-998	bpp	0455_faza_b_i2	2000-01-01 00:00:00+00
 634	easyaudit	0001_initial	2000-01-01 00:00:00+00
 1178	ewaluacja_metryki	0013_metrykaautora_okres_notnull	2000-01-01 00:00:00+00
 1179	ewaluacja_optymalizacja	0017_okres_ewaluacji	2000-01-01 00:00:00+00
@@ -18185,6 +18205,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 876	przemapuj_zrodla_pbn	0002_przemapowaniezrodla_typ_operacji_and_more	2000-01-01 00:00:00+00
 877	przemapuj_zrodla_pbn	0003_alter_przemapowaniezrodla_zrodlo_nowe_and_more	2000-01-01 00:00:00+00
 878	przemapuj_zrodlo	0001_initial	2000-01-01 00:00:00+00
+968	bpp	0415_rename_accessible_sites_to_uczelnie	2000-01-01 00:00:00+00
 879	przemapuj_zrodlo	0002_remove_przemapowazrodla_przemapuj_z_zrodlo__8d9224_idx_and_more	2000-01-01 00:00:00+00
 881	raport_slotow	0002_auto_20200316_2027	2000-01-01 00:00:00+00
 882	raport_slotow	0003_auto_20200329_1719	2000-01-01 00:00:00+00
@@ -18275,12 +18296,10 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 962	easyaudit	0004_auto_20170620_1354_squashed_0019_alter_crudevent_changed_fields_and_more	2000-01-01 00:00:00+00
 963	bpp	0443_drop_pl_PL_collation	2000-01-01 00:00:00+00
 1232	bpp	0533_uczelnia_wydruk_wyszukiwania	2000-01-01 00:00:00+00
-1001	bpp	0458_faza_b_ii1_views	2000-01-01 00:00:00+00
 964	bpp	0411_uczelnia_site_theme_user_sites	2000-01-01 00:00:00+00
 965	bpp	0412_link_uczelnia_to_site	2000-01-01 00:00:00+00
 966	bpp	0413_uczelnia_constance_fields	2000-01-01 00:00:00+00
 967	bpp	0414_copy_constance_to_uczelnia	2000-01-01 00:00:00+00
-968	bpp	0415_rename_accessible_sites_to_uczelnie	2000-01-01 00:00:00+00
 971	bpp	0418_merge_20260521_1015	2000-01-01 00:00:00+00
 972	bpp	0419_merge_20260601_0952	2000-01-01 00:00:00+00
 973	bpp	0420_merge_20260601_1246	2000-01-01 00:00:00+00
@@ -18466,7 +18485,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 15	auth	0008_alter_user_username_max_length	2000-01-01 00:00:00+00
 16	auth	0009_alter_user_last_name_max_length	2000-01-01 00:00:00+00
 17	auth	0010_alter_group_name_max_length	2000-01-01 00:00:00+00
-18	auth	0011_update_proxy_permissions	2000-01-01 00:00:00+00
 19	auth	0012_alter_user_first_name_max_length	2000-01-01 00:00:00+00
 21	axes	0002_auto_20151217_2044	2000-01-01 00:00:00+00
 22	axes	0003_auto_20160322_0929	2000-01-01 00:00:00+00
@@ -18682,24 +18700,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 255	bpp	0170_wydawnictwo_wydawca	2000-01-01 00:00:00+00
 547	bpp	0431_search_index_gin	2000-01-01 00:00:00+00
 811	integrator2	0004_django32	2000-01-01 00:00:00+00
-263	bpp	0177_cache_punktacja_autora_query	2000-01-01 00:00:00+00
-1223	historia_zmian	0002_zrodlo_system_etykieta	2000-01-01 00:00:00+00
-163	bpp	0082_konferencja_opcjonalne	2000-01-01 00:00:00+00
-865	pbn_wysylka_oswiadczen	0001_initial	2000-01-01 00:00:00+00
-250	bpp	0167_auto_20190707_2029	2000-01-01 00:00:00+00
-265	bpp	0179_auto_20190910_2147	2000-01-01 00:00:00+00
-267	bpp	0180_merge_20190910_2236	2000-01-01 00:00:00+00
-393	bpp	0300_patent_denorm	2000-01-01 00:00:00+00
-268	bpp	0181_cache_punktacja_autora_sum_cache_punktacja_autora_sum_gruop	2000-01-01 00:00:00+00
-270	bpp	0183_auto_20191020_1535	2000-01-01 00:00:00+00
-271	bpp	0184_autor_expertus_id	2000-01-01 00:00:00+00
-272	bpp	0185_auto_20191021_2008	2000-01-01 00:00:00+00
-275	bpp	0188_auto_20191027_1737	2000-01-01 00:00:00+00
-276	bpp	0189_auto_20191027_2158	2000-01-01 00:00:00+00
-277	bpp	0190_auto_20191030_0532	2000-01-01 00:00:00+00
-1225	historia_zmian	0003_archiwum_plikow	2000-01-01 00:00:00+00
-278	bpp	0191_wydawnictwo_zwarte_zewnetrzna_baza_danych	2000-01-01 00:00:00+00
-280	bpp	0193_jednostka_dla_punktacji_dyscyplin	2000-01-01 00:00:00+00
 283	bpp	0196_uczelnia_pokazuj_raport_slotow_zerowy	2000-01-01 00:00:00+00
 285	bpp	0198_auto_20200229_1644	2000-01-01 00:00:00+00
 286	bpp	0199_alias_wydawcy_trigger	2000-01-01 00:00:00+00
@@ -18764,6 +18764,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1260	bpp	0548_fd667_telefony	2000-01-01 00:00:00+00
 1261	bpp	0549_fd658_odpowiedniki_dspace	2000-01-01 00:00:00+00
 1262	dspace_api	0005_fd658_odpowiedniki_dspace	2000-01-01 00:00:00+00
+1263	bpp	0550_kadr_portretowy_help_text	2000-01-01 00:00:00+00
 \.
 
 
@@ -20957,7 +20958,7 @@ SELECT pg_catalog.setval('public.django_countdown_sitecountdown_id_seq', 1, fals
 -- Name: django_migrations_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.django_migrations_id_seq', 1262, true);
+SELECT pg_catalog.setval('public.django_migrations_id_seq', 1263, true);
 
 
 --
