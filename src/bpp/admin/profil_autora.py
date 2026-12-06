@@ -20,7 +20,11 @@ from django.utils.html import format_html, strip_tags
 from bpp.models import Autor, ProfilAutora
 from bpp.wersjonowanie import zapewnij_wersje_poczatkowa
 
-from ..util.edytor_biogramu import BiogramAdminField, BiogramFormMixin
+from ..util.edytor_biogramu import (
+    BiogramAdminField,
+    BiogramFormMixin,
+    TytulBiogramuInput,
+)
 from ..util.identyfikatory import IdentyfikatoryProfiliFormMixin
 from ..util.kadrowanie import ZdjecieAutoraField, ZdjecieAutoraFormMixin
 from .autor import WybranaPublikacjaAutoraInline
@@ -71,6 +75,7 @@ class ProfilAutoraForm(
         model = ProfilAutora
         fields = [
             "zdjecie",
+            "biogram_tytul",
             "biogram",
             "www",
             "wos_researcherid",
@@ -79,7 +84,10 @@ class ProfilAutoraForm(
             "url_profilu_uczelni",
         ]
         field_classes = {"zdjecie": ZdjecieAutoraField}
-        widgets = {"zdjecie": ZdjecieAutoraAdminInput}
+        widgets = {
+            "zdjecie": ZdjecieAutoraAdminInput,
+            "biogram_tytul": TytulBiogramuInput(attrs={"class": "vTextField"}),
+        }
 
 
 @admin.register(ProfilAutora)
@@ -115,7 +123,7 @@ class ProfilAutoraAdmin(SiteFilteredAdminMixin, BaseBppAdminMixin, admin.ModelAd
     fieldsets = (
         (None, {"fields": ("autor", "aktualna_jednostka", "ostatnio_zmieniony")}),
         ("Zdjęcie", {"fields": ("zdjecie",)}),
-        ("Biogram", {"fields": ("biogram",)}),
+        ("Biogram", {"fields": ("biogram_tytul", "biogram")}),
         (
             "Profile w serwisach zewnętrznych",
             {

@@ -54,6 +54,10 @@
 
             <fieldset class="fieldset profil-edycja__sekcja" id="biogram">
                 <legend><span class="fi-quote"></span> Biogram</legend>
+                <label for="{{ form.biogram_tytul.id_for_label }}">Tytuł sekcji</label>
+                {{ form.biogram_tytul }}
+                <p class="help-text">Wybierz z listy albo wpisz własny, np. „O mnie”. Puste pole oznacza „Biogram”.</p>
+                <div data-bledy="biogram_tytul">{{ form.biogram_tytul.errors }}</div>
                 <label for="{{ form.biogram.id_for_label }}">Treść</label>
                 {{ form.biogram }}
                 <div data-bledy="biogram">{{ form.biogram.errors }}</div>

@@ -66,7 +66,7 @@ formularz z samą treścią strony:
 | Sekcja formularza | Pola |
 |---|---|
 | **Zdjęcie** | zdjęcie z wyborem kadru |
-| **Biogram** | edytor wizualny |
+| **Biogram** | tytuł sekcji, edytor wizualny |
 | **Profile w serwisach zewnętrznych** | strona WWW, Web of Science (ResearcherID), Scopus (Author ID), Google Scholar, adres profilu w portalu uczelni |
 
 Tabelę widzi każdy, kto może oglądać rekordy autorów, a zmienia — kto może je
@@ -90,6 +90,10 @@ Zasady:
   tabele); kod HTML jest pod przyciskiem „Kod źródłowy”. Ten sam
   edytor ma autor na stronie „Mój profil”. Skrypty
   i niebezpieczne znaczniki są usuwane,
+- **tytuł sekcji biogramu** to nagłówek nad biogramem na stronie autora;
+  można wybrać gotowy („Biogram”, „O mnie”, „Nota biograficzna”,
+  „Zainteresowania naukowe”) albo wpisać własny. Puste pole oznacza
+  „Biogram”. Ten sam wybór ma autor na stronie „Mój profil”,
 - w polach **profili zewnętrznych** można wkleić cały adres profilu — system
   sam wyciągnie identyfikator.
 
