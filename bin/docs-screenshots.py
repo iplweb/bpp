@@ -9490,7 +9490,7 @@ def zgloszenie_publikacji(page: Page, base: str, out: Path) -> None:
                 "dy": 60,
             },
             {
-                "sel": "#add-form",
+                "sel": "#dodaj-autora-z-bazy",
                 "arrow": "right",
                 "label": "kolejni współautorzy z uczelni",
                 "dx": 40,

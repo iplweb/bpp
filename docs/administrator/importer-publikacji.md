@@ -134,12 +134,21 @@ tylko wtedy, gdy na serwerze włączono opcjonalny odczyt PDF — patrz
 - **Dane wejściowe:** plik PDF (do 50 MB) — wybrany na kafelku albo
   **upuszczony w dowolnym miejscu strony importera** (na stronie z kafelkami
   i w kroku 1 dowolnego dostawcy; w trakcie importu upuszczenie nic nie robi).
+  O upuszczaniu przypomina zdanie pod nagłówkiem strony z kafelkami
+  („Masz plik PDF pracy? Przeciągnij go na to okno…”) — widoczne tylko
+  razem z kafelkiem.
 - **Sposób działania:** GROBID odczytuje stronę tytułową: tytuł, autorów
   z afiliacjami, DOI, rok, czasopismo, streszczenie, słowa kluczowe. Gdy
   w pliku jest DOI, brakujące pola uzupełniają CrossRef i PBN
   ([łączenie źródeł danych](#łączenie-źródeł-danych)).
 - **Ograniczenia:** skany bez warstwy tekstowej nie dają wyniku; typ pracy
   i źródło spoza czasopisma wybiera redaktor.
+- **Plik w rekordzie:** po utworzeniu rekordu kopia pliku PDF trafia do
+  niego jako element repozytorium (rodzaj „pełny tekst”, tryb dostępu
+  niejawny — redaktor sam decyduje o udostępnieniu). Gdy pliku nie ma już
+  na serwerze (np. usunięto go na stronie plików PDF importera), rekord
+  powstaje bez elementu, a ekran „Publikacja została utworzona” o tym
+  informuje.
 
 ## Kroki importu
 
@@ -179,6 +188,7 @@ danych dostawcy wybranego przez operatora nie nadpisuje.
 | CrossRef, BibTeX, DSpace, strona WWW | PBN: po DOI, a dla książek (typy `book`, `edited-book`, `monograph` itp.) także po ISBN | odpowiednik pracy w PBN, identyfikatory osób w PBN i ORCID autorów, brakujące pola (np. streszczenie, licencja, ISBN) |
 | PBN, BibTeX, DSpace, strona WWW (gdy praca ma DOI) | CrossRef po DOI | brakujące pola (np. streszczenie, strony, licencja, tytuł źródła), ORCID autorów |
 | dowolnego źródła, gdy praca ma odpowiednik w PBN | oświadczenia z profilu instytucji w PBN | dyscypliny dopasowanych autorów |
+| dowolnego źródła, gdy praca ma DOI, a uczelnia ma ustawiony „Adres API DSpace” | repozytorium DSpace uczelni po DOI | odpowiednik pracy w repozytorium (link „Repozytorium DSpace” na stronie pracy); danych z repozytorium importer nie bierze |
 
 - Zapytania do PBN o pracę (DOI, ISBN) idą danymi aplikacji z rekordu
   uczelni, tylko do odczytu. Bez skonfigurowanego dostępu do PBN
@@ -224,6 +234,17 @@ danych dostawcy wybranego przez operatora nie nadpisuje.
   zostanie wtedy powiązany z PBN. Dotyczy każdego rodzaju rekordu: praca
   w PBN powiązana z wydawnictwem ciągłym nie zostanie drugi raz powiązana
   z wydawnictwem zwartym.
+- Repozytorium DSpace uczelni (DSpace 7 lub nowszy) jest pytane przez
+  publiczne API, bez logowania, i dostaje **wyłącznie numer DOI**. Pracę
+  uznajemy za odpowiednik tylko wtedy, gdy w repozytorium jest dokładnie
+  jeden rekord z tym samym DOI; ramka „Źródła danych” pokazuje wtedy link
+  „pokaż w repozytorium”, a przy utworzeniu rekordu w BPP zapisuje się
+  odpowiednik w repozytorium (sposób dopasowania „zgodny DOI”) — ten sam,
+  który zapisuje wyszukiwanie odpowiedników w module DSpace. Kilka rekordów
+  z tym samym DOI — odpowiednik wskazuje się ręcznie w formularzu pracy.
+  Bez ustawionego adresu API DSpace sprawdzenie jest pomijane bez
+  komunikatu; gdy repozytorium nie odpowiada (ten sam krótki timeout co
+  dla PBN i CrossRef), import idzie dalej, a ramka podaje „nie sprawdzono”.
 - Patenty nie są sprawdzane w żadnym dodatkowym źródle.
 - Przycisk „Pobierz z CrossRef” w kroku weryfikacji (zastępuje całą sesję
   danymi z CrossRef) pozostaje dla importów spoza CrossRef: łączenie źródeł
@@ -424,6 +445,10 @@ dla danego roku (jeśli dostępne).
 
 Rekord otrzymuje adnotację `Dodano przez importer publikacji (nazwa dostawcy)`.
 
+Jeśli w łączeniu źródeł znaleziono pracę w repozytorium DSpace uczelni,
+rekord dostaje od razu odpowiednik w repozytorium — link „Repozytorium
+DSpace” jest widoczny na stronie pracy.
+
 Na tym etapie oprócz zwykłego zapisu dostępny jest wariant **„Zapisz i wyślij
 do PBN”** (nie dla patentów, które do PBN nie trafiają).
 
@@ -445,6 +470,9 @@ Importer współpracuje z modułem [Zgłaszanie publikacji](zglaszanie-publikacj
   publiczny formularz zgłoszenia nie ma osobnego pola DOI,
 - dyscypliny wpisane przez zgłaszającego są używane w kroku dopasowania
   autorów,
+- plik zgłoszenia i jego załączniki są kopiowane do utworzonego rekordu
+  jako niejawne elementy repozytorium (rodzaj „pełny tekst”) — tak samo
+  jak przy ręcznym dodaniu pracy ze zgłoszenia,
 - po utworzeniu rekordu zgłoszenie dostaje automatycznie status
   **„zaimportowany przez importer prac”**; zgłoszenia odesłane autorowi do
   poprawek („wymaga zmian”) nie są wiązane.

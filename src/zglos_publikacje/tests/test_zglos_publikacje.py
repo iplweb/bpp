@@ -134,6 +134,22 @@ def test_krok2_zgoda_na_publikacje_ukryta(webtest_app, uczelnia):
     assert b"zgoda_na_publikacje_pelnego_tekstu" not in page.content
 
 
+def _autor_uczelni_do_zgloszenia():
+    """Autor uczelni z jednostką — kreator wymaga co najmniej jednego."""
+    from bpp.models import Autor, Autor_Jednostka, Jednostka, Uczelnia
+
+    uczelnia = Uczelnia.objects.first()
+    wydzial = Jednostka.objects.get_or_create(
+        nazwa="Wydział zgłaszającego", skrot="WZ", uczelnia=uczelnia, parent=None
+    )[0]
+    jednostka = Jednostka.objects.get_or_create(
+        nazwa="Jednostka zgłaszającego", skrot="JZ", uczelnia=uczelnia, parent=wydzial
+    )[0]
+    autor = baker.make(Autor, imiona="Zofia", nazwisko="Zgłaszająca")
+    Autor_Jednostka.objects.create(autor=autor, jednostka=jednostka)
+    return autor, jednostka
+
+
 def _zrob_submit_calego_formularza(
     webtest_app,
     django_capture_on_commit_callbacks,
@@ -153,7 +169,9 @@ def _zrob_submit_calego_formularza(
     )
     page2 = page.forms[0].submit()
 
-    # Krok 3: autorzy
+    # Krok 3: autorzy (co najmniej jeden autor uczelni jest wymagany)
+    if autor is None:
+        autor, jednostka = _autor_uczelni_do_zgloszenia()
     if autor is not None:
         page2.forms[0]["3-0-autor"].force_value(autor.pk)
         page2.forms[0]["3-0-jednostka"].force_value(jednostka.pk)

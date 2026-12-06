@@ -67,5 +67,6 @@ w repozytorium:
   administracyjny).
 
 Prace, które trafiły do repozytorium inną drogą niż wysyłka z BPP, też
-mogą mieć ten link — patrz
+mogą mieć ten link — wpisany ręcznie w formularzu pracy albo znaleziony
+automatycznie, patrz
 [Linki do repozytorium dla prac niewysłanych z BPP](odpowiedniki-w-repozytorium.md).

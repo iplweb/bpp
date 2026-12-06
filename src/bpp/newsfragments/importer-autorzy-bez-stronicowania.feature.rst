@@ -1,0 +1,1 @@
+Importer publikacji, kroki „Autorzy” i podsumowanie: gdy autorów jest najwyżej 10, tabela nie pokazuje już wyboru „Pokaż 10 pozycji”, przycisków „Poprzednia/Następna” ani licznika — wszystko mieści się na jednej stronie. Filtry kolumn zostają.

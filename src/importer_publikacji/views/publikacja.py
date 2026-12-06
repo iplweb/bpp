@@ -447,6 +447,75 @@ def _pola_dostepu_dnia(normalized_data):
 
 
 @transaction.atomic
+def _zapisz_odpowiednik_dspace(session, record):
+    """Zapisz ``Odpowiednik_DSpace`` rekordu z pewnego dopasowania po DOI
+    (``matched_data[KLUCZ_DSPACE]``, patrz ``zrodla._dolacz_dspace``)."""
+    import uuid
+
+    from django.contrib.contenttypes.models import ContentType
+
+    from dspace_api.models import SPOSOB_DOPASOWANIA, Odpowiednik_DSpace
+
+    from ..zrodla import KLUCZ_DSPACE
+
+    dane = (session.matched_data or {}).get(KLUCZ_DSPACE)
+    if not dane or session.uczelnia_id is None:
+        return None
+    try:
+        dspace_uuid = uuid.UUID(str(dane.get("uuid")))
+    except ValueError:
+        dspace_uuid = None  # repozytorium podało niepoprawny UUID — sam link
+    odpowiednik, _ = Odpowiednik_DSpace.objects.get_or_create(
+        content_type=ContentType.objects.get_for_model(record),
+        object_id=record.pk,
+        uczelnia_id=session.uczelnia_id,
+        defaults={
+            "handle": (dane.get("handle") or "")[:255],
+            "dspace_uuid": dspace_uuid,
+            "url": (dane.get("url") or "")[:1024],
+            "sposob": SPOSOB_DOPASOWANIA.DOI,
+        },
+    )
+    return odpowiednik
+
+
+#: Klucz w ``ImportSession.matched_data`` z komunikatami o plikach
+#: dołączonych do rekordu (pokazywanymi na ekranie „Publikacja utworzona”).
+KLUCZ_PLIKOW = "pliki_repozytorium"
+
+
+def _dolacz_pliki_pracy(session, record):
+    """Skopiuj do rekordu plik PDF importu (źródło „Plik PDF”) oraz plik
+    i załączniki zgłoszenia powiązanego z sesją — wspólnym helperem
+    ``bpp.pliki_repozytorium`` (ten sam przy dodawaniu pracy ze zgłoszenia
+    w redagowaniu)."""
+    from bpp.pliki_repozytorium import dolacz_pliki_do_rekordu, pliki_zgloszenia
+
+    from .. import pdf_storage
+    from ..providers.pdf import NAZWA as NAZWA_PDF
+
+    pliki = []
+    if session.provider_name == NAZWA_PDF:
+        pliki.append(
+            (
+                pdf_storage.sciezka_pdf(session.identifier),
+                pdf_storage.nazwa_z_klucza(session.identifier),
+            )
+        )
+    if session.zgloszenie_id:
+        pliki.extend(pliki_zgloszenia(session.zgloszenie))
+    if not pliki:
+        return None
+
+    wynik = dolacz_pliki_do_rekordu(record, pliki)
+    session.matched_data[KLUCZ_PLIKOW] = {
+        "dolaczone": wynik.komunikat_o_dolaczonych(),
+        "brakujace": wynik.komunikat_o_brakujacych(),
+    }
+    session.save(update_fields=["matched_data"])
+    return wynik
+
+
 def _create_publication(session, user=None):
     """Utwórz rekord publikacji na podstawie sesji.
 
@@ -559,6 +628,15 @@ def _create_publication(session, user=None):
     # mają) — bez tego guardu stale pbn_mongo_id wywaliłby save(pbn_uid_id).
     if not is_patent:
         _link_pbn_uid(session, record)
+
+    # Odpowiednik w repozytorium DSpace uczelni znaleziony po DOI w kroku
+    # „Sprawdź w innych źródłach” — link „Repozytorium DSpace” od razu
+    # na stronie pracy.
+    _zapisz_odpowiednik_dspace(session, record)
+
+    # Plik PDF, z którego odczytano dane, i pliki powiązanego zgłoszenia
+    # — kopie jako niejawne elementy repozytorium rekordu.
+    _dolacz_pliki_pracy(session, record)
 
     # FD#441: ślad na stronie „Historia" rekordu w adminie (kto, skąd).
     zapisz_utworzenie(user or session.created_by, record, komunikat_utworzenia(session))

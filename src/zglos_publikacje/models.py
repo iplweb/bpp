@@ -5,6 +5,7 @@ from django.conf import settings
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
+from django.core.validators import RegexValidator
 from django.db import models
 from django.db.models import Q
 
@@ -348,6 +349,53 @@ class Zgloszenie_Publikacji_Autor(
 
     rok = models.PositiveSmallIntegerField()
 
+    # Autor spoza BPP: zgłaszający (albo odczyt pliku PDF) podaje osobę,
+    # której nie ma w bazie — wtedy ``autor`` jest pusty, a osobę opisują
+    # pola tekstowe niżej. Wiersz zostaje na swoim miejscu listy autorów
+    # (``kolejnosc``), przeplatany z autorami z BPP. Autora w BPP zakłada
+    # (albo dopasowuje) dopiero redakcja przy przyjmowaniu zgłoszenia.
+    autor = models.ForeignKey(
+        "bpp.Autor",
+        models.PROTECT,
+        null=True,
+        blank=True,
+        help_text="Puste dla autora spoza BPP (patrz imiona i nazwisko).",
+    )
+    jednostka = models.ForeignKey(
+        "bpp.Jednostka",
+        models.PROTECT,
+        null=True,
+        blank=True,
+        help_text="Wymagana dla autora z BPP; autor spoza BPP jej nie ma.",
+    )
+    imiona = models.CharField(
+        "Imiona (autor spoza BPP)", max_length=512, blank=True, default=""
+    )
+    nazwisko = models.CharField(
+        "Nazwisko (autor spoza BPP)", max_length=256, blank=True, default=""
+    )
+    orcid = models.CharField(
+        "ORCID (autor spoza BPP)",
+        max_length=19,
+        blank=True,
+        default="",
+        validators=[
+            RegexValidator(
+                regex=r"^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$",
+                message="Identyfikator ORCID to 4 grupy po 4 znaki oddzielone "
+                "myślnikami, np. 0000-0002-1825-0097.",
+                code="orcid_invalid_format",
+            ),
+        ],
+    )
+    afiliacja = models.CharField(
+        "Afiliacja (autor spoza BPP)",
+        max_length=1024,
+        blank=True,
+        default="",
+        help_text="Afiliacja podana przez zgłaszającego albo odczytana z PDF.",
+    )
+
     # FD#640: zgłoszenie to dane niezweryfikowane — zapis autora zgłoszenia NIE
     # zakłada mu powiązania z jednostką. Wcześniej wybranie jednostki uczelni
     # przy autorze obcym dopisywało go do niej (stawała się jego „aktualną
@@ -359,9 +407,58 @@ class Zgloszenie_Publikacji_Autor(
         verbose_name = "autor w zgłoszeniu publikacji"
         verbose_name_plural = "autorzy w zgłoszeniu publikacji"
         ordering = ("kolejnosc",)
+        constraints = [
+            # Autor z BPP (z jednostką) albo autor spoza BPP: z nazwiskiem,
+            # bez jednostki.
+            models.CheckConstraint(
+                condition=(
+                    models.Q(autor__isnull=False, jednostka__isnull=False)
+                    | (
+                        models.Q(autor__isnull=True, jednostka__isnull=True)
+                        & ~models.Q(nazwisko="")
+                    )
+                ),
+                name="zgloszenie_autor_z_bpp_albo_nazwisko",
+                violation_error_message=(
+                    "Wybierz autora z bazy (z jednostką) albo wpisz nazwisko "
+                    "autora spoza BPP."
+                ),
+            ),
+        ]
 
     def __str__(self):
-        return f"autor {self.autor} dla zgłoszenia publikacji {self.rekord.tytul_oryginalny}"
+        return (
+            f"autor {self.nazwa_autora()} dla zgłoszenia publikacji "
+            f"{self.rekord.tytul_oryginalny}"
+        )
+
+    @property
+    def spoza_bpp(self) -> bool:
+        """Autor spoza BPP — opisany tylko tekstem (bez ``autor``)."""
+        return self.autor_id is None
+
+    def nazwa_autora(self) -> str:
+        """Imiona i nazwisko: autora z BPP albo wpisane tekstem."""
+        if self.autor_id is not None:
+            return str(self.autor)
+        return f"{self.imiona} {self.nazwisko}".strip()
+
+    def opis_autora_spoza_bpp(self) -> str:
+        """„Imiona Nazwisko (ORCID …; afiliacja …)” — do admina i komunikatów."""
+        dodatki = []
+        if self.orcid:
+            dodatki.append(f"ORCID {self.orcid}")
+        if self.afiliacja:
+            dodatki.append(self.afiliacja)
+        nazwa = self.nazwa_autora()
+        return f"{nazwa} ({'; '.join(dodatki)})" if dodatki else nazwa
+
+    def save(self, *args, **kw):
+        if self.autor_id is None and not self.zapisany_jako:
+            # Wiersz autora spoza BPP pokazuje się jak zapis nazwiska
+            # (np. baner kandydatów w importerze publikacji).
+            self.zapisany_jako = self.nazwa_autora()[:512]
+        return super().save(*args, **kw)
 
     def uczelnia_zgloszenia(self):
         """Uczelnia, do której trafia zgłoszenie.
@@ -379,7 +476,10 @@ class Zgloszenie_Publikacji_Autor(
 
     def autor_jest_autorem_uczelni(self):
         """FD#640: dyscyplinę i jednostkę uczelni określamy wyłącznie
-        autorom uczelni (``Autor.jest_autorem_uczelni``)."""
+        autorom uczelni (``Autor.jest_autorem_uczelni``). Autor spoza BPP
+        nie jest autorem uczelni — jeszcze go w bazie nie ma."""
+        if self.autor_id is None:
+            return False
         return self.autor.jest_autorem_uczelni(self.uczelnia_zgloszenia())
 
     def jednostka_jest_jednostka_uczelni(self):
@@ -456,9 +556,32 @@ class Zgloszenie_Publikacji_Autor(
             f"wyłącznie do jednostki „{uczelnia.obca_jednostka}”."
         )
 
+    def _clean_autor_spoza_bpp(self):
+        if not self.nazwisko.strip():
+            raise ValidationError(
+                {"autor": "Wybierz autora z bazy albo wpisz nazwisko autora spoza BPP."}
+            )
+        # Autor spoza BPP nie jest autorem uczelni (FD#640): bez dyscypliny
+        # i bez jednostki — te ustala redakcja, zakładając autora w BPP.
+        if self.dyscyplina_naukowa_id is not None:
+            raise ValidationError(
+                {
+                    "dyscyplina_naukowa": "Dla autora spoza BPP nie podaje się "
+                    "dyscypliny. Pozostaw to pole puste."
+                }
+            )
+        if self.jednostka_id is not None:
+            raise ValidationError(
+                {
+                    "jednostka": "Dla autora spoza BPP nie podaje się "
+                    "jednostki. Pozostaw to pole puste."
+                }
+            )
+
     def clean(self):
         if self.autor_id is None:
-            raise ValidationError({"autor": "Wybierz jakiegoś autora"})
+            self._clean_autor_spoza_bpp()
+            return
 
         if not self.autor_jest_autorem_uczelni():
             # FD#640: autorowi spoza uczelni nie określamy dyscypliny — ani

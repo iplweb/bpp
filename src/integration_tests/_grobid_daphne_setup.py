@@ -7,6 +7,10 @@ dziecko odtwarza callback, importując jego moduł przed ``django.setup()``,
 więc tu nie ma importów Django na poziomie modułu.
 """
 
+#: DOI artykułu, który zna atrapa CrossRef (typ ``journal-article``,
+#: licencja Creative Commons).
+DOI_ZNANY_CROSSREF = "10.1234/zglos.pdf.z.doi"
+
 
 def setup_grobid_daphne():
     """Wykonywane W SUBPROCESIE Daphne, przed startem serwera."""
@@ -18,18 +22,69 @@ def setup_grobid_daphne():
 
     from django.conf import settings
 
-    from import_common.grobid import parsuj_tei
+    from import_common.grobid import OsobaPdf, parsuj_tei
     from import_common.tests.grobid_tei_przyklad import TEI_ARTYKUL
+
+    # Lista mieszana: autor z bazy (Kowalski) i dwie osoby spoza bazy.
+    metadane = parsuj_tei(TEI_ARTYKUL)
+    metadane.authors.append(
+        OsobaPdf(
+            family="Wiśniewski",
+            given="Piotr",
+            orcid="0000-0002-1825-0097",
+            afiliacje=["Instytut Zewnętrzny, Kraków"],
+        )
+    )
+
+    from copy import deepcopy
+
+    from import_common.grobid import MetadanePdf
+    from importer_publikacji.providers import FetchedPublication
+
+    def odczyt_pliku(dane, nazwa="plik.pdf"):
+        """Odpowiedź GROBID-a zależna od nazwy pliku (jeden proces Daphne
+        obsługuje wszystkie testy):
+
+        * ``…bez-doi…`` — praca bez DOI, czasopisma, ISSN i ISBN,
+        * ``…z-doi…`` — artykuł z DOI, który zna atrapa CrossRef,
+        * inne — ``metadane`` (DOI, którego CrossRef nie zna).
+        """
+        if "bez-doi" in nazwa:
+            return MetadanePdf(
+                title="Praca bez numeru DOI",
+                year=2023,
+                authors=deepcopy(metadane.authors),
+            )
+        wynik = deepcopy(metadane)
+        if "z-doi" in nazwa:
+            wynik.doi = DOI_ZNANY_CROSSREF
+        return wynik
+
+    def crossref(doi):
+        if doi != DOI_ZNANY_CROSSREF:
+            return None
+        return FetchedPublication(
+            raw_data={},
+            title="Zastosowanie metod uczenia maszynowego w bibliometrii",
+            doi=doi,
+            year=2023,
+            publication_type="journal-article",
+            license_url="https://creativecommons.org/licenses/by/4.0/",
+        )
 
     settings.GROBID_URL = "http://grobid.invalid:8070"
     settings.ZGLOS_CAPTCHA_ENABLED = False
     # Łatki żyją do końca subprocesu — kończy go ``terminate()`` fikstury.
     mock.patch(
         "zglos_publikacje.pdf_metadane.metadane_z_pdf",
-        return_value=parsuj_tei(TEI_ARTYKUL),
+        side_effect=odczyt_pliku,
     ).start()
     mock.patch(
-        "importer_publikacji.zrodla._pobierz_z_crossref", return_value=None
+        "importer_publikacji.zrodla._pobierz_z_crossref", side_effect=crossref
+    ).start()
+    # Szukanie DOI po tytule (PDF bez DOI) — CrossRef nic nie znajduje.
+    mock.patch(
+        "zglos_publikacje.rozpoznanie._szukaj_w_crossref", return_value=[]
     ).start()
     mock.patch(
         "importer_publikacji.providers.pbn._get_pbn_client",

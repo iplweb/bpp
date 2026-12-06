@@ -61,7 +61,7 @@ class PdfProvider(DataProvider):
 
     @property
     def choice_label(self) -> str:
-        return "Plik PDF — odczyt danych z pełnego tekstu"
+        return "Plik PDF"
 
     @property
     def identifier_label(self) -> str:
@@ -86,10 +86,9 @@ class PdfProvider(DataProvider):
 
     @property
     def landing_caption(self) -> str:
-        return (
-            "Odczytaj tytuł, autorów i DOI z pliku PDF. "
-            "Plik możesz też upuścić w dowolnym miejscu tej strony."
-        )
+        # O przeciąganiu pliku na okno mówi nagłówek strony startowej
+        # (step_landing.html), nie kafelek.
+        return "Tytuł, autorzy i DOI odczytane z pełnego tekstu pracy."
 
     def validate_identifier(self, identifier: str) -> str | None:
         return identifier if pdf_storage.poprawny_klucz(identifier) else None

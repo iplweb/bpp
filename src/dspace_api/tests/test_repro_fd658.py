@@ -411,7 +411,9 @@ def test_admin_wyszukiwanie_wymaga_adresu_api(admin_client, fernet_key):
         reverse("admin:dspace_api_dopasowanie_dspace_add"), {"uczelnia": u.pk}
     )
     assert res.status_code == 200
-    assert "adresu API DSpace" in res.content.decode()
+    assert "Wpisz adres repozytorium DSpace uczelni w tym polu" in (
+        res.content.decode()
+    )
     assert not Dopasowanie_DSpace.objects.exists()
 
 

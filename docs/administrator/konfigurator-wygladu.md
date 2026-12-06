@@ -209,6 +209,16 @@ nie zobaczą przechylania.
 
 ![Krok „Kształt”: kafle z gradientem, światłem pod kursorem i blaskiem](../images/administrator/konfigurator-wygladu/15-kafle.png)
 
+**Importer publikacji** — przyciski i kafle wyboru źródła danych w kreatorze
+importu (menu „Wprowadzanie danych” → „Importer publikacji”):
+
+| Ustawienie | Opis |
+|------------|------|
+| Przyciski i kafle importera publikacji | **neutralny obrys, bez kolorów** (domyślnie: akcja główna wyróżniona mocniejszym obrysem i pogrubionym napisem, ikony kafli w kolorze tekstu), obrys w kolorze głównym, główna akcja wypełniona kolorem głównym (reszta z obrysem) albo jak w całym serwisie (różne kolory) |
+
+Przyciski usuwania i anulowania importu zawsze zostają czerwone. Motywy
+gotowe (niebieski, zielony…) mają w importerze neutralny obrys.
+
 ### Krok „Szczegóły”
 
 | Ustawienie | Opis |

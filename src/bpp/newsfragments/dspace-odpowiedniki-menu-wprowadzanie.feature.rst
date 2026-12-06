@@ -1,0 +1,1 @@
+Moduł redagowania: „Wyszukiwanie odpowiedników w DSpace” i „Odpowiedniki w DSpace” są w menu „Wprowadzanie danych” (dotąd w „Danych systemowych”), a grupa „wprowadzanie danych” ma do nich uprawnienia. W „Danych systemowych” zostały mapowania i wysyłki do DSpace. Opis na liście wyszukiwań nie nachodzi już na przycisk „Dodaj”.

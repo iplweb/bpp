@@ -404,12 +404,26 @@ def test_zgloszenie_obcego_z_obca_jednostka(
     uczelnia,
     autor_obcy,
     obca_jednostka,
+    autor_uczelni,
+    jednostka,
 ):
     page = _wypelnij_autora(webtest_app, autor_obcy, obca_jednostka)
+    # Zgłoszenie wymaga co najmniej jednego autora uczelni — drugi wiersz.
+    dane = dict(page.forms[0].submit_fields())
+    dane.update(
+        {
+            "3-TOTAL_FORMS": "2",
+            "3-1-autor": str(autor_uczelni.pk),
+            "3-1-jednostka": str(jednostka.pk),
+            "3-1-rok": dane["3-0-rok"],
+        }
+    )
     with django_capture_on_commit_callbacks(execute=True):
-        page.forms[0].submit().maybe_follow()
+        webtest_app.post(page.request.url, dane).maybe_follow()
 
-    zpa = Zgloszenie_Publikacji.objects.get().zgloszenie_publikacji_autor_set.get()
+    zpa = Zgloszenie_Publikacji.objects.get().zgloszenie_publikacji_autor_set.get(
+        autor=autor_obcy
+    )
     assert zpa.autor == autor_obcy
     assert zpa.jednostka == obca_jednostka
     assert zpa.afiliuje is False
@@ -715,7 +729,12 @@ def test_komenda_nie_zaklada_typow_zawartosci(uczelnia, autor_obcy):
 
     from zglos_publikacje.fd640 import znajdz_jednostki_bez_dyscyplin
 
-    baker.make(Zgloszenie_Publikacji_Autor, autor=autor_obcy, rok=ROK)
+    baker.make(
+        Zgloszenie_Publikacji_Autor,
+        autor=autor_obcy,
+        rok=ROK,
+        _fill_optional=["jednostka"],
+    )
     ContentType.objects.filter(
         app_label="bpp", model__in=["autor", "autor_dyscyplina"]
     ).delete()

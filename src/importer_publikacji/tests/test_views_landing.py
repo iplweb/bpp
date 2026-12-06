@@ -197,3 +197,58 @@ def test_in_progress_bar_counts_unfinished_batch(importer_client, importer_user)
 
     assert "Masz <strong>1</strong>" in content
     assert "import w toku." in content
+
+
+def _sesja(user, identyfikator, status, tytul=""):
+    return ImportSession.objects.create(
+        created_by=user,
+        provider_name="CrossRef",
+        identifier=identyfikator,
+        status=status,
+        raw_data={},
+        normalized_data={"title": tytul} if tytul else {},
+    )
+
+
+@pytest.mark.django_db
+def test_link_do_ostatniego_otwartego_importu(importer_client, importer_user):
+    """Pasek „w toku” linkuje do ostatnio zmienianej nieukończonej sesji
+    użytkownika — zakończonej nie bierze pod uwagę."""
+    starsza = _sesja(importer_user, "10.1/a", ImportSession.Status.FETCHED)
+    nowsza = _sesja(
+        importer_user, "10.1/b", ImportSession.Status.VERIFIED, "Moja praca"
+    )
+    zakonczona = _sesja(importer_user, "10.1/c", ImportSession.Status.COMPLETED)
+    # ``modified`` ma auto_now — kolejność ustawiamy przez update().
+    ImportSession.objects.filter(pk=starsza.pk).update(modified="2026-01-01T00:00Z")
+    ImportSession.objects.filter(pk=nowsza.pk).update(modified="2026-02-01T00:00Z")
+    ImportSession.objects.filter(pk=zakonczona.pk).update(modified="2026-03-01T00:00Z")
+
+    content = importer_client.get(reverse("importer_publikacji:index")).content
+    content = content.decode()
+
+    assert 'id="ostatni-import-link"' in content
+    assert "Przejdź do ostatniego otwartego, nieukończonego importu" in content
+    assert f'href="{nowsza.get_continue_url()}"' in content
+    assert "Moja praca" in content
+
+
+@pytest.mark.django_db
+def test_bez_otwartego_importu_nie_ma_linku(importer_client, importer_user):
+    _sesja(importer_user, "10.1/c", ImportSession.Status.COMPLETED)
+    content = importer_client.get(reverse("importer_publikacji:index")).content
+    assert b'id="ostatni-import-link"' not in content
+
+
+@pytest.mark.django_db
+def test_cudza_sesja_nie_jest_ostatnim_importem(importer_client, django_user_model):
+    inny = django_user_model.objects.create_user(username="inny", password="x" + "y")
+    _sesja(inny, "10.1/x", ImportSession.Status.FETCHED)
+    content = importer_client.get(reverse("importer_publikacji:index")).content
+    assert b'id="ostatni-import-link"' not in content
+
+
+@pytest.mark.django_db
+def test_zegarek_w_toku_nie_obraca_sie(importer_client):
+    content = importer_client.get(reverse("importer_publikacji:index")).content
+    assert b"#import-progress-bar .fi-clock { animation: none; }" in content

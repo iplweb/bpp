@@ -1,1 +1,0 @@
-Dokumentacja: wysyłka do DSpace opisana jako wspierana dla wersji 7–10, a w polityce bezpieczeństwa tabela „SLA” przemianowana na „Czasy docelowe (bez zobowiązania umownego)” z dopiskiem, że wiążące terminy określa umowa serwisowa.
