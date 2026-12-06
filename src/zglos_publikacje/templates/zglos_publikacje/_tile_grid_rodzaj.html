@@ -1,6 +1,6 @@
 <div class="tile-grid">
     {% for choice in wizard.form.rodzaj %}
-        <label class="tile-card"
+        <label class="tile-card{% if choice.data.value in rodzaje_pasujace %} tile-card--pasuje{% endif %}"
                data-value="{{ choice.data.value }}"
                tabindex="0">
             {{ choice.tag }}

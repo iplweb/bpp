@@ -1,0 +1,143 @@
+{% extends "zglos_publikacje/step_base.html" %}
+
+{# Zgłoszenie zaczęte od pliku PDF: ekran „Sprawdź dane”. Rodzaj i forma #}
+{# dostępu rozpoznane z pliku są zaznaczone, ale zawsze do potwierdzenia #}
+{# (kafelki nie wysyłają formularza same — dopiero „Następny krok”). #}
+{% block wizard_content %}
+    {% with r=dane_z_pdf.rozpoznanie %}
+        <h3>Sprawdź dane odczytane z pliku</h3>
+
+        {% if dane_z_pdf.odczytano %}
+            <dl class="zglos-z-pdf-dane" id="zglos-z-pdf-dane">
+                <dt>Plik</dt>
+                <dd>
+                    <span class="fi-page-pdf" aria-hidden="true"></span>
+                    {{ dane_z_pdf.plik }}
+                    <span class="zglos-z-pdf-uwaga">— dołączony do zgłoszenia</span>
+                </dd>
+                <dt>Tytuł</dt>
+                <dd>{{ dane_z_pdf.pola.tytul_oryginalny|default:"— nie odczytano" }}</dd>
+                <dt>Rok</dt>
+                <dd>{{ dane_z_pdf.pola.rok|default:"— nie odczytano" }}</dd>
+                <dt>DOI</dt>
+                <dd id="zglos-z-pdf-doi">
+                    {% if dane_z_pdf.doi %}
+                        {{ dane_z_pdf.doi }}
+                        {% if dane_z_pdf.doi_skad == "plik" %}
+                            <span class="zglos-z-pdf-uwaga">— z pliku</span>
+                        {% elif dane_z_pdf.doi_skad == "PBN" %}
+                            <span class="zglos-z-pdf-uwaga zglos-z-pdf-uwaga--sprawdz">— w pliku go nie było; znaleziony po tytule w kopii danych PBN, sprawdź</span>
+                        {% else %}
+                            <span class="zglos-z-pdf-uwaga zglos-z-pdf-uwaga--sprawdz">— w pliku go nie było; znaleziony po tytule w CrossRef, sprawdź</span>
+                        {% endif %}
+                    {% else %}
+                        — nie znaleziono (link do publikacji podasz w następnym kroku)
+                    {% endif %}
+                </dd>
+                {% if dane_z_pdf.tytul_zrodla %}
+                    <dt>Czasopismo / książka</dt>
+                    <dd>{{ dane_z_pdf.tytul_zrodla }}</dd>
+                {% endif %}
+                <dt>Autorzy</dt>
+                <dd>
+                    {% if dane_z_pdf.autorzy %}
+                        {{ dane_z_pdf.autorzy|join:", " }}
+                        {% if dane_z_pdf.autorzy_bpp %}
+                            <br><span class="zglos-z-pdf-uwaga">rozpoznani w bazie BPP: {{ dane_z_pdf.autorzy_bpp|join:", " }}</span>
+                        {% endif %}
+                    {% else %}
+                        — nie odczytano (wskażesz ich w kroku „Autorzy”)
+                    {% endif %}
+                </dd>
+                {% if dane_z_pdf.zrodla %}
+                    <dt>Uzupełniono z</dt>
+                    <dd>{{ dane_z_pdf.zrodla|join:", " }} (po numerze DOI)</dd>
+                {% endif %}
+            </dl>
+            <p class="zglos-z-pdf-uwaga">
+                Tytuł, rok i link poprawisz w kroku „Dane”, listę autorów
+                zobaczysz w kroku „Autorzy”.
+            </p>
+        {% else %}
+            <div class="callout warning" id="zglos-z-pdf-nie-odczytano">
+                Nie udało się odczytać danych z pliku „{{ dane_z_pdf.plik }}”.
+                Plik dołączymy do zgłoszenia, a dane uzupełnisz w kolejnych
+                krokach.
+            </div>
+        {% endif %}
+
+        <h4 id="zglos-rodzaj-naglowek">Rodzaj publikacji</h4>
+        <p class="zglos-z-pdf-podpowiedz" id="zglos-rodzaj-podpowiedz">
+            {% if r.rodzaj %}
+                Zaznaczyliśmy rodzaj rozpoznany z pliku ({{ r.rodzaj_powod }}).
+                Sprawdź go i zmień, jeśli trzeba.
+            {% elif r.rodzaje_pasujace %}
+                Podpowiedź z pliku: {{ r.rodzaj_powod }}. Wybierz właściwy rodzaj.
+            {% else %}
+                Nie udało się rozpoznać rodzaju publikacji — wybierz go.
+            {% endif %}
+        </p>
+        {{ wizard.form.rodzaj.errors }}
+        {% with rodzaje_pasujace=r.rodzaje_pasujace %}
+            {% include "zglos_publikacje/_tile_grid_rodzaj.html" %}
+        {% endwith %}
+
+        <h4 id="zglos-forma-naglowek">Forma dostępu</h4>
+        <p class="zglos-z-pdf-podpowiedz" id="zglos-forma-podpowiedz">
+            {% if r.forma %}
+                Zaznaczyliśmy otwarty dostęp ({{ r.forma_powod }}). Sprawdź
+                i zmień, jeśli trzeba.
+            {% else %}
+                Wybierz formę dostępu. Plik PDF dołączymy do zgłoszenia
+                w obu przypadkach.
+            {% endif %}
+        </p>
+        {{ wizard.form.forma_dostepu.errors }}
+        <div class="tile-grid">
+            {% for choice in wizard.form.forma_dostepu %}
+                <label class="tile-card" data-value="{{ choice.data.value }}" tabindex="0">
+                    {{ choice.tag }}
+                    <span class="tile-icon">{% if choice.data.value == "OTWARTY" %}🌐{% else %}🔒{% endif %}</span>
+                    <span class="tile-title">{{ choice.choice_label }}</span>
+                    <span class="tile-desc">{% if choice.data.value == "OTWARTY" %}Pełny tekst jest dostępny online (link lub DOI){% else %}Pełny tekst nie jest swobodnie dostępny w internecie{% endif %}</span>
+                </label>
+            {% endfor %}
+        </div>
+
+        <p>
+            <a href="{% url "zglos_publikacje:nowe_zgloszenie" %}" id="zglos-inny-plik">
+                <span class="fi-page-pdf" aria-hidden="true"></span>
+                Wczytaj inny plik albo zacznij od nowa
+            </a>
+        </p>
+    {% endwith %}
+
+    <script>
+        (function() {
+            // Kafelki tylko zaznaczają wybór (bez wysyłania formularza);
+            // zaznaczony kafelek dostaje klasę `selected`.
+            document.querySelectorAll('.tile-grid').forEach(function(siatka) {
+                var kafelki = siatka.querySelectorAll('.tile-card');
+                function odswiez() {
+                    kafelki.forEach(function(k) {
+                        var radio = k.querySelector('input[type="radio"]');
+                        k.classList.toggle('selected', !!(radio && radio.checked));
+                    });
+                }
+                kafelki.forEach(function(kafel) {
+                    var radio = kafel.querySelector('input[type="radio"]');
+                    if (!radio) return;
+                    radio.addEventListener('change', odswiez);
+                    kafel.addEventListener('keydown', function(e) {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            radio.checked = true;
+                            odswiez();
+                        }
+                    });
+                });
+                odswiez();
+            });
+        })();
+    </script>
+{% endblock %}

@@ -18,6 +18,11 @@ To publiczny endpoint, który obciąża GROBID-a, dlatego:
   zgłoszeń (``UczelniaSettingRequiredMixin``) — anonim, nawet gdy uczelnia
   przyjmuje zgłoszenia bez logowania, wypełnia formularz ręcznie,
 * ma limit odczytów na sesję i limit rozmiaru pliku (jak pole ``pliki``).
+
+``PdfStartView`` obsługuje zgłoszenie zaczęte od pliku PDF (pierwszy ekran
+kreatora dla zalogowanego, gdy GROBID jest włączony): odczytuje plik,
+zachowuje go jako załącznik i rozpoznaje rodzaj publikacji i formę dostępu
+(``rozpoznanie``) do pokazania na ekranie „Sprawdź dane”.
 """
 
 import logging
@@ -123,23 +128,19 @@ def _blad_pliku(plik, dane):
     return None
 
 
-def _uzupelnij_po_doi(meta, nazwa_pliku, uczelnia):
-    """Dane z pliku uzupełnione po DOI z PBN i CrossRef.
+def _polacz_po_doi(publikacja, uczelnia):
+    """Uzupełnij ``publikacja`` (dane z pliku) po DOI z PBN i CrossRef.
 
-    Zwraca ``(publikacja, tytuł z innego źródła, nazwy źródeł)``. Logika
-    łączenia jest wspólna z importerem: z PBN i CrossRef bierzemy tylko to,
-    czego w pliku nie było (tytułu ``polacz_zrodla`` nie przenosi — gdy
-    GROBID go nie odczytał, bierzemy tytuł ze znalezionego źródła).
+    Zwraca ``(tytuł z innego źródła, znalezione wpisy)``. Logika łączenia
+    jest wspólna z importerem: z PBN i CrossRef bierzemy tylko to, czego
+    w pliku nie było (tytułu ``polacz_zrodla`` nie przenosi — gdy GROBID go
+    nie odczytał, bierzemy tytuł ze znalezionego źródła).
     """
-    from importer_publikacji.providers.pdf import (
-        NAZWA,
-        publikacja_z_metadanych_pdf,
-    )
+    from importer_publikacji.providers.pdf import NAZWA
     from importer_publikacji.zrodla import STAN_ZNALEZIONO, polacz_zrodla
 
-    publikacja = publikacja_z_metadanych_pdf(meta, nazwa_pliku)
     if not publikacja.doi:
-        return publikacja, "", []
+        return "", []
 
     # ``polacz_zrodla`` pracuje na sesji importu; potrzebuje z niej tylko
     # dostawcy, uczelni (klient PBN) i słownika na odpowiednik w PBN.
@@ -150,6 +151,18 @@ def _uzupelnij_po_doi(meta, nazwa_pliku, uczelnia):
         w for w in polacz_zrodla(sesja, publikacja) if w["stan"] == STAN_ZNALEZIONO
     ]
     tytul = next((w["tytul"] for w in znalezione if w.get("tytul")), "")
+    return tytul, znalezione
+
+
+def _uzupelnij_po_doi(meta, nazwa_pliku, uczelnia):
+    """Dane z pliku uzupełnione po DOI z PBN i CrossRef.
+
+    Zwraca ``(publikacja, tytuł z innego źródła, nazwy źródeł)``.
+    """
+    from importer_publikacji.providers.pdf import publikacja_z_metadanych_pdf
+
+    publikacja = publikacja_z_metadanych_pdf(meta, nazwa_pliku)
+    tytul, znalezione = _polacz_po_doi(publikacja, uczelnia)
     return publikacja, tytul, [w["zrodlo"] for w in znalezione]
 
 
@@ -231,5 +244,164 @@ class PdfMetadaneView(UczelniaSettingRequiredMixin, View):
                     if "autor" not in p
                 ],
                 "zrodla": zrodla,
+            }
+        )
+
+
+# --- Zgłoszenie zaczęte od pliku PDF ------------------------------------------
+
+
+def _nazwy_autorow_bpp(pozycje) -> list[str]:
+    autorzy_bpp = Autor.objects.in_bulk([p["autor"] for p in pozycje if "autor" in p])
+    return [
+        str(autorzy_bpp[p["autor"]]) for p in pozycje if p.get("autor") in autorzy_bpp
+    ]
+
+
+def odczytaj_prace(meta, nazwa_pliku, uczelnia) -> tuple[dict, list]:
+    """Dane pracy z pliku do zgłoszenia zaczętego od PDF.
+
+    Zwraca ``(dane do extra_data kreatora, pozycje autorów z pliku)``.
+    Gdy w pliku nie ma DOI, szukamy go po tytule (``rozpoznanie``); po DOI
+    dane uzupełniają PBN i CrossRef, a ich typ pracy i licencja podpowiadają
+    rodzaj publikacji i formę dostępu.
+    """
+    from importer_publikacji.providers.pdf import publikacja_z_metadanych_pdf
+
+    from .rozpoznanie import Rozpoznanie, doi_po_tytule, rozpoznaj
+
+    dane = {"plik": nazwa_pliku, "odczytano": False}
+    if meta is None or meta.pusty:
+        dane.update(pola={}, rozpoznanie=Rozpoznanie().jako_slownik())
+        return dane, []
+
+    publikacja = publikacja_z_metadanych_pdf(meta, nazwa_pliku)
+    # Typ pracy przyjmujemy tylko z CrossRef/PBN; podpowiedź z samego pliku
+    # (czasopismo, ISSN, ISBN) liczy ``rozpoznaj``.
+    publikacja.publication_type = None
+
+    doi_skad = "plik" if publikacja.doi else ""
+    if not publikacja.doi:
+        znaleziony = doi_po_tytule(
+            publikacja.title,
+            publikacja.year,
+            [o.get("family") or "" for o in publikacja.authors],
+        )
+        if znaleziony:
+            publikacja.doi, doi_skad = znaleziony
+
+    tytul, znalezione = _polacz_po_doi(publikacja, uczelnia)
+    typ_zrodlo = next(
+        (w["zrodlo"] for w in znalezione if "publication_type" in w["klucze"]), ""
+    )
+    pozycje = pozycje_autorow(publikacja.authors, uczelnia)
+
+    dane.update(
+        odczytano=True,
+        pola=_pola_formularza(publikacja, tytul),
+        tytul_zrodla=(publikacja.source_title or "")[:MAX_DLUGOSC_WYD_NADRZEDNEGO],
+        doi=normalize_doi(publikacja.doi) if publikacja.doi else "",
+        doi_skad=doi_skad,
+        zrodla=[w["zrodlo"] for w in znalezione],
+        autorzy=[_nazwa_osoby(o) for o in publikacja.authors],
+        autorzy_bpp=_nazwy_autorow_bpp(pozycje),
+        rozpoznanie=rozpoznaj(publikacja, typ_zrodlo).jako_slownik(),
+    )
+    return dane, pozycje
+
+
+def _zapisz_plik_startowy(request, plik, dane_pliku, dane_pracy, pozycje) -> None:
+    """Zachowaj plik jako załącznik zgłoszenia i zapamiętaj dane z pliku
+    w danych bieżącego przebiegu kreatora (zaczętego ekranem „Masz plik
+    PDF?”).
+
+    Plik trafia do katalogu tymczasowego kreatora i na listę plików
+    (``PLIKI_EXTRA_KEY``) z oznaczeniem ``z_pdf`` — tak jak pliki z kroku
+    „Dane”, więc przy wysłaniu zgłoszenia staje się załącznikiem, przy każdej
+    formie dostępu.
+    """
+    from django.core.files.base import ContentFile
+    from django.core.files.storage import FileSystemStorage
+
+    from .storage import zglos_tmp_dir
+
+    klucz = _klucz_kreatora()
+    stan = request.session[klucz]
+    extra = dict(stan.get("extra_data") or {})
+    magazyn = FileSystemStorage(location=zglos_tmp_dir())
+    # Drugi plik wskazany na tym samym ekranie zastępuje pierwszy.
+    for info in extra.get(const.PLIKI_EXTRA_KEY) or []:
+        try:
+            magazyn.delete(info["tmp_name"])
+        except FileNotFoundError:
+            pass  # Już usunięty — nie problem
+    tmp_name = magazyn.save(plik.name, ContentFile(dane_pliku))
+    extra[const.PLIKI_EXTRA_KEY] = [
+        {
+            "tmp_name": tmp_name,
+            "name": plik.name,
+            "content_type": "application/pdf",
+            "size": len(dane_pliku),
+            "z_pdf": True,
+        }
+    ]
+    extra[const.PDF_AUTORZY_KEY] = pozycje
+    extra[const.PDF_START_KEY] = dane_pracy
+    stan["extra_data"] = extra
+    request.session[klucz] = stan
+
+
+class PdfStartView(UczelniaSettingRequiredMixin, View):
+    """Pierwszy ekran kreatora zalogowanego zgłaszającego: plik PDF pracy.
+
+    Odczytuje plik (GROBID, potem PBN/CrossRef), zachowuje go jako
+    załącznik zgłoszenia i zwraca adres ekranu „Sprawdź dane” kreatora.
+    Te same ograniczenia co ``PdfMetadaneView`` (zalogowani, limit odczytów
+    na sesję, rozmiar pliku), a do tego limit zgłoszeń na godzinę — gdy jest
+    wyczerpany, pliku nie zapisujemy.
+    """
+
+    uczelnia_attr = "pokazuj_formularz_zglaszania_publikacji"
+    http_method_names = ["post"]
+
+    def post(self, request):
+        from django.urls import reverse
+
+        from .limity import KOMUNIKAT_LIMIT_ZGLOSZEN, limit_wyczerpany
+
+        odmowa = _odmowa_dostepu(request)
+        if odmowa is not None:
+            return odmowa
+        if not isinstance(request.session.get(_klucz_kreatora()), dict):
+            return _blad(
+                "Formularz zgłoszenia wygasł — odśwież stronę i wskaż plik ponownie.",
+                status=409,
+            )
+        if limit_wyczerpany(request):
+            return _blad(KOMUNIKAT_LIMIT_ZGLOSZEN, status=429)
+
+        plik = request.FILES.get("plik")
+        dane = plik.read(MAX_ROZMIAR_PLIKU + 1) if plik is not None else b""
+        blad = _blad_pliku(plik, dane)
+        if blad is not None:
+            return blad
+
+        request.session[KLUCZ_LICZNIKA] = request.session.get(KLUCZ_LICZNIKA, 0) + 1
+
+        try:
+            meta = metadane_z_pdf(dane, plik.name)
+        except GrobidError as e:
+            return _blad(
+                f"{e} Spróbuj ponownie za chwilę albo wypełnij zgłoszenie ręcznie.",
+                status=502,
+            )
+
+        uczelnia = Uczelnia.objects.get_for_request(request)
+        dane_pracy, pozycje = odczytaj_prace(meta, plik.name, uczelnia)
+        _zapisz_plik_startowy(request, plik, dane, dane_pracy, pozycje)
+        return JsonResponse(
+            {
+                "ok": True,
+                "dalej": reverse("zglos_publikacje:nowe_zgloszenie") + "?z_pdf=1",
             }
         )
