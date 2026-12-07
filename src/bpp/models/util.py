@@ -180,10 +180,15 @@ class ModelZOpisemBibliograficznym(models.Model):
         """
         autorzy = self.autorzy_dla_opisu()
         # autorzy_dla_opisu() zwraca [] (zamiast QuerySetu) dla niezapisanego
-        # rekordu (pk=None) — wtedy nie ma do czego doczepić select_related.
-        if hasattr(autorzy, "select_related"):
+        # rekordu (pk=None), gotową listę po prefetchu, a doktorat/habilitacja
+        # sztuczną listę jednego autora — tylko do QuerySetu doczepiamy
+        # select_related i doklejamy uczelnie/dyscypliny.
+        if isinstance(autorzy, models.QuerySet):
             autorzy = autorzy.select_related(*POWIAZANIA_AUTORA_NA_STRONIE_REKORDU)
-        wszyscy = list(autorzy)
+            wszyscy = list(autorzy)
+            dolacz_uczelnie_i_dyscypliny(wszyscy)
+        else:
+            wszyscy = list(autorzy)
         uczelnia_pk = getattr(uczelnia, "pk", None)
         for pozycja, wpis in enumerate(wszyscy, start=1):
             wpis.pozycja = pozycja
@@ -302,12 +307,57 @@ class ModelZOpisemBibliograficznym(models.Model):
 #: Relacje wpisu autor–rekord, po które sięga lista autorów na stronie
 #: rekordu: "nasz" autor (jednostka, jej uczelnia) i dymek przy nazwisku
 #: (FD#671): pełne imię i nazwisko z tytułem, afiliacja, dyscyplina, ORCID.
+#:
+#: JOIN-em idą tylko tytuł autora i jednostka. Uczelnię jednostki i dyscyplinę
+#: dokleja ``dolacz_uczelnie_i_dyscypliny`` osobnym, małym zapytaniem na
+#: każdy słownik: każde kolejne złączenie wielokrotnie wydłuża PLANOWANIE
+#: zapytania (lokalnie 0,4 ms -> 1,2 ms; na produkcji 6-9 ms na stronę),
+#: a wiersz Uczelni (ok. 130 kolumn, w tym pola szyfrowane odszyfrowywane
+#: przy każdym odczycie) powtarzał się przy każdym autorze.
 POWIAZANIA_AUTORA_NA_STRONIE_REKORDU = (
     "autor__tytul",
     "jednostka",
-    "jednostka__uczelnia",
-    "dyscyplina_naukowa",
 )
+
+
+def dolacz_uczelnie_i_dyscypliny(wpisy):
+    """Dokleja do wpisów autor–rekord uczelnię jednostki i dyscyplinę.
+
+    Zamiast złączeń w zapytaniu o autorów: jedno zapytanie o uczelnie i jedno
+    o dyscypliny dla całej listy (oba modele są w cacheops, więc na produkcji
+    zwykle trafiają w pamięć podręczną). Każda uczelnia i dyscyplina jest
+    jedną instancją współdzieloną przez wszystkie wpisy. Wpisy muszą mieć
+    dociągniętą jednostkę (``select_related("jednostka")``).
+    """
+    from bpp.models import Dyscyplina_Naukowa, Jednostka, Uczelnia
+
+    if not wpisy:
+        return
+
+    jednostka_uczelnia = Jednostka._meta.get_field("uczelnia")
+    jednostki = [w.jednostka for w in wpisy if w.jednostka_id is not None]
+    ids = {j.uczelnia_id for j in jednostki if not jednostka_uczelnia.is_cached(j)}
+    if ids:
+        # _base_manager, jak deskryptor FK — także uczelnia w koszu.
+        uczelnie = Uczelnia._base_manager.in_bulk(ids)
+        for j in jednostki:
+            if j.uczelnia_id in uczelnie and not jednostka_uczelnia.is_cached(j):
+                jednostka_uczelnia.set_cached_value(j, uczelnie[j.uczelnia_id])
+
+    wpis_dyscyplina = type(wpisy[0])._meta.get_field("dyscyplina_naukowa")
+    ids = {
+        w.dyscyplina_naukowa_id
+        for w in wpisy
+        if w.dyscyplina_naukowa_id is not None and not wpis_dyscyplina.is_cached(w)
+    }
+    dyscypliny = Dyscyplina_Naukowa._base_manager.in_bulk(ids) if ids else {}
+    for w in wpisy:
+        if wpis_dyscyplina.is_cached(w):
+            continue
+        if w.dyscyplina_naukowa_id is None:
+            wpis_dyscyplina.set_cached_value(w, None)
+        elif w.dyscyplina_naukowa_id in dyscypliny:
+            wpis_dyscyplina.set_cached_value(w, dyscypliny[w.dyscyplina_naukowa_id])
 
 
 def prefetch_dane_strony_rekordu(praca):
@@ -347,12 +397,26 @@ def prefetch_dane_strony_rekordu(praca):
                 to_attr=attr,
             ),
         )
+        dolacz_uczelnie_i_dyscypliny(getattr(praca, attr))
 
     # Patent, doktorat, habilitacja nie mają relacji 'streszczenia'. Pytamy
     # o obecność deskryptora zamiast łapać AttributeError — ten ostatni
     # zamaskowałby prawdziwy błąd wyrzucony ze środka prefetcha.
     if hasattr(type(praca), "streszczenia"):
         prefetch_related_objects([praca], "streszczenia")
+
+    # Tabela "Informacje dodatkowe" pyta o zewnętrzne bazy danych: EXISTS,
+    # potem lista, potem nazwa bazy osobno dla każdej pozycji. Jedno zapytanie
+    # z dołączoną bazą wystarcza — przy braku powiązań to wciąż jedno.
+    deskryptor = getattr(type(praca), "zewnetrzna_baza_danych", None)
+    if isinstance(deskryptor, ReverseManyToOneDescriptor):
+        prefetch_related_objects(
+            [praca],
+            Prefetch(
+                "zewnetrzna_baza_danych",
+                queryset=deskryptor.rel.related_model.objects.select_related("baza"),
+            ),
+        )
 
 
 class ZapobiegajNiewlasciwymCharakterom(models.Model):

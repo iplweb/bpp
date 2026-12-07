@@ -78,17 +78,19 @@ def public_links_for_rec(rec) -> list[tuple]:
 
     ct = ContentType.objects.get_for_model(rec)
     wyniki = {}
+    # Bez select_related("uczelnia"): to zapytanie leci na KAŻDEJ stronie
+    # rekordu, a prawie zawsze nic nie zwraca. Złączenie z Uczelnią (ok. 130
+    # kolumn) mnożyło tekst SQL i czas planowania; uczelnię znalezionego
+    # wpisu dociąga FK (Uczelnia jest w cacheops).
     qs = SentToDSpace.objects.filter(
         content_type=ct, object_id=rec.pk, submitted_successfully=True
-    ).select_related("uczelnia")
+    )
     for sent in qs:
         url = public_url_for_sent(sent)
         if url:
             wyniki.setdefault(sent.uczelnia_id, (sent.uczelnia, url))
 
-    odpowiedniki = Odpowiednik_DSpace.objects.filter(
-        content_type=ct, object_id=rec.pk
-    ).select_related("uczelnia")
+    odpowiedniki = Odpowiednik_DSpace.objects.filter(content_type=ct, object_id=rec.pk)
     for odp in odpowiedniki:
         if odp.uczelnia_id in wyniki:
             continue
