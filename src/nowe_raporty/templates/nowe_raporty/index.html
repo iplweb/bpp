@@ -15,7 +15,7 @@
         <ul>
             {% for raport in raporty_menu %}
                 <li>
-                    <a href="{% url "nowe_raporty:raport_form" raport.slug %}">
+                    <a href="{% url "nowe_raporty:raport_form" raport.slug %}" rel="nofollow">
                         <span class="{{ raport.ikona_menu }}"></span> {{ raport.nazwa }}
                     </a>
                 </li>

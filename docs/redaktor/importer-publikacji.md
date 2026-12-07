@@ -35,8 +35,16 @@ Importer otworzysz na dwa sposoby:
 1. **Wybierz źródło danych.** Kliknij kafelek:
     - **CrossRef — wyszukiwanie po numerze DOI** — gdy znasz DOI pracy,
     - **PBN** — gdy praca jest już w Polskiej Bibliografii Naukowej,
+    - **PubMed — po numerze PMID, DOI albo PMCID** — dla prac
+      z czasopism medycznych i biologicznych: wpisz PMID (same cyfry,
+      np. `38123456`), PMCID (np. `PMC1234567`) albo DOI. Importer
+      zapisze w rekordzie także **PubMed ID** i **PubMed Central ID**,
     - **BibTeX** — gdy masz opis w formacie BibTeX (np. wyeksportowany
       z Zotero, Mendeleya, Google Scholar albo ze strony wydawcy).
+    - **EPO — patent po numerze publikacji** — gdy dodajesz patent
+      albo zgłoszenie patentowe i znasz jego numer (np. `PL123456B1`,
+      `EP1234567B1`); kafelek jest, gdy uczelnia skonfigurowała dostęp do
+      EPO — patrz [Patent z EPO](#patent-z-epo).
 
     Jeśli masz **plik PDF** pracy, a pod nagłówkiem strony widzisz zdanie
     „Masz plik PDF pracy? Przeciągnij go na to okno…” (i kafelek **„Plik
@@ -470,6 +478,43 @@ Przerwany import możesz w każdej chwili dokończyć (**„Powrót do listy”*
 potem **„Importy w toku / ostatnie”**) albo porzucić przyciskiem
 **„Anuluj import”**.
 
+## Patent z EPO
+
+Patent (także zgłoszenie patentowe i wzór użytkowy) pobierzesz z bazy
+Europejskiego Urzędu Patentowego — tej samej, którą pokazuje Espacenet.
+
+1. Na stronie głównej importera kliknij kafelek **„EPO — patent po
+   numerze publikacji”**.
+2. Wpisz numer publikacji w pole **„Numer publikacji patentu”**: kod
+   kraju, numer i — jeśli znasz — kod rodzaju. Spacje, kropki i ukośniki
+   nie przeszkadzają, np. `PL123456B1`, `PL 123456 B1`,
+   `EP 1 234 567 B1`, `EP1234567`, `WO 2020/123456 A1`. Kliknij
+   **„Pobierz dane”**.
+3. Importer sam ustawia rodzaj rekordu **Patent**. W kroku weryfikacji
+   sprawdź pola patentu: numer i datę zgłoszenia, numer prawa wyłącznego
+   i datę decyzji, rodzaj prawa (wynalazek, wzór użytkowy).
+4. Dopasuj twórców do autorów BPP jak przy każdym imporcie. EPO zapisuje
+   nazwiska wielkimi literami („NOWAK, Jan”) — importer zamienia je na
+   „Nowak”, ale nie zna afiliacji ani ORCID, więc dopasowanie idzie po
+   imieniu i nazwisku.
+
+Co warto wiedzieć:
+
+- **Kod rodzaju** decyduje, którą publikację dostaniesz: **B1/B2**
+  (patent udzielony; dla wzoru użytkowego **Y1**) wypełnia numer prawa
+  wyłącznego i datę decyzji, **A1/A2** (zgłoszenie) zostawia je puste.
+  Bez kodu importer bierze patent udzielony, a gdy go jeszcze nie ma —
+  zgłoszenie.
+- **Tytuł** jest po polsku, gdy EPO go ma (patenty PL), inaczej po
+  angielsku.
+- **Zgłaszający** (np. uczelnia) trafiają do pola „Uprawnieni”, a kraj
+  ochrony do pola „Informacje” jako „Kraj: …”.
+- Komunikat **„Europejski Urząd Patentowy nie zna publikacji …”** —
+  sprawdź numer; często pomaga wpisanie samego numeru bez kodu rodzaju
+  (np. `EP1234567` zamiast `EP1234567A1`).
+- Komunikat o **limicie zapytań EPO** — spróbuj później; przy limicie
+  tygodniowym daj znać administratorowi.
+
 ## Import wielu DOI naraz
 
 Gdy masz listę numerów DOI (np. kilkadziesiąt prac z jednego roku), nie
@@ -629,6 +674,15 @@ wygląda poprawny.
 
 Najpewniej jest skopiować cały adres pracy z przeglądarki, gdy jest
 otwarta w PBN.
+
+### PubMed nie zna pracy
+
+PubMed indeksuje głównie czasopisma medyczne i biologiczne. Gdy importer
+odpowie *„PubMed nie zna pracy o DOI …”*, praca nie jest w PubMed — użyj
+kafelka **CrossRef** z tym samym DOI. *„PubMed nie zna numeru PMID …”*
+oznacza zwykle literówkę albo ucięty numer. Gdy jeden DOI ma w PubMed kilka
+rekordów (np. praca i jej erratum), importer wypisze ich numery PMID —
+wpisz PMID właściwej pracy.
 
 ### Nawiasy klamrowe LaTeX-a w BibTeX-ie
 

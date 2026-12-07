@@ -34,9 +34,10 @@ def ma_redakcje():
     return hasattr(bpp_mcp.tools, "utworz_prace")
 
 
-def test_zarejestrowano_komplet_narzedzi():
+def test_zarejestrowano_komplet_narzedzi(settings):
     """11 narzędzi do odczytu (bpp-mcp 0.4) + 7 narzędzi redakcji (0.5)
-    i 1 prompt."""
+    i 1 prompt. ``analizuj_pdf`` (0.5) bez GROBID-a jest ukryte."""
+    settings.GROBID_URL = None
     mcp_app, _ = build_application()
 
     async def scenariusz():
@@ -57,3 +58,27 @@ def test_fabryka_daje_nowa_instancje_za_kazdym_razem():
     a, _ = build_application()
     b, _ = build_application()
     assert a is not b
+
+
+def _nazwy_narzedzi():
+    mcp_app, _ = build_application()
+
+    async def scenariusz():
+        return {n.name for n in await mcp_app.state.serwer_mcp.list_tools()}
+
+    return uruchom(scenariusz)
+
+
+def ma_analize_pdf():
+    import bpp_mcp.tools
+
+    return hasattr(bpp_mcp.tools, "analizuj_pdf")
+
+
+def test_analizuj_pdf_tylko_z_grobidem(settings):
+    """Bez GROBID-a narzędzie nie kusi modelu — znika z listy."""
+    settings.GROBID_URL = None
+    assert "analizuj_pdf" not in _nazwy_narzedzi()
+
+    settings.GROBID_URL = "http://grobid:8070"
+    assert ("analizuj_pdf" in _nazwy_narzedzi()) == ma_analize_pdf()

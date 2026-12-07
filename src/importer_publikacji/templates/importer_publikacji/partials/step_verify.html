@@ -46,6 +46,20 @@
 
     {% include "importer_publikacji/partials/_zrodla_danych.html" %}
 
+    {# Uwagi dostawcy (np. DataCite: istnieje wersja wydawnicza preprintu, #}
+    {# rekord to zbiór danych, a nie publikacja). #}
+    {% if session.normalized_data.uwagi_dostawcy %}
+        <div class="callout warning" id="uwagi-dostawcy">
+            <span class="fi-info"></span>
+            <strong>Uwagi źródła {{ session.provider_name }}:</strong>
+            <ul>
+                {% for uwaga in session.normalized_data.uwagi_dostawcy %}
+                    <li>{{ uwaga }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+
     {% if suggest_crossref %}
         <div class="callout warning">
             <span class="fi-info"></span>
@@ -88,6 +102,18 @@
                 <tr>
                     <th>DOI</th>
                     <td>{{ session.normalized_data.doi }}</td>
+                </tr>
+            {% endif %}
+            {% if session.normalized_data.pubmed_id %}
+                <tr>
+                    <th>PubMed ID</th>
+                    <td>{{ session.normalized_data.pubmed_id }}</td>
+                </tr>
+            {% endif %}
+            {% if session.normalized_data.pmc_id %}
+                <tr>
+                    <th>PubMed Central ID</th>
+                    <td>{{ session.normalized_data.pmc_id }}</td>
                 </tr>
             {% endif %}
             {% if session.normalized_data.source_title %}

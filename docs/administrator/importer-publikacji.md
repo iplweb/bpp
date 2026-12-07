@@ -27,11 +27,14 @@ System obsługuje import z wielu źródeł danych. Każde źródło nazywane jes
 | Dostawca | Dane wejściowe |
 |---|---|
 | [CrossRef](#crossref) | DOI |
+| [DataCite](#datacite-preprinty-arxiv-zenodo-repod) | DOI z DataCite albo identyfikator / adres pracy w arXiv |
 | [PBN](#pbn) | PBN UID albo adres pracy w repozytorium PBN |
+| [PubMed](#pubmed) | PMID, DOI albo PMCID |
 | [BibTeX](#bibtex) | wklejony kod BibTeX — jedna praca lub wiele naraz |
 | [DSpace](#dspace) | adres strony pracy w repozytorium DSpace |
 | [Pozostałe strony WWW](#pozostałe-strony-www) | adres strony publikacji |
 | [Plik PDF](#plik-pdf) | plik PDF z pełnym tekstem pracy (opcja, wymaga GROBID) |
+| [EPO (patenty)](#epo-patenty) | numer publikacji patentu, np. `EP1234567B1` (opcja, wymaga konta EPO OPS) |
 
 ### CrossRef
 
@@ -50,6 +53,58 @@ Dostawca **CrossRef** umożliwia import publikacji na podstawie identyfikatora D
   - typ publikacji (np. `journal-article`, `book`, `book-chapter`)
   - język, abstrakt, słowa kluczowe, URL, licencja
 
+### DataCite (preprinty arXiv, Zenodo, RepOD)
+
+Dostawca **DataCite** pobiera rekordy, których numery DOI nadała agencja
+DataCite, a nie CrossRef: przede wszystkim **preprinty z arXiv** (każda praca
+w arXiv ma DOI `10.48550/arXiv.<numer>`), a także rekordy repozytoriów
+Zenodo, RepOD, Figshare czy Dryad (zbiory danych, oprogramowanie, raporty).
+CrossRef takich numerów nie zna — po wpisaniu ich w źródle CrossRef importer
+odpowiada „CrossRef nie zna numeru DOI” i podpowiada źródło DataCite.
+
+- **Dane wejściowe** (dowolna z postaci):
+  - DOI, np. `10.5281/zenodo.15706117` albo `https://doi.org/10.48550/arXiv.2401.12345`,
+  - identyfikator arXiv: `2401.12345`, `2401.12345v2`, stary format
+    `hep-th/9901001`, także z przedrostkiem `arXiv:2401.12345`,
+  - adres pracy w arXiv: `https://arxiv.org/abs/2401.12345` albo
+    `https://arxiv.org/pdf/2401.12345v2`.
+
+  Identyfikator arXiv jest zamieniany na DOI **bez numeru wersji** —
+  DataCite rejestruje jeden DOI na pracę, a nie na każdą wersję.
+- **Sposób działania:** system pobiera metadane z publicznego API DataCite
+  (`api.datacite.org`, bez logowania).
+- **Automatycznie rozpoznawane dane:** tytuł (z podtytułem), rok, DOI,
+  autorzy (imię, nazwisko, ORCID; instytucje podane jako twórcy są
+  pomijane), redaktorzy książek, wydawca (np. „arXiv”, „Zenodo”), typ,
+  język, streszczenie, słowa kluczowe (bez klasyfikacji dziedzin OECD
+  „FOS: …”), adres URL, licencja (Creative Commons ma pierwszeństwo),
+  a gdy DataCite je podaje — czasopismo, ISSN, tom, numer i strony.
+- **Typy publikacji:** preprint (także starsze rekordy arXiv opisane jako
+  „Text”) → `posted-content`; artykuł → `journal-article`; książka →
+  `book`; rozdział → `book-chapter`; referat → `proceedings-article`;
+  materiały konferencyjne → `proceedings`; praca doktorska →
+  `dissertation`; raport → `report` (bez mapowania — charakter formalny
+  wybiera redaktor, jak dla raportów z BibTeX). Charakter formalny
+  podpowiada [mapowanie typów CrossRef na BPP](#krok-2-weryfikacja-typu-publikacji).
+- **Wersja wydawnicza preprintu:** jeśli DataCite wskazuje, że praca ukazała
+  się też w czasopiśmie lub książce (np. preprint arXiv z odnośnikiem do
+  DOI artykułu), w kroku weryfikacji pojawia się ramka **„Uwagi źródła
+  DataCite”** z numerem DOI wersji wydawniczej. Jeśli uczelnia wykazuje
+  wersję opublikowaną, zaimportuj ją ze źródła CrossRef zamiast preprintu.
+- **Zbiory danych i oprogramowanie:** BPP nie ma dla nich osobnego
+  charakteru formalnego. Import jest możliwy, ale typ trafia do
+  mapowania jako `other`, a ramka „Uwagi źródła DataCite” ostrzega, że
+  zasób nie jest publikacją w rozumieniu ewaluacji. Jeśli mimo to chcesz
+  go zarejestrować, wybierz charakter ręcznie (np. „Dokument elektroniczny”
+  albo „inne”); w przeciwnym razie anuluj import. Gdy zbiór danych
+  uzupełnia publikację, ramka podaje jej DOI.
+- **Komunikaty:** nieznany numer („DataCite nie zna pracy arXiv …” albo
+  „DataCite nie zna numeru DOI …” z podpowiedzią źródła CrossRef) oraz
+  brak połączenia lub błąd serwera DataCite pokazywane są po polsku
+  w kroku pobierania; błąd połączenia trafia też do logu serwera.
+- Po pobraniu importer sprawdza PBN i CrossRef jak dla innych źródeł
+  (patrz [Łączenie źródeł danych](#łączenie-źródeł-danych)).
+
 ### PBN
 
 Dostawca **PBN** pobiera publikację z Polskiej Bibliografii Naukowej.
@@ -63,6 +118,52 @@ Dostawca **PBN** pobiera publikację z Polskiej Bibliografii Naukowej.
 - Odpowiednik w PBN jest wtedy znany z góry, więc krok
   [„Sprawdź w PBN”](#krok-6-sprawdź-w-pbn) jest pomijany, a utworzony
   rekord zostaje powiązany z pracą w PBN.
+
+### PubMed
+
+Dostawca **PubMed** pobiera opis pracy z bazy PubMed (NCBI) — przydatny dla
+prac z nauk medycznych i biologicznych, także tych, których DOI nie ma
+w CrossRef.
+
+- **Dane wejściowe:** jeden z identyfikatorów:
+    - PMID — same cyfry, np. `38123456` (także `PMID: 38123456` albo adres
+      `https://pubmed.ncbi.nlm.nih.gov/38123456/`),
+    - PMCID — `PMC` i cyfry, np. `PMC1234567` (także adres pracy
+      w PubMed Central),
+    - DOI — np. `10.1234/abcd.2024` albo `https://doi.org/…`.
+- **Sposób działania:** system odpytuje NCBI E-utilities. DOI zamienia na
+  PMID wyszukiwaniem w PubMed (pole `[doi]`), PMCID — przez opis pracy
+  w bazie PubMed Central (`esummary`), a potem pobiera rekord PubMed w XML.
+  Praca z PubMed Central, której nie ma w PubMed (bez PMID), nie zostanie
+  zaimportowana — wtedy użyj DOI w dostawcy CrossRef.
+- **Automatycznie rozpoznawane dane:**
+    - tytuł (dla prac w innym języku niż angielski: tytuł oryginalny,
+      a przekład angielski z PubMed jako drugi tytuł), rok, DOI, tom,
+      numer, strony (skrócony zapis PubMed `123-30` jest rozwijany do
+      `123-130`),
+    - autorzy (imię, nazwisko, ORCID, afiliacje); autorzy zbiorowi (nazwy
+      grup badawczych) są pomijani,
+    - czasopismo (tytuł, skrót ISO), ISSN i e-ISSN,
+    - język, streszczenie (sekcje streszczenia strukturalnego z nagłówkami),
+    - słowa kluczowe autorów — a gdy ich nie ma, deskryptory MeSH,
+    - **PubMed ID i PubMed Central ID** — trafiają do pól „PubMed ID”
+      i „PubMed Central ID” tworzonego rekordu,
+    - adres WWW: pełny tekst w PubMed Central, gdy praca tam jest; bez PMC,
+      ale z DOI — adres od wydawcy uzupełnia CrossRef; bez obu — strona
+      rekordu w PubMed.
+- **Mapowanie typów PubMed na typy CrossRef:**
+    - `Preprint` → `posted-content`,
+    - artykuły w czasopismach (`Journal Article`, `Review`, `Case Reports`,
+      `Letter`, `Editorial` i pozostałe) → `journal-article`,
+    - rozdział z NCBI Bookshelf → `book-chapter`, cała książka → `book`.
+- Brakujące pola (np. licencję, wydawcę) uzupełniają CrossRef i PBN — patrz
+  [łączenie źródeł danych](#łączenie-źródeł-danych).
+- **Ustawienia (opcjonalne):** każde zapytanie ma parametr `tool=bpp`.
+  Zmienne środowiskowe `DJANGO_BPP_NCBI_EUTILS_EMAIL` (adres kontaktowy
+  dla NCBI) i `DJANGO_BPP_NCBI_EUTILS_API_KEY` (klucz API NCBI, podnosi
+  limit z 3 do 10 zapytań na sekundę) są wysyłane tylko, gdy je ustawiono.
+  Import jednej pracy to najwyżej dwa zapytania, więc zwykle nie są
+  potrzebne.
 
 ### BibTeX
 
@@ -152,6 +253,85 @@ tylko wtedy, gdy na serwerze włączono opcjonalny odczyt PDF — patrz
   powstaje bez elementu, a ekran „Publikacja została utworzona” o tym
   informuje.
 
+### EPO (patenty)
+
+Dostawca **EPO** pobiera patent (albo zgłoszenie patentowe, wzór użytkowy)
+z bazy Europejskiego Urzędu Patentowego — tej samej, którą przegląda
+Espacenet. Obejmuje patenty europejskie (EP), zgłoszenia międzynarodowe
+(WO), patenty polskie (PL) i większość urzędów krajowych. Kafelek
+**„EPO — patent po numerze publikacji”** jest widoczny tylko wtedy, gdy
+administrator skonfigurował dostęp do EPO OPS (niżej).
+
+- **Dane wejściowe:** numer publikacji: kod kraju, numer i opcjonalnie kod
+  rodzaju, w dowolnym zapisie — `EP1234567`, `EP1234567A1`,
+  `EP 1 234 567 B1`, `PL123456B1`, `WO2020123456`, `WO 2020/123456 A1`.
+  Bez kodu rodzaju importer bierze udzielony patent (B, C, a dla wzorów
+  użytkowych Y), a gdy go nie ma — zgłoszenie (A).
+- **Sposób działania:** BPP loguje się do EPO Open Patent Services (OPS)
+  v3.2 kluczem uczelni (token ważny ok. 20 minut, trzymany w cache) i pobiera
+  dane bibliograficzne publikacji. Sesja od razu dostaje rodzaj rekordu
+  **Patent** i idzie tą samą ścieżką co patent z BibTeX-a (`@patent`).
+- **Mapowanie pól:**
+
+  | Dane EPO | Pole patentu w BPP |
+  |---|---|
+  | tytuł wynalazku (polski, potem angielski, potem dowolny) | tytuł |
+  | twórcy (nazwiska z wielkich liter zamieniane na „Nowak”) | autorzy |
+  | numer zgłoszenia | numer zgłoszenia |
+  | data zgłoszenia | data zgłoszenia |
+  | numer publikacji B/C/Y (bez kodu rodzaju) | numer prawa wyłącznego |
+  | data publikacji B/C/Y | data decyzji |
+  | rok publikacji | rok |
+  | zgłaszający | uprawnieni |
+  | kraj | informacje („Kraj: …”) |
+  | kod rodzaju A/B → wynalazek, U/Y → wzór użytkowy | rodzaj prawa |
+  | streszczenie (gdy EPO je ma) | streszczenie |
+  | odnośnik do Espacenet | adres WWW |
+
+  Dla zgłoszenia (kod A) numer prawa wyłącznego i data decyzji zostają
+  puste. Wszystkie pola redaktor może poprawić w kreatorze.
+- **Ograniczenia:** EPO nie podaje afiliacji twórców ani ich ORCID —
+  autorów dopasowuje się w BPP po imieniu i nazwisku. Patentu nie
+  sprawdza się w PBN ani w CrossRef.
+
+#### Konfiguracja dostępu do EPO OPS
+
+EPO udostępnia OPS bezpłatnie (konto „OPS free” ma limit ok. 4 GB danych
+tygodniowo — wielokrotnie więcej, niż zużywa import pojedynczych patentów).
+
+1. Załóż konto na <https://developers.epo.org/> (przycisk rejestracji,
+   potwierdzenie adresu e-mail).
+2. Po zalogowaniu wejdź w **My Apps** → **Add a new App**, podaj nazwę
+   (np. „BPP — nazwa uczelni”) i zaznacz produkt **OPS v3.2**.
+3. Na stronie aplikacji skopiuj **Consumer Key** i **Consumer Secret**.
+4. Ustaw zmienne środowiskowe serwera BPP (np. w pliku `.env` wdrożenia)
+   i zrestartuj serwer aplikacji oraz worker Celery (pobieranie idzie
+   w tle, przez worker):
+
+   ```
+   DJANGO_BPP_EPO_OPS_KEY=<Consumer Key>
+   DJANGO_BPP_EPO_OPS_SECRET=<Consumer Secret>
+   # opcjonalnie, domyślnie 30 sekund:
+   DJANGO_BPP_EPO_OPS_TIMEOUT=30
+   ```
+
+Bez obu zmiennych kafelka EPO nie ma. Klucz i sekret to dane logowania —
+nie wpisuj ich do repozytorium ani do zgłoszeń.
+
+Komunikaty, które może zobaczyć redaktor:
+
+- **„Europejski Urząd Patentowy nie zna publikacji …”** — numer nie
+  istnieje albo kod rodzaju jest inny (np. B1 zamiast A1); pomaga podanie
+  samego numeru bez kodu rodzaju.
+- **„Wyczerpano limit zapytań konta EPO OPS (…)”** — przekroczony limit
+  godzinowy lub tygodniowy konta (nagłówek `X-Rejection-Reason`).
+- **„EPO OPS chwilowo ogranicza liczbę zapytań (…)”** — EPO zwalnia ruch
+  przy przeciążeniu (nagłówek `X-Throttling-Control`); wystarczy odczekać.
+- **„EPO OPS odrzucił klucz lub sekret aplikacji”** — błędne albo
+  unieważnione dane w zmiennych środowiskowych.
+- **„Nie udało się połączyć z EPO OPS …”** — problem z siecią lub proxy
+  serwera; ostrzeżenie trafia też do monitoringu błędów.
+
 ## Kroki importu
 
 ### Krok 1: Pobranie danych
@@ -187,8 +367,8 @@ danych dostawcy wybranego przez operatora nie nadpisuje.
 
 | Import zaczęty od | Sprawdzane dodatkowo | Co jest dociągane |
 |---|---|---|
-| CrossRef, BibTeX, DSpace, strona WWW | PBN: po DOI, a dla książek (typy `book`, `edited-book`, `monograph` itp.) także po ISBN | odpowiednik pracy w PBN, identyfikatory osób w PBN i ORCID autorów, brakujące pola (np. streszczenie, licencja, ISBN) |
-| PBN, BibTeX, DSpace, strona WWW (gdy praca ma DOI) | CrossRef po DOI | brakujące pola (np. streszczenie, strony, licencja, tytuł źródła), ORCID autorów |
+| CrossRef, DataCite, PubMed, BibTeX, DSpace, strona WWW | PBN: po DOI, a dla książek (typy `book`, `edited-book`, `monograph` itp.) także po ISBN | odpowiednik pracy w PBN, identyfikatory osób w PBN i ORCID autorów, brakujące pola (np. streszczenie, licencja, ISBN) |
+| PBN, DataCite, PubMed, BibTeX, DSpace, strona WWW (gdy praca ma DOI) | CrossRef po DOI | brakujące pola (np. streszczenie, strony, licencja, tytuł źródła), ORCID autorów |
 | dowolnego źródła, gdy praca ma odpowiednik w PBN | oświadczenia z profilu instytucji w PBN | dyscypliny dopasowanych autorów |
 | dowolnego źródła, gdy praca ma DOI, a uczelnia ma ustawiony „Adres API DSpace” | repozytorium DSpace uczelni po DOI | odpowiednik pracy w repozytorium (link „Repozytorium DSpace” na stronie pracy); danych z repozytorium importer nie bierze |
 
@@ -247,7 +427,8 @@ danych dostawcy wybranego przez operatora nie nadpisuje.
   Bez ustawionego adresu API DSpace sprawdzenie jest pomijane bez
   komunikatu; gdy repozytorium nie odpowiada (ten sam krótki timeout co
   dla PBN i CrossRef), import idzie dalej, a ramka podaje „nie sprawdzono”.
-- Patenty nie są sprawdzane w żadnym dodatkowym źródle.
+- Patenty (z BibTeX-a i z EPO) nie są sprawdzane w żadnym dodatkowym
+  źródle.
 - Przycisk „Pobierz z CrossRef” w kroku weryfikacji (zastępuje całą sesję
   danymi z CrossRef) pozostaje dla importów spoza CrossRef: łączenie źródeł
   nie nadpisuje tytułu ani listy autorów, więc to jedyny sposób na

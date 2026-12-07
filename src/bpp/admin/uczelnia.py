@@ -349,6 +349,8 @@ class UczelniaAdmin(
                     "pokazuj_punktacje_wewnetrzna",
                     "pokazuj_index_copernicus",
                     "pokazuj_punktacja_snip",
+                    "pokazuj_altmetric",
+                    "altmetric_typ_znaczka",
                     "zwijaj_dlugie_listy_autorow",
                     "pokazuj_status_korekty",
                     "pokazuj_ranking_autorow",
