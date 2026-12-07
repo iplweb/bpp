@@ -1,0 +1,1 @@
+Moduł redagowania: formularze publikacji i autora otwierają się szybciej — wybrani autorzy, jednostki i dyscypliny w wierszach autorów (oraz jednostki i dyscypliny w formularzu autora) są wczytywane jednym zapytaniem do bazy na cały formularz zamiast osobnym zapytaniem w każdym wierszu. Wygląd i działanie pól bez zmian.
