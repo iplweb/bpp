@@ -458,7 +458,7 @@ requires-dist = [
     { name = "babel", specifier = ">=2.19.0" },
     { name = "beautifulsoup4", specifier = ">=4.15.0" },
     { name = "bibtexparser", specifier = ">=2.1.0" },
-    { name = "bpp-mcp", specifier = ">=0.4.3,<0.5" },
+    { name = "bpp-mcp", specifier = ">=0.5.0,<0.6" },
     { name = "celery", specifier = ">=5.6.3" },
     { name = "celery-singleton", specifier = ">=0.3.1" },
     { name = "channels", extras = ["daphne"], specifier = ">=4.3.2,<5" },
@@ -642,16 +642,16 @@ dev = [
 
 [[package]]
 name = "bpp-mcp"
-version = "0.4.3"
+version = "0.5.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "httpx" },
     { name = "mcp" },
     { name = "starlette" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/97/10/0256ec6bdb953f785841b0bfc5001bf2c2164fad03599252e3ed1fa22d3e/bpp_mcp-0.4.3.tar.gz", hash = "sha256:4bda498ed4518455c0daaed417634499f28d4443549c8a00f81194856417c30a", size = 118832, upload-time = "2026-09-13T15:21:56.177Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/ff/94/d6b30127f29c261a9bca5c3832158e4cf3680004982cec920cdd37e0a9e8/bpp_mcp-0.5.0.tar.gz", hash = "sha256:0f75f0e56eee3e91b74d612dbdddece87b5f166a29a68b5444e897cd50084b04", size = 126694, upload-time = "2026-12-07T11:47:51.123Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/41/30/4807cdb2400867ffbab86fa43d565a34a2e56803973e81ac2f481e188d56/bpp_mcp-0.4.3-py3-none-any.whl", hash = "sha256:e5c44d2c9f63285992fdcb76875012b30517d41a6c6c97bd34fb34209000601b", size = 95299, upload-time = "2026-09-13T15:21:54.713Z" },
+    { url = "https://files.pythonhosted.org/packages/f8/10/a76ed6b2223d637ead17496260860ef3078570b445831e44aefbaac5af96/bpp_mcp-0.5.0-py3-none-any.whl", hash = "sha256:35d8b7f289205363a92f15bfd506241a9dc62bc4424a1fec90f0bfbc426b0519", size = 101416, upload-time = "2026-12-07T11:47:49.799Z" },
 ]
 
 [[package]]
