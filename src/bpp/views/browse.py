@@ -103,6 +103,7 @@ from bpp.views.cache_publiczny import (
     cache_publiczny,
     uniewaznij_cache_publiczny,
 )
+from django_bpp.csp import NAGLOWEK_DODATKOW
 
 logger = logging.getLogger(__name__)
 
@@ -1839,8 +1840,34 @@ class PracaViewMixin:
         # informacji dodatkowych). Materializujemy je raz, przed renderem.
         prefetch_dane_strony_rekordu(self.object.original)
 
-        context = self.get_context_data(object=self.object)
-        return self.render_to_response(context)
+        altmetric = dane_znaczka_altmetric(
+            Uczelnia.objects.get_for_request(request), self.object.original
+        )
+        context = self.get_context_data(object=self.object, altmetric=altmetric)
+        odpowiedz = self.render_to_response(context)
+        if altmetric is not None:
+            # Domeny Altmetric trafiają do CSP tylko na stronach ze znaczkiem.
+            odpowiedz[NAGLOWEK_DODATKOW] = "altmetric"
+        return odpowiedz
+
+
+def dane_znaczka_altmetric(uczelnia, praca):
+    """Parametry znaczka Altmetric dla strony rekordu albo ``None``.
+
+    ``None``, gdy uczelnia nie włączyła znaczka albo rekord nie ma ani DOI,
+    ani identyfikatora PubMed (Altmetric nie miałby po czym go znaleźć).
+    """
+    if uczelnia is None or not getattr(uczelnia, "pokazuj_altmetric", False):
+        return None
+    doi = (getattr(praca, "doi", None) or "").strip()
+    pmid = getattr(praca, "pubmed_id", None)
+    if not doi and not pmid:
+        return None
+    return {
+        "typ": uczelnia.altmetric_typ_znaczka,
+        "doi": doi,
+        "pmid": pmid,
+    }
 
 
 END_NUMBER_REGEX = re.compile(r"(?P<content_type_id>\d+)-(?P<object_id>\d+)$")

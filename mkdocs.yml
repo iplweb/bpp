@@ -153,6 +153,7 @@ nav:
       - REST API: administrator/rest-api.md
       - Eksport CERIF / OpenAIRE: administrator/eksport-cerif.md
       - Widget wsparcia Freshdesk: administrator/widget-wsparcia-freshdesk.md
+      - Znaczek Altmetric: administrator/altmetric.md
       - Konfiguracja zaawansowana: administrator/zaawansowane.md
       - Dodawanie i blokowanie użytkowników: administrator/dodawanie-uzytkownika.md
       - Grupy uprawnień: administrator/grupy-uprawnien.md

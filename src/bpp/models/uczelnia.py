@@ -245,6 +245,14 @@ def do_roku_default(request=None):
     raise NotImplementedError
 
 
+class TypZnaczkaAltmetric(models.TextChoices):
+    """Warianty znaczka Altmetric (atrybut ``data-badge-type``)."""
+
+    DONUT = "donut", "Mały „pączek”"
+    MEDIUM_DONUT = "medium-donut", "Średni „pączek”"
+    BADGE = "badge", "Poziomy pasek z wynikiem"
+
+
 class GrupaApiV1(models.TextChoices):
     """Grupy endpointów ``/api/v1/`` — po jednej na przełącznik na ``Uczelnia``.
 
@@ -418,6 +426,23 @@ class Uczelnia(
     )
     pokazuj_punktacja_snip = models.BooleanField(
         "Pokazuj punktację SNIP na stronie rekordu", default=True
+    )
+    pokazuj_altmetric = models.BooleanField(
+        "Pokazuj znaczek Altmetric na stronie rekordu",
+        default=False,
+        help_text="Znaczek Altmetric pokazuje, ile uwagi publikacja zebrała "
+        "poza światem nauki (media, blogi, Wikipedia, dokumenty polityczne, "
+        "sieci społecznościowe). Widoczny tylko przy rekordach z DOI lub "
+        "identyfikatorem PubMed i tylko wtedy, gdy Altmetric zna jakieś "
+        "wzmianki. UWAGA: znaczek ładuje skrypt i dane z serwerów Altmetric, "
+        "więc przeglądarka odwiedzającego łączy się z firmą trzecią "
+        "(adres IP, adres oglądanej strony).",
+    )
+    altmetric_typ_znaczka = models.CharField(
+        "Wygląd znaczka Altmetric",
+        max_length=20,
+        choices=TypZnaczkaAltmetric.choices,
+        default=TypZnaczkaAltmetric.DONUT,
     )
     zwijaj_dlugie_listy_autorow = models.BooleanField(
         "Zwijaj długie listy autorów na stronie rekordu",

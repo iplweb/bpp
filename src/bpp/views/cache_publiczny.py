@@ -89,6 +89,7 @@ from django.http import HttpResponse, HttpResponseNotModified
 from django.utils.cache import patch_cache_control
 from django.utils.translation import get_language
 
+from django_bpp.csp import NAGLOWEK_DODATKOW
 from django_bpp.minifikacja import ZMINIFIKOWANA, minifikuj_odpowiedz
 
 logger = logging.getLogger(__name__)
@@ -399,6 +400,11 @@ def _odtworz(request, zapamietane):
         # Przeglądarka ma już tę wersję — oszczędzamy całe ciało odpowiedzi.
         niezmieniona = HttpResponseNotModified()
         niezmieniona["ETag"] = etag
+        # Przeglądarka nadpisuje zapamiętane nagłówki tymi z 304, w tym CSP.
+        # Bez dodatków (np. domen Altmetric) strona z jej cache'a straciłaby
+        # je przy wymuszającej polityce.
+        if NAGLOWEK_DODATKOW in naglowki:
+            niezmieniona[NAGLOWEK_DODATKOW] = naglowki[NAGLOWEK_DODATKOW]
         niezmieniona["X-BPP-Cache"] = "HIT"
         return niezmieniona
 
