@@ -292,6 +292,14 @@ HTML2DOCX_URL = env("DJANGO_BPP_HTML2DOCX_URL", default=None)
 GROBID_URL = env("DJANGO_BPP_GROBID_URL", default=None)
 GROBID_TIMEOUT = env.int("DJANGO_BPP_GROBID_TIMEOUT", default=60)
 
+# EPO Open Patent Services (OPS) — import patentów po numerze publikacji
+# w importerze publikacji. Klucz i sekret aplikacji z darmowego konta
+# „OPS free” na https://developers.epo.org/. Bez obu wartości dostawca
+# „EPO (patenty)” jest niewidoczny. Patrz importer_publikacji.providers.epo.
+EPO_OPS_KEY = env("DJANGO_BPP_EPO_OPS_KEY", default=None)
+EPO_OPS_SECRET = env("DJANGO_BPP_EPO_OPS_SECRET", default=None)
+EPO_OPS_TIMEOUT = env.int("DJANGO_BPP_EPO_OPS_TIMEOUT", default=30)
+
 # Pliki licencji pokazywane na publicznej stronie /licencje/. W obrazach
 # Dockera leżą w /app (obok /app/src), w checkoucie deweloperskim w korzeniu
 # repozytorium — w obu przypadkach dwa poziomy nad BASE_DIR (src/django_bpp).

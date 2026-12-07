@@ -12,6 +12,7 @@ class ImporterPublikacjiConfig(AppConfig):
             crossref,
             datacite,
             dspace,
+            epo,
             pbn,
             pdf,
             pubmed,

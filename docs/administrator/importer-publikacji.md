@@ -34,6 +34,7 @@ System obsługuje import z wielu źródeł danych. Każde źródło nazywane jes
 | [DSpace](#dspace) | adres strony pracy w repozytorium DSpace |
 | [Pozostałe strony WWW](#pozostałe-strony-www) | adres strony publikacji |
 | [Plik PDF](#plik-pdf) | plik PDF z pełnym tekstem pracy (opcja, wymaga GROBID) |
+| [EPO (patenty)](#epo-patenty) | numer publikacji patentu, np. `EP1234567B1` (opcja, wymaga konta EPO OPS) |
 
 ### CrossRef
 
@@ -252,6 +253,84 @@ tylko wtedy, gdy na serwerze włączono opcjonalny odczyt PDF — patrz
   powstaje bez elementu, a ekran „Publikacja została utworzona” o tym
   informuje.
 
+### EPO (patenty)
+
+Dostawca **EPO** pobiera patent (albo zgłoszenie patentowe, wzór użytkowy)
+z bazy Europejskiego Urzędu Patentowego — tej samej, którą przegląda
+Espacenet. Obejmuje patenty europejskie (EP), zgłoszenia międzynarodowe
+(WO), patenty polskie (PL) i większość urzędów krajowych. Kafelek
+**„EPO — patent po numerze publikacji”** jest widoczny tylko wtedy, gdy
+administrator skonfigurował dostęp do EPO OPS (niżej).
+
+- **Dane wejściowe:** numer publikacji: kod kraju, numer i opcjonalnie kod
+  rodzaju, w dowolnym zapisie — `EP1234567`, `EP1234567A1`,
+  `EP 1 234 567 B1`, `PL123456B1`, `WO2020123456`, `WO 2020/123456 A1`.
+  Bez kodu rodzaju importer bierze udzielony patent (B, C, a dla wzorów
+  użytkowych Y), a gdy go nie ma — zgłoszenie (A).
+- **Sposób działania:** BPP loguje się do EPO Open Patent Services (OPS)
+  v3.2 kluczem uczelni (token ważny ok. 20 minut, trzymany w cache) i pobiera
+  dane bibliograficzne publikacji. Sesja od razu dostaje rodzaj rekordu
+  **Patent** i idzie tą samą ścieżką co patent z BibTeX-a (`@patent`).
+- **Mapowanie pól:**
+
+  | Dane EPO | Pole patentu w BPP |
+  |---|---|
+  | tytuł wynalazku (polski, potem angielski, potem dowolny) | tytuł |
+  | twórcy (nazwiska z wielkich liter zamieniane na „Nowak”) | autorzy |
+  | numer zgłoszenia | numer zgłoszenia |
+  | data zgłoszenia | data zgłoszenia |
+  | numer publikacji B/C/Y (bez kodu rodzaju) | numer prawa wyłącznego |
+  | data publikacji B/C/Y | data decyzji |
+  | rok publikacji | rok |
+  | zgłaszający (uprawnieni) i kraj | informacje („Uprawniony: …”, „Kraj: …”) |
+  | kod rodzaju A/B → wynalazek, U/Y → wzór użytkowy | rodzaj prawa |
+  | streszczenie (gdy EPO je ma) | streszczenie |
+  | odnośnik do Espacenet | adres WWW |
+
+  Dla zgłoszenia (kod A) numer prawa wyłącznego i data decyzji zostają
+  puste. Wszystkie pola redaktor może poprawić w kreatorze.
+- **Ograniczenia:** EPO nie podaje afiliacji twórców ani ich ORCID —
+  autorów dopasowuje się w BPP po imieniu i nazwisku. Patentu nie
+  sprawdza się w PBN ani w CrossRef.
+
+#### Konfiguracja dostępu do EPO OPS
+
+EPO udostępnia OPS bezpłatnie (konto „OPS free” ma limit ok. 4 GB danych
+tygodniowo — wielokrotnie więcej, niż zużywa import pojedynczych patentów).
+
+1. Załóż konto na <https://developers.epo.org/> (przycisk rejestracji,
+   potwierdzenie adresu e-mail).
+2. Po zalogowaniu wejdź w **My Apps** → **Add a new App**, podaj nazwę
+   (np. „BPP — nazwa uczelni”) i zaznacz produkt **OPS v3.2**.
+3. Na stronie aplikacji skopiuj **Consumer Key** i **Consumer Secret**.
+4. Ustaw zmienne środowiskowe serwera BPP (np. w pliku `.env` wdrożenia)
+   i zrestartuj serwer aplikacji oraz worker Celery (pobieranie idzie
+   w tle, przez worker):
+
+   ```
+   DJANGO_BPP_EPO_OPS_KEY=<Consumer Key>
+   DJANGO_BPP_EPO_OPS_SECRET=<Consumer Secret>
+   # opcjonalnie, domyślnie 30 sekund:
+   DJANGO_BPP_EPO_OPS_TIMEOUT=30
+   ```
+
+Bez obu zmiennych kafelka EPO nie ma. Klucz i sekret to dane logowania —
+nie wpisuj ich do repozytorium ani do zgłoszeń.
+
+Komunikaty, które może zobaczyć redaktor:
+
+- **„Europejski Urząd Patentowy nie zna publikacji …”** — numer nie
+  istnieje albo kod rodzaju jest inny (np. B1 zamiast A1); pomaga podanie
+  samego numeru bez kodu rodzaju.
+- **„Wyczerpano limit zapytań konta EPO OPS (…)”** — przekroczony limit
+  godzinowy lub tygodniowy konta (nagłówek `X-Rejection-Reason`).
+- **„EPO OPS chwilowo ogranicza liczbę zapytań (…)”** — EPO zwalnia ruch
+  przy przeciążeniu (nagłówek `X-Throttling-Control`); wystarczy odczekać.
+- **„EPO OPS odrzucił klucz lub sekret aplikacji”** — błędne albo
+  unieważnione dane w zmiennych środowiskowych.
+- **„Nie udało się połączyć z EPO OPS …”** — problem z siecią lub proxy
+  serwera; ostrzeżenie trafia też do monitoringu błędów.
+
 ## Kroki importu
 
 ### Krok 1: Pobranie danych
@@ -347,7 +426,8 @@ danych dostawcy wybranego przez operatora nie nadpisuje.
   Bez ustawionego adresu API DSpace sprawdzenie jest pomijane bez
   komunikatu; gdy repozytorium nie odpowiada (ten sam krótki timeout co
   dla PBN i CrossRef), import idzie dalej, a ramka podaje „nie sprawdzono”.
-- Patenty nie są sprawdzane w żadnym dodatkowym źródle.
+- Patenty (z BibTeX-a i z EPO) nie są sprawdzane w żadnym dodatkowym
+  źródle.
 - Przycisk „Pobierz z CrossRef” w kroku weryfikacji (zastępuje całą sesję
   danymi z CrossRef) pozostaje dla importów spoza CrossRef: łączenie źródeł
   nie nadpisuje tytułu ani listy autorów, więc to jedyny sposób na
