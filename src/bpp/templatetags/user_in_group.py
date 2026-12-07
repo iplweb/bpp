@@ -1,5 +1,4 @@
 from django import template
-from django.contrib.auth.models import Group
 
 from bpp.permissions import moze_wprowadzac_dane
 
@@ -8,14 +7,17 @@ register = template.Library()
 
 @register.filter(name="has_group")
 def has_group(user, group_name):
-    if not getattr(user, "is_authenticated", False):
-        # Anonim nie należy do żadnej grupy. Wcześniej i tak wychodziło
-        # False, ale drogą okrężną: zapytanie o grupę, a potem AttributeError
-        # (AnonymousUser nie ma ``cached_groups``) połykany przez {% if %}.
-        # Filtr stoi w kilku warunkach na każdej publicznej stronie.
+    """Czy ``user`` należy do grupy o nazwie ``group_name``.
+
+    Anonim nie należy do żadnej grupy — bez zapytania. Dla zalogowanego
+    porównujemy nazwy grup użytkownika, zamiast przy każdym użyciu filtra
+    pobierać ``Group`` po nazwie (szablony strony publicznej wołają go
+    kilka razy na stronę). Brak grupy o tej nazwie daje ``False`` — dawniej
+    ``Group.DoesNotExist`` wywracał render.
+    """
+    if user is None or not user.is_authenticated:
         return False
-    group = Group.objects.get(name=group_name)
-    return True if group in user.cached_groups else False
+    return any(group.name == group_name for group in user.cached_groups)
 
 
 @register.filter(name="moze_wprowadzac_dane")

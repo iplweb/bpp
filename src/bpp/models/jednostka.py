@@ -28,6 +28,7 @@ from bpp.models import ModelZAdnotacjami, ModelZPBN_UID
 from bpp.models.abstract import ModelOpcjonalnieNieEksportowanyDoAPI, ModelZPBN_ID
 from bpp.models.autor import Autor, Autor_Jednostka
 from bpp.util import FulltextSearchMixin, safe_opis_html, sanityzuj_jesli_html
+from bpp.util.pamiec_zadania import zapamietaj
 from bpp.util.ror import waliduj as waliduj_ror
 
 from .uczelnia import Uczelnia
@@ -310,8 +311,13 @@ class Jednostka(
         # jak „pokaż wydział"). Bez ``uczelnia_id`` (niezapisany obiekt w
         # pamięci) też pomijamy sprawdzenie.
         if self.uczelnia_id is not None:
+            # Jedna uczelnia na żądanie zamiast osobnego odczytu dla każdej
+            # wyświetlanej jednostki (strona główna: 7 → 1).
             try:
-                if self.uczelnia.uzywaj_wydzialow is False:
+                uczelnia = zapamietaj(
+                    ("uczelnia", self.uczelnia_id), lambda: self.uczelnia
+                )
+                if uczelnia.uzywaj_wydzialow is False:
                     return ret
             except Uczelnia.DoesNotExist:
                 pass

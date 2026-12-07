@@ -81,12 +81,15 @@ from contextlib import contextmanager
 from functools import partial, wraps
 from uuid import uuid4
 
+from django.conf import settings
 from django.contrib.messages import get_messages
 from django.core.cache import cache
 from django.db import transaction
 from django.http import HttpResponse, HttpResponseNotModified
 from django.utils.cache import patch_cache_control
 from django.utils.translation import get_language
+
+from django_bpp.minifikacja import ZMINIFIKOWANA, minifikuj_odpowiedz
 
 logger = logging.getLogger(__name__)
 
@@ -372,7 +375,14 @@ def _zapisz(klucz, odpowiedz, ttl):
         for nazwa, wartosc in odpowiedz.items()
         if nazwa.lower() not in _NAGLOWKI_POMIJANE
     }
-    cache.set(klucz, (odpowiedz.status_code, naglowki, odpowiedz.content), ttl)
+    # Czwarty element: czy treść jest już zminifikowana. Wpisy sprzed tej
+    # zmiany mają trzy elementy — ``_odtworz`` traktuje je jak niezminifikowane.
+    zminifikowana = getattr(odpowiedz, ZMINIFIKOWANA, False)
+    cache.set(
+        klucz,
+        (odpowiedz.status_code, naglowki, odpowiedz.content, zminifikowana),
+        ttl,
+    )
 
 
 def _etag(tresc):
@@ -381,7 +391,8 @@ def _etag(tresc):
 
 
 def _odtworz(request, zapamietane):
-    status, naglowki, tresc = zapamietane
+    status, naglowki, tresc, *reszta = zapamietane
+    zminifikowana = bool(reszta and reszta[0])
     etag = _etag(tresc)
 
     if request.headers.get("If-None-Match") == etag:
@@ -396,6 +407,8 @@ def _odtworz(request, zapamietane):
         odpowiedz[nazwa] = wartosc
     odpowiedz["ETag"] = etag
     odpowiedz["X-BPP-Cache"] = "HIT"
+    if zminifikowana:
+        setattr(odpowiedz, ZMINIFIKOWANA, True)
     return odpowiedz
 
 
@@ -441,6 +454,10 @@ def cache_publiczny(ttl=DOMYSLNY_TTL):
             odpowiedz["X-BPP-Cache"] = "MISS"
 
             def _po_renderze(wyrenderowana):
+                if getattr(settings, "BPP_MINIFIKACJA_HTML", False):
+                    # Raz, przed zapisem: trafienia dostaną gotowy wynik,
+                    # a middleware minifikujące je pominie.
+                    minifikuj_odpowiedz(request, wyrenderowana)
                 _zapisz(klucz, wyrenderowana, ttl)
                 if _mozna_cachowac_odpowiedz(wyrenderowana):
                     # Ten sam ETag, który wyliczy ``_odtworz`` — dzięki temu
