@@ -163,3 +163,67 @@ def test_blad_odroczony_do_commita_nie_blokuje_pozostalych(
     assert extra["liczba_wadliwych"] == 2
     (ids,) = extra["wadliwe"].values()
     assert set(ids.split(", ")) == {str(aj.pk) for aj in wadliwe}
+
+
+def _zaplanowane_uniewaznienia():
+    """Ile unieważnień publicznego cache'a czeka na COMMIT tej transakcji."""
+    from bpp.views.cache_publiczny import _to_bump
+
+    polaczenie = connection
+    return sum(1 for wpis in polaczenie.run_on_commit for el in wpis if _to_bump(el))
+
+
+@pytest.mark.django_db
+def test_bez_zmian_nie_uniewaznia_cache(jednostka, zgloszenie):
+    """Pusty przebieg nie czyści publicznego cache'a stron.
+
+    Na produkcji każdy z ~89 tys. zapisów robił osobne unieważnienie.
+    """
+    Autor_Jednostka.objects.create(
+        autor=baker.make(Autor, nazwisko="Aaa"), jednostka=jednostka
+    )
+    # Fixture'y i zapis wyżej zaplanowały już swoje unieważnienia — test ma
+    # startować jak świeża transakcja.
+    connection.run_on_commit.clear()
+
+    call_command("rebuild_autor_jednostka")
+
+    assert _zaplanowane_uniewaznienia() == 0
+
+
+@pytest.mark.django_db
+def test_wygasle_zatrudnienie_uniewaznia_cache_raz(jednostka, zgloszenie):
+    for nazwisko in ("Aaa", "Bbb", "Ccc"):
+        _autor_z_nieaktualna_jednostka(nazwisko, jednostka)
+    connection.run_on_commit.clear()
+
+    call_command("rebuild_autor_jednostka")
+
+    assert _zaplanowane_uniewaznienia() == 1
+
+
+@pytest.mark.django_db
+def test_przerwany_przebieg_tez_uniewaznia_cache(jednostka, zgloszenie):
+    """Zapisy sprzed błędu są zatwierdzone — cache musi je zobaczyć."""
+    _autor_z_nieaktualna_jednostka("Aaa", jednostka)
+    Autor_Jednostka.objects.create(
+        autor=baker.make(Autor, nazwisko="Zzz"), jednostka=jednostka
+    )
+    connection.run_on_commit.clear()
+    oryginalny_save = Autor_Jednostka.save
+    zapisy = []
+
+    def drugi_zapis_przerywa(self, *args, **kwargs):
+        # Komenda idzie wg nazwiska: pierwszy jest wygasły „Aaa”.
+        zapisy.append(self.pk)
+        if len(zapisy) > 1:
+            raise RuntimeError("przerwane")
+        oryginalny_save(self, *args, **kwargs)
+
+    with (
+        mock.patch.object(Autor_Jednostka, "save", drugi_zapis_przerywa),
+        pytest.raises(RuntimeError, match="przerwane"),
+    ):
+        call_command("rebuild_autor_jednostka")
+
+    assert _zaplanowane_uniewaznienia() == 1

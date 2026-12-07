@@ -7,6 +7,9 @@ from django.shortcuts import resolve_url
 from django.urls import NoReverseMatch, Resolver404, resolve, reverse
 from django.utils.deprecation import MiddlewareMixin
 from django.utils.http import url_has_allowed_host_and_scheme
+from django_countdown.middleware import (
+    CountdownBlockingMiddleware as _CountdownBlockingMiddleware,
+)
 from password_policies.conf import settings as password_settings
 from password_policies.middleware import PasswordChangeMiddleware
 from password_policies.models import PasswordChangeRequired
@@ -206,3 +209,26 @@ class HtmxLoginRedirectMiddleware(MiddlewareMixin):
             if url_has_allowed_host_and_scheme(path, allowed_hosts=allowed_hosts):
                 return path
         return request.get_full_path()
+
+
+#: Ścieżki, których blokada przerwy technicznej (django-countdown) nie zamyka.
+#: ``/health/`` odpytuje healthcheck kontenera appservera (bpp-deploy). Gdyby
+#: dostawał 503, kontener nie zostałby „healthy”, a wdrożenie czeka na
+#: „healthy”, zanim zdejmie blokadę — zakleszczenie.
+SCIEZKI_POZA_BLOKADA_COUNTDOWN = frozenset({"/health/"})
+
+
+class CountdownBlockingMiddleware(_CountdownBlockingMiddleware):
+    """Blokada django-countdown, ale z wyjątkiem dla sond healthcheck.
+
+    Pakiet ma na sztywno wpisaną listę wyjątków (``EXEMPT_PREFIXES``:
+    ``/admin/``, ``/static/``, ``/media/``) i nie daje jej rozszerzyć
+    ustawieniem, stąd podklasa.
+    """
+
+    def process_request(self, request):
+        # path_info, nie path — jak w pakiecie: pod prefiksem montowania
+        # request.path zawiera prefiks.
+        if request.path_info in SCIEZKI_POZA_BLOKADA_COUNTDOWN:
+            return None
+        return super().process_request(request)

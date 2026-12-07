@@ -291,7 +291,7 @@ def zrodlo_z_wieloma_pracami(uczelnia, zrodlo, charaktery_formalne, jezyki):
     for _ in range(3):
         baker.make(Wydawnictwo_Ciagle, zrodlo=zrodlo)
 
-    # Domyślne False, ale ustawiamy jawnie: filtr ``pk__in=`` ma być aktywny.
+    # Domyślne False, ale ustawiamy jawnie: filtr „źródło ma prace” ma działać.
     uczelnia.pokazuj_zrodla_bez_prac_w_przegladaniu_danych = False
     uczelnia.save()
     return zrodlo
@@ -320,13 +320,15 @@ def test_zrodla_view_bez_duplikatow_przy_literce(
 
 @pytest.mark.django_db
 def test_zrodla_view_queryset_bez_distinct(uczelnia, zrodlo_z_wieloma_pracami):
-    """Zapytanie główne bez DISTINCT — mimo DISTINCT w podzapytaniu ``pk__in``."""
+    """Zapytanie główne bez DISTINCT; filtr „źródło ma prace” to EXISTS,
+    a nie JOIN mnożący źródło przez liczbę jego prac."""
     qs = _queryset_widoku(ZrodlaView, uczelnia)
 
     assert not qs.query.distinct
-    # Premisa testu: podzapytanie faktycznie zawiera DISTINCT, więc test na
-    # sam napis „DISTINCT" byłby bezużyteczny.
-    assert "DISTINCT" in str(qs.query).upper()
+    sql = str(qs.query).upper()
+    assert "DISTINCT" not in sql
+    assert "EXISTS" in sql
+    assert list(qs) == [zrodlo_z_wieloma_pracami]
 
 
 # ---------------------------------------------------------------------------
