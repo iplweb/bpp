@@ -27,6 +27,7 @@ System obsługuje import z wielu źródeł danych. Każde źródło nazywane jes
 | Dostawca | Dane wejściowe |
 |---|---|
 | [CrossRef](#crossref) | DOI |
+| [DataCite](#datacite-preprinty-arxiv-zenodo-repod) | DOI z DataCite albo identyfikator / adres pracy w arXiv |
 | [PBN](#pbn) | PBN UID albo adres pracy w repozytorium PBN |
 | [PubMed](#pubmed) | PMID, DOI albo PMCID |
 | [BibTeX](#bibtex) | wklejony kod BibTeX — jedna praca lub wiele naraz |
@@ -50,6 +51,58 @@ Dostawca **CrossRef** umożliwia import publikacji na podstawie identyfikatora D
   - ISSN, E-ISSN, ISBN, E-ISBN
   - typ publikacji (np. `journal-article`, `book`, `book-chapter`)
   - język, abstrakt, słowa kluczowe, URL, licencja
+
+### DataCite (preprinty arXiv, Zenodo, RepOD)
+
+Dostawca **DataCite** pobiera rekordy, których numery DOI nadała agencja
+DataCite, a nie CrossRef: przede wszystkim **preprinty z arXiv** (każda praca
+w arXiv ma DOI `10.48550/arXiv.<numer>`), a także rekordy repozytoriów
+Zenodo, RepOD, Figshare czy Dryad (zbiory danych, oprogramowanie, raporty).
+CrossRef takich numerów nie zna — po wpisaniu ich w źródle CrossRef importer
+odpowiada „CrossRef nie zna numeru DOI” i podpowiada źródło DataCite.
+
+- **Dane wejściowe** (dowolna z postaci):
+  - DOI, np. `10.5281/zenodo.15706117` albo `https://doi.org/10.48550/arXiv.2401.12345`,
+  - identyfikator arXiv: `2401.12345`, `2401.12345v2`, stary format
+    `hep-th/9901001`, także z przedrostkiem `arXiv:2401.12345`,
+  - adres pracy w arXiv: `https://arxiv.org/abs/2401.12345` albo
+    `https://arxiv.org/pdf/2401.12345v2`.
+
+  Identyfikator arXiv jest zamieniany na DOI **bez numeru wersji** —
+  DataCite rejestruje jeden DOI na pracę, a nie na każdą wersję.
+- **Sposób działania:** system pobiera metadane z publicznego API DataCite
+  (`api.datacite.org`, bez logowania).
+- **Automatycznie rozpoznawane dane:** tytuł (z podtytułem), rok, DOI,
+  autorzy (imię, nazwisko, ORCID; instytucje podane jako twórcy są
+  pomijane), redaktorzy książek, wydawca (np. „arXiv”, „Zenodo”), typ,
+  język, streszczenie, słowa kluczowe (bez klasyfikacji dziedzin OECD
+  „FOS: …”), adres URL, licencja (Creative Commons ma pierwszeństwo),
+  a gdy DataCite je podaje — czasopismo, ISSN, tom, numer i strony.
+- **Typy publikacji:** preprint (także starsze rekordy arXiv opisane jako
+  „Text”) → `posted-content`; artykuł → `journal-article`; książka →
+  `book`; rozdział → `book-chapter`; referat → `proceedings-article`;
+  materiały konferencyjne → `proceedings`; praca doktorska →
+  `dissertation`; raport → `report` (bez mapowania — charakter formalny
+  wybiera redaktor, jak dla raportów z BibTeX). Charakter formalny
+  podpowiada [mapowanie typów CrossRef na BPP](#krok-2-weryfikacja-typu-publikacji).
+- **Wersja wydawnicza preprintu:** jeśli DataCite wskazuje, że praca ukazała
+  się też w czasopiśmie lub książce (np. preprint arXiv z odnośnikiem do
+  DOI artykułu), w kroku weryfikacji pojawia się ramka **„Uwagi źródła
+  DataCite”** z numerem DOI wersji wydawniczej. Jeśli uczelnia wykazuje
+  wersję opublikowaną, zaimportuj ją ze źródła CrossRef zamiast preprintu.
+- **Zbiory danych i oprogramowanie:** BPP nie ma dla nich osobnego
+  charakteru formalnego. Import jest możliwy, ale typ trafia do
+  mapowania jako `other`, a ramka „Uwagi źródła DataCite” ostrzega, że
+  zasób nie jest publikacją w rozumieniu ewaluacji. Jeśli mimo to chcesz
+  go zarejestrować, wybierz charakter ręcznie (np. „Dokument elektroniczny”
+  albo „inne”); w przeciwnym razie anuluj import. Gdy zbiór danych
+  uzupełnia publikację, ramka podaje jej DOI.
+- **Komunikaty:** nieznany numer („DataCite nie zna pracy arXiv …” albo
+  „DataCite nie zna numeru DOI …” z podpowiedzią źródła CrossRef) oraz
+  brak połączenia lub błąd serwera DataCite pokazywane są po polsku
+  w kroku pobierania; błąd połączenia trafia też do logu serwera.
+- Po pobraniu importer sprawdza PBN i CrossRef jak dla innych źródeł
+  (patrz [Łączenie źródeł danych](#łączenie-źródeł-danych)).
 
 ### PBN
 
@@ -234,8 +287,8 @@ danych dostawcy wybranego przez operatora nie nadpisuje.
 
 | Import zaczęty od | Sprawdzane dodatkowo | Co jest dociągane |
 |---|---|---|
-| CrossRef, PubMed, BibTeX, DSpace, strona WWW | PBN: po DOI, a dla książek (typy `book`, `edited-book`, `monograph` itp.) także po ISBN | odpowiednik pracy w PBN, identyfikatory osób w PBN i ORCID autorów, brakujące pola (np. streszczenie, licencja, ISBN) |
-| PBN, PubMed, BibTeX, DSpace, strona WWW (gdy praca ma DOI) | CrossRef po DOI | brakujące pola (np. streszczenie, strony, licencja, tytuł źródła), ORCID autorów |
+| CrossRef, DataCite, PubMed, BibTeX, DSpace, strona WWW | PBN: po DOI, a dla książek (typy `book`, `edited-book`, `monograph` itp.) także po ISBN | odpowiednik pracy w PBN, identyfikatory osób w PBN i ORCID autorów, brakujące pola (np. streszczenie, licencja, ISBN) |
+| PBN, DataCite, PubMed, BibTeX, DSpace, strona WWW (gdy praca ma DOI) | CrossRef po DOI | brakujące pola (np. streszczenie, strony, licencja, tytuł źródła), ORCID autorów |
 | dowolnego źródła, gdy praca ma odpowiednik w PBN | oświadczenia z profilu instytucji w PBN | dyscypliny dopasowanych autorów |
 | dowolnego źródła, gdy praca ma DOI, a uczelnia ma ustawiony „Adres API DSpace” | repozytorium DSpace uczelni po DOI | odpowiednik pracy w repozytorium (link „Repozytorium DSpace” na stronie pracy); danych z repozytorium importer nie bierze |
 

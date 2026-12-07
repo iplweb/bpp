@@ -10,6 +10,7 @@ class ImporterPublikacjiConfig(AppConfig):
         from .providers import (  # noqa: F401
             bibtex,
             crossref,
+            datacite,
             dspace,
             pbn,
             pdf,
