@@ -181,8 +181,11 @@ class RedakcjaViewSet(viewsets.ViewSet):
             )
         except ValidationError as e:
             return Response({"bledy": e.messages}, status=status.HTTP_400_BAD_REQUEST)
-        except pdf_mod.BladAnalizy as e:
-            return Response({"bledy": [str(e)]}, status=status.HTTP_400_BAD_REQUEST)
+        except pdf_mod.BladAnalizy as _e:
+            return Response(
+                {"bledy": ["Nie udało się przeanalizować pliku PDF."]},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         return Response(wynik)
 
     @action(detail=False, methods=["post"], url_path=TYP)
