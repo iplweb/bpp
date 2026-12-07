@@ -1,0 +1,20 @@
+{% extends "admin/edit_inline/tabular.html" %}
+{# Pracownicy jednostki: domyślnie tylko bieżące zatrudnienia (Autor_JednostkaInline). #}
+{% block tabular_content %}
+  {% with z=inline_admin_formset.formset.zatrudnienia %}
+    {% if z %}
+      <p class="zatrudnienia-przelacznik" style="margin: 4px 10px;">
+        {% if z.wszystkie %}
+          Pokazano wszystkie zatrudnienia ({{ z.liczba_wszystkich }}{% if z.liczba_wszystkich > z.limit %}, w formularzu pierwsze {{ z.limit }}{% endif %}).
+          <a href="{{ z.przelacz_url }}">Pokaż tylko bieżące ({{ z.liczba_biezacych }})</a>
+        {% else %}
+          Pokazano bieżące zatrudnienia ({{ z.liczba_biezacych }}{% if z.liczba_biezacych > z.limit %}, w formularzu pierwsze {{ z.limit }}{% endif %}).
+          {% if z.liczba_zakonczonych %}
+            <a href="{{ z.przelacz_url }}">Pokaż wszystkie, także zakończone ({{ z.liczba_wszystkich }})</a>
+          {% endif %}
+        {% endif %}
+      </p>
+    {% endif %}
+  {% endwith %}
+  {{ block.super }}
+{% endblock %}

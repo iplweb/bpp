@@ -47,11 +47,14 @@ class WspolneListyWyboruFormSetMixin:
         return form
 
 
+LIMIT_WIERSZY = 100
+
+
 class LimitingFormset(BaseInlineFormSet):
     def get_queryset(self):
         if not hasattr(self, "_queryset_limited"):
             qs = super().get_queryset()
-            self._queryset_limited = qs[:100]
+            self._queryset_limited = qs[:LIMIT_WIERSZY]
         return self._queryset_limited
 
 
