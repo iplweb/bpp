@@ -90,6 +90,18 @@
                     <td>{{ session.normalized_data.doi }}</td>
                 </tr>
             {% endif %}
+            {% if session.normalized_data.pubmed_id %}
+                <tr>
+                    <th>PubMed ID</th>
+                    <td>{{ session.normalized_data.pubmed_id }}</td>
+                </tr>
+            {% endif %}
+            {% if session.normalized_data.pmc_id %}
+                <tr>
+                    <th>PubMed Central ID</th>
+                    <td>{{ session.normalized_data.pmc_id }}</td>
+                </tr>
+            {% endif %}
             {% if session.normalized_data.source_title %}
                 <tr>
                     <th>Źródło</th>

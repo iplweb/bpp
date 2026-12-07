@@ -28,6 +28,7 @@ System obsługuje import z wielu źródeł danych. Każde źródło nazywane jes
 |---|---|
 | [CrossRef](#crossref) | DOI |
 | [PBN](#pbn) | PBN UID albo adres pracy w repozytorium PBN |
+| [PubMed](#pubmed) | PMID, DOI albo PMCID |
 | [BibTeX](#bibtex) | wklejony kod BibTeX — jedna praca lub wiele naraz |
 | [DSpace](#dspace) | adres strony pracy w repozytorium DSpace |
 | [Pozostałe strony WWW](#pozostałe-strony-www) | adres strony publikacji |
@@ -63,6 +64,52 @@ Dostawca **PBN** pobiera publikację z Polskiej Bibliografii Naukowej.
 - Odpowiednik w PBN jest wtedy znany z góry, więc krok
   [„Sprawdź w PBN”](#krok-6-sprawdź-w-pbn) jest pomijany, a utworzony
   rekord zostaje powiązany z pracą w PBN.
+
+### PubMed
+
+Dostawca **PubMed** pobiera opis pracy z bazy PubMed (NCBI) — przydatny dla
+prac z nauk medycznych i biologicznych, także tych, których DOI nie ma
+w CrossRef.
+
+- **Dane wejściowe:** jeden z identyfikatorów:
+    - PMID — same cyfry, np. `38123456` (także `PMID: 38123456` albo adres
+      `https://pubmed.ncbi.nlm.nih.gov/38123456/`),
+    - PMCID — `PMC` i cyfry, np. `PMC1234567` (także adres pracy
+      w PubMed Central),
+    - DOI — np. `10.1234/abcd.2024` albo `https://doi.org/…`.
+- **Sposób działania:** system odpytuje NCBI E-utilities. DOI zamienia na
+  PMID wyszukiwaniem w PubMed (pole `[doi]`), PMCID — przez opis pracy
+  w bazie PubMed Central (`esummary`), a potem pobiera rekord PubMed w XML.
+  Praca z PubMed Central, której nie ma w PubMed (bez PMID), nie zostanie
+  zaimportowana — wtedy użyj DOI w dostawcy CrossRef.
+- **Automatycznie rozpoznawane dane:**
+    - tytuł (dla prac w innym języku niż angielski: tytuł oryginalny,
+      a przekład angielski z PubMed jako drugi tytuł), rok, DOI, tom,
+      numer, strony (skrócony zapis PubMed `123-30` jest rozwijany do
+      `123-130`),
+    - autorzy (imię, nazwisko, ORCID, afiliacje); autorzy zbiorowi (nazwy
+      grup badawczych) są pomijani,
+    - czasopismo (tytuł, skrót ISO), ISSN i e-ISSN,
+    - język, streszczenie (sekcje streszczenia strukturalnego z nagłówkami),
+    - słowa kluczowe autorów — a gdy ich nie ma, deskryptory MeSH,
+    - **PubMed ID i PubMed Central ID** — trafiają do pól „PubMed ID”
+      i „PubMed Central ID” tworzonego rekordu,
+    - adres WWW: pełny tekst w PubMed Central, gdy praca tam jest; bez PMC,
+      ale z DOI — adres od wydawcy uzupełnia CrossRef; bez obu — strona
+      rekordu w PubMed.
+- **Mapowanie typów PubMed na typy CrossRef:**
+    - `Preprint` → `posted-content`,
+    - artykuły w czasopismach (`Journal Article`, `Review`, `Case Reports`,
+      `Letter`, `Editorial` i pozostałe) → `journal-article`,
+    - rozdział z NCBI Bookshelf → `book-chapter`, cała książka → `book`.
+- Brakujące pola (np. licencję, wydawcę) uzupełniają CrossRef i PBN — patrz
+  [łączenie źródeł danych](#łączenie-źródeł-danych).
+- **Ustawienia (opcjonalne):** każde zapytanie ma parametr `tool=bpp`.
+  Zmienne środowiskowe `DJANGO_BPP_NCBI_EUTILS_EMAIL` (adres kontaktowy
+  dla NCBI) i `DJANGO_BPP_NCBI_EUTILS_API_KEY` (klucz API NCBI, podnosi
+  limit z 3 do 10 zapytań na sekundę) są wysyłane tylko, gdy je ustawiono.
+  Import jednej pracy to najwyżej dwa zapytania, więc zwykle nie są
+  potrzebne.
 
 ### BibTeX
 
@@ -187,8 +234,8 @@ danych dostawcy wybranego przez operatora nie nadpisuje.
 
 | Import zaczęty od | Sprawdzane dodatkowo | Co jest dociągane |
 |---|---|---|
-| CrossRef, BibTeX, DSpace, strona WWW | PBN: po DOI, a dla książek (typy `book`, `edited-book`, `monograph` itp.) także po ISBN | odpowiednik pracy w PBN, identyfikatory osób w PBN i ORCID autorów, brakujące pola (np. streszczenie, licencja, ISBN) |
-| PBN, BibTeX, DSpace, strona WWW (gdy praca ma DOI) | CrossRef po DOI | brakujące pola (np. streszczenie, strony, licencja, tytuł źródła), ORCID autorów |
+| CrossRef, PubMed, BibTeX, DSpace, strona WWW | PBN: po DOI, a dla książek (typy `book`, `edited-book`, `monograph` itp.) także po ISBN | odpowiednik pracy w PBN, identyfikatory osób w PBN i ORCID autorów, brakujące pola (np. streszczenie, licencja, ISBN) |
+| PBN, PubMed, BibTeX, DSpace, strona WWW (gdy praca ma DOI) | CrossRef po DOI | brakujące pola (np. streszczenie, strony, licencja, tytuł źródła), ORCID autorów |
 | dowolnego źródła, gdy praca ma odpowiednik w PBN | oświadczenia z profilu instytucji w PBN | dyscypliny dopasowanych autorów |
 | dowolnego źródła, gdy praca ma DOI, a uczelnia ma ustawiony „Adres API DSpace” | repozytorium DSpace uczelni po DOI | odpowiednik pracy w repozytorium (link „Repozytorium DSpace” na stronie pracy); danych z repozytorium importer nie bierze |
 
