@@ -142,3 +142,34 @@ def test_token_tylko_do_odczytu_dostaje_czytelna_odmowe(settings, dane):
     assert wynik.get("isError")
     assert "zgody na zapis" in tekst
     assert not Wydawnictwo_Ciagle.objects.exists()
+
+
+@pytest.mark.skipif(
+    not hasattr(bpp_mcp.tools, "analizuj_pdf"),
+    reason="analizuj_pdf jest w bpp-mcp od 0.5.0",
+)
+def test_analizuj_pdf_przez_mcp(settings, uczelnia):
+    """PDF jako base64 → narzędzie → ``redakcja/pdf/`` → GROBID (atrapa)."""
+    import base64
+    from unittest.mock import patch
+
+    from import_common.grobid import parsuj_tei
+    from import_common.tests.grobid_tei_przyklad import PDF_BAJTY, TEI_ARTYKUL
+
+    uczelnia.api_v1_redakcja = True
+    uczelnia.save()
+    settings.GROBID_URL = "http://grobid:8070"
+    _token("read write")
+    argumenty = {
+        "plik_base64": base64.b64encode(PDF_BAJTY).decode(),
+        "nazwa_pliku": "praca.pdf",
+    }
+    with patch(
+        "api_v1.redakcja.pdf.metadane_z_pdf", return_value=parsuj_tei(TEI_ARTYKUL)
+    ):
+        wynik, tekst = _wywolaj_narzedzie(settings, "analizuj_pdf", argumenty)
+    assert not wynik.get("isError"), tekst
+    odpowiedz = json.loads(tekst)
+    assert odpowiedz["dane"]["doi"] == "10.1234/TEST.2023.001"
+    assert odpowiedz["autorzy"][0]["nazwisko"] == "Kowalski"
+    assert "dopasowanie" in odpowiedz

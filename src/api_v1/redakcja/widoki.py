@@ -23,6 +23,7 @@ from bpp.wersjonowanie import jako_uzytkownik
 from bpp.zrodlo_zmian import ZRODLO_API, zrodlo_zmian
 
 from . import dopasowanie, operacje
+from . import pdf as pdf_mod
 from . import pola as pola_mod
 from . import token as token_mod
 from .typy import TYPY, WZORZEC_TYPU, model_typu
@@ -144,6 +145,7 @@ class RedakcjaViewSet(viewsets.ViewSet):
                 "operacje": {
                     "pola/<typ>/": "GET — pola, które można ustawić",
                     "dopasuj/": "POST — dopasowanie autorów, źródła, duplikatów",
+                    "pdf/": "POST — metadane z PDF-a (GROBID) + dopasowanie",
                     "<typ>/": "POST — utwórz rekord (dane, autorzy)",
                     "<typ>/<id>/zmien/": "POST — zmień pola (zmiany) i/lub autorów",
                     "<typ>/<id>/plik/": "POST — dołącz plik (multipart albo base64)",
@@ -162,6 +164,26 @@ class RedakcjaViewSet(viewsets.ViewSet):
     @action(detail=False, methods=["post"], url_path="dopasuj")
     def dopasuj(self, request):
         return Response(dopasowanie.dopasuj(_tresc(request)))
+
+    @action(detail=False, methods=["post"], url_path="pdf")
+    def pdf(self, request):
+        """Metadane z PDF-a (GROBID) i dopasowanie z bazą — bez zapisu.
+
+        Każdy błąd (brak GROBID-a, nie-PDF, GROBID zajęty/niedostępny) to 400
+        z ``bledy``: bpp-mcp oddaje modelowi treść 400, a 404/5xx zamienia na
+        ogólnikowy komunikat, w którym zginęłoby „GROBID nie jest włączony”.
+        """
+        tresc = _tresc(request)
+        try:
+            bajty, nazwa = operacje.zawartosc_pliku(tresc, request.FILES.get("plik"))
+            wynik = pdf_mod.analizuj(
+                bajty, nazwa, dopasuj=tresc.get("dopasuj", True) in PRAWDA
+            )
+        except ValidationError as e:
+            return Response({"bledy": e.messages}, status=status.HTTP_400_BAD_REQUEST)
+        except pdf_mod.BladAnalizy as e:
+            return Response({"bledy": [str(e)]}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(wynik)
 
     @action(detail=False, methods=["post"], url_path=TYP)
     def utworz(self, request, typ):
