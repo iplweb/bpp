@@ -181,6 +181,35 @@ def nazwa_pliku_bibtex(praca):
     return _nazwa(praca)
 
 
+class _PolaRekordu(dict):
+    """Pola pracy do szablonów strony rekordu: brakujące pole to ``None``.
+
+    Szablony strony rekordu są wspólne dla wszystkich typów publikacji
+    i pytają o pola, których dany typ nie ma (np. ``wydawca`` w artykule,
+    ``zrodlo`` w książce). Nieudany lookup w szablonie Django jest drogi:
+    wyjątek, ``dir()`` całego modelu (setki atrybutów), drugi wyjątek —
+    ok. 1,2 ms na stronę lokalnie. Słownik z ``__missing__`` rozwiązuje
+    lookup od razu (``obiekt[klucz]`` to pierwsza próba szablonu); wartość
+    to ``getattr(praca, nazwa, None)`` zapamiętane na czas renderu.
+    """
+
+    __slots__ = ("_praca",)
+
+    def __init__(self, praca):
+        super().__init__()
+        self._praca = praca
+
+    def __missing__(self, nazwa):
+        wartosc = getattr(self._praca, nazwa, None)
+        self[nazwa] = wartosc
+        return wartosc
+
+
+@register.filter(name="pola_rekordu")
+def pola_rekordu(praca):
+    return _PolaRekordu(praca)
+
+
 @register.filter(name="jsonify")
 def jsonify(value):
     """Convert a value to a JSON literal for use inside a <script> JSON-LD block.

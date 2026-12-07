@@ -446,7 +446,6 @@ def _pola_dostepu_dnia(normalized_data):
     return {"dostep_dnia": dostep_dnia}
 
 
-@transaction.atomic
 def _zapisz_odpowiednik_dspace(session, record):
     """Zapisz ``Odpowiednik_DSpace`` rekordu z pewnego dopasowania po DOI
     (``matched_data[KLUCZ_DSPACE]``, patrz ``zrodla._dolacz_dspace``)."""
@@ -516,6 +515,14 @@ def _dolacz_pliki_pracy(session, record):
     return wynik
 
 
+# FD#700: rekord, autorzy i reszta zapisów w JEDNEJ transakcji. Bez niej
+# każdy zapis commitował się osobno: przy błędzie zostawał rekord bez części
+# autorów (a „Spróbuj ponownie” dokładał duplikat), a worker kolejki denorm
+# przeliczał świeżo zatwierdzony rekord równolegle z dopisywaniem autorów —
+# odwrotna kolejność blokad (advisory lock rekordu z triggera cache kontra
+# wiersz ``denorm_dirtyinstance``) kończyła się deadlockiem przy każdym
+# imporcie. W transakcji worker widzi rekord dopiero po commicie, w całości.
+@transaction.atomic
 def _create_publication(session, user=None):
     """Utwórz rekord publikacji na podstawie sesji.
 
