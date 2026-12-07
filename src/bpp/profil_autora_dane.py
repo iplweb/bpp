@@ -5,12 +5,10 @@ szablonu albo ``None``, gdy sekcja jest pusta (wtedy zostaje automatycznie
 ukryta, nawet jeśli włączona w konfiguracji). Modele importujemy leniwie, żeby
 ten moduł dało się zaimportować wcześnie (np. w widoku).
 
-Uwaga dot. ``Rekord.objects.prace_autora`` — queryset robi
-``filter(autorzy__autor=...).distinct()``. Dla list (order_by + slice) join na
-``autorzy`` zwija się przez DISTINCT (wszystkie kolumny pochodzą z rekordu).
-Dla histogramów pobieramy pary ``(id, X)`` — włączenie unikalnego ``id`` do
-DISTINCT neutralizuje duplikaty z joinu, a właściwy rozkład liczymy w Pythonie
-(zbiór prac jednego autora jest ograniczony).
+Sekcje oparte na pracach autora liczymy w Pythonie z „indeksu prac”
+(``_indeks_prac``): jednego wąskiego zapytania na żądanie, bez JOIN-a i bez
+DISTINCT (``Rekord.objects.prace_autora`` filtruje ``pk__in=<podzapytanie>``,
+więc każda praca występuje raz). Zbiór prac jednego autora jest ograniczony.
 """
 
 from collections import Counter
@@ -38,8 +36,95 @@ from bpp.profil_autora import (
 _SELECT_RELATED = ("charakter_formalny", "zrodlo", "wydawca")
 
 
-def _lista(qs, limit):
-    prace = list(qs.select_related(*_SELECT_RELATED)[:limit])
+#: Pola „indeksu prac" autora — wąskiego wiersza na pracę, z którego
+#: liczymy wszystkie sekcje profilu (por. ``_indeks_prac``).
+_POLA_INDEKSU = (
+    "id",
+    "rok",
+    "punkty_kbn",
+    "impact_factor",
+    "ostatnio_zmieniony",
+    "tytul_oryginalny_sort",
+    "charakter_formalny__charakter_ogolny",
+    "charakter_formalny__nazwa",
+    "zrodlo_id",
+    "zrodlo__nazwa",
+)
+
+
+class _Praca:
+    """Wąski wiersz indeksu prac (atrybuty = ``_POLA_INDEKSU``, ``__`` → ``_``)."""
+
+    __slots__ = tuple(pole.replace("__", "_") for pole in _POLA_INDEKSU)
+
+    def __init__(self, wartosci):
+        for nazwa, wartosc in zip(self.__slots__, wartosci, strict=True):
+            setattr(self, nazwa, wartosc)
+
+
+def _indeks_prac(autor, request=None):
+    """Wszystkie prace autora jako wąskie wiersze — JEDNO zapytanie na żądanie.
+
+    Sekcje profilu (podsumowanie, wykresy, statystyki, źródła, pięć list
+    „najlepsze/najnowsze/…") liczymy w Pythonie z tego indeksu, a pełne
+    rekordy pobieramy tylko dla prac, które trafią na listy. Wcześniej każda
+    sekcja pytała bazę osobno; listy (``ORDER BY … LIMIT``) planista
+    realizował, idąc indeksem po całej ``bpp_rekord_mat`` i sprawdzając
+    autora wiersz po wierszu. Zmierzone na bazie UML (autor z 1447 pracami):
+    same listy ~160 ms, indeks 13 ms. Zbiór prac jednego autora jest
+    ograniczony (tysiące), więc trzymanie go w pamięci jest tanie.
+
+    Memoizowany na ``request`` (sekcje wołają go wielokrotnie).
+    """
+    pamiec = None
+    if request is not None:
+        pamiec = request.__dict__.setdefault("_profil_indeks_prac", {})
+        if autor.pk in pamiec:
+            return pamiec[autor.pk]
+
+    wynik = [
+        _Praca(wiersz)
+        for wiersz in _prace(autor, request).order_by().values_list(*_POLA_INDEKSU)
+    ]
+    if pamiec is not None:
+        pamiec[autor.pk] = wynik
+    return wynik
+
+
+def _posortuj(prace, *klucze):
+    """Posortuj jak ``ORDER BY`` w PostgreSQL. ``klucze`` — nazwy atrybutów,
+    ``-`` na początku = malejąco. Jak w PostgreSQL: NULL na końcu przy
+    rosnącym, na początku przy malejącym porządku. Remisy rozstrzyga
+    ``tytul_oryginalny_sort``, potem klucz rekordu — bez tego o tym, które
+    prace zmieszczą się w limicie listy, decydowałby przypadek."""
+    wynik = list(prace)
+    for klucz in reversed((*klucze, "tytul_oryginalny_sort", "id")):
+        malejaco = klucz.startswith("-")
+        nazwa = klucz.lstrip("-")
+        wynik.sort(
+            key=lambda p, n=nazwa: (getattr(p, n) is None, getattr(p, n)),
+            reverse=malejaco,
+        )
+    return wynik
+
+
+def _lista(autor, limit, request, warunek, *porzadek):
+    """Sekcja-lista: ``limit`` prac spełniających ``warunek``, w porządku
+    ``porzadek`` (por. ``_posortuj``). Pełne rekordy — jednym zapytaniem po
+    kluczach wybranych prac."""
+    from bpp.models import Rekord
+
+    wybrane = _posortuj(filter(warunek, _indeks_prac(autor, request)), *porzadek)
+    klucze = [praca.id for praca in wybrane[:limit]]
+    if not klucze:
+        return None
+    rekordy = {
+        tuple(rekord.pk): rekord
+        for rekord in Rekord.objects.filter(pk__in=klucze).select_related(
+            *_SELECT_RELATED
+        )
+    }
+    prace = [rekordy[tuple(k)] for k in klucze if tuple(k) in rekordy]
     return {"prace": prace} if prace else None
 
 
@@ -137,45 +222,53 @@ def _ostatnie_lata(dane):
 
 def _najlepsze_pk(autor, limit, request):
     return _lista(
-        _prace(autor, request).filter(punkty_kbn__gt=0).order_by("-punkty_kbn", "-rok"),
+        autor,
         limit,
+        request,
+        lambda p: p.punkty_kbn is not None and p.punkty_kbn > 0,
+        "-punkty_kbn",
+        "-rok",
     )
 
 
 def _najlepsze_if(autor, limit, request):
     return _lista(
-        _prace(autor, request)
-        .filter(impact_factor__gt=0)
-        .order_by("-impact_factor", "-rok"),
+        autor,
         limit,
+        request,
+        lambda p: p.impact_factor is not None and p.impact_factor > 0,
+        "-impact_factor",
+        "-rok",
     )
 
 
 def _najnowsze_artykuly(autor, limit, request):
     return _lista(
-        _prace(autor, request)
-        .filter(charakter_formalny__charakter_ogolny=const.CHARAKTER_OGOLNY_ARTYKUL)
-        .order_by("-rok"),
+        autor,
         limit,
+        request,
+        lambda p: (
+            p.charakter_formalny_charakter_ogolny == const.CHARAKTER_OGOLNY_ARTYKUL
+        ),
+        "-rok",
     )
+
+
+_CHARAKTERY_ZWARTE = (const.CHARAKTER_OGOLNY_KSIAZKA, const.CHARAKTER_OGOLNY_ROZDZIAL)
 
 
 def _najnowsze_zwarte(autor, limit, request):
     return _lista(
-        _prace(autor, request)
-        .filter(
-            charakter_formalny__charakter_ogolny__in=[
-                const.CHARAKTER_OGOLNY_KSIAZKA,
-                const.CHARAKTER_OGOLNY_ROZDZIAL,
-            ]
-        )
-        .order_by("-rok"),
+        autor,
         limit,
+        request,
+        lambda p: p.charakter_formalny_charakter_ogolny in _CHARAKTERY_ZWARTE,
+        "-rok",
     )
 
 
 def _ostatnio_edytowane(autor, limit, request):
-    return _lista(_prace(autor, request).order_by("-ostatnio_zmieniony"), limit)
+    return _lista(autor, limit, request, lambda p: True, "-ostatnio_zmieniony")
 
 
 def _wybrane_publikacje(autor, limit, request):
@@ -196,22 +289,16 @@ def _wybrane_publikacje(autor, limit, request):
 
 
 def _podsumowanie(autor, limit, request):
-    # Liczba prac + łączny IF i punkty MNiSW. DISTINCT z ``id`` neutralizuje
-    # duplikaty z joinu ``autorzy`` (por. docstring modułu); sumujemy w Pythonie.
-    wiersze = (
-        _prace(autor, request)
-        .values_list("id", "rok", "impact_factor", "punkty_kbn")
-        .distinct()
-    )
+    # Liczba prac + łączny IF i punkty MNiSW, z indeksu prac (każda praca raz).
     liczba = 0
     impact_factor = punkty_kbn = Decimal(0)
     lata = []
-    for _id, rok, if_, pk in wiersze:
+    for praca in _indeks_prac(autor, request):
         liczba += 1
-        impact_factor += if_ or 0
-        punkty_kbn += pk or 0
-        if rok is not None:
-            lata.append(rok)
+        impact_factor += praca.impact_factor or 0
+        punkty_kbn += praca.punkty_kbn or 0
+        if praca.rok is not None:
+            lata.append(praca.rok)
     if not liczba:
         return None
     return {
@@ -224,8 +311,11 @@ def _podsumowanie(autor, limit, request):
 
 
 def _statystyki_charakter(autor, limit, request):
-    pary = _prace(autor, request).values_list("id", "charakter_formalny__nazwa")
-    licznik = Counter(nazwa for _id, nazwa in pary if nazwa)
+    licznik = Counter(
+        p.charakter_formalny_nazwa
+        for p in _indeks_prac(autor, request)
+        if p.charakter_formalny_nazwa
+    )
     if not licznik:
         return None
     wiersze = sorted(licznik.items(), key=lambda x: (-x[1], x[0]))
@@ -233,8 +323,7 @@ def _statystyki_charakter(autor, limit, request):
 
 
 def _wykres_lata(autor, limit, request):
-    pary = _prace(autor, request).values_list("id", "rok")
-    licznik = Counter(rok for _id, rok in pary if rok is not None)
+    licznik = Counter(p.rok for p in _indeks_prac(autor, request) if p.rok is not None)
     if not licznik:
         return None
     dane = _ostatnie_lata(sorted(licznik.items()))
@@ -243,10 +332,10 @@ def _wykres_lata(autor, limit, request):
 
 
 def _wykres_sumy_lata(autor, pole, etykieta, request, miejsca=0):
-    # Suma ``pole`` na rok. DISTINCT z włączonym ``id`` neutralizuje duplikaty
-    # z joinu ``autorzy`` (rok/wartość są funkcją id).
-    triple = _prace(autor, request).values_list("id", "rok", pole).distinct()
-    dane, _maks, _suma = _agreguj_po_latach((rok, w) for _id, rok, w in triple)
+    # Suma ``pole`` na rok, z indeksu prac (każda praca raz).
+    dane, _maks, _suma = _agreguj_po_latach(
+        (p.rok, getattr(p, pole)) for p in _indeks_prac(autor, request)
+    )
     if not dane:
         return None
     dane = _ostatnie_lata(dane)
@@ -290,9 +379,7 @@ MIN_LAT_WYKRESOW = 3
 
 def _dosc_danych_na_wykresy(autor, request):
     """Czy autor ma dość prac (i lat z pracami), żeby pokazać wykresy."""
-    lata = Counter(
-        rok for _id, rok in _prace(autor, request).values_list("id", "rok").distinct()
-    )
+    lata = Counter(p.rok for p in _indeks_prac(autor, request))
     liczba_prac = sum(lata.values())
     lata.pop(None, None)
     return liczba_prac >= MIN_PRAC_WYKRESOW and len(lata) >= MIN_LAT_WYKRESOW
@@ -371,10 +458,11 @@ def _dyscypliny(autor, limit, request):
 
 
 def _zrodla(autor, limit, request):
-    pary = (
-        _prace(autor, request).exclude(zrodlo=None).values_list("id", "zrodlo__nazwa")
+    licznik = Counter(
+        p.zrodlo_nazwa
+        for p in _indeks_prac(autor, request)
+        if p.zrodlo_id is not None and p.zrodlo_nazwa
     )
-    licznik = Counter(nazwa for _id, nazwa in pary if nazwa)
     if not licznik:
         return None
     wiersze = sorted(licznik.items(), key=lambda x: (-x[1], x[0]))[:limit]
