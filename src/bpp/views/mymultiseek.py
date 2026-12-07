@@ -72,6 +72,76 @@ KOMUNIKAT_FORMULARZ_WYCZYSZCZONY = (
 )
 
 
+KOMUNIKAT_POMINIETE_POLA = (
+    "Z zapamiętanego formularza wyszukiwania usunięto warunki na polach, "
+    "które nie są tu dostępne: {pola}. Sprawdź kryteria wyszukiwania."
+)
+
+
+def _bez_warunkow_na_polach(galaz, pola):
+    """Kopia (zagnieżdżonej) listy warunków formularza bez warunków na polach
+    o etykietach z ``pola`` oraz zbiór usuniętych etykiet. Pierwszy warunek
+    w każdej grupie nie ma operatora łączącego (``prev_op``) — po usunięciu
+    poprzedników ustawiamy go na ``None``, jak robi to sam formularz."""
+    wynik, usuniete = [], set()
+    for element in galaz:
+        if isinstance(element, list):
+            podgalaz, z_podgalezi = _bez_warunkow_na_polach(element, pola)
+            wynik.append(podgalaz)
+            usuniete |= z_podgalezi
+        elif isinstance(element, dict) and element.get("field") in pola:
+            usuniete.add(element["field"])
+        else:
+            wynik.append(element)
+    # wynik[0] to operator grupy (albo None dla ramki głównej), nie warunek.
+    if usuniete and len(wynik) > 1 and isinstance(wynik[1], dict):
+        wynik[1] = {**wynik[1], "prev_op": None}
+    return wynik, usuniete
+
+
+def usun_niedostepne_pola(dane_json, request):
+    """Formularz multiseek (tekst JSON) bez warunków na polach, które są
+    w rejestrze, ale nie są dostępne dla tego żądania (niepubliczne dla
+    anonimowego, wyłączone w ustawieniach uczelni). Zwraca parę
+    ``(nowy JSON, usunięte etykiety)`` albo ``None``, gdy nie ma czego usuwać
+    albo tekst nie jest formularzem.
+
+    Formularz w sesji mógł powstać z zapisanego formularza innego
+    użytkownika albo przed zmianą widoczności pól. JavaScript strony nie zna
+    takiego pola, więc odtworzenie formularza się wysypywało
+    (BPP-FRONTEND-3D/3E), a wyniki szukały po polu, którego użytkownik nie
+    widzi. Pola zupełnie nieznane zostają — tymi zajmuje się
+    :class:`FormularzZSesjiMixin` (``UnknownField``)."""
+    if not isinstance(dane_json, str):
+        return None
+    try:
+        dane = json.loads(dane_json)
+    except ValueError:
+        return None
+    if not isinstance(dane, dict) or not isinstance(dane.get("form_data"), list):
+        return None
+
+    dostepne = {str(pole.label) for pole in multiseek_registry.get_fields(request)}
+    niedostepne = {str(pole.label) for pole in multiseek_registry.fields} - dostepne
+    if not niedostepne:
+        return None
+
+    form_data, usuniete = _bez_warunkow_na_polach(dane["form_data"], niedostepne)
+    if not usuniete:
+        return None
+    dane["form_data"] = form_data
+    return json.dumps(dane), usuniete
+
+
+def _zglos_pominiete_pola(request, usuniete):
+    messages.warning(
+        request,
+        KOMUNIKAT_POMINIETE_POLA.format(
+            pola=", ".join(f"„{pole}”" for pole in sorted(usuniete))
+        ),
+    )
+
+
 class FormularzZSesjiMixin:
     """Bieżący formularz wyszukiwarki siedzi w sesji i pamięta pola po
     etykiecie (FD#527).
@@ -79,7 +149,9 @@ class FormularzZSesjiMixin:
     1. Dawne etykiety pól (``bpp.multiseek_registry.dawne_etykiety``) są
        przed użyciem zamieniane na obecne — w samej sesji, żeby zgadzały się
        także z listą pól, którą dostaje JavaScript formularza.
-    2. Formularz, którego mimo to nie da się odczytać (nieznane pole,
+    2. Warunki na polach niedostępnych dla tego użytkownika są usuwane
+       (``usun_niedostepne_pola``), z komunikatem.
+    3. Formularz, którego mimo to nie da się odczytać (nieznane pole,
        nieznana operacja, zepsuta struktura), nie kończy się błędem 500 bez
        wyjścia: czyścimy go i wracamy do pustej wyszukiwarki z komunikatem.
     """
@@ -88,6 +160,13 @@ class FormularzZSesjiMixin:
         poprawiony = popraw_formularz(self.request.session.get(MULTISEEK_SESSION_KEY))
         if poprawiony is not None:
             self.request.session[MULTISEEK_SESSION_KEY] = poprawiony
+
+        bez_niedostepnych = usun_niedostepne_pola(
+            self.request.session.get(MULTISEEK_SESSION_KEY), self.request
+        )
+        if bez_niedostepnych is not None:
+            self.request.session[MULTISEEK_SESSION_KEY] = bez_niedostepnych[0]
+            _zglos_pominiete_pola(self.request, bez_niedostepnych[1])
 
     def _wyczysc_formularz(self, request):
         for klucz in (MULTISEEK_SESSION_KEY, MULTISEEK_SESSION_KEY_REMOVED):
@@ -122,10 +201,19 @@ class MyMultiseekResults(FormularzZSesjiMixin, MultiseekResults):
     def post(self, request, *args, **kwargs):
         # ``post`` bazowej klasy zapisuje do sesji formularz z żądania — może
         # pochodzić z karty otwartej przed zmianą etykiet.
-        poprawiony = popraw_formularz(request.POST.get("json"))
+        dane = request.POST.get("json")
+        poprawiony = popraw_formularz(dane)
         if poprawiony is not None:
+            dane = poprawiony
+        # Formularz z POST-u mógł przyjść spoza strony wyszukiwarki — bez pól,
+        # których ten użytkownik nie widzi.
+        bez_niedostepnych = usun_niedostepne_pola(dane, request)
+        if bez_niedostepnych is not None:
+            dane = bez_niedostepnych[0]
+            _zglos_pominiete_pola(request, bez_niedostepnych[1])
+        if dane != request.POST.get("json"):
             request.POST = request.POST.copy()
-            request.POST["json"] = poprawiony
+            request.POST["json"] = dane
         return super().post(request, *args, **kwargs)
 
     def get_queryset(self, only_those_ids=None):
