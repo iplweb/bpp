@@ -19,7 +19,7 @@
         {% if task.result_file %}
             <p>Plik {{ task.get_format_display }} został wygenerowany pomyślnie.</p>
             <p><em>Plik powinien pobrać się automatycznie w tle. Jeżeli tak się nie stało, skorzystaj z poniższego przycisku.</em></p>
-            <a href="{% url 'bpp:autor_eksport_pobierz' task.pk %}" class="button success large"
+            <a href="{% url 'bpp:autor_eksport_pobierz' task.pk %}" rel="nofollow" class="button success large"
                id="download-link">
                 <span class="fi-download"></span> Pobierz plik
             </a>
