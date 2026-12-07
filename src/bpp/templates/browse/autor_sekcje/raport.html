@@ -7,7 +7,7 @@
         </h3>
         <div class="autor-page__raport-links-buttons">
             {% for link in raport_links %}
-                <a href="{{ link.url }}" class="button primary">{{ link.label }}</a>
+                <a href="{{ link.url }}" rel="nofollow" class="button primary">{{ link.label }}</a>
             {% endfor %}
         </div>
     </div>

@@ -1,0 +1,1 @@
+Roboty wyszukiwarek nie pobierają już raportów, eksportów (BibTeX, RIS, XLSX) i adresów API: ``robots.txt`` wyklucza ``/nowe_raporty/``, ``/bpp/api/`` oraz adresy eksportu, a linki do raportów i eksportów mają ``rel="nofollow"``. To strony generowane na żądanie, bez treści do indeksowania; strony publikacji i autorów pozostają dostępne dla wyszukiwarek i Google Scholar.
