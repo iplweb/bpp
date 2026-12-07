@@ -1,0 +1,1 @@
+Po zwężeniu okna przeglądarki strona główna (i inne strony z górnym menu) nie ma już poziomego paska przewijania i pustego marginesu po prawej — powodowały je zamknięte, niewidoczne podmenu (np. „konto”, „ewaluacja”, „operacje”) wystające poza prawą krawędź okna.
