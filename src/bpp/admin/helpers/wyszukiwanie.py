@@ -106,7 +106,7 @@ class WyszukiwanieBezDistinctMixin:
 
 #: Kolumny objęte indeksem trygramowym wyszukiwania w adminie: tabela →
 #: kolumny w kolejności z wyrażenia indeksu. Indeksy zakłada migracja
-#: ``bpp/0554_admin_wyszukiwanie_trygramy`` — zmiana tej listy wymaga nowej
+#: ``bpp/0555_admin_wyszukiwanie_trygramy`` — zmiana tej listy wymaga nowej
 #: migracji z nowym wyrażeniem (inaczej PostgreSQL przestanie używać indeksu;
 #: wyniki zostaną poprawne, tylko wolne — pilnują tego testy).
 KOLUMNY_INDEKSU_TRYGRAMOWEGO = {

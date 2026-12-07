@@ -82,7 +82,7 @@ class Migration(migrations.Migration):
     atomic = False
 
     dependencies = [
-        ("bpp", "0553_uczelnia_przyspieszaj_nawigacje"),
+        ("bpp", "0554_admin_log_indeks_filtrow"),
     ]
 
     operations = [
