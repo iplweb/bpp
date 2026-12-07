@@ -387,7 +387,9 @@ TEMPLATES = [
                 "bpp.context_processors.testing.testing",
                 "bpp.context_processors.freshdesk.freshdesk_widget",
                 "cookielaw.context_processors.cookielaw",
-                "django_countdown.context_processors.countdown_context",
+                # Zapamiętany na żądaniu wariant
+                # ``django_countdown.context_processors.countdown_context``.
+                "bpp.context_processors.countdown.countdown_context",
                 "nowe_raporty.menu.raporty_menu",
             ],
         },
@@ -399,6 +401,9 @@ MIDDLEWARE = [
     # from django-sendfile as the very last step; under ASGI a mismatch makes
     # uvicorn raise "Response content shorter than Content-Length".
     "django_bpp.middleware.OffloadedFileContentLengthMiddleware",
+    # Pamięć na czas żądania (``bpp.util.pamiec_zadania.zapamietaj``) — na
+    # zewnątrz reszty, żeby obejmowała middleware, widok i render szablonu.
+    "bpp.util.pamiec_zadania.PamiecZadaniaMiddleware",
     "django.middleware.locale.LocaleMiddleware",
     "django.middleware.security.SecurityMiddleware",
     # Zaraz po SecurityMiddleware: nagłówek CSP trafia też do odpowiedzi

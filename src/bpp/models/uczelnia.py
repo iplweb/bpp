@@ -22,6 +22,7 @@ from bpp.fields import EncryptedTextField
 from bpp.models import ModelZAdnotacjami, NazwaISkrot
 from bpp.models.abstract import ModelZPBN_ID, NazwaWDopelniaczu
 from bpp.models.soft_delete import BppSoftDeleteManager, BppSoftDeleteSlownikMixin
+from bpp.util.pamiec_zadania import zapamietaj
 from bpp.util.ror import waliduj as waliduj_ror
 from bpp.util.ssrf import waliduj_url_integracji_offline
 from pbn_api.exceptions import WillNotExportError
@@ -56,6 +57,17 @@ WYDRUK_MARGINES_HELP_TEXT = (
     "margines = szerszy tekst na kartce; 0.5cm odpowiada wyglądowi wydruków "
     "sprzed września 2026."
 )
+
+
+def ustaw_uczelnie_zadania(request, uczelnia):
+    """Zapamiętaj uczelnię ustaloną dla żądania: na ``request`` (dla
+    ``get_for_request``) i w pamięci żądania (dla odczytów bez dostępu do
+    requestu, np. ``Jednostka.__str__``) — bez osobnych zapytań."""
+    request._uczelnia = uczelnia
+    # ``getattr`` — testy podstawiają tu atrapy bez ``pk``.
+    pk = getattr(uczelnia, "pk", None)
+    if pk is not None:
+        zapamietaj(("uczelnia", pk), lambda: uczelnia)
 
 
 class UczelniaManager(BppSoftDeleteManager):
@@ -169,7 +181,7 @@ class UczelniaManager(BppSoftDeleteManager):
         #    przekazują None (warstwa modelu/CBV) — też obsłużone.
         uczelnia = self.uczelnia_dla_site(self._site_dla_requestu(request))
         if request is not None:
-            request._uczelnia = uczelnia  # cache na czas requestu
+            ustaw_uczelnie_zadania(request, uczelnia)
         return uczelnia
 
     def get_for_pbn_background(self, uczelnia_id) -> "Uczelnia":
