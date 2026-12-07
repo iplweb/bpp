@@ -17529,6 +17529,21 @@ COPY public.django_countdown_sitecountdown (id, countdown_time, message, long_de
 --
 
 COPY public.django_migrations (id, app, name, applied) FROM stdin;
+418	bpp	0324_django32	2000-01-01 00:00:00+00
+647	easyaudit	0014_auto_20200513_0008	2000-01-01 00:00:00+00
+58	pbn_api	0024_auto_20210809_0125	2000-01-01 00:00:00+00
+59	pbn_api	0025_auto_20210809_0149	2000-01-01 00:00:00+00
+60	pbn_api	0026_auto_20210816_0815	2000-01-01 00:00:00+00
+61	pbn_api	0027_przemapuj_rok_publikacji	2000-01-01 00:00:00+00
+193	bpp	0112_fix_refresh_cache	2000-01-01 00:00:00+00
+62	pbn_api	0028_gist_idx_publications	2000-01-01 00:00:00+00
+1226	import_polon	0018_plik_byl_zaszyfrowany	2000-01-01 00:00:00+00
+183	bpp	0102_auto_20170723_2318	2000-01-01 00:00:00+00
+463	bpp	0356_drop_kc_komisja_centralna	2000-01-01 00:00:00+00
+114	bpp	0037_auto_20160124_1336	2000-01-01 00:00:00+00
+63	pbn_api	0029_indeksy_gist_inne_tabele	2000-01-01 00:00:00+00
+64	pbn_api	0030_auto_20210818_2343	2000-01-01 00:00:00+00
+83	bpp	0006_auto_20141112_1531	2000-01-01 00:00:00+00
 235	bpp	0153_django21	2000-01-01 00:00:00+00
 262	bpp	0176_auto_20190903_0108	2000-01-01 00:00:00+00
 916	rozbieznosci_dyscyplin	0015_recreate	2000-01-01 00:00:00+00
@@ -17645,7 +17660,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 197	bpp	0116_typ_odpowiedzialnosci_typ_ogolny	2000-01-01 00:00:00+00
 201	bpp	0120_kc_if_3_cyfry	2000-01-01 00:00:00+00
 662	ewaluacja2021	0010_django32	2000-01-01 00:00:00+00
-418	bpp	0324_django32	2000-01-01 00:00:00+00
 755	import_list_if	0003_django32	2000-01-01 00:00:00+00
 203	bpp	0122_import_dyscyplin	2000-01-01 00:00:00+00
 207	bpp	0126_zewnetrzna_baza_danych	2000-01-01 00:00:00+00
@@ -18051,6 +18065,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 644	easyaudit	0011_auto_20181101_1339	2000-01-01 00:00:00+00
 645	easyaudit	0012_auto_20181018_0012	2000-01-01 00:00:00+00
 648	easyaudit	0015_auto_20201019_1217	2000-01-01 00:00:00+00
+928	sessions	0001_initial	2000-01-01 00:00:00+00
 649	easyaudit	0016_alter_crudevent_event_type	2000-01-01 00:00:00+00
 650	easyaudit	0017_alter_requestevent_datetime	2000-01-01 00:00:00+00
 651	easyaudit	0018_rename_crudevent_object_id_content_type_index	2000-01-01 00:00:00+00
@@ -18422,7 +18437,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 895	raport_slotow	0016_alter_raportslotowuczelnia_do_roku	2000-01-01 00:00:00+00
 896	raport_slotow	0017_alter_raportslotowuczelnia_do_roku	2000-01-01 00:00:00+00
 1017	ewaluacja_liczba_n	0010_merge_20260604_1952	2000-01-01 00:00:00+00
-928	sessions	0001_initial	2000-01-01 00:00:00+00
 899	raport_slotow	0020_fix_do_roku_default_modulowa_funkcja	2000-01-01 00:00:00+00
 900	reversion	0001_squashed_0004_auto_20160611_1202	2000-01-01 00:00:00+00
 901	reversion	0002_add_index_on_version_for_content_type_and_db	2000-01-01 00:00:00+00
@@ -18517,7 +18531,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 995	bpp	0452_jednostka_pola_faza_a	2000-01-01 00:00:00+00
 1000	bpp	0457_faza_b_i4	2000-01-01 00:00:00+00
 1002	bpp	0444_charakter_formalny_ukryty_charakter_pbn_ukryty_and_more	2000-01-01 00:00:00+00
-647	easyaudit	0014_auto_20200513_0008	2000-01-01 00:00:00+00
+110	bpp	0033_auto_20151001_1425	2000-01-01 00:00:00+00
 1007	bpp	0463_faza_b_iv2_multiseek_values	2000-01-01 00:00:00+00
 1008	bpp	0464_rodzajjednostki_autor_moze_afiliowac	2000-01-01 00:00:00+00
 1009	bpp	0454_merge_20260706_0727	2000-01-01 00:00:00+00
@@ -18708,23 +18722,9 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 55	pbn_api	0021_auto_20210808_1204	2000-01-01 00:00:00+00
 56	pbn_api	0022_auto_20210809_0120	2000-01-01 00:00:00+00
 57	pbn_api	0023_auto_20210809_0122	2000-01-01 00:00:00+00
-58	pbn_api	0024_auto_20210809_0125	2000-01-01 00:00:00+00
-59	pbn_api	0025_auto_20210809_0149	2000-01-01 00:00:00+00
-60	pbn_api	0026_auto_20210816_0815	2000-01-01 00:00:00+00
-61	pbn_api	0027_przemapuj_rok_publikacji	2000-01-01 00:00:00+00
-193	bpp	0112_fix_refresh_cache	2000-01-01 00:00:00+00
-62	pbn_api	0028_gist_idx_publications	2000-01-01 00:00:00+00
-1226	import_polon	0018_plik_byl_zaszyfrowany	2000-01-01 00:00:00+00
-183	bpp	0102_auto_20170723_2318	2000-01-01 00:00:00+00
-463	bpp	0356_drop_kc_komisja_centralna	2000-01-01 00:00:00+00
-114	bpp	0037_auto_20160124_1336	2000-01-01 00:00:00+00
-63	pbn_api	0029_indeksy_gist_inne_tabele	2000-01-01 00:00:00+00
-64	pbn_api	0030_auto_20210818_2343	2000-01-01 00:00:00+00
 65	pbn_api	0031_auto_20210820_1544	2000-01-01 00:00:00+00
 66	pbn_api	0032_sent_data_pbn_uid	2000-01-01 00:00:00+00
-83	bpp	0006_auto_20141112_1531	2000-01-01 00:00:00+00
 84	bpp	0007_charakter_formalny_nazwa_w_primo	2000-01-01 00:00:00+00
-110	bpp	0033_auto_20151001_1425	2000-01-01 00:00:00+00
 857	pbn_import	0007_add_last_updated_field	2000-01-01 00:00:00+00
 135	bpp	0055_jednostka_wydzial	2000-01-01 00:00:00+00
 136	bpp	0056_jednostka_trigger_jednostka_wydzial	2000-01-01 00:00:00+00
