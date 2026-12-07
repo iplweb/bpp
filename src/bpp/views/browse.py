@@ -103,6 +103,7 @@ from bpp.views.cache_publiczny import (
     cache_publiczny,
     uniewaznij_cache_publiczny,
 )
+from django_bpp.csp import NAGLOWEK_DODATKOW
 
 logger = logging.getLogger(__name__)
 
@@ -384,8 +385,12 @@ def _liczby_prac(qs, uczelnia=None, zalogowany=False):
     okresy = list(OkresEwaluacji.objects.values_list("rok_od", "rok_do"))
 
     if not zalogowany and uczelnia is not None:
+        # ``list()`` — stałe zamiast podzapytania: przy podzapytaniu planista
+        # nie zna liczby wykluczanych statusów, zawyża szacunek wierszy i czyta
+        # całą ``bpp_rekord_mat`` zamiast prac autora/jednostki. Zmierzone na
+        # bazie UML (jednostka z 3,2 tys. prac): 117 → 25 ms.
         qs = qs.exclude(
-            status_korekty_id__in=uczelnia.ukryte_statusy("multiwyszukiwarka")
+            status_korekty_id__in=list(uczelnia.ukryte_statusy("multiwyszukiwarka"))
         )
 
     agregaty = {"wszystkie": Count("*")}
@@ -868,9 +873,9 @@ class Browser(ListView):
         #   NIEagregującą zostawi JOIN bez ``GROUP BY`` i wymaga własnej
         #   deduplikacji (pilnuje tego
         #   ``test_autorzy_view_fulltext_nie_mnozy_mimo_joinu_po_publikacjach``),
-        # * ``AutorzyView`` — ``Exists()``/``OuterRef`` (skorelowane
-        #   podzapytania) plus ``select_related`` po FK,
-        # * ``ZrodlaView`` — ``pk__in=<podzapytanie>`` (``IN``, nie JOIN),
+        # * ``AutorzyView`` — ``pk__in=<podzapytanie z GROUP BY>`` (``IN``,
+        #   nie JOIN), ``Exists()``/``OuterRef`` plus ``select_related`` po FK,
+        # * ``ZrodlaView`` — ``Exists()``/``OuterRef`` (nie JOIN),
         # * ``JednostkiView`` — ``scope_jednostki_do_uczelni`` (równość po
         #   skalarnym FK ``uczelnia``), ``widoczna``, ``parent=None``.
         #
@@ -995,42 +1000,47 @@ class AutorzyView(Browser):
             return queryset
 
         if not uczelnia.pokazuj_autorow_obcych_w_przegladaniu_danych:
+            from django.contrib.postgres.aggregates import BoolAnd
+
             from bpp.models import Autor_Jednostka
 
             sztuczne_jednostki = [-1]
             if uczelnia.obca_jednostka_id is not None:
                 sztuczne_jednostki.append(uczelnia.obca_jednostka_id)
 
-            przypisania = Autor_Jednostka.objects.filter(autor=OuterRef("pk"))
+            # Dwa ZBIORY autorów do wykluczenia, każdy liczony jednym
+            # przejściem po ``bpp_autor_jednostka`` (GROUP BY autor_id),
+            # zamiast czterech skorelowanych EXISTS na każdego z ~70 tys.
+            # autorów. Zmierzone na bazie UML: COUNT 108 → 46 ms, literki
+            # 120 → 57 ms, przy identycznym zbiorze wyników.
+            po_autorze = Autor_Jednostka.objects.order_by().values("autor_id")
 
-            queryset = queryset.annotate(
-                _ma_przypisania=Exists(przypisania),
-                _ma_prawdziwa_jednostke=Exists(
-                    przypisania.exclude(jednostka_id__in=sztuczne_jednostki)
-                ),
-                # EXISTS(... OFFSET 1) == "ma co najmniej dwa przypisania"
-                _ma_wiele_przypisan=Exists(przypisania.values("pk")[1:]),
+            # Autorzy, których WSZYSTKIE przypisania to jednostki sztuczne:
+            # skonfigurowana obca_jednostka lub pk=-1 ("Błędna" z konwencji
+            # starych wdrożeń). Autor bez przypisań nie ma tu wiersza, więc
+            # zostaje widoczny. Starszy zapis Q(pk=-1) & Q(pk=obca_id) &
+            # Q(count<=2) w exclude() ukrywał tylko autorów w OBU sztucznych
+            # naraz (exclude daje warunkom wielowartościowym osobne joiny);
+            # autor wyłącznie w jednej sztucznej jednostce był widoczny.
+            same_sztuczne = (
+                po_autorze.annotate(
+                    _same_sztuczne=BoolAnd(Q(jednostka_id__in=sztuczne_jednostki))
+                )
+                .filter(_same_sztuczne=True)
+                .values("autor_id")
+            )
+            # Autorzy z dokładnie jednym przypisaniem.
+            jedno_przypisanie = (
+                po_autorze.annotate(_ile=Count("*")).filter(_ile=1).values("autor_id")
             )
 
-            # Wyrzuć autorów, których WSZYSTKIE przypisania to jednostki
-            # sztuczne: skonfigurowana obca_jednostka lub pk=-1 ("Błędna"
-            # z konwencji starych wdrożeń). Wcześniejszy zapis
-            # Q(pk=-1) & Q(pk=obca_id) & Q(count<=2) w exclude() ukrywał
-            # tylko autorów w OBU sztucznych naraz (exclude daje warunkom
-            # wielowartościowym osobne joiny); autor wyłącznie w jednej
-            # sztucznej jednostce pozostawał widoczny.
+            queryset = queryset.exclude(pk__in=same_sztuczne)
+            # Jedyne przypisanie, a aktualnej jednostki brak albo jest nią
+            # jednostka obca — to też autor spoza uczelni.
             queryset = queryset.exclude(
-                _ma_przypisania=True, _ma_prawdziwa_jednostke=False
-            )
-            queryset = queryset.exclude(
-                aktualna_jednostka=None,
-                _ma_przypisania=True,
-                _ma_wiele_przypisan=False,
-            )
-            queryset = queryset.exclude(
-                aktualna_jednostka_id=uczelnia.obca_jednostka_id,
-                _ma_przypisania=True,
-                _ma_wiele_przypisan=False,
+                Q(aktualna_jednostka=None)
+                | Q(aktualna_jednostka_id=uczelnia.obca_jednostka_id),
+                pk__in=jedno_przypisanie,
             )
 
         if not uczelnia.pokazuj_autorow_bez_prac_w_przegladaniu_danych:
@@ -1068,6 +1078,21 @@ class AutorzyView(Browser):
         base_qry = self._apply_uczelnia_filters(base_qry)
         context["available_letters"] = self.zapamietane_literki(base_qry)
         return context
+
+
+def _zrodlo_ma_prace():
+    """Warunek „źródło ma co najmniej jedną pracę” (wydawnictwo ciągłe).
+
+    ``EXISTS`` po indeksie ``zrodlo_id`` dla każdego źródła zamiast
+    ``pk IN (SELECT DISTINCT zrodlo_id FROM bpp_wydawnictwo_ciagle)``, które
+    przy każdym zapytaniu przeglądało wszystkie wydawnictwa ciągłe. Źródeł
+    jest o rząd wielkości mniej niż prac. Zmierzone na bazie UML (4,9 tys.
+    źródeł, 67 tys. wydawnictw ciągłych): COUNT 43 → 7,5 ms, literki
+    42 → 8 ms, ten sam zbiór źródeł.
+    """
+    from bpp.models import Wydawnictwo_Ciagle
+
+    return Exists(Wydawnictwo_Ciagle.objects.filter(zrodlo=OuterRef("pk")))
 
 
 def _liczba_prac_zrodla():
@@ -1109,13 +1134,7 @@ class ZrodlaView(Browser):
         uczelnia = Uczelnia.objects.get_for_request(self.request)
         if uczelnia is not None:
             if not uczelnia.pokazuj_zrodla_bez_prac_w_przegladaniu_danych:
-                from bpp.models import Wydawnictwo_Ciagle
-
-                qry = qry.filter(
-                    pk__in=Wydawnictwo_Ciagle.objects.values_list(
-                        "zrodlo_id", flat=True
-                    ).distinct()
-                )
+                qry = qry.filter(_zrodlo_ma_prace())
         return qry
 
     def get_context_data(self, *args, **kw):
@@ -1128,13 +1147,7 @@ class ZrodlaView(Browser):
         uczelnia = Uczelnia.objects.get_for_request(self.request)
         if uczelnia is not None:
             if not uczelnia.pokazuj_zrodla_bez_prac_w_przegladaniu_danych:
-                from bpp.models import Wydawnictwo_Ciagle
-
-                base_qry = base_qry.filter(
-                    pk__in=Wydawnictwo_Ciagle.objects.values_list(
-                        "zrodlo_id", flat=True
-                    ).distinct()
-                )
+                base_qry = base_qry.filter(_zrodlo_ma_prace())
 
         context["available_letters"] = self.zapamietane_literki(base_qry)
         return context
@@ -1827,8 +1840,34 @@ class PracaViewMixin:
         # informacji dodatkowych). Materializujemy je raz, przed renderem.
         prefetch_dane_strony_rekordu(self.object.original)
 
-        context = self.get_context_data(object=self.object)
-        return self.render_to_response(context)
+        altmetric = dane_znaczka_altmetric(
+            Uczelnia.objects.get_for_request(request), self.object.original
+        )
+        context = self.get_context_data(object=self.object, altmetric=altmetric)
+        odpowiedz = self.render_to_response(context)
+        if altmetric is not None:
+            # Domeny Altmetric trafiają do CSP tylko na stronach ze znaczkiem.
+            odpowiedz[NAGLOWEK_DODATKOW] = "altmetric"
+        return odpowiedz
+
+
+def dane_znaczka_altmetric(uczelnia, praca):
+    """Parametry znaczka Altmetric dla strony rekordu albo ``None``.
+
+    ``None``, gdy uczelnia nie włączyła znaczka albo rekord nie ma ani DOI,
+    ani identyfikatora PubMed (Altmetric nie miałby po czym go znaleźć).
+    """
+    if uczelnia is None or not getattr(uczelnia, "pokazuj_altmetric", False):
+        return None
+    doi = (getattr(praca, "doi", None) or "").strip()
+    pmid = getattr(praca, "pubmed_id", None)
+    if not doi and not pmid:
+        return None
+    return {
+        "typ": uczelnia.altmetric_typ_znaczka,
+        "doi": doi,
+        "pmid": pmid,
+    }
 
 
 END_NUMBER_REGEX = re.compile(r"(?P<content_type_id>\d+)-(?P<object_id>\d+)$")

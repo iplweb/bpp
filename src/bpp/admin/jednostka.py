@@ -1,9 +1,17 @@
 import sys
+from datetime import date
 
+from dal import autocomplete
 from django import forms
 from django.contrib import admin
+from django.db.models import Count, DateField, Value
+from django.db.models.functions import Coalesce
+from django.db.models.lookups import GreaterThanOrEqual
+from django.forms.utils import flatatt
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.html import format_html
+from django.utils.safestring import mark_safe
 from import_export.admin import ImportMixin
 from mptt.admin import DraggableMPTTAdmin
 from mptt.forms import MPTTAdminForm
@@ -16,7 +24,11 @@ from bpp.models import Autor_Jednostka, Uczelnia
 from ..models.struktura import Jednostka, Jednostka_Rodzic
 from .core import BaseBppAdminMixin, RestrictDeletionToAdministracjaGroupMixin
 from .filters import JednostkaNadrzednaFilter, PBN_UID_IDObecnyFilter, WydzialFilter
-from .helpers import LimitingFormset
+from .helpers import (
+    LIMIT_WIERSZY,
+    LimitingFormset,
+    WspolneListyWyboruFormSetMixin,
+)
 from .helpers.fieldsets import ADNOTACJE_FIELDSET
 from .helpers.mixins import ZapiszZAdnotacjaMixin
 from .helpers.okresy_pracy import OkresyPracyFormSetMixin
@@ -27,12 +39,50 @@ from .xlsx_export import resources
 from .xlsx_export.mixins import EksportDanychMixin
 
 
+def z_dolaczona_uczelnia(formfield):
+    """Lista wyboru jednostek pobierana razem z uczelnią.
+
+    Etykieta jednostki (``Jednostka.__str__``) czyta ``uczelnia`` (wydział
+    dołącza już manager). Bez tego każda pozycja listy to osobny odczyt
+    uczelni (z cacheops: podróż do Redisa) — a formularz jednostki ma kilka
+    list po kilkaset jednostek, co dawało ok. 2 tys. odczytów i ponad
+    sekundę na samo wyświetlenie strony. ``prefetch_related``, nie
+    ``select_related``: uczelni jest jedna-kilka, a JOIN budowałby pełny
+    (duży, z polami szyfrowanymi) obiekt uczelni dla każdej pozycji listy.
+    """
+    queryset = getattr(formfield, "queryset", None)
+    if queryset is not None and queryset.model is Jednostka:
+        formfield.queryset = queryset.prefetch_related("uczelnia")
+    return formfield
+
+
+def widzet_wyboru_jednostki():
+    """Wybór jednostki przez autocomplete zamiast pełnej listy.
+
+    Pełna lista to kilkaset ``<option>`` w każdym polu (jednostka nadrzędna
+    w formularzu i w każdym wierszu „jednostek nadrzędnych”) — przy
+    ~500 jednostkach ok. 2 tys. opcji do wyrenderowania i wysłania na każde
+    otwarcie formularza. Widżet renderuje tylko wybraną pozycję, resztę
+    dociąga z ``bpp:jednostka-autocomplete`` (tego samego, którego używa
+    formularz autora). Walidacja dalej idzie przez ``queryset`` pola, więc
+    np. ``MPTTAdminForm`` nadal odrzuca rodzica będącego potomkiem.
+    """
+    return autocomplete.ModelSelect2(url="bpp:jednostka-autocomplete")
+
+
 class Jednostka_RodzicInline(admin.TabularInline):
     model = Jednostka_Rodzic
     # Jednostka_Rodzic ma DWA FK do Jednostka (jednostka, parent) — inline na
     # JednostkaAdmin musi jawnie wskazać po którym się wiąże.
     fk_name = "jednostka"
     extra = 1
+
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        if db_field.name == "parent":
+            kwargs["widget"] = widzet_wyboru_jednostki()
+        return z_dolaczona_uczelnia(
+            super().formfield_for_foreignkey(db_field, request, **kwargs)
+        )
 
 
 class PodjednostkiInline(admin.TabularInline):
@@ -69,6 +119,51 @@ class PodjednostkiInline(admin.TabularInline):
     nazwa_link.short_description = "Nazwa jednostki"
 
 
+class GotoweOpcjeSelect(forms.Select):
+    """Lista wyboru z opcjami wyrenderowanymi raz na cały formset.
+
+    Standardowy ``Select`` renderuje każdą ``<option>`` osobnym szablonem —
+    przy 100 wierszach pracowników i ok. 40 funkcjach to ok. 4 tys.
+    renderowań szablonu i większość czasu wyświetlania formularza.
+    Formset (``Autor_JednostkaFormSet``) podaje gotowe fragmenty HTML
+    w ``gotowe_opcje``: krotki (wartość, ``<option>`` bez zaznaczenia,
+    ``<option>`` zaznaczona). Bez nich widżet działa jak zwykły ``Select``.
+    Brak grup opcji (``<optgroup>``) — tylko płaskie listy.
+    """
+
+    gotowe_opcje = None
+
+    @staticmethod
+    def przygotuj_opcje(choices):
+        opcje = []
+        for wartosc, etykieta in choices:
+            wartosc = "" if wartosc is None else str(wartosc)
+            opcje.append(
+                (
+                    wartosc,
+                    format_html('<option value="{}">{}</option>', wartosc, etykieta),
+                    format_html(
+                        '<option value="{}" selected>{}</option>', wartosc, etykieta
+                    ),
+                )
+            )
+        return opcje
+
+    def render(self, name, value, attrs=None, renderer=None):
+        if self.gotowe_opcje is None or self.allow_multiple_selected:
+            return super().render(name, value, attrs, renderer)
+        wybrana = self.format_value(value)
+        wybrana = wybrana[0] if wybrana else None
+        atrybuty = flatatt(self.build_attrs(self.attrs, attrs))
+        opcje = "".join(
+            zaznaczona if wartosc == wybrana else zwykla
+            for wartosc, zwykla, zaznaczona in self.gotowe_opcje
+        )
+        return format_html(
+            '<select name="{}"{}>{}</select>', name, atrybuty, mark_safe(opcje)
+        )
+
+
 class Autor_JednostkaForm(forms.ModelForm):
     model = Autor_Jednostka
 
@@ -80,18 +175,132 @@ class Autor_JednostkaForm(forms.ModelForm):
             "funkcja",
             "telefon",
         ]
+        widgets = {"funkcja": GotoweOpcjeSelect}
 
 
-class Autor_JednostkaFormSet(OkresyPracyFormSetMixin, LimitingFormset):
+class Autor_JednostkaFormSet(
+    OkresyPracyFormSetMixin, WspolneListyWyboruFormSetMixin, LimitingFormset
+):
     """Nakładające się okresy pracy — błąd formularza zamiast 500 (FD#640)."""
+
+    # Do 100 wierszy, każdy z tą samą listą funkcji autora.
+    pola_ze_wspolna_lista = ("funkcja",)
+
+    # Ustawia ``Autor_JednostkaInline.get_formset`` (liczby wierszy, link).
+    zatrudnienia = None
+
+    def _construct_form(self, i, **kwargs):
+        form = super()._construct_form(i, **kwargs)
+        pole = form.fields.get("funkcja")
+        if pole is not None:
+            # Admin owija widżet w RelatedFieldWidgetWrapper (linki „dodaj”,
+            # „zmień”) — gotowe opcje dostaje widżet w środku.
+            widzet = getattr(pole.widget, "widget", pole.widget)
+            if isinstance(widzet, GotoweOpcjeSelect):
+                if not hasattr(self, "_gotowe_opcje_funkcji"):
+                    self._gotowe_opcje_funkcji = widzet.przygotuj_opcje(pole.choices)
+                widzet.gotowe_opcje = self._gotowe_opcje_funkcji
+        return form
+
+
+PARAMETR_ZATRUDNIEN = "zatrudnienia"
+WSZYSTKIE_ZATRUDNIENIA = "wszystkie"
+
+
+def niezakonczone_zatrudnienia(dzis=None):
+    """Zatrudnienia bez daty zakończenia albo kończące się dziś lub później
+    (także te, które dopiero się zaczną).
+
+    ``COALESCE(zakonczyl_prace, 9999-12-31) >= dziś``, a nie równoważne
+    ``zakonczyl_prace IS NULL OR zakonczyl_prace >= dziś``: przy alternatywie
+    PostgreSQL przeszacowuje liczbę wierszy (w jednostce z 3,7 tys.
+    zatrudnień, z czego 150 bieżących, spodziewał się 2,7 tys.) i dla
+    ``LIMIT 100`` z sortowaniem po nazwisku przechodzi indeksem nazwisk
+    WSZYSTKICH autorów — ok. 40 ms zamiast 1–2 ms.
+    """
+    dzis = dzis or timezone.localdate()
+    return GreaterThanOrEqual(
+        Coalesce("zakonczyl_prace", Value(date.max), output_field=DateField()),
+        dzis,
+    )
 
 
 class Autor_JednostkaInline(admin.TabularInline):
+    """Pracownicy jednostki — domyślnie tylko bieżące zatrudnienia.
+
+    Wiersz to kilkadziesiąt opcji listy funkcji, a duże jednostki mają
+    setki zakończonych zatrudnień, więc formularz pokazuje tylko
+    niezakończone; pełną listę włącza parametr
+    ``?zatrudnienia=wszystkie`` (link nad tabelą). Zapis formularza
+    dotyczy tylko pokazanych wierszy — pozostałe zostają w bazie bez
+    zmian, a sprawdzanie nakładania okresów (``OkresyPracyFormSetMixin``)
+    i tak bierze je z bazy. Formularz wysyłany jest pod ten sam adres
+    (z parametrem), więc przy zapisie formset widzi te same wiersze, co
+    przy wyświetleniu.
+    """
+
     form = Autor_JednostkaForm
     model = Autor_Jednostka
     readonly_fields = ["autor"]
     formset = Autor_JednostkaFormSet
     extra = 0
+    template = "admin/bpp/jednostka/autor_jednostka_inline.html"
+
+    @staticmethod
+    def pokaz_wszystkie(request):
+        return request.GET.get(PARAMETR_ZATRUDNIEN) == WSZYSTKIE_ZATRUDNIENIA
+
+    def get_queryset(self, request):
+        # Pole tylko do odczytu „autor” wyświetla ``str(autor)`` (z tytułem),
+        # a nagłówek wiersza (``Autor_Jednostka.__str__``) dodatkowo jednostkę
+        # i funkcję — bez JOIN-ów to kilka odczytów na każdy ze 100 wierszy.
+        qs = (
+            super()
+            .get_queryset(request)
+            .select_related("autor__tytul", "jednostka", "funkcja")
+        )
+        if not self.pokaz_wszystkie(request):
+            qs = qs.filter(niezakonczone_zatrudnienia())
+        return qs
+
+    def get_formset(self, request, obj=None, **kwargs):
+        formset = super().get_formset(request, obj, **kwargs)
+        if obj is None or obj.pk is None:
+            return formset
+
+        # ``get_formset`` jest wołane kilka razy na żądanie — liczymy raz.
+        liczby = getattr(request, "_bpp_liczby_zatrudnien", None)
+        if liczby is None or liczby["jednostka"] != obj.pk:
+            liczby = Autor_Jednostka.objects.filter(jednostka=obj).aggregate(
+                wszystkie=Count("pk"),
+                biezace=Count("pk", filter=niezakonczone_zatrudnienia()),
+            )
+            liczby["jednostka"] = obj.pk
+            request._bpp_liczby_zatrudnien = liczby
+        wszystkie = self.pokaz_wszystkie(request)
+        parametry = request.GET.copy()
+        if wszystkie:
+            parametry.pop(PARAMETR_ZATRUDNIEN, None)
+        else:
+            parametry[PARAMETR_ZATRUDNIEN] = WSZYSTKIE_ZATRUDNIENIA
+        przelacz = parametry.urlencode()
+        # Atrybuty klasy formsetu — czyta je szablon inline'u.
+        return type(
+            formset.__name__,
+            (formset,),
+            {
+                "zatrudnienia": {
+                    "wszystkie": wszystkie,
+                    "liczba_wszystkich": liczby["wszystkie"],
+                    "liczba_biezacych": liczby["biezace"],
+                    "liczba_zakonczonych": liczby["wszystkie"] - liczby["biezace"],
+                    "limit": LIMIT_WIERSZY,
+                    "przelacz_url": f"{request.path}?{przelacz}"
+                    if przelacz
+                    else request.path,
+                }
+            },
+        )
 
 
 class JednostkaAdminForm(MPTTAdminForm):
@@ -306,6 +515,16 @@ class JednostkaAdmin(
         ),
         ADNOTACJE_FIELDSET,
     )
+
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        if db_field.name == "parent":
+            kwargs["widget"] = widzet_wyboru_jednostki()
+            # Wcięcie poziomu drzewa („--- ”) miało sens na pełnej liście;
+            # w autocomplete widać tylko wybraną jednostkę.
+            kwargs["level_indicator"] = ""
+        return z_dolaczona_uczelnia(
+            super().formfield_for_foreignkey(db_field, request, **kwargs)
+        )
 
     def get_changeform_initial_data(self, request):
         # Zobacz na komentarz do Jednostka.uczelnia.default

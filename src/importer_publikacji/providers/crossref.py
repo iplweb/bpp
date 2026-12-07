@@ -137,18 +137,46 @@ class CrossRefProvider(DataProvider):
             )
             return None
 
+        from .datacite import rozpoznaj_arxiv
+
+        if rozpoznaj_arxiv(identifier):
+            # Identyfikator arXiv to nie DOI — CrossRef go nie zna, a pytanie
+            # o niego kosztowałoby tylko czas.
+            self.komunikat_braku = (
+                f"„{identifier.strip()[:100]}” to identyfikator arXiv, a nie "
+                "DOI z CrossRef. Wybierz źródło DataCite — pobierze preprint "
+                "z arXiv."
+            )
+            return None
+
         if self.timeout is None:
             data = CrossrefAPICache.objects.get_by_doi(doi)
         else:
             data = CrossrefAPICache.objects.get_by_doi(doi, timeout=self.timeout)
         if data is None:
-            self.komunikat_braku = (
-                f"CrossRef nie zna numeru DOI „{doi[:120]}”. Sprawdź, czy jest "
-                "wpisany w całości — często brakuje ostatniego znaku."
-            )
+            self.komunikat_braku = _komunikat_nieznanego_doi(doi)
             return None
 
         return publikacja_z_danych_crossref(data)
+
+
+def _komunikat_nieznanego_doi(doi: str) -> str:
+    """Komunikat „CrossRef nie zna DOI”. Dla DOI z prefiksu repozytorium
+    rejestrującego w DataCite (arXiv, Zenodo, RepOD…) — takich CrossRef nie
+    zna nigdy — podpowiada źródło DataCite zamiast szukania literówki."""
+    from .datacite import repozytorium_datacite
+
+    repozytorium = repozytorium_datacite(doi)
+    if repozytorium:
+        return (
+            f"CrossRef nie zna numeru DOI „{doi[:120]}”. Ten DOI nadało "
+            f"repozytorium {repozytorium}, które rejestruje numery w DataCite "
+            "— wybierz źródło DataCite."
+        )
+    return (
+        f"CrossRef nie zna numeru DOI „{doi[:120]}”. Sprawdź, czy jest "
+        "wpisany w całości — często brakuje ostatniego znaku."
+    )
 
 
 def publikacja_z_danych_crossref(data: dict) -> FetchedPublication:

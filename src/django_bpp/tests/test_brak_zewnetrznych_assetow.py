@@ -45,6 +45,10 @@ DOZWOLONE_HOSTY = (
     "euc-widget.freshworks.com",
     # Google Analytics (gtag) — google_analytics.html, tylko gdy skonfigurowane
     "www.googletagmanager.com",
+    # Znaczek Altmetric — browse/_znaczek_altmetric.html. embed.js pobiera dane
+    # wzmianek z api.altmetric.com, więc kopia u nas nic nie da. `async`,
+    # domyślnie wyłączony (Uczelnia.pokazuj_altmetric), tylko na stronie rekordu.
+    "d1bxh8uas1mnw7.cloudfront.net",
 )
 
 # Tag ładujący asset z bezwzględnego URL-a. Nie używamy `"host" in text`, bo

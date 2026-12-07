@@ -17529,7 +17529,56 @@ COPY public.django_countdown_sitecountdown (id, countdown_time, message, long_de
 --
 
 COPY public.django_migrations (id, app, name, applied) FROM stdin;
+418	bpp	0324_django32	2000-01-01 00:00:00+00
+647	easyaudit	0014_auto_20200513_0008	2000-01-01 00:00:00+00
+58	pbn_api	0024_auto_20210809_0125	2000-01-01 00:00:00+00
+59	pbn_api	0025_auto_20210809_0149	2000-01-01 00:00:00+00
+60	pbn_api	0026_auto_20210816_0815	2000-01-01 00:00:00+00
+61	pbn_api	0027_przemapuj_rok_publikacji	2000-01-01 00:00:00+00
+193	bpp	0112_fix_refresh_cache	2000-01-01 00:00:00+00
+62	pbn_api	0028_gist_idx_publications	2000-01-01 00:00:00+00
+1226	import_polon	0018_plik_byl_zaszyfrowany	2000-01-01 00:00:00+00
+183	bpp	0102_auto_20170723_2318	2000-01-01 00:00:00+00
+463	bpp	0356_drop_kc_komisja_centralna	2000-01-01 00:00:00+00
+114	bpp	0037_auto_20160124_1336	2000-01-01 00:00:00+00
+63	pbn_api	0029_indeksy_gist_inne_tabele	2000-01-01 00:00:00+00
+64	pbn_api	0030_auto_20210818_2343	2000-01-01 00:00:00+00
+83	bpp	0006_auto_20141112_1531	2000-01-01 00:00:00+00
 235	bpp	0153_django21	2000-01-01 00:00:00+00
+262	bpp	0176_auto_20190903_0108	2000-01-01 00:00:00+00
+916	rozbieznosci_dyscyplin	0015_recreate	2000-01-01 00:00:00+00
+67	pbn_api	0033_sent_data_typ_rekordu	2000-01-01 00:00:00+00
+68	pbn_api	0034_auto_20211028_0341	2000-01-01 00:00:00+00
+200	bpp	0119_pola_patentow	2000-01-01 00:00:00+00
+70	pbn_api	0036_disciplinegroup_discipline	2000-01-01 00:00:00+00
+206	bpp	0125_auto_20180415_2223	2000-01-01 00:00:00+00
+71	pbn_api	0037_alter_discipline_options_and_more	2000-01-01 00:00:00+00
+423	bpp	0329_auto_20220921_2030	2000-01-01 00:00:00+00
+72	pbn_api	0038_oswiadczenieinstytucji_disciplines	2000-01-01 00:00:00+00
+73	pbn_api	0039_alter_oswiadczenieinstytucji_area	2000-01-01 00:00:00+00
+75	dbtemplates	0001_initial	2000-01-01 00:00:00+00
+471	bpp	0364_rzeczownik_uczelnie_pl	2000-01-01 00:00:00+00
+80	bpp	0003_auto_20141023_1419	2000-01-01 00:00:00+00
+81	bpp	0004_auto_20141107_1101	2000-01-01 00:00:00+00
+82	bpp	0005_auto_20141107_1950	2000-01-01 00:00:00+00
+434	bpp	0339_autor_opis	2000-01-01 00:00:00+00
+105	bpp	0028_openaccess	2000-01-01 00:00:00+00
+86	bpp	0009_auto_20141126_1804	2000-01-01 00:00:00+00
+88	bpp	0011_auto_20150212_2203	2000-01-01 00:00:00+00
+89	bpp	0012_auto_20150530_1733	2000-01-01 00:00:00+00
+90	bpp	0013_wydzial_zezwalaj_na_ranking_autorow	2000-01-01 00:00:00+00
+91	bpp	0014_auto_20150530_1942	2000-01-01 00:00:00+00
+92	bpp	0015_auto_20150617_2247	2000-01-01 00:00:00+00
+93	bpp	0016_auto_20150824_1051	2000-01-01 00:00:00+00
+96	bpp	0019_charakter_formalny_charakter_pbn	2000-01-01 00:00:00+00
+97	bpp	0020_auto_20150824_1609	2000-01-01 00:00:00+00
+98	bpp	0021_auto_20150825_2301	2000-01-01 00:00:00+00
+99	bpp	0022_auto_20150825_2303	2000-01-01 00:00:00+00
+100	bpp	0023_auto_20150830_1704	2000-01-01 00:00:00+00
+101	bpp	0024_auto_20150830_1705	2000-01-01 00:00:00+00
+103	bpp	0026_auto_20150902_2102	2000-01-01 00:00:00+00
+108	bpp	0031_zrodlo_openaccess_licencja	2000-01-01 00:00:00+00
+109	bpp	0032_auto_20151001_1413	2000-01-01 00:00:00+00
 178	bpp	0097_nagrody	2000-01-01 00:00:00+00
 776	import_polon	0012_importpolonoverride	2000-01-01 00:00:00+00
 27	axes	0008_accessfailurelog	2000-01-01 00:00:00+00
@@ -17611,7 +17660,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 197	bpp	0116_typ_odpowiedzialnosci_typ_ogolny	2000-01-01 00:00:00+00
 201	bpp	0120_kc_if_3_cyfry	2000-01-01 00:00:00+00
 662	ewaluacja2021	0010_django32	2000-01-01 00:00:00+00
-418	bpp	0324_django32	2000-01-01 00:00:00+00
 755	import_list_if	0003_django32	2000-01-01 00:00:00+00
 203	bpp	0122_import_dyscyplin	2000-01-01 00:00:00+00
 207	bpp	0126_zewnetrzna_baza_danych	2000-01-01 00:00:00+00
@@ -17759,7 +17807,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 385	bpp	0292_przypinanie_dyscyplin	2000-01-01 00:00:00+00
 386	bpp	0293_pbn_api_kasowanie_przed_nie_eksp_zero	2000-01-01 00:00:00+00
 880	raport_slotow	0001_initial	2000-01-01 00:00:00+00
-434	bpp	0339_autor_opis	2000-01-01 00:00:00+00
 498	bpp	0391_migrate_rodzaj_autora_to_foreignkey	2000-01-01 00:00:00+00
 104	bpp	0027_auto_20150921_2304	2000-01-01 00:00:00+00
 190	bpp	0109_rekordview	2000-01-01 00:00:00+00
@@ -17860,7 +17907,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 460	bpp	0353_rekord_mat_kwartyle	2000-01-01 00:00:00+00
 461	bpp	0354_alter_dyscyplina_zrodla_options_and_more	2000-01-01 00:00:00+00
 1184	zglos_publikacje	0029_autor_slowniki_protect	2000-01-01 00:00:00+00
-262	bpp	0176_auto_20190903_0108	2000-01-01 00:00:00+00
 462	bpp	0355_uczelnia_drukuj_oswiadczenia_and_more	2000-01-01 00:00:00+00
 464	bpp	0357_openaccess_data_opublikowania	2000-01-01 00:00:00+00
 306	bpp	0217_grant	2000-01-01 00:00:00+00
@@ -17961,7 +18007,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 611	django_celery_results	0002_add_task_name_args_kwargs	2000-01-01 00:00:00+00
 612	django_celery_results	0003_auto_20181106_1101	2000-01-01 00:00:00+00
 639	easyaudit	0006_auto_20171018_1242	2000-01-01 00:00:00+00
-105	bpp	0028_openaccess	2000-01-01 00:00:00+00
 680	ewaluacja_liczba_n	0008_add_sankcje	2000-01-01 00:00:00+00
 350	bpp	0258_auto_20210407_2320	2000-01-01 00:00:00+00
 474	bpp	0367_bppuser_przedstawiaj_w_pbn_jako	2000-01-01 00:00:00+00
@@ -18020,6 +18065,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 644	easyaudit	0011_auto_20181101_1339	2000-01-01 00:00:00+00
 645	easyaudit	0012_auto_20181018_0012	2000-01-01 00:00:00+00
 648	easyaudit	0015_auto_20201019_1217	2000-01-01 00:00:00+00
+928	sessions	0001_initial	2000-01-01 00:00:00+00
 649	easyaudit	0016_alter_crudevent_event_type	2000-01-01 00:00:00+00
 650	easyaudit	0017_alter_requestevent_datetime	2000-01-01 00:00:00+00
 651	easyaudit	0018_rename_crudevent_object_id_content_type_index	2000-01-01 00:00:00+00
@@ -18135,6 +18181,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 970	bpp	0417_ensure_uczelnia_site_not_null	2000-01-01 00:00:00+00
 761	import_list_ministerialnych	0005_add_duplicate_tracking_fields	2000-01-01 00:00:00+00
 762	import_list_ministerialnych	0006_importlistministerialnych_nie_porownuj_po_tytulach	2000-01-01 00:00:00+00
+113	bpp	0036_auto_20160117_2147	2000-01-01 00:00:00+00
 763	import_list_ministerialnych	0007_move_files_to_protected	2000-01-01 00:00:00+00
 764	import_list_ministerialnych	0008_remove_null_from_string_fields	2000-01-01 00:00:00+00
 766	import_polon	0002_remove_wierszimportuplikupolon_orig_and_more	2000-01-01 00:00:00+00
@@ -18390,7 +18437,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 895	raport_slotow	0016_alter_raportslotowuczelnia_do_roku	2000-01-01 00:00:00+00
 896	raport_slotow	0017_alter_raportslotowuczelnia_do_roku	2000-01-01 00:00:00+00
 1017	ewaluacja_liczba_n	0010_merge_20260604_1952	2000-01-01 00:00:00+00
-928	sessions	0001_initial	2000-01-01 00:00:00+00
 899	raport_slotow	0020_fix_do_roku_default_modulowa_funkcja	2000-01-01 00:00:00+00
 900	reversion	0001_squashed_0004_auto_20160611_1202	2000-01-01 00:00:00+00
 901	reversion	0002_add_index_on_version_for_content_type_and_db	2000-01-01 00:00:00+00
@@ -18404,7 +18450,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 912	rozbieznosci_dyscyplin	0011_null_is_wrong	2000-01-01 00:00:00+00
 913	rozbieznosci_dyscyplin	0012_rozbieznosci_dyscyplin_zrodel	2000-01-01 00:00:00+00
 914	rozbieznosci_dyscyplin	0013_rozbieznoscizrodelview	2000-01-01 00:00:00+00
-916	rozbieznosci_dyscyplin	0015_recreate	2000-01-01 00:00:00+00
 673	ewaluacja_liczba_n	0001_initial	2000-01-01 00:00:00+00
 930	snapshot_odpiec	0002_alter_snapshotodpiec_owner	2000-01-01 00:00:00+00
 448	multiseek	0001_initial	2000-01-01 00:00:00+00
@@ -18486,7 +18531,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 995	bpp	0452_jednostka_pola_faza_a	2000-01-01 00:00:00+00
 1000	bpp	0457_faza_b_i4	2000-01-01 00:00:00+00
 1002	bpp	0444_charakter_formalny_ukryty_charakter_pbn_ukryty_and_more	2000-01-01 00:00:00+00
-647	easyaudit	0014_auto_20200513_0008	2000-01-01 00:00:00+00
+110	bpp	0033_auto_20151001_1425	2000-01-01 00:00:00+00
 1007	bpp	0463_faza_b_iv2_multiseek_values	2000-01-01 00:00:00+00
 1008	bpp	0464_rodzajjednostki_autor_moze_afiliowac	2000-01-01 00:00:00+00
 1009	bpp	0454_merge_20260706_0727	2000-01-01 00:00:00+00
@@ -18498,6 +18543,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1015	denorm	0019_conditional_notify_during_flush	2000-01-01 00:00:00+00
 1016	ewaluacja_liczba_n	0009_iloscudzialow_uczelnia	2000-01-01 00:00:00+00
 1018	ewaluacja_metryki	0006_metrykaautora_uczelnia	2000-01-01 00:00:00+00
+204	bpp	0123_kod_dyscyplin	2000-01-01 00:00:00+00
 1019	ewaluacja_metryki	0007_statusgenerowania_uczelnia	2000-01-01 00:00:00+00
 185	bpp	0104_nowe_sumy_view	2000-01-01 00:00:00+00
 1020	ewaluacja_metryki	0008_metrykaautora_uczelnia_notnull	2000-01-01 00:00:00+00
@@ -18591,7 +18637,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1084	import_pracownikow	0024_importpracownikowrow_stany_pol_snapshot	2000-01-01 00:00:00+00
 1085	oidc_integration	0001_initial	2000-01-01 00:00:00+00
 1086	orcid_integration	0001_initial	2000-01-01 00:00:00+00
-204	bpp	0123_kod_dyscyplin	2000-01-01 00:00:00+00
 1087	import_pracownikow	0025_importpracownikow_plik_po_imporcie	2000-01-01 00:00:00+00
 1108	bpp	0473_szablon_nazwa_szablonu	2000-01-01 00:00:00+00
 1109	bpp	0474_merge_20260724_1635	2000-01-01 00:00:00+00
@@ -18677,55 +18722,10 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 55	pbn_api	0021_auto_20210808_1204	2000-01-01 00:00:00+00
 56	pbn_api	0022_auto_20210809_0120	2000-01-01 00:00:00+00
 57	pbn_api	0023_auto_20210809_0122	2000-01-01 00:00:00+00
-58	pbn_api	0024_auto_20210809_0125	2000-01-01 00:00:00+00
-59	pbn_api	0025_auto_20210809_0149	2000-01-01 00:00:00+00
-60	pbn_api	0026_auto_20210816_0815	2000-01-01 00:00:00+00
-61	pbn_api	0027_przemapuj_rok_publikacji	2000-01-01 00:00:00+00
-193	bpp	0112_fix_refresh_cache	2000-01-01 00:00:00+00
-62	pbn_api	0028_gist_idx_publications	2000-01-01 00:00:00+00
-1226	import_polon	0018_plik_byl_zaszyfrowany	2000-01-01 00:00:00+00
-183	bpp	0102_auto_20170723_2318	2000-01-01 00:00:00+00
-463	bpp	0356_drop_kc_komisja_centralna	2000-01-01 00:00:00+00
-114	bpp	0037_auto_20160124_1336	2000-01-01 00:00:00+00
-63	pbn_api	0029_indeksy_gist_inne_tabele	2000-01-01 00:00:00+00
-64	pbn_api	0030_auto_20210818_2343	2000-01-01 00:00:00+00
 65	pbn_api	0031_auto_20210820_1544	2000-01-01 00:00:00+00
 66	pbn_api	0032_sent_data_pbn_uid	2000-01-01 00:00:00+00
-67	pbn_api	0033_sent_data_typ_rekordu	2000-01-01 00:00:00+00
-68	pbn_api	0034_auto_20211028_0341	2000-01-01 00:00:00+00
-200	bpp	0119_pola_patentow	2000-01-01 00:00:00+00
-70	pbn_api	0036_disciplinegroup_discipline	2000-01-01 00:00:00+00
-206	bpp	0125_auto_20180415_2223	2000-01-01 00:00:00+00
-71	pbn_api	0037_alter_discipline_options_and_more	2000-01-01 00:00:00+00
-423	bpp	0329_auto_20220921_2030	2000-01-01 00:00:00+00
-72	pbn_api	0038_oswiadczenieinstytucji_disciplines	2000-01-01 00:00:00+00
-73	pbn_api	0039_alter_oswiadczenieinstytucji_area	2000-01-01 00:00:00+00
-75	dbtemplates	0001_initial	2000-01-01 00:00:00+00
-471	bpp	0364_rzeczownik_uczelnie_pl	2000-01-01 00:00:00+00
-80	bpp	0003_auto_20141023_1419	2000-01-01 00:00:00+00
-81	bpp	0004_auto_20141107_1101	2000-01-01 00:00:00+00
-82	bpp	0005_auto_20141107_1950	2000-01-01 00:00:00+00
-83	bpp	0006_auto_20141112_1531	2000-01-01 00:00:00+00
 84	bpp	0007_charakter_formalny_nazwa_w_primo	2000-01-01 00:00:00+00
-86	bpp	0009_auto_20141126_1804	2000-01-01 00:00:00+00
-88	bpp	0011_auto_20150212_2203	2000-01-01 00:00:00+00
-89	bpp	0012_auto_20150530_1733	2000-01-01 00:00:00+00
-90	bpp	0013_wydzial_zezwalaj_na_ranking_autorow	2000-01-01 00:00:00+00
-91	bpp	0014_auto_20150530_1942	2000-01-01 00:00:00+00
-92	bpp	0015_auto_20150617_2247	2000-01-01 00:00:00+00
-93	bpp	0016_auto_20150824_1051	2000-01-01 00:00:00+00
-96	bpp	0019_charakter_formalny_charakter_pbn	2000-01-01 00:00:00+00
-97	bpp	0020_auto_20150824_1609	2000-01-01 00:00:00+00
-98	bpp	0021_auto_20150825_2301	2000-01-01 00:00:00+00
-99	bpp	0022_auto_20150825_2303	2000-01-01 00:00:00+00
-100	bpp	0023_auto_20150830_1704	2000-01-01 00:00:00+00
-101	bpp	0024_auto_20150830_1705	2000-01-01 00:00:00+00
-103	bpp	0026_auto_20150902_2102	2000-01-01 00:00:00+00
-108	bpp	0031_zrodlo_openaccess_licencja	2000-01-01 00:00:00+00
-109	bpp	0032_auto_20151001_1413	2000-01-01 00:00:00+00
-110	bpp	0033_auto_20151001_1425	2000-01-01 00:00:00+00
 857	pbn_import	0007_add_last_updated_field	2000-01-01 00:00:00+00
-113	bpp	0036_auto_20160117_2147	2000-01-01 00:00:00+00
 135	bpp	0055_jednostka_wydzial	2000-01-01 00:00:00+00
 136	bpp	0056_jednostka_trigger_jednostka_wydzial	2000-01-01 00:00:00+00
 137	bpp	0057_jednostka_wydzial_jest_opcjonalny	2000-01-01 00:00:00+00
@@ -18792,6 +18792,8 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1266	bpp	0552_dspace_link_hdl_help_text	2000-01-01 00:00:00+00
 1267	dspace_api	0006_dopasowanie_zastosuj_pewne_od_razu	2000-01-01 00:00:00+00
 1268	bpp	0553_uczelnia_przyspieszaj_nawigacje	2000-01-01 00:00:00+00
+1269	bpp	0554_admin_log_indeks_filtrow	2000-01-01 00:00:00+00
+1270	bpp	0555_admin_wyszukiwanie_trygramy	2000-01-01 00:00:00+00
 \.
 
 
@@ -20985,7 +20987,7 @@ SELECT pg_catalog.setval('public.django_countdown_sitecountdown_id_seq', 1, fals
 -- Name: django_migrations_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.django_migrations_id_seq', 1268, true);
+SELECT pg_catalog.setval('public.django_migrations_id_seq', 1270, true);
 
 
 --
@@ -26120,10 +26122,24 @@ CREATE INDEX axes_accesslog_username_df93064b_like ON public.axes_accesslog USIN
 
 
 --
+-- Name: bpp_admin_log_ct_flaga_user_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX bpp_admin_log_ct_flaga_user_idx ON public.django_admin_log USING btree (content_type_id, action_flag, user_id);
+
+
+--
 -- Name: bpp_autor_absencja_autor_id_e0abbb9f; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX bpp_autor_absencja_autor_id_e0abbb9f ON public.bpp_autor_absencja USING btree (autor_id);
+
+
+--
+-- Name: bpp_autor_admin_szukaj_trgm; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX bpp_autor_admin_szukaj_trgm ON public.bpp_autor USING gin (upper(((((((((((((((((((((COALESCE((imiona)::text, ''::text) || '|'::text) || COALESCE((nazwisko)::text, ''::text)) || '|'::text) || COALESCE((pseudonim)::text, ''::text)) || '|'::text) || COALESCE((poprzednie_nazwiska)::text, ''::text)) || '|'::text) || COALESCE((email)::text, ''::text)) || '|'::text) || COALESCE((www)::text, ''::text)) || '|'::text) || COALESCE((telefon)::text, ''::text)) || '|'::text) || COALESCE((orcid)::text, ''::text)) || '|'::text) || COALESCE((id)::text, ''::text)) || '|'::text) || COALESCE((pbn_id)::text, ''::text)) || '|'::text) || COALESCE((system_kadrowy_id)::text, ''::text))) public.gin_trgm_ops);
 
 
 --
@@ -28647,6 +28663,13 @@ CREATE INDEX bpp_wydawca_slug_966f7806_like ON public.bpp_wydawca USING btree (s
 
 
 --
+-- Name: bpp_wydawnictwo_ciagle_admin_szukaj_trgm; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX bpp_wydawnictwo_ciagle_admin_szukaj_trgm ON public.bpp_wydawnictwo_ciagle USING gin (upper(((((((((((((((((((((((((COALESCE(tytul, ''::text) || '|'::text) || COALESCE(tytul_oryginalny, ''::text)) || '|'::text) || COALESCE((szczegoly)::text, ''::text)) || '|'::text) || COALESCE(uwagi, ''::text)) || '|'::text) || COALESCE(informacje, ''::text)) || '|'::text) || COALESCE((issn)::text, ''::text)) || '|'::text) || COALESCE((e_issn)::text, ''::text)) || '|'::text) || COALESCE(adnotacje, ''::text)) || '|'::text) || COALESCE((doi)::text, ''::text)) || '|'::text) || COALESCE((pbn_uid_id)::text, ''::text)) || '|'::text) || COALESCE((id)::text, ''::text)) || '|'::text) || COALESCE((rok)::text, ''::text)) || '|'::text) || COALESCE((liczba_znakow_wydawniczych)::text, ''::text))) public.gin_trgm_ops);
+
+
+--
 -- Name: bpp_wydawnictwo_ciagle_adnotacje_f9bb3ef1; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -29015,6 +29038,13 @@ CREATE INDEX bpp_wydawnictwo_ciagle_zewnetrzna_baza_danych_baza_id_9a5fb573 ON p
 --
 
 CREATE INDEX bpp_wydawnictwo_ciagle_zrodlo_id_85882a4f ON public.bpp_wydawnictwo_ciagle USING btree (zrodlo_id);
+
+
+--
+-- Name: bpp_wydawnictwo_zwarte_admin_szukaj_trgm; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX bpp_wydawnictwo_zwarte_admin_szukaj_trgm ON public.bpp_wydawnictwo_zwarte USING gin (upper(((((((((((((((((((((((((((COALESCE(tytul, ''::text) || '|'::text) || COALESCE(tytul_oryginalny, ''::text)) || '|'::text) || COALESCE((szczegoly)::text, ''::text)) || '|'::text) || COALESCE(uwagi, ''::text)) || '|'::text) || COALESCE(informacje, ''::text)) || '|'::text) || COALESCE((isbn)::text, ''::text)) || '|'::text) || COALESCE((wydawca_opis)::text, ''::text)) || '|'::text) || COALESCE(redakcja, ''::text)) || '|'::text) || COALESCE(adnotacje, ''::text)) || '|'::text) || COALESCE((doi)::text, ''::text)) || '|'::text) || COALESCE((pbn_uid_id)::text, ''::text)) || '|'::text) || COALESCE((id)::text, ''::text)) || '|'::text) || COALESCE((rok)::text, ''::text)) || '|'::text) || COALESCE((liczba_znakow_wydawniczych)::text, ''::text))) public.gin_trgm_ops);
 
 
 --
@@ -29470,6 +29500,13 @@ CREATE INDEX bpp_zewnetrzna_baza_danych_nazwa_accfb725_like ON public.bpp_zewnet
 --
 
 CREATE INDEX bpp_zewnetrzna_baza_danych_skrot_0ecd0dfc_like ON public.bpp_zewnetrzna_baza_danych USING btree (skrot varchar_pattern_ops);
+
+
+--
+-- Name: bpp_zrodlo_admin_szukaj_trgm; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX bpp_zrodlo_admin_szukaj_trgm ON public.bpp_zrodlo USING gin (upper(((COALESCE((nazwa)::text, ''::text) || '|'::text) || COALESCE((skrot)::text, ''::text))) public.gin_trgm_ops);
 
 
 --

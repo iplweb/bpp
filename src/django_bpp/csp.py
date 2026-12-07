@@ -14,6 +14,11 @@ Ustawienia (czytane przy każdym żądaniu, z env przez ``settings/base.py``):
 
 Przy ustawionym ``SENTRY_CLIENT_DSN`` host z tego DSN jest dopisywany do
 ``connect-src`` domyślnej polityki (własnej ``BPP_CSP_POLICY`` nie ruszamy).
+
+Widok może poprosić o dopisanie źródeł zewnętrznego widgetu tylko na swojej
+stronie — wewnętrznym nagłówkiem :data:`NAGLOWEK_DODATKOW` z nazwą z
+:data:`DODATKI` (np. znaczek Altmetric na stronie rekordu). Dotyczy to także
+własnej ``BPP_CSP_POLICY``, ale tylko dyrektyw, które w niej są.
 """
 
 from urllib.parse import urlsplit
@@ -52,6 +57,34 @@ DOMYSLNA_POLITYKA = "; ".join(
     ]
 )
 
+#: Źródła dopisywane do polityki WYŁĄCZNIE na stronach, które o nie proszą
+#: (nagłówek :data:`NAGLOWEK_DODATKOW` ustawiony przez widok). Dzięki temu
+#: np. domeny Altmetric nie poluzowują polityki stron bez znaczka ani
+#: instalacji, które znaczka nie włączyły.
+#:
+#: Altmetric: ``embed.js`` z CloudFrontu dociąga właściwy skrypt i arkusz
+#: z ``embed.altmetric.com``, a dane znaczka pobiera przez JSONP (czyli jako
+#: skrypt) z ``api.altmetric.com``. Obrazki (``badges``/``cdn.altmetric.com``)
+#: mieści już ``img-src https:``. Celowo NIE dopuszczamy wysyłki raportów
+#: błędów skryptu Altmetric do ich Sentry (``connect-src``) — znaczek działa
+#: bez tego, a to kolejne dane wysyłane do strony trzeciej.
+DODATKI = {
+    "altmetric": {
+        "script-src": (
+            "https://d1bxh8uas1mnw7.cloudfront.net",
+            "https://embed.altmetric.com",
+            "https://api.altmetric.com",
+        ),
+        "style-src": ("https://embed.altmetric.com",),
+    },
+}
+
+#: Wewnętrzny nagłówek odpowiedzi: lista nazw z :data:`DODATKI` (po
+#: przecinku). Middleware go zdejmuje — nie trafia do przeglądarki. Nagłówek,
+#: a nie atrybut odpowiedzi, bo ``cache_publiczny`` zapamiętuje nagłówki
+#: i odtwarza je przy trafieniu (atrybut by przepadł).
+NAGLOWEK_DODATKOW = "X-BPP-CSP-Dodatki"
+
 NAGLOWEK_WYMUSZAJACY = "Content-Security-Policy"
 NAGLOWEK_REPORT_ONLY = "Content-Security-Policy-Report-Only"
 
@@ -82,8 +115,37 @@ def domyslna_polityka():
     )
 
 
-def zbuduj_polityke():
+def dopisz_dodatki(polityka, nazwy):
+    """Dopisz źródła z :data:`DODATKI` do ISTNIEJĄCYCH dyrektyw polityki.
+
+    Nieznane nazwy są pomijane (nagłówek ustawia kod, ale nie ufamy mu
+    ślepo). Dyrektywy, której w polityce nie ma, NIE tworzymy: wtedy
+    obowiązuje ``default-src``, a nowa dyrektywa z samymi domenami dodatku
+    zaostrzyłaby politykę zamiast ją rozszerzyć.
+    """
+    zrodla = {}
+    for nazwa in nazwy:
+        for dyrektywa, wartosci in DODATKI.get(nazwa, {}).items():
+            zrodla.setdefault(dyrektywa, []).extend(wartosci)
+    if not zrodla:
+        return polityka
+
+    wynik = []
+    for czesc in polityka.split(";"):
+        czesc = czesc.strip()
+        if not czesc:
+            continue
+        dyrektywa = czesc.split(None, 1)[0].lower()
+        for zrodlo in zrodla.get(dyrektywa, ()):
+            if zrodlo not in czesc.split():
+                czesc = f"{czesc} {zrodlo}"
+        wynik.append(czesc)
+    return "; ".join(wynik)
+
+
+def zbuduj_polityke(dodatki=()):
     polityka = getattr(settings, "BPP_CSP_POLICY", "") or domyslna_polityka()
+    polityka = dopisz_dodatki(polityka, dodatki)
     report_uri = getattr(settings, "BPP_CSP_REPORT_URI", "")
     if report_uri:
         polityka = f"{polityka}; report-uri {report_uri}"
@@ -96,6 +158,15 @@ class ContentSecurityPolicyMiddleware:
 
     def __call__(self, request):
         response = self.get_response(request)
+        dodatki = []
+        if response.has_header(NAGLOWEK_DODATKOW):
+            dodatki = [
+                nazwa.strip()
+                for nazwa in response[NAGLOWEK_DODATKOW].split(",")
+                if nazwa.strip()
+            ]
+            # Nagłówek wewnętrzny — nie wysyłamy go przeglądarce.
+            del response[NAGLOWEK_DODATKOW]
         if not getattr(settings, "BPP_CSP_ENABLED", False):
             return response
         if getattr(settings, "BPP_CSP_REPORT_ONLY", True):
@@ -105,5 +176,5 @@ class ContentSecurityPolicyMiddleware:
         # Widok może ustawić własną politykę — nie nadpisujemy jej.
         if NAGLOWEK_WYMUSZAJACY in response or NAGLOWEK_REPORT_ONLY in response:
             return response
-        response[naglowek] = zbuduj_polityke()
+        response[naglowek] = zbuduj_polityke(dodatki)
         return response

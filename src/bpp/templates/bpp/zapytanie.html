@@ -521,7 +521,7 @@
                             Eksport:
                         </strong>
                         {% for fmt, label in eksport_formaty %}
-                            <a data-pobieranie class="button tiny secondary"
+                            <a data-pobieranie class="button tiny secondary" rel="nofollow"
                                href="{% url 'bpp:zapytanie_eksport' export_format=fmt %}?model={{ model_key|urlencode }}&amp;query={{ query|urlencode }}&amp;postac={{ postac|urlencode }}">
                                 <span class="fi-download" aria-hidden="true"></span>
                                 {{ label }}

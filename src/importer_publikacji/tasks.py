@@ -365,6 +365,14 @@ def _store_normalized_data(session, result):
         # FD#638 (CrossRef): data „Dostęp dnia” i DOI pracy nadrzędnej.
         "dostep_dnia": result.extra.get("dostep_dnia"),
         "doi_nadrzednego": result.extra.get("doi_nadrzednego"),
+        # Identyfikatory PubMed (dostawca PubMed) → pola „PubMed ID”
+        # i „PubMed Central ID” rekordu.
+        "pubmed_id": result.extra.get("pubmed_id"),
+        "pmc_id": result.extra.get("pmc_id"),
+        # Uwagi dostawcy dla redaktora, pokazywane w kroku weryfikacji
+        # (DataCite: wersja wydawnicza preprintu, zbiór danych zamiast
+        # publikacji).
+        "uwagi_dostawcy": result.extra.get("uwagi_dostawcy"),
         "abstracts": _build_abstracts_list(result),
         # Pola patentowe (best-effort, biblatex @patent) — patrz
         # FetchedPublication oraz views.publikacja._create_patent, który

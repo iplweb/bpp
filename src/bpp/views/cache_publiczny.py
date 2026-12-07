@@ -73,18 +73,24 @@ w ogóle trafia i co go najczęściej kasuje (generacja jest wspólna dla
 wszystkich uczelni na serwerze).
 """
 
+import contextvars
 import datetime
 import hashlib
 import logging
+from contextlib import contextmanager
 from functools import partial, wraps
 from uuid import uuid4
 
+from django.conf import settings
 from django.contrib.messages import get_messages
 from django.core.cache import cache
 from django.db import transaction
 from django.http import HttpResponse, HttpResponseNotModified
 from django.utils.cache import patch_cache_control
 from django.utils.translation import get_language
+
+from django_bpp.csp import NAGLOWEK_DODATKOW
+from django_bpp.minifikacja import ZMINIFIKOWANA, minifikuj_odpowiedz
 
 logger = logging.getLogger(__name__)
 
@@ -188,6 +194,33 @@ def _bump_juz_zaplanowany(polaczenie):
     return any(_to_bump(el) for wpis in polaczenie.run_on_commit for el in wpis)
 
 
+#: Stan wstrzymania unieważnień (patrz ``wstrzymaj_uniewaznianie``);
+#: ``None`` = unieważniamy normalnie.
+_wstrzymanie = contextvars.ContextVar("cache_publiczny_wstrzymanie", default=None)
+
+
+@contextmanager
+def wstrzymaj_uniewaznianie():
+    """Wstrzymaj unieważnienia cache'a na czas masowej operacji.
+
+    Dla przebiegów, które zapisują rekordy POJEDYNCZO, każdy we własnej
+    transakcji (np. nocne ``rebuild_autor_jednostka``): każda transakcja
+    to osobne unieważnienie całego cache'a. Na produkcji było to prawie
+    89 tys. unieważnień w jednym przebiegu.
+
+    Sygnały w tym bloku są tylko ZLICZANE (``stan["pominiete"]``).
+    Wywołujący odpowiada za to, żeby po zakończeniu unieważnić cache sam,
+    jeśli dane widoczne publicznie faktycznie się zmieniły — menedżer tego
+    NIE robi, bo nie wie, czy pusty zapis cokolwiek zmienił.
+    """
+    stan = {"pominiete": 0}
+    token = _wstrzymanie.set(stan)
+    try:
+        yield stan
+    finally:
+        _wstrzymanie.reset(token)
+
+
 def uniewaznij_cache_publiczny(sender=None, **kwargs):
     """Unieważnij CAŁY publiczny cache HTTP (nowa generacja).
 
@@ -204,6 +237,11 @@ def uniewaznij_cache_publiczny(sender=None, **kwargs):
     * koszt — importer zapisujący 100 tys. wierszy w jednym bloku
       ``atomic`` robi jedno unieważnienie, a nie 100 tys. round-tripów.
     """
+    wstrzymanie = _wstrzymanie.get()
+    if wstrzymanie is not None:
+        wstrzymanie["pominiete"] += 1
+        return
+
     polaczenie = transaction.get_connection()
     if _bump_juz_zaplanowany(polaczenie):
         return
@@ -338,7 +376,14 @@ def _zapisz(klucz, odpowiedz, ttl):
         for nazwa, wartosc in odpowiedz.items()
         if nazwa.lower() not in _NAGLOWKI_POMIJANE
     }
-    cache.set(klucz, (odpowiedz.status_code, naglowki, odpowiedz.content), ttl)
+    # Czwarty element: czy treść jest już zminifikowana. Wpisy sprzed tej
+    # zmiany mają trzy elementy — ``_odtworz`` traktuje je jak niezminifikowane.
+    zminifikowana = getattr(odpowiedz, ZMINIFIKOWANA, False)
+    cache.set(
+        klucz,
+        (odpowiedz.status_code, naglowki, odpowiedz.content, zminifikowana),
+        ttl,
+    )
 
 
 def _etag(tresc):
@@ -347,13 +392,19 @@ def _etag(tresc):
 
 
 def _odtworz(request, zapamietane):
-    status, naglowki, tresc = zapamietane
+    status, naglowki, tresc, *reszta = zapamietane
+    zminifikowana = bool(reszta and reszta[0])
     etag = _etag(tresc)
 
     if request.headers.get("If-None-Match") == etag:
         # Przeglądarka ma już tę wersję — oszczędzamy całe ciało odpowiedzi.
         niezmieniona = HttpResponseNotModified()
         niezmieniona["ETag"] = etag
+        # Przeglądarka nadpisuje zapamiętane nagłówki tymi z 304, w tym CSP.
+        # Bez dodatków (np. domen Altmetric) strona z jej cache'a straciłaby
+        # je przy wymuszającej polityce.
+        if NAGLOWEK_DODATKOW in naglowki:
+            niezmieniona[NAGLOWEK_DODATKOW] = naglowki[NAGLOWEK_DODATKOW]
         niezmieniona["X-BPP-Cache"] = "HIT"
         return niezmieniona
 
@@ -362,6 +413,8 @@ def _odtworz(request, zapamietane):
         odpowiedz[nazwa] = wartosc
     odpowiedz["ETag"] = etag
     odpowiedz["X-BPP-Cache"] = "HIT"
+    if zminifikowana:
+        setattr(odpowiedz, ZMINIFIKOWANA, True)
     return odpowiedz
 
 
@@ -407,6 +460,10 @@ def cache_publiczny(ttl=DOMYSLNY_TTL):
             odpowiedz["X-BPP-Cache"] = "MISS"
 
             def _po_renderze(wyrenderowana):
+                if getattr(settings, "BPP_MINIFIKACJA_HTML", False):
+                    # Raz, przed zapisem: trafienia dostaną gotowy wynik,
+                    # a middleware minifikujące je pominie.
+                    minifikuj_odpowiedz(request, wyrenderowana)
                 _zapisz(klucz, wyrenderowana, ttl)
                 if _mozna_cachowac_odpowiedz(wyrenderowana):
                     # Ten sam ETag, który wyliczy ``_odtworz`` — dzięki temu

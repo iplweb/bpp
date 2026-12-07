@@ -112,6 +112,13 @@ env = environ.Env(
     DJANGO_BPP_DB_PORT=(int, 5432),
     DJANGO_BPP_CONN_MAX_AGE=(int_or_none, 0),
     DJANGO_BPP_DB_DISABLE_SSL=(bool, False),
+    # Pula połączeń psycopg (3) w procesie (Django ≥ 5.1). Włączać tylko
+    # w appserverze — patrz komentarz przy DATABASES.
+    DJANGO_BPP_DB_POOL=(bool, False),
+    DJANGO_BPP_DB_POOL_MIN_SIZE=(int, 2),
+    DJANGO_BPP_DB_POOL_MAX_SIZE=(int, 10),
+    DJANGO_BPP_DB_POOL_TIMEOUT=(float, 10.0),
+    DJANGO_BPP_DB_POOL_MAX_LIFETIME=(float, 3600.0),
     DJANGO_BPP_TEST_TEMPLATE=(str, ""),
     DJANGO_BPP_SECRET_KEY=(str, SECRET_KEY_UNSET),
     ALTCHA_HMAC_KEY=(str, ALTCHA_HMAC_KEY_UNSET),
@@ -285,6 +292,14 @@ HTML2DOCX_URL = env("DJANGO_BPP_HTML2DOCX_URL", default=None)
 GROBID_URL = env("DJANGO_BPP_GROBID_URL", default=None)
 GROBID_TIMEOUT = env.int("DJANGO_BPP_GROBID_TIMEOUT", default=60)
 
+# EPO Open Patent Services (OPS) — import patentów po numerze publikacji
+# w importerze publikacji. Klucz i sekret aplikacji z darmowego konta
+# „OPS free” na https://developers.epo.org/. Bez obu wartości dostawca
+# „EPO (patenty)” jest niewidoczny. Patrz importer_publikacji.providers.epo.
+EPO_OPS_KEY = env("DJANGO_BPP_EPO_OPS_KEY", default=None)
+EPO_OPS_SECRET = env("DJANGO_BPP_EPO_OPS_SECRET", default=None)
+EPO_OPS_TIMEOUT = env.int("DJANGO_BPP_EPO_OPS_TIMEOUT", default=30)
+
 # Pliki licencji pokazywane na publicznej stronie /licencje/. W obrazach
 # Dockera leżą w /app (obok /app/src), w checkoucie deweloperskim w korzeniu
 # repozytorium — w obu przypadkach dwa poziomy nad BASE_DIR (src/django_bpp).
@@ -387,7 +402,9 @@ TEMPLATES = [
                 "bpp.context_processors.testing.testing",
                 "bpp.context_processors.freshdesk.freshdesk_widget",
                 "cookielaw.context_processors.cookielaw",
-                "django_countdown.context_processors.countdown_context",
+                # Zapamiętany na żądaniu wariant
+                # ``django_countdown.context_processors.countdown_context``.
+                "bpp.context_processors.countdown.countdown_context",
                 "nowe_raporty.menu.raporty_menu",
             ],
         },
@@ -399,6 +416,9 @@ MIDDLEWARE = [
     # from django-sendfile as the very last step; under ASGI a mismatch makes
     # uvicorn raise "Response content shorter than Content-Length".
     "django_bpp.middleware.OffloadedFileContentLengthMiddleware",
+    # Pamięć na czas żądania (``bpp.util.pamiec_zadania.zapamietaj``) — na
+    # zewnątrz reszty, żeby obejmowała middleware, widok i render szablonu.
+    "bpp.util.pamiec_zadania.PamiecZadaniaMiddleware",
     "django.middleware.locale.LocaleMiddleware",
     "django.middleware.security.SecurityMiddleware",
     # Zaraz po SecurityMiddleware: nagłówek CSP trafia też do odpowiedzi
@@ -421,7 +441,9 @@ MIDDLEWARE = [
     "bpp.middleware.PodgladJakoGoscMiddleware",  # After auth - konfigurator wyglądu
     # After auth: okres ewaluacji z adresu URL (/ewaluacja_metryki/2026-2030/...)
     "ewaluacja_common.url_okres.OkresWUrlMiddleware",
-    "django_countdown.middleware.CountdownBlockingMiddleware",  # After auth - needs request.user
+    # After auth - needs request.user. BPP-owa podklasa: przepuszcza /health/
+    # (healthcheck kontenera) mimo blokady przerwy technicznej.
+    "django_bpp.middleware.CountdownBlockingMiddleware",
     # After auth middleware to have request.user. BPP-owa podklasa: dopóki
     # kreator niedokończony, kto nie ma dostępu do kroku → logowanie admina.
     "bpp_setup_wizard.middleware.BppFirstRunWizardMiddleware",
@@ -921,6 +943,12 @@ IMPORTER_STALL_TIMEOUT = env("IMPORTER_STALL_TIMEOUT", default=180, cast=int)
 # żeby był widoczny i konfigurowalny. Patrz crossref_bpp.models.
 CROSSREF_API_TIMEOUT = env("CROSSREF_API_TIMEOUT", default=30, cast=int)
 
+# Dostawca „PubMed” importera (NCBI E-utilities). Zapytania zawsze mają
+# ``tool=bpp``; adres e-mail kontaktu i klucz API NCBI są opcjonalne — klucz
+# podnosi limit z 3 do 10 zapytań na sekundę. Puste = nie wysyłamy.
+NCBI_EUTILS_EMAIL = env("DJANGO_BPP_NCBI_EUTILS_EMAIL", default="")
+NCBI_EUTILS_API_KEY = env("DJANGO_BPP_NCBI_EUTILS_API_KEY", default="")
+
 # Retencja (w dniach) plików XLS importu pracowników. Komenda zarządzająca
 # `usun_stare_pliki_importu_pracownikow` kasuje blob `plik_xls` importów
 # starszych niż tyle dni, zostawiając sam rekord i wiersze (historia
@@ -1080,6 +1108,28 @@ DATABASES = {
         "CONN_MAX_AGE": env("DJANGO_BPP_CONN_MAX_AGE"),
     },
 }
+
+# Pula połączeń w procesie (psycopg 3 + Django ≥ 5.1). Bez niej każde
+# żądanie otwiera nowe połączenie: na produkcji ok. 9 ms na samo logowanie
+# SCRAM (pomiar UMLub 07.12.2026). Domyślnie wyłączona i włączana zmienną
+# środowiskową tylko w appserverze: ``denorm_queue`` trzyma LISTEN na swoim
+# połączeniu, którego nie wolno oddać do puli, a procesy Celery i polecenia
+# ``manage.py`` nic na puli nie zyskują. Pula wymaga ``CONN_MAX_AGE = 0``.
+if env("DJANGO_BPP_DB_POOL"):
+    options = DATABASES["default"].setdefault("OPTIONS", {})
+    options["pool"] = {
+        "min_size": env("DJANGO_BPP_DB_POOL_MIN_SIZE"),
+        "max_size": env("DJANGO_BPP_DB_POOL_MAX_SIZE"),
+        "timeout": env("DJANGO_BPP_DB_POOL_TIMEOUT"),
+        "max_lifetime": env("DJANGO_BPP_DB_POOL_MAX_LIFETIME"),
+    }
+    DATABASES["default"]["CONN_MAX_AGE"] = 0
+    # Sprawdzaj połączenie przy pobraniu z puli. Połączenie może po cichu
+    # umrzeć, gdy leży bezczynne: pgbouncer w bpp-deploy ustawia bazie
+    # ``idle_session_timeout`` (domyślnie 10 min), a ``min_size`` połączeń
+    # pula trzyma bez końca. Bez sprawdzenia pierwsze żądanie po ciszy
+    # dostałoby błąd bazy. Koszt: jedno krótkie zapytanie na żądanie.
+    DATABASES["default"]["CONN_HEALTH_CHECKS"] = True
 
 if (DATABASES["default"]["HOST"] in ["localhost", "127.0.0.1"]) or (
     env("DJANGO_BPP_DB_DISABLE_SSL")

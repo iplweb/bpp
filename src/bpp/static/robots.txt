@@ -15,3 +15,12 @@ Disallow: /password_change/
 # canvas rysowany JS-em, wiec crawler nie wyciaga stad ani znaku tekstu,
 # a kazde wejscie odpala BFS po wspolautorstwach z sumowaniem IF/PK.
 Disallow: /bpp/autor/*/powiazania/
+# Raporty, eksporty i API: wyniki generowane na zadanie i pliki do pobrania,
+# bez tresci do indeksowania (opisy publikacji Google Scholar czyta z metadanych
+# citation_* na stronie rekordu). Na UMLub (doba w grudniu 2026) raporty
+# autorow i eksporty to ok. 18 tys. zadan i ok. 3400 s pracy serwera.
+Disallow: /nowe_raporty/
+Disallow: /bpp/api/
+Disallow: /bpp/autor/*/eksport
+Disallow: /bpp/eksport-autora/
+Disallow: /bpp/zapytanie/eksport/

@@ -55,7 +55,24 @@ class RekordManager(FulltextSearchMixin, models.Manager):
         return self.get(pk=pk)
 
     def prace_autora(self, autor):
-        return self.filter(autorzy__autor=autor).distinct()
+        """Prace autora, każda raz.
+
+        Podzapytanie ``pk IN (SELECT rekord_id FROM bpp_autorzy_mat …)``
+        zamiast JOIN-a z ``DISTINCT``: przy JOIN-ie baza deduplikowała
+        szerokie wiersze ``bpp_rekord_mat`` (wszystkie kolumny), co na
+        stronie autora z 1447 pracami (baza UML) kosztowało 24–96 ms na
+        każdą z pięciu list. Zbiór wyników jest ten sam, a queryset nie
+        ma ``DISTINCT``, więc ``order_by`` po dowolnym polu działa bez
+        dokładania go do listy kolumn.
+
+        Kto dokleja filtr po ``autorzy__…``, dokłada JOIN i sam musi
+        zadbać o ``.distinct()`` (jak niżej ``prace_autor_i_typ``).
+        """
+        from bpp.models.cache.autorzy import Autorzy
+
+        return self.filter(
+            pk__in=Autorzy.objects.filter(autor=autor).values("rekord_id")
+        )
 
     def prace_autora_z_afiliowanych_jednostek(self, autor):
         """
@@ -338,7 +355,13 @@ class RekordBase(
         from bpp.util.uczelnia_scope import tylko_jedna_uczelnia
 
         uczelnia = getattr(self, "_uczelnia_ogladajacego", None)
-        if uczelnia is None or tylko_jedna_uczelnia():
+        if uczelnia is None:
+            return None
+        # Strona rekordu pyta o to dwa razy (punktacja autorów i dyscyplin).
+        jedna = self.__dict__.get("_tylko_jedna_uczelnia")
+        if jedna is None:
+            jedna = self.__dict__["_tylko_jedna_uczelnia"] = tylko_jedna_uczelnia()
+        if jedna:
             return None
         return uczelnia
 
@@ -359,6 +382,15 @@ class RekordBase(
 
     @cached_property
     def ma_odpiete_dyscypliny(self):
+        from bpp.models.abstract.authors import autorzy_z_prefetchu
+
+        # Strona rekordu ma już wszystkich autorów w pamięci — bez EXISTS.
+        wpisy = autorzy_z_prefetchu(self.original)
+        if wpisy is not None:
+            return any(
+                wpis.dyscyplina_naukowa_id is not None and wpis.przypieta is not True
+                for wpis in wpisy
+            )
         return (
             self.original.autorzy_set.exclude(dyscyplina_naukowa=None)
             .exclude(przypieta=True)
@@ -382,6 +414,20 @@ class RekordBase(
         if uczelnia is not None:
             qs = qs.filter(jednostka__uczelnia=uczelnia)
         return qs
+
+    # Tabele punktów i slotów na stronie rekordu. Szablon sięgał po
+    # ``punktacja_autora.select_related`` dwa razy (licznik i pętla), a
+    # ``select_related()`` bez argumentów dołącza WSZYSTKIE niepuste FK —
+    # także jednostkę z uczelnią (ok. 130 kolumn) — co wydłużało planowanie
+    # zapytania. Tu: jedno zapytanie na tabelę, tylko z tym, co wyświetlamy.
+
+    @cached_property
+    def punktacja_autora_na_stronie(self):
+        return list(self.punktacja_autora.select_related("autor__tytul", "dyscyplina"))
+
+    @cached_property
+    def punktacja_dyscypliny_na_stronie(self):
+        return list(self.punktacja_dyscypliny.select_related("dyscyplina"))
 
     @cached_property
     def pierwszy_autor_afiliowany(self):

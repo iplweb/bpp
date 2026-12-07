@@ -65,6 +65,7 @@ Prefiks `/api/v1/redakcja/`, `<typ>` ∈ `wydawnictwo_ciagle`,
 |---|---|
 | `GET pola/<typ>/` | Opis pól, które wolno ustawiać (typ, wymagane, słownik do wyboru wartości, pomoc). Asystent czyta to zamiast zgadywać nazwy pól. |
 | `POST dopasuj/` | Dopasowanie bez zapisu: autorzy (nazwisko, imiona, ORCID), źródło (tytuł, ISSN), duplikaty (tytuł, rok, DOI). Zwraca kandydatów z pewnością. |
+| `POST pdf/` | Metadane z PDF-a przez GROBID (multipart `plik` albo `plik_base64` + `nazwa_pliku`), w nazwach pól redakcji, plus wynik `dopasuj/` (wyłączany `dopasuj: false`). Bez zapisu. Każdy błąd — także „GROBID nie jest włączony” — to 400 z `bledy`, bo bpp-mcp oddaje modelowi tylko treść 4xx. |
 | `POST <typ>/` | Utworzenie rekordu (pola + autorzy). |
 | `POST <typ>/<id>/zmien/` | Zmiana pól i/lub listy autorów. |
 | `POST <typ>/<id>/plik/` | Dołączenie pliku (PDF) jako `Element_Repozytorium`: multipart `plik` albo JSON `plik_base64` + `nazwa_pliku`. |
@@ -135,6 +136,11 @@ użytkownika”:
 `redakcja_pola`, `redakcja_dopasuj`, `utworz_prace`, `zmien_prace`,
 `dolacz_plik` (stdio: ścieżka lokalna; hostowane: base64),
 `historia_pracy`, `przywroc_wersje_pracy`.
+
+`analizuj_pdf` (`readOnlyHint=True`) woła `POST pdf/`. Serwer `/mcp`
+wbudowany w BPP usuwa je z listy narzędzi, gdy `GROBID_URL` nie jest
+ustawiony (`mcp_server.aplikacja._bez_narzedzi_niedostepnych`) — model nie
+traci kroku na narzędzie, które i tak odpowie błędem.
 
 Instrukcje serwera (`mcp_server/instrukcje.py`) opisują przepływ „wrzuć
 PDF do bazy”: wyciągnij metadane → `redakcja_dopasuj` → `utworz_prace`

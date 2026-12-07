@@ -60,6 +60,12 @@ def _zagniezdzony_szablon(js):
     i może uciąć dalszy kod. W razie wątpliwości lepiej odpowiedzieć „tak”:
     skrypt zostanie wtedy po prostu niezminifikowany.
     """
+    if "${" not in js:
+        # Bez ``${`` pętla niżej nigdy nie wchodzi w ``${…}`` — wynik to
+        # zawsze False. Skrót oszczędza przejście znak po znaku w Pythonie
+        # po każdym skrypcie (formularz publikacji w adminie: ~30 skryptów,
+        # kilka ms na odpowiedź).
+        return False
     glebokosc = 0  # zero = poza ${…}
     i = 0
     while i < len(js):
@@ -141,3 +147,45 @@ def minifikuj_js_inline(html):
 def minifikuj_html(html, **argumenty):
     """Zminifikuj kompletny dokument HTML (argumenty jak ``minify_html``)."""
     return minify_html.minify(minifikuj_js_inline(html), **(argumenty or MINIFY_ARGS))
+
+
+#: Atrybut odpowiedzi: treść jest już zminifikowana — middleware ma jej nie
+#: ruszać. Ustawia go ``cache_publiczny``, który minifikuje stronę raz, przed
+#: zapisem do cache'a, zamiast przy każdym trafieniu.
+ZMINIFIKOWANA = "_bpp_html_zminifikowany"
+
+
+def powinna_byc_zminifikowana(request, response):
+    """Czy ``response`` to kompletny dokument HTML do minifikacji."""
+    if getattr(response, ZMINIFIKOWANA, False):
+        return False
+    # HTMX swap-uje fragmenty przez hx-swap="innerHTML"; minify-html jest
+    # zaprojektowane do pełnych dokumentów (z <html>/<body>) i na samych
+    # fragmentach potrafi rozjechać strukturę DOM (m.in. usuwa puste
+    # elementy, restrukturyzuje listy). Skutek: stopka strony lądowała
+    # między pagerem a tabelą po htmx-owym refreshu /pbn_export_queue.
+    if request.headers.get("HX-Request") == "true":
+        return False
+    # Dalej — te same warunki co ``MinifyHtmlMiddleware.should_minify``.
+    resolver_match = getattr(request, "resolver_match", None)
+    return (
+        not getattr(response, "streaming", False)
+        and (
+            resolver_match is None
+            or getattr(resolver_match.func, "should_minify_html", True)
+        )
+        and response.get("Content-Encoding", "") == ""
+        and response.get("Content-Type", "").split(";", 1)[0] == "text/html"
+    )
+
+
+def minifikuj_odpowiedz(request, response, argumenty=None):
+    """Zminifikuj ``response`` w miejscu (o ile to dokument HTML) i oznacz ją
+    jako zminifikowaną."""
+    if not powinna_byc_zminifikowana(request, response):
+        return
+    tresc = response.content.decode(response.charset)
+    response.content = minifikuj_html(tresc, **(argumenty or MINIFY_ARGS))
+    if "Content-Length" in response:
+        response["Content-Length"] = len(response.content)
+    setattr(response, ZMINIFIKOWANA, True)
