@@ -1110,6 +1110,12 @@ if env("DJANGO_BPP_DB_POOL"):
         "max_lifetime": env("DJANGO_BPP_DB_POOL_MAX_LIFETIME"),
     }
     DATABASES["default"]["CONN_MAX_AGE"] = 0
+    # Sprawdzaj połączenie przy pobraniu z puli. Połączenie może po cichu
+    # umrzeć, gdy leży bezczynne: pgbouncer w bpp-deploy ustawia bazie
+    # ``idle_session_timeout`` (domyślnie 10 min), a ``min_size`` połączeń
+    # pula trzyma bez końca. Bez sprawdzenia pierwsze żądanie po ciszy
+    # dostałoby błąd bazy. Koszt: jedno krótkie zapytanie na żądanie.
+    DATABASES["default"]["CONN_HEALTH_CHECKS"] = True
 
 if (DATABASES["default"]["HOST"] in ["localhost", "127.0.0.1"]) or (
     env("DJANGO_BPP_DB_DISABLE_SSL")
