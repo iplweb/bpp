@@ -253,13 +253,13 @@ def test_try_send_odmawia_dla_wycofania(admin_client, admin_user):
 @contextmanager
 def _worker_trzyma_blokade(rekord):
     """Sesyjna blokada workera na rekordzie, z OSOBNEGO połączenia."""
-    import psycopg2
+    import psycopg
     from django.db import connection
 
     from pbn_export_queue.models import klucz_blokady_rekordu
 
     ustawienia = connection.settings_dict
-    inne = psycopg2.connect(
+    inne = psycopg.connect(
         dbname=ustawienia["NAME"],
         user=ustawienia["USER"],
         password=ustawienia["PASSWORD"],

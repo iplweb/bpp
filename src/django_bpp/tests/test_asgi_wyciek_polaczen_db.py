@@ -34,7 +34,7 @@ import gc
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-import psycopg2
+import psycopg
 import pytest
 from django.core.handlers.asgi import ASGIHandler
 from django.db import connection
@@ -52,7 +52,7 @@ ZAPYTANIE_LICZACE = (
 
 def _policz_inne_polaczenia(parametry):
     """Backendy w bieżącej bazie poza tym jednym, otwartym do pomiaru."""
-    with psycopg2.connect(**parametry) as pomiar:
+    with psycopg.connect(**parametry) as pomiar:
         with pomiar.cursor() as kursor:
             kursor.execute(ZAPYTANIE_LICZACE)
             return kursor.fetchone()[0]
