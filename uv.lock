@@ -600,7 +600,7 @@ dev = [
     { name = "django-debug-toolbar", specifier = ">=8.0.0" },
     { name = "django-dev-helpers", specifier = ">=0.2.0" },
     { name = "django-dynamic-fixture", specifier = ">=1.8.0" },
-    { name = "django-run-site", specifier = ">=0.22.0" },
+    { name = "django-run-site", specifier = ">=0.22.1" },
     { name = "django-webtest", specifier = "==1.9.15" },
     { name = "djlint", specifier = ">=1.54.2,<2" },
     { name = "ipdb", specifier = ">=0.13.9" },
@@ -2234,15 +2234,15 @@ wheels = [
 
 [[package]]
 name = "django-run-site"
-version = "0.22.0"
+version = "0.22.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "docker" },
     { name = "testcontainers", extra = ["redis"] },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/d7/99/3503f4176814ee63beabd2a7b250fbadac662e51ae9194bb601ff5e08e9b/django_run_site-0.22.0.tar.gz", hash = "sha256:d231f79eedbc95808ceda111b26ee1beebf667325ee0bef8ae5c7dcdd9e07cf5", size = 252171, upload-time = "2026-11-05T21:01:15.603Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/3c/41/e04329ebb4cc0d50372e649bbc8db7c114bf8fe6f4c41ed69e7fcd4d77be/django_run_site-0.22.1.tar.gz", hash = "sha256:7dc5aae4aa31b988850ccdf41baf448479ef078eae98d7d7ba0e50440b5e2f27", size = 252885, upload-time = "2026-12-07T14:52:33.539Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/af/2d/c5c8232a4e0b513934bb5a5766a1e8d19e30f8309ea95c353812bb8ca16d/django_run_site-0.22.0-py3-none-any.whl", hash = "sha256:1a101c179e14e6da07c4d894ae1ae1eced9f3b1e526c0e088ffaeff383651fd3", size = 116078, upload-time = "2026-11-05T21:01:14.302Z" },
+    { url = "https://files.pythonhosted.org/packages/c6/4e/a1cea4bb70bb11bb77c85ed5a1a6921304d299987a876a28fe3e7d5879fc/django_run_site-0.22.1-py3-none-any.whl", hash = "sha256:c5b5a795311fc6f6ba6960a5ab47df2ab5356cfd8bbd3b77a3d78fd1c07684de", size = 116450, upload-time = "2026-12-07T14:52:31.843Z" },
 ]
 
 [[package]]
