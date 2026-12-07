@@ -16,6 +16,7 @@ from bpp.models import (
     Autor_Dyscyplina,
     Dyscyplina_Naukowa,
     Jednostka,
+    Rekord,
     Wydawnictwo_Ciagle,
 )
 from bpp.models.util import prefetch_dane_strony_rekordu
@@ -83,3 +84,47 @@ def test_skrocony_bez_prefetchu_tez_dokleja_uczelnie(
         assert all(w.jednostka.uczelnia == uczelnia for w in box["wszyscy"])
         assert box["wszyscy"][1].dyscyplina_naukowa == dyscyplina
     assert all(w.czy_nasz for w in box["wszyscy"])
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "procenty,oczekiwane",
+    [([None, None, None], False), ([None, 0, None], False), ([None, 50, 0], True)],
+)
+def test_ma_procenty_z_prefetchu_bez_zapytan(
+    uczelnia, django_assert_num_queries, procenty, oczekiwane
+):
+    praca, _ = _praca_z_autorami(uczelnia)
+    for wpis, procent in zip(
+        praca.autorzy_set.order_by("kolejnosc"), procenty, strict=True
+    ):
+        wpis.procent = procent
+        wpis.save()
+    # Ścieżka bez prefetchu (zapytanie EXISTS) daje ten sam wynik.
+    assert praca.ma_procenty() is oczekiwane
+
+    prefetch_dane_strony_rekordu(praca)
+    with django_assert_num_queries(0):
+        assert praca.ma_procenty() is oczekiwane
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("przypieta,oczekiwane", [(True, False), (False, True)])
+def test_ma_odpiete_dyscypliny_z_prefetchu_bez_zapytan(
+    uczelnia, django_assert_num_queries, przypieta, oczekiwane
+):
+    praca, _ = _praca_z_autorami(uczelnia)
+    # Autor bez dyscypliny i z odznaczonym "przypięciem" się nie liczy.
+    bez_dyscypliny = praca.autorzy_set.get(kolejnosc=0)
+    bez_dyscypliny.przypieta = False
+    bez_dyscypliny.save()
+    z_dyscyplina = praca.autorzy_set.get(kolejnosc=1)
+    z_dyscyplina.przypieta = przypieta
+    z_dyscyplina.save()
+
+    assert Rekord.objects.get_for_model(praca).ma_odpiete_dyscypliny is oczekiwane
+
+    rekord = Rekord.objects.get_for_model(praca)
+    prefetch_dane_strony_rekordu(rekord.original)
+    with django_assert_num_queries(0):
+        assert rekord.ma_odpiete_dyscypliny is oczekiwane

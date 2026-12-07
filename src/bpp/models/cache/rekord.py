@@ -359,6 +359,15 @@ class RekordBase(
 
     @cached_property
     def ma_odpiete_dyscypliny(self):
+        from bpp.models.abstract.authors import autorzy_z_prefetchu
+
+        # Strona rekordu ma już wszystkich autorów w pamięci — bez EXISTS.
+        wpisy = autorzy_z_prefetchu(self.original)
+        if wpisy is not None:
+            return any(
+                wpis.dyscyplina_naukowa_id is not None and wpis.przypieta is not True
+                for wpis in wpisy
+            )
         return (
             self.original.autorzy_set.exclude(dyscyplina_naukowa=None)
             .exclude(przypieta=True)

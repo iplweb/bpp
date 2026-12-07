@@ -56,17 +56,14 @@ def test_strona_rekordu_autorzy_pobierani_raz(client, uczelnia, wydawnictwo_ciag
         res = client.get(url, follow=True)
 
     assert res.status_code == 200
-    # Interesuje nas queryset z autorzy_dla_opisu(), czyli ten z JOIN-em
-    # na bpp_autor + bpp_typ_odpowiedzialnosci. (Pozostałe zapytania do tej
-    # tabeli — EXISTS-y ma_procenty / odpiete_dyscypliny — to co innego.)
-    autorzy = [
-        q
-        for q in _queries(ctx, "bpp_wydawnictwo_ciagle_autor")
-        if "bpp_typ_odpowiedzialnosci" in q
-    ]
+    # Jedno zapytanie do tabeli autorstw na całą stronę: lista autorów.
+    # ma_procenty i ma_odpiete_dyscypliny liczą się z tej samej listy,
+    # bez osobnych EXISTS-ów.
+    autorzy = _queries(ctx, 'FROM "bpp_wydawnictwo_ciagle_autor"')
     assert len(autorzy) == 1, f"{len(autorzy)} zapytań o autorów:\n" + "\n".join(
         autorzy
     )
+    assert "bpp_typ_odpowiedzialnosci" in autorzy[0]
 
 
 @pytest.mark.django_db
