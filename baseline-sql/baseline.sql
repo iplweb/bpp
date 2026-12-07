@@ -17530,6 +17530,22 @@ COPY public.django_countdown_sitecountdown (id, countdown_time, message, long_de
 
 COPY public.django_migrations (id, app, name, applied) FROM stdin;
 235	bpp	0153_django21	2000-01-01 00:00:00+00
+262	bpp	0176_auto_20190903_0108	2000-01-01 00:00:00+00
+916	rozbieznosci_dyscyplin	0015_recreate	2000-01-01 00:00:00+00
+67	pbn_api	0033_sent_data_typ_rekordu	2000-01-01 00:00:00+00
+68	pbn_api	0034_auto_20211028_0341	2000-01-01 00:00:00+00
+200	bpp	0119_pola_patentow	2000-01-01 00:00:00+00
+70	pbn_api	0036_disciplinegroup_discipline	2000-01-01 00:00:00+00
+206	bpp	0125_auto_20180415_2223	2000-01-01 00:00:00+00
+71	pbn_api	0037_alter_discipline_options_and_more	2000-01-01 00:00:00+00
+423	bpp	0329_auto_20220921_2030	2000-01-01 00:00:00+00
+72	pbn_api	0038_oswiadczenieinstytucji_disciplines	2000-01-01 00:00:00+00
+73	pbn_api	0039_alter_oswiadczenieinstytucji_area	2000-01-01 00:00:00+00
+75	dbtemplates	0001_initial	2000-01-01 00:00:00+00
+471	bpp	0364_rzeczownik_uczelnie_pl	2000-01-01 00:00:00+00
+80	bpp	0003_auto_20141023_1419	2000-01-01 00:00:00+00
+81	bpp	0004_auto_20141107_1101	2000-01-01 00:00:00+00
+82	bpp	0005_auto_20141107_1950	2000-01-01 00:00:00+00
 434	bpp	0339_autor_opis	2000-01-01 00:00:00+00
 105	bpp	0028_openaccess	2000-01-01 00:00:00+00
 86	bpp	0009_auto_20141126_1804	2000-01-01 00:00:00+00
@@ -17877,7 +17893,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 460	bpp	0353_rekord_mat_kwartyle	2000-01-01 00:00:00+00
 461	bpp	0354_alter_dyscyplina_zrodla_options_and_more	2000-01-01 00:00:00+00
 1184	zglos_publikacje	0029_autor_slowniki_protect	2000-01-01 00:00:00+00
-262	bpp	0176_auto_20190903_0108	2000-01-01 00:00:00+00
 462	bpp	0355_uczelnia_drukuj_oswiadczenia_and_more	2000-01-01 00:00:00+00
 464	bpp	0357_openaccess_data_opublikowania	2000-01-01 00:00:00+00
 306	bpp	0217_grant	2000-01-01 00:00:00+00
@@ -18421,7 +18436,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 912	rozbieznosci_dyscyplin	0011_null_is_wrong	2000-01-01 00:00:00+00
 913	rozbieznosci_dyscyplin	0012_rozbieznosci_dyscyplin_zrodel	2000-01-01 00:00:00+00
 914	rozbieznosci_dyscyplin	0013_rozbieznoscizrodelview	2000-01-01 00:00:00+00
-916	rozbieznosci_dyscyplin	0015_recreate	2000-01-01 00:00:00+00
 673	ewaluacja_liczba_n	0001_initial	2000-01-01 00:00:00+00
 930	snapshot_odpiec	0002_alter_snapshotodpiec_owner	2000-01-01 00:00:00+00
 448	multiseek	0001_initial	2000-01-01 00:00:00+00
@@ -18515,6 +18529,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1015	denorm	0019_conditional_notify_during_flush	2000-01-01 00:00:00+00
 1016	ewaluacja_liczba_n	0009_iloscudzialow_uczelnia	2000-01-01 00:00:00+00
 1018	ewaluacja_metryki	0006_metrykaautora_uczelnia	2000-01-01 00:00:00+00
+204	bpp	0123_kod_dyscyplin	2000-01-01 00:00:00+00
 1019	ewaluacja_metryki	0007_statusgenerowania_uczelnia	2000-01-01 00:00:00+00
 185	bpp	0104_nowe_sumy_view	2000-01-01 00:00:00+00
 1020	ewaluacja_metryki	0008_metrykaautora_uczelnia_notnull	2000-01-01 00:00:00+00
@@ -18608,7 +18623,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1084	import_pracownikow	0024_importpracownikowrow_stany_pol_snapshot	2000-01-01 00:00:00+00
 1085	oidc_integration	0001_initial	2000-01-01 00:00:00+00
 1086	orcid_integration	0001_initial	2000-01-01 00:00:00+00
-204	bpp	0123_kod_dyscyplin	2000-01-01 00:00:00+00
 1087	import_pracownikow	0025_importpracownikow_plik_po_imporcie	2000-01-01 00:00:00+00
 1108	bpp	0473_szablon_nazwa_szablonu	2000-01-01 00:00:00+00
 1109	bpp	0474_merge_20260724_1635	2000-01-01 00:00:00+00
@@ -18708,20 +18722,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 64	pbn_api	0030_auto_20210818_2343	2000-01-01 00:00:00+00
 65	pbn_api	0031_auto_20210820_1544	2000-01-01 00:00:00+00
 66	pbn_api	0032_sent_data_pbn_uid	2000-01-01 00:00:00+00
-67	pbn_api	0033_sent_data_typ_rekordu	2000-01-01 00:00:00+00
-68	pbn_api	0034_auto_20211028_0341	2000-01-01 00:00:00+00
-200	bpp	0119_pola_patentow	2000-01-01 00:00:00+00
-70	pbn_api	0036_disciplinegroup_discipline	2000-01-01 00:00:00+00
-206	bpp	0125_auto_20180415_2223	2000-01-01 00:00:00+00
-71	pbn_api	0037_alter_discipline_options_and_more	2000-01-01 00:00:00+00
-423	bpp	0329_auto_20220921_2030	2000-01-01 00:00:00+00
-72	pbn_api	0038_oswiadczenieinstytucji_disciplines	2000-01-01 00:00:00+00
-73	pbn_api	0039_alter_oswiadczenieinstytucji_area	2000-01-01 00:00:00+00
-75	dbtemplates	0001_initial	2000-01-01 00:00:00+00
-471	bpp	0364_rzeczownik_uczelnie_pl	2000-01-01 00:00:00+00
-80	bpp	0003_auto_20141023_1419	2000-01-01 00:00:00+00
-81	bpp	0004_auto_20141107_1101	2000-01-01 00:00:00+00
-82	bpp	0005_auto_20141107_1950	2000-01-01 00:00:00+00
 83	bpp	0006_auto_20141112_1531	2000-01-01 00:00:00+00
 84	bpp	0007_charakter_formalny_nazwa_w_primo	2000-01-01 00:00:00+00
 110	bpp	0033_auto_20151001_1425	2000-01-01 00:00:00+00
@@ -18793,6 +18793,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1267	dspace_api	0006_dopasowanie_zastosuj_pewne_od_razu	2000-01-01 00:00:00+00
 1268	bpp	0553_uczelnia_przyspieszaj_nawigacje	2000-01-01 00:00:00+00
 1269	bpp	0554_admin_log_indeks_filtrow	2000-01-01 00:00:00+00
+1270	bpp	0555_admin_wyszukiwanie_trygramy	2000-01-01 00:00:00+00
 \.
 
 
@@ -20986,7 +20987,7 @@ SELECT pg_catalog.setval('public.django_countdown_sitecountdown_id_seq', 1, fals
 -- Name: django_migrations_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.django_migrations_id_seq', 1269, true);
+SELECT pg_catalog.setval('public.django_migrations_id_seq', 1270, true);
 
 
 --
@@ -26135,6 +26136,13 @@ CREATE INDEX bpp_autor_absencja_autor_id_e0abbb9f ON public.bpp_autor_absencja U
 
 
 --
+-- Name: bpp_autor_admin_szukaj_trgm; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX bpp_autor_admin_szukaj_trgm ON public.bpp_autor USING gin (upper(((((((((((((((((((((COALESCE((imiona)::text, ''::text) || '|'::text) || COALESCE((nazwisko)::text, ''::text)) || '|'::text) || COALESCE((pseudonim)::text, ''::text)) || '|'::text) || COALESCE((poprzednie_nazwiska)::text, ''::text)) || '|'::text) || COALESCE((email)::text, ''::text)) || '|'::text) || COALESCE((www)::text, ''::text)) || '|'::text) || COALESCE((telefon)::text, ''::text)) || '|'::text) || COALESCE((orcid)::text, ''::text)) || '|'::text) || COALESCE((id)::text, ''::text)) || '|'::text) || COALESCE((pbn_id)::text, ''::text)) || '|'::text) || COALESCE((system_kadrowy_id)::text, ''::text))) public.gin_trgm_ops);
+
+
+--
 -- Name: bpp_autor_adnotacje_d5f5accb; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -28655,6 +28663,13 @@ CREATE INDEX bpp_wydawca_slug_966f7806_like ON public.bpp_wydawca USING btree (s
 
 
 --
+-- Name: bpp_wydawnictwo_ciagle_admin_szukaj_trgm; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX bpp_wydawnictwo_ciagle_admin_szukaj_trgm ON public.bpp_wydawnictwo_ciagle USING gin (upper(((((((((((((((((((((((((COALESCE(tytul, ''::text) || '|'::text) || COALESCE(tytul_oryginalny, ''::text)) || '|'::text) || COALESCE((szczegoly)::text, ''::text)) || '|'::text) || COALESCE(uwagi, ''::text)) || '|'::text) || COALESCE(informacje, ''::text)) || '|'::text) || COALESCE((issn)::text, ''::text)) || '|'::text) || COALESCE((e_issn)::text, ''::text)) || '|'::text) || COALESCE(adnotacje, ''::text)) || '|'::text) || COALESCE((doi)::text, ''::text)) || '|'::text) || COALESCE((pbn_uid_id)::text, ''::text)) || '|'::text) || COALESCE((id)::text, ''::text)) || '|'::text) || COALESCE((rok)::text, ''::text)) || '|'::text) || COALESCE((liczba_znakow_wydawniczych)::text, ''::text))) public.gin_trgm_ops);
+
+
+--
 -- Name: bpp_wydawnictwo_ciagle_adnotacje_f9bb3ef1; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -29023,6 +29038,13 @@ CREATE INDEX bpp_wydawnictwo_ciagle_zewnetrzna_baza_danych_baza_id_9a5fb573 ON p
 --
 
 CREATE INDEX bpp_wydawnictwo_ciagle_zrodlo_id_85882a4f ON public.bpp_wydawnictwo_ciagle USING btree (zrodlo_id);
+
+
+--
+-- Name: bpp_wydawnictwo_zwarte_admin_szukaj_trgm; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX bpp_wydawnictwo_zwarte_admin_szukaj_trgm ON public.bpp_wydawnictwo_zwarte USING gin (upper(((((((((((((((((((((((((((COALESCE(tytul, ''::text) || '|'::text) || COALESCE(tytul_oryginalny, ''::text)) || '|'::text) || COALESCE((szczegoly)::text, ''::text)) || '|'::text) || COALESCE(uwagi, ''::text)) || '|'::text) || COALESCE(informacje, ''::text)) || '|'::text) || COALESCE((isbn)::text, ''::text)) || '|'::text) || COALESCE((wydawca_opis)::text, ''::text)) || '|'::text) || COALESCE(redakcja, ''::text)) || '|'::text) || COALESCE(adnotacje, ''::text)) || '|'::text) || COALESCE((doi)::text, ''::text)) || '|'::text) || COALESCE((pbn_uid_id)::text, ''::text)) || '|'::text) || COALESCE((id)::text, ''::text)) || '|'::text) || COALESCE((rok)::text, ''::text)) || '|'::text) || COALESCE((liczba_znakow_wydawniczych)::text, ''::text))) public.gin_trgm_ops);
 
 
 --
@@ -29478,6 +29500,13 @@ CREATE INDEX bpp_zewnetrzna_baza_danych_nazwa_accfb725_like ON public.bpp_zewnet
 --
 
 CREATE INDEX bpp_zewnetrzna_baza_danych_skrot_0ecd0dfc_like ON public.bpp_zewnetrzna_baza_danych USING btree (skrot varchar_pattern_ops);
+
+
+--
+-- Name: bpp_zrodlo_admin_szukaj_trgm; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX bpp_zrodlo_admin_szukaj_trgm ON public.bpp_zrodlo USING gin (upper(((COALESCE((nazwa)::text, ''::text) || '|'::text) || COALESCE((skrot)::text, ''::text))) public.gin_trgm_ops);
 
 
 --
