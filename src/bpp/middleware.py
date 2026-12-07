@@ -419,6 +419,13 @@ class NotificationsMiddleware(MiddlewareMixin):
     def process_request(self, request):
         from messages_extends.models import Message
 
+        from bpp.speculation_rules import czy_prefetch
+
+        # Pobranie z wyprzedzeniem (najechanie kursorem na link) to jeszcze
+        # nie wejście na stronę — nie oznaczamy powiadomień jako przeczytane.
+        if czy_prefetch(request):
+            return
+
         try:
             user_id = request.user.pk
         except AttributeError:

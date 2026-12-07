@@ -287,6 +287,12 @@ Na razie polityka zawiera też
 `'unsafe-inline'` i `'unsafe-eval'`, bo szablony używają skryptów i stylów
 inline.
 
+Blok reguł pobierania z wyprzedzeniem (`<script type="speculationrules">`,
+patrz [Szybsze przechodzenie między stronami](ogolna.md#pobieranie-z-wyprzedzeniem))
+to także skrypt inline — domyślnie dopuszcza go `'unsafe-inline'`. Jeżeli
+w swojej polityce usuniesz `'unsafe-inline'` z `script-src`, dopisz tam
+`'inline-speculation-rules'`, inaczej przeglądarka zignoruje reguły.
+
 ### Przejście na tryb wymuszający
 
 1. Zostaw tryb Report-Only na co najmniej kilka dni zwykłej pracy. Ustaw

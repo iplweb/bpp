@@ -997,9 +997,11 @@ def test_podglad_jako_gosc_bez_obslugi_nic_nie_zmienia(client, uczelnia):
 
 @pytest.mark.django_db
 def test_link_do_konfiguratora_w_menu_redagowanie(staff_client, uczelnia):
-    adres = reverse("bpp:konfigurator_wygladu")
-    assert adres in staff_client.get("/").content.decode()
-    assert adres not in Client().get("/").content.decode()
+    # Szukamy linku, nie samego adresu: adres stoi też w regułach pobierania
+    # z wyprzedzeniem (lista wykluczeń), które widzi każdy.
+    link = f'href="{reverse("bpp:konfigurator_wygladu")}"'
+    assert link in staff_client.get("/").content.decode()
+    assert link not in Client().get("/").content.decode()
 
 
 def test_link_do_konfiguratora_w_menu_www_admina():
@@ -1017,7 +1019,7 @@ def test_obsluga_bez_grupy_nie_ma_konfiguratora(staff_user, uczelnia):
     assert c.get(reverse("bpp:konfigurator_wygladu")).status_code == 403
     # Bez linku w menu „redagowanie” i bez trybu podglądu.
     tresc = c.get("/?podglad_motywu=1").content.decode()
-    assert reverse("bpp:konfigurator_wygladu") not in tresc
+    assert f'href="{reverse("bpp:konfigurator_wygladu")}"' not in tresc
     assert 'id="bpp-motyw-podglad"' not in tresc
 
 
@@ -1029,7 +1031,8 @@ def test_grupa_administracja_ma_konfigurator(staff_user, uczelnia):
     c = Client()
     c.force_login(staff_user)
     assert c.get(reverse("bpp:konfigurator_wygladu")).status_code == 200
-    assert reverse("bpp:konfigurator_wygladu") in c.get("/").content.decode()
+    link = f'href="{reverse("bpp:konfigurator_wygladu")}"'
+    assert link in c.get("/").content.decode()
 
 
 @pytest.mark.django_db
