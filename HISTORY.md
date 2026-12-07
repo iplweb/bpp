@@ -2,6 +2,30 @@
 
 <!-- towncrier release notes start -->
 
+## bpp 202612.1419 (2026-12-07)
+
+### Naprawione
+
+- Importer publikacji: krok „Utwórz rekord” znowu działa. Po aktualizacji z 6 grudnia
+  2026 r. utworzenie rekordu kończyło się komunikatem „Problem aplikacji: wystąpił błąd
+  podczas tworzenia rekordu.”, mimo że praca zapisywała się w bazie — często tylko
+  z częścią autorów — a przycisk „Spróbuj ponownie” dokładał kolejny, niekompletny duplikat. Przyczyną
+  było zapisywanie rekordu i każdego autora osobno: proces przeliczający w tle opisy
+  bibliograficzne zaczynał pracę nad rekordem, zanim importer skończył dopisywać autorów,
+  i oba procesy wzajemnie się blokowały. Teraz rekord ze wszystkimi autorami, słowami
+  kluczowymi, streszczeniami i plikami zapisuje się w całości albo wcale: przy błędzie
+  w bazie nie zostaje żaden fragment pracy, a „Spróbuj ponownie” tworzy jeden kompletny rekord. ([#fd700](https://github.com/iplweb/bpp/issues/fd700))
+
+### Dokumentacja
+
+- Dokumentacja dla deweloperów: dlaczego baza BPP działa bez JIT PostgreSQL, kiedy wrócić do tego tematu i jak to zmierzyć nową komendą ``manage.py pomiar_jit``, która porównuje czas stron i raportów z JIT i bez niego. ([#pomiar-jit](https://github.com/iplweb/bpp/issues/pomiar-jit))
+
+### Usprawnienie
+
+- Szybsze przechodzenie między stronami publicznej części BPP: gdy odwiedzający zatrzyma kursor na linku do strony autora, publikacji, jednostki czy źródła, przeglądarka (Chrome, Edge, Opera) pobiera ją z wyprzedzeniem, więc po kliknięciu otwiera się niemal od razu. Eksporty, pliki do pobrania, raporty, wyszukiwarka i moduł redagowania nie są pobierane z wyprzedzeniem. Funkcję można wyłączyć polem „Przyspieszaj przechodzenie między stronami (pobieranie z wyprzedzeniem)” w sekcji „Strona wizualna” rekordu uczelni — np. na słabym serwerze. ([#speculation-rules](https://github.com/iplweb/bpp/issues/speculation-rules))
+- Wyszukiwanie globalne w module redagowania znajduje teraz także ustawienia uczelni: po wpisaniu np. „pokazuj raport autora” w grupie „Ustawienia uczelni” pojawiają się pasujące pola formularza uczelni. Kliknięcie otwiera formularz uczelni z rozwiniętą sekcją, przewija do wybranego pola i na chwilę je podświetla. ([#wyszukiwanie-ustawien-uczelni](https://github.com/iplweb/bpp/issues/wyszukiwanie-ustawien-uczelni))
+
+
 ## bpp 202612.1418 (2026-12-06)
 
 ### Usprawnienie

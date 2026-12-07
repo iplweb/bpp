@@ -1,4 +1,4 @@
-{% load prace %}
+{% load prace %}{# pola: patrz filtr pola_rekordu w prace.py. #}{% with pola=praca|pola_rekordu %}
 {% comment %}
 Bibliography Metadata Template
 Provides comprehensive metadata for automatic detection by reference managers
@@ -16,14 +16,14 @@ like Zotero, Mendeley, EndNote, etc.
 {% endfor %}
 <meta name="DC.date" content="{{ praca.rok }}" />
 <meta name="DC.language" content="{{ praca.jezyk.skrot|default:'pl' }}" />
-{% if praca.wydawca %}
-    <meta name="DC.publisher" content="{{ praca.wydawca }}" />
+{% if pola.wydawca %}
+    <meta name="DC.publisher" content="{{ pola.wydawca }}" />
 {% endif %}
 {% if praca.doi %}
     <meta name="DC.identifier" content="doi:{{ praca.doi }}" />
 {% endif %}
-{% if praca.isbn %}
-    <meta name="DC.identifier" content="isbn:{{ praca.isbn }}" />
+{% if pola.isbn %}
+    <meta name="DC.identifier" content="isbn:{{ pola.isbn }}" />
 {% endif %}
 {% if praca.issn %}
     <meta name="DC.identifier" content="issn:{{ praca.issn }}" />
@@ -49,8 +49,8 @@ tu zostaje tylko citation_pmid, którego tamten szablon nie ma.
 {% endif %}
 
 {% comment %} PRISM Metadata (Publishing Requirements for Industry Standard Metadata) {% endcomment %}
-{% if praca.zrodlo %}
-    <meta name="prism.publicationName" content="{{ praca.zrodlo }}" />
+{% if pola.zrodlo %}
+    <meta name="prism.publicationName" content="{{ pola.zrodlo }}" />
 {% endif %}
 {% if praca.doi %}
     <meta name="prism.doi" content="{{ praca.doi }}" />
@@ -104,16 +104,16 @@ tu zostaje tylko citation_pmid, którego tamten szablon nie ma.
   ],
   "datePublished": "{{ praca.rok }}",
   "inLanguage": "{{ praca.jezyk.skrot|default:'pl' }}",
-  {% if praca.wydawca %}
+  {% if pola.wydawca %}
   "publisher": {
     "@type": "Organization",
-    "name": {{ praca.wydawca|jsonify }}
+    "name": {{ pola.wydawca|jsonify }}
   },
   {% endif %}
-  {% if praca.zrodlo %}
+  {% if pola.zrodlo %}
   "isPartOf": {
     "@type": "PublicationIssue",
-    "name": {{ praca.zrodlo.nazwa|jsonify }}
+    "name": {{ pola.zrodlo.nazwa|jsonify }}
     {% if praca.tom %},"volumeNumber": "{{ praca.tom }}"{% endif %}
     {% if praca.issn %},"issn": "{{ praca.issn }}"{% endif %}
   },
@@ -149,4 +149,4 @@ tu zostaje tylko citation_pmid, którego tamten szablon nie ma.
 {% comment %}
 COinS (ContextObjects in Spans) - This will be included directly in the HTML body
 Note: This is just the template for generating the COinS data
-{% endcomment %}
+{% endcomment %}{% endwith %}

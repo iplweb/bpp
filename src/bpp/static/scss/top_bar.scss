@@ -18,6 +18,20 @@ nav.sticky-header {
     z-index: 2000;  // Must be highest to ensure dropdown appears above all sticky elements
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
+
+    // Zamknięte podmenu są tylko niewidoczne (visibility: hidden, żeby
+    // działała animacja rozwijania), ale zostają w układzie strony przy
+    // swojej pozycji, otwarte w prawo: zwykłe (Foundation, `opens-right`)
+    // i wielokolumnowe („ewaluacja”, „operacje”, „PBN”, top-bar-menu.js).
+    // Stronę otwarcia oba mechanizmy dobierają dopiero przy otwieraniu,
+    // więc zamknięte podmenu pozycji przy prawym brzegu wystawało poza
+    // okno — po zwężeniu okna strona dostawała poziomy pasek przewijania
+    // i pusty margines po prawej. Otwarte podmenu zawsze mieści się
+    // w oknie, więc ucinamy w poziomie tylko to, czego nie widać.
+    // `clip`, nie `hidden`: nie tworzy kontenera przewijania i nie ucina
+    // podmenu w pionie.
+    // Pilnuje tego test src/integration_tests/test_strona_glowna_poziomy_scroll.py.
+    overflow-x: clip;
 }
 
 // Wcięcie pozycji podmenu po najechaniu myszą. Tekst przesuwa się w prawo

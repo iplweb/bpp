@@ -1,4 +1,4 @@
-{% comment %}
+{% load prace %}{# pola: patrz filtr pola_rekordu w prace.py. #}{% with pola=praca|pola_rekordu %}{% comment %}
 Google Scholar / Highwire Press Metadata
 These tags are recognized by Google Scholar and most reference managers
 {% endcomment %}
@@ -8,14 +8,14 @@ These tags are recognized by Google Scholar and most reference managers
     <meta name="citation_author" content="{{ autor.autor.nazwisko }}, {{ autor.autor.imiona }}">
 {% endfor %}
 <meta name="citation_publication_date" content="{{ praca.rok }}">
-{% if praca.zrodlo_id %}
-    <meta name="citation_journal_title" content="{{ praca.zrodlo }}">
+{% if pola.zrodlo_id %}
+    <meta name="citation_journal_title" content="{{ pola.zrodlo }}">
 {% endif %}
 {% if praca.tom %}
     <meta name="citation_volume" content="{{ praca.tom }}">
 {% endif %}
-{% if praca.numer_zeszytu %}
-    <meta name="citation_issue" content="{{ praca.numer_zeszytu }}">
+{% if pola.numer_zeszytu %}
+    <meta name="citation_issue" content="{{ pola.numer_zeszytu }}">
 {% endif %}
 {% if praca.strony %}
     <meta name="citation_firstpage" content="{{ praca.pierwsza_strona }}">
@@ -24,14 +24,14 @@ These tags are recognized by Google Scholar and most reference managers
 {% if praca.doi %}
     <meta name="citation_doi" content="{{ praca.doi }}">
 {% endif %}
-{% if praca.isbn %}
-    <meta name="citation_isbn" content="{{ praca.isbn }}">
+{% if pola.isbn %}
+    <meta name="citation_isbn" content="{{ pola.isbn }}">
 {% endif %}
 {% if praca.issn %}
     <meta name="citation_issn" content="{{ praca.issn }}">
 {% endif %}
-{% if praca.wydawca %}
-    <meta name="citation_publisher" content="{{ praca.wydawca }}">
+{% if pola.wydawca %}
+    <meta name="citation_publisher" content="{{ pola.wydawca }}">
 {% endif %}
 <meta name="citation_language" content="{% if praca.jezyk.skrot %}{{ praca.jezyk.skrot }}{% else %}pl{% endif %}">
 {% if praca.public_www %}
@@ -50,4 +50,4 @@ These tags are recognized by Google Scholar and most reference managers
     {% for keyword in praca.slowa_kluczowe.all %}
     <meta name="citation_keywords" content="{{ keyword.name }}">
     {% endfor %}
-{% endif %}
+{% endif %}{% endwith %}

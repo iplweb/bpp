@@ -115,12 +115,20 @@ def test_pokazuj_obcych_wylacza_filtr(uczelnia_ukrywa_obcych):
 @pytest.mark.django_db
 def test_bez_grupowania_w_sql(uczelnia_ukrywa_obcych):
     """Filtr nie może budować GROUP BY po całej liście autorów
-    (poprzednio: annotate(Count(autor_jednostka)))."""
+    (poprzednio: annotate(Count(autor_jednostka))).
+
+    GROUP BY w podzapytaniach ``IN`` po ``bpp_autor_jednostka`` jest
+    dozwolony — to one zastąpiły skorelowane EXISTS; grupowane jest tam
+    ``autor_id`` z tabeli przypisań, a nie wiersze listy."""
     view = AutorzyView()
     view.request = RequestFactory().get("/autorzy/")
     view.kwargs = {}
-    sql = str(view.get_queryset().query)
-    assert "GROUP BY" not in sql.upper(), sql
+    query = view.get_queryset().query
+    assert query.group_by is None, str(query)
+    sql = str(query)
+    assert "bpp_autor_jednostka" in sql, sql
+    zewnetrzne = sql.rsplit(")", 1)[-1].upper()
+    assert "GROUP BY" not in zewnetrzne, sql
 
 
 @pytest.mark.django_db
