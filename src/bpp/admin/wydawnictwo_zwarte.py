@@ -29,6 +29,7 @@ from bpp.admin.helpers.widgets import COMMA_DECIMAL_FIELD_OVERRIDE
 from bpp.admin.helpers.wyszukiwanie import (
     WyszukiwanieBezDistinctMixin,
     WyszukiwaniePomijaPolaLiczboweMixin,
+    WyszukiwanieTrygramoweMixin,
 )
 from bpp.models import (
     Charakter_Formalny,
@@ -523,6 +524,7 @@ class Wydawnictwo_ZwarteAdmin(
     # Po DjangoQL: obejmuje zwykłe wyszukiwanie (patrz docstring mixinu).
     WyszukiwanieBezDistinctMixin,
     WyszukiwaniePomijaPolaLiczboweMixin,
+    WyszukiwanieTrygramoweMixin,
     KolumnyZeSkrotamiMixin,
     helpers.mixins.AdnotacjeZDatamiOrazPBNMixin,
     OptionalPBNSaveMixin,
