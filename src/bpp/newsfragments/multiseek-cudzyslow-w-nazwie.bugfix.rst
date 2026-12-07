@@ -1,1 +1,0 @@
-Wyszukiwarka zaawansowana odtwarza zapamiętany formularz także wtedy, gdy wybrana w nim pozycja (np. czasopismo lub autor) ma w nazwie cudzysłów albo apostrof. Wcześniej warunek z taką pozycją psuł odtwarzanie formularza po powrocie na stronę wyszukiwarki (django-multiseek 0.10.4).
