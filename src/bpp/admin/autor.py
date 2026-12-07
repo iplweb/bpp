@@ -49,6 +49,10 @@ from .filters import (
     WydzialAutoraFilter,
 )
 from .helpers import WspolneListyWyboruFormSetMixin
+from .helpers.autocomplete_zbiorczo import (
+    AutocompleteZbiorczoFormSetMixin,
+    ModelSelect2Zbiorczo,
+)
 from .helpers.fieldsets import ADNOTACJE_FIELDSET, ZapiszZAdnotacjaMixin
 from .helpers.mixins import BppSoftDeleteAdminMixin
 from .helpers.okresy_pracy import OkresyPracyFormSetMixin
@@ -89,12 +93,12 @@ class IloscUdzialowDlaAutoraZaRokInline(admin.TabularInline):
 class Autor_DyscyplinaInlineForm(forms.ModelForm):
     dyscyplina_naukowa = forms.ModelChoiceField(
         queryset=Dyscyplina_Naukowa.objects.all(),
-        widget=autocomplete.ModelSelect2(url="bpp:dyscyplina-autocomplete"),
+        widget=ModelSelect2Zbiorczo(url="bpp:dyscyplina-autocomplete"),
     )
 
     subdyscyplina_naukowa = forms.ModelChoiceField(
         queryset=Dyscyplina_Naukowa.objects.all(),
-        widget=autocomplete.ModelSelect2(url="bpp:dyscyplina-autocomplete"),
+        widget=ModelSelect2Zbiorczo(url="bpp:dyscyplina-autocomplete"),
         required=False,
     )
 
@@ -119,9 +123,21 @@ class Autor_DyscyplinaInlineForm(forms.ModelForm):
             self.fields["rok"].disabled = True
 
 
+class Autor_DyscyplinaInlineFormSet(
+    AutocompleteZbiorczoFormSetMixin,
+    WspolneListyWyboruFormSetMixin,
+    BaseInlineFormSet,
+):
+    # Wiersz na każdy rok: dyscyplina i subdyscyplina jednym zapytaniem na
+    # formset, lista rodzajów autora wspólna dla wierszy.
+    pola_autocomplete_zbiorczo = ("dyscyplina_naukowa", "subdyscyplina_naukowa")
+    pola_ze_wspolna_lista = ("rodzaj_autora",)
+
+
 class Autor_DyscyplinaInline(admin.TabularInline):
     model = Autor_Dyscyplina
     form = Autor_DyscyplinaInlineForm
+    formset = Autor_DyscyplinaInlineFormSet
     extra = 1
     fields = (
         "rok",
@@ -132,6 +148,15 @@ class Autor_DyscyplinaInline(admin.TabularInline):
         "subdyscyplina_naukowa",
         "procent_subdyscypliny",
     )
+
+    def get_queryset(self, request):
+        # Nagłówek wiersza (``Autor_Dyscyplina.__str__``) czyta dyscyplinę
+        # i subdyscyplinę — JOIN zamiast odczytów w każdym wierszu.
+        return (
+            super()
+            .get_queryset(request)
+            .select_related("dyscyplina_naukowa", "subdyscyplina_naukowa")
+        )
 
 
 class Autor_AbsencjaInline(admin.TabularInline):
@@ -149,12 +174,12 @@ class Autor_JednostkaInlineForm(forms.ModelForm):
     # wierszu.
     autor = forms.ModelChoiceField(
         queryset=Autor.objects.select_related("tytul"),
-        widget=autocomplete.ModelSelect2(url="bpp:autor-autocomplete"),
+        widget=ModelSelect2Zbiorczo(url="bpp:autor-autocomplete"),
     )
 
     jednostka = forms.ModelChoiceField(
         queryset=Jednostka.objects.select_related("uczelnia"),
-        widget=autocomplete.ModelSelect2(url="bpp:jednostka-autocomplete"),
+        widget=ModelSelect2Zbiorczo(url="bpp:jednostka-autocomplete"),
     )
 
     class Meta:
@@ -174,7 +199,10 @@ class Autor_JednostkaInlineForm(forms.ModelForm):
 
 
 class Autor_JednostkaInlineFormSet(
-    OkresyPracyFormSetMixin, WspolneListyWyboruFormSetMixin, BaseInlineFormSet
+    OkresyPracyFormSetMixin,
+    AutocompleteZbiorczoFormSetMixin,
+    WspolneListyWyboruFormSetMixin,
+    BaseInlineFormSet,
 ):
     """Pilnuje przyjaznie (na poziomie formularza, zanim cokolwiek trafi do
     bazy), zeby autor mial najwyzej jedno podstawowe miejsce pracy.
@@ -212,6 +240,10 @@ class Autor_JednostkaInlineFormSet(
         "grupa_pracownicza",
         "wymiar_etatu",
     )
+
+    # Wybrana jednostka (i autor, gdy pole nie jest kluczem formsetu):
+    # jedno zapytanie na formset zamiast jednego na wiersz zatrudnienia.
+    pola_autocomplete_zbiorczo = ("autor", "jednostka")
 
 
 class Autor_JednostkaInline(admin.TabularInline):

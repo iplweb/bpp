@@ -14,6 +14,10 @@ from django.forms.widgets import HiddenInput
 
 from bpp.admin.crossref_api_helpers import KorzystaZCrossRefAPIAutorInlineMixin
 from bpp.admin.helpers import WspolneListyWyboruFormSetMixin
+from bpp.admin.helpers.autocomplete_zbiorczo import (
+    AutocompleteZbiorczoFormSetMixin,
+    ModelSelect2Zbiorczo,
+)
 from bpp.admin.zglos_publikacje_helpers import KorzystaZNumeruZgloszeniaInlineMixin
 from bpp.jezyk_polski import warianty_zapisanego_nazwiska
 from bpp.models import (
@@ -167,18 +171,18 @@ def generuj_formularz_dla_autorow(  # noqa
                 widget=HiddenInput, queryset=baseModel.rekord.get_queryset()
             )
 
-        # Widżet autocomplete pobiera wybraną pozycję zapytaniem na wiersz
-        # formularza, a jej etykieta (``__str__``) czyta tytuł autora
-        # i uczelnię jednostki — bez JOIN-ów to po jednym dodatkowym
-        # odczycie (cacheops: podróży do Redisa) na wiersz.
+        # Wybraną pozycję widżety autocomplete czytają jednym zapytaniem na
+        # cały formset (``ModelSelect2Zbiorczo``), a jej etykieta
+        # (``__str__``) czyta tytuł autora i uczelnię jednostki — stąd
+        # JOIN-y w querysetach.
         autor = forms.ModelChoiceField(
             queryset=Autor.objects.select_related("tytul"),
-            widget=autocomplete.ModelSelect2(url="bpp:autor-autocomplete"),
+            widget=ModelSelect2Zbiorczo(url="bpp:autor-autocomplete"),
         )
 
         jednostka = forms.ModelChoiceField(
             queryset=Jednostka.objects.select_related("uczelnia"),
-            widget=autocomplete.ModelSelect2(url="bpp:jednostka-autocomplete"),
+            widget=ModelSelect2Zbiorczo(url="bpp:jednostka-autocomplete"),
         )
 
         kierunek_studiow = forms.ModelChoiceField(
@@ -192,7 +196,7 @@ def generuj_formularz_dla_autorow(  # noqa
         if include_dyscyplina:
             dyscyplina_naukowa = forms.ModelChoiceField(
                 queryset=Dyscyplina_Naukowa.objects.all(),
-                widget=autocomplete.ModelSelect2(
+                widget=ModelSelect2Zbiorczo(
                     forward=["autor", "rok"],
                     url="bpp:dyscyplina-naukowa-przypisanie-autocomplete",
                 ),
@@ -402,12 +406,20 @@ def sprawdz_powtorzona_kolejnosc(formset):
 MAKSYMALNA_ILOSC_AUTOROW_W_FORMULARZU = 25
 
 
-class BazowyFormsetAutorow(WspolneListyWyboruFormSetMixin, forms.BaseInlineFormSet):
+class BazowyFormsetAutorow(
+    AutocompleteZbiorczoFormSetMixin,
+    WspolneListyWyboruFormSetMixin,
+    forms.BaseInlineFormSet,
+):
     """Część formsetu autorów publikacji odpowiedzialna za wydajność."""
 
     # Typ odpowiedzialności i kierunek studiów: ta sama lista w każdym
     # wierszu — przy 25 autorach ~75 zapytań o te same słowniki.
     pola_ze_wspolna_lista = ("typ_odpowiedzialnosci", "kierunek_studiow")
+
+    # Wybrany autor, jednostka i dyscyplina: jedno zapytanie na pole
+    # zamiast jednego na wiersz.
+    pola_autocomplete_zbiorczo = ("autor", "jednostka", "dyscyplina_naukowa")
 
     def get_queryset(self):
         # Formset woła ``get_queryset()`` wielokrotnie (przy liczeniu
@@ -415,10 +427,11 @@ class BazowyFormsetAutorow(WspolneListyWyboruFormSetMixin, forms.BaseInlineFormS
         # wywołaniu to nowe zapytanie — przy 25 autorach było ich ~140
         # i ~2300 utworzonych obiektów na jedno otwarcie formularza.
         # Wycinek liczymy więc raz na formset (jak ``LimitingFormset``).
-        # ``select_related("autor")``: formularz czyta ``instance.autor``
-        # (warianty „zapisany jako”), bez JOIN-a to zapytanie na wiersz.
+        # ``select_related``: formularz czyta ``instance.autor`` (warianty
+        # „zapisany jako”), a nagłówek wiersza (``__str__``) autora z tytułem
+        # i skrót jednostki — bez JOIN-ów to odczyty w każdym wierszu.
         if not hasattr(self, "_queryset_ograniczony"):
-            qs = super().get_queryset().select_related("autor")
+            qs = super().get_queryset().select_related("autor__tytul", "jednostka")
             self._queryset_ograniczony = qs[:MAKSYMALNA_ILOSC_AUTOROW_W_FORMULARZU]
         return self._queryset_ograniczony
 
