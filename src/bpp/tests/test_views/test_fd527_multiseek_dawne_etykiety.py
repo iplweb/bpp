@@ -7,6 +7,7 @@ dostawał 500 na wynikach i na formularzu, bez wyjścia z interfejsu.
 """
 
 import json
+import re
 from decimal import Decimal
 
 import pytest
@@ -105,7 +106,8 @@ def test_fd527_formularz_ze_stara_etykieta_w_sesji(client, praca, etykieta):
 
     assert res.status_code == 200
     tresc = res.content.decode()
-    assert "multiseekFrame('addField', 'Typ MNiSW'" in tresc
+    # Apostrofy (django-multiseek do 0.10.3) albo cudzysłowy (od 0.10.4).
+    assert re.search(r"multiseekFrame\('addField', ['\"]Typ MNiSW['\"]", tresc)
     assert "MNiSW/MEiN" not in tresc
     assert "Typ KBN" not in tresc
 
