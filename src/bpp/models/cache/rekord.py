@@ -338,7 +338,13 @@ class RekordBase(
         from bpp.util.uczelnia_scope import tylko_jedna_uczelnia
 
         uczelnia = getattr(self, "_uczelnia_ogladajacego", None)
-        if uczelnia is None or tylko_jedna_uczelnia():
+        if uczelnia is None:
+            return None
+        # Strona rekordu pyta o to dwa razy (punktacja autorów i dyscyplin).
+        jedna = self.__dict__.get("_tylko_jedna_uczelnia")
+        if jedna is None:
+            jedna = self.__dict__["_tylko_jedna_uczelnia"] = tylko_jedna_uczelnia()
+        if jedna:
             return None
         return uczelnia
 
