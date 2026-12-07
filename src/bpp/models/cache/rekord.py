@@ -392,6 +392,20 @@ class RekordBase(
             qs = qs.filter(jednostka__uczelnia=uczelnia)
         return qs
 
+    # Tabele punktów i slotów na stronie rekordu. Szablon sięgał po
+    # ``punktacja_autora.select_related`` dwa razy (licznik i pętla), a
+    # ``select_related()`` bez argumentów dołącza WSZYSTKIE niepuste FK —
+    # także jednostkę z uczelnią (ok. 130 kolumn) — co wydłużało planowanie
+    # zapytania. Tu: jedno zapytanie na tabelę, tylko z tym, co wyświetlamy.
+
+    @cached_property
+    def punktacja_autora_na_stronie(self):
+        return list(self.punktacja_autora.select_related("autor__tytul", "dyscyplina"))
+
+    @cached_property
+    def punktacja_dyscypliny_na_stronie(self):
+        return list(self.punktacja_dyscypliny.select_related("dyscyplina"))
+
     @cached_property
     def pierwszy_autor_afiliowany(self):
         """Zwraca pierwszego autora, afiliującego na jednostkę uczelni z tej pracy"""

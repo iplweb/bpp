@@ -16,7 +16,14 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from model_bakery import baker
 
-from bpp.models import Autor, Autor_Jednostka, Jednostka, RodzajJednostki
+from bpp.models import (
+    Autor,
+    Autor_Jednostka,
+    Cache_Punktacja_Autora,
+    Cache_Punktacja_Dyscypliny,
+    Jednostka,
+    RodzajJednostki,
+)
 from bpp.models.autor import Funkcja_Autora
 from bpp.models.fields import OpcjaWyswietlaniaField
 from bpp.tests.util import any_ciagle
@@ -91,6 +98,58 @@ def test_strona_rekordu_streszczenia_pobierane_raz(
     assert len(streszczenia) == 1, (
         f"{len(streszczenia)} zapytań o streszczenia:\n" + "\n".join(streszczenia)
     )
+
+
+@pytest.mark.django_db
+def test_strona_rekordu_tabele_slotow_jedno_zapytanie_na_tabele(
+    client, uczelnia, wydawnictwo_ciagle, autor_jan_kowalski, jednostka, dyscyplina1
+):
+    """Tabele „Punkty i sloty”: po jednym zapytaniu na tabelę, bez złączenia
+    z uczelnią (``select_related()`` bez argumentów dołączało ją przez
+    jednostkę), a licznik i pętla korzystają z tej samej listy."""
+    uczelnia.pokazuj_tabele_slotow_na_stronie_rekordu = "always"
+    uczelnia.save()
+    ct = ContentType.objects.get_for_model(wydawnictwo_ciagle)
+    Cache_Punktacja_Autora.objects.create(
+        rekord_id=[ct.pk, wydawnictwo_ciagle.pk],
+        autor=autor_jan_kowalski,
+        jednostka=jednostka,
+        dyscyplina=dyscyplina1,
+        pkdaut=Decimal("50.1234"),
+        slot=Decimal("0.75"),
+    )
+    Cache_Punktacja_Dyscypliny.objects.create(
+        rekord_id=[ct.pk, wydawnictwo_ciagle.pk],
+        dyscyplina=dyscyplina1,
+        uczelnia=uczelnia,
+        pkd=Decimal("100.5"),
+        slot=Decimal("0.75"),
+    )
+
+    with CaptureQueriesContext(connection) as ctx:
+        res = client.get(
+            reverse("bpp:browse_praca", args=(ct.pk, wydawnictwo_ciagle.pk)),
+            follow=True,
+        )
+
+    assert res.status_code == 200
+    tresc = res.content.decode()
+    assert "Punkty i sloty autorów" in tresc
+    assert str(autor_jan_kowalski) in tresc
+    assert "praca-mono__slot-badge--pkdaut" in tresc
+    assert "praca-mono__slot-badge--pkd" in tresc
+
+    for tabela in ("bpp_cache_punktacja_autora", "bpp_cache_punktacja_dyscypliny"):
+        # Pomijamy EXISTS z ma_punktacje_sloty (UNION ALL obu tabel).
+        wiersze = [
+            q
+            for q in _queries(ctx, f'FROM "{tabela}"')
+            if "UNION" not in q and 'AS "a"' not in q
+        ]
+        assert len(wiersze) == 1, f"{tabela}: {len(wiersze)} zapytań:\n" + (
+            "\n".join(wiersze)
+        )
+        assert '"bpp_uczelnia"."' not in wiersze[0]
 
 
 @pytest.mark.django_db

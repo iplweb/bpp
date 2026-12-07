@@ -700,7 +700,7 @@
 
                         <div class="praca-mono__header-actions">
                             {% comment %} Check if there are multiple authors with disciplines set {% endcomment %}
-                            {% with authors_with_disciplines=rekord.punktacja_autora.select_related|length %}
+                            {% with authors_with_disciplines=rekord.punktacja_autora_na_stronie|length %}
                             {% if authors_with_disciplines > 0 %}
                                 {% if request.user|moze_wprowadzac_dane %}
                                     <a href="{% url "ewaluacja_optymalizuj_publikacje:optymalizuj" rekord.slug %}"
@@ -743,7 +743,7 @@
                             </tr>
                             </thead>
                             <tbody>
-                            {% for pa in rekord.punktacja_autora.select_related %}
+                            {% for pa in rekord.punktacja_autora_na_stronie %}
                                 <tr class="praca-mono__slots-tr">
                                     <td class="praca-mono__slots-td">{{ pa.autor }}</td>
                                     <td class="praca-mono__slots-td">{{ pa.dyscyplina.nazwa }}</td>
@@ -795,7 +795,7 @@
                             </tr>
                             </thead>
                             <tbody>
-                            {% for pd in rekord.punktacja_dyscypliny.select_related %}
+                            {% for pd in rekord.punktacja_dyscypliny_na_stronie %}
                                 <tr class="praca-mono__slots-tr">
                                     <td class="praca-mono__slots-td">{{ pd.dyscyplina.nazwa }}</td>
                                     <td class="praca-mono__slots-td praca-mono__slots-td--center">
