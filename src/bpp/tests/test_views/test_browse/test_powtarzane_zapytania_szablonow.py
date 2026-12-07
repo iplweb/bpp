@@ -153,6 +153,34 @@ def test_strona_rekordu_tabele_slotow_jedno_zapytanie_na_tabele(
 
 
 @pytest.mark.django_db
+def test_strona_rekordu_zewnetrzne_bazy_jednym_zapytaniem(
+    client, uczelnia, wydawnictwo_ciagle
+):
+    """Zewnętrzne bazy danych: jedno zapytanie z dołączoną bazą (wcześniej
+    EXISTS, lista i osobne zapytanie o nazwę każdej bazy)."""
+    for nazwa in ("Baza Pierwsza", "Baza Druga"):
+        baker.make(
+            "bpp.Wydawnictwo_Ciagle_Zewnetrzna_Baza_Danych",
+            rekord=wydawnictwo_ciagle,
+            baza=baker.make("bpp.Zewnetrzna_Baza_Danych", nazwa=nazwa),
+        )
+    ct = ContentType.objects.get_for_model(wydawnictwo_ciagle)
+
+    with CaptureQueriesContext(connection) as ctx:
+        res = client.get(
+            reverse("bpp:browse_praca", args=(ct.pk, wydawnictwo_ciagle.pk)),
+            follow=True,
+        )
+
+    assert res.status_code == 200
+    tresc = res.content.decode()
+    assert "Zewnętrzna baza danych" in tresc
+    assert "Baza Pierwsza" in tresc and "Baza Druga" in tresc
+    zapytania = _queries(ctx, "zewnetrzna_baza_danych")
+    assert len(zapytania) == 1, "\n".join(zapytania)
+
+
+@pytest.mark.django_db
 def test_strona_jednostki_pracownicy_bez_powtorzen(client, uczelnia):
     """Lista pracowników i współpracowników — bez powtarzanych zapytań
     i bez N+1 na ``autor.aktualna_funkcja``."""

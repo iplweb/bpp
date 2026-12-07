@@ -405,6 +405,19 @@ def prefetch_dane_strony_rekordu(praca):
     if hasattr(type(praca), "streszczenia"):
         prefetch_related_objects([praca], "streszczenia")
 
+    # Tabela "Informacje dodatkowe" pyta o zewnętrzne bazy danych: EXISTS,
+    # potem lista, potem nazwa bazy osobno dla każdej pozycji. Jedno zapytanie
+    # z dołączoną bazą wystarcza — przy braku powiązań to wciąż jedno.
+    deskryptor = getattr(type(praca), "zewnetrzna_baza_danych", None)
+    if isinstance(deskryptor, ReverseManyToOneDescriptor):
+        prefetch_related_objects(
+            [praca],
+            Prefetch(
+                "zewnetrzna_baza_danych",
+                queryset=deskryptor.rel.related_model.objects.select_related("baza"),
+            ),
+        )
+
 
 class ZapobiegajNiewlasciwymCharakterom(models.Model):
     class Meta:
