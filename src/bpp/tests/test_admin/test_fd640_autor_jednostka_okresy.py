@@ -141,7 +141,11 @@ def test_admin_jednostki_nakladanie_to_blad_formularza(
         rozpoczal_prace=datetime.date(2020, 1, 1),
         zakonczyl_prace=datetime.date(2021, 12, 31),
     )
-    res = admin_app.get(reverse("admin:bpp_jednostka_change", args=(jednostka.pk,)))
+    # Zakończony okres (2020–2021) widać tylko na pełnej liście zatrudnień.
+    res = admin_app.get(
+        reverse("admin:bpp_jednostka_change", args=(jednostka.pk,))
+        + "?zatrudnienia=wszystkie"
+    )
     form = [f for f in res.forms.values() if "jednostka_form" == f.id][0]
     prefix = [
         k[: -len("-TOTAL_FORMS")]
