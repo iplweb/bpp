@@ -237,6 +237,10 @@
             });
         }
     </script>
+    {# Pobieranie z wyprzedzeniem (Speculation Rules API, tylko prefetch) — szybsze przejścia między stronami. #}
+    {# Reguły i wykluczenia: bpp/speculation_rules.py; przełącznik: Uczelnia.przyspieszaj_nawigacje. #}
+    {% load speculation_rules %}
+    {% speculation_rules %}
     {% block extrahead_js %}{% endblock %}
 
     {% block extrahead %}

@@ -7,6 +7,8 @@ from django.http.response import (
 from django.urls.base import reverse
 
 from bpp.rekord_usuniety import RekordUsuniety
+from bpp.views.autocomplete.ustawienia import PREFIKS as PREFIKS_USTAWIENIA
+from bpp.views.autocomplete.ustawienia import url_ustawienia
 
 lookup_map_user = {
     "bpp.autor": ("bpp:browse_autor", lambda x: (None, {"slug": x.slug})),
@@ -56,6 +58,26 @@ def _handle_model_navigation(param):
     return HttpResponseRedirect(url)
 
 
+def _handle_ustawienie_navigation(param):
+    """Ustawienie Uczelni z szybkiego wyszukiwania (ustawienie:uczelnia:pk:pole)."""
+    url = url_ustawienia(param)
+    if url is None:
+        return HttpResponseBadRequest()
+    return HttpResponseRedirect(url)
+
+
+def _handle_pseudo_object_navigation(param):
+    """Wyniki wyszukiwania, które nie są rekordami z bazy (aplikacje, modele,
+    ustawienia). ``None``, gdy ``param`` wskazuje zwykły obiekt."""
+    if param.startswith(PREFIKS_USTAWIENIA):
+        return _handle_ustawienie_navigation(param)
+    if param.startswith("app:"):
+        return _handle_app_navigation(param)
+    if param.startswith("model:"):
+        return _handle_model_navigation(param)
+    return None
+
+
 def _resolve_lookup_url(lookup_map, klass, source):
     """Resolve URL and args function from lookup map."""
     try:
@@ -84,13 +106,9 @@ def global_nav_redir(request, param):
     if source not in ("user", "admin"):
         return HttpResponseBadRequest()
 
-    if param.startswith("app:"):
-        return _handle_app_navigation(param)
-
-    if param.startswith("model:"):
-        response = _handle_model_navigation(param)
-        if response:
-            return response
+    response = _handle_pseudo_object_navigation(param)
+    if response:
+        return response
 
     # Original handling for content types
     try:

@@ -6,6 +6,8 @@ import re
 import pytest
 from django.urls import reverse
 
+from bpp.speculation_rules import reguly as reguly_wspolne
+
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("wydzialy", [False, True])
@@ -19,17 +21,12 @@ def test_prefetch_kafli_na_stronie_glownej(client, uczelnia, wydzialy):
         r'<script type="speculationrules">(.*?)</script>', content, re.DOTALL
     )
     assert len(reguly) == 1
-    # Niepoprawny JSON przeglądarka pomija po cichu — musi się parsować.
-    assert json.loads(reguly[0]) == {
-        "prefetch": [
-            {
-                "where": {"selector_matches": "a.browse-tile"},
-                "eagerness": "moderate",
-            }
-        ]
-    }
+    # Kafle obejmują wspólne reguły (``{% speculation_rules %}`` w bare.html,
+    # przełącznik ``przyspieszaj_nawigacje``) — strona główna nie ma już
+    # osobnego, bezwarunkowego bloku tylko dla kafli.
+    assert json.loads(reguly[0]) == reguly_wspolne()
 
-    # Selektor z reguły obejmuje każdy kafel sekcji „Przeglądaj”.
+    # Kafle prowadzą pod /bpp/, a żaden nie jest na liście wykluczeń.
     kafle = re.findall(r'<a href="([^"]+)" class="browse-tile">', content)
     assert kafle == [
         "/bpp/autorzy/",

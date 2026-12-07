@@ -8077,6 +8077,7 @@ CREATE TABLE public.bpp_uczelnia (
     pokazuj_raport_autora_za_4_lata character varying(50) NOT NULL,
     pokazuj_telefony character varying(50) NOT NULL,
     dspace_link_przez_hdl boolean NOT NULL,
+    przyspieszaj_nawigacje boolean NOT NULL,
     CONSTRAINT bpp_uczelnia_ilosc_jednostek_na_strone_check CHECK ((ilosc_jednostek_na_strone >= 0)),
     CONSTRAINT bpp_uczelnia_pokazuj_deklaracje_dostepnosci_check CHECK ((pokazuj_deklaracje_dostepnosci >= 0))
 );
@@ -14835,6 +14836,18 @@ COPY public.auth_group_permissions (id, group_id, permission_id) FROM stdin;
 466	10	1208
 467	10	1209
 468	10	1210
+469	3	1199
+470	3	1200
+471	3	1201
+472	3	1202
+473	3	1203
+474	3	1204
+475	3	1205
+476	3	1206
+477	3	1207
+478	3	1208
+479	3	1209
+480	3	1210
 \.
 
 
@@ -16856,7 +16869,7 @@ COPY public.bpp_tytul (id, nazwa, skrot) FROM stdin;
 -- Data for Name: bpp_uczelnia; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-COPY public.bpp_uczelnia (id, ostatnio_zmieniony, adnotacje, nazwa, skrot, nazwa_dopelniacz_field, slug, logo_www, logo_svg, favicon_ico, pbn_id, obca_jednostka_id, pokazuj_index_copernicus, pokazuj_punktacje_wewnetrzna, pokazuj_status_korekty, pokazuj_ranking_autorow, pokazuj_praca_recenzowana, clarivate_password, clarivate_username, domyslnie_afiliuje, pokazuj_liczbe_cytowan_w_rankingu, pokazuj_liczbe_cytowan_na_stronie_autora, wydruk_logo, wydruk_parametry_zapytania, wydruk_logo_szerokosc, wyszukiwanie_rekordy_na_strone_anonim, wyszukiwanie_rekordy_na_strone_zalogowany, pokazuj_punktacja_snip, podpowiadaj_dyscypliny, pokazuj_tabele_slotow_na_stronie_rekordu, pokazuj_raport_slotow_autor, pokazuj_raport_slotow_uczelnia, ranking_autorow_rozbij_domyslnie, pokazuj_raport_slotow_zerowy, sortuj_jednostki_alfabetycznie, metoda_do_roku_formularze, pbn_uid_id, pbn_api_root, pbn_app_name, pbn_app_token, pbn_aktualizuj_na_biezaco, pbn_integracja, pbn_api_user_id, pbn_api_nie_wysylaj_prac_bez_pk, ilosc_jednostek_na_strone, pokazuj_tylko_jednostki_nadrzedne, wymagaj_informacji_o_oplatach, pokazuj_formularz_zglaszania_publikacji, pbn_api_afiliacja_zawsze_na_uczelnie, pbn_wysylaj_bez_oswiadczen, deklaracja_dostepnosci_tekst, deklaracja_dostepnosci_url, pokazuj_deklaracje_dostepnosci, ranking_autorow_bez_kol_naukowych, pokazuj_autorow_obcych_w_przegladaniu_danych, pokazuj_autorow_bez_prac_w_przegladaniu_danych, drukuj_alternatywne_oswiadczenia, drukuj_oswiadczenia, pokazuj_zrodla_bez_prac_w_przegladaniu_danych, pokazuj_jednostki_na_pierwszej_stronie, pokazuj_wydzialy_na_pierwszej_stronie, przydzielaj_1_slot_gdy_udzial_mniejszy, pytaj_o_zgode_na_publikacje_pelnego_tekstu, uzywaj_wydzialow, tytul_strony_glownej, wymagaj_logowania_zglos_publikacje, nowy_autor_z_formularza_pokazuj, orcid_client_id, orcid_client_secret, orcid_sandbox, orcid_tylko_dla_pracownikow, wymagaj_oplatach_artykul, wymagaj_oplatach_inne, wymagaj_oplatach_monografia, wymagaj_oplatach_rozdzial, pbn_kasuj_dyscypliny_selektywnie, pokazuj_siec_powiazan, dspace_aktywny, dspace_api_endpoint, dspace_api_password, dspace_api_username, dspace_domyslny_jezyk_dc, site_id, theme_name, google_analytics_property_id, google_verification_code, pokazuj_oswiadczenie_ken, skrot_wydzialu_w_nazwie_jednostki, wydruk_margines_dol, wydruk_margines_gora, wydruk_margines_lewo, wydruk_margines_prawo, zwijaj_dlugie_listy_autorow, oai_identyfikator_repozytorium, oai_pmh_aktywny, api_v1_wlaczone, eksport_cerif_wlaczony, ror_id, eksport_cerif_osoby, eksport_cerif_kwoty, api_v1_dane_bibliograficzne, api_v1_kafelki, api_v1_narzedzia_redaktorskie, api_v1_tylko_zalogowani, api_v1_wyszukiwanie, mcp_wlaczone, kreator_czeka_na_pbn, uklad_profilu_autora, etykieta_profilu_uczelni, kafel_wydzialy_zamiast_jednostek, deleted_at, restored_at, transaction_id, pbn_wysylaj_bez_identyfikatora_autora, wydruk_wyszukiwania_czcionka, wydruk_wyszukiwania_orientacja, pokazuj_ukryty_jezyk_po_uzyciu, import_scopus_wlaczony, dopisuj_dyscypliny_w_imporcie_prac, dopisuj_dyscypliny_w_zgloszeniach, api_v1_redakcja, komunikat_strony_glownej, pokazuj_historie_zatrudnienia_na_stronie_autora, pokazuj_metryki_na_stronie_autora, pokazuj_raport_autora_za_4_lata, pokazuj_telefony, dspace_link_przez_hdl) FROM stdin;
+COPY public.bpp_uczelnia (id, ostatnio_zmieniony, adnotacje, nazwa, skrot, nazwa_dopelniacz_field, slug, logo_www, logo_svg, favicon_ico, pbn_id, obca_jednostka_id, pokazuj_index_copernicus, pokazuj_punktacje_wewnetrzna, pokazuj_status_korekty, pokazuj_ranking_autorow, pokazuj_praca_recenzowana, clarivate_password, clarivate_username, domyslnie_afiliuje, pokazuj_liczbe_cytowan_w_rankingu, pokazuj_liczbe_cytowan_na_stronie_autora, wydruk_logo, wydruk_parametry_zapytania, wydruk_logo_szerokosc, wyszukiwanie_rekordy_na_strone_anonim, wyszukiwanie_rekordy_na_strone_zalogowany, pokazuj_punktacja_snip, podpowiadaj_dyscypliny, pokazuj_tabele_slotow_na_stronie_rekordu, pokazuj_raport_slotow_autor, pokazuj_raport_slotow_uczelnia, ranking_autorow_rozbij_domyslnie, pokazuj_raport_slotow_zerowy, sortuj_jednostki_alfabetycznie, metoda_do_roku_formularze, pbn_uid_id, pbn_api_root, pbn_app_name, pbn_app_token, pbn_aktualizuj_na_biezaco, pbn_integracja, pbn_api_user_id, pbn_api_nie_wysylaj_prac_bez_pk, ilosc_jednostek_na_strone, pokazuj_tylko_jednostki_nadrzedne, wymagaj_informacji_o_oplatach, pokazuj_formularz_zglaszania_publikacji, pbn_api_afiliacja_zawsze_na_uczelnie, pbn_wysylaj_bez_oswiadczen, deklaracja_dostepnosci_tekst, deklaracja_dostepnosci_url, pokazuj_deklaracje_dostepnosci, ranking_autorow_bez_kol_naukowych, pokazuj_autorow_obcych_w_przegladaniu_danych, pokazuj_autorow_bez_prac_w_przegladaniu_danych, drukuj_alternatywne_oswiadczenia, drukuj_oswiadczenia, pokazuj_zrodla_bez_prac_w_przegladaniu_danych, pokazuj_jednostki_na_pierwszej_stronie, pokazuj_wydzialy_na_pierwszej_stronie, przydzielaj_1_slot_gdy_udzial_mniejszy, pytaj_o_zgode_na_publikacje_pelnego_tekstu, uzywaj_wydzialow, tytul_strony_glownej, wymagaj_logowania_zglos_publikacje, nowy_autor_z_formularza_pokazuj, orcid_client_id, orcid_client_secret, orcid_sandbox, orcid_tylko_dla_pracownikow, wymagaj_oplatach_artykul, wymagaj_oplatach_inne, wymagaj_oplatach_monografia, wymagaj_oplatach_rozdzial, pbn_kasuj_dyscypliny_selektywnie, pokazuj_siec_powiazan, dspace_aktywny, dspace_api_endpoint, dspace_api_password, dspace_api_username, dspace_domyslny_jezyk_dc, site_id, theme_name, google_analytics_property_id, google_verification_code, pokazuj_oswiadczenie_ken, skrot_wydzialu_w_nazwie_jednostki, wydruk_margines_dol, wydruk_margines_gora, wydruk_margines_lewo, wydruk_margines_prawo, zwijaj_dlugie_listy_autorow, oai_identyfikator_repozytorium, oai_pmh_aktywny, api_v1_wlaczone, eksport_cerif_wlaczony, ror_id, eksport_cerif_osoby, eksport_cerif_kwoty, api_v1_dane_bibliograficzne, api_v1_kafelki, api_v1_narzedzia_redaktorskie, api_v1_tylko_zalogowani, api_v1_wyszukiwanie, mcp_wlaczone, kreator_czeka_na_pbn, uklad_profilu_autora, etykieta_profilu_uczelni, kafel_wydzialy_zamiast_jednostek, deleted_at, restored_at, transaction_id, pbn_wysylaj_bez_identyfikatora_autora, wydruk_wyszukiwania_czcionka, wydruk_wyszukiwania_orientacja, pokazuj_ukryty_jezyk_po_uzyciu, import_scopus_wlaczony, dopisuj_dyscypliny_w_imporcie_prac, dopisuj_dyscypliny_w_zgloszeniach, api_v1_redakcja, komunikat_strony_glownej, pokazuj_historie_zatrudnienia_na_stronie_autora, pokazuj_metryki_na_stronie_autora, pokazuj_raport_autora_za_4_lata, pokazuj_telefony, dspace_link_przez_hdl, przyspieszaj_nawigacje) FROM stdin;
 \.
 
 
@@ -17516,6 +17529,26 @@ COPY public.django_countdown_sitecountdown (id, countdown_time, message, long_de
 --
 
 COPY public.django_migrations (id, app, name, applied) FROM stdin;
+235	bpp	0153_django21	2000-01-01 00:00:00+00
+178	bpp	0097_nagrody	2000-01-01 00:00:00+00
+776	import_polon	0012_importpolonoverride	2000-01-01 00:00:00+00
+27	axes	0008_accessfailurelog	2000-01-01 00:00:00+00
+111	bpp	0034_auto_20151011_1514	2000-01-01 00:00:00+00
+112	bpp	0035_nomorefixtures_data_migration	2000-01-01 00:00:00+00
+147	bpp	0066_wydawnictwo_zwarte_calkowita_liczba_autorow	2000-01-01 00:00:00+00
+148	bpp	0067_typ_kbn_artykul_pbn	2000-01-01 00:00:00+00
+149	bpp	0068_indeks_liczba_znakow	2000-01-01 00:00:00+00
+281	bpp	0194_auto_20200213_2148	2000-01-01 00:00:00+00
+419	bpp	0325_nullbooleanfield	2000-01-01 00:00:00+00
+791	importer_autorow_pbn	0001_initial	2000-01-01 00:00:00+00
+76	taggit	0001_initial	2000-01-01 00:00:00+00
+824	menu	0001_initial	2000-01-01 00:00:00+00
+4	admin	0001_initial	2000-01-01 00:00:00+00
+150	bpp	0069_eksport_pbn_charaktery	2000-01-01 00:00:00+00
+151	bpp	0070_auto_20170220_1757	2000-01-01 00:00:00+00
+152	bpp	0071_fix_liczba_znakow_wyd	2000-01-01 00:00:00+00
+274	bpp	0187_auto_20191027_1141	2000-01-01 00:00:00+00
+689	ewaluacja_optymalizacja	0002_unpinningopportunity	2000-01-01 00:00:00+00
 146	bpp	0065_merge	2000-01-01 00:00:00+00
 2	auth	0001_initial	2000-01-01 00:00:00+00
 115	bpp	0038_auto_20160708_0732	2000-01-01 00:00:00+00
@@ -17852,7 +17885,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 524	bpp	0414_code_review_2026_05_fixes	2000-01-01 00:00:00+00
 525	bpp	0415_merge_20260504_0907	2000-01-01 00:00:00+00
 653	ewaluacja2021	0001_initial	2000-01-01 00:00:00+00
-235	bpp	0153_django21	2000-01-01 00:00:00+00
 156	bpp	0075_auto_20170622_0057	2000-01-01 00:00:00+00
 388	bpp	0295_instaluj_szablony	2000-01-01 00:00:00+00
 378	bpp	0285_auto_20210814_0103	2000-01-01 00:00:00+00
@@ -18096,7 +18128,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 754	import_list_if	0002_auto_20210308_1246	2000-01-01 00:00:00+00
 756	import_list_if	0004_alter_importlistif_plik_xls	2000-01-01 00:00:00+00
 757	import_list_ministerialnych	0001_initial	2000-01-01 00:00:00+00
-178	bpp	0097_nagrody	2000-01-01 00:00:00+00
 758	import_list_ministerialnych	0002_alter_wierszimportudyscyplinzrodel_nr_wiersza	2000-01-01 00:00:00+00
 759	import_list_ministerialnych	0003_rename_wierszimportudyscyplinzrodel_wierszimportulistyministerialnej	2000-01-01 00:00:00+00
 838	password_policies	0002_passwordprofile	2000-01-01 00:00:00+00
@@ -18119,7 +18150,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 772	import_polon	0008_importplikuabsencji	2000-01-01 00:00:00+00
 774	import_polon	0010_alter_wierszimportuplikuabsencji_options_and_more	2000-01-01 00:00:00+00
 775	import_polon	0011_alter_wierszimportuplikuabsencji_ile_dni_and_more	2000-01-01 00:00:00+00
-776	import_polon	0012_importpolonoverride	2000-01-01 00:00:00+00
 777	import_polon	0013_alter_importpolonoverride_options_and_more	2000-01-01 00:00:00+00
 778	import_polon	0014_add_ignoruj_miejsce_pracy	2000-01-01 00:00:00+00
 780	import_pracownikow	0001_initial	2000-01-01 00:00:00+00
@@ -18310,6 +18340,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1200	pbn_api	0080_sentdata_withdrawn_at	2000-01-01 00:00:00+00
 1201	pbn_export_queue	0012_zamowil_protect	2000-01-01 00:00:00+00
 1202	pbn_import	0013_alter_importinconsistency_inconsistency_type	2000-01-01 00:00:00+00
+138	bpp	0058_auto_20161113_2332	2000-01-01 00:00:00+00
 1204	rozbieznosci_dyscyplin	0022_rozbieznosci_zrodel_bez_skasowanych_publikacji	2000-01-01 00:00:00+00
 1205	zglos_publikacje	0030_zgloszenie_autor_protect	2000-01-01 00:00:00+00
 1041	bpp	0466_bppuser_zwijaj_dlugie_listy_autorow_and_more	2000-01-01 00:00:00+00
@@ -18502,7 +18533,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1043	import_pracownikow	0010_liveops	2000-01-01 00:00:00+00
 1058	import_pracownikow	0019_alter_importpracownikow_stan	2000-01-01 00:00:00+00
 1059	importer_publikacji	0017_multiple_works_import	2000-01-01 00:00:00+00
-27	axes	0008_accessfailurelog	2000-01-01 00:00:00+00
 593	denorm	0001_initial	2000-01-01 00:00:00+00
 682	ewaluacja_metryki	0001_initial	2000-01-01 00:00:00+00
 851	pbn_import	0001_initial	2000-01-01 00:00:00+00
@@ -18694,28 +18724,11 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 108	bpp	0031_zrodlo_openaccess_licencja	2000-01-01 00:00:00+00
 109	bpp	0032_auto_20151001_1413	2000-01-01 00:00:00+00
 110	bpp	0033_auto_20151001_1425	2000-01-01 00:00:00+00
-111	bpp	0034_auto_20151011_1514	2000-01-01 00:00:00+00
-112	bpp	0035_nomorefixtures_data_migration	2000-01-01 00:00:00+00
-147	bpp	0066_wydawnictwo_zwarte_calkowita_liczba_autorow	2000-01-01 00:00:00+00
-148	bpp	0067_typ_kbn_artykul_pbn	2000-01-01 00:00:00+00
-149	bpp	0068_indeks_liczba_znakow	2000-01-01 00:00:00+00
-281	bpp	0194_auto_20200213_2148	2000-01-01 00:00:00+00
-419	bpp	0325_nullbooleanfield	2000-01-01 00:00:00+00
-791	importer_autorow_pbn	0001_initial	2000-01-01 00:00:00+00
-76	taggit	0001_initial	2000-01-01 00:00:00+00
-824	menu	0001_initial	2000-01-01 00:00:00+00
-4	admin	0001_initial	2000-01-01 00:00:00+00
-150	bpp	0069_eksport_pbn_charaktery	2000-01-01 00:00:00+00
-151	bpp	0070_auto_20170220_1757	2000-01-01 00:00:00+00
-152	bpp	0071_fix_liczba_znakow_wyd	2000-01-01 00:00:00+00
-274	bpp	0187_auto_20191027_1141	2000-01-01 00:00:00+00
-689	ewaluacja_optymalizacja	0002_unpinningopportunity	2000-01-01 00:00:00+00
 857	pbn_import	0007_add_last_updated_field	2000-01-01 00:00:00+00
 113	bpp	0036_auto_20160117_2147	2000-01-01 00:00:00+00
 135	bpp	0055_jednostka_wydzial	2000-01-01 00:00:00+00
 136	bpp	0056_jednostka_trigger_jednostka_wydzial	2000-01-01 00:00:00+00
 137	bpp	0057_jednostka_wydzial_jest_opcjonalny	2000-01-01 00:00:00+00
-138	bpp	0058_auto_20161113_2332	2000-01-01 00:00:00+00
 139	bpp	0059_auto_20161114_0945	2000-01-01 00:00:00+00
 217	bpp	0135_merge_20180612_2304	2000-01-01 00:00:00+00
 496	bpp	0389_alter_uczelnia_uzywaj_wydzialow	2000-01-01 00:00:00+00
@@ -18778,6 +18791,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1265	zglos_publikacje	0033_autor_spoza_bpp	2000-01-01 00:00:00+00
 1266	bpp	0552_dspace_link_hdl_help_text	2000-01-01 00:00:00+00
 1267	dspace_api	0006_dopasowanie_zastosuj_pewne_od_razu	2000-01-01 00:00:00+00
+1268	bpp	0553_uczelnia_przyspieszaj_nawigacje	2000-01-01 00:00:00+00
 \.
 
 
@@ -20159,7 +20173,7 @@ SELECT pg_catalog.setval('public.auth_group_id_seq', 10, true);
 -- Name: auth_group_permissions_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.auth_group_permissions_id_seq', 468, true);
+SELECT pg_catalog.setval('public.auth_group_permissions_id_seq', 480, true);
 
 
 --
@@ -20971,7 +20985,7 @@ SELECT pg_catalog.setval('public.django_countdown_sitecountdown_id_seq', 1, fals
 -- Name: django_migrations_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.django_migrations_id_seq', 1267, true);
+SELECT pg_catalog.setval('public.django_migrations_id_seq', 1268, true);
 
 
 --

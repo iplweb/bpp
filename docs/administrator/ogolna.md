@@ -148,6 +148,26 @@ zespołu** albo **nigdy**.
 
 ![Sekcja „Strona wizualna” rekordu uczelni: ustawienia widoczności elementów serwisu](../images/administrator/ogolna/02-strona-wizualna.png)
 
+#### Szybsze przechodzenie między stronami (pobieranie z wyprzedzeniem) {#pobieranie-z-wyprzedzeniem}
+
+Pole **„Przyspieszaj przechodzenie między stronami (pobieranie
+z wyprzedzeniem)”** w sekcji „Strona wizualna” rekordu uczelni jest domyślnie
+zaznaczone. Gdy odwiedzający zatrzyma kursor na linku do innej strony bazy
+(autor, publikacja, jednostka, źródło, wydawca, rok) na ok. 0,2 s, przeglądarka
+pobiera tę stronę zawczasu — po kliknięciu otwiera się ona niemal od razu.
+Działa w przeglądarkach opartych na Chromium (Chrome, Edge, Opera); pozostałe
+przeglądarki ignorują to ustawienie.
+
+Z wyprzedzeniem pobierane są tylko publiczne strony przeglądania (adresy
+`/bpp/…`), nigdy eksporty i pliki do pobrania (BibTeX, RIS, XLSX, PDF, CSV),
+wydruki, raporty, wyszukiwarka, moduł redagowania ani logowanie i wylogowanie.
+Pobranie z wyprzedzeniem nie oznacza też powiadomień jako przeczytanych.
+
+Każde takie pobranie to dodatkowe zapytanie do serwera, także wtedy, gdy
+odwiedzający ostatecznie nie kliknie linku. Jeżeli serwer jest słaby lub
+mocno obciążony (strony ładują się wolno przy wielu odwiedzających naraz),
+odznacz to pole.
+
 #### Komunikat na stronie głównej {#komunikat-na-stronie-glownej}
 
 W rekordzie uczelni (Redagowanie ➡ Struktura ➡ Uczelnia), w pierwszej

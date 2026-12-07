@@ -199,19 +199,6 @@
         </div>
     </div>
 
-    {# Strona kafla pobierana z wyprzedzeniem po najechaniu („moderate”), a nie #}
-    {# zaraz po wejściu — inaczej każde wejście to 5 dodatkowych żądań. #}
-    {# Prefetch, nie prerender: prerender uruchamiałby JS i statystyki stron, #}
-    {# których nikt nie otworzył. Przeglądarki bez obsługi pomijają ten blok. #}
-    <script type="speculationrules">
-    {
-        "prefetch": [{
-            "where": {"selector_matches": "a.browse-tile"},
-            "eagerness": "moderate"
-        }]
-    }
-    </script>
-
     <div class="grid-x grid-margin-x">
         {% if article %}
             <div class="small-12 large-6 cell">
