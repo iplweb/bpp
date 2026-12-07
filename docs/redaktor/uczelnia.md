@@ -29,6 +29,15 @@ kliknij nagłówek sekcji, aby ją rozwinąć lub zwinąć. Użytkownicy końcow
 nawet administratorzy, nie będą tu zaglądać zbyt często, ale mimo to doradzamy
 rozwagę w edycji ustawień obiektu uczelnia.
 
+!!! tip "Szybkie przejście do konkretnego ustawienia"
+    Nie musisz przeszukiwać sekcji. Wpisz fragment nazwy ustawienia
+    w [wyszukiwanie globalne](wyszukiwanie-redagowanie.md#wyszukiwanie-globalne)
+    na górze modułu redagowania, np. `pokazuj raport autora`. Pasujące
+    pola pojawią się w grupie **„Ustawienia uczelni”** (wielkość liter
+    i polskie znaki nie mają znaczenia). Po kliknięciu otworzy się
+    formularz uczelni z rozwiniętą sekcją, przewinięty do tego pola,
+    a samo pole na chwilę zostanie podświetlone.
+
 !!! note "Sekcje integracji widzi tylko superużytkownik"
     Sekcje **„PBN API”**, **„Clarivate Analytics API”**, **„ORCID”**
     i **„Repozytorium DSpace (eksport i linki)”** są widoczne w formularzu

@@ -198,6 +198,9 @@ def test_pas_wykresow_kazdy_wykres_w_osobnej_karcie():
 
 
 # --- Próg pokazania pasa wykresów (mały dorobek → bez wykresów) -------------
+# ``dodaj_autora`` potrzebuje słownika typów odpowiedzialności — każdy test
+# niżej zamawia go jawnie (fixture), zamiast liczyć na to, że wcześniejszy
+# test transakcyjny nie wyczyścił bazy.
 
 
 def _autor_z_pracami_w_latach(lata):
@@ -215,6 +218,7 @@ def _autor_z_pracami_w_latach(lata):
     return autor
 
 
+@pytest.mark.usefixtures("typy_odpowiedzialnosci")
 def test_wykresy_ukryte_przy_malej_liczbie_prac():
     # Cztery prace w czterech latach: wykres nic nie wnosi ponad kafle
     # podsumowania — pas wykresów znika.
@@ -222,6 +226,7 @@ def test_wykresy_ukryte_przy_malej_liczbie_prac():
     assert _wykresy(autor, None, None) is None
 
 
+@pytest.mark.usefixtures("typy_odpowiedzialnosci")
 def test_wykresy_ukryte_gdy_za_malo_lat():
     # Dość prac, ale wszystkie w dwóch latach — brak przebiegu w czasie.
     lata = [2022] * 5 + [2023] * (MIN_PRAC_WYKRESOW - 5)
@@ -229,6 +234,7 @@ def test_wykresy_ukryte_gdy_za_malo_lat():
     assert _wykresy(autor, None, None) is None
 
 
+@pytest.mark.usefixtures("typy_odpowiedzialnosci")
 def test_wykresy_widoczne_od_progu():
     lata = [2020 + i % MIN_LAT_WYKRESOW for i in range(MIN_PRAC_WYKRESOW)]
     autor = _autor_z_pracami_w_latach(lata)
@@ -241,6 +247,7 @@ def test_wykresy_widoczne_od_progu():
     ]
 
 
+@pytest.mark.usefixtures("typy_odpowiedzialnosci")
 def test_wykresy_tuz_pod_progiem_prac():
     lata = [2020 + i % MIN_LAT_WYKRESOW for i in range(MIN_PRAC_WYKRESOW - 1)]
     autor = _autor_z_pracami_w_latach(lata)

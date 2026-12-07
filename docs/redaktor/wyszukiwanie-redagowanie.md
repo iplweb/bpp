@@ -22,6 +22,20 @@ autorów — możesz wpisać jednocześnie słowo z tytułu i nazwisko.
     W to pole możesz też wpisać numer ID rekordu, DOI, ISBN albo PBN UID
     publikacji, aby od razu znaleźć konkretny rekord.
 
+### Ustawienia uczelni w wyszukiwaniu globalnym
+
+Wyszukiwanie globalne znajduje też pojedyncze ustawienia z formularza
+[danych uczelni](uczelnia.md). Wpisz kilka słów z nazwy ustawienia, np.
+`pokazuj raport autora` — pasujące pola pojawią się na górze listy, w grupie
+**„Ustawienia uczelni”** (w nawiasie nazwa sekcji formularza). Wielkość liter
+i polskie znaki nie mają znaczenia. Po kliknięciu otworzy się formularz
+uczelni z rozwiniętą właściwą sekcją, przewinięty do wybranego pola, które na
+kilka sekund zostanie podświetlone.
+
+Lista obejmuje tylko pola, które możesz zobaczyć w formularzu — na przykład
+ustawienia integracji (PBN, ORCID, DSpace) znajdzie wyłącznie
+superużytkownik.
+
 
 ## Filtrowanie konkretnych tabel
 
