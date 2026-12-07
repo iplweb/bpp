@@ -324,6 +324,7 @@ dependencies = [
     { name = "django-multiseek" },
     { name = "django-oauth-toolkit" },
     { name = "django-password-policies-iplweb" },
+    { name = "django-pbn-client" },
     { name = "django-pg-baseline" },
     { name = "django-polish-inflection" },
     { name = "django-prometheus" },
@@ -472,7 +473,6 @@ requires-dist = [
     { name = "cssselect2", specifier = ">=0.10" },
     { name = "dbfread", specifier = ">=2.0.7" },
     { name = "dj-pagination", specifier = "==2.5.0" },
-    { name = "django", specifier = ">=5.2.19,<5.3" },
     { name = "django", specifier = ">=5.2.20,<5.3" },
     { name = "django-admin-sortable2", specifier = ">=2.4,<3" },
     { name = "django-admin-tools", specifier = "==0.9.4" },
@@ -521,6 +521,7 @@ requires-dist = [
     { name = "django-multiseek", specifier = "==0.10.3" },
     { name = "django-oauth-toolkit", specifier = "==3.4.2" },
     { name = "django-password-policies-iplweb", specifier = "==0.9.5" },
+    { name = "django-pbn-client", git = "https://github.com/iplweb/django-pbn-client.git?rev=bb952e98967a96f96cd3773e3dcfcaf4555c8690" },
     { name = "django-pg-baseline", specifier = ">=0.3.2" },
     { name = "django-polish-inflection", specifier = ">=0.1.1,<0.2" },
     { name = "django-prometheus", specifier = ">=2.5.0" },
@@ -2120,6 +2121,15 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/b7/33/4a77d39762fffa53dcc639e70d79febc9cf05f24f42f0508897fe9bbb90a/django_password_policies_iplweb-0.9.5.tar.gz", hash = "sha256:9ef611474c875f1c68c611acc1fd7ec8aa269e38ffb7951746041e1c99549bbc", size = 99998, upload-time = "2026-10-24T10:46:39.79Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/5f/b2/d3cb0a168982069856365fe0216e126246cb95b7843e752dccf1bf1b8abc/django_password_policies_iplweb-0.9.5-py3-none-any.whl", hash = "sha256:31f7144b332d2adef839509d55221829585813dd3fc93791a3e827e083114cb8", size = 189100, upload-time = "2026-10-24T10:46:38.119Z" },
+]
+
+[[package]]
+name = "django-pbn-client"
+version = "0.2.2"
+source = { git = "https://github.com/iplweb/django-pbn-client.git?rev=bb952e98967a96f96cd3773e3dcfcaf4555c8690#bb952e98967a96f96cd3773e3dcfcaf4555c8690" }
+dependencies = [
+    { name = "django" },
+    { name = "pbn-client" },
 ]
 
 [[package]]
