@@ -55,7 +55,24 @@ class RekordManager(FulltextSearchMixin, models.Manager):
         return self.get(pk=pk)
 
     def prace_autora(self, autor):
-        return self.filter(autorzy__autor=autor).distinct()
+        """Prace autora, każda raz.
+
+        Podzapytanie ``pk IN (SELECT rekord_id FROM bpp_autorzy_mat …)``
+        zamiast JOIN-a z ``DISTINCT``: przy JOIN-ie baza deduplikowała
+        szerokie wiersze ``bpp_rekord_mat`` (wszystkie kolumny), co na
+        stronie autora z 1447 pracami (baza UML) kosztowało 24–96 ms na
+        każdą z pięciu list. Zbiór wyników jest ten sam, a queryset nie
+        ma ``DISTINCT``, więc ``order_by`` po dowolnym polu działa bez
+        dokładania go do listy kolumn.
+
+        Kto dokleja filtr po ``autorzy__…``, dokłada JOIN i sam musi
+        zadbać o ``.distinct()`` (jak niżej ``prace_autor_i_typ``).
+        """
+        from bpp.models.cache.autorzy import Autorzy
+
+        return self.filter(
+            pk__in=Autorzy.objects.filter(autor=autor).values("rekord_id")
+        )
 
     def prace_autora_z_afiliowanych_jednostek(self, autor):
         """
