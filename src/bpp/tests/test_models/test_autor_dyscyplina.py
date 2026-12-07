@@ -1,9 +1,13 @@
 import pytest
 from denorm.models import DirtyInstance
 from django.core.exceptions import ValidationError
-from django.db import InternalError
+from django.db import DatabaseError
 
 from bpp.models import Autor_Dyscyplina
+
+# RAISE EXCEPTION z triggera (SQLSTATE P0001): psycopg2 zgłaszał go jako
+# InternalError, psycopg (3) jako ProgrammingError — wspólny rodzic to
+# DatabaseError, więc sprawdzamy go razem z treścią komunikatu.
 
 
 def test_autor_dyscyplina_save_ta_sama_clean(
@@ -56,7 +60,7 @@ def test_autor_dyscyplina_save_ta_sama_trigger(
     dyscypliny do Autor_Dyscyplina (czyli nie 'save' tylko testujemy trigger
     po stronie bazy danych)."""
 
-    with pytest.raises(InternalError):
+    with pytest.raises(DatabaseError, match="Dyscypliny muszą być różne"):
         Autor_Dyscyplina.objects.create(
             rok=rok,
             autor=autor_jan_kowalski,
@@ -319,7 +323,7 @@ def test_autor_dyscyplina_zmiana_roku(autor_jan_kowalski, dyscyplina1, rok):
     )
 
     ad.rok = rok + 50
-    with pytest.raises(InternalError):
+    with pytest.raises(DatabaseError, match="Zmiana roku NIE jest obsługiwana"):
         ad.save()
 
 
@@ -333,7 +337,7 @@ def test_autor_dyscyplina_zmiana_autora(
     )
 
     ad.autor = autor_jan_nowak
-    with pytest.raises(InternalError):
+    with pytest.raises(DatabaseError, match="Zmiana ID autora nie jest obsługiwana"):
         ad.save()
 
 
