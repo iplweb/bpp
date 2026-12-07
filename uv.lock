@@ -256,7 +256,7 @@ wheels = [
 
 [[package]]
 name = "bpp-iplweb"
-version = "202612.1418"
+version = "202612.1419"
 source = { editable = "." }
 dependencies = [
     { name = "arrow" },
