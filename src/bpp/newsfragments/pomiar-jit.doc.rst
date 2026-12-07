@@ -1,0 +1,1 @@
+Dokumentacja dla deweloperów: dlaczego baza BPP działa bez JIT PostgreSQL, kiedy wrócić do tego tematu i jak to zmierzyć nową komendą ``manage.py pomiar_jit``, która porównuje czas stron i raportów z JIT i bez niego.

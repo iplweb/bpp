@@ -176,6 +176,7 @@ nav:
       - Zrzuty ekranu do dokumentacji: deweloper/zrzuty-ekranu.md
       - WeasyPrint na macOS: deweloper/weasyprint-macos.md
       - Channels broadcast (flake): deweloper/testy-channels-broadcast.md
+      - JIT PostgreSQL: deweloper/postgresql-jit.md
   - Bezpieczeństwo:
       - Polityka bezpieczeństwa: bezpieczenstwo/polityka.md
       - Praktyki bezpieczeństwa: bezpieczenstwo/praktyki.md

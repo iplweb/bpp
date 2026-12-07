@@ -1,0 +1,9 @@
+Importer publikacji: krok „Utwórz rekord” znowu działa. Po aktualizacji z 6 grudnia
+2026 r. utworzenie rekordu kończyło się komunikatem „Problem aplikacji: wystąpił błąd
+podczas tworzenia rekordu.”, mimo że praca zapisywała się w bazie — często tylko
+z częścią autorów — a przycisk „Spróbuj ponownie” dokładał kolejny, niekompletny duplikat. Przyczyną
+było zapisywanie rekordu i każdego autora osobno: proces przeliczający w tle opisy
+bibliograficzne zaczynał pracę nad rekordem, zanim importer skończył dopisywać autorów,
+i oba procesy wzajemnie się blokowały. Teraz rekord ze wszystkimi autorami, słowami
+kluczowymi, streszczeniami i plikami zapisuje się w całości albo wcale: przy błędzie
+w bazie nie zostaje żaden fragment pracy, a „Spróbuj ponownie” tworzy jeden kompletny rekord.
