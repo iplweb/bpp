@@ -17530,6 +17530,24 @@ COPY public.django_countdown_sitecountdown (id, countdown_time, message, long_de
 
 COPY public.django_migrations (id, app, name, applied) FROM stdin;
 235	bpp	0153_django21	2000-01-01 00:00:00+00
+434	bpp	0339_autor_opis	2000-01-01 00:00:00+00
+105	bpp	0028_openaccess	2000-01-01 00:00:00+00
+86	bpp	0009_auto_20141126_1804	2000-01-01 00:00:00+00
+88	bpp	0011_auto_20150212_2203	2000-01-01 00:00:00+00
+89	bpp	0012_auto_20150530_1733	2000-01-01 00:00:00+00
+90	bpp	0013_wydzial_zezwalaj_na_ranking_autorow	2000-01-01 00:00:00+00
+91	bpp	0014_auto_20150530_1942	2000-01-01 00:00:00+00
+92	bpp	0015_auto_20150617_2247	2000-01-01 00:00:00+00
+93	bpp	0016_auto_20150824_1051	2000-01-01 00:00:00+00
+96	bpp	0019_charakter_formalny_charakter_pbn	2000-01-01 00:00:00+00
+97	bpp	0020_auto_20150824_1609	2000-01-01 00:00:00+00
+98	bpp	0021_auto_20150825_2301	2000-01-01 00:00:00+00
+99	bpp	0022_auto_20150825_2303	2000-01-01 00:00:00+00
+100	bpp	0023_auto_20150830_1704	2000-01-01 00:00:00+00
+101	bpp	0024_auto_20150830_1705	2000-01-01 00:00:00+00
+103	bpp	0026_auto_20150902_2102	2000-01-01 00:00:00+00
+108	bpp	0031_zrodlo_openaccess_licencja	2000-01-01 00:00:00+00
+109	bpp	0032_auto_20151001_1413	2000-01-01 00:00:00+00
 178	bpp	0097_nagrody	2000-01-01 00:00:00+00
 776	import_polon	0012_importpolonoverride	2000-01-01 00:00:00+00
 27	axes	0008_accessfailurelog	2000-01-01 00:00:00+00
@@ -17759,7 +17777,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 385	bpp	0292_przypinanie_dyscyplin	2000-01-01 00:00:00+00
 386	bpp	0293_pbn_api_kasowanie_przed_nie_eksp_zero	2000-01-01 00:00:00+00
 880	raport_slotow	0001_initial	2000-01-01 00:00:00+00
-434	bpp	0339_autor_opis	2000-01-01 00:00:00+00
 498	bpp	0391_migrate_rodzaj_autora_to_foreignkey	2000-01-01 00:00:00+00
 104	bpp	0027_auto_20150921_2304	2000-01-01 00:00:00+00
 190	bpp	0109_rekordview	2000-01-01 00:00:00+00
@@ -17961,7 +17978,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 611	django_celery_results	0002_add_task_name_args_kwargs	2000-01-01 00:00:00+00
 612	django_celery_results	0003_auto_20181106_1101	2000-01-01 00:00:00+00
 639	easyaudit	0006_auto_20171018_1242	2000-01-01 00:00:00+00
-105	bpp	0028_openaccess	2000-01-01 00:00:00+00
 680	ewaluacja_liczba_n	0008_add_sankcje	2000-01-01 00:00:00+00
 350	bpp	0258_auto_20210407_2320	2000-01-01 00:00:00+00
 474	bpp	0367_bppuser_przedstawiaj_w_pbn_jako	2000-01-01 00:00:00+00
@@ -18135,6 +18151,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 970	bpp	0417_ensure_uczelnia_site_not_null	2000-01-01 00:00:00+00
 761	import_list_ministerialnych	0005_add_duplicate_tracking_fields	2000-01-01 00:00:00+00
 762	import_list_ministerialnych	0006_importlistministerialnych_nie_porownuj_po_tytulach	2000-01-01 00:00:00+00
+113	bpp	0036_auto_20160117_2147	2000-01-01 00:00:00+00
 763	import_list_ministerialnych	0007_move_files_to_protected	2000-01-01 00:00:00+00
 764	import_list_ministerialnych	0008_remove_null_from_string_fields	2000-01-01 00:00:00+00
 766	import_polon	0002_remove_wierszimportuplikupolon_orig_and_more	2000-01-01 00:00:00+00
@@ -18707,25 +18724,8 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 82	bpp	0005_auto_20141107_1950	2000-01-01 00:00:00+00
 83	bpp	0006_auto_20141112_1531	2000-01-01 00:00:00+00
 84	bpp	0007_charakter_formalny_nazwa_w_primo	2000-01-01 00:00:00+00
-86	bpp	0009_auto_20141126_1804	2000-01-01 00:00:00+00
-88	bpp	0011_auto_20150212_2203	2000-01-01 00:00:00+00
-89	bpp	0012_auto_20150530_1733	2000-01-01 00:00:00+00
-90	bpp	0013_wydzial_zezwalaj_na_ranking_autorow	2000-01-01 00:00:00+00
-91	bpp	0014_auto_20150530_1942	2000-01-01 00:00:00+00
-92	bpp	0015_auto_20150617_2247	2000-01-01 00:00:00+00
-93	bpp	0016_auto_20150824_1051	2000-01-01 00:00:00+00
-96	bpp	0019_charakter_formalny_charakter_pbn	2000-01-01 00:00:00+00
-97	bpp	0020_auto_20150824_1609	2000-01-01 00:00:00+00
-98	bpp	0021_auto_20150825_2301	2000-01-01 00:00:00+00
-99	bpp	0022_auto_20150825_2303	2000-01-01 00:00:00+00
-100	bpp	0023_auto_20150830_1704	2000-01-01 00:00:00+00
-101	bpp	0024_auto_20150830_1705	2000-01-01 00:00:00+00
-103	bpp	0026_auto_20150902_2102	2000-01-01 00:00:00+00
-108	bpp	0031_zrodlo_openaccess_licencja	2000-01-01 00:00:00+00
-109	bpp	0032_auto_20151001_1413	2000-01-01 00:00:00+00
 110	bpp	0033_auto_20151001_1425	2000-01-01 00:00:00+00
 857	pbn_import	0007_add_last_updated_field	2000-01-01 00:00:00+00
-113	bpp	0036_auto_20160117_2147	2000-01-01 00:00:00+00
 135	bpp	0055_jednostka_wydzial	2000-01-01 00:00:00+00
 136	bpp	0056_jednostka_trigger_jednostka_wydzial	2000-01-01 00:00:00+00
 137	bpp	0057_jednostka_wydzial_jest_opcjonalny	2000-01-01 00:00:00+00
@@ -18792,6 +18792,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1266	bpp	0552_dspace_link_hdl_help_text	2000-01-01 00:00:00+00
 1267	dspace_api	0006_dopasowanie_zastosuj_pewne_od_razu	2000-01-01 00:00:00+00
 1268	bpp	0553_uczelnia_przyspieszaj_nawigacje	2000-01-01 00:00:00+00
+1269	bpp	0554_admin_log_indeks_filtrow	2000-01-01 00:00:00+00
 \.
 
 
@@ -20985,7 +20986,7 @@ SELECT pg_catalog.setval('public.django_countdown_sitecountdown_id_seq', 1, fals
 -- Name: django_migrations_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.django_migrations_id_seq', 1268, true);
+SELECT pg_catalog.setval('public.django_migrations_id_seq', 1269, true);
 
 
 --
@@ -26117,6 +26118,13 @@ CREATE INDEX axes_accesslog_username_df93064b ON public.axes_accesslog USING btr
 --
 
 CREATE INDEX axes_accesslog_username_df93064b_like ON public.axes_accesslog USING btree (username varchar_pattern_ops);
+
+
+--
+-- Name: bpp_admin_log_ct_flaga_user_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX bpp_admin_log_ct_flaga_user_idx ON public.django_admin_log USING btree (content_type_id, action_flag, user_id);
 
 
 --
