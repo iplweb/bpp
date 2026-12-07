@@ -89,7 +89,7 @@ def test_altmetric_wlaczony_z_doi(client):
         "https://embed.altmetric.com",
         "https://api.altmetric.com",
     } <= _zrodla(polityka, "script-src")
-    assert "https://embed.altmetric.com" in _zrodla(polityka, "style-src")
+    assert {"https://embed.altmetric.com"} <= _zrodla(polityka, "style-src")
     # Nagłówek wewnętrzny nie wycieka do przeglądarki.
     assert NAGLOWEK_DODATKOW not in res
 
@@ -149,7 +149,7 @@ def test_altmetric_csp_takze_z_cache_publicznego(client, cache_locmem):
     assert pierwsza["X-BPP-Cache"] == "MISS"
     assert druga["X-BPP-Cache"] == "HIT"
     assert f'data-doi="{DOI}"' in druga.content.decode()
-    assert "https://api.altmetric.com" in _zrodla(
+    assert {"https://api.altmetric.com"} <= _zrodla(
         druga[NAGLOWEK_REPORT_ONLY], "script-src"
     )
     assert NAGLOWEK_DODATKOW not in druga
@@ -192,7 +192,7 @@ def test_altmetric_csp_w_odpowiedzi_304(client, cache_locmem):
     res = client.get(url, headers={"if-none-match": pierwsza["ETag"]})
 
     assert res.status_code == 304
-    assert "https://api.altmetric.com" in _zrodla(
+    assert {"https://api.altmetric.com"} <= _zrodla(
         res[NAGLOWEK_REPORT_ONLY], "script-src"
     )
     assert NAGLOWEK_DODATKOW not in res
