@@ -30,7 +30,16 @@ BRAK_GROBIDA = (
 
 
 class BladAnalizy(Exception):
-    """Pliku nie da się przeanalizować. Komunikat jest dla użytkownika."""
+    """Pliku nie da się przeanalizować.
+
+    ``komunikat`` to stały tekst dla użytkownika (i asystenta AI): mówi, co
+    poprawić — „to nie PDF”, „GROBID zajęty, spróbuj za chwilę”. Nie zawiera
+    adresów ani szczegółów technicznych; te idą tylko do logów (grobid.py).
+    """
+
+    def __init__(self, komunikat: str):
+        super().__init__(komunikat)
+        self.komunikat = komunikat
 
 
 def _autor(osoba) -> dict:
@@ -105,7 +114,9 @@ def analizuj(bajty: bytes, nazwa: str, *, dopasuj: bool) -> dict:
     try:
         metadane = metadane_z_pdf(bajty, nazwa)
     except GrobidError as e:
-        raise BladAnalizy(str(e)) from e
+        # Komunikaty GrobidError to stałe teksty dla użytkownika (kontrakt
+        # klasy w import_common/grobid.py); szczegóły są tylko w logach.
+        raise BladAnalizy(e.args[0]) from e
 
     if metadane is None:
         return {
