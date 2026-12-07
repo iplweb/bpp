@@ -1,1 +1,0 @@
-Analiza PDF dla asystenta AI znowu podaje konkretny powód błędu („to nie jest plik PDF”, „GROBID nie jest włączony”, „GROBID jest zajęty, spróbuj za chwilę”) zamiast ogólnego „Nie udało się przeanalizować pliku PDF”, więc asystent wie, czy poprawić plik, ponowić próbę, czy przepisać dane samodzielnie.

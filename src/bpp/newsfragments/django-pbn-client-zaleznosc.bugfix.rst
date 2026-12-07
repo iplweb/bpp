@@ -1,1 +1,0 @@
-Przywrócono zależność ``django-pbn-client``, którą automatyczna aktualizacja Django omyłkowo usunęła z ``pyproject.toml``; bez niej obraz BPP nie budował się (``ModuleNotFoundError: django_pbn_client``).

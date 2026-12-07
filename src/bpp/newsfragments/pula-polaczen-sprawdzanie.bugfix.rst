@@ -1,1 +1,0 @@
-Pula połączeń z bazą (``DJANGO_BPP_DB_POOL=1``) sprawdza połączenie przed jego użyciem. Połączenie, które baza zamknęła po okresie bezczynności, pula wymienia na nowe, zamiast zwrócić stronie błąd bazy.

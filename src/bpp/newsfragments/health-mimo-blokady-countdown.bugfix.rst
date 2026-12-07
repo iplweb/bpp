@@ -1,1 +1,0 @@
-Podczas planowanej przerwy technicznej (blokada odliczania) adres ``/health/`` zwracał 503 jak każda inna strona, przez co kontener serwera aplikacji nie stawał się „zdrowy”, a wdrożenie czekało na to w nieskończoność, zanim zdjęło blokadę. Teraz ``/health/`` odpowiada normalnie także w trakcie przerwy; pozostałe strony nadal pokazują komunikat o przerwie.

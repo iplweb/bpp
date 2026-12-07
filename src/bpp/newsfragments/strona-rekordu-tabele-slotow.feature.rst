@@ -1,1 +1,0 @@
-Szybsze otwieranie strony publikacji z tabelami „Punkty i sloty”: dane tabel są pobierane jednym, mniejszym zapytaniem na tabelę (wcześniej lista punktów autorów była pobierana dwa razy, razem z pełnymi danymi uczelni).

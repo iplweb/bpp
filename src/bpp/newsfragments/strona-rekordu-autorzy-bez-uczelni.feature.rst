@@ -1,1 +1,0 @@
-Szybsze otwieranie strony publikacji: lista autorów nie dociąga już danych uczelni osobno przy każdym autorze — uczelnia i dyscypliny są pobierane raz dla całej listy. Najbardziej zyskują prace z setkami autorów (lokalnie ok. 20% krótszy czas generowania strony).
