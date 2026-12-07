@@ -2,6 +2,7 @@ import sys
 
 from django import forms
 from django.contrib import admin
+from django.forms import BaseInlineFormSet
 from django.urls import reverse
 from django.utils.html import format_html
 from import_export.admin import ImportMixin
@@ -16,7 +17,7 @@ from bpp.models import Autor_Jednostka, Uczelnia
 from ..models.struktura import Jednostka, Jednostka_Rodzic
 from .core import BaseBppAdminMixin, RestrictDeletionToAdministracjaGroupMixin
 from .filters import JednostkaNadrzednaFilter, PBN_UID_IDObecnyFilter, WydzialFilter
-from .helpers import LimitingFormset
+from .helpers import LimitingFormset, WspolneListyWyboruFormSetMixin
 from .helpers.fieldsets import ADNOTACJE_FIELDSET
 from .helpers.mixins import ZapiszZAdnotacjaMixin
 from .helpers.okresy_pracy import OkresyPracyFormSetMixin
@@ -27,12 +28,40 @@ from .xlsx_export import resources
 from .xlsx_export.mixins import EksportDanychMixin
 
 
+def z_dolaczona_uczelnia(formfield):
+    """Lista wyboru jednostek pobierana razem z uczelnią.
+
+    Etykieta jednostki (``Jednostka.__str__``) czyta ``uczelnia`` (wydział
+    dołącza już manager). Bez tego każda pozycja listy to osobny odczyt
+    uczelni (z cacheops: podróż do Redisa) — a formularz jednostki ma kilka
+    list po kilkaset jednostek, co dawało ok. 2 tys. odczytów i ponad
+    sekundę na samo wyświetlenie strony. ``prefetch_related``, nie
+    ``select_related``: uczelni jest jedna-kilka, a JOIN budowałby pełny
+    (duży, z polami szyfrowanymi) obiekt uczelni dla każdej pozycji listy.
+    """
+    queryset = getattr(formfield, "queryset", None)
+    if queryset is not None and queryset.model is Jednostka:
+        formfield.queryset = queryset.prefetch_related("uczelnia")
+    return formfield
+
+
+class Jednostka_RodzicFormSet(WspolneListyWyboruFormSetMixin, BaseInlineFormSet):
+    # Lista jednostek nadrzędnych (kilkaset pozycji) — jedna na cały formset.
+    pola_ze_wspolna_lista = ("parent",)
+
+
 class Jednostka_RodzicInline(admin.TabularInline):
     model = Jednostka_Rodzic
+    formset = Jednostka_RodzicFormSet
     # Jednostka_Rodzic ma DWA FK do Jednostka (jednostka, parent) — inline na
     # JednostkaAdmin musi jawnie wskazać po którym się wiąże.
     fk_name = "jednostka"
     extra = 1
+
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        return z_dolaczona_uczelnia(
+            super().formfield_for_foreignkey(db_field, request, **kwargs)
+        )
 
 
 class PodjednostkiInline(admin.TabularInline):
@@ -82,8 +111,13 @@ class Autor_JednostkaForm(forms.ModelForm):
         ]
 
 
-class Autor_JednostkaFormSet(OkresyPracyFormSetMixin, LimitingFormset):
+class Autor_JednostkaFormSet(
+    OkresyPracyFormSetMixin, WspolneListyWyboruFormSetMixin, LimitingFormset
+):
     """Nakładające się okresy pracy — błąd formularza zamiast 500 (FD#640)."""
+
+    # Do 100 wierszy, każdy z tą samą listą funkcji autora.
+    pola_ze_wspolna_lista = ("funkcja",)
 
 
 class Autor_JednostkaInline(admin.TabularInline):
@@ -92,6 +126,16 @@ class Autor_JednostkaInline(admin.TabularInline):
     readonly_fields = ["autor"]
     formset = Autor_JednostkaFormSet
     extra = 0
+
+    def get_queryset(self, request):
+        # Pole tylko do odczytu „autor” wyświetla ``str(autor)`` (z tytułem),
+        # a nagłówek wiersza (``Autor_Jednostka.__str__``) dodatkowo jednostkę
+        # i funkcję — bez JOIN-ów to kilka odczytów na każdy ze 100 wierszy.
+        return (
+            super()
+            .get_queryset(request)
+            .select_related("autor__tytul", "jednostka", "funkcja")
+        )
 
 
 class JednostkaAdminForm(MPTTAdminForm):
@@ -306,6 +350,11 @@ class JednostkaAdmin(
         ),
         ADNOTACJE_FIELDSET,
     )
+
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        return z_dolaczona_uczelnia(
+            super().formfield_for_foreignkey(db_field, request, **kwargs)
+        )
 
     def get_changeform_initial_data(self, request):
         # Zobacz na komentarz do Jednostka.uczelnia.default

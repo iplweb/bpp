@@ -60,6 +60,12 @@ def _zagniezdzony_szablon(js):
     i może uciąć dalszy kod. W razie wątpliwości lepiej odpowiedzieć „tak”:
     skrypt zostanie wtedy po prostu niezminifikowany.
     """
+    if "${" not in js:
+        # Bez ``${`` pętla niżej nigdy nie wchodzi w ``${…}`` — wynik to
+        # zawsze False. Skrót oszczędza przejście znak po znaku w Pythonie
+        # po każdym skrypcie (formularz publikacji w adminie: ~30 skryptów,
+        # kilka ms na odpowiedź).
+        return False
     glebokosc = 0  # zero = poza ${…}
     i = 0
     while i < len(js):

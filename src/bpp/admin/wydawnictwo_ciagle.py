@@ -45,6 +45,10 @@ from bpp.admin.helpers.widgets import (
     COMMA_DECIMAL_FIELD_OVERRIDE,
     NIZSZE_TEXTFIELD_Z_MAPA_ZNAKOW,
 )
+from bpp.admin.helpers.wyszukiwanie import (
+    WyszukiwanieBezDistinctMixin,
+    WyszukiwaniePomijaPolaLiczboweMixin,
+)
 from bpp.admin.nagroda import NagrodaInline
 from bpp.models import (  # Publikacja_Habilitacyjna
     Charakter_Formalny,
@@ -303,6 +307,9 @@ class Wydawnictwo_CiagleAdmin(
     DSpaceLinkAdminMixin,
     ConstanceScoringFieldsMixin,
     BppDjangoQLSearchMixin,
+    # Po DjangoQL: obejmuje zwykłe wyszukiwanie (patrz docstring mixinu).
+    WyszukiwanieBezDistinctMixin,
+    WyszukiwaniePomijaPolaLiczboweMixin,
     OptionalPBNSaveMixin,
     KolumnyZeSkrotamiMixin,
     AdnotacjeZDatamiOrazPBNMixin,

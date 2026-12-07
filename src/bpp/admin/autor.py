@@ -48,12 +48,14 @@ from .filters import (
     PBNIDObecnyFilter,
     WydzialAutoraFilter,
 )
+from .helpers import WspolneListyWyboruFormSetMixin
 from .helpers.fieldsets import ADNOTACJE_FIELDSET, ZapiszZAdnotacjaMixin
 from .helpers.mixins import BppSoftDeleteAdminMixin
 from .helpers.okresy_pracy import OkresyPracyFormSetMixin
 from .helpers.site_filtered import SiteFilteredAdminMixin
 from .helpers.wersje import HistoriaWersjiMixin
 from .helpers.widgets import CHARMAP_SINGLE_LINE
+from .helpers.wyszukiwanie import WyszukiwaniePomijaPolaLiczboweMixin
 from .helpers.zdjecie import ZdjecieAutoraAdminInput
 from .xlsx_export import resources
 from .xlsx_export.mixins import EksportDanychMixin
@@ -142,13 +144,16 @@ class Autor_AbsencjaInline(admin.TabularInline):
 
 
 class Autor_JednostkaInlineForm(forms.ModelForm):
+    # Etykiety wybranych pozycji (``__str__``) czytają tytuł autora i uczelnię
+    # jednostki — dołączamy je JOIN-em, zamiast czytać osobno w każdym
+    # wierszu.
     autor = forms.ModelChoiceField(
-        queryset=Autor.objects.all(),
+        queryset=Autor.objects.select_related("tytul"),
         widget=autocomplete.ModelSelect2(url="bpp:autor-autocomplete"),
     )
 
     jednostka = forms.ModelChoiceField(
-        queryset=Jednostka.objects.all(),
+        queryset=Jednostka.objects.select_related("uczelnia"),
         widget=autocomplete.ModelSelect2(url="bpp:jednostka-autocomplete"),
     )
 
@@ -168,7 +173,9 @@ class Autor_JednostkaInlineForm(forms.ModelForm):
         ]
 
 
-class Autor_JednostkaInlineFormSet(OkresyPracyFormSetMixin, BaseInlineFormSet):
+class Autor_JednostkaInlineFormSet(
+    OkresyPracyFormSetMixin, WspolneListyWyboruFormSetMixin, BaseInlineFormSet
+):
     """Pilnuje przyjaznie (na poziomie formularza, zanim cokolwiek trafi do
     bazy), zeby autor mial najwyzej jedno podstawowe miejsce pracy.
 
@@ -198,6 +205,14 @@ class Autor_JednostkaInlineFormSet(OkresyPracyFormSetMixin, BaseInlineFormSet):
                 "tylko przy jednym powiązaniu (przy pozostałych 'Nie' lub puste)."
             )
 
+    # Słowniki — ta sama lista w każdym wierszu zatrudnienia.
+    pola_ze_wspolna_lista = (
+        "funkcja",
+        "stanowisko",
+        "grupa_pracownicza",
+        "wymiar_etatu",
+    )
+
 
 class Autor_JednostkaInline(admin.TabularInline):
     model = Autor_Jednostka
@@ -214,7 +229,14 @@ class Autor_JednostkaInline(admin.TabularInline):
         # autora z aktywnej kadry tamtej uczelni). Nie-superuser widzi i edytuje
         # tylko wpisy bieżącej uczelni. W JednostkaAdmin to no-op — jednostka
         # rodzica i tak należy do jego uczelni. Superuser — bez zawężenia.
-        qs = super().get_queryset(request)
+        # ``select_related``: nagłówek wiersza (``Autor_Jednostka.__str__``)
+        # czyta autora z tytułem, jednostkę i funkcję — bez JOIN-ów to
+        # osobne odczyty w każdym wierszu.
+        qs = (
+            super()
+            .get_queryset(request)
+            .select_related("autor__tytul", "jednostka", "funkcja")
+        )
         if request.user.is_superuser:
             return qs
         uczelnia = getattr(request, "_uczelnia", None)
@@ -358,6 +380,7 @@ class WybranaPublikacjaAutoraInline(admin.TabularInline):
 class AutorAdmin(
     SiteFilteredAdminMixin,
     BppDjangoQLSearchMixin,
+    WyszukiwaniePomijaPolaLiczboweMixin,
     ZapiszZAdnotacjaMixin,
     EksportDanychMixin,
     BaseBppAdminMixin,

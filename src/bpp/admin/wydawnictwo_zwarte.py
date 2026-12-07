@@ -26,6 +26,10 @@ from bpp.admin.helpers.djangoql import BppDjangoQLSearchMixin
 from bpp.admin.helpers.dynamic_columns import BppDynamicColumnsMixin
 from bpp.admin.helpers.openaccess import OpenAccessDataUdostepnieniaFormMixin
 from bpp.admin.helpers.widgets import COMMA_DECIMAL_FIELD_OVERRIDE
+from bpp.admin.helpers.wyszukiwanie import (
+    WyszukiwanieBezDistinctMixin,
+    WyszukiwaniePomijaPolaLiczboweMixin,
+)
 from bpp.models import (
     Charakter_Formalny,
     Wydawca,
@@ -516,6 +520,9 @@ class Wydawnictwo_ZwarteAdmin(
     DSpaceLinkAdminMixin,
     ConstanceScoringFieldsMixin,
     BppDjangoQLSearchMixin,
+    # Po DjangoQL: obejmuje zwykłe wyszukiwanie (patrz docstring mixinu).
+    WyszukiwanieBezDistinctMixin,
+    WyszukiwaniePomijaPolaLiczboweMixin,
     KolumnyZeSkrotamiMixin,
     helpers.mixins.AdnotacjeZDatamiOrazPBNMixin,
     OptionalPBNSaveMixin,
