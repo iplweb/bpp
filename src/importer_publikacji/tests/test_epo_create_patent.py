@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 import pytest
 
-from bpp.models import Patent
+from bpp.models import Patent, Rodzaj_Prawa_Patentowego
 from importer_publikacji.models import ImportSession
 from importer_publikacji.providers.epo import NAZWA, normalizuj_numer, publikacja_z_xml
 from importer_publikacji.tasks import (
@@ -29,6 +29,14 @@ _POST = "importer_publikacji.providers.epo.requests.post"
 _GET = "importer_publikacji.providers.epo.requests.get"
 
 
+@pytest.fixture
+def rodzaje_prawa():
+    """Słownik rodzajów prawa — nie polegamy na baseline, bo testy z
+    ``TRUNCATE`` w tym samym przebiegu potrafią go wyczyścić."""
+    for nazwa in ("wynalazek", "wzór użytkowy"):
+        Rodzaj_Prawa_Patentowego.objects.get_or_create(nazwa=nazwa)
+
+
 def _sesja_z_epo(user, xml, numer):
     result = publikacja_z_xml(xml, normalizuj_numer(numer))
     session = ImportSession(created_by=user, provider_name=NAZWA, identifier=numer)
@@ -40,7 +48,7 @@ def _sesja_z_epo(user, xml, numer):
 
 @pytest.mark.django_db
 def test_epo_tworzy_patent(
-    importer_user, jezyki, charaktery_formalne, typy_kbn, statusy_korekt
+    importer_user, jezyki, charaktery_formalne, typy_kbn, statusy_korekt, rodzaje_prawa
 ):
     session = _sesja_z_epo(importer_user, XML_EP_B1, "EP1234567B1")
     assert session.rodzaj_rekordu == ImportSession.RodzajRekordu.PATENT
@@ -62,7 +70,7 @@ def test_epo_tworzy_patent(
 
 @pytest.mark.django_db
 def test_epo_wzor_uzytkowy_rodzaj_prawa(
-    importer_user, jezyki, charaktery_formalne, typy_kbn, statusy_korekt
+    importer_user, jezyki, charaktery_formalne, typy_kbn, statusy_korekt, rodzaje_prawa
 ):
     session = _sesja_z_epo(importer_user, XML_PL_Y1, "PL71234Y1")
 
