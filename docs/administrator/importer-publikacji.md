@@ -282,7 +282,8 @@ administrator skonfigurował dostęp do EPO OPS (niżej).
   | numer publikacji B/C/Y (bez kodu rodzaju) | numer prawa wyłącznego |
   | data publikacji B/C/Y | data decyzji |
   | rok publikacji | rok |
-  | zgłaszający (uprawnieni) i kraj | informacje („Uprawniony: …”, „Kraj: …”) |
+  | zgłaszający | uprawnieni |
+  | kraj | informacje („Kraj: …”) |
   | kod rodzaju A/B → wynalazek, U/Y → wzór użytkowy | rodzaj prawa |
   | streszczenie (gdy EPO je ma) | streszczenie |
   | odnośnik do Espacenet | adres WWW |

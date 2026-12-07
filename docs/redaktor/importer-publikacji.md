@@ -507,8 +507,8 @@ Co warto wiedzieć:
   zgłoszenie.
 - **Tytuł** jest po polsku, gdy EPO go ma (patenty PL), inaczej po
   angielsku.
-- **Zgłaszający** (np. uczelnia) i kraj trafiają do pola „Informacje”
-  rekordu jako „Uprawniony: …” i „Kraj: …”.
+- **Zgłaszający** (np. uczelnia) trafiają do pola „Uprawnieni”, a kraj
+  ochrony do pola „Informacje” jako „Kraj: …”.
 - Komunikat **„Europejski Urząd Patentowy nie zna publikacji …”** —
   sprawdź numer; często pomaga wpisanie samego numeru bez kodu rodzaju
   (np. `EP1234567` zamiast `EP1234567A1`).

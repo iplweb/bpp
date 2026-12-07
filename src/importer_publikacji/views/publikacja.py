@@ -224,17 +224,16 @@ def _create_patent(session, common_fields, normalized_data):
     if wydzial_id:
         patent_fields["wydzial"] = Jednostka.objects.filter(pk=wydzial_id).first()
 
-    # Model Patent nie ma pól „uprawniony"/„kraj" — zapisujemy jako tekst
+    # Zgłaszający / uprawniony trafia do pola ``uprawnieni`` (FD#449).
+    # Model nie ma pola na kraj ochrony — ten zapisujemy jako tekst
     # informacyjny (``informacje``), żeby dane ze źródła nie zniknęły po cichu
     # (analogiczny kompromis do własnego eksportu, bpp/export/bibtex.py).
-    for etykieta, wartosc in (
-        ("Uprawniony", normalized_data.get("patent_holder")),
-        ("Kraj", normalized_data.get("jurisdiction")),
-    ):
-        if wartosc:
-            existing = patent_fields.get("informacje", "")
-            prefix = f"{existing}\n" if existing else ""
-            patent_fields["informacje"] = f"{prefix}{etykieta}: {wartosc}"
+    patent_fields["uprawnieni"] = normalized_data.get("patent_holder") or ""
+    kraj = normalized_data.get("jurisdiction")
+    if kraj:
+        existing = patent_fields.get("informacje", "")
+        prefix = f"{existing}\n" if existing else ""
+        patent_fields["informacje"] = f"{prefix}Kraj: {kraj}"
 
     return Patent.objects.create(**patent_fields)
 

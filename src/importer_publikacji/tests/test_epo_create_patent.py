@@ -56,7 +56,7 @@ def test_epo_tworzy_patent(
     assert record.data_decyzji == date(2021, 6, 9)
     # Nazwa ze słownika w baseline.
     assert record.rodzaj_prawa.nazwa == "wynalazek"
-    assert "Uniwersytet Medyczny w Lublinie" in record.informacje
+    assert "Uniwersytet Medyczny w Lublinie" in record.uprawnieni
     assert "Europejski Urząd Patentowy (EP)" in record.informacje
 
 
