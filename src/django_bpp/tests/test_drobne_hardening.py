@@ -162,8 +162,10 @@ def test_csp_dodatki_tylko_na_zadanie(settings):
     z = _odpowiedz(ustawienia, settings, response=odp)
     polityka = z["Content-Security-Policy-Report-Only"]
     script_src = next(d for d in polityka.split("; ") if d.startswith("script-src"))
-    assert "https://api.altmetric.com" in script_src
-    assert "https://embed.altmetric.com" in script_src
+    # Całe tokeny, nie podciąg (CodeQL: incomplete-url-substring-sanitization).
+    assert {"https://api.altmetric.com", "https://embed.altmetric.com"} <= set(
+        script_src.split()
+    )
     # Wewnętrzny nagłówek nie trafia do przeglądarki.
     assert NAGLOWEK_DODATKOW not in z
 

@@ -27,6 +27,19 @@ def _csp_report_only(settings):
     settings.BPP_CSP_REPORT_URI = ""
 
 
+def _zrodla(polityka, dyrektywa):
+    """Zbiór źródeł jednej dyrektywy CSP.
+
+    Porównujemy całe tokeny, nie fragment tekstu — sprawdzanie adresu jako
+    podciągu CodeQL bierze za dziurawą sanityzację URL-a.
+    """
+    for wpis in polityka.split(";"):
+        czesci = wpis.split()
+        if czesci and czesci[0] == dyrektywa:
+            return set(czesci[1:])
+    return set()
+
+
 def _pobierz(client, praca):
     ct = ContentType.objects.get_for_model(praca)
     res = client.get(reverse("bpp:browse_praca", args=(ct.pk, praca.pk)), follow=True)
@@ -71,12 +84,12 @@ def test_altmetric_wlaczony_z_doi(client):
     assert tresc.count(EMBED_JS) == 1
 
     polityka = res[NAGLOWEK_REPORT_ONLY]
-    script_src = next(d for d in polityka.split("; ") if d.startswith("script-src"))
-    style_src = next(d for d in polityka.split("; ") if d.startswith("style-src"))
-    assert "https://d1bxh8uas1mnw7.cloudfront.net" in script_src
-    assert "https://embed.altmetric.com" in script_src
-    assert "https://api.altmetric.com" in script_src
-    assert "https://embed.altmetric.com" in style_src
+    assert {
+        "https://d1bxh8uas1mnw7.cloudfront.net",
+        "https://embed.altmetric.com",
+        "https://api.altmetric.com",
+    } <= _zrodla(polityka, "script-src")
+    assert "https://embed.altmetric.com" in _zrodla(polityka, "style-src")
     # Nagłówek wewnętrzny nie wycieka do przeglądarki.
     assert NAGLOWEK_DODATKOW not in res
 
@@ -136,7 +149,9 @@ def test_altmetric_csp_takze_z_cache_publicznego(client, cache_locmem):
     assert pierwsza["X-BPP-Cache"] == "MISS"
     assert druga["X-BPP-Cache"] == "HIT"
     assert f'data-doi="{DOI}"' in druga.content.decode()
-    assert "https://api.altmetric.com" in druga[NAGLOWEK_REPORT_ONLY]
+    assert "https://api.altmetric.com" in _zrodla(
+        druga[NAGLOWEK_REPORT_ONLY], "script-src"
+    )
     assert NAGLOWEK_DODATKOW not in druga
 
 
@@ -177,5 +192,7 @@ def test_altmetric_csp_w_odpowiedzi_304(client, cache_locmem):
     res = client.get(url, headers={"if-none-match": pierwsza["ETag"]})
 
     assert res.status_code == 304
-    assert "https://api.altmetric.com" in res[NAGLOWEK_REPORT_ONLY]
+    assert "https://api.altmetric.com" in _zrodla(
+        res[NAGLOWEK_REPORT_ONLY], "script-src"
+    )
     assert NAGLOWEK_DODATKOW not in res
