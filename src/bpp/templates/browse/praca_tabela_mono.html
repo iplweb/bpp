@@ -2,7 +2,7 @@
 {# Streszczenia pobierane RAZ: szablon odwołuje się do nich w kilku #}
 {# miejscach (warunki, pętla, licznik języków). Widok dodatkowo robi #}
 {# prefetch, więc całość to jedno zapytanie na stronę. #}
-{% with streszczenia=praca.streszczenia.all %}
+{# pola: pola pracy, których dany typ publikacji może nie mieć (filtr #}{# pola_rekordu w prace.py — tańszy niż nieudany lookup w szablonie). #}{% with streszczenia=praca.streszczenia.all pola=praca|pola_rekordu %}
 
 {# Metadane bibliograficzne (citation_*, DC, PRISM, JSON-LD) są teraz #}
 {# wstrzykiwane do <head> przez browse/praca.html (blok extrahead) — #}
@@ -24,7 +24,7 @@
                 {{ praca.tytul_oryginalny|znak_na_koncu:"."|safe_tytul|oznacz_jezyk:praca.jezyk }}
             {% endif %}
             {% if praca.charakter_formalny.charakter_ogolny != 'roz' %}
-                <span class="praca-mono__edition-mark">{{ praca.oznaczenie_wydania|default:""|znak_na_koncu:"." }}</span>
+                <span class="praca-mono__edition-mark">{{ pola.oznaczenie_wydania|default:""|znak_na_koncu:"." }}</span>
             {% endif %}
             {% comment %} COinS metadata for automatic bibliography manager detection {% endcomment %}
             {% generate_coins praca autorzy %}
@@ -132,34 +132,34 @@
                     <div class="shaded-hr-div-small"></div>
                 </h3>
 
-                {% if praca.zrodlo or praca.wydawnictwo_nadrzedne or praca.informacje or praca.szczegoly %}
+                {% if pola.zrodlo or pola.wydawnictwo_nadrzedne or praca.informacje or praca.szczegoly %}
                     <div class="praca-mono__detail-row">
                         <strong class="praca-mono__detail-label">Źródło:</strong>
                         <div class="praca-mono__detail-value">
-                            {% if praca.zrodlo %}
+                            {% if pola.zrodlo %}
                                 {% if links == "admin" %}
-                                    <a href="{% url "admin:bpp_zrodlo_change" praca.zrodlo.pk %}">{{ praca.zrodlo }}</a>
+                                    <a href="{% url "admin:bpp_zrodlo_change" pola.zrodlo.pk %}">{{ pola.zrodlo }}</a>
                                 {% else %}
-                                    <a href="{% url "bpp:browse_zrodlo" praca.zrodlo.slug %}">{{ praca.zrodlo }}</a>
+                                    <a href="{% url "bpp:browse_zrodlo" pola.zrodlo.slug %}">{{ pola.zrodlo }}</a>
                                 {% endif %}
                             {% endif %}
-                            {% if praca.wydawnictwo_nadrzedne %}
+                            {% if pola.wydawnictwo_nadrzedne %}
                                 {% if not praca.informacje and not praca.szczegoly %}
-                                    {% if praca.wydawnictwo_nadrzedne.opis_bibliograficzny %}
-                                        W: <a href="{% url "bpp:browse_praca_by_slug" praca.wydawnictwo_nadrzedne.slug %}">{{ praca.wydawnictwo_nadrzedne.opis_bibliograficzny|safe }}</a>
+                                    {% if pola.wydawnictwo_nadrzedne.opis_bibliograficzny %}
+                                        W: <a href="{% url "bpp:browse_praca_by_slug" pola.wydawnictwo_nadrzedne.slug %}">{{ pola.wydawnictwo_nadrzedne.opis_bibliograficzny|safe }}</a>
                                     {% endif %}
                                 {% else %}
-                                    <a href="{% url "bpp:browse_praca_by_slug" praca.wydawnictwo_nadrzedne.slug %}">Zobacz wydawnictwo nadrzędne</a>
+                                    <a href="{% url "bpp:browse_praca_by_slug" pola.wydawnictwo_nadrzedne.slug %}">Zobacz wydawnictwo nadrzędne</a>
                                 {% endif %}
-                            {% elif praca.wydawnictwo_nadrzedne_w_pbn %}
+                            {% elif pola.wydawnictwo_nadrzedne_w_pbn %}
                                 {# Jak wyżej: link do PBN wymaga uczelni z kontekstu. Bez niej #}
                                 {# pokazujemy sam opis wydawnictwa nadrzędnego, bez linku. #}
-                                {% link_do_pbn praca.wydawnictwo_nadrzedne_w_pbn as pbn_url %}
+                                {% link_do_pbn pola.wydawnictwo_nadrzedne_w_pbn as pbn_url %}
                                     W: {% if pbn_url %}<a href="{{ pbn_url }}" target="_blank" title="Link do PBN">{% endif %}
-                                    {{ praca.wydawnictwo_nadrzedne_w_pbn.title }}
-                                    {% if praca.wydawnictwo_nadrzedne_w_pbn.autorzy %}
+                                    {{ pola.wydawnictwo_nadrzedne_w_pbn.title }}
+                                    {% if pola.wydawnictwo_nadrzedne_w_pbn.autorzy %}
                                         /
-                                        {% for typ, lista in praca.wydawnictwo_nadrzedne_w_pbn.autorzy.items %}
+                                        {% for typ, lista in pola.wydawnictwo_nadrzedne_w_pbn.autorzy.items %}
                                             {% for autor in lista %}
                                                 {{ autor.lastName }} {{ autor.firstName }}{% if not forloop.last %}, {% endif %}
                                             {% endfor %}
@@ -174,11 +174,11 @@
                     </div>
                 {% endif %}
 
-                {% if praca.wydawca or praca.wydawca_opis %}
+                {% if pola.wydawca or pola.wydawca_opis %}
                     <div class="praca-mono__detail-row">
                         <strong class="praca-mono__detail-label">Wydawca:</strong>
                         <div class="praca-mono__detail-value">
-                            {{ praca.wydawca|default:"" }} {{ praca.wydawca_opis|default:"" }}
+                            {{ pola.wydawca|default:"" }} {{ pola.wydawca_opis|default:"" }}
                         </div>
                     </div>
                 {% endif %}
@@ -463,17 +463,17 @@
                     <div class="shaded-hr-div-small"></div>
                 </h3>
 
-                {% if praca.isbn %}
+                {% if pola.isbn %}
                     <div class="praca-mono__id-item">
                         <span class="fi-book praca-mono__id-icon"></span>
-                        <strong>ISBN:</strong> {{ praca.isbn }}
+                        <strong>ISBN:</strong> {{ pola.isbn }}
                     </div>
                 {% endif %}
 
-                {% if praca.e_isbn %}
+                {% if pola.e_isbn %}
                     <div class="praca-mono__id-item">
                         <span class="fi-laptop praca-mono__id-icon"></span>
-                        <strong>e-ISBN:</strong> {{ praca.e_isbn }}
+                        <strong>e-ISBN:</strong> {{ pola.e_isbn }}
                     </div>
                 {% endif %}
 
@@ -527,18 +527,18 @@
                         <div class="praca-mono__metric-label">Impact Factor</div>
                     </div>
 
-                    {% if praca.kwartyl_w_scopus %}
+                    {% if pola.kwartyl_w_scopus %}
                         <div class="praca-mono__metric-item">
                             <div class="praca-mono__metric-value praca-mono__metric-value--scopus">
-                                Q{{ praca.kwartyl_w_scopus }}</div>
+                                Q{{ pola.kwartyl_w_scopus }}</div>
                             <div class="praca-mono__metric-label">SCOPUS</div>
                         </div>
                     {% endif %}
 
-                    {% if praca.kwartyl_w_wos %}
+                    {% if pola.kwartyl_w_wos %}
                         <div class="praca-mono__metric-item">
                             <div class="praca-mono__metric-value praca-mono__metric-value--wos">
-                                Q{{ praca.kwartyl_w_wos }}</div>
+                                Q{{ pola.kwartyl_w_wos }}</div>
                             <div class="praca-mono__metric-label">WoS</div>
                         </div>
                     {% endif %}
@@ -649,7 +649,7 @@
                             </tr>
                         {% endif %}
 
-                        {% if praca.wydawnictwa_powiazane_set.exists %}
+                        {% if pola.wydawnictwa_powiazane_set.exists %}
                             <tr>
                                 <th class="praca-mono__table-cell--vertical-top">
                                     Rekordy powiązane ({{ praca.wydawnictwa_powiazane_posortowane.all.count }}):
@@ -872,7 +872,7 @@
                             </tr>
                         {% endif %}
 
-                        {% if praca.wydawnictwa_powiazane_set.exists %}
+                        {% if pola.wydawnictwa_powiazane_set.exists %}
                             <tr>
                                 <th class="praca-mono__table-cell--vertical-top">
                                     Rekordy powiązane ({{ praca.wydawnictwa_powiazane_posortowane.all.count }}):
