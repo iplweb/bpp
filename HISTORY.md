@@ -2,6 +2,14 @@
 
 <!-- towncrier release notes start -->
 
+## bpp 202612.1421 (2026-12-07)
+
+### Naprawione
+
+- Wyszukiwarka zaawansowana odtwarza zapamiętany formularz także wtedy, gdy wybrana w nim pozycja (np. czasopismo lub autor) ma w nazwie cudzysłów albo apostrof. Wcześniej warunek z taką pozycją psuł odtwarzanie formularza po powrocie na stronę wyszukiwarki (django-multiseek 0.10.4). ([#multiseek-cudzyslow-w-nazwie](https://github.com/iplweb/bpp/issues/multiseek-cudzyslow-w-nazwie))
+- Wyszukiwarka zaawansowana nie przestaje działać, gdy zapamiętany formularz (np. wczytany zapisany formularz innego użytkownika) zawiera pole niedostępne dla tego użytkownika, na przykład niepubliczne dla niezalogowanych. Warunki na takich polach są usuwane z formularza z komunikatem, zamiast psuć odtworzenie formularza i przycisk „Szukaj”; wyniki nie szukają też po polach, których użytkownik nie widzi. ([#multiseek-niedostepne-pola](https://github.com/iplweb/bpp/issues/multiseek-niedostepne-pola))
+
+
 ## bpp 202612.1420 (2026-12-07)
 
 ### Naprawione
