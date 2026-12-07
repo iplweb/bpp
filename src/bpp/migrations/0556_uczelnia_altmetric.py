@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('bpp', '0554_admin_log_indeks_filtrow'),
+        ('bpp', '0555_admin_wyszukiwanie_trygramy'),
     ]
 
     operations = [
