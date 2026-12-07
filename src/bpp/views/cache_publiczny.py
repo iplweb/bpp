@@ -73,9 +73,11 @@ w ogóle trafia i co go najczęściej kasuje (generacja jest wspólna dla
 wszystkich uczelni na serwerze).
 """
 
+import contextvars
 import datetime
 import hashlib
 import logging
+from contextlib import contextmanager
 from functools import partial, wraps
 from uuid import uuid4
 
@@ -188,6 +190,33 @@ def _bump_juz_zaplanowany(polaczenie):
     return any(_to_bump(el) for wpis in polaczenie.run_on_commit for el in wpis)
 
 
+#: Stan wstrzymania unieważnień (patrz ``wstrzymaj_uniewaznianie``);
+#: ``None`` = unieważniamy normalnie.
+_wstrzymanie = contextvars.ContextVar("cache_publiczny_wstrzymanie", default=None)
+
+
+@contextmanager
+def wstrzymaj_uniewaznianie():
+    """Wstrzymaj unieważnienia cache'a na czas masowej operacji.
+
+    Dla przebiegów, które zapisują rekordy POJEDYNCZO, każdy we własnej
+    transakcji (np. nocne ``rebuild_autor_jednostka``): każda transakcja
+    to osobne unieważnienie całego cache'a. Na produkcji było to prawie
+    89 tys. unieważnień w jednym przebiegu.
+
+    Sygnały w tym bloku są tylko ZLICZANE (``stan["pominiete"]``).
+    Wywołujący odpowiada za to, żeby po zakończeniu unieważnić cache sam,
+    jeśli dane widoczne publicznie faktycznie się zmieniły — menedżer tego
+    NIE robi, bo nie wie, czy pusty zapis cokolwiek zmienił.
+    """
+    stan = {"pominiete": 0}
+    token = _wstrzymanie.set(stan)
+    try:
+        yield stan
+    finally:
+        _wstrzymanie.reset(token)
+
+
 def uniewaznij_cache_publiczny(sender=None, **kwargs):
     """Unieważnij CAŁY publiczny cache HTTP (nowa generacja).
 
@@ -204,6 +233,11 @@ def uniewaznij_cache_publiczny(sender=None, **kwargs):
     * koszt — importer zapisujący 100 tys. wierszy w jednym bloku
       ``atomic`` robi jedno unieważnienie, a nie 100 tys. round-tripów.
     """
+    wstrzymanie = _wstrzymanie.get()
+    if wstrzymanie is not None:
+        wstrzymanie["pominiete"] += 1
+        return
+
     polaczenie = transaction.get_connection()
     if _bump_juz_zaplanowany(polaczenie):
         return
