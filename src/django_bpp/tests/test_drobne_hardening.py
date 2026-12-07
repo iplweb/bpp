@@ -148,3 +148,52 @@ def test_csp_domyslnie_wlaczony_w_trybie_report_only():
 
     assert dj_settings.BPP_CSP_ENABLED is True
     assert dj_settings.BPP_CSP_REPORT_ONLY is True
+
+
+def test_csp_dodatki_tylko_na_zadanie(settings):
+    from django_bpp.csp import NAGLOWEK_DODATKOW
+
+    ustawienia = {"BPP_CSP_ENABLED": True, "BPP_CSP_REPORT_ONLY": True}
+    bez = _odpowiedz(ustawienia, settings)
+    assert "altmetric" not in bez["Content-Security-Policy-Report-Only"]
+
+    odp = HttpResponse("ok")
+    odp[NAGLOWEK_DODATKOW] = "altmetric, nieznany"
+    z = _odpowiedz(ustawienia, settings, response=odp)
+    polityka = z["Content-Security-Policy-Report-Only"]
+    script_src = next(d for d in polityka.split("; ") if d.startswith("script-src"))
+    # Całe tokeny, nie podciąg (CodeQL: incomplete-url-substring-sanitization).
+    assert {"https://api.altmetric.com", "https://embed.altmetric.com"} <= set(
+        script_src.split()
+    )
+    # Wewnętrzny nagłówek nie trafia do przeglądarki.
+    assert NAGLOWEK_DODATKOW not in z
+
+
+def test_csp_dodatki_nie_tworza_nowych_dyrektyw(settings):
+    from django_bpp.csp import NAGLOWEK_DODATKOW
+
+    odp = HttpResponse("ok")
+    odp[NAGLOWEK_DODATKOW] = "altmetric"
+    res = _odpowiedz(
+        {
+            "BPP_CSP_ENABLED": True,
+            "BPP_CSP_REPORT_ONLY": True,
+            "BPP_CSP_POLICY": "default-src 'self'; script-src 'self'",
+        },
+        settings,
+        response=odp,
+    )
+    polityka = res["Content-Security-Policy-Report-Only"]
+    assert "script-src 'self' https://d1bxh8uas1mnw7.cloudfront.net" in polityka
+    # ``style-src`` nie było — nie dopisujemy (zawęziłoby ``default-src``).
+    assert "style-src" not in polityka
+
+
+def test_csp_wylaczony_zdejmuje_naglowek_dodatkow(settings):
+    from django_bpp.csp import NAGLOWEK_DODATKOW
+
+    odp = HttpResponse("ok")
+    odp[NAGLOWEK_DODATKOW] = "altmetric"
+    res = _odpowiedz({"BPP_CSP_ENABLED": False}, settings, response=odp)
+    assert NAGLOWEK_DODATKOW not in res

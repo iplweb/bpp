@@ -453,6 +453,9 @@
                             </div>
                         {% endfor %}
                     </div>
+                    {% if altmetric %}
+                        {% include "browse/_znaczek_altmetric.html" with altmetric=altmetric only %}
+                    {% endif %}
                 </div>
             {% endif %}
 
