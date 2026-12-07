@@ -18,6 +18,12 @@ z tego dwa miejsca:
   autorów spoza BPP (imiona, nazwisko, ORCID, afiliacja z pliku). Przy
   dostępie ograniczonym plik od razu trafia do zgłoszenia jako załącznik
   (patrz [Jak zgłosić nową publikację](../uzytkownik/zgloszenie-publikacji.md)).
+- **Asystent AI** (Claude, ChatGPT i inne klienty MCP) — narzędzie
+  `analizuj_pdf`: redaktor wkleja PDF i prosi „wrzuć to do bazy”, a asystent
+  zamiast przepisywać dane z pliku „na oko” wysyła go do GROBID-a i od razu
+  dostaje dopasowanie autorów, czasopisma i możliwych duplikatów z bazą
+  (patrz [Asystent AI](../uzytkownik/asystent-ai.md#redagowanie-przez-asystenta)).
+  Na instalacjach bez GROBID-a asystent w ogóle nie widzi tego narzędzia.
 
 Gdy w pliku jest DOI, importer i formularz zgłoszeń same dociągają brakujące
 dane z CrossRef i PBN

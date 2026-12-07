@@ -147,7 +147,11 @@ Jak to działa:
 
 1. Asystent najpierw **dopasowuje** dane z bazą: autorów, czasopismo
    i ewentualne duplikaty. Gdy autora nie da się jednoznacznie wskazać,
-   pyta Cię, o którą osobę chodzi.
+   pyta Cię, o którą osobę chodzi. Jeśli Twoja uczelnia ma włączony
+   [odczyt danych z PDF (GROBID)](../administrator/odczyt-pdf-grobid.md),
+   asystent odczytuje metadane wklejonego PDF-a tą usługą — tytuł, autorów
+   z ORCID i afiliacjami, DOI, czasopismo — i od razu dostaje dopasowanie;
+   bez GROBID-a przepisuje dane z treści pliku sam.
 2. Potem pokazuje **podgląd**: jak będzie wyglądał rekord, kto zostanie
    dopisany jako autor, co się zmieni, oraz ostrzeżenia (np. „w bazie jest
    już praca o tym DOI”). W bazie nic się jeszcze nie zmienia.
