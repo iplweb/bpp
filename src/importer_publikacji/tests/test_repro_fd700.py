@@ -11,10 +11,13 @@ wszystko — nie zostaje ani rekord, ani autorstwa — a ponowienie tworzy
 dokładnie jeden kompletny rekord.
 """
 
+from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import patch
 
 import pytest
-from django.db import OperationalError
+from denorm.models import DirtyInstance
+from django.contrib.contenttypes.models import ContentType
+from django.db import OperationalError, connection
 from model_bakery import baker
 
 from bpp.models import (
@@ -128,3 +131,57 @@ def test_ponowienie_po_bledzie_tworzy_jeden_kompletny_rekord(
     assert list(
         rekord.autorzy_set.order_by("kolejnosc").values_list("zapisany_jako", flat=True)
     ) == ["Mrówka Piotr", "Maszczyk Piotr"]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_kolejka_denorm_nie_widzi_rekordu_w_trakcie_importu(sesja_z_dwoma_autorami):
+    """Sedno FD#700: worker ``denorm-queue`` (osobne połączenie z bazą) nie
+    może dobrać się do rekordu, zanim importer skończy dopisywać autorów.
+
+    Na produkcji worker widział świeży rekord i wpisy ``denorm_dirtyinstance``
+    od razu po pierwszym ``INSERT`` (brak transakcji), zaczynał przeliczać
+    opis rekordu i blokował się z importerem dopisującym kolejnego autora.
+    Tu w środku importu — po zapisaniu pierwszego autora — zaglądamy do bazy
+    z osobnego wątku (= osobne połączenie, jak worker) i sprawdzamy, że nie
+    widać ani rekordu, ani jego wpisów do przeliczenia.
+    """
+    ct = ContentType.objects.get_for_model(Wydawnictwo_Ciagle)
+    brudne_przed = set(
+        DirtyInstance.objects.filter(content_type=ct).values_list(
+            "object_id", flat=True
+        )
+    )
+    oryginal = Wydawnictwo_Ciagle.dodaj_autora
+    obserwacje = []
+
+    def widok_workera():
+        try:
+            return (
+                Wydawnictwo_Ciagle.objects.filter(tytul_oryginalny=TYTUL).exists(),
+                set(
+                    DirtyInstance.objects.filter(content_type=ct).values_list(
+                        "object_id", flat=True
+                    )
+                )
+                - brudne_przed,
+            )
+        finally:
+            connection.close()
+
+    def dodaj_autora(self, *args, **kwargs):
+        wynik = oryginal(self, *args, **kwargs)
+        if not obserwacje:
+            with ThreadPoolExecutor(1) as pula:
+                obserwacje.append(pula.submit(widok_workera).result(timeout=30))
+        return wynik
+
+    with patch.object(Wydawnictwo_Ciagle, "dodaj_autora", dodaj_autora):
+        rekord = _create_publication(sesja_z_dwoma_autorami)
+
+    assert obserwacje == [(False, set())], (
+        "w trakcie importu inne połączenie widzi rekord albo jego wpisy "
+        "denorm — worker kolejki może go przeliczać równolegle (deadlock)"
+    )
+    # Po zakończeniu importu worker widzi już kompletny rekord.
+    rekord = Wydawnictwo_Ciagle.objects.get(pk=rekord.pk)
+    assert rekord.autorzy_set.count() == 2
