@@ -935,6 +935,12 @@ IMPORTER_STALL_TIMEOUT = env("IMPORTER_STALL_TIMEOUT", default=180, cast=int)
 # żeby był widoczny i konfigurowalny. Patrz crossref_bpp.models.
 CROSSREF_API_TIMEOUT = env("CROSSREF_API_TIMEOUT", default=30, cast=int)
 
+# Dostawca „PubMed” importera (NCBI E-utilities). Zapytania zawsze mają
+# ``tool=bpp``; adres e-mail kontaktu i klucz API NCBI są opcjonalne — klucz
+# podnosi limit z 3 do 10 zapytań na sekundę. Puste = nie wysyłamy.
+NCBI_EUTILS_EMAIL = env("DJANGO_BPP_NCBI_EUTILS_EMAIL", default="")
+NCBI_EUTILS_API_KEY = env("DJANGO_BPP_NCBI_EUTILS_API_KEY", default="")
+
 # Retencja (w dniach) plików XLS importu pracowników. Komenda zarządzająca
 # `usun_stare_pliki_importu_pracownikow` kasuje blob `plik_xls` importów
 # starszych niż tyle dni, zostawiając sam rekord i wiersze (historia

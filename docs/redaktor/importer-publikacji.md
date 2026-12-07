@@ -35,6 +35,10 @@ Importer otworzysz na dwa sposoby:
 1. **Wybierz źródło danych.** Kliknij kafelek:
     - **CrossRef — wyszukiwanie po numerze DOI** — gdy znasz DOI pracy,
     - **PBN** — gdy praca jest już w Polskiej Bibliografii Naukowej,
+    - **PubMed — po numerze PMID, DOI albo PMCID** — dla prac
+      z czasopism medycznych i biologicznych: wpisz PMID (same cyfry,
+      np. `38123456`), PMCID (np. `PMC1234567`) albo DOI. Importer
+      zapisze w rekordzie także **PubMed ID** i **PubMed Central ID**,
     - **BibTeX** — gdy masz opis w formacie BibTeX (np. wyeksportowany
       z Zotero, Mendeleya, Google Scholar albo ze strony wydawcy).
 
@@ -629,6 +633,15 @@ wygląda poprawny.
 
 Najpewniej jest skopiować cały adres pracy z przeglądarki, gdy jest
 otwarta w PBN.
+
+### PubMed nie zna pracy
+
+PubMed indeksuje głównie czasopisma medyczne i biologiczne. Gdy importer
+odpowie *„PubMed nie zna pracy o DOI …”*, praca nie jest w PubMed — użyj
+kafelka **CrossRef** z tym samym DOI. *„PubMed nie zna numeru PMID …”*
+oznacza zwykle literówkę albo ucięty numer. Gdy jeden DOI ma w PubMed kilka
+rekordów (np. praca i jej erratum), importer wypisze ich numery PMID —
+wpisz PMID właściwej pracy.
 
 ### Nawiasy klamrowe LaTeX-a w BibTeX-ie
 

@@ -205,6 +205,8 @@ def _create_patent(session, common_fields, normalized_data):
         "issn",
         "e_issn",
         "tytul",
+        "pubmed_id",
+        "pmc_id",
     ):
         patent_fields.pop(key, None)
 
@@ -446,6 +448,17 @@ def _pola_dostepu_dnia(normalized_data):
     return {"dostep_dnia": dostep_dnia}
 
 
+def _pola_pubmed(normalized_data):
+    """PubMed ID i PMC ID (dostawca PubMed). Patent tych pól nie ma —
+    ``_create_patent`` je odfiltrowuje."""
+    pola = {}
+    if normalized_data.get("pubmed_id"):
+        pola["pubmed_id"] = int(normalized_data["pubmed_id"])
+    if normalized_data.get("pmc_id"):
+        pola["pmc_id"] = str(normalized_data["pmc_id"])[:32]
+    return pola
+
+
 def _zapisz_odpowiednik_dspace(session, record):
     """Zapisz ``Odpowiednik_DSpace`` rekordu z pewnego dopasowania po DOI
     (``matched_data[KLUCZ_DSPACE]``, patrz ``zrodla._dolacz_dspace``)."""
@@ -575,6 +588,8 @@ def _create_publication(session, user=None):
         common_fields["tytul"] = original_title
 
     common_fields.update(_pola_dostepu_dnia(normalized_data))
+
+    common_fields.update(_pola_pubmed(normalized_data))
 
     # article-number z CrossRef → szczegoly
     article_number = normalized_data.get("article_number")
