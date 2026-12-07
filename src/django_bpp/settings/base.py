@@ -421,7 +421,9 @@ MIDDLEWARE = [
     "bpp.middleware.PodgladJakoGoscMiddleware",  # After auth - konfigurator wyglądu
     # After auth: okres ewaluacji z adresu URL (/ewaluacja_metryki/2026-2030/...)
     "ewaluacja_common.url_okres.OkresWUrlMiddleware",
-    "django_countdown.middleware.CountdownBlockingMiddleware",  # After auth - needs request.user
+    # After auth - needs request.user. BPP-owa podklasa: przepuszcza /health/
+    # (healthcheck kontenera) mimo blokady przerwy technicznej.
+    "django_bpp.middleware.CountdownBlockingMiddleware",
     # After auth middleware to have request.user. BPP-owa podklasa: dopóki
     # kreator niedokończony, kto nie ma dostępu do kroku → logowanie admina.
     "bpp_setup_wizard.middleware.BppFirstRunWizardMiddleware",
