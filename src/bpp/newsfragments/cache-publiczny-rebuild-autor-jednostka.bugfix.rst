@@ -1,0 +1,1 @@
+Nocne przeliczanie aktualnych jednostek autorów (``rebuild_autor_jednostka``) nie czyści już publicznego cache'a stron po każdym z kilkudziesięciu tysięcy zapisów — unieważnia go raz, na końcu, i tylko wtedy, gdy komuś faktycznie zmieniła się aktualna jednostka lub funkcja.

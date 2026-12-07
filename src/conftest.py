@@ -531,7 +531,7 @@ class WykrytoWyciekDanych(Exception):
 
 
 def _leak_guard_conn(settings_dict):
-    import psycopg2
+    import psycopg
 
     conn = _LEAK_GUARD["conn"]
     if conn is not None and not conn.closed:
@@ -539,13 +539,13 @@ def _leak_guard_conn(settings_dict):
             with conn.cursor() as cur:
                 cur.execute("SELECT 1")
             return conn
-        except psycopg2.Error:
+        except psycopg.Error:
             try:
                 conn.close()
-            except psycopg2.Error:
+            except psycopg.Error:
                 pass
             _LEAK_GUARD["conn"] = None
-    conn = psycopg2.connect(
+    conn = psycopg.connect(
         dbname=settings_dict["NAME"],
         user=settings_dict.get("USER") or None,
         password=settings_dict.get("PASSWORD") or None,
@@ -597,7 +597,7 @@ def _leak_probe():
     Zwraca listę opisów tabel z COMMITTED wierszami (nazwa + liczba + próbka
     etykiet) i czyści je (TRUNCATE CASCADE).
     """
-    import psycopg2
+    import psycopg
     from django.db import connection
 
     # Per-tabela (nie jeden OR) — żeby w raporcie nazwać CO wyciekło.
@@ -619,7 +619,7 @@ def _leak_probe():
                 # niespodzianek z pk=1.
                 cur.execute("TRUNCATE " + ", ".join(_LEAK_GUARD_TABLES) + " CASCADE")
         return wyciekle
-    except psycopg2.Error:
+    except psycopg.Error:
         # Guard jest best-effort: brak połączenia / brak tabel (np. test
         # bez pełnej migracji) nie może wywalić samego testu.
         return []

@@ -5,8 +5,12 @@ import sentry_sdk
 from django.core.management import BaseCommand, CommandError
 from django.db import IntegrityError, transaction
 
-from bpp.models import Autor_Jednostka
+from bpp.models import Autor, Autor_Jednostka
 from bpp.util import pbar
+from bpp.views.cache_publiczny import (
+    uniewaznij_cache_publiczny,
+    wstrzymaj_uniewaznianie,
+)
 from bpp.zglaszanie_bledow import capture_message
 
 #: Stała treść, bez liczb i ID: monitoring grupuje po treści, więc kolejne noce
@@ -28,22 +32,48 @@ class Command(BaseCommand):
         wadliwe = defaultdict(list)
         wszystkich = 0
 
-        for elem in pbar(Autor_Jednostka.objects.all()):
-            wszystkich += 1
-            try:
-                # Osobna transakcja na rekord, a nie savepointy w jednej wspólnej:
-                # trigger DEFERRED (jedno podstawowe miejsce pracy) zgłasza błąd
-                # dopiero przy COMMIT i wycofałby przebudowę wszystkich.
-                with transaction.atomic():
-                    elem.save()
-            except IntegrityError as e:
-                # Np. CHECK ``poczatek_przed_koncem`` (NOT VALID): stary rekord
-                # leży w bazie, ale nie daje się zapisać. Zbieramy do zbiorczego
-                # zgłoszenia po pętli; danych nie poprawiamy — zrobi to człowiek.
-                wadliwe[self._przyczyna(e)].append(elem.pk)
+        # Każdy zapis poniżej to osobna transakcja, a każda transakcja
+        # zapisująca ``Autor_Jednostka`` unieważnia CAŁY publiczny cache stron.
+        # Przy ~89 tys. powiązań cache był czyszczony ~89 tys. razy na noc,
+        # choć zwykle nic widocznego się nie zmienia. Wstrzymujemy więc
+        # unieważnienia na czas pętli i robimy JEDNO na końcu — tylko gdy
+        # trigger faktycznie zmienił komuś aktualną jednostkę lub funkcję.
+        przed = self._aktualne_jednostki()
+        try:
+            with wstrzymaj_uniewaznianie():
+                for elem in pbar(Autor_Jednostka.objects.all()):
+                    wszystkich += 1
+                    try:
+                        # Osobna transakcja na rekord, a nie savepointy w jednej
+                        # wspólnej: trigger DEFERRED (jedno podstawowe miejsce
+                        # pracy) zgłasza błąd dopiero przy COMMIT i wycofałby
+                        # przebudowę wszystkich.
+                        with transaction.atomic():
+                            elem.save()
+                    except IntegrityError as e:
+                        # Np. CHECK ``poczatek_przed_koncem`` (NOT VALID): stary
+                        # rekord leży w bazie, ale nie daje się zapisać. Zbieramy
+                        # do zbiorczego zgłoszenia po pętli; danych nie
+                        # poprawiamy — zrobi to człowiek.
+                        wadliwe[self._przyczyna(e)].append(elem.pk)
+        finally:
+            # Także po przerwanym przebiegu: zapisy sprzed błędu są już
+            # zatwierdzone, więc cache musi o nich wiedzieć.
+            if self._aktualne_jednostki() != przed:
+                uniewaznij_cache_publiczny(sender=Autor)
 
         if wadliwe:
             self._zglos(wadliwe, wszystkich)
+
+    @staticmethod
+    def _aktualne_jednostki():
+        """Stan liczony przez trigger: ``{autor_id: (jednostka, funkcja)}``."""
+        return {
+            pk: (jednostka_id, funkcja_id)
+            for pk, jednostka_id, funkcja_id in Autor.objects.values_list(
+                "pk", "aktualna_jednostka_id", "aktualna_funkcja_id"
+            )
+        }
 
     @staticmethod
     def _przyczyna(e):

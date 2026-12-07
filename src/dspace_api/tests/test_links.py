@@ -118,3 +118,22 @@ def test_publiczna_strona_rekordu_pokazuje_link(
     assert res.status_code == 200
     assert b"https://repo.example/handle/11089/pub" in res.content
     assert b"Repozytorium DSpace" in res.content
+
+
+@pytest.mark.django_db
+def test_public_links_for_rec_bez_zlaczenia_z_uczelnia(fernet_key):
+    """Zapytania o wysyłki i odpowiedniki lecą na każdej stronie rekordu
+    i prawie zawsze nic nie zwracają — bez złączenia z Uczelnią (ok. 130
+    kolumn), które wydłużało planowanie."""
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    from dspace_api.links import public_links_for_rec
+
+    rec = baker.make("bpp.Wydawnictwo_Ciagle")
+    with CaptureQueriesContext(connection) as ctx:
+        assert public_links_for_rec(rec) == []
+
+    dspace = [q["sql"] for q in ctx.captured_queries if "dspace_api_" in q["sql"]]
+    assert len(dspace) == 2
+    assert not any('"bpp_uczelnia"' in sql for sql in dspace)
