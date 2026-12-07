@@ -1,0 +1,1 @@
+Podpowiadanie autora (pole „Autor” w redagowaniu rekordów, wybór autora w wyszukiwarce, raportach, formularzu zgłaszania publikacji i imporcie pracowników) działa wyraźnie szybciej: przy wpisanym nazwisku odpowiedź przychodzi kilka razy szybciej, a publiczne warianty nie przeglądają już całej historii zatrudnienia. Wyniki i ich kolejność się nie zmieniły.

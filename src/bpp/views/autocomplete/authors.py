@@ -23,6 +23,7 @@ from bpp.models.patent import Patent, Patent_Autor
 from bpp.models.wydawnictwo_ciagle import Wydawnictwo_Ciagle, Wydawnictwo_Ciagle_Autor
 from bpp.models.wydawnictwo_zwarte import Wydawnictwo_Zwarte, Wydawnictwo_Zwarte_Autor
 from bpp.permissions import moze_wprowadzac_dane
+from bpp.util.orm import build_fulltext_search_query
 from bpp.util.ukryte_statusy import widoczni_autorzy, wyklucz_ukryte_statusy
 from pbn_api.models import OsobaZInstytucji
 
@@ -63,6 +64,63 @@ class AutorAutocompleteBase(
         GROUP_ZEWNETRZNI: "🌐 Autorzy zewnętrzni",
     }
 
+    def _szukaj(self):
+        """Autorzy pasujący do ``q`` — bez rankingu.
+
+        ``Autor.objects.fulltext_filter`` dokłada ranking (liczbę autorstw
+        z ``GROUP BY`` po ``bpp_wydawnictwo_ciagle_autor``), który przy
+        ustalonej uczelni i tak przykrywa ``order_by`` po grupie i nazwisku.
+        Liczenie go było większością czasu zapytania, więc gdy sortujemy po
+        grupie, filtrujemy tym samym ``SearchQuery``, ale bez rankingu.
+        """
+        if not self.q:
+            return Autor.objects.all()
+        search_query = build_fulltext_search_query(
+            self.q, Autor.objects.fts_enable_websearch_on_minus_or_quote
+        )
+        if search_query is None:
+            return Autor.objects.none()
+        return Autor.objects.filter(**{Autor.objects.fts_field: search_query})
+
+    def _ma_jednostke_w_uczelni(self, uczelnia):
+        """Warunek „autor ma (lub miał) ``Autor_Jednostka`` w ``uczelnia``”.
+
+        Przy wpisanym ``q`` to podzapytanie skalarne z ``LIMIT 1``, liczone
+        tylko dla znalezionych autorów — po indeksie ``(autor_id, …)``.
+        ``EXISTS`` PostgreSQL zamienia na „hashed SubPlan”, czyli przy każdym
+        zapytaniu czyta CAŁĄ tabelę ``bpp_autor_jednostka`` i haszuje ją
+        (ok. 10 ms na kopii UMLub, niezależnie od liczby trafień); podzapytania
+        skalarnego haszować nie umie. Bez ``q`` (lista wszystkich autorów)
+        odwrotnie: jeden przebieg po tabeli jest tańszy niż sprawdzanie
+        każdego z kilkudziesięciu tysięcy autorów osobno, więc ``EXISTS``.
+        """
+        from django.db.models import Exists, OuterRef, Subquery
+        from django.db.models.lookups import IsNull
+
+        jednostki = Autor_Jednostka.objects.filter(
+            autor=OuterRef("pk"), jednostka__uczelnia=uczelnia
+        )
+        if not self.q:
+            return Exists(jednostki)
+        return IsNull(Subquery(jednostki.values("pk")[:1]), False)
+
+    def _tylko_zwiazani_z_uczelnia(self, qs, uczelnia):
+        """Zawężenie jak ``AutorQuerySet.kiedykolwiek_zwiazani``, bez JOIN-a.
+
+        ``kiedykolwiek_zwiazani`` łączy autora z ``bpp_autor_jednostka`` przez
+        ``OR`` i usuwa duplikaty ``DISTINCT``-em — na kopii UMLub to setki ms.
+        Tu ten sam warunek idzie przez ``_ma_jednostke_w_uczelni``, więc
+        duplikatów nie ma. ``uczelnia=None`` → pusto (fail-closed), jak tam.
+        """
+        from django.db.models import Q
+
+        if uczelnia is None:
+            return qs.none()
+        return qs.filter(
+            Q(aktualna_jednostka__uczelnia=uczelnia)
+            | Q(self._ma_jednostke_w_uczelni(uczelnia))
+        )
+
     def get_queryset(self):
         from django.db.models import (
             Case,
@@ -73,12 +131,14 @@ class AutorAutocompleteBase(
             When,
         )
 
-        if self.q:
+        uczelnia = getattr(getattr(self, "request", None), "_uczelnia", None)
+
+        if uczelnia:
+            qs = self._szukaj()
+        elif self.q:
             qs = Autor.objects.fulltext_filter(self.q)
         else:
             qs = Autor.objects.all()
-
-        uczelnia = getattr(getattr(self, "request", None), "_uczelnia", None)
 
         # Multi-hosted (Track 7a): wskaźnik "✅ jest w PBN naszej instytucji"
         # ma odzwierciedlać instytucję PBN OGLĄDAJĄCEJ uczelni
@@ -99,27 +159,22 @@ class AutorAutocompleteBase(
         )
 
         if uczelnia:
-            ma_jednostke_w_naszej = Exists(
-                Autor_Jednostka.objects.filter(
-                    autor=OuterRef("pk"),
-                    jednostka__uczelnia=uczelnia,
-                )
-            )
             qs = qs.annotate(
-                ma_jednostke_w_naszej=ma_jednostke_w_naszej,
                 grupa_uczelnia=Case(
                     When(
                         aktualna_jednostka__uczelnia=uczelnia,
                         then=Value(self.GROUP_NASZA_UCZELNIA),
                     ),
                     When(
-                        ma_jednostke_w_naszej=True,
+                        self._ma_jednostke_w_uczelni(uczelnia),
                         then=Value(self.GROUP_HISTORYCZNIE),
                     ),
                     default=Value(self.GROUP_ZEWNETRZNI),
                     output_field=IntegerField(),
                 ),
-            ).order_by("grupa_uczelnia", "nazwisko", "imiona")
+                # ``pk`` na końcu: autorzy o tym samym nazwisku i imionach
+                # mają stałą kolejność, więc strony Select2 się nie nakładają.
+            ).order_by("grupa_uczelnia", "nazwisko", "imiona", "pk")
 
         return qs
 
@@ -298,7 +353,7 @@ class PublicAutorAutocomplete(AutorAutocompleteBase):
 
         request = getattr(self, "request", None)
         uczelnia = Uczelnia.objects.get_for_request(request) if request else None
-        return super().get_queryset().kiedykolwiek_zwiazani(uczelnia)
+        return self._tylko_zwiazani_z_uczelnia(super().get_queryset(), uczelnia)
 
     def get_results(self, context):
         """Płaska lista wyników — bez optgroupów (kontrakt: brak duplikacji)."""
@@ -395,7 +450,7 @@ class ImportAutorAutocomplete(GroupRequiredMixin, AutorAutocompleteBase):
 
         request = getattr(self, "request", None)
         uczelnia = Uczelnia.objects.get_for_request(request) if request else None
-        return super().get_queryset().kiedykolwiek_zwiazani(uczelnia)
+        return self._tylko_zwiazani_z_uczelnia(super().get_queryset(), uczelnia)
 
     def get_results(self, context):
         """Płaska lista wyników — bez optgroupów (jak PublicAutorAutocomplete)."""
