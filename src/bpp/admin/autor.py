@@ -59,7 +59,10 @@ from .helpers.okresy_pracy import OkresyPracyFormSetMixin
 from .helpers.site_filtered import SiteFilteredAdminMixin
 from .helpers.wersje import HistoriaWersjiMixin
 from .helpers.widgets import CHARMAP_SINGLE_LINE
-from .helpers.wyszukiwanie import WyszukiwaniePomijaPolaLiczboweMixin
+from .helpers.wyszukiwanie import (
+    WyszukiwaniePomijaPolaLiczboweMixin,
+    WyszukiwanieTrygramoweMixin,
+)
 from .helpers.zdjecie import ZdjecieAutoraAdminInput
 from .xlsx_export import resources
 from .xlsx_export.mixins import EksportDanychMixin
@@ -413,6 +416,7 @@ class AutorAdmin(
     SiteFilteredAdminMixin,
     BppDjangoQLSearchMixin,
     WyszukiwaniePomijaPolaLiczboweMixin,
+    WyszukiwanieTrygramoweMixin,
     ZapiszZAdnotacjaMixin,
     EksportDanychMixin,
     BaseBppAdminMixin,

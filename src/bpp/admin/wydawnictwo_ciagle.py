@@ -48,6 +48,7 @@ from bpp.admin.helpers.widgets import (
 from bpp.admin.helpers.wyszukiwanie import (
     WyszukiwanieBezDistinctMixin,
     WyszukiwaniePomijaPolaLiczboweMixin,
+    WyszukiwanieTrygramoweMixin,
 )
 from bpp.admin.nagroda import NagrodaInline
 from bpp.models import (  # Publikacja_Habilitacyjna
@@ -310,6 +311,7 @@ class Wydawnictwo_CiagleAdmin(
     # Po DjangoQL: obejmuje zwykłe wyszukiwanie (patrz docstring mixinu).
     WyszukiwanieBezDistinctMixin,
     WyszukiwaniePomijaPolaLiczboweMixin,
+    WyszukiwanieTrygramoweMixin,
     OptionalPBNSaveMixin,
     KolumnyZeSkrotamiMixin,
     AdnotacjeZDatamiOrazPBNMixin,
