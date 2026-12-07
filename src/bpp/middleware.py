@@ -307,7 +307,7 @@ class SiteResolutionMiddleware(MiddlewareMixin):
     """
 
     def process_request(self, request):
-        from bpp.models.uczelnia import Uczelnia
+        from bpp.models.uczelnia import Uczelnia, ustaw_uczelnie_zadania
 
         # Rozdzielczość Site i Uczelni jest WSPÓLNA z
         # ``Uczelnia.objects.get_for_request`` (jeden resolver, host-first).
@@ -317,7 +317,7 @@ class SiteResolutionMiddleware(MiddlewareMixin):
         # Multi-hosted: uczelnia z Site (domena), a gdy się nie da — jedyna
         # uczelnia w systemie. Brak → None; jedna → ta; wiele bez wskazania
         # z domeny → None (ŻADNA, nie zgadujemy „domyślnej").
-        request._uczelnia = Uczelnia.objects.uczelnia_dla_site(site)
+        ustaw_uczelnie_zadania(request, Uczelnia.objects.uczelnia_dla_site(site))
 
     def process_view(self, request, view_func, view_args, view_kwargs):
         """Block admin access for staff users without access to current site.
