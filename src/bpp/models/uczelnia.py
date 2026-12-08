@@ -14,6 +14,8 @@ from django.core.exceptions import (
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import SET_NULL, Max, URLField
+from django.db.models.signals import post_save
+from django.dispatch import receiver
 from django.urls.base import reverse
 from model_utils import Choices
 from tinymce.models import HTMLField
@@ -303,6 +305,12 @@ class Uczelnia(
             "dspace_api.Dopasowanie_DSpace.uczelnia",
             "pbn_export_queue.PBN_Export_Queue.uczelnia",
             "nowe_raporty.DefinicjaRaportu_uczelnie.uczelnia",
+            # FD#706: zakres indeksu autorów — konfiguracja przy uczelni
+            # (także wpisy innych uczelni wskazujące na tę).
+            "bpp.Uczelnia_indeks_autorow_uczelnie.from_uczelnia",
+            "bpp.Uczelnia_indeks_autorow_uczelnie.to_uczelnia",
+            "bpp.Uczelnia_indeks_autorow_obce_uczelnie.from_uczelnia",
+            "bpp.Uczelnia_indeks_autorow_obce_uczelnie.to_uczelnia",
             "ewaluacja_liczba_n.LiczbaNDlaUczelni.uczelnia",
             "ewaluacja_liczba_n.IloscUdzialowDlaAutoraZaRok.uczelnia",
             "ewaluacja_liczba_n.IloscUdzialowDlaAutoraZaCalosc.uczelnia",
@@ -1011,11 +1019,39 @@ class Uczelnia(
         default=DeklaracjaDostepnosciChoices.NIE_POKAZUJ,
     )
 
-    pokazuj_autorow_obcych_w_przegladaniu_danych = models.BooleanField(
-        "Pokazuj autorów obcych w przeglądaniu danych",
+    # FD#706: zakres indeksu autorów (Przeglądanie ➡ Autorzy) — wprost,
+    # z listą uczelni, bo na serwerze z kilkoma uczelniami (federacja)
+    # „autor obcy” jednej uczelni bywa pracownikiem drugiej.
+    indeks_autorow_uczelnie = models.ManyToManyField(
+        "self",
+        symmetrical=False,
+        related_name="+",
+        blank=True,
+        verbose_name="W indeksie autorów pokazuj pracowników jednostek uczelni",
+        help_text="""Autor jest pokazywany, gdy jest lub był przypisany do
+        jednostki zaznaczonej uczelni (nie liczy się jej jednostka obca) albo
+        ma ją jako jednostkę aktualną. Nowa uczelnia ma tu zaznaczoną siebie.""",
+    )
+    indeks_autorow_obce_uczelnie = models.ManyToManyField(
+        "self",
+        symmetrical=False,
+        related_name="+",
+        blank=True,
+        verbose_name="W indeksie autorów pokazuj autorów z jednostek obcych uczelni",
+        help_text="""Autorzy przypisani do jednostki obcej zaznaczonej
+        uczelni (pole „Obca jednostka”) — zwykle współautorzy spoza
+        uczelni, którym BPP dopina jednostkę obcą przy zapisie pracy.""",
+    )
+    pokazuj_autorow_bez_jednostki_w_przegladaniu_danych = models.BooleanField(
+        "Pokazuj w indeksie autorów osoby bez przypisania do żadnej jednostki",
+        default=True,
+    )
+    pokazuj_skrot_uczelni_przy_autorach = models.BooleanField(
+        "Pokazuj skrót uczelni przy autorach",
         default=False,
-        help_text="""Autor obcy to taki, który ma afiliację wyłącznie na
-        obcą jednostkę i obca jednostka jest jego jednostką aktualną""",
+        help_text="""W indeksie autorów i w podpowiedziach wyszukiwarki
+        w górnym pasku: skrót uczelni aktualnej jednostki autora, np.
+        „Jan Kowalski (UAFM)”. Przydatne na serwerze z kilkoma uczelniami.""",
     )
 
     pokazuj_autorow_bez_prac_w_przegladaniu_danych = models.BooleanField(
@@ -1558,3 +1594,15 @@ class Ukryj_Status_Korekty(models.Model):
         if res.endswith(", "):
             res = res[:-2] + ". "
         return res
+
+
+@receiver(post_save, sender=Uczelnia)
+def _nowa_uczelnia_w_swoim_indeksie_autorow(sender, instance, created, raw, **kw):
+    """Nowa uczelnia pokazuje w indeksie autorów swoich pracowników (FD#706).
+
+    Pole M2M nie ma wartości domyślnej, a pusta lista ukryłaby wszystkich
+    autorów — dlatego dopisujemy uczelnię do jej własnej listy przy utworzeniu.
+    Przy ładowaniu fikstur (``raw``) nie ruszamy danych.
+    """
+    if created and not raw:
+        instance.indeks_autorow_uczelnie.add(instance)

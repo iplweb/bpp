@@ -195,8 +195,7 @@ def autor_z_wieloma_powiazaniami(
         )
 
     # Oba filtry uczelniane muszą być AKTYWNE, żeby test dotykał ścieżki
-    # z Exists()/OuterRef, a nie ją omijał.
-    uczelnia.pokazuj_autorow_obcych_w_przegladaniu_danych = False
+    # z Exists()/OuterRef, a nie ją omijał (zakres indeksu działa domyślnie).
     uczelnia.pokazuj_autorow_bez_prac_w_przegladaniu_danych = False
     uczelnia.save()
 

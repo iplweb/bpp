@@ -109,8 +109,17 @@ class GlobalNavigationAutocomplete(
                 else None
             )
             if funkcja is not None and funkcja.pokazuj_za_nazwiskiem:
-                return format_html("{}, {}", str(result), funkcja.nazwa)
-            return escape(str(result))
+                etykieta = format_html("{}, {}", str(result), funkcja.nazwa)
+            else:
+                etykieta = escape(str(result))
+            # FD#706: skrót uczelni przy autorze (ustawienie uczelni).
+            if getattr(self, "_ze_skrotem_uczelni", False):
+                jednostka = result.aktualna_jednostka
+                if jednostka is not None:
+                    etykieta = format_html(
+                        "{} ({})", etykieta, jednostka.uczelnia.skrot
+                    )
+            return etykieta
         elif isinstance(result, Rekord):
             # opis_bibliograficzny_cache jest budowany z pól sanityzowanych
             # (tytuły + informacje/szczegoly/uwagi czyszczone w clean()), więc
@@ -217,12 +226,20 @@ class GlobalNavigationAutocomplete(
 
         querysets = []
         globalne_wyszukiwanie_jednostki(querysets, self.q, uczelnia=uczelnia)
-        user = getattr(getattr(self, "request", None), "user", None)
+        request = getattr(self, "request", None)
+        user = getattr(request, "user", None)
+        uczelnia_strony = (
+            Uczelnia.objects.get_for_request(request) if request is not None else None
+        )
+        self._ze_skrotem_uczelni = bool(
+            uczelnia_strony and uczelnia_strony.pokazuj_skrot_uczelni_przy_autorach
+        )
         globalne_wyszukiwanie_autora(
             querysets,
             self.q,
             uczelnia=uczelnia,
             tylko_wyszukiwalni=user is None or not moze_wprowadzac_dane(user),
+            ze_skrotem_uczelni=self._ze_skrotem_uczelni,
         )
         globalne_wyszukiwanie_zrodla(querysets, self.q)
         querysets.extend(self._rekord_querysets(uczelnia))
