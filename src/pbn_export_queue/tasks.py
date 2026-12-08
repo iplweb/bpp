@@ -3,6 +3,7 @@ from datetime import timedelta
 
 from django.apps import apps
 from django.core.cache import cache
+from django.db.models import Count, OuterRef, Subquery
 from django.urls import reverse
 from django.utils import timezone
 
@@ -292,8 +293,41 @@ def queue_watchdog():
     return woken
 
 
-#: Ile wpisów wyliczyć imiennie; resztę sygnalizuje ``wpisy_pominieto``.
+#: Ile rekordów wyliczyć imiennie (jeden wpis na rekord); resztę sygnalizuje
+#: ``wpisy_pominieto``.
 LIMIT_WPISOW_W_ALARMIE = 10
+
+#: Stały klucz grupowania alarmu w GlitchTip/Sentry — tytuł zawiera zmienne
+#: liczby, więc bez niego każdy dzień z inną liczbą otwierałby nowe zgłoszenie.
+FINGERPRINT_ALARMU_BLEDOW_TECHNICZNYCH = ["pbn-export-queue-technical-errors"]
+
+
+def _najnowsze_wpisy_rekordow(qset):
+    """Najnowszy wpis każdego rekordu z ``qset`` + liczba wpisów tego rekordu.
+
+    Ten sam rekord (``content_type`` + ``object_id``) bywa w kolejce wiele
+    razy; alarm ma wskazywać rekordy, nie powtórzenia. Wszystko w bazie
+    (``DISTINCT ON``), bez pętli po wszystkich wierszach.
+    """
+    najnowsze_pk = (
+        qset.order_by("content_type", "object_id", "-wysylke_zakonczono", "-pk")
+        .distinct("content_type", "object_id")
+        .values("pk")
+    )
+    wpisy_rekordu = (
+        qset.filter(
+            content_type=OuterRef("content_type"), object_id=OuterRef("object_id")
+        )
+        .order_by()
+        .values("content_type", "object_id")
+        .annotate(ile=Count("pk"))
+        .values("ile")
+    )
+    return (
+        PBN_Export_Queue.objects.filter(pk__in=najnowsze_pk)
+        .annotate(wpisy_rekordu=Subquery(wpisy_rekordu))
+        .order_by("-wysylke_zakonczono", "-pk")
+    )
 
 
 def _najnowszy_komunikat(komunikat):
@@ -324,12 +358,14 @@ def report_technical_errors_to_rollbar():
     Raportuje do monitoringu (Rollbar/Sentry) błędy techniczne w kolejce PBN.
     Uruchamiane przez Celery Beat raz dziennie.
 
-    Raportuje jedynie jeśli liczba błędów jest większa niż 0.
+    Raportuje jedynie jeśli liczba błędów jest większa niż 0. Zwraca liczbę
+    rekordów z błędem — ten sam rekord bywa w kolejce wiele razy, więc
+    liczba wpisów idzie osobno (``wpisy_count``).
 
-    Poza licznikiem wysyła listę wpisów (PK, rekord, powód, link do admina) —
-    sam licznik nie pozwala dojść do konkretnego wiersza. ``rodzaj_bledu``
-    czyści wyłącznie ``ponow_wysylke()``, więc wpis alarmuje codziennie, aż
-    ktoś go ręcznie ponowi albo rekord zostanie później wysłany pomyślnie
+    Poza licznikami wysyła listę rekordów (najnowszy błędny wpis rekordu:
+    PK, rekord, liczba jego wpisów, powód, link do admina) — sam licznik nie
+    pozwala dojść do konkretnego wiersza. ``rodzaj_bledu`` czyści wyłącznie
+    ``ponow_wysylke()``, więc wpis alarmuje codziennie, aż ktoś go ręcznie ponowi albo rekord zostanie później wysłany pomyślnie
     (``bez_nieaktualnych``).
     """
     # Pomijamy wpisy wykluczone z eksportu (to nie błąd) i błędy, których
@@ -339,10 +375,13 @@ def report_technical_errors_to_rollbar():
         wysylke_zakonczono__isnull=False,
         wykluczone=False,
     ).bez_nieaktualnych()
-    technical_errors_count = qset.count()
+    wpisy_count = qset.count()
 
-    if not technical_errors_count:
-        return technical_errors_count
+    if not wpisy_count:
+        return 0
+
+    # Ten sam rekord bywa w kolejce kilka razy — liczymy i wyliczamy rekordy.
+    rekordy_count = qset.liczba_rekordow()
 
     wpisy = [
         {
@@ -355,28 +394,31 @@ def report_technical_errors_to_rollbar():
                 if wpis.check_if_record_still_exists()
                 else "<rekord usunięty>"
             ),
+            "wpisy_rekordu": wpis.wpisy_rekordu,
             "zakonczono": wpis.wysylke_zakonczono.isoformat(),
             "komunikat": _najnowszy_komunikat(wpis.komunikat),
             "admin_url": reverse(
                 "admin:pbn_export_queue_pbn_export_queue_change", args=[wpis.pk]
             ),
         }
-        for wpis in qset.order_by("-wysylke_zakonczono")[:LIMIT_WPISOW_W_ALARMIE]
+        for wpis in _najnowsze_wpisy_rekordow(qset)[:LIMIT_WPISOW_W_ALARMIE]
     ]
 
     capture_message(
         (
-            f"PBN Export Queue contains {technical_errors_count} "
-            "TECHNICAL errors that require investigation"
+            f"PBN Export Queue: {rekordy_count} records with TECHNICAL errors "
+            f"({wpisy_count} queue entries) require investigation"
         ),
         level="warning",
+        fingerprint=FINGERPRINT_ALARMU_BLEDOW_TECHNICZNYCH,
         extra={
-            "technical_errors_count": technical_errors_count,
+            "rekordy_count": rekordy_count,
+            "wpisy_count": wpisy_count,
             "queue_name": "pbn_export_queue",
             "error_type": "TECHNICZNY",
             "wpisy": wpisy,
-            "wpisy_pominieto": technical_errors_count - len(wpisy),
+            "wpisy_pominieto": rekordy_count - len(wpisy),
         },
     )
 
-    return technical_errors_count
+    return rekordy_count
