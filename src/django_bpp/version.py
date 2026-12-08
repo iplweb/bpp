@@ -1,4 +1,4 @@
-VERSION = "202612.1421"
+VERSION = "202612.1422rc1"
 
 if __name__ == "__main__":
     import sys
