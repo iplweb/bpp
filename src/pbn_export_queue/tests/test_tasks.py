@@ -1,3 +1,4 @@
+from datetime import timedelta
 from unittest.mock import MagicMock
 
 import pytest
@@ -530,4 +531,117 @@ def test_report_technical_errors_to_rollbar_no_errors(mocker, admin_user):
     result = report_technical_errors_to_rollbar()
 
     assert result == 0
+    mock_zgloszenie.assert_not_called()
+
+
+def _wpis_kolejki(admin_user, object_id, kiedy, **kwargs):
+    return baker.make(
+        PBN_Export_Queue,
+        zamowil=admin_user,
+        content_type=ContentType.objects.get_for_model(Wydawnictwo_Ciagle),
+        object_id=object_id,
+        wysylke_zakonczono=kiedy,
+        **kwargs,
+    )
+
+
+def _blad_techniczny(admin_user, object_id, kiedy):
+    return _wpis_kolejki(
+        admin_user,
+        object_id,
+        kiedy,
+        zakonczono_pomyslnie=False,
+        rodzaj_bledu=RodzajBledu.TECHNICZNY,
+    )
+
+
+def _sukces(admin_user, object_id, kiedy):
+    return _wpis_kolejki(admin_user, object_id, kiedy, zakonczono_pomyslnie=True)
+
+
+@pytest.mark.django_db
+def test_report_technical_errors_pomija_blad_nieaktualny_po_pozniejszym_sukcesie(
+    mocker, admin_user
+):
+    """Błąd techniczny rekordu, który wysłano później pomyślnie, nie alarmuje."""
+    teraz = timezone.now()
+    _blad_techniczny(admin_user, 0xBEEF, teraz - timedelta(days=60))
+    _sukces(admin_user, 0xBEEF, teraz - timedelta(days=30))
+
+    mock_zgloszenie = mocker.patch("pbn_export_queue.tasks.capture_message")
+
+    assert report_technical_errors_to_rollbar() == 0
+    mock_zgloszenie.assert_not_called()
+
+
+@pytest.mark.django_db
+def test_report_technical_errors_liczy_blad_bez_pozniejszego_sukcesu(
+    mocker, admin_user
+):
+    teraz = timezone.now()
+    wpis = _blad_techniczny(admin_user, 0xBEEF, teraz)
+
+    mock_zgloszenie = mocker.patch("pbn_export_queue.tasks.capture_message")
+
+    assert report_technical_errors_to_rollbar() == 1
+    wpisy = mock_zgloszenie.call_args[1]["extra"]["wpisy"]
+    assert [w["pk"] for w in wpisy] == [wpis.pk]
+
+
+@pytest.mark.django_db
+def test_report_technical_errors_liczy_blad_gdy_sukces_byl_wczesniej(
+    mocker, admin_user
+):
+    """Sukces SPRZED błędu nie unieważnia błędu."""
+    teraz = timezone.now()
+    _sukces(admin_user, 0xBEEF, teraz - timedelta(days=30))
+    wpis = _blad_techniczny(admin_user, 0xBEEF, teraz)
+
+    mock_zgloszenie = mocker.patch("pbn_export_queue.tasks.capture_message")
+
+    assert report_technical_errors_to_rollbar() == 1
+    wpisy = mock_zgloszenie.call_args[1]["extra"]["wpisy"]
+    assert [w["pk"] for w in wpisy] == [wpis.pk]
+
+
+@pytest.mark.django_db
+def test_report_technical_errors_sukces_innego_rekordu_nie_ukrywa_bledu(
+    mocker, admin_user
+):
+    teraz = timezone.now()
+    wpis = _blad_techniczny(admin_user, 0xBEEF, teraz - timedelta(days=60))
+    # inny object_id
+    _sukces(admin_user, 0xCAFE, teraz)
+    # ten sam object_id, ale inny typ rekordu
+    baker.make(
+        PBN_Export_Queue,
+        zamowil=admin_user,
+        content_type=ContentType.objects.get_for_model(PBN_Export_Queue),
+        object_id=0xBEEF,
+        wysylke_zakonczono=teraz,
+        zakonczono_pomyslnie=True,
+    )
+
+    mock_zgloszenie = mocker.patch("pbn_export_queue.tasks.capture_message")
+
+    assert report_technical_errors_to_rollbar() == 1
+    wpisy = mock_zgloszenie.call_args[1]["extra"]["wpisy"]
+    assert [w["pk"] for w in wpisy] == [wpis.pk]
+
+
+@pytest.mark.django_db
+def test_report_technical_errors_pomija_wykluczone(mocker, admin_user):
+    """Wpis wykluczony z eksportu to nie błąd — nawet ze starym rodzajem błędu."""
+    _wpis_kolejki(
+        admin_user,
+        0xBEEF,
+        timezone.now(),
+        zakonczono_pomyslnie=False,
+        rodzaj_bledu=RodzajBledu.TECHNICZNY,
+        wykluczone=True,
+    )
+
+    mock_zgloszenie = mocker.patch("pbn_export_queue.tasks.capture_message")
+
+    assert report_technical_errors_to_rollbar() == 0
     mock_zgloszenie.assert_not_called()
