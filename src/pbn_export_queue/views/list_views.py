@@ -45,7 +45,7 @@ class BasePBNExportQueueListView(
         if error_type == "TECH":
             return queryset.filter(
                 zakonczono_pomyslnie=False, rodzaj_bledu=RodzajBledu.TECHNICZNY
-            )
+            ).bez_nieaktualnych()
         elif error_type == "MERYT":
             return queryset.filter(
                 zakonczono_pomyslnie=False, rodzaj_bledu=RodzajBledu.MERYTORYCZNY
@@ -228,11 +228,17 @@ class BasePBNExportQueueListView(
         # Add count of wykluczone records
         context["wykluczone_count"] = kolejka.filter(wykluczone=True).count()
         # Add counts for error type filter buttons (exclude wykluczone)
-        context["error_techniczny_count"] = kolejka.filter(
-            zakonczono_pomyslnie=False,
-            rodzaj_bledu=RodzajBledu.TECHNICZNY,
-            wykluczone=False,
-        ).count()
+        # Bez błędów nieaktualnych (rekord wysłano później pomyślnie) —
+        # tak samo jak codzienny alarm i filtr „TECH".
+        context["error_techniczny_count"] = (
+            kolejka.filter(
+                zakonczono_pomyslnie=False,
+                rodzaj_bledu=RodzajBledu.TECHNICZNY,
+                wykluczone=False,
+            )
+            .bez_nieaktualnych()
+            .count()
+        )
         context["error_merytoryczny_count"] = kolejka.filter(
             zakonczono_pomyslnie=False,
             rodzaj_bledu=RodzajBledu.MERYTORYCZNY,

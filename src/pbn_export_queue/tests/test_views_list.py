@@ -1,16 +1,19 @@
 """Tests for pbn_export_queue list and table views"""
 
+from datetime import timedelta
+
 import pytest
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.test import RequestFactory
 from django.urls import reverse
+from django.utils import timezone
 from model_bakery import baker
 
 from bpp.const import GR_WPROWADZANIE_DANYCH
 from bpp.models import Wydawnictwo_Ciagle
 from fixtures.conftest_models import current_rok
-from pbn_export_queue.models import PBN_Export_Queue
+from pbn_export_queue.models import PBN_Export_Queue, RodzajBledu
 from pbn_export_queue.views import PBNExportQueuePermissionMixin
 
 User = get_user_model()
@@ -315,6 +318,45 @@ def test_pbnexportqueuelistview_context_has_counts(
     assert response.context["pending_count"] == 1
     assert response.context["error_count"] == 1
     assert response.context["waiting_count"] == 0
+
+
+@pytest.mark.django_db
+def test_pbnexportqueuelistview_pomija_nieaktualne_bledy_techniczne(
+    client, admin_user, wydawnictwo_ciagle
+):
+    """Licznik i filtr „TECH" nie pokazują błędu, którego rekord wysłano
+    później pomyślnie."""
+    teraz = timezone.now()
+    wspolne = {"zamowil": admin_user, "rekord_do_wysylki": wydawnictwo_ciagle}
+    baker.make(
+        PBN_Export_Queue,
+        zakonczono_pomyslnie=False,
+        rodzaj_bledu=RodzajBledu.TECHNICZNY,
+        wysylke_zakonczono=teraz - timedelta(days=30),
+        **wspolne,
+    )
+    baker.make(
+        PBN_Export_Queue,
+        zakonczono_pomyslnie=True,
+        wysylke_zakonczono=teraz,
+        **wspolne,
+    )
+    aktualny = baker.make(
+        PBN_Export_Queue,
+        zamowil=admin_user,
+        rekord_do_wysylki=baker.make(Wydawnictwo_Ciagle),
+        zakonczono_pomyslnie=False,
+        rodzaj_bledu=RodzajBledu.TECHNICZNY,
+        wysylke_zakonczono=teraz,
+    )
+
+    client.force_login(admin_user)
+    url = reverse("pbn_export_queue:export-queue-list")
+    response = client.get(url, {"rodzaj_bledu": "TECH", "rok_od": ""})
+
+    assert response.status_code == 200
+    assert response.context["error_techniczny_count"] == 1
+    assert [w.pk for w in response.context["object_list"]] == [aktualny.pk]
 
 
 # ============================================================================

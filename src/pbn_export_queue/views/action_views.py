@@ -209,9 +209,12 @@ def resend_all_errors(request):
         return HttpResponseRedirect(reverse_lazy("pbn_export_queue:export-queue-list"))
 
     # Get items with technical errors only (rodzaj_bledu=TECHNICZNY) with limit
-    error_items = kolejka_dla_requestu(request).filter(
-        zakonczono_pomyslnie=False, rodzaj_bledu=RodzajBledu.TECHNICZNY
-    )[:100]  # Limit do 100
+    # Bez błędów nieaktualnych — ich rekord poszedł już później do PBN.
+    error_items = (
+        kolejka_dla_requestu(request)
+        .filter(zakonczono_pomyslnie=False, rodzaj_bledu=RodzajBledu.TECHNICZNY)
+        .bez_nieaktualnych()[:100]  # Limit do 100
+    )
 
     if not error_items:
         messages.warning(

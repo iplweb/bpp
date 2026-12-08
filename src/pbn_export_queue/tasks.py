@@ -329,11 +329,16 @@ def report_technical_errors_to_rollbar():
     Poza licznikiem wysyła listę wpisów (PK, rekord, powód, link do admina) —
     sam licznik nie pozwala dojść do konkretnego wiersza. ``rodzaj_bledu``
     czyści wyłącznie ``ponow_wysylke()``, więc wpis alarmuje codziennie, aż
-    ktoś go ręcznie ponowi.
+    ktoś go ręcznie ponowi albo rekord zostanie później wysłany pomyślnie
+    (``bez_nieaktualnych``).
     """
+    # Pomijamy wpisy wykluczone z eksportu (to nie błąd) i błędy, których
+    # rekord wysłano później pomyślnie — inaczej alarm wisi na nich wiecznie.
     qset = PBN_Export_Queue.objects.filter(
-        rodzaj_bledu=RodzajBledu.TECHNICZNY, wysylke_zakonczono__isnull=False
-    )
+        rodzaj_bledu=RodzajBledu.TECHNICZNY,
+        wysylke_zakonczono__isnull=False,
+        wykluczone=False,
+    ).bez_nieaktualnych()
     technical_errors_count = qset.count()
 
     if not technical_errors_count:
