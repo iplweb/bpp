@@ -10,9 +10,11 @@ zaznaczenia, np. sama uczelnia albo cała federacja), „W indeksie autorów
 pokazuj autorów z jednostek obcych uczelni” oraz „Pokazuj w indeksie autorów
 osoby bez przypisania do żadnej jednostki”. Pracownik, któremu przy zapisie
 pracy dopięto też jednostkę obcą, nadal jest widoczny. Dotychczasowe ustawienie
-przeniesiono bez zmiany wyglądu strony: odznaczone pole oznacza teraz „własna
-uczelnia, bez jednostek obcych, z osobami bez jednostki”, zaznaczone —
-„wszystko”. Nowe pole „Pokazuj skrót uczelni przy autorach” dopisuje skrót
+przeniesiono tak: odznaczone pole oznacza teraz „własna uczelnia, bez jednostek
+obcych, z osobami bez jednostki”, zaznaczone — „wszystko”. Jedna różnica przy
+odznaczonym polu: byli pracownicy, którzy mieli tylko jedno, zakończone
+przypisanie do jednostki uczelni, byli dotąd ukryci, a teraz są widoczni
+w indeksie (jak pozostali byli pracownicy). Nowe pole „Pokazuj skrót uczelni przy autorach” dopisuje skrót
 uczelni aktualnej jednostki autora, np. „Kowalski Jan (UAFM)”, w indeksie
 autorów i w podpowiedziach wyszukiwarki w górnym pasku. Zakres wyszukiwarki,
 rankingu i stron jednostek się nie zmienia.

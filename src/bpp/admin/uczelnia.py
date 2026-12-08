@@ -602,6 +602,15 @@ class UczelniaAdmin(
             raise PermissionDenied
         return super().recover_view(request, *args, **kwargs)
 
+    def save_related(self, request, form, formsets, change):
+        super().save_related(request, form, formsets, change)
+        # FD#706: formularz dodawania nie może zaznaczyć uczelni, która
+        # jeszcze nie istnieje, a ``save_m2m`` kasuje wpis dodany przez
+        # sygnał ``post_save`` — bez tego indeks autorów nowej uczelni
+        # byłby pusty.
+        if not change and not form.instance.indeks_autorow_uczelnie.exists():
+            form.instance.indeks_autorow_uczelnie.add(form.instance)
+
     def save_model(self, request, obj, form, change):
         if obj.site_id is None and not change:
             from django.contrib.sites.shortcuts import get_current_site

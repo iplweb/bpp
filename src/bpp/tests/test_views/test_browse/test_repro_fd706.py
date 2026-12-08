@@ -180,3 +180,39 @@ def test_skrot_uczelni_w_wyszukiwarce(federacja, site1, uczelnia1):
 
     assert autorzy
     assert "(U1)" in view.get_result_label(autorzy[0])
+
+
+@pytest.mark.django_db
+def test_byly_pracownik_widoczny(federacja, site1, jednostka_uczelnia1):
+    """Były pracownik (jedno zakończone przypisanie, bez aktualnej jednostki)
+    jest autorem uczelni — indeks go pokazuje."""
+    a = _autor("Byly", jednostka_uczelnia1)
+    Autor.objects.filter(pk=a.pk).update(aktualna_jednostka=None)
+
+    assert a.pk in _widoczni(site1)
+
+
+@pytest.mark.django_db
+def test_admin_dodanie_uczelni_zostawia_ja_na_wlasnej_liscie(rf, admin_user, site2):
+    """Formularz dodawania nie może zaznaczyć nieistniejącej uczelni, a
+    ``save_m2m`` czyści wpis z sygnału — admin musi go przywrócić."""
+    from django.contrib.admin.sites import site as admin_site
+
+    from bpp.admin.uczelnia import UczelniaAdmin
+    from bpp.models import Uczelnia
+
+    nowa = Uczelnia.objects.create(skrot="NOWA", nazwa="Nowa", site=site2)
+
+    class _Formularz:
+        instance = nowa
+
+        def save_m2m(self):
+            nowa.indeks_autorow_uczelnie.set([])
+
+    request = rf.post("/")
+    request.user = admin_user
+    UczelniaAdmin(Uczelnia, admin_site).save_related(
+        request, _Formularz(), [], change=False
+    )
+
+    assert list(nowa.indeks_autorow_uczelnie.all()) == [nowa]
