@@ -2,6 +2,7 @@ import logging
 from datetime import timedelta
 
 from django.apps import apps
+from django.conf import settings
 from django.core.cache import cache
 from django.db.models import Count, OuterRef, Subquery
 from django.urls import reverse
@@ -297,9 +298,19 @@ def queue_watchdog():
 #: ``wpisy_pominieto``.
 LIMIT_WPISOW_W_ALARMIE = 10
 
-#: Stały klucz grupowania alarmu w GlitchTip/Sentry — tytuł zawiera zmienne
-#: liczby, więc bez niego każdy dzień z inną liczbą otwierałby nowe zgłoszenie.
-FINGERPRINT_ALARMU_BLEDOW_TECHNICZNYCH = ["pbn-export-queue-technical-errors"]
+def _fingerprint_alarmu_bledow_technicznych():
+    """Stały klucz grupowania alarmu w GlitchTip/Sentry, osobny dla instalacji.
+
+    Tytuł zawiera zmienne liczby: bez fingerprintu każda nowa liczba
+    otwierałaby nowe zgłoszenie, a serwery z tą samą liczbą sklejały się
+    w jedno (wszystkie instalacje BPP wysyłają do jednego projektu).
+    ``DJANGO_BPP_HOSTNAME`` to ten sam identyfikator instalacji, którym
+    zgłoszenia są tagowane (``sentry_config``, ``rollbar_config``).
+    """
+    return [
+        "pbn-export-queue-technical-errors",
+        getattr(settings, "DJANGO_BPP_HOSTNAME", "unknown"),
+    ]
 
 
 def _najnowsze_wpisy_rekordow(qset):
@@ -410,7 +421,7 @@ def report_technical_errors_to_rollbar():
             f"({wpisy_count} queue entries) require investigation"
         ),
         level="warning",
-        fingerprint=FINGERPRINT_ALARMU_BLEDOW_TECHNICZNYCH,
+        fingerprint=_fingerprint_alarmu_bledow_technicznych(),
         extra={
             "rekordy_count": rekordy_count,
             "wpisy_count": wpisy_count,

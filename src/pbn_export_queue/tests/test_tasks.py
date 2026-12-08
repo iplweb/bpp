@@ -705,8 +705,10 @@ def test_report_technical_errors_lista_jeden_wpis_na_rekord(mocker, admin_user):
 
 
 @pytest.mark.django_db
-def test_report_technical_errors_staly_fingerprint(mocker, admin_user):
-    """Zmienna liczba w tytule nie może otwierać codziennie nowego zgłoszenia."""
+def test_report_technical_errors_staly_fingerprint(mocker, admin_user, settings):
+    """Zmienna liczba w tytule nie może otwierać codziennie nowego zgłoszenia,
+    a różne instalacje (jeden projekt w GlitchTip) nie mogą się sklejać."""
+    settings.DJANGO_BPP_HOSTNAME = "bpp.example.edu.pl"
     _blad_techniczny(admin_user, 0xBEEF, timezone.now())
 
     mock_zgloszenie = mocker.patch("pbn_export_queue.tasks.capture_message")
@@ -714,5 +716,6 @@ def test_report_technical_errors_staly_fingerprint(mocker, admin_user):
     report_technical_errors_to_rollbar()
 
     assert mock_zgloszenie.call_args[1]["fingerprint"] == [
-        "pbn-export-queue-technical-errors"
+        "pbn-export-queue-technical-errors",
+        "bpp.example.edu.pl",
     ]
