@@ -298,6 +298,7 @@ def queue_watchdog():
 #: ``wpisy_pominieto``.
 LIMIT_WPISOW_W_ALARMIE = 10
 
+
 def _fingerprint_alarmu_bledow_technicznych():
     """Stały klucz grupowania alarmu w GlitchTip/Sentry, osobny dla instalacji.
 
