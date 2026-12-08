@@ -305,6 +305,12 @@ class Uczelnia(
             "dspace_api.Dopasowanie_DSpace.uczelnia",
             "pbn_export_queue.PBN_Export_Queue.uczelnia",
             "nowe_raporty.DefinicjaRaportu_uczelnie.uczelnia",
+            # FD#706: zakres indeksu autorów — konfiguracja przy uczelni
+            # (także wpisy innych uczelni wskazujące na tę).
+            "bpp.Uczelnia_indeks_autorow_uczelnie.from_uczelnia",
+            "bpp.Uczelnia_indeks_autorow_uczelnie.to_uczelnia",
+            "bpp.Uczelnia_indeks_autorow_obce_uczelnie.from_uczelnia",
+            "bpp.Uczelnia_indeks_autorow_obce_uczelnie.to_uczelnia",
             "ewaluacja_liczba_n.LiczbaNDlaUczelni.uczelnia",
             "ewaluacja_liczba_n.IloscUdzialowDlaAutoraZaRok.uczelnia",
             "ewaluacja_liczba_n.IloscUdzialowDlaAutoraZaCalosc.uczelnia",
