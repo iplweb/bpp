@@ -55,6 +55,7 @@ from bpp.models import (
     Wydawnictwo_Ciagle_Streszczenie,
     Zrodlo,
 )
+from bpp.models.autor import widoczni_w_indeksie_autorow
 from bpp.models.fields import OpcjaWyswietlaniaField
 from bpp.models.util import prefetch_dane_strony_rekordu
 from bpp.multiseek_registry import (
@@ -999,49 +1000,9 @@ class AutorzyView(Browser):
         if uczelnia is None:
             return queryset
 
-        if not uczelnia.pokazuj_autorow_obcych_w_przegladaniu_danych:
-            from django.contrib.postgres.aggregates import BoolAnd
-
-            from bpp.models import Autor_Jednostka
-
-            sztuczne_jednostki = [-1]
-            if uczelnia.obca_jednostka_id is not None:
-                sztuczne_jednostki.append(uczelnia.obca_jednostka_id)
-
-            # Dwa ZBIORY autorów do wykluczenia, każdy liczony jednym
-            # przejściem po ``bpp_autor_jednostka`` (GROUP BY autor_id),
-            # zamiast czterech skorelowanych EXISTS na każdego z ~70 tys.
-            # autorów. Zmierzone na bazie UML: COUNT 108 → 46 ms, literki
-            # 120 → 57 ms, przy identycznym zbiorze wyników.
-            po_autorze = Autor_Jednostka.objects.order_by().values("autor_id")
-
-            # Autorzy, których WSZYSTKIE przypisania to jednostki sztuczne:
-            # skonfigurowana obca_jednostka lub pk=-1 ("Błędna" z konwencji
-            # starych wdrożeń). Autor bez przypisań nie ma tu wiersza, więc
-            # zostaje widoczny. Starszy zapis Q(pk=-1) & Q(pk=obca_id) &
-            # Q(count<=2) w exclude() ukrywał tylko autorów w OBU sztucznych
-            # naraz (exclude daje warunkom wielowartościowym osobne joiny);
-            # autor wyłącznie w jednej sztucznej jednostce był widoczny.
-            same_sztuczne = (
-                po_autorze.annotate(
-                    _same_sztuczne=BoolAnd(Q(jednostka_id__in=sztuczne_jednostki))
-                )
-                .filter(_same_sztuczne=True)
-                .values("autor_id")
-            )
-            # Autorzy z dokładnie jednym przypisaniem.
-            jedno_przypisanie = (
-                po_autorze.annotate(_ile=Count("*")).filter(_ile=1).values("autor_id")
-            )
-
-            queryset = queryset.exclude(pk__in=same_sztuczne)
-            # Jedyne przypisanie, a aktualnej jednostki brak albo jest nią
-            # jednostka obca — to też autor spoza uczelni.
-            queryset = queryset.exclude(
-                Q(aktualna_jednostka=None)
-                | Q(aktualna_jednostka_id=uczelnia.obca_jednostka_id),
-                pk__in=jedno_przypisanie,
-            )
+        # FD#706: zakres indeksu — pracownicy wybranych uczelni, autorzy
+        # z ich jednostek obcych, osoby bez jednostki (ustawienia uczelni).
+        queryset = widoczni_w_indeksie_autorow(queryset, uczelnia)
 
         if not uczelnia.pokazuj_autorow_bez_prac_w_przegladaniu_danych:
             from bpp.models.cache import Autorzy
@@ -1060,7 +1021,11 @@ class AutorzyView(Browser):
         ret = super().get_queryset().filter(pokazuj_w_indeksie=True)
         ret = self._apply_uczelnia_filters(ret)
         return (
-            ret.select_related("aktualna_jednostka", "aktualna_jednostka__wydzial")
+            ret.select_related(
+                "aktualna_jednostka",
+                "aktualna_jednostka__wydzial",
+                "aktualna_jednostka__uczelnia",
+            )
             .only(
                 "nazwisko",
                 "imiona",
@@ -1068,6 +1033,7 @@ class AutorzyView(Browser):
                 "poprzednie_nazwiska",
                 "aktualna_jednostka__nazwa",
                 "aktualna_jednostka__wydzial__nazwa",
+                "aktualna_jednostka__uczelnia__skrot",
             )
             .order_by("nazwisko", "imiona")
         )
@@ -1077,6 +1043,10 @@ class AutorzyView(Browser):
         base_qry = Autor.objects.filter(pokazuj_w_indeksie=True)
         base_qry = self._apply_uczelnia_filters(base_qry)
         context["available_letters"] = self.zapamietane_literki(base_qry)
+        uczelnia = Uczelnia.objects.get_for_request(self.request)
+        context["pokazuj_skrot_uczelni"] = bool(
+            uczelnia and uczelnia.pokazuj_skrot_uczelni_przy_autorach
+        )
         return context
 
 

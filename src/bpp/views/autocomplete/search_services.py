@@ -41,7 +41,9 @@ def jest_pbn_uid(s):
     return jest_czyms(s, const.PBN_UID_LEN)
 
 
-def globalne_wyszukiwanie_autora(querysets, q, uczelnia=None, tylko_wyszukiwalni=False):
+def globalne_wyszukiwanie_autora(
+    querysets, q, uczelnia=None, tylko_wyszukiwalni=False, ze_skrotem_uczelni=False
+):
     """Add author search querysets.
 
     Gdy podano ``uczelnia`` (multi-hosted, publiczny global-search), zawęża do
@@ -52,9 +54,16 @@ def globalne_wyszukiwanie_autora(querysets, q, uczelnia=None, tylko_wyszukiwalni
 
     ``tylko_wyszukiwalni=True`` (publiczne wyszukiwanie, odbiorca spoza
     redakcji) pomija autorów z ``pokazuj_w_wyszukiwaniu=False``.
+
+    ``ze_skrotem_uczelni=True`` dociąga skrót uczelni aktualnej jednostki
+    (etykieta „Jan Kowalski (UAFM)”, FD#706) jednym JOIN-em.
     """
 
     def _scope(qs):
+        if ze_skrotem_uczelni:
+            qs = qs.select_related("aktualna_jednostka__uczelnia").only(
+                *AUTOR_ONLY, "aktualna_jednostka__uczelnia__skrot"
+            )
         if tylko_wyszukiwalni:
             qs = qs.filter(pokazuj_w_wyszukiwaniu=True)
         if uczelnia is None:

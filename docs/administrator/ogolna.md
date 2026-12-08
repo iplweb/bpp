@@ -135,6 +135,40 @@ z uczelnią. W instalacji z kilkoma uczelniami ukrycie autora (zarówno
 w formularzu, jak i akcjami na liście) działa więc na stronach WSZYSTKICH
 uczelni, w których autor występuje.
 
+#### Zakres indeksu autorów {#zakres-indeksu-autorow}
+
+Indeks autorów (Przeglądanie ➡ Autorzy) pokazuje osoby wybrane w rekordzie
+uczelni (Redagowanie ➡ Struktura ➡ Uczelnia, edycja rekordu, sekcja
+**„Strona wizualna”**):
+
+- **„W indeksie autorów pokazuj pracowników jednostek uczelni”** — zaznacz
+  uczelnie, których pracowników ma pokazywać indeks. Pracownik to osoba,
+  która jest lub była przypisana do zwykłej jednostki tej uczelni albo ma ją
+  jako jednostkę aktualną. Jednostka obca się tu nie liczy.
+- **„W indeksie autorów pokazuj autorów z jednostek obcych uczelni”** —
+  zaznacz uczelnie, których autorów z jednostki obcej (pole „Obca jednostka”)
+  ma pokazywać indeks. To zwykle współautorzy spoza uczelni: BPP przypisuje
+  im jednostkę obcą przy zapisie pracy.
+- **„Pokazuj w indeksie autorów osoby bez przypisania do żadnej jednostki”**.
+
+Pracownik, któremu przypisano też jednostkę obcą, jest pokazywany, jeśli
+jego uczelnia jest zaznaczona na pierwszej liście.
+
+Przy jednej uczelni każda lista ma jedną pozycję: zaznaczona uczelnia
+w pierwszej liście pokazuje jej pracowników, w drugiej — autorów obcych.
+Na serwerze z kilkoma uczelniami (np. federacja uczelni na jednej bazie)
+każda uczelnia ustawia zakres swojej strony osobno. Możesz zaznaczyć samą
+siebie albo całą federację. Nowo dodana uczelnia ma zaznaczoną siebie.
+Do list innych uczelni dopisz ją ręcznie.
+
+Pole **„Pokazuj skrót uczelni przy autorach”** dopisuje skrót uczelni
+aktualnej jednostki autora, np. „Kowalski Jan (UAFM)”. Skrót widać
+w indeksie autorów i w podpowiedziach wyszukiwarki w górnym pasku.
+
+Ustawienia dotyczą tylko indeksu autorów. Wyszukiwarka, ranking i strony
+jednostek mają własne zasady widoczności (patrz [Ukrywanie autorów na
+stronach jednostek](#ukrywanie-autorów-na-stronach-jednostek)).
+
 #### Ukrywanie lub wyświetlanie raportów na stronie głównej
 
 Celem konfiguracji sposobu wyświetlania strony głównej jak i innych elementów

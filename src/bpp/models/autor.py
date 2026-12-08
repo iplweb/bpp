@@ -171,8 +171,8 @@ class AutorQuerySet(BppSoftDeleteQuerySet):
         jednostką sztuczną — skonfigurowaną ``Uczelnia.obca_jednostka`` ani
         jednostką o ujemnym pk („Błędna” ze starych wdrożeń).
 
-        Podobna granica jak w przeglądaniu autorów
-        (``pokazuj_autorow_obcych_w_przegladaniu_danych``), ale liczona dla
+        Podobna granica jak w indeksie autorów
+        (``widoczni_w_indeksie_autorow``), ale liczona dla
         uczelni z requestu — przy kilku uczelniach w jednej bazie pracownik
         uczelni A jest na stronach uczelni B autorem spoza uczelni. Celowo NIE
         wymagamy ``skupia_pracownikow=True``: jednostki „Doktoranci”,
@@ -215,6 +215,54 @@ class AutorQuerySet(BppSoftDeleteQuerySet):
             ~Q(aktualna_jednostka__in=nasze),
             ~models.Exists(przypisania.filter(jednostka__in=nasze)),
         )
+
+
+def widoczni_w_indeksie_autorow(queryset, uczelnia):
+    """Zawęź autorów do zakresu indeksu autorów ``uczelnia`` (FD#706).
+
+    Pokazujemy autora, gdy jego przypisanie (``Autor_Jednostka``) albo
+    aktualna jednostka wskazuje:
+
+    - zwykłą jednostkę uczelni z ``indeks_autorow_uczelnie``,
+    - jednostkę sztuczną (``obca_jednostka``, pk < 0) uczelni
+      z ``indeks_autorow_obce_uczelnie``,
+
+    albo — przy ``pokazuj_autorow_bez_jednostki_w_przegladaniu_danych`` —
+    gdy autor nie ma żadnego przypisania ani aktualnej jednostki.
+
+    Gdy zaznaczono wszystko, filtr jest pomijany (zapytanie jak dawniej).
+    """
+    from bpp.models.jednostka import Jednostka
+    from bpp.models.uczelnia import Uczelnia
+
+    wszystkie = set(Uczelnia.objects.values_list("pk", flat=True))
+    nasze = set(uczelnia.indeks_autorow_uczelnie.values_list("pk", flat=True))
+    obce = set(uczelnia.indeks_autorow_obce_uczelnie.values_list("pk", flat=True))
+    bez_jednostki = uczelnia.pokazuj_autorow_bez_jednostki_w_przegladaniu_danych
+
+    if bez_jednostki and nasze >= wszystkie and obce >= wszystkie:
+        return queryset
+
+    obce_jednostki = [
+        pk
+        for pk in Uczelnia.objects.values_list("obca_jednostka_id", flat=True)
+        if pk is not None
+    ]
+    sztuczna = Q(pk__lt=0) | Q(pk__in=obce_jednostki)
+    jednostki = Jednostka.objects.filter(
+        (Q(uczelnia__in=nasze) & ~sztuczna) | (Q(uczelnia__in=obce) & sztuczna)
+    ).values("pk")
+
+    warunek = Q(aktualna_jednostka__in=jednostki) | Q(
+        pk__in=Autor_Jednostka.objects.order_by()
+        .filter(jednostka__in=jednostki)
+        .values("autor_id")
+    )
+    if bez_jednostki:
+        warunek |= Q(aktualna_jednostka=None) & ~models.Exists(
+            Autor_Jednostka.objects.filter(autor=models.OuterRef("pk"))
+        )
+    return queryset.filter(warunek)
 
 
 def _jednostki_uczelni_bez_sztucznych(uczelnia):

@@ -116,6 +116,9 @@
                                 <a href="{% url "bpp:browse_autor" item.slug %}">
                                     {{ item.get_full_name_surname_first }}
                                 </a>
+                                {% if pokazuj_skrot_uczelni and item.aktualna_jednostka %}
+                                    <span class="autorzy-author-uczelnia">({{ item.aktualna_jednostka.uczelnia.skrot }})</span>
+                                {% endif %}
                             </div>
 
                             {% if item.aktualna_jednostka %}
