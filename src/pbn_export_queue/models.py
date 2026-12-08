@@ -75,6 +75,27 @@ class PBN_Export_QueueQuerySet(models.QuerySet):
         )
         return self.exclude(Exists(pozniejszy_sukces))
 
+    def bledy_techniczne(self):
+        """Aktualne błędy techniczne: bez wykluczonych i bez nieaktualnych.
+
+        Wspólna definicja dla licznika na stronie kolejki i jego odświeżania
+        przez JS (``PBNExportQueueCountsView``).
+        """
+        return self.filter(
+            zakonczono_pomyslnie=False,
+            rodzaj_bledu=RodzajBledu.TECHNICZNY,
+            wykluczone=False,
+        ).bez_nieaktualnych()
+
+    def liczba_rekordow(self):
+        """Ile różnych rekordów (``content_type`` + ``object_id``) jest w
+        zbiorze — ten sam rekord bywa w kolejce wiele razy.
+
+        ``order_by()`` jest konieczne: domyślne sortowanie modelu trafiłoby
+        do SELECT DISTINCT i rozbiło grupy.
+        """
+        return self.order_by().values("content_type", "object_id").distinct().count()
+
     def dla_uczelni(self, uczelnia):
         """Wpisy kolejki należące do danej uczelni (multi-hosted).
 

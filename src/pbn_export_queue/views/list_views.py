@@ -229,16 +229,11 @@ class BasePBNExportQueueListView(
         context["wykluczone_count"] = kolejka.filter(wykluczone=True).count()
         # Add counts for error type filter buttons (exclude wykluczone)
         # Bez błędów nieaktualnych (rekord wysłano później pomyślnie) —
-        # tak samo jak codzienny alarm i filtr „TECH".
-        context["error_techniczny_count"] = (
-            kolejka.filter(
-                zakonczono_pomyslnie=False,
-                rodzaj_bledu=RodzajBledu.TECHNICZNY,
-                wykluczone=False,
-            )
-            .bez_nieaktualnych()
-            .count()
-        )
+        # tak samo jak codzienny alarm i filtr „TECH". Ten sam rekord bywa
+        # w kolejce kilka razy, więc licznik główny to rekordy, obok wpisy.
+        bledy_techniczne = kolejka.bledy_techniczne()
+        context["error_techniczny_count"] = bledy_techniczne.liczba_rekordow()
+        context["error_techniczny_wpisy_count"] = bledy_techniczne.count()
         context["error_merytoryczny_count"] = kolejka.filter(
             zakonczono_pomyslnie=False,
             rodzaj_bledu=RodzajBledu.MERYTORYCZNY,

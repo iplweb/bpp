@@ -128,21 +128,33 @@ def capture_exception(
             logger.exception("Nie udało się zgłosić wyjątku do Sentry")
 
 
-def capture_message(message, level="info", *, extra=None, tags=None, request=None):
+def capture_message(
+    message, level="info", *, extra=None, tags=None, request=None, fingerprint=None
+):
     """Zgłoś komunikat (bez wyjątku) do każdego skonfigurowanego backendu.
 
     Parametry jak w :func:`capture_exception`. UWAGA: domyślny poziom to
     ``"info"`` (jak w Sentry), a NIE ``"error"`` jak w
     ``rollbar.report_message`` — przy przepinaniu starych wywołań bez
     jawnego poziomu trzeba podać ``level="error"``.
+
+    :param fingerprint: lista napisów — stały klucz grupowania zgłoszeń.
+        Potrzebny, gdy treść komunikatu zawiera zmienne dane (np. liczbę
+        błędów): bez niego Sentry/GlitchTip grupuje po treści i każda nowa
+        liczba otwiera osobne zgłoszenie. Rollbar dostaje go sklejonego
+        w ``data.fingerprint``.
     """
     if rollbar_skonfigurowany():
+        dodatkowe = {}
+        if fingerprint:
+            dodatkowe["payload_data"] = {"fingerprint": "/".join(fingerprint)}
         try:
             rollbar.report_message(
                 message,
                 level=level,
                 request=request,
                 extra_data=_extra_dla_rollbara(extra, tags),
+                **dodatkowe,
             )
         except Exception:
             logger.exception("Nie udało się zgłosić komunikatu do Rollbara")
@@ -151,6 +163,8 @@ def capture_message(message, level="info", *, extra=None, tags=None, request=Non
         try:
             with sentry_sdk.new_scope() as scope:
                 _ustaw_scope(scope, level=level, extra=extra, tags=tags)
+                if fingerprint:
+                    scope.fingerprint = list(fingerprint)
                 sentry_sdk.capture_message(message)
         except Exception:
             logger.exception("Nie udało się zgłosić komunikatu do Sentry")

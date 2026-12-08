@@ -359,6 +359,32 @@ def test_pbnexportqueuelistview_pomija_nieaktualne_bledy_techniczne(
     assert [w.pk for w in response.context["object_list"]] == [aktualny.pk]
 
 
+@pytest.mark.django_db
+def test_pbnexportqueuelistview_licznik_tech_liczy_rekordy(client, admin_user):
+    """Licznik błędów technicznych liczy rekordy; lista nadal pokazuje wpisy."""
+    rekord = baker.make(Wydawnictwo_Ciagle)
+    teraz = timezone.now()
+    for dni in (3, 2, 1):
+        baker.make(
+            PBN_Export_Queue,
+            zamowil=admin_user,
+            rekord_do_wysylki=rekord,
+            zakonczono_pomyslnie=False,
+            rodzaj_bledu=RodzajBledu.TECHNICZNY,
+            wysylke_zakonczono=teraz - timedelta(days=dni),
+        )
+
+    client.force_login(admin_user)
+    url = reverse("pbn_export_queue:export-queue-list")
+    response = client.get(url, {"rodzaj_bledu": "TECH", "rok_od": ""})
+
+    assert response.status_code == 200
+    assert response.context["error_techniczny_count"] == 1
+    assert response.context["error_techniczny_wpisy_count"] == 3
+    assert len(response.context["object_list"]) == 3
+    assert "1</span> rekordow" in response.content.decode()
+
+
 # ============================================================================
 # TABLE VIEW TESTS
 # ============================================================================

@@ -455,9 +455,10 @@ def test_report_technical_errors_to_rollbar_with_errors(mocker, admin_user):
     assert result == 3
     mock_zgloszenie.assert_called_once()
     call_args = mock_zgloszenie.call_args
-    assert "3 TECHNICAL errors" in call_args[0][0]
+    assert "3 records with TECHNICAL errors (3 queue entries)" in call_args[0][0]
     assert call_args[1]["level"] == "warning"
-    assert call_args[1]["extra"]["technical_errors_count"] == 3
+    assert call_args[1]["extra"]["rekordy_count"] == 3
+    assert call_args[1]["extra"]["wpisy_count"] == 3
 
 
 @pytest.mark.django_db
@@ -492,7 +493,7 @@ def test_report_technical_errors_wskazuje_konkretne_wpisy(
 @pytest.mark.django_db
 def test_report_technical_errors_mowi_ile_wpisow_pominieto(mocker, admin_user):
     """Przycięcie listy jest widoczne w payloadzie, nie milczące."""
-    for _ in range(12):
+    for object_id in range(12):
         baker.make(
             PBN_Export_Queue,
             rodzaj_bledu=RodzajBledu.TECHNICZNY,
@@ -501,7 +502,7 @@ def test_report_technical_errors_mowi_ile_wpisow_pominieto(mocker, admin_user):
             # bez tego baker losuje content_type — trafia np. w tabelę
             # tymczasową cache, której nie ma w bazie
             content_type=ContentType.objects.get_for_model(Wydawnictwo_Ciagle),
-            object_id=0xBEEF,
+            object_id=0xBEEF + object_id,
         )
 
     mock_zgloszenie = mocker.patch("pbn_export_queue.tasks.capture_message")
@@ -509,7 +510,7 @@ def test_report_technical_errors_mowi_ile_wpisow_pominieto(mocker, admin_user):
     report_technical_errors_to_rollbar()
 
     extra = mock_zgloszenie.call_args[1]["extra"]
-    assert extra["technical_errors_count"] == 12
+    assert extra["rekordy_count"] == 12
     assert len(extra["wpisy"]) == 10
     assert extra["wpisy_pominieto"] == 2
 
@@ -645,3 +646,76 @@ def test_report_technical_errors_pomija_wykluczone(mocker, admin_user):
 
     assert report_technical_errors_to_rollbar() == 0
     mock_zgloszenie.assert_not_called()
+
+
+@pytest.mark.django_db
+def test_report_technical_errors_liczy_rekordy_nie_wpisy(mocker, admin_user):
+    """Ten sam rekord trzy razy w kolejce z błędem to jeden rekord, trzy wpisy."""
+    teraz = timezone.now()
+    for dni in (3, 2, 1):
+        _blad_techniczny(admin_user, 0xBEEF, teraz - timedelta(days=dni))
+
+    mock_zgloszenie = mocker.patch("pbn_export_queue.tasks.capture_message")
+
+    assert report_technical_errors_to_rollbar() == 1
+    komunikat = mock_zgloszenie.call_args[0][0]
+    assert komunikat == (
+        "PBN Export Queue: 1 records with TECHNICAL errors (3 queue entries) "
+        "require investigation"
+    )
+    extra = mock_zgloszenie.call_args[1]["extra"]
+    assert extra["rekordy_count"] == 1
+    assert extra["wpisy_count"] == 3
+
+
+@pytest.mark.django_db
+def test_report_technical_errors_dwa_rekordy(mocker, admin_user):
+    teraz = timezone.now()
+    for dni in (3, 2, 1):
+        _blad_techniczny(admin_user, 0xBEEF, teraz - timedelta(days=dni))
+    _blad_techniczny(admin_user, 0xCAFE, teraz)
+
+    mock_zgloszenie = mocker.patch("pbn_export_queue.tasks.capture_message")
+
+    assert report_technical_errors_to_rollbar() == 2
+    extra = mock_zgloszenie.call_args[1]["extra"]
+    assert extra["rekordy_count"] == 2
+    assert extra["wpisy_count"] == 4
+
+
+@pytest.mark.django_db
+def test_report_technical_errors_lista_jeden_wpis_na_rekord(mocker, admin_user):
+    """Lista w alarmie: najnowszy błędny wpis rekordu + liczba jego wpisów."""
+    teraz = timezone.now()
+    _blad_techniczny(admin_user, 0xBEEF, teraz - timedelta(days=3))
+    _blad_techniczny(admin_user, 0xBEEF, teraz - timedelta(days=2))
+    najnowszy = _blad_techniczny(admin_user, 0xBEEF, teraz - timedelta(days=1))
+    inny = _blad_techniczny(admin_user, 0xCAFE, teraz)
+
+    mock_zgloszenie = mocker.patch("pbn_export_queue.tasks.capture_message")
+
+    report_technical_errors_to_rollbar()
+
+    extra = mock_zgloszenie.call_args[1]["extra"]
+    assert [(w["pk"], w["wpisy_rekordu"]) for w in extra["wpisy"]] == [
+        (inny.pk, 1),
+        (najnowszy.pk, 3),
+    ]
+    assert extra["wpisy_pominieto"] == 0
+
+
+@pytest.mark.django_db
+def test_report_technical_errors_staly_fingerprint(mocker, admin_user, settings):
+    """Zmienna liczba w tytule nie może otwierać codziennie nowego zgłoszenia,
+    a różne instalacje (jeden projekt w GlitchTip) nie mogą się sklejać."""
+    settings.DJANGO_BPP_HOSTNAME = "bpp.example.edu.pl"
+    _blad_techniczny(admin_user, 0xBEEF, timezone.now())
+
+    mock_zgloszenie = mocker.patch("pbn_export_queue.tasks.capture_message")
+
+    report_technical_errors_to_rollbar()
+
+    assert mock_zgloszenie.call_args[1]["fingerprint"] == [
+        "pbn-export-queue-technical-errors",
+        "bpp.example.edu.pl",
+    ]

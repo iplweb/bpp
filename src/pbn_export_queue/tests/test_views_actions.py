@@ -1,15 +1,17 @@
 """Tests for pbn_export_queue action views"""
 
+from datetime import timedelta
 from unittest.mock import patch
 
 import pytest
 from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
 from django.urls import reverse
+from django.utils import timezone
 from model_bakery import baker
 
 from bpp.models import Wydawnictwo_Ciagle
-from pbn_export_queue.models import PBN_Export_Queue
+from pbn_export_queue.models import PBN_Export_Queue, RodzajBledu
 
 User = get_user_model()
 
@@ -319,3 +321,42 @@ class TestPBNExportQueueCountsView:
         assert data["error_count"] == 1
         assert data["pending_count"] == 1
         assert data["waiting_count"] == 0
+
+    def test_counts_view_bledy_techniczne_liczy_rekordy(self, client, admin_user):
+        """Licznik odświeżany przez JS liczy jak strona: rekordy, bez
+        nieaktualnych."""
+        rekord = baker.make(Wydawnictwo_Ciagle)
+        teraz = timezone.now()
+        for dni in (3, 2, 1):
+            baker.make(
+                PBN_Export_Queue,
+                zamowil=admin_user,
+                rekord_do_wysylki=rekord,
+                zakonczono_pomyslnie=False,
+                rodzaj_bledu=RodzajBledu.TECHNICZNY,
+                wysylke_zakonczono=teraz - timedelta(days=dni),
+            )
+        # błąd nieaktualny: rekord wysłano potem pomyślnie
+        inny = baker.make(Wydawnictwo_Ciagle)
+        baker.make(
+            PBN_Export_Queue,
+            zamowil=admin_user,
+            rekord_do_wysylki=inny,
+            zakonczono_pomyslnie=False,
+            rodzaj_bledu=RodzajBledu.TECHNICZNY,
+            wysylke_zakonczono=teraz - timedelta(days=5),
+        )
+        baker.make(
+            PBN_Export_Queue,
+            zamowil=admin_user,
+            rekord_do_wysylki=inny,
+            zakonczono_pomyslnie=True,
+            wysylke_zakonczono=teraz,
+        )
+
+        client.force_login(admin_user)
+        response = client.get(reverse("pbn_export_queue:export-queue-counts"))
+
+        data = response.json()
+        assert data["error_techniczny_count"] == 1
+        assert data["error_techniczny_wpisy_count"] == 3

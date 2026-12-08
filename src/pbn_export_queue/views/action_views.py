@@ -334,11 +334,9 @@ class PBNExportQueueCountsView(LoginRequiredMixin, PBNExportQueuePermissionMixin
             "pending_count": kolejka.filter(zakonczono_pomyslnie=None).count(),
             "waiting_count": kolejka.filter(retry_after_user_authorised=True).count(),
             "wykluczone_count": kolejka.filter(wykluczone=True).count(),
-            "error_techniczny_count": kolejka.filter(
-                zakonczono_pomyslnie=False,
-                rodzaj_bledu=RodzajBledu.TECHNICZNY,
-                wykluczone=False,
-            ).count(),
+            # Jak na stronie kolejki: rekordy (bez nieaktualnych) + wpisy.
+            "error_techniczny_count": kolejka.bledy_techniczne().liczba_rekordow(),
+            "error_techniczny_wpisy_count": kolejka.bledy_techniczne().count(),
             "error_merytoryczny_count": kolejka.filter(
                 zakonczono_pomyslnie=False,
                 rodzaj_bledu=RodzajBledu.MERYTORYCZNY,
