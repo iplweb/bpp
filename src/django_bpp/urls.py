@@ -667,6 +667,12 @@ if apps.is_installed("password_policies"):
             name="password_reset_confirm",
         ),
         url(
+            # Po wejściu z linku token jest w sesji, a adres go nie zawiera.
+            r"^password_reset_confirm/([0-9A-Za-z_\-]+)/ustaw-haslo/$",
+            BppPasswordResetConfirmView.as_view(form_class=BppSetPasswordForm),
+            name="password_reset_confirm_ustaw",
+        ),
+        url(
             r"^password_reset_done/$",
             PasswordResetDoneView.as_view(),
             name="password_reset_done",

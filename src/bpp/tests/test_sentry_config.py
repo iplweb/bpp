@@ -236,6 +236,44 @@ def test_zamaz_pola_wrazliwe_dane_post_i_zagniezdzone():
     assert zdarzenie["request"]["data"]["login"] == "jan"
 
 
+def test_zamaz_pola_formularzy_hasel_i_podpisu_resetu():
+    """Pola formularzy zmiany/resetu hasła i podpis z linku resetu hasła."""
+    pola_hasel = (
+        "old_password",
+        "new_password1",
+        "new_password2",
+        "password1",
+        "password2",
+    )
+    zdarzenie = {
+        "request": {
+            "data": {
+                pole: f"tajne{i}" for i, pole in enumerate(pola_hasel, start=1)
+            }
+        },
+        "exception": {
+            "values": [
+                {
+                    "stacktrace": {
+                        "frames": [
+                            {"vars": {"c": {"uid": "MQ", "signature": "tajne9"}}}
+                        ]
+                    }
+                }
+            ]
+        },
+    }
+
+    sentry_config.zamaz_pola_wrazliwe(zdarzenie, lista_pol_do_zamazania())
+
+    tekst = str(zdarzenie)
+    for i in (1, 2, 3, 4, 5, 9):
+        assert f"tajne{i}" not in tekst
+    # Rollbar dostaje tę samą listę.
+    for pole in (*pola_hasel, "signature"):
+        assert pole in django_settings.ROLLBAR["scrub_fields"]
+
+
 def test_zamaz_pola_wrazliwe_ip_tylko_bez_pii():
     def zdarzenie():
         return {

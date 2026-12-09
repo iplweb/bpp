@@ -10,8 +10,10 @@ from django.core.cache import cache
 from django.http import HttpResponse, HttpResponseRedirect
 from django.shortcuts import render
 from django.urls import reverse
+from django.utils.decorators import method_decorator
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
+from django.views.decorators.cache import never_cache
 
 from django_bpp.external_auth import (
     EXTERNAL_AUTH_BACKENDS,
@@ -45,16 +47,30 @@ def _redirect_preserving_next(request, base_url):
     return HttpResponseRedirect(base_url)
 
 
+@method_decorator(never_cache, name="dispatch")
 class MicrosoftLoginRedirectView(View):
     """Domyślne logowanie przy globalnym Microsofcie: odbicie na Microsoft
-    z ``next`` przefiltrowanym przez ``_redirect_preserving_next``."""
+    z ``next`` przefiltrowanym przez ``_redirect_preserving_next``.
+
+    Wcześniejszy ``RedirectView`` przekierowywał każdą metodę, także POST
+    (np. formularz lub zakładka wysyłające POST na ``/accounts/login/``).
+    POST zostaje więc obsłużony tak samo jak GET: bez czytania treści
+    żądania (``next`` tylko z adresu), sam redirect (303 → przeglądarka
+    przechodzi dalej GET-em), więc nic się nie zmienia po stronie serwera.
+    """
 
     def get(self, request, *args, **kwargs):
         return _redirect_preserving_next(
             request, reverse("microsoft_auth:to-auth-redirect")
         )
 
+    def post(self, request, *args, **kwargs):
+        response = self.get(request, *args, **kwargs)
+        response.status_code = 303
+        return response
 
+
+@method_decorator(never_cache, name="dispatch")
 class InstitutionalLoginView(View):
     """Per-uczelnia dyspozytor logowania (używany jako ``login_form``).
 

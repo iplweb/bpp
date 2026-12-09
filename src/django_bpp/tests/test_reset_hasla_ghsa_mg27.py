@@ -44,7 +44,7 @@ def _stary_link(user):
 def test_link_wlasnego_konta_dziala(client):
     user = _konto_z_haslem("a@example.com")
 
-    res = client.get(_url(*parametry_linku(user)))
+    res = client.get(_url(*parametry_linku(user)), follow=True)
 
     assert res.status_code == 200
     assert res.context["validlink"]
@@ -153,7 +153,7 @@ def test_link_z_maila_dziala_tylko_dla_wlasnego_konta(client):
         r"/password_reset_confirm/([^/]+)/([^/]+)/([^/]+)/", html
     ).groups()
     assert uid == _uid(user)
-    assert client.get(_url(uid, ts, sig)).context["validlink"]
+    assert client.get(_url(uid, ts, sig), follow=True).context["validlink"]
     assert not client.get(_url(_uid(inne), ts, sig)).context["validlink"]
 
 

@@ -496,6 +496,96 @@ jobs:
       if: always()
       run: docker compose $COMPOSE_FILES down -v
 
+  tests-microsoft:
+    # Testy z markerem `uruchom_tylko_z_microsoft_auth` (i reszta logowania)
+    # wymagaja wlaczonego `microsoft_auth`, a ten wlacza sie tylko przy
+    # ustawionym MICROSOFT_AUTH_CLIENT_ID. Sharded job go nie ustawia, wiec
+    # te testy byly tam zawsze pomijane. Tu: ten sam obraz (venv z
+    # --all-extras, a wiec z office365), wlaczony Microsoft, wezszy zakres
+    # — pliki testow logowania/Microsoftu oraz django_bpp/tests
+    # i bpp/tests/test_views (widoki zalezne od backendu logowania).
+    name: Tests (Microsoft auth)
+    needs: prepare-image
+    if: |
+      !(github.ref == 'refs/heads/dev' && contains(github.event.head_commit.message, 'Merge tag'))
+      && !(github.ref == 'refs/heads/master' && startsWith(github.event.head_commit.message, 'Release v'))
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    permissions:
+      contents: read
+      packages: read
+
+    env:
+      TEST_RUNNER_IMAGE: ${{ needs.prepare-image.outputs.image }}
+      COMPOSE_FILES: -f docker-compose.test.yml -f docker-compose.test.ci.yml
+
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+    - name: Log in to GHCR
+      uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+      with:
+        registry: ghcr.io
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Prepare ci-output dir
+      run: mkdir -p ci-output
+
+    - name: Pull images (test-runner, db, redis)
+      run: |
+        n=0
+        until docker compose $COMPOSE_FILES pull test-runner db redis; do
+          n=$((n + 1))
+          if [ "$n" -ge 3 ]; then
+            echo "docker pull nie powiodl sie po $n probach" >&2
+            exit 1
+          fi
+          echo "pull padl (proba $n), ponawiam za 10s..." >&2
+          sleep 10
+        done
+
+    - name: Start services
+      run: docker compose $COMPOSE_FILES up -d db redis
+
+    - name: Wait for services
+      timeout-minutes: 2
+      run: |
+        until docker compose $COMPOSE_FILES exec db \
+            pg_isready -U bpp; do
+          echo "Waiting for PostgreSQL..."
+          sleep 2
+        done
+        until docker compose $COMPOSE_FILES exec redis \
+            redis-cli ping; do
+          echo "Waiting for Redis..."
+          sleep 2
+        done
+
+    - name: Start motyw-kompilator (konfigurator wyglądu)
+      timeout-minutes: 3
+      run: bin/ci-motyw-kompilator.sh
+
+    - name: Tests (MICROSOFT_AUTH_CLIENT_ID ustawione)
+      timeout-minutes: 15
+      run: |
+        # Pliki testow wspominajace Microsoft (w tym wszystkie z markerem
+        # uruchom_tylko_z_microsoft_auth), bez testow przegladarkowych.
+        PLIKI=$(git grep -l -i -e microsoft -- 'src/*test_*.py' \
+          ':!src/integration_tests/' | tr '\n' ' ')
+        docker compose $COMPOSE_FILES run --rm \
+          -e MICROSOFT_AUTH_CLIENT_ID=testowy-klient \
+          test-runner uv run pytest \
+            -n auto \
+            --timeout 300 \
+            src/django_bpp/tests/ src/bpp/tests/test_views/ $PLIKI
+
+    - name: Cleanup
+      if: always()
+      run: docker compose $COMPOSE_FILES down -v
+
   js-tests:
     # Jednostkowe testy czystej logiki JS (vitest): budowanie URL-i
     # eksploratora powiazan, geometria ukladow grafu, normalizacja
