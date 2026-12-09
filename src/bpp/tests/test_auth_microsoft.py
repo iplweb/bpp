@@ -599,3 +599,58 @@ def test_backend_opt_in_odmawia_przy_pustym_lub_wieloznacznym_emailu():
     assert _backend(_claims(email=""))._authenticate_microsoft_user() is None
     assert _backend(_claims(sub="ms-2"))._authenticate_microsoft_user() is None
     assert get_user_model().objects.count() == liczba
+
+
+# --- GHSA-mg27-f6hp-rvm8: konta Microsoft a reset hasła ---------------------
+
+
+@pytest.mark.uruchom_tylko_z_microsoft_auth
+@pytest.mark.django_db
+@override_settings(MICROSOFT_AUTH_TENANT_ID=TENANT)
+def test_backend_nowe_konto_ma_nieuzywalne_haslo():
+    backend = _backend(_claims(email="nowy@example.com", sub="ms-sub-nowy"))
+    user = backend._authenticate_microsoft_user()
+
+    user.refresh_from_db()
+    assert user.password != ""
+    assert not user.has_usable_password()
+
+
+@pytest.mark.uruchom_tylko_z_microsoft_auth
+@pytest.mark.django_db
+@override_settings(MICROSOFT_AUTH_TENANT_ID=TENANT)
+def test_link_resetu_konta_microsoft_nie_otwiera_innego_konta(client):
+    # Scenariusz z advisory: dwa konta założone przez logowanie Microsoft,
+    # ofiara awansowana na superusera. Napastnik nie dostaje linku resetu,
+    # a link wygenerowany dla jego konta nie otwiera konta ofiary.
+    from django.core import mail
+    from django.urls import reverse
+    from django.utils.encoding import force_bytes
+    from django.utils.http import urlsafe_base64_encode
+
+    from django_bpp.reset_hasla import parametry_linku
+
+    napastnik = _backend(
+        _claims(
+            email="napastnik@example.com",
+            preferred_username="napastnik@example.com",
+            sub="ms-sub-n",
+        )
+    )._authenticate_microsoft_user()
+    ofiara = _backend(
+        _claims(
+            email="ofiara@example.com",
+            preferred_username="ofiara@example.com",
+            sub="ms-sub-o",
+        )
+    )._authenticate_microsoft_user()
+    ofiara.is_superuser = ofiara.is_staff = True
+    ofiara.save()
+
+    client.post(reverse("password_reset"), {"email": "napastnik@example.com"})
+    assert len(mail.outbox) == 0
+
+    _, ts, sig = parametry_linku(napastnik)
+    uid_ofiary = urlsafe_base64_encode(force_bytes(ofiara.pk))
+    url = reverse("password_reset_confirm", args=(uid_ofiary, ts, sig))
+    assert not client.get(url).context["validlink"]
