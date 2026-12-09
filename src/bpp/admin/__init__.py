@@ -488,7 +488,22 @@ class BppUserAdmin(UserAdmin):
         readonly = tuple(super().get_readonly_fields(request, obj))
         if request.user.is_superuser:
             return readonly
-        return readonly + self.POLA_TYLKO_DLA_SUPERUZYTKOWNIKA
+        readonly += self.POLA_TYLKO_DLA_SUPERUZYTKOWNIKA
+        if self._zakres_szerszy_niz_edytora(request, obj):
+            readonly += ("accessible_uczelnie",)
+        return readonly
+
+    def _zakres_szerszy_niz_edytora(self, request, obj):
+        """Konto ``obj`` ma dostęp do wszystkich uczelni (puste
+        ``accessible_uczelnie``), a edytor tylko do części. Edytor nie może
+        wtedy zmieniać zakresu uczelni konta — wybór którejkolwiek uczelni
+        odebrałby mu dostęp do pozostałych."""
+        return (
+            obj is not None
+            and obj.pk is not None
+            and self._uczelnie_edytora(request.user) is not None
+            and not obj.accessible_uczelnie.exists()
+        )
 
     @staticmethod
     def _uczelnie_edytora(user):

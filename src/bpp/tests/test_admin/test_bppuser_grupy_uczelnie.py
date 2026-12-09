@@ -142,6 +142,7 @@ def test_nie_superuser_nie_nada_uczelni_ktorej_nie_ma(
 ):
     edytor.accessible_uczelnie.add(uczelnia1)
     inny = BppUser.objects.create_user(username="inny", password=HASLO)
+    inny.accessible_uczelnie.add(uczelnia1)
     client.force_login(edytor)
 
     url = reverse("admin:bpp_bppuser_change", args=(inny.pk,))
@@ -312,3 +313,44 @@ def test_grupy_nie_mozna_usunac(klient_grup, grupy):
         {"action": "delete_selected", "_selected_action": _pk(obca), "post": "yes"},
     )
     assert Group.objects.filter(pk=obca.pk).exists()
+
+
+@pytest.mark.django_db
+def test_nie_superuser_z_ograniczeniem_zachowuje_dostep_do_wszystkich_uczelni(
+    client, edytor, uczelnia1, uczelnia2
+):
+    """Konto z pustą listą uczelni (dostęp do wszystkich) edytowane przez
+    edytora ograniczonego do części uczelni: zapis innego pola nie wymaga
+    wyboru uczelni i nie zawęża zakresu konta."""
+    edytor.accessible_uczelnie.add(uczelnia1)
+    inny = BppUser.objects.create_user(username="inny", password=HASLO)
+    client.force_login(edytor)
+
+    url = reverse("admin:bpp_bppuser_change", args=(inny.pk,))
+    form = client.get(url).context["adminform"].form
+    assert "accessible_uczelnie" not in form.fields
+
+    res = _zapisz_z_dodatkami(client, inny, first_name="Jan")
+    assert res.status_code == 302
+    inny.refresh_from_db()
+    assert inny.first_name == "Jan"
+    assert not inny.accessible_uczelnie.exists()
+
+    # Uczelnia dopisana do POST-u jest ignorowana.
+    res = _zapisz_z_dodatkami(client, inny, accessible_uczelnie=_pk(uczelnia1))
+    assert res.status_code == 302
+    assert not inny.accessible_uczelnie.exists()
+
+
+@pytest.mark.django_db
+def test_nie_superuser_bez_ograniczenia_zmienia_zakres_konta_bez_uczelni(
+    client, edytor, uczelnia1, uczelnia2
+):
+    """Edytor z dostępem do wszystkich uczelni może zawęzić takie konto."""
+    inny = BppUser.objects.create_user(username="inny", password=HASLO)
+    client.force_login(edytor)
+
+    res = _zapisz_z_dodatkami(client, inny, accessible_uczelnie=_pk(uczelnia1))
+
+    assert res.status_code == 302
+    assert list(inny.accessible_uczelnie.all()) == [uczelnia1]
