@@ -1031,6 +1031,7 @@ class AutorzyView(Browser):
                 "imiona",
                 "slug",
                 "poprzednie_nazwiska",
+                "pokazuj_poprzednie_nazwiska",
                 "aktualna_jednostka__nazwa",
                 "aktualna_jednostka__wydzial__nazwa",
                 "aktualna_jednostka__uczelnia__skrot",
