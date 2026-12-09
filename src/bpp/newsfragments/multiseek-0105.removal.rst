@@ -1,0 +1,1 @@
+Usunięto własną kopię skryptu wyszukiwarki zaawansowanej (``multiseek.js``) i dodatkowe zabezpieczenie danych formularza; poprawka wstawiania etykiet jako tekstu jest teraz w ``django-multiseek`` 0.10.5.
