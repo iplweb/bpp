@@ -1,6 +1,5 @@
 {% extends "base.html" %}
 {% load prace %}
-{% load static %}
 {% load bezpieczny_url %}
 
 {% block extratitle %}
@@ -19,7 +18,8 @@
     {% if url %}
     Przekierowuję na stronę
     <a href="{{ url }}">{{ url }}</a>
-    <script src="{% static 'bpp/js/przekierowanie.js' %}" data-adres="{{ url }}"></script>
+    {# Przekierowanie bez skryptu (ostra CSP). Adres przeszedł przez bezpieczny_url. #}
+    <meta http-equiv="refresh" content="0; url={{ url }}">
     {% endif %}
     {% endwith %}
     {% endif %}

@@ -229,6 +229,47 @@
                 }
             });
 
+            // Opis rekordu niesie zamierzony markup (<b>, <i>, <sub>,
+            // <span lang>, <mark> z podświetlenia). Zamiast .html() budujemy
+            // węzły z białej listy: DOMParser tworzy dokument bezczynny (nic
+            // się nie wykonuje), a do strony trafiają wyłącznie nowe elementy
+            // z dozwolonych znaczników i atrybutów oraz węzły tekstowe.
+            var DOZWOLONE_ZNACZNIKI = {
+                B: 1, I: 1, EM: 1, STRONG: 1, SUB: 1, SUP: 1, U: 1,
+                SMALL: 1, SPAN: 1, MARK: 1, BR: 1
+            };
+            var DOZWOLONE_ATRYBUTY = {lang: 1, 'class': 1};
+
+            function kopiujBezpiecznie(zrodlo, cel) {
+                zrodlo.childNodes.forEach(function (wezel) {
+                    if (wezel.nodeType === Node.TEXT_NODE) {
+                        cel.appendChild(document.createTextNode(wezel.nodeValue));
+                    } else if (wezel.nodeType === Node.ELEMENT_NODE) {
+                        if (DOZWOLONE_ZNACZNIKI[wezel.tagName]) {
+                            var nowy = document.createElement(wezel.tagName);
+                            Array.prototype.forEach.call(wezel.attributes, function (at) {
+                                if (DOZWOLONE_ATRYBUTY[at.name]) {
+                                    nowy.setAttribute(at.name, at.value);
+                                }
+                            });
+                            kopiujBezpiecznie(wezel, nowy);
+                            cel.appendChild(nowy);
+                        } else {
+                            // Nieznany znacznik: zostaje sama treść.
+                            kopiujBezpiecznie(wezel, cel);
+                        }
+                    }
+                });
+            }
+
+            function opisJakoWezly(html) {
+                var dokument = new DOMParser().parseFromString(
+                    String(html || ''), 'text/html');
+                var fragment = document.createDocumentFragment();
+                kopiujBezpiecznie(dokument.body, fragment);
+                return fragment;
+            }
+
             function rebuildList(records, searchTerm) {
                 // Clear list
                 list.empty();
@@ -246,8 +287,13 @@
                     }
 
                     var li = $('<li style="margin-bottom: 8px;"></li>');
-                    // xss-ok: przeniesione bez zmian z praca_tabela_mono.html (było w baseline)
-                    var a = $('<a></a>').attr('href', record.url).html(text);
+                    var a = document.createElement('a');
+                    var adres = String(record.url || '');
+                    // Tylko adresy względne z tej strony (get_absolute_url).
+                    if (adres.charAt(0) === '/' && adres.charAt(1) !== '/') {
+                        a.setAttribute('href', adres);
+                    }
+                    a.appendChild(opisJakoWezly(text));
                     li.append(a);
                     list.append(li);
                 });

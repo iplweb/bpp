@@ -1,7 +1,7 @@
 /*
  * Strona główna (browse/uczelnia.html): „funkcja dnia” — codziennie inna
- * pozycja z listy funkcji systemu. Dane strony z atrybutów data-* elementu
- * #daily-feature-content: data-zalogowany, data-url-oswiadczenia.
+ * pozycja z listy funkcji systemu. Zalogowanie: atrybut data-zalogowany
+ * elementu #daily-feature-content.
  */
 document.addEventListener('DOMContentLoaded', function() {
     const contentDiv = document.getElementById('daily-feature-content');
@@ -100,7 +100,7 @@ document.addEventListener('DOMContentLoaded', function() {
         {
             name: "Oświadczenia autorów",
             description: "System zarządzania oświadczeniami dotyczącymi przypisania publikacji do dyscyplin naukowych. Kluczowe dla prawidłowej ewaluacji jednostek.",
-            link: contentDiv.getAttribute("data-url-oswiadczenia"),
+            link: "/oswiadczenia/wydruk/",
             icon: "fi-clipboard-notes"
         },
         {

@@ -407,10 +407,13 @@ def test_fd527_migracja_raportow_nie_tworzy_duplikatow_w_tabeli(migracja, caplog
 
 
 def test_fd527_opisy_funkcji_na_stronie_uczelni_bez_mein():
-    """Opis narzędzia „Import list ministerialnych” mówi o wykazie MNiSW."""
-    from django.template.loader import get_template
+    """Opis narzędzia „Import list ministerialnych” mówi o wykazie MNiSW.
 
-    zrodlo = get_template("browse/uczelnia.html").template.source
+    Lista funkcji ze strony uczelni jest w funkcja-dnia.js."""
+    from django.contrib.staticfiles import finders
+
+    with open(finders.find("bpp/js/funkcja-dnia.js"), encoding="utf-8") as plik:
+        zrodlo = plik.read()
     assert "wykazu czasopism MNiSW" in zrodlo
     assert "MEiN" not in zrodlo
     assert "KBN" not in zrodlo

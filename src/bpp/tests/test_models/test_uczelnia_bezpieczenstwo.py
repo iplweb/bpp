@@ -81,9 +81,9 @@ def test_deklaracja_dostepnosci_url_escapowany(uczelnia, client):
     uczelnia.save()
     res = client.get(reverse("bpp:browse_deklaracja_dostepnosci"))
     body = res.content.decode()
-    # Adres przekierowania w atrybucie data-adres (przekierowanie.js), nie
-    # w skrypcie inline — autoescape atrybutu.
-    assert 'data-adres="https://example.com/a&#x27;b"' in body
+    # Przekierowanie przez <meta http-equiv="refresh"> (bez skryptu inline),
+    # adres escapowany w atrybucie.
+    assert 'content="0; url=https://example.com/a&#x27;b"' in body
     assert "location.href" not in body
 
 
