@@ -550,9 +550,12 @@ $(document).ready(function() {
                 });
                 $header.append($row);
 
-                // Komórka przychodzi jako HTML wyrenderowany przez serwer
-                // (nazwy są w nim escapowane). Odkodowany tekst wolno
-                // wstawiać wyłącznie jako tekst, nigdy jako HTML.
+                // Komórka przychodzi jako HTML wyrenderowany przez serwer (nazwy
+                // są w nim escapowane). DOMParser służy tu tylko do odczytania
+                // tekstu z tego HTML-u (odkodowania encji); nie jest
+                // zabezpieczeniem. Bezpieczeństwo zapewnia to, że wynik
+                // trafia na stronę wyłącznie jako tekst (new Option, .text()),
+                // nigdy przez .html() ani innerHTML.
                 function tekstKomorki(d) {
                     return (new DOMParser().parseFromString(
                         String(d == null ? '' : d), 'text/html'
@@ -570,9 +573,8 @@ $(document).ready(function() {
                         api.column(idx, {
                             search: 'applied'
                         }).data().each(function(d) {
-                            // Tekst komórki bez interpretowania go jako HTML w
-                            // dokumencie strony (DOMParser nie ładuje obrazków
-                            // ani nie uruchamia skryptów).
+                            // Tylko tekst komórki, poza dokumentem strony (w przeciwieństwie
+                            // do $('<div/>').html(d) nic tu nie trafia do DOM strony).
                             var txt = tekstKomorki(d);
                             if (txt) vals[txt] = true;
                         });
