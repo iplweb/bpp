@@ -1,0 +1,1 @@
+Podpowiedzi prac ciągłych i zwartych przeznaczone dla modułu redakcyjnego są dostępne wyłącznie dla osób z grupy „wprowadzanie danych” i superużytkowników oraz pomijają rekordy o statusach korekty ukrytych na stronie rekordu.
