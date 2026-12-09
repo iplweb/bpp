@@ -535,7 +535,9 @@ def _surowe_trafienia(plik: str, linie: list[str]) -> list[tuple[str, int]]:
 
 def sprawdz_tekst(plik: str, tekst: str) -> tuple[list[Trafienie], list[BladWyjatku]]:
     """Zwraca trafienia (bez dopuszczonych wyjątkami) i błędne wyjątki."""
-    linie = tekst.splitlines()
+    # Nie splitlines(): dzieli też na U+2028/U+2029 i inne znaki, które
+    # bywają w literałach — numery linii rozjechałyby się z edytorem.
+    linie = tekst.split("\n")
     trafienia: list[Trafienie] = []
     bledy: set[BladWyjatku] = set()
     for regula, nr in _surowe_trafienia(plik, linie):

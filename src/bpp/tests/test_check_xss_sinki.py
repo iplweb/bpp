@@ -165,6 +165,14 @@ def test_odcisk_nie_zalezy_od_wciec_i_numeru_linii():
     assert a[0].linia != b[0].linia
 
 
+def test_numer_linii_jak_w_edytorze_mimo_separatorow_unicode():
+    # U+2028 w literale nie jest końcem linii dla edytora ani dla Pythona.
+    kod = 'x = "\u2028"\n# xss-ok: stała z kodu, bez danych\nreturn mark_safe(y)\n'
+    assert reguly("src/app/x.py", kod) == []
+    trafienia, _ = modul.sprawdz_tekst("src/app/x.py", 'x = "\u2028"\nmark_safe(y)')
+    assert trafienia[0].linia == 2
+
+
 def test_baseline_przepuszcza_istniejace_i_lapie_nowe(tmp_path):
     stare, _ = modul.sprawdz_tekst("p.js", "el.innerHTML = x;")
     plik = tmp_path / "baseline.json"
