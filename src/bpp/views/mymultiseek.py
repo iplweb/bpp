@@ -138,20 +138,62 @@ def usun_niedostepne_pola(dane_json, request):
     return json.dumps(dane), usuniete
 
 
+# Formularz wyszukiwarki ma kilka poziomów grup; głębsze zagnieżdżenie to
+# spreparowane dane (rekurencja parsera multiseek → RecursionError).
+MAKS_ZAGNIEZDZENIE_FORMULARZA = 32
+
+
+def _grupa_poprawna(grupa, glebokosc=0):
+    """Czy ``grupa`` ma kształt, którego oczekuje parser multiseek: lista
+    ``[operator, element, …]``, gdzie operator to tekst albo ``None``,
+    a element to podgrupa albo warunek ``{"field", "operator", "value"}``
+    (``prev_op`` opcjonalny: tekst albo ``None``)."""
+    if glebokosc > MAKS_ZAGNIEZDZENIE_FORMULARZA or not isinstance(grupa, list):
+        return False
+    if not grupa:
+        return True
+    if grupa[0] is not None and not isinstance(grupa[0], str):
+        return False
+    for element in grupa[1:]:
+        if isinstance(element, list):
+            if not _grupa_poprawna(element, glebokosc + 1):
+                return False
+        elif isinstance(element, dict):
+            if not (
+                isinstance(element.get("field"), str)
+                and isinstance(element.get("operator"), str)
+                and "value" in element
+                and (
+                    element.get("prev_op") is None
+                    or isinstance(element["prev_op"], str)
+                )
+            ):
+                return False
+        else:
+            return False
+    return True
+
+
 def formularz_czytelny(dane_json):
     """Czy tekst formularza wyszukiwarki (z POST-u albo z sesji) da się
-    odczytać: brak formularza albo obiekt JSON. Wszystko inne (zepsuty JSON,
-    lista, liczba) kończyłoby się błędem przy każdym kolejnym wejściu na
-    wyszukiwarkę, dopóki formularz siedzi w sesji."""
+    odczytać: brak formularza albo obiekt JSON o strukturze, której oczekuje
+    multiseek (grupy i warunki w ``form_data``, słownik w ``ordering``).
+    Wszystko inne (zepsuty JSON, lista, liczba, ``{"form_data": 5}``, zbyt
+    głębokie zagnieżdżenie) kończyłoby się błędem przy każdym kolejnym
+    wejściu na wyszukiwarkę, dopóki formularz siedzi w sesji."""
     if dane_json is None:
         return True
     if not isinstance(dane_json, str):
         return False
     try:
         dane = json.loads(dane_json)
-    except ValueError:
+    except (ValueError, RecursionError):
         return False
-    return isinstance(dane, dict)
+    if not isinstance(dane, dict):
+        return False
+    if "form_data" in dane and not _grupa_poprawna(dane["form_data"]):
+        return False
+    return dane.get("ordering") is None or isinstance(dane["ordering"], dict)
 
 
 def _zglos_pominiete_pola(request, usuniete):
@@ -178,6 +220,8 @@ class FormularzZSesjiMixin:
     """
 
     def _popraw_formularz_w_sesji(self):
+        _usun_nieprawidlowe_usuniete(self.request)
+
         poprawiony = popraw_formularz(self.request.session.get(MULTISEEK_SESSION_KEY))
         if poprawiony is not None:
             self.request.session[MULTISEEK_SESSION_KEY] = poprawiony
@@ -207,7 +251,19 @@ class FormularzZSesjiMixin:
                 # formularza musi wyjść tutaj, a nie poza ``dispatch``.
                 response.render()
             return response
-        except (UnknownField, UnknownOperation, ParseError, json.JSONDecodeError):
+        except (
+            UnknownField,
+            UnknownOperation,
+            ParseError,
+            json.JSONDecodeError,
+            # Struktura, której nie wyłapał ``formularz_czytelny`` (np. wartość
+            # warunku nieprzyjmowana przez pole) — też reset, nie trwałe 500.
+            TypeError,
+            AttributeError,
+            IndexError,
+            KeyError,
+            RecursionError,
+        ):
             logger.warning(
                 "Wyszukiwarka: formularz z sesji nie daje się odczytać — czyszczę.",
                 exc_info=True,
@@ -316,9 +372,7 @@ class MyMultiseekResults(FormularzZSesjiMixin, MultiseekResults):
         if not self.request.GET.get("print-removed", False):
             return self.get_queryset()
 
-        return self.get_queryset(
-            only_those_ids=self.request.session.get(MULTISEEK_SESSION_KEY_REMOVED, [])
-        )
+        return self.get_queryset(only_those_ids=self.get_removed_records())
 
     def _aggregate_cache_key(self):
         """Klucz cache agregatów wyników (count + sumy) — wszystkie wejścia
@@ -563,12 +617,26 @@ def statusy_ukryte_w_wyszukiwarce(request):
     return list(uczelnia.ukryte_statusy("multiwyszukiwarka"))
 
 
+def _para_pk(element):
+    """PK rekordu z listy „usunięte ręcznie” w sesji jako krotka
+    ``(content_type_id, object_id)`` albo ``None``, gdy element nim nie jest.
+
+    W sesji może trafić się coś innego: trasa biblioteki multiseek
+    (``remove-from-results/<int>``) zapisywała pojedynczą liczbę."""
+    if not isinstance(element, (list, tuple)) or len(element) != 2:
+        return None
+    if not all(isinstance(x, int) and not isinstance(x, bool) for x in element):
+        return None
+    return tuple(element)
+
+
 def widoczne_rekordy(request, pks):
     """Z listy PK rekordów (krotki ``(content_type_id, object_id)``) zostaw
-    tylko istniejące i widoczne dla oglądającego w wyszukiwarce."""
+    tylko istniejące i widoczne dla oglądającego w wyszukiwarce. Elementy,
+    które nie są parą identyfikatorów, są pomijane."""
     from bpp.models.cache import Rekord
 
-    pks = [tuple(x) for x in pks]
+    pks = [pk for pk in map(_para_pk, pks or []) if pk is not None]
     if not pks:
         return []
     qs = Rekord.objects.filter(pk__in=pks)
@@ -579,18 +647,48 @@ def widoczne_rekordy(request, pks):
     return [pk for pk in pks if pk in dozwolone]
 
 
+def _usun_nieprawidlowe_usuniete(request):
+    """Z listy „usunięte ręcznie” w sesji usuń elementy, które nie są parą
+    identyfikatorów rekordu — biblioteka multiseek przekazuje tę listę wprost
+    do ``exclude(pk__in=…)``, więc np. liczba kończyłaby się błędem 500 aż
+    do wyczyszczenia formularza. Sesja jest zapisywana tylko przy zmianie."""
+    data = request.session.get(MULTISEEK_SESSION_KEY_REMOVED)
+    if data is None:
+        return
+    if not isinstance(data, list):
+        request.session.pop(MULTISEEK_SESSION_KEY_REMOVED)
+        return
+    pary = [_para_pk(x) for x in data]
+    if any(pk is None for pk in pary):
+        request.session[MULTISEEK_SESSION_KEY_REMOVED] = [
+            list(pk) for pk in pary if pk is not None
+        ]
+
+
 def _normalize_session_removed(request):
     # JSONSerializer zamienia tuple → list przy zapisie sesji. Upstream
     # manually_add_or_remove() robi `set(data)` na odczycie, co pada na
     # listach (unhashable). Konwertujemy z powrotem do tuple w pamięci —
     # w ramach tego requestu upstream zobaczy tuple; serializacja z
-    # powrotem do listy nastąpi przy zapisie sesji.
+    # powrotem do listy nastąpi przy zapisie sesji. Elementy, które nie są
+    # parą identyfikatorów (np. liczba z trasy biblioteki), odrzucamy.
     data = request.session.get(MULTISEEK_SESSION_KEY_REMOVED)
     if not data:
         return
-    normalized = [tuple(x) if isinstance(x, list) else x for x in data]
+    if not isinstance(data, list):
+        request.session.pop(MULTISEEK_SESSION_KEY_REMOVED)
+        return
+    normalized = [pk for pk in map(_para_pk, data) if pk is not None]
     if normalized != data:
         request.session[MULTISEEK_SESSION_KEY_REMOVED] = normalized
+
+
+def _pk_z_adresu(pk):
+    """``"<content_type_id>_<object_id>"`` z adresu → krotka albo ``None``."""
+    try:
+        return _para_pk(tuple(int(x) for x in pk.split("_")))
+    except ValueError:
+        return None
 
 
 @never_cache
@@ -602,10 +700,10 @@ def bpp_remove_by_hand(request, pk):
     from the search results in the query function. The list of those
     records is cleaned when there is a form reset.
     """
-    pk = tuple(int(x) for x in pk.split("_"))
+    pk = _pk_z_adresu(pk)
     # Do listy trafiają tylko rekordy, które oglądający może zobaczyć —
     # inaczej panel „usunięte ręcznie” pokazałby opis rekordu ukrytego.
-    if not widoczne_rekordy(request, [pk]):
+    if pk is None or not widoczne_rekordy(request, [pk]):
         return HttpResponseNotFound()
     _normalize_session_removed(request)
     return manually_add_or_remove(request, pk)
@@ -614,7 +712,9 @@ def bpp_remove_by_hand(request, pk):
 @never_cache
 def bpp_remove_from_removed_by_hand(request, pk):
     """Cancel manual record removal."""
-    pk = tuple(int(x) for x in pk.split("_"))
+    pk = _pk_z_adresu(pk)
+    if pk is None:
+        return HttpResponseNotFound()
     _normalize_session_removed(request)
     return manually_add_or_remove(request, pk, add=False)
 
@@ -706,6 +806,9 @@ def zmien_rodzaj_raportu(request):
     ustawienia = ustawienia_typu_raportu(request, request.POST.get("raport"))
     if ustawienia:
         zapisane = request.session.get(MULTISEEK_SESSION_KEY)
+        if not formularz_czytelny(zapisane):
+            # Uszkodzony formularz czyści strona wyników (z komunikatem).
+            return redirect("multiseek:results")
         dane = json.loads(zapisane) if zapisane else {}
         if not isinstance(dane, dict):
             # Starszy zapis: sama lista warunków, bez ustawień raportu.

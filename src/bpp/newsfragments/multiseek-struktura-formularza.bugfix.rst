@@ -1,0 +1,1 @@
+Wyszukiwarka: formularz o nieprawidłowej strukturze (także poprawny składniowo JSON) oraz nieprawidłowe wpisy na liście ręcznie usuniętych rekordów nie powodują już błędu serwera — formularz jest czyszczony z komunikatem, a błędne wpisy pomijane.

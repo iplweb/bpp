@@ -66,3 +66,35 @@ def test_zalogowany_widzi_ukryty_rekord_w_panelu(admin_client, ukryty_i_jawny):
     res = admin_client.get(reverse("multiseek:results"))
 
     assert "Praca tajna XYZ" in res.content.decode()
+
+
+@pytest.mark.django_db
+def test_nieprawidlowe_wpisy_w_sesji_pominiete(client, ukryty_i_jawny):
+    """Liczba (zapis dawnej trasy biblioteki ``remove-from-results/<int>``)
+    albo inne śmieci w sesji nie wywracają wyników ani wydruku usuniętych."""
+    _tajna, jawna = ukryty_i_jawny
+    session = client.session
+    session[MULTISEEK_SESSION_KEY_REMOVED] = [5, "x", [1], [1, 2, 3], list(jawna.pk)]
+    session.save()
+
+    res = client.get(reverse("multiseek:results"))
+    assert res.status_code == 200
+    assert "Praca jawna XYZ" in res.content.decode()
+    assert [tuple(x) for x in client.session[MULTISEEK_SESSION_KEY_REMOVED]] == [
+        tuple(jawna.pk)
+    ]
+
+    res = client.get(reverse("multiseek:results") + "?print-removed=1")
+    assert res.status_code == 200
+    assert "Praca jawna XYZ" in res.content.decode()
+
+
+@pytest.mark.parametrize("pk", ["5", "abc", "1_2_3", "a_b"])
+@pytest.mark.django_db
+def test_trasa_usuwania_przyjmuje_tylko_pare_identyfikatorow(client, uczelnia, pk):
+    """Adres ``remove-from-results/<liczba>`` obsługuje BPP (nie biblioteka),
+    więc do sesji nie trafia pojedyncza liczba; błędny identyfikator → 404."""
+    for nazwa in ("remove_from_results", "remove_from_removed_results"):
+        res = client.get(f"/multiseek/{nazwa.replace('_', '-')}/{pk}")
+        assert res.status_code == 404, (nazwa, pk)
+    assert client.session.get(MULTISEEK_SESSION_KEY_REMOVED, []) == []
