@@ -2,6 +2,7 @@
 Profile użytkowników serwisu BPP
 """
 
+import logging
 from collections.abc import Iterable
 from datetime import timedelta
 
@@ -15,6 +16,8 @@ from django.utils.functional import cached_property
 from bpp.const import PUSTY_ADRES_EMAIL
 from bpp.fields import EncryptedTextField
 from bpp.models import ModelZAdnotacjami
+
+logger = logging.getLogger(__name__)
 
 
 class BppUserManager(UserManager):
@@ -249,8 +252,38 @@ class BppUser(AbstractUser, ModelZAdnotacjami):
                     }
                 )
 
+    def delegacja_pbn_na_superuzytkownika(self):
+        """Czy konto (nie-superużytkownik) ma ustawione „Przedstawiaj w PBN
+        jako” na konto superużytkownika. Taka delegacja pozwalałaby wysyłać
+        i pobierać z PBN tokenem superużytkownika — ``get_pbn_user`` ją
+        pomija, a komenda ``delegacje_pbn_na_superuzytkownika`` raportuje
+        i czyści.
+
+        Wyjątek: nieaktywne konto techniczne operacji systemowych
+        (``pbn_export_queue.operacje.NAZWA_KONTA_TECHNICZNEGO``) — nikt się
+        na nie nie loguje, a podpięcie go pod konto z tokenem to
+        udokumentowany sposób konfiguracji."""
+        if not self.przedstawiaj_w_pbn_jako_id or self.is_superuser:
+            return False
+        if not self.przedstawiaj_w_pbn_jako.is_superuser:
+            return False
+        from pbn_export_queue.operacje import NAZWA_KONTA_TECHNICZNEGO
+
+        return not (self.username == NAZWA_KONTA_TECHNICZNEGO and not self.is_active)
+
     def get_pbn_user(self):
         if self.przedstawiaj_w_pbn_jako_id:
+            if self.delegacja_pbn_na_superuzytkownika():
+                logger.warning(
+                    "Pomijam „Przedstawiaj w PBN jako” konta %s (pk=%s): "
+                    "wskazuje superużytkownika %s (pk=%s), a konto nie jest "
+                    "superużytkownikiem — używam własnego tokenu konta.",
+                    self.username,
+                    self.pk,
+                    self.przedstawiaj_w_pbn_jako.username,
+                    self.przedstawiaj_w_pbn_jako_id,
+                )
+                return self
             return self.przedstawiaj_w_pbn_jako
         return self
 
