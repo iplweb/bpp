@@ -62,11 +62,13 @@ class OptionalPBNSaveMixin:
         self, request, context, add=False, change=False, form_url="", obj=None
     ):
         from bpp.models import Uczelnia
+        from bpp.permissions import moze_wprowadzac_dane
 
         # „Zapisz i wyślij do PBN" ma sens tylko, gdy formularz da się zapisać.
         # Rekord z kosza (albo widok tylko do odczytu) nie ma przycisku „Zapisz",
-        # więc nie może też mieć przycisków wysyłki do PBN.
-        moze_zapisac = (
+        # więc nie może też mieć przycisków wysyłki do PBN. Wysyłka do PBN
+        # wymaga ponadto roli „wprowadzanie danych” (jak akcje listy).
+        moze_zapisac = moze_wprowadzac_dane(request.user) and (
             self.has_add_permission(request)
             if add
             else self.has_change_permission(request, obj)
@@ -79,12 +81,26 @@ class OptionalPBNSaveMixin:
         return super().render_change_form(request, context, add, change, form_url, obj)
 
     def response_post_save_change(self, request, obj):
+        from bpp.permissions import moze_wprowadzac_dane
+
         from .pbn_api.gui import (
             sprobuj_utworzyc_zlecenie_eksportu_do_PBN_gui,
             sprobuj_wyslac_do_pbn_gui,
         )
 
-        if "_continue_and_pbn" in request.POST:
+        wysylka_do_pbn = (
+            "_continue_and_pbn" in request.POST
+            or "_continue_and_pbn_later" in request.POST
+        )
+        if wysylka_do_pbn and not moze_wprowadzac_dane(request.user):
+            # Rekord jest już zapisany — pomijamy tylko wysyłkę do PBN.
+            messages.error(
+                request,
+                "Rekord zapisano, ale nie wysłano do PBN — brak uprawnień "
+                "do wprowadzania danych.",
+            )
+
+        elif "_continue_and_pbn" in request.POST:
             sprobuj_wyslac_do_pbn_gui(request, obj)
 
         elif "_continue_and_pbn_later" in request.POST:

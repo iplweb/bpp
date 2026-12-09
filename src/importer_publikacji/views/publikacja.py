@@ -85,7 +85,7 @@ def _create_streszczenia(session, record):
         )
 
 
-def _oplaty_ze_zgloszenia(session):
+def _oplaty_ze_zgloszenia(session, user=None):
     """Publication-fee declaration from the submission bound to the session.
 
     In the "Zgłoś publikację" form the author declares whether the work was
@@ -103,7 +103,13 @@ def _oplaty_ze_zgloszenia(session):
 
     Returns a ``{field: value}`` dict (empty when there is nothing to copy).
     """
+    from ..zgloszenia import moze_czytac_zgloszenia
+
     if not session.zgloszenie_id:
+        return {}
+
+    # Dane zgłoszenia czyta tylko osoba z prawem do zgłoszeń.
+    if not moze_czytac_zgloszenia(user if user is not None else session.created_by):
         return {}
 
     # FK access goes through ``_base_manager``, which keeps soft-deleted rows.
@@ -495,15 +501,19 @@ def _zapisz_odpowiednik_dspace(session, record):
 KLUCZ_PLIKOW = "pliki_repozytorium"
 
 
-def _dolacz_pliki_pracy(session, record):
+def _dolacz_pliki_pracy(session, record, user=None):
     """Skopiuj do rekordu plik PDF importu (źródło „Plik PDF”) oraz plik
     i załączniki zgłoszenia powiązanego z sesją — wspólnym helperem
     ``bpp.pliki_repozytorium`` (ten sam przy dodawaniu pracy ze zgłoszenia
-    w redagowaniu)."""
+    w redagowaniu).
+
+    Pliki zgłoszenia kopiujemy tylko dla osoby z prawem do przyjmowania
+    zgłoszeń (``user``, domyślnie twórca sesji) — jak w formularzu rekordu."""
     from bpp.pliki_repozytorium import dolacz_pliki_do_rekordu, pliki_zgloszenia
 
     from .. import pdf_storage
     from ..providers.pdf import NAZWA as NAZWA_PDF
+    from ..zgloszenia import moze_przyjmowac_zgloszenia
 
     pliki = []
     if session.provider_name == NAZWA_PDF:
@@ -513,7 +523,9 @@ def _dolacz_pliki_pracy(session, record):
                 pdf_storage.nazwa_z_klucza(session.identifier),
             )
         )
-    if session.zgloszenie_id:
+    if session.zgloszenie_id and moze_przyjmowac_zgloszenia(
+        user if user is not None else session.created_by
+    ):
         pliki.extend(pliki_zgloszenia(session.zgloszenie))
     if not pliki:
         return None
@@ -605,7 +617,7 @@ def _create_publication(session, user=None):
     else:
         # Patent has no fee fields (no ``ModelZOplataZaPublikacje``), so the
         # submission's fee declaration is applied to Wydawnictwo_* only.
-        common_fields.update(_oplaty_ze_zgloszenia(session))
+        common_fields.update(_oplaty_ze_zgloszenia(session, user))
         if session.jest_wydawnictwem_zwartym:
             record = _create_wydawnictwo_zwarte(session, common_fields, normalized_data)
         else:
@@ -657,7 +669,7 @@ def _create_publication(session, user=None):
 
     # Plik PDF, z którego odczytano dane, i pliki powiązanego zgłoszenia
     # — kopie jako niejawne elementy repozytorium rekordu.
-    _dolacz_pliki_pracy(session, record)
+    _dolacz_pliki_pracy(session, record, user)
 
     # FD#441: ślad na stronie „Historia" rekordu w adminie (kto, skąd).
     zapisz_utworzenie(user or session.created_by, record, komunikat_utworzenia(session))

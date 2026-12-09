@@ -142,6 +142,7 @@ def test_nie_superuser_nie_nada_uczelni_ktorej_nie_ma(
 ):
     edytor.accessible_uczelnie.add(uczelnia1)
     inny = BppUser.objects.create_user(username="inny", password=HASLO)
+    inny.accessible_uczelnie.add(uczelnia1)
     client.force_login(edytor)
 
     url = reverse("admin:bpp_bppuser_change", args=(inny.pk,))
@@ -225,48 +226,131 @@ def test_superuser_nadaje_wszystko(admin_client, grupy, uczelnia1, uczelnia2):
     assert inny.user_permissions.filter(pk=perm.pk).exists()
 
 
-@pytest.mark.django_db
-def test_nie_superuser_nie_zmienia_uprawnien_grupy(client, grupy):
-    """Grupa ``administracja`` ma prawo edycji grup — bez tej blokady
-    mogłaby dopisać dowolne uprawnienie do grupy, w której sama jest."""
-    wlasna, _obca = grupy
+def _edytor_grup(grupa):
+    """Staff z pełnymi prawami modelowymi do grup (jak ``administracja``)."""
     edytor = _staff("edytor", ())
-    edytor.groups.add(wlasna)
+    edytor.groups.add(grupa)
     edytor.user_permissions.add(
         *Permission.objects.filter(
-            codename__in=("change_group", "view_group"),
+            codename__in=("add_group", "change_group", "delete_group", "view_group"),
             content_type__app_label="auth",
         )
     )
+    return edytor
+
+
+@pytest.fixture(params=["superuzytkownik", "edytor-grup"])
+def klient_grup(request, client, admin_user, grupy):
+    """Grupy są zarządzane przez system — w adminie tylko do podglądu dla
+    wszystkich, także dla superużytkownika."""
+    if request.param == "superuzytkownik":
+        client.force_login(admin_user)
+    else:
+        client.force_login(_edytor_grup(grupy[0]))
+    return client
+
+
+@pytest.mark.django_db
+def test_grupy_lista_i_podglad_dostepne(klient_grup, grupy):
+    wlasna, _obca = grupy
     perm = Permission.objects.get(
         codename="delete_bppuser", content_type__app_label="bpp"
     )
-    client.force_login(edytor)
+    wlasna.permissions.add(perm)
 
-    url = reverse("admin:auth_group_change", args=(wlasna.pk,))
-    res = client.get(url)
+    res = klient_grup.get(reverse("admin:auth_group_changelist"))
     assert res.status_code == 200
-    assert "permissions" not in res.context["adminform"].form.fields
+    assert wlasna.name in res.content.decode()
 
-    res = client.post(url, {"name": "nowa-nazwa", "permissions": _pk(perm)})
+    res = klient_grup.get(reverse("admin:auth_group_change", args=(wlasna.pk,)))
+    assert res.status_code == 200
+    tresc = res.content.decode()
+    assert not res.context["adminform"].form.fields
+    assert 'name="_save"' not in tresc
+    assert str(perm) in tresc
 
-    assert res.status_code == 302
+
+@pytest.mark.django_db
+def test_grupy_nie_mozna_zmienic(klient_grup, grupy):
+    wlasna, _obca = grupy
+    perm = Permission.objects.get(
+        codename="delete_bppuser", content_type__app_label="bpp"
+    )
+
+    res = klient_grup.post(
+        reverse("admin:auth_group_change", args=(wlasna.pk,)),
+        {"name": "nowa-nazwa", "permissions": _pk(perm)},
+    )
+
+    assert res.status_code == 403
     wlasna.refresh_from_db()
-    assert wlasna.name == "nowa-nazwa"
+    assert wlasna.name == "wlasna-edytora"
     assert not wlasna.permissions.exists()
 
 
 @pytest.mark.django_db
-def test_superuser_zmienia_uprawnienia_grupy(admin_client, grupy):
-    wlasna, _obca = grupy
-    perm = Permission.objects.get(
-        codename="delete_bppuser", content_type__app_label="bpp"
-    )
+def test_grupy_nie_mozna_dodac(klient_grup):
+    url = reverse("admin:auth_group_add")
 
-    res = admin_client.post(
-        reverse("admin:auth_group_change", args=(wlasna.pk,)),
-        {"name": wlasna.name, "permissions": _pk(perm)},
+    assert klient_grup.get(url).status_code == 403
+    assert klient_grup.post(url, {"name": "nowa-grupa"}).status_code == 403
+    assert not Group.objects.filter(name="nowa-grupa").exists()
+
+
+@pytest.mark.django_db
+def test_grupy_nie_mozna_usunac(klient_grup, grupy):
+    _wlasna, obca = grupy
+
+    res = klient_grup.post(
+        reverse("admin:auth_group_delete", args=(obca.pk,)), {"post": "yes"}
     )
+    assert res.status_code == 403
+
+    url = reverse("admin:auth_group_changelist")
+    assert "delete_selected" not in klient_grup.get(url).content.decode()
+    klient_grup.post(
+        url,
+        {"action": "delete_selected", "_selected_action": _pk(obca), "post": "yes"},
+    )
+    assert Group.objects.filter(pk=obca.pk).exists()
+
+
+@pytest.mark.django_db
+def test_nie_superuser_z_ograniczeniem_zachowuje_dostep_do_wszystkich_uczelni(
+    client, edytor, uczelnia1, uczelnia2
+):
+    """Konto z pustą listą uczelni (dostęp do wszystkich) edytowane przez
+    edytora ograniczonego do części uczelni: zapis innego pola nie wymaga
+    wyboru uczelni i nie zawęża zakresu konta."""
+    edytor.accessible_uczelnie.add(uczelnia1)
+    inny = BppUser.objects.create_user(username="inny", password=HASLO)
+    client.force_login(edytor)
+
+    url = reverse("admin:bpp_bppuser_change", args=(inny.pk,))
+    form = client.get(url).context["adminform"].form
+    assert "accessible_uczelnie" not in form.fields
+
+    res = _zapisz_z_dodatkami(client, inny, first_name="Jan")
+    assert res.status_code == 302
+    inny.refresh_from_db()
+    assert inny.first_name == "Jan"
+    assert not inny.accessible_uczelnie.exists()
+
+    # Uczelnia dopisana do POST-u jest ignorowana.
+    res = _zapisz_z_dodatkami(client, inny, accessible_uczelnie=_pk(uczelnia1))
+    assert res.status_code == 302
+    assert not inny.accessible_uczelnie.exists()
+
+
+@pytest.mark.django_db
+def test_nie_superuser_bez_ograniczenia_zmienia_zakres_konta_bez_uczelni(
+    client, edytor, uczelnia1, uczelnia2
+):
+    """Edytor z dostępem do wszystkich uczelni może zawęzić takie konto."""
+    inny = BppUser.objects.create_user(username="inny", password=HASLO)
+    client.force_login(edytor)
+
+    res = _zapisz_z_dodatkami(client, inny, accessible_uczelnie=_pk(uczelnia1))
 
     assert res.status_code == 302
-    assert wlasna.permissions.filter(pk=perm.pk).exists()
+    assert list(inny.accessible_uczelnie.all()) == [uczelnia1]

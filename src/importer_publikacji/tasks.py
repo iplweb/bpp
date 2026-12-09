@@ -487,7 +487,7 @@ def create_publication_task(self, session_id, request_user_id, also_pbn):
         # import nie zmienia statusu zgłoszenia. Poza ``atomic`` dlatego, że
         # błąd bazy WEWNĄTRZ bloku psuje całą transakcję: nie dałoby się go
         # połknąć bez wywrócenia COMPLETED (patrz helper niżej).
-        _oznacz_zgloszenie_nie_wywracajac_importu(session, record)
+        _oznacz_zgloszenie_nie_wywracajac_importu(session, record, request_user)
     except Exception as exc:
         session.status = ImportSession.Status.IMPORT_FAILED
         session.last_failed_stage = "create"
@@ -498,7 +498,7 @@ def create_publication_task(self, session_id, request_user_id, also_pbn):
         raise
 
 
-def _oznacz_zgloszenie_nie_wywracajac_importu(session, record):
+def _oznacz_zgloszenie_nie_wywracajac_importu(session, record, user=None):
     """Zapis zwrotny na zgłoszeniu, który NIGDY nie wywraca importu.
 
     W chwili wywołania rekord publikacji już istnieje, a sesja jest
@@ -520,7 +520,7 @@ def _oznacz_zgloszenie_nie_wywracajac_importu(session, record):
 
     try:
         session.refresh_from_db(fields=["zgloszenie"])
-        oznacz_jako_zaimportowane(session, record)
+        oznacz_jako_zaimportowane(session, record, user)
     except Exception:
         logger.exception(
             "Nie udało się oznaczyć zgłoszenia %s jako zaimportowanego "

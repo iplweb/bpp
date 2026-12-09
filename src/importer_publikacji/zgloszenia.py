@@ -46,6 +46,31 @@ logger = logging.getLogger(__name__)
 MAKS_DLUGOSC_FILTROW = 2000
 
 
+def moze_czytac_zgloszenia(user):
+    """Czy ``user`` może czytać zgłoszenia publikacji (dane, autorzy).
+
+    Ta sama reguła, co w formularzu rekordu z ``?numer_zgloszenia=``
+    i w adminie zgłoszeń: superużytkownik albo prawo ``view``/``change``
+    do ``Zgloszenie_Publikacji`` (grupa „zgłoszenia publikacji”). Sam
+    dostęp do importera (grupa „wprowadzanie danych”) nie wystarcza."""
+    from bpp.admin.zglos_publikacje_helpers import (
+        moze_czytac_zgloszenia as _moze_czytac,
+    )
+
+    return _moze_czytac(user)
+
+
+def moze_przyjmowac_zgloszenia(user):
+    """Czy ``user`` może oznaczyć zgłoszenie jako przyjęte (zmiana stanu,
+    e-mail do zgłaszającego) i dołączyć jego pliki do rekordu — prawo
+    ``change`` do ``Zgloszenie_Publikacji``, jak w formularzu rekordu."""
+    from bpp.admin.zglos_publikacje_helpers import (
+        moze_przyjmowac_zgloszenia as _moze_przyjmowac,
+    )
+
+    return _moze_przyjmowac(user)
+
+
 def normalizuj_filtry_listy_zgloszen(surowe):
     """Querystring filtrów listy zgłoszeń, przepisany na nowo (FD#482).
 
@@ -212,8 +237,12 @@ def _pk_pasujacych_po_doi(qs, doi):
     }
 
 
-def kandydaci_dla_sesji(session):
+def kandydaci_dla_sesji(session, user=None):
     """Zgłoszenia, które ta sesja importu mogłaby domknąć.
+
+    ``user`` — kto o nie pyta (widok wyboru: zalogowany operator); domyślnie
+    twórca sesji (auto-wiązanie w zadaniu, baner). Bez prawa do czytania
+    zgłoszeń (:func:`moze_czytac_zgloszenia`) lista jest pusta.
 
     Zwraca ``QuerySet`` (możliwie pusty — nigdy ``None``), żeby wołający
     mógł go bezpiecznie filtrować (walidacja wyboru operatora,
@@ -240,6 +269,9 @@ def kandydaci_dla_sesji(session):
     if not doi:
         return Zgloszenie_Publikacji.objects.none()
 
+    if not moze_czytac_zgloszenia(user if user is not None else session.created_by):
+        return Zgloszenie_Publikacji.objects.none()
+
     zgrubne = _dozwolone_zgloszenia(session.uczelnia_id).filter(
         Q(doi__icontains=doi) | Q(strona_www__icontains=doi)
     )
@@ -248,7 +280,7 @@ def kandydaci_dla_sesji(session):
     ).prefetch_related("zgloszenie_publikacji_autor_set")
 
 
-def zgloszenie_dozwolone(pk, uczelnia):
+def zgloszenie_dozwolone(pk, uczelnia, user):
     """Zgłoszenie, które wolno związać z sesją importu tej uczelni.
 
     Zwraca obiekt albo ``None``. Egzekwuje te same reguły co
@@ -261,11 +293,14 @@ def zgloszenie_dozwolone(pk, uczelnia):
     (brak mapowania Site→Uczelnia — wtedy filtr per-uczelnia jest no-opem,
     dokładnie jak w :func:`kandydaci_dla_sesji`).
 
+    ``user`` musi mieć prawo do czytania zgłoszeń
+    (:func:`moze_czytac_zgloszenia`) — inaczej ``None``.
+
     Wartość niepoprawna (śmieć w ukrytym polu, ręcznie podrasowany URL)
     daje ``None``, nie wyjątek: wiązanie jest opcjonalne, więc nie może
     zablokować importu.
     """
-    if not pk:
+    if not pk or not moze_czytac_zgloszenia(user):
         return None
 
     try:
@@ -319,8 +354,12 @@ def zwiaz_automatycznie(session):
     return True
 
 
-def oznacz_jako_zaimportowane(session, record):
+def oznacz_jako_zaimportowane(session, record, user=None):
     """Zapis zwrotny na zgłoszeniu po udanym imporcie. Idempotentny.
+
+    ``user`` — kto tworzy rekord (domyślnie twórca sesji). Bez prawa do
+    przyjmowania zgłoszeń (:func:`moze_przyjmowac_zgloszenia`) zgłoszenie
+    zostaje nieoznaczone — do domknięcia przez osobę z tym prawem.
 
     Zwraca ``True``, gdy zgłoszenie zostało oznaczone; ``False``, gdy
     pominięto (brak wiązania, zgłoszenie soft-usunięte, albo jego status
@@ -359,6 +398,17 @@ def oznacz_jako_zaimportowane(session, record):
     from zglos_publikacje.models import Zgloszenie_Publikacji
 
     if not session.zgloszenie_id:
+        return False
+
+    operator = user if user is not None else session.created_by
+    if not moze_przyjmowac_zgloszenia(operator):
+        logger.info(
+            "Użytkownik %s nie ma prawa do przyjmowania zgłoszeń — pomijam "
+            "oznaczanie zgłoszenia %s (sesja importu %s).",
+            operator,
+            session.zgloszenie_id,
+            session.pk,
+        )
         return False
 
     # Dostęp przez FK idzie ``_base_manager``, który NIE filtruje

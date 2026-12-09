@@ -92,9 +92,23 @@ def test_lista_metryk_wymaga_potwierdzenia(client, autor):
     assert KOMUNIKAT_AUTOR_NIEPOTWIERDZONY in _komunikaty(res)
 
 
+_POLA_LICZBOWE_METRYKI = [
+    f.name
+    for f in MetrykaAutora._meta.get_fields()
+    if f.get_internal_type() == "DecimalField"
+]
+
+
 def test_szczegoly_metryki_wymagaja_potwierdzenia(client, autor):
     dyscyplina = baker.make(Dyscyplina_Naukowa, kod="9.9")
-    baker.make(MetrykaAutora, autor=autor, dyscyplina_naukowa=dyscyplina)
+    # Jawne wartości liczbowe: losowe z bakera potrafią przekroczyć precyzję
+    # pól (np. procent_wykorzystania_slotow, max_digits=5) i test był niestabilny.
+    baker.make(
+        MetrykaAutora,
+        autor=autor,
+        dyscyplina_naukowa=dyscyplina,
+        **{pole: 1 for pole in _POLA_LICZBOWE_METRYKI},
+    )
     client.force_login(_konto(autor, potwierdzony=False))
 
     res = client.get(
