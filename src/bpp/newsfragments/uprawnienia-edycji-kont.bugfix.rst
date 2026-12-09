@@ -1,0 +1,1 @@
+Edycja kont w panelu administracyjnym: osoba bez statusu superużytkownika nadaje innym i sobie tylko te grupy i uczelnie, które sama ma, a statusu „w zespole”, statusu superużytkownika i uprawnień bezpośrednich (także uprawnień grup) nie zmienia. Grupy i uczelnie konta, których edytujący nie ma, pozostają bez zmian.
