@@ -40,6 +40,10 @@
         if (!blad) {
             return;
         }
+        // Błąd w nieaktywnej zakładce formularza (grp_tabs) — najpierw ją pokaż.
+        if (window.grappelli && window.grappelli.showTabFor) {
+            window.grappelli.showTabFor(blad);
+        }
         rozwinSekcje(blad);
         var wiersz = blad.closest(".grp-row, .form-row, .grp-tr, tr") || blad;
         if (window.bpp && window.bpp.scrollToVisible) {
@@ -106,4 +110,9 @@
     // Po pełnym załadowaniu (select2, rozwinięte sekcje) układ strony się
     // zmienia — sprawdzamy jeszcze raz.
     window.addEventListener("load", ustawLinki);
+    // Zakładki formularza (grp_tabs): po przełączeniu błąd może zniknąć
+    // z ekranu albo się na nim pojawić. Zdarzenie jest jQuery-owe (grp.jQuery).
+    if (window.grp && window.grp.jQuery) {
+        window.grp.jQuery(document).on("grp-tab-shown", ustawLinki);
+    }
 })();
