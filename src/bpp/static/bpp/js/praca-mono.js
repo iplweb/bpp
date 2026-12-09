@@ -187,117 +187,67 @@
             var list = searchInput.siblings('.related-records-list');
             var countDisplay = searchInput.siblings('.related-records-count');
 
-            // Parse records data from data attribute
-            var allRecords = [];
-            try {
-                allRecords = JSON.parse(list.attr('data-records') || '[]');
-            } catch(e) {
-                console.error('Failed to parse records data:', e);
-                return;
-            }
-
-            var totalCount = allRecords.length;
+            // Filtrujemy i podświetlamy POZYCJE WYRENDEROWANE PRZEZ SERWER
+            // (kopie węzłów), bez składania HTML-a w przeglądarce: opis
+            // rekordu niesie <b>/<i>/<sub> i <span lang> (WCAG 3.1.2), a
+            // podświetlenie <mark> wstawiamy tylko w węzły tekstowe — nigdy
+            // w środek znacznika czy atrybutu. Dopasowanie po textContent,
+            // czyli po samej treści, bez nazw znaczników ("span", "lang").
+            var oryginaly = list.children('li').map(function () {
+                return this.cloneNode(true);
+            }).get();
+            var totalCount = oryginaly.length;
 
             // Initial count display
             updateCount(totalCount, totalCount);
 
             searchInput.on('input', function() {
                 var searchTerm = $(this).val().toLowerCase().trim();
-
-                if (searchTerm === '') {
-                    // Show all records
-                    rebuildList(allRecords);
-                    updateCount(totalCount, totalCount);
-                } else {
-                    // Filter records
-                    //
-                    // Filtrowanie po tekscie BEZ znacznikow HTML — opis
-                    // niesie <b>/<i> oraz <span lang> (WCAG 3.1.2), a
-                    // dopasowanie na surowym record.text.indexOf() zna-
-                    // lazloby fraze "span"/"lang" w KAZDYM rekordzie z
-                    // tytulem obcojezycznym (falszywie pozytywne trafie-
-                    // nie, bez zadnego podswietlenia na liscie). Modul:
-                    // related-records-highlight.js (bppStripTags).
-                    var filtered = allRecords.filter(function(record) {
-                        var haystack = window.bppStripTags(record.text).toLowerCase();
-                        return haystack.indexOf(searchTerm) !== -1;
-                    });
-
-                    // Rebuild list with filtered records and highlighting
-                    rebuildList(filtered, searchTerm);
-                    updateCount(filtered.length, totalCount);
-                }
+                var widoczne = oryginaly.filter(function (li) {
+                    return searchTerm === ''
+                        || li.textContent.toLowerCase().indexOf(searchTerm) !== -1;
+                });
+                list.empty();
+                widoczne.forEach(function (li) {
+                    var kopia = li.cloneNode(true);
+                    if (searchTerm) {
+                        podswietl(kopia, searchTerm);
+                    }
+                    list.append(kopia);
+                });
+                updateCount(widoczne.length, totalCount);
             });
 
-            // Opis rekordu niesie zamierzony markup (<b>, <i>, <sub>,
-            // <span lang>, <mark> z podświetlenia). Zamiast .html() budujemy
-            // węzły z białej listy: DOMParser tworzy dokument bezczynny (nic
-            // się nie wykonuje), a do strony trafiają wyłącznie nowe elementy
-            // z dozwolonych znaczników i atrybutów oraz węzły tekstowe.
-            var DOZWOLONE_ZNACZNIKI = {
-                B: 1, I: 1, EM: 1, STRONG: 1, SUB: 1, SUP: 1, U: 1,
-                SMALL: 1, SPAN: 1, MARK: 1, BR: 1
-            };
-            var DOZWOLONE_ATRYBUTY = {lang: 1, 'class': 1};
-            // Te znaczniki pomijamy razem z treścią (kod, nie tekst opisu).
-            var POMIJANE_Z_TRESCIA = {SCRIPT: 1, STYLE: 1, TEMPLATE: 1, NOSCRIPT: 1};
-
-            function kopiujBezpiecznie(zrodlo, cel) {
-                zrodlo.childNodes.forEach(function (wezel) {
-                    if (wezel.nodeType === Node.TEXT_NODE) {
-                        cel.appendChild(document.createTextNode(wezel.nodeValue));
-                    } else if (wezel.nodeType === Node.ELEMENT_NODE) {
-                        if (DOZWOLONE_ZNACZNIKI[wezel.tagName]) {
-                            var nowy = document.createElement(wezel.tagName);
-                            Array.prototype.forEach.call(wezel.attributes, function (at) {
-                                if (DOZWOLONE_ATRYBUTY[at.name]) {
-                                    nowy.setAttribute(at.name, at.value);
-                                }
-                            });
-                            kopiujBezpiecznie(wezel, nowy);
-                            cel.appendChild(nowy);
-                        } else if (!POMIJANE_Z_TRESCIA[wezel.tagName]) {
-                            // Nieznany znacznik: zostaje sama treść.
-                            kopiujBezpiecznie(wezel, cel);
-                        }
+            // Owija trafienia (bez rozróżniania wielkości liter) w
+            // <mark class="bpp-highlight"> — wyłącznie w węzłach tekstowych.
+            function podswietl(element, fraza) {
+                var spacer = document.createTreeWalker(
+                    element, NodeFilter.SHOW_TEXT);
+                var wezly = [];
+                while (spacer.nextNode()) {
+                    wezly.push(spacer.currentNode);
+                }
+                wezly.forEach(function (wezel) {
+                    var tekst = wezel.nodeValue;
+                    var male = tekst.toLowerCase();
+                    var poz = male.indexOf(fraza);
+                    if (poz === -1) {
+                        return;
                     }
-                });
-            }
-
-            function opisJakoWezly(html) {
-                var dokument = new DOMParser().parseFromString(
-                    String(html || ''), 'text/html');
-                var fragment = document.createDocumentFragment();
-                kopiujBezpiecznie(dokument.body, fragment);
-                return fragment;
-            }
-
-            function rebuildList(records, searchTerm) {
-                // Clear list
-                list.empty();
-
-                // Add each record
-                records.forEach(function(record) {
-                    var text = record.text;
-
-                    // Podswietlanie omijajace znaczniki HTML — opis
-                    // niesie <b>/<i> oraz <span lang> (WCAG 3.1.2),
-                    // a regex na calym stringu wstawialby <mark>
-                    // w srodek atrybutu. Modul: related-records-highlight.js
-                    if (searchTerm) {
-                        text = window.bppHighlightOutsideTags(text, searchTerm);
+                    var fragment = document.createDocumentFragment();
+                    var start = 0;
+                    while (poz !== -1) {
+                        fragment.appendChild(document.createTextNode(
+                            tekst.slice(start, poz)));
+                        var mark = document.createElement('mark');
+                        mark.className = 'bpp-highlight';
+                        mark.textContent = tekst.slice(poz, poz + fraza.length);
+                        fragment.appendChild(mark);
+                        start = poz + fraza.length;
+                        poz = male.indexOf(fraza, start);
                     }
-
-                    var li = $('<li style="margin-bottom: 8px;"></li>');
-                    var a = document.createElement('a');
-                    var adres = String(record.url || '');
-                    // Tylko adresy względne z tej strony (get_absolute_url).
-                    if (adres.charAt(0) === '/' && adres.charAt(1) !== '/') {
-                        a.setAttribute('href', adres);
-                    }
-                    a.appendChild(opisJakoWezly(text));
-                    li.append(a);
-                    list.append(li);
+                    fragment.appendChild(document.createTextNode(tekst.slice(start)));
+                    wezel.parentNode.replaceChild(fragment, wezel);
                 });
             }
 

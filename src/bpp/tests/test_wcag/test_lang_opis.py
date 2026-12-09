@@ -10,7 +10,6 @@ gdyby allowlista nie została rozszerzona. Test broni tego rozszerzenia
 przed cofnięciem.
 """
 
-import json
 
 import lxml.html
 import pytest
@@ -132,11 +131,12 @@ def test_kursywa_w_tytule_przezywa_obok_znacznika(wydawnictwo_ciagle, jezyk_angi
 
 
 @pytest.mark.django_db
-def test_data_records_zawiera_znacznik_jezyka(
+def test_lista_rekordow_powiazanych_zawiera_znacznik_jezyka(
     client, wydawnictwo_zwarte, jezyk_angielski, denorms
 ):
-    # Wyszukiwarka rekordów powiązanych czyta surowy HTML opisu z atrybutu
-    # data-records (praca_tabela_mono.html:676). Rozdział w wydawnictwie
+    # Wyszukiwarka rekordów powiązanych (praca-mono.js) filtruje i podświetla
+    # pozycje listy .related-records-list wyrenderowane przez serwer.
+    # Rozdział w wydawnictwie
     # nadrzędnym trafia tam przez wydawnictwa_powiazane_posortowane
     # (wydawnictwo_zwarte.py:263), więc po zmianie generatora niesie
     # <span lang=…> — i to on psuł podświetlanie przed naprawą z Task 5.
@@ -157,22 +157,11 @@ def test_data_records_zawiera_znacznik_jezyka(
 
     assert res.status_code == 200
 
-    # Asercja NIE na całej stronie (tam "lang=" jest też w widocznym linku,
-    # renderowanym osobno przez {{ elem.opis_bibliograficzny_cache|safe }}),
-    # tylko konkretnie na wartości atrybutu data-records — to on jest
-    # wejściem wyszukiwarki/podświetlania. Wartość tekstowa przechodzi przez
-    # filtr |escapejs (Django), który zamienia "<", "=", "\"" na sekwencje
-    # \uXXXX — dokładnie tak samo, jak JS w przeglądarce robi to przez
-    # JSON.parse(), dekodujemy więc atrybut jako JSON zamiast szukać
-    # dosłownego 'lang="en"' w surowym źródle strony.
+    # Asercja NIE na całej stronie, tylko na pozycjach listy rekordów
+    # powiązanych — to one są wejściem wyszukiwarki/podświetlania.
     tree = lxml.html.fromstring(res.content)
-    elementy = tree.xpath("//*[@data-records]")
-    assert elementy, "brak elementu z atrybutem data-records na stronie"
-
-    znaleziono_lang = False
-    for element in elementy:
-        rekordy = json.loads(element.get("data-records"))
-        if any('lang="en"' in rekord["text"] for rekord in rekordy):
-            znaleziono_lang = True
-            break
-    assert znaleziono_lang, "znacznik lang nie dotarl do atrybutu data-records"
+    pozycje = tree.xpath('//ol[contains(@class, "related-records-list")]/li')
+    assert pozycje, "brak listy rekordów powiązanych na stronie"
+    assert any(li.xpath('.//span[@lang="en"]') for li in pozycje), (
+        "znacznik lang nie dotarł do listy rekordów powiązanych"
+    )

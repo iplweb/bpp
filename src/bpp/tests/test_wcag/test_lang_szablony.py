@@ -8,6 +8,7 @@ dziedziczy ``lang="pl"`` ze strony, co dla polskiego tłumaczenia jest
 prawdą — a błędne oznaczenie byłoby gorsze niż brak.
 """
 
+import re
 import lxml.html
 import pytest
 from django.template.loader import render_to_string
@@ -77,7 +78,8 @@ def test_strona_wlacza_modul_js_wyszukiwarki_rekordow(client, wydawnictwo_ciagle
     res = client.get(wydawnictwo_ciagle.get_absolute_url())
 
     assert res.status_code == 200
-    assert b"related-records-highlight.js" in res.content
+    # Nazwa z hashem, gdy statyki idą przez manifest (collectstatic).
+    assert re.search(rb"related-records-highlight(\.[0-9a-f]+)?\.js", res.content)
 
 
 @pytest.mark.django_db

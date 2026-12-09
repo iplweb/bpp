@@ -9,7 +9,7 @@
  *
  * Opis moze tez niesc encje HTML — np. `_escape_bare_angle_brackets`
  * (src/bpp/util/text.py) zamienia bare "<" na "&lt;", co po dalszym
- * escapowaniu ampersandu w data-records daje lancuch typu "&amp;lt;".
+ * escapowaniu ampersandu w dawnym atrybucie data-records dawalo lancuch " * escapowaniu ampersandu w data-records daje lancuch typu "&amp;lt;".amp;lt;".
  * Fraza "amp" albo "lt" (pospolita w tekstach medycznych: "ampicylina",
  * "amputacja") trafialaby wtedy w SRODEK encji, psujac ja identycznie jak
  * <span lang>. Dlatego pomijane sa zarowno znaczniki, jak i encje HTML

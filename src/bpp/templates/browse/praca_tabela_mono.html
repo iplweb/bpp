@@ -664,8 +664,7 @@
                                                placeholder="Szukaj w rekordach powiązanych...">
                                         <div class="related-records-count praca-mono__related-count"></div>
                                     {% endif %}
-                                    <ol class="related-records-list praca-mono__related-list"
-                                        data-records='[{% for elem in praca.wydawnictwa_powiazane_posortowane.all %}{"url":"{% url "bpp:browse_praca" "wydawnictwo_zwarte" elem.pk %}","text":"{{ elem.opis_bibliograficzny_cache|safe|escapejs }}"}{% if not forloop.last %},{% endif %}{% endfor %}]'>
+                                    <ol class="related-records-list praca-mono__related-list">
                                         {% for elem in praca.wydawnictwa_powiazane_posortowane.all %}
                                             <li class="praca-mono__related-item">
                                                 <a href="{% url "bpp:browse_praca" "wydawnictwo_zwarte" elem.pk %}">
@@ -887,8 +886,7 @@
                                                placeholder="Szukaj w rekordach powiązanych...">
                                         <div class="related-records-count praca-mono__related-count"></div>
                                     {% endif %}
-                                    <ol class="related-records-list praca-mono__related-list"
-                                        data-records='[{% for elem in praca.wydawnictwa_powiazane_posortowane.all %}{"url":"{% url "bpp:browse_praca" "wydawnictwo_zwarte" elem.pk %}","text":"{{ elem.opis_bibliograficzny_cache|safe|escapejs }}"}{% if not forloop.last %},{% endif %}{% endfor %}]'>
+                                    <ol class="related-records-list praca-mono__related-list">
                                         {% for elem in praca.wydawnictwa_powiazane_posortowane.all %}
                                             <li class="praca-mono__related-item">
                                                 <a href="{% url "bpp:browse_praca" "wydawnictwo_zwarte" elem.pk %}">
