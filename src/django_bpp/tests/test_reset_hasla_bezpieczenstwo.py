@@ -86,3 +86,54 @@ def test_host_spoza_allowed_hosts_nie_wysyla_maila(client, settings):
 
     assert res.status_code == 400
     assert mail.outbox == []
+
+
+# --- jednorazowość linku (zmiana hasła atomowa) ----------------------------
+
+
+def test_rownolegle_uzycie_linku_zmienia_haslo_tylko_raz(client, monkeypatch):
+    """Drugie żądanie z tym samym linkiem sprawdziło token przed zapisem
+    pierwszego — po zablokowaniu wiersza musi zobaczyć link jako zużyty."""
+    from django.contrib.auth.hashers import make_password
+    from password_policies.views import LoggedOutMixin
+
+    from django_bpp.reset_hasla import parametry_linku
+
+    user = _konto()
+    url = reverse("password_reset_confirm", args=parametry_linku(user))
+    haslo_pierwszego = make_password("pierwsze-" + "zadanie-1")
+
+    oryginal = LoggedOutMixin.dispatch
+
+    def pierwsze_zadanie_konczy_sie_teraz(self, request, *args, **kwargs):
+        # Token tego żądania już sprawdzono; „równoległe” żądanie z tym samym
+        # linkiem właśnie zapisało nowe hasło.
+        BppUser.objects.filter(pk=user.pk).update(password=haslo_pierwszego)
+        return oryginal(self, request, *args, **kwargs)
+
+    monkeypatch.setattr(LoggedOutMixin, "dispatch", pierwsze_zadanie_konczy_sie_teraz)
+
+    nowe = "drugie-" + "zadanie-2-dlugie"
+    res = client.post(url, {"new_password1": nowe, "new_password2": nowe})
+
+    user.refresh_from_db()
+    assert user.password == haslo_pierwszego
+    assert res.status_code == 200
+    assert not res.context["validlink"]
+
+
+def test_post_z_waznym_linkiem_zmienia_haslo(client):
+    from django_bpp.reset_hasla import parametry_linku
+
+    user = _konto()
+    url = reverse("password_reset_confirm", args=parametry_linku(user))
+    nowe = "zupelnie-" + "nowe-haslo-9"
+
+    res = client.post(url, {"new_password1": nowe, "new_password2": nowe})
+
+    assert res.status_code == 302
+    user.refresh_from_db()
+    assert user.check_password(nowe)
+    # Ten sam link drugi raz już nie działa.
+    res = client.post(url, {"new_password1": HASLO, "new_password2": HASLO})
+    assert not res.context["validlink"]

@@ -16,6 +16,7 @@ Format adresu (``uid/timestamp/signature``) zostaje bez zmian — token
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.tokens import PasswordResetTokenGenerator
+from django.db import transaction
 from django.http.request import split_domain_port
 from django.utils.decorators import method_decorator
 from django.utils.encoding import force_bytes, force_str
@@ -85,12 +86,30 @@ def adres_strony_dla_linku(request):
     return domain, site_name
 
 
+def link_wazny(user, token):
+    """Czy ``token`` (``<ts>-<hash>``) otwiera reset hasła konta ``user``."""
+    return (
+        user is not None
+        and user.is_active
+        and ma_haslo_lokalne(user)
+        and token_resetu.check_token(user, token)
+    )
+
+
 class BppPasswordResetConfirmView(PasswordResetConfirmView):
-    """Weryfikuje link tokenem związanym z kontem (zamiast podpisu z pakietu)."""
+    """Weryfikuje link tokenem związanym z kontem (zamiast podpisu z pakietu).
+
+    Zmiana hasła jest atomowa: POST blokuje wiersz użytkownika
+    (``select_for_update``) i ponownie sprawdza token na świeżym odczycie.
+    Dwa równoległe żądania z tym samym linkiem nie zmienią więc hasła dwa
+    razy — drugie czeka na blokadę, a potem widzi już nowy hash hasła,
+    od którego zależy token.
+    """
 
     @method_decorator(never_cache)
     def dispatch(self, request, *args, **kwargs):
         self.uidb64, self.timestamp, self.signature = args[:3]
+        self.token = f"{self.timestamp}-{self.signature}"
         self.user = None
         self.validlink = False
 
@@ -101,14 +120,7 @@ class BppPasswordResetConfirmView(PasswordResetConfirmView):
         except (ValueError, TypeError, OverflowError, User.DoesNotExist):
             self.user = None
 
-        if (
-            self.user is not None
-            and self.user.is_active
-            and ma_haslo_lokalne(self.user)
-            and token_resetu.check_token(
-                self.user, f"{self.timestamp}-{self.signature}"
-            )
-        ):
+        if link_wazny(self.user, self.token):
             self.validlink = True
         else:
             # Szablon nie może zdradzać, czyje konto kryje się pod ``uid``.
@@ -117,6 +129,31 @@ class BppPasswordResetConfirmView(PasswordResetConfirmView):
         # Pomijamy ``dispatch`` z ``password_policies`` (stary podpis),
         # zostawiając resztę łańcucha (``LoggedOutMixin``, ``FormView``).
         return super(PasswordResetConfirmView, self).dispatch(request, *args, **kwargs)
+
+    def _niewazny_link(self):
+        self.validlink = False
+        self.user = None
+        return self.render_to_response(self.get_context_data())
+
+    def post(self, request, *args, **kwargs):
+        if not self.validlink:
+            return self._niewazny_link()
+
+        with transaction.atomic():
+            zablokowany = (
+                get_user_model()
+                .objects.select_for_update()
+                .filter(pk=self.user.pk)
+                .first()
+            )
+            if not link_wazny(zablokowany, self.token):
+                # Link został w międzyczasie użyty (albo konto zmienione).
+                return self._niewazny_link()
+            self.user = zablokowany
+            form = self.get_form()
+            if form.is_valid():
+                return self.form_valid(form)
+            return self.form_invalid(form)
 
     def get_context_data(self, **kwargs):
         if not self.validlink:
