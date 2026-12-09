@@ -1817,6 +1817,7 @@ class PracaViewMixin:
             object=self.object,
             altmetric=altmetric,
             rozdzialy_widoczne=rozdzialy_widoczne(self.object.original, request),
+            nadrzedne_widoczne=nadrzedne_widoczne(self.object.original, request),
         )
         odpowiedz = self.render_to_response(context)
         if altmetric is not None:
@@ -1838,6 +1839,22 @@ def rozdzialy_widoczne(praca, request):
     return list(
         wyklucz_ukryte_statusy(praca.wydawnictwa_powiazane_posortowane(), request)
     )
+
+
+def nadrzedne_widoczne(praca, request):
+    """Wydawnictwo nadrzędne rekordu, jeśli oglądający może je zobaczyć,
+    inaczej ``None``.
+
+    Odwrotny kierunek względem :func:`rozdzialy_widoczne`: jawny rozdział
+    ukrytej książki (status korekty ukryty w kanale ``"podglad"``) nie może
+    odsłonić jej opisu ani adresu na swojej stronie.
+    """
+    nadrzedne = getattr(praca, "wydawnictwo_nadrzedne", None)
+    if nadrzedne is None:
+        return None
+    if nadrzedne.status_korekty_id in ukryte_statusy_dla(request):
+        return None
+    return nadrzedne
 
 
 def dane_znaczka_altmetric(uczelnia, praca):
