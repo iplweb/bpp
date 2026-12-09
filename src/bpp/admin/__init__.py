@@ -633,15 +633,20 @@ except AlreadyRegistered:
 
 
 class BppGroupAdmin(GroupAdmin):
-    """Uprawnienia grup zmienia wyłącznie superużytkownik. Grupa
-    ``administracja`` ma prawo edycji grup — bez tej blokady mogłaby dopisać
-    dowolne uprawnienie do grupy, w której sama jest (albo którą nadaje)."""
+    """Grupy użytkowników są zarządzane przez system (``bpp.system.
+    odtworz_grupy`` przy migracji), a role rozpoznawane są po nazwie grupy
+    (np. „wprowadzanie danych”). W adminie grupy są więc tylko do podglądu
+    — także dla superużytkownika: bez dodawania, usuwania i zmiany nazwy
+    czy uprawnień. Przypisywanie grup kontom odbywa się w edycji konta."""
 
-    def get_readonly_fields(self, request, obj=None):
-        readonly = tuple(super().get_readonly_fields(request, obj))
-        if request.user.is_superuser:
-            return readonly
-        return (*readonly, "permissions")
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 if admin.site.is_registered(Group):
