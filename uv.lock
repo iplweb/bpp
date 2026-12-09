@@ -518,7 +518,7 @@ requires-dist = [
     { name = "django-minify-html", specifier = ">=1.14,<2" },
     { name = "django-model-utils", specifier = "==5.0.0" },
     { name = "django-mptt", specifier = ">=0.22.0,<1" },
-    { name = "django-multiseek", specifier = "==0.10.4" },
+    { name = "django-multiseek", specifier = "==0.10.5" },
     { name = "django-oauth-toolkit", specifier = "==3.4.2" },
     { name = "django-password-policies-iplweb", specifier = "==0.9.5" },
     { name = "django-pbn-client", git = "https://github.com/iplweb/django-pbn-client.git?rev=bb952e98967a96f96cd3773e3dcfcaf4555c8690" },
@@ -2079,16 +2079,16 @@ wheels = [
 
 [[package]]
 name = "django-multiseek"
-version = "0.10.4"
+version = "0.10.5"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "django" },
     { name = "django-autocomplete-light" },
     { name = "python-dateutil" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/be/72/6d48155e82b9a0df6b192aa510a13dad56aa9936c8525c23c033838cf662/django_multiseek-0.10.4.tar.gz", hash = "sha256:c91e54181b1e08a96bdf7a77675266e88acbd19019b33e29010fee9e496917db", size = 40355, upload-time = "2026-12-07T20:01:15.359Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/e0/f4/05ea7f9e76ceffe8ea86da9c797c755d6166292839b878e55159227e3595/django_multiseek-0.10.5.tar.gz", hash = "sha256:4b3690ffe198797013886f57eac5d54c2717814e0d6a9f90db6397ab33fb74c9", size = 40785, upload-time = "2026-12-09T11:28:25.369Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/a0/9a/c70ff713d6351fe3418720fafb3daebb3eed55a4753b65ed8cf2328b37b4/django_multiseek-0.10.4-py3-none-any.whl", hash = "sha256:4a6b540152bda31cbc74fe63ac840d8f8983bd6a018009609490e9ac3535e8a8", size = 52137, upload-time = "2026-12-07T20:01:13.934Z" },
+    { url = "https://files.pythonhosted.org/packages/f3/27/5d7f97ab3390212352a42fa089616f51929617319532734ff5bffa2afcc8/django_multiseek-0.10.5-py3-none-any.whl", hash = "sha256:ae9d44c908af32143ed799de415b43a4a3381509c972ac94e4796fe978db115d", size = 52590, upload-time = "2026-12-09T11:28:23.94Z" },
 ]
 
 [[package]]

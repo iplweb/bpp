@@ -1,37 +1,18 @@
 """Wyszukiwarka (multiseek) wstawia etykiety z bazy jako tekst.
 
-BPP ma własną kopię ``multiseek/js/multiseek.js`` — musi ona wygrywać z
-plikiem z pakietu ``django-multiseek`` zarówno przy ``collectstatic``, jak
-i przy serwowaniu przez findery.
+Pilnuje, że skrypt ``multiseek/js/multiseek.js`` z pakietu
+``django-multiseek`` (od 0.10.5) i strona formularza nie wstawiają danych
+z bazy jako HTML.
 """
 
 import json
 from pathlib import Path
 
 import pytest
-from django.conf import settings
 from django.contrib.staticfiles import finders
 from django.urls import reverse
 
-import bpp
-
 PLIK = "multiseek/js/multiseek.js"
-
-
-def test_multiseek_js_z_bpp_ma_pierwszenstwo():
-    znaleziony = Path(finders.find(PLIK)).resolve()
-    assert znaleziony == (Path(bpp.__file__).parent / "static" / PLIK).resolve()
-
-    # collectstatic bierze pierwszy znaleziony plik: findery w kolejności
-    # STATICFILES_FINDERS, aplikacje w kolejności INSTALLED_APPS.
-    wszystkie = [Path(p).resolve() for p in finders.find(PLIK, find_all=True)]
-    assert wszystkie[0] == znaleziony
-    assert settings.STATICFILES_FINDERS[0] == (
-        "django.contrib.staticfiles.finders.AppDirectoriesFinder"
-    )
-    assert settings.INSTALLED_APPS.index("bpp") < settings.INSTALLED_APPS.index(
-        "multiseek"
-    )
 
 
 def test_multiseek_js_wstawia_etykiety_jako_tekst():
