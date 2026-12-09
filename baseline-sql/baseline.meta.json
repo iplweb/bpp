@@ -1,11 +1,11 @@
 {
-  "git_sha": "977bf749a225c09bdf5757fe8cd4fda698eae142",
+  "git_sha": "0c561eb576847d40b6c6572f13f5d47c01d47cdb",
   "last_migration": {
     "admin": "0003_logentry_add_action_flag_choices",
     "admin_dashboard": "0002_fd527_menu_typy_mnisw",
     "auth": "0012_alter_user_first_name_max_length",
     "axes": "0010_accessattemptexpiration",
-    "bpp": "0558_puste_hasla_nieuzywalne",
+    "bpp": "0559_maskuj_sekrety_w_easyaudit",
     "bpp_setup_wizard": "0002_postep_opisow",
     "cerif_export": "0001_odpieta_przynaleznosc",
     "channels_broadcast": "0001_initial",

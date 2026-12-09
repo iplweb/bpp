@@ -17598,6 +17598,18 @@ COPY public.django_countdown_sitecountdown (id, countdown_time, message, long_de
 --
 
 COPY public.django_migrations (id, app, name, applied) FROM stdin;
+131	bpp	0051_uczelnia_obca_jednostka	2000-01-01 00:00:00+00
+1120	bpp	0478_uczelnia_oai_pmh_aktywny	2000-01-01 00:00:00+00
+15	auth	0008_alter_user_username_max_length	2000-01-01 00:00:00+00
+16	auth	0009_alter_user_last_name_max_length	2000-01-01 00:00:00+00
+17	auth	0010_alter_group_name_max_length	2000-01-01 00:00:00+00
+19	auth	0012_alter_user_first_name_max_length	2000-01-01 00:00:00+00
+21	axes	0002_auto_20151217_2044	2000-01-01 00:00:00+00
+22	axes	0003_auto_20160322_0929	2000-01-01 00:00:00+00
+23	axes	0004_auto_20181024_1538	2000-01-01 00:00:00+00
+24	axes	0005_remove_accessattempt_trusted	2000-01-01 00:00:00+00
+723	formdefaults	0001_initial	2000-01-01 00:00:00+00
+264	bpp	0178_auto_20190905_2020	2000-01-01 00:00:00+00
 1104	import_polon	0017_liveops	2000-01-01 00:00:00+00
 878	przemapuj_zrodlo	0001_initial	2000-01-01 00:00:00+00
 26	axes	0007_alter_accessattempt_unique_together	2000-01-01 00:00:00+00
@@ -17709,7 +17721,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 127	bpp	0047_merge	2000-01-01 00:00:00+00
 129	bpp	0049_auto_20160920_0333	2000-01-01 00:00:00+00
 130	bpp	0050_usun_model_historyczny	2000-01-01 00:00:00+00
-131	bpp	0051_uczelnia_obca_jednostka	2000-01-01 00:00:00+00
 132	bpp	0052_skupia_pracownikow_zarzadzaj_automatycznie	2000-01-01 00:00:00+00
 133	bpp	0053_obiekt_jednostka_pole_uczelnia	2000-01-01 00:00:00+00
 134	bpp	0054_obiekt_jednostka_pole_aktualna	2000-01-01 00:00:00+00
@@ -17819,6 +17830,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 255	bpp	0170_wydawnictwo_wydawca	2000-01-01 00:00:00+00
 547	bpp	0431_search_index_gin	2000-01-01 00:00:00+00
 811	integrator2	0004_django32	2000-01-01 00:00:00+00
+279	bpp	0192_auto_20191107_0853	2000-01-01 00:00:00+00
 283	bpp	0196_uczelnia_pokazuj_raport_slotow_zerowy	2000-01-01 00:00:00+00
 285	bpp	0198_auto_20200229_1644	2000-01-01 00:00:00+00
 286	bpp	0199_alias_wydawcy_trigger	2000-01-01 00:00:00+00
@@ -17932,7 +17944,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 382	bpp	0289_data_oswiadczenia	2000-01-01 00:00:00+00
 383	bpp	0290_bppmultiseekvis_detale	2000-01-01 00:00:00+00
 384	bpp	0291_kod_dyscypliny_field	2000-01-01 00:00:00+00
-279	bpp	0192_auto_20191107_0853	2000-01-01 00:00:00+00
 158	bpp	0077_auto_20170624_0130	2000-01-01 00:00:00+00
 312	bpp	0222_auto_20200812_1927	2000-01-01 00:00:00+00
 125	bpp	0040_merge	2000-01-01 00:00:00+00
@@ -18590,7 +18601,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 397	bpp	0304_auto_20211010_2247	2000-01-01 00:00:00+00
 779	import_polon	0015_move_files_to_protected	2000-01-01 00:00:00+00
 960	denorm	0001_squashed_0012_alter_dirtyinstance_object_id	2000-01-01 00:00:00+00
-1120	bpp	0478_uczelnia_oai_pmh_aktywny	2000-01-01 00:00:00+00
 492	bpp	0385_alter_crossref_mapper_charakter_crossref_and_more	2000-01-01 00:00:00+00
 961	bpp	0165_cache_punktacja_autora_cache_punktacja_dyscypliny_squashed_0167_auto_20190707_2029	2000-01-01 00:00:00+00
 962	easyaudit	0004_auto_20170620_1354_squashed_0019_alter_crudevent_changed_fields_and_more	2000-01-01 00:00:00+00
@@ -18778,16 +18788,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1227	bpp	0530_uczelnia_pbn_wysylaj_bez_identyfikatora_autora	2000-01-01 00:00:00+00
 1228	importer_publikacji	0022_importedauthor_pbn_uid	2000-01-01 00:00:00+00
 800	importer_publikacji	0007_async_import_state	2000-01-01 00:00:00+00
-15	auth	0008_alter_user_username_max_length	2000-01-01 00:00:00+00
-16	auth	0009_alter_user_last_name_max_length	2000-01-01 00:00:00+00
-17	auth	0010_alter_group_name_max_length	2000-01-01 00:00:00+00
-19	auth	0012_alter_user_first_name_max_length	2000-01-01 00:00:00+00
-21	axes	0002_auto_20151217_2044	2000-01-01 00:00:00+00
-22	axes	0003_auto_20160322_0929	2000-01-01 00:00:00+00
-23	axes	0004_auto_20181024_1538	2000-01-01 00:00:00+00
-24	axes	0005_remove_accessattempt_trusted	2000-01-01 00:00:00+00
-723	formdefaults	0001_initial	2000-01-01 00:00:00+00
-264	bpp	0178_auto_20190905_2020	2000-01-01 00:00:00+00
 39	pbn_api	0005_auto_20210406_0436	2000-01-01 00:00:00+00
 986	bpp	0444_merge_20260616_1920	2000-01-01 00:00:00+00
 43	pbn_api	0009_sentdata	2000-01-01 00:00:00+00
@@ -18866,6 +18866,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1271	bpp	0556_uczelnia_altmetric	2000-01-01 00:00:00+00
 1272	bpp	0557_uczelnia_indeks_autorow	2000-01-01 00:00:00+00
 1273	bpp	0558_puste_hasla_nieuzywalne	2000-01-01 00:00:00+00
+1274	bpp	0559_maskuj_sekrety_w_easyaudit	2000-01-01 00:00:00+00
 \.
 
 
@@ -21073,7 +21074,7 @@ SELECT pg_catalog.setval('public.django_countdown_sitecountdown_id_seq', 1, fals
 -- Name: django_migrations_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.django_migrations_id_seq', 1273, true);
+SELECT pg_catalog.setval('public.django_migrations_id_seq', 1274, true);
 
 
 --
