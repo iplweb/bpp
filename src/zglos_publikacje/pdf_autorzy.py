@@ -136,7 +136,7 @@ def dopasuj_autorow_uczelni(osoby, uczelnia) -> list[Autor]:
     return [autorzy[pk] for pk in pks if pk in autorzy]
 
 
-def wiersze_autorow(pozycje, rok) -> list[dict]:
+def wiersze_autorow(pozycje, rok, ukryj_dane_ukrytych_autorow=False) -> list[dict]:
     """Wartości początkowe wierszy kroku „Autorzy” dla pozycji z pliku
     (``pozycje_autorow``), w tej samej kolejności.
 
@@ -144,6 +144,11 @@ def wiersze_autorow(pozycje, rok) -> list[dict]:
     przyjmie; dyscyplina — tylko jedyna przypisana autorowi na rok pracy (ta
     sama reguła, co w importerze). Pozostałe pola zgłaszający wybiera sam.
     Autor spoza BPP: imiona, nazwisko, ORCID i afiliacja z pliku.
+
+    ``ukryj_dane_ukrytych_autorow`` (zgłaszający bez uprawnień redaktorskich):
+    autor ukryty w wyszukiwaniu (``pokazuj_w_wyszukiwaniu=False``) nie dostaje
+    dyscypliny — podpowiedź byłaby wyciekiem jego przypisań, a walidacja
+    formularza i tak ją odrzuca (dyscyplinę uzupełnia redakcja).
     """
     from importer_publikacji.views.authors import _get_dyscyplina
 
@@ -181,7 +186,8 @@ def wiersze_autorow(pozycje, rok) -> list[dict]:
             and jednostki.filter(pk=jednostka.pk).exists()
         ):
             wiersz["jednostka"] = jednostka.pk
-        dyscyplina = _get_dyscyplina(autor, rok) if rok else None
+        ukryty = ukryj_dane_ukrytych_autorow and not autor.pokazuj_w_wyszukiwaniu
+        dyscyplina = _get_dyscyplina(autor, rok) if rok and not ukryty else None
         if dyscyplina is not None:
             wiersz["dyscyplina_naukowa"] = dyscyplina.pk
         wiersze.append(wiersz)

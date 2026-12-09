@@ -559,7 +559,14 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
         if self.kwargs.get("kod_do_edycji"):
             return []
         pozycje = self.storage.extra_data.get(const.PDF_AUTORZY_KEY) or []
-        return wiersze_autorow(pozycje, rok) if pozycje else []
+        if not pozycje:
+            return []
+        # Ta sama reguła co w formularzu kroku 3 (``get_form_kwargs``).
+        return wiersze_autorow(
+            pozycje,
+            rok,
+            ukryj_dane_ukrytych_autorow=not moze_wprowadzac_dane(self.request.user),
+        )
 
     def process_step(self, form):
         if self.steps.current == "0":
