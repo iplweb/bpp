@@ -1,0 +1,190 @@
+"""Druga, ostra polityka CSP (Report-Only) z raportami do GlitchTip."""
+
+from unittest import mock
+
+import pytest
+from django.http import HttpResponse, JsonResponse
+from django.test import RequestFactory
+
+from django_bpp import csp
+from django_bpp.csp import (
+    NAGLOWEK_DODATKOW,
+    NAGLOWEK_REPORT_ONLY,
+    NAGLOWEK_WYMUSZAJACY,
+    ContentSecurityPolicyMiddleware,
+    adres_raportow_z_dsn,
+    zaostrz_polityke,
+)
+
+# Klucz sklejany z kawałków — patrz CLAUDE.md (skaner sekretów).
+KLUCZ = "abc" + "def0123456789"
+DSN = f"https://{KLUCZ}@glitchtip.example.com/7"
+ADRES_GT = f"https://glitchtip.example.com/api/7/security/?sentry_key={KLUCZ}"
+
+
+@pytest.fixture
+def ustawienia(settings):
+    settings.BPP_CSP_ENABLED = True
+    settings.BPP_CSP_REPORT_ONLY = True
+    settings.BPP_CSP_POLICY = ""
+    settings.BPP_CSP_REPORT_URI = ""
+    settings.BPP_CSP_OSTRA_RAPORTUJ = True
+    settings.BPP_CSP_RAPORT_PROCENT = 5
+    settings.BPP_CSP_OSTRA_POMIJAJ_PREFIKSY = list(csp.DOMYSLNE_PREFIKSY_BEZ_OSTREJ)
+    settings.SENTRY_CLIENT_DSN = DSN
+    return settings
+
+
+def _odpowiedz(sciezka="/bpp/autorzy/", response=None, los=0.0):
+    mw = ContentSecurityPolicyMiddleware(
+        lambda request: response if response is not None else HttpResponse("ok")
+    )
+    with mock.patch.object(csp.random, "random", return_value=los):
+        return mw(RequestFactory().get(sciezka))
+
+
+def _polityki(naglowek):
+    """Lista polityk z nagłówka (CSP3: rozdzielone przecinkami)."""
+    return [p.strip() for p in naglowek.split(",")]
+
+
+def _zrodla(polityka, dyrektywa):
+    for wpis in polityka.split(";"):
+        czesci = wpis.split()
+        if czesci and czesci[0] == dyrektywa:
+            return czesci[1:]
+    return None
+
+
+def test_strona_publiczna_dostaje_obie_polityki(ustawienia):
+    res = _odpowiedz()
+    assert NAGLOWEK_WYMUSZAJACY not in res
+    lagodna, ostra = _polityki(res[NAGLOWEK_REPORT_ONLY])
+
+    # Łagodna bez zmian względem dotychczasowego zachowania.
+    assert lagodna == csp.zbuduj_polityke()
+    assert "'unsafe-inline'" in _zrodla(lagodna, "script-src")
+    assert "report-uri" not in lagodna
+
+    script_src = _zrodla(ostra, "script-src")
+    assert "'unsafe-inline'" not in script_src
+    assert "'unsafe-eval'" not in script_src
+    assert "'inline-speculation-rules'" in script_src
+    # Style celowo zostają luźne.
+    assert "'unsafe-inline'" in _zrodla(ostra, "style-src")
+    assert _zrodla(ostra, "report-uri") == [ADRES_GT]
+
+
+def test_niewylosowana_odpowiedz_bez_ostrej(ustawienia):
+    # random() * 100 = 50 >= 5 %
+    res = _odpowiedz(los=0.5)
+    assert res[NAGLOWEK_REPORT_ONLY] == csp.zbuduj_polityke()
+
+
+def test_procent_zero_nigdy(ustawienia):
+    ustawienia.BPP_CSP_RAPORT_PROCENT = 0
+    res = _odpowiedz(los=0.0)
+    assert "," not in res[NAGLOWEK_REPORT_ONLY]
+
+
+@pytest.mark.parametrize(
+    "sciezka",
+    ["/admin/", "/admin/bpp/autor/1/change/", "/grappelli/lookup/", "/api/v1/"],
+)
+def test_panel_administracyjny_bez_ostrej(ustawienia, sciezka):
+    res = _odpowiedz(sciezka=sciezka)
+    assert res[NAGLOWEK_REPORT_ONLY] == csp.zbuduj_polityke()
+
+
+def test_prefiksy_konfigurowalne(ustawienia):
+    ustawienia.BPP_CSP_OSTRA_POMIJAJ_PREFIKSY = ["/bpp/"]
+    assert "," not in _odpowiedz(sciezka="/bpp/autorzy/")[NAGLOWEK_REPORT_ONLY]
+    assert "," in _odpowiedz(sciezka="/admin/")[NAGLOWEK_REPORT_ONLY]
+
+
+def test_odpowiedz_nie_html_bez_ostrej(ustawienia):
+    res = _odpowiedz(response=JsonResponse({"a": 1}))
+    assert res[NAGLOWEK_REPORT_ONLY] == csp.zbuduj_polityke()
+
+
+def test_jawny_report_uri_wygrywa(ustawienia):
+    ustawienia.BPP_CSP_REPORT_URI = "https://csp.example.com/r"
+    lagodna, ostra = _polityki(_odpowiedz()[NAGLOWEK_REPORT_ONLY])
+    assert _zrodla(lagodna, "report-uri") == ["https://csp.example.com/r"]
+    assert _zrodla(ostra, "report-uri") == ["https://csp.example.com/r"]
+    assert KLUCZ not in ostra
+
+
+def test_bez_adresu_raportow_bez_ostrej(ustawienia):
+    ustawienia.SENTRY_CLIENT_DSN = ""
+    res = _odpowiedz()
+    assert res[NAGLOWEK_REPORT_ONLY] == csp.zbuduj_polityke()
+
+
+def test_wylaczenie(ustawienia):
+    ustawienia.BPP_CSP_OSTRA_RAPORTUJ = False
+    res = _odpowiedz()
+    assert res[NAGLOWEK_REPORT_ONLY] == csp.zbuduj_polityke()
+
+
+def test_csp_wylaczony_wylacza_tez_ostra(ustawienia):
+    ustawienia.BPP_CSP_ENABLED = False
+    res = _odpowiedz()
+    assert NAGLOWEK_REPORT_ONLY not in res
+    assert NAGLOWEK_WYMUSZAJACY not in res
+
+
+def test_lagodna_wymuszajaca_ostra_w_osobnym_naglowku(ustawienia):
+    ustawienia.BPP_CSP_REPORT_ONLY = False
+    res = _odpowiedz()
+    assert res[NAGLOWEK_WYMUSZAJACY] == csp.zbuduj_polityke()
+    ostra = res[NAGLOWEK_REPORT_ONLY]
+    assert "," not in ostra
+    assert "'unsafe-inline'" not in _zrodla(ostra, "script-src")
+
+
+def test_altmetric_w_obu_politykach(ustawienia):
+    odp = HttpResponse("ok")
+    odp[NAGLOWEK_DODATKOW] = "altmetric"
+    res = _odpowiedz(response=odp)
+    assert NAGLOWEK_DODATKOW not in res
+    for polityka in _polityki(res[NAGLOWEK_REPORT_ONLY]):
+        assert "https://api.altmetric.com" in _zrodla(polityka, "script-src")
+        assert "https://embed.altmetric.com" in _zrodla(polityka, "style-src")
+
+
+@pytest.mark.parametrize(
+    "dsn,oczekiwany",
+    [
+        (DSN, ADRES_GT),
+        (
+            f"https://{KLUCZ}@gt.example.com:8443/sentry/12",
+            f"https://gt.example.com:8443/sentry/api/12/security/?sentry_key={KLUCZ}",
+        ),
+        (f"https://{KLUCZ}:sekret@gt.example.com/3/", None),
+        ("https://gt.example.com/3", ""),  # brak klucza
+        (f"https://{KLUCZ}@gt.example.com/", ""),  # brak projektu
+        (f"https://{KLUCZ}@gt.example.com/abc", ""),
+        ("", ""),
+        (None, ""),
+        (f"ftp://{KLUCZ}@gt.example.com/3", ""),
+    ],
+)
+def test_adres_raportow_z_dsn(dsn, oczekiwany):
+    if oczekiwany is None:
+        # Stary format DSN z sekretem: bierzemy tylko klucz publiczny.
+        oczekiwany = f"https://gt.example.com/api/3/security/?sentry_key={KLUCZ}"
+    assert adres_raportow_z_dsn(dsn) == oczekiwany
+
+
+def test_zaostrz_bez_script_src_bierze_default_src():
+    wynik = zaostrz_polityke("default-src 'self' 'unsafe-inline'; img-src *")
+    assert wynik == (
+        "default-src 'self' 'unsafe-inline'; img-src *; "
+        "script-src 'self' 'inline-speculation-rules'"
+    )
+
+
+def test_zaostrz_scisla_polityka_bez_zmian_poza_regulami():
+    wynik = zaostrz_polityke("default-src 'self'; script-src 'self'")
+    assert wynik == "default-src 'self'; script-src 'self' 'inline-speculation-rules'"
