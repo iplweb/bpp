@@ -508,7 +508,7 @@ requires-dist = [
     { name = "django-formdefaults", specifier = ">=0.6.5" },
     { name = "django-formtools", specifier = ">=2.7,<3" },
     { name = "django-fsm-2", specifier = ">=4.3.0,<5" },
-    { name = "django-grappelli", git = "https://github.com/mpasternak/django-grappelli.git?rev=65cfdad28b4b28d3ea24386d6e2355e0bd3a633f" },
+    { name = "django-grappelli", git = "https://github.com/mpasternak/django-grappelli.git?rev=0670a704e827af448617af37e0eecbb523a673a0" },
     { name = "django-group-by", specifier = "==0.3.1" },
     { name = "django-import-export", git = "https://github.com/mpasternak/django-import-export.git?rev=d6ee0d39194fee31437affbdc6fee5ce549b4b8f" },
     { name = "django-liveops", extras = ["celery"], specifier = ">=0.4.1,<0.5" },
@@ -1954,7 +1954,7 @@ wheels = [
 [[package]]
 name = "django-grappelli"
 version = "5.0.1"
-source = { git = "https://github.com/mpasternak/django-grappelli.git?rev=65cfdad28b4b28d3ea24386d6e2355e0bd3a633f#65cfdad28b4b28d3ea24386d6e2355e0bd3a633f" }
+source = { git = "https://github.com/mpasternak/django-grappelli.git?rev=0670a704e827af448617af37e0eecbb523a673a0#0670a704e827af448617af37e0eecbb523a673a0" }
 
 [[package]]
 name = "django-group-by"

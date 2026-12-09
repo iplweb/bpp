@@ -23,26 +23,53 @@
 
     ![Lista uczelni z zaznaczoną nazwą uczelni](../images/redaktor/uczelnia/04-lista-uczelni.png)
 
-Otworzy się formularz ustawień uczelni. Jest długi i podzielony na zwijane
-sekcje (np. „Strona wizualna”, „Profil autora (podstrona)”, „Wydruki”) —
-kliknij nagłówek sekcji, aby ją rozwinąć lub zwinąć. Użytkownicy końcowi, a
-nawet administratorzy, nie będą tu zaglądać zbyt często, ale mimo to doradzamy
-rozwagę w edycji ustawień obiektu uczelnia.
+Otworzy się formularz ustawień uczelni. Ustawień jest dużo, więc formularz
+jest podzielony na **zakładki**, a każda zakładka na sekcje:
+
+![Zakładki formularza uczelni](../images/redaktor/uczelnia/07-zakladki.png)
+
+| Zakładka | Co w niej jest |
+|---|---|
+| **Ogólne** | nazwa, skrót, strona (domena), motyw kolorystyczny, favicon, tytuł i komunikat strony głównej, obca jednostka; „Struktura uczelni”; „Deklaracja dostępności” |
+| **Wygląd strony** | „Logo i nawigacja”, „Strona główna”, „Jednostki i wydziały”, „Strona rekordu”, „Autorzy i przeglądanie danych”, „Rankingi i raporty slotów”, „Wyszukiwanie i formularze”; ukrywanie statusu korekty |
+| **Profil autora** | układ podstrony autora (edytor kafelków) i jej opcje |
+| **Wydruki** | [marginesy, czcionka i orientacja wydruków](#wydruki) |
+| **Redakcja** | „Opcje edycji”, „Podpowiadanie dyscyplin”, „Zgłaszanie publikacji” |
+| **Ewaluacja** | przydzielanie slotów, liczby N uczelni |
+| **PBN** | „PBN API” |
+| **Udostępnianie danych** | „REST API (/api/v1/)”, „Serwer MCP dla asystentów AI (/mcp)”, „OAI-PMH dla Primo (/oai/)”, „Eksport CERIF / OpenAIRE (/cerif-oai/)” |
+| **Integracje** | „Scopus”, „Clarivate Analytics API”, „ORCID”, „Repozytorium DSpace (eksport i linki)”, „Integracje Google” |
+| **Adnotacje** | adnotacje i data ostatniej zmiany rekordu |
+
+- Kliknij zakładkę, aby ją otworzyć. Między zakładkami można też
+  przechodzić strzałkami w lewo i w prawo.
+- Wszystkie zakładki są częścią jednego formularza. Przycisk **„Zapisz”**
+  zapisuje zmiany ze wszystkich zakładek naraz.
+- **„Zapisz i kontynuuj edycję”** wraca na zakładkę, na której pracujesz.
+  Adres strony zawiera nazwę zakładki (np. `…/change/#tab-wydruki`), więc
+  można go zapisać w zakładkach przeglądarki albo komuś wysłać.
+- Jeśli zapis się nie uda, otworzy się zakładka z błędem. Jest oznaczona na
+  czerwono znakiem **„!”**.
+
+Użytkownicy końcowi, a nawet administratorzy, nie będą tu zaglądać zbyt
+często, ale mimo to doradzamy rozwagę w edycji ustawień obiektu uczelnia.
 
 !!! tip "Szybkie przejście do konkretnego ustawienia"
-    Nie musisz przeszukiwać sekcji. Wpisz fragment nazwy ustawienia
+    Nie musisz przeszukiwać zakładek. Wpisz fragment nazwy ustawienia
     w [wyszukiwanie globalne](wyszukiwanie-redagowanie.md#wyszukiwanie-globalne)
     na górze modułu redagowania, np. `pokazuj raport autora`. Pasujące
     pola pojawią się w grupie **„Ustawienia uczelni”** (wielkość liter
     i polskie znaki nie mają znaczenia). Po kliknięciu otworzy się
-    formularz uczelni z rozwiniętą sekcją, przewinięty do tego pola,
+    formularz uczelni na właściwej zakładce, przewinięty do tego pola,
     a samo pole na chwilę zostanie podświetlone.
 
 !!! note "Sekcje integracji widzi tylko superużytkownik"
     Sekcje **„PBN API”**, **„Clarivate Analytics API”**, **„ORCID”**
     i **„Repozytorium DSpace (eksport i linki)”** są widoczne w formularzu
     wyłącznie dla superużytkownika. Inni użytkownicy edytujący rekord
-    uczelni ich nie widzą, a zapis formularza nie zmienia tych ustawień.
+    uczelni ich nie widzą: nie mają zakładki **„PBN”**, a na zakładce
+    **„Integracje”** widzą tylko pozostałe sekcje. Zapis formularza nie
+    zmienia tych ustawień.
     Adres repozytorium potrzebny tylko do wyszukiwania odpowiedników prac
     w repozytorium można też wpisać w formularzu **Wyszukiwanie
     odpowiedników w DSpace** — patrz
@@ -50,7 +77,7 @@ rozwagę w edycji ustawień obiektu uczelnia.
 
 ## Wydruki: marginesy, czcionka i orientacja raportu {#wydruki}
 
-Sekcja **„Wydruki”** formularza uczelni decyduje o tym, jak wyglądają
+Zakładka **„Wydruki”** formularza uczelni decyduje o tym, jak wyglądają
 wydruki stron serwisu — także plik PDF zapisany z okna drukowania
 przeglądarki („Zapisz jako PDF”).
 
@@ -85,7 +112,7 @@ przed drukowaniem).
 
 ## Integracja z Web Of Science
 
-Po rozwinięciu sekcji „Clarivate Analytics API” możemy uzupełnić nazwę
+Na zakładce **„Integracje”**, w sekcji „Clarivate Analytics API”, możemy uzupełnić nazwę
 użytkownika i hasło do Clarivate Analytics API. W ten sposób będziemy mogli
 zaciągać liczbę cytowań dla rekordów i autorów.
 
@@ -98,7 +125,7 @@ zaciągać liczbę cytowań dla rekordów i autorów.
 ## Integracja z PBN
 
 Jeżeli w PBN uzyskaliśmy rolę „Menedżer aplikacji”, możemy utworzyć token
-aplikacji i wpisać te dane do BPP w sekcji **„PBN API”**: zaznacz „Czy używać
+aplikacji i wpisać te dane do BPP na zakładce **„PBN”** (sekcja **„PBN API”**): zaznacz „Czy używać
 integracji z PBN?”, uzupełnij „Adres API w PBN”, „Nazwa aplikacji w PBN”
 i „Token aplikacji w PBN”, wskaż „Użytkownik BPP dla PBN API” i zapisz rekord.
 Umożliwi to autoryzowanie użytkownika loginem w PBN (na głównej stronie, menu

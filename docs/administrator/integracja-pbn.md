@@ -11,7 +11,7 @@ znajdziesz na stronie [Konfiguracja integracji z serwisami PBN](konfiguracja-pbn
 2.  Adres zwrotny ("callback") dla aplikacji należy ustawić jako <https://nazwa.serwera.bpp/pbn_api/callback>
 
 3.  Identyfikator i token aplikacji należy wpisać do ustawień obiektu Uczelnia w module
-    redagowania (**Struktura** → **Uczelnia** → sekcja **„PBN API”**, widoczna tylko
+    redagowania (**Struktura** → **Uczelnia** → zakładka **„PBN”**, widoczna tylko
     dla superużytkownika)
 
 4.  Podczas edycji powyższych ustawień należy zwrócić uwagę na adres PBN API,
@@ -55,7 +55,7 @@ znajdziesz na stronie [Konfiguracja integracji z serwisami PBN](konfiguracja-pbn
     wysłana bez oświadczeń.
 
     Możliwość wysyłki prac bez oświadczeń zależy od **konfiguracji systemu** - należy
-    ją włączyć w module redagowania: **Struktura** → **Uczelnia**, sekcja **PBN API**,
+    ją włączyć w module redagowania: **Struktura** → **Uczelnia**, zakładka **PBN**,
     pole „Wysyłaj prace bez oświadczeń”.
 
 ## Wgrywanie wyłącznie opłat do PBN przez API

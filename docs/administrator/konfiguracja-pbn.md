@@ -22,11 +22,11 @@ Przed rozpoczęciem konfiguracji należy:
 ## Dostęp do konfiguracji
 
 Ustawienia PBN widzi i zmienia wyłącznie **superużytkownik** — innym
-redaktorom ta sekcja formularza w ogóle się nie wyświetla.
+redaktorom zakładka **„PBN”** formularza w ogóle się nie wyświetla.
 
 1.  Zaloguj się do modułu redagowania jako superużytkownik.
 2.  Z górnego menu wybierz **Struktura** → **Uczelnia** i otwórz swoją uczelnię.
-3.  Przewiń do sekcji **PBN API**.
+3.  Otwórz zakładkę **PBN** (sekcja **PBN API**).
 
 ![Sekcja „PBN API” w formularzu uczelni](../images/administrator/konfiguracja-pbn/01-sekcja-pbn-api.png)
 

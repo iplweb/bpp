@@ -24,7 +24,7 @@ jednostki) — tylko na stronie pojedynczego rekordu.
 
 1. W module redagowania otwórz **Uczelnia** i wybierz swoją uczelnię
    (patrz [Edycja danych uczelni](../redaktor/uczelnia.md)).
-2. Rozwiń sekcję **„Strona wizualna”**.
+2. Otwórz zakładkę **„Wygląd strony”**, sekcja **„Strona rekordu”**.
 3. Zaznacz **„Pokazuj znaczek Altmetric na stronie rekordu”**.
 4. Opcjonalnie wybierz **„Wygląd znaczka Altmetric”**:
     - **Mały „pączek”** (domyślnie),

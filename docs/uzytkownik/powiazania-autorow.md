@@ -160,7 +160,8 @@ Przycisków „Zobacz sieć powiązań” nie ma, gdy:
 
 !!! note "Dla administratora: gdzie się to włącza"
     Dla całej uczelni — pole **„Pokazuj sieć powiązań autorów”** w sekcji
-    „Strona wizualna” rekordu uczelni (domyślnie włączone). Dla jednego
+    „Autorzy i przeglądanie danych” (zakładka „Wygląd strony”) rekordu
+    uczelni (domyślnie włączone). Dla jednego
     autora — pole **„Pokazuj sieć powiązań”** w formularzu autora:
     puste = jak w ustawieniu uczelni, „Tak”/„Nie” = nadpisuje je dla tej
     osoby. Wyłączona sieć jest niedostępna dla wszystkich, także pod

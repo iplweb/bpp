@@ -236,7 +236,8 @@ Serwer MCP jest domyślnie **włączony**. Wyłącza się go dla całej uczelni:
 
 1. Przejdź do **Redagowanie → Struktura → Uczelnia** i kliknij nazwę swojej
    uczelni.
-2. Rozwiń sekcję **„Serwer MCP dla asystentów AI (/mcp)”**.
+2. Otwórz zakładkę **„Udostępnianie danych”**, sekcja **„Serwer MCP dla
+   asystentów AI (/mcp)”**.
 3. Odznacz **„Włącz serwer MCP dla asystentów AI (/mcp)”** i kliknij
    **Zapisz**.
 
