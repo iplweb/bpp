@@ -291,30 +291,42 @@ class BppUser(AbstractUser, ModelZAdnotacjami):
 
 # Uzupełnianie pól użytkownika na bazie LDAP:
 
+
+def uzupelnij_konto_z_ldap(user, ldap_user):
+    """Uzupełnij konto BPP danymi z katalogu LDAP (przy każdym logowaniu).
+
+    ``is_active`` ustawiamy wyłącznie dla konta zakładanego właśnie teraz.
+    Konto istniejące zachowuje stan nadany w BPP — konto wyłączone przez
+    administratora pozostaje wyłączone, a formularz logowania odrzuca je
+    (``AuthenticationForm.confirm_login_allowed``)."""
+
+    AUTH_LDAP_USER_ATTR_MAP = {
+        "first_name": ("givenName", "BrakImieniaWActiveDirectory"),
+        "last_name": ("sn", "BrakNazwiskaWActiveDirectory"),
+        "email": ("mail", PUSTY_ADRES_EMAIL),
+    }
+
+    for attr, value in AUTH_LDAP_USER_ATTR_MAP.items():
+        ldap_attr, default = value
+        ldap_value = ldap_user.attrs.get(ldap_attr, value)
+
+        if isinstance(ldap_value, Iterable):
+            ldap_value = " ".join([str(x) for x in ldap_value])
+        setattr(user, attr, ldap_value)
+
+    if user.pk is None:
+        user.is_active = True
+
+    # Zresetuj uprawnienia superużytkownika i 'w zespole' dla użytkowników
+    # autoryzujących się po LDAP:
+    user.is_superuser = False
+    user.is_staff = False
+
+
 if getattr(settings, "AUTH_LDAP_SERVER_URI", None):
     from django_auth_ldap.backend import populate_user
 
     @receiver(populate_user)
     def populate_bppuser(user, ldap_user, **kwargs):
         # Populate the Django user from the LDAP directory.
-
-        AUTH_LDAP_USER_ATTR_MAP = {
-            "first_name": ("givenName", "BrakImieniaWActiveDirectory"),
-            "last_name": ("sn", "BrakNazwiskaWActiveDirectory"),
-            "email": ("mail", PUSTY_ADRES_EMAIL),
-        }
-
-        for attr, value in AUTH_LDAP_USER_ATTR_MAP.items():
-            ldap_attr, default = value
-            ldap_value = ldap_user.attrs.get(ldap_attr, value)
-
-            if isinstance(ldap_value, Iterable):
-                ldap_value = " ".join([str(x) for x in ldap_value])
-            setattr(user, attr, ldap_value)
-
-        user.is_active = True
-
-        # Zresetuj uprawnienia superużytkownika i 'w zespole' dla użytkowników
-        # autoryzujących się po LDAP:
-        user.is_superuser = False
-        user.is_staff = False
+        uzupelnij_konto_z_ldap(user, ldap_user)
