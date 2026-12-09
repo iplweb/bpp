@@ -17603,6 +17603,15 @@ COPY public.django_countdown_sitecountdown (id, countdown_time, message, long_de
 --
 
 COPY public.django_migrations (id, app, name, applied) FROM stdin;
+328	bpp	0235_auto_20210125_0042	2000-01-01 00:00:00+00
+372	bpp	0279_usun_ost_akt_pbn	2000-01-01 00:00:00+00
+668	ewaluacja2021	0016_alter_iloscudzialowdlaautora_2022_2025_unique_together_and_more	2000-01-01 00:00:00+00
+113	bpp	0036_auto_20160117_2147	2000-01-01 00:00:00+00
+1107	raport_slotow	0022_liveops	2000-01-01 00:00:00+00
+1096	bpp	0467_faza_c_drop_wydzial	2000-01-01 00:00:00+00
+1097	bpp	0468_faza_c_drop_legacy_markery	2000-01-01 00:00:00+00
+1098	bpp	0469_faza_c_czysc_contenttype_wydzial	2000-01-01 00:00:00+00
+476	bpp	0369_wyd_zwarte_nadrzedne_w_pbn	2000-01-01 00:00:00+00
 578	deduplikator_autorow	0001_initial	2000-01-01 00:00:00+00
 934	test_bpp	0003_testreport	2000-01-01 00:00:00+00
 533	bpp	0419_merge_20260601_1319	2000-01-01 00:00:00+00
@@ -17933,7 +17942,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 325	bpp	0233_wiecej_doktoratow_dla_jednego	2000-01-01 00:00:00+00
 326	bpp	0234_rekord_mat_nadrzedne	2000-01-01 00:00:00+00
 327	bpp	0235_auto_20210201_1305	2000-01-01 00:00:00+00
-328	bpp	0235_auto_20210125_0042	2000-01-01 00:00:00+00
 331	bpp	0238_drop_pesel_md5	2000-01-01 00:00:00+00
 332	bpp	0239_egeria_import_new_autor_flds	2000-01-01 00:00:00+00
 333	bpp	0240_auto_20210228_1739	2000-01-01 00:00:00+00
@@ -18133,7 +18141,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 567	pbn_api	0056_delete_osobazinstytucji	2000-01-01 00:00:00+00
 568	pbn_api	0057_osobazinstytucji	2000-01-01 00:00:00+00
 569	pbn_api	0058_alter_osobazinstytucji_title	2000-01-01 00:00:00+00
-372	bpp	0279_usun_ost_akt_pbn	2000-01-01 00:00:00+00
 570	pbn_api	0059_alter_osobazinstytucji__from	2000-01-01 00:00:00+00
 571	pbn_api	0060_alter_osobazinstytucji_personid	2000-01-01 00:00:00+00
 572	pbn_api	0061_remove_pbn_export_queue	2000-01-01 00:00:00+00
@@ -18225,7 +18232,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 665	ewaluacja2021	0013_alter_iloscudzialowdlaautora_ilosc_udzialow_and_more	2000-01-01 00:00:00+00
 666	ewaluacja2021	0014_iloscudzialowzarok	2000-01-01 00:00:00+00
 667	ewaluacja2021	0015_dyscyplina_nie_raportowana	2000-01-01 00:00:00+00
-668	ewaluacja2021	0016_alter_iloscudzialowdlaautora_2022_2025_unique_together_and_more	2000-01-01 00:00:00+00
 41	pbn_api	0007_publication	2000-01-01 00:00:00+00
 335	bpp	0242_auto_20210307_1110	2000-01-01 00:00:00+00
 371	bpp	0278_autorzy_profil_orcid	2000-01-01 00:00:00+00
@@ -18321,7 +18327,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 970	bpp	0417_ensure_uczelnia_site_not_null	2000-01-01 00:00:00+00
 761	import_list_ministerialnych	0005_add_duplicate_tracking_fields	2000-01-01 00:00:00+00
 762	import_list_ministerialnych	0006_importlistministerialnych_nie_porownuj_po_tytulach	2000-01-01 00:00:00+00
-113	bpp	0036_auto_20160117_2147	2000-01-01 00:00:00+00
 763	import_list_ministerialnych	0007_move_files_to_protected	2000-01-01 00:00:00+00
 764	import_list_ministerialnych	0008_remove_null_from_string_fields	2000-01-01 00:00:00+00
 766	import_polon	0002_remove_wierszimportuplikupolon_orig_and_more	2000-01-01 00:00:00+00
@@ -18596,7 +18601,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 935	zglos_publikacje	0001_initial	2000-01-01 00:00:00+00
 936	zglos_publikacje	0002_auto_20220710_2331	2000-01-01 00:00:00+00
 937	zglos_publikacje	0003_auto_20220801_2045	2000-01-01 00:00:00+00
-1107	raport_slotow	0022_liveops	2000-01-01 00:00:00+00
 938	zglos_publikacje	0004_auto_20220801_2128	2000-01-01 00:00:00+00
 939	zglos_publikacje	0005_auto_20220807_2329	2000-01-01 00:00:00+00
 940	zglos_publikacje	0006_auto_20220815_1752	2000-01-01 00:00:00+00
@@ -18781,10 +18785,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1093	bpp	0471_deduplikuj_autor_jednostka_bez_daty	2000-01-01 00:00:00+00
 1094	bpp	0472_constraint_autor_jednostka_bez_daty	2000-01-01 00:00:00+00
 1095	bpp	0466_faza_c_backfill_poprzednie_nazwy	2000-01-01 00:00:00+00
-1096	bpp	0467_faza_c_drop_wydzial	2000-01-01 00:00:00+00
-1097	bpp	0468_faza_c_drop_legacy_markery	2000-01-01 00:00:00+00
-1098	bpp	0469_faza_c_czysc_contenttype_wydzial	2000-01-01 00:00:00+00
-476	bpp	0369_wyd_zwarte_nadrzedne_w_pbn	2000-01-01 00:00:00+00
 1105	pbn_api	0078_deduplikacja_publikacji_instytucji	2000-01-01 00:00:00+00
 1106	pbn_api	0079_constraint_publikacja_instytucji	2000-01-01 00:00:00+00
 1091	pbn_api	0076_unikalne_uuid_dyscyplin	2000-01-01 00:00:00+00
