@@ -209,9 +209,12 @@ def resend_all_errors(request):
         return HttpResponseRedirect(reverse_lazy("pbn_export_queue:export-queue-list"))
 
     # Get items with technical errors only (rodzaj_bledu=TECHNICZNY) with limit
-    error_items = kolejka_dla_requestu(request).filter(
-        zakonczono_pomyslnie=False, rodzaj_bledu=RodzajBledu.TECHNICZNY
-    )[:100]  # Limit do 100
+    # Bez błędów nieaktualnych — ich rekord poszedł już później do PBN.
+    error_items = (
+        kolejka_dla_requestu(request)
+        .filter(zakonczono_pomyslnie=False, rodzaj_bledu=RodzajBledu.TECHNICZNY)
+        .bez_nieaktualnych()[:100]  # Limit do 100
+    )
 
     if not error_items:
         messages.warning(
@@ -331,11 +334,9 @@ class PBNExportQueueCountsView(LoginRequiredMixin, PBNExportQueuePermissionMixin
             "pending_count": kolejka.filter(zakonczono_pomyslnie=None).count(),
             "waiting_count": kolejka.filter(retry_after_user_authorised=True).count(),
             "wykluczone_count": kolejka.filter(wykluczone=True).count(),
-            "error_techniczny_count": kolejka.filter(
-                zakonczono_pomyslnie=False,
-                rodzaj_bledu=RodzajBledu.TECHNICZNY,
-                wykluczone=False,
-            ).count(),
+            # Jak na stronie kolejki: rekordy (bez nieaktualnych) + wpisy.
+            "error_techniczny_count": kolejka.bledy_techniczne().liczba_rekordow(),
+            "error_techniczny_wpisy_count": kolejka.bledy_techniczne().count(),
             "error_merytoryczny_count": kolejka.filter(
                 zakonczono_pomyslnie=False,
                 rodzaj_bledu=RodzajBledu.MERYTORYCZNY,

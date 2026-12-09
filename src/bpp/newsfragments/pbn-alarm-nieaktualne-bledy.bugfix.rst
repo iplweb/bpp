@@ -1,0 +1,1 @@
+Codzienny alarm o błędach technicznych kolejki eksportu PBN nie liczy już wpisów, których rekord wysłano później pomyślnie (ani wpisów wykluczonych z eksportu); te same nieaktualne błędy znikają też z licznika i filtra „błędy techniczne” na stronie kolejki oraz z masowej ponownej wysyłki błędów technicznych.

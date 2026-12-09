@@ -180,6 +180,10 @@ class BppMicrosoftAuthenticationBackend(MicrosoftAuthenticationBackend):
                 last_name=last_name,
                 email=email,
             )
+            # Konto logujące się przez Microsoft nie ma hasła lokalnego.
+            # Bez tego kolumna ``password`` zostaje pusta (``""``), co Django
+            # uznaje za hasło „używalne” (GHSA-mg27-f6hp-rvm8).
+            user.set_unusable_password()
             user.save()
 
         existing_account = self._get_existing_microsoft_account(user)

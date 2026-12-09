@@ -1210,6 +1210,10 @@ SENDFILE_URL = MEDIA_URL
 # złożoności, bez cyklicznej rotacji.
 PASSWORD_MIN_LENGTH = env("DJANGO_BPP_PASSWORD_MIN_LENGTH")
 
+# Ważność linku resetu hasła (``django_bpp.reset_hasla``): doba, jak
+# wcześniej w ``django-password-policies``.
+PASSWORD_RESET_TIMEOUT = 24 * 60 * 60
+
 # django-password-policies: bez wymogu liter, cyfr i znaków specjalnych.
 # Zostają: zakaz >3 jednakowych znaków z rzędu, popularnych ciągów
 # (qwerty, 12345…), adresu e-mail jako hasła i historia haseł.
