@@ -1,0 +1,1 @@
+Wzmocniono ochronę operacji w deduplikatorze autorów: scalanie autorów i „Zacznij od początku” wykonują się wyłącznie po kliknięciu przycisku na stronie deduplikatora (żądanie POST z tokenem CSRF), a nie przez otwarcie adresu.

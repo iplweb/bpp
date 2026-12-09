@@ -231,10 +231,12 @@
                         </a>
                         <div class="accordion-content deduplikator-autorow__accordion-content" data-tab-content>
                             <p class="deduplikator-autorow__status-text--spaced">Prześledzileś już kilku autorów.</p>
-                            <a href="{% url 'deduplikator_autorow:reset_skipped_authors' %}" data-jedno-klikniecie
-                               class="button alert expanded small">
-                                Zacznij od początku
-                            </a>
+                            <form method="post" action="{% url 'deduplikator_autorow:reset_skipped_authors' %}" class="deduplikator-autorow__form">
+                                {% csrf_token %}
+                                <button type="submit" class="button alert expanded small">
+                                    Zacznij od początku
+                                </button>
+                            </form>
                         </div>
                     </li>
                     {% endif %}
@@ -1214,8 +1216,9 @@
             // Make AJAX call
             $.ajax({
                 url: '{% url "deduplikator_autorow:scal_autorow" %}',
-                type: 'GET',
+                type: 'POST',
                 dataType: 'json',
+                headers: {'X-CSRFToken': '{{ csrf_token }}'},
                 data: requestData,
                 complete: function(xhr, status) {
                     console.log('AJAX complete, status:', status, 'xhr:', xhr);
@@ -1713,8 +1716,9 @@
                 // Merge this duplicate
                 $.ajax({
                     url: '{% url "deduplikator_autorow:scal_autorow" %}',
-                    type: 'GET',
+                    type: 'POST',
                     dataType: 'json',
+                    headers: {'X-CSRFToken': '{{ csrf_token }}'},
                     data: {
                         'main_autor_id': mainAuthorId,
                         'duplicate_autor_id': duplicateId,

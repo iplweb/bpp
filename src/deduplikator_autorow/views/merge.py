@@ -10,7 +10,7 @@ import traceback
 from django.contrib import messages
 from django.http import JsonResponse
 from django.shortcuts import redirect
-from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_http_methods, require_POST
 
 from bpp.const import GR_WPROWADZANIE_DANYCH
 from bpp.models import Autor, Uczelnia
@@ -23,12 +23,12 @@ from .helpers import _read_param, _resolve_autor_id, group_required
 
 
 @group_required(GR_WPROWADZANIE_DANYCH)
-@require_http_methods(["GET", "POST"])
+@require_POST
 def scal_autorow_view(request):
     """
     Widok do scalania autorów automatycznie.
 
-    Przyjmuje parametry (warianty):
+    Przyjmuje wyłącznie POST z tokenem CSRF, parametry (warianty):
     - main_autor_id / duplicate_autor_id: ID autorów BPP (preferowane)
     - main_scientist_id / duplicate_scientist_id: ID Scientist z PBN
       (mapowane do Autor przez rekord_w_bpp; backwards-compat)
@@ -62,7 +62,7 @@ def scal_autorow_view(request):
         try:
             raise ValueError(
                 "scal_autorow_view: missing required params after resolution. "
-                f"GET={dict(request.GET)} POST_keys={list(request.POST.keys())} "
+                f"POST_keys={list(request.POST.keys())} "
                 f"resolved main={main_autor_id} duplicate={duplicate_autor_id}"
             )
         except ValueError:
