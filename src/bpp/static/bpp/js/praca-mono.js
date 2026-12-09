@@ -239,6 +239,8 @@
                 SMALL: 1, SPAN: 1, MARK: 1, BR: 1
             };
             var DOZWOLONE_ATRYBUTY = {lang: 1, 'class': 1};
+            // Te znaczniki pomijamy razem z treścią (kod, nie tekst opisu).
+            var POMIJANE_Z_TRESCIA = {SCRIPT: 1, STYLE: 1, TEMPLATE: 1, NOSCRIPT: 1};
 
             function kopiujBezpiecznie(zrodlo, cel) {
                 zrodlo.childNodes.forEach(function (wezel) {
@@ -254,7 +256,7 @@
                             });
                             kopiujBezpiecznie(wezel, nowy);
                             cel.appendChild(nowy);
-                        } else {
+                        } else if (!POMIJANE_Z_TRESCIA[wezel.tagName]) {
                             // Nieznany znacznik: zostaje sama treść.
                             kopiujBezpiecznie(wezel, cel);
                         }
