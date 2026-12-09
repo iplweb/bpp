@@ -8,7 +8,9 @@ from django.contrib.messages.storage.cookie import CookieStorage
 from django.template.loader import render_to_string
 from django.test import RequestFactory
 from django.urls import reverse
-from django.utils.html import escapejs, format_html
+from django.utils.html import format_html
+
+from bpp.tests.helpers import komunikaty_ze_strony
 
 ZWYKLY = "Komunikat <b>x</b>"
 ESCAPOWANY = "Komunikat &lt;b&gt;x&lt;/b&gt;"
@@ -50,9 +52,13 @@ def test_front_komunikat_zwykly_string_escapowany(client, uczelnia):
     html = res.content.decode()
     # Szablon Mustache nie wstawia surowego ``text``.
     assert "{{{ text }}}" not in html
-    # Do szablonu trafia wersja zescapowana po stronie serwera.
-    assert "html: '" + escapejs(ESCAPOWANY) + "'" in html
-    assert "html: '" + escapejs(ZWYKLY) + "'" not in html
+    # Do bloku JSON dla komunikaty.js trafia wersja zescapowana po stronie
+    # serwera (pole ``html``), a surowa treść tylko jako ``text``.
+    komunikaty, surowy = komunikaty_ze_strony(html)
+    assert [k["html"] for k in komunikaty] == [ESCAPOWANY]
+    assert [k["text"] for k in komunikaty] == [ZWYKLY]
+    # Znaczniki nie wychodzą do HTML-u strony ani w bloku JSON.
+    assert "<b>" not in surowy
 
 
 @pytest.mark.django_db
@@ -61,7 +67,9 @@ def test_front_komunikat_format_html_renderuje_html(client, uczelnia):
     _ustaw_komunikat(client, tekst)
     res = client.get("/")
     html = res.content.decode()
-    assert "html: '" + escapejs(tekst) + "'" in html
+    komunikaty, surowy = komunikaty_ze_strony(html)
+    assert [k["html"] for k in komunikaty] == [str(tekst)]
+    assert "<a" not in surowy  # w bloku JSON jako \u003Ca
 
 
 def test_importer_step_done_komunikaty_escapowane():

@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load render_table from django_tables2 %}
+{% load static %}
 
 {% block extratitle %}
     {{ table_title }}{% if table_subtitle %} - {{ table_subtitle }}{% endif %}
@@ -80,21 +81,5 @@
         </div>
     </div>
 
-    <script>
-        $(document).ready(function() {
-            // Handle dropdown toggle
-            $('.dropdown-button').on('click', function(e) {
-                e.preventDefault();
-                e.stopPropagation();
-                $('#export-dropdown').toggleClass('is-open');
-            });
-
-            // Close dropdown when clicking outside
-            $(document).on('click', function(e) {
-                if (!$(e.target).closest('.export-dropdown').length) {
-                    $('#export-dropdown').removeClass('is-open');
-                }
-            });
-        });
-    </script>
+    <script src="{% static 'bpp/js/ranking-autorow-wyniki.js' %}"></script>
 {% endblock %}

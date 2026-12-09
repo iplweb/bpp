@@ -7,41 +7,8 @@
 {# Filtr szumu (obce skrypty, zgłoszenia bez stack trace'u) — testowany #}
 {# jednostkowo w tests/js/filtry-bledow.test.js. #}
 <script src="{% static 'bpp/js/filtry-bledow.js' %}"></script>
-<script>
-    (function () {
-        var _rollbarConfig = {
-            accessToken: "{{ ROLLBAR_CLIENT.accessToken|escapejs }}",
-            captureUncaught: true,
-            captureUnhandledRejections: true,
-            checkIgnore: function (isUncaught, args, payload) {
-                var filtry = window.bppFiltryBledow;
-                if (!filtry) {
-                    // Skrypt filtra się nie załadował — raportujemy wszystko,
-                    // tak jak przed jego wprowadzeniem.
-                    return false;
-                }
-                try {
-                    return filtry.czyPominac(payload, window.location.origin);
-                } catch (e) {
-                    // Błąd w samym filtrze NIE może wyciszyć raportu —
-                    // filtr, który przez własną awarię chowa prawdziwe
-                    // błędy, jest gorszy niż brak filtra.
-                    return false;
-                }
-            },
-            payload: {
-                environment: "{{ ROLLBAR_CLIENT.environment|escapejs }}",
-                client: {
-                    javascript: {
-                        code_version: "{{ ROLLBAR_CLIENT.codeVersion|escapejs }}",
-                        source_map_enabled: false
-                    }
-                }
-            }
-        };
-        var ns = window.Rollbar || window.rollbar;
-        if (ns && typeof ns.init === "function") {
-            window.Rollbar = ns.init(_rollbarConfig);
-        }
-    })();
-</script>
+{# Konfiguracja w rollbar-start.js, dane przez data-* (bez skryptu inline). #}
+<script src="{% static 'bpp/js/rollbar-start.js' %}"
+        data-access-token="{{ ROLLBAR_CLIENT.accessToken }}"
+        data-environment="{{ ROLLBAR_CLIENT.environment }}"
+        data-code-version="{{ ROLLBAR_CLIENT.codeVersion }}"></script>

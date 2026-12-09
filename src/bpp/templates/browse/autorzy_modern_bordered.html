@@ -62,7 +62,7 @@
                            placeholder="Wpisz początek nazwiska i wciśnij ENTER..."
                            value="{{ flt|default:'' }}"
                            class="input-group-field autorzy-search-input"
-                           id="search_form_input"/>
+                           id="search_form_input" autofocus/>
                 </div>
             </form>
         </div>
@@ -204,10 +204,5 @@
         </div>
     {% endif %}
 
-    <script type="text/javascript">
-        $(document).ready(function(){
-            $("#search_form_input").focus();
-        });
-    </script>
 </div><!-- /autorzy-modern -->
 {% endblock %}

@@ -4,12 +4,7 @@
 
 {% block extrahead %}
     {{ block.super }}
-    <script type="text/javascript">
-        /* multiseek.js config */
-        var djangoLanguageCode = '{{ LANGUAGE_CODE }}';
-        var multiseekDateFormat = 'yyyy-mm-dd';
-        var multiseekDateWeekStart = 1;
-    </script>
+    <script src="{% static 'bpp/js/multiseek-ustawienia.js' %}" data-jezyk="{{ LANGUAGE_CODE }}"></script>
     <script src="{% static 'multiseek/js/multiseek.js' %}"></script>
 {% endblock %}
 

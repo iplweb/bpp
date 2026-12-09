@@ -56,27 +56,13 @@
     {# CSS motywu i tak blokuje rysowanie strony, więc nieostylowanej treści nie widać. #}
     {# Klasę ustawia skrypt (bez JS nic nie jest ukryte), zdejmuje ją inicjalizacja niżej. #}
     {# Bezpiecznik: gdyby JS padł przed inicjalizacją, po 3 s i tak pokaż menu. #}
-    <script>
-        document.documentElement.classList.add("bpp-js-init");
-        setTimeout(function () { document.documentElement.classList.remove("bpp-js-init"); }, 3000);
-    </script>
+    {# Skrypty jako pliki, nie inline — warunek ostrej CSP (docs/administrator/zaawansowane.md). #}
+    <script src="{% static 'bpp/js/start-strony.js' %}"></script>
 
     {# Przełącznik trybu kolorów (top_bar.html): wybór z localStorage jako atrybut elementu html #}
     {# PRZED arkuszami stylów — bez mignięcia jasnej strony. Brak wpisu = jak system. #}
     {% if TRYB_KOLOROW_PRZELACZNIK %}
-        <script>
-            (function () {
-                try {
-                    var tryb = window.localStorage.getItem("bpp-tryb-kolorow");
-                    if (tryb === "jasny" || tryb === "ciemny") {
-                        document.documentElement.setAttribute("data-tryb-kolorow", tryb);
-                    }
-                } catch (e) {
-                    // localStorage zablokowany (np. tryb prywatny) — zostaje tryb systemu.
-                    if (e.name !== "SecurityError") throw e;
-                }
-            })();
-        </script>
+        <script src="{% static 'bpp/js/tryb-kolorow-start.js' %}"></script>
     {% endif %}
 
     <style>
@@ -98,37 +84,7 @@
     {# który przy starcie odczytuje z CSS-a breakpointy. #}
     {% if PODGLAD_MOTYWU %}
         <style id="bpp-motyw-podglad"></style>
-        <script>
-            {# Dev: przeładowanie strony z django-dev-helpers trzyma stałe połączenie (SSE). #}
-            {# Kilkanaście podglądów wyczerpałoby limit 6 połączeń przeglądarki na host — #}
-            {# w podglądzie wyłączamy je (na produkcji tego skryptu nie ma). #}
-            (function () {
-                var Oryginalny = window.EventSource;
-                if (!Oryginalny) return;
-                window.EventSource = function (adres, opcje) {
-                    if (String(adres).indexOf("/__dev_reload__/") === 0) {
-                        return { close: function () {}, addEventListener: function () {} };
-                    }
-                    return new Oryginalny(adres, opcje);
-                };
-            })();
-            try {
-                {# window.top — także strony w ramkach zagnieżdżonych (wyniki multiseek). #}
-                if (window.top !== window && window.top.BppKonfiguratorCss) {
-                    {# Wersja (jasna/ciemna) z atrybutu ramki konfiguratora. #}
-                    var bppOkno = window;
-                    while (bppOkno.parent !== window.top) { bppOkno = bppOkno.parent; }
-                    var bppRamka = bppOkno.frameElement;
-                    var bppWarianty = window.top.BppKonfiguratorCssWarianty || {};
-                    document.getElementById("bpp-motyw-podglad").textContent =
-                        (bppRamka && bppWarianty[bppRamka.getAttribute("data-wariant")]) ||
-                        window.top.BppKonfiguratorCss;
-                }
-            } catch (e) {
-                // Rodzic z innej domeny — zostaje pusty <style>.
-                if (e.name !== "SecurityError") throw e;
-            }
-        </script>
+        <script src="{% static 'bpp/js/podglad-motywu-start.js' %}"></script>
     {% elif MOTYW_WLASNY_URL %}
         {# Motyw z konfiguratora wyglądu — z bazy, więc poza compress. #}
         <link rel="stylesheet" type="text/css" href="{{ MOTYW_WLASNY_URL }}"/>
@@ -189,17 +145,7 @@
     {# Nieudane pobranie skryptów poniżej: SDK błędów wczytuje się dopiero po nich, #}
     {# więc samo by tego nie zobaczyło. Zgłasza to nieudane-zasoby.js. #}
     {% if SENTRY_CLIENT %}
-        <script>
-            window.bppNieudaneZasoby = [];
-            window.addEventListener("error", function (e) {
-                var cel = e.target;
-                if (cel && cel.tagName === "SCRIPT" && cel.src) {
-                    window.bppNieudaneZasoby.push({ url: cel.src, opis: "nie pobrano" });
-                } else if (e.filename && !window.jQuery) {
-                    window.bppNieudaneZasoby.push({ url: e.filename, opis: String(e.message) });
-                }
-            }, true);
-        </script>
+        <script src="{% static 'bpp/js/nieudane-zasoby-start.js' %}"></script>
     {% endif %}
 
     {# JavaScript bundle - built with esbuild, includes jQuery and all JS deps. #}
@@ -220,23 +166,10 @@
         <script src="{% static 'bpp/js/tryb-kolorow.js' %}"></script>
     {% endcompress %}
 
-    {# DataTables: polski język + lengthMenu ustawiamy SYNCHRONICZNIE tu, zaraz #}
-    {# po bundlu (który definiuje $.fn.dataTable), a NIE w $(document).ready na #}
-    {# dole <body>. Inline-inity DataTables w blokach content rejestrują swój #}
-    {# $(document).ready WCZEŚNIEJ (są wyżej w DOM) i odpalały się przed #}
-    {# ready-em z bare.html → tabela startowała z angielskim „Search". Ustawienie #}
-    {# defaultu synchronicznie gwarantuje, że każdy późniejszy .DataTable() go #}
-    {# widzi. #}
-    <script>
-        if (window.jQuery && jQuery.fn.dataTable && jQuery.fn.dataTable.defaults) {
-            jQuery.extend(true, jQuery.fn.dataTable.defaults, {
-                "language": {
-                    "url": "{% static "bpp/js/Polish.json" %}"
-                },
-                "lengthMenu": [[10, 25, 50, 100, -1], [10, 25, 50, 100, "wszystkie"]]
-            });
-        }
-    </script>
+    {# DataTables: polski język + lengthMenu — synchronicznie, zaraz po bundlu #}
+    {# (dlaczego tu, a nie w ready: komentarz w datatables-domyslne.js). #}
+    <script src="{% static 'bpp/js/datatables-domyslne.js' %}"
+            data-jezyk-url="{% static "bpp/js/Polish.json" %}"></script>
     {# Pobieranie z wyprzedzeniem (Speculation Rules API, tylko prefetch) — szybsze przejścia między stronami. #}
     {# Reguły i wykluczenia: bpp/speculation_rules.py; przełącznik: Uczelnia.przyspieszaj_nawigacje. #}
     {% load speculation_rules %}
@@ -261,34 +194,8 @@
 {% block skip_link %}<a href="#main-content" class="skip-link">Przejdź do głównej zawartości</a>{% endblock %}
 {% block body %}
 {% endblock %}
-<script type="text/javascript">
-    // Initialize Foundation and plugins after DOM is ready
-    $(document).ready(function() {
-        // Initialize Foundation
-        $(document).foundation();
-
-        // Configure Select2 defaults (Polish language already set in bundle, Foundation theme)
-        if ($.fn.select2 && $.fn.select2.defaults) {
-            $.fn.select2.defaults.set('theme', 'foundation');
-        }
-
-        // DataTables defaults (polski język + lengthMenu) są ustawiane
-        // SYNCHRONICZNIE w <head>, zaraz po bundlu — patrz komentarz tam.
-        // Tu ich NIE ustawiamy: ready na dole <body> przegrywał wyścig z
-        // inline-initami DataTables w blokach content (startowały z „Search").
-
-        // Foundation gotowe — pokaż menu ukryte do inicjalizacji (head).
-        document.documentElement.classList.remove('bpp-js-init');
-    });
-
-    // Focus search field when Select2 opens
-    $(document).on('select2:open', () => {
-        setTimeout(() => {
-            var field = document.querySelector('.select2-search__field');
-            if (field) field.focus();
-        }, 10);
-    });
-</script>
+{# Inicjalizacja Foundation — NA KOŃCU body, po ready-ach z treści strony. #}
+<script src="{% static 'bpp/js/inicjalizacja-strony.js' %}"></script>
 </body>
 <footer>
     {% load bpp_version %}

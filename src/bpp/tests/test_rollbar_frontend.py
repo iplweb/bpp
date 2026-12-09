@@ -25,15 +25,15 @@ def test_rollbar_client_with_token_returns_config():
 def test_rollbar_snippet_absent_without_token(client):
     with override_settings(ROLLBAR_CLIENT_ACCESS_TOKEN=""):
         res = client.get("/")
-    assert b"_rollbarConfig" not in res.content
+    assert b"rollbar-start" not in res.content
 
 
 @pytest.mark.django_db
 def test_rollbar_snippet_present_with_token(client):
     with override_settings(ROLLBAR_CLIENT_ACCESS_TOKEN="post_client_abc"):
         res = client.get("/")
-    assert b"_rollbarConfig" in res.content
-    assert b"post_client_abc" in res.content
+    assert b"bpp/js/rollbar-start" in res.content
+    assert b'data-access-token="post_client_abc"' in res.content
     assert b"rollbar/rollbar.umd.min" in res.content
 
 
@@ -41,8 +41,12 @@ def test_rollbar_snippet_present_with_token(client):
 def test_rollbar_snippet_has_no_person_data(client):
     with override_settings(ROLLBAR_CLIENT_ACCESS_TOKEN="post_client_abc"):
         res = client.get("/")
-    assert b"_rollbarConfig" in res.content
-    assert b"person:" not in res.content
+    assert b"bpp/js/rollbar-start" in res.content
+    # Konfiguracja Rollbara siedzi w pliku statycznym — bez danych osoby.
+    from django.contrib.staticfiles import finders
+
+    with open(finders.find("bpp/js/rollbar-start.js"), "rb") as plik:
+        assert b"person" not in plik.read()
 
 
 @pytest.mark.django_db

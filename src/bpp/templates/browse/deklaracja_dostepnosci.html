@@ -18,9 +18,8 @@
     {% if url %}
     Przekierowuję na stronę
     <a href="{{ url }}">{{ url }}</a>
-    <script>
-        location.href = '{{ url|escapejs }}';
-    </script>
+    {# Przekierowanie bez skryptu (ostra CSP). Adres przeszedł przez bezpieczny_url. #}
+    <meta http-equiv="refresh" content="0; url={{ url }}">
     {% endif %}
     {% endwith %}
     {% endif %}

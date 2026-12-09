@@ -12,10 +12,10 @@ import importlib
 import pytest
 from django.contrib import messages
 from django.urls import clear_url_caches, reverse
-from django.utils.html import escapejs
 from model_bakery import baker
 from mozilla_django_oidc.auth import OIDCAuthenticationBackend
 
+from bpp.tests.helpers import komunikaty_ze_strony
 from oidc_integration import backends as oidc_backends
 from oidc_integration.backends import BppOIDCBackend
 
@@ -104,13 +104,15 @@ def _assert_shown_once(client, resp, expected):
 
     shown = [m for m in resp.context["messages"] if m.level == messages.ERROR]
     assert [m.message for m in shown] == [expected]
-    assert escapejs(expected) in resp.content.decode()
+    komunikaty, _ = komunikaty_ze_strony(resp.content.decode())
+    assert expected in [k["text"] for k in komunikaty]
     # Komunikat dla użytkownika — bez technicznego żargonu.
     assert "OIDC" not in expected
 
     # Flash-once: kolejna odsłona nie pokazuje komunikatu ponownie.
     again = client.get("/")
-    assert escapejs(expected) not in again.content.decode()
+    komunikaty, _ = komunikaty_ze_strony(again.content.decode())
+    assert expected not in [k["text"] for k in komunikaty]
 
 
 @pytest.mark.django_db

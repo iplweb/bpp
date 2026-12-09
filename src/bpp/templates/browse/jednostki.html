@@ -63,7 +63,7 @@
                            placeholder="Wpisz część nazwy i wciśnij ENTER..."
                            value="{{ flt|default:'' }}"
                            class="input-group-field"
-                           id="search_form_input"/>
+                           id="search_form_input" autofocus/>
                 </div>
             </form>
         </div>
@@ -206,10 +206,5 @@
         </div>
     {% endif %}
 
-    <script type="text/javascript">
-        $(document).ready(function(){
-            $("#search_form_input").focus();
-        });
-    </script>
 
 {% endblock %}

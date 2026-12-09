@@ -477,10 +477,8 @@ urlpatterns = (
         url(r"^$", root, name="root"),
         url(
             r"^messages/",
-            include(
-                ("messages_extends.urls", "messages_extends"),
-                namespace="messages_extends",
-            ),
+            # Widoki BPP (tylko POST), nazwy jak w messages_extends.urls.
+            include("bpp.komunikaty_urls", namespace="messages_extends"),
         ),
         url(
             r"^.*/jsi18n/$",

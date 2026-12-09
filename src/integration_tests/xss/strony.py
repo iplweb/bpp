@@ -96,7 +96,10 @@ STRONY_PUBLICZNE = [
         "ranking autorów",
         lambda d: reverse("bpp:ranking-autorow", args=(d.ciagle.rok, d.ciagle.rok)),
     ),
+    Strona("logowanie", lambda d: reverse("login_form")),
     Strona("wyszukiwarka", lambda d: reverse("multiseek:index")),
+    Strona("wyszukiwarka — wyniki", lambda d: reverse("multiseek:results")),
+    Strona("wyszukiwarka — podgląd wyników", lambda d: reverse("live-results")),
     Strona("wyszukiwarka z odbitym ?q", lambda d: reverse("multiseek:index") + ODBITY),
 ]
 

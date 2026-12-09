@@ -1,0 +1,1 @@
+Zamknięcie powiadomienia (oznaczenie go jako przeczytanego) wymaga teraz żądania POST z tokenem CSRF. Wcześniej wystarczało wejście w odnośnik, więc obca strona mogła oznaczyć powiadomienia zalogowanego użytkownika jako przeczytane; po zamknięciu bez JavaScriptu powrót następuje tylko na stronę tego samego serwisu.
