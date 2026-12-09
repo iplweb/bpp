@@ -1,6 +1,8 @@
 {% load i18n %}
 {# BPP override of django-formdefaults' modal: submit button styled #}
 {# as a Foundation primary button so it matches the rest of the UI. #}
+{# Pod przyciskiem pole statusu [data-fd-status] — bpp/js/formdefaults-modal.js #}
+{# wpisuje tam „Zapisywanie…”, potwierdzenie zapisu albo komunikat błędu. #}
 <div class="fd-modal-backdrop">
   <div class="fd-modal{% if system_wide %} fd-modal-system{% endif %}" role="dialog" aria-modal="true">
     <button type="button" class="fd-modal-close" aria-label="{% trans 'Close' %}">×</button>
@@ -14,11 +16,11 @@
     {% else %}
       <p class="fd-help">{% trans "Check the box next to a field to save your value as your personal override. Leave it unchecked to use the system-wide default." %}</p>
     {% endif %}
-    {% if saved %}<p class="fd-saved">{% trans "Saved." %}</p>{% endif %}
     <form method="post" data-fd-form>
       {% csrf_token %}
       {% include "formdefaults/_user_edit_form.html" with form=edit_form %}
       <button type="submit" class="button submit">{% trans "Save" %}</button>
+      <p class="fd-status{% if saved %} fd-status-ok{% endif %}" role="status" aria-live="polite" data-fd-status>{% if saved %}Zapisano wartości domyślne.{% endif %}</p>
     </form>
   </div>
 </div>
