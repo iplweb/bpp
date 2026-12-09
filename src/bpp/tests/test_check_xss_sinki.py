@@ -79,6 +79,8 @@ def test_reguly_js(kod, oczekiwane):
         ("<script>\nvar n = '{{ nazwa }}';\n</script>", ["T2"]),
         ("<script>\nvar n = '{{ nazwa|escapejs }}';\n</script>", []),
         ("<script>\nvar n = {{ obiekt.pk }};\n</script>", []),
+        # jsonify (bpp.templatetags.prace) escapuje <, >, & dla <script>.
+        ("<script>\nvar d = {{ dane|jsonify }};\n</script>", []),
         ("<script>\nvar t = '{{ csrf_token }}';\n</script>", []),
         ('<script type="application/json">\n{"a": "{{ x }}"}\n</script>', []),
         ('<script type="text/javascript">\nel.innerHTML = x;\n</script>', ["J1"]),

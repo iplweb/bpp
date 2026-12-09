@@ -35,8 +35,8 @@ resztę jako szablon) i moduły `.py`. Pomija biblioteki obce (vendor,
 | P2 | `format_html(f"...")` lub z szablonem w zmiennej | `format_html("<b>{}</b>", x)` |
 | P3 | `HttpResponse` ze sklejanym HTML-em | szablon albo `format_html` |
 
-Liczby pobocznych przypadków (`.pk`, `csrf_token`, `|escapejs`, stałe
-`gettext("...")`) reguła nie zgłasza.
+Liczby pobocznych przypadków (`.pk`, `csrf_token`, `|escapejs`, `|jsonify`,
+stałe `gettext("...")`) reguła nie zgłasza.
 
 ### Istniejące wystąpienia: baseline
 

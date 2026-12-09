@@ -364,7 +364,7 @@ _ADRES_Z_DANYCH = re.compile(
 )
 # Wartości w <script> uznawane za bezpieczne bez |escapejs.
 _BEZPIECZNE_W_SKRYPCIE = re.compile(
-    r"""\|\s*(?:escapejs|json_script|length|floatformat|unlocalize|yesno|"""
+    r"""\|\s*(?:escapejs|json_script|jsonify|length|floatformat|unlocalize|yesno|"""
     r"""date|time|add|stringformat|default_if_none:\s*["']?null|"""
     r"""default:\s*["']?(?:null|0|false|true)["']?\s*$)|"""
     r"""(?:^|\.)(?:pk|id|\w+_id|\w+_pk|count|rok|year)\s*(?:\|[^|]*)?$|"""
