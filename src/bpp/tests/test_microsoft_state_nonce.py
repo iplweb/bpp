@@ -29,6 +29,16 @@ def _state_i_nonce(client, url):
     return state, cookie.value
 
 
+@pytest.fixture(autouse=True)
+def host_adresu_zwrotnego(settings):
+    """Logowanie startuje na hoście adresu zwrotnego (domena ``Site``)."""
+    from django.contrib.sites.models import Site
+
+    site = Site.objects.get(pk=settings.SITE_ID)
+    site.domain = "testserver"
+    site.save()
+
+
 @pytest.fixture
 def zalogowanie_microsoft(mocker, admin_user):
     from microsoft_auth import views
