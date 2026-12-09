@@ -691,6 +691,21 @@ def _pk_z_adresu(pk):
         return None
 
 
+def _odpowiedz_po_zmianie_listy(odpowiedz_biblioteki):
+    """Zwraca świeży obiekt odpowiedzi na każde żądanie.
+
+    Starsze wersje django-multiseek zwracają z ``manually_add_or_remove``
+    jeden obiekt odpowiedzi tworzony przy imporcie modułu. Middleware
+    (sesja, CSRF) dopisuje do odpowiedzi nagłówki i ciasteczka, więc
+    odpowiedź nie może być współdzielona między żądaniami — niezależnie od
+    wersji biblioteki tworzymy własną. Błąd (np. 400 po przekroczeniu
+    limitu listy) biblioteka tworzy per wywołanie, więc ten przekazujemy.
+    """
+    if odpowiedz_biblioteki.status_code != 200:
+        return odpowiedz_biblioteki
+    return JsonResponse({"status": "OK"})
+
+
 @never_cache
 def bpp_remove_by_hand(request, pk):
     """Add a record's PK to a list of manually removed records.
@@ -706,7 +721,7 @@ def bpp_remove_by_hand(request, pk):
     if pk is None or not widoczne_rekordy(request, [pk]):
         return HttpResponseNotFound()
     _normalize_session_removed(request)
-    return manually_add_or_remove(request, pk)
+    return _odpowiedz_po_zmianie_listy(manually_add_or_remove(request, pk))
 
 
 @never_cache
@@ -716,7 +731,7 @@ def bpp_remove_from_removed_by_hand(request, pk):
     if pk is None:
         return HttpResponseNotFound()
     _normalize_session_removed(request)
-    return manually_add_or_remove(request, pk, add=False)
+    return _odpowiedz_po_zmianie_listy(manually_add_or_remove(request, pk, add=False))
 
 
 def _moze_uzyc_formularza(user, sf):

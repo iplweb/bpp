@@ -147,6 +147,50 @@ def test_remove_by_hand_twice_does_not_500(client, denorms):
 
 
 @pytest.mark.django_db
+def test_remove_by_hand_odpowiedz_tworzona_per_zadanie(client):
+    """Każde żądanie dostaje własny obiekt odpowiedzi.
+
+    Middleware sesji dopisuje ciasteczko do zwróconej odpowiedzi; gdyby
+    była współdzielona, ciasteczko sesji jednego użytkownika trafiłoby do
+    odpowiedzi drugiego.
+    """
+    from django.test import Client
+
+    drugi = Client()
+    url_jeden = reverse("remove_from_results", kwargs={"pk": "3_1"})
+    url_dwa = reverse("remove_from_results", kwargs={"pk": "3_2"})
+
+    odp_jeden = client.get(url_jeden)
+    ciastko_jeden = odp_jeden.cookies[settings.SESSION_COOKIE_NAME].value
+    odp_dwa = drugi.get(url_dwa)
+
+    assert odp_jeden is not odp_dwa
+    assert json.loads(odp_jeden.content) == {"status": "OK"}
+    assert odp_jeden["Content-Type"] == "application/json"
+    assert odp_jeden.cookies[settings.SESSION_COOKIE_NAME].value == ciastko_jeden
+    assert odp_dwa.cookies[settings.SESSION_COOKIE_NAME].value != ciastko_jeden
+
+    odp_trzy = client.get(
+        reverse("remove_from_removed_results", kwargs={"pk": "3_1"})
+    )
+    assert odp_trzy is not odp_jeden
+    assert odp_trzy is not odp_dwa
+    assert client.session[MULTISEEK_SESSION_KEY_REMOVED] == []
+    assert drugi.session[MULTISEEK_SESSION_KEY_REMOVED] == [[3, 2]]
+
+
+@pytest.mark.django_db
+def test_remove_by_hand_limit_listy_zwraca_400(client):
+    session = client.session
+    session[MULTISEEK_SESSION_KEY_REMOVED] = [[3, n] for n in range(2048)]
+    session.save()
+
+    response = client.get(reverse("remove_from_results", kwargs={"pk": "3_99999"}))
+
+    assert response.status_code == 400
+
+
+@pytest.mark.django_db
 def test_multiseek_export_requires_login(client):
     response = client.get(reverse("multiseek-export", kwargs={"export_format": "csv"}))
     assert response.status_code == 302
