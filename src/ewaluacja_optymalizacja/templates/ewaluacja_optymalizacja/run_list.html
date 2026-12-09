@@ -96,7 +96,7 @@
                             Szczegóły
                         </a>
                         {% if run.pin_stats.unpinned > 0 %}
-                        <a href="{% url 'ewaluacja_optymalizacja:reset-discipline-pins' run.dyscyplina_naukowa.pk %}" data-jedno-klikniecie
+                        <button form="reset-pins-form-{{ run.pk }}" type="submit"
                            class="button tiny warning"
                            data-confirm="Czy na pewno chcesz zresetować przypięcia dla dyscypliny '{{ run.dyscyplina_naukowa.nazwa }}'?
 
@@ -107,7 +107,8 @@ Ta operacja:
 
 Proces może potrwać kilka minut.">
                             <span class="fi-refresh"></span> Resetuj
-                        </a>
+                        </button>
+                        <form id="reset-pins-form-{{ run.pk }}" method="post" action="{% url 'ewaluacja_optymalizacja:reset-discipline-pins' run.dyscyplina_naukowa.pk %}">{% csrf_token %}</form>
                         {% endif %}
                     </td>
                 </tr>

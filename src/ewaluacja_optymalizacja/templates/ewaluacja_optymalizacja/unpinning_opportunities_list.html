@@ -34,13 +34,16 @@
             </p>
         </div>
 
+        {# Formularze akcji (POST + CSRF); przyciski wskazują je atrybutem form= #}
+        <form id="analyze-unpinning-form" method="post" action="{% url 'ewaluacja_optymalizacja:analyze-unpinning' %}">{% csrf_token %}</form>
+        <form id="unpin-all-sensible-form" method="post" action="{% url 'ewaluacja_optymalizacja:unpin-all-sensible' %}">{% csrf_token %}</form>
         <div class="button-group">
             <a href="{% url 'ewaluacja_optymalizacja:index' %}" class="button secondary">
                 <span class="fi-arrow-left"></span> Powrót
             </a>
-            <a href="{% url 'ewaluacja_optymalizacja:analyze-unpinning' %}" class="button">
+            <button form="analyze-unpinning-form" type="submit" class="button">
                 <span class="fi-refresh"></span> Przelicz ponownie
-            </a>
+            </button>
             <a data-pobieranie href="{% url 'ewaluacja_optymalizacja:unpinning-export-xlsx' %}?{% if selected_dyscyplina %}dyscyplina={{ selected_dyscyplina }}&{% endif %}{% if selected_punktacja_zrodla %}punktacja_zrodla={{ selected_punktacja_zrodla }}&{% endif %}{% if only_sensible %}only_sensible=1{% endif %}" class="button success">
                 <span class="fi-page-export-csv"></span> Eksport do Excel
             </a>
@@ -54,7 +57,7 @@
             </a>
             {% endif %}
             {% if sensible_count > 0 %}
-            <a href="{% url 'ewaluacja_optymalizacja:unpin-all-sensible' %}"
+            <button form="unpin-all-sensible-form" type="submit"
                class="button warning"
                data-confirm="Czy na pewno chcesz odpiąć wszystkie sensowne możliwości odpinania?
 
@@ -67,7 +70,7 @@ Ta operacja:
 
 Proces może potrwać 20-30 minut w zależności od liczby dyscyplin.">
                 <span class="fi-unlock"></span> Odepnij wszystkie sensowne ({{ sensible_count }})
-            </a>
+            </button>
             {% endif %}
         </div>
 
