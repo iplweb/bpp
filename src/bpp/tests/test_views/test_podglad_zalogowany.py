@@ -70,6 +70,35 @@ def test_global_nav_pokazuje_podglad_wprowadzajacemu(
     assert TOKEN.encode() in client.get(url).content
 
 
+def _nav_po_numerze(client, pub):
+    """Global-search po samym numerze rekordu (gałąź liczbowa)."""
+    url = reverse("bpp:navigation-autocomplete") + "?" + urlencode({"q": pub.pk})
+    return client.get(url).content
+
+
+@pytest.mark.django_db
+def test_global_nav_po_numerze_ukrywa_podglad_przed_anonimem(
+    client, rekord_ukryty_podglad
+):
+    assert TOKEN.encode() not in _nav_po_numerze(client, rekord_ukryty_podglad)
+
+
+@pytest.mark.django_db
+def test_global_nav_po_numerze_ukrywa_podglad_przed_zwyklym_zalogowanym(
+    client, django_user_model, rekord_ukryty_podglad
+):
+    client.force_login(_uzytkownik(django_user_model, "zwykly", wprowadzajacy=False))
+    assert TOKEN.encode() not in _nav_po_numerze(client, rekord_ukryty_podglad)
+
+
+@pytest.mark.django_db
+def test_global_nav_po_numerze_pokazuje_podglad_wprowadzajacemu(
+    client, django_user_model, rekord_ukryty_podglad
+):
+    client.force_login(_uzytkownik(django_user_model, "redaktor", wprowadzajacy=True))
+    assert TOKEN.encode() in _nav_po_numerze(client, rekord_ukryty_podglad)
+
+
 def _url_rekordu(pub):
     return reverse(
         "bpp:browse_praca",
