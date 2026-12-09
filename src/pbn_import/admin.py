@@ -393,7 +393,3 @@ class ImportInconsistencyAdmin(DynamicAdminFilterMixin, admin.ModelAdmin):
 
     def has_add_permission(self, request):
         return False
-
-    def has_delete_permission(self, request, obj=None):
-        # Pozwól na usuwanie - może być potrzebne do czyszczenia
-        return True

@@ -39,8 +39,8 @@ class TestPBNExportQueuePermissionMixin:
 
         assert mixin.test_func() is True
 
-    def test_test_func_returns_true_for_staff(self):
-        """Test that staff user passes permission test"""
+    def test_test_func_returns_false_for_staff_bez_grupy(self):
+        """Samo ``is_staff`` (bez grupy „wprowadzanie danych”) nie wystarcza."""
         staff_user = baker.make(User, is_staff=True)
         request = RequestFactory().get("/")
         request.user = staff_user
@@ -48,7 +48,7 @@ class TestPBNExportQueuePermissionMixin:
         mixin = PBNExportQueuePermissionMixin()
         mixin.request = request
 
-        assert mixin.test_func() is True
+        assert mixin.test_func() is False
 
     def test_test_func_returns_true_for_gr_wprowadzanie_danych_group(self):
         """Test that user in GR_WPROWADZANIE_DANYCH group passes"""

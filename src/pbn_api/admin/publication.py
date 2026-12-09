@@ -2,8 +2,9 @@ import logging
 
 from django import forms
 from django.contrib import admin, messages
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import models, transaction
+from django.http import HttpResponseNotAllowed
 from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils.html import format_html
@@ -19,6 +20,27 @@ from pbn_api.models import OswiadczenieInstytucji, Publication
 from pbn_integrator.utils import zapisz_oswiadczenie_instytucji
 
 logger = logging.getLogger(__name__)
+
+
+def _przycisk_importu(url, tytul, etykieta):
+    """Import zmienia dane, więc idzie POST-em. Przycisk wysyła formularz,
+    w którym leży (lista albo formularz rekordu, oba z tokenem CSRF), pod adres
+    importu; osobnego <form> nie da się tu wstawić, bo formularze nie mogą się
+    zagnieżdżać."""
+    return format_html(
+        '<button type="submit" formaction="{}" formmethod="post" formnovalidate '
+        'class="admin-action-btn--warning" title="{}">{}</button>',
+        url,
+        tytul,
+        etykieta,
+    )
+
+
+# Import tworzy rekord BPP (ciągły albo zwarty, zależnie od typu publikacji).
+_UPRAWNIENIA_IMPORTU = (
+    "bpp.add_wydawnictwo_ciagle",
+    "bpp.add_wydawnictwo_zwarte",
+)
 
 
 class PublicationFromMongoIdForm(forms.ModelForm):
@@ -164,13 +186,14 @@ class PublicationAdmin(
                     'rekord_w_bpp.pbn_uid_id ({})" '
                     'class="admin-status--red admin-status--bold">!?!</br>inne PBN '
                     "UID<br/>usuń w PBN?</span>"
-                    "<hr>"
-                    '<a href="{}" class="admin-link--danger" data-jedno-klikniecie '
-                    'title="Zaimportuj mimo ryzyka duplikatu">'
-                    "Zaimportuj do BPP mimo wszystko [ryzyko duplikatu]</a>",
+                    "<hr>{}",
                     obj.pk,
                     rekord.pbn_uid_id,
-                    force_import_url,
+                    _przycisk_importu(
+                        force_import_url,
+                        "Zaimportuj mimo ryzyka duplikatu",
+                        "Zaimportuj do BPP mimo wszystko [ryzyko duplikatu]",
+                    ),
                 )
         return ""
 
@@ -200,10 +223,8 @@ class PublicationAdmin(
             import_url = reverse(
                 "admin:pbn_api_publication_import_to_bpp", args=[obj.pk]
             )
-            return format_html(
-                '<a href="{}" class="admin-link--danger" data-jedno-klikniecie '
-                'title="Kliknij aby zaimportować do BPP">Zaimportuj do BPP</a>',
-                import_url,
+            return _przycisk_importu(
+                import_url, "Kliknij aby zaimportować do BPP", "Zaimportuj do BPP"
             )
 
     rekord_w_bpp.short_description = "Rekord w BPP"
@@ -317,6 +338,11 @@ class PublicationAdmin(
     def import_to_bpp_view(self, request, object_id, force=False):
         """View to handle single publication import to BPP"""
         from pbn_integrator.importer import importuj_publikacje_po_pbn_uid_id
+
+        if request.method != "POST":
+            return HttpResponseNotAllowed(["POST"])
+        if not request.user.has_perms(_UPRAWNIENIA_IMPORTU):
+            raise PermissionDenied("Brak uprawnień do dodawania publikacji w BPP.")
 
         # Get the publication
         try:

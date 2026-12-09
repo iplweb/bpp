@@ -59,14 +59,10 @@ class SentDataAdmin(SiteFilteredAdminMixin, BasePBNAPIAdminNoReadonly):
 
     actions = [wyslij_ponownie, wyslij_ponownie_force]
 
-    def has_delete_permission(self, request, *args, **kw):
-        return True
+    # Usuwanie i edycja według uprawnień do modelu (domyślne ``ModelAdmin``).
 
     def has_add_permission(self, request):
         return False
-
-    def has_change_permission(self, request, obj=None):
-        return True
 
     def formfield_for_dbfield(self, db_field, request, **kwargs):
         # Override widget for data_sent field

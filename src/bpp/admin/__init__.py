@@ -499,8 +499,11 @@ class BppUserAdmin(UserAdmin):
 
     def get_form(self, request, obj=None, **kwargs):
         form = super().get_form(request, obj, **kwargs)
+        if request.user.is_superuser:
+            return form
+        self._ogranicz_przedstawiaj_w_pbn_jako(form, obj)
         pole = form.base_fields.get("user_permissions")
-        if pole is None or request.user.is_superuser:
+        if pole is None:
             return form
         # Nie-superużytkownik może nadawać tylko uprawnienia, które sam posiada
         # (bezpośrednio lub przez grupy). Uprawnienia już przypisane edytowanemu
@@ -512,6 +515,20 @@ class BppUserAdmin(UserAdmin):
             pk__in=Permission.objects.filter(dozwolone).values("pk")
         )
         return form
+
+    @staticmethod
+    def _ogranicz_przedstawiaj_w_pbn_jako(form, obj):
+        """Nie-superużytkownik nie może wskazać konta superużytkownika jako
+        tożsamości PBN (``przedstawiaj_w_pbn_jako``) — wysyłałby do PBN jego
+        tokenem. Bieżąca wartość edytowanego konta zostaje na liście, żeby
+        zapis formularza bez zmiany tego pola nie kończył się błędem."""
+        pole = form.base_fields.get("przedstawiaj_w_pbn_jako")
+        if pole is None:
+            return
+        dozwolone = Q(is_superuser=False)
+        if obj is not None and obj.przedstawiaj_w_pbn_jako_id is not None:
+            dozwolone |= Q(pk=obj.przedstawiaj_w_pbn_jako_id)
+        pole.queryset = pole.queryset.filter(dozwolone)
 
     def has_change_permission(self, request, obj=None):
         if obj is not None and obj.is_superuser and not request.user.is_superuser:
