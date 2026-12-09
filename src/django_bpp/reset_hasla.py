@@ -17,11 +17,14 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.tokens import PasswordResetTokenGenerator
 from django.db import transaction
+from django.http import HttpResponseRedirect
 from django.http.request import split_domain_port
+from django.urls import reverse
 from django.utils.decorators import method_decorator
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from django.views.decorators.cache import never_cache
+from django.views.decorators.debug import sensitive_post_parameters
 from password_policies.views import PasswordResetConfirmView
 
 
@@ -86,6 +89,76 @@ def adres_strony_dla_linku(request):
     return domain, site_name
 
 
+def _wyslij_mail_resetu(user, kontekst, szablony, from_email, connection):
+    from django.core.mail import EmailMultiAlternatives
+    from django.template import loader
+
+    c = dict(kontekst)
+    c["uid"], c["timestamp"], c["signature"] = parametry_linku(user)
+    c["email"] = user.email
+    c["user"] = user
+    subject = loader.render_to_string(szablony["subject_template_name"], c)
+    # Temat nie może zawierać znaków nowej linii.
+    subject = "".join(subject.splitlines())
+    body = loader.render_to_string(szablony["email_template_name"], c)
+    html = loader.render_to_string(szablony["email_html_template_name"], c)
+    msg = EmailMultiAlternatives(
+        subject, body, from_email, [user.email], connection=connection
+    )
+    msg.attach_alternative(html, "text/html")
+    msg.send()
+
+
+def wyslij_maile_resetu(users, uczelnia, kontekst, szablony, from_email):
+    """Wysyła maile z linkiem resetu do ``users``.
+
+    Na produkcji poczta idzie przez kolejkę Celery (``djcelery_email``),
+    która serializuje CAŁĄ treść wiadomości — z linkiem i tokenem — do
+    argumentów zadania (broker, Flower, ponowienia). Dlatego przy włączonej
+    kolejce do zadania idą tylko identyfikatory i dane strony, a token
+    i treść powstają dopiero w workerze, który wysyła mail z pominięciem
+    kolejki. Bez kolejki (dev, testy) — wysyłka od razu, jak dotąd.
+    """
+    from bpp.poczta import kolejka_poczty_wlaczona, polaczenie
+
+    if kolejka_poczty_wlaczona():
+        from bpp.tasks import wyslij_mail_resetu_hasla
+
+        for user in users:
+            wyslij_mail_resetu_hasla.delay(
+                user.pk,
+                uczelnia.pk if uczelnia is not None else None,
+                kontekst,
+                szablony,
+                from_email,
+            )
+        return
+
+    connection = polaczenie(uczelnia)
+    for user in users:
+        _wyslij_mail_resetu(user, kontekst, szablony, from_email, connection)
+
+
+def wyslij_mail_resetu_w_workerze(user_pk, uczelnia_pk, kontekst, szablony, from_email):
+    """Ciało zadania ``bpp.tasks.wyslij_mail_resetu_hasla``."""
+    from bpp.models import Uczelnia
+    from bpp.poczta import polaczenie_bez_kolejki
+
+    user = get_user_model().objects.filter(pk=user_pk).first()
+    if user is None or not user.is_active or not ma_haslo_lokalne(user):
+        # Konto zmieniło się od zlecenia wysyłki — link i tak by nie działał.
+        return
+    uczelnia = None
+    if uczelnia_pk is not None:
+        uczelnia = Uczelnia.objects.filter(pk=uczelnia_pk).first()
+    _wyslij_mail_resetu(
+        user, kontekst, szablony, from_email, polaczenie_bez_kolejki(uczelnia)
+    )
+
+
+KLUCZ_SESJI = "_bpp_reset_hasla_token"
+
+
 def link_wazny(user, token):
     """Czy ``token`` (``<ts>-<hash>``) otwiera reset hasła konta ``user``."""
     return (
@@ -107,9 +180,18 @@ class BppPasswordResetConfirmView(PasswordResetConfirmView):
     """
 
     @method_decorator(never_cache)
+    @method_decorator(sensitive_post_parameters())
     def dispatch(self, request, *args, **kwargs):
-        self.uidb64, self.timestamp, self.signature = args[:3]
-        self.token = f"{self.timestamp}-{self.signature}"
+        self.uidb64 = args[0]
+        if len(args) >= 3:
+            # Link z maila: ``uid/timestamp/signature``.
+            token_z_adresu = True
+            self.token = f"{args[1]}-{args[2]}"
+        else:
+            # ``uid/ustaw-haslo/`` — token z sesji (patrz niżej).
+            token_z_adresu = False
+            zapis = request.session.get(KLUCZ_SESJI) or {}
+            self.token = zapis.get("token", "") if zapis.get("uid") == args[0] else ""
         self.user = None
         self.validlink = False
 
@@ -122,6 +204,18 @@ class BppPasswordResetConfirmView(PasswordResetConfirmView):
 
         if link_wazny(self.user, self.token):
             self.validlink = True
+            if token_z_adresu and request.method == "GET":
+                # Jak ``django.contrib.auth``: token przenosimy do sesji
+                # i przekierowujemy na adres bez tokenu. Formularz (POST),
+                # nagłówek Referer i historia przeglądarki nie niosą już
+                # tokenu; zostaje on tylko w pierwszym GET.
+                request.session[KLUCZ_SESJI] = {
+                    "uid": self.uidb64,
+                    "token": self.token,
+                }
+                return HttpResponseRedirect(
+                    reverse("password_reset_confirm_ustaw", args=(self.uidb64,))
+                )
         else:
             # Szablon nie może zdradzać, czyje konto kryje się pod ``uid``.
             self.user = None
@@ -154,6 +248,10 @@ class BppPasswordResetConfirmView(PasswordResetConfirmView):
             if form.is_valid():
                 return self.form_valid(form)
             return self.form_invalid(form)
+
+    def form_valid(self, form):
+        self.request.session.pop(KLUCZ_SESJI, None)
+        return super().form_valid(form)
 
     def get_context_data(self, **kwargs):
         if not self.validlink:

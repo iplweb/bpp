@@ -109,20 +109,16 @@ class BppPasswordResetForm(PasswordResetForm):
         """Jak ``PasswordResetForm.save`` z ``password_policies``, ale mail
         idzie od nadawcy i przez serwer SMTP uczelni z adresu strony (FD#672).
 
-        Pętla wzorowana na ``password_policies`` — bazowa metoda nie pozwala
-        podać połączenia. Token linku NIE pochodzi z pakietu (jego podpis nie
+        Wysyłka w ``django_bpp.reset_hasla.wyslij_maile_resetu`` (token nie
+        trafia do argumentów zadań Celery). Token linku NIE pochodzi z pakietu (jego podpis nie
         wiąże się z kontem), tylko z ``django_bpp.reset_hasla``.
         """
-        from django.core.mail import EmailMultiAlternatives
-        from django.template import loader
-
         from bpp.models import Uczelnia
-        from bpp.poczta import nadawca, polaczenie
-        from django_bpp.reset_hasla import adres_strony_dla_linku, parametry_linku
+        from bpp.poczta import nadawca
+        from django_bpp.reset_hasla import adres_strony_dla_linku, wyslij_maile_resetu
 
         uczelnia = Uczelnia.objects.get_for_request(request)
         from_email = from_email or nadawca(uczelnia)
-        connection = polaczenie(uczelnia)
 
         if domain_override:
             context = self.get_context_data(request, domain_override, use_https)
@@ -135,18 +131,15 @@ class BppPasswordResetForm(PasswordResetForm):
                 "site_name": site_name,
                 "protocol": "https" if use_https else "http",
             }
-        for user in self.users_cache:
-            c = dict(context)
-            c["uid"], c["timestamp"], c["signature"] = parametry_linku(user)
-            c["email"] = user.email
-            c["user"] = user
-            subject = loader.render_to_string(subject_template_name, c)
-            # Temat nie może zawierać znaków nowej linii.
-            subject = "".join(subject.splitlines())
-            email = loader.render_to_string(email_template_name, c)
-            html = loader.render_to_string(email_html_template_name, c)
-            msg = EmailMultiAlternatives(
-                subject, email, from_email, [user.email], connection=connection
-            )
-            msg.attach_alternative(html, "text/html")
-            msg.send()
+
+        wyslij_maile_resetu(
+            self.users_cache,
+            uczelnia,
+            context,
+            {
+                "subject_template_name": subject_template_name,
+                "email_template_name": email_template_name,
+                "email_html_template_name": email_html_template_name,
+            },
+            from_email,
+        )

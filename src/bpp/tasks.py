@@ -1,3 +1,4 @@
+import smtplib
 from datetime import timedelta
 from pathlib import Path
 
@@ -406,3 +407,21 @@ def odswiez_typowe_dyscypliny():
     from bpp.util.typowe_dyscypliny import odswiez_typowe_dyscypliny as odswiez
 
     odswiez()
+
+
+@app.task(
+    ignore_result=True,
+    autoretry_for=(smtplib.SMTPException, OSError),
+    retry_backoff=60,
+    max_retries=3,
+)
+def wyslij_mail_resetu_hasla(user_pk, uczelnia_pk, kontekst, szablony, from_email):
+    """Mail z linkiem resetu hasła, wysyłany z workera z pominięciem kolejki.
+
+    Argumenty to wyłącznie identyfikatory i dane strony (domena, protokół,
+    szablony) — token i treść maila powstają tutaj, więc nie widać ich
+    w brokerze ani w monitoringu zadań (``django_bpp.reset_hasla``).
+    """
+    from django_bpp.reset_hasla import wyslij_mail_resetu_w_workerze
+
+    wyslij_mail_resetu_w_workerze(user_pk, uczelnia_pk, kontekst, szablony, from_email)
