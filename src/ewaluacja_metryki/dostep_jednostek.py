@@ -4,9 +4,11 @@
   → wszystkie jednostki,
 - jednostki wskazane w profilu użytkownika (``BppUser.jednostki_metryk``,
   ustawia administrator) → te jednostki razem z podjednostkami,
-- konto powiązane z autorem, który JEST TERAZ kierownikiem jednostki
-  (funkcja „kierownik” w ``Autor_Jednostka``, w datach zatrudnienia)
-  → ta jednostka razem z podjednostkami.
+- konto z POTWIERDZONYM powiązaniem z autorem (``autor_potwierdzony``),
+  który JEST TERAZ kierownikiem jednostki (funkcja „kierownik”
+  w ``Autor_Jednostka``, w datach zatrudnienia) → ta jednostka razem
+  z podjednostkami. Powiązanie dobrane automatycznie nie wystarcza: dane,
+  po których się dopasowuje, edytuje także rola „indeks autorów”.
 
 Zestawienie zawiera imienne oceny pracowników, więc każdy widok musi
 sprawdzać dostęp do KONKRETNEJ jednostki, a nie tylko „czy w ogóle”.
@@ -22,8 +24,11 @@ FUNKCJA_KIEROWNIKA = "kierownik"
 
 
 def jednostki_kierowane(user):
-    """Jednostki, których kierownikiem jest dziś autor powiązany z kontem."""
-    if getattr(user, "autor_id", None) is None:
+    """Jednostki, których kierownikiem jest dziś autor powiązany z kontem
+    (tylko przy potwierdzonym powiązaniu)."""
+    if getattr(user, "autor_id", None) is None or not getattr(
+        user, "autor_potwierdzony", False
+    ):
         return Jednostka.objects.none()
     dzis = timezone.now().date()
     # Warunki w JEDNYM filter() — muszą dotyczyć tego samego przypisania

@@ -126,36 +126,41 @@ Plotly.setPlotConfig({locale: 'pl', showSendToCloud: false});
 // Prepare data for charts
 const disciplines = [
     {% for stats in discipline_stats %}
-        "{{ stats.discipline|truncatechars:30 }}"{% if not forloop.last %},{% endif %}
+        "{{ stats.discipline|truncatechars:30|escapejs }}"{% if not forloop.last %},{% endif %}
     {% endfor %}
 ];
 
 const nSlotsPercentages = [
     {% for stats in discipline_stats %}
+        {# xss-ok: liczba sformatowana w widoku (str(float)) #}
         {{ stats.n_slots_pct_js }}{% if not forloop.last %},{% endif %}
     {% endfor %}
 ];
 
 const nonNPercentages = [
     {% for stats in discipline_stats %}
+        {# xss-ok: liczba sformatowana w widoku (str(float)) #}
         {{ stats.non_n_slots_pct_js }}{% if not forloop.last %},{% endif %}
     {% endfor %}
 ];
 
 const lowMonoPercentages = [
     {% for stats in discipline_stats %}
+        {# xss-ok: liczba sformatowana w widoku (str(float)) #}
         {{ stats.low_mono_pct_js }}{% if not forloop.last %},{% endif %}
     {% endfor %}
 ];
 
 const nPoints = [
     {% for stats in discipline_stats %}
+        {# xss-ok: liczba sformatowana w widoku (str(float)) #}
         {{ stats.n_points_js }}{% if not forloop.last %},{% endif %}
     {% endfor %}
 ];
 
 const nonNPoints = [
     {% for stats in discipline_stats %}
+        {# xss-ok: liczba sformatowana w widoku (str(float)) #}
         {{ stats.non_n_points_js }}{% if not forloop.last %},{% endif %}
     {% endfor %}
 ];

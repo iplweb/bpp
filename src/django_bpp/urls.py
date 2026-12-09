@@ -527,7 +527,10 @@ urlpatterns = (
 
 if "microsoft_auth" in getattr(settings, "INSTALLED_APPS", []):
     urlpatterns += [
-        path("microsoft/", include("microsoft_auth.urls", namespace="microsoft")),
+        path(
+            "microsoft/",
+            include("bpp.auth.microsoft_urls", namespace="microsoft"),
+        ),
     ]
 
 

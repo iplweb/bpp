@@ -165,4 +165,5 @@ class JSONWithActionsWidget(PrettyJSONWidgetReadonly):
         </script>
         """
 
+        # xss-ok: textarea z widżetu Django (autoescape), id z nazwy pola
         return mark_safe(html)

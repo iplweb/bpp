@@ -684,6 +684,7 @@
                                         <small>
                                             <a href="{% url 'bpp:browse_praca_old' publikacja.content_type.model publikacja.pk.1 %}"
                                                target="_blank" class="deduplikator-autorow__publication-link">
+                                                {# xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3 (safe_opis_bibliograficzny_html) #}
                                                 {{ publikacja.opis_bibliograficzny_cache|truncatewords_html:30|safe }}
                                             </a>
                                         </small>
@@ -1049,6 +1050,7 @@
                                             <small class="deduplikator-autorow__publication-description">
                                                 <a href="{% url 'bpp:browse_praca' publikacja.pk.0 publikacja.pk.1 %}"
                                                    target="_blank" class="deduplikator-autorow__publication-link--muted">
+                                                    {# xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3 (safe_opis_bibliograficzny_html) #}
                                                     {{ publikacja.opis_bibliograficzny_cache|truncatewords_html:25|safe }}
                                                 </a>
                                             </small>
@@ -1461,6 +1463,7 @@
         // mogą wrócić do stanu aktywnego (wszyscy pozostali kandydaci ≥ 50%).
         // Działa przeciwnie też: jeśli ktoś usunie ostatni "dobry" wpis i zostały
         // tylko niskoprocentowe, przyciski wracają w stan disabled.
+        {# xss-ok: stała liczbowa z kodu (MIN_PEWNOSC_DO_WYSWIETLENIA) #}
         var MIN_PEWNOSC_THRESHOLD = {{ MIN_PEWNOSC_DO_WYSWIETLENIA|default:50 }};
         function refreshMergeAllAvailability() {
             var cards = document.querySelectorAll('[id^="duplicate-card-"]');

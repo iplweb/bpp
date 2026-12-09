@@ -85,6 +85,7 @@
                                     <h3 class="rok__title">
                                         <a href="{{ publikacja.get_absolute_url }}"
                                            class="rok__link">
+                                            {# xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3 (safe_opis_bibliograficzny_html) #}
                                             {{ publikacja.opis_bibliograficzny_cache|safe|default:"[Brak tytułu]" }}
                                         </a>
                                     </h3>

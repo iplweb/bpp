@@ -364,7 +364,7 @@ _ADRES_Z_DANYCH = re.compile(
 )
 # Wartości w <script> uznawane za bezpieczne bez |escapejs.
 _BEZPIECZNE_W_SKRYPCIE = re.compile(
-    r"""\|\s*(?:escapejs|json_script|length|floatformat|unlocalize|yesno|"""
+    r"""\|\s*(?:escapejs|json_script|jsonify|length|floatformat|unlocalize|yesno|"""
     r"""date|time|add|stringformat|default_if_none:\s*["']?null|"""
     r"""default:\s*["']?(?:null|0|false|true)["']?\s*$)|"""
     r"""(?:^|\.)(?:pk|id|\w+_id|\w+_pk|count|rok|year)\s*(?:\|[^|]*)?$|"""
@@ -535,7 +535,9 @@ def _surowe_trafienia(plik: str, linie: list[str]) -> list[tuple[str, int]]:
 
 def sprawdz_tekst(plik: str, tekst: str) -> tuple[list[Trafienie], list[BladWyjatku]]:
     """Zwraca trafienia (bez dopuszczonych wyjątkami) i błędne wyjątki."""
-    linie = tekst.splitlines()
+    # Nie splitlines(): dzieli też na U+2028/U+2029 i inne znaki, które
+    # bywają w literałach — numery linii rozjechałyby się z edytorem.
+    linie = tekst.split("\n")
     trafienia: list[Trafienie] = []
     bledy: set[BladWyjatku] = set()
     for regula, nr in _surowe_trafienia(plik, linie):

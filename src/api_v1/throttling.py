@@ -12,17 +12,26 @@ dla niezalogowanych, ``UserRateThrottle`` — tylko dla zalogowanych; razem daj�
 rozdzielne progi). Rate'y w ``settings.REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]``
 (klucze == ``scope``).
 
+IP anonima wyznacza ``django_bpp.client_ip.get_client_ip`` (ta sama logika co
+w axes), a nie domyślne ``get_ident`` DRF: bez ``NUM_PROXIES`` DRF bierze cały
+nagłówek X-Forwarded-For, którego lewą część ustawia klient.
+
 Wymaga działającego backendu cache (prod: Redis). Pod ``DummyCache`` (dev/test)
 throttling jest no-op — akceptowalne, bo środowiska te nie potrzebują limitów.
 """
 
 from rest_framework.throttling import AnonRateThrottle, UserRateThrottle
 
+from django_bpp.client_ip import get_client_ip
+
 
 class SearchAnonThrottle(AnonRateThrottle):
     """Limit dla anonimowych wywołań kosztownych endpointów wyszukiwania."""
 
     scope = "search_anon"
+
+    def get_ident(self, request):
+        return get_client_ip(request) or ""
 
 
 class SearchUserThrottle(UserRateThrottle):

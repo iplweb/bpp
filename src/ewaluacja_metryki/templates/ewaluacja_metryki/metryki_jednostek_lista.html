@@ -97,6 +97,7 @@
                 var wiersze = document.querySelectorAll("#metryki-jednostek-tabela tbody tr");
                 var brak = document.getElementById("metryki-jednostek-brak");
                 var licznik = document.getElementById("metryki-jednostek-licznik");
+                {# xss-ok: liczba policzona w widoku #}
                 var wszystkich = {{ liczba_wszystkich }};
                 if (!pole) { return; }
                 function normalizuj(t) {

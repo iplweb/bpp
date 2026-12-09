@@ -64,20 +64,32 @@ class DynamicAdminFilterMixin:
         """
         Zwraca liczbę obiektów dla danego query stringa filtru jako plain text.
 
-        Wynik jest cache'owany na 1 godzinę (3600s) z uwzględnieniem pełnego query stringa.
-        Różne kombinacje filtrów mają różne cache keys.
+        Wynik jest cache'owany na 1 godzinę (3600s) z uwzględnieniem pełnego query stringa
+        i użytkownika. Różne kombinacje filtrów mają różne cache keys.
+
+        Wymaga uprawnienia do oglądania listy (jak sama changelista).
 
         Używane przez HTMX do lazy loadingu liczników w filtrach admin changelist.
         """
+        from django.core.exceptions import PermissionDenied
         from django.http import HttpResponse
 
+        # Licznik zdradza liczbę rekordów pasujących do wyszukiwania — wolno
+        # go pytać tylko temu, kto może oglądać listę tych rekordów.
+        if not self.has_view_or_change_permission(request):
+            raise PermissionDenied
+
         try:
-            # Wygeneruj unikalny cache key bazując na modelu i query stringu
+            # Wygeneruj unikalny cache key bazując na modelu i query stringu.
+            # Klucz zawiera użytkownika: queryset changelisty zależy od jego
+            # uprawnień (np. zawężenie do uczelni), więc wynik policzony dla
+            # jednej osoby nie może trafić do innej.
             query_string = request.GET.urlencode()
             query_hash = md5(query_string.encode()).hexdigest()
             model_label = self.model._meta.label
             site_pk = getattr(getattr(request, "site", None), "pk", 0)
-            cache_key = f"filter_count_{site_pk}_{model_label}_{query_hash}"
+            user_pk = getattr(request.user, "pk", None) or 0
+            cache_key = f"filter_count_{site_pk}_{user_pk}_{model_label}_{query_hash}"
 
             # Sprawdź czy wynik jest już w cache
             count = cache.get(cache_key)

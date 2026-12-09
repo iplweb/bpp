@@ -2,7 +2,7 @@ from dal import autocomplete
 from django import forms
 from django.contrib import admin
 from django.forms.utils import flatatt
-from django.utils.safestring import mark_safe
+from django.utils.html import format_html
 from mptt.forms import TreeNodeChoiceField
 from reversion_compare.admin import CompareVersionAdmin
 from taggit.forms import TextareaTagWidget
@@ -129,8 +129,10 @@ class Button(forms.Widget):
     def render(self, name, value, attrs=None, renderer=None):
         final_attrs = self.build_attrs(self.attrs, dict(type="button", name=name))
 
-        return mark_safe(
-            f'<input type="button"{flatatt(final_attrs)} value="{final_attrs["label"]}" />'
+        return format_html(
+            '<input type="button"{} value="{}" />',
+            flatatt(final_attrs),
+            final_attrs["label"],
         )
 
 

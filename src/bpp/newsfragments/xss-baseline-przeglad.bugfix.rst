@@ -1,0 +1,1 @@
+Uporządkowano wyświetlanie danych w kilku widokach (tytuły prac w sekcji stopni naukowych autora i w kompletności POLON, adres WWW źródła w imporcie list ministerialnych, komunikaty zadań w tle, wiadomość z linkiem do resetu hasła, filtry tabel w importerze publikacji) — wartości z bazy są teraz zawsze pokazywane jako tekst.

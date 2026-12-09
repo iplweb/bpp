@@ -39,5 +39,5 @@ class EwaluacjaRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
 
     def test_func(self):
         user = self.request.user
-        user.sprobuj_dopasowac_autora()
+        user.dopasuj_autora_przy_wejsciu()
         return ma_uprawnienia_ewaluacji(user)

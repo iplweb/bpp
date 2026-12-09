@@ -254,6 +254,20 @@ dwóm limitom, które ustawia się zmiennymi środowiskowymi:
 - Limity nie dotyczą zalogowanych użytkowników — mają one własny,
   stały limit startów, a redakcja nie ma limitu.
 
+### Adres IP klienta za reverse proxy
+
+Blokada logowania, limity formularzy i limit wyszukiwania w API ustalają
+adres klienta z nagłówka `X-Forwarded-For`. Każde proxy przed BPP dopisuje
+na końcu nagłówka adres, od którego dostało połączenie, więc wiarygodny jest
+tylko wpis dopisany przez najdalsze zaufane proxy.
+
+Zmienna `DJANGO_BPP_TRUSTED_PROXY_COUNT` mówi, ile takich proxy stoi przed
+BPP (domyślnie `1` — nginx z bpp-deploy). Ustaw `2` tylko wtedy, gdy przed
+nginx stoi jeszcze jedno proxy lub load balancer, który sam dopisuje adres
+klienta do `X-Forwarded-For`. Za duża wartość pozwala klientowi podać dowolny
+adres i obejść limity. `0` oznacza, że BPP przyjmuje połączenia bez proxy
+i nagłówek jest ignorowany.
+
 ## Konfiguracja LDAP (ActiveDirectory)
 
 Konfiguracja LDAP (ActiveDirectory) odbywa się za pomocą zmiennych środowiskowych lub

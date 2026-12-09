@@ -109,6 +109,7 @@ from pbn_api.models import (
     Institution,
     Journal,
     OswiadczenieInstytucji,
+    PBNOdpowiedziNiepozadane,
     Publication,
     Publisher,
     Scientist,
@@ -165,6 +166,8 @@ groups = {
         Publisher,
         Scientist,
         SentData,
+        # Dziennik niepożądanych odpowiedzi PBN — w menu „PBN API” tej grupy.
+        PBNOdpowiedziNiepozadane,
         Discipline,
         Publication,
         OswiadczenieInstytucji,

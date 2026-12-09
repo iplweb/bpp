@@ -1,7 +1,7 @@
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from django.conf import settings
-from django.contrib.auth import BACKEND_SESSION_KEY, REDIRECT_FIELD_NAME
+from django.contrib.auth import BACKEND_SESSION_KEY, REDIRECT_FIELD_NAME, logout
 from django.http import HttpResponse
 from django.shortcuts import resolve_url
 from django.urls import NoReverseMatch, Resolver404, resolve, reverse
@@ -63,6 +63,21 @@ class ConditionalPasswordChangeMiddleware(PasswordChangeMiddleware):
 # Headers that tell the front web server (nginx / Apache mod_xsendfile) to serve
 # the file itself. The application response then carries no body.
 OFFLOAD_HEADERS = ("X-Accel-Redirect", "X-Sendfile")
+
+
+class WylogujNieaktywnychMiddleware(MiddlewareMixin):
+    """Kończy sesję konta zablokowanego (``is_active=False``) w jej trakcie.
+
+    ``ModelBackend`` i backendy ORCID/OIDC same nie zwracają nieaktywnych
+    kont z ``get_user``, ale nie każdy backend to robi (np. LDAP). Ta warstwa
+    obejmuje wszystkie: konto nieaktywne jest wylogowywane przy pierwszym
+    żądaniu po blokadzie.
+    """
+
+    def process_request(self, request):
+        user = getattr(request, "user", None)
+        if user is not None and user.is_authenticated and not user.is_active:
+            logout(request)
 
 
 class OffloadedFileContentLengthMiddleware(MiddlewareMixin):

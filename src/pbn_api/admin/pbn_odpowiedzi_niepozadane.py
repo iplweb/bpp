@@ -45,12 +45,8 @@ class PBNOdpowiedziNiepozadaneAdmin(DynamicAdminFilterMixin, BasePBNAPIAdminNoRe
         return False
 
     def has_change_permission(self, request, obj=None):
-        """Tylko do odczytu"""
-        return True
-
-    def has_delete_permission(self, request, obj=None):
-        """Pozwól na usuwanie starych wpisów"""
-        return True
+        """Tylko do odczytu — podgląd według uprawnienia ``view``."""
+        return False
 
     def rekord_display(self, obj):
         """Wyświetl skrócony opis rekordu"""

@@ -37,10 +37,32 @@ def moze_wprowadzac_dane(user) -> bool:
     grupy ``GR_WPROWADZANIE_DANYCH``. Anonim / zwykły użytkownik → ``False``."""
     return bool(
         user.is_authenticated
+        and user.is_active
         and (
             user.is_superuser
             or user.groups.filter(name=GR_WPROWADZANIE_DANYCH).exists()
         )
+    )
+
+
+def moze_korzystac_z_podpowiedzi_zgloszen(request) -> bool:
+    """Czy oglądający ``request`` może korzystać z podpowiedzi formularza
+    zgłaszania publikacji (jednostka, dyscyplina autora).
+
+    Redaktor (``moze_wprowadzac_dane``) — zawsze. Pozostali — tylko gdy
+    uczelnia udostępnia im formularz zgłaszania prac (ta sama reguła, co
+    ``Zgloszenie_PublikacjiWizard``). Bez ustalonej uczelni — dostęp jak
+    dotąd (instalacje bez skonfigurowanej uczelni).
+    """
+    from bpp.models import Uczelnia
+
+    if moze_wprowadzac_dane(request.user):
+        return True
+    uczelnia = Uczelnia.objects.get_for_request(request)
+    if uczelnia is None:
+        return True
+    return uczelnia.sprawdz_uprawnienie(
+        "formularz_zglaszania_publikacji", request, ignoruj_grupe="ignoruj_grupe"
     )
 
 
@@ -98,6 +120,7 @@ def moze_edytowac_indeks_autorow(user) -> bool:
     ``GR_INDEKS_AUTOROW``. Anonim / zwykły użytkownik → ``False``."""
     return bool(
         user.is_authenticated
+        and user.is_active
         and (
             user.is_superuser
             or user.groups.filter(

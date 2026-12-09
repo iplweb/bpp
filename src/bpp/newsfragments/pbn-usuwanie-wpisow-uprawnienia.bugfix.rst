@@ -1,0 +1,1 @@
+Usuwanie oświadczeń instytucji, przesłanych danych PBN, niepożądanych odpowiedzi PBN i niespójności importu z PBN oraz edycja przesłanych danych w module redagowania wymagają uprawnień do danego modelu (grupa „dane systemowe” lub superużytkownik). Dziennik niepożądanych odpowiedzi PBN jest tylko do podglądu.

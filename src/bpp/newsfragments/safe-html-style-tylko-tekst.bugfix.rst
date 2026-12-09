@@ -1,0 +1,1 @@
+Formatowanie w streszczeniach i polach szczegółów rekordu ograniczono do właściwości dotyczących tekstu (wyrównanie, kolor, krój, rozmiar i styl czcionki, podkreślenie, wcięcie); pozostałe właściwości stylu są usuwane. Istniejące rekordy porządkuje polecenie ``manage.py sanityzuj_szczegoly --napraw``.

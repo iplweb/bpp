@@ -9,6 +9,7 @@
                 data-type="textarea"
                 data-ok-button="Zapisz"
                 data-cancel-button="Anuluj"
+                {# xss-ok: tytuł zapisany po sanitize_multiseek_title (nh3) #}
                 data-url="{% url 'bpp:update_multiseek_title' %}">{{ request.session.MULTISEEK_TITLE|safe }}</h1>
             <button type="button"
                     title="Zmień tytuł wyszukiwania"

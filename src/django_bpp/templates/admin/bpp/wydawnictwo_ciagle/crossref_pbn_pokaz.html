@@ -96,6 +96,7 @@
         <h1>Rekord prawdopodobnie już istnieje w BPP!</h1>
         <p>Wygląda na to, że po stronie BPP może już istnieć taki rekord.</p><br/>
         <p>
+            {# xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3 (safe_opis_bibliograficzny_html) #}
             <a href="{{ rekord_po_stronie_bpp.get_absolute_url }}">{{ rekord_po_stronie_bpp.opis_bibliograficzny_cache|safe }}</a>
         </p>
         <br/>
