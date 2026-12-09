@@ -339,6 +339,11 @@ class Zgloszenie_Publikacji(
         return self.status == Zgloszenie_Publikacji.Statusy.ZAIMPORTOWANY
 
 
+KOMUNIKAT_DYSCYPLINA_UKRYTEGO = (
+    "Dyscyplinę tego autora uzupełni redakcja. Pozostaw to pole puste."
+)
+
+
 class Zgloszenie_Publikacji_Autor(
     # Bez własnego kosza: ``objects`` ukrywa autorów zgłoszeń z kosza,
     # ``all_objects`` widzi wszystko (jak ``*_Autor`` publikacji).
@@ -578,24 +583,46 @@ class Zgloszenie_Publikacji_Autor(
                 }
             )
 
+    def _clean_autor_ukryty(self):
+        """Autor ukryty w wyszukiwaniu (``pokazuj_w_wyszukiwaniu=False``,
+        FD#561), zgłaszany przez kogoś, kto nie widzi danych ukrytych autorów.
+        Podpowiedź dyscypliny nic mu nie zwraca, więc dyscyplina jest
+        opcjonalna — uzupełni ją redakcja przy imporcie zgłoszenia. Dyscypliny
+        nie przyjmujemy wcale, a komunikat nie zależy od przypisań autora:
+        inaczej walidacja zdradzałaby, jakie dyscypliny autor ma na dany rok."""
+        if self.dyscyplina_naukowa_id is not None:
+            raise ValidationError({"dyscyplina_naukowa": KOMUNIKAT_DYSCYPLINA_UKRYTEGO})
+
+    def _clean_autor_spoza_uczelni(self):
+        # FD#640: autorowi spoza uczelni nie określamy dyscypliny — ani
+        # nie wymagamy jej, ani nie przyjmujemy. Jednostkę (tylko obca)
+        # sprawdza formularz — ``blad_jednostki_autora_spoza_uczelni``.
+        if self.dyscyplina_naukowa_id is not None:
+            raise ValidationError(
+                {
+                    "dyscyplina_naukowa": f"Autor {self.autor} nie jest "
+                    "autorem uczelni (nie jest ani nie był przypisany do "
+                    "żadnej jej jednostki) — dla autorów spoza uczelni "
+                    "nie podaje się dyscypliny. Pozostaw to pole puste."
+                }
+            )
+
     def clean(self):
         if self.autor_id is None:
             self._clean_autor_spoza_bpp()
             return
 
+        # Flagę ustawia formularz zgłoszenia (``Zgloszenie_Publikacji_AutorForm``)
+        # dla zgłaszającego bez uprawnień redaktorskich.
+        if (
+            getattr(self, "ukryj_dane_ukrytych_autorow", False)
+            and not self.autor.pokazuj_w_wyszukiwaniu
+        ):
+            self._clean_autor_ukryty()
+            return
+
         if not self.autor_jest_autorem_uczelni():
-            # FD#640: autorowi spoza uczelni nie określamy dyscypliny — ani
-            # nie wymagamy jej, ani nie przyjmujemy. Jednostkę (tylko obca)
-            # sprawdza formularz — ``blad_jednostki_autora_spoza_uczelni``.
-            if self.dyscyplina_naukowa_id is not None:
-                raise ValidationError(
-                    {
-                        "dyscyplina_naukowa": f"Autor {self.autor} nie jest "
-                        "autorem uczelni (nie jest ani nie był przypisany do "
-                        "żadnej jej jednostki) — dla autorów spoza uczelni "
-                        "nie podaje się dyscypliny. Pozostaw to pole puste."
-                    }
-                )
+            self._clean_autor_spoza_uczelni()
             return
 
         przypisanie_na_rok_istnieje = Autor_Dyscyplina.objects.filter(

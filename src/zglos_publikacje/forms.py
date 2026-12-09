@@ -741,6 +741,7 @@ class Zgloszenie_Publikacji_AutorForm(forms.ModelForm):
         uczelnia=_NIE_PODANO,
         zablokowany=False,
         tylko_z_bazy=False,
+        ukryj_dane_ukrytych_autorow=True,
         **kw,
     ):
         self.zablokowany = zablokowany
@@ -770,6 +771,12 @@ class Zgloszenie_Publikacji_AutorForm(forms.ModelForm):
             MIEJSCE_ZGLOSZENIE, None if uczelnia is _NIE_PODANO else uczelnia
         )
         self.instance.dopusc_propozycje_dyscypliny = dozwolone
+        # FD#561: zgłaszający bez uprawnień redaktorskich nie widzi danych
+        # autorów ukrytych w wyszukiwaniu (podpowiedź dyscypliny nic mu nie
+        # zwraca) — dla takich autorów dyscyplina jest opcjonalna (sprawdza
+        # ``Zgloszenie_Publikacji_Autor.clean``). Domyślnie włączone: to
+        # formularz publiczny; kreator wyłącza to dla redaktora.
+        self.instance.ukryj_dane_ukrytych_autorow = ukryj_dane_ukrytych_autorow
         if not dozwolone:
             self.fields["dyscyplina_naukowa"].help_text = (
                 "Dyscyplinę podaje się tylko dla autorów uczelni — dla autora "
