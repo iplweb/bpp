@@ -17603,6 +17603,18 @@ COPY public.django_countdown_sitecountdown (id, countdown_time, message, long_de
 --
 
 COPY public.django_migrations (id, app, name, applied) FROM stdin;
+246	bpp	0163_cachequeue	2000-01-01 00:00:00+00
+772	import_polon	0008_importplikuabsencji	2000-01-01 00:00:00+00
+138	bpp	0058_auto_20161113_2332	2000-01-01 00:00:00+00
+593	denorm	0001_initial	2000-01-01 00:00:00+00
+906	rozbieznosci_dyscyplin	0005_recreate	2000-01-01 00:00:00+00
+35	pbn_api	0001_initial	2000-01-01 00:00:00+00
+36	pbn_api	0002_institution	2000-01-01 00:00:00+00
+1	contenttypes	0001_initial	2000-01-01 00:00:00+00
+5	admin	0002_logentry_remove_auto_add	2000-01-01 00:00:00+00
+6	admin	0003_logentry_add_action_flag_choices	2000-01-01 00:00:00+00
+7	admin_dashboard	0001_initial	2000-01-01 00:00:00+00
+8	contenttypes	0002_remove_content_type_name	2000-01-01 00:00:00+00
 94	bpp	0017_typy_pbn	2000-01-01 00:00:00+00
 524	bpp	0414_code_review_2026_05_fixes	2000-01-01 00:00:00+00
 920	rozbieznosci_dyscyplin	0019_recreate	2000-01-01 00:00:00+00
@@ -17835,7 +17847,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 243	bpp	0160_auto_20190627_0006	2000-01-01 00:00:00+00
 244	bpp	0161_dyscyplina_change_trigger	2000-01-01 00:00:00+00
 245	bpp	0162_auto_20190629_1239	2000-01-01 00:00:00+00
-246	bpp	0163_cachequeue	2000-01-01 00:00:00+00
 247	bpp	0164_auto_20190701_1303	2000-01-01 00:00:00+00
 248	bpp	0165_cache_punktacja_autora_cache_punktacja_dyscypliny	2000-01-01 00:00:00+00
 251	bpp	0166_auto_20190708_0022	2000-01-01 00:00:00+00
@@ -18314,7 +18325,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 162	bpp	0081_konferencje	2000-01-01 00:00:00+00
 1183	bpp	0510_slowniki_protect	2000-01-01 00:00:00+00
 771	import_polon	0007_importplikupolon_ukryj_niezmatchowanych_autorow	2000-01-01 00:00:00+00
-772	import_polon	0008_importplikuabsencji	2000-01-01 00:00:00+00
 774	import_polon	0010_alter_wierszimportuplikuabsencji_options_and_more	2000-01-01 00:00:00+00
 775	import_polon	0011_alter_wierszimportuplikuabsencji_ile_dni_and_more	2000-01-01 00:00:00+00
 777	import_polon	0013_alter_importpolonoverride_options_and_more	2000-01-01 00:00:00+00
@@ -18505,7 +18515,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1200	pbn_api	0080_sentdata_withdrawn_at	2000-01-01 00:00:00+00
 1201	pbn_export_queue	0012_zamowil_protect	2000-01-01 00:00:00+00
 1202	pbn_import	0013_alter_importinconsistency_inconsistency_type	2000-01-01 00:00:00+00
-138	bpp	0058_auto_20161113_2332	2000-01-01 00:00:00+00
 1204	rozbieznosci_dyscyplin	0022_rozbieznosci_zrodel_bez_skasowanych_publikacji	2000-01-01 00:00:00+00
 1205	zglos_publikacje	0030_zgloszenie_autor_protect	2000-01-01 00:00:00+00
 1041	bpp	0466_bppuser_zwijaj_dlugie_listy_autorow_and_more	2000-01-01 00:00:00+00
@@ -18695,7 +18704,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1043	import_pracownikow	0010_liveops	2000-01-01 00:00:00+00
 1058	import_pracownikow	0019_alter_importpracownikow_stan	2000-01-01 00:00:00+00
 1059	importer_publikacji	0017_multiple_works_import	2000-01-01 00:00:00+00
-593	denorm	0001_initial	2000-01-01 00:00:00+00
 682	ewaluacja_metryki	0001_initial	2000-01-01 00:00:00+00
 851	pbn_import	0001_initial	2000-01-01 00:00:00+00
 406	bpp	0312_przypieta	2000-01-01 00:00:00+00
@@ -18783,14 +18791,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 903	rozbieznosci_dyscyplin	0002_rok_2017_i_wyzej	2000-01-01 00:00:00+00
 904	rozbieznosci_dyscyplin	0003_brakprzypisaniaview_rozbiezneprzypisaniaview_rozbieznosciview	2000-01-01 00:00:00+00
 905	rozbieznosci_dyscyplin	0004_recreate	2000-01-01 00:00:00+00
-906	rozbieznosci_dyscyplin	0005_recreate	2000-01-01 00:00:00+00
-35	pbn_api	0001_initial	2000-01-01 00:00:00+00
-36	pbn_api	0002_institution	2000-01-01 00:00:00+00
-1	contenttypes	0001_initial	2000-01-01 00:00:00+00
-5	admin	0002_logentry_remove_auto_add	2000-01-01 00:00:00+00
-6	admin	0003_logentry_add_action_flag_choices	2000-01-01 00:00:00+00
-7	admin_dashboard	0001_initial	2000-01-01 00:00:00+00
-8	contenttypes	0002_remove_content_type_name	2000-01-01 00:00:00+00
 1228	importer_publikacji	0022_importedauthor_pbn_uid	2000-01-01 00:00:00+00
 800	importer_publikacji	0007_async_import_state	2000-01-01 00:00:00+00
 39	pbn_api	0005_auto_20210406_0436	2000-01-01 00:00:00+00
