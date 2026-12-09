@@ -19,7 +19,9 @@
     {% if request.user.is_authenticated %}
         {# django-formdefaults: popup do edycji wartości domyślnych formularzy #}
         <link rel="stylesheet" type="text/css" href="{% static 'formdefaults/modal.css' %}"/>
-        <script src="{% static 'formdefaults/modal.js' %}" defer></script>
+        {# Własny skrypt okna zamiast pakietowego formdefaults/modal.js: #}
+        {# pokazuje „Zapisywanie…”, potwierdzenie zapisu i błędy. #}
+        <script src="{% static 'bpp/js/formdefaults-modal.js' %}" defer></script>
 
         {% include 'session_security/dialog.html' %}
         <script type="text/javascript">
