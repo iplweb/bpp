@@ -138,8 +138,6 @@ STRONY_ADMINA = [
         lambda d: reverse("ewaluacja_liczba_n:udzialy-za-calosc-list"),
         "admin",
         fikstury=("trujace_udzialy_liczby_n",),
-        xfail="znane: etykiety w komentarzu liczby N wstawiane jako HTML "
-        "(poprawka w toku)",
     ),
 ]
 
