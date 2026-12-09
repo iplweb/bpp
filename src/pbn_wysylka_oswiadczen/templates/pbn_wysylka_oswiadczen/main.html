@@ -95,7 +95,8 @@
             <div class="button-group">
                 <button id="start-fresh-btn" class="button success"
                         hx-post="{% url 'pbn_wysylka_oswiadczen:start' %}"
-                        hx-vals='{"rok_od": "{{ rok_od }}", "rok_do": "{{ rok_do }}", "tytul": "{{ tytul }}", "tylko_odpiete": "{{ tylko_odpiete|yesno:"true,false" }}", "resume_mode": "false"}'
+                        {# xss-ok: escapejs daje poprawne escapy JSON (\u0022), atrybut nie da się domknąć #}
+                        hx-vals='{"rok_od": "{{ rok_od|escapejs }}", "rok_do": "{{ rok_do|escapejs }}", "tytul": "{{ tytul|escapejs }}", "tylko_odpiete": "{{ tylko_odpiete|yesno:"true,false" }}", "resume_mode": "false"}'
                         hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
                         hx-swap="none"
                         hx-on:htmx:after-request="handleStartResponse(event)">
@@ -105,7 +106,8 @@
                 {% if can_resume %}
                 <button id="resume-btn" class="button warning"
                         hx-post="{% url 'pbn_wysylka_oswiadczen:start' %}"
-                        hx-vals='{"rok_od": "{{ rok_od }}", "rok_do": "{{ rok_do }}", "tytul": "{{ tytul }}", "tylko_odpiete": "{{ tylko_odpiete|yesno:"true,false" }}", "resume_mode": "true"}'
+                        {# xss-ok: escapejs daje poprawne escapy JSON (\u0022), atrybut nie da się domknąć #}
+                        hx-vals='{"rok_od": "{{ rok_od|escapejs }}", "rok_do": "{{ rok_do|escapejs }}", "tytul": "{{ tytul|escapejs }}", "tylko_odpiete": "{{ tylko_odpiete|yesno:"true,false" }}", "resume_mode": "true"}'
                         hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
                         hx-swap="none"
                         hx-on:htmx:after-request="handleStartResponse(event)">

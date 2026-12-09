@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load bezpieczny_url %}
 
 {% block extratitle %}
     Szczegóły wiersza {{ object.nr_wiersza }} - {{ parent.plik.name }}
@@ -114,7 +115,7 @@
                     <th>WWW:</th>
                     <td>
                         {% if object.zrodlo.www %}
-                            <a href="{{ object.zrodlo.www }}" target="_blank">{{ object.zrodlo.www }}</a>
+                            <a href="{{ object.zrodlo.www|bezpieczny_url }}" target="_blank">{{ object.zrodlo.www }}</a>
                         {% else %}
                             —
                         {% endif %}

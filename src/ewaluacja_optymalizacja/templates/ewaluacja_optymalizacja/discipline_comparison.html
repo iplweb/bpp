@@ -126,7 +126,7 @@ Plotly.setPlotConfig({locale: 'pl', showSendToCloud: false});
 // Prepare data for charts
 const disciplines = [
     {% for stats in discipline_stats %}
-        "{{ stats.discipline|truncatechars:30 }}"{% if not forloop.last %},{% endif %}
+        "{{ stats.discipline|truncatechars:30|escapejs }}"{% if not forloop.last %},{% endif %}
     {% endfor %}
 ];
 

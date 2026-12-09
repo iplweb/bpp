@@ -206,6 +206,45 @@ def trujace_udzialy_liczby_n(trujace_dane):
 
 
 @pytest.fixture
+def trujacy_doktorat(trujace_dane):
+    """Praca doktorska autora z tytułem zapisanym z pominięciem sanityzacji
+    (``QuerySet.update()`` — jak rekordy sprzed sanityzacji przy zapisie).
+    Tytuł pokazuje sekcja „Stopnie naukowe” na stronie autora."""
+    from bpp.models import Praca_Doktorska
+
+    doktorat = baker.make(
+        Praca_Doktorska,
+        autor=trujace_dane.autor,
+        jednostka=trujace_dane.jednostka,
+        tytul_oryginalny="Doktorat trujący",
+        rok=trujace_dane.ciagle.rok,
+    )
+    _zatruj(trujace_dane, 32, doktorat, "tytul_oryginalny")
+    return doktorat
+
+
+@pytest.fixture
+def trujacy_wiersz_listy_ministerialnej(trujace_dane, admin_user):
+    """Wiersz importu list ministerialnych ze źródłem, którego adres WWW to
+    ``javascript:`` (szczegóły wiersza pokazują link do strony źródła)."""
+    from import_list_ministerialnych.models import (
+        ImportListMinisterialnych,
+        WierszImportuListyMinisterialnej,
+    )
+
+    _zatruj(trujace_dane, 25, trujace_dane.zrodlo, "www", ladunek_url(25))
+    trujace_dane.zrodlo.refresh_from_db()
+    wiersz = baker.make(
+        WierszImportuListyMinisterialnej,
+        parent=baker.make(ImportListMinisterialnych, owner=admin_user),
+        zrodlo=trujace_dane.zrodlo,
+        nr_wiersza=1,
+    )
+    trujace_dane.wiersz_listy_ministerialnej = wiersz
+    return wiersz
+
+
+@pytest.fixture
 def tracker(trujace_dane):
     """Fabryka trackera: ``tracker(page)`` przed pierwszą nawigacją."""
 
