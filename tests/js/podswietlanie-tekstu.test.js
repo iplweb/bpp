@@ -149,3 +149,49 @@ describe("wyszukiwarka rekordów powiązanych (praca-mono.js)", () => {
         );
     });
 });
+
+describe("grecka sigma (Σ, σ, ς)", () => {
+    it("wielkie „Σ” na końcu wyrazu pasuje do wpisanego „ς”", () => {
+        expect(p.zawiera("ΛΟΓΟΣ", "λογος")).toBe(true);
+        const el = element("Περί ΛΟΓΟΣ");
+        p.podswietl(el, "λογος", "x");
+        expect(el.querySelector("mark").textContent).toBe("ΛΟΓΟΣ");
+        expect(el.textContent).toBe("Περί ΛΟΓΟΣ");
+    });
+
+    it("„ς” w tekście pasuje do wpisanego „σ” i „Σ”", () => {
+        expect(p.zawiera("λογος", "λογοσ")).toBe(true);
+        expect(p.zawiera("λογος", "ΛΟΓΟΣ")).toBe(true);
+        expect(p.trafienia("o λογος", "ΟΣ")).toEqual([[5, 7]]);
+    });
+
+    it("„σ” w środku wyrazu nadal pasuje do „Σ”", () => {
+        expect(p.trafienia("ΣΟΦΙΑ σοφια", "σοφ")).toEqual([
+            [0, 3],
+            [6, 9],
+        ]);
+    });
+
+    it("wyszukiwarka rekordów powiązanych znajduje i podświetla „ΛΟΓΟΣ”", async () => {
+        document.body.innerHTML = `
+            <input type="text" class="related-records-search">
+            <div class="related-records-count"></div>
+            <ol class="related-records-list">
+                <li><a href="/bpp/rekord/1/">Rozdział ΛΟΓΟΣ</a></li>
+                <li><a href="/bpp/rekord/2/">Inny rozdział</a></li>
+            </ol>`;
+        zaladuj(
+            "praca-mono.js",
+            ["jQuery", jQuery],
+            ["django", undefined],
+            ["$", jQuery]
+        );
+        await new Promise((r) => setTimeout(r, 0));
+
+        jQuery(".related-records-search").val("λογος").trigger("input");
+
+        const pozycje = [...document.querySelectorAll(".related-records-list li")];
+        expect(pozycje).toHaveLength(1);
+        expect(pozycje[0].querySelector("mark").textContent).toBe("ΛΟΓΟΣ");
+    });
+});
