@@ -65,6 +65,12 @@
                                     // Auto-refresh scan progress
                                     (function() {
                                         var scanId = {{ running_scan.pk }};
+                                        // Ikona + tekst; tekst wstawiany jako tekst, nie HTML.
+                                        function ustawEta(element, tekst) {
+                                            var ikona = document.createElement('span');
+                                            ikona.className = 'fi-clock';
+                                            element.replaceChildren(ikona, ' ' + tekst);
+                                        }
                                         var refreshInterval = setInterval(function() {
                                             fetch('{% url "deduplikator_autorow:scan_status" running_scan.pk %}')
                                                 .then(function(response) { return response.json(); })
@@ -90,9 +96,9 @@
                                                             } else {
                                                                 etaStr = etaSecondsRest + ' s';
                                                             }
-                                                            etaElement.innerHTML = '<span class="fi-clock"></span> Pozostało: ~' + etaStr + ' (zakończenie ok. ' + data.eta_time + ')';
+                                                            ustawEta(etaElement, 'Pozostało: ~' + etaStr + ' (zakończenie ok. ' + data.eta_time + ')');
                                                         } else if (etaElement) {
-                                                            etaElement.innerHTML = '<span class="fi-clock"></span> ETA: obliczanie...';
+                                                            ustawEta(etaElement, 'ETA: obliczanie...');
                                                         }
                                                         // Update main content progress (if exists)
                                                         var mainBar = document.getElementById('main-scan-progress-bar');
@@ -114,9 +120,9 @@
                                                             } else {
                                                                 etaStr = etaSecondsRest + ' s';
                                                             }
-                                                            mainEtaElement.innerHTML = '<span class="fi-clock"></span> Pozostało: ~' + etaStr + ' (zakończenie ok. ' + data.eta_time + ')';
+                                                            ustawEta(mainEtaElement, 'Pozostało: ~' + etaStr + ' (zakończenie ok. ' + data.eta_time + ')');
                                                         } else if (mainEtaElement) {
-                                                            mainEtaElement.innerHTML = '<span class="fi-clock"></span> ETA: obliczanie...';
+                                                            ustawEta(mainEtaElement, 'ETA: obliczanie...');
                                                         }
                                                     }
                                                 })
@@ -231,10 +237,12 @@
                         </a>
                         <div class="accordion-content deduplikator-autorow__accordion-content" data-tab-content>
                             <p class="deduplikator-autorow__status-text--spaced">Prześledzileś już kilku autorów.</p>
-                            <a href="{% url 'deduplikator_autorow:reset_skipped_authors' %}" data-jedno-klikniecie
-                               class="button alert expanded small">
-                                Zacznij od początku
-                            </a>
+                            <form method="post" action="{% url 'deduplikator_autorow:reset_skipped_authors' %}" class="deduplikator-autorow__form">
+                                {% csrf_token %}
+                                <button type="submit" class="button alert expanded small">
+                                    Zacznij od początku
+                                </button>
+                            </form>
                         </div>
                     </li>
                     {% endif %}
@@ -1218,8 +1226,9 @@
             // Make AJAX call
             $.ajax({
                 url: '{% url "deduplikator_autorow:scal_autorow" %}',
-                type: 'GET',
+                type: 'POST',
                 dataType: 'json',
+                headers: {'X-CSRFToken': '{{ csrf_token }}'},
                 data: requestData,
                 complete: function(xhr, status) {
                     console.log('AJAX complete, status:', status, 'xhr:', xhr);
@@ -1305,10 +1314,17 @@
 
                             var errorDiv = document.createElement('div');
                             errorDiv.className = 'callout alert merge-error-alert deduplikator-autorow__section-title';
-                            errorDiv.innerHTML = '<h5 style="margin-bottom: 10px;">Błąd scalania</h5>' +
-                                                '<p style="margin-bottom: 0;">' +
-                                                errorMessage.replace(/\n/g, '<br>') +
-                                                '</p>';
+                            // Komunikat pochodzi z serwera i może zawierać nazwy
+                            // z bazy — wstawiamy go jako tekst, nie HTML.
+                            var errorTitle = document.createElement('h5');
+                            errorTitle.style.marginBottom = '10px';
+                            errorTitle.textContent = 'Błąd scalania';
+                            var errorText = document.createElement('p');
+                            errorText.style.marginBottom = '0';
+                            errorText.style.whiteSpace = 'pre-line';
+                            errorText.textContent = errorMessage;
+                            errorDiv.appendChild(errorTitle);
+                            errorDiv.appendChild(errorText);
 
                             var mainDiv = card.querySelector('.grid-x');
                             if (mainDiv) {
@@ -1722,8 +1738,9 @@
                 // Merge this duplicate
                 $.ajax({
                     url: '{% url "deduplikator_autorow:scal_autorow" %}',
-                    type: 'GET',
+                    type: 'POST',
                     dataType: 'json',
+                    headers: {'X-CSRFToken': '{{ csrf_token }}'},
                     data: {
                         'main_autor_id': mainAuthorId,
                         'duplicate_autor_id': duplicateId,

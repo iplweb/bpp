@@ -1,0 +1,1 @@
+Wzmocniono kontrolę dostępu do okna „Moje wartości domyślne”: działa ono tylko dla zalogowanych i tylko dla formularzy znanych systemowi; dla nieznanej nazwy formularza zwraca stronę „nie znaleziono”.

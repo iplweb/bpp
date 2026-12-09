@@ -191,8 +191,30 @@ class FormularzZSesjiMixin:
             return self._wyczysc_formularz(request)
 
 
+# Klucze kontekstu z JSON-em wklejanym przez szablon multiseeka do
+# ``<script>`` filtrem ``|safe``. Nazwy z bazy (listy wartości) nie mogą
+# zamknąć elementu ``<script>``, więc ``<``, ``>`` i ``&`` zamieniamy na
+# sekwencje ``\uXXXX``. W JSON-ie te znaki występują tylko wewnątrz
+# napisów, więc zamiana nie zmienia odczytanych wartości.
+KLUCZE_JSON_FORMULARZA = (
+    "js_fields",
+    "js_ops",
+    "js_types",
+    "js_value_lists",
+    "js_autocompletes",
+)
+_ZNAKI_HTML_W_JSON = {ord("<"): "\\u003C", ord(">"): "\\u003E", ord("&"): "\\u0026"}
+
+
 class BppMultiseekFormPage(FormularzZSesjiMixin, MultiseekFormPage):
     """Strona formularza wyszukiwarki odporna na dawne/nieznane etykiety."""
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data()
+        for klucz in KLUCZE_JSON_FORMULARZA:
+            if isinstance(ctx.get(klucz), str):
+                ctx[klucz] = ctx[klucz].translate(_ZNAKI_HTML_W_JSON)
+        return ctx
 
 
 class MyMultiseekResults(FormularzZSesjiMixin, MultiseekResults):

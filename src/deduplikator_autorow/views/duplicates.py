@@ -389,6 +389,7 @@ def mark_non_duplicate(request):
 
 
 @group_required(GR_WPROWADZANIE_DANYCH)
+@require_http_methods(["POST"])
 def reset_skipped_authors(request):
     """
     Widok do resetowania listy pominiętych autorów i rozpoczęcia od początku.
