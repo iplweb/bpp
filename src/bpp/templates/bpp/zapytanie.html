@@ -550,6 +550,7 @@
                                 {% for obj in results %}
                                     {% if model_key == "rekord" %}
                                         <tr data-href="{{ obj.get_absolute_url }}">
+                                            {# xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3 (safe_opis_bibliograficzny_html) #}
                                             <td>{{ obj.opis_bibliograficzny_cache|safe }}</td>
                                             <td class="rekord-id-cell">{{ obj.pk.0 }}-{{ obj.pk.1 }}</td>
                                             <td>

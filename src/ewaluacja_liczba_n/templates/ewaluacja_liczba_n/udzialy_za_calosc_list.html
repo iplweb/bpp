@@ -474,6 +474,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
             }
 
+            {# xss-ok: tekst z komentarza przeszedł przez naEncje(), reszta to liczby #}
             element.innerHTML = html;
         }
     });

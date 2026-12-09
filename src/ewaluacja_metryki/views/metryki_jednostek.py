@@ -58,6 +58,7 @@ def deklaracje_fontow(przegladarka=False):
             "@font-face { font-family: 'Inter'; font-style: normal; "
             f"font-weight: {waga}; src: url('{url}'); }}"
         )
+    # xss-ok: ścieżki fontów ze staticfiles, bez danych
     return mark_safe("\n".join(css))
 
 

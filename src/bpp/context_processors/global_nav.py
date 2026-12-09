@@ -11,6 +11,7 @@ def make_nav_form(url, dropdownCssClass="", placeholder="Wpisz, aby wyszukać...
                 url=url,
                 attrs={
                     "data-dropdown-css-class": dropdownCssClass,
+                    # xss-ok: etykiety escapuje serwer (navigation.py, get_result_label)
                     "data-html": True,
                     "data-placeholder": placeholder,
                     "data-minimum-input-length": 3,

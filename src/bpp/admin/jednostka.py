@@ -159,9 +159,9 @@ class GotoweOpcjeSelect(forms.Select):
             zaznaczona if wartosc == wybrana else zwykla
             for wartosc, zwykla, zaznaczona in self.gotowe_opcje
         )
-        return format_html(
-            '<select name="{}"{}>{}</select>', name, atrybuty, mark_safe(opcje)
-        )
+        # xss-ok: opcje zbudowane przez format_html w przygotuj_opcje()
+        opcje = mark_safe(opcje)
+        return format_html('<select name="{}"{}>{}</select>', name, atrybuty, opcje)
 
 
 class Autor_JednostkaForm(forms.ModelForm):

@@ -1,0 +1,1 @@
+Zablokowanie konta (odznaczenie „aktywny”) kończy jego bieżące sesje przy każdym sposobie logowania, także przez ORCID, OpenID Connect i LDAP; zablokowane konto traci też dostęp do narzędzi wprowadzania danych.

@@ -346,7 +346,7 @@ def _kierownik(jednostka, **daty):
 def test_kierownik_widzi_swoja_jednostke(client, klinika, okres_2022):
     jednostka, _, _ = klinika
     inna = Jednostka.objects.get(nazwa="Inna Klinika")
-    user = _uzytkownik(client, autor=_kierownik(jednostka))
+    user = _uzytkownik(client, autor=_kierownik(jednostka), autor_potwierdzony=True)
     wybierz_okres(client, okres_2022)
 
     assert client.get(_url(jednostka), {"format": "html"}).status_code == 200
@@ -368,6 +368,7 @@ def test_byly_kierownik_nie_ma_wgladu(client, klinika, okres_2022):
     _uzytkownik(
         client,
         autor=_kierownik(jednostka, zakonczyl_prace=datetime.date(2020, 12, 31)),
+        autor_potwierdzony=True,
     )
     wybierz_okres(client, okres_2022)
 

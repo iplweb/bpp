@@ -168,8 +168,8 @@
                 {% if messages %}
                     {% for message in messages %}
                         channelsBroadcast.addMessage({
-                            cssClass: '{{ message.level|message_level_to_css_class }}',
-                            clickURL: '{{ message.url }}',
+                            cssClass: '{{ message.level|message_level_to_css_class|escapejs }}',
+                            clickURL: '{{ message.url|escapejs }}',
                             {% if message.pk %}
                                 closeURL: '{% url "messages_extends:message_mark_read" message.pk %}',
                             {% endif %}
@@ -196,8 +196,8 @@
                 {% if messages %}
                     {% for message in messages %}
                         channelsBroadcast.addMessage({
-                            cssClass: '{{ message.level|message_level_to_css_class }}',
-                            clickURL: '{{ message.url }}',
+                            cssClass: '{{ message.level|message_level_to_css_class|escapejs }}',
+                            clickURL: '{{ message.url|escapejs }}',
                             {% if message.pk %}
                                 closeURL: '{% url "messages_extends:message_mark_read" message.pk %}',
                             {% endif %}

@@ -21,7 +21,7 @@ class ProfilUzytkownikaView(LoginRequiredMixin, TemplateView):
     template_name = "bpp/profil_uzytkownika.html"
 
     def get(self, request, *args, **kwargs):
-        request.user.sprobuj_dopasowac_autora()
+        request.user.dopasuj_autora_przy_wejsciu()
         return super().get(request, *args, **kwargs)
 
     def post(self, request, *args, **kwargs):

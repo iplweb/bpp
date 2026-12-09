@@ -2,7 +2,7 @@
 
 from django.contrib.auth.mixins import UserPassesTestMixin
 
-from bpp.const import GR_WPROWADZANIE_DANYCH
+from bpp.permissions import moze_wprowadzac_dane
 
 
 def kolejka_dla_requestu(request):
@@ -21,13 +21,13 @@ def kolejka_dla_requestu(request):
 
 
 class PBNExportQueuePermissionMixin(UserPassesTestMixin):
-    """Mixin for permission checking - user must be staff or have GR_WPROWADZANIE_DANYCH group
+    """Dostęp do kolejki: superużytkownik albo grupa „wprowadzanie danych”
+    (samo ``is_staff`` nie wystarcza).
 
     Zawęża też ``get_queryset`` do kolejki uczelni z domeny requestu."""
 
     def test_func(self):
-        user = self.request.user
-        return user.is_staff or user.groups.filter(name=GR_WPROWADZANIE_DANYCH).exists()
+        return moze_wprowadzac_dane(self.request.user)
 
     def get_queryset(self):
         return kolejka_dla_requestu(self.request)

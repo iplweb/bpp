@@ -38,6 +38,7 @@
             <div>
                 <label for="id_identyfikator_doi" class="required">Identyfikator DOI:</label>
                 {{ crossref_form.identyfikator_doi }}
+                {# xss-ok: help_text pola formularza z kodu #}
                 <div class="help">{{ crossref_form.identyfikator_doi.help_text|safe }}</div>
                 {% if crossref_form.identyfikator_doi.errors %}
                     <ul class="errorlist">

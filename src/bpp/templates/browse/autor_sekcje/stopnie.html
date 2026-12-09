@@ -1,3 +1,4 @@
+{% load prace %}
 {# Stopnie naukowe (praca doktorska / habilitacyjna). Brak → nic. #}
 {# `praca_habilitacyjna_set`, a nie `praca_habilitacyjna`: pole `autor` #}
 {# jest od soft-delete zwyklym ForeignKey (warunkowy unique zamiast #}
@@ -12,7 +13,7 @@
                 <p>
                     <strong>Praca doktorska:</strong>
                     <a href="{% url "bpp:browse_praca_old" "praca_doktorska" praca_doktorska.pk %}">
-                        {{ praca_doktorska|safe }}
+                        {{ praca_doktorska.tytul_oryginalny|safe_tytul }}
                     </a>
                 </p>
             {% endfor %}
@@ -21,7 +22,7 @@
             <p>
                 <strong>Praca habilitacyjna:</strong>
                 <a href="{% url "bpp:browse_praca_old" "praca_habilitacyjna" praca_habilitacyjna.pk %}">
-                    {{ praca_habilitacyjna|safe }}
+                    {{ praca_habilitacyjna.tytul_oryginalny|safe_tytul }}
                 </a>
             </p>
         {% endfor %}

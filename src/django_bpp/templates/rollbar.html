@@ -10,7 +10,7 @@
 <script>
     (function () {
         var _rollbarConfig = {
-            accessToken: "{{ ROLLBAR_CLIENT.accessToken }}",
+            accessToken: "{{ ROLLBAR_CLIENT.accessToken|escapejs }}",
             captureUncaught: true,
             captureUnhandledRejections: true,
             checkIgnore: function (isUncaught, args, payload) {
@@ -30,10 +30,10 @@
                 }
             },
             payload: {
-                environment: "{{ ROLLBAR_CLIENT.environment }}",
+                environment: "{{ ROLLBAR_CLIENT.environment|escapejs }}",
                 client: {
                     javascript: {
-                        code_version: "{{ ROLLBAR_CLIENT.codeVersion }}",
+                        code_version: "{{ ROLLBAR_CLIENT.codeVersion|escapejs }}",
                         source_map_enabled: false
                     }
                 }

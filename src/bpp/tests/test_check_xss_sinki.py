@@ -79,6 +79,8 @@ def test_reguly_js(kod, oczekiwane):
         ("<script>\nvar n = '{{ nazwa }}';\n</script>", ["T2"]),
         ("<script>\nvar n = '{{ nazwa|escapejs }}';\n</script>", []),
         ("<script>\nvar n = {{ obiekt.pk }};\n</script>", []),
+        # jsonify (bpp.templatetags.prace) escapuje <, >, & dla <script>.
+        ("<script>\nvar d = {{ dane|jsonify }};\n</script>", []),
         ("<script>\nvar t = '{{ csrf_token }}';\n</script>", []),
         ('<script type="application/json">\n{"a": "{{ x }}"}\n</script>', []),
         ('<script type="text/javascript">\nel.innerHTML = x;\n</script>', ["J1"]),
@@ -161,6 +163,14 @@ def test_odcisk_nie_zalezy_od_wciec_i_numeru_linii():
     b, _ = modul.sprawdz_tekst("p.js", "\n\n    el.innerHTML   =  x;")
     assert a[0].odcisk == b[0].odcisk
     assert a[0].linia != b[0].linia
+
+
+def test_numer_linii_jak_w_edytorze_mimo_separatorow_unicode():
+    # U+2028 w literale nie jest końcem linii dla edytora ani dla Pythona.
+    kod = 'x = "\u2028"\n# xss-ok: stała z kodu, bez danych\nreturn mark_safe(y)\n'
+    assert reguly("src/app/x.py", kod) == []
+    trafienia, _ = modul.sprawdz_tekst("src/app/x.py", 'x = "\u2028"\nmark_safe(y)')
+    assert trafienia[0].linia == 2
 
 
 def test_baseline_przepuszcza_istniejace_i_lapie_nowe(tmp_path):

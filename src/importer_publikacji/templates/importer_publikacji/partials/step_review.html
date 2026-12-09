@@ -426,14 +426,11 @@ $(document).ready(function() {
                     );
                     if (tc) {
                         var $td = $('<th></th>');
-                        var $input = $(
-                            '<input type="text"'
-                            + ' placeholder="'
-                            + tc.placeholder + '"'
-                            + ' style="width:100%;'
-                            + 'font-size:0.8rem;'
-                            + 'padding:0.2rem 0.4rem">'
-                        );
+                        var $input = $('<input type="text">')
+                            .attr('placeholder', tc.placeholder)
+                            .attr('style', 'width:100%;'
+                                + 'font-size:0.8rem;'
+                                + 'padding:0.2rem 0.4rem');
                         $input.on(
                             'keyup change',
                             function() {
@@ -448,16 +445,13 @@ $(document).ready(function() {
                         selectCols.indexOf(idx) !== -1
                     ) {
                         var $td2 = $('<th></th>');
-                        var $sel = $(
-                            '<select data-col="' + idx
-                            + '" style="width:100%;'
-                            + 'font-size:0.8rem;'
-                            + 'padding:0.2rem 0.4rem;'
-                            + 'height:auto">'
-                            + '<option value="">'
-                            + 'Wszystkie</option>'
-                            + '</select>'
-                        );
+                        var $sel = $('<select>')
+                            .attr('data-col', idx)
+                            .attr('style', 'width:100%;'
+                                + 'font-size:0.8rem;'
+                                + 'padding:0.2rem 0.4rem;'
+                                + 'height:auto')
+                            .append($('<option value="">').text('Wszystkie'));
                         $sel.on('change', function() {
                             var ci = $(this).data('col');
                             var val = $.fn.dataTable

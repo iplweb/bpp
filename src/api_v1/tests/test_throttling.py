@@ -110,3 +110,29 @@ def test_inne_endpointy_bez_throttlingu(api_client, monkeypatch):
     url = reverse("api_v1:jezyk-list")
     for _ in range(4):
         assert api_client.get(url).status_code == 200
+
+
+@override_settings(CACHES=_LOCMEM)
+@pytest.mark.django_db
+def test_szukaj_throttluje_anonima_mimo_zmiennego_x_forwarded_for(
+    api_client, niski_limit_wyszukiwania
+):
+    # nginx dokleja realne IP na końcu nagłówka; lewą część ustawia klient.
+    cache.clear()
+    url = reverse("api_v1:szukaj-list")
+
+    for n, oczekiwany in enumerate([200, 200, 429]):
+        res = api_client.get(url, HTTP_X_FORWARDED_FOR=f"1.2.3.{n}, 10.0.0.5")
+        assert res.status_code == oczekiwany
+
+
+def test_search_anon_get_ident_bierze_ip_doklejone_przez_proxy(rf):
+    request = rf.get("/", HTTP_X_FORWARDED_FOR="evil, 10.0.0.5")
+
+    assert SearchAnonThrottle().get_ident(request) == "10.0.0.5"
+
+
+def test_drf_num_proxies_zgodne_z_bpp_trusted_proxy_count(settings):
+    assert (
+        settings.REST_FRAMEWORK["NUM_PROXIES"] == settings.BPP_TRUSTED_PROXY_COUNT == 1
+    )

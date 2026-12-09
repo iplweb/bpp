@@ -215,8 +215,8 @@ class ProfilAutoraAdmin(SiteFilteredAdminMixin, BaseBppAdminMixin, admin.ModelAd
     def miniatura(self, obj):
         if not obj.zdjecie:
             return "—"
+        # Kwadrat albo portret 3:4 — wysokość wg zdjęcia.
         return format_html(
-            # Kwadrat albo portret 3:4 — wysokość wg zdjęcia.
             '<img src="{}" alt="" width="48" loading="lazy" '
             'style="height: auto; max-height: 64px; object-fit: cover; '
             'border-radius: 4px">',

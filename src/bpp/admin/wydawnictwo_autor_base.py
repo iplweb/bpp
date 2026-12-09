@@ -71,6 +71,7 @@ class Wydawnictwo_Autor_Base(
     # @admin.display(description="Rekord", ordering="rekord__tytul_oryginalny")
     def rekord_short(self, obj):
         tytul = safe_tytul_html(obj.rekord.tytul_oryginalny or "")
+        # xss-ok: tytuł po safe_tytul_html, Truncator(html=True) domyka tagi
         return mark_safe(Truncator(tytul).chars(100, html=True))
 
     rekord_short.short_description = "Rekord"

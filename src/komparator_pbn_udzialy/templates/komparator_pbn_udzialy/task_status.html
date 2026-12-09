@@ -107,19 +107,28 @@
 let intervalId = null;
 const taskId = "{{ task_id }}";
 
+// Komunikat zadania (także treść wyjątku) wstawiamy jako tekst.
+function pokazStatus(klasa, ikona, tekst) {
+    const ramka = document.createElement('div');
+    ramka.className = 'alert-box ' + klasa;
+    const znak = document.createElement('span');
+    znak.className = ikona;
+    ramka.append(znak, ' ' + tekst);
+    document.getElementById('status-container').replaceChildren(ramka);
+}
+
 function updateUI(data) {
-    const statusContainer = document.getElementById('status-container');
     const progressContainer = document.getElementById('progress-container');
     const statsContainer = document.getElementById('stats-container');
     const progressBar = document.getElementById('progress-bar');
     const progressText = document.getElementById('progress-text');
 
     if (data.status === 'PENDING') {
-        statusContainer.innerHTML = '<div class="alert-box info"><span class="fi-clock"></span> Zadanie oczekuje w kolejce...</div>';
+        pokazStatus('info', 'fi-clock', 'Zadanie oczekuje w kolejce...');
         progressContainer.style.display = 'none';
         statsContainer.style.display = 'none';
     } else if (data.status === 'PROGRESS') {
-        statusContainer.innerHTML = '<div class="alert-box info"><span class="fi-loop"></span> ' + (data.message || 'Przetwarzanie...') + '</div>';
+        pokazStatus('info', 'fi-loop', data.message || 'Przetwarzanie...');
 
         if (data.total > 0) {
             progressContainer.style.display = 'block';
@@ -138,7 +147,7 @@ function updateUI(data) {
             document.getElementById('stat-errors').textContent = data.stats.errors || 0;
         }
     } else if (data.status === 'SUCCESS') {
-        statusContainer.innerHTML = '<div class="alert-box success"><span class="fi-check"></span> ' + (data.message || 'Zadanie zakończone pomyślnie!') + '</div>';
+        pokazStatus('success', 'fi-check', data.message || 'Zadanie zakończone pomyślnie!');
         progressContainer.style.display = 'block';
         progressBar.style.width = '100%';
         progressText.textContent = '100%';
@@ -164,7 +173,7 @@ function updateUI(data) {
             window.location.href = "{% url 'komparator_pbn_udzialy:list' %}";
         }, 3000);
     } else if (data.status === 'FAILURE' || data.status === 'ERROR') {
-        statusContainer.innerHTML = '<div class="alert-box alert"><span class="fi-x"></span> Błąd: ' + (data.message || 'Nieznany błąd') + '</div>';
+        pokazStatus('alert', 'fi-x', 'Błąd: ' + (data.message || 'Nieznany błąd'));
         progressContainer.style.display = 'none';
 
         // Stop auto-refresh on error
@@ -183,8 +192,7 @@ function checkStatus() {
         })
         .catch(error => {
             console.error('Error fetching status:', error);
-            document.getElementById('status-container').innerHTML =
-                '<div class="alert-box alert"><span class="fi-x"></span> Błąd podczas pobierania statusu: ' + error + '</div>';
+            pokazStatus('alert', 'fi-x', 'Błąd podczas pobierania statusu: ' + error);
         });
 }
 

@@ -53,6 +53,7 @@
             window.location.assign(odpowiedz.url);
         } else if (odpowiedz.status === 422) {
             var bledy = await odpowiedz.json();
+            // xss-ok: podsumowanie to szablon _profil_bledy.html z autoescape
             podsumowanie.innerHTML = bledy.podsumowanie;
             pokazBledy(bledy.pola);
             przewinDoPodsumowania();

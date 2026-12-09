@@ -26,6 +26,6 @@ def speculation_rules(context):
         return ""
     if context.get("PODGLAD_MOTYWU"):
         return ""
-    return format_html(
-        '<script type="speculationrules">{}</script>', mark_safe(reguly_json())
-    )
+    # xss-ok: reguly_json() zamienia <, >, & na \uXXXX
+    reguly = mark_safe(reguly_json())
+    return format_html('<script type="speculationrules">{}</script>', reguly)

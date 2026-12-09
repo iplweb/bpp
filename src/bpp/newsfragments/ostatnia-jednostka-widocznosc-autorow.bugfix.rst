@@ -1,0 +1,1 @@
+Podpowiedź jednostki i dyscypliny autora w formularzu zgłaszania publikacji działa tylko tam, gdzie uczelnia udostępnia ten formularz, i — poza redakcją — tylko dla autorów widocznych w wyszukiwaniu; dla pozostałych pola jednostki i dyscypliny wypełnia się ręcznie.

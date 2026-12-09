@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load prace %}
 
 {% block title %}Kompletność danych POL-on: {{ autor }}{% endblock %}
 
@@ -52,7 +53,7 @@
         {% for pozycja in pozycje %}
             <div class="callout">
                 <h4>
-                    {{ pozycja.rekord.tytul_oryginalny|safe }}
+                    {{ pozycja.rekord.tytul_oryginalny|safe_tytul }}
                 </h4>
                 <p>
                     <span class="label">{{ pozycja.typ }}</span>
@@ -149,7 +150,7 @@
                     <tbody>
                         {% for pozycja in nierozpoznane %}
                             <tr>
-                                <td>{{ pozycja.rekord.tytul_oryginalny|safe }}</td>
+                                <td>{{ pozycja.rekord.tytul_oryginalny|safe_tytul }}</td>
                                 <td>{{ pozycja.rodzaj|capfirst }}</td>
                                 {# ``charakter_formalny`` to FK NOT NULL — #}
                                 {# gałąź „brak” byłaby martwym kodem. #}

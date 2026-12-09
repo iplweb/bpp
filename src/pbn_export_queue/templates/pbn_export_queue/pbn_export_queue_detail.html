@@ -47,6 +47,7 @@
                     });
 
                 element.textContent = '';
+                {# xss-ok: JSON escapowany (&, <, >) przed podświetleniem #}
                 element.insertAdjacentHTML('beforeend', highlighted);
             } catch (e) {
                 // If parsing fails, leave as is
@@ -137,6 +138,7 @@
                                                    class="pbn-export-queue__link--plain">
                                             {% endif %}
                                             {% if rekord.opis_bibliograficzny_cache %}
+                                                {# xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3 (safe_opis_bibliograficzny_html) #}
                                                 {{ rekord.opis_bibliograficzny_cache|safe }}
                                             {% elif rekord.tytul_oryginalny %}
                                                 {{ rekord.tytul_oryginalny }}

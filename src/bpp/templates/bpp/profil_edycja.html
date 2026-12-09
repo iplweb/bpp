@@ -167,6 +167,7 @@
 <script>
 (function () {
     var form = document.getElementById('profil-edycja-form');
+    {# xss-ok: id pola formularza wynika z nazwy pola w kodzie #}
     var biogram = document.getElementById('{{ form.biogram.id_for_label }}');
     var podglad = document.getElementById('biogram-podglad');
     if (!form || !biogram || !podglad) {
@@ -185,6 +186,7 @@
             body: dane
         })
             .then(function (r) { return r.json(); })
+            {# xss-ok: podgląd z renderuj_biogram (nh3, safe_biogram_html) #}
             .then(function (d) { podglad.innerHTML = d.html; })
             .catch(function () { /* podgląd jest opcjonalny */ });
     }

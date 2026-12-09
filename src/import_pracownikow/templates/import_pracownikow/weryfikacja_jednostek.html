@@ -242,8 +242,8 @@
         if (window.__bppWeryfikacjaJednostekInit) return;
         window.__bppWeryfikacjaJednostekInit = true;
 
-        var D_MAPUJ = "{{ DECYZJA_MAPUJ }}";
-        var D_AKCEPTUJ = "{{ DECYZJA_AKCEPTUJ }}";
+        var D_MAPUJ = "{{ DECYZJA_MAPUJ|escapejs }}";
+        var D_AKCEPTUJ = "{{ DECYZJA_AKCEPTUJ|escapejs }}";
 
         function pokaz(el, widoczny) {
             if (el) el.style.display = widoczny ? "" : "none";

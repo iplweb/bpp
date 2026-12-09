@@ -113,10 +113,11 @@
                     // HACK: get rid of currently/change with URL–fields. F**K!!!
                     $('p.url').each(function () {
                         $(this).find("a").remove();
-                        var text = $(this).html();
-                        text = text.replace(/^\w*: /, "");
-                        text = text.replace(/<br>.*: /, "");
-                        $(this).html(text);
+                        // Zostaje samo pole: etykiety „Obecnie:”/„Zmień:” i <br> znikają
+                        // jako węzły (bez ponownego parsowania HTML-a z wartością pola).
+                        $(this).contents().filter(function () {
+                            return this.nodeType === Node.TEXT_NODE || this.nodeName === "BR";
+                        }).remove();
                     });
                     // HACK: remove input types
                     var clean_input_types = "{% grappelli_clean_input_types %}";
