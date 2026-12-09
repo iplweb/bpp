@@ -1,1 +1,0 @@
-Codzienny alarm o błędach technicznych kolejki eksportu PBN oraz licznik „Błędy techniczne” na stronie kolejki liczą teraz rekordy, a nie wpisy kolejki (ten sam rekord bywa w kolejce kilka razy), podając liczbę wpisów obok; alarm wymienia każdy rekord raz (z najnowszym błędnym wpisem) i ma stały klucz grupowania, więc zmiana liczby nie otwiera nowego zgłoszenia w GlitchTip.

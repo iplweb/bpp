@@ -2,6 +2,39 @@
 
 <!-- towncrier release notes start -->
 
+## bpp 202612.1422 (2026-12-09)
+
+### Naprawione
+
+- Codzienny alarm o błędach technicznych kolejki eksportu PBN oraz licznik „Błędy techniczne” na stronie kolejki liczą teraz rekordy, a nie wpisy kolejki (ten sam rekord bywa w kolejce kilka razy), podając liczbę wpisów obok; alarm wymienia każdy rekord raz (z najnowszym błędnym wpisem) i ma stały klucz grupowania, więc zmiana liczby nie otwiera nowego zgłoszenia w GlitchTip. ([#pbn-alarm-liczy-rekordy](https://github.com/iplweb/bpp/issues/pbn-alarm-liczy-rekordy))
+- Codzienny alarm o błędach technicznych kolejki eksportu PBN nie liczy już wpisów, których rekord wysłano później pomyślnie (ani wpisów wykluczonych z eksportu); te same nieaktualne błędy znikają też z licznika i filtra „błędy techniczne” na stronie kolejki oraz z masowej ponownej wysyłki błędów technicznych. ([#pbn-alarm-nieaktualne-bledy](https://github.com/iplweb/bpp/issues/pbn-alarm-nieaktualne-bledy))
+- Poprawka bezpieczeństwa resetu hasła dla kont logowanych przez Microsoft: konta zakładane przy logowaniu Microsoft nie mają już hasła lokalnego (istniejące konta zostają poprawione migracją), nie otrzymują linków resetu hasła, a link resetu jest teraz jednorazowy, ważny dobę i działa wyłącznie dla konta, dla którego został wysłany. ([#ghsa-mg27](https://github.com/iplweb/bpp/issues/ghsa-mg27))
+- Naprawiono błąd bezpieczeństwa: nazwy jednostek i nazwiska autorów są teraz zawsze wyświetlane jako zwykły tekst w kroku dopasowania autorów i w przeglądzie importera publikacji (filtry kolumn, okno edycji autora, lista kandydatów), w panelu filtrów list w module redagowania oraz w tabelach importu dyscyplin. Wcześniej odpowiednio przygotowana nazwa mogła zostać zinterpretowana przez przeglądarkę jako kod strony. ([#ghsa-27vf](https://github.com/iplweb/bpp/issues/ghsa-27vf))
+
+### Usprawnienie
+
+- Indeks autorów (Przeglądanie ➡ Autorzy) można zawęzić wprost do pracowników
+  wybranych uczelni. Wcześniej rekord uczelni miał tylko pole „Pokazuj autorów
+  obcych w przeglądaniu danych”, które na serwerze z kilkoma uczelniami (np.
+  federacja uczelni na jednej bazie) ukrywało wyłącznie autorów z jednostki obcej
+  uczelni oglądanej strony: autorzy obcy pozostałych uczelni, ich pracownicy oraz
+  osoby bez żadnej jednostki nadal były widoczne. Teraz w rekordzie uczelni
+  (Redagowanie ➡ Struktura ➡ Uczelnia, sekcja „Strona wizualna”) są pola
+  „W indeksie autorów pokazuj pracowników jednostek uczelni” (lista uczelni do
+  zaznaczenia, np. sama uczelnia albo cała federacja), „W indeksie autorów
+  pokazuj autorów z jednostek obcych uczelni” oraz „Pokazuj w indeksie autorów
+  osoby bez przypisania do żadnej jednostki”. Pracownik, któremu przy zapisie
+  pracy dopięto też jednostkę obcą, nadal jest widoczny. Dotychczasowe ustawienie
+  przeniesiono tak: odznaczone pole oznacza teraz „własna uczelnia, bez jednostek
+  obcych, z osobami bez jednostki”, zaznaczone — „wszystko”. Jedna różnica przy
+  odznaczonym polu: byli pracownicy, którzy mieli tylko jedno, zakończone
+  przypisanie do jednostki uczelni, byli dotąd ukryci, a teraz są widoczni
+  w indeksie (jak pozostali byli pracownicy). Nowe pole „Pokazuj skrót uczelni przy autorach” dopisuje skrót
+  uczelni aktualnej jednostki autora, np. „Kowalski Jan (UAFM)”, w indeksie
+  autorów i w podpowiedziach wyszukiwarki w górnym pasku. Zakres wyszukiwarki,
+  rankingu i stron jednostek się nie zmienia. ([#fd706](https://github.com/iplweb/bpp/issues/fd706))
+
+
 ## bpp 202612.1421 (2026-12-07)
 
 ### Naprawione
