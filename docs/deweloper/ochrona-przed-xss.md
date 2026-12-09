@@ -119,8 +119,12 @@ Katalog `src/integration_tests/xss/`:
   przed fałszywą zielenią, np. po włączeniu CSP w testach).
 
 Strona, która znajdzie wykonanie ładunku, a której poprawka jest w toku,
-dostaje w `strony.py` `xfail="..."` (z `strict=True`): po poprawce test
-zacznie przechodzić i trzeba zdjąć oznaczenie.
+dostaje w `strony.py` `xfail="..."` (przeglądarka) albo `xfail_serwer="..."`
+(HTML z serwera), z `strict=True`: po poprawce test zacznie przechodzić
+i trzeba zdjąć oznaczenie.
+
+Parametr `?page=` z tekstem zamiast liczby odrzuca middleware (HTTP 444),
+dlatego odbite ładunki idą w `?q=` i `?search=`.
 
 ```bash
 uv run pytest src/integration_tests/xss/
