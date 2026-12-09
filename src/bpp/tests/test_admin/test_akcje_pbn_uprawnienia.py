@@ -125,3 +125,110 @@ def test_kolejka_resend_bez_uprawnien_nic_nie_wysyla(rf, admin_user):
     wysylka.assert_not_called()
     wpis.refresh_from_db()
     assert wpis.zakonczono_pomyslnie is False
+
+
+# --- „Zapisz i wyślij do PBN” w formularzu rekordu ---------------------------
+
+PRZYCISKI_PBN = ("_continue_and_pbn", "_continue_and_pbn_later")
+
+
+def _request_z_przyciskiem(rf, user, przycisk):
+    request = rf.post("/", {przycisk: "1"})
+    request.user = user
+    request.session = {}
+    request._messages = FallbackStorage(request)
+    return request
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("przycisk", PRZYCISKI_PBN)
+def test_zapisz_i_wyslij_do_pbn_bez_grupy_nic_nie_wysyla(rf, przycisk):
+    rekord = baker.make(Wydawnictwo_Ciagle)
+    modeladmin = admin.site._registry[Wydawnictwo_Ciagle]
+    request = _request_z_przyciskiem(
+        rf, _staff_z_prawami_modelu(Wydawnictwo_Ciagle), przycisk
+    )
+
+    with (
+        patch("bpp.admin.helpers.pbn_api.gui.sprobuj_wyslac_do_pbn_gui") as wysylka,
+        patch(
+            "bpp.admin.helpers.pbn_api.gui."
+            "sprobuj_utworzyc_zlecenie_eksportu_do_PBN_gui"
+        ) as kolejka,
+    ):
+        res = modeladmin.response_post_save_change(request, rekord)
+
+    assert res.status_code == 302
+    wysylka.assert_not_called()
+    kolejka.assert_not_called()
+    assert any("nie wysłano do PBN" in str(m) for m in request._messages)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("przycisk", PRZYCISKI_PBN)
+def test_zapisz_i_wyslij_do_pbn_z_grupa_wysyla(rf, przycisk):
+    rekord = baker.make(Wydawnictwo_Ciagle)
+    modeladmin = admin.site._registry[Wydawnictwo_Ciagle]
+    user = _staff_z_prawami_modelu(Wydawnictwo_Ciagle)
+    user.groups.add(Group.objects.get_or_create(name=GR_WPROWADZANIE_DANYCH)[0])
+    request = _request_z_przyciskiem(rf, user, przycisk)
+
+    with (
+        patch("bpp.admin.helpers.pbn_api.gui.sprobuj_wyslac_do_pbn_gui") as wysylka,
+        patch(
+            "bpp.admin.helpers.pbn_api.gui."
+            "sprobuj_utworzyc_zlecenie_eksportu_do_PBN_gui"
+        ) as kolejka,
+    ):
+        modeladmin.response_post_save_change(request, rekord)
+
+    wywolana = wysylka if przycisk == "_continue_and_pbn" else kolejka
+    wywolana.assert_called_once()
+
+
+@pytest.mark.django_db
+def test_przyciski_pbn_w_formularzu_tylko_dla_grupy(client):
+    from django.urls import reverse
+
+    from bpp.models import Uczelnia
+
+    baker.make(Uczelnia, pbn_integracja=True, pbn_aktualizuj_na_biezaco=True)
+    rekord = baker.make(Wydawnictwo_Ciagle)
+    user = _staff_z_prawami_modelu(Wydawnictwo_Ciagle)
+    client.force_login(user)
+    url = reverse("admin:bpp_wydawnictwo_ciagle_change", args=(rekord.pk,))
+
+    tresc = client.get(url).content.decode("utf-8")
+    assert 'name="_save"' in tresc
+    for przycisk in PRZYCISKI_PBN:
+        assert f'name="{przycisk}"' not in tresc
+
+    user.groups.add(Group.objects.get_or_create(name=GR_WPROWADZANIE_DANYCH)[0])
+    tresc = client.get(url).content.decode("utf-8")
+    for przycisk in PRZYCISKI_PBN:
+        assert f'name="{przycisk}"' in tresc
+
+
+@pytest.mark.django_db
+def test_kolejka_wyslij_ponownie_z_formularza_bez_uprawnien(rf, admin_user):
+    """Przycisk „Wyślij ponownie do PBN” w formularzu wpisu kolejki
+    (``_resend_to_pbn``) — ta sama bramka co akcja na liście."""
+    wpis = baker.make(
+        PBN_Export_Queue,
+        rekord_do_wysylki=baker.make(Wydawnictwo_Ciagle),
+        zamowil=admin_user,
+        zakonczono_pomyslnie=False,
+    )
+    modeladmin = admin.site._registry[PBN_Export_Queue]
+    request = _request_z_przyciskiem(
+        rf, _staff_z_prawami_modelu(PBN_Export_Queue), "_resend_to_pbn"
+    )
+
+    with patch("pbn_export_queue.tasks.task_sprobuj_wyslac_do_pbn.delay") as zadanie:
+        res = modeladmin.response_change(request, wpis)
+
+    assert res.status_code == 302
+    zadanie.assert_not_called()
+    wpis.refresh_from_db()
+    assert wpis.zakonczono_pomyslnie is False
+    assert any("Niczego nie wysłano" in str(m) for m in request._messages)
