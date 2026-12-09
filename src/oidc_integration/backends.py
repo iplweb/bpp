@@ -492,12 +492,13 @@ class BppOIDCBackend(OIDCAuthenticationBackend):
         # logowaniu (idempotentnie) — np. założonym przed wprowadzeniem tej logiki.
         self._assign_uczelnia(user)
         # Spróbuj powiązać autora (no-op jeśli już powiązany) — self-healing
-        # dla kont założonych zanim doszło dopasowanie. Dopasowanie po e-mailu/
-        # nazwiskach TYLKO gdy claim jest zaufany (``email_verified`` + zgodny
-        # adres), inaczej ktoś mógłby przez niezweryfikowany claim „podpiąć się"
-        # pod cudzego Autora.
+        # dla kont założonych zanim doszło dopasowanie. Dopasowanie po e-mailu
+        # TYLKO gdy claim jest zaufany (``email_verified`` + zgodny adres),
+        # inaczej ktoś mógłby przez niezweryfikowany claim „podpiąć się" pod
+        # cudzego Autora. Nigdy po imieniu i nazwisku: zaufanie dotyczy
+        # wyłącznie e-maila, a te claimy użytkownik może sam ustawić w IdP.
         trusted = bool(claims.get("_bpp_email_trusted"))
-        user.sprobuj_dopasowac_autora(match_email=trusted, match_names=trusted)
+        user.sprobuj_dopasowac_autora(match_email=trusted, match_names=False)
         return user
 
     def _fail(self, user_message, detail):
@@ -702,9 +703,10 @@ class BppOIDCBackend(OIDCAuthenticationBackend):
 
         self._assign_uczelnia(user)
         # Powiąż autora po przypisaniu uczelni — dopasowanie jest scope'owane
-        # do accessible_uczelnie. Po e-mailu/nazwiskach tylko dla zaufanego
-        # claimu (inaczej niezweryfikowany adres mógłby podpiąć cudzego Autora).
-        user.sprobuj_dopasowac_autora(match_email=trusted, match_names=trusted)
+        # do accessible_uczelnie. Po e-mailu tylko dla zaufanego claimu
+        # (inaczej niezweryfikowany adres mógłby podpiąć cudzego Autora), po
+        # imieniu i nazwisku nigdy — tych claimów nic nie weryfikuje.
+        user.sprobuj_dopasowac_autora(match_email=trusted, match_names=False)
 
         logger.info(
             "OIDC: utworzono konto username=%s (bez is_staff), sub związany",

@@ -182,6 +182,21 @@ class BppUser(AbstractUser, ModelZAdnotacjami):
                 self.save(update_fields=["autor"])
                 return
 
+    def dopasuj_autora_przy_wejsciu(self):
+        """Dopasowanie autora przy wejściu na profil lub do ewaluacji.
+
+        Pomija konta logujące się przez OpenID Connect: te dopasowuje backend
+        przy logowaniu, uwzględniając, czy claimom można ufać
+        (``BppOIDCBackend``). Wywołanie tu z domyślnymi flagami obeszłoby tę
+        regułę. Pozostałe konta (lokalne, LDAP, Microsoft) dopasowujemy jak
+        dotąd.
+        """
+        if self.autor_id is not None:
+            return
+        if self.oidc_identities.exists():
+            return
+        self.sprobuj_dopasowac_autora()
+
     def pbn_token_possibly_valid(self):
         if (
             self.pbn_token is None
