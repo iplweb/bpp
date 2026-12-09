@@ -19,6 +19,7 @@ from bpp.zglaszanie_bledow import capture_exception
 
 from ..models import DuplicateCandidate
 from ..utils import scal_autora
+from ..utils.merge import BLAD_SCALANIA_Z_SAMYM_SOBA
 from .helpers import _read_param, _resolve_autor_id, group_required
 
 
@@ -87,6 +88,12 @@ def scal_autorow_view(request):
             return JsonResponse(
                 {"success": False, "error": "Nie znaleziono autora."},
                 status=404,
+            )
+
+        if main_autor.pk == duplicate_autor.pk:
+            return JsonResponse(
+                {"success": False, "error": BLAD_SCALANIA_Z_SAMYM_SOBA},
+                status=400,
             )
 
         result = scal_autora(

@@ -1,0 +1,1 @@
+Zgłaszanie publikacji z pliku PDF: dla autora ukrytego w wyszukiwarce kreator nie wpisuje już dyscypliny, jeśli zgłasza osoba bez uprawnień redaktorskich — wiersz przechodzi bez poprawek, dyscyplinę uzupełnia redakcja.

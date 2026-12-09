@@ -90,12 +90,16 @@ class PublicWydawnictwo_NadrzedneAutocomplete(Wydawnictwo_NadrzedneAutocomplete)
         # Publiczna wyszukiwarka dla wydawnictw nadrzędnych powinna wyszukiwać wyłącznie rekordy,
         # które są już wydawnictwami nadrzędnymi dla jakichś rekordów:
 
+        request = getattr(self, "request", None)
+        # Liczą się tylko rozdziały widoczne dla oglądającego — inaczej
+        # podpowiedź zdradzałaby, że książka ma rozdział o ukrytym statusie.
+        rozdzialy = wyklucz_ukryte_statusy(
+            Wydawnictwo_Zwarte.objects.exclude(wydawnictwo_nadrzedne_id=None), request
+        )
         qs = Wydawnictwo_Zwarte.objects.filter(
-            pk__in=Wydawnictwo_Zwarte.objects.exclude(wydawnictwo_nadrzedne_id=None)
-            .values_list("wydawnictwo_nadrzedne_id")
-            .distinct()
+            pk__in=rozdzialy.values_list("wydawnictwo_nadrzedne_id").distinct()
         ).order_by("tytul_oryginalny", "pk")
-        qs = wyklucz_ukryte_statusy(qs, getattr(self, "request", None))
+        qs = wyklucz_ukryte_statusy(qs, request)
 
         if self.q:
             qs = filtruj_tytul_lub_isbn(

@@ -419,6 +419,19 @@ urlpatterns = (
             ),
             name="bpp-multiseek-index",
         ),
+        # Usuwanie z wyników: warianty BPP (PK rekordu to para
+        # „<content_type>_<id>”) — PRZED include("multiseek.urls"), którego
+        # trasy ``<int:pk>`` zapisywały do sesji pojedynczą liczbę.
+        url(
+            r"^multiseek/remove-from-results/(?P<pk>\w+)$",
+            bpp_remove_by_hand,
+            name="remove_from_results",
+        ),
+        url(
+            r"^multiseek/remove-from-removed-results/(?P<pk>\w+)$",
+            bpp_remove_from_removed_by_hand,
+            name="remove_from_removed_results",
+        ),
         url(
             r"^multiseek/",
             include(("multiseek.urls", "multiseek"), namespace="multiseek"),
@@ -432,16 +445,6 @@ urlpatterns = (
                 )
             ),
             name="live-results",
-        ),
-        url(
-            r"^multiseek/remove-from-results/(?P<pk>\w+)$",
-            bpp_remove_by_hand,
-            name="remove_from_results",
-        ),
-        url(
-            r"^multiseek/remove-from-removed-results/(?P<pk>\w+)$",
-            bpp_remove_from_removed_by_hand,
-            name="remove_from_removed_results",
         ),
         # Z admin_tools montujemy tylko dashboard (zapis preferencji). Trasy
         # zakładek menu (admin_tools.menu.urls) nie są podpięte — BPP nie

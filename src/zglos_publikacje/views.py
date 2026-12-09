@@ -23,6 +23,7 @@ from bpp.core import zgloszenia_publikacji_emails
 from bpp.models import Typ_Odpowiedzialnosci, Uczelnia
 from bpp.models.wydawca import Wydawca
 from bpp.models.wydawnictwo_zwarte import Wydawnictwo_Zwarte
+from bpp.permissions import moze_wprowadzac_dane
 from bpp.poczta import wyslij_szablon
 from bpp.util import zaloguj_polkniety_wyjatek
 from bpp.views.mixins import UczelniaSettingRequiredMixin
@@ -395,7 +396,12 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
             # FD#640: formularz autora sprawdza „autora uczelni” względem
             # uczelni z requestu (multi-hosted).
             kwargs["form_kwargs"] = {
-                "uczelnia": Uczelnia.objects.get_for_request(self.request)
+                "uczelnia": Uczelnia.objects.get_for_request(self.request),
+                # FD#561: dla nie-redaktora autor ukryty w wyszukiwaniu może
+                # nie mieć dyscypliny (podpowiedź jej nie zwraca).
+                "ukryj_dane_ukrytych_autorow": not moze_wprowadzac_dane(
+                    self.request.user
+                ),
             }
             # Autorzy z pliku PDF (z BPP i spoza BPP) — każdy we własnym
             # wierszu (wartości początkowe z ``get_form_initial``). Lista
@@ -553,7 +559,14 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
         if self.kwargs.get("kod_do_edycji"):
             return []
         pozycje = self.storage.extra_data.get(const.PDF_AUTORZY_KEY) or []
-        return wiersze_autorow(pozycje, rok) if pozycje else []
+        if not pozycje:
+            return []
+        # Ta sama reguła co w formularzu kroku 3 (``get_form_kwargs``).
+        return wiersze_autorow(
+            pozycje,
+            rok,
+            ukryj_dane_ukrytych_autorow=not moze_wprowadzac_dane(self.request.user),
+        )
 
     def process_step(self, form):
         if self.steps.current == "0":

@@ -18,7 +18,7 @@ from import_common.tests.grobid_tei_przyklad import PDF_BAJTY, TEI_ARTYKUL
 from importer_publikacji.providers import FetchedPublication
 from zglos_publikacje import const
 from zglos_publikacje.models import Zgloszenie_Publikacji, Zgloszenie_Publikacji_Autor
-from zglos_publikacje.pdf_autorzy import dopasuj_autorow_uczelni
+from zglos_publikacje.pdf_autorzy import dopasuj_autorow_uczelni, wiersze_autorow
 
 URL_PDF = "zglos_publikacje:pdf-metadane"
 URL_KREATORA = "zglos_publikacje:nowe_zgloszenie"
@@ -351,6 +351,61 @@ def test_kreator_wpisuje_autorow_z_pdf(
     assert autorzy[0].dyscyplina_naukowa == dyscyplina
     assert autorzy[1].autor is None
     assert autorzy[1].jednostka is None
+
+
+@pytest.mark.django_db
+def test_kreator_z_pdf_nie_podpowiada_dyscypliny_ukrytego_autora(
+    client, uczelnia, kowalski_uczelni, aktualna_jednostka, typy_odpowiedzialnosci
+):
+    """Zgłaszający bez uprawnień redaktorskich nie widzi dyscypliny autora
+    ukrytego w wyszukiwaniu (wyciek przypisań) i przechodzi dalej bez
+    poprawiania wiersza z pliku — dyscyplinę uzupełnia redakcja."""
+    dyscyplina = baker.make("bpp.Dyscyplina_Naukowa", nazwa="Dyscyplina Tajna")
+    Autor_Dyscyplina.objects.create(
+        autor=kowalski_uczelni, rok=2023, dyscyplina_naukowa=dyscyplina
+    )
+    kowalski_uczelni.pokazuj_w_wyszukiwaniu = False
+    kowalski_uczelni.save()
+
+    res = _do_kroku_autorow_z_pdf(client)
+
+    formset = res.context["wizard"]["form"]
+    assert formset.forms[0].initial["autor"] == kowalski_uczelni.pk
+    assert "dyscyplina_naukowa" not in formset.forms[0].initial
+    assert "Dyscyplina Tajna" not in res.content.decode()
+
+    res = _wyslij(
+        client,
+        "3",
+        {
+            "3-TOTAL_FORMS": "2",
+            "3-INITIAL_FORMS": "0",
+            "3-0-autor": str(kowalski_uczelni.pk),
+            "3-0-jednostka": str(aktualna_jednostka.pk),
+            "3-0-rok": "2023",
+            "3-1-imiona": "Anna",
+            "3-1-nazwisko": "Nowak",
+            "3-1-rok": "2023",
+        },
+    )
+    assert res.context["wizard"]["steps"].current == "4"
+
+
+@pytest.mark.django_db
+def test_wiersze_autorow_redaktor_dostaje_dyscypline_ukrytego(kowalski_uczelni):
+    dyscyplina = baker.make("bpp.Dyscyplina_Naukowa")
+    Autor_Dyscyplina.objects.create(
+        autor=kowalski_uczelni, rok=2023, dyscyplina_naukowa=dyscyplina
+    )
+    kowalski_uczelni.pokazuj_w_wyszukiwaniu = False
+    kowalski_uczelni.save()
+    pozycje = [{"autor": kowalski_uczelni.pk}]
+
+    (redaktor,) = wiersze_autorow(pozycje, 2023)
+    (zglaszajacy,) = wiersze_autorow(pozycje, 2023, ukryj_dane_ukrytych_autorow=True)
+
+    assert redaktor["dyscyplina_naukowa"] == dyscyplina.pk
+    assert "dyscyplina_naukowa" not in zglaszajacy
 
 
 def _do_kroku_autorow_z_pdf(client, meta=None):
