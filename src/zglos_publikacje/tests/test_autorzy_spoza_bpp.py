@@ -548,7 +548,12 @@ def test_admin_lista_zgloszen_z_autorem_spoza_bpp(
 
 @pytest.mark.django_db
 def test_dodaj_rekord_ze_zgloszenia_pomija_autora_spoza_bpp(
-    zgloszenie, typy_odpowiedzialnosci, autor_jan_kowalski, jednostka, uczelnia
+    zgloszenie,
+    typy_odpowiedzialnosci,
+    autor_jan_kowalski,
+    jednostka,
+    uczelnia,
+    admin_user,
 ):
     """„Dodaj wyd. ciągłe/zwarte” ze zgłoszenia: autor spoza BPP nie trafia
     do wiersza rekordu (nie ma go w bazie) — redaktor dostaje komunikat."""
@@ -573,6 +578,7 @@ def test_dodaj_rekord_ze_zgloszenia_pomija_autora_spoza_bpp(
         pass
 
     req = RequestFactory().get("/", {NUMER_ZGLOSZENIA_PARAM: zgloszenie.pk})
+    req.user = admin_user
     with patch("bpp.admin.zglos_publikacje_helpers.messages") as messages:
         ret = Admin().get_formset_kwargs(
             request=req,
@@ -846,7 +852,7 @@ def test_dopasowanie_zapisuje_autora_z_historia(
 
 @pytest.mark.django_db
 def test_dopasowany_autor_trafia_do_dodaj_rekord(
-    admin_client, zgloszenie, typy_odpowiedzialnosci, jednostka, uczelnia
+    admin_client, admin_user, zgloszenie, typy_odpowiedzialnosci, jednostka, uczelnia
 ):
     autor = baker.make(Autor, imiona="Anna", nazwisko="Zewnętrzna")
     zpa = _autor_spoza_bpp(zgloszenie, typy_odpowiedzialnosci["aut."])
@@ -862,6 +868,7 @@ def test_dopasowany_autor_trafia_do_dodaj_rekord(
     )
 
     req = RequestFactory().get("/", {NUMER_ZGLOSZENIA_PARAM: zgloszenie.pk})
+    req.user = admin_user
     assert KorzystaZNumeruZgloszeniaInlineMixin().get_extra(req) == 1
 
 
