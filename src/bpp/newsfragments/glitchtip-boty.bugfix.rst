@@ -1,1 +1,0 @@
-Raportowanie błędów przeglądarki do GlitchTipa nie startuje u robotów indeksujących (Baiduspider-render, Bytespider, meta-webindexer, Googlebot i inne) — znikają z niego zgłoszenia „$ is not defined”, „jQuery is not defined” i „Paczka skryptów strony nie zadziałała (brak jQuery)” powodowane przez roboty, które nie pobierają wszystkich skryptów strony.

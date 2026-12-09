@@ -1,1 +1,0 @@
-Wyszukiwarka zaawansowana pokazuje nazwy autorów, jednostek, źródeł, wydawców, słów kluczowych i pozycji list wyboru zawsze jako zwykły tekst — zarówno na liście podpowiedzi, jak i po wczytaniu zapisanego formularza.

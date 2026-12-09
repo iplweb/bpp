@@ -1,1 +1,0 @@
-Globalna wyszukiwarka nie pokazuje już rekordów o statusie korekty ukrytym przed podglądem także wtedy, gdy wyszukiwana fraza jest numerem rekordu. Redaktorzy (grupa „wprowadzanie danych”) nadal widzą te rekordy.
