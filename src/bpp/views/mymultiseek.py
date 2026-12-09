@@ -226,12 +226,9 @@ class MyMultiseekResults(FormularzZSesjiMixin, MultiseekResults):
         else:
             qset = super().get_queryset()
 
-        if not self.request.user.is_authenticated:
-            uczelnia = Uczelnia.objects.get_for_request(self.request)
-            if uczelnia is not None:
-                ukryte_statusy = uczelnia.ukryte_statusy("multiwyszukiwarka")
-                if ukryte_statusy:
-                    qset = qset.exclude(status_korekty_id__in=ukryte_statusy)
+        ukryte_statusy = statusy_ukryte_w_wyszukiwarce(self.request)
+        if ukryte_statusy:
+            qset = qset.exclude(status_korekty_id__in=ukryte_statusy)
 
         flds = ("id", "opis_bibliograficzny_cache")
 
@@ -279,6 +276,13 @@ class MyMultiseekResults(FormularzZSesjiMixin, MultiseekResults):
             getattr(join, "table_name", None) for join in qs.query.alias_map.values()
         }
         return bool(tabele & MULTISEEK_MNOZACE_ZLACZENIA)
+
+    def get_removed_records(self):
+        """Lista ręcznie usuniętych rekordów — tylko te, które oglądający
+        może zobaczyć w wynikach. Panel „usunięte ręcznie” renderuje ich opisy,
+        więc identyfikator rekordu o ukrytym statusie wpisany do sesji nie może
+        odsłonić jego opisu."""
+        return widoczne_rekordy(self.request, super().get_removed_records())
 
     def get_queryset_for_current_mode(self):
         if not self.request.GET.get("print-removed", False):
@@ -517,6 +521,36 @@ class MyMultiseekExport(LoginRequiredMixin, MyMultiseekResults):
         )
 
 
+def statusy_ukryte_w_wyszukiwarce(request):
+    """PK statusów korekty ukrytych w wynikach wyszukiwarki przed ``request``.
+
+    Kanał ``"multiwyszukiwarka"`` ukrywa rekordy przed niezalogowanymi;
+    zalogowani widzą wszystko (dotychczasowa reguła wyników wyszukiwania).
+    """
+    if request.user.is_authenticated:
+        return []
+    uczelnia = Uczelnia.objects.get_for_request(request)
+    if uczelnia is None:
+        return []
+    return list(uczelnia.ukryte_statusy("multiwyszukiwarka"))
+
+
+def widoczne_rekordy(request, pks):
+    """Z listy PK rekordów (krotki ``(content_type_id, object_id)``) zostaw
+    tylko istniejące i widoczne dla oglądającego w wyszukiwarce."""
+    from bpp.models.cache import Rekord
+
+    pks = [tuple(x) for x in pks]
+    if not pks:
+        return []
+    qs = Rekord.objects.filter(pk__in=pks)
+    ukryte = statusy_ukryte_w_wyszukiwarce(request)
+    if ukryte:
+        qs = qs.exclude(status_korekty_id__in=ukryte)
+    dozwolone = {tuple(pk) for pk in qs.values_list("pk", flat=True)}
+    return [pk for pk in pks if pk in dozwolone]
+
+
 def _normalize_session_removed(request):
     # JSONSerializer zamienia tuple → list przy zapisie sesji. Upstream
     # manually_add_or_remove() robi `set(data)` na odczycie, co pada na
@@ -541,6 +575,10 @@ def bpp_remove_by_hand(request, pk):
     records is cleaned when there is a form reset.
     """
     pk = tuple(int(x) for x in pk.split("_"))
+    # Do listy trafiają tylko rekordy, które oglądający może zobaczyć —
+    # inaczej panel „usunięte ręcznie” pokazałby opis rekordu ukrytego.
+    if not widoczne_rekordy(request, [pk]):
+        return HttpResponseNotFound()
     _normalize_session_removed(request)
     return manually_add_or_remove(request, pk)
 

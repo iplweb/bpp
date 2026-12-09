@@ -130,13 +130,17 @@ def test_remove_from_removed_after_json_session_roundtrip(client):
 
 
 @pytest.mark.django_db
-def test_remove_by_hand_twice_does_not_500(client):
+def test_remove_by_hand_twice_does_not_500(client, denorms):
     """Dwa kolejne wywołania remove_from_results nie 500-ują.
 
     Po pierwszym wywołaniu sesja ma [[id1, id2]] (JSON-serialized tuple).
     Drugie wywołanie musi poprawnie odczytać i znormalizować.
     """
-    url = reverse("remove_from_results", kwargs={"pk": "3_7"})
+    praca = any_ciagle()
+    denorms.flush()
+    rekord = Rekord.objects.get_original(praca)
+    pk = "_".join(str(x) for x in rekord.pk)
+    url = reverse("remove_from_results", kwargs={"pk": pk})
     assert client.get(url).status_code == 200
     # Drugie wywołanie (to samo pk) — niech nie wybuchnie
     assert client.get(url).status_code == 200
