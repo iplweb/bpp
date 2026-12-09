@@ -3,6 +3,7 @@
 from collections import OrderedDict
 
 from dal_select2_queryset_sequence.views import Select2QuerySetSequenceView
+from django.contrib.auth import get_permission_codename
 from django.contrib.auth.mixins import UserPassesTestMixin
 from django.db.models import IntegerField
 from django.db.models.expressions import RawSQL
@@ -392,6 +393,17 @@ class AdminNavigationAutocomplete(
 
         return results
 
+    def _moze_ogladac(self, model):
+        user = getattr(getattr(self, "request", None), "user", None)
+        if user is None:
+            return False
+        opts = model._meta
+        return user.has_perm(
+            f"{opts.app_label}.{get_permission_codename('view', opts)}"
+        ) or user.has_perm(
+            f"{opts.app_label}.{get_permission_codename('change', opts)}"
+        )
+
     def _check_model_permissions(self, user, app_label, model_name):
         """Check permissions for a model and return permission dict."""
         return {
@@ -614,6 +626,12 @@ class AdminNavigationAutocomplete(
 
         # Add publication querysets
         self._add_publication_querysets(querysets)
+
+        # ``StaffRequired`` wpuszcza każdego pracownika — podpowiedzi danego
+        # modelu (publikacje, autorzy, użytkownicy, rekordy PBN…) dostaje
+        # tylko ten, kto może oglądać jego listę w adminie (prawo ``view``
+        # albo ``change``; superużytkownik ma wszystkie).
+        querysets = [qs for qs in querysets if self._moze_ogladac(qs.model)]
 
         # Store Django apps and models separately (don't add to QuerySetSequence)
         self.django_items = self.get_django_apps_and_models()

@@ -2,6 +2,7 @@ from django.db.models import Avg, Count, Q
 from django.views.generic import ListView
 
 from bpp.models import Jednostka
+from bpp.permissions import potwierdzony_autor_id
 from ewaluacja_common.models import Rodzaj_Autora
 from ewaluacja_common.okres import okres_dla_request
 from raport_slotow.uczelnia_helper import uczelnia_dla_odczytu
@@ -45,7 +46,10 @@ class MetrykiListView(EwaluacjaRequiredMixin, ListView):
         # Dla użytkowników autor-only: wymuszaj filtrowanie
         # po ich własnym autorze
         if self._is_autor_only():
-            queryset = queryset.filter(autor_id=self.request.user.autor_id)
+            # Tylko potwierdzone powiązanie z autorem (``None`` → nic).
+            queryset = queryset.filter(
+                autor_id=potwierdzony_autor_id(self.request.user)
+            )
         else:
             # Filtrowanie po ID autora (dla przycisku "Kadruj")
             autor_id = self.request.GET.get("autor_id")

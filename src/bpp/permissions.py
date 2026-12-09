@@ -165,3 +165,32 @@ def wymagaj_indeksu_autorow_dla_urlpatterns(urlpatterns):
         elif isinstance(wzorzec, URLPattern) and wzorzec.callback is not None:
             wzorzec.callback = indeks_autorow_wymagany(wzorzec.callback)
     return urlpatterns
+
+
+#: Komunikat dla konta, którego powiązanie z autorem dobrano automatycznie
+#: (``BppUser.autor_potwierdzony`` = ``False``).
+KOMUNIKAT_AUTOR_NIEPOTWIERDZONY = (
+    "Powiązanie Twojego konta z autorem czeka na potwierdzenie przez "
+    "administratora kont. Do tego czasu nie możesz edytować strony autora "
+    "ani oglądać jego metryk."
+)
+
+
+def potwierdzony_autor_id(user):
+    """``autor_id`` konta, ale tylko przy POTWIERDZONYM powiązaniu z autorem.
+
+    Powiązanie dobrane automatycznie (po e-mailu albo imieniu i nazwisku) nie
+    daje praw autora: dane, po których się dopasowuje, edytuje więcej osób
+    niż administrator kont. Brak autora albo niepotwierdzone — ``None``."""
+    autor_id = getattr(user, "autor_id", None)
+    if autor_id is None or not getattr(user, "autor_potwierdzony", False):
+        return None
+    return autor_id
+
+
+def autor_czeka_na_potwierdzenie(user) -> bool:
+    """Konto ma powiązanego autora, ale powiązanie nie jest potwierdzone."""
+    return (
+        getattr(user, "autor_id", None) is not None
+        and potwierdzony_autor_id(user) is None
+    )

@@ -61,7 +61,8 @@ def test_bez_biogramu_nie_ma_naglowka(client):
 def _zaloguj_autora(client, django_user_model, autor):
     user = django_user_model.objects.create_user(username="autor-fd664")
     user.autor = autor
-    user.save(update_fields=["autor"])
+    user.autor_potwierdzony = True
+    user.save(update_fields=["autor", "autor_potwierdzony"])
     client.force_login(user)
 
 

@@ -1,0 +1,1 @@
+Konto dopasowane do autora automatycznie (po adresie e-mail albo imieniu i nazwisku) może edytować stronę autora, zarządzać jego wyróżnionymi pracami i oglądać jego metryki dopiero po potwierdzeniu powiązania przez administratora kont; do tego czasu „Mój profil” informuje, że powiązanie czeka na potwierdzenie.

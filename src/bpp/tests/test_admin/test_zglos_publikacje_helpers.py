@@ -11,28 +11,32 @@ from bpp.admin.zglos_publikacje_helpers import (
 from bpp.const import NUMER_ZGLOSZENIA_PARAM
 
 
-def test_KorzystaZNumeruZgloszeniaMixin(zgloszenie_publikacji, rf):
+def test_KorzystaZNumeruZgloszeniaMixin(zgloszenie_publikacji, rf, admin_user):
     req = rf.get("/", {NUMER_ZGLOSZENIA_PARAM: zgloszenie_publikacji.pk})
+    req.user = admin_user
     assert (
         KorzystaZNumeruZgloszeniaMixin.get_zgloszenie_publikacji(None, req)
         == zgloszenie_publikacji
     )
 
 
-def test_KorzystaZNumeruZgloszeniaInlineMixin(zgloszenie_publikacji, rf):
+def test_KorzystaZNumeruZgloszeniaInlineMixin(zgloszenie_publikacji, rf, admin_user):
 
     req = rf.get("/", {NUMER_ZGLOSZENIA_PARAM: zgloszenie_publikacji.pk})
+    req.user = admin_user
     assert KorzystaZNumeruZgloszeniaInlineMixin().get_extra(req) == 1
 
     zgloszenie_publikacji.zgloszenie_publikacji_autor_set.all().delete()
     req = rf.get("/", {NUMER_ZGLOSZENIA_PARAM: zgloszenie_publikacji.pk})
+    req.user = admin_user
     assert KorzystaZNumeruZgloszeniaInlineMixin().get_extra(req) == 0
 
 
 def test_WstepneDanePoNumerzeZgloszeniaMixin_get_changeform_initial_data(
-    zgloszenie_publikacji, rf, rok
+    zgloszenie_publikacji, rf, rok, admin_user
 ):
     req = rf.get("/", {NUMER_ZGLOSZENIA_PARAM: zgloszenie_publikacji.pk})
+    req.user = admin_user
     ret = UzupelniajWstepneDanePoNumerzeZgloszeniaMixin().get_changeform_initial_data(
         req
     )
@@ -40,7 +44,7 @@ def test_WstepneDanePoNumerzeZgloszeniaMixin_get_changeform_initial_data(
 
 
 def test_WstepneDanePoNumerzeZgloszeniaMixin_get_formset_kwargs(
-    zgloszenie_publikacji, rf, rok
+    zgloszenie_publikacji, rf, rok, admin_user
 ):
     class baseModel_AutorInline:
         pass
@@ -53,6 +57,7 @@ def test_WstepneDanePoNumerzeZgloszeniaMixin_get_formset_kwargs(
         pass
 
     req = rf.get("/", {NUMER_ZGLOSZENIA_PARAM: zgloszenie_publikacji.pk})
+    req.user = admin_user
     ret = Admin().get_formset_kwargs(
         request=req,
         obj=Mock(pk=None),
