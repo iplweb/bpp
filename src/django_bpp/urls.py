@@ -32,6 +32,7 @@ from bpp.views.mymultiseek import (
     MyMultiseekExport,
     MyMultiseekResults,
     bpp_load_form,
+    bpp_reenable_removed_by_hand,
     bpp_remove_by_hand,
     bpp_remove_from_removed_by_hand,
     zmien_rodzaj_raportu,
@@ -398,11 +399,17 @@ urlpatterns = (
             name="multiseek-rodzaj-raportu",
         ),
         # Nadpisania upstreamowych load_form/save_form (kontrola właściciela
-        # zapisanego formularza) — MUSZĄ być PRZED include("multiseek.urls").
+        # zapisanego formularza) i reenable-removed-ids (powrót do podglądu)
+        # — MUSZĄ być PRZED include("multiseek.urls").
         url(
             r"^multiseek/load_form/(?P<search_form_pk>\d+)$",
             bpp_load_form,
             name="bpp-multiseek-load-form",
+        ),
+        url(
+            r"^multiseek/reenable-removed-ids/$",
+            bpp_reenable_removed_by_hand,
+            name="bpp-multiseek-reenable-removed-ids",
         ),
         url(
             r"^multiseek/save_form/$",

@@ -14,6 +14,8 @@
         var djangoLanguageCode = '{{ LANGUAGE_CODE }}';
         var multiseekDateFormat = 'yyyy-mm-dd';
         var multiseekDateWeekStart = 1;
+        {# multiseek.removeFromResults() wysyła POST z tym tokenem CSRF. #}
+        var multiseekCSRFToken = '{{ csrf_token }}';
     </script>
     <script src="{% static 'multiseek/js/multiseek.js' %}"></script>
 

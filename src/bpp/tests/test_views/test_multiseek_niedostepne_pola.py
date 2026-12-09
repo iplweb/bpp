@@ -62,8 +62,9 @@ def test_anonim_formularz_bez_niedostepnego_pola(client):
 
     assert res.status_code == 200
     tresc = res.content.decode()
-    assert "'addField'" in tresc
-    assert f"'{NIEPUBLICZNE}'" not in tresc
+    # Od django-multiseek 0.11 formularz z sesji to dane (json_script).
+    kroki = res.context["multiseek_form_config"]["init"]
+    assert [k["field"] for k in kroki if k["op"] == "addField"] == [PUBLICZNE]
     assert f'"{NIEPUBLICZNE}"' not in tresc
     zapisane = json.loads(client.session[MULTISEEK_SESSION_KEY])
     # Pozostały warunek jest teraz pierwszy w grupie — bez operatora łączącego.

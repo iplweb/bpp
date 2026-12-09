@@ -121,7 +121,7 @@ def test_remove_from_removed_after_json_session_roundtrip(client):
     session[MULTISEEK_SESSION_KEY_REMOVED] = [[3, 1]]  # post-JSON roundtrip
     session.save()
 
-    response = client.get(reverse("remove_from_removed_results", kwargs={"pk": "3_1"}))
+    response = client.post(reverse("remove_from_removed_results", kwargs={"pk": "3_1"}))
     assert response.status_code == 200
 
     # Po wywołaniu session ma zostać bez tego id (usunięte)
@@ -137,9 +137,53 @@ def test_remove_by_hand_twice_does_not_500(client):
     Drugie wywołanie musi poprawnie odczytać i znormalizować.
     """
     url = reverse("remove_from_results", kwargs={"pk": "3_7"})
-    assert client.get(url).status_code == 200
+    assert client.post(url).status_code == 200
     # Drugie wywołanie (to samo pk) — niech nie wybuchnie
-    assert client.get(url).status_code == 200
+    assert client.post(url).status_code == 200
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "nazwa", ["remove_from_results", "remove_from_removed_results"]
+)
+def test_remove_by_hand_get_nic_nie_zmienia(client, nazwa):
+    """Zmiana listy wykluczeń tylko przez POST — GET dostaje 405."""
+    session = client.session
+    session[MULTISEEK_SESSION_KEY_REMOVED] = [[3, 1]]
+    session.save()
+
+    assert client.get(reverse(nazwa, kwargs={"pk": "3_1"})).status_code == 405
+    assert client.session[MULTISEEK_SESSION_KEY_REMOVED] == [[3, 1]]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "podglad, cel", [("", "multiseek:results"), ("1", "live-results")]
+)
+def test_reenable_removed_post(client, podglad, cel):
+    session = client.session
+    session[MULTISEEK_SESSION_KEY_REMOVED] = [[3, 1]]
+    session.save()
+
+    res = client.post(
+        reverse("bpp-multiseek-reenable-removed-ids"), {"podglad": podglad}
+    )
+
+    assert res.status_code == 302
+    assert res["Location"] == reverse(cel)
+    assert client.session[MULTISEEK_SESSION_KEY_REMOVED] == []
+
+
+@pytest.mark.django_db
+def test_reenable_removed_get_nic_nie_zmienia(client):
+    session = client.session
+    session[MULTISEEK_SESSION_KEY_REMOVED] = [[3, 1]]
+    session.save()
+
+    res = client.get(reverse("bpp-multiseek-reenable-removed-ids"))
+
+    assert res.status_code == 302
+    assert client.session[MULTISEEK_SESSION_KEY_REMOVED] == [[3, 1]]
 
 
 @pytest.mark.django_db

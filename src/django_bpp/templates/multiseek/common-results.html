@@ -81,7 +81,12 @@
                 </div>
                 <div class="removed-actions">
                     <a id="pokaz-jakie" data-action="toggle-pokaz">📋 Pokaż, jakie</a>
-                    <a data-confirm="Czy na pewno dodać wszystkie ręcznie usunięte prace do wyników wyszukiwania ponownie?" href="../reenable-removed-ids/">↩️ Przywróć wszystkie</a>
+                    {# Zmiana stanu sesji — formularz POST z tokenem CSRF, nie link. #}
+                    <form method="post" action="{% url "bpp-multiseek-reenable-removed-ids" %}" class="removed-actions__form">
+                        {% csrf_token %}
+                        {% if is_live %}<input type="hidden" name="podglad" value="1">{% endif %}
+                        <button type="submit" class="removed-actions__przycisk" data-confirm="Czy na pewno dodać wszystkie ręcznie usunięte prace do wyników wyszukiwania ponownie?">↩️ Przywróć wszystkie</button>
+                    </form>
                     <a href=".">🔄 Odśwież stronę</a>
                     <a href="?print-removed=1&all=1">👁️ Pokaż tylko usunięte</a>
                     <a href="?print=1&print-removed=1&all=1">🖨️ Wydrukuj tylko usunięte</a>
