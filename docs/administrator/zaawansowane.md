@@ -287,7 +287,8 @@ Domeny [znaczka Altmetric](altmetric.md) BPP dopisuje tylko w odpowiedziach
 stron publikacji, na których znaczek jest wyświetlany.
 Na razie polityka zawiera też
 `'unsafe-inline'` i `'unsafe-eval'`, bo szablony używają skryptów i stylów
-inline.
+inline. Strony publiczne są już z tego wyczyszczone, patrz
+[Strony publiczne bez skryptów inline](#strony-publiczne-bez-skryptow-inline).
 
 Blok reguł pobierania z wyprzedzeniem (`<script type="speculationrules">`,
 patrz [Szybsze przechodzenie między stronami](ogolna.md#pobieranie-z-wyprzedzeniem))
@@ -360,6 +361,36 @@ Raporty idą przez dyrektywę `report-uri`. BPP nie dodaje `report-to`
 z nagłówkiem `Reporting-Endpoints`: GlitchTip przyjmuje raporty tylko
 w formacie `report-uri`, a przeglądarki obsługujące `report-to` pomijają
 wtedy `report-uri`. Raporty z Chrome by przepadły.
+
+#### Strony publiczne bez skryptów inline {#strony-publiczne-bez-skryptow-inline}
+
+Strony publiczne nie mają już skryptów inline, atrybutów `on…=` ani linków
+`javascript:`. Chodzi o strony dostępne bez logowania (także oglądane po
+zalogowaniu): stronę główną, przeglądanie uczelni, jednostek, autorów,
+źródeł, wydawców i lat, stronę rekordu, ranking autorów, wyszukiwarkę,
+logowanie i zgłaszanie publikacji. Kod jest w plikach statycznych
+(`src/bpp/static/bpp/js/`), a dane strony trafiają do niego przez atrybuty
+`data-*` albo bloki JSON (`json_script`). Pilnuje tego test
+`src/integration_tests/xss/test_csp_bez_inline.py`. Pobiera on strony
+publiczne (lista `STRONY_PUBLICZNE` w `src/integration_tests/xss/strony.py`)
+jako niezalogowany i jako administrator i nie przepuszcza nowego skryptu
+inline. Nową stronę publiczną dopisz do tej listy.
+
+Pozostałe wyjątki na stronach publicznych (zostaną w raportach ostrej
+polityki):
+
+| Skrypt | Gdzie | Dlaczego zostaje |
+|---|---|---|
+| opis pól i odtworzenie formularza (`var fields = …`) | wyszukiwarka `/multiseek/` | szablon `multiseek/multiseek_fields.html` z pakietu django-multiseek odtwarza formularz z sesji kodem JavaScript generowanym po stronie serwera (`registry.recreate_form`). Poprawka należy do django-multiseek: dane w JSON, odtwarzanie w `multiseek.js` |
+| baner odliczania do przerwy technicznej | każda strona, tylko przy aktywnym odliczaniu | szablon `django_countdown/countdown_banner.html` z pakietu django-countdown |
+| `<script type="speculationrules">` | każda strona | to nie kod; ostra polityka dopuszcza go przez `'inline-speculation-rules'` |
+| `<script type="application/ld+json">` i bloki `json_script` | m.in. rekordy, lata, komunikaty | bloki danych: przeglądarka ich nie wykonuje, CSP ich nie blokuje |
+
+Skryptów inline nie porządkowano jeszcze w narzędziach dla zalogowanych
+redaktorów: ewaluacja, importy, PBN, deduplikatory, raport slotów,
+oświadczenia, zapytania DjangoQL, konfigurator wyglądu, edycja profilu
+autora. Ostra polityka obejmuje także te ścieżki, więc to one będą głównym
+źródłem raportów. Panel administracyjny jest z ostrej polityki wyłączony.
 
 ### Przejście na tryb wymuszający
 

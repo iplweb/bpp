@@ -73,7 +73,7 @@ def test_deklaracja_dostepnosci_strona_nie_przekierowuje_na_zly_url(uczelnia, cl
 
 
 @pytest.mark.django_db
-def test_deklaracja_dostepnosci_url_escapejs(uczelnia, client):
+def test_deklaracja_dostepnosci_url_escapowany(uczelnia, client):
     uczelnia.pokazuj_deklaracje_dostepnosci = (
         Uczelnia.DeklaracjaDostepnosciChoices.ZEWNETRZNY_URL
     )
@@ -81,7 +81,10 @@ def test_deklaracja_dostepnosci_url_escapejs(uczelnia, client):
     uczelnia.save()
     res = client.get(reverse("bpp:browse_deklaracja_dostepnosci"))
     body = res.content.decode()
-    assert "location.href = 'https://example.com/a\\u0027b'" in body
+    # Adres przekierowania w atrybucie data-adres (przekierowanie.js), nie
+    # w skrypcie inline — autoescape atrybutu.
+    assert 'data-adres="https://example.com/a&#x27;b"' in body
+    assert "location.href" not in body
 
 
 @pytest.mark.django_db

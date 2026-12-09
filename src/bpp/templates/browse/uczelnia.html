@@ -13,55 +13,7 @@
 
 {% include 'search_banner.html' %}
 
-<script>
-
-    // Check if banner was already dismissed
-    document.addEventListener('DOMContentLoaded', function() {
-        const banner = document.getElementById('search-shortcut-banner');
-        const bannerDismissed = localStorage.getItem('searchBannerDismissed');
-        const dismissedDate = localStorage.getItem('searchBannerDismissedDate');
-
-        // Show banner if not dismissed or if dismissed more than 30 days ago
-        if (!bannerDismissed || (dismissedDate && daysSince(dismissedDate) > 30)) {
-            setTimeout(function() {
-                banner.style.display = 'block';
-            }, 500); // Small delay for better UX
-        }
-    });
-
-    function daysSince(dateString) {
-        const date = new Date(dateString);
-        const now = new Date();
-        const diffTime = Math.abs(now - date);
-        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-        return diffDays;
-    }
-
-    function closeSearchBanner() {
-        const banner = document.getElementById('search-shortcut-banner');
-        banner.classList.add('closing');
-
-        // Save dismissal state
-        localStorage.setItem('searchBannerDismissed', 'true');
-        localStorage.setItem('searchBannerDismissedDate', new Date().toISOString());
-
-        // Remove from DOM after animation
-        setTimeout(function() {
-            banner.style.display = 'none';
-            banner.remove();
-        }, 300);
-    }
-
-    // Also close banner when user uses the shortcut
-    document.addEventListener('keydown', function(e) {
-        if (e.key === '/' && !$(e.target).is('input, textarea, select')) {
-            const banner = document.getElementById('search-shortcut-banner');
-            if (banner && banner.style.display !== 'none') {
-                closeSearchBanner();
-            }
-        }
-    });
-</script>
+<script src="{% static 'bpp/js/search-banner.js' %}"></script>
 
 
 
@@ -532,7 +484,9 @@
                 </div>
                 <div class="grid-x">
                     <div class="small-12 cell">
-                        <div id="daily-feature-content">
+                        <div id="daily-feature-content"
+                             data-zalogowany="{% if request.user.is_authenticated %}tak{% endif %}"
+                             data-url-oswiadczenia="{% url 'oswiadczenia:wydruk' %}">
                             <!-- Content will be inserted by JavaScript -->
                         </div>
                     </div>
@@ -541,190 +495,7 @@
         </div>
     </div>
 
-    <script>
-    document.addEventListener('DOMContentLoaded', function() {
-        // Functions for anonymous users
-        const anonymousFeatures = [
-            {
-                name: "Wyszukiwarka zaawansowana",
-                description: "Potężne narzędzie do przeszukiwania bazy publikacji według wielu kryteriów: autor, tytuł, rok wydania, jednostka, typ publikacji i wiele innych. Pozwala na tworzenie złożonych zapytań z operatorami logicznymi.",
-                link: "/multiseek/",
-                icon: "fi-magnifying-glass"
-            },
-            {
-                name: "Formularz wyszukiwania (Multiseek)",
-                description: "Zaawansowany kreator zapytań umożliwiający budowanie skomplikowanych wyszukiwań krok po kroku. Idealne narzędzie do precyzyjnego filtrowania wyników według dowolnych kombinacji parametrów.",
-                link: "/multiseek/",
-                icon: "fi-page-search"
-            },
-            {
-                name: "Przeglądanie jednostek",
-                description: "Hierarchiczny widok struktury organizacyjnej uczelni. Pozwala na nawigację po wydziałach, instytutach i katedrach wraz z przypisanymi do nich publikacjami.",
-                link: "/bpp/jednostki/",
-                icon: "fi-home"
-            },
-            {
-                name: "Przeglądanie autorów",
-                description: "Alfabetyczna lista wszystkich autorów w systemie. Umożliwia szybkie znalezienie profilu autora i przeglądanie jego dorobku naukowego.",
-                link: "/bpp/autorzy/",
-                icon: "fi-torsos-all"
-            },
-            {
-                name: "Przeglądanie źródeł",
-                description: "Kompletna lista czasopism naukowych i źródeł publikacji. Zawiera informacje o punktacji, współczynnikach wpływu oraz przynależności do list ministerialnych.",
-                link: "/bpp/zrodla/",
-                icon: "fi-book"
-            },
-            {
-                name: "Ranking autorów",
-                description: "Zestawienie najbardziej produktywnych naukowców według różnych kryteriów: liczby publikacji, punktacji, cytowań. Pozwala na analizę dorobku w wybranych okresach.",
-                link: "/bpp/raporty/ranking-autorow/wybierz/",
-                icon: "fi-trophy"
-            }
-        ];
-
-        // Additional functions for logged-in users
-        const loggedInFeatures = [
-            {
-                name: "Komparator PBN",
-                description: "Narzędzie do porównywania danych lokalnych z Polską Bibliografią Naukową. Pomaga wykryć różnice i synchronizować informacje o publikacjach między systemami.",
-                link: "/pbn_api/komparator/",
-                icon: "fi-arrows-compress"
-            },
-            {
-                name: "Eksport do PBN",
-                description: "Funkcja eksportująca wybrane publikacje do formatu zgodnego z Polską Bibliografią Naukową. Automatyzuje proces raportowania publikacji do systemu ministerialnego.",
-                link: "/pbn_api/eksport/",
-                icon: "fi-upload"
-            },
-            {
-                name: "Import z systemu POLON",
-                description: "Moduł importujący dane o publikacjach bezpośrednio z systemu POL-on. Oszczędza czas przy wprowadzaniu danych już istniejących w systemie ministerialnym.",
-                link: "/import_polon/",
-                icon: "fi-download"
-            },
-            {
-                name: "Raport slotów - Ewaluacja",
-                description: "Kompleksowy raport slotów publikacyjnych dla potrzeb ewaluacji jednostek naukowych. Automatycznie wylicza punkty i sloty zgodnie z obowiązującymi przepisami.",
-                link: "/raport-slotow/",
-                icon: "fi-graph-bar"
-            },
-            {
-                name: "Raport slotów autora",
-                description: "Indywidualny raport pokazujący wkład punktowy i sloty konkretnego autora. Pomocny przy ocenach pracowniczych i awansach naukowych.",
-                link: "/raport-slotow/autor/",
-                icon: "fi-torso"
-            },
-            {
-                name: "Raport slotów zerowy",
-                description: "Specjalny raport identyfikujący publikacje bez przypisanych slotów lub z zerowymi punktami. Pomaga w wykrywaniu błędów i uzupełnianiu brakujących danych.",
-                link: "/raport-slotow/zerowy/",
-                icon: "fi-alert"
-            },
-            {
-                name: "Komparator udziałów PBN",
-                description: "Narzędzie porównujące udziały procentowe autorów w publikacjach między systemem lokalnym a PBN. Wykrywa i pomaga korygować niezgodności w deklaracjach autorskich.",
-                link: "/komparator-pbn-udzialy/",
-                icon: "fi-percent"
-            },
-            {
-                name: "Zgłoś publikację",
-                description: "Formularz do zgłaszania nowych publikacji do bazy. Umożliwia autorom samodzielne wprowadzanie swoich prac do systemu bibliograficznego.",
-                link: "/zglos_publikacje/nowe_zgloszenie/",
-                icon: "fi-page-add"
-            },
-            {
-                name: "Oświadczenia autorów",
-                description: "System zarządzania oświadczeniami dotyczącymi przypisania publikacji do dyscyplin naukowych. Kluczowe dla prawidłowej ewaluacji jednostek.",
-                link: "{% url 'oswiadczenia:wydruk' %}",
-                icon: "fi-clipboard-notes"
-            },
-            {
-                name: "Import list ministerialnych",
-                description: "Narzędzie do aktualizacji punktów i dyscyplin czasopism według wykazu czasopism MNiSW. Wczytuje plik wykazu, pokazuje podgląd zmian i zapisuje je w źródłach.",
-                link: "/import_list_ministerialnych/",
-                icon: "fi-list-thumbnails"
-            },
-            {
-                name: "Import list IF",
-                description: "Moduł importujący współczynniki Impact Factor z baz Clarivate Analytics. Aktualizuje wartości IF dla czasopism w systemie.",
-                link: "/import_list_if/",
-                icon: "fi-graph-trend"
-            },
-            {
-                name: "Import dyscyplin",
-                description: "Funkcja importująca i aktualizująca słownik dyscyplin naukowych zgodnie z klasyfikacją ministerialną.",
-                link: "/import_dyscyplin/",
-                icon: "fi-folder"
-            },
-            {
-                name: "Rozbieżności dyscyplin",
-                description: "Raport wykrywający niezgodności w przypisaniu publikacji do dyscyplin naukowych. Pomaga w weryfikacji poprawności deklaracji.",
-                link: "/admin/rozbieznosci_dyscyplin/rozbieznosciview/?q-l=on&q=rok%3E%3D2022&pracuje_na_uczelni=tak",
-                icon: "fi-x-circle"
-            },
-            {
-                name: "Rozbieżności punktacji/kwartyli",
-                description: "Porównanie Impact Factor, punktów MNiSW i kwartyli (Scopus/WoS) między źródłami a pracami; umożliwia ustawienie wartości pracy wg źródła.",
-                link: "/rozbieznosci/if/",
-                icon: "fi-shuffle"
-            },
-            {
-                name: "Nowe raporty",
-                description: "Zaawansowany moduł raportowania z możliwością tworzenia własnych zestawień i eksportu danych do różnych formatów.",
-                link: "/nowe_raporty/",
-                icon: "fi-page-export"
-            },
-            {
-                name: "Zmiana hasła",
-                description: "Panel zmiany hasła do konta w systemie BPP. Regularna zmiana hasła zwiększa bezpieczeństwo Twoich danych.",
-                link: "/password_change/",
-                icon: "fi-key"
-            },
-            {
-                name: "Import pracowników",
-                description: "Masowy import danych o pracownikach z plików Excel lub CSV. Przyspiesza proces wprowadzania nowych autorów do systemu.",
-                link: "/import_pracownikow/",
-                icon: "fi-torsos"
-            }
-        ];
-
-        // Check if user is authenticated
-        const isAuthenticated = {% if request.user.is_authenticated %}true{% else %}false{% endif %};
-
-        // Combine anonymous features with logged-in features if authenticated
-        let features = anonymousFeatures;
-        if (isAuthenticated) {
-            // For logged-in users, show all features
-            features = [...anonymousFeatures, ...loggedInFeatures];
-        }
-
-        // Get today's date and use it as seed for deterministic selection
-        const today = new Date();
-        const dayOfYear = Math.floor((today - new Date(today.getFullYear(), 0, 0)) / 1000 / 60 / 60 / 24);
-        const featureIndex = dayOfYear % features.length;
-        const todayFeature = features[featureIndex];
-
-        // Display the feature
-        const contentDiv = document.getElementById('daily-feature-content');
-        if (contentDiv && todayFeature) {
-            contentDiv.innerHTML = `
-                <div class="grid-x align-middle">
-                    <div class="small-12 medium-2 large-1 cell text-center">
-                        <i class="${todayFeature.icon} feature-icon"></i>
-                    </div>
-                    <div class="small-12 medium-10 large-11 cell feature-content">
-                        <h4>${todayFeature.name}</h4>
-                        <p>${todayFeature.description}</p>
-                        <a href="${todayFeature.link}" class="feature-button">
-                            <i class="fi-arrow-right"></i>Odkryj tę funkcję
-                        </a>
-                    </div>
-                </div>
-            `;
-        }
-    });
-    </script>
+    <script src="{% static 'bpp/js/funkcja-dnia.js' %}"></script>
 
     {% if recently_updated or recent_abstracts %}
         <div class="grid-x grid-margin-x">
@@ -785,27 +556,5 @@
         </div>
     {% endif %}
 
-    <script>
-        // Efekt kafli pod kursorem (motyw z konfiguratora: „Światło za
-        // kursorem” / „Przestrzenny”): położenie myszy i przechył jako zmienne
-        // CSS. Bez efektu w motywie zmienne nic nie zmieniają.
-        document.querySelectorAll(".browse-tile").forEach(function (link) {
-            var kafel = link.querySelector(".uczelnia__tile");
-            if (!kafel) return;
-            link.addEventListener("pointermove", function (e) {
-                if (e.pointerType !== "mouse") return;
-                var r = kafel.getBoundingClientRect();
-                var x = (e.clientX - r.left) / r.width;
-                var y = (e.clientY - r.top) / r.height;
-                kafel.style.setProperty("--mx", (x * 100).toFixed(1) + "%");
-                kafel.style.setProperty("--my", (y * 100).toFixed(1) + "%");
-                kafel.style.setProperty("--rx", ((x - 0.5) * 16).toFixed(2) + "deg");
-                kafel.style.setProperty("--ry", ((0.5 - y) * 16).toFixed(2) + "deg");
-            });
-            link.addEventListener("pointerleave", function () {
-                kafel.style.setProperty("--rx", "0deg");
-                kafel.style.setProperty("--ry", "0deg");
-            });
-        });
-    </script>
+    <script src="{% static 'bpp/js/kafle-uczelni.js' %}"></script>
 {% endblock %}

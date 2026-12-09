@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load prace %}
+{% load static %}
 {% load bezpieczny_url %}
 
 {% block extratitle %}
@@ -18,9 +19,7 @@
     {% if url %}
     Przekierowuję na stronę
     <a href="{{ url }}">{{ url }}</a>
-    <script>
-        location.href = '{{ url|escapejs }}';
-    </script>
+    <script src="{% static 'bpp/js/przekierowanie.js' %}" data-adres="{{ url }}"></script>
     {% endif %}
     {% endwith %}
     {% endif %}

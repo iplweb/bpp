@@ -279,12 +279,12 @@ def test_pigulka_i_skrypt_w_head_przy_kazdym_motywie(client, uczelnia, motyw, do
     # Dwie pigułki: pasek tytułowy (telefon) i pasek menu (komputer).
     assert tresc.count('class="dropdown menu bpp-pigulka"') == 2
     assert 'class="bpp-pigulka__przelacznik" role="switch"' in tresc
-    assert 'localStorage.getItem("bpp-tryb-kolorow")' in tresc
+    assert "bpp/js/tryb-kolorow-start" in tresc
     assert f'data-tryb-domyslny="{domyslny}"' in tresc
     # Stara pozycja menu „kolory” z listą zniknęła.
     assert "bpp-tryb-kolorow__przycisk" not in tresc
     # Skrypt ustawiający atrybut stoi PRZED arkuszami stylów.
-    assert tresc.index("bpp-tryb-kolorow") < tresc.index('rel="stylesheet"')
+    assert tresc.index("tryb-kolorow-start") < tresc.index('rel="stylesheet"')
 
 
 def _przelacznik(page):

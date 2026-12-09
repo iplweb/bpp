@@ -11,7 +11,7 @@
  * Wybór trzymamy w localStorage („bpp-tryb-kolorow”), bez serwera — działa
  * dla niezalogowanych, a strona główna jest dla nich w cache. Atrybut
  * <html data-tryb-kolorow="jasny|ciemny"> ustawia przy wczytaniu krótki
- * skrypt w <head> (bare.html, przed CSS). Wygląd pigułki (położenie suwaka,
+ * skrypt w <head> (tryb-kolorow-start.js, przed CSS). Wygląd pigułki (położenie suwaka,
  * znacznik wyboru ręcznego) liczy CSS z tych atrybutów i media query systemu
  * — od pierwszej klatki, bez czekania na ten skrypt. Tu tylko kliknięcia,
  * klawiatura (Spacja/Enter) oraz aria-checked i title.

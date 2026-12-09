@@ -273,9 +273,10 @@ def test_strona_demo_komunikatow(staff_client, uczelnia):
     html = res.content.decode()
     for klasa in ("callout primary", "callout success", "callout alert"):
         assert klasa in html
-    # Komunikaty flash (wszystkie poziomy) trafiają do skryptu channelsBroadcast.
+    # Komunikaty flash (wszystkie poziomy) trafiają do bloku JSON dla
+    # channelsBroadcast (komunikaty.js).
     for poziom in ("info", "success", "warning", "error"):
-        assert f"cssClass: '{poziom}'" in html
+        assert f'"cssClass": "{poziom}"' in html
 
 
 @pytest.mark.django_db
