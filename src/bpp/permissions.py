@@ -37,6 +37,7 @@ def moze_wprowadzac_dane(user) -> bool:
     grupy ``GR_WPROWADZANIE_DANYCH``. Anonim / zwykły użytkownik → ``False``."""
     return bool(
         user.is_authenticated
+        and user.is_active
         and (
             user.is_superuser
             or user.groups.filter(name=GR_WPROWADZANIE_DANYCH).exists()
@@ -119,6 +120,7 @@ def moze_edytowac_indeks_autorow(user) -> bool:
     ``GR_INDEKS_AUTOROW``. Anonim / zwykły użytkownik → ``False``."""
     return bool(
         user.is_authenticated
+        and user.is_active
         and (
             user.is_superuser
             or user.groups.filter(

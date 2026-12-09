@@ -1,0 +1,1 @@
+Konta logujące się przez OpenID Connect są wiązane z autorem wyłącznie przy logowaniu i tylko po zweryfikowanym adresie e-mail; wejście na profil lub do ewaluacji nie wiąże już takiego konta, a imię i nazwisko z dostawcy tożsamości nie wystarczają do powiązania.

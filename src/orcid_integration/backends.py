@@ -72,7 +72,10 @@ class OrcidAuthenticationBackend:
         return user
 
     def get_user(self, user_id):
+        # Jak ModelBackend: konto zablokowane (is_active=False) nie utrzymuje
+        # sesji — przy następnym żądaniu użytkownik jest anonimowy.
         try:
-            return BppUser.objects.get(pk=user_id)
+            user = BppUser.objects.get(pk=user_id)
         except BppUser.DoesNotExist:
             return None
+        return user if user.is_active else None

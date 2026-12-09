@@ -18,13 +18,17 @@ OBCY = "https://evil.example/"
 def _callback(rf, mocker, next_url):
     from microsoft_auth import views
 
+    from bpp.auth import microsoft_views
+
     mocker.patch.object(views, "authenticate", return_value=mocker.Mock())
     mocker.patch.object(views, "login")
     state = dumps(
-        {"token": "a" * CSRF_TOKEN_LENGTH, "next": next_url}, salt="microsoft_auth"
+        {"token": "a" * CSRF_TOKEN_LENGTH, "nonce": "n" * 20, "next": next_url},
+        salt="microsoft_auth",
     )
     request = rf.post("/microsoft/from-auth-redirect/", {"state": state, "code": "kod"})
-    return views.AuthenticateCallbackRedirect.as_view()(request)
+    request.COOKIES[microsoft_views.NONCE_COOKIE] = "n" * 20
+    return microsoft_views.AuthenticateCallbackRedirect.as_view()(request)
 
 
 def test_hook_callbacku_microsoft_ustawiony():

@@ -358,7 +358,7 @@ class BppUserAdmin(UserAdmin):
     fieldsets = UserAdmin.fieldsets + (
         (
             "Powiązanie z autorem",
-            {"fields": ("autor",)},
+            {"fields": ("autor", "autor_potwierdzony")},
         ),
         (
             "Ustawienia wyświetlania",
@@ -496,6 +496,15 @@ class BppUserAdmin(UserAdmin):
             )
             for nazwa, opcje in fieldsets
         ]
+
+    def save_model(self, request, obj, form, change):
+        # Autor wybrany ręcznie przez administratora kont to powiązanie
+        # potwierdzone (chyba że w tym samym zapisie jawnie zmieniono pole).
+        if "autor" in form.changed_data and "autor_potwierdzony" not in (
+            form.changed_data
+        ):
+            obj.autor_potwierdzony = obj.autor_id is not None
+        super().save_model(request, obj, form, change)
 
     def get_form(self, request, obj=None, **kwargs):
         form = super().get_form(request, obj, **kwargs)
