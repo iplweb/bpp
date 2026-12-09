@@ -108,7 +108,13 @@ class UczelniaAdminForm(forms.ModelForm):
         # listę pól z fieldsets przez modelform_factory, ten Meta.fields jest
         # wtedy przesłaniany. Wystarcza do samodzielnego instancjonowania formy.
         fields = ["theme_name", "uklad_profilu_autora"]
-        widgets = {"uklad_profilu_autora": EdytorUkladuWidget}
+        widgets = {
+            "uklad_profilu_autora": EdytorUkladuWidget,
+            # FD#706: lista uczelni jest krótka — checkboxy zamiast listy
+            # wielokrotnego wyboru z Ctrl+klik.
+            "indeks_autorow_uczelnie": forms.CheckboxSelectMultiple,
+            "indeks_autorow_obce_uczelnie": forms.CheckboxSelectMultiple,
+        }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -365,8 +371,11 @@ class UczelniaAdmin(
                     "pokazuj_raport_slotow_uczelnia",
                     "pokazuj_formularz_zglaszania_publikacji",
                     "pytaj_o_zgode_na_publikacje_pelnego_tekstu",
-                    "pokazuj_autorow_obcych_w_przegladaniu_danych",
+                    "indeks_autorow_uczelnie",
+                    "indeks_autorow_obce_uczelnie",
+                    "pokazuj_autorow_bez_jednostki_w_przegladaniu_danych",
                     "pokazuj_autorow_bez_prac_w_przegladaniu_danych",
+                    "pokazuj_skrot_uczelni_przy_autorach",
                     "pokazuj_zrodla_bez_prac_w_przegladaniu_danych",
                     "uzywaj_wydzialow",
                     "pokazuj_jednostki_na_pierwszej_stronie",
@@ -592,6 +601,15 @@ class UczelniaAdmin(
         if not request.user.is_superuser:
             raise PermissionDenied
         return super().recover_view(request, *args, **kwargs)
+
+    def save_related(self, request, form, formsets, change):
+        super().save_related(request, form, formsets, change)
+        # FD#706: formularz dodawania nie może zaznaczyć uczelni, która
+        # jeszcze nie istnieje, a ``save_m2m`` kasuje wpis dodany przez
+        # sygnał ``post_save`` — bez tego indeks autorów nowej uczelni
+        # byłby pusty.
+        if not change and not form.instance.indeks_autorow_uczelnie.exists():
+            form.instance.indeks_autorow_uczelnie.add(form.instance)
 
     def save_model(self, request, obj, form, change):
         if obj.site_id is None and not change:

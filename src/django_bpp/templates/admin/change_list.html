@@ -537,11 +537,17 @@
 
                         if (isDefaultValue) {
                             // For default value, remove the selection display and class
-                            $filterTitleText.html(originalTitle);
+                            $filterTitleText.text(originalTitle);
                             $filterTitle.removeClass('has-selection');
                         } else {
                             // Update the title with selected value
-                            $filterTitleText.html(originalTitle + ': <strong class="selected-filter-value">' + selectedText + '</strong>');
+                            // selectedText to odkodowana etykieta filtra (np. nazwa
+                            // jednostki) — wstawiamy ją wyłącznie jako tekst.
+                            $filterTitleText.empty().append(
+                                document.createTextNode(originalTitle + ': '),
+                                $('<strong class="selected-filter-value"></strong>')
+                                    .text(selectedText)
+                            );
                             // Add has-selection class for styling non-default selections
                             $filterTitle.addClass('has-selection');
                         }

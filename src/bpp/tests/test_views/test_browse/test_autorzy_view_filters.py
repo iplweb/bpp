@@ -35,7 +35,6 @@ def uczelnia_ukrywa_obcych(uczelnia):
         Jednostka, nazwa="Obca jednostka", skupia_pracownikow=False, uczelnia=uczelnia
     )
     uczelnia.obca_jednostka = obca
-    uczelnia.pokazuj_autorow_obcych_w_przegladaniu_danych = False
     uczelnia.save()
     return uczelnia
 
@@ -102,9 +101,8 @@ def test_widoczny_autor_prawdziwa_plus_obca(uczelnia_ukrywa_obcych, jednostka):
 
 @pytest.mark.django_db
 def test_pokazuj_obcych_wylacza_filtr(uczelnia_ukrywa_obcych):
-    """Z flagą pokazuj_autorow_obcych=True nikt nie jest ukrywany."""
-    uczelnia_ukrywa_obcych.pokazuj_autorow_obcych_w_przegladaniu_danych = True
-    uczelnia_ukrywa_obcych.save()
+    """Z zaznaczoną jednostką obcą własnej uczelni autor obcy jest widoczny."""
+    uczelnia_ukrywa_obcych.indeks_autorow_obce_uczelnie.add(uczelnia_ukrywa_obcych)
 
     obca = uczelnia_ukrywa_obcych.obca_jednostka
     a = _autor("ObcyWidoczny", obca, aktualna=obca)

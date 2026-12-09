@@ -120,7 +120,7 @@
                         </a>
                         <a href="?rodzaj_bledu=TECH{% if search_query %}&q={{ search_query|urlencode }}{% endif %}{% if rok_od %}&rok_od={{ rok_od }}{% endif %}{% if rok_do %}&rok_do={{ rok_do }}{% endif %}"
                            class="button {% if current_error_type == 'TECH' %}alert{% else %}secondary{% endif %}">
-                            <span class="fi-x"></span> Bledy techniczne ({{ error_techniczny_count }})
+                            <span class="fi-x"></span> Bledy techniczne (<span class="js-tech-rekordy">{{ error_techniczny_count }}</span> rekordow, <span class="js-tech-wpisy">{{ error_techniczny_wpisy_count }}</span> wpisow)
                         </a>
                         <a href="?zakonczono_pomyslnie=none{% if search_query %}&q={{ search_query|urlencode }}{% endif %}{% if rok_od %}&rok_od={{ rok_od }}{% endif %}{% if rok_do %}&rok_do={{ rok_do }}{% endif %}"
                            class="button {% if current_filter == 'none' %}warning{% else %}secondary{% endif %}">
@@ -291,7 +291,7 @@
                             updateButtonCount('false', data.error_count);
                             updateButtonCount('none', data.pending_count);
                             updateButtonCount('MERYT', data.error_merytoryczny_count);
-                            updateButtonCount('TECH', data.error_techniczny_count);
+                            updateTechCounts(data.error_techniczny_count, data.error_techniczny_wpisy_count);
 
                             // Update resend buttons counts
                             updateResendButtonCount('error_tech', data.error_techniczny_count);
@@ -315,6 +315,19 @@
                     if (button) {
                         // Find the count in parentheses and update it
                         button.textContent = button.textContent.replace(/\(\d+\)/, '(' + count + ')');
+                    }
+                }
+
+                function updateTechCounts(rekordy, wpisy) {
+                    // Przycisk TECH ma dwa liczniki w osobnych spanach
+                    // (rekordy i wpisy), wiec nie podmieniamy calego tekstu.
+                    var rekordySpan = document.querySelector('.js-tech-rekordy');
+                    var wpisySpan = document.querySelector('.js-tech-wpisy');
+                    if (rekordySpan) {
+                        rekordySpan.textContent = rekordy;
+                    }
+                    if (wpisySpan) {
+                        wpisySpan.textContent = wpisy;
                     }
                 }
 

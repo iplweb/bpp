@@ -7,7 +7,7 @@ from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ObjectDoesNotExist
 from django.db import IntegrityError, connection, models, transaction
-from django.db.models import PositiveIntegerField, Q
+from django.db.models import Exists, OuterRef, PositiveIntegerField, Q
 from django.urls import reverse
 from django.utils import timezone
 
@@ -55,6 +55,47 @@ def _to_kolizja_aktywnego_wpisu(exc):
 
 
 class PBN_Export_QueueQuerySet(models.QuerySet):
+    def bez_nieaktualnych(self):
+        """Pomija wpisy, których rekord wysłano później pomyślnie.
+
+        ``rodzaj_bledu`` czyści wyłącznie ``ponow_wysylke()``, więc stary błąd
+        zostaje w kolejce na zawsze — nawet gdy ten sam rekord (ten sam
+        ``content_type`` + ``object_id``) poszedł potem do PBN nowym wpisem.
+        Taki błąd jest nieaktualny i nie wymaga już niczyjej uwagi.
+
+        Operacja późniejszego wpisu nie ma znaczenia: udane wycofanie
+        oświadczeń (rekord w koszu) też czyni stary błąd wysyłki
+        bezprzedmiotowym.
+        """
+        pozniejszy_sukces = self.model.objects.filter(
+            content_type=OuterRef("content_type"),
+            object_id=OuterRef("object_id"),
+            zakonczono_pomyslnie=True,
+            wysylke_zakonczono__gt=OuterRef("wysylke_zakonczono"),
+        )
+        return self.exclude(Exists(pozniejszy_sukces))
+
+    def bledy_techniczne(self):
+        """Aktualne błędy techniczne: bez wykluczonych i bez nieaktualnych.
+
+        Wspólna definicja dla licznika na stronie kolejki i jego odświeżania
+        przez JS (``PBNExportQueueCountsView``).
+        """
+        return self.filter(
+            zakonczono_pomyslnie=False,
+            rodzaj_bledu=RodzajBledu.TECHNICZNY,
+            wykluczone=False,
+        ).bez_nieaktualnych()
+
+    def liczba_rekordow(self):
+        """Ile różnych rekordów (``content_type`` + ``object_id``) jest w
+        zbiorze — ten sam rekord bywa w kolejce wiele razy.
+
+        ``order_by()`` jest konieczne: domyślne sortowanie modelu trafiłoby
+        do SELECT DISTINCT i rozbiło grupy.
+        """
+        return self.order_by().values("content_type", "object_id").distinct().count()
+
     def dla_uczelni(self, uczelnia):
         """Wpisy kolejki należące do danej uczelni (multi-hosted).
 

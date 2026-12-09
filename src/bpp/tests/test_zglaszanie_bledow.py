@@ -212,3 +212,20 @@ def test_extra_i_tagi_nie_wyciekaja_do_kolejnych_zgloszen(rollbar_bez_tokenu, se
     drugi = sentry.zdarzenia[1]
     assert "tajne" not in drugi.get("extra", {})
     assert "t" not in drugi.get("tags", {})
+
+
+def test_komunikat_ze_stalym_fingerprintem(rollbar_mock, sentry):
+    """Stały fingerprint grupuje zgłoszenia mimo zmiennej treści komunikatu."""
+    capture_message("Jest 5 błędów", fingerprint=["stala-grupa"])
+
+    assert sentry.zdarzenia[0]["fingerprint"] == ["stala-grupa"]
+    assert rollbar_mock.report_message.call_args.kwargs["payload_data"] == {
+        "fingerprint": "stala-grupa"
+    }
+
+
+def test_fingerprint_nie_wycieka_do_kolejnych_zgloszen(rollbar_bez_tokenu, sentry):
+    capture_message("pierwszy", fingerprint=["stala-grupa"])
+    capture_message("drugi")
+
+    assert "fingerprint" not in sentry.zdarzenia[1]
