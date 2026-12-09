@@ -35,7 +35,9 @@ def auth_client(client, db):
 
 
 def _skrypty_js(html):
-    for atrybuty, js in re.findall(r"<script([^>]*)>(.*?)</script>", html, re.S):
+    for atrybuty, js in re.findall(
+        r"<script(\b[^>]*)>(.*?)</script\s*>", html, re.S | re.I
+    ):
         if "src=" in atrybuty or "type=" in atrybuty:
             continue
         yield js
