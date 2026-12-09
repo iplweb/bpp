@@ -10,7 +10,6 @@ from crispy_forms_foundation.layout import (
 )
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.contrib.auth.hashers import is_password_usable
 from password_policies.forms import (
     PasswordPoliciesChangeForm,
     PasswordPoliciesForm,
@@ -78,16 +77,22 @@ class BppPasswordResetForm(PasswordResetForm):
     składniowo adres przechodzi walidację; wiadomość dostają wyłącznie aktywne
     konta z używalnym hasłem, a pozostałe przypadki kończą się tą samą
     odpowiedzią — zachowanie zgodne z ``django.contrib.auth``.
+
+    Konta bez hasła lokalnego (puste lub nieużywalne — np. logowane przez
+    Microsoft/OIDC) nie dostają linku resetu, a sam link niesie token
+    związany z kontem (``django_bpp.reset_hasla``, GHSA-mg27-f6hp-rvm8).
     """
 
     def clean_email(self):
+        from django_bpp.reset_hasla import ma_haslo_lokalne
+
         email = self.cleaned_data["email"]
         self.users_cache = [
             user
             for user in get_user_model().objects.filter(
                 email__iexact=email, is_active=True
             )
-            if is_password_usable(user.password)
+            if ma_haslo_lokalne(user)
         ]
         return email
 
@@ -104,31 +109,26 @@ class BppPasswordResetForm(PasswordResetForm):
         """Jak ``PasswordResetForm.save`` z ``password_policies``, ale mail
         idzie od nadawcy i przez serwer SMTP uczelni z adresu strony (FD#672).
 
-        Pętla jest kopią z ``password_policies`` (wersja przypięta
-        w ``pyproject.toml``) — bazowa metoda nie pozwala podać połączenia.
+        Pętla wzorowana na ``password_policies`` — bazowa metoda nie pozwala
+        podać połączenia. Token linku NIE pochodzi z pakietu (jego podpis nie
+        wiąże się z kontem), tylko z ``django_bpp.reset_hasla``.
         """
-        from django.core import signing
         from django.core.mail import EmailMultiAlternatives
         from django.template import loader
-        from django.utils.encoding import force_bytes
-        from django.utils.http import urlsafe_base64_encode
 
         from bpp.models import Uczelnia
         from bpp.poczta import nadawca, polaczenie
+        from django_bpp.reset_hasla import parametry_linku
 
         uczelnia = Uczelnia.objects.get_for_request(request)
         from_email = from_email or nadawca(uczelnia)
         connection = polaczenie(uczelnia)
 
         context = self.get_context_data(request, domain_override, use_https)
-        signer = signing.TimestampSigner()
         for user in self.users_cache:
-            c = context
-            var = signer.sign(user.password).split(":")
+            c = dict(context)
+            c["uid"], c["timestamp"], c["signature"] = parametry_linku(user)
             c["email"] = user.email
-            c["signature"] = var[2]
-            c["timestamp"] = var[1]
-            c["uid"] = urlsafe_base64_encode(force_bytes(user.id))
             c["user"] = user
             subject = loader.render_to_string(subject_template_name, c)
             # Temat nie może zawierać znaków nowej linii.

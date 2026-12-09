@@ -633,11 +633,11 @@ if apps.is_installed("password_policies"):
     from password_policies.views import (
         PasswordChangeDoneView,
         PasswordResetCompleteView,
-        PasswordResetConfirmView,
         PasswordResetDoneView,
     )
 
     from django_bpp.forms import BppSetPasswordForm
+    from django_bpp.reset_hasla import BppPasswordResetConfirmView
     from django_bpp.views import (
         RateLimitedPasswordResetFormView,
         SmartPasswordChangeView,
@@ -662,7 +662,7 @@ if apps.is_installed("password_policies"):
         url(
             r"^password_reset_confirm/"
             r"([0-9A-Za-z_\-]+)/([0-9A-Za-z]{1,13})/([0-9A-Za-z-=_]{1,64})/$",
-            PasswordResetConfirmView.as_view(form_class=BppSetPasswordForm),
+            BppPasswordResetConfirmView.as_view(form_class=BppSetPasswordForm),
             name="password_reset_confirm",
         ),
         url(

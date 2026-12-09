@@ -1,0 +1,1 @@
+Poprawka bezpieczeństwa resetu hasła dla kont logowanych przez Microsoft: konta zakładane przy logowaniu Microsoft nie mają już hasła lokalnego (istniejące konta zostają poprawione migracją), nie otrzymują linków resetu hasła, a link resetu jest teraz jednorazowy, ważny dobę i działa wyłącznie dla konta, dla którego został wysłany.
