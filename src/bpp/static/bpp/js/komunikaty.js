@@ -6,6 +6,7 @@
  * - #bpp-komunikaty — lista komunikatów z serwera
  *   (filtr komunikaty_do_json w bpp/templatetags/komunikaty.py),
  * - #extra-channels — dodatkowe kanały dla zalogowanych,
+ * - #bpp-komunikaty-csrf[data-csrf] — token CSRF (tylko zalogowani),
  * - #bpp-komunikaty-start[data-init-kanalow] — pusty, gdy strona sama
  *   inicjalizuje gniazdo (blok channels_broadcast_init w base.html).
  */
@@ -29,11 +30,20 @@ $(document).ready(function () {
 
     if (kanaly) {
         // Zalogowani: zamknięcie komunikatu oznacza go jako przeczytany.
+        // POST z tokenem CSRF — serwer (bpp.views.komunikaty) nie przyjmuje
+        // GET-a zmieniającego stan.
+        var csrf = document.getElementById("bpp-komunikaty-csrf");
         $(document).on("closed.zf", function (event) {
             if ($(event.target).hasClass("ajax-on-close")) {
                 var url = $(event.target).data("url");
                 if (url) {
-                    $.get(url);
+                    $.ajax({
+                        url: url,
+                        type: "POST",
+                        headers: {
+                            "X-CSRFToken": csrf ? csrf.getAttribute("data-csrf") : ""
+                        }
+                    });
                 }
             }
         });

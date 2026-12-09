@@ -70,16 +70,16 @@ def test_mono_bez_atrybutu_gdy_kod_pusty(wydawnictwo_ciagle, jezyk_bez_kodu):
 
 @pytest.mark.django_db
 def test_strona_wlacza_modul_js_wyszukiwarki_rekordow(client, wydawnictwo_ciagle):
-    # Testy vitest ładują related-records-highlight.js przez readFileSync —
+    # Testy vitest ładują podswietlanie-tekstu.js przez readFileSync —
     # usunięcie <script src=…> z szablonu nie wywaliłoby żadnego testu JS,
-    # a wyszukiwarka rzuciłaby w przeglądarce TypeError (window.bppStripTags
-    # / window.bppHighlightOutsideTags is not a function). Asercja pilnuje,
-    # że moduł jest faktycznie podpięty do strony.
+    # a wyszukiwarka rzuciłaby w przeglądarce TypeError
+    # (window.bppPodswietlanie is undefined). Asercja pilnuje, że moduł
+    # jest faktycznie podpięty do strony.
     res = client.get(wydawnictwo_ciagle.get_absolute_url())
 
     assert res.status_code == 200
     # Nazwa z hashem, gdy statyki idą przez manifest (collectstatic).
-    assert re.search(rb"related-records-highlight(\.[0-9a-f]+)?\.js", res.content)
+    assert re.search(rb"podswietlanie-tekstu(\.[0-9a-f]+)?\.js", res.content)
 
 
 @pytest.mark.django_db

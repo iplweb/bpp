@@ -372,42 +372,60 @@
             return;
         }
 
-        var html = '';
-        results.forEach(function(group, groupIndex) {
+        // Wyniki budujemy w DOM. Etykieta pozycji przychodzi jako HTML
+        // (serwer escapuje nazwy, opisy publikacji przechodzą przez nh3),
+        // a podświetlenie trafia WYŁĄCZNIE w węzły tekstowe — fraza nie
+        // trafi w znacznik ani w encję typu &amp; (moduł
+        // podswietlanie-tekstu.js).
+        var fragment = document.createDocumentFragment();
+        results.forEach(function(group) {
             if (group.children && group.children.length > 0) {
                 var groupText = (group.text || '').toLowerCase();
-                var icon = '';
+                var ikona = '';
 
                 // Map Polish category names to Foundation Icons
                 if (groupText.includes('jednostk')) {
-                    icon = '<i class="fi-home"></i>';
+                    ikona = 'fi-home';
                 } else if (groupText.includes('autor')) {
-                    icon = '<i class="fi-torso"></i>';
+                    ikona = 'fi-torso';
                 } else if (groupText.includes('źródł') || groupText.includes('zrodl')) {
-                    icon = '<i class="fi-book"></i>';
+                    ikona = 'fi-book';
                 } else if (groupText.includes('rekord')) {
-                    icon = '<i class="fi-page"></i>';
+                    ikona = 'fi-page';
                 }
 
-                html += '<div class="search-result-group">';
-                html += '<div class="search-result-group-title">' + icon + (group.text || '') + '</div>';
+                var grupa = document.createElement('div');
+                grupa.className = 'search-result-group';
+                var tytul = document.createElement('div');
+                tytul.className = 'search-result-group-title';
+                if (ikona) {
+                    var i = document.createElement('i');
+                    i.className = ikona;
+                    tytul.appendChild(i);
+                }
+                tytul.appendChild(document.createTextNode(group.text || ''));
+                grupa.appendChild(tytul);
 
                 group.children.forEach(function(item) {
                     var index = searchResults.length;
                     searchResults.push(item);
 
-                    html += '<div class="search-result-item" data-index="' + index + '" data-id="' + item.id + '">';
-                    html += highlightTerms(item.text || '', searchTerm);
-                    html += '</div>';
+                    var pozycja = document.createElement('div');
+                    pozycja.className = 'search-result-item';
+                    pozycja.setAttribute('data-index', String(index));
+                    pozycja.setAttribute('data-id', String(item.id));
+                    pozycja.appendChild(etykietaZPodswietleniem(
+                        item.text || '', searchTerm));
+                    grupa.appendChild(pozycja);
                 });
 
-                html += '</div>';
+                fragment.appendChild(grupa);
             }
         });
 
         animateHeightAroundSwap(function() {
-            // xss-ok: przeniesione bez zmian z global_search_modal.html (było w baseline)
-            resultsContainer.innerHTML = html;
+            resultsContainer.textContent = '';
+            resultsContainer.appendChild(fragment);
         });
         selectedIndex = -1;
 
@@ -418,15 +436,20 @@
         });
     }
 
-    // Wrap each search word (3+ characters) of a result label in a
-    // colour-coded span. The lookahead skips matches inside HTML tags.
-    function highlightTerms(html, searchTerm) {
+    // Etykieta (HTML z serwera) jako węzły DOM, z każdym słowem frazy
+    // (3+ znaki) owiniętym w kolorowy <span> — tylko w węzłach tekstowych.
+    function etykietaZPodswietleniem(etykieta, searchTerm) {
+        var szablon = document.createElement('template');
+        // xss-ok: etykiety escapuje serwer (navigation.py), opisy po nh3
+        szablon.innerHTML = etykieta;
+        var tresc = szablon.content;
+
         var words = (searchTerm || '').trim().split(/\s+/).filter(function(word) {
             // Only highlight words longer than 2 characters
             return word.length > 2;
         });
 
-        // Remove duplicates from words array to avoid highlighting the same word multiple times
+        // Bez powtórzeń — to samo słowo podświetlamy jeden raz.
         var uniqueWords = [];
         var wordSet = {};
         words.forEach(function(word) {
@@ -438,14 +461,11 @@
         });
 
         uniqueWords.forEach(function(word, wordIndex) {
-            var escapedWord = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
             var colorClass = 'search-highlight-' + ((wordIndex % 5) + 1);
-            var regex = new RegExp('(' + escapedWord + ')(?![^<]*>)', 'gi');
-
-            html = html.replace(regex, '<span class="' + colorClass + '">$1</span>');
+            window.bppPodswietlanie.podswietl(tresc, word, colorClass, 'span');
         });
 
-        return html;
+        return tresc;
     }
 
 

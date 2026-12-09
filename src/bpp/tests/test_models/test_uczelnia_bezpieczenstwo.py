@@ -1,5 +1,6 @@
 from io import BytesIO
 
+import lxml.html
 import pytest
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -67,9 +68,15 @@ def test_deklaracja_dostepnosci_strona_nie_przekierowuje_na_zly_url(uczelnia, cl
         deklaracja_dostepnosci_url="javascript:alert(1)",
     )
     res = client.get(reverse("bpp:browse_deklaracja_dostepnosci"))
-    body = res.content.decode()
-    assert "location.href = 'javascript" not in body
-    assert 'href="javascript:' not in body
+    drzewo = lxml.html.fromstring(res.content)
+    # Przekierowanie idzie przez <meta http-equiv="refresh"> — sprawdzamy
+    # sparsowany element, nie dosłowny fragment HTML-a.
+    assert drzewo.xpath(
+        '//meta[translate(@http-equiv, "REFSH", "refsh")="refresh"]'
+    ) == []
+    for link in drzewo.xpath("//a[@href]"):
+        assert not link.get("href").strip().lower().startswith("javascript:")
+    assert "location.href" not in res.content.decode()
 
 
 @pytest.mark.django_db
@@ -84,6 +91,8 @@ def test_deklaracja_dostepnosci_url_escapowany(uczelnia, client):
     # Przekierowanie przez <meta http-equiv="refresh"> (bez skryptu inline),
     # adres escapowany w atrybucie.
     assert 'content="0; url=https://example.com/a&#x27;b"' in body
+    meta = lxml.html.fromstring(res.content).xpath('//meta[@http-equiv="refresh"]')
+    assert [m.get("content") for m in meta] == ["0; url=https://example.com/a'b"]
     assert "location.href" not in body
 
 

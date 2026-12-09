@@ -84,6 +84,8 @@
     {# Strona, która sama inicjalizuje gniazdo, nadpisuje blok channels_broadcast_init pustym. #}
     {% if request.user.is_authenticated %}
         {{ extraChannels|json_script:"extra-channels" }}
+        {# Token CSRF dla POST-a oznaczającego powiadomienie jako przeczytane. #}
+        <div id="bpp-komunikaty-csrf" hidden data-csrf="{{ csrf_token }}"></div>
     {% endif %}
     {% load komunikaty %}
     {{ messages|komunikaty_json_script:"bpp-komunikaty" }}

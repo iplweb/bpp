@@ -190,9 +190,11 @@
             // Filtrujemy i podświetlamy POZYCJE WYRENDEROWANE PRZEZ SERWER
             // (kopie węzłów), bez składania HTML-a w przeglądarce: opis
             // rekordu niesie <b>/<i>/<sub> i <span lang> (WCAG 3.1.2), a
-            // podświetlenie <mark> wstawiamy tylko w węzły tekstowe — nigdy
+            // podświetlenie <mark> trafia tylko w węzły tekstowe — nigdy
             // w środek znacznika czy atrybutu. Dopasowanie po textContent,
             // czyli po samej treści, bez nazw znaczników ("span", "lang").
+            // Moduł: podswietlanie-tekstu.js (testy: tests/js/).
+            var podswietlanie = window.bppPodswietlanie;
             var oryginaly = list.children('li').map(function () {
                 return this.cloneNode(true);
             }).get();
@@ -202,54 +204,20 @@
             updateCount(totalCount, totalCount);
 
             searchInput.on('input', function() {
-                var searchTerm = $(this).val().toLowerCase().trim();
+                var searchTerm = $(this).val().trim();
                 var widoczne = oryginaly.filter(function (li) {
-                    return searchTerm === ''
-                        || li.textContent.toLowerCase().indexOf(searchTerm) !== -1;
+                    return podswietlanie.zawiera(li.textContent, searchTerm);
                 });
                 list.empty();
                 widoczne.forEach(function (li) {
                     var kopia = li.cloneNode(true);
                     if (searchTerm) {
-                        podswietl(kopia, searchTerm);
+                        podswietlanie.podswietl(kopia, searchTerm, 'bpp-highlight');
                     }
                     list.append(kopia);
                 });
                 updateCount(widoczne.length, totalCount);
             });
-
-            // Owija trafienia (bez rozróżniania wielkości liter) w
-            // <mark class="bpp-highlight"> — wyłącznie w węzłach tekstowych.
-            function podswietl(element, fraza) {
-                var spacer = document.createTreeWalker(
-                    element, NodeFilter.SHOW_TEXT);
-                var wezly = [];
-                while (spacer.nextNode()) {
-                    wezly.push(spacer.currentNode);
-                }
-                wezly.forEach(function (wezel) {
-                    var tekst = wezel.nodeValue;
-                    var male = tekst.toLowerCase();
-                    var poz = male.indexOf(fraza);
-                    if (poz === -1) {
-                        return;
-                    }
-                    var fragment = document.createDocumentFragment();
-                    var start = 0;
-                    while (poz !== -1) {
-                        fragment.appendChild(document.createTextNode(
-                            tekst.slice(start, poz)));
-                        var mark = document.createElement('mark');
-                        mark.className = 'bpp-highlight';
-                        mark.textContent = tekst.slice(poz, poz + fraza.length);
-                        fragment.appendChild(mark);
-                        start = poz + fraza.length;
-                        poz = male.indexOf(fraza, start);
-                    }
-                    fragment.appendChild(document.createTextNode(tekst.slice(start)));
-                    wezel.parentNode.replaceChild(fragment, wezel);
-                });
-            }
 
             function updateCount(visible, total) {
                 if (visible === total) {

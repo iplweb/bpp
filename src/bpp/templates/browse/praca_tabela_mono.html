@@ -950,8 +950,8 @@
 </div>
 
 <!-- JavaScript for interactive elements -->
-{# Modul podswietlania — wydzielony z inline'owego JS ponizej, zeby dalo #}
-{# sie go przetestowac jednostkowo (tests/js/). #}
-<script src="{% static 'bpp/js/related-records-highlight.js' %}"></script>
+{# Modul podswietlania w wezlach tekstowych (wspolny z globalna wyszukiwarka), #}
+{# testowany jednostkowo w tests/js/. #}
+<script src="{% static 'bpp/js/podswietlanie-tekstu.js' %}"></script>
 <script src="{% static 'bpp/js/praca-mono.js' %}"></script>
 {% endwith %}
