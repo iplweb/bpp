@@ -92,7 +92,8 @@ class BppUser(AbstractUser, ModelZAdnotacjami):
         "z imiennymi ocenami pracowników) ten użytkownik może pobierać — "
         "razem z ich podjednostkami. Do pozostałych metryk i do edycji danych "
         "pole nie daje dostępu. Kierownik jednostki (funkcja „kierownik” "
-        "u powiązanego autora) widzi swoją jednostkę automatycznie. "
+        "u powiązanego autora) widzi swoją jednostkę automatycznie, gdy "
+        "powiązanie z autorem jest potwierdzone. "
         "Osoby z grupy „wprowadzanie danych” widzą wszystkie jednostki.",
     )
 
@@ -104,6 +105,15 @@ class BppUser(AbstractUser, ModelZAdnotacjami):
         related_name="user",
         verbose_name="Powiązany autor",
         help_text="Autor powiązany z tym kontem użytkownika",
+    )
+
+    autor_potwierdzony = models.BooleanField(
+        "Powiązanie z autorem potwierdzone",
+        default=False,
+        help_text="Powiązanie dobrane automatycznie (po e-mailu albo imieniu "
+        "i nazwisku) nie jest potwierdzone. Dopiero potwierdzone daje "
+        "kierownikowi jednostki wgląd w „Metryki jednostek” jego jednostki. "
+        "Wybranie autora w tym formularzu potwierdza powiązanie.",
     )
 
     def __str__(self):
@@ -167,8 +177,7 @@ class BppUser(AbstractUser, ModelZAdnotacjami):
                 .exclude(email=PUSTY_ADRES_EMAIL)
             )
             if wynik.count() == 1:
-                self.autor = wynik.first()
-                self.save(update_fields=["autor"])
+                self._powiaz_automatycznie(wynik.first())
                 return
 
         # Próba dopasowania po imieniu i nazwisku
@@ -178,9 +187,16 @@ class BppUser(AbstractUser, ModelZAdnotacjami):
                 nazwisko__iexact=self.last_name,
             )
             if wynik.count() == 1:
-                self.autor = wynik.first()
-                self.save(update_fields=["autor"])
+                self._powiaz_automatycznie(wynik.first())
                 return
+
+    def _powiaz_automatycznie(self, autor):
+        # Powiązanie dobrane automatycznie nie jest potwierdzone: dane, po
+        # których dopasowujemy (e-mail i nazwisko autora, funkcje w
+        # jednostkach), edytuje więcej osób niż administrator kont.
+        self.autor = autor
+        self.autor_potwierdzony = False
+        self.save(update_fields=["autor", "autor_potwierdzony"])
 
     def dopasuj_autora_przy_wejsciu(self):
         """Dopasowanie autora przy wejściu na profil lub do ewaluacji.

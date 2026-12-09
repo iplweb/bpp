@@ -1,0 +1,1 @@
+Wgląd kierownika jednostki w „Metryki jednostek” wymaga potwierdzonego powiązania konta z autorem. Powiązanie dobrane automatycznie (po e-mailu albo imieniu i nazwisku) potwierdza administrator kont, wybierając autora w formularzu użytkownika albo zaznaczając pole „Powiązanie z autorem potwierdzone”. Powiązania istniejące przed aktualizacją pozostają potwierdzone.
