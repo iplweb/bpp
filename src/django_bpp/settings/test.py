@@ -174,3 +174,7 @@ BPP_HASLA_SPRAWDZAJ_WYCIEKI = False
 # z atrapą transportu).
 SENTRY_DSN = ""
 SENTRY_CLIENT_DSN = ""
+
+# Ostra polityka CSP jest losowana — w testach domyślnie nigdy (stabilne
+# nagłówki); testy ostrej polityki ustawiają procent same.
+BPP_CSP_RAPORT_PROCENT = 0

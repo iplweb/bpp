@@ -196,3 +196,24 @@ def test_altmetric_csp_w_odpowiedzi_304(client, cache_locmem):
         res[NAGLOWEK_REPORT_ONLY], "script-src"
     )
     assert NAGLOWEK_DODATKOW not in res
+
+
+@pytest.mark.django_db
+def test_altmetric_w_ostrej_polityce_raportujacej(client, settings):
+    """Ostra polityka (Report-Only, z raportami do GlitchTip) też dopuszcza
+    znaczek — inaczej raporty zalałyby go fałszywymi naruszeniami."""
+    settings.BPP_CSP_RAPORT_PROCENT = 100
+    settings.BPP_CSP_OSTRA_RAPORTUJ = True
+    settings.SENTRY_CLIENT_DSN = "https://klucz@glitchtip.example.com/1"
+    _uczelnia(pokazuj_altmetric=True)
+    praca = baker.make(Wydawnictwo_Ciagle, doi=DOI)
+
+    res = _pobierz(client, praca)
+
+    lagodna, ostra = (p.strip() for p in res[NAGLOWEK_REPORT_ONLY].split(","))
+    for polityka in (lagodna, ostra):
+        assert {"https://api.altmetric.com"} <= set(_zrodla(polityka, "script-src"))
+    assert "'unsafe-inline'" not in _zrodla(ostra, "script-src")
+    assert "https://glitchtip.example.com/api/1/security/?sentry_key=klucz" in (
+        _zrodla(ostra, "report-uri")
+    )

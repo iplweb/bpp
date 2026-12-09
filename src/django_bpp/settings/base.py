@@ -16,6 +16,7 @@ from django.core.exceptions import ImproperlyConfigured
 from bpp.auth.microsoft_conf import normalize_microsoft_tenant_id
 from bpp.util import slugify_function
 from django_bpp.channels_prefix import get_channels_prefix
+from django_bpp.csp import DOMYSLNE_PREFIKSY_BEZ_OSTREJ
 from django_bpp.motywy_z_konfiguracji import wczytaj_motywy
 from django_bpp.poczta_env import poczta_uczelni_z_env
 from django_bpp.rollbar_filters import zbuduj_exception_level_filters
@@ -144,6 +145,9 @@ env = environ.Env(
     DJANGO_BPP_CSP_REPORT_ONLY=(bool, True),
     DJANGO_BPP_CSP_POLICY=(str, ""),
     DJANGO_BPP_CSP_REPORT_URI=(str, ""),
+    DJANGO_BPP_CSP_OSTRA_RAPORTUJ=(bool, True),
+    DJANGO_BPP_CSP_RAPORT_PROCENT=(float, 5.0),
+    DJANGO_BPP_CSP_OSTRA_POMIJAJ_PREFIKSY=(list, list(DOMYSLNE_PREFIKSY_BEZ_OSTREJ)),
     DJANGO_BPP_MEDIA_ROOT=(str, os.path.join(os.getenv("HOME", "C:/"), "bpp-media")),
     #
     # Konfiguracja wymuszania zmiany haseł
@@ -2010,6 +2014,12 @@ BPP_CSP_ENABLED = env("DJANGO_BPP_CSP_ENABLED")
 BPP_CSP_REPORT_ONLY = env("DJANGO_BPP_CSP_REPORT_ONLY")
 BPP_CSP_POLICY = env("DJANGO_BPP_CSP_POLICY")
 BPP_CSP_REPORT_URI = env("DJANGO_BPP_CSP_REPORT_URI")
+# Druga, ostra polityka (script-src bez 'unsafe-inline'/'unsafe-eval'), zawsze
+# Report-Only, dla części odpowiedzi stron publicznych — raporty do
+# BPP_CSP_REPORT_URI albo do GlitchTip z SENTRY_CLIENT_DSN.
+BPP_CSP_OSTRA_RAPORTUJ = env("DJANGO_BPP_CSP_OSTRA_RAPORTUJ")
+BPP_CSP_RAPORT_PROCENT = env("DJANGO_BPP_CSP_RAPORT_PROCENT")
+BPP_CSP_OSTRA_POMIJAJ_PREFIKSY = env("DJANGO_BPP_CSP_OSTRA_POMIJAJ_PREFIKSY")
 
 DATA_UPLOAD_MAX_NUMBER_FIELDS = 5000
 
