@@ -34,6 +34,7 @@ def test_hook_callbacku_microsoft_ustawiony():
     )
 
 
+@pytest.mark.uruchom_tylko_z_microsoft_auth
 @pytest.mark.django_db
 @pytest.mark.parametrize("next_url", [OBCY, "//evil.example/", "javascript:alert(1)"])
 def test_callback_microsoft_nie_przekierowuje_na_obcy_adres(rf, mocker, next_url):
@@ -43,6 +44,7 @@ def test_callback_microsoft_nie_przekierowuje_na_obcy_adres(rf, mocker, next_url
     assert res["Location"] == "/"
 
 
+@pytest.mark.uruchom_tylko_z_microsoft_auth
 @pytest.mark.django_db
 def test_callback_microsoft_zachowuje_lokalny_next(rf, mocker):
     res = _callback(rf, mocker, "/bpp/raporty/?rok=2024")
