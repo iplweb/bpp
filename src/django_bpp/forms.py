@@ -118,13 +118,23 @@ class BppPasswordResetForm(PasswordResetForm):
 
         from bpp.models import Uczelnia
         from bpp.poczta import nadawca, polaczenie
-        from django_bpp.reset_hasla import parametry_linku
+        from django_bpp.reset_hasla import adres_strony_dla_linku, parametry_linku
 
         uczelnia = Uczelnia.objects.get_for_request(request)
         from_email = from_email or nadawca(uczelnia)
         connection = polaczenie(uczelnia)
 
-        context = self.get_context_data(request, domain_override, use_https)
+        if domain_override:
+            context = self.get_context_data(request, domain_override, use_https)
+        else:
+            # Nie ``get_current_site`` (``SITE_ID``) — adres, z którego
+            # przyszło żądanie, o ile jest publiczną nazwą instalacji.
+            domain, site_name = adres_strony_dla_linku(request)
+            context = {
+                "domain": domain,
+                "site_name": site_name,
+                "protocol": "https" if use_https else "http",
+            }
         for user in self.users_cache:
             c = dict(context)
             c["uid"], c["timestamp"], c["signature"] = parametry_linku(user)

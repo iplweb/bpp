@@ -13,8 +13,10 @@ Format adresu (``uid/timestamp/signature``) zostaje bez zmian — token
 ``<ts_b36>-<hash>`` dzielimy na dwie części.
 """
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.tokens import PasswordResetTokenGenerator
+from django.http.request import split_domain_port
 from django.utils.decorators import method_decorator
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
@@ -43,6 +45,44 @@ def parametry_linku(user):
     timestamp, signature = token_resetu.make_token(user).split("-", 1)
     uid = urlsafe_base64_encode(force_bytes(user.pk))
     return uid, timestamp, signature
+
+
+def adres_strony_dla_linku(request):
+    """Zwraca ``(domain, site_name)`` do linku w mailu resetu hasła.
+
+    Link ma prowadzić na adres, pod którym użytkownik poprosił o reset
+    (w instalacji wielouczelnianej — strona jego uczelni), a nie na domenę
+    ``Site`` z ``SITE_ID``. Nagłówek ``Host`` nie jest jednak zaufany:
+
+    - ``request.get_host()`` przepuszcza tylko hosty z ``ALLOWED_HOSTS``
+      (inaczej ``DisallowedHost`` → 400),
+    - ``ALLOWED_HOSTS`` zawiera też nazwy wewnętrzne (``appserver``,
+      ``127.0.0.1``), więc host żądania trafia do linku wyłącznie, gdy jest
+      publiczną nazwą instalacji: domeną któregoś ``Site`` albo pozycją
+      ``DJANGO_BPP_HOSTNAMES``. W pozostałych przypadkach — domena ``Site``
+      rozstrzygnięta dla żądania (fallback ``SITE_ID``), jak dotąd.
+    """
+    from django.contrib.sites.models import Site
+
+    from bpp.models import Uczelnia
+
+    host = request.get_host()
+    hostname, _port = split_domain_port(host)
+    publiczne = {h.lower() for h in getattr(settings, "DJANGO_BPP_HOSTNAMES", [])}
+
+    site = Site.objects.filter(domain__in=(host, hostname)).first()
+    if site is not None or hostname in publiczne:
+        domain = host
+    else:
+        site = Uczelnia.objects._site_dla_requestu(request)
+        domain = site.domain if site is not None else hostname
+
+    if site is not None and site.name:
+        site_name = site.name
+    else:
+        uczelnia = Uczelnia.objects.get_for_request(request)
+        site_name = uczelnia.nazwa if uczelnia is not None else domain
+    return domain, site_name
 
 
 class BppPasswordResetConfirmView(PasswordResetConfirmView):
