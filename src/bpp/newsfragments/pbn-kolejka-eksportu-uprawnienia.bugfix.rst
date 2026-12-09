@@ -1,1 +1,0 @@
-Kolejka eksportu do PBN (lista, szczegóły i operacje: ponowna wysyłka, usuwanie wpisów, budzenie kolejki) jest dostępna wyłącznie dla grupy „wprowadzanie danych” i superużytkowników, zgodnie z menu PBN.

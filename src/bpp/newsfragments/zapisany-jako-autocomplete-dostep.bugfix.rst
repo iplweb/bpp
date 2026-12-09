@@ -1,1 +1,0 @@
-Podpowiedzi pola „zapisany jako” (warianty zapisu nazwiska autora, w tym poprzednie nazwiska) są dostępne wyłącznie dla osób z grupy „wprowadzanie danych” i superużytkowników — tylko oni korzystają z nich w formularzach autorów rekordu w module redakcyjnym.

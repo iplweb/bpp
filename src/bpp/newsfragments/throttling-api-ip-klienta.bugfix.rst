@@ -1,1 +1,0 @@
-Limit zapytań wyszukiwania w API (`/api/v1/szukaj/`, `/api/v1/autor/`) liczy adres klienta tak samo jak blokada logowania. Nowa zmienna `DJANGO_BPP_TRUSTED_PROXY_COUNT` (domyślnie 1) określa, ile reverse proxy stoi przed BPP.
