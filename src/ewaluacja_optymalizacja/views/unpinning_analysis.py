@@ -6,6 +6,7 @@ from celery.result import AsyncResult
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
+from django.views.decorators.http import require_POST
 
 from bpp.models import Uczelnia
 from ewaluacja_common.okres import okres_dla_request
@@ -113,6 +114,7 @@ def _handle_unpinning_task_success(request, task_id, result):
 
 
 @login_required
+@require_POST
 def analyze_unpinning_opportunities(request):
     """
     Uruchamia zadanie analizy możliwości odpinania prac wieloautorskich.

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="pl">
 <head>
     <meta charset="UTF-8">
     <title>Oswiadczenia 2022-2025</title>
@@ -72,6 +72,7 @@
         </div>
         <div class="clearfix"></div>
         <h3>Dotyczy:</h3>
+        {# xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3 (safe_opis_bibliograficzny_html) #}
         {{ decl.object.opis_bibliograficzny_cache|safe }}
     </div>
 {% empty %}

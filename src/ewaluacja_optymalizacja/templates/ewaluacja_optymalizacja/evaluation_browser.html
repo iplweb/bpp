@@ -243,6 +243,7 @@ $(document).on('closed.zf.reveal', '#recalc-modal', function() {
         '<span class="fi-loop" aria-hidden="true"></span>' +
         '<p>Przygotowywanie...</p>' +
         '</div>';
+    {# xss-ok: stały znacznik z kodu, bez danych #}
     $('#recalc-modal-content').html(defaultContent);
 });
 </script>

@@ -399,10 +399,21 @@ document.addEventListener('DOMContentLoaded', function() {
                 return rok.trim();
             });
 
+            // Tekst z komentarza (lata, nazwa dyscypliny) idzie do HTML-a
+            // wyłącznie po zamianie znaków specjalnych na encje.
+            function naEncje(tekst) {
+                return String(tekst)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
             // Utwórz HTML z labelami dla lat
             var html = '';
             lata.forEach(function(rok) {
-                html += '<span class="year-label">' + rok + '</span>';
+                html += '<span class="year-label">' + naEncje(rok) + '</span>';
             });
 
             // Przetwórz resztę komentarza jeśli istnieje
@@ -455,7 +466,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     else if (part.includes('+1 slot')) {
                         var matchBonus = part.match(/\+1 slot \(\+0\.5 monografie\):\s*(.+)/);
                         if (matchBonus) {
-                            var dyscyplinaNazwa = matchBonus[1].trim();
+                            var dyscyplinaNazwa = naEncje(matchBonus[1].trim());
                             html += '<span class="rounded-label bonus" title="+1 slot (+0.5 monografie): ' +
                                     dyscyplinaNazwa + '">+1 SLOT: ' + dyscyplinaNazwa + '</span>';
                         }
@@ -463,6 +474,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
             }
 
+            {# xss-ok: tekst z komentarza przeszedł przez naEncje(), reszta to liczby #}
             element.innerHTML = html;
         }
     });

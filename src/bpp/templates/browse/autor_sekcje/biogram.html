@@ -3,6 +3,7 @@
 {% if autor.biogram_html %}
     <div class="author-info-section autor-page__biogram-sekcja">
         <h3><i class="fi-quote autor-page__icon--mr-sm"></i> {{ autor.biogram_tytul_wyswietlany }}</h3>
+        {# xss-ok: biogram_html z renderuj_biogram (nh3, safe_biogram_html) #}
         <div class="autor-page__biogram-tresc" lang="pl">{{ autor.biogram_html|safe }}</div>
     </div>
     <div class="shaded-hr-div-small"></div>

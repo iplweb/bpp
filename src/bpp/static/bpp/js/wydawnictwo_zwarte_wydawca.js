@@ -46,6 +46,7 @@
         var marker = label.find(".bpp-wydawca-required-marker");
         if (wymagany) {
             if (!marker.length) {
+                // xss-ok: stały znacznik z kodu, bez danych
                 label.append(
                     ' <span class="bpp-wydawca-required-marker" ' +
                         'title="Przy rozdziale podaj wydawcę (lub zostanie ' +

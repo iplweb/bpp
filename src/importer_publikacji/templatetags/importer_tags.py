@@ -33,6 +33,7 @@ def wyroznij_identyfikatory(value):
     """Pokaż identyfikatory z komunikatu „…” stałą czcionką na szarym tle,
     żeby było widać każdy znak (np. kropkę na końcu DOI)."""
     tekst = conditional_escape(value or "")
+    # xss-ok: tekst po conditional_escape(), regex dokleja stały znacznik
     return mark_safe(_CUDZYSLOW_RE.sub(r'<code class="identyfikator">\1</code>', tekst))
 
 

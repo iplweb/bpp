@@ -4,7 +4,6 @@ from braces.views import GroupRequiredMixin, LoginRequiredMixin
 from dal import autocomplete
 from django.contrib.postgres.search import TrigramSimilarity
 from django.db.models.query_utils import Q
-from django.utils.safestring import mark_safe
 from queryset_sequence import QuerySetSequence
 from taggit.models import Tag
 
@@ -333,7 +332,9 @@ class ZrodloAutocomplete(GroupRequiredMixin, PublicZrodloAutocomplete):
                     # Using Foundation Icon for ministry/government building
                     parts.append("🏛️ MNiSW")
 
-        return mark_safe(" ".join(parts))
+        # Zwykły tekst: widżety tych podpowiedzi nie mają data-html, więc
+        # select2 wstawia etykietę jako tekst (bez mark_safe).
+        return " ".join(parts)
 
     def create_object(self, text):
         try:

@@ -2,6 +2,59 @@
 
 <!-- towncrier release notes start -->
 
+## bpp 202612.1423 (2026-12-09)
+
+### Naprawione
+
+- Podpowiedzi prac ciągłych i zwartych przeznaczone dla modułu redakcyjnego są dostępne wyłącznie dla osób z grupy „wprowadzanie danych” i superużytkowników oraz pomijają rekordy o statusach korekty ukrytych na stronie rekordu. ([#admin-autocomplete-prac-dostep](https://github.com/iplweb/bpp/issues/admin-autocomplete-prac-dostep))
+- Liczniki przy filtrach na listach w module redakcyjnym są dostępne tylko dla osób z uprawnieniem do oglądania danej listy i są zapamiętywane osobno dla każdego użytkownika, zgodnie z zakresem danych, które ten użytkownik widzi. ([#admin-licznik-filtrow-uprawnienia](https://github.com/iplweb/bpp/issues/admin-licznik-filtrow-uprawnienia))
+- Deduplikator autorów pokazuje komunikat błędu scalania jako zwykły tekst, niezależnie od treści nazw, które się w nim pojawiają. ([#deduplikator-komunikat-bledu-jako-tekst](https://github.com/iplweb/bpp/issues/deduplikator-komunikat-bledu-jako-tekst))
+- Wzmocniono ochronę operacji w deduplikatorze autorów: scalanie autorów i „Zacznij od początku” wykonują się wyłącznie po kliknięciu przycisku na stronie deduplikatora (żądanie POST z tokenem CSRF), a nie przez otwarcie adresu. ([#deduplikator-scalanie-tylko-post](https://github.com/iplweb/bpp/issues/deduplikator-scalanie-tylko-post))
+- Deduplikator autorów: gdy nie było głównego autora do pokazania (np. w trakcie skanowania albo bez kandydatów), skrypt strony zawierał błąd składni (``SyntaxError: Unexpected token ';'``) i nie działał w ogóle — m.in. komunikaty nie trafiały na swoje miejsce. Teraz strona działa poprawnie także w tym stanie. ([#deduplikator-skrypt](https://github.com/iplweb/bpp/issues/deduplikator-skrypt))
+- Dziennik zmian (easy-audit) nie zapisuje już wartości sekretów integracji uczelni
+  (token aplikacji PBN, sekret ORCID, hasła Clarivate i DSpace) — w zapisach zmian
+  i w zapisanych kopiach obiektu widać tylko informację, że pole zmieniono.
+  Migracja ukrywa te wartości także we wpisach zapisanych wcześniej. Zalecamy
+  administratorom, by rozważyli zmianę tokenu aplikacji PBN, sekretu ORCID oraz
+  haseł Clarivate i DSpace, jeżeli były zmieniane w BPP w czasie, gdy działał
+  dziennik zmian. ([#easyaudit-sekrety-maskowane](https://github.com/iplweb/bpp/issues/easyaudit-sekrety-maskowane))
+- Wzmocniono ochronę operacji masowych w module optymalizacji ewaluacji: reset
+  przypięć (dla dyscypliny i dla wszystkich), odpinanie sensownych możliwości,
+  optymalizacja z odpinaniem, „Policz całą ewaluację”, analizy możliwości
+  odpinania i zamiany dyscyplin oraz ręczne wznowienie przeliczania wykonują się
+  wyłącznie po kliknięciu przycisku na stronie (żądanie POST z tokenem CSRF),
+  a nie przez samo otwarcie adresu. Przyciski wyglądają i działają jak dotąd. ([#ewaluacja-operacje-tylko-post](https://github.com/iplweb/bpp/issues/ewaluacja-operacje-tylko-post))
+- Okno „Moje wartości domyślne” / „Systemowe wartości domyślne” przy formularzach (raporty, importy i inne) informuje teraz o wyniku zapisu. Wcześniej po kliknięciu „Zapisz” okno po prostu znikało i nie było wiadomo, czy wartości się zapisały, a przy błędzie serwera pokazywało w oknie surową stronę błędu. Teraz na czas zapisu przycisk jest zablokowany i ma napis „Zapisywanie…”, po zapisie pod przyciskiem pojawia się zielony komunikat „Zapisano wartości domyślne”, a przy problemie (błędy w polach, brak uprawnień, wygasła sesja, błąd serwera, brak połączenia) — czerwony komunikat z opisem, co się stało. ([#formdefaults-informacja-o-zapisie](https://github.com/iplweb/bpp/issues/formdefaults-informacja-o-zapisie))
+- Wzmocniono kontrolę dostępu do okna „Moje wartości domyślne”: działa ono tylko dla zalogowanych i tylko dla formularzy znanych systemowi; dla nieznanej nazwy formularza zwraca stronę „nie znaleziono”. ([#formdefaults-tylko-znane-formularze](https://github.com/iplweb/bpp/issues/formdefaults-tylko-znane-formularze))
+- Raportowanie błędów przeglądarki do GlitchTipa nie startuje u robotów indeksujących (Baiduspider-render, Bytespider, meta-webindexer, Googlebot i inne) — znikają z niego zgłoszenia „$ is not defined”, „jQuery is not defined” i „Paczka skryptów strony nie zadziałała (brak jQuery)” powodowane przez roboty, które nie pobierają wszystkich skryptów strony. ([#glitchtip-boty](https://github.com/iplweb/bpp/issues/glitchtip-boty))
+- Globalna wyszukiwarka nie pokazuje już rekordów o statusie korekty ukrytym przed podglądem także wtedy, gdy wyszukiwana fraza jest numerem rekordu. Redaktorzy (grupa „wprowadzanie danych”) nadal widzą te rekordy. ([#global-search-ukryte-statusy-numer](https://github.com/iplweb/bpp/issues/global-search-ukryte-statusy-numer))
+- Importer autorów PBN (lista naukowców, powiązywanie z autorami, tworzenie nowych autorów, ignorowanie i przebudowa dopasowań) jest dostępny wyłącznie dla grup „wprowadzanie danych” i „indeks autorów” oraz superużytkowników. W instalacji z kilkoma uczelniami redaktor może powiązać z naukowcem PBN tylko autora związanego z bieżącą uczelnią. ([#importer-autorow-pbn-dostep](https://github.com/iplweb/bpp/issues/importer-autorow-pbn-dostep))
+- Liczba N, „Udziały za cały okres”: nazwy dyscyplin i lata w opisie wiersza są wyświetlane jako zwykły tekst. ([#liczba-n-etykiety-jako-tekst](https://github.com/iplweb/bpp/issues/liczba-n-etykiety-jako-tekst))
+- Wzmocniono kontrolę przekierowania po logowaniu przez Microsoft: po zalogowaniu system wraca wyłącznie na strony tej samej instalacji BPP; inny adres docelowy jest pomijany i użytkownik trafia na stronę główną. ([#logowanie-microsoft-next](https://github.com/iplweb/bpp/issues/logowanie-microsoft-next))
+- Logowanie przez Microsoft przyjmuje odpowiedź tylko w tej przeglądarce, w której zaczęto logowanie. ([#microsoft-state-przegladarka](https://github.com/iplweb/bpp/issues/microsoft-state-przegladarka))
+- Konta logujące się przez OpenID Connect są wiązane z autorem wyłącznie przy logowaniu i tylko po zweryfikowanym adresie e-mail; wejście na profil lub do ewaluacji nie wiąże już takiego konta, a imię i nazwisko z dostawcy tożsamości nie wystarczają do powiązania. ([#oidc-dopasowanie-autora](https://github.com/iplweb/bpp/issues/oidc-dopasowanie-autora))
+- Podpowiedź jednostki i dyscypliny autora w formularzu zgłaszania publikacji działa tylko tam, gdzie uczelnia udostępnia ten formularz, i — poza redakcją — tylko dla autorów widocznych w wyszukiwaniu; dla pozostałych pola jednostki i dyscypliny wypełnia się ręcznie. ([#ostatnia-jednostka-widocznosc-autorow](https://github.com/iplweb/bpp/issues/ostatnia-jednostka-widocznosc-autorow))
+- Import publikacji z PBN do BPP z listy publikacji PBN w module redagowania wymaga uprawnień do dodawania wydawnictw ciągłych i zwartych, a przycisk „Zaimportuj do BPP” wysyła formularz zamiast otwierać link. ([#pbn-import-publikacji-uprawnienia](https://github.com/iplweb/bpp/issues/pbn-import-publikacji-uprawnienia))
+- Kolejka eksportu do PBN (lista, szczegóły i operacje: ponowna wysyłka, usuwanie wpisów, budzenie kolejki) jest dostępna wyłącznie dla grupy „wprowadzanie danych” i superużytkowników, zgodnie z menu PBN. ([#pbn-kolejka-eksportu-uprawnienia](https://github.com/iplweb/bpp/issues/pbn-kolejka-eksportu-uprawnienia))
+- W edycji użytkownika osoba bez statusu superużytkownika może w polu „Przedstawiaj w PBN jako” wybrać tylko konta, które nie są kontami superużytkowników. ([#pbn-tozsamosc-bez-superuzytkownika](https://github.com/iplweb/bpp/issues/pbn-tozsamosc-bez-superuzytkownika))
+- Usuwanie oświadczeń instytucji, przesłanych danych PBN, niepożądanych odpowiedzi PBN i niespójności importu z PBN oraz edycja przesłanych danych w module redagowania wymagają uprawnień do danego modelu (grupa „dane systemowe” lub superużytkownik). Dziennik niepożądanych odpowiedzi PBN jest tylko do podglądu. ([#pbn-usuwanie-wpisow-uprawnienia](https://github.com/iplweb/bpp/issues/pbn-usuwanie-wpisow-uprawnienia))
+- Wgląd kierownika jednostki w „Metryki jednostek” wymaga potwierdzonego powiązania konta z autorem. Powiązanie dobrane automatycznie (po e-mailu albo imieniu i nazwisku) potwierdza administrator kont, wybierając autora w formularzu użytkownika albo zaznaczając pole „Powiązanie z autorem potwierdzone”. Powiązania istniejące przed aktualizacją pozostają potwierdzone. ([#potwierdzenie-powiazania-z-autorem](https://github.com/iplweb/bpp/issues/potwierdzenie-powiazania-z-autorem))
+- Formatowanie w streszczeniach i polach szczegółów rekordu ograniczono do właściwości dotyczących tekstu (wyrównanie, kolor, krój, rozmiar i styl czcionki, podkreślenie, wcięcie); pozostałe właściwości stylu są usuwane. Istniejące rekordy porządkuje polecenie ``manage.py sanityzuj_szczegoly --napraw``. ([#safe-html-style-tylko-tekst](https://github.com/iplweb/bpp/issues/safe-html-style-tylko-tekst))
+- Zablokowanie konta (odznaczenie „aktywny”) kończy jego bieżące sesje przy każdym sposobie logowania, także przez ORCID, OpenID Connect i LDAP; zablokowane konto traci też dostęp do narzędzi wprowadzania danych. ([#sesja-konta-zablokowanego](https://github.com/iplweb/bpp/issues/sesja-konta-zablokowanego))
+- Limit zapytań wyszukiwania w API (`/api/v1/szukaj/`, `/api/v1/autor/`) liczy adres klienta tak samo jak blokada logowania. Nowa zmienna `DJANGO_BPP_TRUSTED_PROXY_COUNT` (domyślnie 1) określa, ile reverse proxy stoi przed BPP. ([#throttling-api-ip-klienta](https://github.com/iplweb/bpp/issues/throttling-api-ip-klienta))
+- Wyszukiwarka zaawansowana pokazuje nazwy autorów, jednostek, źródeł, wydawców, słów kluczowych i pozycji list wyboru zawsze jako zwykły tekst — zarówno na liście podpowiedzi, jak i po wczytaniu zapisanego formularza. ([#wyszukiwarka-etykiety-jako-tekst](https://github.com/iplweb/bpp/issues/wyszukiwarka-etykiety-jako-tekst))
+- Uporządkowano wyświetlanie danych w kilku widokach (tytuły prac w sekcji stopni naukowych autora i w kompletności POLON, adres WWW źródła w imporcie list ministerialnych, komunikaty zadań w tle, wiadomość z linkiem do resetu hasła, filtry tabel w importerze publikacji) — wartości z bazy są teraz zawsze pokazywane jako tekst. ([#xss-baseline-przeglad](https://github.com/iplweb/bpp/issues/xss-baseline-przeglad))
+- Podpowiedzi pola „zapisany jako” (warianty zapisu nazwiska autora, w tym poprzednie nazwiska) są dostępne wyłącznie dla osób z grupy „wprowadzanie danych” i superużytkowników — tylko oni korzystają z nich w formularzach autorów rekordu w module redakcyjnym. ([#zapisany-jako-autocomplete-dostep](https://github.com/iplweb/bpp/issues/zapisany-jako-autocomplete-dostep))
+
+### Usprawnienie
+
+- Na części odsłon stron publicznych (domyślnie 5%) BPP wysyła drugą, ostrą politykę Content-Security-Policy w trybie tylko raportowania: skrypty bez ``'unsafe-inline'`` i ``'unsafe-eval'``. Niczego nie blokuje, a raporty o naruszeniach trafiają do GlitchTip (adres wyliczany z ``SENTRY_CLIENT_DSN``) albo pod ``DJANGO_BPP_CSP_REPORT_URI``. Procent ustawia ``DJANGO_BPP_CSP_RAPORT_PROCENT``, wyłącza ``DJANGO_BPP_CSP_OSTRA_RAPORTUJ=false``; szczegóły w dokumentacji administratora (sekcja „Content-Security-Policy”). ([#csp-raporty-ostrej-polityki](https://github.com/iplweb/bpp/issues/csp-raporty-ostrej-polityki))
+
+### Usunięto
+
+- Usunięto własną kopię skryptu wyszukiwarki zaawansowanej (``multiseek.js``) i dodatkowe zabezpieczenie danych formularza; poprawka wstawiania etykiet jako tekstu jest teraz w ``django-multiseek`` 0.10.5. ([#multiseek-0105](https://github.com/iplweb/bpp/issues/multiseek-0105))
+
+
 ## bpp 202612.1422 (2026-12-09)
 
 ### Naprawione

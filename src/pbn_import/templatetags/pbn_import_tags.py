@@ -57,9 +57,11 @@ def format_json(value):
         # Pretty print with indentation
         formatted = json.dumps(data, indent=2, ensure_ascii=False)
         # Escape HTML and wrap in pre tag
+        # xss-ok: JSON po html.escape()
         return mark_safe(f'<pre class="json-display">{html.escape(formatted)}</pre>')
     except (json.JSONDecodeError, TypeError):
         # If not JSON, just return the value wrapped in pre
+        # xss-ok: wartość po html.escape()
         return mark_safe(f'<pre class="json-display">{html.escape(str(value))}</pre>')
 
 

@@ -232,6 +232,7 @@
                     </div>
 
                     <div class="article-body">
+                        {# xss-ok: artykuły redaguje grupa „web”, która i tak edytuje szablony (dbtemplates) #}
                         {{ article.article_body.content|safe }}
                     </div>
                 </article>
@@ -276,6 +277,7 @@
                                         <i class="fi-calendar"></i> {{ article.published_on|date:"j E Y" }}
                                     </div>
                                     <div class="article-excerpt">
+                                        {# xss-ok: artykuły redaguje grupa „web”, która i tak edytuje szablony (dbtemplates) #}
                                         {{ article.article_body.excerpt|safe }}
                                     </div>
                                     {% if article.article_body.has_more %}
@@ -317,6 +319,7 @@
                                         <i class="fi-calendar"></i> {{ article.published_on|date:"j E Y" }}
                                     </div>
                                     <div class="article-excerpt">
+                                        {# xss-ok: artykuły redaguje grupa „web”, która i tak edytuje szablony (dbtemplates) #}
                                         {{ article.article_body.excerpt|safe }}
                                     </div>
                                     {% if article.article_body.has_more %}
@@ -708,6 +711,7 @@
         // Display the feature
         const contentDiv = document.getElementById('daily-feature-content');
         if (contentDiv && todayFeature) {
+            {# xss-ok: stałe opisy funkcji zdefiniowane w tym skrypcie #}
             contentDiv.innerHTML = `
                 <div class="grid-x align-middle">
                     <div class="small-12 medium-2 large-1 cell text-center">
@@ -738,6 +742,7 @@
                         {% for rekord in recently_updated %}
                             <li class="recent-publication-item">
                                 <a href="{{ rekord.get_absolute_url }}">
+                                    {# xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3 (safe_opis_bibliograficzny_html) #}
                                     {{ rekord.opis_bibliograficzny_cache|safe }}
                                 </a>
                                 <div class="publication-meta">
@@ -767,10 +772,11 @@
                         {% for rekord in recent_abstracts %}
                             <li class="recent-abstract-item">
                                 <a href="{{ rekord.rekord.get_absolute_url }}">
+                                    {# xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3 (safe_opis_bibliograficzny_html) #}
                                     {{ rekord.rekord.opis_bibliograficzny_cache|safe }}
                                 </a>
                                 <div class="abstract-content">
-                                    {{ rekord.streszczenie|safe_streszczenie|truncatewords_html:130|safe }}
+                                    {{ rekord.streszczenie|safe_streszczenie|truncatewords_html:130 }}
                                 </div>
                                 <div class="abstract-meta">
                                     {{ rekord.ostatnio_zmieniony|date:"d.m.Y H:i" }}

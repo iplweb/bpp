@@ -27,7 +27,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.urls import URLPattern, URLResolver
 
-from bpp.const import GR_WPROWADZANIE_DANYCH
+from bpp.const import GR_INDEKS_AUTOROW, GR_WPROWADZANIE_DANYCH
 
 _KOMUNIKAT = "Brak uprawnień do wprowadzania danych."
 
@@ -37,10 +37,32 @@ def moze_wprowadzac_dane(user) -> bool:
     grupy ``GR_WPROWADZANIE_DANYCH``. Anonim / zwykły użytkownik → ``False``."""
     return bool(
         user.is_authenticated
+        and user.is_active
         and (
             user.is_superuser
             or user.groups.filter(name=GR_WPROWADZANIE_DANYCH).exists()
         )
+    )
+
+
+def moze_korzystac_z_podpowiedzi_zgloszen(request) -> bool:
+    """Czy oglądający ``request`` może korzystać z podpowiedzi formularza
+    zgłaszania publikacji (jednostka, dyscyplina autora).
+
+    Redaktor (``moze_wprowadzac_dane``) — zawsze. Pozostali — tylko gdy
+    uczelnia udostępnia im formularz zgłaszania prac (ta sama reguła, co
+    ``Zgloszenie_PublikacjiWizard``). Bez ustalonej uczelni — dostęp jak
+    dotąd (instalacje bez skonfigurowanej uczelni).
+    """
+    from bpp.models import Uczelnia
+
+    if moze_wprowadzac_dane(request.user):
+        return True
+    uczelnia = Uczelnia.objects.get_for_request(request)
+    if uczelnia is None:
+        return True
+    return uczelnia.sprawdz_uprawnienie(
+        "formularz_zglaszania_publikacji", request, ignoruj_grupe="ignoruj_grupe"
     )
 
 
@@ -86,4 +108,48 @@ def wymagaj_wprowadzania_danych_dla_urlpatterns(urlpatterns):
             wymagaj_wprowadzania_danych_dla_urlpatterns(wzorzec.url_patterns)
         elif isinstance(wzorzec, URLPattern) and wzorzec.callback is not None:
             wzorzec.callback = wprowadzanie_danych_wymagane(wzorzec.callback)
+    return urlpatterns
+
+
+_KOMUNIKAT_INDEKS_AUTOROW = "Brak uprawnień do indeksu autorów."
+
+
+def moze_edytowac_indeks_autorow(user) -> bool:
+    """Czy ``user`` może zmieniać indeks autorów (np. przez importer autorów
+    PBN): superuser albo członek grupy ``GR_WPROWADZANIE_DANYCH`` lub
+    ``GR_INDEKS_AUTOROW``. Anonim / zwykły użytkownik → ``False``."""
+    return bool(
+        user.is_authenticated
+        and user.is_active
+        and (
+            user.is_superuser
+            or user.groups.filter(
+                name__in=[GR_WPROWADZANIE_DANYCH, GR_INDEKS_AUTOROW]
+            ).exists()
+        )
+    )
+
+
+def indeks_autorow_wymagany(view_func):
+    """Dekorator dla FBV/CBV (``as_view()``): anonim → login redirect,
+    zalogowany bez :func:`moze_edytowac_indeks_autorow` → 403."""
+
+    @wraps(view_func)
+    @login_required
+    def _wrapped(request, *args, **kwargs):
+        if not moze_edytowac_indeks_autorow(request.user):
+            raise PermissionDenied(_KOMUNIKAT_INDEKS_AUTOROW)
+        return view_func(request, *args, **kwargs)
+
+    return _wrapped
+
+
+def wymagaj_indeksu_autorow_dla_urlpatterns(urlpatterns):
+    """Jak :func:`wymagaj_wprowadzania_danych_dla_urlpatterns`, ale z bramką
+    :func:`indeks_autorow_wymagany`."""
+    for wzorzec in urlpatterns:
+        if isinstance(wzorzec, URLResolver):
+            wymagaj_indeksu_autorow_dla_urlpatterns(wzorzec.url_patterns)
+        elif isinstance(wzorzec, URLPattern) and wzorzec.callback is not None:
+            wzorzec.callback = indeks_autorow_wymagany(wzorzec.callback)
     return urlpatterns

@@ -256,7 +256,7 @@ wheels = [
 
 [[package]]
 name = "bpp-iplweb"
-version = "202612.1422"
+version = "202612.1423"
 source = { editable = "." }
 dependencies = [
     { name = "arrow" },
@@ -508,7 +508,7 @@ requires-dist = [
     { name = "django-formdefaults", specifier = ">=0.6.5" },
     { name = "django-formtools", specifier = ">=2.7,<3" },
     { name = "django-fsm-2", specifier = ">=4.3.0,<5" },
-    { name = "django-grappelli", specifier = ">=5.0.1,<6" },
+    { name = "django-grappelli", git = "https://github.com/mpasternak/django-grappelli.git?rev=0670a704e827af448617af37e0eecbb523a673a0" },
     { name = "django-group-by", specifier = "==0.3.1" },
     { name = "django-import-export", git = "https://github.com/mpasternak/django-import-export.git?rev=d6ee0d39194fee31437affbdc6fee5ce549b4b8f" },
     { name = "django-liveops", extras = ["celery"], specifier = ">=0.4.1,<0.5" },
@@ -518,7 +518,7 @@ requires-dist = [
     { name = "django-minify-html", specifier = ">=1.14,<2" },
     { name = "django-model-utils", specifier = "==5.0.0" },
     { name = "django-mptt", specifier = ">=0.22.0,<1" },
-    { name = "django-multiseek", specifier = "==0.10.4" },
+    { name = "django-multiseek", specifier = "==0.10.5" },
     { name = "django-oauth-toolkit", specifier = "==3.4.2" },
     { name = "django-password-policies-iplweb", specifier = "==0.9.5" },
     { name = "django-pbn-client", git = "https://github.com/iplweb/django-pbn-client.git?rev=bb952e98967a96f96cd3773e3dcfcaf4555c8690" },
@@ -1954,11 +1954,7 @@ wheels = [
 [[package]]
 name = "django-grappelli"
 version = "5.0.1"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/e6/8b/885242eb925e25e3e6b49fa4e6341d38b5af260a11767da2de8734542994/django_grappelli-5.0.1.tar.gz", hash = "sha256:f291d5c596b0e1fc1e0e1bf819f472503c194a4ae3dfdd35b5b4c0a3bb67c101", size = 1536615, upload-time = "2026-10-16T12:35:13.43Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/40/f2/40eba7b8a614e23a9b943a68ceeae954768f300a0f5018b1c40f126c0e1b/django_grappelli-5.0.1-py3-none-any.whl", hash = "sha256:299d301f109d2aec91027f9e40a0b254d2cfe9da0db18271a07a8c2e07173943", size = 1849110, upload-time = "2026-10-16T12:35:11.125Z" },
-]
+source = { git = "https://github.com/mpasternak/django-grappelli.git?rev=0670a704e827af448617af37e0eecbb523a673a0#0670a704e827af448617af37e0eecbb523a673a0" }
 
 [[package]]
 name = "django-group-by"
@@ -2083,16 +2079,16 @@ wheels = [
 
 [[package]]
 name = "django-multiseek"
-version = "0.10.4"
+version = "0.10.5"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "django" },
     { name = "django-autocomplete-light" },
     { name = "python-dateutil" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/be/72/6d48155e82b9a0df6b192aa510a13dad56aa9936c8525c23c033838cf662/django_multiseek-0.10.4.tar.gz", hash = "sha256:c91e54181b1e08a96bdf7a77675266e88acbd19019b33e29010fee9e496917db", size = 40355, upload-time = "2026-12-07T20:01:15.359Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/e0/f4/05ea7f9e76ceffe8ea86da9c797c755d6166292839b878e55159227e3595/django_multiseek-0.10.5.tar.gz", hash = "sha256:4b3690ffe198797013886f57eac5d54c2717814e0d6a9f90db6397ab33fb74c9", size = 40785, upload-time = "2026-12-09T11:28:25.369Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/a0/9a/c70ff713d6351fe3418720fafb3daebb3eed55a4753b65ed8cf2328b37b4/django_multiseek-0.10.4-py3-none-any.whl", hash = "sha256:4a6b540152bda31cbc74fe63ac840d8f8983bd6a018009609490e9ac3535e8a8", size = 52137, upload-time = "2026-12-07T20:01:13.934Z" },
+    { url = "https://files.pythonhosted.org/packages/f3/27/5d7f97ab3390212352a42fa089616f51929617319532734ff5bffa2afcc8/django_multiseek-0.10.5-py3-none-any.whl", hash = "sha256:ae9d44c908af32143ed799de415b43a4a3381509c972ac94e4796fe978db115d", size = 52590, upload-time = "2026-12-09T11:28:23.94Z" },
 ]
 
 [[package]]

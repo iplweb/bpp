@@ -40,6 +40,10 @@
         if (!wiersz) {
             return;
         }
+        // Pole w nieaktywnej zakładce formularza (grp_tabs) — pokaż ją.
+        if (window.grappelli && window.grappelli.showTabFor) {
+            window.grappelli.showTabFor(wiersz);
+        }
         rozwinSekcje(wiersz);
         if (window.bpp && window.bpp.scrollToVisible) {
             window.bpp.scrollToVisible(wiersz);

@@ -27,6 +27,17 @@ function czyPominac(event) {
     }
 }
 
+// Czy User-Agent należy do robota. Błąd w filtrze nie może wyłączyć
+// raportowania ludziom — wtedy traktujemy przeglądarkę jak zwykłą.
+export function czyRobot(userAgent) {
+    try {
+        return window.bppFiltryBledow.czyRobot(userAgent);
+    } catch (e) {
+        console.warn("BPP: rozpoznawanie robotów zawiodło, raportuję", e);
+        return false;
+    }
+}
+
 export function beforeSend(event) {
     if (czyPominac(event)) {
         return null;

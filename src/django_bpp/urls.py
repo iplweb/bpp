@@ -11,9 +11,9 @@ from django.urls import include, path, re_path
 from django.urls import re_path as url
 from django.views.decorators.cache import cache_page
 from django.views.decorators.csrf import csrf_exempt
-from django.views.generic import RedirectView
 from django.views.i18n import JavaScriptCatalog
 from django.views.static import serve as static_serve
+from formdefaults.views import SystemFormDefaultsView, UserFormDefaultsView
 from loginas.views import user_login
 
 from bpp.forms import MyAuthenticationForm
@@ -23,7 +23,6 @@ from bpp.views.admin import (
     WydawnictwoCiagleTozView,
     WydawnictwoZwarteTozView,
 )
-from bpp.views.formdefaults import BppSystemFormDefaultsView, BppUserFormDefaultsView
 from bpp.views.global_nav import global_nav_redir
 from bpp.views.licencje import LicencjeView, licencje_txt
 from bpp.views.mymultiseek import (
@@ -84,8 +83,10 @@ urlpatterns = (
             "setup/",
             include("first_run_wizard.urls", namespace="first_run_wizard"),
         ),
-        # Własne widoki zamiast ``formdefaults.urls``: 404 zamiast 500 dla
-        # nieaktualnej klasy formularza (FD#528). Te same nazwy URL-i.
+        # Widoki pakietu django-formdefaults: najpierw logowanie, potem
+        # ``FormRepresentation`` z bazy (404 dla nieznanej nazwy i dla klasy,
+        # której już nie ma, FD#528), dopiero na końcu import klasy. Nazwa
+        # formularza z adresu nigdy nie trafia do importu bez tego sprawdzenia.
         path(
             "formdefaults/",
             include(
@@ -93,12 +94,12 @@ urlpatterns = (
                     [
                         path(
                             "edit/<path:form_full_name>/",
-                            BppUserFormDefaultsView.as_view(),
+                            UserFormDefaultsView.as_view(),
                             name="user-edit",
                         ),
                         path(
                             "system-edit/<path:form_full_name>/",
-                            BppSystemFormDefaultsView.as_view(),
+                            SystemFormDefaultsView.as_view(),
                             name="system-edit",
                         ),
                     ],
@@ -526,7 +527,10 @@ urlpatterns = (
 
 if "microsoft_auth" in getattr(settings, "INSTALLED_APPS", []):
     urlpatterns += [
-        path("microsoft/", include("microsoft_auth.urls", namespace="microsoft")),
+        path(
+            "microsoft/",
+            include("bpp.auth.microsoft_urls", namespace="microsoft"),
+        ),
     ]
 
 
@@ -592,7 +596,7 @@ elif apps.is_installed("microsoft_auth"):
     # Logowanie instytucjonalne przez Microsoft (globalne, jak dotąd): domyślne
     # logowanie odbija na Microsoft, formularz BPP osobno pod local_login_form.
     #
-    from django_bpp.views import MicrosoftLogoutView
+    from django_bpp.views import MicrosoftLoginRedirectView, MicrosoftLogoutView
 
     urlpatterns += [
         # Local login route - always available even with Microsoft auth
@@ -604,10 +608,7 @@ elif apps.is_installed("microsoft_auth"):
         # Default login redirects to Microsoft
         url(
             r"^accounts/login/$",
-            RedirectView.as_view(
-                pattern_name="microsoft_auth:to-auth-redirect",
-                query_string=True,
-            ),
+            MicrosoftLoginRedirectView.as_view(),
             name="login_form",
         ),
         url(

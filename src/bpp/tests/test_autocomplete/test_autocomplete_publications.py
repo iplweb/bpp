@@ -9,6 +9,7 @@ This module contains tests for:
 """
 
 import pytest
+from django.urls import reverse
 from model_bakery import baker
 from pbn_client.const import PBN_GET_JOURNAL_BY_ID
 
@@ -267,3 +268,100 @@ def test_PublisherPBNAutocomplete_post(
     ac.request = rf.post("/", data={"text": UID_REKORDU})
     ac.request.user = admin_user
     assert ac.create_object(UID_REKORDU)
+
+
+# --- „Adminowe” autocomplete prac ciągłych i zwartych: dostęp ------------
+
+ADMIN_AUTOCOMPLETE_PRAC = [
+    ("bpp:wydawnictwo-ciagle-admin-autocomplete", "Wydawnictwo_Ciagle"),
+    ("bpp:wydawnictwo-zwarte-admin-autocomplete", "Wydawnictwo_Zwarte"),
+]
+
+
+@pytest.fixture
+def status_ukryty_w_podgladzie(uczelnia):
+    from bpp.models import Status_Korekty, Ukryj_Status_Korekty
+
+    status = baker.make(Status_Korekty, nazwa="tajny-status")
+    Ukryj_Status_Korekty.objects.create(
+        uczelnia=uczelnia,
+        status_korekty=status,
+        multiwyszukiwarka=False,
+        podglad=True,
+        raporty=False,
+        rankingi=False,
+        sloty=False,
+        api=False,
+        cerif=False,
+    )
+    return status
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("url,model", ADMIN_AUTOCOMPLETE_PRAC)
+def test_admin_autocomplete_prac_anonim_bez_dostepu(client, url, model):
+    baker.make(f"bpp.{model}", tytul_oryginalny="Tajnyrekord")
+    res = client.get(reverse(url), {"q": "Tajny"})
+    assert res.status_code in (302, 403)
+    assert b"Tajnyrekord" not in res.content
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("url,model", ADMIN_AUTOCOMPLETE_PRAC)
+def test_admin_autocomplete_prac_zalogowany_bez_grupy_bez_dostepu(
+    client, normal_django_user, url, model
+):
+    baker.make(f"bpp.{model}", tytul_oryginalny="Tajnyrekord")
+    client.force_login(normal_django_user)
+    res = client.get(reverse(url), {"q": "Tajny"})
+    assert res.status_code in (302, 403)
+    assert b"Tajnyrekord" not in res.content
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("url,model", ADMIN_AUTOCOMPLETE_PRAC)
+def test_admin_autocomplete_prac_redaktor_widzi_rekord(
+    client, wprowadzanie_danych_user, status_ukryty_w_podgladzie, url, model
+):
+    baker.make(
+        f"bpp.{model}",
+        tytul_oryginalny="Tajnyrekord",
+        status_korekty=status_ukryty_w_podgladzie,
+    )
+    client.force_login(wprowadzanie_danych_user)
+    res = client.get(reverse(url), {"q": "Tajny"})
+    assert res.status_code == 200
+    assert b"Tajnyrekord" in res.content
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "widok",
+    ["Wydawnictwo_CiagleAdminAutocomplete", "Wydawnictwo_ZwarteAdminAutocomplete"],
+)
+def test_admin_autocomplete_prac_queryset_bez_ukrytych_statusow(
+    rf, status_ukryty_w_podgladzie, widok
+):
+    """Druga linia obrony: queryset sam pomija ukryte statusy, gdy oglądający
+    nie ma uprawnień redaktorskich."""
+    from django.contrib.auth.models import AnonymousUser
+
+    from bpp.views import autocomplete
+
+    klasa = getattr(autocomplete, widok)
+    model = klasa.__name__.replace("AdminAutocomplete", "")
+    ukryty = baker.make(
+        f"bpp.{model}",
+        tytul_oryginalny="Tajnyrekord",
+        status_korekty=status_ukryty_w_podgladzie,
+    )
+    jawny = baker.make(f"bpp.{model}", tytul_oryginalny="Tajnyjawny")
+
+    request = rf.get("/")
+    request.user = AnonymousUser()
+    view = klasa()
+    view.request = request
+    view.q = "Tajny"
+    pks = set(view.get_queryset().values_list("pk", flat=True))
+    assert jawny.pk in pks
+    assert ukryty.pk not in pks

@@ -254,6 +254,20 @@ dwóm limitom, które ustawia się zmiennymi środowiskowymi:
 - Limity nie dotyczą zalogowanych użytkowników — mają one własny,
   stały limit startów, a redakcja nie ma limitu.
 
+### Adres IP klienta za reverse proxy
+
+Blokada logowania, limity formularzy i limit wyszukiwania w API ustalają
+adres klienta z nagłówka `X-Forwarded-For`. Każde proxy przed BPP dopisuje
+na końcu nagłówka adres, od którego dostało połączenie, więc wiarygodny jest
+tylko wpis dopisany przez najdalsze zaufane proxy.
+
+Zmienna `DJANGO_BPP_TRUSTED_PROXY_COUNT` mówi, ile takich proxy stoi przed
+BPP (domyślnie `1` — nginx z bpp-deploy). Ustaw `2` tylko wtedy, gdy przed
+nginx stoi jeszcze jedno proxy lub load balancer, który sam dopisuje adres
+klienta do `X-Forwarded-For`. Za duża wartość pozwala klientowi podać dowolny
+adres i obejść limity. `0` oznacza, że BPP przyjmuje połączenia bez proxy
+i nagłówek jest ignorowany.
+
 ## Konfiguracja LDAP (ActiveDirectory)
 
 Konfiguracja LDAP (ActiveDirectory) odbywa się za pomocą zmiennych środowiskowych lub
@@ -294,6 +308,72 @@ patrz [Szybsze przechodzenie między stronami](ogolna.md#pobieranie-z-wyprzedzen
 to także skrypt inline — domyślnie dopuszcza go `'unsafe-inline'`. Jeżeli
 w swojej polityce usuniesz `'unsafe-inline'` z `script-src`, dopisz tam
 `'inline-speculation-rules'`, inaczej przeglądarka zignoruje reguły.
+
+### Raporty ostrej polityki (GlitchTip)
+
+Obecna polityka zawiera `'unsafe-inline'` i `'unsafe-eval'`, więc nie chroni
+przed wstrzyknięciem skryptu. Żeby kiedyś je usunąć, trzeba wiedzieć, które
+strony jeszcze z nich korzystają. Dlatego BPP dokłada do części odpowiedzi
+drugą, **ostrą** politykę, zawsze w trybie tylko raportowania
+(`Content-Security-Policy-Report-Only`). Niczego nie blokuje i nie zmienia
+działania strony. Przeglądarka sprawdza stronę względem obu polityk
+i o każdym naruszeniu ostrej wysyła raport.
+
+Ostra polityka to polityka obowiązująca (domyślna albo
+`DJANGO_BPP_CSP_POLICY`, z dodatkami typu Altmetric), w której:
+
+- `script-src` nie ma `'unsafe-inline'` ani `'unsafe-eval'`, za to ma
+  `'inline-speculation-rules'` (reguły pobierania z wyprzedzeniem),
+- `style-src` zostaje bez zmian, razem z `'unsafe-inline'`. Atrybuty
+  `style="…"` są w wielu szablonach i bibliotekach, więc raporty o nich
+  zagłuszyłyby raporty o skryptach. Wstrzyknięty styl jest też dużo mniej
+  groźny niż wstrzyknięty skrypt.
+
+Kiedy BPP wysyła ostrą politykę:
+
+- tylko na stronach HTML i poza panelem administracyjnym. Domyślnie pomijane
+  są ścieżki zaczynające się od `/admin/`, `/admin-dashboard/`,
+  `/admin_tools/`, `/grappelli/` i `/api/`,
+- tylko w wylosowanej części odpowiedzi, domyślnie 5%. Każda strona ze
+  skryptem inline wygeneruje raport, więc pełny ruch szybko zapchałby
+  GlitchTip,
+- tylko gdy jest adres raportów. Jest nim `DJANGO_BPP_CSP_REPORT_URI`, a gdy
+  jest pusty, endpoint bezpieczeństwa GlitchTip wyliczony z
+  `SENTRY_CLIENT_DSN`: `https://<host>/api/<projekt>/security/?sentry_key=<klucz>`.
+  Bez adresu raportów ostrej polityki nie ma.
+
+Gdy obowiązująca polityka też jest w trybie Report-Only, obie polityki są
+w jednym nagłówku `Content-Security-Policy-Report-Only`, rozdzielone
+przecinkiem. Specyfikacja CSP traktuje to jak dwa osobne nagłówki. Przy
+trybie wymuszającym obowiązująca polityka jest w
+`Content-Security-Policy`, a ostra w `Content-Security-Policy-Report-Only`.
+
+| Zmienna | Domyślnie | Znaczenie |
+|---|---|---|
+| `DJANGO_BPP_CSP_OSTRA_RAPORTUJ` | `true` | `false` wyłącza ostrą politykę i jej raporty |
+| `DJANGO_BPP_CSP_RAPORT_PROCENT` | `5` | procent odpowiedzi z ostrą polityką (`0`–`100`, może być ułamek, np. `0.5`) |
+| `DJANGO_BPP_CSP_OSTRA_POMIJAJ_PREFIKSY` | `/admin/,/admin-dashboard/,/admin_tools/,/grappelli/,/api/` | ścieżki bez ostrej polityki, rozdzielone przecinkami |
+
+Zmiany w `.env` działają po restarcie serwera aplikacji.
+
+**Jak czytać raporty w GlitchTip.** Raporty trafiają do projektu, do którego
+należy `SENTRY_CLIENT_DSN`, jako zgłoszenia typu CSP. Tytuł ma postać
+`Blocked '<dyrektywa>' from '<domena>'`, np.
+`Blocked 'script-elem' from 'example.com'` dla skryptu z domeny spoza
+polityki. Przy skryptach inline i ewaluacji kodu domeny nie ma
+(`Blocked 'script-elem' from ''`, `Blocked 'script' from ''`). GlitchTip
+grupuje zgłoszenia po tytule, więc wszystkie skrypty inline ze wszystkich
+stron lądują w jednym zgłoszeniu. Które to strony i skrypty, widać dopiero
+w poszczególnych zdarzeniach: adres strony (`document_uri`), zablokowany
+zasób (`blocked_uri`: `inline`, `eval` albo adres), naruszona dyrektywa
+(`effective_directive`), początek skryptu (`script_sample`) i numer wiersza.
+Raporty wywołane przez rozszerzenia przeglądarki (`chrome-extension`,
+`moz-extension`) można zignorować.
+
+Raporty idą przez dyrektywę `report-uri`. BPP nie dodaje `report-to`
+z nagłówkiem `Reporting-Endpoints`: GlitchTip przyjmuje raporty tylko
+w formacie `report-uri`, a przeglądarki obsługujące `report-to` pomijają
+wtedy `report-uri`. Raporty z Chrome by przepadły.
 
 ### Przejście na tryb wymuszający
 

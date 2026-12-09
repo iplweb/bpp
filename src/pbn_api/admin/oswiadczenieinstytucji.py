@@ -73,7 +73,9 @@ class OswiadczeniaInstytucjiAdmin(
         return obj.personId.rekord_w_bpp
 
     def has_delete_permission(self, request, *args, **kw):
-        return True
+        # Mixin tylko-do-odczytu zabrania usuwania wszystkim; usuwanie
+        # oświadczenia (także w PBN) wymaga jawnego uprawnienia do modelu.
+        return request.user.has_perm("pbn_api.delete_oswiadczenieinstytucji")
 
     def delete_model(self, request, obj: OswiadczenieInstytucji, pbn_client=None):
         try:

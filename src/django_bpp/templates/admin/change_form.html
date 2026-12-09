@@ -1,5 +1,5 @@
 {% extends "admin/change_form.html" %}
-{% load i18n admin_urls static admin_modify compress %}
+{% load i18n admin_urls static admin_modify compress grp_tags %}
 
 <!-- BREADCRUMBS -->
 {% block breadcrumbs %}
@@ -72,6 +72,8 @@
 
 <!-- CONTENT -->
 {% block content %}
+{# Zakładki formularza (``grp_tabs`` w ModelAdmin) — django-grappelli. #}
+{% get_changeform_tabs adminform inline_admin_formsets as grp_tabs %}
 {#    UWAGA UWAGA #}
 {#    PONIZSZY BLOK ZOSTAŁ SKOPIOWANY Z DJANGO-GRAPPELLI CHANGE_FORM.HTML #}
 {#    JEDYNY SENS TEJ KOPII TO PRZEROBIENIE LISTY BŁĘDÓW TAK, ABY WYŚWIETLAŁA SIĘ POPRAWNIE #}
@@ -99,18 +101,28 @@
 
             <!-- Fieldsets -->
             {% block field_sets %}
-                {% for fieldset in adminform %}
-                    {% include "admin/includes/fieldset.html" %}
-                {% endfor %}
+                {% if grp_tabs %}
+                    {% include "admin/includes/changeform_tabs.html" %}
+                {% else %}
+                    {% for fieldset in adminform %}
+                        {% include "admin/includes/fieldset.html" %}
+                    {% endfor %}
+                {% endif %}
             {% endblock %}
 
             {% block after_field_sets %}{% endblock %}
 
             <!-- Inlines -->
             {% block inline_field_sets %}
-                {% for inline_admin_formset in inline_admin_formsets %}
-                    {% include inline_admin_formset.opts.template %}
-                {% endfor %}
+                {% if grp_tabs %}
+                    {% for inline_admin_formset in grp_tabs.inline_admin_formsets %}
+                        {% include inline_admin_formset.opts.template %}
+                    {% endfor %}
+                {% else %}
+                    {% for inline_admin_formset in inline_admin_formsets %}
+                        {% include inline_admin_formset.opts.template %}
+                    {% endfor %}
+                {% endif %}
             {% endblock %}
 
             {% block after_related_objects %}{% endblock %}

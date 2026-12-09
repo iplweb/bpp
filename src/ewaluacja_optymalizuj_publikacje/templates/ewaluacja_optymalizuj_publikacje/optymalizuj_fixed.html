@@ -114,6 +114,15 @@ function pokazStatusGenerowania() {
     fetch("{% url 'ewaluacja_metryki:status_generowania' %}")
         .then(response => response.json())
         .then(data => {
+            // Wartości z odpowiedzi (np. treść komunikatu) wstawiamy do
+            // HTML-a wyłącznie po zamianie znaków specjalnych na encje.
+            const naEncje = (tekst) => String(tekst)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+
             // Formatuj datę
             const formatujDate = (isoString) => {
                 if (!isoString) return 'Brak danych';
@@ -167,20 +176,20 @@ function pokazStatusGenerowania() {
             // Liczba do przetworzenia
             html += '<tr class="ewaluacja-optymalizuj__status-row">';
             html += '<td class="ewaluacja-optymalizuj__status-cell ewaluacja-optymalizuj__status-cell--label">Liczba do przetworzenia</td>';
-            html += '<td class="ewaluacja-optymalizuj__status-cell">' + data.liczba_do_przetworzenia + '</td>';
+            html += '<td class="ewaluacja-optymalizuj__status-cell">' + naEncje(data.liczba_do_przetworzenia) + '</td>';
             html += '</tr>';
 
             // Liczba przetworzonych
             html += '<tr class="ewaluacja-optymalizuj__status-row">';
             html += '<td class="ewaluacja-optymalizuj__status-cell ewaluacja-optymalizuj__status-cell--label">Liczba przetworzonych</td>';
-            html += '<td class="ewaluacja-optymalizuj__status-cell"><strong class="ewaluacja-optymalizuj__status-value--blue">' + data.liczba_przetworzonych + '</strong></td>';
+            html += '<td class="ewaluacja-optymalizuj__status-cell"><strong class="ewaluacja-optymalizuj__status-value--blue">' + naEncje(data.liczba_przetworzonych) + '</strong></td>';
             html += '</tr>';
 
             // Postęp (jeśli w trakcie)
             if (data.w_trakcie && data.procent) {
                 html += '<tr class="ewaluacja-optymalizuj__status-row">';
                 html += '<td class="ewaluacja-optymalizuj__status-cell ewaluacja-optymalizuj__status-cell--label">Postęp</td>';
-                html += '<td class="ewaluacja-optymalizuj__status-cell"><strong class="ewaluacja-optymalizuj__status-value--orange">' + data.procent + '%</strong></td>';
+                html += '<td class="ewaluacja-optymalizuj__status-cell"><strong class="ewaluacja-optymalizuj__status-value--orange">' + naEncje(data.procent) + '%</strong></td>';
                 html += '</tr>';
             }
 
@@ -188,14 +197,14 @@ function pokazStatusGenerowania() {
             html += '<tr class="ewaluacja-optymalizuj__status-row">';
             html += '<td class="ewaluacja-optymalizuj__status-cell ewaluacja-optymalizuj__status-cell--label">Liczba błędów</td>';
             let bledyClass = data.liczba_bledow > 0 ? 'ewaluacja-optymalizuj__status-value--red' : 'ewaluacja-optymalizuj__status-value--green';
-            html += '<td class="ewaluacja-optymalizuj__status-cell"><strong class="' + bledyClass + '">' + data.liczba_bledow + '</strong></td>';
+            html += '<td class="ewaluacja-optymalizuj__status-cell"><strong class="' + bledyClass + '">' + naEncje(data.liczba_bledow) + '</strong></td>';
             html += '</tr>';
 
             // Ostatni komunikat
             if (data.ostatni_komunikat) {
                 html += '<tr class="ewaluacja-optymalizuj__status-row">';
                 html += '<td class="ewaluacja-optymalizuj__status-cell ewaluacja-optymalizuj__status-cell--label">Ostatni komunikat</td>';
-                html += '<td class="ewaluacja-optymalizuj__status-cell"><code class="ewaluacja-optymalizuj__status-code">' + data.ostatni_komunikat + '</code></td>';
+                html += '<td class="ewaluacja-optymalizuj__status-cell"><code class="ewaluacja-optymalizuj__status-code">' + naEncje(data.ostatni_komunikat) + '</code></td>';
                 html += '</tr>';
             }
 
@@ -207,6 +216,7 @@ function pokazStatusGenerowania() {
             html += '<a href="{% url 'ewaluacja_metryki:lista' %}" class="button"><span class="fi-list"></span> Przejdź do listy metryk</a>';
             html += '</div>';
 
+            // xss-ok: dane z odpowiedzi przeszły przez naEncje()
             $('#status-content').html(html);
         })
         .catch(error => {

@@ -115,6 +115,7 @@
                      tabindex="0"
                      aria-label="Opis bibliograficzny - kliknij aby skopiować do schowka">
                     <div class="praca-mono__biblio-text">
+                        {# xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3 (safe_opis_bibliograficzny_html) #}
                         {{ praca.opis_bibliograficzny_cache|safe }}
                     </div>
                     <div id="copy-biblio-feedback" class="praca-mono__biblio-feedback">
@@ -146,6 +147,7 @@
                             {% if pola.wydawnictwo_nadrzedne %}
                                 {% if not praca.informacje and not praca.szczegoly %}
                                     {% if pola.wydawnictwo_nadrzedne.opis_bibliograficzny %}
+                                        {# xss-ok: opis_bibliograficzny() sanityzuje wynik przez nh3 #}
                                         W: <a href="{% url "bpp:browse_praca_by_slug" pola.wydawnictwo_nadrzedne.slug %}">{{ pola.wydawnictwo_nadrzedne.opis_bibliograficzny|safe }}</a>
                                     {% endif %}
                                 {% else %}
@@ -665,10 +667,12 @@
                                         <div class="related-records-count praca-mono__related-count"></div>
                                     {% endif %}
                                     <ol class="related-records-list praca-mono__related-list"
+                                        {# xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3 (safe_opis_bibliograficzny_html), w atrybucie przez escapejs #}
                                         data-records='[{% for elem in praca.wydawnictwa_powiazane_posortowane.all %}{"url":"{% url "bpp:browse_praca" "wydawnictwo_zwarte" elem.pk %}","text":"{{ elem.opis_bibliograficzny_cache|safe|escapejs }}"}{% if not forloop.last %},{% endif %}{% endfor %}]'>
                                         {% for elem in praca.wydawnictwa_powiazane_posortowane.all %}
                                             <li class="praca-mono__related-item">
                                                 <a href="{% url "bpp:browse_praca" "wydawnictwo_zwarte" elem.pk %}">
+                                                    {# xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3 (safe_opis_bibliograficzny_html) #}
                                                     {{ elem.opis_bibliograficzny_cache|safe }}
                                                 </a>
                                             </li>
@@ -888,10 +892,12 @@
                                         <div class="related-records-count praca-mono__related-count"></div>
                                     {% endif %}
                                     <ol class="related-records-list praca-mono__related-list"
+                                        {# xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3 (safe_opis_bibliograficzny_html), w atrybucie przez escapejs #}
                                         data-records='[{% for elem in praca.wydawnictwa_powiazane_posortowane.all %}{"url":"{% url "bpp:browse_praca" "wydawnictwo_zwarte" elem.pk %}","text":"{{ elem.opis_bibliograficzny_cache|safe|escapejs }}"}{% if not forloop.last %},{% endif %}{% endfor %}]'>
                                         {% for elem in praca.wydawnictwa_powiazane_posortowane.all %}
                                             <li class="praca-mono__related-item">
                                                 <a href="{% url "bpp:browse_praca" "wydawnictwo_zwarte" elem.pk %}">
+                                                    {# xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3 (safe_opis_bibliograficzny_html) #}
                                                     {{ elem.opis_bibliograficzny_cache|safe }}
                                                 </a>
                                             </li>
@@ -1196,6 +1202,7 @@
                         }
 
                         var li = $('<li style="margin-bottom: 8px;"></li>');
+                        {# xss-ok: text z data-records (cache po nh3), podświetlenie dokleja tylko stały <mark> #}
                         var a = $('<a></a>').attr('href', record.url).html(text);
                         li.append(a);
                         list.append(li);

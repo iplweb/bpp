@@ -16,6 +16,7 @@ from django.core.exceptions import ImproperlyConfigured
 from bpp.auth.microsoft_conf import normalize_microsoft_tenant_id
 from bpp.util import slugify_function
 from django_bpp.channels_prefix import get_channels_prefix
+from django_bpp.csp import DOMYSLNE_PREFIKSY_BEZ_OSTREJ
 from django_bpp.motywy_z_konfiguracji import wczytaj_motywy
 from django_bpp.poczta_env import poczta_uczelni_z_env
 from django_bpp.rollbar_filters import zbuduj_exception_level_filters
@@ -144,6 +145,9 @@ env = environ.Env(
     DJANGO_BPP_CSP_REPORT_ONLY=(bool, True),
     DJANGO_BPP_CSP_POLICY=(str, ""),
     DJANGO_BPP_CSP_REPORT_URI=(str, ""),
+    DJANGO_BPP_CSP_OSTRA_RAPORTUJ=(bool, True),
+    DJANGO_BPP_CSP_RAPORT_PROCENT=(float, 5.0),
+    DJANGO_BPP_CSP_OSTRA_POMIJAJ_PREFIKSY=(list, list(DOMYSLNE_PREFIKSY_BEZ_OSTREJ)),
     DJANGO_BPP_MEDIA_ROOT=(str, os.path.join(os.getenv("HOME", "C:/"), "bpp-media")),
     #
     # Konfiguracja wymuszania zmiany haseł
@@ -224,6 +228,9 @@ env = environ.Env(
     # Prometheus
     #
     DJANGO_BPP_ENABLE_PROMETHEUS=(bool, False),
+    # Liczba reverse-proxy przed Django dopisujących X-Forwarded-For
+    # (bpp-deploy: sam nginx = 1). Patrz django_bpp/client_ip.py.
+    DJANGO_BPP_TRUSTED_PROXY_COUNT=(int, 1),
     #
     # Liczniki w filtrac
     #
@@ -432,6 +439,9 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    # Zaraz po auth: konto zablokowane w trakcie sesji zostaje wylogowane,
+    # zanim cokolwiek dalej zobaczy request.user.
+    "django_bpp.middleware.WylogujNieaktywnychMiddleware",
     # Right after auth (needs request.user), outside every middleware that may
     # redirect to a login page: anonymous HTMX requests get HX-Redirect to the
     # login page instead of a login form swapped into a fragment.
@@ -1400,6 +1410,9 @@ REST_FRAMEWORK = {
         "search_anon": "60/minute",
         "search_user": "240/minute",
     },
+    # Domyślne get_ident DRF (inne throttle niż Search*) — ta sama liczba
+    # proxy co BPP_TRUSTED_PROXY_COUNT; bez tego DRF bierze cały nagłówek XFF.
+    "NUM_PROXIES": env("DJANGO_BPP_TRUSTED_PROXY_COUNT"),
 }
 
 BPP_WALIDUJ_AFILIACJE_AUTOROW = (
@@ -1642,6 +1655,11 @@ if MICROSOFT_AUTH_CLIENT_ID:
 # Musi być zarejestrowany w aplikacji Azure AD jako Reply URL
 MICROSOFT_AUTH_LOGOUT_REDIRECT_URL = "/"
 
+# Callback logowania Microsoft przekierowuje na ``next`` z podpisanego stanu;
+# hook odrzuca adresy spoza tego hosta. Ustawienie jest nieszkodliwe, gdy
+# biblioteka ``microsoft_auth`` nie jest używana.
+MICROSOFT_AUTH_CALLBACK_HOOK = "bpp.auth.microsoft_hooks.bezpieczny_next"
+
 #
 # Koniec konfiguracji django-microsoft-auth
 #
@@ -1790,6 +1808,11 @@ AXES_LOCKOUT_TEMPLATE = "axes_lockout.html"
 # REMOTE_ADDR = IP nginxa i komponent (ip_address) lockoutu zlałby się do jednej
 # wartości dla wszystkich. Patrz django_bpp/client_ip.py.
 AXES_CLIENT_IP_CALLABLE = "django_bpp.client_ip.get_client_ip"
+# Ile proxy przed Django dokleja wpis do X-Forwarded-For (IP klienta = N-ty
+# wpis od prawej). Domyślnie 1 (nginx z bpp-deploy jest brzegiem). Większa
+# wartość tylko gdy przed nginx stoi kolejne proxy, które samo dokleja
+# $remote_addr — inaczej klient wybiera sobie IP.
+BPP_TRUSTED_PROXY_COUNT = env("DJANGO_BPP_TRUSTED_PROXY_COUNT")
 # Handler bazodanowy (domyślny) działa jednolicie w dev/test/prod; cache handler
 # byłby no-op pod DummyCache (dev/test). Tabela AccessAttempt daje wgląd w adminie.
 #
@@ -1847,6 +1870,9 @@ DJANGO_EASY_AUDIT_PROPAGATE_EXCEPTIONS = True
 DJANGO_EASY_AUDIT_WATCH_REQUEST_EVENTS = False
 DJANGO_EASY_AUDIT_ADMIN_SHOW_REQUEST_EVENTS = False
 DJANGO_EASY_AUDIT_READONLY_EVENTS = True
+# Backend zapisu maskujący pola EncryptedTextField (sekrety integracji)
+# w ``changed_fields`` i ``object_json_repr`` — patrz bpp/easyaudit_shim.py.
+DJANGO_EASY_AUDIT_LOGGING_BACKEND = "bpp.easyaudit_shim.BackendMaskujacySekrety"
 DJANGO_EASY_AUDIT_CRUD_DIFFERENCE_CALLBACKS = [
     "bpp.util.dont_log_anonymous_crud_events"
 ]
@@ -2005,6 +2031,12 @@ BPP_CSP_ENABLED = env("DJANGO_BPP_CSP_ENABLED")
 BPP_CSP_REPORT_ONLY = env("DJANGO_BPP_CSP_REPORT_ONLY")
 BPP_CSP_POLICY = env("DJANGO_BPP_CSP_POLICY")
 BPP_CSP_REPORT_URI = env("DJANGO_BPP_CSP_REPORT_URI")
+# Druga, ostra polityka (script-src bez 'unsafe-inline'/'unsafe-eval'), zawsze
+# Report-Only, dla części odpowiedzi stron publicznych — raporty do
+# BPP_CSP_REPORT_URI albo do GlitchTip z SENTRY_CLIENT_DSN.
+BPP_CSP_OSTRA_RAPORTUJ = env("DJANGO_BPP_CSP_OSTRA_RAPORTUJ")
+BPP_CSP_RAPORT_PROCENT = env("DJANGO_BPP_CSP_RAPORT_PROCENT")
+BPP_CSP_OSTRA_POMIJAJ_PREFIKSY = env("DJANGO_BPP_CSP_OSTRA_POMIJAJ_PREFIKSY")
 
 DATA_UPLOAD_MAX_NUMBER_FIELDS = 5000
 

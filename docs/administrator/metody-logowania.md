@@ -10,7 +10,7 @@ do konta i co zwykle idzie nie tak.
 | [LDAP / Active Directory](#ldap-active-directory) | zmienne `AUTH_LDAP_*` | BPP, przy pierwszym logowaniu |
 | [Keycloak i inne serwery OpenID Connect (SSO)](#keycloak-openid-connect) | zmienne `DJANGO_BPP_OIDC_*` | BPP, przy pierwszym logowaniu |
 | [Microsoft 365 / Entra ID](#microsoft-365-entra-id) | zmienne `MICROSOFT_AUTH_*` | BPP, przy pierwszym logowaniu |
-| [ORCID](#orcid) | rekord uczelni, sekcja „ORCID” | nikt — ORCID loguje tylko do już istniejącego konta |
+| [ORCID](#orcid) | rekord uczelni, zakładka „Integracje”, sekcja „ORCID” | nikt — ORCID loguje tylko do już istniejącego konta |
 
 Zmienne środowiskowe wpisuje się w pliku `.env` konfiguracji serwera (przy
 instalacji z [bpp-deploy](https://iplweb.github.io/bpp-deploy/) — w pliku

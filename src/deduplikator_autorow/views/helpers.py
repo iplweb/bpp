@@ -210,9 +210,13 @@ def _build_context_from_candidate(candidate, glowny_autor):
 
 
 def _read_param(request, *names):
-    """Read first non-empty param from GET/POST by trying multiple names."""
+    """Pierwszy niepusty parametr z treści POST (próbuje kolejnych nazw).
+
+    Tylko POST: parametry operacji zmieniających dane nie mogą przychodzić
+    z adresu (query string), bo taki adres da się podsunąć jako zwykły link.
+    """
     for name in names:
-        val = request.GET.get(name) or request.POST.get(name)
+        val = request.POST.get(name)
         if val:
             return val
     return None

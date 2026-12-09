@@ -256,7 +256,7 @@ class UczelniaAdmin(
         (
             "Opcje edycji",
             {
-                "classes": ("grp-collapse grp-closed",),
+                "classes": ("grp-collapse grp-open",),
                 "fields": (
                     "domyslnie_afiliuje",
                     "nowy_autor_z_formularza_pokazuj",
@@ -286,7 +286,7 @@ class UczelniaAdmin(
         (
             "REST API (/api/v1/)",
             {
-                "classes": ("grp-collapse grp-closed",),
+                "classes": ("grp-collapse grp-open",),
                 "fields": (
                     "api_v1_wlaczone",
                     "api_v1_tylko_zalogowani",
@@ -305,7 +305,7 @@ class UczelniaAdmin(
         (
             "Serwer MCP dla asystentów AI (/mcp)",
             {
-                "classes": ("grp-collapse grp-closed",),
+                "classes": ("grp-collapse grp-open",),
                 "description": (
                     "Warunek konieczny: serwis musi mieć prawidłowy certyfikat "
                     "SSL z kompletnym łańcuchem (certyfikat serwera + pośredni). "
@@ -323,7 +323,7 @@ class UczelniaAdmin(
         (
             "OAI-PMH dla Primo (/oai/)",
             {
-                "classes": ("grp-collapse grp-closed",),
+                "classes": ("grp-collapse grp-open",),
                 "fields": (
                     "oai_pmh_aktywny",
                     "oai_identyfikator_repozytorium",
@@ -333,7 +333,7 @@ class UczelniaAdmin(
         (
             "Eksport CERIF / OpenAIRE (/cerif-oai/)",
             {
-                "classes": ("grp-collapse grp-closed",),
+                "classes": ("grp-collapse grp-open",),
                 "fields": (
                     "eksport_cerif_wlaczony",
                     "eksport_cerif_osoby",
@@ -343,15 +343,44 @@ class UczelniaAdmin(
             },
         ),
         (
-            "Strona wizualna",
+            "Logo i nawigacja",
             {
-                "classes": ("grp-collapse grp-closed",),
+                "classes": ("grp-collapse grp-open",),
                 "fields": (
                     "logo_www",
                     "logo_svg",
+                    "przyspieszaj_nawigacje",
+                ),
+            },
+        ),
+        (
+            "Strona główna",
+            {
+                "classes": ("grp-collapse grp-open",),
+                "fields": (
+                    "pokazuj_jednostki_na_pierwszej_stronie",
+                    "pokazuj_wydzialy_na_pierwszej_stronie",
+                    "kafel_wydzialy_zamiast_jednostek",
+                ),
+            },
+        ),
+        (
+            "Jednostki i wydziały",
+            {
+                "classes": ("grp-collapse grp-open",),
+                "fields": (
+                    "uzywaj_wydzialow",
                     "ilosc_jednostek_na_strone",
                     "pokazuj_tylko_jednostki_nadrzedne",
-                    "ranking_autorow_rozbij_domyslnie",
+                    "sortuj_jednostki_alfabetycznie",
+                ),
+            },
+        ),
+        (
+            "Strona rekordu",
+            {
+                "classes": ("grp-collapse grp-open",),
+                "fields": (
                     "pokazuj_punktacje_wewnetrzna",
                     "pokazuj_index_copernicus",
                     "pokazuj_punktacja_snip",
@@ -359,33 +388,49 @@ class UczelniaAdmin(
                     "altmetric_typ_znaczka",
                     "zwijaj_dlugie_listy_autorow",
                     "pokazuj_status_korekty",
-                    "pokazuj_ranking_autorow",
-                    "ranking_autorow_bez_kol_naukowych",
                     "pokazuj_praca_recenzowana",
-                    "pokazuj_liczbe_cytowan_w_rankingu",
-                    "pokazuj_liczbe_cytowan_na_stronie_autora",
-                    "pokazuj_telefony",
                     "pokazuj_tabele_slotow_na_stronie_rekordu",
-                    "pokazuj_raport_slotow_autor",
-                    "pokazuj_raport_slotow_zerowy",
-                    "pokazuj_raport_slotow_uczelnia",
-                    "pokazuj_formularz_zglaszania_publikacji",
-                    "pytaj_o_zgode_na_publikacje_pelnego_tekstu",
+                ),
+            },
+        ),
+        (
+            "Autorzy i przeglądanie danych",
+            {
+                "classes": ("grp-collapse grp-open",),
+                "fields": (
                     "indeks_autorow_uczelnie",
                     "indeks_autorow_obce_uczelnie",
                     "pokazuj_autorow_bez_jednostki_w_przegladaniu_danych",
                     "pokazuj_autorow_bez_prac_w_przegladaniu_danych",
                     "pokazuj_skrot_uczelni_przy_autorach",
                     "pokazuj_zrodla_bez_prac_w_przegladaniu_danych",
-                    "uzywaj_wydzialow",
-                    "pokazuj_jednostki_na_pierwszej_stronie",
-                    "pokazuj_wydzialy_na_pierwszej_stronie",
-                    "kafel_wydzialy_zamiast_jednostek",
+                    "pokazuj_telefony",
                     "pokazuj_siec_powiazan",
-                    "przyspieszaj_nawigacje",
+                ),
+            },
+        ),
+        (
+            "Rankingi i raporty slotów",
+            {
+                "classes": ("grp-collapse grp-open",),
+                "fields": (
+                    "pokazuj_ranking_autorow",
+                    "ranking_autorow_rozbij_domyslnie",
+                    "ranking_autorow_bez_kol_naukowych",
+                    "pokazuj_liczbe_cytowan_w_rankingu",
+                    "pokazuj_raport_slotow_autor",
+                    "pokazuj_raport_slotow_zerowy",
+                    "pokazuj_raport_slotow_uczelnia",
+                ),
+            },
+        ),
+        (
+            "Wyszukiwanie i formularze",
+            {
+                "classes": ("grp-collapse grp-open",),
+                "fields": (
                     "wyszukiwanie_rekordy_na_strone_anonim",
                     "wyszukiwanie_rekordy_na_strone_zalogowany",
-                    "sortuj_jednostki_alfabetycznie",
                     "metoda_do_roku_formularze",
                 ),
             },
@@ -393,7 +438,7 @@ class UczelniaAdmin(
         (
             "Profil autora (podstrona)",
             {
-                "classes": ("grp-collapse grp-closed",),
+                "classes": ("grp-collapse grp-open",),
                 "description": (
                     "Układ podstrony autora (globalny dla uczelni): ciąg pasów "
                     "na całą szerokość albo par sekcji obok siebie. Przeciągnij "
@@ -407,13 +452,14 @@ class UczelniaAdmin(
                     "pokazuj_historie_zatrudnienia_na_stronie_autora",
                     "pokazuj_metryki_na_stronie_autora",
                     "pokazuj_raport_autora_za_4_lata",
+                    "pokazuj_liczbe_cytowan_na_stronie_autora",
                 ),
             },
         ),
         (
             "Wydruki",
             {
-                "classes": ("grp-collapse grp-closed",),
+                "classes": ("grp-collapse grp-open",),
                 "fields": (
                     "wydruk_logo",
                     "wydruk_logo_szerokosc",
@@ -432,7 +478,7 @@ class UczelniaAdmin(
         (
             "Podpowiadanie dyscyplin",
             {
-                "classes": ("grp-collapse grp-opened",),
+                "classes": ("grp-collapse grp-open",),
                 "fields": (
                     "podpowiadaj_dyscypliny",
                     "dopisuj_dyscypliny_w_imporcie_prac",
@@ -443,8 +489,10 @@ class UczelniaAdmin(
         (
             "Zgłaszanie publikacji",
             {
-                "classes": ("grp-collapse grp-opened",),
+                "classes": ("grp-collapse grp-open",),
                 "fields": (
+                    "pokazuj_formularz_zglaszania_publikacji",
+                    "pytaj_o_zgode_na_publikacje_pelnego_tekstu",
                     "wymagaj_logowania_zglos_publikacje",
                     "wymagaj_oplatach_artykul",
                     "wymagaj_oplatach_monografia",
@@ -456,14 +504,14 @@ class UczelniaAdmin(
         (
             "Ewaluacja",
             {
-                "classes": ("grp-collapse grp-opened",),
+                "classes": ("grp-collapse grp-open",),
                 "fields": ("przydzielaj_1_slot_gdy_udzial_mniejszy",),
             },
         ),
         (
             "Struktura uczelni",
             {
-                "classes": ("grp-collapse grp-closed",),
+                "classes": ("grp-collapse grp-open",),
                 "fields": (
                     "skrot_wydzialu_w_nazwie_jednostki",
                     "pokazuj_oswiadczenie_ken",
@@ -473,7 +521,7 @@ class UczelniaAdmin(
         (
             "Integracje Google",
             {
-                "classes": ("grp-collapse grp-closed",),
+                "classes": ("grp-collapse grp-open",),
                 "fields": (
                     "google_analytics_property_id",
                     "google_verification_code",
@@ -484,14 +532,14 @@ class UczelniaAdmin(
         (
             "Scopus",
             {
-                "classes": ("grp-collapse grp-closed",),
+                "classes": ("grp-collapse grp-open",),
                 "fields": ("import_scopus_wlaczony",),
             },
         ),
         (
             "Clarivate Analytics API",
             {
-                "classes": ("grp-collapse grp-closed",),
+                "classes": ("grp-collapse grp-open",),
                 "description": (
                     "Po wpisaniu danych BPP pobiera z Web of Science liczbę "
                     "cytowań (przyciskiem w rekordzie i sam, co kilka dni). "
@@ -504,7 +552,7 @@ class UczelniaAdmin(
         (
             "ORCID",
             {
-                "classes": ("grp-collapse grp-closed",),
+                "classes": ("grp-collapse grp-open",),
                 "fields": (
                     "orcid_client_id",
                     "orcid_client_secret",
@@ -516,7 +564,7 @@ class UczelniaAdmin(
         (
             "Repozytorium DSpace (eksport i linki)",
             {
-                "classes": ("grp-collapse grp-closed",),
+                "classes": ("grp-collapse grp-open",),
                 "description": (
                     "Adres API, login i hasło służą eksportowi prac do "
                     "repozytorium DSpace; adres API wyznacza też linki do "
@@ -539,11 +587,7 @@ class UczelniaAdmin(
         (
             "Deklaracja dostępności",
             {
-                "classes": (
-                    "grp-collapse",
-                    "grp-closed",
-                    "grp-never-open-automatically",
-                ),
+                "classes": ("grp-collapse grp-open",),
                 "fields": (
                     "pokazuj_deklaracje_dostepnosci",
                     "deklaracja_dostepnosci_url",
@@ -557,6 +601,55 @@ class UczelniaAdmin(
         Ukryj_Status_KorektyInline,
         LiczbaNDlaUczelniInline,
     ]
+
+    # Zakładki formularza (django-grappelli, ``grp_tabs``): tytuły fieldsetów
+    # i klasy inline'ów. Zakładka bez sekcji widocznych dla użytkownika
+    # (np. integracje — tylko superużytkownik) znika sama.
+    grp_tabs = (
+        ("Ogólne", (None, "Struktura uczelni", "Deklaracja dostępności")),
+        (
+            "Wygląd strony",
+            (
+                "Logo i nawigacja",
+                "Strona główna",
+                "Jednostki i wydziały",
+                "Strona rekordu",
+                "Autorzy i przeglądanie danych",
+                "Rankingi i raporty slotów",
+                "Wyszukiwanie i formularze",
+                Ukryj_Status_KorektyInline,
+            ),
+        ),
+        ("Profil autora", ("Profil autora (podstrona)",)),
+        ("Wydruki", ("Wydruki",)),
+        (
+            "Redakcja",
+            ("Opcje edycji", "Podpowiadanie dyscyplin", "Zgłaszanie publikacji"),
+        ),
+        # Liczby N: dla każdego okresu osobna podklasa inline'u.
+        ("Ewaluacja", ("Ewaluacja", LiczbaNDlaUczelniInline)),
+        ("PBN", ("PBN API",)),
+        (
+            "Udostępnianie danych",
+            (
+                "REST API (/api/v1/)",
+                "Serwer MCP dla asystentów AI (/mcp)",
+                "OAI-PMH dla Primo (/oai/)",
+                "Eksport CERIF / OpenAIRE (/cerif-oai/)",
+            ),
+        ),
+        (
+            "Integracje",
+            (
+                "Scopus",
+                "Clarivate Analytics API",
+                "ORCID",
+                "Repozytorium DSpace (eksport i linki)",
+                "Integracje Google",
+            ),
+        ),
+        ("Adnotacje", ("Adnotacje",)),
+    )
 
     def get_inlines(self, request, obj):
         """Liczby N uczelni — osobna grupa na każdy okres ewaluacji, który

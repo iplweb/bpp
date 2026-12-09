@@ -424,8 +424,31 @@ OVERLAY_JS = r"""
 """
 
 
+# Formularz z zakładkami (grp_tabs, np. uczelnia): element w nieaktywnej
+# zakładce ma zerowy rozmiar — najpierw trzeba pokazać jego zakładkę.
+ZAKLADKA_JS = """([sel, text]) => {
+    const el = text ? [...document.querySelectorAll(sel)].find(e => e.textContent.includes(text))
+                    : document.querySelector(sel);
+    if (el && window.grappelli && grappelli.showTabFor) grappelli.showTabFor(el);
+    // Krótszy formularz: przyklejony pasek „Zapisz” wypadałby w środku kadru.
+    if (document.querySelector('.grp-tabs') && !document.getElementById('kb-bez-stopki')) {
+        const st = document.createElement('style');
+        st.id = 'kb-bez-stopki';
+        st.textContent = '.grp-fixed-footer{display:none!important}';
+        document.head.appendChild(st);
+    } }"""
+
+
+def pokaz_zakladke(page: Page, sel: str, text: str | None = None) -> None:
+    """Select the change-form tab holding the element (no-op without tabs)."""
+    page.evaluate(ZAKLADKA_JS, [sel, text])
+
+
 def mark(page: Page, marks: list[dict]) -> None:
     """Draw highlight boxes/arrows/labels. Each mark: sel, text?, arrow?, label?, dx?, dy?"""
+    for m in marks:
+        if "sel" in m:
+            pokaz_zakladke(page, m["sel"], m.get("text"))
     page.evaluate(OVERLAY_JS, [marks])
 
 
@@ -639,6 +662,7 @@ korespondencją kawalerską i retoryką sejmikową.</p>
 def page_box(page: Page, sel: str, text: str | None = None) -> dict:
     """Element box in *page* coordinates (bounding_box() is viewport-relative,
     which is wrong for full_page clips once the page has scrolled)."""
+    pokaz_zakladke(page, sel, text)
     return page.evaluate(
         """([sel, text]) => {
         const el = text ? [...document.querySelectorAll(sel)].find(e => e.textContent.includes(text))
@@ -5174,32 +5198,38 @@ def admin_zglaszanie_publikacji(page: Page, base: str, out: Path) -> None:
     """docs/administrator/zglaszanie-publikacji.md: form visibility, login and fee options, per-faculty notifications (superuser); run bin/docs-demo-admin-zglaszanie-publikacji.py first."""
     adm = new_session(page, base, DEMO_USER_ADMIN)
 
-    # 1. university settings, "Strona wizualna": who sees the button
+    # 1. university settings, tab "Redakcja", section "Zgłaszanie
+    # publikacji": who sees the button
     adm.goto(f"{base}/admin/bpp/uczelnia/")
     adm.wait_for_load_state("networkidle")
     adm.locator("#result_list tbody a").first.click()
     adm.wait_for_load_state("networkidle")
-    wiersz = ".form-row.pokazuj_formularz_zglaszania_publikacji"
     mark(
         adm,
         [
             {
+                "sel": "#grp-tab-redakcja",
+                "arrow": "right",
+                "label": "1. zakładka „Redakcja”",
+                "dx": 120,
+                "dy": 0,
+            },
+            {
                 "sel": "#id_pokazuj_formularz_zglaszania_publikacji",
                 "arrow": "right",
-                "label": "zawsze / tylko dla zalogowanych / nigdy",
+                "label": "2. zawsze / tylko dla zalogowanych / nigdy",
                 "dy": -40,
-            }
+            },
         ],
     )
-    sekcja = page_box(adm, "fieldset.grp-module > h2", "Strona wizualna")
-    row = page_box(adm, wiersz)
+    adm.add_style_tag(content=".grp-fixed-footer{display:none!important}")
+    zakladki = page_box(adm, ".grp-tabs-nav")
+    sekcja = page_box(adm, "fieldset.grp-module", "Zgłaszanie publikacji")
     stitch(
         adm,
         [
-            shot(adm, None, 0, 135),
+            shot(adm, None, 0, zakladki["y"] + zakladki["height"] + 90),
             shot(adm, None, sekcja["y"] - 8, sekcja["height"] + 16),
-            # a few neighbouring visibility options above, for context
-            shot(adm, None, row["y"] - 470, row["height"] + 510),
         ],
         out / "01-widocznosc-przycisku.png",
         "przewiń w dół",
@@ -5408,6 +5438,7 @@ def rest_api(page: Page, base: str, out: Path) -> None:
         adm.evaluate(
             """(t) => { const h = [...document.querySelectorAll('h2.grp-collapse-handler')]
                 .find(e => e.textContent.trim() === t);
+              if (window.grappelli && grappelli.showTabFor) grappelli.showTabFor(h);
               h.parentElement.classList.remove('grp-closed');
               h.parentElement.classList.add('grp-open'); }""",
             tytul,
@@ -5708,6 +5739,9 @@ def fieldset_shot(page: Page, path: Path, legend: str, below: float = 20) -> Non
         """legend => {
         const fs = [...document.querySelectorAll('fieldset.grp-module')].find(
             f => f.querySelector(':scope > h2')?.textContent.trim() === legend);
+        if (window.grappelli && grappelli.showTabFor) grappelli.showTabFor(fs);
+        if (document.querySelector('.grp-tabs'))
+            for (const f of document.querySelectorAll('.grp-fixed-footer')) f.style.display = 'none';
         const r = fs.getBoundingClientRect();
         return {y: r.top + scrollY, height: r.height}; }""",
         legend,
@@ -5801,7 +5835,9 @@ def integracja_dspace(page: Page, base: str, out: Path) -> None:
             {"sel": "#id_dspace_api_password"},
         ],
     )
-    fieldset_shot(adm, out / "01-sekcja-dspace.png", "DSpace")
+    fieldset_shot(
+        adm, out / "01-sekcja-dspace.png", "Repozytorium DSpace (eksport i linki)"
+    )
 
     # 2. "Dodaj mapowanie DSpace": no DSpace behind the demo, so the live
     # collection list fails and the field stays a plain UUID input.
@@ -6177,6 +6213,7 @@ def open_fieldset(page: Page, nazwa: str) -> str:
         nazwa,
     )
     sel = f"#{fid}"
+    pokaz_zakladke(page, sel)
     if "grp-closed" in (page.get_attribute(sel, "class") or ""):
         page.click(f"{sel} > h2")
         page.wait_for_timeout(500)
@@ -6184,7 +6221,7 @@ def open_fieldset(page: Page, nazwa: str) -> str:
 
 
 def panel_uczelnia_ogolna(page: Page, base: str, out: Path) -> None:
-    """docs/administrator/ogolna.md: author visibility, "Strona wizualna",
+    """docs/administrator/ogolna.md: author visibility, tab "Wygląd strony",
     the author page tile editor and the column picker.
 
     Needs bin/docs-demo-panel-uczelnia.py (accounts skrzetuski and zagloba).
@@ -6217,16 +6254,23 @@ def panel_uczelnia_ogolna(page: Page, base: str, out: Path) -> None:
         box["height"] + 30,
     )
 
-    # 2. university form: "Strona wizualna" - who sees what
+    # 2. university form, tab "Wygląd strony": who sees what (record page,
+    # rankings and slot reports)
     uczelnia = f"{base}/admin/bpp/uczelnia/"
     adm.goto(uczelnia)
     adm.wait_for_load_state("networkidle")
     adm.locator("#result_list tbody a").first.click()
     adm.wait_for_load_state("networkidle")
-    sekcja = open_fieldset(adm, "Strona wizualna")
     mark(
         adm,
         [
+            {
+                "sel": "#grp-tab-wyglad-strony",
+                "arrow": "right",
+                "label": "zakładka „Wygląd strony”",
+                "dx": 120,
+                "dy": 0,
+            },
             {
                 "sel": ".form-row.pokazuj_status_korekty select",
                 "arrow": "right",
@@ -6237,17 +6281,20 @@ def panel_uczelnia_ogolna(page: Page, base: str, out: Path) -> None:
             {"sel": ".form-row.pokazuj_ranking_autorow select"},
         ],
     )
-    gora = page_box(adm, sekcja)
+    zakladki = page_box(adm, ".grp-tabs-nav")
     od = page_box(adm, ".form-row.pokazuj_status_korekty")
-    do = page_box(adm, ".form-row.pokazuj_formularz_zglaszania_publikacji")
+    do = page_box(adm, ".form-row.pokazuj_tabele_slotow_na_stronie_rekordu")
+    rankingi = open_fieldset(adm, "Rankingi i raporty slotów")
+    rb = page_box(adm, rankingi)
     stitch(
         adm,
         [
-            shot(adm, None, gora["y"] - 10, 140),
+            shot(adm, None, 0, zakladki["y"] + zakladki["height"] + 90),
             shot(adm, None, od["y"] - 10, do["y"] + do["height"] - od["y"] + 20),
+            shot(adm, None, rb["y"] - 10, rb["height"] + 20),
         ],
         out / "02-strona-wizualna.png",
-        "niżej w tej samej sekcji",
+        "niżej na tej samej zakładce",
     )
 
     # 3. "Profil autora (podstrona)": the tile editor
@@ -6508,6 +6555,25 @@ def panel_uczelnia_redaktor(page: Page, base: str, out: Path) -> None:
     )
     box = page_box(adm, ".form-row.obca_jednostka")
     shot(adm, out / "06-obca-jednostka.png", 0, box["y"] + box["height"] + 15)
+
+    # 7. the form's tabs
+    adm.goto(adm.url.split("#")[0])
+    adm.wait_for_load_state("networkidle")
+    adm.add_style_tag(content=".grp-fixed-footer{display:none!important}")
+    mark(
+        adm,
+        [
+            {
+                "sel": ".grp-tabs-nav",
+                "arrow": "below",
+                "label": "zakładki formularza uczelni",
+                "dx": 200,
+                "dy": 60,
+            }
+        ],
+    )
+    box = page_box(adm, ".grp-tabs-nav")
+    shot(adm, out / "07-zakladki.png", 0, box["y"] + box["height"] + 260)
 
 
 def panel_uczelnia_autorzy(page: Page, base: str, out: Path) -> None:
@@ -7374,6 +7440,7 @@ def asystent_ai(page: Page, base: str, out: Path) -> None:
         adm.evaluate(
             """(t) => { const h = [...document.querySelectorAll('h2.grp-collapse-handler')]
                 .find(e => e.textContent.trim() === t);
+              if (window.grappelli && grappelli.showTabFor) grappelli.showTabFor(h);
               h.parentElement.classList.remove('grp-closed');
               h.parentElement.classList.add('grp-open'); }""",
             tytul,

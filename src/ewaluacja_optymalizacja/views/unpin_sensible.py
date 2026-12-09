@@ -7,6 +7,7 @@ from celery.result import AsyncResult
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect
+from django.views.decorators.http import require_POST
 
 from bpp.models import Uczelnia
 from ewaluacja_common.okres import okres_dla_request
@@ -15,6 +16,7 @@ logger = logging.getLogger(__name__)
 
 
 @login_required
+@require_POST
 def unpin_all_sensible(request):
     """
     Uruchamia zadanie Celery do odpinania wszystkich sensownych możliwości odpinania.

@@ -7,6 +7,7 @@
 {# FD#444: czcionka i orientacja wydruku raportu z ustawień Uczelni. #}
 {# CSS składa model (liczba z kropką niezależnie od lokalizacji). #}
 {% if uczelnia %}
+    {# xss-ok: CSS składa model z liczby i stałej orientacji #}
     <style id="multiseek-wydruk-uczelni">{{ uczelnia.css_wydruku_wyszukiwania|safe }}</style>
 {% endif %}
 {% include "multiseek/print-logo.html" %}
@@ -62,6 +63,7 @@
 
     {% if description %}
         <div class="multiseek-query-params {% if not uczelnia.wydruk_parametry_zapytania %}hide-for-print{% endif %}">
+            {# xss-ok: multiseek buduje opis przez format_html (wartości escapowane) #}
             <strong>Parametry zapytania:</strong> {{ description|default:"brak"|safe }}
         </div>
     {% endif %}

@@ -12,7 +12,7 @@ except ImportError:
 from django.db import models
 from django.db.models import Max
 from django.template.loader import get_template
-from django.utils import safestring
+from django.utils.html import format_html
 
 # Skrócony widok listy autorów na stronie rekordu (patrz
 # ModelZOpisemBibliograficznym.autorzy_dla_opisu_skrocony):
@@ -434,18 +434,19 @@ class ZapobiegajNiewlasciwymCharakterom(models.Model):
                 raise ValidationError(
                     {
                         "charakter_formalny": [
-                            safestring.mark_safe(
+                            # Nazwa charakteru pochodzi z bazy — format_html
+                            # ją escapuje.
+                            format_html(
                                 'Jeżeli chcesz dodać rekord o typie "{}"'
-                                ', <a href="{}">kliknij tutaj</a>.'.format(
-                                    self.charakter_formalny.nazwa,
-                                    reverse(
-                                        "admin:bpp_{}_add".format(
-                                            self.charakter_formalny.nazwa.lower().replace(
-                                                " ", "_"
-                                            )
+                                ', <a href="{}">kliknij tutaj</a>.',
+                                self.charakter_formalny.nazwa,
+                                reverse(
+                                    "admin:bpp_{}_add".format(
+                                        self.charakter_formalny.nazwa.lower().replace(
+                                            " ", "_"
                                         )
-                                    ),
-                                )
+                                    )
+                                ),
                             )
                         ]
                     }

@@ -44,11 +44,12 @@
     <script type="text/javascript">
         (function ($) {
             // Gramatyka
-            $('a').each(function () {
-                var html = $(this).html();
-                if (html.includes("Dodaj kolejne nagroda")) {
+            // Tylko węzły tekstowe — bez ponownego parsowania HTML-a linków.
+            $('a').contents().each(function () {
+                if (this.nodeType === Node.TEXT_NODE) {
+                    this.nodeValue = this.nodeValue.replace(
+                        'Dodaj kolejne nagroda', 'Dodaj kolejną nagrodę');
                 }
-                $(this).html(html.replace('Dodaj kolejne nagroda', 'Dodaj kolejną nagrodę'));
             });
 
             pub_id = $("#id_autorzy_set-__prefix__-rekord").val()

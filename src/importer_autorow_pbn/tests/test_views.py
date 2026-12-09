@@ -15,7 +15,8 @@ def test_main_view_requires_staff(client, normal_django_user):
     client.force_login(normal_django_user)
     url = reverse("importer_autorow_pbn:main")
     response = client.get(url)
-    assert response.status_code == 302  # Redirect to login
+    # Zalogowany bez grupy „wprowadzanie danych”/„indeks autorów” → 403.
+    assert response.status_code == 403
 
 
 @pytest.mark.django_db

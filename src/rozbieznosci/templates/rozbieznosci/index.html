@@ -215,6 +215,7 @@
         <tr>
             <td style="font-size: 0.85em;">
                 <a href="{% url 'admin:bpp_wydawnictwo_ciagle_change' elem.pk %}">
+                    {# xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3 (safe_opis_bibliograficzny_html) #}
                     {{ elem.opis_bibliograficzny_cache|safe }}
                 </a>
             </td>

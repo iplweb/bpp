@@ -18,6 +18,7 @@ from siteblog.models import Article
 
 from bpp.const import (
     GR_EKSPORT_DSPACE,
+    GR_INDEKS_AUTOROW,
     GR_RAPORTY_WYSWIETLANIE,
     GR_WPROWADZANIE_DANYCH,
     GR_ZGLOSZENIA_PUBLIKACJI,
@@ -108,6 +109,7 @@ from pbn_api.models import (
     Institution,
     Journal,
     OswiadczenieInstytucji,
+    PBNOdpowiedziNiepozadane,
     Publication,
     Publisher,
     Scientist,
@@ -164,6 +166,8 @@ groups = {
         Publisher,
         Scientist,
         SentData,
+        # Dziennik niepożądanych odpowiedzi PBN — w menu „PBN API” tej grupy.
+        PBNOdpowiedziNiepozadane,
         Discipline,
         Publication,
         OswiadczenieInstytucji,
@@ -241,7 +245,7 @@ groups = {
         PrzemapowaZrodla,
         PrzeMapowanieZrodla,
     ],
-    "indeks autorów": [Autor, Autor_Jednostka],
+    GR_INDEKS_AUTOROW: [Autor, Autor_Jednostka],
     "administracja": [
         User,
         Group,

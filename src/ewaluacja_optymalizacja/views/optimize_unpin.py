@@ -134,6 +134,7 @@ def _determine_unpin_task_context(
 
 
 @login_required
+@require_POST
 def optimize_with_unpinning(request):
     """
     Uruchamia zadanie Celery do optymalizacji z odpinaniem niewykazanych slotów.

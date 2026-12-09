@@ -2,6 +2,7 @@
     (function ($) {
         $(document).ready(function () {
             var pbnUidField = $("#id_pbn_uid");
+            {# xss-ok: stały znacznik z kodu, bez danych #}
             var copyButton = $("<input id='id_pbn_uid_copy' type='button' " +
                 "value='Skopiuj PBN UID do schowka' style='margin-left: 5px;'/>");
 

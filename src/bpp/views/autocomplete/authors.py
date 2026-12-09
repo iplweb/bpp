@@ -12,7 +12,6 @@ from django import http
 from django.core.exceptions import ImproperlyConfigured
 from django.db import IntegrityError, transaction
 from django.utils import timezone
-from django.utils.safestring import mark_safe
 from queryset_sequence import QuerySetSequence
 
 from bpp.const import GR_WPROWADZANIE_DANYCH
@@ -22,7 +21,9 @@ from bpp.models.autor import Autor, Autor_Jednostka, nazwisko_i_imiona_z_tekstu
 from bpp.models.patent import Patent, Patent_Autor
 from bpp.models.wydawnictwo_ciagle import Wydawnictwo_Ciagle, Wydawnictwo_Ciagle_Autor
 from bpp.models.wydawnictwo_zwarte import Wydawnictwo_Zwarte, Wydawnictwo_Zwarte_Autor
-from bpp.permissions import moze_wprowadzac_dane
+from bpp.permissions import (
+    moze_korzystac_z_podpowiedzi_zgloszen,
+)
 from bpp.util.orm import build_fulltext_search_query
 from bpp.util.ukryte_statusy import widoczni_autorzy, wyklucz_ukryte_statusy
 from pbn_api.models import OsobaZInstytucji
@@ -234,7 +235,9 @@ class AutorAutocompleteBase(
             ):
                 parts.append("🏛️ MNISW")
 
-        return mark_safe(" ".join(parts))
+        # Zwykły tekst: widżety tych podpowiedzi nie mają data-html, więc
+        # select2 wstawia etykietę jako tekst (bez mark_safe).
+        return " ".join(parts)
 
 
 class AutorAutocomplete(GroupRequiredMixin, AutorAutocompleteBase):
@@ -469,9 +472,16 @@ class ImportAutorAutocomplete(GroupRequiredMixin, AutorAutocompleteBase):
 
 
 class ZapisanyJakoAutocomplete(
-    SanitizedAutocompleteMixin, autocomplete.Select2ListView
+    GroupRequiredMixin, SanitizedAutocompleteMixin, autocomplete.Select2ListView
 ):
-    """Autocomplete for 'zapisany jako' field - author name variants."""
+    """Autocomplete for 'zapisany jako' field - author name variants.
+
+    Używany wyłącznie w formularzach autorów rekordu w adminie, więc dostępny
+    tylko dla grupy „wprowadzanie danych” (i superużytkownika) — warianty
+    obejmują poprzednie nazwiska autora.
+    """
+
+    group_required = GR_WPROWADZANIE_DANYCH
 
     def get(self, request, *args, **kwargs):
         # Celem spatchowania tej funkcji jest zmiana tekstu 'Create "%s"'
@@ -616,16 +626,7 @@ class Dyscyplina_Naukowa_PrzypisanieAutocomplete(
     """
 
     def _dostep_dozwolony(self, request):
-        from bpp.models import Uczelnia
-
-        if moze_wprowadzac_dane(request.user):
-            return True
-        uczelnia = Uczelnia.objects.get_for_request(request)
-        if uczelnia is None:
-            return True
-        return uczelnia.sprawdz_uprawnienie(
-            "formularz_zglaszania_publikacji", request, ignoruj_grupe="ignoruj_grupe"
-        )
+        return moze_korzystac_z_podpowiedzi_zgloszen(request)
 
     def dispatch(self, request, *args, **kwargs):
         if not self._dostep_dozwolony(request):

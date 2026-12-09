@@ -46,6 +46,7 @@
 
   function sanitize(html) {
     var tpl = document.createElement("template");
+    // xss-ok: <template> jest inertny, wynik czyści sanitize() poniżej
     tpl.innerHTML = html == null ? "" : String(html);
 
     var walker = document.createTreeWalker(
@@ -181,6 +182,7 @@
   function elementOpisu(pub) {
     var span = document.createElement("span");
     span.className = "bpp-publikacje__opis";
+    // xss-ok: sanitize() zostawia tylko b/i/em/strong/sub/sup/u bez atrybutów
     span.innerHTML = sanitize(pub.opis_bibliograficzny);
     return span;
   }

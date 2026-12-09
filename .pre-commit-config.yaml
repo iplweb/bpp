@@ -125,6 +125,18 @@ repos:
               | src/bpp/static/500\.html$
             )
 
+        # Nowe miejsca, w których dane mogą trafić do strony jako HTML
+        # (innerHTML, .html(), |safe, mark_safe...). Istniejące wystąpienia
+        # są w bin/xss-sinki-baseline.json; świadomy wyjątek: komentarz
+        # `xss-ok: <powód>`. Wykluczenia plików (vendor, testy, migracje)
+        # siedzą w samym skrypcie, żeby CI (--wszystkie) liczyło to samo.
+        # Opis: docs/deweloper/ochrona-przed-xss.md.
+        - id: xss-sinki
+          name: "XSS: nowe wstawki danych jako HTML (JS, szablony, Python)"
+          entry: python bin/check-xss-sinki.py
+          language: python
+          files: \.(js|html|py)$
+
         # Ruff jest przypięty w DWÓCH miejscach, które muszą być równe:
         # `ruff==X` w extrze [dev] w pyproject.toml (to ruff z `uv run
         # ruff`) ORAZ `rev: vX` przy astral-sh/ruff-pre-commit wyżej (to

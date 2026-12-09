@@ -24,6 +24,7 @@ from bpp.models.wydawnictwo_zwarte import Wydawnictwo_Zwarte
 from bpp.permissions import moze_wprowadzac_dane
 from bpp.util.isbn import adnotacje_isbn, warunek_po_isbn
 from bpp.util.orm import build_fulltext_search_query
+from bpp.util.ukryte_statusy import wyklucz_ukryte_statusy
 
 from .mixins import SanitizedAutocompleteMixin
 from .search_services import (
@@ -185,17 +186,6 @@ class GlobalNavigationAutocomplete(
             Rekord.objects.filter(qry).only("tytul_oryginalny"), uczelnia
         )
 
-        # Rekordy o statusie ukrytym na poziomie "podglad" są niedostępne dla
-        # wszystkich POZA użytkownikami z uprawnieniami redaktorskimi
-        # (moze_wprowadzac_dane) — zwykłe zalogowane konto ich nie znajdzie,
-        # spójnie z gate'em na stronie szczegółów rekordu (PracaView).
-        if hasattr(self, "request") and not moze_wprowadzac_dane(self.request.user):
-            uczelnia_status = Uczelnia.objects.get_for_request(self.request)
-            if uczelnia_status is not None:
-                ukryte = uczelnia_status.ukryte_statusy("podglad")
-                ftx = ftx.exclude(status_korekty_id__in=ukryte)
-                glowny = glowny.exclude(status_korekty_id__in=ukryte)
-
         rekordy = [ftx, glowny]
 
         try:
@@ -213,6 +203,14 @@ class GlobalNavigationAutocomplete(
                     uczelnia,
                 )
             )
+
+        # Rekordy o statusie ukrytym na poziomie "podglad" są niedostępne dla
+        # wszystkich POZA użytkownikami z uprawnieniami redaktorskimi
+        # (moze_wprowadzac_dane) — spójnie z gate'em na stronie szczegółów
+        # rekordu (PracaView). Wykluczenie nakładamy na WSZYSTKIE querysety
+        # (także na wyszukiwanie po numerze rekordu).
+        if hasattr(self, "request"):
+            rekordy = [wyklucz_ukryte_statusy(qs, self.request) for qs in rekordy]
         return rekordy
 
     def get_queryset(self):
