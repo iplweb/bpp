@@ -2,6 +2,10 @@ from django.contrib import admin
 from pbn_client.error_record import parse
 
 from bpp.admin.helpers.pbn_api.gui import sprobuj_wyslac_do_pbn_gui
+from bpp.admin.helpers.pbn_api.uprawnienia import (
+    WysylkaDoPBNAdminMixin,
+    akcja_wysylajaca_do_pbn,
+)
 from bpp.admin.helpers.site_filtered import SiteFilteredAdminMixin
 from pbn_api.admin.base import BasePBNAPIAdminNoReadonly
 from pbn_api.admin.widgets import JSONWithActionsWidget
@@ -9,7 +13,9 @@ from pbn_api.models import SentData
 
 
 @admin.register(SentData)
-class SentDataAdmin(SiteFilteredAdminMixin, BasePBNAPIAdminNoReadonly):
+class SentDataAdmin(
+    WysylkaDoPBNAdminMixin, SiteFilteredAdminMixin, BasePBNAPIAdminNoReadonly
+):
     uczelnia_field_path = "uczelnia"
     list_display = [
         "object",
@@ -39,15 +45,15 @@ class SentDataAdmin(SiteFilteredAdminMixin, BasePBNAPIAdminNoReadonly):
     # Override the base class formfield_overrides to use our custom widget
     formfield_overrides = {}
 
+    @akcja_wysylajaca_do_pbn
     def wyslij_ponownie(self, request, qset):
-        pass
-
         for elem in qset:
             obj = elem.object
             sprobuj_wyslac_do_pbn_gui(request, obj)
 
     wyslij_ponownie.short_description = "Wyślij ponownie (tylko błędne)"
 
+    @akcja_wysylajaca_do_pbn
     def wyslij_ponownie_force(self, request, qset):
         for elem in qset:
             obj = elem.object

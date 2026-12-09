@@ -9,6 +9,7 @@ from django.utils.translation import ngettext
 from bpp.admin.helpers.pbn_api.gui import (
     sprobuj_wyslac_do_pbn_gui,
 )
+from bpp.admin.helpers.pbn_api.uprawnienia import akcja_wysylajaca_do_pbn
 from bpp.models import Status_Korekty, Uczelnia
 from bpp.views.cache_publiczny import uniewaznij_cache_publiczny
 from bpp.wersjonowanie import (
@@ -264,6 +265,7 @@ ustaw_w_trakcie_korekty.short_description = "Ustaw status korekty: w trakcie kor
 ustaw_w_trakcie_korekty.allowed_permissions = ("change",)
 
 
+@akcja_wysylajaca_do_pbn
 def wyslij_do_pbn(modeladmin, request, queryset):
     count = queryset.count()
     if count > 10:
@@ -282,6 +284,7 @@ def wyslij_do_pbn(modeladmin, request, queryset):
 wyslij_do_pbn.short_description = "Wyślij do PBN"
 
 
+@akcja_wysylajaca_do_pbn
 def wyslij_do_pbn_w_tle(modeladmin, request, queryset):
     count = queryset.count()
     if count > 2000:

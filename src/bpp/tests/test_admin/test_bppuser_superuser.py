@@ -1,7 +1,7 @@
 """Status superużytkownika w adminie użytkowników zarządzają wyłącznie
 superużytkownicy; staff z uprawnieniem ``change_bppuser`` nie widzi pola
-``is_superuser``, nie edytuje kont superużytkowników i nie nadaje uprawnień,
-których sam nie posiada."""
+``is_superuser``, nie edytuje kont superużytkowników i nie nadaje uprawnień
+bezpośrednich."""
 
 import pytest
 from django.contrib.auth.models import Permission
@@ -195,7 +195,9 @@ def test_odblokuj_logowanie_pomija_superuserow_dla_nie_superusera(client):
 
 
 @pytest.mark.django_db
-def test_nie_superuser_nie_nada_uprawnien_ktorych_nie_ma(client):
+def test_nie_superuser_nie_nada_uprawnien(client):
+    """Uprawnień bezpośrednich nie-superużytkownik nie nadaje wcale — nawet
+    tych, które sam ma (pole jest tylko do odczytu)."""
     operator = _staff("operator")
     inny = BppUser.objects.create_user(username="inny", password=HASLO)
     obce = Permission.objects.get(
@@ -207,13 +209,11 @@ def test_nie_superuser_nie_nada_uprawnien_ktorych_nie_ma(client):
     client.force_login(operator)
 
     res = client.get(reverse("admin:bpp_bppuser_change", args=(inny.pk,)))
-    qs = res.context["adminform"].form.fields["user_permissions"].queryset
-    assert wlasne in qs
-    assert obce not in qs
+    assert "user_permissions" not in res.context["adminform"].form.fields
 
     _zapisz_z_dodatkami(client, inny, user_permissions=[str(obce.pk), str(wlasne.pk)])
     inny.refresh_from_db()
-    assert not inny.user_permissions.filter(pk=obce.pk).exists()
+    assert not inny.user_permissions.exists()
 
 
 @pytest.mark.django_db
