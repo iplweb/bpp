@@ -216,7 +216,10 @@ class BppPasswordResetConfirmView(PasswordResetConfirmView):
                 # Jak ``django.contrib.auth``: token przenosimy do sesji
                 # i przekierowujemy na adres bez tokenu. Formularz (POST),
                 # nagłówek Referer i historia przeglądarki nie niosą już
-                # tokenu; zostaje on tylko w pierwszym GET.
+                # tokenu; zostaje on tylko w pierwszym GET. Nowy klucz sesji:
+                # uprawnienie do formularza nie trafia do identyfikatora
+                # sesji, który istniał przed otwarciem linku.
+                request.session.cycle_key()
                 request.session[KLUCZ_SESJI] = {
                     "uid": self.uidb64,
                     "token": self.token,

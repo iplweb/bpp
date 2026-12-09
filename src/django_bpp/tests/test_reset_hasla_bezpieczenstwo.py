@@ -237,6 +237,31 @@ def test_wejscie_z_linku_przenosi_token_do_sesji(client):
     assert not res.context["validlink"]
 
 
+def test_wejscie_z_linku_zmienia_klucz_sesji(client):
+    from django.conf import settings
+    from django.test import Client
+
+    from django_bpp.reset_hasla import parametry_linku
+
+    user = _konto()
+    uid, timestamp, signature = parametry_linku(user)
+    sesja = client.session
+    sesja["cokolwiek"] = 1
+    sesja.save()
+    stary_klucz = sesja.session_key
+
+    client.get(reverse("password_reset_confirm", args=(uid, timestamp, signature)))
+
+    adres = reverse("password_reset_confirm_ustaw", args=(uid,))
+    assert client.cookies[settings.SESSION_COOKIE_NAME].value != stary_klucz
+    assert client.get(adres).context["validlink"]
+
+    # Przeglądarka ze starym identyfikatorem sesji nie dostaje formularza.
+    inny = Client()
+    inny.cookies[settings.SESSION_COOKIE_NAME] = stary_klucz
+    assert not inny.get(adres).context["validlink"]
+
+
 def test_adres_bez_tokenu_bez_sesji_nie_otwiera_konta(client):
     user = _konto()
     from django_bpp.reset_hasla import parametry_linku
