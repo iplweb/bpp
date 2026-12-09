@@ -212,6 +212,7 @@
     {# Select2 jest wpięty przez jQuery, więc używamy django.jQuery. #}
     var jq = window.django && window.django.jQuery;
     if (jq) {
+        {# xss-ok: id pola formularza wynika z nazwy pola w kodzie #}
         var $select = jq('#{{ form_dodaj.praca.id_for_label }}');
         $select.on('select2:select', function (e) {
             var dane = e.params.data;

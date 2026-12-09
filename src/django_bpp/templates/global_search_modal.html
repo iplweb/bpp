@@ -405,6 +405,7 @@
                 '</li>' +
                 '</ul>' +
                 '</div>';
+            {# xss-ok: stały tekst pomocy #}
             document.getElementById('globalSearchResults').innerHTML = helpHtml;
             setSearchLoading(false);
             selectedIndex = -1;
@@ -490,6 +491,7 @@
 
                 animateHeightAroundSwap(function() {
                     if (query.length === 0) {
+                        {# xss-ok: stały tekst pomocy #}
                         document.getElementById('globalSearchResults').innerHTML = helpHtml;
                     } else {
                         document.getElementById('globalSearchResults').innerHTML =
@@ -597,6 +599,7 @@
             });
 
             animateHeightAroundSwap(function() {
+                {# xss-ok: etykiety escapuje serwer (navigation.py), fraza tylko poza znacznikami #}
                 resultsContainer.innerHTML = html;
             });
             selectedIndex = -1;

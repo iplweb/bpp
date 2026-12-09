@@ -57,6 +57,8 @@ python bin/check-xss-sinki.py --aktualizuj-baseline
 
 Baseline ma tylko maleć. Nie dopisuj do niego nowych miejsc przez
 `--aktualizuj-baseline` — nowe miejsce popraw albo opisz `xss-ok`.
+Po przeglądzie z grudnia 2026 baseline jest pusty: każde wcześniejsze
+wystąpienie zostało poprawione albo opisane komentarzem `xss-ok`.
 
 ### Świadomy wyjątek
 

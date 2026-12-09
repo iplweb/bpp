@@ -53,6 +53,7 @@
                 {% endif %}
                 {% if not praca.informacje and not praca.szczegoly %}
                     {% if praca.wydawnictwo_nadrzedne.opis_bibliograficzny %}
+                        {# xss-ok: opis_bibliograficzny() sanityzuje wynik przez nh3 #}
                         W: {{ praca.wydawnictwo_nadrzedne.opis_bibliograficzny|safe }}
                     {% endif %}
                 {% endif %}
@@ -416,6 +417,7 @@
                 <ol>
                     {% for elem in praca.wydawnictwa_powiazane_posortowane.all %}
                         <li>
+                            {# xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3 (safe_opis_bibliograficzny_html) #}
                             <a href="{% url "bpp:browse_praca" "wydawnictwo_zwarte" elem.pk %}">{{ elem.opis_bibliograficzny_cache|safe }}</a>
                         </li>
                     {% endfor %}

@@ -43,6 +43,7 @@ class RenderHTMLWidget(forms.Textarea):
     def render(self, name, value, renderer, attrs=None):
         # value bywa treścią błędu z PBN (niezaufana) — escapujemy przed
         # zamianą \n na <br>, żeby nie wpuścić HTML-a do panelu admina.
+        # xss-ok: escape() przed zamianą \n na <br>
         return mark_safe(escape(value or "").replace("\n", "<br>"))
 
 

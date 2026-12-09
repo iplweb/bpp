@@ -11,8 +11,10 @@
             }
             var NAPIS = "🔎 Pobierz z PBN";
             var pola = "{{ pola|escapejs }}".split(" ");
+            {# xss-ok: stały znacznik z kodu, bez danych #}
             var przycisk = $("<input type='button' id='id_pobierz_z_pbn' " +
                 "style='margin-left: 5px;'/>").val(NAPIS);
+            {# xss-ok: stały znacznik z kodu, bez danych #}
             var komunikat = $("<div id='id_pobierz_z_pbn_komunikat' " +
                 "role='status' aria-live='polite' " +
                 "style='margin-top: 6px; max-width: 60em;'></div>");
@@ -53,10 +55,12 @@
             }
 
             function pokazKandydatow(kandydaci) {
+                {# xss-ok: stały znacznik z kodu, bez danych #}
                 var lista = $("<ul class='pobierz-z-pbn-kandydaci' " +
                     "style='margin: 4px 0 0 0; padding: 0; list-style: none;'/>");
                 $.each(kandydaci, function (_, k) {
                     var li = $("<li style='margin: 3px 0;'/>");
+                    {# xss-ok: stały znacznik z kodu, bez danych #}
                     var wybierz = $("<input type='button' value='Wybierz' " +
                         "class='pobierz-z-pbn-wybierz' style='margin-right: 6px;'/>");
                     if (k.zajety) {

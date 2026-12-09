@@ -10,6 +10,7 @@
                 <a class="autor-page__praca-overlay"
                    href="{{ praca.get_absolute_url }}"
                    aria-label="Szczegóły publikacji"></a>
+                {# xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3 (safe_opis_bibliograficzny_html) #}
                 <div class="autor-page__praca-opis">{{ praca.opis_bibliograficzny_cache|safe }}</div>
             </li>
         {% endfor %}

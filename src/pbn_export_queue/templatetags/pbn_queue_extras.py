@@ -187,7 +187,9 @@ def format_pbn_error(value, rodzaj_bledu=None):
         if rec.kind == "http" and rec.status_code is not None:
             rendered = _render_http_error(rec, rodzaj_bledu)
             if rendered is not None:
+                # xss-ok: _render_http_error escapuje każdą wartość
                 return mark_safe(rendered)
+        # xss-ok: wartość przez escape()
         return mark_safe(
             f'<div class="pbn-error-text">'
             f"{escape(rec.message or rec.fallback_line)}</div>"
@@ -195,12 +197,14 @@ def format_pbn_error(value, rodzaj_bledu=None):
 
     # Brak linii wyjątku PBN (goła krotka / plaintext) → surowa ostatnia linia.
     if rec.exception_line is None:
+        # xss-ok: wartość przez escape()
         return mark_safe(
             f'<div class="pbn-error-text">{escape(rec.fallback_line)}</div>'
         )
 
     # Linia z modułem PBN, ale bez rozpoznanej klasy (brak ``:``).
     if rec.exception_type is None:
+        # xss-ok: wartość przez escape()
         return mark_safe(
             f'<div class="pbn-error-text">{escape(rec.exception_line)}</div>'
         )
@@ -209,8 +213,10 @@ def format_pbn_error(value, rodzaj_bledu=None):
     if rec.kind == "http" and rec.status_code is not None:
         rendered = _render_http_error(rec, rodzaj_bledu)
         if rendered is not None:
+            # xss-ok: _render_http_error escapuje każdą wartość
             return mark_safe(rendered)
         # Body nie jest poprawnym JSON-em — pokaż surowo.
+        # xss-ok: każda wartość przez escape()
         return mark_safe(
             f'<div class="pbn-error-text">'
             f"{escape(rec.exception_type)}: HTTP {escape(str(rec.status_code))} "
@@ -218,6 +224,7 @@ def format_pbn_error(value, rodzaj_bledu=None):
         )
 
     # Prosty wyjątek (np. StatementsMissing).
+    # xss-ok: każda wartość przez escape()
     return mark_safe(
         f'<div class="pbn-error-text">'
         f"{escape(rec.exception_type)}: {escape(rec.message or '')}</div>"

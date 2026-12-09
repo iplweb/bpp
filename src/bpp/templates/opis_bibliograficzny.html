@@ -12,8 +12,10 @@
 {# w srodku cache'owanego HTML-u, bo listy i wyniki wyszukiwania #}
 {# wstawiaja gotowy blob, nie renderuja pol modelu. #}
 {% if praca.tytul %}
+    {# xss-ok: wynik szablonu opisu przechodzi przez safe_opis_bibliograficzny_html (nh3) #}
     <b>{{ praca.tytul_oryginalny|safe|oznacz_jezyk:praca.jezyk }} ({{ praca.tytul|safe }}).</b>
 {% else %}
+    {# xss-ok: wynik szablonu opisu przechodzi przez safe_opis_bibliograficzny_html (nh3) #}
     <b>{{ praca.tytul_oryginalny|znak_na_koncu:"."|safe|oznacz_jezyk:praca.jezyk }}</b>
 {% endif %}
 {% if praca.charakter_formalny.charakter_ogolny != 'roz' %}
@@ -35,9 +37,11 @@
 {# ****** #}
 
 {% if praca.zrodlo %}
+    {# xss-ok: wynik szablonu opisu przechodzi przez safe_opis_bibliograficzny_html (nh3) #}
     <i>{{ praca.zrodlo.skrot }}</i> {{ praca.informacje|default:""|safe }}
 {% else %}
     {% if praca.informacje %}
+        {# xss-ok: wynik szablonu opisu przechodzi przez safe_opis_bibliograficzny_html (nh3) #}
         {{ praca.informacje|default:""|znak_na_poczatku:" W: "|safe }}
     {% else %}
         {% if praca.wydawnictwo_nadrzedne.tytul_oryginalny %}
@@ -59,13 +63,17 @@
     {# szczególy i uwagi na końcu #}
     {{ praca.miejsce_i_rok|default:"" }}
     {{ praca.wydawnictwo|default:""|znak_na_poczatku:"," }}
+    {# xss-ok: wynik szablonu opisu przechodzi przez safe_opis_bibliograficzny_html (nh3) #}
     {{ praca.szczegoly|default:""|znak_na_poczatku:","|safe }}
     {% if praca.charakter_formalny.charakter_ogolny == 'roz' %}{{ praca.oznaczenie_wydania|default:""|znak_na_koncu:"." }}{% endif %}
+    {# xss-ok: wynik szablonu opisu przechodzi przez safe_opis_bibliograficzny_html (nh3) #}
     {{ praca.uwagi|default:""|znak_na_poczatku:","|safe }}
     {{ praca.isbn|default:""|znak_na_poczatku:"," }}
 {% else %}
     {# szczegóły i uwagi na poczatku #}
+    {# xss-ok: wynik szablonu opisu przechodzi przez safe_opis_bibliograficzny_html (nh3) #}
     {{ praca.szczegoly|default:""|znak_na_poczatku:" "|safe }}
+    {# xss-ok: wynik szablonu opisu przechodzi przez safe_opis_bibliograficzny_html (nh3) #}
     {{ praca.uwagi|default:""|znak_na_poczatku:","|safe }}
     {{ praca.miejsce_i_rok|default:""|znak_na_poczatku:"." }}
     {{ praca.wydawnictwo|default:""|znak_na_poczatku:"," }}

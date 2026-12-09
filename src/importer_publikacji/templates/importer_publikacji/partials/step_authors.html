@@ -837,6 +837,7 @@ $(document).ready(function() {
         $sec.empty();
         $.get(base + importedAuthorPk + '/candidates-modal/').done(
             function(html) {
+                {# xss-ok: partial renderowany przez serwer z autoescape #}
                 $sec.html(html);
             }
         );

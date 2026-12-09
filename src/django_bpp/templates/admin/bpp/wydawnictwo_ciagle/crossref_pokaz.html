@@ -41,6 +41,7 @@
             <p>Wygląda na to, że po stronie BPP może już istnieć taki rekord.</p>
 
             <div class="bibliographic-desc">
+                {# xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3 (safe_opis_bibliograficzny_html) #}
                 <a href="{{ rekord_po_stronie_bpp.get_absolute_url }}" class="record-link">{{ rekord_po_stronie_bpp.opis_bibliograficzny_cache|safe }}</a>
             </div>
 

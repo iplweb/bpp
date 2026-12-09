@@ -78,6 +78,7 @@ class BppDjangoQLSearchMixin(DjangoQLSearchMixin):
         marker = format_html(
             '<span class="bpp-dql-error-loc"{} hidden></span>', flatatt(attrs)
         )
+        # xss-ok: marker z format_html + komunikat djangoql z szablonu z autoescape
         return mark_safe(marker + html)
 
     def djangoql_add_empty_breakdown(self, request, queryset, qs, search_term):
