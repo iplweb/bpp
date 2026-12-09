@@ -130,8 +130,9 @@
                             pokaz("👉", data.komunikat);
                             pokazKandydatow(kandydaci);
                             if (data.podpowiedz) {
-                                komunikat.append($("<p id='id_pobierz_z_pbn_" +
-                                    "podpowiedz'/>").text("💡 " + data.podpowiedz));
+                                komunikat.append($("<p/>")
+                                    .attr("id", "id_pobierz_z_pbn_podpowiedz")
+                                    .text("💡 " + data.podpowiedz));
                             }
                         } else {
                             pokaz("ℹ️", data.komunikat);
