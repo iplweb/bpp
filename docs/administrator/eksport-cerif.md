@@ -57,8 +57,8 @@ puste — BPP nie prowadzi takich rejestrów.
 ## 1. Włączenie i konfiguracja na obiekcie Uczelnia
 
 W module redagowania wybierz z górnego menu **Struktura → Uczelnia**,
-otwórz obiekt uczelni i rozwiń sekcję **„Eksport CERIF / OpenAIRE
-(/cerif-oai/)"**:
+otwórz obiekt uczelni, zakładkę **„Udostępnianie danych”** i sekcję
+**„Eksport CERIF / OpenAIRE (/cerif-oai/)"**:
 
 ![Sekcja „Eksport CERIF / OpenAIRE” w formularzu uczelni](../images/administrator/eksport-cerif/01-sekcja-cerif.png)
 
@@ -126,8 +126,8 @@ Eksport respektuje istniejące mechanizmy widoczności BPP — nie ma osobnej
 | **Projekty i finansowanie** | projekt ma przypisaną jednostkę tej uczelni; grantodawcy wychodzą tylko ci realnie finansujący jej projekty |
 | **Źródła i konferencje** | tylko wtedy, gdy wskazuje na nie eksportowana publikacja tej uczelni |
 
-Kanał **„Eksport CERIF"** ustawia się w formularzu uczelni, w sekcji
-**„Ukryj status korekty"**: dla każdego statusu korekty (np. „przed
+Kanał **„Eksport CERIF"** ustawia się w formularzu uczelni, na zakładce
+**„Wygląd strony”**, w tabeli **„Ukryj status korekty"**: dla każdego statusu korekty (np. „przed
 korektą") można osobno zdecydować,
 czy prace o tym statusie mają wychodzić do eksportu CERIF. Jest to kanał
 niezależny od kanału *API* (który dotyczy REST API i `/oai/`).

@@ -56,12 +56,12 @@ Szczegóły: [Obsługa zgłoszeń publikacji](../redaktor/obsluga-zgloszen.md).
 
 W [edycji danych uczelni](../redaktor/uczelnia.md) opcja **„Pokazuj opcję 'Zgłoś nową publikację'”**
 decyduje, komu pokazywać przycisk zgłaszania na stronie głównej: **„zawsze”**, **„tylko dla
-zalogowanych”** albo **„nigdy”**. Opcja jest w sekcji **„Strona wizualna”**.
+zalogowanych”** albo **„nigdy”**. Opcja jest na zakładce **„Redakcja”**, w sekcji **„Zgłaszanie publikacji”**.
 
-![Opcja „Pokazuj opcję 'Zgłoś nową publikację'” w sekcji „Strona wizualna” danych uczelni](../images/administrator/zglaszanie-publikacji/01-widocznosc-przycisku.png)
+![Opcja „Pokazuj opcję 'Zgłoś nową publikację'” na zakładce „Redakcja” danych uczelni](../images/administrator/zglaszanie-publikacji/01-widocznosc-przycisku.png)
 
 Ta opcja steruje tylko widocznością przycisku. Żeby **wymagać zalogowania** przed wypełnieniem
-formularza (także gdy ktoś wejdzie na niego bezpośrednim linkiem), zaznacz w sekcji
+formularza (także gdy ktoś wejdzie na niego bezpośrednim linkiem), zaznacz w tej samej sekcji
 **„Zgłaszanie publikacji”** (1 na zrzucie poniżej) pole **„Wymagaj zalogowania użytkownika dla formularza zgłaszania
 publikacji”** — niezalogowani zostaną przekierowani na stronę logowania. Przy włączonej
 integracji z [LDAP (ActiveDirectory)](zaawansowane.md#konfiguracja-ldap-activedirectory)

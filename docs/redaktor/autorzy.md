@@ -127,7 +127,8 @@ przy każdej z nich inny numer.
 
 Telefon autora i telefon autora w jednostce to **dane osobowe**. To, kto je
 widzi na stronie autora, ustala opcja **„Pokazuj numery telefonów autorów”**
-w [ustawieniach uczelni](uczelnia.md) (sekcja „Strona wizualna”): *zawsze*,
+w [ustawieniach uczelni](uczelnia.md) (zakładka „Wygląd strony”, sekcja
+„Autorzy i przeglądanie danych”): *zawsze*,
 *tylko dla zalogowanych* (domyślnie), *tylko dla zespołu* albo *nigdy*.
 Ogólny telefon jednostki widać na stronie jednostki zawsze. W API telefon
 autora dostają, tak jak jego e-mail, wyłącznie użytkownicy z uprawnieniem

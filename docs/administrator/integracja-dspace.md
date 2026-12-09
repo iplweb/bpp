@@ -38,7 +38,7 @@ nadać wybranym redaktorom w **Administracja → Użytkownicy**.
 
 Sekcję widzi i zmienia wyłącznie **superużytkownik**. W module
 redagowania wybierz z górnego menu **Struktura → Uczelnia**, otwórz obiekt
-uczelni i przewiń do sekcji **„Repozytorium DSpace (eksport i linki)"**
+uczelni, zakładkę **„Integracje”** i sekcję **„Repozytorium DSpace (eksport i linki)"**
 (do grudnia 2026 nazywała się „DSpace”). Ustaw:
 
 ![Sekcja „Repozytorium DSpace (eksport i linki)” w formularzu uczelni](../images/administrator/integracja-dspace/01-sekcja-dspace.png)

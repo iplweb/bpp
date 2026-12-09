@@ -494,6 +494,9 @@ default = true
 # polityki wheel-only powyżej (kod = nasz fork oficjalnego repo, commit znany).
 # WYCOFAĆ gdy upstream wyda release z #2156 → wróć na PyPI `>=4.5`. Tracking: #280.
 [tool.uv.sources]
+# TYMCZASOWO: zakładki formularza (grp_tabs) z forka — PR do upstreamu
+# sehmaschine/django-grappelli#1093. USUŃ po wydaniu grappelli z zakładkami.
+django-grappelli = { git = "https://github.com/mpasternak/django-grappelli.git", rev = "0670a704e827af448617af37e0eecbb523a673a0" }
 django-import-export = { git = "https://github.com/mpasternak/django-import-export.git", rev = "d6ee0d39194fee31437affbdc6fee5ce549b4b8f" }
 # TYMCZASOWO: django-pbn-client 0.2.2 (sync_dictionary D3 + with_deleted_marker
 # A2) nie jest jeszcze na PyPI. Pin do commita gałęzi feat/deleted-marker

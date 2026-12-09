@@ -180,7 +180,7 @@ Potrzebne jest konto w grupie „wprowadzanie danych”.
 
 !!! warning "Import jest domyślnie wyłączony"
     Włącza go administrator (superużytkownik) w formularzu uczelni, sekcja
-    „Scopus”: pole „Uczelnia ma licencję pozwalającą na import z pliku Scopus”.
+    „Scopus” na zakładce „Integracje”: pole „Uczelnia ma licencję pozwalającą na import z pliku Scopus”.
     Wcześniej trzeba sprawdzić, że umowa uczelni z Elsevier na to pozwala. Bez
     tego przycisku importu nie ma na liście, a podglądu zrobionego wcześniej
     nie da się zatwierdzić. Ręczne wpisywanie CiteScore działa zawsze.
