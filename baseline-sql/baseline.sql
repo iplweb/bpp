@@ -17598,6 +17598,18 @@ COPY public.django_countdown_sitecountdown (id, countdown_time, message, long_de
 --
 
 COPY public.django_migrations (id, app, name, applied) FROM stdin;
+1104	import_polon	0017_liveops	2000-01-01 00:00:00+00
+878	przemapuj_zrodlo	0001_initial	2000-01-01 00:00:00+00
+26	axes	0007_alter_accessattempt_unique_together	2000-01-01 00:00:00+00
+28	axes	0009_add_session_hash	2000-01-01 00:00:00+00
+29	axes	0010_accessattemptexpiration	2000-01-01 00:00:00+00
+30	dynamic_admin_columns	0001_initial	2000-01-01 00:00:00+00
+31	ewaluacja_common	0001_initial	2000-01-01 00:00:00+00
+32	ewaluacja_common	0002_populate_rodzaje_autorow	2000-01-01 00:00:00+00
+33	ewaluacja_common	0003_add_sort_field	2000-01-01 00:00:00+00
+34	ewaluacja_common	0004_alter_rodzaj_autora_options	2000-01-01 00:00:00+00
+37	pbn_api	0003_conference	2000-01-01 00:00:00+00
+38	pbn_api	0004_journal	2000-01-01 00:00:00+00
 266	bpp	0179_auto_20190910_1416	2000-01-01 00:00:00+00
 284	bpp	0197_auto_20200223_2142	2000-01-01 00:00:00+00
 44	pbn_api	0010_auto_20210504_0040	2000-01-01 00:00:00+00
@@ -18398,7 +18410,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 643	easyaudit	0010_repr_text	2000-01-01 00:00:00+00
 122	bpp	0045_auto_20160809_0004	2000-01-01 00:00:00+00
 615	django_celery_results	0006_taskresult_date_created	2000-01-01 00:00:00+00
-1104	import_polon	0017_liveops	2000-01-01 00:00:00+00
 165	bpp	0084_strona_tom_nr_zeszytu	2000-01-01 00:00:00+00
 166	bpp	0085_strony_help_text	2000-01-01 00:00:00+00
 430	bpp	0335_autorzy_oswiadczenie_ken	2000-01-01 00:00:00+00
@@ -18496,7 +18507,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 864	pbn_komparator_zrodel	0003_remove_rozbieznosczrodlapbn_pbn_kompara_zrodlo__8665da_idx_and_more	2000-01-01 00:00:00+00
 876	przemapuj_zrodla_pbn	0002_przemapowaniezrodla_typ_operacji_and_more	2000-01-01 00:00:00+00
 877	przemapuj_zrodla_pbn	0003_alter_przemapowaniezrodla_zrodlo_nowe_and_more	2000-01-01 00:00:00+00
-878	przemapuj_zrodlo	0001_initial	2000-01-01 00:00:00+00
 968	bpp	0415_rename_accessible_sites_to_uczelnie	2000-01-01 00:00:00+00
 879	przemapuj_zrodlo	0002_remove_przemapowazrodla_przemapuj_z_zrodlo__8d9224_idx_and_more	2000-01-01 00:00:00+00
 881	raport_slotow	0002_auto_20200316_2027	2000-01-01 00:00:00+00
@@ -18777,16 +18787,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 23	axes	0004_auto_20181024_1538	2000-01-01 00:00:00+00
 24	axes	0005_remove_accessattempt_trusted	2000-01-01 00:00:00+00
 723	formdefaults	0001_initial	2000-01-01 00:00:00+00
-26	axes	0007_alter_accessattempt_unique_together	2000-01-01 00:00:00+00
-28	axes	0009_add_session_hash	2000-01-01 00:00:00+00
-29	axes	0010_accessattemptexpiration	2000-01-01 00:00:00+00
-30	dynamic_admin_columns	0001_initial	2000-01-01 00:00:00+00
-31	ewaluacja_common	0001_initial	2000-01-01 00:00:00+00
-32	ewaluacja_common	0002_populate_rodzaje_autorow	2000-01-01 00:00:00+00
-33	ewaluacja_common	0003_add_sort_field	2000-01-01 00:00:00+00
-34	ewaluacja_common	0004_alter_rodzaj_autora_options	2000-01-01 00:00:00+00
-37	pbn_api	0003_conference	2000-01-01 00:00:00+00
-38	pbn_api	0004_journal	2000-01-01 00:00:00+00
 264	bpp	0178_auto_20190905_2020	2000-01-01 00:00:00+00
 39	pbn_api	0005_auto_20210406_0436	2000-01-01 00:00:00+00
 986	bpp	0444_merge_20260616_1920	2000-01-01 00:00:00+00
@@ -18865,6 +18865,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1270	bpp	0555_admin_wyszukiwanie_trygramy	2000-01-01 00:00:00+00
 1271	bpp	0556_uczelnia_altmetric	2000-01-01 00:00:00+00
 1272	bpp	0557_uczelnia_indeks_autorow	2000-01-01 00:00:00+00
+1273	bpp	0558_puste_hasla_nieuzywalne	2000-01-01 00:00:00+00
 \.
 
 
@@ -21072,7 +21073,7 @@ SELECT pg_catalog.setval('public.django_countdown_sitecountdown_id_seq', 1, fals
 -- Name: django_migrations_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.django_migrations_id_seq', 1272, true);
+SELECT pg_catalog.setval('public.django_migrations_id_seq', 1273, true);
 
 
 --
