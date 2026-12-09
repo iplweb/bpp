@@ -228,6 +228,9 @@ env = environ.Env(
     # Prometheus
     #
     DJANGO_BPP_ENABLE_PROMETHEUS=(bool, False),
+    # Liczba reverse-proxy przed Django dopisujących X-Forwarded-For
+    # (bpp-deploy: sam nginx = 1). Patrz django_bpp/client_ip.py.
+    DJANGO_BPP_TRUSTED_PROXY_COUNT=(int, 1),
     #
     # Liczniki w filtrac
     #
@@ -1407,6 +1410,9 @@ REST_FRAMEWORK = {
         "search_anon": "60/minute",
         "search_user": "240/minute",
     },
+    # Domyślne get_ident DRF (inne throttle niż Search*) — ta sama liczba
+    # proxy co BPP_TRUSTED_PROXY_COUNT; bez tego DRF bierze cały nagłówek XFF.
+    "NUM_PROXIES": env("DJANGO_BPP_TRUSTED_PROXY_COUNT"),
 }
 
 BPP_WALIDUJ_AFILIACJE_AUTOROW = (
@@ -1802,6 +1808,11 @@ AXES_LOCKOUT_TEMPLATE = "axes_lockout.html"
 # REMOTE_ADDR = IP nginxa i komponent (ip_address) lockoutu zlałby się do jednej
 # wartości dla wszystkich. Patrz django_bpp/client_ip.py.
 AXES_CLIENT_IP_CALLABLE = "django_bpp.client_ip.get_client_ip"
+# Ile proxy przed Django dokleja wpis do X-Forwarded-For (IP klienta = N-ty
+# wpis od prawej). Domyślnie 1 (nginx z bpp-deploy jest brzegiem). Większa
+# wartość tylko gdy przed nginx stoi kolejne proxy, które samo dokleja
+# $remote_addr — inaczej klient wybiera sobie IP.
+BPP_TRUSTED_PROXY_COUNT = env("DJANGO_BPP_TRUSTED_PROXY_COUNT")
 # Handler bazodanowy (domyślny) działa jednolicie w dev/test/prod; cache handler
 # byłby no-op pod DummyCache (dev/test). Tabela AccessAttempt daje wgląd w adminie.
 #
