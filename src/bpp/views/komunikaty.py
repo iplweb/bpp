@@ -18,14 +18,14 @@ from messages_extends.models import Message
 def _odpowiedz(request):
     if request.headers.get("x-requested-with") == "XMLHttpRequest":
         return HttpResponse("")
-    powrot = request.META.get("HTTP_REFERER")
-    if not powrot or not url_has_allowed_host_and_scheme(
+    powrot = request.META.get("HTTP_REFERER", "")
+    if url_has_allowed_host_and_scheme(
         powrot,
         allowed_hosts={request.get_host()},
         require_https=request.is_secure(),
     ):
-        powrot = "/"
-    return HttpResponseRedirect(powrot)
+        return HttpResponseRedirect(powrot)
+    return HttpResponseRedirect("/")
 
 
 @require_POST
