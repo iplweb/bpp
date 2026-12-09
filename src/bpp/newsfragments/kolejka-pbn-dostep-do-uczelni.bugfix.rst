@@ -1,0 +1,1 @@
+Kolejka eksportu do PBN w instalacji z wieloma uczelniami pokazuje wpisy i pozwala ponawiać wysyłkę tylko użytkownikom, którzy mają dostęp do uczelni z adresu strony (pole „Dostęp do uczelni” w koncie; puste pole oznacza wszystkie uczelnie). W instalacji z jedną uczelnią nic się nie zmienia.

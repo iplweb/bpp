@@ -45,6 +45,18 @@ def moze_wprowadzac_dane(user) -> bool:
     )
 
 
+def ma_dostep_do_uczelni(user, uczelnia) -> bool:
+    """Czy ``user`` ma dostęp do ``uczelnia`` wg ``accessible_uczelnie``.
+
+    Konwencja jak w ``SiteResolutionMiddleware``: superużytkownik — zawsze;
+    puste ``accessible_uczelnie`` — brak ograniczenia (wszystkie uczelnie);
+    ``uczelnia is None`` — nie ma czego sprawdzać."""
+    if uczelnia is None or user.is_superuser:
+        return True
+    dostepne = user.accessible_uczelnie.all()
+    return not dostepne.exists() or dostepne.filter(pk=uczelnia.pk).exists()
+
+
 def moze_korzystac_z_podpowiedzi_zgloszen(request) -> bool:
     """Czy oglądający ``request`` może korzystać z podpowiedzi formularza
     zgłaszania publikacji (jednostka, dyscyplina autora).
