@@ -606,7 +606,7 @@ class AutorView(RekordUsunietyDetailMixin, DetailView):
 
         from ewaluacja_metryki.views.mixins import moze_ogladac_metryki_autora
 
-        return moze_ogladac_metryki_autora(request.user, self.object)
+        return moze_ogladac_metryki_autora(request.user, self.object, request)
 
     def _raport_links(self, request, uczelnia=None):
         """Linki do raportu autora — tylko gdy raport jest widoczny dla

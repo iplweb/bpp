@@ -114,10 +114,11 @@ class BppUser(AbstractUser, ModelZAdnotacjami):
         "Powiązanie z autorem potwierdzone",
         default=False,
         help_text="Powiązanie dobrane automatycznie (po e-mailu albo imieniu "
-        "i nazwisku) nie jest potwierdzone. Dopiero potwierdzone pozwala "
-        "edytować stronę autora i oglądać jego metryki, a kierownikowi "
-        "jednostki daje wgląd w „Metryki jednostek” jego jednostki. "
-        "Wybranie autora w tym formularzu potwierdza powiązanie.",
+        "i nazwisku) nie jest potwierdzone. Tylko potwierdzone daje "
+        "kierownikowi jednostki wgląd w „Metryki jednostek” jego jednostki. "
+        "Gdy uczelnia wymaga potwierdzenia powiązania (ustawienie uczelni), "
+        "dopiero potwierdzone pozwala też edytować stronę autora i oglądać "
+        "jego metryki. Wybranie autora w tym formularzu potwierdza powiązanie.",
     )
 
     def __str__(self):

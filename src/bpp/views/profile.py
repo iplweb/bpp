@@ -100,9 +100,10 @@ class ProfilUzytkownikaView(LoginRequiredMixin, TemplateView):
         context["oidc_identities"] = user.oidc_identities.all()
         context["orcid_identities"] = user.orcid_identities.all()
         autor = getattr(user, "autor", None)
-        # Niepotwierdzone powiązanie: bez edycji strony i bez metryk autora,
-        # tylko informacja, że czeka na administratora kont.
-        if autor is not None and autor_czeka_na_potwierdzenie(user):
+        # Niepotwierdzone powiązanie, gdy uczelnia wymaga potwierdzenia: bez
+        # edycji strony i bez metryk autora, tylko informacja, że czeka na
+        # administratora kont.
+        if autor is not None and autor_czeka_na_potwierdzenie(user, self.request):
             context["autor_niepotwierdzony"] = autor
             autor = None
         context["autor"] = autor

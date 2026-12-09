@@ -1,9 +1,12 @@
-"""Niepotwierdzone powiązanie konta z autorem nie daje praw autora.
+"""Niepotwierdzone powiązanie konta z autorem a prawa autora.
 
-Powiązanie dobrane automatycznie (po e-mailu albo imieniu i nazwisku,
+Gdy uczelnia wymaga potwierdzenia
+(``Uczelnia.wymagaj_potwierdzenia_powiazania_z_autorem``), powiązanie dobrane
+automatycznie (po e-mailu albo imieniu i nazwisku,
 ``autor_potwierdzony=False``) nie pozwala edytować strony autora, zarządzać
 jego wyróżnionymi pracami, pobierać oryginału zdjęcia ani oglądać metryk —
-dopiero potwierdzenie przez administratora kont.
+dopiero potwierdzenie przez administratora kont. Gdy nie wymaga (domyślnie),
+powiązanie dobrane automatycznie daje te prawa.
 """
 
 import pytest
@@ -24,6 +27,13 @@ def autor():
     return baker.make(Autor, imiona="Anna", nazwisko="Dopasowana")
 
 
+@pytest.fixture
+def wymaga(uczelnia):
+    uczelnia.wymagaj_potwierdzenia_powiazania_z_autorem = True
+    uczelnia.save()
+    return uczelnia
+
+
 def _konto(autor, potwierdzony):
     return BppUser.objects.create_user(
         username="dopasowane", autor=autor, autor_potwierdzony=potwierdzony
@@ -42,7 +52,7 @@ def _komunikaty(res):
         "bpp:profil-wybrane-publikacje",
     ],
 )
-def test_strona_autora_wymaga_potwierdzenia(client, autor, url):
+def test_strona_autora_wymaga_potwierdzenia(client, autor, wymaga, url):
     client.force_login(_konto(autor, potwierdzony=False))
 
     res = client.get(reverse(url), follow=True)
@@ -59,7 +69,7 @@ def test_strona_autora_po_potwierdzeniu(client, autor):
     assert res.status_code == 200
 
 
-def test_profil_pokazuje_ze_powiazanie_czeka(client, autor):
+def test_profil_pokazuje_ze_powiazanie_czeka(client, autor, wymaga):
     client.force_login(_konto(autor, potwierdzony=False))
 
     tresc = client.get(reverse("bpp:profil-uzytkownika")).content.decode()
@@ -70,7 +80,7 @@ def test_profil_pokazuje_ze_powiazanie_czeka(client, autor):
 
 @pytest.mark.parametrize("potwierdzony,status", [(False, 404), (True, 200)])
 def test_oryginal_zdjecia_wymaga_potwierdzenia(
-    client, autor, settings, tmp_path, potwierdzony, status
+    client, autor, wymaga, settings, tmp_path, potwierdzony, status
 ):
     settings.MEDIA_ROOT = str(tmp_path)
     settings.SENDFILE_ROOT = str(tmp_path)
@@ -83,7 +93,7 @@ def test_oryginal_zdjecia_wymaga_potwierdzenia(
     assert res.status_code == status
 
 
-def test_lista_metryk_wymaga_potwierdzenia(client, autor):
+def test_lista_metryk_wymaga_potwierdzenia(client, autor, wymaga):
     client.force_login(_konto(autor, potwierdzony=False))
 
     res = client.get(reverse("ewaluacja_metryki:lista"), follow=True)
@@ -99,7 +109,7 @@ _POLA_LICZBOWE_METRYKI = [
 ]
 
 
-def test_szczegoly_metryki_wymagaja_potwierdzenia(client, autor):
+def test_szczegoly_metryki_wymagaja_potwierdzenia(client, autor, wymaga):
     dyscyplina = baker.make(Dyscyplina_Naukowa, kod="9.9")
     # Jawne wartości liczbowe: losowe z bakera potrafią przekroczyć precyzję
     # pól (np. procent_wykorzystania_slotow, max_digits=5) i test był niestabilny.
@@ -119,9 +129,140 @@ def test_szczegoly_metryki_wymagaja_potwierdzenia(client, autor):
     assert res.status_code != 200
 
 
-def test_moze_ogladac_metryki_autora_wymaga_potwierdzenia(autor):
+def test_moze_ogladac_metryki_autora_wymaga_potwierdzenia(autor, wymaga):
     from ewaluacja_metryki.views.mixins import moze_ogladac_metryki_autora
 
     assert not moze_ogladac_metryki_autora(_konto(autor, False), autor)
     BppUser.objects.all().delete()
     assert moze_ogladac_metryki_autora(_konto(autor, True), autor)
+
+
+# --- uczelnia nie wymaga potwierdzenia (domyślnie) ---------------------------
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "bpp:profil-edycja",
+        "bpp:profil-podglad",
+        "bpp:profil-wybrane-publikacje",
+    ],
+)
+def test_bez_wymogu_strona_autora_dostepna(client, autor, uczelnia, url):
+    assert not uczelnia.wymagaj_potwierdzenia_powiazania_z_autorem
+    client.force_login(_konto(autor, potwierdzony=False))
+
+    res = client.get(reverse(url))
+
+    assert res.status_code == 200
+
+
+def test_bez_wymogu_profil_pokazuje_autora(client, autor, uczelnia):
+    client.force_login(_konto(autor, potwierdzony=False))
+
+    tresc = client.get(reverse("bpp:profil-uzytkownika")).content.decode()
+
+    assert "czeka na potwierdzenie" not in tresc
+    assert reverse("bpp:profil-edycja") in tresc
+
+
+def test_bez_wymogu_oryginal_zdjecia(client, autor, uczelnia, settings, tmp_path):
+    settings.MEDIA_ROOT = str(tmp_path)
+    settings.SENDFILE_ROOT = str(tmp_path)
+    settings.SENDFILE_BACKEND = "django_sendfile.backends.simple"
+    autor.zdjecie.save("z.webp", ContentFile(b"RIFF-zdjecie"), save=True)
+    client.force_login(_konto(autor, potwierdzony=False))
+
+    res = client.get(reverse("bpp:oryginal-zdjecia-autora", args=[autor.pk]))
+
+    assert res.status_code == 200
+
+
+def test_bez_wymogu_metryki_autora(client, autor, uczelnia):
+    from ewaluacja_metryki.views.mixins import moze_ogladac_metryki_autora
+
+    dyscyplina = baker.make(Dyscyplina_Naukowa, kod="9.9")
+    baker.make(
+        MetrykaAutora,
+        autor=autor,
+        dyscyplina_naukowa=dyscyplina,
+        uczelnia=uczelnia,
+        **{pole: 1 for pole in _POLA_LICZBOWE_METRYKI},
+    )
+    konto = _konto(autor, potwierdzony=False)
+    client.force_login(konto)
+
+    assert client.get(reverse("ewaluacja_metryki:lista")).status_code == 200
+    res = client.get(
+        reverse("ewaluacja_metryki:szczegoly", args=[autor.slug, dyscyplina.kod])
+    )
+    assert res.status_code == 200
+    assert moze_ogladac_metryki_autora(konto, autor)
+
+
+# --- instalacja wielouczelniana ----------------------------------------------
+
+
+def _zadanie(rf, uczelnia):
+    request = rf.get("/")
+    # Uczelnia ustalona dla żądania (jak SiteResolutionMiddleware).
+    request._uczelnia = uczelnia
+    return request
+
+
+@pytest.fixture
+def druga_uczelnia(db):
+    from bpp.models import Uczelnia
+
+    return baker.make(Uczelnia, skrot="DR", nazwa="Druga uczelnia")
+
+
+def test_wielouczelniana_rozstrzyga_uczelnia_zadania(rf, autor, uczelnia, wymaga):
+    from bpp.models import Uczelnia
+    from bpp.permissions import potwierdzony_autor_id
+
+    nie_wymaga = baker.make(Uczelnia, skrot="NW", nazwa="Nie wymaga")
+    konto = _konto(autor, potwierdzony=False)
+
+    assert potwierdzony_autor_id(konto, _zadanie(rf, wymaga)) is None
+    assert potwierdzony_autor_id(konto, _zadanie(rf, nie_wymaga)) == autor.pk
+
+
+def test_wielouczelniana_autor_z_uczelni_wymagajacej(
+    rf, autor, uczelnia, wymaga, druga_uczelnia
+):
+    """Wejście przez domenę uczelni bez wymogu nie omija ustawienia uczelni,
+    z której jednostką autor jest związany."""
+    from bpp.models import Autor_Jednostka, Jednostka
+    from bpp.permissions import potwierdzony_autor_id
+
+    jednostka = baker.make(Jednostka, uczelnia=wymaga)
+    Autor_Jednostka.objects.create(autor=autor, jednostka=jednostka)
+    konto = _konto(autor, potwierdzony=False)
+
+    assert potwierdzony_autor_id(konto, _zadanie(rf, druga_uczelnia)) is None
+
+
+@pytest.mark.parametrize("ktoras_wymaga", [True, False])
+def test_bez_ustalonej_uczelni_wymaga_gdy_ktorakolwiek_wymaga(
+    rf, autor, uczelnia, druga_uczelnia, ktoras_wymaga
+):
+    from bpp.permissions import potwierdzony_autor_id
+
+    druga_uczelnia.wymagaj_potwierdzenia_powiazania_z_autorem = ktoras_wymaga
+    druga_uczelnia.save()
+    konto = _konto(autor, potwierdzony=False)
+
+    wynik = potwierdzony_autor_id(konto, _zadanie(rf, None))
+    assert wynik == (None if ktoras_wymaga else autor.pk)
+    # Bez żądania (np. ``user_passes_test``) — tak samo.
+    assert potwierdzony_autor_id(konto) == wynik
+
+
+def test_potwierdzone_powiazanie_zawsze_daje_prawa_autora(rf, autor, wymaga):
+    from bpp.permissions import potwierdzony_autor_id
+
+    konto = _konto(autor, potwierdzony=True)
+
+    assert potwierdzony_autor_id(konto, _zadanie(rf, wymaga)) == autor.pk
+    assert potwierdzony_autor_id(konto) == autor.pk

@@ -436,6 +436,13 @@ class UczelniaAdmin(
             },
         ),
         (
+            "Konta powiązane z autorami",
+            {
+                "classes": ("grp-collapse grp-open",),
+                "fields": ("wymagaj_potwierdzenia_powiazania_z_autorem",),
+            },
+        ),
+        (
             "Profil autora (podstrona)",
             {
                 "classes": ("grp-collapse grp-open",),
@@ -620,7 +627,10 @@ class UczelniaAdmin(
                 Ukryj_Status_KorektyInline,
             ),
         ),
-        ("Profil autora", ("Profil autora (podstrona)",)),
+        (
+            "Profil autora",
+            ("Profil autora (podstrona)", "Konta powiązane z autorami"),
+        ),
         ("Wydruki", ("Wydruki",)),
         (
             "Redakcja",
