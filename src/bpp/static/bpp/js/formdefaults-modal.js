@@ -54,6 +54,7 @@
     // <template> nie wykonuje skryptów ani nie ładuje obrazków.
     function fragmentOkna(html) {
         var tpl = document.createElement("template");
+        // xss-ok: fragment wyrenderowany przez szablon BPP (autoescape), <template> nie wykonuje skryptów
         tpl.innerHTML = html;
         if (!tpl.content.querySelector(".fd-modal-backdrop")) {
             return null;

@@ -1,0 +1,159 @@
+"""Strony odwiedzane z „trującymi” danymi — lista jako dane.
+
+Nową stronę dopisuje się jedną linią ``Strona(...)``. ``url`` dostaje
+``TrujaceDane`` i zwraca ścieżkę. ``rola``: ``anon`` (bez logowania) albo
+``admin``. ``fikstury``: dodatkowe fikstury z danymi potrzebne stronie.
+``xfail`` / ``xfail_serwer``: strona z wykonaniem ładunku (w przeglądarce /
+w HTML-u z serwera), którego poprawka jest w toku (``strict=True`` — po
+poprawce trzeba zdjąć oznaczenie).
+"""
+
+from __future__ import annotations
+
+import re
+import unicodedata
+from collections.abc import Callable
+from dataclasses import dataclass
+from urllib.parse import quote
+
+import pytest
+from django.urls import reverse
+
+from integration_tests.xss.ladunki import PREFIKS, ladunek
+
+
+@dataclass(frozen=True)
+class Strona:
+    nazwa: str
+    url: Callable
+    rola: str = "anon"
+    fikstury: tuple[str, ...] = ()
+    xfail: str | None = None
+    # To samo dla warstwy bez przeglądarki (HTML z serwera).
+    xfail_serwer: str | None = None
+
+
+def _praca(rekord):
+    return lambda d: reverse(
+        "bpp:browse_praca",
+        args=(type(getattr(d, rekord))._meta.model_name, getattr(d, rekord).pk),
+    )
+
+
+def _admin(model, akcja="changelist", obiekt=None, zapytanie=""):
+    def url(d):
+        app = "bpp"
+        if akcja == "changelist":
+            return reverse(f"admin:{app}_{model}_changelist") + zapytanie
+        return reverse(f"admin:{app}_{model}_{akcja}", args=(getattr(d, obiekt).pk,))
+
+    return url
+
+
+SZUKAJ = "?q=" + PREFIKS
+# Bez ``page``: nienumeryczny ``page`` odrzuca middleware (HTTP 444).
+ODBITY = "?q=" + quote(ladunek(99)) + "&search=" + quote(ladunek(98))
+
+STRONY_PUBLICZNE = [
+    Strona("strona główna", lambda d: "/"),
+    Strona("strona główna z odbitym ?q", lambda d: "/" + ODBITY),
+    Strona("uczelnia", lambda d: d.uczelnia.get_absolute_url()),
+    Strona("lista wydziałów", lambda d: reverse("bpp:browse_wydzialy")),
+    Strona("wydział", lambda d: d.wydzial.get_absolute_url()),
+    Strona("lista jednostek", lambda d: reverse("bpp:browse_jednostki")),
+    Strona(
+        "lista jednostek z wyszukiwaniem",
+        lambda d: reverse("bpp:browse_jednostki") + "?search=" + PREFIKS,
+    ),
+    Strona("jednostka", lambda d: d.jednostka.get_absolute_url()),
+    Strona("lista autorów", lambda d: reverse("bpp:browse_autorzy")),
+    Strona(
+        "lista autorów z wyszukiwaniem",
+        lambda d: reverse("bpp:browse_autorzy") + "?search=" + PREFIKS,
+    ),
+    Strona(
+        "lista autorów z odbitym wyszukiwaniem",
+        lambda d: reverse("bpp:browse_autorzy") + "?search=" + quote(ladunek(97)),
+    ),
+    Strona("autor", lambda d: d.autor.get_absolute_url()),
+    Strona(
+        "autor — powiązania",
+        lambda d: reverse("bpp:browse_autor_powiazania", args=(d.autor.pk,)),
+    ),
+    Strona("lista źródeł", lambda d: reverse("bpp:browse_zrodla")),
+    Strona("źródło", lambda d: d.zrodlo.get_absolute_url()),
+    Strona("lista wydawców", lambda d: reverse("bpp:browse_wydawcy")),
+    Strona("wydawca", lambda d: d.wydawca.get_absolute_url()),
+    Strona("rok", lambda d: reverse("bpp:browse_rok", args=(d.ciagle.rok,))),
+    Strona("praca — artykuł", _praca("ciagle")),
+    Strona("praca — książka", _praca("zwarte")),
+    Strona(
+        "ranking autorów",
+        lambda d: reverse("bpp:ranking-autorow", args=(d.ciagle.rok, d.ciagle.rok)),
+    ),
+    Strona("wyszukiwarka", lambda d: reverse("multiseek:index")),
+    Strona("wyszukiwarka z odbitym ?q", lambda d: reverse("multiseek:index") + ODBITY),
+]
+
+STRONY_ADMINA = [
+    Strona("admin — pulpit", lambda d: reverse("admin:index"), "admin"),
+    Strona("admin — autorzy", _admin("autor", zapytanie=SZUKAJ), "admin"),
+    Strona("admin — autorzy z odbitym ?q", _admin("autor", zapytanie=ODBITY), "admin"),
+    Strona("admin — autor", _admin("autor", "change", "autor"), "admin"),
+    Strona("admin — jednostki", _admin("jednostka", zapytanie=SZUKAJ), "admin"),
+    Strona("admin — jednostka", _admin("jednostka", "change", "jednostka"), "admin"),
+    Strona("admin — uczelnia", _admin("uczelnia", "change", "uczelnia"), "admin"),
+    Strona("admin — źródła", _admin("zrodlo", zapytanie=SZUKAJ), "admin"),
+    Strona("admin — źródło", _admin("zrodlo", "change", "zrodlo"), "admin"),
+    Strona("admin — wydawcy", _admin("wydawca", zapytanie=SZUKAJ), "admin"),
+    Strona(
+        "admin — prace ciągłe", _admin("wydawnictwo_ciagle", zapytanie=SZUKAJ), "admin"
+    ),
+    Strona(
+        "admin — praca ciągła",
+        _admin("wydawnictwo_ciagle", "change", "ciagle"),
+        "admin",
+    ),
+    Strona(
+        "admin — prace zwarte", _admin("wydawnictwo_zwarte", zapytanie=SZUKAJ), "admin"
+    ),
+    Strona(
+        "admin — praca zwarta",
+        _admin("wydawnictwo_zwarte", "change", "zwarte"),
+        "admin",
+    ),
+    Strona("admin — konferencje", _admin("konferencja"), "admin"),
+    Strona("admin — serie wydawnicze", _admin("seria_wydawnicza"), "admin"),
+    Strona("admin — dyscypliny", _admin("dyscyplina_naukowa"), "admin"),
+    Strona("admin — historia autora", _admin("autor", "history", "autor"), "admin"),
+    Strona("admin — usuwanie autora", _admin("autor", "delete", "autor"), "admin"),
+    Strona(
+        "deduplikator autorów",
+        lambda d: reverse("deduplikator_autorow:duplicate_authors"),
+        "admin",
+        fikstury=("trujacy_kandydat_duplikatu",),
+    ),
+    Strona(
+        "liczba N — udziały za cały okres",
+        lambda d: reverse("ewaluacja_liczba_n:udzialy-za-calosc-list"),
+        "admin",
+        fikstury=("trujace_udzialy_liczby_n",),
+    ),
+]
+
+STRONY = STRONY_PUBLICZNE + STRONY_ADMINA
+
+
+def _id(tekst):
+    ascii_ = unicodedata.normalize("NFKD", tekst).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", "-", ascii_.lower()).strip("-")
+
+
+def parametry(strony, serwer=False):
+    """Parametry pytest: czytelne id i ``xfail`` właściwy dla warstwy."""
+    wynik = []
+    for s in strony:
+        powod = s.xfail_serwer if serwer else s.xfail
+        znaczniki = [pytest.mark.xfail(strict=True, reason=powod)] if powod else []
+        wynik.append(pytest.param(s, id=_id(s.nazwa), marks=znaczniki))
+    return wynik

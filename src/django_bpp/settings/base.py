@@ -1856,6 +1856,9 @@ DJANGO_EASY_AUDIT_PROPAGATE_EXCEPTIONS = True
 DJANGO_EASY_AUDIT_WATCH_REQUEST_EVENTS = False
 DJANGO_EASY_AUDIT_ADMIN_SHOW_REQUEST_EVENTS = False
 DJANGO_EASY_AUDIT_READONLY_EVENTS = True
+# Backend zapisu maskujący pola EncryptedTextField (sekrety integracji)
+# w ``changed_fields`` i ``object_json_repr`` — patrz bpp/easyaudit_shim.py.
+DJANGO_EASY_AUDIT_LOGGING_BACKEND = "bpp.easyaudit_shim.BackendMaskujacySekrety"
 DJANGO_EASY_AUDIT_CRUD_DIFFERENCE_CALLBACKS = [
     "bpp.util.dont_log_anonymous_crud_events"
 ]

@@ -15,6 +15,7 @@ from django.views.generic import DetailView, ListView, TemplateView, View
 
 from bpp.models import Autor, Tytul, Uczelnia
 from bpp.util import zaloguj_polkniety_wyjatek
+from bpp.util.uczelnia_scope import scope_autor_do_uczelni
 from bpp.wersjonowanie import (
     zarejestruj_utworzenie,
     zmiana_rekordu,
@@ -29,6 +30,20 @@ from .core import get_cache_status
 from .models import CachedScientistMatch, DoNotRemind, MatchCacheRebuildOperation
 
 logger = logging.getLogger(__name__)
+
+
+def _autorzy_dla(request):
+    """Autorzy, których ``request.user`` może powiązać z naukowcem PBN.
+
+    Superużytkownik — wszyscy. Pozostali — w instalacji wielouczelnianej
+    tylko autorzy związani (obecnie lub historycznie) z uczelnią bieżącego
+    hosta, spójnie z zawężeniem w ``AutorAdmin``. W instalacji z jedną
+    uczelnią bez zawężenia.
+    """
+    qs = Autor.objects.all()
+    if request.user.is_superuser:
+        return qs
+    return scope_autor_do_uczelni(qs, Uczelnia.objects.get_for_request(request))
 
 
 @method_decorator(staff_member_required, name="dispatch")
@@ -333,8 +348,8 @@ def link_scientist(request, scientist_id):
         return JsonResponse({"status": "error", "message": "No autor_id provided"})
 
     try:
-        autor = Autor.objects.get(pk=autor_id)
-    except Autor.DoesNotExist:
+        autor = _autorzy_dla(request).get(pk=autor_id)
+    except (Autor.DoesNotExist, ValueError):
         return JsonResponse({"status": "error", "message": "Autor not found"})
 
     # Check if autor already has a different PBN UID
@@ -389,11 +404,22 @@ def link_all_scientists(request):
     linked_count = 0
     errors = []
 
+    dozwoleni = None
+    if not request.user.is_superuser:
+        dozwoleni = set(
+            _autorzy_dla(request)
+            .filter(pk__in=[a.pk for a in cached_matches.values()])
+            .values_list("pk", flat=True)
+        )
+
     do_powiazania = []
     for scientist in scientists:
         # Get match from cache
         autor = cached_matches.get(scientist.pk)
         if autor:
+            if dozwoleni is not None and autor.pk not in dozwoleni:
+                errors.append(f"{scientist} - autor spoza bieżącej uczelni")
+                continue
             # Check if autor already has a different PBN UID
             if autor.pbn_uid_id and autor.pbn_uid_id != scientist.pk:
                 errors.append(f"{scientist} - autor już powiązany z innym PBN UID")
