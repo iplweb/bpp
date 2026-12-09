@@ -10,6 +10,7 @@ from django.core.cache import cache
 from django.http import HttpResponse, HttpResponseRedirect
 from django.shortcuts import render
 from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
 
 from django_bpp.external_auth import (
@@ -34,10 +35,24 @@ class HTMXAwareLoginView(LoginView):
 
 
 def _redirect_preserving_next(request, base_url):
+    """Przekieruj na ``base_url``, przekazując dalej ``next`` tylko wtedy,
+    gdy wskazuje na ten host (obcy adres jest pomijany)."""
     nxt = request.GET.get("next")
-    if nxt:
+    if nxt and url_has_allowed_host_and_scheme(
+        nxt, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
         return HttpResponseRedirect(f"{base_url}?{urlencode({'next': nxt})}")
     return HttpResponseRedirect(base_url)
+
+
+class MicrosoftLoginRedirectView(View):
+    """Domyślne logowanie przy globalnym Microsofcie: odbicie na Microsoft
+    z ``next`` przefiltrowanym przez ``_redirect_preserving_next``."""
+
+    def get(self, request, *args, **kwargs):
+        return _redirect_preserving_next(
+            request, reverse("microsoft_auth:to-auth-redirect")
+        )
 
 
 class InstitutionalLoginView(View):

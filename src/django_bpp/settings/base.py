@@ -1642,6 +1642,11 @@ if MICROSOFT_AUTH_CLIENT_ID:
 # Musi być zarejestrowany w aplikacji Azure AD jako Reply URL
 MICROSOFT_AUTH_LOGOUT_REDIRECT_URL = "/"
 
+# Callback logowania Microsoft przekierowuje na ``next`` z podpisanego stanu;
+# hook odrzuca adresy spoza tego hosta. Ustawienie jest nieszkodliwe, gdy
+# biblioteka ``microsoft_auth`` nie jest używana.
+MICROSOFT_AUTH_CALLBACK_HOOK = "bpp.auth.microsoft_hooks.bezpieczny_next"
+
 #
 # Koniec konfiguracji django-microsoft-auth
 #

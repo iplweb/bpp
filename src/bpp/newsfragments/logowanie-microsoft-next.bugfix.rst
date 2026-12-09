@@ -1,0 +1,1 @@
+Wzmocniono kontrolę przekierowania po logowaniu przez Microsoft: po zalogowaniu system wraca wyłącznie na strony tej samej instalacji BPP; inny adres docelowy jest pomijany i użytkownik trafia na stronę główną.

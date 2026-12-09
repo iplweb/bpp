@@ -11,7 +11,6 @@ from django.urls import include, path, re_path
 from django.urls import re_path as url
 from django.views.decorators.cache import cache_page
 from django.views.decorators.csrf import csrf_exempt
-from django.views.generic import RedirectView
 from django.views.i18n import JavaScriptCatalog
 from django.views.static import serve as static_serve
 from formdefaults.views import SystemFormDefaultsView, UserFormDefaultsView
@@ -594,7 +593,7 @@ elif apps.is_installed("microsoft_auth"):
     # Logowanie instytucjonalne przez Microsoft (globalne, jak dotąd): domyślne
     # logowanie odbija na Microsoft, formularz BPP osobno pod local_login_form.
     #
-    from django_bpp.views import MicrosoftLogoutView
+    from django_bpp.views import MicrosoftLoginRedirectView, MicrosoftLogoutView
 
     urlpatterns += [
         # Local login route - always available even with Microsoft auth
@@ -606,10 +605,7 @@ elif apps.is_installed("microsoft_auth"):
         # Default login redirects to Microsoft
         url(
             r"^accounts/login/$",
-            RedirectView.as_view(
-                pattern_name="microsoft_auth:to-auth-redirect",
-                query_string=True,
-            ),
+            MicrosoftLoginRedirectView.as_view(),
             name="login_form",
         ),
         url(
