@@ -46,11 +46,11 @@ def test_panel_usunietych_nie_pokazuje_ukrytego_rekordu(client, ukryty_i_jawny):
 def test_nie_mozna_dodac_ukrytego_rekordu_do_usunietych(client, ukryty_i_jawny):
     tajna, jawna = ukryty_i_jawny
 
-    res = client.get(reverse("remove_from_results", kwargs={"pk": _pk(tajna)}))
+    res = client.post(reverse("remove_from_results", kwargs={"pk": _pk(tajna)}))
     assert res.status_code == 404
     assert client.session.get(MULTISEEK_SESSION_KEY_REMOVED, []) == []
 
-    res = client.get(reverse("remove_from_results", kwargs={"pk": _pk(jawna)}))
+    res = client.post(reverse("remove_from_results", kwargs={"pk": _pk(jawna)}))
     assert res.status_code == 200
     assert [tuple(x) for x in client.session[MULTISEEK_SESSION_KEY_REMOVED]] == [
         tuple(jawna.pk)
@@ -60,7 +60,7 @@ def test_nie_mozna_dodac_ukrytego_rekordu_do_usunietych(client, ukryty_i_jawny):
 @pytest.mark.django_db
 def test_zalogowany_widzi_ukryty_rekord_w_panelu(admin_client, ukryty_i_jawny):
     tajna, _jawna = ukryty_i_jawny
-    res = admin_client.get(reverse("remove_from_results", kwargs={"pk": _pk(tajna)}))
+    res = admin_client.post(reverse("remove_from_results", kwargs={"pk": _pk(tajna)}))
     assert res.status_code == 200
 
     res = admin_client.get(reverse("multiseek:results"))
@@ -95,6 +95,6 @@ def test_trasa_usuwania_przyjmuje_tylko_pare_identyfikatorow(client, uczelnia, p
     """Adres ``remove-from-results/<liczba>`` obsługuje BPP (nie biblioteka),
     więc do sesji nie trafia pojedyncza liczba; błędny identyfikator → 404."""
     for nazwa in ("remove_from_results", "remove_from_removed_results"):
-        res = client.get(f"/multiseek/{nazwa.replace('_', '-')}/{pk}")
+        res = client.post(f"/multiseek/{nazwa.replace('_', '-')}/{pk}")
         assert res.status_code == 404, (nazwa, pk)
     assert client.session.get(MULTISEEK_SESSION_KEY_REMOVED, []) == []
