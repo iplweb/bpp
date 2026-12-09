@@ -12,7 +12,7 @@ from django.urls import reverse_lazy
 from django.views import View
 from django.views.decorators.http import require_POST
 
-from bpp.const import GR_WPROWADZANIE_DANYCH
+from bpp.permissions import moze_wprowadzac_dane
 from bpp.util import zaloguj_polkniety_wyjatek
 from bpp.zglaszanie_bledow import capture_exception
 from pbn_api.exceptions import AlreadyEnqueuedError
@@ -28,8 +28,10 @@ logger = logging.getLogger(__name__)
 
 
 def _check_permission(user):
-    """Check if user has permission to perform export queue operations."""
-    return user.is_staff or user.groups.filter(name=GR_WPROWADZANIE_DANYCH).exists()
+    """Czy ``user`` może wykonywać operacje na kolejce eksportu PBN
+    (superużytkownik albo grupa „wprowadzanie danych”; samo ``is_staff`` nie
+    wystarcza)."""
+    return moze_wprowadzac_dane(user)
 
 
 @login_required
