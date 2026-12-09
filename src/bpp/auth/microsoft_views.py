@@ -41,6 +41,7 @@ from django.shortcuts import redirect
 from django.utils.crypto import constant_time_compare
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
+from django.views.decorators.csrf import csrf_exempt
 from microsoft_auth import views
 from microsoft_auth.client import MicrosoftClient
 from microsoft_auth.utils import get_scheme
@@ -176,6 +177,12 @@ class _StateZwiazanyZPrzegladarka:
     # wszystkie kody błędów, jakie może zobaczyć użytkownik.
     messages = KOMUNIKATY_BLEDOW
 
+    # Microsoft odsyła wynik formularzem POST z własnej domeny, więc callback
+    # nie może wymagać tokenu CSRF (biblioteka też ma tu ``csrf_exempt``).
+    # Przed podrobionym POST-em chronią podpisany ``state`` i ``nonce``
+    # z ciasteczka. Nadpisany ``dispatch`` musi powtórzyć oba dekoratory —
+    # ``as_view()`` bierze atrybuty tylko z efektywnego ``dispatch``.
+    @method_decorator(csrf_exempt)
     @method_decorator(never_cache)
     def dispatch(self, request, *args, **kwargs):
         return super().dispatch(request, *args, **kwargs)

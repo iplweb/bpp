@@ -213,3 +213,73 @@ def test_post_na_strone_logowania_przekierowuje_jak_get(client, settings):
     assert res.status_code == 303
     assert res["Location"].startswith(reverse("microsoft:to-auth-redirect"))
     assert "next=%2Fbpp%2F" in res["Location"]
+
+
+# --- CSRF: callback przyjmuje POST od Microsoftu ----------------------------
+#
+# Domyślny klient testowy Django pomija kontrolę CSRF, więc testy wyżej nie
+# zauważyłyby, że callback odrzuca formularz z Microsoftu (403). Tu klient
+# sprawdza CSRF jak prawdziwa przeglądarka, a POST przychodzi z domeny
+# Microsoftu, bez tokenu CSRF.
+
+MICROSOFT_ORIGIN = "https://login.microsoftonline.com"
+
+
+@pytest.fixture
+def klient_csrf():
+    from django.test import Client
+
+    return Client(enforce_csrf_checks=True)
+
+
+def _post_od_microsoftu(klient, callback, dane):
+    return klient.post(
+        reverse(callback),
+        dane,
+        HTTP_HOST=KANONICZNY,
+        HTTP_ORIGIN=MICROSOFT_ORIGIN,
+        HTTP_REFERER=MICROSOFT_ORIGIN + "/",
+        secure=True,
+    )
+
+
+@pytest.mark.parametrize(
+    "callback,status",
+    [("microsoft:from-auth-redirect", 302), ("microsoft:auth-callback", 200)],
+)
+def test_logowanie_z_kontrola_csrf_konczy_sie_zalogowaniem(
+    klient_csrf, dwa_hosty, mocker, admin_user, callback, status
+):
+    from django.contrib.auth import SESSION_KEY
+    from microsoft_auth import views
+
+    admin_user.backend = "bpp.auth.microsoft.BppMicrosoftAuthenticationBackend"
+    mocker.patch.object(views, "authenticate", return_value=admin_user)
+
+    state, _ = _state_i_nonce(klient_csrf)
+    res = _post_od_microsoftu(klient_csrf, callback, {"state": state, "code": "kod"})
+
+    assert res.status_code == status
+    assert int(klient_csrf.session[SESSION_KEY]) == admin_user.pk
+
+
+@pytest.mark.parametrize(
+    "callback", ["microsoft:from-auth-redirect", "microsoft:auth-callback"]
+)
+def test_kontrola_csrf_obcy_nonce_odrzucony(
+    klient_csrf, dwa_hosty, mocker, admin_user, callback
+):
+    from django.contrib.auth import SESSION_KEY
+    from django.test import Client
+    from microsoft_auth import views
+
+    mocker.patch.object(views, "authenticate", return_value=admin_user)
+
+    # ``state`` z logowania rozpoczętego w innej przeglądarce.
+    state, _ = _state_i_nonce(Client())
+    _state_i_nonce(klient_csrf)
+    res = _post_od_microsoftu(klient_csrf, callback, {"state": state, "code": "kod"})
+
+    assert res.status_code == 400
+    assert SESSION_KEY not in klient_csrf.session
+    views.authenticate.assert_not_called()
