@@ -1065,6 +1065,10 @@
         </div>
     </div>
 
+    {# ID głównego autora dla skryptu niżej — przez json_script, bo bez autora #}
+    {# (skan w toku, brak kandydatów) surowa wstawka dawała `var x = ;`, #}
+    {# a SyntaxError wyłączał CAŁY skrypt strony. #}
+    {{ glowny_autor.pk|default:None|json_script:"deduplikator-glowny-autor-id" }}
     <script>
         // Move messages from base placeholder to local placeholder to respect sidebar layout
         function relocateMessages() {
@@ -1648,7 +1652,12 @@
             // Collect all duplicate IDs
             var duplicateCards = document.querySelectorAll('[id^="duplicate-card-"]');
             var duplicateIds = [];
-            var mainAuthorId = {{ glowny_autor.pk }};
+            var mainAuthorId = JSON.parse(
+                document.getElementById('deduplikator-glowny-autor-id').textContent
+            );
+            if (mainAuthorId === null) {
+                return false;
+            }
 
             duplicateCards.forEach(function(card) {
                 var id = card.id.replace('duplicate-card-', '');
