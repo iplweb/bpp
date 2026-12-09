@@ -114,14 +114,17 @@
                 <span class="fi-loop"></span> Zobacz status optymalizacji
             </a>
             {% else %}
-            <a href="{% url 'ewaluacja_optymalizacja:optimize-unpin' %}"
+            <button form="optimize-unpin-form" type="submit"
                class="button success{% if dirty_count > 0 or unpinning_analysis_running %} disabled{% endif %}"
                id="optimize-unpin-btn"
                {% if dirty_count > 0 %}data-disabled-alert="Czekamy na przeliczenie punktów. Obecnie jest {{ dirty_count }} rekordów do przeliczenia."{% elif unpinning_analysis_running %}data-disabled-alert="Trwa analiza Optymalizuj przed. Poczekaj na zakonczenie."{% else %}data-confirm="Czy na pewno chcesz zastosować optymalizację i odpiąć niepotrzebne sloty? Ta operacja:\n\n1. Sprawdzi czy wszystkie dyscypliny są przeliczone\n2. Utworzy snapshot obecnego stanu\n3. Odpnie dyscypliny w pracach niewykazanych do ewaluacji\n4. Automatycznie przeliczy punktację\n5. Przeliczy optymalizację dla wszystkich dyscyplin\n\nProces może potrwać 20-30 minut w zależności od liczby dyscyplin."{% endif %}>
                 <span class="fi-unlock"></span> Optymalizuj, odpinajac sloty
-            </a>
+            </button>
             {% endif %}
         </div>
+        {# Formularze akcji (POST + CSRF); przyciski wskazują je atrybutem form= #}
+        <form id="optimize-unpin-form" method="post" action="{% url 'ewaluacja_optymalizacja:optimize-unpin' %}">{% csrf_token %}</form>
+        <form id="reset-all-pins-form" method="post" action="{% url 'ewaluacja_optymalizacja:reset-all-pins' %}">{% csrf_token %}</form>
         {% for komunikat in przerwane_przebiegi %}
         <div class="callout alert">
             <span class="fi-alert"></span> {{ komunikat }}
@@ -239,9 +242,8 @@
                 resetPinsBtns.forEach(function(btn) {
                     btn.classList.remove('disabled');
                     btn.removeAttribute('data-disabled-alert');
-                    // Przywróć oryginalne onclick z data atrybutu lub ustaw domyślne
-                    const href = btn.getAttribute('href');
-                    if (href.includes('reset-all-pins')) {
+                    // Przywróć potwierdzenie (inne dla „wszystkich” i per-dyscyplina)
+                    if (btn.id === 'reset-all-pins-btn') {
                         btn.setAttribute('data-confirm',
                             'Czy na pewno chcesz zresetowac przypiecia dla WSZYSTKICH dyscyplin?\n\nTa operacja:\n1. Utworzy snapshot obecnego stanu\n2. Ustawi przypieta=True dla wszystkich rekordow z lat {{ okres_ewaluacji.rok_od }}-{{ okres_ewaluacji.rok_do }}\n3. Dotyczy autorow ktorzy maja dyscypline, sa zatrudnieni i afiliuja\n4. Automatycznie przeliczy punktacje\n\nProces moze potrwac kilkanascie minut.');
                     } else {
@@ -418,11 +420,12 @@
                             Zobacz szczegóły
                         </a>
                         {% if run.pin_stats.unpinned > 0 %}
-                        <a href="{% url 'ewaluacja_optymalizacja:reset-discipline-pins' run.dyscyplina_naukowa.pk %}" data-jedno-klikniecie
+                        <button form="reset-pins-form-{{ run.pk }}" type="submit"
                            class="button tiny warning reset-pins-btn{% if dirty_count > 0 %} disabled{% endif %}"
                            {% if dirty_count > 0 %}data-disabled-alert="Czekamy na przeliczenie punktów. Obecnie jest {{ dirty_count }} rekordów do przeliczenia."{% else %}data-confirm="Czy na pewno chcesz zresetować przypięcia dla dyscypliny '{{ run.dyscyplina_naukowa.nazwa }}'?\n\nTa operacja:\n1. Utworzy snapshot obecnego stanu\n2. Ustawi przypieta=True dla wszystkich {{ run.pin_stats.total }} rekordów z lat {{ okres_ewaluacji.rok_od }}-{{ okres_ewaluacji.rok_do }}\n3. Automatycznie przeliczy punktację\n\nProces może potrwać kilka minut."{% endif %}>
                             <span class="fi-refresh"></span> Resetuj przypięcia
-                        </a>
+                        </button>
+                        <form id="reset-pins-form-{{ run.pk }}" method="post" action="{% url 'ewaluacja_optymalizacja:reset-discipline-pins' run.dyscyplina_naukowa.pk %}">{% csrf_token %}</form>
                         {% endif %}
                     </td>
                 </tr>
@@ -449,12 +452,12 @@
                     </td>
                     <td>
                         {% if summary.total_unpinned > 0 %}
-                        <a href="{% url 'ewaluacja_optymalizacja:reset-all-pins' %}" data-jedno-klikniecie
+                        <button form="reset-all-pins-form" type="submit"
                            class="button tiny warning reset-pins-btn{% if dirty_count > 0 %} disabled{% endif %}"
                            id="reset-all-pins-btn"
                            {% if dirty_count > 0 %}data-disabled-alert="Czekamy na przeliczenie punktów. Obecnie jest {{ dirty_count }} rekordów do przeliczenia."{% else %}data-confirm="Czy na pewno chcesz zresetować przypięcia dla WSZYSTKICH dyscyplin?\n\nTa operacja:\n1. Utworzy snapshot obecnego stanu\n2. Ustawi przypieta=True dla wszystkich rekordów z lat {{ okres_ewaluacji.rok_od }}-{{ okres_ewaluacji.rok_do }}\n3. Dotyczy autorów którzy mają dyscyplinę, są zatrudnieni i afiliują\n4. Automatycznie przeliczy punktację\n\nProces może potrwać kilkanaście minut."{% endif %}>
                             <span class="fi-refresh"></span> Resetuj przypięcia
-                        </a>
+                        </button>
                         {% else %}
                         -
                         {% endif %}

@@ -107,6 +107,12 @@ jobs:
         # Skrypt jest stdlib-only → goły `python3`, bez `uv sync`.
         run: python3 bin/check-ruff-pin-sync.py
 
+      - name: "XSS: nowe wstawki danych jako HTML (wobec baseline)"
+        # Lokalny hook `xss-sinki` nie uruchomi się w kroku niżej (ten odpala
+        # hooki po nazwie), więc sprawdzamy całe repo wobec
+        # bin/xss-sinki-baseline.json. Stdlib-only → goły `python3`.
+        run: python3 bin/check-xss-sinki.py --wszystkie
+
       - name: Ruff + ruff-format (via pre-commit — single source of truth)
         # Runs the SAME `ruff` and `ruff-format` hooks declared in
         # .pre-commit-config.yaml (pinned rev) over the changed range, so

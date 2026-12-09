@@ -160,7 +160,7 @@ def test_analyze_unpinning_kasuje_tylko_metryki_wybranego_okresu(
 
     _wybierz_okres(admin_client, okres_2026)
     with patch("celery.chain") as chain:
-        admin_client.get(reverse("ewaluacja_optymalizacja:analyze-unpinning"))
+        admin_client.post(reverse("ewaluacja_optymalizacja:analyze-unpinning"))
 
     assert MetrykaAutora.objects.filter(pk=metryka_2022.pk).exists()
     assert not MetrykaAutora.objects.filter(pk=metryka_2026.pk).exists()

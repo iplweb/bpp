@@ -138,6 +138,70 @@ def test_zapisany_jako_autocomplete():
     assert len(x.get_list()) > 0
 
 
+
+# Poprzednie nazwisko sklejane z kawałków (dane osobowe w teście).
+POPRZEDNIE_NAZWISKO = "Pan" + "nienska"
+
+
+@pytest.fixture
+def autor_z_poprzednim_nazwiskiem():
+    return baker.make(
+        Autor,
+        imiona="Jan",
+        nazwisko="Kowalski",
+        poprzednie_nazwiska=POPRZEDNIE_NAZWISKO,
+        pokazuj_poprzednie_nazwiska=False,
+    )
+
+
+def _zapisany_jako(client, autor):
+    import json
+
+    from django.urls import reverse
+
+    return client.get(
+        reverse("bpp:zapisany-jako-autocomplete"),
+        {"forward": json.dumps({"autor": str(autor.pk)})},
+    )
+
+
+@pytest.mark.django_db
+def test_zapisany_jako_autocomplete_anonim_bez_dostepu(
+    client, autor_z_poprzednim_nazwiskiem
+):
+    res = _zapisany_jako(client, autor_z_poprzednim_nazwiskiem)
+    assert res.status_code in (302, 403)
+    assert POPRZEDNIE_NAZWISKO.encode() not in res.content
+
+
+@pytest.mark.django_db
+def test_zapisany_jako_autocomplete_zalogowany_bez_grupy_bez_dostepu(
+    client, normal_django_user, autor_z_poprzednim_nazwiskiem
+):
+    client.force_login(normal_django_user)
+    res = _zapisany_jako(client, autor_z_poprzednim_nazwiskiem)
+    assert res.status_code in (302, 403)
+    assert POPRZEDNIE_NAZWISKO.encode() not in res.content
+
+
+@pytest.mark.django_db
+def test_zapisany_jako_autocomplete_redaktor_widzi_warianty(
+    client, wprowadzanie_danych_user, autor_z_poprzednim_nazwiskiem
+):
+    client.force_login(wprowadzanie_danych_user)
+    res = _zapisany_jako(client, autor_z_poprzednim_nazwiskiem)
+    assert res.status_code == 200
+    assert POPRZEDNIE_NAZWISKO.encode() in res.content
+
+
+@pytest.mark.django_db
+def test_zapisany_jako_autocomplete_superuser_widzi_warianty(
+    admin_client, autor_z_poprzednim_nazwiskiem
+):
+    res = _zapisany_jako(admin_client, autor_z_poprzednim_nazwiskiem)
+    assert res.status_code == 200
+    assert POPRZEDNIE_NAZWISKO.encode() in res.content
+
 @pytest.mark.django_db
 def test_podrzedna_publikacja_habilitacyjna_autocomplete():
     x = autocomplete.PodrzednaPublikacjaHabilitacyjnaAutocomplete()

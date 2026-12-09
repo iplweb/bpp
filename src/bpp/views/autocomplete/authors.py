@@ -469,9 +469,16 @@ class ImportAutorAutocomplete(GroupRequiredMixin, AutorAutocompleteBase):
 
 
 class ZapisanyJakoAutocomplete(
-    SanitizedAutocompleteMixin, autocomplete.Select2ListView
+    GroupRequiredMixin, SanitizedAutocompleteMixin, autocomplete.Select2ListView
 ):
-    """Autocomplete for 'zapisany jako' field - author name variants."""
+    """Autocomplete for 'zapisany jako' field - author name variants.
+
+    Używany wyłącznie w formularzach autorów rekordu w adminie, więc dostępny
+    tylko dla grupy „wprowadzanie danych” (i superużytkownika) — warianty
+    obejmują poprzednie nazwiska autora.
+    """
+
+    group_required = GR_WPROWADZANIE_DANYCH
 
     def get(self, request, *args, **kwargs):
         # Celem spatchowania tej funkcji jest zmiana tekstu 'Create "%s"'

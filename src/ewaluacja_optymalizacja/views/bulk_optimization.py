@@ -196,6 +196,7 @@ def _podmien_gdy_przerwany(context, task_id, uczelnia_id):
 
 
 @login_required
+@require_POST
 def start_bulk_optimization(request):
     """
     Uruchamia zadanie Celery do optymalizacji wszystkich dyscyplin raportowanych.

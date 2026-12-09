@@ -27,7 +27,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.urls import URLPattern, URLResolver
 
-from bpp.const import GR_WPROWADZANIE_DANYCH
+from bpp.const import GR_INDEKS_AUTOROW, GR_WPROWADZANIE_DANYCH
 
 _KOMUNIKAT = "Brak uprawnień do wprowadzania danych."
 
@@ -86,4 +86,47 @@ def wymagaj_wprowadzania_danych_dla_urlpatterns(urlpatterns):
             wymagaj_wprowadzania_danych_dla_urlpatterns(wzorzec.url_patterns)
         elif isinstance(wzorzec, URLPattern) and wzorzec.callback is not None:
             wzorzec.callback = wprowadzanie_danych_wymagane(wzorzec.callback)
+    return urlpatterns
+
+
+_KOMUNIKAT_INDEKS_AUTOROW = "Brak uprawnień do indeksu autorów."
+
+
+def moze_edytowac_indeks_autorow(user) -> bool:
+    """Czy ``user`` może zmieniać indeks autorów (np. przez importer autorów
+    PBN): superuser albo członek grupy ``GR_WPROWADZANIE_DANYCH`` lub
+    ``GR_INDEKS_AUTOROW``. Anonim / zwykły użytkownik → ``False``."""
+    return bool(
+        user.is_authenticated
+        and (
+            user.is_superuser
+            or user.groups.filter(
+                name__in=[GR_WPROWADZANIE_DANYCH, GR_INDEKS_AUTOROW]
+            ).exists()
+        )
+    )
+
+
+def indeks_autorow_wymagany(view_func):
+    """Dekorator dla FBV/CBV (``as_view()``): anonim → login redirect,
+    zalogowany bez :func:`moze_edytowac_indeks_autorow` → 403."""
+
+    @wraps(view_func)
+    @login_required
+    def _wrapped(request, *args, **kwargs):
+        if not moze_edytowac_indeks_autorow(request.user):
+            raise PermissionDenied(_KOMUNIKAT_INDEKS_AUTOROW)
+        return view_func(request, *args, **kwargs)
+
+    return _wrapped
+
+
+def wymagaj_indeksu_autorow_dla_urlpatterns(urlpatterns):
+    """Jak :func:`wymagaj_wprowadzania_danych_dla_urlpatterns`, ale z bramką
+    :func:`indeks_autorow_wymagany`."""
+    for wzorzec in urlpatterns:
+        if isinstance(wzorzec, URLResolver):
+            wymagaj_indeksu_autorow_dla_urlpatterns(wzorzec.url_patterns)
+        elif isinstance(wzorzec, URLPattern) and wzorzec.callback is not None:
+            wzorzec.callback = indeks_autorow_wymagany(wzorzec.callback)
     return urlpatterns
