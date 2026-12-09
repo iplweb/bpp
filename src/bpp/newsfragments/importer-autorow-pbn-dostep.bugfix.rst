@@ -1,0 +1,1 @@
+Importer autorów PBN (lista naukowców, powiązywanie z autorami, tworzenie nowych autorów, ignorowanie i przebudowa dopasowań) jest dostępny wyłącznie dla grup „wprowadzanie danych” i „indeks autorów” oraz superużytkowników. W instalacji z kilkoma uczelniami redaktor może powiązać z naukowcem PBN tylko autora związanego z bieżącą uczelnią.
