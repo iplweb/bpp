@@ -2163,6 +2163,14 @@ ROLLBAR_SCRUB_FIELDS = [
     # formularza ``haslo_do_pliku`` + zmienna lokalna ``haslo`` w ramkach):
     "haslo_do_pliku",
     "haslo",
+    # formularze haseł Django (zmiana, reset, ustawienie w adminie) i podpis
+    # z linku resetu hasła (zmienne ramek przy wysyłce maila):
+    "old_password",
+    "new_password1",
+    "new_password2",
+    "password1",
+    "password2",
+    "signature",
 ]
 
 ROLLBAR = {
