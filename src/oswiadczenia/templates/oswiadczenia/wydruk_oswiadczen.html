@@ -246,6 +246,7 @@
                     </td>
                     <td style="font-size: 0.85em;">
                         <a href="{{ entry.rekord.get_absolute_url }}">
+                            {# xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3 (safe_opis_bibliograficzny_html) #}
                             {{ entry.rekord.opis_bibliograficzny_cache|safe|truncatechars:200 }}
                         </a>
                     </td>

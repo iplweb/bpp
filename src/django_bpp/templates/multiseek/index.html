@@ -425,9 +425,12 @@
                     if (raw) { raw.value = query || ''; }
                     if (!pre) { return; }
                     var lexer = getLexer();
-                    pre.innerHTML = (lexer && window.djangoqlPretty)
-                        ? window.djangoqlPretty.formatAndHighlight(query || '', lexer)
-                        : (query || '');
+                    if (lexer && window.djangoqlPretty) {
+                        // xss-ok: formatAndHighlight escapuje każdy token
+                        pre.innerHTML = window.djangoqlPretty.formatAndHighlight(query || '', lexer);
+                    } else {
+                        pre.textContent = query || '';
+                    }
                 };
             })();
             </script>

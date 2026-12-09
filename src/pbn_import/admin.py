@@ -230,6 +230,7 @@ class ImportLogAdmin(DynamicAdminFilterMixin, admin.ModelAdmin):
             formatted = formatted.replace("\\n", "\n")
             # Bezpieczne HTML escaping
             escaped = html.escape(formatted)
+            # xss-ok: JSON po html.escape()
             return mark_safe(
                 f'<pre style="white-space: pre-wrap; max-width: 800px;">{escaped}</pre>'
             )

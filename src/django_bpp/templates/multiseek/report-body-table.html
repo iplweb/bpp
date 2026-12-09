@@ -35,10 +35,12 @@
                   id="multiseek-row-{{ element.js_safe_pk }}">
             <span class="multiseek-element">
             {% if export_mode %}
+                {# xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3 (safe_opis_bibliograficzny_html) #}
                 {{ element.opis_bibliograficzny_cache|safe }}
             {% else %}
             <a href="{% url "bpp:browse_praca" element.id.0 element.id.1 %}"
                target="_top">
+                {# xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3 (safe_opis_bibliograficzny_html) #}
                 {{ element.opis_bibliograficzny_cache|safe }}
 
             </a>

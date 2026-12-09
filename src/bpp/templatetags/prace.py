@@ -115,6 +115,7 @@ def safe_streszczenie(value):
     """
     from bpp.util import safe_streszczenie_html
 
+    # xss-ok: wynik sanityzacji nh3
     return mark_safe(safe_streszczenie_html(value))
 
 
@@ -128,6 +129,7 @@ def safe_szczegoly(value):
     """
     from bpp.util import safe_html, sanityzuj_jesli_html
 
+    # xss-ok: wynik sanityzacji nh3
     return mark_safe(sanityzuj_jesli_html(value, safe_html) or "")
 
 
@@ -140,6 +142,7 @@ def safe_opis(value):
     """
     from bpp.util import safe_opis_html, sanityzuj_jesli_html
 
+    # xss-ok: wynik sanityzacji nh3
     return mark_safe(sanityzuj_jesli_html(value, safe_opis_html) or "")
 
 
@@ -156,6 +159,7 @@ def safe_tytul(value):
     """
     from bpp.util import safe_tytul_html
 
+    # xss-ok: wynik sanityzacji nh3
     return mark_safe(safe_tytul_html(value))
 
 
@@ -238,6 +242,7 @@ def jsonify(value):
         .replace(" ", "\\u2028")
         .replace(" ", "\\u2029")
     )
+    # xss-ok: <, >, & zamienione na \uXXXX (jak json_script)
     return mark_safe(result)
 
 
@@ -326,6 +331,7 @@ def opis_bibliograficzny_cache(pk):
     from bpp.models.cache import Rekord
 
     try:
+        # xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3
         return mark_safe(Rekord.objects.get(pk=pk).opis_bibliograficzny_cache)
     except Rekord.DoesNotExist:
         pass
@@ -420,6 +426,7 @@ def generate_coins(praca, autorzy):  # noqa
     coins_string = "&".join(coins_data)
 
     # Return the complete COinS span
+    # xss-ok: każda wartość przez urllib.parse.quote
     return mark_safe(f'<span class="Z3988" title="{coins_string}"></span>')
 
 

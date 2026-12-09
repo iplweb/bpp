@@ -21,6 +21,7 @@ class CustomAPIRootView(APIRootView):
 
     def get_view_description(self, html=False):
         if html:
+            # xss-ok: stały HTML opisu API, bez danych
             return mark_safe(
                 """
             <div class="description">

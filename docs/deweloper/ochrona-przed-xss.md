@@ -35,8 +35,8 @@ resztę jako szablon) i moduły `.py`. Pomija biblioteki obce (vendor,
 | P2 | `format_html(f"...")` lub z szablonem w zmiennej | `format_html("<b>{}</b>", x)` |
 | P3 | `HttpResponse` ze sklejanym HTML-em | szablon albo `format_html` |
 
-Liczby pobocznych przypadków (`.pk`, `csrf_token`, `|escapejs`, stałe
-`gettext("...")`) reguła nie zgłasza.
+Liczby pobocznych przypadków (`.pk`, `csrf_token`, `|escapejs`, `|jsonify`,
+stałe `gettext("...")`) reguła nie zgłasza.
 
 ### Istniejące wystąpienia: baseline
 
@@ -57,6 +57,8 @@ python bin/check-xss-sinki.py --aktualizuj-baseline
 
 Baseline ma tylko maleć. Nie dopisuj do niego nowych miejsc przez
 `--aktualizuj-baseline` — nowe miejsce popraw albo opisz `xss-ok`.
+Po przeglądzie z grudnia 2026 baseline jest pusty: każde wcześniejsze
+wystąpienie zostało poprawione albo opisane komentarzem `xss-ok`.
 
 ### Świadomy wyjątek
 

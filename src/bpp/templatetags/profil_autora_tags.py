@@ -30,5 +30,6 @@ def pasy_profilu(context, sekcje):
         ):
             html = szablon.render(context).strip()
         if html:
+            # xss-ok: wynik szablonu z autoescape
             wyrenderowane.append({**sekcja, "html": mark_safe(html)})
     return zloz_pasy(wyrenderowane)

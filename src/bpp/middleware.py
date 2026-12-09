@@ -4,6 +4,7 @@ import logging
 from django.http import HttpResponse
 from django.urls import reverse
 from django.utils.deprecation import MiddlewareMixin
+from django.utils.html import format_html
 from rollbar.contrib.django.middleware import RollbarNotifierMiddleware
 
 logger = logging.getLogger("django.request")
@@ -288,7 +289,7 @@ class NonHtmlDebugToolbarMiddleware(MiddlewareMixin):
                 except ValueError:
                     pass
                 response = HttpResponse(
-                    f"<html><body><pre>{content}</pre></body></html>"
+                    format_html("<html><body><pre>{}</pre></body></html>", content)
                 )
 
         return response

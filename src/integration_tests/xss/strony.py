@@ -77,6 +77,11 @@ STRONY_PUBLICZNE = [
     ),
     Strona("autor", lambda d: d.autor.get_absolute_url()),
     Strona(
+        "autor — stopnie naukowe",
+        lambda d: d.autor.get_absolute_url(),
+        fikstury=("trujacy_doktorat",),
+    ),
+    Strona(
         "autor — powiązania",
         lambda d: reverse("bpp:browse_autor_powiazania", args=(d.autor.pk,)),
     ),
@@ -132,6 +137,18 @@ STRONY_ADMINA = [
         lambda d: reverse("deduplikator_autorow:duplicate_authors"),
         "admin",
         fikstury=("trujacy_kandydat_duplikatu",),
+    ),
+    Strona(
+        "import list ministerialnych — wiersz",
+        lambda d: reverse(
+            "import_list_ministerialnych:importrow-detail",
+            args=(
+                d.wiersz_listy_ministerialnej.parent.pk,
+                d.wiersz_listy_ministerialnej.pk,
+            ),
+        ),
+        "admin",
+        fikstury=("trujacy_wiersz_listy_ministerialnej",),
     ),
     Strona(
         "liczba N — udziały za cały okres",

@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% load humanize %}
 {% load static %}
+{% load prace %}
 
 {% block title %}Wyniki optymalizacji - {{ run.dyscyplina_naukowa.nazwa }}{% endblock %}
 
@@ -251,9 +252,9 @@ const pointsCtx = document.getElementById('pointsChart').getContext('2d');
 new Chart(pointsCtx, {
     type: 'doughnut',
     data: {
-        labels: {{ chart_data.labels|safe }},
+        labels: {{ chart_data.labels|jsonify }},
         datasets: [{
-            data: {{ chart_data.points|safe }},
+            data: {{ chart_data.points|jsonify }},
             backgroundColor: [
                 'rgba(46, 204, 113, 0.8)',
                 'rgba(155, 89, 182, 0.8)',
@@ -273,9 +274,9 @@ const slotsCtx = document.getElementById('slotsChart').getContext('2d');
 new Chart(slotsCtx, {
     type: 'doughnut',
     data: {
-        labels: {{ chart_data.labels|safe }},
+        labels: {{ chart_data.labels|jsonify }},
         datasets: [{
-            data: {{ chart_data.slots|safe }},
+            data: {{ chart_data.slots|jsonify }},
             backgroundColor: [
                 'rgba(52, 152, 219, 0.8)',
                 'rgba(231, 76, 60, 0.8)',
@@ -295,9 +296,9 @@ const lowMonoCtx = document.getElementById('lowMonoChart').getContext('2d');
 new Chart(lowMonoCtx, {
     type: 'pie',
     data: {
-        labels: {{ chart_data.low_mono_data.labels|safe }},
+        labels: {{ chart_data.low_mono_data.labels|jsonify }},
         datasets: [{
-            data: {{ chart_data.low_mono_data.values|safe }},
+            data: {{ chart_data.low_mono_data.values|jsonify }},
             backgroundColor: [
                 'rgba(241, 196, 15, 0.8)',
                 'rgba(149, 165, 166, 0.8)',

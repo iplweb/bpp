@@ -152,6 +152,7 @@ class ImportSessionAdmin(DynamicAdminFilterMixin, admin.ModelAdmin):
                 obj.raw_data, indent=2, sort_keys=True, ensure_ascii=False
             )
             escaped = html.escape(formatted)
+            # xss-ok: JSON po html.escape()
             return mark_safe(
                 f'<pre style="white-space: pre-wrap; max-width: 900px; max-height: 600px; overflow-y: auto; font-size: 0.85rem;">{escaped}</pre>'
             )
@@ -165,6 +166,7 @@ class ImportSessionAdmin(DynamicAdminFilterMixin, admin.ModelAdmin):
                 obj.normalized_data, indent=2, sort_keys=True, ensure_ascii=False
             )
             escaped = html.escape(formatted)
+            # xss-ok: JSON po html.escape()
             return mark_safe(
                 f'<pre style="white-space: pre-wrap; max-width: 900px; max-height: 600px; overflow-y: auto; font-size: 0.85rem;">{escaped}</pre>'
             )
@@ -178,6 +180,7 @@ class ImportSessionAdmin(DynamicAdminFilterMixin, admin.ModelAdmin):
                 obj.matched_data, indent=2, sort_keys=True, ensure_ascii=False
             )
             escaped = html.escape(formatted)
+            # xss-ok: JSON po html.escape()
             return mark_safe(
                 f'<pre style="white-space: pre-wrap; max-width: 900px; max-height: 400px; overflow-y: auto; font-size: 0.85rem;">{escaped}</pre>'
             )

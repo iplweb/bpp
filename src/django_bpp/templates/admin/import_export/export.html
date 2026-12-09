@@ -27,6 +27,7 @@
           {{ field }}
 
           {% if field.field.help_text %}
+          {# xss-ok: help_text pól z kodu (zasoby import-export) #}
           <p class="help">{{ field.field.help_text|safe }}</p>
           {% endif %}
         </div>

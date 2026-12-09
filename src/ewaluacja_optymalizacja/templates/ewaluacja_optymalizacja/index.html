@@ -245,11 +245,13 @@
                     // Przywróć potwierdzenie (inne dla „wszystkich” i per-dyscyplina)
                     if (btn.id === 'reset-all-pins-btn') {
                         btn.setAttribute('data-confirm',
+                            {# xss-ok: rok_od/rok_do to liczby (okres ewaluacji) #}
                             'Czy na pewno chcesz zresetowac przypiecia dla WSZYSTKICH dyscyplin?\n\nTa operacja:\n1. Utworzy snapshot obecnego stanu\n2. Ustawi przypieta=True dla wszystkich rekordow z lat {{ okres_ewaluacji.rok_od }}-{{ okres_ewaluacji.rok_do }}\n3. Dotyczy autorow ktorzy maja dyscypline, sa zatrudnieni i afiliuja\n4. Automatycznie przeliczy punktacje\n\nProces moze potrwac kilkanascie minut.');
                     } else {
                         // Dla przycisków per-dyscyplina - potrzebujemy pobrać nazwę dyscypliny z kontekstu
                         // Użyjemy prostszego komunikatu bez nazwy dyscypliny
                         btn.setAttribute('data-confirm',
+                            {# xss-ok: rok_od/rok_do to liczby (okres ewaluacji) #}
                             'Czy na pewno chcesz zresetowac przypiecia dla tej dyscypliny?\n\nTa operacja:\n1. Utworzy snapshot obecnego stanu\n2. Ustawi przypieta=True dla wszystkich rekordow z lat {{ okres_ewaluacji.rok_od }}-{{ okres_ewaluacji.rok_do }}\n3. Automatycznie przeliczy punktacje\n\nProces moze potrwac kilka minut.');
                     }
                 });

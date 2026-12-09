@@ -3,6 +3,7 @@
 
         $(document).ready(function () {
 
+            {# xss-ok: stały znacznik z kodu, bez danych #}
             $("<span> ÷ 40,000 = <input type='text' " +
                 "id='id_liczba_arkuszy_wydawniczych' style='width:150px;'>" +
                 " arkuszy</span>").insertAfter($

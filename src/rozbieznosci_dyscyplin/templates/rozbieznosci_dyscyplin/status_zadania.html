@@ -29,12 +29,14 @@
         {% if pominiete %}
             <h2>Pominięte — wymagają uwagi</h2>
             <ul class="messagelist">
+                {# xss-ok: komunikaty budowane przez format_html (admin.py) #}
                 {% for k in pominiete %}<li class="warning">{{ k|safe }}</li>{% endfor %}
             </ul>
         {% endif %}
         {% if zmienione %}
             <h2>Zmienione</h2>
             <ul class="messagelist">
+                {# xss-ok: komunikaty budowane przez format_html (admin.py) #}
                 {% for k in zmienione %}<li class="info">{{ k|safe }}</li>{% endfor %}
             </ul>
         {% endif %}
