@@ -398,7 +398,6 @@ polityki):
 
 | Skrypt | Gdzie | Dlaczego zostaje |
 |---|---|---|
-| opis pól i odtworzenie formularza (`var fields = …`) | wyszukiwarka `/multiseek/` | szablon `multiseek/multiseek_fields.html` z pakietu django-multiseek odtwarza formularz z sesji kodem JavaScript generowanym po stronie serwera (`registry.recreate_form`). Poprawka należy do django-multiseek: dane w JSON, odtwarzanie w `multiseek.js`. Test przepuszcza ten blok tylko na stronach wyszukiwarki i tylko w dokładnie oczekiwanej postaci (każda linia według znanego wzorca, dane jako czysty JSON) |
 | baner odliczania do przerwy technicznej | każda strona, tylko przy aktywnym odliczaniu | szablon `django_countdown/countdown_banner.html` z pakietu django-countdown |
 | `<script type="speculationrules">` | każda strona | to nie kod; ostra polityka dopuszcza go przez `'inline-speculation-rules'` |
 | `<script type="application/ld+json">` i bloki `json_script` | m.in. rekordy, lata, komunikaty | bloki danych: przeglądarka ich nie wykonuje, CSP ich nie blokuje |

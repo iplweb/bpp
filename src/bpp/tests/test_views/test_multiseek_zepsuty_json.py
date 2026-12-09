@@ -90,7 +90,7 @@ def test_blad_odtwarzania_formularza_czysci_formularz(
     def wywroc(*args, **kwargs):
         raise wyjatek("test")
 
-    monkeypatch.setattr(MultiseekRegistry, "recreate_form", wywroc)
+    monkeypatch.setattr(MultiseekRegistry, "recreate_form_steps", wywroc)
     sesja = client.session
     sesja[MULTISEEK_SESSION_KEY] = json.dumps({"form_data": [None]})
     sesja.save()

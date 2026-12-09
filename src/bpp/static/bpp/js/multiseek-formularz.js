@@ -74,7 +74,8 @@ document.addEventListener('click', function(e) {
     btn = e.target.closest('[data-load-form-id]');
     if (btn) {
         e.preventDefault();
-        location.href = multiseek.LOAD_FORM_URL + btn.dataset.loadFormId;
+        // Wczytanie zmienia sesję — multiseek.js wysyła POST z tokenem CSRF.
+        multiseek.loadFormById(btn.dataset.loadFormId);
         return;
     }
 

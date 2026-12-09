@@ -4,7 +4,8 @@
 
 {% block extrahead %}
     {{ block.super }}
-    <script src="{% static 'bpp/js/multiseek-ustawienia.js' %}" data-jezyk="{{ LANGUAGE_CODE }}"></script>
+    {# multiseek.removeFromResults() wysyła POST z tokenem CSRF z data-csrf. #}
+    <script src="{% static 'bpp/js/multiseek-ustawienia.js' %}" data-jezyk="{{ LANGUAGE_CODE }}" data-csrf="{{ csrf_token }}"></script>
     <script src="{% static 'multiseek/js/multiseek.js' %}"></script>
 {% endblock %}
 

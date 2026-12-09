@@ -156,10 +156,11 @@ def test_wyszukiwarka_odtworzony_formularz(
             ),
         )
     t = tracker(page)
-    _otworz_wyszukiwarke(
-        page,
-        channels_live_server.url + reverse("multiseek:load_form", args=(formularz.pk,)),
-    )
+    _otworz_wyszukiwarke(page, channels_live_server.url + reverse("multiseek:index"))
+    # Wczytanie zapisanego formularza to POST (multiseek.js), nie link.
+    with page.expect_navigation():
+        page.evaluate("pk => multiseek.loadFormById(pk)", formularz.pk)
+    page.wait_for_selector("#multiseek-szukaj", state="visible")
     expect(page.locator("#frame-0 .select2-selection__rendered").first).to_contain_text(
         PREFIKS
     )

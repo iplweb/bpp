@@ -707,6 +707,7 @@ def _odpowiedz_po_zmianie_listy(odpowiedz_biblioteki):
 
 
 @never_cache
+@require_POST
 def bpp_remove_by_hand(request, pk):
     """Add a record's PK to a list of manually removed records.
 
@@ -725,8 +726,9 @@ def bpp_remove_by_hand(request, pk):
 
 
 @never_cache
+@require_POST
 def bpp_remove_from_removed_by_hand(request, pk):
-    """Cancel manual record removal."""
+    """Cancel manual record removal (tylko POST)."""
     pk = _pk_z_adresu(pk)
     if pk is None:
         return HttpResponseNotFound()
@@ -747,7 +749,10 @@ def _moze_uzyc_formularza(user, sf):
 @never_cache
 def bpp_load_form(request, search_form_pk):
     """Nadpisanie ``multiseek.views.load_form``: prywatny formularz może
-    wczytać wyłącznie jego właściciel (lub superuser)."""
+    wczytać wyłącznie jego właściciel (lub superuser).
+
+    Wczytanie zmienia sesję, więc tylko POST (z tokenem CSRF); GET wraca do
+    formularza bez zmian."""
     try:
         sf = SearchForm.objects.get(pk=search_form_pk)
     except SearchForm.DoesNotExist:
@@ -756,8 +761,26 @@ def bpp_load_form(request, search_form_pk):
     if not _moze_uzyc_formularza(request.user, sf):
         return HttpResponseForbidden()
 
+    if request.method != "POST":
+        return redirect("multiseek:index")
+
     request.session[MULTISEEK_SESSION_KEY] = sf.data
-    return redirect("..")
+    return redirect("multiseek:index")
+
+
+@never_cache
+def bpp_reenable_removed_by_hand(request):
+    """Przywrócenie wszystkich ręcznie usuniętych rekordów (tylko POST; GET
+    przechodzi do wyników bez zmian).
+
+    Wraca do podglądu (``live-results``), gdy formularz wysłano z podglądu
+    w ramce strony wyszukiwarki, w przeciwnym razie do strony wyników."""
+    if request.method != "POST":
+        return redirect("multiseek:results")
+    request.session[MULTISEEK_SESSION_KEY_REMOVED] = []
+    if request.POST.get("podglad"):
+        return redirect("live-results")
+    return redirect("multiseek:results")
 
 
 BLAD_FORMULARZ_INNEGO_UZYTKOWNIKA = (

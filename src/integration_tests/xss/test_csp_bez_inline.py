@@ -15,7 +15,6 @@ docs/administrator/zaawansowane.md, sekcja o ostrej polityce).
 """
 
 import json
-import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from html.parser import HTMLParser
@@ -41,73 +40,6 @@ TYPY_NIEWYKONYWANE = {
 }
 
 
-#: Linie, z których składa się blok ``multiseek/multiseek_fields.html``
-#: (django-multiseek): komentarze szablonu, zmienne z danymi (JSON) i wywołania
-#: odtwarzające formularz z sesji (``registry.recreate_form``).
-_MULTISEEK_KOMENTARZ = re.compile(
-    r"/\* -+ \*/"
-    r"|/\* Data containing the description of the form, generated server-side"
-    r"|/\* After loading the document, we initialize first frame"
-)
-_MULTISEEK_ZMIENNA = re.compile(
-    r"var (fields|ops|types|value_lists|autocompletes|removed) = (.*);"
-)
-#: Komunikat w apostrofach, escapowany przez autoescape (bez ' i \\).
-_MULTISEEK_KOMUNIKAT = re.compile(r"var last_field_remove_message = '[^'\\\\]*';")
-_MULTISEEK_STALE = {
-    "$(document).ready(function () {",
-    "});",
-    '$("#frame-0").multiseekFrame();',
-    '$("#frame-0").multiseekFrame("addField");',
-    '$("#formsSelector").show();',
-    '$("#formsSelector").hide();',
-    "if (window.Foundation) {",
-    "}",
-}
-_MULTISEEK_WYWOLANIE = re.compile(
-    r"\$\('#frame-\d+'\)\.multiseekFrame\('(addField|addFrame)', (.*)\);?"
-)
-_MULTISEEK_SORTOWANIE = re.compile(
-    r'\$\("select\[name=\w+\] option"\)\.eq\(\d+\)\.prop\("selected", true\);?'
-    r'|\$\("input\[name=\w+\]"\)\.attr\("checked", true\);?'
-    r'|\$\("input\[name=\w+\]"\)\.next\(\)\.toggleClass\("checked", true\);?'
-)
-
-
-def _jest_json(tekst):
-    try:
-        json.loads(tekst)
-    except ValueError:
-        return False
-    return True
-
-
-def blok_multiseek(tresc):
-    """Czy skrypt to DOKŁADNIE blok z multiseek_fields.html — każda linia
-    pasuje do znanego wzorca, a dane są czystym JSON-em (bez dopisanego
-    kodu)."""
-    if "Data containing the description of the form" not in tresc:
-        return False
-    for linia in tresc.splitlines():
-        linia = linia.strip()
-        if not linia or linia in _MULTISEEK_STALE:
-            continue
-        if _MULTISEEK_KOMENTARZ.fullmatch(linia) or _MULTISEEK_KOMUNIKAT.fullmatch(
-            linia
-        ):
-            continue
-        if (m := _MULTISEEK_ZMIENNA.fullmatch(linia)) and _jest_json(m.group(2)):
-            continue
-        if (m := _MULTISEEK_WYWOLANIE.fullmatch(linia)) and _jest_json(
-            "[" + m.group(2) + "]"
-        ):
-            continue
-        if _MULTISEEK_SORTOWANIE.fullmatch(linia):
-            continue
-        return False
-    return True
-
-
 @dataclass(frozen=True)
 class Wyjatek:
     powod: str
@@ -121,23 +53,7 @@ class Wyjatek:
 #: obowiązuje tylko na wymienionych stronach i tylko dla bloku o dokładnie
 #: oczekiwanej postaci. Dopisując wyjątek, dopisz go też do dokumentacji
 #: (docs/administrator/zaawansowane.md).
-WYJATKI = {
-    "multiseek_fields": Wyjatek(
-        powod=(
-            "multiseek/multiseek_fields.html z pakietu django-multiseek: opis"
-            " pól i odtworzenie formularza z sesji jako kod JS generowany po"
-            " stronie serwera (registry.recreate_form)"
-        ),
-        strony=frozenset(
-            {
-                "wyszukiwarka",
-                "wyszukiwarka z odbitym ?q",
-                "wyszukiwarka — formularz z sesji",
-            }
-        ),
-        pasuje=blok_multiseek,
-    ),
-}
+WYJATKI = {}
 
 
 def wyjatki_dla(nazwa_strony):
@@ -196,46 +112,6 @@ def test_skrypty_inline_wykrywa():
     wynik = skrypty_inline(html)
     assert len(wynik) == 3
     assert "alert(1)" in wynik[0]
-
-
-BLOK_MULTISEEK = """
-    /* ------------------------------------------------------------------ */
-    /* Data containing the description of the form, generated server-side
-     /* ------------------------------------------------------------------ */
-
-    var fields = ["Tytu\\u0142", "Rok"];
-    var ops = {"Rok": ["r\\u00f3wne"]};
-    var types = {};
-    var value_lists = {};
-    var autocompletes = {};
-    var last_field_remove_message = 'Nie można usunąć ostatniego pola.';
-    var removed = ["12"];
-
-    /* ------------------------------------------------------ */
-    /* After loading the document, we initialize first frame
-     /* ------------------------------------------------------ */
-    $(document).ready(function () {
-        $("#frame-0").multiseekFrame();
-            $('#frame-0').multiseekFrame('addField', "Rok", "r\\u00f3wne", "2020", null);
-        $("select[name=_ms_ordering_0] option").eq(2).prop("selected", true);
-            $("#formsSelector").hide();
-    });
-"""
-
-
-def test_skrypty_inline_pomija_wyjatek_tylko_dla_oczekiwanego_bloku():
-    wyjatki = wyjatki_dla("wyszukiwarka")
-    assert skrypty_inline(f"<script>{BLOK_MULTISEEK}</script>", wyjatki) == []
-    # Ten sam blok poza stronami wyszukiwarki — naruszenie.
-    assert skrypty_inline(f"<script>{BLOK_MULTISEEK}</script>") != []
-    # Dopisany kod (w osobnej linii albo w danych) — naruszenie.
-    for zmieniony in (
-        BLOK_MULTISEEK.replace("var types = {};", "var types = {}; alert(1);"),
-        BLOK_MULTISEEK.replace("});", "alert(1);\n});"),
-        BLOK_MULTISEEK.replace('"2020", null', '"2020", null + alert(1)'),
-        "/* Data containing the description of the form */ alert(1);",
-    ):
-        assert skrypty_inline(f"<script>{zmieniony}</script>", wyjatki) != [], zmieniony
 
 
 @pytest.mark.parametrize("zalogowany", [False, True], ids=["anonim", "admin"])
