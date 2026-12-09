@@ -149,8 +149,8 @@ def test_altmetric_w_obu_politykach(ustawienia):
     res = _odpowiedz(response=odp)
     assert NAGLOWEK_DODATKOW not in res
     for polityka in _polityki(res[NAGLOWEK_REPORT_ONLY]):
-        assert "https://api.altmetric.com" in _zrodla(polityka, "script-src")
-        assert "https://embed.altmetric.com" in _zrodla(polityka, "style-src")
+        assert {"https://api.altmetric.com"} <= set(_zrodla(polityka, "script-src"))
+        assert {"https://embed.altmetric.com"} <= set(_zrodla(polityka, "style-src"))
 
 
 @pytest.mark.parametrize(

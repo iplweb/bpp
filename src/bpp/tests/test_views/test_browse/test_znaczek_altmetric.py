@@ -212,7 +212,7 @@ def test_altmetric_w_ostrej_polityce_raportujacej(client, settings):
 
     lagodna, ostra = (p.strip() for p in res[NAGLOWEK_REPORT_ONLY].split(","))
     for polityka in (lagodna, ostra):
-        assert "https://api.altmetric.com" in _zrodla(polityka, "script-src")
+        assert {"https://api.altmetric.com"} <= set(_zrodla(polityka, "script-src"))
     assert "'unsafe-inline'" not in _zrodla(ostra, "script-src")
     assert "https://glitchtip.example.com/api/1/security/?sentry_key=klucz" in (
         _zrodla(ostra, "report-uri")
