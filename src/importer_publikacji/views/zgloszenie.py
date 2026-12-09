@@ -49,7 +49,11 @@ class ZgloszenieWyborView(ImporterPermissionMixin, View):
         # IDOR guard: id MUSI pochodzić z listy kandydatów tej sesji.
         # ``kandydaci_dla_sesji`` niesie już zawężenie do uczelni (D8)
         # oraz wykluczenie statusów, których nie wolno przestemplować.
-        zgloszenie = kandydaci_dla_sesji(session).filter(pk=int(raw)).first()
+        # Operator też musi mieć prawo do czytania zgłoszeń (sprawdza to
+        # ``kandydaci_dla_sesji`` dla podanego użytkownika).
+        zgloszenie = (
+            kandydaci_dla_sesji(session, request.user).filter(pk=int(raw)).first()
+        )
         if zgloszenie is None:
             return HttpResponseBadRequest(
                 "Wskazane zgłoszenie nie znajduje się na liście kandydatów "

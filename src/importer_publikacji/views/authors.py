@@ -287,7 +287,13 @@ def _zgloszenie_dla_prefilla(session):
 
     Heurystyka zostaje wyłącznie jako fallback dla sesji niezwiązanych —
     ich zachowanie jest bez zmian.
+
+    Twórca sesji bez prawa do czytania zgłoszeń nie dostaje z nich danych.
     """
+    from ..zgloszenia import moze_czytac_zgloszenia
+
+    if not moze_czytac_zgloszenia(session.created_by):
+        return None
     if session.zgloszenie_id:
         # FK access goes through ``_base_manager``, which keeps trashed rows.
         zgloszenie = session.zgloszenie
