@@ -1,1 +1,0 @@
-Import publikacji z PBN do BPP z listy publikacji PBN w module redagowania wymaga uprawnień do dodawania wydawnictw ciągłych i zwartych, a przycisk „Zaimportuj do BPP” wysyła formularz zamiast otwierać link.

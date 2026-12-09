@@ -1,1 +1,0 @@
-Liczniki przy filtrach na listach w module redakcyjnym są dostępne tylko dla osób z uprawnieniem do oglądania danej listy i są zapamiętywane osobno dla każdego użytkownika, zgodnie z zakresem danych, które ten użytkownik widzi.
