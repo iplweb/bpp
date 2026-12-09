@@ -72,6 +72,11 @@ KOMUNIKAT_FORMULARZ_WYCZYSZCZONY = (
 )
 
 
+KOMUNIKAT_FORMULARZ_USZKODZONY = (
+    "Formularza wyszukiwania nie udało się odczytać (dane były uszkodzone), "
+    "więc został wyczyszczony. Ustaw kryteria wyszukiwania ponownie."
+)
+
 KOMUNIKAT_POMINIETE_POLA = (
     "Z zapamiętanego formularza wyszukiwania usunięto warunki na polach, "
     "które nie są tu dostępne: {pola}. Sprawdź kryteria wyszukiwania."
@@ -133,6 +138,22 @@ def usun_niedostepne_pola(dane_json, request):
     return json.dumps(dane), usuniete
 
 
+def formularz_czytelny(dane_json):
+    """Czy tekst formularza wyszukiwarki (z POST-u albo z sesji) da się
+    odczytać: brak formularza albo obiekt JSON. Wszystko inne (zepsuty JSON,
+    lista, liczba) kończyłoby się błędem przy każdym kolejnym wejściu na
+    wyszukiwarkę, dopóki formularz siedzi w sesji."""
+    if dane_json is None:
+        return True
+    if not isinstance(dane_json, str):
+        return False
+    try:
+        dane = json.loads(dane_json)
+    except ValueError:
+        return False
+    return isinstance(dane, dict)
+
+
 def _zglos_pominiete_pola(request, usuniete):
     messages.warning(
         request,
@@ -152,8 +173,8 @@ class FormularzZSesjiMixin:
     2. Warunki na polach niedostępnych dla tego użytkownika są usuwane
        (``usun_niedostepne_pola``), z komunikatem.
     3. Formularz, którego mimo to nie da się odczytać (nieznane pole,
-       nieznana operacja, zepsuta struktura), nie kończy się błędem 500 bez
-       wyjścia: czyścimy go i wracamy do pustej wyszukiwarki z komunikatem.
+       nieznana operacja, zepsuta struktura, uszkodzony JSON), nie kończy się
+       błędem 500 bez wyjścia: czyścimy go i wracamy do pustej wyszukiwarki z komunikatem.
     """
 
     def _popraw_formularz_w_sesji(self):
@@ -168,13 +189,16 @@ class FormularzZSesjiMixin:
             self.request.session[MULTISEEK_SESSION_KEY] = bez_niedostepnych[0]
             _zglos_pominiete_pola(self.request, bez_niedostepnych[1])
 
-    def _wyczysc_formularz(self, request):
+    def _wyczysc_formularz(self, request, komunikat=KOMUNIKAT_FORMULARZ_WYCZYSZCZONY):
         for klucz in (MULTISEEK_SESSION_KEY, MULTISEEK_SESSION_KEY_REMOVED):
             request.session.pop(klucz, None)
-        messages.warning(request, KOMUNIKAT_FORMULARZ_WYCZYSZCZONY)
+        messages.warning(request, komunikat)
         return redirect("multiseek:index")
 
     def dispatch(self, request, *args, **kwargs):
+        if not formularz_czytelny(request.session.get(MULTISEEK_SESSION_KEY)):
+            logger.warning("Wyszukiwarka: uszkodzony formularz w sesji — czyszczę.")
+            return self._wyczysc_formularz(request, KOMUNIKAT_FORMULARZ_USZKODZONY)
         self._popraw_formularz_w_sesji()
         try:
             response = super().dispatch(request, *args, **kwargs)
@@ -183,7 +207,7 @@ class FormularzZSesjiMixin:
                 # formularza musi wyjść tutaj, a nie poza ``dispatch``.
                 response.render()
             return response
-        except (UnknownField, UnknownOperation, ParseError):
+        except (UnknownField, UnknownOperation, ParseError, json.JSONDecodeError):
             logger.warning(
                 "Wyszukiwarka: formularz z sesji nie daje się odczytać — czyszczę.",
                 exc_info=True,
@@ -202,6 +226,10 @@ class MyMultiseekResults(FormularzZSesjiMixin, MultiseekResults):
         # ``post`` bazowej klasy zapisuje do sesji formularz z żądania — może
         # pochodzić z karty otwartej przed zmianą etykiet.
         dane = request.POST.get("json")
+        # Zepsuty formularz nie trafia do sesji — inaczej każde kolejne wejście
+        # na wyszukiwarkę kończyłoby się błędem.
+        if not formularz_czytelny(dane):
+            return self._wyczysc_formularz(request, KOMUNIKAT_FORMULARZ_USZKODZONY)
         poprawiony = popraw_formularz(dane)
         if poprawiony is not None:
             dane = poprawiony
