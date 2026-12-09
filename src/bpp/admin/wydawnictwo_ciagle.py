@@ -41,6 +41,7 @@ from bpp.admin.helpers.mixins import (
 )
 from bpp.admin.helpers.openaccess import OpenAccessDataUdostepnieniaFormMixin
 from bpp.admin.helpers.pbn_api.gui import sprobuj_policzyc_sloty
+from bpp.admin.helpers.pbn_api.uprawnienia import WysylkaDoPBNAdminMixin
 from bpp.admin.helpers.widgets import (
     COMMA_DECIMAL_FIELD_OVERRIDE,
     NIZSZE_TEXTFIELD_Z_MAPA_ZNAKOW,
@@ -304,6 +305,7 @@ class Wydawnictwo_Ciagle_Zewnetrzna_Baza_DanychInline(admin.StackedInline):
 
 
 class Wydawnictwo_CiagleAdmin(
+    WysylkaDoPBNAdminMixin,
     WzbogacanieRekorduAdminMixin,
     OdroczPunktyDyscyplinMixin,
     BlokujRekordPrzedZapisemMixin,

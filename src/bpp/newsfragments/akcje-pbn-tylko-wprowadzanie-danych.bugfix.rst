@@ -1,0 +1,1 @@
+Akcje panelu administracyjnego wysyłające rekordy do PBN („Wyślij do PBN”, „Wyślij do PBN w tle”, „Wyślij ponownie” w kolejce eksportu i w wysłanych danych) są dostępne tylko dla grupy „wprowadzanie danych” i superużytkowników; samo prawo podglądu lub edycji rekordów już nie wystarcza.
