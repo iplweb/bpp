@@ -207,3 +207,28 @@ def test_przyciski_pbn_w_formularzu_tylko_dla_grupy(client):
     tresc = client.get(url).content.decode("utf-8")
     for przycisk in PRZYCISKI_PBN:
         assert f'name="{przycisk}"' in tresc
+
+
+@pytest.mark.django_db
+def test_kolejka_wyslij_ponownie_z_formularza_bez_uprawnien(rf, admin_user):
+    """Przycisk „Wyślij ponownie do PBN” w formularzu wpisu kolejki
+    (``_resend_to_pbn``) — ta sama bramka co akcja na liście."""
+    wpis = baker.make(
+        PBN_Export_Queue,
+        rekord_do_wysylki=baker.make(Wydawnictwo_Ciagle),
+        zamowil=admin_user,
+        zakonczono_pomyslnie=False,
+    )
+    modeladmin = admin.site._registry[PBN_Export_Queue]
+    request = _request_z_przyciskiem(
+        rf, _staff_z_prawami_modelu(PBN_Export_Queue), "_resend_to_pbn"
+    )
+
+    with patch("pbn_export_queue.tasks.task_sprobuj_wyslac_do_pbn.delay") as zadanie:
+        res = modeladmin.response_change(request, wpis)
+
+    assert res.status_code == 302
+    zadanie.assert_not_called()
+    wpis.refresh_from_db()
+    assert wpis.zakonczono_pomyslnie is False
+    assert any("Niczego nie wysłano" in str(m) for m in request._messages)
