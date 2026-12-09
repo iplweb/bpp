@@ -76,6 +76,40 @@ def test_link_nie_wskazuje_nazwy_wewnetrznej(client, settings):
     assert _link_z_maila().startswith("http://bpp.uczelnia-a.pl/")
 
 
+def test_link_bez_portu_spoza_konfiguracji(client, settings):
+    settings.ALLOWED_HOSTS = ["bpp.uczelnia-a.pl"]
+    settings.DJANGO_BPP_HOSTNAMES = ["bpp.uczelnia-a.pl"]
+    Site.objects.update_or_create(
+        pk=settings.SITE_ID, defaults={"domain": "bpp.uczelnia-a.pl"}
+    )
+    _konto()
+
+    client.post(
+        reverse("password_reset"), {"email": EMAIL}, HTTP_HOST="bpp.uczelnia-a.pl:8443"
+    )
+
+    assert _link_z_maila().startswith("http://bpp.uczelnia-a.pl/")
+
+
+@pytest.mark.parametrize("gdzie", ["site", "hostnames"])
+def test_link_z_portem_skonfigurowanym(client, settings, gdzie):
+    settings.ALLOWED_HOSTS = ["bpp.uczelnia-a.pl"]
+    domena = "bpp.uczelnia-a.pl:8443"
+    if gdzie == "site":
+        settings.DJANGO_BPP_HOSTNAMES = []
+        Site.objects.update_or_create(pk=settings.SITE_ID, defaults={"domain": domena})
+    else:
+        settings.DJANGO_BPP_HOSTNAMES = [domena]
+        Site.objects.update_or_create(
+            pk=settings.SITE_ID, defaults={"domain": "bpp.uczelnia-a.pl"}
+        )
+    _konto()
+
+    client.post(reverse("password_reset"), {"email": EMAIL}, HTTP_HOST=domena)
+
+    assert _link_z_maila().startswith(f"http://{domena}/")
+
+
 def test_host_spoza_allowed_hosts_nie_wysyla_maila(client, settings):
     settings.ALLOWED_HOSTS = ["bpp.uczelnia-a.pl"]
     _konto()

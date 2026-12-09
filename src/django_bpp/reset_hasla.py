@@ -65,6 +65,10 @@ def adres_strony_dla_linku(request):
       publiczną nazwą instalacji: domeną któregoś ``Site`` albo pozycją
       ``DJANGO_BPP_HOSTNAMES``. W pozostałych przypadkach — domena ``Site``
       rozstrzygnięta dla żądania (fallback ``SITE_ID``), jak dotąd.
+
+    Port z nagłówka ``Host`` trafia do linku tylko wtedy, gdy jest częścią
+    skonfigurowanej nazwy (``Site.domain`` albo ``DJANGO_BPP_HOSTNAMES``
+    z portem); w pozostałych przypadkach link dostaje samą nazwę hosta.
     """
     from django.contrib.sites.models import Site
 
@@ -74,9 +78,13 @@ def adres_strony_dla_linku(request):
     hostname, _port = split_domain_port(host)
     publiczne = {h.lower() for h in getattr(settings, "DJANGO_BPP_HOSTNAMES", [])}
 
-    site = Site.objects.filter(domain__in=(host, hostname)).first()
-    if site is not None or hostname in publiczne:
+    site = Site.objects.filter(domain=host).first()
+    if site is not None or host.lower() in publiczne:
         domain = host
+    elif (site := Site.objects.filter(domain=hostname).first()) is not None or (
+        hostname in publiczne
+    ):
+        domain = hostname
     else:
         site = Uczelnia.objects._site_dla_requestu(request)
         domain = site.domain if site is not None else hostname
