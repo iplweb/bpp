@@ -13,6 +13,7 @@ from bpp.models.praca_habilitacyjna import Praca_Habilitacyjna
 from bpp.models.struktura import Uczelnia
 from bpp.models.wydawnictwo_ciagle import Wydawnictwo_Ciagle
 from bpp.models.wydawnictwo_zwarte import Wydawnictwo_Zwarte
+from bpp.util.ukryte_statusy import statusy_ukryte_w_dowolnej_uczelni
 
 
 class BppSitemap(Sitemap):
@@ -95,6 +96,19 @@ class AutorSitemap(AlphabeticBppSitemap):
 
 
 class PracaBppSitemap(AlphabeticBppSitemap):
+    def items(self):
+        # Rekordy o statusach korekty ukrytych w podglądzie zwracają anonimowi
+        # 404 — nie podsuwamy ich robotom. Mapa jest wspólna dla wszystkich
+        # hostów, więc (fail-closed) pomijamy statusy ukryte w KTÓREJKOLWIEK
+        # uczelni.
+        qs = self.klass.objects.all()
+        statusy = statusy_ukryte_w_dowolnej_uczelni("podglad")
+        if statusy:
+            qs = qs.exclude(status_korekty_id__in=statusy)
+        if self.litera:
+            qs = qs.filter(**{self.title_field + "__istartswith": self.litera})
+        return list(qs)
+
     def location(self, obj):
         return reverse(self.url, args=(str(self.klass.__name__).lower(), obj.pk))
 
