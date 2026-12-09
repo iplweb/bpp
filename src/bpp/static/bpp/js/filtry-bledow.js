@@ -219,8 +219,60 @@
         );
     }
 
+    // --- Roboty ----------------------------------------------------------------
+
+    // Roboty renderujące strony (Baiduspider-render, Bytespider,
+    // meta-webindexer…) wykonują nasz JavaScript, ale nie zawsze pobierają
+    // wszystkie skrypty. Do GlitchTipa trafiał od nich zalew
+    // "$ is not defined" / "jQuery is not defined" i "Paczka skryptów strony
+    // nie zadziałała (brak jQuery)" — błędów, których nie zobaczy żaden
+    // człowiek. Dla takiego User-Agenta SDK Sentry w ogóle nie startuje
+    // (bledy-przegladarki-entry.js).
+    //
+    // Jedyne miejsce z listą wzorców — dopisuj tutaj. Porównanie bez względu
+    // na wielkość liter.
+    //
+    // Celowo BEZ ogólnego "headless": Chromium uruchamiany przez Playwrighta
+    // przedstawia się jako "HeadlessChrome", a test
+    // integration_tests/test_minifikacja_stron.py sprawdza, że zgłoszenie
+    // naprawdę wychodzi. Ogólne "bot" tylko jako osobne słowo albo przed "/"
+    // ("Googlebot/2.1", "bot)"), żeby nie złapać telefonów marki Cubot
+    // ("Android 10; CUBOT X30").
+    var WZORCE_ROBOTOW = [
+        "Baiduspider",
+        "Bytespider",
+        "meta-webindexer",
+        "meta-externalagent",
+        "Googlebot",
+        "bingbot",
+        "YandexBot",
+        "AhrefsBot",
+        "SemrushBot",
+        "PetalBot",
+        "Applebot",
+        "GPTBot",
+        "ClaudeBot",
+        "CCBot",
+        "DotBot",
+        "MJ12bot",
+        // Ogólne:
+        "bot/",
+        "\\bbot\\b",
+        "spider",
+        "crawler",
+    ];
+    var WZORZEC_ROBOTA = new RegExp(WZORCE_ROBOTOW.join("|"), "i");
+
+    function czyRobot(userAgent) {
+        if (!userAgent || typeof userAgent !== "string") {
+            return false;
+        }
+        return WZORZEC_ROBOTA.test(userAgent);
+    }
+
     root.bppFiltryBledow = {
         czyPominac: czyPominac,
+        czyRobot: czyRobot,
         czyPominacSentry: czyPominacSentry,
         czyUzytecznaSciezka: czyUzytecznaSciezka,
     };

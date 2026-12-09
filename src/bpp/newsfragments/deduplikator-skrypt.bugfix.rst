@@ -1,0 +1,1 @@
+Deduplikator autorów: gdy nie było głównego autora do pokazania (np. w trakcie skanowania albo bez kandydatów), skrypt strony zawierał błąd składni (``SyntaxError: Unexpected token ';'``) i nie działał w ogóle — m.in. komunikaty nie trafiały na swoje miejsce. Teraz strona działa poprawnie także w tym stanie.
