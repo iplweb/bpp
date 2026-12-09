@@ -283,3 +283,19 @@ def test_kontrola_csrf_obcy_nonce_odrzucony(
     assert res.status_code == 400
     assert SESSION_KEY not in klient_csrf.session
     views.authenticate.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "error,oczekiwany",
+    [
+        ("access_denied", "access_denied"),
+        ("access_denied\n", "<nieprawidłowy>"),
+        ("access_denied\nfalszywy wpis", "<nieprawidłowy>"),
+        ("x" * 65, "<nieprawidłowy>"),
+        (None, "<nieprawidłowy>"),
+    ],
+)
+def test_kod_bledu_do_logu_tylko_caly_kod(error, oczekiwany):
+    from bpp.auth.microsoft_views import _kod_bledu_do_logu
+
+    assert _kod_bledu_do_logu(error) == oczekiwany

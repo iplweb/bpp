@@ -154,12 +154,12 @@ KOMUNIKATY_BLEDOW = {
     ),
 }
 
-_KOD_BLEDU = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")
+_KOD_BLEDU = re.compile(r"[A-Za-z0-9_.-]{1,64}")
 _KOD_AADSTS = re.compile(r"AADSTS\d{1,8}")
 
 
 def _kod_bledu_do_logu(error):
-    if isinstance(error, str) and _KOD_BLEDU.match(error):
+    if isinstance(error, str) and _KOD_BLEDU.fullmatch(error):
         return error
     return "<nieprawidłowy>"
 
