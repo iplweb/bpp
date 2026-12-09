@@ -479,6 +479,15 @@ $(document).ready(function() {
                 });
                 $header.append($filterRow);
 
+                // Komórka przychodzi jako HTML wyrenderowany przez serwer
+                // (nazwy są w nim escapowane). Odkodowany tekst wolno
+                // wstawiać wyłącznie jako tekst, nigdy jako HTML.
+                function tekstKomorki(d) {
+                    return (new DOMParser().parseFromString(
+                        String(d == null ? '' : d), 'text/html'
+                    ).body.textContent || '').trim();
+                }
+
                 function rebuildSelects() {
                     selectCols.forEach(function(idx) {
                         var $sel = selects[idx];
@@ -490,8 +499,10 @@ $(document).ready(function() {
                         api.column(idx, {
                             search: 'applied'
                         }).data().each(function(d) {
-                            var txt = $('<div/>')
-                                .html(d).text().trim();
+                            // Tekst komórki bez interpretowania go jako HTML w
+                            // dokumencie strony (DOMParser nie ładuje obrazków
+                            // ani nie uruchamia skryptów).
+                            var txt = tekstKomorki(d);
                             if (txt) vals[txt] = true;
                         });
                         api.column(idx).search(
@@ -502,17 +513,10 @@ $(document).ready(function() {
                         ).remove();
                         Object.keys(vals).sort()
                             .forEach(function(v) {
-                                $sel.append(
-                                    '<option value="'
-                                    + $('<div/>')
-                                        .text(v).html()
-                                    + '">' + v
-                                    + '</option>'
-                                );
+                                $sel.append(new Option(v, v));
                             });
-                        if (cur && $sel.find(
-                            'option[value="'
-                            + cur + '"]'
+                        if (cur && $sel.find('option').filter(
+                            function() { return this.value === cur; }
                         ).length) {
                             $sel.val(cur);
                         }
