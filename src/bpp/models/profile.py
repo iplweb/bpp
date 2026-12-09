@@ -114,8 +114,9 @@ class BppUser(AbstractUser, ModelZAdnotacjami):
         "Powiązanie z autorem potwierdzone",
         default=False,
         help_text="Powiązanie dobrane automatycznie (po e-mailu albo imieniu "
-        "i nazwisku) nie jest potwierdzone. Dopiero potwierdzone daje "
-        "kierownikowi jednostki wgląd w „Metryki jednostek” jego jednostki. "
+        "i nazwisku) nie jest potwierdzone. Dopiero potwierdzone pozwala "
+        "edytować stronę autora i oglądać jego metryki, a kierownikowi "
+        "jednostki daje wgląd w „Metryki jednostek” jego jednostki. "
         "Wybranie autora w tym formularzu potwierdza powiązanie.",
     )
 

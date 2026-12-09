@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.shortcuts import redirect
 from django.views.generic import DetailView
 
+from bpp.permissions import potwierdzony_autor_id
 from ewaluacja_common.models import Rodzaj_Autora
 from ewaluacja_common.okres import okres_dla_request
 from raport_slotow.uczelnia_helper import uczelnia_dla_odczytu
@@ -32,7 +33,7 @@ class MetrykaDetailView(EwaluacjaRequiredMixin, DetailView):
         # Sprawdź uprawnienia autor-only
         user = self.request.user
         if not ma_pelne_uprawnienia_ewaluacji(user):
-            if not user.autor or user.autor.slug != autor_slug:
+            if potwierdzony_autor_id(user) is None or user.autor.slug != autor_slug:
                 from django.core.exceptions import (
                     PermissionDenied,
                 )

@@ -30,7 +30,8 @@ pytestmark = pytest.mark.django_db
 def _zaloguj_jako_autora(client, django_user_model, autor, username="hist-user"):
     user = django_user_model.objects.create_user(username=username, password="x")
     user.autor = autor
-    user.save(update_fields=["autor"])
+    user.autor_potwierdzony = True
+    user.save(update_fields=["autor", "autor_potwierdzony"])
     client.force_login(user)
     return user
 

@@ -90,6 +90,17 @@
                 </div>
             {% endif %}
 
+        {% elif autor_niepotwierdzony %}
+            <div class="callout warning">
+                <h4><span class="fi-clock"></span> Powiązanie z autorem czeka na potwierdzenie</h4>
+                <p>
+                    Twoje konto dopasowano automatycznie do autora
+                    <strong>{{ autor_niepotwierdzony }}</strong>.
+                    Powiązanie czeka na potwierdzenie przez administratora kont —
+                    do tego czasu nie możesz edytować strony autora ani oglądać
+                    jego metryk.
+                </p>
+            </div>
         {% else %}
             <div class="callout warning">
                 <h4><span class="fi-alert"></span> Brak powiązania z autorem</h4>

@@ -149,7 +149,8 @@ def test_autor_zapisuje_profile_wklejajac_adresy(client, django_user_model):
     autor = baker.make(Autor)
     user = django_user_model.objects.create_user(username="autor-id", password="x")
     user.autor = autor
-    user.save(update_fields=["autor"])
+    user.autor_potwierdzony = True
+    user.save(update_fields=["autor", "autor_potwierdzony"])
     client.force_login(user)
 
     resp = client.post(
@@ -180,7 +181,8 @@ def test_bledny_identyfikator_pokazuje_blad_formularza(client, django_user_model
     autor = baker.make(Autor)
     user = django_user_model.objects.create_user(username="autor-err", password="x")
     user.autor = autor
-    user.save(update_fields=["autor"])
+    user.autor_potwierdzony = True
+    user.save(update_fields=["autor", "autor_potwierdzony"])
     client.force_login(user)
 
     resp = client.post(

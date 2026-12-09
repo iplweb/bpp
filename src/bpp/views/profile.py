@@ -6,6 +6,7 @@ from django.urls import reverse
 from django.views.generic import TemplateView
 
 from bpp.models import BppUser
+from bpp.permissions import autor_czeka_na_potwierdzenie
 
 
 class ProfilUstawieniaForm(forms.ModelForm):
@@ -99,6 +100,11 @@ class ProfilUzytkownikaView(LoginRequiredMixin, TemplateView):
         context["oidc_identities"] = user.oidc_identities.all()
         context["orcid_identities"] = user.orcid_identities.all()
         autor = getattr(user, "autor", None)
+        # Niepotwierdzone powiązanie: bez edycji strony i bez metryk autora,
+        # tylko informacja, że czeka na administratora kont.
+        if autor is not None and autor_czeka_na_potwierdzenie(user):
+            context["autor_niepotwierdzony"] = autor
+            autor = None
         context["autor"] = autor
 
         if autor:

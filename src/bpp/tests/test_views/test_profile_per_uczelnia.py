@@ -59,7 +59,7 @@ def test_profil_metryki_zaweza_do_uczelni_ogladajacego(
         **metryka_pola,
     )
 
-    user = baker.make("bpp.BppUser", autor=autor_jan_kowalski)
+    user = baker.make("bpp.BppUser", autor=autor_jan_kowalski, autor_potwierdzony=True)
     request = rf.get("/")
     request._uczelnia = uczelnia
     request.user = user
