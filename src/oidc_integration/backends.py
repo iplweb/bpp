@@ -188,6 +188,14 @@ class BppOIDCBackend(OIDCAuthenticationBackend):
         ``filter_users_by_claims``.
     """
 
+    def get_user(self, user_id):
+        # mozilla-django-oidc nie sprawdza ``is_active``; jak ModelBackend
+        # konto zablokowane w trakcie sesji przestaje być zalogowane.
+        user = super().get_user(user_id)
+        if user is not None and not user.is_active:
+            return None
+        return user
+
     @staticmethod
     def _resolve_email_with_source(claims):
         """Ustal adres e-mail z claimów oraz czy padł na fallback username.
