@@ -12,7 +12,6 @@ from django import http
 from django.core.exceptions import ImproperlyConfigured
 from django.db import IntegrityError, transaction
 from django.utils import timezone
-from django.utils.safestring import mark_safe
 from queryset_sequence import QuerySetSequence
 
 from bpp.const import GR_WPROWADZANIE_DANYCH
@@ -234,7 +233,9 @@ class AutorAutocompleteBase(
             ):
                 parts.append("🏛️ MNISW")
 
-        return mark_safe(" ".join(parts))
+        # Zwykły tekst: widżety tych podpowiedzi nie mają data-html, więc
+        # select2 wstawia etykietę jako tekst (bez mark_safe).
+        return " ".join(parts)
 
 
 class AutorAutocomplete(GroupRequiredMixin, AutorAutocompleteBase):
