@@ -250,6 +250,32 @@ class safe_html_defaults:
         ],
     }
 
+    # Atrybut ``style`` przechodzi wyłącznie z właściwościami formatującymi
+    # tekst. Właściwości układu (``position``, ``z-index``, ``display``,
+    # ``width``, ``margin``…) są usuwane — w polach rekordu (szczegóły,
+    # streszczenie) pozwalałyby przykryć stronę rekordu dowolną treścią.
+    ALLOWED_STYLE_PROPERTIES = (
+        "text-align",
+        "color",
+        "background-color",
+        "font-weight",
+        "font-style",
+        "font-family",
+        "font-size",
+        "text-decoration",
+        "padding-left",
+    )
+
+
+def _dozwolone_wlasciwosci_stylu():
+    return set(
+        getattr(
+            settings,
+            "ALLOWED_STYLE_PROPERTIES",
+            safe_html_defaults.ALLOWED_STYLE_PROPERTIES,
+        )
+    )
+
 
 def safe_html(html):
     html = html or ""
@@ -262,6 +288,7 @@ def safe_html(html):
         html,
         tags=set(ALLOWED_TAGS),
         attributes={k: set(v) for k, v in ALLOWED_ATTRIBUTES.items()},
+        filter_style_properties=_dozwolone_wlasciwosci_stylu(),
         clean_content_tags=set(),
         link_rel=None,
     )
@@ -638,6 +665,7 @@ def safe_streszczenie_html(html):
         html,
         tags=set(ALLOWED_TAGS),
         attributes={k: set(v) for k, v in ALLOWED_ATTRIBUTES.items()},
+        filter_style_properties=_dozwolone_wlasciwosci_stylu(),
         clean_content_tags=set(),
         link_rel=None,
     )
