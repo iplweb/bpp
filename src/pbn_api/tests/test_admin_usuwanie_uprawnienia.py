@@ -11,11 +11,22 @@ from django.urls import reverse
 from model_bakery import baker
 
 from bpp.const import GR_WPROWADZANIE_DANYCH
-from bpp.models import BppUser
+from bpp.models import BppUser, Wydawnictwo_Ciagle
 from pbn_api.models import OswiadczenieInstytucji, PBNOdpowiedziNiepozadane, SentData
 from pbn_import.models import ImportInconsistency
 
 SKASUJ_Z_PBN = "pbn_api.models.OswiadczenieInstytucji.sprobuj_skasowac_z_pbn"
+
+
+def _niepozadana_odpowiedz():
+    # Jawny typ rekordu: losowy ContentType z bakera trafiał czasem w model
+    # z kluczem złożonym i strona zmiany kończyła się błędem bazy.
+    praca = baker.make(Wydawnictwo_Ciagle)
+    return baker.make(
+        PBNOdpowiedziNiepozadane,
+        content_type=ContentType.objects.get_for_model(Wydawnictwo_Ciagle),
+        object_id=praca.pk,
+    )
 
 
 def _redaktor(*codenames):
@@ -100,7 +111,7 @@ def test_uprawniony_usunie_sentdata(client, sent_data):
 
 @pytest.mark.django_db
 def test_redaktor_bez_uprawnien_nie_usunie_niepozadanej_odpowiedzi(client):
-    wpis = baker.make(PBNOdpowiedziNiepozadane)
+    wpis = _niepozadana_odpowiedz()
     client.force_login(_redaktor())
 
     url = reverse("admin:pbn_api_pbnodpowiedziniepozadane_delete", args=[wpis.pk])
@@ -123,7 +134,7 @@ def test_redaktor_bez_uprawnien_nie_usunie_niespojnosci_importu(client):
 @pytest.mark.django_db
 def test_niepozadane_odpowiedzi_tylko_do_odczytu(admin_client):
     """Superużytkownik nadal przegląda dziennik, ale bez edycji."""
-    wpis = baker.make(PBNOdpowiedziNiepozadane)
+    wpis = _niepozadana_odpowiedz()
 
     url = reverse("admin:pbn_api_pbnodpowiedziniepozadane_change", args=[wpis.pk])
     res = admin_client.get(url)
