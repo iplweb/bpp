@@ -1813,12 +1813,31 @@ class PracaViewMixin:
         altmetric = dane_znaczka_altmetric(
             Uczelnia.objects.get_for_request(request), self.object.original
         )
-        context = self.get_context_data(object=self.object, altmetric=altmetric)
+        context = self.get_context_data(
+            object=self.object,
+            altmetric=altmetric,
+            rozdzialy_widoczne=rozdzialy_widoczne(self.object.original, request),
+        )
         odpowiedz = self.render_to_response(context)
         if altmetric is not None:
             # Domeny Altmetric trafiają do CSP tylko na stronach ze znaczkiem.
             odpowiedz[NAGLOWEK_DODATKOW] = "altmetric"
         return odpowiedz
+
+
+def rozdzialy_widoczne(praca, request):
+    """Rekordy powiązane (rozdziały) książki widoczne dla oglądającego.
+
+    Ta sama reguła co na stronie samego rekordu (``PracaViewMixin``): rozdziały
+    o statusie korekty ukrytym w kanale ``"podglad"`` widzą tylko użytkownicy
+    z uprawnieniami redaktorskimi. ``None`` dla rekordów bez rozdziałów
+    (inne typy niż wydawnictwo zwarte).
+    """
+    if not hasattr(praca, "wydawnictwa_powiazane_posortowane"):
+        return None
+    return list(
+        wyklucz_ukryte_statusy(praca.wydawnictwa_powiazane_posortowane(), request)
+    )
 
 
 def dane_znaczka_altmetric(uczelnia, praca):

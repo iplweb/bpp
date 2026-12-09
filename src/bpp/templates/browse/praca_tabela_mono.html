@@ -654,13 +654,13 @@
                             </tr>
                         {% endif %}
 
-                        {% if pola.wydawnictwa_powiazane_set.exists %}
+                        {% if rozdzialy_widoczne %}
                             <tr>
                                 <th class="praca-mono__table-cell--vertical-top">
-                                    Rekordy powiązane ({{ praca.wydawnictwa_powiazane_posortowane.all.count }}):
+                                    Rekordy powiązane ({{ rozdzialy_widoczne|length }}):
                                 </th>
                                 <td class="praca-mono__table-cell">
-                                    {% if praca.wydawnictwa_powiazane_posortowane.all.count > 2 %}
+                                    {% if rozdzialy_widoczne|length > 2 %}
                                         <input type="text"
                                                class="related-records-search praca-mono__related-search"
                                                placeholder="Szukaj w rekordach powiązanych...">
@@ -668,8 +668,8 @@
                                     {% endif %}
                                     <ol class="related-records-list praca-mono__related-list"
                                         {# xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3 (safe_opis_bibliograficzny_html), w atrybucie przez escapejs #}
-                                        data-records='[{% for elem in praca.wydawnictwa_powiazane_posortowane.all %}{"url":"{% url "bpp:browse_praca" "wydawnictwo_zwarte" elem.pk %}","text":"{{ elem.opis_bibliograficzny_cache|safe|escapejs }}"}{% if not forloop.last %},{% endif %}{% endfor %}]'>
-                                        {% for elem in praca.wydawnictwa_powiazane_posortowane.all %}
+                                        data-records='[{% for elem in rozdzialy_widoczne %}{"url":"{% url "bpp:browse_praca" "wydawnictwo_zwarte" elem.pk %}","text":"{{ elem.opis_bibliograficzny_cache|safe|escapejs }}"}{% if not forloop.last %},{% endif %}{% endfor %}]'>
+                                        {% for elem in rozdzialy_widoczne %}
                                             <li class="praca-mono__related-item">
                                                 <a href="{% url "bpp:browse_praca" "wydawnictwo_zwarte" elem.pk %}">
                                                     {# xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3 (safe_opis_bibliograficzny_html) #}
@@ -879,13 +879,13 @@
                             </tr>
                         {% endif %}
 
-                        {% if pola.wydawnictwa_powiazane_set.exists %}
+                        {% if rozdzialy_widoczne %}
                             <tr>
                                 <th class="praca-mono__table-cell--vertical-top">
-                                    Rekordy powiązane ({{ praca.wydawnictwa_powiazane_posortowane.all.count }}):
+                                    Rekordy powiązane ({{ rozdzialy_widoczne|length }}):
                                 </th>
                                 <td class="praca-mono__table-cell">
-                                    {% if praca.wydawnictwa_powiazane_posortowane.all.count > 2 %}
+                                    {% if rozdzialy_widoczne|length > 2 %}
                                         <input type="text"
                                                class="related-records-search praca-mono__related-search"
                                                placeholder="Szukaj w rekordach powiązanych...">
@@ -893,8 +893,8 @@
                                     {% endif %}
                                     <ol class="related-records-list praca-mono__related-list"
                                         {# xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3 (safe_opis_bibliograficzny_html), w atrybucie przez escapejs #}
-                                        data-records='[{% for elem in praca.wydawnictwa_powiazane_posortowane.all %}{"url":"{% url "bpp:browse_praca" "wydawnictwo_zwarte" elem.pk %}","text":"{{ elem.opis_bibliograficzny_cache|safe|escapejs }}"}{% if not forloop.last %},{% endif %}{% endfor %}]'>
-                                        {% for elem in praca.wydawnictwa_powiazane_posortowane.all %}
+                                        data-records='[{% for elem in rozdzialy_widoczne %}{"url":"{% url "bpp:browse_praca" "wydawnictwo_zwarte" elem.pk %}","text":"{{ elem.opis_bibliograficzny_cache|safe|escapejs }}"}{% if not forloop.last %},{% endif %}{% endfor %}]'>
+                                        {% for elem in rozdzialy_widoczne %}
                                             <li class="praca-mono__related-item">
                                                 <a href="{% url "bpp:browse_praca" "wydawnictwo_zwarte" elem.pk %}">
                                                     {# xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3 (safe_opis_bibliograficzny_html) #}
