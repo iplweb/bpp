@@ -13,7 +13,7 @@ Zbiera w jednym miejscu konfigurację, którą dotąd każdy admin powtarzał
 
 from django import forms
 from django.contrib import messages
-from django.core.exceptions import FieldError, ValidationError
+from django.core.exceptions import FieldError, PermissionDenied, ValidationError
 from django.forms.utils import flatatt
 from django.template.loader import render_to_string
 from django.utils.html import format_html, mark_safe
@@ -57,6 +57,30 @@ class BppDjangoQLSearchMixin(DjangoQLSearchMixin):
                 "bpp/js/djangoql-admin.js",
             ],
         )
+
+    # Widoki pomocnicze DjangoQL (``introspect/``, ``suggestions/``,
+    # ``explain/``) pakiet owija tylko w ``admin_site.admin_view``, czyli
+    # wymaga samego ``is_staff``. ``explain/`` liczy rekordy pasujące do
+    # dowolnego zapytania, ``suggestions/`` podpowiada wartości pól z bazy,
+    # a ``introspect/`` opisuje schemat modelu — wolno je pytać tylko temu,
+    # kto może oglądać listę tych rekordów (jak licznik filtrów
+    # ``filter_count_view`` w ``bpp.admin.core``).
+
+    def _djangoql_wymagaj_podgladu(self, request):
+        if not self.has_view_or_change_permission(request):
+            raise PermissionDenied
+
+    def djangoql_explain(self, request):
+        self._djangoql_wymagaj_podgladu(request)
+        return super().djangoql_explain(request)
+
+    def suggestions(self, request):
+        self._djangoql_wymagaj_podgladu(request)
+        return super().suggestions(request)
+
+    def introspect(self, request):
+        self._djangoql_wymagaj_podgladu(request)
+        return super().introspect(request)
 
     def djangoql_error_message(self, exception):
         """Do komunikatu błędu doklejamy ukryty marker z lokalizacją błędu —
