@@ -168,6 +168,7 @@ nav:
       - Testowanie PBN lokalnie: deweloper/testowanie-pbn-lokalnie.md
       - Soft-delete (kosz): deweloper/soft-delete.md
       - Podwójne kliknięcie: deweloper/podwojne-klikniecie.md
+      - Ochrona przed XSS: deweloper/ochrona-przed-xss.md
       - Przeliczenia po aktualizacji: deweloper/przeliczenia-po-aktualizacji.md
       - Historia zmian (reversion): deweloper/historia-zmian-reversion.md
       - Import z SQLite (harvestery): deweloper/import-sqlite.md
