@@ -493,6 +493,14 @@ class AutorView(
         # zostaje 404 także w koszu (410 zdradziłby, że autor istniał).
         return widoczni_autorzy(kosz_modelu(Autor), getattr(self, "request", None))
 
+    def render_to_response(self, context, **response_kwargs):
+        odpowiedz = super().render_to_response(context, **response_kwargs)
+        if getattr(self.object, "orcid", None):
+            # Sekcja RAD-on (tylko autorzy z ORCID) łączy się z RAD-on
+            # z przeglądarki — domena trafia do CSP tylko na tych stronach.
+            odpowiedz[NAGLOWEK_DODATKOW] = "radon"
+        return odpowiedz
+
     def get_context_data(self, **kwargs):
         from powiazania_autorow.models import AuthorConnection
 

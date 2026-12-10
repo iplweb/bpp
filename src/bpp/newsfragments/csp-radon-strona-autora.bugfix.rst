@@ -1,0 +1,1 @@
+Sekcja „Osiągnięcia (RAD-on)” na stronie autora działa także przy wymuszanej polityce CSP: domena RAD-on jest dopuszczona do połączeń na stronach autorów z ORCID (wcześniej wymuszona polityka blokowała pobieranie danych i sekcja znikała).
