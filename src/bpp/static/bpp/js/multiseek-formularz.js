@@ -2,6 +2,19 @@
  * Wyszukiwarka (multiseek/index.html): wysyłanie zapytania (podgląd
  * w ramce / pełne wyniki) i obsługa przycisków formularza.
  */
+/*
+ * Ukryte pole z tokenem CSRF dla POST-ów do ./results/ i ./live-results/.
+ * multiseek.csrfToken() bierze token z data-csrf (multiseek-ustawienia.js),
+ * z pola csrfmiddlewaretoken na stronie albo z ciasteczka csrftoken.
+ */
+function poleTokenuCsrf() {
+    return $("<input/>").attr({
+        type: "hidden",
+        name: "csrfmiddlewaretoken",
+        value: multiseek.csrfToken()
+    });
+}
+
 function submitEvent(button) {
     var value = formAsJSON();
 
@@ -10,7 +23,8 @@ function submitEvent(button) {
         action: "./live-results/",
         "data-bez-blokady": "",
         target: "list_frame"
-    }).append($("<input/>").attr('name', 'json').attr({"value": value}));
+    }).append($("<input/>").attr('name', 'json').attr({"value": value}))
+        .append(poleTokenuCsrf());
 
     $("body").append(form);
 
@@ -25,7 +39,8 @@ function submitEventMine(button) {
         method: "post",
         action: "./results/",
         "data-bez-blokady": ""
-    }).append($("<input/>").attr('name', 'json').attr({"value": value}));
+    }).append($("<input/>").attr('name', 'json').attr({"value": value}))
+        .append(poleTokenuCsrf());
 
     $("body").append(form);
 

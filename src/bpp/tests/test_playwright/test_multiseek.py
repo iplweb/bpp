@@ -95,6 +95,37 @@ def test_szukaj(page: Page, live_server):
 
 
 @pytest.mark.django_db
+def test_szukaj_i_podglad_wysylaja_token_csrf(
+    wydawnictwo_zwarte, page: Page, live_server
+):
+    """Wyniki i podgląd na żywo przyjmują POST tylko z tokenem CSRF — JS
+    wyszukiwarki musi go wysłać, a obie ścieżki muszą zwrócić wyniki."""
+    page.goto(live_server.url + reverse("multiseek:index"))
+    page.evaluate("Cookielaw.accept()")
+    page.wait_for_selector("#sendQueryButton", state="visible")
+
+    # Podgląd na żywo: POST do ./live-results/ w ramce list_frame.
+    with page.expect_response(
+        lambda r: "live-results" in r.url and r.request.method == "POST"
+    ) as podglad:
+        page.click("#sendQueryButton")
+    assert podglad.value.status == 200
+    assert "csrfmiddlewaretoken=" in (podglad.value.request.post_data or "")
+    ramka = page.frame_locator("iframe[name=list_frame]")
+    expect(ramka.locator(".multiseek-element").first).to_be_visible(timeout=15000)
+
+    # Pełne wyniki: POST do ./results/ w głównym oknie.
+    with page.expect_response(
+        lambda r: r.url.endswith("/multiseek/results/") and r.request.method == "POST"
+    ) as wyniki:
+        page.click("#multiseek-szukaj")
+    assert wyniki.value.status == 200
+    assert "csrfmiddlewaretoken=" in (wyniki.value.request.post_data or "")
+    expect(page.locator(".multiseek-element").first).to_be_visible(timeout=15000)
+    expect(page.locator("body")).not_to_contain_text("CSRF")
+
+
+@pytest.mark.django_db
 def test_multiseek_sortowanie_wg_zrodlo_lub_nadrzedne(
     uczelnia,
     page: Page,
