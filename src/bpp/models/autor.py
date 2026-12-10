@@ -426,6 +426,28 @@ def _relacje_chronione_autora():
     return relacje_przychodzace(Autor, POMIJANE_RELACJE_KOSZA_AUTORA)
 
 
+def _tokeny_sluga(tekst):
+    from bpp.util.text import slugify_function
+
+    return {t for t in slugify_function(tekst or "").lower().split("-") if t}
+
+
+def slug_zawiera_ukryte_poprzednie_nazwisko(
+    slug, imiona, nazwisko, poprzednie_nazwiska, pokazuj_poprzednie_nazwiska
+):
+    """Czy slug (nadany, gdy powstawał też z poprzednich nazwisk) zawiera
+    poprzednie nazwisko, którego autor nie pokazuje publicznie."""
+    if pokazuj_poprzednie_nazwiska or not slug or not (poprzednie_nazwiska or ""):
+        return False
+    w_slugu = set(slug.lower().split("-"))
+    w_nazwie = _tokeny_sluga(f"{imiona} {nazwisko}")
+    for poprzednie in poprzednie_nazwiska.split(","):
+        tokeny = _tokeny_sluga(poprzednie) - w_nazwie
+        if tokeny and tokeny <= w_slugu:
+            return True
+    return False
+
+
 class Autor(
     BppUnikalnoscZKoszemMixin,
     BppPkPrzedHardDeleteMixin,
@@ -690,8 +712,10 @@ class Autor(
 
     # ``manager_name="global_objects"``: unikalność sluga sprawdzana RAZEM
     # z koszem — autor w koszu zachowuje slug, nowy dostaje kolejny wariant.
+    # Slug nie zawiera poprzednich nazwisk — adres strony jest publiczny
+    # niezależnie od ``pokazuj_poprzednie_nazwiska``.
     slug = AutoSlugField(
-        populate_from="get_full_name",
+        populate_from="get_nazwa_do_sluga",
         unique=True,
         max_length=1024,
         manager_name="global_objects",
@@ -953,6 +977,13 @@ class Autor(
     def save(self, *args, **kw):
         self.sort = (self.nazwisko.lower().replace("von ", "") + self.imiona).lower()
 
+        # Slug nadany dawniej z poprzednich nazwisk, które są teraz ukryte —
+        # pusty slug AutoSlugField wypełni od nowa (bez poprzednich nazwisk).
+        if self.slug_zawiera_ukryte_poprzednie_nazwisko():
+            self.slug = ""
+            if kw.get("update_fields") is not None:
+                kw["update_fields"] = {*kw["update_fields"], "slug"}
+
         # Soft-delete i restore MUSZĄ podbić ``ostatnio_zmieniony`` — ten sam
         # kontrakt PINNED, co w mixinach faz 01/02 (pełne uzasadnienie
         # w docstringu ``dopisz_znacznik_zmiany``). Bez tego autor zniknięty
@@ -1098,18 +1129,37 @@ class Autor(
         ):
             return True
 
+    def _poprzednie_nazwiska_do_pokazania(self):
+        """Poprzednie nazwiska do nazw wyświetlanych publicznie — puste,
+        gdy autor ich nie pokazuje (``pokazuj_poprzednie_nazwiska``)."""
+        if self.poprzednie_nazwiska and self.pokazuj_poprzednie_nazwiska:
+            return self.poprzednie_nazwiska
+        return ""
+
     def get_full_name(self):
         buf = f"{self.imiona} {self.nazwisko}"
-        if self.poprzednie_nazwiska:
-            buf += f" ({self.poprzednie_nazwiska})"
+        if poprzednie := self._poprzednie_nazwiska_do_pokazania():
+            buf += f" ({poprzednie})"
         return buf
 
     def get_full_name_surname_first(self):
         buf = f"{self.nazwisko}"
-        if self.poprzednie_nazwiska:
-            buf += f" ({self.poprzednie_nazwiska})"
+        if poprzednie := self._poprzednie_nazwiska_do_pokazania():
+            buf += f" ({poprzednie})"
         buf += f" {self.imiona}"
         return buf
+
+    def get_nazwa_do_sluga(self):
+        return f"{self.imiona} {self.nazwisko}"
+
+    def slug_zawiera_ukryte_poprzednie_nazwisko(self):
+        return slug_zawiera_ukryte_poprzednie_nazwisko(
+            self.slug,
+            self.imiona,
+            self.nazwisko,
+            self.poprzednie_nazwiska,
+            self.pokazuj_poprzednie_nazwiska,
+        )
 
     def prace_w_latach(self):
         """Zwraca lata, w których ten autor opracowywał jakiekolwiek prace."""

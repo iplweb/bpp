@@ -29,9 +29,8 @@ def _moze_edytowac_w_adminie(request, autor):
 def oryginal_zdjecia_autora(request, pk):
     """Plik do edytora kadru: oryginał, a bez niego — zapisane zdjęcie."""
     autor = get_object_or_404(Autor, pk=pk)
-    if potwierdzony_autor_id(request.user) != autor.pk and not _moze_edytowac_w_adminie(
-        request, autor
-    ):
+    jest_autorem = potwierdzony_autor_id(request.user, request) == autor.pk
+    if not jest_autorem and not _moze_edytowac_w_adminie(request, autor):
         raise Http404
     oryginal = OryginalZdjeciaAutora.objects.dla_autora(autor)
     plik = oryginal.plik if oryginal else autor.zdjecie

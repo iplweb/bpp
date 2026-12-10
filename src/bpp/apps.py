@@ -103,6 +103,11 @@ class BppConfig(AppConfig):
 
         soft_delete_receivers.register()
 
+        # Historia slugów: dawny adres strony autora/jednostki/… → 301.
+        from bpp.stary_slug import podepnij_receivery
+
+        podepnij_receivery()
+
         # Initialize Rollbar with global hostname handler
         from bpp.rollbar_config import configure_rollbar
 

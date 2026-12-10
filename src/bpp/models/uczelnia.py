@@ -739,6 +739,18 @@ class Uczelnia(
         help_text="Sandbox do testów (sandbox.orcid.org)."
         " Odznacz dla produkcji (orcid.org).",
     )
+    wymagaj_potwierdzenia_powiazania_z_autorem = models.BooleanField(
+        "Wymagaj potwierdzenia powiązania konta z autorem",
+        default=False,
+        help_text="Gdy zaznaczone, konto dopasowane do autora automatycznie "
+        "(po adresie e-mail albo imieniu i nazwisku) może edytować stronę "
+        "autora, pobierać oryginał jego zdjęcia i oglądać jego metryki "
+        "dopiero wtedy, gdy administrator kont potwierdzi powiązanie (pole "
+        "„Powiązanie z autorem potwierdzone” w formularzu konta). Gdy "
+        "odznaczone, wystarcza powiązanie dobrane automatycznie. Wgląd "
+        "kierownika jednostki w „Metryki jednostek” zawsze wymaga "
+        "potwierdzonego powiązania.",
+    )
     orcid_tylko_dla_pracownikow = models.BooleanField(
         "ORCID tylko dla pracowników",
         default=False,

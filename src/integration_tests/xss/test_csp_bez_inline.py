@@ -197,8 +197,9 @@ def _sprawdz(odpowiedz, nazwa):
 
 @pytest.mark.parametrize("zalogowany", [False, True], ids=["anonim", "admin"])
 def test_wyszukiwarka_po_wyslaniu_formularza_bez_skryptow_inline(
-    db, client, admin_user, trujace_dane, zalogowany
+    db, client, rf, admin_user, trujace_dane, zalogowany
 ):
+    from django.contrib.auth.models import AnonymousUser
     from multiseek.views import MULTISEEK_SESSION_KEY, MULTISEEK_SESSION_KEY_REMOVED
 
     from bpp.models import Rekord
@@ -207,6 +208,13 @@ def test_wyszukiwarka_po_wyslaniu_formularza_bez_skryptow_inline(
     if zalogowany:
         client.force_login(admin_user)
 
+    # Raporty dostępne dla tej roli — numer raportu w formularzu to indeks
+    # na tej liście; numer spoza niej daje po cichu raport domyślny.
+    zadanie = rf.get("/")
+    zadanie.user = admin_user if zalogowany else AnonymousUser()
+    raporty = registry.get_report_types(zadanie)
+    assert raporty
+
     pole = "Tytuł pracy"
     warunek = {
         "field": pole,
@@ -214,8 +222,7 @@ def test_wyszukiwarka_po_wyslaniu_formularza_bez_skryptow_inline(
         "value": PREFIKS,
         "prev_op": None,
     }
-    liczba_raportow = len(registry.report_types)
-    for numer in range(liczba_raportow):
+    for numer, raport in enumerate(raporty):
         formularz = json.dumps(
             {
                 "form_data": [None, warunek, ["or", warunek]],
@@ -224,7 +231,8 @@ def test_wyszukiwarka_po_wyslaniu_formularza_bez_skryptow_inline(
             }
         )
         odpowiedz = client.post(reverse("multiseek:results"), {"json": formularz})
-        _sprawdz(odpowiedz, f"wyszukiwarka — wyniki, raport {numer}")
+        assert odpowiedz.context["report_type"] == raport.id, raport.id
+        _sprawdz(odpowiedz, f"wyszukiwarka — wyniki, raport {raport.id}")
 
     # Panel „Pokaż, jakie” (ręcznie usunięte) i formularz odtworzony z sesji.
     sesja = client.session
@@ -316,8 +324,16 @@ def test_kreator_z_pliku_pdf_bez_skryptow_inline(
         patch("importer_publikacji.zrodla._pobierz_z_crossref", return_value=None),
         patch("zglos_publikacje.rozpoznanie._szukaj_w_crossref", return_value=[]),
     ):
-        client.post(
+        wgranie = client.post(
             reverse("zglos_publikacje:pdf-start"),
             {"plik": SimpleUploadedFile("praca.pdf", PDF_BAJTY, "application/pdf")},
         )
-        _sprawdz(client.get(kreator + "?z_pdf=1"), "kreator — rodzaj z PDF")
+        # Bez udanego odczytu pliku kreator pokazałby z powrotem pierwszy
+        # ekran i test sprawdzałby nie tę stronę.
+        assert wgranie.status_code == 200, wgranie.content
+        assert wgranie.json()["ok"] is True
+        odpowiedz = client.get(kreator + "?z_pdf=1")
+        assert "zglos_publikacje/step_rodzaj_z_pdf.html" in [
+            t.name for t in odpowiedz.templates
+        ]
+        _sprawdz(odpowiedz, "kreator — rodzaj z PDF")

@@ -22,24 +22,25 @@ def ma_pelne_uprawnienia_ewaluacji(user):
     return moze_wprowadzac_dane(user)
 
 
-def ma_uprawnienia_ewaluacji(user):
+def ma_uprawnienia_ewaluacji(user, request=None):
     """Sprawdza czy użytkownik ma uprawnienia do ewaluacji
-    (pełne uprawnienia lub POTWIERDZONE powiązanie z autorem)."""
+    (pełne uprawnienia lub powiązanie z autorem dające prawa autora —
+    potwierdzone, gdy uczelnia tego wymaga)."""
     if ma_pelne_uprawnienia_ewaluacji(user):
         return True
-    return potwierdzony_autor_id(user) is not None
+    return potwierdzony_autor_id(user, request) is not None
 
 
-def moze_ogladac_metryki_autora(user, autor):
+def moze_ogladac_metryki_autora(user, autor, request=None):
     """Czy ``user`` może oglądać metryki konkretnego ``autor``-a — ten sam
     warunek co w ``MetrykaDetailView``: pełne uprawnienia ewaluacji albo
-    zalogowany autor (z potwierdzonym powiązaniem) oglądający własne
-    metryki."""
+    zalogowany autor (z potwierdzonym powiązaniem, gdy uczelnia tego
+    wymaga) oglądający własne metryki."""
     if not user.is_authenticated:
         return False
     if ma_pelne_uprawnienia_ewaluacji(user):
         return True
-    autor_id = potwierdzony_autor_id(user)
+    autor_id = potwierdzony_autor_id(user, request)
     return autor_id is not None and autor_id == autor.pk
 
 
@@ -49,11 +50,11 @@ class EwaluacjaRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
     def test_func(self):
         user = self.request.user
         user.dopasuj_autora_przy_wejsciu()
-        return ma_uprawnienia_ewaluacji(user)
+        return ma_uprawnienia_ewaluacji(user, self.request)
 
     def handle_no_permission(self):
         user = self.request.user
-        if user.is_authenticated and autor_czeka_na_potwierdzenie(user):
+        if user.is_authenticated and autor_czeka_na_potwierdzenie(user, self.request):
             messages.warning(self.request, KOMUNIKAT_AUTOR_NIEPOTWIERDZONY)
             return redirect("bpp:profil-uzytkownika")
         return super().handle_no_permission()

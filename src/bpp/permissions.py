@@ -176,21 +176,79 @@ KOMUNIKAT_AUTOR_NIEPOTWIERDZONY = (
 )
 
 
-def potwierdzony_autor_id(user):
-    """``autor_id`` konta, ale tylko przy POTWIERDZONYM powiązaniu z autorem.
+def wymaga_potwierdzenia_powiazania_z_autorem(user, request=None) -> bool:
+    """Czy prawa autora (strona autora, oryginał zdjęcia, metryki autora)
+    wymagają POTWIERDZONEGO powiązania konta z autorem.
 
-    Powiązanie dobrane automatycznie (po e-mailu albo imieniu i nazwisku) nie
-    daje praw autora: dane, po których się dopasowuje, edytuje więcej osób
-    niż administrator kont. Brak autora albo niepotwierdzone — ``None``."""
+    Decyduje ``Uczelnia.wymagaj_potwierdzenia_powiazania_z_autorem``:
+
+    - żadna uczelnia nie wymaga potwierdzenia → nie (zachowanie domyślne),
+    - uczelnia z żądania wymaga → tak,
+    - nie da się ustalić uczelni (brak żądania, nieznana domena na
+      instalacji wielouczelnianej) → tak, bo któraś uczelnia wymaga,
+    - uczelnia z żądania nie wymaga, ale autor jest (lub był) związany
+      z jednostką uczelni, która wymaga → tak. Inaczej wejście przez domenę
+      innej uczelni omijałoby ustawienie uczelni autora.
+
+    Wynik jest zapamiętywany na czas żądania (osobno dla każdego autora —
+    dopasowanie przy wejściu może powiązać konto z autorem w trakcie)."""
     autor_id = getattr(user, "autor_id", None)
-    if autor_id is None or not getattr(user, "autor_potwierdzony", False):
+    zapamietane = None
+    if request is not None:
+        zapamietane = request.__dict__.setdefault(
+            "_bpp_wymaga_potwierdzenia_autora", {}
+        )
+        if autor_id in zapamietane:
+            return zapamietane[autor_id]
+
+    from bpp.models import Autor_Jednostka, Uczelnia
+
+    wymagajace = Uczelnia.objects.filter(
+        wymagaj_potwierdzenia_powiazania_z_autorem=True
+    )
+    if not wymagajace.exists():
+        wynik = False
+    else:
+        uczelnia = (
+            Uczelnia.objects.get_for_request(request) if request is not None else None
+        )
+        if uczelnia is None or uczelnia.wymagaj_potwierdzenia_powiazania_z_autorem:
+            wynik = True
+        else:
+            wynik = (
+                autor_id is not None
+                and Autor_Jednostka.objects.filter(
+                    autor_id=autor_id, jednostka__uczelnia__in=wymagajace
+                ).exists()
+            )
+
+    if zapamietane is not None:
+        zapamietane[autor_id] = wynik
+    return wynik
+
+
+def potwierdzony_autor_id(user, request=None):
+    """``autor_id`` konta, jeżeli powiązanie z autorem daje prawa autora.
+
+    Powiązanie dobrane automatycznie (po e-mailu albo imieniu i nazwisku)
+    daje prawa autora tylko wtedy, gdy uczelnia nie wymaga potwierdzenia
+    (:func:`wymaga_potwierdzenia_powiazania_z_autorem`); dane, po których
+    się dopasowuje, edytuje więcej osób niż administrator kont. Brak autora
+    albo wymagane, a niepotwierdzone powiązanie — ``None``."""
+    autor_id = getattr(user, "autor_id", None)
+    if autor_id is None:
+        return None
+    if getattr(user, "autor_potwierdzony", False):
+        return autor_id
+    if wymaga_potwierdzenia_powiazania_z_autorem(user, request):
         return None
     return autor_id
 
 
-def autor_czeka_na_potwierdzenie(user) -> bool:
-    """Konto ma powiązanego autora, ale powiązanie nie jest potwierdzone."""
+def autor_czeka_na_potwierdzenie(user, request=None) -> bool:
+    """Konto ma powiązanego autora, ale powiązanie nie daje jeszcze praw
+    autora (uczelnia wymaga potwierdzenia, a go nie ma)."""
     return (
         getattr(user, "autor_id", None) is not None
-        and potwierdzony_autor_id(user) is None
+        and potwierdzony_autor_id(user, request) is None
     )
