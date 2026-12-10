@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('bpp', '0562_autor_slug_bez_ukrytych_poprzednich_nazwisk'),
+        ('bpp', '0563_autor_slug_bez_ukrytych_poprzednich_nazwisk'),
     ]
 
     operations = [

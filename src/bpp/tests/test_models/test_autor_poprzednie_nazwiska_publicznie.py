@@ -102,7 +102,7 @@ def test_migracja_zmienia_slugi_z_ukrytym_poprzednim_nazwiskiem():
     Autor.objects.filter(pk=zajety.pk).update(slug="Zofia-Obecna")
 
     migracja = importlib.import_module(
-        "bpp.migrations.0562_autor_slug_bez_ukrytych_poprzednich_nazwisk"
+        "bpp.migrations.0563_autor_slug_bez_ukrytych_poprzednich_nazwisk"
     )
     migracja.usun_ukryte_poprzednie_nazwiska_ze_slugow(apps, None)
 

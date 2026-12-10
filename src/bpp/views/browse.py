@@ -87,6 +87,10 @@ from bpp.rekord_usuniety import (
     rzuc_jesli_publikacja_w_koszu_po_slugu,
 )
 from bpp.sekcje_zrodla_wydawcy import sekcje_wydawcy, sekcje_zrodla
+from bpp.stary_slug import (
+    PrzekierowanieZeStaregoSlugaMixin,
+    obiekt_po_starym_slugu,
+)
 from bpp.util import sanitize_multiseek_title
 from bpp.util.uczelnia_scope import (
     scope_jednostki_do_uczelni,
@@ -227,7 +231,9 @@ def conditional(**kwargs):
 
 
 @method_decorator(cache_publiczny(), name="dispatch")
-class UczelniaView(RekordUsunietyDetailMixin, DetailView):
+class UczelniaView(
+    PrzekierowanieZeStaregoSlugaMixin, RekordUsunietyDetailMixin, DetailView
+):
     model = Uczelnia
     template_name = "browse/uczelnia.html"
 
@@ -252,12 +258,17 @@ def browse_wydzial_redirect(request, slug):
     więc kierujemy go wprost na jednostkę o tym slugu. Brak takiej jednostki
     → 404 (martwy link degraduje się czytelnie, nie robi 500).
     """
-    get_object_or_404(Jednostka, slug=slug)
-    return redirect("bpp:browse_jednostka", slug=slug, permanent=True)
+    jednostka = Jednostka.objects.filter(slug=slug).first()
+    if jednostka is None:
+        # Dawny slug jednostki (zmieniony później) — prosto na bieżący adres.
+        jednostka = obiekt_po_starym_slugu(Jednostka.objects.all(), slug)
+    if jednostka is None:
+        raise Http404
+    return redirect("bpp:browse_jednostka", slug=jednostka.slug, permanent=True)
 
 
 @method_decorator(cache_publiczny(), name="dispatch")
-class JednostkaView(DetailView):
+class JednostkaView(PrzekierowanieZeStaregoSlugaMixin, DetailView):
     template_name = "browse/jednostka.html"
     model = Jednostka
 
@@ -464,7 +475,9 @@ def liczby_prac_jednostki(pks, uczelnia=None, zalogowany=False):
 
 
 @method_decorator(cache_publiczny(), name="dispatch")
-class AutorView(RekordUsunietyDetailMixin, DetailView):
+class AutorView(
+    PrzekierowanieZeStaregoSlugaMixin, RekordUsunietyDetailMixin, DetailView
+):
     template_name = "browse/autor.html"
     model = Autor
 
@@ -1227,7 +1240,9 @@ class WydzialyView(JednostkiView):
 
 
 @method_decorator(cache_publiczny(), name="dispatch")
-class ZrodloView(RekordUsunietyDetailMixin, DetailView):
+class ZrodloView(
+    PrzekierowanieZeStaregoSlugaMixin, RekordUsunietyDetailMixin, DetailView
+):
     model = Zrodlo
     template_name = "browse/zrodlo.html"
 
@@ -1321,7 +1336,9 @@ class WydawcyView(Browser):
 
 
 @method_decorator(cache_publiczny(), name="dispatch")
-class WydawcaView(RekordUsunietyDetailMixin, DetailView):
+class WydawcaView(
+    PrzekierowanieZeStaregoSlugaMixin, RekordUsunietyDetailMixin, DetailView
+):
     model = Wydawca
     template_name = "browse/wydawca.html"
 

@@ -24,9 +24,25 @@ def _zawiera_ukryte_poprzednie_nazwisko(autor):
     return False
 
 
+def zapamietaj_stary_slug(apps, object_id, stary_slug, nowy_slug):
+    """Dawny slug autora → historia slugów (``bpp.StarySlug``), żeby dawny
+    adres strony przekierowywał na nowy. Kopia
+    ``bpp.stary_slug.zapamietaj_zmiane_sluga`` na modelach historycznych."""
+    if not stary_slug or stary_slug == nowy_slug:
+        return
+    ContentType = apps.get_model("contenttypes", "ContentType")
+    StarySlug = apps.get_model("bpp", "StarySlug")
+    typ, _ = ContentType.objects.get_or_create(app_label="bpp", model="autor")
+    StarySlug.objects.update_or_create(
+        content_type=typ, slug=stary_slug, defaults={"object_id": object_id}
+    )
+    StarySlug.objects.filter(content_type=typ, slug=nowy_slug).delete()
+
+
 def usun_ukryte_poprzednie_nazwiska_ze_slugow(apps, schema_editor):
     """Nowy slug (z imion i nazwiska) dla autorów, których dotychczasowy
-    slug zawiera poprzednie nazwisko ukryte przed publicznością.
+    slug zawiera poprzednie nazwisko ukryte przed publicznością. Dawny slug
+    trafia do historii slugów — stary adres strony przekierowuje na nowy.
 
     Kolizje rozwiązane jak w autoslug: ``-2``, ``-3``, … (unikalność razem
     z koszem — ``_base_manager`` widzi wszystkie wiersze)."""
@@ -52,11 +68,12 @@ def usun_ukryte_poprzednie_nazwiska_ze_slugow(apps, schema_editor):
             ogon = f"-{index}"
             slug = baza[: MAX_LENGTH - len(ogon)] + ogon
         wszyscy.filter(pk=autor.pk).update(slug=slug)
+        zapamietaj_stary_slug(apps, autor.pk, autor.slug, slug)
 
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("bpp", "0561_bppuser_autor_potwierdzony_opis"),
+        ("bpp", "0562_staryslug"),
     ]
 
     operations = [
