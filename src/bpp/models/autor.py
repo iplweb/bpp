@@ -1143,8 +1143,17 @@ class Autor(
         return buf
 
     def get_full_name_surname_first(self):
+        return self._nazwa_nazwisko_najpierw(self._poprzednie_nazwiska_do_pokazania())
+
+    def get_full_name_surname_first_z_poprzednimi(self):
+        """Jak ``get_full_name_surname_first``, ale ZAWSZE z poprzednimi
+        nazwiskami — dla zalogowanych, którzy widzą je niezależnie od
+        ``pokazuj_poprzednie_nazwiska`` (opis tego pola)."""
+        return self._nazwa_nazwisko_najpierw(self.poprzednie_nazwiska)
+
+    def _nazwa_nazwisko_najpierw(self, poprzednie):
         buf = f"{self.nazwisko}"
-        if poprzednie := self._poprzednie_nazwiska_do_pokazania():
+        if poprzednie:
             buf += f" ({poprzednie})"
         buf += f" {self.imiona}"
         return buf
