@@ -149,10 +149,7 @@ def get_uczelnia_context_data(uczelnia, article_slug=None):
     # ma M2M `sites`; pusty M2M = artykuł widoczny wszędzie (zgodnie z
     # help_textem w siteblog). on_site (CurrentSiteManager) jest strict —
     # wymusza Site_id i wyklucza puste M2M — więc używamy własnego Q.
-    site_id = uczelnia.site_id
-    visible_articles = Article.objects.filter(
-        Q(sites=site_id) | Q(sites__isnull=True)
-    ).distinct()
+    visible_articles = artykuly_widoczne_na_uczelni(uczelnia)
 
     if article_slug:
         context["article"] = get_object_or_404(visible_articles, slug=article_slug)
@@ -245,6 +242,40 @@ class UczelniaView(
         )
         context.update(kwargs)
         return super().get_context_data(**context)
+
+
+def artykuly_widoczne_na_uczelni(uczelnia):
+    """Artykuły widoczne na stronie uczelni (pusty M2M ``sites`` = wszędzie)."""
+    return Article.objects.filter(
+        Q(sites=uczelnia.site_id) | Q(sites__isnull=True)
+    ).distinct()
+
+
+def przekieruj_do_artykulu(request, slug):
+    """Adres ``siteblog:article-detail`` → artykuł na stronie uczelni.
+
+    ``Article.get_absolute_url()`` z django-site-blog reversuje
+    ``siteblog:article-detail`` (np. „Pokaż na stronie” w module
+    redagowania), a BPP pokazuje artykuły na stronie uczelni
+    (``bpp:browse_artykul``). Najpierw uczelnia bieżącego hosta; gdy
+    artykuł nie jest na niej widoczny — pierwsza uczelnia, na której jest.
+    Brak opublikowanego artykułu albo uczelni, która go pokazuje → 404.
+    """
+    article = Article.objects.filter(slug=slug, status=Article.STATUS.published).first()
+    if article is None:
+        raise Http404("Nie znaleziono artykułu.")
+
+    kandydaci = [Uczelnia.objects.get_for_request(request)]
+    kandydaci.extend(Uczelnia.objects.order_by("pk"))
+    for uczelnia in kandydaci:
+        if (
+            uczelnia is not None
+            and artykuly_widoczne_na_uczelni(uczelnia).filter(pk=article.pk).exists()
+        ):
+            return redirect(
+                "bpp:browse_artykul", slug=uczelnia.slug, article_slug=article.slug
+            )
+    raise Http404("Artykuł nie jest widoczny na stronie żadnej uczelni.")
 
 
 def browse_wydzial_redirect(request, slug):

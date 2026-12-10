@@ -1,0 +1,1 @@
+Przycisk „Pokaż na stronie” przy artykule (Aktualności) w module redagowania kończył się błędem serwera; teraz otwiera artykuł na stronie uczelni — tej, pod której adresem pracuje redaktor, a gdy artykuł nie jest na niej widoczny, na stronie uczelni, do której jest przypisany.
