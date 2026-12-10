@@ -248,8 +248,11 @@ def test_multiseek_edycja_tytulu(wydawnictwo_zwarte, page: Page, live_server):
 
     tytul.click()
     page.fill("textarea.multiseek-tytul-pole", "Publikacje wydziału 2024")
-    with page.expect_response(lambda r: "update-multiseek-title" in r.url):
+    with page.expect_response(lambda r: "update-multiseek-title" in r.url) as zapis:
         page.click(".jip-ok-button")
+    # Zmiana tytułu przyjmuje tylko POST z tokenem CSRF.
+    assert zapis.value.status == 200
+    assert "csrfmiddlewaretoken=" in (zapis.value.request.post_data or "")
     expect(tytul).to_have_text("Publikacje wydziału 2024")
 
     page.reload()
@@ -260,3 +263,18 @@ def test_multiseek_edycja_tytulu(wydawnictwo_zwarte, page: Page, live_server):
     page.fill("textarea.multiseek-tytul-pole", "Nie zapisuj")
     page.click(".jip-cancel-button")
     expect(tytul).to_have_text("Publikacje wydziału 2024")
+
+
+@pytest.mark.django_db
+def test_multiseek_reset_formularza_czysci_tytul_z_tokenem(page: Page, live_server):
+    """„Wyczyść” na formularzu wyszukiwarki zeruje tytuł raportu POST-em
+    z tokenem CSRF (bez tokenu serwer odpowiada 403)."""
+    page.goto(live_server.url + reverse("multiseek:index"))
+    page.evaluate("Cookielaw.accept()")
+    page.wait_for_selector("#resetFormButton", state="visible")
+    page.on("dialog", lambda dialog: dialog.accept())
+
+    with page.expect_response(lambda r: "update-multiseek-title" in r.url) as reset:
+        page.click("#resetFormButton")
+    assert reset.value.status == 200
+    assert "csrfmiddlewaretoken=" in (reset.value.request.post_data or "")

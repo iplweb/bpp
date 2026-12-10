@@ -11,8 +11,7 @@ except ImportError:
 
 from django.http import JsonResponse
 from django.http.response import HttpResponse, HttpResponseServerError
-from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import condition
+from django.views.decorators.http import condition, require_POST
 from django.views.decorators.vary import vary_on_headers
 from django.views.defaults import page_not_found, permission_denied
 from django_sendfile import sendfile
@@ -77,8 +76,10 @@ def favicon(request):
     return odpowiedz
 
 
-@csrf_exempt
+@require_POST
 def update_multiseek_title(request):
+    """Zmiana tytułu raportu wyszukiwarki w sesji — tylko POST z tokenem
+    CSRF (JS: multiseek-tytul.js, multiseek-wyniki-ramka.js)."""
     v = sanitize_multiseek_title(request.POST.get("value"))
     request.session["MULTISEEK_TITLE"] = v
     return JsonResponse(v, safe=False)
