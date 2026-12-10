@@ -1,0 +1,14 @@
+Układ podstrony autora: nowe szerokości sekcji „⅓” i „⅔”. Dotąd w edytorze
+układu (Redagowanie ➡ Struktura ➡ Uczelnia, zakładka „Profil autora”) każda
+sekcja mogła mieć tylko „cała szerokość” albo „½ — obok sąsiada”, więc np.
+krótka karta afiliacji i identyfikatorów zajmowała pół ekranu, a obok
+zostawało dużo pustego miejsca. Teraz w polu szerokości przy każdym kafelku
+są też opcje „⅓ — obok sąsiadów” i „⅔ — obok sąsiada”. Kolejne sekcje węższe
+od całej stają obok siebie, dopóki mieszczą się w pasie: „⅓” + „⅔”, „⅔” +
+„⅓”, „⅓” + „⅓” + „⅓” albo jak dotąd „½” + „½”; sekcja, która już się nie
+mieści (np. „½” po „⅔”), zaczyna następny pas. Gdy sąsiednia sekcja jest
+pusta i nie pokazuje się, pozostałe sekcje pasa rozciągają się
+proporcjonalnie na całą szerokość (samotna „⅔” zajmuje cały pas, dwie „⅓” —
+po połowie). Na telefonie i wąskich ekranach każda sekcja zajmuje, jak
+dotąd, całą szerokość, jedna pod drugą. Zapisane dotąd układy wyglądają tak
+samo jak przed zmianą.
