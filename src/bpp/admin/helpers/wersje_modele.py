@@ -63,6 +63,7 @@ MODELE_Z_HISTORIA = frozenset(
         "bpp.tryb_openaccess_wydawnictwo_ciagle",
         "bpp.tryb_openaccess_wydawnictwo_zwarte",
         "bpp.typ_kbn",
+        "bpp.typ_identyfikatora_autora",
         "bpp.typ_odpowiedzialnosci",
         "bpp.tytul",
         "bpp.wersja_tekstu_openaccess",

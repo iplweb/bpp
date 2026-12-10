@@ -125,7 +125,10 @@ Twoim powiązaniu z tą jednostką — patrz
 ### Profile w innych serwisach
 
 Identyfikatory **Web of Science** (ResearcherID), **Scopus** (Author ID)
-i **Google Scholar** oraz **adres profilu w portalu uczelni** (np. PPM).
+i **Google Scholar**, **adres profilu w portalu uczelni** (np. PPM) oraz
+identyfikatory w serwisach, które administrator dodał do słownika (np.
+**Ludzie Nauki**, **Most Wiedzy**, **OpenAlex**, **ResearchGate**). Puste pole
+usuwa identyfikator z Twojej strony.
 W polach identyfikatorów można wkleić **cały adres profilu** skopiowany
 z przeglądarki — system sam wyciągnie z niego identyfikator i sprawdzi jego
 format.

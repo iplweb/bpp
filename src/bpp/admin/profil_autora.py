@@ -28,7 +28,7 @@ from ..util.edytor_biogramu import (
 )
 from ..util.identyfikatory import IdentyfikatoryProfiliFormMixin
 from ..util.kadrowanie import ZdjecieAutoraField, ZdjecieAutoraFormMixin
-from .autor import WybranaPublikacjaAutoraInline
+from .autor import Identyfikator_AutoraInline, WybranaPublikacjaAutoraInline
 from .core import BaseBppAdminMixin
 from .filters import JednostkaFilter
 from .helpers.site_filtered import SiteFilteredAdminMixin
@@ -96,7 +96,7 @@ class ProfilAutoraForm(
 @admin.register(ProfilAutora)
 class ProfilAutoraAdmin(SiteFilteredAdminMixin, BaseBppAdminMixin, admin.ModelAdmin):
     form = ProfilAutoraForm
-    inlines = [WybranaPublikacjaAutoraInline]
+    inlines = [Identyfikator_AutoraInline, WybranaPublikacjaAutoraInline]
     ordering = ["sort"]
     list_display = [
         "miniatura",
@@ -149,9 +149,13 @@ class ProfilAutoraAdmin(SiteFilteredAdminMixin, BaseBppAdminMixin, admin.ModelAd
     def get_queryset(self, request):
         # ``Autor``, nie proxy (docstring modułu); bez kosza. Zakres uczelni
         # bierzemy z admina autora, żeby oba widoki nie mogły się rozjechać.
-        qs = Autor.objects.annotate(
-            _liczba_wyroznionych=Count("wybrane_publikacje", distinct=True)
-        ).order_by(*self.get_ordering(request))
+        qs = (
+            Autor.objects.annotate(
+                _liczba_wyroznionych=Count("wybrane_publikacje", distinct=True)
+            )
+            .prefetch_related("identyfikatory__typ")
+            .order_by(*self.get_ordering(request))
+        )
         uczelnia = getattr(request, "_uczelnia", None)
         if uczelnia and not request.user.is_superuser:
             qs = self._admin_autora.filter_queryset_for_uczelnia(qs, uczelnia)
@@ -248,6 +252,7 @@ class ProfilAutoraAdmin(SiteFilteredAdminMixin, BaseBppAdminMixin, admin.ModelAd
             )
             if wartosc
         ]
+        nazwy += [str(i.typ) for i in obj.identyfikatory.all()]
         return ", ".join(nazwy) or "—"
 
     @admin.display(description="Wyróżnione prace", ordering="_liczba_wyroznionych")

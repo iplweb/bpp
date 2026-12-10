@@ -38,6 +38,7 @@ from bpp.models import (
     Grant,
     Grant_Rekordu,
     Grupa_Pracownicza,
+    Identyfikator_Autora,
     Instytucja_Finansujaca,
     Jednostka,
     Jezyk,
@@ -54,6 +55,7 @@ from bpp.models import (
     Rodzaj_Zrodla,
     RodzajJednostki,
     Status_Korekty,
+    Typ_Identyfikatora_Autora,
     Typ_KBN,
     Typ_Odpowiedzialnosci,
     Tytul,
@@ -152,6 +154,8 @@ groups = {
         Rodzaj_Prawa_Patentowego,
         Dyscyplina_Naukowa,
         Zewnetrzna_Baza_Danych,
+        # Słownik serwisów z profilami autorów (FD#708).
+        Typ_Identyfikatora_Autora,
         Grant,
         # Słownik grantodawców — jak ``Grant`` wypełniany raz i rzadko
         # zmieniany, nie przy okazji wprowadzania publikacji.
@@ -192,6 +196,8 @@ groups = {
         Zrodlo,
         Autor,
         Autor_Dyscyplina,
+        # Identyfikatory autora ze słownika typów (FD#708) — inline autora.
+        Identyfikator_Autora,
         Wydawnictwo_Ciagle,
         Wydawnictwo_Zwarte,
         Punktacja_Zrodla,

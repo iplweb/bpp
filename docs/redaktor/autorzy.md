@@ -69,6 +69,7 @@ formularz z samą treścią strony:
 | **Biogram** | tytuł sekcji, edytor wizualny |
 | **Kontakt** | telefon autora |
 | **Profile w serwisach zewnętrznych** | strona WWW, Web of Science (ResearcherID), Scopus (Author ID), Google Scholar, adres profilu w portalu uczelni |
+| **Profile w innych serwisach** (tabela na dole) | identyfikatory w serwisach ze słownika, np. Ludzie Nauki, Most Wiedzy, OpenAlex, ResearchGate |
 
 Tabelę widzi każdy, kto może oglądać rekordy autorów, a zmienia — kto może je
 zmieniać. Autorów dodaje się i usuwa w tabeli **Autorzy**. Przycisk „Historia”
@@ -103,6 +104,33 @@ Zasady:
   „Biogram”. Ten sam wybór ma autor na stronie „Mój profil”,
 - w polach **profili zewnętrznych** można wkleić cały adres profilu — system
   sam wyciągnie identyfikator.
+
+### Profile w innych serwisach (Ludzie Nauki, Most Wiedzy…) {#profile-w-innych-serwisach}
+
+Poza stałymi polami (ORCID, Web of Science, Scopus, Google Scholar) autor może
+mieć identyfikatory w dowolnych serwisach zdefiniowanych w słowniku
+**„Typy identyfikatorów autorów”** (menu **Dane systemowe**). Na start słownik
+zawiera **Ludzi Nauki**, **Most Wiedzy**, **OpenAlex** i **ResearchGate** —
+kolejne serwisy administrator dopisuje sam, bez aktualizacji systemu.
+
+Każdy typ ma:
+
+- **Nazwę** — etykietę kafla na stronie autora i pola w formularzach,
+- **Szablon adresu profilu** ze znacznikiem `{id}` w miejscu identyfikatora,
+  np. `https://mostwiedzy.pl/pl/{id}`. Puste pole oznacza, że przy autorze
+  wpisuje się cały adres profilu,
+- **Podpowiedź** — tekst pomocy przy polu (np. przykładowy identyfikator),
+- **Kolejność** — kolejność kafli na stronie autora i pól w formularzach.
+
+Identyfikatory wpisuje się w tabeli **„Profile w innych serwisach”** na dole
+formularza autora (**Autorzy** i **Profile autorów**): wybierz serwis i wpisz
+identyfikator albo wklej cały adres profilu. Gdy adres pasuje do szablonu,
+system zapisze sam identyfikator; gdy nie pasuje (np. angielska wersja
+strony), zapisze cały adres i kafel będzie prowadził wprost do niego. Autor
+może mieć jeden identyfikator w danym serwisie. Typu, którego używa
+choćby jeden autor, nie da się usunąć ze słownika — można za to zmienić jego
+nazwę lub szablon adresu (zmiana od razu obejmie wszystkich autorów).
+Autor wpisuje te identyfikatory też sam, na stronie „Mój profil”.
 
 !!! note "Dawne pole „Opis”"
     Pole „Opis” (z przełącznikiem „Pokazuj opis”) zostało usunięte —

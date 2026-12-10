@@ -34,6 +34,8 @@ def _dane(**kw):
         "url_profilu_uczelni": "",
         "wybrane_publikacje-TOTAL_FORMS": "0",
         "wybrane_publikacje-INITIAL_FORMS": "0",
+        "identyfikatory-TOTAL_FORMS": "0",
+        "identyfikatory-INITIAL_FORMS": "0",
     }
     return {**dane, **kw}
 

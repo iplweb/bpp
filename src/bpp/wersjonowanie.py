@@ -43,7 +43,12 @@ from django.db import IntegrityError, transaction
 from django.db.models import F
 from reversion.models import Version
 
-from bpp.models import Autor, Autor_Jednostka, WybranaPublikacjaAutora
+from bpp.models import (
+    Autor,
+    Autor_Jednostka,
+    Identyfikator_Autora,
+    WybranaPublikacjaAutora,
+)
 from bpp.zrodlo_zmian import (
     ZRODLO_API,
     ZRODLO_NARZEDZIE,
@@ -60,6 +65,9 @@ KOMENTARZ_WERSJI_POCZATKOWEJ = (
 if not reversion.is_registered(WybranaPublikacjaAutora):
     reversion.register(WybranaPublikacjaAutora)
 
+if not reversion.is_registered(Identyfikator_Autora):
+    reversion.register(Identyfikator_Autora)
+
 #: Pola kosza NIE wchodzą do wersji żadnego modelu z koszem: przywrócenie
 #: wersji „z kosza" żywego rekordu (albo odwrotnie) ominęłoby
 #: ``delete()``/``restore()`` i zderzyło się z triggerem zamrożenia kosza.
@@ -71,7 +79,7 @@ if not reversion.is_registered(Autor):
     reversion.register(
         Autor,
         exclude=("search", *POLA_KOSZA),
-        follow=("wybrane_publikacje",),
+        follow=("wybrane_publikacje", "identyfikatory"),
     )
 
 
@@ -102,7 +110,8 @@ def przelicz_aktualna_jednostke(autor_id):
 #: pilnuje test (wersja autora zawiera jego wyróżnione prace).
 FOLLOW_REVERSION = {
     WybranaPublikacjaAutora: (),
-    Autor: ("wybrane_publikacje",),
+    Identyfikator_Autora: (),
+    Autor: ("wybrane_publikacje", "identyfikatory"),
 }
 
 
@@ -142,6 +151,7 @@ POLA_UKRYTE_W_POROWNANIU = {
 
 POLA_POZA_WERSJA = {
     WybranaPublikacjaAutora: (),
+    Identyfikator_Autora: (),
     Autor: ("search", *POLA_KOSZA),
 }
 

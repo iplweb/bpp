@@ -17,6 +17,7 @@ from ..models import (  # Publikacja_Habilitacyjna
     Autor_Dyscyplina,
     Autor_Jednostka,
     Dyscyplina_Naukowa,
+    Identyfikator_Autora,
     Jednostka,
     WybranaPublikacjaAutora,
 )
@@ -412,6 +413,21 @@ class WybranaPublikacjaAutoraInline(admin.TabularInline):
         return super().formfield_for_foreignkey(db_field, request, **kwargs)
 
 
+class Identyfikator_AutoraInline(admin.TabularInline):
+    """Identyfikatory w serwisach ze słownika „Typy identyfikatorów autorów”
+    (FD#708). Wklejony adres profilu skraca do identyfikatora model."""
+
+    model = Identyfikator_Autora
+    fk_name = "autor"
+    extra = 0
+    fields = ["typ", "wartosc"]
+    verbose_name = "profil w innym serwisie"
+    verbose_name_plural = (
+        "Profile w innych serwisach (listę serwisów ustawia się w „Typy "
+        "identyfikatorów autorów”)"
+    )
+
+
 class AutorAdmin(
     SiteFilteredAdminMixin,
     BppDjangoQLSearchMixin,
@@ -534,6 +550,7 @@ class AutorAdmin(
         Autor_AbsencjaInline,
         IloscUdzialowDlaAutoraZaRokInline,
         WybranaPublikacjaAutoraInline,
+        Identyfikator_AutoraInline,
     ]
     list_filter = [
         JednostkaFilter,
