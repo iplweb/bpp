@@ -46,6 +46,7 @@ from .fees import (
 
 # Identifier models
 from .identifiers import (
+    ModelZDanymiBadawczymi,
     ModelZDOI,
     ModelZISBN,
     ModelZISSN,
@@ -192,6 +193,7 @@ __all__ = [
     "ModelZAdnotacjami",
     "ModelZCharakterem",
     "ModelZDOI",
+    "ModelZDanymiBadawczymi",
     "ModelZISBN",
     "ModelZISSN",
     "ModelZInformacjaZ",

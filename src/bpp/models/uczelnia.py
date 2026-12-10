@@ -535,7 +535,7 @@ class Uczelnia(
         default=None,
         help_text="Kolejność i widoczność linków w karcie „Linki zewnętrzne” "
         "na stronie pracy. Puste = kolejność domyślna (repozytorium, DOI, "
-        "strona WWW, PubMed, PMC, profil instytucji, PBN).",
+        "strona WWW, surowe dane badawcze, PubMed, PMC, profil instytucji, PBN).",
     )
 
     etykieta_linku_repozytorium = models.CharField(

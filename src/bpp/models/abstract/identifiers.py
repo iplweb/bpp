@@ -2,6 +2,10 @@
 Modele abstrakcyjne związane z identyfikatorami zewnętrznymi.
 """
 
+import re
+
+from django.core.exceptions import ValidationError
+from django.core.validators import URLValidator
 from django.db import models
 
 from bpp import const
@@ -65,3 +69,50 @@ class ModelZPubmedID(models.Model):
 
     class Meta:
         abstract = True
+
+
+# FD#707: DOI w postaci „10.<prefiks>/<sufiks>” (bez https://doi.org/).
+_GOLY_DOI_RE = re.compile(r"^10\.\d{4,9}/\S+$")
+
+
+def waliduj_link_do_danych_badawczych(wartosc):
+    """Dozwolony jest pełny adres http(s) albo sam DOI (``10.xxxx/...``)."""
+    wartosc = (wartosc or "").strip()
+    if not wartosc or _GOLY_DOI_RE.match(wartosc):
+        return
+    try:
+        URLValidator(schemes=["http", "https"])(wartosc)
+    except ValidationError:
+        raise ValidationError(
+            "Wpisz pełny adres zbioru danych (zaczynający się od https://) "
+            "albo sam DOI, np. 10.18150/ABCDEF."
+        ) from None
+
+
+class ModelZDanymiBadawczymi(models.Model):
+    """FD#707: link do surowych danych badawczych (np. zbiór w RepOD)."""
+
+    dane_badawcze = models.CharField(
+        "Surowe dane badawcze",
+        max_length=1024,
+        blank=True,
+        default="",
+        validators=[waliduj_link_do_danych_badawczych],
+        help_text="Link albo DOI zbioru danych badawczych, na których oparto "
+        "pracę, np. https://doi.org/10.18150/ABCDEF (RepOD) albo sam "
+        "10.18150/ABCDEF. Na stronie pracy pokazywany w karcie „Linki "
+        "zewnętrzne” jako „Surowe dane badawcze”.",
+    )
+
+    class Meta:
+        abstract = True
+
+    @property
+    def dane_badawcze_url(self):
+        """Adres zbioru danych do kliknięcia; sam DOI → https://doi.org/…"""
+        wartosc = (self.dane_badawcze or "").strip()
+        if not wartosc:
+            return ""
+        if _GOLY_DOI_RE.match(wartosc):
+            return f"https://doi.org/{wartosc}"
+        return wartosc

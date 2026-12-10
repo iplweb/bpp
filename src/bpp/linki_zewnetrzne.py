@@ -18,6 +18,7 @@ from dataclasses import dataclass
 KLUCZ_REPOZYTORIUM = "repozytorium"
 KLUCZ_DOI = "doi"
 KLUCZ_WWW = "www"
+KLUCZ_DANE_BADAWCZE = "dane_badawcze"
 KLUCZ_PUBMED = "pubmed"
 KLUCZ_PMC = "pmc"
 KLUCZ_PROFIL_INSTYTUCJI = "profil_instytucji"
@@ -36,6 +37,7 @@ KATALOG = (
     RodzajLinku(KLUCZ_REPOZYTORIUM, "Repozytorium uczelni (DSpace)"),
     RodzajLinku(KLUCZ_DOI, "DOI"),
     RodzajLinku(KLUCZ_WWW, "Strona WWW"),
+    RodzajLinku(KLUCZ_DANE_BADAWCZE, "Surowe dane badawcze"),
     RodzajLinku(KLUCZ_PUBMED, "PubMed"),
     RodzajLinku(KLUCZ_PMC, "PMC (PubMed Central)"),
     RodzajLinku(
@@ -50,7 +52,8 @@ KATALOG_WG_KLUCZA = {r.klucz: r for r in KATALOG}
 DOMYSLNA_KOLEJNOSC = tuple(r.klucz for r in KATALOG)
 
 #: Kolejność sprzed FD#707 — migracja zapisuje ją istniejącym uczelniom,
-#: żeby aktualizacja nie przestawiła im linków bez pytania.
+#: żeby aktualizacja nie przestawiła im linków bez pytania. Nowy rodzaj
+#: (surowe dane badawcze) trafia u nich na koniec (``uzupelnij_brakujace``).
 KOLEJNOSC_SPRZED_FD707 = (
     KLUCZ_PBN,
     KLUCZ_PROFIL_INSTYTUCJI,

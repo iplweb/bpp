@@ -53,7 +53,7 @@ class Migration(migrations.Migration):
             field=models.JSONField(
                 blank=True,
                 default=None,
-                help_text="Kolejność i widoczność linków w karcie „Linki zewnętrzne” na stronie pracy. Puste = kolejność domyślna (repozytorium, DOI, strona WWW, PubMed, PMC, profil instytucji, PBN).",
+                help_text="Kolejność i widoczność linków w karcie „Linki zewnętrzne” na stronie pracy. Puste = kolejność domyślna (repozytorium, DOI, strona WWW, surowe dane badawcze, PubMed, PMC, profil instytucji, PBN).",
                 null=True,
                 verbose_name="Kolejność linków zewnętrznych",
             ),

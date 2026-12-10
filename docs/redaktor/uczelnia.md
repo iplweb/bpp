@@ -78,8 +78,9 @@ często, ale mimo to doradzamy rozwagę w edycji ustawień obiektu uczelnia.
 ## Linki zewnętrzne na stronie pracy: kolejność i etykiety {#linki-zewnetrzne}
 
 Karta **„Linki zewnętrzne”** na stronie pracy zbiera linki do tej samej
-pracy w innych miejscach: repozytorium uczelni, DOI, strona WWW, PubMed,
-PMC, profil instytucji w PBN i PBN. Kolejność tych linków ustawisz sam,
+pracy w innych miejscach: repozytorium uczelni, DOI, strona WWW,
+[surowe dane badawcze](wydawnictwa.md#dane-badawcze), PubMed, PMC, profil
+instytucji w PBN i PBN. Kolejność tych linków ustawisz sam,
 na zakładce **„Wygląd strony”**, w sekcji **„Strona rekordu”**:
 
 - **Kolejność linków zewnętrznych** — lista kafelków, po jednym na każdy
@@ -98,9 +99,10 @@ które ma (np. link DOI tylko wtedy, gdy w rekordzie wpisano DOI); gdy
 żadnego linku nie ma albo wszystkie są ukryte, karta znika.
 
 Kolejność domyślna w nowych instalacjach: repozytorium uczelni, DOI,
-strona WWW, PubMed, PMC, profil instytucji, PBN. Uczelnie, które
+strona WWW, surowe dane badawcze, PubMed, PMC, profil instytucji, PBN. Uczelnie, które
 korzystały z BPP przed grudniem 2026, zachowały dotychczasową kolejność
-(PBN na górze, repozytorium na dole) — możesz ją zmienić w każdej chwili.
+(PBN na górze, repozytorium na dole; nowy link „Surowe dane badawcze”
+trafił u nich na sam koniec) — możesz ją zmienić w każdej chwili.
 
 ## Wydruki: marginesy, czcionka i orientacja raportu {#wydruki}
 

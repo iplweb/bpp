@@ -4,6 +4,7 @@ from django import template
 
 from bpp.linki_zewnetrzne import (
     DOMYSLNA_ETYKIETA_REPOZYTORIUM,
+    KLUCZ_DANE_BADAWCZE,
     KLUCZ_DOI,
     KLUCZ_PBN,
     KLUCZ_PMC,
@@ -57,6 +58,8 @@ def linki_zewnetrzne_do_pokazania(context, praca, repo_links):
             return bool(
                 getattr(praca, "public_www", None) or getattr(praca, "www", None)
             )
+        if klucz == KLUCZ_DANE_BADAWCZE:
+            return bool(getattr(praca, "dane_badawcze", None))
         if klucz == KLUCZ_REPOZYTORIUM:
             return bool(repo_links)
         return False

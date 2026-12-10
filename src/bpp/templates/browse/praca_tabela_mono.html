@@ -428,6 +428,29 @@
                                     </div>
                                 </div>
                                 {% endwith %}
+                        {% elif klucz == "dane_badawcze" %}
+                                <div class="external-link-item link-dane-badawcze">
+                                    <span class="fi-graph-bar link-icon" aria-hidden="true"></span>
+                                    <div class="link-content">
+                                        <div class="link-label">Surowe dane badawcze</div>
+                                        <div class="link-value">{{ praca.dane_badawcze|truncatechars:40 }}</div>
+                                    </div>
+                                    <div class="link-actions">
+                                        <button class="button copy-button" type="button"
+                                                data-copy-text="{{ praca.dane_badawcze_url }}"
+                                                title="Kopiuj adres">
+                                            <i class="fi-clipboard"></i>
+                                        </button>
+                                        {% if praca.dane_badawcze_url|bezpieczny_url %}
+                                        <button class="button open-button" type="button"
+                                                data-open-url="{{ praca.dane_badawcze_url|bezpieczny_url }}"
+                                                data-target="_blank"
+                                                title="Otwórz zbiór danych">
+                                            <i class="fi-arrow-right"></i> Otwórz
+                                        </button>
+                                        {% endif %}
+                                    </div>
+                                </div>
                         {% elif klucz == "repozytorium" %}
                             {% for repo_uczelnia, dspace_url in dspace_repo_links %}
                                 <div class="external-link-item link-dspace">

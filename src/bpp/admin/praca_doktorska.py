@@ -189,6 +189,7 @@ class Praca_DoktorskaForm(
             "pubmed_id",
             "pmc_id",
             "doi",
+            "dane_badawcze",
             "liczba_cytowan",
             "numer_odbitki",
             "jezyk",

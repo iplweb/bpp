@@ -38,6 +38,9 @@ like Zotero, Mendeley, EndNote, etc.
 {% if praca.public_www or praca.www %}
     <meta name="DC.relation" content="{{ praca.public_www|default:praca.www }}" />
 {% endif %}
+{% if praca.dane_badawcze_url %}
+    <meta name="DC.relation" content="{{ praca.dane_badawcze_url }}" />
+{% endif %}
 
 {% comment %}
 Pozostałe tagi citation_* (doi, isbn, issn, publisher, abstract, language)
@@ -137,6 +140,10 @@ tu zostaje tylko citation_pmid, którego tamten szablon nie ma.
   "description": {{ streszczenie.streszczenie|striptags|truncatewords:150|jsonify }},
       {% endif %}
     {% endfor %}
+  {% endif %}
+  {# FD#707: zbiór surowych danych badawczych, na którym oparto pracę. #}
+  {% if praca.dane_badawcze_url %}
+  "isBasedOn": {"@type": "Dataset", "url": {{ praca.dane_badawcze_url|jsonify }}},
   {% endif %}
   {% if praca.public_www or praca.www %}
   "url": "{{ praca.public_www|default:praca.www }}"

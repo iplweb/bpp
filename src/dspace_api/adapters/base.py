@@ -73,6 +73,11 @@ class BaseDSpaceAdapter:
             d["dc.description.abstract"] = self._val(streszczenie)
         if getattr(rec, "doi", ""):
             d["dc.identifier.doi"] = self._val(rec.doi)
+        # FD#707: link do surowych danych badawczych (np. RepOD) — pole
+        # z domyślnego rejestru Dublin Core w DSpace.
+        dane_badawcze = getattr(rec, "dane_badawcze_url", "")
+        if dane_badawcze:
+            d["dc.relation.uri"] = self._val(dane_badawcze)
         d["dc.language.iso"] = self._val(self._jezyk_iso())
         if self.dc_type:
             d["dc.type"] = self._val(self.dc_type)

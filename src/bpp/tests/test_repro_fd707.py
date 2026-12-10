@@ -32,6 +32,7 @@ def test_domyslna_kolejnosc_repozytorium_na_gorze_pbn_na_dole():
         "repozytorium",
         "doi",
         "www",
+        "dane_badawcze",
         "pubmed",
         "pmc",
         "profil_instytucji",
@@ -228,6 +229,146 @@ def test_migracja_zachowuje_kolejnosc_istniejacych_uczelni(uczelnia):
     migracja.zachowaj_dotychczasowa_kolejnosc(django_apps, None)
 
     u = Uczelnia.objects.get(pk=uczelnia.pk)
-    assert kolejnosc_widocznych(u.kolejnosc_linkow_zewnetrznych) == list(
-        KOLEJNOSC_SPRZED_FD707
+    # Nowy rodzaj linku (surowe dane badawcze) doklejony na końcu.
+    assert kolejnosc_widocznych(u.kolejnosc_linkow_zewnetrznych) == [
+        *KOLEJNOSC_SPRZED_FD707,
+        "dane_badawcze",
+    ]
+
+
+# --- surowe dane badawcze -----------------------------------------------------
+
+DANE_DOI = "10.18150/FD707"
+DANE_URL = f"https://doi.org/{DANE_DOI}"
+
+
+@pytest.mark.parametrize(
+    "wartosc", ["", DANE_DOI, DANE_URL, "https://repod.icm.edu.pl/dataset.xhtml"]
+)
+def test_dane_badawcze_walidator_przepuszcza(wartosc):
+    from bpp.models.abstract.identifiers import waliduj_link_do_danych_badawczych
+
+    waliduj_link_do_danych_badawczych(wartosc)
+
+
+@pytest.mark.parametrize("wartosc", ["RepOD", "javascript:alert(1)", "ftp://x.pl/a"])
+def test_dane_badawcze_walidator_odrzuca(wartosc):
+    from django.core.exceptions import ValidationError
+
+    from bpp.models.abstract.identifiers import waliduj_link_do_danych_badawczych
+
+    with pytest.raises(ValidationError):
+        waliduj_link_do_danych_badawczych(wartosc)
+
+
+def test_dane_badawcze_url_z_samego_doi():
+    from bpp.models import Wydawnictwo_Ciagle
+
+    assert Wydawnictwo_Ciagle(dane_badawcze=DANE_DOI).dane_badawcze_url == DANE_URL
+    assert Wydawnictwo_Ciagle(dane_badawcze=DANE_URL).dane_badawcze_url == DANE_URL
+    assert Wydawnictwo_Ciagle().dane_badawcze_url == ""
+
+
+@pytest.mark.parametrize(
+    "fixture",
+    [
+        "wydawnictwo_ciagle",
+        "wydawnictwo_zwarte",
+        "praca_doktorska",
+        "praca_habilitacyjna",
+    ],
+)
+def test_strona_pracy_pokazuje_dane_badawcze(
+    client, request, fixture, uczelnia, denorms
+):
+    praca = request.getfixturevalue(fixture)
+    praca.dane_badawcze = DANE_DOI
+    praca.save()
+
+    html = _strona(client, praca)
+
+    assert "external-link-item link-dane-badawcze" in html
+    assert "Surowe dane badawcze" in html
+    assert f'data-open-url="{DANE_URL}"' in html
+    # Metadane strony: schema.org i Dublin Core.
+    assert '"isBasedOn"' in html
+    assert f'<meta name="DC.relation" content="{DANE_URL}"' in html
+
+
+def test_dane_badawcze_ukryte_przez_uczelnie(
+    client, wydawnictwo_ciagle, uczelnia, denorms
+):
+    wydawnictwo_ciagle.dane_badawcze = DANE_DOI
+    wydawnictwo_ciagle.doi = "10.1234/inne"
+    wydawnictwo_ciagle.save()
+    uczelnia.kolejnosc_linkow_zewnetrznych = [
+        {"klucz": "dane_badawcze", "widoczny": False}
+    ]
+    uczelnia.save()
+
+    html = _strona(client, wydawnictwo_ciagle)
+
+    assert "link-dane-badawcze" not in html
+    assert "external-link-item link-doi" in html
+
+
+def test_dane_badawcze_w_kolejnosci(client, praca_z_linkami, uczelnia):
+    praca_z_linkami.dane_badawcze = DANE_URL
+    praca_z_linkami.save()
+    uczelnia.kolejnosc_linkow_zewnetrznych = pozycje_dla_kolejnosci(
+        ["dane_badawcze", "repozytorium"]
     )
+    uczelnia.save()
+
+    html = _strona(client, praca_z_linkami)
+
+    assert html.find("link-dane-badawcze") < html.find("external-link-item link-dspace")
+
+
+@pytest.mark.parametrize(
+    "fixture,nazwa_url",
+    [
+        ("wydawnictwo_ciagle", "api_v1:wydawnictwo_ciagle-detail"),
+        ("wydawnictwo_zwarte", "api_v1:wydawnictwo_zwarte-detail"),
+        ("praca_doktorska", "api_v1:praca_doktorska-detail"),
+        ("praca_habilitacyjna", "api_v1:praca_habilitacyjna-detail"),
+    ],
+)
+def test_api_zwraca_dane_badawcze(client, request, fixture, nazwa_url):
+    praca = request.getfixturevalue(fixture)
+    praca.dane_badawcze = DANE_DOI
+    praca.save()
+
+    res = client.get(reverse(nazwa_url, args=(praca.pk,)))
+
+    assert res.status_code == 200
+    assert res.json()["dane_badawcze"] == DANE_DOI
+
+
+@pytest.mark.parametrize(
+    "model",
+    [
+        "wydawnictwo_ciagle",
+        "wydawnictwo_zwarte",
+        "praca_doktorska",
+        "praca_habilitacyjna",
+    ],
+)
+def test_admin_formularz_ma_pole_dane_badawcze(admin_app, model):
+    res = admin_app.get(reverse(f"admin:bpp_{model}_add"))
+    assert "dane_badawcze" in res.forms[f"{model}_form"].fields
+
+
+def test_dspace_eksportuje_dane_badawcze():
+    from model_bakery import baker
+
+    from dspace_api.adapters.wydawnictwo_ciagle import WydawnictwoCiagleDSpaceAdapter
+
+    rec = baker.make(
+        "bpp.Wydawnictwo_Ciagle", tytul_oryginalny="X", rok=2024, dane_badawcze=DANE_DOI
+    )
+    d = WydawnictwoCiagleDSpaceAdapter(rec).to_dspace_dict()
+    assert d["dc.relation.uri"][0]["value"] == DANE_URL
+
+    rec.dane_badawcze = ""
+    assert "dc.relation.uri" not in WydawnictwoCiagleDSpaceAdapter(rec).to_dspace_dict()
