@@ -1,0 +1,1 @@
+Ujednolicono sprawdzanie formularza wyszukiwarki przy pokazywaniu go jako zapytania DjangoQL: obowiązuje ten sam limit liczby warunków i zagnieżdżenia grup co przy wczytywaniu formularza, a za duży formularz kończy się czytelnym komunikatem.

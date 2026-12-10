@@ -880,6 +880,18 @@ class MultiseekToDjangoQLView(WprowadzanieDanychOrSuperuserMixin, View):
         raw = request.POST.get("json")
         if not raw:
             return HttpResponseBadRequest("Brak parametru 'json'.")
+        # Ta sama kontrola co przy wczytywaniu formularza do wyszukiwarki:
+        # limit liczby warunków (MULTISEEK_MAX_FIELDS) i głębokości
+        # zagnieżdżenia grup — przed jakimkolwiek tłumaczeniem formularza.
+        if za_duzo_warunkow(raw):
+            return JsonResponse(
+                {"error": KOMUNIKAT_FORMULARZ_ZA_DUZY.format(limit=get_max_fields())},
+                status=400,
+            )
+        if not formularz_czytelny(raw):
+            return JsonResponse(
+                {"error": "Niepoprawna struktura formularza."}, status=400
+            )
         try:
             form_json = json.loads(raw)
         except (ValueError, TypeError):

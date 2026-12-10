@@ -37,15 +37,17 @@ def test_endpoint_happy_path(client, uprawniony):
     form = {
         "form_data": [
             None,
-            {"field": "Tytuł pracy", "operator": operator,
-             "value": "covid", "prev_op": None},
+            {
+                "field": "Tytuł pracy",
+                "operator": operator,
+                "value": "covid",
+                "prev_op": None,
+            },
         ],
         "ordering": {},
         "report_type": "0",
     }
-    resp = client.post(
-        reverse("multiseek-do-djangoql"), {"json": json.dumps(form)}
-    )
+    resp = client.post(reverse("multiseek-do-djangoql"), {"json": json.dumps(form)})
     assert resp.status_code == 200
     data = resp.json()
     assert data["query"] == 'tytul_oryginalny ~ "covid"'
@@ -55,9 +57,7 @@ def test_endpoint_happy_path(client, uprawniony):
 
 @pytest.mark.django_db
 def test_endpoint_bad_json(client, uprawniony):
-    resp = client.post(
-        reverse("multiseek-do-djangoql"), {"json": "to nie jest json"}
-    )
+    resp = client.post(reverse("multiseek-do-djangoql"), {"json": "to nie jest json"})
     assert resp.status_code == 400
 
 
@@ -80,14 +80,16 @@ def test_endpoint_surfaces_warnings(client, uprawniony):
     form = {
         "form_data": [
             None,
-            {"field": "Nie ma pola", "operator": operator,
-             "value": "x", "prev_op": None},
+            {
+                "field": "Nie ma pola",
+                "operator": operator,
+                "value": "x",
+                "prev_op": None,
+            },
         ],
         "ordering": {},
     }
-    resp = client.post(
-        reverse("multiseek-do-djangoql"), {"json": json.dumps(form)}
-    )
+    resp = client.post(reverse("multiseek-do-djangoql"), {"json": json.dumps(form)})
     assert resp.status_code == 200
     data = resp.json()
     assert data["query"] == ""
@@ -103,3 +105,66 @@ def test_template_filter_can_use_query_editor():
     tpl = Template("{% load query_editor %}{{ user|can_use_query_editor }}")
     assert tpl.render(Context({"user": su})) == "True"
     assert tpl.render(Context({"user": plain})) == "False"
+
+
+def _formularz_z_warunkami(liczba):
+    with translation.override(settings.LANGUAGE_CODE):
+        operator = str(CONTAINS)
+    warunek = {"field": "Tytuł pracy", "operator": operator, "value": "x"}
+    return {
+        "form_data": [None]
+        + [{**warunek, "prev_op": None if i == 0 else "and"} for i in range(liczba)],
+        "ordering": {},
+    }
+
+
+@pytest.mark.django_db
+def test_endpoint_odrzuca_za_duzo_warunkow(client, uprawniony, settings):
+    settings.MULTISEEK_MAX_FIELDS = 3
+    resp = client.post(
+        reverse("multiseek-do-djangoql"),
+        {"json": json.dumps(_formularz_z_warunkami(4))},
+    )
+    assert resp.status_code == 400
+    assert "najwyżej 3" in resp.json()["error"]
+
+
+@pytest.mark.django_db
+def test_endpoint_przyjmuje_formularz_w_limicie(client, uprawniony, settings):
+    settings.MULTISEEK_MAX_FIELDS = 3
+    resp = client.post(
+        reverse("multiseek-do-djangoql"),
+        {"json": json.dumps(_formularz_z_warunkami(3))},
+    )
+    assert resp.status_code == 200
+    assert resp.json()["query"]
+
+
+@pytest.mark.django_db
+def test_endpoint_limit_liczy_warunki_w_podgrupach(client, uprawniony, settings):
+    settings.MULTISEEK_MAX_FIELDS = 3
+    form = _formularz_z_warunkami(2)
+    form["form_data"].append(["and"] + _formularz_z_warunkami(2)["form_data"][1:])
+    resp = client.post(reverse("multiseek-do-djangoql"), {"json": json.dumps(form)})
+    assert resp.status_code == 400
+    assert "error" in resp.json()
+
+
+@pytest.mark.django_db
+def test_endpoint_odrzuca_zbyt_glebokie_zagniezdzenie(client, uprawniony):
+    grupa = [None]
+    for _ in range(200):
+        grupa = ["and", grupa]
+    resp = client.post(
+        reverse("multiseek-do-djangoql"),
+        {"json": json.dumps({"form_data": [None, grupa]})},
+    )
+    assert resp.status_code == 400
+    assert resp.json()["error"] == "Niepoprawna struktura formularza."
+
+
+@pytest.mark.django_db
+def test_endpoint_odrzuca_bardzo_gleboki_json_bez_bledu_500(client, uprawniony):
+    raw = '{"form_data": ' + "[" * 100000 + "]" * 100000 + "}"
+    resp = client.post(reverse("multiseek-do-djangoql"), {"json": raw})
+    assert resp.status_code == 400

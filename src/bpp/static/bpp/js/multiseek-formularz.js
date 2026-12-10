@@ -123,7 +123,13 @@ function openDjangoqlDrawer() {
         },
         body: body.toString()
     }).then(function (r) {
-        if (!r.ok) { throw new Error('HTTP ' + r.status); }
+        if (!r.ok) {
+            // Serwer zwraca czytelny komunikat w polu "error" (np. formularz
+            // ma za dużo warunków); w razie jego braku — sam kod HTTP.
+            return r.json().catch(function () { return {}; }).then(function (d) {
+                throw new Error((d && d.error) || ('HTTP ' + r.status));
+            });
+        }
         return r.json();
     }).then(function (data) {
         if (window.djangoqlRenderPretty) {
