@@ -33,7 +33,10 @@ class MetrykaDetailView(EwaluacjaRequiredMixin, DetailView):
         # Sprawdź uprawnienia autor-only
         user = self.request.user
         if not ma_pelne_uprawnienia_ewaluacji(user):
-            if potwierdzony_autor_id(user) is None or user.autor.slug != autor_slug:
+            if (
+                potwierdzony_autor_id(user, self.request) is None
+                or user.autor.slug != autor_slug
+            ):
                 from django.core.exceptions import (
                     PermissionDenied,
                 )

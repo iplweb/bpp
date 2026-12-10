@@ -12,6 +12,11 @@
  * zmienić długość napisu („İ” → „i̇”, dwie jednostki UTF-16), więc indeksu
  * znalezionego w napisie po zmianie NIE wolno stosować wprost do oryginału.
  * Budujemy mapę: pozycja w napisie małymi literami → pozycja w oryginale.
+ *
+ * Grecka sigma ma dwie małe postacie: „σ” i końcową „ς”, a toLowerCase()
+ * pojedynczej „Σ” daje zawsze „σ”. Obie małe postacie sprowadzamy do „σ”
+ * (ta sama długość, mapa pozycji się nie zmienia), więc „λογος” znajduje
+ * „ΛΟΓΟΣ” i odwrotnie.
  */
 (function (window) {
     'use strict';
@@ -26,7 +31,7 @@
         while (i < tekst.length) {
             var kod = tekst.codePointAt(i);
             var znak = String.fromCodePoint(kod);
-            var maly = znak.toLowerCase();
+            var maly = znak.toLowerCase().replace(/\u03c2/g, '\u03c3');
             for (var k = 0; k < maly.length; k++) {
                 mapa.push(i);
             }

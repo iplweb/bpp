@@ -48,7 +48,7 @@ class MetrykiListView(EwaluacjaRequiredMixin, ListView):
         if self._is_autor_only():
             # Tylko potwierdzone powiązanie z autorem (``None`` → nic).
             queryset = queryset.filter(
-                autor_id=potwierdzony_autor_id(self.request.user)
+                autor_id=potwierdzony_autor_id(self.request.user, self.request)
             )
         else:
             # Filtrowanie po ID autora (dla przycisku "Kadruj")

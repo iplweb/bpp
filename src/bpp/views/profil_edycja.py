@@ -105,10 +105,12 @@ class WymagajAutoraMixin(LoginRequiredMixin):
                 "Twoje konto nie jest powiązane z autorem — nie ma czego edytować.",
             )
             return redirect("bpp:profil-uzytkownika")
-        # Powiązanie dobrane automatycznie (po e-mailu albo imieniu
-        # i nazwisku) nie daje praw do strony autora — dopiero potwierdzone
-        # przez administratora kont.
-        if request.user.is_authenticated and autor_czeka_na_potwierdzenie(request.user):
+        # Gdy uczelnia wymaga potwierdzenia, powiązanie dobrane automatycznie
+        # (po e-mailu albo imieniu i nazwisku) nie daje praw do strony autora
+        # — dopiero potwierdzone przez administratora kont.
+        if request.user.is_authenticated and autor_czeka_na_potwierdzenie(
+            request.user, request
+        ):
             messages.warning(request, KOMUNIKAT_AUTOR_NIEPOTWIERDZONY)
             return redirect("bpp:profil-uzytkownika")
         return super().dispatch(request, *args, **kwargs)

@@ -1,0 +1,1 @@
+Logowanie przez LDAP nie włącza już ponownie konta, które administrator wyłączył w BPP (pole „Aktywny”). Dane z katalogu (imię, nazwisko, e-mail) są nadal uzupełniane przy każdym logowaniu, ale stan „Aktywny” ustawiany jest tylko przy zakładaniu nowego konta; logowanie na konto wyłączone się nie udaje.
