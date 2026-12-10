@@ -17644,6 +17644,11 @@ COPY public.django_countdown_sitecountdown (id, countdown_time, message, long_de
 --
 
 COPY public.django_migrations (id, app, name, applied) FROM stdin;
+556	constance	0003_drop_pickle	2000-01-01 00:00:00+00
+205	bpp	0124_auto_20180414_1917	2000-01-01 00:00:00+00
+1086	orcid_integration	0001_initial	2000-01-01 00:00:00+00
+1087	import_pracownikow	0025_importpracownikow_plik_po_imporcie	2000-01-01 00:00:00+00
+135	bpp	0055_jednostka_wydzial	2000-01-01 00:00:00+00
 185	bpp	0104_nowe_sumy_view	2000-01-01 00:00:00+00
 1229	bpp	0531_eksport_autora_z_sumami_punktacji	2000-01-01 00:00:00+00
 915	rozbieznosci_dyscyplin	0014_recreate	2000-01-01 00:00:00+00
@@ -18188,7 +18193,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 551	bpp	0433_cache_trigger_when_gate	2000-01-01 00:00:00+00
 553	channels_broadcast	0001_initial	2000-01-01 00:00:00+00
 555	constance	0002_migrate_from_old_table	2000-01-01 00:00:00+00
-556	constance	0003_drop_pickle	2000-01-01 00:00:00+00
 559	dbtemplates	0002_alter_template_creation_date_and_more	2000-01-01 00:00:00+00
 560	pbn_api	0049_tlumacz_dyscyplin_2025	2000-01-01 00:00:00+00
 561	pbn_api	0050_zamapuj_nowe_dyscypliny_2025	2000-01-01 00:00:00+00
@@ -18640,7 +18644,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 907	rozbieznosci_dyscyplin	0006_recreate	2000-01-01 00:00:00+00
 908	rozbieznosci_dyscyplin	0007_recreate	2000-01-01 00:00:00+00
 909	rozbieznosci_dyscyplin	0008_recreate	2000-01-01 00:00:00+00
-205	bpp	0124_auto_20180414_1917	2000-01-01 00:00:00+00
 910	rozbieznosci_dyscyplin	0009_recreate	2000-01-01 00:00:00+00
 911	rozbieznosci_dyscyplin	0010_recreate	2000-01-01 00:00:00+00
 912	rozbieznosci_dyscyplin	0011_null_is_wrong	2000-01-01 00:00:00+00
@@ -18825,8 +18828,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1083	bpp	0469_przyszle_daty_zakonczenia_zatrudnienia	2000-01-01 00:00:00+00
 1084	import_pracownikow	0024_importpracownikowrow_stany_pol_snapshot	2000-01-01 00:00:00+00
 1085	oidc_integration	0001_initial	2000-01-01 00:00:00+00
-1086	orcid_integration	0001_initial	2000-01-01 00:00:00+00
-1087	import_pracownikow	0025_importpracownikow_plik_po_imporcie	2000-01-01 00:00:00+00
 1108	bpp	0473_szablon_nazwa_szablonu	2000-01-01 00:00:00+00
 1109	bpp	0474_merge_20260724_1635	2000-01-01 00:00:00+00
 1111	importer_publikacji	0020_importsession_zgloszenie	2000-01-01 00:00:00+00
@@ -18841,7 +18842,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 66	pbn_api	0032_sent_data_pbn_uid	2000-01-01 00:00:00+00
 84	bpp	0007_charakter_formalny_nazwa_w_primo	2000-01-01 00:00:00+00
 857	pbn_import	0007_add_last_updated_field	2000-01-01 00:00:00+00
-135	bpp	0055_jednostka_wydzial	2000-01-01 00:00:00+00
 136	bpp	0056_jednostka_trigger_jednostka_wydzial	2000-01-01 00:00:00+00
 137	bpp	0057_jednostka_wydzial_jest_opcjonalny	2000-01-01 00:00:00+00
 139	bpp	0059_auto_20161114_0945	2000-01-01 00:00:00+00
