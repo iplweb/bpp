@@ -301,3 +301,26 @@ def test_wielouczelniana_jednostka_sztuczna_nie_wymusza_potwierdzenia(
     konto = _konto(autor, potwierdzony=False)
 
     assert potwierdzony_autor_id(konto, _zadanie(rf, druga_uczelnia)) == autor.pk
+
+
+@pytest.mark.parametrize(
+    "nazwa_url",
+    ["ewaluacja_metryki:status_generowania", "ewaluacja_metryki:status_partial"],
+)
+def test_status_generowania_metryk_liczony_dla_uczelni_zadania(
+    client, uczelnia1, uczelnia2, site1, site2, settings, nazwa_url
+):
+    """Endpointy statusu generowania metryk rozstrzygają wymóg potwierdzenia
+    dla uczelni z żądania — jak lista metryk. Przy ``user_passes_test``
+    (bez żądania) wymóg uczelni 1 blokował niepotwierdzonego autora
+    uczelni 2."""
+    settings.ALLOWED_HOSTS = ["*"]
+    uczelnia1.wymagaj_potwierdzenia_powiazania_z_autorem = True
+    uczelnia1.save()
+    autor = baker.make(Autor, imiona="Anna", nazwisko="Dopasowana")
+    konto = _konto(autor, potwierdzony=False)
+    client.force_login(konto)
+
+    url = reverse(nazwa_url)
+    assert client.get(url, HTTP_HOST=site2.domain).status_code == 200
+    assert client.get(url, HTTP_HOST=site1.domain).status_code == 403
