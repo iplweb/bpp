@@ -1,0 +1,38 @@
+{# Znaczki metryk szukające publikacji po DOI: Dimensions, PlumX, scite. #}
+{# Każdy włączany osobno w Uczelni (pokazuj_dimensions/_plumx/_scite), domyślnie wyłączony. #}
+{# Skrypt każdego serwisu ładujemy tylko tutaj, czyli tylko na stronach z jego znaczkiem; #}
+{# CSP dopisuje domeny serwisów przez nagłówek ustawiany w PracaViewMixin. #}
+{# Wszystkie trzy chowają się, gdy serwis nie ma danych o publikacji. #}
+{% if "dimensions" in znaczki.serwisy %}
+    <div class="znaczek-metryk znaczek-dimensions">
+        <span class="__dimensions_badge_embed__"
+              data-doi="{{ znaczki.doi }}"
+              data-style="small_rectangle"
+              data-legend="hover-right"
+              data-hide-zero-citations="true"></span>
+    </div>
+    <script async src="https://badge.dimensions.ai/static/ai/badge.js" charset="utf-8"></script>
+{% endif %}
+{% if "plumx" in znaczki.serwisy %}
+    <div class="znaczek-metryk znaczek-plumx">
+        <plumx-widget type="artifact"
+                      identifier-type="doi"
+                      identifier="{{ znaczki.doi }}"
+                      display="plumprint"
+                      site="plumx"
+                      config='{"hideWhenEmpty": true, "popupDirection": "right", "printSize": "medium"}'></plumx-widget>
+    </div>
+    <script async src="https://plumx.elsevier.com/widget/plumx-widget.js"></script>
+{% endif %}
+{% if "scite" in znaczki.serwisy %}
+    <div class="znaczek-metryk znaczek-scite">
+        <div class="scite-badge"
+             data-doi="{{ znaczki.doi }}"
+             data-layout="horizontal"
+             data-show-zero="false"
+             data-small="false"
+             data-show-labels="false"
+             data-tally-show="true"></div>
+    </div>
+    <script async src="https://cdn.scite.ai/badge/scite-badge-latest.min.js"></script>
+{% endif %}

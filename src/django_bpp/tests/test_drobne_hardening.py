@@ -197,3 +197,62 @@ def test_csp_wylaczony_zdejmuje_naglowek_dodatkow(settings):
     odp[NAGLOWEK_DODATKOW] = "altmetric"
     res = _odpowiedz({"BPP_CSP_ENABLED": False}, settings, response=odp)
     assert NAGLOWEK_DODATKOW not in res
+
+
+def test_csp_kilka_dodatkow_znaczkow_w_jednym_naglowku(settings):
+    from django_bpp.csp import NAGLOWEK_DODATKOW
+
+    odp = HttpResponse("ok")
+    odp[NAGLOWEK_DODATKOW] = "altmetric, dimensions,plumx , scite"
+    res = _odpowiedz(
+        {"BPP_CSP_ENABLED": True, "BPP_CSP_REPORT_ONLY": True},
+        settings,
+        response=odp,
+    )
+    dyrektywy = {
+        d.split()[0]: set(d.split()[1:])
+        for d in res["Content-Security-Policy-Report-Only"].split("; ")
+    }
+    assert {
+        "https://api.altmetric.com",
+        "https://badge.dimensions.ai",
+        "https://plumx.elsevier.com",
+        "https://cdn.scite.ai",
+    } <= dyrektywy["script-src"]
+    assert {
+        "https://metrics-api.dimensions.ai",
+        "https://api.plu.mx",
+        "https://api.scite.ai",
+    } <= dyrektywy["connect-src"]
+    assert {"https://cdn.scite.ai"} <= dyrektywy["font-src"]
+    assert {
+        "https://embed.altmetric.com",
+        "https://badge.dimensions.ai",
+    } <= dyrektywy["style-src"]
+    assert NAGLOWEK_DODATKOW not in res
+
+
+def test_csp_dodatki_znaczkow_bez_dyrektywy_w_wlasnej_polityce(settings):
+    """Własna polityka bez ``connect-src``/``font-src``: domen znaczków tam
+    nie dopisujemy (nowa dyrektywa zawęziłaby ``default-src``)."""
+    from django_bpp.csp import NAGLOWEK_DODATKOW
+
+    odp = HttpResponse("ok")
+    odp[NAGLOWEK_DODATKOW] = "dimensions,plumx,scite"
+    res = _odpowiedz(
+        {
+            "BPP_CSP_ENABLED": True,
+            "BPP_CSP_REPORT_ONLY": True,
+            "BPP_CSP_POLICY": "default-src 'self' https:; script-src 'self'",
+            "BPP_CSP_OSTRA_RAPORTUJ": False,
+            "BPP_CSP_REPORT_URI": "",
+        },
+        settings,
+        response=odp,
+    )
+    polityka = res["Content-Security-Policy-Report-Only"]
+    assert polityka == (
+        "default-src 'self' https:; script-src 'self' "
+        "https://badge.dimensions.ai https://plumx.elsevier.com "
+        "https://cdn.scite.ai"
+    )
