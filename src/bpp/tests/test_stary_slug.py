@@ -61,6 +61,20 @@ def test_jednostka_dawny_slug_przekierowuje(client, jednostka):
     assert res["Location"] == reverse("bpp:browse_jednostka", args=(jednostka.slug,))
 
 
+def test_jednostka_z_ujemnym_pk_zapisuje_dawny_slug(uczelnia):
+    """Jednostki ze starych wdrożeń mają ujemne pk („Błędna”) — zmiana ich
+    sluga nie może kończyć się błędem zapisu historii."""
+    from bpp.models import Jednostka
+
+    jednostka = baker.make(
+        Jednostka, pk=-7, nazwa="Jednostka Błędna", uczelnia=uczelnia
+    )
+
+    stary = _zmien_slug(jednostka, "nazwa", "Jednostka Błędna Po Zmianie")
+
+    assert _historia(jednostka) == {stary}
+
+
 def test_zrodlo_dawny_slug_przekierowuje(client):
     zrodlo = baker.make(Zrodlo, nazwa="Czasopismo Dawne")
     stary = _zmien_slug(zrodlo, "nazwa", "Czasopismo Obecne")
