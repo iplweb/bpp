@@ -1,1 +1,0 @@
-Ustawienie „Przedstawiaj w PBN jako” nie pozwala już kontu bez uprawnień superużytkownika korzystać z tokenu PBN superużytkownika; nowa komenda ``delegacje_pbn_na_superuzytkownika`` wypisuje takie ustawienia, a z opcją ``--napraw`` je czyści.

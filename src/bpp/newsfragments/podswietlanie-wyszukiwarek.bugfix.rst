@@ -1,1 +1,0 @@
-Szybka wyszukiwarka (klawisz ``/``) i wyszukiwarka rekordów powiązanych na stronie publikacji podświetlają frazę wyłącznie w treści. Wcześniej szybka wyszukiwarka potrafiła podświetlić fragment zapisu znaku ``&`` (widać było dosłowne „&amp;”), a podświetlenie w rekordach powiązanych przesuwało się o znak przy niektórych literach, np. „İ” w „İzmir”.
