@@ -43,6 +43,11 @@ on:
         description: Pomiń skan CVE (AWARYJNIE).
         type: boolean
         default: false
+      builder:
+        description: Gdzie budować obrazy (github = maszyny GitHuba, cloud = Docker Build Cloud)
+        type: choice
+        options: [github, cloud]
+        default: github
 
 concurrency:
   group: release
@@ -482,5 +487,6 @@ jobs:
       channel: staging
       run_trivy: ${{ !inputs.skip_scan }}
       run_dependency_scan: ${{ !inputs.skip_scan }}
+      builder: ${{ inputs.builder || 'github' }}
     secrets:
       DOCKER_PAT: ${{ secrets.DOCKER_PAT }}
