@@ -187,8 +187,10 @@ def wymaga_potwierdzenia_powiazania_z_autorem(user, request=None) -> bool:
     - nie da się ustalić uczelni (brak żądania, nieznana domena na
       instalacji wielouczelnianej) → tak, bo któraś uczelnia wymaga,
     - uczelnia z żądania nie wymaga, ale autor jest (lub był) związany
-      z jednostką uczelni, która wymaga → tak. Inaczej wejście przez domenę
-      innej uczelni omijałoby ustawienie uczelni autora.
+      z jednostką uczelni, która wymaga (aktualna jednostka albo
+      ``Autor_Jednostka``, jak w ``AutorQuerySet.autorzy_uczelni``) → tak.
+      Inaczej wejście przez domenę innej uczelni omijałoby ustawienie
+      uczelni autora.
 
     Wynik jest zapamiętywany na czas żądania (osobno dla każdego autora —
     dopasowanie przy wejściu może powiązać konto z autorem w trakcie)."""
@@ -201,7 +203,7 @@ def wymaga_potwierdzenia_powiazania_z_autorem(user, request=None) -> bool:
         if autor_id in zapamietane:
             return zapamietane[autor_id]
 
-    from bpp.models import Autor_Jednostka, Uczelnia
+    from bpp.models import Autor, Uczelnia
 
     wymagajace = Uczelnia.objects.filter(
         wymagaj_potwierdzenia_powiazania_z_autorem=True
@@ -215,11 +217,17 @@ def wymaga_potwierdzenia_powiazania_z_autorem(user, request=None) -> bool:
         if uczelnia is None or uczelnia.wymagaj_potwierdzenia_powiazania_z_autorem:
             wynik = True
         else:
-            wynik = (
-                autor_id is not None
-                and Autor_Jednostka.objects.filter(
-                    autor_id=autor_id, jednostka__uczelnia__in=wymagajace
-                ).exists()
+            wynik = autor_id is not None and any(
+                # Ta sama definicja afiliacji co na publicznych stronach
+                # (``autorzy_uczelni``): aktualna jednostka ALBO przypisanie
+                # ``Autor_Jednostka``, bez jednostek sztucznych. Samo
+                # ``Autor_Jednostka`` przepuszczało autora, którego z uczelnią
+                # wymagającą potwierdzenia łączy tylko ``aktualna_jednostka``.
+                # ``global_objects`` — autor w koszu też się liczy (fail-closed).
+                Autor.global_objects.filter(pk=autor_id)
+                .autorzy_uczelni(wymagajaca)
+                .exists()
+                for wymagajaca in wymagajace
             )
 
     if zapamietane is not None:

@@ -266,3 +266,38 @@ def test_potwierdzone_powiazanie_zawsze_daje_prawa_autora(rf, autor, wymaga):
 
     assert potwierdzony_autor_id(konto, _zadanie(rf, wymaga)) == autor.pk
     assert potwierdzony_autor_id(konto) == autor.pk
+
+
+def test_wielouczelniana_autor_tylko_z_aktualna_jednostka_uczelni_wymagajacej(
+    rf, autor, uczelnia, wymaga, druga_uczelnia
+):
+    """Autor związany z uczelnią wymagającą potwierdzenia WYŁĄCZNIE przez
+    ``aktualna_jednostka`` (bez wpisu ``Autor_Jednostka``) — wejście przez
+    domenę drugiej uczelni nie omija wymogu."""
+    from bpp.models import Autor_Jednostka, Jednostka
+    from bpp.permissions import potwierdzony_autor_id
+
+    jednostka = baker.make(Jednostka, uczelnia=wymaga)
+    Autor.objects.filter(pk=autor.pk).update(aktualna_jednostka=jednostka)
+    assert not Autor_Jednostka.objects.filter(autor=autor).exists()
+    autor.refresh_from_db()
+    konto = _konto(autor, potwierdzony=False)
+
+    assert potwierdzony_autor_id(konto, _zadanie(rf, druga_uczelnia)) is None
+
+
+def test_wielouczelniana_jednostka_sztuczna_nie_wymusza_potwierdzenia(
+    rf, autor, uczelnia, wymaga, druga_uczelnia
+):
+    """Jednostka obca uczelni wymagającej (jednostka sztuczna) nie czyni
+    autora jej autorem — tak samo jak w ``autorzy_uczelni``."""
+    from bpp.models import Autor_Jednostka, Jednostka
+    from bpp.permissions import potwierdzony_autor_id
+
+    obca = baker.make(Jednostka, uczelnia=wymaga, skupia_pracownikow=False)
+    wymaga.obca_jednostka = obca
+    wymaga.save()
+    Autor_Jednostka.objects.create(autor=autor, jednostka=obca)
+    konto = _konto(autor, potwierdzony=False)
+
+    assert potwierdzony_autor_id(konto, _zadanie(rf, druga_uczelnia)) == autor.pk
