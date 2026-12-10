@@ -35,6 +35,21 @@
         </p>
     </div>
 
+    {# BPP-3V: pozycje listy autorów pominięte, bo ta sama osoba z tym samym #}
+    {# typem odpowiedzialności była już w rekordzie. #}
+    {% if session.matched_data.pominieci_autorzy %}
+        <div class="callout warning" id="pominieci-autorzy">
+            <span class="fi-alert"></span>
+            Nie wszystkie pozycje listy autorów trafiły do rekordu — sprawdź
+            listę autorów w module redagowania:
+            <ul>
+                {% for komunikat in session.matched_data.pominieci_autorzy %}
+                    <li>{{ komunikat }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+
     {# Pliki pracy skopiowane do rekordu jako elementy repozytorium. #}
     {% with pliki=session.matched_data.pliki_repozytorium %}
         {% if pliki.dolaczone %}

@@ -1058,6 +1058,16 @@ class AuthorsConfirmView(ImporterPermissionMixin, View):
                 request, session, error=komunikat_innego_pbn_uid(problemy)
             )
 
+        # BPP-3V: ta sama osoba na kilku pozycjach z tym samym typem — rekord
+        # przyjmuje ją tylko raz, więc tworzenie pracy by się wywróciło.
+        from .publikacja import komunikat_zdublowanych_autorow, zdublowani_autorzy
+
+        zdublowani = zdublowani_autorzy(session)
+        if zdublowani:
+            return _render_authors_step(
+                request, session, error=komunikat_zdublowanych_autorow(zdublowani)
+            )
+
         # FD#517: sesja dodająca autorów do istniejącego rekordu kończy się
         # tutaj — nie przechodzi do punktacji ani tworzenia rekordu.
         from ..wzbogacanie import dodawanie_autorow
@@ -1472,10 +1482,15 @@ class CreateView(ImporterPermissionMixin, View):
             waliduj_dopisywanie_dyscyplin,
             waliduj_dyscypliny_autorow_spoza_uczelni,
         )
-        from .publikacja import waliduj_afiliacje_sesji
+        from .publikacja import (
+            waliduj_afiliacje_sesji,
+            waliduj_zdublowanych_autorow_sesji,
+        )
         from .steps import _render_review_full, _render_review_step
 
         try:
+            # BPP-3V: lista mogła się zmienić po kroku „Autorzy”.
+            waliduj_zdublowanych_autorow_sesji(session)
             waliduj_afiliacje_sesji(session)
             waliduj_pbn_uid_sesji(session)
             # FD#640: autor spoza uczelni z dyscypliną ze zgłoszenia (np.

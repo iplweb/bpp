@@ -132,8 +132,12 @@ def utworz_sesje(
 
 def _waliduj(session, rekord):
     from ..dyscypliny import waliduj_dyscypliny_sesji
-    from ..views.publikacja import waliduj_afiliacje_sesji
+    from ..views.publikacja import (
+        waliduj_afiliacje_sesji,
+        waliduj_zdublowanych_autorow_sesji,
+    )
 
+    waliduj_zdublowanych_autorow_sesji(session)
     waliduj_afiliacje_sesji(session)
     waliduj_dyscypliny_sesji(session)
 
