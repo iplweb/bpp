@@ -527,6 +527,36 @@ class Uczelnia(
         default=OpcjaWyswietlaniaField.POKAZUJ_ZALOGOWANYM,
     )
 
+    # FD#707: kolejność i widoczność linków w karcie „Linki zewnętrzne”.
+    kolejnosc_linkow_zewnetrznych = models.JSONField(
+        "Kolejność linków zewnętrznych",
+        blank=True,
+        null=True,
+        default=None,
+        help_text="Kolejność i widoczność linków w karcie „Linki zewnętrzne” "
+        "na stronie pracy. Puste = kolejność domyślna (repozytorium, DOI, "
+        "strona WWW, PubMed, PMC, profil instytucji, PBN).",
+    )
+
+    etykieta_linku_repozytorium = models.CharField(
+        "Etykieta linku do repozytorium",
+        max_length=100,
+        blank=True,
+        default="",
+        help_text="Nazwa linku do rekordu w repozytorium tej uczelni na "
+        "stronie pracy, np. „Repozytorium eRIKA”. Puste = „Repozytorium "
+        "DSpace”.",
+    )
+
+    podpis_linku_repozytorium = models.CharField(
+        "Podpis pod etykietą linku do repozytorium",
+        max_length=200,
+        blank=True,
+        default="",
+        help_text="Tekst pod etykietą linku do repozytorium, np. nazwa "
+        "repozytorium. Puste = nazwa uczelni.",
+    )
+
     uklad_profilu_autora = models.JSONField(
         "Układ profilu autora",
         blank=True,

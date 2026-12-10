@@ -1,4 +1,4 @@
-{% load prace user_in_group dspace_links static czy_pokazywac bezpieczny_url %}
+{% load prace user_in_group dspace_links linki_zewnetrzne static czy_pokazywac bezpieczny_url %}
 {# Streszczenia pobierane RAZ: szablon odwołuje się do nich w kilku #}
 {# miejscach (warunki, pętla, licznik języków). Widok dodatkowo robi #}
 {# prefetch, więc całość to jedno zapytanie na stronę. #}
@@ -286,7 +286,8 @@
 
             <!-- External Links Card - Redesigned -->
             {% dspace_repo_links praca as dspace_repo_links %}
-            {% if praca.pbn_uid_id or praca.doi or praca.pubmed_id or praca.pmc_id or praca.public_www or praca.www or dspace_repo_links %}
+            {% linki_zewnetrzne_do_pokazania praca dspace_repo_links as linki_zewnetrzne %}
+            {% if linki_zewnetrzne %}
                 <div class="external-links-card">
                     <h3>
                         <span class="fi-web"></span> Linki zewnętrzne
@@ -294,168 +295,162 @@
                     </h3>
 
                     <div class="external-links-grid">
-                        {% if praca.pbn_uid_id %}
-                            <div class="external-link-item link-pbn">
-                                <span class="fi-home link-icon"></span>
-                                <div class="link-content">
-                                    <div class="link-label">PBN</div>
-                                    <div class="link-value">{{ praca.pbn_uid_id }}</div>
+                        {# FD#707: kolejność i widoczność linków ustawia administrator #}
+                        {# uczelni (Uczelnia → Strona rekordu → Kolejność linków). #}
+                        {% for klucz in linki_zewnetrzne %}
+                        {% if klucz == "pbn" %}
+                                <div class="external-link-item link-pbn">
+                                    <span class="fi-home link-icon"></span>
+                                    <div class="link-content">
+                                        <div class="link-label">PBN</div>
+                                        <div class="link-value">{{ praca.pbn_uid_id }}</div>
+                                    </div>
+                                    <div class="link-actions">
+                                        <button class="button copy-button" type="button"
+                                                data-copy-text="{{ praca.pbn_uid_id }}"
+                                                title="Kopiuj identyfikator">
+                                            <i class="fi-clipboard"></i>
+                                        </button>
+                                        {# Link do PBN buduje się z pbn_api_root uczelni oglądającego; #}
+                                        {# w multi-hosted bez tego degradował do napisu "None". #}
+                                        {% link_do_pbn praca as pbn_url %}
+                                        {% if pbn_url %}
+                                            <button class="button open-button" type="button"
+                                                    data-open-url="{{ pbn_url }}" data-target="_blank"
+                                                    title="Otwórz w PBN">
+                                                <i class="fi-arrow-right"></i> Otwórz
+                                            </button>
+                                        {% endif %}
+                                    </div>
                                 </div>
-                                <div class="link-actions">
-                                    <button class="button copy-button" type="button"
-                                            data-copy-text="{{ praca.pbn_uid_id }}"
-                                            title="Kopiuj identyfikator">
-                                        <i class="fi-clipboard"></i>
-                                    </button>
-                                    {# Link do PBN buduje się z pbn_api_root uczelni oglądającego; #}
-                                    {# w multi-hosted bez tego degradował do napisu "None". #}
-                                    {% link_do_pbn praca as pbn_url %}
-                                    {% if pbn_url %}
+                        {% elif klucz == "profil_instytucji" %}
+                                <div class="external-link-item link-pi">
+                                    <span class="fi-home link-icon" aria-hidden="true"></span>
+                                    <div class="link-content">
+                                        <div class="link-label">Profil instytucji</div>
+                                        <div class="link-value">{{ praca|link_do_pi:uczelnia|truncatechars:40 }}</div>
+                                    </div>
+                                    <div class="link-actions">
+                                        <button class="button copy-button" type="button"
+                                                data-copy-text="{{ praca|link_do_pi:uczelnia }}"
+                                                title="Kopiuj adres">
+                                            <i class="fi-clipboard"></i>
+                                        </button>
                                         <button class="button open-button" type="button"
-                                                data-open-url="{{ pbn_url }}" data-target="_blank"
-                                                title="Otwórz w PBN">
+                                                data-open-url="{{ praca|link_do_pi:uczelnia }}" data-target="_blank"
+                                                title="Otwórz w Profilu instytucji">
                                             <i class="fi-arrow-right"></i> Otwórz
                                         </button>
-                                    {% endif %}
+                                    </div>
                                 </div>
-                            </div>
+                        {% elif klucz == "doi" %}
+                                <div class="external-link-item link-doi">
+                                    <span class="fi-bookmark link-icon" aria-hidden="true"></span>
+                                    <div class="link-content">
+                                        <div class="link-label">DOI</div>
+                                        <div class="link-value">{{ praca.doi }}</div>
+                                    </div>
+                                    <div class="link-actions">
+                                        <button class="button copy-button" type="button"
+                                                data-copy-text="{{ praca.doi }}"
+                                                title="Kopiuj DOI">
+                                            <i class="fi-clipboard"></i>
+                                        </button>
+                                        <button class="button open-button" type="button"
+                                                data-open-url="https://doi.org/{{ praca.doi }}" data-target="_blank"
+                                                title="Otwórz stronę DOI">
+                                            <i class="fi-arrow-right"></i> Otwórz
+                                        </button>
+                                    </div>
+                                </div>
+                        {% elif klucz == "pubmed" %}
+                                <div class="external-link-item link-pubmed">
+                                    <span class="fi-first-aid link-icon" aria-hidden="true"></span>
+                                    <div class="link-content">
+                                        <div class="link-label">PubMed</div>
+                                        <div class="link-value">{{ praca.pubmed_id }}</div>
+                                    </div>
+                                    <div class="link-actions">
+                                        <button class="button copy-button" type="button"
+                                                data-copy-text="{{ praca.pubmed_id }}"
+                                                title="Kopiuj ID">
+                                            <i class="fi-clipboard"></i>
+                                        </button>
+                                        <button class="button open-button" type="button"
+                                                data-open-url="https://www.ncbi.nlm.nih.gov/pubmed/{{ praca.pubmed_id }}" data-target="_blank"
+                                                title="Otwórz w PubMed">
+                                            <i class="fi-arrow-right"></i> Otwórz
+                                        </button>
+                                    </div>
+                                </div>
+                        {% elif klucz == "pmc" %}
+                                <div class="external-link-item link-pmc">
+                                    <span class="fi-book link-icon" aria-hidden="true"></span>
+                                    <div class="link-content">
+                                        <div class="link-label">PMC</div>
+                                        <div class="link-value">{{ praca.pmc_id }}</div>
+                                    </div>
+                                    <div class="link-actions">
+                                        <button class="button copy-button" type="button"
+                                                data-copy-text="{{ praca.pmc_id }}"
+                                                title="Kopiuj ID">
+                                            <i class="fi-clipboard"></i>
+                                        </button>
+                                        <button class="button open-button" type="button"
+                                                data-open-url="https://www.ncbi.nlm.nih.gov/pmc/{{ praca.pmc_id }}" data-target="_blank"
+                                                title="Otwórz w PMC">
+                                            <i class="fi-arrow-right"></i> Otwórz
+                                        </button>
+                                    </div>
+                                </div>
+                        {% elif klucz == "www" %}
+                                {% with url=praca.public_www|default:praca.www %}
+                                <div class="external-link-item link-www">
+                                    <span class="fi-web link-icon" aria-hidden="true"></span>
+                                    <div class="link-content">
+                                        <div class="link-label">Strona WWW</div>
+                                        <div class="link-value">{{ url|truncatechars:40 }}</div>
+                                    </div>
+                                    <div class="link-actions">
+                                        <button class="button copy-button" type="button"
+                                                data-copy-text="{{ url }}"
+                                                title="Kopiuj adres">
+                                            <i class="fi-clipboard"></i>
+                                        </button>
+                                        {% if url|bezpieczny_url %}
+                                        <button class="button open-button" type="button"
+                                                data-open-url="{{ url|bezpieczny_url }}"
+                                                data-target="_blank"
+                                                title="Otwórz stronę">
+                                            <i class="fi-arrow-right"></i> Otwórz
+                                        </button>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                {% endwith %}
+                        {% elif klucz == "repozytorium" %}
+                            {% for repo_uczelnia, dspace_url in dspace_repo_links %}
+                                <div class="external-link-item link-dspace">
+                                    <span class="fi-database link-icon" aria-hidden="true"></span>
+                                    <div class="link-content">
+                                        <div class="link-label">{{ repo_uczelnia|etykieta_linku_repozytorium }}</div>
+                                        <div class="link-value">{{ repo_uczelnia|podpis_linku_repozytorium }}</div>
+                                    </div>
+                                    <div class="link-actions">
+                                        <button class="button copy-button" type="button"
+                                                data-copy-text="{{ dspace_url }}"
+                                                title="Kopiuj adres">
+                                            <i class="fi-clipboard"></i>
+                                        </button>
+                                        <button class="button open-button" type="button"
+                                                data-open-url="{{ dspace_url }}" data-target="_blank"
+                                                title="Otwórz rekord w repozytorium">
+                                            <i class="fi-arrow-right"></i> Otwórz
+                                        </button>
+                                    </div>
+                                </div>
+                            {% endfor %}
                         {% endif %}
-
-                        {% if not request.user.is_anonymous and praca|link_do_pi:uczelnia %}
-                            <div class="external-link-item link-pi">
-                                <span class="fi-home link-icon" aria-hidden="true"></span>
-                                <div class="link-content">
-                                    <div class="link-label">Profil instytucji</div>
-                                    <div class="link-value">{{ praca|link_do_pi:uczelnia|truncatechars:40 }}</div>
-                                </div>
-                                <div class="link-actions">
-                                    <button class="button copy-button" type="button"
-                                            data-copy-text="{{ praca|link_do_pi:uczelnia }}"
-                                            title="Kopiuj adres">
-                                        <i class="fi-clipboard"></i>
-                                    </button>
-                                    <button class="button open-button" type="button"
-                                            data-open-url="{{ praca|link_do_pi:uczelnia }}" data-target="_blank"
-                                            title="Otwórz w Profilu instytucji">
-                                        <i class="fi-arrow-right"></i> Otwórz
-                                    </button>
-                                </div>
-                            </div>
-                        {% endif %}
-
-                        {% if praca.doi %}
-                            <div class="external-link-item link-doi">
-                                <span class="fi-bookmark link-icon" aria-hidden="true"></span>
-                                <div class="link-content">
-                                    <div class="link-label">DOI</div>
-                                    <div class="link-value">{{ praca.doi }}</div>
-                                </div>
-                                <div class="link-actions">
-                                    <button class="button copy-button" type="button"
-                                            data-copy-text="{{ praca.doi }}"
-                                            title="Kopiuj DOI">
-                                        <i class="fi-clipboard"></i>
-                                    </button>
-                                    <button class="button open-button" type="button"
-                                            data-open-url="https://doi.org/{{ praca.doi }}" data-target="_blank"
-                                            title="Otwórz stronę DOI">
-                                        <i class="fi-arrow-right"></i> Otwórz
-                                    </button>
-                                </div>
-                            </div>
-                        {% endif %}
-
-                        {% if praca.pubmed_id %}
-                            <div class="external-link-item link-pubmed">
-                                <span class="fi-first-aid link-icon" aria-hidden="true"></span>
-                                <div class="link-content">
-                                    <div class="link-label">PubMed</div>
-                                    <div class="link-value">{{ praca.pubmed_id }}</div>
-                                </div>
-                                <div class="link-actions">
-                                    <button class="button copy-button" type="button"
-                                            data-copy-text="{{ praca.pubmed_id }}"
-                                            title="Kopiuj ID">
-                                        <i class="fi-clipboard"></i>
-                                    </button>
-                                    <button class="button open-button" type="button"
-                                            data-open-url="https://www.ncbi.nlm.nih.gov/pubmed/{{ praca.pubmed_id }}" data-target="_blank"
-                                            title="Otwórz w PubMed">
-                                        <i class="fi-arrow-right"></i> Otwórz
-                                    </button>
-                                </div>
-                            </div>
-                        {% endif %}
-
-                        {% if praca.pmc_id %}
-                            <div class="external-link-item link-pmc">
-                                <span class="fi-book link-icon" aria-hidden="true"></span>
-                                <div class="link-content">
-                                    <div class="link-label">PMC</div>
-                                    <div class="link-value">{{ praca.pmc_id }}</div>
-                                </div>
-                                <div class="link-actions">
-                                    <button class="button copy-button" type="button"
-                                            data-copy-text="{{ praca.pmc_id }}"
-                                            title="Kopiuj ID">
-                                        <i class="fi-clipboard"></i>
-                                    </button>
-                                    <button class="button open-button" type="button"
-                                            data-open-url="https://www.ncbi.nlm.nih.gov/pmc/{{ praca.pmc_id }}" data-target="_blank"
-                                            title="Otwórz w PMC">
-                                        <i class="fi-arrow-right"></i> Otwórz
-                                    </button>
-                                </div>
-                            </div>
-                        {% endif %}
-
-                        {% if praca.public_www or praca.www %}
-                            {% with url=praca.public_www|default:praca.www %}
-                            <div class="external-link-item link-www">
-                                <span class="fi-web link-icon" aria-hidden="true"></span>
-                                <div class="link-content">
-                                    <div class="link-label">Strona WWW</div>
-                                    <div class="link-value">{{ url|truncatechars:40 }}</div>
-                                </div>
-                                <div class="link-actions">
-                                    <button class="button copy-button" type="button"
-                                            data-copy-text="{{ url }}"
-                                            title="Kopiuj adres">
-                                        <i class="fi-clipboard"></i>
-                                    </button>
-                                    {% if url|bezpieczny_url %}
-                                    <button class="button open-button" type="button"
-                                            data-open-url="{{ url|bezpieczny_url }}"
-                                            data-target="_blank"
-                                            title="Otwórz stronę">
-                                        <i class="fi-arrow-right"></i> Otwórz
-                                    </button>
-                                    {% endif %}
-                                </div>
-                            </div>
-                            {% endwith %}
-                        {% endif %}
-
-                        {% for uczelnia, dspace_url in dspace_repo_links %}
-                            <div class="external-link-item link-dspace">
-                                <span class="fi-database link-icon" aria-hidden="true"></span>
-                                <div class="link-content">
-                                    <div class="link-label">Repozytorium DSpace</div>
-                                    <div class="link-value">{{ uczelnia }}</div>
-                                </div>
-                                <div class="link-actions">
-                                    <button class="button copy-button" type="button"
-                                            data-copy-text="{{ dspace_url }}"
-                                            title="Kopiuj adres">
-                                        <i class="fi-clipboard"></i>
-                                    </button>
-                                    <button class="button open-button" type="button"
-                                            data-open-url="{{ dspace_url }}" data-target="_blank"
-                                            title="Otwórz rekord w repozytorium">
-                                        <i class="fi-arrow-right"></i> Otwórz
-                                    </button>
-                                </div>
-                            </div>
                         {% endfor %}
                     </div>
                     {% if altmetric %}
