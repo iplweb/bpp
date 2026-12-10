@@ -9,6 +9,9 @@ podsumowanie, a kliknięcie otwiera szczegóły na stronie Altmetric.
 BPP może wyświetlać ten znaczek na publicznej stronie publikacji, w karcie
 „Linki zewnętrzne”, pod identyfikatorami DOI i PubMed.
 
+Obok niego mogą stać znaczki Dimensions, PlumX i scite — patrz
+[Znaczki metryk (Dimensions, PlumX, scite)](znaczki-metryk.md).
+
 ## Kiedy znaczek się pojawia
 
 - Uczelnia włączyła opcję (domyślnie jest **wyłączona**).

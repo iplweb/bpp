@@ -154,6 +154,7 @@ nav:
       - Eksport CERIF / OpenAIRE: administrator/eksport-cerif.md
       - Widget wsparcia Freshdesk: administrator/widget-wsparcia-freshdesk.md
       - Znaczek Altmetric: administrator/altmetric.md
+      - "Znaczki metryk (Dimensions, PlumX, scite)": administrator/znaczki-metryk.md
       - Konfiguracja zaawansowana: administrator/zaawansowane.md
       - Dodawanie i blokowanie użytkowników: administrator/dodawanie-uzytkownika.md
       - Grupy uprawnień: administrator/grupy-uprawnien.md
