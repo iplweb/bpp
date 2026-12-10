@@ -16,7 +16,13 @@ from django.shortcuts import redirect
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 from django.views.generic import View
-from multiseek.logic import ParseError, UnknownField, UnknownOperation, get_registry
+from multiseek.logic import (
+    ParseError,
+    UnknownField,
+    UnknownOperation,
+    get_max_fields,
+    get_registry,
+)
 from multiseek.models import SearchForm
 from multiseek.views import (
     MULTISEEK_SESSION_KEY,
@@ -75,6 +81,12 @@ KOMUNIKAT_FORMULARZ_WYCZYSZCZONY = (
 KOMUNIKAT_FORMULARZ_USZKODZONY = (
     "Formularza wyszukiwania nie udało się odczytać (dane były uszkodzone), "
     "więc został wyczyszczony. Ustaw kryteria wyszukiwania ponownie."
+)
+
+KOMUNIKAT_FORMULARZ_ZA_DUZY = (
+    "Formularz wyszukiwania miał więcej warunków, niż pozwala wyszukiwarka "
+    "(najwyżej {limit}), więc nie został użyty. Ustaw kryteria wyszukiwania "
+    "ponownie."
 )
 
 KOMUNIKAT_POMINIETE_POLA = (
@@ -174,6 +186,35 @@ def _grupa_poprawna(grupa, glebokosc=0):
     return True
 
 
+def _liczba_warunkow(grupa):
+    """Liczba warunków (słowników) w grupie formularza, łącznie
+    z zagnieżdżonymi grupami. Zakłada strukturę sprawdzoną przez
+    ``_grupa_poprawna``."""
+    return sum(
+        _liczba_warunkow(element) if isinstance(element, list) else 1
+        for element in grupa[1:]
+    )
+
+
+def za_duzo_warunkow(dane_json):
+    """Czy czytelny formularz (tekst JSON) ma więcej warunków niż
+    ``MULTISEEK_MAX_FIELDS`` (multiseek 0.11.3+). Limit biblioteki sprawdza
+    ``validate_form_data`` tylko dla formularza wysłanego z przeglądarki —
+    formularz z sesji (zapisany przed aktualizacją, ułożony przez BPP)
+    i wczytany zapisany formularz (``bpp_load_form``) omijały go."""
+    if not isinstance(dane_json, str):
+        return False
+    try:
+        dane = json.loads(dane_json)
+    except (ValueError, RecursionError):
+        return False
+    if isinstance(dane, list):
+        dane = {"form_data": dane}
+    if not isinstance(dane, dict) or not _grupa_poprawna(dane.get("form_data")):
+        return False
+    return _liczba_warunkow(dane["form_data"]) > get_max_fields()
+
+
 def formularz_czytelny(dane_json):
     """Czy tekst formularza wyszukiwarki (z POST-u albo z sesji) da się
     odczytać: brak formularza albo obiekt JSON o strukturze, której oczekuje
@@ -193,7 +234,16 @@ def formularz_czytelny(dane_json):
         return False
     if "form_data" in dane and not _grupa_poprawna(dane["form_data"]):
         return False
+    if "form_data" in dane and za_duzo_warunkow(dane_json):
+        return False
     return dane.get("ordering") is None or isinstance(dane["ordering"], dict)
+
+
+def komunikat_nieczytelnego_formularza(dane_json):
+    """Komunikat dla formularza odrzuconego przez ``formularz_czytelny``."""
+    if za_duzo_warunkow(dane_json):
+        return KOMUNIKAT_FORMULARZ_ZA_DUZY.format(limit=get_max_fields())
+    return KOMUNIKAT_FORMULARZ_USZKODZONY
 
 
 def _zglos_pominiete_pola(request, usuniete):
@@ -242,7 +292,12 @@ class FormularzZSesjiMixin:
     def dispatch(self, request, *args, **kwargs):
         if not formularz_czytelny(request.session.get(MULTISEEK_SESSION_KEY)):
             logger.warning("Wyszukiwarka: uszkodzony formularz w sesji — czyszczę.")
-            return self._wyczysc_formularz(request, KOMUNIKAT_FORMULARZ_USZKODZONY)
+            return self._wyczysc_formularz(
+                request,
+                komunikat_nieczytelnego_formularza(
+                    request.session.get(MULTISEEK_SESSION_KEY)
+                ),
+            )
         self._popraw_formularz_w_sesji()
         try:
             response = super().dispatch(request, *args, **kwargs)
@@ -285,7 +340,9 @@ class MyMultiseekResults(FormularzZSesjiMixin, MultiseekResults):
         # Zepsuty formularz nie trafia do sesji — inaczej każde kolejne wejście
         # na wyszukiwarkę kończyłoby się błędem.
         if not formularz_czytelny(dane):
-            return self._wyczysc_formularz(request, KOMUNIKAT_FORMULARZ_USZKODZONY)
+            return self._wyczysc_formularz(
+                request, komunikat_nieczytelnego_formularza(dane)
+            )
         poprawiony = popraw_formularz(dane)
         if poprawiony is not None:
             dane = poprawiony
@@ -762,6 +819,17 @@ def bpp_load_form(request, search_form_pk):
         return HttpResponseForbidden()
 
     if request.method != "POST":
+        return redirect("multiseek:index")
+
+    # Zapisany formularz (np. sprzed limitu warunków w multiseek 0.11.3)
+    # przechodzi tę samą kontrolę co formularz z sesji — nieczytelny albo
+    # za duży nie trafia do sesji.
+    if not formularz_czytelny(sf.data):
+        logger.warning(
+            "Wyszukiwarka: zapisany formularz %s nie daje się użyć — pomijam.",
+            sf.pk,
+        )
+        messages.warning(request, komunikat_nieczytelnego_formularza(sf.data))
         return redirect("multiseek:index")
 
     request.session[MULTISEEK_SESSION_KEY] = sf.data
