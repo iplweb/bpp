@@ -71,8 +71,18 @@ on:
   # - build dowolnego refa można uruchomić ręcznie przez workflow_dispatch.
   # Produkcyjny :latest ustawia wyłącznie promote.yml z gotowego RC.
   workflow_dispatch:
+    inputs:
+      builder:
+        description: Gdzie budować (github = maszyny GitHuba + cache w Docker Hub, cloud = Docker Build Cloud)
+        type: choice
+        options: [github, cloud]
+        default: github
   workflow_call:
     inputs:
+      builder:
+        description: Gdzie budować — github (maszyny GitHuba + cache w Docker Hub) albo cloud (Docker Build Cloud)
+        type: string
+        default: github
       ref:
         description: Git ref do zbudowania (np. release/v202606.1392)
         type: string
@@ -107,7 +117,8 @@ concurrency:
 jobs:
   # ===================================================================
   # JOB 1: build — buduje obrazy i pushuje je pod STAGING TAG.
-  # Ma DOCKER_PAT (login do Docker Hub + build cloud + bake push).
+  # Ma DOCKER_PAT (login do Docker Hub + bake push + cache; przy
+  # builderze `cloud` także dostęp do Docker Build Cloud).
   # Skan CVE jest CELOWO w osobnym jobie (`scan`) BEZ tego sekretu —
   # patrz komentarz nad jobem `scan`.
   # ===================================================================
@@ -128,7 +139,35 @@ jobs:
           username: ${{ vars.DOCKER_USER }}
           password: ${{ secrets.DOCKER_PAT }}
 
-      - name: Set up Docker Buildx Action
+      # ---------------------------------------------------------------
+      # Builder: `github` (domyślny) albo `cloud`.
+      #
+      # github — BuildKit w kontenerze na zwykłym runnerze GitHuba (repo
+      #   publiczne → minuty za darmo, bez limitu). Runner startuje pusty,
+      #   więc cache warstw trzymamy w Docker Hub pod tagiem
+      #   `iplweb/bpp_<obraz>:buildcache` (patrz krok bake). Jeden tag na
+      #   obraz, nadpisywany każdym buildem — nic się nie kumuluje.
+      # cloud  — Docker Build Cloud (endpoint iplweb/bpp, cache po stronie
+      #   chmury). Płatne minuty; zostaje jako opcja zapasowa.
+      # ---------------------------------------------------------------
+      - name: Zwolnij miejsce na dysku runnera (builder github)
+        if: ${{ (inputs.builder || 'github') == 'github' }}
+        run: |
+          # Etap builder obrazu bazowego (venv + node_modules + assety)
+          # potrafi zająć kilkanaście GB, a runner ma ok. 14 GB wolnego.
+          # Usuwamy preinstalowane SDK, których build nie używa.
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - name: Set up Docker Buildx (builder github)
+        if: ${{ (inputs.builder || 'github') == 'github' }}
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          driver: docker-container
+
+      - name: Set up Docker Buildx (builder cloud)
+        if: ${{ inputs.builder == 'cloud' }}
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
           # PRZYPIĘTE do konkretnej wersji lab (buildx-desktop) zamiast ruchomego
@@ -238,11 +277,35 @@ jobs:
           # Dla RC pusty (footer_image_tag w stepie `tag`) — tag obrazu = wersja
           # rcN, więc byłby redundantny ze "wersją". Prod i tak chowa image_tag.
           BPP_IMAGE_TAG: ${{ steps.tag.outputs.footer_image_tag }}
+          BUILDER: ${{ inputs.builder || 'github' }}
         run: |
+          # Cache w Docker Hub tylko dla buildera `github` (Build Cloud ma
+          # własny). Świeżość cache'u pilnują klucze, nie data:
+          #   - GIT_SHA unieważnia warstwy z kodem przy każdym commicie,
+          #   - BUILD_CACHE_EPOCH (tydzień ISO) co tydzień wymusza świeże
+          #     pakiety systemowe i zależności,
+          #   - obrazy bazowe (FROM) są rozwiązywane do aktualnego digestu,
+          #     więc nowy python/pandoc w rejestrze = brak trafienia,
+          #   - zmiana uv.lock / package.json / Dockerfile = brak trafienia.
+          # cache-to nadpisuje jeden tag `:buildcache` na obraz, więc w
+          # rejestrze leży zawsze tylko cache z ostatniego buildu.
+          # mode=max: także warstwy etapów pośrednich (builder, lock-pins).
+          # image-manifest + oci-mediatypes: format, który Docker Hub
+          # przyjmuje bez problemów. ignore-error: nieudany zapis cache'u nie
+          # wywraca wydania (obrazy są już wypchnięte).
+          CACHE_ARGS=()
+          if [ "$BUILDER" = "github" ]; then
+            for t in base appserver workerserver beatserver authserver denorm-queue; do
+              ref="iplweb/bpp_${t//-/_}:buildcache"
+              CACHE_ARGS+=(--set "${t}.cache-from=type=registry,ref=${ref}")
+              CACHE_ARGS+=(--set "${t}.cache-to=type=registry,ref=${ref},mode=max,image-manifest=true,oci-mediatypes=true,ignore-error=true")
+            done
+          fi
           docker buildx bake \
             base appserver workerserver \
             beatserver authserver denorm-queue \
             --file docker-bake.hcl \
+            "${CACHE_ARGS[@]}" \
             --set "base.args.GIT_SHA=${GIT_SHA}" \
             --set "base.args.BUILD_CACHE_EPOCH=${BUILD_CACHE_EPOCH}" \
             --set "base.args.BPP_BUILD_FLAVOR=${BPP_BUILD_FLAVOR}" \
