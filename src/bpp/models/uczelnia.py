@@ -452,6 +452,39 @@ class Uczelnia(
         choices=TypZnaczkaAltmetric.choices,
         default=TypZnaczkaAltmetric.DONUT,
     )
+    pokazuj_dimensions = models.BooleanField(
+        "Pokazuj znaczek Dimensions na stronie rekordu",
+        default=False,
+        help_text="Znaczek Dimensions (Digital Science) pokazuje liczbę "
+        "cytowań publikacji w bazie Dimensions. Widoczny tylko przy rekordach "
+        "z DOI i tylko wtedy, gdy Dimensions zna jakieś cytowania. Instytucja "
+        "powinna się zarejestrować w Dimensions (bezpłatnie dla uczelni, na "
+        "otwartych, niekomercyjnych stronach). UWAGA: dane pobiera przeglądarka "
+        "odwiedzającego z serwerów Dimensions (adres IP, adres oglądanej "
+        "strony trafiają do firmy trzeciej).",
+    )
+    pokazuj_plumx = models.BooleanField(
+        "Pokazuj znaczek PlumX na stronie rekordu",
+        default=False,
+        help_text="Znaczek PlumX (Elsevier, „Plum Print”) pokazuje użycie, "
+        "zapisy, wzmianki, media społecznościowe i cytowania publikacji. "
+        "Widoczny tylko przy rekordach z DOI i tylko wtedy, gdy PlumX ma dla "
+        "nich dane. Warunki Elsevier nie pozwalają na użycie komercyjne. "
+        "UWAGA: dane pobiera przeglądarka odwiedzającego z serwerów Elsevier "
+        "(adres IP, adres oglądanej strony trafiają do firmy trzeciej).",
+    )
+    pokazuj_scite = models.BooleanField(
+        "Pokazuj znaczek scite na stronie rekordu",
+        default=False,
+        help_text="Znaczek scite (Smart Citations) pokazuje, ile cytowań "
+        "publikację potwierdza, ile jej przeczy, a ile tylko o niej wspomina. "
+        "Widoczny tylko przy rekordach z DOI, które scite cytuje. scite "
+        "udostępnia znaczek bezpłatnie do użytku osobistego; instytucja "
+        "powinna przed włączeniem skontaktować się ze scite (patrz "
+        "dokumentacja). UWAGA: dane pobiera przeglądarka odwiedzającego "
+        "z serwerów scite (adres IP, adres oglądanej strony trafiają do firmy "
+        "trzeciej).",
+    )
     zwijaj_dlugie_listy_autorow = models.BooleanField(
         "Zwijaj długie listy autorów na stronie rekordu",
         default=True,

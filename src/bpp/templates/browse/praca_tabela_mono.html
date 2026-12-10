@@ -458,8 +458,17 @@
                             </div>
                         {% endfor %}
                     </div>
-                    {% if altmetric %}
-                        {% include "browse/_znaczek_altmetric.html" with altmetric=altmetric only %}
+                    {% if altmetric or znaczki_doi %}
+                        {# Blok „Metryki”: znaczki serwisów zewnętrznych obok siebie, zawijane na wąskim ekranie. #}
+                        <div class="znaczki-metryk" role="group" aria-label="Metryki publikacji"
+                             style="margin-top: 1rem; display: flex; flex-wrap: wrap; align-items: center; gap: 1rem;">
+                            {% if altmetric %}
+                                {% include "browse/_znaczek_altmetric.html" with altmetric=altmetric only %}
+                            {% endif %}
+                            {% if znaczki_doi %}
+                                {% include "browse/_znaczki_doi.html" with znaczki=znaczki_doi only %}
+                            {% endif %}
+                        </div>
                     {% endif %}
                 </div>
             {% endif %}

@@ -1836,19 +1836,24 @@ class PracaViewMixin:
         # informacji dodatkowych). Materializujemy je raz, przed renderem.
         prefetch_dane_strony_rekordu(self.object.original)
 
-        altmetric = dane_znaczka_altmetric(
-            Uczelnia.objects.get_for_request(request), self.object.original
-        )
+        uczelnia = Uczelnia.objects.get_for_request(request)
+        altmetric = dane_znaczka_altmetric(uczelnia, self.object.original)
+        znaczki_doi = dane_znaczkow_doi(uczelnia, self.object.original)
         context = self.get_context_data(
             object=self.object,
             altmetric=altmetric,
+            znaczki_doi=znaczki_doi,
             rozdzialy_widoczne=rozdzialy_widoczne(self.object.original, request),
             nadrzedne_widoczne=nadrzedne_widoczne(self.object.original, request),
         )
         odpowiedz = self.render_to_response(context)
-        if altmetric is not None:
-            # Domeny Altmetric trafiają do CSP tylko na stronach ze znaczkiem.
-            odpowiedz[NAGLOWEK_DODATKOW] = "altmetric"
+        # Domeny serwisów metryk trafiają do CSP tylko na stronach z ich
+        # znaczkami (nagłówek przyjmuje kilka nazw po przecinku).
+        dodatki = ["altmetric"] if altmetric is not None else []
+        if znaczki_doi is not None:
+            dodatki.extend(znaczki_doi["serwisy"])
+        if dodatki:
+            odpowiedz[NAGLOWEK_DODATKOW] = ",".join(dodatki)
         return odpowiedz
 
 
@@ -1891,7 +1896,7 @@ def dane_znaczka_altmetric(uczelnia, praca):
     """
     if uczelnia is None or not getattr(uczelnia, "pokazuj_altmetric", False):
         return None
-    doi = (getattr(praca, "doi", None) or "").strip()
+    doi = _doi_dla_znaczka(praca)
     pmid = getattr(praca, "pubmed_id", None)
     if not doi and not pmid:
         return None
@@ -1900,6 +1905,42 @@ def dane_znaczka_altmetric(uczelnia, praca):
         "doi": doi,
         "pmid": pmid,
     }
+
+
+def _doi_dla_znaczka(praca):
+    """DOI rekordu w postaci dla znaczków metryk (bez odstępów; "" gdy brak).
+
+    Pole DOI nie przyjmuje adresów ``doi.org`` (walidator
+    ``nie_zawiera_adresu_doi_org``), więc wystarczy obciąć odstępy.
+    """
+    return (getattr(praca, "doi", None) or "").strip()
+
+
+#: Znaczki metryk szukające publikacji wyłącznie po DOI, w kolejności
+#: wyświetlania: nazwa (klucz w ``django_bpp.csp.DODATKI``) → pole Uczelni.
+ZNACZKI_DOI = {
+    "dimensions": "pokazuj_dimensions",
+    "plumx": "pokazuj_plumx",
+    "scite": "pokazuj_scite",
+}
+
+
+def dane_znaczkow_doi(uczelnia, praca):
+    """Znaczki Dimensions/PlumX/scite dla strony rekordu albo ``None``.
+
+    Zwraca ``{"doi": ..., "serwisy": [nazwy włączonych znaczków]}``; ``None``,
+    gdy uczelnia nie włączyła żadnego z nich albo rekord nie ma DOI (te
+    serwisy nie szukają po innych identyfikatorach).
+    """
+    if uczelnia is None:
+        return None
+    serwisy = [
+        nazwa for nazwa, pole in ZNACZKI_DOI.items() if getattr(uczelnia, pole, False)
+    ]
+    doi = _doi_dla_znaczka(praca)
+    if not serwisy or not doi:
+        return None
+    return {"doi": doi, "serwisy": serwisy}
 
 
 END_NUMBER_REGEX = re.compile(r"(?P<content_type_id>\d+)-(?P<object_id>\d+)$")

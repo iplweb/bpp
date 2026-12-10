@@ -297,8 +297,9 @@ tylko Google Analytics, widget dostępności UserWay, widget wsparcia
 Freshworks/Freshdesk i wysyłkę błędów do Rollbara. Gdy ustawisz
 `SENTRY_CLIENT_DSN`, BPP sam dopisze do `connect-src` serwer GlitchTip z tego
 DSN; do własnej polityki (`DJANGO_BPP_CSP_POLICY`) musisz go dopisać ręcznie.
-Domeny [znaczka Altmetric](altmetric.md) BPP dopisuje tylko w odpowiedziach
-stron publikacji, na których znaczek jest wyświetlany.
+Domeny [znaczka Altmetric](altmetric.md) oraz
+[znaczków Dimensions, PlumX i scite](znaczki-metryk.md) BPP dopisuje tylko
+w odpowiedziach stron publikacji, na których dany znaczek jest wyświetlany.
 Na razie polityka zawiera też
 `'unsafe-inline'` i `'unsafe-eval'`, bo szablony używają skryptów i stylów
 inline. Strony publiczne są już z tego wyczyszczone, patrz

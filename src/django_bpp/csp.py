@@ -17,7 +17,8 @@ Przy ustawionym ``SENTRY_CLIENT_DSN`` host z tego DSN jest dopisywany do
 
 Widok może poprosić o dopisanie źródeł zewnętrznego widgetu tylko na swojej
 stronie — wewnętrznym nagłówkiem :data:`NAGLOWEK_DODATKOW` z nazwą z
-:data:`DODATKI` (np. znaczek Altmetric na stronie rekordu). Dotyczy to także
+:data:`DODATKI` (np. znaczki metryk — Altmetric, Dimensions, PlumX, scite —
+na stronie rekordu; kilka nazw rozdziela się przecinkiem). Dotyczy to także
 własnej ``BPP_CSP_POLICY``, ale tylko dyrektyw, które w niej są.
 
 Ostra polityka raportująca
@@ -96,6 +97,36 @@ DODATKI = {
             "https://api.altmetric.com",
         ),
         "style-src": ("https://embed.altmetric.com",),
+    },
+    # Dimensions: ``badge.js`` pobiera ``fetch``-em ``/config.json`` ze swojego
+    # hosta, dociąga arkusz ``badge.css`` (czcionki w nim są ``data:``), a liczby
+    # cytowań czyta XHR-em (CORS) z ``metrics-api.dimensions.ai``. Znaczek to
+    # SVG wstawiany inline — obrazków z zewnątrz nie ma.
+    "dimensions": {
+        "script-src": ("https://badge.dimensions.ai",),
+        "style-src": ("https://badge.dimensions.ai",),
+        "connect-src": (
+            "https://badge.dimensions.ai",
+            "https://metrics-api.dimensions.ai",
+        ),
+    },
+    # PlumX: nowy widżet ``<plumx-widget>`` (``plumx-widget.js``) pobiera dane
+    # ``fetch``-em z ``api.plu.mx``, a style wstrzykuje jako ``<style>`` inline
+    # (``style-src 'unsafe-inline'`` jest w polityce). Celowo NIE stary
+    # ``cdn.plu.mx/widget-popup.js``: przy jQuery 3 na stronie dociąga jQuery
+    # 1.10.2 z ``ajax.googleapis.com`` — trzecia domena i stara biblioteka.
+    "plumx": {
+        "script-src": ("https://plumx.elsevier.com",),
+        "connect-src": ("https://api.plu.mx",),
+    },
+    # scite: skrypt z ``cdn.scite.ai`` pyta ``fetch``-em (POST) API
+    # ``api.scite.ai``, ikony bierze z czcionki na ``cdn.scite.ai``. Style
+    # wstrzykuje inline; ich ``@import`` czcionki IBM Plex z Google Fonts
+    # mieści już domyślne ``style-src``/``font-src`` (bez niej znaczek działa).
+    "scite": {
+        "script-src": ("https://cdn.scite.ai",),
+        "connect-src": ("https://api.scite.ai",),
+        "font-src": ("https://cdn.scite.ai",),
     },
     # Sekcja „Osiągnięcia (RAD-on)” na stronie autora pobiera dane
     # z RAD-on OpenData w przeglądarce (radon-profil.js, fetch).
