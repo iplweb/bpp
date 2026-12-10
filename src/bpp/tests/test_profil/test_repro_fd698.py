@@ -179,6 +179,7 @@ def test_metryki_tylko_zespol_ukrywa_przed_autorem(
     # Autor oglądający własną stronę widzi metryki domyślnie; „tylko dla
     # zespołu” chowa je przed nim.
     normal_django_user.autor = metryka.autor
+    normal_django_user.autor_potwierdzony = True
     normal_django_user.save()
     client.force_login(normal_django_user)
     url = metryka.autor.get_absolute_url()

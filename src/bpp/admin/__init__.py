@@ -2,9 +2,10 @@ from django import forms
 from django.contrib import admin, messages
 from django.contrib.admin.sites import AlreadyRegistered
 from django.contrib.auth.forms import AdminUserCreationForm
-from django.contrib.auth.models import Permission
+from django.contrib.auth.models import Group
 from django.db.models import F, Func, IntegerField, OuterRef, Q, Subquery, Value
 from django.db.models.functions import Coalesce
+from django.utils.html import format_html
 from multiseek.models import SearchForm
 
 from bpp.models import Rodzaj_Prawa_Patentowego, Zewnetrzna_Baza_Danych
@@ -318,7 +319,7 @@ admin.site.register(Typ_Odpowiedzialnosci, Typ_OdpowiedzialnosciAdmin)
 # Bibliografia
 
 
-from django.contrib.auth.admin import UserAdmin  # noqa
+from django.contrib.auth.admin import GroupAdmin, UserAdmin  # noqa
 
 from . import filters  # noqa: E402
 
@@ -478,24 +479,54 @@ class BppUserAdmin(UserAdmin):
                 messages.WARNING,
             )
 
-    def get_fieldsets(self, request, obj=None):
-        fieldsets = super().get_fieldsets(request, obj)
+    # Pola, które zmienia wyłącznie superużytkownik. Dla pozostałych są tylko
+    # do odczytu: nie trafiają do formularza, więc wartość przesłana POST-em
+    # jest ignorowana, a dotychczasowa zostaje.
+    POLA_TYLKO_DLA_SUPERUZYTKOWNIKA = ("is_staff", "is_superuser", "user_permissions")
+
+    def get_readonly_fields(self, request, obj=None):
+        readonly = tuple(super().get_readonly_fields(request, obj))
         if request.user.is_superuser:
-            return fieldsets
-        # Status superużytkownika nadaje wyłącznie superużytkownik: pole znika
-        # z formularza, więc wartość przesłana POST-em jest ignorowana.
-        return [
-            (
-                nazwa,
-                {
-                    **opcje,
-                    "fields": tuple(
-                        pole for pole in opcje["fields"] if pole != "is_superuser"
-                    ),
-                },
+            return readonly
+        readonly += self.POLA_TYLKO_DLA_SUPERUZYTKOWNIKA
+        if self._zakres_szerszy_niz_edytora(request, obj):
+            readonly += ("accessible_uczelnie",)
+        return readonly
+
+    def _zakres_szerszy_niz_edytora(self, request, obj):
+        """Konto ``obj`` ma dostęp do wszystkich uczelni (puste
+        ``accessible_uczelnie``), a edytor tylko do części. Edytor nie może
+        wtedy zmieniać zakresu uczelni konta — wybór którejkolwiek uczelni
+        odebrałby mu dostęp do pozostałych."""
+        return (
+            obj is not None
+            and obj.pk is not None
+            and self._uczelnie_edytora(request.user) is not None
+            and not obj.accessible_uczelnie.exists()
+        )
+
+    @staticmethod
+    def _uczelnie_edytora(user):
+        """Klucze uczelni, do których ``user`` ma dostęp, albo ``None`` —
+        brak ograniczenia. Puste ``accessible_uczelnie`` znaczy dostęp do
+        wszystkich uczelni (tak samo jak w ``SiteResolutionMiddleware``)."""
+        return list(user.accessible_uczelnie.values_list("pk", flat=True)) or None
+
+    def _ukryte_przed_edytorem(self, request, obj):
+        """Grupy i uczelnie konta ``obj``, których edytor sam nie ma — nie
+        widzi ich w formularzu, więc zapis musi je zachować. Słownik
+        ``{nazwa pola: lista obiektów}``."""
+        if request.user.is_superuser or obj is None or obj.pk is None:
+            return {}
+        ukryte = {
+            "groups": list(obj.groups.exclude(pk__in=request.user.groups.values("pk")))
+        }
+        uczelnie = self._uczelnie_edytora(request.user)
+        if uczelnie is not None:
+            ukryte["accessible_uczelnie"] = list(
+                obj.accessible_uczelnie.exclude(pk__in=uczelnie)
             )
-            for nazwa, opcje in fieldsets
-        ]
+        return ukryte
 
     def save_model(self, request, obj, form, change):
         # Autor wybrany ręcznie przez administratora kont to powiązanie
@@ -506,24 +537,54 @@ class BppUserAdmin(UserAdmin):
             obj.autor_potwierdzony = obj.autor_id is not None
         super().save_model(request, obj, form, change)
 
+    def save_related(self, request, form, formsets, change):
+        # Stan sprzed zapisu M2M: ``form.save_m2m()`` ustawi grupy i uczelnie
+        # wyłącznie na te z formularza, a ten pokazuje tylko grupy/uczelnie
+        # edytora. Pozostałe dopisujemy z powrotem.
+        ukryte = self._ukryte_przed_edytorem(request, form.instance)
+        super().save_related(request, form, formsets, change)
+        for pole, obiekty in ukryte.items():
+            if obiekty and pole in form.fields:
+                getattr(form.instance, pole).add(*obiekty)
+
     def get_form(self, request, obj=None, **kwargs):
         form = super().get_form(request, obj, **kwargs)
         if request.user.is_superuser:
             return form
         self._ogranicz_przedstawiaj_w_pbn_jako(form, obj)
-        pole = form.base_fields.get("user_permissions")
-        if pole is None:
-            return form
-        # Nie-superużytkownik może nadawać tylko uprawnienia, które sam posiada
-        # (bezpośrednio lub przez grupy). Uprawnienia już przypisane edytowanemu
-        # kontu zostają na liście, żeby zapis formularza ich nie skasował.
-        dozwolone = Q(user=request.user) | Q(group__user=request.user)
-        if obj is not None and obj.pk is not None:
-            dozwolone |= Q(user=obj)
-        pole.queryset = pole.queryset.filter(
-            pk__in=Permission.objects.filter(dozwolone).values("pk")
-        )
+        ukryte = self._ukryte_przed_edytorem(request, obj)
+
+        # Nie-superużytkownik nadaje tylko grupy i uczelnie, które sam ma.
+        pole = form.base_fields.get("groups")
+        if pole is not None:
+            pole.queryset = pole.queryset.filter(
+                pk__in=request.user.groups.values("pk")
+            )
+            self._dopisz_ukryte_do_pomocy(pole, ukryte.get("groups"))
+
+        uczelnie = self._uczelnie_edytora(request.user)
+        pole = form.base_fields.get("accessible_uczelnie")
+        if pole is not None and uczelnie is not None:
+            pole.queryset = pole.queryset.filter(pk__in=uczelnie)
+            ukryte_uczelnie = ukryte.get("accessible_uczelnie")
+            self._dopisz_ukryte_do_pomocy(pole, ukryte_uczelnie)
+            # Pusta lista = dostęp do wszystkich uczelni, którego edytor nie
+            # ma — nie może więc zostawić konta bez żadnej uczelni.
+            pole.required = not ukryte_uczelnie
         return form
+
+    @staticmethod
+    def _dopisz_ukryte_do_pomocy(pole, obiekty):
+        if not obiekty:
+            return
+        # Admin wyświetla ``help_text`` jako bezpieczny HTML, a nazwy grup
+        # i uczelni wpisują użytkownicy — stąd ``format_html``.
+        pole.help_text = format_html(
+            "{} Pozostają bez zmian (nie masz ich sam, więc nie możesz ich "
+            "nadawać ani odbierać): {}.",
+            pole.help_text,
+            ", ".join(str(o) for o in obiekty),
+        )
 
     @staticmethod
     def _ogranicz_przedstawiaj_w_pbn_jako(form, obj):
@@ -584,6 +645,28 @@ except AlreadyRegistered:
     # microsoft_auth to zginie nam pole "Przedstawiaj w PBN jako"
     admin.site.unregister(BppUser)
     admin.site.register(BppUser, BppUserAdmin)
+
+
+class BppGroupAdmin(GroupAdmin):
+    """Grupy użytkowników są zarządzane przez system (``bpp.system.
+    odtworz_grupy`` przy migracji), a role rozpoznawane są po nazwie grupy
+    (np. „wprowadzanie danych”). W adminie grupy są więc tylko do podglądu
+    — także dla superużytkownika: bez dodawania, usuwania i zmiany nazwy
+    czy uprawnień. Przypisywanie grup kontom odbywa się w edycji konta."""
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+if admin.site.is_registered(Group):
+    admin.site.unregister(Group)
+admin.site.register(Group, BppGroupAdmin)
 
 
 class SearchFormAdmin(admin.ModelAdmin):

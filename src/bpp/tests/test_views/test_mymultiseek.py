@@ -121,7 +121,7 @@ def test_remove_from_removed_after_json_session_roundtrip(client):
     session[MULTISEEK_SESSION_KEY_REMOVED] = [[3, 1]]  # post-JSON roundtrip
     session.save()
 
-    response = client.get(reverse("remove_from_removed_results", kwargs={"pk": "3_1"}))
+    response = client.post(reverse("remove_from_removed_results", kwargs={"pk": "3_1"}))
     assert response.status_code == 200
 
     # Po wywołaniu session ma zostać bez tego id (usunięte)
@@ -130,16 +130,122 @@ def test_remove_from_removed_after_json_session_roundtrip(client):
 
 
 @pytest.mark.django_db
-def test_remove_by_hand_twice_does_not_500(client):
+def test_remove_by_hand_twice_does_not_500(client, denorms):
     """Dwa kolejne wywołania remove_from_results nie 500-ują.
 
     Po pierwszym wywołaniu sesja ma [[id1, id2]] (JSON-serialized tuple).
     Drugie wywołanie musi poprawnie odczytać i znormalizować.
     """
-    url = reverse("remove_from_results", kwargs={"pk": "3_7"})
-    assert client.get(url).status_code == 200
+    praca = any_ciagle()
+    denorms.flush()
+    rekord = Rekord.objects.get_original(praca)
+    pk = "_".join(str(x) for x in rekord.pk)
+    url = reverse("remove_from_results", kwargs={"pk": pk})
+    assert client.post(url).status_code == 200
     # Drugie wywołanie (to samo pk) — niech nie wybuchnie
-    assert client.get(url).status_code == 200
+    assert client.post(url).status_code == 200
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "nazwa", ["remove_from_results", "remove_from_removed_results"]
+)
+def test_remove_by_hand_get_nic_nie_zmienia(client, nazwa):
+    """Zmiana listy wykluczeń tylko przez POST — GET dostaje 405."""
+    session = client.session
+    session[MULTISEEK_SESSION_KEY_REMOVED] = [[3, 1]]
+    session.save()
+
+    assert client.get(reverse(nazwa, kwargs={"pk": "3_1"})).status_code == 405
+    assert client.session[MULTISEEK_SESSION_KEY_REMOVED] == [[3, 1]]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "podglad, cel", [("", "multiseek:results"), ("1", "live-results")]
+)
+def test_reenable_removed_post(client, podglad, cel):
+    session = client.session
+    session[MULTISEEK_SESSION_KEY_REMOVED] = [[3, 1]]
+    session.save()
+
+    res = client.post(
+        reverse("bpp-multiseek-reenable-removed-ids"), {"podglad": podglad}
+    )
+
+    assert res.status_code == 302
+    assert res["Location"] == reverse(cel)
+    assert client.session[MULTISEEK_SESSION_KEY_REMOVED] == []
+
+
+@pytest.mark.django_db
+def test_reenable_removed_get_nic_nie_zmienia(client):
+    session = client.session
+    session[MULTISEEK_SESSION_KEY_REMOVED] = [[3, 1]]
+    session.save()
+
+    res = client.get(reverse("bpp-multiseek-reenable-removed-ids"))
+
+    assert res.status_code == 302
+    assert client.session[MULTISEEK_SESSION_KEY_REMOVED] == [[3, 1]]
+
+
+def _pk_rekordu(praca):
+    rekord = Rekord.objects.get_original(praca)
+    return "_".join(str(x) for x in rekord.pk), [list(rekord.pk)]
+
+
+@pytest.mark.django_db
+def test_remove_by_hand_odpowiedz_tworzona_per_zadanie(client, denorms):
+    """Każde żądanie dostaje własny obiekt odpowiedzi.
+
+    Middleware sesji dopisuje ciasteczko do zwróconej odpowiedzi; gdyby
+    była współdzielona, ciasteczko sesji jednego użytkownika trafiłoby do
+    odpowiedzi drugiego.
+    """
+    from django.test import Client
+
+    pierwsza, druga = any_ciagle(), any_ciagle()
+    denorms.flush()
+    pk_jeden, _ = _pk_rekordu(pierwsza)
+    pk_dwa, lista_dwa = _pk_rekordu(druga)
+
+    drugi = Client()
+    url_jeden = reverse("remove_from_results", kwargs={"pk": pk_jeden})
+    url_dwa = reverse("remove_from_results", kwargs={"pk": pk_dwa})
+
+    odp_jeden = client.post(url_jeden)
+    ciastko_jeden = odp_jeden.cookies[settings.SESSION_COOKIE_NAME].value
+    odp_dwa = drugi.post(url_dwa)
+
+    assert odp_jeden is not odp_dwa
+    assert json.loads(odp_jeden.content) == {"status": "OK"}
+    assert odp_jeden["Content-Type"] == "application/json"
+    assert odp_jeden.cookies[settings.SESSION_COOKIE_NAME].value == ciastko_jeden
+    assert odp_dwa.cookies[settings.SESSION_COOKIE_NAME].value != ciastko_jeden
+
+    odp_trzy = client.post(
+        reverse("remove_from_removed_results", kwargs={"pk": pk_jeden})
+    )
+    assert odp_trzy is not odp_jeden
+    assert odp_trzy is not odp_dwa
+    assert client.session[MULTISEEK_SESSION_KEY_REMOVED] == []
+    assert drugi.session[MULTISEEK_SESSION_KEY_REMOVED] == lista_dwa
+
+
+@pytest.mark.django_db
+def test_remove_by_hand_limit_listy_zwraca_400(client, denorms):
+    praca = any_ciagle()
+    denorms.flush()
+    pk, _ = _pk_rekordu(praca)
+
+    session = client.session
+    session[MULTISEEK_SESSION_KEY_REMOVED] = [[3, n] for n in range(2048)]
+    session.save()
+
+    response = client.post(reverse("remove_from_results", kwargs={"pk": pk}))
+
+    assert response.status_code == 400
 
 
 @pytest.mark.django_db
@@ -151,10 +257,9 @@ def test_multiseek_export_requires_login(client):
 
 @pytest.mark.django_db
 def test_multiseek_export_tylko_get(logged_in_client):
-    """Trasa eksportu jest ``csrf_exempt`` w URLconf, co jest bezpieczne
-    wyłącznie dlatego, że widok przyjmuje tylko GET (bez efektów ubocznych
-    poza odczytem zapytania z własnej sesji). Gdyby dopuszczono POST —
-    trzeba zdjąć ``csrf_exempt``."""
+    """Eksport przyjmuje tylko GET (bez efektów ubocznych poza odczytem
+    zapytania z własnej sesji). Trasa nie jest ``csrf_exempt`` — POST bez
+    tokenu odrzuca już middleware CSRF (patrz ``test_multiseek_csrf``)."""
     from bpp.views.mymultiseek import MyMultiseekExport
 
     assert MyMultiseekExport.http_method_names == ["get"]
@@ -1104,9 +1209,7 @@ def test_fd444_wydruk_pejzaz_i_czcionka_ulamkowa(
     _set_multiseek_title_filter(logged_in_client, report_type=TABLE_REPORT_TYPE)
 
     with translation.override("pl"):
-        content = logged_in_client.get(reverse("live-results")).content.decode(
-            "utf-8"
-        )
+        content = logged_in_client.get(reverse("live-results")).content.decode("utf-8")
 
     # Kropka, nie „10,5pt” z lokalizacji — tego przeglądarka nie zrozumie.
     assert "font-size: 10.5pt" in content

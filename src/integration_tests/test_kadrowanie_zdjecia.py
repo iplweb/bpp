@@ -30,6 +30,7 @@ def _zdjecie():
 @pytest.fixture
 def autor_admina(admin_user, transactional_db):
     admin_user.autor = baker.make(Autor)
+    admin_user.autor_potwierdzony = True
     admin_user.save()
     return admin_user.autor
 

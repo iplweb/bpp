@@ -19,6 +19,7 @@ from django.db.models import (
 )
 from django.db.models.functions import Substr
 from django.http import HttpResponse, JsonResponse
+from django.middleware.csrf import get_token
 from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.utils.functional import cached_property
@@ -26,7 +27,8 @@ from django.utils.http import (
     content_disposition_header,
     url_has_allowed_host_and_scheme,
 )
-from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET
 
 try:
     from django.core.urlresolvers import reverse
@@ -87,6 +89,10 @@ from bpp.rekord_usuniety import (
     rzuc_jesli_publikacja_w_koszu_po_slugu,
 )
 from bpp.sekcje_zrodla_wydawcy import sekcje_wydawcy, sekcje_zrodla
+from bpp.stary_slug import (
+    PrzekierowanieZeStaregoSlugaMixin,
+    obiekt_po_starym_slugu,
+)
 from bpp.util import sanitize_multiseek_title
 from bpp.util.uczelnia_scope import (
     scope_jednostki_do_uczelni,
@@ -227,7 +233,9 @@ def conditional(**kwargs):
 
 
 @method_decorator(cache_publiczny(), name="dispatch")
-class UczelniaView(RekordUsunietyDetailMixin, DetailView):
+class UczelniaView(
+    PrzekierowanieZeStaregoSlugaMixin, RekordUsunietyDetailMixin, DetailView
+):
     model = Uczelnia
     template_name = "browse/uczelnia.html"
 
@@ -252,12 +260,17 @@ def browse_wydzial_redirect(request, slug):
     więc kierujemy go wprost na jednostkę o tym slugu. Brak takiej jednostki
     → 404 (martwy link degraduje się czytelnie, nie robi 500).
     """
-    get_object_or_404(Jednostka, slug=slug)
-    return redirect("bpp:browse_jednostka", slug=slug, permanent=True)
+    jednostka = Jednostka.objects.filter(slug=slug).first()
+    if jednostka is None:
+        # Dawny slug jednostki (zmieniony później) — prosto na bieżący adres.
+        jednostka = obiekt_po_starym_slugu(Jednostka.objects.all(), slug)
+    if jednostka is None:
+        raise Http404
+    return redirect("bpp:browse_jednostka", slug=jednostka.slug, permanent=True)
 
 
 @method_decorator(cache_publiczny(), name="dispatch")
-class JednostkaView(DetailView):
+class JednostkaView(PrzekierowanieZeStaregoSlugaMixin, DetailView):
     template_name = "browse/jednostka.html"
     model = Jednostka
 
@@ -464,7 +477,9 @@ def liczby_prac_jednostki(pks, uczelnia=None, zalogowany=False):
 
 
 @method_decorator(cache_publiczny(), name="dispatch")
-class AutorView(RekordUsunietyDetailMixin, DetailView):
+class AutorView(
+    PrzekierowanieZeStaregoSlugaMixin, RekordUsunietyDetailMixin, DetailView
+):
     template_name = "browse/autor.html"
     model = Autor
 
@@ -479,6 +494,14 @@ class AutorView(RekordUsunietyDetailMixin, DetailView):
         # Te same reguły widoczności co dla żywego autora: schowana strona
         # zostaje 404 także w koszu (410 zdradziłby, że autor istniał).
         return widoczni_autorzy(kosz_modelu(Autor), getattr(self, "request", None))
+
+    def render_to_response(self, context, **response_kwargs):
+        odpowiedz = super().render_to_response(context, **response_kwargs)
+        if getattr(self.object, "orcid", None):
+            # Sekcja RAD-on (tylko autorzy z ORCID) łączy się z RAD-on
+            # z przeglądarki — domena trafia do CSP tylko na tych stronach.
+            odpowiedz[NAGLOWEK_DODATKOW] = "radon"
+        return odpowiedz
 
     def get_context_data(self, **kwargs):
         from powiazania_autorow.models import AuthorConnection
@@ -606,7 +629,7 @@ class AutorView(RekordUsunietyDetailMixin, DetailView):
 
         from ewaluacja_metryki.views.mixins import moze_ogladac_metryki_autora
 
-        return moze_ogladac_metryki_autora(request.user, self.object)
+        return moze_ogladac_metryki_autora(request.user, self.object, request)
 
     def _raport_links(self, request, uczelnia=None):
         """Linki do raportu autora — tylko gdy raport jest widoczny dla
@@ -1031,6 +1054,7 @@ class AutorzyView(Browser):
                 "imiona",
                 "slug",
                 "poprzednie_nazwiska",
+                "pokazuj_poprzednie_nazwiska",
                 "aktualna_jednostka__nazwa",
                 "aktualna_jednostka__wydzial__nazwa",
                 "aktualna_jednostka__uczelnia__skrot",
@@ -1226,7 +1250,9 @@ class WydzialyView(JednostkiView):
 
 
 @method_decorator(cache_publiczny(), name="dispatch")
-class ZrodloView(RekordUsunietyDetailMixin, DetailView):
+class ZrodloView(
+    PrzekierowanieZeStaregoSlugaMixin, RekordUsunietyDetailMixin, DetailView
+):
     model = Zrodlo
     template_name = "browse/zrodlo.html"
 
@@ -1320,7 +1346,9 @@ class WydawcyView(Browser):
 
 
 @method_decorator(cache_publiczny(), name="dispatch")
-class WydawcaView(RekordUsunietyDetailMixin, DetailView):
+class WydawcaView(
+    PrzekierowanieZeStaregoSlugaMixin, RekordUsunietyDetailMixin, DetailView
+):
     model = Wydawca
     template_name = "browse/wydawca.html"
 
@@ -1625,34 +1653,37 @@ def ustawienia_najnowszych_prac(request):
 CEL_WYNIKI = "wyniki"
 
 
-@method_decorator(csrf_exempt, name="dispatch")
+@never_cache
+@require_GET
+def token_build_search(request):
+    """Token CSRF dla formularzy wysyłanych do ``BuildSearch``.
+
+    Strony przeglądania (autor, jednostka, źródło, wydawca, uczelnia) są
+    współdzielone przez ``cache_publiczny``, więc nie mogą nieść tokenu
+    CSRF w HTML-u (token jednego odwiedzającego trafiłby do wszystkich,
+    a bezpiecznik ``_ZAWIERA_CSRF`` wyrzuciłby stronę z cache'a). Skrypt
+    ``token-wyszukiwania.js`` pobiera token stąd tuż przed wysłaniem
+    formularza i dokleja go jako ``csrfmiddlewaretoken``. Odpowiedź jest
+    ``never_cache`` — token (i ewentualne ciasteczko ``csrftoken``)
+    dotyczy wyłącznie bieżącego odwiedzającego.
+    """
+    return JsonResponse({"token": get_token(request)})
+
+
 class BuildSearch(RedirectView):
     """Widok przyjmuje zmienne w request.POST i buduje w sesji formularz
     wyszukiwawczy dla multiseek.
 
-    DLACZEGO ``@csrf_exempt`` JEST TU BEZPIECZNY
-    ============================================
+    OCHRONA CSRF
+    ============
 
-    Jedynym efektem ubocznym ``post()`` jest zapis zbudowanego zapytania
-    wyszukiwawczego do WŁASNEJ sesji requestującego
-    (``request.session[MULTISEEK_SESSION_KEY]`` + tytuł + wyczyszczenie
-    listy ręcznie wyrzuconych rekordów) i przekierowanie na
-    ``multiseek:index`` (albo ``multiseek:results`` przy ``cel=wyniki``).
-    Nie ma tu żadnej uprzywilejowanej akcji, mutacji
-    danych współdzielonych, ujawnienia sekretu ani zmiany stanu poza sesją
-    ofiary. Najgorsze, co atak CSRF może osiągnąć, to podsunięcie ofierze
-    wyszukiwania, którego sama nie wpisała — zero szkody. Ta sama
-    funkcjonalność jest zresztą publiczna (parametry POST bez uwierzytelniania).
-
-    Powód wyłączenia CSRF: bez tokenu w formularzu (``{% csrf_token %}``
-    usunięte z szablonów ``browse/autor.html``, ``jednostka.html``,
-    ``zrodlo.html``, ``uczelnia.html``) wyrenderowana treść tych stron nie
-    zawiera już sekretu związanego z jednym odwiedzającym, dzięki czemu
-    ``cache_publiczny`` może je współdzielić między anonimami (strona autora
-    ma wysoki ruch). Token w formularzu blokował cache przez bezpiecznik
-    ``_ZAWIERA_CSRF``. UWAGA dla przyszłego ``/security-review``: to celowa,
-    przemyślana decyzja — NIE regresja. Jeśli kiedyś ``post()`` zacznie robić
-    cokolwiek poza zapisem do własnej sesji, ``@csrf_exempt`` trzeba cofnąć.
+    ``post()`` nadpisuje zapytanie wyszukiwarki i tytuł raportu w sesji
+    requestującego, więc wymaga tokenu CSRF — inaczej obca strona mogłaby
+    podmienić użytkownikowi wyszukiwanie. Formularze na stronach
+    przeglądania NIE renderują ``{% csrf_token %}`` (te strony są w
+    ``cache_publiczny``, patrz jego docstring); token dosyła skrypt
+    ``token-wyszukiwania.js``, pobierając go z ``token_build_search``
+    w momencie wysyłki.
     """
 
     def get_redirect_url(self, **kwargs):
@@ -1813,12 +1844,48 @@ class PracaViewMixin:
         altmetric = dane_znaczka_altmetric(
             Uczelnia.objects.get_for_request(request), self.object.original
         )
-        context = self.get_context_data(object=self.object, altmetric=altmetric)
+        context = self.get_context_data(
+            object=self.object,
+            altmetric=altmetric,
+            rozdzialy_widoczne=rozdzialy_widoczne(self.object.original, request),
+            nadrzedne_widoczne=nadrzedne_widoczne(self.object.original, request),
+        )
         odpowiedz = self.render_to_response(context)
         if altmetric is not None:
             # Domeny Altmetric trafiają do CSP tylko na stronach ze znaczkiem.
             odpowiedz[NAGLOWEK_DODATKOW] = "altmetric"
         return odpowiedz
+
+
+def rozdzialy_widoczne(praca, request):
+    """Rekordy powiązane (rozdziały) książki widoczne dla oglądającego.
+
+    Ta sama reguła co na stronie samego rekordu (``PracaViewMixin``): rozdziały
+    o statusie korekty ukrytym w kanale ``"podglad"`` widzą tylko użytkownicy
+    z uprawnieniami redaktorskimi. ``None`` dla rekordów bez rozdziałów
+    (inne typy niż wydawnictwo zwarte).
+    """
+    if not hasattr(praca, "wydawnictwa_powiazane_posortowane"):
+        return None
+    return list(
+        wyklucz_ukryte_statusy(praca.wydawnictwa_powiazane_posortowane(), request)
+    )
+
+
+def nadrzedne_widoczne(praca, request):
+    """Wydawnictwo nadrzędne rekordu, jeśli oglądający może je zobaczyć,
+    inaczej ``None``.
+
+    Odwrotny kierunek względem :func:`rozdzialy_widoczne`: jawny rozdział
+    ukrytej książki (status korekty ukryty w kanale ``"podglad"``) nie może
+    odsłonić jej opisu ani adresu na swojej stronie.
+    """
+    nadrzedne = getattr(praca, "wydawnictwo_nadrzedne", None)
+    if nadrzedne is None:
+        return None
+    if nadrzedne.status_korekty_id in ukryte_statusy_dla(request):
+        return None
+    return nadrzedne
 
 
 def dane_znaczka_altmetric(uczelnia, praca):

@@ -20,7 +20,7 @@ def test_password_reset_confirm_has_password_manager_hints(client):
     user.set_password("wrzos-kaktus-lipa-7")  # pragma: allowlist secret
     user.save()
 
-    response = client.get(_reset_url(user))
+    response = client.get(_reset_url(user), follow=True)
 
     html = response.content.decode()
     assert response.status_code == 200

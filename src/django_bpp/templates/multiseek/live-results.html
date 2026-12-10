@@ -9,12 +9,8 @@
 {% endblock %}
 
 {% block extrahead %}
-    <script type="text/javascript">
-        /* multiseek.js config */
-        var djangoLanguageCode = '{{ LANGUAGE_CODE }}';
-        var multiseekDateFormat = 'yyyy-mm-dd';
-        var multiseekDateWeekStart = 1;
-    </script>
+    {# multiseek.removeFromResults() wysyła POST z tokenem CSRF z data-csrf. #}
+    <script src="{% static 'bpp/js/multiseek-ustawienia.js' %}" data-jezyk="{{ LANGUAGE_CODE }}" data-csrf="{{ csrf_token }}"></script>
     <script src="{% static 'multiseek/js/multiseek.js' %}"></script>
 
     {# Tylko układ — kolory tła daje motyw ($body-background), także ciemny. #}

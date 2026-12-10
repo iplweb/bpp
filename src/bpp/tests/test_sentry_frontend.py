@@ -94,7 +94,7 @@ def test_rollbar_i_sentry_dzialaja_obok_siebie(client):
         SENTRY_CLIENT_DSN=DSN, ROLLBAR_CLIENT_ACCESS_TOKEN="post_client_abc"
     ):
         tresc = client.get("/").content
-    assert b"_rollbarConfig" in tresc
+    assert b"bpp/js/rollbar-start" in tresc
     assert b"bpp/js/dist/bledy-przegladarki" in tresc
 
 

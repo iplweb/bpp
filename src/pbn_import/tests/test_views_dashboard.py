@@ -773,3 +773,57 @@ def test_presets_sources_only_enables_both_source_phases(client, admin_user):
     assert cfg.get("disable_zrodla_process", False) is False
     assert cfg["disable_wydawcy_download"] is True
     assert cfg["disable_wydawcy_process"] is True
+
+
+@pytest.mark.django_db
+def test_start_import_delete_existing_odrzucone_dla_nie_superuzytkownika(
+    django_user_model,
+):
+    """Opcja „usuń istniejące” tylko dla superużytkownika — inaczej 403
+    i żadna sesja importu nie powstaje."""
+    from bpp.models import Jednostka
+
+    client = Client()
+    user = baker.make(django_user_model, is_superuser=False)
+    group, _ = Group.objects.get_or_create(name="wprowadzanie danych")
+    user.groups.add(group)
+    uczelnia = baker.make(Uczelnia, pbn_integracja=True, uzywaj_wydzialow=False)
+    jednostka = baker.make(Jednostka, skupia_pracownikow=True, uczelnia=uczelnia)
+    znajdz_lub_utworz_obca_jednostke(uczelnia)
+    client.force_login(user)
+
+    with patch("pbn_import.tasks.run_pbn_import") as mock_task:
+        mock_task.delay.return_value = MagicMock(id="task-123")
+        response = client.post(
+            reverse("pbn_import:start"),
+            {"delete_existing": "on", "jednostka_domyslna_id": jednostka.pk},
+        )
+
+    assert response.status_code == 403
+    assert not ImportSession.objects.filter(user=user).exists()
+    mock_task.delay.assert_not_called()
+
+
+@pytest.mark.django_db
+def test_start_import_bez_delete_existing_dziala_dla_grupy(django_user_model):
+    """Użytkownik z grupy „wprowadzanie danych” nadal uruchamia zwykły import."""
+    from bpp.models import Jednostka
+
+    client = Client()
+    user = baker.make(django_user_model, is_superuser=False)
+    group, _ = Group.objects.get_or_create(name="wprowadzanie danych")
+    user.groups.add(group)
+    uczelnia = baker.make(Uczelnia, pbn_integracja=True, uzywaj_wydzialow=False)
+    jednostka = baker.make(Jednostka, skupia_pracownikow=True, uczelnia=uczelnia)
+    znajdz_lub_utworz_obca_jednostke(uczelnia)
+    client.force_login(user)
+
+    with patch("pbn_import.tasks.run_pbn_import") as mock_task:
+        mock_task.delay.return_value = MagicMock(id="task-123")
+        client.post(
+            reverse("pbn_import:start"),
+            {"delete_existing": "", "jednostka_domyslna_id": jednostka.pk},
+        )
+
+    session = ImportSession.objects.get(user=user)
+    assert session.config["delete_existing"] is False

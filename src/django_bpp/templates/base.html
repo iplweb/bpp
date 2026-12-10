@@ -24,16 +24,10 @@
         <script src="{% static 'bpp/js/formdefaults-modal.js' %}" defer></script>
 
         {% include 'session_security/dialog.html' %}
-        <script type="text/javascript">
-            var sessionSecurity = new yourlabs.SessionSecurity({
-                pingUrl: '{% url 'session_security_ping' %}',
-                warnAfter: {{ request|warn_after|unlocalize }},
-                expireAfter: {{ request|expire_after|unlocalize }},
-                confirmFormDiscard: false
-            });
-
-            var messageAlertSound = null;
-        </script>
+        <script src="{% static 'bpp/js/session-security-start.js' %}"
+                data-ping-url="{% url 'session_security_ping' %}"
+                data-warn-after="{{ request|warn_after|unlocalize }}"
+                data-expire-after="{{ request|expire_after|unlocalize }}"></script>
     {% endif %}
 
 {% endblock %}
@@ -53,71 +47,8 @@
             </form>
         </div>
     {% endif %}
-    <script type="text/javascript">
-        // Global search hotkey handler
-        document.addEventListener('DOMContentLoaded', function() {
-            document.addEventListener('keydown', function(e) {
-                // Check if "/" key is pressed and not in an input field
-                if (e.key === '/' && !$(e.target).is('input, textarea, select')) {
-                    e.preventDefault(); // Prevent default search behavior
-                    if (typeof openGlobalSearch === 'function') {
-                        openGlobalSearch(null, true); // Pass true to indicate keyboard trigger
-                    }
-                }
-            });
-        });
-    </script>
-    <script type="text/javascript">
-        function adjustBreadcrumbsPosition() {
-            var topBar = document.querySelector('nav.sticky-header')
-                || document.getElementById('example-menu');
-            var breadcrumbs = document.getElementById('breadcrumbs-wrapper');
-
-            var topBarHeight = topBar
-                ? topBar.getBoundingClientRect().height : 0;
-            var breadcrumbsHeight = breadcrumbs
-                ? breadcrumbs.getBoundingClientRect().height : 0;
-
-            if (breadcrumbs) {
-                breadcrumbs.style.top = topBarHeight + 'px';
-            }
-
-            /* Kontrakt dla wszystkich *dodatkowych* pasków sticky na stronie
-               (np. nawigacja po sekcjach jednostki): --bpp-sticky-offset to
-               dolna krawędź stałych belek (top bar + breadcrumbs). Paski
-               ustawiają się pod nią zamiast zgadywać sztywne piksele. */
-            document.documentElement.style.setProperty(
-                '--bpp-topbar-height', topBarHeight + 'px');
-            document.documentElement.style.setProperty(
-                '--bpp-sticky-offset',
-                (topBarHeight + breadcrumbsHeight) + 'px');
-
-            /* Środek pierwszego wiersza paska (nie całego <nav>, który na
-               telefonie z rozwiniętym menu bywa wysoki) — tam staje ikona
-               UserWay, patrz top_bar.scss. */
-            var row = document.querySelector('nav.sticky-header .title-bar');
-            if (!row || !row.getBoundingClientRect().height) {
-                row = document.querySelector(
-                    'nav.sticky-header .top-bar-left .dropdown.menu > li:first-child');
-            }
-            if (row && row.getBoundingClientRect().height) {
-                var r = row.getBoundingClientRect();
-                document.documentElement.style.setProperty(
-                    '--bpp-userway-top', (r.top + r.height / 2) + 'px');
-            }
-        }
-
-        // Adjust on page load
-        document.addEventListener('DOMContentLoaded', adjustBreadcrumbsPosition);
-
-        // Adjust on window resize
-        window.addEventListener('resize', adjustBreadcrumbsPosition);
-
-        // Adjust after Foundation initializes (in case it changes heights)
-        $(document).ready(function () {
-            setTimeout(adjustBreadcrumbsPosition, 10);
-        });
-    </script>
+    {# Skrót „/” do wyszukiwania + położenie okruszków (adjustBreadcrumbsPosition). #}
+    <script src="{% static 'bpp/js/pasek-gorny.js' %}"></script>
     {% load notifications %}
     {# inline display:none (a nie tylko reguła w SCSS) jest celowy: gdy CSS #}
     {# serwisu się nie wczyta (np. wydruk / WeasyPrint), surowy szablon #}
@@ -149,70 +80,18 @@
 
     {% include "freshdesk_widget.html" %}
 
+    {# Komunikaty i gniazdo powiadomień — komunikaty.js; dane jako JSON, nie skrypt inline. #}
+    {# Strona, która sama inicjalizuje gniazdo, nadpisuje blok channels_broadcast_init pustym. #}
     {% if request.user.is_authenticated %}
         {{ extraChannels|json_script:"extra-channels" }}
-
-        <script type="text/javascript">
-            $(document).ready(function () {
-                {% block channels_broadcast_init %}channelsBroadcast.init(document.getElementById('extra-channels').textContent);{% endblock %}
-
-                $(document).on('closed.zf', function (event) {
-                    if ($(event.target).hasClass("ajax-on-close")) {
-                        var url = $(event.target).data("url");
-                        if (url) {
-                            $.get(url);
-                        }
-                    }
-                });
-
-                {% if messages %}
-                    {% for message in messages %}
-                        channelsBroadcast.addMessage({
-                            cssClass: '{{ message.level|message_level_to_css_class|escapejs }}',
-                            clickURL: '{{ message.url|escapejs }}',
-                            {% if message.pk %}
-                                closeURL: '{% url "messages_extends:message_mark_read" message.pk %}',
-                            {% endif %}
-                            pk: '{{ message.pk }}',
-                            text: '{{ message.message|escapejs }}',
-                            {# html: escapowane przez autoescape, chyba że SafeString #}
-                            html: '{% filter escapejs %}{{ message.message }}{% endfilter %}',
-                            sound: false
-                        });
-                    {% endfor %}
-                {% endif %}
-
-            });
-
-        </script>
-    {% else %}
-        {#        Użytkownik NIE jest autoryzowany -- wyrzuć mu za pomoca JScript (zeby wygladalo identycznie) #}
-        {#        listę statycznych komunikatów -- flash messages (tych co to pomiędzy requestami)... #}
-
-        <script type="text/javascript">
-            $(document).ready(function () {
-                channelsBroadcast.init();
-
-                {% if messages %}
-                    {% for message in messages %}
-                        channelsBroadcast.addMessage({
-                            cssClass: '{{ message.level|message_level_to_css_class|escapejs }}',
-                            clickURL: '{{ message.url|escapejs }}',
-                            {% if message.pk %}
-                                closeURL: '{% url "messages_extends:message_mark_read" message.pk %}',
-                            {% endif %}
-                            pk: '{{ message.pk }}',
-                            text: '{{ message.message|escapejs }}',
-                            {# html: escapowane przez autoescape, chyba że SafeString #}
-                            html: '{% filter escapejs %}{{ message.message }}{% endfilter %}',
-                            sound: false
-                        });
-                    {% endfor %}
-                {% endif %}
-            });
-        </script>
-
+        {# Token CSRF dla POST-a oznaczającego powiadomienie jako przeczytane. #}
+        <div id="bpp-komunikaty-csrf" hidden data-csrf="{{ csrf_token }}"></div>
     {% endif %}
+    {% load komunikaty %}
+    {{ messages|komunikaty_json_script:"bpp-komunikaty" }}
+    <div id="bpp-komunikaty-start" hidden
+         data-init-kanalow="{% block channels_broadcast_init %}tak{% endblock %}"></div>
+    <script src="{% static 'bpp/js/komunikaty.js' %}"></script>
 
     {% include "top_bar.html" %}
     {% block before-breadcrumbs %}{% endblock %}
@@ -309,65 +188,7 @@
 
     {% if not TESTING and not PODGLAD_BEZ_USERWAY and USERWAY_WLACZONY %}
         <!-- Widget dostępności UserWay (WCAG) -->
-        <script>
-            (function(d){
-              var s = d.createElement("script");
-
-              // Dynamiczne pobieranie koloru głównego (primary-color) ze stylów strony
-              // Tworzymy tymczasowy element aby pobrać kolor przycisku Foundation
-              // Motyw z konfiguratora wyglądu podaje kolor wprost w zmiennej CSS.
-              var primaryColor = window.getComputedStyle(d.documentElement)
-                .getPropertyValue('--bpp-userway-kolor').trim();
-              if (!primaryColor) {
-                var tempBtn = d.createElement('a');
-                tempBtn.className = 'button';
-                tempBtn.style.display = 'none';
-                d.body.appendChild(tempBtn);
-                primaryColor = window.getComputedStyle(tempBtn).backgroundColor;
-                d.body.removeChild(tempBtn);
-              }
-
-              // Konwertujemy rgb() na hex jeśli potrzeba
-              if (primaryColor && primaryColor.startsWith('rgb')) {
-                var rgb = primaryColor.match(/\d+/g);
-                if (rgb) {
-                  primaryColor = '#' +
-                    ('0' + parseInt(rgb[0]).toString(16)).slice(-2) +
-                    ('0' + parseInt(rgb[1]).toString(16)).slice(-2) +
-                    ('0' + parseInt(rgb[2]).toString(16)).slice(-2);
-                }
-              }
-
-              /* uncomment the following line to override default position*/
-              /* s.setAttribute("data-position", 3);*/
-              /* uncomment the following line to override default size (values: small, large)*/
-              /* s.setAttribute("data-size", "small");*/
-              /* uncomment the following line to override default language (e.g., fr, de, es, he, nl, etc.)*/
-              /* s.setAttribute("data-language", "language");*/
-
-              // Ustawienie koloru widgetu zgodnie z kolorem głównym strony
-              if (primaryColor) {
-                s.setAttribute("data-color", primaryColor);
-              }
-
-              /* uncomment the following line to override type set via widget (1=person, 2=chair, 3=eye, 4=text)*/
-              /* s.setAttribute("data-type", "1");*/
-              /* s.setAttribute("data-statement_text:", "Our Accessibility Statement");*/
-              /* s.setAttribute("data-statement_url", "http://www.example.com/accessibility")";*/
-              /* uncomment the following line to override support on mobile devices*/
-              /* s.setAttribute("data-mobile", true);*/
-              /* uncomment the following line to set custom trigger action for accessibility menu*/
-              /* s.setAttribute("data-trigger", "triggerId")*/
-              /* uncomment the following line to override widget's z-index property*/
-              /* s.setAttribute("data-z-index", 10001);*/
-              /* uncomment the following line to enable Live site translations (e.g., fr, de, es, he, nl, etc.)*/
-              /* s.setAttribute("data-site-language", "null");*/
-              s.setAttribute("data-widget_layout", "full")
-              s.setAttribute("data-account", "u5BrWIqGkK");
-              s.setAttribute("src", "https://cdn.userway.org/widget.js");
-              (d.body || d.head).appendChild(s);
-            })(document)
-        </script>
+        <script src="{% static 'bpp/js/userway.js' %}"></script>
         <noscript>Please ensure Javascript is enabled for purposes of <a href="https://userway.org">website accessibility</a></noscript>
     {% endif %}
 

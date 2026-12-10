@@ -29,8 +29,9 @@ def _crossref_jako_drugie_zrodlo_bez_sieci(monkeypatch):
 
 
 @pytest.fixture
-def importer_user(db):
-    """Użytkownik z uprawnieniami do importu."""
+def importer_bez_zgloszen_user(db):
+    """Użytkownik z dostępem do importera (grupa „wprowadzanie danych”),
+    ale bez uprawnień do zgłoszeń publikacji."""
     from django.contrib.auth import get_user_model
     from django.contrib.auth.models import Group
 
@@ -42,6 +43,25 @@ def importer_user(db):
     group, _ = Group.objects.get_or_create(name=GR_WPROWADZANIE_DANYCH)
     user.groups.add(group)
     return user
+
+
+@pytest.fixture
+def importer_user(importer_bez_zgloszen_user):
+    """Użytkownik z uprawnieniami do importu i do obsługi zgłoszeń
+    publikacji (podgląd, przyjmowanie) — wiązanie sesji ze zgłoszeniem
+    wymaga obu."""
+    from django.contrib.auth.models import Permission
+
+    importer_bez_zgloszen_user.user_permissions.add(
+        *Permission.objects.filter(
+            content_type__app_label="zglos_publikacje",
+            codename__in=(
+                "view_zgloszenie_publikacji",
+                "change_zgloszenie_publikacji",
+            ),
+        )
+    )
+    return importer_bez_zgloszen_user
 
 
 @pytest.fixture

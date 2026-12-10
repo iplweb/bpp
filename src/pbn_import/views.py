@@ -5,6 +5,7 @@ import random
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
+from django.core.exceptions import PermissionDenied
 from django.db.models import Count
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -225,6 +226,18 @@ class StartImportView(LoginRequiredMixin, ImportPermissionMixin, View):
         return errors
 
     def post(self, request):
+        # Opcja „usuń istniejące” trwale kasuje WSZYSTKIE publikacje z PBN UID
+        # (także z kosza, ze wszystkich uczelni). Formularz jej nie pokazuje,
+        # więc dla nie-superużytkownika jej obecność oznacza ręcznie spreparowane
+        # żądanie — odrzucamy je w całości (403) zamiast po cichu uruchamiać
+        # import z innymi ustawieniami, niż użytkownik wysłał.
+        delete_existing = request.POST.get("delete_existing") == "on"
+        if delete_existing and not request.user.is_superuser:
+            raise PermissionDenied(
+                "Usuwanie istniejących publikacji jest dostępne tylko dla "
+                "superużytkownika."
+            )
+
         # Get configuration from POST data
         # Checkboxes are inverted - if checkbox is checked, we DON'T disable
         # Pobierz ID z formularza i znajdź obiekty
@@ -282,7 +295,7 @@ class StartImportView(LoginRequiredMixin, ImportPermissionMixin, View):
         # Add additional config options
         config.update(
             {
-                "delete_existing": request.POST.get("delete_existing") == "on",
+                "delete_existing": delete_existing,
                 "wydzial_domyslny": wydzial.nazwa if wydzial else "",
                 "wydzial_domyslny_id": wydzial.pk if wydzial else None,
                 "jednostka_domyslna": jednostka.nazwa if jednostka else "",

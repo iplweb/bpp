@@ -7,7 +7,13 @@ from django.utils.html import escape
 from django.utils.safestring import mark_safe
 
 from bpp.admin.core import DynamicAdminFilterMixin
+from bpp.admin.helpers.pbn_api.uprawnienia import (
+    KOMUNIKAT_BRAK_UPRAWNIEN,
+    WysylkaDoPBNAdminMixin,
+    akcja_wysylajaca_do_pbn,
+)
 from bpp.admin.helpers.site_filtered import SiteFilteredAdminMixin
+from bpp.permissions import moze_wprowadzac_dane
 from pbn_api.exceptions import AlreadyEnqueuedError
 
 from .models import OperacjaNaWpisieZablokowana, PBN_Export_Queue
@@ -49,7 +55,10 @@ class RenderHTMLWidget(forms.Textarea):
 
 @admin.register(PBN_Export_Queue)
 class PBN_Export_QueueAdmin(
-    SiteFilteredAdminMixin, DynamicAdminFilterMixin, admin.ModelAdmin
+    WysylkaDoPBNAdminMixin,
+    SiteFilteredAdminMixin,
+    DynamicAdminFilterMixin,
+    admin.ModelAdmin,
 ):
     uczelnia_field_path = "uczelnia"
     list_per_page = 10
@@ -116,6 +125,7 @@ class PBN_Export_QueueAdmin(
         obj.sprobuj_wyslac_do_pbn()
         return True
 
+    @akcja_wysylajaca_do_pbn
     def resend_to_pbn_action(self, request, queryset):
         from django.core.cache import cache
 
@@ -171,7 +181,10 @@ class PBN_Export_QueueAdmin(
 
     def response_change(self, request, obj):
         if "_resend_to_pbn" in request.POST:
-            if self._resend_single_item(obj, request.user):
+            if not moze_wprowadzac_dane(request.user):
+                # Ta sama bramka co akcja „Wyślij ponownie” na liście.
+                self.message_user(request, KOMUNIKAT_BRAK_UPRAWNIEN, messages.ERROR)
+            elif self._resend_single_item(obj, request.user):
                 self.message_user(request, f"Ponowiono wysyłkę do PBN: {obj}")
             else:
                 self.message_user(

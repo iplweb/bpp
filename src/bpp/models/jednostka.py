@@ -5,7 +5,6 @@ Struktura uczelni.
 from collections import defaultdict
 from datetime import date, timedelta
 
-from autoslug import AutoSlugField
 from denorm import denormalized, depend_on_fields, depend_on_related
 from django.conf import settings
 from django.contrib.postgres.search import SearchVectorField as VectorField
@@ -27,6 +26,7 @@ from tinymce.models import HTMLField
 from bpp.models import ModelZAdnotacjami, ModelZPBN_UID
 from bpp.models.abstract import ModelOpcjonalnieNieEksportowanyDoAPI, ModelZPBN_ID
 from bpp.models.autor import Autor, Autor_Jednostka
+from bpp.stary_slug import AutoSlugFieldZHistoria
 from bpp.util import FulltextSearchMixin, safe_opis_html, sanityzuj_jesli_html
 from bpp.util.pamiec_zadania import zapamietaj
 from bpp.util.ror import waliduj as waliduj_ror
@@ -184,7 +184,7 @@ class Jednostka(
         default=True,
         help_text="Gdy to pole jest zaznaczone, system wyświetli pole 'Opis' na podstronie jednostki.",
     )
-    slug = AutoSlugField(populate_from="nazwa", max_length=512, unique=True)
+    slug = AutoSlugFieldZHistoria(populate_from="nazwa", max_length=512, unique=True)
 
     widoczna = models.BooleanField(default=True, db_index=True)
     wchodzi_do_rankingu_autorow = models.BooleanField(

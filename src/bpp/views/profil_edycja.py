@@ -21,6 +21,10 @@ from django.views.decorators.cache import never_cache
 from django.views.generic import UpdateView, View
 
 from bpp.models import Autor
+from bpp.permissions import (
+    KOMUNIKAT_AUTOR_NIEPOTWIERDZONY,
+    autor_czeka_na_potwierdzenie,
+)
 from bpp.util.biogram import FORMAT_HTML, renderuj_biogram
 from bpp.util.edytor_biogramu import (
     BiogramField,
@@ -100,6 +104,14 @@ class WymagajAutoraMixin(LoginRequiredMixin):
                 request,
                 "Twoje konto nie jest powiązane z autorem — nie ma czego edytować.",
             )
+            return redirect("bpp:profil-uzytkownika")
+        # Gdy uczelnia wymaga potwierdzenia, powiązanie dobrane automatycznie
+        # (po e-mailu albo imieniu i nazwisku) nie daje praw do strony autora
+        # — dopiero potwierdzone przez administratora kont.
+        if request.user.is_authenticated and autor_czeka_na_potwierdzenie(
+            request.user, request
+        ):
+            messages.warning(request, KOMUNIKAT_AUTOR_NIEPOTWIERDZONY)
             return redirect("bpp:profil-uzytkownika")
         return super().dispatch(request, *args, **kwargs)
 

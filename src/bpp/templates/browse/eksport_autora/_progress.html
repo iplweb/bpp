@@ -23,19 +23,7 @@
                id="download-link">
                 <span class="fi-download"></span> Pobierz plik
             </a>
-            <script>
-                // Auto-download when task completes
-                (function() {
-                    var downloadLink = document.getElementById('download-link');
-                    if (downloadLink && !window.autoDownloadTriggered) {
-                        window.autoDownloadTriggered = true;
-                        // Small delay to ensure UI is visible first
-                        setTimeout(function() {
-                            window.location.href = downloadLink.href;
-                        }, 500);
-                    }
-                })();
-            </script>
+            {% load static %}<script src="{% static 'bpp/js/eksport-autora-pobierz.js' %}"></script>
         {% else %}
             <p>Nie udało się wygenerować pliku. Spróbuj ponownie później.</p>
         {% endif %}

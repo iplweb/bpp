@@ -2,6 +2,7 @@
 {% load pagination_tags %}
 
 {% load compress %}
+{% load static %}
 {% load prace %}
 
 {# FD#444: czcionka i orientacja wydruku raportu z ustawień Uczelni. #}
@@ -69,11 +70,6 @@
     {% endif %}
 
     {% if removed_ids %}
-        <script type="text/javascript">
-        $(document).ready(function(){
-            $("#rekordy-usuniete").hide();
-        });
-        </script>
         {% if not print_removed %}
             <div class="multiseek-removed-panel hide-for-print" id="panel-removed-by-hand">
                 <div>
@@ -81,13 +77,19 @@
                 </div>
                 <div class="removed-actions">
                     <a id="pokaz-jakie" data-action="toggle-pokaz">📋 Pokaż, jakie</a>
-                    <a data-confirm="Czy na pewno dodać wszystkie ręcznie usunięte prace do wyników wyszukiwania ponownie?" href="../reenable-removed-ids/">↩️ Przywróć wszystkie</a>
+                    {# Zmiana stanu sesji — formularz POST z tokenem CSRF, nie link. #}
+                    <form method="post" action="{% url "bpp-multiseek-reenable-removed-ids" %}" class="removed-actions__form">
+                        {% csrf_token %}
+                        {% if is_live %}<input type="hidden" name="podglad" value="1">{% endif %}
+                        <button type="submit" class="removed-actions__przycisk" data-confirm="Czy na pewno dodać wszystkie ręcznie usunięte prace do wyników wyszukiwania ponownie?">↩️ Przywróć wszystkie</button>
+                    </form>
                     <a href=".">🔄 Odśwież stronę</a>
                     <a href="?print-removed=1&all=1">👁️ Pokaż tylko usunięte</a>
                     <a href="?print=1&print-removed=1&all=1">🖨️ Wydrukuj tylko usunięte</a>
                 </div>
 
-                <div id="rekordy-usuniete" class="removed-list">
+                {# Lista schowana od startu; „Pokaż, jakie” przełącza ją w multiseek-wyniki.js. #}
+                <div id="rekordy-usuniete" class="removed-list" style="display: none">
                     <p>
                     <ul>
                         {% for elem in removed_ids %}
@@ -140,95 +142,4 @@
 
 <div id="end-of-content">&nbsp;</div>
 
-<script type="text/javascript">
-    if (queryDict.print == "1")
-        window.print();
-
-    // BibTeX copy to clipboard functionality
-    function copyBibTeXToClipboard() {
-        var preElement = document.querySelector('pre');
-        var bibtexContent = preElement.textContent || preElement.innerText;
-        var copyFeedback = document.getElementById('bibtex-copy-feedback');
-
-        // Modern Clipboard API
-        if (navigator.clipboard && window.isSecureContext) {
-            navigator.clipboard.writeText(bibtexContent).then(function() {
-                showBibTeXCopyFeedback(copyFeedback);
-            }, function(err) {
-                fallbackBibTeXCopy(bibtexContent, copyFeedback);
-            });
-        } else {
-            fallbackBibTeXCopy(bibtexContent, copyFeedback);
-        }
-    }
-
-    function fallbackBibTeXCopy(content, feedbackElement) {
-        // Create temporary textarea for fallback copy
-        var tempTextarea = document.createElement('textarea');
-        tempTextarea.value = content;
-        tempTextarea.style.position = 'fixed';
-        tempTextarea.style.left = '-999999px';
-        tempTextarea.style.top = '-999999px';
-        document.body.appendChild(tempTextarea);
-
-        tempTextarea.focus();
-        tempTextarea.select();
-
-        try {
-            document.execCommand('copy');
-            showBibTeXCopyFeedback(feedbackElement);
-        } catch (err) {
-            alert('Nie można skopiować do schowka. Proszę zaznacz tekst i skopiuj ręcznie (Ctrl+C).');
-        } finally {
-            document.body.removeChild(tempTextarea);
-        }
-    }
-
-    function showBibTeXCopyFeedback(feedbackElement) {
-        feedbackElement.style.display = 'inline';
-        setTimeout(function() {
-            feedbackElement.style.display = 'none';
-        }, 2000);
-    }
-
-    function togglePokaz() {
-        $('#rekordy-usuniete').toggle();
-    }
-
-    // Event delegation handlers
-    document.addEventListener('click', function(e) {
-        var elem;
-
-        // Toggle pokaz
-        elem = e.target.closest('[data-action="toggle-pokaz"]');
-        if (elem) {
-            e.preventDefault();
-            togglePokaz();
-            return;
-        }
-
-        // Copy BibTeX
-        elem = e.target.closest('[data-action="copy-bibtex"]');
-        if (elem) {
-            e.preventDefault();
-            copyBibTeXToClipboard();
-            return;
-        }
-
-        // Remove from results
-        elem = e.target.closest('[data-remove-result]');
-        if (elem) {
-            e.preventDefault();
-            multiseek.removeFromResults(elem.dataset.removeResult);
-            return;
-        }
-
-        // Restore result (re-add to results)
-        elem = e.target.closest('[data-restore-result]');
-        if (elem) {
-            e.preventDefault();
-            multiseek.removeFromResults(elem.dataset.restoreResult);
-            return;
-        }
-    });
-</script>
+<script src="{% static 'bpp/js/multiseek-wyniki.js' %}"></script>

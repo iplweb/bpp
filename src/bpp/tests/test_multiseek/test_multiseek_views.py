@@ -12,7 +12,10 @@ from model_bakery import baker
 
 #: To, czego saveForm() z multiseek.js szuka w stronie, zeby wstawic token
 #: CSRF do POST-a na ./save_form/ (pole ``csrfmiddlewaretoken``).
-MULTISEEK_CSRF_TOKEN_RE = re.compile(r"multiseekCSRFToken\s*=\s*'([^']*)'")
+# Token trafia do multiseek-ustawienia.js przez atrybut data-csrf jego <script>.
+MULTISEEK_CSRF_TOKEN_RE = re.compile(
+    r"multiseek-ustawienia[^>]*\sdata-csrf=\"([^\"]*)\""
+)
 
 
 @pytest.mark.django_db

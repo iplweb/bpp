@@ -25,7 +25,8 @@ def _user_z_autorem(django_user_model):
         username="autor-user", password="x", email="a@example.com"
     )
     user.autor = autor
-    user.save(update_fields=["autor"])
+    user.autor_potwierdzony = True
+    user.save(update_fields=["autor", "autor_potwierdzony"])
     return user, autor
 
 

@@ -280,7 +280,8 @@ def _zgloszenie_z_pola(request, value):
     pod kontrolą klienta (wystarczy jeden POST z podmienionym pk). Dlatego
     ścieżka jawna („Użyj importera") MUSI przejść przez tę samą bramkę, co
     ścieżki automatyczna i operatorska: :func:`zgloszenia.zgloszenie_dozwolone`
-    egzekwuje granicę uczelni (D8) i wykluczone statusy (D9), a
+    egzekwuje prawo do czytania zgłoszeń, granicę uczelni (D8) i wykluczone
+    statusy (D9), a
     ``SoftDeleteManager`` odsiewa zgłoszenia soft-usunięte. Bez tego redaktor
     jednej uczelni mógłby przestemplować zgłoszenie innej (albo zgłoszenie
     w statusie SPAM/ODRZUCONO/WYMAGA_ZMIAN) na ZAIMPORTOWANY.
@@ -294,7 +295,9 @@ def _zgloszenie_z_pola(request, value):
 
     from ..zgloszenia import zgloszenie_dozwolone
 
-    return zgloszenie_dozwolone(value, Uczelnia.objects.get_for_request(request))
+    return zgloszenie_dozwolone(
+        value, Uczelnia.objects.get_for_request(request), request.user
+    )
 
 
 def _powrot_z_pola(form):

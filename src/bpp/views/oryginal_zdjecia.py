@@ -9,6 +9,7 @@ from django_sendfile import sendfile
 
 from bpp.models import Autor, ProfilAutora
 from bpp.models.oryginal_zdjecia import OryginalZdjeciaAutora
+from bpp.permissions import potwierdzony_autor_id
 
 
 def _moze_edytowac_w_adminie(request, autor):
@@ -28,9 +29,8 @@ def _moze_edytowac_w_adminie(request, autor):
 def oryginal_zdjecia_autora(request, pk):
     """Plik do edytora kadru: oryginał, a bez niego — zapisane zdjęcie."""
     autor = get_object_or_404(Autor, pk=pk)
-    if request.user.autor_id != autor.pk and not _moze_edytowac_w_adminie(
-        request, autor
-    ):
+    jest_autorem = potwierdzony_autor_id(request.user, request) == autor.pk
+    if not jest_autorem and not _moze_edytowac_w_adminie(request, autor):
         raise Http404
     oryginal = OryginalZdjeciaAutora.objects.dla_autora(autor)
     plik = oryginal.plik if oryginal else autor.zdjecie

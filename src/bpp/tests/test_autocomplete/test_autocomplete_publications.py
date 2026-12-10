@@ -35,10 +35,12 @@ from pbn_api.models import Journal, Publication, Publisher
 
 
 @pytest.mark.django_db
-def test_admin_konferencje():
+def test_admin_konferencje(rf, admin_user):
     """Upewnij sie, ze konferencje wyskakuja w AdminAutoComplete."""
     k = baker.make(Konferencja, nazwa="test 54")
     a = AdminNavigationAutocomplete()
+    a.request = rf.get("/")
+    a.request.user = admin_user
     a.q = "test 54"
     assert k in a.get_queryset()
 

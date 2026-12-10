@@ -111,6 +111,33 @@ def polaczenie(uczelnia, fail_silently=False):
     return mail.get_connection(fail_silently=fail_silently, bpp_sufiks=sufiks)
 
 
+KOLEJKA_POCZTY = "djcelery_email.backends.CeleryEmailBackend"
+
+
+def kolejka_poczty_wlaczona():
+    """Czy maile idą przez kolejkę Celery (``djcelery_email``, produkcja).
+
+    Treść wiadomości trafia wtedy do argumentów zadania — widać ją w brokerze,
+    zdarzeniach monitoringu (Flower) i przy ponowieniach zadania.
+    """
+    return settings.EMAIL_BACKEND == KOLEJKA_POCZTY
+
+
+def polaczenie_bez_kolejki(uczelnia):
+    """Połączenie wysyłające od razu, z pominięciem kolejki Celery.
+
+    Dla maili z sekretami w treści (link resetu hasła) wysyłanych z workera:
+    zwykłe ``polaczenie`` na produkcji wrzuciłoby całą treść z powrotem do
+    kolejki. Serwer i nadawca — jak w ``polaczenie`` (``bpp_sufiks``).
+    """
+    backend = settings.CELERY_EMAIL_BACKEND if kolejka_poczty_wlaczona() else None
+    kwargs = {}
+    sufiks = _sufiks_uczelni(uczelnia)
+    if sufiks is not None and "POLACZENIE" in _poczta_uczelni()[sufiks]:
+        kwargs["bpp_sufiks"] = sufiks
+    return mail.get_connection(backend=backend, **kwargs)
+
+
 def wyslij_szablon(uczelnia, template_name, recipient_list, context, headers=None):
     """``send_templated_mail`` z nadawcą i serwerem uczelni."""
     return templated_get_connection().send(

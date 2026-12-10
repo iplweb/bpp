@@ -280,20 +280,47 @@ def prywatny_formularz(wlasciciel):
     )
 
 
+def _nieistniejacy_pk():
+    from multiseek.models import SearchForm
+
+    return (
+        SearchForm.objects.order_by("-pk").values_list("pk", flat=True).first() or 0
+    ) + 1000
+
+
 @pytest.mark.django_db
-def test_load_form_cudzy_prywatny_zabroniony(
-    client, django_user_model, prywatny_formularz
+@pytest.mark.parametrize("metoda", ["get", "post"])
+def test_load_form_cudzy_prywatny_jak_nieistniejacy(
+    client, django_user_model, prywatny_formularz, metoda
 ):
+    """Cudzy prywatny formularz — ta sama odpowiedź (404) co nieistniejący,
+    żeby nie dało się sprawdzić, czy formularz o danym numerze istnieje."""
+    from multiseek.views import MULTISEEK_SESSION_KEY
+
     inny = django_user_model.objects.create_user("inny", password="x")
     client.force_login(inny)
-    res = client.get(reverse("multiseek:load_form", args=(prywatny_formularz.pk,)))
-    assert res.status_code == 403
+    wyslij = getattr(client, metoda)
+
+    cudzy = wyslij(reverse("multiseek:load_form", args=(prywatny_formularz.pk,)))
+    brak = wyslij(reverse("multiseek:load_form", args=(_nieistniejacy_pk(),)))
+
+    assert cudzy.status_code == 404
+    assert brak.status_code == 404
+    assert cudzy.content == brak.content
+    assert MULTISEEK_SESSION_KEY not in client.session
 
 
 @pytest.mark.django_db
-def test_load_form_anonim_prywatny_zabroniony(client, prywatny_formularz):
-    res = client.get(reverse("multiseek:load_form", args=(prywatny_formularz.pk,)))
-    assert res.status_code == 403
+def test_load_form_anonim_prywatny_jak_nieistniejacy(client, prywatny_formularz):
+    res = client.post(reverse("multiseek:load_form", args=(prywatny_formularz.pk,)))
+    assert res.status_code == 404
+
+
+@pytest.mark.django_db
+def test_load_form_nieistniejacy(client, wlasciciel):
+    client.force_login(wlasciciel)
+    res = client.post(reverse("multiseek:load_form", args=(_nieistniejacy_pk(),)))
+    assert res.status_code == 404
 
 
 @pytest.mark.django_db
@@ -302,9 +329,24 @@ def test_load_form_wlasciciel_i_superuser(
 ):
     url = reverse("multiseek:load_form", args=(prywatny_formularz.pk,))
     client.force_login(wlasciciel)
-    assert client.get(url).status_code == 302
+    assert client.post(url).status_code == 302
     client.force_login(admin_user)
-    assert client.get(url).status_code == 302
+    assert client.post(url).status_code == 302
+
+
+@pytest.mark.django_db
+def test_load_form_get_nie_zmienia_sesji(client, wlasciciel, prywatny_formularz):
+    """Wczytanie formularza zmienia sesję — tylko POST; GET wraca do
+    wyszukiwarki bez zmian."""
+    from multiseek.views import MULTISEEK_SESSION_KEY
+
+    client.force_login(wlasciciel)
+    url = reverse("multiseek:load_form", args=(prywatny_formularz.pk,))
+
+    res = client.get(url)
+
+    assert res.status_code == 302
+    assert MULTISEEK_SESSION_KEY not in client.session
 
 
 @pytest.mark.django_db
@@ -315,7 +357,7 @@ def test_load_form_publiczny_dla_innego(client, django_user_model, wlasciciel):
         name="publiczny", public=True, data='{"form_data": [null]}', owner=wlasciciel
     )
     client.force_login(django_user_model.objects.create_user("inny", password="x"))
-    assert client.get(reverse("multiseek:load_form", args=(sf.pk,))).status_code == 302
+    assert client.post(reverse("multiseek:load_form", args=(sf.pk,))).status_code == 302
 
 
 def _zapisz(client, nazwa, overwrite):

@@ -1,8 +1,10 @@
 import logging
 
 from django.http import HttpResponseRedirect, JsonResponse
+from django.utils.decorators import method_decorator
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
+from django.views.decorators.cache import never_cache
 
 logger = logging.getLogger(__name__)
 
@@ -25,6 +27,7 @@ def _safe_next(request, next_url):
     return None
 
 
+@method_decorator(never_cache, name="dispatch")
 class MicrosoftAuthRedirectView(View):
     """
     View that generates Microsoft authentication redirect URL.
@@ -48,6 +51,7 @@ class MicrosoftAuthRedirectView(View):
 
             from bpp.auth.microsoft_views import (
                 MicrosoftClient,
+                adres_startu_na_hoscie_callbacku,
                 podpisany_state,
                 ustaw_ciasteczko_nonce,
             )
@@ -63,6 +67,17 @@ class MicrosoftAuthRedirectView(View):
             # Nonce trafia też do ciasteczka: callback sprawdza, że odpowiedź
             # Microsoftu wraca do tej samej przeglądarki.
             next_url = _safe_next(request, request.GET.get("next"))
+
+            # Ciasteczko nonce musi powstać na hoście, na który Microsoft
+            # odeśle odpowiedź — inaczej callback go nie zobaczy (bad_state).
+            na_host_callbacku = adres_startu_na_hoscie_callbacku(request, next_url)
+            if na_host_callbacku is not None:
+                if request.GET.get("format") == "json":
+                    return JsonResponse(
+                        {"auth_url": na_host_callbacku, "success": True}
+                    )
+                return HttpResponseRedirect(na_host_callbacku)
+
             signed_state, nonce = podpisany_state(request, next_url)
 
             # Create Microsoft client and get authorization URL
@@ -82,8 +97,8 @@ class MicrosoftAuthRedirectView(View):
             return JsonResponse(
                 {"error": "Microsoft authentication is not configured"}, status=500
             )
-        except Exception as e:
-            logger.error(f"Error generating Microsoft auth URL: {str(e)}")
+        except Exception:
+            logger.exception("Błąd budowania adresu logowania Microsoft")
             return JsonResponse(
                 {"error": "Failed to generate authentication URL"}, status=500
             )

@@ -2,6 +2,7 @@
 Profile użytkowników serwisu BPP
 """
 
+import logging
 from collections.abc import Iterable
 from datetime import timedelta
 
@@ -15,6 +16,8 @@ from django.utils.functional import cached_property
 from bpp.const import PUSTY_ADRES_EMAIL
 from bpp.fields import EncryptedTextField
 from bpp.models import ModelZAdnotacjami
+
+logger = logging.getLogger(__name__)
 
 
 class BppUserManager(UserManager):
@@ -111,9 +114,11 @@ class BppUser(AbstractUser, ModelZAdnotacjami):
         "Powiązanie z autorem potwierdzone",
         default=False,
         help_text="Powiązanie dobrane automatycznie (po e-mailu albo imieniu "
-        "i nazwisku) nie jest potwierdzone. Dopiero potwierdzone daje "
+        "i nazwisku) nie jest potwierdzone. Tylko potwierdzone daje "
         "kierownikowi jednostki wgląd w „Metryki jednostek” jego jednostki. "
-        "Wybranie autora w tym formularzu potwierdza powiązanie.",
+        "Gdy uczelnia wymaga potwierdzenia powiązania (ustawienie uczelni), "
+        "dopiero potwierdzone pozwala też edytować stronę autora i oglądać "
+        "jego metryki. Wybranie autora w tym formularzu potwierdza powiązanie.",
     )
 
     def __str__(self):
@@ -249,13 +254,75 @@ class BppUser(AbstractUser, ModelZAdnotacjami):
                     }
                 )
 
+    def delegacja_pbn_na_superuzytkownika(self):
+        """Czy konto (nie-superużytkownik) ma ustawione „Przedstawiaj w PBN
+        jako” na konto superużytkownika. Taka delegacja pozwalałaby wysyłać
+        i pobierać z PBN tokenem superużytkownika — ``get_pbn_user`` ją
+        pomija, a komenda ``delegacje_pbn_na_superuzytkownika`` raportuje
+        i czyści.
+
+        Wyjątek: nieaktywne konto techniczne operacji systemowych
+        (``pbn_export_queue.operacje.NAZWA_KONTA_TECHNICZNEGO``) — nikt się
+        na nie nie loguje, a podpięcie go pod konto z tokenem to
+        udokumentowany sposób konfiguracji."""
+        if not self.przedstawiaj_w_pbn_jako_id or self.is_superuser:
+            return False
+        if not self.przedstawiaj_w_pbn_jako.is_superuser:
+            return False
+        from pbn_export_queue.operacje import NAZWA_KONTA_TECHNICZNEGO
+
+        return not (self.username == NAZWA_KONTA_TECHNICZNEGO and not self.is_active)
+
     def get_pbn_user(self):
         if self.przedstawiaj_w_pbn_jako_id:
+            if self.delegacja_pbn_na_superuzytkownika():
+                logger.warning(
+                    "Pomijam „Przedstawiaj w PBN jako” konta %s (pk=%s): "
+                    "wskazuje superużytkownika %s (pk=%s), a konto nie jest "
+                    "superużytkownikiem — używam własnego tokenu konta.",
+                    self.username,
+                    self.pk,
+                    self.przedstawiaj_w_pbn_jako.username,
+                    self.przedstawiaj_w_pbn_jako_id,
+                )
+                return self
             return self.przedstawiaj_w_pbn_jako
         return self
 
 
 # Uzupełnianie pól użytkownika na bazie LDAP:
+
+
+def uzupelnij_konto_z_ldap(user, ldap_user):
+    """Uzupełnij konto BPP danymi z katalogu LDAP (przy każdym logowaniu).
+
+    ``is_active`` ustawiamy wyłącznie dla konta zakładanego właśnie teraz.
+    Konto istniejące zachowuje stan nadany w BPP — konto wyłączone przez
+    administratora pozostaje wyłączone, a formularz logowania odrzuca je
+    (``AuthenticationForm.confirm_login_allowed``)."""
+
+    AUTH_LDAP_USER_ATTR_MAP = {
+        "first_name": ("givenName", "BrakImieniaWActiveDirectory"),
+        "last_name": ("sn", "BrakNazwiskaWActiveDirectory"),
+        "email": ("mail", PUSTY_ADRES_EMAIL),
+    }
+
+    for attr, value in AUTH_LDAP_USER_ATTR_MAP.items():
+        ldap_attr, default = value
+        ldap_value = ldap_user.attrs.get(ldap_attr, value)
+
+        if isinstance(ldap_value, Iterable):
+            ldap_value = " ".join([str(x) for x in ldap_value])
+        setattr(user, attr, ldap_value)
+
+    if user.pk is None:
+        user.is_active = True
+
+    # Zresetuj uprawnienia superużytkownika i 'w zespole' dla użytkowników
+    # autoryzujących się po LDAP:
+    user.is_superuser = False
+    user.is_staff = False
+
 
 if getattr(settings, "AUTH_LDAP_SERVER_URI", None):
     from django_auth_ldap.backend import populate_user
@@ -263,24 +330,4 @@ if getattr(settings, "AUTH_LDAP_SERVER_URI", None):
     @receiver(populate_user)
     def populate_bppuser(user, ldap_user, **kwargs):
         # Populate the Django user from the LDAP directory.
-
-        AUTH_LDAP_USER_ATTR_MAP = {
-            "first_name": ("givenName", "BrakImieniaWActiveDirectory"),
-            "last_name": ("sn", "BrakNazwiskaWActiveDirectory"),
-            "email": ("mail", PUSTY_ADRES_EMAIL),
-        }
-
-        for attr, value in AUTH_LDAP_USER_ATTR_MAP.items():
-            ldap_attr, default = value
-            ldap_value = ldap_user.attrs.get(ldap_attr, value)
-
-            if isinstance(ldap_value, Iterable):
-                ldap_value = " ".join([str(x) for x in ldap_value])
-            setattr(user, attr, ldap_value)
-
-        user.is_active = True
-
-        # Zresetuj uprawnienia superużytkownika i 'w zespole' dla użytkowników
-        # autoryzujących się po LDAP:
-        user.is_superuser = False
-        user.is_staff = False
+        uzupelnij_konto_z_ldap(user, ldap_user)

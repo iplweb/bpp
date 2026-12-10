@@ -133,7 +133,7 @@
                     <div class="shaded-hr-div-small"></div>
                 </h3>
 
-                {% if pola.zrodlo or pola.wydawnictwo_nadrzedne or praca.informacje or praca.szczegoly %}
+                {% if pola.zrodlo or nadrzedne_widoczne or praca.informacje or praca.szczegoly %}
                     <div class="praca-mono__detail-row">
                         <strong class="praca-mono__detail-label">Źródło:</strong>
                         <div class="praca-mono__detail-value">
@@ -144,14 +144,17 @@
                                     <a href="{% url "bpp:browse_zrodlo" pola.zrodlo.slug %}">{{ pola.zrodlo }}</a>
                                 {% endif %}
                             {% endif %}
+                            {# nadrzedne_widoczne (widok): wydawnictwo nadrzędne o ukrytym statusie #}
+                            {# nie jest pokazywane oglądającemu bez uprawnień redaktorskich. #}
                             {% if pola.wydawnictwo_nadrzedne %}
-                                {% if not praca.informacje and not praca.szczegoly %}
-                                    {% if pola.wydawnictwo_nadrzedne.opis_bibliograficzny %}
+                                {% if not nadrzedne_widoczne %}
+                                {% elif not praca.informacje and not praca.szczegoly %}
+                                    {% if nadrzedne_widoczne.opis_bibliograficzny %}
                                         {# xss-ok: opis_bibliograficzny() sanityzuje wynik przez nh3 #}
-                                        W: <a href="{% url "bpp:browse_praca_by_slug" pola.wydawnictwo_nadrzedne.slug %}">{{ pola.wydawnictwo_nadrzedne.opis_bibliograficzny|safe }}</a>
+                                        W: <a href="{% url "bpp:browse_praca_by_slug" nadrzedne_widoczne.slug %}">{{ nadrzedne_widoczne.opis_bibliograficzny|safe }}</a>
                                     {% endif %}
                                 {% else %}
-                                    <a href="{% url "bpp:browse_praca_by_slug" pola.wydawnictwo_nadrzedne.slug %}">Zobacz wydawnictwo nadrzędne</a>
+                                    <a href="{% url "bpp:browse_praca_by_slug" nadrzedne_widoczne.slug %}">Zobacz wydawnictwo nadrzędne</a>
                                 {% endif %}
                             {% elif pola.wydawnictwo_nadrzedne_w_pbn %}
                                 {# Jak wyżej: link do PBN wymaga uczelni z kontekstu. Bez niej #}
@@ -654,22 +657,20 @@
                             </tr>
                         {% endif %}
 
-                        {% if pola.wydawnictwa_powiazane_set.exists %}
+                        {% if rozdzialy_widoczne %}
                             <tr>
                                 <th class="praca-mono__table-cell--vertical-top">
-                                    Rekordy powiązane ({{ praca.wydawnictwa_powiazane_posortowane.all.count }}):
+                                    Rekordy powiązane ({{ rozdzialy_widoczne|length }}):
                                 </th>
                                 <td class="praca-mono__table-cell">
-                                    {% if praca.wydawnictwa_powiazane_posortowane.all.count > 2 %}
+                                    {% if rozdzialy_widoczne|length > 2 %}
                                         <input type="text"
                                                class="related-records-search praca-mono__related-search"
                                                placeholder="Szukaj w rekordach powiązanych...">
                                         <div class="related-records-count praca-mono__related-count"></div>
                                     {% endif %}
-                                    <ol class="related-records-list praca-mono__related-list"
-                                        {# xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3 (safe_opis_bibliograficzny_html), w atrybucie przez escapejs #}
-                                        data-records='[{% for elem in praca.wydawnictwa_powiazane_posortowane.all %}{"url":"{% url "bpp:browse_praca" "wydawnictwo_zwarte" elem.pk %}","text":"{{ elem.opis_bibliograficzny_cache|safe|escapejs }}"}{% if not forloop.last %},{% endif %}{% endfor %}]'>
-                                        {% for elem in praca.wydawnictwa_powiazane_posortowane.all %}
+                                    <ol class="related-records-list praca-mono__related-list">
+                                        {% for elem in rozdzialy_widoczne %}
                                             <li class="praca-mono__related-item">
                                                 <a href="{% url "bpp:browse_praca" "wydawnictwo_zwarte" elem.pk %}">
                                                     {# xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3 (safe_opis_bibliograficzny_html) #}
@@ -879,22 +880,20 @@
                             </tr>
                         {% endif %}
 
-                        {% if pola.wydawnictwa_powiazane_set.exists %}
+                        {% if rozdzialy_widoczne %}
                             <tr>
                                 <th class="praca-mono__table-cell--vertical-top">
-                                    Rekordy powiązane ({{ praca.wydawnictwa_powiazane_posortowane.all.count }}):
+                                    Rekordy powiązane ({{ rozdzialy_widoczne|length }}):
                                 </th>
                                 <td class="praca-mono__table-cell">
-                                    {% if praca.wydawnictwa_powiazane_posortowane.all.count > 2 %}
+                                    {% if rozdzialy_widoczne|length > 2 %}
                                         <input type="text"
                                                class="related-records-search praca-mono__related-search"
                                                placeholder="Szukaj w rekordach powiązanych...">
                                         <div class="related-records-count praca-mono__related-count"></div>
                                     {% endif %}
-                                    <ol class="related-records-list praca-mono__related-list"
-                                        {# xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3 (safe_opis_bibliograficzny_html), w atrybucie przez escapejs #}
-                                        data-records='[{% for elem in praca.wydawnictwa_powiazane_posortowane.all %}{"url":"{% url "bpp:browse_praca" "wydawnictwo_zwarte" elem.pk %}","text":"{{ elem.opis_bibliograficzny_cache|safe|escapejs }}"}{% if not forloop.last %},{% endif %}{% endfor %}]'>
-                                        {% for elem in praca.wydawnictwa_powiazane_posortowane.all %}
+                                    <ol class="related-records-list praca-mono__related-list">
+                                        {% for elem in rozdzialy_widoczne %}
                                             <li class="praca-mono__related-item">
                                                 <a href="{% url "bpp:browse_praca" "wydawnictwo_zwarte" elem.pk %}">
                                                     {# xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3 (safe_opis_bibliograficzny_html) #}
@@ -954,347 +953,8 @@
 </div>
 
 <!-- JavaScript for interactive elements -->
-{# Modul podswietlania — wydzielony z inline'owego JS ponizej, zeby dalo #}
-{# sie go przetestowac jednostkowo (tests/js/). #}
-<script src="{% static 'bpp/js/related-records-highlight.js' %}"></script>
-<script type="text/javascript">
-    (function ($) {
-        $(document).ready(function () {
-            // Lista autorów: przełączanie widoku skróconego <-> pełnego.
-            document.querySelectorAll('[data-toggle-authors]').forEach(function (btn) {
-                btn.addEventListener('click', function () {
-                    var section = btn.closest('.praca-mono__authors-section');
-                    if (!section) { return; }
-                    var collapsed = section.querySelector('[data-authors-collapsed]');
-                    var full = section.querySelector('[data-authors-full]');
-                    var showFull = btn.getAttribute('data-toggle-authors') === 'show';
-                    if (collapsed) { collapsed.hidden = showFull; }
-                    if (full) { full.hidden = !showFull; }
-                    // aria-expanded musi odzwierciedlać stan na obu przyciskach.
-                    section.querySelectorAll('[data-toggle-authors]').forEach(
-                        function (b) {
-                            b.setAttribute('aria-expanded', showFull ? 'true' : 'false');
-                        });
-                    // Przenieś fokus do nowo-widocznego bloku (klawiatura/SR nie
-                    // mogą zostać na przycisku, który właśnie zniknął).
-                    if (showFull) {
-                        // Fokus na kontener pełnej listy (tabindex=-1), od góry —
-                        // NIE na przycisk "Zwiń", który jest na samym dole.
-                        if (full && full.focus) { full.focus(); }
-                    } else {
-                        var pokazBtn = collapsed
-                            && collapsed.querySelector('[data-toggle-authors]');
-                        if (pokazBtn) { pokazBtn.focus(); }
-                        if (window.bpp && window.bpp.scrollToVisible) {
-                            window.bpp.scrollToVisible(section);
-                        }
-                    }
-                });
-            });
-
-            // Dymki z afiliacją autora (FD#671). Mysz działa przez CSS (:hover);
-            // tu dotyk, fokus z klawiatury, Escape i powrót przyciskiem „wstecz”.
-            (function () {
-                var tipy = document.querySelectorAll('[data-author-tip]');
-                if (!tipy.length) { return; }
-                var OTWARTY = 'author-tip--otwarty';
-                var ZAMKNIETY = 'author-tip--zamkniety';
-                var FOKUS = 'author-tip--fokus';
-                var ostatniDotyk = false;
-                // Czy ostatnio użyto myszy/dotyku (a nie klawiatury) — fokus
-                // po kliknięciu nie pokazuje dymka.
-                var wskaznik = false;
-                document.addEventListener('keydown', function () {
-                    wskaznik = false;
-                }, true);
-
-                // Powrót „wstecz” (bfcache) przywraca stronę z fokusem na
-                // klikniętym nazwisku i otwartymi dymkami — chowamy wszystko.
-                function schowajWszystkie() {
-                    tipy.forEach(function (t) {
-                        t.classList.remove(OTWARTY);
-                        t.classList.remove(FOKUS);
-                    });
-                    var aktywny = document.activeElement;
-                    if (aktywny && aktywny.closest &&
-                            aktywny.closest('[data-author-tip]')) {
-                        aktywny.blur();
-                    }
-                }
-                window.addEventListener('pagehide', schowajWszystkie);
-                window.addEventListener('pageshow', schowajWszystkie);
-
-                function zamknijWszystkie(oprocz) {
-                    tipy.forEach(function (t) {
-                        if (t !== oprocz) { t.classList.remove(OTWARTY); }
-                    });
-                }
-
-                document.addEventListener('pointerdown', function (e) {
-                    wskaznik = true;
-                    ostatniDotyk = e.pointerType === 'touch';
-                    var tip = e.target.closest && e.target.closest('[data-author-tip]');
-                    zamknijWszystkie(tip);
-                }, true);
-
-                // Escape chowa widoczne dymki bez ruszania myszą ani fokusem
-                // (WCAG 1.4.13); wracają po ponownym najechaniu / fokusie.
-                document.addEventListener('keydown', function (e) {
-                    if (e.key !== 'Escape' && e.key !== 'Esc') { return; }
-                    tipy.forEach(function (t) {
-                        t.classList.remove(OTWARTY);
-                        t.classList.add(ZAMKNIETY);
-                    });
-                });
-
-                tipy.forEach(function (tip) {
-                    // Dotyk: pierwsze stuknięcie w nazwisko pokazuje dymek,
-                    // drugie przechodzi na stronę autora (jeśli jest link).
-                    tip.addEventListener('click', function (e) {
-                        if (!ostatniDotyk || e.target.closest('.author-tip__dymek')) {
-                            return;
-                        }
-                        if (!tip.classList.contains(OTWARTY)) {
-                            e.preventDefault();
-                            tip.classList.remove(ZAMKNIETY);
-                            tip.classList.add(OTWARTY);
-                            dopasuj();
-                        }
-                    });
-                    // Dymek przy nazwisku blisko prawej krawędzi ekranu
-                    // przesuwamy w lewo, żeby nie wychodził poza okno.
-                    function dopasuj() {
-                        var dymek = tip.querySelector('.author-tip__dymek');
-                        if (!dymek) { return; }
-                        dymek.style.left = '';
-                        window.requestAnimationFrame(function () {
-                            var r = dymek.getBoundingClientRect();
-                            var nadmiar = r.right
-                                - document.documentElement.clientWidth + 8;
-                            if (r.width && nadmiar > 0) {
-                                dymek.style.left = (-nadmiar) + 'px';
-                            }
-                        });
-                    }
-                    function odmroz() {
-                        tip.classList.remove(ZAMKNIETY);
-                        dopasuj();
-                    }
-                    // Ponowne najechanie / wejście fokusem znów pokazuje dymek.
-                    tip.addEventListener('mouseenter', odmroz);
-                    tip.addEventListener('focusin', function () {
-                        if (wskaznik) { return; }
-                        tip.classList.add(FOKUS);
-                        odmroz();
-                    });
-                    tip.addEventListener('focusout', function (e) {
-                        if (!tip.contains(e.relatedTarget)) {
-                            tip.classList.remove(FOKUS);
-                        }
-                    });
-                });
-            })();
-
-            // Opis bibliograficzny: 1. klik/Enter rozwija, kolejny kopiuje.
-            (function () {
-                var bib = document.getElementById('bibliographic-description');
-                if (!bib) { return; }
-
-                // Klawiatura: Enter/Spacja działa jak kliknięcie (kontener ma
-                // role="button"). Dotyczy też krótkich opisów (kopiowanie).
-                bib.addEventListener('keydown', function (e) {
-                    if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
-                        e.preventDefault();
-                        bib.click();
-                    }
-                });
-
-                var textEl = bib.querySelector('.praca-mono__biblio-text');
-                if (!textEl) { return; }
-                var hint = bib.parentElement
-                    ? bib.parentElement.querySelector('.praca-mono__biblio-hint')
-                    : null;
-                var CLAMP = 'praca-mono__biblio-text--clamped';
-                textEl.classList.add(CLAMP);
-                if (textEl.scrollHeight <= textEl.clientHeight + 2) {
-                    // Mieści się — bez clampowania; klik kopiuje jak zwykle.
-                    textEl.classList.remove(CLAMP);
-                    return;
-                }
-                // Treść się nie mieści: pierwszy klik rozwija, drugi kopiuje.
-                if (hint) {
-                    hint.textContent = 'Kliknij aby rozwinąć, ponownie aby skopiować';
-                }
-                bib.addEventListener('click', function (e) {
-                    if (textEl.classList.contains(CLAMP)) {
-                        textEl.classList.remove(CLAMP);
-                        if (hint) {
-                            hint.textContent = 'Kliknij aby skopiować do schowka';
-                        }
-                        // Pierwszy klik tylko rozwija — nie kopiuj.
-                        e.stopPropagation();
-                    }
-                });
-            })();
-
-            // Related records search functionality
-            $('.related-records-search').each(function() {
-                var searchInput = $(this);
-                var list = searchInput.siblings('.related-records-list');
-                var countDisplay = searchInput.siblings('.related-records-count');
-
-                // Parse records data from data attribute
-                var allRecords = [];
-                try {
-                    allRecords = JSON.parse(list.attr('data-records') || '[]');
-                } catch(e) {
-                    console.error('Failed to parse records data:', e);
-                    return;
-                }
-
-                var totalCount = allRecords.length;
-
-                // Initial count display
-                updateCount(totalCount, totalCount);
-
-                searchInput.on('input', function() {
-                    var searchTerm = $(this).val().toLowerCase().trim();
-
-                    if (searchTerm === '') {
-                        // Show all records
-                        rebuildList(allRecords);
-                        updateCount(totalCount, totalCount);
-                    } else {
-                        // Filter records
-                        //
-                        // Filtrowanie po tekscie BEZ znacznikow HTML — opis
-                        // niesie <b>/<i> oraz <span lang> (WCAG 3.1.2), a
-                        // dopasowanie na surowym record.text.indexOf() zna-
-                        // lazloby fraze "span"/"lang" w KAZDYM rekordzie z
-                        // tytulem obcojezycznym (falszywie pozytywne trafie-
-                        // nie, bez zadnego podswietlenia na liscie). Modul:
-                        // related-records-highlight.js (bppStripTags).
-                        var filtered = allRecords.filter(function(record) {
-                            var haystack = window.bppStripTags(record.text).toLowerCase();
-                            return haystack.indexOf(searchTerm) !== -1;
-                        });
-
-                        // Rebuild list with filtered records and highlighting
-                        rebuildList(filtered, searchTerm);
-                        updateCount(filtered.length, totalCount);
-                    }
-                });
-
-                function rebuildList(records, searchTerm) {
-                    // Clear list
-                    list.empty();
-
-                    // Add each record
-                    records.forEach(function(record) {
-                        var text = record.text;
-
-                        // Podswietlanie omijajace znaczniki HTML — opis
-                        // niesie <b>/<i> oraz <span lang> (WCAG 3.1.2),
-                        // a regex na calym stringu wstawialby <mark>
-                        // w srodek atrybutu. Modul: related-records-highlight.js
-                        if (searchTerm) {
-                            text = window.bppHighlightOutsideTags(text, searchTerm);
-                        }
-
-                        var li = $('<li style="margin-bottom: 8px;"></li>');
-                        {# xss-ok: text z data-records (cache po nh3), podświetlenie dokleja tylko stały <mark> #}
-                        var a = $('<a></a>').attr('href', record.url).html(text);
-                        li.append(a);
-                        list.append(li);
-                    });
-                }
-
-                function updateCount(visible, total) {
-                    if (visible === total) {
-                        countDisplay.text('Wszystkie rekordy (' + total + ')');
-                    } else {
-                        countDisplay.text('Znaleziono ' + visible + ' z ' + total + ' rekordów');
-                    }
-                }
-            });
-        });
-    })(jQuery || django.jQuery || $);
-
-    // Event delegation for copy text (data-copy-text)
-    document.addEventListener('click', function(e) {
-        var target = e.target.closest('[data-copy-text]');
-        if (!target) return;
-
-        var text = target.dataset.copyText;
-        copyTextToClipboard(text, target);
-        e.preventDefault();
-    });
-
-    // Event delegation for copy content (data-copy-content)
-    document.addEventListener('click', function(e) {
-        var target = e.target.closest('[data-copy-content]');
-        if (!target) return;
-
-        var textContent = target.innerText || target.textContent;
-        var feedbackDiv = document.getElementById('copy-biblio-feedback');
-        copyTextToClipboard(textContent, null, feedbackDiv);
-    });
-
-    // Helper function for clipboard operations
-    function copyTextToClipboard(text, button, feedbackDiv) {
-        if (navigator.clipboard && window.isSecureContext) {
-            navigator.clipboard.writeText(text).then(function() {
-                showCopyFeedback(button, feedbackDiv);
-            }, function(err) {
-                fallbackCopy(text, button, feedbackDiv);
-            });
-        } else {
-            fallbackCopy(text, button, feedbackDiv);
-        }
-    }
-
-    function fallbackCopy(text, button, feedbackDiv) {
-        var textarea = document.createElement('textarea');
-        textarea.value = text;
-        textarea.style.position = 'fixed';
-        textarea.style.opacity = '0';
-        document.body.appendChild(textarea);
-        textarea.select();
-
-        try {
-            document.execCommand('copy');
-            showCopyFeedback(button, feedbackDiv);
-        } catch (err) {
-            alert('Nie można skopiować do schowka.');
-        }
-
-        document.body.removeChild(textarea);
-    }
-
-    function showCopyFeedback(button, feedbackDiv) {
-        if (button) {
-            button.classList.add('copied');
-            // Store original icon element
-            var originalIcon = button.querySelector('i');
-            var originalClass = originalIcon ? originalIcon.className : '';
-            // Change to check icon
-            if (originalIcon) {
-                originalIcon.className = 'fi-check';
-            }
-            setTimeout(function() {
-                button.classList.remove('copied');
-                // Restore original icon
-                if (originalIcon) {
-                    originalIcon.className = originalClass;
-                }
-            }, 2000);
-        }
-        if (feedbackDiv) {
-            feedbackDiv.style.display = 'block';
-            setTimeout(function() {
-                feedbackDiv.style.display = 'none';
-            }, 2000);
-        }
-    }
-</script>
+{# Modul podswietlania w wezlach tekstowych (wspolny z globalna wyszukiwarka), #}
+{# testowany jednostkowo w tests/js/. #}
+<script src="{% static 'bpp/js/podswietlanie-tekstu.js' %}"></script>
+<script src="{% static 'bpp/js/praca-mono.js' %}"></script>
 {% endwith %}

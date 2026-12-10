@@ -27,6 +27,9 @@ from django_bpp.settings.production import (  # noqa: F401
     AXES_FAILURE_LIMIT,
     AXES_LOCKOUT_PARAMETERS,
     AXES_RESET_ON_SUCCESS,
+    # Liczba zaufanych proxy przed aplikacją — z niej client_ip wyznacza
+    # adres klienta dla axes (ta sama wartość co w głównej aplikacji)
+    BPP_TRUSTED_PROXY_COUNT,
     # CSRF trusted origins for login form
     CSRF_TRUSTED_ORIGINS,
     DATABASES,

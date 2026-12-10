@@ -7,7 +7,6 @@ dostawał 500 na wynikach i na formularzu, bez wyjścia z interfejsu.
 """
 
 import json
-import re
 from decimal import Decimal
 
 import pytest
@@ -106,8 +105,9 @@ def test_fd527_formularz_ze_stara_etykieta_w_sesji(client, praca, etykieta):
 
     assert res.status_code == 200
     tresc = res.content.decode()
-    # Apostrofy (django-multiseek do 0.10.3) albo cudzysłowy (od 0.10.4).
-    assert re.search(r"multiseekFrame\('addField', ['\"]Typ MNiSW['\"]", tresc)
+    # Od django-multiseek 0.11 formularz z sesji to dane (json_script).
+    kroki = res.context["multiseek_form_config"]["init"]
+    assert [k["field"] for k in kroki if k["op"] == "addField"] == ["Typ MNiSW"]
     assert "MNiSW/MEiN" not in tresc
     assert "Typ KBN" not in tresc
 
@@ -144,7 +144,7 @@ def test_fd527_zapisany_formularz_ze_stara_etykieta(client, praca):
     formularz = baker.make(
         SearchForm, public=True, data=_formularz("Typ MNiSW/MEiN", "Praca Oryginalna")
     )
-    res = client.get(
+    res = client.post(
         reverse("bpp-multiseek-load-form", args=(formularz.pk,)), follow=True
     )
     assert res.status_code == 200

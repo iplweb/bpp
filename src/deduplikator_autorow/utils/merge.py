@@ -362,6 +362,9 @@ def _prace_autora(autor, authorship_models, simple_models):
     return prace
 
 
+BLAD_SCALANIA_Z_SAMYM_SOBA = "Nie można scalić autora z nim samym."
+
+
 def scal_autora(
     glowny_autor,
     autor_duplikat,
@@ -405,6 +408,13 @@ def scal_autora(
         "publications_queued_for_pbn": [],
         "disciplines_transferred": [],
     }
+
+    # Scalenie autora z nim samym przeniosłoby jego prace „na niego”, a potem
+    # skasowało go razem z autorstwami — nic nie robimy.
+    if glowny_autor.pk == autor_duplikat.pk:
+        results["success"] = False
+        results["error"] = BLAD_SCALANIA_Z_SAMYM_SOBA
+        return results
 
     # Modele rekordów autorstwa: (model, etykieta, czy logować transfer publikacji).
     # Tylko Wydawnictwo_Ciagle_Autor loguje PUBLICATION_TRANSFER w LogScalania —

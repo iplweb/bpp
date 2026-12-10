@@ -10,7 +10,6 @@ from django.http import Http404
 from django.urls import include, path, re_path
 from django.urls import re_path as url
 from django.views.decorators.cache import cache_page
-from django.views.decorators.csrf import csrf_exempt
 from django.views.i18n import JavaScriptCatalog
 from django.views.static import serve as static_serve
 from formdefaults.views import SystemFormDefaultsView, UserFormDefaultsView
@@ -32,6 +31,7 @@ from bpp.views.mymultiseek import (
     MyMultiseekExport,
     MyMultiseekResults,
     bpp_load_form,
+    bpp_reenable_removed_by_hand,
     bpp_remove_by_hand,
     bpp_remove_from_removed_by_hand,
     zmien_rodzaj_raportu,
@@ -364,13 +364,13 @@ urlpatterns = (
                 namespace="importer_publikacji",
             ),
         ),
+        # results/live-results/export: POST zapisuje formularz w sesji, więc
+        # podlega ochronie CSRF (JS wyszukiwarki wysyła csrfmiddlewaretoken).
         url(
             r"^multiseek/results/$",
-            csrf_exempt(
-                MyMultiseekResults.as_view(
-                    registry=settings.MULTISEEK_REGISTRY,
-                    template_name="multiseek/results.html",
-                )
+            MyMultiseekResults.as_view(
+                registry=settings.MULTISEEK_REGISTRY,
+                template_name="multiseek/results.html",
             ),
             name="multiseek:results",
         ),
@@ -384,11 +384,9 @@ urlpatterns = (
         ),
         url(
             r"^multiseek/export/(?P<export_format>[\w-]+)/$",
-            csrf_exempt(
-                MyMultiseekExport.as_view(
-                    registry=settings.MULTISEEK_REGISTRY,
-                    template_name="multiseek/results.html",
-                )
+            MyMultiseekExport.as_view(
+                registry=settings.MULTISEEK_REGISTRY,
+                template_name="multiseek/results.html",
             ),
             name="multiseek-export",
         ),
@@ -398,11 +396,17 @@ urlpatterns = (
             name="multiseek-rodzaj-raportu",
         ),
         # Nadpisania upstreamowych load_form/save_form (kontrola właściciela
-        # zapisanego formularza) — MUSZĄ być PRZED include("multiseek.urls").
+        # zapisanego formularza) i reenable-removed-ids (powrót do podglądu)
+        # — MUSZĄ być PRZED include("multiseek.urls").
         url(
             r"^multiseek/load_form/(?P<search_form_pk>\d+)$",
             bpp_load_form,
             name="bpp-multiseek-load-form",
+        ),
+        url(
+            r"^multiseek/reenable-removed-ids/$",
+            bpp_reenable_removed_by_hand,
+            name="bpp-multiseek-reenable-removed-ids",
         ),
         url(
             r"^multiseek/save_form/$",
@@ -419,20 +423,9 @@ urlpatterns = (
             ),
             name="bpp-multiseek-index",
         ),
-        url(
-            r"^multiseek/",
-            include(("multiseek.urls", "multiseek"), namespace="multiseek"),
-        ),
-        url(
-            r"^multiseek/live-results/$",
-            csrf_exempt(
-                MyMultiseekResults.as_view(
-                    registry=settings.MULTISEEK_REGISTRY,
-                    template_name="multiseek/live-results.html",
-                )
-            ),
-            name="live-results",
-        ),
+        # Usuwanie z wyników: warianty BPP (PK rekordu to para
+        # „<content_type>_<id>”) — PRZED include("multiseek.urls"), którego
+        # trasy ``<int:pk>`` zapisywały do sesji pojedynczą liczbę.
         url(
             r"^multiseek/remove-from-results/(?P<pk>\w+)$",
             bpp_remove_by_hand,
@@ -442,6 +435,18 @@ urlpatterns = (
             r"^multiseek/remove-from-removed-results/(?P<pk>\w+)$",
             bpp_remove_from_removed_by_hand,
             name="remove_from_removed_results",
+        ),
+        url(
+            r"^multiseek/",
+            include(("multiseek.urls", "multiseek"), namespace="multiseek"),
+        ),
+        url(
+            r"^multiseek/live-results/$",
+            MyMultiseekResults.as_view(
+                registry=settings.MULTISEEK_REGISTRY,
+                template_name="multiseek/live-results.html",
+            ),
+            name="live-results",
         ),
         # Z admin_tools montujemy tylko dashboard (zapis preferencji). Trasy
         # zakładek menu (admin_tools.menu.urls) nie są podpięte — BPP nie
@@ -474,10 +479,8 @@ urlpatterns = (
         url(r"^$", root, name="root"),
         url(
             r"^messages/",
-            include(
-                ("messages_extends.urls", "messages_extends"),
-                namespace="messages_extends",
-            ),
+            # Widoki BPP (tylko POST), nazwy jak w messages_extends.urls.
+            include("bpp.komunikaty_urls", namespace="messages_extends"),
         ),
         url(
             r"^.*/jsi18n/$",
@@ -665,6 +668,12 @@ if apps.is_installed("password_policies"):
             r"([0-9A-Za-z_\-]+)/([0-9A-Za-z]{1,13})/([0-9A-Za-z-=_]{1,64})/$",
             BppPasswordResetConfirmView.as_view(form_class=BppSetPasswordForm),
             name="password_reset_confirm",
+        ),
+        url(
+            # Po wejściu z linku token jest w sesji, a adres go nie zawiera.
+            r"^password_reset_confirm/([0-9A-Za-z_\-]+)/ustaw-haslo/$",
+            BppPasswordResetConfirmView.as_view(form_class=BppSetPasswordForm),
+            name="password_reset_confirm_ustaw",
         ),
         url(
             r"^password_reset_done/$",

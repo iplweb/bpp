@@ -91,25 +91,6 @@
                 </ul>
             </li>
 
-            <script type="text/javascript">
-                var raportMenu = document.getElementById("top-bar-menu-raportow");
-
-                // Remove leading HR elements
-                while (raportMenu.firstElementChild && raportMenu.firstElementChild.tagName == "HR") {
-                    raportMenu.firstElementChild.remove();
-                }
-
-                // Remove trailing HR elements
-                while (raportMenu.lastElementChild && raportMenu.lastElementChild.tagName == "HR") {
-                    raportMenu.lastElementChild.remove();
-                }
-
-                // Hide the entire raporty menu if it's empty
-                if (raportMenu.children.length === 0) {
-                    // Find and hide the parent <li> element that contains the "raporty" link and submenu
-                    raportMenu.parentElement.style.display = 'none';
-                }
-            </script>
             <!-- djlint:disable=H025 -->
             <li class="has-submenu">
                 <a href="#" data-toggle aria-haspopup="menu"><i class="fi-graph-bar" aria-hidden="true"></i> ewaluacja</a>
@@ -148,22 +129,8 @@
                 </div>
             </li>
 
-            <script type="text/javascript">
-                // Hide ewaluacja menu if both columns are empty
-                var ewaluacjaMenu = document.getElementById("top-bar-menu-ewaluacji");
-                if (ewaluacjaMenu) {
-                    var columns = ewaluacjaMenu.querySelectorAll('ul.menu.vertical');
-                    var allEmpty = true;
-                    columns.forEach(function(col) {
-                        if (col.querySelectorAll('li').length > 0) {
-                            allEmpty = false;
-                        }
-                    });
-                    if (columns.length === 0 || allEmpty) {
-                        ewaluacjaMenu.parentElement.style.display = 'none';
-                    }
-                }
-            </script>
+            {# Chowa puste menu „raporty” i „ewaluacja” (przed inicjalizacją Foundation). #}
+            <script src="{% static 'bpp/js/top-bar-puste-menu.js' %}"></script>
 
             {% if not request.user.is_anonymous %}
 

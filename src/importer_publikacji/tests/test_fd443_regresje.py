@@ -504,23 +504,27 @@ def test_sciezka_jawna_do_zapisu_zwrotnego_oznacza_dozwolone_zgloszenie(
 
 
 @pytest.mark.django_db
-def test_zgloszenie_dozwolone_przyjmuje_instancje_i_pk_uczelni(uczelnia, jednostka):
+def test_zgloszenie_dozwolone_przyjmuje_instancje_i_pk_uczelni(
+    uczelnia, jednostka, admin_user
+):
     """Wołający mają raz instancję ``Uczelnia``, raz samo ``uczelnia_id``."""
     _jednostka_obcej_uczelni("DWA")  # >1 uczelnia → zawężanie aktywne
     zgl = _zgl()
     _zpa(zgl, jednostka=jednostka)
 
-    assert zgloszenie_dozwolone(zgl.pk, uczelnia) == zgl
-    assert zgloszenie_dozwolone(zgl.pk, uczelnia.pk) == zgl
+    assert zgloszenie_dozwolone(zgl.pk, uczelnia, admin_user) == zgl
+    assert zgloszenie_dozwolone(zgl.pk, uczelnia.pk, admin_user) == zgl
 
 
 @pytest.mark.django_db
-def test_zgloszenie_dozwolone_bez_uczelni_nie_zaweza(uczelnia, jednostka_obca):
+def test_zgloszenie_dozwolone_bez_uczelni_nie_zaweza(
+    uczelnia, jednostka_obca, admin_user
+):
     """``uczelnia=None`` (brak mapowania Site→Uczelnia) → filtr jest no-opem."""
     obce = _zgl()
     _zpa(obce, jednostka=jednostka_obca)
 
-    assert zgloszenie_dozwolone(obce.pk, None) == obce
+    assert zgloszenie_dozwolone(obce.pk, None, admin_user) == obce
 
 
 @pytest.mark.django_db
@@ -528,9 +532,9 @@ def test_zgloszenie_dozwolone_bez_uczelni_nie_zaweza(uczelnia, jednostka_obca):
     "pk",
     [None, "", 0, "abc", "12abc", [], {}, 10**30, -1, 3.5],
 )
-def test_zgloszenie_dozwolone_smieciowe_pk_nigdy_nie_rzuca(db, pk):
+def test_zgloszenie_dozwolone_smieciowe_pk_nigdy_nie_rzuca(admin_user, pk):
     """Wiązanie jest opcjonalne — nie może wywrócić requestu."""
-    assert zgloszenie_dozwolone(pk, None) is None
+    assert zgloszenie_dozwolone(pk, None, admin_user) is None
 
 
 # ==========================================================================

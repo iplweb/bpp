@@ -62,7 +62,7 @@
                            placeholder="Wpisz początek nazwiska i wciśnij ENTER..."
                            value="{{ flt|default:'' }}"
                            class="input-group-field autorzy-search-input"
-                           id="search_form_input"/>
+                           id="search_form_input" autofocus/>
                 </div>
             </form>
         </div>
@@ -114,7 +114,8 @@
 
                             <div class="autorzy-author-name">
                                 <a href="{% url "bpp:browse_autor" item.slug %}">
-                                    {{ item.get_full_name_surname_first }}
+                                    {# Zalogowani widzą poprzednie nazwiska zawsze (opis pola „Pokazuj poprzednie nazwiska”). #}
+                                    {% if request.user.is_authenticated %}{{ item.get_full_name_surname_first_z_poprzednimi }}{% else %}{{ item.get_full_name_surname_first }}{% endif %}
                                 </a>
                                 {% if pokazuj_skrot_uczelni and item.aktualna_jednostka %}
                                     <span class="autorzy-author-uczelnia">({{ item.aktualna_jednostka.uczelnia.skrot }})</span>
@@ -204,10 +205,5 @@
         </div>
     {% endif %}
 
-    <script type="text/javascript">
-        $(document).ready(function(){
-            $("#search_form_input").focus();
-        });
-    </script>
 </div><!-- /autorzy-modern -->
 {% endblock %}

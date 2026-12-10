@@ -14,6 +14,7 @@ AUTOR_ONLY = (
     "nazwisko",
     "imiona",
     "poprzednie_nazwiska",
+    "pokazuj_poprzednie_nazwiska",
     "tytul__skrot",
     "aktualna_funkcja__nazwa",
     "aktualna_funkcja__pokazuj_za_nazwiskiem",

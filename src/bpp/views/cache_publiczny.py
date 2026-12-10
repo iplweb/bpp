@@ -40,9 +40,10 @@ BEZPIECZNIKI
   współdzielony token to realna dziura. Strony ``browse/autor.html``,
   ``browse/jednostka.html``, ``browse/zrodlo.html`` i
   ``browse/uczelnia.html`` SĄ objęte cache'em — ich formularz „szukaj
-  publikacji" celuje w ``BuildSearch``, który jest ``@csrf_exempt``
-  (zapisuje tylko do własnej sesji requestującego — patrz jego
-  docstring), więc szablony nie renderują już ``{% csrf_token %}`` i nie
+  publikacji" celuje w ``BuildSearch``; token CSRF dla niego dosyła
+  w locie skrypt ``token-wyszukiwania.js`` (endpoint
+  ``token_build_search``, ``never_cache`` — patrz docstring
+  ``BuildSearch``), więc szablony nie renderują ``{% csrf_token %}`` i nie
   niosą sekretu. Bezpiecznik zostaje jako defense-in-depth: gdyby ktoś
   dodał do któregoś cache'owanego szablonu formularz stanowego widoku z
   tokenem, ta strona po cichu wypadnie z cache'a zamiast współdzielić

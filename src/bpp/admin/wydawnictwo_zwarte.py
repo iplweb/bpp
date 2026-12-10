@@ -25,6 +25,7 @@ from bpp.admin.helpers import fieldsets
 from bpp.admin.helpers.djangoql import BppDjangoQLSearchMixin
 from bpp.admin.helpers.dynamic_columns import BppDynamicColumnsMixin
 from bpp.admin.helpers.openaccess import OpenAccessDataUdostepnieniaFormMixin
+from bpp.admin.helpers.pbn_api.uprawnienia import WysylkaDoPBNAdminMixin
 from bpp.admin.helpers.widgets import COMMA_DECIMAL_FIELD_OVERRIDE
 from bpp.admin.helpers.wyszukiwanie import (
     WyszukiwanieBezDistinctMixin,
@@ -110,6 +111,7 @@ class Wydawnictwo_Zwarte_StreszczenieInline(
 
 
 class Wydawnictwo_ZwarteAdmin_Baza(
+    WysylkaDoPBNAdminMixin,
     OdroczPunktyDyscyplinMixin,
     BlokujRekordPrzedZapisemMixin,
     BaseBppAdminMixin,

@@ -6,7 +6,7 @@
 // - Widget Freshworks ladowany LENIWIE: skrypt z data-widget-src wstrzykujemy
 //   dopiero, gdy uzytkownik najedzie na zakladke (albo wejdzie na nia
 //   klawiatura) - zanim kliknie, widget zwykle jest juz gotowy. Stub
-//   FreshworksWidget (inline w szablonie) kolejkuje wywolania w .q, a skrypt
+//   FreshworksWidget (stub z freshdesk-start.js) kolejkuje wywolania w .q, a skrypt
 //   Freshworks po wyrenderowaniu widgetu odtwarza kolejke i podmienia
 //   window.FreshworksWidget.
 // - Okno widgetu rozklada sie Z zakladki i do niej sklada: polozenie okna,

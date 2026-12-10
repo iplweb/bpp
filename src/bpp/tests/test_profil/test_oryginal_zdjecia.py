@@ -54,6 +54,7 @@ def autor():
 def klient_autora(client, django_user_model, autor):
     user = django_user_model.objects.create_user(username="autor", password="x")
     user.autor = autor
+    user.autor_potwierdzony = True
     user.save()
     client.force_login(user)
     return client

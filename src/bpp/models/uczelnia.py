@@ -5,7 +5,6 @@ Struktura uczelni.
 from decimal import Decimal
 from typing import TYPE_CHECKING, Union
 
-from autoslug import AutoSlugField
 from django.core.exceptions import (
     ImproperlyConfigured,
     ObjectDoesNotExist,
@@ -24,6 +23,7 @@ from bpp.fields import EncryptedTextField
 from bpp.models import ModelZAdnotacjami, NazwaISkrot
 from bpp.models.abstract import ModelZPBN_ID, NazwaWDopelniaczu
 from bpp.models.soft_delete import BppSoftDeleteManager, BppSoftDeleteSlownikMixin
+from bpp.stary_slug import AutoSlugFieldZHistoria
 from bpp.util.pamiec_zadania import zapamietaj
 from bpp.util.ror import waliduj as waliduj_ror
 from bpp.util.ssrf import waliduj_url_integracji_offline
@@ -364,7 +364,7 @@ class Uczelnia(
         # zmiana listy motywów nie generowała migracji.
     )
 
-    slug = AutoSlugField(
+    slug = AutoSlugFieldZHistoria(
         populate_from="skrot", unique=True, manager_name="global_objects"
     )
     logo_www = models.ImageField(
@@ -738,6 +738,18 @@ class Uczelnia(
         default=True,
         help_text="Sandbox do testów (sandbox.orcid.org)."
         " Odznacz dla produkcji (orcid.org).",
+    )
+    wymagaj_potwierdzenia_powiazania_z_autorem = models.BooleanField(
+        "Wymagaj potwierdzenia powiązania konta z autorem",
+        default=False,
+        help_text="Gdy zaznaczone, konto dopasowane do autora automatycznie "
+        "(po adresie e-mail albo imieniu i nazwisku) może edytować stronę "
+        "autora, pobierać oryginał jego zdjęcia i oglądać jego metryki "
+        "dopiero wtedy, gdy administrator kont potwierdzi powiązanie (pole "
+        "„Powiązanie z autorem potwierdzone” w formularzu konta). Gdy "
+        "odznaczone, wystarcza powiązanie dobrane automatycznie. Wgląd "
+        "kierownika jednostki w „Metryki jednostek” zawsze wymaga "
+        "potwierdzonego powiązania.",
     )
     orcid_tylko_dla_pracownikow = models.BooleanField(
         "ORCID tylko dla pracowników",

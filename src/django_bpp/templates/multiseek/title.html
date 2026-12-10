@@ -20,24 +20,5 @@
             </button>
         </div>
 
-        <script type="text/javascript">
-        $(document).ready(function(){
-            $('#edit-activator').on('click', function () {
-                $('.bpp-multiseek-title').trigger('click');
-            });
-            $('.editable').jinplace({
-                submitFunction: function(opts, value) {
-                    return $.ajax(opts.url, {
-                        type: "post",
-                        data: {
-                            item: opts.attribute, object: opts.object,
-                            id: opts.elementId, value: value
-                        },
-                        dataType: 'json'
-                    });
-                }
-            });
-
-        });
-        </script>
+        {% load static %}<script src="{% static 'bpp/js/multiseek-tytul.js' %}"></script>
     {% endif %}

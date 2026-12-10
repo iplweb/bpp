@@ -156,10 +156,11 @@ def test_wyszukiwarka_odtworzony_formularz(
             ),
         )
     t = tracker(page)
-    _otworz_wyszukiwarke(
-        page,
-        channels_live_server.url + reverse("multiseek:load_form", args=(formularz.pk,)),
-    )
+    _otworz_wyszukiwarke(page, channels_live_server.url + reverse("multiseek:index"))
+    # Wczytanie zapisanego formularza to POST (multiseek.js), nie link.
+    with page.expect_navigation():
+        page.evaluate("pk => multiseek.loadFormById(pk)", formularz.pk)
+    page.wait_for_selector("#multiseek-szukaj", state="visible")
     expect(page.locator("#frame-0 .select2-selection__rendered").first).to_contain_text(
         PREFIKS
     )
@@ -183,6 +184,33 @@ def test_globalna_wyszukiwarka(
     page.fill("#globalSearchInput", PREFIKS)
     expect(page.locator("#globalSearchResults")).to_contain_text(PREFIKS)
     t.sprawdz("globalna wyszukiwarka, wyniki")
+
+
+def test_globalna_wyszukiwarka_podswietla_tylko_tekst(
+    transactional_db, page: Page, channels_live_server, jednostka
+):
+    # Etykieta z ampersandem: w HTML-u z serwera to „&amp;”. Podświetlenie
+    # frazy „amp” ma objąć wyłącznie tekst („Amp”), nie encję — inaczej
+    # użytkownik widzi dosłowne „&amp;” z podświetlonym „amp”.
+    from bpp.models import Autor
+
+    baker.make(Autor, nazwisko="Ampicylinowski & Syn", imiona="Jan")
+    _otworz(page, channels_live_server.url + "/", "strona główna")
+    page.evaluate("if (typeof Cookielaw !== 'undefined') { Cookielaw.accept(); }")
+    page.wait_for_function("() => typeof window.openGlobalSearch === 'function'")
+    page.keyboard.press("/")
+    page.wait_for_selector("#globalSearchInput", state="visible")
+    page.fill("#globalSearchInput", "amp")
+    pozycja = page.locator("#globalSearchResults .search-result-item").filter(
+        has_text="Ampicylinowski"
+    )
+    expect(pozycja.first).to_be_visible()
+    tekst = pozycja.first.text_content()
+    assert "Ampicylinowski & Syn" in tekst
+    assert "&amp;" not in tekst
+    podswietlenia = pozycja.first.locator("[class^='search-highlight']")
+    # Jedno trafienie: „Amp” na początku nazwiska; encja &amp; to tekst „&”.
+    assert podswietlenia.all_text_contents() == ["Amp"]
 
 
 def test_admin_nawigacja(

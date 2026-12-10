@@ -760,6 +760,8 @@ def autoslug_gen():
 
 BAKER_CUSTOM_FIELDS_GEN = {
     "autoslug.fields.AutoSlugField": autoslug_gen,
+    # Baker szuka generatora po DOKŁADNEJ klasie pola, nie po klasie bazowej.
+    "bpp.stary_slug.AutoSlugFieldZHistoria": autoslug_gen,
     "django.contrib.postgres.fields.array.ArrayField": lambda: [],
     "django.contrib.postgres.search.SearchVectorField": lambda: None,
 }
@@ -2163,6 +2165,14 @@ ROLLBAR_SCRUB_FIELDS = [
     # formularza ``haslo_do_pliku`` + zmienna lokalna ``haslo`` w ramkach):
     "haslo_do_pliku",
     "haslo",
+    # formularze haseł Django (zmiana, reset, ustawienie w adminie) i podpis
+    # z linku resetu hasła (zmienne ramek przy wysyłce maila):
+    "old_password",
+    "new_password1",
+    "new_password2",
+    "password1",
+    "password2",
+    "signature",
 ]
 
 ROLLBAR = {
