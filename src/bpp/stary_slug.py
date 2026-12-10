@@ -18,8 +18,14 @@ regułom widoczności co strona pod bieżącym adresem (kosz, schowani autorzy
 Bieżący slug zawsze wygrywa z historią: widok najpierw szuka obiektu po
 bieżącym slugu, a obiekt, który dostaje slug obecny w historii, usuwa
 ten wpis z historii.
+
+Nowy slug nie przejmuje jednak dawnego sluga INNEGO obiektu
+(:class:`AutoSlugFieldZHistoria`): dawne linki prowadziłyby po cichu do
+nowego obiektu. Wolny jest tylko dawny slug tego samego obiektu (powrót
+do poprzedniej nazwy).
 """
 
+from autoslug import AutoSlugField
 from django.contrib.contenttypes.models import ContentType
 from django.http import Http404, HttpResponsePermanentRedirect
 from django.urls import NoReverseMatch, reverse
@@ -45,6 +51,65 @@ def _sledzony(model):
 
 def _typ(model):
     return ContentType.objects.get_for_model(model, for_concrete_model=True)
+
+
+class _MenedzerSlugowZHistoria:
+    """Menedżer dla ``autoslug.utils.generate_unique_slug``: slug jest
+    zajęty przez żywy obiekt albo — gdy żaden żywy obiekt go nie ma — przez
+    obiekty, które miały go kiedyś (``StarySlug``).
+
+    ``generate_unique_slug`` woła tylko ``filter(**lookups)``, a na wyniku
+    ``exclude(pk=instance.pk)`` i ``bool()``. Dzięki ``exclude`` własny dawny
+    slug obiektu nie jest dla niego zajęty. Gdy slug ma żywy obiekt, historia
+    się nie liczy — bieżący slug wygrywa z historią i zapis obiektu, który
+    już go ma, niczego nie zmienia."""
+
+    def __init__(self, pole):
+        self.pole = pole
+
+    def _bazowy(self):
+        pole = self.pole
+        if pole.manager_name is not None:
+            return getattr(pole.model, pole.manager_name)
+        return pole.model._default_manager
+
+    def filter(self, **lookups):
+        from bpp.models import StarySlug
+
+        bazowy = self._bazowy()
+        zywe = bazowy.filter(**lookups)
+        slug = lookups.get(self.pole.name)
+        if not slug or zywe.exists():
+            return zywe
+        historia = StarySlug.objects.filter(
+            content_type=_typ(self.pole.model), slug=slug
+        ).values("object_id")
+        inne = {k: v for k, v in lookups.items() if k != self.pole.name}
+        return bazowy.filter(pk__in=historia, **inne)
+
+
+class AutoSlugFieldZHistoria(AutoSlugField):
+    """``AutoSlugField``, dla którego dawne slugi innych obiektów tego
+    modelu (``StarySlug``) są zajęte — nowy obiekt dostaje kolejny wariant
+    (``-2``…), zamiast przejmować stare linki.
+
+    W migracjach występuje jako zwykły ``AutoSlugField`` (``deconstruct``):
+    to zachowanie przy zapisie, nie zmiana schematu. Parametr ``manager``
+    nie jest obsługiwany — modele używają ``manager_name``."""
+
+    def __init__(self, *args, **kwargs):
+        if kwargs.get("manager") is not None:
+            raise TypeError(
+                "AutoSlugFieldZHistoria nie obsługuje parametru manager "
+                "— użyj manager_name."
+            )
+        super().__init__(*args, **kwargs)
+        self.manager = _MenedzerSlugowZHistoria(self)
+
+    def deconstruct(self):
+        name, _path, args, kwargs = super().deconstruct()
+        kwargs.pop("manager", None)
+        return name, "autoslug.fields.AutoSlugField", args, kwargs
 
 
 def zapamietaj_zmiane_sluga(model, object_id, stary_slug, nowy_slug):

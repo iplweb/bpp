@@ -10,7 +10,11 @@ from django.urls import reverse
 from multiseek.logic import MultiseekRegistry
 from multiseek.views import MULTISEEK_SESSION_KEY
 
-from bpp.views.mymultiseek import KOMUNIKAT_FORMULARZ_USZKODZONY, formularz_czytelny
+from bpp.views.mymultiseek import (
+    KOMUNIKAT_FORMULARZ_USZKODZONY,
+    KOMUNIKAT_FORMULARZ_ZA_DUZY,
+    formularz_czytelny,
+)
 
 pytestmark = pytest.mark.django_db
 
@@ -121,3 +125,92 @@ def test_poprawny_formularz_przechodzi_walidacje():
         "report_type": "0",
     }
     assert formularz_czytelny(json.dumps(dane))
+
+
+# --- limit liczby warunków (MULTISEEK_MAX_FIELDS, multiseek 0.11.3) ---------
+
+
+def _formularz_z_warunkami(liczba):
+    from bpp.multiseek_registry import registry
+
+    operator = str(registry.get_field_by_name("Tytuł pracy").ops[0])
+    warunek = {"field": "Tytuł pracy", "operator": operator, "value": "x"}
+    kolejny = {**warunek, "prev_op": "and"}
+    # Część warunków w zagnieżdżonej grupie — liczą się wszystkie ramki.
+    grupa = ["and", {**warunek, "prev_op": None}, *([kolejny] * (liczba - 2))]
+    return json.dumps({"form_data": [None, warunek, grupa]})
+
+
+def test_limit_warunkow_formularz_czytelny(settings):
+    settings.MULTISEEK_MAX_FIELDS = 3
+    assert formularz_czytelny(_formularz_z_warunkami(3))
+    assert not formularz_czytelny(_formularz_z_warunkami(4))
+
+
+@pytest.mark.parametrize(
+    "nazwa_url", ["multiseek:index", "multiseek:results", "live-results"]
+)
+def test_za_duzy_formularz_w_sesji_czyszczony(client, uczelnia, settings, nazwa_url):
+    """Formularz w sesji zapisany przed wprowadzeniem limitu nie omija go."""
+    settings.MULTISEEK_MAX_FIELDS = 3
+    sesja = client.session
+    sesja[MULTISEEK_SESSION_KEY] = _formularz_z_warunkami(4)
+    sesja.save()
+
+    res = client.get(reverse(nazwa_url))
+
+    assert res.status_code == 302
+    assert res.url == reverse("multiseek:index")
+    assert MULTISEEK_SESSION_KEY not in client.session
+    komunikaty = [str(m) for m in get_messages(res.wsgi_request)]
+    assert komunikaty == [KOMUNIKAT_FORMULARZ_ZA_DUZY.format(limit=3)]
+
+
+def test_formularz_w_limicie_w_sesji_zostaje(client, uczelnia, settings):
+    settings.MULTISEEK_MAX_FIELDS = 3
+    sesja = client.session
+    sesja[MULTISEEK_SESSION_KEY] = _formularz_z_warunkami(3)
+    sesja.save()
+
+    assert client.get(reverse("multiseek:results")).status_code == 200
+    assert MULTISEEK_SESSION_KEY in client.session
+
+
+def test_post_za_duzego_formularza_odrzucony(client, uczelnia, settings):
+    settings.MULTISEEK_MAX_FIELDS = 3
+
+    res = client.post(reverse("multiseek:results"), {"json": _formularz_z_warunkami(4)})
+
+    assert res.status_code == 302
+    assert MULTISEEK_SESSION_KEY not in client.session
+
+
+def test_wczytanie_za_duzego_zapisanego_formularza(
+    client, uczelnia, settings, admin_user
+):
+    """Publiczny zapisany formularz sprzed limitu nie trafia do sesji
+    (``bpp_load_form``)."""
+    from multiseek.models import SearchForm
+
+    settings.MULTISEEK_MAX_FIELDS = 3
+    za_duzy = SearchForm.objects.create(
+        name="za duży",
+        owner=admin_user,
+        public=True,
+        data=_formularz_z_warunkami(4),
+    )
+    w_limicie = SearchForm.objects.create(
+        name="w limicie",
+        owner=admin_user,
+        public=True,
+        data=_formularz_z_warunkami(3),
+    )
+
+    res = client.post(reverse("multiseek:load_form", args=(za_duzy.pk,)))
+    assert res.status_code == 302
+    assert MULTISEEK_SESSION_KEY not in client.session
+    komunikaty = [str(m) for m in get_messages(res.wsgi_request)]
+    assert komunikaty == [KOMUNIKAT_FORMULARZ_ZA_DUZY.format(limit=3)]
+
+    client.post(reverse("multiseek:load_form", args=(w_limicie.pk,)))
+    assert client.session[MULTISEEK_SESSION_KEY] == w_limicie.data

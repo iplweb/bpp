@@ -28,7 +28,8 @@ class StarySlug(models.Model):
         verbose_name="Typ obiektu",
         db_index=False,
     )
-    object_id = models.PositiveIntegerField(verbose_name="ID obiektu")
+    # Ze znakiem: jednostki ze starych wdrożeń mają ujemne pk („Błędna”).
+    object_id = models.IntegerField(verbose_name="ID obiektu")
     content_object = GenericForeignKey("content_type", "object_id")
 
     slug = models.CharField("Dawny slug", max_length=1024)

@@ -1,0 +1,1 @@
+Limit liczby warunków w formularzu wyszukiwarki obowiązuje teraz także dla formularza zapamiętanego w sesji i dla wczytywanego zapisanego formularza (np. utworzonego przed wprowadzeniem limitu): taki formularz nie jest używany, a użytkownik widzi komunikat i może ustawić kryteria ponownie.

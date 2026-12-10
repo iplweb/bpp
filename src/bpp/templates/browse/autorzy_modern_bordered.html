@@ -114,7 +114,8 @@
 
                             <div class="autorzy-author-name">
                                 <a href="{% url "bpp:browse_autor" item.slug %}">
-                                    {{ item.get_full_name_surname_first }}
+                                    {# Zalogowani widzą poprzednie nazwiska zawsze (opis pola „Pokazuj poprzednie nazwiska”). #}
+                                    {% if request.user.is_authenticated %}{{ item.get_full_name_surname_first_z_poprzednimi }}{% else %}{{ item.get_full_name_surname_first }}{% endif %}
                                 </a>
                                 {% if pokazuj_skrot_uczelni and item.aktualna_jednostka %}
                                     <span class="autorzy-author-uczelnia">({{ item.aktualna_jednostka.uczelnia.skrot }})</span>

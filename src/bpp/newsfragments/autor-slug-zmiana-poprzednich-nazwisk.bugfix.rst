@@ -1,0 +1,1 @@
+Adres strony autora jest nadawany od nowa także wtedy, gdy pokazywanie poprzednich nazwisk wyłączono w tym samym zapisie, w którym poprzednie nazwisko usunięto lub zmieniono — wcześniej adres mógł nadal zawierać dotychczasowe poprzednie nazwisko.
