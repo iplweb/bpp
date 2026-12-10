@@ -342,16 +342,20 @@ edytor układu** publicznych podstron autorów (patrz
 Ustawienie jest **globalne dla całej uczelni** — obowiązuje na podstronach
 wszystkich autorów.
 
-Podstrona autora to ciąg **pasów**: sekcja na całą szerokość albo dwie
-sekcje obok siebie. Edytor to jedna lista kafelków w kolejności, w jakiej
+Podstrona autora to ciąg **pasów**: sekcja na całą szerokość albo kilka
+sekcji obok siebie. Edytor to jedna lista kafelków w kolejności, w jakiej
 sekcje pojawią się na stronie:
 
 1. **przeciągnij** kafelek uchwytem ⠿ (ang. *drag and drop*), aby zmienić
    kolejność,
 2. **odznacz pole wyboru** przy nazwie sekcji, aby ją ukryć,
-3. przy każdym kafelku wybierz **szerokość**: „½ — obok sąsiada” albo
-   „cała szerokość” — **dwie kolejne sekcje „½” stają obok siebie**, a sekcja
-   „cała szerokość” zajmuje własny pas,
+3. przy każdym kafelku wybierz **szerokość**: „⅓ — obok sąsiadów”,
+   „½ — obok sąsiada”, „⅔ — obok sąsiada” albo „cała szerokość” — **kolejne
+   sekcje węższe od całej stają obok siebie, dopóki mieszczą się w pasie**
+   (np. „½” + „½”, „⅓” + „⅔”, „⅔” + „⅓” albo „⅓” + „⅓” + „⅓”); sekcja, która
+   już się nie mieści, zaczyna następny pas, a sekcja „cała szerokość”
+   zajmuje własny pas. Na telefonie i wąskich ekranach każda sekcja zajmuje
+   całą szerokość, jedna pod drugą,
 4. dla sekcji listowych ustaw **limit** liczby pozycji (5, 10, 20, 30 lub 50;
    domyślnie listy prac mają 5 pozycji, współautorzy — 10).
 
@@ -362,10 +366,13 @@ Na koniec zapisz rekord uczelni.
 Strona sama dba o to, by nie powstawały puste miejsca:
 
 - sekcja bez danych (np. autor bez zdjęcia i biogramu, bez cytowań) **nie
-  pokazuje się**, a sekcja „½”, która straciła przez to parę, zajmuje cały pas,
+  pokazuje się**, a sekcje, które zostały przez to w niepełnym pasie,
+  rozciągają się proporcjonalnie na cały pas (samotna „½” albo „⅔” zajmuje
+  cały pas, dwie „⅓” — po połowie),
 - **wykresy w latach** są wyjątkiem: domyślnie zajmują cały pas (trzy obok
-  siebie), ale gdy tuż przed nimi została samotna sekcja „½”, stają obok niej
-  (jeden pod drugim, w niższej wersji),
+  siebie), ale gdy tuż przed nimi został niepełny pas (np. samotna sekcja
+  „½” albo „⅓”), zajmują wolne miejsce obok (w połówce lub węższej części —
+  jeden pod drugim, w niższej wersji),
 - **wykresy w latach** pokazują się dopiero autorom z co najmniej 10 pracami
   z co najmniej 3 różnych lat; przy mniejszym dorobku sekcja znika jak każda
   pusta sekcja, a afiliacja dobiera sobie w parę następną sekcję „½”. Karta

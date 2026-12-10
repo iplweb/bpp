@@ -6,10 +6,12 @@
          class="uklad-profilu-wartosc" value="{{ value_json }}">
   <p class="help">
     Strona autora to ciąg pasów. Przeciągnij kafelki uchwytem ⠿, aby zmienić
-    kolejność. Dwie kolejne sekcje „½” stają obok siebie; sekcja „cała
-    szerokość” zajmuje własny pas. Pusta sekcja znika, a jej sąsiad „½”
-    rozciąga się wtedy na całą szerokość — chyba że następne są wykresy:
-    wtedy stają obok niej (jeden pod drugim). Odznacz checkbox, by ukryć sekcję.
+    kolejność. Kolejne sekcje węższe od całej stają obok siebie, dopóki
+    mieszczą się w pasie (np. „½” + „½”, „⅓” + „⅔”, „⅔” + „⅓”, „⅓” + „⅓” +
+    „⅓”); sekcja „cała szerokość” zajmuje własny pas. Na telefonie każda
+    sekcja zajmuje całą szerokość. Pusta sekcja znika, a sekcje, które
+    zostały w niepełnym pasie, rozciągają się wtedy na całą szerokość —
+    chyba że następne są wykresy: wtedy zajmują wolne miejsce obok. Odznacz checkbox, by ukryć sekcję.
     Dla list ustaw limit pozycji.
   </p>
   <ul class="uklad-profilu-lista">
