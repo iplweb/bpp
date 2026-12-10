@@ -337,3 +337,37 @@ def test_kreator_z_pliku_pdf_bez_skryptow_inline(
             t.name for t in odpowiedz.templates
         ]
         _sprawdz(odpowiedz, "kreator — rodzaj z PDF")
+
+
+# ---------------------------------------------------------------------------
+# Baner przerwy technicznej (django-countdown): pojawia się na KAŻDEJ stronie
+# opartej o base.html, gdy administrator zapowie przerwę. Szablon z pakietu
+# miał skrypt inline — BPP go nadpisuje (django_countdown/countdown_banner.html).
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("w_trakcie", [False, True], ids=["zapowiedz", "w-trakcie"])
+def test_baner_przerwy_bez_skryptow_inline(
+    db, client, admin_user, trujace_dane, w_trakcie
+):
+    from datetime import timedelta
+
+    from django.contrib.sites.models import Site
+    from django.utils import timezone
+
+    teraz = timezone.now()
+    baker.make(
+        "django_countdown.SiteCountdown",
+        site=Site.objects.get_current(),
+        countdown_time=teraz + timedelta(hours=-1 if w_trakcie else 1),
+        maintenance_until=teraz + timedelta(hours=2),
+    )
+    if w_trakcie:
+        # W trakcie przerwy stronę (z licznikiem do końca) widzi tylko
+        # superużytkownik; pozostali dostają stronę blokady z pakietu.
+        client.force_login(admin_user)
+    odpowiedz = client.get(trujace_dane.autor.get_absolute_url())
+    licznik = "maintenance-timer" if w_trakcie else "countdown-timer"
+    assert licznik in odpowiedz.content.decode()
+    assert "odliczanie-przerwy" in odpowiedz.content.decode()
+    _sprawdz(odpowiedz, "autor z banerem przerwy")
