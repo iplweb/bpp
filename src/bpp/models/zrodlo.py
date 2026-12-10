@@ -4,7 +4,6 @@
 
 from decimal import Decimal
 
-from autoslug import AutoSlugField
 from django.contrib.postgres.search import SearchVectorField as VectorField
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
@@ -24,6 +23,7 @@ from bpp.models.abstract import (
 )
 from bpp.models.soft_delete import BppSoftDeleteManager, BppSoftDeleteSlownikMixin
 from bpp.models.system import Jezyk
+from bpp.stary_slug import AutoSlugFieldZHistoria
 from bpp.util import FulltextSearchMixin
 
 
@@ -306,7 +306,7 @@ class Zrodlo(BppSoftDeleteSlownikMixin, LinkDoPBNMixin, ModelZAdnotacjami, Model
         on_delete=models.SET_NULL,
     )
 
-    slug = AutoSlugField(
+    slug = AutoSlugFieldZHistoria(
         populate_from="nazwa", unique=True, manager_name="global_objects"
     )
 

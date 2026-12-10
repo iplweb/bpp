@@ -8,7 +8,6 @@ import logging
 import uuid
 from datetime import date, timedelta
 
-from autoslug import AutoSlugField
 from django.contrib.postgres.constraints import ExclusionConstraint
 from django.contrib.postgres.fields import (
     DateRangeField,
@@ -45,6 +44,7 @@ from bpp.models.soft_delete import (
     zapisz_przywrocenie,
 )
 from bpp.models.soft_delete_context import soft_delete_context
+from bpp.stary_slug import AutoSlugFieldZHistoria
 from bpp.util import FulltextSearchMixin, zaloguj_polkniety_wyjatek
 from bpp.util.biogram import (
     DOMYSLNY_TYTUL_BIOGRAMU,
@@ -714,7 +714,7 @@ class Autor(
     # z koszem — autor w koszu zachowuje slug, nowy dostaje kolejny wariant.
     # Slug nie zawiera poprzednich nazwisk — adres strony jest publiczny
     # niezależnie od ``pokazuj_poprzednie_nazwiska``.
-    slug = AutoSlugField(
+    slug = AutoSlugFieldZHistoria(
         populate_from="get_nazwa_do_sluga",
         unique=True,
         max_length=1024,
