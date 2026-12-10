@@ -36,12 +36,17 @@ from bpp.models import Uczelnia
 from bpp.multiseek_registry import registry as multiseek_registry
 from bpp.multiseek_registry.dawne_etykiety import popraw_formularz
 from bpp.multiseek_registry.djangoql_export import (
+    KOMUNIKAT_ELEMENT_ZA_DLUGI,
+    KOMUNIKAT_FORMULARZ_ZA_DLUGI,
     KOMUNIKAT_WARTOSC_ZA_DLUGA,
     KOMUNIKAT_ZAPYTANIE_ZA_DLUGIE,
+    MAKS_DLUGOSC_ELEMENTU,
     MAKS_DLUGOSC_WARTOSCI,
     MAKS_DLUGOSC_ZAPYTANIA,
+    MAKS_ROZMIAR_FORMULARZA,
     multiseek_form_to_djangoql,
     za_dluga_wartosc,
+    za_dlugi_element,
 )
 from bpp.views.cache_publiczny import generacja
 from bpp.views.multiseek_export import (
@@ -202,6 +207,16 @@ def _liczba_warunkow(grupa):
     )
 
 
+def _za_duzo_warunkow_w_danych(dane):
+    """Jak ``za_duzo_warunkow``, ale dla formularza już zdekodowanego
+    z JSON-a (słownik albo starszy zapis: sama lista warunków)."""
+    if isinstance(dane, list):
+        dane = {"form_data": dane}
+    if not isinstance(dane, dict) or not _grupa_poprawna(dane.get("form_data")):
+        return False
+    return _liczba_warunkow(dane["form_data"]) > get_max_fields()
+
+
 def za_duzo_warunkow(dane_json):
     """Czy czytelny formularz (tekst JSON) ma więcej warunków niż
     ``MULTISEEK_MAX_FIELDS`` (multiseek 0.11.3+). Limit biblioteki sprawdza
@@ -214,11 +229,20 @@ def za_duzo_warunkow(dane_json):
         dane = json.loads(dane_json)
     except (ValueError, RecursionError):
         return False
-    if isinstance(dane, list):
-        dane = {"form_data": dane}
-    if not isinstance(dane, dict) or not _grupa_poprawna(dane.get("form_data")):
+    return _za_duzo_warunkow_w_danych(dane)
+
+
+def _dane_czytelne(dane):
+    """Jak ``formularz_czytelny``, ale dla formularza już zdekodowanego
+    z JSON-a — bez ponownego parsowania tekstu."""
+    if not isinstance(dane, dict):
         return False
-    return _liczba_warunkow(dane["form_data"]) > get_max_fields()
+    if "form_data" in dane:
+        if not _grupa_poprawna(dane["form_data"]):
+            return False
+        if _liczba_warunkow(dane["form_data"]) > get_max_fields():
+            return False
+    return dane.get("ordering") is None or isinstance(dane["ordering"], dict)
 
 
 def formularz_czytelny(dane_json):
@@ -236,13 +260,7 @@ def formularz_czytelny(dane_json):
         dane = json.loads(dane_json)
     except (ValueError, RecursionError):
         return False
-    if not isinstance(dane, dict):
-        return False
-    if "form_data" in dane and not _grupa_poprawna(dane["form_data"]):
-        return False
-    if "form_data" in dane and za_duzo_warunkow(dane_json):
-        return False
-    return dane.get("ordering") is None or isinstance(dane["ordering"], dict)
+    return _dane_czytelne(dane)
 
 
 def komunikat_nieczytelnego_formularza(dane_json):
@@ -885,24 +903,46 @@ class MultiseekToDjangoQLView(WprowadzanieDanychOrSuperuserMixin, View):
         raw = request.POST.get("json")
         if not raw:
             return HttpResponseBadRequest("Brak parametru 'json'.")
+        # Rozmiar surowego tekstu sprawdzamy przed dekodowaniem — json.loads
+        # na wielomegabajtowym tekście to koszt ponoszony jeszcze przed
+        # którymkolwiek z limitów struktury.
+        if len(raw) > MAKS_ROZMIAR_FORMULARZA:
+            return JsonResponse(
+                {
+                    "error": KOMUNIKAT_FORMULARZ_ZA_DLUGI.format(
+                        limit=MAKS_ROZMIAR_FORMULARZA
+                    )
+                },
+                status=400,
+            )
+        # Dekodujemy raz; dalsze kontrole dostają gotowy obiekt.
+        try:
+            form_json = json.loads(raw)
+        except (ValueError, RecursionError):
+            return JsonResponse(
+                {"error": "Niepoprawna struktura formularza."}, status=400
+            )
         # Ta sama kontrola co przy wczytywaniu formularza do wyszukiwarki:
         # limit liczby warunków (MULTISEEK_MAX_FIELDS) i głębokości
         # zagnieżdżenia grup — przed jakimkolwiek tłumaczeniem formularza.
-        if za_duzo_warunkow(raw):
+        if _za_duzo_warunkow_w_danych(form_json):
             return JsonResponse(
                 {"error": KOMUNIKAT_FORMULARZ_ZA_DUZY.format(limit=get_max_fields())},
                 status=400,
             )
-        if not formularz_czytelny(raw):
+        if not _dane_czytelne(form_json):
             return JsonResponse(
                 {"error": "Niepoprawna struktura formularza."}, status=400
             )
-        try:
-            form_json = json.loads(raw)
-        except (ValueError, TypeError):
-            return HttpResponseBadRequest("Niepoprawny JSON formularza.")
-        if not isinstance(form_json, dict):
-            return HttpResponseBadRequest("Oczekiwano obiektu JSON.")
+        if za_dlugi_element(form_json):
+            return JsonResponse(
+                {
+                    "error": KOMUNIKAT_ELEMENT_ZA_DLUGI.format(
+                        limit=MAKS_DLUGOSC_ELEMENTU
+                    )
+                },
+                status=400,
+            )
         if za_dluga_wartosc(form_json):
             return JsonResponse(
                 {

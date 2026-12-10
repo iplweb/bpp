@@ -245,3 +245,97 @@ def test_endpoint_odrzuca_za_dlugie_zapytanie(client, uprawniony, settings):
     )
     assert resp.status_code == 400
     assert f"najwyżej {MAKS_DLUGOSC_ZAPYTANIA} znaków" in resp.json()["error"]
+
+
+# --- limity rozmiaru surowego formularza i elementów struktury -------------
+
+
+@pytest.mark.django_db
+def test_endpoint_odrzuca_za_duzy_surowy_formularz(client, uprawniony):
+    from bpp.multiseek_registry.djangoql_export import MAKS_ROZMIAR_FORMULARZA
+
+    form = _formularz_z_warunkami(1)
+    form["ordering"] = {"x": "y" * MAKS_ROZMIAR_FORMULARZA}
+    resp = client.post(reverse("multiseek-do-djangoql"), {"json": json.dumps(form)})
+    assert resp.status_code == 400
+    assert f"najwyżej {MAKS_ROZMIAR_FORMULARZA} znaków" in resp.json()["error"]
+
+
+def _dlugi_tekst():
+    from bpp.multiseek_registry.djangoql_export import MAKS_DLUGOSC_ELEMENTU
+
+    return "x" * (MAKS_DLUGOSC_ELEMENTU + 1)
+
+
+@pytest.mark.parametrize("klucz", ["field", "operator", "prev_op"])
+@pytest.mark.django_db
+def test_endpoint_odrzuca_za_dlugi_element_warunku(client, uprawniony, klucz):
+    from bpp.multiseek_registry.djangoql_export import MAKS_DLUGOSC_ELEMENTU
+
+    form = _formularz_z_warunkami(2)
+    form["form_data"][2][klucz] = _dlugi_tekst()
+    resp = client.post(reverse("multiseek-do-djangoql"), {"json": json.dumps(form)})
+    assert resp.status_code == 400
+    assert f"najwyżej {MAKS_DLUGOSC_ELEMENTU} znaków" in resp.json()["error"]
+
+
+@pytest.mark.django_db
+def test_endpoint_odrzuca_za_dlugi_operator_grupy(client, uprawniony):
+    form = _formularz_z_warunkami(1)
+    form["form_data"].append(
+        [_dlugi_tekst()] + _formularz_z_warunkami(1)["form_data"][1:]
+    )
+    resp = client.post(reverse("multiseek-do-djangoql"), {"json": json.dumps(form)})
+    assert resp.status_code == 400
+    assert "za długi" in resp.json()["error"]
+
+
+@pytest.mark.django_db
+def test_endpoint_dlugie_nieznane_pole_nie_daje_dlugiego_ostrzezenia(
+    client, uprawniony
+):
+    from bpp.multiseek_registry.djangoql_export import (
+        MAKS_DLUGOSC_ELEMENTU,
+        MAKS_DLUGOSC_ETYKIETY_W_OSTRZEZENIU,
+    )
+
+    form = _formularz_z_warunkami(1)
+    form["form_data"][1]["field"] = "x" * MAKS_DLUGOSC_ELEMENTU
+    resp = client.post(reverse("multiseek-do-djangoql"), {"json": json.dumps(form)})
+    assert resp.status_code == 200
+    warnings = resp.json()["warnings"]
+    assert warnings
+    for ostrzezenie in warnings:
+        assert len(ostrzezenie) < MAKS_DLUGOSC_ETYKIETY_W_OSTRZEZENIU + 50
+
+
+@pytest.mark.django_db
+def test_endpoint_ogranicza_liczbe_ostrzezen(client, uprawniony):
+    from bpp.multiseek_registry.djangoql_export import MAKS_LICZBA_OSTRZEZEN
+
+    liczba = MAKS_LICZBA_OSTRZEZEN * 3
+    form = _formularz_z_warunkami(liczba)
+    for i, warunek in enumerate(form["form_data"][1:]):
+        warunek["field"] = f"Nie ma pola {i}"
+    resp = client.post(reverse("multiseek-do-djangoql"), {"json": json.dumps(form)})
+    assert resp.status_code == 200
+    warnings = resp.json()["warnings"]
+    assert len(warnings) == MAKS_LICZBA_OSTRZEZEN + 1
+    assert f"{liczba - MAKS_LICZBA_OSTRZEZEN} kolejnych" in warnings[-1]
+
+
+@pytest.mark.django_db
+def test_endpoint_przyjmuje_duzy_poprawny_formularz(client, uprawniony):
+    from multiseek.logic import get_max_fields
+
+    from bpp.multiseek_registry.djangoql_export import MAKS_ROZMIAR_FORMULARZA
+
+    # Formularz z przeglądarki przy domyślnym limicie liczby warunków,
+    # z polskimi znakami i krótkimi wartościami (dłuższe przekroczyłyby
+    # już limit długości wynikowego zapytania).
+    form = _formularz_z_wartoscia("żółw", get_max_fields())
+    raw = json.dumps(form, ensure_ascii=False)
+    assert len(raw) < MAKS_ROZMIAR_FORMULARZA
+    resp = client.post(reverse("multiseek-do-djangoql"), {"json": raw})
+    assert resp.status_code == 200
+    assert resp.json()["query"].count("żółw") == get_max_fields()
