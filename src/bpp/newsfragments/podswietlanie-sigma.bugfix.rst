@@ -1,1 +1,0 @@
-Filtrowanie i podświetlanie wyników w wyszukiwarce rekordów powiązanych i w globalnej wyszukiwarce traktuje grecką sigmę (Σ, σ, końcowe ς) jak jedną literę — np. wpisanie „λογος” znajduje i podświetla „ΛΟΓΟΣ”.

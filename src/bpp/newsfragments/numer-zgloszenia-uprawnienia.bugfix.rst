@@ -1,1 +1,0 @@
-Formularz dodawania publikacji otwarty z numerem zgłoszenia wypełnia się danymi zgłoszenia tylko dla osób z uprawnieniami do zgłoszeń publikacji; oznaczenie zgłoszenia jako przyjętego wymaga prawa do zmiany zgłoszeń.

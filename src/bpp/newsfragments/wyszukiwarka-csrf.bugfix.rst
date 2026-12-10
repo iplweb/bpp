@@ -1,1 +1,0 @@
-Ujednolicono ochronę formularzy w wyszukiwarce zaawansowanej: wyniki, podgląd wyników na żywo i eksport wyników przyjmują wysłany formularz tylko razem z tokenem bezpieczeństwa, który strona wyszukiwarki dołącza automatycznie.
