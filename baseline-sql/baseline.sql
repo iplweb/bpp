@@ -7776,8 +7776,7 @@ CREATE TABLE public.bpp_staryslug (
     object_id integer NOT NULL,
     slug character varying(1024) NOT NULL,
     utworzono timestamp with time zone NOT NULL,
-    content_type_id integer NOT NULL,
-    CONSTRAINT bpp_staryslug_object_id_check CHECK ((object_id >= 0))
+    content_type_id integer NOT NULL
 );
 
 
@@ -17645,6 +17644,11 @@ COPY public.django_countdown_sitecountdown (id, countdown_time, message, long_de
 --
 
 COPY public.django_migrations (id, app, name, applied) FROM stdin;
+185	bpp	0104_nowe_sumy_view	2000-01-01 00:00:00+00
+1229	bpp	0531_eksport_autora_z_sumami_punktacji	2000-01-01 00:00:00+00
+915	rozbieznosci_dyscyplin	0014_recreate	2000-01-01 00:00:00+00
+87	bpp	0010_auto_20141126_1825	2000-01-01 00:00:00+00
+1110	zglos_publikacje	0027_zgloszenie_zaimportowane	2000-01-01 00:00:00+00
 304	bpp	0215_auto_20200727_1407	2000-01-01 00:00:00+00
 196	bpp	0115_auto_20171111_0038	2000-01-01 00:00:00+00
 1088	import_pracownikow	0026_importpracownikow_uczelnia	2000-01-01 00:00:00+00
@@ -18269,6 +18273,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 648	easyaudit	0015_auto_20201019_1217	2000-01-01 00:00:00+00
 928	sessions	0001_initial	2000-01-01 00:00:00+00
 649	easyaudit	0016_alter_crudevent_event_type	2000-01-01 00:00:00+00
+314	bpp	0224_auto_20201007_0956	2000-01-01 00:00:00+00
 650	easyaudit	0017_alter_requestevent_datetime	2000-01-01 00:00:00+00
 651	easyaudit	0018_rename_crudevent_object_id_content_type_index	2000-01-01 00:00:00+00
 652	easyaudit	0019_alter_crudevent_changed_fields_and_more	2000-01-01 00:00:00+00
@@ -18545,7 +18550,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1164	taggit	0007_alter_taggeditem_options	2000-01-01 00:00:00+00
 1165	bpp	0504_wydawca_slug	2000-01-01 00:00:00+00
 1206	zglos_publikacje	0031_zgloszenie_kosz_zamrozony_trigger	2000-01-01 00:00:00+00
-314	bpp	0224_auto_20201007_0956	2000-01-01 00:00:00+00
 744	import_dyscyplin	0015_auto_20190326_0553	2000-01-01 00:00:00+00
 1166	bpp	0505_wydawca_slug_dane	2000-01-01 00:00:00+00
 1167	bpp	0506_wydawca_slug_unique	2000-01-01 00:00:00+00
@@ -18734,7 +18738,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1018	ewaluacja_metryki	0006_metrykaautora_uczelnia	2000-01-01 00:00:00+00
 204	bpp	0123_kod_dyscyplin	2000-01-01 00:00:00+00
 1019	ewaluacja_metryki	0007_statusgenerowania_uczelnia	2000-01-01 00:00:00+00
-185	bpp	0104_nowe_sumy_view	2000-01-01 00:00:00+00
 1020	ewaluacja_metryki	0008_metrykaautora_uczelnia_notnull	2000-01-01 00:00:00+00
 198	bpp	0117_auto_20180221_2327	2000-01-01 00:00:00+00
 1021	ewaluacja_metryki	0009_merge_20260604_1952	2000-01-01 00:00:00+00
@@ -18826,10 +18829,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1087	import_pracownikow	0025_importpracownikow_plik_po_imporcie	2000-01-01 00:00:00+00
 1108	bpp	0473_szablon_nazwa_szablonu	2000-01-01 00:00:00+00
 1109	bpp	0474_merge_20260724_1635	2000-01-01 00:00:00+00
-1229	bpp	0531_eksport_autora_z_sumami_punktacji	2000-01-01 00:00:00+00
-915	rozbieznosci_dyscyplin	0014_recreate	2000-01-01 00:00:00+00
-87	bpp	0010_auto_20141126_1825	2000-01-01 00:00:00+00
-1110	zglos_publikacje	0027_zgloszenie_zaimportowane	2000-01-01 00:00:00+00
 1111	importer_publikacji	0020_importsession_zgloszenie	2000-01-01 00:00:00+00
 713	flexible_reports	0005_column_attrs	2000-01-01 00:00:00+00
 531	bpp	0418_merge_20260601_0954	2000-01-01 00:00:00+00
@@ -18919,6 +18918,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1277	bpp	0562_staryslug	2000-01-01 00:00:00+00
 1278	bpp	0563_autor_slug_bez_ukrytych_poprzednich_nazwisk	2000-01-01 00:00:00+00
 1279	bpp	0564_uczelnia_wymagaj_potwierdzenia_powiazania_z_autorem	2000-01-01 00:00:00+00
+1280	bpp	0565_staryslug_object_id_ze_znakiem	2000-01-01 00:00:00+00
 \.
 
 
@@ -21133,7 +21133,7 @@ SELECT pg_catalog.setval('public.django_countdown_sitecountdown_id_seq', 1, fals
 -- Name: django_migrations_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.django_migrations_id_seq', 1279, true);
+SELECT pg_catalog.setval('public.django_migrations_id_seq', 1280, true);
 
 
 --
