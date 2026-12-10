@@ -1935,9 +1935,7 @@ def dane_znaczkow_doi(uczelnia, praca):
     if uczelnia is None:
         return None
     serwisy = [
-        nazwa
-        for nazwa, pole in ZNACZKI_DOI.items()
-        if getattr(uczelnia, pole, False)
+        nazwa for nazwa, pole in ZNACZKI_DOI.items() if getattr(uczelnia, pole, False)
     ]
     doi = _doi_dla_znaczka(praca)
     if not serwisy or not doi:
