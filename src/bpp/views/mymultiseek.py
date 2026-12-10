@@ -8,7 +8,6 @@ from django.core.cache import cache
 from django.db.models import Count, Sum
 from django.http import (
     HttpResponseBadRequest,
-    HttpResponseForbidden,
     HttpResponseNotFound,
     JsonResponse,
 )
@@ -808,15 +807,14 @@ def bpp_load_form(request, search_form_pk):
     """Nadpisanie ``multiseek.views.load_form``: prywatny formularz może
     wczytać wyłącznie jego właściciel (lub superuser).
 
+    Cudzy prywatny formularz daje tę samą odpowiedź 404 co nieistniejący —
+    odpowiedź nie zdradza, czy formularz o danym numerze istnieje.
+
     Wczytanie zmienia sesję, więc tylko POST (z tokenem CSRF); GET wraca do
     formularza bez zmian."""
-    try:
-        sf = SearchForm.objects.get(pk=search_form_pk)
-    except SearchForm.DoesNotExist:
+    sf = SearchForm.objects.filter(pk=search_form_pk).first()
+    if sf is None or not _moze_uzyc_formularza(request.user, sf):
         return HttpResponseNotFound()
-
-    if not _moze_uzyc_formularza(request.user, sf):
-        return HttpResponseForbidden()
 
     if request.method != "POST":
         return redirect("multiseek:index")
