@@ -61,6 +61,20 @@ def test_jednostka_dawny_slug_przekierowuje(client, jednostka):
     assert res["Location"] == reverse("bpp:browse_jednostka", args=(jednostka.slug,))
 
 
+def test_jednostka_z_ujemnym_pk_zapisuje_dawny_slug(uczelnia):
+    """Jednostki ze starych wdrożeń mają ujemne pk („Błędna”) — zmiana ich
+    sluga nie może kończyć się błędem zapisu historii."""
+    from bpp.models import Jednostka
+
+    jednostka = baker.make(
+        Jednostka, pk=-7, nazwa="Jednostka Błędna", uczelnia=uczelnia
+    )
+
+    stary = _zmien_slug(jednostka, "nazwa", "Jednostka Błędna Po Zmianie")
+
+    assert _historia(jednostka) == {stary}
+
+
 def test_zrodlo_dawny_slug_przekierowuje(client):
     zrodlo = baker.make(Zrodlo, nazwa="Czasopismo Dawne")
     stary = _zmien_slug(zrodlo, "nazwa", "Czasopismo Obecne")
@@ -163,20 +177,55 @@ def test_zapis_autora_z_ukrytym_poprzednim_nazwiskiem_zapisuje_dawny_slug():
     assert _historia(autor) == {stary}
 
 
-def test_biezacy_slug_wygrywa_z_historia(client):
+def test_nowy_obiekt_nie_przejmuje_dawnego_sluga_innego(client):
     pierwszy = baker.make(Autor, imiona="Jan", nazwisko="Wspolny", slug="")
     stary = _zmien_slug(pierwszy, "nazwisko", "Inny")
     assert _historia(pierwszy) == {stary}
 
-    # Nowy obiekt dostaje slug, który był w historii — zajmuje go, a wpis
-    # w historii znika.
+    # Nowy obiekt o tej samej nazwie NIE dostaje dawnego sluga pierwszego —
+    # stare linki dalej prowadzą do pierwszego, nowy ma kolejny wariant.
     drugi = baker.make(Autor, imiona="Jan", nazwisko="Wspolny", slug="")
-    assert drugi.slug == stary
-    assert _historia(pierwszy) == set()
+    assert drugi.slug == f"{stary}-2"
+    assert _historia(pierwszy) == {stary}
 
     res = client.get(reverse("bpp:browse_autor", args=(stary,)))
-    assert res.status_code == 200
-    assert res.context["object"] == drugi
+    assert res.status_code == 301
+    assert res["Location"] == pierwszy.get_absolute_url()
+
+
+@pytest.mark.parametrize(
+    ("model", "pole", "wartosc_1", "wartosc_2"),
+    [
+        (Zrodlo, "nazwa", "Czasopismo Wspolne", "Czasopismo Inne"),
+        (Wydawca, "nazwa", "Wydawca Wspolny", "Wydawca Inny"),
+    ],
+)
+def test_dawny_slug_zajety_takze_dla_innych_modeli(model, pole, wartosc_1, wartosc_2):
+    pierwszy = baker.make(model, **{pole: wartosc_1})
+    stary = _zmien_slug(pierwszy, pole, wartosc_2)
+
+    drugi = baker.make(model, **{pole: wartosc_1})
+
+    assert drugi.slug != stary
+    assert _historia(pierwszy) == {stary}
+
+
+def test_zapis_obiektu_z_biezacym_slugiem_z_historii_go_nie_zmienia():
+    """Obiekt, który JUŻ ma slug obecny w historii innego (np. dane sprzed
+    tej zmiany), zachowuje go przy zapisie — bieżący slug wygrywa."""
+    pierwszy = baker.make(Autor, imiona="Jan", nazwisko="Pierwszy", slug="")
+    drugi = baker.make(Autor, imiona="Jan", nazwisko="Drugi", slug="")
+    StarySlug.objects.create(
+        content_type=ContentType.objects.get_for_model(Autor),
+        object_id=pierwszy.pk,
+        slug=drugi.slug,
+    )
+    slug = drugi.slug
+
+    drugi.save()
+
+    drugi.refresh_from_db()
+    assert drugi.slug == slug
 
 
 def test_biezacy_slug_wygrywa_nawet_z_wpisem_w_historii(client):

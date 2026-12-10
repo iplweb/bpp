@@ -58,3 +58,17 @@ class EwaluacjaRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
             messages.warning(self.request, KOMUNIKAT_AUTOR_NIEPOTWIERDZONY)
             return redirect("bpp:profil-uzytkownika")
         return super().handle_no_permission()
+
+
+class EwaluacjaStatusRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
+    """Uprawnienia do ewaluacji dla endpointów odpytywanych z listy metryk
+    (status generowania: JSON i HTMX).
+
+    Ten sam warunek co ``EwaluacjaRequiredMixin``, liczony dla uczelni
+    z żądania (``user_passes_test`` podawał ``request=None``, więc na
+    instalacji wielouczelnianej wymóg potwierdzenia powiązania z autorem
+    rozstrzygał się globalnie). Bez dopasowania autora i bez komunikatu —
+    żądanie powtarza się co kilka sekund; brak uprawnień to 403."""
+
+    def test_func(self):
+        return ma_uprawnienia_ewaluacji(self.request.user, self.request)

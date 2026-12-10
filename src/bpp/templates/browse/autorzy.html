@@ -52,7 +52,8 @@
                     {% for item in col %}
                         <li>
                             <a href="{% url "bpp:browse_autor" item.slug %}">
-                                {{ item.get_full_name_surname_first }}
+                                {# Zalogowani widzą poprzednie nazwiska zawsze (opis pola „Pokazuj poprzednie nazwiska”). #}
+                                {% if request.user.is_authenticated %}{{ item.get_full_name_surname_first_z_poprzednimi }}{% else %}{{ item.get_full_name_surname_first }}{% endif %}
                             </a>
 
                         </li>
@@ -63,7 +64,7 @@
         {% endfor %}
         {% if not object_list %}
             <div class="callout warning cell">
-                Nie znaleziono takich autorów. <p></p>
+                <p>Nie znaleziono takich autorów.</p>
                 <a href="{% url "bpp:browse_autorzy" %}">Kliknij tutaj, aby spróbować ponownie.</a>
             </div>
 

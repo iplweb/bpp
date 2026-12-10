@@ -8,7 +8,6 @@ import logging
 import uuid
 from datetime import date, timedelta
 
-from autoslug import AutoSlugField
 from django.contrib.postgres.constraints import ExclusionConstraint
 from django.contrib.postgres.fields import (
     DateRangeField,
@@ -45,6 +44,7 @@ from bpp.models.soft_delete import (
     zapisz_przywrocenie,
 )
 from bpp.models.soft_delete_context import soft_delete_context
+from bpp.stary_slug import AutoSlugFieldZHistoria
 from bpp.util import FulltextSearchMixin, zaloguj_polkniety_wyjatek
 from bpp.util.biogram import (
     DOMYSLNY_TYTUL_BIOGRAMU,
@@ -714,7 +714,7 @@ class Autor(
     # z koszem — autor w koszu zachowuje slug, nowy dostaje kolejny wariant.
     # Slug nie zawiera poprzednich nazwisk — adres strony jest publiczny
     # niezależnie od ``pokazuj_poprzednie_nazwiska``.
-    slug = AutoSlugField(
+    slug = AutoSlugFieldZHistoria(
         populate_from="get_nazwa_do_sluga",
         unique=True,
         max_length=1024,
@@ -1143,8 +1143,17 @@ class Autor(
         return buf
 
     def get_full_name_surname_first(self):
+        return self._nazwa_nazwisko_najpierw(self._poprzednie_nazwiska_do_pokazania())
+
+    def get_full_name_surname_first_z_poprzednimi(self):
+        """Jak ``get_full_name_surname_first``, ale ZAWSZE z poprzednimi
+        nazwiskami — dla zalogowanych, którzy widzą je niezależnie od
+        ``pokazuj_poprzednie_nazwiska`` (opis tego pola)."""
+        return self._nazwa_nazwisko_najpierw(self.poprzednie_nazwiska)
+
+    def _nazwa_nazwisko_najpierw(self, poprzednie):
         buf = f"{self.nazwisko}"
-        if poprzednie := self._poprzednie_nazwiska_do_pokazania():
+        if poprzednie:
             buf += f" ({poprzednie})"
         buf += f" {self.imiona}"
         return buf
@@ -1153,11 +1162,31 @@ class Autor(
         return f"{self.imiona} {self.nazwisko}"
 
     def slug_zawiera_ukryte_poprzednie_nazwisko(self):
+        """Czy bieżący slug zawiera poprzednie nazwisko, którego autor nie
+        pokazuje publicznie.
+
+        Sprawdzamy poprzednie nazwiska z obiektu ORAZ te zapisane w bazie
+        przed zapisem: wyłączenie flagi razem z wyczyszczeniem albo zmianą
+        ``poprzednie_nazwiska`` zostawiałoby inaczej w adresie nazwisko,
+        którego obiekt już nie zna."""
+        if self.pokazuj_poprzednie_nazwiska or not self.slug:
+            return False
+        poprzednie = [self.poprzednie_nazwiska or ""]
+        if self.pk is not None:
+            # ``_base_manager`` — także autor w koszu.
+            w_bazie = (
+                type(self)
+                ._base_manager.filter(pk=self.pk)
+                .values_list("poprzednie_nazwiska", flat=True)
+                .first()
+            )
+            if w_bazie:
+                poprzednie.append(w_bazie)
         return slug_zawiera_ukryte_poprzednie_nazwisko(
             self.slug,
             self.imiona,
             self.nazwisko,
-            self.poprzednie_nazwiska,
+            ",".join(p for p in poprzednie if p),
             self.pokazuj_poprzednie_nazwiska,
         )
 

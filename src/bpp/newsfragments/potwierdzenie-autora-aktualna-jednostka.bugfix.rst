@@ -1,0 +1,1 @@
+Wymóg potwierdzenia powiązania konta z autorem (instalacje z kilkoma uczelniami) uwzględnia teraz także aktualną jednostkę autora, a nie tylko jego historię zatrudnienia: autor, którego z uczelnią wymagającą potwierdzenia łączy wyłącznie aktualna jednostka, nie uzyska praw autora przez domenę innej uczelni.

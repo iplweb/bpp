@@ -144,3 +144,42 @@ def test_globalna_wyszukiwarka_etykieta_bez_ukrytego_poprzedniego_nazwiska():
     etykiety = [str(a) for qs in querysets for a in qs]
     assert etykiety
     assert not [e for e in etykiety if POPRZEDNIE in e]
+
+
+@pytest.mark.parametrize("nowe_poprzednie", ["", "Inna"])
+def test_wylaczenie_flagi_razem_ze_zmiana_poprzednich_nazwisk_zmienia_slug(
+    nowe_poprzednie,
+):
+    """Wyłączenie flagi w tym samym zapisie co wyczyszczenie albo zmiana
+    poprzednich nazwisk — slug z nazwiskiem zapisanym dotąd w bazie też jest
+    nadawany od nowa."""
+    autor = _autor(pokazuj=True)
+    Autor.objects.filter(pk=autor.pk).update(slug=f"Zofia-Obecna-{POPRZEDNIE}")
+    autor.refresh_from_db()
+
+    autor.pokazuj_poprzednie_nazwiska = False
+    autor.poprzednie_nazwiska = nowe_poprzednie
+    autor.save()
+
+    autor.refresh_from_db()
+    assert POPRZEDNIE not in autor.slug
+    assert autor.slug.startswith("Zofia-Obecna")
+
+
+@pytest.mark.parametrize("szablon", ["autorzy.html", "autorzy_modern_bordered.html"])
+def test_indeks_autorow_zalogowany_widzi_ukryte_poprzednie_nazwisko(
+    client, django_user_model, uczelnia, szablon, monkeypatch
+):
+    """Opis pola: zalogowani widzą poprzednie nazwiska zawsze — także
+    w indeksie autorów (w obu wariantach szablonu); anonim nie."""
+    from bpp.views.browse import AutorzyView
+
+    monkeypatch.setattr(AutorzyView, "template_name", f"browse/{szablon}")
+    _autor(pokazuj=False)
+    url = reverse("bpp:browse_autorzy")
+
+    assert POPRZEDNIE not in client.get(url).content.decode()
+
+    client.force_login(django_user_model.objects.create_user(username="czytelnik"))
+    tresc = client.get(url).content.decode()
+    assert f"Obecna ({POPRZEDNIE}) Zofia" in tresc
