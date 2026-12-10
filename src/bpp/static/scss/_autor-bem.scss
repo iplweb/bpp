@@ -1261,6 +1261,12 @@
   display: none;
 }
 
+// Sekcja RAD-on stoi w karcie (FD#712). Gdy RAD-on nie ma danych,
+// radon-profil.js ukrywa samą sekcję — bez tego zostałaby pusta ramka.
+.autor-page__karta:has(> .radon-osiagniecia[hidden]) {
+  display: none;
+}
+
 // Treść biogramu (FD 659) — na stronie autora i w podglądzie na żywo na
 // stronie „Mój profil”. Tekst wyjustowany, z dzieleniem wyrazów (szablony
 // dają `lang="pl"`, bez tego przeglądarka nie dzieli). Nagłówki z edytora

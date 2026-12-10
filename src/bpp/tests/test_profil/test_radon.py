@@ -6,6 +6,7 @@ z ORCID-em, imieniem i nazwiskiem — resztę robi ``radon-profil.js`` w przegl�
 """
 
 import pytest
+from bs4 import BeautifulSoup
 from model_bakery import baker
 
 from bpp.models import Autor
@@ -38,3 +39,17 @@ def test_brak_kontenera_gdy_autor_bez_orcid(client):
     autor = baker.make(Autor, nazwisko="Bezorcidowy", orcid="")
     tresc = client.get(autor.get_absolute_url()).content.decode()
     assert "data-radon-osiagniecia" not in tresc
+
+
+def test_sekcja_radon_jest_w_karcie(client):
+    # FD#712: sekcja RAD-on była jedyną bez ramki — ma stać w karcie
+    # (`autor-page__karta`) jak pozostałe sekcje profilu.
+    autor = baker.make(Autor, orcid="0000-0002-1825-0097")
+    soup = BeautifulSoup(
+        client.get(autor.get_absolute_url()).content.decode(), "html.parser"
+    )
+    sekcja = soup.select_one(
+        f'[data-sekcja="{KLUCZ_RADON}"] > .autor-page__karta '
+        "> [data-radon-osiagniecia]"
+    )
+    assert sekcja is not None
