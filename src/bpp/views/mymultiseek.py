@@ -35,7 +35,14 @@ from multiseek.views import (
 from bpp.models import Uczelnia
 from bpp.multiseek_registry import registry as multiseek_registry
 from bpp.multiseek_registry.dawne_etykiety import popraw_formularz
-from bpp.multiseek_registry.djangoql_export import multiseek_form_to_djangoql
+from bpp.multiseek_registry.djangoql_export import (
+    KOMUNIKAT_WARTOSC_ZA_DLUGA,
+    KOMUNIKAT_ZAPYTANIE_ZA_DLUGIE,
+    MAKS_DLUGOSC_WARTOSCI,
+    MAKS_DLUGOSC_ZAPYTANIA,
+    multiseek_form_to_djangoql,
+    za_dluga_wartosc,
+)
 from bpp.views.cache_publiczny import generacja
 from bpp.views.multiseek_export import (
     EXTRA_TYPES,
@@ -896,6 +903,15 @@ class MultiseekToDjangoQLView(WprowadzanieDanychOrSuperuserMixin, View):
             return HttpResponseBadRequest("Niepoprawny JSON formularza.")
         if not isinstance(form_json, dict):
             return HttpResponseBadRequest("Oczekiwano obiektu JSON.")
+        if za_dluga_wartosc(form_json):
+            return JsonResponse(
+                {
+                    "error": KOMUNIKAT_WARTOSC_ZA_DLUGA.format(
+                        limit=MAKS_DLUGOSC_WARTOSCI
+                    )
+                },
+                status=400,
+            )
         try:
             result = multiseek_form_to_djangoql(form_json, multiseek_registry)
         except (KeyError, TypeError, AttributeError):
@@ -903,6 +919,15 @@ class MultiseekToDjangoQLView(WprowadzanieDanychOrSuperuserMixin, View):
                 "Niepoprawna struktura formularza przesłana do MultiseekToDjangoQLView."
             )
             return HttpResponseBadRequest("Niepoprawna struktura formularza.")
+        if len(result.query) > MAKS_DLUGOSC_ZAPYTANIA:
+            return JsonResponse(
+                {
+                    "error": KOMUNIKAT_ZAPYTANIE_ZA_DLUGIE.format(
+                        limit=MAKS_DLUGOSC_ZAPYTANIA
+                    )
+                },
+                status=400,
+            )
         return JsonResponse(
             {
                 "query": result.query,

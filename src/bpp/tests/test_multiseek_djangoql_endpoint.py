@@ -168,3 +168,80 @@ def test_endpoint_odrzuca_bardzo_gleboki_json_bez_bledu_500(client, uprawniony):
     raw = '{"form_data": ' + "[" * 100000 + "]" * 100000 + "}"
     resp = client.post(reverse("multiseek-do-djangoql"), {"json": raw})
     assert resp.status_code == 400
+
+
+def _formularz_z_wartoscia(wartosc, liczba=1):
+    form = _formularz_z_warunkami(liczba)
+    for warunek in form["form_data"][1:]:
+        warunek["value"] = wartosc
+    return form
+
+
+@pytest.mark.django_db
+def test_endpoint_odrzuca_za_dluga_wartosc(client, uprawniony):
+    from bpp.multiseek_registry.djangoql_export import MAKS_DLUGOSC_WARTOSCI
+
+    resp = client.post(
+        reverse("multiseek-do-djangoql"),
+        {"json": json.dumps(_formularz_z_wartoscia("x" * (MAKS_DLUGOSC_WARTOSCI + 1)))},
+    )
+    assert resp.status_code == 400
+    assert f"najwyżej {MAKS_DLUGOSC_WARTOSCI} znaków" in resp.json()["error"]
+
+
+@pytest.mark.django_db
+def test_endpoint_przyjmuje_wartosc_na_granicy_limitu(client, uprawniony):
+    from bpp.multiseek_registry.djangoql_export import MAKS_DLUGOSC_WARTOSCI
+
+    resp = client.post(
+        reverse("multiseek-do-djangoql"),
+        {"json": json.dumps(_formularz_z_wartoscia("x" * MAKS_DLUGOSC_WARTOSCI))},
+    )
+    assert resp.status_code == 200
+    assert resp.json()["query"]
+
+
+@pytest.mark.django_db
+def test_endpoint_odrzuca_za_dluga_wartosc_w_podgrupie(client, uprawniony):
+    from bpp.multiseek_registry.djangoql_export import MAKS_DLUGOSC_WARTOSCI
+
+    form = _formularz_z_warunkami(1)
+    podgrupa = _formularz_z_wartoscia("x" * (MAKS_DLUGOSC_WARTOSCI + 1))
+    form["form_data"].append(["and"] + podgrupa["form_data"][1:])
+    resp = client.post(reverse("multiseek-do-djangoql"), {"json": json.dumps(form)})
+    assert resp.status_code == 400
+    assert "za długa" in resp.json()["error"]
+
+
+@pytest.mark.django_db
+def test_endpoint_odrzuca_zagniezdzona_strukture_w_wartosci(client, uprawniony):
+    wartosc = []
+    for _ in range(600):
+        wartosc = [wartosc]
+    resp = client.post(
+        reverse("multiseek-do-djangoql"),
+        {"json": json.dumps(_formularz_z_wartoscia(wartosc))},
+    )
+    assert resp.status_code == 400
+    assert "za długa" in resp.json()["error"]
+
+
+@pytest.mark.django_db
+def test_endpoint_odrzuca_za_dlugie_zapytanie(client, uprawniony, settings):
+    from bpp.multiseek_registry.djangoql_export import (
+        MAKS_DLUGOSC_WARTOSCI,
+        MAKS_DLUGOSC_ZAPYTANIA,
+    )
+
+    liczba = MAKS_DLUGOSC_ZAPYTANIA // MAKS_DLUGOSC_WARTOSCI + 1
+    settings.MULTISEEK_MAX_FIELDS = liczba
+    resp = client.post(
+        reverse("multiseek-do-djangoql"),
+        {
+            "json": json.dumps(
+                _formularz_z_wartoscia("x" * MAKS_DLUGOSC_WARTOSCI, liczba)
+            )
+        },
+    )
+    assert resp.status_code == 400
+    assert f"najwyżej {MAKS_DLUGOSC_ZAPYTANIA} znaków" in resp.json()["error"]

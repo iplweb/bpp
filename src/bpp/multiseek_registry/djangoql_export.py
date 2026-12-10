@@ -7,6 +7,7 @@ pola trudne nadpisuja metode `to_djangoql(value, operation)`. Kazdy fragment
 jest walidowany przeciw BppQLSchema(Rekord) — niepoprawne -> warning.
 """
 
+import json
 import logging
 from dataclasses import dataclass
 from dataclasses import field as dataclass_field
@@ -49,6 +50,53 @@ logger = logging.getLogger(__name__)
 # fragment wygenerowany z multiseek waliduje sie wobec tego samego schematu,
 # ktorym widok go potem uruchomi.
 _REKORD_SCHEMA = BppQLSchemaOgraniczony(Rekord)
+
+#: Najdłuższa wartość pojedynczego warunku formularza (po zapisaniu jako
+#: JSON — obejmuje też listy, np. zakresy). Formularz z przeglądarki nie
+#: ma powodu jej przekraczać; dłuższa to spreparowane dane, które
+#: konwerter wielokrotnie kopiowałby (escapowanie, parser, URL edytora).
+MAKS_DLUGOSC_WARTOSCI = 1000
+
+#: Najdłuższe wynikowe zapytanie DjangoQL zwracane przez konwerter.
+MAKS_DLUGOSC_ZAPYTANIA = 20_000
+
+KOMUNIKAT_WARTOSC_ZA_DLUGA = (
+    "Wartość warunku wyszukiwania jest za długa (najwyżej {limit} znaków)."
+)
+KOMUNIKAT_ZAPYTANIE_ZA_DLUGIE = (
+    "Zapytanie DjangoQL z tego formularza byłoby za długie (najwyżej {limit} "
+    "znaków). Uprość kryteria wyszukiwania."
+)
+
+
+def _warunki(grupa):
+    """Wszystkie warunki (słowniki) grupy formularza, także z podgrup."""
+    for element in grupa[1:] if isinstance(grupa, list) else ():
+        if isinstance(element, list):
+            yield from _warunki(element)
+        elif isinstance(element, dict):
+            yield element
+
+
+def dlugosc_wartosci(value):
+    """Długość wartości warunku zapisanej jako JSON; zbyt głęboko
+    zagnieżdżona wartość liczy się jako nieskończenie długa. Tekst liczymy
+    wprost (bez cudzysłowów i escapowania JSON)."""
+    if isinstance(value, str):
+        return len(value)
+    try:
+        return len(json.dumps(value, ensure_ascii=False))
+    except (RecursionError, TypeError, ValueError):
+        return float("inf")
+
+
+def za_dluga_wartosc(form_json):
+    """Czy któryś warunek formularza (słownik po ``json.loads``) ma wartość
+    dłuższą niż ``MAKS_DLUGOSC_WARTOSCI``."""
+    return any(
+        dlugosc_wartosci(warunek.get("value")) > MAKS_DLUGOSC_WARTOSCI
+        for warunek in _warunki(form_json.get("form_data"))
+    )
 
 
 def _build_scalar_op_map():
