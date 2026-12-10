@@ -56,8 +56,8 @@
                 </a>
             {% endif %}
             <form method="post" data-bez-blokady action="{% url 'bpp:browse_build_search' %}" class="uczelnia__form--inline">
-                {# Brak {% csrf_token %} celowo — BuildSearch jest @csrf_exempt #}
-                {# (zapis tylko do własnej sesji), by strona weszła do cache. #}
+                {# Brak {% csrf_token %} celowo — token dosyła token-wyszukiwania.js #}
+                {# (pobiera go przy wysyłce), by strona weszła do cache. #}
                 {# najnowsze=1: raport „lista", sortowanie po „utworzono" malejąco. #}
                 <input type="hidden" name="najnowsze" value="1">
                 {% if total_rekord_count > 25000 %}

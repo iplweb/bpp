@@ -95,6 +95,37 @@ def test_szukaj(page: Page, live_server):
 
 
 @pytest.mark.django_db
+def test_szukaj_i_podglad_wysylaja_token_csrf(
+    wydawnictwo_zwarte, page: Page, live_server
+):
+    """Wyniki i podgląd na żywo przyjmują POST tylko z tokenem CSRF — JS
+    wyszukiwarki musi go wysłać, a obie ścieżki muszą zwrócić wyniki."""
+    page.goto(live_server.url + reverse("multiseek:index"))
+    page.evaluate("Cookielaw.accept()")
+    page.wait_for_selector("#sendQueryButton", state="visible")
+
+    # Podgląd na żywo: POST do ./live-results/ w ramce list_frame.
+    with page.expect_response(
+        lambda r: "live-results" in r.url and r.request.method == "POST"
+    ) as podglad:
+        page.click("#sendQueryButton")
+    assert podglad.value.status == 200
+    assert "csrfmiddlewaretoken=" in (podglad.value.request.post_data or "")
+    ramka = page.frame_locator("iframe[name=list_frame]")
+    expect(ramka.locator(".multiseek-element").first).to_be_visible(timeout=15000)
+
+    # Pełne wyniki: POST do ./results/ w głównym oknie.
+    with page.expect_response(
+        lambda r: r.url.endswith("/multiseek/results/") and r.request.method == "POST"
+    ) as wyniki:
+        page.click("#multiseek-szukaj")
+    assert wyniki.value.status == 200
+    assert "csrfmiddlewaretoken=" in (wyniki.value.request.post_data or "")
+    expect(page.locator(".multiseek-element").first).to_be_visible(timeout=15000)
+    expect(page.locator("body")).not_to_contain_text("CSRF")
+
+
+@pytest.mark.django_db
 def test_multiseek_sortowanie_wg_zrodlo_lub_nadrzedne(
     uczelnia,
     page: Page,
@@ -217,8 +248,11 @@ def test_multiseek_edycja_tytulu(wydawnictwo_zwarte, page: Page, live_server):
 
     tytul.click()
     page.fill("textarea.multiseek-tytul-pole", "Publikacje wydziału 2024")
-    with page.expect_response(lambda r: "update-multiseek-title" in r.url):
+    with page.expect_response(lambda r: "update-multiseek-title" in r.url) as zapis:
         page.click(".jip-ok-button")
+    # Zmiana tytułu przyjmuje tylko POST z tokenem CSRF.
+    assert zapis.value.status == 200
+    assert "csrfmiddlewaretoken=" in (zapis.value.request.post_data or "")
     expect(tytul).to_have_text("Publikacje wydziału 2024")
 
     page.reload()
@@ -229,3 +263,18 @@ def test_multiseek_edycja_tytulu(wydawnictwo_zwarte, page: Page, live_server):
     page.fill("textarea.multiseek-tytul-pole", "Nie zapisuj")
     page.click(".jip-cancel-button")
     expect(tytul).to_have_text("Publikacje wydziału 2024")
+
+
+@pytest.mark.django_db
+def test_multiseek_reset_formularza_czysci_tytul_z_tokenem(page: Page, live_server):
+    """„Wyczyść” na formularzu wyszukiwarki zeruje tytuł raportu POST-em
+    z tokenem CSRF (bez tokenu serwer odpowiada 403)."""
+    page.goto(live_server.url + reverse("multiseek:index"))
+    page.evaluate("Cookielaw.accept()")
+    page.wait_for_selector("#resetFormButton", state="visible")
+    page.on("dialog", lambda dialog: dialog.accept())
+
+    with page.expect_response(lambda r: "update-multiseek-title" in r.url) as reset:
+        page.click("#resetFormButton")
+    assert reset.value.status == 200
+    assert "csrfmiddlewaretoken=" in (reset.value.request.post_data or "")

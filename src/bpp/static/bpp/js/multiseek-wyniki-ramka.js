@@ -7,7 +7,7 @@ function resetMultiseekTitle(form) {
     $.ajax({
         method: 'POST',
         url: document.getElementById('if').getAttribute('data-url-tytulu'),
-        data: {'value': ''},
+        data: {'value': '', csrfmiddlewaretoken: multiseek.csrfToken()},
         success: function () {
             return resetForm(form);
         }
