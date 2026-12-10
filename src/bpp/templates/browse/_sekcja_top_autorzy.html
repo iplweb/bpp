@@ -10,7 +10,7 @@
             <li class="autor-page__wspolautor">
                 <span class="autor-page__wspolautor-osoba">
                 {% if w.autor.pokazuj_w_wyszukiwaniu %}
-                {# Brak {% csrf_token %} celowo — BuildSearch jest @csrf_exempt, #}
+                {# Brak {% csrf_token %} celowo — token dosyła token-wyszukiwania.js, #}
                 {# a token blokowałby cache_publiczny strony (_ZAWIERA_CSRF). #}
                 <form method="post" data-bez-blokady
                       action="{% url "bpp:browse_build_search" %}"

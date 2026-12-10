@@ -93,8 +93,8 @@
         <div class="jednostka__quick-actions">
             <div class="przycisk-prac">
             <form method="post" data-bez-blokady action="{% url "bpp:browse_build_search" %}" class="jednostka__quick-actions-form">
-                {# Brak {% csrf_token %} celowo — BuildSearch jest @csrf_exempt #}
-                {# (zapis tylko do własnej sesji), by strona weszła do cache. #}
+                {# Brak {% csrf_token %} celowo — token dosyła token-wyszukiwania.js #}
+                {# (pobiera go przy wysyłce), by strona weszła do cache. #}
                 {% if not jednostka.parent_id and jednostka.ma_poddrzewo %}
                     {% if uczelnia.uzywaj_wydzialow %}
                         <input type="hidden" name="wydzial" value="{{ jednostka.pk }}"/>
@@ -332,7 +332,7 @@
     <div class="jednostka__quick-actions">
         <div class="przycisk-prac">
         <form method="post" data-bez-blokady action="{% url "bpp:browse_build_search" %}" class="jednostka__quick-actions-form">
-            {# Brak {% csrf_token %} celowo — BuildSearch jest @csrf_exempt. #}
+            {# Brak {% csrf_token %} celowo — token dosyła token-wyszukiwania.js. #}
             <input type="hidden" name="jednostka" value="{{ jednostka.pk }}"/>
             {% for descendant in descendants %}
                 <input type="hidden" name="jednostka" value="{{ descendant.pk }}"/>
@@ -366,7 +366,7 @@
         <form method="post" data-bez-blokady
               action="{% url "bpp:browse_build_search" %}"
               class="browserForm autor-page__search-form">
-            {# Brak {% csrf_token %} celowo — BuildSearch jest @csrf_exempt. #}
+            {# Brak {% csrf_token %} celowo — token dosyła token-wyszukiwania.js. #}
             <input type="hidden" name="jednostka" value="{{ jednostka.pk }}"/>
             {% for descendant in descendants %}
                 <input type="hidden" name="jednostka" value="{{ descendant.pk }}"/>
