@@ -17645,6 +17645,13 @@ COPY public.django_countdown_sitecountdown (id, countdown_time, message, long_de
 --
 
 COPY public.django_migrations (id, app, name, applied) FROM stdin;
+304	bpp	0215_auto_20200727_1407	2000-01-01 00:00:00+00
+196	bpp	0115_auto_20171111_0038	2000-01-01 00:00:00+00
+1088	import_pracownikow	0026_importpracownikow_uczelnia	2000-01-01 00:00:00+00
+1090	bpp	0470_indeksy_gin_i_funkcyjne	2000-01-01 00:00:00+00
+1093	bpp	0471_deduplikuj_autor_jednostka_bez_daty	2000-01-01 00:00:00+00
+1092	pbn_api	0077_constrainty_uuid_dyscyplin	2000-01-01 00:00:00+00
+43	pbn_api	0009_sentdata	2000-01-01 00:00:00+00
 246	bpp	0163_cachequeue	2000-01-01 00:00:00+00
 663	ewaluacja2021	0011_nullbooleanfield	2000-01-01 00:00:00+00
 95	bpp	0018_auto_20150824_1233	2000-01-01 00:00:00+00
@@ -17973,7 +17980,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 300	bpp	0212_upowaznienie_pbn	2000-01-01 00:00:00+00
 301	bpp	0212_charakter_formalny_charakter_ogolny	2000-01-01 00:00:00+00
 302	bpp	0213_merge_20200607_2047	2000-01-01 00:00:00+00
-304	bpp	0215_auto_20200727_1407	2000-01-01 00:00:00+00
 305	bpp	0216_element_repozytorium	2000-01-01 00:00:00+00
 307	bpp	0218_auto_20200727_2307	2000-01-01 00:00:00+00
 309	bpp	0220_auto_20200728_0011	2000-01-01 00:00:00+00
@@ -18735,7 +18741,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1231	bpp_setup_wizard	0001_initial	2000-01-01 00:00:00+00
 584	deduplikator_autorow	0007_add_duplicate_scan_models	2000-01-01 00:00:00+00
 79	bpp	0002_auto_20141020_1738	2000-01-01 00:00:00+00
-196	bpp	0115_auto_20171111_0038	2000-01-01 00:00:00+00
 1022	import_dyscyplin	0024_faza_b_ii2_repoint_wydzial	2000-01-01 00:00:00+00
 1023	import_polon	0016_importplikupolon_uczelnia	2000-01-01 00:00:00+00
 1024	import_punktacji_zrodel	0001_initial	2000-01-01 00:00:00+00
@@ -18827,17 +18832,12 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1110	zglos_publikacje	0027_zgloszenie_zaimportowane	2000-01-01 00:00:00+00
 1111	importer_publikacji	0020_importsession_zgloszenie	2000-01-01 00:00:00+00
 713	flexible_reports	0005_column_attrs	2000-01-01 00:00:00+00
-1088	import_pracownikow	0026_importpracownikow_uczelnia	2000-01-01 00:00:00+00
-1090	bpp	0470_indeksy_gin_i_funkcyjne	2000-01-01 00:00:00+00
-1093	bpp	0471_deduplikuj_autor_jednostka_bez_daty	2000-01-01 00:00:00+00
-1092	pbn_api	0077_constrainty_uuid_dyscyplin	2000-01-01 00:00:00+00
 531	bpp	0418_merge_20260601_0954	2000-01-01 00:00:00+00
 535	bpp	0421_cache_trigger_pk_filter	2000-01-01 00:00:00+00
 1228	importer_publikacji	0022_importedauthor_pbn_uid	2000-01-01 00:00:00+00
 800	importer_publikacji	0007_async_import_state	2000-01-01 00:00:00+00
 39	pbn_api	0005_auto_20210406_0436	2000-01-01 00:00:00+00
 986	bpp	0444_merge_20260616_1920	2000-01-01 00:00:00+00
-43	pbn_api	0009_sentdata	2000-01-01 00:00:00+00
 65	pbn_api	0031_auto_20210820_1544	2000-01-01 00:00:00+00
 66	pbn_api	0032_sent_data_pbn_uid	2000-01-01 00:00:00+00
 84	bpp	0007_charakter_formalny_nazwa_w_primo	2000-01-01 00:00:00+00
