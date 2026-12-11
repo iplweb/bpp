@@ -94,6 +94,52 @@ unikalna. Jeżeli rekord ma charakter, dla którego **nie ma** mapowania
 w danej uczelni, rekord **nie zostanie wysłany** do tej uczelni — redaktor
 zobaczy w podsumowaniu wysyłki konkretny powód pominięcia.
 
+## 2a. Reguły kolekcji: rekord w kilku kolekcjach
+
+DSpace pozwala, żeby item był widoczny w kilku kolekcjach naraz: ma jedną
+**kolekcję właścicielską** i dowolnie wiele **kolekcji zmapowanych**
+(w interfejsie DSpace: „Item Mapper”). Kolekcję właścicielską nadal wyznacza
+mapowanie z punktu 2 (charakter formalny). Kolekcje zmapowane wyznaczają
+**reguły kolekcji**: **Dane systemowe → Reguły kolekcji DSpace** (członek
+samej grupy „eksport do DSpace” — menu **DSpace**).
+
+Reguła ma:
+
+| Pole | Znaczenie |
+|---|---|
+| **Uczelnia** | Jak przy mapowaniach. |
+| **Nazwa** | Opis dla ludzi, np. „Prace po angielsku”. |
+| **Warunek (zapytanie)** | Zapytanie po rekordach w tej samej składni co strona **„Szukaj zapytaniem”**, np. `jezyk.skrot = "en"` albo `charakter_formalny.skrot = "AC" and rok >= 2020`. Niepoprawne zapytanie blokuje zapis. |
+| **UUID kolekcji DSpace** | Kolekcja docelowa — ta sama lista kolekcji pobierana na żywo z DSpace co przy mapowaniach. |
+| **Kolejność**, **Aktywna** | Porządek na liście; nieaktywna reguła nie działa. |
+
+Na stronie reguły pole **„Pasujące rekordy”** pokazuje, ile rekordów
+spełnia warunek, z linkiem do ich listy w „Szukaj zapytaniem” — od razu
+widać, czy warunek ma sens.
+
+Przykład: kolekcja właścicielska „Artykuły” z mapowania dla charakteru
+„Artykuł w czasopiśmie” oraz reguła „Prace po angielsku” z warunkiem
+`jezyk.skrot = "en"` i kolekcją „English publications” — artykuł po
+angielsku będzie widoczny w obu kolekcjach.
+
+Jak działa wysyłka:
+
+- kolekcje zmapowane rekordu = suma kolekcji wszystkich aktywnych reguł,
+  do których rekord pasuje (kolekcja właścicielska jest pomijana),
+- przy każdej wysyłce BPP **uzgadnia** mapowania: dodaje brakujące
+  i usuwa te, **które sam dodał**, a których reguły już nie wskazują;
+  mapowań zrobionych ręcznie w DSpace nie rusza (jeśli reguła wskazuje
+  kolekcję, do której item był już zmapowany ręcznie, BPP tylko to
+  odnotowuje i potem jej nie odmapuje),
+- zmiana reguł wymaga **ponownej wysyłki** rekordów, żeby objęła już
+  wysłane prace (rekord bez zmian w metadanych zostanie wtedy wysłany
+  ponownie tylko po to, żeby uzgodnić kolekcje),
+- reguła, której zapytanie przestało działać (np. po zmianie nazw pól),
+  jest przy wysyłce pomijana: BPP nie dodaje ani nie usuwa mapowań do jej
+  kolekcji i zapisuje ostrzeżenie w logu,
+- konto API DSpace musi mieć prawo dodawania itemów do kolekcji docelowych
+  reguł (tak jak do kolekcji właścicielskich).
+
 ## 3. Mapowanie pól BPP → DSpace
 
 Domyślnie BPP wysyła metadane w Dublin Core według stałego mapowania

@@ -7,6 +7,7 @@ from django.http import HttpResponseRedirect, JsonResponse
 from django.urls import NoReverseMatch, path, reverse
 from django.utils import timezone
 from django.utils.html import format_html, strip_tags
+from django.utils.http import urlencode
 from django.utils.translation import ngettext
 
 from bpp.util.ssrf import waliduj_url_integracji
@@ -24,6 +25,7 @@ from dspace_api.models import (
     Mapowanie_DSpace,
     Odpowiednik_DSpace,
     Propozycja_Odpowiednika_DSpace,
+    Regula_Kolekcji_DSpace,
     SentToDSpace,
 )
 from dspace_api.odpowiedniki import (
@@ -65,12 +67,9 @@ def _uczelnie_dostepne_dla(user):
     return qs
 
 
-@admin.register(Mapowanie_DSpace)
-class Mapowanie_DSpaceAdmin(admin.ModelAdmin):
-    list_display = ["uczelnia", "charakter_formalny", "collection_uuid", "opis"]
-    list_filter = ["uczelnia"]
-    autocomplete_fields = ["charakter_formalny"]
-    search_fields = ["opis"]
+class _KolekcjaDSpacePickerMixin:
+    """Uczelnia domyślna + pole ``collection_uuid`` jako lista kolekcji
+    pobierana na żywo z DSpace (wspólne dla mapowań i reguł kolekcji)."""
 
     class Media:
         js = ("dspace_api/dspace_collection_picker.js",)
@@ -101,6 +100,14 @@ class Mapowanie_DSpaceAdmin(admin.ModelAdmin):
                 }
             )
         return formfield
+
+
+@admin.register(Mapowanie_DSpace)
+class Mapowanie_DSpaceAdmin(_KolekcjaDSpacePickerMixin, admin.ModelAdmin):
+    list_display = ["uczelnia", "charakter_formalny", "collection_uuid", "opis"]
+    list_filter = ["uczelnia"]
+    autocomplete_fields = ["charakter_formalny"]
+    search_fields = ["opis"]
 
     def get_urls(self):
         urls = super().get_urls()
@@ -785,3 +792,63 @@ class Propozycja_Odpowiednika_DSpaceAdmin(
             decyzja=Propozycja_Odpowiednika_DSpace.DECYZJA.CZEKA
         ).update(decyzja=Propozycja_Odpowiednika_DSpace.DECYZJA.ODRZUCONO)
         self.message_user(request, f"Odrzucono propozycji: {ile}.", messages.SUCCESS)
+
+
+# --- Reguły kolekcji (rekord w wielu kolekcjach) -----------------------------
+
+
+@admin.register(Regula_Kolekcji_DSpace)
+class Regula_Kolekcji_DSpaceAdmin(
+    _TylkoDostepneUczelnieMixin, _KolekcjaDSpacePickerMixin, admin.ModelAdmin
+):
+    list_display = [
+        "nazwa",
+        "uczelnia",
+        "zapytanie",
+        "collection_uuid",
+        "kolejnosc",
+        "aktywna",
+        "pasujace_rekordy",
+    ]
+    list_filter = ["uczelnia", "aktywna"]
+    search_fields = ["nazwa", "zapytanie"]
+    fields = [
+        "uczelnia",
+        "nazwa",
+        "zapytanie",
+        "collection_uuid",
+        "kolejnosc",
+        "aktywna",
+        "pasujace_rekordy",
+    ]
+    readonly_fields = ["pasujace_rekordy"]
+
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        if db_field.name == "uczelnia":
+            kwargs["queryset"] = _uczelnie_dostepne_dla(request.user)
+        return super().formfield_for_foreignkey(db_field, request, **kwargs)
+
+    def formfield_for_dbfield(self, db_field, request, **kwargs):
+        formfield = super().formfield_for_dbfield(db_field, request, **kwargs)
+        if db_field.name == "zapytanie" and formfield is not None:
+            formfield.widget.attrs.update({"rows": 3, "spellcheck": "false"})
+        return formfield
+
+    @admin.display(description="Pasujące rekordy")
+    def pasujace_rekordy(self, obj):
+        from dspace_api.reguly import BladReguly, policz_rekordy
+
+        if obj is None or obj.pk is None:
+            return "— (pojawi się po zapisaniu)"
+        try:
+            ile = policz_rekordy(obj.zapytanie)
+        except BladReguly as e:
+            return f"⚠️ niepoprawne zapytanie: {e}"
+        url = (
+            reverse("bpp:zapytanie")
+            + "?"
+            + urlencode({"model": "rekord", "query": obj.zapytanie})
+        )
+        return format_html(
+            '{} — <a href="{}" target="_blank" rel="noopener">🔎 pokaż</a>', ile, url
+        )

@@ -301,6 +301,7 @@ class Uczelnia(
             "cerif_export.OdpietaPrzynaleznosc.uczelnia",
             "dspace_api.Mapowanie_DSpace.uczelnia",
             "dspace_api.Mapowanie_Pola_DSpace.uczelnia",
+            "dspace_api.Regula_Kolekcji_DSpace.uczelnia",
             "dspace_api.SentToDSpace.uczelnia",
             "dspace_api.Odpowiednik_DSpace.uczelnia",
             "dspace_api.Dopasowanie_DSpace.uczelnia",

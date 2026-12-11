@@ -84,12 +84,18 @@ class DSpaceClient:
 
     def _stronicuj(self, url, klucz, params=None):
         """Przejdź wszystkie strony listy HAL; zwraca elementy
-        ``_embedded[klucz]``."""
+        ``_embedded[klucz]`` (``klucz=None`` — pierwsza lista w ``_embedded``,
+        gdy nazwa klucza zależy od wersji DSpace)."""
         params = dict(params or {})
         params.setdefault("size", 100)
         while url:
             dane = self._get_json(url, params)
-            yield from dane.get("_embedded", {}).get(klucz, [])
+            embedded = dane.get("_embedded", {})
+            if klucz is None:
+                listy = [v for v in embedded.values() if isinstance(v, list)]
+                yield from (listy[0] if listy else [])
+            else:
+                yield from embedded.get(klucz, [])
             url = dane.get("_links", {}).get("next", {}).get("href")
             # link „next” zawiera już wszystkie parametry kolejnej strony
             params = None
@@ -122,6 +128,47 @@ class DSpaceClient:
                     nazwa += f".{pole['qualifier']}"
                 pola.add(nazwa)
         return pola
+
+    # --- Kolekcje zmapowane itemu (mappedCollections) ----------------------
+    # RestContract items.md: GET/POST (text/uri-list)
+    # /api/core/items/{uuid}/mappedCollections, DELETE …/{collection_uuid};
+    # POST i DELETE zwracają 204 (także gdy nic się nie zmieniło), 422 gdy
+    # kolekcja nie istnieje albo jest właścicielską.
+
+    def _api(self):
+        return self.uczelnia.dspace_api_endpoint.rstrip("/")
+
+    def get_mapped_collections(self, item_uuid):
+        """Zbiór UUID (str) kolekcji, do których item jest zmapowany."""
+        url = f"{self._api()}/core/items/{item_uuid}/mappedCollections"
+        return {str(c["uuid"]) for c in self._stronicuj(url, None) if c.get("uuid")}
+
+    def get_owning_collection(self, item_uuid):
+        """UUID (str) kolekcji właścicielskiej itemu albo ``None``."""
+        dane = self._get_json(f"{self._api()}/core/items/{item_uuid}/owningCollection")
+        uuid = (dane or {}).get("uuid")
+        return str(uuid) if uuid else None
+
+    def map_collection(self, item_uuid, collection_uuid):
+        url = f"{self._api()}/core/items/{item_uuid}/mappedCollections"
+        uri = f"{self._api()}/core/collections/{collection_uuid}"
+        r = self._raw.api_post_uri(url, None, uri)
+        if r.status_code != 204:
+            raise DSpaceApiError(
+                f"Mapowanie itemu {item_uuid} do kolekcji {collection_uuid} "
+                f"nie powiodło się: HTTP {r.status_code} {r.text[:200]}"
+            )
+
+    def unmap_collection(self, item_uuid, collection_uuid):
+        url = (
+            f"{self._api()}/core/items/{item_uuid}/mappedCollections/{collection_uuid}"
+        )
+        r = self._raw.api_delete(url, None)
+        if r.status_code != 204:
+            raise DSpaceApiError(
+                f"Odmapowanie itemu {item_uuid} z kolekcji {collection_uuid} "
+                f"nie powiodło się: HTTP {r.status_code} {r.text[:200]}"
+            )
 
     def patch_item(self, item_uuid, dc_dict):
         item = Item({"uuid": str(item_uuid), "metadata": dc_dict, "inArchive": True})

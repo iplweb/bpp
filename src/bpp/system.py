@@ -93,6 +93,7 @@ from dspace_api.models import (
     Mapowanie_DSpace,
     Odpowiednik_DSpace,
     Propozycja_Odpowiednika_DSpace,
+    Regula_Kolekcji_DSpace,
     SentToDSpace,
 )
 from ewaluacja_common.models import Rodzaj_Autora
@@ -274,6 +275,7 @@ groups = {
     # superuser.
     GR_EKSPORT_DSPACE: [
         Mapowanie_DSpace,
+        Regula_Kolekcji_DSpace,
         SentToDSpace,
         Odpowiednik_DSpace,
         Dopasowanie_DSpace,
