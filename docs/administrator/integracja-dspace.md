@@ -131,14 +131,43 @@ Jak działa wysyłka:
   mapowań zrobionych ręcznie w DSpace nie rusza (jeśli reguła wskazuje
   kolekcję, do której item był już zmapowany ręcznie, BPP tylko to
   odnotowuje i potem jej nie odmapuje),
-- zmiana reguł wymaga **ponownej wysyłki** rekordów, żeby objęła już
-  wysłane prace (rekord bez zmian w metadanych zostanie wtedy wysłany
-  ponownie tylko po to, żeby uzgodnić kolekcje),
+- zmiana reguł obejmuje już wysłane prace przy ich **ponownej wysyłce**
+  albo po przeliczeniu przyciskiem **„Zastosuj do wysłanych rekordów”**
+  (niżej),
 - reguła, której zapytanie przestało działać (np. po zmianie nazw pól),
   jest przy wysyłce pomijana: BPP nie dodaje ani nie usuwa mapowań do jej
   kolekcji i zapisuje ostrzeżenie w logu,
 - konto API DSpace musi mieć prawo dodawania itemów do kolekcji docelowych
   reguł (tak jak do kolekcji właścicielskich).
+
+### Zastosuj reguły do rekordów już wysłanych
+
+Nowa albo zmieniona reguła działa przy kolejnych wysyłkach. Żeby od razu
+objąć nią prace wysłane wcześniej — bez ponownego wysyłania metadanych —
+użyj jednego z przycisków:
+
+- **„🔄 Zastosuj do wysłanych rekordów”** na stronie reguły albo akcja
+  **„Zastosuj zaznaczone reguły do wysłanych rekordów”** na liście reguł —
+  przelicza rekordy, które pasują do reguły **albo** są już przypięte do
+  jej kolekcji (dzięki temu po wyłączeniu lub zawężeniu reguły przypięcia
+  znikną),
+- **„🔄 Przelicz wszystkie wysłane rekordy uczelni”** nad listą reguł —
+  przelicza wszystkie rekordy uczelni wysłane do DSpace; tego użyj po
+  **usunięciu** reguły.
+
+Najpierw zobaczysz stronę z liczbą rekordów do przeliczenia; przeliczenie
+rusza po potwierdzeniu i biegnie w tle. Każdy rekord jest uzgadniany ze
+**wszystkimi aktywnymi regułami uczelni** (przypięcia rekordu to suma
+reguł, więc przeliczenie jednej reguły nie zdejmie kolekcji wskazanej
+przez inną). Zasady są te same co przy wysyłce: przypięcia zrobione
+ręcznie w DSpace zostają.
+
+Wynik — liczbę dodanych i usuniętych przypięć oraz rekordów z błędem —
+pokazuje lista **„📋 Przebiegi przeliczeń”** (przycisk nad listą reguł;
+odśwież stronę, by zobaczyć postęp). Błąd pojedynczego rekordu nie
+przerywa przebiegu; opis ostatniego błędu jest w szczegółach przebiegu.
+Przeliczane są tylko prace wysłane z BPP — odpowiedników podpiętych
+z wyszukiwania (punkt 5) BPP w DSpace nie zmienia.
 
 ## 3. Mapowanie pól BPP → DSpace
 

@@ -1,0 +1,56 @@
+{% extends "admin/base_site.html" %}
+{% load i18n admin_urls %}
+{# Strona pośrednia przed przeliczeniem przypięć kolekcji (reguły kolekcji DSpace). #}
+{% block breadcrumbs %}
+<ul class="grp-horizontal-list">
+    <li><a href="{% url 'admin:index' %}">{% trans "Home" %}</a></li>
+    <li><a href="{% url 'admin:dspace_api_regula_kolekcji_dspace_changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a></li>
+    <li>Zastosuj do wysłanych rekordów</li>
+</ul>
+{% endblock %}
+{% block content %}
+<div class="g-d-c">
+{% if wybierz_uczelnie %}
+    <form action="" method="get">
+        <fieldset class="module grp-module">
+            <h2>🔄 Przelicz przypięcia wszystkich wysłanych rekordów uczelni</h2>
+            <div class="grp-row">
+                <p class="grp-description">Wybierz uczelnię. Na następnej stronie zobaczysz, ile rekordów zostanie przeliczonych.</p>
+                <select name="uczelnia">
+                    {% for u in wybierz_uczelnie %}<option value="{{ u.pk }}">{{ u }}</option>{% endfor %}
+                </select>
+            </div>
+        </fieldset>
+        <div class="grp-module grp-submit-row grp-fixed-footer">
+            <ul><li><input type="submit" value="Dalej" class="grp-button grp-default" /></li></ul>
+        </div>
+    </form>
+{% else %}
+    <form action="" method="post">{% csrf_token %}
+        <fieldset class="module grp-module">
+            <h2>🔄 Zastosować reguły kolekcji do rekordów już wysłanych do DSpace?</h2>
+            <div class="grp-row">
+                <p class="grp-description">Dla każdego rekordu BPP uzgodni w DSpace kolekcje zmapowane z <strong>aktualnymi, aktywnymi regułami uczelni</strong>: doda brakujące przypięcia i usunie te, które dodał sam, a które przestały pasować. Przypięć zrobionych ręcznie w DSpace nie rusza. Metadane rekordów nie są wysyłane ponownie. Przeliczenie biegnie w tle.</p>
+            </div>
+            {% for grupa in grupy %}
+            <div class="grp-row">
+                <p><strong>{{ grupa.uczelnia }}</strong> —
+                {% if grupa.reguly %}rekordy pasujące do reguł lub przypięte do ich kolekcji:
+                    {% for r in grupa.reguly %}„{{ r.nazwa }}”{% if not forloop.last %}, {% endif %}{% endfor %}
+                {% else %}wszystkie rekordy wysłane do DSpace{% endif %}:
+                <strong>{{ grupa.liczba }}</strong> do przeliczenia.</p>
+                <input type="hidden" name="uczelnia" value="{{ grupa.uczelnia.pk }}" />
+            </div>
+            {% endfor %}
+            {% for r in reguly %}<input type="hidden" name="regula" value="{{ r.pk }}" />{% endfor %}
+        </fieldset>
+        <div class="grp-module grp-submit-row grp-fixed-footer">
+            <ul>
+                <li class="grp-float-left"><a href="{% url 'admin:dspace_api_regula_kolekcji_dspace_changelist' %}" class="grp-button grp-cancel-link">{% trans "No, take me back" %}</a></li>
+                <li><input type="submit" name="potwierdz" value="🔄 Tak, przelicz w tle" class="grp-button grp-default" /></li>
+            </ul>
+        </div>
+    </form>
+{% endif %}
+</div>
+{% endblock %}

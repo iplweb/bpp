@@ -128,3 +128,82 @@ def synchronizuj_kolekcje(client, item_uuid, docelowe, nieustalone, mapped):
         if mapped[kolekcja] == DODANA_PRZEZ_BPP:
             client.unmap_collection(item_uuid, kolekcja)
         del mapped[kolekcja]
+
+
+# --- Przeliczenie przypięć dla rekordów już wysłanych -------------------------
+
+
+def wyslane_do_przeliczenia(uczelnia, reguly=None):
+    """``SentToDSpace`` uczelni z itemem w DSpace, których przypięcia trzeba
+    przeliczyć.
+
+    ``reguly=None`` — wszystkie wysłane rekordy uczelni (to odkręca też skutki
+    reguł już usuniętych). Lista reguł — rekordy pasujące do którejkolwiek
+    z nich ORAZ rekordy, które mają już przypięcie do kolekcji którejś z nich
+    (żeby reguła wyłączona albo zawężona dała się odkręcić). Reguła
+    z niepoprawnym zapytaniem wnosi tylko tę drugą grupę."""
+    from dspace_api.models import SentToDSpace
+
+    qs = SentToDSpace.objects.filter(
+        uczelnia=uczelnia, dspace_uuid__isnull=False
+    ).order_by("pk")
+    if reguly is None:
+        return list(qs)
+
+    kolekcje = {str(r.collection_uuid) for r in reguly}
+    pasujace = set()
+    for regula in reguly:
+        try:
+            pasujace.update(
+                tuple(pk)
+                for pk in rekordy_reguly(regula.zapytanie).values_list("id", flat=True)
+            )
+        except BladReguly:
+            logger.warning(
+                "DSpace: reguła kolekcji %s ma niepoprawne zapytanie — przeliczam "
+                "tylko rekordy przypięte już do jej kolekcji",
+                regula.pk,
+                exc_info=True,
+            )
+    return [
+        sent
+        for sent in qs
+        if (sent.content_type_id, sent.object_id) in pasujace
+        or kolekcje & set(sent.mapped_collections or {})
+    ]
+
+
+def przelicz_wyslany(client, sent):
+    """Uzgodnij przypięcia jednego wysłanego rekordu z AKTUALNYMI regułami
+    uczelni (wszystkimi — przypięcia rekordu to suma reguł). Zapisuje
+    ``mapped_collections`` także przy częściowej awarii. Zwraca
+    ``(dodano, usunieto)``."""
+    from dspace_api.models import Mapowanie_DSpace, SentToDSpace
+
+    rec = sent.object
+    if rec is None:
+        return 0, 0
+    wlascicielska = (
+        Mapowanie_DSpace.objects.filter(
+            uczelnia_id=sent.uczelnia_id,
+            charakter_formalny_id=getattr(rec, "charakter_formalny_id", None),
+        )
+        .values_list("collection_uuid", flat=True)
+        .first()
+    )
+    docelowe, nieustalone = kolekcje_z_regul(rec, sent.uczelnia, wlascicielska)
+    przed = dict(sent.mapped_collections or {})
+    mapped = dict(przed)
+    try:
+        synchronizuj_kolekcje(client, sent.dspace_uuid, docelowe, nieustalone, mapped)
+    finally:
+        if mapped != przed:
+            # Tylko to pole — równoległa wysyłka rekordu nie traci reszty.
+            SentToDSpace.objects.filter(pk=sent.pk).update(mapped_collections=mapped)
+    dodano = sum(
+        1 for k, v in mapped.items() if v == DODANA_PRZEZ_BPP and k not in przed
+    )
+    usunieto = sum(
+        1 for k, v in przed.items() if v == DODANA_PRZEZ_BPP and k not in mapped
+    )
+    return dodano, usunieto

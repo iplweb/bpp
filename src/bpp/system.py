@@ -93,6 +93,7 @@ from dspace_api.models import (
     Mapowanie_DSpace,
     Odpowiednik_DSpace,
     Propozycja_Odpowiednika_DSpace,
+    Przeliczenie_Kolekcji_DSpace,
     Regula_Kolekcji_DSpace,
     SentToDSpace,
 )
@@ -276,6 +277,7 @@ groups = {
     GR_EKSPORT_DSPACE: [
         Mapowanie_DSpace,
         Regula_Kolekcji_DSpace,
+        Przeliczenie_Kolekcji_DSpace,
         SentToDSpace,
         Odpowiednik_DSpace,
         Dopasowanie_DSpace,

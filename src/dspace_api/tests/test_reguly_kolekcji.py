@@ -371,3 +371,209 @@ def test_admin_regula_zle_zapytanie_blad_formularza(uczelnia_dspace, admin_clien
     assert resp.status_code == 200
     assert "Niepoprawne zapytanie" in resp.content.decode()
     assert not Regula_Kolekcji_DSpace.objects.exists()
+
+
+# --- „Zastosuj do wysłanych rekordów” -----------------------------------------
+
+
+def _przelicz(przeliczenie, mapped=(), map_side_effect=None):
+    from dspace_api.tasks import przelicz_kolekcje_wyslanych
+
+    with mock.patch("dspace_api.client.DSpaceClient") as ClientCls:
+        client = ClientCls.return_value
+        client.get_mapped_collections.return_value = set(mapped)
+        client.get_owning_collection.return_value = WLASCICIELSKA
+        if map_side_effect is not None:
+            client.map_collection.side_effect = map_side_effect
+        przelicz_kolekcje_wyslanych(przeliczenie.pk)
+    przeliczenie.refresh_from_db()
+    return client
+
+
+def _nowe_przeliczenie(uczelnia, reguly=()):
+    from dspace_api.models import Przeliczenie_Kolekcji_DSpace
+
+    return Przeliczenie_Kolekcji_DSpace.objects.create(
+        uczelnia=uczelnia, reguly=[r.pk for r in reguly]
+    )
+
+
+@pytest.mark.django_db
+def test_przeliczenie_dodaje_bez_wysylki_metadanych(artykul, uczelnia_dspace):
+    _eksportuj(artykul)  # wysłany zanim powstała reguła
+    regula = _regula(uczelnia_dspace, 'jezyk.skrot = "en"', ANGIELSKIE)
+
+    p = _nowe_przeliczenie(uczelnia_dspace, [regula])
+    client = _przelicz(p)
+
+    client.map_collection.assert_called_once_with(ITEM, ANGIELSKIE)
+    client.patch_item.assert_not_called()
+    client.create_item.assert_not_called()
+    assert (p.status, p.do_przeliczenia, p.przeliczono) == ("zakonczone", 1, 1)
+    assert (p.dodano, p.usunieto, p.bledy) == (1, 0, 0)
+    assert _sent(artykul, uczelnia_dspace).mapped_collections == {ANGIELSKIE: "bpp"}
+
+
+@pytest.mark.django_db
+def test_przeliczenie_wylaczonej_reguly_odmapowuje(artykul, uczelnia_dspace):
+    regula = _regula(uczelnia_dspace, 'jezyk.skrot = "en"', ANGIELSKIE)
+    _eksportuj(artykul)
+    regula.aktywna = False
+    regula.save()
+
+    # Rekord już nie pasuje do aktywnej reguły, ale jest przypięty do jej
+    # kolekcji — więc wchodzi w zakres i przypięcie jest zdejmowane.
+    p = _nowe_przeliczenie(uczelnia_dspace, [regula])
+    client = _przelicz(p)
+
+    client.unmap_collection.assert_called_once_with(ITEM, ANGIELSKIE)
+    assert (p.dodano, p.usunieto) == (0, 1)
+    assert _sent(artykul, uczelnia_dspace).mapped_collections == {}
+
+
+@pytest.mark.django_db
+def test_przeliczenie_wszystkich_odkreca_usunieta_regule(artykul, uczelnia_dspace):
+    regula = _regula(uczelnia_dspace, 'jezyk.skrot = "en"', ANGIELSKIE)
+    _eksportuj(artykul)
+    regula.delete()
+
+    p = _nowe_przeliczenie(uczelnia_dspace)  # bez reguł = wszystkie wysłane
+    client = _przelicz(p)
+
+    client.unmap_collection.assert_called_once_with(ITEM, ANGIELSKIE)
+    assert p.usunieto == 1
+
+
+@pytest.mark.django_db
+def test_przeliczenie_nie_rusza_recznych_i_innych_regul(artykul, uczelnia_dspace):
+    a = _regula(uczelnia_dspace, 'jezyk.skrot = "en"', ANGIELSKIE, nazwa="a")
+    _regula(uczelnia_dspace, "rok = 2024", STARE, nazwa="b")
+    _eksportuj(artykul)
+    sent = _sent(artykul, uczelnia_dspace)
+    assert sent.mapped_collections == {ANGIELSKIE: "bpp", STARE: "bpp"}
+
+    # Przeliczenie tylko reguły „a” liczy WSZYSTKIE reguły uczelni — kolekcja
+    # reguły „b” zostaje.
+    p = _nowe_przeliczenie(uczelnia_dspace, [a])
+    client = _przelicz(p)
+    client.unmap_collection.assert_not_called()
+    client.map_collection.assert_not_called()
+    assert (p.dodano, p.usunieto) == (0, 0)
+
+
+@pytest.mark.django_db
+def test_przeliczenie_blad_rekordu_liczony_i_nie_przerywa(
+    artykul, uczelnia_dspace, jezyki
+):
+    from dspace_api.client import DSpaceApiError
+    from dspace_api.models import SentToDSpace
+
+    regula = _regula(uczelnia_dspace, "rok = 2024", ANGIELSKIE)
+    drugi = baker.make(
+        "bpp.Wydawnictwo_Ciagle",
+        tytul_oryginalny="Drugi",
+        rok=2024,
+        charakter_formalny=artykul.charakter_formalny,
+        jezyk=jezyki[0],
+    )
+    for rec, uuid in ((artykul, ITEM), (drugi, STARE)):
+        SentToDSpace.objects.create(
+            object=rec,
+            uczelnia=uczelnia_dspace,
+            dspace_uuid=uuid,
+            data_sent={},
+            submitted_successfully=True,
+        )
+
+    p = _nowe_przeliczenie(uczelnia_dspace, [regula])
+    _przelicz(p, map_side_effect=[DSpaceApiError("HTTP 403"), None])
+
+    assert p.status == "zakonczone"
+    assert (p.przeliczono, p.dodano, p.bledy) == (2, 1, 1)
+    assert "HTTP 403" in p.blad
+
+
+@pytest.mark.django_db
+def test_przeliczenie_blad_logowania_konczy_przebieg_bledem(artykul, uczelnia_dspace):
+    from dspace_api.client import DSpaceAuthError
+    from dspace_api.tasks import przelicz_kolekcje_wyslanych
+
+    _eksportuj(artykul)
+    p = _nowe_przeliczenie(uczelnia_dspace)
+    with mock.patch("dspace_api.client.DSpaceClient") as ClientCls:
+        ClientCls.return_value.authenticate.side_effect = DSpaceAuthError("x")
+        with pytest.raises(DSpaceAuthError):
+            przelicz_kolekcje_wyslanych(p.pk)
+    p.refresh_from_db()
+    assert p.status == "blad"
+
+
+@pytest.mark.django_db
+def test_admin_przelicz_potwierdzenie_i_uruchomienie(
+    artykul, uczelnia_dspace, admin_client, django_capture_on_commit_callbacks
+):
+    from django.urls import reverse
+
+    from dspace_api.models import Przeliczenie_Kolekcji_DSpace
+
+    _eksportuj(artykul)
+    regula = _regula(uczelnia_dspace, 'jezyk.skrot = "en"', ANGIELSKIE)
+    url = reverse("admin:dspace_api_regula_kolekcji_dspace_przelicz")
+
+    # przycisk na stronie reguły
+    strona = admin_client.get(
+        reverse("admin:dspace_api_regula_kolekcji_dspace_change", args=[regula.pk])
+    )
+    assert f"{url}?regula={regula.pk}" in strona.content.decode()
+
+    # GET = tylko strona pośrednia z liczbą rekordów, nic nie uruchamia
+    r = admin_client.get(url, {"regula": regula.pk})
+    tresc = r.content.decode()
+    assert r.status_code == 200
+    assert "<strong>1</strong> do przeliczenia" in tresc
+    assert not Przeliczenie_Kolekcji_DSpace.objects.exists()
+
+    with (
+        mock.patch("dspace_api.admin.przelicz_kolekcje_wyslanych") as task,
+        django_capture_on_commit_callbacks(execute=True),
+    ):
+        r = admin_client.post(url, {"regula": regula.pk, "potwierdz": "1"})
+    assert r.status_code == 302
+    p = Przeliczenie_Kolekcji_DSpace.objects.get()
+    assert p.reguly == [regula.pk]
+    task.delay.assert_called_once_with(p.pk)
+
+    assert admin_client.get(r["Location"]).status_code == 200
+
+
+@pytest.mark.django_db
+def test_admin_przelicz_wszystkie_wybor_uczelni_i_akcja(
+    artykul, uczelnia_dspace, admin_client
+):
+    from django.urls import reverse
+
+    url = reverse("admin:dspace_api_regula_kolekcji_dspace_przelicz")
+    r = admin_client.get(url)
+    assert 'name="uczelnia"' in r.content.decode()
+    r = admin_client.get(url, {"uczelnia": uczelnia_dspace.pk})
+    assert "wszystkie rekordy wysłane do DSpace" in r.content.decode()
+
+    regula = _regula(uczelnia_dspace, 'jezyk.skrot = "en"', ANGIELSKIE)
+    r = admin_client.post(
+        reverse("admin:dspace_api_regula_kolekcji_dspace_changelist"),
+        {"action": "przelicz_action", "_selected_action": [regula.pk]},
+    )
+    assert r.status_code == 302
+    assert r["Location"] == f"{url}?regula={regula.pk}"
+
+
+@pytest.mark.django_db
+def test_admin_przelicz_bez_uprawnien(uczelnia_dspace, client, django_user_model):
+    from django.urls import reverse
+
+    user = django_user_model.objects.create_user(
+        username="redaktor2", password="x" + "y", is_staff=True
+    )
+    client.force_login(user)
+    r = client.get(reverse("admin:dspace_api_regula_kolekcji_dspace_przelicz"))
+    assert r.status_code == 403
