@@ -109,7 +109,7 @@ Pakiet ma też polecenie `polon2`, którym można sprawdzić konto i role
 w panelu:
 
 ```bash
-uv tool install "git+https://github.com/iplweb/polon2-client@v0.1.0"
+uv tool install polon2-client   # z PyPI
 polon2 login                 # login, hasło (niewidoczne), kod OTP
 polon2 institutions          # instytucje, w których konto ma role
 polon2 count employees       # liczba pracowników instytucji

@@ -36,7 +36,7 @@ dependencies = [
     "pbn-client>=0.2.4,<0.3",
     "django-polish-inflection>=0.1.1,<0.2",
     # Klient API POL-on 2 wydzielony z polon_api (github.com/iplweb/polon2-client).
-    "polon2-client>=0.1,<0.2",
+    "polon2-client>=0.1.1,<0.2",
     "django-axes>=9.1.0,<10",
     "arrow>=1.3,<2",
     "numpy>=2.4.6",
@@ -504,10 +504,6 @@ django-import-export = { git = "https://github.com/mpasternak/django-import-expo
 # A2) nie jest jeszcze na PyPI. Pin do commita gałęzi feat/deleted-marker
 # (stacked na feat/sync-dictionary). USUŃ po wydaniu 0.2.2 na PyPI.
 django-pbn-client = { git = "https://github.com/iplweb/django-pbn-client.git", rev = "bb952e98967a96f96cd3773e3dcfcaf4555c8690" }
-# TYMCZASOWO: polon2-client nie jest jeszcze na PyPI (wydamy po pierwszym
-# prawdziwym pobraniu z POL-on). Pin do commita taga v0.1.0. USUŃ po wydaniu
-# na PyPI.
-polon2-client = { git = "https://github.com/iplweb/polon2-client.git", rev = "aaa70d8eee5d4b8d9ef87627b6b62492f3a45664" }
 
 # Konfiguracja `pytest-testcontainers-django` — pluginu pytest, ktory
 # startuje kontenery PG/Redis przed importem Django settings i wstrzykuje

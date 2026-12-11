@@ -560,7 +560,7 @@ requires-dist = [
     { name = "pathspec", specifier = ">=1.1.1" },
     { name = "pbn-client", specifier = ">=0.2.4,<0.3" },
     { name = "pillow", specifier = ">=13.0,<14" },
-    { name = "polon2-client", git = "https://github.com/iplweb/polon2-client.git?rev=aaa70d8eee5d4b8d9ef87627b6b62492f3a45664" },
+    { name = "polon2-client", specifier = ">=0.1.1,<0.2" },
     { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.2" },
     { name = "pygad", specifier = ">=3.9.2" },
     { name = "pylatexenc", specifier = ">=2.11" },
@@ -4212,10 +4212,14 @@ wheels = [
 
 [[package]]
 name = "polon2-client"
-version = "0.1.0"
-source = { git = "https://github.com/iplweb/polon2-client.git?rev=aaa70d8eee5d4b8d9ef87627b6b62492f3a45664#aaa70d8eee5d4b8d9ef87627b6b62492f3a45664" }
+version = "0.1.1"
+source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "requests" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/1f/c5/7c62691edc106e24f830d19f315e761b23defafdd13d65387a6f7eaea35e/polon2_client-0.1.1.tar.gz", hash = "sha256:3523375b11e6749b1dab67681947fb97707abeac8a125b5126aff389f90b5675", size = 23175, upload-time = "2026-12-11T17:18:50.458Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/61/30/ec0701f6ab1aa9571508ad9c56ec81342806100553317a38dddb03a7e1b0/polon2_client-0.1.1-py3-none-any.whl", hash = "sha256:3733e2695d4203018d33b6e8629796b639ad3520be0e65fbae0f5ad4c1ebe933", size = 21549, upload-time = "2026-12-11T17:18:49.325Z" },
 ]
 
 [[package]]
