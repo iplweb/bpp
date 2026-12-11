@@ -1,0 +1,2945 @@
+{
+ "zrodlo": "https://polon2.opi.org.pl/arts-api/v1.0/dictionary/ (publiczne, bez logowania)",
+ "pobrano": "2026-12-11",
+ "kindsAndTypes": {
+  "artKinds": [
+   {
+    "discipline": {
+     "code": "DS010801N",
+     "label": "sztuki filmowe i teatralne"
+    },
+    "kindValues": [
+     {
+      "code": "R01N1.1",
+      "label": "1.1 reżyseria lub reżyseria światła; autorstwo: scenariusza, adaptacji, scenografii, kostiumów, zdjęć lub choreografii; montaż, produkcja, dramaturgia, kierownictwo produkcji lub pierwszoplanowa rola – w przypadku filmu fabularnego, dokumentalnego lub animowanego, realizacji telewizyjnej lub serialu telewizyjnego"
+     },
+     {
+      "code": "R01N1.2",
+      "label": "1.2 reżyseria lub reżyseria światła; autorstwo: scenariusza, adaptacji, tekstu sztuki, scenografii, kostiumów lub choreografii; dramaturgia lub pierwszoplanowa rola – w przypadku spektaklu teatralnego, muzycznego lub telewizyjnego"
+     },
+     {
+      "code": "R01N1.3",
+      "label": "1.3 autorstwo muzyki do spektaklu teatralnego, muzycznego, tanecznego lub telewizyjnego, lub do filmu"
+     },
+     {
+      "code": "R01N1.4",
+      "label": "1.4 retrospektywa dorobku artystycznego na prestiżowym festiwalu teatralnym lub filmowym, w telewizji lub podczas wydarzenia dedykowanego twórcy zorganizowanego przez renomowaną instytucję kultury"
+     },
+     {
+      "code": "R01N2.1",
+      "label": "2.1 autorstwo realizacji multimedialnej lub fotograficznej rozpowszechnionej w renomowanej galerii lub w innej przestrzeni podczas znaczącego wydarzenia artystycznego"
+     },
+     {
+      "code": "R01N2.2",
+      "label": "2.2 indywidualna wystawa dzieł multimedialnych lub fotograficznych zorganizowana przez instytucję kultury"
+     },
+     {
+      "code": "R01N3.1",
+      "label": "3.1 postprodukcja obrazu, dźwięku lub efektów specjalnych lub rekonstrukcja cyfrowa dzieła filmowego"
+     },
+     {
+      "code": "R01N3.2",
+      "label": "3.2 rola drugoplanowa (z wyłączeniem epizodów i statystowania) w filmie, serialu telewizyjnym lub spektaklu teatralnym, muzycznym lub telewizyjnym"
+     },
+     {
+      "code": "R01N3.3",
+      "label": "3.3 reżyseria dubbingu lub słuchowiska, pierwszoplanowa rola w dubbingu lub słuchowisku, audiobook wydany na dowolnym nośniku lub rola w dokumencie fabularyzowanym (z wyłączeniem epizodów i statystowania)"
+     },
+     {
+      "code": "R01N3.4",
+      "label": "3.4 autorstwo scenariusza filmowego lub teatralnego w realizacji"
+     },
+     {
+      "code": "R01N4.1",
+      "label": "4.1 pełnienie funkcji koordynatora przedsięwzięcia teatralnego, filmowego lub z zakresu fotografii lub funkcji kuratora spektaklu teatralnego lub festiwalu teatralnego, filmowego lub z zakresu fotografii o zasięgu co najmniej ogólnopolskim"
+     },
+     {
+      "code": "R01N4.2",
+      "label": "4.2 udział w jury konkursu lub festiwalu teatralnego, filmowego lub z zakresu fotografii o zasięgu co najmniej ogólnopolskim, zorganizowanych poza ewaluowanym podmiotem przez renomowaną instytucję kultury"
+     },
+     {
+      "code": "R01N4.3",
+      "label": "4.3 drugoplanowa rola w słuchowisku lub dubbingu lub udział w czytaniu lub działaniu performatywnym"
+     },
+     {
+      "code": "R01N4.4",
+      "label": "4.4 autorski projekt lalki teatralnej"
+     },
+     {
+      "code": "R01N4.5",
+      "label": "4.5 aranżacja muzyki do spektaklu teatralnego, muzycznego, tanecznego lub telewizyjnego"
+     },
+     {
+      "code": "R01N4.6",
+      "label": "4.6 opracowanie językowe, gwarowe lub wokalne dzieła teatralnego lub filmowego"
+     },
+     {
+      "code": "R01N4.7",
+      "label": "4.7 inne dzieło teatralne lub filmowe, rozpowszechnione w przestrzeni publicznej"
+     },
+     {
+      "code": "R01N5.1",
+      "label": "5.1 autorstwo publikacji z zakresu sztuk teatralnych lub filmowych"
+     },
+     {
+      "code": "R01N6.1",
+      "label": "6.1 redakcja publikacji z zakresu sztuk teatralnych lub filmowych"
+     },
+     {
+      "code": "R01N7.1",
+      "label": "7.1 autorstwo rozdziału w publikacji wieloautorskiej z zakresu sztuk teatralnych lub filmowych"
+     }
+    ]
+   },
+   {
+    "discipline": {
+     "code": "DS010802N",
+     "label": "sztuki muzyczne"
+    },
+    "kindValues": [
+     {
+      "code": "R02N1.1",
+      "label": "1.1 autorstwo utworu muzycznego lub choreografii na dużą obsadę wykonawczą (powyżej 15 wykonawców) upublicznionego przez wykonanie, wydanie, nagranie lub emisję"
+     },
+     {
+      "code": "R02N1.2",
+      "label": "1.2 prawykonanie utworu muzycznego (dyrygent, solista, kameralista, choreograf)"
+     },
+     {
+      "code": "R02N1.3",
+      "label": "1.3 wprowadzenie nagrania do obiegu publicznego (kompozytor, dyrygent, solista, kameralista, choreograf)"
+     },
+     {
+      "code": "R02N1.4",
+      "label": "1.4 pierwszoplanowa rola w spektaklu muzycznym, baletowym lub tanecznym"
+     },
+     {
+      "code": "R02N1.5",
+      "label": "1.5 retrospektywa dorobku artystycznego na festiwalu muzycznym, w telewizji, w radio lub podczas wydarzenia dedykowanego twórcy zorganizowanego przez renomowaną instytucję kultury"
+     },
+     {
+      "code": "R02N1.6",
+      "label": "1.6 autorstwo zrealizowanego projektu instrumentu muzycznego lub rekonstrukcja zabytkowego instrumentu"
+     },
+     {
+      "code": "R02N1.7",
+      "label": "1.7 rekonstrukcja lub opracowanie zabytkowego utworu muzycznego rozpowszechnianego w obiegu publicznym"
+     },
+     {
+      "code": "R02N2.1",
+      "label": "2.1 występ w charakterze dyrygenta, solisty (z wyłączeniem partii orkiestrowych i chóralnych) lub kameralisty"
+     },
+     {
+      "code": "R02N2.2",
+      "label": "2.2 recital muzyczny"
+     },
+     {
+      "code": "R02N3.1",
+      "label": "3.1 autorstwo, wydanie, nagranie lub emisja utworu muzycznego, elektronicznego lub multimedialnego, lub choreografii na mniejszą obsadę wykonawczą (soliści lub zespoły kameralne do 15 wykonawców włącznie) upublicznionego przez wykonanie, wydanie, nagranie lub emisję"
+     },
+     {
+      "code": "R02N3.2",
+      "label": "3.2 drugoplanowa rola w spektaklu muzycznym, baletowym lub tanecznym"
+     },
+     {
+      "code": "R02N3.3",
+      "label": "3.3 przygotowanie przez chórmistrza chóru do koncertu wokalno-instrumentalnego lub spektaklu muzycznego"
+     },
+     {
+      "code": "R02N3.4",
+      "label": "3.4 autorstwo ścieżki dźwiękowej, nagranie lub reżyseria dźwięku formy fonograficznej, audiowizualnej, teatralnej, telewizyjnej lub filmowej"
+     },
+     {
+      "code": "R02N3.5",
+      "label": "3.5 autorstwo libretta/scenariusza spektaklu muzycznego, baletowego lub tanecznego lub opracowanie ruchu scenicznego"
+     },
+     {
+      "code": "R02N3.6",
+      "label": "3.6 kierownictwo muzyczne lub reżyseria spektaklu muzycznego"
+     },
+     {
+      "code": "R02N4.1",
+      "label": "4.1 udział w jury konkursu lub festiwalu muzycznego lub fonograficznego o zasięgu co najmniej ogólnopolskim, zorganizowanych poza ewaluowanym podmiotem przez renomowaną instytucję kultury"
+     },
+     {
+      "code": "R02N4.2",
+      "label": "4.2 pełnienie funkcji dyrektora albo kierownika artystycznego festiwalu lub konkursu muzycznego lub fonograficznego, lub koncertów cyklicznych"
+     },
+     {
+      "code": "R02N4.3",
+      "label": "4.3 prowadzenie kursu lub warsztatu mistrzowskiego o zasięgu co najmniej ogólnopolskim"
+     },
+     {
+      "code": "R02N4.4",
+      "label": "4.4 inne rodzaje dzieł muzycznych rozpowszechniane w obiegu publicznym"
+     },
+     {
+      "code": "R02N5.1",
+      "label": "5.1 autorstwo publikacji z zakresu sztuk muzycznych"
+     },
+     {
+      "code": "R02N6.1",
+      "label": "6.1 redakcja publikacji z zakresu sztuk muzycznych"
+     },
+     {
+      "code": "R02N7.1",
+      "label": "7.1 autorstwo rozdziału w publikacji wieloautorskiej z zakresu sztuk muzycznych"
+     }
+    ]
+   },
+   {
+    "discipline": {
+     "code": "DS010803N",
+     "label": "sztuki plastyczne i konserwacja dzieł sztuki"
+    },
+    "kindValues": [
+     {
+      "code": "R03N1.1",
+      "label": "1.1 indywidualna autorska wystawa lub retrospektywa dorobku artystycznego, prezentująca dzieła plastyczne, konserwatorskie, projektowe, fotograficzne, multimedialne lub interaktywne, zorganizowana przez renomowany ośrodek artystyczny albo przez renomowaną instytucję kultury"
+     },
+     {
+      "code": "R03N2.1",
+      "label": "2.1 autorstwo dzieła plastycznego lub projektu artystycznego, realizacji multimedialnej, performatywnej, audiowizualnej, interaktywnej, rzeźbiarskiej, konserwatorskiej lub interdyscyplinarnej, cyklu prac plastycznych lub fotograficznych lub kolekcji projektowej, rozpowszechnionych podczas znaczącego wydarzenia artystycznego lub naukowego"
+     },
+     {
+      "code": "R03N2.2",
+      "label": "2.2 autorstwo upublicznionego dzieła plastycznego z zakresu fotografii, malarstwa, rzeźby, grafiki lub scenografii, opracowania plastycznego filmu lub postprodukcji obrazu filmowego"
+     },
+     {
+      "code": "R03N2.3",
+      "label": "2.3 autorstwo dzieła plastycznego z zakresu sztuk projektowych, w tym wzornictwa przemysłowego, architektury wnętrz, architektury krajobrazu lub projektowania kostiumów"
+     },
+     {
+      "code": "R03N2.4",
+      "label": "2.4 autorstwo znaczącej realizacji konserwatorskiej, w tym w zakresie konserwacji zabytków wraz z projektem i dokumentacją"
+     },
+     {
+      "code": "R03N3.1",
+      "label": "3.1 udział w wystawie zbiorowej zorganizowanej przez muzeum, renomowaną galerię, renomowany ośrodek artystyczny lub renomowaną instytucję kultury"
+     },
+     {
+      "code": "R03N3.2",
+      "label": "3.2 indywidualna autorska wystawa prezentująca dzieła plastyczne, fotograficzne, multimedialne, interaktywne, projektowe lub konserwatorskie zorganizowana w galerii prowadzonej przez ewaluowany podmiot"
+     },
+     {
+      "code": "R03N3.3",
+      "label": "3.3 autorstwo dzieła plastycznego rozpowszechnionego w obiegu galeryjnym"
+     },
+     {
+      "code": "R03N4.1",
+      "label": "4.1 udział w jury konkursu lub festiwalu plastycznego, w tym fotograficznego, o zasięgu co najmniej ogólnopolskim, zorganizowanych przez renomowany ośrodek artystyczny lub renomowaną instytucję kultury"
+     },
+     {
+      "code": "R03N4.2",
+      "label": "4.2 pełnienie funkcji kuratora wystawy, projektów artystycznych lub wydarzenia z zakresu sztuk plastycznych, w tym fotograficznych, multimedialnych, interaktywnych lub projektowych, lub z zakresu konserwacji dzieł sztuki;"
+     },
+     {
+      "code": "R03N4.3",
+      "label": "4.3 inne rodzaje dzieł plastycznych prezentowane w obiegu publicznym"
+     },
+     {
+      "code": "R03N5.1",
+      "label": "5.1 autorstwo publikacji z zakresu sztuk plastycznych lub konserwacji dzieł sztuki"
+     },
+     {
+      "code": "R03N6.1",
+      "label": "6.1 redakcja publikacji z zakresu sztuk plastycznych lub konserwacji dzieł sztuki"
+     },
+     {
+      "code": "R03N7.1",
+      "label": "7.1 autorstwo rozdziału w publikacji wieloautorskiej z zakresu sztuk plastycznych lub konserwacji dzieł sztuki"
+     }
+    ]
+   }
+  ],
+  "artTypes": [
+   {
+    "kindCode": "R01N1.1",
+    "type": {
+     "code": "R01N1.1.1",
+     "label": "1.1.1 reżyseria – w przypadku filmu fabularnego, dokumentalnego lub animowanego, realizacji telewizyjnej lub serialu telewizyjnego"
+    }
+   },
+   {
+    "kindCode": "R01N1.1",
+    "type": {
+     "code": "R01N1.1.2",
+     "label": "1.1.2 reżyseria światła – w przypadku filmu fabularnego, dokumentalnego lub animowanego, realizacji telewizyjnej lub serialu telewizyjnego"
+    }
+   },
+   {
+    "kindCode": "R01N1.1",
+    "type": {
+     "code": "R01N1.1.3",
+     "label": "1.1.3 autorstwo scenariusza – w przypadku filmu fabularnego, dokumentalnego lub animowanego, realizacji telewizyjnej lub serialu telewizyjnego"
+    }
+   },
+   {
+    "kindCode": "R01N1.1",
+    "type": {
+     "code": "R01N1.1.4",
+     "label": "1.1.4 autorstwo adaptacji – w przypadku filmu fabularnego, dokumentalnego lub animowanego, realizacji telewizyjnej lub serialu telewizyjnego"
+    }
+   },
+   {
+    "kindCode": "R01N1.1",
+    "type": {
+     "code": "R01N1.1.5",
+     "label": "1.1.5 autorstwo scenografii – w przypadku filmu fabularnego, dokumentalnego lub animowanego, realizacji telewizyjnej lub serialu telewizyjnego"
+    }
+   },
+   {
+    "kindCode": "R01N1.1",
+    "type": {
+     "code": "R01N1.1.6",
+     "label": "1.1.6 autorstwo kostiumów – w przypadku filmu fabularnego, dokumentalnego lub animowanego, realizacji telewizyjnej lub serialu telewizyjnego"
+    }
+   },
+   {
+    "kindCode": "R01N1.1",
+    "type": {
+     "code": "R01N1.1.7",
+     "label": "1.1.7 autorstwo zdjęć – w przypadku filmu fabularnego, dokumentalnego lub animowanego, realizacji telewizyjnej lub serialu telewizyjnego"
+    }
+   },
+   {
+    "kindCode": "R01N1.1",
+    "type": {
+     "code": "R01N1.1.8",
+     "label": "1.1.8 autorstwo choreografii – w przypadku filmu fabularnego, dokumentalnego lub animowanego, realizacji telewizyjnej lub serialu telewizyjnego"
+    }
+   },
+   {
+    "kindCode": "R01N1.1",
+    "type": {
+     "code": "R01N1.1.9",
+     "label": "1.1.9 montaż – w przypadku filmu fabularnego, dokumentalnego lub animowanego, realizacji telewizyjnej lub serialu telewizyjnego"
+    }
+   },
+   {
+    "kindCode": "R01N1.1",
+    "type": {
+     "code": "R01N1.1.10",
+     "label": "1.1.10 produkcja – w przypadku filmu fabularnego, dokumentalnego lub animowanego, realizacji telewizyjnej lub serialu telewizyjnego"
+    }
+   },
+   {
+    "kindCode": "R01N1.1",
+    "type": {
+     "code": "R01N1.1.11",
+     "label": "1.1.11 dramaturgia – w przypadku filmu fabularnego, dokumentalnego lub animowanego, realizacji telewizyjnej lub serialu telewizyjnego"
+    }
+   },
+   {
+    "kindCode": "R01N1.1",
+    "type": {
+     "code": "R01N1.1.12",
+     "label": "1.1.12 kierownictwo produkcji – w przypadku filmu fabularnego, dokumentalnego lub animowanego, realizacji telewizyjnej lub serialu telewizyjnego"
+    }
+   },
+   {
+    "kindCode": "R01N1.1",
+    "type": {
+     "code": "R01N1.1.13",
+     "label": "1.1.13 pierwszoplanowa rola – w przypadku filmu fabularnego, dokumentalnego lub animowanego, realizacji telewizyjnej lub serialu telewizyjnego"
+    }
+   },
+   {
+    "kindCode": "R01N1.2",
+    "type": {
+     "code": "R01N1.2.1",
+     "label": "1.2.1 reżyseria – w przypadku spektaklu teatralnego, muzycznego lub telewizyjnego"
+    }
+   },
+   {
+    "kindCode": "R01N1.2",
+    "type": {
+     "code": "R01N1.2.2",
+     "label": "1.2.2 reżyseria światła – w przypadku spektaklu teatralnego, muzycznego lub telewizyjnego"
+    }
+   },
+   {
+    "kindCode": "R01N1.2",
+    "type": {
+     "code": "R01N1.2.3",
+     "label": "1.2.3 autorstwo scenariusza – w przypadku spektaklu teatralnego, muzycznego lub telewizyjnego"
+    }
+   },
+   {
+    "kindCode": "R01N1.2",
+    "type": {
+     "code": "R01N1.2.4",
+     "label": "1.2.4 autorstwo adaptacji – w przypadku spektaklu teatralnego, muzycznego lub telewizyjnego"
+    }
+   },
+   {
+    "kindCode": "R01N1.2",
+    "type": {
+     "code": "R01N1.2.5",
+     "label": "1.2.5 autorstwo tekstu sztuki – w przypadku spektaklu teatralnego, muzycznego lub telewizyjnego"
+    }
+   },
+   {
+    "kindCode": "R01N1.2",
+    "type": {
+     "code": "R01N1.2.6",
+     "label": "1.2.6 autorstwo scenografii – w przypadku spektaklu teatralnego, muzycznego lub telewizyjnego"
+    }
+   },
+   {
+    "kindCode": "R01N1.2",
+    "type": {
+     "code": "R01N1.2.7",
+     "label": "1.2.7 autorstwo kostiumów – w przypadku spektaklu teatralnego, muzycznego lub telewizyjnego"
+    }
+   },
+   {
+    "kindCode": "R01N1.2",
+    "type": {
+     "code": "R01N1.2.8",
+     "label": "1.2.8 autorstwo choreografii – w przypadku spektaklu teatralnego, muzycznego lub telewizyjnego"
+    }
+   },
+   {
+    "kindCode": "R01N1.2",
+    "type": {
+     "code": "R01N1.2.9",
+     "label": "1.2.9 dramaturgia – w przypadku spektaklu teatralnego, muzycznego lub telewizyjnego"
+    }
+   },
+   {
+    "kindCode": "R01N1.2",
+    "type": {
+     "code": "R01N1.2.10",
+     "label": "1.2.10 pierwszoplanowa rola – w przypadku spektaklu teatralnego, muzycznego lub telewizyjnego"
+    }
+   },
+   {
+    "kindCode": "R01N1.3",
+    "type": {
+     "code": "R01N1.3.1",
+     "label": "1.3.1 autorstwo muzyki do spektaklu teatralnego"
+    }
+   },
+   {
+    "kindCode": "R01N1.3",
+    "type": {
+     "code": "R01N1.3.2",
+     "label": "1.3.2 autorstwo muzyki do spektaklu muzycznego"
+    }
+   },
+   {
+    "kindCode": "R01N1.3",
+    "type": {
+     "code": "R01N1.3.3",
+     "label": "1.3.3 autorstwo muzyki do spektaklu tanecznego"
+    }
+   },
+   {
+    "kindCode": "R01N1.3",
+    "type": {
+     "code": "R01N1.3.4",
+     "label": "1.3.4 autorstwo muzyki do spektaklu telewizyjnego"
+    }
+   },
+   {
+    "kindCode": "R01N1.3",
+    "type": {
+     "code": "R01N1.3.5",
+     "label": "1.3.5 autorstwo muzyki do filmu"
+    }
+   },
+   {
+    "kindCode": "R01N1.4",
+    "type": {
+     "code": "R01N1.4.1",
+     "label": "1.4.1 retrospektywa dorobku artystycznego na prestiżowym festiwalu teatralnym"
+    }
+   },
+   {
+    "kindCode": "R01N1.4",
+    "type": {
+     "code": "R01N1.4.2",
+     "label": "1.4.2 retrospektywa dorobku artystycznego na prestiżowym festiwalu filmowym"
+    }
+   },
+   {
+    "kindCode": "R01N1.4",
+    "type": {
+     "code": "R01N1.4.3",
+     "label": "1.4.3 retrospektywa dorobku artystycznego w telewizji"
+    }
+   },
+   {
+    "kindCode": "R01N1.4",
+    "type": {
+     "code": "R01N1.4.4",
+     "label": "1.4.4 retrospektywa dorobku artystycznego podczas wydarzenia dedykowanego twórcy zorganizowanego przez renomowaną instytucję kultury"
+    }
+   },
+   {
+    "kindCode": "R01N2.1",
+    "type": {
+     "code": "R01N2.1.1",
+     "label": "2.1.1 autorstwo realizacji multimedialnej rozpowszechnionej w renomowanej galerii lub w innej przestrzeni podczas znaczącego wydarzenia artystycznego"
+    }
+   },
+   {
+    "kindCode": "R01N2.1",
+    "type": {
+     "code": "R01N2.1.2",
+     "label": "2.1.2 autorstwo realizacji fotograficznej rozpowszechnionej w renomowanej galerii lub w innej przestrzeni podczas znaczącego wydarzenia artystycznego"
+    }
+   },
+   {
+    "kindCode": "R01N2.2",
+    "type": {
+     "code": "R01N2.2.1",
+     "label": "2.2.1 indywidualna wystawa dzieł multimedialnych zorganizowana przez instytucję kultury"
+    }
+   },
+   {
+    "kindCode": "R01N2.2",
+    "type": {
+     "code": "R01N2.2.2",
+     "label": "2.2.2 indywidualna wystawa dzieł fotograficznych zorganizowana przez instytucję kultury"
+    }
+   },
+   {
+    "kindCode": "R01N3.1",
+    "type": {
+     "code": "R01N3.1.1",
+     "label": "3.1.1 postprodukcja obrazu"
+    }
+   },
+   {
+    "kindCode": "R01N3.1",
+    "type": {
+     "code": "R01N3.1.2",
+     "label": "3.1.2 postprodukcja dźwięku"
+    }
+   },
+   {
+    "kindCode": "R01N3.1",
+    "type": {
+     "code": "R01N3.1.3",
+     "label": "3.1.3 postprodukcja efektów specjalnych"
+    }
+   },
+   {
+    "kindCode": "R01N3.1",
+    "type": {
+     "code": "R01N3.1.4",
+     "label": "3.1.4 rekonstrukcja cyfrowa dzieła filmowego"
+    }
+   },
+   {
+    "kindCode": "R01N3.2",
+    "type": {
+     "code": "R01N3.2.1",
+     "label": "3.2.1 rola drugoplanowa (z wyłączeniem epizodów i statystowania) w filmie"
+    }
+   },
+   {
+    "kindCode": "R01N3.2",
+    "type": {
+     "code": "R01N3.2.2",
+     "label": "3.2.2 rola drugoplanowa (z wyłączeniem epizodów i statystowania) w serialu telewizyjnym"
+    }
+   },
+   {
+    "kindCode": "R01N3.2",
+    "type": {
+     "code": "R01N3.2.3",
+     "label": "3.2.3 rola drugoplanowa (z wyłączeniem epizodów i statystowania) w spektaklu teatralnym"
+    }
+   },
+   {
+    "kindCode": "R01N3.2",
+    "type": {
+     "code": "R01N3.2.4",
+     "label": "3.2.4 rola drugoplanowa (z wyłączeniem epizodów i statystowania) w spektaklu muzycznym"
+    }
+   },
+   {
+    "kindCode": "R01N3.2",
+    "type": {
+     "code": "R01N3.2.5",
+     "label": "3.2.5 rola drugoplanowa (z wyłączeniem epizodów i statystowania) w spektaklu telewizyjnym"
+    }
+   },
+   {
+    "kindCode": "R01N3.3",
+    "type": {
+     "code": "R01N3.3.1",
+     "label": "3.3.1 reżyseria dubbingu"
+    }
+   },
+   {
+    "kindCode": "R01N3.3",
+    "type": {
+     "code": "R01N3.3.2",
+     "label": "3.3.2 reżyseria słuchowiska"
+    }
+   },
+   {
+    "kindCode": "R01N3.3",
+    "type": {
+     "code": "R01N3.3.3",
+     "label": "3.3.3 pierwszoplanowa rola w dubbingu"
+    }
+   },
+   {
+    "kindCode": "R01N3.3",
+    "type": {
+     "code": "R01N3.3.4",
+     "label": "3.3.4 pierwszoplanowa rola w słuchowisku"
+    }
+   },
+   {
+    "kindCode": "R01N3.3",
+    "type": {
+     "code": "R01N3.3.5",
+     "label": "3.3.5 audiobook wydany na dowolnym nośniku"
+    }
+   },
+   {
+    "kindCode": "R01N3.3",
+    "type": {
+     "code": "R01N3.3.6",
+     "label": "3.3.6 rola w dokumencie fabularyzowanym (z wyłączeniem epizodów i statystowania)"
+    }
+   },
+   {
+    "kindCode": "R01N3.4",
+    "type": {
+     "code": "R01N3.4.1",
+     "label": "3.4.1 autorstwo scenariusza filmowego"
+    }
+   },
+   {
+    "kindCode": "R01N3.4",
+    "type": {
+     "code": "R01N3.4.2",
+     "label": "3.4.2 autorstwo scenariusza teatralnego w realizacji"
+    }
+   },
+   {
+    "kindCode": "R01N4.1",
+    "type": {
+     "code": "R01N4.1.1",
+     "label": "4.1.1 pełnienie funkcji koordynatora przedsięwzięcia teatralnego o zasięgu co najmniej ogólnopolskim"
+    }
+   },
+   {
+    "kindCode": "R01N4.1",
+    "type": {
+     "code": "R01N4.1.2",
+     "label": "4.1.2 pełnienie funkcji koordynatora przedsięwzięcia filmowego o zasięgu co najmniej ogólnopolskim"
+    }
+   },
+   {
+    "kindCode": "R01N4.1",
+    "type": {
+     "code": "R01N4.1.3",
+     "label": "4.1.3 pełnienie funkcji koordynatora przedsięwzięcia z zakresu fotografii o zasięgu co najmniej ogólnopolskim"
+    }
+   },
+   {
+    "kindCode": "R01N4.1",
+    "type": {
+     "code": "R01N4.1.4",
+     "label": "4.1.4 pełnienie funkcji kuratora spektaklu teatralnego o zasięgu co najmniej ogólnopolskim"
+    }
+   },
+   {
+    "kindCode": "R01N4.1",
+    "type": {
+     "code": "R01N4.1.5",
+     "label": "4.1.5 pełnienie funkcji kuratora festiwalu teatralnego o zasięgu co najmniej ogólnopolskim"
+    }
+   },
+   {
+    "kindCode": "R01N4.1",
+    "type": {
+     "code": "R01N4.1.6",
+     "label": "4.1.6 pełnienie funkcji kuratora festiwalu filmowego o zasięgu co najmniej ogólnopolskim"
+    }
+   },
+   {
+    "kindCode": "R01N4.1",
+    "type": {
+     "code": "R01N4.1.7",
+     "label": "4.1.7 pełnienie funkcji kuratora festiwalu z zakresu fotografii o zasięgu co najmniej ogólnopolskim"
+    }
+   },
+   {
+    "kindCode": "R01N4.2",
+    "type": {
+     "code": "R01N4.2.1",
+     "label": "4.2.1 udział w jury konkursu teatralnego o zasięgu co najmniej ogólnopolskim, zorganizowanym poza ewaluowanym podmiotem przez renomowaną instytucję kultury"
+    }
+   },
+   {
+    "kindCode": "R01N4.2",
+    "type": {
+     "code": "R01N4.2.2",
+     "label": "4.2.2 udział w jury konkursu filmowego o zasięgu co najmniej ogólnopolskim, zorganizowanym poza ewaluowanym podmiotem przez renomowaną instytucję kultury"
+    }
+   },
+   {
+    "kindCode": "R01N4.2",
+    "type": {
+     "code": "R01N4.2.3",
+     "label": "4.2.3 udział w jury konkursu z zakresu fotografii o zasięgu co najmniej ogólnopolskim, zorganizowanym poza ewaluowanym podmiotem przez renomowaną instytucję kultury"
+    }
+   },
+   {
+    "kindCode": "R01N4.2",
+    "type": {
+     "code": "R01N4.2.4",
+     "label": "4.2.4 udział w jury festiwalu teatralnego o zasięgu co najmniej ogólnopolskim, zorganizowanym poza ewaluowanym podmiotem przez renomowaną instytucję kultury"
+    }
+   },
+   {
+    "kindCode": "R01N4.2",
+    "type": {
+     "code": "R01N4.2.5",
+     "label": "4.2.5 udział w jury festiwalu filmowego o zasięgu co najmniej ogólnopolskim, zorganizowanym poza ewaluowanym podmiotem przez renomowaną instytucję kultury"
+    }
+   },
+   {
+    "kindCode": "R01N4.2",
+    "type": {
+     "code": "R01N4.2.6",
+     "label": "4.2.6 udział w jury festiwalu z zakresu fotografii o zasięgu co najmniej ogólnopolskim, zorganizowanym poza ewaluowanym podmiotem przez renomowaną instytucję kultury"
+    }
+   },
+   {
+    "kindCode": "R01N4.3",
+    "type": {
+     "code": "R01N4.3.1",
+     "label": "4.3.1 drugoplanowa rola w słuchowisku"
+    }
+   },
+   {
+    "kindCode": "R01N4.3",
+    "type": {
+     "code": "R01N4.3.2",
+     "label": "4.3.2 drugoplanowa rola w dubbingu"
+    }
+   },
+   {
+    "kindCode": "R01N4.3",
+    "type": {
+     "code": "R01N4.3.3",
+     "label": "4.3.3 udział w czytaniu"
+    }
+   },
+   {
+    "kindCode": "R01N4.3",
+    "type": {
+     "code": "R01N4.3.4",
+     "label": "4.3.4 udział w działaniu performatywnym"
+    }
+   },
+   {
+    "kindCode": "R01N4.5",
+    "type": {
+     "code": "R01N4.5.1",
+     "label": "4.5.1 aranżacja muzyki do spektaklu teatralnego"
+    }
+   },
+   {
+    "kindCode": "R01N4.5",
+    "type": {
+     "code": "R01N4.5.2",
+     "label": "4.5.2 aranżacja muzyki do spektaklu muzycznego"
+    }
+   },
+   {
+    "kindCode": "R01N4.5",
+    "type": {
+     "code": "R01N4.5.3",
+     "label": "4.5.3 aranżacja muzyki do spektaklu tanecznego"
+    }
+   },
+   {
+    "kindCode": "R01N4.5",
+    "type": {
+     "code": "R01N4.5.4",
+     "label": "4.5.4 aranżacja muzyki do spektaklu telewizyjnego"
+    }
+   },
+   {
+    "kindCode": "R01N4.6",
+    "type": {
+     "code": "R01N4.6.1",
+     "label": "4.6.1 opracowanie językowe dzieła teatralnego"
+    }
+   },
+   {
+    "kindCode": "R01N4.6",
+    "type": {
+     "code": "R01N4.6.2",
+     "label": "4.6.2 opracowanie gwarowe dzieła teatralnego"
+    }
+   },
+   {
+    "kindCode": "R01N4.6",
+    "type": {
+     "code": "R01N4.6.3",
+     "label": "4.6.3 opracowanie wokalne dzieła teatralnego"
+    }
+   },
+   {
+    "kindCode": "R01N4.7",
+    "type": {
+     "code": "R01N4.7.1",
+     "label": "4.7.1 inne dzieło teatralne lub filmowe, rozpowszechnione w przestrzeni publicznej"
+    }
+   },
+   {
+    "kindCode": "R01N5.1",
+    "type": {
+     "code": "R01N5.1.1",
+     "label": "5.1.1 autorstwo publikacji z zakresu sztuk teatralnych"
+    }
+   },
+   {
+    "kindCode": "R01N5.1",
+    "type": {
+     "code": "R01N5.1.2",
+     "label": "5.1.2 autorstwo publikacji z zakresu sztuk filmowych"
+    }
+   },
+   {
+    "kindCode": "R01N6.1",
+    "type": {
+     "code": "R01N6.1.1",
+     "label": "6.1.1 redakcja publikacji z zakresu sztuk teatralnych"
+    }
+   },
+   {
+    "kindCode": "R01N6.1",
+    "type": {
+     "code": "R01N6.1.2",
+     "label": "6.1.2 redakcja publikacji z zakresu sztuk filmowych"
+    }
+   },
+   {
+    "kindCode": "R01N7.1",
+    "type": {
+     "code": "R01N7.1.1",
+     "label": "7.1.1 autorstwo rozdziału w publikacji wieloautorskiej z zakresu sztuk teatralnych "
+    }
+   },
+   {
+    "kindCode": "R01N7.1",
+    "type": {
+     "code": "R01N7.1.2",
+     "label": "7.1.2 autorstwo rozdziału w publikacji wieloautorskiej z zakresu sztuk filmowych"
+    }
+   },
+   {
+    "kindCode": "R02N1.1",
+    "type": {
+     "code": "R02N1.1.1",
+     "label": "1.1.1 autorstwo utworu muzycznego na dużą obsadę wykonawczą (powyżej 15 wykonawców) upublicznionego przez wykonanie"
+    }
+   },
+   {
+    "kindCode": "R02N1.1",
+    "type": {
+     "code": "R02N1.1.2",
+     "label": "1.1.2 autorstwo utworu muzycznego na dużą obsadę wykonawczą (powyżej 15 wykonawców) upublicznionego przez wydanie"
+    }
+   },
+   {
+    "kindCode": "R02N1.1",
+    "type": {
+     "code": "R02N1.1.3",
+     "label": "1.1.3 autorstwo utworu muzycznego na dużą obsadę wykonawczą (powyżej 15 wykonawców) upublicznionego przez nagranie"
+    }
+   },
+   {
+    "kindCode": "R02N1.1",
+    "type": {
+     "code": "R02N1.1.4",
+     "label": "1.1.4 autorstwo utworu muzycznego na dużą obsadę wykonawczą (powyżej 15 wykonawców) upublicznionego przez emisję"
+    }
+   },
+   {
+    "kindCode": "R02N1.1",
+    "type": {
+     "code": "R02N1.1.5",
+     "label": "1.1.5 autorstwo choreografii na dużą obsadę wykonawczą (powyżej 15 wykonawców) upublicznionego przez wykonanie"
+    }
+   },
+   {
+    "kindCode": "R02N1.1",
+    "type": {
+     "code": "R02N1.1.6",
+     "label": "1.1.6 autorstwo choreografii na dużą obsadę wykonawczą (powyżej 15 wykonawców) upublicznionego przez wydanie"
+    }
+   },
+   {
+    "kindCode": "R02N1.1",
+    "type": {
+     "code": "R02N1.1.7",
+     "label": "1.1.7 autorstwo choreografii na dużą obsadę wykonawczą (powyżej 15 wykonawców) upublicznionego przez nagranie"
+    }
+   },
+   {
+    "kindCode": "R02N1.1",
+    "type": {
+     "code": "R02N1.1.8",
+     "label": "1.1.8 autorstwo choreografii na dużą obsadę wykonawczą (powyżej 15 wykonawców) upublicznionego przez emisję"
+    }
+   },
+   {
+    "kindCode": "R02N1.2",
+    "type": {
+     "code": "R02N1.2.1",
+     "label": "1.2.1 prawykonanie utworu muzycznego - dyrygent"
+    }
+   },
+   {
+    "kindCode": "R02N1.2",
+    "type": {
+     "code": "R02N1.2.2",
+     "label": "1.2.2 prawykonanie utworu muzycznego - solista"
+    }
+   },
+   {
+    "kindCode": "R02N1.2",
+    "type": {
+     "code": "R02N1.2.3",
+     "label": "1.2.3 prawykonanie utworu muzycznego - kameralista"
+    }
+   },
+   {
+    "kindCode": "R02N1.2",
+    "type": {
+     "code": "R02N1.2.4",
+     "label": "1.2.4 prawykonanie utworu muzycznego - choreograf"
+    }
+   },
+   {
+    "kindCode": "R02N1.3",
+    "type": {
+     "code": "R02N1.3.1",
+     "label": "1.3.1 wprowadzenie nagrania do obiegu publicznego - kompozytor"
+    }
+   },
+   {
+    "kindCode": "R02N1.3",
+    "type": {
+     "code": "R02N1.3.2",
+     "label": "1.3.2 wprowadzenie nagrania do obiegu publicznego - dyrygent"
+    }
+   },
+   {
+    "kindCode": "R02N1.3",
+    "type": {
+     "code": "R02N1.3.3",
+     "label": "1.3.3 wprowadzenie nagrania do obiegu publicznego - solista"
+    }
+   },
+   {
+    "kindCode": "R02N1.3",
+    "type": {
+     "code": "R02N1.3.4",
+     "label": "1.3.4 wprowadzenie nagrania do obiegu publicznego - kameralista"
+    }
+   },
+   {
+    "kindCode": "R02N1.3",
+    "type": {
+     "code": "R02N1.3.5",
+     "label": "1.3.5 wprowadzenie nagrania do obiegu publicznego - choreograf"
+    }
+   },
+   {
+    "kindCode": "R02N1.4",
+    "type": {
+     "code": "R02N1.4.1",
+     "label": "1.4.1 pierwszoplanowa rola w spektaklu muzycznym"
+    }
+   },
+   {
+    "kindCode": "R02N1.4",
+    "type": {
+     "code": "R02N1.4.2",
+     "label": "1.4.2 pierwszoplanowa rola w spektaklu baletowym"
+    }
+   },
+   {
+    "kindCode": "R02N1.4",
+    "type": {
+     "code": "R02N1.4.3",
+     "label": "1.4.3 pierwszoplanowa rola w spektaklu tanecznym"
+    }
+   },
+   {
+    "kindCode": "R02N1.5",
+    "type": {
+     "code": "R02N1.5.1",
+     "label": "1.5.1 retrospektywa dorobku artystycznego na festiwalu muzycznym"
+    }
+   },
+   {
+    "kindCode": "R02N1.5",
+    "type": {
+     "code": "R02N1.5.2",
+     "label": "1.5.2 retrospektywa dorobku artystycznego w telewizji"
+    }
+   },
+   {
+    "kindCode": "R02N1.5",
+    "type": {
+     "code": "R02N1.5.3",
+     "label": "1.5.3 retrospektywa dorobku artystycznego w radio"
+    }
+   },
+   {
+    "kindCode": "R02N1.5",
+    "type": {
+     "code": "R02N1.5.4",
+     "label": "1.5.4 retrospektywa dorobku artystycznego podczas wydarzenia dedykowanego twórcy zorganizowanego przez renomowaną instytucję kultury"
+    }
+   },
+   {
+    "kindCode": "R02N1.6",
+    "type": {
+     "code": "R02N1.6.1",
+     "label": "1.6.1 autorstwo zrealizowanego projektu instrumentu muzycznego"
+    }
+   },
+   {
+    "kindCode": "R02N1.6",
+    "type": {
+     "code": "R02N1.6.2",
+     "label": "1.6.2 rekonstrukcja zabytkowego instrumentu"
+    }
+   },
+   {
+    "kindCode": "R02N1.7",
+    "type": {
+     "code": "R02N1.7.1",
+     "label": "1.7.1 rekonstrukcja zabytkowego utworu muzycznego rozpowszechnianego w obiegu publicznym"
+    }
+   },
+   {
+    "kindCode": "R02N1.7",
+    "type": {
+     "code": "R02N1.7.2",
+     "label": "1.7.2 opracowanie zabytkowego utworu muzycznego rozpowszechnianego w obiegu publicznym"
+    }
+   },
+   {
+    "kindCode": "R02N2.1",
+    "type": {
+     "code": "R02N2.1.1",
+     "label": "2.1.1 występ w charakterze dyrygenta"
+    }
+   },
+   {
+    "kindCode": "R02N2.1",
+    "type": {
+     "code": "R02N2.1.2",
+     "label": "2.1.2 występ w charakterze solisty (z wyłączeniem partii orkiestrowych i chóralnych)"
+    }
+   },
+   {
+    "kindCode": "R02N2.1",
+    "type": {
+     "code": "R02N2.1.3",
+     "label": "2.1.3 występ w charakterze kameralisty"
+    }
+   },
+   {
+    "kindCode": "R02N3.1",
+    "type": {
+     "code": "R02N3.1.1",
+     "label": "3.1.1 autorstwo utworu muzycznego upublicznionego przez wykonanie"
+    }
+   },
+   {
+    "kindCode": "R02N3.1",
+    "type": {
+     "code": "R02N3.1.2",
+     "label": "3.1.2 autorstwo utworu muzycznego upublicznionego przez wydanie"
+    }
+   },
+   {
+    "kindCode": "R02N3.1",
+    "type": {
+     "code": "R02N3.1.3",
+     "label": "3.1.3 autorstwo utworu muzycznego upublicznionego przez nagranie"
+    }
+   },
+   {
+    "kindCode": "R02N3.1",
+    "type": {
+     "code": "R02N3.1.4",
+     "label": "3.1.4 autorstwo utworu muzycznego upublicznionego przez emisję"
+    }
+   },
+   {
+    "kindCode": "R02N3.1",
+    "type": {
+     "code": "R02N3.1.5",
+     "label": "3.1.5 autorstwo utworu elektronicznego upublicznionego przez wykonanie"
+    }
+   },
+   {
+    "kindCode": "R02N3.1",
+    "type": {
+     "code": "R02N3.1.6",
+     "label": "3.1.6 autorstwo utworu elektronicznego upublicznionego przez wydanie"
+    }
+   },
+   {
+    "kindCode": "R02N3.1",
+    "type": {
+     "code": "R02N3.1.7",
+     "label": "3.1.7 autorstwo utworu elektronicznego upublicznionego przez nagranie"
+    }
+   },
+   {
+    "kindCode": "R02N3.1",
+    "type": {
+     "code": "R02N3.1.8",
+     "label": "3.1.8 autorstwo utworu elektronicznego upublicznionego przez emisję"
+    }
+   },
+   {
+    "kindCode": "R02N3.1",
+    "type": {
+     "code": "R02N3.1.9",
+     "label": "3.1.9 autorstwo utworu multimedialnego upublicznionego przez wykonanie"
+    }
+   },
+   {
+    "kindCode": "R02N3.1",
+    "type": {
+     "code": "R02N3.1.10",
+     "label": "3.1.10 autorstwo utworu multimedialnego upublicznionego przez wydanie"
+    }
+   },
+   {
+    "kindCode": "R02N3.1",
+    "type": {
+     "code": "R02N3.1.11",
+     "label": "3.1.11 autorstwo utworu multimedialnego upublicznionego przez nagranie"
+    }
+   },
+   {
+    "kindCode": "R02N3.1",
+    "type": {
+     "code": "R02N3.1.12",
+     "label": "3.1.12 autorstwo utworu multimedialnego upublicznionego przez emisję"
+    }
+   },
+   {
+    "kindCode": "R02N3.1",
+    "type": {
+     "code": "R02N3.1.13",
+     "label": "3.1.13 autorstwo choreografii na mniejszą obsadę wykonawczą (soliści lub zespoły kameralne do 15 wykonawców włącznie) upublicznionej przez wykonanie"
+    }
+   },
+   {
+    "kindCode": "R02N3.1",
+    "type": {
+     "code": "R02N3.1.14",
+     "label": "3.1.14 autorstwo choreografii na mniejszą obsadę wykonawczą (soliści lub zespoły kameralne do 15 wykonawców włącznie) upublicznionej przez wydanie"
+    }
+   },
+   {
+    "kindCode": "R02N3.1",
+    "type": {
+     "code": "R02N3.1.15",
+     "label": "3.1.15 autorstwo choreografii na mniejszą obsadę wykonawczą (soliści lub zespoły kameralne do 15 wykonawców włącznie) upublicznionej przez nagranie"
+    }
+   },
+   {
+    "kindCode": "R02N3.1",
+    "type": {
+     "code": "R02N3.1.16",
+     "label": "3.1.16 autorstwo choreografii na mniejszą obsadę wykonawczą (soliści lub zespoły kameralne do 15 wykonawców włącznie) upublicznionej przez emisję"
+    }
+   },
+   {
+    "kindCode": "R02N3.2",
+    "type": {
+     "code": "R02N3.2.1",
+     "label": "3.2.1 drugoplanowa rola w spektaklu muzycznym"
+    }
+   },
+   {
+    "kindCode": "R02N3.2",
+    "type": {
+     "code": "R02N3.2.2",
+     "label": "3.2.2 drugoplanowa rola w spektaklu baletowym"
+    }
+   },
+   {
+    "kindCode": "R02N3.2",
+    "type": {
+     "code": "R02N3.2.3",
+     "label": "3.2.3 drugoplanowa rola w spektaklu tanecznym"
+    }
+   },
+   {
+    "kindCode": "R02N3.3",
+    "type": {
+     "code": "R02N3.3.1",
+     "label": "3.3.1 przygotowanie przez chórmistrza chóru do koncertu wokalno-instrumentalnego"
+    }
+   },
+   {
+    "kindCode": "R02N3.3",
+    "type": {
+     "code": "R02N3.3.2",
+     "label": "3.3.2 przygotowanie przez chórmistrza chóru do spektaklu muzycznego"
+    }
+   },
+   {
+    "kindCode": "R02N3.4",
+    "type": {
+     "code": "R02N3.4.1",
+     "label": "3.4.1 autorstwo ścieżki dźwiękowej"
+    }
+   },
+   {
+    "kindCode": "R02N3.4",
+    "type": {
+     "code": "R02N3.4.2",
+     "label": "3.4.2 nagranie dźwięku formy fonograficznej"
+    }
+   },
+   {
+    "kindCode": "R02N3.4",
+    "type": {
+     "code": "R02N3.4.3",
+     "label": "3.4.3 reżyseria dźwięku formy fonograficznej"
+    }
+   },
+   {
+    "kindCode": "R02N3.4",
+    "type": {
+     "code": "R02N3.4.4",
+     "label": "3.4.4 nagranie dźwięku formy audiowizualnej"
+    }
+   },
+   {
+    "kindCode": "R02N3.4",
+    "type": {
+     "code": "R02N3.4.5",
+     "label": "3.4.5 reżyseria dźwięku formy audiowizualnej"
+    }
+   },
+   {
+    "kindCode": "R02N3.4",
+    "type": {
+     "code": "R02N3.4.6",
+     "label": "3.4.6 nagranie dźwięku formy teatralnej"
+    }
+   },
+   {
+    "kindCode": "R02N3.4",
+    "type": {
+     "code": "R02N3.4.7",
+     "label": "3.4.7 reżyseria dźwięku formy teatralnej"
+    }
+   },
+   {
+    "kindCode": "R02N3.4",
+    "type": {
+     "code": "R02N3.4.8",
+     "label": "3.4.8 nagranie dźwięku formy telewizyjnej"
+    }
+   },
+   {
+    "kindCode": "R02N3.4",
+    "type": {
+     "code": "R02N3.4.9",
+     "label": "3.4.9 reżyseria dźwięku formy telewizyjnej"
+    }
+   },
+   {
+    "kindCode": "R02N3.4",
+    "type": {
+     "code": "R02N3.4.10",
+     "label": "3.4.10 nagranie dźwięku formy filmowej"
+    }
+   },
+   {
+    "kindCode": "R02N3.4",
+    "type": {
+     "code": "R02N3.4.11",
+     "label": "3.4.11 reżyseria dźwięku formy filmowej"
+    }
+   },
+   {
+    "kindCode": "R02N3.5",
+    "type": {
+     "code": "R02N3.5.1",
+     "label": "3.5.1 autorstwo libretta/scenariusza spektaklu muzycznego"
+    }
+   },
+   {
+    "kindCode": "R02N3.5",
+    "type": {
+     "code": "R02N3.5.2",
+     "label": "3.5.2 autorstwo libretta/scenariusza spektaklu baletowego"
+    }
+   },
+   {
+    "kindCode": "R02N3.5",
+    "type": {
+     "code": "R02N3.5.3",
+     "label": "3.5.3 autorstwo libretta/scenariusza spektaklu tanecznego"
+    }
+   },
+   {
+    "kindCode": "R02N3.5",
+    "type": {
+     "code": "R02N3.5.4",
+     "label": "3.5.4 opracowanie ruchu scenicznego"
+    }
+   },
+   {
+    "kindCode": "R02N3.6",
+    "type": {
+     "code": "R02N3.6.1",
+     "label": "3.6.1 kierownictwo muzyczne"
+    }
+   },
+   {
+    "kindCode": "R02N3.6",
+    "type": {
+     "code": "R02N3.6.2",
+     "label": "3.6.2 reżyseria spektaklu muzycznego"
+    }
+   },
+   {
+    "kindCode": "R02N4.1",
+    "type": {
+     "code": "R02N4.1.1",
+     "label": "4.1.1 udział w jury konkursu o zasięgu co najmniej ogólnopolskim, zorganizowanych poza ewaluowanym podmiotem przez renomowaną instytucję kultury"
+    }
+   },
+   {
+    "kindCode": "R02N4.1",
+    "type": {
+     "code": "R02N4.1.2",
+     "label": "4.1.2 udział w jury festiwalu muzycznego o zasięgu co najmniej ogólnopolskim, zorganizowanych poza ewaluowanym podmiotem przez renomowaną instytucję kultury"
+    }
+   },
+   {
+    "kindCode": "R02N4.1",
+    "type": {
+     "code": "R02N4.1.3",
+     "label": "4.1.3 udział w jury festiwalu fonograficznego o zasięgu co najmniej ogólnopolskim, zorganizowanych poza ewaluowanym podmiotem przez renomowaną instytucję kultury"
+    }
+   },
+   {
+    "kindCode": "R02N4.2",
+    "type": {
+     "code": "R02N4.2.1",
+     "label": "4.2.1 pełnienie funkcji dyrektora artystycznego festiwalu"
+    }
+   },
+   {
+    "kindCode": "R02N4.2",
+    "type": {
+     "code": "R02N4.2.2",
+     "label": "4.2.2 pełnienie funkcji kierownika artystycznego festiwalu"
+    }
+   },
+   {
+    "kindCode": "R02N4.2",
+    "type": {
+     "code": "R02N4.2.3",
+     "label": "4.2.3 pełnienie funkcji dyrektora artystycznego konkursu muzycznego "
+    }
+   },
+   {
+    "kindCode": "R02N4.2",
+    "type": {
+     "code": "R02N4.2.4",
+     "label": "4.2.4 pełnienie funkcji kierownika artystycznego konkursu muzycznego "
+    }
+   },
+   {
+    "kindCode": "R02N4.2",
+    "type": {
+     "code": "R02N4.2.5",
+     "label": "4.2.5 pełnienie funkcji dyrektora artystycznego konkursu fonograficznego "
+    }
+   },
+   {
+    "kindCode": "R02N4.2",
+    "type": {
+     "code": "R02N4.2.6",
+     "label": "4.2.6 pełnienie funkcji kierownika artystycznego konkursu fonograficznego "
+    }
+   },
+   {
+    "kindCode": "R02N4.2",
+    "type": {
+     "code": "R02N4.2.7",
+     "label": "4.2.7 pełnienie funkcji dyrektora artystycznego koncertów cyklicznych "
+    }
+   },
+   {
+    "kindCode": "R02N4.2",
+    "type": {
+     "code": "R02N4.2.8",
+     "label": "4.2.8 pełnienie funkcji kierownika artystycznego koncertów cyklicznych "
+    }
+   },
+   {
+    "kindCode": "R02N4.3",
+    "type": {
+     "code": "R02N4.3.1",
+     "label": "4.3.1 prowadzenie kursu o zasięgu co najmniej ogólnopolskim"
+    }
+   },
+   {
+    "kindCode": "R02N4.3",
+    "type": {
+     "code": "R02N4.3.2",
+     "label": "4.3.2 prowadzenie warsztatu mistrzowskiego o zasięgu co najmniej ogólnopolskim"
+    }
+   },
+   {
+    "kindCode": "R02N4.4",
+    "type": {
+     "code": "R02N4.4.1",
+     "label": "4.4.1 inne rodzaje dzieł muzycznych rozpowszechniane w obiegu publicznym"
+    }
+   },
+   {
+    "kindCode": "R03N1.1",
+    "type": {
+     "code": "R03N1.1.1",
+     "label": "1.1.1 indywidualna autorska wystawa prezentująca dzieła plastyczne zorganizowana przez renomowany ośrodek artystyczny albo przez renomowaną instytucję kultury"
+    }
+   },
+   {
+    "kindCode": "R03N1.1",
+    "type": {
+     "code": "R03N1.1.2",
+     "label": "1.1.2 indywidualna autorska wystawa prezentująca dzieła konserwatorskie zorganizowana przez renomowany ośrodek artystyczny albo przez renomowaną instytucję kultury"
+    }
+   },
+   {
+    "kindCode": "R03N1.1",
+    "type": {
+     "code": "R03N1.1.3",
+     "label": "1.1.3 indywidualna autorska wystawa prezentująca dzieła projektowe zorganizowana przez renomowany ośrodek artystyczny albo przez renomowaną instytucję kultury"
+    }
+   },
+   {
+    "kindCode": "R03N1.1",
+    "type": {
+     "code": "R03N1.1.4",
+     "label": "1.1.4 indywidualna autorska wystawa prezentująca dzieła fotograficzne zorganizowana przez renomowany ośrodek artystyczny albo przez renomowaną instytucję kultury"
+    }
+   },
+   {
+    "kindCode": "R03N1.1",
+    "type": {
+     "code": "R03N1.1.5",
+     "label": "1.1.5 indywidualna autorska wystawa prezentująca dzieła multimedialne zorganizowana przez renomowany ośrodek artystyczny albo przez renomowaną instytucję kultury"
+    }
+   },
+   {
+    "kindCode": "R03N1.1",
+    "type": {
+     "code": "R03N1.1.6",
+     "label": "1.1.6 indywidualna autorska wystawa prezentująca dzieła interaktywne zorganizowana przez renomowany ośrodek artystyczny albo przez renomowaną instytucję kultury"
+    }
+   },
+   {
+    "kindCode": "R03N1.1",
+    "type": {
+     "code": "R03N1.1.7",
+     "label": "1.1.7 indywidualna retrospektywa dorobku artystycznego prezentująca dzieła plastyczne zorganizowana przez renomowany ośrodek artystyczny albo przez renomowaną instytucję kultury"
+    }
+   },
+   {
+    "kindCode": "R03N1.1",
+    "type": {
+     "code": "R03N1.1.8",
+     "label": "1.1.8 indywidualna retrospektywa dorobku artystycznego prezentująca dzieła konserwatorskie zorganizowana przez renomowany ośrodek artystyczny albo przez renomowaną instytucję kultury"
+    }
+   },
+   {
+    "kindCode": "R03N1.1",
+    "type": {
+     "code": "R03N1.1.9",
+     "label": "1.1.9 indywidualna retrospektywa dorobku artystycznego prezentująca dzieła projektowe zorganizowana przez renomowany ośrodek artystyczny albo przez renomowaną instytucję kultury"
+    }
+   },
+   {
+    "kindCode": "R03N1.1",
+    "type": {
+     "code": "R03N1.1.10",
+     "label": "1.1.10 indywidualna retrospektywa dorobku artystycznego prezentująca dzieła fotograficzne zorganizowana przez renomowany ośrodek artystyczny albo przez renomowaną instytucję kultury"
+    }
+   },
+   {
+    "kindCode": "R03N1.1",
+    "type": {
+     "code": "R03N1.1.11",
+     "label": "1.1.11 indywidualna retrospektywa dorobku artystycznego prezentująca dzieła multimedialne zorganizowana przez renomowany ośrodek artystyczny albo przez renomowaną instytucję kultury"
+    }
+   },
+   {
+    "kindCode": "R03N1.1",
+    "type": {
+     "code": "R03N1.1.12",
+     "label": "1.1.12 indywidualna autorska wystawa prezentująca dzieła interaktywne zorganizowana przez renomowany ośrodek artystyczny albo przez renomowaną instytucję kultury"
+    }
+   },
+   {
+    "kindCode": "R03N2.1",
+    "type": {
+     "code": "R03N2.1.1",
+     "label": "2.1.1 autorstwo dzieła plastycznego"
+    }
+   },
+   {
+    "kindCode": "R03N2.1",
+    "type": {
+     "code": "R03N2.1.2",
+     "label": "2.1.2 autorstwo projektu artystycznego"
+    }
+   },
+   {
+    "kindCode": "R03N2.1",
+    "type": {
+     "code": "R03N2.1.3",
+     "label": "2.1.3 autorstwo realizacji multimedialnej"
+    }
+   },
+   {
+    "kindCode": "R03N2.1",
+    "type": {
+     "code": "R03N2.1.4",
+     "label": "2.1.4 autorstwo realizacji performatywnej"
+    }
+   },
+   {
+    "kindCode": "R03N2.1",
+    "type": {
+     "code": "R03N2.1.5",
+     "label": "2.1.5 autorstwo realizacji audiowizualnej"
+    }
+   },
+   {
+    "kindCode": "R03N2.1",
+    "type": {
+     "code": "R03N2.1.6",
+     "label": "2.1.6 autorstwo realizacji interaktywnej"
+    }
+   },
+   {
+    "kindCode": "R03N2.1",
+    "type": {
+     "code": "R03N2.1.7",
+     "label": "2.1.7 autorstwo realizacji rzeźbiarskiej"
+    }
+   },
+   {
+    "kindCode": "R03N2.1",
+    "type": {
+     "code": "R03N2.1.8",
+     "label": "2.1.8 autorstwo realizacji konserwatorskiej"
+    }
+   },
+   {
+    "kindCode": "R03N2.1",
+    "type": {
+     "code": "R03N2.1.9",
+     "label": "2.1.9 autorstwo realizacji interdyscyplinarnej"
+    }
+   },
+   {
+    "kindCode": "R03N2.1",
+    "type": {
+     "code": "R03N2.1.10",
+     "label": "2.1.10 autorstwo cyklu prac plastycznych"
+    }
+   },
+   {
+    "kindCode": "R03N2.1",
+    "type": {
+     "code": "R03N2.1.11",
+     "label": "2.1.11 autorstwo cyklu prac fotograficznych "
+    }
+   },
+   {
+    "kindCode": "R03N2.1",
+    "type": {
+     "code": "R03N2.1.12",
+     "label": "2.1.12 autorstwo kolekcji projektowej"
+    }
+   },
+   {
+    "kindCode": "R03N2.2",
+    "type": {
+     "code": "R03N2.2.1",
+     "label": "2.2.1 autorstwo upublicznionego dzieła plastycznego z zakresu fotografii"
+    }
+   },
+   {
+    "kindCode": "R03N2.2",
+    "type": {
+     "code": "R03N2.2.2",
+     "label": "2.2.2 autorstwo upublicznionego dzieła plastycznego z zakresu malarstwa"
+    }
+   },
+   {
+    "kindCode": "R03N2.2",
+    "type": {
+     "code": "R03N2.2.3",
+     "label": "2.2.3 autorstwo upublicznionego dzieła plastycznego z zakresu rzeźby"
+    }
+   },
+   {
+    "kindCode": "R03N2.2",
+    "type": {
+     "code": "R03N2.2.4",
+     "label": "2.2.4 autorstwo upublicznionego dzieła plastycznego z zakresu grafiki"
+    }
+   },
+   {
+    "kindCode": "R03N2.2",
+    "type": {
+     "code": "R03N2.2.5",
+     "label": "2.2.5 autorstwo upublicznionego dzieła plastycznego z zakresu scenografii"
+    }
+   },
+   {
+    "kindCode": "R03N2.2",
+    "type": {
+     "code": "R03N2.2.6",
+     "label": "2.2.6 autorstwo opracowania plastycznego filmu"
+    }
+   },
+   {
+    "kindCode": "R03N2.2",
+    "type": {
+     "code": "R03N2.2.7",
+     "label": "2.2.7 autorstwo postprodukcji obrazu filmowego"
+    }
+   },
+   {
+    "kindCode": "R03N2.3",
+    "type": {
+     "code": "R03N2.3.1",
+     "label": "2.3.1 autorstwo dzieła plastycznego z zakresu sztuk projektowych"
+    }
+   },
+   {
+    "kindCode": "R03N2.3",
+    "type": {
+     "code": "R03N2.3.2",
+     "label": "2.3.2 autorstwo dzieła plastycznego z zakresu sztuk projektowych - wzornictwa przemysłowego"
+    }
+   },
+   {
+    "kindCode": "R03N2.3",
+    "type": {
+     "code": "R03N2.3.3",
+     "label": "2.3.3 autorstwo dzieła plastycznego z zakresu sztuk projektowych - architektury wnętrz"
+    }
+   },
+   {
+    "kindCode": "R03N2.3",
+    "type": {
+     "code": "R03N2.3.4",
+     "label": "2.3.4 autorstwo dzieła plastycznego z zakresu sztuk projektowych - architektury krajobrazu"
+    }
+   },
+   {
+    "kindCode": "R03N2.3",
+    "type": {
+     "code": "R03N2.3.5",
+     "label": "2.3.5 autorstwo dzieła plastycznego z zakresu sztuk projektowych - projektowania kostiumów"
+    }
+   },
+   {
+    "kindCode": "R03N2.4",
+    "type": {
+     "code": "R03N2.4.1",
+     "label": "2.4.1 autorstwo znaczącej realizacji konserwatorskiej"
+    }
+   },
+   {
+    "kindCode": "R03N2.4",
+    "type": {
+     "code": "R03N2.4.2",
+     "label": "2.4.2 autorstwo znaczącej realizacji konserwatorskiej - w zakresie konserwacji zabytków wraz z projektem i dokumentacją"
+    }
+   },
+   {
+    "kindCode": "R03N3.1",
+    "type": {
+     "code": "R03N3.1.1",
+     "label": "3.1.1 udział w wystawie zbiorowej zorganizowanej przez muzeum"
+    }
+   },
+   {
+    "kindCode": "R03N3.1",
+    "type": {
+     "code": "R03N3.1.2",
+     "label": "3.1.2 udział w wystawie zbiorowej zorganizowanej przez renomowaną galerię"
+    }
+   },
+   {
+    "kindCode": "R03N3.1",
+    "type": {
+     "code": "R03N3.1.3",
+     "label": "3.1.3 udział w wystawie zbiorowej zorganizowanej przez renomowany ośrodek artystyczny"
+    }
+   },
+   {
+    "kindCode": "R03N3.1",
+    "type": {
+     "code": "R03N3.1.4",
+     "label": "3.1.4 udział w wystawie zbiorowej zorganizowanej przez renomowaną instytucję kultury"
+    }
+   },
+   {
+    "kindCode": "R03N3.2",
+    "type": {
+     "code": "R03N3.2.1",
+     "label": "3.2.1 indywidualna autorska wystawa prezentująca dzieła plastyczne zorganizowana w galerii prowadzonej przez ewaluowany podmiot"
+    }
+   },
+   {
+    "kindCode": "R03N3.2",
+    "type": {
+     "code": "R03N3.2.2",
+     "label": "3.2.2 indywidualna autorska wystawa prezentująca dzieła fotograficzne zorganizowana w galerii prowadzonej przez ewaluowany podmiot"
+    }
+   },
+   {
+    "kindCode": "R03N3.2",
+    "type": {
+     "code": "R03N3.2.3",
+     "label": "3.2.3 indywidualna autorska wystawa prezentująca dzieła multimedialne zorganizowana w galerii prowadzonej przez ewaluowany podmiot"
+    }
+   },
+   {
+    "kindCode": "R03N3.2",
+    "type": {
+     "code": "R03N3.2.4",
+     "label": "3.2.4 indywidualna autorska wystawa prezentująca dzieła interaktywne zorganizowana w galerii prowadzonej przez ewaluowany podmiot"
+    }
+   },
+   {
+    "kindCode": "R03N3.2",
+    "type": {
+     "code": "R03N3.2.5",
+     "label": "3.2.5 indywidualna autorska wystawa prezentująca dzieła projektowe zorganizowana w galerii prowadzonej przez ewaluowany podmiot"
+    }
+   },
+   {
+    "kindCode": "R03N3.2",
+    "type": {
+     "code": "R03N3.2.6",
+     "label": "3.2.6 indywidualna autorska wystawa prezentująca dzieła konserwatorskie zorganizowana w galerii prowadzonej przez ewaluowany podmiot"
+    }
+   },
+   {
+    "kindCode": "R03N4.1",
+    "type": {
+     "code": "R03N4.1.1",
+     "label": "4.1.1 udział w jury konkursu plastycznego o zasięgu co najmniej ogólnopolskim, zorganizowanych przez renomowany ośrodek artystyczny lub renomowaną instytucję kultury"
+    }
+   },
+   {
+    "kindCode": "R03N4.1",
+    "type": {
+     "code": "R03N4.1.2",
+     "label": "4.1.2 udział w jury konkursu plastycznego - fotograficznego, o zasięgu co najmniej ogólnopolskim, zorganizowanych przez renomowany ośrodek artystyczny lub renomowaną instytucję kultury"
+    }
+   },
+   {
+    "kindCode": "R03N4.1",
+    "type": {
+     "code": "R03N4.1.3",
+     "label": "4.1.3 udział w jury festiwalu plastycznego o zasięgu co najmniej ogólnopolskim, zorganizowanych przez renomowany ośrodek artystyczny lub renomowaną instytucję kultury"
+    }
+   },
+   {
+    "kindCode": "R03N4.1",
+    "type": {
+     "code": "R03N4.1.4",
+     "label": "4.1.4 udział w jury festiwalu plastycznego - fotograficznego, o zasięgu co najmniej ogólnopolskim, zorganizowanych przez renomowany ośrodek artystyczny lub renomowaną instytucję kultury"
+    }
+   },
+   {
+    "kindCode": "R03N4.2",
+    "type": {
+     "code": "R03N4.2.1",
+     "label": "4.2.1 pełnienie funkcji kuratora wystawy"
+    }
+   },
+   {
+    "kindCode": "R03N4.2",
+    "type": {
+     "code": "R03N4.2.2",
+     "label": "4.2.2 pełnienie funkcji kuratora projektów artystycznych"
+    }
+   },
+   {
+    "kindCode": "R03N4.2",
+    "type": {
+     "code": "R03N4.2.3",
+     "label": "4.2.3 pełnienie funkcji kuratora wydarzenia z zakresu sztuk plastycznych"
+    }
+   },
+   {
+    "kindCode": "R03N4.2",
+    "type": {
+     "code": "R03N4.2.4",
+     "label": "4.2.4 pełnienie funkcji kuratora wydarzenia z zakresu sztuk plastycznych - fotograficznych"
+    }
+   },
+   {
+    "kindCode": "R03N4.2",
+    "type": {
+     "code": "R03N4.2.5",
+     "label": "4.2.5 pełnienie funkcji kuratora wydarzenia z zakresu sztuk plastycznych - multimedialnych"
+    }
+   },
+   {
+    "kindCode": "R03N4.2",
+    "type": {
+     "code": "R03N4.2.6",
+     "label": "4.2.6 pełnienie funkcji kuratora wydarzenia z zakresu sztuk plastycznych - interaktywnych"
+    }
+   },
+   {
+    "kindCode": "R03N4.2",
+    "type": {
+     "code": "R03N4.2.7",
+     "label": "4.2.7 pełnienie funkcji kuratora wydarzenia z zakresu sztuk plastycznych - projektowych"
+    }
+   },
+   {
+    "kindCode": "R03N4.2",
+    "type": {
+     "code": "R03N4.2.8",
+     "label": "4.2.8 pełnienie funkcji kuratora wydarzenia z zakresu konserwacji dzieł sztuki"
+    }
+   },
+   {
+    "kindCode": "R03N5.1",
+    "type": {
+     "code": "R03N5.1.1",
+     "label": "5.1.1 autorstwo publikacji z zakresu sztuk plastycznych"
+    }
+   },
+   {
+    "kindCode": "R03N5.1",
+    "type": {
+     "code": "R03N5.1.2",
+     "label": "5.1.2 autorstwo publikacji z zakresu konserwacji dzieł sztuki"
+    }
+   },
+   {
+    "kindCode": "R03N6.1",
+    "type": {
+     "code": "R03N6.1.1",
+     "label": "6.1.1 redakcja publikacji z zakresu sztuk plastycznych"
+    }
+   },
+   {
+    "kindCode": "R03N6.1",
+    "type": {
+     "code": "R03N6.1.2",
+     "label": "6.1.2 redakcja publikacji z zakresu konserwacji dzieł sztuki"
+    }
+   },
+   {
+    "kindCode": "R03N7.1",
+    "type": {
+     "code": "R03N7.1.1",
+     "label": "7.1.1 autorstwo rozdziału w publikacji wieloautorskiej z zakresu sztuk plastycznych"
+    }
+   },
+   {
+    "kindCode": "R03N7.1",
+    "type": {
+     "code": "R03N7.1.2",
+     "label": "7.1.2 autorstwo rozdziału w publikacji wieloautorskiej z zakresu konserwacji dzieł sztuki"
+    }
+   }
+  ]
+ },
+ "publicationRanges": [
+  {
+   "code": "nationwide",
+   "label": "ogólnopolski"
+  },
+  {
+   "code": "international",
+   "label": "międzynarodowy"
+  }
+ ],
+ "countries": [
+  {
+   "code": "00",
+   "label": ""
+  },
+  {
+   "code": "AF",
+   "label": "Afganistan"
+  },
+  {
+   "code": "AL",
+   "label": "Albania"
+  },
+  {
+   "code": "DZ",
+   "label": "Algieria"
+  },
+  {
+   "code": "AD",
+   "label": "Andora"
+  },
+  {
+   "code": "AO",
+   "label": "Angola"
+  },
+  {
+   "code": "AI",
+   "label": "Anguilla"
+  },
+  {
+   "code": "AQ",
+   "label": "Antarktyka"
+  },
+  {
+   "code": "AG",
+   "label": "Antigua i Barbuda"
+  },
+  {
+   "code": "AN",
+   "label": "Antyle Holenderskie"
+  },
+  {
+   "code": "SA",
+   "label": "Arabia Saudyjska"
+  },
+  {
+   "code": "AR",
+   "label": "Argentyna"
+  },
+  {
+   "code": "AM",
+   "label": "Armenia"
+  },
+  {
+   "code": "AW",
+   "label": "Aruba"
+  },
+  {
+   "code": "AU",
+   "label": "Australia"
+  },
+  {
+   "code": "AT",
+   "label": "Austria"
+  },
+  {
+   "code": "AZ",
+   "label": "Azerbejdżan"
+  },
+  {
+   "code": "BS",
+   "label": "Bahamy"
+  },
+  {
+   "code": "BH",
+   "label": "Bahrajn"
+  },
+  {
+   "code": "BD",
+   "label": "Bangladesz"
+  },
+  {
+   "code": "BB",
+   "label": "Barbados"
+  },
+  {
+   "code": "BE",
+   "label": "Belgia"
+  },
+  {
+   "code": "BZ",
+   "label": "Belize"
+  },
+  {
+   "code": "BJ",
+   "label": "Benin"
+  },
+  {
+   "code": "BM",
+   "label": "Bermudy"
+  },
+  {
+   "code": "BT",
+   "label": "Bhutan"
+  },
+  {
+   "code": "BY",
+   "label": "Białoruś"
+  },
+  {
+   "code": "MM",
+   "label": "Mjanma/Birma"
+  },
+  {
+   "code": "BO",
+   "label": "Boliwia"
+  },
+  {
+   "code": "BQ",
+   "label": "Bonaire, Sint Eustatius i Saba"
+  },
+  {
+   "code": "BA",
+   "label": "Bośnia i Hercegowina"
+  },
+  {
+   "code": "BW",
+   "label": "Botswana"
+  },
+  {
+   "code": "BR",
+   "label": "Brazylia"
+  },
+  {
+   "code": "BN",
+   "label": "Brunei Darussalam"
+  },
+  {
+   "code": "IO",
+   "label": "Brytyjskie Terytorium Oceanu Indyjskiego"
+  },
+  {
+   "code": "BG",
+   "label": "Bułgaria"
+  },
+  {
+   "code": "BF",
+   "label": "Burkina Faso"
+  },
+  {
+   "code": "BI",
+   "label": "Burundi"
+  },
+  {
+   "code": "CL",
+   "label": "Chile"
+  },
+  {
+   "code": "CN",
+   "label": "Chiny"
+  },
+  {
+   "code": "HR",
+   "label": "Chorwacja"
+  },
+  {
+   "code": "CW",
+   "label": "Curaçao"
+  },
+  {
+   "code": "CY",
+   "label": "Cypr"
+  },
+  {
+   "code": "TD",
+   "label": "Czad"
+  },
+  {
+   "code": "ME",
+   "label": "Czarnogóra"
+  },
+  {
+   "code": "CZ",
+   "label": "Czechy"
+  },
+  {
+   "code": "UM",
+   "label": "Dalekie Mniejsze Wyspy Stanów Zjednoczonych"
+  },
+  {
+   "code": "DK",
+   "label": "Dania"
+  },
+  {
+   "code": "DM",
+   "label": "Dominika"
+  },
+  {
+   "code": "DO",
+   "label": "Dominikana"
+  },
+  {
+   "code": "DJ",
+   "label": "Dżibuti"
+  },
+  {
+   "code": "EG",
+   "label": "Egipt"
+  },
+  {
+   "code": "EC",
+   "label": "Ekwador"
+  },
+  {
+   "code": "ER",
+   "label": "Erytrea"
+  },
+  {
+   "code": "EE",
+   "label": "Estonia"
+  },
+  {
+   "code": "ET",
+   "label": "Etiopia"
+  },
+  {
+   "code": "FK",
+   "label": "Falklandy (Malwiny)"
+  },
+  {
+   "code": "RU",
+   "label": "Federacja Rosyjska"
+  },
+  {
+   "code": "FJ",
+   "label": "Fidżi"
+  },
+  {
+   "code": "PH",
+   "label": "Filipiny"
+  },
+  {
+   "code": "FI",
+   "label": "Finlandia"
+  },
+  {
+   "code": "FR",
+   "label": "Francja"
+  },
+  {
+   "code": "TF",
+   "label": "Francuskie Terytoria Południowe"
+  },
+  {
+   "code": "GA",
+   "label": "Gabon"
+  },
+  {
+   "code": "GM",
+   "label": "Gambia"
+  },
+  {
+   "code": "GS",
+   "label": "Georgia Południowa i Sandwich Południowy"
+  },
+  {
+   "code": "GH",
+   "label": "Ghana"
+  },
+  {
+   "code": "GI",
+   "label": "Gibraltar"
+  },
+  {
+   "code": "GR",
+   "label": "Grecja"
+  },
+  {
+   "code": "GD",
+   "label": "Grenada"
+  },
+  {
+   "code": "GL",
+   "label": "Grenlandia"
+  },
+  {
+   "code": "GE",
+   "label": "Gruzja"
+  },
+  {
+   "code": "GU",
+   "label": "Guam"
+  },
+  {
+   "code": "GG",
+   "label": "Guernsey"
+  },
+  {
+   "code": "GY",
+   "label": "Gujana"
+  },
+  {
+   "code": "GF",
+   "label": "Gujana Francuska"
+  },
+  {
+   "code": "GP",
+   "label": "Gwadelupa"
+  },
+  {
+   "code": "GT",
+   "label": "Gwatemala"
+  },
+  {
+   "code": "GN",
+   "label": "Gwinea"
+  },
+  {
+   "code": "GW",
+   "label": "Gwinea Bissau"
+  },
+  {
+   "code": "GQ",
+   "label": "Gwinea Równikowa"
+  },
+  {
+   "code": "HT",
+   "label": "Haiti"
+  },
+  {
+   "code": "ES",
+   "label": "Hiszpania"
+  },
+  {
+   "code": "NL",
+   "label": "Holandia"
+  },
+  {
+   "code": "HN",
+   "label": "Honduras"
+  },
+  {
+   "code": "HK",
+   "label": "Hongkong"
+  },
+  {
+   "code": "IN",
+   "label": "Indie"
+  },
+  {
+   "code": "ID",
+   "label": "Indonezja"
+  },
+  {
+   "code": "IQ",
+   "label": "Irak"
+  },
+  {
+   "code": "IR",
+   "label": "Iranu, Islamska Republika"
+  },
+  {
+   "code": "IE",
+   "label": "Irlandia"
+  },
+  {
+   "code": "IS",
+   "label": "Islandia"
+  },
+  {
+   "code": "IL",
+   "label": "Izrael"
+  },
+  {
+   "code": "JM",
+   "label": "Jamajka"
+  },
+  {
+   "code": "JP",
+   "label": "Japonia"
+  },
+  {
+   "code": "YE",
+   "label": "Jemen"
+  },
+  {
+   "code": "JE",
+   "label": "Jersey"
+  },
+  {
+   "code": "JO",
+   "label": "Jordania"
+  },
+  {
+   "code": "KY",
+   "label": "Kajmany"
+  },
+  {
+   "code": "KH",
+   "label": "Kambodża"
+  },
+  {
+   "code": "CM",
+   "label": "Kamerun"
+  },
+  {
+   "code": "CA",
+   "label": "Kanada"
+  },
+  {
+   "code": "QA",
+   "label": "Katar"
+  },
+  {
+   "code": "KZ",
+   "label": "Kazachstan"
+  },
+  {
+   "code": "KE",
+   "label": "Kenia"
+  },
+  {
+   "code": "KG",
+   "label": "Kirgistan"
+  },
+  {
+   "code": "KI",
+   "label": "Kiribati"
+  },
+  {
+   "code": "CO",
+   "label": "Kolumbia"
+  },
+  {
+   "code": "KM",
+   "label": "Komory"
+  },
+  {
+   "code": "CD",
+   "label": "Konga, Demokratyczna Republika"
+  },
+  {
+   "code": "CG",
+   "label": "Konga, Republika"
+  },
+  {
+   "code": "KR",
+   "label": "Korei, Republika"
+  },
+  {
+   "code": "KP",
+   "label": "Koreańska Republika Ludowo-Demokratyczna"
+  },
+  {
+   "code": "XK",
+   "label": "Kosowo"
+  },
+  {
+   "code": "CR",
+   "label": "Kostaryka"
+  },
+  {
+   "code": "CU",
+   "label": "Kuba"
+  },
+  {
+   "code": "KW",
+   "label": "Kuwejt"
+  },
+  {
+   "code": "LA",
+   "label": "Laotańska Republika Ludowo-Demokratyczna"
+  },
+  {
+   "code": "LS",
+   "label": "Lesotho"
+  },
+  {
+   "code": "LB",
+   "label": "Liban"
+  },
+  {
+   "code": "LR",
+   "label": "Liberia"
+  },
+  {
+   "code": "LY",
+   "label": "Libia"
+  },
+  {
+   "code": "LI",
+   "label": "Liechtenstein"
+  },
+  {
+   "code": "LT",
+   "label": "Litwa"
+  },
+  {
+   "code": "LU",
+   "label": "Luksemburg"
+  },
+  {
+   "code": "LV",
+   "label": "Łotwa"
+  },
+  {
+   "code": "MK",
+   "label": "Macedonia Północna"
+  },
+  {
+   "code": "MG",
+   "label": "Madagaskar"
+  },
+  {
+   "code": "YT",
+   "label": "Majotta"
+  },
+  {
+   "code": "MO",
+   "label": "Makau"
+  },
+  {
+   "code": "MW",
+   "label": "Malawi"
+  },
+  {
+   "code": "MV",
+   "label": "Malediwy"
+  },
+  {
+   "code": "MY",
+   "label": "Malezja"
+  },
+  {
+   "code": "ML",
+   "label": "Mali"
+  },
+  {
+   "code": "MT",
+   "label": "Malta"
+  },
+  {
+   "code": "MP",
+   "label": "Mariany Północne"
+  },
+  {
+   "code": "MA",
+   "label": "Maroko"
+  },
+  {
+   "code": "MQ",
+   "label": "Martynika"
+  },
+  {
+   "code": "MR",
+   "label": "Mauretania"
+  },
+  {
+   "code": "MU",
+   "label": "Mauritius"
+  },
+  {
+   "code": "MX",
+   "label": "Meksyk"
+  },
+  {
+   "code": "FM",
+   "label": "Mikronezji, Sfederowane Stany"
+  },
+  {
+   "code": "MD",
+   "label": "Mołdowy, Republika"
+  },
+  {
+   "code": "MC",
+   "label": "Monako"
+  },
+  {
+   "code": "MN",
+   "label": "Mongolia"
+  },
+  {
+   "code": "MS",
+   "label": "Montserrat"
+  },
+  {
+   "code": "MZ",
+   "label": "Mozambik"
+  },
+  {
+   "code": "NA",
+   "label": "Namibia"
+  },
+  {
+   "code": "NR",
+   "label": "Nauru"
+  },
+  {
+   "code": "NP",
+   "label": "Nepal"
+  },
+  {
+   "code": "DE",
+   "label": "Niemcy"
+  },
+  {
+   "code": "NE",
+   "label": "Niger"
+  },
+  {
+   "code": "NG",
+   "label": "Nigeria"
+  },
+  {
+   "code": "NI",
+   "label": "Nikaragua"
+  },
+  {
+   "code": "NU",
+   "label": "Niue"
+  },
+  {
+   "code": "NF",
+   "label": "Norfolk"
+  },
+  {
+   "code": "NO",
+   "label": "Norwegia"
+  },
+  {
+   "code": "NC",
+   "label": "Nowa Kaledonia"
+  },
+  {
+   "code": "NZ",
+   "label": "Nowa Zelandia"
+  },
+  {
+   "code": "OM",
+   "label": "Oman"
+  },
+  {
+   "code": "PK",
+   "label": "Pakistan"
+  },
+  {
+   "code": "PW",
+   "label": "Palau"
+  },
+  {
+   "code": "PA",
+   "label": "Panama"
+  },
+  {
+   "code": "VA",
+   "label": "Państwo Watykańskie (Stolica Apostolska)"
+  },
+  {
+   "code": "PG",
+   "label": "Papua-Nowa Gwinea"
+  },
+  {
+   "code": "PY",
+   "label": "Paragwaj"
+  },
+  {
+   "code": "PE",
+   "label": "Peru"
+  },
+  {
+   "code": "PN",
+   "label": "Pitcairn"
+  },
+  {
+   "code": "PF",
+   "label": "Polinezja Francuska"
+  },
+  {
+   "code": "PL",
+   "label": "Polska"
+  },
+  {
+   "code": "PR",
+   "label": "Portoryko"
+  },
+  {
+   "code": "PT",
+   "label": "Portugalia"
+  },
+  {
+   "code": "ZA",
+   "label": "Republika Południowej Afryki"
+  },
+  {
+   "code": "CF",
+   "label": "Republika Środkowoafrykańska"
+  },
+  {
+   "code": "CV",
+   "label": "Republika Zielonego Przylądka"
+  },
+  {
+   "code": "RE",
+   "label": "Reunion"
+  },
+  {
+   "code": "RO",
+   "label": "Rumunia"
+  },
+  {
+   "code": "RW",
+   "label": "Rwanda"
+  },
+  {
+   "code": "EH",
+   "label": "Sahara Zachodnia"
+  },
+  {
+   "code": "BL",
+   "label": "Saint Barthélemy"
+  },
+  {
+   "code": "KN",
+   "label": "Saint Kitts i Nevis"
+  },
+  {
+   "code": "LC",
+   "label": "Saint Lucia"
+  },
+  {
+   "code": "MF",
+   "label": "Saint Martin"
+  },
+  {
+   "code": "PM",
+   "label": "Saint Pierre i Miquelon"
+  },
+  {
+   "code": "VC",
+   "label": "Saint Vincent i Grenadyny"
+  },
+  {
+   "code": "SV",
+   "label": "Salwador"
+  },
+  {
+   "code": "WS",
+   "label": "Samoa"
+  },
+  {
+   "code": "AS",
+   "label": "Samoa Amerykańskie"
+  },
+  {
+   "code": "SM",
+   "label": "San Marino"
+  },
+  {
+   "code": "SN",
+   "label": "Senegal"
+  },
+  {
+   "code": "RS",
+   "label": "Serbia"
+  },
+  {
+   "code": "SC",
+   "label": "Seszele"
+  },
+  {
+   "code": "SL",
+   "label": "Sierra Leone"
+  },
+  {
+   "code": "SG",
+   "label": "Singapur"
+  },
+  {
+   "code": "SX",
+   "label": "Sint Maarten"
+  },
+  {
+   "code": "SK",
+   "label": "Słowacka, Republika"
+  },
+  {
+   "code": "SI",
+   "label": "Słowenia"
+  },
+  {
+   "code": "SO",
+   "label": "Somalia"
+  },
+  {
+   "code": "LK",
+   "label": "Sri Lanka"
+  },
+  {
+   "code": "US",
+   "label": "Stany Zjednoczone"
+  },
+  {
+   "code": "SZ",
+   "label": "Eswatini"
+  },
+  {
+   "code": "SD",
+   "label": "Sudan"
+  },
+  {
+   "code": "SS",
+   "label": "Sudan Południowy"
+  },
+  {
+   "code": "SR",
+   "label": "Surinam"
+  },
+  {
+   "code": "SY",
+   "label": "Syryjska, Arabska Republika"
+  },
+  {
+   "code": "CH",
+   "label": "Szwajcaria"
+  },
+  {
+   "code": "SE",
+   "label": "Szwecja"
+  },
+  {
+   "code": "TJ",
+   "label": "Tadżykistan"
+  },
+  {
+   "code": "TH",
+   "label": "Tajlandia"
+  },
+  {
+   "code": "TW",
+   "label": "Tajwan"
+  },
+  {
+   "code": "TZ",
+   "label": "Tanzanii, Zjednoczona Republika"
+  },
+  {
+   "code": "PS",
+   "label": "Terytorium Palestyny, Okupowane"
+  },
+  {
+   "code": "TL",
+   "label": "Timor Wschodni"
+  },
+  {
+   "code": "TG",
+   "label": "Togo"
+  },
+  {
+   "code": "TK",
+   "label": "Tokelau"
+  },
+  {
+   "code": "TO",
+   "label": "Tonga"
+  },
+  {
+   "code": "TT",
+   "label": "Trynidad i Tobago"
+  },
+  {
+   "code": "TN",
+   "label": "Tunezja"
+  },
+  {
+   "code": "TR",
+   "label": "Turcja"
+  },
+  {
+   "code": "TM",
+   "label": "Turkmenistan"
+  },
+  {
+   "code": "TV",
+   "label": "Tuvalu"
+  },
+  {
+   "code": "UG",
+   "label": "Uganda"
+  },
+  {
+   "code": "UA",
+   "label": "Ukraina"
+  },
+  {
+   "code": "UY",
+   "label": "Urugwaj"
+  },
+  {
+   "code": "UZ",
+   "label": "Uzbekistan"
+  },
+  {
+   "code": "VU",
+   "label": "Vanuatu"
+  },
+  {
+   "code": "WF",
+   "label": "Wallis i Futuna"
+  },
+  {
+   "code": "VE",
+   "label": "Wenezuela"
+  },
+  {
+   "code": "HU",
+   "label": "Węgry"
+  },
+  {
+   "code": "GB",
+   "label": "Wielka Brytania"
+  },
+  {
+   "code": "VN",
+   "label": "Wietnam"
+  },
+  {
+   "code": "IT",
+   "label": "Włochy"
+  },
+  {
+   "code": "CI",
+   "label": "Wybrzeże Kości Słoniowej"
+  },
+  {
+   "code": "BV",
+   "label": "Wyspa Bouveta"
+  },
+  {
+   "code": "CX",
+   "label": "Wyspa Bożego Narodzenia"
+  },
+  {
+   "code": "IM",
+   "label": "Wyspa Man"
+  },
+  {
+   "code": "SH",
+   "label": "Wyspa Świętej Heleny, Wyspa Wniebowstąpienia i Tristan da Cunha"
+  },
+  {
+   "code": "AX",
+   "label": "Wyspy Alandzkie"
+  },
+  {
+   "code": "CK",
+   "label": "Wyspy Cooka"
+  },
+  {
+   "code": "VG",
+   "label": "Wyspy Dziewicze (Brytyjskie)"
+  },
+  {
+   "code": "VI",
+   "label": "Wyspy Dziewicze (Stanów Zjednoczonych)"
+  },
+  {
+   "code": "HM",
+   "label": "Wyspy Heard i McDonalda"
+  },
+  {
+   "code": "CC",
+   "label": "Wyspy Kokosowe (Keelinga)"
+  },
+  {
+   "code": "MH",
+   "label": "Wyspy Marshalla"
+  },
+  {
+   "code": "FO",
+   "label": "Wyspy Owcze"
+  },
+  {
+   "code": "SB",
+   "label": "Wyspy Salomona"
+  },
+  {
+   "code": "SJ",
+   "label": "Wyspy Svalbard i Jan Mayen"
+  },
+  {
+   "code": "ST",
+   "label": "Wyspy Świętego Tomasza i Książęca"
+  },
+  {
+   "code": "TC",
+   "label": "Wyspy Turks i Caicos"
+  },
+  {
+   "code": "ZM",
+   "label": "Zambia"
+  },
+  {
+   "code": "ZW",
+   "label": "Zimbabwe"
+  },
+  {
+   "code": "AE",
+   "label": "Zjednoczone Emiraty Arabskie"
+  },
+  {
+   "code": "UK",
+   "label": "Zjednoczone Królestwo"
+  },
+  {
+   "code": "SU",
+   "label": "Związek Socjalistycznych Republik Radzieckich"
+  }
+ ],
+ "disciplines": [
+  {
+   "code": "DS010801N",
+   "label": "sztuki filmowe i teatralne"
+  },
+  {
+   "code": "DS010802N",
+   "label": "sztuki muzyczne"
+  },
+  {
+   "code": "DS010803N",
+   "label": "sztuki plastyczne i konserwacja dzieł sztuki"
+  }
+ ],
+ "artisticAuthorTypes": [
+  {
+   "code": "EMPLOYEE",
+   "label": "Pracownik"
+  },
+  {
+   "code": "PHD_STUDENT",
+   "label": "Doktorant"
+  },
+  {
+   "code": "UNKNOWN",
+   "label": "Nieznany"
+  }
+ ]
+}

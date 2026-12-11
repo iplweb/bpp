@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block extratitle %}
+    Moje osiągnięcia artystyczne
+{% endblock %}
+
+{% block breadcrumbs %}
+    {{ block.super }}
+    <li class="current">Moje osiągnięcia artystyczne</li>
+{% endblock %}
+
+{% block content %}
+    <h1>Moje zgłoszenia osiągnięć artystycznych</h1>
+    {% if formularz_dostepny %}
+        <p>
+            <a class="button primary" href="{% url "osiagniecia_artystyczne:zglos" %}">
+                <span class="fi-plus" aria-hidden="true"></span> Zgłoś osiągnięcie artystyczne
+            </a>
+        </p>
+    {% endif %}
+    {% if zgloszenia %}
+        <table class="hover">
+            <thead>
+                <tr><th>Tytuł</th><th>Rok</th><th>Rodzaj</th><th>Status</th><th>Zgłoszono</th><th></th></tr>
+            </thead>
+            <tbody>
+                {% for z in zgloszenia %}
+                    <tr>
+                        <td><a href="{{ z.get_absolute_url }}">{{ z.tytul }}</a></td>
+                        <td>{{ z.rok|default:"" }}</td>
+                        <td>{{ z.rodzaj }}</td>
+                        <td>
+                            {{ z.get_status_display }}
+                            {% if z.przyczyna_zwrotu and z.status != "zaakceptowane" %}
+                                <br><small>{{ z.przyczyna_zwrotu|linebreaksbr }}</small>
+                            {% endif %}
+                        </td>
+                        <td>{{ z.utworzono|date:"d.m.Y" }}</td>
+                        <td>
+                            {% if z.status == "zgloszone" or z.status == "zwrocone" %}
+                                <a href="{% url "osiagniecia_artystyczne:edycja" z.pk %}">popraw</a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>Nie zgłoszono jeszcze żadnego osiągnięcia artystycznego.</p>
+    {% endif %}
+{% endblock %}

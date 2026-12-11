@@ -235,6 +235,9 @@ class BppConfig(AppConfig):
     MODELE_SPOZA_BPP_INWALIDUJACE_CACHE_PUBLICZNY = (
         ("django_countdown", "SiteCountdown"),
         ("dbtemplates", "Template"),
+        # FD 697: osiągnięcia artystyczne na stronie autora.
+        ("osiagniecia_artystyczne", "Osiagniecie_Artystyczne"),
+        ("osiagniecia_artystyczne", "Osiagniecie_Artystyczne_Autor"),
     )
 
     def _podepnij_inwalidacje_cache_publicznego(self):

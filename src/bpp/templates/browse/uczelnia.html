@@ -55,6 +55,11 @@
                     <i class="fi-page-add"></i> Masz nową publikację? Zgłoś ją do bazy!
                 </a>
             {% endif %}
+            {% if show_zglos_osiagniecie_button %}
+                <a href="{% url "osiagniecia_artystyczne:zglos" %}" class=" main-page-button-primary">
+                    <i class="fi-paint-bucket"></i> Zgłoś osiągnięcie artystyczne
+                </a>
+            {% endif %}
             <form method="post" data-bez-blokady action="{% url 'bpp:browse_build_search' %}" class="uczelnia__form--inline">
                 {# Brak {% csrf_token %} celowo — token dosyła token-wyszukiwania.js #}
                 {# (pobiera go przy wysyłce), by strona weszła do cache. #}

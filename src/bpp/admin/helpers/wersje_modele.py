@@ -31,6 +31,13 @@ MODELE_Z_HISTORIA = frozenset(
         "bpp.konferencja",
         "bpp.seria_wydawnicza",
         "zglos_publikacje.zgloszenie_publikacji",
+        # FD 697: osiągnięcia artystyczne (z autorami, nagrodami, kolekcjami,
+        # linkami) i ich słowniki.
+        "osiagniecia_artystyczne.osiagniecie_artystyczne",
+        "osiagniecia_artystyczne.rodzaj_osiagniecia",
+        "osiagniecia_artystyczne.typ_osiagniecia",
+        "osiagniecia_artystyczne.zasieg_osiagniecia",
+        "osiagniecia_artystyczne.kraj",
         # Autorzy publikacji mają też własny admin (poza formularzem rekordu).
         "bpp.wydawnictwo_ciagle_autor",
         "bpp.wydawnictwo_zwarte_autor",

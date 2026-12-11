@@ -501,6 +501,7 @@ class UczelniaAdmin(
                     "pokazuj_formularz_zglaszania_publikacji",
                     "pytaj_o_zgode_na_publikacje_pelnego_tekstu",
                     "wymagaj_logowania_zglos_publikacje",
+                    "pokazuj_formularz_zglaszania_osiagniec_artystycznych",
                     "wymagaj_oplatach_artykul",
                     "wymagaj_oplatach_monografia",
                     "wymagaj_oplatach_rozdzial",

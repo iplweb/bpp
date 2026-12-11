@@ -1,0 +1,18 @@
+{% block subject %}Zgłoszenie osiągnięcia artystycznego wymaga poprawek - {{ object.tytul|truncatechars:150 }}{% endblock %}
+{% block plain %}
+  Dzień dobry,
+
+  redaktor BPP prosi o poprawienie zgłoszenia osiągnięcia artystycznego:
+
+  {{ object.tytul }}
+
+  Uwagi redaktora:
+
+  {{ object.przyczyna_zwrotu }}
+
+  Zgłoszenie poprawisz tutaj (po zalogowaniu):
+
+    {{ url_edycji }}
+
+  Ta wiadomość została wysłana automatycznie, prosimy na nią nie odpowiadać.
+{% endblock %}
