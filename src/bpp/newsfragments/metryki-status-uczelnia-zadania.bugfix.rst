@@ -1,1 +1,0 @@
-Na instalacji z kilkoma uczelniami pasek postępu generowania metryk ewaluacyjnych nie odmawia już dostępu autorowi z niepotwierdzonym powiązaniem konta, gdy jego uczelnia nie wymaga potwierdzenia (a wymaga go inna uczelnia w tej samej instalacji).

@@ -13,7 +13,7 @@
             <div class="przycisk-prac__naglowek">Z lat</div>
             {% for okres in liczby.okresy %}
                 <form method="post" data-bez-blokady action="{% url "bpp:browse_build_search" %}" class="przycisk-prac__form">
-                    {# Brak {% csrf_token %} celowo — BuildSearch jest @csrf_exempt. #}
+                    {# Brak {% csrf_token %} celowo — token dosyła token-wyszukiwania.js. #}
                     {% for nazwa, wartosc in pola %}<input type="hidden" name="{{ nazwa }}" value="{{ wartosc }}"/>{% endfor %}
                     <input type="hidden" name="zakres_lat" value="[{{ okres.rok_od|stringformat:"d" }},{{ okres.rok_do|stringformat:"d" }}]"/>
                     <input type="hidden" name="suggested-title" value="{{ tytul }} — prace {{ okres.rok_od|stringformat:"d" }}–{{ okres.rok_do|stringformat:"d" }}"/>

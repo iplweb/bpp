@@ -1,1 +1,0 @@
-Dawny adres strony autora, jednostki, źródła, wydawcy lub uczelni po zmianie jej identyfikatora w adresie (np. po przebudowie adresów albo usunięciu z adresu autora ukrytego poprzedniego nazwiska) przekierowuje teraz na aktualny adres strony zamiast kończyć się błędem 404. Strony ukryte lub przeniesione do kosza pod dawnym adresem nadal odpowiadają 404.

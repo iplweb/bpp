@@ -19,6 +19,7 @@ from django.db.models import (
 )
 from django.db.models.functions import Substr
 from django.http import HttpResponse, JsonResponse
+from django.middleware.csrf import get_token
 from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.utils.functional import cached_property
@@ -26,7 +27,8 @@ from django.utils.http import (
     content_disposition_header,
     url_has_allowed_host_and_scheme,
 )
-from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET
 
 try:
     from django.core.urlresolvers import reverse
@@ -492,6 +494,14 @@ class AutorView(
         # Te same reguły widoczności co dla żywego autora: schowana strona
         # zostaje 404 także w koszu (410 zdradziłby, że autor istniał).
         return widoczni_autorzy(kosz_modelu(Autor), getattr(self, "request", None))
+
+    def render_to_response(self, context, **response_kwargs):
+        odpowiedz = super().render_to_response(context, **response_kwargs)
+        if getattr(self.object, "orcid", None):
+            # Sekcja RAD-on (tylko autorzy z ORCID) łączy się z RAD-on
+            # z przeglądarki — domena trafia do CSP tylko na tych stronach.
+            odpowiedz[NAGLOWEK_DODATKOW] = "radon"
+        return odpowiedz
 
     def get_context_data(self, **kwargs):
         from powiazania_autorow.models import AuthorConnection
@@ -1643,34 +1653,37 @@ def ustawienia_najnowszych_prac(request):
 CEL_WYNIKI = "wyniki"
 
 
-@method_decorator(csrf_exempt, name="dispatch")
+@never_cache
+@require_GET
+def token_build_search(request):
+    """Token CSRF dla formularzy wysyłanych do ``BuildSearch``.
+
+    Strony przeglądania (autor, jednostka, źródło, wydawca, uczelnia) są
+    współdzielone przez ``cache_publiczny``, więc nie mogą nieść tokenu
+    CSRF w HTML-u (token jednego odwiedzającego trafiłby do wszystkich,
+    a bezpiecznik ``_ZAWIERA_CSRF`` wyrzuciłby stronę z cache'a). Skrypt
+    ``token-wyszukiwania.js`` pobiera token stąd tuż przed wysłaniem
+    formularza i dokleja go jako ``csrfmiddlewaretoken``. Odpowiedź jest
+    ``never_cache`` — token (i ewentualne ciasteczko ``csrftoken``)
+    dotyczy wyłącznie bieżącego odwiedzającego.
+    """
+    return JsonResponse({"token": get_token(request)})
+
+
 class BuildSearch(RedirectView):
     """Widok przyjmuje zmienne w request.POST i buduje w sesji formularz
     wyszukiwawczy dla multiseek.
 
-    DLACZEGO ``@csrf_exempt`` JEST TU BEZPIECZNY
-    ============================================
+    OCHRONA CSRF
+    ============
 
-    Jedynym efektem ubocznym ``post()`` jest zapis zbudowanego zapytania
-    wyszukiwawczego do WŁASNEJ sesji requestującego
-    (``request.session[MULTISEEK_SESSION_KEY]`` + tytuł + wyczyszczenie
-    listy ręcznie wyrzuconych rekordów) i przekierowanie na
-    ``multiseek:index`` (albo ``multiseek:results`` przy ``cel=wyniki``).
-    Nie ma tu żadnej uprzywilejowanej akcji, mutacji
-    danych współdzielonych, ujawnienia sekretu ani zmiany stanu poza sesją
-    ofiary. Najgorsze, co atak CSRF może osiągnąć, to podsunięcie ofierze
-    wyszukiwania, którego sama nie wpisała — zero szkody. Ta sama
-    funkcjonalność jest zresztą publiczna (parametry POST bez uwierzytelniania).
-
-    Powód wyłączenia CSRF: bez tokenu w formularzu (``{% csrf_token %}``
-    usunięte z szablonów ``browse/autor.html``, ``jednostka.html``,
-    ``zrodlo.html``, ``uczelnia.html``) wyrenderowana treść tych stron nie
-    zawiera już sekretu związanego z jednym odwiedzającym, dzięki czemu
-    ``cache_publiczny`` może je współdzielić między anonimami (strona autora
-    ma wysoki ruch). Token w formularzu blokował cache przez bezpiecznik
-    ``_ZAWIERA_CSRF``. UWAGA dla przyszłego ``/security-review``: to celowa,
-    przemyślana decyzja — NIE regresja. Jeśli kiedyś ``post()`` zacznie robić
-    cokolwiek poza zapisem do własnej sesji, ``@csrf_exempt`` trzeba cofnąć.
+    ``post()`` nadpisuje zapytanie wyszukiwarki i tytuł raportu w sesji
+    requestującego, więc wymaga tokenu CSRF — inaczej obca strona mogłaby
+    podmienić użytkownikowi wyszukiwanie. Formularze na stronach
+    przeglądania NIE renderują ``{% csrf_token %}`` (te strony są w
+    ``cache_publiczny``, patrz jego docstring); token dosyła skrypt
+    ``token-wyszukiwania.js``, pobierając go z ``token_build_search``
+    w momencie wysyłki.
     """
 
     def get_redirect_url(self, **kwargs):

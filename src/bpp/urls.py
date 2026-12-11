@@ -95,6 +95,7 @@ from bpp.views.browse import (
     ZrodloView,
     bibtex_view,
     browse_wydzial_redirect,
+    token_build_search,
 )
 from bpp.views.eksport_autora import (
     EksportAutoraDownloadView,
@@ -528,6 +529,11 @@ urlpatterns = [
         name="browse_rekord",
     ),
     url(r"^build_search/$", BuildSearch.as_view(), name="browse_build_search"),
+    url(
+        r"^build_search/token/$",
+        token_build_search,
+        name="browse_build_search_token",
+    ),
     url(
         r"^raporty/ranking-autorow/wybierz/$",
         RankingAutorowFormularz.as_view(),

@@ -493,6 +493,13 @@ CVE dopiero po pushu, obraz juz jest publicznie dostepny pod tagiem
 wersji (`:2025.12.1`, `:latest`) i deployment moze go pullnac, zanim
 ktokolwiek zobaczy raport. Gate po pushu jest dekoracyjny.
 
+**Gdzie się buduje:** input `builder` (w `release-candidate.yml` i tutaj).
+Domyślnie `github` — zwykły runner GitHuba (repo publiczne, minuty darmowe)
+z cache'em warstw w Docker Hub pod `iplweb/bpp_<obraz>:buildcache` (jeden
+tag na obraz, nadpisywany co build; świeżość pilnują GIT_SHA, tygodniowy
+BUILD_CACHE_EPOCH i digesty obrazów FROM). `cloud` = Docker Build Cloud
+(płatne minuty, opcja zapasowa). Obrazy w obu przypadkach lądują w Docker Hub.
+
 **Faza 1 — Build → staging tag**
 Bake pushuje do tagu `sha-<short_sha>` (np. `sha-abc1234`). Tag jest
 publiczny technicznie, ale niekanoniczny — zadna dokumentacja, zadne
