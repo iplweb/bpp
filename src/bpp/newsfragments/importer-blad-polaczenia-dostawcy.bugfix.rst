@@ -1,0 +1,1 @@
+Importer publikacji: gdy serwer głównego źródła (CrossRef, PBN, DSpace) nie odpowiada albo nie da się z nim połączyć, redaktor widzi komunikat z nazwą tego źródła i rodzajem błędu (np. „Nie udało się połączyć z CrossRef (ConnectionError)”), zamiast ogólnego „Problem dostawcy”; błąd trafia do monitoringu jako ostrzeżenie, a nie jako awaria zadania.
