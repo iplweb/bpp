@@ -99,22 +99,3 @@ class BppPBNClient(PBNClient, PublicationSyncMixin, DisciplinesMixin):
             transport.reporter = bpp_reporter
         super().__init__(transport)
         self.uczelnia = uczelnia
-
-    def convert_json_with_statements_to_no_statements(self, json):
-        """Konwersja JSON-a do endpointu ``/v1/repositorium/publications``.
-
-        FD#715: endpoint repozytorium przyjmuje tryb dostępu Open Access
-        w polu ``openAccess.mode`` (``OpenAccessDTO`` w specyfikacji PBN).
-        Biblioteka ``pbn-client`` (0.2.4) zamienia na ``mode`` tylko
-        ``modeArticle``, a ``modeMonograph`` (monografie i rozdziały)
-        zostawia — PBN odpowiadał wtedy 400 z PUSTĄ treścią, więc redaktor
-        nie miał żadnej wskazówki. Do czasu poprawki w bibliotece robimy
-        tę zamianę tutaj; gdy biblioteka już ją zrobi, kod niżej nic nie
-        zmienia.
-        """
-        json = super().convert_json_with_statements_to_no_statements(json)
-        oa = json.get("openAccess")
-        if isinstance(oa, dict) and "modeMonograph" in oa:
-            tryb = oa.pop("modeMonograph")
-            oa.setdefault("mode", tryb)
-        return json
