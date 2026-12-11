@@ -16,26 +16,20 @@ from bpp.models import (
 )
 from polon_api.models import (
     ImportAutorowPolon,
-    PolonPolaczenie,
     PolonRekord,
     RodzajDanych,
     WierszImportuAutorowPolon,
 )
 
-from .atrapy import szczegoly_pracownika, tok
+from .atrapy import szczegoly_pracownika
 
 INSTYTUCJA = uuid.UUID("00000000-0000-4000-0000-000000000002")
 ORCID = "0000-0002-1825-0097"
 
 
 @pytest.fixture
-def polaczenie(uczelnia):
-    return PolonPolaczenie.objects.create(
-        uczelnia=uczelnia,
-        refresh_token=tok("refresh-0"),
-        instytucja_uuid=INSTYTUCJA,
-        instytucja_nazwa="Instytucja testowa",
-    )
+def polaczenie(polon_token):
+    return polon_token
 
 
 def _rekord(polaczenie, ident="e1", **kw):
@@ -165,7 +159,7 @@ def test_panel_podglad_i_zastosuj(
 ):
     enqueue = mocker.patch.object(ImportAutorowPolon, "enqueue")
     res = admin_client.post(
-        reverse("admin:polon_api_polonpolaczenie_import_autorow", args=[polaczenie.pk]),
+        reverse("admin:polon_api_polontoken_import_autorow"),
         {},
     )
     imp = ImportAutorowPolon.objects.get()
@@ -201,9 +195,7 @@ def test_panel_import_dyscyplin_tworzy_import_z_api(admin_client, polaczenie, mo
     from import_polon.models import ImportPlikuPolon
 
     mocker.patch.object(ImportPlikuPolon, "enqueue")
-    url = reverse(
-        "admin:polon_api_polonpolaczenie_import_dyscyplin", args=[polaczenie.pk]
-    )
+    url = reverse("admin:polon_api_polontoken_import_dyscyplin")
     assert admin_client.get(url).status_code == 200
     res = admin_client.post(url, {"rok": 2025, "ukryj_niezmatchowanych_autorow": "on"})
     assert res.status_code == 302

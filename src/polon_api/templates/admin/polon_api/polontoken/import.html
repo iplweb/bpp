@@ -4,15 +4,16 @@
 
 {% block title %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
 
-{% block breadcrumbs %}{% include "admin/polon_api/polonpolaczenie/_okruszki.html" %}{% endblock %}
+{% block breadcrumbs %}{% include "admin/polon_api/polontoken/_okruszki.html" %}{% endblock %}
 
 {% block content %}
 <div class="g-d-c">
     <p>{{ opis }}</p>
-    <p>Import korzysta z danych już pobranych z POL-on (przycisk „Pobierz
-        teraz”) — sam nie łączy się z API.</p>
+    <p>Uczelnia: <strong>{{ uczelnia }}</strong>. Import korzysta z danych
+        już pobranych z POL-on (przycisk „Pobierz teraz”) — sam nie łączy się
+        z API.</p>
     {% if bez_szczegolow %}
-        <p class="errornote">Dla uczelni {{ polaczenie.uczelnia }} nie pobrano
+        <p class="errornote">Dla uczelni {{ uczelnia }} nie pobrano
             jeszcze szczegółów pracowników — najpierw użyj „Pobierz teraz”.</p>
     {% endif %}
     <form method="post">

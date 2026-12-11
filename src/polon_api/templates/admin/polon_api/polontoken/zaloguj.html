@@ -1,21 +1,23 @@
 {% extends "admin/base_site.html" %}
 {% load i18n %}
-{# Logowanie do MCL OPI (login, hasło, OTP) — widok PolonPolaczenieAdmin.polacz_view. #}
+{# Logowanie użytkownika do MCL OPI (login, hasło, OTP) — PolonTokenAdmin.zaloguj_view. #}
 
 {% block title %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
 
-{% block breadcrumbs %}{% include "admin/polon_api/polonpolaczenie/_okruszki.html" %}{% endblock %}
+{% block breadcrumbs %}{% include "admin/polon_api/polontoken/_okruszki.html" %}{% endblock %}
 
 {% block content %}
 <div class="g-d-c">
     <p>
-        Zaloguj się kontem MCL OPI, które ma w POL-on role podglądu
-        (<code>*_PODGLAD</code>) w instytucji. BPP zapisze wyłącznie
-        <strong>token odświeżania</strong> (ważny 30 dni od ostatniego użycia),
-        zaszyfrowany w bazie. <strong>Hasło i kod OTP nie są zapisywane.</strong>
+        Zaloguj się <strong>swoim</strong> kontem MCL OPI, które ma w POL-on
+        role podglądu (<code>*_PODGLAD</code>) w instytucji. BPP zapisze
+        wyłącznie <strong>token odświeżania</strong> (ważny 30 dni od ostatniego
+        użycia), zaszyfrowany w bazie i przypisany do Twojego konta w BPP —
+        pobieranie, które zlecisz, pójdzie Twoim tokenem.
+        <strong>Hasło i kod OTP nie są zapisywane.</strong>
     </p>
-    {% if polaczenie %}
-        <p>Obecny stan połączenia: <strong>{{ polaczenie.status }}</strong></p>
+    {% if token %}
+        <p>Obecny stan połączenia: <strong>{{ token.status }}</strong></p>
     {% endif %}
     <form method="post" autocomplete="off">
         {% csrf_token %}

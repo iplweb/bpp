@@ -217,11 +217,13 @@ ADMIN_MENU = [
 
 # Integracja z API POL-on 2 — tylko superużytkownik (dane osobowe pracowników).
 POLON_API_MENU = [
-    ("Połączenia z POL-on", "/admin/polon_api/polonpolaczenie/"),
+    ("Moje połączenie z POL-on", "/admin/polon_api/polontoken/moje/"),
     ("Pobrane rekordy", "/admin/polon_api/polonrekord/"),
     ("Pobrania", "/admin/polon_api/polonpobranie/"),
     ("Importy autorów", "/admin/polon_api/importautorowpolon/"),
     ("Importy dyscyplin (POLON)", "/import_polon/dane/"),
+    ("Połączenia użytkowników", "/admin/polon_api/polontoken/"),
+    ("Uczelnie w POL-on", "/admin/polon_api/poloninstytucja/"),
 ]
 
 DOCKER_SERVICES_MENU = [

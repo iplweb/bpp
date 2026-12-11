@@ -1,8 +1,18 @@
-"""Zrzut surowych danych z API POL-on do tabeli :class:`PolonRekord`.
+"""Pobieranie surowych danych z API POL-on do tabeli :class:`PolonRekord`.
 
-Zapis jest idempotentny: rekord identyfikuje trójka (instytucja, rodzaj,
+Pobiera użytkownik — swoim tokenem (:class:`PolonToken`) — dane uczelni
+powiązanej z instytucją POL-on (:class:`PolonInstytucja`). Zapis jest
+idempotentny: rekord identyfikuje trójka (instytucja, rodzaj,
 identyfikator z POL-on); ponowne pobranie nadpisuje JSON i datę ostatniego
 pobrania, a data pierwszego pobrania zostaje.
+
+Historia zmian (django-reversion): rekord dostaje nową wersję TYLKO, gdy
+jego dane (:attr:`PolonRekord.dane`) albo szczegóły
+(:attr:`PolonRekord.szczegoly`) różnią się od zapisanych — porównujemy
+treść JSON. Niezmienione rekordy dostają tylko nową datę ostatniego
+pobrania (bez wersji). Wersje zapisujemy hurtowo na końcu pobrania, po
+jednej na rekord (stan po całym pobraniu, razem ze szczegółami), z
+komentarzem: które pobranie i czyim tokenem.
 """
 
 import logging
@@ -22,11 +32,27 @@ from polon2_client import (
     strip_identity_data,
 )
 
-from .models import PolonPobranie, PolonPolaczenie, PolonRekord, RodzajDanych
+from bpp.wersjonowanie import (
+    opis_uzytkownika,
+    zapewnij_wersje_poczatkowe,
+    zapisz_wersje_utworzenia,
+)
+from bpp.zrodlo_zmian import ZRODLO_NARZEDZIE, zrodlo_zmian
+
+from .models import (
+    NiegotowePolaczenie,
+    PolonPobranie,
+    PolonRekord,
+    PolonToken,
+    RodzajDanych,
+)
 
 logger = logging.getLogger(__name__)
 
 DOMYSLNY_ROZMIAR_STRONY = 100
+
+#: Ile rekordów naraz przy hurtowym zapisie wersji.
+PACZKA_WERSJI = 500
 
 #: Endpointy listujące (ścieżka, klucze identyfikatora) są opisane
 #: w pakiecie ``polon2-client`` (:mod:`polon2_client.resources`); na
@@ -40,7 +66,7 @@ ZASOBY: dict[str, Resource] = {
 
 
 class PobieranieJuzTrwa(Exception):
-    """Dla tego połączenia trwa już inne pobieranie."""
+    """Dla tej uczelni trwa już inne pobieranie."""
 
 
 def _sciezka_pracownika(wersja, nazwa):
@@ -74,7 +100,27 @@ SZCZEGOLY_PRACOWNIKA = {
 }
 
 
-def pobierz_szczegoly_pracownikow(polaczenie, pobranie, identyfikatory, klient):
+class _Zmiany:
+    """Rekordy zmienione (albo nowe) w jednym pobraniu — do wersji na końcu."""
+
+    def __init__(self):
+        self.pks = set()
+
+    def przed_zmiana(self, pks):
+        """Wołać PRZED nadpisaniem istniejących rekordów: rekord bez żadnej
+        wersji (np. sprzed włączenia historii) dostaje wersję z dotychczasową
+        treścią, żeby po nadpisaniu dało się ją odtworzyć. Rekordy zmienione
+        już w tym pobraniu pomijamy — ich wersja powstanie na końcu."""
+        pks = [pk for pk in pks if pk not in self.pks]
+        if pks:
+            with zrodlo_zmian(ZRODLO_NARZEDZIE):
+                zapewnij_wersje_poczatkowe(PolonRekord, pks)
+
+    def dodaj(self, pks):
+        self.pks.update(pks)
+
+
+def pobierz_szczegoly_pracownikow(token, pobranie, identyfikatory, klient, zmiany):
     """Dla każdego pracownika pobiera szczegóły (:data:`SZCZEGOLY_PRACOWNIKA`)
     i zapisuje je w :attr:`PolonRekord.szczegoly`.
 
@@ -99,11 +145,26 @@ def pobierz_szczegoly_pracownikow(polaczenie, pobranie, identyfikatory, klient):
                 bledy[klucz] = str(e)
         if bledy:
             szczegoly["_bledy"] = bledy
-        PolonRekord.objects.filter(
-            instytucja_uuid=polaczenie.instytucja_uuid,
-            rodzaj=RodzajDanych.PRACOWNIK,
-            identyfikator=ident,
-        ).update(szczegoly=szczegoly, szczegoly_pobrano=timezone.now())
+        rekord = (
+            PolonRekord.objects.filter(
+                instytucja_uuid=token.instytucja_uuid,
+                rodzaj=RodzajDanych.PRACOWNIK,
+                identyfikator=ident,
+            )
+            .values_list("pk", "szczegoly")
+            .first()
+        )
+        if rekord is not None:
+            pk, zapisane = rekord
+            teraz = timezone.now()
+            if zapisane == szczegoly:
+                PolonRekord.objects.filter(pk=pk).update(szczegoly_pobrano=teraz)
+            else:
+                zmiany.przed_zmiana([pk])
+                PolonRekord.objects.filter(pk=pk).update(
+                    szczegoly=szczegoly, szczegoly_pobrano=teraz
+                )
+                zmiany.dodaj([pk])
         pobranie.liczba_szczegolow += 1
         pobranie.save(update_fields=["liczba_szczegolow"])
 
@@ -115,8 +176,13 @@ def pobierz_szczegoly_pracownikow(polaczenie, pobranie, identyfikatory, klient):
         logger.warning("POL-on: brak uprawnień do szczegółów: %s", bez_uprawnien)
 
 
-def zapisz_strone(polaczenie, rodzaj, elementy, pobranie, zasob: Resource):
-    """Upsert jednej strony rekordów. Zwraca (zapisane, nowe, pominięte)."""
+def zapisz_strone(token, rodzaj, elementy, pobranie, zasob: Resource, zmiany):
+    """Zapis jednej strony rekordów. Zwraca (zapisane, nowe, pominięte).
+
+    Nowe rekordy — ``bulk_create``; rekordy o zmienionej treści (albo
+    uczelni) — ``bulk_update`` i oznaczenie do wersji; niezmienione — tylko
+    data ostatniego pobrania i numer pobrania (bez wersji).
+    """
     teraz = timezone.now()
     rekordy = {}
     pominiete = 0
@@ -130,65 +196,119 @@ def zapisz_strone(polaczenie, rodzaj, elementy, pobranie, zasob: Resource):
     if not rekordy:
         return 0, 0, pominiete
 
-    istniejace = set(
-        PolonRekord.objects.filter(
-            instytucja_uuid=polaczenie.instytucja_uuid,
+    istniejace = {
+        ident: (pk, dane, uczelnia_id)
+        for ident, pk, dane, uczelnia_id in PolonRekord.objects.filter(
+            instytucja_uuid=token.instytucja_uuid,
             rodzaj=rodzaj,
             identyfikator__in=list(rekordy),
-        ).values_list("identyfikator", flat=True)
-    )
-    PolonRekord.objects.bulk_create(
-        [
-            PolonRekord(
-                uczelnia_id=polaczenie.uczelnia_id,
-                instytucja_uuid=polaczenie.instytucja_uuid,
-                rodzaj=rodzaj,
-                identyfikator=ident,
-                dane=dane,
-                pierwsze_pobranie=teraz,
-                ostatnie_pobranie=teraz,
-                pobranie=pobranie,
+        ).values_list("identyfikator", "pk", "dane", "uczelnia_id")
+    }
+    nowe, zmienione, bez_zmian = [], [], []
+    for ident, dane in rekordy.items():
+        if ident not in istniejace:
+            nowe.append(
+                PolonRekord(
+                    uczelnia_id=token.uczelnia_id,
+                    instytucja_uuid=token.instytucja_uuid,
+                    rodzaj=rodzaj,
+                    identyfikator=ident,
+                    dane=dane,
+                    pierwsze_pobranie=teraz,
+                    ostatnie_pobranie=teraz,
+                    pobranie=pobranie,
+                )
             )
-            for ident, dane in rekordy.items()
-        ],
-        update_conflicts=True,
-        unique_fields=["instytucja_uuid", "rodzaj", "identyfikator"],
-        update_fields=["dane", "ostatnie_pobranie", "pobranie", "uczelnia"],
+            continue
+        pk, zapisane, uczelnia_id = istniejace[ident]
+        if zapisane == dane and uczelnia_id == token.uczelnia_id:
+            bez_zmian.append(pk)
+        else:
+            zmienione.append(
+                PolonRekord(
+                    pk=pk,
+                    uczelnia_id=token.uczelnia_id,
+                    dane=dane,
+                    ostatnie_pobranie=teraz,
+                    pobranie=pobranie,
+                )
+            )
+
+    if nowe:
+        PolonRekord.objects.bulk_create(nowe)
+        zmiany.dodaj(r.pk for r in nowe)
+    if zmienione:
+        zmiany.przed_zmiana([r.pk for r in zmienione])
+        PolonRekord.objects.bulk_update(
+            zmienione, ["uczelnia", "dane", "ostatnie_pobranie", "pobranie"]
+        )
+        zmiany.dodaj(r.pk for r in zmienione)
+    if bez_zmian:
+        PolonRekord.objects.filter(pk__in=bez_zmian).update(
+            ostatnie_pobranie=teraz, pobranie=pobranie
+        )
+    return len(rekordy), len(nowe), pominiete
+
+
+def _zapisz_wersje(pobranie, zmiany):
+    """Po wersji na każdy rekord zmieniony (albo nowy) w tym pobraniu."""
+    if not zmiany.pks:
+        return
+    komentarz = (
+        f"Pobranie z POL-on nr {pobranie.pk} "
+        f"({pobranie.get_rodzaj_display().lower()}, "
+        f"{timezone.localtime(pobranie.rozpoczeto):%Y-%m-%d %H:%M}) — "
+        f"tokenem użytkownika {opis_uzytkownika(pobranie.uzytkownik)}"
     )
-    return len(rekordy), len(set(rekordy) - istniejace), pominiete
+    with zrodlo_zmian(ZRODLO_NARZEDZIE):
+        pks = sorted(zmiany.pks)
+        for i in range(0, len(pks), PACZKA_WERSJI):
+            zapisz_wersje_utworzenia(
+                PolonRekord,
+                pks[i : i + PACZKA_WERSJI],
+                user=pobranie.uzytkownik,
+                komentarz=komentarz,
+            )
+    pobranie.liczba_zmienionych = len(zmiany.pks) - pobranie.liczba_nowych
+    pobranie.save(update_fields=["liczba_zmienionych"])
 
 
 def pobierz(
-    polaczenie: PolonPolaczenie,
+    token: PolonToken,
     rodzaj,
-    uzytkownik=None,
     rozmiar_strony=DOMYSLNY_ROZMIAR_STRONY,
     klient=None,
     szczegoly=True,
 ) -> PolonPobranie:
-    """Pobiera wszystkie strony danego rodzaju i zapisuje je w bazie.
+    """Pobiera tokenem użytkownika wszystkie strony danego rodzaju i zapisuje
+    je w bazie (rekordy uczelni powiązanej z instytucją tokena).
 
     Błąd API jest zapisywany w :class:`PolonPobranie` (status „błąd”)
-    i rzucany dalej. Wygasły token dodatkowo oznacza połączenie jako
-    wymagające ponownego logowania.
+    i rzucany dalej. Wygasły token dodatkowo oznacza token użytkownika jako
+    wymagający ponownego logowania. Wersje rekordów zmienionych przed
+    błędem i tak są zapisywane.
+
+    :raises NiegotowePolaczenie: token nie działa albo instytucja nie
+        zgadza się z uczelnią — nic nie pobieramy.
     """
     rodzaj = RodzajDanych(rodzaj)
     zasob = ZASOBY[rodzaj]
-    if not polaczenie.instytucja_uuid:
-        raise PolonError(
-            "Połączenie z POL-on nie ma wybranej instytucji — wybierz ją w panelu."
-        )
+    token.instytucja_do_pobierania()
     pobranie = PolonPobranie.objects.create(
-        polaczenie=polaczenie, rodzaj=rodzaj, uzytkownik=uzytkownik
+        uczelnia_id=token.uczelnia_id,
+        instytucja_uuid=token.instytucja_uuid,
+        rodzaj=rodzaj,
+        uzytkownik=token.uzytkownik,
     )
-    klient = klient or polaczenie.klient()
+    klient = klient or token.klient()
     identyfikatory = []
+    zmiany = _Zmiany()
     try:
         for strona in klient.paginate(zasob, page_size=rozmiar_strony):
             # Bez transakcji wokół zapytań do API: odświeżenie tokena musi
             # zatwierdzić się od razu (patrz KlientPolonBPP.refresh).
             zapisane, nowe, pominiete = zapisz_strone(
-                polaczenie, rodzaj, strona.items, pobranie, zasob
+                token, rodzaj, strona.items, pobranie, zasob, zmiany
             )
             identyfikatory.extend(
                 i for i in map(zasob.record_id, strona.items) if i is not None
@@ -207,16 +327,18 @@ def pobierz(
             )
         if szczegoly and rodzaj == RodzajDanych.PRACOWNIK:
             pobierz_szczegoly_pracownikow(
-                polaczenie, pobranie, dict.fromkeys(identyfikatory), klient
+                token, pobranie, dict.fromkeys(identyfikatory), klient, zmiany
             )
     except PolonError as e:
         if isinstance(e, PolonReloginRequired):
-            polaczenie.oznacz_wymaga_logowania(e)
+            token.oznacz_wymaga_logowania(e)
         pobranie.status = PolonPobranie.Status.BLAD
         pobranie.blad = str(e)
         pobranie.zakonczono = timezone.now()
         pobranie.save(update_fields=["status", "blad", "zakonczono"])
         raise
+    finally:
+        _zapisz_wersje(pobranie, zmiany)
 
     if pobranie.pominieto:
         logger.warning(
@@ -228,36 +350,41 @@ def pobierz(
     pobranie.status = PolonPobranie.Status.ZAKONCZONE
     pobranie.zakonczono = timezone.now()
     pobranie.save(update_fields=["status", "zakonczono"])
-    if polaczenie.ostatni_blad:
-        polaczenie.ostatni_blad = ""
-        polaczenie.save(update_fields=["ostatni_blad"])
+    if token.ostatni_blad:
+        token.ostatni_blad = ""
+        token.save(update_fields=["ostatni_blad"])
     return pobranie
 
 
-def pobierz_wszystko(polaczenie, rodzaje=None, uzytkownik=None, **kw):
-    """Pobiera kolejno podane rodzaje (domyślnie wszystkie).
+def pobierz_wszystko(token: PolonToken, rodzaje=None, **kw):
+    """Pobiera tokenem użytkownika kolejno podane rodzaje (domyślnie
+    wszystkie).
 
     Błąd jednego rodzaju (np. brak roli w module patentów) nie przerywa
     pozostałych — jest zapisany w jego :class:`PolonPobranie`. Wygasły
     token przerywa całość (kolejne próby i tak by się nie udały).
 
-    Dla jednego połączenia naraz działa tylko jedno pobieranie (znacznik
-    :attr:`PolonPolaczenie.pobieranie_od`); drugie kończy się
-    :class:`PobieranieJuzTrwa`.
+    Dla jednej uczelni naraz działa tylko jedno pobieranie (znacznik
+    :attr:`PolonInstytucja.pobieranie_od`), także gdy zleca je dwóch
+    różnych użytkowników; drugie kończy się :class:`PobieranieJuzTrwa`.
     Zwraca listę ``(rodzaj, pobranie albo wyjątek)``.
+
+    :raises NiegotowePolaczenie: token nie działa albo instytucja nie
+        zgadza się z uczelnią.
     """
-    if not polaczenie.zajmij_pobieranie():
-        polaczenie.refresh_from_db(fields=["pobieranie_od"])
+    instytucja = token.instytucja_do_pobierania()
+    if not instytucja.zajmij_pobieranie():
+        instytucja.refresh_from_db(fields=["pobieranie_od"])
         raise PobieranieJuzTrwa(
-            f"{polaczenie}: pobieranie danych z POL-on już trwa (od "
-            f"{timezone.localtime(polaczenie.pobieranie_od):%Y-%m-%d %H:%M})."
+            f"{instytucja.uczelnia}: pobieranie danych z POL-on już trwa (od "
+            f"{timezone.localtime(instytucja.pobieranie_od):%Y-%m-%d %H:%M})."
         )
     try:
-        kw.setdefault("klient", polaczenie.klient())
+        kw.setdefault("klient", token.klient())
         wyniki = []
         for rodzaj in rodzaje or list(RodzajDanych):
             try:
-                wyniki.append((rodzaj, pobierz(polaczenie, rodzaj, uzytkownik, **kw)))
+                wyniki.append((rodzaj, pobierz(token, rodzaj, **kw)))
             except PolonReloginRequired:
                 raise
             except PolonError as e:
@@ -265,4 +392,17 @@ def pobierz_wszystko(polaczenie, rodzaje=None, uzytkownik=None, **kw):
                 wyniki.append((rodzaj, e))
         return wyniki
     finally:
-        polaczenie.zwolnij_pobieranie()
+        instytucja.zwolnij_pobieranie()
+
+
+__all__ = [
+    "DOMYSLNY_ROZMIAR_STRONY",
+    "NiegotowePolaczenie",
+    "PobieranieJuzTrwa",
+    "SZCZEGOLY_PRACOWNIKA",
+    "ZASOBY",
+    "pobierz",
+    "pobierz_szczegoly_pracownikow",
+    "pobierz_wszystko",
+    "zapisz_strone",
+]

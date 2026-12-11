@@ -3,23 +3,18 @@ import uuid
 import pytest
 from django.db import connection
 
-from polon_api.models import PolonPolaczenie, PolonRekord, RodzajDanych
+from polon_api.models import PolonRekord, RodzajDanych
 from polon_api.pobieranie import SZCZEGOLY_PRACOWNIKA, pobierz
 
-from .atrapy import FakeResponse, TrasySession, odpowiedz_tokena, tok
+from .atrapy import FakeResponse, TrasySession, odpowiedz_tokena
 
 INSTYTUCJA = uuid.UUID("00000000-0000-4000-0000-000000000002")
 PESEL = "4405140" + "1359"
 
 
 @pytest.fixture
-def polaczenie(uczelnia):
-    return PolonPolaczenie.objects.create(
-        uczelnia=uczelnia,
-        refresh_token=tok("refresh-0"),
-        instytucja_uuid=INSTYTUCJA,
-        instytucja_nazwa="Instytucja testowa",
-    )
+def polaczenie(polon_token):
+    return polon_token
 
 
 def _lista(*idents):

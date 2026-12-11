@@ -1,9 +1,11 @@
+from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 from polon2_client import PolonReloginRequired
 
 from polon_api.models import (
     KOMUNIKAT_PONOWNE_LOGOWANIE,
-    PolonPolaczenie,
+    NiegotowePolaczenie,
+    PolonToken,
     RodzajDanych,
 )
 from polon_api.pobieranie import (
@@ -16,14 +18,16 @@ from polon_api.pobieranie import (
 class Command(BaseCommand):
     help = (
         "Pobiera surowe dane z API POL-on 2 (pracownicy, projekty, patenty, "
-        "osiągnięcia artystyczne) do tabeli rekordów POL-on. Wymaga "
-        "wcześniejszego połączenia w panelu (login + OTP)."
+        "osiągnięcia artystyczne) do tabeli rekordów POL-on — tokenem "
+        "podanego użytkownika BPP. Użytkownik musi się wcześniej zalogować "
+        "do POL-on w panelu (login + OTP) i wybrać instytucję."
     )
 
     def add_arguments(self, parser):
         parser.add_argument(
-            "--uczelnia",
-            help="Skrót uczelni (domyślnie: wszystkie połączone uczelnie).",
+            "--uzytkownik",
+            required=True,
+            help="Login użytkownika BPP, którego tokenem pobieramy.",
         )
         parser.add_argument(
             "--rodzaj",
@@ -44,51 +48,50 @@ class Command(BaseCommand):
     def handle(
         self,
         *args,
-        uczelnia=None,
+        uzytkownik=None,
         rodzaj=None,
         rozmiar_strony=None,
         bez_szczegolow=False,
         **kw,
     ):
-        polaczenia = PolonPolaczenie.objects.select_related("uczelnia")
-        if uczelnia:
-            polaczenia = polaczenia.filter(uczelnia__skrot=uczelnia)
-        polaczenia = list(polaczenia)
-        if not polaczenia:
+        User = get_user_model()
+        try:
+            user = User.objects.get(username=uzytkownik)
+        except User.DoesNotExist as e:
+            raise CommandError(f"Brak użytkownika {uzytkownik!r}.") from e
+        token = (
+            PolonToken.objects.select_related("uczelnia")
+            .filter(uzytkownik=user)
+            .first()
+        )
+        if token is None:
             raise CommandError(
-                "Brak połączeń z POL-on — połącz uczelnię w panelu administracyjnym."
+                f"Użytkownik {uzytkownik} nie jest połączony z POL-on — niech "
+                "zaloguje się w panelu (POL-on API → Moje połączenie z POL-on)."
             )
+        try:
+            wyniki = pobierz_wszystko(
+                token,
+                rodzaje=rodzaj,
+                rozmiar_strony=rozmiar_strony,
+                szczegoly=not bez_szczegolow,
+            )
+        except (PobieranieJuzTrwa, NiegotowePolaczenie) as e:
+            raise CommandError(str(e)) from e
+        except PolonReloginRequired as e:
+            raise CommandError(f"{KOMUNIKAT_PONOWNE_LOGOWANIE} ({e})") from e
 
         bledy = False
-        for polaczenie in polaczenia:
-            if not polaczenie.gotowe:
-                self.stderr.write(f"{polaczenie}: {polaczenie.status()}")
+        for r, wynik in wyniki:
+            if isinstance(wynik, Exception):
                 bledy = True
-                continue
-            try:
-                wyniki = pobierz_wszystko(
-                    polaczenie,
-                    rodzaje=rodzaj,
-                    rozmiar_strony=rozmiar_strony,
-                    szczegoly=not bez_szczegolow,
+                self.stderr.write(f"{r}: BŁĄD {wynik}")
+            else:
+                self.stdout.write(
+                    f"{r}: {wynik.liczba_rekordow} rekordów "
+                    f"({wynik.liczba_nowych} nowych, {wynik.liczba_zmienionych} "
+                    f"zmienionych, pominięto {wynik.pominieto}, szczegóły: "
+                    f"{wynik.liczba_szczegolow})"
                 )
-            except PobieranieJuzTrwa as e:
-                self.stderr.write(str(e))
-                bledy = True
-                continue
-            except PolonReloginRequired as e:
-                self.stderr.write(f"{polaczenie}: {KOMUNIKAT_PONOWNE_LOGOWANIE} ({e})")
-                bledy = True
-                continue
-            for r, wynik in wyniki:
-                if isinstance(wynik, Exception):
-                    bledy = True
-                    self.stderr.write(f"{polaczenie} / {r}: BŁĄD {wynik}")
-                else:
-                    self.stdout.write(
-                        f"{polaczenie} / {r}: {wynik.liczba_rekordow} rekordów "
-                        f"({wynik.liczba_nowych} nowych, pominięto "
-                        f"{wynik.pominieto}, szczegóły: {wynik.liczba_szczegolow})"
-                    )
         if bledy:
             raise CommandError("Pobieranie z POL-on zakończone z błędami.")

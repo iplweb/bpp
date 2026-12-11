@@ -340,9 +340,9 @@ def analizuj_import_autorow(imp, p):
         rodzaj=RodzajDanych.PRACOWNIK,
         szczegoly_pobrano__isnull=False,
     ).order_by("identyfikator")
-    polaczenie = getattr(imp.uczelnia, "polon_polaczenie", None)
-    if polaczenie is not None and polaczenie.instytucja_uuid:
-        rekordy = rekordy.filter(instytucja_uuid=polaczenie.instytucja_uuid)
+    powiazanie = getattr(imp.uczelnia, "polon_instytucja", None)
+    if powiazanie is not None:
+        rekordy = rekordy.filter(instytucja_uuid=powiazanie.instytucja_uuid)
 
     statystyki = dict.fromkeys(WierszImportuAutorowPolon.Status.values, 0)
     lista = list(rekordy)

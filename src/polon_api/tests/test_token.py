@@ -1,9 +1,9 @@
-"""Rotacja refresh tokena MCL: odświeżanie serializowane blokadą wiersza,
-ponowny odczyt tokena z bazy, natychmiastowy zapis; jedno pobieranie naraz."""
+"""Rotacja refresh tokena MCL: odświeżanie serializowane blokadą wiersza
+tokena użytkownika, ponowny odczyt tokena z bazy, natychmiastowy zapis;
+jedno pobieranie naraz dla uczelni (także dla dwóch różnych użytkowników)."""
 
 import threading
 import time
-import uuid
 from datetime import timedelta
 from urllib.parse import parse_qs
 
@@ -11,24 +11,19 @@ import pytest
 from django.core.management import CommandError, call_command
 from django.db import connection, transaction
 from django.utils import timezone
+from model_bakery import baker
 from polon2_client import PolonReloginRequired
 
-from polon_api.models import PolonPolaczenie, RodzajDanych
+from polon_api.models import PolonInstytucja, PolonToken, RodzajDanych
 from polon_api.pobieranie import PobieranieJuzTrwa, pobierz_wszystko
 
 from .atrapy import FakeResponse, FakeSession, odpowiedz_tokena, tok
-
-INSTYTUCJA = uuid.UUID("00000000-0000-4000-0000-000000000002")
+from .conftest import INSTYTUCJA
 
 
 @pytest.fixture
-def polaczenie(uczelnia):
-    return PolonPolaczenie.objects.create(
-        uczelnia=uczelnia,
-        refresh_token=tok("refresh-0"),
-        instytucja_uuid=INSTYTUCJA,
-        instytucja_nazwa="Instytucja testowa",
-    )
+def polaczenie(polon_token):
+    return polon_token
 
 
 def _wyslany_refresh_token(wywolanie):
@@ -43,9 +38,7 @@ def test_odswiezenie_uzywa_tokena_z_bazy_gdy_inny_proces_go_wymienil(polaczenie)
     klient = polaczenie.klient(session=FakeSession(odpowiedz_tokena("2")))
     # Inny proces odświeżył w międzyczasie — w bazie jest już nowy token,
     # a ten klient ma w pamięci stary (unieważniony).
-    PolonPolaczenie.objects.filter(pk=polaczenie.pk).update(
-        refresh_token=tok("refresh-1")
-    )
+    PolonToken.objects.filter(pk=polaczenie.pk).update(refresh_token=tok("refresh-1"))
     klient.refresh()
 
     (zapytanie,) = klient.session.zapytania_tokena
@@ -73,9 +66,7 @@ def test_nowy_token_zatwierdzony_zanim_pojdzie_kolejne_zapytanie(polaczenie):
             wynik = []
 
             def czytaj():
-                wynik.append(
-                    PolonPolaczenie.objects.get(pk=polaczenie.pk).refresh_token
-                )
+                wynik.append(PolonToken.objects.get(pk=polaczenie.pk).refresh_token)
                 connection.close()
 
             t = threading.Thread(target=czytaj)
@@ -105,12 +96,12 @@ def test_rownolegle_odswiezenie_czeka_na_blokade_i_bierze_nowy_token(polaczenie)
 
     with transaction.atomic():
         # Proces A trzyma blokadę wiersza i właśnie odświeża.
-        PolonPolaczenie.objects.select_for_update().get(pk=polaczenie.pk)
+        PolonToken.objects.select_for_update().get(pk=polaczenie.pk)
         b = threading.Thread(target=watek_b)
         b.start()
         time.sleep(0.5)
         assert s.zapytania_tokena == [], "B nie może odświeżać, gdy A trzyma blokadę"
-        PolonPolaczenie.objects.filter(pk=polaczenie.pk).update(
+        PolonToken.objects.filter(pk=polaczenie.pk).update(
             refresh_token=tok("refresh-A")
         )
     b.join(10)
@@ -133,9 +124,7 @@ def test_uniewazniony_token_oznaczenie_przetrwa(polaczenie):
 
 @pytest.mark.django_db
 def test_oznaczone_polaczenie_nie_odswieza_starym_tokenem(polaczenie):
-    PolonPolaczenie.objects.filter(pk=polaczenie.pk).update(
-        wymaga_ponownego_logowania=True
-    )
+    PolonToken.objects.filter(pk=polaczenie.pk).update(wymaga_ponownego_logowania=True)
     s = FakeSession()
     with pytest.raises(PolonReloginRequired):
         polaczenie.klient(session=s).refresh()
@@ -143,26 +132,63 @@ def test_oznaczone_polaczenie_nie_odswieza_starym_tokenem(polaczenie):
 
 
 @pytest.mark.django_db
-def test_jedno_pobieranie_naraz(polaczenie):
-    assert polaczenie.zajmij_pobieranie()
-    drugie = PolonPolaczenie.objects.get(pk=polaczenie.pk)
+def test_jedno_pobieranie_naraz_dla_uczelni(polaczenie, polon_instytucja):
+    assert polon_instytucja.zajmij_pobieranie()
+    drugie = PolonInstytucja.objects.get(pk=polon_instytucja.pk)
     assert not drugie.zajmij_pobieranie()
     with pytest.raises(PobieranieJuzTrwa):
-        pobierz_wszystko(drugie, klient=drugie.klient(session=FakeSession()))
-    polaczenie.zwolnij_pobieranie()
+        pobierz_wszystko(polaczenie, klient=polaczenie.klient(session=FakeSession()))
+    polon_instytucja.zwolnij_pobieranie()
     assert drugie.zajmij_pobieranie()
 
 
 @pytest.mark.django_db
-def test_porzucony_znacznik_pobierania_mozna_przejac(polaczenie):
-    PolonPolaczenie.objects.filter(pk=polaczenie.pk).update(
-        pobieranie_od=timezone.now() - timedelta(days=2)
+def test_drugi_uzytkownik_nie_pobiera_rownolegle_tej_samej_uczelni(
+    polaczenie, polon_instytucja, uczelnia
+):
+    inny = baker.make("bpp.BppUser")
+    token_innego = PolonToken.objects.create(
+        uzytkownik=inny,
+        uczelnia=uczelnia,
+        refresh_token=tok("refresh-inny"),
+        instytucja_uuid=INSTYTUCJA,
     )
-    assert polaczenie.zajmij_pobieranie()
+    assert polon_instytucja.zajmij_pobieranie()  # pobiera pierwszy użytkownik
+    s = FakeSession()
+    with pytest.raises(PobieranieJuzTrwa):
+        pobierz_wszystko(token_innego, klient=token_innego.klient(session=s))
+    assert s.wywolania == []
 
 
 @pytest.mark.django_db
-def test_pobieranie_zwalnia_znacznik_takze_po_bledzie(polaczenie):
+def test_osobne_tokeny_uzytkownikow_rotuja_niezaleznie(polaczenie, uczelnia):
+    inny = baker.make("bpp.BppUser")
+    token_innego = PolonToken.objects.create(
+        uzytkownik=inny,
+        uczelnia=uczelnia,
+        refresh_token=tok("refresh-inny"),
+        instytucja_uuid=INSTYTUCJA,
+    )
+    s = FakeSession(odpowiedz_tokena("inny-2"))
+    token_innego.klient(session=s).refresh()
+    (zapytanie,) = s.zapytania_tokena
+    assert _wyslany_refresh_token(zapytanie) == tok("refresh-inny")
+    polaczenie.refresh_from_db()
+    token_innego.refresh_from_db()
+    assert polaczenie.refresh_token == tok("refresh-0")
+    assert token_innego.refresh_token == tok("refresh-inny-2")
+
+
+@pytest.mark.django_db
+def test_porzucony_znacznik_pobierania_mozna_przejac(polon_instytucja):
+    PolonInstytucja.objects.filter(pk=polon_instytucja.pk).update(
+        pobieranie_od=timezone.now() - timedelta(days=2)
+    )
+    assert polon_instytucja.zajmij_pobieranie()
+
+
+@pytest.mark.django_db
+def test_pobieranie_zwalnia_znacznik_takze_po_bledzie(polaczenie, polon_instytucja):
     s = FakeSession(FakeResponse(400, {"error": "invalid_grant"}))
     with pytest.raises(PolonReloginRequired):
         pobierz_wszystko(
@@ -170,32 +196,32 @@ def test_pobieranie_zwalnia_znacznik_takze_po_bledzie(polaczenie):
             rodzaje=[RodzajDanych.PRACOWNIK],
             klient=polaczenie.klient(session=s),
         )
-    polaczenie.refresh_from_db()
-    assert polaczenie.pobieranie_od is None
+    polon_instytucja.refresh_from_db()
+    assert polon_instytucja.pobieranie_od is None
 
 
 @pytest.mark.django_db
-def test_zadanie_pomija_gdy_pobieranie_trwa(polaczenie):
+def test_zadanie_pomija_gdy_pobieranie_trwa(polaczenie, polon_instytucja):
     from polon_api.tasks import pobierz_dane_polon
 
-    polaczenie.zajmij_pobieranie()
-    wynik = pobierz_dane_polon(polaczenie.pk)
+    polon_instytucja.zajmij_pobieranie()
+    wynik = pobierz_dane_polon(polaczenie.uzytkownik_id)
     assert "już trwa" in wynik
 
 
 @pytest.mark.django_db
-def test_polecenie_gdy_pobieranie_trwa(polaczenie):
-    polaczenie.zajmij_pobieranie()
-    with pytest.raises(CommandError, match="z błędami"):
-        call_command("polon_pobierz")
+def test_polecenie_gdy_pobieranie_trwa(polaczenie, polon_instytucja):
+    polon_instytucja.zajmij_pobieranie()
+    with pytest.raises(CommandError, match="już trwa"):
+        call_command("polon_pobierz", "--uzytkownik", polaczenie.uzytkownik.username)
 
 
 @pytest.mark.django_db
-def test_panel_nie_zleca_drugiego_pobierania(admin_client, polaczenie, mocker):
+def test_panel_nie_zleca_drugiego_pobierania(
+    admin_client, polaczenie, polon_instytucja, mocker
+):
     zadanie = mocker.patch("polon_api.tasks.pobierz_dane_polon.delay")
-    polaczenie.zajmij_pobieranie()
-    res = admin_client.post(
-        f"/admin/polon_api/polonpolaczenie/{polaczenie.pk}/pobierz/", follow=True
-    )
+    polon_instytucja.zajmij_pobieranie()
+    res = admin_client.post("/admin/polon_api/polontoken/pobierz/", follow=True)
     assert "już trwa" in res.content.decode()
     zadanie.assert_not_called()

@@ -3,12 +3,11 @@ import uuid
 import pytest
 from django.core.management import CommandError, call_command
 from django.db import connection
-from model_bakery import baker
 from polon2_client import PolonReloginRequired
 
 from polon_api.models import (
+    NiegotowePolaczenie,
     PolonPobranie,
-    PolonPolaczenie,
     PolonRekord,
     RodzajDanych,
 )
@@ -21,13 +20,8 @@ INSTYTUCJA = uuid.UUID("00000000-0000-4000-0000-000000000002")
 
 
 @pytest.fixture
-def polaczenie(uczelnia):
-    return PolonPolaczenie.objects.create(
-        uczelnia=uczelnia,
-        refresh_token=tok("refresh-0"),
-        instytucja_uuid=INSTYTUCJA,
-        instytucja_nazwa="Instytucja testowa",
-    )
+def polaczenie(polon_token):
+    return polon_token
 
 
 def _pracownicy(*osoby):
@@ -116,7 +110,7 @@ def test_nowy_refresh_token_zapisany_zaszyfrowany(polaczenie, settings):
     assert polaczenie.refresh_wygasa is not None
     with connection.cursor() as c:
         c.execute(
-            "SELECT refresh_token FROM polon_api_polonpolaczenie WHERE id=%s",
+            "SELECT refresh_token FROM polon_api_polontoken WHERE id=%s",
             [polaczenie.pk],
         )
         (surowy,) = c.fetchone()
@@ -176,13 +170,42 @@ def test_rekord_bez_identyfikatora_pominiety(polaczenie):
 
 
 @pytest.mark.django_db
-def test_polecenie_bez_polaczen():
-    with pytest.raises(CommandError, match="Brak połączeń"):
-        call_command("polon_pobierz")
+def test_polecenie_uzytkownik_bez_polaczenia(admin_user):
+    with pytest.raises(CommandError, match="nie jest połączony"):
+        call_command("polon_pobierz", "--uzytkownik", admin_user.username)
 
 
 @pytest.mark.django_db
-def test_polecenie_niegotowe_polaczenie(uczelnia):
-    baker.make(PolonPolaczenie, uczelnia=uczelnia, refresh_token="")
-    with pytest.raises(CommandError, match="z błędami"):
-        call_command("polon_pobierz")
+def test_polecenie_niegotowe_polaczenie(polaczenie):
+    polaczenie.wymaga_ponownego_logowania = True
+    polaczenie.save()
+    with pytest.raises(CommandError, match="zaloguj się ponownie"):
+        call_command("polon_pobierz", "--uzytkownik", polaczenie.uzytkownik.username)
+
+
+@pytest.mark.django_db
+def test_pobranie_tokenem_uzytkownika(polaczenie, admin_user):
+    s = FakeSession(odpowiedz_tokena(), _pracownicy(("e1", "Jan")))
+    p = pobierz(
+        polaczenie,
+        RodzajDanych.PRACOWNIK,
+        klient=polaczenie.klient(session=s),
+        szczegoly=False,
+    )
+    assert p.uzytkownik == admin_user
+    assert p.uczelnia == polaczenie.uczelnia
+    assert PolonRekord.objects.get().uczelnia == polaczenie.uczelnia
+
+
+@pytest.mark.django_db
+def test_niezgodna_instytucja_blokuje_pobieranie(polaczenie, polon_instytucja):
+    polon_instytucja.instytucja_uuid = uuid.UUID("00000000-0000-4000-0000-000000000099")
+    polon_instytucja.save()
+    s = FakeSession()
+    with pytest.raises(NiegotowePolaczenie, match="pobieranie zablokowane"):
+        pobierz_wszystko(polaczenie, klient=polaczenie.klient(session=s))
+    with pytest.raises(NiegotowePolaczenie):
+        pobierz(polaczenie, RodzajDanych.PRACOWNIK, klient=polaczenie.klient(session=s))
+    assert s.wywolania == []
+    assert not PolonPobranie.objects.exists()
+    assert not polaczenie.gotowe

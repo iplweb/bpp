@@ -95,13 +95,13 @@ def wiersze_dla_uczelni(uczelnia, rok: int) -> tuple[list[dict], dict]:
     """Wiersze importu dla wszystkich pracowników uczelni pobranych z POL-on
     (ze szczegółami). Zwraca ``(wiersze, statystyki)``."""
     dzien = dzien_stanu(rok)
-    polaczenie = getattr(uczelnia, "polon_polaczenie", None)
-    nazwa = polaczenie.instytucja_nazwa if polaczenie else ""
+    powiazanie = getattr(uczelnia, "polon_instytucja", None)
+    nazwa = powiazanie.instytucja_nazwa if powiazanie else ""
     rekordy = PolonRekord.objects.filter(
         uczelnia=uczelnia, rodzaj=RodzajDanych.PRACOWNIK
     ).order_by("identyfikator")
-    if polaczenie is not None and polaczenie.instytucja_uuid:
-        rekordy = rekordy.filter(instytucja_uuid=polaczenie.instytucja_uuid)
+    if powiazanie is not None and powiazanie.instytucja_uuid:
+        rekordy = rekordy.filter(instytucja_uuid=powiazanie.instytucja_uuid)
 
     wiersze = []
     statystyki = {"pracownikow_w_polon": 0, "bez_szczegolow": 0, "niezatrudnionych": 0}

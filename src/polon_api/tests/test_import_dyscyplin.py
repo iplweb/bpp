@@ -13,22 +13,17 @@ from bpp.models import Autor, Autor_Dyscyplina
 from import_polon.models import ImportPlikuPolon
 from polon_api import pracownik
 from polon_api.import_dyscyplin import wiersz_xlsx
-from polon_api.models import PolonPolaczenie, PolonRekord, RodzajDanych
+from polon_api.models import PolonRekord, RodzajDanych
 
-from .atrapy import szczegoly_pracownika, tok
+from .atrapy import szczegoly_pracownika
 
 INSTYTUCJA = uuid.UUID("00000000-0000-4000-0000-000000000002")
 ROK = 2025
 
 
 @pytest.fixture
-def polaczenie(uczelnia):
-    return PolonPolaczenie.objects.create(
-        uczelnia=uczelnia,
-        refresh_token=tok("refresh-0"),
-        instytucja_uuid=INSTYTUCJA,
-        instytucja_nazwa="Instytucja testowa",
-    )
+def polaczenie(polon_token):
+    return polon_token
 
 
 def _rekord(polaczenie, ident="e1", dane=None, **kw):

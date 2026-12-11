@@ -1,9 +1,11 @@
-"""Panel POL-on API: połączenie (logowanie z OTP, wybór instytucji),
-uruchamianie pobierania i podgląd pobranych surowych rekordów.
+"""Panel POL-on API: połączenie użytkownika z POL-on (logowanie z OTP,
+wybór instytucji), uruchamianie pobierania jego tokenem, importy
+i podgląd pobranych surowych rekordów (z historią zmian).
 
 Modele nie są przypisane do żadnej grupy z ``bpp.system`` — widzi je
 superużytkownik oraz osoba, której jawnie nadano uprawnienia do modeli
-``polon_api``.
+``polon_api`` (do logowania i pobierania: „add” na połączeniu użytkownika
+z POL-on).
 """
 
 import json
@@ -28,160 +30,217 @@ from .forms import (
 from .models import (
     KOMUNIKAT_PONOWNE_LOGOWANIE,
     ImportAutorowPolon,
+    PolonInstytucja,
     PolonPobranie,
-    PolonPolaczenie,
     PolonRekord,
+    PolonToken,
     RodzajDanych,
     WierszImportuAutorowPolon,
 )
 
 KOMUNIKAT_POBIERANIE_TRWA = (
-    "Pobieranie danych z POL-on dla tego połączenia już trwa — poczekaj na "
+    "Pobieranie danych z POL-on dla tej uczelni już trwa — poczekaj na "
     "jego koniec (postęp w „Pobrania z POL-on”)."
 )
 
 
 def _url(nazwa, *args):
-    return reverse(f"admin:polon_api_polonpolaczenie_{nazwa}", args=args)
+    return reverse(f"admin:polon_api_polontoken_{nazwa}", args=args)
 
 
-def _zakolejkuj_pobieranie(polaczenie, uzytkownik):
-    from .tasks import pobierz_dane_polon
-
-    transaction.on_commit(
-        lambda: pobierz_dane_polon.delay(polaczenie.pk, None, uzytkownik.pk)
+def token_uzytkownika(user) -> PolonToken | None:
+    return (
+        PolonToken.objects.select_related("uczelnia")
+        .filter(uzytkownik_id=user.pk)
+        .first()
     )
 
 
-@admin.register(PolonPolaczenie)
-class PolonPolaczenieAdmin(admin.ModelAdmin):
+@admin.register(PolonToken)
+class PolonTokenAdmin(admin.ModelAdmin):
+    """Połączenia użytkowników z POL-on.
+
+    Każdy użytkownik zarządza wyłącznie SWOIM połączeniem (strona „Moje
+    połączenie z POL-on”); superużytkownik widzi listę wszystkich połączeń
+    (bez tokenów) i może je usuwać.
+    """
+
     list_display = [
-        "uczelnia",
+        "uzytkownik",
         "srodowisko",
         "instytucja_nazwa",
+        "uczelnia",
         "status",
         "refresh_wygasa",
-        "polaczono",
+        "zalogowano",
     ]
     fields = [
+        "uzytkownik",
         "uczelnia",
         "srodowisko",
         "status",
         "instytucja_nazwa",
         "instytucja_uuid",
         "login",
-        "polaczono",
-        "polaczyl",
+        "zalogowano",
         "refresh_wygasa",
         "ostatni_blad",
     ]
     readonly_fields = fields
-    actions = ["pobierz_teraz"]
 
     @admin.display(description="Status")
     def status(self, obj):
         return obj.status()
 
+    def get_queryset(self, request):
+        qs = super().get_queryset(request).select_related("uzytkownik", "uczelnia")
+        if request.user.is_superuser:
+            return qs
+        return qs.filter(uzytkownik_id=request.user.pk)
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
     def get_urls(self):
         widok = self.admin_site.admin_view
         return [
+            path("moje/", widok(self.moje_view), name="polon_api_polontoken_moje"),
             path(
-                "polacz/",
-                widok(self.polacz_view),
-                name="polon_api_polonpolaczenie_polacz",
+                "zaloguj/",
+                widok(self.zaloguj_view),
+                name="polon_api_polontoken_zaloguj",
             ),
             path(
-                "<int:pk>/polacz/",
-                widok(self.polacz_view),
-                name="polon_api_polonpolaczenie_polacz_ponownie",
-            ),
-            path(
-                "<int:pk>/instytucja/",
+                "instytucja/",
                 widok(self.instytucja_view),
-                name="polon_api_polonpolaczenie_instytucja",
+                name="polon_api_polontoken_instytucja",
             ),
             path(
-                "<int:pk>/pobierz/",
+                "pobierz/",
                 widok(self.pobierz_view),
-                name="polon_api_polonpolaczenie_pobierz",
+                name="polon_api_polontoken_pobierz",
             ),
             path(
-                "<int:pk>/import-dyscyplin/",
+                "wyloguj/",
+                widok(self.wyloguj_view),
+                name="polon_api_polontoken_wyloguj",
+            ),
+            path(
+                "import-dyscyplin/",
                 widok(self.import_dyscyplin_view),
-                name="polon_api_polonpolaczenie_import_dyscyplin",
+                name="polon_api_polontoken_import_dyscyplin",
             ),
             path(
-                "<int:pk>/import-autorow/",
+                "import-autorow/",
                 widok(self.import_autorow_view),
-                name="polon_api_polonpolaczenie_import_autorow",
+                name="polon_api_polontoken_import_autorow",
             ),
         ] + super().get_urls()
 
-    def add_view(self, request, form_url="", extra_context=None):
-        # „Dodaj” = formularz logowania do POL-on (połączenie powstaje
-        # dopiero po udanym logowaniu).
-        return self.polacz_view(request)
-
-    def _sprawdz_uprawnienia(self, request, obj=None):
-        if not self.has_change_permission(request, obj) and not (
-            obj is None and self.has_add_permission(request)
-        ):
+    def _sprawdz_uprawnienia(self, request):
+        """Logowanie do POL-on, pobieranie i importy: uprawnienie „add”
+        do połączeń z POL-on (superużytkownik ma je zawsze)."""
+        if not self.has_add_permission(request):
             raise PermissionDenied
 
-    def polacz_view(self, request, pk=None):
-        polaczenie = get_object_or_404(PolonPolaczenie, pk=pk) if pk else None
-        self._sprawdz_uprawnienia(request, polaczenie)
+    def _kontekst(self, request, tytul, **kw):
+        return {
+            **self.admin_site.each_context(request),
+            "opts": self.model._meta,
+            "title": tytul,
+            **kw,
+        }
+
+    def add_view(self, request, form_url="", extra_context=None):
+        # „Dodaj” = formularz logowania do POL-on (połączenie powstaje
+        # dopiero po udanym logowaniu i zawsze dla zalogowanego użytkownika).
+        return HttpResponseRedirect(_url("zaloguj"))
+
+    def changelist_view(self, request, extra_context=None):
+        if not request.user.is_superuser and self.has_add_permission(request):
+            return HttpResponseRedirect(_url("moje"))
+        extra_context = {**(extra_context or {}), "moje_url": _url("moje")}
+        return super().changelist_view(request, extra_context=extra_context)
+
+    def moje_view(self, request):
+        self._sprawdz_uprawnienia(request)
+        token = token_uzytkownika(request.user)
+        powiazanie = token.powiazanie() if token is not None else None
+        ostatnie = None
+        uczelnia = _uczelnia_do_importu(token)
+        if uczelnia is not None:
+            ostatnie = (
+                PolonPobranie.objects.filter(uczelnia=uczelnia)
+                .select_related("uzytkownik")
+                .first()
+            )
+        return TemplateResponse(
+            request,
+            "admin/polon_api/polontoken/moje.html",
+            self._kontekst(
+                request,
+                "Moje połączenie z POL-on",
+                token=token,
+                powiazanie=powiazanie,
+                ostatnie_pobranie=ostatnie,
+                uczelnia_importu=uczelnia,
+            ),
+        )
+
+    def zaloguj_view(self, request):
+        self._sprawdz_uprawnienia(request)
+        token = token_uzytkownika(request.user)
         initial = {}
-        if polaczenie is not None:
+        if token is not None:
             initial = {
-                "uczelnia": polaczenie.uczelnia,
-                "srodowisko": polaczenie.srodowisko,
-                "login": polaczenie.login,
+                "uczelnia": token.uczelnia,
+                "srodowisko": token.srodowisko,
+                "login": token.login,
             }
         form = PolaczForm(request.POST or None, initial=initial)
         if request.method == "POST" and form.is_valid():
             dane = form.cleaned_data
-            obj, _ = PolonPolaczenie.objects.get_or_create(uczelnia=dane["uczelnia"])
-            if obj.srodowisko != dane["srodowisko"]:
+            obj, _ = PolonToken.objects.get_or_create(uzytkownik=request.user)
+            if (
+                obj.srodowisko != dane["srodowisko"]
+                or obj.uczelnia_id != dane["uczelnia"].pk
+            ):
                 obj.instytucja_uuid = None
                 obj.instytucja_nazwa = ""
+            obj.uczelnia = dane["uczelnia"]
             obj.srodowisko = dane["srodowisko"]
             obj.login = dane["login"]
             obj.refresh_token = form.token.refresh_token
             obj.refresh_wygasa = form.token.refresh_expires_at
-            obj.polaczono = timezone.now()
-            obj.polaczyl = request.user
+            obj.zalogowano = timezone.now()
             obj.wymaga_ponownego_logowania = False
             obj.ostatni_blad = ""
             obj.save()
             messages.success(request, "Zalogowano do POL-on. Token zapisano.")
-            return HttpResponseRedirect(_url("instytucja", obj.pk))
+            return HttpResponseRedirect(_url("instytucja"))
 
         return TemplateResponse(
             request,
-            "admin/polon_api/polonpolaczenie/polacz.html",
-            {
-                **self.admin_site.each_context(request),
-                "opts": self.model._meta,
-                "title": "Połącz z POL-on",
-                "form": form,
-                "polaczenie": polaczenie,
-            },
+            "admin/polon_api/polontoken/zaloguj.html",
+            self._kontekst(request, "Zaloguj do POL-on", form=form, token=token),
         )
 
-    def instytucja_view(self, request, pk):
-        polaczenie = get_object_or_404(PolonPolaczenie, pk=pk)
-        self._sprawdz_uprawnienia(request, polaczenie)
-        zmiana = _url("change", pk)
+    def instytucja_view(self, request):
+        self._sprawdz_uprawnienia(request)
+        token = token_uzytkownika(request.user)
+        moje = _url("moje")
+        if token is None or not token.refresh_token:
+            messages.error(request, "Najpierw zaloguj się do POL-on.")
+            return HttpResponseRedirect(_url("zaloguj"))
         try:
-            instytucje = polaczenie.klient().institutions()
+            instytucje = token.klient().institutions()
         except PolonReloginRequired as e:
-            polaczenie.oznacz_wymaga_logowania(e)
+            token.oznacz_wymaga_logowania(e)
             messages.error(request, KOMUNIKAT_PONOWNE_LOGOWANIE)
-            return HttpResponseRedirect(_url("polacz_ponownie", pk))
+            return HttpResponseRedirect(_url("zaloguj"))
         except PolonError as e:
             messages.error(request, f"Nie udało się pobrać listy instytucji: {e}")
-            return HttpResponseRedirect(zmiana)
+            return HttpResponseRedirect(moje)
 
         if not instytucje:
             messages.error(
@@ -189,12 +248,12 @@ class PolonPolaczenieAdmin(admin.ModelAdmin):
                 "Konto nie ma aktywnych ról w żadnej instytucji POL-on — "
                 "poproś administratora instytucji o nadanie ról *_PODGLAD.",
             )
-            return HttpResponseRedirect(zmiana)
+            return HttpResponseRedirect(moje)
 
         form = WybierzInstytucjeForm(
             request.POST or None,
             instytucje=instytucje,
-            initial={"instytucja": str(polaczenie.instytucja_uuid or "")},
+            initial={"instytucja": str(token.instytucja_uuid or "")},
         )
         if len(instytucje) == 1 and request.method != "POST":
             form = WybierzInstytucjeForm(
@@ -202,70 +261,94 @@ class PolonPolaczenieAdmin(admin.ModelAdmin):
             )
         if form.is_valid():
             uuid = form.cleaned_data["instytucja"]
-            polaczenie.instytucja_uuid = uuid
-            polaczenie.instytucja_nazwa = form.instytucje[uuid]
-            polaczenie.save(update_fields=["instytucja_uuid", "instytucja_nazwa"])
-            messages.success(
-                request, f"Wybrano instytucję: {polaczenie.instytucja_nazwa}."
-            )
-            return HttpResponseRedirect(zmiana)
+            komunikaty = token.wybierz_instytucje(uuid, form.instytucje[uuid])
+            messages.success(request, f"Wybrano instytucję: {token.instytucja_nazwa}.")
+            for poziom, tekst in komunikaty:
+                getattr(messages, poziom)(request, tekst)
+            return HttpResponseRedirect(moje)
 
         return TemplateResponse(
             request,
-            "admin/polon_api/polonpolaczenie/instytucja.html",
-            {
-                **self.admin_site.each_context(request),
-                "opts": self.model._meta,
-                "title": "Wybierz instytucję w POL-on",
-                "form": form,
-                "polaczenie": polaczenie,
-            },
+            "admin/polon_api/polontoken/instytucja.html",
+            self._kontekst(
+                request, "Wybierz instytucję w POL-on", form=form, token=token
+            ),
         )
 
-    def pobierz_view(self, request, pk):
+    def pobierz_view(self, request):
         if request.method != "POST":
             return HttpResponseNotAllowed(["POST"])
-        polaczenie = get_object_or_404(PolonPolaczenie, pk=pk)
-        self._sprawdz_uprawnienia(request, polaczenie)
-        if not polaczenie.gotowe:
-            messages.error(request, polaczenie.status())
-        elif polaczenie.pobieranie_trwa:
+        self._sprawdz_uprawnienia(request)
+        token = token_uzytkownika(request.user)
+        powiazanie = token.powiazanie() if token is not None else None
+        if token is None or not token.gotowe:
+            messages.error(
+                request,
+                token.status() if token else "Najpierw zaloguj się do POL-on.",
+            )
+        elif powiazanie.pobieranie_trwa:
             messages.warning(request, KOMUNIKAT_POBIERANIE_TRWA)
         else:
-            _zakolejkuj_pobieranie(polaczenie, request.user)
+            from .tasks import pobierz_dane_polon
+
+            uzytkownik_id = request.user.pk
+            transaction.on_commit(lambda: pobierz_dane_polon.delay(uzytkownik_id))
             messages.info(
                 request,
-                "Zlecono pobieranie danych z POL-on w tle — postęp w „Pobrania "
-                "z POL-on”.",
+                f"Zlecono pobieranie danych uczelni {token.uczelnia} z POL-on "
+                "Twoim tokenem w tle — postęp w „Pobrania z POL-on”.",
             )
-        return HttpResponseRedirect(_url("change", pk))
+        return HttpResponseRedirect(_url("moje"))
 
-    def _formularz_importu(self, request, polaczenie, form, tytul, opis):
+    def wyloguj_view(self, request):
+        if request.method != "POST":
+            return HttpResponseNotAllowed(["POST"])
+        self._sprawdz_uprawnienia(request)
+        usuniete, _ = PolonToken.objects.filter(uzytkownik_id=request.user.pk).delete()
+        if usuniete:
+            messages.success(
+                request,
+                "Wylogowano z POL-on — token usunięto z BPP. Pobrane dane zostają.",
+            )
+        return HttpResponseRedirect(_url("moje"))
+
+    def _uczelnia_albo_przekierowanie(self, request):
+        self._sprawdz_uprawnienia(request)
+        uczelnia = _uczelnia_do_importu(token_uzytkownika(request.user))
+        if uczelnia is None:
+            messages.error(
+                request,
+                "Nie wiadomo, której uczelni dotyczy import — zaloguj się do "
+                "POL-on i wybierz instytucję.",
+            )
+        return uczelnia
+
+    def _formularz_importu(self, request, uczelnia, form, tytul, opis):
         return TemplateResponse(
             request,
-            "admin/polon_api/polonpolaczenie/import.html",
-            {
-                **self.admin_site.each_context(request),
-                "opts": self.model._meta,
-                "title": tytul,
-                "opis": opis,
-                "form": form,
-                "polaczenie": polaczenie,
-                "bez_szczegolow": not PolonRekord.objects.filter(
-                    uczelnia=polaczenie.uczelnia,
+            "admin/polon_api/polontoken/import.html",
+            self._kontekst(
+                request,
+                tytul,
+                opis=opis,
+                form=form,
+                uczelnia=uczelnia,
+                bez_szczegolow=not PolonRekord.objects.filter(
+                    uczelnia=uczelnia,
                     rodzaj=RodzajDanych.PRACOWNIK,
                     szczegoly_pobrano__isnull=False,
                 ).exists(),
-            },
+            ),
         )
 
-    def import_dyscyplin_view(self, request, pk):
+    def import_dyscyplin_view(self, request):
         """Import dyscyplin = import POLON (aplikacja ``import_polon``) ze
         źródłem „API POL-on”: ten sam podgląd, wyniki i „Zapisz do bazy”."""
         from import_polon.models import ImportPlikuPolon
 
-        polaczenie = get_object_or_404(PolonPolaczenie, pk=pk)
-        self._sprawdz_uprawnienia(request, polaczenie)
+        uczelnia = self._uczelnia_albo_przekierowanie(request)
+        if uczelnia is None:
+            return HttpResponseRedirect(_url("moje"))
         form = ImportDyscyplinForm(
             request.POST if request.method == "POST" else None,
             initial={"rok": timezone.localdate().year},
@@ -273,13 +356,13 @@ class PolonPolaczenieAdmin(admin.ModelAdmin):
         if request.method == "POST" and form.is_valid():
             imp = ImportPlikuPolon.objects.create(
                 owner=request.user,
-                uczelnia=polaczenie.uczelnia,
+                uczelnia=uczelnia,
                 zrodlo=ImportPlikuPolon.Zrodlo.API,
                 rok=form.cleaned_data["rok"],
                 ukryj_niezmatchowanych_autorow=form.cleaned_data[
                     "ukryj_niezmatchowanych_autorow"
                 ],
-                # Wszyscy pracownicy z API są z instytucji połączenia.
+                # Wszyscy pracownicy z API są z instytucji uczelni.
                 ignoruj_miejsce_pracy=True,
                 zapisz_zmiany_do_bazy=False,
             )
@@ -287,7 +370,7 @@ class PolonPolaczenieAdmin(admin.ModelAdmin):
             return HttpResponseRedirect(imp.get_absolute_url())
         return self._formularz_importu(
             request,
-            polaczenie,
+            uczelnia,
             form,
             "Import dyscyplin autorów z POL-on",
             "Oświadczenia o dyscyplinach i o zaliczeniu do liczby N, udziały "
@@ -296,21 +379,22 @@ class PolonPolaczenieAdmin(admin.ModelAdmin):
             "powstaje podgląd zmian; zapis do bazy to osobny krok.",
         )
 
-    def import_autorow_view(self, request, pk):
-        polaczenie = get_object_or_404(PolonPolaczenie, pk=pk)
-        self._sprawdz_uprawnienia(request, polaczenie)
+    def import_autorow_view(self, request):
+        uczelnia = self._uczelnia_albo_przekierowanie(request)
+        if uczelnia is None:
+            return HttpResponseRedirect(_url("moje"))
         form = ImportAutorowForm(request.POST if request.method == "POST" else None)
         if request.method == "POST" and form.is_valid():
             imp = ImportAutorowPolon.objects.create(
                 owner=request.user,
-                uczelnia=polaczenie.uczelnia,
+                uczelnia=uczelnia,
                 aktualizuj_tytuly=form.cleaned_data["aktualizuj_tytuly"],
             )
             transaction.on_commit(imp.enqueue)
             return HttpResponseRedirect(imp.get_absolute_url())
         return self._formularz_importu(
             request,
-            polaczenie,
+            uczelnia,
             form,
             "Import autorów z POL-on",
             "Dopasowanie pracowników POL-on do autorów BPP i uzupełnienie "
@@ -320,17 +404,42 @@ class PolonPolaczenieAdmin(admin.ModelAdmin):
             "Nowych autorów nie tworzymy.",
         )
 
-    @admin.action(description="Pobierz teraz dane z POL-on")
-    def pobierz_teraz(self, request, queryset):
-        for polaczenie in queryset:
-            if not polaczenie.gotowe:
-                messages.error(request, f"{polaczenie}: {polaczenie.status()}")
-                continue
-            if polaczenie.pobieranie_trwa:
-                messages.warning(request, f"{polaczenie}: {KOMUNIKAT_POBIERANIE_TRWA}")
-                continue
-            _zakolejkuj_pobieranie(polaczenie, request.user)
-            messages.info(request, f"{polaczenie}: zlecono pobieranie w tle.")
+
+def _uczelnia_do_importu(token):
+    """Uczelnia, której dotyczą importy użytkownika: z jego połączenia z
+    POL-on, a bez połączenia — jedyna uczelnia powiązana z POL-on.
+    Importy nie łączą się z API (korzystają z pobranych rekordów)."""
+    if token is not None and token.uczelnia_id:
+        return token.uczelnia
+    powiazania = list(PolonInstytucja.objects.select_related("uczelnia")[:2])
+    if len(powiazania) == 1:
+        return powiazania[0].uczelnia
+    return None
+
+
+@admin.register(PolonInstytucja)
+class PolonInstytucjaAdmin(admin.ModelAdmin):
+    """Powiązania uczelni z instytucjami POL-on — tylko podgląd i usunięcie
+    (zmiana powiązania: usuń je, a następny użytkownik, który wybierze
+    instytucję, powiąże uczelnię na nowo)."""
+
+    list_display = [
+        "uczelnia",
+        "instytucja_nazwa",
+        "instytucja_uuid",
+        "srodowisko",
+        "powiazano",
+        "powiazal",
+        "pobieranie_od",
+    ]
+    fields = list_display
+    readonly_fields = fields
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
 
 
 class TylkoOdczytMixin:
@@ -349,12 +458,13 @@ class PolonPobranieAdmin(TylkoOdczytMixin, admin.ModelAdmin):
         "status",
         "liczba_rekordow",
         "liczba_nowych",
+        "liczba_zmienionych",
         "pominieto",
         "liczba_szczegolow",
         "zakonczono",
         "uzytkownik",
     ]
-    list_filter = ["rodzaj", "status", "polaczenie"]
+    list_filter = ["rodzaj", "status", "uczelnia", "uzytkownik"]
 
 
 @admin.register(PolonRekord)
@@ -409,7 +519,7 @@ class PolonRekordAdmin(TylkoOdczytMixin, admin.ModelAdmin):
 
     def changelist_view(self, request, extra_context=None):
         extra_context = extra_context or {}
-        extra_context["polaczenia"] = PolonPolaczenie.objects.select_related("uczelnia")
+        extra_context["polon_token"] = token_uzytkownika(request.user)
         return super().changelist_view(request, extra_context=extra_context)
 
 
