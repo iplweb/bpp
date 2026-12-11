@@ -225,6 +225,7 @@ class Wydawnictwo_CiagleForm(
             "pubmed_id",
             "pmc_id",
             "doi",
+            "dane_badawcze",
             "recenzowana",
             "impact_factor",
             "punkty_kbn",

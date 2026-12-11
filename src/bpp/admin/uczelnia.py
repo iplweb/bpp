@@ -11,6 +11,7 @@ from reversion_compare.admin import CompareVersionAdmin
 from ewaluacja_liczba_n.models import LiczbaNDlaUczelni
 from pbn_api.exceptions import PraceSerwisoweException
 
+from ..linki_zewnetrzne import waliduj_kolejnosc
 from ..models import MOTYW_WLASNY, MotywWlasny, Uczelnia, Ukryj_Status_Korekty
 from ..profil_autora import waliduj_uklad
 from ..util.ssrf import waliduj_url_integracji
@@ -23,6 +24,7 @@ from .helpers.mixins import BppSoftDeleteAdminMixin, ZapiszZAdnotacjaMixin
 from .helpers.ror_field import czysc_ror
 from .helpers.site_filtered import SiteFilteredAdminMixin
 from .helpers.wersje import HistoriaWersjiMixin
+from .widgets.kolejnosc_linkow import KolejnoscLinkowWidget
 from .widgets.uklad_profilu import EdytorUkladuWidget
 
 
@@ -107,9 +109,10 @@ class UczelniaAdminForm(forms.ModelForm):
         # Tylko pola, które tu nadpisujemy — admin i tak regeneruje pełną
         # listę pól z fieldsets przez modelform_factory, ten Meta.fields jest
         # wtedy przesłaniany. Wystarcza do samodzielnego instancjonowania formy.
-        fields = ["theme_name", "uklad_profilu_autora"]
+        fields = ["theme_name", "uklad_profilu_autora", "kolejnosc_linkow_zewnetrznych"]
         widgets = {
             "uklad_profilu_autora": EdytorUkladuWidget,
+            "kolejnosc_linkow_zewnetrznych": KolejnoscLinkowWidget,
             # FD#706: lista uczelni jest krótka — checkboxy zamiast listy
             # wielokrotnego wyboru z Ctrl+klik.
             "indeks_autorow_uczelnie": forms.CheckboxSelectMultiple,
@@ -206,6 +209,19 @@ class UczelniaAdminForm(forms.ModelForm):
             except (ValueError, TypeError):
                 return None
         return waliduj_uklad(wartosc)
+
+    def clean_kolejnosc_linkow_zewnetrznych(self):
+        """FD#707: sanityzuj zserializowaną kolejność linków zewnętrznych.
+
+        Nieznane i zduplikowane klucze odpadają; pusto = ``None`` (kolejność
+        domyślna)."""
+        wartosc = self.cleaned_data.get("kolejnosc_linkow_zewnetrznych")
+        if isinstance(wartosc, str):
+            try:
+                wartosc = json.loads(wartosc)
+            except (ValueError, TypeError):
+                return None
+        return waliduj_kolejnosc(wartosc) or None
 
     def clean_ror_id(self):
         return czysc_ror(self.cleaned_data.get("ror_id"))
@@ -390,6 +406,9 @@ class UczelniaAdmin(
                     "pokazuj_status_korekty",
                     "pokazuj_praca_recenzowana",
                     "pokazuj_tabele_slotow_na_stronie_rekordu",
+                    "kolejnosc_linkow_zewnetrznych",
+                    "etykieta_linku_repozytorium",
+                    "podpis_linku_repozytorium",
                 ),
             },
         ),

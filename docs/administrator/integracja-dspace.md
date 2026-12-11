@@ -113,7 +113,9 @@ Ten sam link pojawia się też:
 - na stronie edycji rekordu (Wydawnictwa ciągłe/zwarte, Patenty, Prace
   doktorskie/habilitacyjne) — sekcja **„Repozytorium DSpace"**,
 - na **publicznej** stronie szczegółów rekordu — w karcie „Linki
-  zewnętrzne" jako **„Repozytorium DSpace"**.
+  zewnętrzne" jako **„Repozytorium DSpace"** (etykietę, np. „Repozytorium
+  eRIKA”, i miejsce linku na liście ustawia administrator uczelni — patrz
+  [Linki zewnętrzne na stronie pracy](../redaktor/uczelnia.md#linki-zewnetrzne)).
 
 Gdy w ustawieniach uczelni zaznaczono **„Linki do repozytorium przez
 hdl.handle.net”**, link ma postać `https://hdl.handle.net/{handle}`.
