@@ -169,6 +169,7 @@ MODELE_BEZ_HISTORII = {
     "polon_api.polonpolaczenie": "token POL-on zmieniany tylko przez logowanie",
     "polon_api.polonpobranie": "zadanie w tle",
     "polon_api.polonrekord": "kopia danych z POL-on (tylko odczyt)",
+    "polon_api.importautorowpolon": "zadanie w tle (zmiany autorów są w ich historii)",
     # Kopie danych pobranych z PBN (źródłem prawdy jest PBN).
     "pbn_api.conference": "kopia danych z PBN",
     "pbn_api.discipline": "kopia danych z PBN",
