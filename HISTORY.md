@@ -2,6 +2,13 @@
 
 <!-- towncrier release notes start -->
 
+## bpp 202612.1425 (2026-12-11)
+
+### Naprawione
+
+- Wysyłka do PBN monografii i rozdziałów z wypełnionymi polami Open Access, wysyłanych bez oświadczeń (np. monografia pod redakcją bez autorów z dyscypliną), kończyła się komunikatem „Nie można zsynchronizować obiektu … Kod błędu: (400, '/api/v1/repositorium/publications', '')” — bez żadnego opisu, także przy „Zapisz i wyślij do PBN w tle”. Przyczyną był tryb dostępu Open Access przekazywany do PBN pod nazwą pola, której ta ścieżka PBN nie przyjmuje. Teraz takie rekordy przechodzą razem z danymi Open Access (tryb dostępu, licencja, wersja tekstu, czas i data udostępnienia), a jeśli PBN odrzuci rekord z innego powodu (np. niezarejestrowany DOI), redaktor zobaczy w komunikacie opis błędu z PBN. Artykułów i prac wysyłanych z oświadczeniami zmiana nie dotyczy. ([#fd715](https://github.com/iplweb/bpp/issues/fd715))
+
+
 ## bpp 202612.1424 (2026-12-10)
 
 ### Naprawione
