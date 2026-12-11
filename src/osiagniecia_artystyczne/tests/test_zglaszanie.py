@@ -273,3 +273,126 @@ def test_autocomplete_rodzaju_zawezony_do_dyscypliny(admin_client, dyscyplina_fi
 
     url = reverse("osiagniecia_artystyczne:typ-autocomplete")
     assert admin_client.get(url).json()["results"] == []
+
+
+def _formset_edycji(prefiks, wiersze, poczatkowe):
+    dane = _formset(prefiks, wiersze)
+    dane[f"{prefiks}-INITIAL_FORMS"] = str(poczatkowe)
+    return dane
+
+
+@pytest.mark.django_db
+def test_poprawa_zamiana_autorow_i_ponowne_dopisanie(
+    client,
+    uczelnia_ze_zglaszaniem,
+    normal_django_user,
+    slowniki,
+    autor,
+    autor_jan_kowalski,
+):
+    """Recenzja PR: zamiana autorów miejscami oraz usunięcie i ponowne
+    dopisanie tego samego autora nie mogą kończyć się błędem 500
+    (unikalność autora w rekordzie)."""
+    from datetime import date
+
+    obj = Osiagniecie_Artystyczne.objects.create(
+        tytul="Spektakl",
+        dyscyplina=slowniki[0],
+        rodzaj=slowniki[1],
+        rok_realizacji=2025,
+        status=StatusOsiagniecia.ZWROCONE,
+        przyczyna_zwrotu="Dopisz rok.",
+        zglosil=normal_django_user,
+    )
+    a1 = obj.autorzy_set.create(
+        autor=autor, kolejnosc=0, data_oswiadczenia=date(2025, 1, 2)
+    )
+    a2 = obj.autorzy_set.create(autor=autor_jan_kowalski, kolejnosc=1)
+    url = reverse("osiagniecia_artystyczne:edycja", args=(obj.pk,))
+    client.force_login(normal_django_user)
+
+    def wyslij(autorzy_dane, poczatkowe):
+        dane = _post(*slowniki, autorzy=[])
+        for klucz in [k for k in dane if k.startswith("autorzy-")]:
+            del dane[klucz]
+        dane.update(_formset_edycji("autorzy", autorzy_dane, poczatkowe))
+        res = client.post(url, dane)
+        assert res.status_code == 302, res.content.decode()[:2000]
+
+    # Zamiana miejscami.
+    wyslij(
+        [
+            {"id": a1.pk, "autor": autor_jan_kowalski.pk, "typ_autora": "EMPLOYEE"},
+            {"id": a2.pk, "autor": autor.pk, "typ_autora": "EMPLOYEE"},
+        ],
+        2,
+    )
+    obj.refresh_from_db()
+    assert [a.autor for a in obj.autorzy_dla_opisu()] == [autor_jan_kowalski, autor]
+    assert obj.status == StatusOsiagniecia.ZGLOSZONE
+    assert obj.przyczyna_zwrotu == ""
+
+    # Usunięcie autora i dopisanie go od nowa (inny typ autora).
+    a1, a2 = obj.autorzy_dla_opisu()
+    wyslij(
+        [
+            {"id": a1.pk, "autor": a1.autor_id, "typ_autora": "EMPLOYEE"},
+            {
+                "id": a2.pk,
+                "autor": a2.autor_id,
+                "typ_autora": "EMPLOYEE",
+                "DELETE": "on",
+            },
+            {"autor": autor.pk, "typ_autora": "PHD_STUDENT"},
+        ],
+        2,
+    )
+    wiersze = list(obj.autorzy_dla_opisu())
+    assert [(w.autor, w.typ_autora, w.kolejnosc) for w in wiersze] == [
+        (autor_jan_kowalski, "EMPLOYEE", 0),
+        (autor, "PHD_STUDENT", 1),
+    ]
+
+
+@pytest.mark.django_db
+def test_akcje_admina_wymagaja_uprawnienia_zmiany(
+    client, autor, zrob_osiagniecie, django_user_model
+):
+    from django.contrib.auth.models import Permission
+
+    obj = zrob_osiagniecie(autor, status=StatusOsiagniecia.ZGLOSZONE)
+    ogladajacy = django_user_model.objects.create(username="podglad", is_staff=True)
+    ogladajacy.user_permissions.add(
+        Permission.objects.get(codename="view_osiagniecie_artystyczne")
+    )
+    client.force_login(ogladajacy)
+    url = reverse("admin:osiagniecia_artystyczne_osiagniecie_artystyczne_changelist")
+    client.post(url, {"action": "zaakceptuj", "_selected_action": [obj.pk]})
+    obj.refresh_from_db()
+    assert obj.status == StatusOsiagniecia.ZGLOSZONE
+
+
+@pytest.mark.django_db
+def test_akceptacja_masowa_w_historii(admin_client, autor, zrob_osiagniecie):
+    from reversion.models import Version
+
+    obj = zrob_osiagniecie(autor, status=StatusOsiagniecia.ZGLOSZONE)
+    url = reverse("admin:osiagniecia_artystyczne_osiagniecie_artystyczne_changelist")
+    admin_client.post(url, {"action": "zaakceptuj", "_selected_action": [obj.pk]})
+    wersja = Version.objects.get_for_object(obj).first()
+    assert wersja.field_dict["status"] == StatusOsiagniecia.ZAAKCEPTOWANE
+
+
+@pytest.mark.django_db
+def test_admin_edycja_z_nieaktualnym_zasiegiem(
+    admin_app, autor, zrob_osiagniecie, zasieg_miedzynarodowy
+):
+    obj = zrob_osiagniecie(autor, zasieg=zasieg_miedzynarodowy)
+    zasieg_miedzynarodowy.aktualny = False
+    zasieg_miedzynarodowy.save()
+    url = reverse(
+        "admin:osiagniecia_artystyczne_osiagniecie_artystyczne_change",
+        args=(obj.pk,),
+    )
+    form = admin_app.get(url).forms["osiagniecie_artystyczne_form"]
+    assert form.submit().status_code == 302

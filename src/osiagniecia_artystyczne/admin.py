@@ -1,3 +1,4 @@
+import reversion
 from dal import autocomplete
 from django import forms
 from django.contrib import admin, messages
@@ -8,7 +9,7 @@ from reversion_compare.admin import CompareVersionAdmin
 from bpp.admin.helpers.djangoql import BppDjangoQLSearchMixin
 from bpp.admin.helpers.wersje import HistoriaWersjiMixin
 
-from .forms import AutorForm, KolekcjaForm, LinkForm, NagrodaForm
+from .forms import AutorForm, AutorzyFormSet, KolekcjaForm, LinkForm, NagrodaForm
 from .forms import Osiagniecie_ArtystyczneForm as _FormularzPolon
 from .models import (
     Kraj,
@@ -43,6 +44,7 @@ class AdminAutorForm(AutorForm):
 class AutorInline(admin.TabularInline):
     model = Osiagniecie_Artystyczne_Autor
     form = AdminAutorForm
+    formset = AutorzyFormSet
     extra = 0
     min_num = 1
 
@@ -217,7 +219,18 @@ class Osiagniecie_ArtystyczneAdmin(
         szablon = SZABLONY_ZMIANY_STATUSU.get(obj.status)
         if szablon is None or obj.zglosil_id is None:
             return
-        if powiadom_zglaszajacego(request, obj, szablon):
+        self._komunikat_o_powiadomieniu(
+            request, obj, powiadom_zglaszajacego(request, obj, szablon)
+        )
+
+    def _komunikat_o_powiadomieniu(self, request, obj, wynik):
+        if wynik is None:
+            messages.warning(
+                request,
+                f"Zgłaszający „{obj}” nie ma adresu e-mail — przekaż mu "
+                "informację inną drogą.",
+            )
+        elif wynik:
             messages.info(
                 request, f"Zgłaszający ({obj.zglosil.email}) dostał e-mail o zmianie."
             )
@@ -228,27 +241,58 @@ class Osiagniecie_ArtystyczneAdmin(
                 "przekaż mu informację inną drogą.",
             )
 
-    @admin.action(description="Zaakceptuj zaznaczone zgłoszenia")
+    def _zapisz_z_historia(self, request, obj, komentarz, **zmiany):
+        """Zmiana akcją masową — z wersją w historii rekordu (FD#587)."""
+        for pole, wartosc in zmiany.items():
+            setattr(obj, pole, wartosc)
+        with reversion.create_revision():
+            reversion.set_user(request.user)
+            reversion.set_comment(komentarz)
+            obj.save()
+
+    @admin.action(
+        description="Zaakceptuj zaznaczone zgłoszenia", permissions=["change"]
+    )
     def zaakceptuj(self, request, queryset):
         liczba = 0
         for obj in queryset.exclude(status=StatusOsiagniecia.ZAAKCEPTOWANE):
-            obj.status = StatusOsiagniecia.ZAAKCEPTOWANE
-            obj.save(update_fields=["status", "ostatnio_zmieniony"])
-            powiadom_zglaszajacego(request, obj, SZABLONY_ZMIANY_STATUSU[obj.status])
+            self._zapisz_z_historia(
+                request,
+                obj,
+                "Zaakceptowano (akcja masowa).",
+                status=StatusOsiagniecia.ZAAKCEPTOWANE,
+            )
+            if obj.zglosil_id is not None:
+                wynik = powiadom_zglaszajacego(
+                    request, obj, SZABLONY_ZMIANY_STATUSU[obj.status]
+                )
+                self._komunikat_o_powiadomieniu(request, obj, wynik)
             liczba += 1
         self.message_user(request, f"Zaakceptowano zgłoszeń: {liczba}.")
 
-    @admin.action(description="Pokazuj publicznie na stronie autora")
+    @admin.action(
+        description="Pokazuj publicznie na stronie autora", permissions=["change"]
+    )
     def pokaz_publicznie(self, request, queryset):
-        for obj in queryset:
-            obj.widoczne_publicznie = True
-            obj.save(update_fields=["widoczne_publicznie", "ostatnio_zmieniony"])
+        for obj in queryset.filter(widoczne_publicznie=False):
+            self._zapisz_z_historia(
+                request,
+                obj,
+                "Widoczne publicznie (akcja masowa).",
+                widoczne_publicznie=True,
+            )
 
-    @admin.action(description="Ukryj na publicznej stronie autora")
+    @admin.action(
+        description="Ukryj na publicznej stronie autora", permissions=["change"]
+    )
     def ukryj_publicznie(self, request, queryset):
-        for obj in queryset:
-            obj.widoczne_publicznie = False
-            obj.save(update_fields=["widoczne_publicznie", "ostatnio_zmieniony"])
+        for obj in queryset.filter(widoczne_publicznie=True):
+            self._zapisz_z_historia(
+                request,
+                obj,
+                "Ukryte na stronie autora (akcja masowa).",
+                widoczne_publicznie=False,
+            )
 
 
 class SlownikAdmin(admin.ModelAdmin):

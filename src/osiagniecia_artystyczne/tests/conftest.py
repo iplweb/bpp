@@ -11,6 +11,26 @@ from osiagniecia_artystyczne.models import (
     Typ_Osiagniecia,
     Zasieg_Osiagniecia,
 )
+from osiagniecia_artystyczne.slowniki import (
+    modele_biezace,
+    wczytaj_kopie,
+    zastosuj,
+)
+
+
+@pytest.fixture(autouse=True)
+def slowniki_polon(request):
+    """Słowniki wczytuje migracja 0002, ale testy transakcyjne (flush bazy)
+    uruchomione wcześniej na tym samym workerze kasują te dane — wtedy
+    wczytujemy kopię jeszcze raz."""
+    if (
+        request.node.get_closest_marker("django_db") is None
+        and "db" not in request.fixturenames
+    ):
+        return
+    request.getfixturevalue("_django_db_helper")
+    if not Rodzaj_Osiagniecia.objects.exists():
+        zastosuj(wczytaj_kopie(), modele_biezace())
 
 
 @pytest.fixture

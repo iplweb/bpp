@@ -100,6 +100,8 @@ class ZglosOsiagniecieView(LoginRequiredMixin, View):
         with transaction.atomic():
             rekord = form.save(commit=False)
             rekord.status = StatusOsiagniecia.ZGLOSZONE
+            # Uwagi redaktora dotyczyły poprzedniej wersji (zostają w historii).
+            rekord.przyczyna_zwrotu = ""
             rekord.uwagi_zglaszajacego = uwagi.cleaned_data["uwagi_zglaszajacego"]
             if obj is None:
                 rekord.zglosil = request.user

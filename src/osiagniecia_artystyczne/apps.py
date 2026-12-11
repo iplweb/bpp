@@ -10,4 +10,7 @@ class OsiagnieciaArtystyczneConfig(AppConfig):
         # Rejestracja w reversion (historia zmian w adminie, FD#587) — przed
         # autodiscover admina, żeby wersje obejmowały autorów, nagrody,
         # kolekcje i linki.
-        from . import wersjonowanie  # noqa: F401
+        from . import (
+            sygnaly,  # noqa: F401
+            wersjonowanie,  # noqa: F401
+        )

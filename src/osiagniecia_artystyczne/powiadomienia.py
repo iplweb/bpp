@@ -51,9 +51,12 @@ def powiadom_redakcje(request, obj):
 
 
 def powiadom_zglaszajacego(request, obj, szablon):
-    """Zgłoszenie zaakceptowane / zwrócone / odrzucone — do zgłaszającego."""
+    """Zgłoszenie zaakceptowane / zwrócone / odrzucone — do zgłaszającego.
+
+    Zwraca ``True`` (wysłano), ``False`` (błąd wysyłki, jest w logu) albo
+    ``None`` (zgłaszający nie ma adresu e-mail)."""
     if obj.zglosil is None or not obj.zglosil.email:
-        return True
+        return None
     try:
         wyslij_szablon(
             Uczelnia.objects.get_for_request(request),

@@ -1,5 +1,6 @@
 from dal import autocomplete, forward
 from django import forms
+from django.db.models import Q
 from django.forms import BaseInlineFormSet, inlineformset_factory
 
 from bpp.models import Dyscyplina_Naukowa
@@ -66,9 +67,16 @@ class Osiagniecie_ArtystyczneForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["dyscyplina"].queryset = dyscypliny_artystyczne()
+        # Wartość już zapisana w rekordzie zostaje do wyboru, nawet gdy
+        # dyscyplinę ukryto albo zasięg zniknął ze słownika POL-on.
+        instancja = self.instance
+        self.fields["dyscyplina"].queryset = Dyscyplina_Naukowa.objects.filter(
+            Q(pk__in=dyscypliny_artystyczne()) | Q(pk=instancja.dyscyplina_id)
+        )
         zasieg = self.fields["zasieg"]
-        zasieg.queryset = zasieg.queryset.filter(aktualny=True)
+        zasieg.queryset = zasieg.queryset.filter(
+            Q(aktualny=True) | Q(pk=instancja.zasieg_id)
+        )
 
 
 class AutorForm(forms.ModelForm):
@@ -82,7 +90,7 @@ class AutorForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["dyscyplina"].queryset = Dyscyplina_Naukowa.objects.filter(
-            widoczna=True
+            Q(widoczna=True) | Q(pk=self.instance.dyscyplina_id)
         )
 
 
@@ -128,22 +136,58 @@ class AutorzyFormSet(BaseInlineFormSet):
         if not autorzy:
             raise forms.ValidationError("Podaj co najmniej jednego autora.")
 
+    def _zostajace(self):
+        """Wiersze do zapisu, w docelowej kolejności autorów: pole
+        „Kolejność” (moduł redagowania), a bez niego — kolejność wierszy."""
+        usuwane = set(map(id, self.deleted_forms))
+        wiersze = [
+            f
+            for f in self.forms
+            if id(f) not in usuwane
+            and f.cleaned_data.get("autor") is not None
+            and (f.instance.pk is not None or f.has_changed())
+        ]
+        return sorted(
+            enumerate(wiersze),
+            key=lambda para: (para[1].cleaned_data.get("kolejnosc", para[0]), para[0]),
+        )
+
     def save(self, commit=True):
-        obiekty = super().save(commit=False)
-        # Kolejność = kolejność wierszy formularza.
-        numer = {
-            id(form.instance): i
-            for i, form in enumerate(self.forms)
-            if form.cleaned_data and not form.cleaned_data.get("DELETE")
-        }
-        for obj in obiekty:
-            obj.kolejnosc = numer.get(id(obj), obj.kolejnosc)
-            if commit:
-                obj.save()
-        if commit:
-            for obj in self.deleted_objects:
-                obj.delete()
-        return obiekty
+        """Zapis odporny na unikalność (rekord, autor): najpierw kasujemy
+        usunięte wiersze i wiersze ze zmienionym autorem (te wracają niżej
+        INSERT-em z tym samym kluczem, więc zachowują np. datę oświadczenia),
+        dopiero potem zapisujemy — dzięki temu można zamienić autorów
+        miejscami albo usunąć i dopisać tego samego autora."""
+        if not commit:
+            raise ValueError("Formset autorów zapisuje się tylko z commit=True.")
+        model = self.model
+        # Do komunikatu o zmianie w historii admina (jak w ``BaseModelFormSet``).
+        self.new_objects, self.changed_objects, self.deleted_objects = [], [], []
+        for form in self.deleted_forms:
+            if form.instance.pk is not None:
+                self.deleted_objects.append(form.instance)
+                form.instance.delete()
+        zostajace = [f for _, f in self._zostajace()]
+        model.objects.filter(
+            rekord=self.instance,
+            pk__in=[
+                f.instance.pk
+                for f in zostajace
+                if f.instance.pk is not None and "autor" in f.changed_data
+            ],
+        ).delete()
+        wynik = []
+        for numer, form in enumerate(zostajace):
+            if form.instance.pk is None:
+                self.new_objects.append(form.instance)
+            elif form.has_changed():
+                self.changed_objects.append((form.instance, form.changed_data))
+            obj = form.save(commit=False)
+            obj.rekord = self.instance
+            obj.kolejnosc = numer
+            obj.save()
+            wynik.append(obj)
+        return wynik
 
 
 def _formset(model, form, extra, formset=BaseInlineFormSet, **kw):

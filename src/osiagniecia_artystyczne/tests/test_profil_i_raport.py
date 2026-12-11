@@ -90,3 +90,25 @@ def test_raport_autora_ukryte_tylko_dla_uprawnionych(
     normal_django_user.save()
     tresc = client.get(_url_raportu(autor, 2025, 2025)).content.decode()
     assert "Film ukryty" in tresc
+
+
+@pytest.mark.django_db
+def test_cache_publiczny_tylko_dla_zaakceptowanych(autor, zrob_osiagniecie):
+    from unittest import mock
+
+    with mock.patch(
+        "osiagniecia_artystyczne.sygnaly.uniewaznij_cache_publiczny"
+    ) as uniewaznij:
+        o = zrob_osiagniecie(autor, status=StatusOsiagniecia.ZGLOSZONE)
+        o.charakterystyka = "poprawka pracownika"
+        o.save()
+        assert not uniewaznij.called
+
+        o.status = StatusOsiagniecia.ZAAKCEPTOWANE
+        o.save()
+        assert uniewaznij.called
+
+        uniewaznij.reset_mock()
+        o.status = StatusOsiagniecia.ZWROCONE
+        o.save()
+        assert uniewaznij.called
