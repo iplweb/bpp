@@ -154,7 +154,7 @@ class PolonTokenAdmin(admin.ModelAdmin):
     def add_view(self, request, form_url="", extra_context=None):
         # „Dodaj” = formularz logowania do POL-on (połączenie powstaje
         # dopiero po udanym logowaniu i zawsze dla zalogowanego użytkownika).
-        return HttpResponseRedirect(_url("zaloguj"))
+        return self.zaloguj_view(request)
 
     def changelist_view(self, request, extra_context=None):
         if not request.user.is_superuser and self.has_add_permission(request):
