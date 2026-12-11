@@ -162,6 +162,41 @@ def test_task_status_failed_renders_error_partial(authed_client, fetching_sessio
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize(
+    "rodzaj, jest_przycisk",
+    [
+        (ImportSession.RodzajBledu.POLACZENIE, False),
+        (ImportSession.RodzajBledu.INNY, True),
+    ],
+)
+def test_task_status_przycisk_popraw_identyfikator_zalezy_od_rodzaju_bledu(
+    authed_client, fetching_session, rodzaj, jest_przycisk
+):
+    """Przy braku połączenia ze źródłem identyfikator jest dobry — widok nie
+    proponuje „Popraw i pobierz ponownie”, tylko ponowienie (GlitchTip
+    BPP-4H). Przy innym błędzie pobierania przycisk zostaje."""
+    client, _ = authed_client
+    fetching_session.status = ImportSession.Status.IMPORT_FAILED
+    fetching_session.identifier = "10.1234/test"
+    fetching_session.last_failed_stage = "fetch"
+    fetching_session.last_error_message = "Nie udało się połączyć z CrossRef"
+    fetching_session.last_error_kind = rodzaj
+    fetching_session.save()
+
+    url = reverse(
+        "importer_publikacji:task-status",
+        kwargs={"session_id": fetching_session.pk},
+    )
+    tresc = client.get(url, HTTP_HX_REQUEST="true").content.decode()
+
+    assert ("popraw-identyfikator" in tresc) is jest_przycisk
+    assert ("Popraw i pobierz ponownie" in tresc) is jest_przycisk
+    assert ("chwilowo nie odpowiada" in tresc) is not jest_przycisk
+    assert "Spróbuj ponownie" in tresc
+    assert "Wróć do początku" in tresc
+
+
+@pytest.mark.django_db
 def test_task_status_failed_hides_traceback_from_non_superuser(
     client, django_user_model
 ):

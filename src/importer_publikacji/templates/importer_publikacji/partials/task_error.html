@@ -5,6 +5,14 @@
 
     <p>{{ session.last_error_message|wyroznij_identyfikatory }}</p>
 
+    {% if session.last_error_kind == "polaczenie" %}
+        {# Brak połączenia ze źródłem — identyfikator jest dobry, wystarczy ponowić #}
+        <p class="blad-polaczenia-podpowiedz">
+            Źródło chwilowo nie odpowiada. Identyfikator jest w porządku —
+            kliknij „Spróbuj ponownie” za kilka minut.
+        </p>
+    {% endif %}
+
     {% if autorzy_niezgodna_dyscyplina %}
         {% include "importer_publikacji/partials/_autorzy_niezgodna_dyscyplina.html" with retry_hint=True %}
     {% endif %}
@@ -20,9 +28,10 @@
             </button>
         </form>
 
-        {% if session.last_failed_stage == "fetch" and session.identifier %}
+        {% if session.last_failed_stage == "fetch" and session.identifier and session.last_error_kind != "polaczenie" %}
             {# Błąd pobierania — zwykle literówka w identyfikatorze: wróć #}
-            {# do formularza z wpisaną wartością, żeby ją poprawić. #}
+            {# do formularza z wpisaną wartością, żeby ją poprawić. Przy #}
+            {# braku połączenia ze źródłem identyfikator jest dobry — bez przycisku. #}
             <a href="{% url 'importer_publikacji:index' %}?provider={{ session.provider_name|urlencode }}&amp;identifier={{ session.identifier|urlencode }}"
                class="button secondary popraw-identyfikator"
                style="margin:0;">

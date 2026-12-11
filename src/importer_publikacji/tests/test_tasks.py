@@ -54,6 +54,10 @@ def test_fetch_session_task_success_sets_status_fetched(fetch_session):
         jurisdiction=None,
     )
 
+    # Pozostałość po wcześniejszym błędzie połączenia — sukces ją czyści.
+    fetch_session.last_error_kind = ImportSession.RodzajBledu.POLACZENIE
+    fetch_session.save(update_fields=["last_error_kind"])
+
     with patch("importer_publikacji.tasks.get_provider") as mock_get_provider:
         provider = MagicMock()
         provider.fetch.return_value = fake_result
@@ -67,6 +71,7 @@ def test_fetch_session_task_success_sets_status_fetched(fetch_session):
     assert fetch_session.status == ImportSession.Status.FETCHED
     assert fetch_session.celery_task_id == ""
     assert fetch_session.last_error_message == ""
+    assert fetch_session.last_error_kind == ImportSession.RodzajBledu.INNY
 
 
 @pytest.mark.django_db
@@ -112,6 +117,7 @@ def test_fetch_session_task_provider_raises_marks_failed(fetch_session):
     assert fetch_session.status == ImportSession.Status.IMPORT_FAILED
     assert fetch_session.last_failed_stage == "fetch"
     assert "administrator" in fetch_session.last_error_message.lower()
+    assert fetch_session.last_error_kind == ImportSession.RodzajBledu.INNY
     assert "boom" in fetch_session.last_error_traceback
 
 
@@ -148,6 +154,7 @@ def test_fetch_session_task_blad_polaczenia_z_dostawca(fetch_session, wyjatek):
     assert fetch_session.celery_task_id == ""
     assert "CrossRef" in fetch_session.last_error_message
     assert type(wyjatek).__name__ in fetch_session.last_error_message
+    assert fetch_session.last_error_kind == ImportSession.RodzajBledu.POLACZENIE
     zgloszenie.assert_called_once_with(
         level="warning",
         tags={"zrodlo": "CrossRef"},
