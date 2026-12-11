@@ -221,3 +221,35 @@ def test_convert_json_with_statements_to_no_statements_no_statements_key(
 ):
     js = {"authors": []}
     pbn_client.convert_json_with_statements_to_no_statements(js)
+
+
+def test_convert_no_statements_mode_monograph_na_mode_fd715(pbn_client):
+    """FD#715: endpoint repozytorium zna tylko ``openAccess.mode``.
+
+    ``modeMonograph`` (monografie, rozdziały) dawało w PBN 400 z pustą
+    treścią — tak jak wcześniej ``modeArticle`` dla artykułów.
+    """
+    js = {
+        "type": "EDITED_BOOK",
+        "openAccess": {
+            "license": "CC_BY_NC_ND",
+            "modeMonograph": "PUBLISHER_WEBSITE",
+            "textVersion": "FINAL_PUBLISHED",
+            "releaseDateMode": "AT_PUBLICATION",
+        },
+    }
+    out = pbn_client.convert_json_with_statements_to_no_statements(js)
+    assert out["openAccess"]["mode"] == "PUBLISHER_WEBSITE"
+    assert "modeMonograph" not in out["openAccess"]
+    assert out["openAccess"]["license"] == "CC_BY_NC_ND"
+
+
+def test_convert_no_statements_mode_article_nadal_na_mode(pbn_client):
+    js = {"openAccess": {"modeArticle": "OPEN_JOURNAL"}}
+    out = pbn_client.convert_json_with_statements_to_no_statements(js)
+    assert out["openAccess"] == {"mode": "OPEN_JOURNAL"}
+
+
+def test_convert_no_statements_bez_openaccess_fd715(pbn_client):
+    out = pbn_client.convert_json_with_statements_to_no_statements({"title": "X"})
+    assert "openAccess" not in out
