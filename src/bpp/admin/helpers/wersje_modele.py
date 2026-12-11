@@ -166,6 +166,9 @@ MODELE_BEZ_HISTORII = {
     "dspace_api.senttodspace": "log wysyłki do DSpace",
     "dspace_api.dopasowanie_dspace": "zadanie w tle",
     "dspace_api.propozycja_odpowiednika_dspace": "wynik wyszukiwania w DSpace",
+    "polon_api.polonpolaczenie": "token POL-on zmieniany tylko przez logowanie",
+    "polon_api.polonpobranie": "zadanie w tle",
+    "polon_api.polonrekord": "kopia danych z POL-on (tylko odczyt)",
     # Kopie danych pobranych z PBN (źródłem prawdy jest PBN).
     "pbn_api.conference": "kopia danych z PBN",
     "pbn_api.discipline": "kopia danych z PBN",

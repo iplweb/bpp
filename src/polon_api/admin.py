@@ -90,7 +90,9 @@ class PolonPolaczenieAdmin(admin.ModelAdmin):
         ] + super().get_urls()
 
     def add_view(self, request, form_url="", extra_context=None):
-        return HttpResponseRedirect(_url("polacz"))
+        # „Dodaj” = formularz logowania do POL-on (połączenie powstaje
+        # dopiero po udanym logowaniu).
+        return self.polacz_view(request)
 
     def _sprawdz_uprawnienia(self, request, obj=None):
         if not self.has_change_permission(request, obj) and not (
