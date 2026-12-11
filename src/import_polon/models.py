@@ -164,7 +164,7 @@ def _uruchom_import(parent, p, analyze):
         try:
             # Autor wpisów historii zmienianych rekordów = właściciel importu.
             with jako_uzytkownik(parent.owner):
-                wynik = analyze(parent.plik.path, parent, p)
+                wynik = analyze(parent.plik.path if parent.plik else None, parent, p)
         except Exception:
             import sys
             import traceback as _traceback
@@ -222,8 +222,22 @@ class WierszImportuPlikuAbsencji(models.Model):
 
 
 class ImportPlikuPolon(_LiveopsResetMixin, LiveOperation):
+    class Zrodlo(models.TextChoices):
+        PLIK = "plik", "plik XLSX/CSV z POL-on"
+        API = "polon_api", "API POL-on"
+
     rok = YearField()
-    plik = models.FileField(max_length=255, upload_to="protected/import_polon")
+    zrodlo = models.CharField(
+        "Źródło danych",
+        max_length=16,
+        choices=Zrodlo.choices,
+        default=Zrodlo.PLIK,
+        help_text="API POL-on: dane pobrane wcześniej z API (aplikacja "
+        "„POL-on API”) zamiast pliku.",
+    )
+    plik = models.FileField(
+        max_length=255, upload_to="protected/import_polon", blank=True
+    )
     plik_byl_zaszyfrowany = models.BooleanField(
         default=False,
         editable=False,
@@ -253,9 +267,28 @@ class ImportPlikuPolon(_LiveopsResetMixin, LiveOperation):
     )
 
     def run(self, p):
+        if self.zrodlo == self.Zrodlo.API:
+            from polon_api.import_dyscyplin import analyze_api_import_polon
+
+            _uruchom_import(self, p, analyze_api_import_polon)
+            return
+
         from import_polon.core import analyze_file_import_polon
 
         _uruchom_import(self, p, analyze_file_import_polon)
+
+    @property
+    def nazwa_pliku(self):
+        if self.zrodlo == self.Zrodlo.API:
+            return "API POL-on"
+        return super().nazwa_pliku
+
+    @property
+    def plik_dostepny(self):
+        # Import z API nie ma pliku — dane są w tabeli rekordów POL-on.
+        if self.zrodlo == self.Zrodlo.API:
+            return True
+        return super().plik_dostepny
 
     @property
     def nazwa_pliku_skrocona(self):

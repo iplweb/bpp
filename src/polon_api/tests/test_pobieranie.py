@@ -54,7 +54,10 @@ def _pracownicy(*osoby):
 def test_pobierz_pracownikow_idempotentnie_bez_pesel(polaczenie):
     s1 = FakeSession(odpowiedz_tokena("1"), _pracownicy(("e1", "Jan"), ("e2", "Anna")))
     p1 = pobierz(
-        polaczenie, RodzajDanych.PRACOWNIK, klient=polaczenie.klient(session=s1)
+        polaczenie,
+        RodzajDanych.PRACOWNIK,
+        klient=polaczenie.klient(session=s1),
+        szczegoly=False,
     )
 
     assert p1.status == PolonPobranie.Status.ZAKONCZONE
@@ -75,7 +78,10 @@ def test_pobierz_pracownikow_idempotentnie_bez_pesel(polaczenie):
         odpowiedz_tokena("2"), _pracownicy(("e1", "Janusz"), ("e3", "Ewa"))
     )
     p2 = pobierz(
-        polaczenie, RodzajDanych.PRACOWNIK, klient=polaczenie.klient(session=s2)
+        polaczenie,
+        RodzajDanych.PRACOWNIK,
+        klient=polaczenie.klient(session=s2),
+        szczegoly=False,
     )
 
     assert (p2.liczba_rekordow, p2.liczba_nowych) == (2, 1)
@@ -98,7 +104,12 @@ def test_nowy_refresh_token_zapisany_zaszyfrowany(polaczenie, settings):
 
     settings.FIELD_ENCRYPTION_KEY = Fernet.generate_key().decode()
     s = FakeSession(odpowiedz_tokena("9"), _pracownicy())
-    pobierz(polaczenie, RodzajDanych.PRACOWNIK, klient=polaczenie.klient(session=s))
+    pobierz(
+        polaczenie,
+        RodzajDanych.PRACOWNIK,
+        klient=polaczenie.klient(session=s),
+        szczegoly=False,
+    )
 
     polaczenie.refresh_from_db()
     assert polaczenie.refresh_token == tok("refresh-9")
@@ -139,6 +150,7 @@ def test_blad_jednego_rodzaju_nie_przerywa_pozostalych(polaczenie):
             polaczenie,
             rodzaje=[RodzajDanych.PRACOWNIK, RodzajDanych.PATENT],
             klient=polaczenie.klient(session=s),
+            szczegoly=False,
         )
     )
     assert wyniki[RodzajDanych.PRACOWNIK].liczba_rekordow == 1

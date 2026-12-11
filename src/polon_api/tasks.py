@@ -1,7 +1,11 @@
+import logging
+
 from django.contrib.auth import get_user_model
 
 from bpp.zglaszanie_bledow import capture_exception
 from django_bpp.celery_tasks import app
+
+logger = logging.getLogger(__name__)
 
 
 @app.task
@@ -12,7 +16,7 @@ def pobierz_dane_polon(polaczenie_id, rodzaje=None, uzytkownik_id=None):
     w ``PolonPobranie`` (widoczne w panelu).
     """
     from polon_api.models import PolonPolaczenie
-    from polon_api.pobieranie import pobierz_wszystko
+    from polon_api.pobieranie import PobieranieJuzTrwa, pobierz_wszystko
 
     polaczenie = PolonPolaczenie.objects.select_related("uczelnia").get(
         pk=polaczenie_id
@@ -24,6 +28,10 @@ def pobierz_dane_polon(polaczenie_id, rodzaje=None, uzytkownik_id=None):
     )
     try:
         wyniki = pobierz_wszystko(polaczenie, rodzaje=rodzaje, uzytkownik=uzytkownik)
+    except PobieranieJuzTrwa as e:
+        # Nie błąd: drugie zlecenie w trakcie pierwszego — pomijamy je.
+        logger.info("%s", e)
+        return str(e)
     except Exception:
         capture_exception()
         raise

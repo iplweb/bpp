@@ -70,3 +70,27 @@ class WybierzInstytucjeForm(forms.Form):
         self.fields["instytucja"].choices = [
             (i.id, f"{i.name} ({i.id})") for i in instytucje
         ]
+
+
+class ImportDyscyplinForm(forms.Form):
+    """Import dyscyplin autorów z danych POL-on (jak import POLON z pliku)."""
+
+    rok = forms.IntegerField(
+        label="Rok",
+        min_value=2017,
+        max_value=2100,
+        help_text="Dla tego roku powstaną/zmienią się wpisy dyscyplin autorów. "
+        "Stan z POL-on na 31 grudnia, a dla roku bieżącego — na dziś.",
+    )
+    ukryj_niezmatchowanych_autorow = forms.BooleanField(
+        label="Ukryj niedopasowanych autorów", required=False, initial=True
+    )
+
+
+class ImportAutorowForm(forms.Form):
+    aktualizuj_tytuly = forms.BooleanField(
+        label="Aktualizuj tytuły",
+        required=False,
+        help_text="Zastąp tytuł autora w BPP tytułem z POL-on, gdy się różnią "
+        "(bez zaznaczenia uzupełniamy tylko brakujące tytuły).",
+    )

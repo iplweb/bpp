@@ -220,6 +220,8 @@ POLON_API_MENU = [
     ("Połączenia z POL-on", "/admin/polon_api/polonpolaczenie/"),
     ("Pobrane rekordy", "/admin/polon_api/polonrekord/"),
     ("Pobrania", "/admin/polon_api/polonpobranie/"),
+    ("Importy autorów", "/admin/polon_api/importautorowpolon/"),
+    ("Importy dyscyplin (POLON)", "/import_polon/dane/"),
 ]
 
 DOCKER_SERVICES_MENU = [

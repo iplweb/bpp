@@ -36,7 +36,7 @@ dependencies = [
     "pbn-client>=0.2.4,<0.3",
     "django-polish-inflection>=0.1.1,<0.2",
     # Klient API POL-on 2 wydzielony z polon_api (github.com/iplweb/polon2-client).
-    "polon2-client>=0.1.1,<0.2",
+    "polon2-client>=0.2.0,<0.3",
     "django-axes>=9.1.0,<10",
     "arrow>=1.3,<2",
     "numpy>=2.4.6",
