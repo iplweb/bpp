@@ -1,0 +1,106 @@
+"""Inline'y DSpace osadzane w adminie uczelni (``bpp.admin.uczelnia``)."""
+
+import logging
+
+from django import forms
+from django.contrib import admin, messages
+from django.urls import reverse
+
+from dspace_api.client import BLEDY_DSPACE, DSpaceClient
+from dspace_api.models import Mapowanie_Pola_DSpace
+
+logger = logging.getLogger(__name__)
+
+OSTRZEZENIE_BEZ_REJESTRU = (
+    "Nie udało się sprawdzić nazw pól w rejestrze metadanych DSpace ({powod}). "
+    "Mapowanie pól zapisano bez tego sprawdzenia — upewnij się, że pola "
+    "istnieją w DSpace, bo inaczej DSpace odrzuci wysyłkę rekordu."
+)
+
+
+def pola_z_rejestru_dspace(uczelnia):
+    """Zbiór nazw pól z rejestru metadanych DSpace uczelni.
+
+    Podnosi wyjątki z ``BLEDY_DSPACE``, gdy DSpace nie odpowiada."""
+    return DSpaceClient(uczelnia).fetch_metadata_fields()
+
+
+class Mapowanie_Pola_DSpaceFormSet(forms.BaseInlineFormSet):
+    #: Ustawiane przez ``Mapowanie_Pola_DSpaceInline.get_formset``.
+    request = None
+
+    def clean(self):
+        super().clean()
+        if any(self.errors):
+            return
+        do_sprawdzenia = [
+            f
+            for f in self.forms
+            if f.has_changed()
+            and not self._should_delete_form(f)
+            and f.cleaned_data.get("wlaczone")
+            and f.cleaned_data.get("pole_dspace")
+        ]
+        if not do_sprawdzenia:
+            return
+        uczelnia = self.instance
+        if uczelnia.pk is None or not (uczelnia.dspace_api_endpoint or "").strip():
+            self._ostrzez("uczelnia nie ma zapisanego adresu API DSpace")
+            return
+        try:
+            znane = pola_z_rejestru_dspace(uczelnia)
+        except BLEDY_DSPACE as e:
+            logger.warning(
+                "DSpace: nie udało się pobrać rejestru metadanych uczelni %s",
+                uczelnia.pk,
+                exc_info=True,
+            )
+            self._ostrzez(type(e).__name__)
+            return
+        if not znane:
+            self._ostrzez("DSpace zwrócił pusty rejestr")
+            return
+        for f in do_sprawdzenia:
+            pole = f.cleaned_data["pole_dspace"]
+            if pole not in znane:
+                f.add_error(
+                    "pole_dspace",
+                    f"Pola „{pole}” nie ma w rejestrze metadanych DSpace tej "
+                    "uczelni. Dodaj je w DSpace (Rejestry → Metadane) albo "
+                    "wybierz istniejące.",
+                )
+
+    def _ostrzez(self, powod):
+        if self.request is not None:
+            messages.warning(self.request, OSTRZEZENIE_BEZ_REJESTRU.format(powod=powod))
+
+
+class Mapowanie_Pola_DSpaceInline(admin.TabularInline):
+    model = Mapowanie_Pola_DSpace
+    formset = Mapowanie_Pola_DSpaceFormSet
+    fields = ["zrodlo", "pole_dspace", "wlaczone"]
+    extra = 0
+    verbose_name = "Mapowanie pola BPP → DSpace"
+    verbose_name_plural = (
+        "Mapowanie pól BPP → DSpace (puste = mapowanie domyślne dla wszystkich pól)"
+    )
+    classes = ("grp-collapse", "grp-open")
+
+    class Media:
+        js = ("dspace_api/dspace_metadatafield_picker.js",)
+
+    def get_formset(self, request, obj=None, **kwargs):
+        formset = super().get_formset(request, obj, **kwargs)
+        widget = formset.form.base_fields["pole_dspace"].widget
+        if obj is not None and obj.pk is not None:
+            widget.attrs.update(
+                {
+                    "class": "dspace-metadatafield-picker",
+                    "autocomplete": "off",
+                    "data-metadatafields-url": reverse(
+                        "admin:dspace_api_mapowanie_dspace_metadatafields"
+                    )
+                    + f"?uczelnia={obj.pk}",
+                }
+            )
+        return type(formset.__name__, (formset,), {"request": request})

@@ -8,6 +8,7 @@ from django.urls import reverse
 from django.utils.html import format_html
 from reversion_compare.admin import CompareVersionAdmin
 
+from dspace_api.admin_inlines import Mapowanie_Pola_DSpaceInline
 from ewaluacja_liczba_n.models import LiczbaNDlaUczelni
 from pbn_api.exceptions import PraceSerwisoweException
 
@@ -607,6 +608,7 @@ class UczelniaAdmin(
     inlines = [
         Ukryj_Status_KorektyInline,
         LiczbaNDlaUczelniInline,
+        Mapowanie_Pola_DSpaceInline,
     ]
 
     # Zakładki formularza (django-grappelli, ``grp_tabs``): tytuły fieldsetów
@@ -655,6 +657,7 @@ class UczelniaAdmin(
                 "Clarivate Analytics API",
                 "ORCID",
                 "Repozytorium DSpace (eksport i linki)",
+                Mapowanie_Pola_DSpaceInline,
                 "Integracje Google",
             ),
         ),
@@ -665,6 +668,10 @@ class UczelniaAdmin(
         """Liczby N uczelni — osobna grupa na każdy okres ewaluacji, który
         ma dane (od najnowszego); wszystkie domyślnie zwinięte."""
         inlines = [i for i in super().get_inlines(request, obj)]
+        if not request.user.is_superuser:
+            # Mapowanie pól DSpace to konfiguracja integracji — jak sekcja
+            # „Repozytorium DSpace”, tylko dla superużytkownika.
+            inlines = [i for i in inlines if i is not Mapowanie_Pola_DSpaceInline]
         if obj is None or LiczbaNDlaUczelniInline not in inlines:
             return inlines
         from ewaluacja_common.models import OkresEwaluacji
