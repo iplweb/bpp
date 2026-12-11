@@ -6,6 +6,7 @@ from django.http import Http404
 from django.http.response import FileResponse, HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from django.template.context import RequestContext
+from django.template.loader import render_to_string
 from django.template.response import TemplateResponse
 from django.urls import reverse
 from django.utils.functional import SimpleLazyObject, cached_property
@@ -235,6 +236,7 @@ class GenerujRaportBase(DetailView):
                 report.set_order_by(*pola_sortowania)
 
         kwargs["report"] = report
+        kwargs["osiagniecia_artystyczne"] = self.osiagniecia_artystyczne()
         # Leniwie: lista jest potrzebna tylko stronie HTML, eksport DOCX/XLSX
         # nie płaci za nią zapytaniem.
         kwargs["zrodla_danych"] = SimpleLazyObject(
@@ -247,8 +249,26 @@ class GenerujRaportBase(DetailView):
         kwargs["form_title"] = self.form_title
         return super().get_context_data(**kwargs)
 
+    def osiagniecia_artystyczne(self):
+        """Osiągnięcia artystyczne dołączane pod raportem (FD 697) — tylko
+        w raporcie autora; ``None`` = sekcji nie ma."""
+        return None
+
+    def _osiagniecia_html(self, parent_context):
+        osiagniecia = parent_context.get("osiagniecia_artystyczne")
+        if not osiagniecia:
+            return ""
+        return render_to_string(
+            "osiagniecia_artystyczne/_raport_docx.html",
+            {"osiagniecia_artystyczne": osiagniecia},
+        )
+
     def as_docx_response(self, report, parent_context, filename=None):
-        data = as_docx(report, parent_context)
+        data = as_docx(
+            report,
+            parent_context,
+            dodatkowy_html=self._osiagniecia_html(parent_context),
+        )
 
         if filename is None:
             filename = report.title + ".docx"
@@ -276,6 +296,11 @@ class GenerujRaportBase(DetailView):
         from bpp.util import sanitize_tablib_dataset
 
         xlsx = as_tablib_databook(report, parent_context)
+        osiagniecia = parent_context.get("osiagniecia_artystyczne")
+        if osiagniecia:
+            from osiagniecia_artystyczne.eksport import arkusz_osiagniec
+
+            xlsx.add_sheet(arkusz_osiagniec(osiagniecia))
 
         # Patch dla błędu "Invlaid character / found in sheet title"
         for sheet in xlsx.sheets():
@@ -435,6 +460,20 @@ class RaportGenerujView(RaportDostepMixin, GenerujRaportBase):
                 )
             return obiekt
         return Uczelnia.objects.get_for_request(self.request)
+
+    def osiagniecia_artystyczne(self):
+        if self.definicja.poziom != DefinicjaRaportu.POZIOM_AUTOR:
+            return None
+        from osiagniecia_artystyczne.widocznosc import osiagniecia_do_raportu
+
+        return list(
+            osiagniecia_do_raportu(
+                self.request,
+                self.object,
+                self.kwargs["od_roku"],
+                self.kwargs["do_roku"],
+            )
+        )
 
     def get_base_queryset(self):
         cfg = POZIOMY[self.definicja.poziom]

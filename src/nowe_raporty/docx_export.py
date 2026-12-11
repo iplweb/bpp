@@ -47,8 +47,11 @@ def as_docx(  # noqa: PLR0913
     parent_context,
     allowed_tags: Iterable[str] | None = None,
     allowed_attributes: Mapping[str, Iterable[str]] | None = None,
+    dodatkowy_html: str = "",
 ):
-    html = flexible_tables.as_html(report, parent_context)
+    # ``dodatkowy_html`` — sekcje spoza flexible-reports doklejane na końcu
+    # (osiągnięcia artystyczne w raporcie autora, FD 697).
+    html = flexible_tables.as_html(report, parent_context) + dodatkowy_html
 
     attrs = allowed_attributes or DEFAULT_ALLOWED_ATTRIBUTES
     cleaned_html = nh3.clean(

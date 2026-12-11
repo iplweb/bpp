@@ -235,6 +235,14 @@ class BppConfig(AppConfig):
     MODELE_SPOZA_BPP_INWALIDUJACE_CACHE_PUBLICZNY = (
         ("django_countdown", "SiteCountdown"),
         ("dbtemplates", "Template"),
+        # FD 697: nazwy ze słowników osiągnięć artystycznych są na stronie
+        # autora. Same osiągnięcia unieważniają cache w
+        # ``osiagniecia_artystyczne.sygnaly`` (tylko gdy dotyczy to stron
+        # publicznych — zgłoszenia pracowników nie kasują cache'u).
+        ("osiagniecia_artystyczne", "Rodzaj_Osiagniecia"),
+        ("osiagniecia_artystyczne", "Typ_Osiagniecia"),
+        ("osiagniecia_artystyczne", "Zasieg_Osiagniecia"),
+        ("osiagniecia_artystyczne", "Kraj"),
     )
 
     def _podepnij_inwalidacje_cache_publicznego(self):

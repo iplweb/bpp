@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block extratitle %}
+    {{ osiagniecie.tytul }}
+{% endblock %}
+
+{% block breadcrumbs %}
+    {{ block.super }}
+    <li class="current">Osiągnięcie artystyczne</li>
+{% endblock %}
+
+{% block content %}
+    <h1>{{ osiagniecie.tytul }}</h1>
+    {% if not osiagniecie.zaakceptowane %}
+        <div class="callout warning">Status: {{ osiagniecie.get_status_display }}. Rekord nie jest widoczny publicznie.</div>
+    {% elif not osiagniecie.widoczne_publicznie %}
+        <div class="callout secondary">Osiągnięcie nie jest widoczne publicznie.</div>
+    {% endif %}
+    <table class="unstriped">
+        <tbody>
+            <tr><th>Autorzy</th><td>{% for a in osiagniecie.autorzy_dla_opisu %}<a href="{{ a.autor.get_absolute_url }}">{{ a.autor }}</a> ({{ a.get_typ_autora_display }}{% if a.dyscyplina %}, {{ a.dyscyplina.nazwa }}{% endif %}){% if not forloop.last %}, {% endif %}{% endfor %}</td></tr>
+            <tr><th>Dyscyplina</th><td>{{ osiagniecie.dyscyplina.nazwa }}</td></tr>
+            <tr><th>Rodzaj</th><td>{{ osiagniecie.rodzaj }}</td></tr>
+            {% if osiagniecie.typ %}<tr><th>Typ</th><td>{{ osiagniecie.typ }}</td></tr>{% endif %}
+            {% if osiagniecie.rok_realizacji %}<tr><th>Rok i kraj realizacji</th><td>{{ osiagniecie.rok_realizacji }}{% if osiagniecie.kraj_realizacji %}, {{ osiagniecie.kraj_realizacji }}{% endif %}</td></tr>{% endif %}
+            {% if osiagniecie.rok_upublicznienia %}<tr><th>Rok i kraj pierwszego upublicznienia</th><td>{{ osiagniecie.rok_upublicznienia }}{% if osiagniecie.kraj_upublicznienia %}, {{ osiagniecie.kraj_upublicznienia }}{% endif %}</td></tr>{% endif %}
+            {% if osiagniecie.zasieg %}<tr><th>Zasięg</th><td>{{ osiagniecie.zasieg }}</td></tr>{% endif %}
+            {% if osiagniecie.nazwa_wydawcy %}<tr><th>Wydawca / producent</th><td>{{ osiagniecie.nazwa_wydawcy }}</td></tr>{% endif %}
+            {% if osiagniecie.charakterystyka %}<tr><th>Charakterystyka</th><td>{{ osiagniecie.charakterystyka|linebreaksbr }}</td></tr>{% endif %}
+            {% if osiagniecie.nagrody.all %}
+                <tr><th>Nagrody i wyróżnienia</th><td>
+                    {% for n in osiagniecie.nagrody.all %}{{ n.nazwa_konkursu }}{% if n.rok %} ({{ n.rok }}){% endif %}{% if n.instytucja %}, {{ n.instytucja }}{% endif %}{% if n.kraj %}, {{ n.kraj }}{% endif %}{% if n.charakterystyka %} — {{ n.charakterystyka }}{% endif %}{% if not forloop.last %}<br>{% endif %}{% endfor %}
+                </td></tr>
+            {% endif %}
+            {% if osiagniecie.kolekcje.all %}
+                <tr><th>Kolekcje i miejsca o szczególnym znaczeniu dla kultury</th><td>
+                    {% for k in osiagniecie.kolekcje.all %}{{ k.tytul_lub_miejsce }}{% if k.kraj %}, {{ k.kraj }}{% endif %}{% if not forloop.last %}<br>{% endif %}{% endfor %}
+                </td></tr>
+            {% endif %}
+            {% if osiagniecie.linki.all %}
+                <tr><th>Materiały dodatkowe</th><td>
+                    {% for l in osiagniecie.linki.all %}<a href="{{ l.url }}" rel="noopener" target="_blank">{{ l.opis|default:l.adres }}</a>{% if not forloop.last %}<br>{% endif %}{% endfor %}
+                </td></tr>
+            {% endif %}
+        </tbody>
+    </table>
+    {% if request.user.is_staff %}
+        <a class="button hollow secondary" href="{% url "admin:osiagniecia_artystyczne_osiagniecie_artystyczne_change" osiagniecie.pk %}">
+            <span class="fi-page-edit" aria-hidden="true"></span> otwórz do edycji
+        </a>
+    {% endif %}
+{% endblock %}

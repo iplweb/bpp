@@ -1,0 +1,9 @@
+{# Jedna pozycja osiągnięcia artystycznego (profil autora, raport). Oczekuje: o. #}
+<strong><a href="{{ o.get_absolute_url }}">{{ o.tytul }}</a></strong>{% if not o.widoczne_publicznie %} <span class="label secondary">niewidoczne publicznie</span>{% endif %}<br>
+{% for a in o.autorzy_set.all %}{{ a.autor }}{% if not forloop.last %}, {% endif %}{% endfor %}.
+{% if o.rok_realizacji %}Realizacja: {{ o.rok_realizacji }}{% if o.kraj_realizacji %}, {{ o.kraj_realizacji }}{% endif %}.{% endif %}
+{% if o.rok_upublicznienia %}Upublicznienie: {{ o.rok_upublicznienia }}{% if o.kraj_upublicznienia %}, {{ o.kraj_upublicznienia }}{% endif %}.{% endif %}
+{% if o.zasieg %}Zasięg: {{ o.zasieg }}.{% endif %}
+<br><small>{{ o.typ|default:o.rodzaj }}</small>
+{% for n in o.nagrody.all %}<br><small>Nagroda: {{ n.nazwa_konkursu }}{% if n.rok %} ({{ n.rok }}){% endif %}{% if n.instytucja %}, {{ n.instytucja }}{% endif %}</small>{% endfor %}
+{% for l in o.linki.all %}<br><small><a href="{{ l.url }}" rel="noopener" target="_blank">{{ l.opis|default:l.adres }}</a></small>{% endfor %}

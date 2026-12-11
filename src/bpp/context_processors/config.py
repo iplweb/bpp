@@ -95,6 +95,18 @@ def bpp_configuration(request):
         "MOZE_KONFIGUROWAC_WYGLAD": SimpleLazyObject(
             lambda: moze_konfigurowac_wyglad(user)
         ),
+        # FD 697: „moje osiągnięcia artystyczne” w menu „konto” (top_bar.html).
+        "ZGLASZANIE_OSIAGNIEC_ARTYSTYCZNYCH": SimpleLazyObject(
+            lambda: bool(
+                uczelnia is not None
+                and request is not None
+                and uczelnia.sprawdz_uprawnienie(
+                    "formularz_zglaszania_osiagniec_artystycznych",
+                    request,
+                    "ignoruj_grupe",
+                )
+            )
+        ),
         "PRZYMIARKA_MOTYWU": bool(przymiarka) and not podglad_motywu,
         "FAVICON_WERSJA": favicon_wersja(),
         "MOTYW_WLASNY_URL": motyw_wlasny_url,

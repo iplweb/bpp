@@ -23,6 +23,7 @@ from bpp.profil_autora import (
     KLUCZ_NAJLEPSZE_PK,
     KLUCZ_NAJNOWSZE_ARTYKULY,
     KLUCZ_NAJNOWSZE_ZWARTE,
+    KLUCZ_OSIAGNIECIA_ARTYSTYCZNE,
     KLUCZ_OSTATNIO_EDYTOWANE,
     KLUCZ_PODSUMOWANIE,
     KLUCZ_PUNKTY_LATA,
@@ -288,6 +289,16 @@ def _wybrane_publikacje(autor, limit, request):
     return {"prace": prace} if prace else None
 
 
+def _osiagniecia_artystyczne(autor, limit, request):
+    from osiagniecia_artystyczne.widocznosc import osiagniecia_do_profilu
+
+    wszystkie = osiagniecia_do_profilu(autor)
+    osiagniecia = list(wszystkie[:limit])
+    if not osiagniecia:
+        return None
+    return {"osiagniecia": osiagniecia, "wiecej": wszystkie.count() > limit}
+
+
 def _podsumowanie(autor, limit, request):
     # Liczba prac + łączny IF i punkty MNiSW, z indeksu prac (każda praca raz).
     liczba = 0
@@ -499,6 +510,7 @@ _BUILDERY = {
     KLUCZ_NAJNOWSZE_ZWARTE: _najnowsze_zwarte,
     KLUCZ_OSTATNIO_EDYTOWANE: _ostatnio_edytowane,
     KLUCZ_WYBRANE_PUBLIKACJE: _wybrane_publikacje,
+    KLUCZ_OSIAGNIECIA_ARTYSTYCZNE: _osiagniecia_artystyczne,
     KLUCZ_STATYSTYKI_CHARAKTER: _statystyki_charakter,
     KLUCZ_WYKRESY: _wykresy,
     KLUCZ_PUNKTY_LATA: _punkty_lata,
