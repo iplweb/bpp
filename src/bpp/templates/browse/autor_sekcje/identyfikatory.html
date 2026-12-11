@@ -23,6 +23,14 @@
         {% if autor.url_profilu_uczelni %}
             {% include "browse/autor_sekcje/_identyfikator.html" with etykieta=uczelnia.etykieta_profilu_uczelni|default:"Profil w portalu uczelni" wartosc=autor.url_profilu_uczelni url=autor.url_profilu_uczelni tekst="Profil" strzalka=True only %}
         {% endif %}
+        {# Serwisy ze słownika „Typy identyfikatorów autorów” (FD#708). #}
+        {% for identyfikator in autor.identyfikatory_do_wyswietlenia %}
+            {% if identyfikator.jest_adresem %}
+                {% include "browse/autor_sekcje/_identyfikator.html" with etykieta=identyfikator.typ.nazwa wartosc=identyfikator.url url=identyfikator.url tekst="Profil" strzalka=True only %}
+            {% else %}
+                {% include "browse/autor_sekcje/_identyfikator.html" with etykieta=identyfikator.typ.nazwa wartosc=identyfikator.wartosc url=identyfikator.url tekst=identyfikator.wartosc only %}
+            {% endif %}
+        {% endfor %}
         {# Wewnętrzny numer kadrowy — tylko dla zalogowanych. #}
         {% if autor.system_kadrowy_id and request.user.is_authenticated %}
             {% include "browse/autor_sekcje/_identyfikator.html" with etykieta="System kadrowy" wartosc=autor.system_kadrowy_id tekst=autor.system_kadrowy_id only %}

@@ -3,12 +3,16 @@ from django.contrib import admin, messages
 from django.contrib.admin.sites import AlreadyRegistered
 from django.contrib.auth.forms import AdminUserCreationForm
 from django.contrib.auth.models import Group
-from django.db.models import F, Func, IntegerField, OuterRef, Q, Subquery, Value
+from django.db.models import Count, F, Func, IntegerField, OuterRef, Q, Subquery, Value
 from django.db.models.functions import Coalesce
 from django.utils.html import format_html
 from multiseek.models import SearchForm
 
-from bpp.models import Rodzaj_Prawa_Patentowego, Zewnetrzna_Baza_Danych
+from bpp.models import (
+    Rodzaj_Prawa_Patentowego,
+    Typ_Identyfikatora_Autora,
+    Zewnetrzna_Baza_Danych,
+)
 
 # Proste tabele
 from bpp.models.openaccess import (
@@ -185,6 +189,29 @@ class Zewnetrzna_Baza_DanychAdmin(
     RestrictDeletionToAdministracjaGroupAdmin, BaseBppAdminMixin, admin.ModelAdmin
 ):
     list_display = ["nazwa", "skrot"]
+
+
+@admin.register(Typ_Identyfikatora_Autora)
+class Typ_Identyfikatora_AutoraAdmin(
+    RestrictDeletionToAdministracjaGroupAdmin, BaseBppAdminMixin, admin.ModelAdmin
+):
+    """Słownik serwisów z profilami autorów (FD#708) — Ludzie Nauki, Most
+    Wiedzy itd. Typu użytego przy którymkolwiek autorze nie da się usunąć."""
+
+    list_display = ["nazwa", "szablon_url", "kolejnosc", "liczba_autorow"]
+    list_editable = ["kolejnosc"]
+    search_fields = ["nazwa", "szablon_url"]
+
+    def get_queryset(self, request):
+        return (
+            super()
+            .get_queryset(request)
+            .annotate(_liczba_autorow=Count("identyfikatory_autorow"))
+        )
+
+    @admin.display(description="Liczba autorów", ordering="_liczba_autorow")
+    def liczba_autorow(self, obj):
+        return obj._liczba_autorow
 
 
 @admin.register(Rzeczownik)

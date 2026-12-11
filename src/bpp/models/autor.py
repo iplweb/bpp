@@ -387,6 +387,7 @@ POMIJANE_RELACJE_KOSZA_AUTORA = frozenset(
         "bpp.Autor_Absencja.autor",
         "bpp.Autor_Jednostka.autor",
         "bpp.WybranaPublikacjaAutora.autor",
+        "bpp.Identyfikator_Autora.autor",
         "bpp.OryginalZdjeciaAutora.autor",
         "bpp.Cache_Punktacja_Autora.autor",
         "bpp.AutorEksportTask.autor",
@@ -741,6 +742,16 @@ class Autor(
         if not self.google_scholar_id:
             return ""
         return GOOGLE_SCHOLAR_URL.format(self.google_scholar_id)
+
+    @cached_property
+    def identyfikatory_do_wyswietlenia(self):
+        """Identyfikatory ze słownika typów (FD#708) w kolejności typów.
+
+        Podgląd niezapisanego profilu podmienia tę listę w ``__dict__``.
+        """
+        if self.pk is None:
+            return []
+        return list(self.identyfikatory.select_related("typ"))
 
     @property
     def biogram_tytul_wyswietlany(self):
