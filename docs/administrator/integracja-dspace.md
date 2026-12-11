@@ -94,7 +94,46 @@ unikalna. Jeżeli rekord ma charakter, dla którego **nie ma** mapowania
 w danej uczelni, rekord **nie zostanie wysłany** do tej uczelni — redaktor
 zobaczy w podsumowaniu wysyłki konkretny powód pominięcia.
 
-## 3. Podgląd wysłanych rekordów i link do repozytorium
+## 3. Mapowanie pól BPP → DSpace
+
+Domyślnie BPP wysyła metadane w Dublin Core według stałego mapowania
+(tytuł → `dc.title`, rok → `dc.date.issued`, autorzy →
+`dc.contributor.author` itd.). Gdy repozytorium uczelni używa innych pól
+(np. własnego schematu `local`) albo części danych nie chcecie wysyłać,
+zmienisz to w formularzu uczelni, zakładka **„Integracje”**, tabela
+**„Mapowanie pól BPP → DSpace”** pod sekcją „Repozytorium DSpace (eksport
+i linki)” (widzi ją tylko superużytkownik).
+
+Każdy wiersz to jedno pole BPP z zamkniętej listy:
+
+| Kolumna | Znaczenie |
+|---|---|
+| **Pole w BPP** | Źródło danych, np. „DOI”, „Autorzy”, „Adres WWW (wolny dostęp)”. Na liście przy każdym polu widać jego domyślne pole DSpace. |
+| **Pole w DSpace** | `schemat.element[.kwalifikator]`, np. `dc.identifier.uri`. Po kliknięciu w pole przeglądarka podpowiada nazwy z rejestru metadanych DSpace tej uczelni. |
+| **Wysyłaj** | Odznacz, żeby pola w ogóle nie wysyłać (pole DSpace może zostać puste). |
+
+Zasady:
+
+- **Pole BPP bez wiersza = mapowanie domyślne.** Pusta tabela oznacza
+  dokładnie to samo zachowanie co przed wprowadzeniem tej funkcji.
+- Pola dodatkowe (e-ISSN, e-ISBN, adresy WWW, PubMed ID, PMC ID, tom,
+  numer zeszytu, strony) domyślnie **nie są wysyłane** — dodaj wiersz
+  z polem DSpace, żeby je włączyć.
+- Kilka pól BPP może trafić do tego samego pola DSpace — wartości zostaną
+  dopisane jedna po drugiej.
+- Nie ma szablonów ani sklejania wartości: jedno pole BPP → jedno pole DSpace.
+
+Przy zapisie BPP sprawdza nazwę pola: zawsze jej format, a dodatkowo —
+gdy DSpace odpowiada — czy pole istnieje w rejestrze metadanych
+repozytorium (pole spoza rejestru blokuje zapis, bo DSpace odrzuciłby
+wysyłkę rekordu). Gdy DSpace jest nieosiągalny, mapowanie zapisuje się,
+a nad formularzem pojawia się ostrzeżenie, że nazw nie sprawdzono.
+
+Zmiana mapowania zmienia wysyłane metadane, więc rekordy wysłane
+wcześniej zostaną zaktualizowane w DSpace przy najbliższej ponownej
+wysyłce.
+
+## 4. Podgląd wysłanych rekordów i link do repozytorium
 
 **Dane systemowe → Wysyłki do DSpace** (lista „Informacje o wysłaniu do
 DSpace”) to dziennik wszystkich
@@ -118,7 +157,7 @@ Ten sam link pojawia się też:
 Gdy w ustawieniach uczelni zaznaczono **„Linki do repozytorium przez
 hdl.handle.net”**, link ma postać `https://hdl.handle.net/{handle}`.
 
-## 4. Odpowiedniki prac niewysłanych z BPP
+## 5. Odpowiedniki prac niewysłanych z BPP
 
 Prace, które trafiły do repozytorium inną drogą niż wysyłka z BPP, można
 powiązać z rekordami repozytorium hurtowo: **Wyszukiwanie odpowiedników
