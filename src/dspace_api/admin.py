@@ -2,11 +2,14 @@ import logging
 
 from django import forms
 from django.contrib import admin, messages
+from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.http import HttpResponseRedirect, JsonResponse
+from django.http import Http404, HttpResponseRedirect, JsonResponse
+from django.template.response import TemplateResponse
 from django.urls import NoReverseMatch, path, reverse
 from django.utils import timezone
 from django.utils.html import format_html, strip_tags
+from django.utils.http import urlencode
 from django.utils.translation import ngettext
 
 from bpp.util.ssrf import waliduj_url_integracji
@@ -24,6 +27,8 @@ from dspace_api.models import (
     Mapowanie_DSpace,
     Odpowiednik_DSpace,
     Propozycja_Odpowiednika_DSpace,
+    Przeliczenie_Kolekcji_DSpace,
+    Regula_Kolekcji_DSpace,
     SentToDSpace,
 )
 from dspace_api.odpowiedniki import (
@@ -31,7 +36,10 @@ from dspace_api.odpowiedniki import (
     zastosuj_pewne,
     zastosuj_propozycje,
 )
-from dspace_api.tasks import wyszukaj_odpowiedniki_w_dspace
+from dspace_api.tasks import (
+    przelicz_kolekcje_wyslanych,
+    wyszukaj_odpowiedniki_w_dspace,
+)
 from dspace_api.wyszukiwanie import normalizuj_adres_api_dspace, sprawdz_api_dspace
 
 OPIS_WYSZUKIWANIA = (
@@ -65,12 +73,9 @@ def _uczelnie_dostepne_dla(user):
     return qs
 
 
-@admin.register(Mapowanie_DSpace)
-class Mapowanie_DSpaceAdmin(admin.ModelAdmin):
-    list_display = ["uczelnia", "charakter_formalny", "collection_uuid", "opis"]
-    list_filter = ["uczelnia"]
-    autocomplete_fields = ["charakter_formalny"]
-    search_fields = ["opis"]
+class _KolekcjaDSpacePickerMixin:
+    """Uczelnia domyślna + pole ``collection_uuid`` jako lista kolekcji
+    pobierana na żywo z DSpace (wspólne dla mapowań i reguł kolekcji)."""
 
     class Media:
         js = ("dspace_api/dspace_collection_picker.js",)
@@ -102,6 +107,14 @@ class Mapowanie_DSpaceAdmin(admin.ModelAdmin):
             )
         return formfield
 
+
+@admin.register(Mapowanie_DSpace)
+class Mapowanie_DSpaceAdmin(_KolekcjaDSpacePickerMixin, admin.ModelAdmin):
+    list_display = ["uczelnia", "charakter_formalny", "collection_uuid", "opis"]
+    list_filter = ["uczelnia"]
+    autocomplete_fields = ["charakter_formalny"]
+    search_fields = ["opis"]
+
     def get_urls(self):
         urls = super().get_urls()
         custom = [
@@ -110,8 +123,59 @@ class Mapowanie_DSpaceAdmin(admin.ModelAdmin):
                 self.admin_site.admin_view(self.collections_json_view),
                 name="dspace_api_mapowanie_dspace_collections",
             ),
+            path(
+                "metadatafields/",
+                self.admin_site.admin_view(self.metadatafields_json_view),
+                name="dspace_api_mapowanie_dspace_metadatafields",
+            ),
         ]
         return custom + urls
+
+    def metadatafields_json_view(self, request):
+        """Nazwy pól z rejestru metadanych DSpace uczelni jako JSON —
+        podpowiedzi przy mapowaniu pól w ustawieniach uczelni.
+
+        Tak jak przy kolekcjach: błąd połączenia to ``error`` ze statusem 200
+        i pustą listą (pole zostaje zwykłym polem tekstowym), brak uprawnień
+        → 403, uczelnia spoza zakresu użytkownika → 404."""
+        from dspace_api.admin_inlines import pola_z_rejestru_dspace
+        from dspace_api.client import BLEDY_DSPACE
+
+        if not moze_eksportowac_do_dspace(request.user):
+            return JsonResponse({"error": "Brak uprawnień.", "fields": []}, status=403)
+        uczelnia_id = request.GET.get("uczelnia") or ""
+        uczelnia = None
+        if uczelnia_id.isdigit():
+            uczelnia = (
+                _uczelnie_dostepne_dla(request.user).filter(pk=uczelnia_id).first()
+            )
+        if uczelnia is None:
+            return JsonResponse(
+                {"error": "Nie znaleziono uczelni.", "fields": []}, status=404
+            )
+        if not (uczelnia.dspace_api_endpoint or "").strip():
+            return JsonResponse(
+                {
+                    "error": "Uczelnia nie ma skonfigurowanego adresu API DSpace.",
+                    "fields": [],
+                }
+            )
+        try:
+            pola = pola_z_rejestru_dspace(uczelnia)
+        except BLEDY_DSPACE:
+            logger.warning(
+                "DSpace: pobranie rejestru metadanych nie powiodło się dla uczelni %s",
+                uczelnia_id,
+                exc_info=True,
+            )
+            return JsonResponse(
+                {
+                    "error": "Nie udało się pobrać rejestru metadanych z DSpace. "
+                    "Wpisz nazwę pola ręcznie.",
+                    "fields": [],
+                }
+            )
+        return JsonResponse({"fields": sorted(pola)})
 
     def collections_json_view(self, request):
         """Zwróć listę kolekcji DSpace wybranej uczelni jako JSON.
@@ -734,3 +798,216 @@ class Propozycja_Odpowiednika_DSpaceAdmin(
             decyzja=Propozycja_Odpowiednika_DSpace.DECYZJA.CZEKA
         ).update(decyzja=Propozycja_Odpowiednika_DSpace.DECYZJA.ODRZUCONO)
         self.message_user(request, f"Odrzucono propozycji: {ile}.", messages.SUCCESS)
+
+
+# --- Reguły kolekcji (rekord w wielu kolekcjach) -----------------------------
+
+
+@admin.register(Regula_Kolekcji_DSpace)
+class Regula_Kolekcji_DSpaceAdmin(
+    _TylkoDostepneUczelnieMixin, _KolekcjaDSpacePickerMixin, admin.ModelAdmin
+):
+    list_display = [
+        "nazwa",
+        "uczelnia",
+        "zapytanie",
+        "collection_uuid",
+        "kolejnosc",
+        "aktywna",
+        "pasujace_rekordy",
+    ]
+    list_filter = ["uczelnia", "aktywna"]
+    search_fields = ["nazwa", "zapytanie"]
+    fields = [
+        "uczelnia",
+        "nazwa",
+        "zapytanie",
+        "collection_uuid",
+        "kolejnosc",
+        "aktywna",
+        "pasujace_rekordy",
+    ]
+    readonly_fields = ["pasujace_rekordy"]
+    change_form_template = "admin/dspace_api/regula_kolekcji_dspace/change_form.html"
+    change_list_template = "admin/dspace_api/regula_kolekcji_dspace/change_list.html"
+    actions = ["przelicz_action"]
+
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        if db_field.name == "uczelnia":
+            kwargs["queryset"] = _uczelnie_dostepne_dla(request.user)
+        return super().formfield_for_foreignkey(db_field, request, **kwargs)
+
+    def get_urls(self):
+        return [
+            path(
+                "przelicz/",
+                self.admin_site.admin_view(self.przelicz_view),
+                name="dspace_api_regula_kolekcji_dspace_przelicz",
+            ),
+            *super().get_urls(),
+        ]
+
+    @admin.action(
+        description="🔄 Zastosuj zaznaczone reguły do wysłanych rekordów",
+        permissions=["change"],
+    )
+    def przelicz_action(self, request, queryset):
+        url = reverse("admin:dspace_api_regula_kolekcji_dspace_przelicz")
+        return HttpResponseRedirect(
+            url
+            + "?"
+            + urlencode(
+                [("regula", pk) for pk in queryset.values_list("pk", flat=True)]
+            )
+        )
+
+    def przelicz_view(self, request):
+        """Strona pośrednia (GET) i uruchomienie w tle (POST) przeliczenia
+        przypięć kolekcji dla rekordów już wysłanych do DSpace.
+
+        Z ``regula=<id>`` (można wiele) — rekordy pasujące do tych reguł lub
+        przypięte do ich kolekcji; z samym ``uczelnia=<id>`` — wszystkie
+        wysłane rekordy uczelni. Zawsze liczone według wszystkich aktywnych
+        reguł uczelni, bo przypięcia rekordu to suma reguł."""
+        from dspace_api.reguly import wyslane_do_przeliczenia
+
+        if not self.has_change_permission(request):
+            raise PermissionDenied
+        dane = request.POST if request.method == "POST" else request.GET
+        dostepne = _uczelnie_dostepne_dla(request.user)
+
+        reguly = []
+        ids = [i for i in dane.getlist("regula") if i.isdigit()]
+        if ids:
+            reguly = list(
+                self.get_queryset(request).filter(pk__in=ids).select_related("uczelnia")
+            )
+            if not reguly:
+                raise Http404
+            grupy = {}
+            for r in reguly:
+                grupy.setdefault(r.uczelnia, []).append(r)
+        else:
+            uczelnia_id = dane.get("uczelnia") or ""
+            if not uczelnia_id:
+                return TemplateResponse(
+                    request,
+                    "admin/dspace_api/regula_kolekcji_dspace/przelicz.html",
+                    {
+                        **self.admin_site.each_context(request),
+                        "opts": self.model._meta,
+                        "title": "Przelicz przypięcia kolekcji",
+                        "wybierz_uczelnie": dostepne,
+                    },
+                )
+            uczelnia = (
+                dostepne.filter(pk=uczelnia_id).first()
+                if uczelnia_id.isdigit()
+                else None
+            )
+            if uczelnia is None:
+                raise Http404
+            grupy = {uczelnia: None}
+
+        if request.method == "POST" and "potwierdz" in request.POST:
+            for uczelnia, reguly_uczelni in grupy.items():
+                zakres = (
+                    "reguły: " + ", ".join(r.nazwa for r in reguly_uczelni)
+                    if reguly_uczelni
+                    else "wszystkie wysłane rekordy"
+                )
+                p = Przeliczenie_Kolekcji_DSpace.objects.create(
+                    uczelnia=uczelnia,
+                    reguly=[r.pk for r in reguly_uczelni or []],
+                    zakres=zakres[:500],
+                    utworzyl=request.user,
+                )
+                pk = p.pk
+                transaction.on_commit(
+                    lambda pk=pk: przelicz_kolekcje_wyslanych.delay(pk)
+                )
+            self.message_user(
+                request,
+                "Uruchomiono przeliczanie przypięć kolekcji w tle. Wynik "
+                "(dodane, usunięte, błędy) zobaczysz na tej liście — odśwież "
+                "stronę.",
+                messages.SUCCESS,
+            )
+            return HttpResponseRedirect(
+                reverse("admin:dspace_api_przeliczenie_kolekcji_dspace_changelist")
+            )
+
+        return TemplateResponse(
+            request,
+            "admin/dspace_api/regula_kolekcji_dspace/przelicz.html",
+            {
+                **self.admin_site.each_context(request),
+                "opts": self.model._meta,
+                "title": "Zastosuj reguły do wysłanych rekordów",
+                "reguly": reguly,
+                "grupy": [
+                    {
+                        "uczelnia": u,
+                        "reguly": rr,
+                        "liczba": len(wyslane_do_przeliczenia(u, rr)),
+                    }
+                    for u, rr in grupy.items()
+                ],
+            },
+        )
+
+    def formfield_for_dbfield(self, db_field, request, **kwargs):
+        formfield = super().formfield_for_dbfield(db_field, request, **kwargs)
+        if db_field.name == "zapytanie" and formfield is not None:
+            formfield.widget.attrs.update({"rows": 3, "spellcheck": "false"})
+        return formfield
+
+    @admin.display(description="Pasujące rekordy")
+    def pasujace_rekordy(self, obj):
+        from dspace_api.reguly import BladReguly, policz_rekordy
+
+        if obj is None or obj.pk is None:
+            return "— (pojawi się po zapisaniu)"
+        try:
+            ile = policz_rekordy(obj.zapytanie)
+        except BladReguly as e:
+            return f"⚠️ niepoprawne zapytanie: {e}"
+        url = (
+            reverse("bpp:zapytanie")
+            + "?"
+            + urlencode({"model": "rekord", "query": obj.zapytanie})
+        )
+        return format_html(
+            '{} — <a href="{}" target="_blank" rel="noopener">🔎 pokaż</a>', ile, url
+        )
+
+
+@admin.register(Przeliczenie_Kolekcji_DSpace)
+class Przeliczenie_Kolekcji_DSpaceAdmin(_TylkoDostepneUczelnieMixin, admin.ModelAdmin):
+    list_display = [
+        "utworzono",
+        "uczelnia",
+        "zakres",
+        "status",
+        "postep",
+        "dodano",
+        "usunieto",
+        "bledy",
+        "zakonczono",
+    ]
+    list_filter = ["uczelnia", "status"]
+
+    def has_add_permission(self, request):
+        # Przebiegi uruchamia się z listy reguł kolekcji (strona pośrednia).
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        # Przebieg ogląda się, nie edytuje.
+        return False
+
+    def get_readonly_fields(self, request, obj=None):
+        return [f.name for f in self.model._meta.fields] + ["postep"]
+
+    @admin.display(description="Postęp")
+    def postep(self, obj):
+        return f"{obj.przeliczono} / {obj.do_przeliczenia}"

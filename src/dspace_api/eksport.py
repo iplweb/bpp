@@ -4,6 +4,12 @@ import traceback
 from dspace_api.adapters import adapter_for
 from dspace_api.client import DSpaceClient
 from dspace_api.models import Mapowanie_DSpace, SentToDSpace
+from dspace_api.pola import mapowanie_pol_dla
+from dspace_api.reguly import (
+    kolekcje_aktualne,
+    kolekcje_z_regul,
+    synchronizuj_kolekcje,
+)
 from dspace_api.selectors import jawne_pliki_rekordu, uczelnie_rekordu
 
 logger = logging.getLogger(__name__)
@@ -74,23 +80,28 @@ def _eksportuj_do_uczelni(rec, uczelnia):
 
     dc = adapter_for(
         rec, domyslny_jezyk=uczelnia.dspace_domyslny_jezyk_dc or "pl"
-    ).to_dspace_dict()
+    ).to_dspace_dict(mapowanie_pol_dla(uczelnia))
     aktualne = {str(el.id): el for el in jawne_pliki_rekordu(rec)}
-
-    if not SentToDSpace.objects.check_if_upload_needed(
-        rec, uczelnia, dc, bitstream_ids=list(aktualne)
-    ):
-        return _wynik(uczelnia, "bez_zmian", "dane bez zmian")
+    docelowe, nieustalone = kolekcje_z_regul(
+        rec, uczelnia, wlascicielska=mapowanie.collection_uuid
+    )
 
     try:
         sent = SentToDSpace.objects.get_for_rec(rec, uczelnia)
         istnieje_uuid = sent.dspace_uuid
         poprzednie = dict(sent.bitstreams)
         poprzedni_handle = sent.dspace_handle
+        mapped = dict(sent.mapped_collections or {})
     except SentToDSpace.DoesNotExist:
         istnieje_uuid = None
         poprzednie = {}
         poprzedni_handle = ""
+        mapped = {}
+
+    if not SentToDSpace.objects.check_if_upload_needed(
+        rec, uczelnia, dc, bitstream_ids=list(aktualne)
+    ) and kolekcje_aktualne(mapped, docelowe, nieustalone):
+        return _wynik(uczelnia, "bez_zmian", "dane bez zmian")
 
     SentToDSpace.objects.create_or_update_before_upload(rec, uczelnia, dc)
 
@@ -107,16 +118,22 @@ def _eksportuj_do_uczelni(rec, uczelnia):
             status = "wyslano"
         handle = _backfill_handle(client, item_uuid, handle)
         _reconcile_bitstreams(client, item_uuid, aktualne, biezace)
+        synchronizuj_kolekcje(client, item_uuid, docelowe, nieustalone, mapped)
         SentToDSpace.objects.mark_as_successful(
             rec,
             uczelnia,
             dspace_uuid=item_uuid,
             dspace_handle=handle,
             bitstreams=biezace,
+            mapped_collections=mapped,
         )
         return _wynik(uczelnia, status)
     except Exception as e:
         SentToDSpace.objects.mark_as_failed(
-            rec, uczelnia, exception=traceback.format_exc(), bitstreams=biezace
+            rec,
+            uczelnia,
+            exception=traceback.format_exc(),
+            bitstreams=biezace,
+            mapped_collections=mapped,
         )
         return _wynik(uczelnia, "blad", str(e))

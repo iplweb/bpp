@@ -7,10 +7,16 @@ from dspace_api.models.odpowiednik import (
     Odpowiednik_DSpace,
     Propozycja_Odpowiednika_DSpace,
 )
+from dspace_api.models.pola import Mapowanie_Pola_DSpace
+from dspace_api.models.przeliczenie import Przeliczenie_Kolekcji_DSpace
+from dspace_api.models.regula import Regula_Kolekcji_DSpace
 from dspace_api.models.sentdata import SentToDSpace
 
 __all__ = [
     "Mapowanie_DSpace",
+    "Mapowanie_Pola_DSpace",
+    "Regula_Kolekcji_DSpace",
+    "Przeliczenie_Kolekcji_DSpace",
     "SentToDSpace",
     "Odpowiednik_DSpace",
     "Dopasowanie_DSpace",

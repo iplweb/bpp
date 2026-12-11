@@ -1,0 +1,8 @@
+{% extends "admin/change_form.html" %}
+{# Przycisk przeliczenia przypięć dla rekordów już wysłanych (ta reguła). #}
+{% block object-tools-items %}
+    {% if original.pk and has_change_permission %}
+        <li><a href="{% url 'admin:dspace_api_regula_kolekcji_dspace_przelicz' %}?regula={{ original.pk }}">🔄 Zastosuj do wysłanych rekordów</a></li>
+    {% endif %}
+    {{ block.super }}
+{% endblock %}

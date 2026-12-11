@@ -1,11 +1,23 @@
 import functools
 
+import requests
 from dspace_rest_client.client import DSpaceClient as RawDSpaceClient
 from dspace_rest_client.models import Item
 
 
 class DSpaceAuthError(RuntimeError):
     pass
+
+
+class DSpaceApiError(RuntimeError):
+    """DSpace odpowiedział kodem błędu albo nieczytelną treścią."""
+
+
+#: Wyjątki, którymi kończy się nieudana rozmowa z DSpace: brak sieci,
+#: timeout, błąd logowania, błędna odpowiedź API. Tylko te łapiemy tam,
+#: gdzie brak połączenia z DSpace ma nie blokować pracy (np. podpowiedzi
+#: w adminie).
+BLEDY_DSPACE = (requests.RequestException, DSpaceAuthError, DSpaceApiError)
 
 
 class DSpaceClient:
@@ -45,16 +57,118 @@ class DSpaceClient:
         Odpytuje API na żywo (bez cache). Każde żądanie HTTP ma narzucony
         ``timeout`` (w sekundach), żeby formularz admina nie wisiał, gdy DSpace
         jest nieosiągalny."""
-        session = getattr(self._raw, "session", None)
-        if session is not None:
-            # requests.Session nie ma timeoutu domyślnego — wstrzykujemy go
-            # jako wartość domyślną na owijce session.request.
-            session.request = functools.partial(session.request, timeout=timeout)
+        self._ustaw_timeout(timeout)
         self.authenticate()
         kolekcje = []
         for c in self._raw.get_collections_iter():
             kolekcje.append({"uuid": str(c.uuid), "name": c.name or str(c.uuid)})
         return kolekcje
+
+    def _ustaw_timeout(self, timeout):
+        session = getattr(self._raw, "session", None)
+        if session is not None:
+            # requests.Session nie ma timeoutu domyślnego — wstrzykujemy go
+            # jako wartość domyślną na owijce session.request.
+            session.request = functools.partial(session.request, timeout=timeout)
+
+    def _get_json(self, url, params=None):
+        r = self._raw.api_get(url, params=params)
+        if r.status_code != 200:
+            raise DSpaceApiError(
+                f"DSpace zwrócił HTTP {r.status_code} dla {url}: {r.text[:200]}"
+            )
+        try:
+            return r.json()
+        except ValueError as e:
+            raise DSpaceApiError(f"Nieczytelna odpowiedź DSpace dla {url}") from e
+
+    def _stronicuj(self, url, klucz, params=None):
+        """Przejdź wszystkie strony listy HAL; zwraca elementy
+        ``_embedded[klucz]`` (``klucz=None`` — pierwsza lista w ``_embedded``,
+        gdy nazwa klucza zależy od wersji DSpace)."""
+        params = dict(params or {})
+        params.setdefault("size", 100)
+        while url:
+            dane = self._get_json(url, params)
+            embedded = dane.get("_embedded", {})
+            if klucz is None:
+                listy = [v for v in embedded.values() if isinstance(v, list)]
+                yield from (listy[0] if listy else [])
+            else:
+                yield from embedded.get(klucz, [])
+            url = dane.get("_links", {}).get("next", {}).get("href")
+            # link „next” zawiera już wszystkie parametry kolejnej strony
+            params = None
+
+    def fetch_metadata_fields(self, timeout=4):
+        """Zwróć zbiór nazw pól z rejestru metadanych DSpace
+        (``schemat.element[.kwalifikator]``).
+
+        Rejestr jest publiczny; logujemy się tylko, gdy uczelnia ma login
+        API. Schematy z ``/core/metadataschemas``, pola każdego schematu
+        z ``/core/metadatafields/search/bySchema`` (z paginacją)."""
+        self._ustaw_timeout(timeout)
+        if self.uczelnia.dspace_api_username:
+            self.authenticate()
+        api = self.uczelnia.dspace_api_endpoint.rstrip("/")
+        pola = set()
+        for schemat in self._stronicuj(
+            f"{api}/core/metadataschemas", "metadataschemas"
+        ):
+            prefix = schemat.get("prefix")
+            if not prefix:
+                continue
+            for pole in self._stronicuj(
+                f"{api}/core/metadatafields/search/bySchema",
+                "metadatafields",
+                {"schema": prefix},
+            ):
+                nazwa = f"{prefix}.{pole.get('element')}"
+                if pole.get("qualifier"):
+                    nazwa += f".{pole['qualifier']}"
+                pola.add(nazwa)
+        return pola
+
+    # --- Kolekcje zmapowane itemu (mappedCollections) ----------------------
+    # RestContract items.md: GET/POST (text/uri-list)
+    # /api/core/items/{uuid}/mappedCollections, DELETE …/{collection_uuid};
+    # POST i DELETE zwracają 204 (także gdy nic się nie zmieniło), 422 gdy
+    # kolekcja nie istnieje albo jest właścicielską.
+
+    def _api(self):
+        return self.uczelnia.dspace_api_endpoint.rstrip("/")
+
+    def get_mapped_collections(self, item_uuid):
+        """Zbiór UUID (str) kolekcji, do których item jest zmapowany."""
+        url = f"{self._api()}/core/items/{item_uuid}/mappedCollections"
+        return {str(c["uuid"]) for c in self._stronicuj(url, None) if c.get("uuid")}
+
+    def get_owning_collection(self, item_uuid):
+        """UUID (str) kolekcji właścicielskiej itemu albo ``None``."""
+        dane = self._get_json(f"{self._api()}/core/items/{item_uuid}/owningCollection")
+        uuid = (dane or {}).get("uuid")
+        return str(uuid) if uuid else None
+
+    def map_collection(self, item_uuid, collection_uuid):
+        url = f"{self._api()}/core/items/{item_uuid}/mappedCollections"
+        uri = f"{self._api()}/core/collections/{collection_uuid}"
+        r = self._raw.api_post_uri(url, None, uri)
+        if r.status_code != 204:
+            raise DSpaceApiError(
+                f"Mapowanie itemu {item_uuid} do kolekcji {collection_uuid} "
+                f"nie powiodło się: HTTP {r.status_code} {r.text[:200]}"
+            )
+
+    def unmap_collection(self, item_uuid, collection_uuid):
+        url = (
+            f"{self._api()}/core/items/{item_uuid}/mappedCollections/{collection_uuid}"
+        )
+        r = self._raw.api_delete(url, None)
+        if r.status_code != 204:
+            raise DSpaceApiError(
+                f"Odmapowanie itemu {item_uuid} z kolekcji {collection_uuid} "
+                f"nie powiodło się: HTTP {r.status_code} {r.text[:200]}"
+            )
 
     def patch_item(self, item_uuid, dc_dict):
         item = Item({"uuid": str(item_uuid), "metadata": dc_dict, "inArchive": True})

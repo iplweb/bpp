@@ -94,7 +94,121 @@ unikalna. Jeżeli rekord ma charakter, dla którego **nie ma** mapowania
 w danej uczelni, rekord **nie zostanie wysłany** do tej uczelni — redaktor
 zobaczy w podsumowaniu wysyłki konkretny powód pominięcia.
 
-## 3. Podgląd wysłanych rekordów i link do repozytorium
+## 2a. Reguły kolekcji: rekord w kilku kolekcjach
+
+DSpace pozwala, żeby item był widoczny w kilku kolekcjach naraz: ma jedną
+**kolekcję właścicielską** i dowolnie wiele **kolekcji zmapowanych**
+(w interfejsie DSpace: „Item Mapper”). Kolekcję właścicielską nadal wyznacza
+mapowanie z punktu 2 (charakter formalny). Kolekcje zmapowane wyznaczają
+**reguły kolekcji**: **Dane systemowe → Reguły kolekcji DSpace** (członek
+samej grupy „eksport do DSpace” — menu **DSpace**).
+
+Reguła ma:
+
+| Pole | Znaczenie |
+|---|---|
+| **Uczelnia** | Jak przy mapowaniach. |
+| **Nazwa** | Opis dla ludzi, np. „Prace po angielsku”. |
+| **Warunek (zapytanie)** | Zapytanie po rekordach w tej samej składni co strona **„Szukaj zapytaniem”**, np. `jezyk.skrot = "en"` albo `charakter_formalny.skrot = "AC" and rok >= 2020`. Niepoprawne zapytanie blokuje zapis. |
+| **UUID kolekcji DSpace** | Kolekcja docelowa — ta sama lista kolekcji pobierana na żywo z DSpace co przy mapowaniach. |
+| **Kolejność**, **Aktywna** | Porządek na liście; nieaktywna reguła nie działa. |
+
+Na stronie reguły pole **„Pasujące rekordy”** pokazuje, ile rekordów
+spełnia warunek, z linkiem do ich listy w „Szukaj zapytaniem” — od razu
+widać, czy warunek ma sens.
+
+Przykład: kolekcja właścicielska „Artykuły” z mapowania dla charakteru
+„Artykuł w czasopiśmie” oraz reguła „Prace po angielsku” z warunkiem
+`jezyk.skrot = "en"` i kolekcją „English publications” — artykuł po
+angielsku będzie widoczny w obu kolekcjach.
+
+Jak działa wysyłka:
+
+- kolekcje zmapowane rekordu = suma kolekcji wszystkich aktywnych reguł,
+  do których rekord pasuje (kolekcja właścicielska jest pomijana),
+- przy każdej wysyłce BPP **uzgadnia** mapowania: dodaje brakujące
+  i usuwa te, **które sam dodał**, a których reguły już nie wskazują;
+  mapowań zrobionych ręcznie w DSpace nie rusza (jeśli reguła wskazuje
+  kolekcję, do której item był już zmapowany ręcznie, BPP tylko to
+  odnotowuje i potem jej nie odmapuje),
+- zmiana reguł obejmuje już wysłane prace przy ich **ponownej wysyłce**
+  albo po przeliczeniu przyciskiem **„Zastosuj do wysłanych rekordów”**
+  (niżej),
+- reguła, której zapytanie przestało działać (np. po zmianie nazw pól),
+  jest przy wysyłce pomijana: BPP nie dodaje ani nie usuwa mapowań do jej
+  kolekcji i zapisuje ostrzeżenie w logu,
+- konto API DSpace musi mieć prawo dodawania itemów do kolekcji docelowych
+  reguł (tak jak do kolekcji właścicielskich).
+
+### Zastosuj reguły do rekordów już wysłanych
+
+Nowa albo zmieniona reguła działa przy kolejnych wysyłkach. Żeby od razu
+objąć nią prace wysłane wcześniej — bez ponownego wysyłania metadanych —
+użyj jednego z przycisków:
+
+- **„🔄 Zastosuj do wysłanych rekordów”** na stronie reguły albo akcja
+  **„Zastosuj zaznaczone reguły do wysłanych rekordów”** na liście reguł —
+  przelicza rekordy, które pasują do reguły **albo** są już przypięte do
+  jej kolekcji (dzięki temu po wyłączeniu lub zawężeniu reguły przypięcia
+  znikną),
+- **„🔄 Przelicz wszystkie wysłane rekordy uczelni”** nad listą reguł —
+  przelicza wszystkie rekordy uczelni wysłane do DSpace; tego użyj po
+  **usunięciu** reguły.
+
+Najpierw zobaczysz stronę z liczbą rekordów do przeliczenia; przeliczenie
+rusza po potwierdzeniu i biegnie w tle. Każdy rekord jest uzgadniany ze
+**wszystkimi aktywnymi regułami uczelni** (przypięcia rekordu to suma
+reguł, więc przeliczenie jednej reguły nie zdejmie kolekcji wskazanej
+przez inną). Zasady są te same co przy wysyłce: przypięcia zrobione
+ręcznie w DSpace zostają.
+
+Wynik — liczbę dodanych i usuniętych przypięć oraz rekordów z błędem —
+pokazuje lista **„📋 Przebiegi przeliczeń”** (przycisk nad listą reguł;
+odśwież stronę, by zobaczyć postęp). Błąd pojedynczego rekordu nie
+przerywa przebiegu; opis ostatniego błędu jest w szczegółach przebiegu.
+Przeliczane są tylko prace wysłane z BPP — odpowiedników podpiętych
+z wyszukiwania (punkt 5) BPP w DSpace nie zmienia.
+
+## 3. Mapowanie pól BPP → DSpace
+
+Domyślnie BPP wysyła metadane w Dublin Core według stałego mapowania
+(tytuł → `dc.title`, rok → `dc.date.issued`, autorzy →
+`dc.contributor.author` itd.). Gdy repozytorium uczelni używa innych pól
+(np. własnego schematu `local`) albo części danych nie chcecie wysyłać,
+zmienisz to w formularzu uczelni, zakładka **„Integracje”**, tabela
+**„Mapowanie pól BPP → DSpace”** pod sekcją „Repozytorium DSpace (eksport
+i linki)” (widzi ją tylko superużytkownik).
+
+Każdy wiersz to jedno pole BPP z zamkniętej listy:
+
+| Kolumna | Znaczenie |
+|---|---|
+| **Pole w BPP** | Źródło danych, np. „DOI”, „Autorzy”, „Adres WWW (wolny dostęp)”. Na liście przy każdym polu widać jego domyślne pole DSpace. |
+| **Pole w DSpace** | `schemat.element[.kwalifikator]`, np. `dc.identifier.uri`. Po kliknięciu w pole przeglądarka podpowiada nazwy z rejestru metadanych DSpace tej uczelni. |
+| **Wysyłaj** | Odznacz, żeby pola w ogóle nie wysyłać (pole DSpace może zostać puste). |
+
+Zasady:
+
+- **Pole BPP bez wiersza = mapowanie domyślne.** Pusta tabela oznacza
+  dokładnie to samo zachowanie co przed wprowadzeniem tej funkcji.
+- Pola dodatkowe (e-ISSN, e-ISBN, adresy WWW, PubMed ID, PMC ID, tom,
+  numer zeszytu, strony) domyślnie **nie są wysyłane** — dodaj wiersz
+  z polem DSpace, żeby je włączyć.
+- Kilka pól BPP może trafić do tego samego pola DSpace — wartości zostaną
+  dopisane jedna po drugiej.
+- Nie ma szablonów ani sklejania wartości: jedno pole BPP → jedno pole DSpace.
+
+Przy zapisie BPP sprawdza nazwę pola: zawsze jej format, a dodatkowo —
+gdy DSpace odpowiada — czy pole istnieje w rejestrze metadanych
+repozytorium (pole spoza rejestru blokuje zapis, bo DSpace odrzuciłby
+wysyłkę rekordu). Gdy DSpace jest nieosiągalny, mapowanie zapisuje się,
+a nad formularzem pojawia się ostrzeżenie, że nazw nie sprawdzono.
+
+Zmiana mapowania zmienia wysyłane metadane, więc rekordy wysłane
+wcześniej zostaną zaktualizowane w DSpace przy najbliższej ponownej
+wysyłce.
+
+## 4. Podgląd wysłanych rekordów i link do repozytorium
 
 **Dane systemowe → Wysyłki do DSpace** (lista „Informacje o wysłaniu do
 DSpace”) to dziennik wszystkich
@@ -118,7 +232,7 @@ Ten sam link pojawia się też:
 Gdy w ustawieniach uczelni zaznaczono **„Linki do repozytorium przez
 hdl.handle.net”**, link ma postać `https://hdl.handle.net/{handle}`.
 
-## 4. Odpowiedniki prac niewysłanych z BPP
+## 5. Odpowiedniki prac niewysłanych z BPP
 
 Prace, które trafiły do repozytorium inną drogą niż wysyłka z BPP, można
 powiązać z rekordami repozytorium hurtowo: **Wyszukiwanie odpowiedników
