@@ -129,7 +129,11 @@ bpp/
 │   ├── import_*/                 # Data Import (~100k tokens total)
 │   │   ├── import_pracownikow/   # Employee import
 │   │   ├── import_dyscyplin/     # Discipline import
-│   │   └── import_polon/         # POLON system import
+│   │   └── import_polon/         # POLON system import (XLSX)
+│   │
+│   ├── polon_api/                # POL-on 2 raw data dump (per-user tokens, versioned records, admin, Celery);
+│   │                             # HTTP client = package polon2-client
+│   │                             # (github.com/iplweb/polon2-client)
 │   │
 │   └── [30+ supporting apps]     # Various features
 │

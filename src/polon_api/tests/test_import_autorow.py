@@ -1,0 +1,205 @@
+import uuid
+
+import pytest
+from django.urls import reverse
+from django.utils import timezone
+from liveops.testing import MockProgress
+from model_bakery import baker
+
+from bpp.models import (
+    Autor,
+    Autor_Jednostka,
+    Funkcja_Autora,
+    Grupa_Pracownicza,
+    Tytul,
+    Wymiar_Etatu,
+)
+from polon_api.models import (
+    ImportAutorowPolon,
+    PolonRekord,
+    RodzajDanych,
+    WierszImportuAutorowPolon,
+)
+
+from .atrapy import szczegoly_pracownika
+
+INSTYTUCJA = uuid.UUID("00000000-0000-4000-0000-000000000002")
+ORCID = "0000-0002-1825-0097"
+
+
+@pytest.fixture
+def polaczenie(polon_token):
+    return polon_token
+
+
+def _rekord(polaczenie, ident="e1", **kw):
+    teraz = timezone.now()
+    return PolonRekord.objects.create(
+        uczelnia=polaczenie.uczelnia,
+        instytucja_uuid=INSTYTUCJA,
+        rodzaj=RodzajDanych.PRACOWNIK,
+        identyfikator=ident,
+        dane={"employeeId": ident, "name": "Jan", "surname": "Nowak"},
+        szczegoly=szczegoly_pracownika(**kw),
+        szczegoly_pobrano=teraz,
+        pierwsze_pobranie=teraz,
+        ostatnie_pobranie=teraz,
+    )
+
+
+def _uruchom(polaczenie, owner, zapisz=False, **kw):
+    imp = ImportAutorowPolon.objects.create(
+        owner=owner, uczelnia=polaczenie.uczelnia, zapisz_zmiany_do_bazy=zapisz, **kw
+    )
+    imp.run(MockProgress(imp))
+    return imp
+
+
+@pytest.fixture
+def slowniki(db):
+    grupa = Grupa_Pracownicza.objects.get_or_create(
+        nazwa="pracownik badawczo-dydaktyczny"
+    )[0]
+    etat = Wymiar_Etatu.objects.get_or_create(nazwa="pełny etat")[0]
+    funkcja = Funkcja_Autora.objects.get_or_create(nazwa="dziekan", skrot="dziek.")[0]
+    tytul = Tytul.objects.get_or_create(
+        skrot="dr hab.", defaults={"nazwa": "doktor habilitowany"}
+    )[0]
+    return grupa, etat, funkcja, tytul
+
+
+@pytest.mark.django_db
+def test_podglad_nic_nie_zmienia_a_zapis_uzupelnia_puste_pola(
+    polaczenie, admin_user, jednostka, slowniki
+):
+    grupa, etat, funkcja, tytul = slowniki
+    jednostka.skupia_pracownikow = True
+    jednostka.uczelnia = polaczenie.uczelnia
+    jednostka.save()
+    autor = baker.make(Autor, imiona="Jan", nazwisko="Nowak", tytul=None)
+    aj = Autor_Jednostka.objects.create(autor=autor, jednostka=jednostka)
+    _rekord(polaczenie, funkcja="dziekan")
+
+    podglad = _uruchom(polaczenie, admin_user)
+    (w,) = podglad.wiersze.all()
+    assert w.status == WierszImportuAutorowPolon.Status.ZMIANY
+    assert w.autor == autor
+    assert any("ORCID" in z for z in w.zmiany)
+    assert any("grupa" in z for z in w.zmiany)
+    autor.refresh_from_db()
+    assert autor.polon_id is None and autor.orcid is None
+
+    zapis = _uruchom(polaczenie, admin_user, zapisz=True)
+    assert zapis.statystyki["zmiany"] == 1
+    autor.refresh_from_db()
+    aj.refresh_from_db()
+    assert autor.polon_id == "e1"
+    assert autor.orcid == ORCID
+    assert autor.tytul == tytul
+    assert aj.grupa_pracownicza == grupa
+    assert aj.wymiar_etatu == etat
+    assert aj.funkcja == funkcja
+
+    # Idempotentnie: kolejny przebieg nie ma zmian.
+    ponownie = _uruchom(polaczenie, admin_user, zapisz=True)
+    assert ponownie.wiersze.get().status == WierszImportuAutorowPolon.Status.BEZ_ZMIAN
+
+
+@pytest.mark.django_db
+def test_nie_nadpisuje_wypelnionych_pol(polaczenie, admin_user, slowniki):
+    *_, tytul = slowniki
+    inny_tytul = Tytul.objects.get_or_create(skrot="dr", defaults={"nazwa": "doktor"})[
+        0
+    ]
+    autor = baker.make(
+        Autor,
+        imiona="Jan",
+        nazwisko="Nowak",
+        orcid="0000-0001-5109-3700",
+        tytul=inny_tytul,
+        polon_id="e1",
+    )
+    _rekord(polaczenie)
+
+    w = _uruchom(polaczenie, admin_user, zapisz=True).wiersze.get()
+    autor.refresh_from_db()
+    assert autor.orcid == "0000-0001-5109-3700"
+    assert autor.tytul == inny_tytul
+    assert any("ORCID: w BPP" in u for u in w.uwagi)
+    assert any("Aktualizuj tytuły" in u for u in w.uwagi)
+    assert any("brak bieżącego zatrudnienia" in u for u in w.uwagi)
+
+    # Z jawną decyzją tytuł zostaje zaktualizowany.
+    _uruchom(polaczenie, admin_user, zapisz=True, aktualizuj_tytuly=True)
+    autor.refresh_from_db()
+    assert autor.tytul == tytul
+
+
+@pytest.mark.django_db
+def test_niedopasowany_pracownik_nie_tworzy_autora(polaczenie, admin_user):
+    _rekord(polaczenie, orcid=None)
+    imp = _uruchom(polaczenie, admin_user, zapisz=True)
+    assert imp.wiersze.get().status == WierszImportuAutorowPolon.Status.NIEDOPASOWANY
+    assert not Autor.objects.exists()
+
+
+@pytest.mark.django_db
+def test_inny_identyfikator_polon_pomija_autora(polaczenie, admin_user):
+    autor = baker.make(Autor, imiona="Jan", nazwisko="Nowak", orcid=ORCID, polon_id="x")
+    _rekord(polaczenie)
+    w = _uruchom(polaczenie, admin_user, zapisz=True).wiersze.get()
+    assert w.status == WierszImportuAutorowPolon.Status.POMINIETY
+    autor.refresh_from_db()
+    assert autor.polon_id == "x"
+
+
+@pytest.mark.django_db
+def test_panel_podglad_i_zastosuj(
+    admin_client, admin_user, polaczenie, mocker, django_capture_on_commit_callbacks
+):
+    enqueue = mocker.patch.object(ImportAutorowPolon, "enqueue")
+    res = admin_client.post(
+        reverse("admin:polon_api_polontoken_import_autorow"),
+        {},
+    )
+    imp = ImportAutorowPolon.objects.get()
+    assert res.status_code == 302
+    assert not imp.zapisz_zmiany_do_bazy
+
+    imp.run(MockProgress(imp))
+    imp.finished_successfully = True
+    imp.save()
+    imp.finished_on = timezone.now()
+    imp.save()
+    strona = admin_client.get(imp.get_absolute_url())
+    assert strona.status_code == 200
+    assert "Zapisz zmiany do bazy" in strona.content.decode()
+    url = reverse("admin:polon_api_importautorowpolon_zastosuj", args=[imp.pk])
+    assert admin_client.get(url).status_code == 200
+    with django_capture_on_commit_callbacks(execute=True):
+        assert admin_client.post(url).status_code == 302
+    imp.refresh_from_db()
+    assert imp.zapisz_zmiany_do_bazy
+    enqueue.assert_called_once()
+
+    lista = reverse("admin:polon_api_importautorowpolon_changelist")
+    assert admin_client.get(lista).status_code == 200
+    zmiana = reverse("admin:polon_api_importautorowpolon_change", args=[imp.pk])
+    assert admin_client.get(zmiana).status_code == 200
+    wyniki = reverse("admin:polon_api_importautorowpolon_wyniki", args=[imp.pk])
+    assert admin_client.get(wyniki + "?status=zmiany").status_code == 200
+
+
+@pytest.mark.django_db
+def test_panel_import_dyscyplin_tworzy_import_z_api(admin_client, polaczenie, mocker):
+    from import_polon.models import ImportPlikuPolon
+
+    mocker.patch.object(ImportPlikuPolon, "enqueue")
+    url = reverse("admin:polon_api_polontoken_import_dyscyplin")
+    assert admin_client.get(url).status_code == 200
+    res = admin_client.post(url, {"rok": 2025, "ukryj_niezmatchowanych_autorow": "on"})
+    assert res.status_code == 302
+    imp = ImportPlikuPolon.objects.get()
+    assert imp.zrodlo == ImportPlikuPolon.Zrodlo.API
+    assert imp.uczelnia == polaczenie.uczelnia
+    assert not imp.zapisz_zmiany_do_bazy

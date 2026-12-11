@@ -1,0 +1,640 @@
+import logging
+from datetime import timedelta
+from uuid import UUID
+
+from django.conf import settings
+from django.db import models, transaction
+from django.utils import timezone
+from liveops.models import LiveOperation
+from polon2_client import (
+    ENVIRONMENTS,
+    PROD,
+    PolonClient,
+    PolonReloginRequired,
+    Token,
+)
+
+from bpp.fields import EncryptedTextField
+
+logger = logging.getLogger(__name__)
+
+#: Po ilu godzinach uznajemy znacznik „pobieranie trwa” za porzucony
+#: (zabity worker). Sama poprawność tokena nie zależy od znacznika — chroni
+#: ją blokada wiersza przy odświeżaniu (:meth:`KlientPolonBPP.refresh`).
+POBIERANIE_PORZUCONE_PO_GODZINACH = 12
+
+#: Od ilu dni przed wygaśnięciem tokena ostrzegamy w panelu.
+OSTRZEGAJ_DNI_PRZED_WYGASNIECIEM = 5
+
+#: Komunikat przy wygasłym / unieważnionym refresh tokenie
+#: (:class:`polon2_client.PolonReloginRequired`).
+KOMUNIKAT_PONOWNE_LOGOWANIE = (
+    "Token POL-on wygasł albo został unieważniony — zaloguj się ponownie."
+)
+
+
+class RodzajDanych(models.TextChoices):
+    PRACOWNIK = "pracownik", "Pracownicy"
+    PROJEKT = "projekt", "Projekty naukowe"
+    PATENT = "patent", "Patenty (ochrona własności)"
+    OSIAGNIECIE_ARTYSTYCZNE = "osiagniecie_artystyczne", "Osiągnięcia artystyczne"
+
+
+SRODOWISKA = [(k, f"{k} ({e.api_url})") for k, e in ENVIRONMENTS.items()]
+
+
+class NiegotowePolaczenie(Exception):
+    """Użytkownik nie może teraz pobierać z POL-on (brak tokena, wygasł,
+    nie wybrano instytucji albo instytucja nie zgadza się z uczelnią).
+    Treść to komunikat dla użytkownika."""
+
+
+class PolonInstytucja(models.Model):
+    """Powiązanie uczelni BPP z instytucją w POL-on.
+
+    Rekordy POL-on należą do uczelni (:attr:`PolonRekord.uczelnia`
+    + UUID instytucji), a tokeny — do użytkowników. Powiązanie powstaje,
+    gdy pierwszy użytkownik po zalogowaniu wybierze instytucję dla
+    uczelni; kolejni użytkownicy muszą wybrać tę samą instytucję (w tym
+    samym środowisku), inaczej pobieranie jest zablokowane. Zmiana
+    powiązania = usunięcie go przez superużytkownika (lista „Uczelnie
+    w POL-on”) i ponowny wybór instytucji.
+
+    Wiersz służy też za znacznik „pobieranie trwa” — dla jednej uczelni
+    naraz działa jedno pobieranie, niezależnie od tego, czyim tokenem.
+    """
+
+    uczelnia = models.OneToOneField(
+        "bpp.Uczelnia", on_delete=models.CASCADE, related_name="polon_instytucja"
+    )
+    instytucja_uuid = models.UUIDField("UUID instytucji w POL-on", unique=True)
+    instytucja_nazwa = models.CharField(
+        "Instytucja w POL-on", max_length=512, blank=True, default=""
+    )
+    srodowisko = models.CharField(
+        "Środowisko", max_length=10, choices=SRODOWISKA, default=PROD
+    )
+    powiazano = models.DateTimeField("Powiązano", auto_now_add=True)
+    powiazal = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name="Powiązał(a)",
+    )
+    pobieranie_od = models.DateTimeField(
+        "Pobieranie trwa od",
+        null=True,
+        blank=True,
+        help_text="Znacznik, że trwa pobieranie danych tej uczelni — drugie "
+        "pobieranie (także innego użytkownika) nie rusza równolegle.",
+    )
+
+    class Meta:
+        verbose_name = "uczelnia w POL-on"
+        verbose_name_plural = "uczelnie w POL-on"
+
+    def __str__(self):
+        return f"{self.uczelnia} → {self.instytucja_nazwa or self.instytucja_uuid}"
+
+    def zajmij_pobieranie(self) -> bool:
+        """Ustawia znacznik „pobieranie trwa”; ``False``, gdy inne pobieranie
+        tej uczelni już trwa (i nie jest porzucone).
+
+        Atomowe (jeden ``UPDATE … WHERE``), więc dwa zadania naraz nie
+        zajmą uczelni jednocześnie.
+        """
+        teraz = timezone.now()
+        porzucone = teraz - timedelta(hours=POBIERANIE_PORZUCONE_PO_GODZINACH)
+        zajeto = (
+            PolonInstytucja.objects.filter(pk=self.pk)
+            .filter(
+                models.Q(pobieranie_od__isnull=True)
+                | models.Q(pobieranie_od__lt=porzucone)
+            )
+            .update(pobieranie_od=teraz)
+        )
+        if zajeto:
+            self.pobieranie_od = teraz
+        return bool(zajeto)
+
+    def zwolnij_pobieranie(self):
+        PolonInstytucja.objects.filter(pk=self.pk).update(pobieranie_od=None)
+        self.pobieranie_od = None
+
+    @property
+    def pobieranie_trwa(self):
+        return self.pobieranie_od is not None and self.pobieranie_od >= (
+            timezone.now() - timedelta(hours=POBIERANIE_PORZUCONE_PO_GODZINACH)
+        )
+
+    def zgodna(self, token: "PolonToken") -> bool:
+        return (
+            token.instytucja_uuid == self.instytucja_uuid
+            and token.srodowisko == self.srodowisko
+        )
+
+
+class PolonToken(models.Model):
+    """Połączenie JEDNEGO użytkownika BPP z API POL-on 2.
+
+    Każdy użytkownik loguje się do POL-on sam (login MCL, hasło, kod OTP)
+    — jak do PBN (:attr:`bpp.models.BppUser.pbn_token`). Przechowujemy
+    WYŁĄCZNIE refresh token (offline, ważny 30 dni od ostatniego użycia),
+    zaszyfrowany (:class:`bpp.fields.EncryptedTextField`). Hasła ani kodu
+    OTP nie zapisujemy nigdzie.
+    """
+
+    uzytkownik = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="polon_token",
+        verbose_name="Użytkownik",
+    )
+    uczelnia = models.ForeignKey(
+        "bpp.Uczelnia",
+        on_delete=models.CASCADE,
+        related_name="+",
+        null=True,
+        blank=True,
+        help_text="Uczelnia, której dane ten użytkownik pobiera z POL-on.",
+    )
+    srodowisko = models.CharField(
+        "Środowisko", max_length=10, choices=SRODOWISKA, default=PROD
+    )
+    login = models.CharField("Login w MCL OPI", max_length=255, blank=True, default="")
+    refresh_token = EncryptedTextField("Refresh token", blank=True, default="")
+    refresh_wygasa = models.DateTimeField(
+        "Token ważny do",
+        null=True,
+        blank=True,
+        help_text="Termin przedłuża się przy każdym użyciu tokena (pobraniu danych).",
+    )
+    zalogowano = models.DateTimeField("Ostatnie logowanie", null=True, blank=True)
+    instytucja_uuid = models.UUIDField(
+        "UUID instytucji w POL-on", null=True, blank=True
+    )
+    instytucja_nazwa = models.CharField(
+        "Instytucja w POL-on", max_length=512, blank=True, default=""
+    )
+    wymaga_ponownego_logowania = models.BooleanField(default=False)
+    ostatni_blad = models.TextField("Ostatni błąd", blank=True, default="")
+
+    class Meta:
+        verbose_name = "połączenie użytkownika z POL-on"
+        verbose_name_plural = "połączenia użytkowników z POL-on"
+
+    def __str__(self):
+        return f"POL-on ({self.srodowisko}): {self.uzytkownik}"
+
+    def zapisz_tokeny(self, token: Token):
+        """Zapisuje nowy refresh token (MCL może go wymienić przy odświeżeniu)."""
+        self.refresh_token = token.refresh_token
+        if token.refresh_expires_at is not None:
+            self.refresh_wygasa = token.refresh_expires_at
+        self.wymaga_ponownego_logowania = False
+        self.save(
+            update_fields=[
+                "refresh_token",
+                "refresh_wygasa",
+                "wymaga_ponownego_logowania",
+            ]
+        )
+
+    def oznacz_wymaga_logowania(self, blad):
+        """Oznacza token po :class:`polon2_client.PolonReloginRequired`."""
+        self.wymaga_ponownego_logowania = True
+        self.ostatni_blad = f"{KOMUNIKAT_PONOWNE_LOGOWANIE} ({blad})"
+        self.save(update_fields=["wymaga_ponownego_logowania", "ostatni_blad"])
+
+    def klient(self, **kw) -> "KlientPolonBPP":
+        """Klient :mod:`polon2_client` z bezpiecznym odświeżaniem tokena
+        (patrz :class:`KlientPolonBPP`)."""
+        return KlientPolonBPP(self, **kw)
+
+    @property
+    def token_wygasl(self):
+        return self.refresh_wygasa is not None and self.refresh_wygasa <= timezone.now()
+
+    @property
+    def zalogowany(self):
+        """Token jest i (o ile wiemy) działa."""
+        return bool(
+            self.refresh_token
+            and not self.wymaga_ponownego_logowania
+            and not self.token_wygasl
+        )
+
+    def powiazanie(self) -> PolonInstytucja | None:
+        """Powiązanie uczelni tego tokena z instytucją POL-on (albo ``None``)."""
+        if self.uczelnia_id is None:
+            return None
+        return PolonInstytucja.objects.filter(uczelnia_id=self.uczelnia_id).first()
+
+    def instytucja_do_pobierania(self) -> PolonInstytucja:
+        """Powiązanie uczelni, do której wolno pobierać tym tokenem.
+
+        :raises NiegotowePolaczenie: z komunikatem dla użytkownika, gdy token
+            nie działa, nie wybrano instytucji albo wybrana instytucja nie
+            jest tą, z którą powiązano uczelnię.
+        """
+        if not self.zalogowany or not self.instytucja_uuid or not self.uczelnia_id:
+            raise NiegotowePolaczenie(self.status())
+        powiazanie = self.powiazanie()
+        if powiazanie is None or not powiazanie.zgodna(self):
+            raise NiegotowePolaczenie(self.status())
+        return powiazanie
+
+    def niezgodnosc(self, powiazanie=None) -> str:
+        """Opis niezgodności instytucji tokena z uczelnią (pusty, gdy brak)."""
+        powiazanie = powiazanie or self.powiazanie()
+        if powiazanie is None or powiazanie.zgodna(self):
+            return ""
+        return (
+            f"Uczelnia {self.uczelnia} jest powiązana z instytucją POL-on "
+            f"„{powiazanie.instytucja_nazwa}” ({powiazanie.instytucja_uuid}, "
+            f"środowisko {powiazanie.srodowisko}), a wybrano "
+            f"„{self.instytucja_nazwa}” ({self.instytucja_uuid}, środowisko "
+            f"{self.srodowisko}) — pobieranie zablokowane. Wybierz właściwą "
+            "instytucję albo poproś superużytkownika o zmianę powiązania "
+            "(„Uczelnie w POL-on”)."
+        )
+
+    def wybierz_instytucje(self, uuid, nazwa):
+        """Zapisuje instytucję wybraną przez użytkownika i pilnuje powiązania
+        uczelni z instytucją (:class:`PolonInstytucja`).
+
+        * Instytucja powiązana już z inną uczelnią — token przechodzi na tę
+          uczelnię (rekordy należą do uczelni powiązanej z instytucją).
+        * Uczelnia bez powiązania — powstaje powiązanie z wybraną instytucją
+          (pierwsze połączenie).
+        * Uczelnia powiązana z INNĄ instytucją — token zostaje zapisany, ale
+          pobieranie jest zablokowane (:meth:`instytucja_do_pobierania`).
+
+        Zwraca listę ``(poziom, komunikat)`` dla użytkownika, poziom to
+        ``"info"`` albo ``"warning"``.
+        """
+        uuid = UUID(str(uuid))
+        komunikaty = []
+        with transaction.atomic():
+            inna = (
+                PolonInstytucja.objects.select_related("uczelnia")
+                .filter(instytucja_uuid=uuid)
+                .exclude(uczelnia_id=self.uczelnia_id)
+                .first()
+            )
+            if inna is not None:
+                self.uczelnia = inna.uczelnia
+                komunikaty.append(
+                    (
+                        "info",
+                        f"Instytucja „{nazwa}” jest powiązana z uczelnią "
+                        f"{inna.uczelnia} — dane z POL-on będą zapisywane dla "
+                        "tej uczelni.",
+                    )
+                )
+            self.instytucja_uuid = uuid
+            self.instytucja_nazwa = nazwa
+            self.save(update_fields=["uczelnia", "instytucja_uuid", "instytucja_nazwa"])
+            powiazanie, utworzono = PolonInstytucja.objects.get_or_create(
+                uczelnia_id=self.uczelnia_id,
+                defaults={
+                    "instytucja_uuid": uuid,
+                    "instytucja_nazwa": nazwa,
+                    "srodowisko": self.srodowisko,
+                    "powiazal": self.uzytkownik,
+                },
+            )
+        if utworzono:
+            komunikaty.append(
+                (
+                    "info",
+                    f"Uczelnię {self.uczelnia} powiązano z instytucją POL-on "
+                    f"„{nazwa}” ({uuid}).",
+                )
+            )
+            komunikaty.extend(self._sprawdz_z_pbn(uuid))
+        elif not powiazanie.zgodna(self):
+            komunikaty.append(("warning", self.niezgodnosc(powiazanie)))
+        elif powiazanie.instytucja_nazwa != nazwa:
+            powiazanie.instytucja_nazwa = nazwa
+            powiazanie.save(update_fields=["instytucja_nazwa"])
+        return komunikaty
+
+    def _sprawdz_z_pbn(self, uuid):
+        """Ostrzeżenie, gdy PBN zna inny identyfikator POL-on uczelni
+        (``Uczelnia.pbn_uid.polonUid``) niż wybrana instytucja."""
+        instytucja_pbn = getattr(self.uczelnia, "pbn_uid", None)
+        polon_uid = (getattr(instytucja_pbn, "polonUid", "") or "").strip().lower()
+        if not polon_uid or polon_uid == str(uuid).lower():
+            return []
+        return [
+            (
+                "warning",
+                f"Uwaga: według danych z PBN identyfikator POL-on uczelni "
+                f"{self.uczelnia} to {polon_uid}, a wybrano instytucję {uuid}. "
+                "Sprawdź, czy to właściwa instytucja (zmianę powiązania robi "
+                "superużytkownik w „Uczelnie w POL-on”).",
+            )
+        ]
+
+    def status(self):
+        """Opis stanu połączenia do wyświetlenia użytkownikowi."""
+        if not self.refresh_token:
+            return "Niepołączone — zaloguj się do POL-on."
+        if self.wymaga_ponownego_logowania or self.token_wygasl:
+            return "Token wygasł albo został unieważniony — zaloguj się ponownie."
+        if not self.instytucja_uuid or not self.uczelnia_id:
+            return "Zalogowano — wybierz instytucję."
+        niezgodnosc = self.niezgodnosc()
+        if niezgodnosc:
+            return niezgodnosc
+        opis = (
+            f"Połączono z POL-on ({self.srodowisko}): {self.instytucja_nazwa} "
+            f"→ uczelnia {self.uczelnia}."
+        )
+        if self.refresh_wygasa is not None and self.refresh_wygasa - timezone.now() < (
+            timedelta(days=OSTRZEGAJ_DNI_PRZED_WYGASNIECIEM)
+        ):
+            return (
+                f"{opis} Token wkrótce wygaśnie — pobierz dane albo zaloguj "
+                "się ponownie."
+            )
+        return opis
+
+    @property
+    def gotowe(self):
+        try:
+            self.instytucja_do_pobierania()
+        except NiegotowePolaczenie:
+            return False
+        return True
+
+
+class KlientPolonBPP(PolonClient):
+    """Klient POL-on dla tokena jednego użytkownika (:class:`PolonToken`).
+
+    MCL OPI przy KAŻDYM odświeżeniu wydaje nowy refresh token i unieważnia
+    stary, a ponowne użycie starego odwołuje całą sesję (użytkownik musi się
+    zalogować od nowa z kodem OTP). Dlatego odświeżenie:
+
+    * idzie w transakcji z ``SELECT … FOR UPDATE`` na wierszu tokena
+      użytkownika — dwa procesy (zadanie Celery, widok panelu, polecenie)
+      nigdy nie odświeżają tego samego tokena jednocześnie,
+    * zaczyna się od ponownego odczytu tokena z bazy (mógł go już wymienić
+      inny proces; wtedy odświeżamy NOWYM tokenem, nie swoją starą kopią),
+    * zapisuje nowy token w tej samej transakcji, a transakcja jest
+      ``durable`` — commit następuje od razu po odświeżeniu, zanim pójdzie
+      jakiekolwiek kolejne zapytanie. Wywołanie wewnątrz cudzej transakcji
+      to błąd programisty (``RuntimeError`` z Django), bo token mógłby
+      zginąć przy jej wycofaniu.
+    """
+
+    def __init__(self, token: "PolonToken", **kw):
+        self.polon_token = token
+        super().__init__(
+            token.refresh_token,
+            institution=token.instytucja_uuid,
+            environment=token.srodowisko,
+            **kw,
+        )
+
+    def refresh(self) -> Token:
+        blad = None
+        with transaction.atomic(durable=True):
+            zablokowany = PolonToken.objects.select_for_update().get(
+                pk=self.polon_token.pk
+            )
+            if zablokowany.refresh_token != self.refresh_token:
+                # Inny proces odświeżył w międzyczasie — nasza kopia jest
+                # już unieważniona; jej użycie odwołałoby sesję.
+                logger.info(
+                    "POL-on: token %s wymieniony przez inny proces", zablokowany.pk
+                )
+                self.refresh_token = zablokowany.refresh_token
+            if zablokowany.wymaga_ponownego_logowania or not self.refresh_token:
+                blad = PolonReloginRequired(KOMUNIKAT_PONOWNE_LOGOWANIE)
+            else:
+                try:
+                    token = super().refresh()
+                except PolonReloginRequired as e:
+                    # Oznaczenie musi przetrwać — dlatego zapis tu, a wyjątek
+                    # dopiero po zatwierdzeniu transakcji.
+                    zablokowany.oznacz_wymaga_logowania(e)
+                    blad = e
+                else:
+                    zablokowany.zapisz_tokeny(token)
+        if blad is not None:
+            self.polon_token.wymaga_ponownego_logowania = True
+            raise blad
+        self.polon_token.refresh_token = token.refresh_token
+        self.polon_token.refresh_wygasa = zablokowany.refresh_wygasa
+        self.polon_token.wymaga_ponownego_logowania = False
+        return token
+
+
+class PolonPobranie(models.Model):
+    """Jeden przebieg pobierania danych jednego rodzaju z POL-on."""
+
+    class Status(models.TextChoices):
+        W_TOKU = "w_toku", "W toku"
+        ZAKONCZONE = "zakonczone", "Zakończone"
+        BLAD = "blad", "Błąd"
+
+    uczelnia = models.ForeignKey(
+        "bpp.Uczelnia", on_delete=models.CASCADE, related_name="+"
+    )
+    instytucja_uuid = models.UUIDField("UUID instytucji w POL-on")
+    rodzaj = models.CharField(max_length=32, choices=RodzajDanych.choices)
+    status = models.CharField(
+        max_length=16, choices=Status.choices, default=Status.W_TOKU
+    )
+    rozpoczeto = models.DateTimeField(auto_now_add=True)
+    zakonczono = models.DateTimeField(null=True, blank=True)
+    uzytkownik = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name="Użytkownik (czyim tokenem)",
+    )
+    liczba_stron = models.PositiveIntegerField(default=0)
+    liczba_rekordow = models.PositiveIntegerField("Zapisane rekordy", default=0)
+    liczba_nowych = models.PositiveIntegerField("Nowe rekordy", default=0)
+    liczba_zmienionych = models.PositiveIntegerField(
+        "Zmienione rekordy",
+        default=0,
+        help_text="Rekordy, których dane albo szczegóły różniły się od "
+        "zapisanych — każdy dostał nową wersję w historii zmian.",
+    )
+    pominieto = models.PositiveIntegerField("Pominięte (bez identyfikatora)", default=0)
+    liczba_szczegolow = models.PositiveIntegerField(
+        "Pobrane szczegóły (pracownicy)", default=0
+    )
+    blad = models.TextField(blank=True, default="")
+    ostrzezenia = models.TextField("Ostrzeżenia", blank=True, default="")
+
+    class Meta:
+        ordering = ["-rozpoczeto"]
+        verbose_name = "pobranie z POL-on"
+        verbose_name_plural = "pobrania z POL-on"
+
+    def __str__(self):
+        return (
+            f"Pobranie nr {self.pk}: {self.get_rodzaj_display()} — "
+            f"{timezone.localtime(self.rozpoczeto):%Y-%m-%d %H:%M}"
+        )
+
+
+class PolonRekord(models.Model):
+    """Surowy rekord pobrany z API POL-on (JSON bez PESEL i numerów
+    dokumentów — patrz :func:`polon2_client.strip_identity_data`).
+
+    Kolejne pobranie nadpisuje rekord, a zmiany są śledzone w historii
+    wersji (django-reversion, rejestracja w :mod:`polon_api.apps`): nowa
+    wersja powstaje tylko wtedy, gdy :attr:`dane` albo :attr:`szczegoly`
+    faktycznie się zmieniły (patrz :mod:`polon_api.pobieranie`).
+    """
+
+    uczelnia = models.ForeignKey(
+        "bpp.Uczelnia", on_delete=models.CASCADE, related_name="+"
+    )
+    instytucja_uuid = models.UUIDField("UUID instytucji w POL-on")
+    rodzaj = models.CharField(max_length=32, choices=RodzajDanych.choices)
+    identyfikator = models.CharField(
+        "Identyfikator w POL-on", max_length=255, db_index=True
+    )
+    dane = models.JSONField()
+    szczegoly = models.JSONField(
+        "Szczegóły",
+        default=dict,
+        blank=True,
+        help_text="Odpowiedzi zapytań o szczegóły rekordu (dla pracownika: "
+        "dane osobowe, zatrudnienia, warunki zatrudnienia, oświadczenia "
+        "o dyscyplinach i liczbie N, stopnie i tytuły, funkcje) — bez PESEL "
+        "i numerów dokumentów.",
+    )
+    szczegoly_pobrano = models.DateTimeField("Szczegóły pobrano", null=True, blank=True)
+    pierwsze_pobranie = models.DateTimeField()
+    ostatnie_pobranie = models.DateTimeField()
+    pobranie = models.ForeignKey(
+        PolonPobranie,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name="Ostatnie pobranie",
+    )
+
+    class Meta:
+        verbose_name = "rekord z POL-on"
+        verbose_name_plural = "rekordy z POL-on"
+        ordering = ["rodzaj", "identyfikator"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["instytucja_uuid", "rodzaj", "identyfikator"],
+                name="polon_rekord_unikalny_identyfikator",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.get_rodzaj_display()} {self.identyfikator}"
+
+
+class ImportAutorowPolon(LiveOperation):
+    """Wzbogacenie autorów BPP danymi pracowników z POL-on.
+
+    Najpierw podgląd (``zapisz_zmiany_do_bazy=False``): lista zmian dla
+    każdego pracownika. Zapis to ponowny przebieg z
+    ``zapisz_zmiany_do_bazy=True`` (jak w imporcie POLON z pliku).
+    Uzupełniamy wyłącznie PUSTE pola; różnice w polach wypełnionych są
+    tylko raportowane (wyjątek: tytuł, gdy zaznaczono
+    :attr:`aktualizuj_tytuly`). Nowych autorów nie tworzymy.
+    """
+
+    host_template_name = "polon_api/import_autorow_polon.html"
+    result_template_name = "polon_api/import_autorow_polon_result.html"
+
+    uczelnia = models.ForeignKey(
+        "bpp.Uczelnia", on_delete=models.CASCADE, related_name="+"
+    )
+    zapisz_zmiany_do_bazy = models.BooleanField(default=False)
+    aktualizuj_tytuly = models.BooleanField(
+        "Aktualizuj tytuły",
+        default=False,
+        help_text="Zastąp tytuł autora w BPP tytułem z POL-on, gdy się "
+        "różnią (domyślnie tylko uzupełniamy brakujący tytuł).",
+    )
+
+    class Meta:
+        verbose_name = "import autorów z POL-on"
+        verbose_name_plural = "importy autorów z POL-on"
+        ordering = ["-created_on"]
+
+    def __str__(self):
+        tryb = "zapis" if self.zapisz_zmiany_do_bazy else "podgląd"
+        return f"Import autorów z POL-on ({tryb}, {self.created_on:%Y-%m-%d %H:%M})"
+
+    def run(self, p):
+        from bpp.wersjonowanie import jako_uzytkownik
+
+        from .import_autorow import analizuj_import_autorow
+
+        with jako_uzytkownik(self.owner):
+            statystyki = analizuj_import_autorow(self, p)
+        p.result({"statystyki": statystyki})
+
+    def get_details_set(self):
+        return self.wiersze.all()
+
+    def on_restart(self):
+        self.wiersze.all().delete()
+
+    def reset_liveops_state(self):
+        from import_polon.models import _POLA_LIVEOPS_RESET
+
+        self.finished_on = None
+        self.started_on = None
+        self.finished_successfully = False
+        self.cancelled = False
+        self.cancel_requested = False
+        self.traceback = None
+        self.result_context = None
+        self.current_stage = -1
+        self.stage_states = {}
+        self.log = []
+        self.percent = 0
+        self.log_seq = 0
+        return list(_POLA_LIVEOPS_RESET)
+
+    @property
+    def statystyki(self):
+        return (self.result_context or {}).get("statystyki")
+
+
+class WierszImportuAutorowPolon(models.Model):
+    class Status(models.TextChoices):
+        ZMIANY = "zmiany", "zmiany"
+        BEZ_ZMIAN = "bez_zmian", "bez zmian"
+        NIEDOPASOWANY = "niedopasowany", "nie dopasowano autora"
+        POMINIETY = "pominiety", "pominięty"
+
+    parent = models.ForeignKey(
+        ImportAutorowPolon, on_delete=models.CASCADE, related_name="wiersze"
+    )
+    rekord = models.ForeignKey(
+        PolonRekord, on_delete=models.SET_NULL, null=True, blank=True
+    )
+    polon_id = models.CharField(max_length=255)
+    osoba = models.CharField("Pracownik w POL-on", max_length=512)
+    autor = models.ForeignKey(
+        "bpp.Autor", on_delete=models.SET_NULL, null=True, blank=True
+    )
+    status = models.CharField(max_length=16, choices=Status.choices)
+    zmiany = models.JSONField(default=list)
+    uwagi = models.JSONField(default=list)
+
+    class Meta:
+        ordering = ["osoba", "pk"]

@@ -80,6 +80,7 @@ bpp.autor:
   pokazuj_w_indeksie            bool  "Pokazuj w indeksie autorów" — Pokazuj autora na alfabetycznej liście autorów.
   pokazuj_w_rankingu            bool
   pokazuj_w_wyszukiwaniu        bool
+  polon_id                      str?  "Identyfikator pracownika w POL-on" — Identyfikator pracownika (employeeId) w API POL-on 2 — uzupełnia go import autorów z POL-on; służy do dopasowania autora przy kolejnych importach.
   poprzednie_nazwiska           str
   praca_doktorska               -> bpp.praca_doktorska?
   praca_habilitacyjna           -> bpp.praca_habilitacyjna?

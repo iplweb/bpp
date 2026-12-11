@@ -1,0 +1,71 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+{# Panel połączenia zalogowanego użytkownika z POL-on — PolonTokenAdmin.moje_view. #}
+
+{% block title %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
+
+{% block breadcrumbs %}{% include "admin/polon_api/polontoken/_okruszki.html" %}{% endblock %}
+
+{% block content %}
+<div class="g-d-c">
+    <fieldset class="grp-module">
+        <h2 class="grp-collapse-handler">Stan połączenia</h2>
+        <div class="grp-row">
+            {% if token and token.gotowe %}✅{% elif token and token.zalogowany %}⚠️{% else %}❌{% endif %}
+            <strong id="polon-status">{% if token %}{{ token.status }}{% else %}Niepołączone — zaloguj się do POL-on.{% endif %}</strong>
+        </div>
+        {% if token %}
+            <div class="grp-row">Środowisko: {{ token.get_srodowisko_display }}</div>
+            <div class="grp-row">Login w MCL OPI: {{ token.login|default:"—" }}</div>
+            <div class="grp-row">Instytucja w POL-on: {{ token.instytucja_nazwa|default:"—" }}{% if token.instytucja_uuid %} ({{ token.instytucja_uuid }}){% endif %}</div>
+            <div class="grp-row">Uczelnia w BPP: {{ token.uczelnia|default:"—" }}</div>
+            <div class="grp-row">Ostatnie logowanie: {{ token.zalogowano|default:"—" }}</div>
+            <div class="grp-row">Token ważny do: {{ token.refresh_wygasa|default:"—" }} <span class="grp-help">(przedłuża się przy każdym pobraniu)</span></div>
+            {% if token.ostatni_blad %}<div class="grp-row grp-errors">Ostatni błąd: {{ token.ostatni_blad }}</div>{% endif %}
+        {% endif %}
+        {% if powiazanie %}
+            <div class="grp-row">Uczelnia {{ powiazanie.uczelnia }} jest powiązana z instytucją
+                „{{ powiazanie.instytucja_nazwa }}” ({{ powiazanie.instytucja_uuid }}, {{ powiazanie.srodowisko }}).
+                {% if powiazanie.pobieranie_trwa %}<strong>Pobieranie trwa od {{ powiazanie.pobieranie_od }}.</strong>{% endif %}
+            </div>
+        {% endif %}
+        {% if ostatnie_pobranie %}
+            <div class="grp-row">Ostatnie pobranie dla uczelni {{ uczelnia_importu }}:
+                <a href="{% url 'admin:polon_api_polonpobranie_change' ostatnie_pobranie.pk %}">{{ ostatnie_pobranie }}</a>
+                — {{ ostatnie_pobranie.get_status_display }}{% if ostatnie_pobranie.uzytkownik %}, tokenem użytkownika {{ ostatnie_pobranie.uzytkownik }}{% endif %}
+            </div>
+        {% endif %}
+    </fieldset>
+
+    <ul class="grp-object-tools" style="position: static; float: none; margin: 1em 0">
+        <li><a href="{% url 'admin:polon_api_polontoken_zaloguj' %}">🔑 {% if token %}Zaloguj ponownie{% else %}Zaloguj do POL-on{% endif %}</a></li>
+        {% if token and token.zalogowany %}
+            <li><a href="{% url 'admin:polon_api_polontoken_instytucja' %}">🏛️ Wybierz instytucję</a></li>
+        {% endif %}
+        {% if token and token.gotowe %}
+            <li>
+                <form method="post" action="{% url 'admin:polon_api_polontoken_pobierz' %}" style="display: inline">
+                    {% csrf_token %}
+                    <button type="submit" class="grp-button">⬇️ Pobierz teraz</button>
+                </form>
+            </li>
+        {% endif %}
+        <li><a href="{% url 'admin:polon_api_polonrekord_changelist' %}">📄 Pobrane rekordy</a></li>
+        {% if uczelnia_importu %}
+            <li><a href="{% url 'admin:polon_api_polontoken_import_dyscyplin' %}">🎓 Import dyscyplin</a></li>
+            <li><a href="{% url 'admin:polon_api_polontoken_import_autorow' %}">👤 Import autorów</a></li>
+        {% endif %}
+        {% if token %}
+            <li>
+                <form method="post" action="{% url 'admin:polon_api_polontoken_wyloguj' %}" style="display: inline">
+                    {% csrf_token %}
+                    <button type="submit" class="grp-button">🚪 Wyloguj z POL-on</button>
+                </form>
+            </li>
+        {% endif %}
+    </ul>
+    <p class="grp-help">Każdy użytkownik BPP loguje się do POL-on własnym kontem MCL;
+        pobieranie, które zlecasz, idzie Twoim tokenem. Rekordy należą do uczelni,
+        więc widzą je wszyscy uprawnieni użytkownicy.</p>
+</div>
+{% endblock %}

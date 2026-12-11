@@ -1,0 +1,31 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+{# Wybór instytucji POL-on (nagłówek „institution”) — PolonTokenAdmin.instytucja_view. #}
+
+{% block title %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
+
+{% block breadcrumbs %}{% include "admin/polon_api/polontoken/_okruszki.html" %}{% endblock %}
+
+{% block content %}
+<div class="g-d-c">
+    <p>
+        Konto ma aktywne role w kilku instytucjach. Wybierz tę, z której BPP
+        ma pobierać dane dla uczelni <strong>{{ token.uczelnia }}</strong>.
+        Uczelnię wiąże się z instytucją przy pierwszym wyborze — kolejni
+        użytkownicy muszą wybrać tę samą instytucję.
+    </p>
+    <form method="post">
+        {% csrf_token %}
+        <fieldset class="grp-module">
+            <div class="grp-row{% if form.instytucja.errors %} grp-errors{% endif %}">
+                {{ form.instytucja.label_tag }} {{ form.instytucja }} {{ form.instytucja.errors }}
+            </div>
+        </fieldset>
+        <footer class="grp-module grp-submit-row grp-fixed-footer">
+            <ul>
+                <li><input type="submit" value="Zapisz" class="grp-button grp-default"></li>
+            </ul>
+        </footer>
+    </form>
+</div>
+{% endblock %}

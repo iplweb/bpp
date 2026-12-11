@@ -362,6 +362,7 @@ dependencies = [
     { name = "pathspec" },
     { name = "pbn-client" },
     { name = "pillow" },
+    { name = "polon2-client" },
     { name = "psycopg", extra = ["binary", "pool"] },
     { name = "pygad" },
     { name = "pylatexenc" },
@@ -559,6 +560,7 @@ requires-dist = [
     { name = "pathspec", specifier = ">=1.1.1" },
     { name = "pbn-client", specifier = ">=0.2.5,<0.3" },
     { name = "pillow", specifier = ">=13.0,<14" },
+    { name = "polon2-client", specifier = ">=0.2.0,<0.3" },
     { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.2" },
     { name = "pygad", specifier = ">=3.9.2" },
     { name = "pylatexenc", specifier = ">=2.11" },
@@ -4206,6 +4208,20 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/2c/8b/6a09dcb37ff14822e0db3dcdf3a45681bfaea7e72833b01cbe9b5f839f41/polish_inflection_data-2026.6.28.tar.gz", hash = "sha256:1b9e39764c5702d10bc8664c94a29d08b73626726850984b50c25a17b9630e71", size = 28830910, upload-time = "2026-07-03T19:07:59.458Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/0b/bd/7706df9cc9ab02769e3c51f4a92f663c7bbba34d0a9740750004b4edff63/polish_inflection_data-2026.6.28-py3-none-any.whl", hash = "sha256:78401189bd4bcbb5cfe61c801bedf76f697fe60ec6c2f0ce584f2bafe8153700", size = 28989561, upload-time = "2026-07-03T19:07:25.214Z" },
+]
+
+[[package]]
+name = "polon2-client"
+version = "0.2.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "click" },
+    { name = "requests" },
+    { name = "rich" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/9a/00/9536e820ccfc92354d8f809fa88ed5973ef3a6bafb6922bd19529b61b7eb/polon2_client-0.2.0.tar.gz", hash = "sha256:37ad3a13b38dfb4d1b197a8bc2bd7fe9a67a19379b9b3270520aebdd4e6d1770", size = 54722, upload-time = "2026-12-11T18:32:07.305Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/34/42/fc594fe2c0fc31f5c50ae2661ee1eb3482d899a5d84de77ea6c87daae0f0/polon2_client-0.2.0-py3-none-any.whl", hash = "sha256:00c063563e3a57eaf1ab43e96456cfae0501ba80551eb1b85b7a37400df137c0", size = 48429, upload-time = "2026-12-11T18:32:06.081Z" },
 ]
 
 [[package]]

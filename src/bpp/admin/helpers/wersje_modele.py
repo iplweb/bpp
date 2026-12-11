@@ -98,6 +98,9 @@ MODELE_Z_HISTORIA = frozenset(
         "sites.site",
         "taggit.tag",
         "zglos_publikacje.obslugujacy_zgloszenia_wydzialow",
+        # Kopia danych z POL-on: tylko do odczytu, ale z historią — wersja
+        # powstaje przy pobraniu, gdy treść rekordu się zmieniła.
+        "polon_api.polonrekord",
     }
 )
 
@@ -166,6 +169,10 @@ MODELE_BEZ_HISTORII = {
     "dspace_api.senttodspace": "log wysyłki do DSpace",
     "dspace_api.dopasowanie_dspace": "zadanie w tle",
     "dspace_api.propozycja_odpowiednika_dspace": "wynik wyszukiwania w DSpace",
+    "polon_api.polontoken": "token POL-on użytkownika (dane uwierzytelniające)",
+    "polon_api.poloninstytucja": "powiązanie ustalane przy logowaniu do POL-on",
+    "polon_api.polonpobranie": "zadanie w tle",
+    "polon_api.importautorowpolon": "zadanie w tle (zmiany autorów są w ich historii)",
     # Kopie danych pobranych z PBN (źródłem prawdy jest PBN).
     "pbn_api.conference": "kopia danych z PBN",
     "pbn_api.discipline": "kopia danych z PBN",
