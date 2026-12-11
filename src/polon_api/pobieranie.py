@@ -6,70 +6,48 @@ pobrania, a data pierwszego pobrania zostaje.
 """
 
 import logging
-from dataclasses import dataclass, field
 
 from django.db import transaction
 from django.utils import timezone
+from polon2_client import (
+    ARTISTIC_ACHIEVEMENTS,
+    EMPLOYEES,
+    PATENTS,
+    PROJECTS,
+    PolonError,
+    PolonReloginRequired,
+    Resource,
+    strip_identity_data,
+)
 
-from .dane_osobowe import usun_dane_identyfikacyjne
-from .exceptions import PolonError, PolonWymaganePonowneLogowanie
 from .models import PolonPobranie, PolonPolaczenie, PolonRekord, RodzajDanych
 
 logger = logging.getLogger(__name__)
 
 DOMYSLNY_ROZMIAR_STRONY = 100
 
-
-@dataclass(frozen=True)
-class Zrodlo:
-    """Endpoint listujący danego rodzaju danych (ze specyfikacji OpenAPI
-    modułu: ``https://polon2.opi.org.pl/<moduł>-api/v3/api-docs``)."""
-
-    sciezka: str
-    #: Klucze identyfikatora rekordu, sprawdzane po kolei.
-    klucze_id: tuple
-    parametry: dict = field(default_factory=dict)
-
-
-ZRODLA = {
-    # Zweryfikowane na produkcji (200, stronicowanie page/size, ``content``).
-    RodzajDanych.PRACOWNIK: Zrodlo(
-        "employees-api/v2.0/employees/find", ("employeeId",)
-    ),
-    # Poniższe — według specyfikacji OpenAPI, jeszcze bez próby na
-    # produkcji. projects-api nie opisuje odpowiedzi /projects/v2, stąd
-    # kilka kandydatów na identyfikator.
-    RodzajDanych.PROJEKT: Zrodlo(
-        "projects-api/projects/v2", ("projectId", "id", "uuid")
-    ),
-    RodzajDanych.PATENT: Zrodlo("patents-api/patents", ("id",)),
-    RodzajDanych.OSIAGNIECIE_ARTYSTYCZNE: Zrodlo(
-        "arts-api/v1.0/artisticAchievements/find", ("achievementId",)
-    ),
+#: Endpointy listujące (ścieżka, klucze identyfikatora) są opisane
+#: w pakiecie ``polon2-client`` (:mod:`polon2_client.resources`); na
+#: produkcji sprawdzony jest na razie tylko ``EMPLOYEES``.
+ZASOBY: dict[str, Resource] = {
+    RodzajDanych.PRACOWNIK: EMPLOYEES,
+    RodzajDanych.PROJEKT: PROJECTS,
+    RodzajDanych.PATENT: PATENTS,
+    RodzajDanych.OSIAGNIECIE_ARTYSTYCZNE: ARTISTIC_ACHIEVEMENTS,
 }
 
 
-def identyfikator(rekord, klucze_id):
-    if not isinstance(rekord, dict):
-        return None
-    for klucz in klucze_id:
-        wartosc = rekord.get(klucz)
-        if wartosc not in (None, ""):
-            return str(wartosc)
-    return None
-
-
-def zapisz_strone(polaczenie, rodzaj, elementy, pobranie, klucze_id):
+def zapisz_strone(polaczenie, rodzaj, elementy, pobranie, zasob: Resource):
     """Upsert jednej strony rekordów. Zwraca (zapisane, nowe, pominięte)."""
     teraz = timezone.now()
     rekordy = {}
     pominiete = 0
     for element in elementy:
-        ident = identyfikator(element, klucze_id)
+        ident = zasob.record_id(element)
         if ident is None:
             pominiete += 1
             continue
-        rekordy[ident] = usun_dane_identyfikacyjne(element)
+        rekordy[ident] = strip_identity_data(element)
 
     if not rekordy:
         return 0, 0, pominiete
@@ -116,7 +94,7 @@ def pobierz(
     wymagające ponownego logowania.
     """
     rodzaj = RodzajDanych(rodzaj)
-    zrodlo = ZRODLA[rodzaj]
+    zasob = ZASOBY[rodzaj]
     if not polaczenie.instytucja_uuid:
         raise PolonError(
             "Połączenie z POL-on nie ma wybranej instytucji — wybierz ją w panelu."
@@ -126,12 +104,10 @@ def pobierz(
     )
     klient = klient or polaczenie.klient()
     try:
-        for strona in klient.stronicuj(
-            zrodlo.sciezka, params=zrodlo.parametry, rozmiar_strony=rozmiar_strony
-        ):
+        for strona in klient.paginate(zasob, page_size=rozmiar_strony):
             with transaction.atomic():
                 zapisane, nowe, pominiete = zapisz_strone(
-                    polaczenie, rodzaj, strona.elementy, pobranie, zrodlo.klucze_id
+                    polaczenie, rodzaj, strona.items, pobranie, zasob
                 )
             pobranie.liczba_stron += 1
             pobranie.liczba_rekordow += zapisane
@@ -146,7 +122,7 @@ def pobierz(
                 ]
             )
     except PolonError as e:
-        if isinstance(e, PolonWymaganePonowneLogowanie):
+        if isinstance(e, PolonReloginRequired):
             polaczenie.oznacz_wymaga_logowania(e)
         pobranie.status = PolonPobranie.Status.BLAD
         pobranie.blad = str(e)
@@ -159,7 +135,7 @@ def pobierz(
             "POL-on %s: pominięto %d rekordów bez identyfikatora (klucze: %s)",
             rodzaj,
             pobranie.pominieto,
-            ", ".join(zrodlo.klucze_id),
+            ", ".join(zasob.id_keys),
         )
     pobranie.status = PolonPobranie.Status.ZAKONCZONE
     pobranie.zakonczono = timezone.now()
@@ -183,7 +159,7 @@ def pobierz_wszystko(polaczenie, rodzaje=None, uzytkownik=None, **kw):
     for rodzaj in rodzaje or list(RodzajDanych):
         try:
             wyniki.append((rodzaj, pobierz(polaczenie, rodzaj, uzytkownik, **kw)))
-        except PolonWymaganePonowneLogowanie:
+        except PolonReloginRequired:
             raise
         except PolonError as e:
             logger.warning("POL-on: pobieranie %s nie powiodło się: %s", rodzaj, e)

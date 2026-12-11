@@ -4,8 +4,8 @@ import pytest
 from django.core.management import CommandError, call_command
 from django.db import connection
 from model_bakery import baker
+from polon2_client import PolonReloginRequired
 
-from polon_api.exceptions import PolonWymaganePonowneLogowanie
 from polon_api.models import (
     PolonPobranie,
     PolonPolaczenie,
@@ -115,12 +115,13 @@ def test_nowy_refresh_token_zapisany_zaszyfrowany(polaczenie, settings):
 @pytest.mark.django_db
 def test_wygasly_token_oznacza_polaczenie(polaczenie):
     s = FakeSession(FakeResponse(400, {"error": "invalid_grant"}))
-    with pytest.raises(PolonWymaganePonowneLogowanie):
+    with pytest.raises(PolonReloginRequired):
         pobierz_wszystko(polaczenie, klient=polaczenie.klient(session=s))
 
     polaczenie.refresh_from_db()
     assert polaczenie.wymaga_ponownego_logowania
     assert "zaloguj się ponownie" in polaczenie.status()
+    assert polaczenie.ostatni_blad.startswith("Token POL-on wygasł")
     assert not polaczenie.gotowe
     pobranie = PolonPobranie.objects.get()
     assert pobranie.status == PolonPobranie.Status.BLAD

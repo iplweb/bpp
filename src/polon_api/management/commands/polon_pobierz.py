@@ -1,7 +1,11 @@
 from django.core.management.base import BaseCommand, CommandError
+from polon2_client import PolonReloginRequired
 
-from polon_api.exceptions import PolonWymaganePonowneLogowanie
-from polon_api.models import PolonPolaczenie, RodzajDanych
+from polon_api.models import (
+    KOMUNIKAT_PONOWNE_LOGOWANIE,
+    PolonPolaczenie,
+    RodzajDanych,
+)
 from polon_api.pobieranie import DOMYSLNY_ROZMIAR_STRONY, pobierz_wszystko
 
 
@@ -47,8 +51,8 @@ class Command(BaseCommand):
                 wyniki = pobierz_wszystko(
                     polaczenie, rodzaje=rodzaj, rozmiar_strony=rozmiar_strony
                 )
-            except PolonWymaganePonowneLogowanie as e:
-                self.stderr.write(f"{polaczenie}: {e}")
+            except PolonReloginRequired as e:
+                self.stderr.write(f"{polaczenie}: {KOMUNIKAT_PONOWNE_LOGOWANIE} ({e})")
                 bledy = True
                 continue
             for r, wynik in wyniki:

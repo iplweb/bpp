@@ -3,13 +3,18 @@ from datetime import timedelta
 from django.conf import settings
 from django.db import models
 from django.utils import timezone
+from polon2_client import ENVIRONMENTS, PROD, PolonClient, Token
 
 from bpp.fields import EncryptedTextField
 
-from .client import SRODOWISKA, SRODOWISKO_PROD, PolonClient, Tokeny
-
 #: Od ilu dni przed wygaśnięciem tokena ostrzegamy w panelu.
 OSTRZEGAJ_DNI_PRZED_WYGASNIECIEM = 5
+
+#: Komunikat przy wygasłym / unieważnionym refresh tokenie
+#: (:class:`polon2_client.PolonReloginRequired`).
+KOMUNIKAT_PONOWNE_LOGOWANIE = (
+    "Token POL-on wygasł albo został unieważniony — zaloguj się ponownie."
+)
 
 
 class RodzajDanych(models.TextChoices):
@@ -34,8 +39,8 @@ class PolonPolaczenie(models.Model):
     srodowisko = models.CharField(
         "Środowisko",
         max_length=10,
-        choices=[(k, f"{k} ({v})") for k, v in SRODOWISKA.items()],
-        default=SRODOWISKO_PROD,
+        choices=[(k, f"{k} ({e.api_url})") for k, e in ENVIRONMENTS.items()],
+        default=PROD,
     )
     login = models.CharField(
         "Login w MCL OPI",
@@ -76,11 +81,11 @@ class PolonPolaczenie(models.Model):
     def __str__(self):
         return f"POL-on ({self.srodowisko}): {self.instytucja_nazwa or self.uczelnia}"
 
-    def zapisz_tokeny(self, tokeny: Tokeny):
+    def zapisz_tokeny(self, token: Token):
         """Zapisuje nowy refresh token (MCL może go wymienić przy odświeżeniu)."""
-        self.refresh_token = tokeny.refresh_token
-        if tokeny.refresh_wygasa is not None:
-            self.refresh_wygasa = tokeny.refresh_wygasa
+        self.refresh_token = token.refresh_token
+        if token.refresh_expires_at is not None:
+            self.refresh_wygasa = token.refresh_expires_at
         self.wymaga_ponownego_logowania = False
         self.save(
             update_fields=[
@@ -90,18 +95,19 @@ class PolonPolaczenie(models.Model):
             ]
         )
 
-    def oznacz_wymaga_logowania(self, komunikat):
+    def oznacz_wymaga_logowania(self, blad):
+        """Oznacza połączenie po :class:`polon2_client.PolonReloginRequired`."""
         self.wymaga_ponownego_logowania = True
-        self.ostatni_blad = str(komunikat)
+        self.ostatni_blad = f"{KOMUNIKAT_PONOWNE_LOGOWANIE} ({blad})"
         self.save(update_fields=["wymaga_ponownego_logowania", "ostatni_blad"])
 
-    def klient(self, tokeny: Tokeny | None = None, **kw) -> PolonClient:
+    def klient(self, token: Token | None = None, **kw) -> PolonClient:
+        """Klient :mod:`polon2_client`; nowe tokeny zapisują się same."""
         return PolonClient(
-            self.srodowisko,
-            self.refresh_token,
-            instytucja_uuid=self.instytucja_uuid,
-            przy_odswiezeniu=self.zapisz_tokeny,
-            tokeny=tokeny,
+            token or self.refresh_token,
+            institution=self.instytucja_uuid,
+            environment=self.srodowisko,
+            on_token_refresh=self.zapisz_tokeny,
             **kw,
         )
 
@@ -177,7 +183,7 @@ class PolonPobranie(models.Model):
 
 class PolonRekord(models.Model):
     """Surowy rekord pobrany z API POL-on (JSON bez PESEL i numerów
-    dokumentów — patrz :mod:`polon_api.dane_osobowe`)."""
+    dokumentów — patrz :func:`polon2_client.strip_identity_data`)."""
 
     uczelnia = models.ForeignKey(
         "bpp.Uczelnia", on_delete=models.CASCADE, related_name="+"

@@ -131,7 +131,9 @@ bpp/
 │   │   ├── import_dyscyplin/     # Discipline import
 │   │   └── import_polon/         # POLON system import (XLSX)
 │   │
-│   ├── polon_api/                # POL-on 2 API client + raw data dump
+│   ├── polon_api/                # POL-on 2 raw data dump (models, admin, Celery);
+│   │                             # HTTP client = package polon2-client
+│   │                             # (github.com/iplweb/polon2-client)
 │   │
 │   └── [30+ supporting apps]     # Various features
 │

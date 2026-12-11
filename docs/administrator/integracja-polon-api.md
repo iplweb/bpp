@@ -93,4 +93,28 @@ Przed zapisem do bazy BPP usuwa z pobranych danych **numery PESEL
 i numery dokumentów tożsamości** (dowodu, paszportu, karty pobytu) —
 BPP ich nie potrzebuje. Rok urodzenia, imiona i nazwiska zostają, bo
 posłużą do dopasowania pracowników do autorów. Pełna lista usuwanych pól
-jest opisana w kodzie: `src/polon_api/dane_osobowe.py`.
+jest opisana w pakiecie `polon2-client` (funkcja `strip_identity_data`,
+plik
+[`polon2_client/identity.py`](https://github.com/iplweb/polon2-client/blob/main/src/polon2_client/identity.py)).
+
+## Klient API: pakiet `polon2-client`
+
+Komunikację z MCL OPI i API POL-on (logowanie z OTP, odświeżanie tokena,
+nagłówek `institution`, stronicowanie) BPP robi przez osobny pakiet
+Pythona [`polon2-client`](https://github.com/iplweb/polon2-client)
+(licencja MIT). W BPP zostaje zapis do bazy, panel i zadania w tle.
+
+Pakiet ma też polecenie `polon2`, którym można sprawdzić konto i role
+**poza BPP**, np. na własnym komputerze, zanim połączy się uczelnię
+w panelu:
+
+```bash
+uv tool install "git+https://github.com/iplweb/polon2-client@v0.1.0"
+polon2 login                 # login, hasło (niewidoczne), kod OTP
+polon2 institutions          # instytucje, w których konto ma role
+polon2 count employees       # liczba pracowników instytucji
+polon2 logout                # usuwa zapisany token
+```
+
+Token jest zapisywany w `~/.config/polon2-client/` (tylko do odczytu
+dla właściciela); polecenie nigdy nie wypisuje tokena ani hasła.

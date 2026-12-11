@@ -17,10 +17,15 @@ from django.template.response import TemplateResponse
 from django.urls import path, reverse
 from django.utils import timezone
 from django.utils.html import format_html
+from polon2_client import PolonError, PolonReloginRequired
 
-from .exceptions import PolonError, PolonWymaganePonowneLogowanie
 from .forms import PolaczForm, WybierzInstytucjeForm
-from .models import PolonPobranie, PolonPolaczenie, PolonRekord
+from .models import (
+    KOMUNIKAT_PONOWNE_LOGOWANIE,
+    PolonPobranie,
+    PolonPolaczenie,
+    PolonRekord,
+)
 
 
 def _url(nazwa, *args):
@@ -119,8 +124,8 @@ class PolonPolaczenieAdmin(admin.ModelAdmin):
                 obj.instytucja_nazwa = ""
             obj.srodowisko = dane["srodowisko"]
             obj.login = dane["login"]
-            obj.refresh_token = form.tokeny.refresh_token
-            obj.refresh_wygasa = form.tokeny.refresh_wygasa
+            obj.refresh_token = form.token.refresh_token
+            obj.refresh_wygasa = form.token.refresh_expires_at
             obj.polaczono = timezone.now()
             obj.polaczyl = request.user
             obj.wymaga_ponownego_logowania = False
@@ -146,10 +151,10 @@ class PolonPolaczenieAdmin(admin.ModelAdmin):
         self._sprawdz_uprawnienia(request, polaczenie)
         zmiana = _url("change", pk)
         try:
-            instytucje = polaczenie.klient().instytucje()
-        except PolonWymaganePonowneLogowanie as e:
+            instytucje = polaczenie.klient().institutions()
+        except PolonReloginRequired as e:
             polaczenie.oznacz_wymaga_logowania(e)
-            messages.error(request, str(e))
+            messages.error(request, KOMUNIKAT_PONOWNE_LOGOWANIE)
             return HttpResponseRedirect(_url("polacz_ponownie", pk))
         except PolonError as e:
             messages.error(request, f"Nie udało się pobrać listy instytucji: {e}")
@@ -170,7 +175,7 @@ class PolonPolaczenieAdmin(admin.ModelAdmin):
         )
         if len(instytucje) == 1 and request.method != "POST":
             form = WybierzInstytucjeForm(
-                {"instytucja": instytucje[0]["id"]}, instytucje=instytucje
+                {"instytucja": instytucje[0].id}, instytucje=instytucje
             )
         if form.is_valid():
             uuid = form.cleaned_data["instytucja"]

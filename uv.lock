@@ -362,6 +362,7 @@ dependencies = [
     { name = "pathspec" },
     { name = "pbn-client" },
     { name = "pillow" },
+    { name = "polon2-client" },
     { name = "psycopg", extra = ["binary", "pool"] },
     { name = "pygad" },
     { name = "pylatexenc" },
@@ -559,6 +560,7 @@ requires-dist = [
     { name = "pathspec", specifier = ">=1.1.1" },
     { name = "pbn-client", specifier = ">=0.2.4,<0.3" },
     { name = "pillow", specifier = ">=13.0,<14" },
+    { name = "polon2-client", git = "https://github.com/iplweb/polon2-client.git?rev=aaa70d8eee5d4b8d9ef87627b6b62492f3a45664" },
     { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.2" },
     { name = "pygad", specifier = ">=3.9.2" },
     { name = "pylatexenc", specifier = ">=2.11" },
@@ -4206,6 +4208,14 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/2c/8b/6a09dcb37ff14822e0db3dcdf3a45681bfaea7e72833b01cbe9b5f839f41/polish_inflection_data-2026.6.28.tar.gz", hash = "sha256:1b9e39764c5702d10bc8664c94a29d08b73626726850984b50c25a17b9630e71", size = 28830910, upload-time = "2026-07-03T19:07:59.458Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/0b/bd/7706df9cc9ab02769e3c51f4a92f663c7bbba34d0a9740750004b4edff63/polish_inflection_data-2026.6.28-py3-none-any.whl", hash = "sha256:78401189bd4bcbb5cfe61c801bedf76f697fe60ec6c2f0ce584f2bafe8153700", size = 28989561, upload-time = "2026-07-03T19:07:25.214Z" },
+]
+
+[[package]]
+name = "polon2-client"
+version = "0.1.0"
+source = { git = "https://github.com/iplweb/polon2-client.git?rev=aaa70d8eee5d4b8d9ef87627b6b62492f3a45664#aaa70d8eee5d4b8d9ef87627b6b62492f3a45664" }
+dependencies = [
+    { name = "requests" },
 ]
 
 [[package]]

@@ -7,8 +7,7 @@ ich za prawdziwe (patrz CLAUDE.md, sekcja Tests).
 import json
 
 import requests
-
-from polon_api.client import TOKEN_URL
+from polon2_client import TOKEN_URL
 
 
 def tok(nazwa):

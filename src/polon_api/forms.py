@@ -1,9 +1,7 @@
 from django import forms
+from polon2_client import ENVIRONMENTS, PROD, PolonError, PolonLoginError, login
 
 from bpp.models import Uczelnia
-
-from .client import SRODOWISKA, SRODOWISKO_PROD, zaloguj
-from .exceptions import PolonBladLogowania, PolonError
 
 
 class PolaczForm(forms.Form):
@@ -16,8 +14,8 @@ class PolaczForm(forms.Form):
     uczelnia = forms.ModelChoiceField(queryset=Uczelnia.objects.all())
     srodowisko = forms.ChoiceField(
         label="Środowisko",
-        choices=[(k, f"{k} — {v}") for k, v in SRODOWISKA.items()],
-        initial=SRODOWISKO_PROD,
+        choices=[(k, f"{k} — {e.api_url}") for k, e in ENVIRONMENTS.items()],
+        initial=PROD,
         help_text="Role klienta są nadane na produkcji; demo służy do prób.",
     )
     login = forms.CharField(label="Login w MCL OPI (POL-on)", max_length=255)
@@ -35,7 +33,7 @@ class PolaczForm(forms.Form):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.tokeny = None
+        self.token = None
         if Uczelnia.objects.count() == 1:
             self.fields["uczelnia"].initial = Uczelnia.objects.get()
             self.fields["uczelnia"].widget = forms.HiddenInput()
@@ -45,9 +43,17 @@ class PolaczForm(forms.Form):
         if self.errors:
             return dane
         try:
-            self.tokeny = zaloguj(dane["login"], dane["haslo"], dane["kod_otp"])
-        except PolonBladLogowania as e:
-            raise forms.ValidationError(str(e)) from e
+            self.token = login(
+                dane["login"],
+                dane["haslo"],
+                dane["kod_otp"],
+                dane["srodowisko"],
+            )
+        except PolonLoginError as e:
+            raise forms.ValidationError(
+                "MCL OPI odrzucił logowanie (sprawdź login, hasło i aktualny "
+                f"kod OTP): {e.description}"
+            ) from e
         except PolonError as e:
             raise forms.ValidationError(
                 f"Nie udało się zalogować do POL-on: {e}"
@@ -60,7 +66,7 @@ class WybierzInstytucjeForm(forms.Form):
 
     def __init__(self, *args, instytucje, **kwargs):
         super().__init__(*args, **kwargs)
-        self.instytucje = {i["id"]: i["nazwa"] for i in instytucje}
+        self.instytucje = {i.id: i.name for i in instytucje}
         self.fields["instytucja"].choices = [
-            (i["id"], f"{i['nazwa']} ({i['id']})") for i in instytucje
+            (i.id, f"{i.name} ({i.id})") for i in instytucje
         ]

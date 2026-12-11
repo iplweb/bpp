@@ -3,8 +3,8 @@ from unittest import mock
 
 import pytest
 from django.urls import reverse
+from polon2_client import Institution, Token
 
-from polon_api.client import Tokeny
 from polon_api.models import PolonPolaczenie, PolonRekord, RodzajDanych
 
 from .atrapy import tok
@@ -12,27 +12,28 @@ from .atrapy import tok
 INSTYTUCJA = "00000000-0000-4000-0000-000000000003"
 
 
-def _tokeny():
+def _token():
     from datetime import timedelta
 
     from django.utils import timezone
 
     teraz = timezone.now()
-    return Tokeny(
+    return Token(
         tok("access"),
-        teraz + timedelta(minutes=15),
         tok("refresh-adm"),
+        teraz + timedelta(minutes=15),
         teraz + timedelta(days=30),
+        "demo",
     )
 
 
 @pytest.mark.django_db
 def test_polacz_zapisuje_tylko_refresh_token(admin_client, uczelnia):
     with (
-        mock.patch("polon_api.forms.zaloguj", return_value=_tokeny()) as zaloguj,
+        mock.patch("polon_api.forms.login", return_value=_token()) as login,
         mock.patch(
-            "polon_api.client.PolonClient.instytucje",
-            return_value=[{"id": INSTYTUCJA, "nazwa": "Instytucja testowa"}],
+            "polon2_client.PolonClient.institutions",
+            return_value=[Institution(INSTYTUCJA, "Instytucja testowa")],
         ),
     ):
         haslo = "has" + "lo-testowe"
@@ -47,7 +48,7 @@ def test_polacz_zapisuje_tylko_refresh_token(admin_client, uczelnia):
             },
         )
         assert res.status_code == 302
-        zaloguj.assert_called_once_with("uzytkownik", haslo, "123456")
+        login.assert_called_once_with("uzytkownik", haslo, "123456", "demo")
 
         polaczenie = PolonPolaczenie.objects.get()
         assert polaczenie.refresh_token == tok("refresh-adm")
@@ -145,3 +146,26 @@ def test_rekordy_tylko_do_odczytu_z_podgladem_json(admin_client, uczelnia):
 )
 def test_zwykly_redaktor_nie_ma_dostepu(staff_client, nazwa):
     assert staff_client.get(reverse(nazwa)).status_code == 403
+
+
+@pytest.mark.django_db
+def test_polacz_odrzucone_logowanie_po_polsku(admin_client, uczelnia):
+    from polon2_client import PolonLoginError
+
+    blad = PolonLoginError("rejected", "Invalid user credentials")
+    with mock.patch("polon_api.forms.login", side_effect=blad):
+        res = admin_client.post(
+            reverse("admin:polon_api_polonpolaczenie_polacz"),
+            {
+                "uczelnia": uczelnia.pk,
+                "srodowisko": "prod",
+                "login": "u",
+                "haslo": "h",
+                "kod_otp": "123456",
+            },
+        )
+    assert res.status_code == 200
+    tresc = res.content.decode()
+    assert "MCL OPI odrzucił logowanie" in tresc
+    assert "Invalid user credentials" in tresc
+    assert not PolonPolaczenie.objects.exists()
