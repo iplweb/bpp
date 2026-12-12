@@ -10,7 +10,7 @@ i kto ją uruchamia.
 | `bin/ci/` | kontrole i generatory: `check-*.py`, `xss-sinki-baseline.json`, `bpp-version.py`, `ci-motyw-kompilator.sh`, `third-party-licenses.py`, `scan-deps.sh`, `memory_guard.sh` | CI, pre-commit, Makefile, Dockerfile — ręcznie rzadko |
 | `bin/zrzuty/` | zrzuty ekranu do `docs/` i bazy wiedzy Freshdesk: `docs-screenshots.py` (scenariusze), `docs-screenshots-wszystko.py`, `docs-screenshots-galeria.py`, `zrzuty-motywow.py` | deweloper, przy dokumentacji |
 | `bin/zrzuty/dane/` | skrypty przygotowujące dane demo pod scenariusz zrzutów (`<scenariusz>.py`, uruchamiane przez `manage.py shell <`) | `docs-screenshots-wszystko.py` albo ręcznie |
-| `bin/baza/` | lokalna baza PostgreSQL: odtwarzanie dumpa (`odtworz.sh`), czyszczenie, odkładanie baz na bok (`stashdb`, `stash_*.sh`), konto admina, sekwencje, ostatnie migracje SQL | deweloper |
+| `bin/baza/` | lokalna baza PostgreSQL: odtwarzanie dumpa (`odtworz.sh`), czyszczenie, konto admina, sekwencje, ostatnie migracje SQL | deweloper |
 | `bin/testy/` | pomiary suity testów: `xdist_bench.py`, czasy testów dla shardów CI, `coverage_for_ai.py` | Makefile (`make xdist-bench` itd.) |
 | `bin/css/` | audyt trybu ciemnego (`tryb-ciemny-*.py`) | deweloper, przy zmianach SCSS |
 
