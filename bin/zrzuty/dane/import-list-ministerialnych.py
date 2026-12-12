@@ -2,16 +2,16 @@
 
 Run on the Trylogia demo DB (docs/deweloper/zrzuty-ekranu.md):
 
-    uv run python src/manage.py shell < bin/docs-demo-import-list-ministerialnych.py
+    uv run python src/manage.py shell < bin/zrzuty/dane/import-list-ministerialnych.py
 
 What this does:
 
 - creates the editor account ``skrzetuski`` (is_staff + "wprowadzanie danych"),
 - wipes the points and disciplines of the demo journals for the demo year
-  (``WYKAZ_DEMO_ROK`` in bin/docs-screenshots.py) and the editor's earlier
+  (``WYKAZ_DEMO_ROK`` in bin/zrzuty/docs-screenshots.py) and the editor's earlier
   ministerial-list imports,
 - makes sure the BPP journals of the made-up list (WYKAZ_DEMO_WIERSZE in
-  bin/docs-screenshots.py) exist: generator danych demo losuje nazwy i ISSN-y
+  bin/zrzuty/docs-screenshots.py) exist: generator danych demo losuje nazwy i ISSN-y
   czasopism, więc brakujące dostają nazwę i ISSN z wykazu — kolejne
   alfabetycznie czasopisma spoza wykazu,
 - seeds a few values the made-up ministerial list then compares against:
@@ -29,9 +29,10 @@ from bpp.demo_data.zrzuty import ZRODLA_Z_WYKAZU, brak, issn_zdublowane
 from bpp.models import BppUser, Dyscyplina_Naukowa, Zrodlo
 from import_list_ministerialnych.models import ImportListMinisterialnych
 
-ROK = 2025  # keep in sync with WYKAZ_DEMO_ROK in bin/docs-screenshots.py
+ROK = 2025  # keep in sync with WYKAZ_DEMO_ROK in bin/zrzuty/docs-screenshots.py
 # Czasopisma z wykazu, które mają być w BPP (nazwa, ISSN): ZRODLA_Z_WYKAZU
-# w bpp.demo_data.zrzuty — zgodnie z WYKAZ_DEMO_WIERSZE w bin/docs-screenshots.py.
+# w bpp.demo_data.zrzuty — zgodnie z WYKAZ_DEMO_WIERSZE
+# w bin/zrzuty/docs-screenshots.py.
 
 u, _ = BppUser.objects.get_or_create(
     username="skrzetuski",
@@ -55,7 +56,7 @@ for op in ImportListMinisterialnych.objects.filter(owner=u):
 # z wykazu, których brakuje, tworzymy z kolejnych alfabetycznie czasopism
 # spoza wykazu — deterministycznie i z ich dotychczasowymi pracami. Bez
 # czasopism, których ISSN ma też inne czasopismo (np. pary z
-# bin/docs-demo-duplikaty.py): zmiana nazwy rozbiłaby taką parę.
+# bin/zrzuty/dane/duplikaty.py): zmiana nazwy rozbiłaby taką parę.
 issny = [issn for _, issn in ZRODLA_Z_WYKAZU]
 wolne = iter(
     Zrodlo.objects.exclude(issn__in=issny + issn_zdublowane()).order_by("nazwa", "pk")

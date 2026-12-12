@@ -4,7 +4,7 @@ docs/redaktor/wyszukiwanie-redagowanie.md (scenario
 
 Run on the ready demo DB (docs/deweloper/zrzuty-ekranu.md), once:
 
-    uv run python src/manage.py shell < bin/docs-demo-redaktor-wyszukiwanie-redagowanie.py
+    uv run python src/manage.py shell < bin/zrzuty/dane/redaktor-wyszukiwanie-redagowanie.py
 
 What it does, so that every example DjangoQL query on the page returns
 something on the demo data:
@@ -77,7 +77,7 @@ with transaction.atomic():
             uczelnia=wydzial.uczelnia,
             rodzaj=rodzaj,
             # koło naukowe nie pochodzi z kadr: bez tego import pracowników
-            # (bin/docs-demo-admin-import-pracownikow.py) proponowałby odpięcie
+            # (bin/zrzuty/dane/admin-import-pracownikow.py) proponowałby odpięcie
             # jego członków
             zarzadzaj_automatycznie=False,
         )

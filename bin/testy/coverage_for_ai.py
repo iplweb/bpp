@@ -16,7 +16,7 @@ still trivially parseable, and the inline header documents the schema.
 
 Usage::
 
-    python bin/coverage_for_ai.py [--threshold 90] [--limit 30] \\
+    python bin/testy/coverage_for_ai.py [--threshold 90] [--limit 30] \\
         [--input coverage.json]
 """
 

@@ -4,7 +4,7 @@ docs/redaktor/autorzy.md and docs/redaktor/wydawnictwa.md.
 
 Run on the Trylogia demo DB (docs/deweloper/zrzuty-ekranu.md):
 
-    uv run python src/manage.py shell < bin/docs-demo-panel-uczelnia.py
+    uv run python src/manage.py shell < bin/zrzuty/dane/panel-uczelnia.py
 
 - creates the editor account ``skrzetuski`` (is_staff + "wprowadzanie danych")
   and the superuser ``zagloba`` (the PBN/integration sections of the

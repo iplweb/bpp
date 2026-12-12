@@ -22,7 +22,7 @@ Wynik trzeba przejrzeć (``git diff``).
 
 Użycie::
 
-    uv run python bin/tryb-ciemny-zmienne.py PLIK [PLIK ...]
+    uv run python bin/css/tryb-ciemny-zmienne.py PLIK [PLIK ...]
 
 Pliki ``.html`` — bloki ``<style>`` i atrybuty ``style="…"`` (bez
 wartości z szablonu; ``--bez-inline`` pomija atrybuty).

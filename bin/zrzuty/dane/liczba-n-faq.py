@@ -2,7 +2,7 @@
 
 Run on the Trylogia demo DB (docs/deweloper/zrzuty-ekranu.md):
 
-    uv run python src/manage.py shell < bin/docs-demo-liczba-n-faq.py
+    uv run python src/manage.py shell < bin/zrzuty/dane/liczba-n-faq.py
 
 In the demo dump every author is "N", on a full-time contract, with one
 discipline at 100% in each year 2022-2025 - so the N number is just a head
@@ -10,7 +10,7 @@ count and none of the usual reasons for a difference shows up. This script
 introduces one example of each reason. Autorów wybieramy z bazy, a nie po pk
 (pk i nazwiska zależą od danych demo): pierwsi (po pk) autorzy danej
 dyscypliny, przypisani do niej we wszystkich latach 2022-2025 (biotechnologia:
-2024-2025; dyscypliny ustawia bin/docs-demo-sloty.py). Reguła mieszka
+2024-2025; dyscypliny ustawia bin/zrzuty/dane/sloty.py). Reguła mieszka
 w bpp.demo_data.zrzuty, wspólna ze scenariuszem ``liczba-n-faq``. Skrypt wypisuje, kogo wybrał:
 
 - 8 authors of "nauki teologiczne" split 60/40 with "historia", so a

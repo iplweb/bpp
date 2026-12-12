@@ -19,8 +19,8 @@ skrypt nie ocenia (piksele zależą od biblioteki rysującej).
 Użycie (z działającym ``run-site``, motyw uczelni ustawiony np. na
 ``app-blue-ciemny``)::
 
-    uv run python bin/tryb-ciemny-audyt.py --wyjscie /tmp/audyt
-    uv run python bin/tryb-ciemny-audyt.py --mobile --strony autorzy,autor
+    uv run python bin/css/tryb-ciemny-audyt.py --wyjscie /tmp/audyt
+    uv run python bin/css/tryb-ciemny-audyt.py --mobile --strony autorzy,autor
 
 Port i token autologinu czyta z ``.dev_helpers_port``/``.dev_helpers_token``
 w korzeniu repo (albo z ``--url``/``--token``). Kod zwrotu 1, gdy znaleziono
@@ -37,13 +37,13 @@ from pathlib import Path
 from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import sync_playwright
 
-KORZEN = Path(__file__).resolve().parent.parent
+KORZEN = Path(__file__).resolve().parents[2]
 
 # Skrypt wykonywany w przeglądarce. Zwraca {plamy: [...], kontrast: [...]}.
 # JS audytu jest wspólny z testem (src/bpp/tests/tryb_ciemny_audyt_js.py).
 # Wczytywany wprost z pliku — import pakietu bpp.tests wymagałby Django.
 _PLIK_JS = (
-    Path(__file__).resolve().parent.parent
+    Path(__file__).resolve().parents[2]
     / "src"
     / "bpp"
     / "tests"

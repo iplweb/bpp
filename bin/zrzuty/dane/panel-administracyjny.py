@@ -2,7 +2,7 @@
 
 Run on the Trylogia demo DB (docs/deweloper/zrzuty-ekranu.md):
 
-    uv run python src/manage.py shell < bin/docs-demo-panel-administracyjny.py
+    uv run python src/manage.py shell < bin/zrzuty/dane/panel-administracyjny.py
 
 The dashboard ("Panel Sterowania", /admin/) draws its charts from data that a
 freshly restored demo DB does not have, so every chart would be empty or flat.

@@ -9,9 +9,7 @@ import re
 import sys
 from pathlib import Path
 
-VERSION_FILE = (
-    Path(__file__).resolve().parent.parent / "src" / "django_bpp" / "version.py"
-)
+VERSION_FILE = Path(__file__).resolve().parents[2] / "src" / "django_bpp" / "version.py"
 match = re.search(r'^VERSION\s*=\s*["\']([^"\']+)["\']', VERSION_FILE.read_text(), re.M)
 if not match:
     sys.stderr.write(f"Nie znaleziono VERSION w {VERSION_FILE}\n")

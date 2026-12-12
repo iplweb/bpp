@@ -1,10 +1,10 @@
 """Stan demo do zrzutów docs/redaktor/nowy-rok.md (scenariusz ``nowy-rok``).
 
 Uruchom na bazie demo (docs/deweloper/zrzuty-ekranu.md) PO
-bin/docs-demo-import-list-ministerialnych.py (nadaje czasopismu ISSN
+bin/zrzuty/dane/import-list-ministerialnych.py (nadaje czasopismu ISSN
 „Folia Kresowe”):
 
-    uv run python src/manage.py shell < bin/docs-demo-nowy-rok.py
+    uv run python src/manage.py shell < bin/zrzuty/dane/nowy-rok.py
 
 Strona opisuje „styczeń, nowy rok jeszcze bez danych”. Skrypt:
 
@@ -47,7 +47,7 @@ with transaction.atomic():
     wzor = Autor_Dyscyplina.objects.filter(autor=olenka).order_by("-rok").first()
     if wzor is None:
         zrzuty.brak(
-            "przypisanie Aleksandry Billewicz do dyscypliny (bin/docs-demo-sloty.py)"
+            "przypisanie Aleksandry Billewicz do dyscypliny (bin/zrzuty/dane/sloty.py)"
         )
     for rok in LATA:
         Autor_Dyscyplina.objects.get_or_create(
@@ -79,7 +79,8 @@ with transaction.atomic():
     )
     if not dyscypliny:
         zrzuty.brak(
-            "dyscypliny „Folia Kresowe” (bin/docs-demo-import-list-ministerialnych.py)"
+            "dyscypliny „Folia Kresowe” "
+            "(bin/zrzuty/dane/import-list-ministerialnych.py)"
         )
     for rok in range(2024, NOWY_ROK):
         Punktacja_Zrodla.objects.get_or_create(

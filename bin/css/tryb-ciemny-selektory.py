@@ -14,7 +14,7 @@ Użycie::
         --silence-deprecation=import,global-builtin,if-function \\
         --load-path=node_modules/foundation-sites/scss \\
         src/bpp/static/scss/app-blue.scss /tmp/app-blue.css
-    uv run python bin/tryb-ciemny-selektory.py --szablony /tmp/app-blue.css \\
+    uv run python bin/css/tryb-ciemny-selektory.py --szablony /tmp/app-blue.css \\
         > /tmp/wynik.scss
 
 ``--szablony`` dokłada reguły z bloków ``<style>`` w szablonach
@@ -106,7 +106,7 @@ OBRAMOWANIA = {
 
 def style_z_szablonow():
     """Zawartość bloków <style> z szablonów (bez admina), bez tagów Django."""
-    korzen = Path(__file__).resolve().parent.parent / "src"
+    korzen = Path(__file__).resolve().parents[2] / "src"
     czesci = []
     for plik in sorted(korzen.glob("**/templates/**/*.html")):
         if "/admin/" in str(plik):

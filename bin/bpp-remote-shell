@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run a LOCAL Python script inside the Django shell of a REMOTE BPP deployment.
 #
-#   scripts/bpp-remote-shell SSH_HOST SCRIPT.py [script args...]
+#   bin/bpp-remote-shell SSH_HOST SCRIPT.py [script args...]
 #
 # The script is streamed over SSH stdin into
 #   docker compose exec -T appserver python src/manage.py shell

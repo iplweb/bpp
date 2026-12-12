@@ -6,7 +6,7 @@ wzorców, przez które tekst z bazy łatwo wstawić do strony jako HTML zamiast
 jako tekst (``innerHTML``, jQuery ``.html()``, ``|safe``, ``mark_safe`` itd.).
 Reguły i ich kody opisuje ``docs/deweloper/ochrona-przed-xss.md``.
 
-Istniejące wystąpienia są zapisane w ``bin/xss-sinki-baseline.json`` (odcisk
+Istniejące wystąpienia są zapisane w ``bin/ci/xss-sinki-baseline.json`` (odcisk
 znormalizowanej linii, bez numeru linii, z licznikiem) i nie blokują commita.
 Nowe wystąpienie trzeba poprawić albo świadomie dopuścić komentarzem
 ``xss-ok: <powód>`` (lub ``bezpieczne-html: <powód>``) w tej samej linii albo
@@ -14,10 +14,10 @@ w linii bezpośrednio nad nią; powód musi mieć co najmniej 10 znaków.
 
 Użycie::
 
-    bin/check-xss-sinki.py PLIK...          # pre-commit: tylko podane pliki
-    bin/check-xss-sinki.py --wszystkie      # CI: wszystkie pliki z gita
-    bin/check-xss-sinki.py --pokaz [PLIK..] # wszystkie trafienia, z baseline
-    bin/check-xss-sinki.py --aktualizuj-baseline
+    bin/ci/check-xss-sinki.py PLIK...          # pre-commit: tylko podane pliki
+    bin/ci/check-xss-sinki.py --wszystkie      # CI: wszystkie pliki z gita
+    bin/ci/check-xss-sinki.py --pokaz [PLIK..] # wszystkie trafienia, z baseline
+    bin/ci/check-xss-sinki.py --aktualizuj-baseline
 
 Tylko biblioteka standardowa (pre-commit: ``language: python``).
 """
@@ -34,8 +34,8 @@ from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
-KATALOG_REPO = Path(__file__).resolve().parent.parent
-PLIK_BASELINE = KATALOG_REPO / "bin" / "xss-sinki-baseline.json"
+KATALOG_REPO = Path(__file__).resolve().parents[2]
+PLIK_BASELINE = KATALOG_REPO / "bin" / "ci" / "xss-sinki-baseline.json"
 
 MIN_DLUGOSC_POWODU = 10
 
@@ -574,7 +574,7 @@ def zapisz_baseline(trafienia: list[Trafienie], sciezka: Path = PLIK_BASELINE):
     ]
     dane = {
         "opis": "Istniejące wystąpienia wzorców sprawdzanych przez "
-        "bin/check-xss-sinki.py. Plik tylko maleje: poprawione miejsca "
+        "bin/ci/check-xss-sinki.py. Plik tylko maleje: poprawione miejsca "
         "usuwa --aktualizuj-baseline.",
         "wpisy": wpisy,
     }
@@ -716,7 +716,7 @@ def main(argv: list[str]) -> int:
     if nieuzyte:
         print(
             f"Uwaga: {sum(nieuzyte.values())} wpisów w baseline nie ma już "
-            "pokrycia w kodzie — uruchom `python bin/check-xss-sinki.py "
+            "pokrycia w kodzie — uruchom `python bin/ci/check-xss-sinki.py "
             "--aktualizuj-baseline` i dołącz zmianę do commita.",
             file=sys.stderr,
         )

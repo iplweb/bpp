@@ -2,7 +2,7 @@
 
 Run on the Trylogia demo DB (docs/deweloper/zrzuty-ekranu.md):
 
-    uv run python src/manage.py shell < bin/docs-demo-powiazania-autorow.py
+    uv run python src/manage.py shell < bin/zrzuty/dane/powiazania-autorow.py
 
 The network is read from a precomputed table that production refreshes
 nightly (celerybeat, 4:00). A fresh demo DB has it empty, so the author page

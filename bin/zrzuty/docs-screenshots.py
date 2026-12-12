@@ -5,8 +5,8 @@ Rules and the full how-to: docs/deweloper/zrzuty-ekranu.md
 
 Usage (with a run-site stack on the Trylogia demo data running):
 
-    uv run python bin/docs-screenshots.py --base http://localhost:PORT moj-profil-autora
-    uv run python bin/docs-screenshots.py --list
+    uv run bin/zrzuty/docs-screenshots.py --base http://localhost:PORT moj-profil-autora
+    uv run python bin/zrzuty/docs-screenshots.py --list
 
 Each scenario writes PNGs to docs/images/<section>/<scenario>/. Highlights and
 arrows are drawn as an SVG overlay *inside the page*, anchored to real DOM
@@ -27,13 +27,13 @@ from urllib.parse import quote, urlencode
 from playwright.sync_api import Page, sync_playwright
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
-REPO = Path(__file__).resolve().parent.parent
+REPO = Path(__file__).resolve().parents[2]
 IMAGES = REPO / "docs" / "images"
 
 # Obiekty danych demo (autorzy, jednostki, prace, czasopisma), które pokazują
 # scenariusze. Nie wpisujemy ich na sztywno: pk i nazwy zależą od wygenerowanych
 # danych. Bierzemy je z `manage.py obiekty_demo_zrzutow` — tych samych reguł
-# (bpp.demo_data.zrzuty) używają skrypty bin/docs-demo-*.py, więc scenariusz
+# (bpp.demo_data.zrzuty) używają skrypty bin/zrzuty/dane/*.py, więc scenariusz
 # trafia w obiekty, które skrypt przygotował. Scenariusze działają w Playwright
 # (pętla zdarzeń), a nie w ORM — stąd osobny proces, uruchamiany raz.
 _OBIEKTY_DEMO: dict | None = None
@@ -65,7 +65,7 @@ def _env_bazy_demo() -> dict:
 def demo(*klucze: str | int):
     """Obiekt danych demo, np. ``demo("olenka", "url")``.
 
-    Gdy danych dla scenariusza nie przygotowano (brak skryptu docs-demo-*),
+    Gdy danych dla scenariusza nie przygotowano (brak skryptu bin/zrzuty/dane/*.py),
     kończy się komunikatem, który skrypt uruchomić."""
     import json
     import subprocess
@@ -147,7 +147,7 @@ WEZEL_JS = r"""
 # (src/import_pracownikow/static/import_pracownikow/import_pracownikow_przyklad.xlsx)
 # for docs/administrator/import-pracownikow.md. Osoby i jednostkę wybiera
 # bpp.demo_data.zrzuty.import_pracownikow (demo("import_pracownikow")):
-# bin/docs-demo-admin-import-pracownikow.py zostawia „Zarządzaj automatycznie”
+# bin/zrzuty/dane/admin-import-pracownikow.py zostawia „Zarządzaj automatycznie”
 # tylko na jednostce Heleny Kurcewicz, więc dwie osoby tej jednostki
 # pominięte w pliku ("spoza_pliku") to cała propozycja odpięć. Osoba "po_id"
 # ma imiennika, więc dopasowujemy ją po „BPP ID”; "wielu" też ma imiennika
@@ -199,18 +199,18 @@ def import_prac_wiersze() -> list[tuple]:
     return wynik
 
 
-# Demo author with three workplaces (bin/docs-demo-panel-uczelnia.py):
+# Demo author with three workplaces (bin/zrzuty/dane/panel-uczelnia.py):
 # demo("helena"). Demo article with three authors, for reordering them:
 # demo("oswiadczenia", "rekord") (praca Andrzeja Kmicica z 2023 r.).
 UCZELNIA_ZMIANA = "/admin/bpp/uczelnia/"
-# Demo work by an author with two disciplines in 2023 (bin/docs-demo-oswiadczenia.py):
+# Demo work by an author with two disciplines in 2023 (bin/zrzuty/dane/oswiadczenia.py):
 # demo("oswiadczenia") — praca i indeks Andrzeja Kmicica wśród jej autorów.
 LISTA_ROZBIEZNOSCI = "/admin/rozbieznosci_dyscyplin/rozbieznosciview/"
 # A made-up ministerial journal list ("wykaz czasopism") in the layout the
 # import reads: two header rows (discipline NAMES in the first, codes in the
 # second), columns Lp. / identifier / "Tytuł 1" issn e-issn / "Tytuł 2" issn
 # e-issn / points, then one column per discipline with "x". Run
-# bin/docs-demo-import-list-ministerialnych.py first (seeds what it compares to).
+# bin/zrzuty/dane/import-list-ministerialnych.py first (seeds what it compares to).
 WYKAZ_DEMO_ROK = 2025
 WYKAZ_DEMO_DYSCYPLINY = [
     ("101", "archeologia"),
@@ -256,7 +256,7 @@ DEMO_USER_ADMIN = "zagloba"  # demo superuser for administrator pages
 # `manage.py generuj_plik_polon_demo --out <dir>` and point this at it.
 PLIK_POLON = os.environ.get("BPP_DOCS_PLIK_POLON", "")
 # Demo submissions for docs/redaktor/obsluga-zgloszen.md: an article with
-# a DOI, a book with a PDF and no link (bin/docs-demo-obsluga-zgloszen.py adds
+# a DOI, a book with a PDF and no link (bin/zrzuty/dane/obsluga-zgloszen.py adds
 # the PDF), one closed by the importer — titles from demo("zgloszenia", ...).
 AUTORZY_ZGL = "#zgloszenie_publikacji_autor_set-group"  # authors inline
 # A made-up journal list in the layout of a JCR export (header row with
@@ -277,8 +277,8 @@ JCR_DEMO_WIERSZE = [
 # with disciplines for 2020-2026, a source with points/disciplines up to 2026
 # and a 2027 article - i.e. "January, the new year has no data yet".
 # Autorka: demo("olenka"), czasopismo: demo("wykaz", "folia"), praca z 2027:
-# demo("praca_2027") — przygotowuje je bin/docs-demo-nowy-rok.py.
-# Demo article whose type is sent to PBN (bin/docs-demo-pbn.py maps it):
+# demo("praca_2027") — przygotowuje je bin/zrzuty/dane/nowy-rok.py.
+# Demo article whose type is sent to PBN (bin/zrzuty/dane/pbn.py maps it):
 # demo("rekord_pbn").
 # A made-up Trylogia article for the importer walkthrough: one author matched
 # exactly, one with two namesakes (pick by unit), one not in BPP at all.
@@ -307,7 +307,7 @@ def importer_bibtex() -> str:
 
 
 VIEWPORT = {"width": 1280, "height": 800}
-# Zapis formularza uczelni z włączoną integracją PBN (bin/docs-demo-pbn.py)
+# Zapis formularza uczelni z włączoną integracją PBN (bin/zrzuty/dane/pbn.py)
 # próbuje połączyć się z PBN. Adres demo nie istnieje, więc klient PBN ponawia
 # próbę 15 razy co 1-5 s, zanim formularz się zapisze.
 ZAPIS_UCZELNI_MS = 150_000
@@ -323,7 +323,7 @@ HIDE_HELP_LAUNCHER = (
     " document.head.appendChild(s); });"
 )
 
-# bin/docs-demo-pbn.py leaves records in the PBN export queue of the demo
+# bin/zrzuty/dane/pbn.py leaves records in the PBN export queue of the demo
 # editor, so every page shows him "W kolejce na wysłanie do PBN czeka …".
 # Only the PBN scenario is about it; everywhere else it is noise, removed here.
 HIDE_PBN_QUEUE_MESSAGE = r"""
@@ -1477,8 +1477,8 @@ def raporty(page: Page, base: str, out: Path) -> None:
 def import_polon_liczba_n(page: Page, base: str, out: Path) -> None:
     """docs/redaktor/import-polon-liczba-n.md: POL-on import (preview, save) and the N number.
 
-    Needs bin/docs-demo-import-polon-liczba-n.py run on the bare demo DB (no other
-    docs-demo scripts), BPP_DOCS_PLIK_POLON (the .xlsx generated on that DB) and
+    Needs bin/zrzuty/dane/import-polon-liczba-n.py run on the bare demo DB (no other
+    bin/zrzuty/dane scripts), BPP_DOCS_PLIK_POLON (the .xlsx generated on that DB) and
     a freshly restored dump: the scenario saves the import for 2022-2025, so a second run on the
     same DB shows no differences.
     """
@@ -2559,7 +2559,7 @@ def nowy_rok(page: Page, base: str, out: Path) -> None:
 def pbn_wysylka_i_synchronizacja(page: Page, base: str, out: Path) -> None:
     """docs/redaktor/pbn-wysylka-i-synchronizacja.md: PBN menu, sending, export queue, import, comparators.
 
-    Needs the PBN demo state: uv run python src/manage.py shell < bin/docs-demo-pbn.py
+    Needs the PBN demo state: uv run python src/manage.py shell < bin/zrzuty/dane/pbn.py
     (re-run it before every run: step 5 adds a queue entry). No PBN behind it.
     """
     red = new_session(page, base, DEMO_USER_REDAKTOR)
@@ -2698,7 +2698,7 @@ def pbn_wysylka_i_synchronizacja(page: Page, base: str, out: Path) -> None:
     # 8. error rows under the list entries
     red.goto(f"{base}/pbn_export_queue/?zakonczono_pomyslnie=false")
     red.wait_for_load_state("networkidle")
-    # the send that failed PBN validation (bin/docs-demo-pbn.py)
+    # the send that failed PBN validation (bin/zrzuty/dane/pbn.py)
     # the table shows the description cut to 50 characters (markup included):
     # match the start of the title
     z_bledem = demo("pbn_praca_z_bledem", "tytul")[:22]
@@ -2784,8 +2784,8 @@ def importer_publikacji(page: Page, base: str, out: Path) -> None:
     """docs/redaktor/importer-publikacji.md: importer walkthrough with a pasted BibTeX entry.
 
     Needs a FRESH demo DB (re-run = restore the dump) prepared with
-    bin/docs-demo-import-list-ministerialnych.py (Punktacja_Zrodla for "Acta
-    Sarmackie" 2025) and bin/docs-demo-importer-publikacji.py (skrzetuski,
+    bin/zrzuty/dane/import-list-ministerialnych.py (Punktacja_Zrodla for "Acta
+    Sarmackie" 2025) and bin/zrzuty/dane/importer-publikacji.py (skrzetuski,
     Uczelnia.obca_jednostka, the CrossRef mapper journal-article -> "Artykuł
     w czasopismie"). No external service is called.
     """
@@ -3232,7 +3232,7 @@ def duplikaty_szukaj_nazwiska(d: Page, out: Path) -> None:
 def duplikaty(page: Page, base: str, out: Path) -> None:
     """docs/redaktor/duplikaty.md: merging duplicate authors and sources (editor).
 
-    Needs the duplicates from bin/docs-demo-duplikaty.py and a Celery worker
+    Needs the duplicates from bin/zrzuty/dane/duplikaty.py and a Celery worker
     (both scans run in the background). Merges and remaps for real, so run it
     on a fresh copy of the demo DB."""
     d = new_session(page, base, DEMO_USER_REDAKTOR)
@@ -3929,7 +3929,7 @@ def metryki_ewaluacyjne(page: Page, base: str, out: Path) -> None:
 def liczba_n_faq(page: Page, base: str, out: Path) -> None:
     """docs/redaktor/liczba-n-faq.md: where to check why BPP's N differs from SEDN/POL-on.
 
-    Needs the demo state from bin/docs-demo-liczba-n-faq.py (part-time
+    Needs the demo state from bin/zrzuty/dane/liczba-n-faq.py (part-time
     contracts, a two-discipline split, a doctoral student, missing data).
     """
     red = new_session(page, base, DEMO_USER_REDAKTOR)
@@ -4129,7 +4129,7 @@ def plik_wykazu_demo(path: Path) -> Path:
 
 
 def import_list_ministerialnych(page: Page, base: str, out: Path) -> None:
-    """docs/redaktor/import-list-ministerialnych.md: ministerial journal list import (preview, save, errors); run bin/docs-demo-import-list-ministerialnych.py first."""
+    """docs/redaktor/import-list-ministerialnych.md: ministerial journal list import (preview, save, errors); run bin/zrzuty/dane/import-list-ministerialnych.py first."""
     import tempfile
 
     red = new_session(page, base, DEMO_USER_REDAKTOR)
@@ -4376,7 +4376,7 @@ def import_list_ministerialnych(page: Page, base: str, out: Path) -> None:
 def rozbieznosci_dyscyplin(page: Page, base: str, out: Path) -> None:
     """docs/redaktor/rozbieznosci-dyscyplin.md: discipline discrepancies (authors, sources).
 
-    Needs bin/docs-demo-rozbieznosci-dyscyplin.py (re-run it before each run:
+    Needs bin/zrzuty/dane/rozbieznosci-dyscyplin.py (re-run it before each run:
     the scenario fixes three records and the script puts them back).
     """
     red = new_session(page, base, DEMO_USER_REDAKTOR)
@@ -4558,7 +4558,7 @@ def rozbieznosci_dyscyplin(page: Page, base: str, out: Path) -> None:
 def oswiadczenia(page: Page, base: str, out: Path) -> None:
     """docs/redaktor/oswiadczenia.md: statements on a record, printing them, sending them to PBN.
 
-    Needs the demo state: uv run python src/manage.py shell < bin/docs-demo-oswiadczenia.py
+    Needs the demo state: uv run python src/manage.py shell < bin/zrzuty/dane/oswiadczenia.py
     and a Celery worker (step 6 generates a file in the background). No PBN behind it.
     """
     red = new_session(page, base, DEMO_USER_REDAKTOR)
@@ -5195,7 +5195,7 @@ def optymalizacja_ewaluacji(page: Page, base: str, out: Path) -> None:
 
 
 def admin_zglaszanie_publikacji(page: Page, base: str, out: Path) -> None:
-    """docs/administrator/zglaszanie-publikacji.md: form visibility, login and fee options, per-faculty notifications (superuser); run bin/docs-demo-admin-zglaszanie-publikacji.py first."""
+    """docs/administrator/zglaszanie-publikacji.md: form visibility, login and fee options, per-faculty notifications (superuser); run bin/zrzuty/dane/admin-zglaszanie-publikacji.py first."""
     adm = new_session(page, base, DEMO_USER_ADMIN)
 
     # 1. university settings, tab "Redakcja", section "Zgłaszanie
@@ -5396,7 +5396,7 @@ def api_index(page: Page, base: str, out: Path) -> None:
         "przewiń na sam dół strony",
     )
 
-    # 3. rows of the finished report (bin/docs-demo-api-index.py made one)
+    # 3. rows of the finished report (bin/zrzuty/dane/api-index.py made one)
     resp = rap.context.request.get(
         f"{base}/api/v1/raport_slotow_uczelnia/",
         headers={"Accept": "application/json"},
@@ -5532,7 +5532,7 @@ def rest_api(page: Page, base: str, out: Path) -> None:
 def redaktor_wyszukiwanie_redagowanie(page: Page, base: str, out: Path) -> None:
     """docs/redaktor/wyszukiwanie-redagowanie.md: global search, list filters, DjangoQL.
 
-    Needs bin/docs-demo-redaktor-wyszukiwanie-redagowanie.py (editor account).
+    Needs bin/zrzuty/dane/redaktor-wyszukiwanie-redagowanie.py (editor account).
     """
     red = new_session(page, base, DEMO_USER_REDAKTOR)
     lista = f"{base}/admin/bpp/wydawnictwo_ciagle/"
@@ -5995,7 +5995,7 @@ def dodawanie_uzytkownika(page: Page, base: str, out: Path) -> None:
     """docs/administrator/dodawanie-uzytkownika.md: nowe konto, uprawnienia, blokada konta.
 
     Zakłada konto ``mwolodyjowski`` i dezaktywuje ``charlamp`` — przed każdym
-    przebiegiem uruchom bin/docs-demo-dodawanie-uzytkownika.py.
+    przebiegiem uruchom bin/zrzuty/dane/dodawanie-uzytkownika.py.
     """
     adm = new_session(page, base, "podbipieta")
     w = VIEWPORT["width"]
@@ -6224,7 +6224,7 @@ def panel_uczelnia_ogolna(page: Page, base: str, out: Path) -> None:
     """docs/administrator/ogolna.md: author visibility, tab "Wygląd strony",
     the author page tile editor and the column picker.
 
-    Needs bin/docs-demo-panel-uczelnia.py (accounts skrzetuski and zagloba).
+    Needs bin/zrzuty/dane/panel-uczelnia.py (accounts skrzetuski and zagloba).
     """
     w = VIEWPORT["width"]
     red = new_session(page, base, DEMO_USER_REDAKTOR)
@@ -6424,7 +6424,7 @@ def panel_uczelnia_ogolna(page: Page, base: str, out: Path) -> None:
 
 def panel_uczelnia_redaktor(page: Page, base: str, out: Path) -> None:
     """docs/redaktor/uczelnia.md: opening the university settings, PBN section,
-    "Obca jednostka". Needs bin/docs-demo-panel-uczelnia.py (superuser zagloba:
+    "Obca jednostka". Needs bin/zrzuty/dane/panel-uczelnia.py (superuser zagloba:
     the PBN section is shown to superusers only)."""
     w = VIEWPORT["width"]
 
@@ -6578,7 +6578,7 @@ def panel_uczelnia_redaktor(page: Page, base: str, out: Path) -> None:
 
 def panel_uczelnia_autorzy(page: Page, base: str, out: Path) -> None:
     """docs/redaktor/autorzy.md: "Aktualna jednostka" and the author's workplaces.
-    Needs bin/docs-demo-panel-uczelnia.py."""
+    Needs bin/zrzuty/dane/panel-uczelnia.py."""
     red = new_session(page, base, DEMO_USER_REDAKTOR)
     red.goto(f"{base}/admin/bpp/autor/{demo('helena', 'pk')}/change/")
     red.wait_for_load_state("networkidle")
@@ -6688,7 +6688,7 @@ def plik_pracownikow_demo(path: Path) -> Path:
 
 
 def import_pracownikow(page: Page, base: str, out: Path) -> None:
-    """docs/administrator/import-pracownikow.md: staff import end to end; run bin/docs-demo-admin-import-pracownikow.py first."""
+    """docs/administrator/import-pracownikow.md: staff import end to end; run bin/zrzuty/dane/admin-import-pracownikow.py first."""
     import tempfile
 
     red = new_session(page, base, DEMO_USER_REDAKTOR)
@@ -7261,7 +7261,7 @@ def tabela_krzyzowa(page: Page, base: str, out: Path) -> None:
 
 
 def asystent_ai(page: Page, base: str, out: Path) -> None:
-    """docs/uzytkownik/asystent-ai.md: the /mcp/ page (public and logged-in), the OAuth consent screen, MCP switched off; run bin/docs-demo-asystent-ai.py first."""
+    """docs/uzytkownik/asystent-ai.md: the /mcp/ page (public and logged-in), the OAuth consent screen, MCP switched off; run bin/zrzuty/dane/asystent-ai.py first."""
 
     def sesja(user: str | None = None) -> Page:
         # The page prints absolute MCP addresses, so it is shown at PUBLIC_BPP.
@@ -7521,7 +7521,7 @@ def modul(page: Page, naglowek: str) -> str:
 
 
 def panel_administracyjny(page: Page, base: str, out: Path) -> None:
-    """docs/administrator/panel-administracyjny.md: the admin dashboard, its boxes and charts, menu-click and login logs (superuser); run bin/docs-demo-panel-administracyjny.py first."""
+    """docs/administrator/panel-administracyjny.md: the admin dashboard, its boxes and charts, menu-click and login logs (superuser); run bin/zrzuty/dane/panel-administracyjny.py first."""
     adm = new_session(page, base, DEMO_USER_ADMIN)
     adm.goto(f"{base}/admin/")
     adm.wait_for_load_state("networkidle")
@@ -7807,7 +7807,7 @@ def czekaj_na_graf(page: Page) -> None:
 def powiazania_autorow(page: Page, base: str, out: Path) -> None:
     """docs/uzytkownik/powiazania-autorow.md: the co-author network (2D and 3D).
 
-    Run bin/docs-demo-powiazania-autorow.py first (fills the network table).
+    Run bin/zrzuty/dane/powiazania-autorow.py first (fills the network table).
     The 3D view needs WebGL: headless Chromium has it (SwiftShader) only when
     no X display is configured, so run this scenario as `env -u DISPLAY …`.
     """
@@ -8149,7 +8149,7 @@ def logowanie_metody(page: Page, base: str, out: Path) -> None:
     the BPP login form, linking an account with SSO/ORCID, the ORCID section
     of the university, the lockout list.
 
-    Needs bin/docs-demo-logowanie-metody.py and a run-site started with the
+    Needs bin/zrzuty/dane/logowanie-metody.py and a run-site started with the
     fake DJANGO_BPP_OIDC_* variables described there (closed local issuer).
     """
     # 1. "zaloguj" menu with institutional, ORCID and BPP login
@@ -8314,7 +8314,7 @@ def logowanie_metody(page: Page, base: str, out: Path) -> None:
 def dwudyscyplinowcy(page: Page, base: str, out: Path) -> None:
     """docs/redaktor/dwudyscyplinowcy.md: authors with two disciplines (editor).
 
-    Run bin/docs-demo-dwudyscyplinowcy.py first. The last step really changes
+    Run bin/zrzuty/dane/dwudyscyplinowcy.py first. The last step really changes
     an author's discipline on one work and then changes it back, so the
     scenario can be re-run on the same DB.
     """
@@ -8510,7 +8510,7 @@ def ms_wspolautor() -> tuple[str, str]:
 
 
 def ms_jednostka() -> tuple[str, str]:
-    """Her current unit (the saved forms of bin/docs-demo-wyszukiwanie-precyzyjne.py
+    """Her current unit (the saved forms of bin/zrzuty/dane/wyszukiwanie-precyzyjne.py
     use it too): (name, text to type)."""
     nazwa = demo("olenka_jednostka", "nazwa")
     return nazwa, nazwa.split()[-1]
@@ -9090,12 +9090,12 @@ def wyszukiwanie_precyzyjne_zapisane(page: Page, base: str, out: Path) -> None:
 def przemapowanie_prac_autora(page: Page, base: str, out: Path) -> None:
     """docs/redaktor/przemapowanie-prac-autora.md: moving an author's works between units (editor).
 
-    Needs bin/docs-demo-przemapowanie-prac-autora.py. Remaps and undoes for
+    Needs bin/zrzuty/dane/przemapowanie-prac-autora.py. Remaps and undoes for
     real; run it on a fresh copy of the demo DB (the history table grows)."""
     d = new_session(page, base, DEMO_USER_REDAKTOR)
     d.on("dialog", lambda dialog: dialog.accept())  # "Cofnąć to przemapowanie…?"
-    # the author with a namesake whose works bin/docs-demo-przemapowanie-prac-autora.py
-    # filed under "Jednostka Domyślna" (bpp.demo_data.zrzuty.autor_z_imiennikiem)
+    # the author with a namesake whose works
+    # bin/zrzuty/dane/przemapowanie-prac-autora.py filed under "Jednostka Domyślna" (bpp.demo_data.zrzuty.autor_z_imiennikiem)
     autor_pk = demo("przemapowanie", "autor", "pk")
     imiennik = demo("przemapowanie", "imiennik", "pk")
 
@@ -9249,7 +9249,7 @@ def przemapowanie_prac_autora(page: Page, base: str, out: Path) -> None:
 def duplikaty_publikacji(page: Page, base: str, out: Path) -> None:
     """docs/redaktor/duplikaty-publikacji.md: the publication deduplicator (editor).
 
-    Needs bin/docs-demo-duplikaty-publikacji.py (re-run it before each run:
+    Needs bin/zrzuty/dane/duplikaty-publikacji.py (re-run it before each run:
     it removes earlier scans) and a Celery worker (the scan runs in the
     background)."""
     red = new_session(page, base, DEMO_USER_REDAKTOR)
@@ -9804,7 +9804,7 @@ def konf_panel(
 def konfigurator_wygladu(page: Page, base: str, out: Path) -> None:
     """docs/administrator/konfigurator-wygladu.md + KB 'Jak zmienić wygląd i kolorystykę systemu'.
 
-    Superuser zagloba (bin/docs-demo-panel-uczelnia.py): "Zastosuj dla
+    Superuser zagloba (bin/zrzuty/dane/panel-uczelnia.py): "Zastosuj dla
     wszystkich" is for superusers only. The scenario applies the example
     theme twice and at the end restores the theme from before the
     configurator ("Wróć do motywu sprzed konfiguratora"), so the demo DB

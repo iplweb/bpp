@@ -4,7 +4,7 @@ docs/redaktor/przemapowanie-prac-autora.md (scenario
 
 Run on the ready demo DB (docs/deweloper/zrzuty-ekranu.md), once:
 
-    uv run python src/manage.py shell < bin/docs-demo-przemapowanie-prac-autora.py
+    uv run python src/manage.py shell < bin/zrzuty/dane/przemapowanie-prac-autora.py
     uv run python src/manage.py denorm_flush
 
 What it does:
@@ -18,7 +18,7 @@ What it does:
   under "Jednostka Domyślna", as an import would. Autora wybieramy z bazy
   (nie po pk ani nazwisku — te zależą od danych demo): pierwsze alfabetycznie
   imię i nazwisko noszone przez co najmniej dwie osoby (bez Michała Wołodyjowskiego
-  z bin/docs-demo-duplikaty.py); z nich ta z największą liczbą prac — reguła
+  z bin/zrzuty/dane/duplikaty.py); z nich ta z największą liczbą prac — reguła
   w bpp.demo_data.zrzuty, wspólna ze scenariuszem. Druga osoba o tym samym nazwisku pokazuje się obok w
   wyszukiwarce autorów. Skrypt wypisuje wybranego autora i jego pk.
 

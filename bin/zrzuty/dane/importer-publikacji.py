@@ -2,10 +2,10 @@
 ``importer-publikacji``).
 
 Uruchom na bazie demo (docs/deweloper/zrzuty-ekranu.md), po
-bin/docs-demo-import-list-ministerialnych.py (punktacja „Acta Sarmackie”
+bin/zrzuty/dane/import-list-ministerialnych.py (punktacja „Acta Sarmackie”
 za 2025 r.):
 
-    uv run python src/manage.py shell < bin/docs-demo-importer-publikacji.py
+    uv run python src/manage.py shell < bin/zrzuty/dane/importer-publikacji.py
 
 Skrypt:
 

@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-# bin/scan-deps.sh
+# bin/ci/scan-deps.sh
 #
 # Generuje SBOM (CycloneDX) z bieżącego projektu, a następnie skanuje go
 # OSV-Scanner-em (Google) i Grype (Anchore) szukając znanych CVE.
@@ -120,7 +120,7 @@ $RUN_GRYPE && { require grype       "brew install grype"       || missing=1; }
 $RUN_TRIVY && { require trivy       "brew install trivy"       || missing=1; }
 [[ $missing -ne 0 ]] && exit 3
 
-REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$REPO_ROOT"
 
 mkdir -p "$WORK_DIR"

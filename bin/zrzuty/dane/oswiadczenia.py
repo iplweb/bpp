@@ -2,7 +2,7 @@
 
 Run on the Trylogia demo DB (docs/deweloper/zrzuty-ekranu.md):
 
-    uv run python src/manage.py shell < bin/docs-demo-oswiadczenia.py
+    uv run python src/manage.py shell < bin/zrzuty/dane/oswiadczenia.py
 
 There is no PBN behind the demo, and there must never be one: the API root is
 set to an ``.invalid`` host and the editor account has no PBN token, so the
@@ -69,7 +69,7 @@ ucz.save()
 # --- an author with two disciplines in 2023 --------------------------------
 kmicic = zrzuty_kmicic()
 # Przykładowy iD z dokumentacji ORCID. Nie „0000-0002-1825-0097” — ten
-# bin/docs-demo-duplikaty.py nadaje Michałowi Wołodyjowskiemu (ORCID jest unikalny).
+# bin/zrzuty/dane/duplikaty.py nadaje Michałowi Wołodyjowskiemu (ORCID jest unikalny).
 kmicic.orcid = "0000-0002-1694-233X"
 kmicic.save()
 filozofia = Dyscyplina_Naukowa.objects.get(nazwa="filozofia")
@@ -97,7 +97,7 @@ Wydawnictwo_Ciagle_Autor.objects.filter(
 ).update(data_oswiadczenia=datetime.date(2024, 1, 15))
 
 # --- PBN UIDs on a few works -------------------------------------------------
-# tylko własne rekordy PBN — innych skryptów (np. bin/docs-demo-pbn.py) nie ruszamy
+# tylko własne rekordy PBN — innych skryptów (np. bin/zrzuty/dane/pbn.py) nie ruszamy
 WLASNE = Publication.objects.filter(mongoId__startswith="64f0c0de0sw")
 Wydawnictwo_Ciagle.objects.filter(pbn_uid__in=WLASNE).update(pbn_uid=None)
 WLASNE.delete()

@@ -375,7 +375,7 @@ jobs:
           trivy --version
 
       - name: Scan dependency SBOM (gate)
-        run: ./bin/scan-deps.sh
+        run: ./bin/ci/scan-deps.sh
 
   # ===================================================================
   # JOB 3: scan — brama Trivy w ODDZIELNYM jobie, CELOWO BEZ DOCKER_PAT.

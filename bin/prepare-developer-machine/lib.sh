@@ -23,7 +23,7 @@ YARN_VERSION="1.22.22"
 MIN_NODE_MAJOR=20
 
 # Skanery bezpieczeństwa. trufflehog woła hook pre-commit (`language: system`,
-# więc musi być na PATH), a grype, osv-scanner i trivy — bin/scan-deps.sh,
+# więc musi być na PATH), a grype, osv-scanner i trivy — bin/ci/scan-deps.sh,
 # czyli lokalny gate CVE w `make release-candidate`. pip-audit nie wymaga
 # instalacji: scan-deps.sh uruchamia go przez uvx. Na macOS skanery idą
 # z brew; na Linuksie z GitHub Releases w poniższych wersjach (do

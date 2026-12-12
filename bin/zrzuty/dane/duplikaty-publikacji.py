@@ -4,7 +4,7 @@ of docs/redaktor/duplikaty-publikacji.md (scenario ``duplikaty_publikacji``).
 Run on the ready demo DB (docs/deweloper/zrzuty-ekranu.md), once, with a
 Celery worker running (the scenario starts a real scan):
 
-    uv run python src/manage.py shell < bin/docs-demo-duplikaty-publikacji.py
+    uv run python src/manage.py shell < bin/zrzuty/dane/duplikaty-publikacji.py
 
 What it does:
 

@@ -1,6 +1,6 @@
 # Licencje oprogramowania zewnętrznego
 
-<!-- Plik generowany przez bin/third-party-licenses.py — nie edytuj ręcznie. -->
+<!-- Plik generowany przez bin/ci/third-party-licenses.py — nie edytuj ręcznie. -->
 
 BPP jest udostępniany na licencji MIT (plik `LICENSE` w repozytorium,
 w obrazach Dockera `/app/LICENSE`). Razem z BPP rozpowszechniane są

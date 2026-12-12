@@ -2,7 +2,7 @@
 
 Run on the Trylogia demo DB (docs/deweloper/zrzuty-ekranu.md):
 
-    uv run python src/manage.py shell < bin/docs-demo-asystent-ai.py
+    uv run python src/manage.py shell < bin/zrzuty/dane/asystent-ai.py
 
 - creates the superuser ``zagloba`` (the "Serwer MCP dla asystentów AI (/mcp)"
   fieldset of the Uczelnia admin form; the scenario switches MCP off there

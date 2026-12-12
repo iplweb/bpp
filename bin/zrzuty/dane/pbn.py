@@ -3,7 +3,7 @@
 Run on the Trylogia demo DB (docs/deweloper/zrzuty-ekranu.md), after the demo
 accounts exist:
 
-    uv run python src/manage.py shell < bin/docs-demo-pbn.py
+    uv run python src/manage.py shell < bin/zrzuty/dane/pbn.py
 
 There is no PBN behind the demo, and there must never be one: the API root is
 set to an ``.invalid`` host, which never resolves. What this does:
@@ -82,7 +82,7 @@ Charakter_Formalny.objects.filter(skrot="AC").update(
 PBN_Export_Queue.objects.all().delete()
 SentData.objects.all().delete()
 # Tylko własne rekordy PBN (mongoId 64f0c0de + 16 cyfr szesnastkowych) — nie
-# te z bin/docs-demo-oswiadczenia.py (64f0c0de0sw…) ani z innych skryptów,
+# te z bin/zrzuty/dane/oswiadczenia.py (64f0c0de0sw…) ani z innych skryptów,
 # które mogły już działać na tej bazie.
 WLASNE = Publication.objects.filter(mongoId__regex=r"^64f0c0de[0-9a-f]{16}$")
 Wydawnictwo_Ciagle.objects.filter(pbn_uid__in=WLASNE).update(pbn_uid=None)

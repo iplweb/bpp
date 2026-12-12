@@ -3,7 +3,7 @@ screenshots of docs/redaktor/duplikaty.md (scenario ``duplikaty``).
 
 Run on the ready demo DB (docs/deweloper/zrzuty-ekranu.md), once:
 
-    uv run python src/manage.py shell < bin/docs-demo-duplikaty.py
+    uv run python src/manage.py shell < bin/zrzuty/dane/duplikaty.py
     uv run python src/manage.py denorm_flush
 
 What it does:

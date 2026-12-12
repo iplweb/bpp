@@ -2,7 +2,7 @@
 
 Run on the Trylogia demo DB (docs/deweloper/zrzuty-ekranu.md):
 
-    uv run python src/manage.py shell < bin/docs-demo-rozbieznosci-dyscyplin.py
+    uv run python src/manage.py shell < bin/zrzuty/dane/rozbieznosci-dyscyplin.py
 
 The generator copies the authors' disciplines onto the works, so the list would
 be almost empty. This adds the three kinds of rows, all in 2024, the way

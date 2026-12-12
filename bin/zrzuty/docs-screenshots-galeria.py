@@ -1,9 +1,9 @@
 #!/usr/bin/env python
 """Galeria zrzutów dokumentacji: stary obok nowego, do obejrzenia w przeglądarce.
 
-    uv run python bin/docs-screenshots-galeria.py ~/zrzuty-bpp
-    uv run python bin/docs-screenshots-galeria.py ~/zrzuty-bpp --wzgledem origin/dev
-    uv run python bin/docs-screenshots-galeria.py ~/zrzuty-bpp --arkusze
+    uv run python bin/zrzuty/docs-screenshots-galeria.py ~/zrzuty-bpp
+    uv run bin/zrzuty/docs-screenshots-galeria.py ~/zrzuty-bpp --wzgledem origin/dev
+    uv run python bin/zrzuty/docs-screenshots-galeria.py ~/zrzuty-bpp --arkusze
 
 Stare obrazy bierze z gita (domyślnie HEAD), nowe — z docs/images. Powstają
 katalogi ``stare`` i ``nowe`` oraz ``index.html`` (działa z file://) ze stroną
@@ -25,7 +25,7 @@ import sys
 import tarfile
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parent.parent
+REPO = Path(__file__).resolve().parents[2]
 IMAGES = REPO / "docs" / "images"
 DOCS_URL = "https://iplweb.github.io/bpp/"
 ETYKIETY = {

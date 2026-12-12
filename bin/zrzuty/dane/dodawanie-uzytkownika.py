@@ -2,7 +2,7 @@
 
 Uruchom na bazie demo (motyw Trylogia, docs/deweloper/zrzuty-ekranu.md):
 
-    uv run python src/manage.py shell < bin/docs-demo-dodawanie-uzytkownika.py
+    uv run python src/manage.py shell < bin/zrzuty/dane/dodawanie-uzytkownika.py
 
 - zakłada konto ``podbipieta``: dostęp do modułu redagowania + grupy
   „administracja” i „wprowadzanie danych”, bez statusu superużytkownika

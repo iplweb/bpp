@@ -1,4 +1,4 @@
-"""bin/third-party-licenses.py: plik licencji składników zewnętrznych."""
+"""bin/ci/third-party-licenses.py: plik licencji składników zewnętrznych."""
 
 import importlib.util
 import sys
@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 KORZEN = Path(__file__).resolve().parents[3]
-_SCIEZKA = KORZEN / "bin" / "third-party-licenses.py"
+_SCIEZKA = KORZEN / "bin" / "ci" / "third-party-licenses.py"
 if not _SCIEZKA.exists():
     pytest.skip("bin/ not available in this environment", allow_module_level=True)
 _spec = importlib.util.spec_from_file_location("third_party_licenses", _SCIEZKA)

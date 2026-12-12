@@ -2,7 +2,7 @@
 
 Run on the Trylogia demo DB (docs/deweloper/zrzuty-ekranu.md):
 
-    uv run python src/manage.py shell < bin/docs-demo-admin-integracje.py
+    uv run python src/manage.py shell < bin/zrzuty/dane/admin-integracje.py
 
 Used by the screenshots of docs/administrator/konfiguracja-pbn.md,
 integracja-dspace.md, eksport-cerif.md and grupy-uprawnien.md. What it does:

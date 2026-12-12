@@ -2,7 +2,7 @@
 
 Run on the Trylogia demo DB (docs/deweloper/zrzuty-ekranu.md):
 
-    uv run python src/manage.py shell < bin/docs-demo-logowanie-metody.py
+    uv run python src/manage.py shell < bin/zrzuty/dane/logowanie-metody.py
 
 What it does:
 

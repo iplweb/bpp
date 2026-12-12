@@ -21,9 +21,9 @@ najszybszym ``-n`` oraz ile workerow zmiesci 8/16/32/64/128 GB RAM.
 Uzycie (przez make): ``make xdist-bench``, ``make xdist-bench-playwright``.
 Recznie::
 
-    uv run python bin/xdist_bench.py --marker "not playwright" \\
+    uv run python bin/testy/xdist_bench.py --marker "not playwright" \\
         --candidates 12,16,20,24 --repeat 2
-    uv run python bin/xdist_bench.py --show
+    uv run python bin/testy/xdist_bench.py --show
 """
 
 from __future__ import annotations
@@ -42,7 +42,7 @@ from pathlib import Path
 
 import psutil
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
 from fixtures.xdist_bench import (  # noqa: E402
@@ -103,7 +103,7 @@ def memory_cap(marker: str) -> int | None:
 
 def guard_prefix() -> list[str]:
     """Limit pamieci systemd-run (jak XDIST_GUARD w Makefile), Linux only."""
-    script = ROOT / "bin" / "memory_guard.sh"
+    script = ROOT / "bin" / "ci" / "memory_guard.sh"
     if os.environ.get("CI") or not script.exists():
         return []
     out = subprocess.run([str(script)], capture_output=True, text=True, check=False)

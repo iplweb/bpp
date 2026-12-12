@@ -3,7 +3,7 @@ docs/uzytkownik/tabela-krzyzowa.md (scenario ``tabela-krzyzowa``).
 
 Run on the ready demo DB (docs/deweloper/zrzuty-ekranu.md), then flush:
 
-    uv run python src/manage.py shell < bin/docs-demo-tabela-krzyzowa.py
+    uv run python src/manage.py shell < bin/zrzuty/dane/tabela-krzyzowa.py
     uv run python src/manage.py denorm_flush
 
 In the dump all 50 works of Aleksandra Billewicz are from 2020-2026, in one
@@ -100,7 +100,7 @@ with transaction.atomic():
     powiazania = [
         ("ciagle", wa)
         for wa in Wydawnictwo_Ciagle_Autor.objects.filter(autor=OLENKA)
-        # bez pracy z 2027 r. z bin/docs-demo-nowy-rok.py (ma zostać w 2027)
+        # bez pracy z 2027 r. z bin/zrzuty/dane/nowy-rok.py (ma zostać w 2027)
         .exclude(rekord__tytul_oryginalny=TYTUL_PRACY_2027)
         .select_related("rekord")
         .order_by("rekord_id")

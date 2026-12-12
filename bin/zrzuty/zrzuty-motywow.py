@@ -10,7 +10,7 @@ i do obrazu, więc u klienta nic się nie generuje.
 
 Użycie (w katalogu repo, przy działającym ``uv run run-site run``)::
 
-    uv run python bin/zrzuty-motywow.py [klucz ...]
+    uv run python bin/zrzuty/zrzuty-motywow.py [klucz ...]
 
 Bez argumentów robi wszystkie motywy. Motyw z trybem „ciemny” dostaje zrzut
 ciemnej wersji, pozostałe — jasnej.
@@ -25,7 +25,7 @@ from pathlib import Path
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
-REPO = Path(__file__).resolve().parent.parent
+REPO = Path(__file__).resolve().parents[2]
 CEL = REPO / "src/bpp/static/bpp/images/motywy"
 SZEROKOSC, WYSOKOSC = 480, 300
 

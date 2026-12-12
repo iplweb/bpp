@@ -2,7 +2,7 @@
 
 Run on the Trylogia demo DB (docs/deweloper/zrzuty-ekranu.md):
 
-    uv run python src/manage.py shell < bin/docs-demo-admin-zglaszanie-publikacji.py
+    uv run python src/manage.py shell < bin/zrzuty/dane/admin-zglaszanie-publikacji.py
 
 - creates the editor account ``skrzetuski`` (is_staff + "wprowadzanie danych"
   + "zgłoszenia publikacji") and the superuser ``zagloba`` (the university

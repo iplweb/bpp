@@ -2,7 +2,7 @@
 
 Run after create_demo_data + the demo accounts (docs/deweloper/zrzuty-ekranu.md):
 
-    uv run python src/manage.py shell < bin/docs-demo-sloty.py
+    uv run python src/manage.py shell < bin/zrzuty/dane/sloty.py
 
 The demo generator leaves author-record links without a discipline and
 authors without "rodzaj autora", so no slot is ever computed. This narrows

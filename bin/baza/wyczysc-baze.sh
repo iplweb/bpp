@@ -36,10 +36,10 @@ echo "Tworzenie użytkowników PostgreSQL (jeśli nie istnieją)..."
 createuser -s mimooh || true
 createuser -s bpp || true
 
-cd "$BASEDIR/.."
+cd "$BASEDIR/../.."
 
 echo "Uruchamianie migracji Django..."
-python src/manage.py migrate
+uv run python src/manage.py migrate
 
 echo "Aktualizacja domeny django_site dla środowiska deweloperskiego..."
 psql $LOCAL_DATABASE_NAME -c "UPDATE django_site SET domain='127.0.0.1:8000' WHERE id=1;" || true
@@ -51,5 +51,5 @@ echo ""
 echo "Utworzono pustą bazę danych '$LOCAL_DATABASE_NAME'"
 echo ""
 echo "Możesz uruchomić serwer deweloperski:"
-echo "  python src/manage.py runserver"
+echo "  uv run python src/manage.py runserver"
 echo "==========================================="

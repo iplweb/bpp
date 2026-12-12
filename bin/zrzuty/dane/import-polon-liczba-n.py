@@ -4,7 +4,7 @@
 Uruchom na świeżej bazie demo (kroki 1–2 z docs/deweloper/zrzuty-ekranu.md),
 BEZ pozostałych skryptów docs-demo-*, a potem wygeneruj plik POL-on:
 
-    uv run python src/manage.py shell < bin/docs-demo-import-polon-liczba-n.py
+    uv run python src/manage.py shell < bin/zrzuty/dane/import-polon-liczba-n.py
     uv run python src/manage.py generuj_plik_polon_demo --out <katalog>
 
 Skrypt:

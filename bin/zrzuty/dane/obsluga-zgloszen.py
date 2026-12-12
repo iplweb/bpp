@@ -3,7 +3,7 @@
 
 Uruchom na bazie demo (docs/deweloper/zrzuty-ekranu.md):
 
-    uv run python src/manage.py shell < bin/docs-demo-obsluga-zgloszen.py
+    uv run python src/manage.py shell < bin/zrzuty/dane/obsluga-zgloszen.py
 
 Zgłoszenia tworzy już ``create_demo_data`` (``--zgloszen``), ale bez plików
 załączników. Scenariusz pokazuje zgłoszenie książki niedostępnej w sieci:

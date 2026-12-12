@@ -2,7 +2,7 @@
 
 Run on the Trylogia demo DB (docs/deweloper/zrzuty-ekranu.md):
 
-    uv run python src/manage.py shell < bin/docs-demo-dwudyscyplinowcy.py
+    uv run python src/manage.py shell < bin/zrzuty/dane/dwudyscyplinowcy.py
 
 The dump has no author with two disciplines and no journal disciplines, so
 "Dwudyscyplinowcy" would be empty. This script:
@@ -91,7 +91,7 @@ OBOWIAZKOWI = [
     ("Jurko", "Bohun", historia, LATA),
 ]
 # Pozostali dwaj — z bazy, nie po nazwisku (te losuje generator danych demo).
-# Bez osób z bin/docs-demo-liczba-n-faq.py — druga dyscyplina zatarłaby np.
+# Bez osób z bin/zrzuty/dane/liczba-n-faq.py — druga dyscyplina zatarłaby np.
 # „75% przy jednej dyscyplinie” na zrzutach scenariusza ``liczba-n-faq``.
 Z_LICZBY_N = [
     a.pk

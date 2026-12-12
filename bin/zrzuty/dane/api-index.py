@@ -3,7 +3,7 @@ docs/administrator/rest-api.md.
 
 Run on the Trylogia demo DB (docs/deweloper/zrzuty-ekranu.md):
 
-    uv run python src/manage.py shell < bin/docs-demo-api-index.py
+    uv run python src/manage.py shell < bin/zrzuty/dane/api-index.py
 
 - creates the superuser ``zagloba`` (the "REST API (/api/v1/)" fieldset of the
   Uczelnia admin form is shown to superusers only),

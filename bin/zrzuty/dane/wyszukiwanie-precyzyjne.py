@@ -4,7 +4,7 @@ precyzyjne" series (docs/uzytkownik/wyszukiwanie-precyzyjne*.md, scenarios
 
 Run on the ready demo DB (docs/deweloper/zrzuty-ekranu.md), once:
 
-    uv run python src/manage.py shell < bin/docs-demo-wyszukiwanie-precyzyjne.py
+    uv run python src/manage.py shell < bin/zrzuty/dane/wyszukiwanie-precyzyjne.py
 
 What it does, so that every example query on the pages returns something:
 

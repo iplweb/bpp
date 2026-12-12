@@ -1,17 +1,17 @@
 #!/usr/bin/env python
 """Wszystkie zrzuty dokumentacji od zera jednym poleceniem.
 
-    uv run python bin/docs-screenshots-wszystko.py
-    uv run python bin/docs-screenshots-wszystko.py nowy-rok oswiadczenia
+    uv run python bin/zrzuty/docs-screenshots-wszystko.py
+    uv run python bin/zrzuty/docs-screenshots-wszystko.py nowy-rok oswiadczenia
 
 Co robi (opis: docs/deweloper/zrzuty-ekranu.md):
 
 1. uruchamia własny ``run-site`` (losowe porty, bez przeglądarki, bez poczty;
    ruch HTTP na zewnątrz odcięty przez proxy na zamkniętym porcie),
-2. buduje dane demo motywu „trylogia” i skrypty ``bin/docs-demo-*.py``, a stany
+2. buduje dane demo motywu „trylogia” i skrypty ``bin/zrzuty/dane/*.py``, a stany
    bazy zachowuje jako bazy-szablony PostgreSQL w kontenerze run-site,
 3. buduje dokumentację (``site/``, potrzebuje jej ``widget-publikacji``),
-4. każdy scenariusz ``bin/docs-screenshots.py`` uruchamia na świeżej kopii
+4. każdy scenariusz ``bin/zrzuty/docs-screenshots.py`` uruchamia na świeżej kopii
    właściwego szablonu,
 5. zatrzymuje to, co sam uruchomił (po PID-zie procesu potomnego).
 
@@ -38,7 +38,7 @@ from pathlib import Path
 
 import psycopg2
 
-REPO = Path(__file__).resolve().parent.parent
+REPO = Path(__file__).resolve().parents[2]
 BAZA = "bpp"
 DB_USER, DB_PASSWORD = "bpp", "password"  # run-site: runsite.toml
 
@@ -48,7 +48,7 @@ STAN_SCENARIUSZA = {
     "optymalizacja-ewaluacji": "optymalizacja",
     "tabela-krzyzowa": "tabela",
 }
-# Skrypty docs-demo, których kolejność ma znaczenie (patrz ich nagłówki).
+# Skrypty bin/zrzuty/dane/, których kolejność ma znaczenie (patrz ich nagłówki).
 PIERWSZE = ["sloty", "liczba-n-faq", "wyszukiwanie-precyzyjne"]
 # Skrypty stanów osobnych.
 OSOBNE = ["import-polon-liczba-n", "tabela-krzyzowa"]
@@ -225,7 +225,7 @@ class Srodowisko:
         self.manage("shell", wejscie=kod)
 
     def docs_demo(self, nazwa: str) -> None:
-        kod = (REPO / "bin" / f"docs-demo-{nazwa}.py").read_text()
+        kod = (REPO / "bin" / "zrzuty" / "dane" / f"{nazwa}.py").read_text()
         self.shell(kod, f"docs-demo-{nazwa}")
 
     def _sql(self, *polecenia: str) -> None:
@@ -300,8 +300,7 @@ def przygotuj_dane(s: Srodowisko, stany: set[str], robocze: Path) -> None:
 
     if stany & {"glowny", "tabela"}:
         wszystkie = sorted(
-            p.stem.removeprefix("docs-demo-")
-            for p in (REPO / "bin").glob("docs-demo-*.py")
+            p.stem for p in (REPO / "bin" / "zrzuty" / "dane").glob("*.py")
         )
         pozostale = [n for n in wszystkie if n not in (*PIERWSZE, *OSOBNE)]
         for nazwa in PIERWSZE + pozostale:
@@ -381,7 +380,7 @@ def zrob(s: Srodowisko, nazwa: str, robocze: Path) -> bool:
     poczatek = time.monotonic()
     with oidc as base, denorm, (robocze / f"{nazwa}.log").open("w") as log:
         kod = subprocess.run(
-            [sys.executable, "bin/docs-screenshots.py", "--base", base, nazwa],
+            [sys.executable, "bin/zrzuty/docs-screenshots.py", "--base", base, nazwa],
             cwd=REPO,
             env=env,
             stdout=log,
@@ -395,7 +394,7 @@ def zrob(s: Srodowisko, nazwa: str, robocze: Path) -> bool:
 
 def scenariusze() -> list[str]:
     spec = importlib.util.spec_from_file_location(
-        "docs_screenshots", REPO / "bin" / "docs-screenshots.py"
+        "docs_screenshots", REPO / "bin" / "zrzuty" / "docs-screenshots.py"
     )
     modul = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(modul)
@@ -439,7 +438,7 @@ def main() -> int:
         if args.zostaw:
             print(
                 f"Serwer: {s.base}, baza: localhost:{s.pg_port}. Pojedynczy scenariusz: "
-                f"bin/docs-screenshots.py --base {s.base} NAZWA. Koniec: Ctrl-C."
+                f"bin/zrzuty/docs-screenshots.py --base {s.base} NAZWA. Koniec: Ctrl-C."
             )
             with contextlib.suppress(KeyboardInterrupt):
                 s.proces.wait()
