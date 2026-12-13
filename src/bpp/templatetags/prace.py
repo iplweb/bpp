@@ -214,6 +214,25 @@ def pola_rekordu(praca):
     return _PolaRekordu(praca)
 
 
+@register.simple_tag(takes_context=True)
+def metadane_cytowan(context, praca, autorzy, rekord=None):
+    """Metadane cytowań rekordu (``bpp.metadane_cytowan.MetadaneCytowan``).
+
+    Wydawnictwo nadrzędne bierzemy wyłącznie z ``nadrzedne_widoczne``
+    (kontekst widoku) — bez niego tytuł ukrytej książki nie trafia do
+    metadanych rozdziału.
+    """
+    from bpp.metadane_cytowan import MetadaneCytowan
+
+    return MetadaneCytowan(
+        praca,
+        autorzy,
+        request=context.get("request"),
+        nadrzedne=context.get("nadrzedne_widoczne"),
+        rekord=rekord,
+    )
+
+
 @register.filter(name="jsonify")
 def jsonify(value):
     """Convert a value to a JSON literal for use inside a <script> JSON-LD block.
@@ -391,8 +410,8 @@ def generate_coins(praca, autorzy):  # noqa
         coins_data.append(f"rft.volume={quote(str(praca.tom))}")
 
     # Issue
-    if hasattr(praca, "numer_zeszytu") and praca.numer_zeszytu:
-        coins_data.append(f"rft.issue={quote(str(praca.numer_zeszytu))}")
+    if getattr(praca, "nr_zeszytu", None):
+        coins_data.append(f"rft.issue={quote(str(praca.nr_zeszytu))}")
 
     # Pages — pierwsza_strona/ostatnia_strona to metody, więc trzeba je
     # wywołać; bez () do title= wyciekał repr bound-methody (FD#420).

@@ -124,14 +124,17 @@ class ModelZeSzczegolami(models.Model):
         self.szczegoly = sanityzuj_jesli_html(self.szczegoly)
         self.uwagi = sanityzuj_jesli_html(self.uwagi)
 
+    # Pole „strony” bywa wpisane różnie (półpauza, „s.”, numer artykułu) —
+    # reguły w ``bpp.util.strony``. Brak wartości to pusty napis.
     def pierwsza_strona(self):
-        return self.strony.split("-")[0]
+        from bpp.util.strony import rozbij_strony
+
+        return rozbij_strony(self.strony)[0] or ""
 
     def ostatnia_strona(self):
-        try:
-            return self.strony.split("-")[1]
-        except IndexError:
-            return self.pierwsza_strona()
+        from bpp.util.strony import rozbij_strony
+
+        return rozbij_strony(self.strony)[1] or ""
 
 
 class ModelZNumeremZeszytu(models.Model):
