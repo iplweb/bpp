@@ -140,6 +140,24 @@ def invalidate_uczelnia_cache_on_article_change(sender, instance, **kwargs):
     uniewaznij_cache_publiczny(sender=sender)
 
 
+def artykuly_na_stronie(uczelnia):
+    """Artykuły (dowolny status) przypisane do Site uczelni lub do wszystkich."""
+    site_id = uczelnia.site_id
+    return Article.objects.filter(Q(sites=site_id) | Q(sites__isnull=True)).distinct()
+
+
+def artykuly_publiczne(uczelnia):
+    """Artykuły widoczne dla odwiedzających: opublikowane, z datą <= teraz."""
+    return artykuly_na_stronie(uczelnia).filter(
+        status=Article.STATUS.published, published_on__lte=timezone.now()
+    )
+
+
+def moze_podgladac_artykuly(user):
+    """Redaktor (uprawnienie do edycji artykułów) widzi też szkice."""
+    return user.is_authenticated and user.has_perm("siteblog.change_article")
+
+
 # ``extra`` = generacja: unieważnianie przez ``uniewaznij_strone_glowna``,
 # NIE przez ``.invalidate()`` (patrz docstring ``bpp.cache_strony_glownej``).
 @cached(timeout=60 * 60, extra=generacja_strony_glownej)  # Cache for 1 hour
@@ -151,15 +169,16 @@ def get_uczelnia_context_data(uczelnia, article_slug=None):
     # ma M2M `sites`; pusty M2M = artykuł widoczny wszędzie (zgodnie z
     # help_textem w siteblog). on_site (CurrentSiteManager) jest strict —
     # wymusza Site_id i wyklucza puste M2M — więc używamy własnego Q.
-    site_id = uczelnia.site_id
-    visible_articles = Article.objects.filter(
-        Q(sites=site_id) | Q(sites__isnull=True)
-    ).distinct()
+    # Treść cache'owana wspólnie dla wszystkich (także anonimów), więc tylko
+    # artykuły opublikowane — również w widoku szczegółu: szkic lub artykuł
+    # z datą publikacji w przyszłości daje 404, nawet gdy ktoś zna slug.
+    # Podgląd dla redaktora idzie obok cache'a (``UczelniaView``).
+    visible_articles = artykuly_publiczne(uczelnia)
 
     if article_slug:
         context["article"] = get_object_or_404(visible_articles, slug=article_slug)
     else:
-        context["news"] = visible_articles.filter(status=Article.STATUS.published)[:5]
+        context["news"] = visible_articles[:5]
 
         # Multi-host: zawężamy do rekordów uczelni oglądającej przez
         # scope_rekord_do_uczelni. W single-host (jedna uczelnia) helper daje
@@ -241,7 +260,22 @@ class UczelniaView(
 
     def get_context_data(self, **kwargs):
         article_slug = self.kwargs.get("article_slug")
-        context = get_uczelnia_context_data(self.object, article_slug)
+        if article_slug and moze_podgladac_artykuly(self.request.user):
+            # Podgląd redaktora z pominięciem cache'a kontekstu (współdzielony
+            # z anonimami). ``cache_publiczny`` i tak omija zalogowanych.
+            article = get_object_or_404(
+                artykuly_na_stronie(self.object), slug=article_slug
+            )
+            context = {
+                "object": self.object,
+                "uczelnia": self.object,
+                "article": article,
+                "article_podglad": not artykuly_publiczne(self.object)
+                .filter(pk=article.pk)
+                .exists(),
+            }
+        else:
+            context = get_uczelnia_context_data(self.object, article_slug)
         context["show_zglos_button"] = self.object.sprawdz_uprawnienie(
             "formularz_zglaszania_publikacji", self.request
         )
