@@ -1,0 +1,12 @@
+{# Lista wyglądu znaczka + podgląd wybranej opcji (zrzut prawdziwego widżetu). #}
+{# Obrazek podmienia bpp/js/admin-podglad-znaczka.js po zmianie wyboru. #}
+<div class="bpp-podglad-znaczka" data-obrazki="{{ podglad.obrazki_json }}">
+    {% include "django/forms/widgets/select.html" %}
+    <figure class="bpp-podglad-znaczka__ramka">
+        <img class="bpp-podglad-znaczka__obrazek" src="{{ podglad.src }}"
+             alt="Podgląd wybranego wyglądu znaczka">
+        <figcaption class="bpp-podglad-znaczka__podpis">
+            Podgląd na przykładowej publikacji — liczby i kolory zależą od danych publikacji.
+        </figcaption>
+    </figure>
+</div>

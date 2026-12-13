@@ -248,11 +248,33 @@ def do_roku_default(request=None):
 
 
 class TypZnaczkaAltmetric(models.TextChoices):
-    """Warianty znaczka Altmetric (atrybut ``data-badge-type``)."""
+    """Warianty znaczka Altmetric (atrybut ``data-badge-type``).
 
-    DONUT = "donut", "Mały „pączek”"
-    MEDIUM_DONUT = "medium-donut", "Średni „pączek”"
-    BADGE = "badge", "Poziomy pasek z wynikiem"
+    Lista wg https://docs.altmetric.com/badges/customizations/. ``badge`` nie
+    jest wartością Altmetric — oznacza znaczek domyślny (bez atrybutu
+    ``data-badge-type``), poziomy z wynikiem; zostaje pod tym kluczem, żeby
+    nie przepisywać zapisanych ustawień."""
+
+    DONUT = "donut", "Mały „pączek” (64×64 px)"
+    MEDIUM_DONUT = "medium-donut", "Średni „pączek” (120×120 px)"
+    LARGE_DONUT = "large-donut", "Duży „pączek” (180×180 px)"
+    BADGE = "badge", "Poziomy znaczek z wynikiem (88×18 px)"
+    TYP_1 = "1", "Wąski znaczek z wynikiem (110×20 px)"
+    TYP_4 = "4", "Mały znaczek z wynikiem (85×15 px)"
+    BAR = "bar", "Kolorowy pasek bez wyniku (100×15 px)"
+    MEDIUM_BAR = "medium-bar", "Średni kolorowy pasek bez wyniku (120×18 px)"
+    LARGE_BAR = "large-bar", "Duży kolorowy pasek (180×27 px)"
+    TEXT = "text", "Sam tekst z wynikiem (link w kroju strony)"
+
+
+class WygladPlumX(models.TextChoices):
+    """Warianty widżetu PlumX (atrybut ``display`` elementu ``plumx-widget``;
+    wartości odczytane ze skryptu ``plumx-widget.js``)."""
+
+    PLUMPRINT = "plumprint", "Kwiatek „Plum Print”, szczegóły po najechaniu"
+    BADGE = "badge", "Mały znaczek"
+    SUMMARY = "summary", "Podsumowanie z liczbami w kategoriach"
+    DETAILS = "details", "Pełna lista metryk"
 
 
 class GrupaApiV1(models.TextChoices):
@@ -455,6 +477,45 @@ class Uczelnia(
         max_length=20,
         choices=TypZnaczkaAltmetric.choices,
         default=TypZnaczkaAltmetric.DONUT,
+    )
+    pokazuj_dimensions = models.BooleanField(
+        "Pokazuj znaczek Dimensions na stronie rekordu",
+        default=False,
+        help_text="Znaczek Dimensions (Digital Science) pokazuje liczbę "
+        "cytowań publikacji w bazie Dimensions. Widoczny tylko przy rekordach "
+        "z DOI i tylko wtedy, gdy Dimensions zna jakieś cytowania. Instytucja "
+        "powinna się zarejestrować w Dimensions (bezpłatnie dla uczelni, na "
+        "otwartych, niekomercyjnych stronach). UWAGA: dane pobiera przeglądarka "
+        "odwiedzającego z serwerów Dimensions (adres IP, adres oglądanej "
+        "strony trafiają do firmy trzeciej).",
+    )
+    pokazuj_plumx = models.BooleanField(
+        "Pokazuj znaczek PlumX na stronie rekordu",
+        default=False,
+        help_text="Znaczek PlumX (Elsevier, „Plum Print”) pokazuje użycie, "
+        "zapisy, wzmianki, media społecznościowe i cytowania publikacji. "
+        "Widoczny tylko przy rekordach z DOI i tylko wtedy, gdy PlumX ma dla "
+        "nich dane. Warunki Elsevier nie pozwalają na użycie komercyjne. "
+        "UWAGA: dane pobiera przeglądarka odwiedzającego z serwerów Elsevier "
+        "(adres IP, adres oglądanej strony trafiają do firmy trzeciej).",
+    )
+    plumx_wyglad = models.CharField(
+        "Wygląd znaczka PlumX",
+        max_length=20,
+        choices=WygladPlumX.choices,
+        default=WygladPlumX.PLUMPRINT,
+    )
+    pokazuj_scite = models.BooleanField(
+        "Pokazuj znaczek scite na stronie rekordu",
+        default=False,
+        help_text="Znaczek scite (Smart Citations) pokazuje, ile cytowań "
+        "publikację potwierdza, ile jej przeczy, a ile tylko o niej wspomina. "
+        "Widoczny tylko przy rekordach z DOI, które scite cytuje. scite "
+        "udostępnia znaczek bezpłatnie do użytku osobistego; instytucja "
+        "powinna przed włączeniem skontaktować się ze scite (patrz "
+        "dokumentacja). UWAGA: dane pobiera przeglądarka odwiedzającego "
+        "z serwerów scite (adres IP, adres oglądanej strony trafiają do firmy "
+        "trzeciej).",
     )
     zwijaj_dlugie_listy_autorow = models.BooleanField(
         "Zwijaj długie listy autorów na stronie rekordu",

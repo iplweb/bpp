@@ -217,3 +217,27 @@ def test_altmetric_w_ostrej_polityce_raportujacej(client, settings):
     assert "https://glitchtip.example.com/api/1/security/?sentry_key=klucz" in (
         _zrodla(ostra, "report-uri")
     )
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "typ,atrybut",
+    [
+        ("large-bar", 'data-badge-type="large-bar"'),
+        ("1", 'data-badge-type="1"'),
+        ("text", 'data-badge-type="text"'),
+        # „badge” to znaczek domyślny Altmetric — bez atrybutu
+        ("badge", None),
+    ],
+)
+def test_altmetric_ksztalty_znaczka(client, typ, atrybut):
+    _uczelnia(pokazuj_altmetric=True, altmetric_typ_znaczka=typ)
+    praca = baker.make(Wydawnictwo_Ciagle, doi=DOI)
+
+    tresc = _pobierz(client, praca).content.decode()
+
+    assert 'class="altmetric-embed"' in tresc
+    if atrybut:
+        assert atrybut in tresc
+    else:
+        assert "data-badge-type" not in tresc
