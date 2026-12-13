@@ -1,0 +1,7 @@
+Strona autora: sekcja „Osiągnięcia naukowe” (dane pobierane z RAD-on) jest
+teraz w ramce, tak jak pozostałe sekcje profilu (afiliacja, cytowania,
+statystyki itd.). Wcześniej była to jedyna sekcja wyświetlana bez ramki i tła.
+Gdy RAD-on nie zwraca dla autora żadnych osiągnięć, sekcja nadal znika
+w całości — nie zostaje po niej pusta ramka. Bez zmian pozostaje sposób
+pobierania danych, warunek wyświetlania (sekcja tylko dla autorów z ORCID)
+oraz to, że sekcja zajmuje całą szerokość strony.

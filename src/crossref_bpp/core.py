@@ -38,6 +38,7 @@ from import_common.normalization import (
     normalize_orcid,
     normalize_publisher,
 )
+from import_common.zgodnosc_osob import zgodna_z_autorem
 
 
 class StatusPorownania(models.TextChoices):
@@ -364,7 +365,13 @@ class Komparator:
                 ret = Autor.objects.get(orcid__iexact=orcid)
             except Autor.DoesNotExist:
                 pass
-            if ret:
+            # BPP-3V: ORCID z danych źródła bywa błędny (zamienione numery
+            # współautorów u wydawcy, ORCID przypięty przez GROBID kolejnej
+            # osobie). Autor o wyraźnie innym nazwisku lub imieniu to nie
+            # dopasowanie — szukamy dalej po imieniu i nazwisku.
+            if ret and zgodna_z_autorem(
+                wartosc.get("family"), wartosc.get("given"), ret
+            ):
                 return WynikPorownania(
                     StatusPorownania.DOKLADNE, "dopasowanie po ORCID", rekordy=[ret]
                 )

@@ -131,6 +131,7 @@ from .wizard import (
     DoneView,
     FetchView,
     IndexView,
+    KlasyfikacjaView,
     MultipleWorksImportDetailView,
     PbnCheckView,
     PbnClearView,
@@ -197,6 +198,7 @@ __all__ = [
     "SessionListView",
     "SourceView",
     "VerifyView",
+    "KlasyfikacjaView",
     "WieleDoiView",
     # Funkcje (pakiet wystawia je z prefixem _ — patrz docstring modułu)
     "_add_authors_to_record",

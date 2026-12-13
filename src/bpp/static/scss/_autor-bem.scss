@@ -879,7 +879,7 @@
   &__karta {
     display: flow-root;
     height: 100%;
-    padding: 1rem 1.25rem;
+    padding: 1.5rem 1.75rem;
     background: #fff;
     border: 1px solid #e3e6ea;
     border-radius: 6px;
@@ -1258,6 +1258,12 @@
 
 // Podpis źródła ma sens dopiero, gdy dane już są.
 .radon-osiagniecia[data-radon-laduje] .radon-osiagniecia__zrodlo {
+  display: none;
+}
+
+// Sekcja RAD-on stoi w karcie (FD#712). Gdy RAD-on nie ma danych,
+// radon-profil.js ukrywa samą sekcję — bez tego zostałaby pusta ramka.
+.autor-page__karta:has(> .radon-osiagniecia[hidden]) {
   display: none;
 }
 

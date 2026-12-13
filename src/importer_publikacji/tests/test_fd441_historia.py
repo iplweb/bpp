@@ -158,7 +158,8 @@ def test_autor_utworzony_przez_importer_ma_historie(
 
 def _sesja_z_orcid(importer_user, orcid):
     sesja = _make_session_with_unmatched(importer_user, count=1)
-    sesja.authors.update(orcid=orcid)
+    # BPP-3V: ORCID dopasowuje tylko autora o zgodnym imieniu i nazwisku.
+    sesja.authors.update(orcid=orcid, family_name="Istniejacy", given_name="")
     return sesja
 
 

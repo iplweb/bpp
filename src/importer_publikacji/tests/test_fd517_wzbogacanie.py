@@ -608,7 +608,9 @@ def test_krok_autorzy_mowi_ze_to_istniejacy_rekord(admin_client, sesja_autorow):
 
     assert "istniejącego rekordu" in tresc
     assert "Dodaj autorów do rekordu" in tresc
-    assert "Potwierdź i przejdź dalej" not in tresc
+    # Zakładki kroków: tylko „Autorzy” i „Dodanie do rekordu”.
+    assert 'data-krok="dodanie"' in tresc
+    assert 'data-krok="punktacja"' not in tresc
 
 
 def test_zwykla_sesja_importu_ma_krok_autorzy_bez_zmian(admin_client, uczelnia):
@@ -626,7 +628,8 @@ def test_zwykla_sesja_importu_ma_krok_autorzy_bez_zmian(admin_client, uczelnia):
 
     tresc = admin_client.get(url).content.decode()
 
-    assert "Potwierdź i przejdź dalej" in tresc
+    assert 'id="authors-confirm"' in tresc
+    assert 'data-krok="punktacja"' in tresc
     assert "istniejącego rekordu" not in tresc
     assert "Dodaj autorów do rekordu" not in tresc
 
