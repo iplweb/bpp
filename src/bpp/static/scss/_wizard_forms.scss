@@ -671,7 +671,10 @@
 }
 
 // Motywy pogrubiają linki w ramce kroku — zakładki mają wagę zwykłą.
-#importer-wizard .importer-kroki__krok > a {
+// Bez identyfikatora `#importer-wizard` (ten zostaje dla reguł przycisków
+// zależnych od motywu): dwa `:not()` dają (0,4,1), więcej niż globalne
+// `.callout a:not(.close-button):not(.button)` (0,3,1).
+.importer-kroki .importer-kroki__krok > a:not(.close-button):not(.button) {
     font-weight: normal;
 }
 
@@ -803,23 +806,24 @@
     gap: 0.5rem;
 }
 
-// Identyfikator: reguły motywów dla linków w ramce kroku są mocniejsze od klasy.
-#importer-wizard .importer-pasek-akcji__linki {
+// Reguły motywów dla linków w ramce kroku są mocniejsze od samej klasy —
+// stąd `:not()` przy linkach (jak przy zakładkach wyżej).
+.importer-pasek-akcji .importer-pasek-akcji__linki {
     display: flex;
     flex-basis: 100%;
     flex-wrap: wrap;
     gap: 0.25rem 1.5rem;
     font-size: 0.875rem;
 
-    a,
+    a:not(.close-button):not(.button),
     .importer-porzuc {
         color: var(--bpp-tekst-przygaszony, #6c757d);
         font-weight: normal;
         text-decoration: none;
     }
 
-    a:hover,
-    a:focus,
+    a:not(.close-button):not(.button):hover,
+    a:not(.close-button):not(.button):focus,
     .importer-porzuc:hover,
     .importer-porzuc:focus {
         text-decoration: underline;
