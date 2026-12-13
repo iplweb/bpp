@@ -62,11 +62,13 @@ def zgodna_z_autorem(family, given, autor) -> bool:
     return _imiona_zgodne(_czlony(given), _czlony(autor.imiona))
 
 
-def opis_niezgodnosci(family, given, autor, identyfikator):
-    """Komunikat dla redaktora, gdy identyfikator wskazuje kogoś innego."""
+def opis_niezgodnosci(family, given, autor, identyfikator, skad="w danych źródła"):
+    """Komunikat dla redaktora, gdy identyfikator wskazuje kogoś innego.
+
+    ``skad`` mówi, skąd przyszedł identyfikator (np. „w danych z Crossrefu”)."""
     zapis = f"{family} {given}".strip()
     return (
-        f"{identyfikator} z danych źródła należy w BPP do autora {autor}, "
-        f"a w danych pracy jest „{zapis}” — to najpewniej błąd w danych "
-        "źródła. Wybierz właściwą osobę ręcznie."
+        f"{identyfikator} {skad} stoi przy „{zapis}”, a w BPP ma go autor "
+        f"{autor} — to najpewniej błąd w danych, z których importujesz. "
+        "Wybierz właściwą osobę ręcznie."
     )

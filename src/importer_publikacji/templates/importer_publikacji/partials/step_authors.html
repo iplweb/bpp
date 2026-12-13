@@ -182,11 +182,12 @@
     {% if orcid_settable_count > 0 %}
         <form hx-post="{% url 'importer_publikacji:authors-set-orcids' session.pk %}"
               hx-target="#importer-wizard"
-              hx-confirm="Ustawić ORCIDy {{ orcid_settable_count }} autorom w BPP, którzy nie mają jeszcze ORCID?">
+              hx-confirm="Ustawić ORCIDy na podstawie danych {{ orcid_zrodla }} {{ orcid_settable_count }} autorom, którzy nie mają ORCID w bazie BPP?">
             {% csrf_token %}
             <button type="submit" class="button success">
                 <span class="fi-check"></span>
-                Ustaw ORCIDy autorom bez ORCIDów
+                Ustaw ORCIDy na podstawie danych {{ orcid_zrodla }}
+                osobom bez ORCIDów w bazie BPP
                 ({{ orcid_settable_count }})
             </button>
         </form>

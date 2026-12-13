@@ -116,7 +116,33 @@ def test_baner_o_cudzym_orcid_i_powtorzonym_orcid(steuden, admin_user):
     assert len(komunikaty) == 2
     assert komunikaty[0].startswith("Pozycja 2: ")
     assert "Steuden" in komunikaty[0] and "Augustyn Krzysztof" in komunikaty[0]
-    assert "pozycje 3, 4" in komunikaty[1]
+    assert "pozycja 3 — Dziedzic Radosław" in komunikaty[1]
+    assert "pozycja 4 — Preizner-Rzucidło Ewelina" in komunikaty[1]
+    assert "W BPP nie ma go żaden autor." in komunikaty[1]
+
+
+@pytest.mark.django_db
+def test_baner_nazywa_zrodlo_orcid(admin_user):
+    """Komunikat mówi, skąd ORCID: PDF (GROBID), Crossref dołożony przy
+    scalaniu, praca w PBN — a nie ogólnie „dane źródła”."""
+    dziedzic = baker.make(
+        Autor, nazwisko="Dziedzic", imiona="Radosław", orcid=ORCID_DZIEDZIC
+    )
+    session = baker.make(ImportSession, created_by=admin_user, provider_name="Plik PDF")
+    _wiersz(session, 0, "Dziedzic", "Radosław", ORCID_DZIEDZIC)
+    w = _wiersz(session, 1, "Preizner-Rzucidło", "Ewelina", ORCID_DZIEDZIC)
+
+    (komunikat_pozycji, komunikat_powtorzenia) = niezgodne_identyfikatory(session)
+
+    assert komunikat_pozycji.startswith("Pozycja 2: ")
+    assert "z pliku PDF (GROBID)" in komunikat_pozycji
+    assert "w BPP ma go autor Dziedzic Radosław" in komunikat_pozycji
+    assert "z pliku PDF (GROBID)" in komunikat_powtorzenia
+    assert f"W BPP ten ORCID ma autor {dziedzic}." in komunikat_powtorzenia
+
+    w.pochodzenie = {"orcid": "CrossRef"}
+    w.save()
+    assert "w danych z Crossrefu" in niezgodne_identyfikatory(session)[0]
 
 
 @pytest.mark.django_db

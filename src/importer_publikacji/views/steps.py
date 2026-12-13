@@ -35,7 +35,11 @@ from ..forms import PunktacjaForm, SourceForm, VerifyForm
 from ..inny_pbn_uid import imiennicy, wiersze_bez_zgody
 from ..models import ImportedAuthor, ImportSession
 from ..providers.crossref import jest_licencja_cc
-from .authors import _niedopasowani_bez_odpowiednika_pbn, _orcid_settable_qs
+from .authors import (
+    _niedopasowani_bez_odpowiednika_pbn,
+    _orcid_settable_qs,
+    skad_orcid,
+)
 from .helpers import (
     STEP_AUTHORS,
     STEP_PUNKTACJA,
@@ -440,7 +444,15 @@ def _authors_context(request, session):
     stats["imiennicy"] = sum(1 for a in all_authors if imiennicy(a))
     stats["do_utworzenia"] = stats["unmatched"] - stats["imiennicy"]
 
-    orcid_settable_count = _orcid_settable_qs(session).count()
+    do_ustawienia = list(_orcid_settable_qs(session).select_related("session"))
+    orcid_settable_count = len(do_ustawienia)
+    # Napis przycisku mówi, skąd ORCID-y: „danych z Crossrefu” itd.
+    orcid_zrodla = " i ".join(
+        dict.fromkeys(
+            skad_orcid(w).removeprefix("w ").removeprefix("danych ")
+            for w in do_ustawienia
+        )
+    )
 
     return {
         "session": session,
@@ -451,6 +463,7 @@ def _authors_context(request, session):
         "niezgodne_identyfikatory": niezgodne_identyfikatory(session),
         "stats": stats,
         "orcid_settable_count": orcid_settable_count,
+        "orcid_zrodla": orcid_zrodla,
         # FD#510: ilu z niedopasowanych powstałoby bez odpowiednika w PBN
         # (None = zbyt wielu, by sprawdzać przy każdym wyświetleniu).
         "bez_odpowiednika_pbn": _niedopasowani_bez_odpowiednika_pbn(session),

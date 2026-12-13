@@ -590,7 +590,11 @@ def _orcid_do_utworzenia(imported):
         imported.family_name, imported.given_name, existing
     ):
         uwaga = opis_niezgodnosci(
-            imported.family_name, imported.given_name, existing, f"ORCID {orcid}"
+            imported.family_name,
+            imported.given_name,
+            existing,
+            f"ORCID {orcid}",
+            skad_orcid(imported),
         )
         return None, None, uwaga
     return orcid, existing, ""
@@ -740,12 +744,32 @@ def _create_unmatched_authors(session, obca, user=None):
     zastosuj_dyscypliny_z_profilu(session, tylko=wiersze)
 
 
+ZRODLA_ORCID = {
+    "CrossRef": "w danych z Crossrefu",
+    "Plik PDF": "w danych odczytanych z pliku PDF (GROBID)",
+}
+
+
+def skad_orcid(wiersz):
+    """Skąd pochodzi ORCID wiersza — do komunikatów dla redaktora.
+
+    ``pochodzenie["orcid"]`` ustawia scalanie źródeł, gdy ORCID dołożyło
+    inne źródło niż główne (Crossref albo praca w PBN o tym id)."""
+    dolozony = (wiersz.pochodzenie or {}).get("orcid")
+    if dolozony in ZRODLA_ORCID:
+        return ZRODLA_ORCID[dolozony]
+    if dolozony:
+        return f"w danych pracy w PBN ({dolozony})"
+    dostawca = wiersz.session.provider_name
+    return ZRODLA_ORCID.get(dostawca, f"w danych ze źródła „{dostawca}”")
+
+
 def niezgodne_identyfikatory(session):
     """BPP-3V: pozycje, których ORCID albo identyfikator osoby w PBN wskazuje
     w BPP osobę o wyraźnie innym nazwisku lub imieniu, oraz ORCID-y powtórzone
     przy różnych osobach listy. Zwraca listę komunikatów do baneru nad
     tabelą autorów (pusta = brak problemu)."""
-    wiersze = list(session.authors.order_by("order"))
+    wiersze = list(session.authors.select_related("session").order_by("order"))
     orcidy = {w.orcid.upper() for w in wiersze if w.orcid}
     uidy = {w.pbn_uid for w in wiersze if w.pbn_uid}
     po_orcid = {
@@ -766,7 +790,11 @@ def niezgodne_identyfikatory(session):
             komunikaty.append(
                 pozycja
                 + opis_niezgodnosci(
-                    w.family_name, w.given_name, autor, f"ORCID {w.orcid}"
+                    w.family_name,
+                    w.given_name,
+                    autor,
+                    f"ORCID {w.orcid}",
+                    skad_orcid(w),
                 )
             )
         powiazani = po_uid.get(w.pbn_uid, [])
@@ -780,6 +808,7 @@ def niezgodne_identyfikatory(session):
                     w.given_name,
                     powiazani[0],
                     f"Identyfikator osoby w PBN {w.pbn_uid}",
+                    "w danych pracy w PBN",
                 )
             )
 
@@ -790,9 +819,30 @@ def niezgodne_identyfikatory(session):
     for orcid, grupa in przy_orcid.items():
         nazwiska = {(w.family_name, w.given_name) for w in grupa}
         if len(nazwiska) > 1:
-            pozycje = ", ".join(str(w.order + 1) for w in grupa)
-            komunikaty.append(
-                f"ORCID {orcid} jest w danych źródła przy kilku różnych osobach "
-                f"(pozycje {pozycje}) — co najmniej jedna z nich ma go błędnie."
-            )
+            komunikaty.append(_opis_powtorzonego_orcid(orcid, grupa, po_orcid))
     return komunikaty
+
+
+def _opis_powtorzonego_orcid(orcid, grupa, po_orcid):
+    """Ten sam ORCID przy kilku osobach listy: skąd każda go ma i do kogo
+    należy w BPP."""
+    zrodla = {skad_orcid(w) for w in grupa}
+    wspolne = zrodla.pop() if len(zrodla) == 1 else None
+    przy = "; ".join(
+        f"pozycja {w.order + 1} — {w.family_name} {w.given_name}".strip()
+        + ("" if wspolne else f" ({skad_orcid(w)})")
+        for w in grupa
+    )
+    wlasciciel = po_orcid.get(orcid)
+    w_bpp = (
+        f"W BPP ten ORCID ma autor {wlasciciel}."
+        if wlasciciel
+        else "W BPP nie ma go żaden autor."
+    )
+    return (
+        f"ORCID {orcid} {wspolne + ' ' if wspolne else ''}przypisano kilku "
+        f"różnym osobom: {przy}. "
+        f"Jeden ORCID należy do jednej osoby, więc co najmniej jedno "
+        f"przypisanie jest błędne. {w_bpp} Sprawdź ORCID na stronie pracy "
+        "lub w rejestrze orcid.org."
+    )
