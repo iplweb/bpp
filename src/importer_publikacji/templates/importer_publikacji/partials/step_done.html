@@ -1,4 +1,8 @@
-{% load prace %}
+{% load prace importer_tags %}
+{% kroki_importu session "done" as kroki %}
+<div class="importer-kroki-ramka">
+    {% include "importer_publikacji/partials/_zakladki_krokow.html" %}
+</div>
 {% if messages %}
     {% for message in messages %}
         <div class="callout
@@ -86,7 +90,7 @@
     {% if record %}
         <div class="grid-x grid-margin-x grid-margin-y">
             <div class="cell medium-6 large-3">
-                <a href="/admin/bpp/{% if session.jest_wydawnictwem_zwartym %}wydawnictwo_zwarte{% else %}wydawnictwo_ciagle{% endif %}/{{ record.pk }}/change/"
+                <a href="{{ session.created_record_admin_url }}"
                    class="button expanded">
                     <span class="fi-pencil"></span>
                     Edytuj w module redagowania

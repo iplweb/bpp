@@ -1,0 +1,9 @@
+{# Treść jednej zakładki kroku (_zakladki_krokow.html): numer, nazwa, znacznik problemu. #}
+<span class="importer-kroki__numer" aria-hidden="true">{% if z.stan == "zrobiony" and not z.biezaca %}<span class="fi-check"></span>{% else %}{{ forloop.counter }}{% endif %}</span>
+<span class="importer-kroki__etykieta">{{ z.etykieta }}</span>
+{% if z.problem %}
+    <span class="importer-kroki__problem">
+        <span class="fi-alert" aria-hidden="true"></span>
+        <span class="show-for-sr">{{ z.problem }}</span>
+    </span>
+{% endif %}

@@ -1,3 +1,5 @@
+{% if naglowek_oob %}<h1 id="naglowek-importu" hx-swap-oob="true">Import publikacji nie powiódł się</h1>{% endif %}
+{% if naglowek_oob %}{% include "importer_publikacji/partials/_zakladki_statusu.html" with oob=True %}{% endif %}
 {% load importer_tags %}
 <div class="callout alert">
     {# Naglowek bledu importu - polski komunikat dla usera #}

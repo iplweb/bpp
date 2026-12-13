@@ -61,7 +61,9 @@ class ImportTaskStatusView(ImporterPermissionMixin, View):
             if is_htmx
             else "importer_publikacji/step_task_status.html"
         )
-        ctx = {"session": session}
+        # HTMX podmienia tylko blok postępu — nagłówek strony zmieniamy
+        # przez hx-swap-oob w task_error.html.
+        ctx = {"session": session, "naglowek_oob": is_htmx}
         if session.last_failed_stage == "create":
             # FD#623: tworzenie rekordu odrzucone z powodu dyscyplin autorów
             # — pokaż listę z odnośnikami; po poprawce „Spróbuj ponownie".

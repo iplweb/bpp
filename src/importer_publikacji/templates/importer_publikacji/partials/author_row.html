@@ -1,8 +1,9 @@
 {% load importer_tags %}
 {% jest_zdublowany author as zdublowany %}
+{# Podgląd sesji zakończonej: wiersz nie otwiera okna edycji autora. #}
 <tr id="author-row-{{ author.pk }}"
-    class="author-row-clickable{% if zdublowany %} author-row-zdublowany{% endif %}"
-    style="cursor:pointer{% if zdublowany %};outline:2px solid #cc4b37;outline-offset:-2px{% endif %}"
+    class="{% if not session.tylko_do_odczytu %}author-row-clickable{% endif %}{% if zdublowany %} author-row-zdublowany{% endif %}"
+    style="{% if not session.tylko_do_odczytu %}cursor:pointer{% endif %}{% if zdublowany %};outline:2px solid #cc4b37;outline-offset:-2px{% endif %}"
     data-author-id="{{ author.pk }}"
     data-author-name="{{ author.display_name }}"
     data-match-url="{% url 'importer_publikacji:author-match' session.pk author.pk %}"
@@ -22,7 +23,7 @@
         {{ author.display_name }}
         {# FD#512: po obu stronach została jedna osoba bez pary — podpowiedź, nie automat #}
         {% with osoba=author|osoba_z_pbn_bez_pary:session %}
-            {% if osoba %}
+            {% if osoba and not session.tylko_do_odczytu %}
                 <form class="osoba-z-pbn"
                       hx-post="{% url 'importer_publikacji:author-use-pbn-person' session.pk author.pk %}"
                       hx-target="#author-row-{{ author.pk }}"
@@ -254,6 +255,8 @@
                 <small>{{ row_error }}</small>
             </div>
         {% endif %}
+        {# Podgląd sesji zakończonej: bez akcji zmieniających dane. #}
+        {% if not session.tylko_do_odczytu %}
         <button type="button"
                 class="button small secondary btn-edit-author">
             <span class="fi-pencil"></span>
@@ -302,5 +305,6 @@
                 Usuń
             </button>
         </form>
+        {% endif %}
     </td>
 </tr>

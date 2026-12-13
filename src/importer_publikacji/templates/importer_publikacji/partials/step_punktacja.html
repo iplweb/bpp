@@ -1,5 +1,8 @@
+{% load importer_tags %}
+{% kroki_importu session "punktacja" as kroki %}
 <div class="callout">
-    <h4><span class="fi-graph-bar"></span> Krok: Punktacja</h4>
+    {% include "importer_publikacji/partials/_zakladki_krokow.html" %}
+    <h4><span class="fi-graph-bar"></span> Punktacja</h4>
 
     {% if session.jest_wydawnictwem_zwartym %}
         <p><strong>Wydawca:</strong>
@@ -53,6 +56,8 @@
           hx-target="#importer-wizard"
           hx-indicator="#punktacja-spinner">
         {% csrf_token %}
+        {# Podgląd sesji zakończonej: pole wyłączone, bez zapisu. #}
+        <fieldset class="importer-pola-kroku" {% if kroki.tylko_do_odczytu %}disabled{% endif %}>
         <div class="field-group">
             <label class="field-label" for="id_punkty_kbn">Punkty MNiSW</label>
             {{ form.punkty_kbn }}
@@ -66,14 +71,22 @@
             </div>
         {% endif %}
 
-        <button type="button" class="button secondary"
-                hx-get="{% url 'importer_publikacji:authors' session.pk %}"
-                hx-target="#importer-wizard">
-            <span class="fi-arrow-left"></span> Wstecz
-        </button>
-        <button type="submit" class="button">
-            Dalej <span class="fi-arrow-right"></span>
-        </button>
+        </fieldset>
+
+        <div class="importer-pasek-akcji">
+            {% include "importer_publikacji/partials/_pasek_akcji_wstecz.html" %}
+            <div class="importer-pasek-akcji__glowne">
+                {% if kroki.tylko_do_odczytu %}
+                    {% include "importer_publikacji/partials/_pasek_akcji_podglad.html" %}
+                {% else %}
+                    <button type="submit" class="button">
+                        Dalej
+                        <span class="fi-arrow-right"></span>
+                    </button>
+                {% endif %}
+            </div>
+            {% include "importer_publikacji/partials/_pasek_akcji_linki.html" %}
+        </div>
     </form>
 
     <div id="punktacja-spinner" class="htmx-indicator">
