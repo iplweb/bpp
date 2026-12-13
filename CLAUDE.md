@@ -222,7 +222,7 @@ testy dotknięte zmianą w worktree PR-a. Szczegóły:
 ## Zrzuty ekranu do dokumentacji i bazy wiedzy
 
 Zrzuty z oznaczeniami (strzałki, ramki, podpisy) do `docs/` i do artykułów
-Freshdeska robi **wyłącznie** `bin/docs-screenshots.py` (scenariusz na
+Freshdeska robi **wyłącznie** `bin/zrzuty/docs-screenshots.py` (scenariusz na
 artykuł) — nie ręcznie i nie ad hoc innym skryptem. Dane demo motyw
 `trylogia` z `--bez-prefiksu`, zwykłe konto `olenka` (nie admin), PNG do
 `docs/images/<sekcja>/<scenariusz>/`. Freshdesk linkuje te pliki z GitHub
@@ -261,7 +261,7 @@ make tests-without-playwright    # fast, no browser tests
   równoległe przebiegi z `-n` czekają na siebie („pytest-busy: waiting…”).
   Nie obchodź tego (`--busy=off`) — czekający przebieg puść w tle i rób
   w tym czasie co innego. `make tests*` wkłada pytest do tego samego
-  slice'a przez `bin/memory_guard.sh`.
+  slice'a przez `bin/ci/memory_guard.sh`.
 - Inne ciężkie polecenia (`make assets`, skrypty na dużych dumpach) też
   zamykaj w limicie: `systemd-run --user --scope -q --slice=pytest.slice
   -p MemoryMax=8G -- <polecenie>`. Podgląd: `systemd-cgtop`,
@@ -326,7 +326,7 @@ Nazwa pliku: `<slug>.<typ>.rst` (albo `.md`), gdzie `<typ>`:
 Treść po polsku, zwięźle (jedno zdanie/akapit). Numer zgłoszenia w slugu
 dla ticketów (np. `fd407.bugfix.rst`); `#443` linkuje się do GitHub Issues.
 
-CI (workflow `Newsfragments`, `bin/check-fd-newsfragments.py`) wymaga
+CI (workflow `Newsfragments`, `bin/ci/check-fd-newsfragments.py`) wymaga
 fragmentu `fd<N>.<typ>.rst` dla każdego `FD#<N>` w tytule PR-a. Świadomy
 wyjątek: etykieta `bez-newsfragmentu`. Dla ticketów opis ma być dokładny
 (co było źle, co jest teraz, gdzie to widać w UI) — trafia do klientów.

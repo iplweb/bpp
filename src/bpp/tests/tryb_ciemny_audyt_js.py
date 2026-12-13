@@ -1,6 +1,6 @@
 """Skrypt audytu trybu ciemnego (JS uruchamiany w stronie przez Playwright).
 
-Wspólny dla `bin/tryb-ciemny-audyt.py` i testu `test_tryb_ciemny.py` — leży
+Wspólny dla `bin/css/tryb-ciemny-audyt.py` i testu `test_tryb_ciemny.py` — leży
 w `src/`, bo obraz testowy w CI nie zawiera katalogu `bin/`.
 """
 

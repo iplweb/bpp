@@ -222,7 +222,7 @@ def _odpowiedz_bledem_kompilacji(wynik):
     return JsonResponse(dane, status=400)
 
 
-# Miniaturki gotowych motywów (``bin/zrzuty-motywow.py``) — klucz motywu z
+# Miniaturki gotowych motywów (``bin/zrzuty/zrzuty-motywow.py``) — klucz motywu z
 # ``GOTOWE`` w motyw-konfig.js → adres pliku statycznego.
 KATALOG_MINIATUR = Path(__file__).resolve().parent.parent / "static/bpp/images/motywy"
 

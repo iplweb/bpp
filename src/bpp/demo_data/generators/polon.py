@@ -83,7 +83,7 @@ NAGLOWKI: tuple[str, ...] = (
     "ORCID",
 )
 
-# Domyślne dyscypliny = te same co w ``bin/docs-demo-sloty.py``. Cel FTE
+# Domyślne dyscypliny = te same co w ``bin/zrzuty/dane/sloty.py``. Cel FTE
 # (suma etat × udział N na rok): trzy dyscypliny powyżej progu 12,
 # „nauki teologiczne" celowo poniżej (dyscyplina nieraportowana).
 DOMYSLNE_DYSCYPLINY: tuple[tuple[str, Decimal], ...] = (

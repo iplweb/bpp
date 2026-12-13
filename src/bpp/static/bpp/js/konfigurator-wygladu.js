@@ -1909,7 +1909,7 @@
     });
 
     // „Wczytaj motyw”: kafelki zapisanych w tej bazie („Zapisz…”) i gotowych
-    // motywów (ze zrzutem strony, bin/zrzuty-motywow.py). Kliknięcie od razu
+    // motywów (ze zrzutem strony, bin/zrzuty/zrzuty-motywow.py). Kliknięcie od razu
     // wczytuje motyw.
     var elMoje = document.getElementById("moje-motywy");
     var elKafelkiMoich = document.getElementById("kafelki-moich");

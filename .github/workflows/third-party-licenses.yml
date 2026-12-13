@@ -1,7 +1,7 @@
 name: Third-party licenses
 
 # Regenerates THIRD_PARTY_LICENSES.txt and the docs page
-# docs/o-projekcie/licencje-zewnetrzne.md (bin/third-party-licenses.py)
+# docs/o-projekcie/licencje-zewnetrzne.md (bin/ci/third-party-licenses.py)
 # from uv.lock, package.json/yarn.lock and licenses/vendored.toml.
 #
 # Runs weekly and on demand. When the output changed, it pushes the branch
@@ -80,7 +80,7 @@ jobs:
 
       - name: Generate
         run: |
-          uv run --no-sync python bin/third-party-licenses.py \
+          uv run --no-sync python bin/ci/third-party-licenses.py \
             --docs docs/o-projekcie/licencje-zewnetrzne.md
 
       - name: Open or update the pull request
