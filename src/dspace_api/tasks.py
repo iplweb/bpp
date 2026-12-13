@@ -108,3 +108,29 @@ def przelicz_kolekcje_wyslanych(przeliczenie_id):
         p.zakonczono = timezone.now()
         p.save(update_fields=["status", "blad", "zakonczono"])
         raise
+
+
+#: Ponowienia przy niedostępnym DSpace: 1, 2, 4, 8, 16 min (łącznie ~0,5 h).
+WYCOFANIE_MAX_PONOWIEN = 5
+WYCOFANIE_PIERWSZE_OPOZNIENIE = 60
+
+
+@app.task(bind=True, ignore_result=True, max_retries=WYCOFANIE_MAX_PONOWIEN)
+def synchronizuj_wycofanie_w_dspace(self, sent_id):
+    """Kosz BPP → wycofanie itemu w DSpace, przywrócenie → reinstate.
+
+    Gdy DSpace nie odpowiada albo odrzuca żądanie, task ponawia się
+    z rosnącym opóźnieniem; po ostatniej próbie błąd idzie do zgłaszania
+    błędów, a jego treść zostaje w ``SentToDSpace.blad_wycofania``."""
+    from dspace_api.client import BLEDY_DSPACE
+    from dspace_api.wycofanie import synchronizuj_wycofanie
+
+    try:
+        synchronizuj_wycofanie(sent_id)
+    except BLEDY_DSPACE as e:
+        if self.request.retries >= self.max_retries:
+            capture_exception()
+            raise
+        raise self.retry(
+            exc=e, countdown=WYCOFANIE_PIERWSZE_OPOZNIENIE * 2**self.request.retries
+        ) from e

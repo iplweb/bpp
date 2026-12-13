@@ -276,9 +276,10 @@ class SentToDSpaceAdmin(admin.ModelAdmin):
         "submitted_successfully",
         "dspace_uuid",
         "repozytorium_link",
+        "wycofany",
         "last_updated_on",
     ]
-    list_filter = ["submitted_successfully", "uczelnia"]
+    list_filter = ["submitted_successfully", "wycofany", "uczelnia"]
     search_fields = ["object_id", "exception"]
     readonly_fields = [
         "content_type",
@@ -293,6 +294,9 @@ class SentToDSpaceAdmin(admin.ModelAdmin):
         "submitted_at",
         "exception",
         "api_response_status",
+        "wycofany",
+        "wycofany_at",
+        "blad_wycofania",
         "last_updated_on",
     ]
 

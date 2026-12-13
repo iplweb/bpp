@@ -240,6 +240,29 @@ class DSpaceClient:
             )
         return item_uuid
 
+    def ustaw_wycofanie(self, item_uuid, wycofany, timeout=30):
+        """Wycofaj (``wycofany=True``) albo przywróć (``False``) item w DSpace.
+
+        DSpace 7+ REST (RestContract, items.md, „withdraw” / „reinstate”):
+        ``PATCH /api/core/items/{uuid}`` z treścią
+        ``[{"op": "replace", "path": "/withdrawn", "value": true|false}]``;
+        wymaga konta administratora. Biblioteka ``dspace-rest-client``
+        połyka błędy HTTP (zwraca surową odpowiedź), więc status sprawdzamy
+        sami. Wymaga wcześniejszego ``authenticate()``."""
+        self._ustaw_timeout(timeout)
+        url = f"{self.uczelnia.dspace_api_endpoint.rstrip('/')}/core/items/{item_uuid}"
+        r = self._raw.api_patch(url, "replace", "/withdrawn", bool(wycofany))
+        if r is None:
+            raise DSpaceApiError(f"Nie wysłano żądania PATCH do {url}")
+        if r.status_code in (401, 403):
+            raise DSpaceBrakDostepu(
+                f"DSpace odmówił dostępu (HTTP {r.status_code}) do {url}"
+            )
+        if r.status_code != 200:
+            raise DSpaceApiError(
+                f"DSpace zwrócił HTTP {r.status_code} dla {url}: {r.text[:200]}"
+            )
+
     def ensure_bundle(self, item_uuid, name="ORIGINAL"):
         # Faza 11: zweryfikować sygnaturę wobec żywego DSpace 9.x
         return self._raw.create_bundle(parent=str(item_uuid), name=name)

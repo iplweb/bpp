@@ -125,6 +125,24 @@ class SentToDSpace(models.Model):
     )
     last_updated_on = models.DateTimeField("Data operacji", auto_now=True)
 
+    # Kosz BPP → item wycofany (withdrawn) w DSpace; przywrócenie z kosza
+    # → przywrócony (reinstate). Patrz ``dspace_api/wycofanie.py``.
+    wycofany = models.BooleanField(
+        "Wycofany z repozytorium",
+        default=False,
+        db_index=True,
+        help_text="Praca trafiła do kosza w BPP, więc item w DSpace został "
+        "wycofany (withdrawn).",
+    )
+    wycofany_at = models.DateTimeField("Data wycofania", null=True, blank=True)
+    blad_wycofania = models.TextField(
+        "Błąd wycofania / przywrócenia",
+        blank=True,
+        default="",
+        help_text="Ostatni błąd rozmowy z DSpace przy wycofywaniu albo "
+        "przywracaniu itemu. Pusty, gdy ostatnia próba się udała.",
+    )
+
     objects = SentToDSpaceManager()
 
     class Meta:

@@ -17716,6 +17716,15 @@ COPY public.django_countdown_sitecountdown (id, countdown_time, message, long_de
 --
 
 COPY public.django_migrations (id, app, name, applied) FROM stdin;
+1284	bpp	0567_dane_badawcze	2000-01-01 00:00:00+00
+143	bpp	0063_autor_aktualny	2000-01-01 00:00:00+00
+1149	bpp	0454_merge_20260706_0757	2000-01-01 00:00:00+00
+1278	bpp	0563_autor_slug_bez_ukrytych_poprzednich_nazwisk	2000-01-01 00:00:00+00
+1279	bpp	0564_uczelnia_wymagaj_potwierdzenia_powiazania_z_autorem	2000-01-01 00:00:00+00
+1286	dspace_api	0009_mapowanie_pola_dspace_adres_bpp	2000-01-01 00:00:00+00
+825	messages_extends	0001_initial	2000-01-01 00:00:00+00
+1283	bpp	0566_uczelnia_kolejnosc_linkow_zewnetrznych	2000-01-01 00:00:00+00
+1285	dspace_api	0008_mapowanie_pola_dspace_dane_badawcze	2000-01-01 00:00:00+00
 246	bpp	0163_cachequeue	2000-01-01 00:00:00+00
 997	bpp	0454_faza_b_i1	2000-01-01 00:00:00+00
 110	bpp	0033_auto_20151001_1425	2000-01-01 00:00:00+00
@@ -17926,7 +17935,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 140	bpp	0060_auto_20161114_1905	2000-01-01 00:00:00+00
 141	bpp	0061_utworz_jednostka_wydzial	2000-01-01 00:00:00+00
 142	bpp	0062_auto_20161119_2207	2000-01-01 00:00:00+00
-143	bpp	0063_autor_aktualny	2000-01-01 00:00:00+00
 144	bpp	0064_autor_jednostka_aktualna	2000-01-01 00:00:00+00
 52	pbn_api	0018_auto_20210714_0104	2000-01-01 00:00:00+00
 167	bpp	0086_calkowita_liczba_redaktorow	2000-01-01 00:00:00+00
@@ -18247,6 +18255,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 513	bpp	0406_add_pbn_evaluation_fields	2000-01-01 00:00:00+00
 514	bpp	0407_remove_null_from_string_fields	2000-01-01 00:00:00+00
 515	bpp	0408_add_jest_wydawnictwem_zwartym_to_crossref_mapper	2000-01-01 00:00:00+00
+1147	bpp	0447_autoreksporttask	2000-01-01 00:00:00+00
 516	bpp	0409_set_default_jest_wydawnictwem_zwartym	2000-01-01 00:00:00+00
 517	bpp	0410_set_polish_skrot_crossref	2000-01-01 00:00:00+00
 518	bpp	0411_uczelnia_orcid_fields	2000-01-01 00:00:00+00
@@ -18429,6 +18438,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 717	flexible_reports	0009_auto_20171025_0558	2000-01-01 00:00:00+00
 718	flexible_reports	0010_auto_20171026_0340	2000-01-01 00:00:00+00
 805	importer_publikacji	0007_merge_20260421_1248	2000-01-01 00:00:00+00
+646	easyaudit	0013_auto_20190723_0126	2000-01-01 00:00:00+00
 719	flexible_reports	0011_alter_reportelement_options_alter_column_attrs_and_more	2000-01-01 00:00:00+00
 720	flexible_reports	0012_add_query_language	2000-01-01 00:00:00+00
 375	bpp	0282_auto_20210808_2334	2000-01-01 00:00:00+00
@@ -18519,13 +18529,11 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 804	importer_publikacji	0006_merge_20260420_2212	2000-01-01 00:00:00+00
 806	importer_publikacji	0011_merge_20260601_0632	2000-01-01 00:00:00+00
 807	importer_publikacji	0012_alter_importedauthor_session	2000-01-01 00:00:00+00
-646	easyaudit	0013_auto_20190723_0126	2000-01-01 00:00:00+00
 820	pbn_api	0072_pbn_search_gin_indexes	2000-01-01 00:00:00+00
 821	komparator_pbn_udzialy	0001_initial	2000-01-01 00:00:00+00
 822	komparator_pbn_udzialy	0002_add_brakautora_model	2000-01-01 00:00:00+00
 919	rozbieznosci_dyscyplin	0018_recreate	2000-01-01 00:00:00+00
 823	komparator_pbn_udzialy	0003_remove_brakautorawpublikacji_komparator__autor_i_e007d7_idx_and_more	2000-01-01 00:00:00+00
-825	messages_extends	0001_initial	2000-01-01 00:00:00+00
 638	easyaudit	0005_auto_20170713_1155	2000-01-01 00:00:00+00
 826	siteblog	0001_initial	2000-01-01 00:00:00+00
 827	miniblog	0001_initial	2000-01-01 00:00:00+00
@@ -18616,9 +18624,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1143	nowe_raporty	0002_definicjaraportu_ikona	2000-01-01 00:00:00+00
 1144	bpp	0444_autor_biogram_autor_biogram_format_and_more	2000-01-01 00:00:00+00
 1145	bpp	0445_remove_autor_uklad_profilu_and_more	2000-01-01 00:00:00+00
-1147	bpp	0447_autoreksporttask	2000-01-01 00:00:00+00
 1148	bpp	0448_uczelnia_szerokosc_lewej_kolumny_and_more	2000-01-01 00:00:00+00
-1149	bpp	0454_merge_20260706_0757	2000-01-01 00:00:00+00
 1150	bpp	0487_merge_20260805_1305	2000-01-01 00:00:00+00
 1151	bpp	0491_merge_20261021_2141	2000-01-01 00:00:00+00
 1152	bpp	0492_autor_identyfikatory_profili	2000-01-01 00:00:00+00
@@ -18991,11 +18997,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1275	bpp	0560_bppuser_autor_potwierdzony	2000-01-01 00:00:00+00
 1276	bpp	0561_bppuser_autor_potwierdzony_opis	2000-01-01 00:00:00+00
 1277	bpp	0562_staryslug	2000-01-01 00:00:00+00
-1278	bpp	0563_autor_slug_bez_ukrytych_poprzednich_nazwisk	2000-01-01 00:00:00+00
-1279	bpp	0564_uczelnia_wymagaj_potwierdzenia_powiazania_z_autorem	2000-01-01 00:00:00+00
-1283	bpp	0566_uczelnia_kolejnosc_linkow_zewnetrznych	2000-01-01 00:00:00+00
-1284	bpp	0567_dane_badawcze	2000-01-01 00:00:00+00
-1285	dspace_api	0008_mapowanie_pola_dspace_dane_badawcze	2000-01-01 00:00:00+00
+1287	dspace_api	0010_mapowanie_pola_dspace_dyscypliny	2000-01-01 00:00:00+00
 \.
 
 
@@ -21226,7 +21228,7 @@ SELECT pg_catalog.setval('public.django_countdown_sitecountdown_id_seq', 1, fals
 -- Name: django_migrations_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.django_migrations_id_seq', 1285, true);
+SELECT pg_catalog.setval('public.django_migrations_id_seq', 1287, true);
 
 
 --

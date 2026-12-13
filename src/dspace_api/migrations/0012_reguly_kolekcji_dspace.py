@@ -8,7 +8,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ('bpp', '0565_staryslug_object_id_ze_znakiem'),
-        ('dspace_api', '0009_mapowanie_pola_dspace_adres_bpp'),
+        ('dspace_api', '0011_senttodspace_wycofanie'),
     ]
 
     operations = [

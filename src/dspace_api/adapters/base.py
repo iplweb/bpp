@@ -1,3 +1,4 @@
+from dspace_api.dyscypliny import dyscypliny_rekordu
 from dspace_api.links import adres_rekordu_w_bpp
 from dspace_api.pola import zbuduj_metadane
 
@@ -84,6 +85,8 @@ class BaseDSpaceAdapter:
         eng = getattr(rec, "slowa_kluczowe_eng", None) or []
         slowa += list(eng)
         w["slowa_kluczowe"] = slowa
+        # Dyscypliny autorów jako wartości słownika ``dyscypliny`` DSpace.
+        w["dyscypliny"] = dyscypliny_rekordu(rec)
         for pole in self.POLA_PROSTE:
             wartosc = getattr(rec, pole, None)
             if wartosc not in (None, ""):

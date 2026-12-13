@@ -9,7 +9,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ('bpp', '0565_staryslug_object_id_ze_znakiem'),
-        ('dspace_api', '0010_reguly_kolekcji_dspace'),
+        ('dspace_api', '0012_reguly_kolekcji_dspace'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
