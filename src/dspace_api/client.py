@@ -1,11 +1,27 @@
 import functools
 
+import requests
 from dspace_rest_client.client import DSpaceClient as RawDSpaceClient
 from dspace_rest_client.models import Item
 
 
 class DSpaceAuthError(RuntimeError):
     pass
+
+
+class DSpaceApiError(RuntimeError):
+    """DSpace odpowiedział kodem błędu albo nieczytelną treścią."""
+
+
+class DSpaceBrakDostepu(DSpaceApiError):
+    """DSpace odmówił dostępu (HTTP 401/403) — zasób wymaga zalogowania."""
+
+
+#: Wyjątki, którymi kończy się nieudana rozmowa z DSpace: brak sieci,
+#: timeout, błąd logowania, błędna odpowiedź API. Tylko te łapiemy tam,
+#: gdzie brak połączenia z DSpace ma nie blokować pracy (np. podpowiedzi
+#: w adminie).
+BLEDY_DSPACE = (requests.RequestException, DSpaceAuthError, DSpaceApiError)
 
 
 class DSpaceClient:
@@ -45,16 +61,93 @@ class DSpaceClient:
         Odpytuje API na żywo (bez cache). Każde żądanie HTTP ma narzucony
         ``timeout`` (w sekundach), żeby formularz admina nie wisiał, gdy DSpace
         jest nieosiągalny."""
-        session = getattr(self._raw, "session", None)
-        if session is not None:
-            # requests.Session nie ma timeoutu domyślnego — wstrzykujemy go
-            # jako wartość domyślną na owijce session.request.
-            session.request = functools.partial(session.request, timeout=timeout)
+        self._ustaw_timeout(timeout)
         self.authenticate()
         kolekcje = []
         for c in self._raw.get_collections_iter():
             kolekcje.append({"uuid": str(c.uuid), "name": c.name or str(c.uuid)})
         return kolekcje
+
+    def _ustaw_timeout(self, timeout):
+        session = getattr(self._raw, "session", None)
+        if session is not None:
+            # requests.Session nie ma timeoutu domyślnego — wstrzykujemy go
+            # jako wartość domyślną na owijce session.request.
+            session.request = functools.partial(session.request, timeout=timeout)
+
+    def _get_json(self, url, params=None):
+        r = self._raw.api_get(url, params=params)
+        if r.status_code in (401, 403):
+            raise DSpaceBrakDostepu(
+                f"DSpace odmówił dostępu (HTTP {r.status_code}) do {url}"
+            )
+        if r.status_code != 200:
+            raise DSpaceApiError(
+                f"DSpace zwrócił HTTP {r.status_code} dla {url}: {r.text[:200]}"
+            )
+        try:
+            return r.json()
+        except ValueError as e:
+            raise DSpaceApiError(f"Nieczytelna odpowiedź DSpace dla {url}") from e
+
+    def _stronicuj(self, url, klucz, params=None):
+        """Przejdź wszystkie strony listy HAL; zwraca elementy
+        ``_embedded[klucz]``."""
+        params = dict(params or {})
+        params.setdefault("size", 100)
+        while url:
+            dane = self._get_json(url, params)
+            yield from dane.get("_embedded", {}).get(klucz, [])
+            url = dane.get("_links", {}).get("next", {}).get("href")
+            # link „next” zawiera już wszystkie parametry kolejnej strony
+            params = None
+
+    def fetch_metadata_fields(self, timeout=4, zaloguj=False):
+        """Zwróć zbiór nazw pól z rejestru metadanych DSpace
+        (``schemat.element[.kwalifikator]``).
+
+        Rejestr jest w DSpace publiczny, więc czytamy go bez logowania —
+        logowanie przy każdym otwarciu formularza to zbędne zapytania
+        i dodatkowy powód do błędu (odrzucone logowanie blokowało podpowiedzi
+        i sprawdzanie pól, choć sam rejestr był dostępny). Logujemy się
+        dopiero, gdy DSpace odmówi dostępu (401/403), a uczelnia ma login API.
+        Schematy z ``/core/metadataschemas``, pola każdego schematu
+        z ``/core/metadatafields/search/bySchema`` (z paginacją).
+
+        ``zaloguj`` — najpierw zaloguj się (gdy uczelnia ma login API):
+        tak sprawdzamy dane logowania przy pobieraniu rejestru do zapisania
+        w BPP."""
+        self._ustaw_timeout(timeout)
+        if zaloguj and self.uczelnia.dspace_api_username:
+            self.authenticate()
+            return self._pola_rejestru()
+        try:
+            return self._pola_rejestru()
+        except DSpaceBrakDostepu:
+            if not self.uczelnia.dspace_api_username:
+                raise
+        self.authenticate()
+        return self._pola_rejestru()
+
+    def _pola_rejestru(self):
+        api = self.uczelnia.dspace_api_endpoint.rstrip("/")
+        pola = set()
+        for schemat in self._stronicuj(
+            f"{api}/core/metadataschemas", "metadataschemas"
+        ):
+            prefix = schemat.get("prefix")
+            if not prefix:
+                continue
+            for pole in self._stronicuj(
+                f"{api}/core/metadatafields/search/bySchema",
+                "metadatafields",
+                {"schema": prefix},
+            ):
+                nazwa = f"{prefix}.{pole.get('element')}"
+                if pole.get("qualifier"):
+                    nazwa += f".{pole['qualifier']}"
+                pola.add(nazwa)
+        return pola
 
     def patch_item(self, item_uuid, dc_dict):
         item = Item({"uuid": str(item_uuid), "metadata": dc_dict, "inArchive": True})

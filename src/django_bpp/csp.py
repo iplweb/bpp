@@ -97,6 +97,11 @@ DODATKI = {
         ),
         "style-src": ("https://embed.altmetric.com",),
     },
+    # Sekcja „Osiągnięcia (RAD-on)” na stronie autora pobiera dane
+    # z RAD-on OpenData w przeglądarce (radon-profil.js, fetch).
+    "radon": {
+        "connect-src": ("https://radon.nauka.gov.pl",),
+    },
 }
 
 #: Wewnętrzny nagłówek odpowiedzi: lista nazw z :data:`DODATKI` (po

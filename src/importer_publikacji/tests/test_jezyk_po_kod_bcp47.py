@@ -139,7 +139,7 @@ def test_krok_weryfikacji_pokazuje_wykryty_jezyk_jako_wybrany(
     session.save()
 
     content = importer_client.get(
-        reverse("importer_publikacji:verify", args=[session.pk])
+        reverse("importer_publikacji:klasyfikacja", args=[session.pk])
     ).content.decode()
 
     assert f'<option value="{angielski.pk}" selected>' in content, (

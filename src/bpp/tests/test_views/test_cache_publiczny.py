@@ -563,7 +563,7 @@ def test_nie_cachujemy_odpowiedzi_z_tokenem_csrf():
 
     Bezpiecznik działa jako defense-in-depth: strony browse (autor,
     jednostka, zrodlo, uczelnia) NIE renderują już ``{% csrf_token %}``
-    (formularz celuje w ``@csrf_exempt`` ``BuildSearch``), więc wchodzą do
+    (token dla ``BuildSearch`` dosyła w locie JS), więc wchodzą do
     cache'a. Gdyby jednak ktoś dodał do cache'owanego szablonu formularz
     stanowego widoku z tokenem, ten bezpiecznik nie pozwoli go współdzielić.
     """
@@ -683,8 +683,9 @@ def test_strona_autora_jest_cachowana(
 ):
     """Strona autora (wysoki ruch) trafia teraz do cache'a.
 
-    Formularz „szukaj publikacji" celuje w ``@csrf_exempt`` ``BuildSearch``,
-    więc szablon nie renderuje już ``{% csrf_token %}`` i bezpiecznik
+    Formularz „szukaj publikacji" celuje w ``BuildSearch``, a token CSRF
+    dosyła w locie ``token-wyszukiwania.js``, więc szablon nie renderuje
+    ``{% csrf_token %}`` i bezpiecznik
     ``_ZAWIERA_CSRF`` go przepuszcza. Wcześniej ten sam URL był świadomie
     wykluczony z cache'a — patrz historia tego testu.
     """
@@ -781,33 +782,6 @@ def test_izolacja_multi_host_strona_autora(
 
     # Drugie żądanie pod domeną 1 nadal HIT (własny wpis nietknięty).
     assert client.get(url1, HTTP_HOST=site1.domain)["X-BPP-Cache"] == "HIT"
-
-
-@pytest.mark.django_db
-def test_build_search_dziala_bez_tokenu_csrf(client, site1, uczelnia1, autor_uczelnia1):
-    """POST na ``browse_build_search`` bez tokenu CSRF nie zwraca 403.
-
-    ``@csrf_exempt`` na ``BuildSearch`` sprawia, że formularz bez
-    ``{% csrf_token %}`` przechodzi. Wynik to przekierowanie (302) na
-    ``multiseek:index`` po zapisaniu wyszukiwania do sesji.
-    """
-    from django.test import Client
-
-    # ``enforce_csrf_checks=True`` — bez wyłączenia byłby fałszywie zielony,
-    # bo domyślny klient testowy w ogóle nie sprawdza CSRF.
-    surowy_klient = Client(enforce_csrf_checks=True)
-    url = reverse("bpp:browse_build_search")
-
-    odp = surowy_klient.post(
-        url,
-        data={"autor": str(autor_uczelnia1.pk), "suggested-title": "Test"},
-        HTTP_HOST=site1.domain,
-    )
-
-    assert odp.status_code != 403, (
-        "POST bez tokenu CSRF dostał 403 — @csrf_exempt na BuildSearch nie zadziałał."
-    )
-    assert odp.status_code == 302
 
 
 @pytest.mark.django_db

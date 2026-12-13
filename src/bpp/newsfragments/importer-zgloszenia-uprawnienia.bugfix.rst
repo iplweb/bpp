@@ -1,1 +1,0 @@
-Importer publikacji korzysta ze zgłoszeń publikacji (powiązanie ze zgłoszeniem, dane zgłoszenia, podpowiedzi dyscyplin) tylko u osób z uprawnieniami do zgłoszeń publikacji; oznaczenie zgłoszenia jako zaimportowanego i dołączenie jego plików do rekordu wymaga prawa do zmiany zgłoszeń — tak samo jak przy dodawaniu publikacji ze zgłoszenia w redagowaniu.

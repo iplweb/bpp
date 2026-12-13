@@ -47,8 +47,8 @@
     {% if liczba_prac %}
         <div class="source-quick-actions">
             <form method="post" data-bez-blokady action="{% url "bpp:browse_build_search" %}" style="display: inline;">
-                {# Brak {% csrf_token %} celowo — BuildSearch jest @csrf_exempt #}
-                {# (zapis tylko do własnej sesji), by strona weszła do cache. #}
+                {# Brak {% csrf_token %} celowo — token dosyła token-wyszukiwania.js #}
+                {# (pobiera go przy wysyłce), by strona weszła do cache. #}
                 <input type="hidden" name="wydawca" value="{{ wydawca.pk }}"/>
                 <input type="hidden" name="suggested-title" value="{{ wydawca }}"/>
                 {# cel=wyniki: od razu lista wyników, bez formularza multiseek. #}
@@ -95,7 +95,7 @@
                 <form method="post" data-bez-blokady
                       action="{% url "bpp:browse_build_search" %}"
                       class="browserForm autor-page__search-form">
-                    {# Brak {% csrf_token %} celowo — BuildSearch jest @csrf_exempt. #}
+                    {# Brak {% csrf_token %} celowo — token dosyła token-wyszukiwania.js. #}
                     <input type="hidden" name="wydawca" value="{{ wydawca.pk }}"/>
 
                     {% if podzial|length > 1 %}

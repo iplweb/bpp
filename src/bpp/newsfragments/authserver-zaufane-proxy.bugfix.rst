@@ -1,1 +1,0 @@
-Serwer autoryzacji (authserver) uwzględnia ustawienie ``DJANGO_BPP_TRUSTED_PROXY_COUNT`` tak samo jak główna aplikacja, więc adres klienta przy blokowaniu nieudanych logowań jest wyznaczany w obu miejscach jednakowo.

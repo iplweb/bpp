@@ -22,8 +22,8 @@
                         <form method="post" data-bez-blokady
                               action="{% url 'bpp:browse_build_search' %}"
                               class="autor-page__staty-form">
-                            {# Brak {% csrf_token %} celowo — BuildSearch jest #}
-                            {# @csrf_exempt, a token blokowałby cache_publiczny #}
+                            {# Brak {% csrf_token %} celowo — token dosyła #}
+                            {# token-wyszukiwania.js, a token w HTML blokowałby cache_publiczny #}
                             {# strony autora (bezpiecznik _ZAWIERA_CSRF). #}
                             <input type="hidden" name="autor" value="{{ autor.pk }}"/>
                             <input type="hidden"

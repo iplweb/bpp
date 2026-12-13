@@ -105,3 +105,68 @@ def test_zrodla_search_form(zrodla_page: Page, live_server):
     page.wait_for_function(
         "() => document.body && !document.body.textContent.includes('Atest')"
     )
+
+
+def _otworz_strone_autora(page, live_server, autor):
+    # Ciasteczko zgody ustawiamy przed wejściem: ``Cookielaw.accept()``
+    # przeładowuje stronę, co ściga się z dalszymi krokami testu.
+    page.context.add_cookies(
+        [{"name": "cookielaw_accepted", "value": "1", "url": live_server.url}]
+    )
+    page.goto(live_server.url + reverse("bpp:browse_autor", args=(autor.pk,)))
+
+
+def _czy_post_build_search(odpowiedz):
+    return (
+        odpowiedz.url.endswith("/bpp/build_search/")
+        and odpowiedz.request.method == "POST"
+    )
+
+
+@pytest.mark.django_db
+def test_autor_pokaz_wszystkie_prace_wysyla_token(
+    page: Page, live_server, uczelnia, autor_jan_kowalski
+):
+    """Strona autora jest w cache_publiczny, więc nie ma tokenu CSRF w HTML-u.
+    Przycisk „Pokaż wszystkie prace” musi dosłać token pobrany w locie
+    (token-wyszukiwania.js) i dojść do listy wyników bez błędu 403."""
+    _otworz_strone_autora(page, live_server, autor_jan_kowalski)
+
+    with page.expect_response(_czy_post_build_search) as wyslanie:
+        page.locator(".autor-page__quick-actions-form button[type=submit]").click()
+    assert wyslanie.value.status == 302
+    assert "csrfmiddlewaretoken=" in (wyslanie.value.request.post_data or "")
+
+    page.wait_for_url("**/multiseek/results/")
+    expect(page.locator("body")).not_to_contain_text("CSRF")
+
+
+@pytest.mark.django_db
+def test_autor_przycisk_poza_formularzem_zachowuje_wartosc(
+    page: Page, live_server, uczelnia, autor_jan_kowalski
+):
+    """Słupki wykresu lat to przyciski poza formularzem (atrybut form=)
+    z name=rok. Po dosłaniu tokenu wartość klikniętego przycisku nadal
+    musi dojść do BuildSearch."""
+    _otworz_strone_autora(page, live_server, autor_jan_kowalski)
+    page.evaluate(
+        """() => {
+            const form = document.querySelector(".autor-page__quick-actions-form");
+            form.id = "formularz-testowy";
+            const przycisk = document.createElement("button");
+            przycisk.type = "submit";
+            przycisk.id = "przycisk-testowy";
+            przycisk.setAttribute("form", "formularz-testowy");
+            przycisk.name = "rok";
+            przycisk.value = "2020";
+            przycisk.textContent = "2020";
+            document.body.prepend(przycisk);
+        }"""
+    )
+
+    with page.expect_response(_czy_post_build_search) as wyslanie:
+        page.click("#przycisk-testowy")
+    dane = wyslanie.value.request.post_data or ""
+    assert wyslanie.value.status == 302
+    assert "csrfmiddlewaretoken=" in dane
+    assert "rok=2020" in dane

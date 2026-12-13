@@ -280,20 +280,47 @@ def prywatny_formularz(wlasciciel):
     )
 
 
+def _nieistniejacy_pk():
+    from multiseek.models import SearchForm
+
+    return (
+        SearchForm.objects.order_by("-pk").values_list("pk", flat=True).first() or 0
+    ) + 1000
+
+
 @pytest.mark.django_db
-def test_load_form_cudzy_prywatny_zabroniony(
-    client, django_user_model, prywatny_formularz
+@pytest.mark.parametrize("metoda", ["get", "post"])
+def test_load_form_cudzy_prywatny_jak_nieistniejacy(
+    client, django_user_model, prywatny_formularz, metoda
 ):
+    """Cudzy prywatny formularz — ta sama odpowiedź (404) co nieistniejący,
+    żeby nie dało się sprawdzić, czy formularz o danym numerze istnieje."""
+    from multiseek.views import MULTISEEK_SESSION_KEY
+
     inny = django_user_model.objects.create_user("inny", password="x")
     client.force_login(inny)
-    res = client.post(reverse("multiseek:load_form", args=(prywatny_formularz.pk,)))
-    assert res.status_code == 403
+    wyslij = getattr(client, metoda)
+
+    cudzy = wyslij(reverse("multiseek:load_form", args=(prywatny_formularz.pk,)))
+    brak = wyslij(reverse("multiseek:load_form", args=(_nieistniejacy_pk(),)))
+
+    assert cudzy.status_code == 404
+    assert brak.status_code == 404
+    assert cudzy.content == brak.content
+    assert MULTISEEK_SESSION_KEY not in client.session
 
 
 @pytest.mark.django_db
-def test_load_form_anonim_prywatny_zabroniony(client, prywatny_formularz):
+def test_load_form_anonim_prywatny_jak_nieistniejacy(client, prywatny_formularz):
     res = client.post(reverse("multiseek:load_form", args=(prywatny_formularz.pk,)))
-    assert res.status_code == 403
+    assert res.status_code == 404
+
+
+@pytest.mark.django_db
+def test_load_form_nieistniejacy(client, wlasciciel):
+    client.force_login(wlasciciel)
+    res = client.post(reverse("multiseek:load_form", args=(_nieistniejacy_pk(),)))
+    assert res.status_code == 404
 
 
 @pytest.mark.django_db

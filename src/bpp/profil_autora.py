@@ -1,10 +1,11 @@
 """Profil autora: rejestr sekcji + rozwiązywanie układu w PASY.
 
-Podstrona autora to ciąg PASÓW: pas na całą szerokość albo para dwóch sekcji
-obok siebie. Każda sekcja rejestru ma SZEROKOŚĆ (``"pol"`` / ``"cala"``);
-pasy powstają z kolejności sekcji — dwie kolejne sekcje „pół” tworzą parę,
-sekcja „cała” zaczyna nowy pas, a samotna „pół” (bez pary, np. bo sąsiad jest
-pusty) rozciąga się na całą szerokość. Dzięki temu dziura po krótszej sekcji
+Podstrona autora to ciąg PASÓW: pas na całą szerokość albo kilka sekcji
+obok siebie. Każda sekcja rejestru ma SZEROKOŚĆ (``"cala"``, ``"dwie_trzecie"``,
+``"pol"``, ``"trzecia"``); pasy powstają z kolejności sekcji — kolejne
+sekcje węższe od całej wypełniają pas (np. ½+½, ⅓+⅔, ⅔+⅓, ⅓+⅓+⅓), sekcja
+„cała” zaczyna nowy pas, a niepełny pas (np. samotna „pół”, bo sąsiad jest
+pusty) rozciąga swoje sekcje proporcjonalnie na całą szerokość. Dzięki temu dziura po krótszej sekcji
 może powstać najwyżej wewnątrz jednej pary, a nie na pół strony — jak przy
 dwóch niezależnych kolumnach. Parowanie robi tag ``pasy_profilu`` dopiero po
 wyrenderowaniu sekcji, więc puste sekcje nie zajmują połówki.
@@ -32,7 +33,23 @@ from dataclasses import dataclass
 
 SZEROKOSC_POL = "pol"
 SZEROKOSC_CALA = "cala"
-SZEROKOSCI = (SZEROKOSC_POL, SZEROKOSC_CALA)
+SZEROKOSC_TRZECIA = "trzecia"
+SZEROKOSC_DWIE_TRZECIE = "dwie_trzecie"
+SZEROKOSCI = (
+    SZEROKOSC_POL,
+    SZEROKOSC_CALA,
+    SZEROKOSC_TRZECIA,
+    SZEROKOSC_DWIE_TRZECIE,
+)
+
+#: Liczba kolumn siatki (z 12) zajmowana przez sekcję danej szerokości.
+KOLUMN_W_PASIE = 12
+KOLUMNY_SZEROKOSCI = {
+    SZEROKOSC_CALA: KOLUMN_W_PASIE,
+    SZEROKOSC_DWIE_TRZECIE: 8,
+    SZEROKOSC_POL: 6,
+    SZEROKOSC_TRZECIA: 4,
+}
 
 # --- Klucze sekcji: bloki szablonowe (bez buildera danych) ------------------
 
@@ -97,6 +114,10 @@ class TypSekcji:
     # do niej w parę zamiast zostawiać ją rozciągniętą na cały pas. Szablon
     # musi się dopasowywać do szerokości (wykresy: CSS grid auto-fit).
     elastyczna: bool = False
+    # Minimalna liczba prac autora (widocznych dla oglądającego), przy której
+    # sekcja ma sens. Poniżej ``przygotuj_sekcje`` ją pomija — np. wyszukiwarka
+    # prac przy jednej pracy albo raport i eksport autora bez prac.
+    min_prac: int = 0
 
     @property
     def template(self):
@@ -122,12 +143,13 @@ KATALOG_SEKCJI = (
     TypSekcji(KLUCZ_METRYKI, "Metryki ewaluacyjne", template_only=True),
     # RAD-on ładuje się w przeglądarce i przy braku danych zostaje ukryty —
     # na całą szerokość, żeby ukryty nie zostawiał pustej połówki pary.
+    # W karcie jak pozostałe sekcje (FD#712); pustą kartę po ukryciu sekcji
+    # chowa CSS (`.autor-page__karta:has(...)` w _autor-bem.scss).
     TypSekcji(
         KLUCZ_RADON,
         "Osiągnięcia (RAD-on)",
         SZEROKOSC_CALA,
         template_only=True,
-        karta=False,
     ),
     TypSekcji(
         KLUCZ_WYSZUKIWARKA,
@@ -135,9 +157,11 @@ KATALOG_SEKCJI = (
         SZEROKOSC_CALA,
         template_only=True,
         karta=False,
+        # Jedną pracę pokazuje już przycisk „Pokaż wszystkie prace (1)”.
+        min_prac=2,
     ),
-    TypSekcji(KLUCZ_RAPORT, "Raport autora", template_only=True),
-    TypSekcji(KLUCZ_EKSPORT, "Eksport publikacji", template_only=True),
+    TypSekcji(KLUCZ_RAPORT, "Raport autora", template_only=True, min_prac=1),
+    TypSekcji(KLUCZ_EKSPORT, "Eksport publikacji", template_only=True, min_prac=1),
     TypSekcji(
         KLUCZ_NAJLEPSZE_PK,
         "Najlepsze prace (punkty MNiSW)",
@@ -277,7 +301,7 @@ def rozwiaz_uklad(uczelnia):
     (forward-compat dla nowo dodanych typów sekcji).
 
     Zwraca listę pozycji ``{klucz, nazwa, template, szerokosc, limit,
-    template_only, karta, elastyczna}``. Parowanie w pasy robi tag
+    template_only, karta, elastyczna, min_prac}``. Parowanie w pasy robi tag
     ``pasy_profilu``.
     """
     zapisany = waliduj_uklad(getattr(uczelnia, "uklad_profilu_autora", None))
@@ -296,8 +320,22 @@ def rozwiaz_uklad(uczelnia):
                 "template_only": typ.template_only,
                 "karta": typ.karta,
                 "elastyczna": typ.elastyczna,
+                "min_prac": typ.min_prac,
             }
         )
+    return wynik
+
+
+def _rozloz_kolumny(szerokosci):
+    """Rozciągnij szerokości (w kolumnach) niepełnego pasu na cały pas.
+
+    Proporcjonalnie, w całych kolumnach; ostatnia sekcja dostaje resztę, żeby
+    suma wynosiła dokładnie ``KOLUMN_W_PASIE``. Np. ``[6]`` → ``[12]``,
+    ``[4, 4]`` → ``[6, 6]``, ``[4, 6]`` → ``[5, 7]``.
+    """
+    suma = sum(szerokosci)
+    wynik = [round(w * KOLUMN_W_PASIE / suma) for w in szerokosci[:-1]]
+    wynik.append(KOLUMN_W_PASIE - sum(wynik))
     return wynik
 
 
@@ -305,30 +343,53 @@ def zloz_pasy(sekcje):
     """Pogrupuj wyrenderowane (niepuste) sekcje w pasy.
 
     ``sekcje`` to lista dictów z kluczem ``szerokosc``. Zwraca listę pasów;
-    pas to lista 1 albo 2 sekcji. Dwie kolejne sekcje „pół” tworzą parę;
-    sekcja „cała” stoi sama — chyba że jest ``elastyczna`` i tuż przed nią
-    czeka samotna „pół”: wtedy tworzą parę. Samotna „pół” (bo następna jest
-    zwykłą „całą” albo to koniec strony) stoi sama — i w szablonie zajmuje
+    pas to lista sekcji (kopie wejściowych dictów z dołożonym ``kolumny`` —
+    ile z 12 kolumn siatki zajmuje sekcja na dużym ekranie).
+
+    Kolejne sekcje węższe od całej wypełniają pas, póki mieszczą się w 12
+    kolumnach (½+½, ⅓+⅔, ⅔+⅓, ⅓+⅓+⅓, ⅓+⅓ + … ). Sekcja, która się nie
+    mieści, zaczyna nowy pas. Sekcja „cała” stoi sama — chyba że jest
+    ``elastyczna`` i przed nią czeka niepełny pas: wtedy zajmuje w nim
+    pozostałe miejsce. Niepełny pas (samotna „pół”, bo następna jest zwykłą
+    „całą” albo to koniec strony) rozciąga swoje sekcje proporcjonalnie na
     całą szerokość.
     """
     pasy = []
-    czekajaca = None
+    wiersz = []  # lista (sekcja, kolumny)
+
+    def zamknij():
+        if not wiersz:
+            return
+        kolumny = [k for _, k in wiersz]
+        if sum(kolumny) != KOLUMN_W_PASIE:
+            kolumny = _rozloz_kolumny(kolumny)
+        pasy.append(
+            [
+                {**sekcja, "kolumny": k}
+                for (sekcja, _), k in zip(wiersz, kolumny, strict=True)
+            ]
+        )
+        wiersz.clear()
+
     for sekcja in sekcje:
-        if sekcja["szerokosc"] == SZEROKOSC_POL:
-            if czekajaca is None:
-                czekajaca = sekcja
-            else:
-                pasy.append([czekajaca, sekcja])
-                czekajaca = None
+        kolumny = KOLUMNY_SZEROKOSCI.get(sekcja["szerokosc"], KOLUMN_W_PASIE)
+        zajete = sum(k for _, k in wiersz)
+
+        if kolumny >= KOLUMN_W_PASIE:
+            if wiersz and sekcja.get("elastyczna"):
+                wiersz.append((sekcja, KOLUMN_W_PASIE - zajete))
+                zamknij()
+                continue
+            zamknij()
+            wiersz.append((sekcja, KOLUMN_W_PASIE))
+            zamknij()
             continue
-        if czekajaca is not None and sekcja.get("elastyczna"):
-            pasy.append([czekajaca, sekcja])
-            czekajaca = None
-            continue
-        if czekajaca is not None:
-            pasy.append([czekajaca])
-            czekajaca = None
-        pasy.append([sekcja])
-    if czekajaca is not None:
-        pasy.append([czekajaca])
+
+        if zajete + kolumny > KOLUMN_W_PASIE:
+            zamknij()
+        wiersz.append((sekcja, kolumny))
+        if sum(k for _, k in wiersz) == KOLUMN_W_PASIE:
+            zamknij()
+
+    zamknij()
     return pasy

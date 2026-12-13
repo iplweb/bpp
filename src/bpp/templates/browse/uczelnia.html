@@ -56,8 +56,8 @@
                 </a>
             {% endif %}
             <form method="post" data-bez-blokady action="{% url 'bpp:browse_build_search' %}" class="uczelnia__form--inline">
-                {# Brak {% csrf_token %} celowo — BuildSearch jest @csrf_exempt #}
-                {# (zapis tylko do własnej sesji), by strona weszła do cache. #}
+                {# Brak {% csrf_token %} celowo — token dosyła token-wyszukiwania.js #}
+                {# (pobiera go przy wysyłce), by strona weszła do cache. #}
                 {# najnowsze=1: raport „lista", sortowanie po „utworzono" malejąco. #}
                 <input type="hidden" name="najnowsze" value="1">
                 {% if total_rekord_count > 25000 %}
@@ -161,6 +161,13 @@
                                 <i class="fi-arrow-left"></i> Powrót do strony głównej
                             </a>
                         </nav>
+                        {% if article_podglad %}
+                            <div class="callout warning">
+                                <i class="fi-eye"></i>
+                                Podgląd: szkic lub artykuł z przyszłą datą publikacji
+                                — niewidoczny dla odwiedzających.
+                            </div>
+                        {% endif %}
                         <h1 class="article-main-title">{{ article.title }}</h1>
                         <div class="article-metadata">
                             <div class="metadata-item">

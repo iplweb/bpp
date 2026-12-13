@@ -210,9 +210,12 @@ make pr-clean PR=856                 # sprzątanie po teście
 ```
 
 Worktree ląduje w `~/Programowanie/bpp-pr-<N>` (gałąź `pr-<N>`), z własnym
-`.venv`; ponowne `make pr` dociąga nowe commity autora. Port i token
-autologinu czytasz z `.dev_helpers_*` **w worktree PR-a**, nie w głównym
-checkoucie. Przed klikaniem przeczytaj opis PR-a (`gh pr view N`) i odpal
+`.venv`; ponowne `make pr` dociąga nowe commity autora. Serwer PR-a
+słucha na porcie **równym numerowi PR-a** (PR 1388 → http://localhost:1388/;
+zajęty → „1” z przodu, np. 11388) — stack PR-a stawiany inaczej (np. przez
+`bin/run-site-z-backupu.py` w worktree PR-a) też uruchamiaj z `--port <N>`.
+Port i token autologinu czytasz z `.dev_helpers_*` **w worktree PR-a**, nie
+w głównym checkoucie. Przed klikaniem przeczytaj opis PR-a (`gh pr view N`) i odpal
 testy dotknięte zmianą w worktree PR-a. Szczegóły:
 [docs/deweloper/polecenia.md](docs/deweloper/polecenia.md#testowanie-pull-requestów).
 
@@ -492,6 +495,13 @@ Docker Hub nie ma mechanizmu „un-push". Jesli Trivy znajdzie CRITICAL
 CVE dopiero po pushu, obraz juz jest publicznie dostepny pod tagiem
 wersji (`:2025.12.1`, `:latest`) i deployment moze go pullnac, zanim
 ktokolwiek zobaczy raport. Gate po pushu jest dekoracyjny.
+
+**Gdzie się buduje:** input `builder` (w `release-candidate.yml` i tutaj).
+Domyślnie `github` — zwykły runner GitHuba (repo publiczne, minuty darmowe)
+z cache'em warstw w Docker Hub pod `iplweb/bpp_<obraz>:buildcache` (jeden
+tag na obraz, nadpisywany co build; świeżość pilnują GIT_SHA, tygodniowy
+BUILD_CACHE_EPOCH i digesty obrazów FROM). `cloud` = Docker Build Cloud
+(płatne minuty, opcja zapasowa). Obrazy w obu przypadkach lądują w Docker Hub.
 
 **Faza 1 — Build → staging tag**
 Bake pushuje do tagu `sha-<short_sha>` (np. `sha-abc1234`). Tag jest

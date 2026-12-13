@@ -1,5 +1,7 @@
-{% load static bezpieczny_url %}
+{% load static bezpieczny_url importer_tags %}
+{% kroki_importu session "review" as kroki %}
 <div class="callout">
+    {% include "importer_publikacji/partials/_zakladki_krokow.html" %}
     <h4>
         <span class="fi-page-filled"></span>
         Przegląd końcowy
@@ -16,7 +18,7 @@
         {% include "importer_publikacji/partials/_autorzy_niezgodna_dyscyplina.html" %}
     {% endif %}
 
-    {% include "importer_publikacji/partials/_odpowiednik_pbn_zajety.html" %}
+    {% if not kroki.tylko_do_odczytu %}{% include "importer_publikacji/partials/_odpowiednik_pbn_zajety.html" %}{% endif %}
 
     <div class="callout secondary">
         <h6>Dane publikacji</h6>
@@ -43,23 +45,27 @@
                             &mdash;
                             <a href="{{ odpowiednik_pbn_url }}" target="_blank" rel="noopener">pokaż w PBN</a>
                         {% endif %}
+                        {% if not kroki.tylko_do_odczytu %}
                         &mdash;
                         <a href="{% url 'importer_publikacji:zrodla' session.pk %}"
                            hx-get="{% url 'importer_publikacji:zrodla' session.pk %}"
                            hx-target="#importer-wizard"
                            class="zmien-odpowiednik-pbn">zmień</a>
+                        {% endif %}
                     </td>
                 </tr>
             {% elif not is_patent %}
                 <tr>
                     <th>Odpowiednik w PBN</th>
                     <td>
-                        brak — rekord nie zostanie powiązany z PBN
+                        brak — rekord {% if kroki.tylko_do_odczytu %}nie został powiązany{% else %}nie zostanie powiązany{% endif %} z PBN
+                        {% if not kroki.tylko_do_odczytu %}
                         &mdash;
                         <a href="{% url 'importer_publikacji:zrodla' session.pk %}"
                            hx-get="{% url 'importer_publikacji:zrodla' session.pk %}"
                            hx-target="#importer-wizard"
                            class="zmien-odpowiednik-pbn">wskaż odpowiednik</a>
+                        {% endif %}
                     </td>
                 </tr>
             {% endif %}
@@ -334,52 +340,42 @@
         </div>
     {% endif %}
 
-    <div class="callout warning">
-        <span class="fi-alert"></span>
-        Kliknięcie przycisku <strong>Utwórz publikację</strong>
-        spowoduje utworzenie nowego rekordu publikacji w bazie
-        danych BPP z powyższymi danymi.
-    </div>
+    {% if not kroki.tylko_do_odczytu %}
+        <div class="callout warning">
+            <span class="fi-alert"></span>
+            Kliknięcie przycisku <strong>Utwórz pracę</strong>
+            spowoduje utworzenie nowego rekordu publikacji w bazie
+            danych BPP z powyższymi danymi.
+        </div>
+    {% endif %}
 
-    <form hx-post="{% url 'importer_publikacji:create' session.pk %}"
-          hx-target="#importer-wizard"
-          hx-indicator="#create-spinner">
-        {% csrf_token %}
-        <button type="button" class="button secondary"
-                hx-get="{{ back_step_url }}"
-                hx-target="#importer-wizard">
-            <span class="fi-arrow-left"></span>
-            Wstecz
-        </button>
-        <button type="submit" class="button success">
-            <span class="fi-plus"></span>
-            Utwórz publikację
-        </button>
-        {% if show_save_and_pbn %}
-            <button type="submit"
-                    name="_create_and_pbn"
-                    class="button success">
-                <span class="fi-plus"></span>
-                Utwórz i dodaj do kolejki eksportu PBN
-            </button>
-        {% endif %}
-    </form>
-    <div>
-        <a href="{% url 'importer_publikacji:index' %}"
-           class="button hollow secondary">
-            <span class="fi-list"></span>
-            Powrót do listy
-        </a>
-    </div>
-    <div>
-        <button type="button"
-                class="button alert hollow"
-                hx-post="{% url 'importer_publikacji:cancel' session.pk %}"
-                hx-target="#importer-wizard"
-                hx-confirm="Czy na pewno chcesz anulować import? Sesja zostanie skasowana.">
-            <span class="fi-x"></span>
-            Anuluj import
-        </button>
+    <div class="importer-pasek-akcji">
+        {% include "importer_publikacji/partials/_pasek_akcji_wstecz.html" %}
+        <div class="importer-pasek-akcji__glowne">
+            {% if kroki.tylko_do_odczytu %}
+                {% include "importer_publikacji/partials/_pasek_akcji_podglad.html" %}
+            {% else %}
+                <form hx-post="{% url 'importer_publikacji:create' session.pk %}"
+                      hx-target="#importer-wizard"
+                      hx-indicator="#create-spinner"
+                      class="importer-pasek-akcji__formularz">
+                    {% csrf_token %}
+                    {% if show_save_and_pbn %}
+                        <button type="submit"
+                                name="_create_and_pbn"
+                                class="button hollow">
+                            <span class="fi-plus"></span>
+                            Utwórz i dodaj do kolejki eksportu PBN
+                        </button>
+                    {% endif %}
+                    <button type="submit" class="button" id="importer-utworz-prace">
+                        <span class="fi-plus"></span>
+                        Utwórz pracę
+                    </button>
+                </form>
+            {% endif %}
+        </div>
+        {% include "importer_publikacji/partials/_pasek_akcji_linki.html" %}
     </div>
     <div id="create-spinner" class="htmx-indicator">
         <span class="fi-loop"></span>
