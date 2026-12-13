@@ -267,6 +267,29 @@ autora), źródłem, rokiem, charakterem formalnym, danymi Open Access
   dodatkiem do przeglądarki Zotero/Mendeley pracę zapiszesz też jednym
   kliknięciem w ikonę dodatku.
 
+### Metadane dla Google Scholar i menedżerów bibliografii {#metadane-google-scholar}
+
+Strona publikacji zawiera niewidoczne metadane (tagi `citation_*` dla
+Google Scholar, Dublin Core, PRISM i schema.org), z których korzystają
+wyszukiwarki naukowe i dodatki Zotero/Mendeley. Wynikają one wprost
+z danych rekordu:
+
+- **autorami** są osoby o typie odpowiedzialności „autor”; redaktorzy są
+  podawani osobno jako redaktorzy. Praca zbiorowa, która ma wyłącznie
+  redaktorów, jest cytowana po redaktorach;
+- **strony** artykułu i rozdziału są rozpoznawane także w zapisach
+  „s. 55–60”, „p.1-9” czy z numerem artykułu („e70158”, „art. 16579”) —
+  wtedy podawany jest numer artykułu. W książkach pole „Strony” to
+  objętość, więc nie jest podawane jako zakres stron;
+- **język** pracy jest podawany kodem z pola „Kod języka wg BCP 47”
+  w słowniku języków (np. „pl”, „en”); język bez tego kodu nie trafia do
+  metadanych;
+- rozdział podaje tytuł książki, w której się ukazał, a referat — nazwę
+  konferencji;
+- linki z pól „WWW” i „Adres publicznie dostępny” są podawane jako
+  powiązane strony, nie jako plik PDF: Google Scholar przyjmuje PDF
+  wyłącznie z tej samej witryny co strona publikacji.
+
 ## Eksport publikacji autora (BibTeX i RIS) {#eksport-publikacji-autora-bibtex-i-ris}
 
 Na stronie autora, w sekcji **„Eksport publikacji”**, znajdują się przyciski
