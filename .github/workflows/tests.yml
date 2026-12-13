@@ -1,7 +1,7 @@
 name: Tests
 
 # Zmiany czysto dokumentacyjne (docs/, mkdocs.yml, .readthedocs.yaml,
-# skrypty zrzutow ekranu bin/docs-*.py, newsfragmenty) NIE uruchamiaja
+# skrypty zrzutow ekranu bin/zrzuty/**, newsfragmenty) NIE uruchamiaja
 # calej suity testow — buduje je wtedy tylko workflow
 # `Docs` (ma komplementarny `paths:`). Dzieki temu commit z sama
 # dokumentacja deployuje MkDocs na Pages, ale nie odpala ~10-min testow.
@@ -20,7 +20,7 @@ on:
       - .readthedocs.yaml
       # Skrypty zrzutow do dokumentacji (zadne testy ich nie importuja)
       # i newsfragmenty — same w sobie nie zmieniaja dzialania BPP.
-      - bin/docs-*.py
+      - bin/zrzuty/**
       - src/bpp/newsfragments/**
   pull_request:
     branches:
@@ -31,7 +31,7 @@ on:
       - .readthedocs.yaml
       # Skrypty zrzutow do dokumentacji (zadne testy ich nie importuja)
       # i newsfragmenty — same w sobie nie zmieniaja dzialania BPP.
-      - bin/docs-*.py
+      - bin/zrzuty/**
       - src/bpp/newsfragments/**
 
 concurrency:
@@ -105,13 +105,13 @@ jobs:
         # hooki PO NAZWIE (`pre-commit run ruff`), więc lokalny hook
         # `ruff-piny-zsynchronizowane` nigdy by się w CI nie uruchomił.
         # Skrypt jest stdlib-only → goły `python3`, bez `uv sync`.
-        run: python3 bin/check-ruff-pin-sync.py
+        run: python3 bin/ci/check-ruff-pin-sync.py
 
       - name: "XSS: nowe wstawki danych jako HTML (wobec baseline)"
         # Lokalny hook `xss-sinki` nie uruchomi się w kroku niżej (ten odpala
         # hooki po nazwie), więc sprawdzamy całe repo wobec
-        # bin/xss-sinki-baseline.json. Stdlib-only → goły `python3`.
-        run: python3 bin/check-xss-sinki.py --wszystkie
+        # bin/ci/xss-sinki-baseline.json. Stdlib-only → goły `python3`.
+        run: python3 bin/ci/check-xss-sinki.py --wszystkie
 
       - name: Ruff + ruff-format (via pre-commit — single source of truth)
         # Runs the SAME `ruff` and `ruff-format` hooks declared in
@@ -473,7 +473,7 @@ jobs:
     - name: Start motyw-kompilator (konfigurator wyglądu)
       # Prawdziwa kompilacja motywów w testach — patrz skrypt.
       timeout-minutes: 3
-      run: bin/ci-motyw-kompilator.sh
+      run: bin/ci/ci-motyw-kompilator.sh
 
     - name: Tests (shard ${{ matrix.shard }}/${{ env.NUM_SHARDS }})
       timeout-minutes: 25
@@ -566,7 +566,7 @@ jobs:
 
     - name: Start motyw-kompilator (konfigurator wyglądu)
       timeout-minutes: 3
-      run: bin/ci-motyw-kompilator.sh
+      run: bin/ci/ci-motyw-kompilator.sh
 
     - name: Tests (MICROSOFT_AUTH_CLIENT_ID ustawione)
       timeout-minutes: 15

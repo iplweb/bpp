@@ -88,6 +88,28 @@ def test_client_create_item_bez_handle_zwraca_pusty(fernet_key):
 
 
 @pytest.mark.django_db
+def test_client_create_item_blad_dspace_rzuca_wyjatek(fernet_key):
+    """Biblioteka połyka HTTP 500 z DSpace i zwraca pusty Item — nie wolno
+    wtedy iść dalej z UUID ``None`` (żądania pod /items/None/…)."""
+    from dspace_api.client import DSpaceApiError, DSpaceClient
+
+    u = baker.make("bpp.Uczelnia")
+    u.dspace_api_endpoint = "https://repo.x/server/api"
+    u.save()
+
+    with (
+        mock.patch("dspace_api.client.RawDSpaceClient") as RawCls,
+        mock.patch("dspace_api.client.Item"),
+    ):
+        created = mock.Mock()
+        created.uuid = None
+        RawCls.return_value.create_item.return_value = created
+
+        with pytest.raises(DSpaceApiError, match="nie utworzył rekordu"):
+            DSpaceClient(u).create_item("col", {})
+
+
+@pytest.mark.django_db
 def test_client_fetch_handle(fernet_key):
     from dspace_api.client import DSpaceClient
 
@@ -149,3 +171,54 @@ def test_client_delete_bitstream_wola_raw(fernet_key):
         client = DSpaceClient(u)
         client.delete_bitstream("bs-uuid-1")
         assert raw.delete_bitstream.called or raw.delete_dso.called
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("status", [200, 500])
+def test_client_patch_item_wysyla_put_i_sprawdza_status(fernet_key, status):
+    """Aktualizacja itemu: GET, podmiana metadanych, PUT; błąd HTTP nie może
+    przejść po cichu (wcześniej biblioteka tylko logowała i nic nie wysyłała,
+    a eksport raportował „zaktualizowano”)."""
+    from dspace_api.client import DSpaceApiError, DSpaceClient
+
+    u = baker.make("bpp.Uczelnia")
+    u.dspace_api_endpoint = "https://repo.x/server/api"
+    u.save()
+
+    with mock.patch("dspace_api.client.RawDSpaceClient") as RawCls:
+        raw = RawCls.return_value
+        raw.API_ENDPOINT = "https://repo.x/server/api"
+        raw.api_get.return_value = mock.Mock(
+            status_code=200,
+            json=lambda: {
+                "uuid": "u1",
+                "lastModified": "x",
+                "_links": {},
+                "metadata": {
+                    "dc.title": [{"value": "Stary"}],
+                    "dc.description.abstract": [{"value": "Skasowane w BPP"}],
+                    "dc.description": [{"value": "Ręcznie w DSpace"}],
+                    "dc.identifier.uri": [{"value": "https://repo.x/handle/1/2"}],
+                },
+            },
+        )
+        raw.api_put.return_value = mock.Mock(status_code=status, text="blad")
+        client = DSpaceClient(u)
+        nowe = {"dc.title": [{"value": "Nowy"}]}
+        zarzadzane = {"dc.title", "dc.description.abstract"}
+        if status == 500:
+            with pytest.raises(DSpaceApiError):
+                client.patch_item("u1", nowe, zarzadzane=zarzadzane)
+            return
+        client.patch_item("u1", nowe, zarzadzane=zarzadzane)
+
+    (url,) = raw.api_put.call_args.args
+    assert url == "https://repo.x/server/api/core/items/u1"
+    wyslane = raw.api_put.call_args.kwargs["json"]
+    assert wyslane["metadata"]["dc.title"] == [{"value": "Nowy"}]
+    assert wyslane["metadata"]["dc.identifier.uri"]
+    # pole zarządzane przez BPP, którego rekord już nie ma — czyszczone;
+    # pole spoza mapowania BPP — zostaje
+    assert "dc.description.abstract" not in wyslane["metadata"]
+    assert wyslane["metadata"]["dc.description"] == [{"value": "Ręcznie w DSpace"}]
+    assert "lastModified" not in wyslane and "_links" not in wyslane

@@ -132,7 +132,7 @@ def pytest_xdist_auto_num_workers(config):
     Powyzej pewnej liczby workerow suita juz nie przyspiesza (np. 9950X:
     16 rdzeni fizycznych, a 16/22/24 workery daja ten sam czas, bo kolejne
     trafiaja na watki SMT juz zajetych rdzeni). Najlepsze ``-n`` per maszyna
-    i per ``-m`` mierzy ``bin/xdist_bench.py``; tu tylko je stosujemy jako
+    i per ``-m`` mierzy ``bin/testy/xdist_bench.py``; tu tylko je stosujemy jako
     gorny limit. Brak pliku = bez zmian. ``PYTEST_XDIST_AUTO_NUM_WORKERS``
     (jawne nadpisanie) i jawne ``-n N`` wygrywaja.
     """

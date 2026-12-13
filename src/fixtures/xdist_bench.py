@@ -1,7 +1,7 @@
 """Najlepsza liczba workerow xdist zmierzona na TEJ maszynie.
 
 Plik ``.pytest-xdist-bench.json`` (gitignored, w korzeniu repo) zapisuje
-``bin/xdist_bench.py`` (``make xdist-bench``). Hook
+``bin/testy/xdist_bench.py`` (``make xdist-bench``). Hook
 ``pytest_xdist_auto_num_workers`` w rootdir-owym ``conftest.py`` przycina nim
 ``-n auto``: pytest-xdist-memory liczy, ile workerow zmiesci RAM, a tu
 dokladamy gorny limit z benchmarku -- powyzej niego dodatkowe workery tylko
@@ -90,7 +90,7 @@ def best_workers(rootdir: Path, markexpr: str | None) -> tuple[int | None, str]:
     return int(suite["best"]), f"z {BENCH_FILENAME}, pomiar {suite['measured_at']}"
 
 
-# --- Pamięć: model i rekomendacje (bin/xdist_bench.py --show) -------------
+# --- Pamięć: model i rekomendacje (bin/testy/xdist_bench.py --show) -------------
 
 #: Rozmiary RAM (GB), dla których ``--show`` podaje maksymalne ``-n``.
 TYPOWE_RAM_GB = (8, 16, 32, 64, 128)

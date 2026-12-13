@@ -955,7 +955,7 @@ def test_konfigurator_pokazuje_zapisane_motywy(staff_client, uczelnia):
 def test_konfigurator_ma_miniatury_gotowych_motywow(staff_client, uczelnia):
     res = staff_client.get(reverse("bpp:konfigurator_wygladu"))
     miniatury = res.context["stan_serwera"]["miniatury_motywow"]
-    # Klucze z GOTOWE w motyw-konfig.js — pliki z bin/zrzuty-motywow.py.
+    # Klucze z GOTOWE w motyw-konfig.js — pliki z bin/zrzuty/zrzuty-motywow.py.
     # Z hashem w nazwie, gdy statyki idą przez manifest (nocny.<hash>.webp).
     assert re.search(
         r"/bpp/images/motywy/nocny(\.[0-9a-f]+)?\.webp$", miniatury["nocny"]

@@ -5,6 +5,11 @@ from dspace_api.adapters import adapter_for
 from dspace_api.client import DSpaceClient
 from dspace_api.models import Mapowanie_DSpace, SentToDSpace
 from dspace_api.pola import mapowanie_pol_dla
+from dspace_api.reguly import (
+    kolekcje_aktualne,
+    kolekcje_z_regul,
+    synchronizuj_kolekcje,
+)
 from dspace_api.selectors import jawne_pliki_rekordu, uczelnie_rekordu
 
 logger = logging.getLogger(__name__)
@@ -19,8 +24,17 @@ def eksportuj_rekord(rec):
     return wyniki
 
 
-def _wynik(uczelnia, status, powod=""):
-    return {"uczelnia": uczelnia, "status": status, "powod": powod}
+def _wynik(uczelnia, status, powod="", kolekcje=(), handle=""):
+    """``kolekcje`` — UUID (str) kolekcji, w których rekord jest po wysyłce:
+    najpierw właścicielska (z mapowania charakteru), potem z reguł;
+    ``handle`` — handle itemu w DSpace (link w komunikacie po wysyłce)."""
+    return {
+        "uczelnia": uczelnia,
+        "status": status,
+        "powod": powod,
+        "kolekcje": list(kolekcje),
+        "handle": handle or "",
+    }
 
 
 def _reconcile_bitstreams(client, item_uuid, aktualne, biezace):
@@ -57,6 +71,10 @@ def _backfill_handle(client, item_uuid, handle):
 
 
 def _eksportuj_do_uczelni(rec, uczelnia):
+    if getattr(rec, "deleted_at", None) is not None:
+        # Rekord z kosza ma być w DSpace wycofany, nie aktualizowany
+        # (patrz ``dspace_api/wycofanie.py``).
+        return _wynik(uczelnia, "pominieto", "rekord jest w koszu")
     if not uczelnia.dspace_aktywny or not uczelnia.dspace_api_endpoint:
         return _wynik(uczelnia, "pominieto", "brak/nieaktywna konfiguracja DSpace")
 
@@ -77,23 +95,31 @@ def _eksportuj_do_uczelni(rec, uczelnia):
         rec,
         domyslny_jezyk=uczelnia.dspace_domyslny_jezyk_dc or "pl",
         uczelnia=uczelnia,
-    ).to_dspace_dict(mapowanie_pol_dla(uczelnia))
+    ).to_dspace_dict(mapowanie_pol := mapowanie_pol_dla(uczelnia))
+    # Pola DSpace, którymi zarządza BPP (włączone w mapowaniu) — przy
+    # aktualizacji te, których rekord już nie ma, są w DSpace czyszczone.
+    zarzadzane = {pole for pole in mapowanie_pol.values() if pole}
     aktualne = {str(el.id): el for el in jawne_pliki_rekordu(rec)}
-
-    if not SentToDSpace.objects.check_if_upload_needed(
-        rec, uczelnia, dc, bitstream_ids=list(aktualne)
-    ):
-        return _wynik(uczelnia, "bez_zmian", "dane bez zmian")
+    docelowe, nieustalone = kolekcje_z_regul(
+        rec, uczelnia, wlascicielska=mapowanie.collection_uuid
+    )
 
     try:
         sent = SentToDSpace.objects.get_for_rec(rec, uczelnia)
         istnieje_uuid = sent.dspace_uuid
         poprzednie = dict(sent.bitstreams)
         poprzedni_handle = sent.dspace_handle
+        mapped = dict(sent.mapped_collections or {})
     except SentToDSpace.DoesNotExist:
         istnieje_uuid = None
         poprzednie = {}
         poprzedni_handle = ""
+        mapped = {}
+
+    if not SentToDSpace.objects.check_if_upload_needed(
+        rec, uczelnia, dc, bitstream_ids=list(aktualne)
+    ) and kolekcje_aktualne(mapped, docelowe, nieustalone):
+        return _wynik(uczelnia, "bez_zmian", "dane bez zmian")
 
     SentToDSpace.objects.create_or_update_before_upload(rec, uczelnia, dc)
 
@@ -102,7 +128,7 @@ def _eksportuj_do_uczelni(rec, uczelnia):
         client = DSpaceClient(uczelnia)
         client.authenticate()
         if istnieje_uuid:
-            client.patch_item(istnieje_uuid, dc)
+            client.patch_item(istnieje_uuid, dc, zarzadzane=zarzadzane)
             item_uuid, status = istnieje_uuid, "zaktualizowano"
             handle = poprzedni_handle
         else:
@@ -110,16 +136,27 @@ def _eksportuj_do_uczelni(rec, uczelnia):
             status = "wyslano"
         handle = _backfill_handle(client, item_uuid, handle)
         _reconcile_bitstreams(client, item_uuid, aktualne, biezace)
+        synchronizuj_kolekcje(client, item_uuid, docelowe, nieustalone, mapped)
         SentToDSpace.objects.mark_as_successful(
             rec,
             uczelnia,
             dspace_uuid=item_uuid,
             dspace_handle=handle,
             bitstreams=biezace,
+            mapped_collections=mapped,
         )
-        return _wynik(uczelnia, status)
+        return _wynik(
+            uczelnia,
+            status,
+            kolekcje=[str(mapowanie.collection_uuid), *sorted(docelowe)],
+            handle=handle,
+        )
     except Exception as e:
         SentToDSpace.objects.mark_as_failed(
-            rec, uczelnia, exception=traceback.format_exc(), bitstreams=biezace
+            rec,
+            uczelnia,
+            exception=traceback.format_exc(),
+            bitstreams=biezace,
+            mapped_collections=mapped,
         )
         return _wynik(uczelnia, "blad", str(e))

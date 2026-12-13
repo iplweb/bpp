@@ -133,7 +133,7 @@ Refaktor obecnego pliku. Staje się **`workflow_call`** (zachowuje też
      (podbiera fixy z dev — patrz §8 caveat o scope-creep), wylicz `BASE`/`RCN`
      z bieżącej wersji, `bumpver update --set-version "v<BASE>-rc<RCN+1>"`.
 2. `uv lock` + commit (zamrożenie deps RC).
-3. **Skan CVE** (`./bin/scan-deps.sh`, gate) — chyba że `skip_scan`. (Towncriera
+3. **Skan CVE** (`./bin/ci/scan-deps.sh`, gate) — chyba że `skip_scan`. (Towncriera
    tu NIE ma — changelog składa się raz, przy promote; patrz §8.)
 4. **Testy** — pełna suita pytest na obrazie test-runner (jak dziś) — chyba że
    `skip_tests`.
@@ -214,7 +214,7 @@ znika — każdy plik ma jedną rolę.
   przez promote (imagetools z gotowego RC). Hotfix „wprost na master" NIE
   przebuduje `:latest` — to świadome (build-once-promote). Awaryjny build:
   `gh workflow run build-docker-images.yml` ręcznie.
-- **CVE-skan: warstwy zostają.** `release-candidate` używa `bin/scan-deps.sh`
+- **CVE-skan: warstwy zostają.** `release-candidate` używa `bin/ci/scan-deps.sh`
   (komplet OSV/Grype/Trivy/pip-audit, gate — parytet z `make release`).
   `dependency-audit.yml` niezależnie pokrywa PR/cron. Overlap jest świadomym
   defense-in-depth (już udokumentowanym w repo). Opcja na przyszłość: zrobić

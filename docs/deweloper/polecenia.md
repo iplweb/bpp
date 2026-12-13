@@ -27,11 +27,11 @@ docker compose up db redis -d
 **Admin credentials for Playwright tests:**
 - Username: `admin`
 - Password: `foobar123`
-- Reset script: `bin/ustaw-domyslne-haslo-admina.sh`
+- Reset script: `bin/baza/ustaw-domyslne-haslo-admina.sh`
 
 If login fails during Playwright tests, reset the admin password first:
 ```bash
-bin/ustaw-domyslne-haslo-admina.sh
+bin/baza/ustaw-domyslne-haslo-admina.sh
 ```
 Note: The script requires `expect` to be installed on the system.
 
@@ -58,14 +58,14 @@ Note: The script requires `expect` to be installed on the system.
   potomnymi i kontenerem PG) i zapisuje go w `.pytest-xdist-memory.json`
   (gitignored, osobno dla każdego `-m`); podsumowanie `xdist-memory` na końcu
   przebiegu pokazuje rachunek. Na Linuksie test leci pod `systemd-run ...
-  MemoryMax` (`bin/memory_guard.sh`), żeby przekroczenie zabiło pytest, a nie
+  MemoryMax` (`bin/ci/memory_guard.sh`), żeby przekroczenie zabiło pytest, a nie
   zamroziło maszynę; scope trafia do `pytest.slice` (ten sam, którego używa
   plugin [pytest-systemd-slice](https://github.com/mpasternak/pytest-systemd-slice),
   więc plugin nie przenosi przebiegu i limit zostaje w mocy); na macOS zamiast tego watchdog pluginu. Nadpisanie:
   `XDIST_N=6`; wyłączenie limitu: `XDIST_GUARD=`; wyłączenie pluginu:
   `XDIST_MEMORY=`.
 - `make xdist-bench` - Benchmark liczby workerów na TEJ maszynie
-  (`bin/xdist_bench.py`): pełna suita bez Playwright kolejno z kilkoma `-n`
+  (`bin/testy/xdist_bench.py`): pełna suita bez Playwright kolejno z kilkoma `-n`
   (domyślnie z liczby rdzeni, np. 8,12,16,20,24,32 na 16C/32T), najlepsze
   zapisuje w `.pytest-xdist-bench.json` (gitignored; klucz: hostname + model
   CPU, osobno dla każdego `-m`). „Najlepsze" = najmniej workerów w granicy 3%
@@ -161,7 +161,7 @@ polecenie nie ma czego pokazać.
 ## Running a local script on a client's server
 
 ```bash
-scripts/bpp-remote-shell bpp.example.edu.pl my_script.py --some-arg value
+bin/bpp-remote-shell bpp.example.edu.pl my_script.py --some-arg value
 ```
 
 Streams a local Python script over SSH into the Django shell of a remote

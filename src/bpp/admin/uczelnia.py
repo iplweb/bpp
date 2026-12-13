@@ -6,7 +6,7 @@ from django.contrib import admin, messages
 from django.core.exceptions import ImproperlyConfigured, PermissionDenied
 from django.http import Http404, HttpResponseNotAllowed, HttpResponseRedirect
 from django.urls import path, reverse
-from django.utils.html import format_html
+from django.utils.html import format_html, format_html_join
 from reversion_compare.admin import CompareVersionAdmin
 
 from dspace_api.admin_inlines import Mapowanie_Pola_DSpaceInline
@@ -301,8 +301,20 @@ class UczelniaAdmin(
         return qs
 
     autocomplete_fields = ["pbn_uid", "obca_jednostka"]
+
+    class Media:
+        # Kolorowanie składni DjangoQL w tabelce reguł kolekcji DSpace.
+        css = {
+            "all": (
+                "djangoql/css/highlight.css",
+                "dspace_api/reguly_kolekcji.css",
+            )
+        }
+        js = ("djangoql/js/highlight.js", "dspace_api/podswietl_zapytania.js")
+
     readonly_fields = ZapiszZAdnotacjaMixin.readonly_fields + (
         "rejestr_pol_dspace_stan",
+        "reguly_kolekcji_dspace_lista",
         "odpowiedniki_dspace_link",
     )
     fieldsets = (
@@ -668,6 +680,18 @@ class UczelniaAdmin(
             },
         ),
         (
+            "Reguły kolekcji DSpace",
+            {
+                "classes": ("grp-collapse grp-open",),
+                "description": (
+                    "Kolekcje dodatkowe, w których rekord jest widoczny "
+                    "w DSpace obok kolekcji głównej (z mapowania charakteru "
+                    "formalnego). Reguły edytuje się na osobnych stronach."
+                ),
+                "fields": ("reguly_kolekcji_dspace_lista",),
+            },
+        ),
+        (
             "Deklaracja dostępności",
             {
                 "classes": ("grp-collapse grp-open",),
@@ -722,7 +746,11 @@ class UczelniaAdmin(
         # tabela mapowania jest duża i ginęła między innymi integracjami.
         (
             "DSpace",
-            ("Repozytorium DSpace (eksport i linki)", Mapowanie_Pola_DSpaceInline),
+            (
+                "Repozytorium DSpace (eksport i linki)",
+                "Reguły kolekcji DSpace",
+                Mapowanie_Pola_DSpaceInline,
+            ),
         ),
         (
             "Udostępnianie danych",
@@ -824,6 +852,62 @@ class UczelniaAdmin(
             "zmiany w formularzu przepadną.</p>",
             stan,
             reverse("admin:bpp_uczelnia_autoryzuj_dspace", args=[obj.pk]),
+        )
+
+    @admin.display(description="Reguły")
+    def reguly_kolekcji_dspace_lista(self, obj):
+        """Lista reguł kolekcji DSpace tej uczelni z przyciskami „Przejdź”
+        do edycji reguły oraz do listy wszystkich reguł."""
+        from dspace_api.admin import kolekcja_html
+        from dspace_api.models import Regula_Kolekcji_DSpace
+
+        if obj is None or obj.pk is None:
+            return "Zapisz uczelnię, żeby dodawać reguły kolekcji DSpace."
+        reguly = Regula_Kolekcji_DSpace.objects.filter(uczelnia=obj).order_by(
+            "kolejnosc", "nazwa"
+        )
+        wiersze = format_html_join(
+            "",
+            '<tr><td>{}</td><td><code class="dql-zapytanie">{}</code></td><td>{}</td>'
+            '<td>{}</td><td><a class="grp-button" href="{}">Przejdź</a></td></tr>',
+            (
+                (
+                    r.nazwa,
+                    r.zapytanie,
+                    kolekcja_html(r),
+                    "tak" if r.aktywna else "nie",
+                    reverse(
+                        "admin:dspace_api_regula_kolekcji_dspace_change",
+                        args=[r.pk],
+                    ),
+                )
+                for r in reguly
+            ),
+        )
+        lista = reverse("admin:dspace_api_regula_kolekcji_dspace_changelist")
+        dodaj = reverse("admin:dspace_api_regula_kolekcji_dspace_add")
+        if reguly:
+            tabela = format_html(
+                '<table class="grp-table"><thead><tr><th>Nazwa</th><th>Warunek</th>'
+                "<th>Kolekcja docelowa</th><th>Aktywna</th><th></th></tr></thead>"
+                "<tbody>{}</tbody>"
+                "</table>",
+                wiersze,
+            )
+        else:
+            tabela = format_html(
+                "<p>{}</p>", "Brak reguł — rekord trafia tylko do kolekcji głównej."
+            )
+        return format_html(
+            '{}<p class="dspace-reguly-przyciski">'
+            '<a class="grp-button" href="{}?uczelnia__id__exact={}">'
+            "Przejdź do reguł kolekcji</a> "
+            '<a class="grp-button" href="{}?uczelnia={}">Dodaj regułę</a></p>',
+            tabela,
+            lista,
+            obj.pk,
+            dodaj,
+            obj.pk,
         )
 
     @admin.display(description="Linki do prac w repozytorium")

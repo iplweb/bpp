@@ -1,6 +1,6 @@
 # Składniki innych autorów dołączone wprost do repozytorium BPP albo
 # kopiowane do obrazu Dockera spoza pakietów Pythona/npm. Czyta to
-# bin/third-party-licenses.py (sekcja „bundled” w THIRD_PARTY_LICENSES.txt).
+# bin/ci/third-party-licenses.py (sekcja „bundled” w THIRD_PARTY_LICENSES.txt).
 #
 # Dodając do src/*/static/ cudzy plik (bibliotekę JS/CSS, font, ikonę,
 # obrazek), dopisz go tutaj razem z tekstem licencji w licenses/texts/.

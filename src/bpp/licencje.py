@@ -1,6 +1,6 @@
 """Odczyt plików licencji dla publicznej strony ``/licencje/``.
 
-``THIRD_PARTY_LICENSES.txt`` generuje ``bin/third-party-licenses.py``.
+``THIRD_PARTY_LICENSES.txt`` generuje ``bin/ci/third-party-licenses.py``.
 Rozpoznajemy w nim:
 
 - sekcje: wiersz tytułu podkreślony wierszem samych ``=``,

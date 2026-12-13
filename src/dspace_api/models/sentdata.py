@@ -52,6 +52,7 @@ class SentToDSpaceManager(models.Manager):
         api_response_status="",
         bitstreams=None,
         dspace_handle=None,
+        mapped_collections=None,
     ):
         sd = self.get_for_rec(rec, uczelnia)
         sd.submitted_successfully = True
@@ -62,10 +63,18 @@ class SentToDSpaceManager(models.Manager):
             sd.bitstreams = bitstreams
         if dspace_handle is not None:
             sd.dspace_handle = dspace_handle
+        if mapped_collections is not None:
+            sd.mapped_collections = mapped_collections
         sd.save()
 
     def mark_as_failed(
-        self, rec, uczelnia, exception="", api_response_status="", bitstreams=None
+        self,
+        rec,
+        uczelnia,
+        exception="",
+        api_response_status="",
+        bitstreams=None,
+        mapped_collections=None,
     ):
         sd = self.get_for_rec(rec, uczelnia)
         sd.submitted_successfully = False
@@ -73,6 +82,8 @@ class SentToDSpaceManager(models.Manager):
         sd.api_response_status = api_response_status
         if bitstreams is not None:
             sd.bitstreams = bitstreams
+        if mapped_collections is not None:
+            sd.mapped_collections = mapped_collections
         sd.save()
 
 
@@ -95,6 +106,14 @@ class SentToDSpace(models.Model):
         "rekordu w repozytorium.",
     )
     bitstreams = JSONField("Bitstreamy (element_id → uuid)", default=dict, blank=True)
+    mapped_collections = JSONField(
+        "Kolekcje zmapowane (reguły)",
+        default=dict,
+        blank=True,
+        help_text="UUID kolekcji → „bpp” (zmapował BPP z reguły kolekcji; "
+        "BPP odmapuje ją, gdy reguła przestanie pasować) albo „obca” "
+        "(była już zmapowana w DSpace — BPP jej nie rusza).",
+    )
     data_sent = JSONField("Wysłane dane")
     submitted_successfully = models.BooleanField(
         "Wysłano pomyślnie", default=False, db_index=True
@@ -105,6 +124,24 @@ class SentToDSpace(models.Model):
         "Status odpowiedzi API", blank=True, default=""
     )
     last_updated_on = models.DateTimeField("Data operacji", auto_now=True)
+
+    # Kosz BPP → item wycofany (withdrawn) w DSpace; przywrócenie z kosza
+    # → przywrócony (reinstate). Patrz ``dspace_api/wycofanie.py``.
+    wycofany = models.BooleanField(
+        "Wycofany z repozytorium",
+        default=False,
+        db_index=True,
+        help_text="Praca trafiła do kosza w BPP, więc item w DSpace został "
+        "wycofany (withdrawn).",
+    )
+    wycofany_at = models.DateTimeField("Data wycofania", null=True, blank=True)
+    blad_wycofania = models.TextField(
+        "Błąd wycofania / przywrócenia",
+        blank=True,
+        default="",
+        help_text="Ostatni błąd rozmowy z DSpace przy wycofywaniu albo "
+        "przywracaniu itemu. Pusty, gdy ostatnia próba się udała.",
+    )
 
     objects = SentToDSpaceManager()
 
