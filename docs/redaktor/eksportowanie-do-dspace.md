@@ -62,7 +62,8 @@ w repozytorium:
 - na stronie edycji rekordu — sekcja **„Repozytorium DSpace"**,
 - na **publicznej** stronie szczegółów rekordu — w karcie „Linki
   zewnętrzne" jako **„Repozytorium DSpace"** (widoczny dla wszystkich
-  odwiedzających),
+  odwiedzających; etykietę i kolejność linków można zmienić — patrz
+  [Linki zewnętrzne na stronie pracy](uczelnia.md#linki-zewnetrzne)),
 - w dzienniku **DSpace API → Informacje o wysłaniu do DSpace** (dostęp
   administracyjny).
 

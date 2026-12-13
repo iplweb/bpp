@@ -127,7 +127,7 @@ Eksport respektuje istniejące mechanizmy widoczności BPP — nie ma osobnej
 | **Źródła i konferencje** | tylko wtedy, gdy wskazuje na nie eksportowana publikacja tej uczelni |
 
 Kanał **„Eksport CERIF"** ustawia się w formularzu uczelni, na zakładce
-**„Wygląd strony”**, w tabeli **„Ukryj status korekty"**: dla każdego statusu korekty (np. „przed
+**„Wygląd”**, w tabeli **„Ukryj status korekty"**: dla każdego statusu korekty (np. „przed
 korektą") można osobno zdecydować,
 czy prace o tym statusie mają wychodzić do eksportu CERIF. Jest to kanał
 niezależny od kanału *API* (który dotyczy REST API i `/oai/`).

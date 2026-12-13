@@ -1,0 +1,1 @@
+Strona autora nie pokazuje już sekcji „Statystyki wg charakteru”, gdy wszystkie prace autora mają ten sam charakter formalny — tabelka z jednym wierszem („Artykuł w czasopiśmie — 1”) powtarzała tylko liczbę prac z podsumowania. Sąsiednia sekcja zajmuje wtedy zwolnione miejsce, tak jak przy innych pustych sekcjach.

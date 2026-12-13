@@ -27,8 +27,17 @@ def test_orcid_link_i_kopiowanie(client):
 
 
 def test_bpp_id_do_skopiowania(client):
-    autor = baker.make(Autor)
+    autor = baker.make(Autor, orcid="0000-0002-1825-0097")
     assert f'data-kopiuj="{autor.pk}"' in _tresc(client, autor)
+
+
+def test_sam_bpp_id_drobnym_tekstem(client):
+    # Bez innych identyfikatorów sekcja z nagłówkiem nic nie wnosi — BPP ID
+    # zostaje jako drobny tekst.
+    autor = baker.make(Autor)
+    tresc = _tresc(client, autor)
+    assert f"BPP ID: {autor.pk}" in tresc
+    assert 'id="identyfikatory-autora"' not in tresc
 
 
 def test_jeden_kafel_pbn_bez_surowego_uid(client, uczelnia):

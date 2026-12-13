@@ -1,0 +1,274 @@
+// -----------------------------------------------------------------------------
+// Admin (grappelli) na wąskim ekranie: telefon, wąskie okno, tablet.
+// -----------------------------------------------------------------------------
+//
+// Grappelli ma układ desktopowy na sztywno: moduł formularza zmiany ma
+// `min-width: 960px`, pola tekstowe `width: 758px`, a wiersz formularza to
+// tabela (`.l-2c-fluid` = display: table, etykieta i pole = table-cell
+// z min-width). Na wąskim ekranie cała strona dostawała poziomy pasek
+// przewijania, a pola wyjeżdżały za prawą krawędź.
+//
+// Dwa progi:
+// - do 1023 px: zdejmujemy sztywne szerokości (pola co najwyżej na szerokość
+//   kolumny), etykieta zostaje po lewej;
+// - do 767 px: etykieta NAD polem, pole na pełną szerokość.
+// Od 1024 px wzwyż nic się nie zmienia.
+//
+// Przycisków i ich czcionek celowo NIE zmniejszamy — pasek zapisu zawija się.
+
+$admin-waskie-max: 1023.98px;
+$admin-telefon-max: 767.98px;
+
+// Pola, którym grappelli wpisuje stałą szerokość.
+$admin-pola-tekstowe: 'input[type="text"], input[type="url"], input[type="email"], '
+  + 'input[type="number"], input[type="password"], input[type="search"], '
+  + 'input[type="tel"], .vTextField, .vURLField, .vFileBrowseField, textarea, '
+  + '.vLargeTextField, .vXMLLargeTextField';
+
+@media (max-width: $admin-waskie-max) {
+  // Główny winowajca poziomego przewijania: moduły formularza po 960 px.
+  .grp-change-form .grp-module:not(.grp-submit-row) {
+    min-width: 0;
+  }
+
+  #grp-content,
+  #grp-content-container {
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  // Formularz w grappelli jest pływający (float), więc ma szerokość swojej
+  // najszerszej zawartości — nie więcej niż kolumna treści.
+  #grp-content-container > form,
+  #grp-content-container > form > div {
+    max-width: 100%;
+  }
+
+  // Pola nie szersze niż kolumna, w której stoją.
+  .grp-row {
+    #{$admin-pola-tekstowe},
+    select,
+    .select2-container,
+    .grp-autocomplete-wrapper-m2m,
+    .grp-autocomplete-wrapper-fk,
+    .grp-readonly,
+    .tox-tinymce {
+      max-width: 100% !important;
+      box-sizing: border-box;
+    }
+  }
+
+  // admin-style.css daje każdemu select2 min-width 600 px, a autocomplete
+  // 500 px — na wąskim ekranie najwyżej tyle, ile ma kolumna pola.
+  .grp-row .select2 {
+    min-width: min(600px, 100%) !important;
+  }
+
+  .grp-row select.admin-autocomplete {
+    min-width: min(500px, 100%) !important;
+  }
+
+  .grp-td .select2,
+  .grp-td select.admin-autocomplete {
+    min-width: 0 !important;
+  }
+
+  // Pole z przyciskami „+”, „ołówek”, „×” (related widget): pole zajmuje
+  // cały wiersz. Bez tego select z długą opcją rozpycha wiersz do
+  // szerokości tej opcji. Same przyciski admin-style.css chowa pod modułem
+  // (z-index: -9999) — tu tylko nie zabierają polu miejsca.
+  .grp-row .grp-related-widget-wrapper {
+    display: flex;
+    align-items: center;
+    max-width: 100%;
+  }
+
+  .grp-row .grp-related-widget-wrapper > .grp-related-widget {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .grp-row .grp-related-widget-wrapper > .grp-related-widget-tools {
+    position: absolute;
+    right: 0;
+  }
+
+  .grp-row .grp-related-widget-wrapper > .grp-related-widget > select,
+  .grp-row .grp-related-widget-wrapper > .grp-related-widget > .select2-container {
+    width: 100% !important;
+    max-width: 100%;
+  }
+
+  // Etykieta + pole jako tabela: kolumna pola musi móc się zwęzić.
+  .l-2c-fluid:not(.grp-cell) > .c-2 {
+    min-width: 0 !important;
+    width: auto !important;
+  }
+
+  // Clearfix grappelli (::after z display: block) w wierszu-tabeli staje się
+  // anonimową trzecią komórką i zabiera kolumnie pola połowę miejsca, gdy ta
+  // nie ma już sztywnej szerokości. W tabeli clearfix i tak nic nie robi.
+  .l-2c-fluid:not(.grp-cell)::after {
+    display: none;
+  }
+
+  // Zakładki (grp_tabs) zawijają się do kolejnych wierszy — grappelli ma
+  // flex-wrap, ale pasek bywa szerszy od ekranu przez sztywne moduły.
+  .grp-tabs.grp-tabs-enabled > .grp-tabs-nav {
+    flex-wrap: wrap;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  // Tabular inline i wyniki listy: tabela przewija się poziomo w swoim
+  // module zamiast rozpychać całą stronę.
+  .grp-group.grp-tabular,
+  .grp-changelist-results {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  // Pasek przycisków zapisu: przyciski pełnej wielkości, zawijają się.
+  .grp-submit-row > ul {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 5px;
+  }
+
+  .grp-submit-row > ul > li {
+    float: none;
+    margin: 0 !important;
+  }
+}
+
+@media (max-width: $admin-telefon-max) {
+  // Wiersz formularza: etykieta nad polem, pole na całą szerokość.
+  .grp-row .l-2c-fluid,
+  .grp-row .l-2c-fluid:not(.grp-cell) {
+    display: block;
+    width: 100%;
+    table-layout: auto;
+  }
+
+  .grp-row .l-2c-fluid > .c-1,
+  .grp-row .l-2c-fluid > .c-2 {
+    display: block;
+    float: none;
+    width: auto !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding-right: 0 !important;
+  }
+
+  .grp-row .l-2c-fluid > .c-1 {
+    padding-bottom: 4px;
+  }
+
+  // Wiersz z checkboxem: pusta „etykieta” (&nbsp;) po lewej nie jest
+  // potrzebna — checkbox i jego etykieta stoją obok siebie w kolumnie pola.
+  .grp-row .l-2c-fluid > .c-1:has(+ .c-2 > input[type="checkbox"]:first-child) {
+    display: none;
+  }
+
+  // Kilka pól w jednym wierszu (grp-cells): każde pod poprzednim.
+  .grp-row.grp-cells > .grp-cell {
+    display: block;
+    float: none;
+    width: 100% !important;
+    margin: 0 0 8px !important;
+    padding: 0 !important;
+    border: 0 !important;
+  }
+
+  // Pola na pełną szerokość.
+  .grp-row .c-2 {
+    #{$admin-pola-tekstowe},
+    select,
+    .select2-container,
+    .grp-autocomplete-wrapper-m2m,
+    .grp-autocomplete-wrapper-fk,
+    .tox-tinymce {
+      width: 100% !important;
+    }
+
+    // Krótkie pola liczbowe i daty mogą zostać krótkie.
+    input[type="number"],
+    .vDateField,
+    .vTimeField,
+    .vIntegerField,
+    .vBigIntegerField {
+      width: auto !important;
+    }
+  }
+
+  // Przyciski „Historia”, „Pokaż na stronie” nad tytułem: grappelli
+  // przesuwa je w górę na wysokość tytułu, przez co na wąskim ekranie
+  // zasłaniały tytuł strony. Tu stoją w osobnym wierszu i się zawijają.
+  .grp-object-tools {
+    float: none;
+    top: 0;
+    margin: 0 0 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .grp-object-tools li {
+    float: none;
+    padding: 0 !important;
+  }
+
+  .grp-help {
+    max-width: 100%;
+  }
+
+  // Lista rekordów: pasek wyszukiwarki i filtrów (aside, inline 700 px,
+  // siatka grappelli z ujemnymi marginesami) uciekał za lewą krawędź.
+  // Wyszukiwarka, filtr i stronicowanie jedno pod drugim, na całą szerokość.
+  .grp-change-list .l-2cr-fluid {
+    display: block;
+    width: 100%;
+  }
+
+  .grp-change-list .l-2cr-fluid > .c-1,
+  .grp-change-list .l-2cr-fluid > .c-2,
+  .grp-change-list .l-2cr-fluid #search,
+  .grp-change-list .l-2cr-fluid #grp-filters {
+    display: block !important;
+    float: none !important;
+    position: static !important;
+    width: auto !important;
+    min-width: 0 !important;
+    margin: 0 0 8px !important;
+    padding: 0 !important;
+  }
+
+  .grp-change-list #grp-changelist-search-form,
+  .grp-change-list #grp-changelist-search-form .dql-highlight {
+    width: 100% !important;
+    max-width: 100%;
+  }
+
+  // Wysokość pola ustawia skrypt djangoql (inline, przy content-box), więc
+  // zostawiamy box-sizing w spokoju — szerokość „do krawędzi” liczy
+  // przeglądarka razem z paddingiem.
+  .grp-change-list #grp-changelist-search {
+    width: -webkit-fill-available !important;
+    width: -moz-available !important;
+    width: stretch !important;
+  }
+
+  // Nagłówek grupy inline: długi tytuł nie wchodzi pod ikony zwijania
+  // i dodawania po prawej.
+  .grp-group > h2 {
+    padding-right: 90px;
+  }
+
+  // Zakładki: aktywna wyraźnie odróżniona także po zawinięciu (dolna
+  // krawędź zakładki nie styka się wtedy z panelem).
+  .grp-tabs-nav .grp-tab.grp-selected {
+    border-bottom-color: var(--grp-module-border-color);
+    box-shadow: inset 0 -3px 0 var(--grp-link-color);
+  }
+}
