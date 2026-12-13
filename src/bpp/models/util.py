@@ -210,60 +210,28 @@ class ModelZOpisemBibliograficznym(models.Model):
         }
 
     def get_slug(self):
+        """Slug strony rekordu: początek tytułu (małe litery, cięty na
+        granicy słowa, ``bpp.util.text.slug_poczatku_tytulu``) i na końcu
+        ``<id typu obiektu>-<id rekordu>``.
+
+        Końcówka jednoznacznie wskazuje rekord — widok strony rekordu
+        rozpoznaje po niej każdy dawny slug (także sprzed skrócenia, ze
+        źródłem i autorami) i przekierowuje (301) na bieżący adres. Dlatego
+        slug zależy wyłącznie od tytułu: zmiana źródła czy autorów nie
+        zmienia adresu strony."""
         if self.pk is None:
             return
 
-        from bpp.util import slugify_function
-
-        slug_tytul_oryginalny = slugify_function(self.tytul_oryginalny)
-
-        slug_trzech_pierwszych_autorow = []
-        for wyd_autor in self.autorzy_set.all().select_related("autor")[:3]:
-            slug_trzech_pierwszych_autorow.append(
-                f"{wyd_autor.autor.nazwisko} {wyd_autor.autor.imiona[:1]}"
-            )
-        slug_trzech_pierwszych_autorow = " ".join(slug_trzech_pierwszych_autorow)
-
-        if hasattr(self, "zrodlo_id") and self.zrodlo_id is not None:
-            slug_zrodla = slugify_function(self.zrodlo.nazwa)
-        elif (
-            hasattr(self, "wydawnictwo_nadrzedne")
-            and self.wydawnictwo_nadrzedne_id is not None
-        ):
-            slug_zrodla = slugify_function(self.wydawnictwo_nadrzedne.tytul_oryginalny)
-        else:
-            slug_zrodla = ""
-
-        lt, la, lz = (
-            len(slug_tytul_oryginalny),
-            len(slug_trzech_pierwszych_autorow),
-            len(slug_zrodla),
-        )
-
-        if lt + la + lz >= 350:
-            if lt > 200:
-                lt = 200
-
-            if lt + la + lz >= 350:
-                if lz > 100:
-                    lz = 100
-
-                if lt + la + lz >= 350:
-                    la = 50
-
         from django.contrib.contenttypes.models import ContentType
 
-        ret = "-".join(
-            [
-                slug_tytul_oryginalny[:lt],
-                slug_zrodla[:lz],
-                slug_trzech_pierwszych_autorow[:la],
-                str(ContentType.objects.get_for_model(self).pk),
-                str(self.pk),
-            ]
-        )
+        from bpp.util.text import slug_poczatku_tytulu
 
-        return slugify_function(ret)
+        czesci = [
+            slug_poczatku_tytulu(self.tytul_oryginalny),
+            str(ContentType.objects.get_for_model(self).pk),
+            str(self.pk),
+        ]
+        return "-".join(c for c in czesci if c)
 
     # Ten obiekt stanowi bazę do późniejszego zapełniania pól w podklasach. Pola,
     # które powinna podklasa definiować to:

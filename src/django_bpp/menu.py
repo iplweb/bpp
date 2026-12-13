@@ -214,6 +214,7 @@ ADMIN_MENU = [
         "/admin/dynamic_admin_columns/modeladmin/",
     ),
     ("Wersje przeliczeń", "/admin/bpp/wersja_przeliczenia/"),
+    ("Dawne adresy stron", "/admin/bpp/staryslug/"),
 ]
 
 DOCKER_SERVICES_MENU = [
