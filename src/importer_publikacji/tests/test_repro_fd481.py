@@ -7,6 +7,7 @@ formularza dalej renderują się jako ``callout alert``.
 
 import re
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from django.template.loader import render_to_string
 
@@ -15,12 +16,24 @@ from importer_publikacji.forms import PunktacjaForm
 TEMPLATE = "importer_publikacji/partials/step_punktacja.html"
 
 
+# Zakładki kroków liczą stan z bazy — tu sesja jest atrapą bez bazy.
+KROKI = {"zakladki": [], "wstecz_url": None, "dalej_url": None}
+
+
 def _render(ostrzezenie_hst, form=None):
+    with patch("importer_publikacji.kroki.kroki_importu", return_value=KROKI):
+        return _render_szablon(ostrzezenie_hst, form)
+
+
+def _render_szablon(ostrzezenie_hst, form=None):
     return render_to_string(
         TEMPLATE,
         {
             "session": SimpleNamespace(
-                pk=1, jest_wydawnictwem_zwartym=False, zrodlo=None
+                pk=1,
+                jest_wydawnictwem_zwartym=False,
+                zrodlo=None,
+                tylko_do_odczytu=False,
             ),
             "form": form or PunktacjaForm(),
             "sugestia": SimpleNamespace(

@@ -1,5 +1,5 @@
 {
-  "git_sha": "24c976997b67311c4cc134b1631b4eb21532b4df",
+  "git_sha": "46f3991df5a6ccd1b7e50ca0b5aa87a3993784fe",
   "last_migration": {
     "admin": "0003_logentry_add_action_flag_choices",
     "admin_dashboard": "0002_fd527_menu_typy_mnisw",
@@ -41,7 +41,7 @@
     "import_pracownikow": "0028_nadpisuj_daty_zatrudnienia",
     "import_punktacji_zrodel": "0003_import_citescore_scopus",
     "importer_autorow_pbn": "0002_add_cache_models",
-    "importer_publikacji": "0026_fd527_etykiety_mnisw",
+    "importer_publikacji": "0027_rodzaj_bledu_sesji",
     "integrator2": "0006_move_files_to_protected",
     "komparator_pbn": "0003_delete_pbndownloadtask",
     "komparator_pbn_udzialy": "0003_remove_brakautorawpublikacji_komparator__autor_i_e007d7_idx_and_more",

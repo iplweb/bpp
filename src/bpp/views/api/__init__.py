@@ -149,7 +149,26 @@ def ostatnia_jednostka(request, a):
             if uczelnia.obca_jednostka_id is not None:
                 return uczelnia.obca_jednostka
     else:
-        return jed
+        return jednostka_dla_uczelni(jed, uczelnia)
+
+
+def jednostka_dla_uczelni(jed, uczelnia):
+    """Jednostka, którą podpowiadamy dla pracy ``uczelnia``.
+
+    Serwer z kilkoma uczelniami (federacja): autor z aktualną jednostką
+    obcą INNEJ uczelni (np. „Obca jednostka UAFM” w pracy UV) dostaje
+    jednostkę obcą uczelni pracy — z cudzą obcą jednostką praca miałaby
+    afiliację do jednostki, która afiliacji nie przyjmuje.
+    """
+    if (
+        jed is not None
+        and jed.skupia_pracownikow is False
+        and uczelnia is not None
+        and uczelnia.obca_jednostka_id is not None
+        and jed.uczelnia_id != uczelnia.pk
+    ):
+        return uczelnia.obca_jednostka
+    return jed
 
 
 def ostatnia_dyscyplina(request, a, rok):

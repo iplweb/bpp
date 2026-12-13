@@ -1,0 +1,12 @@
+{# Lewa strona paska akcji kroku: „Wstecz” do poprzedniej zakładki (kroki.py). #}
+<div class="importer-pasek-akcji__wstecz">
+    {% if kroki.wstecz_url %}
+        <a href="{{ kroki.wstecz_url }}"
+           hx-get="{{ kroki.wstecz_url }}"
+           hx-target="#importer-wizard"
+           class="button secondary importer-wstecz">
+            <span class="fi-arrow-left"></span>
+            Wstecz
+        </a>
+    {% endif %}
+</div>

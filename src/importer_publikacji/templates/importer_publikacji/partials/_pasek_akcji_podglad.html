@@ -1,0 +1,9 @@
+{# Główna akcja paska w podglądzie sesji zakończonej: tylko przejście dalej. #}
+{% if kroki.dalej_url %}
+    <a href="{{ kroki.dalej_url }}"
+       {% if kroki.dalej_htmx %}hx-get="{{ kroki.dalej_url }}" hx-target="#importer-wizard"{% endif %}
+       class="button importer-dalej">
+        Dalej
+        <span class="fi-arrow-right"></span>
+    </a>
+{% endif %}

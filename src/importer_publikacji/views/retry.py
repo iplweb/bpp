@@ -28,6 +28,7 @@ class ImportTaskRetryView(ImporterPermissionMixin, View):
         session.last_error_message = ""
         session.last_error_traceback = ""
         session.last_failed_stage = ""
+        session.last_error_kind = ImportSession.RodzajBledu.INNY
 
         if failed_stage == "fetch":
             # FD#512: poprzednie zadanie mogło jeszcze nie skończyć (strażnik

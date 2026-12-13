@@ -296,7 +296,9 @@ def test_dopasowanie_po_identyfikatorze_osoby_wygrywa_z_nazwiskiem(importer_user
 def test_straznik_dopasowanie_bez_identyfikatora_jak_dotad(importer_user):
     """Dane bez identyfikatora osoby (CrossRef) — dopasowanie po ORCID
     i po nazwisku działa jak wcześniej."""
-    po_orcid = baker.make(Autor, nazwisko="Inaczej", imiona="Zapisany", orcid=ORCID)
+    # Zapis imienia inny niż w danych (inicjał), ale ta sama osoba; ORCID
+    # wskazujący kogoś o innym nazwisku nie dopasowuje (BPP-3V).
+    po_orcid = baker.make(Autor, nazwisko="Smith", imiona="J.", orcid=ORCID)
     po_nazwisku = baker.make(Autor, nazwisko="Wiśniewska", imiona="Halina")
     sesja = _sesja(importer_user)
 

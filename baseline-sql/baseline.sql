@@ -11924,7 +11924,8 @@ CREATE TABLE public.importer_publikacji_importsession (
     rodzaj_rekordu character varying(10) NOT NULL,
     zgloszenie_id bigint,
     zgloszenie_odrzucone_przez_operatora boolean NOT NULL,
-    powrot_do_zgloszen character varying(2000)
+    powrot_do_zgloszen character varying(2000),
+    last_error_kind character varying(16) NOT NULL
 );
 
 
@@ -17644,6 +17645,11 @@ COPY public.django_countdown_sitecountdown (id, countdown_time, message, long_de
 --
 
 COPY public.django_migrations (id, app, name, applied) FROM stdin;
+420	bpp	0326_auto_20220818_0012	2000-01-01 00:00:00+00
+310	bpp	0215_auto_20200806_0146	2000-01-01 00:00:00+00
+448	multiseek	0001_initial	2000-01-01 00:00:00+00
+1083	bpp	0469_przyszle_daty_zakonczenia_zatrudnienia	2000-01-01 00:00:00+00
+1084	import_pracownikow	0024_importpracownikowrow_stany_pol_snapshot	2000-01-01 00:00:00+00
 556	constance	0003_drop_pickle	2000-01-01 00:00:00+00
 205	bpp	0124_auto_20180414_1917	2000-01-01 00:00:00+00
 1086	orcid_integration	0001_initial	2000-01-01 00:00:00+00
@@ -18083,7 +18089,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 145	bpp	0051_auto_20161201_1137	2000-01-01 00:00:00+00
 416	bpp	0322_oplaty_za_publikacje	2000-01-01 00:00:00+00
 417	bpp	0323_jednostka_pokazuj_opis	2000-01-01 00:00:00+00
-420	bpp	0326_auto_20220818_0012	2000-01-01 00:00:00+00
 869	powiazania_autorow	0001_initial	2000-01-01 00:00:00+00
 421	bpp	0327_uczelnia_pokazuj_formularz_zglaszania_publikacji	2000-01-01 00:00:00+00
 422	bpp	0328_charakter_formalny_charakter_crossref	2000-01-01 00:00:00+00
@@ -18364,7 +18369,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 735	import_dyscyplin	0006_auto_20180414_1841	2000-01-01 00:00:00+00
 736	import_dyscyplin	0007_auto_20180414_1917	2000-01-01 00:00:00+00
 737	import_dyscyplin	0008_auto_20180415_0813	2000-01-01 00:00:00+00
-310	bpp	0215_auto_20200806_0146	2000-01-01 00:00:00+00
 738	import_dyscyplin	0009_auto_20180415_0847	2000-01-01 00:00:00+00
 739	import_dyscyplin	0010_auto_20180415_1107	2000-01-01 00:00:00+00
 740	import_dyscyplin	0011_auto_20180415_2223	2000-01-01 00:00:00+00
@@ -18651,7 +18655,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 914	rozbieznosci_dyscyplin	0013_rozbieznoscizrodelview	2000-01-01 00:00:00+00
 673	ewaluacja_liczba_n	0001_initial	2000-01-01 00:00:00+00
 930	snapshot_odpiec	0002_alter_snapshotodpiec_owner	2000-01-01 00:00:00+00
-448	multiseek	0001_initial	2000-01-01 00:00:00+00
 931	taggit	0006_rename_taggeditem_content_type_object_id_taggit_tagg_content_8fc721_idx	2000-01-01 00:00:00+00
 1233	bpp	0534_patent_pierwszenstwo_fd449	2000-01-01 00:00:00+00
 1234	bpp	0535_profil_autora	2000-01-01 00:00:00+00
@@ -18825,8 +18828,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1080	first_run_wizard	0001_initial	2000-01-01 00:00:00+00
 1081	import_pracownikow	0022_alter_importpracownikowrow_confidence	2000-01-01 00:00:00+00
 1082	import_pracownikow	0023_slowniki_stopnie_stanowiska	2000-01-01 00:00:00+00
-1083	bpp	0469_przyszle_daty_zakonczenia_zatrudnienia	2000-01-01 00:00:00+00
-1084	import_pracownikow	0024_importpracownikowrow_stany_pol_snapshot	2000-01-01 00:00:00+00
 1085	oidc_integration	0001_initial	2000-01-01 00:00:00+00
 1108	bpp	0473_szablon_nazwa_szablonu	2000-01-01 00:00:00+00
 1109	bpp	0474_merge_20260724_1635	2000-01-01 00:00:00+00
@@ -18919,6 +18920,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1278	bpp	0563_autor_slug_bez_ukrytych_poprzednich_nazwisk	2000-01-01 00:00:00+00
 1279	bpp	0564_uczelnia_wymagaj_potwierdzenia_powiazania_z_autorem	2000-01-01 00:00:00+00
 1280	bpp	0565_staryslug_object_id_ze_znakiem	2000-01-01 00:00:00+00
+1281	importer_publikacji	0027_rodzaj_bledu_sesji	2000-01-01 00:00:00+00
 \.
 
 
@@ -19648,7 +19650,7 @@ COPY public.importer_publikacji_importedauthor_candidate (id, pewnosc, powod, pu
 -- Data for Name: importer_publikacji_importsession; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-COPY public.importer_publikacji_importsession (id, provider_name, identifier, status, raw_data, normalized_data, matched_data, jest_wydawnictwem_zwartym, created_record_id, created, modified, charakter_formalny_id, created_record_content_type_id, jezyk_id, typ_kbn_id, created_by_id, wydawca_id, zrodlo_id, modified_by_id, wydawnictwo_nadrzedne_id, wydawnictwo_nadrzedne_w_pbn_id, celery_task_id, last_error_message, last_error_traceback, last_failed_stage, uczelnia_id, rodzaj_rekordu, zgloszenie_id, zgloszenie_odrzucone_przez_operatora, powrot_do_zgloszen) FROM stdin;
+COPY public.importer_publikacji_importsession (id, provider_name, identifier, status, raw_data, normalized_data, matched_data, jest_wydawnictwem_zwartym, created_record_id, created, modified, charakter_formalny_id, created_record_content_type_id, jezyk_id, typ_kbn_id, created_by_id, wydawca_id, zrodlo_id, modified_by_id, wydawnictwo_nadrzedne_id, wydawnictwo_nadrzedne_w_pbn_id, celery_task_id, last_error_message, last_error_traceback, last_failed_stage, uczelnia_id, rodzaj_rekordu, zgloszenie_id, zgloszenie_odrzucone_przez_operatora, powrot_do_zgloszen, last_error_kind) FROM stdin;
 \.
 
 
@@ -21133,7 +21135,7 @@ SELECT pg_catalog.setval('public.django_countdown_sitecountdown_id_seq', 1, fals
 -- Name: django_migrations_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.django_migrations_id_seq', 1280, true);
+SELECT pg_catalog.setval('public.django_migrations_id_seq', 1281, true);
 
 
 --

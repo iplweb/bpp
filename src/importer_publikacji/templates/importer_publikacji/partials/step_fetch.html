@@ -1,8 +1,10 @@
-{% load bpp_formdefaults %}
+{% load bpp_formdefaults importer_tags %}
+{% kroki_importu None "dane" as kroki %}
 <div class="callout">
+    {% include "importer_publikacji/partials/_zakladki_krokow.html" %}
     <h4>
         <span class="{{ provider_meta.icon }}"></span>
-        Krok 1: Podaj dane publikacji
+        Podaj dane publikacji
     </h4>
 
     <p class="importer-chosen-source">

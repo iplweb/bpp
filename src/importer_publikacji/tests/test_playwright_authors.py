@@ -83,11 +83,14 @@ def test_import_crossref_doi_author_modal_single_open(
     page.locator('#input-identifier button[type="submit"]').click()
 
     # Krok 2 „Sprawdź w innych źródłach” — przechodzimy dalej bez zmian.
-    page.wait_for_selector("text=Krok 2: Sprawdź w innych źródłach", timeout=30000)
+    page.wait_for_selector("text=Sprawdź w innych źródłach", timeout=30000)
     page.locator('#importer-wizard button[type="submit"]:has-text("Dalej")').click()
 
     # Krok 3: weryfikacja
-    page.wait_for_selector("text=Krok 3: Weryfikacja", timeout=30000)
+    page.wait_for_selector("text=Dane pracy", timeout=30000)
+    # „Dane pracy” tylko pokazują pobrane pola — formularz jest krok dalej.
+    page.locator("#verify-dalej").click()
+    page.wait_for_selector("text=Klasyfikacja publikacji", timeout=30000)
 
     # Step 2: Select charakter_formalny, typ_kbn, jezyk
     # and submit
@@ -112,7 +115,7 @@ def test_import_crossref_doi_author_modal_single_open(
     page.locator('button[type="submit"]:has-text("Dalej")').click()
 
     # Krok 4: źródło
-    page.wait_for_selector("text=Krok 4: Dopasowanie źródła", timeout=30000)
+    page.wait_for_selector("text=Dopasowanie źródła", timeout=30000)
 
     # Step 3: Source matching - for journal articles
     # the zrodlo field needs a value. Since we don't have

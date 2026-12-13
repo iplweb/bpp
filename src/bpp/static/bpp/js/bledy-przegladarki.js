@@ -27,6 +27,34 @@ function czyPominac(event) {
     }
 }
 
+// Skutek nieudanej paczki skryptów strony. Gdy główna paczka (z jQuery) nie
+// dojdzie — w praktyce roboty renderujące, którym pobieranie 850 kB paczki
+// przerywa po kilku sekundach ich własne proxy (503/504) — każdy skrypt
+// inline strony rzuca "$ is not defined" / "jQuery is not defined". Przyczynę
+// (adres, status HTTP, czas) zgłasza już raport „Paczka skryptów strony nie
+// zadziałała (brak jQuery)” z bledy-przegladarki-entry.js; skutki to szum,
+// w dodatku rozbity w GlitchTipie na osobny błąd dla KAŻDEJ strony (ramka
+// skryptu inline z adresem i numerem linii strony).
+//
+// Warunki jak w raportOZasobach (nieudane-zasoby.js): bez
+// `bppNieudaneZasoby` (np. admin, gdzie jQuery wczytuje się po SDK) raportu
+// nie ma, więc i nic nie wyciszamy. Komunikaty: Chrome i Firefox, Safari.
+const BRAK_JQUERY =
+    /^(\$|jQuery) is not defined$|^Can't find variable: (\$|jQuery)$/;
+
+export function czySkutekBrakuPaczki(event, okno) {
+    const wyjatki = event?.exception?.values;
+    return (
+        Array.isArray(okno.bppNieudaneZasoby) &&
+        !okno.jQuery &&
+        Array.isArray(wyjatki) &&
+        wyjatki.length > 0 &&
+        wyjatki.every(
+            (w) => w?.type === "ReferenceError" && BRAK_JQUERY.test(w.value || ""),
+        )
+    );
+}
+
 // Czy User-Agent należy do robota. Błąd w filtrze nie może wyłączyć
 // raportowania ludziom — wtedy traktujemy przeglądarkę jak zwykłą.
 export function czyRobot(userAgent) {
@@ -39,7 +67,7 @@ export function czyRobot(userAgent) {
 }
 
 export function beforeSend(event) {
-    if (czyPominac(event)) {
+    if (czyPominac(event) || czySkutekBrakuPaczki(event, window)) {
         return null;
     }
     try {

@@ -155,10 +155,21 @@ def _data(el) -> int | None:
 
 
 def _analytic(wynik: MetadanePdf, analytic) -> None:
+    # GROBID łączy ikonki ORCID z nazwiskami po położeniu na stronie
+    # i potrafi dać ORCID sąsiada także osobie bez ORCID-u (BPP-3V,
+    # grobidOrg/grobid#1695). Jeden ORCID = jedna osoba: zostaje przy
+    # pierwszej, z kolejnych go usuwamy.
+    widziane = set()
     for author in analytic.findall(f"{TEI}author"):
         osoba = _osoba(author)
-        if osoba is not None:
-            wynik.authors.append(osoba)
+        if osoba is None:
+            continue
+        klucz = osoba.orcid.upper()
+        if klucz in widziane:
+            osoba.orcid = ""
+        elif klucz:
+            widziane.add(klucz)
+        wynik.authors.append(osoba)
     if not wynik.title:
         wynik.title = _tekst(analytic.find(f"{TEI}title"))
 
