@@ -51,14 +51,6 @@ from bpp.util.biogram import (
     FORMAT_HTML,
     FORMATY_BIOGRAMU,
 )
-from bpp.util.identyfikatory import (
-    GOOGLE_SCHOLAR_URL,
-    SCOPUS_URL,
-    WOS_URL,
-    google_scholar_id_validator,
-    scopus_author_id_validator,
-    wos_researcherid_validator,
-)
 
 logger = logging.getLogger(__name__)
 
@@ -387,6 +379,7 @@ POMIJANE_RELACJE_KOSZA_AUTORA = frozenset(
         "bpp.Autor_Absencja.autor",
         "bpp.Autor_Jednostka.autor",
         "bpp.WybranaPublikacjaAutora.autor",
+        "bpp.Identyfikator_Autora.autor",
         "bpp.OryginalZdjeciaAutora.autor",
         "bpp.Cache_Punktacja_Autora.autor",
         "bpp.AutorEksportTask.autor",
@@ -664,41 +657,6 @@ class Autor(
         "pbn_api.Scientist", null=True, blank=True, on_delete=SET_NULL
     )
 
-    # Profile w zewnętrznych serwisach — przechowujemy identyfikatory, linki
-    # budują właściwości ``*_url`` (por. ``bpp.util.identyfikatory``).
-    wos_researcherid = models.CharField(
-        "Web of Science ResearcherID",
-        max_length=20,
-        blank=True,
-        default="",
-        validators=[wos_researcherid_validator],
-        help_text="Np. A-1234-2008. Można wkleić cały adres profilu w WoS.",
-    )
-    scopus_author_id = models.CharField(
-        "Scopus Author ID",
-        max_length=20,
-        blank=True,
-        default="",
-        validators=[scopus_author_id_validator],
-        help_text="Np. 7004212771. Można wkleić cały adres profilu w Scopus.",
-    )
-    google_scholar_id = models.CharField(
-        "Identyfikator Google Scholar",
-        max_length=12,
-        blank=True,
-        default="",
-        validators=[google_scholar_id_validator],
-        help_text="Np. qc6CJjYAAAAJ. Można wkleić cały adres profilu w Google Scholar.",
-    )
-    url_profilu_uczelni = models.URLField(
-        "Adres profilu w portalu uczelni",
-        max_length=1024,
-        blank=True,
-        default="",
-        help_text="Pełny adres profilu w uczelnianym portalu (np. PPM). "
-        "Etykietę linku ustawia się w konfiguracji uczelni.",
-    )
-
     search = VectorField()
 
     # Kolejność ma znaczenie: pierwszy zdefiniowany menedżer jest domyślny.
@@ -728,19 +686,17 @@ class Autor(
     def get_absolute_url(self):
         return reverse("bpp:browse_autor", args=(self.slug,))
 
-    @property
-    def wos_url(self):
-        return WOS_URL.format(self.wos_researcherid) if self.wos_researcherid else ""
+    @cached_property
+    def identyfikatory_do_wyswietlenia(self):
+        """Identyfikatory ze słownika typów (FD#708) — WoS, Scopus, Google
+        Scholar, portal uczelni, Most Wiedzy itd. Kolejność na stronie
+        ustala ``bpp.templatetags.identyfikatory_autora``.
 
-    @property
-    def scopus_url(self):
-        return SCOPUS_URL.format(self.scopus_author_id) if self.scopus_author_id else ""
-
-    @property
-    def google_scholar_url(self):
-        if not self.google_scholar_id:
-            return ""
-        return GOOGLE_SCHOLAR_URL.format(self.google_scholar_id)
+        Podgląd niezapisanego profilu podmienia tę listę w ``__dict__``.
+        """
+        if self.pk is None:
+            return []
+        return list(self.identyfikatory.select_related("typ"))
 
     @property
     def biogram_tytul_wyswietlany(self):

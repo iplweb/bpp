@@ -218,8 +218,9 @@ W układzie domyślnym, od góry:
 W sekcji afiliacji każdy identyfikator autora ma swój kafel: ORCID, PBN
 (odnośnik „Profil w PBN”, z oznaczeniem „POL-on”, gdy autor jest w systemie
 POL-on), Web of Science, Scopus, Google Scholar, profil w portalu uczelni
-(np. PPM) oraz wewnętrzny identyfikator BPP. Numer w systemie kadrowym
-widzą tylko zalogowani.
+(np. PPM), profile w serwisach ze słownika uczelni (np. Ludzie Nauki, Most
+Wiedzy) oraz wewnętrzny identyfikator BPP. Numer w systemie kadrowym
+widzą tylko zalogowani. Kolejność kafli ustala uczelnia.
 
 - **Kliknięcie w odnośnik** na kaflu (np. numer ORCID) otwiera profil
   w danym serwisie.

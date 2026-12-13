@@ -632,14 +632,18 @@ class Uczelnia(
         '{"klucz", "kolumna", "widoczna", "limit"}. Puste = układ domyślny.',
     )
 
-    etykieta_profilu_uczelni = models.CharField(
-        "Etykieta linku do profilu w portalu uczelni",
-        max_length=100,
+    # FD#708: kolejność i widoczność identyfikatorów (ORCID, PBN, WoS, Most
+    # Wiedzy, …) na stronie autora — lista ``{"pk", "widoczny"}`` typów
+    # z ``Typ_Identyfikatora_Autora`` (format: ``parsuj_kolejnosc``).
+    kolejnosc_identyfikatorow_autora = models.JSONField(
+        "Kolejność identyfikatorów na stronie autora",
         blank=True,
-        default="",
-        help_text="Nazwa pokazywana przy linku z pola „Adres profilu "
-        "w portalu uczelni” autora, np. „Portal Pracowników”. Puste = „Profil "
-        "w portalu uczelni”.",
+        null=True,
+        default=None,
+        help_text="Puste = kolejność ze słownika „Typy identyfikatorów "
+        "autorów”, wszystkie widoczne. Gdy uczelnia ma własne ustawienie "
+        "(kolejność, schowane identyfikatory), ono wygrywa; typy dodane "
+        "później trafiają na koniec.",
     )
 
     # FD#698: uczelnie z niepełnymi danymi historycznymi chcą ukryć część
