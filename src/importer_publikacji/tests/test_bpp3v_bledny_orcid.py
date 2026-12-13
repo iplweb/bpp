@@ -205,3 +205,26 @@ def test_zadania_importera_maja_limit_czasu():
     ):
         assert zadanie.soft_time_limit
         assert zadanie.time_limit > zadanie.soft_time_limit
+
+
+@pytest.mark.django_db
+def test_przycisk_orcid_przy_wierszu_nie_dla_cudzego_orcid(
+    steuden, importer_client, importer_user
+):
+    from django.urls import reverse
+
+    from importer_publikacji.views.authors import mozna_ustawic_orcid
+
+    augustyn = baker.make(Autor, nazwisko="Augustyn", imiona="Krzysztof")
+    session = baker.make(ImportSession, created_by=importer_user)
+    wiersz = _wiersz(
+        session, 0, "Augustyn", "Krzysztof", ORCID_STEUDEN, matched_autor=augustyn
+    )
+
+    assert not mozna_ustawic_orcid(wiersz)
+    res = importer_client.post(
+        reverse("importer_publikacji:author-set-orcid", args=[session.pk, wiersz.pk])
+    )
+    assert res.status_code == 400
+    augustyn.refresh_from_db()
+    assert not augustyn.orcid

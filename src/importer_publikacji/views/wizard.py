@@ -30,7 +30,6 @@ from ..forms import (
     VerifyForm,
 )
 from ..inny_pbn_uid import (
-    bez_zgody,
     inny_pbn_uid,
     jest_zgoda,
     waliduj_pbn_uid_sesji,
@@ -59,6 +58,7 @@ from .authors import (
     _ustaw_orcid_autora,
     _ustaw_pbn_uid_autora,
     dociagnij_osoby_pbn,
+    mozna_ustawic_orcid,
 )
 from .helpers import (
     BATCH_DETAIL,
@@ -1354,12 +1354,7 @@ class AuthorSetOrcidView(ImporterPermissionMixin, View):
             session=session,
         )
 
-        if (
-            not imported.orcid
-            or not imported.matched_autor
-            or imported.matched_autor.orcid
-            or bez_zgody(imported)
-        ):
+        if not mozna_ustawic_orcid(imported):
             return HttpResponseBadRequest("Warunki ustawienia ORCID nie są spełnione.")
 
         _ustaw_orcid_autora(imported, request.user)

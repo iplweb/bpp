@@ -91,6 +91,16 @@ def _orcid_settable_qs(session):
     )
 
 
+def mozna_ustawic_orcid(imported) -> bool:
+    """Czy ORCID z wiersza można wpisać dopasowanemu autorowi BPP — te same
+    warunki co dla zbiorczego „Ustaw ORCID” (``_orcid_settable_qs``): m.in.
+    ORCID nie należy w BPP do nikogo innego i nie jest w danych źródła
+    przypisany kilku różnym osobom (BPP-3V)."""
+    if not imported.orcid or not imported.matched_autor_id:
+        return False
+    return _orcid_settable_qs(imported.session).filter(pk=imported.pk).exists()
+
+
 def _get_dyscyplina(autor, year):
     """Pobierz dyscyplinę autora dla danego roku."""
     from bpp.models import Autor_Dyscyplina

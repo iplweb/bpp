@@ -138,7 +138,6 @@ def test_zapisany_jako_autocomplete():
     assert len(x.get_list()) > 0
 
 
-
 # Poprzednie nazwisko sklejane z kawałków (dane osobowe w teście).
 POPRZEDNIE_NAZWISKO = "Pan" + "nienska"
 
@@ -201,6 +200,7 @@ def test_zapisany_jako_autocomplete_superuser_widzi_warianty(
     res = _zapisany_jako(admin_client, autor_z_poprzednim_nazwiskiem)
     assert res.status_code == 200
     assert POPRZEDNIE_NAZWISKO.encode() in res.content
+
 
 @pytest.mark.django_db
 def test_podrzedna_publikacja_habilitacyjna_autocomplete():

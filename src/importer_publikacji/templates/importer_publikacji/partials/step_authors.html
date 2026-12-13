@@ -669,7 +669,8 @@ $(document).ready(function() {
                 dataType: 'json',
                 delay: 300,
                 data: function(params) {
-                    return {q: params.term};
+                    // Numer strony: bez niego przewijanie dociągało w kółko stronę 1.
+                    return {q: params.term, page: params.page};
                 },
                 processResults: function(data) {
                     return data;
@@ -689,7 +690,8 @@ $(document).ready(function() {
                 dataType: 'json',
                 delay: 300,
                 data: function(params) {
-                    return {q: params.term};
+                    // Numer strony: bez niego przewijanie dociągało w kółko stronę 1.
+                    return {q: params.term, page: params.page};
                 },
                 processResults: function(data) {
                     return data;

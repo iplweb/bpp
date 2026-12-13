@@ -235,3 +235,12 @@ def jest_zdublowany(context, author):
 
         zdublowani = pk_zdublowanych_autorow(author.session)
     return author.pk in zdublowani
+
+
+@register.filter
+def mozna_ustawic_orcid(author):
+    """Czy pokazać przy wierszu przycisk „ORCID” (BPP-3V: nie, gdy ORCID
+    ma w BPP ktoś inny albo źródło dało go kilku osobom)."""
+    from importer_publikacji.views.authors import mozna_ustawic_orcid as warunek
+
+    return warunek(author)
