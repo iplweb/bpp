@@ -1,0 +1,124 @@
+"""Pola źródłowe BPP eksportowane do DSpace i ich mapowanie na metadane.
+
+Adaptery (``dspace_api.adapters``) zwracają słownik „źródło → lista
+wartości”, gdzie źródło to klucz z :data:`ZRODLA`. Na nazwy pól metadanych
+DSpace (``schema.element[.qualifier]``) tłumaczy je dopiero
+:func:`zbuduj_metadane` według mapowania z :func:`mapowanie_pol_dla`:
+domyślnego z kodu (:data:`DOMYSLNE_POLA`), nadpisanego wierszami
+``Mapowanie_Pola_DSpace`` danej uczelni.
+"""
+
+import re
+
+from django.core.validators import RegexValidator
+
+#: Zamknięta lista pól źródłowych BPP: (klucz, opis, domyślne pole DSpace).
+#: Domyślne ``None`` = pole nie jest wysyłane, dopóki administrator nie
+#: wskaże dla niego pola DSpace w ustawieniach uczelni.
+#: Kolejność wyznacza też kolejność wartości, gdy kilka źródeł trafia do
+#: tego samego pola DSpace.
+_ZRODLA = (
+    ("tytul", "Tytuł oryginalny", "dc.title"),
+    ("rok", "Rok", "dc.date.issued"),
+    ("streszczenie", "Streszczenie (pierwsze niepuste)", "dc.description.abstract"),
+    ("doi", "DOI", "dc.identifier.doi"),
+    (
+        "jezyk",
+        "Język (skrót; gdy brak — domyślny język uczelni)",
+        "dc.language.iso",
+    ),
+    ("typ", "Typ dokumentu (article, book, patent, …)", "dc.type"),
+    ("slowa_kluczowe", "Słowa kluczowe (polskie i angielskie)", "dc.subject"),
+    (
+        "autorzy",
+        "Autorzy (wszyscy w kolejności; w pracach dyplomowych — autor pracy)",
+        "dc.contributor.author",
+    ),
+    ("promotor", "Promotor (praca doktorska)", "dc.contributor.advisor"),
+    ("issn", "ISSN (wydawnictwo ciągłe)", "dc.identifier.issn"),
+    ("zrodlo", "Źródło — tytuł czasopisma", "dc.relation.ispartof"),
+    ("isbn", "ISBN (wydawnictwo zwarte)", "dc.identifier.isbn"),
+    ("wydawca", "Wydawca (wydawnictwo zwarte)", "dc.publisher"),
+    (
+        "patent_numer",
+        "Numer patentu (prawa wyłącznego; gdy brak — numer zgłoszenia)",
+        "dc.identifier",
+    ),
+    (
+        "patent_numer_zgloszenia",
+        "Numer zgłoszenia patentu (gdy jest już numer prawa wyłącznego)",
+        "dc.identifier.other",
+    ),
+    ("patent_data_zgloszenia", "Data zgłoszenia patentu", "dc.date.submitted"),
+    # Pola dodatkowe — domyślnie niewysyłane.
+    ("e_issn", "e-ISSN", None),
+    ("e_isbn", "e-ISBN", None),
+    ("www", "Adres WWW (płatny dostęp)", None),
+    ("public_www", "Adres WWW (wolny dostęp)", None),
+    ("pubmed_id", "PubMed ID", None),
+    ("pmc_id", "PubMed Central ID", None),
+    ("tom", "Tom", None),
+    ("nr_zeszytu", "Numer zeszytu", None),
+    ("strony", "Strony", None),
+)
+
+ZRODLA = tuple(
+    (klucz, f"{opis} — domyślnie {pole or 'nie wysyłane'}")
+    for klucz, opis, pole in _ZRODLA
+)
+KOLEJNOSC_ZRODEL = tuple(klucz for klucz, _, _ in _ZRODLA)
+DOMYSLNE_POLA = {klucz: pole for klucz, _, pole in _ZRODLA}
+
+#: ``schema.element[.qualifier]`` — prefiks schematu DSpace nie może mieć
+#: kropek, przecinków ani spacji i ma najwyżej 32 znaki; element i kwalifikator
+#: też bez kropek i spacji.
+WZOR_POLA_DSPACE = re.compile(
+    r"^[A-Za-z0-9_-]{1,32}\.[A-Za-z0-9_-]{1,64}(\.[A-Za-z0-9_-]{1,64})?$"
+)
+
+walidator_pola_dspace = RegexValidator(
+    WZOR_POLA_DSPACE,
+    "Podaj pole DSpace w postaci schemat.element albo "
+    "schemat.element.kwalifikator, np. dc.identifier.uri.",
+)
+
+
+def mapowanie_pol_dla(uczelnia):
+    """Słownik „źródło → pole DSpace albo ``None``” dla uczelni.
+
+    Wiersz ``Mapowanie_Pola_DSpace`` nadpisuje domyślne mapowanie z kodu;
+    wiersz wyłączony (``wlaczone=False``) oznacza „nie wysyłaj”. Źródła bez
+    wiersza dostają mapowanie domyślne, więc instalacja bez konfiguracji
+    wysyła dokładnie to, co dotąd."""
+    from dspace_api.models import Mapowanie_Pola_DSpace
+
+    mapowanie = dict(DOMYSLNE_POLA)
+    if uczelnia is None:
+        return mapowanie
+    for zrodlo, pole, wlaczone in Mapowanie_Pola_DSpace.objects.filter(
+        uczelnia=uczelnia
+    ).values_list("zrodlo", "pole_dspace", "wlaczone"):
+        if zrodlo in mapowanie:
+            mapowanie[zrodlo] = pole if wlaczone and pole else None
+    return mapowanie
+
+
+def _wpis(wartosc):
+    return {"value": wartosc, "language": None, "authority": None, "confidence": -1}
+
+
+def zbuduj_metadane(wartosci, mapowanie=None):
+    """Zamień słownik „źródło → wartości” na metadane DSpace.
+
+    Puste wartości są pomijane. Gdy kilka źródeł wskazuje to samo pole
+    DSpace, wartości są łączone w kolejności :data:`ZRODLA`."""
+    if mapowanie is None:
+        mapowanie = DOMYSLNE_POLA
+    wynik = {}
+    for zrodlo in KOLEJNOSC_ZRODEL:
+        pole = mapowanie.get(zrodlo)
+        lista = [w for w in wartosci.get(zrodlo, ()) if w not in (None, "")]
+        if not pole or not lista:
+            continue
+        wynik.setdefault(pole, []).extend(_wpis(w) for w in lista)
+    return wynik

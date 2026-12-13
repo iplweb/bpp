@@ -1,32 +1,32 @@
+from dspace_api.pola import zbuduj_metadane
+
+
 class BaseDSpaceAdapter:
-    """Bazowy adapter: rekord BPP → słownik metadanych Dublin Core."""
+    """Bazowy adapter: rekord BPP → wartości pól źródłowych.
+
+    Adapter zwraca słownik „źródło → lista wartości” (klucze z
+    ``dspace_api.pola.ZRODLA``); na pola metadanych DSpace tłumaczy go
+    ``dspace_api.pola.zbuduj_metadane`` według mapowania uczelni."""
 
     dc_type = None
+
+    #: Pola dodatkowe (domyślnie niewysyłane) czytane wprost z atrybutu
+    #: rekordu o tej samej nazwie — gdy model go ma.
+    POLA_PROSTE = (
+        "e_issn",
+        "e_isbn",
+        "www",
+        "public_www",
+        "pubmed_id",
+        "pmc_id",
+        "tom",
+        "nr_zeszytu",
+        "strony",
+    )
 
     def __init__(self, rec, domyslny_jezyk="pl"):
         self.rec = rec
         self.domyslny_jezyk = domyslny_jezyk
-
-    def _val(self, value, language=None):
-        return [
-            {
-                "value": value,
-                "language": language,
-                "authority": None,
-                "confidence": -1,
-            }
-        ]
-
-    def _multi(self, values, language=None):
-        return [
-            {
-                "value": v,
-                "language": language,
-                "authority": None,
-                "confidence": -1,
-            }
-            for v in values
-        ]
 
     def _streszczenie(self):
         rec = self.rec
@@ -61,29 +61,33 @@ class BaseDSpaceAdapter:
                 wynik.append(f"{p.autor.nazwisko}, {p.autor.imiona}")
         return wynik
 
-    def common_dict(self):
+    def wartosci_wspolne(self):
         rec = self.rec
-        d = {}
-        if getattr(rec, "tytul_oryginalny", ""):
-            d["dc.title"] = self._val(rec.tytul_oryginalny)
-        if getattr(rec, "rok", None):
-            d["dc.date.issued"] = self._val(str(rec.rok))
-        streszczenie = self._streszczenie()
-        if streszczenie:
-            d["dc.description.abstract"] = self._val(streszczenie)
-        if getattr(rec, "doi", ""):
-            d["dc.identifier.doi"] = self._val(rec.doi)
-        d["dc.language.iso"] = self._val(self._jezyk_iso())
-        if self.dc_type:
-            d["dc.type"] = self._val(self.dc_type)
+        w = {
+            "tytul": [getattr(rec, "tytul_oryginalny", "")],
+            "rok": [str(rec.rok)] if getattr(rec, "rok", None) else [],
+            "streszczenie": [self._streszczenie()],
+            "doi": [getattr(rec, "doi", "")],
+            "jezyk": [self._jezyk_iso()],
+            "typ": [self.dc_type],
+        }
         slowa = []
         if getattr(rec, "slowa_kluczowe", None) is not None:
             slowa += [t.name for t in rec.slowa_kluczowe.all()]
         eng = getattr(rec, "slowa_kluczowe_eng", None) or []
         slowa += list(eng)
-        if slowa:
-            d["dc.subject"] = self._multi(slowa)
-        return d
+        w["slowa_kluczowe"] = slowa
+        for pole in self.POLA_PROSTE:
+            wartosc = getattr(rec, pole, None)
+            if wartosc not in (None, ""):
+                w[pole] = [str(wartosc)]
+        return w
 
-    def to_dspace_dict(self):
+    def wartosci(self):
+        """Słownik „źródło → lista wartości” dla tego rekordu."""
         raise NotImplementedError
+
+    def to_dspace_dict(self, mapowanie=None):
+        """Metadane DSpace rekordu; ``mapowanie`` — z
+        ``dspace_api.pola.mapowanie_pol_dla`` (``None`` = domyślne z kodu)."""
+        return zbuduj_metadane(self.wartosci(), mapowanie)

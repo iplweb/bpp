@@ -300,6 +300,8 @@ class Uczelnia(
             "pbn_api.SentData.uczelnia",
             "cerif_export.OdpietaPrzynaleznosc.uczelnia",
             "dspace_api.Mapowanie_DSpace.uczelnia",
+            "dspace_api.Mapowanie_Pola_DSpace.uczelnia",
+            "dspace_api.Rejestr_Pol_DSpace.uczelnia",
             "dspace_api.SentToDSpace.uczelnia",
             "dspace_api.Odpowiednik_DSpace.uczelnia",
             "dspace_api.Dopasowanie_DSpace.uczelnia",
