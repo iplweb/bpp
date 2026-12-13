@@ -2,3 +2,4 @@ Importer publikacji nie ufa już ślepo numerom ORCID i identyfikatorom osób z 
 Numery ORCID są porównywane bez względu na wielkość liter (końcowe „x” i „X”), więc importer nie utworzy drugiego autora z tym samym ORCID-em.
 Przycisk „ORCID” przy pojedynczej pozycji listy autorów podlega tym samym warunkom co zbiorcze „Ustaw ORCID”.
 Komunikat o błędnym ORCID-zie mówi, skąd ORCID pochodzi (Crossref, plik PDF odczytany przez GROBID, praca w PBN) i czy w BPP ma go już jakiś autor; przycisk zbiorczy nazywa się „Ustaw ORCIDy na podstawie danych z … osobom bez ORCIDów w bazie BPP”.
+Import z pliku PDF z numerem DOI porównuje numery ORCID odczytane z PDF-a z Crossrefem. Rozbieżności widać w tabeli na kroku „Sprawdź w innych źródłach”, przed dopasowaniem autorów. Gdy Crossref podaje ORCID z PDF-a przy innej osobie (GROBID potrafi przypisać ORCID sąsiedniego autora), importer bierze ORCID z Crossrefu.

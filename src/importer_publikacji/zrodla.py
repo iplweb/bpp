@@ -57,6 +57,8 @@ ZRODLO_PBN = "PBN"
 ZRODLO_CROSSREF = "CrossRef"
 ZRODLO_PROFIL = "profil instytucji w PBN"
 ZRODLO_DSPACE = "repozytorium DSpace"
+#: Dostawca „Plik PDF” (metadane odczytane przez GROBID).
+ZRODLO_PDF = "Plik PDF"
 
 #: Klucz w ``ImportSession.matched_data`` z pewnym odpowiednikiem pracy
 #: w repozytorium DSpace uczelni (``handle``, ``uuid``, ``url``).
@@ -368,6 +370,77 @@ def uzupelnij_autorow(glowne, dodatkowe, znacznik=None) -> dict:
     return wynik
 
 
+def _odpowiednik_po_nazwisku(osoba, obcy_po_nazwisku):
+    """Jedyna osoba drugiego źródła o zgodnym nazwisku i imieniu — bez
+    patrzenia na ORCID (to on jest tu sprawdzany)."""
+    nazwisko, imiona = _klucz_osoby(osoba)
+    zgodni = [
+        (i, o)
+        for i, o in obcy_po_nazwisku.get(nazwisko, [])
+        if _imiona_zgodne(imiona, i)
+    ]
+    identyczni = [(i, o) for i, o in zgodni if i == imiona]
+    return _jedyna_osoba([o for _, o in identyczni or zgodni])
+
+
+def _zapis(osoba) -> str:
+    return f"{osoba.get('family') or ''} {osoba.get('given') or ''}".strip()
+
+
+def porownaj_orcidy(glowne, dodatkowe, popraw=False) -> list[dict]:
+    """ORCID-y osób, w których źródło główne nie zgadza się z drugim.
+
+    Rozbieżność to: inny ORCID tej samej osoby w obu źródłach albo ORCID,
+    który drugie źródło podaje przy kimś innym. Sam brak ORCID-u w drugim
+    źródle rozbieżnością nie jest (Crossref często nie ma ORCID-ów).
+
+    ``popraw`` — przyjmij ORCID z drugiego źródła, gdy ORCID źródła
+    głównego drugie źródło przypisuje komuś innemu. Tylko dla PDF-a:
+    GROBID łączy ikonki ORCID z nazwiskami po położeniu na stronie
+    i potrafi dać ORCID sąsiada osobie, która go nie ma (BPP-3V).
+    Kolejność ma znaczenie: wywołuj przed ``uzupelnij_autorow``.
+    """
+    obcy = list(dodatkowe.authors or [])
+    obcy_po_nazwisku = _po_nazwisku(obcy)
+    wlasciciel = {_orcid(o): o for o in obcy if _orcid(o)}
+
+    wynik = []
+    for pozycja, osoba in enumerate(glowne.authors or [], start=1):
+        nasz = _orcid(osoba)
+        druga = _odpowiednik_po_nazwisku(osoba, obcy_po_nazwisku)
+        jego = _orcid(druga) if druga else ""
+        inny_wlasciciel = wlasciciel.get(nasz)
+        cudzy = bool(
+            nasz
+            and inny_wlasciciel is not None
+            and inny_wlasciciel is not druga
+            and not zapisy_zgodne(
+                osoba.get("family"),
+                osoba.get("given"),
+                inny_wlasciciel.get("family"),
+                inny_wlasciciel.get("given"),
+            )
+        )
+        if not cudzy and not (nasz and jego and nasz != jego):
+            continue
+        poprawiono = popraw and cudzy
+        wynik.append(
+            {
+                "pozycja": pozycja,
+                "osoba": _zapis(osoba),
+                "orcid_zrodla": nasz,
+                "orcid_drugiego": jego,
+                "w_drugim_przy": _zapis(inny_wlasciciel) if cudzy else "",
+                "poprawiono": poprawiono,
+            }
+        )
+        if poprawiono:
+            osoba["orcid"] = jego
+            if jego:
+                osoba.setdefault("pochodzenie", {})["orcid"] = ZRODLO_CROSSREF
+    return wynik
+
+
 def _polacz(glowne, dodatkowe, wpis) -> dict:
     wpis["klucze"] = []
     wpis["pola"] = uzupelnij_brakujace_pola(glowne, dodatkowe, wpis["klucze"])
@@ -582,9 +655,9 @@ def _pobierz_z_crossref(doi):
     return provider.fetch(doi)
 
 
-def _dolacz_crossref(result) -> dict | None:
+def _dolacz_crossref(result, popraw_orcidy=False) -> dict | None:
     """Uzupełnij ``result`` danymi z CrossRef. ``None`` = praca bez DOI
-    (nie ma o co pytać)."""
+    (nie ma o co pytać). ``popraw_orcidy`` — patrz ``porownaj_orcidy``."""
     doi = normalize_doi(result.doi) if isinstance(result.doi, str) else None
     if not doi:
         return None
@@ -602,7 +675,8 @@ def _dolacz_crossref(result) -> dict | None:
     if z_crossref is None:
         return _wpis(ZRODLO_CROSSREF, STAN_BRAK)
 
-    return _polacz(
+    rozbieznosci = porownaj_orcidy(result, z_crossref, popraw=popraw_orcidy)
+    wpis = _polacz(
         result,
         z_crossref,
         _wpis(
@@ -614,6 +688,9 @@ def _dolacz_crossref(result) -> dict | None:
             url=f"https://doi.org/{doi}",
         ),
     )
+    if rozbieznosci:
+        wpis["rozbieznosci_orcid"] = rozbieznosci
+    return wpis
 
 
 # --- Repozytorium DSpace uczelni: odpowiednik po DOI --------------------------
@@ -763,7 +840,15 @@ def polacz_zrodla(session, result, znak_zycia=None) -> list[dict]:
     if session.provider_name != ZRODLO_CROSSREF:
         if znak_zycia is not None:
             znak_zycia()
-        wpisy.append(_bezpiecznie(session, ZRODLO_CROSSREF, _dolacz_crossref, result))
+        wpisy.append(
+            _bezpiecznie(
+                session,
+                ZRODLO_CROSSREF,
+                _dolacz_crossref,
+                result,
+                session.provider_name == ZRODLO_PDF,
+            )
+        )
 
     # Na końcu: DOI mógł dopiero przyjść z PBN.
     if znak_zycia is not None:
