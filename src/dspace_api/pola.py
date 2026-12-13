@@ -28,6 +28,11 @@ _ZRODLA = (
         "dc.relation.uri",
     ),
     (
+        "adres_bpp",
+        "Adres pracy w BPP (strona rekordu)",
+        "dc.identifier.bpp",
+    ),
+    (
         "jezyk",
         "Język (skrót; gdy brak — domyślny język uczelni)",
         "dc.language.iso",
@@ -67,8 +72,24 @@ _ZRODLA = (
     ("strony", "Strony", None),
 )
 
+#: Źródła, których domyślne pole wysyłamy tylko wtedy, gdy jest w zapisanym
+#: rejestrze pól DSpace uczelni. ``dc.identifier.bpp`` mają nasze instalacje
+#: DSpace (dspace-iplweb), ale standardowy DSpace go nie ma — a nieznane pole
+#: sprawia, że DSpace odrzuca cały item. Jawne mapowanie administratora
+#: działa jak dla innych pól (sprawdza je formularz mapowania).
+DOMYSLNE_TYLKO_Z_REJESTRU = frozenset({"adres_bpp"})
+
+
+def _opis_domyslnego(klucz, pole):
+    if not pole:
+        return "nie wysyłane"
+    if klucz in DOMYSLNE_TYLKO_Z_REJESTRU:
+        return f"{pole}, gdy jest w rejestrze pól DSpace"
+    return pole
+
+
 ZRODLA = tuple(
-    (klucz, f"{opis} — domyślnie {pole or 'nie wysyłane'}")
+    (klucz, f"{opis} — domyślnie {_opis_domyslnego(klucz, pole)}")
     for klucz, opis, pole in _ZRODLA
 )
 KOLEJNOSC_ZRODEL = tuple(klucz for klucz, _, _ in _ZRODLA)
@@ -94,17 +115,35 @@ def mapowanie_pol_dla(uczelnia):
     Wiersz ``Mapowanie_Pola_DSpace`` nadpisuje domyślne mapowanie z kodu;
     wiersz wyłączony (``wlaczone=False``) oznacza „nie wysyłaj”. Źródła bez
     wiersza dostają mapowanie domyślne, więc instalacja bez konfiguracji
-    wysyła dokładnie to, co dotąd."""
+    wysyła dokładnie to, co dotąd.
+
+    Źródła z :data:`DOMYSLNE_TYLKO_Z_REJESTRU` bez wiersza mapowania
+    dostają domyślne pole tylko wtedy, gdy jest ono w zapisanym rejestrze
+    pól DSpace uczelni; gdy rejestru brak albo pola w nim nie ma — nie są
+    wysyłane (bez pytania DSpace o rejestr)."""
     from dspace_api.models import Mapowanie_Pola_DSpace
 
     mapowanie = dict(DOMYSLNE_POLA)
     if uczelnia is None:
+        for zrodlo in DOMYSLNE_TYLKO_Z_REJESTRU:
+            mapowanie[zrodlo] = None
         return mapowanie
+    jawne = set()
     for zrodlo, pole, wlaczone in Mapowanie_Pola_DSpace.objects.filter(
         uczelnia=uczelnia
     ).values_list("zrodlo", "pole_dspace", "wlaczone"):
         if zrodlo in mapowanie:
             mapowanie[zrodlo] = pole if wlaczone and pole else None
+            jawne.add(zrodlo)
+    domyslne_z_rejestru = DOMYSLNE_TYLKO_Z_REJESTRU - jawne
+    if domyslne_z_rejestru:
+        from dspace_api.rejestr import zapisany_rejestr
+
+        rejestr = zapisany_rejestr(uczelnia)
+        pola_rejestru = set(rejestr.pola) if rejestr is not None else set()
+        for zrodlo in domyslne_z_rejestru:
+            if mapowanie[zrodlo] not in pola_rejestru:
+                mapowanie[zrodlo] = None
     return mapowanie
 
 
