@@ -8,12 +8,13 @@ pobraniu danych) oraz z ``CreateUnmatchedAuthorsView.post``
 
 from django.db import transaction
 from django.db.models import Count, Q
+from django.db.models.functions import Upper
 
 from bpp import const
 from bpp.models import Autor, Autor_Jednostka
 from bpp.wersjonowanie import zapewnij_wersje_poczatkowa
 from crossref_bpp.core import Komparator, StatusPorownania
-from import_common.normalization import normalize_doi
+from import_common.normalization import normalize_doi, normalize_orcid
 from import_common.zgodnosc_osob import opis_niezgodnosci, zgodna_z_autorem
 
 from ..historia import (
@@ -63,17 +64,22 @@ def _orcid_settable_qs(session):
         .filter(cnt__gt=1)
         .values_list("orcid", flat=True)
     )
-    zajete = Autor.objects.filter(
-        orcid__in=all_authors.exclude(orcid="").values("orcid")
-    ).values_list("orcid", flat=True)
+    orcidy_sesji = all_authors.exclude(orcid="").annotate(o=Upper("orcid")).values("o")
+    zajete = [
+        o.upper()
+        for o in Autor.objects.annotate(o=Upper("orcid"))
+        .filter(o__in=orcidy_sesji)
+        .values_list("o", flat=True)
+    ]
 
     return (
         all_authors.filter(
             ~Q(orcid=""),
             matched_autor__isnull=False,
         )
+        .annotate(orcid_upper=Upper("orcid"))
         .exclude(orcid__in=powtorzone)
-        .exclude(orcid__in=zajete)
+        .exclude(orcid_upper__in=zajete)
         # ORCID osoby X nie może trafić do autora z innym PBN UID.
         .exclude(pk__in=[w.pk for w in wiersze_bez_zgody(session)])
         .filter(
@@ -126,7 +132,9 @@ def _auto_match_single_author(session, author_data, order, year):
     # w _parse_authors; tu jest siatka bezpieczenstwa.
     family = (author_data.get("family") or "")[:255]
     given = (author_data.get("given") or "")[:255]
-    orcid = (author_data.get("orcid") or "")[:50]
+    # ORCID w jednym zapisie (bez prefiksu https://orcid.org/, wielkie „X”),
+    # żeby porównania z BPP nie zależały od wielkości liter.
+    orcid = (normalize_orcid(author_data.get("orcid")) or "")[:50]
     # Rola od dostawcy (FD#619): redaktorzy monografii przychodzą z
     # ``typ_ogolny`` = TO_REDAKTOR; brak klucza / nieznana wartość = autor.
     typ_ogolny = author_data.get("typ_ogolny", const.TO_AUTOR)
@@ -566,8 +574,8 @@ def _orcid_do_utworzenia(imported):
     tamtego autora, a nowy powstaje bez tego ORCID-u (w BPP jest unikalny
     i i tak nie jest jego).
     """
-    orcid = imported.orcid.strip() or None
-    existing = Autor.objects.filter(orcid=orcid).first() if orcid else None
+    orcid = normalize_orcid(imported.orcid) or None
+    existing = Autor.objects.filter(orcid__iexact=orcid).first() if orcid else None
     if existing and not zgodna_z_autorem(
         imported.family_name, imported.given_name, existing
     ):
@@ -728,9 +736,14 @@ def niezgodne_identyfikatory(session):
     przy różnych osobach listy. Zwraca listę komunikatów do baneru nad
     tabelą autorów (pusta = brak problemu)."""
     wiersze = list(session.authors.order_by("order"))
-    orcidy = {w.orcid for w in wiersze if w.orcid}
+    orcidy = {w.orcid.upper() for w in wiersze if w.orcid}
     uidy = {w.pbn_uid for w in wiersze if w.pbn_uid}
-    po_orcid = {a.orcid: a for a in Autor.objects.filter(orcid__in=orcidy)}
+    po_orcid = {
+        a.orcid.upper(): a
+        for a in Autor.objects.annotate(orcid_upper=Upper("orcid")).filter(
+            orcid_upper__in=orcidy
+        )
+    }
     po_uid = {}
     for autor in Autor.objects.filter(pbn_uid_id__in=uidy):
         po_uid.setdefault(autor.pbn_uid_id, []).append(autor)
@@ -738,7 +751,7 @@ def niezgodne_identyfikatory(session):
     komunikaty = []
     for w in wiersze:
         pozycja = f"Pozycja {w.order + 1}: "
-        autor = po_orcid.get(w.orcid)
+        autor = po_orcid.get(w.orcid.upper())
         if autor and not zgodna_z_autorem(w.family_name, w.given_name, autor):
             komunikaty.append(
                 pozycja
@@ -763,7 +776,7 @@ def niezgodne_identyfikatory(session):
     przy_orcid = {}
     for w in wiersze:
         if w.orcid:
-            przy_orcid.setdefault(w.orcid, []).append(w)
+            przy_orcid.setdefault(w.orcid.upper(), []).append(w)
     for orcid, grupa in przy_orcid.items():
         nazwiska = {(w.family_name, w.given_name) for w in grupa}
         if len(nazwiska) > 1:

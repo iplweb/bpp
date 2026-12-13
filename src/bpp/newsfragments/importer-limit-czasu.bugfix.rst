@@ -1,0 +1,1 @@
+Zadania w tle importera publikacji mają limit czasu: pobieranie i tworzenie pracy po 10 minutach, import wielu DOI po 4 godzinach zostaje przerwany, a sesja dostaje status „Błąd importu” z komunikatem, że zadanie trwało zbyt długo — zamiast wisieć bez końca.

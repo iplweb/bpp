@@ -150,3 +150,58 @@ def test_laczenie_zrodel_nie_laczy_po_orcid_roznych_osob():
     uzupelnij_autorow(glowne, dodatkowe)
 
     assert "pbn_uid" not in glowne.authors[0]
+
+
+@pytest.mark.django_db
+def test_utworz_nowego_nie_dubluje_orcid_z_malym_x(admin_user):
+    """ORCID z „x” na końcu w danych źródła i „X” w BPP to ten sam numer."""
+    istniejacy = baker.make(
+        Autor, nazwisko="Nowak", imiona="Anna", orcid="0000-0002-1694-233" + "X"
+    )
+    session = baker.make(ImportSession, created_by=admin_user)
+    wiersz = _wiersz(session, 0, "Nowak", "Anna", "0000-0002-1694-233" + "x")
+
+    autor = _create_single_author(wiersz, baker.make(Jednostka), admin_user)
+
+    assert autor == istniejacy
+    assert Autor.objects.filter(nazwisko="Nowak").count() == 1
+
+
+@pytest.mark.django_db
+def test_wiersz_importu_ma_orcid_w_jednym_zapisie(admin_user):
+    from importer_publikacji.views.authors import _auto_match_single_author
+
+    session = baker.make(ImportSession, created_by=admin_user)
+    wiersz = _auto_match_single_author(
+        session,
+        {
+            "family": "Nowak",
+            "given": "Anna",
+            "orcid": "https://orcid.org/0000-0002-1694-233" + "x",
+        },
+        0,
+        2024,
+    )
+
+    assert wiersz.orcid == "0000-0002-1694-233" + "X"
+
+
+def test_komunikat_po_przekroczeniu_limitu_czasu():
+    from celery.exceptions import SoftTimeLimitExceeded
+
+    from importer_publikacji.progress import user_safe_message
+
+    komunikat = user_safe_message(SoftTimeLimitExceeded(), task_kind="fetch")
+    assert "trwało zbyt długo" in komunikat
+
+
+def test_zadania_importera_maja_limit_czasu():
+    from importer_publikacji import tasks
+
+    for zadanie in (
+        tasks.fetch_session_task,
+        tasks.create_publication_task,
+        tasks.pobierz_paczke_doi_task,
+    ):
+        assert zadanie.soft_time_limit
+        assert zadanie.time_limit > zadanie.soft_time_limit
