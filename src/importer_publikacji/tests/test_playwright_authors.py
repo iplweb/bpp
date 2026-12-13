@@ -87,7 +87,10 @@ def test_import_crossref_doi_author_modal_single_open(
     page.locator('#importer-wizard button[type="submit"]:has-text("Dalej")').click()
 
     # Krok 3: weryfikacja
-    page.wait_for_selector("text=Weryfikacja danych publikacji", timeout=30000)
+    page.wait_for_selector("text=Dane pracy", timeout=30000)
+    # „Dane pracy” tylko pokazują pobrane pola — formularz jest krok dalej.
+    page.locator("#verify-dalej").click()
+    page.wait_for_selector("text=Klasyfikacja publikacji", timeout=30000)
 
     # Step 2: Select charakter_formalny, typ_kbn, jezyk
     # and submit

@@ -42,6 +42,7 @@ from .authors import (
 )
 from .helpers import (
     STEP_AUTHORS,
+    STEP_KLASYFIKACJA,
     STEP_PUNKTACJA,
     STEP_REVIEW,
     STEP_SOURCE,
@@ -52,6 +53,15 @@ from .helpers import (
     _render_full_page,
     _with_breadcrumbs_oob,
 )
+
+
+def _wylacz_pola_w_podgladzie(form, session):
+    """Podgląd sesji zakończonej: wszystkie pola formularza wyłączone —
+    także widżety select2, których nie wyłącza ``<fieldset disabled>``."""
+    if session.tylko_do_odczytu:
+        for pole in form.fields.values():
+            pole.disabled = True
+    return form
 
 
 def _find_duplicates(session):
@@ -178,6 +188,7 @@ def _verify_context(request, session, form=None):
                 else ImportSession.RodzajRekordu.CIAGLE
             )
         form = VerifyForm(initial=initial, ukryty_jezyk=session.ukryty_jezyk)
+    _wylacz_pola_w_podgladzie(form, session)
 
     # Podgląd sesji zakończonej: utworzony rekord nie jest „duplikatem”.
     existing = [] if session.tylko_do_odczytu else _find_duplicates(session)
@@ -192,7 +203,11 @@ def _verify_context(request, session, form=None):
         for z in session.normalized_data.get("zrodla_dodatkowe") or []
     )
     suggest_crossref = bool(
-        doi and session.provider_name != "CrossRef" and not crossref_nie_zna
+        doi
+        and session.provider_name != "CrossRef"
+        and not crossref_nie_zna
+        # Podgląd sesji zakończonej: bez propozycji ponownego pobrania.
+        and not session.tylko_do_odczytu
     )
 
     # Diagnostyka pól z API
@@ -265,6 +280,25 @@ def _render_verify_full(request, session, form=None):
     """Renderuj pełną stronę z krokiem weryfikacji."""
     ctx = _verify_context(request, session, form)
     return _render_full_page(request, STEP_VERIFY, ctx)
+
+
+def _render_klasyfikacja_step(request, session, form=None):
+    """Partial kroku „Klasyfikacja” (formularz rodzaju rekordu, roku, typu…)
+    z HX-Push-Url. Dane pracy ogląda się krok wcześniej (``verify``)."""
+    ctx = _verify_context(request, session, form)
+    url = reverse(
+        "importer_publikacji:klasyfikacja",
+        kwargs={"session_id": session.pk},
+    )
+    response = render(request, STEP_KLASYFIKACJA, ctx)
+    response = _with_breadcrumbs_oob(response, request, session)
+    return _push_url(response, url)
+
+
+def _render_klasyfikacja_full(request, session, form=None):
+    """Pełna strona z krokiem „Klasyfikacja”."""
+    ctx = _verify_context(request, session, form)
+    return _render_full_page(request, STEP_KLASYFIKACJA, ctx)
 
 
 # --- Source step --------------------------------------------------------------
@@ -362,6 +396,7 @@ def _source_context(request, session, form=None):
             if nadrzedne_w_pbn is not None:
                 initial["wydawnictwo_nadrzedne_w_pbn"] = nadrzedne_w_pbn.pk
         form = SourceForm(initial=initial)
+    _wylacz_pola_w_podgladzie(form, session)
 
     return {
         "session": session,
@@ -700,6 +735,7 @@ def _punktacja_context(request, session, form=None):
             "punkty_kbn": zapisane if zapisane not in (None, "") else sugestia.punkty
         }
         form = PunktacjaForm(initial=initial)
+    _wylacz_pola_w_podgladzie(form, session)
 
     return {
         "session": session,

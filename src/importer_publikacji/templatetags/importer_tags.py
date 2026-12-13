@@ -247,13 +247,13 @@ def mozna_ustawic_orcid(author):
 
 
 @register.simple_tag
-def kroki_importu(session, biezacy):
+def kroki_importu(session, biezacy, htmx=True):
     """Zakładki kroków kreatora i adresy „Wstecz”/„Dalej” dla ekranu
     ``biezacy`` (patrz :func:`importer_publikacji.kroki.kroki_importu`)."""
     from ..kroki import kroki_importu as _kroki_importu
     from ..models import ImportSession
 
-    if not isinstance(session, ImportSession):
+    if session is not None and not isinstance(session, ImportSession):
         # Szablon renderowany bez prawdziwej sesji (np. testy szablonów
         # z atrapą) — bez zakładek i bez adresów kroków.
         return {
@@ -263,5 +263,16 @@ def kroki_importu(session, biezacy):
             "dalej_url": None,
             "dalej_htmx": True,
             "tylko_do_odczytu": False,
+            "htmx": htmx,
         }
-    return _kroki_importu(session, biezacy)
+    return _kroki_importu(session, biezacy, htmx=htmx)
+
+
+@register.simple_tag
+def kroki_zadania(session):
+    """Zakładki dla strony statusu zadania (pobieranie albo tworzenie pracy):
+    bieżący etap to „Pobranie” albo „Tworzenie pracy”, linki bez HTMX."""
+    from ..kroki import _tworzenie_pracy
+
+    etap = "tworzenie" if _tworzenie_pracy(session) else "dane"
+    return kroki_importu(session, etap, htmx=False)

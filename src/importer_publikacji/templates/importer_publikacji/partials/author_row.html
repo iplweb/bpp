@@ -1,8 +1,9 @@
 {% load importer_tags %}
 {% jest_zdublowany author as zdublowany %}
+{# Podgląd sesji zakończonej: wiersz nie otwiera okna edycji autora. #}
 <tr id="author-row-{{ author.pk }}"
-    class="author-row-clickable{% if zdublowany %} author-row-zdublowany{% endif %}"
-    style="cursor:pointer{% if zdublowany %};outline:2px solid #cc4b37;outline-offset:-2px{% endif %}"
+    class="{% if not session.tylko_do_odczytu %}author-row-clickable{% endif %}{% if zdublowany %} author-row-zdublowany{% endif %}"
+    style="{% if not session.tylko_do_odczytu %}cursor:pointer{% endif %}{% if zdublowany %};outline:2px solid #cc4b37;outline-offset:-2px{% endif %}"
     data-author-id="{{ author.pk }}"
     data-author-name="{{ author.display_name }}"
     data-match-url="{% url 'importer_publikacji:author-match' session.pk author.pk %}"

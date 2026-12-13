@@ -107,7 +107,7 @@ def test_dalej_prowadzi_do_weryfikacji(importer_client, importer_user):
     ).content.decode()
     sesja.refresh_from_db()
     assert sesja.matched_data[KLUCZ_ZRODLA_SPRAWDZONE] is True
-    assert "Weryfikacja danych publikacji" in tresc
+    assert "Dane pracy" in tresc
 
 
 @pytest.mark.django_db

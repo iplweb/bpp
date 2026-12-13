@@ -80,7 +80,7 @@
                 <form method="post" action="{{ wzbogacany.porzuc }}" style="display:inline">
                     {% csrf_token %}
                     <input type="hidden" name="porzuc" value="{{ session.pk }}">
-                    <button type="submit" class="button tiny hollow secondary" style="margin: 0 0 0 0.5rem;">Wróć do porównania bez dodawania</button>
+                    <button type="submit" class="button hollow secondary" style="margin: 0 0 0 0.5rem;">Wróć do porównania bez dodawania</button>
                 </form>
             {% elif wzbogacany.powrot %}
                 <a href="{{ wzbogacany.powrot }}">Wróć do porównania bez dodawania</a>
@@ -133,94 +133,6 @@
             pomija — rozstrzygnij każdego przyciskiem „Edytuj”.
         </div>
     {% endif %}
-    {# Akcje pomocnicze kroku: małe przyciski nad tabelą. #}
-    {% if not kroki.tylko_do_odczytu %}
-        {% if stats.do_utworzenia > 0 or orcid_settable_count > 0 or stats.unmatched > 0 or stats.inny_pbn_uid > 0 %}
-            <div class="importer-akcje-kroku" id="authors-akcje">
-                {% if stats.do_utworzenia > 0 %}
-                    {% if stats.do_utworzenia == 1 %}
-                        <form hx-post="{% url 'importer_publikacji:authors-create-unmatched' session.pk %}"
-                              hx-target="#importer-wizard"
-                              hx-confirm="Czy na pewno chcesz utworzyć nowego autora w systemie BPP? Nowy autor zostanie przypisany do obcej jednostki.{% if bez_odpowiednika_pbn %} Nie będzie miał odpowiednika w PBN — jego oświadczenia nie trafią do PBN, dopóki nie zostanie powiązany z osobą w PBN.{% elif bez_odpowiednika_pbn is None %} Nie sprawdzono, czy ma odpowiednik w PBN.{% endif %}">
-                            {% csrf_token %}
-                            <button type="submit" class="button small hollow"
-                                    title="Nowy autor zostanie przypisany do obcej jednostki.">
-                                <span class="fi-torsos-all"></span>
-                                Utwórz niedopasowanego autora
-                            </button>
-                        </form>
-                    {% else %}
-                        <form hx-post="{% url 'importer_publikacji:authors-create-unmatched' session.pk %}"
-                              hx-target="#importer-wizard"
-                              hx-confirm="Czy na pewno chcesz utworzyć {{ stats.do_utworzenia }} nowych autorów w systemie BPP? Nowi autorzy zostaną przypisani do obcej jednostki.{% if bez_odpowiednika_pbn %} Bez odpowiednika w PBN: {{ bez_odpowiednika_pbn }} z {{ stats.do_utworzenia }} — oświadczenia tych autorów nie trafią do PBN, dopóki nie zostaną powiązani z osobami w PBN.{% elif bez_odpowiednika_pbn is None %} Nie sprawdzono, ilu z nich ma odpowiednik w PBN (zbyt wielu autorów).{% endif %}">
-                            {% csrf_token %}
-                            <button type="submit" class="button small hollow"
-                                    title="Nowi autorzy zostaną przypisani do obcej jednostki.">
-                                <span class="fi-torsos-all"></span>
-                                Utwórz {{ stats.do_utworzenia }}
-                                niedopasowanych autorów
-                            </button>
-                        </form>
-                    {% endif %}
-                {% endif %}
-
-                {% if orcid_settable_count > 0 %}
-                    <form hx-post="{% url 'importer_publikacji:authors-set-orcids' session.pk %}"
-                          hx-target="#importer-wizard"
-                          hx-confirm="Ustawić ORCIDy na podstawie danych {{ orcid_zrodla }} {{ orcid_settable_count }} autorom, którzy nie mają ORCID w bazie BPP?">
-                        {% csrf_token %}
-                        <button type="submit" class="button small hollow"
-                                title="Dotyczy tylko autorów jednoznacznie dopasowanych, posiadających ORCID od dostawcy.">
-                            <span class="fi-check"></span>
-                            Ustaw ORCIDy na podstawie danych {{ orcid_zrodla }}
-                            osobom bez ORCIDów w bazie BPP
-                            ({{ orcid_settable_count }})
-                        </button>
-                    </form>
-                {% endif %}
-
-                {% if stats.unmatched > 0 or stats.inny_pbn_uid > 0 %}
-                    <button type="button"
-                            class="button small hollow secondary"
-                            id="authors-sprawdz-ponownie"
-                            hx-get="{% url 'importer_publikacji:authors' session.pk %}"
-                            hx-target="#importer-wizard">
-                        <span class="fi-refresh"></span>
-                        Sprawdź ponownie
-                    </button>
-                {% endif %}
-            </div>
-            {% if stats.do_utworzenia > 0 or orcid_settable_count > 0 %}
-                <p class="help-text importer-akcje-kroku__opis">
-                    {% if stats.do_utworzenia > 0 %}Nowi autorzy zostaną przypisani do obcej jednostki.{% endif %}
-                    {% if orcid_settable_count > 0 %}ORCIDy ustawiamy tylko autorom jednoznacznie dopasowanym, posiadającym ORCID od dostawcy.{% endif %}
-                </p>
-            {% endif %}
-        {% endif %}
-    {% endif %}
-
-    {% if stats.do_utworzenia > 0 %}
-        {# FD#510: ilu nowych autorów nie będzie miało odpowiednika w PBN #}
-        {% if bez_odpowiednika_pbn %}
-            <div class="callout warning" id="bez-odpowiednika-pbn">
-                <span class="fi-alert"></span>
-                Bez odpowiednika w PBN:
-                <strong>{{ bez_odpowiednika_pbn }}</strong>
-                z {{ stats.unmatched }} niedopasowanych.
-                W danych pobranych z PBN nie ma jednoznacznie pasującej osoby,
-                więc po utworzeniu oświadczenia tych autorów nie trafią do PBN.
-                Jeśli to pracownicy uczelni, najpierw poszukaj ich wśród
-                autorów w BPP („Edytuj”) albo pobierz aktualne dane osób z PBN.
-            </div>
-        {% elif bez_odpowiednika_pbn is None %}
-            <p class="help-text" id="bez-odpowiednika-pbn">
-                Niedopasowanych autorów jest zbyt wielu, żeby z góry sprawdzić,
-                ilu z nich ma odpowiednik w PBN — po utworzeniu zobaczysz to
-                przy każdym autorze w tabeli.
-            </p>
-        {% endif %}
-    {% endif %}
-
     <table class="hover" id="authors-table">
         <thead>
             <tr>
@@ -288,6 +200,94 @@
             i wybierz właściwego autora albo potwierdź wybór osoby z innym
             PBN UID.
         </div>
+    {% endif %}
+
+    {# Akcje pomocnicze kroku — pod tabelą, przy komunikatach o blokadzie. #}
+    {% if not kroki.tylko_do_odczytu %}
+        {% if stats.do_utworzenia > 0 or orcid_settable_count > 0 or stats.unmatched > 0 or stats.inny_pbn_uid > 0 %}
+            <div class="importer-akcje-kroku" id="authors-akcje">
+                {% if stats.do_utworzenia > 0 %}
+                    {% if stats.do_utworzenia == 1 %}
+                        <form hx-post="{% url 'importer_publikacji:authors-create-unmatched' session.pk %}"
+                              hx-target="#importer-wizard"
+                              hx-confirm="Czy na pewno chcesz utworzyć nowego autora w systemie BPP? Nowy autor zostanie przypisany do obcej jednostki.{% if bez_odpowiednika_pbn %} Nie będzie miał odpowiednika w PBN — jego oświadczenia nie trafią do PBN, dopóki nie zostanie powiązany z osobą w PBN.{% elif bez_odpowiednika_pbn is None %} Nie sprawdzono, czy ma odpowiednik w PBN.{% endif %}">
+                            {% csrf_token %}
+                            <button type="submit" class="button hollow"
+                                    title="Nowy autor zostanie przypisany do obcej jednostki.">
+                                <span class="fi-torsos-all"></span>
+                                Utwórz niedopasowanego autora
+                            </button>
+                        </form>
+                    {% else %}
+                        <form hx-post="{% url 'importer_publikacji:authors-create-unmatched' session.pk %}"
+                              hx-target="#importer-wizard"
+                              hx-confirm="Czy na pewno chcesz utworzyć {{ stats.do_utworzenia }} nowych autorów w systemie BPP? Nowi autorzy zostaną przypisani do obcej jednostki.{% if bez_odpowiednika_pbn %} Bez odpowiednika w PBN: {{ bez_odpowiednika_pbn }} z {{ stats.do_utworzenia }} — oświadczenia tych autorów nie trafią do PBN, dopóki nie zostaną powiązani z osobami w PBN.{% elif bez_odpowiednika_pbn is None %} Nie sprawdzono, ilu z nich ma odpowiednik w PBN (zbyt wielu autorów).{% endif %}">
+                            {% csrf_token %}
+                            <button type="submit" class="button hollow"
+                                    title="Nowi autorzy zostaną przypisani do obcej jednostki.">
+                                <span class="fi-torsos-all"></span>
+                                Utwórz {{ stats.do_utworzenia }}
+                                niedopasowanych autorów
+                            </button>
+                        </form>
+                    {% endif %}
+                {% endif %}
+
+                {% if orcid_settable_count > 0 %}
+                    <form hx-post="{% url 'importer_publikacji:authors-set-orcids' session.pk %}"
+                          hx-target="#importer-wizard"
+                          hx-confirm="Ustawić ORCIDy na podstawie danych {{ orcid_zrodla }} {{ orcid_settable_count }} autorom, którzy nie mają ORCID w bazie BPP?">
+                        {% csrf_token %}
+                        <button type="submit" class="button hollow"
+                                title="Dotyczy tylko autorów jednoznacznie dopasowanych, posiadających ORCID od dostawcy.">
+                            <span class="fi-check"></span>
+                            Ustaw ORCIDy na podstawie danych {{ orcid_zrodla }}
+                            osobom bez ORCIDów w bazie BPP
+                            ({{ orcid_settable_count }})
+                        </button>
+                    </form>
+                {% endif %}
+
+                {% if stats.unmatched > 0 or stats.inny_pbn_uid > 0 %}
+                    <button type="button"
+                            class="button hollow secondary"
+                            id="authors-sprawdz-ponownie"
+                            hx-get="{% url 'importer_publikacji:authors' session.pk %}"
+                            hx-target="#importer-wizard">
+                        <span class="fi-refresh"></span>
+                        Sprawdź ponownie
+                    </button>
+                {% endif %}
+            </div>
+            {% if stats.do_utworzenia > 0 or orcid_settable_count > 0 %}
+                <p class="help-text importer-akcje-kroku__opis">
+                    {% if stats.do_utworzenia > 0 %}Nowi autorzy zostaną przypisani do obcej jednostki.{% endif %}
+                    {% if orcid_settable_count > 0 %}ORCIDy ustawiamy tylko autorom jednoznacznie dopasowanym, posiadającym ORCID od dostawcy.{% endif %}
+                </p>
+            {% endif %}
+        {% endif %}
+    {% endif %}
+
+    {% if stats.do_utworzenia > 0 %}
+        {# FD#510: ilu nowych autorów nie będzie miało odpowiednika w PBN #}
+        {% if bez_odpowiednika_pbn %}
+            <div class="callout warning" id="bez-odpowiednika-pbn">
+                <span class="fi-alert"></span>
+                Bez odpowiednika w PBN:
+                <strong>{{ bez_odpowiednika_pbn }}</strong>
+                z {{ stats.unmatched }} niedopasowanych.
+                W danych pobranych z PBN nie ma jednoznacznie pasującej osoby,
+                więc po utworzeniu oświadczenia tych autorów nie trafią do PBN.
+                Jeśli to pracownicy uczelni, najpierw poszukaj ich wśród
+                autorów w BPP („Edytuj”) albo pobierz aktualne dane osób z PBN.
+            </div>
+        {% elif bez_odpowiednika_pbn is None %}
+            <p class="help-text" id="bez-odpowiednika-pbn">
+                Niedopasowanych autorów jest zbyt wielu, żeby z góry sprawdzić,
+                ilu z nich ma odpowiednik w PBN — po utworzeniu zobaczysz to
+                przy każdym autorze w tabeli.
+            </p>
+        {% endif %}
     {% endif %}
 
     <div class="importer-pasek-akcji">

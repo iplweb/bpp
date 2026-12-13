@@ -9,7 +9,7 @@
                 {% if z.klikalna %}
                     {# Ekran „Utworzono” (DoneView) to zawsze pełna strona — zwykły link. #}
                     <a href="{{ z.url }}"
-                       {% if z.klucz != "done" %}hx-get="{{ z.url }}" hx-target="#importer-wizard"{% endif %}
+                       {% if z.klucz != "done" and kroki.htmx %}hx-get="{{ z.url }}" hx-target="#importer-wizard"{% endif %}
                        {% if z.problem %}title="{{ z.problem }}"{% endif %}>
                         {% include "importer_publikacji/partials/_zakladka_tresc.html" %}
                     </a>

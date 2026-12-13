@@ -1,5 +1,7 @@
 """Zakładki kroków kreatora importu i jednolity pasek akcji (kroki.py)."""
 
+import re
+
 import pytest
 from django.contrib.contenttypes.models import ContentType
 from model_bakery import baker
@@ -36,6 +38,7 @@ def test_kolejnosc_krokow_zwyklej_sesji(importer_user):
         "dane",
         "zrodla",
         "verify",
+        "klasyfikacja",
         "source",
         "authors",
         "punktacja",
@@ -45,6 +48,7 @@ def test_kolejnosc_krokow_zwyklej_sesji(importer_user):
         "dane": ZROBIONY,
         "zrodla": DO_ZROBIENIA,
         "verify": NIEDOSTEPNY,
+        "klasyfikacja": NIEDOSTEPNY,
         "source": NIEDOSTEPNY,
         "authors": NIEDOSTEPNY,
         "punktacja": NIEDOSTEPNY,
@@ -88,11 +92,12 @@ def test_patent_pomija_inne_zrodla_i_zrodlo(importer_user):
     assert [z.klucz for z in kroki["zakladki"]] == [
         "dane",
         "verify",
+        "klasyfikacja",
         "authors",
         "punktacja",
         "review",
     ]
-    assert kroki["wstecz_url"] == _url("verify", sesja)
+    assert kroki["wstecz_url"] == _url("klasyfikacja", sesja)
 
 
 @pytest.mark.django_db
@@ -168,14 +173,16 @@ def sesja_zakonczona(importer_user):
 
 @pytest.mark.django_db
 def test_sesja_zakonczona_wszystkie_kroki_do_podgladu(sesja_zakonczona):
-    kroki = kroki_importu(sesja_zakonczona, "verify")
+    kroki = kroki_importu(sesja_zakonczona, "klasyfikacja")
     assert kroki["tylko_do_odczytu"]
     assert {z.stan for z in kroki["zakladki"]} == {ZROBIONY}
     assert kroki["zakladki"][-1].klucz == "done"
     assert kroki["dalej_url"] == _url("source", sesja_zakonczona)
 
 
-@pytest.mark.parametrize("krok", ["zrodla", "verify", "source", "punktacja"])
+@pytest.mark.parametrize(
+    "krok", ["zrodla", "verify", "klasyfikacja", "source", "punktacja"]
+)
 @pytest.mark.django_db
 def test_sesja_zakonczona_krok_tylko_do_odczytu(
     importer_client, sesja_zakonczona, krok
@@ -218,3 +225,115 @@ def test_sesja_zakonczona_przeglad_bez_tworzenia(importer_client, sesja_zakonczo
     assert "zmien-odpowiednik-pbn" not in tresc
     # „Dalej” prowadzi na ekran „Utworzono” zwykłym linkiem (pełna strona).
     assert f'href="{_url("done", sesja_zakonczona)}"' in tresc
+
+
+@pytest.mark.django_db
+def test_dane_pracy_od_razu_prowadza_do_klasyfikacji(importer_client, importer_user):
+    sesja = _sesja(importer_user, matched_data={KLUCZ_ZRODLA_SPRAWDZONE: True})
+    zakladki = {z.klucz: z for z in zakladki_krokow(sesja, "verify")}
+    assert zakladki["verify"].stan == ZROBIONY
+    assert zakladki["klasyfikacja"].stan == DO_ZROBIENIA
+
+    dane = importer_client.get(
+        _url("verify", sesja), HTTP_HX_REQUEST="true"
+    ).content.decode()
+    assert 'name="rodzaj_rekordu"' not in dane
+    assert f'href="{_url("klasyfikacja", sesja)}"' in dane
+
+    formularz = importer_client.get(
+        _url("klasyfikacja", sesja), HTTP_HX_REQUEST="true"
+    ).content.decode()
+    assert 'name="rodzaj_rekordu"' in formularz
+    assert f'hx-post="{_url("verify", sesja)}"' in formularz
+
+
+@pytest.mark.django_db
+def test_bledny_formularz_klasyfikacji_wraca_do_klasyfikacji(
+    importer_client, importer_user
+):
+    sesja = _sesja(importer_user, matched_data={KLUCZ_ZRODLA_SPRAWDZONE: True})
+    odp = importer_client.post(_url("verify", sesja), {}, HTTP_HX_REQUEST="true")
+    assert odp["HX-Push-Url"] == _url("klasyfikacja", sesja)
+    assert 'name="rodzaj_rekordu"' in odp.content.decode()
+
+
+@pytest.mark.django_db
+def test_sesja_zakonczona_pola_wylaczone(importer_client, sesja_zakonczona):
+    """Pola (także select2) mają atrybut disabled, nie tylko fieldset."""
+    tresc = importer_client.get(
+        _url("source", sesja_zakonczona), HTTP_HX_REQUEST="true"
+    ).content.decode()
+    assert re.search(r'<select name="zrodlo"[^>]*disabled', tresc)
+
+
+@pytest.mark.django_db
+def test_sesja_zakonczona_wiersz_autora_nie_otwiera_edycji(
+    importer_client, sesja_zakonczona
+):
+    baker.make(
+        ImportedAuthor,
+        session=sesja_zakonczona,
+        order=0,
+        family_name="Nowak",
+        match_status=ImportedAuthor.MatchStatus.UNMATCHED,
+    )
+    tresc = importer_client.get(
+        _url("authors", sesja_zakonczona), HTTP_HX_REQUEST="true"
+    ).content.decode()
+    assert 'class="author-row-clickable' not in tresc
+    assert "cursor:pointer" not in tresc
+
+
+@pytest.mark.django_db
+def test_sesja_zakonczona_bez_propozycji_crossref(importer_client, importer_user):
+    sesja = _sesja(importer_user, "PBN", status=Status.COMPLETED)
+    tresc = importer_client.get(
+        _url("verify", sesja), HTTP_HX_REQUEST="true"
+    ).content.decode()
+    assert "Pobierz z CrossRef" not in tresc
+
+
+@pytest.mark.django_db
+def test_akcje_autorow_pod_tabela_zwyklej_wielkosci(importer_client, importer_user):
+    sesja = _sesja(importer_user, status=Status.SOURCE_MATCHED)
+    baker.make(
+        ImportedAuthor,
+        session=sesja,
+        order=0,
+        family_name="Nowak",
+        match_status=ImportedAuthor.MatchStatus.UNMATCHED,
+    )
+    tresc = importer_client.get(
+        _url("authors", sesja), HTTP_HX_REQUEST="true"
+    ).content.decode()
+    assert tresc.index('id="authors-table"') < tresc.index('id="authors-akcje"')
+    akcje = tresc[tresc.index('id="authors-akcje"') :]
+    akcje = akcje[: akcje.index("</div>")]
+    assert "small" not in akcje and "tiny" not in akcje
+
+
+@pytest.mark.parametrize(
+    "status,etap,biezacy",
+    [
+        (Status.FETCHING, "", "dane"),
+        (Status.CREATING, "", "tworzenie"),
+        (Status.IMPORT_FAILED, "create", "tworzenie"),
+        (Status.IMPORT_FAILED, "fetch", "dane"),
+    ],
+)
+@pytest.mark.django_db
+def test_strona_statusu_zadania_ma_zakladki(
+    importer_client, importer_user, status, etap, biezacy
+):
+    sesja = _sesja(importer_user, status=status, last_failed_stage=etap)
+    tresc = importer_client.get(_url("task-status", sesja)).content.decode()
+    assert 'id="importer-zakladki-statusu"' in tresc
+    assert re.search(
+        rf'data-krok="{biezacy}">\s*<span class="importer-kroki__nieaktywny"\s*'
+        r'aria-current="step"',
+        tresc,
+    )
+    # Strona statusu nie ma #importer-wizard — zakładki bez hx-get.
+    assert 'hx-target="#importer-wizard"' not in tresc.split("importer-kroki")[1]
+    if status == Status.IMPORT_FAILED:
+        assert "importer-kroki__krok--problem" in tresc

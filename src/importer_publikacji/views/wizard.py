@@ -79,6 +79,8 @@ from .helpers import (
 from .steps import (
     _is_chapter,
     _render_authors_step,
+    _render_klasyfikacja_full,
+    _render_klasyfikacja_step,
     _render_punktacja_step,
     _render_review_step,
     _render_source_step,
@@ -586,7 +588,8 @@ class VerifyView(ImporterPermissionMixin, View):
         form = VerifyForm(request.POST, ukryty_jezyk=session.ukryty_jezyk)
 
         if not form.is_valid():
-            return _render_verify_step(request, session, form=form)
+            # Formularz jest w kroku „Klasyfikacja” — tam pokazujemy błędy.
+            return _render_klasyfikacja_step(request, session, form=form)
 
         rodzaj = form.cleaned_data["rodzaj_rekordu"]
         session.rodzaj_rekordu = rodzaj
@@ -656,6 +659,19 @@ class VerifyView(ImporterPermissionMixin, View):
         nd["wdrozenie"] = cd.get("wdrozenie")
         wydzial = cd.get("wydzial")
         nd["wydzial_id"] = wydzial.pk if wydzial else None
+
+
+class KlasyfikacjaView(ImporterPermissionMixin, View):
+    """Formularz rodzaju rekordu, roku, charakteru, typu MNiSW i języka.
+
+    Krok po „Danych pracy” (``verify``). Zapis idzie przez ``VerifyView.post``
+    (formularz wysyła się na adres ``verify``)."""
+
+    def get(self, request, session_id):
+        session = self.get_scoped_or_404(ImportSession, pk=session_id)
+        if _is_htmx_partial(request):
+            return _render_klasyfikacja_step(request, session)
+        return _render_klasyfikacja_full(request, session)
 
 
 class SourceView(ImporterPermissionMixin, View):

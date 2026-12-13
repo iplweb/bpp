@@ -97,14 +97,14 @@
                           hx-target="#importer-wizard"
                           style="margin-top:.5rem;">
                         {% csrf_token %}
-                        <button type="submit" class="button small hollow alert">
+                        <button type="submit" class="button hollow alert">
                             <span class="fi-x"></span> To nie ta praca — poszukaj innej
                         </button>
                     </form>
                 {% endif %}
             </div>
 
-            {% include "importer_publikacji/partials/_odpowiednik_pbn_zajety.html" %}
+            {% if not kroki.tylko_do_odczytu %}{% include "importer_publikacji/partials/_odpowiednik_pbn_zajety.html" %}{% endif %}
         {% else %}
             {# --- Brak odpowiednika: wyszukiwanie w PBN --------------------- #}
             {% if kroki.tylko_do_odczytu %}

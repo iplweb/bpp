@@ -2,9 +2,14 @@
 
 Kolejność kroków jest ta sama, co w widokach kreatora:
 
-    dane → inne źródła (``zrodla``) → weryfikacja (``verify``) → źródło
-    (``source``) → autorzy (``authors``) → punktacja → przegląd (``review``)
+    pobranie → inne źródła (``zrodla``) → dane pracy (``verify``) →
+    klasyfikacja (``klasyfikacja``) → źródło (``source``) → autorzy
+    (``authors``) → punktacja → przegląd (``review``) → [tworzenie pracy]
     → utworzono (``done``)
+
+„Dane pracy” tylko pokazują pobrane pola; formularz (rodzaj rekordu, rok,
+charakter, typ MNiSW, język) to „Klasyfikacja”. Zakładka „Tworzenie
+pracy” jest tylko na ekranie postępu tworzenia i przy błędzie tworzenia.
 
 Patent pomija „Inne źródła” i „Źródło” (te widoki przekierowują patent
 dalej — ``_patent_guard``). Sesja dodająca autorów do istniejącego rekordu
@@ -59,9 +64,10 @@ def _definicje(session):
     if session is None:
         # Formularz pobrania danych — sesji jeszcze nie ma.
         return [
-            ("dane", "Dane", None),
+            ("dane", "Pobranie", None),
             ("zrodla", "Inne źródła", None),
-            ("verify", "Weryfikacja", None),
+            ("verify", "Dane pracy", None),
+            ("klasyfikacja", "Klasyfikacja", None),
             ("source", "Źródło", None),
             ("authors", "Autorzy", None),
             ("punktacja", "Punktacja", None),
@@ -73,10 +79,11 @@ def _definicje(session):
             ("dodanie", "Dodanie do rekordu", None),
         ]
     patent = session.rodzaj_rekordu == ImportSession.RodzajRekordu.PATENT
-    kroki = [("dane", "Dane", None)]
+    kroki = [("dane", "Pobranie", None)]
     if not patent:
         kroki.append(("zrodla", "Inne źródła", "zrodla"))
-    kroki.append(("verify", "Weryfikacja", "verify"))
+    kroki.append(("verify", "Dane pracy", "verify"))
+    kroki.append(("klasyfikacja", "Klasyfikacja", "klasyfikacja"))
     if not patent:
         kroki.append(("source", _etykieta_zrodla(session), "source"))
     kroki += [
@@ -84,9 +91,19 @@ def _definicje(session):
         ("punktacja", "Punktacja", "punktacja"),
         ("review", "Przegląd", "review"),
     ]
+    if _tworzenie_pracy(session):
+        kroki.append(("tworzenie", "Tworzenie pracy", None))
     if session.status == ImportSession.Status.COMPLETED:
         kroki.append(("done", "Utworzono", "done"))
     return kroki
+
+
+def _tworzenie_pracy(session):
+    """Czy sesja jest na etapie tworzenia rekordu (trwa albo się nie udało)."""
+    return session.status == ImportSession.Status.CREATING or (
+        session.status == ImportSession.Status.IMPORT_FAILED
+        and session.last_failed_stage == "create"
+    )
 
 
 def _klucz_kroku_do_kontynuacji(session, klucze):
@@ -99,7 +116,7 @@ def _klucz_kroku_do_kontynuacji(session, klucze):
         ):
             return "dane"
         # Tworzenie rekordu trwa albo się nie udało — dane są przejrzane.
-        return "review"
+        return "tworzenie"
     if nazwa in klucze:
         return nazwa
     # Sesja anulowana (brak kroku do kontynuacji): nie wiemy, dokąd doszła —
@@ -121,6 +138,26 @@ def _problem_autorow(session):
     return ""
 
 
+def _oznacz_problemy(session, zakladki, klucz_granicy):
+    """Czerwone znaczniki: nieudane pobranie/tworzenie pracy na zakładce
+    etapu, który padł, oraz problemy blokujące krok „Autorzy”."""
+    if session.status == ImportSession.Status.IMPORT_FAILED:
+        for zakladka in zakladki:
+            if zakladka.klucz == klucz_granicy:
+                zakladka.problem = (
+                    "Tworzenie pracy nie powiodło się"
+                    if zakladka.klucz == "tworzenie"
+                    else "Pobieranie danych nie powiodło się"
+                )
+
+    if not session.tylko_do_odczytu:
+        for zakladka in zakladki:
+            if zakladka.klucz == "authors" and (
+                zakladka.stan != NIEDOSTEPNY or zakladka.biezaca
+            ):
+                zakladka.problem = _problem_autorow(session)
+
+
 def zakladki_krokow(session, biezacy):
     """Zakładki kroków dla ekranu ``biezacy`` (klucz kroku) sesji ``session``
     (``None`` na formularzu pobrania danych)."""
@@ -130,6 +167,9 @@ def zakladki_krokow(session, biezacy):
         do_kontynuacji = "dane"
     else:
         do_kontynuacji = _klucz_kroku_do_kontynuacji(session, klucze)
+    if do_kontynuacji == "verify" and "klasyfikacja" in klucze:
+        # „Dane pracy” się tylko ogląda — od razu można przejść do klasyfikacji.
+        do_kontynuacji = "klasyfikacja"
     granica = klucze.index(do_kontynuacji)
 
     zakladki = []
@@ -152,16 +192,12 @@ def zakladki_krokow(session, biezacy):
             )
         )
 
-    if session is not None and not session.tylko_do_odczytu:
-        for zakladka in zakladki:
-            if zakladka.klucz == "authors" and (
-                zakladka.stan != NIEDOSTEPNY or zakladka.biezaca
-            ):
-                zakladka.problem = _problem_autorow(session)
+    if session is not None:
+        _oznacz_problemy(session, zakladki, klucze[granica])
     return zakladki
 
 
-def kroki_importu(session, biezacy):
+def kroki_importu(session, biezacy, htmx=True):
     """Wszystko, czego potrzebuje ekran kroku: zakładki oraz adresy kroku
     poprzedniego i następnego (dla „Wstecz” i — w podglądzie sesji
     zakończonej — „Dalej”). Adres ``None``, gdy krok nie ma adresu albo
@@ -185,4 +221,6 @@ def kroki_importu(session, biezacy):
         "dalej_url": dalej,
         "dalej_htmx": dalej_htmx,
         "tylko_do_odczytu": bool(session is not None and session.tylko_do_odczytu),
+        # Strona statusu zadania nie ma #importer-wizard — zwykłe linki.
+        "htmx": htmx,
     }
