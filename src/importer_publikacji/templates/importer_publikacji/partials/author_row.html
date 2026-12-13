@@ -1,7 +1,8 @@
 {% load importer_tags %}
+{% jest_zdublowany author as zdublowany %}
 <tr id="author-row-{{ author.pk }}"
-    class="author-row-clickable"
-    style="cursor:pointer"
+    class="author-row-clickable{% if zdublowany %} author-row-zdublowany{% endif %}"
+    style="cursor:pointer{% if zdublowany %};outline:2px solid #cc4b37;outline-offset:-2px{% endif %}"
     data-author-id="{{ author.pk }}"
     data-author-name="{{ author.display_name }}"
     data-match-url="{% url 'importer_publikacji:author-match' session.pk author.pk %}"
@@ -242,6 +243,12 @@
     </td>
     <td>{% if author.typ_ogolny == 1 %}redaktor{% else %}autor{% endif %}</td>
     <td>
+        {# BPP-3V: ta sama osoba z tym samym typem na kilku pozycjach #}
+        {% if zdublowany %}
+            <div class="callout alert" style="padding:0.4rem;margin-bottom:0.4rem">
+                <small>Ta sama osoba z tym samym typem jest też na innej pozycji listy.</small>
+            </div>
+        {% endif %}
         {% if row_error %}
             <div class="callout alert" style="padding:0.4rem;margin-bottom:0.4rem">
                 <small>{{ row_error }}</small>
@@ -267,7 +274,7 @@
                 </button>
             </form>
         {% endif %}
-        {% if author.orcid and author.matched_autor and not author.matched_autor.orcid and author|inny_pbn_uid != 'bez_zgody' %}
+        {% if author|mozna_ustawic_orcid %}
             <form style="display:inline"
                   hx-post="{% url 'importer_publikacji:author-set-orcid' session.pk author.pk %}"
                   hx-target="#author-row-{{ author.pk }}"

@@ -182,11 +182,12 @@
     {% if orcid_settable_count > 0 %}
         <form hx-post="{% url 'importer_publikacji:authors-set-orcids' session.pk %}"
               hx-target="#importer-wizard"
-              hx-confirm="Ustawić ORCIDy {{ orcid_settable_count }} autorom w BPP, którzy nie mają jeszcze ORCID?">
+              hx-confirm="Ustawić ORCIDy na podstawie danych {{ orcid_zrodla }} {{ orcid_settable_count }} autorom, którzy nie mają ORCID w bazie BPP?">
             {% csrf_token %}
             <button type="submit" class="button success">
                 <span class="fi-check"></span>
-                Ustaw ORCIDy autorom bez ORCIDów
+                Ustaw ORCIDy na podstawie danych {{ orcid_zrodla }}
+                osobom bez ORCIDów w bazie BPP
                 ({{ orcid_settable_count }})
             </button>
         </form>
@@ -243,6 +244,24 @@
                 <span class="fi-refresh"></span>
                 Sprawdź ponownie
             </button>
+        </div>
+    {% endif %}
+
+    {# BPP-3V: identyfikator ze źródła wskazuje w BPP kogoś o innym nazwisku #}
+    {% if niezgodne_identyfikatory %}
+        <div class="callout warning" id="niezgodne-identyfikatory">
+            <p>
+                <span class="fi-alert"></span>
+                <strong>Dane źródła zawierają błędne identyfikatory osób.</strong>
+                Takich pozycji nie dopasowaliśmy automatycznie po ORCID-zie
+                ani po identyfikatorze PBN — sprawdź je i w razie potrzeby
+                wybierz osobę ręcznie.
+            </p>
+            <ul style="margin-bottom:0">
+                {% for komunikat in niezgodne_identyfikatory %}
+                    <li>{{ komunikat }}</li>
+                {% endfor %}
+            </ul>
         </div>
     {% endif %}
 
@@ -651,7 +670,8 @@ $(document).ready(function() {
                 dataType: 'json',
                 delay: 300,
                 data: function(params) {
-                    return {q: params.term};
+                    // Numer strony: bez niego przewijanie dociągało w kółko stronę 1.
+                    return {q: params.term, page: params.page};
                 },
                 processResults: function(data) {
                     return data;
@@ -671,7 +691,8 @@ $(document).ready(function() {
                 dataType: 'json',
                 delay: 300,
                 data: function(params) {
-                    return {q: params.term};
+                    // Numer strony: bez niego przewijanie dociągało w kółko stronę 1.
+                    return {q: params.term, page: params.page};
                 },
                 processResults: function(data) {
                     return data;

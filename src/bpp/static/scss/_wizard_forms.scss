@@ -24,7 +24,9 @@
         grid-template-columns: repeat(2, 1fr);
     }
 
-    @media screen and (min-width: 1024px) {
+    // Trzy kolumny dopiero na szerokim ekranie — węższe kafle nie
+    // mieściłyby opisu pod ikoną.
+    @media screen and (min-width: 1200px) {
         grid-template-columns: repeat(3, 1fr);
     }
 }
@@ -139,11 +141,12 @@
 // Kafle kreatora zgłoszeń tego nie mają, bo są `<label>`, a nie `<a>` —
 // i to jest wygląd docelowy dla obu ekranów.
 //
-// Specyficzność musi wyjść REMISOWA (0,2,1) z regułą wyżej — samo
-// `.tile-card` (0,1,0) by przegrało. Remis rozstrzyga kolejność w pliku
-// wynikowym, a `wizard_forms` jest importowane po `common` (czyli po
-// `flash_messages`) we WSZYSTKICH motywach — patrz `app-*.scss`.
-.callout a.tile-card {
+// Globalna reguła ma dziś postać `.callout a:not(.close-button):not(.button)`
+// — specyficzność (0,3,1). Te same dwa `:not()` tutaj dają (0,4,1), więc
+// wygrywamy niezależnie od kolejności w pliku wynikowym (wcześniejsza wersja
+// z remisem (0,2,1) przegrywała po dopisaniu `:not(.button)` i kafle znów
+// były pogrubione i podkreślone).
+.callout a.tile-card:not(.close-button):not(.button) {
     font-weight: normal;
     color: $body-font-color;
 
@@ -151,6 +154,41 @@
     &:focus {
         color: $body-font-color;
         text-decoration: none;
+    }
+}
+
+// Kafle dostawców importera: ikona, pod nią tytuł, pod nim opis. Opis
+// ma ``text-wrap: balance`` — wyśrodkowany tekst w wąskiej kolumnie nie
+// zostawia wtedy jednego słowa w ostatniej linii.
+.tile-grid--providers .tile-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 1.75rem 1.5rem;
+
+    .tile-icon {
+        font-size: 3.25rem;
+        line-height: 1;
+    }
+
+    .tile-title {
+        margin-top: 0.75rem;
+        font-size: 1.25rem;
+        line-height: 1.3;
+    }
+
+    .tile-desc {
+        margin-top: 0.5rem;
+        max-width: 26rem;
+        font-size: 0.95rem;
+        font-weight: normal;
+        line-height: 1.45;
+        text-wrap: balance;
+    }
+
+    &:hover {
+        background: rgba($primary-color, 0.04);
     }
 }
 

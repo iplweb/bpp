@@ -18,6 +18,7 @@ import traceback
 from contextlib import contextmanager
 
 from celery import shared_task
+from celery.exceptions import SoftTimeLimitExceeded
 from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
 from django.db import transaction
@@ -109,6 +110,19 @@ def _jako_wlasciciel(task, session):
         ImportSession.objects.filter(pk=session.pk).update(modified=timezone.now())
 
 
+#: Limity czasu zadań importera (sekundy). Po ``soft`` zadanie dostaje
+#: ``SoftTimeLimitExceeded`` — zapisuje błąd na sesji („Błąd importu”) jak
+#: każdy inny wyjątek; po ``hard`` worker zabija je bez dyskusji. Pobranie
+#: i utworzenie pojedynczej pracy trwa zwykle sekundy (PDF przez GROBID —
+#: kilkanaście), paczka DOI to wiele takich pobrań po kolei. Limity działają
+#: w puli ``prefork`` (produkcja); pula ``threads`` z run-site ich nie
+#: egzekwuje.
+LIMIT_POBIERANIA = 600
+LIMIT_TWORZENIA = 600
+LIMIT_PACZKI_DOI = 4 * 3600
+ZAPAS_TWARDEGO_LIMITU = 60
+
+
 def _komunikat_braku(provider) -> str:
     """Komunikat dla redaktora, gdy dostawca nic nie zwrócił."""
     powod = getattr(provider, "powod_braku", None)
@@ -120,7 +134,11 @@ def _komunikat_braku(provider) -> str:
     return user_safe_message(ProviderReturnedNothing(), task_kind="fetch")
 
 
-@shared_task(bind=True)
+@shared_task(
+    bind=True,
+    soft_time_limit=LIMIT_POBIERANIA,
+    time_limit=LIMIT_POBIERANIA + ZAPAS_TWARDEGO_LIMITU,
+)
 def fetch_session_task(self, session_id, request_user_id):
     """Pobierz dane od dostawcy + auto-dopasuj autorów + uzupełnij
     dyscypliny ze zgłoszeń. Działa w tle, raportuje postęp przez
@@ -429,7 +447,11 @@ def _auto_match_type_and_language(session, result):
             session.jezyk = jezyk
 
 
-@shared_task(bind=True)
+@shared_task(
+    bind=True,
+    soft_time_limit=LIMIT_TWORZENIA,
+    time_limit=LIMIT_TWORZENIA + ZAPAS_TWARDEGO_LIMITU,
+)
 def create_publication_task(self, session_id, request_user_id, also_pbn):
     """Utwórz rekord publikacji z danych sesji + opcjonalnie zleć
     eksport do PBN. Działa w tle, raportuje postęp przez update_state.
@@ -632,7 +654,10 @@ def _zajmij_wpis_paczki(entry_id, batch, user_id, task_id):
         return session
 
 
-@shared_task
+@shared_task(
+    soft_time_limit=LIMIT_PACZKI_DOI,
+    time_limit=LIMIT_PACZKI_DOI + ZAPAS_TWARDEGO_LIMITU,
+)
 def pobierz_paczke_doi_task(batch_id, request_user_id):
     """Pobierz dane dla wszystkich oczekujących wpisów paczki DOI (FD#483).
 
@@ -673,6 +698,10 @@ def pobierz_paczke_doi_task(batch_id, request_user_id):
         wynik = fetch_session_task.apply(
             args=(session.pk, request_user_id), task_id=task_id, throw=False
         )
+        if wynik.failed() and isinstance(wynik.result, SoftTimeLimitExceeded):
+            # Limit czasu całej paczki minął w trakcie pobierania — przerywamy;
+            # pozostałe DOI czekają (ekran paczki pokaże przerwane pobieranie).
+            raise wynik.result
         if wynik.failed():
             logger.error(
                 "Import wielu DOI: nie udało się pobrać danych dla DOI %s "
