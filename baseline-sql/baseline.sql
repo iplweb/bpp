@@ -9770,6 +9770,9 @@ CREATE TABLE public.dspace_api_senttodspace (
     uczelnia_id integer NOT NULL,
     bitstreams jsonb NOT NULL,
     dspace_handle character varying(255) NOT NULL,
+    blad_wycofania text NOT NULL,
+    wycofany boolean NOT NULL,
+    wycofany_at timestamp with time zone,
     CONSTRAINT dspace_api_senttodspace_object_id_check CHECK ((object_id >= 0))
 );
 
@@ -17716,6 +17719,17 @@ COPY public.django_countdown_sitecountdown (id, countdown_time, message, long_de
 --
 
 COPY public.django_migrations (id, app, name, applied) FROM stdin;
+418	bpp	0324_django32	2000-01-01 00:00:00+00
+826	siteblog	0001_initial	2000-01-01 00:00:00+00
+814	komparator_pbn	0001_initial	2000-01-01 00:00:00+00
+988	bpp	0445_merge_20260622_1134	2000-01-01 00:00:00+00
+1272	bpp	0557_uczelnia_indeks_autorow	2000-01-01 00:00:00+00
+1273	bpp	0558_puste_hasla_nieuzywalne	2000-01-01 00:00:00+00
+1274	bpp	0559_maskuj_sekrety_w_easyaudit	2000-01-01 00:00:00+00
+1275	bpp	0560_bppuser_autor_potwierdzony	2000-01-01 00:00:00+00
+1276	bpp	0561_bppuser_autor_potwierdzony_opis	2000-01-01 00:00:00+00
+1277	bpp	0562_staryslug	2000-01-01 00:00:00+00
+1287	dspace_api	0010_mapowanie_pola_dspace_dyscypliny	2000-01-01 00:00:00+00
 1284	bpp	0567_dane_badawcze	2000-01-01 00:00:00+00
 143	bpp	0063_autor_aktualny	2000-01-01 00:00:00+00
 1149	bpp	0454_merge_20260706_0757	2000-01-01 00:00:00+00
@@ -17844,7 +17858,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 55	pbn_api	0021_auto_20210808_1204	2000-01-01 00:00:00+00
 56	pbn_api	0022_auto_20210809_0120	2000-01-01 00:00:00+00
 57	pbn_api	0023_auto_20210809_0122	2000-01-01 00:00:00+00
-418	bpp	0324_django32	2000-01-01 00:00:00+00
 647	easyaudit	0014_auto_20200513_0008	2000-01-01 00:00:00+00
 58	pbn_api	0024_auto_20210809_0125	2000-01-01 00:00:00+00
 59	pbn_api	0025_auto_20210809_0149	2000-01-01 00:00:00+00
@@ -17928,6 +17941,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 127	bpp	0047_merge	2000-01-01 00:00:00+00
 129	bpp	0049_auto_20160920_0333	2000-01-01 00:00:00+00
 130	bpp	0050_usun_model_historyczny	2000-01-01 00:00:00+00
+287	bpp	0200_auto_20200304_2253	2000-01-01 00:00:00+00
 132	bpp	0052_skupia_pracownikow_zarzadzaj_automatycznie	2000-01-01 00:00:00+00
 133	bpp	0053_obiekt_jednostka_pole_uczelnia	2000-01-01 00:00:00+00
 134	bpp	0054_obiekt_jednostka_pole_aktualna	2000-01-01 00:00:00+00
@@ -18038,7 +18052,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 283	bpp	0196_uczelnia_pokazuj_raport_slotow_zerowy	2000-01-01 00:00:00+00
 285	bpp	0198_auto_20200229_1644	2000-01-01 00:00:00+00
 286	bpp	0199_alias_wydawcy_trigger	2000-01-01 00:00:00+00
-287	bpp	0200_auto_20200304_2253	2000-01-01 00:00:00+00
 289	bpp	0202_auto_20200308_2204	2000-01-01 00:00:00+00
 290	bpp	0203_auto_20200315_2021	2000-01-01 00:00:00+00
 469	bpp	0362_rzeczownik	2000-01-01 00:00:00+00
@@ -18535,7 +18548,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 919	rozbieznosci_dyscyplin	0018_recreate	2000-01-01 00:00:00+00
 823	komparator_pbn_udzialy	0003_remove_brakautorawpublikacji_komparator__autor_i_e007d7_idx_and_more	2000-01-01 00:00:00+00
 638	easyaudit	0005_auto_20170713_1155	2000-01-01 00:00:00+00
-826	siteblog	0001_initial	2000-01-01 00:00:00+00
 827	miniblog	0001_initial	2000-01-01 00:00:00+00
 828	miniblog	0002_auto_20180101_2017	2000-01-01 00:00:00+00
 830	miniblog	0004_migrate_to_siteblog_and_delete	2000-01-01 00:00:00+00
@@ -18711,7 +18723,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 885	raport_slotow	0006_auto_20210125_2330	2000-01-01 00:00:00+00
 886	raport_slotow	0007_auto_20210130_1407	2000-01-01 00:00:00+00
 1137	bpp	0489_uczelnia_mcp_wlaczone	2000-01-01 00:00:00+00
-814	komparator_pbn	0001_initial	2000-01-01 00:00:00+00
 887	raport_slotow	0008_auto_20210308_0839	2000-01-01 00:00:00+00
 888	raport_slotow	0009_auto_20210308_0846	2000-01-01 00:00:00+00
 889	raport_slotow	0010_auto_20210314_2204	2000-01-01 00:00:00+00
@@ -18805,7 +18816,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 984	bpp	0431_merge_20260612_1504	2000-01-01 00:00:00+00
 985	bpp	0432_merge_0431_merge_20260612_1504_0431_search_index_gin	2000-01-01 00:00:00+00
 987	bpp	0444_alter_uczelnia_wyszukiwanie_rekordy_na_strone_anonim_and_more	2000-01-01 00:00:00+00
-988	bpp	0445_merge_20260622_1134	2000-01-01 00:00:00+00
 990	bpp	0447_fd390_aktualna_jednostka_demote_obca	2000-01-01 00:00:00+00
 1119	bpp	0477_uczelnia_oai_identyfikator_repozytorium	2000-01-01 00:00:00+00
 992	bpp	0449_seed_rodzajjednostki	2000-01-01 00:00:00+00
@@ -18991,13 +19001,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1269	bpp	0554_admin_log_indeks_filtrow	2000-01-01 00:00:00+00
 1270	bpp	0555_admin_wyszukiwanie_trygramy	2000-01-01 00:00:00+00
 1271	bpp	0556_uczelnia_altmetric	2000-01-01 00:00:00+00
-1272	bpp	0557_uczelnia_indeks_autorow	2000-01-01 00:00:00+00
-1273	bpp	0558_puste_hasla_nieuzywalne	2000-01-01 00:00:00+00
-1274	bpp	0559_maskuj_sekrety_w_easyaudit	2000-01-01 00:00:00+00
-1275	bpp	0560_bppuser_autor_potwierdzony	2000-01-01 00:00:00+00
-1276	bpp	0561_bppuser_autor_potwierdzony_opis	2000-01-01 00:00:00+00
-1277	bpp	0562_staryslug	2000-01-01 00:00:00+00
-1287	dspace_api	0010_mapowanie_pola_dspace_dyscypliny	2000-01-01 00:00:00+00
+1288	dspace_api	0011_senttodspace_wycofanie	2000-01-01 00:00:00+00
 \.
 
 
@@ -19080,7 +19084,7 @@ COPY public.dspace_api_rejestr_pol_dspace (id, adres_api, pola, pobrano, uczelni
 -- Data for Name: dspace_api_senttodspace; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-COPY public.dspace_api_senttodspace (id, object_id, dspace_uuid, data_sent, submitted_successfully, submitted_at, exception, api_response_status, last_updated_on, content_type_id, uczelnia_id, bitstreams, dspace_handle) FROM stdin;
+COPY public.dspace_api_senttodspace (id, object_id, dspace_uuid, data_sent, submitted_successfully, submitted_at, exception, api_response_status, last_updated_on, content_type_id, uczelnia_id, bitstreams, dspace_handle, blad_wycofania, wycofany, wycofany_at) FROM stdin;
 \.
 
 
@@ -21228,7 +21232,7 @@ SELECT pg_catalog.setval('public.django_countdown_sitecountdown_id_seq', 1, fals
 -- Name: django_migrations_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.django_migrations_id_seq', 1287, true);
+SELECT pg_catalog.setval('public.django_migrations_id_seq', 1288, true);
 
 
 --
@@ -30794,6 +30798,13 @@ CREATE INDEX dspace_api_senttodspace_submitted_successfully_4fb3af85 ON public.d
 --
 
 CREATE INDEX dspace_api_senttodspace_uczelnia_id_0b6043fb ON public.dspace_api_senttodspace USING btree (uczelnia_id);
+
+
+--
+-- Name: dspace_api_senttodspace_wycofany_6b0090ca; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX dspace_api_senttodspace_wycofany_6b0090ca ON public.dspace_api_senttodspace USING btree (wycofany);
 
 
 --

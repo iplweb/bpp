@@ -1,5 +1,5 @@
 {
-  "git_sha": "7572bc602a179fc39bc3752086ac93645dff5020",
+  "git_sha": "25970c7e94a3c6f1809cf75f0b3bb0a4dec0fe42",
   "last_migration": {
     "admin": "0003_logentry_add_action_flag_choices",
     "admin_dashboard": "0002_fd527_menu_typy_mnisw",
@@ -20,7 +20,7 @@
     "denorm": "0019_conditional_notify_during_flush",
     "django_celery_results": "0014_alter_taskresult_status",
     "django_countdown": "0005_alter_sitecountdown_options_and_more",
-    "dspace_api": "0010_mapowanie_pola_dspace_dyscypliny",
+    "dspace_api": "0011_senttodspace_wycofanie",
     "dynamic_admin_columns": "0001_initial",
     "easyaudit": "0019_alter_crudevent_changed_fields_and_more",
     "ewaluacja2021": "0020_delete_ewaluacja2021_models",
