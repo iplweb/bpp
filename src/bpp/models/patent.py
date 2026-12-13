@@ -290,7 +290,9 @@ class Patent(
     # Cache framework by django-denorm-iplweb
     #
 
-    denorm_always_skip = ("ostatnio_zmieniony",)
+    # ``slug`` nie jest daną wejściową żadnego innego pola denorm —
+    # przeliczenie sluga nie może przeliczać opisu i punktacji rekordu.
+    denorm_always_skip = ("ostatnio_zmieniony", "slug")
 
     @denormalized(JSONField, blank=True, null=True)
     @depend_on_related(
@@ -342,6 +344,8 @@ class Patent(
     def opis_bibliograficzny_zapisani_autorzy_cache(self):
         return ", ".join([x.zapisany_jako for x in self.autorzy_dla_opisu()])
 
+    # Slug zależy tylko od tytułu (``get_slug``) — autorzy i źródło nie
+    # zmieniają adresu strony rekordu.
     @denormalized(
         models.SlugField,
         max_length=400,
@@ -349,14 +353,6 @@ class Patent(
         db_index=True,
         null=True,
         blank=True,
-    )
-    @depend_on_related(
-        "bpp.Patent_Autor",
-        only=("zapisany_jako", "kolejnosc"),
-    )
-    @depend_on_related(
-        "bpp.Autor",
-        only=("nazwisko", "imiona"),
     )
     @depend_on_fields("tytul_oryginalny")
     def slug(self):

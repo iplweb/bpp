@@ -36,7 +36,7 @@ except ImportError:
     from django.urls import reverse
 
 from django.db.models.query_utils import Q
-from django.http import Http404, HttpResponseForbidden, HttpResponseRedirect
+from django.http import Http404, HttpResponseForbidden, HttpResponsePermanentRedirect
 from django.shortcuts import get_object_or_404, redirect
 from django.views.generic import DetailView, ListView, RedirectView, TemplateView
 from multiseek.logic import AND, OR, get_ordering_key_name
@@ -92,6 +92,7 @@ from bpp.sekcje_zrodla_wydawcy import sekcje_wydawcy, sekcje_zrodla
 from bpp.stary_slug import (
     PrzekierowanieZeStaregoSlugaMixin,
     obiekt_po_starym_slugu,
+    zarejestruj_trafienie,
 )
 from bpp.util import sanitize_multiseek_title
 from bpp.util.uczelnia_scope import (
@@ -1888,25 +1889,17 @@ class PracaViewMixin:
                 if self.object.status_korekty_id in statusy:
                     return HttpResponseForbidden("Brak uprawnień do rekordu")
 
-        if (
-            "slug" not in self.kwargs
-            and hasattr(self.object, "slug")
-            and self.object.slug
-        ):
-            return HttpResponseRedirect(
-                reverse("bpp:browse_praca_by_slug", args=(self.object.slug,))
-            )
-
-        if (
-            "slug" in self.kwargs
-            and hasattr(self.object, "slug")
-            and self.object.slug != self.kwargs["slug"]
-        ):
-            # Przy przekierowaniu z linku typu 'starytekst_32_4533'
-            # (because cool URIs don't change!)
-            return HttpResponseRedirect(
-                reverse("bpp:browse_praca_by_slug", args=(self.object.slug,))
-            )
+        # Adres kanoniczny to ten ze slugiem. Każdy inny adres rekordu —
+        # ``rekord/<typ>,<id>/``, dawny slug (dłuższy, ze źródłem i autorami,
+        # wielkimi literami), slug w innej wielkości liter — dostaje 301,
+        # żeby wyszukiwarki przeniosły pozycję na bieżący adres
+        # (because cool URIs don't change!).
+        biezacy_slug = getattr(self.object, "slug", None)
+        if biezacy_slug and self.kwargs.get("slug") != biezacy_slug:
+            url = reverse("bpp:browse_praca_by_slug", args=(biezacy_slug,))
+            if query := request.META.get("QUERY_STRING"):
+                url = f"{url}?{query}"
+            return HttpResponsePermanentRedirect(url)
 
         # Szablon strony rekordu sięga po autorów opisu i po streszczenia
         # z kilku miejsc (metadane w <head>, opis bibliograficzny, tabela
@@ -2010,6 +2003,12 @@ class PracaViewBySlug(PracaViewMixin, DetailView):
                     except Rekord.MultipleObjectsReturned as e:
                         raise NotImplementedError("This should never happen") from e
 
+                    if obj.slug != self.kwargs["slug"]:
+                        # Dawny adres rekordu — ``PracaViewMixin.get``
+                        # przekieruje (301) na bieżący; tu tylko licznik.
+                        zarejestruj_trafienie(
+                            content_type_id, object_id, self.kwargs["slug"]
+                        )
                     return obj
 
             # Rekordu nie ma w ``bpp_rekord_mat`` — może jest w koszu (410).
@@ -2058,6 +2057,7 @@ class OldPracaView(RedirectView):
 
 class RekordToPracaView(RedirectView):
     model = Rekord
+    permanent = True
 
     def get_redirect_url(self, *args, **kw):
         return reverse(
