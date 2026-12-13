@@ -1,1 +1,0 @@
-Wysyłka wiadomości z resetem hasła i strona ustawiania nowego hasła zostały uporządkowane: po otwarciu linku z wiadomości przeglądarka przechodzi na stronę ustawiania hasła pod adresem bez danych z linku. Otwarcie linku rozpoczyna też nową sesję w przeglądarce.

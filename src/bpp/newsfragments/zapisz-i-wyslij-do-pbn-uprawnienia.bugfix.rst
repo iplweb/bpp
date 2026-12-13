@@ -1,1 +1,0 @@
-Przyciski „Zapisz i wyślij do PBN” w formularzach publikacji są dostępne tylko dla osób z uprawnieniami do wprowadzania danych (tak samo jak akcje wysyłki do PBN na liście rekordów); bez nich rekord zostaje zapisany, ale nie trafia do PBN.

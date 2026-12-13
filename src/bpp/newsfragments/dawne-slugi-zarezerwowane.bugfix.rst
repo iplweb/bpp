@@ -1,1 +1,0 @@
-Nowa strona autora, jednostki, źródła, wydawcy lub uczelni nie przejmuje już dawnego adresu innej strony tego samego rodzaju (np. autora po zmianie nazwiska): dostaje kolejny wolny wariant adresu, a dawne linki dalej prowadzą do właściwej strony.

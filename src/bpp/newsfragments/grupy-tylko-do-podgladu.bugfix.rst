@@ -1,1 +1,0 @@
-Grupy użytkowników są zarządzane przez system — w panelu administracyjnym są tylko do podglądu (bez dodawania, usuwania i zmiany nazwy czy uprawnień). Przypisywanie grup kontom w edycji użytkownika działa bez zmian.

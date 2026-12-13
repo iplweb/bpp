@@ -1,1 +1,0 @@
-Logowanie kontem Microsoft: rozpoczęte pod inną nazwą strony niż główna (np. z ``www`` albo starej domeny) nie kończy się już błędem — przeglądarka najpierw przechodzi na adres główny. Komunikaty o nieudanym logowaniu są po polsku, a strona logowania przyjmuje ponownie także wywołania metodą POST.

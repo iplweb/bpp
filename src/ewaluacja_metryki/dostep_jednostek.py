@@ -9,6 +9,9 @@
   w ``Autor_Jednostka``, w datach zatrudnienia) → ta jednostka razem
   z podjednostkami. Powiązanie dobrane automatycznie nie wystarcza: dane,
   po których się dopasowuje, edytuje także rola „indeks autorów”.
+  Z tego samego powodu ta rola nie może wpisać funkcji „kierownik”
+  autorowi powiązanemu z własnym kontem (admin autora i jednostki,
+  ``bpp.admin.helpers.funkcja_kierownika``).
 
 Zestawienie zawiera imienne oceny pracowników, więc każdy widok musi
 sprawdzać dostęp do KONKRETNEJ jednostki, a nie tylko „czy w ogóle”.
