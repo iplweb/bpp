@@ -288,3 +288,30 @@ def test_znaczki_doi_w_ostrej_polityce_raportujacej(client, settings):
         for nazwa in ZNACZKI:
             assert _ma_domeny(polityka, nazwa)
     assert "'unsafe-inline'" not in _zrodla(ostra, "script-src")
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("wyglad", ["plumprint", "badge", "summary", "details"])
+def test_plumx_wyglad(client, wyglad):
+    baker.make(Uczelnia, pokazuj_plumx=True, plumx_wyglad=wyglad)
+    praca = baker.make(Wydawnictwo_Ciagle, doi=DOI)
+
+    tresc = _pobierz(client, praca).content.decode()
+
+    assert f'display="{wyglad}"' in tresc
+
+
+@pytest.mark.django_db
+def test_karta_metryk_osobno_od_linkow(client):
+    """Znaczki są w osobnej karcie „Metryki” — także wtedy, gdy rekord nie
+    ma żadnych linków zewnętrznych (wcześniej siedziały w karcie linków
+    i bez linków się nie pokazywały)."""
+    baker.make(Uczelnia, pokazuj_scite=True)
+    praca = baker.make(Wydawnictwo_Ciagle, doi=DOI, www="", public_www="")
+
+    tresc = _pobierz(client, praca).content.decode()
+
+    assert 'class="external-links-card karta-metryk"' in tresc
+    assert "bpp/js/znaczki-metryk." in tresc
+    karta = tresc[tresc.index("karta-metryk") :]
+    assert 'class="scite-badge"' in karta

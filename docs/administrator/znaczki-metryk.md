@@ -9,9 +9,14 @@ stronie publikacji trzy kolejne znaczki metryk z serwisów zewnętrznych:
 | **PlumX** („Plum Print”) | Elsevier | pięć kategorii: użycie, zapisy (np. Mendeley), wzmianki, media społecznościowe, cytowania |
 | **scite** (Smart Citations) | Research Solutions | ile cytowań publikację potwierdza, ile jej przeczy, a ile tylko o niej wspomina |
 
-Wszystkie znaczki (razem z Altmetric) stoją obok siebie we wspólnym bloku
-metryk w karcie „Linki zewnętrzne”, pod identyfikatorami rekordu. Na wąskim
-ekranie zawijają się do kolejnych wierszy.
+Wszystkie znaczki (razem z Altmetric) stoją obok siebie w osobnej karcie
+**„Metryki”**, pod kartą „Linki zewnętrzne”. Na wąskim ekranie zawijają się
+do kolejnych wierszy. Gdy żaden serwis nie ma danych o publikacji, karta się
+nie pokazuje (bez pustej ramki).
+
+Znaczki mówią po angielsku: żaden z serwisów nie ma wersji polskiej (PlumX
+ma tylko angielską i hiszpańską, Altmetric, Dimensions i scite — tylko
+angielską).
 
 ## Kiedy znaczek się pojawia
 
@@ -20,7 +25,7 @@ ekranie zawijają się do kolejnych wierszy.
 - Rekord ma **DOI**. Te trzy serwisy szukają publikacji wyłącznie po DOI —
   sam identyfikator PubMed nie wystarcza (w przeciwieństwie do Altmetric).
 - Serwis ma jakieś dane o publikacji. Bez cytowań / metryk znaczek się nie
-  pokazuje i miejsce zostaje puste.
+  pokazuje.
 
 Znaczków nie ma na listach publikacji (wyniki wyszukiwania, strona autora,
 jednostki) — tylko na stronie pojedynczego rekordu.
@@ -29,11 +34,15 @@ jednostki) — tylko na stronie pojedynczego rekordu.
 
 1. W module redagowania otwórz **Uczelnia** i wybierz swoją uczelnię
    (patrz [Edycja danych uczelni](../redaktor/uczelnia.md)).
-2. Otwórz zakładkę **„Wygląd strony”**, sekcja **„Strona rekordu”**.
+2. Otwórz zakładkę **„Rekord”**, sekcja **„Strona rekordu”**.
 3. Zaznacz wybrane opcje:
     - **„Pokazuj znaczek Dimensions na stronie rekordu”**,
     - **„Pokazuj znaczek PlumX na stronie rekordu”**,
     - **„Pokazuj znaczek scite na stronie rekordu”**.
+
+    Dla PlumX wybierz też **„Wygląd znaczka PlumX”**: kwiatek „Plum Print”
+    ze szczegółami po najechaniu (domyślnie), mały znaczek, podsumowanie
+    z liczbami w kategoriach albo pełną listę metryk.
 4. Zapisz. Publiczne strony odświeżą się od razu (zapis uczelni czyści
    pamięć podręczną stron).
 

@@ -18,7 +18,7 @@
         <plumx-widget type="artifact"
                       identifier-type="doi"
                       identifier="{{ znaczki.doi }}"
-                      display="plumprint"
+                      display="{{ znaczki.plumx_wyglad|default:'plumprint' }}"
                       site="plumx"
                       config='{"hideWhenEmpty": true, "popupDirection": "right", "printSize": "medium"}'></plumx-widget>
     </div>

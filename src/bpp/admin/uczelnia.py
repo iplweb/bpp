@@ -441,6 +441,7 @@ class UczelniaAdmin(
                     "altmetric_typ_znaczka",
                     "pokazuj_dimensions",
                     "pokazuj_plumx",
+                    "plumx_wyglad",
                     "pokazuj_scite",
                     "zwijaj_dlugie_listy_autorow",
                     "pokazuj_status_korekty",

@@ -2,9 +2,10 @@
 {# Skrypt ładujemy tylko tutaj, czyli tylko na stronach ze znaczkiem; CSP dopisuje #}
 {# domeny Altmetric przez nagłówek ustawiany w PracaViewMixin. #}
 {# data-hide-no-mentions: bez wzmianek znaczek się nie pokazuje (pusty div). #}
+{# „badge” = znaczek domyślny Altmetric: bez atrybutu data-badge-type. #}
 <div class="altmetric-znaczek znaczek-metryk">
     <div class="altmetric-embed"
-         data-badge-type="{{ altmetric.typ }}"
+         {% if altmetric.typ != "badge" %}data-badge-type="{{ altmetric.typ }}"{% endif %}
          data-badge-popover="right"
          data-hide-no-mentions="true"
          data-link-target="_blank"

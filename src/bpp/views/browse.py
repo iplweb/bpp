@@ -2017,7 +2017,11 @@ def dane_znaczkow_doi(uczelnia, praca):
     doi = _doi_dla_znaczka(praca)
     if not serwisy or not doi:
         return None
-    return {"doi": doi, "serwisy": serwisy}
+    return {
+        "doi": doi,
+        "serwisy": serwisy,
+        "plumx_wyglad": getattr(uczelnia, "plumx_wyglad", "plumprint"),
+    }
 
 
 END_NUMBER_REGEX = re.compile(r"(?P<content_type_id>\d+)-(?P<object_id>\d+)$")

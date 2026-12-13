@@ -476,19 +476,30 @@
                         {% endif %}
                         {% endfor %}
                     </div>
-                    {% if altmetric or znaczki_doi %}
-                        {# Blok „Metryki”: znaczki serwisów zewnętrznych obok siebie, zawijane na wąskim ekranie. #}
-                        <div class="znaczki-metryk" role="group" aria-label="Metryki publikacji"
-                             style="margin-top: 1rem; display: flex; flex-wrap: wrap; align-items: center; gap: 1rem;">
-                            {% if altmetric %}
-                                {% include "browse/_znaczek_altmetric.html" with altmetric=altmetric only %}
-                            {% endif %}
-                            {% if znaczki_doi %}
-                                {% include "browse/_znaczki_doi.html" with znaczki=znaczki_doi only %}
-                            {% endif %}
-                        </div>
-                    {% endif %}
                 </div>
+            {% endif %}
+
+            {% if altmetric or znaczki_doi %}
+                {# Karta „Metryki”: znaczki serwisów zewnętrznych (Altmetric, Dimensions, PlumX, #}
+                {# scite) obok siebie, zawijane na wąskim ekranie. Serwisy bez danych chowają #}
+                {# swój znaczek; gdy żaden nic nie pokaże, bpp/js/znaczki-metryk.js chowa kartę. #}
+                <div class="external-links-card karta-metryk"
+                     style="position: absolute; left: -10000px; visibility: hidden;">
+                    <h3>
+                        <span class="fi-graph-bar"></span> Metryki
+                        <div class="shaded-hr-div-small"></div>
+                    </h3>
+                    <div class="znaczki-metryk" role="group" aria-label="Metryki publikacji"
+                         style="display: flex; flex-wrap: wrap; align-items: center; gap: 1rem;">
+                        {% if altmetric %}
+                            {% include "browse/_znaczek_altmetric.html" with altmetric=altmetric only %}
+                        {% endif %}
+                        {% if znaczki_doi %}
+                            {% include "browse/_znaczki_doi.html" with znaczki=znaczki_doi only %}
+                        {% endif %}
+                    </div>
+                </div>
+                <script src="{% static 'bpp/js/znaczki-metryk.js' %}" defer></script>
             {% endif %}
 
             <!-- Identifiers Card -->

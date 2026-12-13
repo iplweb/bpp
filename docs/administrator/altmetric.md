@@ -30,9 +30,13 @@ jednostki) — tylko na stronie pojedynczego rekordu.
 2. Otwórz zakładkę **„Rekord”**.
 3. Zaznacz **„Pokazuj znaczek Altmetric na stronie rekordu”**.
 4. Opcjonalnie wybierz **„Wygląd znaczka Altmetric”**:
-    - **Mały „pączek”** (domyślnie),
-    - **Średni „pączek”** — większy, z czytelniejszą liczbą,
-    - **Poziomy pasek z wynikiem**.
+    - **„Pączek”** — mały (domyślnie), średni albo duży; kolorowy krąg
+      z liczbą w środku,
+    - **znaczek poziomy z wynikiem** — zwykły, wąski albo mały; pasuje do
+      znaczków Dimensions, PlumX i scite w karcie „Linki zewnętrzne”,
+    - **kolorowy pasek** — mały, średni albo duży; małe paski nie pokazują
+      liczby,
+    - **sam tekst** — link z wynikiem, w kroju i kolorze linków strony.
 5. Zapisz. Publiczne strony odświeżą się od razu (zapis uczelni czyści
    pamięć podręczną stron).
 
