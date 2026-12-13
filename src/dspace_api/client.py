@@ -205,7 +205,7 @@ class DSpaceClient:
                 f"nie powiodło się: HTTP {r.status_code} {r.text[:200]}"
             )
 
-    def patch_item(self, item_uuid, dc_dict):
+    def patch_item(self, item_uuid, dc_dict, zarzadzane=()):
         """Zastąp metadane istniejącego itemu (``PUT /core/items/{uuid}``).
 
         ``dspace-rest-client.update_item`` potrzebuje linku ``self`` z
@@ -213,10 +213,18 @@ class DSpaceClient:
         biblioteka tylko logowała błąd i nic nie wysyłała, a eksport
         raportował „zaktualizowano”. Dlatego: pobierz item, podmień
         metadane, wyślij PUT i sprawdź status sami. Pola, których BPP nie
-        wysyła (np. ``dc.identifier.uri``, daty DSpace), zostają z itemu."""
+        wysyła (np. ``dc.identifier.uri``, daty DSpace), zostają z itemu.
+
+        ``zarzadzane`` — pola DSpace, którymi zarządza BPP (włączone
+        w mapowaniu pól uczelni): te, których nie ma w ``dc_dict`` (np.
+        skasowane w BPP streszczenie), są z itemu usuwane. Pól spoza mapowania
+        (np. wpisanych ręcznie w DSpace) BPP nie rusza."""
         url = f"{self._raw.API_ENDPOINT}/core/items/{item_uuid}"
         dane = self._get_json(url)
         metadane = dict(dane.get("metadata") or {})
+        for pole in zarzadzane:
+            if pole not in dc_dict:
+                metadane.pop(pole, None)
         metadane.update(dc_dict)
         dane["metadata"] = metadane
         for klucz in ("lastModified", "_links", "_embedded"):

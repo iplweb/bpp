@@ -255,6 +255,12 @@ Zmiana mapowania zmienia wysyłane metadane, więc rekordy wysłane
 wcześniej zostaną zaktualizowane w DSpace przy najbliższej ponownej
 wysyłce.
 
+Aktualizacja wysłanego rekordu zastępuje w DSpace wartości pól, którymi
+zarządza BPP (pola włączone w mapowaniu). Pole, którego rekord w BPP już
+nie ma (np. skasowane streszczenie), jest w DSpace czyszczone. Pól spoza
+mapowania — np. wpisanych ręcznie w DSpace albo nadanych przez sam DSpace,
+jak handle w `dc.identifier.uri` — BPP nie rusza.
+
 ## 4. Podgląd wysłanych rekordów i link do repozytorium
 
 **Dane systemowe → Wysyłki do DSpace** (lista „Informacje o wysłaniu do

@@ -196,6 +196,8 @@ def test_client_patch_item_wysyla_put_i_sprawdza_status(fernet_key, status):
                 "_links": {},
                 "metadata": {
                     "dc.title": [{"value": "Stary"}],
+                    "dc.description.abstract": [{"value": "Skasowane w BPP"}],
+                    "dc.description": [{"value": "Ręcznie w DSpace"}],
                     "dc.identifier.uri": [{"value": "https://repo.x/handle/1/2"}],
                 },
             },
@@ -203,15 +205,20 @@ def test_client_patch_item_wysyla_put_i_sprawdza_status(fernet_key, status):
         raw.api_put.return_value = mock.Mock(status_code=status, text="blad")
         client = DSpaceClient(u)
         nowe = {"dc.title": [{"value": "Nowy"}]}
+        zarzadzane = {"dc.title", "dc.description.abstract"}
         if status == 500:
             with pytest.raises(DSpaceApiError):
-                client.patch_item("u1", nowe)
+                client.patch_item("u1", nowe, zarzadzane=zarzadzane)
             return
-        client.patch_item("u1", nowe)
+        client.patch_item("u1", nowe, zarzadzane=zarzadzane)
 
     (url,) = raw.api_put.call_args.args
     assert url == "https://repo.x/server/api/core/items/u1"
     wyslane = raw.api_put.call_args.kwargs["json"]
     assert wyslane["metadata"]["dc.title"] == [{"value": "Nowy"}]
     assert wyslane["metadata"]["dc.identifier.uri"]
+    # pole zarządzane przez BPP, którego rekord już nie ma — czyszczone;
+    # pole spoza mapowania BPP — zostaje
+    assert "dc.description.abstract" not in wyslane["metadata"]
+    assert wyslane["metadata"]["dc.description"] == [{"value": "Ręcznie w DSpace"}]
     assert "lastModified" not in wyslane and "_links" not in wyslane

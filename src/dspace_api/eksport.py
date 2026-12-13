@@ -91,7 +91,10 @@ def _eksportuj_do_uczelni(rec, uczelnia):
         rec,
         domyslny_jezyk=uczelnia.dspace_domyslny_jezyk_dc or "pl",
         uczelnia=uczelnia,
-    ).to_dspace_dict(mapowanie_pol_dla(uczelnia))
+    ).to_dspace_dict(mapowanie_pol := mapowanie_pol_dla(uczelnia))
+    # Pola DSpace, którymi zarządza BPP (włączone w mapowaniu) — przy
+    # aktualizacji te, których rekord już nie ma, są w DSpace czyszczone.
+    zarzadzane = {pole for pole in mapowanie_pol.values() if pole}
     aktualne = {str(el.id): el for el in jawne_pliki_rekordu(rec)}
     docelowe, nieustalone = kolekcje_z_regul(
         rec, uczelnia, wlascicielska=mapowanie.collection_uuid
@@ -121,7 +124,7 @@ def _eksportuj_do_uczelni(rec, uczelnia):
         client = DSpaceClient(uczelnia)
         client.authenticate()
         if istnieje_uuid:
-            client.patch_item(istnieje_uuid, dc)
+            client.patch_item(istnieje_uuid, dc, zarzadzane=zarzadzane)
             item_uuid, status = istnieje_uuid, "zaktualizowano"
             handle = poprzedni_handle
         else:
