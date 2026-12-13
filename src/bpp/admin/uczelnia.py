@@ -255,6 +255,17 @@ class UczelniaAdmin(
         return qs
 
     autocomplete_fields = ["pbn_uid", "obca_jednostka"]
+
+    class Media:
+        # Kolorowanie składni DjangoQL w tabelce reguł kolekcji DSpace.
+        css = {
+            "all": (
+                "djangoql/css/highlight.css",
+                "dspace_api/reguly_kolekcji.css",
+            )
+        }
+        js = ("djangoql/js/highlight.js", "dspace_api/podswietl_zapytania.js")
+
     readonly_fields = ZapiszZAdnotacjaMixin.readonly_fields + (
         "rejestr_pol_dspace_stan",
         "reguly_kolekcji_dspace_lista",
@@ -794,7 +805,7 @@ class UczelniaAdmin(
         )
         wiersze = format_html_join(
             "",
-            "<tr><td>{}</td><td><code>{}</code></td><td>{}</td>"
+            '<tr><td>{}</td><td><code class="dql-zapytanie">{}</code></td><td>{}</td>'
             '<td><a class="grp-button" href="{}">Przejdź</a></td></tr>',
             (
                 (
@@ -823,7 +834,8 @@ class UczelniaAdmin(
                 "<p>{}</p>", "Brak reguł — rekord trafia tylko do kolekcji głównej."
             )
         return format_html(
-            '{}<p><a class="grp-button" href="{}?uczelnia__id__exact={}">'
+            '{}<p class="dspace-reguly-przyciski">'
+            '<a class="grp-button" href="{}?uczelnia__id__exact={}">'
             "Przejdź do reguł kolekcji</a> "
             '<a class="grp-button" href="{}?uczelnia={}">Dodaj regułę</a></p>',
             tabela,
