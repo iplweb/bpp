@@ -569,15 +569,17 @@ class Uczelnia(
         '{"klucz", "kolumna", "widoczna", "limit"}. Puste = układ domyślny.',
     )
 
-    # FD#708: kolejność identyfikatorów (ORCID, PBN, WoS, Most Wiedzy, …) na
-    # stronie autora — lista ``pk`` z ``Typ_Identyfikatora_Autora``.
+    # FD#708: kolejność i widoczność identyfikatorów (ORCID, PBN, WoS, Most
+    # Wiedzy, …) na stronie autora — lista ``{"pk", "widoczny"}`` typów
+    # z ``Typ_Identyfikatora_Autora`` (format: ``parsuj_kolejnosc``).
     kolejnosc_identyfikatorow_autora = models.JSONField(
         "Kolejność identyfikatorów na stronie autora",
         blank=True,
         null=True,
         default=None,
         help_text="Puste = kolejność ze słownika „Typy identyfikatorów "
-        "autorów”. Gdy uczelnia ma własną kolejność, ta wygrywa; typy dodane "
+        "autorów”, wszystkie widoczne. Gdy uczelnia ma własne ustawienie "
+        "(kolejność, schowane identyfikatory), ono wygrywa; typy dodane "
         "później trafiają na koniec.",
     )
 

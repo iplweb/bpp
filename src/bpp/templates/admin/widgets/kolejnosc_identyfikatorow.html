@@ -1,37 +1,46 @@
-{# FD#708: kolejność identyfikatorów na stronie autora dla tej uczelni. #}
+{# FD#708: kolejność i widoczność identyfikatorów na stronie autora tej uczelni. #}
 {# Admin → emoji. JS (kolejnosc_identyfikatorow_edytor.js) inicjuje #}
-{# jquery-ui .sortable i zapisuje kolejność do ukrytego inputa. #}
+{# jquery-ui .sortable i zapisuje kafelki do ukrytego inputa. #}
 <div class="kolejnosc-identyfikatorow-edytor"
      data-kolejnosc-slownika="{{ kolejnosc_slownika_json }}">
   <input type="hidden" name="{{ name }}" id="id_{{ name }}"
          class="kolejnosc-identyfikatorow-wartosc" value="{{ value_json }}">
   <p class="help">
     Przeciągnij kafelki uchwytem ⠿, aby ustawić kolejność identyfikatorów
-    na stronie autora tej uczelni. Na stronie widać tylko te, które autor ma.
+    na stronie autora tej uczelni. Odznacz „pokazuj”, aby dany identyfikator
+    w ogóle nie pojawiał się na stronach autorów tej uczelni. Na stronie
+    widać tylko te, które autor ma.
   </p>
   <p class="help kolejnosc-identyfikatorow-stan">
     {% if wlasna %}
-      ✏️ Uczelnia ma własną kolejność — wygrywa ona z kolejnością
-      w słowniku <a href="{{ url_slownika }}">Typy identyfikatorów autorów</a>.
+      ✏️ Uczelnia ma własne ustawienie (kolejność lub ukryte identyfikatory)
+      — wygrywa ono z kolejnością w słowniku
+      <a href="{{ url_slownika }}">Typy identyfikatorów autorów</a>.
       Typy dodane do słownika później trafią na koniec tej listy.
     {% else %}
       📖 Kolejność jak w słowniku
-      <a href="{{ url_slownika }}">Typy identyfikatorów autorów</a> — zmiana
-      kolejności w słowniku zmieni ją też tutaj. Przeciągnięcie kafelka
-      i zapisanie formularza ustawia własną kolejność uczelni.
+      <a href="{{ url_slownika }}">Typy identyfikatorów autorów</a>, wszystkie
+      widoczne — zmiana kolejności w słowniku zmieni ją też tutaj.
+      Przeciągnięcie kafelka albo odznaczenie „pokazuj” i zapisanie
+      formularza ustawia własne ustawienie uczelni.
     {% endif %}
   </p>
   <ul class="kolejnosc-identyfikatorow-lista">
-    {% for typ in typy %}
-      <li class="kolejnosc-identyfikatorow-kafelek" data-pk="{{ typ.pk }}">
+    {% for kafelek in kafelki %}
+      <li class="kolejnosc-identyfikatorow-kafelek" data-pk="{{ kafelek.typ.pk }}">
         <span class="kolejnosc-uchwyt" title="Przeciągnij, aby zmienić kolejność" style="cursor: move;">⠿</span>
-        {{ typ.nazwa }}{% if typ.jest_systemowy %} <span class="grp-help">(pole autora)</span>{% endif %}
+        <label>
+          <input type="checkbox" class="kolejnosc-identyfikatorow-widoczny"
+                 {% if kafelek.widoczny %}checked{% endif %}>
+          pokazuj
+        </label>
+        — {{ kafelek.typ.nazwa }}{% if kafelek.typ.jest_systemowy %} <span class="grp-help">(pole autora)</span>{% endif %}
       </li>
     {% endfor %}
   </ul>
-  <p>
-    <button type="button" class="grp-button kolejnosc-identyfikatorow-przywroc">
-      ↩️ Przywróć kolejność ze słownika
-    </button>
+  {# Link stylowany jak przyciski Grappelli (a.grp-button) — <button> dostaje #}
+  {# w Grappelli stałą, małą szerokość i tekst się nie mieści. #}
+  <p class="kolejnosc-identyfikatorow-przyciski" style="margin-top: 8px;">
+    <a href="#" role="button" class="grp-button kolejnosc-identyfikatorow-przywroc">↩️ Przywróć ustawienie ze słownika</a>
   </p>
 </div>

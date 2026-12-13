@@ -444,9 +444,9 @@ wygląda tak jak dotychczas.
     miejsc zatrudnienia jest co najmniej dwa (albo gdy jedyne miejsce
     w historii to inna jednostka niż aktualna).
 
-W tej samej sekcji ustawisz **kolejność identyfikatorów** (ORCID, PBN, Web
+W tej samej sekcji ustawisz **kolejność i widoczność identyfikatorów** (ORCID, PBN, Web
 of Science, Scopus, Google Scholar, portal uczelni…) na stronie autora —
-patrz [Kolejność identyfikatorów na stronie autora](../redaktor/uczelnia.md#kolejnosc-identyfikatorow).
+patrz [Kolejność i widoczność identyfikatorów na stronie autora](../redaktor/uczelnia.md#kolejnosc-identyfikatorow).
 Nazwę linku do profilu w portalu uczelni (np. „Portal Pracowników”) zmienia
 się w słowniku **„Typy identyfikatorów autorów”** (Dane systemowe) — to nazwa
 typu „Profil w portalu uczelni”.

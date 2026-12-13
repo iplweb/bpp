@@ -1,10 +1,11 @@
 /* FD#708: edytor kolejności identyfikatorów na stronie autora (admin
  * uczelni).
  *
- * jquery-ui .sortable na liście kafelków; kolejność zapisywana do ukrytego
- * inputa przy każdej zmianie jako lista pk typów: [3, 1, 2, ...].
- * „Przywróć kolejność ze słownika” układa kafelki jak w słowniku — po
- * zapisaniu formularza uczelnia znów korzysta z kolejności słownika.
+ * jquery-ui .sortable na liście kafelków; stan (kolejność + widoczność)
+ * zapisywany do ukrytego inputa przy każdej zmianie jako
+ *   [{"pk": 3, "widoczny": true}, ...]
+ * „Przywróć ustawienie ze słownika” układa kafelki jak w słowniku i zaznacza
+ * wszystkie — po zapisaniu formularza uczelnia znów idzie za słownikiem.
  */
 (function () {
     "use strict";
@@ -17,7 +18,11 @@
     function serializuj($edytor) {
         var dane = [];
         $edytor.find(".kolejnosc-identyfikatorow-kafelek").each(function () {
-            dane.push(parseInt($(this).data("pk"), 10));
+            var $kafelek = $(this);
+            dane.push({
+                pk: parseInt($kafelek.data("pk"), 10),
+                widoczny: !!$kafelek.find(".kolejnosc-identyfikatorow-widoczny").prop("checked")
+            });
         });
         $edytor.find(".kolejnosc-identyfikatorow-wartosc").val(JSON.stringify(dane));
     }
@@ -28,6 +33,7 @@
         $.each(kolejnosc, function (_, pk) {
             $lista.append($lista.find('[data-pk="' + pk + '"]'));
         });
+        $lista.find(".kolejnosc-identyfikatorow-widoczny").prop("checked", true);
         serializuj($edytor);
     }
 
@@ -40,8 +46,12 @@
                 }
             });
         }
-        $edytor.on("click", ".kolejnosc-identyfikatorow-przywroc", function () {
+        $edytor.on("click", ".kolejnosc-identyfikatorow-przywroc", function (e) {
+            e.preventDefault();
             przywroc($edytor);
+        });
+        $edytor.on("change", ".kolejnosc-identyfikatorow-widoczny", function () {
+            serializuj($edytor);
         });
         serializuj($edytor);
     }

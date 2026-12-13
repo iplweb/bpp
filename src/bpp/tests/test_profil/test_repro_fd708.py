@@ -467,23 +467,123 @@ def test_admin_uczelni_zapisuje_kolejnosc(admin_app, uczelnia):
     url = reverse("admin:bpp_uczelnia_change", args=(uczelnia.pk,))
     form = admin_app.get(url).forms["uczelnia_form"]
     bpp_id = _systemowy("bpp_id").pk
+    # Starszy format (sama lista pk) też jest przyjmowany.
     form["kolejnosc_identyfikatorow_autora"] = json.dumps([bpp_id, 999999, bpp_id])
     assert form.submit().status_code == 302
 
     uczelnia.refresh_from_db()
     slownik = list(Typ_Identyfikatora_Autora.objects.values_list("pk", flat=True))
-    # Nieznane i powtórzone odpadają, reszta wg słownika na końcu.
-    assert uczelnia.kolejnosc_identyfikatorow_autora == [bpp_id] + [
-        pk for pk in slownik if pk != bpp_id
+    # Nieznane i powtórzone odpadają, reszta wg słownika na końcu, widoczna.
+    assert uczelnia.kolejnosc_identyfikatorow_autora == [
+        {"pk": pk, "widoczny": True}
+        for pk in [bpp_id] + [pk for pk in slownik if pk != bpp_id]
     ]
-    assert "Uczelnia ma własną kolejność" in admin_app.get(url).text
+    assert "Uczelnia ma własne ustawienie" in admin_app.get(url).text
 
-    # Kolejność równa słownikowi = brak własnej (uczelnia idzie za słownikiem).
+    # Kolejność równa słownikowi, wszystko widoczne = brak własnego ustawienia.
     form = admin_app.get(url).forms["uczelnia_form"]
-    form["kolejnosc_identyfikatorow_autora"] = json.dumps(slownik)
+    form["kolejnosc_identyfikatorow_autora"] = json.dumps(
+        [{"pk": pk, "widoczny": True} for pk in slownik]
+    )
     assert form.submit().status_code == 302
     uczelnia.refresh_from_db()
     assert uczelnia.kolejnosc_identyfikatorow_autora is None
+
+
+def test_admin_uczelni_zapisuje_pokazuj(admin_app, uczelnia):
+    """Odznaczony „pokazuj” (JS zapisuje go do ukrytego pola) — sama zmiana
+    widoczności, bez zmiany kolejności, to już własne ustawienie uczelni."""
+    import json
+
+    url = reverse("admin:bpp_uczelnia_change", args=(uczelnia.pk,))
+    res = admin_app.get(url)
+    assert res.text.count('class="kolejnosc-identyfikatorow-widoczny"') == (
+        Typ_Identyfikatora_Autora.objects.count()
+    )
+    orcid = _systemowy("orcid").pk
+    slownik = list(Typ_Identyfikatora_Autora.objects.values_list("pk", flat=True))
+    form = res.forms["uczelnia_form"]
+    form["kolejnosc_identyfikatorow_autora"] = json.dumps(
+        [{"pk": pk, "widoczny": pk != orcid} for pk in slownik]
+    )
+    assert form.submit().status_code == 302
+
+    uczelnia.refresh_from_db()
+    assert {"pk": orcid, "widoczny": False} in (
+        uczelnia.kolejnosc_identyfikatorow_autora
+    )
+    tresc = admin_app.get(url).text
+    assert "Uczelnia ma własne ustawienie" in tresc
+    # Kafelek ORCID odznaczony, pozostałe zaznaczone.
+    edytor = tresc[tresc.index("kolejnosc-identyfikatorow-edytor") :]
+    edytor = edytor[: edytor.index("</ul>")]
+    assert edytor.count("checked") == len(slownik) - 1
+
+
+def _schowaj(uczelnia, *pks):
+    uczelnia.kolejnosc_identyfikatorow_autora = [
+        {"pk": pk, "widoczny": False} for pk in pks
+    ]
+    uczelnia.save()
+
+
+def test_schowany_systemowy_i_slownikowy_nie_pokazuja_sie(
+    client, uczelnia, autor_z_identyfikatorami
+):
+    _schowaj(uczelnia, _systemowy("orcid").pk, _typ("Most Wiedzy").pk)
+    assert _etykiety_na_stronie(client, autor_z_identyfikatorami) == [
+        "Scopus Author ID",
+        "BPP ID",
+    ]
+    tresc = client.get(autor_z_identyfikatorami.get_absolute_url()).content
+    assert b"https://orcid.org/0000-0002-1825-0097" not in tresc
+    assert b"jan-k,1-0" not in tresc
+
+
+def test_stary_format_kolejnosci_wszystko_widoczne(
+    client, uczelnia, autor_z_identyfikatorami
+):
+    uczelnia.kolejnosc_identyfikatorow_autora = [_typ("Most Wiedzy").pk]
+    uczelnia.save()
+    assert _etykiety_na_stronie(client, autor_z_identyfikatorami) == [
+        "Most Wiedzy",
+        "ORCID",
+        "Scopus Author ID",
+        "BPP ID",
+    ]
+
+
+def test_wszystko_schowane_sekcja_znika(client, uczelnia, autor_z_identyfikatorami):
+    _schowaj(
+        uczelnia, *Typ_Identyfikatora_Autora.objects.values_list("pk", flat=True)
+    )
+    tresc = client.get(autor_z_identyfikatorami.get_absolute_url()).content.decode()
+    assert 'id="identyfikatory-autora"' not in tresc
+    assert "autor-page__id-row" not in tresc
+    assert "BPP ID" not in tresc
+
+
+def test_schowane_bpp_id_bez_drobnego_tekstu(client, uczelnia):
+    autor = baker.make(Autor)
+    tresc = client.get(autor.get_absolute_url()).content.decode()
+    assert "autor-page__bpp-id" in tresc
+    _schowaj(uczelnia, _systemowy("bpp_id").pk)
+    tresc = client.get(autor.get_absolute_url()).content.decode()
+    assert "autor-page__bpp-id" not in tresc
+
+
+def test_zostaje_samo_bpp_id_drobnym_tekstem(
+    client, uczelnia, autor_z_identyfikatorami
+):
+    _schowaj(
+        uczelnia,
+        *Typ_Identyfikatora_Autora.objects.exclude(
+            klucz_systemowy="bpp_id"
+        ).values_list("pk", flat=True),
+    )
+    tresc = client.get(autor_z_identyfikatorami.get_absolute_url()).content.decode()
+    assert 'id="identyfikatory-autora"' not in tresc
+    assert "autor-page__bpp-id" in tresc
 
 
 # --- migracja danych 0569 -------------------------------------------------

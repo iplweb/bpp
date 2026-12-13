@@ -18,8 +18,12 @@ Wpisów systemowych nie da się usunąć ani przypisać autorowi ręcznie.
 
 Kolejność wyświetlania: przeciąganie na liście słownika (``kolejnosc``),
 chyba że uczelnia zapisała własną
-(``Uczelnia.kolejnosc_identyfikatorow_autora``, lista ``pk`` typów) — wtedy
-ta wygrywa (``typy_w_kolejnosci``).
+(``Uczelnia.kolejnosc_identyfikatorow_autora``) — wtedy ta wygrywa
+(``typy_w_kolejnosci``). Uczelnia może też schować wybrane identyfikatory
+(także systemowe) ze stron autorów.
+
+Format zapisu uczelni: lista ``{"pk": int, "widoczny": bool}``. Starszy
+zapis — sama lista ``pk`` — oznacza, że wszystkie są widoczne.
 """
 
 import re
@@ -36,6 +40,7 @@ __all__ = [
     "Identyfikator_Autora",
     "typy_w_kolejnosci",
     "uloz_typy",
+    "parsuj_kolejnosc",
 ]
 
 ZNACZNIK_ID = "{id}"
@@ -299,27 +304,62 @@ def _odtworz_wpisy_systemowe(brakujace):
             )
 
 
+def parsuj_kolejnosc(wartosc):
+    """Zapisana konfiguracja uczelni → lista ``(pk, widoczny)``.
+
+    Przyjmuje listę słowników ``{"pk", "widoczny"}`` i starszy format —
+    samą listę ``pk`` (wszystkie widoczne). Śmieci i powtórzenia odpadają."""
+    if not isinstance(wartosc, list):
+        return []
+    wynik = []
+    widziane = set()
+    for pozycja in wartosc:
+        widoczny = True
+        if isinstance(pozycja, dict):
+            widoczny = bool(pozycja.get("widoczny", True))
+            pozycja = pozycja.get("pk")
+        if isinstance(pozycja, bool):
+            continue
+        try:
+            pk = int(pozycja)
+        except (TypeError, ValueError):
+            continue
+        if pk in widziane:
+            continue
+        widziane.add(pk)
+        wynik.append((pk, widoczny))
+    return wynik
+
+
 def typy_w_kolejnosci(uczelnia=None):
-    """Wszystkie typy (systemowe i ze słownika) w kolejności wyświetlania
-    dla uczelni — ``uloz_typy`` z jej zapisaną kolejnością."""
-    return uloz_typy(getattr(uczelnia, "kolejnosc_identyfikatorow_autora", None))
+    """Typy widoczne na stronie autora uczelni, w kolejności wyświetlania."""
+    return [
+        typ
+        for typ, widoczny in uloz_typy(
+            getattr(uczelnia, "kolejnosc_identyfikatorow_autora", None)
+        )
+        if widoczny
+    ]
 
 
 def uloz_typy(zapisana):
-    """Typy w kolejności ``zapisana`` (lista ``pk``); puste = słownik.
+    """Wszystkie typy jako ``(typ, widoczny)`` w kolejności ``zapisana``
+    (format: ``parsuj_kolejnosc``); puste = słownik, wszystkie widoczne.
 
     Zapisana kolejność wygrywa ze słownikiem; typy, których w niej nie ma
-    (dodane później), idą na koniec w kolejności słownika."""
+    (dodane później), idą na koniec w kolejności słownika, jako widoczne."""
     typy = list(Typ_Identyfikatora_Autora.objects.all())
     brakujace = set(NAZWY_SYSTEMOWE) - {t.klucz_systemowy for t in typy}
     if brakujace:
         _odtworz_wpisy_systemowe(sorted(brakujace, key=list(NAZWY_SYSTEMOWE).index))
         typy = list(Typ_Identyfikatora_Autora.objects.all())
-    if not isinstance(zapisana, list) or not zapisana:
-        return typy
     wg_pk = {typ.pk: typ for typ in typy}
-    wynik = [wg_pk.pop(pk) for pk in zapisana if pk in wg_pk]
-    return wynik + [typ for typ in typy if typ.pk in wg_pk]
+    wynik = [
+        (wg_pk.pop(pk), widoczny)
+        for pk, widoczny in parsuj_kolejnosc(zapisana)
+        if pk in wg_pk
+    ]
+    return wynik + [(typ, True) for typ in typy if typ.pk in wg_pk]
 
 
 class Identyfikator_Autora(models.Model):

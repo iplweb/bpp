@@ -160,7 +160,8 @@ Uczelnia może ustawić **własną kolejność** na stronie autora: **Struktura 
 Uczelnia → zakładka „Profil”**, pole „Kolejność identyfikatorów na stronie
 autora” (patrz [Edycja danych uczelni](uczelnia.md#kolejnosc-identyfikatorow)).
 Wtedy na stronach autorów tej uczelni wygrywa kolejność uczelni, a kolejność
-ze słownika obowiązuje tam, gdzie uczelnia własnej nie ustawiła.
+ze słownika obowiązuje tam, gdzie uczelnia własnej nie ustawiła. Tam też
+uczelnia może schować wybrane identyfikatory (pole „pokazuj” przy kafelku).
 
 Identyfikatory wpisuje się w tabeli **„Profile w innych serwisach”** na dole
 formularza autora (**Autorzy** i **Profile autorów**): wybierz serwis i wpisz

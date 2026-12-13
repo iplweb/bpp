@@ -227,8 +227,9 @@ class Migration(migrations.Migration):
                 blank=True,
                 default=None,
                 help_text="Puste = kolejność ze słownika „Typy identyfikatorów "
-                "autorów”. Gdy uczelnia ma własną kolejność, ta wygrywa; typy "
-                "dodane później trafiają na koniec.",
+                "autorów”, wszystkie widoczne. Gdy uczelnia ma własne "
+                "ustawienie (kolejność, schowane identyfikatory), ono wygrywa; "
+                "typy dodane później trafiają na koniec.",
                 null=True,
                 verbose_name="Kolejność identyfikatorów na stronie autora",
             ),

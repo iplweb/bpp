@@ -71,7 +71,11 @@ def _wiersz_ze_slownika(identyfikator):
 
 @register.simple_tag(takes_context=True)
 def identyfikatory_autora(context, autor):
-    """``{"wiersze": [...], "tylko_bpp_id": bool}`` w kolejności uczelni.
+    """``{"wiersze": [...], "sekcja": bool, "bpp_id": bool}`` w kolejności
+    uczelni, bez identyfikatorów, które uczelnia schowała.
+
+    ``sekcja`` — jest coś poza BPP ID (pełna sekcja z nagłówkiem);
+    ``bpp_id`` — BPP ID jest widoczne (sam, bez sekcji, to drobny tekst).
 
     Wiersz: ``etykieta``, ``wartosc`` (do skopiowania), ``url``, ``tekst``,
     opcjonalnie ``strzalka``, ``polon``, ``opis``."""
@@ -96,5 +100,6 @@ def identyfikatory_autora(context, autor):
             )
     return {
         "wiersze": wiersze,
-        "tylko_bpp_id": all(w["klucz"] == KLUCZ_BPP_ID for w in wiersze),
+        "sekcja": any(w["klucz"] != KLUCZ_BPP_ID for w in wiersze),
+        "bpp_id": any(w["klucz"] == KLUCZ_BPP_ID for w in wiersze),
     }

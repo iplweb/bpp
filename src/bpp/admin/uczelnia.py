@@ -267,8 +267,9 @@ class UczelniaAdminForm(forms.ModelForm):
         return waliduj_kolejnosc(wartosc) or None
 
     def clean_kolejnosc_identyfikatorow_autora(self):
-        """FD#708: lista ``pk`` typów identyfikatorów; kolejność równa
-        słownikowi = ``None`` (uczelnia idzie za słownikiem)."""
+        """FD#708: kolejność i widoczność typów identyfikatorów; ustawienie
+        równe słownikowi (ta sama kolejność, wszystko widoczne) = ``None``
+        (uczelnia idzie za słownikiem)."""
         return kolejnosc_do_zapisu(
             self.cleaned_data.get("kolejnosc_identyfikatorow_autora")
         )

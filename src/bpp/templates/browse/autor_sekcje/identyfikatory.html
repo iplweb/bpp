@@ -3,9 +3,10 @@
 {# (ORCID, PBN, system kadrowy, BPP ID) i słownik typów identyfikatorów, #}
 {# w kolejności uczelni (ustawienia uczelni) albo słownika. #}
 {# Gdy autor nie ma żadnego identyfikatora poza BPP ID, sekcja z nagłówkiem #}
-{# nic nie wnosi — BPP ID zostaje drobnym tekstem. #}
+{# nic nie wnosi — BPP ID zostaje drobnym tekstem. Uczelnia może schować #}
+{# dowolny identyfikator, także BPP ID — wtedy nie ma nawet tego tekstu. #}
 {% identyfikatory_autora autor as identyfikatory %}
-{% if not identyfikatory.tylko_bpp_id %}
+{% if identyfikatory.sekcja %}
 <div class="author-info-section">
     <h3 id="identyfikatory-autora"><i class="fi-link"></i> Identyfikatory</h3>
     <ul class="autor-page__id-list">
@@ -15,7 +16,7 @@
     </ul>
 </div>
 <div class="shaded-hr-div-small"></div>
-{% else %}
+{% elif identyfikatory.bpp_id %}
     <p class="autor-page__bpp-id"
        title="Unikalny, wewnętrzny identyfikator autora w systemie BPP">BPP ID: {{ autor.pk }}</p>
 {% endif %}
