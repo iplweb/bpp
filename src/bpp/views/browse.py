@@ -695,8 +695,13 @@ class AutorView(
     def _raport_links(self, request, uczelnia=None):
         """Linki do raportu autora — tylko gdy raport jest widoczny dla
         oglądającego (reużycie ``DefinicjaRaportu.widoczny_dla``). Trzy linki:
-        bieżący rok, ostatnie 4 lata oraz szczegółowy formularz. Link za
-        ostatnie 4 lata uczelnia może ukryć opcją (FD#698)."""
+        ostatni rok z pracami autora, ostatnie 4 lata oraz szczegółowy
+        formularz. Link za ostatnie 4 lata uczelnia może ukryć opcją (FD#698).
+
+        „Raport za rok” dotyczy ostatniego roku, w którym autor ma prace
+        widoczne dla oglądającego (ta sama bramka statusów co listy prac
+        profilu) — raport za bieżący rok autora, który ostatnio publikował
+        kilka lat temu, byłby pusty. Bez prac z rokiem — bieżący rok."""
         if request is None:
             return []
 
@@ -708,14 +713,20 @@ class AutorView(
         else:
             return []
 
+        from bpp.profil_autora_dane import _indeks_prac
+
         rok = timezone.now().date().year
+        rok_prac = max(
+            (p.rok for p in _indeks_prac(self.object, request) if p.rok is not None),
+            default=rok,
+        )
         pk = self.object.pk
         linki = [
             {
-                "label": f"Raport za rok {rok}",
+                "label": f"Raport za rok {rok_prac}",
                 "url": reverse(
                     "nowe_raporty:raport_generuj",
-                    args=["raport-autorow", pk, rok, rok],
+                    args=["raport-autorow", pk, rok_prac, rok_prac],
                 ),
             },
         ]

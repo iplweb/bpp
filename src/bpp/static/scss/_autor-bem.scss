@@ -78,6 +78,14 @@
     margin: 0;
   }
 
+  // Sam BPP ID (autor bez innych identyfikatorów) — drobny tekst zamiast
+  // sekcji z nagłówkiem.
+  &__bpp-id {
+    font-size: 0.75rem;
+    color: #6c757d;
+    margin: 0.5rem 0 0;
+  }
+
   &__id-row {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
@@ -1327,6 +1335,11 @@
 
   .author-info-section {
     break-inside: avoid;
+  }
+
+  // Sam BPP ID (drobny tekst) pod kolumnami, nie jako osobna kolumna.
+  .autor-page__bpp-id {
+    column-span: all;
   }
 
   // Separatory między podsekcjami przelewają się na szczyt kolejnej
