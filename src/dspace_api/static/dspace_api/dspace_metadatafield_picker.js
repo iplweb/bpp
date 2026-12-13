@@ -5,8 +5,9 @@
  * Skrypt chowa go i pokazuje obok Select2 — ten sam wygląd co inne pola
  * wyboru w adminie (lista przeglądarki z <datalist> wyglądała obco
  * i mieszała się z autouzupełnianiem przeglądarki). Listę pól z rejestru
- * metadanych DSpace (`metadatafields/?uczelnia=<id>`) pobieramy raz, przy
- * pierwszym otwarciu listy; wpisany tekst ją filtruje. Można też wpisać
+ * metadanych DSpace (`metadatafields/?uczelnia=<id>`; zapisana w BPP, więc
+ * bez zapytania do DSpace) pobieramy raz, zaraz po wczytaniu strony;
+ * wpisany tekst ją filtruje. Można też wpisać
  * pole spoza listy (`tags`) — zapis i tak sprawdza je w rejestrze.
  * Gdy DSpace nie odpowiada, lista pokazuje tylko wpisany tekst, a pod
  * polem pojawia się krótki komunikat. Nowe wiersze („Dodaj kolejne”)
@@ -69,8 +70,9 @@
             return;
         }
         input.setAttribute("data-dspace-select2", "1");
-        // Rejestr DSpace bywa duży (stronicowanie) — pobieramy go od razu,
-        // żeby pierwsze otwarcie listy nie czekało.
+        // Pobieramy od razu, żeby pierwsze otwarcie listy nie czekało
+        // (gdy uczelnia nie ma jeszcze zapisanej listy, serwer pobiera ją
+        // wtedy z DSpace — to trwa kilka sekund).
         pobierz(url);
 
         var $select = $("<select>", { class: "dspace-metadatafield-select" });

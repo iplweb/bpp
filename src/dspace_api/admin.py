@@ -120,13 +120,15 @@ class Mapowanie_DSpaceAdmin(admin.ModelAdmin):
 
     def metadatafields_json_view(self, request):
         """Nazwy pól z rejestru metadanych DSpace uczelni jako JSON —
-        podpowiedzi przy mapowaniu pól w ustawieniach uczelni.
+        podpowiedzi przy mapowaniu pól w ustawieniach uczelni. Lista
+        zapisana w bazie (``dspace_api.rejestr``); DSpace odpytujemy tylko,
+        gdy uczelnia nie ma jeszcze zapisanej listy.
 
         Tak jak przy kolekcjach: błąd połączenia to ``error`` ze statusem 200
         i pustą listą (pole zostaje zwykłym polem tekstowym), brak uprawnień
         → 403, uczelnia spoza zakresu użytkownika → 404."""
-        from dspace_api.admin_inlines import pola_z_rejestru_dspace
         from dspace_api.client import BLEDY_DSPACE
+        from dspace_api.rejestr import rejestr_uczelni
 
         if not moze_eksportowac_do_dspace(request.user):
             return JsonResponse({"error": "Brak uprawnień.", "fields": []}, status=403)
@@ -148,7 +150,7 @@ class Mapowanie_DSpaceAdmin(admin.ModelAdmin):
                 }
             )
         try:
-            pola = pola_z_rejestru_dspace(uczelnia)
+            rejestr = rejestr_uczelni(uczelnia)
         except BLEDY_DSPACE:
             logger.warning(
                 "DSpace: pobranie rejestru metadanych nie powiodło się dla uczelni %s",
@@ -162,7 +164,7 @@ class Mapowanie_DSpaceAdmin(admin.ModelAdmin):
                     "fields": [],
                 }
             )
-        return JsonResponse({"fields": sorted(pola)})
+        return JsonResponse({"fields": sorted(rejestr.pola)})
 
     def collections_json_view(self, request):
         """Zwróć listę kolekcji DSpace wybranej uczelni jako JSON.

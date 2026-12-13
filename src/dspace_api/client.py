@@ -102,7 +102,7 @@ class DSpaceClient:
             # link „next” zawiera już wszystkie parametry kolejnej strony
             params = None
 
-    def fetch_metadata_fields(self, timeout=4):
+    def fetch_metadata_fields(self, timeout=4, zaloguj=False):
         """Zwróć zbiór nazw pól z rejestru metadanych DSpace
         (``schemat.element[.kwalifikator]``).
 
@@ -112,8 +112,15 @@ class DSpaceClient:
         i sprawdzanie pól, choć sam rejestr był dostępny). Logujemy się
         dopiero, gdy DSpace odmówi dostępu (401/403), a uczelnia ma login API.
         Schematy z ``/core/metadataschemas``, pola każdego schematu
-        z ``/core/metadatafields/search/bySchema`` (z paginacją)."""
+        z ``/core/metadatafields/search/bySchema`` (z paginacją).
+
+        ``zaloguj`` — najpierw zaloguj się (gdy uczelnia ma login API):
+        tak sprawdzamy dane logowania przy pobieraniu rejestru do zapisania
+        w BPP."""
         self._ustaw_timeout(timeout)
+        if zaloguj and self.uczelnia.dspace_api_username:
+            self.authenticate()
+            return self._pola_rejestru()
         try:
             return self._pola_rejestru()
         except DSpaceBrakDostepu:

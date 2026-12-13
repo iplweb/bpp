@@ -53,3 +53,34 @@ class Mapowanie_Pola_DSpace(models.Model):
             raise ValidationError(
                 {"pole_dspace": "Podaj pole DSpace albo odznacz „Wysyłaj”."}
             )
+
+
+class Rejestr_Pol_DSpace(models.Model):
+    """Zapisana lista pól z rejestru metadanych DSpace uczelni.
+
+    Pobierana raz — przy zmianie danych połączenia z DSpace w ustawieniach
+    uczelni albo przyciskiem „Autoryzuj ponownie” — i trzymana, dopóki ktoś
+    jej nie odświeży. Z niej korzystają podpowiedzi i sprawdzanie pól przy
+    mapowaniu, więc zapis formularza uczelni nie odpytuje DSpace."""
+
+    uczelnia = models.OneToOneField(
+        "bpp.Uczelnia",
+        on_delete=models.CASCADE,
+        verbose_name="Uczelnia",
+        related_name="rejestr_pol_dspace",
+    )
+    adres_api = models.CharField(
+        "Adres API DSpace",
+        max_length=512,
+        help_text="Adres, z którego pobrano rejestr. Po zmianie adresu "
+        "w ustawieniach uczelni zapisana lista nie jest używana.",
+    )
+    pola = models.JSONField("Pola rejestru", default=list)
+    pobrano = models.DateTimeField("Pobrano")
+
+    class Meta:
+        verbose_name = "Rejestr pól DSpace"
+        verbose_name_plural = "Rejestry pól DSpace"
+
+    def __str__(self):
+        return f"Rejestr pól DSpace: {self.uczelnia} ({len(self.pola)} pól)"

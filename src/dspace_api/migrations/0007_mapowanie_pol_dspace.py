@@ -30,4 +30,18 @@ class Migration(migrations.Migration):
                 'unique_together': {('uczelnia', 'zrodlo')},
             },
         ),
+        migrations.CreateModel(
+            name='Rejestr_Pol_DSpace',
+            fields=[
+                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                ('adres_api', models.CharField(help_text='Adres, z którego pobrano rejestr. Po zmianie adresu w ustawieniach uczelni zapisana lista nie jest używana.', max_length=512, verbose_name='Adres API DSpace')),
+                ('pola', models.JSONField(default=list, verbose_name='Pola rejestru')),
+                ('pobrano', models.DateTimeField(verbose_name='Pobrano')),
+                ('uczelnia', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='rejestr_pol_dspace', to='bpp.uczelnia', verbose_name='Uczelnia')),
+            ],
+            options={
+                'verbose_name': 'Rejestr pól DSpace',
+                'verbose_name_plural': 'Rejestry pól DSpace',
+            },
+        ),
     ]

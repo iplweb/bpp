@@ -52,6 +52,26 @@ uczelni, zakładkę **„DSpace”** i sekcję **„Repozytorium DSpace (eksport
 | **Hasło API DSpace** | Hasło konta API. Przechowywane w bazie **w postaci zaszyfrowanej**. Zapisanego hasła formularz nie wyświetla — pole zostaje puste; wpisz hasło tylko wtedy, gdy chcesz je zmienić. |
 | **Domyślny język dc.language.iso** | Język wpisywany do metadanych Dublin Core, gdy rekord go nie określa (domyślnie `pl`). |
 | **Linki do repozytorium przez hdl.handle.net** | Gdy zaznaczone, link „Repozytorium DSpace” na stronie pracy prowadzi przez globalny resolver `https://hdl.handle.net/<handle>`. Zaznacz tylko wtedy, gdy prefiks handle repozytorium jest zarejestrowany i serwer handle repozytorium jest osiągalny z internetu (sprawdź, czy przykładowy link `https://hdl.handle.net/<handle>` otwiera rekord). Domyślnie odznaczone — link prowadzi przez adres repozytorium (`…/handle/<handle>`), co działa zawsze. |
+| **Rejestr pól DSpace** | Kiedy BPP ostatnio pobrało listę pól z rejestru metadanych DSpace i ile ich jest, oraz przycisk **„Autoryzuj ponownie”** (opis niżej). |
+
+### Sprawdzenie połączenia i rejestr pól
+
+Po zapisaniu formularza ze zmienionym adresem API, loginem albo hasłem BPP
+loguje się do DSpace i pobiera listę pól z rejestru metadanych
+repozytorium. Nad formularzem pojawia się komunikat „Zalogowano do DSpace,
+pobrano N pól z rejestru metadanych” albo ostrzeżenie z powodem (np.
+„DSpace odrzucił logowanie — sprawdź login i hasło API”). Rejestr jest
+w DSpace zwykle publiczny, więc przy odrzuconym logowaniu lista i tak
+zostaje pobrana — ale wysyłka prac nie zadziała, dopóki logowanie nie
+przejdzie.
+
+Lista pól jest zapisywana w BPP i używana do podpowiedzi i sprawdzania
+nazw w tabeli mapowania pól (rozdział 3) — zwykły zapis formularza uczelni
+nie łączy się już z DSpace. BPP nie odświeża jej samo: po dodaniu pola
+w DSpace (**Rejestry → Metadane**) albo żeby sprawdzić, czy login i hasło
+nadal działają, kliknij **„Autoryzuj ponownie”** przy wierszu **„Rejestr
+pól DSpace”**. Przycisk używa danych zapisanych w bazie, a niezapisane
+zmiany w formularzu przepadają — najpierw zapisz formularz.
 
 !!! note "Bezpieczeństwo hasła"
     Hasło API jest szyfrowane (Fernet) wspólnym kluczem instalacji
@@ -109,7 +129,7 @@ Każdy wiersz to jedno pole BPP z zamkniętej listy:
 | Kolumna | Znaczenie |
 |---|---|
 | **Pole w BPP** | Źródło danych, np. „DOI”, „Autorzy”, „Adres WWW (wolny dostęp)”. Na liście przy każdym polu widać jego domyślne pole DSpace. |
-| **Pole w DSpace** | `schemat.element[.kwalifikator]`, np. `dc.identifier.uri`. Po kliknięciu rozwija się lista pól z rejestru metadanych DSpace tej uczelni; wpisany tekst ją zawęża. Można też wpisać pole spoza listy — przy zapisie i tak zostanie sprawdzone w rejestrze. |
+| **Pole w DSpace** | `schemat.element[.kwalifikator]`, np. `dc.identifier.uri`. Po kliknięciu rozwija się lista pól z rejestru metadanych DSpace tej uczelni (zapisanego w BPP — patrz [Sprawdzenie połączenia i rejestr pól](#sprawdzenie-połączenia-i-rejestr-pól)); wpisany tekst ją zawęża. Można też wpisać pole spoza listy — przy zapisie i tak zostanie sprawdzone w rejestrze. |
 | **Wysyłaj** | Odznacz, żeby pola w ogóle nie wysyłać (pole DSpace może zostać puste). |
 
 Zasady:
@@ -123,11 +143,15 @@ Zasady:
   dopisane jedna po drugiej.
 - Nie ma szablonów ani sklejania wartości: jedno pole BPP → jedno pole DSpace.
 
-Przy zapisie BPP sprawdza nazwę pola: zawsze jej format, a dodatkowo —
-gdy DSpace odpowiada — czy pole istnieje w rejestrze metadanych
-repozytorium (pole spoza rejestru blokuje zapis, bo DSpace odrzuciłby
-wysyłkę rekordu). Gdy DSpace jest nieosiągalny, mapowanie zapisuje się,
-a nad formularzem pojawia się ostrzeżenie, że nazw nie sprawdzono.
+Przy zapisie BPP sprawdza nazwę pola: zawsze jej format, a dodatkowo,
+czy pole jest na zapisanej liście pól z rejestru metadanych repozytorium
+(pole spoza listy blokuje zapis, bo DSpace odrzuciłby wysyłkę rekordu).
+Komunikat błędu podaje, kiedy pobrano listę. Jeśli pole właśnie dodano
+w DSpace, odśwież listę przyciskiem **„Autoryzuj ponownie”** w sekcji
+„Repozytorium DSpace” i zapisz mapowanie jeszcze raz. Gdy BPP nie ma
+jeszcze zapisanej listy, pobiera ją przy pierwszym zapisie mapowania; gdy
+DSpace jest wtedy nieosiągalny, mapowanie zapisuje się, a nad formularzem
+pojawia się ostrzeżenie, że nazw nie sprawdzono.
 
 Zmiana mapowania zmienia wysyłane metadane, więc rekordy wysłane
 wcześniej zostaną zaktualizowane w DSpace przy najbliższej ponownej
