@@ -1,4 +1,4 @@
-# BPP 202611.1408
+# BPP 202612.1424
 # Model: bpp.Autorzy   Schemat: bpp.djangoql_schema.RekordLLMSchema
 # Wygenerowano: manage.py opisz_schemat_djangoql_dla_llm
 # Plik generowany — nie edytuj ręcznie.
@@ -384,6 +384,7 @@ bpp.plec:
 
 bpp.praca_doktorska:
   autor                                        -> bpp.autor
+  dane_badawcze                                str  "Surowe dane badawcze" — Link albo DOI zbioru danych badawczych, na których oparto pracę, np. https://doi.org/10.18150/ABCDEF (RepOD) albo sam 10.18150/ABCDEF. Na stronie pracy pokazywany w karcie „Linki zewnętrzne” jako „Surowe dane badawcze”.
   deleted_at                                   datetime?
   doi                                          str?
   dostep_dnia                                  date?  "Dostęp dnia (płatny dostęp)" — Data dostępu do strony WWW.
@@ -451,6 +452,7 @@ bpp.praca_doktorska:
 
 bpp.praca_habilitacyjna:
   autor                                        -> bpp.autor
+  dane_badawcze                                str  "Surowe dane badawcze" — Link albo DOI zbioru danych badawczych, na których oparto pracę, np. https://doi.org/10.18150/ABCDEF (RepOD) albo sam 10.18150/ABCDEF. Na stronie pracy pokazywany w karcie „Linki zewnętrzne” jako „Surowe dane badawcze”.
   deleted_at                                   datetime?
   doi                                          str?
   dostep_dnia                                  date?  "Dostęp dnia (płatny dostęp)" — Data dostępu do strony WWW.
@@ -526,6 +528,7 @@ bpp.wydawnictwo_ciagle:
   autorzy_set                                  -> bpp.wydawnictwo_ciagle_autor?
   cached_punkty_dyscyplin                      unknown?
   charakter_formalny                           -> bpp.charakter_formalny  match nazwa
+  dane_badawcze                                str  "Surowe dane badawcze" — Link albo DOI zbioru danych badawczych, na których oparto pracę, np. https://doi.org/10.18150/ABCDEF (RepOD) albo sam 10.18150/ABCDEF. Na stronie pracy pokazywany w karcie „Linki zewnętrzne” jako „Surowe dane badawcze”.
   deleted_at                                   datetime?
   dodatkowe_tytuly                             -> bpp.wydawnictwo_ciagle_tytul?
   doi                                          str?
@@ -639,6 +642,7 @@ bpp.wydawnictwo_zwarte:
   calkowita_liczba_autorow                     int?
   calkowita_liczba_redaktorow                  int?
   charakter_formalny                           -> bpp.charakter_formalny  match nazwa
+  dane_badawcze                                str  "Surowe dane badawcze" — Link albo DOI zbioru danych badawczych, na których oparto pracę, np. https://doi.org/10.18150/ABCDEF (RepOD) albo sam 10.18150/ABCDEF. Na stronie pracy pokazywany w karcie „Linki zewnętrzne” jako „Surowe dane badawcze”.
   deleted_at                                   datetime?
   dodatkowe_tytuly                             -> bpp.wydawnictwo_zwarte_tytul?
   doi                                          str?

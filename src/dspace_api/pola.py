@@ -23,6 +23,11 @@ _ZRODLA = (
     ("streszczenie", "Streszczenie (pierwsze niepuste)", "dc.description.abstract"),
     ("doi", "DOI", "dc.identifier.doi"),
     (
+        "dane_badawcze",
+        "Surowe dane badawcze (adres; sam DOI jako https://doi.org/…)",
+        "dc.relation.uri",
+    ),
+    (
         "jezyk",
         "Język (skrót; gdy brak — domyślny język uczelni)",
         "dc.language.iso",
