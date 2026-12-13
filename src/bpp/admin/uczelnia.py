@@ -649,10 +649,10 @@ class UczelniaAdmin(
         # repozytorium uczelni (FD#707) i opcje wyświetlania rekordu.
         ("Rekord", ("Strona rekordu",)),
         (
-            "Profil autora",
+            "Profil",
             ("Profil autora (podstrona)", "Konta powiązane z autorami"),
         ),
-        ("Wydruki", ("Wydruki",)),
+        ("Druk", ("Wydruki",)),
         (
             "Redakcja",
             ("Opcje edycji", "Podpowiadanie dyscyplin", "Zgłaszanie publikacji"),

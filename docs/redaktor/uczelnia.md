@@ -33,8 +33,8 @@ jest podzielony na **zakładki**, a każda zakładka na sekcje:
 | **Ogólne** | nazwa, skrót, strona (domena), motyw kolorystyczny, favicon, tytuł i komunikat strony głównej, obca jednostka; „Struktura uczelni”; „Deklaracja dostępności” |
 | **Wygląd** | „Logo i nawigacja”, „Strona główna”, „Jednostki i wydziały”, „Autorzy i przeglądanie danych”, „Rankingi i raporty slotów”, „Wyszukiwanie i formularze”; ukrywanie statusu korekty |
 | **Rekord** | „Strona rekordu”: kolejność linków zewnętrznych, nazwa i podpis linku do repozytorium uczelni (np. „Repozytorium eRIKA”), opcje wyświetlania pracy |
-| **Profil autora** | układ podstrony autora (edytor kafelków) i jej opcje |
-| **Wydruki** | [marginesy, czcionka i orientacja wydruków](#wydruki) |
+| **Profil** | układ podstrony autora (edytor kafelków) i jej opcje |
+| **Druk** | [marginesy, czcionka i orientacja wydruków](#wydruki) |
 | **Redakcja** | „Opcje edycji”, „Podpowiadanie dyscyplin”, „Zgłaszanie publikacji” |
 | **Ewaluacja** | przydzielanie slotów, liczby N uczelni |
 | **PBN** | „PBN API” |

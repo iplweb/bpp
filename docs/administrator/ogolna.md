@@ -336,7 +336,7 @@ formularza, następnie zaznacz lub odznacz opcję „Publiczny” i zapisz rekor
 #### Układ podstrony autora (profil autora) {#układ-podstrony-autora-profil-autora}
 
 W rekordzie uczelni (Redagowanie ➡ Struktura ➡ Uczelnia, edycja rekordu) znajduje
-się zakładka **„Profil autora”** z sekcją **„Profil autora (podstrona)"**. Zawiera ona **kafelkowy
+się zakładka **„Profil”** z sekcją **„Profil autora (podstrona)"**. Zawiera ona **kafelkowy
 edytor układu** publicznych podstron autorów (patrz
 [opis strony autora w instrukcji użytkownika](../uzytkownik/przegladanie-i-wyszukiwanie.md#strona-autora)).
 Ustawienie jest **globalne dla całej uczelni** — obowiązuje na podstronach
