@@ -189,7 +189,8 @@ def test_mapowanie_innej_uczelni_nie_wplywa():
     u2 = baker.make("bpp.Uczelnia")
     Mapowanie_Pola_DSpace.objects.create(uczelnia=u1, zrodlo="tytul", wlaczone=False)
     assert mapowanie_pol_dla(u1)["tytul"] is None
-    assert mapowanie_pol_dla(u2) == DOMYSLNE_POLA
+    # adres_bpp: bez rejestru pól DSpace domyślne pole nie jest wysyłane
+    assert mapowanie_pol_dla(u2) == dict(DOMYSLNE_POLA, adres_bpp=None)
 
 
 def test_dwa_zrodla_w_jednym_polu_w_kolejnosci_listy():

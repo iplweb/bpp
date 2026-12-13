@@ -78,7 +78,9 @@ def _eksportuj_do_uczelni(rec, uczelnia):
         return _wynik(uczelnia, "pominieto", "rekord bez charakteru formalnego")
 
     dc = adapter_for(
-        rec, domyslny_jezyk=uczelnia.dspace_domyslny_jezyk_dc or "pl"
+        rec,
+        domyslny_jezyk=uczelnia.dspace_domyslny_jezyk_dc or "pl",
+        uczelnia=uczelnia,
     ).to_dspace_dict(mapowanie_pol_dla(uczelnia))
     aktualne = {str(el.id): el for el in jawne_pliki_rekordu(rec)}
 
