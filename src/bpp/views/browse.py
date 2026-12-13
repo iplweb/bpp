@@ -37,7 +37,7 @@ except ImportError:
 
 from django.db.models.query_utils import Q
 from django.http import Http404, HttpResponseForbidden, HttpResponseRedirect
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import get_object_or_404, redirect, render
 from django.views.generic import DetailView, ListView, RedirectView, TemplateView
 from multiseek.logic import AND, OR, get_ordering_key_name
 from multiseek.util import make_field
@@ -2135,6 +2135,39 @@ def _plik_bibtex(bibtex_content, praca):
         as_attachment=True, filename=nazwa_pliku_bibtex(praca)
     )
     return response
+
+
+@require_GET
+def dublin_core_view(request, model, pk):
+    """Fragment HTML z pełnym rekordem w Dublin Core (jak w DSpace).
+
+    Dociągany przez stronę rekordu przy rozwinięciu „Pokaż pełny rekord”.
+    Te same reguły dostępu, co strona rekordu i BibTeX: rekord o statusie
+    ukrytym w kanale „podglad” → 403 poza redaktorami."""
+    from dspace_api.dublin_core import wiersze_dublin_core
+
+    try:
+        content_type_id = int(model)
+    except ValueError:
+        try:
+            content_type_id = ContentType.objects.get_by_natural_key("bpp", model).pk
+        except ContentType.DoesNotExist as e:
+            raise Http404 from e
+
+    try:
+        rekord = Rekord.objects.get(pk=[content_type_id, pk])
+    except Rekord.DoesNotExist as e:
+        raise Http404 from e
+
+    if rekord.status_korekty_id in ukryte_statusy_dla(request):
+        return HttpResponseForbidden("Brak uprawnień do rekordu")
+
+    uczelnia = Uczelnia.objects.get_for_request(request)
+    return render(
+        request,
+        "browse/_dublin_core_tabela.html",
+        {"wiersze": wiersze_dublin_core(rekord.original, uczelnia)},
+    )
 
 
 def bibtex_view(request, model, pk):

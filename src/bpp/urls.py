@@ -95,6 +95,7 @@ from bpp.views.browse import (
     ZrodloView,
     bibtex_view,
     browse_wydzial_redirect,
+    dublin_core_view,
     token_build_search,
 )
 from bpp.views.eksport_autora import (
@@ -235,6 +236,11 @@ urlpatterns = [
         r"^api/bibtex/(?P<model>[\w_-]+)/(?P<pk>[\d]+)/$",
         bibtex_view,
         name="bibtex_view",
+    ),
+    url(
+        r"^api/dublin-core/(?P<model>[\w_-]+)/(?P<pk>[\d]+)/$",
+        dublin_core_view,
+        name="dublin_core_view",
     ),
     url(
         r"^api/ustaw-orcid/$",

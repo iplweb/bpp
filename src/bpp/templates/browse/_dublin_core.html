@@ -1,0 +1,17 @@
+{# Pełny rekord w Dublin Core, jak „Pokaż pełny rekord” w DSpace. #}
+{# Domyślnie zwinięty; tabelę dociąga praca-mono.js przy pierwszym rozwinięciu, #}
+{# żeby zwykłe wyświetlenie strony nie liczyło metadanych. #}
+{% url "bpp:dublin_core_view" rekord.content_type.model praca.pk as dublin_core_url %}
+<details class="praca-mono__dublin-core" id="pelny-rekord" data-dublin-core-url="{{ dublin_core_url }}">
+    <summary class="button secondary praca-mono__dublin-core-przycisk">
+        <span class="fi-list"></span>
+        <span class="praca-mono__dublin-core-pokaz">Pokaż pełny rekord (Dublin Core)</span>
+        <span class="praca-mono__dublin-core-ukryj">Ukryj pełny rekord</span>
+    </summary>
+    <div class="praca-mono__card praca-mono__dublin-core-tresc" aria-live="polite">
+        <p class="praca-mono__dublin-core-komunikat">
+            Wczytywanie…
+            <noscript><a href="{{ dublin_core_url }}">Otwórz pełny rekord</a></noscript>
+        </p>
+    </div>
+</details>

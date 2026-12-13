@@ -1,0 +1,110 @@
+"""Sekcja „Pokaż pełny rekord (Dublin Core)” na stronie rekordu."""
+
+import pytest
+from django.urls import reverse
+from model_bakery import baker
+
+from dspace_api.dublin_core import wiersze_dublin_core
+from dspace_api.models import Mapowanie_Pola_DSpace
+
+
+@pytest.fixture
+def praca(db):
+    jezyk = baker.make("bpp.Jezyk", skrot="en")
+    rec = baker.make(
+        "bpp.Wydawnictwo_Ciagle",
+        tytul_oryginalny="Tytuł pracy",
+        rok=2024,
+        jezyk=jezyk,
+        doi="10.1234/abc",
+    )
+    for kolejnosc, nazwisko in enumerate(["Kowalski", "Nowak"]):
+        autor = baker.make("bpp.Autor", nazwisko=nazwisko, imiona="Jan")
+        baker.make(
+            "bpp.Wydawnictwo_Ciagle_Autor",
+            rekord=rec,
+            autor=autor,
+            kolejnosc=kolejnosc,
+        )
+    return rec
+
+
+@pytest.mark.django_db
+def test_dublin_core_rekordu_wiersze_posortowane_po_polu(praca):
+    wiersze = wiersze_dublin_core(praca)
+
+    assert ("dc.title", "Tytuł pracy") in wiersze
+    assert ("dc.date.issued", "2024") in wiersze
+    assert ("dc.identifier.doi", "10.1234/abc") in wiersze
+    assert ("dc.language.iso", "en") in wiersze
+    assert ("dc.type", "article") in wiersze
+
+    pola = [pole for pole, _ in wiersze]
+    assert pola == sorted(pola)
+
+    autorzy = [w for p, w in wiersze if p == "dc.contributor.author"]
+    assert autorzy == ["Kowalski, Jan", "Nowak, Jan"]
+
+
+@pytest.mark.django_db
+def test_dublin_core_rekordu_uwzglednia_mapowanie_uczelni(praca, uczelnia):
+    Mapowanie_Pola_DSpace.objects.create(
+        uczelnia=uczelnia, zrodlo="doi", pole_dspace="dc.identifier.doi", wlaczone=False
+    )
+    Mapowanie_Pola_DSpace.objects.create(
+        uczelnia=uczelnia, zrodlo="rok", pole_dspace="dc.date.created"
+    )
+
+    wiersze = wiersze_dublin_core(praca, uczelnia)
+
+    assert not [p for p, _ in wiersze if p == "dc.identifier.doi"]
+    assert ("dc.date.created", "2024") in wiersze
+
+
+@pytest.mark.django_db
+def test_dublin_core_rekordu_bez_rekordu():
+    assert wiersze_dublin_core(None) == []
+
+
+def _url_fragmentu(praca):
+    return reverse("bpp:dublin_core_view", args=("wydawnictwo_ciagle", praca.pk))
+
+
+@pytest.mark.django_db
+def test_strona_rekordu_ma_zwiniety_pelny_rekord(client, praca, uczelnia):
+    resp = client.get(praca.get_absolute_url(), follow=True)
+    assert resp.status_code == 200
+    tresc = resp.content.decode("utf-8")
+
+    assert "Pokaż pełny rekord (Dublin Core)" in tresc
+    assert f'data-dublin-core-url="{_url_fragmentu(praca)}"' in tresc
+    # Tabela jest dociągana dopiero przy rozwinięciu.
+    assert "dc.contributor.author" not in tresc
+
+
+@pytest.mark.django_db
+def test_fragment_dublin_core(client, praca, uczelnia):
+    resp = client.get(_url_fragmentu(praca))
+    assert resp.status_code == 200
+    tresc = resp.content.decode("utf-8")
+
+    assert "<td" in tresc
+    assert "dc.contributor.author" in tresc
+    assert "Kowalski, Jan" in tresc
+    assert "dc.title" in tresc
+
+
+@pytest.mark.django_db
+def test_fragment_dublin_core_nieznany_rekord(client, uczelnia):
+    resp = client.get(reverse("bpp:dublin_core_view", args=("wydawnictwo_ciagle", 0)))
+    assert resp.status_code == 404
+
+
+@pytest.mark.django_db
+def test_fragment_dublin_core_ukryty_status(client, praca, uczelnia, mocker):
+    mocker.patch(
+        "bpp.views.browse.ukryte_statusy_dla",
+        return_value=[praca.status_korekty_id],
+    )
+    resp = client.get(_url_fragmentu(praca))
+    assert resp.status_code == 403

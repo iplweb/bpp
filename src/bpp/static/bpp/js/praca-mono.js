@@ -36,6 +36,31 @@
             });
         });
 
+        // Pełny rekord w Dublin Core: tabelę dociągamy przy pierwszym
+        // rozwinięciu <details> (zwykłe wyświetlenie strony jej nie liczy).
+        document.querySelectorAll('[data-dublin-core-url]').forEach(function (det) {
+            det.addEventListener('toggle', function () {
+                if (!det.open || det.dataset.wczytane) { return; }
+                det.dataset.wczytane = '1';
+                var tresc = det.querySelector('.praca-mono__dublin-core-tresc');
+                fetch(det.dataset.dublinCoreUrl, {credentials: 'same-origin'})
+                    .then(function (odp) {
+                        if (!odp.ok) { throw new Error('HTTP ' + odp.status); }
+                        return odp.text();
+                    })
+                    .then(function (html) {
+                        // xss-ok: fragment z własnego widoku bpp:dublin_core_view, wartości autoescape
+                        tresc.innerHTML = html;
+                    })
+                    .catch(function (err) {
+                        console.error('Pełny rekord Dublin Core:', err);
+                        delete det.dataset.wczytane;
+                        tresc.textContent =
+                            'Nie udało się wczytać pełnego rekordu. Spróbuj ponownie.';
+                    });
+            });
+        });
+
         // Dymki z afiliacją autora (FD#671). Mysz działa przez CSS (:hover);
         // tu dotyk, fokus z klawiatury, Escape i powrót przyciskiem „wstecz”.
         (function () {

@@ -1122,6 +1122,49 @@
     margin-top: 30px;
 }
 
+// Pełny rekord w Dublin Core (jak „Pokaż pełny rekord” w DSpace)
+.praca-mono__dublin-core {
+    margin-top: 30px;
+
+    > .praca-mono__card {
+        margin-top: 15px;
+    }
+}
+
+.praca-mono__dublin-core-przycisk {
+    display: inline-block;
+    list-style: none;
+    margin-bottom: 0;
+
+    &::-webkit-details-marker {
+        display: none;
+    }
+}
+
+.praca-mono__dublin-core-ukryj {
+    display: none;
+}
+
+.praca-mono__dublin-core[open] {
+    .praca-mono__dublin-core-pokaz {
+        display: none;
+    }
+
+    .praca-mono__dublin-core-ukryj {
+        display: inline;
+    }
+}
+
+.praca-mono__dublin-core-pole {
+    font-family: monospace;
+    white-space: nowrap;
+    vertical-align: top;
+}
+
+.praca-mono__dublin-core-wartosc {
+    overflow-wrap: anywhere;
+}
+
 // Optimize button
 .praca-mono__optimize-button {
     font-size: 0.875rem;
