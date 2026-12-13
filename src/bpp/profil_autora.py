@@ -122,12 +122,13 @@ KATALOG_SEKCJI = (
     TypSekcji(KLUCZ_METRYKI, "Metryki ewaluacyjne", template_only=True),
     # RAD-on ładuje się w przeglądarce i przy braku danych zostaje ukryty —
     # na całą szerokość, żeby ukryty nie zostawiał pustej połówki pary.
+    # W karcie jak pozostałe sekcje (FD#712); pustą kartę po ukryciu sekcji
+    # chowa CSS (`.autor-page__karta:has(...)` w _autor-bem.scss).
     TypSekcji(
         KLUCZ_RADON,
         "Osiągnięcia (RAD-on)",
         SZEROKOSC_CALA,
         template_only=True,
-        karta=False,
     ),
     TypSekcji(
         KLUCZ_WYSZUKIWARKA,
