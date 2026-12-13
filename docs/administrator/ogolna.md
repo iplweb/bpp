@@ -11,7 +11,7 @@ Co pokazuje strona startowa modułu redagowania („Panel Sterowania”) i jakie
   (jak do niego dojść — patrz [Edycja danych uczelni](../redaktor/uczelnia.md)),
 - w tym rekordzie ustawisz ikonę favicon (pole „Ikona ulubionych (favicon)”,
   czyli zmniejszoną ikonę strony wyświetlaną w pasku adresu przeglądarki oraz
-  na urządzeniach przenośnych), a na zakładce „Wygląd strony”, w sekcji
+  na urządzeniach przenośnych), a na zakładce „Wygląd”, w sekcji
   „Logo i nawigacja” — logo uczelni
   („Logo na stronę WWW”, „Logo wektorowe (SVG)”),
 - na zakładce „Redakcja”, w sekcji „Opcje edycji”, ustawisz domyślną wartość pola „Afiliuje” dla
@@ -28,7 +28,7 @@ ORCID) i ich konfigurację opisuje strona [Metody logowania](metody-logowania.md
 - wydział (jak każda jednostka) może być wyświetlany lub nie — decyduje o tym
   pole „Widoczna” w formularzu jednostki,
 - kolejność wydziałów i jednostek ustala opcja „Sortuj jednostki
-  alfabetycznie” w sekcji „Jednostki i wydziały” (zakładka „Wygląd strony”)
+  alfabetycznie” w sekcji „Jednostki i wydziały” (zakładka „Wygląd”)
   rekordu uczelni. Gdy jest
   odznaczona, obowiązuje kolejność ustalona ręcznie — jednostki na liście
   Redagowanie ➡ Struktura ➡ Jednostki przestawia się, przeciągając je
@@ -44,7 +44,7 @@ kafel **„Jednostki”**, prowadzący do indeksu wszystkich jednostek uczelni
 pokazać kafel **„Wydziały”**:
 
 1. otwórz Redagowanie ➡ Struktura ➡ Uczelnia i kliknij swoją uczelnię,
-2. na zakładce „Wygląd strony”, w sekcji „Strona główna”, zaznacz pole **„Kafel „Wydziały” zamiast
+2. na zakładce „Wygląd”, w sekcji „Strona główna”, zaznacz pole **„Kafel „Wydziały” zamiast
    „Jednostki” na stronie głównej”**,
 3. zapisz rekord.
 
@@ -141,7 +141,7 @@ uczelni, w których autor występuje.
 
 Indeks autorów (Przeglądanie ➡ Autorzy) pokazuje osoby wybrane w rekordzie
 uczelni (Redagowanie ➡ Struktura ➡ Uczelnia, edycja rekordu, zakładka
-**„Wygląd strony”**, sekcja **„Autorzy i przeglądanie danych”**):
+**„Wygląd”**, sekcja **„Autorzy i przeglądanie danych”**):
 
 - **„W indeksie autorów pokazuj pracowników jednostek uczelni”** — zaznacz
   uczelnie, których pracowników ma pokazywać indeks. Pracownik to osoba,
@@ -175,21 +175,21 @@ stronach jednostek](#ukrywanie-autorów-na-stronach-jednostek)).
 
 Celem konfiguracji sposobu wyświetlania strony głównej jak i innych elementów
 serwisu, skorzystaj z opcji Redagowanie ➡ Struktura ➡ Uczelnia, a następnie na zakładce
-„Wygląd strony” wyedytuj ustawienia dotyczące pokazywania różnych opcji: status
-korekty i tabela slotów na stronie rekordu (sekcja „Strona rekordu”), ranking
+„Wygląd” wyedytuj ustawienia dotyczące pokazywania różnych opcji: ranking
 autorów, liczba cytowań w rankingu i raporty slotów (sekcja „Rankingi i raporty
-slotów”). Opcja „Zgłoś nową publikację” jest na zakładce „Redakcja”, w sekcji
+slotów”). Status korekty i tabelę slotów na stronie pracy ustawisz na
+zakładce „Rekord”. Opcja „Zgłoś nową publikację” jest na zakładce „Redakcja”, w sekcji
 „Zgłaszanie publikacji”. Część ustawień to
 pola wyboru „pokazuj / nie pokazuj”, a część pozwala wybrać, komu dany
 element jest widoczny: **zawsze**, **tylko dla zalogowanych**, **tylko dla
 zespołu** albo **nigdy**.
 
-![Zakładka „Wygląd strony” rekordu uczelni: ustawienia widoczności elementów serwisu](../images/administrator/ogolna/02-strona-wizualna.png)
+![Zakładka „Wygląd” rekordu uczelni: ustawienia widoczności elementów serwisu](../images/administrator/ogolna/02-strona-wizualna.png)
 
 #### Szybsze przechodzenie między stronami (pobieranie z wyprzedzeniem) {#pobieranie-z-wyprzedzeniem}
 
 Pole **„Przyspieszaj przechodzenie między stronami (pobieranie
-z wyprzedzeniem)”** w sekcji „Logo i nawigacja” (zakładka „Wygląd strony”)
+z wyprzedzeniem)”** w sekcji „Logo i nawigacja” (zakładka „Wygląd”)
 rekordu uczelni jest domyślnie
 zaznaczone. Gdy odwiedzający zatrzyma kursor na linku do innej strony bazy
 (autor, publikacja, jednostka, źródło, wydawca, rok) na ok. 0,2 s, przeglądarka

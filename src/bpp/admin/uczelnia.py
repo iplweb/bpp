@@ -634,7 +634,7 @@ class UczelniaAdmin(
     grp_tabs = (
         ("Ogólne", (None, "Struktura uczelni", "Deklaracja dostępności")),
         (
-            "Wygląd strony",
+            "Wygląd",
             (
                 "Logo i nawigacja",
                 "Strona główna",
@@ -647,7 +647,7 @@ class UczelniaAdmin(
         ),
         # Strona pracy: kolejność linków zewnętrznych, nazwa linku do
         # repozytorium uczelni (FD#707) i opcje wyświetlania rekordu.
-        ("Strona rekordu", ("Strona rekordu",)),
+        ("Rekord", ("Strona rekordu",)),
         (
             "Profil autora",
             ("Profil autora (podstrona)", "Konta powiązane z autorami"),
