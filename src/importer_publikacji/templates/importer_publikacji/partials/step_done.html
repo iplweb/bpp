@@ -1,4 +1,8 @@
-{% load prace %}
+{% load prace importer_tags %}
+{% kroki_importu session "done" as kroki %}
+<div class="importer-kroki-ramka">
+    {% include "importer_publikacji/partials/_zakladki_krokow.html" %}
+</div>
 {% if messages %}
     {% for message in messages %}
         <div class="callout

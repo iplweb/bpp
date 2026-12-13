@@ -179,7 +179,8 @@ def _verify_context(request, session, form=None):
             )
         form = VerifyForm(initial=initial, ukryty_jezyk=session.ukryty_jezyk)
 
-    existing = _find_duplicates(session)
+    # Podgląd sesji zakończonej: utworzony rekord nie jest „duplikatem”.
+    existing = [] if session.tylko_do_odczytu else _find_duplicates(session)
 
     doi = session.normalized_data.get("doi")
     # FD#512: brakujące pola importer dociąga z CrossRef sam. Przycisk
@@ -773,6 +774,9 @@ def _zrodla_context(request, session, *, do_search=True, blad_wyboru=None):
     logged_in = _operator_pbn_logged_in(request.user)
 
     search = None
+    # Podgląd sesji zakończonej (tylko do odczytu) nie szuka już w PBN.
+    if session.tylko_do_odczytu:
+        do_search = False
     if do_search and logged_in and selected is None and not z_pbn_importu:
         search = _search_pbn_equivalents(session, request.user)
         # needs_auth w trakcie wyszukiwania = token nieważny po stronie PBN

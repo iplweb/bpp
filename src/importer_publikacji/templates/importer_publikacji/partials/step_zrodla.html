@@ -1,10 +1,13 @@
+{% load importer_tags %}
+{% kroki_importu session "zrodla" as kroki %}
 <div class="callout krok-zrodla">
+    {% include "importer_publikacji/partials/_zakladki_krokow.html" %}
     <h4>
         <span class="fi-magnifying-glass"></span>
         {% if z_pbn_importu %}
-            Krok 2: Sprawdź w CrossRef
+            Sprawdź w CrossRef
         {% else %}
-            Krok 2: Sprawdź w innych źródłach
+            Sprawdź w innych źródłach
         {% endif %}
     </h4>
 
@@ -89,20 +92,27 @@
                     </p>
                 {% endif %}
 
-                <form hx-post="{% url 'importer_publikacji:pbn-clear' session.pk %}"
-                      hx-target="#importer-wizard"
-                      style="margin-top:.5rem;">
-                    {% csrf_token %}
-                    <button type="submit" class="button alert">
-                        <span class="fi-x"></span> To nie ta praca — poszukaj innej
-                    </button>
-                </form>
+                {% if not kroki.tylko_do_odczytu %}
+                    <form hx-post="{% url 'importer_publikacji:pbn-clear' session.pk %}"
+                          hx-target="#importer-wizard"
+                          style="margin-top:.5rem;">
+                        {% csrf_token %}
+                        <button type="submit" class="button small hollow alert">
+                            <span class="fi-x"></span> To nie ta praca — poszukaj innej
+                        </button>
+                    </form>
+                {% endif %}
             </div>
 
             {% include "importer_publikacji/partials/_odpowiednik_pbn_zajety.html" %}
         {% else %}
             {# --- Brak odpowiednika: wyszukiwanie w PBN --------------------- #}
-            {% if not logged_in %}
+            {% if kroki.tylko_do_odczytu %}
+                <div class="callout secondary">
+                    <span class="fi-info"></span>
+                    Praca została zaimportowana bez powiązania z odpowiednikiem w PBN.
+                </div>
+            {% elif not logged_in %}
                 <div class="callout warning">
                     <span class="fi-info"></span>
                     Nie jesteś zalogowany do PBN, więc nie można wyszukać pracy
@@ -188,29 +198,32 @@
         {% endif %}
     {% endif %}
 
-    {# --- Nawigacja ----------------------------------------------------- #}
-    {% if z_pbn_importu or not selected or not pierwsze_przejscie %}
-        <form hx-post="{% url 'importer_publikacji:zrodla' session.pk %}"
-              hx-target="#importer-wizard">
-            {% csrf_token %}
-            <button type="submit" class="button">
-                {% if not z_pbn_importu and not selected and search.total_unique %}
-                    <span class="fi-x"></span>
-                    Żadna z tych prac —
-                    {% if pierwsze_przejscie %}dalej{% else %}wróć do importu{% endif %}
-                    bez powiązania z PBN
-                {% elif pierwsze_przejscie %}
-                    Dalej
-                {% else %}
-                    Wróć do importu
-                {% endif %}
-                <span class="fi-arrow-right"></span>
-            </button>
-        </form>
-    {% endif %}
-    <a href="{% url 'importer_publikacji:index' %}"
-       class="button hollow secondary">
-        <span class="fi-list"></span>
-        Powrót do listy
-    </a>
+    {# --- Pasek akcji kroku -------------------------------------------- #}
+    <div class="importer-pasek-akcji">
+        {% include "importer_publikacji/partials/_pasek_akcji_wstecz.html" %}
+        <div class="importer-pasek-akcji__glowne">
+            {% if kroki.tylko_do_odczytu %}
+                {% include "importer_publikacji/partials/_pasek_akcji_podglad.html" %}
+            {% elif z_pbn_importu or not selected or not pierwsze_przejscie %}
+                <form hx-post="{% url 'importer_publikacji:zrodla' session.pk %}"
+                      hx-target="#importer-wizard">
+                    {% csrf_token %}
+                    <button type="submit" class="button">
+                        {% if not z_pbn_importu and not selected and search.total_unique %}
+                            <span class="fi-x"></span>
+                            Żadna z tych prac —
+                            {% if pierwsze_przejscie %}dalej{% else %}wróć do importu{% endif %}
+                            bez powiązania z PBN
+                        {% elif pierwsze_przejscie %}
+                            Dalej
+                        {% else %}
+                            Wróć do importu
+                        {% endif %}
+                        <span class="fi-arrow-right"></span>
+                    </button>
+                </form>
+            {% endif %}
+        </div>
+        {% include "importer_publikacji/partials/_pasek_akcji_linki.html" %}
+    </div>
 </div>

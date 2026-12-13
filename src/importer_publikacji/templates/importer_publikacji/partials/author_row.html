@@ -22,7 +22,7 @@
         {{ author.display_name }}
         {# FD#512: po obu stronach została jedna osoba bez pary — podpowiedź, nie automat #}
         {% with osoba=author|osoba_z_pbn_bez_pary:session %}
-            {% if osoba %}
+            {% if osoba and not session.tylko_do_odczytu %}
                 <form class="osoba-z-pbn"
                       hx-post="{% url 'importer_publikacji:author-use-pbn-person' session.pk author.pk %}"
                       hx-target="#author-row-{{ author.pk }}"
@@ -254,6 +254,8 @@
                 <small>{{ row_error }}</small>
             </div>
         {% endif %}
+        {# Podgląd sesji zakończonej: bez akcji zmieniających dane. #}
+        {% if not session.tylko_do_odczytu %}
         <button type="button"
                 class="button small secondary btn-edit-author">
             <span class="fi-pencil"></span>
@@ -302,5 +304,6 @@
                 Usuń
             </button>
         </form>
+        {% endif %}
     </td>
 </tr>

@@ -1,5 +1,6 @@
-{% load static wzbogacanie_tags %}
+{% load static wzbogacanie_tags importer_tags %}
 {% wzbogacany_rekord session as wzbogacany %}
+{% kroki_importu session "authors" as kroki %}
 <style>
 /* Sekcja kandydatów w modalu edycji autora — lista klikalnych
    wierszy z badge'ami; wybrany jest podświetlony. */
@@ -61,6 +62,7 @@
 }
 </style>
 <div class="callout">
+    {% include "importer_publikacji/partials/_zakladki_krokow.html" %}
     <h4>
         <span class="fi-torsos-all"></span>
         Dopasowanie autorów
@@ -131,33 +133,73 @@
             pomija — rozstrzygnij każdego przyciskiem „Edytuj”.
         </div>
     {% endif %}
-    {% if stats.do_utworzenia > 0 %}
-        {% if stats.do_utworzenia == 1 %}
-            <form hx-post="{% url 'importer_publikacji:authors-create-unmatched' session.pk %}"
-                  hx-target="#importer-wizard"
-                  hx-confirm="Czy na pewno chcesz utworzyć nowego autora w systemie BPP? Nowy autor zostanie przypisany do obcej jednostki.{% if bez_odpowiednika_pbn %} Nie będzie miał odpowiednika w PBN — jego oświadczenia nie trafią do PBN, dopóki nie zostanie powiązany z osobą w PBN.{% elif bez_odpowiednika_pbn is None %} Nie sprawdzono, czy ma odpowiednik w PBN.{% endif %}">
-                {% csrf_token %}
-                <button type="submit" class="button warning">
-                    <span class="fi-torsos-all"></span>
-                    Utwórz niedopasowanego autora
-                </button>
-            </form>
-        {% else %}
-            <form hx-post="{% url 'importer_publikacji:authors-create-unmatched' session.pk %}"
-                  hx-target="#importer-wizard"
-                  hx-confirm="Czy na pewno chcesz utworzyć {{ stats.do_utworzenia }} nowych autorów w systemie BPP? Nowi autorzy zostaną przypisani do obcej jednostki.{% if bez_odpowiednika_pbn %} Bez odpowiednika w PBN: {{ bez_odpowiednika_pbn }} z {{ stats.do_utworzenia }} — oświadczenia tych autorów nie trafią do PBN, dopóki nie zostaną powiązani z osobami w PBN.{% elif bez_odpowiednika_pbn is None %} Nie sprawdzono, ilu z nich ma odpowiednik w PBN (zbyt wielu autorów).{% endif %}">
-                {% csrf_token %}
-                <button type="submit" class="button warning">
-                    <span class="fi-torsos-all"></span>
-                    Utwórz {{ stats.do_utworzenia }}
-                    niedopasowanych autorów
-                </button>
-            </form>
+    {# Akcje pomocnicze kroku: małe przyciski nad tabelą. #}
+    {% if not kroki.tylko_do_odczytu %}
+        {% if stats.do_utworzenia > 0 or orcid_settable_count > 0 or stats.unmatched > 0 or stats.inny_pbn_uid > 0 %}
+            <div class="importer-akcje-kroku" id="authors-akcje">
+                {% if stats.do_utworzenia > 0 %}
+                    {% if stats.do_utworzenia == 1 %}
+                        <form hx-post="{% url 'importer_publikacji:authors-create-unmatched' session.pk %}"
+                              hx-target="#importer-wizard"
+                              hx-confirm="Czy na pewno chcesz utworzyć nowego autora w systemie BPP? Nowy autor zostanie przypisany do obcej jednostki.{% if bez_odpowiednika_pbn %} Nie będzie miał odpowiednika w PBN — jego oświadczenia nie trafią do PBN, dopóki nie zostanie powiązany z osobą w PBN.{% elif bez_odpowiednika_pbn is None %} Nie sprawdzono, czy ma odpowiednik w PBN.{% endif %}">
+                            {% csrf_token %}
+                            <button type="submit" class="button small hollow"
+                                    title="Nowy autor zostanie przypisany do obcej jednostki.">
+                                <span class="fi-torsos-all"></span>
+                                Utwórz niedopasowanego autora
+                            </button>
+                        </form>
+                    {% else %}
+                        <form hx-post="{% url 'importer_publikacji:authors-create-unmatched' session.pk %}"
+                              hx-target="#importer-wizard"
+                              hx-confirm="Czy na pewno chcesz utworzyć {{ stats.do_utworzenia }} nowych autorów w systemie BPP? Nowi autorzy zostaną przypisani do obcej jednostki.{% if bez_odpowiednika_pbn %} Bez odpowiednika w PBN: {{ bez_odpowiednika_pbn }} z {{ stats.do_utworzenia }} — oświadczenia tych autorów nie trafią do PBN, dopóki nie zostaną powiązani z osobami w PBN.{% elif bez_odpowiednika_pbn is None %} Nie sprawdzono, ilu z nich ma odpowiednik w PBN (zbyt wielu autorów).{% endif %}">
+                            {% csrf_token %}
+                            <button type="submit" class="button small hollow"
+                                    title="Nowi autorzy zostaną przypisani do obcej jednostki.">
+                                <span class="fi-torsos-all"></span>
+                                Utwórz {{ stats.do_utworzenia }}
+                                niedopasowanych autorów
+                            </button>
+                        </form>
+                    {% endif %}
+                {% endif %}
+
+                {% if orcid_settable_count > 0 %}
+                    <form hx-post="{% url 'importer_publikacji:authors-set-orcids' session.pk %}"
+                          hx-target="#importer-wizard"
+                          hx-confirm="Ustawić ORCIDy na podstawie danych {{ orcid_zrodla }} {{ orcid_settable_count }} autorom, którzy nie mają ORCID w bazie BPP?">
+                        {% csrf_token %}
+                        <button type="submit" class="button small hollow"
+                                title="Dotyczy tylko autorów jednoznacznie dopasowanych, posiadających ORCID od dostawcy.">
+                            <span class="fi-check"></span>
+                            Ustaw ORCIDy na podstawie danych {{ orcid_zrodla }}
+                            osobom bez ORCIDów w bazie BPP
+                            ({{ orcid_settable_count }})
+                        </button>
+                    </form>
+                {% endif %}
+
+                {% if stats.unmatched > 0 or stats.inny_pbn_uid > 0 %}
+                    <button type="button"
+                            class="button small hollow secondary"
+                            id="authors-sprawdz-ponownie"
+                            hx-get="{% url 'importer_publikacji:authors' session.pk %}"
+                            hx-target="#importer-wizard">
+                        <span class="fi-refresh"></span>
+                        Sprawdź ponownie
+                    </button>
+                {% endif %}
+            </div>
+            {% if stats.do_utworzenia > 0 or orcid_settable_count > 0 %}
+                <p class="help-text importer-akcje-kroku__opis">
+                    {% if stats.do_utworzenia > 0 %}Nowi autorzy zostaną przypisani do obcej jednostki.{% endif %}
+                    {% if orcid_settable_count > 0 %}ORCIDy ustawiamy tylko autorom jednoznacznie dopasowanym, posiadającym ORCID od dostawcy.{% endif %}
+                </p>
+            {% endif %}
         {% endif %}
-        <p class="help-text">
-            Nowi autorzy zostaną przypisani
-            do obcej jednostki.
-        </p>
+    {% endif %}
+
+    {% if stats.do_utworzenia > 0 %}
         {# FD#510: ilu nowych autorów nie będzie miało odpowiednika w PBN #}
         {% if bez_odpowiednika_pbn %}
             <div class="callout warning" id="bez-odpowiednika-pbn">
@@ -177,25 +219,6 @@
                 przy każdym autorze w tabeli.
             </p>
         {% endif %}
-    {% endif %}
-
-    {% if orcid_settable_count > 0 %}
-        <form hx-post="{% url 'importer_publikacji:authors-set-orcids' session.pk %}"
-              hx-target="#importer-wizard"
-              hx-confirm="Ustawić ORCIDy na podstawie danych {{ orcid_zrodla }} {{ orcid_settable_count }} autorom, którzy nie mają ORCID w bazie BPP?">
-            {% csrf_token %}
-            <button type="submit" class="button success">
-                <span class="fi-check"></span>
-                Ustaw ORCIDy na podstawie danych {{ orcid_zrodla }}
-                osobom bez ORCIDów w bazie BPP
-                ({{ orcid_settable_count }})
-            </button>
-        </form>
-        <p class="help-text">
-            Dotyczy tylko autorów jednoznacznie
-            dopasowanych, posiadających ORCID
-            od dostawcy.
-        </p>
     {% endif %}
 
     <table class="hover" id="authors-table">
@@ -236,14 +259,6 @@
                 ręcznie lub utwórz jako nowych autorów
                 w systemie.
             {% endif %}
-            <button type="button"
-                    class="button small hollow"
-                    style="margin-left:1rem"
-                    hx-get="{% url 'importer_publikacji:authors' session.pk %}"
-                    hx-target="#importer-wizard">
-                <span class="fi-refresh"></span>
-                Sprawdź ponownie
-            </button>
         </div>
     {% endif %}
 
@@ -272,64 +287,32 @@
             pracy: <strong>{{ stats.inny_pbn_uid }}</strong>. Kliknij „Edytuj”
             i wybierz właściwego autora albo potwierdź wybór osoby z innym
             PBN UID.
-            <button type="button"
-                    class="button small hollow"
-                    style="margin-left:1rem"
-                    hx-get="{% url 'importer_publikacji:authors' session.pk %}"
-                    hx-target="#importer-wizard">
-                <span class="fi-refresh"></span>
-                Sprawdź ponownie
-            </button>
         </div>
     {% endif %}
 
-    <div class="grid-x">
-        <div class="cell">
-            <form hx-post="{% url 'importer_publikacji:authors-confirm' session.pk %}"
-                  hx-target="#importer-wizard"
-                  hx-indicator="#authors-spinner">
-                {% csrf_token %}
-                {% if not wzbogacany %}
-                {# Patent pomija krok Source → „Wstecz" cofa do Verify. #}
-                <button type="button"
-                        class="button secondary"
-                        {% if is_patent %}
-                        hx-get="{% url 'importer_publikacji:verify' session.pk %}"
-                        {% else %}
-                        hx-get="{% url 'importer_publikacji:source' session.pk %}"
-                        {% endif %}
-                        hx-target="#importer-wizard">
-                    <span class="fi-arrow-left"></span>
-                    Wstecz
-                </button>
-                {% endif %}
-                <button type="submit"
-                        class="button"
-                        {% if stats.unmatched > 0 or stats.inny_pbn_uid > 0 %}
-                            disabled
-                        {% endif %}>
-                    <span class="fi-arrow-right"></span>
-                    {% if wzbogacany %}Dodaj autorów do rekordu{% else %}Potwierdź i przejdź dalej{% endif %}
-                </button>
-            </form>
+    <div class="importer-pasek-akcji">
+        {% include "importer_publikacji/partials/_pasek_akcji_wstecz.html" %}
+        <div class="importer-pasek-akcji__glowne">
+            {% if kroki.tylko_do_odczytu %}
+                {% include "importer_publikacji/partials/_pasek_akcji_podglad.html" %}
+            {% else %}
+                <form hx-post="{% url 'importer_publikacji:authors-confirm' session.pk %}"
+                      hx-target="#importer-wizard"
+                      hx-indicator="#authors-spinner">
+                    {% csrf_token %}
+                    <button type="submit"
+                            class="button"
+                            id="authors-confirm"
+                            {% if stats.unmatched > 0 or stats.inny_pbn_uid > 0 %}
+                                disabled
+                            {% endif %}>
+                        {% if wzbogacany %}Dodaj autorów do rekordu{% else %}Dalej{% endif %}
+                        <span class="fi-arrow-right"></span>
+                    </button>
+                </form>
+            {% endif %}
         </div>
-        <div class="cell">
-            <a href="{% url 'importer_publikacji:index' %}"
-               class="button hollow secondary">
-                <span class="fi-list"></span>
-                Powrót do listy
-            </a>
-        </div>
-        <div class="cell">
-            <button type="button"
-                    class="button alert hollow"
-                    hx-post="{% url 'importer_publikacji:cancel' session.pk %}"
-                    hx-target="#importer-wizard"
-                    hx-confirm="Czy na pewno chcesz anulować import? Sesja zostanie skasowana.">
-                <span class="fi-x"></span>
-                Anuluj import
-            </button>
-        </div>
+        {% include "importer_publikacji/partials/_pasek_akcji_linki.html" %}
     </div>
     <div id="authors-spinner" class="htmx-indicator">
         <span class="fi-loop"></span> Przetwarzanie...

@@ -244,3 +244,12 @@ def mozna_ustawic_orcid(author):
     from importer_publikacji.views.authors import mozna_ustawic_orcid as warunek
 
     return warunek(author)
+
+
+@register.simple_tag
+def kroki_importu(session, biezacy):
+    """Zakładki kroków kreatora i adresy „Wstecz”/„Dalej” dla ekranu
+    ``biezacy`` (patrz :func:`importer_publikacji.kroki.kroki_importu`)."""
+    from ..kroki import kroki_importu as _kroki_importu
+
+    return _kroki_importu(session, biezacy)

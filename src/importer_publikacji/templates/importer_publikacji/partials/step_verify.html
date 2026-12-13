@@ -1,8 +1,10 @@
 {% load importer_tags bezpieczny_url %}
+{% kroki_importu session "verify" as kroki %}
 <div class="callout">
+    {% include "importer_publikacji/partials/_zakladki_krokow.html" %}
     <h4>
         <span class="fi-check"></span>
-        Krok 3: Weryfikacja danych publikacji
+        Weryfikacja danych publikacji
     </h4>
 
     {# Pierwszy ekran po pobraniu danych — tu operator decyduje, które #}
@@ -10,7 +12,9 @@
     {# wiązania jawnego z przycisku „Użyj importera”). Kandydaci wyliczani #}
     {# przy renderowaniu, nie cache'owani w polu — lista nie starzeje się #}
     {# względem stanu bazy. #}
-    {% include "importer_publikacji/_baner_zgloszenia.html" with kandydaci=session.kandydaci_zgloszen %}
+    {% if not kroki.tylko_do_odczytu %}
+        {% include "importer_publikacji/_baner_zgloszenia.html" with kandydaci=session.kandydaci_zgloszen %}
+    {% endif %}
 
     {% if existing %}
         <div class="callout alert">
@@ -435,12 +439,16 @@
     {% endif %}
 
     {% load bpp_formdefaults %}
-    <div class="formdefaults-wrap">{% bpp_formdefaults_button form %}</div>
+    {% if not kroki.tylko_do_odczytu %}
+        <div class="formdefaults-wrap">{% bpp_formdefaults_button form %}</div>
+    {% endif %}
     {{ form.media }}
     <form hx-post="{% url 'importer_publikacji:verify' session.pk %}"
           hx-target="#importer-wizard"
           hx-indicator="#verify-spinner">
         {% csrf_token %}
+        {# Podgląd sesji zakończonej: pola wyłączone, bez zapisu. #}
+        <fieldset class="importer-pola-kroku" {% if kroki.tylko_do_odczytu %}disabled{% endif %}>
 
         <fieldset class="fieldset">
             <legend>{{ form.rodzaj_rekordu.label }} *</legend>
@@ -570,37 +578,21 @@
             </div>
         {% endif %}
 
-        <div class="grid-x">
-            <div class="cell">
-                <button type="button"
-                        class="button secondary"
-                        hx-get="{% url 'importer_publikacji:index' %}"
-                        hx-target="#importer-wizard">
-                    <span class="fi-arrow-left"></span>
-                    Wstecz
-                </button>
-                <button type="submit" class="button">
-                    <span class="fi-arrow-right"></span>
-                    Dalej
-                </button>
+        </fieldset>
+
+        <div class="importer-pasek-akcji">
+            {% include "importer_publikacji/partials/_pasek_akcji_wstecz.html" %}
+            <div class="importer-pasek-akcji__glowne">
+                {% if kroki.tylko_do_odczytu %}
+                    {% include "importer_publikacji/partials/_pasek_akcji_podglad.html" %}
+                {% else %}
+                    <button type="submit" class="button">
+                        Dalej
+                        <span class="fi-arrow-right"></span>
+                    </button>
+                {% endif %}
             </div>
-            <div class="cell">
-                <a href="{% url 'importer_publikacji:index' %}"
-                   class="button hollow secondary">
-                    <span class="fi-list"></span>
-                    Powrót do listy
-                </a>
-            </div>
-            <div class="cell">
-                <button type="button"
-                        class="button alert hollow"
-                        hx-post="{% url 'importer_publikacji:cancel' session.pk %}"
-                        hx-target="#importer-wizard"
-                        hx-confirm="Czy na pewno chcesz anulować import? Sesja zostanie skasowana.">
-                    <span class="fi-x"></span>
-                    Anuluj import
-                </button>
-            </div>
+            {% include "importer_publikacji/partials/_pasek_akcji_linki.html" %}
         </div>
     </form>
     <div id="verify-spinner" class="htmx-indicator">
