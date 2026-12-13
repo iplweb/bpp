@@ -36,7 +36,7 @@ except ImportError:
     from django.urls import reverse
 
 from django.db.models.query_utils import Q
-from django.http import Http404, HttpResponseForbidden, HttpResponseRedirect
+from django.http import Http404, HttpResponseForbidden, HttpResponsePermanentRedirect
 from django.shortcuts import get_object_or_404, redirect
 from django.views.generic import DetailView, ListView, RedirectView, TemplateView
 from multiseek.logic import AND, OR, get_ordering_key_name
@@ -92,6 +92,7 @@ from bpp.sekcje_zrodla_wydawcy import sekcje_wydawcy, sekcje_zrodla
 from bpp.stary_slug import (
     PrzekierowanieZeStaregoSlugaMixin,
     obiekt_po_starym_slugu,
+    zarejestruj_trafienie,
 )
 from bpp.util import sanitize_multiseek_title
 from bpp.util.uczelnia_scope import (
@@ -1888,44 +1889,41 @@ class PracaViewMixin:
                 if self.object.status_korekty_id in statusy:
                     return HttpResponseForbidden("Brak uprawnień do rekordu")
 
-        if (
-            "slug" not in self.kwargs
-            and hasattr(self.object, "slug")
-            and self.object.slug
-        ):
-            return HttpResponseRedirect(
-                reverse("bpp:browse_praca_by_slug", args=(self.object.slug,))
-            )
-
-        if (
-            "slug" in self.kwargs
-            and hasattr(self.object, "slug")
-            and self.object.slug != self.kwargs["slug"]
-        ):
-            # Przy przekierowaniu z linku typu 'starytekst_32_4533'
-            # (because cool URIs don't change!)
-            return HttpResponseRedirect(
-                reverse("bpp:browse_praca_by_slug", args=(self.object.slug,))
-            )
+        # Adres kanoniczny to ten ze slugiem. Każdy inny adres rekordu —
+        # ``rekord/<typ>,<id>/``, dawny slug (dłuższy, ze źródłem i autorami,
+        # wielkimi literami), slug w innej wielkości liter — dostaje 301,
+        # żeby wyszukiwarki przeniosły pozycję na bieżący adres
+        # (because cool URIs don't change!).
+        biezacy_slug = getattr(self.object, "slug", None)
+        if biezacy_slug and self.kwargs.get("slug") != biezacy_slug:
+            url = reverse("bpp:browse_praca_by_slug", args=(biezacy_slug,))
+            if query := request.META.get("QUERY_STRING"):
+                url = f"{url}?{query}"
+            return HttpResponsePermanentRedirect(url)
 
         # Szablon strony rekordu sięga po autorów opisu i po streszczenia
         # z kilku miejsc (metadane w <head>, opis bibliograficzny, tabela
         # informacji dodatkowych). Materializujemy je raz, przed renderem.
         prefetch_dane_strony_rekordu(self.object.original)
 
-        altmetric = dane_znaczka_altmetric(
-            Uczelnia.objects.get_for_request(request), self.object.original
-        )
+        uczelnia = Uczelnia.objects.get_for_request(request)
+        altmetric = dane_znaczka_altmetric(uczelnia, self.object.original)
+        znaczki_doi = dane_znaczkow_doi(uczelnia, self.object.original)
         context = self.get_context_data(
             object=self.object,
             altmetric=altmetric,
+            znaczki_doi=znaczki_doi,
             rozdzialy_widoczne=rozdzialy_widoczne(self.object.original, request),
             nadrzedne_widoczne=nadrzedne_widoczne(self.object.original, request),
         )
         odpowiedz = self.render_to_response(context)
-        if altmetric is not None:
-            # Domeny Altmetric trafiają do CSP tylko na stronach ze znaczkiem.
-            odpowiedz[NAGLOWEK_DODATKOW] = "altmetric"
+        # Domeny serwisów metryk trafiają do CSP tylko na stronach z ich
+        # znaczkami (nagłówek przyjmuje kilka nazw po przecinku).
+        dodatki = ["altmetric"] if altmetric is not None else []
+        if znaczki_doi is not None:
+            dodatki.extend(znaczki_doi["serwisy"])
+        if dodatki:
+            odpowiedz[NAGLOWEK_DODATKOW] = ",".join(dodatki)
         return odpowiedz
 
 
@@ -1968,7 +1966,7 @@ def dane_znaczka_altmetric(uczelnia, praca):
     """
     if uczelnia is None or not getattr(uczelnia, "pokazuj_altmetric", False):
         return None
-    doi = (getattr(praca, "doi", None) or "").strip()
+    doi = _doi_dla_znaczka(praca)
     pmid = getattr(praca, "pubmed_id", None)
     if not doi and not pmid:
         return None
@@ -1976,6 +1974,46 @@ def dane_znaczka_altmetric(uczelnia, praca):
         "typ": uczelnia.altmetric_typ_znaczka,
         "doi": doi,
         "pmid": pmid,
+    }
+
+
+def _doi_dla_znaczka(praca):
+    """DOI rekordu w postaci dla znaczków metryk (bez odstępów; "" gdy brak).
+
+    Pole DOI nie przyjmuje adresów ``doi.org`` (walidator
+    ``nie_zawiera_adresu_doi_org``), więc wystarczy obciąć odstępy.
+    """
+    return (getattr(praca, "doi", None) or "").strip()
+
+
+#: Znaczki metryk szukające publikacji wyłącznie po DOI, w kolejności
+#: wyświetlania: nazwa (klucz w ``django_bpp.csp.DODATKI``) → pole Uczelni.
+ZNACZKI_DOI = {
+    "dimensions": "pokazuj_dimensions",
+    "plumx": "pokazuj_plumx",
+    "scite": "pokazuj_scite",
+}
+
+
+def dane_znaczkow_doi(uczelnia, praca):
+    """Znaczki Dimensions/PlumX/scite dla strony rekordu albo ``None``.
+
+    Zwraca ``{"doi": ..., "serwisy": [nazwy włączonych znaczków]}``; ``None``,
+    gdy uczelnia nie włączyła żadnego z nich albo rekord nie ma DOI (te
+    serwisy nie szukają po innych identyfikatorach).
+    """
+    if uczelnia is None:
+        return None
+    serwisy = [
+        nazwa for nazwa, pole in ZNACZKI_DOI.items() if getattr(uczelnia, pole, False)
+    ]
+    doi = _doi_dla_znaczka(praca)
+    if not serwisy or not doi:
+        return None
+    return {
+        "doi": doi,
+        "serwisy": serwisy,
+        "plumx_wyglad": getattr(uczelnia, "plumx_wyglad", "plumprint"),
     }
 
 
@@ -2010,6 +2048,12 @@ class PracaViewBySlug(PracaViewMixin, DetailView):
                     except Rekord.MultipleObjectsReturned as e:
                         raise NotImplementedError("This should never happen") from e
 
+                    if obj.slug != self.kwargs["slug"]:
+                        # Dawny adres rekordu — ``PracaViewMixin.get``
+                        # przekieruje (301) na bieżący; tu tylko licznik.
+                        zarejestruj_trafienie(
+                            content_type_id, object_id, self.kwargs["slug"]
+                        )
                     return obj
 
             # Rekordu nie ma w ``bpp_rekord_mat`` — może jest w koszu (410).
@@ -2058,6 +2102,7 @@ class OldPracaView(RedirectView):
 
 class RekordToPracaView(RedirectView):
     model = Rekord
+    permanent = True
 
     def get_redirect_url(self, *args, **kw):
         return reverse(

@@ -1,11 +1,11 @@
 {
-  "git_sha": "5860ec751a672427b201ddf1219eb6aadc78c677",
+  "git_sha": "9435de200cc2dd11545c68c4f37ef08ae6b3e0e7",
   "last_migration": {
     "admin": "0003_logentry_add_action_flag_choices",
     "admin_dashboard": "0002_fd527_menu_typy_mnisw",
     "auth": "0012_alter_user_first_name_max_length",
     "axes": "0010_accessattemptexpiration",
-    "bpp": "0567_dane_badawcze",
+    "bpp": "0569_uczelnia_altmetric_ksztalty_plumx_wyglad",
     "bpp_setup_wizard": "0002_postep_opisow",
     "cerif_export": "0001_odpieta_przynaleznosc",
     "channels_broadcast": "0001_initial",

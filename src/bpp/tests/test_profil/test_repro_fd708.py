@@ -589,7 +589,7 @@ def test_zostaje_samo_bpp_id_drobnym_tekstem(
 # --- migracja danych 0569 -------------------------------------------------
 
 
-MIGRACJA_0569 = ("bpp", "0569_identyfikatory_ze_slownika")
+MIGRACJA_0572 = ("bpp", "0572_identyfikatory_ze_slownika")
 
 
 def _sql(zapytanie, *parametry):
@@ -613,7 +613,7 @@ def test_migracja_przenosi_pola_autora_do_slownika(uczelnia):
     autor = baker.make(Autor)
     pusty = baker.make(Autor)
     try:
-        cofnij_tylko(MIGRACJA_0569)
+        cofnij_tylko(MIGRACJA_0572)
         _sql(
             "UPDATE bpp_autor SET wos_researcherid=%s, scopus_author_id=%s, "
             "google_scholar_id=%s, url_profilu_uczelni=%s WHERE id=%s",
@@ -628,7 +628,7 @@ def test_migracja_przenosi_pola_autora_do_slownika(uczelnia):
             "Portal Pracowników",
             uczelnia.pk,
         )
-        zastosuj_tylko(MIGRACJA_0569)
+        zastosuj_tylko(MIGRACJA_0572)
 
         assert dict(
             Identyfikator_Autora.objects.filter(autor=autor).values_list(
@@ -644,7 +644,7 @@ def test_migracja_przenosi_pola_autora_do_slownika(uczelnia):
         assert not Identyfikator_Autora.objects.filter(autor=pusty).exists()
 
         # Cofnięcie przywraca pola autora i etykietę uczelni.
-        cofnij_tylko(MIGRACJA_0569)
+        cofnij_tylko(MIGRACJA_0572)
         assert _sql(
             "SELECT wos_researcherid, scopus_author_id, google_scholar_id, "
             "url_profilu_uczelni FROM bpp_autor WHERE id=%s",

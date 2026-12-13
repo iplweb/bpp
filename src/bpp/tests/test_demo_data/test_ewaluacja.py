@@ -476,7 +476,11 @@ def test_przelicz_punkty_kasuje_tylko_znacznik_punktow(prace):
 
     _przelicz(praca)
 
-    assert _pola(Wydawnictwo_Ciagle, praca.pk) == {None, *ewaluacja.POLA_OPISU}
+    po = _pola(Wydawnictwo_Ciagle, praca.pk)
+    assert PUNKTY not in po
+    # Znaczniki opisów zostają. Slug jest w ``denorm_always_skip`` i zależy
+    # tylko od tytułu — jego znacznik może zniknąć już przy zapisie opisów.
+    assert {None, *ewaluacja.POLA_OPISU} - {"slug"} <= po
     assert _pola(Wydawnictwo_Ciagle, inna.pk) == przed
     assert PUNKTY in przed
 

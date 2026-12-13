@@ -69,6 +69,7 @@ from .profil_autora import ProfilAutoraAdmin  # noqa
 from .projekt import Instytucja_FinansujacaAdmin, ProjektAdmin  # noqa
 from .rodzaj_jednostki import RodzajJednostkiAdmin  # noqa
 from .seria_wydawnicza import Seria_WydawniczaAdmin  # noqa
+from .stary_slug import StarySlugAdmin  # noqa
 from .szablondlaopisubibliograficznego import SzablonDlaOpisuBibliograficznego  # noqa
 from .uczelnia import UczelniaAdmin  # NOQA
 from .wersja_przeliczenia import Wersja_PrzeliczeniaAdmin  # noqa

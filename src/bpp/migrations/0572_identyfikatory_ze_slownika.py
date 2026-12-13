@@ -177,7 +177,7 @@ def przywroc_pola(apps, schema_editor):
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("bpp", "0568_identyfikatory_autora"),
+        ("bpp", "0571_identyfikatory_autora"),
     ]
 
     operations = [

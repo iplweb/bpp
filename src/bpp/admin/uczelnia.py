@@ -31,6 +31,7 @@ from .widgets.kolejnosc_identyfikatorow import (
     kolejnosc_do_zapisu,
 )
 from .widgets.kolejnosc_linkow import KolejnoscLinkowWidget
+from .widgets.podglad_znaczka import SelectZPodglademZnaczka
 from .widgets.uklad_profilu import EdytorUkladuWidget
 
 
@@ -156,6 +157,9 @@ class UczelniaAdminForm(forms.ModelForm):
             "uklad_profilu_autora": EdytorUkladuWidget,
             "kolejnosc_linkow_zewnetrznych": KolejnoscLinkowWidget,
             "kolejnosc_identyfikatorow_autora": KolejnoscIdentyfikatorowWidget,
+            # Pod listą obrazek wybranego wyglądu znaczka (zrzut widżetu).
+            "altmetric_typ_znaczka": SelectZPodglademZnaczka("altmetric"),
+            "plumx_wyglad": SelectZPodglademZnaczka("plumx"),
             # FD#706: lista uczelni jest krótka — checkboxy zamiast listy
             # wielokrotnego wyboru z Ctrl+klik.
             "indeks_autorow_uczelnie": forms.CheckboxSelectMultiple,
@@ -469,6 +473,10 @@ class UczelniaAdmin(
                     "pokazuj_punktacja_snip",
                     "pokazuj_altmetric",
                     "altmetric_typ_znaczka",
+                    "pokazuj_dimensions",
+                    "pokazuj_plumx",
+                    "plumx_wyglad",
+                    "pokazuj_scite",
                     "zwijaj_dlugie_listy_autorow",
                     "pokazuj_status_korekty",
                     "pokazuj_praca_recenzowana",
