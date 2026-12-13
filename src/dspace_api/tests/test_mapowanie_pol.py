@@ -1,4 +1,5 @@
 import datetime
+import time
 from unittest import mock
 
 import pytest
@@ -570,3 +571,76 @@ def test_formularz_uczelni_pokazuje_mapowanie_pol(uczelnia_z_dspace, admin_clien
     assert "Mapowanie pól BPP → DSpace" in tresc
     assert "dspace-metadatafield-picker" in tresc
     assert "dspace_api/dspace_metadatafield_picker." in tresc
+
+
+# --- Cache rejestru pól -------------------------------------------------------
+
+
+@pytest.fixture
+def czysty_cache():
+    from dspace_api.admin_inlines import _rejestry
+
+    _rejestry.clear()
+    yield _rejestry
+    _rejestry.clear()
+
+
+@pytest.mark.django_db
+def test_rejestr_pol_z_cache(uczelnia_z_dspace, czysty_cache):
+    from dspace_api.admin_inlines import pola_z_rejestru_dspace
+
+    with mock.patch(
+        "dspace_api.admin_inlines.DSpaceClient.fetch_metadata_fields",
+        return_value={"dc.title"},
+    ) as pobranie:
+        assert pola_z_rejestru_dspace(uczelnia_z_dspace) == {"dc.title"}
+        assert pola_z_rejestru_dspace(uczelnia_z_dspace) == {"dc.title"}
+        assert pobranie.call_count == 1
+        assert pola_z_rejestru_dspace(uczelnia_z_dspace, swieze=True) == {"dc.title"}
+        assert pobranie.call_count == 2
+
+
+@pytest.mark.django_db
+def test_inline_pole_spoza_cache_sprawdza_swiezy_rejestr(
+    uczelnia_z_dspace, admin_user, czysty_cache
+):
+    """Pole dodane w DSpace po zapisaniu listy w cache nie blokuje zapisu."""
+    from dspace_api.admin_inlines import _klucz_cache_rejestru
+
+    czysty_cache[_klucz_cache_rejestru(uczelnia_z_dspace)] = (
+        time.monotonic(),
+        frozenset({"dc.title"}),
+    )
+    fs, _ = _formset(
+        uczelnia_z_dspace,
+        [{"zrodlo": "www", "pole_dspace": "local.nowe", "wlaczone": "on"}],
+        admin_user,
+    )
+    with mock.patch(
+        "dspace_api.admin_inlines.DSpaceClient.fetch_metadata_fields",
+        return_value={"dc.title", "local.nowe"},
+    ) as pobranie:
+        assert fs.is_valid(), fs.errors
+    assert pobranie.call_count == 1
+
+
+@pytest.mark.django_db
+def test_inline_pole_z_cache_bez_zapytania_do_dspace(
+    uczelnia_z_dspace, admin_user, czysty_cache
+):
+    from dspace_api.admin_inlines import _klucz_cache_rejestru
+
+    czysty_cache[_klucz_cache_rejestru(uczelnia_z_dspace)] = (
+        time.monotonic(),
+        frozenset({"dc.title"}),
+    )
+    fs, _ = _formset(
+        uczelnia_z_dspace,
+        [{"zrodlo": "www", "pole_dspace": "dc.title", "wlaczone": "on"}],
+        admin_user,
+    )
+    with mock.patch(
+        "dspace_api.admin_inlines.DSpaceClient.fetch_metadata_fields"
+    ) as pobranie:
+        assert fs.is_valid(), fs.errors
+    pobranie.assert_not_called()

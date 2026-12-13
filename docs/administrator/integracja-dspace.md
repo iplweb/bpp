@@ -38,7 +38,7 @@ nadać wybranym redaktorom w **Administracja → Użytkownicy**.
 
 Sekcję widzi i zmienia wyłącznie **superużytkownik**. W module
 redagowania wybierz z górnego menu **Struktura → Uczelnia**, otwórz obiekt
-uczelni, zakładkę **„Integracje”** i sekcję **„Repozytorium DSpace (eksport i linki)"**
+uczelni, zakładkę **„DSpace”** i sekcję **„Repozytorium DSpace (eksport i linki)"**
 (do grudnia 2026 nazywała się „DSpace”). Ustaw:
 
 ![Sekcja „Repozytorium DSpace (eksport i linki)” w formularzu uczelni](../images/administrator/integracja-dspace/01-sekcja-dspace.png)
@@ -100,7 +100,7 @@ Domyślnie BPP wysyła metadane w Dublin Core według stałego mapowania
 (tytuł → `dc.title`, rok → `dc.date.issued`, autorzy →
 `dc.contributor.author` itd.). Gdy repozytorium uczelni używa innych pól
 (np. własnego schematu `local`) albo części danych nie chcecie wysyłać,
-zmienisz to w formularzu uczelni, zakładka **„Integracje”**, tabela
+zmienisz to w formularzu uczelni, zakładka **„DSpace”**, tabela
 **„Mapowanie pól BPP → DSpace”** pod sekcją „Repozytorium DSpace (eksport
 i linki)” (widzi ją tylko superużytkownik).
 

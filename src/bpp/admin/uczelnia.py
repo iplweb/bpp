@@ -76,6 +76,16 @@ class Ukryj_Status_KorektyInline(admin.StackedInline):
     extra = 0
 
 
+#: Pola, których zmiana uzasadnia próbne połączenie z PBN przy zapisie.
+POLA_POLACZENIA_PBN = (
+    "pbn_integracja",
+    "pbn_api_root",
+    "pbn_app_name",
+    "pbn_app_token",
+    "pbn_api_user_id",
+)
+
+
 #: Fieldsety z konfiguracją integracji (adresy API, poświadczenia) —
 #: widoczne i edytowalne wyłącznie dla superużytkownika.
 FIELDSETY_INTEGRACJI = (
@@ -641,6 +651,12 @@ class UczelniaAdmin(
         # Liczby N: dla każdego okresu osobna podklasa inline'u.
         ("Ewaluacja", ("Ewaluacja", LiczbaNDlaUczelniInline)),
         ("PBN", ("PBN API",)),
+        # Konfiguracja DSpace z mapowaniem pól — osobna zakładka, bo
+        # tabela mapowania jest duża i ginęła między innymi integracjami.
+        (
+            "DSpace",
+            ("Repozytorium DSpace (eksport i linki)", Mapowanie_Pola_DSpaceInline),
+        ),
         (
             "Udostępnianie danych",
             (
@@ -656,8 +672,6 @@ class UczelniaAdmin(
                 "Scopus",
                 "Clarivate Analytics API",
                 "ORCID",
-                "Repozytorium DSpace (eksport i linki)",
-                Mapowanie_Pola_DSpaceInline,
                 "Integracje Google",
             ),
         ),
@@ -734,9 +748,26 @@ class UczelniaAdmin(
                 attname = obj._meta.get_field(pole).attname
                 setattr(obj, attname, getattr(zapisana, attname))
 
+        przed = None
+        if change:
+            przed = (
+                type(obj)
+                .objects.filter(pk=obj.pk)
+                .values_list(*POLA_POLACZENIA_PBN)
+                .first()
+            )
+
         ret = super().save_model(request, obj, form, change)
 
-        if obj.pbn_integracja and request.user.is_superuser:
+        # Próbne zapytanie do PBN (sieć, kilka sekund) tylko wtedy, gdy
+        # zmieniła się konfiguracja połączenia — nie przy każdym zapisie
+        # formularza, np. po zmianie wyglądu strony.
+        po = tuple(getattr(obj, pole) for pole in POLA_POLACZENIA_PBN)
+        if (
+            obj.pbn_integracja
+            and request.user.is_superuser
+            and (przed is None or tuple(przed) != po)
+        ):
             try:
                 client = obj.pbn_client()
             except ImproperlyConfigured as e:
