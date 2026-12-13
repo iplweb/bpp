@@ -15,8 +15,8 @@ _REJESTR = {
 }
 
 
-def adapter_for(rec, domyslny_jezyk="pl"):
+def adapter_for(rec, domyslny_jezyk="pl", uczelnia=None):
     klasa = _REJESTR.get(type(rec).__name__)
     if klasa is None:
         raise ValueError(f"Brak adaptera DSpace dla modelu {type(rec).__name__}")
-    return klasa(rec, domyslny_jezyk=domyslny_jezyk)
+    return klasa(rec, domyslny_jezyk=domyslny_jezyk, uczelnia=uczelnia)

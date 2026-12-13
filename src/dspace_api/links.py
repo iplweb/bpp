@@ -50,6 +50,20 @@ def url_z_handle(uczelnia, handle: str) -> str | None:
     return f"{base}/handle/{handle}"
 
 
+def adres_rekordu_w_bpp(rec, uczelnia) -> str | None:
+    """Absolutny adres publicznej strony rekordu w BPP uczelni.
+
+    Domena z ``Site`` uczelni (jak ``WebsiteURL`` w OAI-PMH CERIF), ścieżka
+    z ``get_absolute_url`` rekordu — ta sama strona co link „na stronie”.
+    ``None``, gdy uczelnia nie ma przypisanej domeny."""
+    if uczelnia is None or not getattr(uczelnia, "site_id", None):
+        return None
+    domena = (uczelnia.site.domain or "").strip().rstrip("/")
+    if not domena:
+        return None
+    return f"https://{domena}{rec.get_absolute_url()}"
+
+
 def public_url_for_sent(sent) -> str | None:
     """Publiczny URL rekordu w repozytorium na podstawie ``SentToDSpace``.
 

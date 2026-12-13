@@ -1,3 +1,4 @@
+from dspace_api.links import adres_rekordu_w_bpp
 from dspace_api.pola import zbuduj_metadane
 
 
@@ -24,9 +25,12 @@ class BaseDSpaceAdapter:
         "strony",
     )
 
-    def __init__(self, rec, domyslny_jezyk="pl"):
+    def __init__(self, rec, domyslny_jezyk="pl", uczelnia=None):
         self.rec = rec
         self.domyslny_jezyk = domyslny_jezyk
+        # Uczelnia, do której DSpace wysyłamy — wyznacza domenę adresu
+        # strony pracy w BPP (``adres_bpp``); bez niej adresu nie wysyłamy.
+        self.uczelnia = uczelnia
 
     def _streszczenie(self):
         rec = self.rec
@@ -70,6 +74,7 @@ class BaseDSpaceAdapter:
             "doi": [getattr(rec, "doi", "")],
             # FD#707: link do surowych danych badawczych (np. RepOD).
             "dane_badawcze": [getattr(rec, "dane_badawcze_url", "")],
+            "adres_bpp": [adres_rekordu_w_bpp(rec, self.uczelnia)],
             "jezyk": [self._jezyk_iso()],
             "typ": [self.dc_type],
         }

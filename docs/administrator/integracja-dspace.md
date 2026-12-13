@@ -139,6 +139,19 @@ Zasady:
 - Pola dodatkowe (e-ISSN, e-ISBN, adresy WWW, PubMed ID, PMC ID, tom,
   numer zeszytu, strony) domyślnie **nie są wysyłane** — dodaj wiersz
   z polem DSpace, żeby je włączyć.
+- **Adres pracy w BPP (strona rekordu)** — absolutny adres publicznej
+  strony pracy w BPP, z domeną uczelni (`https://<domena uczelni>/…`, ta
+  sama strona, którą BPP pokazuje jako stronę rekordu). Dzięki niemu
+  w DSpace widać odnośnik zwrotny do BPP. Domyślnie trafia do
+  `dc.identifier.bpp`, ale **tylko wtedy, gdy to pole jest w zapisanym
+  rejestrze pól DSpace uczelni** — mają je repozytoria wdrażane przez
+  IPLWeb, a standardowy DSpace nie (wysłanie nieznanego pola sprawiłoby,
+  że DSpace odrzuci rekord). Gdy rejestru nie ma albo nie ma w nim tego
+  pola, adres po prostu nie jest wysyłany. Jeśli pole dodano w DSpace
+  później, odśwież rejestr przyciskiem **„Autoryzuj ponownie”**. Wiersz
+  w tabeli mapowania (np. na `dc.relation.uri`) działa jak dla innych pól.
+  Pole `dc.identifier.uri` w DSpace to handle nadawany przez sam DSpace
+  (link do rekordu w repozytorium), nie adres w BPP.
 - Kilka pól BPP może trafić do tego samego pola DSpace — wartości zostaną
   dopisane jedna po drugiej.
 - Nie ma szablonów ani sklejania wartości: jedno pole BPP → jedno pole DSpace.
