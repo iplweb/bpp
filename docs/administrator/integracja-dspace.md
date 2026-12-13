@@ -152,6 +152,23 @@ Zasady:
   w tabeli mapowania (np. na `dc.relation.uri`) działa jak dla innych pól.
   Pole `dc.identifier.uri` w DSpace to handle nadawany przez sam DSpace
   (link do rekordu w repozytorium), nie adres w BPP.
+- **Dyscypliny (dziedzina::dyscyplina wg klasyfikacji 2022)** — przypięte
+  dyscypliny autorów pracy (każda raz, w kolejności autorów), zapisane tak
+  jak w słowniku kontrolowanym `dyscypliny` repozytoriów wdrażanych przez
+  IPLWeb, czyli pełną ścieżką z dziedziną, np.
+  `Dziedzina nauk inżynieryjno-technicznych::inżynieria bezpieczeństwa`.
+  Dzięki temu praca wysłana z BPP pojawia się w DSpace w przeglądaniu po
+  dziedzinach i dyscyplinach (`/browse/dyscypliny`) tak samo jak opisana
+  ręcznie w formularzu. Domyślnie trafia do `dc.subject`, obok słów
+  kluczowych (nie zastępuje ich); w DSpace bez tego słownika to po prostu
+  dodatkowe słowa kluczowe — jeśli ich nie chcecie, wyłączcie to pole
+  w tabeli mapowania. BPP rozpoznaje dyscyplinę po **kodzie** (kod PBN
+  zapisany w BPP, np. „1.3” = historia), nie po nazwie, więc stara albo
+  zmieniona nazwa w BPP nie przeszkadza. Dyscypliny z klasyfikacji 2018 r.,
+  których kontynuacją jest dyscyplina z 2022 r. (automatyka, elektronika
+  i elektrotechnika; inżynieria lądowa i transport; weterynaria), trafiają
+  pod nazwę z 2022 r.; dyscypliny spoza klasyfikacji 2022 (np. ochrona
+  dziedzictwa i konserwacja zabytków) są pomijane.
 - Kilka pól BPP może trafić do tego samego pola DSpace — wartości zostaną
   dopisane jedna po drugiej.
 - Nie ma szablonów ani sklejania wartości: jedno pole BPP → jedno pole DSpace.
