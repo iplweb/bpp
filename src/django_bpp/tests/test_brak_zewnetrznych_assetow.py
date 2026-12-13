@@ -38,7 +38,7 @@ from pathlib import Path
 SRC = Path(__file__).resolve().parents[2]
 
 # Hosty usług SaaS, których NIE da się self-hostować (to zdalne API, nie pliki).
-# Oba są `async`, więc nie blokują parsera. Dopisanie czegokolwiek tutaj wymaga
+# Wszystkie są `async`, więc nie blokują parsera. Dopisanie czegokolwiek tutaj wymaga
 # uzasadnienia w komentarzu — to jest wyjątek od reguły, nie wygodna furtka.
 DOZWOLONE_HOSTY = (
     # Widget zgłoszeń Freshworks — django_bpp/freshdesk.py (WIDGET_SCRIPT_URL)
@@ -49,6 +49,14 @@ DOZWOLONE_HOSTY = (
     # wzmianek z api.altmetric.com, więc kopia u nas nic nie da. `async`,
     # domyślnie wyłączony (Uczelnia.pokazuj_altmetric), tylko na stronie rekordu.
     "d1bxh8uas1mnw7.cloudfront.net",
+    # Znaczki Dimensions, PlumX i scite — browse/_znaczki_doi.html. Skrypty
+    # pobierają liczby cytowań/metryk z API serwisów (metrics-api.dimensions.ai,
+    # api.plu.mx, api.scite.ai), więc kopia u nas nic nie da. `async`,
+    # domyślnie wyłączone (Uczelnia.pokazuj_dimensions/_plumx/_scite), tylko
+    # na stronie rekordu z DOI.
+    "badge.dimensions.ai",
+    "plumx.elsevier.com",
+    "cdn.scite.ai",
 )
 
 # Tag ładujący asset z bezwzględnego URL-a. Nie używamy `"host" in text`, bo

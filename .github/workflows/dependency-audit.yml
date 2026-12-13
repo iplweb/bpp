@@ -71,7 +71,7 @@ jobs:
           uv export --no-dev --format requirements-txt --no-hashes --quiet \
             -o /tmp/audit/requirements.txt
 
-      # Whitelist CVE — MUSI byc zsynchronizowana z bin/scan-deps.sh
+      # Whitelist CVE — MUSI byc zsynchronizowana z bin/ci/scan-deps.sh
       # (tam PIPAUDIT_IGNORE), inaczej lokalny pre-release guard i ten gate
       # rozjada sie: jeden przepusci, drugi zablokuje.
       #

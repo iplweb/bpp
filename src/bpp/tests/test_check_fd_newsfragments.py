@@ -1,11 +1,13 @@
-"""bin/check-fd-newsfragments.py: każdy FD# z tytułu PR-a ma newsfragment."""
+"""bin/ci/check-fd-newsfragments.py: każdy FD# z tytułu PR-a ma newsfragment."""
 
 import importlib.util
 from pathlib import Path
 
 import pytest
 
-_SCIEZKA = Path(__file__).resolve().parents[3] / "bin" / "check-fd-newsfragments.py"
+_SCIEZKA = (
+    Path(__file__).resolve().parents[3] / "bin" / "ci" / "check-fd-newsfragments.py"
+)
 if not _SCIEZKA.exists():
     # The CI test-runner image ships src/ only, without bin/; the script itself
     # runs on every PR in the "Newsfragments" workflow.

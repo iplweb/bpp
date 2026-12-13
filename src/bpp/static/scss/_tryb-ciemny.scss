@@ -26,7 +26,7 @@
 // z koloru głównego motywu, rozjaśniając go do kontrastu >= 4.5:1
 // (WCAG AA) względem najjaśniejszej ciemnej powierzchni.
 //
-// Gdzie szukać jasnych plam po zmianach: bin/tryb-ciemny-audyt.py.
+// Gdzie szukać jasnych plam po zmianach: bin/css/tryb-ciemny-audyt.py.
 // =============================================================================
 
 @use "sass:color";
@@ -150,7 +150,7 @@
 
     // Zmienne kolorów dla stylów SPOZA CSS motywu: bloki <style>
     // w szablonach i osobne arkusze modułów piszą `var(--bpp-tlo-pow, #fff)`
-    // (bin/tryb-ciemny-zmienne.py). W trybie jasnym zmienne nie istnieją
+    // (bin/css/tryb-ciemny-zmienne.py). W trybie jasnym zmienne nie istnieją
     // (zostaje kolor zapasowy); tu dostają ciemne wartości. Tę samą listę
     // definiuje konfigurator wyglądu (ZMIENNE_KOLOROW w motyw-konfig.js).
     --bpp-tlo-pow: var(--tc-pow);

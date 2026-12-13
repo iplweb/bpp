@@ -1,4 +1,4 @@
-"""bin/check-xss-sinki.py: reguła pre-commit wykrywająca wstawianie danych
+"""bin/ci/check-xss-sinki.py: reguła pre-commit wykrywająca wstawianie danych
 jako HTML."""
 
 import importlib.util
@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-_SCIEZKA = Path(__file__).resolve().parents[3] / "bin" / "check-xss-sinki.py"
+_SCIEZKA = Path(__file__).resolve().parents[3] / "bin" / "ci" / "check-xss-sinki.py"
 if not _SCIEZKA.exists():
     # Obraz test-runnera w CI ma tylko src/, bez bin/; sam skrypt biegnie
     # w jobie „Lint changed files”.

@@ -12,7 +12,7 @@
 
 - **6 obrazów** budowanych/tagowanych: `iplweb/bpp_base`, `iplweb/bpp_appserver`, `iplweb/bpp_workerserver`, `iplweb/bpp_beatserver`, `iplweb/bpp_authserver`, `iplweb/bpp_denorm_queue`.
 - **Docker-tagi wersyjne = pep440 bumpvera** (bez `v`, bez myślnika): `202606.1392rc1`, `202606.1392`. Git-tagi = forma wersji-stringa z `v` (`v202606.1392`); RC nie dostaje git-tagu.
-- **`bin/bpp-version.py`** wypisuje pep440 z `src/django_bpp/version.py` (np. `202606.1392rc1`), bez nowej linii.
+- **`bin/ci/bpp-version.py`** wypisuje pep440 z `src/django_bpp/version.py` (np. `202606.1392rc1`), bez nowej linii.
 - **Pliki wersji są własnością bumpvera** (`pyproject.toml`, `src/django_bpp/version.py`, `package.json`, `Makefile` `DOCKER_VERSION`) — nigdy nie edytować ręcznie na dev.
 - **`uv run` przed każdą komendą Pythona.** Max długość linii 88 (ruff).
 - **Komentarze i opisy po polsku** (zgodnie z istniejącymi workflowami).
@@ -266,7 +266,7 @@ jobs:
             uv run bumpver update --no-fetch --commit --no-push --tag-num
           fi
 
-          PEP=$(./bin/bpp-version.py)            # np. 202606.1392rc2
+          PEP=$(./bin/ci/bpp-version.py)            # np. 202606.1392rc2
           BASE=$(echo "$PEP" | sed -E 's/rc[0-9]+$//')   # 202606.1392
           RELEASE_REF="release/v${BASE}"
           git branch -M _rc "$RELEASE_REF"
@@ -292,7 +292,7 @@ jobs:
 
       - name: Skan CVE (bramka)
         if: ${{ !inputs.skip_scan }}
-        run: ./bin/scan-deps.sh
+        run: ./bin/ci/scan-deps.sh
 
       - name: Przygotuj ci-output
         if: ${{ !inputs.skip_tests }}
@@ -450,7 +450,7 @@ jobs:
           fi
 
           git switch -C "$RELEASE_REF" "origin/$RELEASE_REF"
-          RC_TAG=$(./bin/bpp-version.py)        # np. 202606.1392rc2 (immutable docker-tag źródłowy)
+          RC_TAG=$(./bin/ci/bpp-version.py)        # np. 202606.1392rc2 (immutable docker-tag źródłowy)
           echo "release_ref=${RELEASE_REF}" >> "$GITHUB_OUTPUT"
           echo "base=${BASE}" >> "$GITHUB_OUTPUT"
           echo "rc_tag=${RC_TAG}" >> "$GITHUB_OUTPUT"
@@ -711,5 +711,5 @@ Expected: **identyczny digest** (te same bajty co staging).
 - Outputy `prepare`: `version_tag`, `release_ref` ↔ użyte w `build.with` (Task 2). ✓
 - `inputs` silnika: `ref/version_tag/channel/run_trivy` ↔ `build.with` (Task 2) + obsługa w Task 1 (steps 1,4,5,6). ✓
 - `steps.detect.outputs`: `release_ref/base/rc_tag` ↔ użyte w kolejnych stepach promote (Task 3). ✓
-- Docker-tag pep440 (`./bin/bpp-version.py`) konsekwentnie jako źródło RC (Task 2 bump, Task 3 detect). ✓
+- Docker-tag pep440 (`./bin/ci/bpp-version.py`) konsekwentnie jako źródło RC (Task 2 bump, Task 3 detect). ✓
 ```
