@@ -44,14 +44,11 @@ class LiczbaNDlaUczelniInline(admin.TabularInline):
 
 
 def inline_liczby_n_dla_okresu(okres):
-    """Inline liczb N uczelni z jednego okresu ewaluacji — osobna, zwijana
-    grupa na okres, domyślnie zwinięta."""
+    """Inline liczb N uczelni z jednego okresu ewaluacji — osobna grupa na
+    okres."""
 
     class LiczbaNDlaOkresuInline(LiczbaNDlaUczelniInline):
         verbose_name_plural = f"Liczby N dla uczelni — okres ewaluacji {okres}"
-        # „grp-never-open-automatically”: skrypt w admin/change_form.html
-        # rozwija sekcje z danymi — tabele liczb N mają zostać zwinięte.
-        classes = ("grp-collapse", "grp-closed", "grp-never-open-automatically")
         exclude = ["okres"]
 
         def get_queryset(self, request):
@@ -73,6 +70,21 @@ class Ukryj_Status_KorektyInline(admin.StackedInline):
         "cerif",
     ]
     extra = 0
+
+
+#: Klasy grappelli zwijające grupę. Formularz uczelni porządkują zakładki,
+#: więc grupy w nich są zawsze rozwinięte — zwinięta sekcja w zakładce to
+#: tylko dodatkowe kliknięcie (i łatwo jej nie zauważyć).
+KLASY_ZWIJANIA = frozenset(
+    ("grp-collapse", "grp-open", "grp-closed", "grp-never-open-automatically")
+)
+
+
+def bez_zwijania(klasy):
+    """Klasy grupy bez tych, które robią z niej zwijaną sekcję."""
+    return tuple(
+        k for klasa in klasy or () for k in klasa.split() if k not in KLASY_ZWIJANIA
+    )
 
 
 #: Fieldsety z konfiguracją integracji (adresy API, poświadczenia) —
@@ -663,7 +675,7 @@ class UczelniaAdmin(
 
     def get_inlines(self, request, obj):
         """Liczby N uczelni — osobna grupa na każdy okres ewaluacji, który
-        ma dane (od najnowszego); wszystkie domyślnie zwinięte."""
+        ma dane (od najnowszego)."""
         inlines = [i for i in super().get_inlines(request, obj)]
         if obj is None or LiczbaNDlaUczelniInline not in inlines:
             return inlines
@@ -677,13 +689,22 @@ class UczelniaAdmin(
         return inlines
 
     def get_fieldsets(self, request, obj=None):
-        fieldsets = super().get_fieldsets(request, obj)
+        fieldsets = [
+            (nazwa, {**opcje, "classes": bez_zwijania(opcje.get("classes"))})
+            for nazwa, opcje in super().get_fieldsets(request, obj)
+        ]
         if request.user.is_superuser:
             return fieldsets
         # Konfiguracja integracji tylko dla superużytkownika. Admin buduje
         # pola formularza z fieldsetów, więc usunięte pola nie są też
         # nadpisywane przy zapisie.
         return [fs for fs in fieldsets if fs[0] not in FIELDSETY_INTEGRACJI]
+
+    def get_inline_instances(self, request, obj=None):
+        instancje = super().get_inline_instances(request, obj)
+        for inline in instancje:
+            inline.classes = bez_zwijania(getattr(inline, "classes", None))
+        return instancje
 
     def _pola_integracji(self):
         return [
