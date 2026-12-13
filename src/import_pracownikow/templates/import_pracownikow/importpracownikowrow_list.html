@@ -188,7 +188,7 @@
                         url: sel.dataset.autocompleteUrl,
                         dataType: "json",
                         delay: 250,
-                        data: function (params) { return {q: params.term}; },
+                        data: function (params) { return {q: params.term, page: params.page}; },
                         processResults: function (data) { return data; }
                     },
                     minimumInputLength: 2,

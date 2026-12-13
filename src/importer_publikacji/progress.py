@@ -96,7 +96,14 @@ def user_safe_message(exc, *, task_kind):
     task_kind: "fetch" lub "create" — wpływa na fallback message.
     """
     import requests
+    from celery.exceptions import SoftTimeLimitExceeded
     from django.core.exceptions import ValidationError
+
+    if isinstance(exc, SoftTimeLimitExceeded):
+        return (
+            "Problem aplikacji: zadanie w tle trwało zbyt długo i zostało "
+            "przerwane. Spróbuj ponownie; jeśli to się powtórzy, zgłoś problem."
+        )
 
     if isinstance(exc, ProviderReturnedNothing):
         return (

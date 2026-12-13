@@ -1,12 +1,19 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load static %}
 
 {% block title %}Import publikacji — status zadania{% endblock %}
+
+{% block extrahead %}
+    {{ block.super }}
+    {# Kierunek przejścia z/do kroków kreatora (pełne przeładowanie). #}
+    <script src="{% static 'importer_publikacji/js/przejscia_krokow.js' %}"></script>
+{% endblock %}
 
 {% block content %}
 {# id: zakres stylu przycisków importera (_importer-przyciski.scss). #}
 <div class="row" id="importer-publikacji-status">
     <div class="large-12 columns">
-        <h1>Trwa import publikacji</h1>
+        {% include "importer_publikacji/partials/_zakladki_statusu.html" %}
+        <h1 id="naglowek-importu">{% if session.status == 'import_failed' %}Import publikacji nie powiódł się{% elif session.status == 'creating' %}Trwa tworzenie pracy{% else %}Trwa import publikacji{% endif %}</h1>
 
         <div class="callout secondary">
             <p><strong>Identyfikator:</strong> {{ session.identifier }}</p>

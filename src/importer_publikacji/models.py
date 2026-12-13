@@ -258,6 +258,20 @@ class ImportSession(models.Model):
         help_text="'fetch' lub 'create'",
     )
 
+    class RodzajBledu(models.TextChoices):
+        INNY = "", "inny"
+        POLACZENIE = "polaczenie", "brak połączenia ze źródłem"
+
+    last_error_kind = models.CharField(
+        "Rodzaj ostatniego błędu",
+        max_length=16,
+        blank=True,
+        default=RodzajBledu.INNY,
+        choices=RodzajBledu.choices,
+        help_text="„brak połączenia ze źródłem” — identyfikator jest dobry, "
+        "serwer źródła nie odpowiadał; wystarczy spróbować ponownie.",
+    )
+
     class Meta:
         verbose_name = "sesja importu"
         verbose_name_plural = "sesje importu"
@@ -303,9 +317,15 @@ class ImportSession(models.Model):
 
         return kandydaci_dla_sesji(self)
 
-    def get_continue_url(self):
-        from django.urls import reverse
+    @property
+    def tylko_do_odczytu(self) -> bool:
+        """Praca już utworzona: kroki kreatora pokazują wtedy tylko podgląd
+        tego, co zaimportowano (bez przycisków zmieniających dane)."""
+        return self.status == self.Status.COMPLETED
 
+    def nazwa_kroku_do_kontynuacji(self):
+        """Nazwa adresu (``importer_publikacji:<nazwa>``) kroku, od którego
+        sesja ma być kontynuowana, albo ``None`` (np. sesja anulowana)."""
         status_url_map = {
             # Krok 2 „Sprawdź w innych źródłach”, potem weryfikacja.
             self.Status.FETCHED: (
@@ -332,7 +352,12 @@ class ImportSession(models.Model):
             status_url_map[self.Status.FETCHED] = "verify"
             status_url_map[self.Status.VERIFIED] = "authors"
             status_url_map[self.Status.PUNKTACJA] = "review"
-        name = status_url_map.get(self.status)
+        return status_url_map.get(self.status)
+
+    def get_continue_url(self):
+        from django.urls import reverse
+
+        name = self.nazwa_kroku_do_kontynuacji()
         if name is None:
             return None
         return reverse(
@@ -435,6 +460,7 @@ class ImportSession(models.Model):
             "Spróbuj ponownie."
         )
         self.last_error_traceback = ""
+        self.last_error_kind = self.RodzajBledu.INNY
         self.celery_task_id = ""
         self.save()
 

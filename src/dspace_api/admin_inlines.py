@@ -6,8 +6,9 @@ from django import forms
 from django.contrib import admin, messages
 from django.urls import reverse
 
-from dspace_api.client import BLEDY_DSPACE, DSpaceClient
+from dspace_api.client import BLEDY_DSPACE
 from dspace_api.models import Mapowanie_Pola_DSpace
+from dspace_api.rejestr import kiedy, opis_bledu, rejestr_uczelni
 
 logger = logging.getLogger(__name__)
 
@@ -16,13 +17,6 @@ OSTRZEZENIE_BEZ_REJESTRU = (
     "Mapowanie pól zapisano bez tego sprawdzenia — upewnij się, że pola "
     "istnieją w DSpace, bo inaczej DSpace odrzuci wysyłkę rekordu."
 )
-
-
-def pola_z_rejestru_dspace(uczelnia):
-    """Zbiór nazw pól z rejestru metadanych DSpace uczelni.
-
-    Podnosi wyjątki z ``BLEDY_DSPACE``, gdy DSpace nie odpowiada."""
-    return DSpaceClient(uczelnia).fetch_metadata_fields()
 
 
 class Mapowanie_Pola_DSpaceFormSet(forms.BaseInlineFormSet):
@@ -47,27 +41,31 @@ class Mapowanie_Pola_DSpaceFormSet(forms.BaseInlineFormSet):
         if uczelnia.pk is None or not (uczelnia.dspace_api_endpoint or "").strip():
             self._ostrzez("uczelnia nie ma zapisanego adresu API DSpace")
             return
+        # Lista zapisana w bazie (pobrana przy zmianie danych połączenia
+        # albo przyciskiem „Autoryzuj ponownie”); z DSpace tylko, gdy jej
+        # jeszcze nie ma. Pola spoza listy NIE sprawdzamy na świeżo —
+        # rejestr odświeża administrator, gdy doda pole w DSpace.
         try:
-            znane = pola_z_rejestru_dspace(uczelnia)
+            rejestr = rejestr_uczelni(uczelnia)
         except BLEDY_DSPACE as e:
             logger.warning(
                 "DSpace: nie udało się pobrać rejestru metadanych uczelni %s",
                 uczelnia.pk,
                 exc_info=True,
             )
-            self._ostrzez(type(e).__name__)
+            self._ostrzez(opis_bledu(e))
             return
-        if not znane:
-            self._ostrzez("DSpace zwrócił pusty rejestr")
-            return
+        znane = set(rejestr.pola)
         for f in do_sprawdzenia:
             pole = f.cleaned_data["pole_dspace"]
             if pole not in znane:
                 f.add_error(
                     "pole_dspace",
                     f"Pola „{pole}” nie ma w rejestrze metadanych DSpace tej "
-                    "uczelni. Dodaj je w DSpace (Rejestry → Metadane) albo "
-                    "wybierz istniejące.",
+                    f"uczelni (rejestr pobrano {kiedy(rejestr)}). Wybierz "
+                    "istniejące pole albo dodaj je w DSpace (Rejestry → "
+                    "Metadane) i odśwież rejestr przyciskiem „Autoryzuj "
+                    "ponownie” w sekcji „Repozytorium DSpace”.",
                 )
 
     def _ostrzez(self, powod):
@@ -87,7 +85,21 @@ class Mapowanie_Pola_DSpaceInline(admin.TabularInline):
     classes = ("grp-collapse", "grp-open")
 
     class Media:
-        js = ("dspace_api/dspace_metadatafield_picker.js",)
+        # Select2 z admina Django (to samo, czego używa ``autocomplete_fields``);
+        # kolejność jak w ``AutocompleteMixin.media``.
+        js = (
+            "admin/js/vendor/jquery/jquery.min.js",
+            "admin/js/vendor/select2/select2.full.min.js",
+            "admin/js/vendor/select2/i18n/pl.js",
+            "admin/js/jquery.init.js",
+            "dspace_api/dspace_metadatafield_picker.js",
+        )
+        css = {
+            "screen": (
+                "admin/css/vendor/select2/select2.min.css",
+                "admin/css/autocomplete.css",
+            )
+        }
 
     def get_formset(self, request, obj=None, **kwargs):
         formset = super().get_formset(request, obj, **kwargs)

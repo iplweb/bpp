@@ -345,6 +345,57 @@ def test_fetch_metadata_fields_blad_http(fernet_key):
             klient.fetch_metadata_fields()
 
 
+@pytest.mark.django_db
+def test_fetch_metadata_fields_bez_logowania_gdy_rejestr_publiczny(fernet_key):
+    """Uczelnia ma login API, ale rejestr jest publiczny — nie logujemy się,
+    więc odrzucone logowanie nie blokuje podpowiedzi ani sprawdzania pól."""
+    from dspace_api.client import DSpaceClient
+
+    u = baker.make("bpp.Uczelnia", dspace_api_username="api@uczelnia.pl")
+    u.dspace_api_endpoint = "https://repo/server/api"
+
+    def api_get(url, params=None, **kw):
+        if url.endswith("metadataschemas"):
+            return _Odp({"_embedded": {"metadataschemas": [{"prefix": "dc"}]}})
+        return _Odp({"_embedded": {"metadatafields": [{"element": "title"}]}})
+
+    klient = DSpaceClient(u)
+    with (
+        mock.patch.object(klient._raw, "api_get", side_effect=api_get),
+        mock.patch.object(klient._raw, "authenticate") as logowanie,
+    ):
+        assert klient.fetch_metadata_fields() == {"dc.title"}
+    logowanie.assert_not_called()
+
+
+@pytest.mark.django_db
+def test_fetch_metadata_fields_loguje_gdy_dspace_odmawia(fernet_key):
+    from dspace_api.client import DSpaceClient
+
+    u = baker.make("bpp.Uczelnia", dspace_api_username="api@uczelnia.pl")
+    u.dspace_api_endpoint = "https://repo/server/api"
+    zalogowany = {"tak": False}
+
+    def api_get(url, params=None, **kw):
+        if not zalogowany["tak"]:
+            return _Odp({}, 401)
+        if url.endswith("metadataschemas"):
+            return _Odp({"_embedded": {"metadataschemas": [{"prefix": "dc"}]}})
+        return _Odp({"_embedded": {"metadatafields": [{"element": "title"}]}})
+
+    def authenticate(*a, **kw):
+        zalogowany["tak"] = True
+        return True
+
+    klient = DSpaceClient(u)
+    with (
+        mock.patch.object(klient._raw, "api_get", side_effect=api_get),
+        mock.patch.object(klient._raw, "authenticate", side_effect=authenticate),
+    ):
+        assert klient.fetch_metadata_fields() == {"dc.title"}
+    assert zalogowany["tak"]
+
+
 # --- Inline w adminie uczelni -----------------------------------------------
 
 
@@ -376,33 +427,101 @@ def uczelnia_z_dspace(fernet_key):
     return u
 
 
+def _zapisz_rejestr(uczelnia, pola, adres=None):
+    from django.utils import timezone
+
+    from dspace_api.models import Rejestr_Pol_DSpace
+
+    return Rejestr_Pol_DSpace.objects.create(
+        uczelnia=uczelnia,
+        adres_api=adres or uczelnia.dspace_api_endpoint,
+        pola=sorted(pola),
+        pobrano=timezone.now(),
+    )
+
+
+@pytest.fixture
+def bez_sieci():
+    """Pobranie rejestru z DSpace — w testach, które go nie oczekują,
+    sprawdzamy, że nie nastąpiło."""
+    with mock.patch(
+        "dspace_api.rejestr.DSpaceClient.fetch_metadata_fields",
+        side_effect=AssertionError("nie wolno odpytywać DSpace"),
+    ) as pobranie:
+        yield pobranie
+
+
 @pytest.mark.django_db
-def test_inline_pole_spoza_rejestru_blokuje_zapis(uczelnia_z_dspace, admin_user):
+def test_inline_pole_spoza_rejestru_blokuje_zapis(
+    uczelnia_z_dspace, admin_user, bez_sieci
+):
+    """Pole spoza zapisanej listy blokuje zapis z podpowiedzią o przycisku
+    „Autoryzuj ponownie” — bez automatycznego odświeżania rejestru."""
+    _zapisz_rejestr(uczelnia_z_dspace, {"dc.identifier.uri"})
     fs, _ = _formset(
         uczelnia_z_dspace,
         [{"zrodlo": "www", "pole_dspace": "dc.nie.ma", "wlaczone": "on"}],
         admin_user,
     )
-    with mock.patch(
-        "dspace_api.admin_inlines.pola_z_rejestru_dspace",
-        return_value={"dc.identifier.uri"},
-    ):
-        assert not fs.is_valid()
-    assert "rejestrze" in str(fs.forms[0].errors["pole_dspace"])
+    assert not fs.is_valid()
+    blad = str(fs.forms[0].errors["pole_dspace"])
+    assert "rejestrze" in blad
+    assert "rejestr pobrano" in blad
+    assert "Autoryzuj ponownie" in blad
+    bez_sieci.assert_not_called()
 
 
 @pytest.mark.django_db
-def test_inline_pole_z_rejestru_ok(uczelnia_z_dspace, admin_user):
+def test_inline_pole_z_rejestru_ok_bez_zapytania_do_dspace(
+    uczelnia_z_dspace, admin_user, bez_sieci
+):
+    _zapisz_rejestr(uczelnia_z_dspace, {"dc.identifier.uri"})
     fs, _ = _formset(
         uczelnia_z_dspace,
         [{"zrodlo": "www", "pole_dspace": "dc.identifier.uri", "wlaczone": "on"}],
         admin_user,
     )
+    assert fs.is_valid(), fs.errors
+    bez_sieci.assert_not_called()
+
+
+@pytest.mark.django_db
+def test_inline_brak_zapisanego_rejestru_pobiera_i_zapisuje(
+    uczelnia_z_dspace, admin_user
+):
+    """Instalacja bez zapisanej listy: pobranie przy pierwszej potrzebie,
+    potem już z bazy."""
+    from dspace_api.models import Rejestr_Pol_DSpace
+
+    dane = [{"zrodlo": "www", "pole_dspace": "dc.identifier.uri", "wlaczone": "on"}]
+    fs, _ = _formset(uczelnia_z_dspace, dane, admin_user)
     with mock.patch(
-        "dspace_api.admin_inlines.pola_z_rejestru_dspace",
-        return_value={"dc.identifier.uri"},
-    ):
+        "dspace_api.rejestr.DSpaceClient.fetch_metadata_fields",
+        return_value={"dc.identifier.uri", "dc.title"},
+    ) as pobranie:
         assert fs.is_valid(), fs.errors
+        fs2, _ = _formset(uczelnia_z_dspace, dane, admin_user)
+        assert fs2.is_valid(), fs2.errors
+    assert pobranie.call_count == 1
+    rejestr = Rejestr_Pol_DSpace.objects.get(uczelnia=uczelnia_z_dspace)
+    assert rejestr.pola == ["dc.identifier.uri", "dc.title"]
+    assert rejestr.adres_api == "https://repo/server/api"
+
+
+@pytest.mark.django_db
+def test_inline_rejestr_z_innego_adresu_nie_jest_uzywany(uczelnia_z_dspace, admin_user):
+    _zapisz_rejestr(uczelnia_z_dspace, {"dc.title"}, adres="https://stare/api")
+    fs, _ = _formset(
+        uczelnia_z_dspace,
+        [{"zrodlo": "www", "pole_dspace": "local.nowe", "wlaczone": "on"}],
+        admin_user,
+    )
+    with mock.patch(
+        "dspace_api.rejestr.DSpaceClient.fetch_metadata_fields",
+        return_value={"local.nowe"},
+    ) as pobranie:
+        assert fs.is_valid(), fs.errors
+    assert pobranie.call_count == 1
 
 
 @pytest.mark.django_db
@@ -414,7 +533,7 @@ def test_inline_brak_polaczenia_ostrzega_i_nie_blokuje(uczelnia_z_dspace, admin_
     )
     with (
         mock.patch(
-            "dspace_api.admin_inlines.pola_z_rejestru_dspace",
+            "dspace_api.rejestr.DSpaceClient.fetch_metadata_fields",
             side_effect=requests.ConnectionError("brak sieci"),
         ),
         mock.patch("dspace_api.admin_inlines.messages.warning") as warning,
@@ -432,7 +551,7 @@ def test_inline_nieoczekiwany_wyjatek_nie_jest_polykany(uczelnia_z_dspace, admin
         admin_user,
     )
     with mock.patch(
-        "dspace_api.admin_inlines.pola_z_rejestru_dspace",
+        "dspace_api.admin_inlines.rejestr_uczelni",
         side_effect=KeyError("bug"),
     ):
         with pytest.raises(KeyError):
@@ -442,7 +561,7 @@ def test_inline_nieoczekiwany_wyjatek_nie_jest_polykany(uczelnia_z_dspace, admin
 @pytest.mark.django_db
 def test_inline_wylaczone_pole_nie_odpytuje_dspace(uczelnia_z_dspace, admin_user):
     fs, _ = _formset(uczelnia_z_dspace, [{"zrodlo": "tytul"}], admin_user)
-    with mock.patch("dspace_api.admin_inlines.pola_z_rejestru_dspace") as rejestr:
+    with mock.patch("dspace_api.admin_inlines.rejestr_uczelni") as rejestr:
         assert fs.is_valid(), fs.errors
     rejestr.assert_not_called()
 
@@ -466,26 +585,44 @@ def test_inline_tylko_dla_superuzytkownika(admin_user, normal_django_user):
 
 
 @pytest.mark.django_db
-def test_metadatafields_endpoint(uczelnia_z_dspace, admin_client):
+def test_metadatafields_endpoint_czyta_z_bazy(
+    uczelnia_z_dspace, admin_client, bez_sieci
+):
     from django.urls import reverse
+
+    _zapisz_rejestr(uczelnia_z_dspace, {"dc.title", "dc.identifier.uri"})
+    url = reverse("admin:dspace_api_mapowanie_dspace_metadatafields")
+    r = admin_client.get(url, {"uczelnia": uczelnia_z_dspace.pk})
+    assert r.json() == {"fields": ["dc.identifier.uri", "dc.title"]}
+    bez_sieci.assert_not_called()
+
+    assert admin_client.get(url, {"uczelnia": "999999"}).status_code == 404
+
+
+@pytest.mark.django_db
+def test_metadatafields_endpoint_bez_zapisanej_listy(uczelnia_z_dspace, admin_client):
+    from django.urls import reverse
+
+    from dspace_api.models import Rejestr_Pol_DSpace
 
     url = reverse("admin:dspace_api_mapowanie_dspace_metadatafields")
     with mock.patch(
-        "dspace_api.admin_inlines.pola_z_rejestru_dspace",
-        return_value={"dc.title", "dc.identifier.uri"},
-    ):
-        r = admin_client.get(url, {"uczelnia": uczelnia_z_dspace.pk})
-    assert r.json() == {"fields": ["dc.identifier.uri", "dc.title"]}
-
-    with mock.patch(
-        "dspace_api.admin_inlines.pola_z_rejestru_dspace",
+        "dspace_api.rejestr.DSpaceClient.fetch_metadata_fields",
         side_effect=requests.Timeout(),
     ):
         r = admin_client.get(url, {"uczelnia": uczelnia_z_dspace.pk})
     assert r.status_code == 200
     assert r.json()["fields"] == [] and "rejestru" in r.json()["error"]
 
-    assert admin_client.get(url, {"uczelnia": "999999"}).status_code == 404
+    with mock.patch(
+        "dspace_api.rejestr.DSpaceClient.fetch_metadata_fields",
+        return_value={"dc.title"},
+    ):
+        r = admin_client.get(url, {"uczelnia": uczelnia_z_dspace.pk})
+    assert r.json() == {"fields": ["dc.title"]}
+    assert Rejestr_Pol_DSpace.objects.get(uczelnia=uczelnia_z_dspace).pola == [
+        "dc.title"
+    ]
 
 
 @pytest.mark.django_db

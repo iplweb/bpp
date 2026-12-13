@@ -161,6 +161,13 @@
                                 <i class="fi-arrow-left"></i> Powrót do strony głównej
                             </a>
                         </nav>
+                        {% if article_podglad %}
+                            <div class="callout warning">
+                                <i class="fi-eye"></i>
+                                Podgląd: szkic lub artykuł z przyszłą datą publikacji
+                                — niewidoczny dla odwiedzających.
+                            </div>
+                        {% endif %}
                         <h1 class="article-main-title">{{ article.title }}</h1>
                         <div class="article-metadata">
                             <div class="metadata-item">
