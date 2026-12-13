@@ -160,6 +160,7 @@ def test_eksport_nowego_mapuje_do_kolekcji_z_reguly(artykul, uczelnia_dspace):
     wyniki, client = _eksportuj(artykul)
 
     assert wyniki[0]["status"] == "wyslano"
+    assert wyniki[0]["kolekcje"] == [WLASCICIELSKA, ANGIELSKIE]
     client.create_item.assert_called_once()
     assert client.create_item.call_args.args[0] == mock.ANY  # właścicielska
     assert str(client.create_item.call_args.args[0]) == WLASCICIELSKA

@@ -1,6 +1,8 @@
 from django.core.exceptions import ValidationError
 from django.db import models
 
+from dspace_api.models.mapowanie import NAZWA_KOLEKCJI_HELP
+
 
 class Regula_Kolekcji_DSpace(models.Model):
     """Reguła: rekordy pasujące do zapytania DjangoQL trafiają dodatkowo do
@@ -23,6 +25,13 @@ class Regula_Kolekcji_DSpace(models.Model):
         'charakter_formalny.skrot = "AC" and rok >= 2020.',
     )
     collection_uuid = models.UUIDField("UUID kolekcji DSpace")
+    nazwa_kolekcji = models.CharField(
+        "Nazwa kolekcji DSpace",
+        max_length=255,
+        blank=True,
+        default="",
+        help_text=NAZWA_KOLEKCJI_HELP,
+    )
     kolejnosc = models.PositiveSmallIntegerField("Kolejność", default=0)
     aktywna = models.BooleanField("Aktywna", default=True)
 
@@ -32,7 +41,7 @@ class Regula_Kolekcji_DSpace(models.Model):
         ordering = ("uczelnia", "kolejnosc", "nazwa")
 
     def __str__(self):
-        return f"{self.nazwa} → {self.collection_uuid}"
+        return f"{self.nazwa} → {self.nazwa_kolekcji or self.collection_uuid}"
 
     def clean(self):
         super().clean()

@@ -94,6 +94,11 @@ Aby dodać mapowanie (**Dodaj mapowanie DSpace**):
 3. **UUID kolekcji DSpace** — po wybraniu uczelni pole zamienia się w
    **listę kolekcji pobieraną na żywo z DSpace** tej uczelni. Wybierz
    kolekcję z listy zamiast przepisywać UUID ręcznie.
+4. **Nazwa kolekcji DSpace** — wypełnia się sama po wybraniu kolekcji
+   z listy. BPP pokazuje ją w tabelkach i w podsumowaniu wysyłki, bez
+   odpytywania DSpace. Gdy zostanie pusta (UUID wpisany ręcznie, zapis
+   sprzed tej zmiany), BPP pobiera nazwę z DSpace przy zapisie — żeby
+   uzupełnić nazwę starego mapowania lub reguły, otwórz je i zapisz.
 
 !!! tip "Gdy lista kolekcji się nie pobiera"
     Picker odpytuje DSpace na żywo (z krótkim limitem czasu). Jeśli DSpace
@@ -124,8 +129,8 @@ mapowanie z punktu 2 (charakter formalny). Kolekcje zmapowane wyznaczają
 samej grupy „eksport do DSpace” — menu **DSpace**).
 
 Reguły danej uczelni widać też w formularzu uczelni, na zakładce **„DSpace”**
-(sekcja „Reguły kolekcji DSpace”): lista z przyciskiem **„Przejdź”** do
-każdej reguły oraz przyciski „Przejdź do reguł kolekcji” i „Dodaj regułę”.
+(sekcja „Reguły kolekcji DSpace”): lista z nazwą kolekcji docelowej
+i przyciskiem **„Przejdź”** do każdej reguły oraz przyciski „Przejdź do reguł kolekcji” i „Dodaj regułę”.
 
 Reguła ma:
 
@@ -135,6 +140,7 @@ Reguła ma:
 | **Nazwa** | Opis dla ludzi, np. „Prace po angielsku”. |
 | **Warunek (zapytanie)** | Zapytanie po rekordach w tej samej składni co strona **„Szukaj zapytaniem”**, np. `jezyk.skrot = "en"` albo `charakter_formalny.skrot = "AC" and rok >= 2020`. Niepoprawne zapytanie blokuje zapis. |
 | **UUID kolekcji DSpace** | Kolekcja docelowa — ta sama lista kolekcji pobierana na żywo z DSpace co przy mapowaniach. |
+| **Nazwa kolekcji DSpace** | Wypełniana sama, jak przy mapowaniach. |
 | **Kolejność**, **Aktywna** | Porządek na liście; nieaktywna reguła nie działa. |
 
 Na stronie reguły pole **„Pasujące rekordy”** pokazuje, ile rekordów

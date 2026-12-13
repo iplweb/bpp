@@ -838,6 +838,7 @@ class UczelniaAdmin(
     def reguly_kolekcji_dspace_lista(self, obj):
         """Lista reguł kolekcji DSpace tej uczelni z przyciskami „Przejdź”
         do edycji reguły oraz do listy wszystkich reguł."""
+        from dspace_api.admin import kolekcja_html
         from dspace_api.models import Regula_Kolekcji_DSpace
 
         if obj is None or obj.pk is None:
@@ -848,11 +849,12 @@ class UczelniaAdmin(
         wiersze = format_html_join(
             "",
             '<tr><td>{}</td><td><code class="dql-zapytanie">{}</code></td><td>{}</td>'
-            '<td><a class="grp-button" href="{}">Przejdź</a></td></tr>',
+            '<td>{}</td><td><a class="grp-button" href="{}">Przejdź</a></td></tr>',
             (
                 (
                     r.nazwa,
                     r.zapytanie,
+                    kolekcja_html(r),
                     "tak" if r.aktywna else "nie",
                     reverse(
                         "admin:dspace_api_regula_kolekcji_dspace_change",
@@ -867,7 +869,8 @@ class UczelniaAdmin(
         if reguly:
             tabela = format_html(
                 '<table class="grp-table"><thead><tr><th>Nazwa</th><th>Warunek</th>'
-                "<th>Aktywna</th><th></th></tr></thead><tbody>{}</tbody>"
+                "<th>Kolekcja docelowa</th><th>Aktywna</th><th></th></tr></thead>"
+                "<tbody>{}</tbody>"
                 "</table>",
                 wiersze,
             )

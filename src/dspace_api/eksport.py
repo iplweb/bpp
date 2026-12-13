@@ -24,8 +24,15 @@ def eksportuj_rekord(rec):
     return wyniki
 
 
-def _wynik(uczelnia, status, powod=""):
-    return {"uczelnia": uczelnia, "status": status, "powod": powod}
+def _wynik(uczelnia, status, powod="", kolekcje=()):
+    """``kolekcje`` — UUID (str) kolekcji, w których rekord jest po wysyłce:
+    najpierw właścicielska (z mapowania charakteru), potem z reguł."""
+    return {
+        "uczelnia": uczelnia,
+        "status": status,
+        "powod": powod,
+        "kolekcje": list(kolekcje),
+    }
 
 
 def _reconcile_bitstreams(client, item_uuid, aktualne, biezace):
@@ -127,7 +134,11 @@ def _eksportuj_do_uczelni(rec, uczelnia):
             bitstreams=biezace,
             mapped_collections=mapped,
         )
-        return _wynik(uczelnia, status)
+        return _wynik(
+            uczelnia,
+            status,
+            kolekcje=[str(mapowanie.collection_uuid), *sorted(docelowe)],
+        )
     except Exception as e:
         SentToDSpace.objects.mark_as_failed(
             rec,

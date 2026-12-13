@@ -103,17 +103,50 @@ class _KolekcjaDSpacePickerMixin:
                         "admin:dspace_api_mapowanie_dspace_collections"
                     ),
                     "data-uczelnia-field": "id_uczelnia",
+                    "data-nazwa-field": "id_nazwa_kolekcji",
                 }
             )
         return formfield
 
+    def save_model(self, request, obj, form, change):
+        from dspace_api.kolekcje import uzupelnij_nazwe_kolekcji
+
+        if (
+            "collection_uuid" in form.changed_data
+            and "nazwa_kolekcji" not in form.changed_data
+        ):
+            # Zmieniono kolekcję, a nazwa została po poprzedniej.
+            obj.nazwa_kolekcji = ""
+        uzupelnij_nazwe_kolekcji(obj)
+        super().save_model(request, obj, form, change)
+
+    @admin.display(description="Kolekcja DSpace", ordering="nazwa_kolekcji")
+    def kolekcja(self, obj):
+        return kolekcja_html(obj)
+
+
+def kolekcja_html(obj):
+    """Nazwa kolekcji docelowej; dla zapisów sprzed zapamiętywania nazw —
+    UUID z dopiskiem, jak ją uzupełnić."""
+    if obj.nazwa_kolekcji:
+        return format_html(
+            '{}<br><small class="grp-help">{}</small>',
+            obj.nazwa_kolekcji,
+            obj.collection_uuid,
+        )
+    return format_html(
+        '<code>{}</code><br><small class="grp-help">{}</small>',
+        obj.collection_uuid,
+        "nazwa nieznana — zapisz ponownie, BPP pobierze ją z DSpace",
+    )
+
 
 @admin.register(Mapowanie_DSpace)
 class Mapowanie_DSpaceAdmin(_KolekcjaDSpacePickerMixin, admin.ModelAdmin):
-    list_display = ["uczelnia", "charakter_formalny", "collection_uuid", "opis"]
+    list_display = ["uczelnia", "charakter_formalny", "kolekcja", "opis"]
     list_filter = ["uczelnia"]
     autocomplete_fields = ["charakter_formalny"]
-    search_fields = ["opis"]
+    search_fields = ["opis", "nazwa_kolekcji"]
 
     def get_urls(self):
         urls = super().get_urls()
@@ -813,18 +846,19 @@ class Regula_Kolekcji_DSpaceAdmin(
         "nazwa",
         "uczelnia",
         "zapytanie",
-        "collection_uuid",
+        "kolekcja",
         "kolejnosc",
         "aktywna",
         "pasujace_rekordy",
     ]
     list_filter = ["uczelnia", "aktywna"]
-    search_fields = ["nazwa", "zapytanie"]
+    search_fields = ["nazwa", "zapytanie", "nazwa_kolekcji"]
     fields = [
         "uczelnia",
         "nazwa",
         "zapytanie",
         "collection_uuid",
+        "nazwa_kolekcji",
         "kolejnosc",
         "aktywna",
         "pasujace_rekordy",

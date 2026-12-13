@@ -8,10 +8,15 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ('bpp', '0565_staryslug_object_id_ze_znakiem'),
-        ('dspace_api', '0007_mapowanie_pol_dspace'),
+        ('dspace_api', '0008_mapowanie_pola_dspace_dane_badawcze'),
     ]
 
     operations = [
+        migrations.AddField(
+            model_name='mapowanie_dspace',
+            name='nazwa_kolekcji',
+            field=models.CharField(blank=True, default='', help_text='Wypełniana sama po wybraniu kolekcji z listy pobranej z DSpace; gdy zostanie pusta, BPP pobierze nazwę z DSpace przy zapisie. Służy tylko do wyświetlania (tabelki, komunikaty po wysyłce).', max_length=255, verbose_name='Nazwa kolekcji DSpace'),
+        ),
         migrations.AddField(
             model_name='senttodspace',
             name='mapped_collections',
@@ -24,6 +29,7 @@ class Migration(migrations.Migration):
                 ('nazwa', models.CharField(max_length=255, verbose_name='Nazwa')),
                 ('zapytanie', models.TextField(help_text='Zapytanie DjangoQL po rekordach — takie samo jak na stronie „Szukaj zapytaniem”, np. jezyk.skrot = "en" albo charakter_formalny.skrot = "AC" and rok >= 2020.', verbose_name='Warunek (zapytanie)')),
                 ('collection_uuid', models.UUIDField(verbose_name='UUID kolekcji DSpace')),
+                ('nazwa_kolekcji', models.CharField(blank=True, default='', help_text='Wypełniana sama po wybraniu kolekcji z listy pobranej z DSpace; gdy zostanie pusta, BPP pobierze nazwę z DSpace przy zapisie. Służy tylko do wyświetlania (tabelki, komunikaty po wysyłce).', max_length=255, verbose_name='Nazwa kolekcji DSpace')),
                 ('kolejnosc', models.PositiveSmallIntegerField(default=0, verbose_name='Kolejność')),
                 ('aktywna', models.BooleanField(default=True, verbose_name='Aktywna')),
                 ('uczelnia', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='reguly_kolekcji_dspace', to='bpp.uczelnia', verbose_name='Uczelnia')),
