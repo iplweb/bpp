@@ -38,6 +38,10 @@ CHARAKTER_OGOLNY_ROZDZIAL = "roz"
 CHARAKTER_OGOLNY_KSIAZKA = "ksi"
 CHARAKTER_OGOLNY_INNE = "xxx"
 
+#: Źródło-zaślepka, które importer PBN zakłada dla publikacji bez czasopisma
+#: po stronie PBN. To nie jest prawdziwy tytuł — nie trafia do metadanych.
+NAZWA_ZRODLA_ZASTEPCZEGO_PBN = "Brak źródła po stronie PBN"
+
 
 class DZIEDZINA(IntEnum):
     NAUKI_HUMANISTYCZNE = 1
