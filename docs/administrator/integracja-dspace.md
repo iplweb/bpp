@@ -184,6 +184,30 @@ Ten sam link pojawia się też:
 Gdy w ustawieniach uczelni zaznaczono **„Linki do repozytorium przez
 hdl.handle.net”**, link ma postać `https://hdl.handle.net/{handle}`.
 
+### Kosz: wycofanie z repozytorium
+
+Gdy praca wysłana z BPP trafi do **kosza** (przycisk „Usuń”, akcja masowa,
+API), BPP po zapisaniu zmiany **wycofuje** jej rekord w DSpace (withdraw) —
+nie kasuje go. Rekord wycofany zachowuje handle, ale znika z wyszukiwania
+i przeglądania, a jego metadane widzi tylko administrator repozytorium.
+Po **przywróceniu z kosza** BPP przywraca rekord w DSpace (reinstate).
+Po usunięciu w adminie pojawia się komunikat „praca zostanie wycofana
+z repozytorium DSpace”.
+
+- Dotyczy tylko prac **wysłanych z BPP** (z UUID itemu) do uczelni
+  z włączonym eksportem i adresem API. Odpowiedniki (sekcja 5) nie są
+  ruszane.
+- Wycofanie wymaga konta API z uprawnieniami **administratora** DSpace
+  (`PATCH /api/core/items/{uuid}`, ścieżka `/withdrawn`).
+- Operacja idzie w tle (Celery). Gdy DSpace nie odpowiada, usunięcie
+  w BPP i tak się wykonuje, a próba jest ponawiana kilka razy
+  (z rosnącym odstępem, łącznie ok. pół godziny).
+- Stan widać na liście wysyłek: kolumna i filtr **„Wycofany
+  z repozytorium”**, a w szczegółach wpisu — data wycofania i ostatni
+  błąd („Błąd wycofania / przywrócenia”).
+- Praca w koszu nie jest wysyłana ponownie (status „pominieto”, powód
+  „rekord jest w koszu”).
+
 ## 5. Odpowiedniki prac niewysłanych z BPP
 
 Prace, które trafiły do repozytorium inną drogą niż wysyłka z BPP, można
