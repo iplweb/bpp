@@ -283,6 +283,33 @@ class UczelniaView(
         return super().get_context_data(**context)
 
 
+def przekieruj_do_artykulu(request, slug):
+    """Adres ``siteblog:article-detail`` → artykuł na stronie uczelni.
+
+    ``Article.get_absolute_url()`` z django-site-blog reversuje
+    ``siteblog:article-detail`` (np. „Pokaż na stronie” w module
+    redagowania), a BPP pokazuje artykuły na stronie uczelni
+    (``bpp:browse_artykul``). Najpierw uczelnia bieżącego hosta; gdy
+    artykuł nie jest na niej widoczny — pierwsza uczelnia, na której jest.
+    Brak opublikowanego artykułu albo uczelni, która go pokazuje → 404.
+    """
+    article = Article.objects.filter(slug=slug, status=Article.STATUS.published).first()
+    if article is None:
+        raise Http404("Nie znaleziono artykułu.")
+
+    kandydaci = [Uczelnia.objects.get_for_request(request)]
+    kandydaci.extend(Uczelnia.objects.order_by("pk"))
+    for uczelnia in kandydaci:
+        if (
+            uczelnia is not None
+            and artykuly_na_stronie(uczelnia).filter(pk=article.pk).exists()
+        ):
+            return redirect(
+                "bpp:browse_artykul", slug=uczelnia.slug, article_slug=article.slug
+            )
+    raise Http404("Artykuł nie jest widoczny na stronie żadnej uczelni.")
+
+
 def browse_wydzial_redirect(request, slug):
     """Legacy URL (`/wydzial/<slug>/`) -- trwałe (301) przekierowanie na
     `/jednostka/<slug>/`.
