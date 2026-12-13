@@ -54,6 +54,10 @@ from .helpers.autocomplete_zbiorczo import (
     ModelSelect2Zbiorczo,
 )
 from .helpers.fieldsets import ADNOTACJE_FIELDSET, ZapiszZAdnotacjaMixin
+from .helpers.funkcja_kierownika import (
+    BlokadaWlasnegoKierownikaFormSetMixin,
+    ustaw_uzytkownika,
+)
 from .helpers.mixins import BppSoftDeleteAdminMixin
 from .helpers.okresy_pracy import OkresyPracyFormSetMixin
 from .helpers.site_filtered import SiteFilteredAdminMixin
@@ -202,6 +206,7 @@ class Autor_JednostkaInlineForm(forms.ModelForm):
 
 
 class Autor_JednostkaInlineFormSet(
+    BlokadaWlasnegoKierownikaFormSetMixin,
     OkresyPracyFormSetMixin,
     AutocompleteZbiorczoFormSetMixin,
     WspolneListyWyboruFormSetMixin,
@@ -254,6 +259,11 @@ class Autor_JednostkaInline(admin.TabularInline):
     form = Autor_JednostkaInlineForm
     formset = Autor_JednostkaInlineFormSet
     extra = 1
+
+    def get_formset(self, request, obj=None, **kwargs):
+        # Blokada funkcji „kierownik” we własnych zatrudnieniach potrzebuje
+        # użytkownika (helpers/funkcja_kierownika.py).
+        return ustaw_uzytkownika(super().get_formset(request, obj, **kwargs), request)
 
     def get_queryset(self, request):
         # FD#390: ten inline jest współdzielony przez AutorAdmin i

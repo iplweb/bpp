@@ -30,7 +30,6 @@ from ..forms import (
     VerifyForm,
 )
 from ..inny_pbn_uid import (
-    bez_zgody,
     inny_pbn_uid,
     jest_zgoda,
     waliduj_pbn_uid_sesji,
@@ -59,6 +58,7 @@ from .authors import (
     _ustaw_orcid_autora,
     _ustaw_pbn_uid_autora,
     dociagnij_osoby_pbn,
+    mozna_ustawic_orcid,
 )
 from .helpers import (
     BATCH_DETAIL,
@@ -79,6 +79,8 @@ from .helpers import (
 from .steps import (
     _is_chapter,
     _render_authors_step,
+    _render_klasyfikacja_full,
+    _render_klasyfikacja_step,
     _render_punktacja_step,
     _render_review_step,
     _render_source_step,
@@ -586,7 +588,8 @@ class VerifyView(ImporterPermissionMixin, View):
         form = VerifyForm(request.POST, ukryty_jezyk=session.ukryty_jezyk)
 
         if not form.is_valid():
-            return _render_verify_step(request, session, form=form)
+            # Formularz jest w kroku „Klasyfikacja” — tam pokazujemy błędy.
+            return _render_klasyfikacja_step(request, session, form=form)
 
         rodzaj = form.cleaned_data["rodzaj_rekordu"]
         session.rodzaj_rekordu = rodzaj
@@ -656,6 +659,19 @@ class VerifyView(ImporterPermissionMixin, View):
         nd["wdrozenie"] = cd.get("wdrozenie")
         wydzial = cd.get("wydzial")
         nd["wydzial_id"] = wydzial.pk if wydzial else None
+
+
+class KlasyfikacjaView(ImporterPermissionMixin, View):
+    """Formularz rodzaju rekordu, roku, charakteru, typu MNiSW i języka.
+
+    Krok po „Danych pracy” (``verify``). Zapis idzie przez ``VerifyView.post``
+    (formularz wysyła się na adres ``verify``)."""
+
+    def get(self, request, session_id):
+        session = self.get_scoped_or_404(ImportSession, pk=session_id)
+        if _is_htmx_partial(request):
+            return _render_klasyfikacja_step(request, session)
+        return _render_klasyfikacja_full(request, session)
 
 
 class SourceView(ImporterPermissionMixin, View):
@@ -1058,6 +1074,16 @@ class AuthorsConfirmView(ImporterPermissionMixin, View):
                 request, session, error=komunikat_innego_pbn_uid(problemy)
             )
 
+        # BPP-3V: ta sama osoba na kilku pozycjach z tym samym typem — rekord
+        # przyjmuje ją tylko raz, więc tworzenie pracy by się wywróciło.
+        from .publikacja import komunikat_zdublowanych_autorow, zdublowani_autorzy
+
+        zdublowani = zdublowani_autorzy(session)
+        if zdublowani:
+            return _render_authors_step(
+                request, session, error=komunikat_zdublowanych_autorow(zdublowani)
+            )
+
         # FD#517: sesja dodająca autorów do istniejącego rekordu kończy się
         # tutaj — nie przechodzi do punktacji ani tworzenia rekordu.
         from ..wzbogacanie import dodawanie_autorow
@@ -1344,12 +1370,7 @@ class AuthorSetOrcidView(ImporterPermissionMixin, View):
             session=session,
         )
 
-        if (
-            not imported.orcid
-            or not imported.matched_autor
-            or imported.matched_autor.orcid
-            or bez_zgody(imported)
-        ):
+        if not mozna_ustawic_orcid(imported):
             return HttpResponseBadRequest("Warunki ustawienia ORCID nie są spełnione.")
 
         _ustaw_orcid_autora(imported, request.user)
@@ -1472,10 +1493,15 @@ class CreateView(ImporterPermissionMixin, View):
             waliduj_dopisywanie_dyscyplin,
             waliduj_dyscypliny_autorow_spoza_uczelni,
         )
-        from .publikacja import waliduj_afiliacje_sesji
+        from .publikacja import (
+            waliduj_afiliacje_sesji,
+            waliduj_zdublowanych_autorow_sesji,
+        )
         from .steps import _render_review_full, _render_review_step
 
         try:
+            # BPP-3V: lista mogła się zmienić po kroku „Autorzy”.
+            waliduj_zdublowanych_autorow_sesji(session)
             waliduj_afiliacje_sesji(session)
             waliduj_pbn_uid_sesji(session)
             # FD#640: autor spoza uczelni z dyscypliną ze zgłoszenia (np.

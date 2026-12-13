@@ -220,3 +220,59 @@ def rekord_z_odpowiednikiem_pbn(session):
         zajety = None
     session._fd512_zajety_odpowiednik = zajety
     return zajety
+
+
+@register.simple_tag(takes_context=True)
+def jest_zdublowany(context, author):
+    """BPP-3V: czy wiersz to ta sama osoba z tym samym typem co inny wiersz.
+
+    Tabela kroku „Autorzy” podaje zbiór w kontekście (``zdublowani_pk``,
+    jedno zapytanie na całą listę); wiersz odświeżany pojedynczo liczy go sam.
+    """
+    zdublowani = context.get("zdublowani_pk")
+    if zdublowani is None:
+        from importer_publikacji.views.publikacja import pk_zdublowanych_autorow
+
+        zdublowani = pk_zdublowanych_autorow(author.session)
+    return author.pk in zdublowani
+
+
+@register.filter
+def mozna_ustawic_orcid(author):
+    """Czy pokazać przy wierszu przycisk „ORCID” (BPP-3V: nie, gdy ORCID
+    ma w BPP ktoś inny albo źródło dało go kilku osobom)."""
+    from importer_publikacji.views.authors import mozna_ustawic_orcid as warunek
+
+    return warunek(author)
+
+
+@register.simple_tag
+def kroki_importu(session, biezacy, htmx=True):
+    """Zakładki kroków kreatora i adresy „Wstecz”/„Dalej” dla ekranu
+    ``biezacy`` (patrz :func:`importer_publikacji.kroki.kroki_importu`)."""
+    from ..kroki import kroki_importu as _kroki_importu
+    from ..models import ImportSession
+
+    if session is not None and not isinstance(session, ImportSession):
+        # Szablon renderowany bez prawdziwej sesji (np. testy szablonów
+        # z atrapą) — bez zakładek i bez adresów kroków.
+        return {
+            "biezacy": biezacy,
+            "zakladki": [],
+            "wstecz_url": None,
+            "dalej_url": None,
+            "dalej_htmx": True,
+            "tylko_do_odczytu": False,
+            "htmx": htmx,
+        }
+    return _kroki_importu(session, biezacy, htmx=htmx)
+
+
+@register.simple_tag
+def kroki_zadania(session):
+    """Zakładki dla strony statusu zadania (pobieranie albo tworzenie pracy):
+    bieżący etap to „Pobranie” albo „Tworzenie pracy”, linki bez HTMX."""
+    from ..kroki import _tworzenie_pracy
+
+    etap = "tworzenie" if _tworzenie_pracy(session) else "dane"
+    return kroki_importu(session, etap, htmx=False)

@@ -30,6 +30,10 @@ from .helpers import (
     WspolneListyWyboruFormSetMixin,
 )
 from .helpers.fieldsets import ADNOTACJE_FIELDSET
+from .helpers.funkcja_kierownika import (
+    BlokadaWlasnegoKierownikaFormSetMixin,
+    ustaw_uzytkownika,
+)
 from .helpers.mixins import ZapiszZAdnotacjaMixin
 from .helpers.okresy_pracy import OkresyPracyFormSetMixin
 from .helpers.site_filtered import SiteFilteredAdminMixin
@@ -179,7 +183,10 @@ class Autor_JednostkaForm(forms.ModelForm):
 
 
 class Autor_JednostkaFormSet(
-    OkresyPracyFormSetMixin, WspolneListyWyboruFormSetMixin, LimitingFormset
+    BlokadaWlasnegoKierownikaFormSetMixin,
+    OkresyPracyFormSetMixin,
+    WspolneListyWyboruFormSetMixin,
+    LimitingFormset,
 ):
     """Nakładające się okresy pracy — błąd formularza zamiast 500 (FD#640)."""
 
@@ -264,7 +271,11 @@ class Autor_JednostkaInline(admin.TabularInline):
         return qs
 
     def get_formset(self, request, obj=None, **kwargs):
-        formset = super().get_formset(request, obj, **kwargs)
+        # Blokada funkcji „kierownik” we własnych zatrudnieniach potrzebuje
+        # użytkownika (helpers/funkcja_kierownika.py).
+        formset = ustaw_uzytkownika(
+            super().get_formset(request, obj, **kwargs), request
+        )
         if obj is None or obj.pk is None:
             return formset
 

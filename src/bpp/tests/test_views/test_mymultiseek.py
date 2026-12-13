@@ -257,10 +257,9 @@ def test_multiseek_export_requires_login(client):
 
 @pytest.mark.django_db
 def test_multiseek_export_tylko_get(logged_in_client):
-    """Trasa eksportu jest ``csrf_exempt`` w URLconf, co jest bezpieczne
-    wyłącznie dlatego, że widok przyjmuje tylko GET (bez efektów ubocznych
-    poza odczytem zapytania z własnej sesji). Gdyby dopuszczono POST —
-    trzeba zdjąć ``csrf_exempt``."""
+    """Eksport przyjmuje tylko GET (bez efektów ubocznych poza odczytem
+    zapytania z własnej sesji). Trasa nie jest ``csrf_exempt`` — POST bez
+    tokenu odrzuca już middleware CSRF (patrz ``test_multiseek_csrf``)."""
     from bpp.views.mymultiseek import MyMultiseekExport
 
     assert MyMultiseekExport.http_method_names == ["get"]

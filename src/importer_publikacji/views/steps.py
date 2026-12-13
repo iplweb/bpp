@@ -35,9 +35,14 @@ from ..forms import PunktacjaForm, SourceForm, VerifyForm
 from ..inny_pbn_uid import imiennicy, wiersze_bez_zgody
 from ..models import ImportedAuthor, ImportSession
 from ..providers.crossref import jest_licencja_cc
-from .authors import _niedopasowani_bez_odpowiednika_pbn, _orcid_settable_qs
+from .authors import (
+    _niedopasowani_bez_odpowiednika_pbn,
+    _orcid_settable_qs,
+    skad_orcid,
+)
 from .helpers import (
     STEP_AUTHORS,
+    STEP_KLASYFIKACJA,
     STEP_PUNKTACJA,
     STEP_REVIEW,
     STEP_SOURCE,
@@ -48,6 +53,15 @@ from .helpers import (
     _render_full_page,
     _with_breadcrumbs_oob,
 )
+
+
+def _wylacz_pola_w_podgladzie(form, session):
+    """Podgląd sesji zakończonej: wszystkie pola formularza wyłączone —
+    także widżety select2, których nie wyłącza ``<fieldset disabled>``."""
+    if session.tylko_do_odczytu:
+        for pole in form.fields.values():
+            pole.disabled = True
+    return form
 
 
 def _find_duplicates(session):
@@ -174,8 +188,10 @@ def _verify_context(request, session, form=None):
                 else ImportSession.RodzajRekordu.CIAGLE
             )
         form = VerifyForm(initial=initial, ukryty_jezyk=session.ukryty_jezyk)
+    _wylacz_pola_w_podgladzie(form, session)
 
-    existing = _find_duplicates(session)
+    # Podgląd sesji zakończonej: utworzony rekord nie jest „duplikatem”.
+    existing = [] if session.tylko_do_odczytu else _find_duplicates(session)
 
     doi = session.normalized_data.get("doi")
     # FD#512: brakujące pola importer dociąga z CrossRef sam. Przycisk
@@ -187,7 +203,11 @@ def _verify_context(request, session, form=None):
         for z in session.normalized_data.get("zrodla_dodatkowe") or []
     )
     suggest_crossref = bool(
-        doi and session.provider_name != "CrossRef" and not crossref_nie_zna
+        doi
+        and session.provider_name != "CrossRef"
+        and not crossref_nie_zna
+        # Podgląd sesji zakończonej: bez propozycji ponownego pobrania.
+        and not session.tylko_do_odczytu
     )
 
     # Diagnostyka pól z API
@@ -260,6 +280,25 @@ def _render_verify_full(request, session, form=None):
     """Renderuj pełną stronę z krokiem weryfikacji."""
     ctx = _verify_context(request, session, form)
     return _render_full_page(request, STEP_VERIFY, ctx)
+
+
+def _render_klasyfikacja_step(request, session, form=None):
+    """Partial kroku „Klasyfikacja” (formularz rodzaju rekordu, roku, typu…)
+    z HX-Push-Url. Dane pracy ogląda się krok wcześniej (``verify``)."""
+    ctx = _verify_context(request, session, form)
+    url = reverse(
+        "importer_publikacji:klasyfikacja",
+        kwargs={"session_id": session.pk},
+    )
+    response = render(request, STEP_KLASYFIKACJA, ctx)
+    response = _with_breadcrumbs_oob(response, request, session)
+    return _push_url(response, url)
+
+
+def _render_klasyfikacja_full(request, session, form=None):
+    """Pełna strona z krokiem „Klasyfikacja”."""
+    ctx = _verify_context(request, session, form)
+    return _render_full_page(request, STEP_KLASYFIKACJA, ctx)
 
 
 # --- Source step --------------------------------------------------------------
@@ -357,6 +396,7 @@ def _source_context(request, session, form=None):
             if nadrzedne_w_pbn is not None:
                 initial["wydawnictwo_nadrzedne_w_pbn"] = nadrzedne_w_pbn.pk
         form = SourceForm(initial=initial)
+    _wylacz_pola_w_podgladzie(form, session)
 
     return {
         "session": session,
@@ -399,6 +439,8 @@ def _authors_context(request, session):
     from django.db.models import Prefetch
 
     from ..models import ImportedAuthor_Candidate
+    from .authors import niezgodne_identyfikatory
+    from .publikacja import pk_zdublowanych_autorow
 
     candidates_qs = ImportedAuthor_Candidate.objects.select_related(
         "autor", "autor__aktualna_jednostka"
@@ -438,13 +480,26 @@ def _authors_context(request, session):
     stats["imiennicy"] = sum(1 for a in all_authors if imiennicy(a))
     stats["do_utworzenia"] = stats["unmatched"] - stats["imiennicy"]
 
-    orcid_settable_count = _orcid_settable_qs(session).count()
+    do_ustawienia = list(_orcid_settable_qs(session).select_related("session"))
+    orcid_settable_count = len(do_ustawienia)
+    # Napis przycisku mówi, skąd ORCID-y: „danych z Crossrefu” itd.
+    orcid_zrodla = " i ".join(
+        dict.fromkeys(
+            skad_orcid(w).removeprefix("w ").removeprefix("danych ")
+            for w in do_ustawienia
+        )
+    )
 
     return {
         "session": session,
         "authors": all_authors,
+        # BPP-3V: wiersze z tą samą osobą i typem — czerwona ramka w tabeli.
+        "zdublowani_pk": pk_zdublowanych_autorow(session),
+        # BPP-3V: ORCID / PBN UID ze źródła wskazujący kogoś innego.
+        "niezgodne_identyfikatory": niezgodne_identyfikatory(session),
         "stats": stats,
         "orcid_settable_count": orcid_settable_count,
+        "orcid_zrodla": orcid_zrodla,
         # FD#510: ilu z niedopasowanych powstałoby bez odpowiednika w PBN
         # (None = zbyt wielu, by sprawdzać przy każdym wyświetleniu).
         "bez_odpowiednika_pbn": _niedopasowani_bez_odpowiednika_pbn(session),
@@ -680,6 +735,7 @@ def _punktacja_context(request, session, form=None):
             "punkty_kbn": zapisane if zapisane not in (None, "") else sugestia.punkty
         }
         form = PunktacjaForm(initial=initial)
+    _wylacz_pola_w_podgladzie(form, session)
 
     return {
         "session": session,
@@ -754,6 +810,9 @@ def _zrodla_context(request, session, *, do_search=True, blad_wyboru=None):
     logged_in = _operator_pbn_logged_in(request.user)
 
     search = None
+    # Podgląd sesji zakończonej (tylko do odczytu) nie szuka już w PBN.
+    if session.tylko_do_odczytu:
+        do_search = False
     if do_search and logged_in and selected is None and not z_pbn_importu:
         search = _search_pbn_equivalents(session, request.user)
         # needs_auth w trakcie wyszukiwania = token nieważny po stronie PBN

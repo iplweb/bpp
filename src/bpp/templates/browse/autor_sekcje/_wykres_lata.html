@@ -12,7 +12,7 @@
           id="{{ form_id }}"
           action="{% url "bpp:browse_build_search" %}"
           class="autor-page__wykres-form">
-        {# Brak {% csrf_token %} celowo — BuildSearch jest @csrf_exempt, #}
+        {# Brak {% csrf_token %} celowo — token dosyła token-wyszukiwania.js, #}
         {# a token blokowałby cache_publiczny strony autora (_ZAWIERA_CSRF). #}
         {# Strona autora: filtr po autorze. Jednostka/źródło przekazują #}
         {# szukaj_pola (lista par nazwa–wartość) i szukaj_tytul. #}

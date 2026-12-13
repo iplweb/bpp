@@ -1,1 +1,0 @@
-Edycja konta z dostępem do wszystkich uczelni przez osobę z dostępem tylko do części uczelni nie wymaga już wyboru uczelni i nie zawęża zakresu konta — pole „Dostępne uczelnie” jest wtedy tylko do odczytu.

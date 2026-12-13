@@ -49,3 +49,32 @@ def test_data_section_z_pustymi_danymi_jest_pomijana():
     klucze = _klucze(przygotuj_sekcje(autor, uczelnia=None, request=None))
     assert KLUCZ_STATYSTYKI_CHARAKTER not in klucze
     assert KLUCZ_WYKRESY not in klucze
+
+
+
+def test_statystyki_charakteru_pomijane_przy_jednym_charakterze(
+    autor_jan_nowak, jednostka, wydawnictwo_ciagle, wydawnictwo_zwarte
+):
+    # Tabelka „charakter → liczba prac” z jednym wierszem nic nie mówi
+    # (powtarza liczbę prac z podsumowania) — sekcja znika, a sąsiad
+    # w pasie rozciąga się jak przy każdej pustej sekcji.
+    wydawnictwo_ciagle.dodaj_autora(autor_jan_nowak, jednostka)
+    wydawnictwo_zwarte.charakter_formalny = wydawnictwo_ciagle.charakter_formalny
+    wydawnictwo_zwarte.save()
+    wydawnictwo_zwarte.dodaj_autora(autor_jan_nowak, jednostka)
+
+    klucze = _klucze(przygotuj_sekcje(autor_jan_nowak, uczelnia=None, request=None))
+    assert KLUCZ_STATYSTYKI_CHARAKTER not in klucze
+
+
+def test_statystyki_charakteru_obecne_przy_dwoch_charakterach(
+    autor_jan_nowak, jednostka, wydawnictwo_ciagle, wydawnictwo_zwarte
+):
+    cf_ciagle = wydawnictwo_ciagle.charakter_formalny
+    assert cf_ciagle != wydawnictwo_zwarte.charakter_formalny
+    wydawnictwo_ciagle.dodaj_autora(autor_jan_nowak, jednostka)
+    wydawnictwo_zwarte.dodaj_autora(autor_jan_nowak, jednostka)
+
+    sekcje = przygotuj_sekcje(autor_jan_nowak, uczelnia=None, request=None)
+    staty = next(s for s in sekcje if s["klucz"] == KLUCZ_STATYSTYKI_CHARAKTER)
+    assert len(staty["dane"]["wiersze"]) == 2

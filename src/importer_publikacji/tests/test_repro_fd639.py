@@ -102,7 +102,7 @@ def test_weryfikacja_podpowiada_typ_mnisw(importer_user, typ_po, rf):
 def test_weryfikacja_html_pokazuje_typ_mnisw(importer_client, importer_user, typ_po):
     _ustaw_typ_kbn("journal-article", typ_po)
     session = _sesja_z_bibtex(importer_user, BIBTEX_ARTICLE)
-    url = reverse("importer_publikacji:verify", kwargs={"session_id": session.pk})
+    url = reverse("importer_publikacji:klasyfikacja", kwargs={"session_id": session.pk})
 
     html = importer_client.get(url).content.decode()
 

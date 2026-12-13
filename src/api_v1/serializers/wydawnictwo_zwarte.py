@@ -107,6 +107,7 @@ class Wydawnictwo_ZwarteSerializer(
             "pubmed_id",
             "pmc_id",
             "doi",
+            "dane_badawcze",
             "pbn_id",
             #
             "praca_wybitna",

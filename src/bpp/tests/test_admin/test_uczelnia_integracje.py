@@ -2,6 +2,8 @@
 dostępna wyłącznie dla superużytkownika, sekrety write-only, walidacja
 adresów API."""
 
+from unittest import mock
+
 import pytest
 from django.contrib.auth.models import Group, Permission
 from django.contrib.contenttypes.models import ContentType
@@ -174,7 +176,12 @@ def test_superuser_adres_api_na_host_publiczny_zapisany(
     res = admin_app.get(_url(uczelnia_z_integracjami))
     form = res.forms["uczelnia_form"]
     form["dspace_api_endpoint"] = "https://repo2.example.org/server/api"
-    res2 = form.submit()
+    # Nowy adres → próba pobrania rejestru pól DSpace; bez sieci w testach.
+    with mock.patch(
+        "dspace_api.rejestr.DSpaceClient.fetch_metadata_fields",
+        return_value={"dc.title"},
+    ):
+        res2 = form.submit()
 
     assert res2.status_code == 302, res2.text[:2000]
     u = Uczelnia.objects.get(pk=uczelnia_z_integracjami.pk)

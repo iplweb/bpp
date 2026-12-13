@@ -1,1 +1,0 @@
-Zalogowani użytkownicy znów widzą w indeksie autorów poprzednie nazwiska także tych autorów, którzy nie pokazują ich publicznie (zgodnie z opisem pola „Pokazuj poprzednie nazwiska”); niezalogowani ich nie widzą.

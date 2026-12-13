@@ -568,10 +568,21 @@ class BppSoftDeleteAdminMixin:
             return False
         try:
             obj.delete(user=request.user, reason=powod)
-            return True
         except (ProtectedError, RekordWKolejcePBN, NiedozwolonaZmianaKosza) as e:
             self.message_user(request, e.args[0], level=messages.ERROR)
             return False
+        self._komunikat_wycofania_z_dspace(request, obj)
+        return True
+
+    def _komunikat_wycofania_z_dspace(self, request, obj):
+        from dspace_api.wycofanie import wysylki_rekordu_w_dspace
+
+        if wysylki_rekordu_w_dspace(obj).filter(wycofany=False).exists():
+            self.message_user(
+                request,
+                f"„{obj}”: praca zostanie wycofana z repozytorium DSpace.",
+                level=messages.INFO,
+            )
 
     def _dlaczego_nie_mozna_usunac(self, obj):
         if getattr(obj, "pbn_uid_id", None):

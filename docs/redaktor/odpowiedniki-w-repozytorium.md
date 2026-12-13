@@ -22,26 +22,45 @@ zmienia w nim.
 
 Otwórz pracę do edycji (wydawnictwo ciągłe lub zwarte, patent, praca
 doktorska albo habilitacyjna) i przewiń na dół formularza, do sekcji
-**„Repozytorium DSpace”**. W polu **„Link do pracy w repozytorium”**
-wklej adres tej pracy z repozytorium, np.:
+**„Repozytorium DSpace”**. Sekcja to lista par **uczelnia — link do pracy
+w jej repozytorium**: wszystkie znane linki tej pracy, niezależnie od
+tego, skąd się wzięły. To te same linki, które widać na publicznej stronie
+pracy. Przy jednej uczelni w systemie jest to w praktyce jedno pole
+z nazwą uczelni.
 
-- `https://repozytorium.uczelnia.pl/items/<UUID>` — adres skopiowany
-  z paska przeglądarki na stronie pracy w repozytorium,
-- `https://repozytorium.uczelnia.pl/handle/11315/31255`,
-- `https://hdl.handle.net/11315/31255`,
-- albo sam handle `11315/31255` (wymaga ustawionego adresu repozytorium
-  uczelni — inaczej z samego handle nie da się zbudować linku).
+- **Praca wysłana z BPP** — w wierszu uczelni jest gotowy, klikalny link
+  z dopiskiem „wysłano z BPP”, bez pola do wpisania. Tego linku nie
+  zmienia się w formularzu pracy (wyznacza go wysyłka do repozytorium);
+  ma on też pierwszeństwo przed linkiem wpisanym wcześniej w BPP.
+- **Link wpisany ręcznie albo znaleziony automatycznie** — pole jest
+  wypełnione adresem, a pod nim widać, skąd link pochodzi („wpisany
+  ręcznie” albo „znaleziony automatycznie: zgodny DOI / zgodny tytuł
+  i rok”) i odnośnik „Otwórz w repozytorium”. Adres można zmienić albo
+  usunąć.
+- **Brak linku** — pole jest puste; wklej w nie adres tej pracy
+  z repozytorium, np.:
+    - `https://repozytorium.uczelnia.pl/items/<UUID>` — adres skopiowany
+      z paska przeglądarki na stronie pracy w repozytorium,
+    - `https://repozytorium.uczelnia.pl/handle/11315/31255`,
+    - `https://hdl.handle.net/11315/31255`,
+    - albo sam handle `11315/31255` (wymaga ustawionego adresu
+      repozytorium uczelni — inaczej z samego handle nie da się zbudować
+      linku).
 
-Zapisz rekord. Link od razu pojawia się na publicznej stronie pracy;
-w sekcji „Repozytorium DSpace” obok pola widać też gotowy link
-(„Zobacz w repozytorium”). Żeby link usunąć, wyczyść pole i zapisz.
-Wpisany link zastępuje powiązanie znalezione wcześniej automatycznie
-(sposób dopasowania zmienia się na „wpisany ręcznie”). Ręczny link nie
-wymaga skonfigurowanego API DSpace ani żadnych dodatkowych uprawnień —
-wystarczy prawo do edycji rekordu.
+Zapisz rekord. Link od razu pojawia się na publicznej stronie pracy.
+Żeby link usunąć, wyczyść pole i zapisz. Wpisany link zastępuje
+powiązanie znalezione wcześniej automatycznie (sposób dopasowania zmienia
+się na „wpisany ręcznie”). Ręczny link nie wymaga skonfigurowanego API
+DSpace ani żadnych dodatkowych uprawnień — wystarczy prawo do edycji
+rekordu. Wpisać lub zmienić można link uczelni, w której serwisie
+pracujesz; linki innych uczelni (w instalacji z kilkoma uczelniami) są
+tylko do odczytu. Użytkownik, który może pracę tylko oglądać, widzi same
+linki.
 
-W tej samej sekcji jest odnośnik **„Znajdź automatycznie dla wszystkich
-prac →”**, prowadzący do wyszukiwania opisanego niżej.
+Wyszukiwanie linków dla wszystkich prac naraz (opisane niżej) uruchamia
+się z menu albo przyciskiem **„Znajdź linki do prac w repozytorium”** na
+zakładce **„DSpace”** formularza uczelni (superużytkownik; przycisk jest
+widoczny, gdy uczelnia ma zapisany adres API DSpace).
 
 ## Automatyczne wyszukiwanie — wymagania
 

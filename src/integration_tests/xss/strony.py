@@ -97,6 +97,22 @@ STRONY_PUBLICZNE = [
         lambda d: reverse("bpp:ranking-autorow", args=(d.ciagle.rok, d.ciagle.rok)),
     ),
     Strona("logowanie", lambda d: reverse("login_form")),
+    Strona(
+        "raport autorów — formularz",
+        lambda d: (
+            reverse("nowe_raporty:raport_form", args=("raport-autorow",))
+            + f"?obiekt={d.autor.pk}"
+        ),
+        fikstury=("raporty_domyslne",),
+    ),
+    Strona(
+        "raport autorów — wynik",
+        lambda d: reverse(
+            "nowe_raporty:raport_generuj",
+            args=("raport-autorow", d.autor.pk, d.ciagle.rok, d.ciagle.rok),
+        ),
+        fikstury=("raporty_domyslne",),
+    ),
     Strona("wyszukiwarka", lambda d: reverse("multiseek:index")),
     Strona("wyszukiwarka — wyniki", lambda d: reverse("multiseek:results")),
     Strona("wyszukiwarka — podgląd wyników", lambda d: reverse("live-results")),

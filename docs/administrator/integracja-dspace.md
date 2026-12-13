@@ -38,7 +38,7 @@ nadać wybranym redaktorom w **Administracja → Użytkownicy**.
 
 Sekcję widzi i zmienia wyłącznie **superużytkownik**. W module
 redagowania wybierz z górnego menu **Struktura → Uczelnia**, otwórz obiekt
-uczelni, zakładkę **„Integracje”** i sekcję **„Repozytorium DSpace (eksport i linki)"**
+uczelni, zakładkę **„DSpace”** i sekcję **„Repozytorium DSpace (eksport i linki)"**
 (do grudnia 2026 nazywała się „DSpace”). Ustaw:
 
 ![Sekcja „Repozytorium DSpace (eksport i linki)” w formularzu uczelni](../images/administrator/integracja-dspace/01-sekcja-dspace.png)
@@ -52,6 +52,26 @@ uczelni, zakładkę **„Integracje”** i sekcję **„Repozytorium DSpace (eks
 | **Hasło API DSpace** | Hasło konta API. Przechowywane w bazie **w postaci zaszyfrowanej**. Zapisanego hasła formularz nie wyświetla — pole zostaje puste; wpisz hasło tylko wtedy, gdy chcesz je zmienić. |
 | **Domyślny język dc.language.iso** | Język wpisywany do metadanych Dublin Core, gdy rekord go nie określa (domyślnie `pl`). |
 | **Linki do repozytorium przez hdl.handle.net** | Gdy zaznaczone, link „Repozytorium DSpace” na stronie pracy prowadzi przez globalny resolver `https://hdl.handle.net/<handle>`. Zaznacz tylko wtedy, gdy prefiks handle repozytorium jest zarejestrowany i serwer handle repozytorium jest osiągalny z internetu (sprawdź, czy przykładowy link `https://hdl.handle.net/<handle>` otwiera rekord). Domyślnie odznaczone — link prowadzi przez adres repozytorium (`…/handle/<handle>`), co działa zawsze. |
+| **Rejestr pól DSpace** | Kiedy BPP ostatnio pobrało listę pól z rejestru metadanych DSpace i ile ich jest, oraz przycisk **„Autoryzuj ponownie”** (opis niżej). |
+
+### Sprawdzenie połączenia i rejestr pól
+
+Po zapisaniu formularza ze zmienionym adresem API, loginem albo hasłem BPP
+loguje się do DSpace i pobiera listę pól z rejestru metadanych
+repozytorium. Nad formularzem pojawia się komunikat „Zalogowano do DSpace,
+pobrano N pól z rejestru metadanych” albo ostrzeżenie z powodem (np.
+„DSpace odrzucił logowanie — sprawdź login i hasło API”). Rejestr jest
+w DSpace zwykle publiczny, więc przy odrzuconym logowaniu lista i tak
+zostaje pobrana — ale wysyłka prac nie zadziała, dopóki logowanie nie
+przejdzie.
+
+Lista pól jest zapisywana w BPP i używana do podpowiedzi i sprawdzania
+nazw w tabeli mapowania pól (rozdział 3) — zwykły zapis formularza uczelni
+nie łączy się już z DSpace. BPP nie odświeża jej samo: po dodaniu pola
+w DSpace (**Rejestry → Metadane**) albo żeby sprawdzić, czy login i hasło
+nadal działają, kliknij **„Autoryzuj ponownie”** przy wierszu **„Rejestr
+pól DSpace”**. Przycisk używa danych zapisanych w bazie, a niezapisane
+zmiany w formularzu przepadają — najpierw zapisz formularz.
 
 !!! note "Bezpieczeństwo hasła"
     Hasło API jest szyfrowane (Fernet) wspólnym kluczem instalacji
@@ -94,7 +114,80 @@ unikalna. Jeżeli rekord ma charakter, dla którego **nie ma** mapowania
 w danej uczelni, rekord **nie zostanie wysłany** do tej uczelni — redaktor
 zobaczy w podsumowaniu wysyłki konkretny powód pominięcia.
 
-## 3. Podgląd wysłanych rekordów i link do repozytorium
+## 3. Mapowanie pól BPP → DSpace
+
+Domyślnie BPP wysyła metadane w Dublin Core według stałego mapowania
+(tytuł → `dc.title`, rok → `dc.date.issued`, autorzy →
+`dc.contributor.author` itd.). Gdy repozytorium uczelni używa innych pól
+(np. własnego schematu `local`) albo części danych nie chcecie wysyłać,
+zmienisz to w formularzu uczelni, zakładka **„DSpace”**, tabela
+**„Mapowanie pól BPP → DSpace”** pod sekcją „Repozytorium DSpace (eksport
+i linki)” (widzi ją tylko superużytkownik).
+
+Każdy wiersz to jedno pole BPP z zamkniętej listy:
+
+| Kolumna | Znaczenie |
+|---|---|
+| **Pole w BPP** | Źródło danych, np. „DOI”, „Autorzy”, „Adres WWW (wolny dostęp)”. Na liście przy każdym polu widać jego domyślne pole DSpace. |
+| **Pole w DSpace** | `schemat.element[.kwalifikator]`, np. `dc.identifier.uri`. Po kliknięciu rozwija się lista pól z rejestru metadanych DSpace tej uczelni (zapisanego w BPP — patrz [Sprawdzenie połączenia i rejestr pól](#sprawdzenie-połączenia-i-rejestr-pól)); wpisany tekst ją zawęża. Można też wpisać pole spoza listy — przy zapisie i tak zostanie sprawdzone w rejestrze. |
+| **Wysyłaj** | Odznacz, żeby pola w ogóle nie wysyłać (pole DSpace może zostać puste). |
+
+Zasady:
+
+- **Pole BPP bez wiersza = mapowanie domyślne.** Pusta tabela oznacza
+  dokładnie to samo zachowanie co przed wprowadzeniem tej funkcji.
+- Pola dodatkowe (e-ISSN, e-ISBN, adresy WWW, PubMed ID, PMC ID, tom,
+  numer zeszytu, strony) domyślnie **nie są wysyłane** — dodaj wiersz
+  z polem DSpace, żeby je włączyć.
+- **Adres pracy w BPP (strona rekordu)** — absolutny adres publicznej
+  strony pracy w BPP, z domeną uczelni (`https://<domena uczelni>/…`, ta
+  sama strona, którą BPP pokazuje jako stronę rekordu). Dzięki niemu
+  w DSpace widać odnośnik zwrotny do BPP. Domyślnie trafia do
+  `dc.identifier.bpp`, ale **tylko wtedy, gdy to pole jest w zapisanym
+  rejestrze pól DSpace uczelni** — mają je repozytoria wdrażane przez
+  IPLWeb, a standardowy DSpace nie (wysłanie nieznanego pola sprawiłoby,
+  że DSpace odrzuci rekord). Gdy rejestru nie ma albo nie ma w nim tego
+  pola, adres po prostu nie jest wysyłany. Jeśli pole dodano w DSpace
+  później, odśwież rejestr przyciskiem **„Autoryzuj ponownie”**. Wiersz
+  w tabeli mapowania (np. na `dc.relation.uri`) działa jak dla innych pól.
+  Pole `dc.identifier.uri` w DSpace to handle nadawany przez sam DSpace
+  (link do rekordu w repozytorium), nie adres w BPP.
+- **Dyscypliny (dziedzina::dyscyplina wg klasyfikacji 2022)** — przypięte
+  dyscypliny autorów pracy (każda raz, w kolejności autorów), zapisane tak
+  jak w słowniku kontrolowanym `dyscypliny` repozytoriów wdrażanych przez
+  IPLWeb, czyli pełną ścieżką z dziedziną, np.
+  `Dziedzina nauk inżynieryjno-technicznych::inżynieria bezpieczeństwa`.
+  Dzięki temu praca wysłana z BPP pojawia się w DSpace w przeglądaniu po
+  dziedzinach i dyscyplinach (`/browse/dyscypliny`) tak samo jak opisana
+  ręcznie w formularzu. Domyślnie trafia do `dc.subject`, obok słów
+  kluczowych (nie zastępuje ich); w DSpace bez tego słownika to po prostu
+  dodatkowe słowa kluczowe — jeśli ich nie chcecie, wyłączcie to pole
+  w tabeli mapowania. BPP rozpoznaje dyscyplinę po **kodzie** (kod PBN
+  zapisany w BPP, np. „1.3” = historia), nie po nazwie, więc stara albo
+  zmieniona nazwa w BPP nie przeszkadza. Dyscypliny z klasyfikacji 2018 r.,
+  których kontynuacją jest dyscyplina z 2022 r. (automatyka, elektronika
+  i elektrotechnika; inżynieria lądowa i transport; weterynaria), trafiają
+  pod nazwę z 2022 r.; dyscypliny spoza klasyfikacji 2022 (np. ochrona
+  dziedzictwa i konserwacja zabytków) są pomijane.
+- Kilka pól BPP może trafić do tego samego pola DSpace — wartości zostaną
+  dopisane jedna po drugiej.
+- Nie ma szablonów ani sklejania wartości: jedno pole BPP → jedno pole DSpace.
+
+Przy zapisie BPP sprawdza nazwę pola: zawsze jej format, a dodatkowo,
+czy pole jest na zapisanej liście pól z rejestru metadanych repozytorium
+(pole spoza listy blokuje zapis, bo DSpace odrzuciłby wysyłkę rekordu).
+Komunikat błędu podaje, kiedy pobrano listę. Jeśli pole właśnie dodano
+w DSpace, odśwież listę przyciskiem **„Autoryzuj ponownie”** w sekcji
+„Repozytorium DSpace” i zapisz mapowanie jeszcze raz. Gdy BPP nie ma
+jeszcze zapisanej listy, pobiera ją przy pierwszym zapisie mapowania; gdy
+DSpace jest wtedy nieosiągalny, mapowanie zapisuje się, a nad formularzem
+pojawia się ostrzeżenie, że nazw nie sprawdzono.
+
+Zmiana mapowania zmienia wysyłane metadane, więc rekordy wysłane
+wcześniej zostaną zaktualizowane w DSpace przy najbliższej ponownej
+wysyłce.
+
+## 4. Podgląd wysłanych rekordów i link do repozytorium
 
 **Dane systemowe → Wysyłki do DSpace** (lista „Informacje o wysłaniu do
 DSpace”) to dziennik wszystkich
@@ -111,19 +204,48 @@ handle uzupełnią go automatycznie przy najbliższej ponownej wysyłce.
 Ten sam link pojawia się też:
 
 - na stronie edycji rekordu (Wydawnictwa ciągłe/zwarte, Patenty, Prace
-  doktorskie/habilitacyjne) — sekcja **„Repozytorium DSpace"**,
+  doktorskie/habilitacyjne) — sekcja **„Repozytorium DSpace"**: wiersz
+  z nazwą uczelni i klikalnym linkiem z dopiskiem „wysłano z BPP”,
 - na **publicznej** stronie szczegółów rekordu — w karcie „Linki
-  zewnętrzne" jako **„Repozytorium DSpace"**.
+  zewnętrzne" jako **„Repozytorium DSpace"** (etykietę, np. „Repozytorium
+  eRIKA”, i miejsce linku na liście ustawia administrator uczelni — patrz
+  [Linki zewnętrzne na stronie pracy](../redaktor/uczelnia.md#linki-zewnetrzne)).
 
 Gdy w ustawieniach uczelni zaznaczono **„Linki do repozytorium przez
 hdl.handle.net”**, link ma postać `https://hdl.handle.net/{handle}`.
 
-## 4. Odpowiedniki prac niewysłanych z BPP
+### Kosz: wycofanie z repozytorium
+
+Gdy praca wysłana z BPP trafi do **kosza** (przycisk „Usuń”, akcja masowa,
+API), BPP po zapisaniu zmiany **wycofuje** jej rekord w DSpace (withdraw) —
+nie kasuje go. Rekord wycofany zachowuje handle, ale znika z wyszukiwania
+i przeglądania, a jego metadane widzi tylko administrator repozytorium.
+Po **przywróceniu z kosza** BPP przywraca rekord w DSpace (reinstate).
+Po usunięciu w adminie pojawia się komunikat „praca zostanie wycofana
+z repozytorium DSpace”.
+
+- Dotyczy tylko prac **wysłanych z BPP** (z UUID itemu) do uczelni
+  z włączonym eksportem i adresem API. Odpowiedniki (sekcja 5) nie są
+  ruszane.
+- Wycofanie wymaga konta API z uprawnieniami **administratora** DSpace
+  (`PATCH /api/core/items/{uuid}`, ścieżka `/withdrawn`).
+- Operacja idzie w tle (Celery). Gdy DSpace nie odpowiada, usunięcie
+  w BPP i tak się wykonuje, a próba jest ponawiana kilka razy
+  (z rosnącym odstępem, łącznie ok. pół godziny).
+- Stan widać na liście wysyłek: kolumna i filtr **„Wycofany
+  z repozytorium”**, a w szczegółach wpisu — data wycofania i ostatni
+  błąd („Błąd wycofania / przywrócenia”).
+- Praca w koszu nie jest wysyłana ponownie (status „pominieto”, powód
+  „rekord jest w koszu”).
+
+## 5. Odpowiedniki prac niewysłanych z BPP
 
 Prace, które trafiły do repozytorium inną drogą niż wysyłka z BPP, można
 powiązać z rekordami repozytorium hurtowo: **Wyszukiwanie odpowiedników
 w DSpace** przeszukuje publiczne (anonimowe) REST API repozytorium po DOI,
 a potem po tytule i roku, a redaktor zatwierdza propozycje. Wymaga tylko
 **Adresu API DSpace** — nie trzeba włączać eksportu ani podawać loginu
-i hasła. Szczegóły:
+i hasła. Gdy adres API jest zapisany, na zakładce **„DSpace”** formularza
+uczelni jest przycisk **„Znajdź linki do prac w repozytorium”**, który
+otwiera formularz wyszukiwania z wybraną uczelnią. Szczegóły:
 [Linki do repozytorium dla prac niewysłanych z BPP](../redaktor/odpowiedniki-w-repozytorium.md).
