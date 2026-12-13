@@ -26,7 +26,6 @@ from ..util.edytor_biogramu import (
     BiogramFormMixin,
     TytulBiogramuInput,
 )
-from ..util.identyfikatory import IdentyfikatoryProfiliFormMixin
 from ..util.kadrowanie import ZdjecieAutoraField, ZdjecieAutoraFormMixin
 from .autor import Identyfikator_AutoraInline, WybranaPublikacjaAutoraInline
 from .core import BaseBppAdminMixin
@@ -65,7 +64,6 @@ class ZdjecieFilter(UzupelnioneFilter):
 class ProfilAutoraForm(
     ZdjecieAutoraFormMixin,
     BiogramFormMixin,
-    IdentyfikatoryProfiliFormMixin,
     forms.ModelForm,
 ):
     biogram = BiogramAdminField(
@@ -81,10 +79,6 @@ class ProfilAutoraForm(
             "biogram",
             "telefon",
             "www",
-            "wos_researcherid",
-            "scopus_author_id",
-            "google_scholar_id",
-            "url_profilu_uczelni",
         ]
         field_classes = {"zdjecie": ZdjecieAutoraField}
         widgets = {
@@ -129,17 +123,12 @@ class ProfilAutoraAdmin(SiteFilteredAdminMixin, BaseBppAdminMixin, admin.ModelAd
         ("Biogram", {"fields": ("biogram_tytul", "biogram")}),
         ("Kontakt", {"fields": ("telefon",)}),
         (
-            "Profile w serwisach zewnętrznych",
+            "Strona WWW",
             {
-                "description": "Możesz wkleić cały adres profilu — identyfikator "
-                "zostanie z niego wyciągnięty automatycznie.",
-                "fields": (
-                    "www",
-                    "wos_researcherid",
-                    "scopus_author_id",
-                    "google_scholar_id",
-                    "url_profilu_uczelni",
-                ),
+                "description": "Profile w serwisach (Web of Science, Scopus, "
+                "Google Scholar, Most Wiedzy…) wpisuje się niżej, w „Profile "
+                "w innych serwisach” — można wkleić cały adres profilu.",
+                "fields": ("www",),
             },
         ),
     )
@@ -244,10 +233,6 @@ class ProfilAutoraAdmin(SiteFilteredAdminMixin, BaseBppAdminMixin, admin.ModelAd
             nazwa
             for nazwa, wartosc in (
                 ("ORCID", obj.orcid),
-                ("WoS", obj.wos_researcherid),
-                ("Scopus", obj.scopus_author_id),
-                ("Google Scholar", obj.google_scholar_id),
-                ("uczelnia", obj.url_profilu_uczelni),
                 ("WWW", obj.www),
             )
             if wartosc

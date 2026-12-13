@@ -191,6 +191,10 @@ class BppConfig(AppConfig):
         # profil, czy prosta strona „Autor spoza uczelni”. Importy dodają je
         # bez zapisu ``Autor``; bump i tak jest jeden na transakcję.
         "Autor_Jednostka",
+        # FD#708: identyfikatory na stronie autora (wpis i słownik typów —
+        # nazwa, szablon adresu, kolejność).
+        "Identyfikator_Autora",
+        "Typ_Identyfikatora_Autora",
         # Faza C (#438): „wydział" to jednostka top-level, więc `Jednostka`
         # wyżej pokrywa też zapisy wydziałów — osobny wpis odpadł z modelem.
         "Jednostka",

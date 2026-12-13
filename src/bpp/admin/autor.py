@@ -27,7 +27,6 @@ from ..util.edytor_biogramu import (
     BiogramFormMixin,
     TytulBiogramuInput,
 )
-from ..util.identyfikatory import IdentyfikatoryProfiliFormMixin
 from ..util.kadrowanie import ZdjecieAutoraField, ZdjecieAutoraFormMixin
 from ..wersjonowanie import przelicz_aktualna_jednostke
 from .actions import (
@@ -297,7 +296,6 @@ class Autor_JednostkaInline(admin.TabularInline):
 class AutorForm(
     ZdjecieAutoraFormMixin,
     BiogramFormMixin,
-    IdentyfikatoryProfiliFormMixin,
     forms.ModelForm,
 ):
     biogram = BiogramAdminField(
@@ -347,10 +345,6 @@ class AutorForm(
             "expertus_id",
             "system_kadrowy_id",
             "pbn_uid",
-            "wos_researcherid",
-            "scopus_author_id",
-            "google_scholar_id",
-            "url_profilu_uczelni",
             "adnotacje",
         ]
         field_classes = {"zdjecie": ZdjecieAutoraField}
@@ -644,18 +638,6 @@ class AutorAdmin(
                     "zmarl",
                     "poprzednie_nazwiska",
                     "pokazuj_poprzednie_nazwiska",
-                ),
-            },
-        ),
-        (
-            "Profile w serwisach zewnętrznych",
-            {
-                "classes": ("grp-collapse grp-closed",),
-                "fields": (
-                    "wos_researcherid",
-                    "scopus_author_id",
-                    "google_scholar_id",
-                    "url_profilu_uczelni",
                 ),
             },
         ),

@@ -1,0 +1,37 @@
+{# FD#708: kolejność identyfikatorów na stronie autora dla tej uczelni. #}
+{# Admin → emoji. JS (kolejnosc_identyfikatorow_edytor.js) inicjuje #}
+{# jquery-ui .sortable i zapisuje kolejność do ukrytego inputa. #}
+<div class="kolejnosc-identyfikatorow-edytor"
+     data-kolejnosc-slownika="{{ kolejnosc_slownika_json }}">
+  <input type="hidden" name="{{ name }}" id="id_{{ name }}"
+         class="kolejnosc-identyfikatorow-wartosc" value="{{ value_json }}">
+  <p class="help">
+    Przeciągnij kafelki uchwytem ⠿, aby ustawić kolejność identyfikatorów
+    na stronie autora tej uczelni. Na stronie widać tylko te, które autor ma.
+  </p>
+  <p class="help kolejnosc-identyfikatorow-stan">
+    {% if wlasna %}
+      ✏️ Uczelnia ma własną kolejność — wygrywa ona z kolejnością
+      w słowniku <a href="{{ url_slownika }}">Typy identyfikatorów autorów</a>.
+      Typy dodane do słownika później trafią na koniec tej listy.
+    {% else %}
+      📖 Kolejność jak w słowniku
+      <a href="{{ url_slownika }}">Typy identyfikatorów autorów</a> — zmiana
+      kolejności w słowniku zmieni ją też tutaj. Przeciągnięcie kafelka
+      i zapisanie formularza ustawia własną kolejność uczelni.
+    {% endif %}
+  </p>
+  <ul class="kolejnosc-identyfikatorow-lista">
+    {% for typ in typy %}
+      <li class="kolejnosc-identyfikatorow-kafelek" data-pk="{{ typ.pk }}">
+        <span class="kolejnosc-uchwyt" title="Przeciągnij, aby zmienić kolejność" style="cursor: move;">⠿</span>
+        {{ typ.nazwa }}{% if typ.jest_systemowy %} <span class="grp-help">(pole autora)</span>{% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+  <p>
+    <button type="button" class="grp-button kolejnosc-identyfikatorow-przywroc">
+      ↩️ Przywróć kolejność ze słownika
+    </button>
+  </p>
+</div>

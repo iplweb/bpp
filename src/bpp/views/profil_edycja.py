@@ -2,10 +2,10 @@
 telefon i linki do profili w serwisach zewnętrznych.
 
 Zalogowany użytkownik powiązany z rekordem ``Autor`` edytuje TYLKO własny
-biogram, zdjęcie, telefon (FD#667) oraz identyfikatory profili WoS / Scopus /
-Google Scholar, identyfikatory w serwisach ze słownika typów identyfikatorów
-(FD#708) i adres profilu w portalu uczelni. Układ podstrony jest globalny
-per-Uczelnia i tu niedostępny (zarządza nim administrator).
+biogram, zdjęcie, telefon (FD#667) oraz identyfikatory w serwisach ze słownika
+typów identyfikatorów (FD#708: Web of Science, Scopus, Google Scholar, portal
+uczelni, Most Wiedzy…). Układ podstrony jest globalny per-Uczelnia i tu
+niedostępny (zarządza nim administrator).
 """
 
 import base64
@@ -34,7 +34,6 @@ from bpp.util.edytor_biogramu import (
     BiogramFormMixin,
     TytulBiogramuInput,
 )
-from bpp.util.identyfikatory import IdentyfikatoryProfiliFormMixin
 from bpp.util.kadrowanie import (
     ZdjecieAutoraField,
     ZdjecieAutoraFormMixin,
@@ -43,24 +42,21 @@ from bpp.util.kadrowanie import (
 from bpp.views.browse import AutorView
 from bpp.wersjonowanie import zmiana_ze_strony
 
-POLA_PROFILI_ZEWNETRZNYCH = (
-    "wos_researcherid",
-    "scopus_author_id",
-    "google_scholar_id",
-    "url_profilu_uczelni",
-)
-
-
 PREFIKS_POLA_IDENTYFIKATORA = "identyfikator_"
 
 
 class IdentyfikatoryZeSlownikaFormMixin:
     """Po jednym polu na każdy typ ze słownika „Typy identyfikatorów autorów”
-    (FD#708). Pusta wartość usuwa identyfikator autora w tym serwisie."""
+    (FD#708). Pusta wartość usuwa identyfikator autora w tym serwisie.
+
+    Wpisy systemowe (ORCID, PBN, …) pomijamy — ich wartości są w polach
+    autora i autor ich tu nie zmienia."""
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.typy_identyfikatorow = list(Typ_Identyfikatora_Autora.objects.all())
+        self.typy_identyfikatorow = list(
+            Typ_Identyfikatora_Autora.objects.filter(klucz_systemowy__isnull=True)
+        )
         obecne = {}
         if self.instance.pk is not None:
             obecne = {
@@ -102,6 +98,21 @@ class IdentyfikatoryZeSlownikaFormMixin:
             if nazwa not in self.pola_identyfikatorow
             or not self._pominiete_w_danych(nazwa)
         ]
+
+    def clean(self):
+        cleaned_data = super().clean()
+        for typ in self.typy_identyfikatorow:
+            nazwa = self._nazwa_pola(typ)
+            if self._pominiete_w_danych(nazwa) or nazwa not in cleaned_data:
+                continue
+            wartosc = typ.normalizuj(cleaned_data[nazwa])
+            try:
+                typ.waliduj_wartosc(wartosc)
+            except forms.ValidationError as e:
+                self.add_error(nazwa, e)
+                continue
+            cleaned_data[nazwa] = wartosc
+        return cleaned_data
 
     def _wartosci_identyfikatorow(self):
         """``{typ: wartość po normalizacji}`` — puste = do usunięcia."""
@@ -147,7 +158,6 @@ class ProfilForm(
     IdentyfikatoryZeSlownikaFormMixin,
     ZdjecieAutoraFormMixin,
     BiogramFormMixin,
-    IdentyfikatoryProfiliFormMixin,
     forms.ModelForm,
 ):
     """Cały profil w jednym formularzu — każdy przycisk zapisuje wszystko."""
@@ -161,7 +171,6 @@ class ProfilForm(
             "biogram_tytul",
             "biogram",
             "telefon",
-            *POLA_PROFILI_ZEWNETRZNYCH,
         ]
         help_texts = {
             "telefon": "Np. +48 81 448 60 00. Kto widzi numer na Twojej "
@@ -234,10 +243,7 @@ class ProfilEdycjaView(WymagajAutoraMixin, UpdateView):
         context = super().get_context_data(**kwargs)
         # Zapisany stan — ``object`` może nieść zmiany z błędnego formularza.
         context["autor"] = self._autor()
-        context["pola_profili"] = (
-            *POLA_PROFILI_ZEWNETRZNYCH,
-            *context["form"].pola_identyfikatorow,
-        )
+        context["pola_profili"] = context["form"].pola_identyfikatorow
         context["zapisano"] = self.request.session.pop(SESJA_ZAPISANO, None)
         return context
 

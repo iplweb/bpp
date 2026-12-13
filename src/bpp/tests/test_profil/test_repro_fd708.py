@@ -178,10 +178,6 @@ def _dane_profilu(**kw):
     dane = {
         "biogram": "",
         "www": "",
-        "wos_researcherid": "",
-        "scopus_author_id": "",
-        "google_scholar_id": "",
-        "url_profilu_uczelni": "",
         "wybrane_publikacje-TOTAL_FORMS": "0",
         "wybrane_publikacje-INITIAL_FORMS": "0",
         "identyfikatory-TOTAL_FORMS": "0",
@@ -276,3 +272,294 @@ def test_podglad_pokazuje_niezapisany_identyfikator(
     ).content.decode()
     assert 'href="https://openalex.org/A5023888391"' in tresc
     assert not autor.identyfikatory.exists()
+
+
+# --- etap 2: WoS / Scopus / Scholar / portal uczelni w słowniku, kolejność ---
+
+
+def _systemowy(klucz):
+    return Typ_Identyfikatora_Autora.objects.get(klucz_systemowy=klucz)
+
+
+def _etykiety_na_stronie(client, autor):
+    import re
+
+    tresc = client.get(autor.get_absolute_url()).content.decode()
+    return [
+        " ".join(e.split())
+        for e in re.findall(
+            r'<div class="autor-page__id-label">\s*([^<]+?)\s*(?:<|\n)', tresc
+        )
+    ]
+
+
+def test_slownik_ma_wpisy_systemowe_i_przeniesione_typy():
+    """Migracja 0569: kolejność jak dotąd na stronie autora."""
+    nazwy = list(Typ_Identyfikatora_Autora.objects.values_list("nazwa", flat=True))
+    oczekiwane = [
+        "ORCID",
+        "PBN",
+        "Web of Science ResearcherID",
+        "Scopus Author ID",
+        "Google Scholar",
+        "Profil w portalu uczelni",
+        "Ludzie Nauki",
+        "Most Wiedzy",
+        "OpenAlex",
+        "ResearchGate",
+        "System kadrowy",
+        "BPP ID",
+    ]
+    assert [n for n in nazwy if n in oczekiwane] == oczekiwane
+    assert set(
+        Typ_Identyfikatora_Autora.objects.exclude(
+            klucz_systemowy__isnull=True
+        ).values_list("klucz_systemowy", flat=True)
+    ) == {"orcid", "pbn", "system_kadrowy", "bpp_id"}
+
+
+@pytest.fixture
+def autor_z_identyfikatorami(uczelnia):
+    autor = baker.make(Autor, orcid="0000-0002-1825-0097")
+    Identyfikator_Autora.objects.create(
+        autor=autor, typ=_typ("Most Wiedzy"), wartosc="jan-k,1-0"
+    )
+    Identyfikator_Autora.objects.create(
+        autor=autor, typ=_typ("Scopus Author ID"), wartosc="7004212771"
+    )
+    return autor
+
+
+def test_strona_autora_kolejnosc_ze_slownika(client, autor_z_identyfikatorami):
+    assert _etykiety_na_stronie(client, autor_z_identyfikatorami) == [
+        "ORCID",
+        "Scopus Author ID",
+        "Most Wiedzy",
+        "BPP ID",
+    ]
+
+
+def test_przeciagniecie_w_slowniku_zmienia_kolejnosc(client, autor_z_identyfikatorami):
+    Typ_Identyfikatora_Autora.objects.filter(klucz_systemowy="bpp_id").update(
+        kolejnosc=0
+    )
+    assert _etykiety_na_stronie(client, autor_z_identyfikatorami)[0] == "BPP ID"
+
+
+def test_kolejnosc_uczelni_wygrywa_ze_slownikiem(
+    client, uczelnia, autor_z_identyfikatorami
+):
+    uczelnia.kolejnosc_identyfikatorow_autora = [
+        _systemowy("bpp_id").pk,
+        _typ("Most Wiedzy").pk,
+        _systemowy("orcid").pk,
+    ]
+    uczelnia.save()
+    # Typy spoza zapisanej listy (tu Scopus) — na końcu, wg słownika.
+    assert _etykiety_na_stronie(client, autor_z_identyfikatorami) == [
+        "BPP ID",
+        "Most Wiedzy",
+        "ORCID",
+        "Scopus Author ID",
+    ]
+
+
+def test_nazwa_wpisu_systemowego_to_etykieta_na_stronie(
+    client, autor_z_identyfikatorami
+):
+    Typ_Identyfikatora_Autora.objects.filter(klucz_systemowy="orcid").update(
+        nazwa="Identyfikator ORCID"
+    )
+    assert "Identyfikator ORCID" in _etykiety_na_stronie(
+        client, autor_z_identyfikatorami
+    )
+
+
+def test_brakujacy_wpis_systemowy_jest_odtwarzany(client, autor_z_identyfikatorami):
+    Typ_Identyfikatora_Autora.objects.filter(klucz_systemowy="bpp_id").delete()
+    assert "BPP ID" in _etykiety_na_stronie(client, autor_z_identyfikatorami)
+    assert _systemowy("bpp_id")
+
+
+def test_wpisu_systemowego_nie_da_sie_usunac_w_adminie(admin_client):
+    typ = _systemowy("orcid")
+    url = reverse("admin:bpp_typ_identyfikatora_autora_delete", args=[typ.pk])
+    from django.core.exceptions import PermissionDenied
+
+    try:
+        assert admin_client.post(url, {"post": "yes"}).status_code == 403
+    except PermissionDenied:
+        pass  # klient testowy przepuszcza wyjątek zamiast odpowiedzi 403
+    # Akcja „usuń zaznaczone” pomija wpisy systemowe.
+    from django.contrib.admin.sites import site
+    from django.contrib.messages.storage.fallback import FallbackStorage
+    from django.test import RequestFactory
+
+    request = RequestFactory().post("/")
+    request.session = {}
+    request._messages = FallbackStorage(request)
+    site._registry[Typ_Identyfikatora_Autora].delete_queryset(
+        request,
+        Typ_Identyfikatora_Autora.objects.filter(
+            pk__in=[typ.pk, _typ("OpenAlex").pk]
+        ),
+    )
+    assert Typ_Identyfikatora_Autora.objects.filter(pk=typ.pk).exists()
+    assert not Typ_Identyfikatora_Autora.objects.filter(nazwa="OpenAlex").exists()
+
+
+def test_wpis_systemowy_w_adminie_tylko_nazwa(admin_client):
+    url = reverse(
+        "admin:bpp_typ_identyfikatora_autora_change", args=[_systemowy("pbn").pk]
+    )
+    tresc = admin_client.get(url).content.decode()
+    assert 'name="nazwa"' in tresc
+    assert 'name="szablon_url"' not in tresc
+
+
+def test_wpisow_systemowych_nie_ma_w_inline_ani_w_moim_profilu(
+    client, django_user_model
+):
+    from django.forms import modelform_factory
+
+    formularz = modelform_factory(Identyfikator_Autora, fields=["typ"])()
+    wybor = formularz.fields["typ"].queryset
+    assert _systemowy("orcid") not in wybor
+    assert _typ("Google Scholar") in wybor
+
+    user, _autor = _user_z_autorem(django_user_model)
+    client.force_login(user)
+    tresc = client.get(reverse("bpp:profil-edycja")).content.decode()
+    assert f'name="identyfikator_{_systemowy("orcid").pk}"' not in tresc
+    assert f'name="identyfikator_{_typ("Google Scholar").pk}"' in tresc
+
+
+def test_moj_profil_scholar_z_parametrami(client, django_user_model):
+    user, autor = _user_z_autorem(django_user_model)
+    client.force_login(user)
+    typ = _typ("Google Scholar")
+    client.post(
+        reverse("bpp:profil-edycja"),
+        {
+            "zapisz": "profile",
+            f"identyfikator_{typ.pk}": (
+                "https://scholar.google.com/citations?user=qc6CJjYAAAAJ&hl=pl"
+            ),
+        },
+    )
+    assert autor.identyfikatory.get(typ=typ).wartosc == "qc6CJjYAAAAJ"
+
+
+# --- admin uczelni: kolejność identyfikatorów (zakładka „Profil”) ----------
+
+
+def test_admin_uczelni_pokazuje_pelna_liste(admin_app, uczelnia):
+    res = admin_app.get(reverse("admin:bpp_uczelnia_change", args=(uczelnia.pk,)))
+    assert "kolejnosc-identyfikatorow-edytor" in res.text
+    for typ in Typ_Identyfikatora_Autora.objects.all():
+        assert f'data-pk="{typ.pk}"' in res.text
+    assert "Kolejność jak w słowniku" in res.text
+
+
+def test_admin_uczelni_zapisuje_kolejnosc(admin_app, uczelnia):
+    import json
+
+    url = reverse("admin:bpp_uczelnia_change", args=(uczelnia.pk,))
+    form = admin_app.get(url).forms["uczelnia_form"]
+    bpp_id = _systemowy("bpp_id").pk
+    form["kolejnosc_identyfikatorow_autora"] = json.dumps([bpp_id, 999999, bpp_id])
+    assert form.submit().status_code == 302
+
+    uczelnia.refresh_from_db()
+    slownik = list(Typ_Identyfikatora_Autora.objects.values_list("pk", flat=True))
+    # Nieznane i powtórzone odpadają, reszta wg słownika na końcu.
+    assert uczelnia.kolejnosc_identyfikatorow_autora == [bpp_id] + [
+        pk for pk in slownik if pk != bpp_id
+    ]
+    assert "Uczelnia ma własną kolejność" in admin_app.get(url).text
+
+    # Kolejność równa słownikowi = brak własnej (uczelnia idzie za słownikiem).
+    form = admin_app.get(url).forms["uczelnia_form"]
+    form["kolejnosc_identyfikatorow_autora"] = json.dumps(slownik)
+    assert form.submit().status_code == 302
+    uczelnia.refresh_from_db()
+    assert uczelnia.kolejnosc_identyfikatorow_autora is None
+
+
+# --- migracja danych 0569 -------------------------------------------------
+
+
+MIGRACJA_0569 = ("bpp", "0569_identyfikatory_ze_slownika")
+
+
+def _sql(zapytanie, *parametry):
+    from django.db import connection
+
+    with connection.cursor() as cursor:
+        cursor.execute(zapytanie, parametry)
+        if cursor.description:
+            return cursor.fetchall()
+        return None
+
+
+@pytest.mark.django_db(transaction=True)
+def test_migracja_przenosi_pola_autora_do_slownika(uczelnia):
+    from pbn_api.tests.migracje_e2e_utils import (
+        cofnij_tylko,
+        przywroc_czubek_migracji,
+        zastosuj_tylko,
+    )
+
+    autor = baker.make(Autor)
+    pusty = baker.make(Autor)
+    try:
+        cofnij_tylko(MIGRACJA_0569)
+        _sql(
+            "UPDATE bpp_autor SET wos_researcherid=%s, scopus_author_id=%s, "
+            "google_scholar_id=%s, url_profilu_uczelni=%s WHERE id=%s",
+            "A-1234-2008",
+            "7004212771",
+            "qc6CJjYAAAAJ",
+            "https://ppm.example.edu.pl/X1/",
+            autor.pk,
+        )
+        _sql(
+            "UPDATE bpp_uczelnia SET etykieta_profilu_uczelni=%s WHERE id=%s",
+            "Portal Pracowników",
+            uczelnia.pk,
+        )
+        zastosuj_tylko(MIGRACJA_0569)
+
+        assert dict(
+            Identyfikator_Autora.objects.filter(autor=autor).values_list(
+                "typ__nazwa", "wartosc"
+            )
+        ) == {
+            "Web of Science ResearcherID": "A-1234-2008",
+            "Scopus Author ID": "7004212771",
+            "Google Scholar": "qc6CJjYAAAAJ",
+            # Etykieta z konfiguracji uczelni została nazwą typu.
+            "Portal Pracowników": "https://ppm.example.edu.pl/X1/",
+        }
+        assert not Identyfikator_Autora.objects.filter(autor=pusty).exists()
+
+        # Cofnięcie przywraca pola autora i etykietę uczelni.
+        cofnij_tylko(MIGRACJA_0569)
+        assert _sql(
+            "SELECT wos_researcherid, scopus_author_id, google_scholar_id, "
+            "url_profilu_uczelni FROM bpp_autor WHERE id=%s",
+            autor.pk,
+        ) == [
+            (
+                "A-1234-2008",
+                "7004212771",
+                "qc6CJjYAAAAJ",
+                "https://ppm.example.edu.pl/X1/",
+            )
+        ]
+        assert _sql(
+            "SELECT etykieta_profilu_uczelni FROM bpp_uczelnia WHERE id=%s",
+            uczelnia.pk,
+        ) == [("Portal Pracowników",)]
+    finally:
+        przywroc_czubek_migracji()

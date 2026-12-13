@@ -14,7 +14,7 @@ from reversion.models import Version
 
 from bpp.admin.autor import AutorForm
 from bpp.admin.profil_autora import ProfilAutoraAdmin, ProfilAutoraForm
-from bpp.models import Autor, ProfilAutora, Uczelnia
+from bpp.models import Autor, ProfilAutora, Typ_Identyfikatora_Autora, Uczelnia
 from bpp.util.edytor_biogramu import BiogramAdminField
 from bpp.util.obrazy import ROZMIAR_ZDJECIA_AUTORA
 
@@ -28,10 +28,6 @@ def _dane(**kw):
     dane = {
         "biogram": "",
         "www": "",
-        "wos_researcherid": "",
-        "scopus_author_id": "",
-        "google_scholar_id": "",
-        "url_profilu_uczelni": "",
         "wybrane_publikacje-TOTAL_FORMS": "0",
         "wybrane_publikacje-INITIAL_FORMS": "0",
         "identyfikatory-TOTAL_FORMS": "0",
@@ -132,7 +128,16 @@ def test_bledny_formularz_nie_zapisuje_ani_nie_tworzy_wersji(admin_client):
     autor = _autor(biogram="tekst")
     res = admin_client.post(
         reverse(ZMIANA, args=[autor.pk]),
-        _dane(biogram="<p>x</p>", scopus_author_id="abc"),
+        _dane(
+            biogram="<p>x</p>",
+            **{
+                "identyfikatory-TOTAL_FORMS": "1",
+                "identyfikatory-0-typ": str(
+                    Typ_Identyfikatora_Autora.objects.get(nazwa="Scopus Author ID").pk
+                ),
+                "identyfikatory-0-wartosc": "abc",
+            },
+        ),
     )
     assert res.status_code == 200
     autor.refresh_from_db()

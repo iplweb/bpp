@@ -444,11 +444,13 @@ wygląda tak jak dotychczas.
     miejsc zatrudnienia jest co najmniej dwa (albo gdy jedyne miejsce
     w historii to inna jednostka niż aktualna).
 
-W tej samej sekcji ustawisz **etykietę linku do profilu w portalu uczelni**
-(pole „Etykieta linku do profilu w portalu uczelni”, np. nazwa portalu
-pracowników Twojej uczelni). Pokazuje się ona przy linku z pola „Adres profilu w portalu
-uczelni" w rekordzie autora; gdy jest pusta, link opisany jest jako „Profil
-w portalu uczelni".
+W tej samej sekcji ustawisz **kolejność identyfikatorów** (ORCID, PBN, Web
+of Science, Scopus, Google Scholar, portal uczelni…) na stronie autora —
+patrz [Kolejność identyfikatorów na stronie autora](../redaktor/uczelnia.md#kolejnosc-identyfikatorow).
+Nazwę linku do profilu w portalu uczelni (np. „Portal Pracowników”) zmienia
+się w słowniku **„Typy identyfikatorów autorów”** (Dane systemowe) — to nazwa
+typu „Profil w portalu uczelni”.
+
 ## Ukrywanie nieużywanych pozycji słowników
 
 !!! question "Mam 46 języków na liście, a używam trzech. Co zrobić?"

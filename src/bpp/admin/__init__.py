@@ -199,14 +199,21 @@ class Typ_Identyfikatora_AutoraAdmin(
     BaseBppAdminMixin,
     admin.ModelAdmin,
 ):
-    """Słownik serwisów z profilami autorów (FD#708) — Ludzie Nauki, Most
-    Wiedzy itd. Typu użytego przy którymkolwiek autorze nie da się usunąć.
+    """Słownik identyfikatorów autorów na stronie autora (FD#708) — WoS,
+    Scopus, Google Scholar, Most Wiedzy itd. Typu użytego przy którymkolwiek
+    autorze nie da się usunąć.
+
+    Wpisy systemowe (ORCID, PBN, system kadrowy, BPP ID) biorą wartość z pól
+    autora; tu ustala się tylko ich nazwę i miejsce na liście. Nie da się
+    ich usunąć.
 
     Kolejność ustawiana przeciąganiem wierszy na liście (adminsortable2, pole
-    ``kolejnosc`` z Meta.ordering) — dlatego nie ma jej w kolumnach."""
+    ``kolejnosc`` z Meta.ordering) — dlatego nie ma jej w kolumnach. Uczelnia
+    może ją nadpisać u siebie (Uczelnia → zakładka „Profil”)."""
 
-    list_display = ["nazwa", "szablon_url", "liczba_autorow"]
+    list_display = ["nazwa", "rodzaj", "szablon_url", "liczba_autorow"]
     search_fields = ["nazwa", "szablon_url"]
+    fields = ["nazwa", "szablon_url", "wzorzec", "podpowiedz"]
 
     def get_queryset(self, request):
         return (
@@ -215,8 +222,42 @@ class Typ_Identyfikatora_AutoraAdmin(
             .annotate(_liczba_autorow=Count("identyfikatory_autorow"))
         )
 
+    def get_readonly_fields(self, request, obj=None):
+        if obj is not None and obj.jest_systemowy:
+            return ["rodzaj", "szablon_url", "wzorzec", "podpowiedz"]
+        return super().get_readonly_fields(request, obj)
+
+    def get_fields(self, request, obj=None):
+        if obj is not None and obj.jest_systemowy:
+            return ["nazwa", "rodzaj"]
+        return super().get_fields(request, obj)
+
+    def has_delete_permission(self, request, obj=None):
+        if obj is not None and obj.jest_systemowy:
+            return False
+        return super().has_delete_permission(request, obj)
+
+    def delete_queryset(self, request, queryset):
+        systemowe = queryset.filter(klucz_systemowy__isnull=False)
+        if systemowe.exists():
+            nazwy = ", ".join(str(t) for t in systemowe)
+            self.message_user(
+                request,
+                f"Wpisów systemowych ({nazwy}) nie da się usunąć — pominięto je.",
+                messages.WARNING,
+            )
+        super().delete_queryset(request, queryset.filter(klucz_systemowy__isnull=True))
+
+    @admin.display(description="Rodzaj")
+    def rodzaj(self, obj):
+        if obj.jest_systemowy:
+            return f"systemowy — {obj.get_klucz_systemowy_display()}"
+        return "ze słownika"
+
     @admin.display(description="Liczba autorów", ordering="_liczba_autorow")
     def liczba_autorow(self, obj):
+        if obj.jest_systemowy:
+            return "—"
         return obj._liczba_autorow
 
 
