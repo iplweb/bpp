@@ -664,6 +664,17 @@ class Autor(
         "pbn_api.Scientist", null=True, blank=True, on_delete=SET_NULL
     )
 
+    polon_id = models.CharField(
+        "Identyfikator pracownika w POL-on",
+        max_length=64,
+        null=True,
+        blank=True,
+        unique=True,
+        help_text="Identyfikator pracownika (employeeId) w API POL-on 2 — "
+        "uzupełnia go import autorów z POL-on; służy do dopasowania autora "
+        "przy kolejnych importach.",
+    )
+
     # Profile w zewnętrznych serwisach — przechowujemy identyfikatory, linki
     # budują właściwości ``*_url`` (por. ``bpp.util.identyfikatory``).
     wos_researcherid = models.CharField(

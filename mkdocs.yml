@@ -150,6 +150,7 @@ nav:
       - Konfiguracja PBN: administrator/konfiguracja-pbn.md
       - Integracja z PBN: administrator/integracja-pbn.md
       - Integracja z DSpace: administrator/integracja-dspace.md
+      - Integracja z API POL-on: administrator/integracja-polon-api.md
       - REST API: administrator/rest-api.md
       - Eksport CERIF / OpenAIRE: administrator/eksport-cerif.md
       - Widget wsparcia Freshdesk: administrator/widget-wsparcia-freshdesk.md

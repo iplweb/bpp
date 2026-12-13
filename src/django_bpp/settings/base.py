@@ -659,6 +659,7 @@ INSTALLED_APPS = [
     "oswiadczenia",
     "komparator_pbn",
     "import_polon",
+    "polon_api",
     "import_list_ministerialnych",
     "import_punktacji_zrodel",
     "snapshot_odpiec",

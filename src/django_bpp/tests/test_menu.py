@@ -75,6 +75,7 @@ def test_superuser_widzi_pelne_menu():
         "Wprowadzanie danych",
         "Raporty",
         "Administracja",
+        "POL-on API",
         "Mój profil",
     ]
 
