@@ -251,5 +251,17 @@ def kroki_importu(session, biezacy):
     """Zakładki kroków kreatora i adresy „Wstecz”/„Dalej” dla ekranu
     ``biezacy`` (patrz :func:`importer_publikacji.kroki.kroki_importu`)."""
     from ..kroki import kroki_importu as _kroki_importu
+    from ..models import ImportSession
 
+    if not isinstance(session, ImportSession):
+        # Szablon renderowany bez prawdziwej sesji (np. testy szablonów
+        # z atrapą) — bez zakładek i bez adresów kroków.
+        return {
+            "biezacy": biezacy,
+            "zakladki": [],
+            "wstecz_url": None,
+            "dalej_url": None,
+            "dalej_htmx": True,
+            "tylko_do_odczytu": False,
+        }
     return _kroki_importu(session, biezacy)
