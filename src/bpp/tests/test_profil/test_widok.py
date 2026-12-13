@@ -9,9 +9,24 @@ from model_bakery import baker
 from bpp.models import Autor
 
 
+@pytest.fixture
+def z_pracami(jednostka, wydawnictwo_ciagle, wydawnictwo_zwarte):
+    """Dopisz autora do dwóch prac — wyszukiwarka, raport i eksport są na
+    stronie tylko autora z pracami (wyszukiwarka: co najmniej z dwiema)."""
+
+    def dopisz(autor):
+        for praca in (wydawnictwo_ciagle, wydawnictwo_zwarte):
+            praca.dodaj_autora(autor, jednostka, zapisany_jako="Autor T.")
+        return autor
+
+    return dopisz
+
+
 @pytest.mark.django_db
-def test_strona_renderuje_biogram_i_wyszukiwarke(client):
-    autor = baker.make(Autor, biogram="**Bio** autora", biogram_format="md")
+def test_strona_renderuje_biogram_i_wyszukiwarke(client, z_pracami):
+    autor = z_pracami(
+        baker.make(Autor, biogram="**Bio** autora", biogram_format="md")
+    )
     resp = client.get(autor.get_absolute_url())
     assert resp.status_code == 200
     tresc = resp.content.decode()
@@ -37,7 +52,7 @@ def test_brak_linkow_raportu_gdy_raport_nieaktywny(client):
 
 
 @pytest.mark.django_db
-def test_linki_raportu_dla_publicznego_raportu(client):
+def test_linki_raportu_dla_publicznego_raportu(client, z_pracami):
     from nowe_raporty.models import DefinicjaRaportu
 
     DefinicjaRaportu.objects.filter(slug="raport-autorow").delete()
@@ -47,7 +62,7 @@ def test_linki_raportu_dla_publicznego_raportu(client):
         aktywny=True,
         poziom_dostepu=DefinicjaRaportu.DOSTEP_WSZYSCY,
     )
-    autor = baker.make(Autor)
+    autor = z_pracami(baker.make(Autor))
     tresc = client.get(autor.get_absolute_url()).content.decode()
     assert "Raport autora" in tresc
     assert reverse("nowe_raporty:raport_form", args=["raport-autorow"]) in tresc
@@ -88,8 +103,8 @@ def test_pusta_wizytowka_znika_a_afiliacja_zajmuje_caly_pas(client):
 
 
 @pytest.mark.django_db
-def test_wyszukiwarka_na_cala_szerokosc_bez_karty(client):
-    autor = baker.make(Autor)
+def test_wyszukiwarka_na_cala_szerokosc_bez_karty(client, z_pracami):
+    autor = z_pracami(baker.make(Autor))
     tresc = client.get(autor.get_absolute_url()).content.decode()
     assert _szerokosc_celi(tresc, "wyszukiwarka") == "large-12"
     poz = tresc.index('data-sekcja="wyszukiwarka"')
@@ -98,7 +113,7 @@ def test_wyszukiwarka_na_cala_szerokosc_bez_karty(client):
 
 @pytest.mark.django_db
 def test_afiliacja_jest_w_karcie(client):
-    autor = baker.make(Autor)
+    autor = baker.make(Autor, orcid="0000-0002-1825-0097")
     tresc = client.get(autor.get_absolute_url()).content.decode()
     poz = tresc.index('data-sekcja="afiliacja"')
     assert tresc.index('class="autor-page__karta"', poz) < tresc.index(

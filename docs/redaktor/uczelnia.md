@@ -38,8 +38,9 @@ jest podzielony na **zakładki**, a każda zakładka na sekcje:
 | **Redakcja** | „Opcje edycji”, „Podpowiadanie dyscyplin”, „Zgłaszanie publikacji” |
 | **Ewaluacja** | przydzielanie slotów, liczby N uczelni |
 | **PBN** | „PBN API” |
+| **DSpace** | „Repozytorium DSpace (eksport i linki)”, „Mapowanie pól BPP → DSpace” |
 | **Udostępnianie danych** | „REST API (/api/v1/)”, „Serwer MCP dla asystentów AI (/mcp)”, „OAI-PMH dla Primo (/oai/)”, „Eksport CERIF / OpenAIRE (/cerif-oai/)” |
-| **Integracje** | „Scopus”, „Clarivate Analytics API”, „ORCID”, „Repozytorium DSpace (eksport i linki)”, „Integracje Google” |
+| **Integracje** | „Scopus”, „Clarivate Analytics API”, „ORCID”, „Integracje Google” |
 | **Adnotacje** | adnotacje i data ostatniej zmiany rekordu |
 
 - Kliknij zakładkę, aby ją otworzyć. Między zakładkami można też

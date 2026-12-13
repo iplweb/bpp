@@ -47,6 +47,7 @@ def test_formularz_uczelni_ma_zakladki(admin_client, uczelnia):
         "redakcja",
         "ewaluacja",
         "pbn",
+        "dspace",
         "udostepnianie-danych",
         "integracje",
         "adnotacje",
@@ -57,3 +58,28 @@ def test_formularz_uczelni_ma_zakladki(admin_client, uczelnia):
         < tresc.index('name="pbn_api_root"')
         < tresc.index('id="grp-tabpanel-udostepnianie-danych"')
     )
+
+
+def test_zapis_uczelni_laczy_z_pbn_tylko_po_zmianie_konfiguracji(
+    admin_client, uczelnia, mocker
+):
+    """Próbne zapytanie do PBN (sieć) idzie tylko wtedy, gdy zmieniła się
+    konfiguracja połączenia, nie przy każdym zapisie formularza."""
+    from bpp.admin.uczelnia import UczelniaAdmin as Admin
+
+    Uczelnia.objects.filter(pk=uczelnia.pk).update(
+        pbn_integracja=True, pbn_app_name="aplikacja"
+    )
+    uczelnia.refresh_from_db()
+    klient = mocker.patch.object(Uczelnia, "pbn_client")
+    admin_obj = Admin(Uczelnia, admin.site)
+    request = mocker.Mock(user=mocker.Mock(is_superuser=True))
+    mocker.patch("bpp.admin.uczelnia.messages")
+
+    uczelnia.nazwa = uczelnia.nazwa + " (zmiana)"
+    admin_obj.save_model(request, uczelnia, form=mocker.Mock(), change=True)
+    klient.assert_not_called()
+
+    uczelnia.pbn_app_name = "inna aplikacja"
+    admin_obj.save_model(request, uczelnia, form=mocker.Mock(), change=True)
+    klient.assert_called_once()

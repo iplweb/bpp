@@ -4,6 +4,7 @@ import traceback
 from dspace_api.adapters import adapter_for
 from dspace_api.client import DSpaceClient
 from dspace_api.models import Mapowanie_DSpace, SentToDSpace
+from dspace_api.pola import mapowanie_pol_dla
 from dspace_api.selectors import jawne_pliki_rekordu, uczelnie_rekordu
 
 logger = logging.getLogger(__name__)
@@ -74,7 +75,7 @@ def _eksportuj_do_uczelni(rec, uczelnia):
 
     dc = adapter_for(
         rec, domyslny_jezyk=uczelnia.dspace_domyslny_jezyk_dc or "pl"
-    ).to_dspace_dict()
+    ).to_dspace_dict(mapowanie_pol_dla(uczelnia))
     aktualne = {str(el.id): el for el in jawne_pliki_rekordu(rec)}
 
     if not SentToDSpace.objects.check_if_upload_needed(

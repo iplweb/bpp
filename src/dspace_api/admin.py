@@ -110,8 +110,61 @@ class Mapowanie_DSpaceAdmin(admin.ModelAdmin):
                 self.admin_site.admin_view(self.collections_json_view),
                 name="dspace_api_mapowanie_dspace_collections",
             ),
+            path(
+                "metadatafields/",
+                self.admin_site.admin_view(self.metadatafields_json_view),
+                name="dspace_api_mapowanie_dspace_metadatafields",
+            ),
         ]
         return custom + urls
+
+    def metadatafields_json_view(self, request):
+        """Nazwy pól z rejestru metadanych DSpace uczelni jako JSON —
+        podpowiedzi przy mapowaniu pól w ustawieniach uczelni. Lista
+        zapisana w bazie (``dspace_api.rejestr``); DSpace odpytujemy tylko,
+        gdy uczelnia nie ma jeszcze zapisanej listy.
+
+        Tak jak przy kolekcjach: błąd połączenia to ``error`` ze statusem 200
+        i pustą listą (pole zostaje zwykłym polem tekstowym), brak uprawnień
+        → 403, uczelnia spoza zakresu użytkownika → 404."""
+        from dspace_api.client import BLEDY_DSPACE
+        from dspace_api.rejestr import rejestr_uczelni
+
+        if not moze_eksportowac_do_dspace(request.user):
+            return JsonResponse({"error": "Brak uprawnień.", "fields": []}, status=403)
+        uczelnia_id = request.GET.get("uczelnia") or ""
+        uczelnia = None
+        if uczelnia_id.isdigit():
+            uczelnia = (
+                _uczelnie_dostepne_dla(request.user).filter(pk=uczelnia_id).first()
+            )
+        if uczelnia is None:
+            return JsonResponse(
+                {"error": "Nie znaleziono uczelni.", "fields": []}, status=404
+            )
+        if not (uczelnia.dspace_api_endpoint or "").strip():
+            return JsonResponse(
+                {
+                    "error": "Uczelnia nie ma skonfigurowanego adresu API DSpace.",
+                    "fields": [],
+                }
+            )
+        try:
+            rejestr = rejestr_uczelni(uczelnia)
+        except BLEDY_DSPACE:
+            logger.warning(
+                "DSpace: pobranie rejestru metadanych nie powiodło się dla uczelni %s",
+                uczelnia_id,
+                exc_info=True,
+            )
+            return JsonResponse(
+                {
+                    "error": "Nie udało się pobrać rejestru metadanych z DSpace. "
+                    "Wpisz nazwę pola ręcznie.",
+                    "fields": [],
+                }
+            )
+        return JsonResponse({"fields": sorted(rejestr.pola)})
 
     def collections_json_view(self, request):
         """Zwróć listę kolekcji DSpace wybranej uczelni jako JSON.
