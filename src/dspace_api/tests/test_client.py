@@ -171,3 +171,47 @@ def test_client_delete_bitstream_wola_raw(fernet_key):
         client = DSpaceClient(u)
         client.delete_bitstream("bs-uuid-1")
         assert raw.delete_bitstream.called or raw.delete_dso.called
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("status", [200, 500])
+def test_client_patch_item_wysyla_put_i_sprawdza_status(fernet_key, status):
+    """Aktualizacja itemu: GET, podmiana metadanych, PUT; błąd HTTP nie może
+    przejść po cichu (wcześniej biblioteka tylko logowała i nic nie wysyłała,
+    a eksport raportował „zaktualizowano”)."""
+    from dspace_api.client import DSpaceApiError, DSpaceClient
+
+    u = baker.make("bpp.Uczelnia")
+    u.dspace_api_endpoint = "https://repo.x/server/api"
+    u.save()
+
+    with mock.patch("dspace_api.client.RawDSpaceClient") as RawCls:
+        raw = RawCls.return_value
+        raw.API_ENDPOINT = "https://repo.x/server/api"
+        raw.api_get.return_value = mock.Mock(
+            status_code=200,
+            json=lambda: {
+                "uuid": "u1",
+                "lastModified": "x",
+                "_links": {},
+                "metadata": {
+                    "dc.title": [{"value": "Stary"}],
+                    "dc.identifier.uri": [{"value": "https://repo.x/handle/1/2"}],
+                },
+            },
+        )
+        raw.api_put.return_value = mock.Mock(status_code=status, text="blad")
+        client = DSpaceClient(u)
+        nowe = {"dc.title": [{"value": "Nowy"}]}
+        if status == 500:
+            with pytest.raises(DSpaceApiError):
+                client.patch_item("u1", nowe)
+            return
+        client.patch_item("u1", nowe)
+
+    (url,) = raw.api_put.call_args.args
+    assert url == "https://repo.x/server/api/core/items/u1"
+    wyslane = raw.api_put.call_args.kwargs["json"]
+    assert wyslane["metadata"]["dc.title"] == [{"value": "Nowy"}]
+    assert wyslane["metadata"]["dc.identifier.uri"]
+    assert "lastModified" not in wyslane and "_links" not in wyslane

@@ -206,8 +206,30 @@ class DSpaceClient:
             )
 
     def patch_item(self, item_uuid, dc_dict):
-        item = Item({"uuid": str(item_uuid), "metadata": dc_dict, "inArchive": True})
-        self._raw.update_item(item)
+        """Zastąp metadane istniejącego itemu (``PUT /core/items/{uuid}``).
+
+        ``dspace-rest-client.update_item`` potrzebuje linku ``self`` z
+        odpowiedzi API — dla Itemu zbudowanego lokalnie jest pusty, więc
+        biblioteka tylko logowała błąd i nic nie wysyłała, a eksport
+        raportował „zaktualizowano”. Dlatego: pobierz item, podmień
+        metadane, wyślij PUT i sprawdź status sami. Pola, których BPP nie
+        wysyła (np. ``dc.identifier.uri``, daty DSpace), zostają z itemu."""
+        url = f"{self._raw.API_ENDPOINT}/core/items/{item_uuid}"
+        dane = self._get_json(url)
+        metadane = dict(dane.get("metadata") or {})
+        metadane.update(dc_dict)
+        dane["metadata"] = metadane
+        for klucz in ("lastModified", "_links", "_embedded"):
+            dane.pop(klucz, None)
+        r = self._raw.api_put(url, params=None, json=dane)
+        if r.status_code in (401, 403):
+            raise DSpaceBrakDostepu(
+                f"DSpace odmówił dostępu (HTTP {r.status_code}) do {url}"
+            )
+        if r.status_code != 200:
+            raise DSpaceApiError(
+                f"DSpace zwrócił HTTP {r.status_code} dla {url}: {r.text[:200]}"
+            )
         return item_uuid
 
     def ensure_bundle(self, item_uuid, name="ORIGINAL"):
