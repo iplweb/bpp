@@ -47,7 +47,16 @@ class DSpaceClient:
     def create_item(self, collection_uuid, dc_dict):
         item = Item({"metadata": dc_dict, "inArchive": True})
         created = self._raw.create_item(parent=str(collection_uuid), item=item)
-        return getattr(created, "uuid", None), getattr(created, "handle", "") or ""
+        uuid = getattr(created, "uuid", None)
+        if not uuid:
+            # dspace-rest-client połyka błędy HTTP (np. 500 z DSpace) i zwraca
+            # pusty obiekt — bez UUID dalsze kroki (bitstreamy, kolekcje)
+            # szłyby pod adres /items/None/….
+            raise DSpaceApiError(
+                f"DSpace nie utworzył rekordu w kolekcji {collection_uuid} "
+                "(brak UUID w odpowiedzi; szczegóły w logu serwera DSpace)"
+            )
+        return uuid, getattr(created, "handle", "") or ""
 
     def fetch_handle(self, item_uuid):
         """Pobierz handle (trwały identyfikator) istniejącego itemu — używane

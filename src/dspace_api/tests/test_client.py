@@ -88,6 +88,28 @@ def test_client_create_item_bez_handle_zwraca_pusty(fernet_key):
 
 
 @pytest.mark.django_db
+def test_client_create_item_blad_dspace_rzuca_wyjatek(fernet_key):
+    """Biblioteka połyka HTTP 500 z DSpace i zwraca pusty Item — nie wolno
+    wtedy iść dalej z UUID ``None`` (żądania pod /items/None/…)."""
+    from dspace_api.client import DSpaceApiError, DSpaceClient
+
+    u = baker.make("bpp.Uczelnia")
+    u.dspace_api_endpoint = "https://repo.x/server/api"
+    u.save()
+
+    with (
+        mock.patch("dspace_api.client.RawDSpaceClient") as RawCls,
+        mock.patch("dspace_api.client.Item"),
+    ):
+        created = mock.Mock()
+        created.uuid = None
+        RawCls.return_value.create_item.return_value = created
+
+        with pytest.raises(DSpaceApiError, match="nie utworzył rekordu"):
+            DSpaceClient(u).create_item("col", {})
+
+
+@pytest.mark.django_db
 def test_client_fetch_handle(fernet_key):
     from dspace_api.client import DSpaceClient
 

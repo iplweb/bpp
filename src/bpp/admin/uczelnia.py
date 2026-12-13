@@ -813,7 +813,7 @@ class UczelniaAdmin(
         dodaj = reverse("admin:dspace_api_regula_kolekcji_dspace_add")
         if reguly:
             tabela = format_html(
-                "<table><thead><tr><th>Nazwa</th><th>Warunek</th>"
+                '<table class="grp-table"><thead><tr><th>Nazwa</th><th>Warunek</th>'
                 "<th>Aktywna</th><th></th></tr></thead><tbody>{}</tbody>"
                 "</table>",
                 wiersze,
