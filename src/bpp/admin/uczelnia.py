@@ -297,6 +297,7 @@ class UczelniaAdmin(
     readonly_fields = ZapiszZAdnotacjaMixin.readonly_fields + (
         "rejestr_pol_dspace_stan",
         "reguly_kolekcji_dspace_lista",
+        "odpowiedniki_dspace_link",
     )
     fieldsets = (
         (
@@ -656,6 +657,7 @@ class UczelniaAdmin(
                     "dspace_domyslny_jezyk_dc",
                     "dspace_link_przez_hdl",
                     "rejestr_pol_dspace_stan",
+                    "odpowiedniki_dspace_link",
                 ),
             },
         ),
@@ -887,6 +889,34 @@ class UczelniaAdmin(
             lista,
             obj.pk,
             dodaj,
+            obj.pk,
+        )
+
+    @admin.display(description="Linki do prac w repozytorium")
+    def odpowiedniki_dspace_link(self, obj):
+        """Przycisk do wyszukiwania odpowiedników prac w repozytorium uczelni
+        (formularz „Wyszukiwanie odpowiedników w DSpace” z wybraną uczelnią).
+
+        Sekcja DSpace jest tylko dla superużytkownika (``get_fieldsets``),
+        a ten ma prawo ``dspace_api.add_dopasowanie_dspace``, więc metoda
+        (bez dostępu do requestu) nie sprawdza uprawnień osobno."""
+        from dspace_api.rejestr import adres_api
+
+        if obj is None or obj.pk is None:
+            return "Zapisz uczelnię, żeby wyszukać linki do prac w repozytorium."
+        if not adres_api(obj):
+            return (
+                "Żeby wyszukać linki do prac w repozytorium, najpierw podaj "
+                "adres API DSpace i zapisz formularz."
+            )
+        return format_html(
+            '<p><a class="grp-button" href="{}?uczelnia={}">Znajdź linki do '
+            "prac w repozytorium</a></p>"
+            '<p class="grp-help">Przeszukuje repozytorium uczelni (najpierw '
+            "po DOI, potem po tytule i roku) i proponuje linki dla prac, które "
+            "jeszcze ich nie mają. Linki trafiają do prac dopiero po "
+            "zatwierdzeniu propozycji.</p>",
+            reverse("admin:dspace_api_dopasowanie_dspace_add"),
             obj.pk,
         )
 

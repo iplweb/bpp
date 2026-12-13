@@ -224,6 +224,19 @@ Zasady:
 - Pola dodatkowe (e-ISSN, e-ISBN, adresy WWW, PubMed ID, PMC ID, tom,
   numer zeszytu, strony) domyślnie **nie są wysyłane** — dodaj wiersz
   z polem DSpace, żeby je włączyć.
+- **Adres pracy w BPP (strona rekordu)** — absolutny adres publicznej
+  strony pracy w BPP, z domeną uczelni (`https://<domena uczelni>/…`, ta
+  sama strona, którą BPP pokazuje jako stronę rekordu). Dzięki niemu
+  w DSpace widać odnośnik zwrotny do BPP. Domyślnie trafia do
+  `dc.identifier.bpp`, ale **tylko wtedy, gdy to pole jest w zapisanym
+  rejestrze pól DSpace uczelni** — mają je repozytoria wdrażane przez
+  IPLWeb, a standardowy DSpace nie (wysłanie nieznanego pola sprawiłoby,
+  że DSpace odrzuci rekord). Gdy rejestru nie ma albo nie ma w nim tego
+  pola, adres po prostu nie jest wysyłany. Jeśli pole dodano w DSpace
+  później, odśwież rejestr przyciskiem **„Autoryzuj ponownie”**. Wiersz
+  w tabeli mapowania (np. na `dc.relation.uri`) działa jak dla innych pól.
+  Pole `dc.identifier.uri` w DSpace to handle nadawany przez sam DSpace
+  (link do rekordu w repozytorium), nie adres w BPP.
 - Kilka pól BPP może trafić do tego samego pola DSpace — wartości zostaną
   dopisane jedna po drugiej.
 - Nie ma szablonów ani sklejania wartości: jedno pole BPP → jedno pole DSpace.
@@ -259,7 +272,8 @@ handle uzupełnią go automatycznie przy najbliższej ponownej wysyłce.
 Ten sam link pojawia się też:
 
 - na stronie edycji rekordu (Wydawnictwa ciągłe/zwarte, Patenty, Prace
-  doktorskie/habilitacyjne) — sekcja **„Repozytorium DSpace"**,
+  doktorskie/habilitacyjne) — sekcja **„Repozytorium DSpace"**: wiersz
+  z nazwą uczelni i klikalnym linkiem z dopiskiem „wysłano z BPP”,
 - na **publicznej** stronie szczegółów rekordu — w karcie „Linki
   zewnętrzne" jako **„Repozytorium DSpace"** (etykietę, np. „Repozytorium
   eRIKA”, i miejsce linku na liście ustawia administrator uczelni — patrz
@@ -275,5 +289,7 @@ powiązać z rekordami repozytorium hurtowo: **Wyszukiwanie odpowiedników
 w DSpace** przeszukuje publiczne (anonimowe) REST API repozytorium po DOI,
 a potem po tytule i roku, a redaktor zatwierdza propozycje. Wymaga tylko
 **Adresu API DSpace** — nie trzeba włączać eksportu ani podawać loginu
-i hasła. Szczegóły:
+i hasła. Gdy adres API jest zapisany, na zakładce **„DSpace”** formularza
+uczelni jest przycisk **„Znajdź linki do prac w repozytorium”**, który
+otwiera formularz wyszukiwania z wybraną uczelnią. Szczegóły:
 [Linki do repozytorium dla prac niewysłanych z BPP](../redaktor/odpowiedniki-w-repozytorium.md).
