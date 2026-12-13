@@ -7,6 +7,7 @@ import pytest
 import requests
 from django.contrib import messages
 from django.urls import reverse
+from django.utils.html import strip_tags
 from model_bakery import baker
 
 WLASCICIELSKA = "66666666-6666-6666-6666-666666666666"
@@ -119,12 +120,13 @@ def test_nazwy_kolekcji_dspace_niedostepny_daje_uuid(uczelnia_dspace):
 # --- Komunikat po wysyłce ------------------------------------------------------
 
 
-def _wynik(uczelnia, status, kolekcje=(), powod=""):
+def _wynik(uczelnia, status, kolekcje=(), powod="", handle=""):
     return {
         "uczelnia": uczelnia,
         "status": status,
         "powod": powod,
         "kolekcje": list(kolekcje),
+        "handle": handle,
     }
 
 
@@ -160,6 +162,7 @@ def test_akcja_podsumowuje_kolekcje(uczelnia_dspace):
 
     fetch.assert_called_once()
     (_, tekst, poziom), _ = modeladmin.message_user.call_args_list[0]
+    tekst = strip_tags(tekst)
     assert poziom == messages.SUCCESS
     assert "wysłano: 1" in tekst
     assert "zaktualizowano: 1" in tekst
@@ -308,3 +311,46 @@ def test_mapowania_pokazuja_nazwe_kolekcji(uczelnia_dspace, admin_client):
         reverse("admin:dspace_api_mapowanie_dspace_changelist")
     ).content.decode()
     assert "Test: kolekcja główna" in tresc
+
+
+def _wyslij(uczelnia, ile):
+    """Wysyłka ``ile`` prac (każda do kolekcji właścicielskiej, z handle)
+    — zwraca treść komunikatu sukcesu."""
+    from dspace_api.actions import wyslij_do_dspace
+
+    baker.make(
+        "dspace_api.Mapowanie_DSpace",
+        uczelnia=uczelnia,
+        collection_uuid=WLASCICIELSKA,
+        nazwa_kolekcji="Test: kolekcja główna",
+    )
+    recs = baker.make("bpp.Wydawnictwo_Ciagle", _quantity=ile)
+    numery = iter(range(1, ile + 1))
+    modeladmin = mock.Mock()
+    qs = type(recs[0]).objects.filter(pk__in=[r.pk for r in recs])
+    with mock.patch(
+        "dspace_api.actions.eksportuj_rekord",
+        side_effect=lambda rec: [
+            _wynik(uczelnia, "wyslano", [WLASCICIELSKA], handle=f"1/{next(numery)}")
+        ],
+    ):
+        wyslij_do_dspace(modeladmin, mock.Mock(), qs)
+    (_, tekst, _), _ = modeladmin.message_user.call_args_list[0]
+    return str(tekst)
+
+
+@pytest.mark.django_db
+def test_komunikat_linkuje_kolekcje_i_do_trzech_prac(uczelnia_dspace):
+    tekst = _wyslij(uczelnia_dspace, 3)
+    assert f'href="https://repo/collections/{WLASCICIELSKA}"' in tekst
+    assert "Zobacz zmienione pozycje" in tekst
+    for n in (1, 2, 3):
+        assert f'href="https://repo/handle/1/{n}"' in tekst
+
+
+@pytest.mark.django_db
+def test_komunikat_powyzej_trzech_prac_tylko_kolekcje(uczelnia_dspace):
+    tekst = _wyslij(uczelnia_dspace, 4)
+    assert f'href="https://repo/collections/{WLASCICIELSKA}"' in tekst
+    assert "Zobacz zmienione pozycje" not in tekst
+    assert "/handle/" not in tekst

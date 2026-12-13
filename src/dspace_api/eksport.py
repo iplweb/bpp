@@ -24,14 +24,16 @@ def eksportuj_rekord(rec):
     return wyniki
 
 
-def _wynik(uczelnia, status, powod="", kolekcje=()):
+def _wynik(uczelnia, status, powod="", kolekcje=(), handle=""):
     """``kolekcje`` — UUID (str) kolekcji, w których rekord jest po wysyłce:
-    najpierw właścicielska (z mapowania charakteru), potem z reguł."""
+    najpierw właścicielska (z mapowania charakteru), potem z reguł;
+    ``handle`` — handle itemu w DSpace (link w komunikacie po wysyłce)."""
     return {
         "uczelnia": uczelnia,
         "status": status,
         "powod": powod,
         "kolekcje": list(kolekcje),
+        "handle": handle or "",
     }
 
 
@@ -140,6 +142,7 @@ def _eksportuj_do_uczelni(rec, uczelnia):
             uczelnia,
             status,
             kolekcje=[str(mapowanie.collection_uuid), *sorted(docelowe)],
+            handle=handle,
         )
     except Exception as e:
         SentToDSpace.objects.mark_as_failed(

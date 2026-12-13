@@ -1,10 +1,13 @@
 from collections import Counter
 
 from django.contrib import messages
+from django.utils.html import format_html, format_html_join
+from django.utils.text import Truncator
 from django.utils.translation import ngettext
 
 from dspace_api.eksport import eksportuj_rekord
 from dspace_api.kolekcje import liczba_prac, nazwy_kolekcji
+from dspace_api.links import _frontend_base, url_z_handle
 from dspace_api.tasks import queue_dspace_export_batch
 
 STATUSY = {
@@ -16,11 +19,22 @@ STATUSY = {
 }
 
 
+#: Do tylu zmienionych prac komunikat linkuje każdą z nich; powyżej —
+#: wystarczą linki do kolekcji.
+MAX_LINKOW_DO_PRAC = 3
+
+
+def _url_kolekcji(uczelnia, uuid):
+    base = _frontend_base(getattr(uczelnia, "dspace_api_endpoint", ""))
+    return f"{base}/collections/{uuid}" if base else None
+
+
 def podsumowanie_kolekcji(wyniki):
-    """„Kolekcja A — 2 prace; Kolekcja B — 1 praca” dla rekordów wysłanych
-    lub zaktualizowanych. ``wyniki`` to wyniki ``eksportuj_rekord`` (per
-    uczelnia). Nazwy: zapisane w mapowaniach/regułach, brakujące — jedno
-    zapytanie do DSpace na uczelnię."""
+    """„Kolekcja A — 2 prace; Kolekcja B — 1 praca” (HTML, nazwy kolekcji
+    jako linki do DSpace) dla rekordów wysłanych lub zaktualizowanych.
+    ``wyniki`` to wyniki ``eksportuj_rekord`` (per uczelnia). Nazwy: zapisane
+    w mapowaniach/regułach, brakujące — jedno zapytanie do DSpace na
+    uczelnię."""
     liczniki = {}  # uczelnia → Counter(uuid kolekcji)
     for w in wyniki:
         if w["status"] in ("wyslano", "zaktualizowano"):
@@ -29,11 +43,41 @@ def podsumowanie_kolekcji(wyniki):
     for uczelnia, licznik in liczniki.items():
         nazwy = nazwy_kolekcji(uczelnia, licznik)
         przedrostek = f"{uczelnia}: " if len(liczniki) > 1 else ""
-        czesci.extend(
-            f"{przedrostek}{nazwy[uuid]} — {liczba_prac(ile)}"
-            for uuid, ile in licznik.items()
-        )
-    return "; ".join(czesci)
+        for uuid, ile in licznik.items():
+            url = _url_kolekcji(uczelnia, uuid)
+            if url:
+                nazwa = format_html(
+                    '<a href="{}" target="_blank" rel="noopener">{}</a>',
+                    url,
+                    nazwy[uuid],
+                )
+            else:
+                nazwa = nazwy[uuid]
+            czesci.append(
+                format_html("{}{} — {}", przedrostek, nazwa, liczba_prac(ile))
+            )
+    return format_html_join("; ", "{}", ((c,) for c in czesci))
+
+
+def linki_do_prac(zmienione):
+    """„Zobacz zmienione pozycje: …” — linki do prac w DSpace, gdy zmieniono
+    najwyżej ``MAX_LINKOW_DO_PRAC``; przy większej liczbie wystarczają linki
+    do kolekcji w podsumowaniu. ``zmienione`` — pary (rekord, wynik)."""
+    if not zmienione or len(zmienione) > MAX_LINKOW_DO_PRAC:
+        return ""
+    linki = [
+        (url_z_handle(w["uczelnia"], w["handle"]), Truncator(str(rec)).chars(80))
+        for rec, w in zmienione
+    ]
+    linki = [(url, tytul) for url, tytul in linki if url]
+    if not linki:
+        return ""
+    return format_html(
+        " Zobacz zmienione pozycje: {}",
+        format_html_join(
+            "; ", '<a href="{}" target="_blank" rel="noopener">{}</a>', linki
+        ),
+    )
 
 
 def wyslij_do_dspace(modeladmin, request, queryset):
@@ -49,18 +93,23 @@ def wyslij_do_dspace(modeladmin, request, queryset):
     licznik = Counter()
     powody = []
     wyniki = []
+    zmienione = []
     for rec in queryset:
         for w in eksportuj_rekord(rec):
             wyniki.append(w)
+            if w["status"] in ("wyslano", "zaktualizowano"):
+                zmienione.append((rec, w))
             licznik[w["status"]] += 1
             if w["status"] in ("pominieto", "blad"):
                 powody.append(f"{rec} → {w['uczelnia']}: {w['powod']}")
 
     podsumowanie = ", ".join(f"{STATUSY.get(k, k)}: {v}" for k, v in licznik.items())
     kolekcje = podsumowanie_kolekcji(wyniki)
+    komunikat = format_html("DSpace — {}", podsumowanie)
     if kolekcje:
-        podsumowanie += f". Kolekcje: {kolekcje}"
-    modeladmin.message_user(request, f"DSpace — {podsumowanie}", messages.SUCCESS)
+        komunikat = format_html("{}. Kolekcje: {}.", komunikat, kolekcje)
+    komunikat = format_html("{}{}", komunikat, linki_do_prac(zmienione))
+    modeladmin.message_user(request, komunikat, messages.SUCCESS)
     if powody:
         modeladmin.message_user(
             request,
