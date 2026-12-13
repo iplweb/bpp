@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('dspace_api', '0008_mapowanie_pola_dspace_dane_badawcze'),
+        ('dspace_api', '0009_mapowanie_pola_dspace_adres_bpp'),
     ]
 
     operations = [
