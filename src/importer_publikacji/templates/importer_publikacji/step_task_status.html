@@ -6,7 +6,7 @@
 {# id: zakres stylu przycisków importera (_importer-przyciski.scss). #}
 <div class="row" id="importer-publikacji-status">
     <div class="large-12 columns">
-        <h1>Trwa import publikacji</h1>
+        <h1 id="naglowek-importu">{% if session.status == 'import_failed' %}Import publikacji nie powiódł się{% else %}Trwa import publikacji{% endif %}</h1>
 
         <div class="callout secondary">
             <p><strong>Identyfikator:</strong> {{ session.identifier }}</p>
