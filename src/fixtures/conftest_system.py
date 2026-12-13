@@ -509,3 +509,43 @@ def gen_kod_dyscypliny_func():
 baker.generators.add(
     "bpp.models.dyscyplina_naukowa.KodDyscyplinyField", gen_kod_dyscypliny_func
 )
+
+
+@pytest.fixture
+def typy_identyfikatorow_autora(db):
+    """Słownik typów w stanie po migracjach 0571/0572.
+
+    Wpisy zakładają tylko migracje danych. Testy z ``transaction=True``
+    (np. test migracji 0572) kończą się pełnym ``TRUNCATE``, a
+    ``post_migrate`` słownika nie odtwarza — bez tego kolejne testy na tym
+    samym workerze widziałyby pusty słownik."""
+    import importlib
+
+    from bpp.models import Typ_Identyfikatora_Autora as Typ
+
+    if Typ.objects.filter(klucz_systemowy__isnull=False).exists():
+        return
+    m71 = importlib.import_module("bpp.migrations.0571_identyfikatory_autora")
+    m72 = importlib.import_module("bpp.migrations.0572_identyfikatory_ze_slownika")
+
+    def typ(nazwa, **pola):
+        return Typ.objects.update_or_create(nazwa=nazwa, defaults=pola)[0]
+
+    kolejne = [typ(n, klucz_systemowy=k) for k, n in m72.SYSTEMOWE_POCZATEK]
+    kolejne += [
+        typ(nazwa, szablon_url=szablon, wzorzec=wzorzec, podpowiedz=podpowiedz)
+        for _, nazwa, szablon, wzorzec, podpowiedz, _ in m72.PRZENOSZONE
+    ]
+    kolejne.append(
+        typ(
+            m72.DOMYSLNA_NAZWA_PROFILU_UCZELNI,
+            podpowiedz=m72.PODPOWIEDZ_PROFILU_UCZELNI,
+        )
+    )
+    kolejne += [
+        typ(nazwa, szablon_url=szablon, podpowiedz=podpowiedz)
+        for nazwa, szablon, podpowiedz, _ in m71.TYPY_STARTOWE
+    ]
+    kolejne += [typ(n, klucz_systemowy=k) for k, n in m72.SYSTEMOWE_KONIEC]
+    for numer, wpis in enumerate(kolejne, start=1):
+        Typ.objects.filter(pk=wpis.pk).update(kolejnosc=numer)

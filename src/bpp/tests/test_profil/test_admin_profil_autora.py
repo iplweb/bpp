@@ -18,7 +18,10 @@ from bpp.models import Autor, ProfilAutora, Typ_Identyfikatora_Autora, Uczelnia
 from bpp.util.edytor_biogramu import BiogramAdminField
 from bpp.util.obrazy import ROZMIAR_ZDJECIA_AUTORA
 
-pytestmark = pytest.mark.django_db
+pytestmark = [
+    pytest.mark.django_db,
+    pytest.mark.usefixtures("typy_identyfikatorow_autora"),
+]
 
 LISTA = "admin:bpp_profilautora_changelist"
 ZMIANA = "admin:bpp_profilautora_change"

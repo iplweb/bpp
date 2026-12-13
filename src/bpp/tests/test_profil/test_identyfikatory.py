@@ -12,7 +12,10 @@ from model_bakery import baker
 
 from bpp.models import Autor, Identyfikator_Autora, Typ_Identyfikatora_Autora
 
-pytestmark = pytest.mark.django_db
+pytestmark = [
+    pytest.mark.django_db,
+    pytest.mark.usefixtures("typy_identyfikatorow_autora"),
+]
 
 WOS = "Web of Science ResearcherID"
 SCOPUS = "Scopus Author ID"
@@ -125,7 +128,9 @@ def test_strona_autora_pokazuje_linki_profili(client, uczelnia):
         (SCHOLAR, "qc6CJjYAAAAJ"),
         (PROFIL_UCZELNI, "https://ppm.example.edu.pl/info/author/X1/"),
     ):
-        Identyfikator_Autora.objects.create(autor=autor, typ=_typ(nazwa), wartosc=wartosc)
+        Identyfikator_Autora.objects.create(
+            autor=autor, typ=_typ(nazwa), wartosc=wartosc
+        )
     tresc = client.get(autor.get_absolute_url()).content.decode()
     assert "https://www.webofscience.com/wos/author/record/A-1234-2008" in tresc
     assert "https://www.scopus.com/authid/detail.uri?authorId=7004212771" in tresc

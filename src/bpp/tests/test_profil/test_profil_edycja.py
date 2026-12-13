@@ -16,7 +16,10 @@ from PIL import Image
 
 from bpp.models import Autor, Identyfikator_Autora, Typ_Identyfikatora_Autora
 
-pytestmark = pytest.mark.django_db
+pytestmark = [
+    pytest.mark.django_db,
+    pytest.mark.usefixtures("typy_identyfikatorow_autora"),
+]
 
 
 def _scopus():
@@ -247,9 +250,7 @@ def test_zapis_przez_fetch(client, django_user_model):
     assert "Sam ciąg cyfr" in dane["pola"][pole][0]
     assert "Nie zapisano zmian" in dane["podsumowanie"]
 
-    resp = client.post(
-        url, {"zapisz": "profile", pole: "7004212771"}, headers=naglowki
-    )
+    resp = client.post(url, {"zapisz": "profile", pole: "7004212771"}, headers=naglowki)
     assert resp.json() == {"adres": f"{url}#profile"}
     assert _scopus_autora(autor) == "7004212771"
 

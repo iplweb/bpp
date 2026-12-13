@@ -10,51 +10,10 @@ from reversion.models import Version
 from bpp.models import Autor, Identyfikator_Autora, Typ_Identyfikatora_Autora
 from bpp.models.identyfikator_autora import waliduj_szablon_url
 
-pytestmark = pytest.mark.django_db
-
-
-@pytest.fixture(autouse=True)
-def slownik_identyfikatorow(db):
-    """Słownik typów w stanie po migracjach 0571/0572.
-
-    Wpisy zakładają tylko migracje danych. Testy z ``transaction=True``
-    (np. test migracji niżej) kończą się pełnym ``TRUNCATE``, a
-    ``post_migrate`` słownika nie odtwarza — bez tego kolejne testy na tym
-    samym workerze widziałyby pusty słownik."""
-    import importlib
-
-    if Typ_Identyfikatora_Autora.objects.filter(
-        klucz_systemowy__isnull=False
-    ).exists():
-        return
-    m71 = importlib.import_module("bpp.migrations.0571_identyfikatory_autora")
-    m72 = importlib.import_module("bpp.migrations.0572_identyfikatory_ze_slownika")
-
-    def typ(nazwa, **pola):
-        return Typ_Identyfikatora_Autora.objects.update_or_create(
-            nazwa=nazwa, defaults=pola
-        )[0]
-
-    kolejne = [typ(n, klucz_systemowy=k) for k, n in m72.SYSTEMOWE_POCZATEK]
-    kolejne += [
-        typ(nazwa, szablon_url=szablon, wzorzec=wzorzec, podpowiedz=podpowiedz)
-        for _, nazwa, szablon, wzorzec, podpowiedz, _ in m72.PRZENOSZONE
-    ]
-    kolejne.append(
-        typ(
-            m72.DOMYSLNA_NAZWA_PROFILU_UCZELNI,
-            podpowiedz=m72.PODPOWIEDZ_PROFILU_UCZELNI,
-        )
-    )
-    kolejne += [
-        typ(nazwa, szablon_url=szablon, podpowiedz=podpowiedz)
-        for nazwa, szablon, podpowiedz, _ in m71.TYPY_STARTOWE
-    ]
-    kolejne += [typ(n, klucz_systemowy=k) for k, n in m72.SYSTEMOWE_KONIEC]
-    for numer, wpis in enumerate(kolejne, start=1):
-        Typ_Identyfikatora_Autora.objects.filter(pk=wpis.pk).update(
-            kolejnosc=numer
-        )
+pytestmark = [
+    pytest.mark.django_db,
+    pytest.mark.usefixtures("typy_identyfikatorow_autora"),
+]
 
 
 def _typ(nazwa):
@@ -444,9 +403,7 @@ def test_wpisu_systemowego_nie_da_sie_usunac_w_adminie(admin_client):
     request._messages = FallbackStorage(request)
     site._registry[Typ_Identyfikatora_Autora].delete_queryset(
         request,
-        Typ_Identyfikatora_Autora.objects.filter(
-            pk__in=[typ.pk, _typ("OpenAlex").pk]
-        ),
+        Typ_Identyfikatora_Autora.objects.filter(pk__in=[typ.pk, _typ("OpenAlex").pk]),
     )
     assert Typ_Identyfikatora_Autora.objects.filter(pk=typ.pk).exists()
     assert not Typ_Identyfikatora_Autora.objects.filter(nazwa="OpenAlex").exists()
@@ -598,9 +555,7 @@ def test_stary_format_kolejnosci_wszystko_widoczne(
 
 
 def test_wszystko_schowane_sekcja_znika(client, uczelnia, autor_z_identyfikatorami):
-    _schowaj(
-        uczelnia, *Typ_Identyfikatora_Autora.objects.values_list("pk", flat=True)
-    )
+    _schowaj(uczelnia, *Typ_Identyfikatora_Autora.objects.values_list("pk", flat=True))
     tresc = client.get(autor_z_identyfikatorami.get_absolute_url()).content.decode()
     assert 'id="identyfikatory-autora"' not in tresc
     assert "autor-page__id-row" not in tresc
