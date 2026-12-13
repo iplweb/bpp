@@ -123,6 +123,10 @@ mapowanie z punktu 2 (charakter formalny). Kolekcje zmapowane wyznaczają
 **reguły kolekcji**: **Dane systemowe → Reguły kolekcji DSpace** (członek
 samej grupy „eksport do DSpace” — menu **DSpace**).
 
+Reguły danej uczelni widać też w formularzu uczelni, na zakładce **„DSpace”**
+(sekcja „Reguły kolekcji DSpace”): lista z przyciskiem **„Przejdź”** do
+każdej reguły oraz przyciski „Przejdź do reguł kolekcji” i „Dodaj regułę”.
+
 Reguła ma:
 
 | Pole | Znaczenie |

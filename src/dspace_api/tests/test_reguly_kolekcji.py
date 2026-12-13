@@ -577,3 +577,21 @@ def test_admin_przelicz_bez_uprawnien(uczelnia_dspace, client, django_user_model
     client.force_login(user)
     r = client.get(reverse("admin:dspace_api_regula_kolekcji_dspace_przelicz"))
     assert r.status_code == 403
+
+
+@pytest.mark.django_db
+def test_reguly_na_zakladce_dspace_uczelni(uczelnia_dspace, admin_client):
+    """Zakładka „DSpace” formularza uczelni pokazuje reguły kolekcji z
+    przyciskami „Przejdź” do reguły i do listy reguł tej uczelni."""
+    from django.urls import reverse
+
+    r = _regula(uczelnia_dspace, 'jezyk.skrot = "en"', ANGIELSKIE)
+    tresc = admin_client.get(
+        reverse("admin:bpp_uczelnia_change", args=[uczelnia_dspace.pk])
+    ).content.decode()
+    assert "Reguły kolekcji DSpace" in tresc
+    assert r.nazwa in tresc
+    zmien = reverse("admin:dspace_api_regula_kolekcji_dspace_change", args=[r.pk])
+    assert f'href="{zmien}">Przejdź</a>' in tresc
+    lista = reverse("admin:dspace_api_regula_kolekcji_dspace_changelist")
+    assert f"{lista}?uczelnia__id__exact={uczelnia_dspace.pk}" in tresc
