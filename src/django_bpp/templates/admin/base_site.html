@@ -11,6 +11,9 @@
 {% block extrahead %}
     {# Zagnieżdżony blok — admin/login.html pomija extrahead z grappelli, a ten zachowuje. #}
     {% block extrahead_base_site %}
+    {# Bez tego telefon renderuje admina jak ekran ~980 px i pomniejsza całość; #}
+    {# z nim działają style wąskiego ekranu z _admin-waskie-ekrany.scss. #}
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     {{ global_nav_form.media }}
 
     <!-- HTMX for AJAX functionality -->
