@@ -52,6 +52,7 @@ class Praca_HabilitacyjnaSerializer(
             "pubmed_id",
             "pmc_id",
             "doi",
+            "dane_badawcze",
             "pbn_id",
             #
             "impact_factor",

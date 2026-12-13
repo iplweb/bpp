@@ -210,9 +210,12 @@ make pr-clean PR=856                 # sprzątanie po teście
 ```
 
 Worktree ląduje w `~/Programowanie/bpp-pr-<N>` (gałąź `pr-<N>`), z własnym
-`.venv`; ponowne `make pr` dociąga nowe commity autora. Port i token
-autologinu czytasz z `.dev_helpers_*` **w worktree PR-a**, nie w głównym
-checkoucie. Przed klikaniem przeczytaj opis PR-a (`gh pr view N`) i odpal
+`.venv`; ponowne `make pr` dociąga nowe commity autora. Serwer PR-a
+słucha na porcie **równym numerowi PR-a** (PR 1388 → http://localhost:1388/;
+zajęty → „1” z przodu, np. 11388) — stack PR-a stawiany inaczej (np. przez
+`bin/run-site-z-backupu.py` w worktree PR-a) też uruchamiaj z `--port <N>`.
+Port i token autologinu czytasz z `.dev_helpers_*` **w worktree PR-a**, nie
+w głównym checkoucie. Przed klikaniem przeczytaj opis PR-a (`gh pr view N`) i odpal
 testy dotknięte zmianą w worktree PR-a. Szczegóły:
 [docs/deweloper/polecenia.md](docs/deweloper/polecenia.md#testowanie-pull-requestów).
 

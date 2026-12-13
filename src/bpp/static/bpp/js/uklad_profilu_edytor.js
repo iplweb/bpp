@@ -4,7 +4,7 @@
  * (kolejność + szerokość + widoczność + limit) do ukrytego inputa na KAŻDĄ
  * zmianę: drag-drop, toggle checkboxa, zmiana szerokości lub limitu.
  * Serializowany kształt:
- *   [{"klucz": str, "szerokosc": "pol"|"cala", "widoczna": bool,
+ *   [{"klucz": str, "szerokosc": "pol"|"cala"|"trzecia"|"dwie_trzecie", "widoczna": bool,
  *     "limit": int|null}, ...]
  *
  * Dependency-light: tylko django.jQuery (admin) + jquery-ui sortable.

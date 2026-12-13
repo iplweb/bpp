@@ -41,6 +41,10 @@ rekordów przez redaktora.
   załączniki. Przy braku plików powstaje sam rekord metadanowy.
 - Ponowna wysyłka **aktualizuje** istniejący rekord w DSpace (a nie
   tworzy duplikatu) i uzgadnia załączniki (dogrywa nowe, usuwa skasowane).
+- Przeniesienie pracy do **kosza** wycofuje jej rekord z repozytorium
+  (nie kasuje go), a przywrócenie z kosza przywraca go w repozytorium.
+  Pracy w koszu nie da się wysłać ponownie. Szczegóły:
+  [Integracja z DSpace](../administrator/integracja-dspace.md#kosz-wycofanie-z-repozytorium).
 
 ## Statusy w podsumowaniu
 
@@ -62,7 +66,8 @@ w repozytorium:
 - na stronie edycji rekordu — sekcja **„Repozytorium DSpace"**,
 - na **publicznej** stronie szczegółów rekordu — w karcie „Linki
   zewnętrzne" jako **„Repozytorium DSpace"** (widoczny dla wszystkich
-  odwiedzających),
+  odwiedzających; etykietę i kolejność linków można zmienić — patrz
+  [Linki zewnętrzne na stronie pracy](uczelnia.md#linki-zewnetrzne)),
 - w dzienniku **DSpace API → Informacje o wysłaniu do DSpace** (dostęp
   administracyjny).
 

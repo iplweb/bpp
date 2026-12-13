@@ -40,6 +40,8 @@ class _FalszywyDostawca:
     rzucenia albo ``None`` (dostawca nie zna DOI); pozostałe DOI zwracają
     poprawne dane."""
 
+    name = "CrossRef"
+
     def __init__(self, zachowania=None):
         self.zachowania = zachowania or {}
         self.pobrane = []
@@ -217,17 +219,10 @@ def test_import_wielu_doi_nie_tworzy_rekordow_publikacji(
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize(
-    "blad",
-    [
-        requests.exceptions.ConnectionError("brak sieci"),
-        requests.exceptions.Timeout("za długo"),
-        RuntimeError("nieprzewidziany błąd w danych jednej pracy"),
-    ],
-)
 def test_blad_pobierania_jednego_doi_nie_przerywa_pozostalych(
-    importer_client, dostawca, pbn, caplog, blad
+    importer_client, dostawca, pbn, caplog
 ):
+    blad = RuntimeError("nieprzewidziany błąd w danych jednej pracy")
     dostawca.zachowania["10.1234/zly"] = blad
     with caplog.at_level(logging.ERROR, logger="importer_publikacji.tasks"):
         importer_client.post(
@@ -244,12 +239,52 @@ def test_blad_pobierania_jednego_doi_nie_przerywa_pozostalych(
     assert zla.last_failed_stage == "fetch"
     assert zla.last_error_message
     assert type(blad).__name__ in zla.last_error_traceback
+    assert zla.last_error_kind == ImportSession.RodzajBledu.INNY
 
     # Błąd nie został połknięty: jest w logu razem z tracebackiem.
     wpisy_logu = [r for r in caplog.records if "10.1234/zly" in r.getMessage()]
     assert len(wpisy_logu) == 1
     assert wpisy_logu[0].exc_info is not None
     assert wpisy_logu[0].exc_info[1] is blad
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "blad",
+    [
+        requests.exceptions.ConnectionError("brak sieci"),
+        requests.exceptions.Timeout("za długo"),
+    ],
+)
+def test_blad_polaczenia_przy_jednym_doi_nie_przerywa_pozostalych(
+    importer_client, dostawca, pbn, blad
+):
+    """Brak połączenia z dostawcą to nie awaria zadania (GlitchTip BPP-4H):
+    sesja dostaje błąd z nazwą źródła, a monitoring — ostrzeżenie."""
+    dostawca.zachowania["10.1234/zly"] = blad
+    with patch("importer_publikacji.bledy_polaczenia.capture_exception") as zgloszenie:
+        importer_client.post(
+            URL_FORMULARZA, {"lista_doi": "10.1234/a\n10.1234/zly\n10.1234/c"}
+        )
+
+    statusy = {
+        s.identifier: s for s in ImportSession.objects.filter(batch_entry__isnull=False)
+    }
+    assert statusy["10.1234/a"].status == ImportSession.Status.FETCHED
+    assert statusy["10.1234/c"].status == ImportSession.Status.FETCHED
+    zla = statusy["10.1234/zly"]
+    assert zla.status == ImportSession.Status.IMPORT_FAILED
+    assert zla.last_failed_stage == "fetch"
+    assert "CrossRef" in zla.last_error_message
+    assert type(blad).__name__ in zla.last_error_traceback
+    assert zla.last_error_kind == ImportSession.RodzajBledu.POLACZENIE
+
+    # Błąd nie został połknięty: poszedł do monitoringu jako ostrzeżenie.
+    zgloszenie.assert_called_once_with(
+        level="warning",
+        tags={"zrodlo": "CrossRef"},
+        extra={"identyfikator": "10.1234/zly"},
+    )
 
 
 @pytest.mark.django_db

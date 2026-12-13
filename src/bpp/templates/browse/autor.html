@@ -99,17 +99,17 @@
 
 <div class="shaded-hr-div-small"></div>
 
-{# === Pasy: na całą szerokość albo para sekcji obok siebie. Kolejność, #}
-{# szerokość (pół/cała) i widoczność z konfiguracji uczelni; puste sekcje #}
-{# odpadają przed parowaniem, a samotna połówka zajmuje cały pas. #}
-{# Pary stackują się na ekranach mniejszych niż large. #}
+{# === Pasy: na całą szerokość albo kilka sekcji obok siebie. Kolejność, #}
+{# szerokość (⅓/½/⅔/cała) i widoczność z konfiguracji uczelni; puste sekcje #}
+{# odpadają przed składaniem pasów, a niepełny pas rozciąga się na całą #}
+{# szerokość. Sekcje pasa stackują się na ekranach mniejszych niż large. #}
 {% load profil_autora_tags %}
 {% pasy_profilu sekcje_profilu as pasy %}
 <div class="autor-page__pasy">
     {% for pas in pasy %}
         <div class="grid-x grid-margin-x autor-page__pas">
             {% for sekcja in pas %}
-                <div class="cell {% if pas|length == 2 %}large-6{% else %}large-12{% endif %} autor-page__pas-cela{% if pas|length == 2 %} autor-page__pas-cela--polowka{% endif %}" data-sekcja="{{ sekcja.klucz }}">
+                <div class="cell large-{{ sekcja.kolumny }} autor-page__pas-cela{% if sekcja.kolumny <= 6 %} autor-page__pas-cela--polowka{% endif %}" data-sekcja="{{ sekcja.klucz }}">
                     {% if sekcja.karta %}
                         <div class="autor-page__karta">{{ sekcja.html }}</div>
                     {% else %}

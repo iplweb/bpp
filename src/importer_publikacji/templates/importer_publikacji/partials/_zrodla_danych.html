@@ -139,6 +139,65 @@
                 {% endfor %}
             </ul>
         </div>
+        {% for z in zrodla %}
+            {% if z.rozbieznosci_orcid %}
+                {# BPP-3V: ORCID-y źródła głównego niezgodne z Crossrefem. #}
+                {% if session.provider_name == "Plik PDF" %}{% firstof "pliku PDF" as glowne %}{% else %}{% firstof session.provider_name as glowne %}{% endif %}
+                <div class="callout warning rozbieznosci-orcid">
+                    <h6>
+                        <span class="fi-alert"></span>
+                        Numery ORCID w {{ glowne }} i w {{ z.zrodlo }} się różnią
+                    </h6>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Pozycja</th>
+                                <th>Osoba</th>
+                                <th>ORCID w {{ glowne }}</th>
+                                <th>ORCID w {{ z.zrodlo }}</th>
+                                <th>Co zrobił importer</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for r in z.rozbieznosci_orcid %}
+                                <tr>
+                                    <td>{{ r.pozycja }}</td>
+                                    <td>{{ r.osoba }}</td>
+                                    <td>{{ r.orcid_zrodla|default:"—" }}</td>
+                                    <td>
+                                        {{ r.orcid_drugiego|default:"brak" }}
+                                        {% if r.w_drugim_przy %}
+                                            <br>
+                                            <small>{{ r.orcid_zrodla }} jest tam przy: {{ r.w_drugim_przy }}</small>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if r.poprawiono and r.orcid_drugiego %}
+                                            wpisał ORCID z {{ z.zrodlo }}
+                                        {% elif r.poprawiono %}
+                                            usunął ORCID — {{ z.zrodlo }} nie podaje go przy tej osobie
+                                        {% else %}
+                                            zostawił ORCID z {{ glowne }} — sprawdź go
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    <p style="margin-bottom:0">
+                        {% if session.provider_name == "Plik PDF" %}
+                            GROBID przypisuje ORCID-y do nazwisk po położeniu
+                            ikonek ORCID na stronie PDF-a i potrafi dać ORCID
+                            sąsiada osobie, która go nie ma. Gdy {{ z.zrodlo }} podaje ten
+                            ORCID przy innej osobie, importer bierze ORCID tej
+                            osoby z {{ z.zrodlo }} (albo żaden, gdy go tam nie ma).
+                        {% endif %}
+                        W razie wątpliwości sprawdź ORCID na stronie pracy
+                        lub w rejestrze orcid.org.
+                    </p>
+                </div>
+            {% endif %}
+        {% endfor %}
     {% endif %}
 {% endwith %}
 {% include "importer_publikacji/partials/_odpowiednik_pbn_zajety.html" %}

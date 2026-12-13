@@ -17,7 +17,9 @@ import time
 import traceback
 from contextlib import contextmanager
 
+import requests
 from celery import shared_task
+from celery.exceptions import SoftTimeLimitExceeded
 from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
 from django.db import transaction
@@ -25,6 +27,7 @@ from django.utils import timezone
 
 from bpp.zglaszanie_bledow import capture_exception
 
+from .bledy_polaczenia import zglos_blad_polaczenia
 from .models import ImportSession
 from .progress import (
     CREATE_STAGES,
@@ -45,6 +48,7 @@ _POLA_BLEDU = [
     "last_failed_stage",
     "last_error_message",
     "last_error_traceback",
+    "last_error_kind",
     "celery_task_id",
     "modified",
 ]
@@ -109,6 +113,19 @@ def _jako_wlasciciel(task, session):
         ImportSession.objects.filter(pk=session.pk).update(modified=timezone.now())
 
 
+#: Limity czasu zadań importera (sekundy). Po ``soft`` zadanie dostaje
+#: ``SoftTimeLimitExceeded`` — zapisuje błąd na sesji („Błąd importu”) jak
+#: każdy inny wyjątek; po ``hard`` worker zabija je bez dyskusji. Pobranie
+#: i utworzenie pojedynczej pracy trwa zwykle sekundy (PDF przez GROBID —
+#: kilkanaście), paczka DOI to wiele takich pobrań po kolei. Limity działają
+#: w puli ``prefork`` (produkcja); pula ``threads`` z run-site ich nie
+#: egzekwuje.
+LIMIT_POBIERANIA = 600
+LIMIT_TWORZENIA = 600
+LIMIT_PACZKI_DOI = 4 * 3600
+ZAPAS_TWARDEGO_LIMITU = 60
+
+
 def _komunikat_braku(provider) -> str:
     """Komunikat dla redaktora, gdy dostawca nic nie zwrócił."""
     powod = getattr(provider, "powod_braku", None)
@@ -120,7 +137,11 @@ def _komunikat_braku(provider) -> str:
     return user_safe_message(ProviderReturnedNothing(), task_kind="fetch")
 
 
-@shared_task(bind=True)
+@shared_task(
+    bind=True,
+    soft_time_limit=LIMIT_POBIERANIA,
+    time_limit=LIMIT_POBIERANIA + ZAPAS_TWARDEGO_LIMITU,
+)
 def fetch_session_task(self, session_id, request_user_id):
     """Pobierz dane od dostawcy + auto-dopasuj autorów + uzupełnij
     dyscypliny ze zgłoszeń. Działa w tle, raportuje postęp przez
@@ -128,6 +149,8 @@ def fetch_session_task(self, session_id, request_user_id):
 
     Wszystkie wyjątki: zapisz user-safe message + traceback na sesji,
     raise (globalny @task_failure.connect zgłosi do monitoringu).
+    Wyjątek: błąd połączenia z dostawcą (``requests.RequestException``)
+    — komunikat z nazwą źródła, ostrzeżenie w monitoringu, bez raise.
 
     Każdy zapis stanu sesji idzie przez ``_jako_wlasciciel`` — zadanie,
     które przestało być zadaniem tej sesji (strażnik, „Ponów”), wycofuje
@@ -162,7 +185,27 @@ def fetch_session_task(self, session_id, request_user_id):
         report_progress(self, "provider_fetch", stages=FETCH_STAGES)
         provider = get_provider(session.provider_name, uczelnia=session.uczelnia)
         start = time.monotonic()
-        result = provider.fetch(session.identifier)
+        try:
+            result = provider.fetch(session.identifier)
+        except requests.RequestException as exc:
+            # Serwer dostawcy nie odpowiada (ConnectionError, Timeout, błąd
+            # DNS). To nie jest błąd naszego kodu — ostrzeżenie z nazwą
+            # źródła zamiast nieobsłużonego wyjątku w Celery (GlitchTip
+            # BPP-4H), a redaktor widzi, KTÓRE źródło nie odpowiada.
+            komunikat = zglos_blad_polaczenia(
+                provider.name, exc, identyfikator=session.identifier
+            )
+            with _jako_wlasciciel(self, session):
+                session.status = ImportSession.Status.IMPORT_FAILED
+                session.last_failed_stage = "fetch"
+                session.last_error_message = komunikat[:255]
+                session.last_error_traceback = traceback.format_exc()
+                # Identyfikator jest dobry — widok błędu nie proponuje
+                # jego poprawiania, tylko ponowienie.
+                session.last_error_kind = ImportSession.RodzajBledu.POLACZENIE
+                session.celery_task_id = ""
+                session.save(update_fields=_POLA_BLEDU)
+            return
         czas_pobrania = time.monotonic() - start
         if result is None:
             # Oczekiwany failure: dostawca nie zna identyfikatora.
@@ -179,6 +222,7 @@ def fetch_session_task(self, session_id, request_user_id):
                     # w PBN) — to lepsze niż ogólne „sprawdź identyfikator”.
                     :255
                 ]
+                session.last_error_kind = ImportSession.RodzajBledu.INNY
                 session.celery_task_id = ""
                 session.save(update_fields=_POLA_BLEDU)
             return
@@ -295,8 +339,16 @@ def fetch_session_task(self, session_id, request_user_id):
             _prefill_dyscypliny_z_zgloszen(session)
 
             session.status = ImportSession.Status.FETCHED
+            session.last_error_kind = ImportSession.RodzajBledu.INNY
             session.celery_task_id = ""
-            session.save(update_fields=["status", "celery_task_id", "modified"])
+            session.save(
+                update_fields=[
+                    "status",
+                    "last_error_kind",
+                    "celery_task_id",
+                    "modified",
+                ]
+            )
     except ZadanieZastapione:
         # Nie zapisujemy NICZEGO i nie zgłaszamy błędu: stan sesji należy
         # już do strażnika albo do nowego zadania.
@@ -318,6 +370,7 @@ def fetch_session_task(self, session_id, request_user_id):
                     :255
                 ]
                 session.last_error_traceback = traceback.format_exc()
+                session.last_error_kind = ImportSession.RodzajBledu.INNY
                 session.celery_task_id = ""
                 session.save(update_fields=_POLA_BLEDU)
         except ZadanieZastapione:
@@ -429,7 +482,11 @@ def _auto_match_type_and_language(session, result):
             session.jezyk = jezyk
 
 
-@shared_task(bind=True)
+@shared_task(
+    bind=True,
+    soft_time_limit=LIMIT_TWORZENIA,
+    time_limit=LIMIT_TWORZENIA + ZAPAS_TWARDEGO_LIMITU,
+)
 def create_publication_task(self, session_id, request_user_id, also_pbn):
     """Utwórz rekord publikacji z danych sesji + opcjonalnie zleć
     eksport do PBN. Działa w tle, raportuje postęp przez update_state.
@@ -493,6 +550,7 @@ def create_publication_task(self, session_id, request_user_id, also_pbn):
         session.last_failed_stage = "create"
         session.last_error_message = user_safe_message(exc, task_kind="create")[:255]
         session.last_error_traceback = traceback.format_exc()
+        session.last_error_kind = ImportSession.RodzajBledu.INNY
         session.celery_task_id = ""
         session.save(update_fields=_POLA_BLEDU)
         raise
@@ -632,7 +690,10 @@ def _zajmij_wpis_paczki(entry_id, batch, user_id, task_id):
         return session
 
 
-@shared_task
+@shared_task(
+    soft_time_limit=LIMIT_PACZKI_DOI,
+    time_limit=LIMIT_PACZKI_DOI + ZAPAS_TWARDEGO_LIMITU,
+)
 def pobierz_paczke_doi_task(batch_id, request_user_id):
     """Pobierz dane dla wszystkich oczekujących wpisów paczki DOI (FD#483).
 
@@ -673,6 +734,10 @@ def pobierz_paczke_doi_task(batch_id, request_user_id):
         wynik = fetch_session_task.apply(
             args=(session.pk, request_user_id), task_id=task_id, throw=False
         )
+        if wynik.failed() and isinstance(wynik.result, SoftTimeLimitExceeded):
+            # Limit czasu całej paczki minął w trakcie pobierania — przerywamy;
+            # pozostałe DOI czekają (ekran paczki pokaże przerwane pobieranie).
+            raise wynik.result
         if wynik.failed():
             logger.error(
                 "Import wielu DOI: nie udało się pobrać danych dla DOI %s "

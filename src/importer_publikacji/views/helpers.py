@@ -28,6 +28,7 @@ _POLISH_DIACRITICS = set("ąćęłńóśźżĄĆĘŁŃÓŚŹŻ")
 
 STEP_FETCH = "importer_publikacji/partials/step_fetch.html"
 STEP_VERIFY = "importer_publikacji/partials/step_verify.html"
+STEP_KLASYFIKACJA = "importer_publikacji/partials/step_klasyfikacja.html"
 STEP_SOURCE = "importer_publikacji/partials/step_source.html"
 STEP_AUTHORS = "importer_publikacji/partials/step_authors.html"
 STEP_PUNKTACJA = "importer_publikacji/partials/step_punktacja.html"

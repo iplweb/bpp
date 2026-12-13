@@ -86,8 +86,9 @@ def test_verify_get_preserves_jezyk(
     session.refresh_from_db()
     assert session.jezyk_id == jez.pk
 
+    # Formularz (z językiem) jest w kroku „Klasyfikacja”, po „Danych pracy”.
     url = reverse(
-        "importer_publikacji:verify",
+        "importer_publikacji:klasyfikacja",
         kwargs={"session_id": session.pk},
     )
     response = importer_client.get(url)

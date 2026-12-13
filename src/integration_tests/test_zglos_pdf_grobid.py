@@ -608,7 +608,7 @@ def test_importer_pdf_pokazuje_postep_i_analize(
 
     expect(postep).to_be_hidden(timeout=15000)
     expect(page.locator("#importer-wizard h4")).to_contain_text(
-        "Krok 2: Sprawdź w innych źródłach", timeout=15000
+        "Sprawdź w innych źródłach", timeout=15000
     )
 
 
@@ -647,5 +647,5 @@ def test_importer_pdf_upuszczony_pokazuje_postep(
     _sprawdz_historie_postepu(page, "wolny-upuszczony.pdf")
     expect(postep).to_be_hidden(timeout=15000)
     expect(page.locator("#importer-wizard h4")).to_contain_text(
-        "Krok 2: Sprawdź w innych źródłach", timeout=15000
+        "Sprawdź w innych źródłach", timeout=15000
     )

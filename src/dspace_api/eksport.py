@@ -4,6 +4,7 @@ import traceback
 from dspace_api.adapters import adapter_for
 from dspace_api.client import DSpaceClient
 from dspace_api.models import Mapowanie_DSpace, SentToDSpace
+from dspace_api.pola import mapowanie_pol_dla
 from dspace_api.selectors import jawne_pliki_rekordu, uczelnie_rekordu
 
 logger = logging.getLogger(__name__)
@@ -56,6 +57,10 @@ def _backfill_handle(client, item_uuid, handle):
 
 
 def _eksportuj_do_uczelni(rec, uczelnia):
+    if getattr(rec, "deleted_at", None) is not None:
+        # Rekord z kosza ma być w DSpace wycofany, nie aktualizowany
+        # (patrz ``dspace_api/wycofanie.py``).
+        return _wynik(uczelnia, "pominieto", "rekord jest w koszu")
     if not uczelnia.dspace_aktywny or not uczelnia.dspace_api_endpoint:
         return _wynik(uczelnia, "pominieto", "brak/nieaktywna konfiguracja DSpace")
 
@@ -73,8 +78,10 @@ def _eksportuj_do_uczelni(rec, uczelnia):
         return _wynik(uczelnia, "pominieto", "rekord bez charakteru formalnego")
 
     dc = adapter_for(
-        rec, domyslny_jezyk=uczelnia.dspace_domyslny_jezyk_dc or "pl"
-    ).to_dspace_dict()
+        rec,
+        domyslny_jezyk=uczelnia.dspace_domyslny_jezyk_dc or "pl",
+        uczelnia=uczelnia,
+    ).to_dspace_dict(mapowanie_pol_dla(uczelnia))
     aktualne = {str(el.id): el for el in jawne_pliki_rekordu(rec)}
 
     if not SentToDSpace.objects.check_if_upload_needed(

@@ -22,6 +22,7 @@ from bpp.views.admin import (
     WydawnictwoCiagleTozView,
     WydawnictwoZwarteTozView,
 )
+from bpp.views.browse import przekieruj_do_artykulu
 from bpp.views.global_nav import global_nav_redir
 from bpp.views.licencje import LicencjeView, licencje_txt
 from bpp.views.mymultiseek import (
@@ -279,6 +280,24 @@ urlpatterns = (
         ),
         path("raport_slotow/", include("raport_slotow.urls")),
         url(r"^bpp/", include(("bpp.urls", "bpp"), namespace="bpp")),
+        # ``siteblog.Article.get_absolute_url()`` reversuje
+        # ``siteblog:article-detail``; artykuły pokazujemy na stronie uczelni,
+        # więc pod tą nazwą stoi przekierowanie (GlitchTip BPP-44).
+        path(
+            "aktualnosci/",
+            include(
+                (
+                    [
+                        path(
+                            "<slug:slug>/",
+                            przekieruj_do_artykulu,
+                            name="article-detail",
+                        )
+                    ],
+                    "siteblog",
+                )
+            ),
+        ),
         url(r"^oswiadczenia/", include("oswiadczenia.urls", namespace="oswiadczenia")),
         path(
             "komparator_pbn/",
