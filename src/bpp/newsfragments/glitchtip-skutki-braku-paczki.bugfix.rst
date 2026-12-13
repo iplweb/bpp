@@ -1,0 +1,1 @@
+Raportowanie błędów z przeglądarki: gdy paczka skryptów strony się nie wczyta, do GlitchTipa trafia jedno zgłoszenie „Paczka skryptów strony nie zadziałała (brak jQuery)” z adresem i statusem HTTP, bez dziesiątek wtórnych „$ is not defined” / „jQuery is not defined”, które wcześniej tworzyły osobny błąd dla każdej strony.
