@@ -109,7 +109,7 @@ Każdy wiersz to jedno pole BPP z zamkniętej listy:
 | Kolumna | Znaczenie |
 |---|---|
 | **Pole w BPP** | Źródło danych, np. „DOI”, „Autorzy”, „Adres WWW (wolny dostęp)”. Na liście przy każdym polu widać jego domyślne pole DSpace. |
-| **Pole w DSpace** | `schemat.element[.kwalifikator]`, np. `dc.identifier.uri`. Po kliknięciu w pole przeglądarka podpowiada nazwy z rejestru metadanych DSpace tej uczelni. |
+| **Pole w DSpace** | `schemat.element[.kwalifikator]`, np. `dc.identifier.uri`. Po kliknięciu rozwija się lista pól z rejestru metadanych DSpace tej uczelni; wpisany tekst ją zawęża. Można też wpisać pole spoza listy — przy zapisie i tak zostanie sprawdzone w rejestrze. |
 | **Wysyłaj** | Odznacz, żeby pola w ogóle nie wysyłać (pole DSpace może zostać puste). |
 
 Zasady:

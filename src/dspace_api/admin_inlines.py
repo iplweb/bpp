@@ -87,7 +87,21 @@ class Mapowanie_Pola_DSpaceInline(admin.TabularInline):
     classes = ("grp-collapse", "grp-open")
 
     class Media:
-        js = ("dspace_api/dspace_metadatafield_picker.js",)
+        # Select2 z admina Django (to samo, czego używa ``autocomplete_fields``);
+        # kolejność jak w ``AutocompleteMixin.media``.
+        js = (
+            "admin/js/vendor/jquery/jquery.min.js",
+            "admin/js/vendor/select2/select2.full.min.js",
+            "admin/js/vendor/select2/i18n/pl.js",
+            "admin/js/jquery.init.js",
+            "dspace_api/dspace_metadatafield_picker.js",
+        )
+        css = {
+            "screen": (
+                "admin/css/vendor/select2/select2.min.css",
+                "admin/css/autocomplete.css",
+            )
+        }
 
     def get_formset(self, request, obj=None, **kwargs):
         formset = super().get_formset(request, obj, **kwargs)
