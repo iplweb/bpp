@@ -1,1 +1,1 @@
-``make pr PR=<N>`` uruchamia serwer PR-a na porcie równym numerowi PR-a (np. http://localhost:1388/), gdy port jest wolny — łatwiej rozpoznać, który stack jest którym.
+``make pr PR=<N>`` uruchamia serwer PR-a na porcie równym numerowi PR-a (np. http://localhost:1388/), a gdy jest zajęty — na tej samej liczbie z „1” z przodu (np. 11388) — łatwiej rozpoznać, który stack jest którym.

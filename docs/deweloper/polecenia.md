@@ -218,8 +218,9 @@ Co robi `make pr` (`bin/pr-worktree.sh`):
 5. `uv sync --frozen` — każdy worktree ma własne `.venv` (wspólne `.venv`
    przez symlink psuje editable install głównego checkoutu).
 6. `uv run run-site run --port <N>` — serwer na porcie równym numerowi
-   PR-a (PR 1388 → http://localhost:1388/), gdy ten port jest wolny; inaczej
-   (i dla PR-ów o numerze < 1024) port losowy. Jawne `ARGS="--port …"` ma
+   PR-a (PR 1388 → http://localhost:1388/); gdy zajęty — ta sama liczba
+   z „1” z przodu (8088 → 18088), a gdy i ten jest zajęty (albo numer
+   PR-a < 1024) — port losowy. Jawne `ARGS="--port …"` ma
    pierwszeństwo. Bazy i Redis to świeże testcontainers na losowych
    portach, więc można to odpalić obok własnego dev-stacka, a baza po
    migracjach PR-a nie przecieka nigdzie dalej. `make assets` robi hook

@@ -11,7 +11,7 @@
 #
 # Wywoływane przez targety Makefile:
 #   make pr PR=856                  # pobierz/odśwież PR i uruchom run-site
-#                                   # (port = numer PR-a, gdy ≥ 1024 i wolny)
+#                                   # (port = numer PR-a; zajęty → „1” z przodu)
 #   make pr PR=856 NO_RUN=1         # tylko przygotuj worktree
 #   make pr PR=856 DUMP=example     # run-site na najnowszym backupie hosta
 #   make pr PR=856 DUMP=plik.sql.gz # ... albo na konkretnym pliku dumpa
@@ -161,22 +161,30 @@ prepare_node_modules() {
 }
 
 # Stały port = numer PR-a (PR 1388 → http://localhost:1388/), łatwo
-# zapamiętać, który stack jest którym. Tylko dla numerów ≥ 1024 (niższe
-# porty wymagają roota) i gdy port jest wolny; inaczej run-site losuje.
-# Jawne --port w ARGS ma pierwszeństwo.
+# zapamiętać, który stack jest którym. Gdy zajęty — ta sama liczba z „1”
+# z przodu (8088 → 18088). Tylko porty ≥ 1024 (niższe wymagają roota);
+# gdy oba zajęte, run-site losuje. Jawne --port w ARGS ma pierwszeństwo.
+port_wolny() {
+    ! (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null
+}
+
 port_dla_pr() {
     local pr=$1
     shift
-    local arg
+    local arg port
     for arg in "$@"; do
         [[ "$arg" == --port || "$arg" == --port=* ]] && return 1
     done
-    (( pr >= 1024 && pr <= 65535 )) || return 1
-    if (exec 3<>"/dev/tcp/127.0.0.1/$pr") 2>/dev/null; then
-        echo "Port $pr zajęty — run-site wylosuje inny." >&2
-        return 1
-    fi
-    echo "$pr"
+    for port in "$pr" "1$pr"; do
+        (( port >= 1024 && port <= 65535 )) || continue
+        if port_wolny "$port"; then
+            echo "$port"
+            return 0
+        fi
+        echo "Port $port zajęty." >&2
+    done
+    echo "Brak wolnego portu z numerem PR-a — run-site wylosuje inny." >&2
+    return 1
 }
 
 cmd_start() {
