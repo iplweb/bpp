@@ -174,7 +174,8 @@ handle uzupełnią go automatycznie przy najbliższej ponownej wysyłce.
 Ten sam link pojawia się też:
 
 - na stronie edycji rekordu (Wydawnictwa ciągłe/zwarte, Patenty, Prace
-  doktorskie/habilitacyjne) — sekcja **„Repozytorium DSpace"**,
+  doktorskie/habilitacyjne) — sekcja **„Repozytorium DSpace"**: wiersz
+  z nazwą uczelni i klikalnym linkiem z dopiskiem „wysłano z BPP”,
 - na **publicznej** stronie szczegółów rekordu — w karcie „Linki
   zewnętrzne" jako **„Repozytorium DSpace"** (etykietę, np. „Repozytorium
   eRIKA”, i miejsce linku na liście ustawia administrator uczelni — patrz
@@ -190,5 +191,7 @@ powiązać z rekordami repozytorium hurtowo: **Wyszukiwanie odpowiedników
 w DSpace** przeszukuje publiczne (anonimowe) REST API repozytorium po DOI,
 a potem po tytule i roku, a redaktor zatwierdza propozycje. Wymaga tylko
 **Adresu API DSpace** — nie trzeba włączać eksportu ani podawać loginu
-i hasła. Szczegóły:
+i hasła. Gdy adres API jest zapisany, na zakładce **„DSpace”** formularza
+uczelni jest przycisk **„Znajdź linki do prac w repozytorium”**, który
+otwiera formularz wyszukiwania z wybraną uczelnią. Szczegóły:
 [Linki do repozytorium dla prac niewysłanych z BPP](../redaktor/odpowiedniki-w-repozytorium.md).
