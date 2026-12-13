@@ -1,5 +1,5 @@
 Układ podstrony autora: nowe szerokości sekcji „⅓” i „⅔”. Dotąd w edytorze
-układu (Redagowanie ➡ Struktura ➡ Uczelnia, zakładka „Profil autora”) każda
+układu (Redagowanie ➡ Struktura ➡ Uczelnia, zakładka „Profil”) każda
 sekcja mogła mieć tylko „cała szerokość” albo „½ — obok sąsiada”, więc np.
 krótka karta afiliacji i identyfikatorów zajmowała pół ekranu, a obok
 zostawało dużo pustego miejsca. Teraz w polu szerokości przy każdym kafelku

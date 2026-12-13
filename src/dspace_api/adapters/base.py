@@ -68,6 +68,8 @@ class BaseDSpaceAdapter:
             "rok": [str(rec.rok)] if getattr(rec, "rok", None) else [],
             "streszczenie": [self._streszczenie()],
             "doi": [getattr(rec, "doi", "")],
+            # FD#707: link do surowych danych badawczych (np. RepOD).
+            "dane_badawcze": [getattr(rec, "dane_badawcze_url", "")],
             "jezyk": [self._jezyk_iso()],
             "typ": [self.dc_type],
         }
