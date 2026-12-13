@@ -193,6 +193,16 @@ def _dopasuj_ponownie(imported, year):
     )
 
 
+def _jednostka_autora(imported, bpp_autor):
+    """Aktualna jednostka autora — z poprawką na cudzą jednostkę obcą
+    (``jednostka_dla_uczelni``)."""
+    from bpp.views.api import jednostka_dla_uczelni
+
+    return jednostka_dla_uczelni(
+        bpp_autor.aktualna_jednostka, imported.session.uczelnia
+    )
+
+
 def _dopasuj_wiersz(imported, author_data, year):
     """Znajdź autora BPP dla istniejącego wiersza i zapisz wynik."""
     pbn_uid = imported.pbn_uid
@@ -211,7 +221,7 @@ def _dopasuj_wiersz(imported, author_data, year):
             bpp_autor = powiazani[0]
             imported.match_status = ImportedAuthor.MatchStatus.AUTO_EXACT
             imported.matched_autor = bpp_autor
-            imported.matched_jednostka = bpp_autor.aktualna_jednostka
+            imported.matched_jednostka = _jednostka_autora(imported, bpp_autor)
             _apply_dyscyplina(imported, bpp_autor, year)
             imported.save()
             return imported
@@ -237,7 +247,7 @@ def _dopasuj_wiersz(imported, author_data, year):
 
     if bpp_autor:
         imported.matched_autor = bpp_autor
-        imported.matched_jednostka = bpp_autor.aktualna_jednostka
+        imported.matched_jednostka = _jednostka_autora(imported, bpp_autor)
         _apply_dyscyplina(imported, bpp_autor, year)
 
     imported.save()

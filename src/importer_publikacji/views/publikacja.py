@@ -470,6 +470,22 @@ def waliduj_afiliacje_sesji(session, uczelnia=None):
     linie = "; ".join(
         f"{ia.matched_autor} → „{ia.matched_jednostka}”" for ia in problemy
     )
+    if uczelnia is None:
+        uczelnia = session.uczelnia
+    cudze_obce = [
+        ia
+        for ia in problemy
+        if ia.matched_jednostka.skupia_pracownikow is False
+        and uczelnia is not None
+        and ia.matched_jednostka.uczelnia_id != uczelnia.pk
+    ]
+    if cudze_obce and len(cudze_obce) == len(problemy) and uczelnia.obca_jednostka:
+        raise ValidationError(
+            "Nie można utworzyć pracy — część autorów ma jednostkę obcą innej "
+            f"uczelni, a praca powstaje w uczelni {uczelnia}: {linie}. "
+            "Zmień im jednostkę na jednostkę obcą tej uczelni "
+            f"(„{uczelnia.obca_jednostka}”) przyciskiem „Edytuj”."
+        )
     raise ValidationError(
         "Nie można utworzyć pracy — część autorów jest przypisana z afiliacją "
         "do jednostki, która nie przyjmuje afiliacji (np. wydział). Zmień "
