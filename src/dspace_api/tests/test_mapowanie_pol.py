@@ -345,6 +345,57 @@ def test_fetch_metadata_fields_blad_http(fernet_key):
             klient.fetch_metadata_fields()
 
 
+@pytest.mark.django_db
+def test_fetch_metadata_fields_bez_logowania_gdy_rejestr_publiczny(fernet_key):
+    """Uczelnia ma login API, ale rejestr jest publiczny — nie logujemy się,
+    więc odrzucone logowanie nie blokuje podpowiedzi ani sprawdzania pól."""
+    from dspace_api.client import DSpaceClient
+
+    u = baker.make("bpp.Uczelnia", dspace_api_username="api@uczelnia.pl")
+    u.dspace_api_endpoint = "https://repo/server/api"
+
+    def api_get(url, params=None, **kw):
+        if url.endswith("metadataschemas"):
+            return _Odp({"_embedded": {"metadataschemas": [{"prefix": "dc"}]}})
+        return _Odp({"_embedded": {"metadatafields": [{"element": "title"}]}})
+
+    klient = DSpaceClient(u)
+    with (
+        mock.patch.object(klient._raw, "api_get", side_effect=api_get),
+        mock.patch.object(klient._raw, "authenticate") as logowanie,
+    ):
+        assert klient.fetch_metadata_fields() == {"dc.title"}
+    logowanie.assert_not_called()
+
+
+@pytest.mark.django_db
+def test_fetch_metadata_fields_loguje_gdy_dspace_odmawia(fernet_key):
+    from dspace_api.client import DSpaceClient
+
+    u = baker.make("bpp.Uczelnia", dspace_api_username="api@uczelnia.pl")
+    u.dspace_api_endpoint = "https://repo/server/api"
+    zalogowany = {"tak": False}
+
+    def api_get(url, params=None, **kw):
+        if not zalogowany["tak"]:
+            return _Odp({}, 401)
+        if url.endswith("metadataschemas"):
+            return _Odp({"_embedded": {"metadataschemas": [{"prefix": "dc"}]}})
+        return _Odp({"_embedded": {"metadatafields": [{"element": "title"}]}})
+
+    def authenticate(*a, **kw):
+        zalogowany["tak"] = True
+        return True
+
+    klient = DSpaceClient(u)
+    with (
+        mock.patch.object(klient._raw, "api_get", side_effect=api_get),
+        mock.patch.object(klient._raw, "authenticate", side_effect=authenticate),
+    ):
+        assert klient.fetch_metadata_fields() == {"dc.title"}
+    assert zalogowany["tak"]
+
+
 # --- Inline w adminie uczelni -----------------------------------------------
 
 

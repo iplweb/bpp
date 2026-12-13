@@ -13,6 +13,10 @@ class DSpaceApiError(RuntimeError):
     """DSpace odpowiedział kodem błędu albo nieczytelną treścią."""
 
 
+class DSpaceBrakDostepu(DSpaceApiError):
+    """DSpace odmówił dostępu (HTTP 401/403) — zasób wymaga zalogowania."""
+
+
 #: Wyjątki, którymi kończy się nieudana rozmowa z DSpace: brak sieci,
 #: timeout, błąd logowania, błędna odpowiedź API. Tylko te łapiemy tam,
 #: gdzie brak połączenia z DSpace ma nie blokować pracy (np. podpowiedzi
@@ -73,6 +77,10 @@ class DSpaceClient:
 
     def _get_json(self, url, params=None):
         r = self._raw.api_get(url, params=params)
+        if r.status_code in (401, 403):
+            raise DSpaceBrakDostepu(
+                f"DSpace odmówił dostępu (HTTP {r.status_code}) do {url}"
+            )
         if r.status_code != 200:
             raise DSpaceApiError(
                 f"DSpace zwrócił HTTP {r.status_code} dla {url}: {r.text[:200]}"
@@ -98,12 +106,23 @@ class DSpaceClient:
         """Zwróć zbiór nazw pól z rejestru metadanych DSpace
         (``schemat.element[.kwalifikator]``).
 
-        Rejestr jest publiczny; logujemy się tylko, gdy uczelnia ma login
-        API. Schematy z ``/core/metadataschemas``, pola każdego schematu
+        Rejestr jest w DSpace publiczny, więc czytamy go bez logowania —
+        logowanie przy każdym otwarciu formularza to zbędne zapytania
+        i dodatkowy powód do błędu (odrzucone logowanie blokowało podpowiedzi
+        i sprawdzanie pól, choć sam rejestr był dostępny). Logujemy się
+        dopiero, gdy DSpace odmówi dostępu (401/403), a uczelnia ma login API.
+        Schematy z ``/core/metadataschemas``, pola każdego schematu
         z ``/core/metadatafields/search/bySchema`` (z paginacją)."""
         self._ustaw_timeout(timeout)
-        if self.uczelnia.dspace_api_username:
-            self.authenticate()
+        try:
+            return self._pola_rejestru()
+        except DSpaceBrakDostepu:
+            if not self.uczelnia.dspace_api_username:
+                raise
+        self.authenticate()
+        return self._pola_rejestru()
+
+    def _pola_rejestru(self):
         api = self.uczelnia.dspace_api_endpoint.rstrip("/")
         pola = set()
         for schemat in self._stronicuj(
