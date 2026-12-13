@@ -139,7 +139,7 @@ $importer-akcent: var(--bpp-akcent, #{$importer-glowny});
     @if $cfg-importer-przyciski == "obrys" {
       .tile-card .tile-icon {
         color: var(--bpp-tekst-przygaszony, #6c757d);
-        font-size: 2.25rem;
+        font-size: 2.75rem;
       }
 
       .tile-card:hover,
