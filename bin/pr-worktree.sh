@@ -11,6 +11,7 @@
 #
 # Wywoływane przez targety Makefile:
 #   make pr PR=856                  # pobierz/odśwież PR i uruchom run-site
+#                                   # (port = numer PR-a, gdy ≥ 1024 i wolny)
 #   make pr PR=856 NO_RUN=1         # tylko przygotuj worktree
 #   make pr PR=856 DUMP=example     # run-site na najnowszym backupie hosta
 #   make pr PR=856 DUMP=plik.sql.gz # ... albo na konkretnym pliku dumpa
@@ -159,6 +160,25 @@ prepare_node_modules() {
     fi
 }
 
+# Stały port = numer PR-a (PR 1388 → http://localhost:1388/), łatwo
+# zapamiętać, który stack jest którym. Tylko dla numerów ≥ 1024 (niższe
+# porty wymagają roota) i gdy port jest wolny; inaczej run-site losuje.
+# Jawne --port w ARGS ma pierwszeństwo.
+port_dla_pr() {
+    local pr=$1
+    shift
+    local arg
+    for arg in "$@"; do
+        [[ "$arg" == --port || "$arg" == --port=* ]] && return 1
+    done
+    (( pr >= 1024 && pr <= 65535 )) || return 1
+    if (exec 3<>"/dev/tcp/127.0.0.1/$pr") 2>/dev/null; then
+        echo "Port $pr zajęty — run-site wylosuje inny." >&2
+        return 1
+    fi
+    echo "$pr"
+}
+
 cmd_start() {
     local pr=${1:-}
     require_pr_number "$pr"
@@ -233,13 +253,18 @@ cmd_start() {
     if [[ -n "$no_run" ]]; then
         echo
         echo "Gotowe. Worktree: $wt"
-        echo "Uruchomienie: cd $wt && uv run run-site run"
+        echo "Uruchomienie: cd $wt && uv run run-site run --port $pr"
         return
     fi
 
     local cmd=(uv run --frozen run-site run)
     [[ -n "$dump" ]] && cmd+=(--from-dump "$dump")
     cmd+=(${runsite_args[@]+"${runsite_args[@]}"})
+    local port
+    if port=$(port_dla_pr "$pr" ${runsite_args[@]+"${runsite_args[@]}"}); then
+        cmd+=(--port "$port")
+        echo "Port: $port (numer PR-a) — http://localhost:$port/"
+    fi
     echo "-> cd $wt && ${cmd[*]}"
     cd "$wt"
     exec "${cmd[@]}"
