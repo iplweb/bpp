@@ -40,6 +40,11 @@ _ZRODLA = (
     ("typ", "Typ dokumentu (article, book, patent, …)", "dc.type"),
     ("slowa_kluczowe", "Słowa kluczowe (polskie i angielskie)", "dc.subject"),
     (
+        "dyscypliny",
+        "Dyscypliny (dziedzina::dyscyplina wg klasyfikacji 2022)",
+        "dc.subject",
+    ),
+    (
         "autorzy",
         "Autorzy (wszyscy w kolejności; w pracach dyplomowych — autor pracy)",
         "dc.contributor.author",
