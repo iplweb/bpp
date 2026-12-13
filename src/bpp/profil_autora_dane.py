@@ -316,7 +316,10 @@ def _statystyki_charakter(autor, limit, request):
         for p in _indeks_prac(autor, request)
         if p.charakter_formalny_nazwa
     )
-    if not licznik:
+    # Jeden charakter (albo żaden) — tabelka miałaby jeden wiersz, który
+    # powtarza liczbę prac z podsumowania; sekcja nic nie wnosi, więc znika
+    # (sąsiad w pasie rozciąga się jak przy każdej pustej sekcji).
+    if len(licznik) <= 1:
         return None
     wiersze = sorted(licznik.items(), key=lambda x: (-x[1], x[0]))
     return {"wiersze": wiersze, "suma": sum(licznik.values())}

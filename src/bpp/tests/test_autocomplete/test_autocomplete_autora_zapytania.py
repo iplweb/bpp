@@ -36,12 +36,20 @@ def _wzorzec(q, uczelnia, tylko_zwiazani=False):
         grupa=Case(
             When(
                 aktualna_jednostka__uczelnia=uczelnia,
+                aktualna_jednostka__skupia_pracownikow=True,
                 then=Value(AutorAutocompleteBase.GROUP_NASZA_UCZELNIA),
+            ),
+            When(
+                aktualna_jednostka__uczelnia__isnull=False,
+                aktualna_jednostka__skupia_pracownikow=True,
+                then=Value(AutorAutocompleteBase.GROUP_FEDERACJA),
             ),
             When(
                 Exists(
                     Autor_Jednostka.objects.filter(
-                        autor=OuterRef("pk"), jednostka__uczelnia=uczelnia
+                        autor=OuterRef("pk"),
+                        jednostka__uczelnia=uczelnia,
+                        jednostka__skupia_pracownikow=True,
                     )
                 ),
                 then=Value(AutorAutocompleteBase.GROUP_HISTORYCZNIE),
@@ -65,7 +73,7 @@ def _widok(klasa, site, q, user=None):
 
 @pytest.fixture
 def autorzy_w_grupach(uczelnia1, uczelnia2, jednostka_uczelnia1, jednostka_uczelnia2):
-    """Autorzy we wszystkich trzech grupach, z remisami nazwisk i imion
+    """Autorzy we wszystkich czterech grupach, z remisami nazwisk i imion
     oraz z wieloma przypisaniami do jednostek tej samej uczelni."""
     druga_u1 = Jednostka.objects.create(
         uczelnia=uczelnia1,
@@ -105,17 +113,24 @@ def autorzy_w_grupach(uczelnia1, uczelnia2, jednostka_uczelnia1, jednostka_uczel
         (jednostka_uczelnia2, *teraz),
     )
     autor("Kowalska", "Anna", (jednostka_uczelnia1, *dawno))
-    # Tylko U2 i bez żadnej jednostki — zewnętrzni dla U1.
+    # Pracownik U2 — dla U1 to inna uczelnia federacji.
     autor("Kowalski", "Jan", (jednostka_uczelnia2, *teraz))
+    # Jednostka obca U1 nie czyni pracownikiem: dawniej w U1, teraz w obcej
+    # → historycznie; tylko w obcej albo bez jednostki → spoza uczelni.
+    obca_u1 = Jednostka.objects.create(
+        uczelnia=uczelnia1,
+        parent=jednostka_uczelnia1.parent,
+        skrot="OBCA-U1",
+        nazwa="Obca U1",
+        skupia_pracownikow=False,
+    )
+    autor("Nowak", "Ewa", (jednostka_uczelnia1, *dawno), (obca_u1, *teraz))
+    autor("Kowalczyk", "Anna", (obca_u1, *teraz))
     autor("Kowalewski", "Andrzej")
     autor("Nowak", "Jan")
 
-    grupy = {
-        grupa
-        for q in ZAPYTANIA
-        for _, grupa in _wzorzec(q, uczelnia1)
-    }
-    assert grupy == {1, 2, 3}, "dane testowe mają pokrywać wszystkie grupy"
+    grupy = {grupa for q in ZAPYTANIA for _, grupa in _wzorzec(q, uczelnia1)}
+    assert grupy == {1, 2, 3, 4}, "dane testowe mają pokrywać wszystkie grupy"
 
 
 @pytest.mark.django_db
@@ -193,3 +208,33 @@ def test_autocomplete_autora_zapytanie_przez_widok(
         x["sql"] for x in ctx.captured_queries if 'FROM "bpp_autor"' in x["sql"]
     ]
     assert len(zapytania_o_autorow) == 1
+
+
+@pytest.mark.django_db
+def test_kolejna_strona_nie_powtarza_naglowka_grupy(
+    autorzy_w_grupach, uczelnia1, site1, settings
+):
+    """Select2 dokleja kolejne strony pod poprzednie — grupa zaczęta na
+    poprzedniej stronie idzie dalej bez drugiego nagłówka."""
+    from django.core.paginator import Paginator
+
+    settings.ALLOWED_HOSTS = ["*"]
+    widok = _widok(AutorAutocomplete, site1, "")
+    qs = widok.get_queryset()
+    grupy = list(qs.values_list("grupa_uczelnia", flat=True))
+    # Strona 2 zaczyna się w środku grupy, która ma ≥ 2 autorów.
+    rozmiar = next(i for i in range(1, len(grupy)) if grupy[i] == grupy[i - 1])
+    paginator = Paginator(qs, rozmiar)
+
+    widziane = []
+    for numer in paginator.page_range:
+        strona = paginator.page(numer)
+        wynik = widok.get_results(
+            {"object_list": strona.object_list, "page_obj": strona}
+        )
+        widziane += [w["text"] for w in wynik if "children" in w]
+
+    assert len(widziane) == len(set(widziane)), widziane
+    assert widziane == [
+        AutorAutocompleteBase.GROUP_LABELS[g] for g in dict.fromkeys(grupy)
+    ]

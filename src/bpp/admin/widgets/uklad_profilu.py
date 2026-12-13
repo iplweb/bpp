@@ -3,12 +3,12 @@
 Zastępuje surowy ``<textarea>`` JSON przyjaznym widgetem: JEDNA lista kafelków
 sekcji podstrony autora w kolejności renderowania. Każdy kafelek ma uchwyt do
 przeciągania (jquery-ui ``.sortable``, dostarczane przez Grappelli), checkbox
-widoczności, ``<select>`` szerokości (pół / cała) i opcjonalny ``<select>``
-limitu (tylko sekcje ``ma_limit``). Dwie kolejne sekcje „pół” stają na stronie
-obok siebie, „cała” zajmuje własny pas.
+widoczności, ``<select>`` szerokości (⅓ / ½ / ⅔ / cała) i opcjonalny ``<select>``
+limitu (tylko sekcje ``ma_limit``). Kolejne sekcje węższe od całej stają na
+stronie obok siebie, póki mieszczą się w pasie; „cała” zajmuje własny pas.
 
 Na zapis serializuje do schematu JSON, który konsumuje reszta kodu: lista
-pozycji ``{"klucz": str, "szerokosc": "pol"|"cala", "widoczna": bool, "limit":
+pozycji ``{"klucz": str, "szerokosc": "pol"|"cala"|"trzecia"|"dwie_trzecie", "widoczna": bool, "limit":
 int|None}``. JS re-serializuje kafelki do ukrytego inputa, a ``waliduj_uklad``
 w ``clean`` sanityzuje cokolwiek przyjdzie POST-em.
 
@@ -24,14 +24,18 @@ from bpp.profil_autora import (
     DOZWOLONE_LIMITY,
     KATALOG_WG_KLUCZA,
     SZEROKOSC_CALA,
+    SZEROKOSC_DWIE_TRZECIE,
     SZEROKOSC_POL,
+    SZEROKOSC_TRZECIA,
     doklej_brakujace,
     waliduj_uklad,
 )
 
 #: Opcje selecta szerokości (wartość, etykieta).
 OPCJE_SZEROKOSCI = (
+    (SZEROKOSC_TRZECIA, "⅓ — obok sąsiadów"),
     (SZEROKOSC_POL, "½ — obok sąsiada"),
+    (SZEROKOSC_DWIE_TRZECIE, "⅔ — obok sąsiada"),
     (SZEROKOSC_CALA, "▭ cała szerokość"),
 )
 

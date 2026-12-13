@@ -30,6 +30,7 @@ def test_retry_fetch_clears_state_and_enqueues_fetch_task(authed_client):
         last_failed_stage="fetch",
         last_error_message="boom",
         last_error_traceback="tb",
+        last_error_kind=ImportSession.RodzajBledu.POLACZENIE,
         raw_data={"x": 1},
         normalized_data={"title": "stara"},
     )
@@ -51,6 +52,7 @@ def test_retry_fetch_clears_state_and_enqueues_fetch_task(authed_client):
     assert session.last_error_message == ""
     assert session.last_error_traceback == ""
     assert session.last_failed_stage == ""
+    assert session.last_error_kind == ImportSession.RodzajBledu.INNY
     assert session.raw_data == {} or session.raw_data is None
     assert session.normalized_data == {} or session.normalized_data is None
     assert session.authors.count() == 0

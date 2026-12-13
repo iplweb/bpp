@@ -34,7 +34,25 @@ def scope_import_do_uczelni(qs, request, uczelnia_path="uczelnia"):
     return qs.filter(**{uczelnia_path: uczelnia})
 
 
+class SesjaZakonczona(Exception):
+    """Próba zmiany sesji importu, z której praca została już utworzona."""
+
+    def __init__(self, session):
+        super().__init__(session.pk)
+        self.session = session
+
+
+#: Metody HTTP, które niczego nie zmieniają.
+BEZPIECZNE_METODY = frozenset({"GET", "HEAD", "OPTIONS"})
+
+
 class ImporterPermissionMixin(UserPassesTestMixin):
+    def dispatch(self, request, *args, **kwargs):
+        try:
+            return super().dispatch(request, *args, **kwargs)
+        except SesjaZakonczona as e:
+            return _odmowa_zmiany_zakonczonej(request, e.session)
+
     def test_func(self):
         user = self.request.user
         return (
@@ -51,4 +69,43 @@ class ImporterPermissionMixin(UserPassesTestMixin):
         """``get_object_or_404`` zawężone do uczelni oglądającego. Obiekt spoza
         uczelni redaktora daje 404 (nie da się go odczytać ani zmodyfikować)."""
         qs = self.scope_do_uczelni(model._default_manager.all(), uczelnia_path)
-        return get_object_or_404(qs, **kwargs)
+        obj = get_object_or_404(qs, **kwargs)
+        _zablokuj_zmiane_zakonczonej(self.request, obj)
+        return obj
+
+
+def _zablokuj_zmiane_zakonczonej(request, obj):
+    """Sesja, z której utworzono już pracę, jest tylko do podglądu.
+
+    Interfejs nie pokazuje dla niej przycisków zmieniających dane, ale bez
+    tej blokady formularz kroku wysłany np. ze starej karty przeglądarki
+    cofnąłby status (zapis weryfikacji → „Zweryfikowano”), a „Utwórz pracę”
+    utworzyłoby drugi rekord.
+    """
+    from .models import ImportSession
+
+    if (
+        isinstance(obj, ImportSession)
+        and request.method not in BEZPIECZNE_METODY
+        and obj.status == ImportSession.Status.COMPLETED
+    ):
+        raise SesjaZakonczona(obj)
+
+
+def _odmowa_zmiany_zakonczonej(request, session):
+    """Komunikat i powrót do podglądu zakończonej sesji (HTMX: pełne
+    przekierowanie, żeby nie wstawić strony w fragment kreatora)."""
+    from django.contrib import messages
+    from django.http import HttpResponse, HttpResponseRedirect
+
+    messages.warning(
+        request,
+        "Z tej sesji importu utworzono już pracę — sesję można tylko "
+        "przeglądać. Zmiany wprowadź w rekordzie w module redagowania.",
+    )
+    url = session.get_continue_url()
+    if request.headers.get("HX-Request"):
+        response = HttpResponse(status=200)
+        response["HX-Redirect"] = url
+        return response
+    return HttpResponseRedirect(url)

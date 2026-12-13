@@ -256,7 +256,7 @@ wheels = [
 
 [[package]]
 name = "bpp-iplweb"
-version = "202612.1424"
+version = "202612.1425"
 source = { editable = "." }
 dependencies = [
     { name = "arrow" },
@@ -557,7 +557,7 @@ requires-dist = [
     { name = "ortools", specifier = ">=9.15.6755" },
     { name = "pandas", specifier = ">=3.1.2" },
     { name = "pathspec", specifier = ">=1.1.1" },
-    { name = "pbn-client", specifier = ">=0.2.4,<0.3" },
+    { name = "pbn-client", specifier = ">=0.2.5,<0.3" },
     { name = "pillow", specifier = ">=13.0,<14" },
     { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.2" },
     { name = "pygad", specifier = ">=3.9.2" },
@@ -4048,15 +4048,15 @@ wheels = [
 
 [[package]]
 name = "pbn-client"
-version = "0.2.4"
+version = "0.2.5"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "requests" },
     { name = "simplejson" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/25/45/164f635b62e41e5cde1c8c593852f57d138ffef2922b9dadb3aeaca22d95/pbn_client-0.2.4.tar.gz", hash = "sha256:1436fd3d599518d36925c04efacca6771b7a918034df458c0fe568efa8eb2abc", size = 66650, upload-time = "2026-12-01T12:24:28.117Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/e4/84/67b437d369c584f715bef4428000144c21ddd2013f6a89130bbd898d3447/pbn_client-0.2.5.tar.gz", hash = "sha256:4dce626420890d5838cf7be4e40534f8f48cf83fa15efe12dcb17766564faf6c", size = 67182, upload-time = "2026-12-11T17:14:56.259Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/d6/4d/42f9bda8120233cd34fe9a55d6d3aad62998377f079f6a913fa997f54c72/pbn_client-0.2.4-py3-none-any.whl", hash = "sha256:0b9cc6f51f30b3ad5503314038179800b0ec53fd4bab70a7ad50e7ffd97cb10b", size = 36851, upload-time = "2026-12-01T12:24:27.362Z" },
+    { url = "https://files.pythonhosted.org/packages/05/d0/ef71283795612a516273fcfd9ed7895ad9093bd87d05f51022ea6691babf/pbn_client-0.2.5-py3-none-any.whl", hash = "sha256:ba31461bcebc5710b1ff09b1b7e016029954d1fd0401a245e238ed74c7cc955e", size = 36955, upload-time = "2026-12-11T17:14:55.233Z" },
 ]
 
 [[package]]
