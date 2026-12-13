@@ -57,6 +57,10 @@ def _backfill_handle(client, item_uuid, handle):
 
 
 def _eksportuj_do_uczelni(rec, uczelnia):
+    if getattr(rec, "deleted_at", None) is not None:
+        # Rekord z kosza ma być w DSpace wycofany, nie aktualizowany
+        # (patrz ``dspace_api/wycofanie.py``).
+        return _wynik(uczelnia, "pominieto", "rekord jest w koszu")
     if not uczelnia.dspace_aktywny or not uczelnia.dspace_api_endpoint:
         return _wynik(uczelnia, "pominieto", "brak/nieaktywna konfiguracja DSpace")
 
