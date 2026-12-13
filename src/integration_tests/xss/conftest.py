@@ -252,3 +252,11 @@ def tracker(trujace_dane):
         return Tracker(page, trujace_dane.pola)
 
     return _tracker
+
+
+@pytest.fixture
+def raporty_domyslne(db):
+    """Domyślne definicje nowych raportów (m.in. „raport-autorow”)."""
+    from nowe_raporty.seeding import seed_default_reports
+
+    seed_default_reports()
