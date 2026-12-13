@@ -14,6 +14,7 @@ from bpp.models import Autor, Autor_Jednostka
 from bpp.wersjonowanie import zapewnij_wersje_poczatkowa
 from crossref_bpp.core import Komparator, StatusPorownania
 from import_common.normalization import normalize_doi
+from import_common.zgodnosc_osob import opis_niezgodnosci, zgodna_z_autorem
 
 from ..historia import (
     komunikat_orcid,
@@ -51,11 +52,28 @@ def _orcid_settable_qs(session):
         .values_list("matched_autor", flat=True)
     )
 
+    # BPP-3V: ten sam ORCID na kilku pozycjach listy (GROBID potrafi go
+    # skopiować następnej osobie) albo ORCID, który w BPP ma już ktoś inny —
+    # nie wiemy, czyj jest, więc nie wpisujemy go nikomu.
+    powtorzone = (
+        all_authors.exclude(orcid="")
+        .values("orcid")
+        # Ta sama osoba jako redaktor i autor (FD#619) to nie powtórzenie.
+        .annotate(cnt=Count("family_name", distinct=True))
+        .filter(cnt__gt=1)
+        .values_list("orcid", flat=True)
+    )
+    zajete = Autor.objects.filter(
+        orcid__in=all_authors.exclude(orcid="").values("orcid")
+    ).values_list("orcid", flat=True)
+
     return (
         all_authors.filter(
             ~Q(orcid=""),
             matched_autor__isnull=False,
         )
+        .exclude(orcid__in=powtorzone)
+        .exclude(orcid__in=zajete)
         # ORCID osoby X nie może trafić do autora z innym PBN UID.
         .exclude(pk__in=[w.pk for w in wiersze_bez_zgody(session)])
         .filter(
@@ -167,7 +185,11 @@ def _dopasuj_wiersz(imported, author_data, year):
     # (duplikaty), decyduje dotychczasowa logika.
     if pbn_uid:
         powiazani = list(Autor.objects.filter(pbn_uid_id=pbn_uid)[:2])
-        if len(powiazani) == 1:
+        # BPP-3V: identyfikator wskazujący osobę o innym nazwisku lub imieniu
+        # to błąd danych źródła — wtedy decyduje dotychczasowa logika.
+        if len(powiazani) == 1 and zgodna_z_autorem(
+            imported.family_name, imported.given_name, powiazani[0]
+        ):
             bpp_autor = powiazani[0]
             imported.match_status = ImportedAuthor.MatchStatus.AUTO_EXACT
             imported.matched_autor = bpp_autor
@@ -536,6 +558,26 @@ def _osoba_o_innym_uid(imported, wynik) -> bool:
     )
 
 
+def _orcid_do_utworzenia(imported):
+    """``(orcid, istniejący autor z tym ORCID-em, uwaga)`` dla nowego autora.
+
+    BPP-3V: ORCID z danych źródła należący w BPP do kogoś o wyraźnie innym
+    nazwisku lub imieniu to błąd źródła. Nie podpinamy wtedy wiersza pod
+    tamtego autora, a nowy powstaje bez tego ORCID-u (w BPP jest unikalny
+    i i tak nie jest jego).
+    """
+    orcid = imported.orcid.strip() or None
+    existing = Autor.objects.filter(orcid=orcid).first() if orcid else None
+    if existing and not zgodna_z_autorem(
+        imported.family_name, imported.given_name, existing
+    ):
+        uwaga = opis_niezgodnosci(
+            imported.family_name, imported.given_name, existing, f"ORCID {orcid}"
+        )
+        return None, None, uwaga
+    return orcid, existing, ""
+
+
 @transaction.atomic
 def _create_single_author(imported, obca, user=None, osoby_instytucji=None):
     """Utwórz (lub dopasuj po ORCID / osobie PBN) rekord ``Autor`` dla
@@ -566,9 +608,7 @@ def _create_single_author(imported, obca, user=None, osoby_instytucji=None):
         ZRODLO_NAZWISKO,
     )
 
-    orcid = imported.orcid.strip() or None
-
-    existing = Autor.objects.filter(orcid=orcid).first() if orcid else None
+    orcid, existing, uwaga_orcid = _orcid_do_utworzenia(imported)
     if existing:
         if inny_pbn_uid(imported, existing):
             return _odmow_orcid_innej_osoby(imported, existing)
@@ -588,7 +628,13 @@ def _create_single_author(imported, obca, user=None, osoby_instytucji=None):
         powiazani = list(Autor.objects.filter(pbn_uid_id=wynik.scientist_id)[:2])
         if not powiazani:
             pbn_uid = wynik.scientist_id
-        elif len(powiazani) == 1 and wynik.zrodlo != ZRODLO_NAZWISKO:
+        elif (
+            len(powiazani) == 1
+            and wynik.zrodlo != ZRODLO_NAZWISKO
+            and zgodna_z_autorem(
+                imported.family_name, imported.given_name, powiazani[0]
+            )
+        ):
             # Osoba wskazana identyfikatorem albo ORCID-em ma już autora
             # w BPP — to ta sama osoba, nie tworzymy duplikatu.
             return _dopasuj_istniejacego(imported, powiazani[0], obca, user)
@@ -609,6 +655,7 @@ def _create_single_author(imported, obca, user=None, osoby_instytucji=None):
     else:
         imported.pbn_uwagi = "Nie znaleziono tej osoby w danych pobranych z PBN."
 
+    imported.pbn_uwagi = " ".join(filter(None, [uwaga_orcid, imported.pbn_uwagi]))[:512]
     autor = Autor.objects.create(
         imiona=imported.given_name,
         nazwisko=imported.family_name,
@@ -673,3 +720,56 @@ def _create_unmatched_authors(session, obca, user=None):
     from ..zrodla import zastosuj_dyscypliny_z_profilu
 
     zastosuj_dyscypliny_z_profilu(session, tylko=wiersze)
+
+
+def niezgodne_identyfikatory(session):
+    """BPP-3V: pozycje, których ORCID albo identyfikator osoby w PBN wskazuje
+    w BPP osobę o wyraźnie innym nazwisku lub imieniu, oraz ORCID-y powtórzone
+    przy różnych osobach listy. Zwraca listę komunikatów do baneru nad
+    tabelą autorów (pusta = brak problemu)."""
+    wiersze = list(session.authors.order_by("order"))
+    orcidy = {w.orcid for w in wiersze if w.orcid}
+    uidy = {w.pbn_uid for w in wiersze if w.pbn_uid}
+    po_orcid = {a.orcid: a for a in Autor.objects.filter(orcid__in=orcidy)}
+    po_uid = {}
+    for autor in Autor.objects.filter(pbn_uid_id__in=uidy):
+        po_uid.setdefault(autor.pbn_uid_id, []).append(autor)
+
+    komunikaty = []
+    for w in wiersze:
+        pozycja = f"Pozycja {w.order + 1}: "
+        autor = po_orcid.get(w.orcid)
+        if autor and not zgodna_z_autorem(w.family_name, w.given_name, autor):
+            komunikaty.append(
+                pozycja
+                + opis_niezgodnosci(
+                    w.family_name, w.given_name, autor, f"ORCID {w.orcid}"
+                )
+            )
+        powiazani = po_uid.get(w.pbn_uid, [])
+        if len(powiazani) == 1 and not zgodna_z_autorem(
+            w.family_name, w.given_name, powiazani[0]
+        ):
+            komunikaty.append(
+                pozycja
+                + opis_niezgodnosci(
+                    w.family_name,
+                    w.given_name,
+                    powiazani[0],
+                    f"Identyfikator osoby w PBN {w.pbn_uid}",
+                )
+            )
+
+    przy_orcid = {}
+    for w in wiersze:
+        if w.orcid:
+            przy_orcid.setdefault(w.orcid, []).append(w)
+    for orcid, grupa in przy_orcid.items():
+        nazwiska = {(w.family_name, w.given_name) for w in grupa}
+        if len(nazwiska) > 1:
+            pozycje = ", ".join(str(w.order + 1) for w in grupa)
+            komunikaty.append(
+                f"ORCID {orcid} jest w danych źródła przy kilku różnych osobach "
+                f"(pozycje {pozycje}) — co najmniej jedna z nich ma go błędnie."
+            )
+    return komunikaty

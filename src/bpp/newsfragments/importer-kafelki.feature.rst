@@ -1,0 +1,1 @@
+Czytelniejsze kafelki wyboru źródła danych w importerze publikacji: ikona po lewej, tytuł i opis wyrównane do lewej, opis zwykłą czcionką; po najechaniu kafel nie jest już cały pogrubiony i podkreślony.

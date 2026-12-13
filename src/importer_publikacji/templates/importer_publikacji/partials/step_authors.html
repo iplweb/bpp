@@ -246,6 +246,24 @@
         </div>
     {% endif %}
 
+    {# BPP-3V: identyfikator ze źródła wskazuje w BPP kogoś o innym nazwisku #}
+    {% if niezgodne_identyfikatory %}
+        <div class="callout warning" id="niezgodne-identyfikatory">
+            <p>
+                <span class="fi-alert"></span>
+                <strong>Dane źródła zawierają błędne identyfikatory osób.</strong>
+                Takich pozycji nie dopasowaliśmy automatycznie po ORCID-zie
+                ani po identyfikatorze PBN — sprawdź je i w razie potrzeby
+                wybierz osobę ręcznie.
+            </p>
+            <ul style="margin-bottom:0">
+                {% for komunikat in niezgodne_identyfikatory %}
+                    <li>{{ komunikat }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+
     {% if stats.inny_pbn_uid > 0 %}
         <div class="callout alert" id="inny-pbn-uid-warning">
             <span class="fi-alert"></span>

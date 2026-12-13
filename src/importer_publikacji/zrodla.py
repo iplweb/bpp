@@ -43,6 +43,7 @@ from import_common.normalization import (
     normalize_doi,
     normalize_nazwisko_do_porownania,
 )
+from import_common.zgodnosc_osob import zapisy_zgodne
 
 from .models import ImportedAuthor, ImportSession
 from .providers import TYPY_Z_WLASNYMI_REDAKTORAMI
@@ -271,7 +272,17 @@ def _ta_sama_osoba(osoba, po_orcid, obcy_po_nazwisku, glowni_po_nazwisku):
     if orcid and orcid in po_orcid:
         # Ten sam ORCID u kilku różnych osób w drugim źródle to błąd danych
         # — nie zgadujemy, której dotyczy.
-        return _jedyna_osoba(po_orcid[orcid])
+        druga = _jedyna_osoba(po_orcid[orcid])
+        # BPP-3V: ten sam ORCID przy wyraźnie innym nazwisku lub imieniu to
+        # błąd jednego ze źródeł, nie ta sama osoba.
+        if druga is None or not zapisy_zgodne(
+            osoba.get("family"),
+            osoba.get("given"),
+            druga.get("family"),
+            druga.get("given"),
+        ):
+            return None
+        return druga
 
     nazwisko, imiona = _klucz_osoby(osoba)
     zgodni = [

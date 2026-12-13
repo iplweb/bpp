@@ -399,6 +399,7 @@ def _authors_context(request, session):
     from django.db.models import Prefetch
 
     from ..models import ImportedAuthor_Candidate
+    from .authors import niezgodne_identyfikatory
     from .publikacja import pk_zdublowanych_autorow
 
     candidates_qs = ImportedAuthor_Candidate.objects.select_related(
@@ -446,6 +447,8 @@ def _authors_context(request, session):
         "authors": all_authors,
         # BPP-3V: wiersze z tą samą osobą i typem — czerwona ramka w tabeli.
         "zdublowani_pk": pk_zdublowanych_autorow(session),
+        # BPP-3V: ORCID / PBN UID ze źródła wskazujący kogoś innego.
+        "niezgodne_identyfikatory": niezgodne_identyfikatory(session),
         "stats": stats,
         "orcid_settable_count": orcid_settable_count,
         # FD#510: ilu z niedopasowanych powstałoby bez odpowiednika w PBN
