@@ -94,6 +94,11 @@ Aby dodać mapowanie (**Dodaj mapowanie DSpace**):
 3. **UUID kolekcji DSpace** — po wybraniu uczelni pole zamienia się w
    **listę kolekcji pobieraną na żywo z DSpace** tej uczelni. Wybierz
    kolekcję z listy zamiast przepisywać UUID ręcznie.
+4. **Nazwa kolekcji DSpace** — wypełnia się sama po wybraniu kolekcji
+   z listy. BPP pokazuje ją w tabelkach i w podsumowaniu wysyłki, bez
+   odpytywania DSpace. Gdy zostanie pusta (UUID wpisany ręcznie, zapis
+   sprzed tej zmiany), BPP pobiera nazwę z DSpace przy zapisie — żeby
+   uzupełnić nazwę starego mapowania lub reguły, otwórz je i zapisz.
 
 !!! tip "Gdy lista kolekcji się nie pobiera"
     Picker odpytuje DSpace na żywo (z krótkim limitem czasu). Jeśli DSpace
@@ -113,6 +118,86 @@ Reguła routingu: para **(Uczelnia, Charakter formalny)** musi być
 unikalna. Jeżeli rekord ma charakter, dla którego **nie ma** mapowania
 w danej uczelni, rekord **nie zostanie wysłany** do tej uczelni — redaktor
 zobaczy w podsumowaniu wysyłki konkretny powód pominięcia.
+
+## 2a. Reguły kolekcji: rekord w kilku kolekcjach
+
+DSpace pozwala, żeby item był widoczny w kilku kolekcjach naraz: ma jedną
+**kolekcję właścicielską** i dowolnie wiele **kolekcji zmapowanych**
+(w interfejsie DSpace: „Item Mapper”). Kolekcję właścicielską nadal wyznacza
+mapowanie z punktu 2 (charakter formalny). Kolekcje zmapowane wyznaczają
+**reguły kolekcji**: **Dane systemowe → Reguły kolekcji DSpace** (członek
+samej grupy „eksport do DSpace” — menu **DSpace**).
+
+Reguły danej uczelni widać też w formularzu uczelni, na zakładce **„DSpace”**
+(sekcja „Reguły kolekcji DSpace”): lista z nazwą kolekcji docelowej
+i przyciskiem **„Przejdź”** do każdej reguły oraz przyciski „Przejdź do reguł kolekcji” i „Dodaj regułę”.
+
+Reguła ma:
+
+| Pole | Znaczenie |
+|---|---|
+| **Uczelnia** | Jak przy mapowaniach. |
+| **Nazwa** | Opis dla ludzi, np. „Prace po angielsku”. |
+| **Warunek (zapytanie)** | Zapytanie po rekordach w tej samej składni co strona **„Szukaj zapytaniem”**, np. `jezyk.skrot = "en"` albo `charakter_formalny.skrot = "AC" and rok >= 2020`. Niepoprawne zapytanie blokuje zapis. |
+| **UUID kolekcji DSpace** | Kolekcja docelowa — ta sama lista kolekcji pobierana na żywo z DSpace co przy mapowaniach. |
+| **Nazwa kolekcji DSpace** | Wypełniana sama, jak przy mapowaniach. |
+| **Kolejność**, **Aktywna** | Porządek na liście; nieaktywna reguła nie działa. |
+
+Na stronie reguły pole **„Pasujące rekordy”** pokazuje, ile rekordów
+spełnia warunek, z linkiem do ich listy w „Szukaj zapytaniem” — od razu
+widać, czy warunek ma sens.
+
+Przykład: kolekcja właścicielska „Artykuły” z mapowania dla charakteru
+„Artykuł w czasopiśmie” oraz reguła „Prace po angielsku” z warunkiem
+`jezyk.skrot = "en"` i kolekcją „English publications” — artykuł po
+angielsku będzie widoczny w obu kolekcjach.
+
+Jak działa wysyłka:
+
+- kolekcje zmapowane rekordu = suma kolekcji wszystkich aktywnych reguł,
+  do których rekord pasuje (kolekcja właścicielska jest pomijana),
+- przy każdej wysyłce BPP **uzgadnia** mapowania: dodaje brakujące
+  i usuwa te, **które sam dodał**, a których reguły już nie wskazują;
+  mapowań zrobionych ręcznie w DSpace nie rusza (jeśli reguła wskazuje
+  kolekcję, do której item był już zmapowany ręcznie, BPP tylko to
+  odnotowuje i potem jej nie odmapuje),
+- zmiana reguł obejmuje już wysłane prace przy ich **ponownej wysyłce**
+  albo po przeliczeniu przyciskiem **„Zastosuj do wysłanych rekordów”**
+  (niżej),
+- reguła, której zapytanie przestało działać (np. po zmianie nazw pól),
+  jest przy wysyłce pomijana: BPP nie dodaje ani nie usuwa mapowań do jej
+  kolekcji i zapisuje ostrzeżenie w logu,
+- konto API DSpace musi mieć prawo dodawania itemów do kolekcji docelowych
+  reguł (tak jak do kolekcji właścicielskich).
+
+### Zastosuj reguły do rekordów już wysłanych
+
+Nowa albo zmieniona reguła działa przy kolejnych wysyłkach. Żeby od razu
+objąć nią prace wysłane wcześniej — bez ponownego wysyłania metadanych —
+użyj jednego z przycisków:
+
+- **„🔄 Zastosuj do wysłanych rekordów”** na stronie reguły albo akcja
+  **„Zastosuj zaznaczone reguły do wysłanych rekordów”** na liście reguł —
+  przelicza rekordy, które pasują do reguły **albo** są już przypięte do
+  jej kolekcji (dzięki temu po wyłączeniu lub zawężeniu reguły przypięcia
+  znikną),
+- **„🔄 Przelicz wszystkie wysłane rekordy uczelni”** nad listą reguł —
+  przelicza wszystkie rekordy uczelni wysłane do DSpace; tego użyj po
+  **usunięciu** reguły.
+
+Najpierw zobaczysz stronę z liczbą rekordów do przeliczenia; przeliczenie
+rusza po potwierdzeniu i biegnie w tle. Każdy rekord jest uzgadniany ze
+**wszystkimi aktywnymi regułami uczelni** (przypięcia rekordu to suma
+reguł, więc przeliczenie jednej reguły nie zdejmie kolekcji wskazanej
+przez inną). Zasady są te same co przy wysyłce: przypięcia zrobione
+ręcznie w DSpace zostają.
+
+Wynik — liczbę dodanych i usuniętych przypięć oraz rekordów z błędem —
+pokazuje lista **„📋 Przebiegi przeliczeń”** (przycisk nad listą reguł;
+odśwież stronę, by zobaczyć postęp). Błąd pojedynczego rekordu nie
+przerywa przebiegu; opis ostatniego błędu jest w szczegółach przebiegu.
+Przeliczane są tylko prace wysłane z BPP — odpowiedników podpiętych
+z wyszukiwania (punkt 5) BPP w DSpace nie zmienia.
 
 ## 3. Mapowanie pól BPP → DSpace
 
@@ -186,6 +271,12 @@ pojawia się ostrzeżenie, że nazw nie sprawdzono.
 Zmiana mapowania zmienia wysyłane metadane, więc rekordy wysłane
 wcześniej zostaną zaktualizowane w DSpace przy najbliższej ponownej
 wysyłce.
+
+Aktualizacja wysłanego rekordu zastępuje w DSpace wartości pól, którymi
+zarządza BPP (pola włączone w mapowaniu). Pole, którego rekord w BPP już
+nie ma (np. skasowane streszczenie), jest w DSpace czyszczone. Pól spoza
+mapowania — np. wpisanych ręcznie w DSpace albo nadanych przez sam DSpace,
+jak handle w `dc.identifier.uri` — BPP nie rusza.
 
 ## 4. Podgląd wysłanych rekordów i link do repozytorium
 

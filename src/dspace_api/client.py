@@ -47,7 +47,16 @@ class DSpaceClient:
     def create_item(self, collection_uuid, dc_dict):
         item = Item({"metadata": dc_dict, "inArchive": True})
         created = self._raw.create_item(parent=str(collection_uuid), item=item)
-        return getattr(created, "uuid", None), getattr(created, "handle", "") or ""
+        uuid = getattr(created, "uuid", None)
+        if not uuid:
+            # dspace-rest-client połyka błędy HTTP (np. 500 z DSpace) i zwraca
+            # pusty obiekt — bez UUID dalsze kroki (bitstreamy, kolekcje)
+            # szłyby pod adres /items/None/….
+            raise DSpaceApiError(
+                f"DSpace nie utworzył rekordu w kolekcji {collection_uuid} "
+                "(brak UUID w odpowiedzi; szczegóły w logu serwera DSpace)"
+            )
+        return uuid, getattr(created, "handle", "") or ""
 
     def fetch_handle(self, item_uuid):
         """Pobierz handle (trwały identyfikator) istniejącego itemu — używane
@@ -92,12 +101,18 @@ class DSpaceClient:
 
     def _stronicuj(self, url, klucz, params=None):
         """Przejdź wszystkie strony listy HAL; zwraca elementy
-        ``_embedded[klucz]``."""
+        ``_embedded[klucz]`` (``klucz=None`` — pierwsza lista w ``_embedded``,
+        gdy nazwa klucza zależy od wersji DSpace)."""
         params = dict(params or {})
         params.setdefault("size", 100)
         while url:
             dane = self._get_json(url, params)
-            yield from dane.get("_embedded", {}).get(klucz, [])
+            embedded = dane.get("_embedded", {})
+            if klucz is None:
+                listy = [v for v in embedded.values() if isinstance(v, list)]
+                yield from (listy[0] if listy else [])
+            else:
+                yield from embedded.get(klucz, [])
             url = dane.get("_links", {}).get("next", {}).get("href")
             # link „next” zawiera już wszystkie parametry kolejnej strony
             params = None
@@ -149,9 +164,80 @@ class DSpaceClient:
                 pola.add(nazwa)
         return pola
 
-    def patch_item(self, item_uuid, dc_dict):
-        item = Item({"uuid": str(item_uuid), "metadata": dc_dict, "inArchive": True})
-        self._raw.update_item(item)
+    # --- Kolekcje zmapowane itemu (mappedCollections) ----------------------
+    # RestContract items.md: GET/POST (text/uri-list)
+    # /api/core/items/{uuid}/mappedCollections, DELETE …/{collection_uuid};
+    # POST i DELETE zwracają 204 (także gdy nic się nie zmieniło), 422 gdy
+    # kolekcja nie istnieje albo jest właścicielską.
+
+    def _api(self):
+        return self.uczelnia.dspace_api_endpoint.rstrip("/")
+
+    def get_mapped_collections(self, item_uuid):
+        """Zbiór UUID (str) kolekcji, do których item jest zmapowany."""
+        url = f"{self._api()}/core/items/{item_uuid}/mappedCollections"
+        return {str(c["uuid"]) for c in self._stronicuj(url, None) if c.get("uuid")}
+
+    def get_owning_collection(self, item_uuid):
+        """UUID (str) kolekcji właścicielskiej itemu albo ``None``."""
+        dane = self._get_json(f"{self._api()}/core/items/{item_uuid}/owningCollection")
+        uuid = (dane or {}).get("uuid")
+        return str(uuid) if uuid else None
+
+    def map_collection(self, item_uuid, collection_uuid):
+        url = f"{self._api()}/core/items/{item_uuid}/mappedCollections"
+        uri = f"{self._api()}/core/collections/{collection_uuid}"
+        r = self._raw.api_post_uri(url, None, uri)
+        if r.status_code != 204:
+            raise DSpaceApiError(
+                f"Mapowanie itemu {item_uuid} do kolekcji {collection_uuid} "
+                f"nie powiodło się: HTTP {r.status_code} {r.text[:200]}"
+            )
+
+    def unmap_collection(self, item_uuid, collection_uuid):
+        url = (
+            f"{self._api()}/core/items/{item_uuid}/mappedCollections/{collection_uuid}"
+        )
+        r = self._raw.api_delete(url, None)
+        if r.status_code != 204:
+            raise DSpaceApiError(
+                f"Odmapowanie itemu {item_uuid} z kolekcji {collection_uuid} "
+                f"nie powiodło się: HTTP {r.status_code} {r.text[:200]}"
+            )
+
+    def patch_item(self, item_uuid, dc_dict, zarzadzane=()):
+        """Zastąp metadane istniejącego itemu (``PUT /core/items/{uuid}``).
+
+        ``dspace-rest-client.update_item`` potrzebuje linku ``self`` z
+        odpowiedzi API — dla Itemu zbudowanego lokalnie jest pusty, więc
+        biblioteka tylko logowała błąd i nic nie wysyłała, a eksport
+        raportował „zaktualizowano”. Dlatego: pobierz item, podmień
+        metadane, wyślij PUT i sprawdź status sami. Pola, których BPP nie
+        wysyła (np. ``dc.identifier.uri``, daty DSpace), zostają z itemu.
+
+        ``zarzadzane`` — pola DSpace, którymi zarządza BPP (włączone
+        w mapowaniu pól uczelni): te, których nie ma w ``dc_dict`` (np.
+        skasowane w BPP streszczenie), są z itemu usuwane. Pól spoza mapowania
+        (np. wpisanych ręcznie w DSpace) BPP nie rusza."""
+        url = f"{self._raw.API_ENDPOINT}/core/items/{item_uuid}"
+        dane = self._get_json(url)
+        metadane = dict(dane.get("metadata") or {})
+        for pole in zarzadzane:
+            if pole not in dc_dict:
+                metadane.pop(pole, None)
+        metadane.update(dc_dict)
+        dane["metadata"] = metadane
+        for klucz in ("lastModified", "_links", "_embedded"):
+            dane.pop(klucz, None)
+        r = self._raw.api_put(url, params=None, json=dane)
+        if r.status_code in (401, 403):
+            raise DSpaceBrakDostepu(
+                f"DSpace odmówił dostępu (HTTP {r.status_code}) do {url}"
+            )
+        if r.status_code != 200:
+            raise DSpaceApiError(
+                f"DSpace zwrócił HTTP {r.status_code} dla {url}: {r.text[:200]}"
+            )
         return item_uuid
 
     def ustaw_wycofanie(self, item_uuid, wycofany, timeout=30):

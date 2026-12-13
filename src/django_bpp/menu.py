@@ -63,6 +63,7 @@ PBN_MENU = [
 # Konfiguracja eksportu do DSpace — „Dane systemowe”.
 DSPACE_KONFIGURACJA_MENU = [
     ("Mapowania DSpace", "/admin/dspace_api/mapowanie_dspace/"),
+    ("Reguły kolekcji DSpace", "/admin/dspace_api/regula_kolekcji_dspace/"),
     ("Wysyłki do DSpace", "/admin/dspace_api/senttodspace/"),
 ]
 

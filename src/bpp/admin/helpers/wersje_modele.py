@@ -79,6 +79,7 @@ MODELE_Z_HISTORIA = frozenset(
         "django_countdown.sitecountdown",
         "dspace_api.mapowanie_dspace",
         "dspace_api.odpowiednik_dspace",
+        "dspace_api.regula_kolekcji_dspace",
         "ewaluacja_common.okresewaluacji",
         "ewaluacja_common.rodzaj_autora",
         "ewaluacja_liczba_n.dyscyplinanieraportowana",
@@ -165,6 +166,7 @@ MODELE_BEZ_HISTORII = {
     "pbn_import.importsession": "sesja importu",
     "dspace_api.senttodspace": "log wysyłki do DSpace",
     "dspace_api.dopasowanie_dspace": "zadanie w tle",
+    "dspace_api.przeliczenie_kolekcji_dspace": "zadanie w tle",
     "dspace_api.propozycja_odpowiednika_dspace": "wynik wyszukiwania w DSpace",
     # Kopie danych pobranych z PBN (źródłem prawdy jest PBN).
     "pbn_api.conference": "kopia danych z PBN",

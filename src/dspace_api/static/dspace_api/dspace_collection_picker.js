@@ -26,6 +26,18 @@
             return;
         }
         var uczelniaField = document.getElementById(uczelniaFieldId);
+        // Pole z nazwą kolekcji (jeśli formularz je ma) — wypełniane nazwą
+        // wybranej z listy kolekcji, żeby tabelki nie musiały pytać DSpace.
+        var nazwaField = document.getElementById(
+            input.getAttribute("data-nazwa-field") || ""
+        );
+        var nazwy = {};
+
+        function ustawNazwe() {
+            if (nazwaField && nazwy[input.value]) {
+                nazwaField.value = nazwy[input.value];
+            }
+        }
 
         // Kontener UI obok pola tekstowego.
         var wrap = document.createElement("span");
@@ -76,6 +88,7 @@
             // Zsynchronizuj pole tekstowe z aktualnym wyborem.
             if (select.value) {
                 input.value = select.value;
+                ustawNazwe();
             }
         }
 
@@ -90,6 +103,15 @@
 
         select.addEventListener("change", function () {
             input.value = select.value;
+            ustawNazwe();
+        });
+
+        // Ręcznie wpisany UUID — nazwa poprzedniej kolekcji przestaje pasować
+        // (pusta nazwa: BPP pobierze ją z DSpace przy zapisie).
+        input.addEventListener("input", function () {
+            if (nazwaField) {
+                nazwaField.value = nazwy[input.value.trim()] || "";
+            }
         });
 
         function populate(collections) {
@@ -97,6 +119,7 @@
             select.options.length = 0;
             var seen = false;
             collections.forEach(function (c) {
+                nazwy[c.uuid] = c.name;
                 var opt = document.createElement("option");
                 opt.value = c.uuid;
                 opt.textContent = c.name + " (" + c.uuid + ")";
