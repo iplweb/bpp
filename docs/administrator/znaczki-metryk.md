@@ -10,7 +10,8 @@ stronie publikacji trzy kolejne znaczki metryk z serwisów zewnętrznych:
 | **scite** (Smart Citations) | Research Solutions | ile cytowań publikację potwierdza, ile jej przeczy, a ile tylko o niej wspomina |
 
 Wszystkie znaczki (razem z Altmetric) stoją obok siebie w osobnej karcie
-**„Metryki”**, pod kartą „Linki zewnętrzne”. Na wąskim ekranie zawijają się
+**„Cytowania i wzmianki”**, pod kartą „Linki zewnętrzne” (to inna karta niż
+„Metryki” z punktacją). Na wąskim ekranie zawijają się
 do kolejnych wierszy. Gdy żaden serwis nie ma danych o publikacji, karta się
 nie pokazuje (bez pustej ramki).
 
@@ -42,7 +43,9 @@ jednostki) — tylko na stronie pojedynczego rekordu.
 
     Dla PlumX wybierz też **„Wygląd znaczka PlumX”**: kwiatek „Plum Print”
     ze szczegółami po najechaniu (domyślnie), mały znaczek, podsumowanie
-    z liczbami w kategoriach albo pełną listę metryk.
+    z liczbami w kategoriach albo pełną listę metryk. Pod listą widać
+    podgląd wybranego wyglądu (zrzut znaczka przykładowej publikacji);
+    zmienia się od razu po wybraniu innej opcji.
 4. Zapisz. Publiczne strony odświeżą się od razu (zapis uczelni czyści
    pamięć podręczną stron).
 

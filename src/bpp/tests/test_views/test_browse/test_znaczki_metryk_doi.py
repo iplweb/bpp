@@ -303,7 +303,7 @@ def test_plumx_wyglad(client, wyglad):
 
 @pytest.mark.django_db
 def test_karta_metryk_osobno_od_linkow(client):
-    """Znaczki są w osobnej karcie „Metryki” — także wtedy, gdy rekord nie
+    """Znaczki są w osobnej karcie „Cytowania i wzmianki” — także wtedy, gdy rekord nie
     ma żadnych linków zewnętrznych (wcześniej siedziały w karcie linków
     i bez linków się nie pokazywały)."""
     baker.make(Uczelnia, pokazuj_scite=True)
@@ -315,3 +315,4 @@ def test_karta_metryk_osobno_od_linkow(client):
     assert "bpp/js/znaczki-metryk." in tresc
     karta = tresc[tresc.index("karta-metryk") :]
     assert 'class="scite-badge"' in karta
+    assert "Cytowania i wzmianki" in karta[: karta.index("scite-badge")]

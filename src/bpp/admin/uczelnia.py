@@ -27,6 +27,7 @@ from .helpers.ror_field import czysc_ror
 from .helpers.site_filtered import SiteFilteredAdminMixin
 from .helpers.wersje import HistoriaWersjiMixin
 from .widgets.kolejnosc_linkow import KolejnoscLinkowWidget
+from .widgets.podglad_znaczka import SelectZPodglademZnaczka
 from .widgets.uklad_profilu import EdytorUkladuWidget
 
 
@@ -146,6 +147,9 @@ class UczelniaAdminForm(forms.ModelForm):
         widgets = {
             "uklad_profilu_autora": EdytorUkladuWidget,
             "kolejnosc_linkow_zewnetrznych": KolejnoscLinkowWidget,
+            # Pod listą obrazek wybranego wyglądu znaczka (zrzut widżetu).
+            "altmetric_typ_znaczka": SelectZPodglademZnaczka("altmetric"),
+            "plumx_wyglad": SelectZPodglademZnaczka("plumx"),
             # FD#706: lista uczelni jest krótka — checkboxy zamiast listy
             # wielokrotnego wyboru z Ctrl+klik.
             "indeks_autorow_uczelnie": forms.CheckboxSelectMultiple,

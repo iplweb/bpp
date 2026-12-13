@@ -480,16 +480,18 @@
             {% endif %}
 
             {% if altmetric or znaczki_doi %}
-                {# Karta „Metryki”: znaczki serwisów zewnętrznych (Altmetric, Dimensions, PlumX, #}
-                {# scite) obok siebie, zawijane na wąskim ekranie. Serwisy bez danych chowają #}
-                {# swój znaczek; gdy żaden nic nie pokaże, bpp/js/znaczki-metryk.js chowa kartę. #}
+                {# Karta „Cytowania i wzmianki”: znaczki serwisów zewnętrznych (Altmetric, #}
+                {# Dimensions, PlumX, scite) obok siebie, zawijane na wąskim ekranie. Nazwa inna #}
+                {# niż karta „Metryki” niżej (punkty). Serwisy bez danych chowają swój znaczek; #}
+                {# gdy żaden nic nie pokaże, bpp/js/znaczki-metryk.js chowa kartę. #}
                 <div class="external-links-card karta-metryk"
                      style="position: absolute; left: -10000px; visibility: hidden;">
                     <h3>
-                        <span class="fi-graph-bar"></span> Metryki
+                        <span class="fi-comments"></span> Cytowania i wzmianki
                         <div class="shaded-hr-div-small"></div>
                     </h3>
-                    <div class="znaczki-metryk" role="group" aria-label="Metryki publikacji"
+                    <div class="znaczki-metryk" role="group"
+                         aria-label="Cytowania i wzmianki w serwisach zewnętrznych"
                          style="display: flex; flex-wrap: wrap; align-items: center; gap: 1rem;">
                         {% if altmetric %}
                             {% include "browse/_znaczek_altmetric.html" with altmetric=altmetric only %}
