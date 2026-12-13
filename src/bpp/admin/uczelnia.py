@@ -639,13 +639,15 @@ class UczelniaAdmin(
                 "Logo i nawigacja",
                 "Strona główna",
                 "Jednostki i wydziały",
-                "Strona rekordu",
                 "Autorzy i przeglądanie danych",
                 "Rankingi i raporty slotów",
                 "Wyszukiwanie i formularze",
                 Ukryj_Status_KorektyInline,
             ),
         ),
+        # Strona pracy: kolejność linków zewnętrznych, nazwa linku do
+        # repozytorium uczelni (FD#707) i opcje wyświetlania rekordu.
+        ("Strona rekordu", ("Strona rekordu",)),
         (
             "Profil autora",
             ("Profil autora (podstrona)", "Konta powiązane z autorami"),

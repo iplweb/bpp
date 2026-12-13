@@ -41,6 +41,7 @@ def test_formularz_uczelni_ma_zakladki(admin_client, uczelnia):
     assert zakladki == [
         "ogolne",
         "wyglad-strony",
+        "strona-rekordu",
         "profil-autora",
         "wydruki",
         "redakcja",

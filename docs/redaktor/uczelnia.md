@@ -31,7 +31,8 @@ jest podzielony na **zakładki**, a każda zakładka na sekcje:
 | Zakładka | Co w niej jest |
 |---|---|
 | **Ogólne** | nazwa, skrót, strona (domena), motyw kolorystyczny, favicon, tytuł i komunikat strony głównej, obca jednostka; „Struktura uczelni”; „Deklaracja dostępności” |
-| **Wygląd strony** | „Logo i nawigacja”, „Strona główna”, „Jednostki i wydziały”, „Strona rekordu”, „Autorzy i przeglądanie danych”, „Rankingi i raporty slotów”, „Wyszukiwanie i formularze”; ukrywanie statusu korekty |
+| **Wygląd strony** | „Logo i nawigacja”, „Strona główna”, „Jednostki i wydziały”, „Autorzy i przeglądanie danych”, „Rankingi i raporty slotów”, „Wyszukiwanie i formularze”; ukrywanie statusu korekty |
+| **Strona rekordu** | „Strona rekordu”: kolejność linków zewnętrznych, nazwa i podpis linku do repozytorium uczelni (np. „Repozytorium eRIKA”), opcje wyświetlania pracy |
 | **Profil autora** | układ podstrony autora (edytor kafelków) i jej opcje |
 | **Wydruki** | [marginesy, czcionka i orientacja wydruków](#wydruki) |
 | **Redakcja** | „Opcje edycji”, „Podpowiadanie dyscyplin”, „Zgłaszanie publikacji” |
@@ -81,7 +82,7 @@ Karta **„Linki zewnętrzne”** na stronie pracy zbiera linki do tej samej
 pracy w innych miejscach: repozytorium uczelni, DOI, strona WWW,
 [surowe dane badawcze](wydawnictwa.md#dane-badawcze), PubMed, PMC, profil
 instytucji w PBN i PBN. Kolejność tych linków ustawisz sam,
-na zakładce **„Wygląd strony”**, w sekcji **„Strona rekordu”**:
+na zakładce **„Strona rekordu”**:
 
 - **Kolejność linków zewnętrznych** — lista kafelków, po jednym na każdy
   rodzaj linku. Przeciągnij kafelek za uchwyt ⠿, aby przesunąć link wyżej
