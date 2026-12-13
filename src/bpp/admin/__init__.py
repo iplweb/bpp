@@ -8,6 +8,7 @@ from django.db.models.functions import Coalesce
 from django.utils.html import format_html
 from multiseek.models import SearchForm
 
+from bpp.admin.helpers.sortable import BppSortableAdminMixin
 from bpp.models import (
     Rodzaj_Prawa_Patentowego,
     Typ_Identyfikatora_Autora,
@@ -193,13 +194,18 @@ class Zewnetrzna_Baza_DanychAdmin(
 
 @admin.register(Typ_Identyfikatora_Autora)
 class Typ_Identyfikatora_AutoraAdmin(
-    RestrictDeletionToAdministracjaGroupAdmin, BaseBppAdminMixin, admin.ModelAdmin
+    RestrictDeletionToAdministracjaGroupAdmin,
+    BppSortableAdminMixin,
+    BaseBppAdminMixin,
+    admin.ModelAdmin,
 ):
     """Słownik serwisów z profilami autorów (FD#708) — Ludzie Nauki, Most
-    Wiedzy itd. Typu użytego przy którymkolwiek autorze nie da się usunąć."""
+    Wiedzy itd. Typu użytego przy którymkolwiek autorze nie da się usunąć.
 
-    list_display = ["nazwa", "szablon_url", "kolejnosc", "liczba_autorow"]
-    list_editable = ["kolejnosc"]
+    Kolejność ustawiana przeciąganiem wierszy na liście (adminsortable2, pole
+    ``kolejnosc`` z Meta.ordering) — dlatego nie ma jej w kolumnach."""
+
+    list_display = ["nazwa", "szablon_url", "liczba_autorow"]
     search_fields = ["nazwa", "szablon_url"]
 
     def get_queryset(self, request):

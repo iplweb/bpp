@@ -163,12 +163,15 @@ def test_dodanie_typu_przez_admina(admin_client):
             "nazwa": "Mój serwis",
             "szablon_url": "https://example.org/profil/{id}",
             "podpowiedz": "",
-            "kolejnosc": "50",
         },
     )
     assert res.status_code == 302, res.content.decode()
     typ = _typ("Mój serwis")
     assert typ.url_dla("abc") == "https://example.org/profil/abc"
+    # kolejność ustawia się przeciąganiem na liście; nowy typ trafia na koniec
+    assert typ.kolejnosc == max(
+        Typ_Identyfikatora_Autora.objects.values_list("kolejnosc", flat=True)
+    )
 
 
 def _dane_profilu(**kw):

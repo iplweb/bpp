@@ -119,8 +119,11 @@ Każdy typ ma:
 - **Szablon adresu profilu** ze znacznikiem `{id}` w miejscu identyfikatora,
   np. `https://mostwiedzy.pl/pl/{id}`. Puste pole oznacza, że przy autorze
   wpisuje się cały adres profilu,
-- **Podpowiedź** — tekst pomocy przy polu (np. przykładowy identyfikator),
-- **Kolejność** — kolejność kafli na stronie autora i pól w formularzach.
+- **Podpowiedź** — tekst pomocy przy polu (np. przykładowy identyfikator).
+
+Kolejność kafli na stronie autora i pól w formularzach ustawia się,
+przeciągając wiersze na liście typów (uchwyt po lewej stronie wiersza).
+Nowy typ trafia na koniec listy.
 
 Identyfikatory wpisuje się w tabeli **„Profile w innych serwisach”** na dole
 formularza autora (**Autorzy** i **Profile autorów**): wybierz serwis i wpisz
