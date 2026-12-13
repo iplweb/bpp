@@ -220,3 +220,18 @@ def rekord_z_odpowiednikiem_pbn(session):
         zajety = None
     session._fd512_zajety_odpowiednik = zajety
     return zajety
+
+
+@register.simple_tag(takes_context=True)
+def jest_zdublowany(context, author):
+    """BPP-3V: czy wiersz to ta sama osoba z tym samym typem co inny wiersz.
+
+    Tabela kroku „Autorzy” podaje zbiór w kontekście (``zdublowani_pk``,
+    jedno zapytanie na całą listę); wiersz odświeżany pojedynczo liczy go sam.
+    """
+    zdublowani = context.get("zdublowani_pk")
+    if zdublowani is None:
+        from importer_publikacji.views.publikacja import pk_zdublowanych_autorow
+
+        zdublowani = pk_zdublowanych_autorow(author.session)
+    return author.pk in zdublowani

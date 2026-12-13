@@ -137,6 +137,13 @@ def test_strona_done_pokazuje_pominietego_autora(importer_client, importer_user)
     assert "Pominięto pozycję testową." in tresc
 
 
+def _zdublowany(tresc, wiersz):
+    """Czy wiersz tabeli autorów ma oznaczenie zdublowanej osoby (BPP-3V)."""
+    znacznik = f'id="author-row-{wiersz.pk}"'
+    poczatek = tresc.index(znacznik)
+    return "author-row-zdublowany" in tresc[poczatek : tresc.index(">", poczatek)]
+
+
 @pytest.mark.django_db
 def test_krok_autorow_nie_przepuszcza_powtorzonej_osoby(
     importer_client, importer_user, osoba, jednostka_importu
@@ -149,9 +156,9 @@ def test_krok_autorow_nie_przepuszcza_powtorzonej_osoby(
         normalized_data={"year": 2024, "title": "Praca"},
         status=ImportSession.Status.SOURCE_MATCHED,
     )
-    _pozycja(session, 0, osoba, jednostka_importu, "Kowalski")
-    _pozycja(session, 1, baker.make(Autor), jednostka_importu, "Nowak")
-    _pozycja(session, 2, osoba, jednostka_importu, "Kowalsky")
+    pierwsza = _pozycja(session, 0, osoba, jednostka_importu, "Kowalski")
+    druga = _pozycja(session, 1, baker.make(Autor), jednostka_importu, "Nowak")
+    trzecia = _pozycja(session, 2, osoba, jednostka_importu, "Kowalsky")
 
     tresc = importer_client.post(
         reverse("importer_publikacji:authors-confirm", args=[session.pk])
@@ -161,6 +168,11 @@ def test_krok_autorow_nie_przepuszcza_powtorzonej_osoby(
     assert session.status == ImportSession.Status.SOURCE_MATCHED
     assert "Kowalski Jan" in tresc
     assert "pozycje 1 i 3" in tresc
+    assert "zmień jej typ na redaktora" in tresc
+    # Zdublowane wiersze w czerwonej ramce, pozostałe bez.
+    assert _zdublowany(tresc, pierwsza)
+    assert _zdublowany(tresc, trzecia)
+    assert not _zdublowany(tresc, druga)
 
 
 @pytest.mark.django_db

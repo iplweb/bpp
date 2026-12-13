@@ -302,6 +302,11 @@ def zdublowani_autorzy(session):
     return [grupa for grupa in grupy.values() if len(grupa) > 1]
 
 
+def pk_zdublowanych_autorow(session):
+    """Klucze wierszy z ``zdublowani_autorzy`` — do oznaczenia ich w tabeli."""
+    return {ia.pk for grupa in zdublowani_autorzy(session) for ia in grupa}
+
+
 def komunikat_zdublowanych_autorow(grupy):
     """Komunikat dla redaktora: kto i na których pozycjach listy (numeracja
     jak w kolumnie „#” kroku „Autorzy”)."""
@@ -315,7 +320,8 @@ def komunikat_zdublowanych_autorow(grupy):
     return (
         "Ta sama osoba jest przypisana do kilku pozycji listy autorów z tym "
         f"samym typem odpowiedzialności: {'; '.join(opisy)}. Dopasuj zbędną "
-        "pozycję do właściwej osoby albo usuń ją z listy w kroku „Autorzy”."
+        "pozycję do właściwej osoby, zmień jej typ na redaktora albo usuń ją "
+        "z listy w kroku „Autorzy”."
     )
 
 
