@@ -50,7 +50,7 @@ def dodaj_typy_startowe(apps, schema_editor):
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("bpp", "0565_staryslug_object_id_ze_znakiem"),
+        ("bpp", "0567_dane_badawcze"),
     ]
 
     operations = [
