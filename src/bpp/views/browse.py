@@ -245,6 +245,11 @@ class UczelniaView(
         context["show_zglos_button"] = self.object.sprawdz_uprawnienie(
             "formularz_zglaszania_publikacji", self.request
         )
+        context["show_zglos_osiagniecie_button"] = self.object.sprawdz_uprawnienie(
+            "formularz_zglaszania_osiagniec_artystycznych",
+            self.request,
+            "ignoruj_grupe",
+        )
         context.update(kwargs)
         return super().get_context_data(**context)
 

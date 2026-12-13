@@ -572,6 +572,8 @@ INSTALLED_APPS = [
     "taggit",
     "columns",
     "zglos_publikacje.apps.ZglosPublikacjeConfig",
+    # FD 697: osiągnięcia artystyczne (przed adminem — rejestracja reversion).
+    "osiagniecia_artystyczne.apps.OsiagnieciaArtystyczneConfig",
     "formdefaults.apps.FormdefaultsConfig",
     "raport_slotow",
     "ranking_autorow",

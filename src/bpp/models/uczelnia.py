@@ -490,6 +490,14 @@ class Uczelnia(
         "Niezalogowani użytkownicy zostaną przekierowani na stronę logowania.",
     )
 
+    pokazuj_formularz_zglaszania_osiagniec_artystycznych = OpcjaWyswietlaniaField(
+        "Pokazuj opcję 'Zgłoś osiągnięcie artystyczne'",
+        default=OpcjaWyswietlaniaField.POKAZUJ_NIGDY,
+        help_text="Czy pokazywać przycisk i pozycję menu „Zgłoś osiągnięcie "
+        "artystyczne”? Sam formularz zawsze wymaga zalogowania; zgłoszenie "
+        "trafia do akceptacji redaktora.",
+    )
+
     domyslnie_afiliuje = models.BooleanField(
         "Domyślnie zaznaczaj, że autor afiliuje",
         help_text="""Przy powiązaniach autor + wydawnictwo, zaznaczaj domyślnie,

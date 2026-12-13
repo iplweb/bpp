@@ -294,6 +294,27 @@ def wiersze_do_transferu(model, autor_duplikat):
     return manager.filter(autor=autor_duplikat)
 
 
+def _transfer_osiagniec_artystycznych(glowny_autor, autor_duplikat, results):
+    """Przepnij autorstwa osiągnięć artystycznych (FD 697) na głównego autora.
+
+    Gdy obaj są autorami tego samego osiągnięcia, wiersz duplikatu znika
+    (zostaje wiersz głównego autora z jego typem i dyscypliną)."""
+    from osiagniecia_artystyczne.models import Osiagniecie_Artystyczne_Autor
+
+    for wiersz in Osiagniecie_Artystyczne_Autor.objects.filter(autor=autor_duplikat):
+        if Osiagniecie_Artystyczne_Autor.objects.filter(
+            rekord_id=wiersz.rekord_id, autor=glowny_autor
+        ).exists():
+            wiersz.delete()
+            continue
+        wiersz.autor = glowny_autor
+        wiersz.save(update_fields=["autor"])
+        results["updated_records"].append(
+            f"Osiagniecie_Artystyczne_Autor: {wiersz.rekord}"
+        )
+        results["total_updated"] += 1
+
+
 def _transfer_simple_authorship(
     model,
     model_label,
@@ -498,6 +519,9 @@ def scal_autora(
                         uczelnia=uczelnia,
                         opis_konfliktu=opis_konfliktu,
                     )
+
+                # 6. Osiągnięcia artystyczne (FD 697)
+                _transfer_osiagniec_artystycznych(glowny_autor, autor_duplikat, results)
 
                 zmiana.komentarz = (
                     f"{komentarz} Przeniesiono rekordów: {results['total_updated']}."

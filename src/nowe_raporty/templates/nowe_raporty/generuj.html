@@ -42,6 +42,10 @@
         {% include "nowe_raporty/_zrodla_danych.html" %}
 
         {% flexible report %}
+
+        {% if osiagniecia_artystyczne %}
+            {% include "osiagniecia_artystyczne/_raport.html" %}
+        {% endif %}
     {% endif %}
 
 {% endblock %}

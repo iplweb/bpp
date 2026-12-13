@@ -210,6 +210,11 @@ urlpatterns = (
                 ("zglos_publikacje.urls", "zglos_publikacje"),
             ),
         ),
+        # FD 697: zgłaszanie i strony osiągnięć artystycznych.
+        path(
+            "osiagniecia_artystyczne/",
+            include("osiagniecia_artystyczne.urls"),
+        ),
         path(
             "orcid/",
             include("orcid_integration.urls"),

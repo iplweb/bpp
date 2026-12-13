@@ -106,6 +106,12 @@ SYSTEM_MENU_2 = [
     ("Rodzaje jednostek", "/admin/bpp/rodzajjednostki/"),
     ("Rodzaje źródeł", "/admin/bpp/rodzaj_zrodla/"),
     ("Rodzaje praw patentowych", "/admin/bpp/rodzaj_prawa_patentowego/"),
+    # FD 697: słowniki POL-on osiągnięć artystycznych.
+    (
+        "Osiągnięcia artystyczne: zasięgi",
+        "/admin/osiagniecia_artystyczne/zasieg_osiagniecia/",
+    ),
+    ("Kraje (słownik POL-on)", "/admin/osiagniecia_artystyczne/kraj/"),
     ("Stanowiska dydaktyczne", "/admin/bpp/stanowiskodydaktyczne/"),
     ("Statusy korekt", "/admin/bpp/status_korekty/"),
     ("Stopnie służbowe", "/admin/bpp/stopiensluzbowy/"),
@@ -159,6 +165,8 @@ STRUKTURA_MENU = [
 # _add_group_submenus — dzięki temu filtr nie może rozjechać się z listą.
 ZGLOSZENIA_PUBLIKACJI_URL = "/admin/zglos_publikacje/zgloszenie_publikacji/"
 
+OSIAGNIECIA_ARTYSTYCZNE_URL = "/admin/osiagniecia_artystyczne/osiagniecie_artystyczne/"
+
 REDAKTOR_MENU = [
     ("Autorzy", "/admin/bpp/autor/"),
     ("Profile autorów", "/admin/bpp/profilautora/"),
@@ -181,6 +189,17 @@ REDAKTOR_MENU = [
     ("Prace doktorskie", "/admin/bpp/praca_doktorska/"),
     ("Prace habilitacyjne", "/admin/bpp/praca_habilitacyjna/"),
     ("Patenty", "/admin/bpp/patent/"),
+    # FD 697: także zgłoszenia osiągnięć od pracowników (status „zgłoszone”).
+    ("Osiągnięcia artystyczne", OSIAGNIECIA_ARTYSTYCZNE_URL),
+    # Redaktor dopisuje rodzaje i typy spoza słownika POL-on.
+    (
+        "Osiągnięcia artystyczne: rodzaje",
+        "/admin/osiagniecia_artystyczne/rodzaj_osiagniecia/",
+    ),
+    (
+        "Osiągnięcia artystyczne: typy",
+        "/admin/osiagniecia_artystyczne/typ_osiagniecia/",
+    ),
     ("Powiązania autorów z dyscyplinami", "/admin/bpp/autor_dyscyplina/"),
     (
         "Rozbieżności dyscyplin",

@@ -43,6 +43,9 @@ def root(request):
     context["show_zglos_button"] = uczelnia.sprawdz_uprawnienie(
         "formularz_zglaszania_publikacji", request
     )
+    context["show_zglos_osiagniecie_button"] = uczelnia.sprawdz_uprawnienie(
+        "formularz_zglaszania_osiagniec_artystycznych", request, "ignoruj_grupe"
+    )
 
     return shortcuts.render(request, "browse/uczelnia.html", context)
 

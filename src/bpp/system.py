@@ -103,6 +103,17 @@ from ewaluacja_liczba_n.models import (
 )
 from historia_zmian.models import ArchiwalnyPlik
 from import_polon.models import ImportPolonOverride
+from osiagniecia_artystyczne.models import (
+    Kraj,
+    Osiagniecie_Artystyczne,
+    Osiagniecie_Artystyczne_Autor,
+    Osiagniecie_Artystyczne_Kolekcja,
+    Osiagniecie_Artystyczne_Link,
+    Osiagniecie_Artystyczne_Nagroda,
+    Rodzaj_Osiagniecia,
+    Typ_Osiagniecia,
+    Zasieg_Osiagniecia,
+)
 from pbn_api.models import (
     Conference,
     Discipline,
@@ -125,6 +136,18 @@ from zglos_publikacje.models import (
     Zgloszenie_Publikacji,
     Zgloszenie_Publikacji_Autor,
 )
+
+OSIAGNIECIA_ARTYSTYCZNE_MODELE = [
+    Osiagniecie_Artystyczne,
+    Osiagniecie_Artystyczne_Autor,
+    Osiagniecie_Artystyczne_Nagroda,
+    Osiagniecie_Artystyczne_Kolekcja,
+    Osiagniecie_Artystyczne_Link,
+    Rodzaj_Osiagniecia,
+    Typ_Osiagniecia,
+    Zasieg_Osiagniecia,
+    Kraj,
+]
 
 User = get_user_model()
 
@@ -150,6 +173,9 @@ groups = {
         Wersja_Tekstu_OpenAccess,
         OrganPrzyznajacyNagrody,
         Rodzaj_Prawa_Patentowego,
+        # FD 697: słowniki POL-on osiągnięć artystycznych.
+        Zasieg_Osiagniecia,
+        Kraj,
         Dyscyplina_Naukowa,
         Zewnetrzna_Baza_Danych,
         Grant,
@@ -244,6 +270,9 @@ groups = {
         # dodawania i edycji, usuwanie wyłącznie dla superużytkownika).
         PrzemapowaZrodla,
         PrzeMapowanieZrodla,
+        # FD 697: osiągnięcia artystyczne i ich słowniki (redaktor dopisuje
+        # rodzaje i typy spoza słownika POL-on).
+        *OSIAGNIECIA_ARTYSTYCZNE_MODELE,
     ],
     GR_INDEKS_AUTOROW: [Autor, Autor_Jednostka],
     "administracja": [
