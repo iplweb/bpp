@@ -1,6 +1,7 @@
 from unittest.mock import MagicMock, patch
 
 import pytest
+import requests
 from model_bakery import baker
 
 from importer_publikacji.models import ImportSession
@@ -53,6 +54,10 @@ def test_fetch_session_task_success_sets_status_fetched(fetch_session):
         jurisdiction=None,
     )
 
+    # Pozostałość po wcześniejszym błędzie połączenia — sukces ją czyści.
+    fetch_session.last_error_kind = ImportSession.RodzajBledu.POLACZENIE
+    fetch_session.save(update_fields=["last_error_kind"])
+
     with patch("importer_publikacji.tasks.get_provider") as mock_get_provider:
         provider = MagicMock()
         provider.fetch.return_value = fake_result
@@ -66,6 +71,7 @@ def test_fetch_session_task_success_sets_status_fetched(fetch_session):
     assert fetch_session.status == ImportSession.Status.FETCHED
     assert fetch_session.celery_task_id == ""
     assert fetch_session.last_error_message == ""
+    assert fetch_session.last_error_kind == ImportSession.RodzajBledu.INNY
 
 
 @pytest.mark.django_db
@@ -111,7 +117,49 @@ def test_fetch_session_task_provider_raises_marks_failed(fetch_session):
     assert fetch_session.status == ImportSession.Status.IMPORT_FAILED
     assert fetch_session.last_failed_stage == "fetch"
     assert "administrator" in fetch_session.last_error_message.lower()
+    assert fetch_session.last_error_kind == ImportSession.RodzajBledu.INNY
     assert "boom" in fetch_session.last_error_traceback
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "wyjatek",
+    [
+        requests.ConnectionError("Failed to resolve 'api.crossref.org'"),
+        requests.ConnectTimeout("connect timeout"),
+    ],
+    ids=["ConnectionError", "ConnectTimeout"],
+)
+def test_fetch_session_task_blad_polaczenia_z_dostawca(fetch_session, wyjatek):
+    """Serwer dostawcy nie odpowiada (GlitchTip BPP-4H): sesja dostaje
+    IMPORT_FAILED z komunikatem z nazwą źródła, błąd idzie do monitoringu
+    jako ostrzeżenie, a zadanie Celery NIE rzuca wyjątku."""
+    with (
+        patch("importer_publikacji.tasks.get_provider") as mock_get_provider,
+        patch("importer_publikacji.bledy_polaczenia.capture_exception") as zgloszenie,
+    ):
+        provider = MagicMock()
+        provider.name = "CrossRef"
+        provider.fetch.side_effect = wyjatek
+        mock_get_provider.return_value = provider
+
+        # Bez pytest.raises: zadanie kończy się bez wyjątku.
+        fetch_session_task.apply(
+            args=[fetch_session.pk, fetch_session.created_by_id]
+        ).get()
+
+    fetch_session.refresh_from_db()
+    assert fetch_session.status == ImportSession.Status.IMPORT_FAILED
+    assert fetch_session.last_failed_stage == "fetch"
+    assert fetch_session.celery_task_id == ""
+    assert "CrossRef" in fetch_session.last_error_message
+    assert type(wyjatek).__name__ in fetch_session.last_error_message
+    assert fetch_session.last_error_kind == ImportSession.RodzajBledu.POLACZENIE
+    zgloszenie.assert_called_once_with(
+        level="warning",
+        tags={"zrodlo": "CrossRef"},
+        extra={"identyfikator": "10.1234/test"},
+    )
 
 
 @pytest.mark.django_db

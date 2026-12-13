@@ -258,6 +258,20 @@ class ImportSession(models.Model):
         help_text="'fetch' lub 'create'",
     )
 
+    class RodzajBledu(models.TextChoices):
+        INNY = "", "inny"
+        POLACZENIE = "polaczenie", "brak połączenia ze źródłem"
+
+    last_error_kind = models.CharField(
+        "Rodzaj ostatniego błędu",
+        max_length=16,
+        blank=True,
+        default=RodzajBledu.INNY,
+        choices=RodzajBledu.choices,
+        help_text="„brak połączenia ze źródłem” — identyfikator jest dobry, "
+        "serwer źródła nie odpowiadał; wystarczy spróbować ponownie.",
+    )
+
     class Meta:
         verbose_name = "sesja importu"
         verbose_name_plural = "sesje importu"
@@ -435,6 +449,7 @@ class ImportSession(models.Model):
             "Spróbuj ponownie."
         )
         self.last_error_traceback = ""
+        self.last_error_kind = self.RodzajBledu.INNY
         self.celery_task_id = ""
         self.save()
 

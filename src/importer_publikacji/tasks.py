@@ -17,6 +17,7 @@ import time
 import traceback
 from contextlib import contextmanager
 
+import requests
 from celery import shared_task
 from celery.exceptions import SoftTimeLimitExceeded
 from django.contrib.auth import get_user_model
@@ -26,6 +27,7 @@ from django.utils import timezone
 
 from bpp.zglaszanie_bledow import capture_exception
 
+from .bledy_polaczenia import zglos_blad_polaczenia
 from .models import ImportSession
 from .progress import (
     CREATE_STAGES,
@@ -46,6 +48,7 @@ _POLA_BLEDU = [
     "last_failed_stage",
     "last_error_message",
     "last_error_traceback",
+    "last_error_kind",
     "celery_task_id",
     "modified",
 ]
@@ -146,6 +149,8 @@ def fetch_session_task(self, session_id, request_user_id):
 
     Wszystkie wyjątki: zapisz user-safe message + traceback na sesji,
     raise (globalny @task_failure.connect zgłosi do monitoringu).
+    Wyjątek: błąd połączenia z dostawcą (``requests.RequestException``)
+    — komunikat z nazwą źródła, ostrzeżenie w monitoringu, bez raise.
 
     Każdy zapis stanu sesji idzie przez ``_jako_wlasciciel`` — zadanie,
     które przestało być zadaniem tej sesji (strażnik, „Ponów”), wycofuje
@@ -180,7 +185,27 @@ def fetch_session_task(self, session_id, request_user_id):
         report_progress(self, "provider_fetch", stages=FETCH_STAGES)
         provider = get_provider(session.provider_name, uczelnia=session.uczelnia)
         start = time.monotonic()
-        result = provider.fetch(session.identifier)
+        try:
+            result = provider.fetch(session.identifier)
+        except requests.RequestException as exc:
+            # Serwer dostawcy nie odpowiada (ConnectionError, Timeout, błąd
+            # DNS). To nie jest błąd naszego kodu — ostrzeżenie z nazwą
+            # źródła zamiast nieobsłużonego wyjątku w Celery (GlitchTip
+            # BPP-4H), a redaktor widzi, KTÓRE źródło nie odpowiada.
+            komunikat = zglos_blad_polaczenia(
+                provider.name, exc, identyfikator=session.identifier
+            )
+            with _jako_wlasciciel(self, session):
+                session.status = ImportSession.Status.IMPORT_FAILED
+                session.last_failed_stage = "fetch"
+                session.last_error_message = komunikat[:255]
+                session.last_error_traceback = traceback.format_exc()
+                # Identyfikator jest dobry — widok błędu nie proponuje
+                # jego poprawiania, tylko ponowienie.
+                session.last_error_kind = ImportSession.RodzajBledu.POLACZENIE
+                session.celery_task_id = ""
+                session.save(update_fields=_POLA_BLEDU)
+            return
         czas_pobrania = time.monotonic() - start
         if result is None:
             # Oczekiwany failure: dostawca nie zna identyfikatora.
@@ -197,6 +222,7 @@ def fetch_session_task(self, session_id, request_user_id):
                     # w PBN) — to lepsze niż ogólne „sprawdź identyfikator”.
                     :255
                 ]
+                session.last_error_kind = ImportSession.RodzajBledu.INNY
                 session.celery_task_id = ""
                 session.save(update_fields=_POLA_BLEDU)
             return
@@ -313,8 +339,16 @@ def fetch_session_task(self, session_id, request_user_id):
             _prefill_dyscypliny_z_zgloszen(session)
 
             session.status = ImportSession.Status.FETCHED
+            session.last_error_kind = ImportSession.RodzajBledu.INNY
             session.celery_task_id = ""
-            session.save(update_fields=["status", "celery_task_id", "modified"])
+            session.save(
+                update_fields=[
+                    "status",
+                    "last_error_kind",
+                    "celery_task_id",
+                    "modified",
+                ]
+            )
     except ZadanieZastapione:
         # Nie zapisujemy NICZEGO i nie zgłaszamy błędu: stan sesji należy
         # już do strażnika albo do nowego zadania.
@@ -336,6 +370,7 @@ def fetch_session_task(self, session_id, request_user_id):
                     :255
                 ]
                 session.last_error_traceback = traceback.format_exc()
+                session.last_error_kind = ImportSession.RodzajBledu.INNY
                 session.celery_task_id = ""
                 session.save(update_fields=_POLA_BLEDU)
         except ZadanieZastapione:
@@ -515,6 +550,7 @@ def create_publication_task(self, session_id, request_user_id, also_pbn):
         session.last_failed_stage = "create"
         session.last_error_message = user_safe_message(exc, task_kind="create")[:255]
         session.last_error_traceback = traceback.format_exc()
+        session.last_error_kind = ImportSession.RodzajBledu.INNY
         session.celery_task_id = ""
         session.save(update_fields=_POLA_BLEDU)
         raise
