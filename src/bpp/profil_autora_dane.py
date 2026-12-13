@@ -325,11 +325,23 @@ def _statystyki_charakter(autor, limit, request):
     return {"wiersze": wiersze, "suma": sum(licznik.values())}
 
 
+def _jeden_niezerowy_rok(dane):
+    """Czy w serii ``(rok, wartosc)`` co najwyżej jeden rok ma wartość.
+
+    Wykres „w latach” z jednym słupkiem (albo z samymi zerami i jednym
+    słupkiem) nie pokazuje żadnego przebiegu — tę samą liczbę widać
+    w kaflach podsumowania.
+    """
+    return sum(1 for _rok, wartosc in dane if wartosc) <= 1
+
+
 def _wykres_lata(autor, limit, request):
     licznik = Counter(p.rok for p in _indeks_prac(autor, request) if p.rok is not None)
     if not licznik:
         return None
     dane = _ostatnie_lata(sorted(licznik.items()))
+    if _jeden_niezerowy_rok(dane):
+        return None
     maks = max(w for _rok, w in dane)
     return {"dane": dane, "maks": maks, "etykieta": "prac", "miejsca": 0}
 
@@ -344,8 +356,8 @@ def _wykres_sumy_lata(autor, pole, etykieta, request, miejsca=0):
     dane = _ostatnie_lata(dane)
     # Auto-ukrycie liczone po OKNIE: same zera w ostatnich latach dają wykres
     # z płaskimi słupkami „0” — nie ma czego pokazywać (starsze wartości
-    # i tak są poza wykresem).
-    if not sum(w for _rok, w in dane):
+    # i tak są poza wykresem). To samo, gdy niezerowy jest tylko jeden rok.
+    if _jeden_niezerowy_rok(dane):
         return None
     maks = max(w for _rok, w in dane)
     # ``miejsca`` — miejsca po przecinku w etykietach (punkty całkowite, IF 2).
@@ -475,6 +487,10 @@ def _zrodla(autor, limit, request):
 def _wspolautorzy(autor, limit, request):
     from powiazania_autorow.models import AuthorConnection
 
+    # Przy jednej pracy lista współautorów to po prostu jej lista autorów.
+    if len(_indeks_prac(autor, request)) <= 1:
+        return None
+
     polaczenia = (
         # Współautor zostaje na liście niezależnie od flag ``pokazuj_*``
         # (to fakt bibliograficzny); szablon linkuje go tylko, gdy ma
@@ -491,7 +507,11 @@ def _wspolautorzy(autor, limit, request):
             p.secondary_author if p.primary_author_id == autor.pk else p.primary_author
         )
         wspolautorzy.append({"autor": inny, "liczba": p.shared_publications_count})
-    return {"wspolautorzy": wspolautorzy} if wspolautorzy else None
+    # Lista posortowana malejąco: gdy pierwszy ma jedną wspólną pracę, wszyscy
+    # mają „(1)” — ranking „najczęstszych” niczego nie wyróżnia.
+    if not wspolautorzy or wspolautorzy[0]["liczba"] <= 1:
+        return None
+    return {"wspolautorzy": wspolautorzy}
 
 
 _BUILDERY = {
@@ -524,12 +544,16 @@ def przygotuj_sekcje(autor, uczelnia=None, request=None):
       partial sam się bramkuje (``{% if %}``), a pusty wynik odrzuca dopiero
       tag ``pasy_profilu`` (przed parowaniem w pasy);
     - sekcja DATA-DRIVEN jest pomijana, gdy jej builder zwrócił ``None`` (pusta)
-      lub gdy buildera (jeszcze) nie ma.
+      lub gdy buildera (jeszcze) nie ma;
+    - każda sekcja z progiem ``min_prac`` jest pomijana, gdy autor ma mniej
+      prac (widocznych dla oglądającego — ta sama bramka statusów co listy).
     """
     from bpp.profil_autora import rozwiaz_uklad
 
     wynik = []
     for s in rozwiaz_uklad(uczelnia):
+        if s["min_prac"] and len(_indeks_prac(autor, request)) < s["min_prac"]:
+            continue
         if s["template_only"]:
             dane = None
         else:

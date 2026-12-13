@@ -14,14 +14,19 @@
                 {% endif %}
             </div>
         </div>
-        <div class="callout autor-page__podsumowanie-kafel">
-            <div class="autor-page__podsumowanie-wartosc">{{ dane.impact_factor|floatformat:"-3" }}</div>
-            <div class="autor-page__podsumowanie-etykieta">łączny Impact Factor</div>
-        </div>
-        <div class="callout autor-page__podsumowanie-kafel">
-            <div class="autor-page__podsumowanie-wartosc">{{ dane.punkty_kbn|floatformat:"-2" }}</div>
-            <div class="autor-page__podsumowanie-etykieta">łącznie punktów MNiSW</div>
-        </div>
+        {# Kafel z zerem nic nie mówi — znika, a pozostałe rozciąga siatka (auto-fit). #}
+        {% if dane.impact_factor %}
+            <div class="callout autor-page__podsumowanie-kafel">
+                <div class="autor-page__podsumowanie-wartosc">{{ dane.impact_factor|floatformat:"-3" }}</div>
+                <div class="autor-page__podsumowanie-etykieta">łączny Impact Factor</div>
+            </div>
+        {% endif %}
+        {% if dane.punkty_kbn %}
+            <div class="callout autor-page__podsumowanie-kafel">
+                <div class="autor-page__podsumowanie-wartosc">{{ dane.punkty_kbn|floatformat:"-2" }}</div>
+                <div class="autor-page__podsumowanie-etykieta">łącznie punktów MNiSW</div>
+            </div>
+        {% endif %}
     </div>
 </div>
 <div class="shaded-hr-div-small"></div>

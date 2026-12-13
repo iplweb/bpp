@@ -114,6 +114,10 @@ class TypSekcji:
     # do niej w parę zamiast zostawiać ją rozciągniętą na cały pas. Szablon
     # musi się dopasowywać do szerokości (wykresy: CSS grid auto-fit).
     elastyczna: bool = False
+    # Minimalna liczba prac autora (widocznych dla oglądającego), przy której
+    # sekcja ma sens. Poniżej ``przygotuj_sekcje`` ją pomija — np. wyszukiwarka
+    # prac przy jednej pracy albo raport i eksport autora bez prac.
+    min_prac: int = 0
 
     @property
     def template(self):
@@ -153,9 +157,11 @@ KATALOG_SEKCJI = (
         SZEROKOSC_CALA,
         template_only=True,
         karta=False,
+        # Jedną pracę pokazuje już przycisk „Pokaż wszystkie prace (1)”.
+        min_prac=2,
     ),
-    TypSekcji(KLUCZ_RAPORT, "Raport autora", template_only=True),
-    TypSekcji(KLUCZ_EKSPORT, "Eksport publikacji", template_only=True),
+    TypSekcji(KLUCZ_RAPORT, "Raport autora", template_only=True, min_prac=1),
+    TypSekcji(KLUCZ_EKSPORT, "Eksport publikacji", template_only=True, min_prac=1),
     TypSekcji(
         KLUCZ_NAJLEPSZE_PK,
         "Najlepsze prace (punkty MNiSW)",
@@ -295,7 +301,7 @@ def rozwiaz_uklad(uczelnia):
     (forward-compat dla nowo dodanych typów sekcji).
 
     Zwraca listę pozycji ``{klucz, nazwa, template, szerokosc, limit,
-    template_only, karta, elastyczna}``. Parowanie w pasy robi tag
+    template_only, karta, elastyczna, min_prac}``. Parowanie w pasy robi tag
     ``pasy_profilu``.
     """
     zapisany = waliduj_uklad(getattr(uczelnia, "uklad_profilu_autora", None))
@@ -314,6 +320,7 @@ def rozwiaz_uklad(uczelnia):
                 "template_only": typ.template_only,
                 "karta": typ.karta,
                 "elastyczna": typ.elastyczna,
+                "min_prac": typ.min_prac,
             }
         )
     return wynik
