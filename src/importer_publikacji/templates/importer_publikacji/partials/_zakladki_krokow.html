@@ -1,11 +1,13 @@
 {# Zakładki kroków kreatora importu — `kroki` z tagu `kroki_importu` (kroki.py). #}
 {# Zrobione i następny krok są klikalne, bieżący wyróżniony, dalsze wyszarzone. #}
 {# Czerwony znacznik: problem blokujący przejście dalej (np. niedopasowani autorzy). #}
-<nav class="importer-kroki" aria-label="Kroki importu">
+{# data-sesja / data-indeks: kierunek przejścia między krokami (przejscia_krokow.js). #}
+<nav class="importer-kroki" aria-label="Kroki importu" data-sesja="{{ session.pk|default:'' }}">
     <ol class="importer-kroki__lista">
         {% for z in kroki.zakladki %}
             <li class="importer-kroki__krok importer-kroki__krok--{{ z.stan }}{% if z.biezaca %} importer-kroki__krok--biezacy{% endif %}{% if z.problem %} importer-kroki__krok--problem{% endif %}"
-                data-krok="{{ z.klucz }}">
+                data-krok="{{ z.klucz }}"
+                data-indeks="{{ forloop.counter0 }}">
                 {% if z.klikalna %}
                     {# Ekran „Utworzono” (DoneView) to zawsze pełna strona — zwykły link. #}
                     <a href="{{ z.url }}"

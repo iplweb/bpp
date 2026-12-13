@@ -847,3 +847,40 @@
         color: var(--bpp-tekst-blad, #c0392b);
     }
 }
+
+// Przejście między krokami importera (przejscia_krokow.js): treść pod
+// zakładkami wjeżdża z prawej (krok dalej) albo z lewej (krok wcześniej).
+@keyframes importer-wjazd-z-prawej {
+    from {
+        opacity: 0;
+        transform: translateX(3rem);
+    }
+}
+
+@keyframes importer-wjazd-z-lewej {
+    from {
+        opacity: 0;
+        transform: translateX(-3rem);
+    }
+}
+
+// Na czas wjazdu bez poziomego paska przewijania (clip nie tworzy
+// kontenera przewijania, więc nie psuje position: sticky).
+.importer-przejscie-trwa {
+    overflow-x: clip;
+}
+
+.importer-wjazd--z-prawej {
+    animation: importer-wjazd-z-prawej 0.22s ease-out backwards;
+}
+
+.importer-wjazd--z-lewej {
+    animation: importer-wjazd-z-lewej 0.22s ease-out backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .importer-wjazd--z-prawej,
+    .importer-wjazd--z-lewej {
+        animation: none;
+    }
+}

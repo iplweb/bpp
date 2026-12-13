@@ -35,19 +35,7 @@
 {% block extrahead %}
     {{ block.super }}
     <style>
-    @keyframes wizardFadeIn {
-        from {
-            opacity: 0;
-            transform: translateY(8px);
-        }
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    }
-    #importer-wizard > .callout {
-        animation: wizardFadeIn 0.3s ease-out;
-    }
+    /* Przejście między krokami: przejscia_krokow.js + _wizard_forms.scss. */
     /* Kółko na czas żądania, które zmienia krok kreatora. */
     @keyframes wizardSpin { to { transform: rotate(360deg); } }
     #importer-wizard.wizard-laduje {
@@ -84,6 +72,7 @@
             data-prefiks="{% url 'importer_publikacji:index' %}"></script>
     {# HTMX self-hostowany — bez zależności od zewnętrznego CDN-a. #}
     <script src="{% static 'liveops/vendor/htmx.min.js' %}"></script>
+    <script src="{% static 'importer_publikacji/js/przejscia_krokow.js' %}"></script>
     <script>
     function showWizardError(msg) {
         var wizard = document.getElementById(

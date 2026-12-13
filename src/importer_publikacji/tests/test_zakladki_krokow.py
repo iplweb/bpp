@@ -329,7 +329,8 @@ def test_strona_statusu_zadania_ma_zakladki(
     tresc = importer_client.get(_url("task-status", sesja)).content.decode()
     assert 'id="importer-zakladki-statusu"' in tresc
     assert re.search(
-        rf'data-krok="{biezacy}">\s*<span class="importer-kroki__nieaktywny"\s*'
+        rf'data-krok="{biezacy}"\s*data-indeks="\d+">\s*'
+        r'<span class="importer-kroki__nieaktywny"\s*'
         r'aria-current="step"',
         tresc,
     )
@@ -337,3 +338,19 @@ def test_strona_statusu_zadania_ma_zakladki(
     assert 'hx-target="#importer-wizard"' not in tresc.split("importer-kroki")[1]
     if status == Status.IMPORT_FAILED:
         assert "importer-kroki__krok--problem" in tresc
+
+
+@pytest.mark.django_db
+def test_zakladki_maja_indeksy_do_kierunku_przejscia(importer_client, importer_user):
+    """przejscia_krokow.js liczy kierunek z `data-indeks` bieżącej zakładki."""
+    sesja = _sesja(importer_user, matched_data={KLUCZ_ZRODLA_SPRAWDZONE: True})
+    tresc = importer_client.get(_url("klasyfikacja", sesja)).content.decode()
+    assert f'data-sesja="{sesja.pk}"' in tresc
+    assert re.search(
+        r'importer-kroki__krok--biezacy"\s*data-krok="klasyfikacja"\s*'
+        r'data-indeks="3"',
+        tresc,
+    )
+    assert "przejscia_krokow.js" in tresc
+    # Dawne „wjeżdżanie od spodu” (translateY) zastąpione przejściem poziomym.
+    assert "wizardFadeIn" not in tresc

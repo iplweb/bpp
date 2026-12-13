@@ -1,6 +1,12 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load static %}
 
 {% block title %}Import publikacji — status zadania{% endblock %}
+
+{% block extrahead %}
+    {{ block.super }}
+    {# Kierunek przejścia z/do kroków kreatora (pełne przeładowanie). #}
+    <script src="{% static 'importer_publikacji/js/przejscia_krokow.js' %}"></script>
+{% endblock %}
 
 {% block content %}
 {# id: zakres stylu przycisków importera (_importer-przyciski.scss). #}
