@@ -1,1 +1,0 @@
-Na serwerze z kilkoma uczelniami autor przypisany do jednostki obcej innej uczelni dostaje w importerze publikacji (i w podpowiedzi jednostki w module redagowania) jednostkę obcą uczelni, w której powstaje praca. Wcześniej importer brał cudzą jednostkę obcą i odmawiał utworzenia pracy niezrozumiałym komunikatem o jednostce, która nie przyjmuje afiliacji.

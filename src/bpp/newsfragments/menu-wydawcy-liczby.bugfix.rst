@@ -1,1 +1,0 @@
-Menu przycisku „Pokaż wszystkie publikacje” na stronie wydawcy liczy książki i rozdziały tak samo jak wyszukiwarka, do której prowadzi — przy statusach ukrytych tylko w wyszukiwarce menu nie pokazuje już np. „Książki (1)”, po których kliknięciu nie ma wyników.
