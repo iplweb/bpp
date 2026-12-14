@@ -27,10 +27,8 @@
         <div class="praca-mono__title-section">
             <h2 class="praca-mono__title">{{ rekord.tytul_oryginalny|safe_tytul|oznacz_jezyk:rekord.jezyk }}</h2>
         </div>
-        <p>
-            <a class="button secondary" href="{% url 'bpp:browse_praca_by_slug' rekord.slug %}">
-                <span class="fi-arrow-left"></span> Pokaż prosty rekord
-            </a>
+        <p class="praca-mono__pelny-rekord">
+            <a href="{% url 'bpp:browse_praca_by_slug' rekord.slug %}">Pokaż prosty rekord</a>
         </p>
         <div class="praca-mono__card">
             <h3 class="praca-mono__card-title">

@@ -273,7 +273,7 @@ autora), źródłem, rokiem, charakterem formalnym, danymi Open Access
   `dc.date.issued`, `dc.identifier.doi` …), tak jak „Pokaż pełny rekord”
   w repozytorium DSpace. Pola są te same, które BPP wysyła do DSpace —
   z uwzględnieniem mapowania pól ustawionego dla uczelni („Mapowanie pól
-  BPP → DSpace” w module redagowania). Przycisk „Pokaż prosty rekord” wraca
+  BPP → DSpace” w module redagowania). Link „Pokaż prosty rekord” wraca
   na stronę publikacji.
 
 ### Metadane dla Google Scholar i menedżerów bibliografii {#metadane-google-scholar}

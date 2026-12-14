@@ -212,10 +212,9 @@
 
                 {# Wszystkie metadane w Dublin Core na osobnej stronie — jak w DSpace. #}
                 {% if rekord.slug %}
-                    <a class="button secondary praca-mono__pelny-rekord"
-                       href="{% url 'bpp:browse_praca_pelny_rekord' rekord.slug %}">
-                        <span class="fi-list"></span> Pokaż pełny rekord (Dublin Core)
-                    </a>
+                    <p class="praca-mono__pelny-rekord">
+                        <a href="{% url 'bpp:browse_praca_pelny_rekord' rekord.slug %}">Pokaż pełny rekord (Dublin Core)</a>
+                    </p>
                 {% endif %}
             </div>
 

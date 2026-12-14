@@ -1123,9 +1123,11 @@
 }
 
 // Pełny rekord w Dublin Core (jak „Pokaż pełny rekord” w DSpace)
+// Dyskretny link (nie przycisk), wyrównany do prawej.
 .praca-mono__pelny-rekord {
-    margin-top: 15px;
-    margin-bottom: 0;
+    margin: 10px 0 0;
+    text-align: right;
+    font-size: 0.875rem;
 }
 
 .praca-mono__dublin-core-pole {
