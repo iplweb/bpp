@@ -2,6 +2,7 @@ import hashlib
 import json
 import logging
 import re
+from functools import partial
 
 from cacheops import cached
 from django.contrib import messages
@@ -36,8 +37,12 @@ except ImportError:
     from django.urls import reverse
 
 from django.db.models.query_utils import Q
-from django.http import Http404, HttpResponseForbidden, HttpResponsePermanentRedirect
-from django.shortcuts import get_object_or_404, redirect
+from django.http import (
+    Http404,
+    HttpResponseForbidden,
+    HttpResponsePermanentRedirect,
+)
+from django.shortcuts import get_object_or_404, redirect, render
 from django.views.generic import DetailView, ListView, RedirectView, TemplateView
 from multiseek.logic import AND, OR, get_ordering_key_name
 from multiseek.util import make_field
@@ -435,6 +440,20 @@ class JednostkaView(PrzekierowanieZeStaregoSlugaMixin, DetailView):
 LICZBA_CHARAKTEROW_W_MENU = 5
 
 
+def _bez_ukrytych_w_wyszukiwarce(qs, uczelnia, zalogowany):
+    """``qs`` bez statusów ukrytych w multiwyszukiwarce — tylko dla anonima,
+    jak w ``MyMultiseekResults.get_queryset``."""
+    if zalogowany or uczelnia is None:
+        return qs
+    # ``list()`` — stałe zamiast podzapytania: przy podzapytaniu planista
+    # nie zna liczby wykluczanych statusów, zawyża szacunek wierszy i czyta
+    # całą ``bpp_rekord_mat`` zamiast prac autora/jednostki. Zmierzone na
+    # bazie UML (jednostka z 3,2 tys. prac): 117 → 25 ms.
+    return qs.exclude(
+        status_korekty_id__in=list(uczelnia.ukryte_statusy("multiwyszukiwarka"))
+    )
+
+
 def _liczby_prac(qs, uczelnia=None, zalogowany=False):
     """Liczby prac ze zbioru ``qs`` (``Rekord`` bez duplikatów z joinów) do
     przycisku „Pokaż wszystkie prace (N)” i jego menu: zakresy lat, typy
@@ -460,14 +479,7 @@ def _liczby_prac(qs, uczelnia=None, zalogowany=False):
 
     okresy = list(OkresEwaluacji.objects.values_list("rok_od", "rok_do"))
 
-    if not zalogowany and uczelnia is not None:
-        # ``list()`` — stałe zamiast podzapytania: przy podzapytaniu planista
-        # nie zna liczby wykluczanych statusów, zawyża szacunek wierszy i czyta
-        # całą ``bpp_rekord_mat`` zamiast prac autora/jednostki. Zmierzone na
-        # bazie UML (jednostka z 3,2 tys. prac): 117 → 25 ms.
-        qs = qs.exclude(
-            status_korekty_id__in=list(uczelnia.ukryte_statusy("multiwyszukiwarka"))
-        )
+    qs = _bez_ukrytych_w_wyszukiwarce(qs, uczelnia, zalogowany)
 
     agregaty = {"wszystkie": Count("*")}
     for nr, (rok_od, rok_do) in enumerate(okresy):
@@ -525,6 +537,52 @@ def liczby_prac_autora(autor, uczelnia=None, zalogowany=False):
     return _liczby_prac(qs, uczelnia, zalogowany)
 
 
+def liczby_prac_zrodla(zrodlo, uczelnia=None, zalogowany=False):
+    """Liczby prac źródła — ten sam zbiór, co przycisk „Pokaż wszystkie
+    publikacje” na jego stronie. Opis wyniku: ``_liczby_prac``."""
+    return _liczby_prac(Rekord.objects.filter(zrodlo=zrodlo), uczelnia, zalogowany)
+
+
+#: Pozycje „Książki” / „Rozdziały” w menu przycisku prac na stronie wydawcy
+#: (``wartosc`` z ``podzial_wydawcy`` → nazwa w menu).
+RODZAJE_W_MENU_WYDAWCY = {"książka": "Książki", "rozdział": "Rozdziały"}
+
+
+def liczby_prac_wydawcy(wydawca, uczelnia=None, zalogowany=False):
+    """Liczby prac wydawcy (razem z aliasami) do przycisku „Pokaż wszystkie
+    publikacje” i jego menu. Opis wyniku: ``_liczby_prac`` plus ``rodzaje``
+    (``[{"nazwa", "wartosc", "liczba"}]``) — książki i rozdziały, gdy wydawca
+    ma więcej niż jeden rodzaj prac.
+
+    Liczby rodzajów liczymy tak jak resztę menu — na zbiorze multiwyszukiwarki
+    (``_bez_ukrytych_w_wyszukiwarce``), nie z ``podzial_wydawcy`` (kanał
+    podglądu): inaczej „Książki (1)” mogłyby po kliknięciu dać zero wyników.
+    """
+    from bpp.podzial_wydawcy import KATEGORIE
+
+    prace = wydawca.prace()
+    wynik = _liczby_prac(prace, uczelnia, zalogowany)
+    sumy = dict(
+        _bez_ukrytych_w_wyszukiwarce(prace, uczelnia, zalogowany)
+        .values_list("charakter_formalny__charakter_ogolny")
+        .annotate(liczba=Count("pk"))
+        .order_by()
+    )
+    wynik["rodzaje"] = []
+    if sum(1 for kod, *_ in KATEGORIE if sumy.get(kod)) > 1:
+        wynik["rodzaje"] = [
+            {
+                "nazwa": RODZAJE_W_MENU_WYDAWCY[wartosc],
+                "wartosc": wartosc,
+                "liczba": sumy[kod],
+            }
+            for kod, wartosc, *_ in KATEGORIE
+            if wartosc in RODZAJE_W_MENU_WYDAWCY and sumy.get(kod)
+        ]
+    wynik["ma_menu"] = wynik["ma_menu"] or bool(wynik["rodzaje"])
+    return wynik
+
+
 def liczby_prac_jednostki(pks, uczelnia=None, zalogowany=False):
     """Liczby prac jednostki razem z jednostkami podrzędnymi — ten sam zbiór,
     co przycisk „Pokaż wszystkie publikacje” na jej stronie (także w stylu
@@ -536,6 +594,30 @@ def liczby_prac_jednostki(pks, uczelnia=None, zalogowany=False):
         pk__in=Autorzy.objects.filter(jednostka__in=pks).values("rekord_id")
     )
     return _liczby_prac(qs, uczelnia, zalogowany)
+
+
+#: ORCID w adresie ``/bpp/autor/orcid/…/``: sam identyfikator albo pełny
+#: adres https://orcid.org/… (serwer może skleić ``//`` w ``/``); wielkość
+#: liter bez znaczenia.
+ORCID_W_ADRESIE = re.compile(
+    r"^(?:https?:/+)?(?:www\.)?(?:orcid\.org/)?"
+    r"(\d{4}-\d{4}-\d{4}-\d{3}[\dX])/?$",
+    re.IGNORECASE,
+)
+
+
+def autor_po_orcid(request, orcid):
+    """``/bpp/autor/orcid/<ORCID>/`` → 302 na stronę autora (np. link
+    z repozytorium DSpace). Brak autora albo strona autora schowana → 404,
+    tak samo jak na samej stronie autora (``widoczni_autorzy``)."""
+    dopasowanie = ORCID_W_ADRESIE.match(orcid.strip())
+    if dopasowanie is None:
+        raise Http404("Niepoprawny identyfikator ORCID")
+    autor = get_object_or_404(
+        widoczni_autorzy(Autor.objects.all(), request),
+        orcid__iexact=dopasowanie.group(1),
+    )
+    return redirect(autor.get_absolute_url())
 
 
 @method_decorator(cache_publiczny(), name="dispatch")
@@ -584,9 +666,31 @@ class AutorView(
             ).exists()
         )
 
+        from bpp import profil_autora_dane
         from bpp.profil_autora_dane import przygotuj_sekcje
 
         request = getattr(self, "request", None)
+        # Dane sekcji szablonowych zależne od statusów ukrytych przed
+        # oglądającym. ``partial`` — szablon woła je leniwie, więc sekcja
+        # wyłączona w układzie albo opcji uczelni nie kosztuje zapytania.
+        dane_widoczne = {
+            "lata_prac": partial(profil_autora_dane.lata_prac, self.object, request),
+            "jednostki_z_pracami": partial(
+                profil_autora_dane.jednostki_z_pracami, self.object, request
+            ),
+            "stopnie_autora": partial(
+                profil_autora_dane.prace_stopni, self.object, request
+            ),
+            "cytowania_autora": partial(
+                profil_autora_dane.liczba_cytowan, self.object, request
+            ),
+            "cytowania_afiliowane_autora": partial(
+                profil_autora_dane.liczba_cytowan,
+                self.object,
+                request,
+                afiliowane=True,
+            ),
+        }
         # Multi-homed: link do PBN musi znać uczelnię z requestu — szablon
         # nie umie przekazać argumentu do metody, więc liczymy go tu. Bez
         # tego ``autor.link_do_pbn`` (bezargumentowo) degraduje do
@@ -606,6 +710,7 @@ class AutorView(
                 zalogowany=request is not None and request.user.is_authenticated,
             ),
             pola_prac=[("autor", self.object.pk)],
+            **dane_widoczne,
             **kwargs,
         )
         # NIE nadpisuj None-em sentinela ``NiezdefiniowanaUczelnia`` wstrzykiwanego
@@ -1337,10 +1442,18 @@ class ZrodloView(
         context["has_publications"] = Wydawnictwo_Ciagle.objects.filter(
             zrodlo=self.object
         ).exists()
+        request = getattr(self, "request", None)
         if context["has_publications"]:
+            # Przycisk „Pokaż wszystkie publikacje (N)” z menu — jak u autora.
+            context["liczby_prac"] = liczby_prac_zrodla(
+                self.object,
+                Uczelnia.objects.get_for_request(request),
+                zalogowany=request is not None and request.user.is_authenticated,
+            )
+            context["pola_prac"] = [("zrodlo", self.object.pk)]
             from bpp.wykresy_lat import wykresy_zrodla
 
-            wykresy = wykresy_zrodla(self.object, getattr(self, "request", None))
+            wykresy = wykresy_zrodla(self.object, request)
             if wykresy:
                 context["wykresy"] = {"wykresy": wykresy}
                 context["szukaj_pola"] = [("zrodlo", self.object.pk)]
@@ -1350,7 +1463,7 @@ class ZrodloView(
         )
         # Sekcje „Najczęściej publikujący autorzy” / „Jednostki” + chipy typów.
         context["typy"] = TYPY
-        context.update(sekcje_zrodla(self.object, getattr(self, "request", None)))
+        context.update(sekcje_zrodla(self.object, request))
         return context
 
 
@@ -1449,6 +1562,14 @@ class WydawcaView(
             # Książki i rozdziały osobno (licznik, przyciski, chipy, wykresy).
             podzial = podzial_wydawcy(prace, request)
             context["podzial"] = podzial["podzial"]
+            # Przycisk „Pokaż wszystkie publikacje (N)” z menu — jak u autora;
+            # książki i rozdziały są pozycjami tego menu.
+            context["liczby_prac"] = liczby_prac_wydawcy(
+                wydawca,
+                Uczelnia.objects.get_for_request(request),
+                zalogowany=request is not None and request.user.is_authenticated,
+            )
+            context["pola_prac"] = [("wydawca", wydawca.pk)]
             wykresy = wykresy_w_latach(prace, request)
             if podzial["wykresy_kategorii"]:
                 # „Książki/Rozdziały w latach” zastępują wspólny wykres prac.
@@ -2020,46 +2141,52 @@ def dane_znaczkow_doi(uczelnia, praca):
 END_NUMBER_REGEX = re.compile(r"(?P<content_type_id>\d+)-(?P<object_id>\d+)$")
 
 
+def rekord_po_slugu(slug):
+    """Rekord o adresie ``slug`` — także dawnym (sprzed zmiany tytułu):
+    wtedy po identyfikatorach z końcówki sluga. Wywołujący sprawdza, czy
+    ``rekord.slug != slug``, i przekierowuje na bieżący adres. Rekord
+    w koszu → 410, brak → 404."""
+    try:
+        return Rekord.objects.get(slug=slug)
+    except (Rekord.DoesNotExist, Rekord.MultipleObjectsReturned):
+        # Sprawdź cyferki na końcu
+        res = re.search(END_NUMBER_REGEX, slug)
+        if res is not None:
+            content_type_id, object_id = None, None
+            try:
+                content_type_id, object_id = res.groups()
+            except ValueError:
+                pass
+
+            if content_type_id is not None and object_id is not None:
+                try:
+                    obj = Rekord.objects.get(pk=[content_type_id, object_id])
+                except Rekord.DoesNotExist as e:
+                    rzuc_jesli_publikacja_w_koszu_po_slugu(slug)
+                    rzuc_jesli_obiekt_w_koszu(content_type_id, object_id)
+                    raise Http404 from e
+                except Rekord.MultipleObjectsReturned as e:
+                    raise NotImplementedError("This should never happen") from e
+
+                if obj.slug != slug:
+                    # Dawny adres rekordu — wywołujący przekieruje (301)
+                    # na bieżący; tu tylko licznik.
+                    zarejestruj_trafienie(content_type_id, object_id, slug)
+                return obj
+
+        # Rekordu nie ma w ``bpp_rekord_mat`` — może jest w koszu (410).
+        rzuc_jesli_publikacja_w_koszu_po_slugu(slug)
+
+    raise Http404
+
+
 @method_decorator(cache_publiczny(), name="dispatch")
 class PracaViewBySlug(PracaViewMixin, DetailView):
     template_name = "browse/praca.html"
     model = Rekord
 
     def get_object(self):
-        try:
-            return Rekord.objects.get(slug=self.kwargs["slug"])
-        except (Rekord.DoesNotExist, Rekord.MultipleObjectsReturned):
-            # Sprawdź cyferki na końcu
-            res = re.search(END_NUMBER_REGEX, self.kwargs["slug"])
-            if res is not None:
-                content_type_id, object_id = None, None
-                try:
-                    content_type_id, object_id = res.groups()
-                except ValueError:
-                    pass
-
-                if content_type_id is not None and object_id is not None:
-                    try:
-                        obj = Rekord.objects.get(pk=[content_type_id, object_id])
-                    except Rekord.DoesNotExist as e:
-                        rzuc_jesli_publikacja_w_koszu_po_slugu(self.kwargs["slug"])
-                        rzuc_jesli_obiekt_w_koszu(content_type_id, object_id)
-                        raise Http404 from e
-                    except Rekord.MultipleObjectsReturned as e:
-                        raise NotImplementedError("This should never happen") from e
-
-                    if obj.slug != self.kwargs["slug"]:
-                        # Dawny adres rekordu — ``PracaViewMixin.get``
-                        # przekieruje (301) na bieżący; tu tylko licznik.
-                        zarejestruj_trafienie(
-                            content_type_id, object_id, self.kwargs["slug"]
-                        )
-                    return obj
-
-            # Rekordu nie ma w ``bpp_rekord_mat`` — może jest w koszu (410).
-            rzuc_jesli_publikacja_w_koszu_po_slugu(self.kwargs["slug"])
-
-        raise Http404
+        return rekord_po_slugu(self.kwargs["slug"])
 
 
 @method_decorator(cache_publiczny(), name="dispatch")
@@ -2135,6 +2262,34 @@ def _plik_bibtex(bibtex_content, praca):
         as_attachment=True, filename=nazwa_pliku_bibtex(praca)
     )
     return response
+
+
+@require_GET
+def pelny_rekord_view(request, slug):
+    """Strona „Pełny rekord” publikacji — wszystkie metadane w Dublin Core
+    w tabeli, jak „Pokaż pełny rekord” w DSpace (link z karty „Szczegóły
+    publikacji”). Te same reguły dostępu, co strona rekordu: rekord
+    o statusie ukrytym w kanale „podglad” → 403 poza redaktorami."""
+    from dspace_api.dublin_core import wiersze_dublin_core
+
+    rekord = rekord_po_slugu(slug)
+    if rekord.slug != slug:
+        # Dawny adres (sprzed zmiany tytułu) — jak zwykła strona rekordu.
+        return HttpResponsePermanentRedirect(
+            reverse("bpp:browse_praca_pelny_rekord", args=(rekord.slug,))
+        )
+    if rekord.status_korekty_id in ukryte_statusy_dla(request):
+        return HttpResponseForbidden("Brak uprawnień do rekordu")
+
+    uczelnia = Uczelnia.objects.get_for_request(request)
+    return render(
+        request,
+        "browse/pelny_rekord.html",
+        {
+            "rekord": rekord,
+            "wiersze": wiersze_dublin_core(rekord.original, uczelnia),
+        },
+    )
 
 
 def bibtex_view(request, model, pk):

@@ -7,7 +7,7 @@ class WydawnictwoCiagleDSpaceAdapter(BaseDSpaceAdapter):
     def wartosci(self):
         w = self.wartosci_wspolne()
         rec = self.rec
-        w["autorzy"] = self._autorzy_wg_typu(None)
+        w.update(self._autorzy_i_redaktorzy())
         w["issn"] = [getattr(rec, "issn", "")]
         if getattr(rec, "zrodlo_id", None):
             w["zrodlo"] = [str(rec.zrodlo)]

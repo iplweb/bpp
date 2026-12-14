@@ -27,6 +27,23 @@
         {% endif %}
     </div>
 {% else %}
+    {% if stan_pracy == "kosz" or stan_pracy == "brak" %}
+        {# Praca utworzona z tej sesji została potem usunięta z BPP. #}
+        <div class="callout warning" id="praca-usunieta">
+            <h4>
+                <span class="fi-alert"></span>
+                Utworzona praca została usunięta
+            </h4>
+            <p>
+                {% if stan_pracy == "kosz" %}
+                    Praca utworzona z tej sesji importu jest w koszu.
+                {% else %}
+                    Praca utworzona z tej sesji importu już nie istnieje w BPP.
+                {% endif %}
+                Możesz utworzyć ją ponownie z danych tej sesji.
+            </p>
+        </div>
+    {% else %}
     <div class="callout success">
         <h4>
             <span class="fi-check"></span>
@@ -38,6 +55,7 @@
             został pomyślnie utworzony.
         </p>
     </div>
+    {% endif %}
 
     {# BPP-3V: pozycje listy autorów pominięte, bo ta sama osoba z tym samym #}
     {# typem odpowiedzialności była już w rekordzie. #}
@@ -128,6 +146,14 @@
             {% endif %}
         </div>
     {% endif %}
+
+    {# Ponowne utworzenie (np. praca skasowana w BPP) — za potwierdzeniem. #}
+    <a href="{% url 'importer_publikacji:create-again' session_id=session.pk %}"
+       id="importer-utworz-ponownie-link"
+       class="button hollow secondary">
+        <span class="fi-refresh"></span>
+        Utwórz pracę ponownie…
+    </a>
 
     {% if batch %}
         <a href="{% url 'importer_publikacji:batch-detail' batch_id=batch.pk %}"

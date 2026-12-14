@@ -205,7 +205,12 @@ class DSpaceClient:
                 f"nie powiodło się: HTTP {r.status_code} {r.text[:200]}"
             )
 
-    def patch_item(self, item_uuid, dc_dict, zarzadzane=()):
+    def pobierz_item(self, item_uuid):
+        """Bieżący stan itemu (``GET /core/items/{uuid}``) jako słownik
+        z odpowiedzi DSpace REST — m.in. ``metadata``."""
+        return self._get_json(f"{self._raw.API_ENDPOINT}/core/items/{item_uuid}")
+
+    def patch_item(self, item_uuid, dc_dict, zarzadzane=(), item=None):
         """Zastąp metadane istniejącego itemu (``PUT /core/items/{uuid}``).
 
         ``dspace-rest-client.update_item`` potrzebuje linku ``self`` z
@@ -216,11 +221,16 @@ class DSpaceClient:
         wysyła (np. ``dc.identifier.uri``, daty DSpace), zostają z itemu.
 
         ``zarzadzane`` — pola DSpace, którymi zarządza BPP (włączone
-        w mapowaniu pól uczelni): te, których nie ma w ``dc_dict`` (np.
-        skasowane w BPP streszczenie), są z itemu usuwane. Pól spoza mapowania
-        (np. wpisanych ręcznie w DSpace) BPP nie rusza."""
+        w mapowaniu i wysłane ostatnio albo wysyłane teraz, patrz
+        ``dspace_api.konflikty.pola_zarzadzane``): te, których nie ma
+        w ``dc_dict`` (np. skasowane w BPP streszczenie), są z itemu usuwane.
+        Pozostałych pól (np. wpisanych ręcznie w DSpace) BPP nie rusza.
+
+        ``item`` — stan itemu pobrany już przez :meth:`pobierz_item` (eksport
+        porównuje go z ostatnią wysyłką przed PUT); bez niego item jest
+        pobierany tutaj."""
         url = f"{self._raw.API_ENDPOINT}/core/items/{item_uuid}"
-        dane = self._get_json(url)
+        dane = dict(item) if item is not None else self._get_json(url)
         metadane = dict(dane.get("metadata") or {})
         for pole in zarzadzane:
             if pole not in dc_dict:

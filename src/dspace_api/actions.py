@@ -1,6 +1,7 @@
 from collections import Counter
 
 from django.contrib import messages
+from django.urls import reverse
 from django.utils.html import format_html, format_html_join
 from django.utils.text import Truncator
 from django.utils.translation import ngettext
@@ -16,6 +17,8 @@ STATUSY = {
     "bez_zmian": "bez zmian",
     "pominieto": "pominięto",
     "blad": "błąd",
+    "konflikt": "konflikt ze zmianami w DSpace",
+    "wstrzymano": "wstrzymano",
 }
 
 
@@ -94,14 +97,17 @@ def wyslij_do_dspace(modeladmin, request, queryset):
     powody = []
     wyniki = []
     zmienione = []
+    konflikty = []
     for rec in queryset:
         for w in eksportuj_rekord(rec):
             wyniki.append(w)
             if w["status"] in ("wyslano", "zaktualizowano"):
                 zmienione.append((rec, w))
             licznik[w["status"]] += 1
-            if w["status"] in ("pominieto", "blad"):
+            if w["status"] in ("pominieto", "blad", "wstrzymano"):
                 powody.append(f"{rec} → {w['uczelnia']}: {w['powod']}")
+            elif w["status"] == "konflikt":
+                konflikty.append((rec, w))
 
     podsumowanie = ", ".join(f"{STATUSY.get(k, k)}: {v}" for k, v in licznik.items())
     kolekcje = podsumowanie_kolekcji(wyniki)
@@ -116,6 +122,34 @@ def wyslij_do_dspace(modeladmin, request, queryset):
             "Pominięcia/błędy:\n" + "\n".join(powody),
             messages.WARNING,
         )
+    if konflikty:
+        modeladmin.message_user(
+            request, komunikat_konfliktow(konflikty), messages.ERROR
+        )
+
+
+def komunikat_konfliktow(konflikty):
+    """Komunikat o rekordach niewysłanych z powodu zmian w DSpace, z linkami
+    do podglądu różnic i potwierdzenia nadpisania. ``konflikty`` — pary
+    (rekord, wynik)."""
+    return format_html(
+        "Nie wysłano — w DSpace ktoś zmienił pola, którymi zarządza BPP "
+        "(konflikt): {}. Przejrzyj różnice i zdecyduj, czy nadpisać.",
+        format_html_join(
+            "; ",
+            '{} → {}: <a href="{}">⚠️ przejrzyj różnice</a>',
+            (
+                (
+                    Truncator(str(rec)).chars(80),
+                    w["uczelnia"],
+                    reverse(
+                        "admin:dspace_api_senttodspace_konflikt", args=[w["sent_id"]]
+                    ),
+                )
+                for rec, w in konflikty
+            ),
+        ),
+    )
 
 
 wyslij_do_dspace.short_description = "Wyślij do DSpace"

@@ -17,6 +17,7 @@ from django.http import (
 )
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views import View
 
 from bpp.models import Uczelnia
@@ -67,6 +68,7 @@ from .helpers import (
     STEP_DONE,
     STEP_FETCH,
     STEP_LANDING,
+    STEP_PONOWNE_UTWORZENIE,
     _fetch_context,
     _is_htmx_partial,
     _landing_context,
@@ -1462,25 +1464,46 @@ class ReviewView(ImporterPermissionMixin, View):
         return _render_review_full(request, session)
 
 
+def _przekieruj(request, url):
+    """Przekierowanie; dla HTMX pełne (``HX-Redirect``), żeby nie wstawić
+    strony w fragment kreatora."""
+    if request.headers.get("HX-Request"):
+        response = HttpResponse(status=200)
+        response["HX-Redirect"] = url
+        return response
+    return HttpResponseRedirect(url)
+
+
+def _url_ponownego_utworzenia(session):
+    return reverse(
+        "importer_publikacji:create-again", kwargs={"session_id": session.pk}
+    )
+
+
 class CreateView(ImporterPermissionMixin, View):
-    """Enqueueuje create_publication_task; redirect na task-status."""
+    """Enqueueuje create_publication_task; redirect na task-status.
+
+    Sesja, która utworzyła już pracę (zakończona albo w błędzie po
+    utworzeniu rekordu), tworzy ją ponownie tylko z potwierdzeniem ze strony
+    :class:`PonowneUtworzenieView` (pole ``potwierdz_ponowne``)."""
+
+    dopusc_ponowne_utworzenie = True
 
     def post(self, request, session_id):
         session = self.get_scoped_or_404(ImportSession, pk=session_id)
+        potwierdzone = self.ponowne_utworzenie_potwierdzone()
 
-        # Idempotency (C2): jesli sesja juz jest w trakcie tworzenia lub
-        # zakonczona — nie enqueueuj kolejnego taska. Redirect do
-        # task-status (lub done dla COMPLETED) zamiast podwojnego POST-a.
-        if session.status in (
-            ImportSession.Status.CREATING,
-            ImportSession.Status.COMPLETED,
+        # Idempotency (C2): jesli sesja juz jest w trakcie tworzenia — nie
+        # enqueueuj kolejnego taska. Redirect do task-status zamiast
+        # podwojnego POST-a.
+        if session.status == ImportSession.Status.CREATING:
+            return _przekieruj(request, session.get_continue_url())
+
+        if not potwierdzone and (
+            session.status == ImportSession.Status.COMPLETED
+            or session.created_record_id
         ):
-            url = session.get_continue_url()
-            if request.headers.get("HX-Request"):
-                response = HttpResponse(status=200)
-                response["HX-Redirect"] = url
-                return response
-            return HttpResponseRedirect(url)
+            return _przekieruj(request, _url_ponownego_utworzenia(session))
 
         # #438: pre-flight afiliacji — zanim wejdziemy dalej w importera
         # (enqueue taska), odmów utworzenia pracy, gdy któryś dopasowany autor
@@ -1535,8 +1558,35 @@ class CreateView(ImporterPermissionMixin, View):
 
         # Persist for retry path (Task 10 reads this)
         session.matched_data["pbn_export_pending"] = also_pbn
-        session.status = ImportSession.Status.CREATING
-        session.save(update_fields=["matched_data", "status"])
+
+        # Warunkowy UPDATE zamiast ``save()``: przejście w CREATING wygrywa
+        # dokładnie jedno żądanie (dwa kliknięcia, dwie karty), a sesja, która
+        # w międzyczasie utworzyła pracę, nie zleci drugiej bez potwierdzenia.
+        do_przelaczenia = ImportSession.objects.filter(pk=session.pk).exclude(
+            status__in=[
+                ImportSession.Status.CREATING,
+                ImportSession.Status.CANCELLED,
+            ]
+        )
+        if not potwierdzone:
+            do_przelaczenia = do_przelaczenia.exclude(
+                status=ImportSession.Status.COMPLETED
+            ).filter(created_record_id__isnull=True)
+        przelaczono = do_przelaczenia.update(
+            matched_data=session.matched_data,
+            status=ImportSession.Status.CREATING,
+            last_error_message="",
+            last_error_traceback="",
+            last_failed_stage="",
+            modified=timezone.now(),
+        )
+        if not przelaczono:
+            session.refresh_from_db()
+            if session.status != ImportSession.Status.CREATING and (
+                session.created_record_id
+            ):
+                return _przekieruj(request, _url_ponownego_utworzenia(session))
+            return _przekieruj(request, session.get_continue_url())
 
         task = create_publication_task.delay(session.pk, request.user.pk, also_pbn)
         session.celery_task_id = task.id
@@ -1546,11 +1596,36 @@ class CreateView(ImporterPermissionMixin, View):
             "importer_publikacji:task-status",
             kwargs={"session_id": session.pk},
         )
-        if request.headers.get("HX-Request"):
-            response = HttpResponse(status=200)
-            response["HX-Redirect"] = url
-            return response
-        return HttpResponseRedirect(url)
+        return _przekieruj(request, url)
+
+
+class PonowneUtworzenieView(ImporterPermissionMixin, View):
+    """Strona potwierdzenia ponownego utworzenia pracy (GET).
+
+    Sesja utworzyła już pracę, a ktoś chce ją wprowadzić drugi raz (np.
+    pracę skasowano w BPP). Strona mówi, co się stało z tamtą pracą,
+    i wysyła formularz do :class:`CreateView` z polem potwierdzenia."""
+
+    def get(self, request, session_id):
+        session = self.get_scoped_or_404(ImportSession, pk=session_id)
+        if (
+            session.status != ImportSession.Status.COMPLETED
+            and not session.created_record_id
+        ):
+            # Nic jeszcze nie utworzono — potwierdzenie zbędne.
+            return HttpResponseRedirect(session.get_continue_url())
+
+        from .steps import pokazac_utworz_i_pbn
+
+        record, stan = session.stan_utworzonej_pracy()
+        ctx = {
+            "session": session,
+            "record": record,
+            "stan_pracy": stan,
+            "show_save_and_pbn": pokazac_utworz_i_pbn(request, session),
+            "anuluj_url": session.get_continue_url(),
+        }
+        return _render_full_page(request, STEP_PONOWNE_UTWORZENIE, ctx)
 
 
 def _domkniete_zgloszenie(session):
@@ -1589,10 +1664,13 @@ class DoneView(ImporterPermissionMixin, View):
         )
         from ..zgloszenia import url_powrotu_do_zgloszen
 
-        record = session.created_record
+        record, stan_pracy = session.stan_utworzonej_pracy()
+        if stan_pracy != ImportSession.PRACA_ISTNIEJE:
+            record = None
         ctx = {
             "session": session,
             "record": record,
+            "stan_pracy": stan_pracy,
             "powrot_do_zgloszen_url": url_powrotu_do_zgloszen(session),
         }
         batch_entry = getattr(session, "batch_entry", None)

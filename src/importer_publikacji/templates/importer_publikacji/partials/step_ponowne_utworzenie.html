@@ -1,0 +1,59 @@
+{% load importer_tags %}
+{# Potwierdzenie ponownego utworzenia pracy z sesji, która już ją utworzyła. #}
+{% kroki_importu session "done" as kroki %}
+<div class="importer-kroki-ramka">
+    {% include "importer_publikacji/partials/_zakladki_krokow.html" %}
+</div>
+<div class="callout warning" id="ponowne-utworzenie">
+    <h4>
+        <span class="fi-alert"></span>
+        Ta sesja utworzyła już pracę
+    </h4>
+    {% if stan_pracy == "istnieje" %}
+        <p>
+            Z tej sesji importu utworzono pracę
+            {% if session.created_record_admin_url %}
+                <a href="{{ session.created_record_admin_url }}">{{ record }}</a>.
+            {% else %}
+                <strong>{{ record }}</strong>.
+            {% endif %}
+            Praca nadal jest w BPP — ponowne utworzenie da drugi rekord tej
+            samej pracy.
+        </p>
+    {% elif stan_pracy == "kosz" %}
+        <p>
+            Z tej sesji importu utworzono pracę <strong>{{ record }}</strong>,
+            która jest w koszu. Zamiast tworzyć ją ponownie możesz ją
+            przywrócić z kosza.
+        </p>
+    {% else %}
+        <p>
+            Praca utworzona z tej sesji importu (ID {{ session.created_record_id }})
+            już nie istnieje w BPP.
+        </p>
+    {% endif %}
+    <p><strong>Utworzyć ją ponownie z danych tej sesji?</strong></p>
+
+    <form method="post"
+          action="{% url 'importer_publikacji:create' session.pk %}"
+          class="importer-pasek-akcji__formularz">
+        {% csrf_token %}
+        <input type="hidden" name="potwierdz_ponowne" value="1">
+        <button type="submit" class="button alert" id="importer-utworz-ponownie">
+            <span class="fi-plus"></span>
+            Utwórz pracę ponownie
+        </button>
+        {% if show_save_and_pbn %}
+            <button type="submit" name="_create_and_pbn" class="button hollow alert">
+                <span class="fi-plus"></span>
+                Utwórz ponownie i dodaj do kolejki eksportu PBN
+            </button>
+        {% endif %}
+        {% if anuluj_url %}
+            <a href="{{ anuluj_url }}" class="button secondary">
+                <span class="fi-arrow-left"></span>
+                Nie twórz — wróć
+            </a>
+        {% endif %}
+    </form>
+</div>

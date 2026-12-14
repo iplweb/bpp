@@ -7,6 +7,15 @@
 
     <p>{{ session.last_error_message|wyroznij_identyfikatory }}</p>
 
+    {% if session.last_failed_stage == "create" and session.created_record_id %}
+        {# Błąd padł po utworzeniu rekordu (np. przy kolejce eksportu PBN). #}
+        <p class="praca-juz-utworzona">
+            Praca została już utworzona w BPP{% if session.created_record_admin_url %}
+            (<a href="{{ session.created_record_admin_url }}">otwórz w module redagowania</a>){% endif %}.
+            „Spróbuj ponownie” poprosi o potwierdzenie utworzenia jej drugi raz.
+        </p>
+    {% endif %}
+
     {% if session.last_error_kind == "polaczenie" %}
         {# Brak połączenia ze źródłem — identyfikator jest dobry, wystarczy ponowić #}
         <p class="blad-polaczenia-podpowiedz">

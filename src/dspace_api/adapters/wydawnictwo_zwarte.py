@@ -7,7 +7,7 @@ class WydawnictwoZwarteDSpaceAdapter(BaseDSpaceAdapter):
     def wartosci(self):
         w = self.wartosci_wspolne()
         rec = self.rec
-        w["autorzy"] = self._autorzy_wg_typu(None)
+        w.update(self._autorzy_i_redaktorzy())
         w["isbn"] = [getattr(rec, "isbn", "")]
         if getattr(rec, "wydawca_id", None):
             w["wydawca"] = [str(rec.wydawca)]

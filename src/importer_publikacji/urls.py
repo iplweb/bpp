@@ -139,6 +139,11 @@ urlpatterns = [
         name="create",
     ),
     path(
+        "<int:session_id>/utworz-ponownie/",
+        views.PonowneUtworzenieView.as_view(),
+        name="create-again",
+    ),
+    path(
         "<int:session_id>/done/",
         views.DoneView.as_view(),
         name="done",

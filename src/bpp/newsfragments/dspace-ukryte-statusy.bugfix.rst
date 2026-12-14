@@ -1,0 +1,1 @@
+Eksport do DSpace nie wysyła prac o statusie korekty ukrytym na stronach BPP (ustawienie „podgląd” w „Ukryj status korekty”) — ani nowych, ani aktualizacji. Wynik wysyłki ma status „wstrzymano” z wyjaśnieniem (a gdy praca jest już w repozytorium — z informacją, że nie została stamtąd wycofana), a w logu serwera pojawia się ostrzeżenie.

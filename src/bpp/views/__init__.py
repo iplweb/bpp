@@ -1,4 +1,5 @@
 import datetime
+import sys
 from pathlib import Path
 
 from django import shortcuts
@@ -137,6 +138,21 @@ def handler403(request, exception=None):
 
 
 def handler500(request):
+    # Wyczerpana pula połączeń poza widokiem (np. ``SiteResolutionMiddleware``
+    # pyta o ``Site`` przed widokiem, gdzie ``process_exception`` nie działa)
+    # — też 503 z ``Retry-After`` zamiast 500. Django woła ten handler
+    # wewnątrz ``except``, więc wyjątek jest w ``sys.exc_info()``.
+    from django_bpp.pula_polaczen import (
+        czy_wyczerpana_pula_polaczen,
+        odpowiedz_przeciazenia,
+        zglos_przeciazenie,
+    )
+
+    wyjatek = sys.exc_info()[1]
+    if czy_wyczerpana_pula_polaczen(wyjatek):
+        zglos_przeciazenie(request, wyjatek)
+        return odpowiedz_przeciazenia()
+
     # Serwuje pre-renderowany 500.html z STATIC_ROOT (generuje go
     # `generate_500_page` w fazie 2 entrypointu kontenera).
     # Renderowanie 50x.html w runtime było rekurencyjne: Django stdlib

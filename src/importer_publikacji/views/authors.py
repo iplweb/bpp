@@ -722,6 +722,12 @@ def _create_unmatched_authors(session, obca, user=None):
     # (FD#619). Bez ORCID-u ``_create_single_author`` nie ma po czym jej
     # rozpoznać i utworzyłby dwa identyczne rekordy ``Autor``; drugi wiersz
     # dostaje więc rekord utworzony dla pierwszego.
+    #
+    # Ten sam ORCID (albo PBN UID) przy osobach o różnych nazwiskach to błąd
+    # źródła, nie ta sama osoba — klucz wystarcza do ponownego użycia autora
+    # tylko przy zgodnym imieniu i nazwisku, tak jak w ścieżce pojedynczej
+    # (``_orcid_do_utworzenia``). Inaczej dwie różne osoby z tym samym
+    # błędnym ORCID-em dostałyby jednego autora.
     utworzeni = {}
     wiersze = list(unmatched.values_list("pk", flat=True))
     for imported in unmatched.order_by("order").prefetch_related("candidates__autor"):
@@ -734,11 +740,18 @@ def _create_unmatched_authors(session, obca, user=None):
             or imported.pbn_uid
             or f"{imported.family_name.strip()} {imported.given_name.strip()}".lower()
         )
-        autor = utworzeni.get(klucz)
+        autor = next(
+            (
+                kandydat
+                for kandydat in utworzeni.get(klucz, [])
+                if zgodna_z_autorem(imported.family_name, imported.given_name, kandydat)
+            ),
+            None,
+        )
         if autor is None:
-            utworzeni[klucz] = _create_single_author(
-                imported, obca, user, osoby_instytucji
-            )
+            nowy = _create_single_author(imported, obca, user, osoby_instytucji)
+            if nowy is not None:
+                utworzeni.setdefault(klucz, []).append(nowy)
             continue
         if inny_pbn_uid(imported, autor):
             continue

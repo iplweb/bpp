@@ -16,6 +16,7 @@ from import_common.zgodnosc_osob import zapisy_zgodne, zgodna_z_autorem
 from importer_publikacji.models import ImportedAuthor, ImportSession
 from importer_publikacji.views.authors import (
     _create_single_author,
+    _create_unmatched_authors,
     _orcid_settable_qs,
     niezgodne_identyfikatory,
 )
@@ -254,3 +255,44 @@ def test_przycisk_orcid_przy_wierszu_nie_dla_cudzego_orcid(
     assert res.status_code == 400
     augustyn.refresh_from_db()
     assert not augustyn.orcid
+
+
+@pytest.mark.django_db
+def test_zbiorcze_tworzenie_nie_skleja_osob_po_cudzym_orcid(steuden, admin_user):
+    """Dwie różne osoby z tym samym błędnym ORCID-em (w BPP należy do
+    trzeciej) — zbiorcze „Utwórz brakujących” tworzy dwóch autorów, jak
+    ścieżka pojedyncza, a nie przypina drugiej osoby do autora pierwszej."""
+    session = baker.make(ImportSession, created_by=admin_user)
+    augustyn = _wiersz(session, 0, "Augustyn", "Krzysztof", ORCID_STEUDEN)
+    brudek = _wiersz(session, 1, "Brudek", "Paweł", ORCID_STEUDEN)
+
+    _create_unmatched_authors(session, baker.make(Jednostka), admin_user)
+
+    augustyn.refresh_from_db()
+    brudek.refresh_from_db()
+    assert augustyn.matched_autor != brudek.matched_autor
+    assert (augustyn.matched_autor.nazwisko, brudek.matched_autor.nazwisko) == (
+        "Augustyn",
+        "Brudek",
+    )
+    assert steuden not in (augustyn.matched_autor, brudek.matched_autor)
+    assert not augustyn.matched_autor.orcid
+    assert not brudek.matched_autor.orcid
+
+
+@pytest.mark.django_db
+def test_zbiorcze_tworzenie_nie_skleja_osob_po_orcid_spoza_bpp(admin_user):
+    """ORCID, którego nie ma w BPP, skopiowany dwóm różnym osobom (GROBID):
+    druga osoba nie dostaje autora utworzonego dla pierwszej."""
+    session = baker.make(ImportSession, created_by=admin_user)
+    dziedzic = _wiersz(session, 0, "Dziedzic", "Radosław", ORCID_DZIEDZIC)
+    preizner = _wiersz(session, 1, "Preizner-Rzucidło", "Ewelina", ORCID_DZIEDZIC)
+
+    _create_unmatched_authors(session, baker.make(Jednostka), admin_user)
+
+    dziedzic.refresh_from_db()
+    preizner.refresh_from_db()
+    assert dziedzic.matched_autor.orcid == ORCID_DZIEDZIC
+    assert preizner.matched_autor != dziedzic.matched_autor
+    assert preizner.matched_autor.nazwisko == "Preizner-Rzucidło"
+    assert not preizner.matched_autor.orcid
