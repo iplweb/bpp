@@ -120,3 +120,18 @@ def test_strona_pelnego_rekordu_ukryty_status(client, praca, uczelnia, mocker):
     )
     resp = client.get(_url_pelnego(praca))
     assert resp.status_code == 403
+
+
+@pytest.mark.django_db
+def test_strona_pelnego_rekordu_stary_adres_przekierowuje(client, praca, uczelnia):
+    """Po zmianie tytułu stary adres pełnego rekordu przekierowuje (301) na
+    bieżący — tak jak zwykła strona rekordu."""
+    stary = _url_pelnego(praca)
+    praca.tytul_oryginalny = "Zupełnie inny tytuł"
+    praca.save()
+    nowy = _url_pelnego(praca)
+    assert nowy != stary
+
+    resp = client.get(stary)
+    assert resp.status_code == 301
+    assert resp["Location"] == nowy
