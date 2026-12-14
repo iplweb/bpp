@@ -90,3 +90,82 @@ def test_praca_doktorska_authority_autora():
     assert d["dc.contributor.author"][0]["authority"] == (
         f"bpp:{autor.pk}|orcid:{ORCID}"
     )
+
+
+def _typ(typ_ogolny, nazwa):
+    return baker.make(
+        "bpp.Typ_Odpowiedzialnosci",
+        nazwa=nazwa,
+        skrot=nazwa[:5],
+        typ_ogolny=typ_ogolny,
+    )
+
+
+@pytest.mark.parametrize("authority", [False, True])
+def test_redaktorzy_w_dc_contributor_editor(authority):
+    from bpp import const
+
+    autor = baker.make("bpp.Autor", nazwisko="Kowalski", imiona="Jan")
+    redaktor = baker.make("bpp.Autor", nazwisko="Nowak", imiona="Anna", orcid=ORCID)
+    red_tl = baker.make("bpp.Autor", nazwisko="Lis", imiona="Ewa")
+    rec = baker.make("bpp.Wydawnictwo_Zwarte", tytul_oryginalny="X", rok=2024)
+    for nr, (kto, typ) in enumerate(
+        [
+            (redaktor, _typ(const.TO_REDAKTOR, "redaktor testowy")),
+            (autor, _typ(const.TO_AUTOR, "autor testowy")),
+            (red_tl, _typ(const.TO_REDAKTOR_TLUMACZENIA, "red. tłum. testowy")),
+        ]
+    ):
+        baker.make(
+            "bpp.Wydawnictwo_Zwarte_Autor",
+            rekord=rec,
+            autor=kto,
+            typ_odpowiedzialnosci=typ,
+            kolejnosc=nr,
+        )
+    from dspace_api.adapters.wydawnictwo_zwarte import (
+        WydawnictwoZwarteDSpaceAdapter,
+    )
+
+    d = WydawnictwoZwarteDSpaceAdapter(
+        rec, uczelnia=_uczelnia(authority)
+    ).to_dspace_dict()
+    assert [w["value"] for w in d["dc.contributor.author"]] == ["Kowalski, Jan"]
+    assert [w["value"] for w in d["dc.contributor.editor"]] == [
+        "Nowak, Anna",
+        "Lis, Ewa",
+    ]
+    oczekiwane = f"bpp:{redaktor.pk}|orcid:{ORCID}" if authority else None
+    assert d["dc.contributor.editor"][0]["authority"] == oczekiwane
+
+
+def test_migracja_redaktorzy_jak_wylaczeni_autorzy():
+    import importlib
+
+    from django.apps import apps
+
+    from dspace_api.models import Mapowanie_Pola_DSpace
+
+    migracja = importlib.import_module(
+        "dspace_api.migrations.0014_mapowanie_pola_dspace_redaktorzy"
+    )
+    wylaczona = _uczelnia(False)
+    zmapowana = _uczelnia(False)
+    Mapowanie_Pola_DSpace.objects.create(
+        uczelnia=wylaczona, zrodlo="autorzy", pole_dspace="", wlaczone=False
+    )
+    Mapowanie_Pola_DSpace.objects.create(
+        uczelnia=zmapowana, zrodlo="autorzy", pole_dspace="dc.creator"
+    )
+    migracja.redaktorzy_jak_wylaczeni_autorzy(apps, None)
+
+    assert (
+        Mapowanie_Pola_DSpace.objects.get(
+            uczelnia=wylaczona, zrodlo="redaktorzy"
+        ).wlaczone
+        is False
+    )
+    # Uczelnia z własnym polem autorów — redaktorzy domyślnie (bez wiersza).
+    assert not Mapowanie_Pola_DSpace.objects.filter(
+        uczelnia=zmapowana, zrodlo="redaktorzy"
+    ).exists()

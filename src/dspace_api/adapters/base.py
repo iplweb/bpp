@@ -1,6 +1,10 @@
+from bpp import const
 from dspace_api.dyscypliny import dyscypliny_rekordu
 from dspace_api.links import adres_rekordu_w_bpp
 from dspace_api.pola import WartoscZAuthority, authority_autora, zbuduj_metadane
+
+#: Typy ogólne odpowiedzialności eksportowane jako redaktorzy.
+TYPY_REDAKTOROW = frozenset({const.TO_REDAKTOR, const.TO_REDAKTOR_TLUMACZENIA})
 
 
 class BaseDSpaceAdapter:
@@ -72,16 +76,22 @@ class BaseDSpaceAdapter:
                 return WartoscZAuthority(nazwa, authority)
         return nazwa
 
-    def _autorzy_wg_typu(self, skrot_typu):
-        wynik = []
+    def _autorzy_i_redaktorzy(self):
+        """Źródła ``autorzy`` i ``redaktorzy`` w kolejności z rekordu.
+
+        Redaktorzy (typ ogólny odpowiedzialności „redaktor” i „redaktor
+        tłumaczenia”) idą do osobnego źródła — domyślnie
+        ``dc.contributor.editor``; pozostali (autorzy, tłumacze, …) — jak
+        dotąd do ``autorzy``."""
+        autorzy, redaktorzy = [], []
         qs = self.rec.autorzy_set.select_related(
             "autor", "typ_odpowiedzialnosci"
         ).order_by("kolejnosc")
         for p in qs:
-            typ = getattr(p.typ_odpowiedzialnosci, "skrot", "")
-            if skrot_typu is None or typ == skrot_typu:
-                wynik.append(self._autor(p.autor))
-        return wynik
+            typ_ogolny = getattr(p.typ_odpowiedzialnosci, "typ_ogolny", None)
+            lista = redaktorzy if typ_ogolny in TYPY_REDAKTOROW else autorzy
+            lista.append(self._autor(p.autor))
+        return {"autorzy": autorzy, "redaktorzy": redaktorzy}
 
     def wartosci_wspolne(self):
         rec = self.rec

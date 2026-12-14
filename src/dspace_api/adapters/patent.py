@@ -7,7 +7,7 @@ class PatentDSpaceAdapter(BaseDSpaceAdapter):
     def wartosci(self):
         w = self.wartosci_wspolne()
         rec = self.rec
-        w["autorzy"] = self._autorzy_wg_typu(None)
+        w.update(self._autorzy_i_redaktorzy())
         numer = getattr(rec, "numer_prawa_wylacznego", "") or getattr(
             rec, "numer_zgloszenia", ""
         )

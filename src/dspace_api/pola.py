@@ -47,8 +47,13 @@ _ZRODLA = (
     ),
     (
         "autorzy",
-        "Autorzy (wszyscy w kolejności; w pracach dyplomowych — autor pracy)",
+        "Autorzy (w kolejności, bez redaktorów; w pracach dyplomowych — autor pracy)",
         "dc.contributor.author",
+    ),
+    (
+        "redaktorzy",
+        "Redaktorzy (także redaktorzy tłumaczenia), w kolejności",
+        "dc.contributor.editor",
     ),
     ("promotor", "Promotor (praca doktorska)", "dc.contributor.advisor"),
     ("issn", "ISSN (wydawnictwo ciągłe)", "dc.identifier.issn"),
