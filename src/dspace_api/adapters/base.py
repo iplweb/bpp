@@ -1,6 +1,6 @@
 from dspace_api.dyscypliny import dyscypliny_rekordu
 from dspace_api.links import adres_rekordu_w_bpp
-from dspace_api.pola import zbuduj_metadane
+from dspace_api.pola import WartoscZAuthority, authority_autora, zbuduj_metadane
 
 
 class BaseDSpaceAdapter:
@@ -32,6 +32,13 @@ class BaseDSpaceAdapter:
         # Uczelnia, do której DSpace wysyłamy — wyznacza domenę adresu
         # strony pracy w BPP (``adres_bpp``); bez niej adresu nie wysyłamy.
         self.uczelnia = uczelnia
+        # Identyfikatory autorów BPP/ORCID w ``authority`` — tylko gdy
+        # uczelnia to włączyła: DSpace odrzuca cały zapis, gdy pole nie jest
+        # w nim kontrolowane słownikiem (authority-controlled).
+        self.authority_autorow = bool(
+            uczelnia is not None
+            and getattr(uczelnia, "dspace_authority_autorow", False)
+        )
 
     def _streszczenie(self):
         rec = self.rec
@@ -55,6 +62,16 @@ class BaseDSpaceAdapter:
             return jezyk.skrot
         return self.domyslny_jezyk
 
+    def _autor(self, autor):
+        """Autor jako wartość pola: „Nazwisko, Imiona”, z ``authority``,
+        gdy uczelnia wysyła identyfikatory autorów."""
+        nazwa = f"{autor.nazwisko}, {autor.imiona}"
+        if self.authority_autorow:
+            authority = authority_autora(autor)
+            if authority:
+                return WartoscZAuthority(nazwa, authority)
+        return nazwa
+
     def _autorzy_wg_typu(self, skrot_typu):
         wynik = []
         qs = self.rec.autorzy_set.select_related(
@@ -63,7 +80,7 @@ class BaseDSpaceAdapter:
         for p in qs:
             typ = getattr(p.typ_odpowiedzialnosci, "skrot", "")
             if skrot_typu is None or typ == skrot_typu:
-                wynik.append(f"{p.autor.nazwisko}, {p.autor.imiona}")
+                wynik.append(self._autor(p.autor))
         return wynik
 
     def wartosci_wspolne(self):

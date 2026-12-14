@@ -93,6 +93,7 @@ from bpp.views.browse import (
     WyswietlDeklaracjeDostepnosci,
     ZrodlaView,
     ZrodloView,
+    autor_po_orcid,
     bibtex_view,
     browse_wydzial_redirect,
     token_build_search,
@@ -428,6 +429,7 @@ urlpatterns = [
         AutorzyView.as_view(),
         name="browse_autorzy_literka",
     ),
+    path("autor/orcid/<path:orcid>", autor_po_orcid, name="browse_autor_orcid"),
     url(r"^autor/(?P<pk>\d+)/$", AutorView.as_view(), name="browse_autor"),
     url(
         r"^autor/(?P<pk>\d+)/powiazania/$",

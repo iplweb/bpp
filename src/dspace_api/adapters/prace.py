@@ -6,7 +6,7 @@ class _PracaJednoautorskaAdapter(BaseDSpaceAdapter):
         w = self.wartosci_wspolne()
         autor = getattr(self.rec, "autor", None)
         if autor:
-            w["autorzy"] = [f"{autor.nazwisko}, {autor.imiona}"]
+            w["autorzy"] = [self._autor(autor)]
         promotor = getattr(self.rec, "promotor", None)
         if promotor:
             w["promotor"] = [f"{promotor.nazwisko}, {promotor.imiona}"]

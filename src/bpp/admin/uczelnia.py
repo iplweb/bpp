@@ -681,6 +681,7 @@ class UczelniaAdmin(
                     "dspace_api_username",
                     "dspace_api_password",
                     "dspace_domyslny_jezyk_dc",
+                    "dspace_authority_autorow",
                     "dspace_link_przez_hdl",
                     "rejestr_pol_dspace_stan",
                     "odpowiedniki_dspace_link",
