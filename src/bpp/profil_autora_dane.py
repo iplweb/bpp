@@ -14,7 +14,7 @@ więc każda praca występuje raz). Zbiór prac jednego autora jest ograniczony.
 from collections import Counter
 from decimal import Decimal
 
-from django.db.models import Q, Sum
+from django.db.models import Count, Q, Sum
 
 from bpp import const
 from bpp.profil_autora import (
@@ -491,27 +491,104 @@ def _wspolautorzy(autor, limit, request):
     if len(_indeks_prac(autor, request)) <= 1:
         return None
 
-    polaczenia = (
-        # Współautor zostaje na liście niezależnie od flag ``pokazuj_*``
-        # (to fakt bibliograficzny); szablon linkuje go tylko, gdy ma
-        # publiczną stronę (``pokazuj_strone_autora``).
-        AuthorConnection.objects.filter(
-            Q(primary_author=autor) | Q(secondary_author=autor)
+    # Współautor zostaje na liście niezależnie od flag ``pokazuj_*``
+    # (to fakt bibliograficzny); szablon linkuje go tylko, gdy ma
+    # publiczną stronę (``pokazuj_strone_autora``).
+    ukryte = ukryte_statusy_podgladu(request)
+    if ukryte:
+        # ``AuthorConnection`` liczy współautorstwa globalnie, także z prac
+        # o statusach ukrytych przed oglądającym — ranking zdradzałby wspólne
+        # prace, których profil nie pokazuje. Liczymy więc na żywo z prac
+        # widocznych dla oglądającego.
+        wspolautorzy = _wspolautorzy_z_widocznych_prac(autor, limit, ukryte)
+    else:
+        polaczenia = (
+            AuthorConnection.objects.filter(
+                Q(primary_author=autor) | Q(secondary_author=autor)
+            )
+            .select_related("primary_author", "secondary_author")
+            .order_by("-shared_publications_count")[:limit]
         )
-        .select_related("primary_author", "secondary_author")
-        .order_by("-shared_publications_count")[:limit]
-    )
-    wspolautorzy = []
-    for p in polaczenia:
-        inny = (
-            p.secondary_author if p.primary_author_id == autor.pk else p.primary_author
-        )
-        wspolautorzy.append({"autor": inny, "liczba": p.shared_publications_count})
+        wspolautorzy = []
+        for p in polaczenia:
+            inny = (
+                p.secondary_author
+                if p.primary_author_id == autor.pk
+                else p.primary_author
+            )
+            wspolautorzy.append({"autor": inny, "liczba": p.shared_publications_count})
     # Lista posortowana malejąco: gdy pierwszy ma jedną wspólną pracę, wszyscy
     # mają „(1)” — ranking „najczęstszych” niczego nie wyróżnia.
     if not wspolautorzy or wspolautorzy[0]["liczba"] <= 1:
         return None
     return {"wspolautorzy": wspolautorzy}
+
+
+def _wspolautorzy_z_widocznych_prac(autor, limit, ukryte):
+    """Najczęstsi współautorzy policzeni tylko z prac autora o statusach
+    spoza ``ukryte`` — ta sama semantyka co ``AuthorConnection``
+    (liczba WSPÓLNYCH prac). Dwa zapytania: ranking i autorzy."""
+    from bpp.models import Autor, Autorzy
+
+    widoczne_prace = (
+        Autorzy.objects.filter(autor=autor)
+        .exclude(rekord__status_korekty_id__in=list(ukryte))
+        .values("rekord_id")
+    )
+    ranking = list(
+        Autorzy.objects.filter(rekord_id__in=widoczne_prace)
+        .exclude(autor_id=autor.pk)
+        .values("autor_id")
+        .annotate(liczba=Count("rekord_id", distinct=True))
+        .order_by("-liczba", "autor_id")[:limit]
+    )
+    if not ranking:
+        return []
+    autorzy = Autor.objects.in_bulk([w["autor_id"] for w in ranking])
+    return [
+        {"autor": autorzy[w["autor_id"]], "liczba": w["liczba"]}
+        for w in ranking
+        if w["autor_id"] in autorzy
+    ]
+
+
+def lata_prac(autor, request):
+    """Lata prac autora widocznych dla oglądającego — filtr „Lata”
+    w wyszukiwarce na profilu (bez lat występujących tylko w pracach
+    o ukrytych statusach)."""
+    return autor.prace_w_latach(bez_statusow=ukryte_statusy_podgladu(request))
+
+
+def jednostki_z_pracami(autor, request):
+    """Jednostki z afiliacji w pracach autora widocznych dla oglądającego —
+    filtr „Jednostki” w wyszukiwarce na profilu."""
+    return autor.jednostki_gdzie_ma_publikacje(
+        bez_statusow=ukryte_statusy_podgladu(request)
+    )
+
+
+def liczba_cytowan(autor, request, afiliowane=False):
+    """Suma cytowań prac autora widocznych dla oglądającego (sekcja
+    „Cytowania”)."""
+    ukryte = ukryte_statusy_podgladu(request)
+    if afiliowane:
+        return autor.liczba_cytowan_afiliowane(bez_statusow=ukryte)
+    return autor.liczba_cytowan(bez_statusow=ukryte)
+
+
+def prace_stopni(autor, request):
+    """Prace doktorskie i habilitacyjne autora widoczne dla oglądającego
+    (sekcja „Stopnie naukowe”) — bez prac o ukrytych statusach. Dwa
+    zapytania; manager relacji odwrotnej filtruje kosz."""
+    ukryte = list(ukryte_statusy_podgladu(request))
+    return {
+        "doktorskie": list(
+            autor.praca_doktorska_set.exclude(status_korekty_id__in=ukryte)
+        ),
+        "habilitacyjne": list(
+            autor.praca_habilitacyjna_set.exclude(status_korekty_id__in=ukryte)
+        ),
+    }
 
 
 _BUILDERY = {

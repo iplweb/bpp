@@ -2,6 +2,7 @@ import hashlib
 import json
 import logging
 import re
+from functools import partial
 
 from cacheops import cached
 from django.contrib import messages
@@ -640,9 +641,31 @@ class AutorView(
             ).exists()
         )
 
+        from bpp import profil_autora_dane
         from bpp.profil_autora_dane import przygotuj_sekcje
 
         request = getattr(self, "request", None)
+        # Dane sekcji szablonowych zależne od statusów ukrytych przed
+        # oglądającym. ``partial`` — szablon woła je leniwie, więc sekcja
+        # wyłączona w układzie albo opcji uczelni nie kosztuje zapytania.
+        dane_widoczne = {
+            "lata_prac": partial(profil_autora_dane.lata_prac, self.object, request),
+            "jednostki_z_pracami": partial(
+                profil_autora_dane.jednostki_z_pracami, self.object, request
+            ),
+            "stopnie_autora": partial(
+                profil_autora_dane.prace_stopni, self.object, request
+            ),
+            "cytowania_autora": partial(
+                profil_autora_dane.liczba_cytowan, self.object, request
+            ),
+            "cytowania_afiliowane_autora": partial(
+                profil_autora_dane.liczba_cytowan,
+                self.object,
+                request,
+                afiliowane=True,
+            ),
+        }
         # Multi-homed: link do PBN musi znać uczelnię z requestu — szablon
         # nie umie przekazać argumentu do metody, więc liczymy go tu. Bez
         # tego ``autor.link_do_pbn`` (bezargumentowo) degraduje do
@@ -662,6 +685,7 @@ class AutorView(
                 zalogowany=request is not None and request.user.is_authenticated,
             ),
             pola_prac=[("autor", self.object.pk)],
+            **dane_widoczne,
             **kwargs,
         )
         # NIE nadpisuj None-em sentinela ``NiezdefiniowanaUczelnia`` wstrzykiwanego
