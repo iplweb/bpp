@@ -59,6 +59,27 @@ mają w tym polu wpisany miesiąc i rok (bez zmyślonego dnia). Jeśli PBN
 podaje sam rok, BPP nie wpisuje daty — uzupełnij ją ręcznie przed wysyłką
 do PBN (raport kompletności danych POL-on pokaże taki brak).
 
+## Surowe dane badawcze {#dane-badawcze}
+
+Wydawnictwa ciągłe i zwarte, prace doktorskie i habilitacyjne mają w sekcji
+**„Ekstra informacje”** pole **„Surowe dane badawcze”**. Wpisz w nie link
+do zbioru danych, na których oparto pracę — np. zbioru w repozytorium
+RepOD — w jednej z dwóch postaci:
+
+- pełny adres, np. `https://doi.org/10.18150/ABCDEF` albo adres strony
+  zbioru danych,
+- sam DOI zbioru, np. `10.18150/ABCDEF` — BPP sam zrobi z niego link
+  `https://doi.org/…`.
+
+Na stronie pracy link pojawia się w karcie **„Linki zewnętrzne”** jako
+**„Surowe dane badawcze”**. Jego miejsce na liście (albo ukrycie) ustawia
+administrator uczelni — patrz
+[Linki zewnętrzne na stronie pracy](uczelnia.md#linki-zewnetrzne).
+Link trafia też do REST API (pole `dane_badawcze`), do metadanych strony
+pracy (Dublin Core, schema.org) i do eksportu do repozytorium DSpace
+(pole `dc.relation.uri`). Do PBN nie jest wysyłany — PBN nie ma pola na
+dane badawcze. Patenty tego pola nie mają.
+
 ## Patenty — pola i opis bibliograficzny {#patenty}
 
 Formularz patentu (**Redagowanie → Patenty**) ma, obok pól wspólnych

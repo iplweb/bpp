@@ -160,3 +160,26 @@ def test_metadane_z_pdf_loguje_brak_odpowiedzi(settings):
         metadane_z_pdf(PDF_BAJTY, "praca.pdf")
 
     assert "brak odpowiedzi" in log.warning.call_args.args[0]
+
+
+def test_parsuj_tei_zdublowany_orcid_zostaje_tylko_przy_pierwszej_osobie():
+    """BPP-3V, grobidOrg/grobid#1695: GROBID dał ORCID Dziedzica także
+    następnej osobie na liście (MDPI, 10.3390/genes17111449)."""
+    tei = """<TEI xmlns="http://www.tei-c.org/ns/1.0"><teiHeader><fileDesc>
+    <sourceDesc><biblStruct><analytic>
+      <author><persName><forename>Radosław</forename><surname>Dziedzic</surname>
+        </persName><idno type="ORCID">0000-0003-0321-355X</idno></author>
+      <author><persName><forename>Ewelina</forename>
+        <surname>Preizner-Rzucidło</surname></persName>
+        <idno type="ORCID">0000-0003-0321-355x</idno></author>
+      <author><persName><forename>Joanna</forename><surname>Kosałka</surname>
+        </persName><idno type="ORCID">0000-0003-1013-2253</idno></author>
+    </analytic></biblStruct></sourceDesc></fileDesc></teiHeader></TEI>"""
+
+    autorzy = parsuj_tei(tei).authors
+
+    assert [a.orcid for a in autorzy] == [
+        "0000-0003-0321-355X",
+        "",
+        "0000-0003-1013-2253",
+    ]

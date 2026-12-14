@@ -47,7 +47,7 @@ def test_krok_weryfikacji_wyjasnia_ukryty_jezyk(
     )
 
     resp = importer_client.get(
-        reverse("importer_publikacji:verify", kwargs={"session_id": session.pk})
+        reverse("importer_publikacji:klasyfikacja", kwargs={"session_id": session.pk})
     )
     assert resp.status_code == 200
     tresc = resp.content.decode()
@@ -77,7 +77,7 @@ def test_krok_weryfikacji_bez_komunikatu_dla_widocznego_jezyka(
         jezyk=widoczny,
     )
     resp = importer_client.get(
-        reverse("importer_publikacji:verify", kwargs={"session_id": session.pk})
+        reverse("importer_publikacji:klasyfikacja", kwargs={"session_id": session.pk})
     )
     assert resp.status_code == 200
     assert "Źródło podaje język" not in resp.content.decode()
@@ -117,7 +117,7 @@ def test_utworzenie_rekordu_pokazuje_uzyty_ukryty_jezyk(
         jezyk=ukryty,
     )
     krok = importer_client.get(
-        reverse("importer_publikacji:verify", kwargs={"session_id": session.pk})
+        reverse("importer_publikacji:klasyfikacja", kwargs={"session_id": session.pk})
     ).content.decode()
     assert ("zostanie on z powrotem POKAZANY" in krok) is ustawienie
     assert ("pozostanie on UKRYTY" in krok) is not ustawienie

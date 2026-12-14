@@ -53,6 +53,7 @@ from sentry_sdk.integrations.logging import (
 )
 
 from bpp.zglaszanie_bledow import POZIOMY_SENTRY
+from django_bpp.pula_polaczen import czy_wyczerpana_pula_polaczen
 from django_bpp.version import VERSION
 
 try:
@@ -382,6 +383,11 @@ def zbuduj_before_send(filtry, pola, hostname, send_default_pii=False):
     def before_send(event, hint):
         exc_info = (hint or {}).get("exc_info")
         if exc_info and exc_info[1] is not None:
+            # Wyczerpana pula połączeń z bazą to przeciążenie, nie błąd.
+            # Z widoków łapie ją już ``PrzeciazonaPulaPolaczenMiddleware``
+            # (503); tu odsiewamy przypadki spoza widoku (middleware, ASGI).
+            if czy_wyczerpana_pula_polaczen(exc_info[1]):
+                return None
             poziom = _poziom_z_filtrow(exc_info[1], filtry)
             if poziom == "ignored":
                 return None

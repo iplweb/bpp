@@ -88,8 +88,9 @@ def dorobek_z_ukryta(
 
 
 def test_profil_anonim_nie_widzi_prac_o_ukrytym_statusie(dorobek_z_ukryta):
-    dane = _wykres_lata(dorobek_z_ukryta, 10, _request())
-    assert dict(dane["dane"]) == {2020: 1}
+    # Anonim widzi tylko pracę z 2020 — jeden rok, więc wykresu nie ma
+    # (redakcja widzi oba lata, por. niżej).
+    assert _wykres_lata(dorobek_z_ukryta, 10, _request()) is None
 
 
 def test_profil_redakcja_widzi_wszystko(dorobek_z_ukryta, admin_user):
@@ -128,12 +129,18 @@ def test_wybrane_publikacje_bez_ukrytych(dorobek_z_ukryta, wydawnictwo_zwarte):
 # --- współautorzy ------------------------------------------------------------
 
 
-def test_wspolautorzy_ze_schowana_strona_bez_linku():
+def test_wspolautorzy_ze_schowana_strona_bez_linku(monkeypatch):
     """Współautor ze schowaną stroną zostaje na liście (fakt bibliograficzny),
     ale jego nazwisko nie linkuje do strony zwracającej 404."""
     from django.template.loader import render_to_string
 
+    from bpp import profil_autora_dane
     from powiazania_autorow.models import AuthorConnection
+
+    # Sekcja współautorów wymaga co najmniej dwóch prac autora.
+    monkeypatch.setattr(
+        profil_autora_dane, "_indeks_prac", lambda autor, request=None: [1, 2]
+    )
 
     autor = baker.make(Autor)
     widoczny = baker.make(Autor, nazwisko="Widoczna", imiona="Zofia")

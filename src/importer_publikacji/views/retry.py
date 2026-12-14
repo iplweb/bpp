@@ -5,6 +5,7 @@ import uuid
 from django.db import transaction
 from django.http import HttpResponseBadRequest, HttpResponseNotAllowed
 from django.shortcuts import redirect
+from django.utils import timezone
 from django.views import View
 
 from ..models import ImportSession
@@ -25,9 +26,15 @@ class ImportTaskRetryView(ImporterPermissionMixin, View):
 
         failed_stage = session.last_failed_stage
 
+        if failed_stage == "create" and session.created_record_id:
+            # Praca już powstała (błąd padł w dalszym etapie, np. kolejce
+            # PBN) — ponowne utworzenie tylko po wyraźnym potwierdzeniu.
+            return redirect("importer_publikacji:create-again", session_id=session.pk)
+
         session.last_error_message = ""
         session.last_error_traceback = ""
         session.last_failed_stage = ""
+        session.last_error_kind = ImportSession.RodzajBledu.INNY
 
         if failed_stage == "fetch":
             # FD#512: poprzednie zadanie mogło jeszcze nie skończyć (strażnik
@@ -50,10 +57,28 @@ class ImportTaskRetryView(ImporterPermissionMixin, View):
             )
 
         elif failed_stage == "create":
-            session.created_record_content_type = None
-            session.created_record_id = None
-            session.status = ImportSession.Status.CREATING
-            session.save()
+            # Warunkowy UPDATE: przejście IMPORT_FAILED → CREATING tylko raz
+            # (dwa kliknięcia „Spróbuj ponownie” nie zlecą dwóch tworzeń)
+            # i tylko dla sesji, która nie utworzyła jeszcze pracy.
+            przelaczono = ImportSession.objects.filter(
+                pk=session.pk,
+                status=ImportSession.Status.IMPORT_FAILED,
+                created_record_id__isnull=True,
+            ).update(
+                status=ImportSession.Status.CREATING,
+                last_error_message="",
+                last_error_traceback="",
+                last_failed_stage="",
+                last_error_kind=ImportSession.RodzajBledu.INNY,
+                modified=timezone.now(),
+            )
+            if not przelaczono:
+                session.refresh_from_db()
+                if session.created_record_id:
+                    return redirect(
+                        "importer_publikacji:create-again", session_id=session.pk
+                    )
+                return redirect(session.get_continue_url())
 
             # Read PBN export preference from session. CreateView.post must persist
             # matched_data["pbn_export_pending"] = also_pbn when user clicks

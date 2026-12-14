@@ -420,8 +420,10 @@ def test_PracaViewMixin_redirect(wydawnictwo_zwarte, rf, admin_user, denorms):
             slug=f"zlys-lug-{ContentType.objects.get_for_model(wydawnictwo_zwarte).pk}-{wydawnictwo_zwarte.pk}"
         )
     ).get(req)
-    assert res.status_code == 302
-    assert res.url.find("/bpp/rekord/Wydawnictwo-Zwarte") == 0
+    assert res.status_code == 301
+    wydawnictwo_zwarte.refresh_from_db()
+    assert res.url == f"/bpp/rekord/{wydawnictwo_zwarte.slug}/"
+    assert res.url == res.url.lower()
 
 
 @pytest.mark.django_db

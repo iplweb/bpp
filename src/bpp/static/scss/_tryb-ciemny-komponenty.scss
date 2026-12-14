@@ -4,14 +4,14 @@
 //
 // Lista selektorów komponentów BPP, które mają na sztywno jasne tło albo
 // ciemny tekst, przypisanych do kolorów ciemnej palety (`--tc-*`, patrz
-// _tryb-ciemny.scss). Punkt wyjścia wygenerował bin/tryb-ciemny-selektory.py
+// _tryb-ciemny.scss). Punkt wyjścia wygenerował bin/css/tryb-ciemny-selektory.py
 // ze skompilowanego app-blue.css; grupy są potem przejrzane ręcznie.
 // Wyjątki i poprawki (przyciski z kolorowym tłem, nagłówki tabel, elementy
 // specjalne) siedzą w `bpp-tryb-ciemny-reguly` w _tryb-ciemny.scss — ten
 // mixin jest włączany PRZED nimi, więc tamte reguły wygrywają.
 //
 // Nowy komponent z jasnym tłem? Dopisz jego selektor do właściwej grupy
-// (bin/tryb-ciemny-audyt.py pokaże, czego brakuje).
+// (bin/css/tryb-ciemny-audyt.py pokaże, czego brakuje).
 // =============================================================================
 
 @mixin bpp-tryb-ciemny-komponenty($korzen: "html") {

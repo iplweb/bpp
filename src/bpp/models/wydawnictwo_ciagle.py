@@ -28,6 +28,7 @@ from bpp.models.abstract import (
     ModelZAbsolutnymUrl,
     ModelZAdnotacjami,
     ModelZCharakterem,
+    ModelZDanymiBadawczymi,
     ModelZDOI,
     ModelZeStatusem,
     ModelZeSzczegolami,
@@ -135,6 +136,7 @@ class Wydawnictwo_Ciagle(
     ModelZWWW,
     ModelZPubmedID,
     ModelZDOI,
+    ModelZDanymiBadawczymi,
     ModelRecenzowany,
     ModelPunktowany,
     ModelTypowany,
@@ -246,7 +248,9 @@ class Wydawnictwo_Ciagle(
     # Cache framework by django-denorm-iplweb
     #
 
-    denorm_always_skip = ("ostatnio_zmieniony",)
+    # ``slug`` nie jest daną wejściową żadnego innego pola denorm —
+    # przeliczenie sluga nie może przeliczać opisu i punktacji rekordu.
+    denorm_always_skip = ("ostatnio_zmieniony", "slug")
 
     @denormalized(JSONField, blank=True, null=True)
     @depend_on_related(
@@ -301,6 +305,8 @@ class Wydawnictwo_Ciagle(
     def opis_bibliograficzny_zapisani_autorzy_cache(self):
         return ", ".join([x.zapisany_jako for x in self.autorzy_dla_opisu()])
 
+    # Slug zależy tylko od tytułu (``get_slug``) — autorzy i źródło nie
+    # zmieniają adresu strony rekordu.
     @denormalized(
         models.SlugField,
         max_length=400,
@@ -309,16 +315,7 @@ class Wydawnictwo_Ciagle(
         null=True,
         blank=True,
     )
-    @depend_on_related(
-        "bpp.Wydawnictwo_Ciagle_Autor",
-        only=("zapisany_jako", "kolejnosc"),
-    )
-    @depend_on_related(
-        "bpp.Autor",
-        only=("nazwisko", "imiona"),
-    )
-    @depend_on_related("bpp.Zrodlo", only=("nazwa", "skrot"))
-    @depend_on_fields("tytul_oryginalny", "zrodlo_id")
+    @depend_on_fields("tytul_oryginalny")
     def slug(self):
         return self.get_slug()
 

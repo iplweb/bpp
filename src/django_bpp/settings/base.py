@@ -120,6 +120,8 @@ env = environ.Env(
     DJANGO_BPP_DB_POOL_MAX_SIZE=(int, 10),
     DJANGO_BPP_DB_POOL_TIMEOUT=(float, 10.0),
     DJANGO_BPP_DB_POOL_MAX_LIFETIME=(float, 3600.0),
+    # Nagłówek Retry-After (s) odpowiedzi 503 przy wyczerpanej puli.
+    DJANGO_BPP_DB_POOL_RETRY_AFTER=(int, 30),
     DJANGO_BPP_TEST_TEMPLATE=(str, ""),
     DJANGO_BPP_SECRET_KEY=(str, SECRET_KEY_UNSET),
     ALTCHA_HMAC_KEY=(str, ALTCHA_HMAC_KEY_UNSET),
@@ -469,6 +471,9 @@ MIDDLEWARE = [
     # Trashed record -> 410 Gone page. Below Rollbar so its process_exception
     # runs first (an expected signal, not an error to report).
     "bpp.middleware.RekordUsunietyMiddleware",
+    # Wyczerpana pula połączeń z bazą -> 503 z Retry-After. Też pod Rollbarem:
+    # przeciążenie (np. zalew scrapera) to nie błąd do zgłaszania.
+    "django_bpp.pula_polaczen.PrzeciazonaPulaPolaczenMiddleware",
     # AxesMiddleware MUSI być ostatnie — przechwytuje AxesBackendPermissionDenied
     # z backendu logowania i renderuje odpowiedź "konto zablokowane".
     "axes.middleware.AxesMiddleware",
@@ -1142,6 +1147,10 @@ if env("DJANGO_BPP_DB_POOL"):
     # pula trzyma bez końca. Bez sprawdzenia pierwsze żądanie po ciszy
     # dostałoby błąd bazy. Koszt: jedno krótkie zapytanie na żądanie.
     DATABASES["default"]["CONN_HEALTH_CHECKS"] = True
+
+# Wyczerpana pula (``psycopg_pool.PoolTimeout``) to przeciążenie, nie błąd:
+# ``django_bpp.pula_polaczen`` odpowiada wtedy 503 z tym ``Retry-After``.
+DJANGO_BPP_DB_POOL_RETRY_AFTER = env("DJANGO_BPP_DB_POOL_RETRY_AFTER")
 
 if (DATABASES["default"]["HOST"] in ["localhost", "127.0.0.1"]) or (
     env("DJANGO_BPP_DB_DISABLE_SSL")

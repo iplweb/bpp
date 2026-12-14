@@ -29,6 +29,11 @@ urlpatterns = [
         name="verify",
     ),
     path(
+        "<int:session_id>/klasyfikacja/",
+        views.KlasyfikacjaView.as_view(),
+        name="klasyfikacja",
+    ),
+    path(
         "<int:session_id>/zrodla/",
         views.ZrodlaView.as_view(),
         name="zrodla",
@@ -132,6 +137,11 @@ urlpatterns = [
         "<int:session_id>/create/",
         views.CreateView.as_view(),
         name="create",
+    ),
+    path(
+        "<int:session_id>/utworz-ponownie/",
+        views.PonowneUtworzenieView.as_view(),
+        name="create-again",
     ),
     path(
         "<int:session_id>/done/",

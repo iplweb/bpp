@@ -3,12 +3,17 @@ from django.contrib import admin, messages
 from django.contrib.admin.sites import AlreadyRegistered
 from django.contrib.auth.forms import AdminUserCreationForm
 from django.contrib.auth.models import Group
-from django.db.models import F, Func, IntegerField, OuterRef, Q, Subquery, Value
+from django.db.models import Count, F, Func, IntegerField, OuterRef, Q, Subquery, Value
 from django.db.models.functions import Coalesce
 from django.utils.html import format_html
 from multiseek.models import SearchForm
 
-from bpp.models import Rodzaj_Prawa_Patentowego, Zewnetrzna_Baza_Danych
+from bpp.admin.helpers.sortable import BppSortableAdminMixin
+from bpp.models import (
+    Rodzaj_Prawa_Patentowego,
+    Typ_Identyfikatora_Autora,
+    Zewnetrzna_Baza_Danych,
+)
 
 # Proste tabele
 from bpp.models.openaccess import (
@@ -64,6 +69,7 @@ from .profil_autora import ProfilAutoraAdmin  # noqa
 from .projekt import Instytucja_FinansujacaAdmin, ProjektAdmin  # noqa
 from .rodzaj_jednostki import RodzajJednostkiAdmin  # noqa
 from .seria_wydawnicza import Seria_WydawniczaAdmin  # noqa
+from .stary_slug import StarySlugAdmin  # noqa
 from .szablondlaopisubibliograficznego import SzablonDlaOpisuBibliograficznego  # noqa
 from .uczelnia import UczelniaAdmin  # NOQA
 from .wersja_przeliczenia import Wersja_PrzeliczeniaAdmin  # noqa
@@ -185,6 +191,75 @@ class Zewnetrzna_Baza_DanychAdmin(
     RestrictDeletionToAdministracjaGroupAdmin, BaseBppAdminMixin, admin.ModelAdmin
 ):
     list_display = ["nazwa", "skrot"]
+
+
+@admin.register(Typ_Identyfikatora_Autora)
+class Typ_Identyfikatora_AutoraAdmin(
+    RestrictDeletionToAdministracjaGroupAdmin,
+    BppSortableAdminMixin,
+    BaseBppAdminMixin,
+    admin.ModelAdmin,
+):
+    """Słownik identyfikatorów autorów na stronie autora (FD#708) — WoS,
+    Scopus, Google Scholar, Most Wiedzy itd. Typu użytego przy którymkolwiek
+    autorze nie da się usunąć.
+
+    Wpisy systemowe (ORCID, PBN, system kadrowy, BPP ID) biorą wartość z pól
+    autora; tu ustala się tylko ich nazwę i miejsce na liście. Nie da się
+    ich usunąć.
+
+    Kolejność ustawiana przeciąganiem wierszy na liście (adminsortable2, pole
+    ``kolejnosc`` z Meta.ordering) — dlatego nie ma jej w kolumnach. Uczelnia
+    może ją nadpisać u siebie (Uczelnia → zakładka „Profil”)."""
+
+    list_display = ["nazwa", "rodzaj", "szablon_url", "liczba_autorow"]
+    search_fields = ["nazwa", "szablon_url"]
+    fields = ["nazwa", "szablon_url", "wzorzec", "podpowiedz"]
+
+    def get_queryset(self, request):
+        return (
+            super()
+            .get_queryset(request)
+            .annotate(_liczba_autorow=Count("identyfikatory_autorow"))
+        )
+
+    def get_readonly_fields(self, request, obj=None):
+        if obj is not None and obj.jest_systemowy:
+            return ["rodzaj", "szablon_url", "wzorzec", "podpowiedz"]
+        return super().get_readonly_fields(request, obj)
+
+    def get_fields(self, request, obj=None):
+        if obj is not None and obj.jest_systemowy:
+            return ["nazwa", "rodzaj"]
+        return super().get_fields(request, obj)
+
+    def has_delete_permission(self, request, obj=None):
+        if obj is not None and obj.jest_systemowy:
+            return False
+        return super().has_delete_permission(request, obj)
+
+    def delete_queryset(self, request, queryset):
+        systemowe = queryset.filter(klucz_systemowy__isnull=False)
+        if systemowe.exists():
+            nazwy = ", ".join(str(t) for t in systemowe)
+            self.message_user(
+                request,
+                f"Wpisów systemowych ({nazwy}) nie da się usunąć — pominięto je.",
+                messages.WARNING,
+            )
+        super().delete_queryset(request, queryset.filter(klucz_systemowy__isnull=True))
+
+    @admin.display(description="Rodzaj")
+    def rodzaj(self, obj):
+        if obj.jest_systemowy:
+            return f"systemowy — {obj.get_klucz_systemowy_display()}"
+        return "ze słownika"
+
+    @admin.display(description="Liczba autorów", ordering="_liczba_autorow")
+    def liczba_autorow(self, obj):
+        if obj.jest_systemowy:
+            return "—"
+        return obj._liczba_autorow
 
 
 @admin.register(Rzeczownik)

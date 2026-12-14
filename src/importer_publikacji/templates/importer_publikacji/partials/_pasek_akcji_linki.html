@@ -1,0 +1,17 @@
+{# Mniej wyeksponowane akcje paska kroku: powrót do listy i porzucenie importu. #}
+<div class="importer-pasek-akcji__linki">
+    <a href="{% url 'importer_publikacji:index' %}" class="importer-powrot-do-listy">
+        <span class="fi-list"></span>
+        Powrót do listy
+    </a>
+    {% if not session.tylko_do_odczytu %}
+        <button type="button"
+                class="importer-porzuc"
+                hx-post="{% url 'importer_publikacji:cancel' session.pk %}"
+                hx-target="#importer-wizard"
+                hx-confirm="Czy na pewno chcesz porzucić import? Sesja zostanie anulowana.">
+            <span class="fi-x"></span>
+            Porzuć import
+        </button>
+    {% endif %}
+</div>

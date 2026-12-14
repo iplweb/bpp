@@ -297,8 +297,9 @@ tylko Google Analytics, widget dostępności UserWay, widget wsparcia
 Freshworks/Freshdesk i wysyłkę błędów do Rollbara. Gdy ustawisz
 `SENTRY_CLIENT_DSN`, BPP sam dopisze do `connect-src` serwer GlitchTip z tego
 DSN; do własnej polityki (`DJANGO_BPP_CSP_POLICY`) musisz go dopisać ręcznie.
-Domeny [znaczka Altmetric](altmetric.md) BPP dopisuje tylko w odpowiedziach
-stron publikacji, na których znaczek jest wyświetlany.
+Domeny [znaczka Altmetric](altmetric.md) oraz
+[znaczków Dimensions, PlumX i scite](znaczki-metryk.md) BPP dopisuje tylko
+w odpowiedziach stron publikacji, na których dany znaczek jest wyświetlany.
 Na razie polityka zawiera też
 `'unsafe-inline'` i `'unsafe-eval'`, bo szablony używają skryptów i stylów
 inline. Strony publiczne są już z tego wyczyszczone, patrz
@@ -381,8 +382,10 @@ wtedy `report-uri`. Raporty z Chrome by przepadły.
 Strony publiczne nie mają już skryptów inline, atrybutów `on…=` ani linków
 `javascript:`. Chodzi o strony dostępne bez logowania (także oglądane po
 zalogowaniu): stronę główną, przeglądanie uczelni, jednostek, autorów,
-źródeł, wydawców i lat, stronę rekordu, ranking autorów, wyszukiwarkę,
-logowanie i zgłaszanie publikacji. Kod jest w plikach statycznych
+źródeł, wydawców i lat, stronę rekordu, ranking autorów, raport autorów
+(formularz i wynik), wyszukiwarkę, logowanie i zgłaszanie publikacji,
+a także baner odliczania do przerwy technicznej (BPP nadpisuje szablon
+`django_countdown/countdown_banner.html` z pakietu django-countdown). Kod jest w plikach statycznych
 (`src/bpp/static/bpp/js/`), a dane strony trafiają do niego przez atrybuty
 `data-*` albo bloki JSON (`json_script`). Pilnuje tego test
 `src/integration_tests/xss/test_csp_bez_inline.py`. Pobiera on strony
@@ -393,12 +396,20 @@ wyszukiwarki po wysłaniu formularza (każdy typ raportu), formularz
 odtworzony z sesji i kolejne kroki kreatora zgłoszeń. Nową stronę publiczną
 dopisz do tej listy.
 
+Drugi test, `src/integration_tests/test_csp_ostra_w_przegladarce.py`,
+otwiera w Chromium strony autora, źródła, uczelni, logowania i raportu
+autorów z ostrą polityką w trybie **wymuszającym**. Sprawdza, że przeglądarka
+nie zgłosiła naruszenia ani błędu JavaScriptu i że działają funkcje
+przeniesione do plików (pasek ciasteczek, menu prac, baner skrótu
+wyszukiwania, pole autora w formularzu raportu, licznik przerwy). Wyłapuje
+to, czego nie widać w samym HTML-u: `eval`, handlery wstawiane przez
+`innerHTML`, skrypty dokładane w locie.
+
 Pozostałe wyjątki na stronach publicznych (zostaną w raportach ostrej
 polityki):
 
 | Skrypt | Gdzie | Dlaczego zostaje |
 |---|---|---|
-| baner odliczania do przerwy technicznej | każda strona, tylko przy aktywnym odliczaniu | szablon `django_countdown/countdown_banner.html` z pakietu django-countdown |
 | `<script type="speculationrules">` | każda strona | to nie kod; ostra polityka dopuszcza go przez `'inline-speculation-rules'` |
 | `<script type="application/ld+json">` i bloki `json_script` | m.in. rekordy, lata, komunikaty | bloki danych: przeglądarka ich nie wykonuje, CSP ich nie blokuje |
 

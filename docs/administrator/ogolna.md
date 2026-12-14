@@ -11,7 +11,7 @@ Co pokazuje strona startowa modułu redagowania („Panel Sterowania”) i jakie
   (jak do niego dojść — patrz [Edycja danych uczelni](../redaktor/uczelnia.md)),
 - w tym rekordzie ustawisz ikonę favicon (pole „Ikona ulubionych (favicon)”,
   czyli zmniejszoną ikonę strony wyświetlaną w pasku adresu przeglądarki oraz
-  na urządzeniach przenośnych), a na zakładce „Wygląd strony”, w sekcji
+  na urządzeniach przenośnych), a na zakładce „Wygląd”, w sekcji
   „Logo i nawigacja” — logo uczelni
   („Logo na stronę WWW”, „Logo wektorowe (SVG)”),
 - na zakładce „Redakcja”, w sekcji „Opcje edycji”, ustawisz domyślną wartość pola „Afiliuje” dla
@@ -28,7 +28,7 @@ ORCID) i ich konfigurację opisuje strona [Metody logowania](metody-logowania.md
 - wydział (jak każda jednostka) może być wyświetlany lub nie — decyduje o tym
   pole „Widoczna” w formularzu jednostki,
 - kolejność wydziałów i jednostek ustala opcja „Sortuj jednostki
-  alfabetycznie” w sekcji „Jednostki i wydziały” (zakładka „Wygląd strony”)
+  alfabetycznie” w sekcji „Jednostki i wydziały” (zakładka „Wygląd”)
   rekordu uczelni. Gdy jest
   odznaczona, obowiązuje kolejność ustalona ręcznie — jednostki na liście
   Redagowanie ➡ Struktura ➡ Jednostki przestawia się, przeciągając je
@@ -44,7 +44,7 @@ kafel **„Jednostki”**, prowadzący do indeksu wszystkich jednostek uczelni
 pokazać kafel **„Wydziały”**:
 
 1. otwórz Redagowanie ➡ Struktura ➡ Uczelnia i kliknij swoją uczelnię,
-2. na zakładce „Wygląd strony”, w sekcji „Strona główna”, zaznacz pole **„Kafel „Wydziały” zamiast
+2. na zakładce „Wygląd”, w sekcji „Strona główna”, zaznacz pole **„Kafel „Wydziały” zamiast
    „Jednostki” na stronie głównej”**,
 3. zapisz rekord.
 
@@ -141,7 +141,7 @@ uczelni, w których autor występuje.
 
 Indeks autorów (Przeglądanie ➡ Autorzy) pokazuje osoby wybrane w rekordzie
 uczelni (Redagowanie ➡ Struktura ➡ Uczelnia, edycja rekordu, zakładka
-**„Wygląd strony”**, sekcja **„Autorzy i przeglądanie danych”**):
+**„Wygląd”**, sekcja **„Autorzy i przeglądanie danych”**):
 
 - **„W indeksie autorów pokazuj pracowników jednostek uczelni”** — zaznacz
   uczelnie, których pracowników ma pokazywać indeks. Pracownik to osoba,
@@ -175,21 +175,21 @@ stronach jednostek](#ukrywanie-autorów-na-stronach-jednostek)).
 
 Celem konfiguracji sposobu wyświetlania strony głównej jak i innych elementów
 serwisu, skorzystaj z opcji Redagowanie ➡ Struktura ➡ Uczelnia, a następnie na zakładce
-„Wygląd strony” wyedytuj ustawienia dotyczące pokazywania różnych opcji: status
-korekty i tabela slotów na stronie rekordu (sekcja „Strona rekordu”), ranking
+„Wygląd” wyedytuj ustawienia dotyczące pokazywania różnych opcji: ranking
 autorów, liczba cytowań w rankingu i raporty slotów (sekcja „Rankingi i raporty
-slotów”). Opcja „Zgłoś nową publikację” jest na zakładce „Redakcja”, w sekcji
+slotów”). Status korekty i tabelę slotów na stronie pracy ustawisz na
+zakładce „Rekord”. Opcja „Zgłoś nową publikację” jest na zakładce „Redakcja”, w sekcji
 „Zgłaszanie publikacji”. Część ustawień to
 pola wyboru „pokazuj / nie pokazuj”, a część pozwala wybrać, komu dany
 element jest widoczny: **zawsze**, **tylko dla zalogowanych**, **tylko dla
 zespołu** albo **nigdy**.
 
-![Zakładka „Wygląd strony” rekordu uczelni: ustawienia widoczności elementów serwisu](../images/administrator/ogolna/02-strona-wizualna.png)
+![Zakładka „Wygląd” rekordu uczelni: ustawienia widoczności elementów serwisu](../images/administrator/ogolna/02-strona-wizualna.png)
 
 #### Szybsze przechodzenie między stronami (pobieranie z wyprzedzeniem) {#pobieranie-z-wyprzedzeniem}
 
 Pole **„Przyspieszaj przechodzenie między stronami (pobieranie
-z wyprzedzeniem)”** w sekcji „Logo i nawigacja” (zakładka „Wygląd strony”)
+z wyprzedzeniem)”** w sekcji „Logo i nawigacja” (zakładka „Wygląd”)
 rekordu uczelni jest domyślnie
 zaznaczone. Gdy odwiedzający zatrzyma kursor na linku do innej strony bazy
 (autor, publikacja, jednostka, źródło, wydawca, rok) na ok. 0,2 s, przeglądarka
@@ -336,22 +336,26 @@ formularza, następnie zaznacz lub odznacz opcję „Publiczny” i zapisz rekor
 #### Układ podstrony autora (profil autora) {#układ-podstrony-autora-profil-autora}
 
 W rekordzie uczelni (Redagowanie ➡ Struktura ➡ Uczelnia, edycja rekordu) znajduje
-się zakładka **„Profil autora”** z sekcją **„Profil autora (podstrona)"**. Zawiera ona **kafelkowy
+się zakładka **„Profil”** z sekcją **„Profil autora (podstrona)"**. Zawiera ona **kafelkowy
 edytor układu** publicznych podstron autorów (patrz
 [opis strony autora w instrukcji użytkownika](../uzytkownik/przegladanie-i-wyszukiwanie.md#strona-autora)).
 Ustawienie jest **globalne dla całej uczelni** — obowiązuje na podstronach
 wszystkich autorów.
 
-Podstrona autora to ciąg **pasów**: sekcja na całą szerokość albo dwie
-sekcje obok siebie. Edytor to jedna lista kafelków w kolejności, w jakiej
+Podstrona autora to ciąg **pasów**: sekcja na całą szerokość albo kilka
+sekcji obok siebie. Edytor to jedna lista kafelków w kolejności, w jakiej
 sekcje pojawią się na stronie:
 
 1. **przeciągnij** kafelek uchwytem ⠿ (ang. *drag and drop*), aby zmienić
    kolejność,
 2. **odznacz pole wyboru** przy nazwie sekcji, aby ją ukryć,
-3. przy każdym kafelku wybierz **szerokość**: „½ — obok sąsiada” albo
-   „cała szerokość” — **dwie kolejne sekcje „½” stają obok siebie**, a sekcja
-   „cała szerokość” zajmuje własny pas,
+3. przy każdym kafelku wybierz **szerokość**: „⅓ — obok sąsiadów”,
+   „½ — obok sąsiada”, „⅔ — obok sąsiada” albo „cała szerokość” — **kolejne
+   sekcje węższe od całej stają obok siebie, dopóki mieszczą się w pasie**
+   (np. „½” + „½”, „⅓” + „⅔”, „⅔” + „⅓” albo „⅓” + „⅓” + „⅓”); sekcja, która
+   już się nie mieści, zaczyna następny pas, a sekcja „cała szerokość”
+   zajmuje własny pas. Na telefonie i wąskich ekranach każda sekcja zajmuje
+   całą szerokość, jedna pod drugą,
 4. dla sekcji listowych ustaw **limit** liczby pozycji (5, 10, 20, 30 lub 50;
    domyślnie listy prac mają 5 pozycji, współautorzy — 10).
 
@@ -362,10 +366,13 @@ Na koniec zapisz rekord uczelni.
 Strona sama dba o to, by nie powstawały puste miejsca:
 
 - sekcja bez danych (np. autor bez zdjęcia i biogramu, bez cytowań) **nie
-  pokazuje się**, a sekcja „½”, która straciła przez to parę, zajmuje cały pas,
+  pokazuje się**, a sekcje, które zostały przez to w niepełnym pasie,
+  rozciągają się proporcjonalnie na cały pas (samotna „½” albo „⅔” zajmuje
+  cały pas, dwie „⅓” — po połowie),
 - **wykresy w latach** są wyjątkiem: domyślnie zajmują cały pas (trzy obok
-  siebie), ale gdy tuż przed nimi została samotna sekcja „½”, stają obok niej
-  (jeden pod drugim, w niższej wersji),
+  siebie), ale gdy tuż przed nimi został niepełny pas (np. samotna sekcja
+  „½” albo „⅓”), zajmują wolne miejsce obok (w połówce lub węższej części —
+  jeden pod drugim, w niższej wersji),
 - **wykresy w latach** pokazują się dopiero autorom z co najmniej 10 pracami
   z co najmniej 3 różnych lat; przy mniejszym dorobku sekcja znika jak każda
   pusta sekcja, a afiliacja dobiera sobie w parę następną sekcję „½”. Karta
@@ -437,11 +444,13 @@ wygląda tak jak dotychczas.
     miejsc zatrudnienia jest co najmniej dwa (albo gdy jedyne miejsce
     w historii to inna jednostka niż aktualna).
 
-W tej samej sekcji ustawisz **etykietę linku do profilu w portalu uczelni**
-(pole „Etykieta linku do profilu w portalu uczelni”, np. nazwa portalu
-pracowników Twojej uczelni). Pokazuje się ona przy linku z pola „Adres profilu w portalu
-uczelni" w rekordzie autora; gdy jest pusta, link opisany jest jako „Profil
-w portalu uczelni".
+W tej samej sekcji ustawisz **kolejność i widoczność identyfikatorów** (ORCID, PBN, Web
+of Science, Scopus, Google Scholar, portal uczelni…) na stronie autora —
+patrz [Kolejność i widoczność identyfikatorów na stronie autora](../redaktor/uczelnia.md#kolejnosc-identyfikatorow).
+Nazwę linku do profilu w portalu uczelni (np. „Portal Pracowników”) zmienia
+się w słowniku **„Typy identyfikatorów autorów”** (Dane systemowe) — to nazwa
+typu „Profil w portalu uczelni”.
+
 ## Ukrywanie nieużywanych pozycji słowników
 
 !!! question "Mam 46 języków na liście, a używam trzech. Co zrobić?"

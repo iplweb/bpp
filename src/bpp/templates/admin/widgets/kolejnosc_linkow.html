@@ -1,0 +1,26 @@
+{# FD#707: edytor kolejności linków w karcie „Linki zewnętrzne” strony pracy. #}
+{# Admin → emoji. JS (kolejnosc_linkow_edytor.js) inicjuje jquery-ui .sortable #}
+{# i zapisuje kafelki do ukrytego inputa przy każdej zmianie. #}
+<div class="kolejnosc-linkow-edytor">
+  <input type="hidden" name="{{ name }}" id="id_{{ name }}"
+         class="kolejnosc-linkow-wartosc" value="{{ value_json }}">
+  <p class="help">
+    Przeciągnij kafelki uchwytem ⠿, aby zmienić kolejność linków na stronie
+    pracy. Odznacz „pokazuj”, aby ukryć dany rodzaj linku. Na stronie pracy
+    widać tylko te linki, które dana praca ma (np. DOI tylko przy pracy
+    z wpisanym DOI). Zmiany są widoczne od razu po zapisaniu.
+  </p>
+  <ul class="kolejnosc-linkow-lista">
+    {% for kafelek in kafelki %}
+      <li class="kolejnosc-linkow-kafelek" data-klucz="{{ kafelek.rodzaj.klucz }}">
+        <span class="kolejnosc-uchwyt" title="Przeciągnij, aby zmienić kolejność" style="cursor: move;">⠿</span>
+        <label>
+          <input type="checkbox" class="kolejnosc-widoczny"
+                 {% if kafelek.widoczny %}checked{% endif %}>
+          pokazuj
+        </label>
+        — {{ kafelek.rodzaj.nazwa }}
+      </li>
+    {% endfor %}
+  </ul>
+</div>

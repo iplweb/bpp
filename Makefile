@@ -257,7 +257,7 @@ _store_durations = $(if $(STORE_DURATIONS),--store-durations --durations-path .t
 # Po zapisie zaokraglij+posortuj plik (maly, stabilny diff). `&&` —
 # normalizujemy tylko po udanym przebiegu; przy STORE_DURATIONS pustym
 # rozwija sie do `true` (no-op).
-_normalize_durations = $(if $(STORE_DURATIONS),&& uv run python bin/normalize_test_durations.py,)
+_normalize_durations = $(if $(STORE_DURATIONS),&& uv run python bin/testy/normalize_test_durations.py,)
 
 # Liczba workerow xdist. Na maszynie interaktywnej ograniczeniem jest RAM,
 # nie CPU (`-n auto` na 14 rdzeniach / 14 GB zamrozil laptopa), wiec poza CI
@@ -270,7 +270,7 @@ XDIST_N ?= auto
 # Twardy limit pamieci (systemd-run, tylko Linux, poza CI): przekroczenie
 # zabija pytest zamiast wpedzac maszyne w swap. Pusty na macOS / CI.
 # Wylaczenie: `XDIST_GUARD=`.
-XDIST_GUARD ?= $(if $(CI),,$(shell bin/memory_guard.sh 2>/dev/null))
+XDIST_GUARD ?= $(if $(CI),,$(shell bin/ci/memory_guard.sh 2>/dev/null))
 # Opcje pytest-xdist-memory (poza CI). Bez cgroup-owego XDIST_GUARD (macOS)
 # wlaczamy watchdog pluginu: slabsza gwarancja (reaguje co 2 s), ale
 # przenosna. Kontener PG testcontainers wlicza sie do workera (pytest.ini).
@@ -451,7 +451,7 @@ cerif-validate: ## Waliduj endpoint CERIF (URL=...) walidatorem euroCRIS
 tests-only-playwright: playwright-check ## Tylko testy Playwright (wolne; -n wg RAM-u)
 	$(XDIST_GUARD) uv run pytest -n $(PLAYWRIGHT_WORKERS) $(XDIST_MEMORY) $(if $(XDIST_MEMORY),--xdist-memory-performance-cores --xdist-memory-default-worker 1900) -m "playwright" $(_store_durations) $(_normalize_durations)
 
-# Benchmark liczby workerow xdist na tej maszynie (bin/xdist_bench.py):
+# Benchmark liczby workerow xdist na tej maszynie (bin/testy/xdist_bench.py):
 # kolejne przebiegi z roznym -n, najlepszy wynik laduje w
 # `.pytest-xdist-bench.json` (gitignored) i od tej pory przycina `-n auto`
 # (hook w conftest.py: min(RAM, bench)). Wolne -- pelna suita na kazde -n.
@@ -461,13 +461,13 @@ XDIST_BENCH_REPEAT ?= 1
 _xdist_bench_opts = $(if $(XDIST_BENCH_CANDIDATES),--candidates $(XDIST_BENCH_CANDIDATES),) --repeat $(XDIST_BENCH_REPEAT)
 
 xdist-bench: ## Zmierz najlepsze -n dla testów bez Playwright i zapisz per maszyna
-	uv run python bin/xdist_bench.py --marker "not playwright" $(_xdist_bench_opts)
+	uv run python bin/testy/xdist_bench.py --marker "not playwright" $(_xdist_bench_opts)
 
 xdist-bench-playwright: playwright-check ## Zmierz najlepsze -n dla testów Playwright i zapisz per maszyna
-	uv run python bin/xdist_bench.py --marker "playwright" $(_xdist_bench_opts)
+	uv run python bin/testy/xdist_bench.py --marker "playwright" $(_xdist_bench_opts)
 
 xdist-bench-show: ## Pokaż zapisane wyniki xdist-bench dla tej maszyny
-	uv run python bin/xdist_bench.py --show
+	uv run python bin/testy/xdist_bench.py --show
 
 uv-sync: ## uv sync --all-extras (synchronizacja zależności Pythona)
 	uv sync --no-install-project --all-extras
@@ -478,16 +478,16 @@ uv-sync: ## uv sync --all-extras (synchronizacja zależności Pythona)
 # `make tests-without-playwright` pozostaje OFF — bez churnu w pliku.
 tests: STORE_DURATIONS = 1
 tests: clean-pycache uv-sync tests-without-playwright tests-only-playwright js-tests ## Pełny test suite (Playwright + JS) + odśwież .test_durations
-	uv run python bin/prune_test_durations.py
+	uv run python bin/testy/prune_test_durations.py
 
 # Sam regen `.test_durations` bez js-tests — pelny przebieg pytest (oba
 # markery) z zapisem czasow. Uzyj gdy chcesz tylko odswiezyc plik splitu
 # CI (np. po dodaniu wolnych testow) bez reszty `make tests`.
 # Na koniec oba targety wycinaja z pliku wpisy testow, ktorych juz nie ma
-# (pytest-split merge'uje i sam ich nie usuwa) — bin/prune_test_durations.py.
+# (pytest-split merge'uje i sam ich nie usuwa) — bin/testy/prune_test_durations.py.
 test-durations: STORE_DURATIONS = 1
 test-durations: clean-pycache uv-sync tests-without-playwright tests-only-playwright ## Regeneruj .test_durations (split CI), bez js-tests
-	uv run python bin/prune_test_durations.py
+	uv run python bin/testy/prune_test_durations.py
 
 # Wygeneruj raport pokrycia w formacie zoptymalizowanym pod AI/LLM:
 # sortowany od najgorszego, z zakresami linii missing, bez śmieci
@@ -504,7 +504,7 @@ coverage-ai: ## Raport pokrycia dla AI (sortowane ascending, top N najgorszych)
 		--cov=src --cov-branch --cov-report=
 	uv run coverage json -o coverage.json --quiet
 	@echo ""
-	@uv run python bin/coverage_for_ai.py \
+	@uv run python bin/testy/coverage_for_ai.py \
 		--threshold $(COVERAGE_THRESHOLD) \
 		--limit $(COVERAGE_LIMIT)
 
@@ -633,7 +633,7 @@ tests-in-docker-down: ## Zatrzymaj i usuń środowisko tests-in-docker (wraz z v
 	docker compose -f docker-compose.test.yml down -v
 
 destroy-test-databases: ## Drop wszystkich baz testowych (local Postgres)
-	-./bin/drop-test-databases.sh
+	-./bin/baza/drop-test-databases.sh
 
 full-tests: destroy-test-databases tests-with-microsoft-auth destroy-test-databases tests-without-playwright tests-only-playwright js-tests ## Ekstremalnie pełny test suite (drop DB + MS Auth + Playwright + JS)
 
@@ -654,7 +654,7 @@ restart-pbn-from-download: remove-pbn-integracja-publikacji-dane integration-sta
 ##@ Wersjonowanie i release
 
 upgrade-version: ## git-flow release + bumpver + towncrier (podbij wersję i zamknij release branch)
-	$(eval CUR_VERSION=v$(shell ./bin/bpp-version.py))
+	$(eval CUR_VERSION=v$(shell ./bin/ci/bpp-version.py))
 	$(eval NEW_VERSION=$(shell bumpver test $(CUR_VERSION) 'vYYYY0M.BUILD[-TAGNUM]' |head -1|cut -d: -f2))
 	git flow release start $(NEW_VERSION)
 	uv run bumpver update --commit
@@ -745,13 +745,13 @@ generate-500-page: ## Wygeneruj statyczną stronę 500.html z szablonu 50x.html
 .PHONY: third-party-licenses
 third-party-licenses: $(NODE_MODULES) ## Wygeneruj THIRD_PARTY_LICENSES.txt i stronę licencji w docs/
 	uv sync --frozen --extra ldap --extra office365 --inexact
-	uv run --no-sync python bin/third-party-licenses.py \
+	uv run --no-sync python bin/ci/third-party-licenses.py \
 		--docs docs/o-projekcie/licencje-zewnetrzne.md
 
 ##@ Wersjonowanie i release
 
 scan-deps: ## Skan zaleznosci (SBOM + OSV/Grype/Trivy) - blokuje przy HIGH/CRITICAL
-	./bin/scan-deps.sh
+	./bin/ci/scan-deps.sh
 
 new-release: scan-deps uv-lock upgrade-version sleep-3 gh-run-watch-docker-images ## Pełny pipeline release'u (skan deps + uv-lock + bumpver + watch CI)
 
@@ -772,8 +772,8 @@ release-candidate: ## Faza 1: utnij kandydata (RC → :staging) i obserwuj run [
 		exit 1; \
 	fi; \
 	if [ -z "$$SKIP_SCAN" ]; then \
-		echo "==> Lokalny gate CVE (./bin/scan-deps.sh) — HIGH/CRITICAL zatrzyma RC przed CI..."; \
-		./bin/scan-deps.sh || { echo "BŁĄD: lokalny skan CVE znalazł HIGH/CRITICAL — przerywam przed RC (SKIP_SCAN=1 by pominąć awaryjnie)."; exit 1; }; \
+		echo "==> Lokalny gate CVE (./bin/ci/scan-deps.sh) — HIGH/CRITICAL zatrzyma RC przed CI..."; \
+		./bin/ci/scan-deps.sh || { echo "BŁĄD: lokalny skan CVE znalazł HIGH/CRITICAL — przerywam przed RC (SKIP_SCAN=1 by pominąć awaryjnie)."; exit 1; }; \
 	else \
 		echo "==> SKIP_SCAN=1 — pomijam lokalny skan CVE (awaryjnie)."; \
 	fi; \
@@ -896,7 +896,7 @@ loc: clean ## Pokaż statystyki liczby linii (pygount)
 	pygount -N ... -F "...,staticroot,migrations,fixtures" src --format=summary
 
 
-DOCKER_VERSION=202612.1425
+DOCKER_VERSION=202612.1426
 
 # Cache configuration for docker buildx bake
 # - local: use local cache (default for local builds)

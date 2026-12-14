@@ -30,4 +30,4 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           git diff --name-only --diff-filter=AM "$BASE_SHA...$HEAD_SHA" > "$RUNNER_TEMP/changed.txt"
-          python3 bin/check-fd-newsfragments.py "$PR_TITLE" "$RUNNER_TEMP/changed.txt"
+          python3 bin/ci/check-fd-newsfragments.py "$PR_TITLE" "$RUNNER_TEMP/changed.txt"

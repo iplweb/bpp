@@ -4,6 +4,7 @@ import copy
 import logging
 from datetime import date
 
+from bpp.const import NAZWA_ZRODLA_ZASTEPCZEGO_PBN
 from bpp.models import (
     Czas_Udostepnienia_OpenAccess,
     Dyscyplina_Naukowa,
@@ -284,7 +285,7 @@ def pobierz_lub_utworz_zrodlo(
 
     if pbn_zrodlo_id is None:
         return Zrodlo.objects.get_or_create(
-            nazwa="Brak źródła po stronie PBN",
+            nazwa=NAZWA_ZRODLA_ZASTEPCZEGO_PBN,
             skrot="BPBN",
             rodzaj=Rodzaj_Zrodla.objects.get(nazwa="źródło nieindeksowane"),
         )[0]

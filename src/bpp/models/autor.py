@@ -51,14 +51,6 @@ from bpp.util.biogram import (
     FORMAT_HTML,
     FORMATY_BIOGRAMU,
 )
-from bpp.util.identyfikatory import (
-    GOOGLE_SCHOLAR_URL,
-    SCOPUS_URL,
-    WOS_URL,
-    google_scholar_id_validator,
-    scopus_author_id_validator,
-    wos_researcherid_validator,
-)
 
 logger = logging.getLogger(__name__)
 
@@ -387,6 +379,7 @@ POMIJANE_RELACJE_KOSZA_AUTORA = frozenset(
         "bpp.Autor_Absencja.autor",
         "bpp.Autor_Jednostka.autor",
         "bpp.WybranaPublikacjaAutora.autor",
+        "bpp.Identyfikator_Autora.autor",
         "bpp.OryginalZdjeciaAutora.autor",
         "bpp.Cache_Punktacja_Autora.autor",
         "bpp.AutorEksportTask.autor",
@@ -664,41 +657,6 @@ class Autor(
         "pbn_api.Scientist", null=True, blank=True, on_delete=SET_NULL
     )
 
-    # Profile w zewnętrznych serwisach — przechowujemy identyfikatory, linki
-    # budują właściwości ``*_url`` (por. ``bpp.util.identyfikatory``).
-    wos_researcherid = models.CharField(
-        "Web of Science ResearcherID",
-        max_length=20,
-        blank=True,
-        default="",
-        validators=[wos_researcherid_validator],
-        help_text="Np. A-1234-2008. Można wkleić cały adres profilu w WoS.",
-    )
-    scopus_author_id = models.CharField(
-        "Scopus Author ID",
-        max_length=20,
-        blank=True,
-        default="",
-        validators=[scopus_author_id_validator],
-        help_text="Np. 7004212771. Można wkleić cały adres profilu w Scopus.",
-    )
-    google_scholar_id = models.CharField(
-        "Identyfikator Google Scholar",
-        max_length=12,
-        blank=True,
-        default="",
-        validators=[google_scholar_id_validator],
-        help_text="Np. qc6CJjYAAAAJ. Można wkleić cały adres profilu w Google Scholar.",
-    )
-    url_profilu_uczelni = models.URLField(
-        "Adres profilu w portalu uczelni",
-        max_length=1024,
-        blank=True,
-        default="",
-        help_text="Pełny adres profilu w uczelnianym portalu (np. PPM). "
-        "Etykietę linku ustawia się w konfiguracji uczelni.",
-    )
-
     search = VectorField()
 
     # Kolejność ma znaczenie: pierwszy zdefiniowany menedżer jest domyślny.
@@ -728,19 +686,17 @@ class Autor(
     def get_absolute_url(self):
         return reverse("bpp:browse_autor", args=(self.slug,))
 
-    @property
-    def wos_url(self):
-        return WOS_URL.format(self.wos_researcherid) if self.wos_researcherid else ""
+    @cached_property
+    def identyfikatory_do_wyswietlenia(self):
+        """Identyfikatory ze słownika typów (FD#708) — WoS, Scopus, Google
+        Scholar, portal uczelni, Most Wiedzy itd. Kolejność na stronie
+        ustala ``bpp.templatetags.identyfikatory_autora``.
 
-    @property
-    def scopus_url(self):
-        return SCOPUS_URL.format(self.scopus_author_id) if self.scopus_author_id else ""
-
-    @property
-    def google_scholar_url(self):
-        if not self.google_scholar_id:
-            return ""
-        return GOOGLE_SCHOLAR_URL.format(self.google_scholar_id)
+        Podgląd niezapisanego profilu podmienia tę listę w ``__dict__``.
+        """
+        if self.pk is None:
+            return []
+        return list(self.identyfikatory.select_related("typ"))
 
     @property
     def biogram_tytul_wyswietlany(self):
@@ -1190,45 +1146,51 @@ class Autor(
             self.pokazuj_poprzednie_nazwiska,
         )
 
-    def prace_w_latach(self):
-        """Zwraca lata, w których ten autor opracowywał jakiekolwiek prace."""
+    def prace_w_latach(self, bez_statusow=()):
+        """Zwraca lata, w których ten autor opracowywał jakiekolwiek prace.
+
+        ``bez_statusow`` — PK statusów korekty, których prace pomijamy (np.
+        ukryte przed oglądającym profil, por. ``bpp.profil_autora_dane``)."""
         from bpp.models.cache import Rekord
 
-        return (
-            Rekord.objects.prace_autora(self)
-            .values_list("rok", flat=True)
-            .distinct()
-            .order_by("rok")
-        )
+        qs = Rekord.objects.prace_autora(self)
+        if bez_statusow:
+            qs = qs.exclude(status_korekty_id__in=list(bez_statusow))
+        return qs.values_list("rok", flat=True).distinct().order_by("rok")
 
-    def liczba_cytowan(self):
-        """Zwraca liczbę cytowań prac danego autora"""
+    def liczba_cytowan(self, bez_statusow=()):
+        """Zwraca liczbę cytowań prac danego autora (bez prac o statusach
+        korekty z ``bez_statusow``)."""
         from bpp.models.cache import Rekord
 
-        return (
-            Rekord.objects.prace_autora(self)
-            .distinct()
-            .aggregate(s=Sum("liczba_cytowan"))["s"]
-        )
+        qs = Rekord.objects.prace_autora(self)
+        if bez_statusow:
+            qs = qs.exclude(status_korekty_id__in=list(bez_statusow))
+        return qs.distinct().aggregate(s=Sum("liczba_cytowan"))["s"]
 
-    def liczba_cytowan_afiliowane(self):
+    def liczba_cytowan_afiliowane(self, bez_statusow=()):
         """Zwraca liczbę cytowań prac danego autora tam,
-        gdzie została podana afiliacja na jednostkę uczelni"""
+        gdzie została podana afiliacja na jednostkę uczelni (bez prac
+        o statusach korekty z ``bez_statusow``)."""
         from bpp.models.cache import Rekord
 
-        return (
-            Rekord.objects.prace_autora_z_afiliowanych_jednostek(self)
-            .distinct()
-            .aggregate(s=Sum("liczba_cytowan"))["s"]
-        )
+        qs = Rekord.objects.prace_autora_z_afiliowanych_jednostek(self)
+        if bez_statusow:
+            qs = qs.exclude(status_korekty_id__in=list(bez_statusow))
+        return qs.distinct().aggregate(s=Sum("liczba_cytowan"))["s"]
 
-    def jednostki_gdzie_ma_publikacje(self):
+    def jednostki_gdzie_ma_publikacje(self, bez_statusow=()):
+        """Jednostki z afiliacji autora w jego pracach (bez prac o statusach
+        korekty z ``bez_statusow``)."""
         from bpp.models import Autorzy, Jednostka
 
+        autorstwa = Autorzy.objects.filter(autor_id=self.pk)
+        if bez_statusow:
+            autorstwa = autorstwa.exclude(
+                rekord__status_korekty_id__in=list(bez_statusow)
+            )
         return Jednostka.objects.filter(
-            pk__in=Autorzy.objects.filter(autor_id=self.pk)
-            .values("jednostka_id")
-            .distinct()
+            pk__in=autorstwa.values("jednostka_id").distinct()
         )
 
     def historia_zatrudnienia(self, uczelnia=None):

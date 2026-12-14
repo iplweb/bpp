@@ -17,6 +17,7 @@ from ..models import (  # Publikacja_Habilitacyjna
     Autor_Dyscyplina,
     Autor_Jednostka,
     Dyscyplina_Naukowa,
+    Identyfikator_Autora,
     Jednostka,
     WybranaPublikacjaAutora,
 )
@@ -26,7 +27,6 @@ from ..util.edytor_biogramu import (
     BiogramFormMixin,
     TytulBiogramuInput,
 )
-from ..util.identyfikatory import IdentyfikatoryProfiliFormMixin
 from ..util.kadrowanie import ZdjecieAutoraField, ZdjecieAutoraFormMixin
 from ..wersjonowanie import przelicz_aktualna_jednostke
 from .actions import (
@@ -296,7 +296,6 @@ class Autor_JednostkaInline(admin.TabularInline):
 class AutorForm(
     ZdjecieAutoraFormMixin,
     BiogramFormMixin,
-    IdentyfikatoryProfiliFormMixin,
     forms.ModelForm,
 ):
     biogram = BiogramAdminField(
@@ -346,10 +345,6 @@ class AutorForm(
             "expertus_id",
             "system_kadrowy_id",
             "pbn_uid",
-            "wos_researcherid",
-            "scopus_author_id",
-            "google_scholar_id",
-            "url_profilu_uczelni",
             "adnotacje",
         ]
         field_classes = {"zdjecie": ZdjecieAutoraField}
@@ -420,6 +415,21 @@ class WybranaPublikacjaAutoraInline(admin.TabularInline):
                 app_label="bpp", model__in=MODELE_WYBRANYCH_PUBLIKACJI
             )
         return super().formfield_for_foreignkey(db_field, request, **kwargs)
+
+
+class Identyfikator_AutoraInline(admin.TabularInline):
+    """Identyfikatory w serwisach ze słownika „Typy identyfikatorów autorów”
+    (FD#708). Wklejony adres profilu skraca do identyfikatora model."""
+
+    model = Identyfikator_Autora
+    fk_name = "autor"
+    extra = 0
+    fields = ["typ", "wartosc"]
+    verbose_name = "profil w innym serwisie"
+    verbose_name_plural = (
+        "Profile w innych serwisach (listę serwisów ustawia się w „Typy "
+        "identyfikatorów autorów”)"
+    )
 
 
 class AutorAdmin(
@@ -544,6 +554,7 @@ class AutorAdmin(
         Autor_AbsencjaInline,
         IloscUdzialowDlaAutoraZaRokInline,
         WybranaPublikacjaAutoraInline,
+        Identyfikator_AutoraInline,
     ]
     list_filter = [
         JednostkaFilter,
@@ -627,18 +638,6 @@ class AutorAdmin(
                     "zmarl",
                     "poprzednie_nazwiska",
                     "pokazuj_poprzednie_nazwiska",
-                ),
-            },
-        ),
-        (
-            "Profile w serwisach zewnętrznych",
-            {
-                "classes": ("grp-collapse grp-closed",),
-                "fields": (
-                    "wos_researcherid",
-                    "scopus_author_id",
-                    "google_scholar_id",
-                    "url_profilu_uczelni",
                 ),
             },
         ),

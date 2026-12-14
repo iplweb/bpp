@@ -50,6 +50,20 @@ def url_z_handle(uczelnia, handle: str) -> str | None:
     return f"{base}/handle/{handle}"
 
 
+def adres_rekordu_w_bpp(rec, uczelnia) -> str | None:
+    """Absolutny adres publicznej strony rekordu w BPP uczelni.
+
+    Domena z ``Site`` uczelni (jak ``WebsiteURL`` w OAI-PMH CERIF), ścieżka
+    z ``get_absolute_url`` rekordu — ta sama strona co link „na stronie”.
+    ``None``, gdy uczelnia nie ma przypisanej domeny."""
+    if uczelnia is None or not getattr(uczelnia, "site_id", None):
+        return None
+    domena = (uczelnia.site.domain or "").strip().rstrip("/")
+    if not domena:
+        return None
+    return f"https://{domena}{rec.get_absolute_url()}"
+
+
 def public_url_for_sent(sent) -> str | None:
     """Publiczny URL rekordu w repozytorium na podstawie ``SentToDSpace``.
 
@@ -66,12 +80,27 @@ def public_url_for_odpowiednik(odp) -> str | None:
     return (odp.url or "").strip() or None
 
 
-def public_links_for_rec(rec) -> list[tuple]:
-    """Lista ``(Uczelnia, url)`` — po jednym linku na uczelnię.
+@dataclass
+class LinkRekordu:
+    """Link rekordu do repozytorium jednej uczelni wraz ze źródłem.
 
-    Jeden rekord może mieć odpowiedniki w DSpace wielu uczelni — zwracamy
-    wszystkie rozwiązywalne linki. Wysyłka z BPP ma pierwszeństwo przed
-    odpowiednikiem znalezionym/wpisanym w BPP."""
+    ``sent`` — wysyłka z BPP, z której pochodzi link (wtedy ma pierwszeństwo);
+    ``odpowiednik`` — zatwierdzony odpowiednik uczelni (jeśli jest, także gdy
+    przesłania go wysyłka albo nie da się z niego zbudować linku)."""
+
+    uczelnia: object
+    url: str | None = None
+    sent: object | None = None
+    odpowiednik: object | None = None
+
+
+def linki_rekordu(rec) -> dict:
+    """Słownik ``uczelnia_id → LinkRekordu`` — wszystko, co wiadomo
+    o linkach rekordu do repozytoriów uczelni.
+
+    Wysyłka z BPP ma pierwszeństwo przed odpowiednikiem znalezionym/wpisanym
+    w BPP. Wpis bez ``url`` to odpowiednik, z którego nie da się zbudować
+    linku (sam handle, a uczelnia nie ma adresu repozytorium)."""
     from django.contrib.contenttypes.models import ContentType
 
     from dspace_api.models import Odpowiednik_DSpace, SentToDSpace
@@ -87,17 +116,27 @@ def public_links_for_rec(rec) -> list[tuple]:
     )
     for sent in qs:
         url = public_url_for_sent(sent)
-        if url:
-            wyniki.setdefault(sent.uczelnia_id, (sent.uczelnia, url))
+        if url and sent.uczelnia_id not in wyniki:
+            wyniki[sent.uczelnia_id] = LinkRekordu(sent.uczelnia, url, sent=sent)
 
     odpowiedniki = Odpowiednik_DSpace.objects.filter(content_type=ct, object_id=rec.pk)
     for odp in odpowiedniki:
         if odp.uczelnia_id in wyniki:
+            wyniki[odp.uczelnia_id].odpowiednik = odp
             continue
-        url = public_url_for_odpowiednik(odp)
-        if url:
-            wyniki[odp.uczelnia_id] = (odp.uczelnia, url)
-    return list(wyniki.values())
+        wyniki[odp.uczelnia_id] = LinkRekordu(
+            odp.uczelnia, public_url_for_odpowiednik(odp), odpowiednik=odp
+        )
+    return wyniki
+
+
+def public_links_for_rec(rec) -> list[tuple]:
+    """Lista ``(Uczelnia, url)`` — po jednym linku na uczelnię.
+
+    Jeden rekord może mieć odpowiedniki w DSpace wielu uczelni — zwracamy
+    wszystkie rozwiązywalne linki. Wysyłka z BPP ma pierwszeństwo przed
+    odpowiednikiem znalezionym/wpisanym w BPP."""
+    return [(lr.uczelnia, lr.url) for lr in linki_rekordu(rec).values() if lr.url]
 
 
 # --- Ręcznie wpisany link do rekordu w repozytorium ------------------------

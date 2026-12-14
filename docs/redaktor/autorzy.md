@@ -68,14 +68,15 @@ formularz z samą treścią strony:
 | **Zdjęcie** | zdjęcie z wyborem kadru |
 | **Biogram** | tytuł sekcji, edytor wizualny |
 | **Kontakt** | telefon autora |
-| **Profile w serwisach zewnętrznych** | strona WWW, Web of Science (ResearcherID), Scopus (Author ID), Google Scholar, adres profilu w portalu uczelni |
+| **Strona WWW** | strona WWW autora |
+| **Profile w innych serwisach** (tabela na dole) | identyfikatory w serwisach ze słownika: Web of Science (ResearcherID), Scopus (Author ID), Google Scholar, profil w portalu uczelni, Ludzie Nauki, Most Wiedzy, OpenAlex, ResearchGate i inne |
 
 Tabelę widzi każdy, kto może oglądać rekordy autorów, a zmienia — kto może je
 zmieniać. Autorów dodaje się i usuwa w tabeli **Autorzy**. Przycisk „Historia”
 prowadzi do wspólnej [historii zmian autora](#historia-zmian-autora-i-przywracanie-poprzedniej-wersji).
 
-Te same pola są też w pełnym formularzu (**Autorzy**), w zwijanych sekcjach
-**„Profil na podstronie autora”** i **„Profile w serwisach zewnętrznych”**;
+Te same pola są też w pełnym formularzu (**Autorzy**): w zwijanej sekcji
+**„Profil na podstronie autora”** i w tabeli **„Profile w innych serwisach”**;
 tam również ORCID. Wyróżnione prace i ich kolejność — tabela **„Wybrane
 publikacje autora”** na dole — zmienia superużytkownik albo sam autor.
 
@@ -101,8 +102,76 @@ Zasady:
   można wybrać gotowy („Biogram”, „O mnie”, „Nota biograficzna”,
   „Zainteresowania naukowe”) albo wpisać własny. Puste pole oznacza
   „Biogram”. Ten sam wybór ma autor na stronie „Mój profil”,
-- w polach **profili zewnętrznych** można wkleić cały adres profilu — system
-  sam wyciągnie identyfikator.
+- w polach **profili w innych serwisach** można wkleić cały adres profilu —
+  system sam wyciągnie identyfikator.
+
+### Profile w innych serwisach (Web of Science, Scopus, Google Scholar, Most Wiedzy…) {#profile-w-innych-serwisach}
+
+Poza stałymi polami (ORCID, PBN, numer w systemie kadrowym) autor może mieć
+identyfikatory w dowolnych serwisach zdefiniowanych w słowniku
+**„Typy identyfikatorów autorów”** (menu **Dane systemowe**). Na start słownik
+zawiera **Web of Science ResearcherID**, **Scopus Author ID**, **Google
+Scholar**, **Profil w portalu uczelni**, **Ludzi Nauki**, **Most Wiedzy**,
+**OpenAlex** i **ResearchGate** — kolejne serwisy administrator dopisuje sam,
+bez aktualizacji systemu.
+
+!!! note "Dawne pola Web of Science, Scopus, Google Scholar i portalu uczelni"
+    Wcześniej Web of Science, Scopus, Google Scholar i adres
+    profilu w portalu uczelni były osobnymi polami autora, a nazwę linku do
+    portalu uczelni ustawiało się w konfiguracji uczelni. Przy aktualizacji
+    wszystkie wpisane wartości zostały przeniesione do słownika. Nazwa typu
+    „Profil w portalu uczelni” to dawna etykieta z konfiguracji uczelni (jeśli
+    była ustawiona; przy kilku uczelniach z różnymi etykietami — „Profil
+    w portalu uczelni”). Zmienia się ją teraz w słowniku.
+
+Każdy typ ma:
+
+- **Nazwę** — etykietę kafla na stronie autora i pola w formularzach,
+- **Szablon adresu profilu** ze znacznikiem `{id}` w miejscu identyfikatora,
+  np. `https://mostwiedzy.pl/pl/{id}`. Znacznik może też stać w parametrze
+  adresu, np. `https://scholar.google.com/citations?user={id}` — wtedy
+  z wklejonego adresu brany jest tylko ten parametr, a pozostałe (np.
+  `&hl=pl`) są pomijane. Puste pole oznacza, że przy autorze wpisuje się cały
+  adres profilu,
+- **Wzorzec identyfikatora** (opcjonalnie) — wyrażenie regularne, do którego
+  musi pasować identyfikator, np. `\d{6,15}` dla Scopus. Błędny identyfikator
+  nie zostanie zapisany. Wzorzec pomaga też wyciągnąć identyfikator z innej
+  podstrony tego samego serwisu,
+- **Podpowiedź** — tekst pomocy przy polu (np. przykładowy identyfikator);
+  pokazuje się też przy błędnym identyfikatorze.
+
+#### Wpisy systemowe: ORCID, PBN, system kadrowy, BPP ID
+
+Na liście typów są też cztery **wpisy systemowe**: **ORCID**, **PBN**,
+**System kadrowy** i **BPP ID** (kolumna „Rodzaj”: „systemowy”). Ich
+wartości pochodzą z pól autora, z których korzysta system (integracja z PBN
+i ORCID, import pracowników), więc nie wpisuje się ich w tabeli „Profile
+w innych serwisach”. Wpis w słowniku służy tylko do ustalenia nazwy
+wyświetlanej na stronie autora i miejsca na liście. Wpisów systemowych nie
+da się usunąć. Numer w systemie kadrowym widzą tylko zalogowani.
+
+#### Kolejność na stronie autora
+
+Kolejność kafli na stronie autora i pól w formularzach ustawia się,
+przeciągając wiersze na liście typów (uchwyt po lewej stronie wiersza) —
+razem z wpisami systemowymi. Nowy typ trafia na koniec listy.
+
+Uczelnia może ustawić **własną kolejność** na stronie autora: **Struktura →
+Uczelnia → zakładka „Profil”**, pole „Kolejność identyfikatorów na stronie
+autora” (patrz [Edycja danych uczelni](uczelnia.md#kolejnosc-identyfikatorow)).
+Wtedy na stronach autorów tej uczelni wygrywa kolejność uczelni, a kolejność
+ze słownika obowiązuje tam, gdzie uczelnia własnej nie ustawiła. Tam też
+uczelnia może schować wybrane identyfikatory (pole „pokazuj” przy kafelku).
+
+Identyfikatory wpisuje się w tabeli **„Profile w innych serwisach”** na dole
+formularza autora (**Autorzy** i **Profile autorów**): wybierz serwis i wpisz
+identyfikator albo wklej cały adres profilu. Gdy adres pasuje do szablonu,
+system zapisze sam identyfikator; gdy nie pasuje (np. angielska wersja
+strony), zapisze cały adres i kafel będzie prowadził wprost do niego. Autor
+może mieć jeden identyfikator w danym serwisie. Typu, którego używa
+choćby jeden autor, nie da się usunąć ze słownika — można za to zmienić jego
+nazwę lub szablon adresu (zmiana od razu obejmie wszystkich autorów).
+Autor wpisuje te identyfikatory też sam, na stronie „Mój profil”.
 
 !!! note "Dawne pole „Opis”"
     Pole „Opis” (z przełącznikiem „Pokazuj opis”) zostało usunięte —
@@ -127,7 +196,7 @@ przy każdej z nich inny numer.
 
 Telefon autora i telefon autora w jednostce to **dane osobowe**. To, kto je
 widzi na stronie autora, ustala opcja **„Pokazuj numery telefonów autorów”**
-w [ustawieniach uczelni](uczelnia.md) (zakładka „Wygląd strony”, sekcja
+w [ustawieniach uczelni](uczelnia.md) (zakładka „Wygląd”, sekcja
 „Autorzy i przeglądanie danych”): *zawsze*,
 *tylko dla zalogowanych* (domyślnie), *tylko dla zespołu* albo *nigdy*.
 Ogólny telefon jednostki widać na stronie jednostki zawsze. W API telefon

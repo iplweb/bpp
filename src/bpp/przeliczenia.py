@@ -95,6 +95,37 @@ def oznacz_punktacje_dyscyplin():
     return razem
 
 
+def oznacz_slugi_rekordow():
+    """Slugi (adresy stron) wszystkich publikacji — po skróceniu sluga do
+    początku tytułu. Kolejka denorm liczy wyłącznie pole ``slug``
+    (``save(update_fields=["slug"])``): ``ostatnio_zmieniony`` się nie
+    zmienia, a ``slug`` jest w ``denorm_always_skip``, więc nowy slug nie
+    przelicza opisu ani punktacji. Dawny slug trafia do historii slugów
+    (``bpp.stary_slug``) — stary adres przekierowuje (301) i liczy wejścia.
+
+    Rekordy w koszu zostają przy dawnym slugu (strona i tak daje 410)."""
+    from bpp.models import (
+        Patent,
+        Praca_Doktorska,
+        Praca_Habilitacyjna,
+        Wydawnictwo_Ciagle,
+        Wydawnictwo_Zwarte,
+    )
+
+    razem = 0
+    for model in (
+        Wydawnictwo_Ciagle,
+        Wydawnictwo_Zwarte,
+        Patent,
+        Praca_Doktorska,
+        Praca_Habilitacyjna,
+    ):
+        n = oznacz_do_przeliczenia_w_denorm(model, "slug")
+        logger.info("Przeliczenie slugów: oznaczono %s rekordów %s", n, model.__name__)
+        razem += n
+    return razem
+
+
 def napraw_daty_zmian():
     """Cofa daty „ostatnio zmieniony" przestemplowane przez nocny denorm
     (FD#651). Nie oznacza niczego w denorm — zapisuje od razu, paczkami."""
@@ -121,6 +152,14 @@ PRZELICZENIA = (
         wersja=1,
         oznacz=oznacz_punktacje_dyscyplin,
         opis="punktacja dyscyplin i sloty prac",
+    ),
+    # Wersja 1 — krótki slug: początek tytułu + ``-<typ>-<id>``, bez źródła
+    # i autorów, małymi literami.
+    Przeliczenie(
+        nazwa="slugi_rekordow",
+        wersja=1,
+        oznacz=oznacz_slugi_rekordow,
+        opis="krótsze adresy stron publikacji (slugi)",
     ),
     # Na końcu, bo na dużej bazie trwa długo. Wersja 1 — odtworzenie z historii
     # zmian.

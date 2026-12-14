@@ -31,14 +31,16 @@ jest podzielony na **zakładki**, a każda zakładka na sekcje:
 | Zakładka | Co w niej jest |
 |---|---|
 | **Ogólne** | nazwa, skrót, strona (domena), motyw kolorystyczny, favicon, tytuł i komunikat strony głównej, obca jednostka; „Struktura uczelni”; „Deklaracja dostępności” |
-| **Wygląd strony** | „Logo i nawigacja”, „Strona główna”, „Jednostki i wydziały”, „Strona rekordu”, „Autorzy i przeglądanie danych”, „Rankingi i raporty slotów”, „Wyszukiwanie i formularze”; ukrywanie statusu korekty |
-| **Profil autora** | układ podstrony autora (edytor kafelków) i jej opcje |
-| **Wydruki** | [marginesy, czcionka i orientacja wydruków](#wydruki) |
+| **Wygląd** | „Logo i nawigacja”, „Strona główna”, „Jednostki i wydziały”, „Autorzy i przeglądanie danych”, „Rankingi i raporty slotów”, „Wyszukiwanie i formularze”; ukrywanie statusu korekty |
+| **Rekord** | „Strona rekordu”: kolejność linków zewnętrznych, nazwa i podpis linku do repozytorium uczelni (np. „Repozytorium eRIKA”), opcje wyświetlania pracy |
+| **Profil** | układ podstrony autora (edytor kafelków), [kolejność i widoczność identyfikatorów na stronie autora](#kolejnosc-identyfikatorow) i opcje podstrony |
+| **Druk** | [marginesy, czcionka i orientacja wydruków](#wydruki) |
 | **Redakcja** | „Opcje edycji”, „Podpowiadanie dyscyplin”, „Zgłaszanie publikacji” |
 | **Ewaluacja** | przydzielanie slotów, liczby N uczelni |
 | **PBN** | „PBN API” |
+| **DSpace** | „Repozytorium DSpace (eksport i linki)”, „Mapowanie pól BPP → DSpace” |
 | **Udostępnianie danych** | „REST API (/api/v1/)”, „Serwer MCP dla asystentów AI (/mcp)”, „OAI-PMH dla Primo (/oai/)”, „Eksport CERIF / OpenAIRE (/cerif-oai/)” |
-| **Integracje** | „Scopus”, „Clarivate Analytics API”, „ORCID”, „Repozytorium DSpace (eksport i linki)”, „Integracje Google” |
+| **Integracje** | „Scopus”, „Clarivate Analytics API”, „ORCID”, „Integracje Google” |
 | **Adnotacje** | adnotacje i data ostatniej zmiany rekordu |
 
 - Kliknij zakładkę, aby ją otworzyć. Między zakładkami można też
@@ -74,6 +76,73 @@ często, ale mimo to doradzamy rozwagę w edycji ustawień obiektu uczelnia.
     w repozytorium można też wpisać w formularzu **Wyszukiwanie
     odpowiedników w DSpace** — patrz
     [Linki do repozytorium](odpowiedniki-w-repozytorium.md).
+
+## Linki zewnętrzne na stronie pracy: kolejność i etykiety {#linki-zewnetrzne}
+
+Karta **„Linki zewnętrzne”** na stronie pracy zbiera linki do tej samej
+pracy w innych miejscach: repozytorium uczelni, DOI, strona WWW,
+[surowe dane badawcze](wydawnictwa.md#dane-badawcze), PubMed, PMC, profil
+instytucji w PBN i PBN. Kolejność tych linków ustawisz sam,
+na zakładce **„Rekord”**:
+
+- **Kolejność linków zewnętrznych** — lista kafelków, po jednym na każdy
+  rodzaj linku. Przeciągnij kafelek za uchwyt ⠿, aby przesunąć link wyżej
+  lub niżej. Odznacz **„pokazuj”**, aby dany rodzaj linku w ogóle nie
+  pojawiał się na stronach prac (np. „Profil instytucji w PBN”, który
+  i tak widzą tylko zalogowani i który wymaga logowania do PBN).
+- **Etykieta linku do repozytorium** — nazwa linku do pracy w repozytorium
+  uczelni, np. `Repozytorium eRIKA`. Puste pole = „Repozytorium DSpace”.
+- **Podpis pod etykietą linku do repozytorium** — mniejszy tekst pod
+  etykietą, np. nazwa repozytorium. Puste pole = nazwa uczelni.
+
+Zmiany widać od razu po zapisaniu formularza — otwórz dowolną pracę,
+która ma kilka linków, i sprawdź wynik. Praca pokazuje tylko te linki,
+które ma (np. link DOI tylko wtedy, gdy w rekordzie wpisano DOI); gdy
+żadnego linku nie ma albo wszystkie są ukryte, karta znika.
+
+Kolejność domyślna w nowych instalacjach: repozytorium uczelni, DOI,
+strona WWW, surowe dane badawcze, PubMed, PMC, profil instytucji, PBN. Uczelnie, które
+korzystały z BPP przed grudniem 2026, zachowały dotychczasową kolejność
+(PBN na górze, repozytorium na dole; nowy link „Surowe dane badawcze”
+trafił u nich na sam koniec) — możesz ją zmienić w każdej chwili.
+
+## Kolejność i widoczność identyfikatorów na stronie autora {#kolejnosc-identyfikatorow}
+
+Sekcja **„Identyfikatory”** na stronie autora pokazuje ORCID, PBN, profile
+w serwisach ze słownika (Web of Science, Scopus, Google Scholar, portal
+uczelni, Most Wiedzy…), numer w systemie kadrowym (tylko zalogowanym) i BPP
+ID. Ich kolejność i widoczność ustawisz na zakładce **„Profil”**, w polu
+**„Kolejność identyfikatorów na stronie autora”**:
+
+- lista kafelków zawiera **wszystkie** identyfikatory — także ORCID, PBN,
+  system kadrowy i BPP ID (podpisane „pole autora”). Przeciągnij kafelek za
+  uchwyt ⠿, aby zmienić kolejność,
+- odznacz **„pokazuj”** przy kafelku, aby dany identyfikator w ogóle nie
+  pojawiał się na stronach autorów tej uczelni (np. numer w systemie
+  kadrowym albo BPP ID). Gdy autorowi nie zostanie żaden widoczny
+  identyfikator, sekcja „Identyfikatory” znika,
+- zmiany zapisuje przycisk **„Zapisz”** formularza uczelni,
+- skąd bierze się ustawienie, mówi napis nad listą:
+    - **„Kolejność jak w słowniku”** — uczelnia nie ma własnego ustawienia:
+      kolejność idzie za słownikiem **„Typy identyfikatorów autorów”** (Dane
+      systemowe; tam też przeciąga się wiersze), a wszystkie identyfikatory
+      są widoczne. Zmiana w słowniku od razu zmienia kolejność u tej uczelni,
+    - **„Uczelnia ma własne ustawienie”** — uczelnia zmieniła kolejność albo
+      schowała jakiś identyfikator. Wygrywa ustawienie z tej listy;
+      przeciąganie w słowniku tej uczelni już nie zmienia. Typy dodane do
+      słownika później trafiają na koniec listy jako widoczne,
+- przycisk **„Przywróć ustawienie ze słownika”** układa kafelki jak
+  w słowniku i zaznacza wszystkie „pokazuj”; po zapisaniu formularza
+  uczelnia znów idzie za słownikiem.
+
+W instalacji z kilkoma uczelniami każda uczelnia ma własne ustawienie —
+strona autora pokazuje identyfikatory tak, jak ustawiła uczelnia, pod której
+adresem jest oglądana. Na stronie autora widać tylko identyfikatory, które
+autor ma.
+
+Nazwy identyfikatorów (np. „Profil w portalu uczelni” → „Portal
+Pracowników”) zmienia się w słowniku **„Typy identyfikatorów autorów”** —
+patrz [Profile w innych serwisach](autorzy.md#profile-w-innych-serwisach).
 
 ## Wydruki: marginesy, czcionka i orientacja raportu {#wydruki}
 

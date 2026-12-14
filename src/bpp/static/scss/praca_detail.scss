@@ -1122,6 +1122,24 @@
     margin-top: 30px;
 }
 
+// Pełny rekord w Dublin Core (jak „Pokaż pełny rekord” w DSpace)
+// Dyskretny link (nie przycisk), wyrównany do prawej.
+.praca-mono__pelny-rekord {
+    margin: 10px 0 0;
+    text-align: right;
+    font-size: 0.875rem;
+}
+
+.praca-mono__dublin-core-pole {
+    font-family: monospace;
+    white-space: nowrap;
+    vertical-align: top;
+}
+
+.praca-mono__dublin-core-wartosc {
+    overflow-wrap: anywhere;
+}
+
 // Optimize button
 .praca-mono__optimize-button {
     font-size: 0.875rem;
