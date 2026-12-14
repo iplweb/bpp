@@ -676,7 +676,7 @@ dev = [
     # https://github.com/mpasternak/pytest-tqdm
     "pytest-tqdm>=0.5.0",
     "pytest-rerunfailures>=16.7",
-    "django-debug-toolbar>=8.0.0",
+    "django-debug-toolbar>=9.0.0",
     "model-bakery>=1.25.0",
     "django-dynamic-fixture>=1.8.0",
     "django-webtest==1.9.15",
