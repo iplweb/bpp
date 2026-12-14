@@ -163,11 +163,17 @@ def _pdf_z_tej_samej_strony(url, request):
     """
     if request is None or not url:
         return None
-    czesci = urlsplit(url)
+    try:
+        czesci = urlsplit(url)
+        host_linku = (czesci.hostname or "").lower()
+    except ValueError:
+        # Uszkodzony adres (np. niedomknięty „[” w hoście, zły port) — bywa
+        # w danych z importu; nie może wywrócić strony rekordu.
+        return None
     if czesci.query or not czesci.path.lower().endswith(".pdf"):
         return None
     host = request.get_host().rsplit(":", 1)[0].lower()
-    if (czesci.hostname or "").lower() != host:
+    if host_linku != host:
         return None
     return url
 

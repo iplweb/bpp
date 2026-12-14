@@ -440,6 +440,20 @@ class JednostkaView(PrzekierowanieZeStaregoSlugaMixin, DetailView):
 LICZBA_CHARAKTEROW_W_MENU = 5
 
 
+def _bez_ukrytych_w_wyszukiwarce(qs, uczelnia, zalogowany):
+    """``qs`` bez statusów ukrytych w multiwyszukiwarce — tylko dla anonima,
+    jak w ``MyMultiseekResults.get_queryset``."""
+    if zalogowany or uczelnia is None:
+        return qs
+    # ``list()`` — stałe zamiast podzapytania: przy podzapytaniu planista
+    # nie zna liczby wykluczanych statusów, zawyża szacunek wierszy i czyta
+    # całą ``bpp_rekord_mat`` zamiast prac autora/jednostki. Zmierzone na
+    # bazie UML (jednostka z 3,2 tys. prac): 117 → 25 ms.
+    return qs.exclude(
+        status_korekty_id__in=list(uczelnia.ukryte_statusy("multiwyszukiwarka"))
+    )
+
+
 def _liczby_prac(qs, uczelnia=None, zalogowany=False):
     """Liczby prac ze zbioru ``qs`` (``Rekord`` bez duplikatów z joinów) do
     przycisku „Pokaż wszystkie prace (N)” i jego menu: zakresy lat, typy
@@ -465,14 +479,7 @@ def _liczby_prac(qs, uczelnia=None, zalogowany=False):
 
     okresy = list(OkresEwaluacji.objects.values_list("rok_od", "rok_do"))
 
-    if not zalogowany and uczelnia is not None:
-        # ``list()`` — stałe zamiast podzapytania: przy podzapytaniu planista
-        # nie zna liczby wykluczanych statusów, zawyża szacunek wierszy i czyta
-        # całą ``bpp_rekord_mat`` zamiast prac autora/jednostki. Zmierzone na
-        # bazie UML (jednostka z 3,2 tys. prac): 117 → 25 ms.
-        qs = qs.exclude(
-            status_korekty_id__in=list(uczelnia.ukryte_statusy("multiwyszukiwarka"))
-        )
+    qs = _bez_ukrytych_w_wyszukiwarce(qs, uczelnia, zalogowany)
 
     agregaty = {"wszystkie": Count("*")}
     for nr, (rok_od, rok_do) in enumerate(okresy):
@@ -541,22 +548,36 @@ def liczby_prac_zrodla(zrodlo, uczelnia=None, zalogowany=False):
 RODZAJE_W_MENU_WYDAWCY = {"książka": "Książki", "rozdział": "Rozdziały"}
 
 
-def liczby_prac_wydawcy(wydawca, podzial, uczelnia=None, zalogowany=False):
+def liczby_prac_wydawcy(wydawca, uczelnia=None, zalogowany=False):
     """Liczby prac wydawcy (razem z aliasami) do przycisku „Pokaż wszystkie
     publikacje” i jego menu. Opis wyniku: ``_liczby_prac`` plus ``rodzaje``
-    (``[{"nazwa", "wartosc", "liczba"}]``) — książki i rozdziały z
-    ``podzial_wydawcy``, gdy wydawca ma więcej niż jeden rodzaj prac."""
-    wynik = _liczby_prac(wydawca.prace(), uczelnia, zalogowany)
+    (``[{"nazwa", "wartosc", "liczba"}]``) — książki i rozdziały, gdy wydawca
+    ma więcej niż jeden rodzaj prac.
+
+    Liczby rodzajów liczymy tak jak resztę menu — na zbiorze multiwyszukiwarki
+    (``_bez_ukrytych_w_wyszukiwarce``), nie z ``podzial_wydawcy`` (kanał
+    podglądu): inaczej „Książki (1)” mogłyby po kliknięciu dać zero wyników.
+    """
+    from bpp.podzial_wydawcy import KATEGORIE
+
+    prace = wydawca.prace()
+    wynik = _liczby_prac(prace, uczelnia, zalogowany)
+    sumy = dict(
+        _bez_ukrytych_w_wyszukiwarce(prace, uczelnia, zalogowany)
+        .values_list("charakter_formalny__charakter_ogolny")
+        .annotate(liczba=Count("pk"))
+        .order_by()
+    )
     wynik["rodzaje"] = []
-    if len(podzial) > 1:
+    if sum(1 for kod, *_ in KATEGORIE if sumy.get(kod)) > 1:
         wynik["rodzaje"] = [
             {
-                "nazwa": RODZAJE_W_MENU_WYDAWCY[kategoria["wartosc"]],
-                "wartosc": kategoria["wartosc"],
-                "liczba": kategoria["liczba"],
+                "nazwa": RODZAJE_W_MENU_WYDAWCY[wartosc],
+                "wartosc": wartosc,
+                "liczba": sumy[kod],
             }
-            for kategoria in podzial
-            if kategoria["wartosc"] in RODZAJE_W_MENU_WYDAWCY
+            for kod, wartosc, *_ in KATEGORIE
+            if wartosc in RODZAJE_W_MENU_WYDAWCY and sumy.get(kod)
         ]
     wynik["ma_menu"] = wynik["ma_menu"] or bool(wynik["rodzaje"])
     return wynik
@@ -1545,7 +1566,6 @@ class WydawcaView(
             # książki i rozdziały są pozycjami tego menu.
             context["liczby_prac"] = liczby_prac_wydawcy(
                 wydawca,
-                podzial["podzial"],
                 Uczelnia.objects.get_for_request(request),
                 zalogowany=request is not None and request.user.is_authenticated,
             )

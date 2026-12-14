@@ -1,0 +1,1 @@
+Strona publikacji nie kończy się już błędem serwera, gdy praca ma uszkodzony adres WWW (np. z niedomkniętym nawiasem w nazwie hosta, jaki potrafi przyjść z importu) — taki adres jest pomijany przy wyznaczaniu ``citation_pdf_url``.

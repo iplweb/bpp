@@ -5,13 +5,17 @@ Przy włączonej puli (``DJANGO_BPP_DB_POOL``) żądanie, które przez
 ``django.db.utils.OperationalError`` („couldn't get a connection after …”),
 którego przyczyną jest ``psycopg_pool.PoolTimeout``. To przeciążenie (np. zalew
 scrapera), a nie błąd w kodzie: odwiedzający dostaje 503 z ``Retry-After``,
-a do Sentry/GlitchTip i Rollbara nic nie idzie — tylko ostrzeżenie w logu.
+a do Rollbara nic nie idzie. Do Sentry/GlitchTip idzie najwyżej jedno
+ostrzeżenie na 15 minut (``zglos_przeciazenie``) — żeby wiedzieć
+o przeciążeniu bez lawiny alertów.
 Każdy inny ``OperationalError`` dalej daje 500 i trafia do zgłoszeń.
 """
 
 import logging
 
+import sentry_sdk
 from django.conf import settings
+from django.core.cache import cache
 from django.http import HttpResponse
 from django.template.loader import render_to_string
 from django.utils.cache import patch_cache_control
@@ -41,6 +45,35 @@ def czy_wyczerpana_pula_polaczen(exc):
     return False
 
 
+#: Najwyżej jedno ostrzeżenie o przeciążeniu do GlitchTipa na tyle sekund.
+OKRES_ZGLOSZEN = 15 * 60
+KLUCZ_ZGLOSZENIA = "bpp:pula-polaczen:zgloszono"
+
+
+def zglos_przeciazenie(request, exc):
+    """Ostrzeżenie w logu przy każdym wystąpieniu; do Sentry/GlitchTip —
+    najwyżej raz na ``OKRES_ZGLOSZEN`` (klucz w cache, wspólny dla procesów
+    instalacji). Cache to Redis, nie PostgreSQL, więc działa mimo pustej puli."""
+    logger.warning(
+        "Wyczerpana pula połączeń z bazą, odpowiadam 503: %s %s (%s)",
+        request.method,
+        request.path,
+        exc,
+    )
+    try:
+        pierwsze = cache.add(KLUCZ_ZGLOSZENIA, 1, OKRES_ZGLOSZEN)
+    except Exception:
+        # Niedostępny cache nie może zamienić 503 w 500 — bez zgłoszenia.
+        logger.exception("Nie udało się sprawdzić limitu zgłoszeń przeciążenia")
+        return
+    if pierwsze:
+        sentry_sdk.capture_message(
+            "Wyczerpana pula połączeń z bazą — serwer odpowiada 503 "
+            f"(kolejne zgłoszenie najwcześniej za {OKRES_ZGLOSZEN // 60} min)",
+            level="warning",
+        )
+
+
 def odpowiedz_przeciazenia():
     """Odpowiedź 503 z ``Retry-After`` i stroną „serwer chwilowo przeciążony”."""
     retry_after = settings.DJANGO_BPP_DB_POOL_RETRY_AFTER
@@ -59,17 +92,12 @@ class PrzeciazonaPulaPolaczenMiddleware(MiddlewareMixin):
     ``process_exception`` działa wcześniej i Rollbar wyjątku nie widzi; Sentry
     też nie, bo obsłużony tu wyjątek nie wysyła sygnału
     ``got_request_exception``. Wyczerpanie puli w samym middleware (przed
-    widokiem) daje nadal 500 — tam do Sentry nie puszcza go ``before_send``
-    (``bpp.sentry_config``).
+    widokiem) obsługuje ``bpp.views.handler500`` (też 503); do Sentry nie
+    puszcza go tam ``before_send`` (``bpp.sentry_config``).
     """
 
     def process_exception(self, request, exception):
         if not czy_wyczerpana_pula_polaczen(exception):
             return None
-        logger.warning(
-            "Wyczerpana pula połączeń z bazą, odpowiadam 503: %s %s (%s)",
-            request.method,
-            request.path,
-            exception,
-        )
+        zglos_przeciazenie(request, exception)
         return odpowiedz_przeciazenia()

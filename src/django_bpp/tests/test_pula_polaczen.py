@@ -135,3 +135,46 @@ def test_before_send_przepuszcza_inny_operational_error():
     before_send = zbuduj_before_send([], set(), "bpp.example")
     exc = OperationalError("server closed the connection unexpectedly")
     assert before_send({"level": "error"}, _hint(exc)) is not None
+
+
+@pytest.mark.django_db
+def test_pula_wyczerpana_w_middleware_przed_widokiem_daje_503(settings, mocker):
+    """``SiteResolutionMiddleware`` pyta bazę przed widokiem — tam
+    ``process_exception`` nie działa; 503 daje ``handler500``."""
+    settings.DJANGO_BPP_DB_POOL_RETRY_AFTER = 30
+    mocker.patch(
+        "bpp.middleware.SiteResolutionMiddleware.process_request",
+        side_effect=_wyczerpana_pula(),
+    )
+    res = Client(raise_request_exception=False).get("/")
+
+    assert res.status_code == 503
+    assert res["Retry-After"] == "30"
+
+
+@pytest.mark.django_db
+def test_inny_blad_w_middleware_daje_500(mocker):
+    mocker.patch(
+        "bpp.middleware.SiteResolutionMiddleware.process_request",
+        side_effect=OperationalError("server closed the connection unexpectedly"),
+    )
+    res = Client(raise_request_exception=False).get("/")
+
+    assert res.status_code == 500
+
+
+def test_zglos_przeciazenie_raz_na_okres(mocker, rf):
+    from django.core.cache.backends.locmem import LocMemCache
+
+    from django_bpp import pula_polaczen
+
+    # Domyślny cache w testach niczego nie pamięta — potrzebny prawdziwy.
+    mocker.patch.object(
+        pula_polaczen, "cache", LocMemCache("test-pula", {"TIMEOUT": 60})
+    )
+    capture = mocker.patch("django_bpp.pula_polaczen.sentry_sdk.capture_message")
+    for _ in range(3):
+        pula_polaczen.zglos_przeciazenie(rf.get("/"), _wyczerpana_pula())
+
+    assert capture.call_count == 1
+    assert capture.call_args.kwargs["level"] == "warning"
