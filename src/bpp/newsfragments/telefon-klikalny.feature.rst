@@ -1,1 +1,0 @@
-Numery telefonów na stronie autora i na stronie jednostki są klikalne: na telefonie kliknięcie od razu dzwoni, a na komputerze otwiera aplikację do dzwonienia ustawioną w systemie (np. Teams). Numer wewnętrzny zapisany po numerze głównym („wew. 12”) przekazywany jest jako numer wewnętrzny.

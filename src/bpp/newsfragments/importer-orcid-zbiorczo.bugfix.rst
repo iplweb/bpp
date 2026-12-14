@@ -1,1 +1,0 @@
-Importer publikacji: przycisk „Utwórz brakujących autorów” nie przypisuje już dwóch różnych osób do jednego autora tylko dlatego, że źródło podało im ten sam (błędny) ORCID. Tak jak przy tworzeniu pojedynczego autora, autor utworzony dla jednej pozycji jest użyty ponownie tylko dla pozycji o zgodnym imieniu i nazwisku; pozostałe osoby dostają własnych autorów bez cudzego ORCID-u.
