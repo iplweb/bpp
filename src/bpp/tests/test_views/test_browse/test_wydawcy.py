@@ -302,13 +302,43 @@ def test_odmiana_liczby_prac_wydawcy(liczba, nazwa, mianownik, biernik):
     assert _z_liczba(liczba, nazwa, BIERNIK) == biernik
 
 
-def test_strona_wydawcy_przycisk_jednej_ksiazki_w_bierniku(
-    client, wydawca_ksiazki_rozdzialy
-):
+def test_strona_wydawcy_jedna_ksiazka(client, wydawca_ksiazki_rozdzialy):
     Wydawnictwo_Zwarte.objects.get(tytul_oryginalny="Monografia 2020").delete()
     html = client.get(wydawca_ksiazki_rozdzialy.get_absolute_url()).content.decode()
-    assert "Pokaż 1 książkę" in html
     assert "<strong>1 książka</strong>" in html
+
+
+def _pozycje_menu(html):
+    """Pozycje menu przycisku prac: [(nazwa, liczba)]."""
+    return re.findall(
+        r'class="przycisk-prac__pozycja[^"]*"[^>]*><span>([^<]*)</span>'
+        r'<span class="przycisk-prac__liczba">(\d+)</span>',
+        html,
+    )
+
+
+def test_strona_wydawcy_przycisk_prac_z_menu(client, wydawca_ksiazki_rozdzialy):
+    """Przycisk „Pokaż wszystkie publikacje (N)” jak u autora: liczba prac,
+    a książki i rozdziały są pozycjami menu (nie osobnymi przyciskami)."""
+    html = client.get(wydawca_ksiazki_rozdzialy.get_absolute_url()).content.decode()
+    assert "Pokaż wszystkie publikacje (5)" in html
+    assert "przycisk-prac__glowny" in html
+    pozycje = _pozycje_menu(html)
+    assert pozycje[:2] == [("Książki", "2"), ("Rozdziały", "3")]
+    assert 'id="wyszukaj-publikacje"' in html
+    assert "button-show-all" not in html
+
+
+def test_liczby_prac_wydawcy_bez_rodzajow_gdy_jeden_rodzaj(wydawcy):
+    from bpp.podzial_wydawcy import podzial_wydawcy
+    from bpp.views.browse import liczby_prac_wydawcy
+
+    glowny, _alias, _pusty = wydawcy
+    podzial = podzial_wydawcy(glowny.prace())["podzial"]
+    liczby = liczby_prac_wydawcy(glowny, podzial)
+    # Dwie prace (także alias), ale jeden rodzaj — bez pozycji „Książki”.
+    assert liczby["wszystkie"] == 2
+    assert liczby["rodzaje"] == []
 
 
 def test_strona_wydawcy_ksiazki_i_rozdzialy(client, wydawca_ksiazki_rozdzialy):

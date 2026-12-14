@@ -8,7 +8,6 @@ wyników po kliknięciu. Liczy JEDNO zapytanie agregujące (rok × kategoria).
 
 from django.db.models import Count, F
 from polish_inflection import (
-    BIERNIK,
     DOPEŁNIACZ,
     MIANOWNIK,
     MNOGA,
@@ -88,9 +87,8 @@ def podzial_wydawcy(prace, request=None):
     """Zwraca ``{"podzial": [...], "wykresy_kategorii": [...]}``.
 
     ``podzial`` — niepuste kategorie w stałej kolejności (książki, rozdziały,
-    artykuły, inne): ``{"wartosc", "liczba", "opis", "opis_biernik"}``, gdzie
-    ``wartosc`` idzie do BuildSearch jako ``charakter_ogolny``, ``opis`` to np.
-    „1 książka”, a ``opis_biernik`` — „1 książkę” (przycisk „Pokaż …”).
+    artykuły, inne): ``{"wartosc", "liczba", "opis"}``, gdzie ``wartosc`` idzie
+    do BuildSearch jako ``charakter_ogolny``, a ``opis`` to np. „1 książka”.
 
     ``wykresy_kategorii`` — wykresy „Książki w latach” / „Rozdziały w latach”
     w kształcie ``wykresy.html``; ``pola`` dokłada do kliknięcia w rok filtr
@@ -116,7 +114,6 @@ def podzial_wydawcy(prace, request=None):
                 "wartosc": wartosc,
                 "liczba": liczba,
                 "opis": _z_liczba(liczba, nazwa),
-                "opis_biernik": _z_liczba(liczba, nazwa, BIERNIK),
             }
         )
         dane = lata.get(kod, [])[-OKNO_LAT_WYKRESU:]
