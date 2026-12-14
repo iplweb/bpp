@@ -94,6 +94,19 @@ def test_pdf_url_z_tej_samej_domeny(client, wydawnictwo_ciagle):
     ]
 
 
+@pytest.mark.django_db
+def test_uszkodzony_adres_nie_wywraca_strony(client, wydawnictwo_ciagle):
+    # Niedomknięty „[” w hoście: ``urlsplit`` rzuca ValueError. Taki adres
+    # potrafi przyjść z importu (zapis bez ``full_clean``).
+    type(wydawnictwo_ciagle).objects.filter(pk=wydawnictwo_ciagle.pk).update(
+        public_www="https://exa[mple.com/praca.pdf"
+    )
+
+    head, meta, ld = _strona(client, wydawnictwo_ciagle)
+
+    assert _wartosci(meta, "citation_pdf_url") == []
+
+
 # --- 2. redaktorzy ----------------------------------------------------------
 
 

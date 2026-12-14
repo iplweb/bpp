@@ -330,12 +330,10 @@ def test_strona_wydawcy_przycisk_prac_z_menu(client, wydawca_ksiazki_rozdzialy):
 
 
 def test_liczby_prac_wydawcy_bez_rodzajow_gdy_jeden_rodzaj(wydawcy):
-    from bpp.podzial_wydawcy import podzial_wydawcy
     from bpp.views.browse import liczby_prac_wydawcy
 
     glowny, _alias, _pusty = wydawcy
-    podzial = podzial_wydawcy(glowny.prace())["podzial"]
-    liczby = liczby_prac_wydawcy(glowny, podzial)
+    liczby = liczby_prac_wydawcy(glowny)
     # Dwie prace (także alias), ale jeden rodzaj — bez pozycji „Książki”.
     assert liczby["wszystkie"] == 2
     assert liczby["rodzaje"] == []
@@ -366,3 +364,22 @@ def test_build_search_tylko_rozdzialy_wydawcy(client, wydawca_ksiazki_rozdzialy)
         registry.get_query_for_model(dane).values_list("tytul_oryginalny", flat=True)
     )
     assert tytuly == {"Rozdział 0", "Rozdział 1", "Rozdział 2"}
+
+
+def test_menu_wydawcy_liczy_jak_wyszukiwarka(
+    client, wydawca_ksiazki_rozdzialy, uczelnia
+):
+    """Książka ukryta tylko w wyszukiwarce (widoczna w podglądzie) nie może
+    być liczona w menu — kliknięcie „Książki (N)” prowadzi do wyszukiwarki."""
+    from bpp.models import Status_Korekty
+
+    ukryty = baker.make(Status_Korekty, nazwa="tylko-w-wyszukiwarce")
+    uczelnia.ukryj_status_korekty_set.create(
+        status_korekty=ukryty, multiwyszukiwarka=True, podglad=False
+    )
+    ksiazka = Wydawnictwo_Zwarte.objects.get(tytul_oryginalny="Monografia 2020")
+    ksiazka.status_korekty = ukryty
+    ksiazka.save()
+
+    html = client.get(wydawca_ksiazki_rozdzialy.get_absolute_url()).content.decode()
+    assert _pozycje_menu(html)[:2] == [("Książki", "1"), ("Rozdziały", "3")]
