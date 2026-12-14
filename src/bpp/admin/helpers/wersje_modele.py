@@ -63,6 +63,7 @@ MODELE_Z_HISTORIA = frozenset(
         "bpp.tryb_openaccess_wydawnictwo_ciagle",
         "bpp.tryb_openaccess_wydawnictwo_zwarte",
         "bpp.typ_kbn",
+        "bpp.typ_identyfikatora_autora",
         "bpp.typ_odpowiedzialnosci",
         "bpp.tytul",
         "bpp.wersja_tekstu_openaccess",
@@ -125,6 +126,7 @@ MODELE_BEZ_HISTORII = {
     "przemapuj_zrodlo.przemapowazrodla": "log przemapowań",
     "rozbieznosci.rozbieznosclog": "log rozbieżności",
     # Wyniki zadań, obliczeń i skanów (odtwarzalne).
+    "bpp.staryslug": "log dawnych adresów (zakłada go system)",
     "bpp.wersja_przeliczenia": "wynik przeliczenia",
     "bpp_setup_wizard.generowaniedanychdemo": "zadanie w tle",
     "deduplikator_autorow.duplicatecandidate": "wynik skanu duplikatów",

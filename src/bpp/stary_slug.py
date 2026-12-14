@@ -15,6 +15,14 @@ szukany w ``get_queryset()`` widoku, więc przekierowanie podlega tym samym
 regułom widoczności co strona pod bieżącym adresem (kosz, schowani autorzy
 → 404, bez zdradzania, że obiekt istnieje).
 
+Publikacje (``MODELE_PUBLIKACJI``) mają w slugu końcówkę
+``-<typ>-<id>``, po której widok strony rekordu (``PracaViewBySlug``)
+rozpoznaje każdy dawny adres — także taki, którego nie ma w historii
+(np. sprzed jej prowadzenia albo w innej wielkości liter). Historia
+publikacji służy więc przede wszystkim do liczenia wejść na dawne adresy
+(:func:`zarejestruj_trafienie`) — widać w adminie, czy stare linki są
+jeszcze używane.
+
 Bieżący slug zawsze wygrywa z historią: widok najpierw szuka obiektu po
 bieżącym slugu, a obiekt, który dostaje slug obecny w historii, usuwa
 ten wpis z historii.
@@ -27,18 +35,31 @@ do poprzedniej nazwy).
 
 from autoslug import AutoSlugField
 from django.contrib.contenttypes.models import ContentType
+from django.db.models import F
 from django.http import Http404, HttpResponsePermanentRedirect
 from django.urls import NoReverseMatch, reverse
+from django.utils import timezone
+
+#: Publikacje: slug z denorm (``ModelZOpisemBibliograficznym.get_slug``),
+#: przeliczany przez ``save()`` w kolejce denorm — receivery niżej widzą
+#: zmianę tak samo jak przy zapisie w adminie.
+MODELE_PUBLIKACJI = (
+    ("bpp", "Wydawnictwo_Ciagle"),
+    ("bpp", "Wydawnictwo_Zwarte"),
+    ("bpp", "Patent"),
+    ("bpp", "Praca_Doktorska"),
+    ("bpp", "Praca_Habilitacyjna"),
+)
 
 #: Modele (``app_label``, ``ModelName``) z publiczną stroną pod adresem
-#: ze slugiem, dla których pamiętamy dawne slugi. Publikacje mają własny
-#: mechanizm (numer na końcu sluga), więc ich tu nie ma.
+#: ze slugiem, dla których pamiętamy dawne slugi.
 MODELE_Z_HISTORIA_SLUGOW = (
     ("bpp", "Autor"),
     ("bpp", "Jednostka"),
     ("bpp", "Zrodlo"),
     ("bpp", "Uczelnia"),
     ("bpp", "Wydawca"),
+    *MODELE_PUBLIKACJI,
 )
 
 _ATRYBUT_SLUGA_PRZED_ZAPISEM = "_bpp_slug_przed_zapisem"
@@ -136,18 +157,56 @@ def zwolnij_slug(model, slug):
         StarySlug.objects.filter(content_type=_typ(model), slug=slug).delete()
 
 
+def _policz_trafienie(wpisy):
+    """Jedno wejście na dawny adres: licznik +1 i czas ostatniego wejścia.
+
+    Pojedynczy ``UPDATE`` z ``F() + 1`` — atomowy przy równoległych
+    wejściach, bez odczytu wiersza i bez ``select_for_update``."""
+    wpisy.update(
+        licznik_trafien=F("licznik_trafien") + 1,
+        ostatnie_trafienie=timezone.now(),
+    )
+
+
 def obiekt_po_starym_slugu(queryset, slug):
-    """Obiekt z ``queryset``, który kiedyś miał ``slug``, albo ``None``."""
+    """Obiekt z ``queryset``, który kiedyś miał ``slug``, albo ``None``.
+
+    Znalezienie obiektu liczy się jako wejście na dawny adres
+    (:func:`_policz_trafienie`)."""
     from bpp.models import StarySlug
 
-    object_id = (
+    wpis = (
         StarySlug.objects.filter(content_type=_typ(queryset.model), slug=slug)
-        .values_list("object_id", flat=True)
+        .values_list("pk", "object_id")
         .first()
     )
-    if object_id is None:
+    if wpis is None:
         return None
-    return queryset.filter(pk=object_id).first()
+    pk_wpisu, object_id = wpis
+    obiekt = queryset.filter(pk=object_id).first()
+    if obiekt is not None:
+        _policz_trafienie(StarySlug.objects.filter(pk=pk_wpisu))
+    return obiekt
+
+
+def zarejestruj_trafienie(content_type_id, object_id, slug):
+    """Wejście na dawny adres rekordu publikacji (``slug`` z końcówką
+    ``-<content_type_id>-<object_id>``): policz je w historii slugów.
+
+    Wielkość liter bez znaczenia — dawne slugi publikacji miały wielkie
+    litery, a link mógł zostać przepisany małymi. Szukamy w historii
+    jednego obiektu (indeks ``bpp_staryslug_obiekt``), więc ``iexact`` nie
+    przegląda całej tabeli. Adres, którego w historii nie ma (np. sprzed
+    jej prowadzenia), nie jest liczony — przekierowanie i tak działa."""
+    from bpp.models import StarySlug
+
+    _policz_trafienie(
+        StarySlug.objects.filter(
+            content_type_id=content_type_id,
+            object_id=object_id,
+            slug__iexact=slug,
+        )
+    )
 
 
 def slug_przed_zapisem(sender, instance, raw=False, update_fields=None, **kwargs):
@@ -190,6 +249,30 @@ def usun_historie_obiektu(sender, instance, **kwargs):
     StarySlug.objects.filter(content_type=_typ(sender), object_id=instance.pk).delete()
 
 
+def _publikacja(model):
+    opts = model._meta.concrete_model._meta
+    return (opts.app_label, opts.object_name) in MODELE_PUBLIKACJI
+
+
+def slug_nowej_publikacji(sender, instance, created=False, raw=False, **kwargs):
+    """``post_save``: slug publikacji zaraz po jej utworzeniu.
+
+    Slug zawiera ``pk``, którego przy ``INSERT`` (gdy denorm liczy pole
+    w ``pre_save``) jeszcze nie ma — ``get_slug`` daje wtedy ``None``.
+    A denorm kasuje po zapisie znacznik „przelicz slug”, bo slug zależy
+    tylko od kolumny tego samego wiersza (``tytul_oryginalny``) i uchodzi
+    za już policzony. Dlatego uzupełniamy go tu, jednym ``UPDATE`` (trigger
+    cache przepisze go do ``bpp_rekord_mat``)."""
+    if raw or not created or not _publikacja(sender):
+        return
+    if getattr(instance, "slug", None) or instance.pk is None:
+        return
+    slug = instance.get_slug()
+    if slug:
+        sender._base_manager.filter(pk=instance.pk).update(slug=slug)
+        instance.slug = slug
+
+
 def podepnij_receivery():
     from django.db.models.signals import post_delete, post_save, pre_save
 
@@ -197,6 +280,9 @@ def podepnij_receivery():
     # filtr w ``_sledzony``.
     pre_save.connect(slug_przed_zapisem, dispatch_uid="bpp.stary_slug.pre_save")
     post_save.connect(slug_po_zapisie, dispatch_uid="bpp.stary_slug.post_save")
+    post_save.connect(
+        slug_nowej_publikacji, dispatch_uid="bpp.stary_slug.nowa_publikacja"
+    )
     post_delete.connect(
         usun_historie_obiektu, dispatch_uid="bpp.stary_slug.post_delete"
     )

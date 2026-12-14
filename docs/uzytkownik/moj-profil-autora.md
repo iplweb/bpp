@@ -124,11 +124,20 @@ Twoim powiązaniu z tą jednostką — patrz
 
 ### Profile w innych serwisach
 
-Identyfikatory **Web of Science** (ResearcherID), **Scopus** (Author ID)
-i **Google Scholar** oraz **adres profilu w portalu uczelni** (np. PPM).
+Po jednym polu na każdy serwis ze słownika, który prowadzi administrator:
+**Web of Science** (ResearcherID), **Scopus** (Author ID), **Google
+Scholar**, **profil w portalu uczelni** (np. PPM), **Ludzie Nauki**, **Most
+Wiedzy**, **OpenAlex**, **ResearchGate** i inne. Puste pole usuwa
+identyfikator z Twojej strony.
 W polach identyfikatorów można wkleić **cały adres profilu** skopiowany
 z przeglądarki — system sam wyciągnie z niego identyfikator i sprawdzi jego
-format.
+format. Np. z adresu
+`https://scholar.google.com/citations?user=qc6CJjYAAAAJ&hl=pl` zapisze się
+`qc6CJjYAAAAJ`, a z `https://www.scopus.com/authid/detail.uri?authorId=7004212771`
+— `7004212771`.
+
+ORCID i PBN ustawia redaktor w rekordzie autora — tu ich nie ma. Kolejność
+identyfikatorów na Twojej stronie ustala administrator uczelni.
 
 Po wpisaniu zmian kliknij **„Zapisz zmiany”**.
 

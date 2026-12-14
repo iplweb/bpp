@@ -9,7 +9,7 @@ from model_bakery import baker
 from PIL import Image
 from playwright.sync_api import Page, expect
 
-from bpp.models import Autor
+from bpp.models import Autor, Typ_Identyfikatora_Autora
 from django_bpp.playwright_util import wait_for_page_load
 
 SCENA = "[data-kadrowanie-scena]"
@@ -139,17 +139,34 @@ def test_przycisk_pod_biogramem_zapisuje_tez_zdjecie(strona_edycji, autor_admina
     assert autor_admina.biogram == "<p>Nowy biogram</p>"
 
 
-def test_blad_nie_gubi_zdjecia_ani_biogramu(strona_edycji, autor_admina):
+@pytest.fixture
+def typ_scopus(transactional_db):
+    """Scopus to typ ze słownika identyfikatorów (FD#708). Test z serwerem na
+    żywo czyści bazę między testami — wpis z migracji mógł zniknąć. Musi
+    powstać przed otwarciem strony edycji (pole formularza na typ)."""
+    typ, _ = Typ_Identyfikatora_Autora.objects.get_or_create(
+        nazwa="Scopus Author ID",
+        defaults={
+            "szablon_url": "https://www.scopus.com/authid/detail.uri?authorId={id}",
+            "wzorzec": r"\d{6,15}",
+            "podpowiedz": "Sam ciąg cyfr, np. 7004212771.",
+        },
+    )
+    return typ
+
+
+def test_blad_nie_gubi_zdjecia_ani_biogramu(typ_scopus, strona_edycji, autor_admina):
     _wpisz_biogram(strona_edycji, "Nowy biogram")
-    scopus = strona_edycji.locator("[name=scopus_author_id]")
+    pole = f"identyfikator_{typ_scopus.pk}"
+    scopus = strona_edycji.locator(f"[name={pole}]")
     scopus.fill("abc")
     strona_edycji.locator("#profile button.primary").click()
 
     expect(strona_edycji.locator("[data-bledy-podsumowanie]")).to_contain_text(
         "Nie zapisano zmian"
     )
-    expect(strona_edycji.locator("[data-bledy=scopus_author_id]")).to_contain_text(
-        "sam ciąg cyfr"
+    expect(strona_edycji.locator(f"[data-bledy={pole}]")).to_contain_text(
+        "Sam ciąg cyfr"
     )
     expect(scopus).to_have_attribute("aria-invalid", "true")
     expect(strona_edycji.locator(KADR)).to_have_value("400,0,400,0")
@@ -157,7 +174,7 @@ def test_blad_nie_gubi_zdjecia_ani_biogramu(strona_edycji, autor_admina):
     scopus.fill("7004212771")
     _zapisz_i_sprawdz_kolor(strona_edycji, autor_admina, kanal=1, sekcja="profile")
     assert autor_admina.biogram == "<p>Nowy biogram</p>"
-    assert autor_admina.scopus_author_id == "7004212771"
+    assert autor_admina.identyfikatory.get(typ=typ_scopus).wartosc == "7004212771"
 
 
 def test_podglad_w_okienku_na_stronie(strona_edycji, autor_admina):

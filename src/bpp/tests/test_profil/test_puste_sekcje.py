@@ -160,11 +160,8 @@ def _render_identyfikatorow(**pola):
     autor = SimpleNamespace(
         pk=12436,
         orcid=None,
-        wos_researcherid=None,
-        scopus_author_id=None,
-        google_scholar_id=None,
-        url_profilu_uczelni=None,
         system_kadrowy_id=None,
+        identyfikatory_do_wyswietlenia=[],
     )
     for nazwa, wartosc in pola.items():
         setattr(autor, nazwa, wartosc)
@@ -174,6 +171,7 @@ def _render_identyfikatorow(**pola):
     )
 
 
+@pytest.mark.django_db
 def test_sam_bpp_id_bez_naglowka_identyfikatorow():
     html = _render_identyfikatorow()
     assert "Identyfikatory" not in html
@@ -181,6 +179,7 @@ def test_sam_bpp_id_bez_naglowka_identyfikatorow():
     assert "12436" in html
 
 
+@pytest.mark.django_db
 def test_identyfikatory_z_orcid_maja_naglowek():
     html = _render_identyfikatorow(orcid="0000-0002-0452-0404")
     assert "Identyfikatory" in html

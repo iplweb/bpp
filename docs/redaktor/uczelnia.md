@@ -33,7 +33,7 @@ jest podzielony na **zakładki**, a każda zakładka na sekcje:
 | **Ogólne** | nazwa, skrót, strona (domena), motyw kolorystyczny, favicon, tytuł i komunikat strony głównej, obca jednostka; „Struktura uczelni”; „Deklaracja dostępności” |
 | **Wygląd** | „Logo i nawigacja”, „Strona główna”, „Jednostki i wydziały”, „Autorzy i przeglądanie danych”, „Rankingi i raporty slotów”, „Wyszukiwanie i formularze”; ukrywanie statusu korekty |
 | **Rekord** | „Strona rekordu”: kolejność linków zewnętrznych, nazwa i podpis linku do repozytorium uczelni (np. „Repozytorium eRIKA”), opcje wyświetlania pracy |
-| **Profil** | układ podstrony autora (edytor kafelków) i jej opcje |
+| **Profil** | układ podstrony autora (edytor kafelków), [kolejność i widoczność identyfikatorów na stronie autora](#kolejnosc-identyfikatorow) i opcje podstrony |
 | **Druk** | [marginesy, czcionka i orientacja wydruków](#wydruki) |
 | **Redakcja** | „Opcje edycji”, „Podpowiadanie dyscyplin”, „Zgłaszanie publikacji” |
 | **Ewaluacja** | przydzielanie slotów, liczby N uczelni |
@@ -105,6 +105,44 @@ strona WWW, surowe dane badawcze, PubMed, PMC, profil instytucji, PBN. Uczelnie,
 korzystały z BPP przed grudniem 2026, zachowały dotychczasową kolejność
 (PBN na górze, repozytorium na dole; nowy link „Surowe dane badawcze”
 trafił u nich na sam koniec) — możesz ją zmienić w każdej chwili.
+
+## Kolejność i widoczność identyfikatorów na stronie autora {#kolejnosc-identyfikatorow}
+
+Sekcja **„Identyfikatory”** na stronie autora pokazuje ORCID, PBN, profile
+w serwisach ze słownika (Web of Science, Scopus, Google Scholar, portal
+uczelni, Most Wiedzy…), numer w systemie kadrowym (tylko zalogowanym) i BPP
+ID. Ich kolejność i widoczność ustawisz na zakładce **„Profil”**, w polu
+**„Kolejność identyfikatorów na stronie autora”**:
+
+- lista kafelków zawiera **wszystkie** identyfikatory — także ORCID, PBN,
+  system kadrowy i BPP ID (podpisane „pole autora”). Przeciągnij kafelek za
+  uchwyt ⠿, aby zmienić kolejność,
+- odznacz **„pokazuj”** przy kafelku, aby dany identyfikator w ogóle nie
+  pojawiał się na stronach autorów tej uczelni (np. numer w systemie
+  kadrowym albo BPP ID). Gdy autorowi nie zostanie żaden widoczny
+  identyfikator, sekcja „Identyfikatory” znika,
+- zmiany zapisuje przycisk **„Zapisz”** formularza uczelni,
+- skąd bierze się ustawienie, mówi napis nad listą:
+    - **„Kolejność jak w słowniku”** — uczelnia nie ma własnego ustawienia:
+      kolejność idzie za słownikiem **„Typy identyfikatorów autorów”** (Dane
+      systemowe; tam też przeciąga się wiersze), a wszystkie identyfikatory
+      są widoczne. Zmiana w słowniku od razu zmienia kolejność u tej uczelni,
+    - **„Uczelnia ma własne ustawienie”** — uczelnia zmieniła kolejność albo
+      schowała jakiś identyfikator. Wygrywa ustawienie z tej listy;
+      przeciąganie w słowniku tej uczelni już nie zmienia. Typy dodane do
+      słownika później trafiają na koniec listy jako widoczne,
+- przycisk **„Przywróć ustawienie ze słownika”** układa kafelki jak
+  w słowniku i zaznacza wszystkie „pokazuj”; po zapisaniu formularza
+  uczelnia znów idzie za słownikiem.
+
+W instalacji z kilkoma uczelniami każda uczelnia ma własne ustawienie —
+strona autora pokazuje identyfikatory tak, jak ustawiła uczelnia, pod której
+adresem jest oglądana. Na stronie autora widać tylko identyfikatory, które
+autor ma.
+
+Nazwy identyfikatorów (np. „Profil w portalu uczelni” → „Portal
+Pracowników”) zmienia się w słowniku **„Typy identyfikatorów autorów”** —
+patrz [Profile w innych serwisach](autorzy.md#profile-w-innych-serwisach).
 
 ## Wydruki: marginesy, czcionka i orientacja raportu {#wydruki}
 

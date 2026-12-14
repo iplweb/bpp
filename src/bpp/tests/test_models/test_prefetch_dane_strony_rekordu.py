@@ -21,6 +21,10 @@ from bpp.models import (
 )
 from bpp.models.util import prefetch_dane_strony_rekordu
 
+# ``dodaj_autora`` potrzebuje typu „autor”; transakcyjny sąsiad w tym samym
+# workerze potrafi wymieść słownik (TRUNCATE).
+pytestmark = pytest.mark.usefixtures("typy_odpowiedzialnosci")
+
 
 def _praca_z_autorami(uczelnia, liczba=3):
     praca = baker.make(Wydawnictwo_Ciagle, tytul_oryginalny="Praca", rok=2020)

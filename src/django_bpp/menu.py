@@ -110,6 +110,7 @@ SYSTEM_MENU_2 = [
     ("Stanowiska dydaktyczne", "/admin/bpp/stanowiskodydaktyczne/"),
     ("Statusy korekt", "/admin/bpp/status_korekty/"),
     ("Stopnie służbowe", "/admin/bpp/stopiensluzbowy/"),
+    ("Typy identyfikatorów autorów", "/admin/bpp/typ_identyfikatora_autora/"),
     ("Typy MNiSW", "/admin/bpp/typ_kbn/"),
     ("Typy odpowiedzialności", "/admin/bpp/typ_odpowiedzialnosci/"),
     ("Tytuły", "/admin/bpp/tytul/"),
@@ -214,6 +215,7 @@ ADMIN_MENU = [
         "/admin/dynamic_admin_columns/modeladmin/",
     ),
     ("Wersje przeliczeń", "/admin/bpp/wersja_przeliczenia/"),
+    ("Dawne adresy stron", "/admin/bpp/staryslug/"),
 ]
 
 DOCKER_SERVICES_MENU = [

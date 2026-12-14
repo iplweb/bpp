@@ -123,6 +123,31 @@ def slugify_function(s):
     return non_url.sub("", s)
 
 
+#: Najwięcej znaków z tytułu w slugu rekordu publikacji (bez ``-<typ>-<id>``).
+DLUGOSC_TYTULU_W_SLUGU = 70
+
+
+def slug_poczatku_tytulu(tytul, max_dlugosc=DLUGOSC_TYTULU_W_SLUGU):
+    """Początek tytułu do sluga rekordu: transliteracja jak w
+    :func:`slugify_function`, małe litery, najwyżej ``max_dlugosc`` znaków,
+    cięte na granicy słowa (jedno bardzo długie słowo — cięte w środku).
+
+    Pusty albo złożony z samych znaków specjalnych tytuł daje ``""``."""
+    tytul = (tytul or "").strip()
+    if not tytul:
+        return ""
+    slug = slugify_function(tytul).lower().strip("-_")
+    if len(slug) <= max_dlugosc:
+        return slug
+    if slug[max_dlugosc] in "-_":
+        return slug[:max_dlugosc].rstrip("-_")
+    przyciety = slug[:max_dlugosc]
+    granica = max(przyciety.rfind("-"), przyciety.rfind("_"))
+    if granica > 0:
+        przyciety = przyciety[:granica]
+    return przyciety.rstrip("-_")
+
+
 def slugify_wydawca(s):
     """Slug wydawcy — jak ``slugify_function``, ale nigdy z samych cyfr.
 

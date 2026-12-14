@@ -110,7 +110,9 @@ class PracaBppSitemap(AlphabeticBppSitemap):
         return list(qs)
 
     def location(self, obj):
-        return reverse(self.url, args=(str(self.klass.__name__).lower(), obj.pk))
+        # Adres kanoniczny (ze slugiem) — ten sam co ``<link rel="canonical">``
+        # na stronie rekordu; adres ``rekord/<typ>,<id>/`` dawałby 301.
+        return obj.get_absolute_url()
 
 
 class Wydawnictwo_CiagleSitemap(PracaBppSitemap):

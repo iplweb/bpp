@@ -26,6 +26,10 @@ from .helpers.mixins import BppSoftDeleteAdminMixin, ZapiszZAdnotacjaMixin
 from .helpers.ror_field import czysc_ror
 from .helpers.site_filtered import SiteFilteredAdminMixin
 from .helpers.wersje import HistoriaWersjiMixin
+from .widgets.kolejnosc_identyfikatorow import (
+    KolejnoscIdentyfikatorowWidget,
+    kolejnosc_do_zapisu,
+)
 from .widgets.kolejnosc_linkow import KolejnoscLinkowWidget
 from .widgets.podglad_znaczka import SelectZPodglademZnaczka
 from .widgets.uklad_profilu import EdytorUkladuWidget
@@ -143,10 +147,16 @@ class UczelniaAdminForm(forms.ModelForm):
         # Tylko pola, które tu nadpisujemy — admin i tak regeneruje pełną
         # listę pól z fieldsets przez modelform_factory, ten Meta.fields jest
         # wtedy przesłaniany. Wystarcza do samodzielnego instancjonowania formy.
-        fields = ["theme_name", "uklad_profilu_autora", "kolejnosc_linkow_zewnetrznych"]
+        fields = [
+            "theme_name",
+            "uklad_profilu_autora",
+            "kolejnosc_linkow_zewnetrznych",
+            "kolejnosc_identyfikatorow_autora",
+        ]
         widgets = {
             "uklad_profilu_autora": EdytorUkladuWidget,
             "kolejnosc_linkow_zewnetrznych": KolejnoscLinkowWidget,
+            "kolejnosc_identyfikatorow_autora": KolejnoscIdentyfikatorowWidget,
             # Pod listą obrazek wybranego wyglądu znaczka (zrzut widżetu).
             "altmetric_typ_znaczka": SelectZPodglademZnaczka("altmetric"),
             "plumx_wyglad": SelectZPodglademZnaczka("plumx"),
@@ -259,6 +269,14 @@ class UczelniaAdminForm(forms.ModelForm):
             except (ValueError, TypeError):
                 return None
         return waliduj_kolejnosc(wartosc) or None
+
+    def clean_kolejnosc_identyfikatorow_autora(self):
+        """FD#708: kolejność i widoczność typów identyfikatorów; ustawienie
+        równe słownikowi (ta sama kolejność, wszystko widoczne) = ``None``
+        (uczelnia idzie za słownikiem)."""
+        return kolejnosc_do_zapisu(
+            self.cleaned_data.get("kolejnosc_identyfikatorow_autora")
+        )
 
     def clean_ror_id(self):
         return czysc_ror(self.cleaned_data.get("ror_id"))
@@ -531,7 +549,7 @@ class UczelniaAdmin(
                 ),
                 "fields": (
                     "uklad_profilu_autora",
-                    "etykieta_profilu_uczelni",
+                    "kolejnosc_identyfikatorow_autora",
                     "pokazuj_historie_zatrudnienia_na_stronie_autora",
                     "pokazuj_metryki_na_stronie_autora",
                     "pokazuj_raport_autora_za_4_lata",
