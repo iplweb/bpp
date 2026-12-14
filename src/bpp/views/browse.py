@@ -570,6 +570,30 @@ def liczby_prac_jednostki(pks, uczelnia=None, zalogowany=False):
     return _liczby_prac(qs, uczelnia, zalogowany)
 
 
+#: ORCID w adresie ``/bpp/autor/orcid/…/``: sam identyfikator albo pełny
+#: adres https://orcid.org/… (serwer może skleić ``//`` w ``/``); wielkość
+#: liter bez znaczenia.
+ORCID_W_ADRESIE = re.compile(
+    r"^(?:https?:/+)?(?:www\.)?(?:orcid\.org/)?"
+    r"(\d{4}-\d{4}-\d{4}-\d{3}[\dX])/?$",
+    re.IGNORECASE,
+)
+
+
+def autor_po_orcid(request, orcid):
+    """``/bpp/autor/orcid/<ORCID>/`` → 302 na stronę autora (np. link
+    z repozytorium DSpace). Brak autora albo strona autora schowana → 404,
+    tak samo jak na samej stronie autora (``widoczni_autorzy``)."""
+    dopasowanie = ORCID_W_ADRESIE.match(orcid.strip())
+    if dopasowanie is None:
+        raise Http404("Niepoprawny identyfikator ORCID")
+    autor = get_object_or_404(
+        widoczni_autorzy(Autor.objects.all(), request),
+        orcid__iexact=dopasowanie.group(1),
+    )
+    return redirect(autor.get_absolute_url())
+
+
 @method_decorator(cache_publiczny(), name="dispatch")
 class AutorView(
     PrzekierowanieZeStaregoSlugaMixin, RekordUsunietyDetailMixin, DetailView

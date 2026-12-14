@@ -9,6 +9,7 @@ domyślnego z kodu (:data:`DOMYSLNE_POLA`), nadpisanego wierszami
 """
 
 import re
+from typing import NamedTuple
 
 from django.core.validators import RegexValidator
 
@@ -46,8 +47,13 @@ _ZRODLA = (
     ),
     (
         "autorzy",
-        "Autorzy (wszyscy w kolejności; w pracach dyplomowych — autor pracy)",
+        "Autorzy (w kolejności, bez redaktorów; w pracach dyplomowych — autor pracy)",
         "dc.contributor.author",
+    ),
+    (
+        "redaktorzy",
+        "Redaktorzy (także redaktorzy tłumaczenia), w kolejności",
+        "dc.contributor.editor",
     ),
     ("promotor", "Promotor (praca doktorska)", "dc.contributor.advisor"),
     ("issn", "ISSN (wydawnictwo ciągłe)", "dc.identifier.issn"),
@@ -152,15 +158,49 @@ def mapowanie_pol_dla(uczelnia):
     return mapowanie
 
 
+#: ``confidence`` DSpace dla wartości z authority: CF_ACCEPTED.
+CONFIDENCE_ZAAKCEPTOWANE = 600
+
+
+class WartoscZAuthority(NamedTuple):
+    """Wartość pola z identyfikatorem ``authority`` (np. autor z BPP)."""
+
+    value: str
+    authority: str
+
+
 def _wpis(wartosc):
+    if isinstance(wartosc, WartoscZAuthority):
+        return {
+            "value": wartosc.value,
+            "language": None,
+            "authority": wartosc.authority,
+            "confidence": CONFIDENCE_ZAAKCEPTOWANE,
+        }
     return {"value": wartosc, "language": None, "authority": None, "confidence": -1}
+
+
+def authority_autora(autor):
+    """Identyfikator autora BPP dla pola ``authority`` w DSpace:
+    ``bpp:<id>``, a gdy autor ma ORCID — ``bpp:<id>|orcid:<ORCID>``.
+
+    ``None`` dla autora ze schowaną stroną (``pokazuj_strone_autora``) —
+    jego identyfikator i strona w BPP nie są publiczne."""
+    if not autor.pokazuj_strone_autora:
+        return None
+    wynik = f"bpp:{autor.pk}"
+    if autor.orcid:
+        wynik += f"|orcid:{autor.orcid.upper()}"
+    return wynik
 
 
 def zbuduj_metadane(wartosci, mapowanie=None):
     """Zamień słownik „źródło → wartości” na metadane DSpace.
 
     Puste wartości są pomijane. Gdy kilka źródeł wskazuje to samo pole
-    DSpace, wartości są łączone w kolejności :data:`ZRODLA`."""
+    DSpace, wartości są łączone w kolejności :data:`ZRODLA`. Wartość
+    :class:`WartoscZAuthority` trafia do DSpace z ``authority``
+    i ``confidence`` 600, zwykły tekst — bez (``None``, -1)."""
     if mapowanie is None:
         mapowanie = DOMYSLNE_POLA
     wynik = {}

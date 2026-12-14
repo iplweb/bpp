@@ -956,6 +956,16 @@ class Uczelnia(
         blank=True,
         default="pl",
     )
+    dspace_authority_autorow = models.BooleanField(
+        "Wysyłaj identyfikatory autorów (authority)",
+        default=False,
+        help_text="Gdy zaznaczone, każdy autor w eksporcie do DSpace dostaje "
+        "w polu authority swój identyfikator z BPP, a jeśli ma ORCID — także "
+        "ORCID (bpp:123|orcid:0000-0000-0000-000X). Dzięki temu repozytorium "
+        "może linkować do strony autora w BPP. Zaznacz dopiero wtedy, gdy "
+        "pole autora (dc.contributor.author) jest w DSpace kontrolowane "
+        "słownikiem (authority-controlled) — inaczej DSpace odrzuci zapis.",
+    )
     dspace_link_przez_hdl = models.BooleanField(
         "Linki do repozytorium przez hdl.handle.net",
         default=False,
