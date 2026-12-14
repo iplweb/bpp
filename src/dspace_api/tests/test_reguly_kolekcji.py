@@ -74,10 +74,16 @@ def _regula(uczelnia, zapytanie, kolekcja, **kw):
 
 def _eksportuj(rec, mapped=(), owning=WLASCICIELSKA):
     from dspace_api.eksport import eksportuj_rekord
+    from dspace_api.models import SentToDSpace
 
     with mock.patch("dspace_api.eksport.DSpaceClient") as ClientCls:
         client = ClientCls.return_value
         client.create_item.return_value = (ITEM, "11089/1")
+        # w DSpace jest to, co BPP wysłało (nikt nie zmieniał itemu)
+        wyslane = SentToDSpace.objects.filter(object_id=rec.pk).first()
+        client.pobierz_item.return_value = {
+            "metadata": wyslane.data_sent if wyslane else {}
+        }
         client.get_mapped_collections.return_value = set(mapped)
         client.get_owning_collection.return_value = owning
         wyniki = eksportuj_rekord(rec)
