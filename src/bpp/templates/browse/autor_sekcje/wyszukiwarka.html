@@ -13,7 +13,8 @@
 
         {% include "browse/_filtr_typy.html" %}
 
-        {% with lata=autor.prace_w_latach %}
+        {# Lata i jednostki tylko z prac widocznych dla oglądającego (statusy). #}
+        {% with lata=lata_prac %}
         {# Jeden rok albo jedna jednostka — filtr nie miałby czego zawężać. #}
         {% if lata|length > 1 %}
             {% include "browse/_filtr_lata.html" %}
@@ -22,7 +23,7 @@
 
         {# Jednostki autora — jeden queryset na warunek i pętlę. Lista w #}
         {# kolumnach: długie nazwy zawijają się pod sobą, nie pod checkboxem. #}
-        {% with jednostki_autora=autor.jednostki_gdzie_ma_publikacje %}
+        {% with jednostki_autora=jednostki_z_pracami %}
         {% if jednostki_autora|length > 1 %}
             <div class="autor-page__filtr" role="group" aria-labelledby="filtr-jednostki">
                 <div class="autor-page__filtr-tytul" id="filtr-jednostki">

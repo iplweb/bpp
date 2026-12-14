@@ -1146,45 +1146,51 @@ class Autor(
             self.pokazuj_poprzednie_nazwiska,
         )
 
-    def prace_w_latach(self):
-        """Zwraca lata, w których ten autor opracowywał jakiekolwiek prace."""
+    def prace_w_latach(self, bez_statusow=()):
+        """Zwraca lata, w których ten autor opracowywał jakiekolwiek prace.
+
+        ``bez_statusow`` — PK statusów korekty, których prace pomijamy (np.
+        ukryte przed oglądającym profil, por. ``bpp.profil_autora_dane``)."""
         from bpp.models.cache import Rekord
 
-        return (
-            Rekord.objects.prace_autora(self)
-            .values_list("rok", flat=True)
-            .distinct()
-            .order_by("rok")
-        )
+        qs = Rekord.objects.prace_autora(self)
+        if bez_statusow:
+            qs = qs.exclude(status_korekty_id__in=list(bez_statusow))
+        return qs.values_list("rok", flat=True).distinct().order_by("rok")
 
-    def liczba_cytowan(self):
-        """Zwraca liczbę cytowań prac danego autora"""
+    def liczba_cytowan(self, bez_statusow=()):
+        """Zwraca liczbę cytowań prac danego autora (bez prac o statusach
+        korekty z ``bez_statusow``)."""
         from bpp.models.cache import Rekord
 
-        return (
-            Rekord.objects.prace_autora(self)
-            .distinct()
-            .aggregate(s=Sum("liczba_cytowan"))["s"]
-        )
+        qs = Rekord.objects.prace_autora(self)
+        if bez_statusow:
+            qs = qs.exclude(status_korekty_id__in=list(bez_statusow))
+        return qs.distinct().aggregate(s=Sum("liczba_cytowan"))["s"]
 
-    def liczba_cytowan_afiliowane(self):
+    def liczba_cytowan_afiliowane(self, bez_statusow=()):
         """Zwraca liczbę cytowań prac danego autora tam,
-        gdzie została podana afiliacja na jednostkę uczelni"""
+        gdzie została podana afiliacja na jednostkę uczelni (bez prac
+        o statusach korekty z ``bez_statusow``)."""
         from bpp.models.cache import Rekord
 
-        return (
-            Rekord.objects.prace_autora_z_afiliowanych_jednostek(self)
-            .distinct()
-            .aggregate(s=Sum("liczba_cytowan"))["s"]
-        )
+        qs = Rekord.objects.prace_autora_z_afiliowanych_jednostek(self)
+        if bez_statusow:
+            qs = qs.exclude(status_korekty_id__in=list(bez_statusow))
+        return qs.distinct().aggregate(s=Sum("liczba_cytowan"))["s"]
 
-    def jednostki_gdzie_ma_publikacje(self):
+    def jednostki_gdzie_ma_publikacje(self, bez_statusow=()):
+        """Jednostki z afiliacji autora w jego pracach (bez prac o statusach
+        korekty z ``bez_statusow``)."""
         from bpp.models import Autorzy, Jednostka
 
+        autorstwa = Autorzy.objects.filter(autor_id=self.pk)
+        if bez_statusow:
+            autorstwa = autorstwa.exclude(
+                rekord__status_korekty_id__in=list(bez_statusow)
+            )
         return Jednostka.objects.filter(
-            pk__in=Autorzy.objects.filter(autor_id=self.pk)
-            .values("jednostka_id")
-            .distinct()
+            pk__in=autorstwa.values("jednostka_id").distinct()
         )
 
     def historia_zatrudnienia(self, uczelnia=None):

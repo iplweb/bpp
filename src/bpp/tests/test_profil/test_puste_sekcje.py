@@ -213,14 +213,17 @@ def test_autor_z_dwiema_pracami_ma_wyszukiwarke(indeks):
 
 
 def _render_wyszukiwarki(lata, jednostki):
-    autor = SimpleNamespace(
-        pk=7,
-        prace_w_latach=lata,
-        jednostki_gdzie_ma_publikacje=jednostki,
-        __str__=lambda self: "Autor",
-    )
+    # Lata i jednostki dostarcza widok (tylko z prac widocznych dla
+    # oglądającego, por. ``profil_autora_dane.lata_prac``).
+    autor = SimpleNamespace(pk=7, __str__=lambda self: "Autor")
     return render_to_string(
-        "browse/autor_sekcje/wyszukiwarka.html", {"autor": autor, "typy": []}
+        "browse/autor_sekcje/wyszukiwarka.html",
+        {
+            "autor": autor,
+            "typy": [],
+            "lata_prac": lata,
+            "jednostki_z_pracami": jednostki,
+        },
     )
 
 
