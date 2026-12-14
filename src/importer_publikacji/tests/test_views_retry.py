@@ -62,7 +62,34 @@ def test_retry_fetch_clears_state_and_enqueues_fetch_task(authed_client):
 
 
 @pytest.mark.django_db
-def test_retry_create_enqueues_create_task_and_clears_record_link(authed_client):
+def test_retry_create_enqueues_create_task(authed_client):
+    client, user = authed_client
+    session = baker.make(
+        ImportSession,
+        created_by=user,
+        status=ImportSession.Status.IMPORT_FAILED,
+        last_failed_stage="create",
+        last_error_message="create boom",
+    )
+
+    url = reverse("importer_publikacji:task-retry", kwargs={"session_id": session.pk})
+
+    with patch("importer_publikacji.views.retry.create_publication_task") as mock_task:
+        mock_task.delay.return_value.id = "new-task-id-2"
+        response = client.post(url)
+
+    session.refresh_from_db()
+    assert response.status_code == 302
+    assert session.status == ImportSession.Status.CREATING
+    assert session.celery_task_id == "new-task-id-2"
+    assert session.last_error_message == ""
+    mock_task.delay.assert_called_once_with(session.pk, user.pk, False)
+
+
+@pytest.mark.django_db
+def test_retry_create_z_utworzona_praca_prosi_o_potwierdzenie(authed_client):
+    """Sesja pamięta rekord utworzony przed błędem — ponowienie nie zleca
+    tworzenia, tylko kieruje na stronę potwierdzenia."""
     client, user = authed_client
     session = baker.make(
         ImportSession,
@@ -76,15 +103,16 @@ def test_retry_create_enqueues_create_task_and_clears_record_link(authed_client)
     url = reverse("importer_publikacji:task-retry", kwargs={"session_id": session.pk})
 
     with patch("importer_publikacji.views.retry.create_publication_task") as mock_task:
-        mock_task.delay.return_value.id = "new-task-id-2"
         response = client.post(url)
 
     session.refresh_from_db()
     assert response.status_code == 302
-    assert session.status == ImportSession.Status.CREATING
-    assert session.celery_task_id == "new-task-id-2"
-    assert session.created_record_id is None
-    mock_task.delay.assert_called_once_with(session.pk, user.pk, False)
+    assert response["Location"] == reverse(
+        "importer_publikacji:create-again", kwargs={"session_id": session.pk}
+    )
+    assert session.status == ImportSession.Status.IMPORT_FAILED
+    assert session.created_record_id == 999
+    mock_task.delay.assert_not_called()
 
 
 @pytest.mark.django_db

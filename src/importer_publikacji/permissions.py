@@ -70,24 +70,45 @@ class ImporterPermissionMixin(UserPassesTestMixin):
         uczelni redaktora daje 404 (nie da się go odczytać ani zmodyfikować)."""
         qs = self.scope_do_uczelni(model._default_manager.all(), uczelnia_path)
         obj = get_object_or_404(qs, **kwargs)
-        _zablokuj_zmiane_zakonczonej(self.request, obj)
+        if not self.ponowne_utworzenie_potwierdzone():
+            _zablokuj_zmiane_zakonczonej(self.request, obj)
         return obj
+
+    #: Widok, który po wyraźnym potwierdzeniu redaktora może ponownie
+    #: utworzyć pracę z zakończonej sesji (``CreateView``).
+    dopusc_ponowne_utworzenie = False
+
+    def ponowne_utworzenie_potwierdzone(self):
+        """Czy żądanie to potwierdzone na osobnej stronie ponowne utworzenie
+        pracy (przycisk „Utwórz pracę ponownie”)."""
+        return (
+            self.dopusc_ponowne_utworzenie
+            and self.request.method == "POST"
+            and self.request.POST.get(POLE_POTWIERDZENIA) == "1"
+        )
+
+
+#: Pole formularza potwierdzającego ponowne utworzenie pracy.
+POLE_POTWIERDZENIA = "potwierdz_ponowne"
 
 
 def _zablokuj_zmiane_zakonczonej(request, obj):
-    """Sesja, z której utworzono już pracę, jest tylko do podglądu.
+    """Sesja, z której utworzono już pracę albo którą właśnie się tworzy,
+    jest tylko do podglądu.
 
     Interfejs nie pokazuje dla niej przycisków zmieniających dane, ale bez
     tej blokady formularz kroku wysłany np. ze starej karty przeglądarki
     cofnąłby status (zapis weryfikacji → „Zweryfikowano”), a „Utwórz pracę”
-    utworzyłoby drugi rekord.
+    utworzyłoby drugi rekord. Ostatnią linią obrony (wyścig między tym
+    sprawdzeniem a zapisem) jest ``ImportSession.save()``.
     """
     from .models import ImportSession
 
     if (
         isinstance(obj, ImportSession)
         and request.method not in BEZPIECZNE_METODY
-        and obj.status == ImportSession.Status.COMPLETED
+        and obj.status
+        in (ImportSession.Status.COMPLETED, ImportSession.Status.CREATING)
     ):
         raise SesjaZakonczona(obj)
 
@@ -98,11 +119,22 @@ def _odmowa_zmiany_zakonczonej(request, session):
     from django.contrib import messages
     from django.http import HttpResponse, HttpResponseRedirect
 
-    messages.warning(
-        request,
-        "Z tej sesji importu utworzono już pracę — sesję można tylko "
-        "przeglądać. Zmiany wprowadź w rekordzie w module redagowania.",
-    )
+    from .models import ImportSession
+
+    # Obiekt mógł być nieaktualny (odmowa z ``save()``) — komunikat i adres
+    # powrotu liczymy ze stanu w bazie.
+    session.refresh_from_db(fields=["status"])
+    if session.status == ImportSession.Status.CREATING:
+        komunikat = (
+            "Z tej sesji importu właśnie tworzy się praca — zmian nie "
+            "zapisano. Poczekaj na zakończenie tworzenia."
+        )
+    else:
+        komunikat = (
+            "Z tej sesji importu utworzono już pracę — sesję można tylko "
+            "przeglądać. Zmiany wprowadź w rekordzie w module redagowania."
+        )
+    messages.warning(request, komunikat)
     url = session.get_continue_url()
     if request.headers.get("HX-Request"):
         response = HttpResponse(status=200)
