@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="robots" content="noindex">
+    <title>Serwer jest chwilowo przeciążony</title>
+</head>
+<body>
+{# Samodzielna strona bez base.html: renderowana, gdy brak połączenia z bazą. #}
+<div style="width:40%; text-align:left; margin: 0 auto">
+    <p>&nbsp;</p>
+    <p>&nbsp;</p>
+    <h1>Serwer jest chwilowo przeciążony</h1>
+    <p>
+        Serwer obsługuje w tej chwili zbyt wiele zapytań naraz i nie zdążył
+        przygotować tej strony. Spróbuj ponownie za chwilę
+        (za około {{ retry_after }} s) — odśwież stronę.
+    </p>
+    <p>
+        Jeżeli ten komunikat pojawia się stale, skontaktuj się
+        z administratorem systemu.
+    </p>
+</div>
+</body>
+</html>
