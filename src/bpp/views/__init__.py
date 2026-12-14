@@ -1,5 +1,4 @@
 import datetime
-import logging
 import sys
 from pathlib import Path
 
@@ -21,8 +20,6 @@ from django_sendfile import sendfile
 from bpp.models import Uczelnia
 from bpp.util import sanitize_multiseek_title
 from bpp.views.cache_publiczny import cache_publiczny
-
-logger = logging.getLogger(__name__)
 
 
 @cache_publiczny()
@@ -148,17 +145,12 @@ def handler500(request):
     from django_bpp.pula_polaczen import (
         czy_wyczerpana_pula_polaczen,
         odpowiedz_przeciazenia,
+        zglos_przeciazenie,
     )
 
     wyjatek = sys.exc_info()[1]
     if czy_wyczerpana_pula_polaczen(wyjatek):
-        logger.warning(
-            "Wyczerpana pula połączeń z bazą (przed widokiem), odpowiadam 503: "
-            "%s %s (%s)",
-            request.method,
-            request.path,
-            wyjatek,
-        )
+        zglos_przeciazenie(request, wyjatek)
         return odpowiedz_przeciazenia()
 
     # Serwuje pre-renderowany 500.html z STATIC_ROOT (generuje go
