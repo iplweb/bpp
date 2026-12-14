@@ -66,25 +66,30 @@ def test_dublin_core_rekordu_bez_rekordu():
     assert wiersze_dublin_core(None) == []
 
 
-def _url_fragmentu(praca):
-    return reverse("bpp:dublin_core_view", args=("wydawnictwo_ciagle", praca.pk))
+def _url_pelnego(praca):
+    from bpp.models import Rekord
+
+    return reverse(
+        "bpp:browse_praca_pelny_rekord",
+        args=(Rekord.objects.get_for_model(praca).slug,),
+    )
 
 
 @pytest.mark.django_db
-def test_strona_rekordu_ma_zwiniety_pelny_rekord(client, praca, uczelnia):
+def test_strona_rekordu_ma_link_do_pelnego_rekordu(client, praca, uczelnia):
     resp = client.get(praca.get_absolute_url(), follow=True)
     assert resp.status_code == 200
     tresc = resp.content.decode("utf-8")
 
     assert "Pokaż pełny rekord (Dublin Core)" in tresc
-    assert f'data-dublin-core-url="{_url_fragmentu(praca)}"' in tresc
-    # Tabela jest dociągana dopiero przy rozwinięciu.
+    assert f'href="{_url_pelnego(praca)}"' in tresc
+    # Tabeli nie ma na stronie rekordu — jest na osobnej stronie.
     assert "dc.contributor.author" not in tresc
 
 
 @pytest.mark.django_db
-def test_fragment_dublin_core(client, praca, uczelnia):
-    resp = client.get(_url_fragmentu(praca))
+def test_strona_pelnego_rekordu(client, praca, uczelnia):
+    resp = client.get(_url_pelnego(praca))
     assert resp.status_code == 200
     tresc = resp.content.decode("utf-8")
 
@@ -92,19 +97,26 @@ def test_fragment_dublin_core(client, praca, uczelnia):
     assert "dc.contributor.author" in tresc
     assert "Kowalski, Jan" in tresc
     assert "dc.title" in tresc
+    assert "Pokaż prosty rekord" in tresc
+    prosty = reverse(
+        "bpp:browse_praca_by_slug", args=(_url_pelnego(praca).split("/")[-3],)
+    )
+    assert f'href="{prosty}"' in tresc
 
 
 @pytest.mark.django_db
-def test_fragment_dublin_core_nieznany_rekord(client, uczelnia):
-    resp = client.get(reverse("bpp:dublin_core_view", args=("wydawnictwo_ciagle", 0)))
+def test_strona_pelnego_rekordu_nieznany_slug(client, uczelnia):
+    resp = client.get(
+        reverse("bpp:browse_praca_pelny_rekord", args=("nie-ma-takiego",))
+    )
     assert resp.status_code == 404
 
 
 @pytest.mark.django_db
-def test_fragment_dublin_core_ukryty_status(client, praca, uczelnia, mocker):
+def test_strona_pelnego_rekordu_ukryty_status(client, praca, uczelnia, mocker):
     mocker.patch(
         "bpp.views.browse.ukryte_statusy_dla",
         return_value=[praca.status_korekty_id],
     )
-    resp = client.get(_url_fragmentu(praca))
+    resp = client.get(_url_pelnego(praca))
     assert resp.status_code == 403

@@ -209,6 +209,14 @@
                         <span class="praca-mono__detail-inline">{{ praca.typ_kbn }}</span>
                     </div>
                 {% endif %}
+
+                {# Wszystkie metadane w Dublin Core na osobnej stronie — jak w DSpace. #}
+                {% if rekord.slug %}
+                    <a class="button secondary praca-mono__pelny-rekord"
+                       href="{% url 'bpp:browse_praca_pelny_rekord' rekord.slug %}">
+                        <span class="fi-list"></span> Pokaż pełny rekord (Dublin Core)
+                    </a>
+                {% endif %}
             </div>
 
             <!-- Abstracts Card -->
@@ -990,8 +998,6 @@
             </div>
         {% end_czy_pokazywac %}
     {% endif %}
-
-    {% include "browse/_dublin_core.html" %}
 </div>
 
 <!-- JavaScript for interactive elements -->

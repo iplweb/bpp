@@ -95,7 +95,7 @@ from bpp.views.browse import (
     ZrodloView,
     bibtex_view,
     browse_wydzial_redirect,
-    dublin_core_view,
+    pelny_rekord_view,
     token_build_search,
 )
 from bpp.views.eksport_autora import (
@@ -236,11 +236,6 @@ urlpatterns = [
         r"^api/bibtex/(?P<model>[\w_-]+)/(?P<pk>[\d]+)/$",
         bibtex_view,
         name="bibtex_view",
-    ),
-    url(
-        r"^api/dublin-core/(?P<model>[\w_-]+)/(?P<pk>[\d]+)/$",
-        dublin_core_view,
-        name="dublin_core_view",
     ),
     url(
         r"^api/ustaw-orcid/$",
@@ -528,6 +523,11 @@ urlpatterns = [
         "rekord/<slug:slug>/",
         PracaViewBySlug.as_view(),
         name="browse_praca_by_slug",
+    ),
+    path(
+        "rekord/<slug:slug>/pelny-rekord/",
+        pelny_rekord_view,
+        name="browse_praca_pelny_rekord",
     ),
     url(
         r"^rekord/(?P<content_type_id>[\d]+),(?P<object_id>[\d]+)/$",

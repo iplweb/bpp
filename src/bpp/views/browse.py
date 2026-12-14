@@ -2191,35 +2191,27 @@ def _plik_bibtex(bibtex_content, praca):
 
 
 @require_GET
-def dublin_core_view(request, model, pk):
-    """Fragment HTML z pełnym rekordem w Dublin Core (jak w DSpace).
-
-    Dociągany przez stronę rekordu przy rozwinięciu „Pokaż pełny rekord”.
-    Te same reguły dostępu, co strona rekordu i BibTeX: rekord o statusie
-    ukrytym w kanale „podglad” → 403 poza redaktorami."""
+def pelny_rekord_view(request, slug):
+    """Strona „Pełny rekord” publikacji — wszystkie metadane w Dublin Core
+    w tabeli, jak „Pokaż pełny rekord” w DSpace (link z karty „Szczegóły
+    publikacji”). Te same reguły dostępu, co strona rekordu: rekord
+    o statusie ukrytym w kanale „podglad” → 403 poza redaktorami."""
     from dspace_api.dublin_core import wiersze_dublin_core
 
-    try:
-        content_type_id = int(model)
-    except ValueError:
-        try:
-            content_type_id = ContentType.objects.get_by_natural_key("bpp", model).pk
-        except ContentType.DoesNotExist as e:
-            raise Http404 from e
-
-    try:
-        rekord = Rekord.objects.get(pk=[content_type_id, pk])
-    except Rekord.DoesNotExist as e:
-        raise Http404 from e
-
+    rekord = Rekord.objects.filter(slug=slug).first()
+    if rekord is None:
+        raise Http404
     if rekord.status_korekty_id in ukryte_statusy_dla(request):
         return HttpResponseForbidden("Brak uprawnień do rekordu")
 
     uczelnia = Uczelnia.objects.get_for_request(request)
     return render(
         request,
-        "browse/_dublin_core_tabela.html",
-        {"wiersze": wiersze_dublin_core(rekord.original, uczelnia)},
+        "browse/pelny_rekord.html",
+        {
+            "rekord": rekord,
+            "wiersze": wiersze_dublin_core(rekord.original, uczelnia),
+        },
     )
 
 

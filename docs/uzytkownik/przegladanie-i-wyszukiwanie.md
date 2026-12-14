@@ -267,12 +267,14 @@ autora), źródłem, rokiem, charakterem formalnym, danymi Open Access
   i menedżerów bibliografii (Zotero, Mendeley, EndNote). Z zainstalowanym
   dodatkiem do przeglądarki Zotero/Mendeley pracę zapiszesz też jednym
   kliknięciem w ikonę dodatku.
-- **„Pokaż pełny rekord (Dublin Core)”** — na dole strony; rozwija tabelę
+- **„Pokaż pełny rekord (Dublin Core)”** — w karcie „Szczegóły publikacji”;
+  otwiera osobną stronę (`…/rekord/<adres>/pelny-rekord/`) z tabelą
   metadanych pracy w formacie Dublin Core (`dc.title`, `dc.contributor.author`,
   `dc.date.issued`, `dc.identifier.doi` …), tak jak „Pokaż pełny rekord”
   w repozytorium DSpace. Pola są te same, które BPP wysyła do DSpace —
   z uwzględnieniem mapowania pól ustawionego dla uczelni („Mapowanie pól
-  BPP → DSpace” w module redagowania).
+  BPP → DSpace” w module redagowania). Przycisk „Pokaż prosty rekord” wraca
+  na stronę publikacji.
 
 ### Metadane dla Google Scholar i menedżerów bibliografii {#metadane-google-scholar}
 
