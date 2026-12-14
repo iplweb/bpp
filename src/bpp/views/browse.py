@@ -36,8 +36,12 @@ except ImportError:
     from django.urls import reverse
 
 from django.db.models.query_utils import Q
-from django.http import Http404, HttpResponseForbidden, HttpResponsePermanentRedirect
-from django.shortcuts import get_object_or_404, redirect
+from django.http import (
+    Http404,
+    HttpResponseForbidden,
+    HttpResponsePermanentRedirect,
+)
+from django.shortcuts import get_object_or_404, redirect, render
 from django.views.generic import DetailView, ListView, RedirectView, TemplateView
 from multiseek.logic import AND, OR, get_ordering_key_name
 from multiseek.util import make_field
@@ -2093,46 +2097,52 @@ def dane_znaczkow_doi(uczelnia, praca):
 END_NUMBER_REGEX = re.compile(r"(?P<content_type_id>\d+)-(?P<object_id>\d+)$")
 
 
+def rekord_po_slugu(slug):
+    """Rekord o adresie ``slug`` — także dawnym (sprzed zmiany tytułu):
+    wtedy po identyfikatorach z końcówki sluga. Wywołujący sprawdza, czy
+    ``rekord.slug != slug``, i przekierowuje na bieżący adres. Rekord
+    w koszu → 410, brak → 404."""
+    try:
+        return Rekord.objects.get(slug=slug)
+    except (Rekord.DoesNotExist, Rekord.MultipleObjectsReturned):
+        # Sprawdź cyferki na końcu
+        res = re.search(END_NUMBER_REGEX, slug)
+        if res is not None:
+            content_type_id, object_id = None, None
+            try:
+                content_type_id, object_id = res.groups()
+            except ValueError:
+                pass
+
+            if content_type_id is not None and object_id is not None:
+                try:
+                    obj = Rekord.objects.get(pk=[content_type_id, object_id])
+                except Rekord.DoesNotExist as e:
+                    rzuc_jesli_publikacja_w_koszu_po_slugu(slug)
+                    rzuc_jesli_obiekt_w_koszu(content_type_id, object_id)
+                    raise Http404 from e
+                except Rekord.MultipleObjectsReturned as e:
+                    raise NotImplementedError("This should never happen") from e
+
+                if obj.slug != slug:
+                    # Dawny adres rekordu — wywołujący przekieruje (301)
+                    # na bieżący; tu tylko licznik.
+                    zarejestruj_trafienie(content_type_id, object_id, slug)
+                return obj
+
+        # Rekordu nie ma w ``bpp_rekord_mat`` — może jest w koszu (410).
+        rzuc_jesli_publikacja_w_koszu_po_slugu(slug)
+
+    raise Http404
+
+
 @method_decorator(cache_publiczny(), name="dispatch")
 class PracaViewBySlug(PracaViewMixin, DetailView):
     template_name = "browse/praca.html"
     model = Rekord
 
     def get_object(self):
-        try:
-            return Rekord.objects.get(slug=self.kwargs["slug"])
-        except (Rekord.DoesNotExist, Rekord.MultipleObjectsReturned):
-            # Sprawdź cyferki na końcu
-            res = re.search(END_NUMBER_REGEX, self.kwargs["slug"])
-            if res is not None:
-                content_type_id, object_id = None, None
-                try:
-                    content_type_id, object_id = res.groups()
-                except ValueError:
-                    pass
-
-                if content_type_id is not None and object_id is not None:
-                    try:
-                        obj = Rekord.objects.get(pk=[content_type_id, object_id])
-                    except Rekord.DoesNotExist as e:
-                        rzuc_jesli_publikacja_w_koszu_po_slugu(self.kwargs["slug"])
-                        rzuc_jesli_obiekt_w_koszu(content_type_id, object_id)
-                        raise Http404 from e
-                    except Rekord.MultipleObjectsReturned as e:
-                        raise NotImplementedError("This should never happen") from e
-
-                    if obj.slug != self.kwargs["slug"]:
-                        # Dawny adres rekordu — ``PracaViewMixin.get``
-                        # przekieruje (301) na bieżący; tu tylko licznik.
-                        zarejestruj_trafienie(
-                            content_type_id, object_id, self.kwargs["slug"]
-                        )
-                    return obj
-
-            # Rekordu nie ma w ``bpp_rekord_mat`` — może jest w koszu (410).
-            rzuc_jesli_publikacja_w_koszu_po_slugu(self.kwargs["slug"])
-
-        raise Http404
+        return rekord_po_slugu(self.kwargs["slug"])
 
 
 @method_decorator(cache_publiczny(), name="dispatch")
@@ -2208,6 +2218,34 @@ def _plik_bibtex(bibtex_content, praca):
         as_attachment=True, filename=nazwa_pliku_bibtex(praca)
     )
     return response
+
+
+@require_GET
+def pelny_rekord_view(request, slug):
+    """Strona „Pełny rekord” publikacji — wszystkie metadane w Dublin Core
+    w tabeli, jak „Pokaż pełny rekord” w DSpace (link z karty „Szczegóły
+    publikacji”). Te same reguły dostępu, co strona rekordu: rekord
+    o statusie ukrytym w kanale „podglad” → 403 poza redaktorami."""
+    from dspace_api.dublin_core import wiersze_dublin_core
+
+    rekord = rekord_po_slugu(slug)
+    if rekord.slug != slug:
+        # Dawny adres (sprzed zmiany tytułu) — jak zwykła strona rekordu.
+        return HttpResponsePermanentRedirect(
+            reverse("bpp:browse_praca_pelny_rekord", args=(rekord.slug,))
+        )
+    if rekord.status_korekty_id in ukryte_statusy_dla(request):
+        return HttpResponseForbidden("Brak uprawnień do rekordu")
+
+    uczelnia = Uczelnia.objects.get_for_request(request)
+    return render(
+        request,
+        "browse/pelny_rekord.html",
+        {
+            "rekord": rekord,
+            "wiersze": wiersze_dublin_core(rekord.original, uczelnia),
+        },
+    )
 
 
 def bibtex_view(request, model, pk):

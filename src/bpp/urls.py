@@ -96,6 +96,7 @@ from bpp.views.browse import (
     autor_po_orcid,
     bibtex_view,
     browse_wydzial_redirect,
+    pelny_rekord_view,
     token_build_search,
 )
 from bpp.views.eksport_autora import (
@@ -524,6 +525,11 @@ urlpatterns = [
         "rekord/<slug:slug>/",
         PracaViewBySlug.as_view(),
         name="browse_praca_by_slug",
+    ),
+    path(
+        "rekord/<slug:slug>/pelny-rekord/",
+        pelny_rekord_view,
+        name="browse_praca_pelny_rekord",
     ),
     url(
         r"^rekord/(?P<content_type_id>[\d]+),(?P<object_id>[\d]+)/$",
