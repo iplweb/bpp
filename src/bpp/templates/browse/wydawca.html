@@ -45,31 +45,26 @@
     {% include "browse/_okresy_ewaluacji.html" with szablon="browse/_punkty_ewaluacji_wydawcy.html" %}
 
     {% if liczba_prac %}
-        <div class="source-quick-actions">
-            <form method="post" data-bez-blokady action="{% url "bpp:browse_build_search" %}" style="display: inline;">
-                {# Brak {% csrf_token %} celowo — token dosyła token-wyszukiwania.js #}
-                {# (pobiera go przy wysyłce), by strona weszła do cache. #}
-                <input type="hidden" name="wydawca" value="{{ wydawca.pk }}"/>
-                <input type="hidden" name="suggested-title" value="{{ wydawca }}"/>
-                {# cel=wyniki: od razu lista wyników, bez formularza multiseek. #}
-                <input type="hidden" name="cel" value="wyniki"/>
-                <button type="submit" class="button button-show-all">
-                    <i class="fi-list-bullet"></i>Pokaż wszystkie publikacje
-                </button>
-                {# Książki / rozdziały osobno — gdy wydawca ma więcej niż jeden rodzaj. #}
-                {% if podzial|length > 1 %}
-                    {% for kategoria in podzial %}
-                        {% if kategoria.wartosc == "książka" or kategoria.wartosc == "rozdział" %}
-                            <button type="submit"
-                                    name="charakter_ogolny"
-                                    value="{{ kategoria.wartosc }}"
-                                    class="button hollow button-show-all">
-                                <i class="fi-book autor-page__icon--mr-sm"></i>Pokaż {{ kategoria.opis_biernik }}
-                            </button>
-                        {% endif %}
-                    {% endfor %}
+        {# „Pokaż wszystkie publikacje (N)” jako przycisk dzielony z menu — jak na #}
+        {# stronie autora i jednostki (browse/_menu_prac.html). #}
+        <div class="autor-page__quick-actions">
+            <div class="przycisk-prac">
+                <form method="post" data-bez-blokady action="{% url "bpp:browse_build_search" %}" class="autor-page__quick-actions-form">
+                    {# Brak {% csrf_token %} celowo — token dosyła token-wyszukiwania.js #}
+                    {# (pobiera go przy wysyłce), by strona weszła do cache. #}
+                    <input type="hidden" name="wydawca" value="{{ wydawca.pk }}"/>
+                    <input type="hidden" name="suggested-title" value="{{ wydawca }}"/>
+                    {# cel=wyniki: od razu lista wyników, bez formularza multiseek. #}
+                    <input type="hidden" name="cel" value="wyniki"/>
+                    <button type="submit"
+                            class="button primary large autor-page__show-all-btn{% if liczby_prac.ma_menu %} przycisk-prac__glowny{% endif %}">
+                        <i class="fi-list-bullet autor-page__icon--mr-lg"></i>Pokaż wszystkie publikacje{% if liczby_prac.wszystkie %} ({{ liczby_prac.wszystkie }}){% endif %}
+                    </button>
+                </form>
+                {% if liczby_prac.ma_menu %}
+                    {% include "browse/_menu_prac.html" with liczby=liczby_prac pola=pola_prac tytul=wydawca klasa="button primary large autor-page__show-all-btn" kotwica="wyszukaj-publikacje" only %}
                 {% endif %}
-            </form>
+            </div>
         </div>
     {% else %}
         <div class="callout warning">
@@ -89,7 +84,7 @@
         <div class="cell {% if wydawca.pbn_uid_id or poziomy or aliasy %}large-8{% else %}large-12{% endif %} medium-12">
             {% if lata %}
             {# Wyszukiwarka w stylu strony autora (wspólne częściowe szablony). #}
-            <div class="search-container autor-page__search-container">
+            <div class="search-container autor-page__search-container" id="wyszukaj-publikacje">
                 {% include "browse/_wyszukiwarka_naglowek.html" with tytul="Wyszukaj u wydawcy" podtytul="Bez zaznaczonych filtrów wyszukiwanie pokaże wszystkie prace wydawcy (także wydane pod innymi nazwami). Zaznacz rodzaj lub lata, żeby zawęzić wyniki." %}
 
                 <form method="post" data-bez-blokady
