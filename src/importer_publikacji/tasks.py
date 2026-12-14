@@ -516,16 +516,23 @@ def create_publication_task(self, session_id, request_user_id, also_pbn):
         report_progress(self, "create_record", stages=CREATE_STAGES)
         record = _create_publication(session, request_user)
 
+        # Rekord już istnieje — zapamiętaj go od razu, zanim ruszą dalsze
+        # etapy (kolejka PBN). Gdyby któryś z nich padł, sesja w błędzie
+        # wie, że praca powstała, i „Spróbuj ponownie” poprosi
+        # o potwierdzenie zamiast po cichu tworzyć drugi rekord.
+        session.created_record_content_type = ContentType.objects.get_for_model(record)
+        session.created_record_id = record.pk
+        ImportSession.objects.filter(pk=session.pk).update(
+            created_record_content_type=session.created_record_content_type,
+            created_record_id=record.pk,
+        )
+
         if also_pbn:
             report_progress(self, "link_pbn", stages=CREATE_STAGES)
             _enqueue_pbn_export(request_user, record, session.uczelnia)
 
         with transaction.atomic():
             session.status = ImportSession.Status.COMPLETED
-            session.created_record_content_type = ContentType.objects.get_for_model(
-                record
-            )
-            session.created_record_id = record.pk
             session.modified_by = request_user
             session.celery_task_id = ""
             session.save(

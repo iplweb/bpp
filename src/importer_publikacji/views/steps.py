@@ -539,8 +539,6 @@ def _tytul_z_pbn(pub):
 
 def _review_context(request, session):
     """Przygotuj kontekst dla kroku przeglądu."""
-    from bpp.models import Uczelnia
-
     from .publikacja import licencja_z_adresu
 
     authors = session.authors.select_related(
@@ -592,17 +590,24 @@ def _review_context(request, session):
             Jednostka.objects.filter(pk=w_id).first() if w_id else None
         )
 
-    uczelnia = Uczelnia.objects.get_for_request(request)
-    # Patent nie idzie do PBN — nigdy nie pokazuj „Zapisz i wyślij do PBN".
-    if (
-        not is_patent
-        and uczelnia is not None
-        and uczelnia.pbn_integracja
-        and uczelnia.pbn_aktualizuj_na_biezaco
-    ):
+    if pokazac_utworz_i_pbn(request, session):
         ctx["show_save_and_pbn"] = True
 
     return ctx
+
+
+def pokazac_utworz_i_pbn(request, session):
+    """Czy pokazać przycisk „Utwórz i dodaj do kolejki eksportu PBN”."""
+    from bpp.models import Uczelnia
+
+    uczelnia = Uczelnia.objects.get_for_request(request)
+    # Patent nie idzie do PBN — nigdy nie pokazuj „Zapisz i wyślij do PBN".
+    return bool(
+        session.rodzaj_rekordu != ImportSession.RodzajRekordu.PATENT
+        and uczelnia is not None
+        and uczelnia.pbn_integracja
+        and uczelnia.pbn_aktualizuj_na_biezaco
+    )
 
 
 def _render_review_step(request, session, error=None, extra=None):

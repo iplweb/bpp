@@ -280,6 +280,53 @@ class ImportSession(models.Model):
     def __str__(self):
         return f"{self.provider_name}: {self.identifier} ({self.get_status_display()})"
 
+    #: Statusy, na które zwykły zapis (``save()``) może zmienić sesję, gdy
+    #: w bazie ma już status z klucza. Zakończona sesja zostaje zakończona,
+    #: tworzona kończy się sukcesem albo błędem. Ponowne utworzenie pracy
+    #: (COMPLETED → CREATING) idzie wyłącznie warunkowym UPDATE-em po
+    #: potwierdzeniu redaktora (``CreateView``), nie przez ``save()``.
+    _DOZWOLONE_PO_STATUSIE = {
+        Status.COMPLETED: frozenset({Status.COMPLETED}),
+        Status.CREATING: frozenset(
+            {Status.CREATING, Status.COMPLETED, Status.IMPORT_FAILED}
+        ),
+    }
+
+    def save(self, *args, **kwargs):
+        """Zapis, który nie cofa statusu zakończonej ani tworzonej sesji.
+
+        Formularz kroku wczytuje sesję, a zapisuje ją chwilę później. Gdy
+        w międzyczasie ruszyło tworzenie pracy (albo już się skończyło),
+        pełny ``save()`` nadpisałby status (np. na „Zweryfikowano”) i wyzerował
+        wskazanie na utworzoną pracę — a „Utwórz pracę” stałoby otworem.
+        Status w bazie sprawdzamy pod blokadą wiersza, w tej samej transakcji
+        co zapis, więc sprawdzenie i zapis są atomowe.
+        """
+        update_fields = kwargs.get("update_fields")
+        if (
+            self._state.adding
+            or self.pk is None
+            or (update_fields is not None and "status" not in update_fields)
+        ):
+            return super().save(*args, **kwargs)
+
+        from django.db import transaction
+
+        with transaction.atomic():
+            w_bazie = (
+                type(self)
+                .objects.select_for_update()
+                .filter(pk=self.pk)
+                .values_list("status", flat=True)
+                .first()
+            )
+            dozwolone = self._DOZWOLONE_PO_STATUSIE.get(w_bazie)
+            if dozwolone is not None and self.status not in dozwolone:
+                from .permissions import SesjaZakonczona
+
+                raise SesjaZakonczona(self)
+            return super().save(*args, **kwargs)
+
     @property
     def ukryty_jezyk(self):
         """Język sesji, jeśli jest ukryty na listach wyboru (FD#513)."""
@@ -322,6 +369,32 @@ class ImportSession(models.Model):
         """Praca już utworzona: kroki kreatora pokazują wtedy tylko podgląd
         tego, co zaimportowano (bez przycisków zmieniających dane)."""
         return self.status == self.Status.COMPLETED
+
+    #: Stan pracy utworzonej przez sesję (``stan_utworzonej_pracy``).
+    PRACA_ISTNIEJE = "istnieje"
+    PRACA_W_KOSZU = "kosz"
+    PRACA_NIE_ISTNIEJE = "brak"
+
+    def stan_utworzonej_pracy(self):
+        """``(rekord, stan)`` pracy utworzonej przez tę sesję.
+
+        ``stan``: ``PRACA_ISTNIEJE``, ``PRACA_W_KOSZU`` (rekord jest w koszu
+        — ``rekord`` to wtedy ten rekord), ``PRACA_NIE_ISTNIEJE`` (usunięty
+        na dobre albo model zniknął; ``rekord`` to ``None``) albo ``None``,
+        gdy sesja nie utworzyła jeszcze pracy."""
+        if not self.created_record_id or self.created_record_content_type is None:
+            return None, None
+        from bpp.models.soft_delete import manager_z_koszem
+
+        model = self.created_record_content_type.model_class()
+        if model is None:
+            return None, self.PRACA_NIE_ISTNIEJE
+        rekord = manager_z_koszem(model).filter(pk=self.created_record_id).first()
+        if rekord is None:
+            return None, self.PRACA_NIE_ISTNIEJE
+        if getattr(rekord, "deleted_at", None) is not None:
+            return rekord, self.PRACA_W_KOSZU
+        return rekord, self.PRACA_ISTNIEJE
 
     def nazwa_kroku_do_kontynuacji(self):
         """Nazwa adresu (``importer_publikacji:<nazwa>``) kroku, od którego
