@@ -59,8 +59,8 @@ class PrzeciazonaPulaPolaczenMiddleware(MiddlewareMixin):
     ``process_exception`` działa wcześniej i Rollbar wyjątku nie widzi; Sentry
     też nie, bo obsłużony tu wyjątek nie wysyła sygnału
     ``got_request_exception``. Wyczerpanie puli w samym middleware (przed
-    widokiem) daje nadal 500 — tam do Sentry nie puszcza go ``before_send``
-    (``bpp.sentry_config``).
+    widokiem) obsługuje ``bpp.views.handler500`` (też 503); do Sentry nie
+    puszcza go tam ``before_send`` (``bpp.sentry_config``).
     """
 
     def process_exception(self, request, exception):
