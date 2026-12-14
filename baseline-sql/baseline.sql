@@ -9906,6 +9906,8 @@ CREATE TABLE public.dspace_api_senttodspace (
     wycofany boolean NOT NULL,
     wycofany_at timestamp with time zone,
     mapped_collections jsonb NOT NULL,
+    data_sent_successfully jsonb,
+    konflikt jsonb,
     CONSTRAINT dspace_api_senttodspace_object_id_check CHECK ((object_id >= 0))
 );
 
@@ -17917,6 +17919,23 @@ COPY public.django_countdown_sitecountdown (id, countdown_time, message, long_de
 
 COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1193	bpp	0518_autor_soft_delete	2000-01-01 00:00:00+00
+235	bpp	0153_django21	2000-01-01 00:00:00+00
+179	bpp	0098_wybitnosc	2000-01-01 00:00:00+00
+1190	bpp	0515_drop_kronika_views	2000-01-01 00:00:00+00
+20	axes	0001_initial	2000-01-01 00:00:00+00
+671	ewaluacja2021	0019_remove_null_from_string_fields	2000-01-01 00:00:00+00
+672	ewaluacja2021	0020_delete_ewaluacja2021_models	2000-01-01 00:00:00+00
+991	bpp	0448_rodzajjednostki	2000-01-01 00:00:00+00
+700	ewaluacja_optymalizacja	0013_add_status_przegladarka_recalc	2000-01-01 00:00:00+00
+701	ewaluacja_optymalizacja	0014_add_optimality_gap_to_optimization_run	2000-01-01 00:00:00+00
+702	ewaluacja_optymalizacja	0015_remove_disciplineswapopportunity_ewaluacja_o_uczelni_ed0a90_idx_and_more	2000-01-01 00:00:00+00
+703	ewaluacja_optymalizuj_publikacje	0001_initial	2000-01-01 00:00:00+00
+25	axes	0006_remove_accesslog_trusted	2000-01-01 00:00:00+00
+684	ewaluacja_metryki	0003_add_liczba_do_przetworzenia	2000-01-01 00:00:00+00
+770	import_polon	0006_importplikupolon_zapisz_zmiany_do_bazy	2000-01-01 00:00:00+00
+813	integrator2	0006_move_files_to_protected	2000-01-01 00:00:00+00
+1296	bpp	0573_uczelnia_dspace_authority_autorow	2000-01-01 00:00:00+00
+1297	dspace_api	0014_mapowanie_pola_dspace_redaktorzy	2000-01-01 00:00:00+00
 666	ewaluacja2021	0014_iloscudzialowzarok	2000-01-01 00:00:00+00
 851	pbn_import	0001_initial	2000-01-01 00:00:00+00
 815	komparator_pbn	0002_pbndownloadtask_current_step_and_more	2000-01-01 00:00:00+00
@@ -18135,7 +18154,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 63	pbn_api	0029_indeksy_gist_inne_tabele	2000-01-01 00:00:00+00
 64	pbn_api	0030_auto_20210818_2343	2000-01-01 00:00:00+00
 83	bpp	0006_auto_20141112_1531	2000-01-01 00:00:00+00
-235	bpp	0153_django21	2000-01-01 00:00:00+00
 262	bpp	0176_auto_20190903_0108	2000-01-01 00:00:00+00
 916	rozbieznosci_dyscyplin	0015_recreate	2000-01-01 00:00:00+00
 67	pbn_api	0033_sent_data_typ_rekordu	2000-01-01 00:00:00+00
@@ -18233,7 +18251,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 174	bpp	0093_konferencja_wydawnictwo_ciagle	2000-01-01 00:00:00+00
 175	bpp	0094_seria_wydawnicza	2000-01-01 00:00:00+00
 177	bpp	0096_adnotacje_not_null	2000-01-01 00:00:00+00
-179	bpp	0098_wybitnosc	2000-01-01 00:00:00+00
 181	bpp	0100_init_nagrody	2000-01-01 00:00:00+00
 182	bpp	0101_openaccess_w_multiseek	2000-01-01 00:00:00+00
 184	bpp	0103_widoki_nowe_sumy	2000-01-01 00:00:00+00
@@ -18548,6 +18565,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 538	bpp	0424_alter_autor_dyscyplina_autor_and_more	2000-01-01 00:00:00+00
 539	bpp	0425_drop_redundant_raw_indexes	2000-01-01 00:00:00+00
 540	bpp	0426_fix_grant_textfield_null_and_redundant_indexes	2000-01-01 00:00:00+00
+649	easyaudit	0016_alter_crudevent_event_type	2000-01-01 00:00:00+00
 541	bpp	0421_uczelnia_dspace_aktywny_uczelnia_dspace_api_endpoint_and_more	2000-01-01 00:00:00+00
 542	bpp	0422_element_repozytorium_deleted_at_and_more	2000-01-01 00:00:00+00
 543	bpp	0427_merge_20260604_1838	2000-01-01 00:00:00+00
@@ -18642,7 +18660,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 645	easyaudit	0012_auto_20181018_0012	2000-01-01 00:00:00+00
 648	easyaudit	0015_auto_20201019_1217	2000-01-01 00:00:00+00
 928	sessions	0001_initial	2000-01-01 00:00:00+00
-649	easyaudit	0016_alter_crudevent_event_type	2000-01-01 00:00:00+00
 314	bpp	0224_auto_20201007_0956	2000-01-01 00:00:00+00
 650	easyaudit	0017_alter_requestevent_datetime	2000-01-01 00:00:00+00
 651	easyaudit	0018_rename_crudevent_object_id_content_type_index	2000-01-01 00:00:00+00
@@ -18828,7 +18845,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1210	oswiadczenia	0006_oswiadczenie_lata_z_okresu	2000-01-01 00:00:00+00
 1211	oswiadczenia	0007_szablon_oswiadczenia_2026_2030	2000-01-01 00:00:00+00
 1212	snapshot_odpiec	0003_snapshot_okres_ewaluacji	2000-01-01 00:00:00+00
-1190	bpp	0515_drop_kronika_views	2000-01-01 00:00:00+00
 361	bpp	0268_auto_20210519_0238	2000-01-01 00:00:00+00
 257	bpp	0172_auto_20190806_2052	2000-01-01 00:00:00+00
 453	bpp	0346_rename_multiseek_searchform_data	2000-01-01 00:00:00+00
@@ -19024,7 +19040,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1005	bpp	0461_faza_b_iii1_usun_rodzaj_jednostki	2000-01-01 00:00:00+00
 1006	bpp	0462_faza_b_iv1_przelicz_aktualna	2000-01-01 00:00:00+00
 1062	oauth2_provider	0002_auto_20190406_1805	2000-01-01 00:00:00+00
-20	axes	0001_initial	2000-01-01 00:00:00+00
 945	zglos_publikacje	0011_auto_20220910_1646	2000-01-01 00:00:00+00
 946	zglos_publikacje	0012_auto_20220910_1654	2000-01-01 00:00:00+00
 947	zglos_publikacje	0013_auto_20220910_2114	2000-01-01 00:00:00+00
@@ -19195,19 +19210,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 558	dashboard	0001_initial	2000-01-01 00:00:00+00
 669	ewaluacja2021	0017_alter_liczbandlauczelni_dyscyplina_naukowa_and_more	2000-01-01 00:00:00+00
 670	ewaluacja2021	0018_move_files_to_protected	2000-01-01 00:00:00+00
-671	ewaluacja2021	0019_remove_null_from_string_fields	2000-01-01 00:00:00+00
-672	ewaluacja2021	0020_delete_ewaluacja2021_models	2000-01-01 00:00:00+00
-991	bpp	0448_rodzajjednostki	2000-01-01 00:00:00+00
-700	ewaluacja_optymalizacja	0013_add_status_przegladarka_recalc	2000-01-01 00:00:00+00
-701	ewaluacja_optymalizacja	0014_add_optimality_gap_to_optimization_run	2000-01-01 00:00:00+00
-702	ewaluacja_optymalizacja	0015_remove_disciplineswapopportunity_ewaluacja_o_uczelni_ed0a90_idx_and_more	2000-01-01 00:00:00+00
-703	ewaluacja_optymalizuj_publikacje	0001_initial	2000-01-01 00:00:00+00
-25	axes	0006_remove_accesslog_trusted	2000-01-01 00:00:00+00
-684	ewaluacja_metryki	0003_add_liczba_do_przetworzenia	2000-01-01 00:00:00+00
-770	import_polon	0006_importplikupolon_zapisz_zmiany_do_bazy	2000-01-01 00:00:00+00
-813	integrator2	0006_move_files_to_protected	2000-01-01 00:00:00+00
-1296	bpp	0573_uczelnia_dspace_authority_autorow	2000-01-01 00:00:00+00
-1297	dspace_api	0014_mapowanie_pola_dspace_redaktorzy	2000-01-01 00:00:00+00
+1298	dspace_api	0015_senttodspace_konflikt	2000-01-01 00:00:00+00
 \.
 
 
@@ -19306,7 +19309,7 @@ COPY public.dspace_api_rejestr_pol_dspace (id, adres_api, pola, pobrano, uczelni
 -- Data for Name: dspace_api_senttodspace; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-COPY public.dspace_api_senttodspace (id, object_id, dspace_uuid, data_sent, submitted_successfully, submitted_at, exception, api_response_status, last_updated_on, content_type_id, uczelnia_id, bitstreams, dspace_handle, blad_wycofania, wycofany, wycofany_at, mapped_collections) FROM stdin;
+COPY public.dspace_api_senttodspace (id, object_id, dspace_uuid, data_sent, submitted_successfully, submitted_at, exception, api_response_status, last_updated_on, content_type_id, uczelnia_id, bitstreams, dspace_handle, blad_wycofania, wycofany, wycofany_at, mapped_collections, data_sent_successfully, konflikt) FROM stdin;
 \.
 
 
@@ -21468,7 +21471,7 @@ SELECT pg_catalog.setval('public.django_countdown_sitecountdown_id_seq', 1, fals
 -- Name: django_migrations_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.django_migrations_id_seq', 1297, true);
+SELECT pg_catalog.setval('public.django_migrations_id_seq', 1298, true);
 
 
 --
