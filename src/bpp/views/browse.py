@@ -529,6 +529,38 @@ def liczby_prac_autora(autor, uczelnia=None, zalogowany=False):
     return _liczby_prac(qs, uczelnia, zalogowany)
 
 
+def liczby_prac_zrodla(zrodlo, uczelnia=None, zalogowany=False):
+    """Liczby prac źródła — ten sam zbiór, co przycisk „Pokaż wszystkie
+    publikacje” na jego stronie. Opis wyniku: ``_liczby_prac``."""
+    return _liczby_prac(Rekord.objects.filter(zrodlo=zrodlo), uczelnia, zalogowany)
+
+
+#: Pozycje „Książki” / „Rozdziały” w menu przycisku prac na stronie wydawcy
+#: (``wartosc`` z ``podzial_wydawcy`` → nazwa w menu).
+RODZAJE_W_MENU_WYDAWCY = {"książka": "Książki", "rozdział": "Rozdziały"}
+
+
+def liczby_prac_wydawcy(wydawca, podzial, uczelnia=None, zalogowany=False):
+    """Liczby prac wydawcy (razem z aliasami) do przycisku „Pokaż wszystkie
+    publikacje” i jego menu. Opis wyniku: ``_liczby_prac`` plus ``rodzaje``
+    (``[{"nazwa", "wartosc", "liczba"}]``) — książki i rozdziały z
+    ``podzial_wydawcy``, gdy wydawca ma więcej niż jeden rodzaj prac."""
+    wynik = _liczby_prac(wydawca.prace(), uczelnia, zalogowany)
+    wynik["rodzaje"] = []
+    if len(podzial) > 1:
+        wynik["rodzaje"] = [
+            {
+                "nazwa": RODZAJE_W_MENU_WYDAWCY[kategoria["wartosc"]],
+                "wartosc": kategoria["wartosc"],
+                "liczba": kategoria["liczba"],
+            }
+            for kategoria in podzial
+            if kategoria["wartosc"] in RODZAJE_W_MENU_WYDAWCY
+        ]
+    wynik["ma_menu"] = wynik["ma_menu"] or bool(wynik["rodzaje"])
+    return wynik
+
+
 def liczby_prac_jednostki(pks, uczelnia=None, zalogowany=False):
     """Liczby prac jednostki razem z jednostkami podrzędnymi — ten sam zbiór,
     co przycisk „Pokaż wszystkie publikacje” na jej stronie (także w stylu
@@ -1341,10 +1373,18 @@ class ZrodloView(
         context["has_publications"] = Wydawnictwo_Ciagle.objects.filter(
             zrodlo=self.object
         ).exists()
+        request = getattr(self, "request", None)
         if context["has_publications"]:
+            # Przycisk „Pokaż wszystkie publikacje (N)” z menu — jak u autora.
+            context["liczby_prac"] = liczby_prac_zrodla(
+                self.object,
+                Uczelnia.objects.get_for_request(request),
+                zalogowany=request is not None and request.user.is_authenticated,
+            )
+            context["pola_prac"] = [("zrodlo", self.object.pk)]
             from bpp.wykresy_lat import wykresy_zrodla
 
-            wykresy = wykresy_zrodla(self.object, getattr(self, "request", None))
+            wykresy = wykresy_zrodla(self.object, request)
             if wykresy:
                 context["wykresy"] = {"wykresy": wykresy}
                 context["szukaj_pola"] = [("zrodlo", self.object.pk)]
@@ -1354,7 +1394,7 @@ class ZrodloView(
         )
         # Sekcje „Najczęściej publikujący autorzy” / „Jednostki” + chipy typów.
         context["typy"] = TYPY
-        context.update(sekcje_zrodla(self.object, getattr(self, "request", None)))
+        context.update(sekcje_zrodla(self.object, request))
         return context
 
 
@@ -1453,6 +1493,15 @@ class WydawcaView(
             # Książki i rozdziały osobno (licznik, przyciski, chipy, wykresy).
             podzial = podzial_wydawcy(prace, request)
             context["podzial"] = podzial["podzial"]
+            # Przycisk „Pokaż wszystkie publikacje (N)” z menu — jak u autora;
+            # książki i rozdziały są pozycjami tego menu.
+            context["liczby_prac"] = liczby_prac_wydawcy(
+                wydawca,
+                podzial["podzial"],
+                Uczelnia.objects.get_for_request(request),
+                zalogowany=request is not None and request.user.is_authenticated,
+            )
+            context["pola_prac"] = [("wydawca", wydawca.pk)]
             wykresy = wykresy_w_latach(prace, request)
             if podzial["wykresy_kategorii"]:
                 # „Książki/Rozdziały w latach” zastępują wspólny wykres prac.

@@ -110,12 +110,12 @@
                 <input type="hidden" name="suggested-title" value="{{ jednostka }}"/>
                 {# cel=wyniki: od razu lista wyników, bez formularza multiseek. #}
                 <input type="hidden" name="cel" value="wyniki"/>
-                <button type="submit" class="button button-show-all{% if liczby_prac.ma_menu %} przycisk-prac__glowny{% endif %}">
-                    <i class="fi-list-bullet"></i>Pokaż wszystkie publikacje{% if liczby_prac.wszystkie %} ({{ liczby_prac.wszystkie }}){% endif %}
+                <button type="submit" class="button primary large jednostka__btn-primary{% if liczby_prac.ma_menu %} przycisk-prac__glowny{% endif %}">
+                    <i class="fi-list-bullet jednostka__icon--mr-sm"></i>Pokaż wszystkie publikacje{% if liczby_prac.wszystkie %} ({{ liczby_prac.wszystkie }}){% endif %}
                 </button>
             </form>
             {% if liczby_prac.ma_menu %}
-                {% include "browse/_menu_prac.html" with liczby=liczby_prac pola=pola_prac_struktura tytul=jednostka klasa="button button-show-all" kotwica="wyszukaj-publikacje" only %}
+                {% include "browse/_menu_prac.html" with liczby=liczby_prac pola=pola_prac_struktura tytul=jednostka klasa="button primary large jednostka__btn-primary" kotwica="wyszukaj-publikacje" only %}
             {% endif %}
             </div>
         </div>
