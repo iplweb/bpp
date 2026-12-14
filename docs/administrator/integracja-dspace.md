@@ -276,10 +276,66 @@ wcześniej zostaną zaktualizowane w DSpace przy najbliższej ponownej
 wysyłce.
 
 Aktualizacja wysłanego rekordu zastępuje w DSpace wartości pól, którymi
-zarządza BPP (pola włączone w mapowaniu). Pole, którego rekord w BPP już
-nie ma (np. skasowane streszczenie), jest w DSpace czyszczone. Pól spoza
-mapowania — np. wpisanych ręcznie w DSpace albo nadanych przez sam DSpace,
-jak handle w `dc.identifier.uri` — BPP nie rusza.
+BPP zarządza **w tej pracy**: pól włączonych w mapowaniu, które BPP dla
+niej wysłało ostatnio albo wysyła teraz. Pole, którego rekord w BPP już
+nie ma (np. skasowane streszczenie), jest w DSpace czyszczone. Pól, których
+BPP dla tej pracy nigdy nie wysłało, BPP nie rusza — także wtedy, gdy są
+zmapowane dla innych prac. Przykład: `dc.publisher` jest zmapowany dla
+książek (wydawca), a bibliotekarz dopisał go w DSpace do artykułu; po
+zmianie tytułu artykułu w BPP wydawca w DSpace zostaje. Tak samo zostają
+pola spoza mapowania i pola nadawane przez sam DSpace, jak handle
+w `dc.identifier.uri`.
+
+### Zmiany wprowadzone w DSpace — konflikt
+
+Przed aktualizacją BPP pobiera bieżące metadane rekordu z DSpace
+i porównuje pola, którymi zarządza, z tym, co wysłało ostatnim **udanym**
+eksportem (szczegóły wpisu: „Dane wysłane ostatnim udanym eksportem”).
+Różnice, które DSpace wprowadza sam (kolejność kluczy, `place`,
+`confidence`, brak `language` zamiast pustego), nie są brane pod uwagę.
+
+- **Sprawa czysta** — w żadnym z tych pól DSpace nie różni się od ostatniej
+  wysyłki: BPP wysyła rekord jak dotąd (łącznie z czyszczeniem pól, których
+  rekord już nie ma).
+- **Konflikt** — ktoś zmienił w DSpace pole zarządzane przez BPP (inna
+  wartość, język albo authority, dopisana lub usunięta wartość): BPP
+  **nie wysyła** rekordu. Wynik eksportu ma status „konflikt ze zmianami
+  w DSpace” z listą pól i linkiem do podglądu różnic.
+
+Rekordy z konfliktem znajdziesz na liście wysyłek (**Dane systemowe →
+Wysyłki do DSpace**): kolumna i filtr **„Konflikt z DSpace”**. Strona
+konfliktu (link w kolumnie, przycisk „⚠️ Konflikt z DSpace — przejrzyj
+różnice” w szczegółach wpisu albo link w komunikacie po wysyłce) pokazuje
+dla każdego pola: co BPP wysłało ostatnio, co jest obecnie w DSpace i co
+BPP chce wysłać. Masz dwie drogi:
+
+1. przenieść potrzebne poprawki z DSpace do BPP — gdy BPP zacznie wysyłać
+   to samo, co jest w DSpace, różnic nie będzie albo nadpisanie nic nie
+   zepsuje;
+2. kliknąć **„Wyślij mimo zmian w DSpace (nadpisz)”** — BPP wysyła rekord
+   i zastępuje zmiany z DSpace w polach z tabeli. Przycisk widzi osoba
+   z grupy eksportu do DSpace z prawem zmiany rekordu.
+
+Eksporty automatyczne, masowe i wysyłka w tle **nigdy** nie nadpisują
+konfliktu — każda kolejna próba sprawdza DSpace od nowa. Gdy zmiany
+w DSpace zostaną cofnięte albo BPP przestanie chcieć cokolwiek zmieniać,
+konflikt znika sam przy następnej wysyłce.
+
+Rekordy wysłane przed wprowadzeniem tego mechanizmu porównywane są z ostatnio
+wysłanymi danymi. Jeśli ich ostatnia wysyłka się nie udała, BPP może zgłosić
+konflikt także wtedy, gdy w DSpace nikt nic nie zmieniał — wystarczy wtedy
+przejrzeć różnice i potwierdzić nadpisanie.
+
+### Prace ukryte na stronach BPP
+
+Praca o statusie korekty ukrytym dla podglądu (ustawienia uczelni →
+„Ukryj status korekty”, kolumna „podgląd” — strona takiej pracy w BPP jest
+niedostępna publicznie) **nie jest wysyłana** do DSpace: ani jako nowy
+rekord, ani jako aktualizacja. Wynik eksportu ma status „wstrzymano”
+z wyjaśnieniem, a w logu serwera pojawia się ostrzeżenie. Jeśli praca jest
+już w DSpace, komunikat to mówi (z UUID rekordu) — BPP **nie wycofuje** jej
+z repozytorium samo; sprawdź, czy powinna tam być, i w razie potrzeby wycofaj
+ją w DSpace.
 
 ## 4. Podgląd wysłanych rekordów i link do repozytorium
 

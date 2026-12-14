@@ -122,6 +122,8 @@ def test_reconcile_usuwa_bitstream_skasowanego_pliku(fernet_key):
     el.delete()
     with mock.patch("dspace_api.eksport.DSpaceClient") as ClientCls:
         client = ClientCls.return_value
+        # w DSpace jest to, co BPP wysłało (nikt nie zmieniał itemu)
+        client.pobierz_item.return_value = {"metadata": sent.data_sent}
         client.create_item.return_value = (
             "11111111-1111-1111-1111-111111111111",
             "11089/11",
@@ -180,6 +182,9 @@ def test_reconcile_wgrywa_nowy_plik(fernet_key):
     )
     with mock.patch("dspace_api.eksport.DSpaceClient") as ClientCls:
         client = ClientCls.return_value
+        client.pobierz_item.return_value = {
+            "metadata": SentToDSpace.objects.get_for_rec(rec, u).data_sent
+        }
         client.ensure_bundle.return_value = "bundle-1"
         client.create_bitstream.return_value = "bs-uuid-9"
         eksportuj_rekord(rec)  # re-wysyłka — nowy plik wgrany

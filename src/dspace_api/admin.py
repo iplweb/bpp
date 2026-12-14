@@ -267,19 +267,75 @@ class Mapowanie_DSpaceAdmin(_KolekcjaDSpacePickerMixin, admin.ModelAdmin):
         return JsonResponse({"collections": collections})
 
 
+class KonfliktDSpaceFilter(admin.SimpleListFilter):
+    title = "konflikt ze zmianami w DSpace"
+    parameter_name = "konflikt"
+
+    def lookups(self, request, model_admin):
+        return (("tak", "⚠️ Tak — czeka na decyzję"), ("nie", "Nie"))
+
+    def queryset(self, request, queryset):
+        if self.value() == "tak":
+            return queryset.filter(konflikt__isnull=False)
+        if self.value() == "nie":
+            return queryset.filter(konflikt__isnull=True)
+        return queryset
+
+
+def _opis_wartosci(w):
+    """„wartość [język] ⟨authority⟩” — jedna wartość metadanej w podglądzie
+    konfliktu."""
+    tekst = str(w.get("value") if w.get("value") is not None else "")
+    if w.get("language"):
+        tekst += f" [{w['language']}]"
+    if w.get("authority"):
+        tekst += f" ⟨{w['authority']}⟩"
+    return tekst
+
+
+def wiersze_konfliktu(konflikt):
+    """Wiersze tabeli różnic: pole, co BPP wysłało, co jest w DSpace, co BPP
+    chce wysłać (listy opisów wartości)."""
+    wiersze = []
+    for pole, r in sorted(((konflikt or {}).get("pola") or {}).items()):
+        wiersze.append(
+            {
+                "pole": pole,
+                "wyslane": [_opis_wartosci(w) for w in r.get("wyslane", [])],
+                "w_dspace": [_opis_wartosci(w) for w in r.get("w_dspace", [])],
+                "do_wyslania": [_opis_wartosci(w) for w in r.get("do_wyslania", [])],
+            }
+        )
+    return wiersze
+
+
+def _wykryto(konflikt):
+    from django.utils.dateparse import parse_datetime
+
+    dt = parse_datetime((konflikt or {}).get("wykryto") or "")
+    return timezone.localtime(dt).strftime("%Y-%m-%d %H:%M") if dt else "—"
+
+
 @admin.register(SentToDSpace)
 class SentToDSpaceAdmin(admin.ModelAdmin):
+    change_form_template = "admin/dspace_api/senttodspace/change_form.html"
     list_display = [
         "object_id",
         "content_type",
         "uczelnia",
         "submitted_successfully",
+        "konflikt_kolumna",
         "dspace_uuid",
         "repozytorium_link",
         "wycofany",
         "last_updated_on",
     ]
-    list_filter = ["submitted_successfully", "wycofany", "uczelnia"]
+    list_filter = [
+        "submitted_successfully",
+        KonfliktDSpaceFilter,
+        "wycofany",
+        "uczelnia",
+    ]
     search_fields = ["object_id", "exception"]
     readonly_fields = [
         "content_type",
@@ -288,8 +344,10 @@ class SentToDSpaceAdmin(admin.ModelAdmin):
         "dspace_uuid",
         "dspace_handle",
         "repozytorium_link",
+        "konflikt_podglad",
         "bitstreams",
         "data_sent",
+        "data_sent_successfully",
         "submitted_successfully",
         "submitted_at",
         "exception",
@@ -299,9 +357,20 @@ class SentToDSpaceAdmin(admin.ModelAdmin):
         "blad_wycofania",
         "last_updated_on",
     ]
+    exclude = ["konflikt"]
 
     def has_add_permission(self, request):
         return False
+
+    def get_urls(self):
+        return [
+            path(
+                "<path:object_id>/konflikt/",
+                self.admin_site.admin_view(self.konflikt_view),
+                name="dspace_api_senttodspace_konflikt",
+            ),
+            *super().get_urls(),
+        ]
 
     @admin.display(description="Zobacz w repozytorium")
     def repozytorium_link(self, obj):
@@ -311,6 +380,105 @@ class SentToDSpaceAdmin(admin.ModelAdmin):
         return format_html(
             '<a href="{}" target="_blank" rel="noopener">🔗 Otwórz w repozytorium</a>',
             url,
+        )
+
+    def _url_konfliktu(self, obj):
+        return reverse("admin:dspace_api_senttodspace_konflikt", args=[obj.pk])
+
+    @admin.display(description="Konflikt z DSpace")
+    def konflikt_kolumna(self, obj):
+        if obj.konflikt is None:
+            return "—"
+        return format_html(
+            '<a href="{}">⚠️ {}</a>',
+            self._url_konfliktu(obj),
+            ", ".join(sorted(obj.konflikt.get("pola") or {})),
+        )
+
+    @admin.display(description="Konflikt ze zmianami w DSpace")
+    def konflikt_podglad(self, obj):
+        if obj.konflikt is None:
+            return "Brak — BPP aktualizuje item w DSpace normalnie."
+        return format_html(
+            "⚠️ Wykryto {}: w DSpace zmieniono pola {}. BPP wstrzymało "
+            'aktualizację itemu. <a href="{}">Przejrzyj różnice i zdecyduj</a>',
+            _wykryto(obj.konflikt),
+            ", ".join(sorted(obj.konflikt.get("pola") or {})),
+            self._url_konfliktu(obj),
+        )
+
+    def _moze_nadpisac(self, request, obj):
+        """Nadpisać item w DSpace może tylko ten, kto może eksportować do
+        DSpace, zmieniać dany rekord BPP i ma dostęp do uczelni."""
+        if not moze_eksportowac_do_dspace(request.user):
+            return False
+        if not _uczelnie_dostepne_dla(request.user).filter(pk=obj.uczelnia_id).exists():
+            return False
+        model = obj.content_type.model_class()
+        if model is None:
+            return False
+        opts = model._meta
+        return request.user.has_perm(f"{opts.app_label}.change_{opts.model_name}")
+
+    def konflikt_view(self, request, object_id):
+        """Podgląd różnic (GET) i jawne potwierdzenie nadpisania (POST
+        z ``potwierdz``) — dopiero ono wysyła rekord do DSpace mimo zmian
+        wprowadzonych w repozytorium."""
+        from django.contrib.admin.utils import unquote
+
+        from dspace_api.actions import STATUSY
+        from dspace_api.eksport import nadpisz_konflikt
+
+        obj = self.get_object(request, unquote(object_id))
+        if obj is None:
+            raise Http404("Nie ma takiej informacji o wysłaniu do DSpace.")
+        if not self.has_view_permission(request, obj):
+            raise PermissionDenied
+        moze = self._moze_nadpisac(request, obj)
+        url_rekordu = reverse("admin:dspace_api_senttodspace_change", args=[obj.pk])
+
+        if request.method == "POST":
+            if not moze:
+                raise PermissionDenied
+            if obj.konflikt is None:
+                self.message_user(
+                    request, "Ten rekord nie ma już konfliktu z DSpace.", messages.INFO
+                )
+                return HttpResponseRedirect(url_rekordu)
+            if request.POST.get("potwierdz"):
+                wynik = nadpisz_konflikt(obj)
+                status = wynik["status"]
+                tekst = f"DSpace — {STATUSY.get(status, status)}"
+                if wynik["powod"]:
+                    tekst += f": {wynik['powod']}"
+                poziom = (
+                    messages.SUCCESS
+                    if status in ("wyslano", "zaktualizowano", "bez_zmian")
+                    else messages.WARNING
+                )
+                self.message_user(request, tekst, poziom)
+                return HttpResponseRedirect(url_rekordu)
+
+        if obj.konflikt is None and request.method == "GET":
+            self.message_user(
+                request, "Ten rekord nie ma konfliktu z DSpace.", messages.INFO
+            )
+            return HttpResponseRedirect(url_rekordu)
+
+        context = {
+            **self.admin_site.each_context(request),
+            "opts": self.model._meta,
+            "original": obj,
+            "title": "Konflikt ze zmianami w DSpace",
+            "rekord": obj.object,
+            "wiersze": wiersze_konfliktu(obj.konflikt),
+            "wykryto": _wykryto(obj.konflikt),
+            "repozytorium_url": public_url_for_sent(obj),
+            "moze_nadpisac": moze,
+            "url_rekordu": url_rekordu,
+        }
+        return TemplateResponse(
+            request, "admin/dspace_api/senttodspace/konflikt.html", context
         )
 
 
