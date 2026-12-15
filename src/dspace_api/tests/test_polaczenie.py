@@ -196,6 +196,7 @@ def serwer_https(tmp_path):
 
     serwer = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     kontekst = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    kontekst.minimum_version = ssl.TLSVersion.TLSv1_2
     kontekst.load_cert_chain(cert_pem, klucz_pem)
     serwer.socket = kontekst.wrap_socket(serwer.socket, server_side=True)
     watek = threading.Thread(target=serwer.serve_forever, daemon=True)

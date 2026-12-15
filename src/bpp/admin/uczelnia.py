@@ -1002,10 +1002,12 @@ class UczelniaAdmin(
 
     @staticmethod
     def _polaczenie_dspace(obj):
-        """Adres, login i hasło DSpace (``None`` dla brakującej uczelni)."""
+        """Adres, login, hasło i adres IP DSpace (``None`` dla brakującej
+        uczelni). Puste wartości jako ``""`` — pusty adres IP to ``None``
+        w bazie, a ``""`` z formularza."""
         if obj is None:
             return None
-        return tuple(getattr(obj, pole) for pole in POLA_POLACZENIA_DSPACE)
+        return tuple(getattr(obj, pole) or "" for pole in POLA_POLACZENIA_DSPACE)
 
     def save_model(self, request, obj, form, change):
         if obj.site_id is None and not change:
