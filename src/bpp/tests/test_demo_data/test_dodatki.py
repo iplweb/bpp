@@ -69,6 +69,10 @@ def _create(manifest, *extra):
         "--seed=11",
         f"--manifest-out={manifest}",
         "--batch-size=50",
+        # Żaden test w tym module nie sprawdza punktów, slotów ani liczby N,
+        # a przeliczenie ewaluacji to ~85% czasu generowania (~12 z ~14 s na
+        # test). Ewaluację danych demo sprawdza test_ewaluacja.py.
+        "--bez-ewaluacji",
         "--yes-i-am-sure",
         f"--confirm-db={connection.settings_dict['NAME']}",
         *extra,
