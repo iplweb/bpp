@@ -1,17 +1,17 @@
+"""Lookupy grappelli nie omijają uprawnień admina (GHSA-3647-fpv3-v4gj).
+
+Poprawka jest w django-grappelli 5.0.2 / 4.0.6. BPP używa forka grappelli
+(zakładki formularza), więc te testy pilnują, żeby przy kolejnym
+przenoszeniu forka na nowe wydanie poprawka nie zginęła.
+"""
+
 import json
 
 import pytest
-from django.contrib.auth.models import Permission
-from django.urls import resolve, reverse
+from django.contrib.auth.models import Group, Permission
 from model_bakery import baker
 
 from bpp.models import BppUser, Jezyk
-from django_bpp.grappelli_lookup import (
-    BppAutocompleteLookup,
-    BppM2MLookup,
-    BppRelatedLookup,
-    klucz_filtra_dozwolony,
-)
 
 RELATED_URL = "/grappelli/lookup/related/"
 M2M_URL = "/grappelli/lookup/m2m/"
@@ -26,18 +26,17 @@ def staff_client(client, db):
     return client
 
 
-def test_trasy_wskazuja_na_widoki_bpp():
-    assert resolve(RELATED_URL).func.view_class is BppRelatedLookup
-    assert resolve(M2M_URL).func.view_class is BppM2MLookup
-    assert resolve(AUTOCOMPLETE_URL).func.view_class is BppAutocompleteLookup
-    assert reverse("grp_related_lookup") == RELATED_URL
-    assert reverse("grp_m2m_lookup") == M2M_URL
-    assert reverse("grp_autocomplete_lookup") == AUTOCOMPLETE_URL
+def _dane(res):
+    """Obiekty zwrócone przez lookup (bez pustej odpowiedzi „nic”)."""
+    assert res.status_code in (200, 403)
+    if res.status_code == 403:
+        return []
+    return [x for x in json.loads(res.content) if x.get("value") is not None]
 
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("url", [RELATED_URL, M2M_URL])
-def test_staff_bez_uprawnien_do_uzytkownikow(staff_client, url):
+def test_staff_bez_uprawnien_nie_widzi_uzytkownikow(staff_client, url):
     res = staff_client.get(
         url,
         {
@@ -46,7 +45,7 @@ def test_staff_bez_uprawnien_do_uzytkownikow(staff_client, url):
             "model_name": "bppuser",
         },
     )
-    assert res.status_code == 403
+    assert _dane(res) == []
 
 
 @pytest.mark.django_db
@@ -55,57 +54,48 @@ def test_staff_bez_uprawnien_autocomplete(staff_client):
         AUTOCOMPLETE_URL,
         {"term": "a", "app_label": "bpp", "model_name": "bppuser"},
     )
-    assert res.status_code == 403
+    assert _dane(res) == []
 
 
 @pytest.mark.django_db
 def test_model_spoza_admina_odrzucony(admin_client):
     res = admin_client.get(
         RELATED_URL,
-        {"object_id": "1", "app_label": "sessions", "model_name": "session"},
+        {
+            "object_id": admin_client.session.session_key,
+            "app_label": "sessions",
+            "model_name": "session",
+        },
     )
-    assert res.status_code == 403
+    assert _dane(res) == []
 
 
 @pytest.mark.django_db
 @pytest.mark.parametrize(
-    "query_string",
+    "lookup,prawdziwy_prefiks",
     [
-        "password__startswith=pbkdf2",
-        "user__password__startswith=x",
-        "groups__name=x",
-        "nazwa__regex=.*",
-        "nazwa__startswith=a",
-        "bppuser__username=admin",
-        "zle",
+        ("password__startswith", lambda u: u.password[:8]),
+        ("groups__name__startswith", lambda u: "tajn"),
     ],
 )
-def test_query_string_odrzucany(admin_client, query_string):
-    jezyk = baker.make(Jezyk)
-    res = admin_client.get(
-        RELATED_URL,
-        {
-            "object_id": str(jezyk.pk),
-            "app_label": "bpp",
-            "model_name": "jezyk",
-            "query_string": query_string,
-        },
-    )
-    assert res.status_code == 403
+def test_query_string_nie_jest_wyrocznia(
+    admin_client, admin_user, lookup, prawdziwy_prefiks
+):
+    """Odpowiedź nie może zależeć od tego, czy wartość pasuje do filtra."""
+    admin_user.groups.add(Group.objects.create(name="tajna-grupa"))
 
+    def zapytaj(prefiks):
+        return admin_client.get(
+            RELATED_URL,
+            {
+                "object_id": str(admin_user.pk),
+                "app_label": "bpp",
+                "model_name": "bppuser",
+                "query_string": f"{lookup}={prefiks}",
+            },
+        ).content
 
-@pytest.mark.django_db
-def test_query_string_przez_relacje_do_uzytkownika_odrzucany(admin_client):
-    res = admin_client.get(
-        RELATED_URL,
-        {
-            "object_id": str(admin_client.session["_auth_user_id"]),
-            "app_label": "bpp",
-            "model_name": "bppuser",
-            "query_string": "auth_token__key__startswith=a",
-        },
-    )
-    assert res.status_code == 403
+    assert zapytaj(prawdziwy_prefiks(admin_user)) == zapytaj("~nie-pasuje~")
 
 
 @pytest.mark.django_db
@@ -113,13 +103,13 @@ def test_to_field_wrazliwy_odrzucony(admin_client, admin_user):
     res = admin_client.get(
         RELATED_URL,
         {
-            "object_id": str(admin_user.pk),
+            "object_id": admin_user.password,
             "app_label": "bpp",
             "model_name": "bppuser",
             "to_field": "password",
         },
     )
-    assert res.status_code == 403
+    assert _dane(res) == []
 
 
 @pytest.mark.django_db
@@ -135,12 +125,10 @@ def test_lookup_z_uprawnieniem_view_zwraca_etykiete(staff_client):
             "app_label": "bpp",
             "model_name": "jezyk",
             "to_field": "id",
-            # Tak grappelli przekazuje ``limit_choices_to={"widoczny": True}``
             "query_string": "widoczny=1:_to_field=id",
         },
     )
-    assert res.status_code == 200
-    data = json.loads(res.content)
+    data = _dane(res)
     assert data[0]["value"] == str(jezyk.pk)
     assert "klingoński" in data[0]["label"]
 
@@ -160,8 +148,7 @@ def test_m2m_lookup_z_uprawnieniem_view(staff_client):
             "model_name": "jezyk",
         },
     )
-    assert res.status_code == 200
-    labels = [x["label"] for x in json.loads(res.content)]
+    labels = [x["label"] for x in _dane(res)]
     assert any("aaa1" in x for x in labels)
     assert any("bbb2" in x for x in labels)
 
@@ -173,48 +160,3 @@ def test_autocomplete_nieznany_model(admin_client):
         {"term": "a", "app_label": "bpp", "model_name": "nieistnieje"},
     )
     assert res.status_code == 200
-
-
-@pytest.mark.django_db
-def test_klucze_limit_choices_to_uzywane_w_bpp():
-    from django.contrib.contenttypes.models import ContentType
-
-    assert klucz_filtra_dozwolony(Jezyk, "widoczny")
-    assert klucz_filtra_dozwolony(ContentType, "app_label")
-    assert klucz_filtra_dozwolony(ContentType, "model__in")
-    assert not klucz_filtra_dozwolony(ContentType, "model__regex")
-
-
-def _raw_id_pola():
-    from django.contrib import admin
-    from django.contrib.admin.widgets import url_params_from_lookup_dict
-
-    for model, model_admin in list(admin.site._registry.items()):
-        admini = [(model, model_admin)] + [
-            (inline.model, inline) for inline in model_admin.inlines
-        ]
-        for m, ma in admini:
-            for nazwa in getattr(ma, "raw_id_fields", ()):
-                pole = m._meta.get_field(nazwa)
-                yield (
-                    f"{m._meta.label}.{nazwa}",
-                    pole.remote_field.model,
-                    url_params_from_lookup_dict(pole.remote_field.limit_choices_to),
-                )
-
-
-def test_raw_id_fields_w_adminie_przechodza_walidacje():
-    from django.contrib import admin
-
-    sprawdzone = 0
-    for etykieta, cel, parametry in _raw_id_pola():
-        if cel not in admin.site._registry:
-            # Django nie renderuje linku lookupu dla modelu spoza admina,
-            # więc grappelli nie ma skąd wziąć app_label/model_name.
-            continue
-        for klucz in parametry:
-            if klucz == "_to_field":
-                continue
-            assert klucz_filtra_dozwolony(cel, klucz), (etykieta, klucz)
-        sprawdzone += 1
-    assert sprawdzone > 0
