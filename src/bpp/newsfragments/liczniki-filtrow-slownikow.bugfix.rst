@@ -1,0 +1,1 @@
+Panel administracyjny: na listach słowników „Typy MNiSW”, „Zewnętrzne bazy danych”, „Rzeczowniki” i „Typy identyfikatorów autorów” przy filtrach (np. „ukryty”) znów pokazuje się liczba pasujących pozycji. Dotąd liczby się nie pojawiały, a każde otwarcie takiej listy zapisywało w dzienniku błędów ``NoReverseMatch``.
