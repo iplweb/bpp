@@ -26,6 +26,7 @@ from bpp.models import (
     Wydawnictwo_Zwarte,
     Zrodlo,
 )
+from fixtures.dane_modulowe import dane_na_modul
 from integration_tests.xss.ladunki import Tracker, ladunek, ladunek_url
 
 
@@ -56,9 +57,7 @@ def _zatruj(dane: TrujaceDane, numer: int, obiekt, pole: str, wartosc=None):
     dane.pola[numer] = f"{type(obiekt).__name__}.{pole}"
 
 
-@pytest.fixture
-def trujace_dane(
-    db,
+def _zbuduj_trujace_dane(
     uczelnia,
     wydzial,
     jednostka,
@@ -66,8 +65,6 @@ def trujace_dane(
     wydawnictwo_zwarte,
     wydawca,
     dyscyplina1,
-    tytuly,
-    typy_odpowiedzialnosci,
 ) -> TrujaceDane:
     tytul = Tytul.objects.create(nazwa="tytuł trujący", skrot="tr.")
     autor = baker.make(
@@ -164,6 +161,120 @@ def trujace_dane(
     ):
         obiekt.refresh_from_db()
     return dane
+
+
+@pytest.fixture
+def trujace_dane(
+    db,
+    uczelnia,
+    wydzial,
+    jednostka,
+    wydawnictwo_ciagle,
+    wydawnictwo_zwarte,
+    wydawca,
+    dyscyplina1,
+    tytuly,
+    typy_odpowiedzialnosci,
+) -> TrujaceDane:
+    """Trujące dane budowane od nowa dla każdego testu — dla testów
+    transakcyjnych (przeglądarka + live server). Testy bez przeglądarki
+    biorą wariant modułowy (:func:`trujace_dane_z_modulu`)."""
+    return _zbuduj_trujace_dane(
+        uczelnia,
+        wydzial,
+        jednostka,
+        wydawnictwo_ciagle,
+        wydawnictwo_zwarte,
+        wydawca,
+        dyscyplina1,
+    )
+
+
+# --- wariant modułowy ------------------------------------------------------
+#
+# Zbudowanie trujących danych (m.in. ``Rekord.objects.full_refresh()``) to
+# ~0,4 s, a testy HTML-a z serwera robią to ~280 razy. Wariant modułowy
+# buduje je RAZ na moduł (``fixtures.dane_modulowe`` — tam ograniczenia).
+# W module z danymi modułowymi fikstury bazowe, które szukają obiektów po
+# kluczu naturalnym (``uczelnia`` po skrócie „TE”, ``wydzial`` po nazwie),
+# nie znajdą zatrutych obiektów i spróbują założyć drugie (druga uczelnia
+# z tym samym ``Site`` = IntegrityError) — moduł nadpisuje wtedy taką
+# fiksturę obiektem z :class:`TrujaceDane` (patrz ``test_csp_bez_inline``).
+
+# Fikstury bazowe w kolejności zależności: (moduł, nazwa).
+_FIKSTURY_BAZOWE = (
+    ("fixtures.conftest_system", "typy_odpowiedzialnosci"),
+    ("fixtures.conftest_system", "tytuly"),
+    ("fixtures.conftest_system", "jezyki"),
+    ("fixtures.conftest_system", "charaktery_formalne"),
+    ("fixtures.conftest_system", "typy_kbn"),
+    ("fixtures.conftest_system", "statusy_korekt"),
+    ("fixtures.conftest_models", "uczelnia"),
+    ("fixtures.conftest_models", "wydzial"),
+    ("fixtures.conftest_models", "jednostka"),
+    ("fixtures.conftest_publications", "wydawnictwo_ciagle"),
+    ("fixtures.conftest_publications", "wydawnictwo_zwarte"),
+    ("fixtures.conftest_publications", "wydawca"),
+    ("conftest", "pbn_discipline_group"),
+    ("conftest", "pbn_dyscyplina1"),
+    ("conftest", "dyscyplina1"),
+)
+
+
+def _fikstury_bazowe():
+    """Wartości fikstur bazowych bez mechanizmu fikstur pytesta (nie da się
+    ich zażądać z fikstury o zasięgu modułu): woła ich funkcje
+    (``__wrapped__``) z argumentami z wcześniejszych wyników; ``db`` = None,
+    bo wołający już odblokował bazę."""
+    import importlib
+    import inspect
+
+    wartosci = {}
+    for modul, nazwa in _FIKSTURY_BAZOWE:
+        funkcja = getattr(importlib.import_module(modul), nazwa).__wrapped__
+        argumenty = {a: wartosci.get(a) for a in inspect.signature(funkcja).parameters}
+        wartosci[nazwa] = funkcja(**argumenty)
+    return wartosci
+
+
+def _zbuduj_trujace_dane_modulu():
+    b = _fikstury_bazowe()
+    return _zbuduj_trujace_dane(
+        b["uczelnia"],
+        b["wydzial"],
+        b["jednostka"],
+        b["wydawnictwo_ciagle"],
+        b["wydawnictwo_zwarte"],
+        b["wydawca"],
+        b["dyscyplina1"],
+    )
+
+
+@pytest.fixture(scope="module")
+def _trujace_dane_modulu(request, django_db_setup, django_db_blocker):
+    yield from dane_na_modul(request, django_db_blocker, _zbuduj_trujace_dane_modulu)
+
+
+@pytest.fixture
+def trujace_dane_z_modulu(db, _trujace_dane_modulu) -> TrujaceDane:
+    """Dane z :func:`_trujace_dane_modulu`, ze świeżymi obiektami.
+
+    Test (albo fikstura typu ``trujacy_wiersz_listy_ministerialnej``) może
+    zmienić obiekt w Pythonie i w bazie; rollback cofa tylko bazę. Dlatego
+    każdy test dostaje nowe instancje wczytane z bazy i własną kopię
+    ``pola`` (fikstury dopisują do niej ładunki)."""
+    from dataclasses import fields
+
+    from django.db.models import Model
+
+    wartosci = {}
+    for pole in fields(_trujace_dane_modulu):
+        obiekt = getattr(_trujace_dane_modulu, pole.name)
+        if isinstance(obiekt, Model):
+            obiekt = type(obiekt)._base_manager.get(pk=obiekt.pk)
+        wartosci[pole.name] = obiekt
+    wartosci["pola"] = dict(_trujace_dane_modulu.pola)
+    return TrujaceDane(**wartosci)
 
 
 @pytest.fixture
