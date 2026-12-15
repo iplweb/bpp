@@ -1059,6 +1059,12 @@ zwarte = zwarte_publikacja
 
 
 def pytest_configure(config):  # noqa
+    # Wolne testy na początek porcji workerów xdist — fixtures/kolejnosc_xdist.py
+    from fixtures.kolejnosc_xdist import WolneTestyNajpierw
+
+    if not config.pluginmanager.has_plugin("bpp-wolne-testy-najpierw"):
+        config.pluginmanager.register(WolneTestyNajpierw(), "bpp-wolne-testy-najpierw")
+
     try:
         import http.client
 
