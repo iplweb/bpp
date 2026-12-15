@@ -120,13 +120,13 @@ def test_nazwy_kolekcji_dspace_niedostepny_daje_uuid(uczelnia_dspace):
 # --- Komunikat po wysyłce ------------------------------------------------------
 
 
-def _wynik(uczelnia, status, kolekcje=(), powod="", handle=""):
+def _wynik(uczelnia, status, kolekcje=(), powod="", url=""):
     return {
         "uczelnia": uczelnia,
         "status": status,
         "powod": powod,
         "kolekcje": list(kolekcje),
-        "handle": handle,
+        "url": url,
     }
 
 
@@ -331,7 +331,12 @@ def _wyslij(uczelnia, ile):
     with mock.patch(
         "dspace_api.actions.eksportuj_rekord",
         side_effect=lambda rec: [
-            _wynik(uczelnia, "wyslano", [WLASCICIELSKA], handle=f"1/{next(numery)}")
+            _wynik(
+                uczelnia,
+                "wyslano",
+                [WLASCICIELSKA],
+                url=f"https://repo/handle/1/{next(numery)}",
+            )
         ],
     ):
         wyslij_do_dspace(modeladmin, mock.Mock(), qs)

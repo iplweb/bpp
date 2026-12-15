@@ -257,6 +257,21 @@ def _pole_tylko_do_odczytu(uczelnia, lr):
     )
 
 
+def _wartosc_poczatkowa(uczelnia, odp):
+    """Co pokazać w polu linku: zapisany adres, handle (gdy repozytorium go
+    używa), a na końcu adres z UUID rekordu."""
+    from dspace_api.links import handle_do_zapisu, url_z_uuid
+
+    if odp is None:
+        return ""
+    return (
+        odp.url
+        or handle_do_zapisu(uczelnia, odp.handle)
+        or url_z_uuid(uczelnia, odp.dspace_uuid)
+        or ""
+    )
+
+
 def _pole_linku(uczelnia, lr):
     """Pole z linkiem pracy w repozytorium ``uczelnia``; wartość początkowa —
     aktualny odpowiednik rekordu (jeśli jest)."""
@@ -274,12 +289,13 @@ def _pole_linku(uczelnia, lr):
         else:
             help_text = (
                 "Link nie jest pokazywany na stronie pracy: z samego handle "
-                "nie da się go zbudować, bo uczelnia nie ma adresu repozytorium."
+                "nie da się go zbudować, bo uczelnia nie ma adresu repozytorium "
+                "albo repozytorium nie używa handle."
             )
     return forms.CharField(
         label=str(uczelnia),
         required=False,
-        initial=(odp.url or odp.handle) if odp else "",
+        initial=_wartosc_poczatkowa(uczelnia, odp),
         widget=forms.TextInput(attrs={"class": "vTextField"}),
         help_text=help_text,
     )
@@ -288,12 +304,21 @@ def _pole_linku(uczelnia, lr):
 def _clean_linku(nazwa, uczelnia):
     def clean(self):
         """``None`` — brak linku (usunięcie); inaczej ``LinkDoRepozytorium``."""
-        from dspace_api.links import rozpoznaj_link_do_repozytorium, url_z_handle
+        from dspace_api.links import (
+            rozpoznaj_link_do_repozytorium,
+            url_z_handle,
+            uzywa_handle,
+        )
 
         tekst = (self.cleaned_data.get(nazwa) or "").strip()
         if not tekst:
             return None
         link = rozpoznaj_link_do_repozytorium(tekst)
+        if not link.url and not uzywa_handle(uczelnia):
+            raise forms.ValidationError(
+                "Repozytorium tej uczelni nie używa handle. Wklej pełny adres "
+                "pracy w repozytorium (https://…)."
+            )
         if not link.url and url_z_handle(uczelnia, link.handle) is None:
             raise forms.ValidationError(
                 "Z samego handle nie da się zbudować linku, bo uczelnia nie "

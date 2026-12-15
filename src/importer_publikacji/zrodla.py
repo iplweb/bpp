@@ -714,6 +714,7 @@ def _dolacz_dspace(session, result) -> dict | None:
     trafia do ``session.matched_data[KLUCZ_DSPACE]`` i przy tworzeniu
     rekordu w BPP zapisuje się jako ``Odpowiednik_DSpace``.
     """
+    from dspace_api.links import handle_do_zapisu
     from dspace_api.wyszukiwanie import _normalizuj_doi_z_wartosci
 
     uczelnia = session.uczelnia
@@ -763,8 +764,9 @@ def _dolacz_dspace(session, result) -> dict | None:
         )
 
     rekord = zgodne[0]
+    handle = handle_do_zapisu(uczelnia, rekord.handle)
     session.matched_data[KLUCZ_DSPACE] = {
-        "handle": rekord.handle,
+        "handle": handle,
         "uuid": rekord.uuid,
         "url": rekord.url,
     }
@@ -773,7 +775,7 @@ def _dolacz_dspace(session, result) -> dict | None:
         STAN_ZNALEZIONO,
         po="DOI",
         tytul=rekord.tytul or "",
-        identyfikator=rekord.handle or rekord.uuid,
+        identyfikator=handle or rekord.uuid,
         url=rekord.url,
     )
 

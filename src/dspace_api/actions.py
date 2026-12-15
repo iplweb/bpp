@@ -8,7 +8,7 @@ from django.utils.translation import ngettext
 
 from dspace_api.eksport import eksportuj_rekord
 from dspace_api.kolekcje import liczba_prac, nazwy_kolekcji
-from dspace_api.links import _frontend_base, url_z_handle
+from dspace_api.links import _frontend_base
 from dspace_api.tasks import queue_dspace_export_batch
 
 STATUSY = {
@@ -68,10 +68,7 @@ def linki_do_prac(zmienione):
     do kolekcji w podsumowaniu. ``zmienione`` — pary (rekord, wynik)."""
     if not zmienione or len(zmienione) > MAX_LINKOW_DO_PRAC:
         return ""
-    linki = [
-        (url_z_handle(w["uczelnia"], w["handle"]), Truncator(str(rec)).chars(80))
-        for rec, w in zmienione
-    ]
+    linki = [(w["url"], Truncator(str(rec)).chars(80)) for rec, w in zmienione]
     linki = [(url, tytul) for url, tytul in linki if url]
     if not linki:
         return ""
