@@ -25,6 +25,7 @@ from django.utils.html import strip_tags
 
 from dspace_api.links import _frontend_base
 from dspace_api.models import PEWNOSC
+from dspace_api.polaczenie import przypnij_adres
 from import_common.normalization import normalize_doi
 
 USER_AGENT = "BPP (https://github.com/iplweb/bpp)"
@@ -87,11 +88,13 @@ class Kandydat:
 class PublicznyKlientDSpace:
     """Anonimowy klient wyszukiwarki DSpace 7+ jednej uczelni."""
 
-    def __init__(self, api_endpoint: str, session=None, timeout=30):
+    def __init__(self, api_endpoint: str, session=None, timeout=30, adres_ip=""):
         self.api = (api_endpoint or "").strip().rstrip("/")
         self.front = _frontend_base(self.api)
         self.timeout = timeout
         self.session = session or requests.Session()
+        # Połączenie bezpośrednie po IP (``Uczelnia.dspace_adres_ip``).
+        przypnij_adres(self.session, self.api, adres_ip)
         self.session.headers.setdefault("User-Agent", USER_AGENT)
         self.session.headers.setdefault("Accept", "application/json")
 
@@ -224,14 +227,14 @@ def normalizuj_adres_api_dspace(adres: str) -> str:
     return f"{parsed.scheme}://{parsed.netloc}{sciezka}/server/api"
 
 
-def sprawdz_api_dspace(api: str, session=None, timeout=15) -> dict:
+def sprawdz_api_dspace(api: str, session=None, timeout=15, adres_ip="") -> dict:
     """Sprawdź, czy pod ``api`` odpowiada REST API DSpace 7+ (główny
     dokument API zawiera klucz ``dspaceServer``). Zwraca ten dokument.
 
     Adres musi być wcześniej zwalidowany (``waliduj_url_integracji``).
     Przekierowań nie śledzimy — omijałyby walidację adresu. Rzuca
     ``ValidationError`` z komunikatem dla redaktora."""
-    session = session or requests.Session()
+    session = przypnij_adres(session or requests.Session(), api, adres_ip)
     try:
         res = session.get(
             api,

@@ -4,6 +4,8 @@ import requests
 from dspace_rest_client.client import DSpaceClient as RawDSpaceClient
 from dspace_rest_client.models import Item
 
+from dspace_api.polaczenie import przypnij_adres_uczelni
+
 
 class DSpaceAuthError(RuntimeError):
     pass
@@ -34,6 +36,10 @@ class DSpaceClient:
             username=uczelnia.dspace_api_username,
             password=uczelnia.dspace_api_password,
         )
+        session = getattr(self._raw, "session", None)
+        if session is not None:
+            # Połączenie bezpośrednie po IP (``Uczelnia.dspace_adres_ip``).
+            przypnij_adres_uczelni(session, uczelnia)
 
     def authenticate(self):
         ok = self._raw.authenticate()
