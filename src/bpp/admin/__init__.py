@@ -188,14 +188,14 @@ admin.site.register(Wymiar_Etatu, PreventDeletionAdmin)
 
 @admin.register(Zewnetrzna_Baza_Danych)
 class Zewnetrzna_Baza_DanychAdmin(
-    RestrictDeletionToAdministracjaGroupAdmin, BaseBppAdminMixin, admin.ModelAdmin
+    RestrictDeletionToAdministracjaGroupMixin, BaseBppAdminMixin, admin.ModelAdmin
 ):
     list_display = ["nazwa", "skrot"]
 
 
 @admin.register(Typ_Identyfikatora_Autora)
 class Typ_Identyfikatora_AutoraAdmin(
-    RestrictDeletionToAdministracjaGroupAdmin,
+    RestrictDeletionToAdministracjaGroupMixin,
     BppSortableAdminMixin,
     BaseBppAdminMixin,
     admin.ModelAdmin,
@@ -264,7 +264,7 @@ class Typ_Identyfikatora_AutoraAdmin(
 
 @admin.register(Rzeczownik)
 class RzeczownikAdmin(
-    RestrictDeletionToAdministracjaGroupAdmin, BaseBppAdminMixin, admin.ModelAdmin
+    RestrictDeletionToAdministracjaGroupMixin, BaseBppAdminMixin, admin.ModelAdmin
 ):
     list_display = ["uid", "m"]
     search_fields = ["uid", "m"]
@@ -323,7 +323,7 @@ admin.site.register(StanowiskoDydaktyczne, NazwaISkrotAdmin)
 
 class Typ_KBNAdmin(
     UkryjNieuzywaneMixin,
-    RestrictDeletionToAdministracjaGroupAdmin,
+    RestrictDeletionToAdministracjaGroupMixin,
     BaseBppAdminMixin,
     admin.ModelAdmin,
 ):

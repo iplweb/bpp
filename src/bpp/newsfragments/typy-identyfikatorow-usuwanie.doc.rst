@@ -1,0 +1,1 @@
+Dokumentacja słownika „Typy identyfikatorów autorów” (docs/redaktor/autorzy.md) opisuje dokładniej usuwanie: typu, którego używa choć jeden autor, nie da się usunąć ani pojedynczo, ani akcją „Usuń zaznaczone” — system pokazuje listę blokujących identyfikatorów, a dane autorów zostają. Opisuje też, jak schować serwis ze stron autorów bez usuwania go.

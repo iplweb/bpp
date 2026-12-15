@@ -169,8 +169,16 @@ identyfikator albo wklej cały adres profilu. Gdy adres pasuje do szablonu,
 system zapisze sam identyfikator; gdy nie pasuje (np. angielska wersja
 strony), zapisze cały adres i kafel będzie prowadził wprost do niego. Autor
 może mieć jeden identyfikator w danym serwisie. Typu, którego używa
-choćby jeden autor, nie da się usunąć ze słownika — można za to zmienić jego
-nazwę lub szablon adresu (zmiana od razu obejmie wszystkich autorów).
+choćby jeden autor, nie da się usunąć ze słownika — także akcją „Usuń
+zaznaczone” na liście. System pokazuje wtedy ekran z listą identyfikatorów
+autorów, które blokują usunięcie; wpisane identyfikatory zostają. Ile osób
+używa danego typu, widać w kolumnie „Liczba autorów” na liście słownika.
+Typ bez wpisów można usunąć. Usuwać pozycje słownika mogą tylko osoby
+z grupy „administracja”. Używany typ można przemianować lub zmienić mu
+szablon adresu (zmiana od razu obejmie wszystkich autorów), a żeby schować
+go ze stron autorów bez usuwania, odznacz „pokazuj” przy jego kafelku
+w polu „Kolejność identyfikatorów na stronie autora” (formularz uczelni,
+zakładka „Profil”).
 Autor wpisuje te identyfikatory też sam, na stronie „Mój profil”.
 
 !!! note "Dawne pole „Opis”"
