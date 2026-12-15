@@ -22,6 +22,7 @@ from unittest.mock import MagicMock
 
 import requests
 
+from bpp.util import przypinanie_dns
 from importer_publikacji.providers.www import network
 
 
@@ -95,7 +96,7 @@ def test_safe_get_pins_connection_to_validated_ip(monkeypatch):
         except ValueError:
             return _addrinfo("127.0.0.1", port or 0)  # nazwa → rebinding
 
-    monkeypatch.setattr(network, "_system_getaddrinfo", _rebinding_system)
+    monkeypatch.setattr(przypinanie_dns, "_system_getaddrinfo", _rebinding_system)
 
     captured = {}
 

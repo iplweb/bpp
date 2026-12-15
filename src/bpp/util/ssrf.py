@@ -58,6 +58,38 @@ def ip_is_public(ip: ipaddress._BaseAddress) -> bool:
     )
 
 
+def waliduj_adres_ip_polaczenia_bezposredniego(adres: str) -> None:
+    """Adres IP, pod którym BPP łączy się bezpośrednio z serwerem usługi
+    o znanej nazwie (np. repozytorium DSpace w tej samej sieci wewnętrznej).
+
+    Świadomie dopuszczamy adresy prywatne (10/8, 172.16/12, 192.168/16,
+    fc00::/7) i CGNAT — to cały sens tej opcji — ale nigdy adresów tego
+    samego serwera (loopback), link-local (w tym metadata chmury
+    169.254.169.254), multicast, zarezerwowanych ani ``0.0.0.0``. Adres
+    obowiązuje wyłącznie dla hosta z adresu integracji, a połączenie
+    sprawdza certyfikat TLS wystawiony na nazwę tego hosta. Rzuca
+    ``ValidationError``."""
+    ip = _ip_literal(str(adres).strip())
+    if ip is None:
+        raise ValidationError("Wpisz poprawny adres IPv4 lub IPv6.")
+    if isinstance(ip, ipaddress.IPv6Address):
+        osadzone = _osadzone_ipv4(ip)
+        for v4 in osadzone:
+            waliduj_adres_ip_polaczenia_bezposredniego(str(v4))
+    if (
+        ip.is_loopback
+        or ip.is_link_local
+        or ip.is_multicast
+        or ip.is_unspecified
+        or ip.is_reserved
+    ):
+        raise ValidationError(
+            "Ten adres jest niedozwolony: adresy lokalne (127.0.0.1, ::1), "
+            "link-local (169.254.x.x, fe80::), multicast i zarezerwowane nie "
+            "mogą wskazywać serwera usługi zewnętrznej."
+        )
+
+
 def resolve_ips(hostname: str) -> list[str]:
     """Rozwiąż host na listę adresów IP (v4 i v6). Wydzielony seam — testy
     podmieniają go zamiast globalnego ``socket.getaddrinfo``."""

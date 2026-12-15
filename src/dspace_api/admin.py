@@ -1,4 +1,5 @@
 import logging
+from urllib.parse import urlparse
 
 from django import forms
 from django.contrib import admin, messages
@@ -36,6 +37,7 @@ from dspace_api.odpowiedniki import (
     zastosuj_pewne,
     zastosuj_propozycje,
 )
+from dspace_api.polaczenie import adres_ip_dspace
 from dspace_api.tasks import (
     przelicz_kolekcje_wyslanych,
     wyszukaj_odpowiedniki_w_dspace,
@@ -703,12 +705,21 @@ class Dopasowanie_DSpaceForm(forms.ModelForm):
             return cleaned
         try:
             waliduj_url_integracji(adres)
-            sprawdz_api_dspace(adres)
+            sprawdz_api_dspace(adres, adres_ip=_adres_ip_dla(uczelnia, adres))
         except forms.ValidationError as e:
             self.add_error("adres_repozytorium", e)
             return cleaned
         cleaned["adres_repozytorium"] = adres
         return cleaned
+
+
+def _adres_ip_dla(uczelnia, adres):
+    """Adres IP połączenia bezpośredniego uczelni, o ile ``adres`` wskazuje
+    ten sam host co zapisany adres API DSpace; inaczej pusty napis."""
+    zapisany = (uczelnia.dspace_api_endpoint or "").strip()
+    if not zapisany or urlparse(adres).hostname != urlparse(zapisany).hostname:
+        return ""
+    return adres_ip_dspace(uczelnia)
 
 
 @admin.register(Dopasowanie_DSpace)
@@ -828,10 +839,15 @@ class Dopasowanie_DSpaceAdmin(_TylkoDostepneUczelnieMixin, admin.ModelAdmin):
             # Bez Uczelnia.save(): pełna walidacja modelu mogłaby zablokować
             # zapis przez niezwiązane z DSpace pola; adres jest już
             # zwalidowany w formularzu.
-            type(uczelnia).objects.filter(pk=uczelnia.pk).update(
-                dspace_api_endpoint=adres
-            )
-            uczelnia.dspace_api_endpoint = adres
+            zmiany = {"dspace_api_endpoint": adres}
+            if not _adres_ip_dla(uczelnia, adres):
+                # Adres IP połączenia bezpośredniego dotyczy hosta starego
+                # adresu — przy innym hoście kierowałby połączenia na zły
+                # serwer.
+                zmiany["dspace_adres_ip"] = None
+            type(uczelnia).objects.filter(pk=uczelnia.pk).update(**zmiany)
+            for pole, wartosc in zmiany.items():
+                setattr(uczelnia, pole, wartosc)
             self.log_change(
                 request,
                 uczelnia,

@@ -26,7 +26,10 @@ from bpp.models.soft_delete import BppSoftDeleteManager, BppSoftDeleteSlownikMix
 from bpp.stary_slug import AutoSlugFieldZHistoria
 from bpp.util.pamiec_zadania import zapamietaj
 from bpp.util.ror import waliduj as waliduj_ror
-from bpp.util.ssrf import waliduj_url_integracji_offline
+from bpp.util.ssrf import (
+    waliduj_adres_ip_polaczenia_bezposredniego,
+    waliduj_url_integracji_offline,
+)
 from pbn_api.exceptions import WillNotExportError
 
 from .. import const
@@ -976,6 +979,23 @@ class Uczelnia(
         "(adres repozytorium/items/(uuid)). Wpisany wcześniej handle jest "
         "pomijany.",
     )
+    dspace_adres_ip = models.GenericIPAddressField(
+        "Adres IP serwera repozytorium (połączenie bezpośrednie)",
+        blank=True,
+        null=True,
+        default=None,
+        help_text="Zwykle zostaw puste. Wypełnij tylko wtedy, gdy serwer BPP "
+        "nie może połączyć się z repozytorium pod jego nazwą — np. nazwa "
+        "repozytorium wskazuje na adres publiczny, a oba serwery stoją w tej "
+        "samej sieci wewnętrznej bez możliwości wyjścia na ten adres. BPP "
+        "łączy się wtedy z serwerem repozytorium bezpośrednio pod tym adresem "
+        "IP (np. 172.16.1.10), nadal przedstawiając się nazwą hosta z adresu "
+        "API DSpace i sprawdzając certyfikat TLS wystawiony na tę nazwę. "
+        "Dotyczy wyłącznie połączeń z hostem z adresu API DSpace; linki "
+        "do repozytorium pokazywane na stronach prac pozostają bez zmian. "
+        "Adresy prywatne są dozwolone; lokalne (127.0.0.1, ::1) "
+        "i link-local (169.254.x.x) — nie.",
+    )
     dspace_link_przez_hdl = models.BooleanField(
         "Linki do repozytorium przez hdl.handle.net",
         default=False,
@@ -1439,6 +1459,7 @@ class Uczelnia(
         )
 
         self._waliduj_adresy_i_pliki()
+        self._waliduj_dspace_adres_ip()
         if self.obca_jednostka is not None:
             if self.obca_jednostka.skupia_pracownikow:
                 raise ValidationError(
@@ -1496,6 +1517,22 @@ class Uczelnia(
             if pole in instance.__dict__
         }
         return instance
+
+    def _waliduj_dspace_adres_ip(self):
+        if not self.dspace_adres_ip:
+            return
+        if not (self.dspace_api_endpoint or "").strip():
+            raise ValidationError(
+                {
+                    "dspace_adres_ip": "Adres IP serwera repozytorium ma "
+                    "sens tylko razem z adresem API DSpace — wpisz adres API "
+                    "albo wyczyść to pole."
+                }
+            )
+        try:
+            waliduj_adres_ip_polaczenia_bezposredniego(self.dspace_adres_ip)
+        except ValidationError as e:
+            raise ValidationError({"dspace_adres_ip": e.messages}) from None
 
     def _waliduj_adresy_integracji(self):
         """Walidacja (bez DNS) adresów integracji — tylko pól zmienionych

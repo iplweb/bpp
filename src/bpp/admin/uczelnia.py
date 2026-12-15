@@ -112,6 +112,7 @@ POLA_POLACZENIA_DSPACE = (
     "dspace_api_endpoint",
     "dspace_api_username",
     "dspace_api_password",
+    "dspace_adres_ip",
 )
 
 
@@ -683,6 +684,7 @@ class UczelniaAdmin(
                     "dspace_domyslny_jezyk_dc",
                     "dspace_authority_autorow",
                     "dspace_uzywa_handle",
+                    "dspace_adres_ip",
                     "dspace_link_przez_hdl",
                     "rejestr_pol_dspace_stan",
                     "odpowiedniki_dspace_link",
