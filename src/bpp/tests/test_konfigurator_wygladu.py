@@ -1,5 +1,11 @@
+import copy
+import dataclasses
+import hashlib
 import json
+import os
 import re
+import tempfile
+from pathlib import Path
 
 import pytest
 from django.test import Client
@@ -8,6 +14,80 @@ from model_bakery import baker
 
 from bpp.models import MOTYW_WLASNY, MotywWlasny
 from django_bpp.version import VERSION
+
+# --- zapamiętana kompilacja motywu ---------------------------------------------
+#
+# Kompilacja przez Node'a (``motyw_kompilator._z_node``) to ~4 s czekania na
+# podproces na test, a wynik zależy wyłącznie od danych wejściowych (konfig,
+# adres czcionek) i plików kompilatora. Zapamiętujemy go w pamięci procesu
+# i w katalogu tymczasowym — wspólnym dla workerów xdist i kolejnych
+# przebiegów. Klucz obejmuje treść plików kompilatora, więc po ``make assets``
+# ze zmienionym SCSS/JS kompilujemy od nowa. Zapamiętujemy tylko wyniki
+# deterministyczne (CSS albo odrzucone ustawienia); brak Node'a / assetów
+# i błędy wewnętrzne idą zawsze do prawdziwego kompilatora. Testy ścieżek
+# błędów (serwis HTTP, blokada, brak kompilatora) nie przechodzą przez
+# ``_z_node`` albo podmieniają wcześniejszy krok — działają bez zmian.
+# Wyłączenie: ``BPP_TESTY_BEZ_CACHE_MOTYWU=1``.
+
+_KATALOG_CACHE_MOTYWU = Path(tempfile.gettempdir()) / "bpp-testy-kompilacja-motywu"
+_PLIKI_KOMPILATORA = (
+    "bpp/js/motyw-kompilator-serwer.js",
+    "bpp/js/motyw-konfig.js",
+    "bpp/js/motyw-kompilator.js",
+    "bpp/js/dist/sass-przegladarka.js",
+    "bpp/js/dist/motyw-zrodla-scss.json",
+)
+_cache_motywu = {}
+
+
+def _odcisk_kompilatora():
+    """Skrót treści plików kompilatora; None, gdy któregoś brakuje."""
+    import shutil
+
+    from django.contrib.staticfiles import finders
+
+    skrot = hashlib.sha256(str(shutil.which("node")).encode())
+    for nazwa in _PLIKI_KOMPILATORA:
+        sciezka = finders.find(nazwa)
+        if not sciezka:
+            return None
+        skrot.update(Path(sciezka).read_bytes())
+    return skrot.hexdigest()
+
+
+@pytest.fixture(autouse=True)
+def _zapamietana_kompilacja_motywu(monkeypatch):
+    if os.environ.get("BPP_TESTY_BEZ_CACHE_MOTYWU"):
+        return
+
+    from bpp import motyw_kompilator
+
+    oryginal = motyw_kompilator._z_node
+
+    def _z_node(dane):
+        odcisk = _odcisk_kompilatora()
+        if odcisk is None:
+            return oryginal(dane)
+        klucz = hashlib.sha256(
+            (odcisk + json.dumps(dane, sort_keys=True)).encode()
+        ).hexdigest()
+        plik = _KATALOG_CACHE_MOTYWU / f"{klucz}.json"
+        if klucz not in _cache_motywu and plik.exists():
+            _cache_motywu[klucz] = json.loads(plik.read_text())
+        if klucz not in _cache_motywu:
+            wynik = oryginal(dane)
+            if wynik.rodzaj not in (motyw_kompilator.OK, motyw_kompilator.NIEPOPRAWNE):
+                return wynik
+            _cache_motywu[klucz] = dataclasses.asdict(wynik)
+            _KATALOG_CACHE_MOTYWU.mkdir(exist_ok=True)
+            # Zapis przez plik tymczasowy + rename: równoległy worker nie
+            # przeczyta połowy pliku.
+            tymczasowy = plik.with_suffix(f".{os.getpid()}.tmp")
+            tymczasowy.write_text(json.dumps(_cache_motywu[klucz]))
+            os.replace(tymczasowy, plik)
+        return motyw_kompilator.WynikKompilacji(**copy.deepcopy(_cache_motywu[klucz]))
+
+    monkeypatch.setattr(motyw_kompilator, "_z_node", _z_node)
 
 # Link do CSS-a motywu z plików statycznych (w testach z haszem w nazwie).
 RE_MOTYW_STATYCZNY = re.compile(r'href="[^"]*/scss/app-[^"]*\.css"')

@@ -696,12 +696,15 @@ def _dolacz_crossref(result, popraw_orcidy=False) -> dict | None:
 # --- Repozytorium DSpace uczelni: odpowiednik po DOI --------------------------
 
 
-def _klient_dspace(api_endpoint):
+def _klient_dspace(api_endpoint, adres_ip=""):
     """Publiczny klient wyszukiwarki repozytorium. Osobna funkcja, żeby testy
-    mogły podstawić klienta bez sieci."""
+    mogły podstawić klienta bez sieci. ``adres_ip`` — połączenie bezpośrednie
+    (``Uczelnia.dspace_adres_ip``)."""
     from dspace_api.wyszukiwanie import PublicznyKlientDSpace
 
-    return PublicznyKlientDSpace(api_endpoint, timeout=timeout_drugiego_zrodla())
+    return PublicznyKlientDSpace(
+        api_endpoint, timeout=timeout_drugiego_zrodla(), adres_ip=adres_ip
+    )
 
 
 def _dolacz_dspace(session, result) -> dict | None:
@@ -715,6 +718,7 @@ def _dolacz_dspace(session, result) -> dict | None:
     rekordu w BPP zapisuje się jako ``Odpowiednik_DSpace``.
     """
     from dspace_api.links import handle_do_zapisu
+    from dspace_api.polaczenie import adres_ip_dspace
     from dspace_api.wyszukiwanie import _normalizuj_doi_z_wartosci
 
     uczelnia = session.uczelnia
@@ -727,7 +731,7 @@ def _dolacz_dspace(session, result) -> dict | None:
 
     start = time.monotonic()
     try:
-        rekordy = _klient_dspace(endpoint).szukaj_po_doi(doi)
+        rekordy = _klient_dspace(endpoint, adres_ip_dspace(uczelnia)).szukaj_po_doi(doi)
     except (requests.RequestException, ValueError):
         # ValueError: odpowiedź, która nie jest JSON-em. Repozytorium to
         # dodatek — import idzie dalej bez odpowiednika.

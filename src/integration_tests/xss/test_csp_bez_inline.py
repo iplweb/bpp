@@ -56,6 +56,20 @@ class Wyjatek:
 WYJATKI = {}
 
 
+@pytest.fixture
+def trujace_dane(trujace_dane_z_modulu):
+    """Dane budowane raz na moduł (patrz ``xss/conftest.py``)."""
+    return trujace_dane_z_modulu
+
+
+@pytest.fixture
+def uczelnia(trujace_dane):
+    """Uczelnia z danych modułowych. Zwykła fikstura szuka uczelni po skrócie,
+    który w danych modułowych jest zatruty — założyłaby drugą z tym samym
+    ``Site`` (IntegrityError)."""
+    return trujace_dane.uczelnia
+
+
 def wyjatki_dla(nazwa_strony):
     return [w for w in WYJATKI.values() if nazwa_strony in w.strony]
 

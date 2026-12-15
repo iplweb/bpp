@@ -85,7 +85,7 @@ def test_pewny_odpowiednik_zapisany_po_utworzeniu_rekordu(
     ) as fabryka:
         sesja = _pobierz(sesja, _z_crossref())
 
-    fabryka.assert_called_once_with(API)
+    fabryka.assert_called_once_with(API, "")
     # Do repozytorium idzie wyłącznie DOI.
     klient.szukaj_po_doi.assert_called_once_with(DOI)
     (wpis,) = _wpisy_dspace(sesja)

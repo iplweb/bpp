@@ -21,6 +21,7 @@ from dspace_api.models import (
     Propozycja_Odpowiednika_DSpace,
     SentToDSpace,
 )
+from dspace_api.polaczenie import adres_ip_dspace
 from dspace_api.wyszukiwanie import PublicznyKlientDSpace, znajdz_kandydatow
 
 logger = logging.getLogger(__name__)
@@ -73,7 +74,9 @@ def przeszukaj(dopasowanie: Dopasowanie_DSpace, klient=None) -> Dopasowanie_DSpa
     rekordów BPP i zapisz propozycje. Niczego nie zmienia w rekordach."""
     uczelnia = dopasowanie.uczelnia
     if klient is None:
-        klient = PublicznyKlientDSpace(uczelnia.dspace_api_endpoint)
+        klient = PublicznyKlientDSpace(
+            uczelnia.dspace_api_endpoint, adres_ip=adres_ip_dspace(uczelnia)
+        )
 
     zrodla = list(_rekordy_do_sprawdzenia(uczelnia))
     dopasowanie.status = Dopasowanie_DSpace.STATUS.TRWA

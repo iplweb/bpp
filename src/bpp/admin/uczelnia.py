@@ -112,6 +112,7 @@ POLA_POLACZENIA_DSPACE = (
     "dspace_api_endpoint",
     "dspace_api_username",
     "dspace_api_password",
+    "dspace_adres_ip",
 )
 
 
@@ -683,6 +684,7 @@ class UczelniaAdmin(
                     "dspace_domyslny_jezyk_dc",
                     "dspace_authority_autorow",
                     "dspace_uzywa_handle",
+                    "dspace_adres_ip",
                     "dspace_link_przez_hdl",
                     "rejestr_pol_dspace_stan",
                     "odpowiedniki_dspace_link",
@@ -1000,10 +1002,12 @@ class UczelniaAdmin(
 
     @staticmethod
     def _polaczenie_dspace(obj):
-        """Adres, login i hasło DSpace (``None`` dla brakującej uczelni)."""
+        """Adres, login, hasło i adres IP DSpace (``None`` dla brakującej
+        uczelni). Puste wartości jako ``""`` — pusty adres IP to ``None``
+        w bazie, a ``""`` z formularza."""
         if obj is None:
             return None
-        return tuple(getattr(obj, pole) for pole in POLA_POLACZENIA_DSPACE)
+        return tuple(getattr(obj, pole) or "" for pole in POLA_POLACZENIA_DSPACE)
 
     def save_model(self, request, obj, form, change):
         if obj.site_id is None and not change:
