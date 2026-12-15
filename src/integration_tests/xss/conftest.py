@@ -215,13 +215,30 @@ _FIKSTURY_BAZOWE = (
     ("fixtures.conftest_publications", "wydawnictwo_ciagle"),
     ("fixtures.conftest_publications", "wydawnictwo_zwarte"),
     ("fixtures.conftest_publications", "wydawca"),
+    # ``conftest`` = src/conftest.py (patrz ``_glowny_conftest``).
     ("conftest", "pbn_discipline_group"),
     ("conftest", "pbn_dyscyplina1"),
     ("conftest", "dyscyplina1"),
 )
 
 
-def _fikstury_bazowe():
+def _glowny_conftest(config):
+    """Moduł ``src/conftest.py``. NIE ``import conftest``: conftesty spoza
+    pakietów (bez ``__init__.py``) pytest importuje pod tą samą nazwą
+    ``conftest``, więc w ``sys.modules`` siedzi ostatni zaimportowany (przy
+    pełnej suicie — ``admin_dashboard/tests/conftest.py``)."""
+    from pathlib import Path
+
+    import fixtures
+
+    sciezka = Path(fixtures.__file__).parent.parent / "conftest.py"
+    for plugin in config.pluginmanager.get_plugins():
+        if getattr(plugin, "__file__", None) == str(sciezka):
+            return plugin
+    raise LookupError(sciezka)
+
+
+def _fikstury_bazowe(config):
     """Wartości fikstur bazowych bez mechanizmu fikstur pytesta (nie da się
     ich zażądać z fikstury o zasięgu modułu): woła ich funkcje
     (``__wrapped__``) z argumentami z wcześniejszych wyników; ``db`` = None,
@@ -231,14 +248,18 @@ def _fikstury_bazowe():
 
     wartosci = {}
     for modul, nazwa in _FIKSTURY_BAZOWE:
-        funkcja = getattr(importlib.import_module(modul), nazwa).__wrapped__
+        if modul == "conftest":
+            zrodlo = _glowny_conftest(config)
+        else:
+            zrodlo = importlib.import_module(modul)
+        funkcja = getattr(zrodlo, nazwa).__wrapped__
         argumenty = {a: wartosci.get(a) for a in inspect.signature(funkcja).parameters}
         wartosci[nazwa] = funkcja(**argumenty)
     return wartosci
 
 
-def _zbuduj_trujace_dane_modulu():
-    b = _fikstury_bazowe()
+def _zbuduj_trujace_dane_modulu(config):
+    b = _fikstury_bazowe(config)
     return _zbuduj_trujace_dane(
         b["uczelnia"],
         b["wydzial"],
@@ -252,7 +273,11 @@ def _zbuduj_trujace_dane_modulu():
 
 @pytest.fixture(scope="module")
 def _trujace_dane_modulu(request, django_db_setup, django_db_blocker):
-    yield from dane_na_modul(request, django_db_blocker, _zbuduj_trujace_dane_modulu)
+    yield from dane_na_modul(
+        request,
+        django_db_blocker,
+        lambda: _zbuduj_trujace_dane_modulu(request.config),
+    )
 
 
 @pytest.fixture
