@@ -1,0 +1,1 @@
+Nowe ustawienie uczelni „Repozytorium używa handle” (domyślnie zaznaczone). Gdy repozytorium DSpace nie korzysta z handle (np. ma zaślepkowy prefiks 123456789), BPP nie zapisuje ani nie pokazuje handle rekordów, a link „Repozytorium DSpace” na stronie pracy prowadzi przez UUID rekordu (adres repozytorium/items/UUID).

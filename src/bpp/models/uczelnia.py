@@ -966,6 +966,16 @@ class Uczelnia(
         "pole autora (dc.contributor.author) jest w DSpace kontrolowane "
         "słownikiem (authority-controlled) — inaczej DSpace odrzuci zapis.",
     )
+    dspace_uzywa_handle = models.BooleanField(
+        "Repozytorium używa handle",
+        default=True,
+        help_text="Odznacz, gdy repozytorium DSpace nie korzysta z handle "
+        "(np. ma zaślepkowy prefiks 123456789 i nie jest zarejestrowane "
+        "w Handle.net). BPP nie zapisuje wtedy handle rekordów i nie pokazuje "
+        "go; link do pracy w repozytorium prowadzi przez UUID rekordu "
+        "(adres repozytorium/items/(uuid)). Wpisany wcześniej handle jest "
+        "pomijany.",
+    )
     dspace_link_przez_hdl = models.BooleanField(
         "Linki do repozytorium przez hdl.handle.net",
         default=False,
@@ -974,7 +984,8 @@ class Uczelnia(
         "Zaznacz tylko wtedy, gdy prefiks handle repozytorium jest "
         "zarejestrowany i serwer handle repozytorium jest osiągalny z "
         "internetu. Gdy odznaczone, link prowadzi przez adres repozytorium "
-        "(adres repozytorium/handle/(handle)) — to działa zawsze.",
+        "(adres repozytorium/handle/(handle)) — to działa zawsze. Bez "
+        "znaczenia, gdy repozytorium nie używa handle.",
     )
 
     ror_id = models.CharField(

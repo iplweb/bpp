@@ -52,6 +52,7 @@ uczelni, zakładkę **„DSpace”** i sekcję **„Repozytorium DSpace (eksport
 | **Hasło API DSpace** | Hasło konta API. Przechowywane w bazie **w postaci zaszyfrowanej**. Zapisanego hasła formularz nie wyświetla — pole zostaje puste; wpisz hasło tylko wtedy, gdy chcesz je zmienić. |
 | **Domyślny język dc.language.iso** | Język wpisywany do metadanych Dublin Core, gdy rekord go nie określa (domyślnie `pl`). |
 | **Wysyłaj identyfikatory autorów (authority)** | Gdy zaznaczone, każdy autor (`dc.contributor.author`) i redaktor (`dc.contributor.editor`) dostaje w `authority` swój identyfikator z BPP, a gdy ma ORCID — także ORCID: `bpp:123` albo `bpp:123|orcid:0000-0000-0000-000X` (confidence 600). Repozytorium może dzięki temu linkować do strony autora w BPP, np. przez adres `/bpp/autor/orcid/<ORCID>/`, który przekierowuje na stronę autora o tym ORCID. Osoby ze schowaną stroną w BPP idą bez identyfikatora. **Zaznacz dopiero wtedy, gdy oba pola są w DSpace kontrolowane słownikiem** (`authority.controlled.dc.contributor.author = true` i `authority.controlled.dc.contributor.editor = true`) — inaczej DSpace odrzuci cały zapis. Domyślnie odznaczone. |
+| **Repozytorium używa handle** | Domyślnie zaznaczone. Odznacz, gdy repozytorium nie korzysta z handle — np. ma zaślepkowy prefiks `123456789` i nie jest zarejestrowane w Handle.net, więc jego „handle” nie są prawdziwymi trwałymi identyfikatorami. BPP nie zapisuje wtedy handle rekordów (ani przy wysyłce, ani przy wyszukiwaniu odpowiedników, ani z linku wpisanego ręcznie), a link do pracy prowadzi przez UUID rekordu: `{adres repozytorium}/items/{UUID}`. Handle zapisany wcześniej jest pomijany i znika przy najbliższej wysyłce rekordu. Samego handle nie da się wtedy wpisać jako linku — trzeba wkleić pełny adres pracy w repozytorium. |
 | **Linki do repozytorium przez hdl.handle.net** | Gdy zaznaczone, link „Repozytorium DSpace” na stronie pracy prowadzi przez globalny resolver `https://hdl.handle.net/<handle>`. Zaznacz tylko wtedy, gdy prefiks handle repozytorium jest zarejestrowany i serwer handle repozytorium jest osiągalny z internetu (sprawdź, czy przykładowy link `https://hdl.handle.net/<handle>` otwiera rekord). Domyślnie odznaczone — link prowadzi przez adres repozytorium (`…/handle/<handle>`), co działa zawsze. |
 | **Rejestr pól DSpace** | Kiedy BPP ostatnio pobrało listę pól z rejestru metadanych DSpace i ile ich jest, oraz przycisk **„Autoryzuj ponownie”** (opis niżej). |
 
@@ -350,6 +351,9 @@ DSpace przy tworzeniu itemu, jako `{adres repozytorium}/handle/{handle}`,
 gdzie adres repozytorium wyprowadzany jest z **Adresu API DSpace** (po
 odcięciu `/server/api`). Rekordy wysłane zanim wdrożono zapisywanie
 handle uzupełnią go automatycznie przy najbliższej ponownej wysyłce.
+Gdy handle rekordu nie jest znany albo uczelnia odznaczyła **„Repozytorium
+używa handle”**, link prowadzi przez UUID itemu:
+`{adres repozytorium}/items/{UUID}`.
 
 Ten sam link pojawia się też:
 

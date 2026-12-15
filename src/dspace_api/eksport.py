@@ -4,6 +4,7 @@ import traceback
 from dspace_api.adapters import adapter_for
 from dspace_api.client import DSpaceClient
 from dspace_api.konflikty import opis_konfliktu, pola_zarzadzane, roznice
+from dspace_api.links import public_url_for_sent, url_rekordu, uzywa_handle
 from dspace_api.models import Mapowanie_DSpace, SentToDSpace
 from dspace_api.pola import mapowanie_pol_dla
 from dspace_api.reguly import (
@@ -25,10 +26,10 @@ def eksportuj_rekord(rec):
     return wyniki
 
 
-def _wynik(uczelnia, status, powod="", kolekcje=(), handle="", sent_id=None):
+def _wynik(uczelnia, status, powod="", kolekcje=(), url="", sent_id=None):
     """``kolekcje`` — UUID (str) kolekcji, w których rekord jest po wysyłce:
     najpierw właścicielska (z mapowania charakteru), potem z reguł;
-    ``handle`` — handle itemu w DSpace (link w komunikacie po wysyłce);
+    ``url`` — publiczny adres itemu w DSpace (link w komunikacie po wysyłce);
     ``sent_id`` — PK ``SentToDSpace`` (przy konflikcie: link do podglądu
     różnic w adminie).
 
@@ -41,7 +42,7 @@ def _wynik(uczelnia, status, powod="", kolekcje=(), handle="", sent_id=None):
         "status": status,
         "powod": powod,
         "kolekcje": list(kolekcje),
-        "handle": handle or "",
+        "url": url or "",
         "sent_id": sent_id,
     }
 
@@ -114,10 +115,13 @@ def _reconcile_bitstreams(client, item_uuid, aktualne, biezace):
         del biezace[el_id]
 
 
-def _backfill_handle(client, item_uuid, handle):
+def _backfill_handle(client, uczelnia, item_uuid, handle):
     """Handle to dodatek (link do repozytorium), nie krytyczny element synchro.
     Gdy go nie znamy (stary rekord / aktualizacja bez zapisanego handle),
-    próbujemy go doczytać — ale błąd nie może wywrócić wysyłki."""
+    próbujemy go doczytać — ale błąd nie może wywrócić wysyłki. Gdy
+    repozytorium nie używa handle, nie zapisujemy go wcale (link z UUID)."""
+    if not uzywa_handle(uczelnia):
+        return ""
     if handle or not item_uuid:
         return handle
     try:
@@ -169,7 +173,7 @@ def _aktualizuj_item(client, rec, uczelnia, sent, dc, mapowanie_pol, nadpisz):
                 uczelnia,
                 "konflikt",
                 opis_konfliktu(pola),
-                handle=sent.dspace_handle,
+                url=public_url_for_sent(sent) or "",
                 sent_id=sent.pk,
             )
     # Dopiero teraz to jest próba wysyłki — konflikt nie zmienia
@@ -255,7 +259,7 @@ def _eksportuj_do_uczelni(rec, uczelnia, nadpisz=False):
             item_uuid, handle = client.create_item(mapowanie.collection_uuid, dc)
             status = "wyslano"
         metadane_zapisane = True
-        handle = _backfill_handle(client, item_uuid, handle)
+        handle = _backfill_handle(client, uczelnia, item_uuid, handle)
         _reconcile_bitstreams(client, item_uuid, aktualne, biezace)
         synchronizuj_kolekcje(client, item_uuid, docelowe, nieustalone, mapped)
         SentToDSpace.objects.mark_as_successful(
@@ -270,7 +274,7 @@ def _eksportuj_do_uczelni(rec, uczelnia, nadpisz=False):
             uczelnia,
             status,
             kolekcje=[str(mapowanie.collection_uuid), *sorted(docelowe)],
-            handle=handle,
+            url=url_rekordu(uczelnia, handle, item_uuid) or "",
         )
     except Exception as e:
         SentToDSpace.objects.mark_as_failed(
