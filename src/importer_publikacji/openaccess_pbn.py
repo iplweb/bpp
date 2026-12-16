@@ -25,6 +25,11 @@ POLA_SLOWNIKOWE = {
     "openaccess_czas_publikacji": "releaseDateMode",
 }
 
+#: PBN zapisał kiedyś sam rok (np. ``"2025"``) jako sekundy od 1970 —
+#: ``1970-01-01T00:33:45Z`` (ustalone przy FD#281). Takiej daty nie
+#: proponujemy, redakcja uzupełni ją ręcznie.
+DATA_ZEPSUTA_W_PBN = datetime.date(1970, 1, 1)
+
 #: Pola daty udostępnienia — pełna data ALBO miesiąc i rok (FD#281).
 POLA_DATY = (
     "openaccess_data_opublikowania",
@@ -74,10 +79,14 @@ def data_udostepnienia(oa: dict | None):
     pelna = oa.get("releaseDate")
     if pelna:
         try:
-            return datetime.date.fromisoformat(str(pelna)[:10]), None, None
+            data = datetime.date.fromisoformat(str(pelna)[:10])
         except ValueError:
             logger.warning("Nieprawidłowa data udostępnienia OA z PBN: %r", pelna)
             return None, None, None
+        if data == DATA_ZEPSUTA_W_PBN:
+            logger.warning("Pomijam zepsutą datę udostępnienia OA z PBN: %r", pelna)
+            return None, None, None
+        return data, None, None
     rok, miesiac = oa.get("releaseDateYear"), oa.get("releaseDateMonth")
     if rok is None or not miesiac:
         return None, None, None

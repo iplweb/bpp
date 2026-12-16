@@ -567,15 +567,22 @@ def _wiersz_oa_miesiecy(rekord, p):
     jest, oa = _open_access(p)
     if not jest:
         return None
+    miesiace = openaccess_pbn.ilosc_miesiecy(oa)
     wiersz = _wiersz_prosty(
         rekord,
         "openaccess_ilosc_miesiecy",
-        openaccess_pbn.ilosc_miesiecy(oa),
+        # Jako tekst: zero to prawidłowa wartość (eksport do PBN wysyła
+        # ``months: "0"``), a ``_wiersz_prosty`` pokazałby je jako „—”.
+        str(miesiace) if miesiace is not None else None,
         normalizuj=reguly.rok,
         do_zapisu=int,
     )
-    if wiersz is not None:
-        wiersz.etykieta = ETYKIETY_OA["openaccess_ilosc_miesiecy"]
+    if wiersz is None:
+        return None
+    wiersz.etykieta = ETYKIETY_OA["openaccess_ilosc_miesiecy"]
+    obecna = rekord.openaccess_ilosc_miesiecy
+    wiersz.bpp = str(obecna) if obecna is not None else PUSTE
+    wiersz.zmiana = _zmiana(wiersz.status, wiersz.bpp, wiersz.zrodlo)
     return wiersz
 
 

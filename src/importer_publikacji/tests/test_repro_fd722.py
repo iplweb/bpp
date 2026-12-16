@@ -379,3 +379,22 @@ def test_publikacja_pbn_ma_blok_oa_w_extra():
     assert _publikacja().extra[openaccess_pbn.KLUCZ] == OA
     # Sama licencja: nic ponad ``license_url``.
     assert _publikacja({"license": "CC_BY"}).extra[openaccess_pbn.KLUCZ] is None
+
+
+def test_wzbogacanie_zero_miesiecy_jest_widoczne(wydawnictwo_ciagle, openaccess_data):
+    """Zero to prawidłowa liczba miesięcy — nie może wyglądać jak brak."""
+    oa = {**OA, "releaseDateMode": "AFTER_PUBLICATION", "months": "0"}
+    w = _po_kluczu(porownaj(wydawnictwo_ciagle, _publikacja(oa)))
+    assert w["openaccess_ilosc_miesiecy"].status == BRAK_W_BPP
+    assert w["openaccess_ilosc_miesiecy"].zrodlo == "0"
+
+    wydawnictwo_ciagle.openaccess_ilosc_miesiecy = 0
+    wydawnictwo_ciagle.save()
+    w = _po_kluczu(porownaj(wydawnictwo_ciagle, _publikacja({**OA})))
+    assert w["openaccess_ilosc_miesiecy"].status == BRAK_W_ZRODLE
+    assert w["openaccess_ilosc_miesiecy"].bpp == "0"
+
+
+def test_zepsuta_data_1970_z_pbn_jest_pomijana():
+    oa = {**OA, "releaseDate": "1970-01-01T00:33:45Z"}
+    assert openaccess_pbn.data_udostepnienia(oa) == (None, None, None)
