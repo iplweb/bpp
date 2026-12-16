@@ -1,0 +1,9 @@
+{% extends "admin/import_export/change_list_export.html" %}
+
+{# Lista „Powiązania autor-dyscyplina”: przycisk kopii na kolejny rok (FD#719). #}
+{% block object-tools-items %}
+    {{ block.super }}
+    {% if moze_kopiowac_dyscypliny %}
+        <li><a href="{% url 'admin:bpp_autor_dyscyplina_kopiuj_na_kolejny_rok' %}">📋 Kopiuj na kolejny rok</a></li>
+    {% endif %}
+{% endblock %}

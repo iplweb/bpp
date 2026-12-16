@@ -52,16 +52,24 @@ warunki:
 - [ ] Prace z nowego roku wpisane **przed** uzupełnieniem danych —
   otwarte i zapisane ponownie, a dyscypliny przy autorach uzupełnione.
 
-!!! info "Nie ma przycisku „skopiuj z poprzedniego roku”"
-    BPP nie ma funkcji, która jednym kliknięciem przepisuje dyscypliny
-    autorów, punktację czy dyscypliny czasopism z roku poprzedniego na
-    nowy. Przypisania zmieniają się co roku (oświadczenia pracowników,
-    nowe wykazy czasopism), więc i tak trzeba je sprawdzić, a kopia
-    „w ciemno” mogłaby dać błędne sloty. Dane na nowy rok wczytuje się z plików (POL-on, wykaz
-    ministerialny, plik z dyscyplinami) albo wpisuje ręcznie — patrz
-    niżej. Jedynym wyjątkiem są **poziomy wydawców**: administrator
-    systemu może je skopiować poleceniem serwisowym (patrz
-    sekcja „Poziomy wydawców” niżej).
+!!! info "Przycisk „📋 Kopiuj na kolejny rok”"
+    Dwie rzeczy można przepisać z poprzedniego roku jednym przyciskiem
+    **„📋 Kopiuj na kolejny rok”** w module redagowania:
+
+    - **dyscypliny autorów** — **Wprowadzanie danych → Powiązania autorów
+      z dyscyplinami** (patrz [Sposób 4](#sposób-4-kopiowanie-z-poprzedniego-roku)
+      niżej),
+    - **poziomy wydawców** — **Wprowadzanie danych → Wydawcy** (patrz sekcja
+      [„Poziomy wydawców”](#poziomy-wydawców) niżej).
+
+    Obie funkcje działają tak samo: wybierasz rok źródłowy i docelowy,
+    oglądasz **podgląd** (ile wpisów powstanie, ile zostanie pominiętych,
+    gdzie są rozbieżności) i dopiero przycisk **„Zastosuj”** zapisuje
+    zmiany. Wpisów, które już istnieją w roku docelowym, BPP **nigdy nie
+    nadpisuje**. Przypisania zmieniają się co roku (oświadczenia
+    pracowników, decyzje wydawnicze), więc kopia to punkt wyjścia — po niej
+    sprawdź zmiany. Punktacji i dyscyplin czasopism nie kopiuje się w ten
+    sposób — wczytuje się je z wykazu ministerialnego (patrz niżej).
 
 ## Dyscypliny autorów
 
@@ -120,6 +128,48 @@ wtedy zatwierdzasz zmiany.
     etatu**. Nowe wiersze utworzone tym importem mają te pola puste — po
     imporcie uzupełnij je (ręcznie albo importem z POL-on), inaczej
     sloty się nie policzą (patrz ramka wyżej).
+
+### Sposób 4: kopiowanie z poprzedniego roku
+
+Gdy dyscypliny pracowników na nowy rok są w większości takie same jak
+w poprzednim (a eksportu z POL-on na nowy rok jeszcze nie ma), można je
+przepisać jednym przyciskiem:
+
+1. W module redagowania wybierz **Wprowadzanie danych → Powiązania
+   autorów z dyscyplinami** i kliknij **„📋 Kopiuj na kolejny rok”**
+   (w prawym górnym rogu listy).
+2. Sprawdź **Rok źródłowy** (domyślnie bieżący) i **Rok docelowy**
+   (domyślnie następny), kliknij **„Pokaż podgląd”**.
+3. Podgląd pokazuje, ile wpisów **zostanie utworzonych**, ile zostanie
+   **pominiętych**, bo w roku docelowym jest już identyczny wpis, oraz
+   listę **rozbieżności** — autorów, którzy mają już wpis w roku
+   docelowym, ale inny. Rozbieżności nie są zmieniane; przy każdej jest
+   link do autora i do wpisu w roku docelowym, żeby je poprawić ręcznie.
+4. Kliknij **„Zastosuj”**. Wszystkie wpisy są zapisywane naraz; po
+   zapisie wracasz na listę przypisań nowego roku z podsumowaniem.
+
+Kopiowany jest cały wiersz, jak w sekcji „Powiązania autor-dyscyplina”
+u autora: **rodzaj autora**, **wymiar etatu**, **dyscyplina** z procentem
+i **subdyscyplina** z procentem. Daty zatrudnienia z POL-on nie są
+przepisywane — dotyczą konkretnego roku. Autorzy w koszu są pomijani.
+Prace z roku docelowego, w których skopiowany autor ma już wybraną
+dyscyplinę, przeliczają się same, w tle (sloty mogą pojawić się
+z kilkuminutowym opóźnieniem). Prace wpisane wcześniej **bez** dyscypliny
+przy autorze trzeba nadal uzupełnić — patrz [Prace wpisane przed
+uzupełnieniem danych](#prace-wpisane-przed-uzupełnieniem-danych).
+
+Żeby skopiować tylko wybrane osoby, zaznacz ich wiersze na liście (np. po
+filtrze roku i dyscypliny) i wybierz akcję **„📋 Kopiuj zaznaczone na
+kolejny rok”** — dalej jest ten sam formularz i podgląd, ograniczony do
+zaznaczonych autorów.
+
+!!! warning "Po kopii sprawdź zmiany w oświadczeniach"
+    Kopia przepisuje stan z poprzedniego roku „jak jest”. Pracownik, który
+    złożył nowe oświadczenie (inna dyscyplina, inny procent, zmiana etatu,
+    odejście z uczelni), będzie miał w nowym roku **stare** dane, dopóki
+    ich nie poprawisz. Po kopii sprawdź zmiany w oświadczeniach albo —
+    gdy POL-on ma już dane za nowy rok — wykonaj **import z POL-on** za ten
+    rok: import porówna dane i poprawi różnice.
 
 ### Sprawdzenie: lista wszystkich przypisań
 
@@ -257,7 +307,7 @@ okres ewaluacji 2022–2025 — prac z 2026 r. i późniejszych tam nie ma.
 | Co widzisz | Dlaczego | Co zrobić |
 |---|---|---|
 | Po zapisie rekordu: *Punkty dla dyscyplin dla "…" nie będą liczone - rok poza zakresem (2027)* | Ta wersja BPP nie obsługuje jeszcze tego roku. | Aktualizacja BPP (administrator), potem ponowny zapis rekordu. |
-| *Brak przypisania dla roku 2027* na liście dyscyplin przy autorze | Autor nie ma dyscypliny na ten rok. | Dodaj dyscyplinę autorowi (POL-on, ręcznie lub import dyscyplin). |
+| *Brak przypisania dla roku 2027* na liście dyscyplin przy autorze | Autor nie ma dyscypliny na ten rok. | Dodaj dyscyplinę autorowi (POL-on, ręcznie, import dyscyplin albo „📋 Kopiuj na kolejny rok”). |
 | Przy zapisie rekordu, przy dyscyplinie autora: *Autor nie ma przypisania na dany rok do takiej dyscypliny.* | Dyscyplina wybrana w pracy nie jest dyscypliną autora w roku pracy (np. zmieniono rok rekordu). | Popraw dyscyplinę w pracy albo dyscypliny autora na ten rok. |
 | Okienko: *Brak danych o punktacji tego źródła dla wpisanego roku.* | Czasopismo nie ma punktacji na rok rekordu. | Import wykazu ministerialnego albo punktacja wpisana przy źródle. |
 | Po zapisie rekordu: *Nie można obliczyć punktów dla dyscyplin dla "…": punkty MNiSW rekordu (…) i rok (…) nie pozwalają na dopasowanie tego rekordu do jakiejkolwiek grupy* | Punkty w rekordzie nie pasują do progów punktowych (np. zostały 0 lub puste). | Wpisz punkty (przycisk **„Uzupełnij punktację”**). |
