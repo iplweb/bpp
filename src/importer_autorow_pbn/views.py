@@ -321,42 +321,69 @@ class ImporterAutorowPBNView(ListView):
                 return None
 
     def _get_employment_data(self, scientist):
-        """Extract employment data from scientist"""
-        from bpp.models import Jednostka
-        from pbn_api.models import Institution
+        """Dane zatrudnienia naukowca PBN do utworzenia autora.
 
-        current_employments = scientist.value(
-            "object", "currentEmployments", return_none=True
-        )
+        Bierze zatrudnienie w uczelni bieżącego hosta (a gdy go nie ma —
+        pierwsze z listy). Jednostka: patrz ``_jednostka_dla_instytucji``.
+        """
+        from pbn_integrator.utils.jednostka_domyslna import biezace_zatrudnienia
+
+        current_employments = biezace_zatrudnienia(scientist)
         if not current_employments:
             return None
 
-        # Get first employment
-        employment = current_employments[0] if current_employments else None
-        if not employment:
-            return None
+        request = getattr(self, "request", None)
+        uczelnia = Uczelnia.objects.get_for_request(request) if request else None
+        employment = _wybierz_zatrudnienie(current_employments, uczelnia)
 
         result = {}
+        jednostka = _jednostka_dla_instytucji(employment.get("institutionId"), uczelnia)
+        if jednostka is not None:
+            result["jednostka_id"] = jednostka.pk
 
-        # Try to find the unit
-        institution_id = employment.get("institutionId")
-        if institution_id:
-            try:
-                institution = Institution.objects.get(pk=institution_id)  # noqa
-                # Try to find corresponding Jednostka
-                jednostka = Jednostka.objects.filter(pbn_uid_id=institution_id).first()
-                if jednostka:
-                    result["jednostka_id"] = jednostka.pk
-            except Institution.DoesNotExist:
-                pass
-
-        # Dates
-        if employment.get("startDate"):
-            result["od"] = employment["startDate"]
-        if employment.get("endDate"):
-            result["do"] = employment["endDate"]
+        # PBN podaje daty jako ``from``/``to``; ``startDate``/``endDate`` —
+        # dawne klucze, zostawione na wszelki wypadek.
+        od = employment.get("from") or employment.get("startDate")
+        do = employment.get("to") or employment.get("endDate")
+        if od:
+            result["od"] = od
+        if do:
+            result["do"] = do
 
         return result if result else None
+
+
+def _wybierz_zatrudnienie(current_employments, uczelnia):
+    """Zatrudnienie w ``uczelnia``, a gdy go nie ma — pierwsze z listy."""
+    if uczelnia is not None and uczelnia.pbn_uid_id:
+        for employment in current_employments:
+            if employment.get("institutionId") == uczelnia.pbn_uid_id:
+                return employment
+    return current_employments[0]
+
+
+def _jednostka_dla_instytucji(institution_id, uczelnia):
+    """Jednostka z „Odpowiednikiem w PBN” równym instytucji zatrudnienia,
+    a gdy takiej nie ma — jednostka domyślna uczelni tej instytucji
+    (preferowana uczelnia bieżącego hosta). FD 728: PBN nie zna wydziału,
+    więc bez tego autor nie dostawał żadnej jednostki."""
+    from bpp.models import Jednostka
+    from pbn_integrator.utils.jednostka_domyslna import jednostka_domyslna_uczelni
+
+    if not institution_id:
+        return None
+    jednostka = Jednostka.objects.filter(pbn_uid_id=institution_id).first()
+    if jednostka is not None:
+        return jednostka
+
+    uczelnie = list(Uczelnia.objects.filter(pbn_uid_id=institution_id))
+    if uczelnia in uczelnie:
+        uczelnie = [uczelnia]
+    for kandydatka in uczelnie:
+        jednostka = jednostka_domyslna_uczelni(kandydatka)
+        if jednostka is not None:
+            return jednostka
+    return None
 
 
 @login_required

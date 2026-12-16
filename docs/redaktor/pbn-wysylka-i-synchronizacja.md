@@ -180,6 +180,26 @@ Przyciski zbiorcze działają na liście, którą widać na stronie: po wpisaniu
 nazwiska w **Szukaj** obejmują tylko wyniki wyszukiwania, a przy wyłączonym
 **Pokaż naukowców ze wszystkich instytucji** — tylko pracowników uczelni.
 
+#### Autor zatrudniony w uczelni według PBN, a w BPP „spoza uczelni” {#autor-pbn-jednostka-domyslna}
+
+PBN (i POL-on) podaje zatrudnienie naukowca tylko na poziomie uczelni, bez
+wydziału ani jednostki. Autor utworzony w BPP z profilu PBN (krok **Import
+autorów** w imporcie z PBN albo **Utwórz w BPP** / **Utwórz wszystkich bez
+dopasowania** w importerze autorów PBN) trafia więc do **jednostki
+domyślnej** uczelni, w której PBN podaje bieżące zatrudnienie (np.
+„Jednostka Domyślna UAFM”), z datą rozpoczęcia pracy z PBN. Właściwą
+jednostkę ustawia potem import kadrowy (**Import pracowników**) albo
+redaktor w formularzu autora.
+
+Starsze wersje BPP nie robiły tego przypisania: autor bez prac wyglądał na
+autora spoza uczelni („Autor spoza uczelni” na jego stronie), choć w PBN był
+pracownikiem. Takie rekordy uzupełnia polecenie administratora
+`python src/manage.py przypisz_autorow_pbn_do_jednostki_domyslnej`
+(bez `--wykonaj` tylko pokazuje listę; `--uczelnia SKRÓT` zawęża do jednej
+uczelni). Autorzy, którzy mają już jakiekolwiek przypisanie do jednostki
+uczelni (także zakończone), nie są ruszani; przypisanie tylko do jednostki
+obcej nie wystarcza.
+
 ### W PBN jest mniej autorów niż w BPP {#mniej-autorow-w-pbn}
 
 BPP wysyła do PBN **wszystkich** autorów pracy — także tych, którzy nie
