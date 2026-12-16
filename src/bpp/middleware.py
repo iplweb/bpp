@@ -486,6 +486,20 @@ class RekordUsunietyMiddleware:
         return response
 
 
+class UzytkownikMonitoringuMiddleware:
+    """Zalogowany użytkownik trafia do zgłoszeń błędów w GlitchTipie
+    (id i login — ``bpp.zglaszanie_bledow.ustaw_uzytkownika``)."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        from bpp.zglaszanie_bledow import ustaw_uzytkownika
+
+        ustaw_uzytkownika(getattr(request, "user", None))
+        return self.get_response(request)
+
+
 class UzytkownikHistoriiMiddleware:
     """Zalogowany użytkownik jest autorem wpisów historii (``LogEntry``,
     reversion) dla rekordów, które widoki tworzą poza formularzami admina

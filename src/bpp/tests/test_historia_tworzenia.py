@@ -21,6 +21,7 @@ from bpp.wersjonowanie import (
     jako_uzytkownik,
     konto_systemowe,
     zarejestruj_utworzenie,
+    zmiana_rekordu,
 )
 
 
@@ -111,3 +112,20 @@ def test_toz_zapisuje_historie_kopii(admin_client, admin_user):
     assert wpis.action_flag == ADDITION
     assert wpis.user == admin_user
     assert f"kopię rekordu nr {oryginal.pk}" in wpis.change_message
+
+
+@pytest.mark.django_db
+def test_zmiana_rekordu_autora_z_kosza_zapisuje_wersje(admin_user):
+    """Zmiana autora z kosza poza adminem (np. importem pracowników) zapisuje
+    wersję zamiast rzucać ``Autor.DoesNotExist`` — domyślny menedżer ukrywa
+    kosz (GlitchTip BPP-58)."""
+    from reversion.models import Version
+
+    autor = baker.make(Autor)
+    autor.delete()
+
+    with zmiana_rekordu(admin_user, autor, "Zmiana w koszu"):
+        pass
+
+    wersje = Version.objects.get_for_object(autor)
+    assert wersje.first().revision.comment == "Zmiana w koszu"

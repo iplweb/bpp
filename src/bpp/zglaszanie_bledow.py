@@ -81,6 +81,26 @@ def _ustaw_scope(scope, *, level, extra, tags):
         scope.set_tag(klucz, wartosc)
 
 
+def ustaw_uzytkownika(user):
+    """Wskaż Sentry/GlitchTipowi użytkownika, którego dotyczą zgłoszenia
+    z bieżącego żądania albo zadania: ``id`` i login — bez e-maila i IP.
+
+    Bez tego zdarzenie nie mówi, komu się wysypało (``SENTRY_SEND_DEFAULT_PII``
+    jest wyłączone, więc integracja Django użytkownika nie dołącza). Login
+    w postaci adresu e-mail i tak zamaskuje Relay (``[email]``) — wtedy
+    zostaje ``id``. Ustawia na bieżącym scope izolacji: żądanie i zadanie
+    Celery mają każde własny, więc użytkownik nie przecieka dalej.
+    Anonim (albo ``None``) i nieskonfigurowane Sentry — nic nie robi (bez
+    klienta nie ma scope'u per żądanie, użytkownik zostałby w scope'ie
+    procesu). Rollbar zbiera osobę sam.
+    """
+    if user is None or not getattr(user, "is_authenticated", False):
+        return
+    if not sentry_skonfigurowany():
+        return
+    sentry_sdk.set_user({"id": str(user.pk), "username": user.get_username()})
+
+
 def capture_exception(
     exc_info=None,
     *,

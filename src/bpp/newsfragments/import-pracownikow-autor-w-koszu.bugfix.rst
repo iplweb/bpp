@@ -1,0 +1,1 @@
+Import pracowników: zapis importu nie kończy się już błędem, gdy na liście „osoby spoza pliku” jest autor przeniesiony do kosza z otwartym zatrudnieniem. Autorzy z kosza nie są proponowani do odpięcia, a już zaznaczone ich odpięcia import pomija, nie zmieniając rekordów z kosza.

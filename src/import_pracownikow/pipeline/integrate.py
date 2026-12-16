@@ -277,7 +277,7 @@ def _integruj_wiersz(row):
 def _wykonaj_odpiecia(parent):
     """Kończy zatrudnienie dla zaznaczonych, jeszcze niewykonanych odpięć (§9).
 
-    Świeży re-check ma DWA warunki pomijające (oba: NIE wykonuj, NIE licz,
+    Świeży re-check ma TRZY warunki pomijające (oba: NIE wykonuj, NIE licz,
     ``wykonane`` zostaje False):
 
     1. **Para stała się parą Z PLIKU (G1).** Odpięcia materializują się w
@@ -293,6 +293,8 @@ def _wykonaj_odpiecia(parent):
        pomijamy (NIE nadpisujemy). Dotyczy dat przeszłych (zakończone ręcznie,
        drift bazy) ORAZ przyszłych (zaplanowany koniec umowy — dozwolony od
        mig 0469); ustawiona data to świadoma decyzja człowieka.
+    3. **Autor jest w koszu.** Odpięcie zmaterializowane przed przeniesieniem
+       autora do kosza — rekordów z kosza import nie zmienia.
 
     Wykonane: ``zakonczyl_prace = wczoraj``, ``podstawowe_miejsce_pracy =
     False``, ``wykonane = True``. Zwraca liczbę faktycznie odpiętych."""
@@ -308,6 +310,10 @@ def _wykonaj_odpiecia(parent):
             if parent.importpracownikowrow_set.filter(
                 autor_id=aj.autor_id, jednostka_id=aj.jednostka_id
             ).exists():
+                continue
+            if aj.autor.deleted_at is not None:
+                # Autor trafił do kosza (np. po analizie importu) — nie zmieniamy
+                # rekordów z kosza; odpięcie zostaje niewykonane.
                 continue
             if aj.zakonczyl_prace is not None:
                 # Ma już USTAWIONĄ datę końca — pomijamy, nie nadpisujemy.

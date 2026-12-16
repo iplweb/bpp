@@ -588,10 +588,15 @@ def _zapisz_wersje(user, obj, komentarz):
     """Nowa wersja ``obj`` w reversion (dla modeli wersjonowanych), ze
     świeżego odczytu z bazy — żeby zawierała pola wyliczane przez triggery
     (np. ``aktualna_jednostka`` autora, przeliczaną po każdej zmianie
-    zatrudnienia)."""
+    zatrudnienia).
+
+    Odczyt przez ``_base_manager``: domyślny menedżer modeli z koszem
+    (np. ``Autor.objects``) ukrywa rekordy z ``deleted_at``, a zmiana
+    takiego rekordu też musi trafić do historii, zamiast kończyć się
+    ``DoesNotExist``."""
     if not reversion.is_registered(type(obj)):
         return
-    swiezy = type(obj)._default_manager.get(pk=obj.pk)
+    swiezy = type(obj)._base_manager.get(pk=obj.pk)
     with transaction.atomic(), reversion.create_revision():
         reversion.add_to_revision(swiezy)
         reversion.set_user(user)
