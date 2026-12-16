@@ -171,12 +171,29 @@ def _data_wersji(wersja):
 
 
 def _przypiete_na_profilu(pbn_publication, uczelnia):
-    """Identyfikatory wersji przypiętych na profilu instytucji w PBN (z
-    lokalnej kopii profilu; zwykle jeden, powtórzony dla każdej osoby)."""
-    from pbn_api.models import PublikacjaInstytucji
+    """Identyfikatory wersji przypiętych na profilu instytucji w PBN.
+
+    FD#723: pierwszeństwo ma wpis z „Publikacji instytucji V2”, odświeżany
+    przy każdej wysyłce rekordu do PBN (i przy „Odśwież z PBN”, gdy redaktor
+    jest zalogowany do PBN). Kopia profilu instytucji (V1) powstaje tylko
+    przy pełnym pobieraniu danych z PBN, więc prac wysłanych później w niej
+    nie ma albo wskazuje ona nieaktualną wersję. Gdy V2 nie zna tej
+    publikacji — zostaje V1 (zwykle jeden identyfikator, powtórzony dla
+    każdej osoby)."""
+    from pbn_api.models import PublikacjaInstytucji, PublikacjaInstytucji_V2
 
     if uczelnia is None or not uczelnia.pbn_uid_id:
         return set()
+    z_v2 = {
+        str(wersja).lower()
+        for wersja in PublikacjaInstytucji_V2.objects.filter(
+            objectId_id=pbn_publication.pk,
+            json_data__institutionId=uczelnia.pbn_uid_id,
+        ).values_list("json_data__versionHash", flat=True)
+        if wersja
+    }
+    if z_v2:
+        return z_v2
     return {
         str(wersja).lower()
         for wersja in PublikacjaInstytucji.objects.filter(
@@ -209,11 +226,16 @@ def wersje_pbn(pbn_publication, uczelnia) -> list[WersjaPBN]:
     return wersje
 
 
-def _klient_pbn_bez_ponowien(uczelnia):
+def _klient_pbn_bez_ponowien(uczelnia, pbn_token=""):
     """Klient PBN (tylko odczyt, credentiale aplikacji uczelni) na czas
     obsługi strony: krótki limit czasu i JEDNO zapytanie. Zwykły transport
     ponawia błędy połączenia kilkanaście razy z przerwami — w zadaniach w tle
-    to zaleta, ale widok wisiałby przez minuty."""
+    to zaleta, ale widok wisiałby przez minuty.
+
+    ``pbn_token`` — osobisty token PBN redaktora; bez niego zapytania
+    o profil instytucji kończą się odmową dostępu. Transport nigdy nie
+    uruchamia interaktywnej autoryzacji (domyślna czeka na wklejenie adresu
+    w konsoli, co w widoku zawiesiłoby obsługę żądania)."""
     from pbn_client.transport import RequestsTransport
 
     from pbn_api.client import PBNClient
@@ -228,11 +250,17 @@ def _klient_pbn_bez_ponowien(uczelnia):
                 self.base_url + url, headers=headers, timeout=self.timeout
             )
 
+        def authorize(self, base_url, app_id, app_token):
+            if self.access_token:
+                return True
+            raise AccessDeniedException(base_url, "Brak tokenu użytkownika PBN.")
+
     return PBNClient(
         TransportBezPonowien(
             uczelnia.pbn_app_name,
             uczelnia.pbn_app_token,
             uczelnia.pbn_api_root,
+            user_token=pbn_token or None,
             timeout=LIMIT_CZASU_PBN,
             reporter=bpp_reporter,
         )
@@ -265,6 +293,55 @@ def odswiez_z_pbn(rekord, uczelnia) -> str:
     if not odpowiedz:
         return "PBN nie zwrócił danych tej publikacji."
     zapisz_mongodb(odpowiedz, Publication)
+    return ""
+
+
+def odswiez_profil_instytucji_z_pbn(rekord, uczelnia, pbn_token) -> str:
+    """FD#723: pobierz z PBN wpis tej publikacji na profilu instytucji (sam
+    odczyt, jedno zapytanie) i zapisz go jako „Publikację instytucji V2” —
+    stąd bierze się oznaczenie „przypięta na profilu instytucji”.
+
+    Wymaga osobistego tokenu PBN redaktora. Zwraca komunikat dla redaktora
+    albo ``""``. Przy błędzie lokalne dane zostają bez zmian."""
+    from pbn_integrator.utils import zapisz_publikacje_instytucji_v2
+
+    if not rekord.pbn_uid_id or uczelnia is None or not uczelnia.pbn_uid_id:
+        return ""
+    if not pbn_token:
+        return (
+            "Oznaczenie wersji przypiętej na profilu instytucji odświeża się "
+            "przy wysyłce rekordu do PBN. Żeby odświeżyć je teraz, zaloguj się "
+            "do PBN i kliknij „Odśwież z PBN” ponownie."
+        )
+    try:
+        client = _klient_pbn_bez_ponowien(uczelnia, pbn_token=pbn_token)
+        # Zapis taguje wiersz V2 uczelnią klienta (instalacje wielouczelniane).
+        client.uczelnia = uczelnia
+        wpisy = [
+            wpis
+            for wpis in client.get_institution_publication_v2(
+                objectId=rekord.pbn_uid_id
+            )
+            if wpis.get("institutionId") == uczelnia.pbn_uid_id
+        ]
+    except (
+        ValueError,
+        HttpException,
+        PraceSerwisoweException,
+        AccessDeniedException,
+        requests.RequestException,
+    ) as e:
+        logger.warning(
+            "PBN: nie pobrano profilu instytucji dla %s: %s", rekord.pbn_uid_id, e
+        )
+        return (
+            "Nie udało się sprawdzić w PBN, która wersja jest przypięta na "
+            "profilu instytucji — oznaczenie może być nieaktualne."
+        )
+    if not wpisy:
+        return "Na profilu instytucji w PBN nie ma tej publikacji."
+    for wpis in wpisy:
+        zapisz_publikacje_instytucji_v2(client, wpis)
     return ""
 
 
