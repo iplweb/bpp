@@ -47,7 +47,8 @@ def popraw(Typ, Identyfikator):
         if wartosc.lower().startswith(("http://", "https://")):
             continue
         odkodowana = unquote(wartosc)
-        if odkodowana != wartosc:
+        # Jak w modelu: tylko gdy nie zostaje żaden „%”.
+        if odkodowana != wartosc and "%" not in odkodowana:
             identyfikator.wartosc = odkodowana
             identyfikator.save(update_fields=["wartosc"])
 

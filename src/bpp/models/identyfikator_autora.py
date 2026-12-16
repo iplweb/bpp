@@ -70,6 +70,14 @@ KLUCZE_SYSTEMOWE = (
 _ADRES_WWW = re.compile(r"^https?://", re.IGNORECASE)
 
 
+def odkoduj(wartosc):
+    """``przemys%C5%82aw`` → ``przemysław``. Tylko gdy po odkodowaniu nie
+    zostaje żaden ``%`` — inaczej kolejne zapisy dekodowałyby dalej
+    (``%2525`` → ``%25`` → ``%``); wtedy wartość zostaje bez zmian."""
+    odkodowana = unquote(wartosc)
+    return odkodowana if "%" not in odkodowana else wartosc
+
+
 def jest_adresem_www(wartosc):
     return bool(_ADRES_WWW.match(wartosc or ""))
 
@@ -228,7 +236,7 @@ class Typ_Identyfikatora_Autora(models.Model):
     def _wg_wzorca(self, adres):
         """Fragment adresu (część ścieżki albo wartość parametru) pasujący do
         wzorca — np. ResearcherID z innej podstrony Web of Science."""
-        kandydaci = [unquote(c) for c in adres.path.split("/") if c]
+        kandydaci = [odkoduj(c) for c in adres.path.split("/") if c]
         kandydaci += [w for _, w in parse_qsl(adres.query)]
         for kandydat in kandydaci:
             if self.pasuje_do_wzorca(kandydat):
@@ -244,7 +252,7 @@ class Typ_Identyfikatora_Autora(models.Model):
         więc zakodowany dostałby kodowanie podwójne (FD#708)."""
         wartosc = (wartosc or "").strip()
         if not jest_adresem_www(wartosc):
-            return unquote(wartosc)
+            return odkoduj(wartosc)
         if not self.szablon_url:
             return wartosc
         adres = urlsplit(wartosc)
@@ -255,7 +263,7 @@ class Typ_Identyfikatora_Autora(models.Model):
             wynik = self._z_parametru(adres, szablon, parametr)
         else:
             wynik = self._ze_sciezki(wartosc)
-            wynik = unquote(wynik) if wynik else wynik
+            wynik = odkoduj(wynik) if wynik else wynik
         if wynik and self.pasuje_do_wzorca(wynik):
             return wynik
         if self.wzorzec:

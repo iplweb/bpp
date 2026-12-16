@@ -117,3 +117,10 @@ def test_migracja_nie_rusza_szablonu_zmienionego_przez_administratora():
     m76.migruj(global_apps, None)
     openalex.refresh_from_db()
     assert openalex.szablon_url == "https://openalex.org/inne/{id}"
+
+
+def test_kolejne_zapisy_nie_dekoduja_dalej():
+    identyfikator = _zapisz("Ludzie Nauki", "a%2525b")
+    identyfikator.save()
+    identyfikator.refresh_from_db()
+    assert identyfikator.wartosc == "a%2525b"
