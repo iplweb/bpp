@@ -11,7 +11,7 @@ import pytest
 from denorm import denorms
 from denorm.models import DirtyInstance
 from django.contrib.contenttypes.models import ContentType
-from django.urls import reverse
+from django.urls import resolve, reverse
 from model_bakery import baker
 
 from bpp.models import (
@@ -247,6 +247,39 @@ def test_adresy_po_typie_i_id_dają_301(client):
     assert res.status_code == 200
     assert all(kod == 301 for _url_, kod in res.redirect_chain)
     assert res.redirect_chain[-1][0] == _url(praca.slug)
+
+
+@pytest.mark.django_db
+def test_stary_adres_z_nieznanym_modelem_404(client):
+    # GlitchTip BPP-4O: ``/bpp/wydawcy/5709/`` dawało 500 (ContentType.DoesNotExist)
+    url = reverse("bpp:browse_praca_old", args=("wydawcy", 5709))
+    assert url.endswith("/wydawcy/5709/")
+    assert client.get(url).status_code == 404
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "url",
+    [
+        "/bpp/wydawnictwo_ciagle/99999999999999999999/",
+        "/bpp/rekord/wydawnictwo_ciagle,99999999999999999999/",
+        "/bpp/rekord/99999999999999999999,1/",
+        "/bpp/rekord/1,99999999999999999999/",
+        "/bpp/rekord/99999999999999999999/",
+        "/bpp/rekord/stary-link-99999999999999999999-1/",
+        "/bpp/rekord/stary-link-1-99999999999999999999/",
+    ],
+)
+def test_identyfikator_poza_zakresem_integera_404(client, url):
+    # Liczba większa niż ``integer`` w bazie dawała 500 (OverflowError).
+    assert client.get(url, follow=True).status_code == 404
+
+
+@pytest.mark.django_db
+def test_rekord_z_samych_cyfr_nie_trafia_do_starego_wzorca():
+    # ``/bpp/rekord/<cyfry>/`` to adres sluga, nie stary ``/bpp/<model>/<pk>/``.
+    assert resolve("/bpp/rekord/123/").url_name == "browse_praca_by_slug"
+    assert resolve("/bpp/wydawnictwo_ciagle/123/").url_name == "browse_praca_old"
 
 
 @pytest.mark.django_db
