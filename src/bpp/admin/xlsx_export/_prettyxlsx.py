@@ -10,6 +10,7 @@ from bpp.util import (
     worksheet_columns_autosize,
     worksheet_create_table,
     worksheet_create_urls,
+    worksheet_create_visible_urls,
 )
 
 
@@ -28,6 +29,10 @@ class PrettyXLSXFormat(XLSXFormat):
         cls.dset_sheet(dataset, ws, freeze_panes=freeze_panes)
 
         worksheet_create_urls(ws)
+        # Kolumny z adresami, które mają być klikalne i widoczne w całości.
+        worksheet_create_visible_urls(
+            ws, getattr(dataset, "prettyxlsx_visible_url_columns", ())
+        )
         worksheet_columns_autosize(ws)
         worksheet_create_table(ws)
 

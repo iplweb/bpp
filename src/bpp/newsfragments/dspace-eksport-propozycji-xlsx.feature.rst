@@ -1,0 +1,1 @@
+Lista propozycji odpowiedników w repozytorium DSpace ma link „Eksport”: pobiera plik XLSX z porównaniem pracy w BPP (tytuł, rok, DOI, adres) i rekordu w repozytorium (tytuł, rok, DOI, handle, adres), z pewnością dopasowania i decyzją — dla wszystkich propozycji pasujących do bieżących filtrów, np. do przekazania bibliotece do sprawdzenia.
