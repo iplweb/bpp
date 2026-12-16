@@ -1,5 +1,6 @@
-Doprecyzowano stronę „Nowy rok w BPP”. Gdy import z POL-on dopisuje nowe
-przypisania na dany rok, prace przeliczają się dopiero w nocy albo po ponownym
-zapisie rekordu. Gdy zmienia lub usuwa istniejące przypisania, prace przeliczają
-się same, w tle. Po akcji „Ustaw pierwszą dyscyplinę autora jako dyscyplinę
-rekordu” rekordów nie trzeba już ponownie zapisywać.
+Doprecyzowano stronę „Nowy rok w BPP”: kiedy po imporcie z POL-on przeliczają się
+prace. Przy nowych przypisaniach na dany rok oraz przy zmianie samego procentu
+albo wymiaru etatu prace przeliczają się w nocy albo po ponownym zapisie
+rekordu. Przy zmianie rodzaju autora, zmianie dyscypliny albo usunięciu
+przypisania przeliczają się same, w tle. Po akcji „Ustaw pierwszą dyscyplinę
+autora jako dyscyplinę rekordu” rekordów nie trzeba już ponownie zapisywać.

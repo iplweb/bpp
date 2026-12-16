@@ -50,7 +50,9 @@ warunki:
   przycisk „📋 Kopiuj na kolejny rok” na liście wydawców, potem
   sprawdzenie rozbieżności.
 - [ ] Prace z nowego roku wpisane **przed** uzupełnieniem danych —
-  otwarte i zapisane ponownie, a dyscypliny przy autorach uzupełnione.
+  dyscypliny przy autorach uzupełnione (patrz
+  [niżej](#prace-wpisane-przed-uzupełnieniem-danych)), a prace, które już je
+  miały, przeliczone w nocy albo zapisane ponownie.
 
 !!! info "Przycisk „📋 Kopiuj na kolejny rok”"
     Dwie rzeczy można przepisać z poprzedniego roku jednym przyciskiem
@@ -92,8 +94,14 @@ Kiedy po imporcie przeliczają się prace autorów:
   tak jest zwykle na początku roku): prace autora od razu się nie
   przeliczają. Sloty i punkty przeliczą się przy nocnym przeliczaniu
   (codziennie wieczorem) albo po ponownym zapisie rekordu.
-- **Zmiana istniejącego wpisu** (inna dyscyplina albo rodzaj autora) lub
-  **usunięcie wpisu**: prace autora z tego roku przeliczają się same, w tle.
+- **Zmiana rodzaju autora** albo **usunięcie wpisu**: wszystkie prace autora
+  z tego roku przeliczają się same, w tle.
+- **Zmiana dyscypliny lub subdyscypliny**: BPP zamienia ją w pracach z tego
+  roku, w których autor miał dotychczasową dyscyplinę, i te prace przeliczają
+  się same, w tle. Prace, w których autor nie miał dyscypliny, zostają bez
+  zmian.
+- **Zmiana samego procentu albo wymiaru etatu**: prace przeliczą się przy
+  nocnym przeliczaniu albo po ponownym zapisie rekordu.
 
 ![Menu „operacje”: import z POLON, import list ministerialnych, import dyscyplin, rozbieżności dyscyplin autorów](../images/redaktor/nowy-rok/05-menu-operacje.png)
 
