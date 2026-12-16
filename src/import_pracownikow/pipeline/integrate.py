@@ -539,7 +539,17 @@ def _rozstrzygnij_jedna_decyzje(
     # duplikatem (wariant wielkości liter / drift bazy między analizą a commitem).
     istniejaca = Jednostka.objects.filter(nazwa__iexact=dec.nazwa_zrodlowa).first()
     if istniejaca is not None:
-        return istniejaca, False
+        if uczelnia is None or istniejaca.uczelnia_id == uczelnia.pk:
+            return istniejaca, False
+        # Jednostka o tej nazwie należy do INNEJ uczelni (federacja). Nie wolno
+        # podpiąć do niej pracowników tej uczelni (FD#725), a nowej nie da się
+        # utworzyć — nazwa jednostki jest unikalna w całej bazie.
+        p.log(
+            f"Nie utworzono jednostki «{dec.nazwa_zrodlowa}» — jednostka o tej "
+            f"nazwie istnieje już w innej uczelni ({istniejaca.uczelnia}). "
+            "Wskaż jednostkę ręcznie (Mapuj na) albo zmień nazwę w pliku."
+        )
+        return None, False
     if uczelnia is None:
         p.log(
             f"Nie utworzono jednostki «{dec.nazwa_zrodlowa}» — brak jednoznacznej "

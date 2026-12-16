@@ -129,6 +129,13 @@ osób jest zablokowany, dopóki nie zapiszesz struktury.
     minimalnie innej nazwie trafi na listę „do utworzenia” — sprawdź tę listę
     uważnie, żeby nie powstały duplikaty jednostek.
 
+    Gdy jedna instalacja BPP obsługuje kilka uczelni, jednostki są
+    dopasowywane wyłącznie wśród jednostek uczelni, dla której robisz import.
+    Jednostka innej uczelni nie zostanie wybrana, nawet przy bardzo podobnej
+    nazwie. Nazwa jednostki musi być jednak unikalna w całej bazie: jeśli
+    jednostka o dokładnie tej samej nazwie należy już do innej uczelni, import
+    jej nie utworzy — wskaż wtedy jednostkę ręcznie polem **Mapuj na**.
+
 ### 4. Krok 2 — osoby
 
 Po zapisaniu struktury przegląd pokazuje dwa kafelki: **Ludzie z XLS**
