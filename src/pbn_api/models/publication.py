@@ -135,6 +135,27 @@ class Publication(LinkDoPBNMixin, BasePBNMongoDBModel):
         return ret
 
     @cached_property
+    def identyfikatory_osob(self) -> set[str]:
+        """Identyfikatory osób w PBN przypisanych do aktualnej wersji
+        publikacji (autorzy, redaktorzy, tłumacze).
+
+        PBN podaje je raz jako klucze słownika (``{"<uid>": {...}}``),
+        a raz jako listę słowników z polem ``id`` albo ``personId``.
+        """
+        ret = set()
+        for elem in ["authors", "editors", "translators", "translationEditors"]:
+            kolekcja = self.value_or_none("object", elem)
+            if isinstance(kolekcja, dict):
+                ret.update(str(klucz) for klucz in kolekcja)
+            elif isinstance(kolekcja, list):
+                for osoba in kolekcja:
+                    if isinstance(osoba, dict):
+                        uid = osoba.get("id") or osoba.get("personId")
+                        if uid:
+                            ret.add(str(uid))
+        return ret
+
+    @cached_property
     def journal_id(self):
         return self.value_or_none("object", "journal", "id")
 

@@ -40,6 +40,10 @@ class WierszAutora:
     sposob: str = ""
     #: Osoba ze źródła (słownik dostawcy) — dla brakujących w BPP.
     osoba: dict | None = field(default=None, repr=False)
+    #: Inny autor BPP, do którego należy identyfikator osoby podany przez
+    #: PBN — gdy dopasowany autor rekordu ma inny (FD#727): zwykle to ten
+    #: sam człowiek zdublowany w BPP, do scalenia w deduplikatorze autorów.
+    autor_wg_pbn: object | None = field(default=None, repr=False)
 
 
 @dataclass
@@ -216,6 +220,17 @@ def _nazwa_osoby(osoba):
     return f"{osoba.get('family') or ''} {osoba.get('given') or ''}".strip() or "(?)"
 
 
+def _autor_wg_pbn(osoba, autor):
+    """Autor BPP z identyfikatorem osoby PBN podanym w ``osoba`` (inny niż
+    ``autor``) albo ``None``."""
+    from bpp.models import Autor
+
+    pbn_uid = str(osoba.get("pbn_uid") or "")
+    if not pbn_uid or pbn_uid == str(autor.pbn_uid_id or ""):
+        return None
+    return Autor.objects.filter(pbn_uid_id=pbn_uid).exclude(pk=autor.pk).first()
+
+
 def porownaj_autorow(rekord, osoby) -> PorownanieAutorow:
     """Porównaj ``osoby`` ze źródła (słowniki ``family``/``given``/``orcid``/
     ``pbn_uid``, w kolejności ze źródła) z autorami ``rekord``."""
@@ -238,7 +253,10 @@ def porownaj_autorow(rekord, osoby) -> PorownanieAutorow:
                 wiersz.status = DO_SPRAWDZENIA
             najdalszy = max(najdalszy, nr)
             wiersz.osoba = None
-            wiersz.bpp = str(autorzy.powiazania[nr].autor)
+            autor = autorzy.powiazania[nr].autor
+            if INNY_PBN_UID in sposob:
+                wiersz.autor_wg_pbn = _autor_wg_pbn(osoba, autor)
+            wiersz.bpp = str(autor)
             wiersz.nr_bpp = nr + 1
             wiersz.sposob = sposob
         wynik.wiersze.append(wiersz)
