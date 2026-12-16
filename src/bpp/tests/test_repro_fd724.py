@@ -143,3 +143,24 @@ def test_repro_fd724_migracja_oznacza_puste_informacje(
     oznaczone = set(DirtyInstance.objects.values_list("object_id", flat=True))
     assert str(pusty.pk) in {str(x) for x in oznaczone}
     assert str(reczny.pk) not in {str(x) for x in oznaczone}
+
+
+@pytest.mark.django_db
+def test_repro_fd724_strony_z_przedrostkiem_bez_dublowania(
+    jezyki, charaktery_formalne, typy_kbn, statusy_korekt
+):
+    w = _artykul(informacje="", szczegoly="", tom="26", strony="s. 55–60")
+    assert _koncowka(w.opis_bibliograficzny()) == (
+        "<i>Źród. Ciąg. Wyd.</i> 2026, t. 26, s. 55–60. DOI: 10.31749/test-702"
+    )
+
+
+@pytest.mark.django_db
+def test_repro_fd724_artykul_bez_zrodla(
+    jezyki, charaktery_formalne, typy_kbn, statusy_korekt
+):
+    w = _artykul(informacje="", szczegoly="", tom="26", nr_zeszytu="3")
+    w.zrodlo = None
+    w.save()
+    opis = w.opis_bibliograficzny()
+    assert opis.endswith("2026, t. 26, nr 3. DOI: 10.31749/test-702")

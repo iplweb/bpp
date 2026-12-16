@@ -290,8 +290,12 @@ class Wydawnictwo_Ciagle(
             czesci.append(f"t. {self.tom}")
         if self.nr_zeszytu:
             czesci.append(f"nr {self.nr_zeszytu}")
-        if self.strony and not self.szczegoly:
-            czesci.append(f"s. {self.strony}")
+        strony = (self.strony or "").strip()
+        if strony and not self.szczegoly:
+            # Pole bywa wpisane już z przedrostkiem („s. 55–60”) — nie dublujemy.
+            if not strony.lower().startswith(("s.", "s ")):
+                strony = f"s. {strony}"
+            czesci.append(strony)
         return ", ".join(czesci)
 
     @denormalized(models.TextField, default="")
