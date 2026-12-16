@@ -607,3 +607,49 @@ def test_odrzucony_plik_nie_trafia_do_mapy_i_jest_dograny(fernet_key):
     assert wyniki[0]["status"] == "zaktualizowano"
     sent.refresh_from_db()
     assert sent.bitstreams == {str(el.pk): "bs-uuid-4"}
+
+
+@pytest.mark.django_db
+def test_wpis_pliku_bez_uuid_jest_dogrywany(fernet_key):
+    """Mapa ``{element_id: None}`` po starym, odrzuconym uploadzie: eksport
+    nie może uznać rekordu za „bez zmian”, tylko dograć plik."""
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    from bpp.const import TRYB_DOSTEPU
+    from bpp.models import Element_Repozytorium
+    from dspace_api.eksport import eksportuj_rekord
+    from dspace_api.models import SentToDSpace
+
+    rec, u = _rekord_z_mapowaniem()
+    el = Element_Repozytorium.objects.create(
+        rekord=rec,
+        rodzaj="pdf",
+        nazwa_pliku="a.pdf",
+        tryb_dostepu=TRYB_DOSTEPU.JAWNY.value,
+        plik=SimpleUploadedFile("a.pdf", b"%PDF a"),
+    )
+    with mock.patch("dspace_api.eksport.DSpaceClient") as ClientCls:
+        client = ClientCls.return_value
+        client.create_item.return_value = (
+            "55555555-5555-5555-5555-555555555555",
+            "11089/55",
+        )
+        client.create_bitstream.return_value = "bs-uuid-5"
+        eksportuj_rekord(rec)
+
+    sent = SentToDSpace.objects.get_for_rec(rec, u)
+    assert sent.submitted_successfully
+    sent.bitstreams = {str(el.pk): None}
+    sent.save()
+
+    with mock.patch("dspace_api.eksport.DSpaceClient") as ClientCls:
+        client = ClientCls.return_value
+        client.pobierz_item.return_value = {"metadata": sent.data_sent}
+        client.create_bitstream.return_value = "bs-uuid-6"
+        wyniki = eksportuj_rekord(rec)
+        client.create_bitstream.assert_called_once()
+        client.delete_bitstream.assert_not_called()
+
+    assert wyniki[0]["status"] == "zaktualizowano"
+    sent.refresh_from_db()
+    assert sent.bitstreams == {str(el.pk): "bs-uuid-6"}

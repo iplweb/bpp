@@ -103,6 +103,10 @@ def _reconcile_bitstreams(client, item_uuid, aktualne, biezace):
     - nowe pliki (aktualne − biezace) → upload,
     - usunięte (biezace − aktualne) → delete w DSpace, potem usuń z mapy
       (gdy delete padnie, klucz zostaje → następny sync ponowi)."""
+    # Wpis bez UUID (stary, odrzucony upload) — pliku w DSpace nie ma;
+    # wgrywamy go ponownie, a bez pliku w BPP po prostu usuwamy z mapy.
+    for el_id in [k for k, v in biezace.items() if not v]:
+        del biezace[el_id]
     do_uploadu = set(aktualne) - set(biezace)
     if do_uploadu:
         bundle = client.ensure_bundle(item_uuid, "ORIGINAL")

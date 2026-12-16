@@ -200,6 +200,64 @@ def test_client_delete_bitstream_blad_http_rzuca(fernet_key, status, wyjatek):
             DSpaceClient(u).delete_bitstream("bs-uuid-1")
 
 
+def _odpowiedz_bundli(*bundle):
+    return mock.Mock(
+        status_code=200,
+        json=lambda: {"_embedded": {"bundles": list(bundle)}, "_links": {}},
+    )
+
+
+@pytest.mark.django_db
+def test_client_ensure_bundle_uzywa_istniejacego(fernet_key):
+    """Istniejący bundle ORIGINAL jest używany ponownie — bez tworzenia
+    kolejnego przy każdej aktualizacji."""
+    from dspace_api.client import DSpaceClient
+
+    u = baker.make("bpp.Uczelnia")
+    u.dspace_api_endpoint = "https://repo.x/server/api"
+    u.save()
+
+    with mock.patch("dspace_api.client.RawDSpaceClient") as RawCls:
+        raw = RawCls.return_value
+        raw.api_get.return_value = _odpowiedz_bundli(
+            {"uuid": "b-licencja", "name": "LICENSE", "type": "bundle"},
+            {"uuid": "b-original", "name": "ORIGINAL", "type": "bundle"},
+        )
+        bundle = DSpaceClient(u).ensure_bundle("item-1")
+
+    assert raw.api_get.call_args.args[0] == (
+        "https://repo.x/server/api/core/items/item-1/bundles"
+    )
+    assert (bundle.uuid, bundle.name) == ("b-original", "ORIGINAL")
+    raw.create_bundle.assert_not_called()
+
+
+@pytest.mark.django_db
+def test_client_ensure_bundle_tworzy_brakujacy_z_obiektem_z_uuid(fernet_key):
+    """Biblioteka w ``create_bundle`` czyta ``parent.uuid`` — przekazanie
+    napisu kończyło się AttributeError przy każdym pliku."""
+    from dspace_api.client import DSpaceApiError, DSpaceClient
+
+    u = baker.make("bpp.Uczelnia")
+    u.dspace_api_endpoint = "https://repo.x/server/api"
+    u.save()
+
+    with mock.patch("dspace_api.client.RawDSpaceClient") as RawCls:
+        raw = RawCls.return_value
+        raw.api_get.return_value = _odpowiedz_bundli()
+        raw.create_bundle.return_value = mock.Mock(uuid="b-nowy", name="ORIGINAL")
+        bundle = DSpaceClient(u).ensure_bundle("item-1")
+
+        assert bundle.uuid == "b-nowy"
+        parent = raw.create_bundle.call_args.kwargs["parent"]
+        assert parent.uuid == "item-1"
+        assert raw.create_bundle.call_args.kwargs["name"] == "ORIGINAL"
+
+        raw.create_bundle.return_value = mock.Mock(uuid=None)
+        with pytest.raises(DSpaceApiError):
+            DSpaceClient(u).ensure_bundle("item-1")
+
+
 @pytest.mark.django_db
 def test_client_create_bitstream_bez_odpowiedzi_rzuca(fernet_key, tmp_path):
     """Biblioteka przy HTTP innym niż 200/201 zwraca None — to ma być błąd,

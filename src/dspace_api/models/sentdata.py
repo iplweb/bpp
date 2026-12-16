@@ -16,7 +16,10 @@ class SentToDSpaceManager(models.Manager):
     def check_if_upload_needed(self, rec, uczelnia, data: dict, bitstream_ids=None):
         try:
             sd = self.get_for_rec(rec, uczelnia)
-            pliki_zgodne = bitstream_ids is None or set(sd.bitstreams.keys()) == {
+            # Wpis bez UUID (np. {id: None} po odrzuconym kiedyś uploadzie)
+            # to plik niewysłany — nie może uchodzić za zgodny.
+            wyslane = {k for k, v in (sd.bitstreams or {}).items() if v}
+            pliki_zgodne = bitstream_ids is None or wyslane == {
                 str(i) for i in bitstream_ids
             }
             if sd.data_sent == data and sd.submitted_successfully and pliki_zgodne:
