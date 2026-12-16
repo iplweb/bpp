@@ -7,7 +7,8 @@ from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ObjectDoesNotExist
 from django.db import IntegrityError, connection, models, transaction
-from django.db.models import Exists, OuterRef, PositiveIntegerField, Q
+from django.db.models import Exists, OuterRef, PositiveIntegerField, Q, Value
+from django.db.models.functions import Coalesce
 from django.urls import reverse
 from django.utils import timezone
 
@@ -66,14 +67,44 @@ class PBN_Export_QueueQuerySet(models.QuerySet):
         Operacja późniejszego wpisu nie ma znaczenia: udane wycofanie
         oświadczeń (rekord w koszu) też czyni stary błąd wysyłki
         bezprzedmiotowym.
+
+        Przy więcej niż jednej uczelni sukces musi być tej samej uczelni:
+        praca wspólna wysłana pomyślnie przez uczelnię A nie trafiła przez to
+        na profil uczelni B, więc błąd B zostaje aktualny
+        (``ta_sama_uczelnia_co_outer``).
         """
         pozniejszy_sukces = self.model.objects.filter(
             content_type=OuterRef("content_type"),
             object_id=OuterRef("object_id"),
             zakonczono_pomyslnie=True,
             wysylke_zakonczono__gt=OuterRef("wysylke_zakonczono"),
-        )
+        ).ta_sama_uczelnia_co_outer()
         return self.exclude(Exists(pozniejszy_sukces))
+
+    def ta_sama_uczelnia_co_outer(self):
+        """W podzapytaniu: tylko wpisy uczelni wpisu zewnętrznego (``OuterRef``).
+
+        - 0 lub 1 uczelnia w systemie: bez filtra — jak w ``dla_uczelni()``
+          cała kolejka (także legacy ``NULL``) należy do jednej uczelni,
+        - >1 uczelnia: ta sama uczelnia; ``NULL`` pasuje do ``NULL``
+          (samo ``=`` w SQL nie łączy ``NULL``-i, stąd ``Coalesce``).
+        """
+        if not self.model._wiele_uczelni_w_systemie():
+            return self
+        return self.alias(_uczelnia_klucz=Coalesce("uczelnia", Value(0))).filter(
+            _uczelnia_klucz=Coalesce(OuterRef("uczelnia"), Value(0))
+        )
+
+    def pola_klucza_rekordu(self):
+        """Pola wyznaczające „ten sam rekord" w kolejce.
+
+        Przy więcej niż jednej uczelni wysyłka tej samej pracy przez dwie
+        uczelnie to dwie osobne sprawy (dwa profile PBN), więc klucz
+        obejmuje też uczelnię.
+        """
+        if self.model._wiele_uczelni_w_systemie():
+            return ("content_type", "object_id", "uczelnia")
+        return ("content_type", "object_id")
 
     def bledy_techniczne(self):
         """Aktualne błędy techniczne: bez wykluczonych i bez nieaktualnych.
@@ -88,13 +119,14 @@ class PBN_Export_QueueQuerySet(models.QuerySet):
         ).bez_nieaktualnych()
 
     def liczba_rekordow(self):
-        """Ile różnych rekordów (``content_type`` + ``object_id``) jest w
-        zbiorze — ten sam rekord bywa w kolejce wiele razy.
+        """Ile różnych rekordów (``content_type`` + ``object_id``, przy wielu
+        uczelniach także ``uczelnia`` — ``pola_klucza_rekordu``) jest
+        w zbiorze — ten sam rekord bywa w kolejce wiele razy.
 
         ``order_by()`` jest konieczne: domyślne sortowanie modelu trafiłoby
         do SELECT DISTINCT i rozbiło grupy.
         """
-        return self.order_by().values("content_type", "object_id").distinct().count()
+        return self.order_by().values(*self.pola_klucza_rekordu()).distinct().count()
 
     def dla_uczelni(self, uczelnia):
         """Wpisy kolejki należące do danej uczelni (multi-hosted).
