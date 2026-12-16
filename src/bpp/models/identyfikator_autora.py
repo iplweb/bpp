@@ -27,7 +27,7 @@ zapis — sama lista ``pk`` — oznacza, że wszystkie są widoczne.
 """
 
 import re
-from urllib.parse import parse_qsl, quote, urlsplit
+from urllib.parse import parse_qsl, quote, unquote, urlsplit
 
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, models, transaction
@@ -228,7 +228,7 @@ class Typ_Identyfikatora_Autora(models.Model):
     def _wg_wzorca(self, adres):
         """Fragment adresu (część ścieżki albo wartość parametru) pasujący do
         wzorca — np. ResearcherID z innej podstrony Web of Science."""
-        kandydaci = [c for c in adres.path.split("/") if c]
+        kandydaci = [unquote(c) for c in adres.path.split("/") if c]
         kandydaci += [w for _, w in parse_qsl(adres.query)]
         for kandydat in kandydaci:
             if self.pasuje_do_wzorca(kandydat):
@@ -237,9 +237,15 @@ class Typ_Identyfikatora_Autora(models.Model):
 
     def normalizuj(self, wartosc):
         """Sam identyfikator z wklejonego adresu profilu, jeśli adres pasuje
-        do szablonu; w przeciwnym razie wartość bez zmian (oczyszczona)."""
+        do szablonu; w przeciwnym razie wartość bez zmian (oczyszczona).
+
+        Identyfikator zapisujemy odkodowany (``przemysław…``, nie
+        ``przemys%C5%82aw…``) — ``url_dla`` koduje go przy budowie linku,
+        więc zakodowany dostałby kodowanie podwójne (FD#708)."""
         wartosc = (wartosc or "").strip()
-        if not wartosc or not self.szablon_url or not jest_adresem_www(wartosc):
+        if not jest_adresem_www(wartosc):
+            return unquote(wartosc)
+        if not self.szablon_url:
             return wartosc
         adres = urlsplit(wartosc)
         szablon, parametr = self._czesci_szablonu()
@@ -249,6 +255,7 @@ class Typ_Identyfikatora_Autora(models.Model):
             wynik = self._z_parametru(adres, szablon, parametr)
         else:
             wynik = self._ze_sciezki(wartosc)
+            wynik = unquote(wynik) if wynik else wynik
         if wynik and self.pasuje_do_wzorca(wynik):
             return wynik
         if self.wzorzec:

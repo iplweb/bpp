@@ -133,8 +133,12 @@ W polach identyfikatorów można wkleić **cały adres profilu** skopiowany
 z przeglądarki — system sam wyciągnie z niego identyfikator i sprawdzi jego
 format. Np. z adresu
 `https://scholar.google.com/citations?user=qc6CJjYAAAAJ&hl=pl` zapisze się
-`qc6CJjYAAAAJ`, a z `https://www.scopus.com/authid/detail.uri?authorId=7004212771`
-— `7004212771`.
+`qc6CJjYAAAAJ`, z `https://www.scopus.com/authid/detail.uri?authorId=7004212771`
+— `7004212771`, a z `https://openalex.org/authors/A5088850408` — `A5088850408`.
+Adres z portalu Ludzie Nauki można wkleić tak, jak pokazuje go przeglądarka,
+także z zakodowanymi polskimi literami (np. `przemys%C5%82aw…`): w polu
+zapisze się identyfikator z polskimi literami, a link na stronie autora
+prowadzi do tego samego profilu.
 
 ORCID i PBN ustawia redaktor w rekordzie autora — tu ich nie ma. Kolejność
 identyfikatorów na Twojej stronie ustala administrator uczelni.

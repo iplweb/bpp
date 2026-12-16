@@ -513,7 +513,7 @@ baker.generators.add(
 
 @pytest.fixture
 def typy_identyfikatorow_autora(db):
-    """Słownik typów w stanie po migracjach 0571/0572.
+    """Słownik typów w stanie po migracjach 0571/0572/0576.
 
     Wpisy zakładają tylko migracje danych. Testy z ``transaction=True``
     (np. test migracji 0572) kończą się pełnym ``TRUNCATE``, a
@@ -521,6 +521,7 @@ def typy_identyfikatorow_autora(db):
     samym workerze widziałyby pusty słownik."""
     import importlib
 
+    from bpp.models import Identyfikator_Autora
     from bpp.models import Typ_Identyfikatora_Autora as Typ
 
     if Typ.objects.filter(klucz_systemowy__isnull=False).exists():
@@ -549,3 +550,7 @@ def typy_identyfikatorow_autora(db):
     kolejne += [typ(n, klucz_systemowy=k) for k, n in m72.SYSTEMOWE_KONIEC]
     for numer, wpis in enumerate(kolejne, start=1):
         Typ.objects.filter(pk=wpis.pk).update(kolejnosc=numer)
+    m76 = importlib.import_module(
+        "bpp.migrations.0576_identyfikatory_autora_poprawki_adresow"
+    )
+    m76.popraw(Typ, Identyfikator_Autora)

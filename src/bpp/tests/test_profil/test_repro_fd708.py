@@ -273,7 +273,7 @@ def test_podglad_pokazuje_niezapisany_identyfikator(
     tresc = client.post(
         reverse("bpp:profil-podglad"), {pole: "A5023888391"}
     ).content.decode()
-    assert 'href="https://openalex.org/A5023888391"' in tresc
+    assert 'href="https://openalex.org/authors/A5023888391"' in tresc
     assert not autor.identyfikatory.exists()
 
 
