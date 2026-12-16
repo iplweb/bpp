@@ -151,6 +151,26 @@ Administrator może sprawdzić, ilu prac i autorów to dotyczy, poleceniem
 `--rok-od`, `--rok-do`, `--uczelnia-id`, `--szczegoly`); polecenie niczego
 nie zmienia i nie łączy się z PBN.
 
+#### Importer autorów PBN: „ten autor ma już przypisany inny profil PBN” {#importer-inny-profil-pbn}
+
+Importer autorów PBN pokazuje naukowców PBN, których nie ma jeszcze w BPP,
+i podpowiada pasującego autora BPP (po ORCID, identyfikatorach albo po
+imieniu i nazwisku). Jeżeli podpowiedziany autor jest już powiązany
+z **innym** profilem w PBN, nie da się go powiązać drugi raz — autor w BPP
+ma jeden **Odpowiednik w PBN**. Importer pokazuje wtedy żółtą ramkę
+„Możliwe dopasowanie: … — ten autor ma już przypisany inny profil PBN”
+z numerem tego profilu, bez przycisku **Powiąż**. Takich naukowców nie
+liczy też **Powiąż wszystkich z dopasowaniem** ani **Utwórz wszystkich bez
+dopasowania**; w statystykach są osobno, jako „Dopasowani do autora z innym
+profilem PBN”.
+
+Co zrobić:
+
+- **to ta sama osoba** — w PBN istnieje zdublowany profil; zgłoś w PBN
+  scalenie obu profili, a do tego czasu pomiń nowy profil przyciskiem
+  **Ignoruj**,
+- **to inna osoba o tym samym nazwisku** — kliknij **Utwórz w BPP**.
+
 ### W PBN jest mniej autorów niż w BPP {#mniej-autorow-w-pbn}
 
 BPP wysyła do PBN **wszystkich** autorów pracy — także tych, którzy nie

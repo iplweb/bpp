@@ -1,0 +1,100 @@
+"""FD 716: dopasowanie do autora, który ma już inny profil PBN.
+
+Importer dopasowuje naukowców PBN do autorów BPP po imieniu i nazwisku.
+Gdy znaleziony autor jest już powiązany z INNYM profilem PBN (np. w PBN
+powstał zdublowany profil tej samej osoby), powiązanie jest niemożliwe.
+Wcześniej importer pokazywał takie dopasowanie jak każde inne (zielony
+przycisk „Powiąż”, liczone w „Powiąż wszystkich”), a po kliknięciu
+zwracał angielski komunikat „Autor already linked to different PBN UID”.
+"""
+
+import json
+
+import pytest
+from django.urls import reverse
+from model_bakery import baker
+
+from bpp.models import Autor
+from importer_autorow_pbn.models import CachedScientistMatch
+from pbn_api.models import Scientist
+
+STARY_UID = "5ebff12ead49b31ccebe1334"
+NOWY_UID = "6ae16c39c214ec314b0e64cc"
+
+
+@pytest.fixture
+def konflikt(create_scientist):
+    """Nowy profil PBN dopasowany do autora powiązanego ze starym profilem."""
+    stary = baker.make(Scientist, mongoId=STARY_UID, from_institution_api=False)
+    autor = baker.make(Autor, nazwisko="Serwa", imiona="Marta", pbn_uid=stary)
+    nowy = create_scientist(NOWY_UID, lastName="Serwa", name="Marta")
+    CachedScientistMatch.objects.filter(scientist=nowy).update(matched_autor=autor)
+    return nowy, autor
+
+
+@pytest.fixture
+def zwykle_dopasowanie(create_scientist):
+    """Naukowiec PBN dopasowany do autora bez profilu PBN — da się powiązać."""
+    autor = baker.make(Autor, nazwisko="Kowalski", imiona="Jan", pbn_uid=None)
+    naukowiec = create_scientist("6a0000000000000000000001", "Kowalski", "Jan")
+    CachedScientistMatch.objects.filter(scientist=naukowiec).update(matched_autor=autor)
+    return naukowiec, autor
+
+
+@pytest.mark.django_db
+def test_lista_oznacza_konflikt_zamiast_przycisku_powiaz(
+    client, admin_user, konflikt, zwykle_dopasowanie
+):
+    client.force_login(admin_user)
+    res = client.get(reverse("importer_autorow_pbn:main"))
+    tresc = res.content.decode()
+
+    # Konflikt: ostrzeżenie ze starym UID, bez przycisku „Powiąż” dla niego
+    assert "ma już przypisany inny profil PBN" in tresc
+    assert STARY_UID in tresc
+    # tylko zwykłe dopasowanie ma przycisk „Powiąż”
+    assert tresc.count('class="button tiny success link-to-existing"') == 1
+
+    # Statystyki i akcje masowe nie liczą konfliktu jako dopasowania
+    assert res.context["total_with_matches"] == 1
+    assert res.context["total_konflikty"] == 1
+    assert res.context["total_bez_dopasowania"] == 0
+    assert "Powiąż wszystkich z dopasowaniem (1)" in tresc
+
+
+@pytest.mark.django_db
+def test_powiaz_konflikt_komunikat_po_polsku(client, admin_user, konflikt):
+    nowy, autor = konflikt
+    client.force_login(admin_user)
+    res = client.post(
+        reverse("importer_autorow_pbn:link_scientist", args=[nowy.pk]),
+        {"autor_id": str(autor.pk)},
+    )
+    data = json.loads(res.content)
+    assert data["status"] == "error"
+    assert "already linked" not in data["message"]
+    assert "inny profil PBN" in data["message"]
+    assert STARY_UID in data["message"]
+    autor.refresh_from_db()
+    assert autor.pbn_uid_id == STARY_UID
+
+
+@pytest.mark.django_db
+def test_powiaz_wszystkich_pomija_konflikt_z_opisem(
+    client, admin_user, konflikt, zwykle_dopasowanie
+):
+    _, autor = konflikt
+    naukowiec, zwykly_autor = zwykle_dopasowanie
+    client.force_login(admin_user)
+    res = client.post(reverse("importer_autorow_pbn:link_all_scientists"))
+    data = json.loads(res.content)
+
+    assert data["linked_count"] == 1
+    assert len(data["errors"]) == 1
+    assert STARY_UID in data["errors"][0]
+    assert "inny profil PBN" in data["errors"][0]
+
+    autor.refresh_from_db()
+    zwykly_autor.refresh_from_db()
+    assert autor.pbn_uid_id == STARY_UID
+    assert zwykly_autor.pbn_uid_id == naukowiec.pk

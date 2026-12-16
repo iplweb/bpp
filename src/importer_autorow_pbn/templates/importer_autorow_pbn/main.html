@@ -46,7 +46,10 @@
                         <h4><i class="fi-torso"></i> Statystyki</h4>
                         <p><strong>Nieprzypisani naukowcy:</strong> {{ total_unmatched }}</p>
                         <p><strong>Naukowcy z dopasowaniem:</strong> {{ total_with_matches }}</p>
-                        <p><strong>Naukowcy bez dopasowania:</strong> {{ total_unmatched|add:"-"|add:total_with_matches }}</p>
+                        {% if total_konflikty %}
+                            <p><strong>Dopasowani do autora z innym profilem PBN:</strong> {{ total_konflikty }}</p>
+                        {% endif %}
+                        <p><strong>Naukowcy bez dopasowania:</strong> {{ total_bez_dopasowania }}</p>
                         <p><strong>Ignorowani naukowcy:</strong> {{ total_ignored }}</p>
                         {% if total_ignored > 0 %}
                             <a href="/admin/importer_autorow_pbn/donotremind/" class="button small secondary" target="_blank">
@@ -84,7 +87,7 @@
                 </div>
             </div>
 
-            {% if total_with_matches > 0 or total_unmatched > total_with_matches %}
+            {% if total_with_matches > 0 or total_bez_dopasowania > 0 %}
                 <div class="row">
                     <div class="large-12 columns">
                         <div class="panel">
@@ -95,9 +98,9 @@
                                         <i class="fi-link"></i> Powiąż wszystkich z dopasowaniem ({{ total_with_matches }})
                                     </button>
                                 {% endif %}
-                                {% if total_unmatched > total_with_matches %}
+                                {% if total_bez_dopasowania > 0 %}
                                     <button class="button warning" id="create-all-unmatched-btn">
-                                        <i class="fi-plus"></i> Utwórz wszystkich bez dopasowania ({{ total_unmatched|add:"-"|add:total_with_matches }})
+                                        <i class="fi-plus"></i> Utwórz wszystkich bez dopasowania ({{ total_bez_dopasowania }})
                                     </button>
                                 {% endif %}
                             </div>
@@ -150,7 +153,23 @@
                                     {% endwith %}
                                 </td>
                                 <td>
-                                    {% if scientist.match_suggestion %}
+                                    {% if scientist.match_konflikt %}
+                                        <div class="callout warning small">
+                                            <strong>Możliwe dopasowanie:</strong><br>
+                                            <a href="{{ scientist.match_suggestion.get_absolute_url }}" target="_blank">
+                                                {{ scientist.match_suggestion }}
+                                            </a>
+                                            — ten autor ma już przypisany inny profil PBN
+                                            (<a href="{% url "admin:pbn_api_scientist_change" scientist.match_suggestion.pbn_uid_id %}" target="_blank">{{ scientist.match_suggestion.pbn_uid_id }}</a>),
+                                            więc nie można go powiązać.
+                                            <br>
+                                            <small>
+                                                Ta sama osoba: w PBN jest zdublowany profil —
+                                                zgłoś do PBN jego scalenie, a ten pomiń przyciskiem „Ignoruj”.
+                                                Inna osoba: użyj „Utwórz w BPP”.
+                                            </small>
+                                        </div>
+                                    {% elif scientist.match_suggestion %}
                                         <div class="callout success small">
                                             <strong>Znaleziono dopasowanie:</strong><br>
                                             <a href="{{ scientist.match_suggestion.get_absolute_url }}" target="_blank">
@@ -278,7 +297,7 @@
     <!-- Modal for bulk create confirmation -->
     <div class="reveal" id="createAllModal" data-reveal>
         <h3>Utwórz wszystkich naukowców bez dopasowania</h3>
-        <p>Czy na pewno chcesz automatycznie utworzyć <strong>{{ total_unmatched|add:"-"|add:total_with_matches }}</strong> nowych autorów w BPP?</p>
+        <p>Czy na pewno chcesz automatycznie utworzyć <strong>{{ total_bez_dopasowania }}</strong> nowych autorów w BPP?</p>
         <div class="callout warning">
             <p><strong>Uwaga:</strong> Ta operacja utworzy nowych autorów dla wszystkich naukowców, którzy nie mają sugerowanego dopasowania.</p>
         </div>

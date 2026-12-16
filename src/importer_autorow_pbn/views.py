@@ -32,6 +32,16 @@ from .models import CachedScientistMatch, DoNotRemind, MatchCacheRebuildOperatio
 logger = logging.getLogger(__name__)
 
 
+def _komunikat_inny_profil(autor):
+    """Opis konfliktu: autor BPP ma już przypisany inny profil PBN (FD 716)."""
+    return (
+        f"autor {autor} ma już przypisany inny profil PBN "
+        f"({autor.pbn_uid_id}). Jeżeli to ta sama osoba, w PBN istnieje "
+        "zdublowany profil — zgłoś do PBN jego scalenie, a ten profil pomiń "
+        "przyciskiem „Ignoruj”. Jeżeli to inna osoba, użyj „Utwórz w BPP”."
+    )
+
+
 def _autorzy_dla(request):
     """Autorzy, których ``request.user`` może powiązać z naukowcem PBN.
 
@@ -131,11 +141,20 @@ class ImporterAutorowPBNView(ListView):
         }
 
         # Add match suggestions for each scientist from cache
+        # Dopasowanie do autora, który ma już INNY profil PBN, nie nadaje się
+        # do powiązania (FD 716) — pokazujemy je jako konflikt, nie liczymy.
+        # Autor z pbn_uid == ten naukowiec nie wystąpi: taki naukowiec jest
+        # odfiltrowany z listy w get_queryset.
         matches_count = 0
         for scientist in context["scientists"]:
             scientist.match_suggestion = cached_matches.get(scientist.pk)
+            scientist.match_konflikt = bool(
+                scientist.match_suggestion
+                and scientist.match_suggestion.pbn_uid_id
+                and scientist.match_suggestion.pbn_uid_id != scientist.pk
+            )
             scientist.create_url = self._get_create_url(scientist)
-            if scientist.match_suggestion:
+            if scientist.match_suggestion and not scientist.match_konflikt:
                 matches_count += 1
 
         # Get total matches using cache (fast COUNT query)
@@ -143,10 +162,17 @@ class ImporterAutorowPBNView(ListView):
         total_unmatched = queryset.count()
 
         # Count matches from cache for scientists in our queryset
-        total_with_matches = CachedScientistMatch.objects.filter(
+        dopasowania = CachedScientistMatch.objects.filter(
             scientist_id__in=queryset.values_list("mongoId", flat=True),
             matched_autor__isnull=False,
+        )
+        total_with_matches = dopasowania.filter(
+            matched_autor__pbn_uid_id__isnull=True
         ).count()
+        total_konflikty = dopasowania.filter(
+            matched_autor__pbn_uid_id__isnull=False
+        ).count()
+        total_bez_dopasowania = total_unmatched - total_with_matches - total_konflikty
 
         total_ignored = DoNotRemind.objects.count()
 
@@ -164,6 +190,8 @@ class ImporterAutorowPBNView(ListView):
                 "total_ignored": total_ignored,
                 "matches_count": matches_count,  # Matches on current page
                 "total_with_matches": total_with_matches,  # Total matches across all pages
+                "total_konflikty": total_konflikty,
+                "total_bez_dopasowania": total_bez_dopasowania,
                 "pbn_data_fresh": pbn_data_fresh,
                 "pbn_stale_message": pbn_stale_message,
                 "pbn_last_download": pbn_last_download,
@@ -345,19 +373,21 @@ def link_scientist(request, scientist_id):
     autor_id = request.POST.get("autor_id")
 
     if not autor_id:
-        return JsonResponse({"status": "error", "message": "No autor_id provided"})
+        return JsonResponse(
+            {"status": "error", "message": "Nie podano autora do powiązania."}
+        )
 
     try:
         autor = _autorzy_dla(request).get(pk=autor_id)
     except (Autor.DoesNotExist, ValueError):
-        return JsonResponse({"status": "error", "message": "Autor not found"})
+        return JsonResponse({"status": "error", "message": "Nie znaleziono autora."})
 
     # Check if autor already has a different PBN UID
     if autor.pbn_uid_id and autor.pbn_uid_id != scientist_id:
         return JsonResponse(
             {
                 "status": "error",
-                "message": f"Autor already linked to different PBN UID: {autor.pbn_uid_id}",
+                "message": "Nie można powiązać: " + _komunikat_inny_profil(autor),
             }
         )
 
@@ -422,7 +452,7 @@ def link_all_scientists(request):
                 continue
             # Check if autor already has a different PBN UID
             if autor.pbn_uid_id and autor.pbn_uid_id != scientist.pk:
-                errors.append(f"{scientist} - autor już powiązany z innym PBN UID")
+                errors.append(f"{scientist} — {_komunikat_inny_profil(autor)}")
                 continue
             do_powiazania.append((scientist, autor))
 
