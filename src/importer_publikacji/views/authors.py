@@ -195,11 +195,11 @@ def _dopasuj_ponownie(imported, year):
 
 def _jednostka_autora(imported, bpp_autor):
     """Aktualna jednostka autora — z poprawką na cudzą jednostkę obcą
-    (``jednostka_dla_uczelni``)."""
+    i na zatrudnienie na drugiej uczelni federacji (``jednostka_dla_uczelni``)."""
     from bpp.views.api import jednostka_dla_uczelni
 
     return jednostka_dla_uczelni(
-        bpp_autor.aktualna_jednostka, imported.session.uczelnia
+        bpp_autor.aktualna_jednostka, imported.session.uczelnia, autor=bpp_autor
     )
 
 

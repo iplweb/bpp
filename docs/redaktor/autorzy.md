@@ -39,6 +39,26 @@ Algorytm ustalania aktualnej jednostki działa w sposób następujący:
 
     Dany autor może mieć tylko jedno powiązanie oznaczone jako *Podstawowe miejsce pracy*.
 
+### Autor zatrudniony na dwóch uczelniach (federacja)
+
+Na serwerze z kilkoma uczelniami ta sama osoba może pracować na dwóch z nich
+naraz, np. w Uniwersytecie VIZJA (podstawowe miejsce pracy) i w UAFM. Aktualna
+jednostka wskazuje wtedy tylko jedną z nich. Dlatego:
+
+- przy dopisywaniu autora do pracy BPP podpowiada jego jednostkę **na uczelni,
+  dla której wprowadzana jest praca** (strona UAFM — jednostka w UAFM), a
+  aktualną jednostkę tylko wtedy, gdy na tej uczelni autor nie jest zatrudniony;
+- po imporcie z PBN prace afiliowane do danej uczelni trafiają do jednostki
+  autora na tej uczelni, nie do jednostki z podstawowego miejsca pracy;
+  jednostek już wpisanych w pracach import nie zmienia;
+- gdy autor w PBN nie afiliuje pracy do uczelni, dla której była importowana
+  (import wpisuje mu jednostkę obcą), a pracuje tylko na jednej uczelni
+  Federacji, dostaje jednostkę z tej uczelni. Gdy pracuje na kilku, jednostka
+  obca zostaje — wtedy jednostkę wybiera redaktor.
+
+W jednej pracy autor ma zawsze jedną jednostkę. Praca afiliowana do obu
+uczelni należy w BPP do jednej z nich — tę, którą wybierze redaktor.
+
 ## Profil autora (zdjęcie, biogram, linki do profili)
 
 Dane prezentowane na publicznej
