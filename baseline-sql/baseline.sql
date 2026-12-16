@@ -17924,6 +17924,31 @@ COPY public.django_countdown_sitecountdown (id, countdown_time, message, long_de
 --
 
 COPY public.django_migrations (id, app, name, applied) FROM stdin;
+246	bpp	0163_cachequeue	2000-01-01 00:00:00+00
+705	favicon	0002_favicon_site	2000-01-01 00:00:00+00
+1023	import_polon	0016_importplikupolon_uczelnia	2000-01-01 00:00:00+00
+1024	import_punktacji_zrodel	0001_initial	2000-01-01 00:00:00+00
+1025	importer_publikacji	0012_importsession_uczelnia	2000-01-01 00:00:00+00
+1060	importer_publikacji	0018_importsession_rodzaj_rekordu	2000-01-01 00:00:00+00
+348	bpp	0256_auto_20210407_1151	2000-01-01 00:00:00+00
+576	pbn_api	0065_make_uzytkownik_nullable	2000-01-01 00:00:00+00
+1130	oauth2_provider	0018_resource_indicators	2000-01-01 00:00:00+00
+1026	importer_publikacji	0013_merge_20260604_1952	2000-01-01 00:00:00+00
+1027	pbn_api	0069_add_uczelnia_fk	2000-01-01 00:00:00+00
+1028	pbn_api	0070_link_pbn_to_uczelnia	2000-01-01 00:00:00+00
+1029	pbn_api	0071_merge_0069_sentdata_api_url_0070_link_pbn_to_uczelnia	2000-01-01 00:00:00+00
+1030	pbn_api	0072_backfill_sentdata_uczelnia	2000-01-01 00:00:00+00
+1031	pbn_api	0073_backfill_publikacjainstytucji_v2_uczelnia	2000-01-01 00:00:00+00
+1032	pbn_api	0074_merge_20260604_1952	2000-01-01 00:00:00+00
+1033	pbn_export_queue	0008_add_uczelnia_fk	2000-01-01 00:00:00+00
+1034	pbn_export_queue	0009_link_queue_to_uczelnia	2000-01-01 00:00:00+00
+1035	pbn_import	0012_alter_importinconsistency_inconsistency_type	2000-01-01 00:00:00+00
+1036	raport_slotow	0020_raportslotowuczelnia_uczelnia	2000-01-01 00:00:00+00
+1037	raport_slotow	0021_merge_20260604_1952	2000-01-01 00:00:00+00
+1039	rozbieznosci	0002_usun_stare_rozbieznosci	2000-01-01 00:00:00+00
+1303	bpp	0577_przelicz_opisy_artykulow_fd724	2000-01-01 00:00:00+00
+1304	deduplikator_autorow	0014_usun_pary_z_autorami_w_koszu	2000-01-01 00:00:00+00
+1305	import_pracownikow	0029_odpiecie_powod_pominiecia	2000-01-01 00:00:00+00
 1040	zglos_publikacje	0026_faza_b_ii2_repoint_wydzial	2000-01-01 00:00:00+00
 1042	bpp	0467_seed_crossref_mapper_rows	2000-01-01 00:00:00+00
 1043	import_pracownikow	0010_liveops	2000-01-01 00:00:00+00
@@ -18015,6 +18040,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 526	bpp	0416_rename_dynamic_columns_to_admin	2000-01-01 00:00:00+00
 527	bpp	0417_remove_uczelnia_pokazuj_raport_autorow_and_more	2000-01-01 00:00:00+00
 558	dashboard	0001_initial	2000-01-01 00:00:00+00
+1278	bpp	0563_autor_slug_bez_ukrytych_poprzednich_nazwisk	2000-01-01 00:00:00+00
 669	ewaluacja2021	0017_alter_liczbandlauczelni_dyscyplina_naukowa_and_more	2000-01-01 00:00:00+00
 670	ewaluacja2021	0018_move_files_to_protected	2000-01-01 00:00:00+00
 1298	dspace_api	0015_senttodspace_konflikt	2000-01-01 00:00:00+00
@@ -18115,14 +18141,12 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1284	bpp	0567_dane_badawcze	2000-01-01 00:00:00+00
 143	bpp	0063_autor_aktualny	2000-01-01 00:00:00+00
 1149	bpp	0454_merge_20260706_0757	2000-01-01 00:00:00+00
-1278	bpp	0563_autor_slug_bez_ukrytych_poprzednich_nazwisk	2000-01-01 00:00:00+00
 1000	bpp	0457_faza_b_i4	2000-01-01 00:00:00+00
 1279	bpp	0564_uczelnia_wymagaj_potwierdzenia_powiazania_z_autorem	2000-01-01 00:00:00+00
 1286	dspace_api	0009_mapowanie_pola_dspace_adres_bpp	2000-01-01 00:00:00+00
 825	messages_extends	0001_initial	2000-01-01 00:00:00+00
 1283	bpp	0566_uczelnia_kolejnosc_linkow_zewnetrznych	2000-01-01 00:00:00+00
 1285	dspace_api	0008_mapowanie_pola_dspace_dane_badawcze	2000-01-01 00:00:00+00
-246	bpp	0163_cachequeue	2000-01-01 00:00:00+00
 997	bpp	0454_faza_b_i1	2000-01-01 00:00:00+00
 110	bpp	0033_auto_20151001_1425	2000-01-01 00:00:00+00
 1282	dspace_api	0007_mapowanie_pol_dspace	2000-01-01 00:00:00+00
@@ -18676,7 +18700,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 559	dbtemplates	0002_alter_template_creation_date_and_more	2000-01-01 00:00:00+00
 560	pbn_api	0049_tlumacz_dyscyplin_2025	2000-01-01 00:00:00+00
 561	pbn_api	0050_zamapuj_nowe_dyscypliny_2025	2000-01-01 00:00:00+00
-705	favicon	0002_favicon_site	2000-01-01 00:00:00+00
 562	pbn_api	0051_alter_discipline_options_and_more	2000-01-01 00:00:00+00
 563	pbn_api	0052_publikacjainstytucji_v2	2000-01-01 00:00:00+00
 564	pbn_api	0053_alter_publikacjainstytucji_v2_unique_together	2000-01-01 00:00:00+00
@@ -19201,29 +19224,9 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 584	deduplikator_autorow	0007_add_duplicate_scan_models	2000-01-01 00:00:00+00
 79	bpp	0002_auto_20141020_1738	2000-01-01 00:00:00+00
 1022	import_dyscyplin	0024_faza_b_ii2_repoint_wydzial	2000-01-01 00:00:00+00
-1023	import_polon	0016_importplikupolon_uczelnia	2000-01-01 00:00:00+00
-1024	import_punktacji_zrodel	0001_initial	2000-01-01 00:00:00+00
-1025	importer_publikacji	0012_importsession_uczelnia	2000-01-01 00:00:00+00
-1060	importer_publikacji	0018_importsession_rodzaj_rekordu	2000-01-01 00:00:00+00
-348	bpp	0256_auto_20210407_1151	2000-01-01 00:00:00+00
-576	pbn_api	0065_make_uzytkownik_nullable	2000-01-01 00:00:00+00
-1130	oauth2_provider	0018_resource_indicators	2000-01-01 00:00:00+00
-1026	importer_publikacji	0013_merge_20260604_1952	2000-01-01 00:00:00+00
-1027	pbn_api	0069_add_uczelnia_fk	2000-01-01 00:00:00+00
-1028	pbn_api	0070_link_pbn_to_uczelnia	2000-01-01 00:00:00+00
-1029	pbn_api	0071_merge_0069_sentdata_api_url_0070_link_pbn_to_uczelnia	2000-01-01 00:00:00+00
-1030	pbn_api	0072_backfill_sentdata_uczelnia	2000-01-01 00:00:00+00
-1031	pbn_api	0073_backfill_publikacjainstytucji_v2_uczelnia	2000-01-01 00:00:00+00
-1032	pbn_api	0074_merge_20260604_1952	2000-01-01 00:00:00+00
-1033	pbn_export_queue	0008_add_uczelnia_fk	2000-01-01 00:00:00+00
-1034	pbn_export_queue	0009_link_queue_to_uczelnia	2000-01-01 00:00:00+00
-1035	pbn_import	0012_alter_importinconsistency_inconsistency_type	2000-01-01 00:00:00+00
-1036	raport_slotow	0020_raportslotowuczelnia_uczelnia	2000-01-01 00:00:00+00
-1037	raport_slotow	0021_merge_20260604_1952	2000-01-01 00:00:00+00
-1039	rozbieznosci	0002_usun_stare_rozbieznosci	2000-01-01 00:00:00+00
-1303	bpp	0577_przelicz_opisy_artykulow_fd724	2000-01-01 00:00:00+00
-1304	deduplikator_autorow	0014_usun_pary_z_autorami_w_koszu	2000-01-01 00:00:00+00
-1305	import_pracownikow	0029_odpiecie_powod_pominiecia	2000-01-01 00:00:00+00
+1306	bpp	0577_autor_jednostka_constrainty_odraczalne	2000-01-01 00:00:00+00
+1307	bpp	0578_merge_0577	2000-01-01 00:00:00+00
+1308	import_pracownikow	0030_fd729_usun_odpiecia_innych_uczelni	2000-01-01 00:00:00+00
 \.
 
 
@@ -21484,7 +21487,7 @@ SELECT pg_catalog.setval('public.django_countdown_sitecountdown_id_seq', 1, fals
 -- Name: django_migrations_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.django_migrations_id_seq', 1305, true);
+SELECT pg_catalog.setval('public.django_migrations_id_seq', 1308, true);
 
 
 --
@@ -22579,11 +22582,19 @@ ALTER TABLE ONLY public.bpp_autor
 
 
 --
--- Name: bpp_autor_jednostka bpp_autor_jednostka_autor_id_jednostka_id_ro_72df3117_uniq; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: bpp_autor_jednostka bpp_autor_jednostka_bez_daty_unikalne; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.bpp_autor_jednostka
-    ADD CONSTRAINT bpp_autor_jednostka_autor_id_jednostka_id_ro_72df3117_uniq UNIQUE (autor_id, jednostka_id, rozpoczal_prace);
+    ADD CONSTRAINT bpp_autor_jednostka_bez_daty_unikalne EXCLUDE USING gist (autor_id WITH =, jednostka_id WITH =) WHERE ((rozpoczal_prace IS NULL)) DEFERRABLE;
+
+
+--
+-- Name: bpp_autor_jednostka bpp_autor_jednostka_okres_unikalny; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bpp_autor_jednostka
+    ADD CONSTRAINT bpp_autor_jednostka_okres_unikalny UNIQUE (autor_id, jednostka_id, rozpoczal_prace) DEFERRABLE;
 
 
 --
@@ -22591,7 +22602,7 @@ ALTER TABLE ONLY public.bpp_autor_jednostka
 --
 
 ALTER TABLE ONLY public.bpp_autor_jednostka
-    ADD CONSTRAINT bpp_autor_jednostka_okresy_bez_nakladan EXCLUDE USING gist (autor_id WITH =, jednostka_id WITH =, daterange(rozpoczal_prace, zakonczyl_prace, '[]'::text) WITH &&) WHERE ((rozpoczal_prace IS NOT NULL));
+    ADD CONSTRAINT bpp_autor_jednostka_okresy_bez_nakladan EXCLUDE USING gist (autor_id WITH =, jednostka_id WITH =, daterange(rozpoczal_prace, zakonczyl_prace, '[]'::text) WITH &&) WHERE ((rozpoczal_prace IS NOT NULL)) DEFERRABLE;
 
 
 --
@@ -26878,13 +26889,6 @@ CREATE INDEX bpp_autor_imiona_1c510554 ON public.bpp_autor USING btree (imiona);
 --
 
 CREATE INDEX bpp_autor_imiona_1c510554_like ON public.bpp_autor USING btree (imiona varchar_pattern_ops);
-
-
---
--- Name: bpp_autor_jednostka_bez_daty_unikalne; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE UNIQUE INDEX bpp_autor_jednostka_bez_daty_unikalne ON public.bpp_autor_jednostka USING btree (autor_id, jednostka_id) WHERE (rozpoczal_prace IS NULL);
 
 
 --
