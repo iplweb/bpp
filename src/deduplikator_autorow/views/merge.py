@@ -10,6 +10,7 @@ import traceback
 from django.contrib import messages
 from django.http import JsonResponse
 from django.shortcuts import redirect
+from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
 
 from bpp.const import GR_WPROWADZANIE_DANYCH
@@ -17,10 +18,44 @@ from bpp.models import Autor, Uczelnia
 from bpp.models.cache import Rekord
 from bpp.zglaszanie_bledow import capture_exception
 
-from ..models import DuplicateCandidate
+from ..models import DuplicateCandidate, LogScalania
 from ..utils import scal_autora
 from ..utils.merge import BLAD_SCALANIA_Z_SAMYM_SOBA
 from .helpers import _read_param, _resolve_autor_id, group_required
+
+PODPOWIEDZ_NIEAKTUALNA_LISTA = (
+    "Lista duplikatów jest nieaktualna. Odśwież stronę, a jeśli ta para "
+    "nadal się pojawia, kliknij „Uruchom nowe skanowanie”, żeby wygenerować "
+    "listę duplikatów od nowa."
+)
+
+
+def _opis_brakujacego_autora(autor_id):
+    """Wyjaśnij operatorowi, co się stało z autorem, którego już nie ma.
+
+    Najczęściej to autor scalony wcześniej (jest w koszu i ma wpis
+    w ``LogScalania``) — wtedy mówimy z kim, kiedy i kto scalał.
+    """
+    husk = Autor.deleted_objects.filter(pk=autor_id).first()
+    if husk is None:
+        return f"Nie znaleziono autora o ID {autor_id}."
+
+    log = (
+        LogScalania.objects.filter(duplicate_autor_id=husk.pk, main_autor__isnull=False)
+        .select_related("main_autor", "created_by")
+        .order_by("-created_on")
+        .first()
+    )
+    if log is None:
+        kiedy = timezone.localtime(husk.deleted_at).strftime("%Y-%m-%d %H:%M")
+        return f"Autor „{husk}” (ID {husk.pk}) jest w koszu (usunięty {kiedy})."
+
+    kiedy = timezone.localtime(log.created_on).strftime("%Y-%m-%d %H:%M")
+    return (
+        f"Autor „{husk}” (ID {husk.pk}) został już scalony z autorem "
+        f"„{log.main_autor}” (ID {log.main_autor.pk}) {kiedy}, "
+        f"scalał: {log.created_by}."
+    )
 
 
 @group_required(GR_WPROWADZANIE_DANYCH)
@@ -40,7 +75,6 @@ def scal_autorow_view(request):
 
     Zwraca wynik operacji w formacie JSON.
     """
-    from django.utils import timezone
 
     skip_pbn = (_read_param(request, "skip_pbn") or "false").lower() == "true"
     candidate_id = _read_param(request, "candidate_id")
@@ -80,13 +114,25 @@ def scal_autorow_view(request):
         )
 
     try:
-        try:
-            main_autor = Autor.objects.get(pk=main_autor_id)
-            duplicate_autor = Autor.objects.get(pk=duplicate_autor_id)
-        except Autor.DoesNotExist:
-            capture_exception(sys.exc_info())
+        main_autor = Autor.objects.filter(pk=main_autor_id).first()
+        duplicate_autor = Autor.objects.filter(pk=duplicate_autor_id).first()
+        if main_autor is None or duplicate_autor is None:
+            # Przewidziana sytuacja, nie awaria: lista duplikatów jest
+            # nieaktualna (autora scalono w innej karcie / przez inną osobę).
+            # Dlatego bez zgłoszenia do monitoringu (GlitchTip BPP-52).
+            bledy = [
+                _opis_brakujacego_autora(pk)
+                for pk, autor in (
+                    (main_autor_id, main_autor),
+                    (duplicate_autor_id, duplicate_autor),
+                )
+                if autor is None
+            ]
             return JsonResponse(
-                {"success": False, "error": "Nie znaleziono autora."},
+                {
+                    "success": False,
+                    "error": "\n".join(bledy) + "\n\n" + PODPOWIEDZ_NIEAKTUALNA_LISTA,
+                },
                 status=404,
             )
 

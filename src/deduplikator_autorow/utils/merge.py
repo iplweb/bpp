@@ -365,6 +365,29 @@ def _prace_autora(autor, authorship_models, simple_models):
 BLAD_SCALANIA_Z_SAMYM_SOBA = "Nie można scalić autora z nim samym."
 
 
+def usun_nieaktualne_pary(glowny_autor, autor_duplikat):
+    """Usuń oczekujące pary kandydatów, w których występuje scalony duplikat.
+
+    Duplikat po scaleniu trafia do kosza (soft-delete), więc ``CASCADE`` na
+    ``DuplicateCandidate`` już nie zadziała, jak działało przy twardym
+    usuwaniu. Bez tego pary z innymi autorami zostają na liście, a ich
+    scalenie kończy się komunikatem „Nie znaleziono autora” (GlitchTip
+    BPP-52). Para właśnie scalona zostaje — widok oznacza ją jako scaloną.
+    """
+    from django.db.models import Q
+
+    from deduplikator_autorow.models import DuplicateCandidate
+
+    return (
+        DuplicateCandidate.objects.filter(
+            status=DuplicateCandidate.Status.PENDING,
+        )
+        .filter(Q(main_autor=autor_duplikat) | Q(duplicate_autor=autor_duplikat))
+        .exclude(main_autor=glowny_autor, duplicate_autor=autor_duplikat)
+        .delete()
+    )
+
+
 def scal_autora(
     glowny_autor,
     autor_duplikat,
@@ -520,6 +543,7 @@ def scal_autora(
                 f"(ID {glowny_autor.pk}) — deduplikator autorów.",
             )
             autor_duplikat.delete()
+            usun_nieaktualne_pary(glowny_autor, autor_duplikat)
 
             return results
 
