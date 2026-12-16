@@ -271,6 +271,29 @@ class Wydawnictwo_Ciagle(
         # jakis zapis django-podobny mile widziany.
         return self.przelicz_punkty_dyscyplin()
 
+    def informacje_z_pol_dla_opisu(self):
+        """Zastępcze „Informacje” do opisu bibliograficznego (FD#724).
+
+        Gdy redaktor nie wpisał „Informacji” (typowe dla rekordów z importu
+        z PBN i z importera publikacji), opis składamy z pól Rok, Tom,
+        Nr zeszytu, a — gdy puste są też „Szczegóły” — także Strony, np.
+        „2026, t. 26, nr 3, s. 12-34”. Ręcznie wpisanych „Informacji” nie
+        ruszamy (zwracamy pusty ciąg), żeby niczego nie dublować.
+        """
+        if self.informacje:
+            return ""
+
+        czesci = []
+        if self.rok:
+            czesci.append(str(self.rok))
+        if self.tom:
+            czesci.append(f"t. {self.tom}")
+        if self.nr_zeszytu:
+            czesci.append(f"nr {self.nr_zeszytu}")
+        if self.strony and not self.szczegoly:
+            czesci.append(f"s. {self.strony}")
+        return ", ".join(czesci)
+
     @denormalized(models.TextField, default="")
     @depend_on_related(
         "bpp.Wydawnictwo_Ciagle_Autor",
