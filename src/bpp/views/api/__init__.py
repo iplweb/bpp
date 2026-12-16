@@ -163,15 +163,20 @@ def jednostka_dla_uczelni(jed, uczelnia, autor=None):
     FD#721: autor zatrudniony na dwóch uczelniach federacji, którego
     aktualna jednostka należy do INNEJ uczelni, dostaje swoją jednostkę
     na uczelni pracy (o ile podano ``autor`` i takie zatrudnienie ma).
+    To samo, gdy aktualną jednostką jest zaślepka importu („Jednostka
+    Domyślna …”), a autor ma na uczelni pracy prawdziwą jednostkę.
     """
+    from bpp.jednostki_autora import (
+        jednostka_autora_na_uczelni,
+        jest_zaslepka_importu,
+    )
+
     if (
         autor is not None
         and jed is not None
         and uczelnia is not None
-        and jed.uczelnia_id != uczelnia.pk
+        and (jed.uczelnia_id != uczelnia.pk or jest_zaslepka_importu(jed))
     ):
-        from bpp.jednostki_autora import jednostka_autora_na_uczelni
-
         na_uczelni = jednostka_autora_na_uczelni(autor, uczelnia)
         if na_uczelni is not None:
             return na_uczelni

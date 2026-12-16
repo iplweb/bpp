@@ -67,9 +67,7 @@ def _ustaw_aktualna(autor, jednostka):
 
 
 def _praca(autor, jednostka, tytul):
-    praca = baker.make(
-        "bpp.Wydawnictwo_Ciagle", tytul_oryginalny=tytul, rok=2026
-    )
+    praca = baker.make("bpp.Wydawnictwo_Ciagle", tytul_oryginalny=tytul, rok=2026)
     praca.dodaj_autora(autor, jednostka, afiliuje=jednostka.skupia_pracownikow)
     return praca.autorzy_set.get(autor=autor)
 
@@ -212,3 +210,34 @@ def test_doktoranci_nie_sa_nadpisywani(uczelnia1, typy_odpowiedzialnosci):
 
     wa.refresh_from_db()
     assert wa.jednostka == doktoranci
+
+
+@pytest.mark.django_db
+def test_obca_jednostka_zatrudnienie_w_jednostce_bez_afiliacji(federacja, uczelnia2):
+    """Autor pracuje w U1 i w U2, ale jednostka U2 nie przyjmuje afiliacji
+    (np. węzeł „Wydział”). Nadal ma dwie uczelnie — obca U2 zostaje."""
+    from bpp.models import RodzajJednostki
+
+    bez_afiliacji = _jednostka(uczelnia2, "Wydział Węzeł U2")
+    bez_afiliacji.rodzaj = baker.make(RodzajJednostki, autor_moze_afiliowac=False)
+    bez_afiliacji.save()
+    autor = baker.make(Autor, nazwisko="Wezlowy", imiona="Jan")
+    baker.make(Autor_Jednostka, autor=autor, jednostka=federacja["j1"])
+    baker.make(Autor_Jednostka, autor=autor, jednostka=bez_afiliacji)
+    wa = _praca(autor, federacja["obca2"], "Praca obca U2")
+    _ustaw_aktualna(autor, federacja["j1"])
+
+    call_command("przypisz_rekordy_aktualnym_jednostkom_autorow")
+
+    wa.refresh_from_db()
+    assert wa.jednostka == federacja["obca2"]
+
+
+@pytest.mark.django_db
+def test_podpowiedz_gdy_aktualna_to_zaslepka_tej_uczelni(federacja, uczelnia2):
+    autor = federacja["autor"]
+    _ustaw_aktualna(autor, federacja["domyslna2"])
+    assert (
+        jednostka_dla_uczelni(autor.aktualna_jednostka, uczelnia2, autor=autor)
+        == federacja["j2"]
+    )

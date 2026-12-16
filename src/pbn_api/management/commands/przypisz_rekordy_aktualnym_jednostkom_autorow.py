@@ -79,7 +79,14 @@ def jednostka_docelowa(wa, obce_ids, cache=None):
                 return jednostka
         return None
 
-    if len({j.uczelnia_id for j in jednostki}) != 1:
+    # Liczymy uczelnie ze WSZYSTKICH zatrudnień — także w jednostkach, które
+    # nie przyjmują afiliacji; inaczej autor dwóch uczelni wyglądałby na
+    # pracownika jednej.
+    uczelnie = {
+        j.uczelnia_id
+        for j in aktualne_jednostki_pracownicze(wa.autor, tylko_afiliujace=False)
+    } or {j.uczelnia_id for j in jednostki}
+    if len(uczelnie) != 1:
         return None
     return jednostki[0]
 

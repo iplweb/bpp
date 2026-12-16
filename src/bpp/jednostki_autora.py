@@ -41,9 +41,11 @@ def jest_jednostka_pracownicza(jednostka):
     )
 
 
-def aktualne_jednostki_pracownicze(autor, dzien=None):
+def aktualne_jednostki_pracownicze(autor, dzien=None, tylko_afiliujace=True):
     """Prawdziwe jednostki, w których autor pracuje w dniu ``dzien``
-    (domyślnie dziś).
+    (domyślnie dziś). ``tylko_afiliujace=False`` zostawia też jednostki,
+    które nie przyjmują afiliacji (np. węzeł „Wydział” z #438) — do
+    ustalenia, na ilu uczelniach autor pracuje.
 
     Warunki i kolejność jak w wyzwalaczu aktualnej jednostki
     (``bpp_autor_ustaw_jednostka_aktualna``): zatrudnienie bez daty
@@ -61,7 +63,13 @@ def aktualne_jednostki_pracownicze(autor, dzien=None):
         .filter(Q(zakonczyl_prace=None) | Q(zakonczyl_prace__gt=dzien))
         .select_related("jednostka__uczelnia", "jednostka__rodzaj")
     )
-    wynik = [aj for aj in qs if jest_jednostka_pracownicza(aj.jednostka)]
+    wynik = [
+        aj
+        for aj in qs
+        if aj.jednostka.skupia_pracownikow is True
+        and not jest_zaslepka_importu(aj.jednostka)
+        and (not tylko_afiliujace or aj.jednostka.przyjmuje_afiliacje())
+    ]
 
     def klucz(aj):
         return (
