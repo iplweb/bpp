@@ -2,10 +2,14 @@ from decimal import Decimal
 
 from dal import autocomplete
 from django import forms
-from django.contrib import admin
+from django.contrib import admin, messages
+from django.core.exceptions import PermissionDenied
 from django.db.models import DecimalField, ExpressionWrapper, F, Value
 from django.db.models.functions import Coalesce
-from django.urls import reverse
+from django.http import HttpResponseRedirect
+from django.template.response import TemplateResponse
+from django.urls import path, reverse
+from django.utils import timezone
 from django.utils.html import format_html
 from import_export import resources
 
@@ -16,7 +20,54 @@ from bpp.admin.filters import (
 )
 from bpp.admin.helpers.djangoql import BppDjangoQLSearchMixin
 from bpp.admin.xlsx_export.mixins import EksportDanychMixin
+from bpp.const import GR_WPROWADZANIE_DANYCH
+from bpp.kopiowanie_dyscyplin_autorow import przygotuj_kopie, zastosuj_kopie
 from bpp.models import Autor, Autor_Dyscyplina
+
+SZABLON_KOPII = "admin/bpp/autor_dyscyplina/kopiuj_na_kolejny_rok.html"
+#: Ile wierszy „zostanie utworzonych” pokazujemy w podglądzie (resztę liczbą).
+MAKS_WIERSZY_PODGLADU = 200
+
+
+def moze_kopiowac_dyscypliny(user):
+    """„Kopiuj na kolejny rok”: superużytkownik i grupa „wprowadzanie danych”."""
+    return user.is_active and (
+        user.is_superuser or user.groups.filter(name=GR_WPROWADZANIE_DANYCH).exists()
+    )
+
+
+def _lista_id(tekst):
+    """``"1,2,3"`` → ``[1, 2, 3]``; pusty tekst → ``None`` (bez zawężenia)."""
+    if not tekst:
+        return None
+    return sorted({int(x) for x in tekst.split(",") if x.strip().isdigit()})
+
+
+class KopiujNaKolejnyRokForm(forms.Form):
+    rok_zrodlowy = forms.IntegerField(
+        label="Rok źródłowy", min_value=1900, max_value=2200
+    )
+    rok_docelowy = forms.IntegerField(
+        label="Rok docelowy", min_value=1900, max_value=2200
+    )
+    #: ID autorów rozdzielone przecinkami (akcja „Kopiuj zaznaczone…”);
+    #: jedno pole zamiast tysięcy — limit ``DATA_UPLOAD_MAX_NUMBER_FIELDS``.
+    autorzy = forms.CharField(required=False, widget=forms.HiddenInput)
+
+    def clean_autorzy(self):
+        tekst = self.cleaned_data.get("autorzy", "")
+        if tekst and not all(x.strip().isdigit() for x in tekst.split(",")):
+            raise forms.ValidationError("Nieprawidłowa lista autorów.")
+        return tekst
+
+    def clean(self):
+        dane = super().clean()
+        zrodlowy, docelowy = dane.get("rok_zrodlowy"), dane.get("rok_docelowy")
+        if zrodlowy is not None and zrodlowy == docelowy:
+            self.add_error(
+                "rok_docelowy", "Rok docelowy musi być różny od roku źródłowego."
+            )
+        return dane
 
 
 class Autor_DyscyplinaResource(resources.ModelResource):
@@ -176,6 +227,136 @@ class Autor_DyscyplinaAdmin(
         "procent_subdyscypliny",
     ]
     ordering = ("autor", "rok")
+
+    import_export_change_list_template = "admin/bpp/autor_dyscyplina/change_list.html"
+    actions = ["kopiuj_zaznaczone_na_kolejny_rok"]
+
+    def changelist_view(self, request, extra_context=None):
+        extra_context = extra_context or {}
+        extra_context["moze_kopiowac_dyscypliny"] = moze_kopiowac_dyscypliny(
+            request.user
+        )
+        return super().changelist_view(request, extra_context)
+
+    def get_actions(self, request):
+        actions = super().get_actions(request)
+        if not moze_kopiowac_dyscypliny(request.user):
+            actions.pop("kopiuj_zaznaczone_na_kolejny_rok", None)
+        return actions
+
+    def get_urls(self):
+        return [
+            path(
+                "kopiuj-na-kolejny-rok/",
+                self.admin_site.admin_view(self.kopiuj_na_kolejny_rok_view),
+                name="bpp_autor_dyscyplina_kopiuj_na_kolejny_rok",
+            ),
+            *super().get_urls(),
+        ]
+
+    @admin.action(description="📋 Kopiuj zaznaczone na kolejny rok")
+    def kopiuj_zaznaczone_na_kolejny_rok(self, request, queryset):
+        """Zawężenie kopii do autorów zaznaczonych wierszy — prowadzi do tego
+        samego formularza i podglądu co przycisk na liście."""
+        if not moze_kopiowac_dyscypliny(request.user):
+            raise PermissionDenied
+        lata = sorted(set(queryset.values_list("rok", flat=True)))
+        autorzy = sorted(set(queryset.values_list("autor_id", flat=True)))
+        rok_zrodlowy = lata[0] if len(lata) == 1 else timezone.now().year
+        form = KopiujNaKolejnyRokForm(
+            initial={
+                "rok_zrodlowy": rok_zrodlowy,
+                "rok_docelowy": rok_zrodlowy + 1,
+                "autorzy": ",".join(str(x) for x in autorzy),
+            }
+        )
+        return self._kopiuj_odpowiedz(request, form, liczba_autorow=len(autorzy))
+
+    def _kopiuj_odpowiedz(self, request, form, plan=None, liczba_autorow=None):
+        context = {
+            **self.admin_site.each_context(request),
+            "title": "📋 Kopiuj na kolejny rok",
+            "opts": self.model._meta,
+            "form": form,
+            "plan": plan,
+            "liczba_autorow": liczba_autorow,
+            "maks_wierszy": MAKS_WIERSZY_PODGLADU,
+            "url_formularza": reverse(
+                "admin:bpp_autor_dyscyplina_kopiuj_na_kolejny_rok"
+            ),
+        }
+        if plan is not None:
+            context["do_utworzenia_pokaz"] = plan.do_utworzenia[:MAKS_WIERSZY_PODGLADU]
+            context["do_utworzenia_reszta"] = max(
+                0, len(plan.do_utworzenia) - MAKS_WIERSZY_PODGLADU
+            )
+        return TemplateResponse(request, SZABLON_KOPII, context)
+
+    def kopiuj_na_kolejny_rok_view(self, request):
+        """Formularz → podgląd (bez zapisu) → „Zastosuj” (jedna transakcja)."""
+        if not moze_kopiowac_dyscypliny(request.user):
+            raise PermissionDenied
+
+        if request.method != "POST":
+            rok = timezone.now().year
+            form = KopiujNaKolejnyRokForm(
+                initial={"rok_zrodlowy": rok, "rok_docelowy": rok + 1}
+            )
+            return self._kopiuj_odpowiedz(request, form)
+
+        form = KopiujNaKolejnyRokForm(request.POST)
+        if not form.is_valid():
+            autorzy = _lista_id(request.POST.get("autorzy", ""))
+            return self._kopiuj_odpowiedz(
+                request,
+                form,
+                liczba_autorow=len(autorzy) if autorzy is not None else None,
+            )
+
+        zrodlowy = form.cleaned_data["rok_zrodlowy"]
+        docelowy = form.cleaned_data["rok_docelowy"]
+        autorzy = _lista_id(form.cleaned_data["autorzy"])
+        liczba_autorow = len(autorzy) if autorzy is not None else None
+
+        if "zastosuj" not in request.POST:
+            plan = przygotuj_kopie(zrodlowy, docelowy, autorzy=autorzy)
+            return self._kopiuj_odpowiedz(
+                request, form, plan=plan, liczba_autorow=liczba_autorow
+            )
+
+        wynik = zastosuj_kopie(zrodlowy, docelowy, autorzy=autorzy, user=request.user)
+        plan = wynik.plan
+        komunikat = (
+            f"Skopiowano powiązania autor-dyscyplina z roku {zrodlowy} na rok "
+            f"{docelowy}: utworzono {wynik.utworzono}"
+        )
+        if plan.identyczne:
+            komunikat += (
+                f", pominięto {len(plan.identyczne)} (w roku {docelowy} już są "
+                f"identyczne)"
+            )
+        if plan.rozbieznosci:
+            komunikat += (
+                f", pominięto {len(plan.rozbieznosci)} rozbieżnych (w roku "
+                f"{docelowy} są inne dane — nie zostały zmienione)"
+            )
+        komunikat += "."
+        if wynik.prac_do_przeliczenia:
+            komunikat += (
+                f" Prace z roku {docelowy} tych autorów "
+                f"({wynik.prac_do_przeliczenia}) przeliczą się w tle."
+            )
+        komunikat += (
+            " Sprawdź zmiany w oświadczeniach pracowników albo wykonaj import "
+            "z POL-on za nowy rok — poprawi różnice."
+        )
+        self.message_user(
+            request,
+            komunikat,
+            messages.SUCCESS if wynik.utworzono else messages.WARNING,
+        )
+        url = reverse("admin:bpp_autor_dyscyplina_changelist")
+        return HttpResponseRedirect(f"{url}?rok={docelowy}")
 
     def get_readonly_fields(self, request, obj=None):
         ret = list(super().get_readonly_fields(request, obj))
