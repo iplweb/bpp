@@ -1,1 +1,0 @@
-Podbito django-grappelli do 5.0.2 z oficjalną poprawką luki GHSA-3647-fpv3-v4gj (lookupy pól powiązanych i autouzupełniania w panelu administracyjnym omijały uprawnienia). Własna łatka BPP na tę lukę została usunięta; testy bezpieczeństwa sprawdzają teraz poprawkę w grappelli.

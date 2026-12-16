@@ -1,1 +1,0 @@
-Praca wysłana z BPP do DSpace, dla której repozytorium nie zwróciło handle, ma teraz link „Repozytorium DSpace” zbudowany z UUID rekordu; wyszukiwanie odpowiedników nie proponuje już dla niej jej własnego rekordu w repozytorium.
