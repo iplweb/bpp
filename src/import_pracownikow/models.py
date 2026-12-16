@@ -480,6 +480,14 @@ class ImportPracownikow(LiveOperation):
             .exclude(zakonczyl_prace__lte=today)
         )
 
+        if uczelnia is not None:
+            # FD 729: w instalacji z kilkoma uczelniami plik dotyczy pracowników
+            # JEDNEJ uczelni — powiązań z jednostkami innych uczelni nie wolno
+            # proponować do odpięcia (zakończyłoby to zatrudnienie ludziom,
+            # których plik w ogóle nie obejmuje). ``None`` (uczelnia nieustalona)
+            # — bez zawężenia, jak dotąd.
+            qry = qry.filter(jednostka__uczelnia=uczelnia)
+
         if uczelnia is not None and uczelnia.obca_jednostka_id is not None:
             qry = qry.exclude(
                 autor__aktualna_jednostka_id=uczelnia.obca_jednostka_id

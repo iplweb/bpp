@@ -288,6 +288,20 @@ def _integruj_wiersz(row):
         return False
 
 
+def _usun_odpiecia_innych_uczelni(parent):
+    """FD 729: odpięcie wskazujące jednostkę INNEJ uczelni niż uczelnia importu
+    nie może zostać wykonane — plik nie obejmuje pracowników tamtej uczelni.
+    Nowa analiza takich odpięć nie tworzy; tu usuwamy niewykonane, które
+    jednak są (jednostka zmieniła uczelnię po analizie). Uczelnia
+    nieustalona (``None``) — bez zmian, jak dotąd."""
+    uczelnia = parent.uczelnia_do_integracji()
+    if uczelnia is None:
+        return
+    parent.odpiecia.filter(wykonane=False).exclude(
+        autor_jednostka__jednostka__uczelnia=uczelnia
+    ).delete()
+
+
 def _wykonaj_odpiecia(parent):
     """Kończy zatrudnienie dla zaznaczonych, jeszcze niewykonanych odpięć (§9).
 
@@ -315,6 +329,7 @@ def _wykonaj_odpiecia(parent):
 
     Wykonane: ``zakonczyl_prace = wczoraj``, ``podstawowe_miejsce_pracy =
     False``, ``wykonane = True``. Zwraca liczbę faktycznie odpiętych."""
+    _usun_odpiecia_innych_uczelni(parent)
     today = timezone.now().date()
     yesterday = today - timedelta(days=1)
     odpieto = 0
