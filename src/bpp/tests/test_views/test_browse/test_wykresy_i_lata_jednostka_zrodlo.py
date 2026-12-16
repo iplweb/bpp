@@ -176,6 +176,10 @@ def test_strona_zrodla_pokazuje_punktacje_czasopisma(
     assert "Impact Factor czasopisma w latach" in html
     # Sumy punktów prac na stronie źródła już nie ma.
     assert "Punkty MNiSW w latach" not in html
-    assert "5303" not in html
+    # Wykres punktów pokazuje sumę jako „>5303<” i „5303 pkt”. Gołe „5303”
+    # trafiało w identyfikatory w HTML (np. ukryte pole z pk źródła 253032)
+    # i test padał losowo.
+    assert ">5303<" not in html
+    assert "5303 pkt" not in html
     assert ">140<" in html
     assert ">3,50<" in html
