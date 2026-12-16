@@ -2,6 +2,24 @@
 
 <!-- towncrier release notes start -->
 
+## bpp 202612.1427 (2026-12-16)
+
+### Naprawione
+
+- Praca wysłana z BPP do DSpace, dla której repozytorium nie zwróciło handle, ma teraz link „Repozytorium DSpace” zbudowany z UUID rekordu; wyszukiwanie odpowiedników nie proponuje już dla niej jej własnego rekordu w repozytorium. ([#dspace-link-z-uuid](https://github.com/iplweb/bpp/issues/dspace-link-z-uuid))
+- Panel administracyjny: na listach słowników „Typy MNiSW”, „Zewnętrzne bazy danych”, „Rzeczowniki” i „Typy identyfikatorów autorów” przy filtrach (np. „ukryty”) znów pokazuje się liczba pasujących pozycji. Dotąd liczby się nie pojawiały, a każde otwarcie takiej listy zapisywało w dzienniku błędów ``NoReverseMatch``. ([#liczniki-filtrow-slownikow](https://github.com/iplweb/bpp/issues/liczniki-filtrow-slownikow))
+- Podbito django-grappelli do 5.0.2 z oficjalną poprawką luki GHSA-3647-fpv3-v4gj (lookupy pól powiązanych i autouzupełniania w panelu administracyjnym omijały uprawnienia). Własna łatka BPP na tę lukę została usunięta; testy bezpieczeństwa sprawdzają teraz poprawkę w grappelli. ([#grappelli-502](https://github.com/iplweb/bpp/issues/grappelli-502))
+
+### Dokumentacja
+
+- Dokumentacja słownika „Typy identyfikatorów autorów” (docs/redaktor/autorzy.md) opisuje dokładniej usuwanie: typu, którego używa choć jeden autor, nie da się usunąć ani pojedynczo, ani akcją „Usuń zaznaczone” — system pokazuje listę blokujących identyfikatorów, a dane autorów zostają. Opisuje też, jak schować serwis ze stron autorów bez usuwania go. ([#typy-identyfikatorow-usuwanie](https://github.com/iplweb/bpp/issues/typy-identyfikatorow-usuwanie))
+
+### Usprawnienie
+
+- Nowe ustawienie uczelni „Adres IP serwera repozytorium (połączenie bezpośrednie)” w sekcji DSpace. Gdy serwer BPP nie może połączyć się z repozytorium DSpace pod jego nazwą (np. nazwa wskazuje na adres publiczny, a sieć uczelni nie przepuszcza połączeń na własny adres publiczny), wystarczy wpisać wewnętrzny adres IP serwera DSpace: BPP łączy się z nim bezpośrednio, nadal sprawdzając certyfikat TLS wystawiony na nazwę repozytorium. Linki do repozytorium na stronach prac nie zmieniają się. ([#dspace-adres-ip](https://github.com/iplweb/bpp/issues/dspace-adres-ip))
+- Nowe ustawienie uczelni „Repozytorium używa handle” (domyślnie zaznaczone). Gdy repozytorium DSpace nie korzysta z handle (np. ma zaślepkowy prefiks 123456789), BPP nie zapisuje ani nie pokazuje handle rekordów, a link „Repozytorium DSpace” na stronie pracy prowadzi przez UUID rekordu (adres repozytorium/items/UUID). ([#dspace-uzywa-handle](https://github.com/iplweb/bpp/issues/dspace-uzywa-handle))
+
+
 ## bpp 202612.1426 (2026-12-14)
 
 ### Naprawione
