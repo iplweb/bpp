@@ -396,3 +396,157 @@ def test_eksport_patentu_do_kolekcji_z_mapowania(fernet_key):
     dc = next(a for a in args if isinstance(a, dict))
     assert dc["dc.type"][0]["value"] == "patent"
     assert dc["dc.identifier"][0]["value"] == "PL999"
+
+
+def _rekord_z_mapowaniem():
+    from dspace_api.models import Mapowanie_DSpace
+
+    u = baker.make("bpp.Uczelnia", dspace_aktywny=True)
+    u.dspace_api_endpoint = "https://repo/server/api"
+    u.save()
+    j = baker.make("bpp.Jednostka", uczelnia=u)
+    charakter = baker.make("bpp.Charakter_Formalny")
+    rec = baker.make(
+        "bpp.Wydawnictwo_Ciagle",
+        tytul_oryginalny="T",
+        rok=2024,
+        charakter_formalny=charakter,
+    )
+    baker.make("bpp.Wydawnictwo_Ciagle_Autor", rekord=rec, jednostka=j, kolejnosc=0)
+    Mapowanie_DSpace.objects.create(
+        uczelnia=u,
+        charakter_formalny=charakter,
+        collection_uuid="66666666-6666-6666-6666-666666666666",
+    )
+    return rec, u
+
+
+@pytest.mark.django_db
+def test_blad_po_create_item_zapisuje_uuid_i_nie_dubluje_itemu(fernet_key):
+    """create_item się udał, wgrywanie pliku padło: UUID i handle itemu muszą
+    zostać zapisane, a następny eksport ma zaktualizować TEN SAM item
+    (i dograć brakujący plik), nie tworzyć drugiego."""
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    from bpp.const import TRYB_DOSTEPU
+    from bpp.models import Element_Repozytorium
+    from dspace_api.eksport import eksportuj_rekord
+    from dspace_api.models import SentToDSpace
+
+    rec, u = _rekord_z_mapowaniem()
+    el = Element_Repozytorium.objects.create(
+        rekord=rec,
+        rodzaj="pdf",
+        nazwa_pliku="a.pdf",
+        tryb_dostepu=TRYB_DOSTEPU.JAWNY.value,
+        plik=SimpleUploadedFile("a.pdf", b"%PDF a"),
+    )
+
+    with mock.patch("dspace_api.eksport.DSpaceClient") as ClientCls:
+        client = ClientCls.return_value
+        client.create_item.return_value = (
+            "11111111-1111-1111-1111-111111111111",
+            "11089/11",
+        )
+        client.ensure_bundle.return_value = "bundle-1"
+        client.create_bitstream.side_effect = FileNotFoundError("brak pliku")
+        wyniki = eksportuj_rekord(rec)
+
+    assert wyniki[0]["status"] == "blad"
+    sent = SentToDSpace.objects.get_for_rec(rec, u)
+    assert not sent.submitted_successfully
+    assert str(sent.dspace_uuid) == "11111111-1111-1111-1111-111111111111"
+    assert sent.dspace_handle == "11089/11"
+    assert sent.bitstreams == {}
+
+    # Druga próba: aktualizacja istniejącego itemu, dograny plik.
+    with mock.patch("dspace_api.eksport.DSpaceClient") as ClientCls:
+        client = ClientCls.return_value
+        client.pobierz_item.return_value = {"metadata": sent.data_sent}
+        client.ensure_bundle.return_value = "bundle-1"
+        client.create_bitstream.return_value = "bs-uuid-1"
+        wyniki = eksportuj_rekord(rec)
+
+        client.create_item.assert_not_called()
+        client.patch_item.assert_called_once()
+        assert str(client.patch_item.call_args.args[0]) == (
+            "11111111-1111-1111-1111-111111111111"
+        )
+        client.create_bitstream.assert_called_once()
+
+    assert wyniki[0]["status"] == "zaktualizowano"
+    sent.refresh_from_db()
+    assert sent.submitted_successfully
+    assert str(sent.dspace_uuid) == "11111111-1111-1111-1111-111111111111"
+    assert sent.bitstreams == {str(el.pk): "bs-uuid-1"}
+
+
+@pytest.mark.django_db
+def test_blad_kolekcji_po_create_item_zapisuje_uuid(fernet_key):
+    """Błąd przy mapowaniu kolekcji z reguł (np. HTTP 422 — kolekcja nie
+    istnieje) po utworzeniu itemu też nie może zgubić jego UUID."""
+    from dspace_api.client import DSpaceApiError
+    from dspace_api.eksport import eksportuj_rekord
+    from dspace_api.models import SentToDSpace
+
+    rec, u = _rekord_z_mapowaniem()
+
+    with (
+        mock.patch("dspace_api.eksport.DSpaceClient") as ClientCls,
+        mock.patch(
+            "dspace_api.eksport.synchronizuj_kolekcje",
+            side_effect=DSpaceApiError("422 Unprocessable Entity"),
+        ),
+    ):
+        client = ClientCls.return_value
+        client.create_item.return_value = (
+            "22222222-2222-2222-2222-222222222222",
+            "11089/22",
+        )
+        wyniki = eksportuj_rekord(rec)
+
+    assert wyniki[0]["status"] == "blad"
+    sent = SentToDSpace.objects.get_for_rec(rec, u)
+    assert str(sent.dspace_uuid) == "22222222-2222-2222-2222-222222222222"
+    assert sent.dspace_handle == "11089/22"
+
+    # Następny eksport — mimo niezmienionych danych nie „bez zmian”, tylko
+    # aktualizacja tego samego itemu.
+    with mock.patch("dspace_api.eksport.DSpaceClient") as ClientCls:
+        client = ClientCls.return_value
+        client.pobierz_item.return_value = {"metadata": sent.data_sent}
+        wyniki = eksportuj_rekord(rec)
+        client.create_item.assert_not_called()
+
+    assert wyniki[0]["status"] == "zaktualizowano"
+
+
+@pytest.mark.django_db
+def test_blad_create_item_nie_zapisuje_uuid(fernet_key):
+    """Gdy padł sam create_item, itemu w DSpace nie ma — UUID pusty,
+    następna próba znów tworzy item."""
+    from dspace_api.eksport import eksportuj_rekord
+    from dspace_api.models import SentToDSpace
+
+    rec, u = _rekord_z_mapowaniem()
+
+    with mock.patch("dspace_api.eksport.DSpaceClient") as ClientCls:
+        client = ClientCls.return_value
+        client.create_item.side_effect = RuntimeError("500 z DSpace")
+        wyniki = eksportuj_rekord(rec)
+
+    assert wyniki[0]["status"] == "blad"
+    sent = SentToDSpace.objects.get_for_rec(rec, u)
+    assert sent.dspace_uuid is None
+    assert sent.dspace_handle == ""
+
+    with mock.patch("dspace_api.eksport.DSpaceClient") as ClientCls:
+        client = ClientCls.return_value
+        client.create_item.return_value = (
+            "33333333-3333-3333-3333-333333333333",
+            "11089/33",
+        )
+        wyniki = eksportuj_rekord(rec)
+        client.create_item.assert_called_once()
+
+    assert wyniki[0]["status"] == "wyslano"

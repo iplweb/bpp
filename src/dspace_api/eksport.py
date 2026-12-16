@@ -244,6 +244,11 @@ def _eksportuj_do_uczelni(rec, uczelnia, nadpisz=False):
 
     biezace = dict(poprzednie)
     metadane_zapisane = False
+    # Gdy item już istnieje w DSpace (utworzony teraz albo wcześniej), jego
+    # UUID i handle muszą przetrwać błąd późniejszego kroku — inaczej
+    # następna próba utworzyłaby w repozytorium drugi, zdublowany item.
+    item_uuid = istnieje_uuid
+    handle = poprzedni_handle
     try:
         client = DSpaceClient(uczelnia)
         client.authenticate()
@@ -253,8 +258,7 @@ def _eksportuj_do_uczelni(rec, uczelnia, nadpisz=False):
             )
             if konflikt is not None:
                 return konflikt
-            item_uuid, status = istnieje_uuid, "zaktualizowano"
-            handle = poprzedni_handle
+            status = "zaktualizowano"
         else:
             item_uuid, handle = client.create_item(mapowanie.collection_uuid, dc)
             status = "wyslano"
@@ -284,5 +288,7 @@ def _eksportuj_do_uczelni(rec, uczelnia, nadpisz=False):
             bitstreams=biezace,
             mapped_collections=mapped,
             metadane_zapisane=metadane_zapisane,
+            dspace_uuid=item_uuid,
+            dspace_handle=handle or None,
         )
         return _wynik(uczelnia, "blad", str(e))
