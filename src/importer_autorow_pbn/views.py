@@ -443,6 +443,7 @@ def link_all_scientists(request):
         )
 
     do_powiazania = []
+    konflikty = []
     for scientist in scientists:
         # Get match from cache
         autor = cached_matches.get(scientist.pk)
@@ -452,7 +453,7 @@ def link_all_scientists(request):
                 continue
             # Check if autor already has a different PBN UID
             if autor.pbn_uid_id and autor.pbn_uid_id != scientist.pk:
-                errors.append(f"{scientist} — {_komunikat_inny_profil(autor)}")
+                konflikty.append(f"{scientist} (autor {autor}: {autor.pbn_uid_id})")
                 continue
             do_powiazania.append((scientist, autor))
 
@@ -473,6 +474,15 @@ def link_all_scientists(request):
             autor.pbn_uid_id = scientist.pk
             autor.save()
             linked_count += 1
+
+    if konflikty:
+        # Jedna linia zbiorcza zamiast porady przy każdym naukowcu (FD 716);
+        # te same przypadki lista importera pokazuje osobno, z opisem.
+        errors.append(
+            f"Pominięto {len(konflikty)} naukowców dopasowanych do autora, który "
+            "ma już przypisany inny profil PBN (opis przy każdym na liście): "
+            + "; ".join(konflikty)
+        )
 
     if linked_count > 0:
         messages.success(
