@@ -226,3 +226,27 @@ def worksheet_create_urls(
             for data in column_cell[1:]:
                 if data.value:
                     data.value = f'=HYPERLINK("{data.value}", "{default_link_name}")'
+
+
+def worksheet_create_visible_urls(
+    ws: openpyxl.worksheet.worksheet.Worksheet, column_names
+):
+    """Zamienia adresy w podanych kolumnach (nagłówek z pierwszego wiersza)
+    na klikalne hiperłącza, z samym adresem jako widocznym tekstem.
+
+    W przeciwieństwie do ``worksheet_create_urls`` nie używa formuły
+    ``HYPERLINK`` — komórka zostaje tekstem, a link jest atrybutem komórki,
+    więc adres widać, da się go skopiować i sortować po nim. Linkujemy tylko
+    wartości ``http://``/``https://``."""
+
+    column_names = set(column_names or ())
+    if not column_names:
+        return
+    for column_cell in ws.iter_cols(1, ws.max_column):
+        if column_cell[0].value not in column_names:
+            continue
+        for data in column_cell[1:]:
+            value = data.value
+            if isinstance(value, str) and value.startswith(("http://", "https://")):
+                data.hyperlink = value
+                data.style = "Hyperlink"

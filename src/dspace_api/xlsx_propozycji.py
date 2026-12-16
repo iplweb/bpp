@@ -31,6 +31,9 @@ KOLUMNY = (
     "id",
 )
 
+#: Kolumny z adresami — w pliku są klikalnymi linkami.
+KOLUMNY_Z_ADRESAMI = ("adres_bpp", "adres_bpp_admin", "adres_dspace")
+
 
 class Propozycja_Odpowiednika_DSpaceResource(resources.ModelResource):
     """Porównanie rekordu BPP z proponowanym rekordem w repozytorium.
@@ -67,6 +70,10 @@ class Propozycja_Odpowiednika_DSpaceResource(resources.ModelResource):
         dataset.title = "Propozycje odpowiedników"
         # Zamrożony tytuł BPP (kolumna A) i wiersz nagłówka.
         dataset.prettyxlsx_freeze_panes = "B2"
+        # Adresy klikalne, z pełnym adresem widocznym w komórce.
+        dataset.prettyxlsx_visible_url_columns = [
+            self.fields[nazwa].column_name for nazwa in KOLUMNY_Z_ADRESAMI
+        ]
         return dataset
 
     def _adres_serwisu(self):

@@ -102,6 +102,20 @@ def test_eksport_propozycji_xlsx_wg_filtrow(admin_client, uczelnia_dspace):
     assert w["Pewność dopasowania"] == "prawdopodobne (zgodny tytuł i rok)"
     assert w["Decyzja"] == "czeka na decyzję"
 
+    # Adresy są klikalnymi linkami z pełnym adresem widocznym w komórce
+    # (nie formułą HYPERLINK z napisem „[link]”).
+    ws = openpyxl.load_workbook(BytesIO(res.content)).active
+    naglowki = [c.value for c in ws[1]]
+    for kolumna in (
+        "Rekord w BPP (strona)",
+        "Rekord w BPP (redagowanie)",
+        "Rekord w repozytorium (adres)",
+    ):
+        komorka = ws.cell(row=2, column=naglowki.index(kolumna) + 1)
+        assert komorka.hyperlink is not None
+        assert komorka.hyperlink.target == komorka.value
+        assert komorka.value.startswith("http")
+
     # Bez filtrów — wszystkie propozycje.
     res = admin_client.get(eksport)
     assert len(_wiersze(res.content)) == 3
