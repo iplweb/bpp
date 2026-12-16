@@ -140,9 +140,17 @@ def test_repro_fd724_migracja_oznacza_puste_informacje(
     )
     mig.przelicz_opisy_artykulow(None, None)
 
-    oznaczone = set(DirtyInstance.objects.values_list("object_id", flat=True))
-    assert str(pusty.pk) in {str(x) for x in oznaczone}
-    assert str(reczny.pk) not in {str(x) for x in oznaczone}
+    from django.contrib.contenttypes.models import ContentType
+
+    ct = ContentType.objects.get_for_model(type(pusty))
+    oznaczone = {
+        str(x)
+        for x in DirtyInstance.objects.filter(content_type=ct).values_list(
+            "object_id", flat=True
+        )
+    }
+    assert str(pusty.pk) in oznaczone
+    assert str(reczny.pk) not in oznaczone
 
 
 @pytest.mark.django_db
@@ -164,3 +172,22 @@ def test_repro_fd724_artykul_bez_zrodla(
     w.save()
     opis = w.opis_bibliograficzny()
     assert opis.endswith("2026, t. 26, nr 3. DOI: 10.31749/test-702")
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "strony,oczekiwane",
+    [
+        ("pp. 12-15", "2026, pp. 12-15."),
+        ("art. 16579 [1-5]", "2026, art. 16579 [1-5]."),
+        ("254-272.", "2026, s. 254-272."),
+        ("e329", "2026, e329."),
+    ],
+)
+def test_repro_fd724_strony_rozne_formaty(
+    strony, oczekiwane, jezyki, charaktery_formalne, typy_kbn, statusy_korekt
+):
+    w = _artykul(informacje="", szczegoly="", tom="", strony=strony, doi=None)
+    assert _koncowka(w.opis_bibliograficzny()) == (
+        f"<i>Źród. Ciąg. Wyd.</i> {oczekiwane}"
+    )

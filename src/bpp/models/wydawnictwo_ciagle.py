@@ -290,10 +290,12 @@ class Wydawnictwo_Ciagle(
             czesci.append(f"t. {self.tom}")
         if self.nr_zeszytu:
             czesci.append(f"nr {self.nr_zeszytu}")
-        strony = (self.strony or "").strip()
+        strony = (self.strony or "").strip().rstrip(".,").strip()
         if strony and not self.szczegoly:
-            # Pole bywa wpisane już z przedrostkiem („s. 55–60”) — nie dublujemy.
-            if not strony.lower().startswith(("s.", "s ")):
+            # „s.” tylko przed samym zakresem/numerem strony. Wartości z własnym
+            # przedrostkiem („s. 55–60”, „pp. 12-15”, „art. 16579”) zostają
+            # jak są; końcową kropkę ucinamy, bo szablon stawia własną.
+            if strony[0].isdigit():
                 strony = f"s. {strony}"
             czesci.append(strony)
         return ", ".join(czesci)
