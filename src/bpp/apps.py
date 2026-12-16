@@ -11,7 +11,10 @@ class BppConfig(AppConfig):
         from django.contrib.auth.signals import user_logged_in, user_logged_out
         from django.db.models.signals import post_delete, post_migrate, post_save
 
-        from . import checks  # noqa: F401
+        from . import (
+            checks,  # noqa: F401
+            signals,  # noqa: F401  (rejestruje receivery)
+        )
         from .paginator_autocomplete import PaginatorBezLiczenia
 
         # Pola autouzupełniania (select2) bez ``COUNT(*)`` przy każdym

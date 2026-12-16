@@ -1,0 +1,1 @@
+Zmiana ustawień uczelni zapisana poza panelem administracyjnym (polecenie ``manage.py``, skrypt, zadanie w tle) od razu odświeża strony, np. etykietę i kolejność linków zewnętrznych na stronie pracy. Wcześniej strony mogły pokazywać stare ustawienia jeszcze do godziny.
