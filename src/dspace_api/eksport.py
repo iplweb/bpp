@@ -103,6 +103,10 @@ def _reconcile_bitstreams(client, item_uuid, aktualne, biezace):
     - nowe pliki (aktualne − biezace) → upload,
     - usunięte (biezace − aktualne) → delete w DSpace, potem usuń z mapy
       (gdy delete padnie, klucz zostaje → następny sync ponowi)."""
+    # Wpis bez UUID (stary, odrzucony upload) — pliku w DSpace nie ma;
+    # wgrywamy go ponownie, a bez pliku w BPP po prostu usuwamy z mapy.
+    for el_id in [k for k, v in biezace.items() if not v]:
+        del biezace[el_id]
     do_uploadu = set(aktualne) - set(biezace)
     if do_uploadu:
         bundle = client.ensure_bundle(item_uuid, "ORIGINAL")
@@ -244,6 +248,11 @@ def _eksportuj_do_uczelni(rec, uczelnia, nadpisz=False):
 
     biezace = dict(poprzednie)
     metadane_zapisane = False
+    # Gdy item już istnieje w DSpace (utworzony teraz albo wcześniej), jego
+    # UUID i handle muszą przetrwać błąd późniejszego kroku — inaczej
+    # następna próba utworzyłaby w repozytorium drugi, zdublowany item.
+    item_uuid = istnieje_uuid
+    handle = poprzedni_handle
     try:
         client = DSpaceClient(uczelnia)
         client.authenticate()
@@ -253,8 +262,7 @@ def _eksportuj_do_uczelni(rec, uczelnia, nadpisz=False):
             )
             if konflikt is not None:
                 return konflikt
-            item_uuid, status = istnieje_uuid, "zaktualizowano"
-            handle = poprzedni_handle
+            status = "zaktualizowano"
         else:
             item_uuid, handle = client.create_item(mapowanie.collection_uuid, dc)
             status = "wyslano"
@@ -284,5 +292,7 @@ def _eksportuj_do_uczelni(rec, uczelnia, nadpisz=False):
             bitstreams=biezace,
             mapped_collections=mapped,
             metadane_zapisane=metadane_zapisane,
+            dspace_uuid=item_uuid,
+            dspace_handle=handle or None,
         )
         return _wynik(uczelnia, "blad", str(e))

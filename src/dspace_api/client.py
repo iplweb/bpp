@@ -1,8 +1,9 @@
 import functools
+import types
 
 import requests
 from dspace_rest_client.client import DSpaceClient as RawDSpaceClient
-from dspace_rest_client.models import Item
+from dspace_rest_client.models import Bundle, Item
 
 from dspace_api.polaczenie import przypnij_adres_uczelni
 
@@ -280,12 +281,29 @@ class DSpaceClient:
             )
 
     def ensure_bundle(self, item_uuid, name="ORIGINAL"):
-        # Faza 11: zweryfikować sygnaturę wobec żywego DSpace 9.x
-        return self._raw.create_bundle(parent=str(item_uuid), name=name)
+        """Bundle ``name`` itemu: istniejący, a gdy go nie ma — nowy.
+
+        Wcześniej bundle był tworzony przy każdym wgrywaniu plików (przy
+        każdej aktualizacji kolejny ORIGINAL). Biblioteka w ``create_bundle``
+        i ``create_bitstream`` czyta ``parent.uuid`` / ``bundle.uuid`` i
+        ``bundle.name`` — samego UUID jako napisu nie przyjmuje."""
+        url = f"{self._api()}/core/items/{item_uuid}/bundles"
+        for zasob in self._stronicuj(url, "bundles"):
+            if zasob.get("name") == name and zasob.get("uuid"):
+                return Bundle(zasob)
+        bundle = self._raw.create_bundle(
+            parent=types.SimpleNamespace(uuid=str(item_uuid)), name=name
+        )
+        if not getattr(bundle, "uuid", None):
+            raise DSpaceApiError(
+                f"DSpace nie utworzył bundle „{name}” w itemie {item_uuid}"
+            )
+        return bundle
 
     def create_bitstream(self, bundle, element):
-        # element: bpp.Element_Repozytorium z polem .plik (FileField)
-        # Faza 11: zweryfikować sygnaturę (path vs file-obj) wobec żywego DSpace
+        """Wgraj plik ``element`` (``bpp.Element_Repozytorium``) do ``bundle``
+        (obiekt z ``ensure_bundle``); zwraca UUID bitstreamu. Biblioteka
+        wysyła plik spod ścieżki na dysku (multipart)."""
         import mimetypes
 
         nazwa = element.nazwa_pliku or element.plik.name.rsplit("/", 1)[-1]
@@ -297,11 +315,36 @@ class DSpaceClient:
             mime=mime or "application/octet-stream",
             metadata={},
         )
-        return getattr(created, "uuid", None)
+        uuid = getattr(created, "uuid", None)
+        if not uuid:
+            # dspace-rest-client przy odpowiedzi innej niż 200/201 tylko loguje
+            # błąd i zwraca None — bez wyjątku eksport zapisałby plik w mapie
+            # bitstreamów jako wgrany (z UUID None) i nigdy by go nie dograł.
+            raise DSpaceApiError(
+                f"DSpace nie przyjął pliku „{nazwa}” (brak UUID bitstreamu "
+                "w odpowiedzi; szczegóły w logu serwera DSpace)"
+            )
+        return uuid
 
     def delete_bitstream(self, bitstream_uuid):
-        # Faza 11: zweryfikować nazwę metody (delete_bitstream / delete_dso)
-        deleter = getattr(self._raw, "delete_bitstream", None)
-        if deleter is None:
-            deleter = self._raw.delete_dso
-        return deleter(str(bitstream_uuid))
+        """Usuń bitstream (``DELETE /core/bitstreams/{uuid}``). 404 — już go
+        nie ma, czyli cel osiągnięty; każdy inny kod niż 204 to wyjątek, żeby
+        plik usunięty albo ukryty w BPP nie został po cichu publiczny w DSpace.
+
+        Biblioteka nie ma ``delete_bitstream``, a jej ``delete_dso`` przyjmuje
+        tylko obiekt albo ``url=`` — dla samego UUID loguje błąd i nic nie
+        usuwa — więc wysyłamy DELETE sami."""
+        url = f"{self._api()}/core/bitstreams/{bitstream_uuid}"
+        r = self._raw.api_delete(url, None)
+        if r is None:
+            raise DSpaceApiError(f"Nie wysłano żądania DELETE do {url}")
+        if r.status_code in (204, 404):
+            return
+        if r.status_code in (401, 403):
+            raise DSpaceBrakDostepu(
+                f"DSpace odmówił dostępu (HTTP {r.status_code}) do {url}"
+            )
+        raise DSpaceApiError(
+            f"Usunięcie bitstreamu {bitstream_uuid} nie powiodło się: "
+            f"HTTP {r.status_code} {r.text[:200]}"
+        )
