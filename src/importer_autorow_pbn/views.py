@@ -137,7 +137,7 @@ class ImporterAutorowPBNView(ListView):
             cm.scientist_id: cm.matched_autor
             for cm in CachedScientistMatch.objects.filter(
                 scientist_id__in=scientist_ids
-            ).select_related("matched_autor")
+            ).select_related("matched_autor", "matched_autor__tytul")
         }
 
         # Add match suggestions for each scientist from cache
@@ -166,13 +166,27 @@ class ImporterAutorowPBNView(ListView):
             scientist_id__in=queryset.values_list("mongoId", flat=True),
             matched_autor__isnull=False,
         )
-        total_with_matches = dopasowania.filter(
-            matched_autor__pbn_uid_id__isnull=True
+        do_powiazania = dopasowania.filter(matched_autor__pbn_uid_id__isnull=True)
+        # Autor dopasowany do kilku profili PBN — „Powiąż wszystkich” go
+        # pomija (patrz _bez_wielu_profili_do_autora), więc go nie liczymy.
+        wielu_profili = (
+            do_powiazania.values("matched_autor")
+            .annotate(ile=models.Count("pk"))
+            .filter(ile__gt=1)
+            .values("matched_autor")
+        )
+        total_with_matches = do_powiazania.exclude(
+            matched_autor__in=wielu_profili
+        ).count()
+        total_wiele_profili = do_powiazania.filter(
+            matched_autor__in=wielu_profili
         ).count()
         total_konflikty = dopasowania.filter(
             matched_autor__pbn_uid_id__isnull=False
         ).count()
-        total_bez_dopasowania = total_unmatched - total_with_matches - total_konflikty
+        total_bez_dopasowania = (
+            total_unmatched - total_with_matches - total_konflikty - total_wiele_profili
+        )
 
         total_ignored = DoNotRemind.objects.count()
 
@@ -191,6 +205,7 @@ class ImporterAutorowPBNView(ListView):
                 "matches_count": matches_count,  # Matches on current page
                 "total_with_matches": total_with_matches,  # Total matches across all pages
                 "total_konflikty": total_konflikty,
+                "total_wiele_profili": total_wiele_profili,
                 "total_bez_dopasowania": total_bez_dopasowania,
                 "pbn_data_fresh": pbn_data_fresh,
                 "pbn_stale_message": pbn_stale_message,
@@ -453,7 +468,7 @@ def link_all_scientists(request):
         cm.scientist_id: cm.matched_autor
         for cm in CachedScientistMatch.objects.filter(
             scientist_id__in=scientist_ids, matched_autor__isnull=False
-        ).select_related("matched_autor")
+        ).select_related("matched_autor", "matched_autor__tytul")
     }
 
     linked_count = 0

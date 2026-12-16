@@ -49,6 +49,9 @@
                         {% if total_konflikty %}
                             <p><strong>Dopasowani do autora z innym profilem PBN:</strong> {{ total_konflikty }}</p>
                         {% endif %}
+                        {% if total_wiele_profili %}
+                            <p><strong>Kilka profili PBN dopasowanych do jednego autora:</strong> {{ total_wiele_profili }}</p>
+                        {% endif %}
                         <p><strong>Naukowcy bez dopasowania:</strong> {{ total_bez_dopasowania }}</p>
                         <p><strong>Ignorowani naukowcy:</strong> {{ total_ignored }}</p>
                         {% if total_ignored > 0 %}

@@ -116,6 +116,13 @@ def test_powiaz_wszystkich_pomija_dwa_profile_do_jednego_autora(
         matched_autor=autor
     )
     client.force_login(admin_user)
+
+    # Liczniki na liście nie zapowiadają powiązania, którego nie będzie
+    lista = client.get(reverse("importer_autorow_pbn:main"))
+    assert lista.context["total_with_matches"] == 0
+    assert lista.context["total_wiele_profili"] == 2
+    assert lista.context["total_bez_dopasowania"] == 0
+
     res = client.post(reverse("importer_autorow_pbn:link_all_scientists"))
     data = json.loads(res.content)
 
