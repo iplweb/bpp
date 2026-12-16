@@ -1430,7 +1430,7 @@ class DateRange(Func):
 class Autor_Jednostka(models.Model):
     """Powiązanie autora z jednostką"""
 
-    # db_index=False: redundantny względem unique_together
+    # db_index=False: redundantny względem bpp_autor_jednostka_okres_unikalny
     # (autor, jednostka, rozpoczal_prace) — autor jest wiodącą kolumną tego
     # złożonego indeksu, więc auto-indeks FK jest zbędny.
     autor = models.ForeignKey("bpp.Autor", CASCADE, db_index=False)
@@ -1474,8 +1474,19 @@ class Autor_Jednostka(models.Model):
         verbose_name = "powiązanie autor-jednostka"
         verbose_name_plural = "powiązania autor-jednostka"
         ordering = ["autor__nazwisko", "rozpoczal_prace", "jednostka__nazwa"]
-        unique_together = [("autor", "jednostka", "rozpoczal_prace")]
+        # Wszystkie trzy constrainty są DEFERRABLE INITIALLY IMMEDIATE: wszędzie
+        # działają natychmiast (``except IntegrityError`` w check-then-create
+        # na tym polega), a formset admina (``OkresyPracyFormSetMixin.save``)
+        # odracza je na czas swojego zapisu. Inaczej poprawny stan końcowy
+        # wysadzał pojedynczy UPDATE — np. przesunięcie granicy dwóch okresów
+        # albo przestawienie wierszy A→B, B→C (GlitchTip BPP-57).
         constraints = [
+            # Dawne ``unique_together`` — odraczalne musi być constraintem.
+            models.UniqueConstraint(
+                fields=("autor", "jednostka", "rozpoczal_prace"),
+                name="bpp_autor_jednostka_okres_unikalny",
+                deferrable=models.Deferrable.IMMEDIATE,
+            ),
             # unique_together powyzej deklaruje niezmiennik "jedno powiazanie
             # na trojke", ale w PostgreSQL NULL-e w indeksie unikalnym sa
             # wzajemnie rozroznialne — wiersze z rozpoczal_prace IS NULL nie
@@ -1484,10 +1495,16 @@ class Autor_Jednostka(models.Model):
             # dokladnie takie wiersze. Ten czesciowy indeks domyka luke;
             # dotyczy WYLACZNIE wierszy z NULL-owa data rozpoczecia, wiec
             # wielokrotne (datowane) okresy zatrudnienia sa nadal legalne.
-            models.UniqueConstraint(
-                fields=("autor", "jednostka"),
-                condition=models.Q(rozpoczal_prace__isnull=True),
+            # EXCLUDE zamiast częściowego UNIQUE: indeks unikalny z warunkiem
+            # nie może być odroczony, constraint EXCLUDE — tak.
+            ExclusionConstraint(
                 name="bpp_autor_jednostka_bez_daty_unikalne",
+                expressions=[
+                    ("autor", RangeOperators.EQUAL),
+                    ("jednostka", RangeOperators.EQUAL),
+                ],
+                condition=models.Q(rozpoczal_prace__isnull=True),
+                deferrable=models.Deferrable.IMMEDIATE,
             ),
             # Wariant PRZEDZIALOWY (poz. 1.7 audytu). ``dodaj_jednostke`` robi
             # check-then-create z predykatem przedzialowym — dwa rownolegle
@@ -1509,6 +1526,7 @@ class Autor_Jednostka(models.Model):
                     ),
                 ],
                 condition=models.Q(rozpoczal_prace__isnull=False),
+                deferrable=models.Deferrable.IMMEDIATE,
             ),
         ]
         app_label = "bpp"

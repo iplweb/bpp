@@ -4,14 +4,21 @@ BPP-57).
 Okresy pracy tego samego autora w tej samej jednostce nie mogą się nakładać
 (constraint ``bpp_autor_jednostka_okresy_bez_nakladan``), a powiązanie bez
 daty rozpoczęcia może być najwyżej jedno na parę autor–jednostka
-(``bpp_autor_jednostka_bez_daty_unikalne``). Oba są natychmiastowe —
-sprawdzane po każdej instrukcji SQL. Bez tego mixina naruszenie kończyło się
-błędem 500 i przepadała cała edycja autora (np. usunięcie dyscypliny).
+(``bpp_autor_jednostka_bez_daty_unikalne``). Bez tego mixina naruszenie kończyło
+się błędem 500 i przepadała cała edycja autora (np. usunięcie dyscypliny).
 """
 
 from django.core.exceptions import ValidationError
+from django.db import connection, transaction
 
 from bpp.models import Autor_Jednostka
+
+# Odraczalne constrainty ``Autor_Jednostka`` (migracja 0577).
+CONSTRAINTY_ODRACZANE = (
+    "bpp_autor_jednostka_okres_unikalny",
+    "bpp_autor_jednostka_bez_daty_unikalne",
+    "bpp_autor_jednostka_okresy_bez_nakladan",
+)
 
 POLA_OKRESU = ("autor", "jednostka", "rozpoczal_prace", "zakonczyl_prace")
 
@@ -30,12 +37,35 @@ class OkresyPracyFormSetMixin:
       rodzica jest wyłączone z walidacji, więc Django pomija constrainty,
       w których ono występuje, a nakładanie między dwoma NOWYMI wierszami i tak
       byłoby niewidoczne dla zapytania do bazy.
+    - ``save`` — odracza constrainty na czas zapisu formsetu. Django
+      zapisuje wiersze po kolei, a constrainty są domyślnie natychmiastowe,
+      więc poprawny stan końcowy potrafił wysadzić pojedynczy UPDATE:
+      przesunięcie granicy dwóch sąsiednich okresów (pierwszy wydłużony, gdy
+      drugi jeszcze zaczyna się wcześniej) albo przestawienie wierszy
+      A→B, B→C. Stan końcowy sprawdza ``clean``, a baza — przy powrocie do
+      IMMEDIATE, jeszcze w formsecie (np. równoległy zapis).
     - ``save_existing_objects`` — najpierw usuwa zaznaczone wiersze, potem
       zapisuje zmienione. Django robi to w jednej pętli w kolejności wierszy,
       więc np. scalenie okresów (usuń B, wydłuż A) najpierw wydłużało A, gdy
       B jeszcze było w bazie — i constraint wybuchał mimo poprawnego stanu
       końcowego.
     """
+
+    def save(self, commit=True):
+        if not commit:
+            return super().save(commit=commit)
+        nazwy = ", ".join(CONSTRAINTY_ODRACZANE)
+        # Własny blok atomic: SET CONSTRAINTS działa tylko w transakcji,
+        # a przy błędzie wycofanie (także do savepointu) cofa i odroczenie.
+        with transaction.atomic():
+            with connection.cursor() as cur:
+                cur.execute(f"SET CONSTRAINTS {nazwy} DEFERRED")
+            wynik = super().save(commit=commit)
+            with connection.cursor() as cur:
+                # Powrót do IMMEDIATE od razu sprawdza odroczone wiersze —
+                # reszta transakcji (inne inline'y, sygnały) działa jak zwykle.
+                cur.execute(f"SET CONSTRAINTS {nazwy} IMMEDIATE")
+        return wynik
 
     def clean(self):
         super().clean()
