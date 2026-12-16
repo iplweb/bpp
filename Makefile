@@ -368,6 +368,15 @@ $(_cerif_jar):
 	fi
 	@mv "$@.tmp" "$@"
 
+dspace-test-up: ## Jednorazowy DSpace (sam REST, port 18080) do ręcznych testów eksportu BPP → DSpace
+	bin/dspace-test.sh up
+
+dspace-test-status: ## Adres, login i UUID kolekcji testowego DSpace
+	bin/dspace-test.sh status
+
+dspace-test-down: ## Zatrzymaj testowy DSpace i usuń jego dane
+	bin/dspace-test.sh down
+
 cerif-validate: ## Waliduj endpoint CERIF (URL=...) walidatorem euroCRIS
 	@test -n "$(URL)" || { \
 	  echo "Podaj URL, np. make cerif-validate URL=https://host/cerif-oai/"; \
