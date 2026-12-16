@@ -169,15 +169,50 @@ class WartoscZAuthority(NamedTuple):
     authority: str
 
 
+def _znak_sterujacy(znak):
+    """Odpowiednik ``Character.isISOControl`` z Javy: U+0000–U+001F
+    i U+007F–U+009F."""
+    kod = ord(znak)
+    return kod <= 0x1F or 0x7F <= kod <= 0x9F
+
+
+def jak_zapisze_dspace(wartosc):
+    """Tekst w postaci, w jakiej DSpace zapisze go w metadanych.
+
+    DSpace (``DSpaceObjectServiceImpl.addMetadata``) przy zapisie każdej
+    wartości robi ``value.trim()`` (Java: usuwa z obu końców znaki
+    <= U+0020), a potem zamienia na spację każdy znak, dla którego
+    ``Character.isISOControl`` jest prawdą, poza ``\\t``, ``\\n``
+    i ``\\r``. Bez tego tekst wklejony z PDF-a (np. ``\\x0c``) w DSpace
+    różni się od wysłanego przez BPP i każda kolejna aktualizacja widzi
+    fałszywy konflikt. Wartości inne niż tekst — bez zmian."""
+    if not isinstance(wartosc, str):
+        return wartosc
+    poczatek, koniec = 0, len(wartosc)
+    while poczatek < koniec and wartosc[poczatek] <= " ":
+        poczatek += 1
+    while koniec > poczatek and wartosc[koniec - 1] <= " ":
+        koniec -= 1
+    return "".join(
+        " " if _znak_sterujacy(z) and z not in "\t\n\r" else z
+        for z in wartosc[poczatek:koniec]
+    )
+
+
 def _wpis(wartosc):
     if isinstance(wartosc, WartoscZAuthority):
         return {
-            "value": wartosc.value,
+            "value": jak_zapisze_dspace(wartosc.value),
             "language": None,
             "authority": wartosc.authority,
             "confidence": CONFIDENCE_ZAAKCEPTOWANE,
         }
-    return {"value": wartosc, "language": None, "authority": None, "confidence": -1}
+    return {
+        "value": jak_zapisze_dspace(wartosc),
+        "language": None,
+        "authority": None,
+        "confidence": -1,
+    }
 
 
 def authority_autora(autor):
@@ -197,7 +232,9 @@ def authority_autora(autor):
 def zbuduj_metadane(wartosci, mapowanie=None):
     """Zamień słownik „źródło → wartości” na metadane DSpace.
 
-    Puste wartości są pomijane. Gdy kilka źródeł wskazuje to samo pole
+    Tekst jest czyszczony tak, jak zrobi to DSpace przy zapisie
+    (:func:`jak_zapisze_dspace`), więc ``data_sent`` zgadza się z tym, co
+    będzie w repozytorium. Puste wartości są pomijane. Gdy kilka źródeł wskazuje to samo pole
     DSpace, wartości są łączone w kolejności :data:`ZRODLA`. Wartość
     :class:`WartoscZAuthority` trafia do DSpace z ``authority``
     i ``confidence`` 600, zwykły tekst — bez (``None``, -1)."""
@@ -206,8 +243,15 @@ def zbuduj_metadane(wartosci, mapowanie=None):
     wynik = {}
     for zrodlo in KOLEJNOSC_ZRODEL:
         pole = mapowanie.get(zrodlo)
-        lista = [w for w in wartosci.get(zrodlo, ()) if w not in (None, "")]
-        if not pole or not lista:
+        if not pole:
             continue
-        wynik.setdefault(pole, []).extend(_wpis(w) for w in lista)
+        # Pustość sprawdzana po czyszczeniu jak w DSpace: wartość z samych
+        # odstępów i znaków sterujących też jest pusta.
+        lista = [
+            wpis
+            for wpis in map(_wpis, wartosci.get(zrodlo, ()))
+            if wpis["value"] not in (None, "")
+        ]
+        if lista:
+            wynik.setdefault(pole, []).extend(lista)
     return wynik

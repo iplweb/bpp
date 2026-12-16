@@ -363,6 +363,50 @@ def _prace_autora(autor, authorship_models, simple_models):
 
 
 BLAD_SCALANIA_Z_SAMYM_SOBA = "Nie można scalić autora z nim samym."
+BLAD_DUPLIKAT_JUZ_W_KOSZU = (
+    "Jeden z autorów został w międzyczasie scalony lub usunięty (np. w innej "
+    "karcie albo przez inną osobę). Odśwież stronę."
+)
+
+
+def _zablokuj_zywych_autorow(*autorzy):
+    """Zablokuj autorów (``FOR UPDATE``) w stałej kolejności PK.
+
+    Zwraca ``False``, gdy któregoś już nie ma albo jest w koszu. Bez tej
+    blokady dwa równoległe scalenia tego samego duplikatu (A←D i B←D)
+    blokowały najpierw swoje pary, potem autora, a odbiornik kosza sięgał
+    po parę drugiej transakcji → zakleszczenie.
+    """
+    pks = {a.pk for a in autorzy}
+    zywi = (
+        manager_z_koszem(Autor)
+        .select_for_update()
+        .filter(pk__in=pks, deleted_at__isnull=True)
+        .order_by("pk")
+    )
+    return len(list(zywi)) == len(pks)
+
+
+def oznacz_pary_jako_scalone(glowny_autor, autor_duplikat, user):
+    """Oznacz oczekujące pary (główny, duplikat) jako scalone.
+
+    Wszystkie — także para z drugiego trybu skanowania i wołanie bez
+    ``candidate_id`` („Scal wszystkie”). Pozostałe pary duplikatu usuwa
+    odbiornik kosza (``deduplikator_autorow.receivers``).
+    """
+    from django.utils import timezone
+
+    from deduplikator_autorow.models import DuplicateCandidate
+
+    return DuplicateCandidate.objects.filter(
+        status=DuplicateCandidate.Status.PENDING,
+        main_autor=glowny_autor,
+        duplicate_autor=autor_duplikat,
+    ).update(
+        status=DuplicateCandidate.Status.MERGED,
+        reviewed_at=timezone.now(),
+        reviewed_by=user,
+    )
 
 
 def scal_autora(
@@ -434,6 +478,13 @@ def scal_autora(
 
     try:
         with transaction.atomic():
+            if not _zablokuj_zywych_autorow(glowny_autor, autor_duplikat):
+                # Scalony/usunięty równolegle (druga karta, inna osoba)
+                # między odczytem w widoku a tą transakcją. Nie awaria.
+                results["success"] = False
+                results["error"] = BLAD_DUPLIKAT_JUZ_W_KOSZU
+                return results
+
             # Store duplicate info before deletion
             duplicate_autor_str = str(autor_duplikat)
             duplicate_autor_id = autor_duplikat.pk
@@ -448,7 +499,8 @@ def scal_autora(
 
             # Wspólny kontekst dla wpisów LogScalania.
             log_ctx = {
-                "duplicate_autor_str": duplicate_autor_str,
+                # Pole ma 500 znaków; za długi opis wycofałby całe scalenie.
+                "duplicate_autor_str": duplicate_autor_str[:500],
                 "duplicate_autor_id": duplicate_autor_id,
                 "main_scientist": main_scientist,
                 "duplicate_scientist": duplicate_scientist,
@@ -519,7 +571,26 @@ def scal_autora(
                 f"Usunięto po scaleniu z autorem „{glowny_autor}” "
                 f"(ID {glowny_autor.pk}) — deduplikator autorów.",
             )
+            oznacz_pary_jako_scalone(glowny_autor, autor_duplikat, user)
+            # Kosz → odbiornik usuwa pozostałe oczekujące pary duplikatu.
             autor_duplikat.delete()
+
+            from deduplikator_autorow.models import LogScalania
+
+            # Wpis zbiorczy przy KAŻDYM scaleniu — także duplikatu bez prac;
+            # z niego widok scalania mówi później, z kim autora scalono.
+            LogScalania.objects.create(
+                main_autor=glowny_autor,
+                operation_type="AUTHOR_DELETED",
+                operation_details=f"Scalono autora: przeniesiono "
+                f"{results['total_updated']} publikacji i "
+                f"{len(results['disciplines_transferred'])} dyscyplin",
+                created_by=user,
+                publications_transferred=results["total_updated"],
+                disciplines_transferred=len(results["disciplines_transferred"]),
+                warnings="\n".join(results["warnings"]),
+                **log_ctx,
+            )
 
             return results
 
@@ -569,8 +640,6 @@ def scal_autorow(
     Raises:
         ValueError: Gdy autorzy nie są na liście duplikatów lub nie istnieją
     """
-    from pbn_api.models import Scientist
-
     try:
         # Pobierz głównego Scientist
         glowny_autor = Autor.objects.get(pk=main_scientist_id)
@@ -608,7 +677,6 @@ def scal_autorow(
 
         # Store duplicate info before deletion
         duplicate_autor_str = str(autor_duplikat)
-        duplicate_autor_pk = autor_duplikat.pk
 
         # Wykonaj scalanie
         result = scal_autora(
@@ -624,29 +692,6 @@ def scal_autorow(
         # Dodaj informacje o autorach do wyniku
         result["main_author"] = str(glowny_autor)
         result["duplicate_author"] = duplicate_autor_str
-
-        # Create summary log entry if successful
-        if result.get("success", False):
-            from deduplikator_autorow.models import LogScalania
-
-            # Create a summary log entry for the entire merge operation
-            LogScalania.objects.create(
-                main_autor=glowny_autor,
-                duplicate_autor_str=duplicate_autor_str,
-                duplicate_autor_id=duplicate_autor_pk,  # Use the stored PK from before deletion
-                main_scientist=Scientist.objects.filter(pk=main_scientist_id).first(),
-                duplicate_scientist=Scientist.objects.filter(
-                    pk=duplicate_scientist_id
-                ).first(),
-                operation_type="AUTHOR_DELETED",
-                operation_details=f"Scalono autora: przeniesiono "
-                f"{result.get('total_updated', 0)} "
-                f"publikacji i {len(result.get('disciplines_transferred', []))} dyscyplin",
-                created_by=user,
-                publications_transferred=result.get("total_updated", 0),
-                disciplines_transferred=len(result.get("disciplines_transferred", [])),
-                warnings="\n".join(result.get("warnings", [])),
-            )
 
         return result
 

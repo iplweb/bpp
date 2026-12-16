@@ -512,11 +512,6 @@ urlpatterns = [
     # i istnienie rekordów sprawdza ``RokView``.
     url(r"^rok/(?P<rok>\d+)/$", RokView.as_view(), name="browse_rok"),
     url(
-        r"^(?P<model>[\w_]+)/(?P<pk>[\d]+)/$",
-        OldPracaView.as_view(),
-        name="browse_praca_old",
-    ),
-    url(
         r"^rekord/(?P<model>[\w_]+),(?P<pk>[\d]+)/$",
         PracaView.as_view(),
         name="browse_praca",
@@ -535,6 +530,13 @@ urlpatterns = [
         r"^rekord/(?P<content_type_id>[\d]+),(?P<object_id>[\d]+)/$",
         RekordToPracaView.as_view(),
         name="browse_rekord",
+    ),
+    # Najstarsza forma ``/bpp/<model>/<pk>/`` — ZA adresami ``rekord/…``, bo
+    # łapie każde słowo, także ``rekord/<slug z samych cyfr>/``.
+    url(
+        r"^(?P<model>[\w_]+)/(?P<pk>[\d]+)/$",
+        OldPracaView.as_view(),
+        name="browse_praca_old",
     ),
     url(r"^build_search/$", BuildSearch.as_view(), name="browse_build_search"),
     url(

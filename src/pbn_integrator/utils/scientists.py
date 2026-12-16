@@ -274,8 +274,16 @@ def utworz_wpis_dla_jednego_autora(person):
     Returns:
         The created Autor object.
     """
+    from pbn_integrator.utils.jednostka_domyslna import (
+        biezace_zatrudnienia,
+        przypisz_do_jednostki_domyslnej,
+    )
+
     # Brak autora po stronie BPP, utwórz nowy rekord
     bpp_tytul = None
+    # Zatrudnienia odczytujemy PRZED ``pop`` niżej — ``pop`` zjada je
+    # z wersji naukowca w pamięci.
+    zatrudnienia = list(biezace_zatrudnienia(person))
     cv = person.current_version
     pbn_tytul = cv["object"].pop("qualifications", None)
     if pbn_tytul:
@@ -330,6 +338,12 @@ def utworz_wpis_dla_jednego_autora(person):
     from pbn_integrator.importer import assert_dictionary_empty
 
     assert_dictionary_empty(cv["object"])
+    # FD 728: PBN zna tylko uczelnię zatrudnienia, nie jednostkę — bez tego
+    # autor bez prac wyglądał w BPP na autora spoza uczelni. Przed
+    # ``zarejestruj_utworzenie``: pierwsza wersja autora ma już mieć
+    # ``aktualna_jednostka`` (ustawia ją trigger, stąd ``refresh_from_db``).
+    if przypisz_do_jednostki_domyslnej(autor, zatrudnienia, skad="import z PBN"):
+        autor.refresh_from_db()
     zarejestruj_utworzenie(None, autor, "Zaimportowano z PBN.")
     return autor
 

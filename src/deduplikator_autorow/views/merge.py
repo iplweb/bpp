@@ -6,21 +6,77 @@
 
 import sys
 import traceback
+from datetime import timedelta
 
 from django.contrib import messages
+from django.contrib.contenttypes.models import ContentType
 from django.http import JsonResponse
 from django.shortcuts import redirect
+from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
 
 from bpp.const import GR_WPROWADZANIE_DANYCH
 from bpp.models import Autor, Uczelnia
 from bpp.models.cache import Rekord
+from bpp.models.soft_delete_log import SoftDeleteLog
 from bpp.zglaszanie_bledow import capture_exception
 
-from ..models import DuplicateCandidate
+from ..models import LogScalania
 from ..utils import scal_autora
 from ..utils.merge import BLAD_SCALANIA_Z_SAMYM_SOBA
 from .helpers import _read_param, _resolve_autor_id, group_required
+
+PODPOWIEDZ_NIEAKTUALNA_LISTA = (
+    "Lista duplikatów jest nieaktualna. Odśwież stronę, a jeśli ta para "
+    "nadal się pojawia, kliknij „Uruchom nowe skanowanie”, żeby wygenerować "
+    "listę duplikatów od nowa."
+)
+
+
+def _opis_brakujacego_autora(autor_id):
+    """Wyjaśnij operatorowi, co się stało z autorem, którego już nie ma.
+
+    Najczęściej to autor scalony wcześniej (jest w koszu i ma wpis
+    w ``LogScalania``) — wtedy mówimy z kim, kiedy i kto scalał.
+    """
+    husk = Autor.deleted_objects.filter(pk=autor_id).first()
+    if husk is None:
+        return f"Nie znaleziono autora o ID {autor_id}."
+
+    # Tylko wpis z tego samego scalenia, co OSTATNIE usunięcie: autor mógł
+    # być przywrócony z kosza i usunięty ponownie już bez scalania — wtedy
+    # wpisy sprzed przywrócenia nie tłumaczą obecnego usunięcia. Wpis
+    # zbiorczy powstaje tuż po ``delete()``, stąd zapas w górę.
+    logi = LogScalania.objects.filter(
+        duplicate_autor_id=husk.pk,
+        main_autor__isnull=False,
+        created_on__lte=husk.deleted_at + timedelta(minutes=5),
+    )
+    ostatnie_przywrocenie = (
+        SoftDeleteLog.objects.filter(
+            content_type=ContentType.objects.get_for_model(Autor),
+            object_id=husk.pk,
+            akcja=SoftDeleteLog.Akcja.RESTORE,
+        )
+        .order_by("-timestamp")
+        .values_list("timestamp", flat=True)
+        .first()
+    )
+    if ostatnie_przywrocenie is not None:
+        logi = logi.filter(created_on__gt=ostatnie_przywrocenie)
+    log = (
+        logi.select_related("main_autor", "created_by").order_by("-created_on").first()
+    )
+    if log is None:
+        kiedy = timezone.localtime(husk.deleted_at).strftime("%Y-%m-%d %H:%M")
+        return f"Autor „{husk}” (ID {husk.pk}) jest w koszu (usunięty {kiedy})."
+
+    kiedy = timezone.localtime(log.created_on).strftime("%Y-%m-%d %H:%M")
+    return (
+        f"Autor „{husk}” (ID {husk.pk}) został już scalony z autorem "
+        f"„{log.main_autor}” (ID {log.main_autor.pk}) {kiedy}, "
+        f"scalał: {log.created_by}."
+    )
 
 
 @group_required(GR_WPROWADZANIE_DANYCH)
@@ -34,16 +90,15 @@ def scal_autorow_view(request):
     - main_scientist_id / duplicate_scientist_id: ID Scientist z PBN
       (mapowane do Autor przez rekord_w_bpp; backwards-compat)
     - skip_pbn: Opcjonalnie, jeśli true nie wysyła publikacji do PBN
-    - candidate_id: Opcjonalnie, ID DuplicateCandidate do oznaczenia jako scalony
+    - candidate_id: ignorowany (zgodność wstecz) — ``scal_autora`` sam oznacza
+      wszystkie oczekujące pary (główny, duplikat) jako scalone
     - auto_assign_discipline: Opcjonalnie, jeśli true przypisuje główną dyscyplinę
     - use_subdiscipline: Opcjonalnie, jeśli true używa subdyscypliny jako dyscypliny
 
     Zwraca wynik operacji w formacie JSON.
     """
-    from django.utils import timezone
 
     skip_pbn = (_read_param(request, "skip_pbn") or "false").lower() == "true"
-    candidate_id = _read_param(request, "candidate_id")
     auto_assign_discipline = (
         _read_param(request, "auto_assign_discipline") or "false"
     ).lower() == "true"
@@ -80,13 +135,25 @@ def scal_autorow_view(request):
         )
 
     try:
-        try:
-            main_autor = Autor.objects.get(pk=main_autor_id)
-            duplicate_autor = Autor.objects.get(pk=duplicate_autor_id)
-        except Autor.DoesNotExist:
-            capture_exception(sys.exc_info())
+        main_autor = Autor.objects.filter(pk=main_autor_id).first()
+        duplicate_autor = Autor.objects.filter(pk=duplicate_autor_id).first()
+        if main_autor is None or duplicate_autor is None:
+            # Przewidziana sytuacja, nie awaria: lista duplikatów jest
+            # nieaktualna (autora scalono w innej karcie / przez inną osobę).
+            # Dlatego bez zgłoszenia do monitoringu (GlitchTip BPP-52).
+            bledy = [
+                _opis_brakujacego_autora(pk)
+                for pk, autor in (
+                    (main_autor_id, main_autor),
+                    (duplicate_autor_id, duplicate_autor),
+                )
+                if autor is None
+            ]
             return JsonResponse(
-                {"success": False, "error": "Nie znaleziono autora."},
+                {
+                    "success": False,
+                    "error": "\n".join(bledy) + "\n\n" + PODPOWIEDZ_NIEAKTUALNA_LISTA,
+                },
                 status=404,
             )
 
@@ -107,18 +174,6 @@ def scal_autorow_view(request):
             # inaczej wysyłka w tle nie wie, do którego PBN-a wysłać (#5359).
             uczelnia=Uczelnia.objects.get_for_request(request),
         )
-
-        # Mark candidate as merged if provided
-        if candidate_id and result.get("success"):
-            try:
-                candidate = DuplicateCandidate.objects.get(pk=candidate_id)
-                candidate.status = DuplicateCandidate.Status.MERGED
-                candidate.reviewed_at = timezone.now()
-                candidate.reviewed_by = request.user
-                candidate.save()
-            except DuplicateCandidate.DoesNotExist:
-                # Candidate may have been deleted in the meantime
-                pass  # not an error - merge already succeeded
 
         return JsonResponse({"success": result.get("success", False), "result": result})
     except NotImplementedError as e:

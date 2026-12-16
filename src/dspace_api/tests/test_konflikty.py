@@ -8,6 +8,7 @@ w formacie, w jakim zwraca go DSpace REST (``place``, ``confidence``,
 ``language: null``)."""
 
 import copy
+import re
 from unittest import mock
 
 import pytest
@@ -25,10 +26,17 @@ def fernet_key(settings):
     settings.DSPACE_CREDENTIALS_KEY = Fernet.generate_key().decode()
 
 
+def _zapis_dspace(tekst):
+    """Co DSpace robi z tekstem przy zapisie (``addMetadata``): Java
+    ``trim()``, potem znaki sterujące poza \\t \\n \\r → spacja."""
+    tekst = re.sub(r"^[\x00-\x20]+|[\x00-\x20]+$", "", tekst)
+    return re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]", " ", tekst)
+
+
 def _jak_z_dspace(metadane):
     """Metadane w postaci, w jakiej zwraca je DSpace REST: każda wartość
     z ``place``, brak klucza ``language`` zamiast ``None``, inna kolejność
-    kluczy."""
+    kluczy, tekst oczyszczony jak przy zapisie w DSpace."""
     wynik = {}
     for pole, wartosci in metadane.items():
         lista = []
@@ -37,7 +45,7 @@ def _jak_z_dspace(metadane):
                 "place": place,
                 "confidence": w.get("confidence", -1),
                 "authority": w.get("authority"),
-                "value": w["value"],
+                "value": _zapis_dspace(w["value"]),
             }
             if w.get("language") is not None:
                 wpis["language"] = w["language"]
@@ -497,3 +505,90 @@ def test_blad_po_zapisaniu_metadanych_nie_daje_falszywego_konfliktu(
 
     _zmien_tytul(artykul, "Tytuł trzeci")
     assert _wyslij(artykul, uczelnia)["status"] == "zaktualizowano"
+
+
+# --- Znaki sterujące: DSpace zamienia je na spacje -------------------------
+
+
+@pytest.mark.django_db
+def test_znak_sterujacy_w_tytule_nie_daje_konfliktu(atrapa, uczelnia, artykul):
+    """Tytuł wklejony z PDF-a ze znakiem ``\\x0c``: DSpace zapisuje go jako
+    spację. BPP wysyła już tak oczyszczony tekst, więc kolejna aktualizacja
+    nie widzi fałszywego konfliktu."""
+    from dspace_api.models import SentToDSpace
+
+    _zmien_tytul(artykul, "Tytuł\x0cz PDF")
+    assert _wyslij(artykul, uczelnia)["status"] == "wyslano"
+    assert atrapa.metadane["dc.title"][0]["value"] == "Tytuł z PDF"
+    sent = SentToDSpace.objects.get_for_rec(artykul, uczelnia)
+    assert sent.data_sent["dc.title"][0]["value"] == "Tytuł z PDF"
+
+    _zmien_tytul(artykul, "Tytuł\x0cz PDF, poprawiony")
+    wynik = _wyslij(artykul, uczelnia)
+    assert wynik["status"] == "zaktualizowano", wynik
+    assert atrapa.metadane["dc.title"][0]["value"] == "Tytuł z PDF, poprawiony"
+
+
+@pytest.mark.django_db
+def test_rekord_wyslany_ze_znakiem_sterujacym_nie_daje_konfliktu(
+    atrapa, uczelnia, artykul
+):
+    """Rekord wysłany, zanim BPP zaczęło czyścić tekst: w bazie porównania
+    jest surowe ``\\x0c``, w DSpace — spacja. To nie jest zmiana w DSpace."""
+    from dspace_api.models import SentToDSpace
+
+    assert _wyslij(artykul, uczelnia)["status"] == "wyslano"
+    sent = SentToDSpace.objects.get_for_rec(artykul, uczelnia)
+    stare = copy.deepcopy(sent.data_sent_successfully)
+    stare["dc.title"][0]["value"] = "Stary\x0ctytuł\x0c"
+    SentToDSpace.objects.filter(pk=sent.pk).update(
+        data_sent=stare, data_sent_successfully=stare
+    )
+    atrapa.zmien("dc.title", "Stary tytuł")
+
+    _zmien_tytul(artykul, "Tytuł drugi")
+    wynik = _wyslij(artykul, uczelnia)
+    assert wynik["status"] == "zaktualizowano", wynik
+    assert atrapa.metadane["dc.title"][0]["value"] == "Tytuł drugi"
+
+
+@pytest.mark.django_db
+def test_prawdziwa_zmiana_w_dspace_przy_znaku_sterujacym_to_konflikt(
+    atrapa, uczelnia, artykul
+):
+    _zmien_tytul(artykul, "Tytuł\x0cz PDF")
+    assert _wyslij(artykul, uczelnia)["status"] == "wyslano"
+    atrapa.zmien("dc.title", "Tytuł z PDF-a poprawiony w DSpace")
+
+    _zmien_tytul(artykul, "Tytuł drugi")
+    wynik = _wyslij(artykul, uczelnia)
+    assert wynik["status"] == "konflikt", wynik
+    assert atrapa.puty == []
+
+
+@pytest.mark.parametrize(
+    "wejscie,wynik",
+    [
+        ("a\x0cb", "a b"),
+        ("a\tb\nc\r\nd", "a\tb\nc\r\nd"),
+        ("  \x0ctytuł\x0c\n ", "tytuł"),
+        ("a\x00b\x1fc\x7fd\x85e\x9ff", "a b c d e f"),
+        ("tytuł\x85", "tytuł "),
+        ("a\xa0b\u2028", "a\xa0b\u2028"),
+        ("\x0c \x01", ""),
+        (None, None),
+        (2024, 2024),
+    ],
+)
+def test_jak_zapisze_dspace(wejscie, wynik):
+    from dspace_api.pola import jak_zapisze_dspace
+
+    assert jak_zapisze_dspace(wejscie) == wynik
+
+
+def test_zbuduj_metadane_pomija_wartosc_z_samych_znakow_sterujacych():
+    from dspace_api.pola import zbuduj_metadane
+
+    wynik = zbuduj_metadane({"tytul": ["\x0c \x0c"], "doi": ["10.1/x\x0c"]})
+    assert "dc.title" not in wynik
+    assert wynik["dc.identifier.doi"][0]["value"] == "10.1/x"

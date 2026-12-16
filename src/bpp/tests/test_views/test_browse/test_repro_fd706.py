@@ -216,3 +216,122 @@ def test_admin_dodanie_uczelni_zostawia_ja_na_wlasnej_liscie(rf, admin_user, sit
     )
 
     assert list(nowa.indeks_autorow_uczelnie.all()) == [nowa]
+
+
+def _byly_pracownik(nazwisko, jednostka):
+    """Autor z jednym zakończonym zatrudnieniem — trigger zostawia mu
+    pustą aktualną jednostkę."""
+    from datetime import date
+
+    a = baker.make(Autor, imiona="Jan", nazwisko=nazwisko)
+    Autor_Jednostka.objects.create(
+        autor=a,
+        jednostka=jednostka,
+        rozpoczal_prace=date(2010, 1, 1),
+        zakonczyl_prace=date(2015, 1, 1),
+    )
+    a.refresh_from_db()
+    assert a.aktualna_jednostka_id is None
+    return a
+
+
+@pytest.mark.django_db
+def test_byly_pracownik_domyslnie_widoczny(federacja, site1, jednostka_uczelnia1):
+    """Domyślnie (jak od wersji 202612.1422) były pracownik jest w indeksie."""
+    byly = _byly_pracownik("Byly", jednostka_uczelnia1)
+
+    assert byly.pk in _widoczni(site1)
+
+
+@pytest.mark.django_db
+def test_ukryj_bylych_pracownikow(federacja, site1, uczelnia1, jednostka_uczelnia1):
+    byly = _byly_pracownik("Byly", jednostka_uczelnia1)
+    uczelnia1.indeks_autorow_ukryj_bylych_pracownikow = True
+    uczelnia1.save()
+
+    widoczni = _widoczni(site1)
+
+    assert byly.pk not in widoczni
+    # Obecni pracownicy i osoby bez żadnego przypisania bez zmian.
+    assert federacja["pracownik1"].pk in widoczni
+    assert federacja["bez_jednostki"].pk in widoczni
+    assert federacja["pracownik2"].pk not in widoczni
+
+
+@pytest.mark.django_db
+def test_ukryj_bylych_razem_z_osobami_bez_jednostki(
+    federacja, site1, uczelnia1, jednostka_uczelnia1
+):
+    byly = _byly_pracownik("Byly", jednostka_uczelnia1)
+    uczelnia1.indeks_autorow_ukryj_bylych_pracownikow = True
+    uczelnia1.pokazuj_autorow_bez_jednostki_w_przegladaniu_danych = False
+    uczelnia1.save()
+
+    widoczni = _widoczni(site1)
+
+    assert byly.pk not in widoczni
+    assert federacja["bez_jednostki"].pk not in widoczni
+    assert federacja["pracownik1"].pk in widoczni
+
+
+@pytest.mark.django_db
+def test_ukryj_bylych_nie_dotyczy_autorow_obcych(
+    federacja, site1, uczelnia1, uczelnia2
+):
+    uczelnia1.indeks_autorow_obce_uczelnie.add(uczelnia2)
+    uczelnia1.indeks_autorow_ukryj_bylych_pracownikow = True
+    uczelnia1.save()
+
+    assert federacja["obcy2"].pk in _widoczni(site1)
+
+
+@pytest.mark.django_db
+def test_ukryj_bylych_omija_skrot_wszystko_zaznaczone(
+    federacja, site1, uczelnia1, uczelnia2, jednostka_uczelnia1
+):
+    """Przy wszystkim zaznaczonym filtr był pomijany — nowa opcja musi go
+    i tak włączyć."""
+    byly = _byly_pracownik("Byly", jednostka_uczelnia1)
+    uczelnia1.indeks_autorow_uczelnie.set([uczelnia1, uczelnia2])
+    uczelnia1.indeks_autorow_obce_uczelnie.set([uczelnia1, uczelnia2])
+    uczelnia1.indeks_autorow_ukryj_bylych_pracownikow = True
+    uczelnia1.save()
+
+    widoczni = _widoczni(site1)
+
+    assert byly.pk not in widoczni
+    assert {
+        federacja[k].pk
+        for k in ("pracownik1", "pracownik2", "obcy1", "obcy2", "bez_jednostki")
+    } <= widoczni
+
+
+@pytest.mark.django_db
+def test_ukryj_bylych_zatrudniony_w_dwoch_uczelniach(
+    federacja, site1, uczelnia1, jednostka_uczelnia1, jednostka_uczelnia2
+):
+    """Trwające zatrudnienie w A i B, aktualna jednostka w B — autor zostaje
+    w indeksie A (trigger wybiera tylko jedną aktualną jednostkę)."""
+    from datetime import date
+
+    a = baker.make(Autor, imiona="Jan", nazwisko="Dwuetatowy")
+    Autor_Jednostka.objects.create(autor=a, jednostka=jednostka_uczelnia1)
+    Autor_Jednostka.objects.create(
+        autor=a, jednostka=jednostka_uczelnia2, podstawowe_miejsce_pracy=True
+    )
+    a.refresh_from_db()
+    assert a.aktualna_jednostka_id == jednostka_uczelnia2.pk
+    # Zatrudnienie kończące się dziś jeszcze trwa (data końca włącznie).
+    dzis = baker.make(Autor, imiona="Jan", nazwisko="KoniecDzis")
+    Autor_Jednostka.objects.create(
+        autor=dzis, jednostka=jednostka_uczelnia1, zakonczyl_prace=date.today()
+    )
+    byly = _byly_pracownik("Byly", jednostka_uczelnia1)
+    uczelnia1.indeks_autorow_ukryj_bylych_pracownikow = True
+    uczelnia1.save()
+
+    widoczni = _widoczni(site1)
+
+    assert a.pk in widoczni
+    assert dzis.pk in widoczni
+    assert byly.pk not in widoczni

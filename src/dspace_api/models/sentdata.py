@@ -16,7 +16,10 @@ class SentToDSpaceManager(models.Manager):
     def check_if_upload_needed(self, rec, uczelnia, data: dict, bitstream_ids=None):
         try:
             sd = self.get_for_rec(rec, uczelnia)
-            pliki_zgodne = bitstream_ids is None or set(sd.bitstreams.keys()) == {
+            # Wpis bez UUID (np. {id: None} po odrzuconym kiedyś uploadzie)
+            # to plik niewysłany — nie może uchodzić za zgodny.
+            wyslane = {k for k, v in (sd.bitstreams or {}).items() if v}
+            pliki_zgodne = bitstream_ids is None or wyslane == {
                 str(i) for i in bitstream_ids
             }
             if sd.data_sent == data and sd.submitted_successfully and pliki_zgodne:
@@ -80,8 +83,15 @@ class SentToDSpaceManager(models.Manager):
         bitstreams=None,
         mapped_collections=None,
         metadane_zapisane=False,
+        dspace_uuid=None,
+        dspace_handle=None,
     ):
-        """``metadane_zapisane`` — metadane itemu zdążyły się zapisać
+        """``dspace_uuid``/``dspace_handle`` — item zdążył powstać w DSpace
+        (``create_item`` się udał, błąd przyszedł później): zapisujemy jego
+        identyfikatory, żeby następny eksport zaktualizował ten sam item
+        zamiast tworzyć drugi. ``None`` — nie ruszamy zapisanych wartości.
+
+        ``metadane_zapisane`` — metadane itemu zdążyły się zapisać
         w DSpace (błąd przyszedł później, np. przy plikach): wysłane dane są
         już w DSpace, więc stają się bazą porównania jak po udanym eksporcie
         — inaczej następna aktualizacja wzięłaby je za zmianę w DSpace."""
@@ -92,6 +102,10 @@ class SentToDSpaceManager(models.Manager):
             sd.konflikt = None
         sd.exception = str(exception) if exception else ""
         sd.api_response_status = api_response_status
+        if dspace_uuid is not None:
+            sd.dspace_uuid = dspace_uuid
+        if dspace_handle is not None:
+            sd.dspace_handle = dspace_handle
         if bitstreams is not None:
             sd.bitstreams = bitstreams
         if mapped_collections is not None:

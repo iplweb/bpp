@@ -1,0 +1,2 @@
+{# Jeden wiersz powiązania autor-dyscyplina w podglądzie kopii (FD#719). #}
+{{ ad.dyscyplina_naukowa.nazwa }}{% if ad.procent_dyscypliny is not None %} ({{ ad.procent_dyscypliny }}%){% endif %}{% if ad.subdyscyplina_naukowa_id %}, {{ ad.subdyscyplina_naukowa.nazwa }}{% if ad.procent_subdyscypliny is not None %} ({{ ad.procent_subdyscypliny }}%){% endif %}{% endif %}; rodzaj: {{ ad.rodzaj_autora.skrot|default:"—" }}; etat: {{ ad.wymiar_etatu|default_if_none:"—" }}

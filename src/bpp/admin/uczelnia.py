@@ -496,6 +496,7 @@ class UczelniaAdmin(
                     "indeks_autorow_uczelnie",
                     "indeks_autorow_obce_uczelnie",
                     "pokazuj_autorow_bez_jednostki_w_przegladaniu_danych",
+                    "indeks_autorow_ukryj_bylych_pracownikow",
                     "pokazuj_autorow_bez_prac_w_przegladaniu_danych",
                     "pokazuj_skrot_uczelni_przy_autorach",
                     "pokazuj_zrodla_bez_prac_w_przegladaniu_danych",

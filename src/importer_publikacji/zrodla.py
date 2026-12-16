@@ -99,6 +99,8 @@ POLA_EXTRA_DO_UZUPELNIENIA = (
     ("original_title", "tytuł oryginalny"),
     ("dostep_dnia", "dostęp dnia"),
     ("doi_nadrzednego", "DOI wydawnictwa nadrzędnego"),
+    # FD#722: PBN jako drugie źródło (import po DOI z CrossRef).
+    ("pbn_open_access", "dane Open Access"),
 )
 
 #: Ile wyników jednego zapytania o ISBN czytamy — do rozstrzygnięcia „jedna

@@ -29,6 +29,7 @@ from crossref_bpp.duplikaty import ostrzez_o_zduplikowanych_zrodlach
 from import_common.normalization import normalize_doi
 from pbn_api.models import Publication as PBNPublication
 
+from .. import openaccess_pbn
 from ..crossref_fields import categorize_crossref_fields
 from ..dspace_fields import categorize_dspace_fields
 from ..forms import PunktacjaForm, SourceForm, VerifyForm
@@ -572,6 +573,17 @@ def _review_context(request, session):
         ),
         "data": session.normalized_data,
         "licencja_bpp": licencja_z_adresu(session.normalized_data.get("license_url")),
+        # FD#722: pozostałe dane Open Access z PBN.
+        "openaccess_pbn": (
+            []
+            if is_patent
+            else openaccess_pbn.opis_dla_redaktora(
+                Wydawnictwo_Zwarte
+                if session.jest_wydawnictwem_zwartym
+                else Wydawnictwo_Ciagle,
+                session.normalized_data.get(openaccess_pbn.KLUCZ),
+            )
+        ),
         "back_step_url": back_step_url,
         "is_patent": is_patent,
     }

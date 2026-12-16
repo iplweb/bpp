@@ -47,6 +47,33 @@
         </div>
     {% endif %}
 
+    {# Zaznaczone odpięcia, których integracja świadomie nie wykonała. #}
+    {% if odpiecia_pominiete %}
+        <h2><span class="fi-alert"></span> Pominięte odpięcia</h2>
+        <div style="overflow-x: auto;">
+        <table>
+            <thead>
+                <tr>
+                    <th>Autor</th>
+                    <th>Jednostka</th>
+                    <th>Powód</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for odp in odpiecia_pominiete %}
+                    <tr>
+                        <td>
+                            {% include "import_pracownikow/partials/_autor_dane.html" with autor=odp.autor_jednostka.autor pbn_inst=odp.autor_z_pbn_inst admin_link=True %}
+                        </td>
+                        <td title="{{ odp.autor_jednostka.jednostka.skrot }}">{{ odp.autor_jednostka.jednostka.nazwa }}</td>
+                        <td>{{ odp.get_powod_pominiecia_display }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    {% endif %}
+
     <h2><span class="fi-list"></span> Zmiany per wiersz</h2>
     {# Poz. 10: aktywne wyszukiwanie + stronicowanie po stronie klienta #}
     {# (DataTables) zamiast serwerowej paginacji. Wszystkie wiersze w DOM. #}

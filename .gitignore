@@ -247,3 +247,4 @@ demo_data_manifest_*.json
 .cache_ggshield
 ci-motyw-kompilator/
 /demo-dump/
+.dspace-test/

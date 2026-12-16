@@ -4,7 +4,7 @@ import platform
 
 import rollbar
 from celery import Celery
-from celery.signals import task_failure, worker_ready
+from celery.signals import task_failure, task_prerun, worker_ready
 from celery.worker import state as stan_workera
 from celery.worker.control import inspect_command
 from celery.worker.request import Request
@@ -13,7 +13,7 @@ from celery_singleton import util as singleton_util
 from django.apps import apps
 from django.conf import settings
 
-from bpp.zglaszanie_bledow import capture_exception
+from bpp.zglaszanie_bledow import capture_exception, ustaw_uzytkownika
 
 if platform.system() == "Darwin":
     os.environ.setdefault("OBJC_DISABLE_INITIALIZE_FORK_SAFETY", "YES")
@@ -141,6 +141,28 @@ def handle_task_failure(**kw):
     einfo = kw.get("einfo")
     exc_info = getattr(einfo, "exc_info", None)
     capture_exception(exc_info, extra=kw, pomin_sentry=True)
+
+
+#: Zadanie, którym liveops uruchamia operacje (import pracowników itd.).
+ZADANIE_LIVEOPS = "liveops.runner._celery_task"
+
+
+@task_prerun.connect
+def ustaw_uzytkownika_operacji_liveops(sender=None, args=None, **kw):
+    """Błędy operacji liveops trafiają do GlitchTipa z jej właścicielem
+    (osobą, która ją uruchomiła) — bez tego zdarzenie z workera nie mówi,
+    komu się wysypało. Sygnał leci wewnątrz scope izolacji, który
+    ``CeleryIntegration`` otwiera dla każdego zadania."""
+    if getattr(sender, "name", None) != ZADANIE_LIVEOPS or not args:
+        return
+    app_label, model_name, pk = args[:3]
+    try:
+        model = apps.get_model(app_label, model_name)
+    except LookupError:
+        return  # nieznany model — zadanie samo zgłosi błąd
+    operacja = model.objects.filter(pk=pk).select_related("owner").first()
+    if operacja is not None:
+        ustaw_uzytkownika(operacja.owner)
 
 
 def celery_base_data_hook(request, data):
