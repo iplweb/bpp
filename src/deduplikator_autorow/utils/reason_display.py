@@ -12,6 +12,8 @@ Zwykły moduł utils ładuje się przy każdym auto-reloadzie pliku.
 # Kolejność ma znaczenie — pierwszy pasujący wzorzec wygrywa, więc
 # specyficzne frazy idą przed ogólnymi.
 _PATTERNS: list[tuple[str, str, str]] = [
+    # PBN przypisuje pracę duplikatu osobie głównego autora (FD#727)
+    ("PBN potwierdza", "fi-check", "match"),
     # ORCID — najmocniejsze przesłanki tożsamości
     ("identyczny ORCID", "fi-key", "match"),
     ("różny ORCID", "fi-x-circle", "warn"),
