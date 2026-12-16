@@ -222,7 +222,16 @@ def widoczni_w_indeksie_autorow(queryset, uczelnia):
     albo — przy ``pokazuj_autorow_bez_jednostki_w_przegladaniu_danych`` —
     gdy autor nie ma żadnego przypisania ani aktualnej jednostki.
 
-    Gdy zaznaczono wszystko, filtr jest pomijany (zapytanie jak dawniej).
+    Przy ``indeks_autorow_ukryj_bylych_pracownikow`` pracownika rozpoznajemy
+    wyłącznie po AKTUALNEJ jednostce (zwykła jednostka uczelni
+    z ``indeks_autorow_uczelnie``); dawne przypisania do zwykłych jednostek
+    się nie liczą. Były pracownik bez aktualnej jednostki znika z indeksu,
+    chyba że łapie się jako autor z jednostki obcej. Trigger
+    ``bpp_autor_ustaw_jednostka_aktualna`` zeruje ``aktualna_jednostka`` po
+    zakończeniu wszystkich zatrudnień.
+
+    Gdy zaznaczono wszystko (i nie ukrywamy byłych pracowników), filtr jest
+    pomijany (zapytanie jak dawniej).
     """
     from bpp.models.jednostka import Jednostka
     from bpp.models.uczelnia import Uczelnia
@@ -231,8 +240,9 @@ def widoczni_w_indeksie_autorow(queryset, uczelnia):
     nasze = set(uczelnia.indeks_autorow_uczelnie.values_list("pk", flat=True))
     obce = set(uczelnia.indeks_autorow_obce_uczelnie.values_list("pk", flat=True))
     bez_jednostki = uczelnia.pokazuj_autorow_bez_jednostki_w_przegladaniu_danych
+    ukryj_bylych = uczelnia.indeks_autorow_ukryj_bylych_pracownikow
 
-    if bez_jednostki and nasze >= wszystkie and obce >= wszystkie:
+    if bez_jednostki and not ukryj_bylych and nasze >= wszystkie and obce >= wszystkie:
         return queryset
 
     obce_jednostki = [
@@ -241,13 +251,20 @@ def widoczni_w_indeksie_autorow(queryset, uczelnia):
         if pk is not None
     ]
     sztuczna = Q(pk__lt=0) | Q(pk__in=obce_jednostki)
-    jednostki = Jednostka.objects.filter(
-        (Q(uczelnia__in=nasze) & ~sztuczna) | (Q(uczelnia__in=obce) & sztuczna)
-    ).values("pk")
+    zwykle = Q(uczelnia__in=nasze) & ~sztuczna
+    obce_sztuczne = Q(uczelnia__in=obce) & sztuczna
+    jednostki = Jednostka.objects.filter(zwykle | obce_sztuczne).values("pk")
+    # Przypisania (``Autor_Jednostka``) liczą się dla pracowników tylko
+    # wtedy, gdy nie ukrywamy byłych; dla autorów obcych — zawsze.
+    jednostki_przypisan = (
+        Jednostka.objects.filter(obce_sztuczne).values("pk")
+        if ukryj_bylych
+        else jednostki
+    )
 
     warunek = Q(aktualna_jednostka__in=jednostki) | Q(
         pk__in=Autor_Jednostka.objects.order_by()
-        .filter(jednostka__in=jednostki)
+        .filter(jednostka__in=jednostki_przypisan)
         .values("autor_id")
     )
     if bez_jednostki:
