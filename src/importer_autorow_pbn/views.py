@@ -411,6 +411,31 @@ def link_scientist(request, scientist_id):
     return JsonResponse({"status": "success"})
 
 
+def _bez_wielu_profili_do_autora(do_powiazania, errors):
+    """Odrzuca pary, w których kilka profili PBN pasuje do jednego autora.
+
+    Np. zdublowany profil tej samej osoby (FD 716): nie wiemy, który jest
+    właściwy, więc żadnego nie wiążemy — inaczej autor po cichu dostałby
+    profil, który przyszedł ostatni. Pojedyncze „Powiąż” zostaje do decyzji
+    człowieka. Komunikat dopisuje do ``errors``.
+    """
+    profile_autora = {}
+    for scientist, autor in do_powiazania:
+        profile_autora.setdefault(autor.pk, []).append((scientist, autor))
+    wynik = []
+    for pary in profile_autora.values():
+        if len(pary) == 1:
+            wynik.append(pary[0])
+            continue
+        profile = ", ".join(s.pk for s, _ in pary)
+        errors.append(
+            f"Pominięto autora {pary[0][1]}: dopasowano do niego kilka profili "
+            f"PBN ({profile}). Wybierz właściwy przyciskiem „Powiąż” "
+            "przy jednym z nich."
+        )
+    return wynik
+
+
 @login_required
 @staff_member_required
 @require_POST
@@ -456,6 +481,8 @@ def link_all_scientists(request):
                 konflikty.append(f"{scientist} (autor {autor}: {autor.pbn_uid_id})")
                 continue
             do_powiazania.append((scientist, autor))
+
+    do_powiazania = _bez_wielu_profili_do_autora(do_powiazania, errors)
 
     # Historia autorów hurtowo: wersje początkowe przed zmianą, potem wersja
     # i wpis LogEntry dla każdego faktycznie zmienionego autora.

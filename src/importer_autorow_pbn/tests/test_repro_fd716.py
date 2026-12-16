@@ -98,3 +98,30 @@ def test_powiaz_wszystkich_pomija_konflikt_z_opisem(
     zwykly_autor.refresh_from_db()
     assert autor.pbn_uid_id == STARY_UID
     assert zwykly_autor.pbn_uid_id == naukowiec.pk
+
+
+@pytest.mark.django_db
+def test_powiaz_wszystkich_pomija_dwa_profile_do_jednego_autora(
+    client, admin_user, create_scientist
+):
+    """Dwa niepowiązane profile PBN dopasowane do jednego autora bez profilu.
+
+    Wcześniej „Powiąż wszystkich” wiązało oba po kolei i autor po cichu
+    kończył z profilem, który przyszedł ostatni.
+    """
+    autor = baker.make(Autor, nazwisko="Serwa", imiona="Marta", pbn_uid=None)
+    stary = create_scientist(STARY_UID, lastName="Serwa", name="Marta")
+    nowy = create_scientist(NOWY_UID, lastName="Serwa", name="Marta")
+    CachedScientistMatch.objects.filter(scientist__in=[stary, nowy]).update(
+        matched_autor=autor
+    )
+    client.force_login(admin_user)
+    res = client.post(reverse("importer_autorow_pbn:link_all_scientists"))
+    data = json.loads(res.content)
+
+    assert data["linked_count"] == 0
+    assert len(data["errors"]) == 1
+    assert "kilka profili PBN" in data["errors"][0]
+    assert STARY_UID in data["errors"][0] and NOWY_UID in data["errors"][0]
+    autor.refresh_from_db()
+    assert autor.pbn_uid_id is None

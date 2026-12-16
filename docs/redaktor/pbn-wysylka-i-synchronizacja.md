@@ -171,6 +171,11 @@ Co zrobić:
   **Ignoruj**,
 - **to inna osoba o tym samym nazwisku** — kliknij **Utwórz w BPP**.
 
+Jeżeli do **jednego** autora bez profilu PBN pasuje **kilka** profili PBN,
+**Powiąż wszystkich z dopasowaniem** nie wiąże żadnego z nich i wymienia je
+w podsumowaniu. Właściwy profil wybierz przyciskiem **Powiąż** przy jednym
+z nich; pozostałe zostaną potem oznaczone żółtą ramką jak wyżej.
+
 ### W PBN jest mniej autorów niż w BPP {#mniej-autorow-w-pbn}
 
 BPP wysyła do PBN **wszystkich** autorów pracy — także tych, którzy nie
