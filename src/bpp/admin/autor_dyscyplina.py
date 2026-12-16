@@ -40,7 +40,13 @@ def _lista_id(tekst):
     """``"1,2,3"`` → ``[1, 2, 3]``; pusty tekst → ``None`` (bez zawężenia)."""
     if not tekst:
         return None
-    return sorted({int(x) for x in tekst.split(",") if x.strip().isdigit()})
+    return sorted({int(x) for x in tekst.split(",") if _liczba(x)})
+
+
+def _liczba(tekst):
+    # ``isdigit`` przepuszcza np. „²”, którego ``int()`` nie przyjmie.
+    tekst = tekst.strip()
+    return tekst.isascii() and tekst.isdigit()
 
 
 class KopiujNaKolejnyRokForm(forms.Form):
@@ -56,7 +62,7 @@ class KopiujNaKolejnyRokForm(forms.Form):
 
     def clean_autorzy(self):
         tekst = self.cleaned_data.get("autorzy", "")
-        if tekst and not all(x.strip().isdigit() for x in tekst.split(",")):
+        if tekst and not all(_liczba(x) for x in tekst.split(",")):
             raise forms.ValidationError("Nieprawidłowa lista autorów.")
         return tekst
 
@@ -289,6 +295,10 @@ class Autor_DyscyplinaAdmin(
             context["do_utworzenia_pokaz"] = plan.do_utworzenia[:MAKS_WIERSZY_PODGLADU]
             context["do_utworzenia_reszta"] = max(
                 0, len(plan.do_utworzenia) - MAKS_WIERSZY_PODGLADU
+            )
+            context["rozbieznosci_pokaz"] = plan.rozbieznosci[:MAKS_WIERSZY_PODGLADU]
+            context["rozbieznosci_reszta"] = max(
+                0, len(plan.rozbieznosci) - MAKS_WIERSZY_PODGLADU
             )
         return TemplateResponse(request, SZABLON_KOPII, context)
 

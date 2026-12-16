@@ -150,8 +150,11 @@ Kopiowany jest cały wiersz, jak w sekcji „Powiązania autor-dyscyplina”
 u autora: **rodzaj autora**, **wymiar etatu**, **dyscyplina** z procentem
 i **subdyscyplina** z procentem. Daty zatrudnienia z POL-on nie są
 przepisywane — dotyczą konkretnego roku. Autorzy w koszu są pomijani.
-Prace z roku docelowego skopiowanych autorów przeliczają się same, w tle
-(sloty mogą pojawić się z kilkuminutowym opóźnieniem).
+Prace z roku docelowego, w których skopiowany autor ma już wybraną
+dyscyplinę, przeliczają się same, w tle (sloty mogą pojawić się
+z kilkuminutowym opóźnieniem). Prace wpisane wcześniej **bez** dyscypliny
+przy autorze trzeba nadal uzupełnić — patrz [Prace wpisane przed
+uzupełnieniem danych](#prace-wpisane-przed-uzupełnieniem-danych).
 
 Żeby skopiować tylko wybrane osoby, zaznacz ich wiersze na liście (np. po
 filtrze roku i dyscypliny) i wybierz akcję **„📋 Kopiuj zaznaczone na

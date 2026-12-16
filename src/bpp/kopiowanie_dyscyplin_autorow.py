@@ -27,7 +27,7 @@ from dataclasses import dataclass, field
 
 from django.contrib.admin.models import ADDITION, LogEntry
 from django.contrib.contenttypes.models import ContentType
-from django.db import transaction
+from django.db import connection, transaction
 
 #: Pola przepisywane z roku źródłowego (oprócz ``autor`` i ``rok``).
 POLA_KOPIOWANE = (
@@ -42,6 +42,9 @@ POLA_KOPIOWANE = (
 KOMUNIKAT_HISTORII = "Skopiowano z roku {rok_zrodlowy} („Kopiuj na kolejny rok”)"
 
 PARTIA = 1000
+
+#: Pierwszy klucz ``pg_advisory_xact_lock`` (drugi = rok docelowy).
+BLOKADA_KOPII = 719
 
 
 @dataclass
@@ -90,12 +93,14 @@ def przygotuj_kopie(rok_zrodlowy, rok_docelowy, autorzy=None):
         "dyscyplina_naukowa",
         "subdyscyplina_naukowa",
     )
+    # ``Autor.__str__`` czyta tytuł — bez niego zapytanie na wiersz.
+    pobierane = (*powiazane, "autor__tytul")
 
     zrodlowe = Autor_Dyscyplina.objects.filter(rok=rok_zrodlowy)
     if autorzy is not None:
         zrodlowe = zrodlowe.filter(autor_id__in=list(autorzy))
     zrodlowe = list(
-        zrodlowe.select_related(*powiazane).order_by(
+        zrodlowe.select_related(*pobierane).order_by(
             "autor__nazwisko", "autor__imiona", "autor_id"
         )
     )
@@ -106,7 +111,7 @@ def przygotuj_kopie(rok_zrodlowy, rok_docelowy, autorzy=None):
         ad.autor_id: ad
         for ad in Autor_Dyscyplina.all_objects.filter(
             rok=rok_docelowy, autor_id__in=[ad.autor_id for ad in zrodlowe]
-        ).select_related(*powiazane)
+        ).select_related(*pobierane)
     }
 
     plan = PlanKopii(rok_zrodlowy=rok_zrodlowy, rok_docelowy=rok_docelowy)
@@ -168,6 +173,14 @@ def zastosuj_kopie(rok_zrodlowy, rok_docelowy, autorzy=None, user=None):
     from bpp.wersjonowanie import uzytkownik_historii, zapisz_wersje_utworzenia
 
     with transaction.atomic():
+        # Dwa „Zastosuj” naraz (podwójne kliknięcie, dwóch redaktorów) na ten
+        # sam rok docelowy: drugi czeka i liczy plan już po zapisie pierwszego
+        # — zamiast błędu unikalności (rok, autor).
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT pg_advisory_xact_lock(%s, %s)",
+                [BLOKADA_KOPII, rok_docelowy],
+            )
         plan = przygotuj_kopie(rok_zrodlowy, rok_docelowy, autorzy=autorzy)
         utworzone = Autor_Dyscyplina.all_objects.bulk_create(
             plan.do_utworzenia, batch_size=PARTIA
@@ -183,7 +196,11 @@ def zastosuj_kopie(rok_zrodlowy, rok_docelowy, autorzy=None, user=None):
                     pks,
                     user=user,
                     komentarz=komentarz,
-                    select_related=("autor", "dyscyplina_naukowa"),
+                    select_related=(
+                        "autor__tytul",
+                        "dyscyplina_naukowa",
+                        "subdyscyplina_naukowa",
+                    ),
                 )
             content_type_id = ContentType.objects.get_for_model(Autor_Dyscyplina).pk
             LogEntry.objects.bulk_create(

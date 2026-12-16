@@ -50,7 +50,7 @@
               </tr>
             </thead>
             <tbody>
-              {% for r in plan.rozbieznosci %}
+              {% for r in rozbieznosci_pokaz %}
                 <tr>
                   <td><a href="{% url 'admin:bpp_autor_change' r.zrodlowy.autor_id %}">👤 {{ r.zrodlowy.autor }}</a></td>
                   <td>{% include "admin/bpp/autor_dyscyplina/_wiersz_kopii.html" with ad=r.zrodlowy %}</td>
@@ -59,6 +59,9 @@
               {% endfor %}
             </tbody>
           </table>
+          {% if rozbieznosci_reszta %}
+            <div class="grp-row"><em>…i jeszcze {{ rozbieznosci_reszta }} (lista skrócona — pełną zobaczysz, porównując eksport obu lat)</em></div>
+          {% endif %}
         </div>
       {% endif %}
 
@@ -99,6 +102,7 @@
             Na następnej stronie zobaczysz podgląd — nic nie zostanie zapisane bez zatwierdzenia.
           </p>
         </div>
+        {% if form.autorzy.errors %}<div class="grp-row grp-errors">{{ form.autorzy.errors }}</div>{% endif %}
         {% if form.non_field_errors %}<div class="grp-row grp-errors">{{ form.non_field_errors }}</div>{% endif %}
         {% for pole in form.visible_fields %}
           <div class="grp-row{% if pole.errors %} grp-errors{% endif %}">

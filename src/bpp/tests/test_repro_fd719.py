@@ -129,16 +129,57 @@ def test_zastosuj_kopie_zawezenie_do_autorow(trzech_autorow, admin_user):
     ) == {a1.pk, a3.pk}
 
 
+def _autorzy_z_tytulem(n, dyscyplina1, dyscyplina2):
+    from bpp.models import Tytul
+
+    tytul = baker.make(Tytul)
+    for i in range(n):
+        _ad(
+            baker.make(Autor, nazwisko=f"Nowak{i}", tytul=tytul),
+            2026,
+            dyscyplina1,
+            procent_dyscypliny=Decimal("50.00"),
+            subdyscyplina_naukowa=dyscyplina2,
+            procent_subdyscypliny=Decimal("50.00"),
+        )
+
+
 @pytest.mark.django_db
 def test_przygotuj_kopie_stala_liczba_zapytan(
-    trzech_autorow, dyscyplina1, django_assert_max_num_queries
+    trzech_autorow, dyscyplina1, dyscyplina2, django_assert_max_num_queries
 ):
-    for n in range(20):
-        _ad(baker.make(Autor, nazwisko=f"Nowak{n}"), 2026, dyscyplina1)
+    _autorzy_z_tytulem(20, dyscyplina1, dyscyplina2)
     with django_assert_max_num_queries(3):
         plan = przygotuj_kopie(2026, 2027)
-        [str(ad) for ad in plan.do_utworzenia]
+        [(str(ad), str(ad.autor)) for ad in plan.do_utworzenia]
     assert len(plan.do_utworzenia) == 23
+
+
+@pytest.mark.django_db
+def test_zastosuj_kopie_liczba_zapytan_nie_rosnie(
+    dyscyplina1, dyscyplina2, admin_user, django_assert_max_num_queries
+):
+    """Zapis 5 i 25 wierszy kosztuje tyle samo zapytań (bez N+1)."""
+    _autorzy_z_tytulem(5, dyscyplina1, dyscyplina2)
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    with CaptureQueriesContext(connection) as male:
+        zastosuj_kopie(2026, 2027, user=admin_user)
+    Autor_Dyscyplina.objects.filter(rok=2026).delete()
+    Autor_Dyscyplina.objects.filter(rok=2027).delete()
+    _autorzy_z_tytulem(25, dyscyplina1, dyscyplina2)
+    with django_assert_max_num_queries(len(male.captured_queries)):
+        wynik = zastosuj_kopie(2026, 2027, user=admin_user)
+    assert wynik.utworzono == 25
+
+
+@pytest.mark.django_db
+def test_zastosuj_kopie_drugi_raz_nic_nie_tworzy(trzech_autorow, admin_user):
+    zastosuj_kopie(2026, 2027, user=admin_user)
+    wynik = zastosuj_kopie(2026, 2027, user=admin_user)
+    assert wynik.utworzono == 0
+    assert len(wynik.plan.identyczne) == 3
 
 
 @pytest.mark.django_db
@@ -284,6 +325,16 @@ def test_akcja_kopiuj_zaznaczone(redaktor_client, trzech_autorow):
     assert set(
         Autor_Dyscyplina.objects.filter(rok=2027).values_list("autor_id", flat=True)
     ) == {a1.pk, a2.pk}
+
+
+@pytest.mark.django_db
+def test_widok_nieprawidlowa_lista_autorow(redaktor_client, trzech_autorow):
+    res = redaktor_client.post(
+        reverse(URL),
+        {"rok_zrodlowy": 2026, "rok_docelowy": 2027, "autorzy": "1,²", "podglad": 1},
+    )
+    assert res.status_code == 200
+    assert "Nieprawidłowa lista autorów" in res.content.decode()
 
 
 @pytest.mark.django_db
