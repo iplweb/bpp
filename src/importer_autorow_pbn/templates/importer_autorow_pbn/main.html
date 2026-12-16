@@ -461,7 +461,7 @@
                 $(this).prop('disabled', true).text('Powiązywanie...');
 
                 $.ajax({
-                    url: '{% url "importer_autorow_pbn:link_all_scientists" %}',
+                    url: '{% url "importer_autorow_pbn:link_all_scientists" %}' + window.location.search,
                     type: 'POST',
                     data: {
                         'csrfmiddlewaretoken': csrftoken
@@ -493,7 +493,7 @@
                 $(this).prop('disabled', true).text('Tworzenie...');
 
                 $.ajax({
-                    url: '{% url "importer_autorow_pbn:create_all_unmatched" %}',
+                    url: '{% url "importer_autorow_pbn:create_all_unmatched" %}' + window.location.search,
                     type: 'POST',
                     data: {
                         'csrfmiddlewaretoken': csrftoken

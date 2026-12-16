@@ -132,3 +132,37 @@ def test_powiaz_wszystkich_pomija_dwa_profile_do_jednego_autora(
     assert STARY_UID in data["errors"][0] and NOWY_UID in data["errors"][0]
     autor.refresh_from_db()
     assert autor.pbn_uid_id is None
+
+
+@pytest.mark.django_db
+def test_akcje_zbiorcze_respektuja_wyszukiwanie(
+    client, admin_user, konflikt, zwykle_dopasowanie, create_scientist
+):
+    """Akcje zbiorcze działają na tej samej liście, którą widać na stronie.
+
+    Wcześniej żądanie szło bez ``q``/``pokaz_wszystkich`` i obejmowało
+    wszystkich naukowców, mimo że okienko pokazywało liczbę z wyszukiwania.
+    """
+    inny_autor = baker.make(Autor, nazwisko="Nowak", imiona="Anna", pbn_uid=None)
+    inny = create_scientist("6a0000000000000000000002", "Nowak", "Anna")
+    CachedScientistMatch.objects.filter(scientist=inny).update(matched_autor=inny_autor)
+    _, kowalski = zwykle_dopasowanie
+    client.force_login(admin_user)
+
+    lista = client.get(reverse("importer_autorow_pbn:main") + "?q=Kowalski")
+    tresc = lista.content.decode()
+    assert "+ window.location.search" in tresc
+    assert lista.context["total_with_matches"] == 1
+
+    url = reverse("importer_autorow_pbn:link_all_scientists") + "?q=Kowalski"
+    data = json.loads(client.post(url).content)
+    assert data["linked_count"] == 1
+
+    kowalski.refresh_from_db()
+    inny_autor.refresh_from_db()
+    assert kowalski.pbn_uid_id == "6a0000000000000000000001"
+    assert inny_autor.pbn_uid_id is None
+
+    url = reverse("importer_autorow_pbn:create_all_unmatched") + "?q=Kowalski"
+    data = json.loads(client.post(url).content)
+    assert data.get("created_count", 0) == 0

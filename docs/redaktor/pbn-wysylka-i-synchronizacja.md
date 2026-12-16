@@ -176,6 +176,10 @@ Jeżeli do **jednego** autora bez profilu PBN pasuje **kilka** profili PBN,
 w podsumowaniu. Właściwy profil wybierz przyciskiem **Powiąż** przy jednym
 z nich; pozostałe zostaną potem oznaczone żółtą ramką jak wyżej.
 
+Przyciski zbiorcze działają na liście, którą widać na stronie: po wpisaniu
+nazwiska w **Szukaj** obejmują tylko wyniki wyszukiwania, a przy wyłączonym
+**Pokaż naukowców ze wszystkich instytucji** — tylko pracowników uczelni.
+
 ### W PBN jest mniej autorów niż w BPP {#mniej-autorow-w-pbn}
 
 BPP wysyła do PBN **wszystkich** autorów pracy — także tych, którzy nie
