@@ -550,3 +550,60 @@ def test_blad_create_item_nie_zapisuje_uuid(fernet_key):
         client.create_item.assert_called_once()
 
     assert wyniki[0]["status"] == "wyslano"
+
+
+@pytest.mark.django_db
+def test_odrzucony_plik_nie_trafia_do_mapy_i_jest_dograny(fernet_key):
+    """DSpace odrzucił plik (biblioteka zwraca None): eksport kończy się
+    błędem, plik nie trafia do mapy bitstreamów, następna próba go dogrywa."""
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    from bpp.const import TRYB_DOSTEPU
+    from bpp.models import Element_Repozytorium
+    from dspace_api.client import DSpaceClient
+    from dspace_api.eksport import eksportuj_rekord
+    from dspace_api.models import SentToDSpace
+
+    rec, u = _rekord_z_mapowaniem()
+    el = Element_Repozytorium.objects.create(
+        rekord=rec,
+        rodzaj="pdf",
+        nazwa_pliku="a.pdf",
+        tryb_dostepu=TRYB_DOSTEPU.JAWNY.value,
+        plik=SimpleUploadedFile("a.pdf", b"%PDF a"),
+    )
+    # Prawdziwy DSpaceClient.create_bitstream, reszta rozmowy z DSpace
+    # zamockowana.
+    with (
+        mock.patch("dspace_api.client.RawDSpaceClient") as RawCls,
+        mock.patch.multiple(
+            DSpaceClient,
+            authenticate=mock.DEFAULT,
+            create_item=mock.DEFAULT,
+            ensure_bundle=mock.DEFAULT,
+            pobierz_item=mock.DEFAULT,
+            patch_item=mock.DEFAULT,
+        ) as metody,
+    ):
+        raw = RawCls.return_value
+        metody["create_item"].return_value = (
+            "44444444-4444-4444-4444-444444444444",
+            "11089/44",
+        )
+        metody["ensure_bundle"].return_value = "bundle-1"
+        raw.create_bitstream.return_value = None
+        wyniki = eksportuj_rekord(rec)
+
+        assert wyniki[0]["status"] == "blad"
+        sent = SentToDSpace.objects.get_for_rec(rec, u)
+        assert sent.bitstreams == {}
+        assert str(sent.dspace_uuid) == "44444444-4444-4444-4444-444444444444"
+
+        metody["pobierz_item"].return_value = {"metadata": sent.data_sent}
+        raw.create_bitstream.return_value = mock.Mock(uuid="bs-uuid-4")
+        wyniki = eksportuj_rekord(rec)
+
+        assert metody["create_item"].call_count == 1
+    assert wyniki[0]["status"] == "zaktualizowano"
+    sent.refresh_from_db()
+    assert sent.bitstreams == {str(el.pk): "bs-uuid-4"}

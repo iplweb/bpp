@@ -297,11 +297,36 @@ class DSpaceClient:
             mime=mime or "application/octet-stream",
             metadata={},
         )
-        return getattr(created, "uuid", None)
+        uuid = getattr(created, "uuid", None)
+        if not uuid:
+            # dspace-rest-client przy odpowiedzi innej niż 200/201 tylko loguje
+            # błąd i zwraca None — bez wyjątku eksport zapisałby plik w mapie
+            # bitstreamów jako wgrany (z UUID None) i nigdy by go nie dograł.
+            raise DSpaceApiError(
+                f"DSpace nie przyjął pliku „{nazwa}” (brak UUID bitstreamu "
+                "w odpowiedzi; szczegóły w logu serwera DSpace)"
+            )
+        return uuid
 
     def delete_bitstream(self, bitstream_uuid):
-        # Faza 11: zweryfikować nazwę metody (delete_bitstream / delete_dso)
-        deleter = getattr(self._raw, "delete_bitstream", None)
-        if deleter is None:
-            deleter = self._raw.delete_dso
-        return deleter(str(bitstream_uuid))
+        """Usuń bitstream (``DELETE /core/bitstreams/{uuid}``). 404 — już go
+        nie ma, czyli cel osiągnięty; każdy inny kod niż 204 to wyjątek, żeby
+        plik usunięty albo ukryty w BPP nie został po cichu publiczny w DSpace.
+
+        Biblioteka nie ma ``delete_bitstream``, a jej ``delete_dso`` przyjmuje
+        tylko obiekt albo ``url=`` — dla samego UUID loguje błąd i nic nie
+        usuwa — więc wysyłamy DELETE sami."""
+        url = f"{self._api()}/core/bitstreams/{bitstream_uuid}"
+        r = self._raw.api_delete(url, None)
+        if r is None:
+            raise DSpaceApiError(f"Nie wysłano żądania DELETE do {url}")
+        if r.status_code in (204, 404):
+            return
+        if r.status_code in (401, 403):
+            raise DSpaceBrakDostepu(
+                f"DSpace odmówił dostępu (HTTP {r.status_code}) do {url}"
+            )
+        raise DSpaceApiError(
+            f"Usunięcie bitstreamu {bitstream_uuid} nie powiodło się: "
+            f"HTTP {r.status_code} {r.text[:200]}"
+        )
