@@ -410,6 +410,8 @@ def _store_normalized_data(session, result):
         "pages": result.pages,
         "url": result.url,
         "license_url": result.license_url,
+        # FD#722: blok Open Access z PBN (poza licencją).
+        "pbn_open_access": result.extra.get("pbn_open_access"),
         "keywords": result.keywords,
         # Języki słów kluczowych, jeśli źródło je podaje (PBN).
         "keyword_languages": result.extra.get("keyword_languages"),

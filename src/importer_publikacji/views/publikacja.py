@@ -24,6 +24,7 @@ from bpp.models import (
 )
 from crossref_bpp.core import Komparator
 
+from .. import openaccess_pbn
 from ..dyscypliny import przypisz_brakujace_dyscypliny, waliduj_dyscypliny_sesji
 from ..historia import komunikat_utworzenia, zapisz_utworzenie, zapisz_zmiane
 from ..inny_pbn_uid import waliduj_pbn_uid_sesji
@@ -553,12 +554,20 @@ def licencja_z_adresu(url):
 
 
 def _zapisz_licencje(session, record):
+    """Licencja i — dla danych z PBN — pozostałe pola Open Access (FD#722)."""
     if isinstance(record, Patent):
         return  # patent nie ma pól Open Access
+    pola = openaccess_pbn.pola_rekordu(
+        type(record), session.normalized_data.get(openaccess_pbn.KLUCZ)
+    )
     licencja = licencja_z_adresu(session.normalized_data.get("license_url"))
     if licencja is not None:
-        record.openaccess_licencja = licencja
-        record.save(update_fields=["openaccess_licencja"])
+        pola["openaccess_licencja"] = licencja
+    if not pola:
+        return
+    for nazwa, wartosc in pola.items():
+        setattr(record, nazwa, wartosc)
+    record.save(update_fields=sorted(pola))
 
 
 def _pola_dostepu_dnia(normalized_data):
