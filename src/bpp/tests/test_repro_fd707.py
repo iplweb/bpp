@@ -289,7 +289,7 @@ def test_strona_pracy_pokazuje_dane_badawcze(
 
     assert "external-link-item link-dane-badawcze" in html
     assert "Surowe dane badawcze" in html
-    assert f'data-open-url="{DANE_URL}"' in html
+    assert f'href="{DANE_URL}"' in html
     # Metadane strony: schema.org i Dublin Core.
     assert '"isBasedOn"' in html
     assert f'<meta name="DC.relation" content="{DANE_URL}"' in html
@@ -372,3 +372,23 @@ def test_dspace_eksportuje_dane_badawcze():
 
     rec.dane_badawcze = ""
     assert "dc.relation.uri" not in WydawnictwoCiagleDSpaceAdapter(rec).to_dspace_dict()
+
+
+def test_karta_linkow_to_zwykle_linki(client, praca_z_linkami, uczelnia):
+    """Nazwa linku i „Otwórz” to <a href> (nie przycisk z JS) — działa
+    środkowy przycisk myszy i „otwórz w nowej karcie”."""
+    uczelnia.kolejnosc_linkow_zewnetrznych = None
+    uczelnia.save()
+
+    html = _strona(client, praca_z_linkami)
+
+    karta = html[html.find('class="external-links-grid"') :]
+    karta = karta[: karta.find("</ul>")]
+    assert "data-open-url" not in karta
+    assert f'href="https://doi.org/{praca_z_linkami.doi}"' in karta
+    assert (
+        f'href="https://www.ncbi.nlm.nih.gov/pubmed/{praca_z_linkami.pubmed_id}"'
+        in karta
+    )
+    # Każdy wiersz ma ikonę w kafelku; repozytorium jako jedyne ma domek.
+    assert karta.count("link-icon fi-home") == karta.count("link-dspace")
