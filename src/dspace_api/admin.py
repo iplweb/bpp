@@ -13,6 +13,7 @@ from django.utils.html import format_html, strip_tags
 from django.utils.http import urlencode
 from django.utils.translation import ngettext
 
+from bpp.admin.xlsx_export.mixins import EksportDanychMixin
 from bpp.util.ssrf import waliduj_url_integracji
 from dspace_api.admin_mixins import moze_eksportowac_do_dspace
 from dspace_api.links import (
@@ -43,12 +44,15 @@ from dspace_api.tasks import (
     wyszukaj_odpowiedniki_w_dspace,
 )
 from dspace_api.wyszukiwanie import normalizuj_adres_api_dspace, sprawdz_api_dspace
+from dspace_api.xlsx_propozycji import Propozycja_Odpowiednika_DSpaceResource
 
 OPIS_WYSZUKIWANIA = (
     "Automat przeszukuje publiczne API repozytorium DSpace uczelni i dla "
     "każdej pracy z BPP, która nie ma jeszcze linku do repozytorium, szuka "
-    "odpowiednika: najpierw po DOI, potem po tytule i roku. Repozytorium "
-    "jest tylko czytane — nic w nim nie zmieniamy, nie trzeba też loginu ani "
+    "odpowiednika: najpierw po DOI, potem po tytule i roku. Gdy repozytorium "
+    "jest małe w porównaniu z BPP, automat pobiera je w całości (po 100 "
+    "pozycji na zapytanie) i porównuje z rekordami BPP na miejscu — wynik "
+    "jest ten sam, a zapytań dużo mniej. Repozytorium jest tylko czytane — nic w nim nie zmieniamy, nie trzeba też loginu ani "
     "hasła. Wynikiem są propozycje: pewne (zgodny DOI) i prawdopodobne "
     "(zgodny tytuł i rok), które zatwierdzasz albo odrzucasz. Link do "
     "repozytorium pojawia się na stronie pracy dopiero po zatwierdzeniu "
@@ -747,6 +751,8 @@ class Dopasowanie_DSpaceAdmin(_TylkoDostepneUczelnieMixin, admin.ModelAdmin):
         "zakonczono",
         "utworzyl",
         "postep",
+        "kierunek",
+        "pozycji_repozytorium",
         "pewne_czekaja",
         "prawdopodobne_czekaja",
         "bez_odpowiednika",
@@ -961,9 +967,16 @@ class Dopasowanie_DSpaceAdmin(_TylkoDostepneUczelnieMixin, admin.ModelAdmin):
 
 @admin.register(Propozycja_Odpowiednika_DSpace)
 class Propozycja_Odpowiednika_DSpaceAdmin(
-    _TylkoDostepneUczelnieMixin, admin.ModelAdmin
+    _TylkoDostepneUczelnieMixin, EksportDanychMixin, admin.ModelAdmin
 ):
     uczelnia_lookup = "dopasowanie__uczelnia"
+    # Link „Eksport” na liście: plik XLSX z porównaniem rekordów BPP
+    # i repozytorium — wszystkie propozycje pasujące do bieżących filtrów
+    # i wyszukiwania, nie tylko bieżąca strona.
+    resource_classes = [Propozycja_Odpowiednika_DSpaceResource]
+    # Wiersze są lekkie (rekordy BPP dociągane jednym zapytaniem na typ),
+    # a pełny przebieg dużej uczelni daje kilka tysięcy propozycji.
+    max_allowed_export_items = 20000
     list_display = [
         "rekord_bpp",
         "rok_bpp",
@@ -990,6 +1003,31 @@ class Propozycja_Odpowiednika_DSpaceAdmin(
 
     def get_readonly_fields(self, request, obj=None):
         return [f.name for f in self.model._meta.fields]
+
+    def has_export_permission(self, request):
+        if not self.has_view_permission(request):
+            return False
+        return super().has_export_permission(request)
+
+    def get_export_resource_kwargs(self, request, **kwargs):
+        # Adresy rekordów w pliku budujemy od hosta, z którego wołano eksport
+        # (multi-hosted: każda uczelnia ma własną domenę).
+        return {
+            **super().get_export_resource_kwargs(request, **kwargs),
+            "request": request,
+        }
+
+    def get_export_queryset(self, request):
+        return (
+            super()
+            .get_export_queryset(request)
+            .select_related("dopasowanie__uczelnia", "content_type")
+            .prefetch_related("rekord")
+        )
+
+    def get_export_filename(self, request, queryset, file_format):
+        dzis = timezone.localdate().isoformat()
+        return f"propozycje-odpowiednikow-dspace-{dzis}.{file_format.get_extension()}"
 
     @admin.display(description="Rekord w BPP", ordering="tytul_bpp")
     def rekord_bpp(self, obj):

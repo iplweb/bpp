@@ -126,12 +126,35 @@ Każda praca jest szukana tak:
 Gdy kilka rekordów repozytorium pasuje do jednej pracy, wszystkie trafiają
 na listę jako prawdopodobne — wybierasz właściwy.
 
+**Małe repozytorium — pobierane w całości.** Na początku automat liczy
+pozycje w repozytorium. Gdy pobranie całego repozytorium (po 100 pozycji na
+zapytanie) wymaga mniej zapytań niż szukanie każdej pracy z BPP osobno —
+np. 3000 prac w BPP, a 100 pozycji w repozytorium — automat pobiera
+repozytorium w całości i porównuje je z pracami w BPP na miejscu. Reguły
+dopasowania są te same, a wyszukiwanie trwa sekundy zamiast godzin.
+Wybrany sposób i liczba pozycji repozytorium są widoczne na stronie
+przebiegu („Sposób wyszukiwania”, „Pozycji w repozytorium”).
+
 ## 2. Przejrzyj propozycje
 
 Na liście wyszukiwań kliknij **„Przejrzyj propozycje”**. Każdy wiersz
 pokazuje pracę w BPP (link do jej formularza), tytuł, rok i DOI rekordu
 w repozytorium, link do niego oraz pewność. Filtrami po prawej zawęzisz
 listę do pewnych albo prawdopodobnych propozycji.
+
+### Eksport do Excela
+
+Porównanie można przekazać do sprawdzenia poza BPP (np. bibliotece):
+kliknij **„Eksport”** w prawym górnym rogu listy propozycji. Plik XLSX
+zawiera **wszystkie** propozycje pasujące do bieżących filtrów
+i wyszukiwania (nie tylko widoczną stronę) — np. po wejściu z linku
+„Przejrzyj propozycje” są to propozycje tego przebiegu czekające na
+decyzję. Kolumny: tytuł, rok i DOI pracy w BPP, adres pracy w BPP (strona
+publiczna i formularz redagowania), tytuł, rok i DOI rekordu
+w repozytorium, jego handle i adres, pewność dopasowania, decyzja oraz
+numer propozycji (pozwala odnaleźć wiersz na liście). Link „Eksport”
+pokazuje się, gdy lista ma mniej niż 20 000 pozycji; plik tylko się
+pobiera — decyzje zapisuje się nadal akcjami na liście.
 
 ## 3. Zastosuj
 

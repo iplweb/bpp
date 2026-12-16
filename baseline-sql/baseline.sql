@@ -8177,6 +8177,7 @@ CREATE TABLE public.bpp_uczelnia (
     kolejnosc_identyfikatorow_autora jsonb,
     dspace_authority_autorow boolean NOT NULL,
     dspace_uzywa_handle boolean NOT NULL,
+    dspace_adres_ip inet,
     CONSTRAINT bpp_uczelnia_ilosc_jednostek_na_strone_check CHECK ((ilosc_jednostek_na_strone >= 0)),
     CONSTRAINT bpp_uczelnia_pokazuj_deklaracje_dostepnosci_check CHECK ((pokazuj_deklaracje_dostepnosci >= 0))
 );
@@ -9640,8 +9641,11 @@ CREATE TABLE public.dspace_api_dopasowanie_dspace (
     utworzyl_id integer,
     zastosowano_pewnych integer NOT NULL,
     zastosuj_pewne_od_razu boolean NOT NULL,
+    kierunek character varying(16) NOT NULL,
+    pozycji_repozytorium integer,
     CONSTRAINT dspace_api_dopasowanie_dspace_bez_odpowiednika_check CHECK ((bez_odpowiednika >= 0)),
     CONSTRAINT dspace_api_dopasowanie_dspace_do_sprawdzenia_check CHECK ((do_sprawdzenia >= 0)),
+    CONSTRAINT dspace_api_dopasowanie_dspace_pozycji_repozytorium_check CHECK ((pozycji_repozytorium >= 0)),
     CONSTRAINT dspace_api_dopasowanie_dspace_sprawdzono_check CHECK ((sprawdzono >= 0)),
     CONSTRAINT dspace_api_dopasowanie_dspace_zastosowano_pewnych_check CHECK ((zastosowano_pewnych >= 0))
 );
@@ -17236,7 +17240,7 @@ COPY public.bpp_tytul (id, nazwa, skrot) FROM stdin;
 -- Data for Name: bpp_uczelnia; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-COPY public.bpp_uczelnia (id, ostatnio_zmieniony, adnotacje, nazwa, skrot, nazwa_dopelniacz_field, slug, logo_www, logo_svg, favicon_ico, pbn_id, obca_jednostka_id, pokazuj_index_copernicus, pokazuj_punktacje_wewnetrzna, pokazuj_status_korekty, pokazuj_ranking_autorow, pokazuj_praca_recenzowana, clarivate_password, clarivate_username, domyslnie_afiliuje, pokazuj_liczbe_cytowan_w_rankingu, pokazuj_liczbe_cytowan_na_stronie_autora, wydruk_logo, wydruk_parametry_zapytania, wydruk_logo_szerokosc, wyszukiwanie_rekordy_na_strone_anonim, wyszukiwanie_rekordy_na_strone_zalogowany, pokazuj_punktacja_snip, podpowiadaj_dyscypliny, pokazuj_tabele_slotow_na_stronie_rekordu, pokazuj_raport_slotow_autor, pokazuj_raport_slotow_uczelnia, ranking_autorow_rozbij_domyslnie, pokazuj_raport_slotow_zerowy, sortuj_jednostki_alfabetycznie, metoda_do_roku_formularze, pbn_uid_id, pbn_api_root, pbn_app_name, pbn_app_token, pbn_aktualizuj_na_biezaco, pbn_integracja, pbn_api_user_id, pbn_api_nie_wysylaj_prac_bez_pk, ilosc_jednostek_na_strone, pokazuj_tylko_jednostki_nadrzedne, wymagaj_informacji_o_oplatach, pokazuj_formularz_zglaszania_publikacji, pbn_api_afiliacja_zawsze_na_uczelnie, pbn_wysylaj_bez_oswiadczen, deklaracja_dostepnosci_tekst, deklaracja_dostepnosci_url, pokazuj_deklaracje_dostepnosci, ranking_autorow_bez_kol_naukowych, pokazuj_autorow_bez_prac_w_przegladaniu_danych, drukuj_alternatywne_oswiadczenia, drukuj_oswiadczenia, pokazuj_zrodla_bez_prac_w_przegladaniu_danych, pokazuj_jednostki_na_pierwszej_stronie, pokazuj_wydzialy_na_pierwszej_stronie, przydzielaj_1_slot_gdy_udzial_mniejszy, pytaj_o_zgode_na_publikacje_pelnego_tekstu, uzywaj_wydzialow, tytul_strony_glownej, wymagaj_logowania_zglos_publikacje, nowy_autor_z_formularza_pokazuj, orcid_client_id, orcid_client_secret, orcid_sandbox, orcid_tylko_dla_pracownikow, wymagaj_oplatach_artykul, wymagaj_oplatach_inne, wymagaj_oplatach_monografia, wymagaj_oplatach_rozdzial, pbn_kasuj_dyscypliny_selektywnie, pokazuj_siec_powiazan, dspace_aktywny, dspace_api_endpoint, dspace_api_password, dspace_api_username, dspace_domyslny_jezyk_dc, site_id, theme_name, google_analytics_property_id, google_verification_code, pokazuj_oswiadczenie_ken, skrot_wydzialu_w_nazwie_jednostki, wydruk_margines_dol, wydruk_margines_gora, wydruk_margines_lewo, wydruk_margines_prawo, zwijaj_dlugie_listy_autorow, oai_identyfikator_repozytorium, oai_pmh_aktywny, api_v1_wlaczone, eksport_cerif_wlaczony, ror_id, eksport_cerif_osoby, eksport_cerif_kwoty, api_v1_dane_bibliograficzne, api_v1_kafelki, api_v1_narzedzia_redaktorskie, api_v1_tylko_zalogowani, api_v1_wyszukiwanie, mcp_wlaczone, kreator_czeka_na_pbn, uklad_profilu_autora, kafel_wydzialy_zamiast_jednostek, deleted_at, restored_at, transaction_id, pbn_wysylaj_bez_identyfikatora_autora, wydruk_wyszukiwania_czcionka, wydruk_wyszukiwania_orientacja, pokazuj_ukryty_jezyk_po_uzyciu, import_scopus_wlaczony, dopisuj_dyscypliny_w_imporcie_prac, dopisuj_dyscypliny_w_zgloszeniach, api_v1_redakcja, komunikat_strony_glownej, pokazuj_historie_zatrudnienia_na_stronie_autora, pokazuj_metryki_na_stronie_autora, pokazuj_raport_autora_za_4_lata, pokazuj_telefony, dspace_link_przez_hdl, przyspieszaj_nawigacje, altmetric_typ_znaczka, pokazuj_altmetric, pokazuj_autorow_bez_jednostki_w_przegladaniu_danych, pokazuj_skrot_uczelni_przy_autorach, wymagaj_potwierdzenia_powiazania_z_autorem, etykieta_linku_repozytorium, kolejnosc_linkow_zewnetrznych, podpis_linku_repozytorium, pokazuj_dimensions, pokazuj_plumx, pokazuj_scite, plumx_wyglad, kolejnosc_identyfikatorow_autora, dspace_authority_autorow, dspace_uzywa_handle) FROM stdin;
+COPY public.bpp_uczelnia (id, ostatnio_zmieniony, adnotacje, nazwa, skrot, nazwa_dopelniacz_field, slug, logo_www, logo_svg, favicon_ico, pbn_id, obca_jednostka_id, pokazuj_index_copernicus, pokazuj_punktacje_wewnetrzna, pokazuj_status_korekty, pokazuj_ranking_autorow, pokazuj_praca_recenzowana, clarivate_password, clarivate_username, domyslnie_afiliuje, pokazuj_liczbe_cytowan_w_rankingu, pokazuj_liczbe_cytowan_na_stronie_autora, wydruk_logo, wydruk_parametry_zapytania, wydruk_logo_szerokosc, wyszukiwanie_rekordy_na_strone_anonim, wyszukiwanie_rekordy_na_strone_zalogowany, pokazuj_punktacja_snip, podpowiadaj_dyscypliny, pokazuj_tabele_slotow_na_stronie_rekordu, pokazuj_raport_slotow_autor, pokazuj_raport_slotow_uczelnia, ranking_autorow_rozbij_domyslnie, pokazuj_raport_slotow_zerowy, sortuj_jednostki_alfabetycznie, metoda_do_roku_formularze, pbn_uid_id, pbn_api_root, pbn_app_name, pbn_app_token, pbn_aktualizuj_na_biezaco, pbn_integracja, pbn_api_user_id, pbn_api_nie_wysylaj_prac_bez_pk, ilosc_jednostek_na_strone, pokazuj_tylko_jednostki_nadrzedne, wymagaj_informacji_o_oplatach, pokazuj_formularz_zglaszania_publikacji, pbn_api_afiliacja_zawsze_na_uczelnie, pbn_wysylaj_bez_oswiadczen, deklaracja_dostepnosci_tekst, deklaracja_dostepnosci_url, pokazuj_deklaracje_dostepnosci, ranking_autorow_bez_kol_naukowych, pokazuj_autorow_bez_prac_w_przegladaniu_danych, drukuj_alternatywne_oswiadczenia, drukuj_oswiadczenia, pokazuj_zrodla_bez_prac_w_przegladaniu_danych, pokazuj_jednostki_na_pierwszej_stronie, pokazuj_wydzialy_na_pierwszej_stronie, przydzielaj_1_slot_gdy_udzial_mniejszy, pytaj_o_zgode_na_publikacje_pelnego_tekstu, uzywaj_wydzialow, tytul_strony_glownej, wymagaj_logowania_zglos_publikacje, nowy_autor_z_formularza_pokazuj, orcid_client_id, orcid_client_secret, orcid_sandbox, orcid_tylko_dla_pracownikow, wymagaj_oplatach_artykul, wymagaj_oplatach_inne, wymagaj_oplatach_monografia, wymagaj_oplatach_rozdzial, pbn_kasuj_dyscypliny_selektywnie, pokazuj_siec_powiazan, dspace_aktywny, dspace_api_endpoint, dspace_api_password, dspace_api_username, dspace_domyslny_jezyk_dc, site_id, theme_name, google_analytics_property_id, google_verification_code, pokazuj_oswiadczenie_ken, skrot_wydzialu_w_nazwie_jednostki, wydruk_margines_dol, wydruk_margines_gora, wydruk_margines_lewo, wydruk_margines_prawo, zwijaj_dlugie_listy_autorow, oai_identyfikator_repozytorium, oai_pmh_aktywny, api_v1_wlaczone, eksport_cerif_wlaczony, ror_id, eksport_cerif_osoby, eksport_cerif_kwoty, api_v1_dane_bibliograficzne, api_v1_kafelki, api_v1_narzedzia_redaktorskie, api_v1_tylko_zalogowani, api_v1_wyszukiwanie, mcp_wlaczone, kreator_czeka_na_pbn, uklad_profilu_autora, kafel_wydzialy_zamiast_jednostek, deleted_at, restored_at, transaction_id, pbn_wysylaj_bez_identyfikatora_autora, wydruk_wyszukiwania_czcionka, wydruk_wyszukiwania_orientacja, pokazuj_ukryty_jezyk_po_uzyciu, import_scopus_wlaczony, dopisuj_dyscypliny_w_imporcie_prac, dopisuj_dyscypliny_w_zgloszeniach, api_v1_redakcja, komunikat_strony_glownej, pokazuj_historie_zatrudnienia_na_stronie_autora, pokazuj_metryki_na_stronie_autora, pokazuj_raport_autora_za_4_lata, pokazuj_telefony, dspace_link_przez_hdl, przyspieszaj_nawigacje, altmetric_typ_znaczka, pokazuj_altmetric, pokazuj_autorow_bez_jednostki_w_przegladaniu_danych, pokazuj_skrot_uczelni_przy_autorach, wymagaj_potwierdzenia_powiazania_z_autorem, etykieta_linku_repozytorium, kolejnosc_linkow_zewnetrznych, podpis_linku_repozytorium, pokazuj_dimensions, pokazuj_plumx, pokazuj_scite, plumx_wyglad, kolejnosc_identyfikatorow_autora, dspace_authority_autorow, dspace_uzywa_handle, dspace_adres_ip) FROM stdin;
 \.
 
 
@@ -17919,6 +17923,41 @@ COPY public.django_countdown_sitecountdown (id, countdown_time, message, long_de
 --
 
 COPY public.django_migrations (id, app, name, applied) FROM stdin;
+1113	bpp	0474_constraint_autor_jednostka_okresy_bez_nakladan	2000-01-01 00:00:00+00
+1114	bpp	0475_merge_20260724_1726	2000-01-01 00:00:00+00
+1115	ewaluacja_optymalizacja	0016_statusodpinaniawszystkich	2000-01-01 00:00:00+00
+1116	import_list_ministerialnych	0009_alter_importlistministerialnych_options_and_more	2000-01-01 00:00:00+00
+786	import_pracownikow	0007_django32	2000-01-01 00:00:00+00
+1072	oauth2_provider	0012_add_token_checksum	2000-01-01 00:00:00+00
+273	bpp	0186_auto_20191021_2008	2000-01-01 00:00:00+00
+1073	oauth2_provider	0013_alter_application_authorization_grant_type_device	2000-01-01 00:00:00+00
+1074	oauth2_provider	0014_alter_help_text	2000-01-01 00:00:00+00
+1075	import_pracownikow	0020_confidence_status_reczny	2000-01-01 00:00:00+00
+1076	import_pracownikow	0021_pola_data_zmian_i_przepnij_wszystkie	2000-01-01 00:00:00+00
+1077	importer_publikacji	0019_multipleworksimport_uczelnia	2000-01-01 00:00:00+00
+319	bpp	0225_charakter_sloty_referat	2000-01-01 00:00:00+00
+996	bpp	0453_zrodlo_trigram_indexes	2000-01-01 00:00:00+00
+1078	pbn_export_queue	0010_atomowa_kolejka_pbn	2000-01-01 00:00:00+00
+1079	bpp	0468_stopien_sluzbowy_stanowisko_dydaktyczne	2000-01-01 00:00:00+00
+1300	bpp	0575_uczelnia_dspace_adres_ip	2000-01-01 00:00:00+00
+504	bpp	0397_remove_null_from_string_fields	2000-01-01 00:00:00+00
+1133	bpp	0485_projekt_finansowanie	2000-01-01 00:00:00+00
+1080	first_run_wizard	0001_initial	2000-01-01 00:00:00+00
+1081	import_pracownikow	0022_alter_importpracownikowrow_confidence	2000-01-01 00:00:00+00
+1082	import_pracownikow	0023_slowniki_stopnie_stanowiska	2000-01-01 00:00:00+00
+1085	oidc_integration	0001_initial	2000-01-01 00:00:00+00
+1108	bpp	0473_szablon_nazwa_szablonu	2000-01-01 00:00:00+00
+1109	bpp	0474_merge_20260724_1635	2000-01-01 00:00:00+00
+1111	importer_publikacji	0020_importsession_zgloszenie	2000-01-01 00:00:00+00
+713	flexible_reports	0005_column_attrs	2000-01-01 00:00:00+00
+531	bpp	0418_merge_20260601_0954	2000-01-01 00:00:00+00
+535	bpp	0421_cache_trigger_pk_filter	2000-01-01 00:00:00+00
+1228	importer_publikacji	0022_importedauthor_pbn_uid	2000-01-01 00:00:00+00
+800	importer_publikacji	0007_async_import_state	2000-01-01 00:00:00+00
+39	pbn_api	0005_auto_20210406_0436	2000-01-01 00:00:00+00
+986	bpp	0444_merge_20260616_1920	2000-01-01 00:00:00+00
+65	pbn_api	0031_auto_20210820_1544	2000-01-01 00:00:00+00
+1299	bpp	0574_uczelnia_dspace_uzywa_handle	2000-01-01 00:00:00+00
 169	bpp	0088_orcid	2000-01-01 00:00:00+00
 1159	bpp	0499_autoreksporttask_zlecone_anonimowo	2000-01-01 00:00:00+00
 66	pbn_api	0032_sent_data_pbn_uid	2000-01-01 00:00:00+00
@@ -18101,6 +18140,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 447	taggit	0005_auto_20220424_2025	2000-01-01 00:00:00+00
 903	rozbieznosci_dyscyplin	0002_rok_2017_i_wyzej	2000-01-01 00:00:00+00
 904	rozbieznosci_dyscyplin	0003_brakprzypisaniaview_rozbiezneprzypisaniaview_rozbieznosciview	2000-01-01 00:00:00+00
+109	bpp	0032_auto_20151001_1413	2000-01-01 00:00:00+00
 905	rozbieznosci_dyscyplin	0004_recreate	2000-01-01 00:00:00+00
 772	import_polon	0008_importplikuabsencji	2000-01-01 00:00:00+00
 593	denorm	0001_initial	2000-01-01 00:00:00+00
@@ -18208,7 +18248,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 101	bpp	0024_auto_20150830_1705	2000-01-01 00:00:00+00
 103	bpp	0026_auto_20150902_2102	2000-01-01 00:00:00+00
 108	bpp	0031_zrodlo_openaccess_licencja	2000-01-01 00:00:00+00
-109	bpp	0032_auto_20151001_1413	2000-01-01 00:00:00+00
 178	bpp	0097_nagrody	2000-01-01 00:00:00+00
 776	import_polon	0012_importpolonoverride	2000-01-01 00:00:00+00
 27	axes	0008_accessfailurelog	2000-01-01 00:00:00+00
@@ -18553,7 +18592,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 501	bpp	0394_alter_uczelnia_clarivate_password_and_more	2000-01-01 00:00:00+00
 502	bpp	0395_add_wymagaj_logowania_zglos_publikacje	2000-01-01 00:00:00+00
 503	bpp	0396_uczelnia_nowy_autor_z_formularza_pokazuj	2000-01-01 00:00:00+00
-504	bpp	0397_remove_null_from_string_fields	2000-01-01 00:00:00+00
 505	bpp	0398_alter_autor_string_fields_schema	2000-01-01 00:00:00+00
 506	bpp	0399_fix_refresh_cache_upsert	2000-01-01 00:00:00+00
 507	bpp	0400_add_status_optymalizacji_bulk	2000-01-01 00:00:00+00
@@ -18644,6 +18682,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 603	denorm	0011_alter_dirtyinstance_object_id	2000-01-01 00:00:00+00
 604	denorm	0012_alter_dirtyinstance_object_id	2000-01-01 00:00:00+00
 605	denorm	0013_alter_dirtyinstance_success	2000-01-01 00:00:00+00
+706	favicon	0003_site_manager	2000-01-01 00:00:00+00
 606	denorm	0014_parametrized_notify	2000-01-01 00:00:00+00
 607	denorm	0015_remove_dirtyinstance_processing_finished_and_more	2000-01-01 00:00:00+00
 609	denorm	0017_dirtyinstance_unique_index	2000-01-01 00:00:00+00
@@ -18735,7 +18774,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 829	miniblog	0003_alter_article_article_body	2000-01-01 00:00:00+00
 1146	bpp	0446_merge_20260619_2128	2000-01-01 00:00:00+00
 512	bpp	0405_add_rok_to_oplaty_log	2000-01-01 00:00:00+00
-706	favicon	0003_site_manager	2000-01-01 00:00:00+00
 1135	bpp	0487_api_v1_przelaczniki	2000-01-01 00:00:00+00
 554	constance	0001_initial	2000-01-01 00:00:00+00
 808	integrator2	0001_initial	2000-01-01 00:00:00+00
@@ -18827,7 +18865,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 617	django_celery_results	0008_chordcounter	2000-01-01 00:00:00+00
 799	importer_publikacji	0006_merge_20260421_1100	2000-01-01 00:00:00+00
 801	importer_publikacji	0008_identifier_textfield	2000-01-01 00:00:00+00
-1133	bpp	0485_projekt_finansowanie	2000-01-01 00:00:00+00
 1134	bpp	0486_seed_instytucje_finansujace	2000-01-01 00:00:00+00
 1089	import_pracownikow	0027_profil_uczelnia	2000-01-01 00:00:00+00
 520	bpp	0411_nowy_formularz_zgloszenia	2000-01-01 00:00:00+00
@@ -19181,38 +19218,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1070	oauth2_provider	0010_application_allowed_origins	2000-01-01 00:00:00+00
 1071	oauth2_provider	0011_refreshtoken_token_family	2000-01-01 00:00:00+00
 1112	bpp	0473_guard_autor_jednostka_okresy_bez_nakladan	2000-01-01 00:00:00+00
-1113	bpp	0474_constraint_autor_jednostka_okresy_bez_nakladan	2000-01-01 00:00:00+00
-1114	bpp	0475_merge_20260724_1726	2000-01-01 00:00:00+00
-1115	ewaluacja_optymalizacja	0016_statusodpinaniawszystkich	2000-01-01 00:00:00+00
-1116	import_list_ministerialnych	0009_alter_importlistministerialnych_options_and_more	2000-01-01 00:00:00+00
-786	import_pracownikow	0007_django32	2000-01-01 00:00:00+00
-1072	oauth2_provider	0012_add_token_checksum	2000-01-01 00:00:00+00
-273	bpp	0186_auto_20191021_2008	2000-01-01 00:00:00+00
-1073	oauth2_provider	0013_alter_application_authorization_grant_type_device	2000-01-01 00:00:00+00
-1074	oauth2_provider	0014_alter_help_text	2000-01-01 00:00:00+00
-1075	import_pracownikow	0020_confidence_status_reczny	2000-01-01 00:00:00+00
-1076	import_pracownikow	0021_pola_data_zmian_i_przepnij_wszystkie	2000-01-01 00:00:00+00
-1077	importer_publikacji	0019_multipleworksimport_uczelnia	2000-01-01 00:00:00+00
-319	bpp	0225_charakter_sloty_referat	2000-01-01 00:00:00+00
-996	bpp	0453_zrodlo_trigram_indexes	2000-01-01 00:00:00+00
-1078	pbn_export_queue	0010_atomowa_kolejka_pbn	2000-01-01 00:00:00+00
-1079	bpp	0468_stopien_sluzbowy_stanowisko_dydaktyczne	2000-01-01 00:00:00+00
-1080	first_run_wizard	0001_initial	2000-01-01 00:00:00+00
-1081	import_pracownikow	0022_alter_importpracownikowrow_confidence	2000-01-01 00:00:00+00
-1082	import_pracownikow	0023_slowniki_stopnie_stanowiska	2000-01-01 00:00:00+00
-1085	oidc_integration	0001_initial	2000-01-01 00:00:00+00
-1108	bpp	0473_szablon_nazwa_szablonu	2000-01-01 00:00:00+00
-1109	bpp	0474_merge_20260724_1635	2000-01-01 00:00:00+00
-1111	importer_publikacji	0020_importsession_zgloszenie	2000-01-01 00:00:00+00
-713	flexible_reports	0005_column_attrs	2000-01-01 00:00:00+00
-531	bpp	0418_merge_20260601_0954	2000-01-01 00:00:00+00
-535	bpp	0421_cache_trigger_pk_filter	2000-01-01 00:00:00+00
-1228	importer_publikacji	0022_importedauthor_pbn_uid	2000-01-01 00:00:00+00
-800	importer_publikacji	0007_async_import_state	2000-01-01 00:00:00+00
-39	pbn_api	0005_auto_20210406_0436	2000-01-01 00:00:00+00
-986	bpp	0444_merge_20260616_1920	2000-01-01 00:00:00+00
-65	pbn_api	0031_auto_20210820_1544	2000-01-01 00:00:00+00
-1299	bpp	0574_uczelnia_dspace_uzywa_handle	2000-01-01 00:00:00+00
+1301	dspace_api	0016_dopasowanie_kierunek	2000-01-01 00:00:00+00
 \.
 
 
@@ -19247,7 +19253,7 @@ COPY public.django_template_sites (id, template_id, site_id) FROM stdin;
 -- Data for Name: dspace_api_dopasowanie_dspace; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-COPY public.dspace_api_dopasowanie_dspace (id, utworzono, zakonczono, status, sprawdzono, do_sprawdzenia, bez_odpowiednika, blad, uczelnia_id, utworzyl_id, zastosowano_pewnych, zastosuj_pewne_od_razu) FROM stdin;
+COPY public.dspace_api_dopasowanie_dspace (id, utworzono, zakonczono, status, sprawdzono, do_sprawdzenia, bez_odpowiednika, blad, uczelnia_id, utworzyl_id, zastosowano_pewnych, zastosuj_pewne_od_razu, kierunek, pozycji_repozytorium) FROM stdin;
 \.
 
 
@@ -21473,7 +21479,7 @@ SELECT pg_catalog.setval('public.django_countdown_sitecountdown_id_seq', 1, fals
 -- Name: django_migrations_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.django_migrations_id_seq', 1299, true);
+SELECT pg_catalog.setval('public.django_migrations_id_seq', 1301, true);
 
 
 --
