@@ -42,25 +42,33 @@ def jednostka_domyslna(uczelnia_pbn):
     )
 
 
-def _naukowiec(mongo_id, institution_id="inst-ux", od="2024-10-30"):
+def _naukowiec(
+    mongo_id, institution_id="inst-ux", od="2024-10-30", do=None, starsza=False
+):
     zatrudnienia = []
     if institution_id:
-        zatrudnienia = [{"institutionId": institution_id, "from": od}]
+        zatrudnienie = {"institutionId": institution_id, "from": od}
+        if do:
+            zatrudnienie["to"] = do
+        zatrudnienia = [zatrudnienie]
+    biezaca = {
+        "current": True,
+        "object": {
+            "name": "Paulina",
+            "lastName": "Tomsia",
+            "currentEmployments": zatrudnienia,
+        },
+    }
+    versions = [biezaca]
+    if starsza:
+        # Bieżąca wersja nie musi być pierwsza na liście.
+        versions = [{"current": False, "object": {"name": "P"}}, biezaca]
     return baker.make(
         Scientist,
         mongoId=mongo_id,
         from_institution_api=True,
         status="ACTIVE",
-        versions=[
-            {
-                "current": True,
-                "object": {
-                    "name": "Paulina",
-                    "lastName": "Tomsia",
-                    "currentEmployments": zatrudnienia,
-                },
-            }
-        ],
+        versions=versions,
     )
 
 
@@ -142,3 +150,69 @@ def test_importer_autorow_pbn_dane_zatrudnienia(rf, jednostka_domyslna):
     dane = view._get_employment_data(_naukowiec("s9"))
 
     assert dane == {"jednostka_id": jednostka_domyslna.pk, "od": "2024-10-30"}
+
+
+def test_import_z_pbn_historia_i_aktualna_jednostka(jednostka_domyslna):
+    from reversion.models import Version
+
+    autor = utworz_wpis_dla_jednego_autora(_naukowiec("s10", do="2027-06-30"))
+
+    aj = Autor_Jednostka.objects.get(autor=autor)
+    assert aj.zakonczyl_prace == date(2027, 6, 30)
+    assert autor.aktualna_jednostka == jednostka_domyslna
+    pierwsza = Version.objects.get_for_object(autor).last()
+    assert pierwsza.field_dict["aktualna_jednostka_id"] == jednostka_domyslna.pk
+
+
+@pytest.fixture
+def druga_uczelnia(db):
+    uczelnia = baker.make(
+        Uczelnia, skrot="UY", pbn_uid=baker.make(Institution, mongoId="inst-uy")
+    )
+    jednostka = baker.make(
+        Jednostka, uczelnia=uczelnia, nazwa="Jednostka Domyślna UY", skrot="JDUY"
+    )
+    return uczelnia, jednostka
+
+
+def test_komenda_uczelnia_i_wersja_nie_pierwsza(jednostka_domyslna, druga_uczelnia):
+    _, jednostka_uy = druga_uczelnia
+    w_ux = _autor(_naukowiec("s11", starsza=True))
+    w_uy = _autor(_naukowiec("s12", institution_id="inst-uy"))
+
+    call_command(KOMENDA, "--uczelnia", "UX", "--wykonaj", stdout=StringIO())
+
+    assert Autor_Jednostka.objects.filter(
+        autor=w_ux, jednostka=jednostka_domyslna
+    ).exists()
+    assert not Autor_Jednostka.objects.filter(autor=w_uy).exists()
+
+    call_command(KOMENDA, "--wykonaj", stdout=StringIO())
+    assert Autor_Jednostka.objects.filter(autor=w_uy, jednostka=jednostka_uy).exists()
+
+
+def test_komenda_pokazuje_zmiane_aktualnej_jednostki(
+    jednostka_domyslna, druga_uczelnia
+):
+    uczelnia_uy, _ = druga_uczelnia
+    wydzial_uy = baker.make(Jednostka, uczelnia=uczelnia_uy, nazwa="Wydział UY")
+    autor = _autor(_naukowiec("s13"))
+    Autor_Jednostka.objects.create(
+        autor=autor, jednostka=wydzial_uy, rozpoczal_prace=date(2020, 1, 1)
+    )
+    out = StringIO()
+
+    call_command(KOMENDA, stdout=out)
+
+    assert f"aktualna jednostka: {wydzial_uy.skrot} → JDUX" in out.getvalue()
+    autor.refresh_from_db()
+    assert autor.aktualna_jednostka == wydzial_uy  # podgląd wycofany
+
+
+def test_komenda_bez_uczelni_z_pbn_uid(db):
+    baker.make(Autor)
+    out = StringIO()
+
+    call_command(KOMENDA, stdout=out)
+
+    assert "Żadna uczelnia" in out.getvalue()

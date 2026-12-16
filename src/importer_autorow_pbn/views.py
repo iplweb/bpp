@@ -106,12 +106,13 @@ class ImporterAutorowPBNView(ListView):
             # z brzegu (get_default).
             uczelnia = Uczelnia.objects.get_for_request(self.request)
             if uczelnia and uczelnia.pbn_uid_id:
-                # Filter by institution ID in currentEmployments JSON
-                queryset = queryset.filter(
-                    versions__0__object__currentEmployments__contains=[
-                        {"institutionId": str(uczelnia.pbn_uid_id)}
-                    ]
+                # Zatrudnienie w bieżącej wersji (``current: true``), która
+                # nie musi być pierwsza na liście wersji.
+                from pbn_integrator.utils.jednostka_domyslna import (
+                    q_zatrudniony_w,
                 )
+
+                queryset = queryset.filter(q_zatrudniony_w(uczelnia.pbn_uid_id))
 
         # Search functionality
         query = self.request.GET.get("q", "")
@@ -372,7 +373,14 @@ def _jednostka_dla_instytucji(institution_id, uczelnia):
 
     if not institution_id:
         return None
-    jednostka = Jednostka.objects.filter(pbn_uid_id=institution_id).first()
+    # ``Jednostka.pbn_uid`` nie jest unikalne — przy kilku uczelniach
+    # najpierw jednostka uczelni bieżącego hosta.
+    z_odpowiednikiem = Jednostka.objects.filter(pbn_uid_id=institution_id)
+    jednostka = None
+    if uczelnia is not None:
+        jednostka = z_odpowiednikiem.filter(uczelnia=uczelnia).first()
+    if jednostka is None:
+        jednostka = z_odpowiednikiem.first()
     if jednostka is not None:
         return jednostka
 
@@ -656,6 +664,9 @@ def create_all_unmatched_scientists(request):
                 autor = Autor.objects.create(**autor_data)
                 employment_data = view._get_employment_data(scientist)
                 _create_autor_jednostka(autor, employment_data)
+                # ``aktualna_jednostka`` ustawia trigger — wersja w historii
+                # ma ją już zawierać.
+                autor.refresh_from_db()
                 zarejestruj_utworzenie(
                     request.user,
                     autor,

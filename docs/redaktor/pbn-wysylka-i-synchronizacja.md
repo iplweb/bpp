@@ -187,7 +187,7 @@ wydziału ani jednostki. Autor utworzony w BPP z profilu PBN (krok **Import
 autorów** w imporcie z PBN albo **Utwórz w BPP** / **Utwórz wszystkich bez
 dopasowania** w importerze autorów PBN) trafia więc do **jednostki
 domyślnej** uczelni, w której PBN podaje bieżące zatrudnienie (np.
-„Jednostka Domyślna UAFM”), z datą rozpoczęcia pracy z PBN. Właściwą
+„Jednostka Domyślna UAFM”), z datami rozpoczęcia i zakończenia pracy z PBN. Właściwą
 jednostkę ustawia potem import kadrowy (**Import pracowników**) albo
 redaktor w formularzu autora.
 
@@ -198,7 +198,9 @@ pracownikiem. Takie rekordy uzupełnia polecenie administratora
 (bez `--wykonaj` tylko pokazuje listę; `--uczelnia SKRÓT` zawęża do jednej
 uczelni). Autorzy, którzy mają już jakiekolwiek przypisanie do jednostki
 uczelni (także zakończone), nie są ruszani; przypisanie tylko do jednostki
-obcej nie wystarcza.
+obcej nie wystarcza. Podgląd pokazuje też wiersz „aktualna jednostka: X → Y”
+przy autorach, którym przypisanie zmieni aktualną jednostkę — np. osobie
+z jednostką innej uczelni, którą PBN podaje jako zatrudnioną także tutaj.
 
 ### W PBN jest mniej autorów niż w BPP {#mniej-autorow-w-pbn}
 
