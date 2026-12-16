@@ -17156,10 +17156,10 @@ COPY public.bpp_typ_identyfikatora_autora (id, nazwa, szablon_url, podpowiedz, k
 10	Profil w portalu uczelni		Pełny adres profilu w portalu uczelni (np. PPM).	6	\N	
 1	Ludzie Nauki	https://ludzie.nauka.gov.pl/ln/profiles/{id}	Można wkleić cały adres profilu z portalu Ludzie Nauki.	7	\N	
 2	Most Wiedzy	https://mostwiedzy.pl/pl/{id}	Np. jan-kowalski,123456-0. Można wkleić cały adres profilu.	8	\N	
-3	OpenAlex	https://openalex.org/{id}	Np. A5023888391. Można wkleić cały adres profilu.	9	\N	
 4	ResearchGate	https://www.researchgate.net/profile/{id}	Np. Jan-Kowalski. Można wkleić cały adres profilu.	10	\N	
 11	System kadrowy			11	system_kadrowy	
 12	BPP ID			12	bpp_id	
+3	OpenAlex	https://openalex.org/authors/{id}	Np. A5023888391. Można wkleić cały adres profilu, np. https://openalex.org/authors/A5023888391.	9	\N	A\\d+
 \.
 
 
@@ -17923,6 +17923,27 @@ COPY public.django_countdown_sitecountdown (id, countdown_time, message, long_de
 --
 
 COPY public.django_migrations (id, app, name, applied) FROM stdin;
+138	bpp	0058_auto_20161113_2332	2000-01-01 00:00:00+00
+326	bpp	0234_rekord_mat_nadrzedne	2000-01-01 00:00:00+00
+873	przemapuj_prace_autora	0001_initial	2000-01-01 00:00:00+00
+810	integrator2	0003_django110_py3k	2000-01-01 00:00:00+00
+1207	pbn_downloader_app	0005_task_user_opcjonalny	2000-01-01 00:00:00+00
+256	bpp	0171_auto_20190806_2015	2000-01-01 00:00:00+00
+1053	pbn_api	0075_sentdata_fee_sent_sentdata_fee_uploaded_okay	2000-01-01 00:00:00+00
+1054	przemapuj_prace_autora	0003_przemapoaniepracautora_zrodlowy_import	2000-01-01 00:00:00+00
+1055	import_pracownikow	0016_importpracownikow_tworz_brakujace_jednostki_and_more	2000-01-01 00:00:00+00
+1056	import_pracownikow	0017_importpracownikow_tworz_brakujace_tytuly_and_more	2000-01-01 00:00:00+00
+1057	import_pracownikow	0018_importpracownikow_zakres_integracji	2000-01-01 00:00:00+00
+969	bpp	0416_merge_20260428_1806	2000-01-01 00:00:00+00
+1065	oauth2_provider	0005_auto_20211222_2352	2000-01-01 00:00:00+00
+1066	oauth2_provider	0006_alter_application_client_secret	2000-01-01 00:00:00+00
+1067	oauth2_provider	0007_application_post_logout_redirect_uris	2000-01-01 00:00:00+00
+1068	oauth2_provider	0008_alter_accesstoken_token	2000-01-01 00:00:00+00
+1069	oauth2_provider	0009_add_hash_client_secret	2000-01-01 00:00:00+00
+1070	oauth2_provider	0010_application_allowed_origins	2000-01-01 00:00:00+00
+1071	oauth2_provider	0011_refreshtoken_token_family	2000-01-01 00:00:00+00
+1112	bpp	0473_guard_autor_jednostka_okresy_bez_nakladan	2000-01-01 00:00:00+00
+1301	dspace_api	0016_dopasowanie_kierunek	2000-01-01 00:00:00+00
 1113	bpp	0474_constraint_autor_jednostka_okresy_bez_nakladan	2000-01-01 00:00:00+00
 1114	bpp	0475_merge_20260724_1726	2000-01-01 00:00:00+00
 1115	ewaluacja_optymalizacja	0016_statusodpinaniawszystkich	2000-01-01 00:00:00+00
@@ -18022,7 +18043,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1247	bpp	0543_uczelnia_dopisuj_dyscypliny_osobno	2000-01-01 00:00:00+00
 1248	admin_dashboard	0002_fd527_menu_typy_mnisw	2000-01-01 00:00:00+00
 1293	bpp	0570_krotkie_slugi_rekordow	2000-01-01 00:00:00+00
-138	bpp	0058_auto_20161113_2332	2000-01-01 00:00:00+00
 880	raport_slotow	0001_initial	2000-01-01 00:00:00+00
 106	bpp	0029_auto_20150923_1343	2000-01-01 00:00:00+00
 1249	bpp	0544_fd527_etykiety_mnisw	2000-01-01 00:00:00+00
@@ -18450,7 +18470,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 323	bpp	0231_ukryj_status_korekty	2000-01-01 00:00:00+00
 324	bpp	0232_auto_20210101_1751	2000-01-01 00:00:00+00
 325	bpp	0233_wiecej_doktoratow_dla_jednego	2000-01-01 00:00:00+00
-326	bpp	0234_rekord_mat_nadrzedne	2000-01-01 00:00:00+00
 327	bpp	0235_auto_20210201_1305	2000-01-01 00:00:00+00
 331	bpp	0238_drop_pesel_md5	2000-01-01 00:00:00+00
 332	bpp	0239_egeria_import_new_autor_flds	2000-01-01 00:00:00+00
@@ -18928,7 +18947,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 870	powiazania_autorow	0002_alter_authorconnection_primary_author_and_more	2000-01-01 00:00:00+00
 871	powiazania_autorow	0003_backfill_powiazania_istniejace	2000-01-01 00:00:00+00
 872	powiazania_autorow	0004_alter_authorconnection_primary_author	2000-01-01 00:00:00+00
-873	przemapuj_prace_autora	0001_initial	2000-01-01 00:00:00+00
 874	przemapuj_prace_autora	0002_przemapoaniepracautora_prace_ciagle_historia_and_more	2000-01-01 00:00:00+00
 897	raport_slotow	0018_alter_raportslotowuczelnia_do_roku	2000-01-01 00:00:00+00
 683	ewaluacja_metryki	0002_alter_metrykaautora_jednostka	2000-01-01 00:00:00+00
@@ -19201,24 +19219,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 236	bpp	0154_auto_20190303_1029	2000-01-01 00:00:00+00
 1052	importer_publikacji	0016_alter_importsession_status	2000-01-01 00:00:00+00
 155	bpp	0074_django110	2000-01-01 00:00:00+00
-810	integrator2	0003_django110_py3k	2000-01-01 00:00:00+00
-1207	pbn_downloader_app	0005_task_user_opcjonalny	2000-01-01 00:00:00+00
-256	bpp	0171_auto_20190806_2015	2000-01-01 00:00:00+00
-1053	pbn_api	0075_sentdata_fee_sent_sentdata_fee_uploaded_okay	2000-01-01 00:00:00+00
-1054	przemapuj_prace_autora	0003_przemapoaniepracautora_zrodlowy_import	2000-01-01 00:00:00+00
-1055	import_pracownikow	0016_importpracownikow_tworz_brakujace_jednostki_and_more	2000-01-01 00:00:00+00
-1056	import_pracownikow	0017_importpracownikow_tworz_brakujace_tytuly_and_more	2000-01-01 00:00:00+00
-1057	import_pracownikow	0018_importpracownikow_zakres_integracji	2000-01-01 00:00:00+00
-969	bpp	0416_merge_20260428_1806	2000-01-01 00:00:00+00
-1065	oauth2_provider	0005_auto_20211222_2352	2000-01-01 00:00:00+00
-1066	oauth2_provider	0006_alter_application_client_secret	2000-01-01 00:00:00+00
-1067	oauth2_provider	0007_application_post_logout_redirect_uris	2000-01-01 00:00:00+00
-1068	oauth2_provider	0008_alter_accesstoken_token	2000-01-01 00:00:00+00
-1069	oauth2_provider	0009_add_hash_client_secret	2000-01-01 00:00:00+00
-1070	oauth2_provider	0010_application_allowed_origins	2000-01-01 00:00:00+00
-1071	oauth2_provider	0011_refreshtoken_token_family	2000-01-01 00:00:00+00
-1112	bpp	0473_guard_autor_jednostka_okresy_bez_nakladan	2000-01-01 00:00:00+00
-1301	dspace_api	0016_dopasowanie_kierunek	2000-01-01 00:00:00+00
+1302	bpp	0576_identyfikatory_autora_poprawki_adresow	2000-01-01 00:00:00+00
 \.
 
 
@@ -21479,7 +21480,7 @@ SELECT pg_catalog.setval('public.django_countdown_sitecountdown_id_seq', 1, fals
 -- Name: django_migrations_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.django_migrations_id_seq', 1301, true);
+SELECT pg_catalog.setval('public.django_migrations_id_seq', 1302, true);
 
 
 --

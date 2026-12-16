@@ -1,11 +1,11 @@
 {
-  "git_sha": "556ba9fb23fb182b9e58f851e8eb58e60069bcf2",
+  "git_sha": "c1026de82bb1c4e3ce7c8f84c976e6559b6697b8",
   "last_migration": {
     "admin": "0003_logentry_add_action_flag_choices",
     "admin_dashboard": "0002_fd527_menu_typy_mnisw",
     "auth": "0012_alter_user_first_name_max_length",
     "axes": "0010_accessattemptexpiration",
-    "bpp": "0575_uczelnia_dspace_adres_ip",
+    "bpp": "0576_identyfikatory_autora_poprawki_adresow",
     "bpp_setup_wizard": "0002_postep_opisow",
     "cerif_export": "0001_odpieta_przynaleznosc",
     "channels_broadcast": "0001_initial",
