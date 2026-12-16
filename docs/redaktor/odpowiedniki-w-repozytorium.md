@@ -126,6 +126,15 @@ Każda praca jest szukana tak:
 Gdy kilka rekordów repozytorium pasuje do jednej pracy, wszystkie trafiają
 na listę jako prawdopodobne — wybierasz właściwy.
 
+**Małe repozytorium — pobierane w całości.** Na początku automat liczy
+pozycje w repozytorium. Gdy pobranie całego repozytorium (po 100 pozycji na
+zapytanie) wymaga mniej zapytań niż szukanie każdej pracy z BPP osobno —
+np. 3000 prac w BPP, a 100 pozycji w repozytorium — automat pobiera
+repozytorium w całości i porównuje je z pracami w BPP na miejscu. Reguły
+dopasowania są te same, a wyszukiwanie trwa sekundy zamiast godzin.
+Wybrany sposób i liczba pozycji repozytorium są widoczne na stronie
+przebiegu („Sposób wyszukiwania”, „Pozycji w repozytorium”).
+
 ## 2. Przejrzyj propozycje
 
 Na liście wyszukiwań kliknij **„Przejrzyj propozycje”**. Każdy wiersz

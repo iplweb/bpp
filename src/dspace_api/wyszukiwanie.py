@@ -42,6 +42,10 @@ POLA_DOI = (
 # a potrafią przekroczyć limity klauzul Solr).
 MAX_SLOW_TYTULU = 20
 
+# Ile pozycji na stronę przy pobieraniu całego repozytorium (domyślny limit
+# rozmiaru strony REST API DSpace to 100).
+ROZMIAR_STRONY_REPOZYTORIUM = 100
+
 
 def normalizuj_tytul(s: str | None) -> str:
     """Tytuł do porównań: bez znaczników HTML, małe litery, bez interpunkcji
@@ -98,14 +102,40 @@ class PublicznyKlientDSpace:
         self.session.headers.setdefault("User-Agent", USER_AGENT)
         self.session.headers.setdefault("Accept", "application/json")
 
-    def szukaj(self, zapytanie: str, rozmiar: int = 10) -> list[RekordDSpace]:
+    def _discover(self, params: dict) -> dict:
         res = self.session.get(
             f"{self.api}/discover/search/objects",
-            params={"query": zapytanie, "dsoType": "ITEM", "size": rozmiar},
+            params={"dsoType": "ITEM", **params},
             timeout=self.timeout,
         )
         res.raise_for_status()
-        return self._parsuj(res.json())
+        return res.json()
+
+    def szukaj(self, zapytanie: str, rozmiar: int = 10) -> list[RekordDSpace]:
+        return self._parsuj(self._discover({"query": zapytanie, "size": rozmiar}))
+
+    @staticmethod
+    def _strona(dane: dict) -> dict:
+        wynik = (dane.get("_embedded") or {}).get("searchResult") or {}
+        return wynik.get("page") or {}
+
+    def liczba_rekordow(self) -> int:
+        """Ile pozycji (ITEM) widzi w repozytorium anonimowy czytelnik."""
+        dane = self._discover({"size": 1})
+        return int(self._strona(dane).get("totalElements") or 0)
+
+    def wszystkie_rekordy(self, rozmiar: int = ROZMIAR_STRONY_REPOZYTORIUM):
+        """Wszystkie pozycje repozytorium (publiczne), strona po stronie."""
+        strona = 0
+        while True:
+            dane = self._discover({"size": rozmiar, "page": strona})
+            rekordy = self._parsuj(dane)
+            yield from rekordy
+            info = self._strona(dane)
+            stron = int(info.get("totalPages") or 0)
+            strona += 1
+            if not rekordy or strona >= stron:
+                return
 
     def _parsuj(self, dane: dict) -> list[RekordDSpace]:
         wynik = (dane.get("_embedded") or {}).get("searchResult") or {}
@@ -152,6 +182,35 @@ class PublicznyKlientDSpace:
         if not slowa:
             return []
         return self.szukaj(" ".join(slowa))
+
+
+class IndeksRepozytorium:
+    """Całe repozytorium w pamięci, z tym samym interfejsem wyszukiwania co
+    :class:`PublicznyKlientDSpace` (``szukaj_po_doi``, ``szukaj_po_tytule``).
+
+    Używany, gdy taniej jest pobrać całe repozytorium (kilka zapytań po
+    ``ROZMIAR_STRONY_REPOZYTORIUM`` pozycji) niż pytać wyszukiwarkę
+    o każdy rekord BPP osobno. :func:`znajdz_kandydatow` działa na nim bez
+    zmian, więc reguły pewności są te same; po tytule indeks znajduje
+    nawet więcej, bo nie zależy od kolejności wyników wyszukiwarki."""
+
+    def __init__(self, rekordy):
+        self.po_doi: dict[str, list[RekordDSpace]] = {}
+        self.po_tytule: dict[str, list[RekordDSpace]] = {}
+        self.liczba = 0
+        for r in rekordy:
+            self.liczba += 1
+            for doi in r.doi:
+                self.po_doi.setdefault(doi, []).append(r)
+            tytul = normalizuj_tytul(r.tytul)
+            if tytul:
+                self.po_tytule.setdefault(tytul, []).append(r)
+
+    def szukaj_po_doi(self, doi: str) -> list[RekordDSpace]:
+        return list(self.po_doi.get(_normalizuj_doi_z_wartosci(doi) or "", []))
+
+    def szukaj_po_tytule(self, tytul: str) -> list[RekordDSpace]:
+        return list(self.po_tytule.get(normalizuj_tytul(tytul), []))
 
 
 def znajdz_kandydatow(klient: PublicznyKlientDSpace, rec) -> list[Kandydat]:

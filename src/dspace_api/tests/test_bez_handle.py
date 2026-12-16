@@ -222,7 +222,7 @@ def test_przeszukaj_nie_zapisuje_handle(bez_handle):
     ]
     klient.szukaj_po_tytule.return_value = []
     d = Dopasowanie_DSpace.objects.create(uczelnia=bez_handle)
-    przeszukaj(d, klient=klient)
+    przeszukaj(d, klient=klient, kierunek=Dopasowanie_DSpace.KIERUNEK.OD_BPP)
 
     p = Propozycja_Odpowiednika_DSpace.objects.get()
     assert p.handle == ""

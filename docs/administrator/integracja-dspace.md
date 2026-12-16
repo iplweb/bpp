@@ -398,7 +398,8 @@ z repozytorium DSpace”.
 Prace, które trafiły do repozytorium inną drogą niż wysyłka z BPP, można
 powiązać z rekordami repozytorium hurtowo: **Wyszukiwanie odpowiedników
 w DSpace** przeszukuje publiczne (anonimowe) REST API repozytorium po DOI,
-a potem po tytule i roku, a redaktor zatwierdza propozycje. Wymaga tylko
+a potem po tytule i roku (małe repozytorium pobiera w całości i porównuje
+z BPP na miejscu), a redaktor zatwierdza propozycje. Wymaga tylko
 **Adresu API DSpace** — nie trzeba włączać eksportu ani podawać loginu
 i hasła. Gdy adres API jest zapisany, na zakładce **„DSpace”** formularza
 uczelni jest przycisk **„Znajdź linki do prac w repozytorium”**, który
