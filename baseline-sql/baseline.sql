@@ -9641,8 +9641,11 @@ CREATE TABLE public.dspace_api_dopasowanie_dspace (
     utworzyl_id integer,
     zastosowano_pewnych integer NOT NULL,
     zastosuj_pewne_od_razu boolean NOT NULL,
+    kierunek character varying(16) NOT NULL,
+    pozycji_repozytorium integer,
     CONSTRAINT dspace_api_dopasowanie_dspace_bez_odpowiednika_check CHECK ((bez_odpowiednika >= 0)),
     CONSTRAINT dspace_api_dopasowanie_dspace_do_sprawdzenia_check CHECK ((do_sprawdzenia >= 0)),
+    CONSTRAINT dspace_api_dopasowanie_dspace_pozycji_repozytorium_check CHECK ((pozycji_repozytorium >= 0)),
     CONSTRAINT dspace_api_dopasowanie_dspace_sprawdzono_check CHECK ((sprawdzono >= 0)),
     CONSTRAINT dspace_api_dopasowanie_dspace_zastosowano_pewnych_check CHECK ((zastosowano_pewnych >= 0))
 );
@@ -17920,6 +17923,23 @@ COPY public.django_countdown_sitecountdown (id, countdown_time, message, long_de
 --
 
 COPY public.django_migrations (id, app, name, applied) FROM stdin;
+1113	bpp	0474_constraint_autor_jednostka_okresy_bez_nakladan	2000-01-01 00:00:00+00
+1114	bpp	0475_merge_20260724_1726	2000-01-01 00:00:00+00
+1115	ewaluacja_optymalizacja	0016_statusodpinaniawszystkich	2000-01-01 00:00:00+00
+1116	import_list_ministerialnych	0009_alter_importlistministerialnych_options_and_more	2000-01-01 00:00:00+00
+786	import_pracownikow	0007_django32	2000-01-01 00:00:00+00
+1072	oauth2_provider	0012_add_token_checksum	2000-01-01 00:00:00+00
+273	bpp	0186_auto_20191021_2008	2000-01-01 00:00:00+00
+1073	oauth2_provider	0013_alter_application_authorization_grant_type_device	2000-01-01 00:00:00+00
+1074	oauth2_provider	0014_alter_help_text	2000-01-01 00:00:00+00
+1075	import_pracownikow	0020_confidence_status_reczny	2000-01-01 00:00:00+00
+1076	import_pracownikow	0021_pola_data_zmian_i_przepnij_wszystkie	2000-01-01 00:00:00+00
+1077	importer_publikacji	0019_multipleworksimport_uczelnia	2000-01-01 00:00:00+00
+319	bpp	0225_charakter_sloty_referat	2000-01-01 00:00:00+00
+996	bpp	0453_zrodlo_trigram_indexes	2000-01-01 00:00:00+00
+1078	pbn_export_queue	0010_atomowa_kolejka_pbn	2000-01-01 00:00:00+00
+1079	bpp	0468_stopien_sluzbowy_stanowisko_dydaktyczne	2000-01-01 00:00:00+00
+1300	bpp	0575_uczelnia_dspace_adres_ip	2000-01-01 00:00:00+00
 504	bpp	0397_remove_null_from_string_fields	2000-01-01 00:00:00+00
 1133	bpp	0485_projekt_finansowanie	2000-01-01 00:00:00+00
 1080	first_run_wizard	0001_initial	2000-01-01 00:00:00+00
@@ -18120,6 +18140,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 447	taggit	0005_auto_20220424_2025	2000-01-01 00:00:00+00
 903	rozbieznosci_dyscyplin	0002_rok_2017_i_wyzej	2000-01-01 00:00:00+00
 904	rozbieznosci_dyscyplin	0003_brakprzypisaniaview_rozbiezneprzypisaniaview_rozbieznosciview	2000-01-01 00:00:00+00
+109	bpp	0032_auto_20151001_1413	2000-01-01 00:00:00+00
 905	rozbieznosci_dyscyplin	0004_recreate	2000-01-01 00:00:00+00
 772	import_polon	0008_importplikuabsencji	2000-01-01 00:00:00+00
 593	denorm	0001_initial	2000-01-01 00:00:00+00
@@ -18227,7 +18248,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 101	bpp	0024_auto_20150830_1705	2000-01-01 00:00:00+00
 103	bpp	0026_auto_20150902_2102	2000-01-01 00:00:00+00
 108	bpp	0031_zrodlo_openaccess_licencja	2000-01-01 00:00:00+00
-109	bpp	0032_auto_20151001_1413	2000-01-01 00:00:00+00
 178	bpp	0097_nagrody	2000-01-01 00:00:00+00
 776	import_polon	0012_importpolonoverride	2000-01-01 00:00:00+00
 27	axes	0008_accessfailurelog	2000-01-01 00:00:00+00
@@ -19198,23 +19218,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1070	oauth2_provider	0010_application_allowed_origins	2000-01-01 00:00:00+00
 1071	oauth2_provider	0011_refreshtoken_token_family	2000-01-01 00:00:00+00
 1112	bpp	0473_guard_autor_jednostka_okresy_bez_nakladan	2000-01-01 00:00:00+00
-1113	bpp	0474_constraint_autor_jednostka_okresy_bez_nakladan	2000-01-01 00:00:00+00
-1114	bpp	0475_merge_20260724_1726	2000-01-01 00:00:00+00
-1115	ewaluacja_optymalizacja	0016_statusodpinaniawszystkich	2000-01-01 00:00:00+00
-1116	import_list_ministerialnych	0009_alter_importlistministerialnych_options_and_more	2000-01-01 00:00:00+00
-786	import_pracownikow	0007_django32	2000-01-01 00:00:00+00
-1072	oauth2_provider	0012_add_token_checksum	2000-01-01 00:00:00+00
-273	bpp	0186_auto_20191021_2008	2000-01-01 00:00:00+00
-1073	oauth2_provider	0013_alter_application_authorization_grant_type_device	2000-01-01 00:00:00+00
-1074	oauth2_provider	0014_alter_help_text	2000-01-01 00:00:00+00
-1075	import_pracownikow	0020_confidence_status_reczny	2000-01-01 00:00:00+00
-1076	import_pracownikow	0021_pola_data_zmian_i_przepnij_wszystkie	2000-01-01 00:00:00+00
-1077	importer_publikacji	0019_multipleworksimport_uczelnia	2000-01-01 00:00:00+00
-319	bpp	0225_charakter_sloty_referat	2000-01-01 00:00:00+00
-996	bpp	0453_zrodlo_trigram_indexes	2000-01-01 00:00:00+00
-1078	pbn_export_queue	0010_atomowa_kolejka_pbn	2000-01-01 00:00:00+00
-1079	bpp	0468_stopien_sluzbowy_stanowisko_dydaktyczne	2000-01-01 00:00:00+00
-1300	bpp	0575_uczelnia_dspace_adres_ip	2000-01-01 00:00:00+00
+1301	dspace_api	0016_dopasowanie_kierunek	2000-01-01 00:00:00+00
 \.
 
 
@@ -19249,7 +19253,7 @@ COPY public.django_template_sites (id, template_id, site_id) FROM stdin;
 -- Data for Name: dspace_api_dopasowanie_dspace; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-COPY public.dspace_api_dopasowanie_dspace (id, utworzono, zakonczono, status, sprawdzono, do_sprawdzenia, bez_odpowiednika, blad, uczelnia_id, utworzyl_id, zastosowano_pewnych, zastosuj_pewne_od_razu) FROM stdin;
+COPY public.dspace_api_dopasowanie_dspace (id, utworzono, zakonczono, status, sprawdzono, do_sprawdzenia, bez_odpowiednika, blad, uczelnia_id, utworzyl_id, zastosowano_pewnych, zastosuj_pewne_od_razu, kierunek, pozycji_repozytorium) FROM stdin;
 \.
 
 
@@ -21475,7 +21479,7 @@ SELECT pg_catalog.setval('public.django_countdown_sitecountdown_id_seq', 1, fals
 -- Name: django_migrations_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.django_migrations_id_seq', 1300, true);
+SELECT pg_catalog.setval('public.django_migrations_id_seq', 1301, true);
 
 
 --
