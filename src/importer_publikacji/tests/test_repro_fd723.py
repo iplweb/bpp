@@ -225,3 +225,72 @@ def test_transport_bez_tokenu_nie_autoryzuje_interaktywnie(uczelnia):
 
     with pytest.raises(AccessDeniedException):
         transport.authorize(transport.base_url, "aplikacja", "x")
+
+
+def test_zdjecie_z_profilu_usuwa_nieaktualne_przypiecie(
+    admin_client,
+    redaktor_w_pbn,
+    rekord,  # noqa: F811
+    uczelnia,
+    publikacja_pbn,  # noqa: F811
+    mocker,
+):
+    _profil_v2(uczelnia, publikacja_pbn, HASH_2)
+    _klient(mocker, uczelnia, [])
+
+    res = admin_client.post(_url(rekord), {"odswiez": "1"}, follow=True)
+
+    assert "nie ma tej publikacji" in res.content.decode()
+    assert not PublikacjaInstytucji_V2.objects.exists()
+    assert _oznaczone(publikacja_pbn, uczelnia) == []
+
+
+def test_nowy_uuid_wpisu_zastepuje_stary(
+    admin_client,
+    redaktor_w_pbn,
+    rekord,  # noqa: F811
+    uczelnia,
+    publikacja_pbn,  # noqa: F811
+    mocker,
+):
+    _profil_v2(uczelnia, publikacja_pbn, HASH_2)
+    nowy = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+    _klient(mocker, uczelnia, [_wpis_v2(uczelnia.pbn_uid_id, HASH_3, uuid=nowy)])
+
+    admin_client.post(_url(rekord), {"odswiez": "1"}, follow=True)
+
+    assert [str(w.uuid) for w in PublikacjaInstytucji_V2.objects.all()] == [nowy]
+    assert _oznaczone(publikacja_pbn, uczelnia) == [HASH_3]
+
+
+def test_wpis_innej_publikacji_z_pbn_jest_pomijany(
+    admin_client,
+    redaktor_w_pbn,
+    rekord,  # noqa: F811
+    uczelnia,
+    mocker,
+):
+    obcy = _wpis_v2(_instytucja(uczelnia), HASH_3)
+    obcy["objectId"] = "5e709189878c28a04737ffff"
+    _klient(mocker, uczelnia, [obcy, {"objectId": UID}])
+
+    admin_client.post(_url(rekord), {"odswiez": "1"}, follow=True)
+
+    assert not PublikacjaInstytucji_V2.objects.exists()
+
+
+def test_nietypowa_odpowiedz_pbn_nie_daje_bledu_500(
+    admin_client,
+    redaktor_w_pbn,
+    rekord,  # noqa: F811
+    uczelnia,
+    mocker,
+):
+    _instytucja(uczelnia)
+    client, _ = _klient(mocker, uczelnia, [])
+    client.get_institution_publication_v2.side_effect = KeyError("message")
+
+    res = admin_client.post(_url(rekord), {"odswiez": "1"}, follow=True)
+
+    assert res.status_code == 200
+    assert "oznaczenie może być nieaktualne" in res.content.decode()

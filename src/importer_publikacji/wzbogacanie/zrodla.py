@@ -302,7 +302,13 @@ def odswiez_profil_instytucji_z_pbn(rekord, uczelnia, pbn_token) -> str:
     stąd bierze się oznaczenie „przypięta na profilu instytucji”.
 
     Wymaga osobistego tokenu PBN redaktora. Zwraca komunikat dla redaktora
-    albo ``""``. Przy błędzie lokalne dane zostają bez zmian."""
+    albo ``""``. Przy błędzie lokalne dane zostają bez zmian. Po udanym
+    odczycie lokalne wpisy V2 tej publikacji i instytucji, których PBN już
+    nie zwraca (publikacja zdjęta z profilu, nowy UUID wpisu), są usuwane —
+    inaczej zostawałoby nieaktualne oznaczenie."""
+    from django.db import transaction
+
+    from pbn_api.models import PublikacjaInstytucji_V2
     from pbn_integrator.utils import zapisz_publikacje_instytucji_v2
 
     if not rekord.pbn_uid_id or uczelnia is None or not uczelnia.pbn_uid_id:
@@ -322,7 +328,10 @@ def odswiez_profil_instytucji_z_pbn(rekord, uczelnia, pbn_token) -> str:
             for wpis in client.get_institution_publication_v2(
                 objectId=rekord.pbn_uid_id
             )
-            if wpis.get("institutionId") == uczelnia.pbn_uid_id
+            if isinstance(wpis, dict)
+            and wpis.get("uuid")
+            and wpis.get("objectId") == rekord.pbn_uid_id
+            and wpis.get("institutionId") == uczelnia.pbn_uid_id
         ]
     except (
         ValueError,
@@ -330,18 +339,30 @@ def odswiez_profil_instytucji_z_pbn(rekord, uczelnia, pbn_token) -> str:
         PraceSerwisoweException,
         AccessDeniedException,
         requests.RequestException,
-    ) as e:
+        # Nietypowa odpowiedź PBN (np. 403 bez pola ``message``, ``null``
+        # zamiast strony wyników) — ``pbn_client`` wywraca się wtedy na
+        # parsowaniu. Odświeżenie profilu jest dodatkiem: nie może dać 500.
+        KeyError,
+        TypeError,
+    ):
         logger.warning(
-            "PBN: nie pobrano profilu instytucji dla %s: %s", rekord.pbn_uid_id, e
+            "PBN: nie pobrano profilu instytucji dla %s",
+            rekord.pbn_uid_id,
+            exc_info=True,
         )
         return (
             "Nie udało się sprawdzić w PBN, która wersja jest przypięta na "
             "profilu instytucji — oznaczenie może być nieaktualne."
         )
+    with transaction.atomic():
+        PublikacjaInstytucji_V2.objects.filter(
+            objectId_id=rekord.pbn_uid_id,
+            json_data__institutionId=uczelnia.pbn_uid_id,
+        ).exclude(uuid__in=[wpis["uuid"] for wpis in wpisy]).delete()
+        for wpis in wpisy:
+            zapisz_publikacje_instytucji_v2(client, wpis)
     if not wpisy:
         return "Na profilu instytucji w PBN nie ma tej publikacji."
-    for wpis in wpisy:
-        zapisz_publikacje_instytucji_v2(client, wpis)
     return ""
 
 
