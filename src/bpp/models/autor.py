@@ -222,13 +222,11 @@ def widoczni_w_indeksie_autorow(queryset, uczelnia):
     albo — przy ``pokazuj_autorow_bez_jednostki_w_przegladaniu_danych`` —
     gdy autor nie ma żadnego przypisania ani aktualnej jednostki.
 
-    Przy ``indeks_autorow_ukryj_bylych_pracownikow`` pracownika rozpoznajemy
-    wyłącznie po AKTUALNEJ jednostce (zwykła jednostka uczelni
-    z ``indeks_autorow_uczelnie``); dawne przypisania do zwykłych jednostek
-    się nie liczą. Były pracownik bez aktualnej jednostki znika z indeksu,
-    chyba że łapie się jako autor z jednostki obcej. Trigger
-    ``bpp_autor_ustaw_jednostka_aktualna`` zeruje ``aktualna_jednostka`` po
-    zakończeniu wszystkich zatrudnień.
+    Przy ``indeks_autorow_ukryj_bylych_pracownikow`` pracownikiem jest autor
+    z aktualną jednostką albo TRWAJĄCYM przypisaniem do zwykłej jednostki
+    uczelni z ``indeks_autorow_uczelnie``; zakończone przypisania do
+    zwykłych jednostek się nie liczą. Były pracownik znika z indeksu, chyba
+    że łapie się jako autor z jednostki obcej.
 
     Gdy zaznaczono wszystko (i nie ukrywamy byłych pracowników), filtr jest
     pomijany (zapytanie jak dawniej).
@@ -254,19 +252,33 @@ def widoczni_w_indeksie_autorow(queryset, uczelnia):
     zwykle = Q(uczelnia__in=nasze) & ~sztuczna
     obce_sztuczne = Q(uczelnia__in=obce) & sztuczna
     jednostki = Jednostka.objects.filter(zwykle | obce_sztuczne).values("pk")
-    # Przypisania (``Autor_Jednostka``) liczą się dla pracowników tylko
-    # wtedy, gdy nie ukrywamy byłych; dla autorów obcych — zawsze.
-    jednostki_przypisan = (
-        Jednostka.objects.filter(obce_sztuczne).values("pk")
-        if ukryj_bylych
-        else jednostki
-    )
+    przypisania = Autor_Jednostka.objects.order_by()
 
-    warunek = Q(aktualna_jednostka__in=jednostki) | Q(
-        pk__in=Autor_Jednostka.objects.order_by()
-        .filter(jednostka__in=jednostki_przypisan)
-        .values("autor_id")
-    )
+    if ukryj_bylych:
+        # Pracownik = aktualna jednostka albo TRWAJĄCE przypisanie do zwykłej
+        # jednostki (bez daty końca albo koniec dziś lub później — data końca
+        # włącznie, jak ``Jednostka.obecni_autorzy``). Samo
+        # ``aktualna_jednostka`` nie wystarczy: przy zatrudnieniu w uczelniach
+        # A i B trigger wybiera jedną jednostkę, więc osoba z aktualną
+        # jednostką w B znikałaby z indeksu A. Przypisania do jednostek
+        # obcych liczą się zawsze, także zakończone.
+        dzis = timezone.localdate()
+        przypisania_pracownikow = przypisania.filter(
+            Q(zakonczyl_prace__isnull=True) | Q(zakonczyl_prace__gte=dzis),
+            jednostka__in=Jednostka.objects.filter(zwykle).values("pk"),
+        )
+        przypisania_obcych = przypisania.filter(
+            jednostka__in=Jednostka.objects.filter(obce_sztuczne).values("pk")
+        )
+        warunek = (
+            Q(aktualna_jednostka__in=jednostki)
+            | Q(pk__in=przypisania_pracownikow.values("autor_id"))
+            | Q(pk__in=przypisania_obcych.values("autor_id"))
+        )
+    else:
+        warunek = Q(aktualna_jednostka__in=jednostki) | Q(
+            pk__in=przypisania.filter(jednostka__in=jednostki).values("autor_id")
+        )
     if bez_jednostki:
         warunek |= Q(aktualna_jednostka=None) & ~models.Exists(
             Autor_Jednostka.objects.filter(autor=models.OuterRef("pk"))

@@ -304,3 +304,34 @@ def test_ukryj_bylych_omija_skrot_wszystko_zaznaczone(
         federacja[k].pk
         for k in ("pracownik1", "pracownik2", "obcy1", "obcy2", "bez_jednostki")
     } <= widoczni
+
+
+@pytest.mark.django_db
+def test_ukryj_bylych_zatrudniony_w_dwoch_uczelniach(
+    federacja, site1, uczelnia1, jednostka_uczelnia1, jednostka_uczelnia2
+):
+    """Trwające zatrudnienie w A i B, aktualna jednostka w B — autor zostaje
+    w indeksie A (trigger wybiera tylko jedną aktualną jednostkę)."""
+    from datetime import date
+
+    a = baker.make(Autor, imiona="Jan", nazwisko="Dwuetatowy")
+    Autor_Jednostka.objects.create(autor=a, jednostka=jednostka_uczelnia1)
+    Autor_Jednostka.objects.create(
+        autor=a, jednostka=jednostka_uczelnia2, podstawowe_miejsce_pracy=True
+    )
+    a.refresh_from_db()
+    assert a.aktualna_jednostka_id == jednostka_uczelnia2.pk
+    # Zatrudnienie kończące się dziś jeszcze trwa (data końca włącznie).
+    dzis = baker.make(Autor, imiona="Jan", nazwisko="KoniecDzis")
+    Autor_Jednostka.objects.create(
+        autor=dzis, jednostka=jednostka_uczelnia1, zakonczyl_prace=date.today()
+    )
+    byly = _byly_pracownik("Byly", jednostka_uczelnia1)
+    uczelnia1.indeks_autorow_ukryj_bylych_pracownikow = True
+    uczelnia1.save()
+
+    widoczni = _widoczni(site1)
+
+    assert a.pk in widoczni
+    assert dzis.pk in widoczni
+    assert byly.pk not in widoczni

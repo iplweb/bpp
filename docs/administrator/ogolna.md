@@ -154,9 +154,10 @@ uczelni (Redagowanie ➡ Struktura ➡ Uczelnia, edycja rekordu, zakładka
 - **„Pokazuj w indeksie autorów osoby bez przypisania do żadnej jednostki”**.
 - **„Ukryj w indeksie autorów byłych pracowników”** (domyślnie wyłączone) —
   pracownikiem jest wtedy tylko osoba, której **aktualna jednostka** to
-  zwykła jednostka zaznaczonej uczelni. Kto był przypisany do jednostki
-  uczelni, ale nie ma już aktualnej jednostki (np. zakończył pracę), znika
-  z indeksu. Opcja nie dotyczy osób bez żadnego przypisania (o nich decyduje
+  zwykła jednostka zaznaczonej uczelni albo która ma do takiej jednostki
+  **trwające przypisanie** (bez daty zakończenia pracy albo z datą dzisiejszą
+  lub późniejszą). Kto ma wszystkie przypisania do jednostek uczelni
+  zakończone, znika z indeksu. Opcja nie dotyczy osób bez żadnego przypisania (o nich decyduje
   poprzednia opcja) ani autorów z jednostek obcych: były pracownik, któremu
   BPP przypisało jednostkę obcą, jest pokazywany, jeśli jego uczelnia jest
   zaznaczona na liście „…autorów z jednostek obcych uczelni”.

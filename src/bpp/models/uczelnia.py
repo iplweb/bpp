@@ -1202,11 +1202,12 @@ class Uczelnia(
         "Ukryj w indeksie autorów byłych pracowników",
         default=False,
         help_text="""Pracownik jest pokazywany tylko wtedy, gdy ma aktualną
-        jednostkę w zaznaczonej uczelni. Osoba, która była przypisana do
-        jednostki uczelni, ale nie ma już aktualnej jednostki (np. zakończyła
-        pracę), znika z indeksu. Nie dotyczy osób bez żadnego przypisania
-        (decyduje o nich opcja „Pokazuj w indeksie autorów osoby bez
-        przypisania do żadnej jednostki”) ani autorów z jednostek obcych.""",
+        jednostkę w zaznaczonej uczelni albo trwające (niezakończone)
+        przypisanie do jej jednostki. Osoba, której wszystkie przypisania do
+        jednostek uczelni są zakończone, znika z indeksu. Nie dotyczy osób bez
+        żadnego przypisania (decyduje o nich opcja „Pokazuj w indeksie autorów
+        osoby bez przypisania do żadnej jednostki”) ani autorów z jednostek
+        obcych.""",
     )
     pokazuj_skrot_uczelni_przy_autorach = models.BooleanField(
         "Pokazuj skrót uczelni przy autorach",
