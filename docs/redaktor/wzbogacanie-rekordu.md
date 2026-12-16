@@ -105,6 +105,9 @@ tabelą widać, z kiedy są pokazywane dane, i przycisk odświeżenia:
 - **PBN**: „Dane z lokalnej kopii PBN z (data)” — kopii pobieranej przy
   synchronizacji z PBN. **„🔄 Odśwież z PBN”** pobiera aktualny stan tej
   jednej publikacji (wszystkie wersje) i zapisuje go w lokalnej kopii.
+  Jeśli jesteś zalogowany do PBN, przy okazji sprawdza też, która wersja
+  jest przypięta na profilu instytucji; bez logowania pokazuje o tym
+  komunikat, a oznaczenie zostaje takie, jak przy ostatniej wysyłce do PBN.
 
 Odświeżenie to jedno krótkie zapytanie. Gdy źródło nie odpowiada, zostają
 dane pobrane wcześniej, a na górze strony jest o tym komunikat.
@@ -165,7 +168,9 @@ rekordu”).
 PBN przechowuje historię wersji każdej publikacji. W porównaniu z PBN nad
 tabelą jest lista **„Wersje tej publikacji w PBN”**: data każdej wersji
 i oznaczenia **„najnowsza w PBN”** oraz **„przypięta na profilu
-instytucji”**.
+instytucji”**. Wersję przypiętą BPP zna z ostatniej wysyłki rekordu do PBN
+(albo z „Odśwież z PBN” po zalogowaniu do PBN); jeśli rekordu jeszcze nie
+wysyłano — z danych profilu instytucji pobranych przy synchronizacji z PBN.
 
 - Domyślnie porównanie pokazuje wersję **przypiętą na profilu instytucji**,
   a gdy profil żadnej nie wskazuje — **najnowszą**.
