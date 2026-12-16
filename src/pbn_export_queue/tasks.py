@@ -319,17 +319,21 @@ def _najnowsze_wpisy_rekordow(qset):
 
     Ten sam rekord (``content_type`` + ``object_id``) bywa w kolejce wiele
     razy; alarm ma wskazywać rekordy, nie powtórzenia. Wszystko w bazie
-    (``DISTINCT ON``), bez pętli po wszystkich wierszach.
+    (``DISTINCT ON``), bez pętli po wszystkich wierszach. Przy wielu
+    uczelniach rekord liczy się osobno dla każdej uczelni
+    (``pola_klucza_rekordu``).
     """
+    klucz = qset.pola_klucza_rekordu()
     najnowsze_pk = (
-        qset.order_by("content_type", "object_id", "-wysylke_zakonczono", "-pk")
-        .distinct("content_type", "object_id")
+        qset.order_by(*klucz, "-wysylke_zakonczono", "-pk")
+        .distinct(*klucz)
         .values("pk")
     )
     wpisy_rekordu = (
         qset.filter(
             content_type=OuterRef("content_type"), object_id=OuterRef("object_id")
         )
+        .ta_sama_uczelnia_co_outer()
         .order_by()
         .values("content_type", "object_id")
         .annotate(ile=Count("pk"))
@@ -337,6 +341,7 @@ def _najnowsze_wpisy_rekordow(qset):
     )
     return (
         PBN_Export_Queue.objects.filter(pk__in=najnowsze_pk)
+        .select_related("uczelnia")
         .annotate(wpisy_rekordu=Subquery(wpisy_rekordu))
         .order_by("-wysylke_zakonczono", "-pk")
     )
@@ -406,6 +411,7 @@ def report_technical_errors_to_rollbar():
                 if wpis.check_if_record_still_exists()
                 else "<rekord usunięty>"
             ),
+            "uczelnia": str(wpis.uczelnia) if wpis.uczelnia_id else None,
             "wpisy_rekordu": wpis.wpisy_rekordu,
             "zakonczono": wpis.wysylke_zakonczono.isoformat(),
             "komunikat": _najnowszy_komunikat(wpis.komunikat),
