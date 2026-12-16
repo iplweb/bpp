@@ -149,17 +149,33 @@ def ostatnia_jednostka(request, a):
             if uczelnia.obca_jednostka_id is not None:
                 return uczelnia.obca_jednostka
     else:
-        return jednostka_dla_uczelni(jed, uczelnia)
+        return jednostka_dla_uczelni(jed, uczelnia, autor=a)
 
 
-def jednostka_dla_uczelni(jed, uczelnia):
+def jednostka_dla_uczelni(jed, uczelnia, autor=None):
     """Jednostka, którą podpowiadamy dla pracy ``uczelnia``.
 
     Serwer z kilkoma uczelniami (federacja): autor z aktualną jednostką
     obcą INNEJ uczelni (np. „Obca jednostka UAFM” w pracy UV) dostaje
     jednostkę obcą uczelni pracy — z cudzą obcą jednostką praca miałaby
     afiliację do jednostki, która afiliacji nie przyjmuje.
+
+    FD#721: autor zatrudniony na dwóch uczelniach federacji, którego
+    aktualna jednostka należy do INNEJ uczelni, dostaje swoją jednostkę
+    na uczelni pracy (o ile podano ``autor`` i takie zatrudnienie ma).
     """
+    if (
+        autor is not None
+        and jed is not None
+        and uczelnia is not None
+        and jed.uczelnia_id != uczelnia.pk
+    ):
+        from bpp.jednostki_autora import jednostka_autora_na_uczelni
+
+        na_uczelni = jednostka_autora_na_uczelni(autor, uczelnia)
+        if na_uczelni is not None:
+            return na_uczelni
+
     if (
         jed is not None
         and jed.skupia_pracownikow is False

@@ -1,0 +1,147 @@
+"""FD#721 — autor zatrudniony na dwóch uczelniach federacji.
+
+Dr X jest pracownikiem U1 (podstawowe miejsce pracy) i U2. Po imporcie
+z PBN dla U2 krok „Przypisywanie rekordów do jednostek” przenosił
+wszystkie jego prace — także te afiliowane wyłącznie do U2 — do jednostki
+U1, bo brał w ciemno „aktualną jednostkę” autora. Nadpisywał też
+prawdziwe jednostki wpisane wcześniej w pracach.
+"""
+
+import pytest
+from django.core.management import call_command
+from model_bakery import baker
+
+from bpp.models import Autor, Autor_Jednostka, Jednostka
+from bpp.views.api import jednostka_dla_uczelni
+
+
+def _jednostka(uczelnia, nazwa, skupia=True):
+    return Jednostka.objects.create(
+        uczelnia=uczelnia,
+        nazwa=nazwa,
+        skrot=nazwa[:20],
+        skupia_pracownikow=skupia,
+    )
+
+
+@pytest.fixture
+def federacja(uczelnia1, uczelnia2, typy_odpowiedzialnosci):
+    j1 = _jednostka(uczelnia1, "Wydział Medyczny U1")
+    j2 = _jednostka(uczelnia2, "Wydział Nauk o Zdrowiu U2")
+    j2_inna = _jednostka(uczelnia2, "Wydział Prawa U2")
+    domyslna2 = _jednostka(uczelnia2, "Jednostka Domyślna U2")
+    obca1 = _jednostka(uczelnia1, "Obca jednostka U1", skupia=False)
+    obca2 = _jednostka(uczelnia2, "Obca jednostka U2", skupia=False)
+    for u, obca in ((uczelnia1, obca1), (uczelnia2, obca2)):
+        u.obca_jednostka = obca
+        u.save()
+
+    autor = baker.make(Autor, nazwisko="Dwuetatowy", imiona="Jan")
+    baker.make(
+        Autor_Jednostka, autor=autor, jednostka=j2, podstawowe_miejsce_pracy=False
+    )
+    baker.make(
+        Autor_Jednostka, autor=autor, jednostka=j1, podstawowe_miejsce_pracy=True
+    )
+
+    return dict(
+        autor=autor,
+        j1=j1,
+        j2=j2,
+        j2_inna=j2_inna,
+        domyslna2=domyslna2,
+        obca1=obca1,
+        obca2=obca2,
+    )
+
+
+def _ustaw_aktualna(autor, jednostka):
+    """Jak na produkcji: aktualna jednostka = podstawowe miejsce pracy.
+
+    Dodanie autora do pracy z „Jednostką Domyślną” zakłada mu powiązanie
+    z tą jednostką, a wyzwalacz w bazie przestawia wtedy aktualną jednostkę
+    — ustawiamy ją więc na końcu, po dodaniu prac.
+    """
+    Autor.objects.filter(pk=autor.pk).update(aktualna_jednostka=jednostka)
+    autor.refresh_from_db()
+
+
+def _praca(autor, jednostka, tytul):
+    praca = baker.make(
+        "bpp.Wydawnictwo_Ciagle", tytul_oryginalny=tytul, rok=2026
+    )
+    praca.dodaj_autora(autor, jednostka, afiliuje=jednostka.skupia_pracownikow)
+    return praca.autorzy_set.get(autor=autor)
+
+
+@pytest.mark.django_db
+def test_jednostka_domyslna_drugiej_uczelni_zostaje_na_tej_uczelni(federacja):
+    """Praca zaimportowana dla U2 (autor afiliowany do U2) — jednostka U2."""
+    wa = _praca(federacja["autor"], federacja["domyslna2"], "Praca U2")
+    _ustaw_aktualna(federacja["autor"], federacja["j1"])
+
+    call_command("przypisz_rekordy_aktualnym_jednostkom_autorow")
+
+    wa.refresh_from_db()
+    assert wa.jednostka == federacja["j2"]
+
+
+@pytest.mark.django_db
+def test_prawdziwa_jednostka_nie_jest_nadpisywana(federacja):
+    """Jednostka wpisana w pracy (np. przez redaktora) zostaje."""
+    wa = _praca(federacja["autor"], federacja["j2_inna"], "Praca ręczna")
+    _ustaw_aktualna(federacja["autor"], federacja["j1"])
+
+    call_command("przypisz_rekordy_aktualnym_jednostkom_autorow")
+
+    wa.refresh_from_db()
+    assert wa.jednostka == federacja["j2_inna"]
+
+
+@pytest.mark.django_db
+def test_obca_jednostka_autora_z_dwoma_uczelniami_zostaje(federacja):
+    """Nie wiadomo, której uczelni dotyczy praca — nie zgadujemy."""
+    wa = _praca(federacja["autor"], federacja["obca2"], "Praca obca")
+    _ustaw_aktualna(federacja["autor"], federacja["j1"])
+
+    call_command("przypisz_rekordy_aktualnym_jednostkom_autorow")
+
+    wa.refresh_from_db()
+    assert wa.jednostka == federacja["obca2"]
+
+
+@pytest.mark.django_db
+def test_jedna_uczelnia_dawne_zachowanie(uczelnia1, typy_odpowiedzialnosci):
+    """Strażnik: zwykła instalacja — zaślepki nadal trafiają do jednostki."""
+    j = _jednostka(uczelnia1, "Katedra U1")
+    domyslna = _jednostka(uczelnia1, "Jednostka Domyślna U1")
+    obca = _jednostka(uczelnia1, "Obca jednostka U1", skupia=False)
+    autor = baker.make(Autor, nazwisko="Zwykly", imiona="Adam")
+    baker.make(Autor_Jednostka, autor=autor, jednostka=j)
+
+    wa_d = _praca(autor, domyslna, "Praca domyślna")
+    wa_o = _praca(autor, obca, "Praca obca")
+    _ustaw_aktualna(autor, j)
+
+    call_command("przypisz_rekordy_aktualnym_jednostkom_autorow")
+
+    wa_d.refresh_from_db()
+    wa_o.refresh_from_db()
+    assert wa_d.jednostka == j
+    assert wa_o.jednostka == j
+
+
+@pytest.mark.django_db
+def test_podpowiedz_jednostki_dla_uczelni_pracy(federacja, uczelnia2, uczelnia1):
+    """Dodawanie autora / importer publikacji: praca U2 → jednostka w U2."""
+    autor = federacja["autor"]
+    _ustaw_aktualna(autor, federacja["j1"])
+    assert (
+        jednostka_dla_uczelni(autor.aktualna_jednostka, uczelnia2, autor=autor)
+        == federacja["j2"]
+    )
+    # Praca U1 — podstawowe miejsce pracy, bez zmian.
+    assert (
+        jednostka_dla_uczelni(autor.aktualna_jednostka, uczelnia1, autor=autor)
+        == federacja["j1"]
+    )
