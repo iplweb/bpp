@@ -1,0 +1,93 @@
+{% extends "admin/base_site.html" %}
+{% load i18n admin_urls %}
+
+{# Kopiowanie poziomów wydawców z roku na rok (FD#718): #}
+{# formularz → podgląd → „Zastosuj”. #}
+
+{% block bodyclass %}grp-delete-confirmation{% endblock %}
+{% block content-class %}{% endblock %}
+
+{% block breadcrumbs %}
+  <ul class="grp-horizontal-list">
+    <li><a href="{% url 'admin:index' %}">{% trans "Home" %}</a></li>
+    <li><a href="{% url 'admin:app_list' app_label=opts.app_label %}">{{ opts.app_config.verbose_name }}</a></li>
+    <li><a href="{% url opts|admin_urlname:'changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a></li>
+    <li>{{ title }}</li>
+  </ul>
+{% endblock %}
+
+{% block content %}
+<div class="g-d-c">
+  <form method="post" novalidate>{% csrf_token %}
+    <fieldset class="module grp-module">
+      <h2>📋 Kopiuj poziomy wydawców na kolejny rok</h2>
+      <div class="grp-row">
+        <p class="grp-description">Poziomy wydawców z roku źródłowego zostaną skopiowane do roku docelowego. Wpisów, które w roku docelowym już istnieją, nie zmieniamy. Aliasy wydawców są pomijane. Nic nie zostanie zapisane, dopóki nie klikniesz „Zastosuj”.</p>
+      </div>
+      {% if form.non_field_errors %}
+        <div class="grp-row grp-errors">{{ form.non_field_errors }}</div>
+      {% endif %}
+      {% for pole in form %}
+        <div class="grp-row{% if pole.errors %} grp-errors{% endif %}">
+          <div class="c-1">{{ pole.label_tag }}</div>
+          <div class="c-2">{{ pole }}{{ pole.errors }}</div>
+        </div>
+      {% endfor %}
+    </fieldset>
+
+    {% if plan %}
+      <input type="hidden" name="podglad_dla" value="{{ plan.rok_zrodlowy }}-{{ plan.rok_docelowy }}">
+      <div class="grp-module">
+        <h2>Podgląd: z roku {{ plan.rok_zrodlowy }} na rok {{ plan.rok_docelowy }}</h2>
+        <div class="grp-row">Zostanie utworzonych: <strong>{{ plan.do_utworzenia|length }}</strong></div>
+        <div class="grp-row">Pominiętych, bo w roku {{ plan.rok_docelowy }} jest już taki sam poziom: <strong>{{ plan.identyczne }}</strong></div>
+        <div class="grp-row">Pominiętych, bo w roku {{ plan.rok_docelowy }} jest już inny poziom (rozbieżności, niżej): <strong>{{ plan.rozbieznosci|length }}</strong></div>
+        {% if plan.pominiete_aliasy %}
+          <div class="grp-row">Pominiętych aliasów wydawców: <strong>{{ plan.pominiete_aliasy }}</strong></div>
+        {% endif %}
+      </div>
+
+      {% if plan.rozbieznosci %}
+        <div class="grp-module">
+          <h2>⚠️ Rozbieżności — te wpisy nie zostaną zmienione: {{ plan.rozbieznosci|length }}</h2>
+          <div class="grp-row">
+            <p class="grp-description">Jeśli poziom w roku {{ plan.rok_docelowy }} jest błędny, popraw go ręcznie w formularzu wydawcy.</p>
+          </div>
+          <table class="grp-table" style="width: 100%">
+            <thead>
+              <tr><th>Wydawca</th><th>Poziom w roku {{ plan.rok_zrodlowy }}</th><th>Poziom w roku {{ plan.rok_docelowy }}</th></tr>
+            </thead>
+            <tbody>
+              {% for r in plan.rozbieznosci %}
+                <tr>
+                  <td><a href="{% url 'admin:bpp_wydawca_change' r.wydawca.pk %}" target="_blank">{{ r.wydawca.nazwa }}</a></td>
+                  <td>{{ r.zrodlowy.get_poziom_display }}</td>
+                  <td>{{ r.istniejacy.get_poziom_display }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% endif %}
+
+      {% if not plan.jest_cos_do_zrobienia %}
+        <div class="grp-module">
+          <div class="grp-row"><p class="grp-description">Nie ma nic do skopiowania.</p></div>
+        </div>
+      {% endif %}
+    {% endif %}
+
+    <div class="grp-module grp-submit-row grp-fixed-footer">
+      <ul>
+        <li class="grp-float-left"><a href="{% url opts|admin_urlname:'changelist' %}" class="grp-button grp-cancel-link">{% trans "Cancel" %}</a></li>
+        {% if plan.jest_cos_do_zrobienia %}
+          <li><input type="submit" name="zastosuj" value="📋 Zastosuj — utwórz {{ plan.do_utworzenia|length }}" class="grp-button grp-default" /></li>
+          <li><input type="submit" name="podglad" value="Odśwież podgląd" class="grp-button" /></li>
+        {% else %}
+          <li><input type="submit" name="podglad" value="Pokaż podgląd" class="grp-button grp-default" /></li>
+        {% endif %}
+      </ul>
+    </div>
+  </form>
+</div>
+{% endblock %}

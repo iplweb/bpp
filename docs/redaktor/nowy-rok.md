@@ -46,7 +46,9 @@ warunki:
   „N”) i wymiarem etatu.
 - [ ] **Punktacja czasopism** na nowy rok.
 - [ ] **Dyscypliny czasopism** na nowy rok.
-- [ ] **Poziomy wydawców** na nowy rok (dla książek i rozdziałów).
+- [ ] **Poziomy wydawców** na nowy rok (dla książek i rozdziałów) —
+  przycisk „📋 Kopiuj na kolejny rok” na liście wydawców, potem
+  sprawdzenie rozbieżności.
 - [ ] Prace z nowego roku wpisane **przed** uzupełnieniem danych —
   otwarte i zapisane ponownie, a dyscypliny przy autorach uzupełnione.
 
@@ -204,10 +206,27 @@ Punkty monografii i rozdziałów zależą od **poziomu wydawcy w danym roku**
 (**Wprowadzanie danych → Wydawcy**, sekcja **„poziomy wydawcy”**:
 rok + poziom I lub II). Bez
 wpisu na nowy rok wydawca jest traktowany jak wydawca bez poziomu.
-Uzupełnij poziomy ręcznie albo poproś administratora systemu o skopiowanie
-poziomów z poprzedniego roku — BPP ma do tego polecenie serwisowe
-(`klonuj_poziom_wydawcy`), które nie nadpisuje poziomów już wpisanych na
-nowy rok.
+Najprościej skopiować poziomy z poprzedniego roku i poprawić tylko te, które
+się zmieniły:
+
+1. Otwórz **Wprowadzanie danych → Wydawcy** i kliknij w prawym górnym rogu
+   **„📋 Kopiuj na kolejny rok”**.
+2. Wybierz **rok źródłowy** (domyślnie bieżący) i **rok docelowy**
+   (domyślnie następny), kliknij **„Pokaż podgląd”**.
+3. Podgląd pokazuje, ile poziomów zostanie utworzonych, ile pominiętych,
+   bo w roku docelowym jest już taki sam poziom, oraz listę
+   **rozbieżności** — wydawców, którzy w roku docelowym mają już **inny**
+   poziom (nazwa wydawcy prowadzi do jego formularza). Nic nie jest jeszcze
+   zapisane.
+4. Kliknij **„📋 Zastosuj”**. Poziomy zapisują się jednocześnie, a
+   komunikat nad listą wydawców podsumowuje, ile utworzono i ile pominięto.
+
+Kopiowanie **nigdy nie zmienia** poziomów już wpisanych na rok docelowy —
+rozbieżności popraw ręcznie w formularzu wydawcy. Aliasy wydawców są
+pomijane (poziom ma tylko wydawca docelowy). Rok docelowy musi być inny niż
+źródłowy. Funkcja jest dostępna dla administratora (superużytkownika) i
+członków grupy „wprowadzanie danych”. Skopiowane poziomy sprawdź z wykazem
+wydawnictw na nowy rok — wykaz może się zmienić.
 
 ## Prace wpisane przed uzupełnieniem danych
 
