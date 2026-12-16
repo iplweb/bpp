@@ -259,6 +259,13 @@ takich wierszy (można je potem odznaczać pojedynczo). Używaj jej tylko przy
 imporcie do świeżej bazy — w bazie z wieloletnim dorobkiem przepięłaby
 historyczne afiliacje.
 
+W instalacji, w której jedna baza obsługuje kilka uczelni, prace są
+przepinane tylko z jednostek uczelni, dla której robisz import. Jeśli
+aktualna jednostka osoby należy do innej uczelni (osoba pracuje w obu),
+przepięcia nie ma, a w kolumnie przepięcia widać informację „bez przepięcia
+— aktualna jednostka … należy do innej uczelni”. Afiliacje tej drugiej
+uczelni zostają bez zmian.
+
 ## Przechowywanie plików
 
 Wgrany plik XLSX jest automatycznie usuwany z serwera po 90 dniach (wartość

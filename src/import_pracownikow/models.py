@@ -559,6 +559,26 @@ class ImportPracownikow(LiveOperation):
             .distinct()
         )
 
+    def jednostki_innej_uczelni(self, jednostka_ids):
+        """Podzbiór ``jednostka_ids`` należący do INNEJ uczelni niż uczelnia
+        importu (FD 730, federacja: wiele uczelni w jednej bazie).
+
+        Przepięcie prac wolno robić tylko z jednostek uczelni importu — autor
+        zatrudniony w dwóch uczelniach (np. UAFM i Vizja) może mieć aktualną
+        jednostkę w tej drugiej, a jej afiliacji import nie może ruszać. Gdy
+        uczelni importu nie da się ustalić (``uczelnia_do_integracji`` →
+        ``None``) — pusty zbiór, czyli zachowanie jak dotąd. Jedno zapytanie
+        dla całego zbioru (bez N+1)."""
+        uczelnia = self.uczelnia_do_integracji()
+        ids = {j for j in jednostka_ids if j is not None}
+        if uczelnia is None or not ids:
+            return set()
+        return set(
+            Jednostka.objects.filter(pk__in=ids)
+            .exclude(uczelnia=uczelnia)
+            .values_list("pk", flat=True)
+        )
+
     def liczniki_ludzi_z_xls(self):
         """Rozkład wierszy importu po statusie dopasowania autora
         (``confidence``) — dane kafelka „Ludzie z XLS" na hubie.
@@ -2193,7 +2213,9 @@ class ImportPracownikowStanowisko(models.Model):
         return f"{self.nazwa_zrodlowa} ({self.tryb} → {self.decyzja})"
 
 
-def wiersz_kwalifikuje_do_przepiecia(autor_id, stara_id, jednostka_id, pary_z_pliku):
+def wiersz_kwalifikuje_do_przepiecia(
+    autor_id, stara_id, jednostka_id, pary_z_pliku, *, jednostki_innej_uczelni
+):
     """Czy wiersz kwalifikuje się do przepięcia prac (§10 D6/D7, F1/F2/F3).
 
     Wspólny warunek dla podglądu (kolumna/toggle/bulk) i fazy commit — MUSI
@@ -2204,12 +2226,18 @@ def wiersz_kwalifikuje_do_przepiecia(autor_id, stara_id, jednostka_id, pary_z_pl
     True gdy: autor ustawiony, stara i nowa jednostka ustawione (F2) i różne
     (jest co przepiąć), a para ``(autor_id, stara_id)`` NIE jest parą Z PLIKU
     (stara jednostka nie jest potwierdzona jako aktywny etat w innym wierszu —
-    inaczej „pułapka drugiego etatu”, F1).
+    inaczej „pułapka drugiego etatu”, F1), a stara jednostka NIE należy do
+    innej uczelni niż uczelnia importu (``jednostki_innej_uczelni`` z
+    ``ImportPracownikow.jednostki_innej_uczelni``, FD 730 — afiliacje innej
+    uczelni federacji zostają nietknięte). Parametr jest obowiązkowy, żeby
+    żadne wywołanie nie pominęło tego warunku.
     """
     if autor_id is None or stara_id is None or jednostka_id is None:
         return False
     if stara_id == jednostka_id:
         return False
     if (autor_id, stara_id) in pary_z_pliku:
+        return False
+    if stara_id in jednostki_innej_uczelni:
         return False
     return True

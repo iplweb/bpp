@@ -394,6 +394,9 @@ def _wykonaj_przepiecia(parent, stare_jednostki, user, p):
     przepieto_wierszy = 0
     przepieto_prac = 0
     pary_z_pliku = parent.pary_z_pliku()
+    # FD 730: stara jednostka z innej uczelni federacji → nie przepinamy (ten
+    # sam warunek co w podglądzie, liczony ze snapshotu).
+    innej_uczelni = parent.jednostki_innej_uczelni(stare_jednostki.values())
     juz_przepiete = set()
     for row in (
         parent.importpracownikowrow_set.filter(
@@ -414,8 +417,21 @@ def _wykonaj_przepiecia(parent, stare_jednostki, user, p):
                 "== docelowa (brak zmiany do przepięcia)"
             )
             continue
+        if stara_id in innej_uczelni:
+            if row.log_zmian is None:
+                row.log_zmian = {"autor": [], "autor_jednostka": []}
+            row.log_zmian["przepiecie_pominiete"] = (
+                "pominięto — aktualna jednostka autora należy do innej uczelni; "
+                "jej prace zostają bez zmian"
+            )
+            row.save(update_fields=["log_zmian"])
+            continue
         if not wiersz_kwalifikuje_do_przepiecia(
-            row.autor_id, stara_id, row.jednostka_id, pary_z_pliku
+            row.autor_id,
+            stara_id,
+            row.jednostka_id,
+            pary_z_pliku,
+            jednostki_innej_uczelni=innej_uczelni,
         ):
             continue
         # F3: duplikat autora z tą samą starą jednostką — przepinamy raz.
