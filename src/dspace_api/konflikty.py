@@ -8,6 +8,8 @@ oznacza, że ktoś je zmienił w repozytorium — BPP nie nadpisuje go bez
 potwierdzenia (konflikt).
 """
 
+from dspace_api.pola import jak_zapisze_dspace
+
 
 def pola_zarzadzane(mapowanie_pol, baza, dc):
     """Pola DSpace, którymi BPP zarządza przy tej aktualizacji: włączone
@@ -28,8 +30,11 @@ def _pusty(x):
 def _wartosc(wpis):
     """Wartość metadanej bez dodatków, które DSpace wprowadza sam
     (``place``, ``confidence``, kolejność kluczy, brak ``language`` zamiast
-    ``None``)."""
-    value = wpis.get("value")
+    ``None``, znaki sterujące zamienione na spacje — patrz
+    :func:`dspace_api.pola.jak_zapisze_dspace`; dzięki temu rekordy wysłane,
+    zanim BPP zaczęło tak czyścić wartości, nie dają fałszywych
+    konfliktów)."""
+    value = jak_zapisze_dspace(wpis.get("value"))
     if isinstance(value, str):
         value = value.strip()
     return {
