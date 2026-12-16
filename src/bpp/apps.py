@@ -76,6 +76,14 @@ class BppConfig(AppConfig):
 
         self._podepnij_inwalidacje_cache_publicznego()
 
+        # Receivery ``post_save`` dla Uczelni i Rzeczownika, które czyszczą
+        # cache kontekstu (górny pasek, ustawienia uczelni na stronach prac),
+        # żyją w module context processora. Bez tego importu podpinają się
+        # dopiero przy pierwszym renderowaniu szablonu, więc zapis Uczelni
+        # z ``manage.py shell``, polecenia czy Celery nie czyścił cache —
+        # strony pokazywały stare ustawienia do godziny (TTL).
+        from .context_processors import uczelnia as _uczelnia_cp  # noqa: F401
+
         # Ensure BppUserAdmin takes precedence over microsoft_auth's UserAdmin
         self._register_bpp_user_admin()
 
