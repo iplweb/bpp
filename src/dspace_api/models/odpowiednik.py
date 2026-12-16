@@ -105,6 +105,13 @@ class Dopasowanie_DSpace(models.Model):
         ZAKONCZONE = "zakonczone", "zakończone"
         BLAD = "blad", "błąd"
 
+    class KIERUNEK(models.TextChoices):
+        OD_BPP = "bpp", "każdy rekord BPP w wyszukiwarce repozytorium"
+        OD_REPOZYTORIUM = (
+            "repozytorium",
+            "całe repozytorium pobrane i porównane z rekordami BPP",
+        )
+
     uczelnia = models.ForeignKey(
         "bpp.Uczelnia", on_delete=models.CASCADE, verbose_name="Uczelnia"
     )
@@ -124,6 +131,19 @@ class Dopasowanie_DSpace(models.Model):
     do_sprawdzenia = models.PositiveIntegerField("Rekordów do sprawdzenia", default=0)
     bez_odpowiednika = models.PositiveIntegerField("Bez odpowiednika", default=0)
     blad = models.TextField("Opis błędu", blank=True, default="")
+    kierunek = models.CharField(
+        "Sposób wyszukiwania",
+        max_length=16,
+        choices=KIERUNEK.choices,
+        blank=True,
+        default="",
+        help_text="Wybierany automatycznie: gdy repozytorium jest małe "
+        "w porównaniu z BPP, taniej jest pobrać je w całości (po 100 pozycji "
+        "na zapytanie) niż pytać o każdy rekord BPP osobno.",
+    )
+    pozycji_repozytorium = models.PositiveIntegerField(
+        "Pozycji w repozytorium", null=True, blank=True
+    )
     zastosuj_pewne_od_razu = models.BooleanField(
         "Od razu zastosuj pewne dopasowania (zgodny DOI)",
         default=False,

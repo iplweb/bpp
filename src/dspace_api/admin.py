@@ -47,8 +47,10 @@ from dspace_api.wyszukiwanie import normalizuj_adres_api_dspace, sprawdz_api_dsp
 OPIS_WYSZUKIWANIA = (
     "Automat przeszukuje publiczne API repozytorium DSpace uczelni i dla "
     "każdej pracy z BPP, która nie ma jeszcze linku do repozytorium, szuka "
-    "odpowiednika: najpierw po DOI, potem po tytule i roku. Repozytorium "
-    "jest tylko czytane — nic w nim nie zmieniamy, nie trzeba też loginu ani "
+    "odpowiednika: najpierw po DOI, potem po tytule i roku. Gdy repozytorium "
+    "jest małe w porównaniu z BPP, automat pobiera je w całości (po 100 "
+    "pozycji na zapytanie) i porównuje z rekordami BPP na miejscu — wynik "
+    "jest ten sam, a zapytań dużo mniej. Repozytorium jest tylko czytane — nic w nim nie zmieniamy, nie trzeba też loginu ani "
     "hasła. Wynikiem są propozycje: pewne (zgodny DOI) i prawdopodobne "
     "(zgodny tytuł i rok), które zatwierdzasz albo odrzucasz. Link do "
     "repozytorium pojawia się na stronie pracy dopiero po zatwierdzeniu "
@@ -747,6 +749,8 @@ class Dopasowanie_DSpaceAdmin(_TylkoDostepneUczelnieMixin, admin.ModelAdmin):
         "zakonczono",
         "utworzyl",
         "postep",
+        "kierunek",
+        "pozycji_repozytorium",
         "pewne_czekaja",
         "prawdopodobne_czekaja",
         "bez_odpowiednika",

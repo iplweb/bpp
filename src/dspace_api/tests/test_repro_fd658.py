@@ -277,7 +277,7 @@ def test_przeszukaj_tworzy_propozycje_i_pomija_powiazane(uczelnia_dspace):
 
     klient = _klient(odpowiedzi)
     d = Dopasowanie_DSpace.objects.create(uczelnia=uczelnia_dspace)
-    przeszukaj(d, klient=klient)
+    przeszukaj(d, klient=klient, kierunek=Dopasowanie_DSpace.KIERUNEK.OD_BPP)
 
     d.refresh_from_db()
     assert d.status == Dopasowanie_DSpace.STATUS.ZAKONCZONE
@@ -307,7 +307,9 @@ def test_przeszukaj_przerywa_po_serii_bledow(uczelnia_dspace):
         raise requests.ConnectionError("brak połączenia")
 
     d = Dopasowanie_DSpace.objects.create(uczelnia=uczelnia_dspace)
-    przeszukaj(d, klient=_klient(odpowiedzi))
+    przeszukaj(
+        d, klient=_klient(odpowiedzi), kierunek=Dopasowanie_DSpace.KIERUNEK.OD_BPP
+    )
     d.refresh_from_db()
     assert d.status == Dopasowanie_DSpace.STATUS.BLAD
     assert "brak połączenia" in d.blad
