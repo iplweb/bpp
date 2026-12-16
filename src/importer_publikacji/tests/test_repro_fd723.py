@@ -9,6 +9,7 @@ pierwszeństwo. Testy nie łączą się z PBN.
 
 from datetime import timedelta
 from unittest.mock import MagicMock
+from uuid import UUID
 
 import pytest
 from django.utils import timezone
@@ -227,7 +228,7 @@ def test_transport_bez_tokenu_nie_autoryzuje_interaktywnie(uczelnia):
         transport.authorize(transport.base_url, "aplikacja", "x")
 
 
-def test_zdjecie_z_profilu_usuwa_nieaktualne_przypiecie(
+def test_pusta_odpowiedz_profilu_niczego_nie_kasuje(
     admin_client,
     redaktor_w_pbn,
     rekord,  # noqa: F811
@@ -235,14 +236,17 @@ def test_zdjecie_z_profilu_usuwa_nieaktualne_przypiecie(
     publikacja_pbn,  # noqa: F811
     mocker,
 ):
+    """PBN tworzy wpis profilu z opóźnieniem po wysyłce — brak wpisu nie
+    musi znaczyć, że publikację zdjęto z profilu."""
+    _przypnij(uczelnia, publikacja_pbn, HASH_1)
     _profil_v2(uczelnia, publikacja_pbn, HASH_2)
     _klient(mocker, uczelnia, [])
 
     res = admin_client.post(_url(rekord), {"odswiez": "1"}, follow=True)
 
-    assert "nie ma tej publikacji" in res.content.decode()
-    assert not PublikacjaInstytucji_V2.objects.exists()
-    assert _oznaczone(publikacja_pbn, uczelnia) == []
+    assert "nie zwrócił wpisu tej publikacji" in res.content.decode()
+    assert PublikacjaInstytucji_V2.objects.count() == 1
+    assert _oznaczone(publikacja_pbn, uczelnia) == [HASH_2]
 
 
 def test_nowy_uuid_wpisu_zastepuje_stary(
@@ -272,11 +276,82 @@ def test_wpis_innej_publikacji_z_pbn_jest_pomijany(
 ):
     obcy = _wpis_v2(_instytucja(uczelnia), HASH_3)
     obcy["objectId"] = "5e709189878c28a04737ffff"
-    _klient(mocker, uczelnia, [obcy, {"objectId": UID}])
+    _klient(mocker, uczelnia, [obcy])
 
     admin_client.post(_url(rekord), {"odswiez": "1"}, follow=True)
 
     assert not PublikacjaInstytucji_V2.objects.exists()
+
+
+@pytest.mark.parametrize(
+    "wadliwy",
+    [{"objectId": UID}, {"uuid": "abc", "objectId": UID}, "tekst"],
+    ids=["bez-uuid", "zly-uuid", "nie-slownik"],
+)
+def test_wadliwa_odpowiedz_profilu_zostawia_dane(
+    admin_client,
+    redaktor_w_pbn,
+    rekord,  # noqa: F811
+    uczelnia,
+    publikacja_pbn,  # noqa: F811
+    mocker,
+    wadliwy,
+):
+    _profil_v2(uczelnia, publikacja_pbn, HASH_2)
+    _klient(mocker, uczelnia, [wadliwy])
+
+    res = admin_client.post(_url(rekord), {"odswiez": "1"}, follow=True)
+
+    assert res.status_code == 200
+    assert "oznaczenie może być nieaktualne" in res.content.decode()
+    assert PublikacjaInstytucji_V2.objects.get().json_data["versionHash"] == HASH_2
+
+
+def test_nowy_uuid_nie_kasuje_wpisow_innej_uczelni_ani_publikacji(
+    admin_client,
+    redaktor_w_pbn,
+    rekord,  # noqa: F811
+    uczelnia,
+    publikacja_pbn,  # noqa: F811
+    mocker,
+):
+    from pbn_api.models import Publication
+
+    _profil_v2(uczelnia, publikacja_pbn, HASH_2)
+    inna_uczelnia = PublikacjaInstytucji_V2.objects.create(
+        uuid="bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        objectId=publikacja_pbn,
+        json_data=_wpis_v2(baker.make(Institution).pk, HASH_1),
+    )
+    inna_praca = PublikacjaInstytucji_V2.objects.create(
+        uuid="cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        objectId=Publication.objects.create(mongoId="5e709189878c28a04737eeee"),
+        json_data=_wpis_v2(uczelnia.pbn_uid_id, HASH_1),
+    )
+    nowy = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+    _klient(mocker, uczelnia, [_wpis_v2(uczelnia.pbn_uid_id, HASH_3, uuid=nowy)])
+
+    admin_client.post(_url(rekord), {"odswiez": "1"}, follow=True)
+
+    assert set(PublikacjaInstytucji_V2.objects.values_list("uuid", flat=True)) == {
+        UUID(str(inna_uczelnia.uuid)),
+        UUID(str(inna_praca.uuid)),
+        UUID(nowy),
+    }
+
+
+def test_nietypowa_odpowiedz_przy_pobieraniu_publikacji_nie_daje_500(
+    admin_client,
+    rekord,  # noqa: F811
+    mocker,
+):
+    client, _ = _klient(mocker, None, [])
+    client.get_publication_by_id.side_effect = KeyError("message")
+
+    res = admin_client.post(_url(rekord), {"odswiez": "1"}, follow=True)
+
+    assert res.status_code == 200
+    assert "Nie udało się pobrać aktualnych danych z PBN" in res.content.decode()
 
 
 def test_nietypowa_odpowiedz_pbn_nie_daje_bledu_500(

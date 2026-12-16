@@ -1,6 +1,7 @@
 """Pobieranie danych do wzbogacania rekordu: CrossRef i PBN (z wersjami)."""
 
 import logging
+import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
 
@@ -287,6 +288,10 @@ def odswiez_z_pbn(rekord, uczelnia) -> str:
         PraceSerwisoweException,
         AccessDeniedException,
         requests.RequestException,
+        # Nietypowa odpowiedź PBN (np. 403 bez pola ``message``) —
+        # ``pbn_client`` wywraca się na parsowaniu; nie może to dać 500.
+        KeyError,
+        TypeError,
     ) as e:
         logger.warning("PBN: nie pobrano publikacji %s: %s", rekord.pbn_uid_id, e)
         return "Nie udało się pobrać aktualnych danych z PBN — spróbuj za chwilę."
@@ -296,16 +301,25 @@ def odswiez_z_pbn(rekord, uczelnia) -> str:
     return ""
 
 
+def _poprawny_uuid(wartosc) -> bool:
+    try:
+        uuid.UUID(str(wartosc))
+    except ValueError:
+        return False
+    return True
+
+
 def odswiez_profil_instytucji_z_pbn(rekord, uczelnia, pbn_token) -> str:
     """FD#723: pobierz z PBN wpis tej publikacji na profilu instytucji (sam
     odczyt, jedno zapytanie) i zapisz go jako „Publikację instytucji V2” —
     stąd bierze się oznaczenie „przypięta na profilu instytucji”.
 
     Wymaga osobistego tokenu PBN redaktora. Zwraca komunikat dla redaktora
-    albo ``""``. Przy błędzie lokalne dane zostają bez zmian. Po udanym
-    odczycie lokalne wpisy V2 tej publikacji i instytucji, których PBN już
-    nie zwraca (publikacja zdjęta z profilu, nowy UUID wpisu), są usuwane —
-    inaczej zostawałoby nieaktualne oznaczenie."""
+    albo ``""``. Lokalne dane zmieniamy tylko po poprawnej, niepustej
+    odpowiedzi: wtedy wpisy V2 tej publikacji i instytucji, których PBN już
+    nie zwraca (nowy UUID wpisu), są usuwane. Pusta odpowiedź niczego nie
+    kasuje — PBN tworzy wpis profilu z opóźnieniem po wysyłce, więc brak
+    wpisu nie musi znaczyć, że publikację zdjęto z profilu."""
     from django.db import transaction
 
     from pbn_api.models import PublikacjaInstytucji_V2
@@ -319,20 +333,17 @@ def odswiez_profil_instytucji_z_pbn(rekord, uczelnia, pbn_token) -> str:
             "przy wysyłce rekordu do PBN. Żeby odświeżyć je teraz, zaloguj się "
             "do PBN i kliknij „Odśwież z PBN” ponownie."
         )
+    nieudane = (
+        "Nie udało się sprawdzić w PBN, która wersja jest przypięta na "
+        "profilu instytucji — oznaczenie może być nieaktualne."
+    )
     try:
         client = _klient_pbn_bez_ponowien(uczelnia, pbn_token=pbn_token)
         # Zapis taguje wiersz V2 uczelnią klienta (instalacje wielouczelniane).
         client.uczelnia = uczelnia
-        wpisy = [
-            wpis
-            for wpis in client.get_institution_publication_v2(
-                objectId=rekord.pbn_uid_id
-            )
-            if isinstance(wpis, dict)
-            and wpis.get("uuid")
-            and wpis.get("objectId") == rekord.pbn_uid_id
-            and wpis.get("institutionId") == uczelnia.pbn_uid_id
-        ]
+        odpowiedz = list(
+            client.get_institution_publication_v2(objectId=rekord.pbn_uid_id)
+        )
     except (
         ValueError,
         HttpException,
@@ -350,10 +361,28 @@ def odswiez_profil_instytucji_z_pbn(rekord, uczelnia, pbn_token) -> str:
             rekord.pbn_uid_id,
             exc_info=True,
         )
-        return (
-            "Nie udało się sprawdzić w PBN, która wersja jest przypięta na "
-            "profilu instytucji — oznaczenie może być nieaktualne."
+        return nieudane
+    if not odpowiedz:
+        return "PBN nie zwrócił wpisu tej publikacji na profilu instytucji."
+    if not all(
+        isinstance(wpis, dict) and _poprawny_uuid(wpis.get("uuid"))
+        for wpis in odpowiedz
+    ):
+        # Niespodziewany kształt odpowiedzi — nie ufamy jej w całości.
+        logger.warning(
+            "PBN: nietypowa odpowiedź profilu instytucji dla %s: %r",
+            rekord.pbn_uid_id,
+            odpowiedz[:3],
         )
+        return nieudane
+    wpisy = [
+        wpis
+        for wpis in odpowiedz
+        if wpis.get("objectId") == rekord.pbn_uid_id
+        and wpis.get("institutionId") == uczelnia.pbn_uid_id
+    ]
+    if not wpisy:
+        return "PBN nie zwrócił wpisu tej publikacji na profilu instytucji."
     with transaction.atomic():
         PublikacjaInstytucji_V2.objects.filter(
             objectId_id=rekord.pbn_uid_id,
@@ -361,8 +390,6 @@ def odswiez_profil_instytucji_z_pbn(rekord, uczelnia, pbn_token) -> str:
         ).exclude(uuid__in=[wpis["uuid"] for wpis in wpisy]).delete()
         for wpis in wpisy:
             zapisz_publikacje_instytucji_v2(client, wpis)
-    if not wpisy:
-        return "Na profilu instytucji w PBN nie ma tej publikacji."
     return ""
 
 
