@@ -398,3 +398,16 @@ def test_wzbogacanie_zero_miesiecy_jest_widoczne(wydawnictwo_ciagle, openaccess_
 def test_zepsuta_data_1970_z_pbn_jest_pomijana():
     oa = {**OA, "releaseDate": "1970-01-01T00:33:45Z"}
     assert openaccess_pbn.data_udostepnienia(oa) == (None, None, None)
+
+
+def test_rok_spoza_zakresu_nie_kasuje_pelnej_daty(wydawnictwo_ciagle, openaccess_data):
+    """Rok udostępnienia, którego model nie przyjmie, nie zastępuje
+    poprawnej pełnej daty w BPP."""
+    wydawnictwo_ciagle.openaccess_data_opublikowania = datetime.date(2024, 3, 1)
+    wydawnictwo_ciagle.save()
+    oa = {"releaseDateYear": 2999, "releaseDateMonth": "JANUARY"}
+
+    assert openaccess_pbn.data_udostepnienia(oa) == (None, None, None)
+    w = _po_kluczu(porownaj(wydawnictwo_ciagle, _publikacja(oa)))
+    assert w[KLUCZ_DATY_OA].status == BRAK_W_ZRODLE
+    assert not w[KLUCZ_DATY_OA].mozna_przeniesc

@@ -72,6 +72,10 @@ def data_udostepnienia(oa: dict | None):
     ``None``. Bez niej: miesiąc i rok (``releaseDateMonth``/``Year``).
     Sam rok (stare dane PBN) pomijamy — PBN odrzuca taki zapis, a BPP go nie
     przyjmuje (jak w imporcie z PBN). Nieznany miesiąc — też pomijamy."""
+    from bpp.models.abstract.openaccess import (
+        OPENACCESS_ROK_MAX_W_PRZOD,
+        OPENACCESS_ROK_MIN,
+    )
     from pbn_api.adapters.wydawnictwo import PBN_MIESIACE
 
     if not oa:
@@ -91,10 +95,19 @@ def data_udostepnienia(oa: dict | None):
     if rok is None or not miesiac:
         return None, None, None
     try:
-        return None, int(rok), PBN_MIESIACE.index(miesiac) + 1
-    except ValueError:
-        logger.warning("Nieznany miesiąc udostępnienia OA z PBN: %r", miesiac)
+        rok, numer = int(rok), PBN_MIESIACE.index(miesiac) + 1
+    except (TypeError, ValueError):
+        logger.warning(
+            "Nieznany miesiąc/rok udostępnienia OA z PBN: %r %r", miesiac, rok
+        )
         return None, None, None
+    # Ten sam zakres, co walidacja pola w modelu — zapis idzie z pominięciem
+    # walidacji, więc rok spoza zakresu odrzucamy tutaj.
+    rok_max = datetime.date.today().year + OPENACCESS_ROK_MAX_W_PRZOD
+    if not OPENACCESS_ROK_MIN <= rok <= rok_max:
+        logger.warning("Rok udostępnienia OA z PBN spoza zakresu: %r", rok)
+        return None, None, None
+    return None, rok, numer
 
 
 def ilosc_miesiecy(oa: dict | None):
