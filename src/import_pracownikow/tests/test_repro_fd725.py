@@ -154,3 +154,115 @@ def test_bez_uczelni_dotychczasowe_zachowanie(dwie_uczelnie):
     jednostka, status, _sim = sklasyfikuj_jednostke(NAZWA_Z_PLIKU)
     assert jednostka == obca
     assert status == STATUS_TWARDY
+
+
+# --- decyzje sprzed poprawki: jednostka cudzej uczelni w zapisanej decyzji ---
+
+
+class _Log:
+    def __init__(self):
+        self.komunikaty = []
+
+    def log(self, msg):
+        self.komunikaty.append(msg)
+
+
+def _decyzja(imp, **kw):
+    return baker.make(
+        ImportPracownikowJednostka,
+        parent=imp,
+        nazwa_zrodlowa=NAZWA_Z_PLIKU,
+        skrot_sugerowany="WNS",
+        **kw,
+    )
+
+
+def test_integracja_zapomina_utworzona_z_innej_uczelni(dwie_uczelnie, admin_user):
+    """Decyzja przeżyła ponowną analizę z ``utworzona`` = jednostka cudzej
+    uczelni (import sprzed poprawki). Integracja jej nie używa, czyści ją
+    i rozstrzyga decyzję od nowa (tu: tworzy jednostkę we własnej uczelni)."""
+    vizja, _uafm, obca = dwie_uczelnie
+    imp = baker.make(ImportPracownikow, owner=admin_user, uczelnia=vizja)
+    dec = _decyzja(
+        imp,
+        tryb=ImportPracownikowJednostka.TRYB_BRAK,
+        decyzja=ImportPracownikowJednostka.DECYZJA_AKCEPTUJ,
+        utworzona=obca,
+    )
+    log = _Log()
+    jednostka, utworzono = _rozstrzygnij_jedna_decyzje(
+        dec, vizja, lambda: None, set(), log
+    )
+    assert jednostka != obca
+    assert jednostka.uczelnia == vizja
+    assert utworzono is True
+    dec.refresh_from_db()
+    assert dec.utworzona_id != obca.pk
+    assert any("innej uczelni" in k for k in log.komunikaty)
+
+
+def test_integracja_nie_mapuje_na_jednostke_innej_uczelni(dwie_uczelnie, admin_user):
+    vizja, _uafm, obca = dwie_uczelnie
+    imp = baker.make(ImportPracownikow, owner=admin_user, uczelnia=vizja)
+    dec = _decyzja(
+        imp,
+        tryb=ImportPracownikowJednostka.TRYB_BRAK,
+        decyzja=ImportPracownikowJednostka.DECYZJA_MAPUJ,
+        wybrana_jednostka=obca,
+    )
+    jednostka, _ = _rozstrzygnij_jedna_decyzje(dec, vizja, lambda: None, set(), _Log())
+    assert jednostka is None
+
+
+def test_integracja_nie_akceptuje_zgadywania_z_innej_uczelni(dwie_uczelnie, admin_user):
+    vizja, _uafm, obca = dwie_uczelnie
+    imp = baker.make(ImportPracownikow, owner=admin_user, uczelnia=vizja)
+    dec = _decyzja(
+        imp,
+        tryb=ImportPracownikowJednostka.TRYB_ZGADYWANIE,
+        decyzja=ImportPracownikowJednostka.DECYZJA_AKCEPTUJ,
+        auto_jednostka=obca,
+    )
+    jednostka, _ = _rozstrzygnij_jedna_decyzje(dec, vizja, lambda: None, set(), _Log())
+    assert jednostka is None
+
+
+def test_integracja_wlasna_utworzona_nadal_uzywana(dwie_uczelnie, admin_user):
+    """Strażnik idempotencji: ``utworzona`` z własnej uczelni zostaje."""
+    vizja, _uafm, _obca = dwie_uczelnie
+    wlasna = baker.make(Jednostka, nazwa="Jednostka A", skrot="JA", uczelnia=vizja)
+    imp = baker.make(ImportPracownikow, owner=admin_user, uczelnia=vizja)
+    dec = _decyzja(
+        imp,
+        tryb=ImportPracownikowJednostka.TRYB_BRAK,
+        decyzja=ImportPracownikowJednostka.DECYZJA_AKCEPTUJ,
+        utworzona=wlasna,
+    )
+    jednostka, utworzono = _rozstrzygnij_jedna_decyzje(
+        dec, vizja, lambda: None, set(), _Log()
+    )
+    assert jednostka == wlasna
+    assert utworzono is False
+
+
+# --- wydział (jednostka top-level) dobierany w obrębie uczelni ------------------
+
+
+def test_matchuj_wydzial_po_dawnej_nazwie_tylko_we_wlasnej_uczelni(dwie_uczelnie):
+    """Nazwa z kolumny „wydział” to aktualna nazwa wydziału uczelni B i dawna
+    nazwa wydziału uczelni A — dla importu A wygrywa wydział A."""
+    from import_common.core.tytul_funkcja import matchuj_wydzial
+
+    vizja, uafm, _obca = dwie_uczelnie
+    baker.make(
+        Jednostka, nazwa="Wydział Prawa", skrot="WP-B", uczelnia=uafm, parent=None
+    )
+    wydzial_a = baker.make(
+        Jednostka,
+        nazwa="Wydział Prawa i Administracji",
+        skrot="WPiA",
+        uczelnia=vizja,
+        parent=None,
+        poprzednie_nazwy="Wydział Prawa",
+    )
+    assert matchuj_wydzial("Wydział Prawa", uczelnia=vizja) == wydzial_a

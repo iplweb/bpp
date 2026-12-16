@@ -43,7 +43,7 @@ def wytnij_skrot(jednostka):
     return jednostka, None
 
 
-def _wydzial_filtr(wydzial):
+def _wydzial_filtr(wydzial, uczelnia=None):
     """``Q`` zawężające jednostki do dawnego wydziału podanego NAZWĄ.
 
     Faza C (#438): „wydział" = jednostka top-level. ``matchuj_wydzial`` zwraca
@@ -53,7 +53,7 @@ def _wydzial_filtr(wydzial):
     korzenia, gdy żaden root nie pasuje."""
     from .tytul_funkcja import matchuj_wydzial
 
-    root = matchuj_wydzial(wydzial)
+    root = matchuj_wydzial(wydzial, uczelnia=uczelnia)
     if root is not None:
         return Q(wydzial=root) | Q(pk=root.pk)
     return Q(wydzial__nazwa__iexact=wydzial)
@@ -103,7 +103,7 @@ def matchuj_jednostke(nazwa, wydzial=None, *, uczelnia=None):
 
         return jednostki.get(
             Q(nazwa__istartswith=nazwa) | Q(skrot__istartswith=nazwa),
-            _wydzial_filtr(wydzial),
+            _wydzial_filtr(wydzial, uczelnia),
         )
 
     except Jednostka.MultipleObjectsReturned as e:
@@ -112,7 +112,7 @@ def matchuj_jednostke(nazwa, wydzial=None, *, uczelnia=None):
 
         return jednostki.get(
             Q(nazwa__iexact=nazwa) | Q(skrot__iexact=nazwa),
-            _wydzial_filtr(wydzial),
+            _wydzial_filtr(wydzial, uczelnia),
         )
 
 

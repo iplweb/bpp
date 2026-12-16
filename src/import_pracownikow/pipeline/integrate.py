@@ -507,11 +507,39 @@ def _resolve_parent_dla_decyzji(dec, uczelnia, pobierz_parent_domyslny):
     """Efektywny parent nowej jednostki. Jawny ``wybrany_parent`` wygrywa; dla
     ``None`` semantyka zależy od ``uzywaj_wydzialow``: root (False) albo domyślny
     węzeł-wydział (True, tworzony leniwie przez ``pobierz_parent_domyslny``)."""
-    if dec.wybrany_parent_id is not None:
+    if dec.wybrany_parent_id is not None and not _z_innej_uczelni(
+        dec.wybrany_parent, uczelnia
+    ):
         return dec.wybrany_parent
     if uczelnia is not None and uczelnia.uzywaj_wydzialow:
         return pobierz_parent_domyslny()
     return None
+
+
+def _z_innej_uczelni(jednostka, uczelnia):
+    """True gdy ``jednostka`` należy do innej uczelni niż uczelnia importu.
+
+    Decyzje o jednostkach przeżywają ponowną analizę (reconciler zachowuje
+    ``utworzona``/``wybrana_jednostka``/``wybrany_parent``), więc import sprzed
+    poprawki FD#725 może trzymać jednostkę cudzej uczelni — integracja nie może
+    jej ślepo ufać. ``uczelnia=None`` (nieustalona) → bez sprawdzania."""
+    return (
+        uczelnia is not None
+        and jednostka is not None
+        and jednostka.uczelnia_id != uczelnia.pk
+    )
+
+
+def _tylko_z_uczelni(jednostka, dec, uczelnia, p):
+    """``jednostka`` albo ``None`` (z wpisem w dzienniku), gdy należy do innej
+    uczelni niż import."""
+    if _z_innej_uczelni(jednostka, uczelnia):
+        p.log(
+            f"Pominięto jednostkę «{jednostka}» dla «{dec.nazwa_zrodlowa}» — "
+            "należy do innej uczelni niż ten import."
+        )
+        return None
+    return jednostka
 
 
 def _rozstrzygnij_jedna_decyzje(
@@ -525,15 +553,20 @@ def _rozstrzygnij_jedna_decyzje(
     (albo dołącz do istniejącej po iexact — wariant wielkości liter / drift bazy).
     Tworzenie wymaga jednoznacznej uczelni; przy jej braku — log i None."""
     if dec.utworzona_id is not None:
-        return dec.utworzona, False
+        if _tylko_z_uczelni(dec.utworzona, dec, uczelnia, p) is not None:
+            return dec.utworzona, False
+        # Rozstrzygnięcie z wcześniejszego przebiegu wskazuje cudzą uczelnię
+        # (FD#725) — zapominamy je i rozstrzygamy decyzję od nowa.
+        dec.utworzona = None
+        dec.save(update_fields=["utworzona"])
 
     if dec.decyzja == ImportPracownikowJednostka.DECYZJA_POMIN:
         return None, False
     if dec.decyzja == ImportPracownikowJednostka.DECYZJA_MAPUJ:
-        return dec.wybrana_jednostka, False
+        return _tylko_z_uczelni(dec.wybrana_jednostka, dec, uczelnia, p), False
     # DECYZJA_AKCEPTUJ
     if dec.tryb == ImportPracownikowJednostka.TRYB_ZGADYWANIE:
-        return dec.auto_jednostka, False
+        return _tylko_z_uczelni(dec.auto_jednostka, dec, uczelnia, p), False
 
     # tryb BRAK → utwórz. Case-insensitive re-match tuż przed create chroni przed
     # duplikatem (wariant wielkości liter / drift bazy między analizą a commitem).
@@ -547,7 +580,8 @@ def _rozstrzygnij_jedna_decyzje(
         p.log(
             f"Nie utworzono jednostki «{dec.nazwa_zrodlowa}» — jednostka o tej "
             f"nazwie istnieje już w innej uczelni ({istniejaca.uczelnia}). "
-            "Wskaż jednostkę ręcznie (Mapuj na) albo zmień nazwę w pliku."
+            "Ponów analizę i wskaż jednostkę ręcznie (Mapuj na) albo zmień "
+            "nazwę w pliku."
         )
         return None, False
     if uczelnia is None:
