@@ -185,7 +185,7 @@ def test_link_scientist_no_autor_id(client, admin_user):
     assert response.status_code == 200
     data = json.loads(response.content)
     assert data["status"] == "error"
-    assert "No autor_id provided" in data["message"]
+    assert "Nie podano autora" in data["message"]
 
 
 @pytest.mark.django_db
@@ -202,7 +202,7 @@ def test_link_scientist_autor_not_found(client, admin_user):
     assert response.status_code == 200
     data = json.loads(response.content)
     assert data["status"] == "error"
-    assert "Autor not found" in data["message"]
+    assert "Nie znaleziono autora" in data["message"]
 
 
 @pytest.mark.django_db
@@ -226,7 +226,7 @@ def test_link_scientist_autor_already_linked(client, admin_user):
     assert response.status_code == 200
     data = json.loads(response.content)
     assert data["status"] == "error"
-    assert "already linked to different PBN UID" in data["message"]
+    assert "ma już przypisany inny profil PBN" in data["message"]
 
 
 @pytest.mark.django_db
