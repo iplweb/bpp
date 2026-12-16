@@ -2,6 +2,7 @@ from dal import autocomplete
 from django import forms
 from django.contrib import admin, messages
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import IntegrityError
 from django.shortcuts import redirect
 from django.template.response import TemplateResponse
 from django.urls import path, reverse
@@ -220,7 +221,19 @@ class WydawcaAdmin(
     def _zastosuj_kopiowanie_poziomow(self, request, plan):
         # Plan liczymy ponownie przy zapisie (nie ufamy podglądowi sprzed
         # chwili), więc komunikat podaje to, co faktycznie zapisano.
-        utworzone = zastosuj_kopiowanie(plan)
+        try:
+            utworzone = zastosuj_kopiowanie(plan)
+        except IntegrityError:
+            # Ktoś w tej samej chwili skopiował te same lata (drugi redaktor,
+            # podwójne kliknięcie) — transakcja wycofana, nic nie zapisano.
+            self.message_user(
+                request,
+                "Nie zapisano zmian: w międzyczasie ktoś dodał poziomy na rok "
+                f"{plan.rok_docelowy}. Otwórz kopiowanie ponownie i sprawdź "
+                "podgląd.",
+                messages.ERROR,
+            )
+            return redirect(reverse("admin:bpp_wydawca_kopiuj_poziomy"))
         komunikat = (
             f"Skopiowano poziomy wydawców z roku {plan.rok_zrodlowy} "
             f"na rok {plan.rok_docelowy}: utworzono {utworzone}, "

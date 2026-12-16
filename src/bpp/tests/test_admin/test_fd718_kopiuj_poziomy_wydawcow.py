@@ -87,6 +87,19 @@ def test_zastosuj_aktualizuje_liste_poziomow(denorms):
     assert wydawca.lista_poziomow == [[2026, 2], [2027, 2]]
 
 
+@pytest.mark.django_db
+def test_zaplanuj_pomija_wydawcow_z_kosza():
+    wydawca = baker.make(Wydawca)
+    Poziom_Wydawcy.objects.create(wydawca=wydawca, rok=2026, poziom=2)
+    wydawca.delete()  # do kosza (soft-delete)
+    assert Wydawca.global_objects.get(pk=wydawca.pk).deleted_at is not None
+
+    plan = zaplanuj_kopiowanie(2026, 2027)
+
+    assert plan.do_utworzenia == []
+    assert plan.pominiete_kosz == 1
+
+
 # --- widok -------------------------------------------------------------------
 
 
@@ -179,6 +192,29 @@ def test_ten_sam_rok_blad_walidacji(admin_client, dane):
     assert res.status_code == 200
     assert "Rok docelowy musi być inny" in res.content.decode()
     assert res.context["plan"] is None
+
+
+@pytest.mark.django_db
+def test_zastosuj_rownoczesny_zapis_bez_bledu_500(admin_client, dane, mocker):
+    """Wpis dodany przez kogoś między planem a zapisem → komunikat, nie 500."""
+    from django.db import IntegrityError
+
+    mocker.patch(
+        "bpp.admin.wydawca.zastosuj_kopiowanie", side_effect=IntegrityError
+    )
+    res = admin_client.post(
+        reverse(URL),
+        {
+            "rok_zrodlowy": 2026,
+            "rok_docelowy": 2027,
+            "podglad_dla": "2026-2027",
+            "zastosuj": "1",
+        },
+        follow=True,
+    )
+
+    assert res.status_code == 200
+    assert "Nie zapisano zmian" in str(list(res.context["messages"])[0])
 
 
 @pytest.mark.django_db

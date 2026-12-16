@@ -223,7 +223,7 @@ się zmieniły:
 
 Kopiowanie **nigdy nie zmienia** poziomów już wpisanych na rok docelowy —
 rozbieżności popraw ręcznie w formularzu wydawcy. Aliasy wydawców są
-pomijane (poziom ma tylko wydawca docelowy). Rok docelowy musi być inny niż
+pomijane (poziom ma tylko wydawca docelowy), podobnie wydawcy z kosza. Rok docelowy musi być inny niż
 źródłowy. Funkcja jest dostępna dla administratora (superużytkownika) i
 członków grupy „wprowadzanie danych”. Skopiowane poziomy sprawdź z wykazem
 wydawnictw na nowy rok — wykaz może się zmienić.

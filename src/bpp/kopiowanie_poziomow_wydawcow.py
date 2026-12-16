@@ -44,6 +44,9 @@ class PlanKopiowania:
     # Poziomy źródłowe przypięte do aliasów — aliasom nie wolno przypisywać
     # poziomu (``Poziom_Wydawcy.clean``), więc ich nie kopiujemy.
     pominiete_aliasy: int = 0
+    # Wydawcy w koszu — poziomu na nowy rok nie potrzebują, a denorm
+    # i tak nie odświeżyłby im ``lista_poziomow``.
+    pominiete_kosz: int = 0
 
     @property
     def jest_cos_do_zrobienia(self):
@@ -69,6 +72,9 @@ def zaplanuj_kopiowanie(rok_zrodlowy, rok_docelowy):
         .order_by("wydawca__nazwa", "wydawca_id")
     )
     for pw in zrodlowe:
+        if pw.wydawca.deleted_at is not None:
+            plan.pominiete_kosz += 1
+            continue
         if pw.wydawca.alias_dla_id is not None:
             plan.pominiete_aliasy += 1
             continue

@@ -22,7 +22,7 @@
     <fieldset class="module grp-module">
       <h2>📋 Kopiuj poziomy wydawców na kolejny rok</h2>
       <div class="grp-row">
-        <p class="grp-description">Poziomy wydawców z roku źródłowego zostaną skopiowane do roku docelowego. Wpisów, które w roku docelowym już istnieją, nie zmieniamy. Aliasy wydawców są pomijane. Nic nie zostanie zapisane, dopóki nie klikniesz „Zastosuj”.</p>
+        <p class="grp-description">Poziomy wydawców z roku źródłowego zostaną skopiowane do roku docelowego. Wpisów, które w roku docelowym już istnieją, nie zmieniamy. Aliasy wydawców i wydawcy z kosza są pomijani. Nic nie zostanie zapisane, dopóki nie klikniesz „Zastosuj”.</p>
       </div>
       {% if form.non_field_errors %}
         <div class="grp-row grp-errors">{{ form.non_field_errors }}</div>
@@ -44,6 +44,9 @@
         <div class="grp-row">Pominiętych, bo w roku {{ plan.rok_docelowy }} jest już inny poziom (rozbieżności, niżej): <strong>{{ plan.rozbieznosci|length }}</strong></div>
         {% if plan.pominiete_aliasy %}
           <div class="grp-row">Pominiętych aliasów wydawców: <strong>{{ plan.pominiete_aliasy }}</strong></div>
+        {% endif %}
+        {% if plan.pominiete_kosz %}
+          <div class="grp-row">Pominiętych wydawców z kosza: <strong>{{ plan.pominiete_kosz }}</strong></div>
         {% endif %}
       </div>
 
