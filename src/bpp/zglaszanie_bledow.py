@@ -87,8 +87,8 @@ def ustaw_uzytkownika(user):
 
     Bez tego zdarzenie nie mówi, komu się wysypało (``SENTRY_SEND_DEFAULT_PII``
     jest wyłączone, więc integracja Django użytkownika nie dołącza). Login
-    w postaci adresu e-mail i tak zamaskuje Relay (``[email]``) — wtedy
-    zostaje ``id``. Ustawia na bieżącym scope izolacji: żądanie i zadanie
+    w postaci adresu e-mail (np. logowanie Microsoft) pomijamy już tutaj —
+    nie polegamy na Relayu, który może być niedostępny — zostaje ``id``. Ustawia na bieżącym scope izolacji: żądanie i zadanie
     Celery mają każde własny, więc użytkownik nie przecieka dalej.
     Anonim (albo ``None``) i nieskonfigurowane Sentry — nic nie robi (bez
     klienta nie ma scope'u per żądanie, użytkownik zostałby w scope'ie
@@ -98,7 +98,11 @@ def ustaw_uzytkownika(user):
         return
     if not sentry_skonfigurowany():
         return
-    sentry_sdk.set_user({"id": str(user.pk), "username": user.get_username()})
+    dane = {"id": str(user.pk)}
+    login = user.get_username()
+    if login and "@" not in login:
+        dane["username"] = login
+    sentry_sdk.set_user(dane)
 
 
 def capture_exception(

@@ -317,7 +317,11 @@ def _wykonaj_odpiecia(parent):
                 autor_id=aj.autor_id, jednostka_id=aj.jednostka_id
             ).exists():
                 continue
-            if aj.autor.deleted_at is not None:
+            # Blokada wiersza autora do końca transakcji: ``Autor.delete()``
+            # też go blokuje (``sprawdz_stan_kosza``), więc autor nie trafi do
+            # kosza między tym sprawdzeniem a zakończeniem zatrudnienia.
+            autor = Autor.global_objects.select_for_update().get(pk=aj.autor_id)
+            if autor.deleted_at is not None:
                 # Autor trafił do kosza (np. po analizie importu) — nie zmieniamy
                 # rekordów z kosza. Zapisujemy powód: pokazuje go wynik importu
                 # i log zmian, a ponowna integracja tego odpięcia nie wykona.
@@ -334,7 +338,7 @@ def _wykonaj_odpiecia(parent):
                 continue
             with zmiana_rekordu(
                 None,
-                aj.autor,
+                autor,
                 f"Zakończono zatrudnienie: {aj.jednostka} z dniem {yesterday} "
                 f"(osoba spoza pliku). {_opis_importu(parent)}",
             ):

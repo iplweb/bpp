@@ -119,3 +119,21 @@ def test_bez_sentry_nie_zostawia_uzytkownika_w_scope():
     with sentry_sdk.isolation_scope() as scope:
         ustaw_uzytkownika(user)
         assert scope._user is None
+
+
+@pytest.mark.django_db
+def test_login_emailowy_nie_trafia_do_zgloszenia(transport, monkeypatch):
+    """Login w postaci e-maila (logowanie Microsoft) nie wychodzi nawet przy
+    niedziałającym Relayu — zostaje samo ``id``."""
+    from bpp import sentry_config
+
+    monkeypatch.setattr(sentry_config, "pii_strip_event", None)
+    email = "ewa" + "@example.com"
+    user = baker.make("bpp.BppUser", username=email, email=email)
+    with sentry_sdk.isolation_scope():
+        ustaw_uzytkownika(user)
+        _zglos()
+
+    (zdarzenie,) = transport.zdarzenia
+    assert zdarzenie["user"] == {"id": str(user.pk)}
+    assert email not in str(zdarzenie)
