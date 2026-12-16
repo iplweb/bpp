@@ -117,8 +117,14 @@ z **różnymi** numerami ORCID (albo identyfikatorami PBN) i osoby o różnych
 pełnych imionach (Jan i Jerzy) nigdy nie są uznawane za tę samą — nawet
 przy tym samym nazwisku i inicjale. Gdy źródło podaje sam inicjał, a w
 rekordzie jest kilku autorów o tym nazwisku i inicjale, osoba dostaje
-wynik **„do sprawdzenia”** — rozstrzygnij to w formularzu rekordu. Przy pracach z bardzo długą listą autorów pokazywane są same
-różnice.
+wynik **„do sprawdzenia”** — rozstrzygnij to w formularzu rekordu.
+„Do sprawdzenia” dostaje też osoba, której nazwisko i pełne imię się
+zgadzają, ale PBN podaje inny identyfikator osoby niż zapisany u autora
+w BPP. Jeśli w BPP jest osobny rekord autora z identyfikatorem podanym
+przez PBN, wiersz pokazuje go z linkiem do **deduplikatora autorów** —
+zwykle to ten sam człowiek zapisany w BPP dwa razy; po scaleniu
+(zob. [Duplikaty autorów](duplikaty.md)) osoba będzie zgodna. Przy pracach
+z bardzo długą listą autorów pokazywane są same różnice.
 
 ### Dodawanie brakujących autorów {#brakujacy-autorzy}
 

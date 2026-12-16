@@ -209,7 +209,7 @@
                                     <td>{{ a.zrodlo|default:"—" }}</td>
                                     <td>{{ a.nr_bpp|default_if_none:"" }}</td>
                                     <td>{{ a.bpp|default:"—" }}</td>
-                                    <td>{{ a.status }}{% if a.sposob %} <span class="bpp-przygaszony">(dopasowano: {{ a.sposob }})</span>{% endif %}</td>
+                                    <td>{{ a.status }}{% if a.sposob %} <span class="bpp-przygaszony">(dopasowano: {{ a.sposob }})</span>{% endif %}{% if a.autor_wg_pbn %}<br>👥 W PBN tę pracę ma przypisaną osoba, która w BPP jest osobnym rekordem autora: <a href="{% url 'admin:bpp_autor_change' a.autor_wg_pbn.pk %}" target="_blank">{{ a.autor_wg_pbn }}</a> (ID {{ a.autor_wg_pbn.pk }}). To zwykle ten sam człowiek zdublowany w BPP — sprawdź i scal w <a href="{% url 'deduplikator_autorow:duplicate_authors' %}?search_lastname={{ a.autor_wg_pbn.nazwisko|urlencode }}" target="_blank">deduplikatorze autorów</a>.{% endif %}</td>
                                 </tr>
                             {% endfor %}
                         </tbody>
