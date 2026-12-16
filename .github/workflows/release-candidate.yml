@@ -276,6 +276,8 @@ jobs:
           # mimo zalogowania, 16.12.2026). Obrazy z docker.io BuildKit ciągnie przez
           # mirror Google'a (mirror.gcr.io, bez limitów); czego mirror nie ma, idzie
           # wprost z Docker Huba. Push (buildcache, obrazy) dalej trafia do docker.io.
+          # Sam obraz BuildKita też z mirrora (setup-buildx domyślnie ciągnie go z docker.io).
+          driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
           buildkitd-config-inline: |
             [registry."docker.io"]
               mirrors = ["mirror.gcr.io"]
