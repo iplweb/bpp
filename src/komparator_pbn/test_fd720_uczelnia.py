@@ -118,7 +118,7 @@ def test_pulpit_liczniki_tylko_biezacej_uczelni(admin_client, dane):
         "/admin/pbn_api/publication/?odpowiednik=brak&status=ACTIVE",
         "/admin/pbn_api/publication/?odpowiednik=jest&status=DELETED",
         "/admin/pbn_api/scientist/?from_institution_api__exact=1&odpowiednik=brak",
-        "/admin/pbn_api/scientist/?status=DELETED",
+        "/admin/pbn_api/scientist/?status=DELETED&odpowiednik=jest",
         "/admin/bpp/wydawnictwo_ciagle/?pbn_uid_id__isnull=True",
     ],
 )
@@ -148,3 +148,35 @@ def test_jedna_uczelnia_bez_zawezania(admin_client, uczelnia1, settings):
     assert response.context["tylko_biezaca_uczelnia"] is False
     assert response.context["filtr_uczelni_admin"] == ""
     assert "Pokazuję tylko rekordy uczelni" not in response.content.decode()
+
+
+KAFELKI = {
+    "pbn_publications_not_in_bpp": (
+        "/admin/pbn_api/publication/?odpowiednik=brak&status=ACTIVE"
+        "&year__gte=2026&year__lte=2030"
+    ),
+    "deleted_pbn_in_bpp": "/admin/pbn_api/publication/?odpowiednik=jest&status=DELETED",
+    "deleted_pbn_scientists_in_bpp": (
+        "/admin/pbn_api/scientist/?status=DELETED&odpowiednik=jest"
+    ),
+}
+
+
+@pytest.mark.django_db
+def test_licznik_rowny_liscie_z_kafelka_w_przypadkach_brzegowych(admin_client, dane):
+    """Recenzja PR 1430: licznik i lista z kafelka liczą tą samą regułą."""
+    u1, u2 = dane
+    # Naukowiec skasowany w PBN, zatrudniony w U1, bez autora w BPP.
+    skasowany = _naukowiec_pbn(u1)
+    skasowany.status = "DELETED"
+    skasowany.save()
+    # Publikacja skasowana w PBN: w BPP tylko autorzy U2, w lustrze
+    # oświadczenie U1 — należy do obu uczelni.
+    wspolna = _publikacja_pbn(u1, status="DELETED")
+    _praca(u2, pbn_uid=wspolna)
+
+    for host in (U1, U2):
+        ctx = admin_client.get(URL, **host).context
+        for klucz, url in KAFELKI.items():
+            lista = admin_client.get(url + "&uczelnia=biezaca", **host)
+            assert ctx[klucz] == lista.context["cl"].result_count, (host, klucz)

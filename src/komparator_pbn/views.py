@@ -8,9 +8,7 @@ from bpp.models import Wydawnictwo_Ciagle, Wydawnictwo_Zwarte
 from bpp.models.wydawnictwo_ciagle import Wydawnictwo_Ciagle_Autor
 from bpp.models.wydawnictwo_zwarte import Wydawnictwo_Zwarte_Autor
 from bpp.util.uczelnia_scope import (
-    scope_autor_do_uczelni,
     scope_publikacje_do_uczelni,
-    scope_rekord_do_uczelni,
     tylko_jedna_uczelnia,
 )
 from ewaluacja_common.okres import lata_okresu
@@ -112,7 +110,12 @@ class KomparatorMainView(TemplateView):
             publicationId__year__lte=rok_do,
         )
         if zawezaj:
-            pbn_statements = pbn_statements.filter(institutionId_id=uczelnia.pbn_uid_id)
+            # Bez „Odpowiednika w PBN” nie wiadomo, które oświadczenia są jej.
+            pbn_statements = (
+                pbn_statements.filter(institutionId_id=uczelnia.pbn_uid_id)
+                if uczelnia.pbn_uid_id is not None
+                else pbn_statements.none()
+            )
         pbn_statements = pbn_statements.count()
 
         # Count PBN publications never downloaded (not in BPP)
@@ -165,21 +168,40 @@ class KomparatorMainView(TemplateView):
 
         # Count deleted PBN publications that still exist in BPP
         # Get all pbn_uid_ids from BPP that point to DELETED Publications
-        deleted_pbn_in_bpp = scope_rekord_do_uczelni(
-            Rekord.objects.exclude(pbn_uid_id__isnull=True).filter(
-                pbn_uid__status="DELETED"
-            ),
-            uczelnia,
-        ).count()
+        if zawezaj:
+            # Liczymy publikacje PBN tą samą regułą, co lista admina, do której
+            # prowadzi kafelek (``odpowiednik=jest&status=DELETED&uczelnia=…``).
+            deleted_pbn_in_bpp = (
+                Publication.objects.filter(
+                    status="DELETED", mongoId__in=bpp_pbn_uids_subquery
+                )
+                .filter(q_publikacje_pbn_uczelni(uczelnia))
+                .count()
+            )
+        else:
+            deleted_pbn_in_bpp = (
+                Rekord.objects.exclude(pbn_uid_id__isnull=True)
+                .filter(pbn_uid__status="DELETED")
+                .count()
+            )
 
         # Count deleted PBN scientists that still exist in BPP
         # Get all authors in BPP that have pbn_uid pointing to DELETED Scientists
-        deleted_pbn_scientists_in_bpp = scope_autor_do_uczelni(
-            Autor.objects.exclude(pbn_uid_id__isnull=True).filter(
-                pbn_uid__status="DELETED"
-            ),
-            uczelnia,
-        ).count()
+        if zawezaj:
+            # Jak wyżej: ta sama reguła, co lista naukowców z kafelka.
+            deleted_pbn_scientists_in_bpp = (
+                Scientist.objects.filter(
+                    status="DELETED", mongoId__in=bpp_autor_pbn_uids_subquery
+                )
+                .filter(q_naukowcy_pbn_uczelni(uczelnia))
+                .count()
+            )
+        else:
+            deleted_pbn_scientists_in_bpp = (
+                Autor.objects.exclude(pbn_uid_id__isnull=True)
+                .filter(pbn_uid__status="DELETED")
+                .count()
+            )
 
         # Count deleted PBN journals (sources) that still have publications in BPP
         # Get all sources in BPP that have pbn_uid pointing to DELETED Journals
