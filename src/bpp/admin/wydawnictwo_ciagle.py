@@ -15,6 +15,7 @@ from bpp.admin.filters import (
     OstatnioZmienionePrzezFilter,
     PBN_UID_IDObecnyFilter,
     PBNStatusFilter,
+    PublikacjaBiezacejUczelniFilter,
     UtworzonePrzezFilter,
     ZrodloUsunieteWPBNFilter,
 )
@@ -434,6 +435,7 @@ class Wydawnictwo_CiagleAdmin(
         PBNStatusFilter,
         ZrodloUsunieteWPBNFilter,
         BezJakichkolwiekDyscyplinFilter,
+        PublikacjaBiezacejUczelniFilter,
     ]
 
     autocomplete_fields = [

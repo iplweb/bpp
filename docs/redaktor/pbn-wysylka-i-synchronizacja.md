@@ -470,6 +470,22 @@ redagowania: **Uczelnia** → pole **„Odpowiednik w PBN”**. Bez niego zamias
 listy pojawia się komunikat, że nie da się ustalić, które oświadczenia
 dotyczą tej uczelni. W instalacji z jedną uczelnią nic nie trzeba ustawiać.
 
+W takiej instalacji także **komparator PBN** i **komparator publikacji PBN**
+pokazują tylko rekordy uczelni, pod której adresem pracujesz (nad listą
+widać napis „Pokazuję tylko rekordy uczelni …”):
+
+- praca BPP należy do uczelni, gdy ma co najmniej jednego autora
+  z jednostki tej uczelni — prace wspólne kilku uczelni widać u każdej
+  z nich;
+- publikacja i naukowiec z PBN należą do uczelni, gdy PBN wiąże je z jej
+  instytucją (oświadczenie, publikacja instytucji, zatrudnienie) albo gdy
+  ich odpowiednik w BPP należy do uczelni.
+
+Kafelki komparatora PBN prowadzą do list w module redagowania z włączonym
+filtrem **„uczelnia: tylko …”** (po prawej stronie listy), więc lista
+pokazuje te same rekordy co licznik. Źródła skasowane w PBN, zduplikowani
+autorzy i komparator źródeł są wspólne dla wszystkich uczelni.
+
 Komparator publikacji pokazuje **gotowe wyniki ostatniego przeliczenia** —
 nad listą widać „Stan na …” (datę przeliczenia). Przycisk **Przelicz
 porównanie** uruchamia w tle porównanie **wszystkich** prac powiązanych
