@@ -23,7 +23,7 @@ def usun_odpiecia_innych_uczelni(apps, schema_editor):
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("import_pracownikow", "0028_nadpisuj_daty_zatrudnienia"),
+        ("import_pracownikow", "0029_odpiecie_powod_pominiecia"),
     ]
 
     operations = [

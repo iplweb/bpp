@@ -132,7 +132,7 @@ def test_migracja_usuwa_niewykonane_odpiecia_innych_uczelni(federacja):
     )
 
     migracja = importlib.import_module(
-        "import_pracownikow.migrations.0029_fd729_usun_odpiecia_innych_uczelni"
+        "import_pracownikow.migrations.0030_fd729_usun_odpiecia_innych_uczelni"
     )
     migracja.usun_odpiecia_innych_uczelni(apps, None)
 
