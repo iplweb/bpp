@@ -43,7 +43,7 @@ def wytnij_skrot(jednostka):
     return jednostka, None
 
 
-def _wydzial_filtr(wydzial):
+def _wydzial_filtr(wydzial, uczelnia=None):
     """``Q`` zawężające jednostki do dawnego wydziału podanego NAZWĄ.
 
     Faza C (#438): „wydział" = jednostka top-level. ``matchuj_wydzial`` zwraca
@@ -53,56 +53,70 @@ def _wydzial_filtr(wydzial):
     korzenia, gdy żaden root nie pasuje."""
     from .tytul_funkcja import matchuj_wydzial
 
-    root = matchuj_wydzial(wydzial)
+    root = matchuj_wydzial(wydzial, uczelnia=uczelnia)
     if root is not None:
         return Q(wydzial=root) | Q(pk=root.pk)
     return Q(wydzial__nazwa__iexact=wydzial)
 
 
-def matchuj_jednostke(nazwa, wydzial=None):
+def _jednostki_uczelni(uczelnia):
+    """Bazowy queryset jednostek: wszystkie albo tylko danej uczelni.
+
+    W instalacji z kilkoma uczelniami (np. federacja) dopasowanie MUSI być
+    zawężone do uczelni importu — inaczej „Wydział Nauk Społecznych” z pliku
+    jednej uczelni trafiał prefiksem w „Wydział Nauk Społecznych i Filologii”
+    innej uczelni (FD#725). ``None`` = bez zawężenia (dotychczasowe zachowanie)."""
+    qs = Jednostka.objects.all()
+    if uczelnia is not None:
+        qs = qs.filter(uczelnia=uczelnia)
+    return qs
+
+
+def matchuj_jednostke(nazwa, wydzial=None, *, uczelnia=None):
     if nazwa is None:
         return
 
+    jednostki = _jednostki_uczelni(uczelnia)
     nazwa = normalize_nazwa_jednostki(nazwa)
     skrot = nazwa
 
     if "(" in nazwa and ")" in nazwa:
         nazwa_bez_nawiasow, skrot = wytnij_skrot(nazwa)
         try:
-            return Jednostka.objects.get(skrot=skrot)
+            return jednostki.get(skrot=skrot)
         except Jednostka.DoesNotExist:
             pass
 
     try:
-        return Jednostka.objects.get(Q(nazwa__iexact=nazwa) | Q(skrot__iexact=nazwa))
+        return jednostki.get(Q(nazwa__iexact=nazwa) | Q(skrot__iexact=nazwa))
     except Jednostka.DoesNotExist:
         if nazwa.endswith("."):
             nazwa = nazwa[:-1].strip()
 
         try:
-            return Jednostka.objects.get(
+            return jednostki.get(
                 Q(nazwa__istartswith=nazwa) | Q(skrot__istartswith=nazwa)
             )
         except Jednostka.MultipleObjectsReturned as e:
             if wydzial is None:
                 raise e
 
-        return Jednostka.objects.get(
+        return jednostki.get(
             Q(nazwa__istartswith=nazwa) | Q(skrot__istartswith=nazwa),
-            _wydzial_filtr(wydzial),
+            _wydzial_filtr(wydzial, uczelnia),
         )
 
     except Jednostka.MultipleObjectsReturned as e:
         if wydzial is None:
             raise e
 
-        return Jednostka.objects.get(
+        return jednostki.get(
             Q(nazwa__iexact=nazwa) | Q(skrot__iexact=nazwa),
-            _wydzial_filtr(wydzial),
+            _wydzial_filtr(wydzial, uczelnia),
         )
 
 
-def _pula_afiliacyjna():
+def _pula_afiliacyjna(uczelnia=None):
     """Queryset jednostek dopuszczalnych jako AUTO-dopasowanie (``zgadywanie``):
     tylko przyjmujące afiliacje i widoczne. Odzwierciedla warunki
     ``Jednostka.przyjmuje_afiliacje()`` — wyklucza jednostki obce
@@ -113,8 +127,10 @@ def _pula_afiliacyjna():
 
     Faza C (#438): marker ``jest_lustrem`` zniknął wraz z węzłami-lustrami
     (migracja 0468); wykluczenie rootów-wydziałów niesie sam ``rodzaj``."""
-    return Jednostka.objects.filter(widoczna=True, skupia_pracownikow=True).filter(
-        Q(rodzaj__isnull=True) | Q(rodzaj__autor_moze_afiliowac=True)
+    return (
+        _jednostki_uczelni(uczelnia)
+        .filter(widoczna=True, skupia_pracownikow=True)
+        .filter(Q(rodzaj__isnull=True) | Q(rodzaj__autor_moze_afiliowac=True))
     )
 
 
@@ -218,7 +234,9 @@ def dopasuj_po_skrocie(
     return najlepszy
 
 
-def sklasyfikuj_jednostke(nazwa, wydzial=None, *, prog=PROG_ZGADYWANIA_JEDNOSTKI):
+def sklasyfikuj_jednostke(
+    nazwa, wydzial=None, *, prog=PROG_ZGADYWANIA_JEDNOSTKI, uczelnia=None
+):
     """Klasyfikuje nazwę jednostki z pliku BEZ rzucania wyjątków.
 
     Zwraca ``(jednostka|None, status, similarity|None)``:
@@ -233,6 +251,10 @@ def sklasyfikuj_jednostke(nazwa, wydzial=None, *, prog=PROG_ZGADYWANIA_JEDNOSTKI
     ``matchuj_jednostke`` rzuca ``DoesNotExist``/``MultipleObjectsReturned`` —
     oba łapiemy i spadamy do trigramu/fallbacku, więc funkcja nigdy nie wywali
     analizy.
+
+    ``uczelnia`` zawęża WSZYSTKIE tory (dokładny, trigram, po skrócie) do jednostek
+    tej uczelni — import jednej uczelni nie może dopasować jednostki innej
+    (FD#725). ``None`` = bez zawężenia.
     """
     if not nazwa:
         return None, STATUS_JEDNOSTKA_BRAK, None
@@ -241,14 +263,14 @@ def sklasyfikuj_jednostke(nazwa, wydzial=None, *, prog=PROG_ZGADYWANIA_JEDNOSTKI
         return None, STATUS_JEDNOSTKA_BRAK, None
 
     try:
-        j = matchuj_jednostke(nazwa, wydzial=wydzial)
+        j = matchuj_jednostke(nazwa, wydzial=wydzial, uczelnia=uczelnia)
         if j is not None:
             return j, STATUS_JEDNOSTKA_TWARDY, None
     except (Jednostka.DoesNotExist, Jednostka.MultipleObjectsReturned):
         pass
 
     kandydaci = list(
-        _pula_afiliacyjna()
+        _pula_afiliacyjna(uczelnia)
         .annotate(
             sim=Greatest(
                 TrigramSimilarity("nazwa", nazwa_norm),
@@ -289,7 +311,7 @@ def zaproponuj_skrot(nazwa):
 
 
 def sklasyfikuj_jednostke_niepelna(
-    fragment, wydzial=None, *, prog=PROG_ZGADYWANIA_JEDNOSTKI
+    fragment, wydzial=None, *, prog=PROG_ZGADYWANIA_JEDNOSTKI, uczelnia=None
 ):
     """Klasyfikuje NIEPEŁNĄ nazwę jednostki (fragment, np. „Medyczny").
 
@@ -305,6 +327,7 @@ def sklasyfikuj_jednostke_niepelna(
     „Medycznego"). Gałąź ``icontains`` filtruje wyłącznie ``widoczna=True`` i
     IGNORUJE parametr ``wydzial`` (świadome uproszczenie — ujednoznacznienie po
     wydziale robi tylko gałąź exact/trigram ``sklasyfikuj_jednostke``).
+    ``uczelnia`` zawęża obie gałęzie do jednostek tej uczelni (FD#725).
     """
     if not fragment:
         return None, STATUS_JEDNOSTKA_BRAK, None
@@ -312,12 +335,15 @@ def sklasyfikuj_jednostke_niepelna(
     if not frag:
         return None, STATUS_JEDNOSTKA_BRAK, None
 
-    j, status, sim = sklasyfikuj_jednostke(fragment, wydzial, prog=prog)
+    j, status, sim = sklasyfikuj_jednostke(
+        fragment, wydzial, prog=prog, uczelnia=uczelnia
+    )
     if status == STATUS_JEDNOSTKA_TWARDY:
         return j, status, sim
 
     best = (
-        Jednostka.objects.filter(widoczna=True, nazwa__icontains=frag)
+        _jednostki_uczelni(uczelnia)
+        .filter(widoczna=True, nazwa__icontains=frag)
         .annotate(sim=TrigramSimilarity("nazwa", frag))
         .order_by("-sim")
         .first()

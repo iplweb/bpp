@@ -50,7 +50,9 @@ warunki:
   przycisk „📋 Kopiuj na kolejny rok” na liście wydawców, potem
   sprawdzenie rozbieżności.
 - [ ] Prace z nowego roku wpisane **przed** uzupełnieniem danych —
-  otwarte i zapisane ponownie, a dyscypliny przy autorach uzupełnione.
+  dyscypliny przy autorach uzupełnione (patrz
+  [niżej](#prace-wpisane-przed-uzupełnieniem-danych)), a prace, które już je
+  miały, przeliczone w nocy albo zapisane ponownie.
 
 !!! info "Przycisk „📋 Kopiuj na kolejny rok”"
     Dwie rzeczy można przepisać z poprzedniego roku jednym przyciskiem
@@ -83,10 +85,23 @@ przy autorze, zamiast listy dyscyplin zobaczysz:
 
 Dyscypliny, rodzaj autora i wymiar etatu najlepiej wczytać z eksportu
 POL-on: menu **operacje → import z POLON**, w formularzu podajesz **rok**,
-którego dotyczy plik. Import tworzy wpisy na ten rok, ale prac autorów
-od razu nie przelicza: sloty i punkty przeliczą się przy nocnym przeliczaniu
-(codziennie wieczorem) albo po ponownym zapisie rekordu. Szczegóły:
+którego dotyczy plik. Szczegóły:
 [Import z POL-on i liczba N](import-polon-liczba-n.md).
+
+Kiedy po imporcie przeliczają się prace autorów:
+
+- **Nowy wpis na ten rok** (autor nie miał jeszcze dyscypliny w tym roku,
+  tak jest zwykle na początku roku): prace autora od razu się nie
+  przeliczają. Sloty i punkty przeliczą się przy nocnym przeliczaniu
+  (codziennie wieczorem) albo po ponownym zapisie rekordu.
+- **Zmiana rodzaju autora** albo **usunięcie wpisu**: wszystkie prace autora
+  z tego roku przeliczają się same, w tle.
+- **Zmiana dyscypliny lub subdyscypliny**: BPP zamienia ją w pracach z tego
+  roku, w których autor miał dotychczasową dyscyplinę, i te prace przeliczają
+  się same, w tle. Prace, w których autor nie miał dyscypliny, zostają bez
+  zmian.
+- **Zmiana samego procentu albo wymiaru etatu**: prace przeliczą się przy
+  nocnym przeliczaniu albo po ponownym zapisie rekordu.
 
 ![Menu „operacje”: import z POLON, import list ministerialnych, import dyscyplin, rozbieżności dyscyplin autorów](../images/redaktor/nowy-rok/05-menu-operacje.png)
 
@@ -290,9 +305,12 @@ mają dyscyplin przy autorach i nie mają slotów. Po uzupełnieniu danych:
   jej brak). Zaznacz rekordy i wybierz akcję **„Ustaw pierwszą dyscyplinę
   autora jako dyscyplinę rekordu”** (albo drugą — dla autorów z dwiema
   dyscyplinami).
-- Sloty przeliczają się przy zapisie rekordu i przy nocnym przeliczaniu
-  (codziennie wieczorem). Import z POL-on prac od razu nie przelicza; jeśli
-  wyniki są potrzebne wcześniej, otwórz i zapisz rekord.
+- Po tej akcji sloty przeliczają się same, w tle — rekordów nie trzeba
+  ponownie zapisywać.
+- Prace, przy których autor ma już dyscyplinę, przeliczają się przy
+  zapisie rekordu i przy nocnym przeliczaniu (codziennie wieczorem). Jeśli
+  po imporcie z POL-on nowych wpisów wyniki są potrzebne wcześniej, otwórz
+  i zapisz rekord.
 
 ## Oświadczenia
 

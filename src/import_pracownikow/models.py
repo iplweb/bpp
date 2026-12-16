@@ -460,7 +460,7 @@ class ImportPracownikow(LiveOperation):
         ``Autor_Jednostka``: subquery z NULL-em daje SQL ``NOT IN (…, NULL)``
         → pusty zbiór (regresja §9). Kryteria wykluczeń: jednostka zarządzana
         automatycznie, nie-obca, powiązanie aktywne, autor ma aktualną
-        jednostkę. „Nie-obca” działa dwuwarstwowo: wykluczamy autorów, których
+        jednostkę i nie leży w koszu. „Nie-obca” działa dwuwarstwowo: wykluczamy autorów, których
         aktualna (podstawowa) jednostka to obca, ORAZ pojedyncze powiązania
         wskazujące NA obcą jednostkę (np. zagraniczna współafiliacja publikacji
         u autora zatrudnionego w realnej jednostce) — takich afiliacji nie
@@ -472,7 +472,10 @@ class ImportPracownikow(LiveOperation):
         pary_z_pliku = self.pary_z_pliku()
 
         qry = (
-            Autor_Jednostka.objects.exclude(autor__aktualna_jednostka=None)
+            # Autor w koszu nie jest „osobą spoza pliku" — nie proponujemy
+            # odpięcia jego zatrudnień (integracja i tak by je pominęła).
+            Autor_Jednostka.objects.filter(autor__deleted_at__isnull=True)
+            .exclude(autor__aktualna_jednostka=None)
             .exclude(jednostka__zarzadzaj_automatycznie=False)
             .exclude(zakonczyl_prace__lte=today)
         )
@@ -1839,8 +1842,23 @@ class ImportPracownikowOdpiecie(models.Model):
         on_delete=models.CASCADE,
         verbose_name="powiązanie autor-jednostka",
     )
+    POWOD_AUTOR_W_KOSZU = "autor_w_koszu"
+    POWOD_POMINIECIA_CHOICES = [
+        (POWOD_AUTOR_W_KOSZU, "Pominięto autora w koszu"),
+    ]
+
     zaznaczone = models.BooleanField(default=False)
     wykonane = models.BooleanField(default=False)
+    # Zaznaczone odpięcie, którego integracja świadomie NIE wykonała. Decyzja
+    # jest ostateczna dla tego importu: ponowna integracja go nie wykona,
+    # także gdy autora w międzyczasie przywrócono z kosza.
+    powod_pominiecia = models.CharField(
+        "powód pominięcia",
+        max_length=32,
+        choices=POWOD_POMINIECIA_CHOICES,
+        blank=True,
+        default="",
+    )
 
     class Meta:
         verbose_name = "odpięcie autora spoza pliku (import pracowników)"

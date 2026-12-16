@@ -17,6 +17,14 @@ from .blokada import zablokuj_rekord
 from .pola import porownaj, zastosuj
 
 
+def _token_pbn_redaktora(user) -> str:
+    """Osobisty token PBN redaktora, jeśli (prawdopodobnie) jeszcze ważny."""
+    token = getattr(user, "pbn_token", "") or ""
+    if token and user.pbn_token_possibly_valid():
+        return token
+    return ""
+
+
 def komentarz_historii(dane, przeniesione):
     """Opis zmiany do historii rekordu: skąd i które pola."""
     pola = ", ".join(dict.fromkeys(w.etykieta for w in przeniesione))
@@ -75,15 +83,25 @@ class WzbogacanieRekorduAdminMixin:
         limitem czasu; przy błędzie zostają dane pobrane wcześniej."""
         from bpp.models import Uczelnia
 
+        uwaga = ""
         if zrodlo == zrodla.CROSSREF:
             blad = zrodla.odswiez_z_crossref(obj)
         else:
-            blad = zrodla.odswiez_z_pbn(obj, Uczelnia.objects.get_for_request(request))
+            uczelnia = Uczelnia.objects.get_for_request(request)
+            blad = zrodla.odswiez_z_pbn(obj, uczelnia)
+            if not blad:
+                # FD#723: przy okazji — która wersja jest przypięta na
+                # profilu instytucji (wymaga zalogowania redaktora do PBN).
+                uwaga = zrodla.odswiez_profil_instytucji_z_pbn(
+                    obj, uczelnia, _token_pbn_redaktora(request.user)
+                )
         nazwa = zrodla.NAZWY_ZRODEL[zrodlo]
         if blad:
             messages.error(request, f"{blad} Pokazuję dane pobrane wcześniej.")
         else:
             messages.success(request, f"Pobrano aktualne dane z {nazwa}.")
+        if uwaga:
+            messages.warning(request, uwaga)
         return HttpResponseRedirect(self._wzbogac_url(obj, zrodlo, wersja=wersja))
 
     def _wzbogacany_rekord(self, request, object_id, zrodlo):

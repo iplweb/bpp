@@ -80,6 +80,30 @@ pracy (Dublin Core, schema.org) i do eksportu do repozytorium DSpace
 (pole `dc.relation.uri`). Do PBN nie jest wysyłany — PBN nie ma pola na
 dane badawcze. Patenty tego pola nie mają.
 
+## Opis bibliograficzny artykułu — rok, tom, numer, strony {#opis-artykulu}
+
+W opisie bibliograficznym artykułu (wydawnictwa ciągłego) po nazwie
+źródła stoi treść pola **„Informacje”**, a dalej pola **„Szczegóły”**
+i **„Uwagi”**.
+
+Gdy pole „Informacje” jest **puste** — tak zwykle wyglądają rekordy
+zaimportowane z PBN albo przez importer publikacji — opis składa się
+z pól **„Rok”**, **„Tom”**, **„Nr zeszytu”** i **„Strony”**:
+
+> **Architektura a natura.** [AUT.] JAN KOWALSKI. *Państwo
+> i Społeczeństwo* 2026, t. 26, nr 3, s. 12-34. DOI: 10.31749/…
+
+- Puste pole nie zostawia w opisie śladu (np. bez numeru zeszytu:
+  „2026, t. 26, s. 12-34”).
+- Jeśli wpisano „Szczegóły” (np. „s. 12-34”), strony są brane z nich,
+  a nie z pola „Strony” — żeby się nie powtarzały.
+- Jeśli pole „Informacje” jest wypełnione, opis zawiera dokładnie to, co
+  w nim wpisano; pola „Rok”, „Tom”, „Nr zeszytu” i „Strony” nie są wtedy
+  do opisu dokładane.
+
+Uczelnia, która ma własny szablon opisu bibliograficznego, zachowuje swój
+szablon — opisana wyżej zmiana dotyczy szablonu domyślnego.
+
 ## Patenty — pola i opis bibliograficzny {#patenty}
 
 Formularz patentu (**Redagowanie → Patenty**) ma, obok pól wspólnych

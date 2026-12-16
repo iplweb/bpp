@@ -255,6 +255,8 @@ def test_fetch_success_article(mock_get_client, mock_save):
             "pl": "To jest abstrakt po polsku.",
             "en": "This is an abstract.",
         },
+        # FD#722: blok Open Access — tu z samą licencją, więc pusty.
+        "pbn_open_access": None,
     }
 
     mock_client.get_publication_by_id.assert_called_once_with(SAMPLE_PBN_UID)

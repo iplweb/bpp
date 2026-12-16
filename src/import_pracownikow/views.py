@@ -1088,7 +1088,8 @@ class OdpieciaView(GroupRequiredMixin, WymagajUczelniZRequestuMixin, ListView):
 class LogZmianView(GroupRequiredMixin, WymagajUczelniZRequestuMixin, ListView):
     """Ekran audytu (item 6) — per-wiersz log zmian po integracji: utworzenia
     (autor/jednostka/tytuł), zmiany Autora i Autor_Jednostka, przepięcia prac
-    (z→do, liczba) oraz wykonane odpięcia. Owner/superuser-scoped.
+    (z→do, liczba), wykonane odpięcia oraz odpięcia pominięte z powodem
+    (np. autor w koszu). Owner/superuser-scoped.
 
     Czyta ``log_zmian`` (materializowany przez integrację) — wiersze bez zmian
     (``log_zmian`` puste) NIE są pokazywane (filtr ``log_zmian__isnull=False``
@@ -1119,11 +1120,18 @@ class LogZmianView(GroupRequiredMixin, WymagajUczelniZRequestuMixin, ListView):
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(parent_object=self.parent_object, **kwargs)
+        relacje = (
+            "autor_jednostka__autor",
+            "autor_jednostka__autor__tytul",
+            "autor_jednostka__jednostka",
+        )
         ctx["odpiecia_wykonane"] = adnotuj_pbn_instytucjonalny(
-            self.parent_object.odpiecia.filter(wykonane=True).select_related(
-                "autor_jednostka__autor",
-                "autor_jednostka__autor__tytul",
-                "autor_jednostka__jednostka",
+            self.parent_object.odpiecia.filter(wykonane=True).select_related(*relacje),
+            autor_path="autor_jednostka__autor",
+        )
+        ctx["odpiecia_pominiete"] = adnotuj_pbn_instytucjonalny(
+            self.parent_object.odpiecia.exclude(powod_pominiecia="").select_related(
+                *relacje
             ),
             autor_path="autor_jednostka__autor",
         )

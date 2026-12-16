@@ -427,3 +427,19 @@ def test_integruj_wiersz_kolizja_izolowana_oznacza_wiersz_bledny():
     assert "nakładają się" in row.log_zmian["blad"][0]
     aj.refresh_from_db()
     assert aj.rozpoczal_prace == date(2026, 7, 19)  # nic nie zapisano
+
+
+@pytest.mark.django_db
+def test_integruj_wiersz_pomija_autora_w_koszu():
+    """Autor dopasowany w analizie trafił do kosza przed zapisem — wiersz jest
+    pomijany z powodem w audycie, a rekordy autora zostają nietknięte (dawniej
+    ``Autor.DoesNotExist`` albo zapis do rekordu z kosza)."""
+    row, aj = _scenariusz_tytulowy(nadpisuj=True)
+    row.autor.delete()
+
+    assert _integruj_wiersz(row) is False
+
+    row.refresh_from_db()
+    aj.refresh_from_db()
+    assert row.log_zmian["blad"] == ["Pominięto autora w koszu"]
+    assert aj.rozpoczal_prace == date(2026, 7, 19)

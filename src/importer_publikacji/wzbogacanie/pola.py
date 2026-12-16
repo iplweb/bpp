@@ -17,6 +17,8 @@ from bpp.admin.helpers.porownanie_wersji import diff_slow
 from bpp.models import nie_zawiera_adresu_doi_org
 from import_common import porownanie_pol as reguly
 
+from .. import openaccess_pbn
+
 ZGODNE = "zgodne"
 ROZNE = "rozne"
 BRAK_W_BPP = "brak_w_bpp"
@@ -196,7 +198,7 @@ def _brak_w_zrodle_z_alternatywy(rekord, pole, alternatywa, normalizuj):
     )
 
 
-def _wiersz_slownikowy(rekord, nazwa, kod, znajdz, opis_brakujacego):
+def _wiersz_slownikowy(rekord, nazwa, kod, znajdz, opis_brakujacego, etykieta=None):
     """Wiersz dla pola wskazującego pozycję słownika BPP (język, licencja).
 
     ``znajdz(kod)`` zwraca pozycję słownika albo ``None``; nieznanej wartości
@@ -209,7 +211,7 @@ def _wiersz_slownikowy(rekord, nazwa, kod, znajdz, opis_brakujacego):
         return None
     wiersz = Wiersz(
         klucz=nazwa,
-        etykieta=_etykieta(pole),
+        etykieta=etykieta or _etykieta(pole),
         status=ZGODNE,
         bpp=str(obecna) if obecna is not None else PUSTE,
     )
@@ -526,6 +528,108 @@ def _wiersz_www(rekord, p):
     )
 
 
+#: Etykiety pól Open Access na ekranie wzbogacania — jednakowe dla wydawnictw
+#: ciągłych i zwartych (w zwartych „tryb dostępu” nie ma ``verbose_name``).
+ETYKIETY_OA = {
+    "openaccess_tryb_dostepu": "OpenAccess: tryb dostępu",
+    "openaccess_wersja_tekstu": "OpenAccess: wersja tekstu",
+    "openaccess_czas_publikacji": "OpenAccess: czas udostępnienia",
+    "openaccess_ilosc_miesiecy": "OpenAccess: ilość miesięcy",
+}
+
+KLUCZ_DATY_OA = "openaccess_data_udostepnienia"
+
+
+def _open_access(p):
+    """``(jest, blok)`` — czy źródło w ogóle podaje dane Open Access poza
+    licencją (tylko PBN; CrossRef nie ma takich pól, więc nie pokazujemy dla
+    niego wierszy „brak w źródle”) i blok ``openAccess`` (może być ``None``)."""
+    if openaccess_pbn.KLUCZ not in p.extra:
+        return False, None
+    return True, p.extra.get(openaccess_pbn.KLUCZ) or {}
+
+
+def _wiersz_oa_slownikowy(rekord, p, nazwa):
+    jest, oa = _open_access(p)
+    if not jest:
+        return None
+    return _wiersz_slownikowy(
+        rekord,
+        nazwa,
+        oa.get(openaccess_pbn.POLA_SLOWNIKOWE[nazwa]),
+        lambda kod: openaccess_pbn.znajdz_w_slowniku(type(rekord), nazwa, kod),
+        "Tej wartości nie ma w słowniku Open Access BPP (Dane systemowe).",
+        etykieta=ETYKIETY_OA[nazwa],
+    )
+
+
+def _wiersz_oa_miesiecy(rekord, p):
+    jest, oa = _open_access(p)
+    if not jest:
+        return None
+    miesiace = openaccess_pbn.ilosc_miesiecy(oa)
+    wiersz = _wiersz_prosty(
+        rekord,
+        "openaccess_ilosc_miesiecy",
+        # Jako tekst: zero to prawidłowa wartość (eksport do PBN wysyła
+        # ``months: "0"``), a ``_wiersz_prosty`` pokazałby je jako „—”.
+        str(miesiace) if miesiace is not None else None,
+        normalizuj=reguly.rok,
+        do_zapisu=int,
+    )
+    if wiersz is None:
+        return None
+    wiersz.etykieta = ETYKIETY_OA["openaccess_ilosc_miesiecy"]
+    obecna = rekord.openaccess_ilosc_miesiecy
+    wiersz.bpp = str(obecna) if obecna is not None else PUSTE
+    wiersz.zmiana = _zmiana(wiersz.status, wiersz.bpp, wiersz.zrodlo)
+    return wiersz
+
+
+def _data_oa_tekst(data, rok, miesiac):
+    if data is not None:
+        return data.strftime("%d.%m.%Y")
+    if rok is not None and miesiac is not None:
+        return f"{miesiac:02d}.{rok}"
+    return ""
+
+
+def _wiersz_oa_daty(rekord, p):
+    """Data udostępnienia w otwartym dostępie: pełna data albo miesiąc i rok
+    (FD#281). Jeden wiersz dla trzech pól rekordu — przeniesienie ustawia
+    jedną postać i czyści drugą (rekord nie może mieć obu naraz)."""
+    jest, oa = _open_access(p)
+    if not jest or any(_pole(rekord, n) is None for n in openaccess_pbn.POLA_DATY):
+        return None
+    nowe = openaccess_pbn.data_udostepnienia(oa)
+    obecne = tuple(getattr(rekord, n) for n in openaccess_pbn.POLA_DATY)
+    zrodlo, bpp = _data_oa_tekst(*nowe), _data_oa_tekst(*obecne)
+    if not zrodlo and not bpp:
+        return None
+    wiersz = Wiersz(
+        klucz=KLUCZ_DATY_OA,
+        etykieta="OpenAccess: data udostępnienia",
+        status=ZGODNE,
+        zrodlo=zrodlo or PUSTE,
+        bpp=bpp or PUSTE,
+    )
+    if not zrodlo:
+        wiersz.status = BRAK_W_ZRODLE
+        return wiersz
+    if zrodlo == bpp:
+        return wiersz
+    wiersz.status = ROZNE if bpp else BRAK_W_BPP
+    wiersz.zmiana = _zmiana(wiersz.status, wiersz.bpp, wiersz.zrodlo)
+
+    def zastosuj(r, nowe=nowe):
+        for nazwa, wartosc in zip(openaccess_pbn.POLA_DATY, nowe, strict=True):
+            setattr(r, nazwa, wartosc)
+
+    wiersz.zastosuj = zastosuj
+    wiersz.pola_rekordu = openaccess_pbn.POLA_DATY
+    return wiersz
+
+
 def _prosty(nazwa, wartosc, blizniacze=None, **opcje):
     """``blizniacze`` — wartość ze źródła dla pola ``alternatywa``."""
 
@@ -602,6 +706,20 @@ POLA = {
         _znajdz_licencje,
         "Tej licencji nie ma w słowniku licencji otwartego dostępu BPP.",
     ),
+    # FD#722: pozostałe dane Open Access (tylko PBN).
+    "openaccess_tryb_dostepu": lambda rekord, p, _jezyk: _wiersz_oa_slownikowy(
+        rekord, p, "openaccess_tryb_dostepu"
+    ),
+    "openaccess_wersja_tekstu": lambda rekord, p, _jezyk: _wiersz_oa_slownikowy(
+        rekord, p, "openaccess_wersja_tekstu"
+    ),
+    "openaccess_czas_publikacji": lambda rekord, p, _jezyk: _wiersz_oa_slownikowy(
+        rekord, p, "openaccess_czas_publikacji"
+    ),
+    "openaccess_ilosc_miesiecy": lambda rekord, p, _jezyk: _wiersz_oa_miesiecy(
+        rekord, p
+    ),
+    KLUCZ_DATY_OA: lambda rekord, p, _jezyk: _wiersz_oa_daty(rekord, p),
     "slowa_kluczowe": lambda rekord, p, _jezyk: list(
         _wiersze_slow_kluczowych(rekord, p)
     ),

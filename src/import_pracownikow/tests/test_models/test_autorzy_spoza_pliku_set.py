@@ -124,3 +124,19 @@ def test_wyklucza_afiliacje_wskazujaca_na_obca_jednostke(today):
     zbior = set(imp.autorzy_spoza_pliku_set(uczelnia=uczelnia, today=today))
     assert aj_obca not in zbior  # afiliacja DO obcej jednostki — nie odpinamy
     assert aj_realna in zbior  # afiliacja do realnej, autor spoza pliku — odpinamy
+
+
+@pytest.mark.django_db
+def test_pomija_autorow_z_kosza(today):
+    """Autor w koszu z otwartym zatrudnieniem nie jest „osobą spoza pliku" —
+    jego odpięcie wywracało integrację (``Autor.DoesNotExist``, GlitchTip
+    BPP-58, bpp-test.umlub.pl)."""
+    j = baker.make(Jednostka, zarzadzaj_automatycznie=True)
+    a = baker.make(Autor, aktualna_jednostka=j)
+    aj = baker.make(Autor_Jednostka, autor=a, jednostka=j)
+    imp = baker.make(ImportPracownikow)
+    assert aj in set(imp.autorzy_spoza_pliku_set(today=today))
+
+    a.delete()
+
+    assert list(imp.autorzy_spoza_pliku_set(today=today)) == []
