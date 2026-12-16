@@ -39,10 +39,15 @@
 {% if praca.zrodlo %}
     {# xss-ok: wynik szablonu opisu przechodzi przez safe_opis_bibliograficzny_html (nh3) #}
     <i>{{ praca.zrodlo.skrot }}</i> {{ praca.informacje|default:""|safe }}
+    {# FD#724: puste Informacje -- rok, tom, nr zeszytu i strony z pol rekordu #}
+    {% if not praca.informacje %}{{ praca.informacje_z_pol_dla_opisu|default:"" }}{% endif %}
 {% else %}
     {% if praca.informacje %}
         {# xss-ok: wynik szablonu opisu przechodzi przez safe_opis_bibliograficzny_html (nh3) #}
         {{ praca.informacje|default:""|znak_na_poczatku:" W: "|safe }}
+    {% elif praca.informacje_z_pol_dla_opisu %}
+        {# FD#724: artykul bez zrodla -- rok, tom, nr zeszytu i strony z pol rekordu #}
+        {{ praca.informacje_z_pol_dla_opisu }}
     {% else %}
         {% if praca.wydawnictwo_nadrzedne.tytul_oryginalny %}
             W: {{ praca.wydawnictwo_nadrzedne.tytul_oryginalny }}.
