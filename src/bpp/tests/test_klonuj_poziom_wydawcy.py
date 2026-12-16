@@ -1,5 +1,5 @@
 import pytest
-from django.core.management import call_command
+from django.core.management import CommandError, call_command
 from model_bakery import baker
 
 from bpp.models.wydawca import Poziom_Wydawcy, Wydawca
@@ -91,3 +91,23 @@ def test_klonuj_poziom_wydawcy_brak_danych_zrodlowych():
     call_command("klonuj_poziom_wydawcy", 2025, 2026)
 
     assert Poziom_Wydawcy.objects.filter(rok=2026).count() == 0
+
+
+@pytest.mark.django_db
+def test_klonuj_poziom_wydawcy_pomija_aliasy():
+    """Aliasom nie wolno przypisywać poziomu — polecenie ich nie kopiuje."""
+    wydawca = baker.make(Wydawca)
+    alias = baker.make(Wydawca, alias_dla=wydawca)
+    Poziom_Wydawcy.objects.bulk_create(
+        [Poziom_Wydawcy(wydawca=alias, rok=2025, poziom=1)]
+    )
+
+    call_command("klonuj_poziom_wydawcy", 2025, 2026)
+
+    assert not Poziom_Wydawcy.objects.filter(rok=2026).exists()
+
+
+@pytest.mark.django_db
+def test_klonuj_poziom_wydawcy_ten_sam_rok():
+    with pytest.raises(CommandError):
+        call_command("klonuj_poziom_wydawcy", 2025, 2025)
