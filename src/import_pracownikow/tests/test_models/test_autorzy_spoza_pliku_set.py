@@ -92,10 +92,10 @@ def test_wyklucza_obca_jednostke_uczelni(today):
     baker.make(Autor_Jednostka, autor=a, jednostka=obca)
     imp = baker.make(ImportPracownikow)
 
-    class _Uczelnia:
-        obca_jednostka_id = obca.pk
+    uczelnia = obca.uczelnia
+    uczelnia.obca_jednostka = obca
 
-    assert list(imp.autorzy_spoza_pliku_set(uczelnia=_Uczelnia(), today=today)) == []
+    assert list(imp.autorzy_spoza_pliku_set(uczelnia=uczelnia, today=today)) == []
 
 
 @pytest.mark.django_db
@@ -107,7 +107,7 @@ def test_wyklucza_afiliacje_wskazujaca_na_obca_jednostke(today):
     — realny przypadek: autor pracuje w realnej jednostce, a osobne AJ do obcej
     pochodzi z zagranicznej współafiliacji publikacji."""
     obca = baker.make(Jednostka, zarzadzaj_automatycznie=True)
-    realna = baker.make(Jednostka, zarzadzaj_automatycznie=True)
+    realna = baker.make(Jednostka, zarzadzaj_automatycznie=True, uczelnia=obca.uczelnia)
     a = baker.make(Autor)
     aj_realna = baker.make(Autor_Jednostka, autor=a, jednostka=realna)
     aj_obca = baker.make(Autor_Jednostka, autor=a, jednostka=obca)
@@ -118,9 +118,9 @@ def test_wyklucza_afiliacje_wskazujaca_na_obca_jednostke(today):
 
     imp = baker.make(ImportPracownikow)
 
-    class _Uczelnia:
-        obca_jednostka_id = obca.pk
+    uczelnia = obca.uczelnia
+    uczelnia.obca_jednostka = obca
 
-    zbior = set(imp.autorzy_spoza_pliku_set(uczelnia=_Uczelnia(), today=today))
+    zbior = set(imp.autorzy_spoza_pliku_set(uczelnia=uczelnia, today=today))
     assert aj_obca not in zbior  # afiliacja DO obcej jednostki — nie odpinamy
     assert aj_realna in zbior  # afiliacja do realnej, autor spoza pliku — odpinamy

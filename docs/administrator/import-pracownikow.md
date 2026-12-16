@@ -180,7 +180,9 @@ Na liście znajdą się wyłącznie powiązania, które:
 - są aktywne (bez daty zakończenia pracy w przeszłości),
 - dotyczą jednostki z [polem Zarządzaj automatycznie](../redaktor/jednostki.md#pole-zarządzaj-automatycznie)
   ustawionym na `TAK`,
-- nie dotyczą [obcej jednostki](../redaktor/uczelnia.md#obca-jednostka).
+- nie dotyczą [obcej jednostki](../redaktor/uczelnia.md#obca-jednostka),
+- w instalacji z kilkoma uczelniami — dotyczą jednostki uczelni, dla której
+  wykonujesz import (zatrudnień na innych uczelniach lista nie obejmuje).
 
 !!! warning
 
