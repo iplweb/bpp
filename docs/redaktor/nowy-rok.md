@@ -83,8 +83,10 @@ przy autorze, zamiast listy dyscyplin zobaczysz:
 
 Dyscypliny, rodzaj autora i wymiar etatu najlepiej wczytać z eksportu
 POL-on: menu **operacje → import z POLON**, w formularzu podajesz **rok**,
-którego dotyczy plik. Import tworzy wpisy na ten rok i od razu przelicza
-prace autorów. Szczegóły: [Import z POL-on i liczba N](import-polon-liczba-n.md).
+którego dotyczy plik. Import tworzy wpisy na ten rok, ale prac autorów
+od razu nie przelicza: sloty i punkty przeliczą się przy nocnym przeliczaniu
+(codziennie wieczorem) albo po ponownym zapisie rekordu. Szczegóły:
+[Import z POL-on i liczba N](import-polon-liczba-n.md).
 
 ![Menu „operacje”: import z POLON, import list ministerialnych, import dyscyplin, rozbieżności dyscyplin autorów](../images/redaktor/nowy-rok/05-menu-operacje.png)
 
@@ -288,8 +290,9 @@ mają dyscyplin przy autorach i nie mają slotów. Po uzupełnieniu danych:
   jej brak). Zaznacz rekordy i wybierz akcję **„Ustaw pierwszą dyscyplinę
   autora jako dyscyplinę rekordu”** (albo drugą — dla autorów z dwiema
   dyscyplinami).
-- Sloty przeliczają się przy zapisie rekordu. Import z POL-on przelicza prace
-  autorów sam; po ręcznych zmianach otwórz i zapisz rekord.
+- Sloty przeliczają się przy zapisie rekordu i przy nocnym przeliczaniu
+  (codziennie wieczorem). Import z POL-on prac od razu nie przelicza; jeśli
+  wyniki są potrzebne wcześniej, otwórz i zapisz rekord.
 
 ## Oświadczenia
 

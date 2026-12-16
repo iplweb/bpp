@@ -10,7 +10,7 @@ from bpp.util import zaloguj_polkniety_wyjatek
 from pbn_api.models import OsobaZInstytucji
 
 from .analysis_meta import _name_or_initial_match
-from .constants import DOMYSLNE_LATA_PRIORYTETU
+from .constants import DOMYSLNE_LATA_PRIORYTETU, MAX_PEWNOSC
 from .gender import Gender, plcie_sa_rozne, zgadnij_plec_autora
 from .search import szukaj_kopii
 
@@ -339,8 +339,106 @@ def _ocena_temporalna(glowny_autor: Autor, duplikat: Autor) -> tuple[int, list[s
     ]
 
 
+#: Premia za potwierdzenie w PBN — wystarcza, żeby pewność doszła do 100%
+#: przy typowym zestawie pozostałych przesłanek.
+PREMIA_PBN_POTWIERDZA = MAX_PEWNOSC
+
+#: Początek powodu podobieństwa (mapuje się na zieloną ikonę w widoku).
+PBN_POTWIERDZA = "PBN potwierdza"
+
+
+def _pbn_uid_prac_autora(autor: Autor) -> dict[str, set[tuple]]:
+    """``{pbn_uid publikacji: {(model powiązania, pk rekordu BPP)}}`` dla prac
+    ``autor`` (wydawnictwa ciągłe i zwarte mające odpowiednik w PBN)."""
+    from bpp.models import Wydawnictwo_Ciagle_Autor, Wydawnictwo_Zwarte_Autor
+
+    ret: dict[str, set[tuple]] = {}
+    for model in (Wydawnictwo_Ciagle_Autor, Wydawnictwo_Zwarte_Autor):
+        pary = (
+            model.objects.filter(autor=autor, rekord__pbn_uid_id__isnull=False)
+            .values_list("rekord__pbn_uid_id", "rekord_id")
+            .distinct()
+        )
+        for pbn_uid, rekord_id in pary:
+            ret.setdefault(str(pbn_uid), set()).add((model, rekord_id))
+    return ret
+
+
+def _rekordy_glownego(glowny_autor: Autor, prace) -> set[tuple]:
+    """Te z par ``(model powiązania, pk rekordu)`` w ``prace``, w których
+    główny autor jest też (osobno) autorem — jedno zapytanie na model."""
+    wszystkie = set().union(*prace.values())
+    ret = set()
+    for model in {model for model, _ in wszystkie}:
+        pk_rekordow = [pk for m, pk in wszystkie if m is model]
+        ret.update(
+            (model, pk)
+            for pk in model.objects.filter(
+                autor=glowny_autor, rekord_id__in=pk_rekordow
+            ).values_list("rekord_id", flat=True)
+        )
+    return ret
+
+
+def _ocena_pbn(glowny_autor: Autor, duplikat: Autor) -> tuple[int, list[str]]:
+    """Czy PBN przypisuje prace duplikatu do osoby głównego autora (FD#727).
+
+    Typowy przypadek: PBN nie rozpoznał autora przy zgłoszeniu publikacji
+    i założył dla niego pusty rekord osoby; import z PBN utworzył z niego
+    osobnego autora w BPP. Później w PBN publikację przypięto do właściwej
+    osoby (z POL-on), a w BPP została pod duplikatem.
+
+    Potwierdzenie = co najmniej jedna praca duplikatu, której aktualna wersja
+    w PBN wymienia osobę głównego autora, a nie osobę duplikatu, i żadna
+    praca duplikatu nie wskazuje w PBN wprost na osobę duplikatu. Prace,
+    w których główny autor jest też osobno autorem, nie liczą się (dwie
+    różne osoby o tym samym nazwisku w jednej pracy). Różne ORCID-y
+    wykluczają premię. Duplikat musi mieć własny identyfikator osoby
+    w PBN (u FD#727 to pusty rekord osoby) — bez niego nie da się
+    sprawdzić, czy PBN nie wymienia go w tej pracy pod innym rekordem.
+    """
+    from pbn_api.models import Publication
+
+    if not glowny_autor.pbn_uid_id or not duplikat.pbn_uid_id:
+        return 0, []
+    if glowny_autor.orcid and duplikat.orcid and glowny_autor.orcid != duplikat.orcid:
+        return 0, []
+
+    prace = _pbn_uid_prac_autora(duplikat)
+    if not prace:
+        return 0, []
+
+    uid_glownego = str(glowny_autor.pbn_uid_id)
+    uid_duplikatu = str(duplikat.pbn_uid_id)
+    if uid_duplikatu == uid_glownego:
+        # Oba rekordy wskazują tę samą osobę w PBN — to inna sytuacja niż
+        # FD#727 (pusty rekord osoby); tej oceny tu nie stosujemy.
+        return 0, []
+
+    rekordy_glownego = _rekordy_glownego(glowny_autor, prace)
+    potwierdzone = 0
+    publikacje = Publication.objects.filter(pk__in=prace.keys()).only("pk", "versions")
+    for publikacja in publikacje:
+        osoby = publikacja.identyfikatory_osob
+        if uid_duplikatu in osoby:
+            # PBN wprost przypisuje tę pracę osobie duplikatu — brak premii.
+            return 0, []
+        if uid_glownego not in osoby or prace[publikacja.pk] & rekordy_glownego:
+            continue
+        potwierdzone += 1
+
+    if not potwierdzone:
+        return 0, []
+
+    return PREMIA_PBN_POTWIERDZA, [
+        f"{PBN_POTWIERDZA}: praca duplikatu przypisana w PBN do głównego "
+        f"autora ({potwierdzone} z {len(prace)} prac w PBN) - to ten sam autor"
+    ]
+
+
 # Kolejność MA znaczenie - definiuje kolejność wpisów w "powody_podobienstwa".
 _OCENY = (
+    _ocena_pbn,
     _ocena_liczby_publikacji,
     _ocena_tytulu,
     _ocena_orcid,
