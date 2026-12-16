@@ -56,6 +56,10 @@
             <p>Zakończono zatrudnień (odpięcia):
                 <strong>{{ odpieto }}</strong>.</p>
         {% endif %}
+        {% if pominieto_bledne %}
+            <p>Pominięto wiersze z błędem lub z autorem w koszu:
+                <strong>{{ pominieto_bledne }}</strong> (powód w logu zmian).</p>
+        {% endif %}
         {% if pominieto_autorow_w_koszu %}
             <p>Pominięto odpięcia autorów w koszu — te zatrudnienia NIE zostały
                 zakończone: <strong>{{ pominieto_autorow_w_koszu }}</strong>

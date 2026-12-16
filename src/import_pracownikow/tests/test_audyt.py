@@ -126,9 +126,13 @@ def test_audyt_pokazuje_pominiete_odpiecie_autora_w_koszu(admin_client, admin_us
         zaznaczone=True,
         powod_pominiecia=ImportPracownikowOdpiecie.POWOD_AUTOR_W_KOSZU,
     )
+    aj.autor.delete()
 
     tresc = admin_client.get(_url(imp)).content.decode()
 
     assert "Pominięte odpięcia" in tresc
     assert "Pominięto autora w koszu" in tresc
     assert "Pracownia Testowa" in tresc
+    # autor z kosza bez linków (strona autora i admin dałyby 404)
+    assert "w koszu</span>" in tresc
+    assert reverse("bpp:browse_autor", args=[aj.autor.pk]) not in tresc

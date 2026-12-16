@@ -125,3 +125,27 @@ def test_wykonaj_odpiecia_po_przywroceniu_z_kosza_nie_odpina():
     assert odp.wykonane is False
     assert odp.powod_pominiecia == ImportPracownikowOdpiecie.POWOD_AUTOR_W_KOSZU
     assert odpieto == 0
+
+
+@pytest.mark.django_db
+def test_wykonaj_odpiecia_autor_w_koszu_z_data_konca_bez_alarmu():
+    """Zatrudnienie z ustawioną datą końca jest pomijane po cichu także dla
+    autora w koszu — bez fałszywego „zakończony częściowo"."""
+    autor = baker.make(Autor)
+    aj = baker.make(
+        Autor_Jednostka,
+        autor=autor,
+        jednostka=baker.make(Jednostka),
+        zakonczyl_prace=timezone.now().date() + timedelta(days=30),
+    )
+    imp = baker.make(ImportPracownikow, stan=ImportPracownikow.STAN_ZATWIERDZONY)
+    odp = ImportPracownikowOdpiecie.objects.create(
+        parent=imp, autor_jednostka=aj, zaznaczone=True
+    )
+    autor.delete()
+
+    _wykonaj_odpiecia(imp)
+
+    odp.refresh_from_db()
+    assert odp.powod_pominiecia == ""
+    assert odp.wykonane is False

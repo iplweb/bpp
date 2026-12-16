@@ -385,8 +385,10 @@ def zapewnij_wersje_poczatkowe(model, pks, select_related=()):
     brakujace = [pk for pk in pks if str(pk) not in z_wersjami]
     if not brakujace:
         return
+    # ``_base_manager``: rekord z kosza (ukryty przez domyślny menedżer, np.
+    # ``Autor.objects``) też musi dostać stan wyjściowy przed zmianą.
     obiekty = list(
-        model._default_manager.filter(pk__in=brakujace)
+        model._base_manager.filter(pk__in=brakujace)
         .select_related(*select_related)
         .prefetch_related(*sledzone_relacje(model))
     )
