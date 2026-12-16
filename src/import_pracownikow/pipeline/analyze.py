@@ -748,10 +748,14 @@ def _przetworz_wiersz(
         # tylko dla wierszy z autorem i rozstrzygniętą jednostką (dla reszty
         # nie ma czego przepinać). Faza integracji i tak filtruje kwalifikację
         # (F1/F2/F3), a user może korygować per wiersz przed zapisem osób.
+        # FD 730: aktualna jednostka z innej uczelni → bez pre-zaznaczenia
+        # (podgląd nie pokazuje wtedy pola wyboru, więc flagi nie dałoby się
+        # zdjąć, gdyby aktualna jednostka zmieniła się przed zapisem).
         przepnij_prace=(
             parent.przepnij_wszystkie_prace
             and autor is not None
             and jednostka_na_wierszu is not None
+            and not parent.jednostki_innej_uczelni([autor.aktualna_jednostka_id])
         ),
         diff_do_utworzenia=diff,
         zmiany_potrzebne=False,
