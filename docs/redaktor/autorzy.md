@@ -50,7 +50,11 @@ jednostka wskazuje wtedy tylko jedną z nich. Dlatego:
   aktualną jednostkę tylko wtedy, gdy na tej uczelni autor nie jest zatrudniony;
 - po imporcie z PBN prace afiliowane do danej uczelni trafiają do jednostki
   autora na tej uczelni, nie do jednostki z podstawowego miejsca pracy;
-  jednostek już wpisanych w pracach import nie zmienia.
+  jednostek już wpisanych w pracach import nie zmienia;
+- gdy autor w PBN nie afiliuje pracy do uczelni, dla której była importowana
+  (import wpisuje mu jednostkę obcą), a pracuje tylko na jednej uczelni
+  Federacji, dostaje jednostkę z tej uczelni. Gdy pracuje na kilku, jednostka
+  obca zostaje — wtedy jednostkę wybiera redaktor.
 
 W jednej pracy autor ma zawsze jedną jednostkę. Praca afiliowana do obu
 uczelni należy w BPP do jednej z nich — tę, którą wybierze redaktor.

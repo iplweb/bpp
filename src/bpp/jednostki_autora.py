@@ -11,28 +11,45 @@ from datetime import date
 PREFIKS_JEDNOSTKI_DOMYSLNEJ = "Jednostka Domyślna"
 
 
-def jest_jednostka_domyslna(jednostka):
-    """Zaślepka „Jednostka Domyślna …” zakładana przy imporcie z PBN."""
-    return jednostka is not None and jednostka.nazwa.lower().startswith(
-        PREFIKS_JEDNOSTKI_DOMYSLNEJ.lower()
-    )
+def jest_zaslepka_importu(jednostka):
+    """Jednostka, którą import z PBN zakłada dla autorów afiliowanych:
+    „Jednostka Domyślna” albo „Jednostka Domyślna <skrót uczelni>”.
+
+    Nie jest nią np. „Jednostka Domyślna - <wydział>” zakładana przez
+    ``zaloz_jednostki_domyslne`` — to prawdziwa jednostka z pracownikami.
+    """
+    if jednostka is None:
+        return False
+    nazwa = jednostka.nazwa.strip()
+    if not nazwa.lower().startswith(PREFIKS_JEDNOSTKI_DOMYSLNEJ.lower()):
+        return False
+    reszta = nazwa[len(PREFIKS_JEDNOSTKI_DOMYSLNEJ) :].strip()
+    if reszta == "":
+        return True
+    skrot = jednostka.uczelnia.skrot if jednostka.uczelnia_id else ""
+    return bool(skrot) and reszta.lower() == skrot.lower()
 
 
 def jest_jednostka_pracownicza(jednostka):
-    """Prawdziwa jednostka uczelni: skupia pracowników i nie jest zaślepką."""
+    """Prawdziwa jednostka uczelni: skupia pracowników, nie jest zaślepką
+    importu i przyjmuje afiliacje."""
     return (
         jednostka is not None
         and jednostka.skupia_pracownikow is True
-        and not jest_jednostka_domyslna(jednostka)
+        and not jest_zaslepka_importu(jednostka)
+        and jednostka.przyjmuje_afiliacje()
     )
 
 
 def aktualne_jednostki_pracownicze(autor, dzien=None):
-    """Prawdziwe jednostki, w których autor jest zatrudniony w dniu ``dzien``
+    """Prawdziwe jednostki, w których autor pracuje w dniu ``dzien``
     (domyślnie dziś).
 
-    Kolejność: najpierw aktualna jednostka autora, potem podstawowe miejsce
-    pracy, potem najpóźniej rozpoczęte zatrudnienie.
+    Warunki i kolejność jak w wyzwalaczu aktualnej jednostki
+    (``bpp_autor_ustaw_jednostka_aktualna``): zatrudnienie bez daty
+    zakończenia albo kończące się później niż ``dzien``; najpierw aktualna
+    jednostka autora, potem podstawowe miejsce pracy, potem najpóźniejsza
+    data rozpoczęcia, najpóźniejsza data zakończenia i najnowszy wpis.
     """
     from django.db.models import Q
 
@@ -41,9 +58,8 @@ def aktualne_jednostki_pracownicze(autor, dzien=None):
     dzien = dzien or date.today()
     qs = (
         Autor_Jednostka.objects.filter(autor=autor)
-        .filter(Q(rozpoczal_prace=None) | Q(rozpoczal_prace__lte=dzien))
-        .filter(Q(zakonczyl_prace=None) | Q(zakonczyl_prace__gte=dzien))
-        .select_related("jednostka")
+        .filter(Q(zakonczyl_prace=None) | Q(zakonczyl_prace__gt=dzien))
+        .select_related("jednostka__uczelnia", "jednostka__rodzaj")
     )
     wynik = [aj for aj in qs if jest_jednostka_pracownicza(aj.jednostka)]
 
@@ -52,6 +68,8 @@ def aktualne_jednostki_pracownicze(autor, dzien=None):
             aj.jednostka_id != autor.aktualna_jednostka_id,
             aj.podstawowe_miejsce_pracy is not True,
             -(aj.rozpoczal_prace or date.min).toordinal(),
+            -(aj.zakonczyl_prace or date.max).toordinal(),
+            -aj.pk,
         )
 
     jednostki = []
@@ -62,7 +80,7 @@ def aktualne_jednostki_pracownicze(autor, dzien=None):
 
 
 def jednostka_autora_na_uczelni(autor, uczelnia, dzien=None):
-    """Jednostka, w której autor jest zatrudniony na ``uczelnia``, albo None."""
+    """Jednostka, w której autor pracuje na ``uczelnia``, albo None."""
     if autor is None or uczelnia is None:
         return None
     for jednostka in aktualne_jednostki_pracownicze(autor, dzien):

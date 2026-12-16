@@ -116,6 +116,9 @@ def test_jedna_uczelnia_dawne_zachowanie(uczelnia1, typy_odpowiedzialnosci):
     j = _jednostka(uczelnia1, "Katedra U1")
     domyslna = _jednostka(uczelnia1, "Jednostka Domyślna U1")
     obca = _jednostka(uczelnia1, "Obca jednostka U1", skupia=False)
+    # Import z PBN bierze obcą jednostkę z rekordu uczelni.
+    uczelnia1.obca_jednostka = obca
+    uczelnia1.save()
     autor = baker.make(Autor, nazwisko="Zwykly", imiona="Adam")
     baker.make(Autor_Jednostka, autor=autor, jednostka=j)
 
@@ -145,3 +148,67 @@ def test_podpowiedz_jednostki_dla_uczelni_pracy(federacja, uczelnia2, uczelnia1)
         jednostka_dla_uczelni(autor.aktualna_jednostka, uczelnia1, autor=autor)
         == federacja["j1"]
     )
+
+
+@pytest.mark.django_db
+def test_obca_jednostka_autora_jednej_uczelni(federacja, uczelnia2):
+    """Autor nieafiliowany do U2, pracujący tylko w U1 → jednostka U1
+    (dawne zachowanie, zgodne z afiliacją)."""
+    autor = baker.make(Autor, nazwisko="Jednoetatowy", imiona="Piotr")
+    baker.make(Autor_Jednostka, autor=autor, jednostka=federacja["j1"])
+    wa = _praca(autor, federacja["obca2"], "Praca U2, autor z U1")
+    _ustaw_aktualna(autor, federacja["j1"])
+
+    call_command("przypisz_rekordy_aktualnym_jednostkom_autorow")
+
+    wa.refresh_from_db()
+    assert wa.jednostka == federacja["j1"]
+
+
+@pytest.mark.django_db
+def test_jednostka_domyslna_wydzialu_to_prawdziwa_jednostka(
+    uczelnia1, typy_odpowiedzialnosci
+):
+    """„Jednostka Domyślna - Wydział” (``zaloz_jednostki_domyslne``) to
+    prawdziwa jednostka — nie jest nadpisywana i bywa jednostką docelową."""
+    wydzialowa = _jednostka(uczelnia1, "Jednostka Domyślna - Wydział Prawa")
+    inna = _jednostka(uczelnia1, "Katedra Inna")
+    obca = _jednostka(uczelnia1, "Obca jednostka U1", skupia=False)
+    uczelnia1.obca_jednostka = obca
+    uczelnia1.save()
+    autor = baker.make(Autor, nazwisko="Wydzialowy", imiona="Ewa")
+    baker.make(Autor_Jednostka, autor=autor, jednostka=inna)
+    wa_wydzial = _praca(autor, wydzialowa, "Praca w JD wydziału")
+
+    autor2 = baker.make(Autor, nazwisko="TylkoJD", imiona="Olga")
+    baker.make(Autor_Jednostka, autor=autor2, jednostka=wydzialowa)
+    wa_obca = _praca(autor2, obca, "Praca obca autora JD")
+    _ustaw_aktualna(autor, inna)
+    _ustaw_aktualna(autor2, wydzialowa)
+
+    call_command("przypisz_rekordy_aktualnym_jednostkom_autorow")
+
+    wa_wydzial.refresh_from_db()
+    wa_obca.refresh_from_db()
+    assert wa_wydzial.jednostka == wydzialowa
+    assert wa_obca.jednostka == wydzialowa
+
+
+@pytest.mark.django_db
+def test_doktoranci_nie_sa_nadpisywani(uczelnia1, typy_odpowiedzialnosci):
+    """Jednostka „Doktoranci” (nie skupia pracowników, ale nie jest obcą
+    jednostką uczelni) zostaje."""
+    j = _jednostka(uczelnia1, "Katedra U1")
+    doktoranci = _jednostka(uczelnia1, "Doktoranci", skupia=False)
+    obca = _jednostka(uczelnia1, "Obca jednostka U1", skupia=False)
+    uczelnia1.obca_jednostka = obca
+    uczelnia1.save()
+    autor = baker.make(Autor, nazwisko="Doktorant", imiona="Marek")
+    baker.make(Autor_Jednostka, autor=autor, jednostka=j)
+    wa = _praca(autor, doktoranci, "Praca doktoranta")
+    _ustaw_aktualna(autor, j)
+
+    call_command("przypisz_rekordy_aktualnym_jednostkom_autorow")
+
+    wa.refresh_from_db()
+    assert wa.jednostka == doktoranci
