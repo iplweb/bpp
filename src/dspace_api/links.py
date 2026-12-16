@@ -7,9 +7,15 @@ instalacji — w przeciwieństwie do globalnego ``hdl.handle.net``, który wymag
 prefiksu zarejestrowanego w CNRI i serwera handle osiągalnego z internetu.
 Dlatego ``hdl.handle.net`` jest opcją uczelni (``dspace_link_przez_hdl``).
 
+Gdy repozytorium nie używa handle (``dspace_uzywa_handle`` odznaczone — np.
+zaślepkowy prefiks 123456789), BPP handle nie zapisuje ani nie pokazuje,
+a link składa z UUID rekordu: ``{baza}/items/{uuid}``. UUID jest też
+zapasowym źródłem linku, gdy handle rekordu nie jest znany.
+
 Źródła linku dla rekordu (jeden link na uczelnię):
 
-1. udana wysyłka z BPP (``SentToDSpace``) z handle,
+1. udana wysyłka z BPP (``SentToDSpace``) — handle, a gdy go brak (albo
+   repozytorium handle nie używa), UUID itemu,
 2. zatwierdzony odpowiednik (``Odpowiednik_DSpace``) — handle, a gdy go brak,
    zapisany adres rekordu w repozytorium (FD#658) — także wpisany ręcznie
    w formularzu rekordu (``rozpoznaj_link_do_repozytorium``)."""
@@ -34,13 +40,38 @@ def _frontend_base(endpoint: str) -> str:
     return base.rstrip("/")
 
 
+def uzywa_handle(uczelnia) -> bool:
+    """Czy repozytorium uczelni używa handle (domyślnie tak)."""
+    return getattr(uczelnia, "dspace_uzywa_handle", True)
+
+
+def handle_do_zapisu(uczelnia, handle: str) -> str:
+    """Handle, który BPP może zapisać dla rekordu repozytorium uczelni —
+    pusty, gdy repozytorium handle nie używa (np. zaślepka 123456789/…)."""
+    if not uzywa_handle(uczelnia):
+        return ""
+    return (handle or "").strip()
+
+
+def url_z_uuid(uczelnia, dspace_uuid) -> str | None:
+    """Publiczny URL rekordu o danym UUID: ``{baza}/items/{uuid}``.
+
+    ``None``, gdy brak UUID albo brak adresu API DSpace uczelni."""
+    if not dspace_uuid:
+        return None
+    base = _frontend_base(uczelnia.dspace_api_endpoint)
+    if not base:
+        return None
+    return f"{base}/items/{dspace_uuid}"
+
+
 def url_z_handle(uczelnia, handle: str) -> str | None:
     """Publiczny URL rekordu o danym handle w repozytorium uczelni.
 
-    ``None``, gdy brak handle albo (przy lokalnym resolverze) brak adresu
-    API DSpace uczelni."""
+    ``None``, gdy brak handle, repozytorium nie używa handle albo (przy
+    lokalnym resolverze) brak adresu API DSpace uczelni."""
     handle = (handle or "").strip()
-    if not handle:
+    if not handle or not uzywa_handle(uczelnia):
         return None
     if getattr(uczelnia, "dspace_link_przez_hdl", False):
         return f"{HDL_RESOLVER}/{handle}"
@@ -48,6 +79,11 @@ def url_z_handle(uczelnia, handle: str) -> str | None:
     if not base:
         return None
     return f"{base}/handle/{handle}"
+
+
+def url_rekordu(uczelnia, handle: str = "", dspace_uuid=None) -> str | None:
+    """Publiczny URL rekordu: z handle, a gdy się nie da — z UUID."""
+    return url_z_handle(uczelnia, handle) or url_z_uuid(uczelnia, dspace_uuid)
 
 
 def adres_rekordu_w_bpp(rec, uczelnia) -> str | None:
@@ -67,17 +103,20 @@ def adres_rekordu_w_bpp(rec, uczelnia) -> str | None:
 def public_url_for_sent(sent) -> str | None:
     """Publiczny URL rekordu w repozytorium na podstawie ``SentToDSpace``.
 
-    Zwraca ``None``, gdy brak handle lub brak skonfigurowanego endpointu."""
-    return url_z_handle(sent.uczelnia, sent.dspace_handle)
+    Z handle, a gdy go brak (albo repozytorium nie używa handle) — z UUID
+    itemu. ``None``, gdy nie ma ani jednego, ani drugiego albo brak
+    skonfigurowanego endpointu."""
+    return url_rekordu(sent.uczelnia, sent.dspace_handle, sent.dspace_uuid)
 
 
 def public_url_for_odpowiednik(odp) -> str | None:
     """Publiczny URL zatwierdzonego odpowiednika: handle ma pierwszeństwo,
-    w drugiej kolejności zapisany adres rekordu w repozytorium."""
+    w drugiej kolejności zapisany adres rekordu w repozytorium, na końcu
+    adres z UUID rekordu."""
     url = url_z_handle(odp.uczelnia, odp.handle)
     if url:
         return url
-    return (odp.url or "").strip() or None
+    return (odp.url or "").strip() or url_z_uuid(odp.uczelnia, odp.dspace_uuid)
 
 
 @dataclass

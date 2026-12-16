@@ -500,7 +500,7 @@ def test_adres_strony_normalizowany_i_zapisany_w_uczelni(admin_client, fernet_ke
     res, waliduj, sprawdz = _post(admin_client, u, "https://repozytorium.example.org")
     assert res.status_code == 302, res.content.decode()[:2000]
     waliduj.assert_called_once_with(API)
-    sprawdz.assert_called_once_with(API)
+    sprawdz.assert_called_once_with(API, adres_ip="")
     u.refresh_from_db()
     assert u.dspace_api_endpoint == API
     assert Dopasowanie_DSpace.objects.get().uczelnia == u

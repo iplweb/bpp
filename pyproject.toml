@@ -1,6 +1,6 @@
 [project]
 name = "bpp_iplweb"
-version = "202612.1426"
+version = "202612.1427"
 description = ""
 authors = [
     { name = "Michał Pasternak", email = "michal.dtz@gmail.com" }
@@ -101,7 +101,7 @@ dependencies = [
     "django-extensions>=3.2,<5",
     "django-minify-html>=1.14,<2",
     "Pillow>=13.0,<14",
-    "django-grappelli>=5.0.1,<6",
+    "django-grappelli>=5.0.2,<6",
     "django-multiseek==0.11.3",
     # Narzędzia MCP + szwy do hostowania ich w naszym procesie (spec §2.2).
     # Ciągnie mcp>=2,<3, starlette i httpx — patrz spec §9.
@@ -288,7 +288,7 @@ include = [
 ]
 
 [tool.bumpver]
-current_version = "v202612.1426"
+current_version = "v202612.1427"
 version_pattern = "vYYYY0M.BUILD[-TAGNUM]"
 commit_message = "bump version {old_version} -> {new_version}"
 commit = true
@@ -495,8 +495,9 @@ default = true
 # WYCOFAĆ gdy upstream wyda release z #2156 → wróć na PyPI `>=4.5`. Tracking: #280.
 [tool.uv.sources]
 # TYMCZASOWO: zakładki formularza (grp_tabs) z forka — PR do upstreamu
-# sehmaschine/django-grappelli#1093. USUŃ po wydaniu grappelli z zakładkami.
-django-grappelli = { git = "https://github.com/mpasternak/django-grappelli.git", rev = "0670a704e827af448617af37e0eecbb523a673a0" }
+# sehmaschine/django-grappelli#1093, przeniesione na 5.0.2 (gałąź
+# changeform-tabs-5.0.2). USUŃ po wydaniu grappelli z zakładkami.
+django-grappelli = { git = "https://github.com/mpasternak/django-grappelli.git", rev = "3e157688c68f993db6b03b25db50f77d5fcba53d" }
 django-import-export = { git = "https://github.com/mpasternak/django-import-export.git", rev = "d6ee0d39194fee31437affbdc6fee5ce549b4b8f" }
 # TYMCZASOWO: django-pbn-client 0.2.2 (sync_dictionary D3 + with_deleted_marker
 # A2) nie jest jeszcze na PyPI. Pin do commita gałęzi feat/deleted-marker
@@ -754,7 +755,7 @@ dev = [
 
 [tool.towncrier]
 package = "bpp"
-version = "202612.1426"
+version = "202612.1427"
 package_dir = "src"
 filename = "HISTORY.md"
 start_string = "<!-- towncrier release notes start -->\n"

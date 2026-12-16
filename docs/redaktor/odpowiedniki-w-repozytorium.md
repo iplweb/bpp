@@ -45,7 +45,7 @@ z nazwą uczelni.
     - `https://hdl.handle.net/11315/31255`,
     - albo sam handle `11315/31255` (wymaga ustawionego adresu
       repozytorium uczelni — inaczej z samego handle nie da się zbudować
-      linku).
+      linku; nie działa, gdy repozytorium nie używa handle).
 
 Zapisz rekord. Link od razu pojawia się na publicznej stronie pracy.
 Żeby link usunąć, wyczyść pole i zapisz. Wpisany link zastępuje
@@ -168,6 +168,11 @@ Link powstaje z **handle** rekordu (np. `11315/31255`):
 - gdy administrator zaznaczy w ustawieniach uczelni **„Linki do
   repozytorium przez hdl.handle.net”** — przez globalny resolver
   `https://hdl.handle.net/11315/31255`.
+
+Gdy repozytorium uczelni nie używa handle (ustawienie uczelni
+**„Repozytorium używa handle”** odznaczone), BPP handle nie zapisuje ani
+nie pokazuje, a link zawsze prowadzi do strony rekordu przez UUID
+(`…/items/<UUID>`).
 
 Gdy rekord nie ma handle, link prowadzi bezpośrednio do strony rekordu
 w repozytorium (`…/items/<UUID>`) — także dla linku wpisanego ręcznie

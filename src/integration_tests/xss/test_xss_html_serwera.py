@@ -29,6 +29,12 @@ def _sprawdz_odpowiedz(odpowiedz, opis):
 
 
 @pytest.fixture
+def trujace_dane(trujace_dane_z_modulu):
+    """Dane budowane raz na moduł (patrz ``xss/conftest.py``)."""
+    return trujace_dane_z_modulu
+
+
+@pytest.fixture
 def klient(client, admin_user):
     client.force_login(admin_user)
     return client

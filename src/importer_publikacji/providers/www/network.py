@@ -2,14 +2,13 @@
 
 import ipaddress
 import socket
-import threading
 import time
-from contextlib import contextmanager
 from urllib.parse import urljoin, urlparse, urlunparse
 
 import requests
 from bs4 import BeautifulSoup
 
+from bpp.util import przypinanie_dns
 from bpp.util.ssrf import ip_is_public
 
 FETCH_TIMEOUT = 15
@@ -42,65 +41,11 @@ TOTAL_DEADLINE = 30
 # przy realnym połączeniu.
 #
 # Pinujemy: zestaw adresów z walidacji jest jedynym, którego używa połączenie.
-# Realizujemy to owijając ``socket.getaddrinfo`` (wołane przez urllib3 w
-# ``create_connection``) w wersję świadomą thread-local mapy host->[IP].
-# Nazwa hosta w URL pozostaje nietknięta, więc SNI (``server_hostname``),
-# walidacja certyfikatu TLS i nagłówek ``Host`` są zachowane — pinujemy tylko
-# warstwę rozwiązywania nazw, nie sam URL.
+# Mechanizm (owijka ``socket.getaddrinfo`` z thread-local mapą host->[IP])
+# mieszka w ``bpp.util.przypinanie_dns`` — używa go też klient DSpace.
 
-#: Realny resolver, zachowany przed podmianą. Osobny seam (testy mogą udawać
-#: rebinding, podmieniając to na resolver zwracający adres wewnętrzny).
-_system_getaddrinfo = socket.getaddrinfo
-
-#: Thread-local mapa host->[IP] aktywna tylko w obrębie ``_pin_host``. Dzięki
-#: thread-local pinowanie jednego wątku nie wpływa na równoległe połączenia.
-_pin = threading.local()
-
-_UNSET = object()
-
-
-def _pinning_getaddrinfo(host, *args, **kwargs):
-    """Owijka ``socket.getaddrinfo``: dla hostów pinowanych w tym wątku zwraca
-    rozwiązanie po zweryfikowanym IP (numeryczne — bez sieciowego DNS);
-    pozostałe delegują do realnego resolvera."""
-    pinned = getattr(_pin, "hosts", None)
-    if pinned and host in pinned:
-        results = []
-        for ip in pinned[host]:
-            results.extend(_system_getaddrinfo(ip, *args, **kwargs))
-        return results
-    return _system_getaddrinfo(host, *args, **kwargs)
-
-
-def _install_pinning_resolver():
-    """Zainstaluj owijkę ``socket.getaddrinfo`` raz (idempotentnie)."""
-    current = socket.getaddrinfo
-    if getattr(current, "_bpp_ssrf_pin", False):
-        return
-    _pinning_getaddrinfo._bpp_ssrf_pin = True
-    socket.getaddrinfo = _pinning_getaddrinfo
-
-
-_install_pinning_resolver()
-
-
-@contextmanager
-def _pin_host(hostname: str, ips: list[str]):
-    """Na czas bloku pinuj rozwiązywanie ``hostname`` do ``ips`` (w tym wątku).
-    Zagnieżdżenie i współbieżność są bezpieczne (thread-local + restore)."""
-    hosts = getattr(_pin, "hosts", None)
-    if hosts is None:
-        hosts = {}
-        _pin.hosts = hosts
-    prev = hosts.get(hostname, _UNSET)
-    hosts[hostname] = ips
-    try:
-        yield
-    finally:
-        if prev is _UNSET:
-            hosts.pop(hostname, None)
-        else:
-            hosts[hostname] = prev
+_pin = przypinanie_dns._pin
+_pin_host = przypinanie_dns.przypnij_host
 
 
 def _resolve_ips(hostname: str) -> list[str]:

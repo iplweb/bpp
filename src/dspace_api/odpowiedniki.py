@@ -12,6 +12,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.db import transaction
 from django.utils import timezone
 
+from dspace_api.links import handle_do_zapisu
 from dspace_api.models import (
     PEWNOSC,
     SPOSOB_DOPASOWANIA,
@@ -20,6 +21,7 @@ from dspace_api.models import (
     Propozycja_Odpowiednika_DSpace,
     SentToDSpace,
 )
+from dspace_api.polaczenie import adres_ip_dspace
 from dspace_api.wyszukiwanie import PublicznyKlientDSpace, znajdz_kandydatow
 
 logger = logging.getLogger(__name__)
@@ -53,7 +55,8 @@ def _rekordy_do_sprawdzenia(uczelnia):
             SentToDSpace.objects.filter(
                 content_type=ct, uczelnia=uczelnia, submitted_successfully=True
             )
-            .exclude(dspace_handle="")
+            # Link do wysłanego rekordu powstaje z handle albo z UUID itemu.
+            .exclude(dspace_handle="", dspace_uuid=None)
             .values_list("object_id", flat=True)
         )
         yield ct, model.objects.exclude(pk__in=juz_powiazane).order_by("pk")
@@ -71,7 +74,9 @@ def przeszukaj(dopasowanie: Dopasowanie_DSpace, klient=None) -> Dopasowanie_DSpa
     rekordów BPP i zapisz propozycje. Niczego nie zmienia w rekordach."""
     uczelnia = dopasowanie.uczelnia
     if klient is None:
-        klient = PublicznyKlientDSpace(uczelnia.dspace_api_endpoint)
+        klient = PublicznyKlientDSpace(
+            uczelnia.dspace_api_endpoint, adres_ip=adres_ip_dspace(uczelnia)
+        )
 
     zrodla = list(_rekordy_do_sprawdzenia(uczelnia))
     dopasowanie.status = Dopasowanie_DSpace.STATUS.TRWA
@@ -116,7 +121,7 @@ def przeszukaj(dopasowanie: Dopasowanie_DSpace, klient=None) -> Dopasowanie_DSpa
                     object_id=rec.pk,
                     tytul_bpp=rec.tytul_oryginalny or "",
                     rok_bpp=getattr(rec, "rok", None),
-                    handle=k.rekord.handle,
+                    handle=handle_do_zapisu(uczelnia, k.rekord.handle),
                     dspace_uuid=_uuid_lub_none(k.rekord.uuid),
                     url=k.rekord.url,
                     tytul_dspace=k.rekord.tytul,
@@ -230,7 +235,7 @@ def ustaw_odpowiednik_reczny(rec, uczelnia, link) -> Odpowiednik_DSpace | None:
         object_id=rec.pk,
         uczelnia=uczelnia,
         defaults={
-            "handle": link.handle,
+            "handle": handle_do_zapisu(uczelnia, link.handle),
             "dspace_uuid": link.dspace_uuid,
             "url": link.url,
             "sposob": SPOSOB_DOPASOWANIA.RECZNIE,
