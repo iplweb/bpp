@@ -950,10 +950,18 @@ class Autor(
 
         ret = super().save(*args, **kw)
 
-        for jednostka in self.jednostki.all():
-            self.defragmentuj_jednostke(jednostka)
+        # Admin autora odkłada scalanie na po zapisie inline'ów
+        # (``AutorAdmin.save_model``/``save_related``): scalanie na stanie
+        # sprzed formsetu kasowało wiersze, które formset zaraz zapisywał.
+        # Poza adminem — bez zmian.
+        if not getattr(self, "_odloz_defragmentacje", False):
+            self.defragmentuj_jednostki()
 
         return ret
+
+    def defragmentuj_jednostki(self):
+        for jednostka in self.jednostki.all():
+            self.defragmentuj_jednostke(jednostka)
 
     def sprawdz_czy_mozna_do_kosza(self, *args, **kwargs):
         """Guard: autor wskazywany przez żywy rekord → ``ProtectedError``."""

@@ -10,6 +10,7 @@ zwykły błąd formularza z podpowiedzią, co zrobić.
 import datetime
 
 import pytest
+from django.db import IntegrityError, transaction
 from django.urls import reverse
 from model_bakery import baker
 
@@ -181,13 +182,128 @@ def test_przesuniecie_obu_okresow_w_jednym_zapisie(admin_app, uczelnia, jednostk
 
 
 @pytest.mark.django_db
-def test_poza_formsetem_constrainty_dzialaja_natychmiast(jednostka):
-    """Strażnik: odroczenie obowiązuje tylko w zapisie formsetu — zwykły
-    ``create`` duplikatu nadal wybucha od razu (na tym polega
-    check-then-create w zapisie autorstwa)."""
-    from django.db import IntegrityError, transaction
-
-    autor = baker.make(Autor)
+def test_po_zapisie_formsetu_constrainty_znow_natychmiastowe(
+    admin_app, uczelnia, jednostka, druga_jednostka, obca_jednostka
+):
+    """Odroczenie obowiązuje tylko w zapisie formsetu. Test biegnie w jednej
+    transakcji z żądaniem, więc gdyby formset nie przywrócił IMMEDIATE,
+    duplikat poniżej nie wybuchłby od razu (dopiero przy COMMIT, którego
+    w teście nie ma). Na natychmiastowym błędzie polega check-then-create
+    w zapisie autorstwa."""
+    autor = baker.make(Autor, nazwisko="Natychmiastowy", imiona="Jan")
     Autor_Jednostka.objects.create(autor=autor, jednostka=jednostka)
+    form = _formularz_autora(admin_app, autor)
+    nowy = int(form["autor_jednostka_set-INITIAL_FORMS"].value)
+    form[f"autor_jednostka_set-{nowy}-jednostka"].force_value(druga_jednostka.pk)
+    assert form.submit().status_code == 302
+
     with pytest.raises(IntegrityError), transaction.atomic():
         Autor_Jednostka.objects.create(autor=autor, jednostka=jednostka)
+
+
+@pytest.fixture
+def autor_z_przylegajacymi_okresami(jednostka):
+    """Dwa okresy dzień w dzień (2020–2021 i od 2022) — tak zostawia je np.
+    import; ``Autor.save()`` je scala."""
+    autor = baker.make(Autor, nazwisko="Przylegly", imiona="Piotr")
+    Autor_Jednostka.objects.create(
+        autor=autor,
+        jednostka=jednostka,
+        rozpoczal_prace=datetime.date(2020, 1, 1),
+        zakonczyl_prace=datetime.date(2021, 12, 31),
+    )
+    Autor_Jednostka.objects.create(
+        autor=autor, jednostka=jednostka, rozpoczal_prace=datetime.date(2022, 1, 1)
+    )
+    return autor
+
+
+def _okresy(autor):
+    return list(
+        Autor_Jednostka.objects.filter(autor=autor)
+        .order_by("rozpoczal_prace")
+        .values_list("rozpoczal_prace", "zakonczyl_prace")
+    )
+
+
+@pytest.mark.django_db
+def test_przesuniecie_poczatku_drugiego_z_przylegajacych(
+    admin_app, uczelnia, autor_z_przylegajacymi_okresami
+):
+    """Scalanie przed formsetem kasowało drugi wiersz, a formset wstawiał go
+    z powrotem na otwarty już pierwszy okres — 500 (recenzja PR 1444)."""
+    autor = autor_z_przylegajacymi_okresami
+    form = _formularz_autora(admin_app, autor)
+    form["autor_jednostka_set-1-rozpoczal_prace"] = "2023-01-01"
+
+    assert form.submit().status_code == 302
+    assert _okresy(autor) == [
+        (datetime.date(2020, 1, 1), datetime.date(2021, 12, 31)),
+        (datetime.date(2023, 1, 1), None),
+    ]
+
+
+@pytest.mark.django_db
+def test_skrocenie_pierwszego_z_przylegajacych_nie_gubi_drugiego(
+    admin_app, uczelnia, autor_z_przylegajacymi_okresami
+):
+    """Scalanie przed formsetem po cichu gubiło drugi okres: formset pomijał
+    jego niezmieniony formularz, a wiersza już nie było."""
+    autor = autor_z_przylegajacymi_okresami
+    form = _formularz_autora(admin_app, autor)
+    form["autor_jednostka_set-0-zakonczyl_prace"] = "2021-06-30"
+
+    assert form.submit().status_code == 302
+    assert _okresy(autor) == [
+        (datetime.date(2020, 1, 1), datetime.date(2021, 6, 30)),
+        (datetime.date(2022, 1, 1), None),
+    ]
+
+
+@pytest.mark.django_db
+def test_zapis_bez_zmian_nadal_scala_przylegajace(
+    admin_app, uczelnia, autor_z_przylegajacymi_okresami
+):
+    """Strażnik: scalanie przylegających okresów zostaje — tylko później."""
+    autor = autor_z_przylegajacymi_okresami
+    form = _formularz_autora(admin_app, autor)
+
+    assert form.submit().status_code == 302
+    assert _okresy(autor) == [(datetime.date(2020, 1, 1), None)]
+
+
+@pytest.mark.django_db
+def test_admin_jednostki_przesuniecie_obu_okresow(admin_app, uczelnia, jednostka):
+    """Ten sam formset w „Powiązaniach autor-jednostka” edycji jednostki."""
+    autor = baker.make(Autor, nazwisko="Jednostkowy", imiona="Jan")
+    Autor_Jednostka.objects.create(
+        autor=autor,
+        jednostka=jednostka,
+        rozpoczal_prace=datetime.date(2020, 1, 1),
+        zakonczyl_prace=datetime.date(2021, 6, 30),
+    )
+    Autor_Jednostka.objects.create(
+        autor=autor, jednostka=jednostka, rozpoczal_prace=datetime.date(2022, 1, 1)
+    )
+    res = admin_app.get(
+        reverse("admin:bpp_jednostka_change", args=(jednostka.pk,))
+        + "?zatrudnienia=wszystkie"
+    )
+    form = [f for f in res.forms.values() if f.id == "jednostka_form"][0]
+    prefix = [
+        k[: -len("-TOTAL_FORMS")]
+        for k in form.fields
+        if k.endswith("-TOTAL_FORMS") and "autor_jednostka" in k
+    ][0]
+    for i in range(int(form[f"{prefix}-INITIAL_FORMS"].value)):
+        od = form[f"{prefix}-{i}-rozpoczal_prace"].value
+        if od == "01.01.2020":
+            form[f"{prefix}-{i}-zakonczyl_prace"] = "2022-02-28"
+        elif od == "01.01.2022":
+            form[f"{prefix}-{i}-rozpoczal_prace"] = "2022-06-01"
+
+    assert form.submit().status_code == 302
+    assert _okresy(autor) == [
+        (datetime.date(2020, 1, 1), datetime.date(2022, 2, 28)),
+        (datetime.date(2022, 6, 1), None),
+    ]
