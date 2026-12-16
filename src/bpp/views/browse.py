@@ -2218,13 +2218,14 @@ class OldPracaView(RedirectView):
     permanent = True
 
     def get_redirect_url(self, *args, **kwargs):
-        return reverse(
-            "bpp:browse_praca",
-            args=(
-                ContentType.objects.get(app_label="bpp", model=self.kwargs["model"]).pk,
-                self.kwargs["pk"],
-            ),
-        )
+        # Wzorzec ``/bpp/<model>/<pk>/`` łapie każde słowo, także zgadywane
+        # przez roboty (np. ``/bpp/wydawcy/5709/``) — nieznany model to 404,
+        # nie 500 (GlitchTip BPP-4O).
+        try:
+            ct = ContentType.objects.get(app_label="bpp", model=self.kwargs["model"])
+        except ContentType.DoesNotExist as e:
+            raise Http404 from e
+        return reverse("bpp:browse_praca", args=(ct.pk, self.kwargs["pk"]))
 
 
 class RekordToPracaView(RedirectView):

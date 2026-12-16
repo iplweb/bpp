@@ -250,6 +250,14 @@ def test_adresy_po_typie_i_id_dają_301(client):
 
 
 @pytest.mark.django_db
+def test_stary_adres_z_nieznanym_modelem_404(client):
+    # GlitchTip BPP-4O: ``/bpp/wydawcy/5709/`` dawało 500 (ContentType.DoesNotExist)
+    url = reverse("bpp:browse_praca_old", args=("wydawcy", 5709))
+    assert url.endswith("/wydawcy/5709/")
+    assert client.get(url).status_code == 404
+
+
+@pytest.mark.django_db
 def test_nieistniejacy_rekord_404(client):
     praca = _ciagle("Nowy tytuł")
     assert client.get(_url(f"cokolwiek-{_ct(praca)}-999999999")).status_code == 404

@@ -1,0 +1,1 @@
+Adres w kształcie ``/bpp/<słowo>/<liczba>/`` z nieistniejącym typem rekordu (np. ``/bpp/wydawcy/5709/`` zamiast ``/bpp/wydawca/5709/``) pokazuje stronę „nie znaleziono” (404) zamiast błędu serwera (500).
