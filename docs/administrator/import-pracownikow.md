@@ -183,6 +183,8 @@ Na liście znajdą się wyłącznie powiązania, które:
 - nie dotyczą [obcej jednostki](../redaktor/uczelnia.md#obca-jednostka),
 - w instalacji z kilkoma uczelniami — dotyczą jednostki uczelni, dla której
   wykonujesz import (zatrudnień na innych uczelniach lista nie obejmuje).
+  Wyjątek: stary import, który nie ma przypisanej uczelni — tam lista nie
+  jest zawężana.
 
 !!! warning
 
