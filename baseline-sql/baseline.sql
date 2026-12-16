@@ -11663,7 +11663,8 @@ CREATE TABLE public.import_pracownikow_importpracownikowodpiecie (
     zaznaczone boolean NOT NULL,
     wykonane boolean NOT NULL,
     autor_jednostka_id integer NOT NULL,
-    parent_id uuid NOT NULL
+    parent_id uuid NOT NULL,
+    powod_pominiecia character varying(32) NOT NULL
 );
 
 
@@ -17923,6 +17924,25 @@ COPY public.django_countdown_sitecountdown (id, countdown_time, message, long_de
 --
 
 COPY public.django_migrations (id, app, name, applied) FROM stdin;
+1040	zglos_publikacje	0026_faza_b_ii2_repoint_wydzial	2000-01-01 00:00:00+00
+1042	bpp	0467_seed_crossref_mapper_rows	2000-01-01 00:00:00+00
+1043	import_pracownikow	0010_liveops	2000-01-01 00:00:00+00
+1058	import_pracownikow	0019_alter_importpracownikow_stan	2000-01-01 00:00:00+00
+1059	importer_publikacji	0017_multiple_works_import	2000-01-01 00:00:00+00
+682	ewaluacja_metryki	0001_initial	2000-01-01 00:00:00+00
+1044	import_pracownikow	0011_row_nullable_diff	2000-01-01 00:00:00+00
+1045	import_pracownikow	0012_mapowanie_profile	2000-01-01 00:00:00+00
+1046	import_pracownikow	0013_confidence_kandydaci	2000-01-01 00:00:00+00
+1047	import_pracownikow	0014_utworz_nowego_odpiecie	2000-01-01 00:00:00+00
+1048	import_pracownikow	0015_przepnij_prace	2000-01-01 00:00:00+00
+13	auth	0006_require_contenttypes_0002	2000-01-01 00:00:00+00
+1049	import_punktacji_zrodel	0002_alter_importpunktacjizrodel_options_and_more	2000-01-01 00:00:00+00
+1051	importer_publikacji	0015_alter_importsession_status	2000-01-01 00:00:00+00
+1117	bpp	0476_jednostka_nie_eksportuj_przez_api	2000-01-01 00:00:00+00
+236	bpp	0154_auto_20190303_1029	2000-01-01 00:00:00+00
+1052	importer_publikacji	0016_alter_importsession_status	2000-01-01 00:00:00+00
+155	bpp	0074_django110	2000-01-01 00:00:00+00
+1302	bpp	0576_identyfikatory_autora_poprawki_adresow	2000-01-01 00:00:00+00
 138	bpp	0058_auto_20161113_2332	2000-01-01 00:00:00+00
 326	bpp	0234_rekord_mat_nadrzedne	2000-01-01 00:00:00+00
 873	przemapuj_prace_autora	0001_initial	2000-01-01 00:00:00+00
@@ -19201,25 +19221,9 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1036	raport_slotow	0020_raportslotowuczelnia_uczelnia	2000-01-01 00:00:00+00
 1037	raport_slotow	0021_merge_20260604_1952	2000-01-01 00:00:00+00
 1039	rozbieznosci	0002_usun_stare_rozbieznosci	2000-01-01 00:00:00+00
-1040	zglos_publikacje	0026_faza_b_ii2_repoint_wydzial	2000-01-01 00:00:00+00
-1042	bpp	0467_seed_crossref_mapper_rows	2000-01-01 00:00:00+00
-1043	import_pracownikow	0010_liveops	2000-01-01 00:00:00+00
-1058	import_pracownikow	0019_alter_importpracownikow_stan	2000-01-01 00:00:00+00
-1059	importer_publikacji	0017_multiple_works_import	2000-01-01 00:00:00+00
-682	ewaluacja_metryki	0001_initial	2000-01-01 00:00:00+00
-1044	import_pracownikow	0011_row_nullable_diff	2000-01-01 00:00:00+00
-1045	import_pracownikow	0012_mapowanie_profile	2000-01-01 00:00:00+00
-1046	import_pracownikow	0013_confidence_kandydaci	2000-01-01 00:00:00+00
-1047	import_pracownikow	0014_utworz_nowego_odpiecie	2000-01-01 00:00:00+00
-1048	import_pracownikow	0015_przepnij_prace	2000-01-01 00:00:00+00
-13	auth	0006_require_contenttypes_0002	2000-01-01 00:00:00+00
-1049	import_punktacji_zrodel	0002_alter_importpunktacjizrodel_options_and_more	2000-01-01 00:00:00+00
-1051	importer_publikacji	0015_alter_importsession_status	2000-01-01 00:00:00+00
-1117	bpp	0476_jednostka_nie_eksportuj_przez_api	2000-01-01 00:00:00+00
-236	bpp	0154_auto_20190303_1029	2000-01-01 00:00:00+00
-1052	importer_publikacji	0016_alter_importsession_status	2000-01-01 00:00:00+00
-155	bpp	0074_django110	2000-01-01 00:00:00+00
-1302	bpp	0576_identyfikatory_autora_poprawki_adresow	2000-01-01 00:00:00+00
+1303	bpp	0577_przelicz_opisy_artykulow_fd724	2000-01-01 00:00:00+00
+1304	deduplikator_autorow	0014_usun_pary_z_autorami_w_koszu	2000-01-01 00:00:00+00
+1305	import_pracownikow	0029_odpiecie_powod_pominiecia	2000-01-01 00:00:00+00
 \.
 
 
@@ -19869,7 +19873,7 @@ COPY public.import_pracownikow_importpracownikowjednostka (id, nazwa_zrodlowa, s
 -- Data for Name: import_pracownikow_importpracownikowodpiecie; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-COPY public.import_pracownikow_importpracownikowodpiecie (id, zaznaczone, wykonane, autor_jednostka_id, parent_id) FROM stdin;
+COPY public.import_pracownikow_importpracownikowodpiecie (id, zaznaczone, wykonane, autor_jednostka_id, parent_id, powod_pominiecia) FROM stdin;
 \.
 
 
@@ -21480,7 +21484,7 @@ SELECT pg_catalog.setval('public.django_countdown_sitecountdown_id_seq', 1, fals
 -- Name: django_migrations_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.django_migrations_id_seq', 1302, true);
+SELECT pg_catalog.setval('public.django_migrations_id_seq', 1305, true);
 
 
 --
