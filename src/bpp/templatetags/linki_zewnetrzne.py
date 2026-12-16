@@ -80,3 +80,9 @@ def etykieta_linku_repozytorium(uczelnia):
 def podpis_linku_repozytorium(uczelnia):
     """Tekst pod etykietą linku do repozytorium; domyślnie nazwa uczelni."""
     return getattr(uczelnia, "podpis_linku_repozytorium", "") or str(uczelnia)
+
+
+@register.filter
+def doklej(poczatek, koniec):
+    """Sklej dwa napisy (``add`` nie skleja napisu z liczbą, np. PubMed ID)."""
+    return f"{poczatek}{koniec}"
