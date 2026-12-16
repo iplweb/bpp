@@ -9,6 +9,7 @@ import traceback
 from datetime import timedelta
 
 from django.contrib import messages
+from django.contrib.contenttypes.models import ContentType
 from django.http import JsonResponse
 from django.shortcuts import redirect
 from django.utils import timezone
@@ -17,6 +18,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 from bpp.const import GR_WPROWADZANIE_DANYCH
 from bpp.models import Autor, Uczelnia
 from bpp.models.cache import Rekord
+from bpp.models.soft_delete_log import SoftDeleteLog
 from bpp.zglaszanie_bledow import capture_exception
 
 from ..models import LogScalania
@@ -42,18 +44,28 @@ def _opis_brakujacego_autora(autor_id):
         return f"Nie znaleziono autora o ID {autor_id}."
 
     # Tylko wpis z tego samego scalenia, co OSTATNIE usunięcie: autor mógł
-    # być przywrócony z kosza i usunięty ponownie już bez scalania. Wpisy
-    # o przeniesieniu prac powstają tuż przed ``delete()``, zbiorczy tuż po.
-    log = (
-        LogScalania.objects.filter(
-            duplicate_autor_id=husk.pk,
-            main_autor__isnull=False,
-            created_on__gte=husk.deleted_at - timedelta(hours=1),
-            created_on__lte=husk.deleted_at + timedelta(minutes=5),
+    # być przywrócony z kosza i usunięty ponownie już bez scalania — wtedy
+    # wpisy sprzed przywrócenia nie tłumaczą obecnego usunięcia. Wpis
+    # zbiorczy powstaje tuż po ``delete()``, stąd zapas w górę.
+    logi = LogScalania.objects.filter(
+        duplicate_autor_id=husk.pk,
+        main_autor__isnull=False,
+        created_on__lte=husk.deleted_at + timedelta(minutes=5),
+    )
+    ostatnie_przywrocenie = (
+        SoftDeleteLog.objects.filter(
+            content_type=ContentType.objects.get_for_model(Autor),
+            object_id=husk.pk,
+            akcja=SoftDeleteLog.Akcja.RESTORE,
         )
-        .select_related("main_autor", "created_by")
-        .order_by("-created_on")
+        .order_by("-timestamp")
+        .values_list("timestamp", flat=True)
         .first()
+    )
+    if ostatnie_przywrocenie is not None:
+        logi = logi.filter(created_on__gt=ostatnie_przywrocenie)
+    log = (
+        logi.select_related("main_autor", "created_by").order_by("-created_on").first()
     )
     if log is None:
         kiedy = timezone.localtime(husk.deleted_at).strftime("%Y-%m-%d %H:%M")

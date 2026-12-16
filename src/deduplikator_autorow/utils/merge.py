@@ -11,11 +11,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.db import transaction
 
 from bpp.models import Autor
-from bpp.models.soft_delete import (
-    NiedozwolonaZmianaKosza,
-    manager_z_koszem,
-    operacja_kosza,
-)
+from bpp.models.soft_delete import manager_z_koszem, operacja_kosza
 from bpp.util import zaloguj_polkniety_wyjatek
 from bpp.wersjonowanie import (
     zarejestruj_usuniecie,
@@ -368,9 +364,27 @@ def _prace_autora(autor, authorship_models, simple_models):
 
 BLAD_SCALANIA_Z_SAMYM_SOBA = "Nie można scalić autora z nim samym."
 BLAD_DUPLIKAT_JUZ_W_KOSZU = (
-    "Ten autor został w międzyczasie scalony lub usunięty (np. w innej karcie "
-    "albo przez inną osobę). Odśwież stronę."
+    "Jeden z autorów został w międzyczasie scalony lub usunięty (np. w innej "
+    "karcie albo przez inną osobę). Odśwież stronę."
 )
+
+
+def _zablokuj_zywych_autorow(*autorzy):
+    """Zablokuj autorów (``FOR UPDATE``) w stałej kolejności PK.
+
+    Zwraca ``False``, gdy któregoś już nie ma albo jest w koszu. Bez tej
+    blokady dwa równoległe scalenia tego samego duplikatu (A←D i B←D)
+    blokowały najpierw swoje pary, potem autora, a odbiornik kosza sięgał
+    po parę drugiej transakcji → zakleszczenie.
+    """
+    pks = {a.pk for a in autorzy}
+    zywi = (
+        manager_z_koszem(Autor)
+        .select_for_update()
+        .filter(pk__in=pks, deleted_at__isnull=True)
+        .order_by("pk")
+    )
+    return len(list(zywi)) == len(pks)
 
 
 def oznacz_pary_jako_scalone(glowny_autor, autor_duplikat, user):
@@ -464,6 +478,13 @@ def scal_autora(
 
     try:
         with transaction.atomic():
+            if not _zablokuj_zywych_autorow(glowny_autor, autor_duplikat):
+                # Scalony/usunięty równolegle (druga karta, inna osoba)
+                # między odczytem w widoku a tą transakcją. Nie awaria.
+                results["success"] = False
+                results["error"] = BLAD_DUPLIKAT_JUZ_W_KOSZU
+                return results
+
             # Store duplicate info before deletion
             duplicate_autor_str = str(autor_duplikat)
             duplicate_autor_id = autor_duplikat.pk
@@ -478,7 +499,8 @@ def scal_autora(
 
             # Wspólny kontekst dla wpisów LogScalania.
             log_ctx = {
-                "duplicate_autor_str": duplicate_autor_str,
+                # Pole ma 500 znaków; za długi opis wycofałby całe scalenie.
+                "duplicate_autor_str": duplicate_autor_str[:500],
                 "duplicate_autor_id": duplicate_autor_id,
                 "main_scientist": main_scientist,
                 "duplicate_scientist": duplicate_scientist,
@@ -579,18 +601,6 @@ def scal_autora(
         logger.info("Scalanie autorow przerwane konfliktem danych: %s", e)
         results["success"] = False
         results["error"] = str(e)
-        return results
-
-    except NiedozwolonaZmianaKosza as e:
-        # Wyścig: ten sam duplikat scalono/usunięto równolegle (druga karta,
-        # inna osoba) między odczytem w widoku a ``delete()``. To nie awaria.
-        if not Autor.deleted_objects.filter(pk=autor_duplikat.pk).exists():
-            traceback.print_exc()
-            capture_exception(sys.exc_info())
-        else:
-            logger.info("Scalanie autorow: duplikat juz w koszu: %s", e)
-        results["success"] = False
-        results["error"] = BLAD_DUPLIKAT_JUZ_W_KOSZU
         return results
 
     except Exception as e:

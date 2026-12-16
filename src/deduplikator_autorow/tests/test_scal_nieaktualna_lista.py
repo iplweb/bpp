@@ -6,7 +6,6 @@ kandydatów. Zostawały na liście, a ich scalenie kończyło się
 """
 
 import importlib
-from datetime import timedelta
 from unittest import mock
 
 import pytest
@@ -14,7 +13,6 @@ from django.contrib.auth.models import Group
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 from django.urls import reverse
-from django.utils import timezone
 from django_softdelete.signals import post_soft_delete
 from model_bakery import baker
 
@@ -161,7 +159,7 @@ def test_widok_stare_scalenie_nie_tlumaczy_nowego_usuniecia(client, autorzy, red
     glowny, inny, duplikat = autorzy
     client.force_login(redaktor)
     assert _scal(client, glowny, duplikat).json()["success"] is True
-    LogScalania.objects.update(created_on=timezone.now() - timedelta(days=2))
+    # Bez przesuwania czasu: przywrócenie i usunięcie zaraz po scaleniu.
     Autor.deleted_objects.get(pk=duplikat.pk).restore(user=redaktor)
     Autor.objects.get(pk=duplikat.pk).delete()
 
@@ -226,3 +224,53 @@ def test_migracja_usuwa_pary_z_autorami_w_koszu(autorzy, scan):
 
     zostaly = set(DuplicateCandidate.objects.values_list("pk", flat=True))
     assert zostaly == {zywa.pk, scalona.pk}
+
+
+@pytest.mark.django_db
+def test_widok_stare_scalenie_bez_wpisu_zbiorczego(
+    client, autorzy, redaktor, wydawnictwo_ciagle, jednostka
+):
+    """Scalenia sprzed poprawki mają tylko wpisy o przeniesieniu prac."""
+    glowny, inny, duplikat = autorzy
+    wydawnictwo_ciagle.dodaj_autora(duplikat, jednostka)
+    client.force_login(redaktor)
+    assert _scal(client, glowny, duplikat).json()["success"] is True
+    LogScalania.objects.filter(operation_type="AUTHOR_DELETED").delete()
+    assert LogScalania.objects.exists()
+
+    blad = _scal(client, inny, duplikat).json()["error"]
+
+    assert f"(ID {duplikat.pk}) został już scalony z autorem" in blad
+
+
+@pytest.mark.django_db
+def test_scalenie_tworzy_jeden_wpis_zbiorczy(
+    autorzy, redaktor, wydawnictwo_ciagle, jednostka
+):
+    glowny, _, duplikat = autorzy
+    wydawnictwo_ciagle.dodaj_autora(duplikat, jednostka)
+
+    assert scal_autora(glowny, duplikat, redaktor, skip_pbn=True)["success"]
+
+    zbiorcze = LogScalania.objects.filter(operation_type="AUTHOR_DELETED")
+    assert zbiorcze.count() == 1
+    assert zbiorcze.get().publications_transferred == 1
+    assert LogScalania.objects.filter(operation_type="PUBLICATION_TRANSFER").exists()
+
+
+@pytest.mark.django_db
+def test_scalenie_do_autora_glownego_z_kosza(
+    autorzy, redaktor, wydawnictwo_ciagle, jednostka, scan
+):
+    """Główny trafił do kosza między odczytem w widoku a scaleniem."""
+    glowny, _, duplikat = autorzy
+    wydawnictwo_ciagle.dodaj_autora(duplikat, jednostka)
+    nieaktualny_glowny = Autor.objects.get(pk=glowny.pk)
+    glowny.delete()
+
+    wynik = scal_autora(nieaktualny_glowny, duplikat, redaktor, skip_pbn=True)
+
+    assert wynik["success"] is False
+    assert wynik["error"] == BLAD_DUPLIKAT_JUZ_W_KOSZU
+    assert Autor.objects.filter(pk=duplikat.pk).exists()
+    assert wydawnictwo_ciagle.autorzy_set.filter(autor=duplikat).exists()
