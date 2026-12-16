@@ -11,7 +11,7 @@ przypisuje pracę duplikatu głównemu autorowi, i daje 100%.
 import pytest
 from model_bakery import baker
 
-from deduplikator_autorow.tasks import normalize_confidence
+from deduplikator_autorow.tasks import MIN_CONFIDENCE_TO_STORE, normalize_confidence
 from deduplikator_autorow.utils.analysis import PBN_POTWIERDZA, analiza_duplikatow
 from deduplikator_autorow.utils.reason_display import enrich_reason
 from pbn_api.models import OsobaZInstytucji, Publication, Scientist
@@ -153,6 +153,41 @@ def test_rozne_orcid_wykluczaja_premie(osoba, duplikat, praca_duplikatu):
     praca_duplikatu.save()
 
     assert _powody_pbn(_analiza(osoba, duplikat)) == []
+
+
+def test_rozna_plec_wyklucza_premie(glowny, osoba, duplikat, praca_duplikatu):
+    """Praca przypięta w PBN krewnemu o tym samym nazwisku (Maria/Marian
+    przechodzą test imion): pewnie różna płeć zeruje premię PBN, para
+    dostaje ocenę jak przed premią i nie trafia do kandydatów."""
+    glowny.imiona = "Maria"
+    glowny.save()
+    duplikat.imiona = "Marian"
+    duplikat.save()
+    bez_pbn = _analiza(osoba, duplikat)["pewnosc"]
+
+    praca_duplikatu.pbn_uid = _publikacja(UID_GLOWNEGO)
+    praca_duplikatu.save()
+    analiza = _analiza(osoba, duplikat)
+
+    assert _powody_pbn(analiza) == []
+    assert any("RÓŻNA PŁEĆ" in p for p in analiza["powody_podobienstwa"])
+    assert analiza["pewnosc"] == bez_pbn
+    assert analiza["pewnosc"] < MIN_CONFIDENCE_TO_STORE
+
+
+@pytest.mark.parametrize("imiona", ["Anna Maria", "A."])
+def test_ta_sama_lub_nieznana_plec_premia_zostaje(
+    osoba, duplikat, praca_duplikatu, imiona
+):
+    duplikat.imiona = imiona
+    duplikat.save()
+    praca_duplikatu.pbn_uid = _publikacja(UID_GLOWNEGO)
+    praca_duplikatu.save()
+
+    analiza = _analiza(osoba, duplikat)
+
+    assert len(_powody_pbn(analiza)) == 1
+    assert normalize_confidence(analiza["pewnosc"]) == 1.0
 
 
 def test_identyfikatory_osob_z_listy_i_slownika():

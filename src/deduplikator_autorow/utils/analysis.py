@@ -393,7 +393,8 @@ def _ocena_pbn(glowny_autor: Autor, duplikat: Autor) -> tuple[int, list[str]]:
     praca duplikatu nie wskazuje w PBN wprost na osobę duplikatu. Prace,
     w których główny autor jest też osobno autorem, nie liczą się (dwie
     różne osoby o tym samym nazwisku w jednej pracy). Różne ORCID-y
-    wykluczają premię. Duplikat musi mieć własny identyfikator osoby
+    wykluczają premię; pewnie różna płeć też (sprawdza to
+    ``_analizuj_duplikat``, który wtedy tej oceny nie woła). Duplikat musi mieć własny identyfikator osoby
     w PBN (u FD#727 to pusty rekord osoby) — bez niego nie da się
     sprawdzić, czy PBN nie wymienia go w tej pracy pod innym rekordem.
     """
@@ -462,8 +463,17 @@ def _analizuj_duplikat(
 
     analiza = {"autor": duplikat, "powody_podobienstwa": [], "pewnosc": 0}  # 0-100%
 
-    oceny = [_ocena_plci(glowny_autor, plec_glowny, duplikat)]
-    oceny += [ocena(glowny_autor, duplikat) for ocena in _OCENY]
+    ocena_plci = _ocena_plci(glowny_autor, plec_glowny, duplikat)
+    rozne_plcie = ocena_plci[0] < 0
+    oceny = [ocena_plci]
+    oceny += [
+        ocena(glowny_autor, duplikat)
+        for ocena in _OCENY
+        # Pewnie różna płeć wyklucza premię PBN: praca błędnie przypięta
+        # w PBN krewnemu o tym samym nazwisku (Marian/Maria) dawałaby inaczej
+        # 100% i pozwalała scalić dwie różne osoby automatycznie.
+        if not (rozne_plcie and ocena is _ocena_pbn)
+    ]
 
     for delta, powody in oceny:
         analiza["pewnosc"] += delta
