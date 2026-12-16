@@ -2141,6 +2141,13 @@ def dane_znaczkow_doi(uczelnia, praca):
 END_NUMBER_REGEX = re.compile(r"(?P<content_type_id>\d+)-(?P<object_id>\d+)$")
 
 
+def _w_zakresie_integera(*wartosci):
+    """Czy liczby z adresu mieszczą się w kolumnie ``integer`` klucza
+    rekordu. Większa i tak niczego nie znajdzie, a w zapytaniu kończyła się
+    ``OverflowError`` (500)."""
+    return all(int(w) <= MAKS_INTEGER_W_BAZIE for w in wartosci)
+
+
 def rekord_po_slugu(slug):
     """Rekord o adresie ``slug`` — także dawnym (sprzed zmiany tytułu):
     wtedy po identyfikatorach z końcówki sluga. Wywołujący sprawdza, czy
@@ -2158,7 +2165,11 @@ def rekord_po_slugu(slug):
             except ValueError:
                 pass
 
-            if content_type_id is not None and object_id is not None:
+            if (
+                content_type_id is not None
+                and object_id is not None
+                and _w_zakresie_integera(content_type_id, object_id)
+            ):
                 try:
                     obj = Rekord.objects.get(pk=[content_type_id, object_id])
                 except Rekord.DoesNotExist as e:
@@ -2204,6 +2215,9 @@ class PracaView(PracaViewMixin, DetailView):
                 model = ContentType.objects.get_by_natural_key("bpp", model).pk
             except ContentType.DoesNotExist as e:
                 raise Http404 from e
+
+        if not _w_zakresie_integera(model, self.kwargs["pk"]):
+            raise Http404
 
         try:
             obj = Rekord.objects.get(pk=[model, self.kwargs["pk"]])
