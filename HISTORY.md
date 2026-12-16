@@ -2,6 +2,14 @@
 
 <!-- towncrier release notes start -->
 
+## bpp 202612.1428 (2026-12-16)
+
+### Usprawnienie
+
+- Lista propozycji odpowiedników w repozytorium DSpace ma link „Eksport”: pobiera plik XLSX z porównaniem pracy w BPP (tytuł, rok, DOI, adres) i rekordu w repozytorium (tytuł, rok, DOI, handle, adres), z pewnością dopasowania i decyzją — dla wszystkich propozycji pasujących do bieżących filtrów, np. do przekazania bibliotece do sprawdzenia. ([#dspace-eksport-propozycji-xlsx](https://github.com/iplweb/bpp/issues/dspace-eksport-propozycji-xlsx))
+- Wyszukiwanie odpowiedników w DSpace samo wybiera sposób szukania: gdy repozytorium jest małe w porównaniu z BPP (np. 100 pozycji w repozytorium wobec 3000 prac w BPP), pobiera je w całości po 100 pozycji na zapytanie i porównuje z pracami w BPP na miejscu, zamiast pytać repozytorium o każdą pracę osobno. Reguły dopasowania (DOI, tytuł i rok) się nie zmieniają, a przebieg trwa sekundy zamiast godzin. Sposób wyszukiwania i liczba pozycji repozytorium są widoczne na stronie przebiegu. ([#dspace-odpowiedniki-od-repozytorium](https://github.com/iplweb/bpp/issues/dspace-odpowiedniki-od-repozytorium))
+
+
 ## bpp 202612.1427 (2026-12-16)
 
 ### Naprawione
