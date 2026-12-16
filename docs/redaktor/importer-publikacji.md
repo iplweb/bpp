@@ -460,6 +460,12 @@ Importer otworzysz na dwa sposoby:
     zgadza, cofnij się przyciskiem **„Wstecz”**. Gdy wszystko jest
     w porządku, przewiń na dół i kliknij **„Utwórz publikację”**.
 
+    Dane z PBN zawierają też informacje o otwartym dostępie: obok licencji
+    podsumowanie pokazuje tryb dostępu, wersję tekstu, czas i datę
+    udostępnienia — trafią do pól „OpenAccess: …” nowego rekordu. Wartość,
+    której nie ma w słowniku BPP, ma dopisek „nie zostanie zapisana
+    w rekordzie”; uzupełnij ją później ręcznie.
+
     ![Przegląd końcowy i przycisk „Utwórz publikację”](../images/redaktor/importer-publikacji/15-przeglad.png)
 
     Jeśli uczelnia ma włączoną bieżącą wysyłkę do PBN, obok jest też

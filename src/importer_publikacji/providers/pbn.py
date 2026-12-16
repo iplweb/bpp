@@ -11,6 +11,7 @@ from pbn_api.exceptions import (
     PublicationNotFound,
 )
 
+from .. import openaccess_pbn
 from . import (
     DataProvider,
     FetchedPublication,
@@ -412,6 +413,9 @@ def publikacja_z_obiektu_wersji(data: dict, obj: dict, uid: str) -> FetchedPubli
             # Wszystkie streszczenia z kodami języków (``abstract`` wyżej to
             # tylko pierwsze — tyle potrzebuje kreator importu).
             "streszczenia_wg_jezyka": _streszczenia_wg_jezyka(obj),
+            # Pozostałe dane Open Access (sposób udostępnienia, wersja
+            # tekstu, czas i data udostępnienia) — FD#722.
+            openaccess_pbn.KLUCZ: openaccess_pbn.blok_open_access(obj),
         },
     )
 
