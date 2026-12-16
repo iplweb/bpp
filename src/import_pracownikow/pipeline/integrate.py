@@ -52,6 +52,7 @@ from import_common.normalization import (
 from import_pracownikow.models import (
     ImportPracownikow,
     ImportPracownikowJednostka,
+    ImportPracownikowOdpiecie,
     ImportPracownikowStanowisko,
     ImportPracownikowStopien,
     ImportPracownikowTytul,
@@ -294,14 +295,19 @@ def _wykonaj_odpiecia(parent):
        drift bazy) ORAZ przyszłych (zaplanowany koniec umowy — dozwolony od
        mig 0469); ustawiona data to świadoma decyzja człowieka.
     3. **Autor jest w koszu.** Odpięcie zmaterializowane przed przeniesieniem
-       autora do kosza — rekordów z kosza import nie zmienia.
+       autora do kosza — rekordów z kosza import nie zmienia. To pominięcie
+       NIE jest ciche: odpięcie dostaje ``powod_pominiecia`` (wynik importu
+       i log zmian je pokazują) i ponowna integracja już go nie wykona —
+       także po przywróceniu autora z kosza.
 
     Wykonane: ``zakonczyl_prace = wczoraj``, ``podstawowe_miejsce_pracy =
     False``, ``wykonane = True``. Zwraca liczbę faktycznie odpiętych."""
     today = timezone.now().date()
     yesterday = today - timedelta(days=1)
     odpieto = 0
-    for odp in parent.odpiecia.filter(zaznaczone=True, wykonane=False):
+    for odp in parent.odpiecia.filter(
+        zaznaczone=True, wykonane=False, powod_pominiecia=""
+    ):
         with transaction.atomic():
             aj = odp.autor_jednostka
             aj.refresh_from_db()
@@ -313,7 +319,10 @@ def _wykonaj_odpiecia(parent):
                 continue
             if aj.autor.deleted_at is not None:
                 # Autor trafił do kosza (np. po analizie importu) — nie zmieniamy
-                # rekordów z kosza; odpięcie zostaje niewykonane.
+                # rekordów z kosza. Zapisujemy powód: pokazuje go wynik importu
+                # i log zmian, a ponowna integracja tego odpięcia nie wykona.
+                odp.powod_pominiecia = odp.POWOD_AUTOR_W_KOSZU
+                odp.save(update_fields=["powod_pominiecia"])
                 continue
             if aj.zakonczyl_prace is not None:
                 # Ma już USTAWIONĄ datę końca — pomijamy, nie nadpisujemy.
@@ -1104,6 +1113,9 @@ def integruj(parent, p):
     pominieto_bez_jednostki = parent.importpracownikowrow_set.filter(
         autor__isnull=False, jednostka__isnull=True
     ).count()
+    pominieto_autorow_w_koszu = parent.odpiecia.filter(
+        powod_pominiecia=ImportPracownikowOdpiecie.POWOD_AUTOR_W_KOSZU
+    ).count()
     p.result(
         {
             "zintegrowano": zintegrowano,
@@ -1112,10 +1124,14 @@ def integruj(parent, p):
             "pominieto_bez_jednostki": pominieto_bez_jednostki,
             "pominieto_bledne": pominieto_bledne,
             "wymaga_uwagi": (
-                pominieto_niedopasowane + pominieto_bez_jednostki + pominieto_bledne
+                pominieto_niedopasowane
+                + pominieto_bez_jednostki
+                + pominieto_bledne
+                + pominieto_autorow_w_koszu
             )
             > 0,
             "odpieto": odpieto,
+            "pominieto_autorow_w_koszu": pominieto_autorow_w_koszu,
             "przepieto_wierszy": przepieto_wierszy,
             "przepieto_prac": przepieto_prac,
             "utworzono_nowych_autorow": utworzono_nowych,

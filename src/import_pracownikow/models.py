@@ -1834,8 +1834,23 @@ class ImportPracownikowOdpiecie(models.Model):
         on_delete=models.CASCADE,
         verbose_name="powiązanie autor-jednostka",
     )
+    POWOD_AUTOR_W_KOSZU = "autor_w_koszu"
+    POWOD_POMINIECIA_CHOICES = [
+        (POWOD_AUTOR_W_KOSZU, "Pominięto autora w koszu"),
+    ]
+
     zaznaczone = models.BooleanField(default=False)
     wykonane = models.BooleanField(default=False)
+    # Zaznaczone odpięcie, którego integracja świadomie NIE wykonała. Decyzja
+    # jest ostateczna dla tego importu: ponowna integracja go nie wykona,
+    # także gdy autora w międzyczasie przywrócono z kosza.
+    powod_pominiecia = models.CharField(
+        "powód pominięcia",
+        max_length=32,
+        choices=POWOD_POMINIECIA_CHOICES,
+        blank=True,
+        default="",
+    )
 
     class Meta:
         verbose_name = "odpięcie autora spoza pliku (import pracowników)"

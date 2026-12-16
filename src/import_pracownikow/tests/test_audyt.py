@@ -105,3 +105,30 @@ def test_audyt_nieowner_w_grupie_404(client, django_user_model, admin_user):
     client.force_login(inny)
     resp = client.get(_url(imp))
     assert resp.status_code == 404
+
+
+@pytest.mark.django_db
+def test_audyt_pokazuje_pominiete_odpiecie_autora_w_koszu(admin_client, admin_user):
+    imp = baker.make(
+        ImportPracownikow,
+        owner=admin_user,
+        stan=ImportPracownikow.STAN_ZINTEGROWANY,
+    )
+    aj = baker.make(
+        Autor_Jednostka,
+        autor__nazwisko="Wkoszu",
+        autor__imiona="Jan",
+        jednostka__nazwa="Pracownia Testowa",
+    )
+    ImportPracownikowOdpiecie.objects.create(
+        parent=imp,
+        autor_jednostka=aj,
+        zaznaczone=True,
+        powod_pominiecia=ImportPracownikowOdpiecie.POWOD_AUTOR_W_KOSZU,
+    )
+
+    tresc = admin_client.get(_url(imp)).content.decode()
+
+    assert "Pominięte odpięcia" in tresc
+    assert "Pominięto autora w koszu" in tresc
+    assert "Pracownia Testowa" in tresc

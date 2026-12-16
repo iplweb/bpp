@@ -3,7 +3,8 @@
 {# Kontekst: operation + klucze z result_context — faza analizy (dry-run): #}
 {# total, zmiany_potrzebne, byl_dry_run, stan; faza integracji: #}
 {# zintegrowano, pominieto_nieaktualne, pominieto_niedopasowane, #}
-{# pominieto_bez_jednostki, wymaga_uwagi, odpieto, utworzono_nowych_autorow, #}
+{# pominieto_bez_jednostki, wymaga_uwagi, odpieto, pominieto_autorow_w_koszu, #}
+{# utworzono_nowych_autorow, #}
 {# utworzono_nowych_okresow, przepieto_wierszy, przepieto_prac, stan. #}
 {# Panel: żółty (warning) gdy integracja coś pominęła (wymaga_uwagi), żeby #}
 {# częściowy import nie udawał pełnego sukcesu (uwaga reviewera #3). #}
@@ -54,6 +55,11 @@
         {% if odpieto %}
             <p>Zakończono zatrudnień (odpięcia):
                 <strong>{{ odpieto }}</strong>.</p>
+        {% endif %}
+        {% if pominieto_autorow_w_koszu %}
+            <p>Pominięto autorów w koszu — ich zatrudnienia NIE zostały
+                zakończone: <strong>{{ pominieto_autorow_w_koszu }}</strong>
+                (lista w logu zmian).</p>
         {% endif %}
         {% if utworzono_nowych_autorow %}
             <p>Utworzono nowych autorów:
