@@ -23,8 +23,24 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.RemoveField(model_name="bppuser", name="pbn_token"),
-        migrations.RemoveField(model_name="bppuser", name="pbn_token_updated"),
+        # Pola znikają z modelu, ale kolumny zostają w bazie na jedno wydanie:
+        # cofnięcie obrazu na poprzednią wersję (bez cofania migracji) musi
+        # działać, a stary kod czyta ``bpp_bppuser.pbn_token`` przy każdym
+        # zapytaniu o użytkownika. Domyślna wartość w bazie pozwala nowemu
+        # kodowi zakładać konta bez tej kolumny (jest NOT NULL). Kolumny
+        # usunie migracja kolejnego wydania.
+        migrations.SeparateDatabaseAndState(
+            state_operations=[
+                migrations.RemoveField(model_name="bppuser", name="pbn_token"),
+                migrations.RemoveField(model_name="bppuser", name="pbn_token_updated"),
+            ],
+            database_operations=[
+                migrations.RunSQL(
+                    "ALTER TABLE bpp_bppuser ALTER COLUMN pbn_token SET DEFAULT ''",
+                    "ALTER TABLE bpp_bppuser ALTER COLUMN pbn_token DROP DEFAULT",
+                ),
+            ],
+        ),
         migrations.CreateModel(
             name="PBNTokenUzytkownika",
             fields=[
