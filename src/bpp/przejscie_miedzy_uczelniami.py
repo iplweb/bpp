@@ -18,8 +18,12 @@ Przebieg (A — domena, na której konto jest zalogowane, B — docelowa):
    jest w sesji A (zużywany przy każdej próbie). Podpisany token ważny
    ``CZAS_WAZNOSCI`` s, związany z kontem, docelowym ``Site``, odciskiem
    hasła, ``last_login``, hashem stanu z kroku 1 i nonce inicjacji.
-3. **B, logowanie** (``zrealizuj_token``) — podpis, czas, Site, **zgodność
-   stanu i nonce z ciasteczkiem tej przeglądarki**, konto i uprawnienia. Gdy na B
+3. **B, potwierdzenie i logowanie** (``zrealizuj_token``) — podpis, czas,
+   Site, **zgodność stanu i nonce z ciasteczkiem tej przeglądarki**, konto
+   i uprawnienia. GET niczego nie loguje: pokazuje stronę „Zalogować jako
+   <konto>?”; dopiero POST z CSRF domeny B („Przejdź”) sprawdza wszystko
+   jeszcze raz i loguje. Ostatnia linia obrony — wymuszone przejście staje
+   na stronie z cudzą nazwą konta. Gdy na B
    jest już zalogowane INNE konto (albo trwa „zaloguj jako”) — odmowa, bez
    podmiany. Token zużywa się atomowym warunkowym ``UPDATE`` ``last_login``
    (sztuczka z tokenów resetu hasła Django; bez tabeli i cache — w dev
@@ -81,6 +85,11 @@ CZAS_WAZNOSCI = 60
 #: kilka automatycznych przekierowań, więc wystarczy krótki czas. Gdy sesja na
 #: A wygasła w trakcie, przejście jest anulowane — trzeba kliknąć ponownie.
 CZAS_WAZNOSCI_STANU = 120
+
+#: Ile czasu (od wystawienia tokenu) jest na kliknięcie „Przejdź” na
+#: stronie potwierdzenia. Nie dłużej niż ciasteczko stanu, bez którego i tak
+#: nie przejdzie.
+CZAS_NA_POTWIERDZENIE = 120
 
 DOMYSLNY_BACKEND = "django.contrib.auth.backends.ModelBackend"
 
@@ -345,11 +354,11 @@ def wystaw_token(request, uczelnia_docelowa, sciezka, stan_hash, nonce):
     return signing.dumps(payload, salt=SALT)
 
 
-def _odczytaj_payload(token):
-    if not token:
+def _odczytaj_payload(token, max_age):
+    if not token or not isinstance(token, str):
         raise OdmowaPrzejscia("brak tokenu")
     try:
-        payload = signing.loads(token, salt=SALT, max_age=CZAS_WAZNOSCI)
+        payload = signing.loads(token, salt=SALT, max_age=max_age)
     except signing.SignatureExpired as e:
         raise OdmowaPrzejscia("token wygasł") from e
     except signing.BadSignature as e:
@@ -457,8 +466,12 @@ def _juz_zalogowany_tym_kontem(request, payload) -> bool:
     )
 
 
-def zrealizuj_token(request, token):
-    """Krok 3 (B): sprawdź i zużyj token na domenie docelowej.
+def zrealizuj_token(request, token, zuzyj=True):
+    """Krok 3 (B): sprawdź (i zużyj) token na domenie docelowej.
+
+    ``zuzyj=False`` — tylko sprawdzenie przed stroną potwierdzenia (token
+    musi być świeży: ``CZAS_WAZNOSCI``); ``zuzyj=True`` — po kliknięciu
+    „Przejdź” (``CZAS_NA_POTWIERDZENIE``), z atomowym zużyciem.
 
     Zwraca ``(user, backend, sciezka)``; ``user is None`` znaczy, że ta
     przeglądarka jest już zalogowana na B tym kontem (np. odświeżenie,
@@ -466,7 +479,9 @@ def zrealizuj_token(request, token):
     rzuca ``OdmowaPrzejscia``; token z poprawnym podpisem i Site jest wtedy
     i tak zużywany, żeby odrzucony odnośnik nie zadziałał później.
     """
-    payload = _odczytaj_payload(token)
+    payload = _odczytaj_payload(
+        token, CZAS_NA_POTWIERDZENIE if zuzyj else CZAS_WAZNOSCI
+    )
     sciezka = bezpieczna_sciezka(payload.get("n"))
 
     site = getattr(request, "site", None)
@@ -492,9 +507,21 @@ def zrealizuj_token(request, token):
     if backend not in settings.AUTHENTICATION_BACKENDS:
         backend = DOMYSLNY_BACKEND
 
-    if not _zuzyj_token(payload):
+    if zuzyj and not _zuzyj_token(payload):
         raise OdmowaPrzejscia(
             f"konto {user.username}: token już użyty albo konto zalogowało "
             "się w międzyczasie"
         )
     return user, backend, sciezka
+
+
+def odrzuc_token(request, token):
+    """„Anuluj” na stronie potwierdzenia: zużyj token (jeśli ma poprawny
+    podpis i jest dla tej domeny), nikogo nie logując."""
+    try:
+        payload = _odczytaj_payload(token, CZAS_NA_POTWIERDZENIE)
+    except OdmowaPrzejscia:
+        return  # nieważny token — nie ma czego zużywać
+    site = getattr(request, "site", None)
+    if site is not None and site.pk == payload.get("s"):
+        _zuzyj_token(payload)

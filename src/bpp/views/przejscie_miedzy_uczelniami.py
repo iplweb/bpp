@@ -10,9 +10,10 @@ from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.views import redirect_to_login
 from django.http import HttpResponseRedirect
-from django.shortcuts import redirect
+from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
+from django.views.decorators.clickjacking import xframe_options_deny
 from django.views.decorators.http import require_GET, require_http_methods
 
 from bpp import przejscie_miedzy_uczelniami as przejscie
@@ -253,15 +254,9 @@ def przejscie_anuluj(request):
     return _skasuj_stan(request, redirect(_powrot(request.GET)))
 
 
-@never_cache
-@require_GET
-def przejscie_z_uczelni(request):
-    """Krok 3 (B): zweryfikuj token i stan, zaloguj, przekieruj dalej."""
-    token = request.GET.get(przejscie.PARAMETR_TOKENU, "")
-    try:
-        user, backend, sciezka = przejscie.zrealizuj_token(request, token)
-    except przejscie.InneKontoZalogowane as e:
-        logger.warning("Przejście na %s odrzucone: %s", request.get_host(), e)
+def _odmowa_kroku3(request, e):
+    logger.warning("Przejście na %s odrzucone: %s", request.get_host(), e)
+    if isinstance(e, przejscie.InneKontoZalogowane):
         nazwa = getattr(e.zalogowany, "username", None)
         messages.error(
             request,
@@ -272,15 +267,39 @@ def przejscie_z_uczelni(request):
             )
             + "Wyloguj się z niego, jeżeli chcesz przejść na inne konto.",
         )
-        response = redirect("/")
-    except przejscie.OdmowaPrzejscia as e:
-        logger.warning("Przejście na %s odrzucone: %s", request.get_host(), e)
-        messages.error(request, KOMUNIKAT_NIEUDANE)
-        # Neutralna strona, nie ``login_form``: przy logowaniu
-        # instytucjonalnym ten adres sam odbija na serwer SSO, a ten mógłby
-        # bez pytania zalogować przeglądarkę na inne konto.
-        response = redirect("/")
     else:
+        messages.error(request, KOMUNIKAT_NIEUDANE)
+    # Neutralna strona, nie ``login_form``: przy logowaniu instytucjonalnym
+    # ten adres sam odbija na serwer SSO, a ten mógłby bez pytania zalogować
+    # przeglądarkę na inne konto.
+    return _skasuj_stan(request, redirect("/"))
+
+
+@never_cache
+@xframe_options_deny
+@require_http_methods(["GET", "POST"])
+def przejscie_z_uczelni(request):
+    """Krok 3 (B).
+
+    GET — sprawdź token i stan, NIKOGO nie loguj; pokaż stronę potwierdzenia
+    z nazwą konta. POST (CSRF tej domeny) — „Przejdź”: sprawdź jeszcze raz,
+    zużyj token, zaloguj; „Anuluj”: zużyj token bez logowania.
+
+    Dzięki temu nawet wymuszone (podesłane) przejście nie loguje po cichu —
+    zatrzymuje się na stronie, która mówi, na jakie konto.
+    """
+    if request.method == "POST":
+        token = request.POST.get(przejscie.PARAMETR_TOKENU, "")
+        if request.POST.get("decyzja") != "przejdz":
+            przejscie.odrzuc_token(request, token)
+            logger.info(
+                "Przejście na %s anulowane przez użytkownika", request.get_host()
+            )
+            return _skasuj_stan(request, redirect("/"))
+        try:
+            user, backend, sciezka = przejscie.zrealizuj_token(request, token)
+        except przejscie.OdmowaPrzejscia as e:
+            return _odmowa_kroku3(request, e)
         if user is not None:
             login(request, user, backend=backend)
             logger.info(
@@ -290,6 +309,24 @@ def przejscie_z_uczelni(request):
                 request.get_host(),
                 backend,
             )
-        response = redirect(sciezka)
-    # Stan jest jednorazowy — kasujemy go niezależnie od wyniku.
-    return _skasuj_stan(request, response)
+        # Stan jest jednorazowy — po zalogowaniu kasujemy go.
+        return _skasuj_stan(request, redirect(sciezka))
+
+    token = request.GET.get(przejscie.PARAMETR_TOKENU, "")
+    try:
+        user, _backend, sciezka = przejscie.zrealizuj_token(request, token, zuzyj=False)
+    except przejscie.OdmowaPrzejscia as e:
+        return _odmowa_kroku3(request, e)
+    if user is None:
+        return _skasuj_stan(request, redirect(sciezka))
+    return _bez_referera(
+        render(
+            request,
+            "przejscie_miedzy_uczelniami/potwierdzenie.html",
+            {
+                "konto": user,
+                "uczelnia": request._uczelnia,
+                "token": token,
+            },
+        )
+    )

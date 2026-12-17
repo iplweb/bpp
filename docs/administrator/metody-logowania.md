@@ -383,8 +383,10 @@ na każdej z osobna, BPP pokazuje mu pozycje **„przejdź na <skrót uczelni>�
 - w module redagowania: menu z nazwą użytkownika (prawy górny róg),
   pozycje z ikoną 🏛️.
 
-Kliknięcie otwiera tę samą stronę (ten sam adres) na domenie wybranej
-uczelni, już zalogowaną na to samo konto. Jeżeli takiej strony na drugiej
+Po kliknięciu druga uczelnia pyta: **„Zalogować na tej uczelni jako
+<login> (<imię i nazwisko>)?”**. Przycisk **„Przejdź jako <login>”** loguje
+i otwiera tę samą stronę (ten sam adres) na domenie wybranej uczelni;
+**„Anuluj”** niczego nie zmienia. Na kliknięcie jest około 2 minut. Jeżeli takiej strony na drugiej
 uczelni nie ma (np. rekord należy do pierwszej), BPP pokaże zwykły komunikat
 o braku strony albo dostępu.
 
@@ -422,6 +424,9 @@ zalogowane konto …”. Żeby przejść, trzeba się z niego najpierw wylogowa�
   kliknięcie w sesji. Domena docelowa zapisuje w przeglądarce jednorazowe
   ciasteczko powiązane z tym kliknięciem i przyjmuje odnośnik logujący
   tylko razem z nim.
+- Nikt nie zostaje zalogowany bez kliknięcia „Przejdź jako …” na stronie,
+  która podaje nazwę konta. Gdyby ktoś próbował wymusić przejście, jego
+  ofiara zobaczy cudzą nazwę konta zamiast swojej.
 - **Odnośnik wysłany komuś innemu (e-mailem, komunikatorem) nikogo nie
   zaloguje** — ani na konto nadawcy, ani na konto odbiorcy, ani nie
   podmieni konta, na którym odbiorca jest już zalogowany. Dotyczy to
