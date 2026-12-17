@@ -554,3 +554,24 @@ def test_wyslij_od_razu_przy_jednej_uczelni_bez_kolejki(rf, admin_user, uczelnia
         sprobuj_wyslac_do_pbn_gui(request, praca, pbn_client=object())
 
     assert not PBN_Export_Queue.objects.exists()
+
+
+@pytest.mark.django_db
+def test_rozsylanie_praca_doktorska_przy_kilku_uczelniach(
+    admin_user, uczelnia, druga_uczelnia
+):
+    """Praca doktorska ma ``autorzy_set`` jako listę — rozsyłanie nie może się
+    na niej wywrócić (np. przy scalaniu autorów)."""
+    from bpp.models import Jednostka, Praca_Doktorska
+
+    _wlacz_wysylke(uczelnia, druga_uczelnia)
+    doktorat = baker.make(
+        Praca_Doktorska,
+        jednostka=baker.make(Jednostka, uczelnia=druga_uczelnia),
+    )
+
+    wpisy = PBN_Export_Queue.objects.sprobuj_utworzyc_wpisy(
+        admin_user, doktorat, uczelnia=uczelnia
+    )
+
+    assert [w.uczelnia for w in wpisy] == [uczelnia, druga_uczelnia]

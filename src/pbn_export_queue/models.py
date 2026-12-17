@@ -307,10 +307,12 @@ class PBN_Export_QueueManager(models.Manager.from_queryset(PBN_Export_QueueQuery
 
 def _id_uczelni_autorstw(rekord):
     """Zbiór ``pk`` uczelni z autorstw rekordu."""
-    if hasattr(rekord, "autorzy_set"):
-        ids = set(rekord.autorzy_set.values_list("jednostka__uczelnia_id", flat=True))
+    autorzy = getattr(rekord, "autorzy_set", None)
+    # Praca_Doktorska / Praca_Habilitacyjna mają ``autorzy_set`` jako zwykłą
+    # listę (bez ``values_list``) — jednostka jest na samej pracy.
+    if hasattr(autorzy, "values_list"):
+        ids = set(autorzy.values_list("jednostka__uczelnia_id", flat=True))
     elif getattr(rekord, "jednostka_id", None) is not None:
-        # Praca_Doktorska / Praca_Habilitacyjna — jednostka na samej pracy.
         ids = {rekord.jednostka.uczelnia_id}
     else:
         ids = set()

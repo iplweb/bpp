@@ -226,8 +226,11 @@ def sprobuj_wyslac_do_pbn(  # noqa: C901
     # informacja, bo PBN przypisze je do osoby wyłącznie wtedy, gdy zna ten
     # ORCID. Autor bez odpowiednika I bez ORCID zatrzymuje wysyłkę niżej
     # (``AutorBezIdentyfikatoraPBN``).
+    # Przy kilku uczelniach — tylko autorzy uczelni wysyłającej (oświadczeń
+    # pozostałych na jej profil nie wysyłamy).
     for autor in (
-        obj.autorzy_set.exclude(dyscyplina_naukowa=None)
+        autorstwa_uczelni(obj.autorzy_set, uczelnia)
+        .exclude(dyscyplina_naukowa=None)
         .exclude(jednostka__skupia_pracownikow=False)
         .exclude(jednostka_id__lt=0)
         .exclude(afiliuje=False)
