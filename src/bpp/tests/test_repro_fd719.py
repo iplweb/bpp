@@ -20,6 +20,17 @@ from bpp.models import Autor, Autor_Dyscyplina, Wydawnictwo_Ciagle
 from ewaluacja_common.models import Rodzaj_Autora
 
 URL = "admin:bpp_autor_dyscyplina_kopiuj_na_kolejny_rok"
+URL_LISTY = "admin:bpp_autor_dyscyplina_kopiuj_na_kolejny_rok_lista"
+
+
+def _dane(**kw):
+    """POST formularza kopii; domyślnie wszystkie rodzaje autora."""
+    kw.setdefault("rok_zrodlowy", 2026)
+    kw.setdefault("rok_docelowy", 2027)
+    kw.setdefault(
+        "rodzaje_autora", list(Rodzaj_Autora.objects.values_list("pk", flat=True))
+    )
+    return kw
 
 
 def _ad(autor, rok, dyscyplina, **kw):
@@ -259,7 +270,7 @@ def test_przycisk_na_liscie(redaktor_client):
 @pytest.mark.django_db
 def test_widok_podglad_nie_zapisuje(redaktor_client, trzech_autorow):
     res = redaktor_client.post(
-        reverse(URL), {"rok_zrodlowy": 2026, "rok_docelowy": 2027, "podglad": "1"}
+        reverse(URL), _dane(podglad="1")
     )
     assert res.status_code == 200
     assert "Zostanie utworzonych:</strong> 3" in res.content.decode()
@@ -269,7 +280,7 @@ def test_widok_podglad_nie_zapisuje(redaktor_client, trzech_autorow):
 @pytest.mark.django_db
 def test_widok_ten_sam_rok_blad_walidacji(redaktor_client, trzech_autorow):
     res = redaktor_client.post(
-        reverse(URL), {"rok_zrodlowy": 2026, "rok_docelowy": 2026, "podglad": "1"}
+        reverse(URL), _dane(rok_docelowy=2026, podglad="1")
     )
     assert res.status_code == 200
     assert "Rok docelowy musi być różny" in res.content.decode()
@@ -281,7 +292,7 @@ def test_widok_zastosuj(redaktor_client, trzech_autorow, dyscyplina1):
     _ad(a3, 2027, dyscyplina1)  # rozbieżność
     res = redaktor_client.post(
         reverse(URL),
-        {"rok_zrodlowy": 2026, "rok_docelowy": 2027, "zastosuj": "1"},
+        _dane(zastosuj="1"),
         follow=True,
     )
     assert res.status_code == 200
@@ -314,12 +325,7 @@ def test_akcja_kopiuj_zaznaczone(redaktor_client, trzech_autorow):
 
     res = redaktor_client.post(
         reverse(URL),
-        {
-            "rok_zrodlowy": 2026,
-            "rok_docelowy": 2027,
-            "autorzy": autorzy,
-            "zastosuj": "1",
-        },
+        _dane(autorzy=autorzy, zastosuj="1"),
     )
     assert res.status_code == 302
     assert set(
@@ -331,7 +337,7 @@ def test_akcja_kopiuj_zaznaczone(redaktor_client, trzech_autorow):
 def test_widok_nieprawidlowa_lista_autorow(redaktor_client, trzech_autorow):
     res = redaktor_client.post(
         reverse(URL),
-        {"rok_zrodlowy": 2026, "rok_docelowy": 2027, "autorzy": "1,²", "podglad": 1},
+        _dane(autorzy="1,²", podglad=1),
     )
     assert res.status_code == 200
     assert "Nieprawidłowa lista autorów" in res.content.decode()
@@ -352,8 +358,7 @@ def test_bez_grupy_brak_dostepu(client, django_user_model, trzech_autorow):
     client.force_login(u)
     assert client.get(reverse(URL)).status_code == 403
     res = client.post(
-        reverse(URL), {"rok_zrodlowy": 2026, "rok_docelowy": 2027, "zastosuj": "1"}
-    )
+reverse(URL), _dane(zastosuj="1"))
     assert res.status_code == 403
     assert not Autor_Dyscyplina.objects.filter(rok=2027).exists()
 
@@ -362,3 +367,145 @@ def test_bez_grupy_brak_dostepu(client, django_user_model, trzech_autorow):
 def test_niezalogowany_przekierowanie(client):
     res = client.get(reverse(URL))
     assert res.status_code == 302
+
+
+# --- FD#719, druga runda: rodzaje autora, pełna lista, odznaczanie osób ---
+
+
+def _rodzaj(skrot):
+    return Rodzaj_Autora.objects.get(skrot=skrot)
+
+
+@pytest.fixture
+def pracownik_i_doktorant(dyscyplina1):
+    pracownik = baker.make(Autor, nazwisko="Pracownik")
+    doktorant = baker.make(Autor, nazwisko="Doktorant")
+    bez_rodzaju = baker.make(Autor, nazwisko="Bezrodzaju")
+    _ad(pracownik, 2026, dyscyplina1, rodzaj_autora=_rodzaj("N"))
+    _ad(doktorant, 2026, dyscyplina1, rodzaj_autora=_rodzaj("D"))
+    _ad(bez_rodzaju, 2026, dyscyplina1, rodzaj_autora=None)
+    return pracownik, doktorant, bez_rodzaju
+
+
+def _skopiowani():
+    return set(
+        Autor_Dyscyplina.objects.filter(rok=2027).values_list("autor_id", flat=True)
+    )
+
+
+@pytest.mark.django_db
+def test_przygotuj_kopie_tylko_wybrane_rodzaje(pracownik_i_doktorant):
+    pracownik, _doktorant, _bez = pracownik_i_doktorant
+    plan = przygotuj_kopie(2026, 2027, rodzaje_autora=[_rodzaj("N").pk])
+    assert [ad.autor_id for ad in plan.do_utworzenia] == [pracownik.pk]
+
+
+@pytest.mark.django_db
+def test_widok_formularz_ma_rodzaje_autora_zaznaczone(redaktor_client):
+    res = redaktor_client.get(reverse(URL))
+    form = res.context["form"]
+    assert set(form.initial["rodzaje_autora"]) == set(
+        Rodzaj_Autora.objects.values_list("pk", flat=True)
+    )
+    assert "Rodzaje autora do skopiowania" in res.content.decode()
+
+
+@pytest.mark.django_db
+def test_widok_zastosuj_tylko_rodzaj_n(redaktor_client, pracownik_i_doktorant):
+    """Klientka: kopiować tylko N, bez doktorantów (D)."""
+    pracownik, _doktorant, _bez = pracownik_i_doktorant
+    res = redaktor_client.post(
+        reverse(URL), _dane(rodzaje_autora=[_rodzaj("N").pk], zastosuj="1")
+    )
+    assert res.status_code == 302
+    assert _skopiowani() == {pracownik.pk}
+
+
+@pytest.mark.django_db
+def test_widok_wszystkie_rodzaje_kopiuja_tez_bez_rodzaju(
+    redaktor_client, pracownik_i_doktorant
+):
+    res = redaktor_client.post(reverse(URL), _dane(zastosuj="1"))
+    assert res.status_code == 302
+    assert _skopiowani() == {a.pk for a in pracownik_i_doktorant}
+
+
+@pytest.mark.django_db
+def test_widok_bez_rodzaju_blad_walidacji(redaktor_client, pracownik_i_doktorant):
+    res = redaktor_client.post(
+        reverse(URL), _dane(rodzaje_autora=[], zastosuj="1")
+    )
+    assert res.status_code == 200
+    assert "Wybierz co najmniej jeden rodzaj autora" in res.content.decode()
+    assert not _skopiowani()
+
+
+@pytest.mark.django_db
+def test_widok_podglad_rodzaje_w_ukrytych_polach(
+    redaktor_client, pracownik_i_doktorant
+):
+    n = _rodzaj("N")
+    res = redaktor_client.post(
+        reverse(URL), _dane(rodzaje_autora=[n.pk], podglad="1")
+    )
+    tresc = res.content.decode()
+    assert "Zostanie utworzonych:</strong> 1" in tresc
+    assert "Rodzaje autora: N." in tresc
+    assert f'name="rodzaje_autora" value="{n.pk}"' in tresc
+    assert 'class="kopia-wybor"' in tresc
+
+
+@pytest.mark.django_db
+def test_widok_zastosuj_bez_odznaczonych(redaktor_client, trzech_autorow):
+    a1, a2, a3 = trzech_autorow
+    res = redaktor_client.post(
+        reverse(URL), _dane(wykluczeni=f"{a1.pk},{a3.pk}", zastosuj="1"), follow=True
+    )
+    assert _skopiowani() == {a2.pk}
+    assert "pominięto 2 odznaczonych w podglądzie" in res.content.decode()
+
+
+@pytest.mark.django_db
+def test_widok_podglad_ignoruje_odznaczonych(redaktor_client, trzech_autorow):
+    a1, _a2, _a3 = trzech_autorow
+    res = redaktor_client.post(reverse(URL), _dane(wykluczeni=str(a1.pk), podglad=1))
+    assert "Zostanie utworzonych:</strong> 3" in res.content.decode()
+
+
+@pytest.mark.django_db
+def test_widok_pelna_lista_doczytywana(redaktor_client, trzech_autorow, monkeypatch):
+    """Lista „Zostaną utworzone” nie jest już ucinana: pierwsza porcja
+    w podglądzie, reszta doczytywana htmx-em po przewinięciu."""
+    from bpp.admin import autor_dyscyplina
+
+    monkeypatch.setattr(autor_dyscyplina, "MAKS_WIERSZY_PODGLADU", 2)
+    a1, a2, a3 = trzech_autorow
+
+    res = redaktor_client.post(reverse(URL), _dane(podglad="1"))
+    tresc = res.content.decode()
+    assert "Wczytuję kolejne osoby… (jeszcze 1)" in tresc
+    assert reverse(URL_LISTY) in tresc
+    assert f'value="{a3.pk}"' not in tresc
+
+    res = redaktor_client.post(
+        reverse(URL_LISTY), _dane(od="2", wykluczeni=str(a3.pk))
+    )
+    assert res.status_code == 200
+    tresc = res.content.decode()
+    assert f'class="kopia-wybor" value="{a3.pk}"' in tresc
+    # odznaczony zostaje na liście, ale bez zaznaczenia
+    assert f'value="{a3.pk}" aria-label="Kopiuj: {a3}" />' in tresc
+    assert "Wczytuję kolejne" not in tresc
+    assert not _skopiowani()
+
+
+@pytest.mark.django_db
+def test_lista_tylko_post_i_uprawnienia(redaktor_client, trzech_autorow):
+    from django.test import Client
+
+    assert redaktor_client.get(reverse(URL_LISTY)).status_code == 405
+    assert (
+        redaktor_client.post(reverse(URL_LISTY), _dane(od="x")).status_code == 400
+    )
+    # niezalogowany → logowanie
+    assert Client().post(reverse(URL_LISTY), _dane(od="0")).status_code == 302

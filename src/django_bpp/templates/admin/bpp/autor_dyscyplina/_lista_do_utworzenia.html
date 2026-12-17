@@ -1,0 +1,21 @@
+{# Porcja wierszy listy „Zostaną utworzone” w podglądzie kopii (FD#719). #}
+{# Pierwsza porcja w podglądzie, kolejne doczytuje htmx („Pokaż kolejne”). #}
+{# Pole wyboru bez name: odznaczenia zbiera JS do ukrytego pola „wykluczeni”. #}
+{% for ad in do_utworzenia_pokaz %}
+  <tr>
+    <td><input type="checkbox" class="kopia-wybor" value="{{ ad.autor_id }}" aria-label="Kopiuj: {{ ad.autor }}"{% if ad.autor_id not in wykluczeni %} checked{% endif %} /></td>
+    <td><a href="{% url 'admin:bpp_autor_change' ad.autor_id %}">👤 {{ ad.autor }}</a></td>
+    <td>{% include "admin/bpp/autor_dyscyplina/_wiersz_kopii.html" with ad=ad %}</td>
+  </tr>
+{% endfor %}
+{% if do_utworzenia_reszta %}
+  {# Wiersz-wyzwalacz: gdy pojawi się na ekranie, htmx doczytuje kolejną #}
+  {# porcję (pola formularza podglądu + „od”) i podmienia nią ten wiersz. #}
+  {# xss-ok: do_utworzenia_od to liczba całkowita policzona w widoku #}
+  <tr class="kopia-pokaz-kolejne" hx-vals='{"od": {{ do_utworzenia_od }}}'
+      hx-post="{{ url_listy }}"
+      hx-trigger="intersect once"
+      hx-swap="outerHTML">
+    <td colspan="3"><em>Wczytuję kolejne osoby… (jeszcze {{ do_utworzenia_reszta }})</em></td>
+  </tr>
+{% endif %}
