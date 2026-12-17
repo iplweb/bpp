@@ -15,12 +15,15 @@ from django_bpp.views import _redirect_preserving_next
 OBCY = "https://evil.example/"
 
 
-def _callback(rf, mocker, next_url):
+def _callback(rf, mocker, next_url, uzytkownik=True):
+    from django.contrib.messages.storage.fallback import FallbackStorage
     from microsoft_auth import views
 
     from bpp.auth import microsoft_views
 
-    mocker.patch.object(views, "authenticate", return_value=mocker.Mock())
+    mocker.patch.object(
+        views, "authenticate", return_value=mocker.Mock() if uzytkownik else None
+    )
     mocker.patch.object(views, "login")
     state = dumps(
         {"token": "a" * CSRF_TOKEN_LENGTH, "nonce": "n" * 20, "next": next_url},
@@ -28,6 +31,8 @@ def _callback(rf, mocker, next_url):
     )
     request = rf.post("/microsoft/from-auth-redirect/", {"state": state, "code": "kod"})
     request.COOKIES[microsoft_views.NONCE_COOKIE] = "n" * 20
+    request.session = {}
+    request._messages = FallbackStorage(request)
     return microsoft_views.AuthenticateCallbackRedirect.as_view()(request)
 
 
@@ -55,6 +60,25 @@ def test_callback_microsoft_zachowuje_lokalny_next(rf, mocker):
 
     assert res.status_code == 302
     assert res["Location"] == "/bpp/raporty/?rok=2024"
+
+
+@pytest.mark.uruchom_tylko_z_microsoft_auth
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "next_url,oczekiwany",
+    [
+        (OBCY, ""),
+        ("//evil.example/", ""),
+        ("/bpp/raporty/?rok=2024", "?next=%2Fbpp%2Fraporty%2F%3Frok%3D2024"),
+    ],
+)
+def test_blad_callbacku_przekazuje_tylko_lokalny_next(rf, mocker, next_url, oczekiwany):
+    from django.urls import reverse
+
+    res = _callback(rf, mocker, next_url, uzytkownik=False)
+
+    assert res.status_code == 302
+    assert res["Location"] == reverse("local_login_form") + oczekiwany
 
 
 def test_hook_usuwa_obcy_next(rf):

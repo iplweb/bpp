@@ -306,9 +306,26 @@ kontem Microsoft uczelni.
 
 **Typowe problemy:**
 
+Gdy logowanie się nie uda, BPP wraca na formularz logowania BPP
+(`/accounts/login/local/`) i pokazuje tam komunikat z powodem; obok
+formularza jest przycisk **„Zaloguj się kontem Microsoft”**, żeby spróbować
+ponownie. Szczegóły (identyfikator konta Microsoft, kod błędu `AADSTS`) są
+w logu aplikacji.
+
 - Komunikat **„Konto Microsoft nie jest powiązane z kontem w BPP —
   skontaktuj się z administratorem.”** — konto ma uprawnienia lub hasło BPP,
   adres pasuje do kilku kont albo brakuje `MICROSOFT_AUTH_TENANT_ID`.
+- Komunikat **„Konto Microsoft nie ma adresu e-mail…”** (w logu
+  `token bez adresu e-mail`) — konto w Entra ID nie ma wypełnionego adresu
+  e-mail (pole *Mail*), więc BPP nie ma po czym go dopasować. Uzupełnij
+  adres w Entra ID albo powiąż konto Microsoft z kontem BPP ręcznie
+  w module redagowania.
+- Komunikat **„Nie udało się zalogować kontem Microsoft…”** — Microsoft
+  zalogował użytkownika, ale BPP nie dostało danych konta (np. token spoza
+  skonfigurowanego katalogu, błąd sieci); powód jest w logu.
+- Komunikat **„Sesja logowania wygasła albo została rozpoczęta w innej
+  przeglądarce…”** — logowanie trwało dłużej niż 5 minut albo odpowiedź
+  Microsoftu wróciła na inny adres BPP niż ten, na którym zaczęto logowanie.
 - Logowanie Microsoft nie działa razem z LDAP — patrz
   [LDAP](#ldap-active-directory).
 - Formularz BPP jest wtedy pod **zaloguj ➡ logowanie BPP** (dla kont

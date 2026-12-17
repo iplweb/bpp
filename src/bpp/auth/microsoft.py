@@ -42,16 +42,33 @@ KOMUNIKAT_NIEPOWIAZANE = (
     "z administratorem."
 )
 
+#: Komunikat dla użytkownika, gdy token Microsoftu nie ma adresu e-mail.
+KOMUNIKAT_BRAK_EMAILA = (
+    "Konto Microsoft nie ma adresu e-mail, więc BPP nie może dopasować go "
+    "do konta w BPP. Skontaktuj się z administratorem, aby powiązał je "
+    "z Twoim kontem."
+)
+
+# Znacznik na żądaniu: backend sam dodał komunikat z powodem odmowy, więc
+# callback nie dokłada ogólnego.
+_ATRYBUT_KOMUNIKATU = "_bpp_microsoft_komunikat_odmowy"
+
+
+def komunikat_odmowy_dodany(request):
+    """Czy backend dodał już (``django.contrib.messages``) powód odmowy."""
+    return getattr(request, _ATRYBUT_KOMUNIKATU, False)
+
 
 class BppMicrosoftAuthenticationBackend(MicrosoftAuthenticationBackend):
     def authenticate(self, request, code=None):
         self._request = request
         return super().authenticate(request, code=code)
 
-    def _odmowa_niepowiazane(self):
+    def _odmowa_niepowiazane(self, komunikat=KOMUNIKAT_NIEPOWIAZANE):
         request = getattr(self, "_request", None)
         if request is not None:
-            messages.error(request, KOMUNIKAT_NIEPOWIAZANE, fail_silently=True)
+            messages.error(request, komunikat, fail_silently=True)
+            setattr(request, _ATRYBUT_KOMUNIKATU, True)
         return None
 
     def _get_linked_user_only(self, claims):
@@ -150,7 +167,7 @@ class BppMicrosoftAuthenticationBackend(MicrosoftAuthenticationBackend):
                 "Odrzucono logowanie Microsoft %r: token bez adresu e-mail.",
                 microsoft_user.microsoft_id,
             )
-            return self._odmowa_niepowiazane()
+            return self._odmowa_niepowiazane(KOMUNIKAT_BRAK_EMAILA)
 
         User = get_user_model()
         matching = list(User.objects.filter(email__iexact=email)[:2])
