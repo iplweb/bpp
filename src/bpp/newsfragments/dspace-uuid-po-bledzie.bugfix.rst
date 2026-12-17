@@ -1,5 +1,0 @@
-Eksport do DSpace nie tworzy już zdublowanych rekordów w repozytorium, gdy rekord powstał w DSpace, ale późniejszy krok wysyłki się nie udał (np. wgrywanie pliku albo przypięcie do kolekcji z reguły). BPP zapamiętuje wtedy identyfikator i handle rekordu w DSpace, a kolejna próba — ręczna albo automatyczna — aktualizuje ten sam rekord, dogrywa brakujące pliki i przypina kolekcje. Wcześniej każda ponowna próba zakładała w repozytorium nowy rekord.
-
-Plik usunięty albo ukryty w BPP jest teraz faktycznie usuwany z DSpace. Wcześniej żądanie usunięcia nie było wysyłane, plik zostawał publicznie dostępny w repozytorium, a BPP uznawało go za usunięty. Gdy DSpace odrzuci wgrywany plik, eksport kończy się błędem i kolejna próba dogrywa plik — wcześniej BPP uznawało taki plik za wgrany i już go nie wysyłało.
-
-Wysyłka plików do DSpace działa: wcześniej każda próba wgrania pliku kończyła się błędem, a przy aktualizacji rekordu powstawał w DSpace kolejny pakiet plików ORIGINAL. Teraz BPP używa istniejącego pakietu, a pliki z dawnych nieudanych prób są dogrywane przy następnym eksporcie.
