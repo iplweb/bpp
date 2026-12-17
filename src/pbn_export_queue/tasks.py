@@ -4,6 +4,7 @@ from datetime import timedelta
 from django.apps import apps
 from django.conf import settings
 from django.core.cache import cache
+from django.db import transaction
 from django.db.models import Count, OuterRef, Subquery
 from django.urls import reverse
 from django.utils import timezone
@@ -196,20 +197,46 @@ def _przejmij_czekajace_wpisy(czekajace, pk, uczelnia):
     nowy = get_user_model().objects.filter(pk=pk).first()
     if nowy is None:
         return
-    pozostale = czekajace.exclude(zamowil_id=pk).exclude(
-        zamowil__przedstawiaj_w_pbn_jako_id=pk
+    # Worker wyśle tokenem ``get_pbn_user()`` — przy „przedstawiaj w PBN jako”
+    # innym kontem przejęcie nic by nie dało (wpis znów by czekał).
+    if not nowy.get_pbn_user().pbn_token_dla(uczelnia):
+        return
+    # Przejmujemy tylko wysyłki prac. Wycofania (usunięcie oświadczeń z PBN)
+    # czekają na zalogowanie samego zlecającego — nie kasujemy danych w PBN
+    # cudzym tokenem bez jego wiedzy.
+    pozostale = (
+        czekajace.filter(operacja=PBN_Export_Queue.Operacja.WYSYLKA)
+        .exclude(zamowil_id=pk)
+        .exclude(zamowil__przedstawiaj_w_pbn_jako_id=pk)
     )
-    for elem in pozostale.select_related("zamowil"):
-        if elem.zamowil.get_pbn_user().pbn_token_dla(uczelnia):
-            continue  # zlecający ma token — czeka na coś innego, nie na logowanie
-        poprzedni = elem.zamowil
-        elem.zamowil = nowy
-        elem.dopisz_komunikat(
-            f"Przejęte do wysyłki po zalogowaniu do PBN użytkownika {nowy} "
-            f"(zlecił {poprzedni}, bez tokenu PBN dla uczelni {uczelnia}). "
-        )
-        elem.save(update_fields=["zamowil", "komunikat"])
-        task_sprobuj_wyslac_do_pbn.delay(elem.pk)
+    for elem_pk in pozostale.values_list("pk", flat=True):
+        with transaction.atomic():
+            # Ponowny odczyt pod blokadą: równoległe logowanie mogło już
+            # przejąć (i nawet wysłać) ten wpis.
+            elem = (
+                PBN_Export_Queue.objects.select_for_update()
+                .select_related("zamowil")
+                .filter(
+                    pk=elem_pk,
+                    wysylke_zakonczono=None,
+                    retry_after_user_authorised=True,
+                )
+                .first()
+            )
+            if elem is None or elem.zamowil_id == pk:
+                continue
+            if elem.zamowil.get_pbn_user().pbn_token_dla(uczelnia):
+                continue  # zlecający ma token — czeka na coś innego
+            poprzedni = elem.zamowil
+            elem.zamowil = nowy
+            elem.dopisz_komunikat(
+                f"Przejęte do wysyłki po zalogowaniu do PBN użytkownika {nowy} "
+                f"(zlecił {poprzedni}, bez tokenu PBN dla uczelni {uczelnia}). "
+            )
+            elem.save(update_fields=["zamowil", "komunikat"])
+            transaction.on_commit(
+                lambda wpis_pk=elem.pk: task_sprobuj_wyslac_do_pbn.delay(wpis_pk)
+            )
 
 
 @app.task

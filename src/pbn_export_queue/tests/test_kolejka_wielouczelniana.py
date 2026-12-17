@@ -361,7 +361,7 @@ def test_wyslij_z_formularza_tworzy_wpis_dla_kazdej_uczelni(
 
 @pytest.mark.django_db
 def test_logowanie_innego_uzytkownika_przejmuje_czekajacy_wpis(
-    admin_user, uczelnia, druga_uczelnia
+    admin_user, uczelnia, druga_uczelnia, django_capture_on_commit_callbacks
 ):
     from bpp.models import BppUser
     from pbn_export_queue.tasks import kolejka_ponow_wysylke_prac_po_zalogowaniu
@@ -373,7 +373,10 @@ def test_logowanie_innego_uzytkownika_przejmuje_czekajacy_wpis(
     redaktor_b = baker.make(BppUser, username="redaktor_b")
     redaktor_b.zapisz_pbn_token(druga_uczelnia, "token-" + "b")
 
-    with patch("pbn_export_queue.tasks.task_sprobuj_wyslac_do_pbn.delay") as delay:
+    with (
+        patch("pbn_export_queue.tasks.task_sprobuj_wyslac_do_pbn.delay") as delay,
+        django_capture_on_commit_callbacks(execute=True),
+    ):
         kolejka_ponow_wysylke_prac_po_zalogowaniu(redaktor_b.pk, druga_uczelnia.pk)
 
     czekajacy.refresh_from_db()
@@ -422,3 +425,132 @@ def test_logowanie_nie_przejmuje_wpisow_innej_uczelni(
 
     czekajacy.refresh_from_db()
     assert czekajacy.zamowil == admin_user
+
+
+def _czekajacy(praca, user, uczelnia, **kw):
+    wpis = PBN_Export_Queue.objects.sprobuj_utowrzyc_wpis(
+        user, praca, uczelnia=uczelnia, **kw
+    )
+    wpis.retry_after_user_authorised = True
+    wpis.save()
+    return wpis
+
+
+@pytest.mark.django_db
+def test_logowanie_nie_przejmuje_wycofania(
+    admin_user, uczelnia, druga_uczelnia, django_capture_on_commit_callbacks
+):
+    from bpp.models import BppUser
+    from pbn_export_queue.tasks import kolejka_ponow_wysylke_prac_po_zalogowaniu
+
+    wycofanie = _czekajacy(
+        baker.make(Wydawnictwo_Ciagle),
+        admin_user,
+        druga_uczelnia,
+        operacja=PBN_Export_Queue.Operacja.WYCOFANIE,
+    )
+    redaktor_b = baker.make(BppUser, username="redaktor_b")
+    redaktor_b.zapisz_pbn_token(druga_uczelnia, "token-" + "b")
+
+    with (
+        patch("pbn_export_queue.tasks.task_sprobuj_wyslac_do_pbn.delay") as delay,
+        django_capture_on_commit_callbacks(execute=True),
+    ):
+        kolejka_ponow_wysylke_prac_po_zalogowaniu(redaktor_b.pk, druga_uczelnia.pk)
+
+    wycofanie.refresh_from_db()
+    assert wycofanie.zamowil == admin_user
+    delay.assert_not_called()
+
+
+@pytest.mark.django_db
+def test_logowanie_konta_wysylajacego_jako_inne_bez_tokenu_nie_przejmuje(
+    admin_user, uczelnia, druga_uczelnia, django_capture_on_commit_callbacks
+):
+    from bpp.models import BppUser
+    from pbn_export_queue.tasks import kolejka_ponow_wysylke_prac_po_zalogowaniu
+
+    czekajacy = _czekajacy(baker.make(Wydawnictwo_Ciagle), admin_user, druga_uczelnia)
+    konto_c = baker.make(BppUser, username="konto_c")
+    redaktor_b = baker.make(
+        BppUser, username="redaktor_b", przedstawiaj_w_pbn_jako=konto_c
+    )
+    redaktor_b.zapisz_pbn_token(druga_uczelnia, "token-" + "b")
+
+    with (
+        patch("pbn_export_queue.tasks.task_sprobuj_wyslac_do_pbn.delay") as delay,
+        django_capture_on_commit_callbacks(execute=True),
+    ):
+        kolejka_ponow_wysylke_prac_po_zalogowaniu(redaktor_b.pk, druga_uczelnia.pk)
+
+    czekajacy.refresh_from_db()
+    assert czekajacy.zamowil == admin_user
+    delay.assert_not_called()
+
+
+@pytest.mark.django_db
+def test_wyslij_od_razu_kolejkuje_uczelnie_wspolautorow(
+    rf, admin_user, uczelnia, druga_uczelnia
+):
+    from django.contrib.messages.storage.fallback import FallbackStorage
+
+    from bpp.admin.helpers.pbn_api.gui import sprobuj_wyslac_do_pbn_gui
+
+    _wlacz_wysylke(uczelnia, druga_uczelnia)
+    praca = _praca_wspolna(uczelnia, druga_uczelnia)
+    request = rf.post("/")
+    request.user = admin_user
+    request.session = {}
+    request._messages = FallbackStorage(request)
+
+    with (
+        patch(
+            "bpp.admin.helpers.pbn_api.gui."
+            "sprawdz_czy_ustawiono_wysylke_tego_charakteru_formalnego_gui",
+            return_value=True,
+        ),
+        patch(
+            "bpp.admin.helpers.pbn_api.gui."
+            "sprawdz_wysylke_do_pbn_w_parametrach_uczelni_gui",
+            return_value=uczelnia,
+        ),
+        patch("bpp.admin.helpers.pbn_api.gui.sprobuj_wyslac_do_pbn") as od_razu,
+        patch("bpp.admin.helpers.pbn_api.gui.task_sprobuj_wyslac_do_pbn") as task,
+    ):
+        sprobuj_wyslac_do_pbn_gui(request, praca, pbn_client=object())
+
+    assert od_razu.call_args.kwargs["uczelnia"] == uczelnia
+    assert [w.uczelnia for w in PBN_Export_Queue.objects.all()] == [druga_uczelnia]
+    task.delay_on_commit.assert_called_once()
+    assert any("Druga uczelnia" in str(m) for m in request._messages)
+
+
+@pytest.mark.django_db
+def test_wyslij_od_razu_przy_jednej_uczelni_bez_kolejki(rf, admin_user, uczelnia):
+    from django.contrib.messages.storage.fallback import FallbackStorage
+
+    from bpp.admin.helpers.pbn_api.gui import sprobuj_wyslac_do_pbn_gui
+
+    _wlacz_wysylke(uczelnia)
+    praca = _praca_wspolna(uczelnia)
+    request = rf.post("/")
+    request.user = admin_user
+    request.session = {}
+    request._messages = FallbackStorage(request)
+
+    with (
+        patch(
+            "bpp.admin.helpers.pbn_api.gui."
+            "sprawdz_czy_ustawiono_wysylke_tego_charakteru_formalnego_gui",
+            return_value=True,
+        ),
+        patch(
+            "bpp.admin.helpers.pbn_api.gui."
+            "sprawdz_wysylke_do_pbn_w_parametrach_uczelni_gui",
+            return_value=uczelnia,
+        ),
+        patch("bpp.admin.helpers.pbn_api.gui.sprobuj_wyslac_do_pbn"),
+    ):
+        sprobuj_wyslac_do_pbn_gui(request, praca, pbn_client=object())
+
+    assert not PBN_Export_Queue.objects.exists()
