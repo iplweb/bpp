@@ -19,6 +19,7 @@ from bpp.models import Uczelnia
 from bpp.models.cache import Rekord
 from bpp.util import formdefaults_html_after, formdefaults_html_before, year_last_month
 from bpp.util.autor_spoza_uczelni import sprawdz_autora_raportu
+from bpp.util.uczelnia_scope import scope_jednostki_do_uczelni
 
 from . import sortowanie as sortowanie_raportu
 from .models import DefinicjaRaportu
@@ -170,6 +171,18 @@ class BaseRaportForm(forms.Form):
             self.fields[
                 "obiekt"
             ].widget.url = "bpp:public-jednostka-nietoplevel-autocomplete"
+
+        # Multi-hosted: jednostka/wydział tylko z uczelni oglądającego —
+        # walidacja pola nie może przyjąć pk jednostki innej uczelni (widget
+        # ogranicza tylko podpowiedzi). Przy jednej uczelni — no-op.
+        if (
+            self.POZIOM
+            in (DefinicjaRaportu.POZIOM_JEDNOSTKA, DefinicjaRaportu.POZIOM_WYDZIAL)
+            and "obiekt" in self.fields
+        ):
+            self.fields["obiekt"].queryset = scope_jednostki_do_uczelni(
+                self.fields["obiekt"].queryset, self._uczelnia_requestu
+            )
 
         self.helper = FormHelper()
         self.helper.form_class = "custom"

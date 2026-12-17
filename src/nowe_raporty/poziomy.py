@@ -14,7 +14,10 @@ from bpp.models import Uczelnia
 from bpp.models.autor import Autor
 from bpp.models.cache import Rekord
 from bpp.models.struktura import Jednostka
-from bpp.util.uczelnia_scope import scope_rekord_do_uczelni
+from bpp.util.uczelnia_scope import (
+    scope_jednostki_do_uczelni,
+    scope_rekord_do_uczelni,
+)
 
 from .models import DefinicjaRaportu
 
@@ -45,13 +48,23 @@ def _base_uczelnia(obiekt, tylko_afiliowane):
     return scope_rekord_do_uczelni(qs, obiekt)
 
 
-def _wydzial_queryset():
-    """#438: „wydział" = widoczna jednostka-korzeń (``parent IS NULL``). JEDNO
-    źródło prawdy dla pola formularza ORAZ pobrania obiektu po pk
-    (``get_object``/``get_initial``) — inaczej generujący URL (poza walidacją
-    formularza) przyjąłby DOWOLNY pk Jednostki (stary bookmark
-    ``?...=<Wydzial.pk>`` → losowa jednostka / wyciek ukrytej)."""
-    return Jednostka.objects.widoczne().filter(parent__isnull=True)
+def _jednostka_queryset(uczelnia=None):
+    """Widoczne jednostki uczelni oglądającego — JEDNO źródło prawdy dla pola
+    formularza ORAZ pobrania obiektu po pk (``get_object``/``get_initial``).
+    Bez tego generujący URL przyjąłby pk jednostki ukrytej albo innej uczelni
+    (multi-hosted) i zwrócił jej raport. ``uczelnia=None`` albo jedna uczelnia
+    w systemie — bez zawężania do uczelni."""
+    return scope_jednostki_do_uczelni(Jednostka.objects.widoczne(), uczelnia)
+
+
+def _wydzial_queryset(uczelnia=None):
+    """#438: „wydział" = widoczna jednostka-korzeń (``parent IS NULL``) uczelni
+    oglądającego. JEDNO źródło prawdy dla pola formularza ORAZ pobrania obiektu
+    po pk (``get_object``/``get_initial``) — inaczej generujący URL (poza
+    walidacją formularza) przyjąłby DOWOLNY pk Jednostki (stary bookmark
+    ``?...=<Wydzial.pk>`` → losowa jednostka / wyciek ukrytej / jednostka
+    innej uczelni)."""
+    return _jednostka_queryset(uczelnia).filter(parent__isnull=True)
 
 
 def _pole(label, model, url, queryset=None):
@@ -72,18 +85,19 @@ class PoziomConfig:
         self.ma_pk = ma_pk
         self.base_queryset = base_queryset
         self.pole_factory = pole_factory  # () -> forms.Field | None
-        # () -> QuerySet: z czego wolno pobrać ``obiekt`` po pk (get_object /
-        # get_initial). Domyślnie ``model.objects.all()``; poziom „wydział"
-        # zawęża do widocznych korzeni (spójnie z polem formularza), żeby
-        # generujący URL nie przyjął dowolnego pk Jednostki.
+        # (uczelnia) -> QuerySet: z czego wolno pobrać ``obiekt`` po pk
+        # (get_object / get_initial). Domyślnie ``model.objects.all()``;
+        # poziomy „jednostka" i „wydział" zawężają do widocznych jednostek
+        # uczelni oglądającego (spójnie z polem formularza), żeby generujący
+        # URL nie przyjął dowolnego pk Jednostki.
         self._obiekt_queryset = obiekt_queryset
 
     def pole_obiektu(self):
         return self.pole_factory()
 
-    def obiekt_queryset(self):
+    def obiekt_queryset(self, uczelnia=None):
         if self._obiekt_queryset is not None:
-            return self._obiekt_queryset()
+            return self._obiekt_queryset(uczelnia)
         return self.model._default_manager.all()
 
 
@@ -98,7 +112,15 @@ POZIOMY = {
         Jednostka,
         True,
         _base_jednostka,
-        lambda: _pole("Jednostka", Jednostka, "bpp:public-jednostka-autocomplete"),
+        # Zawężenie do uczelni z requestu robi ``BaseRaportForm.__init__``
+        # (pole jest budowane raz na klasę formularza, bez requestu).
+        lambda: _pole(
+            "Jednostka",
+            Jednostka,
+            "bpp:public-jednostka-autocomplete",
+            queryset=_jednostka_queryset(),
+        ),
+        obiekt_queryset=_jednostka_queryset,
     ),
     # Faza B (#438): „wydział" = jednostka-korzeń (parent IS NULL). Picker i
     # obiekt raportu to teraz Jednostka top-level, nie Wydzial.
