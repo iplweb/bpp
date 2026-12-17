@@ -13873,7 +13873,8 @@ CREATE TABLE public.pbn_wysylka_oswiadczen_pbnwysylkaoswiadczentask (
     celery_task_id character varying(255) NOT NULL,
     user_id integer NOT NULL,
     tytul character varying(500) NOT NULL,
-    synchronized_count integer NOT NULL
+    synchronized_count integer NOT NULL,
+    uczelnia_id integer
 );
 
 
@@ -17967,6 +17968,36 @@ COPY public.django_countdown_sitecountdown (id, countdown_time, message, long_de
 --
 
 COPY public.django_migrations (id, app, name, applied) FROM stdin;
+193	bpp	0112_fix_refresh_cache	2000-01-01 00:00:00+00
+426	bpp	0331_kierunek_studiow	2000-01-01 00:00:00+00
+472	bpp	0365_bppuser_pbn_token_updated	2000-01-01 00:00:00+00
+943	zglos_publikacje	0009_alter_zgloszenie_publikacji_status	2000-01-01 00:00:00+00
+944	zglos_publikacje	0010_auto_20220818_0012	2000-01-01 00:00:00+00
+959	zglos_publikacje	0025_alter_obslugujacy_zgloszenia_wydzialow_user	2000-01-01 00:00:00+00
+977	bpp	0424_cache_punktacja_dyscypliny_uczelnia_and_more	2000-01-01 00:00:00+00
+1003	bpp	0459_faza_b_ii1_retarget	2000-01-01 00:00:00+00
+1005	bpp	0461_faza_b_iii1_usun_rodzaj_jednostki	2000-01-01 00:00:00+00
+1006	bpp	0462_faza_b_iv1_przelicz_aktualna	2000-01-01 00:00:00+00
+1062	oauth2_provider	0002_auto_20190406_1805	2000-01-01 00:00:00+00
+945	zglos_publikacje	0011_auto_20220910_1646	2000-01-01 00:00:00+00
+946	zglos_publikacje	0012_auto_20220910_1654	2000-01-01 00:00:00+00
+947	zglos_publikacje	0013_auto_20220910_2114	2000-01-01 00:00:00+00
+948	zglos_publikacje	0014_zgloszenie_publikacji_autor_kierunek_studiow	2000-01-01 00:00:00+00
+346	bpp	0254_uczelnia_pbn_uid	2000-01-01 00:00:00+00
+949	zglos_publikacje	0015_zgloszenie_publikacji_autor_oswiadczenie_ken	2000-01-01 00:00:00+00
+950	zglos_publikacje	0016_zgloszenie_publikacji_deleted_at_and_more	2000-01-01 00:00:00+00
+951	zglos_publikacje	0017_zgloszenie_publikacji_zgoda_na_publikacje_pelnego_tekstu	2000-01-01 00:00:00+00
+1050	importer_publikacji	0014_importedauthor_typ_ogolny	2000-01-01 00:00:00+00
+952	zglos_publikacje	0018_alter_zgloszenie_publikacji_rodzaj_zglaszanej_publikacji	2000-01-01 00:00:00+00
+953	zglos_publikacje	0019_zgloszenie_publikacji_autor_ostatnio_zmieniony	2000-01-01 00:00:00+00
+954	zglos_publikacje	0020_move_files_to_protected	2000-01-01 00:00:00+00
+956	zglos_publikacje	0022_uuid_filenames	2000-01-01 00:00:00+00
+957	zglos_publikacje	0023_nowy_formularz_zgloszenia	2000-01-01 00:00:00+00
+958	zglos_publikacje	0024_migracja_danych_nowy_formularz	2000-01-01 00:00:00+00
+397	bpp	0304_auto_20211010_2247	2000-01-01 00:00:00+00
+779	import_polon	0015_move_files_to_protected	2000-01-01 00:00:00+00
+960	denorm	0001_squashed_0012_alter_dirtyinstance_object_id	2000-01-01 00:00:00+00
+1311	pbn_downloader_app	0006_zadanie_uczelnia	2000-01-01 00:00:00+00
 273	bpp	0186_auto_20191021_2008	2000-01-01 00:00:00+00
 460	bpp	0353_rekord_mat_kwartyle	2000-01-01 00:00:00+00
 1203	pbn_integrator	0001_initial	2000-01-01 00:00:00+00
@@ -18060,6 +18091,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1058	import_pracownikow	0019_alter_importpracownikow_stan	2000-01-01 00:00:00+00
 1059	importer_publikacji	0017_multiple_works_import	2000-01-01 00:00:00+00
 682	ewaluacja_metryki	0001_initial	2000-01-01 00:00:00+00
+991	bpp	0448_rodzajjednostki	2000-01-01 00:00:00+00
 1044	import_pracownikow	0011_row_nullable_diff	2000-01-01 00:00:00+00
 1045	import_pracownikow	0012_mapowanie_profile	2000-01-01 00:00:00+00
 1046	import_pracownikow	0013_confidence_kandydaci	2000-01-01 00:00:00+00
@@ -18155,7 +18187,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 20	axes	0001_initial	2000-01-01 00:00:00+00
 671	ewaluacja2021	0019_remove_null_from_string_fields	2000-01-01 00:00:00+00
 672	ewaluacja2021	0020_delete_ewaluacja2021_models	2000-01-01 00:00:00+00
-991	bpp	0448_rodzajjednostki	2000-01-01 00:00:00+00
 700	ewaluacja_optymalizacja	0013_add_status_przegladarka_recalc	2000-01-01 00:00:00+00
 701	ewaluacja_optymalizacja	0014_add_optimality_gap_to_optimization_run	2000-01-01 00:00:00+00
 702	ewaluacja_optymalizacja	0015_remove_disciplineswapopportunity_ewaluacja_o_uczelni_ed0a90_idx_and_more	2000-01-01 00:00:00+00
@@ -18375,7 +18406,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 59	pbn_api	0025_auto_20210809_0149	2000-01-01 00:00:00+00
 60	pbn_api	0026_auto_20210816_0815	2000-01-01 00:00:00+00
 61	pbn_api	0027_przemapuj_rok_publikacji	2000-01-01 00:00:00+00
-193	bpp	0112_fix_refresh_cache	2000-01-01 00:00:00+00
 62	pbn_api	0028_gist_idx_publications	2000-01-01 00:00:00+00
 1226	import_polon	0018_plik_byl_zaszyfrowany	2000-01-01 00:00:00+00
 183	bpp	0102_auto_20170723_2318	2000-01-01 00:00:00+00
@@ -18698,7 +18728,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 422	bpp	0328_charakter_formalny_charakter_crossref	2000-01-01 00:00:00+00
 424	bpp	0328_alter_uczelnia_wymagaj_informacji_o_oplatach	2000-01-01 00:00:00+00
 425	bpp	0330_merge_20220921_2152	2000-01-01 00:00:00+00
-426	bpp	0331_kierunek_studiow	2000-01-01 00:00:00+00
 427	bpp	0332_pbn_zawsze_uid_uczelni	2000-01-01 00:00:00+00
 428	bpp	0333_autorzy_kierunek_studiow	2000-01-01 00:00:00+00
 429	bpp	0334_oswiadczenie_ken_modele	2000-01-01 00:00:00+00
@@ -19157,7 +19186,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1180	ewaluacja_optymalizacja	0018_okres_ewaluacji_dane	2000-01-01 00:00:00+00
 1181	ewaluacja_optymalizacja	0019_okres_ewaluacji_wymagany	2000-01-01 00:00:00+00
 1182	ewaluacja_common	0007_wybrany_okres_ewaluacji	2000-01-01 00:00:00+00
-472	bpp	0365_bppuser_pbn_token_updated	2000-01-01 00:00:00+00
 1004	bpp	0460_faza_b_ii2_repoint	2000-01-01 00:00:00+00
 1185	pbn_export_queue	0011_pbn_export_queue_operacja	2000-01-01 00:00:00+00
 1186	bpp	0511_publikacje_soft_delete_fields	2000-01-01 00:00:00+00
@@ -19246,33 +19274,8 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 939	zglos_publikacje	0005_auto_20220807_2329	2000-01-01 00:00:00+00
 940	zglos_publikacje	0006_auto_20220815_1752	2000-01-01 00:00:00+00
 941	zglos_publikacje	0007_auto_20220816_1019	2000-01-01 00:00:00+00
-943	zglos_publikacje	0009_alter_zgloszenie_publikacji_status	2000-01-01 00:00:00+00
-944	zglos_publikacje	0010_auto_20220818_0012	2000-01-01 00:00:00+00
-959	zglos_publikacje	0025_alter_obslugujacy_zgloszenia_wydzialow_user	2000-01-01 00:00:00+00
-977	bpp	0424_cache_punktacja_dyscypliny_uczelnia_and_more	2000-01-01 00:00:00+00
-1003	bpp	0459_faza_b_ii1_retarget	2000-01-01 00:00:00+00
-1005	bpp	0461_faza_b_iii1_usun_rodzaj_jednostki	2000-01-01 00:00:00+00
-1006	bpp	0462_faza_b_iv1_przelicz_aktualna	2000-01-01 00:00:00+00
-1062	oauth2_provider	0002_auto_20190406_1805	2000-01-01 00:00:00+00
-945	zglos_publikacje	0011_auto_20220910_1646	2000-01-01 00:00:00+00
-946	zglos_publikacje	0012_auto_20220910_1654	2000-01-01 00:00:00+00
-947	zglos_publikacje	0013_auto_20220910_2114	2000-01-01 00:00:00+00
-948	zglos_publikacje	0014_zgloszenie_publikacji_autor_kierunek_studiow	2000-01-01 00:00:00+00
-346	bpp	0254_uczelnia_pbn_uid	2000-01-01 00:00:00+00
-949	zglos_publikacje	0015_zgloszenie_publikacji_autor_oswiadczenie_ken	2000-01-01 00:00:00+00
-950	zglos_publikacje	0016_zgloszenie_publikacji_deleted_at_and_more	2000-01-01 00:00:00+00
-951	zglos_publikacje	0017_zgloszenie_publikacji_zgoda_na_publikacje_pelnego_tekstu	2000-01-01 00:00:00+00
-1050	importer_publikacji	0014_importedauthor_typ_ogolny	2000-01-01 00:00:00+00
-952	zglos_publikacje	0018_alter_zgloszenie_publikacji_rodzaj_zglaszanej_publikacji	2000-01-01 00:00:00+00
-953	zglos_publikacje	0019_zgloszenie_publikacji_autor_ostatnio_zmieniony	2000-01-01 00:00:00+00
-954	zglos_publikacje	0020_move_files_to_protected	2000-01-01 00:00:00+00
-956	zglos_publikacje	0022_uuid_filenames	2000-01-01 00:00:00+00
-957	zglos_publikacje	0023_nowy_formularz_zgloszenia	2000-01-01 00:00:00+00
-958	zglos_publikacje	0024_migracja_danych_nowy_formularz	2000-01-01 00:00:00+00
-397	bpp	0304_auto_20211010_2247	2000-01-01 00:00:00+00
-779	import_polon	0015_move_files_to_protected	2000-01-01 00:00:00+00
-960	denorm	0001_squashed_0012_alter_dirtyinstance_object_id	2000-01-01 00:00:00+00
-1311	pbn_downloader_app	0006_zadanie_uczelnia	2000-01-01 00:00:00+00
+1312	pbn_export_queue	0013_aktywny_wpis_na_uczelnie	2000-01-01 00:00:00+00
+1313	pbn_wysylka_oswiadczen	0005_uczelnia_zadania	2000-01-01 00:00:00+00
 \.
 
 
@@ -20466,7 +20469,7 @@ COPY public.pbn_wysylka_oswiadczen_pbnwysylkalog (id, object_id, pbn_uid, status
 -- Data for Name: pbn_wysylka_oswiadczen_pbnwysylkaoswiadczentask; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-COPY public.pbn_wysylka_oswiadczen_pbnwysylkaoswiadczentask (id, status, created_at, started_at, completed_at, last_updated, total_publications, processed_publications, current_publication, success_count, error_count, skipped_count, rok_od, rok_do, resume_mode, error_message, celery_task_id, user_id, tytul, synchronized_count) FROM stdin;
+COPY public.pbn_wysylka_oswiadczen_pbnwysylkaoswiadczentask (id, status, created_at, started_at, completed_at, last_updated, total_publications, processed_publications, current_publication, success_count, error_count, skipped_count, rok_od, rok_do, resume_mode, error_message, celery_task_id, user_id, tytul, synchronized_count, uczelnia_id) FROM stdin;
 \.
 
 
@@ -21540,7 +21543,7 @@ SELECT pg_catalog.setval('public.django_countdown_sitecountdown_id_seq', 1, fals
 -- Name: django_migrations_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.django_migrations_id_seq', 1311, true);
+SELECT pg_catalog.setval('public.django_migrations_id_seq', 1313, true);
 
 
 --
@@ -34206,10 +34209,10 @@ CREATE INDEX pbn_downloader_app_pbnjournalsdownloadtask_user_id_3aee930f ON publ
 
 
 --
--- Name: pbn_export_queue_jeden_aktywny_wpis_na_rekord; Type: INDEX; Schema: public; Owner: -
+-- Name: pbn_export_queue_jeden_aktywny_wpis_na_uczelnie; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX pbn_export_queue_jeden_aktywny_wpis_na_rekord ON public.pbn_export_queue_pbn_export_queue USING btree (content_type_id, object_id) WHERE (wysylke_zakonczono IS NULL);
+CREATE UNIQUE INDEX pbn_export_queue_jeden_aktywny_wpis_na_uczelnie ON public.pbn_export_queue_pbn_export_queue USING btree (content_type_id, object_id, COALESCE(uczelnia_id, 0)) WHERE (wysylke_zakonczono IS NULL);
 
 
 --
@@ -34420,6 +34423,13 @@ CREATE INDEX pbn_komparator_zrodel_rozbieznosczrodlapbn_rok_8c9e459e ON public.p
 --
 
 CREATE INDEX pbn_wysylka_content_f4ae2f_idx ON public.pbn_wysylka_oswiadczen_pbnwysylkalog USING btree (content_type_id, object_id);
+
+
+--
+-- Name: pbn_wysylka_oswiadczen_pbn_uczelnia_id_26b3f5fc; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX pbn_wysylka_oswiadczen_pbn_uczelnia_id_26b3f5fc ON public.pbn_wysylka_oswiadczen_pbnwysylkaoswiadczentask USING btree (uczelnia_id);
 
 
 --
@@ -40751,6 +40761,14 @@ ALTER TABLE ONLY public.pbn_wysylka_oswiadczen_pbnwysylkalog
 
 ALTER TABLE ONLY public.pbn_wysylka_oswiadczen_pbnwysylkalog
     ADD CONSTRAINT pbn_wysylka_oswiadcz_task_id_c3b341d2_fk_pbn_wysyl FOREIGN KEY (task_id) REFERENCES public.pbn_wysylka_oswiadczen_pbnwysylkaoswiadczentask(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: pbn_wysylka_oswiadczen_pbnwysylkaoswiadczentask pbn_wysylka_oswiadcz_uczelnia_id_26b3f5fc_fk_bpp_uczel; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.pbn_wysylka_oswiadczen_pbnwysylkaoswiadczentask
+    ADD CONSTRAINT pbn_wysylka_oswiadcz_uczelnia_id_26b3f5fc_fk_bpp_uczel FOREIGN KEY (uczelnia_id) REFERENCES public.bpp_uczelnia(id) DEFERRABLE INITIALLY DEFERRED;
 
 
 --
