@@ -1,4 +1,4 @@
-{% load user_in_group %}
+{% load user_in_group %}{% load przejscie_miedzy_uczelniami %}
 <nav role="navigation" aria-label="Główna nawigacja" class="sticky-header">
 <div class="title-bar" data-responsive-toggle="example-menu" data-hide-for="medium">
     {# Ikona z trzech pasków (nie ::after + box-shadow Foundation) — kolor i kształt ustawia motyw. #}
@@ -278,6 +278,10 @@
                         {% if request.user.is_superuser %}
                             <li><a href="{% url "admin:bpp_bppuser_changelist" %}" target="_blank"><i class="fi-torso-business"></i> zaloguj jako inny użytkownik</a></li>
                         {% endif %}
+                        {% uczelnie_do_przejscia as uczelnie_przejscia %}
+                        {% for uczelnia in uczelnie_przejscia %}
+                            <li><a href="#" data-przejscie-form="przejscie-na-uczelnie-{{ uczelnia.pk }}" title="{{ uczelnia.nazwa }}"><i class="fi-arrow-right" aria-hidden="true"></i> przejdź na {{ uczelnia.skrot }}</a></li>
+                        {% endfor %}
                         <hr/>
                         <li role="menuitem">
                             <a href="#" data-action="submit-logout-form">
@@ -292,6 +296,7 @@
                 <form id="logout-form" action="{% url "logout" %}" method="post" class="hidden-logout-form">
                     {% csrf_token %}
                 </form>
+                {% include "przejscie_miedzy_uczelniami/formularze.html" with uczelnie=uczelnie_przejscia %}
 
             {% endif %}
 
