@@ -139,8 +139,8 @@ class PrzemapujZrodloView(FormView):
 
         for pub in publikacje_do_wyslania:
             try:
-                PBN_Export_Queue.objects.sprobuj_utowrzyc_wpis(
-                    user=self.request.user, rekord=pub, uczelnia=uczelnia
+                PBN_Export_Queue.objects.sprobuj_utworzyc_wpisy(
+                    self.request.user, pub, uczelnia=uczelnia
                 )
                 sukces_pbn += 1
             except AlreadyEnqueuedError:

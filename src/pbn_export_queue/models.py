@@ -214,6 +214,50 @@ class PBN_Export_QueueManager(models.Manager.from_queryset(PBN_Export_QueueQuery
                 f"Rekord „{rekord}” jest w koszu — nie wysyła się go do PBN."
             )
 
+    def uczelnie_wysylki(self, rekord, uczelnia):
+        """Uczelnie, z których praca idzie do PBN przy jednym zleceniu.
+
+        Przy jednej uczelni (albo bez uczelni zlecającej) — tylko
+        ``uczelnia``. Przy kilku — uczelnia zlecająca i każda uczelnia
+        współautorów z włączoną wysyłką do PBN (integracja i „aktualizuj na
+        bieżąco”): praca współautorska idzie na profil każdej z nich, każda
+        z oświadczeniami swoich autorów (``uczelnia_oswiadczen``).
+        """
+        from bpp.models import Uczelnia
+
+        if uczelnia is None or not self.model._wiele_uczelni_w_systemie():
+            return [uczelnia]
+        wspolautorzy = Uczelnia.objects.filter(
+            pk__in=_id_uczelni_autorstw(rekord),
+            pbn_integracja=True,
+            pbn_aktualizuj_na_biezaco=True,
+        ).exclude(pk=uczelnia.pk)
+        return [uczelnia, *wspolautorzy.order_by("pk")]
+
+    def sprobuj_utworzyc_wpisy(self, user, rekord, uczelnia=None):
+        """Wpisy WYSYŁKI dla każdej z ``uczelnie_wysylki``. Zwraca listę
+        utworzonych (pierwszy — uczelni zlecającej, jeśli powstał).
+
+        Wpis uczelni, w której zlecający nie jest zalogowany do PBN, czeka
+        w kolejce, aż ktoś się tam zaloguje
+        (``kolejka_ponow_wysylke_prac_po_zalogowaniu``).
+
+        :raises AlreadyEnqueuedError: gdy nie powstał żaden wpis (wszystkie
+            już czekają w kolejce).
+        :raises RekordWKoszuPBN: rekord w koszu.
+        """
+        utworzone = []
+        for u in self.uczelnie_wysylki(rekord, uczelnia):
+            try:
+                utworzone.append(self.sprobuj_utowrzyc_wpis(user, rekord, uczelnia=u))
+            except RekordWKoszuPBN:
+                raise
+            except AlreadyEnqueuedError:
+                continue  # ta uczelnia już ma wpis — idempotencja
+        if not utworzone:
+            raise AlreadyEnqueuedError("ten rekord jest już w kolejce do wysyłki")
+        return utworzone
+
     def sprobuj_utowrzyc_wpis(self, user, rekord, uczelnia=None, operacja=None):
         with transaction.atomic():
             self.zablokuj_rekord(rekord)
@@ -259,6 +303,19 @@ class PBN_Export_QueueManager(models.Manager.from_queryset(PBN_Export_QueueQuery
             raise AlreadyEnqueuedError(
                 "ten rekord jest już w kolejce do wysyłki"
             ) from e
+
+
+def _id_uczelni_autorstw(rekord):
+    """Zbiór ``pk`` uczelni z autorstw rekordu."""
+    if hasattr(rekord, "autorzy_set"):
+        ids = set(rekord.autorzy_set.values_list("jednostka__uczelnia_id", flat=True))
+    elif getattr(rekord, "jednostka_id", None) is not None:
+        # Praca_Doktorska / Praca_Habilitacyjna — jednostka na samej pracy.
+        ids = {rekord.jednostka.uczelnia_id}
+    else:
+        ids = set()
+    ids.discard(None)
+    return ids
 
 
 #: Przestrzeń kluczy blokad doradczych kolejki PBN: JEDNOARGUMENTOWY klucz

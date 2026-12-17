@@ -652,8 +652,8 @@ def _dodaj_rekordy_do_kolejki_pbn(request, rekordy_do_wyslania):
         return sukces_pbn, bledy_pbn
     for original_rekord in rekordy_do_wyslania:
         try:
-            PBN_Export_Queue.objects.sprobuj_utowrzyc_wpis(
-                user=request.user, rekord=original_rekord, uczelnia=uczelnia
+            PBN_Export_Queue.objects.sprobuj_utworzyc_wpisy(
+                request.user, original_rekord, uczelnia=uczelnia
             )
             sukces_pbn += 1
         except Exception as e:

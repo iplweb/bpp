@@ -1,8 +1,31 @@
 from django.db.models import Q
 
 from bpp import const
+from bpp.models import Uczelnia
 from bpp.models.abstract import BazaModeluOdpowiedzialnosciAutorow
 from pbn_api.models import TlumaczDyscyplin
+
+
+def uczelnia_oswiadczen(uczelnia):
+    """Uczelnia, której autorów oświadczenia (dyscypliny) idą w wysyłce do
+    PBN, albo ``None`` = wszyscy autorzy.
+
+    Przy kilku uczelniach w systemie praca współautorska idzie do PBN osobno
+    z każdej uczelni, na jej profil instytucji, i każda wysyła oświadczenia
+    WYŁĄCZNIE swoich autorów — oświadczenia autorów innej uczelni PBN
+    odrzuca. Przy jednej uczelni (albo bez wskazanej uczelni) — bez zmian.
+    """
+    if uczelnia is None or Uczelnia.objects.all()[:2].count() < 2:
+        return None
+    return uczelnia
+
+
+def autorstwa_uczelni(powiazania, uczelnia):
+    """Zawęża powiązania autor–rekord do autorów ``uczelnia_oswiadczen``."""
+    uczelnia = uczelnia_oswiadczen(uczelnia)
+    if uczelnia is None:
+        return powiazania
+    return powiazania.filter(jednostka__uczelnia=uczelnia)
 
 
 def powiazania_do_oswiadczenia(powiazania):
@@ -50,7 +73,7 @@ def powiazania_bez_identyfikatora_osoby(powiazania):
 MAKS_NAZWISK_W_OSTRZEZENIU = 3
 
 
-def ostrzezenie_o_pominietych_oswiadczeniach(rekord, pominieci=None):
+def ostrzezenie_o_pominietych_oswiadczeniach(rekord, pominieci=None, uczelnia=None):
     """Jednoliniowe ostrzeżenie „w PBN znajdzie się M z N oświadczeń” (FD#509).
 
     Dla uczelni z włączonym „Wysyłaj prace, gdy autor nie ma identyfikatora
@@ -60,13 +83,16 @@ def ostrzezenie_o_pominietych_oswiadczeniach(rekord, pominieci=None):
     :param rekord: praca (``Wydawnictwo_Ciagle`` / ``Wydawnictwo_Zwarte``).
     :param pominieci: już policzona lista powiązań bez identyfikatora osoby
         (żeby nie pytać bazy drugi raz); domyślnie liczona z ``rekord``.
+    :param uczelnia: uczelnia wysyłająca — przy kilku uczelniach liczą się
+        tylko jej autorzy (``autorstwa_uczelni``).
     """
+    autorstwa = autorstwa_uczelni(rekord.autorzy_set, uczelnia)
     if pominieci is None:
-        pominieci = list(powiazania_bez_identyfikatora_osoby(rekord.autorzy_set))
+        pominieci = list(powiazania_bez_identyfikatora_osoby(autorstwa))
     if not pominieci:
         return None
 
-    wszystkich = powiazania_do_oswiadczenia(rekord.autorzy_set).count()
+    wszystkich = powiazania_do_oswiadczenia(autorstwa).count()
     nazwiska = [str(wa.autor) for wa in pominieci[:MAKS_NAZWISK_W_OSTRZEZENIU]]
     reszta = len(pominieci) - len(nazwiska)
     kto = ", ".join(nazwiska)

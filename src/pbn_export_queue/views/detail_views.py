@@ -313,17 +313,21 @@ class PBNExportQueueDetailView(
             return
 
         from pbn_api.adapters.wydawnictwo_autor import (
+            autorstwa_uczelni,
             powiazania_bez_identyfikatora_osoby,
             powiazania_do_oswiadczenia,
         )
 
-        autorzy = list(powiazania_bez_identyfikatora_osoby(rekord.autorzy_set))
+        # Przy kilku uczelniach wpis wysyła oświadczenia tylko autorów swojej
+        # uczelni — i tylko ich dotyczy blokada/ostrzeżenie.
+        autorstwa = autorstwa_uczelni(rekord.autorzy_set, self.object.uczelnia)
+        autorzy = list(powiazania_bez_identyfikatora_osoby(autorstwa))
         if self.object.zakonczono_pomyslnie is False:
             context["autorzy_bez_identyfikatora"] = autorzy
             return
 
         if autorzy:
-            wszystkich = powiazania_do_oswiadczenia(rekord.autorzy_set).count()
+            wszystkich = powiazania_do_oswiadczenia(autorstwa).count()
             context["autorzy_pominieci_w_oswiadczeniach"] = autorzy
             context["oswiadczen_do_wyslania"] = wszystkich
             context["oswiadczen_wyslanych"] = wszystkich - len(autorzy)

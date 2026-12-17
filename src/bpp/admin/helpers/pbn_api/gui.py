@@ -121,7 +121,8 @@ def sprobuj_utworzyc_zlecenie_eksportu_do_PBN_gui(request, obj):
 
     uczelnia = Uczelnia.objects.get_for_request(request)
     try:
-        ret = PBN_Export_Queue.objects.sprobuj_utowrzyc_wpis(
+        # Praca współautorska kilku uczelni: wpis dla każdej z nich.
+        wpisy = PBN_Export_Queue.objects.sprobuj_utworzyc_wpisy(
             request.user, obj, uczelnia=uczelnia
         )
     except AlreadyEnqueuedError:
@@ -130,21 +131,22 @@ def sprobuj_utworzyc_zlecenie_eksportu_do_PBN_gui(request, obj):
         )
         return
 
-    link_do_kolejki = reverse(
-        "admin:pbn_export_queue_pbn_export_queue_change", args=(ret.pk,)
-    )
-
-    messages.info(
-        request,
-        format_html(
-            'Utworzono zlecenie wysyłki rekordu {} w tle do PBN. <a href="{}">'
-            "Kliknij tutaj, aby śledzić stan.</a>",
-            obj,
-            link_do_kolejki,
-        ),
-    )
-
-    task_sprobuj_wyslac_do_pbn.delay_on_commit(ret.pk)
+    for wpis in wpisy:
+        link_do_kolejki = reverse(
+            "admin:pbn_export_queue_pbn_export_queue_change", args=(wpis.pk,)
+        )
+        dla = f" (profil uczelni {wpis.uczelnia})" if len(wpisy) > 1 else ""
+        messages.info(
+            request,
+            format_html(
+                'Utworzono zlecenie wysyłki rekordu {} w tle do PBN{}. <a href="{}">'
+                "Kliknij tutaj, aby śledzić stan.</a>",
+                obj,
+                dla,
+                link_do_kolejki,
+            ),
+        )
+        task_sprobuj_wyslac_do_pbn.delay_on_commit(wpis.pk)
 
 
 class MessagesNotificator:

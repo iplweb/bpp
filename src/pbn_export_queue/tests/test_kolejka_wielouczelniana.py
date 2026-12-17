@@ -234,3 +234,191 @@ def test_ponowna_wysylka_wpisu_bez_uczelni_blokowana_wpisem_dowolnej(
 
     with pytest.raises(AlreadyEnqueuedError):
         legacy.prepare_for_resend(user=admin_user)
+
+
+# --- jedno zlecenie → wpis dla każdej uczelni współautorów ------------------
+
+
+def _wlacz_wysylke(*uczelnie):
+    for u in uczelnie:
+        u.pbn_integracja = True
+        u.pbn_aktualizuj_na_biezaco = True
+        u.save()
+
+
+def _praca_wspolna(*uczelnie):
+    from bpp.models import Autor, Jednostka
+
+    praca = baker.make(Wydawnictwo_Ciagle, tytul_oryginalny="Praca wspólna")
+    for u in uczelnie:
+        praca.dodaj_autora(
+            baker.make(Autor, imiona="Jan", nazwisko="Kowalski"),
+            baker.make(Jednostka, uczelnia=u, skupia_pracownikow=True),
+        )
+    return praca
+
+
+@pytest.mark.django_db
+def test_zlecenie_rozsyla_do_uczelni_wspolautorow(admin_user, uczelnia, druga_uczelnia):
+    _wlacz_wysylke(uczelnia, druga_uczelnia)
+    praca = _praca_wspolna(uczelnia, druga_uczelnia)
+
+    wpisy = PBN_Export_Queue.objects.sprobuj_utworzyc_wpisy(
+        admin_user, praca, uczelnia=druga_uczelnia
+    )
+
+    # Pierwszy — uczelni zlecającej.
+    assert [w.uczelnia for w in wpisy] == [druga_uczelnia, uczelnia]
+
+
+@pytest.mark.django_db
+def test_rozsylanie_pomija_uczelnie_bez_wysylki_do_pbn(
+    admin_user, uczelnia, druga_uczelnia
+):
+    _wlacz_wysylke(uczelnia)
+    praca = _praca_wspolna(uczelnia, druga_uczelnia)
+
+    wpisy = PBN_Export_Queue.objects.sprobuj_utworzyc_wpisy(
+        admin_user, praca, uczelnia=uczelnia
+    )
+
+    assert [w.uczelnia for w in wpisy] == [uczelnia]
+
+
+@pytest.mark.django_db
+def test_rozsylanie_przy_jednej_uczelni_jeden_wpis(admin_user, uczelnia):
+    _wlacz_wysylke(uczelnia)
+    praca = _praca_wspolna(uczelnia)
+    wpisy = PBN_Export_Queue.objects.sprobuj_utworzyc_wpisy(
+        admin_user, praca, uczelnia=uczelnia
+    )
+    assert len(wpisy) == 1
+
+
+@pytest.mark.django_db
+def test_rozsylanie_doklada_brakujace_i_rzuca_gdy_wszystkie_sa(
+    admin_user, uczelnia, druga_uczelnia
+):
+    _wlacz_wysylke(uczelnia, druga_uczelnia)
+    praca = _praca_wspolna(uczelnia, druga_uczelnia)
+    _wpis(praca, admin_user, uczelnia)
+
+    (nowy,) = PBN_Export_Queue.objects.sprobuj_utworzyc_wpisy(
+        admin_user, praca, uczelnia=uczelnia
+    )
+    assert nowy.uczelnia == druga_uczelnia
+
+    with pytest.raises(AlreadyEnqueuedError):
+        PBN_Export_Queue.objects.sprobuj_utworzyc_wpisy(
+            admin_user, praca, uczelnia=uczelnia
+        )
+
+
+@pytest.mark.django_db
+def test_wyslij_z_formularza_tworzy_wpis_dla_kazdej_uczelni(
+    rf, admin_user, uczelnia, druga_uczelnia
+):
+    from django.contrib.messages.storage.fallback import FallbackStorage
+
+    from bpp.admin.helpers.pbn_api.gui import (
+        sprobuj_utworzyc_zlecenie_eksportu_do_PBN_gui,
+    )
+
+    _wlacz_wysylke(uczelnia, druga_uczelnia)
+    praca = _praca_wspolna(uczelnia, druga_uczelnia)
+    request = rf.post("/")
+    request.user = admin_user
+    request._uczelnia = uczelnia
+    request.session = {}
+    request._messages = FallbackStorage(request)
+
+    with (
+        patch(
+            "bpp.admin.helpers.pbn_api.gui."
+            "sprawdz_czy_ustawiono_wysylke_tego_charakteru_formalnego_gui",
+            return_value=True,
+        ),
+        patch(
+            "bpp.admin.helpers.pbn_api.gui."
+            "sprawdz_wysylke_do_pbn_w_parametrach_uczelni_gui",
+            return_value=True,
+        ),
+        patch("bpp.admin.helpers.pbn_api.gui.task_sprobuj_wyslac_do_pbn") as task,
+    ):
+        sprobuj_utworzyc_zlecenie_eksportu_do_PBN_gui(request, praca)
+
+    assert {w.uczelnia for w in PBN_Export_Queue.objects.all()} == {
+        uczelnia,
+        druga_uczelnia,
+    }
+    assert task.delay_on_commit.call_count == 2
+    komunikaty = [str(m) for m in request._messages]
+    assert any("Druga uczelnia" in k for k in komunikaty)
+
+
+# --- czeka, aż ktoś się zaloguje na stronie uczelni --------------------------
+
+
+@pytest.mark.django_db
+def test_logowanie_innego_uzytkownika_przejmuje_czekajacy_wpis(
+    admin_user, uczelnia, druga_uczelnia
+):
+    from bpp.models import BppUser
+    from pbn_export_queue.tasks import kolejka_ponow_wysylke_prac_po_zalogowaniu
+
+    praca = baker.make(Wydawnictwo_Ciagle)
+    czekajacy = _wpis(praca, admin_user, druga_uczelnia)
+    czekajacy.retry_after_user_authorised = True
+    czekajacy.save()
+    redaktor_b = baker.make(BppUser, username="redaktor_b")
+    redaktor_b.zapisz_pbn_token(druga_uczelnia, "token-" + "b")
+
+    with patch("pbn_export_queue.tasks.task_sprobuj_wyslac_do_pbn.delay") as delay:
+        kolejka_ponow_wysylke_prac_po_zalogowaniu(redaktor_b.pk, druga_uczelnia.pk)
+
+    czekajacy.refresh_from_db()
+    assert czekajacy.zamowil == redaktor_b
+    assert "Przejęte do wysyłki" in czekajacy.komunikat
+    delay.assert_called_once_with(czekajacy.pk)
+
+
+@pytest.mark.django_db
+def test_logowanie_nie_przejmuje_wpisu_zlecajacego_z_tokenem(
+    admin_user, uczelnia, druga_uczelnia
+):
+    from bpp.models import BppUser
+    from pbn_export_queue.tasks import kolejka_ponow_wysylke_prac_po_zalogowaniu
+
+    admin_user.zapisz_pbn_token(druga_uczelnia, "token-" + "a")
+    praca = baker.make(Wydawnictwo_Ciagle)
+    czekajacy = _wpis(praca, admin_user, druga_uczelnia)
+    czekajacy.retry_after_user_authorised = True
+    czekajacy.save()
+    redaktor_b = baker.make(BppUser, username="redaktor_b")
+
+    with patch("pbn_export_queue.tasks.task_sprobuj_wyslac_do_pbn.delay") as delay:
+        kolejka_ponow_wysylke_prac_po_zalogowaniu(redaktor_b.pk, druga_uczelnia.pk)
+
+    czekajacy.refresh_from_db()
+    assert czekajacy.zamowil == admin_user
+    delay.assert_not_called()
+
+
+@pytest.mark.django_db
+def test_logowanie_nie_przejmuje_wpisow_innej_uczelni(
+    admin_user, uczelnia, druga_uczelnia
+):
+    from bpp.models import BppUser
+    from pbn_export_queue.tasks import kolejka_ponow_wysylke_prac_po_zalogowaniu
+
+    praca = baker.make(Wydawnictwo_Ciagle)
+    czekajacy = _wpis(praca, admin_user, uczelnia)
+    czekajacy.retry_after_user_authorised = True
+    czekajacy.save()
+    redaktor_b = baker.make(BppUser, username="redaktor_b")
+
+    with patch("pbn_export_queue.tasks.task_sprobuj_wyslac_do_pbn.delay"):
+        kolejka_ponow_wysylke_prac_po_zalogowaniu(redaktor_b.pk, druga_uczelnia.pk)
+
+    czekajacy.refresh_from_db()
+    assert czekajacy.zamowil == admin_user

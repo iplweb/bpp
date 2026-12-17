@@ -49,7 +49,7 @@ def _dodaj_do_kolejki_pbn(rekord, user, uczelnia, results):
     Wpis niesie uczelnię (multi-hosted: wysyłka w tle musi wiedzieć, do
     którego PBN-a wysłać — Rollbar #5359). ``sprobuj_utowrzyc_wpis`` zamiast
     surowego ``create``: rekord już aktywnie czekający w kolejce łamał
-    częściowy unikat (jeden aktywny wpis na rekord) i ``IntegrityError``
+    częściowy unikat (jeden aktywny wpis na rekord i uczelnię) i ``IntegrityError``
     wywracał całe scalanie. Taki rekord i tak zostanie wysłany (z aktualnymi
     danymi, czytanymi w chwili wysyłki), więc tylko ostrzegamy.
     """
@@ -57,7 +57,7 @@ def _dodaj_do_kolejki_pbn(rekord, user, uczelnia, results):
     from pbn_export_queue.models import PBN_Export_Queue
 
     try:
-        PBN_Export_Queue.objects.sprobuj_utowrzyc_wpis(user, rekord, uczelnia=uczelnia)
+        PBN_Export_Queue.objects.sprobuj_utworzyc_wpisy(user, rekord, uczelnia=uczelnia)
     except AlreadyEnqueuedError:
         results["warnings"].append(
             f"Publikacja {rekord} jest już w kolejce eksportu do PBN — "

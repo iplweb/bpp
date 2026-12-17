@@ -7,6 +7,7 @@ from bpp.admin.helpers import link_do_obiektu
 from bpp.zglaszanie_bledow import capture_exception
 from import_common.normalization import normalize_isbn
 from pbn_api.adapters.wydawnictwo_autor import (
+    autorstwa_uczelni,
     powiazania_bez_identyfikatora_osoby,
     powiazania_do_oswiadczenia,
 )
@@ -129,12 +130,13 @@ def ostrzez_o_pominietych_oswiadczeniach(obj, uczelnia, notificator):
     """
     if not uczelnia.pbn_wysylaj_bez_identyfikatora_autora:
         return
-    pominieci = list(powiazania_bez_identyfikatora_osoby(obj.autorzy_set))
+    autorstwa = autorstwa_uczelni(obj.autorzy_set, uczelnia)
+    pominieci = list(powiazania_bez_identyfikatora_osoby(autorstwa))
     if not pominieci:
         return
     notificator.warning(
         komunikat_pominiete_oswiadczenia(
-            obj, powiazania_do_oswiadczenia(obj.autorzy_set).count(), pominieci
+            obj, powiazania_do_oswiadczenia(autorstwa).count(), pominieci
         )
     )
 
