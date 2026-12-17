@@ -4,6 +4,7 @@ from datetime import timedelta
 from django.apps import apps
 from django.conf import settings
 from django.core.cache import cache
+from django.db import transaction
 from django.db.models import Count, OuterRef, Subquery
 from django.urls import reverse
 from django.utils import timezone
@@ -183,6 +184,63 @@ def kolejka_ponow_wysylke_prac_po_zalogowaniu(pk, uczelnia_pk=None):
     for elem in czekajace.filter(zamowil__przedstawiaj_w_pbn_jako_id=pk):
         task_sprobuj_wyslac_do_pbn.delay(elem.pk)
 
+    # … oraz wpisy tej uczelni, których zlecający NIE ma tokenu PBN dla niej
+    # (np. praca współautorska zlecona z innej uczelni): czekały, aż ktoś się
+    # tu zaloguje — przejmuje je ten użytkownik.
+    if uczelnia is not None and PBN_Export_Queue._wiele_uczelni_w_systemie():
+        _przejmij_czekajace_wpisy(czekajace, pk, uczelnia)
+
+
+def _przejmij_czekajace_wpisy(czekajace, pk, uczelnia):
+    from django.contrib.auth import get_user_model
+
+    nowy = get_user_model().objects.filter(pk=pk).first()
+    if nowy is None:
+        return
+    # Worker wyśle tokenem ``get_pbn_user()`` — przy „przedstawiaj w PBN jako”
+    # innym kontem przejęcie nic by nie dało (wpis znów by czekał).
+    if not nowy.get_pbn_user().pbn_token_dla(uczelnia):
+        return
+    # Przejmujemy wysyłki i wycofania (praca usunięta z BPP ma zniknąć
+    # z PBN — decyzja właściciela); wycofanie anuluje przywrócenie pracy
+    # z kosza, zanim dotrze do PBN.
+    pozostale = czekajace.exclude(zamowil_id=pk).exclude(
+        zamowil__przedstawiaj_w_pbn_jako_id=pk
+    )
+    for elem_pk in pozostale.values_list("pk", flat=True):
+        with transaction.atomic():
+            # Ponowny odczyt pod blokadą: równoległe logowanie mogło już
+            # przejąć (i nawet wysłać) ten wpis.
+            elem = (
+                PBN_Export_Queue.objects.select_for_update()
+                .select_related("zamowil")
+                .filter(
+                    pk=elem_pk,
+                    wysylke_zakonczono=None,
+                    retry_after_user_authorised=True,
+                )
+                .first()
+            )
+            if elem is None or elem.zamowil_id == pk:
+                continue
+            if elem.zamowil.get_pbn_user().pbn_token_dla(uczelnia):
+                continue  # zlecający ma token — czeka na coś innego
+            poprzedni = elem.zamowil
+            elem.zamowil = nowy
+            co = (
+                "wycofania z PBN"
+                if elem.operacja == PBN_Export_Queue.Operacja.WYCOFANIE
+                else "wysyłki"
+            )
+            elem.dopisz_komunikat(
+                f"Przejęte do {co} po zalogowaniu do PBN użytkownika {nowy} "
+                f"(zlecił {poprzedni}, bez tokenu PBN dla uczelni {uczelnia}). "
+            )
+            elem.save(update_fields=["zamowil", "komunikat"])
+            transaction.on_commit(
+                lambda wpis_pk=elem.pk: task_sprobuj_wyslac_do_pbn.delay(wpis_pk)
+            )
+
 
 @app.task
 def queue_pbn_export_batch(
@@ -211,7 +269,24 @@ def queue_pbn_export_batch(
     except User.DoesNotExist:
         return
 
-    uczelnia = Uczelnia.objects.filter(pk=uczelnia_id).first() if uczelnia_id else None
+    uczelnia = None
+    if not uczelnia_id and PBN_Export_Queue._wiele_uczelni_w_systemie():
+        # Domena bez uczelni przy kilku uczelniach: wpisy bez uczelni i tak
+        # skończyłyby się błędem przy wysyłce (nie wiadomo, na czyj profil).
+        logger.warning(
+            "PBN batch enqueue: brak uczelni przy kilku uczelniach — pomijam partię"
+        )
+        return
+    if uczelnia_id:
+        uczelnia = Uczelnia.objects.filter(pk=uczelnia_id).first()
+        if uczelnia is None:
+            # Uczelnia zlecająca zniknęła (kosz) przed startem zadania — wpis
+            # bez uczelni poszedłby z konfiguracją i tokenem innej uczelni.
+            logger.warning(
+                "PBN batch enqueue: uczelnia pk=%s nie istnieje — pomijam partię",
+                uczelnia_id,
+            )
+            return
 
     model = apps.get_model(app_label, model_name)
 
@@ -219,14 +294,10 @@ def queue_pbn_export_batch(
         try:
             record = model.objects.get(pk=record_id)
             try:
-                PBN_Export_Queue.objects.sprobuj_utowrzyc_wpis(
+                # Praca współautorska kilku uczelni: wpis dla każdej z nich.
+                for queue_entry in PBN_Export_Queue.objects.sprobuj_utworzyc_wpisy(
                     user, record, uczelnia=uczelnia
-                )
-                # Send to PBN in background
-                queue_entry = PBN_Export_Queue.objects.filter_rekord_do_wysylki(
-                    record
-                ).first()
-                if queue_entry:
+                ):
                     task_sprobuj_wyslac_do_pbn.delay(queue_entry.pk)
             except AlreadyEnqueuedError:
                 # Already in queue — to nie błąd, tylko idempotencja batcha.

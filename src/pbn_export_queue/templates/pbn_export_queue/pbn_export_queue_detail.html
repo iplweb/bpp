@@ -184,6 +184,12 @@
                                     {% endif %}
                                 </td>
                             </tr>
+                            {% if export_queue_item.uczelnia %}
+                                <tr>
+                                    <th>Uczelnia (profil w PBN):</th>
+                                    <td>{{ export_queue_item.uczelnia }}</td>
+                                </tr>
+                            {% endif %}
                             <tr>
                                 <th>Wyslal:</th>
                                 <td>{{ export_queue_item.zamowil }}</td>

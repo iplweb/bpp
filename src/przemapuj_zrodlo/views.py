@@ -139,8 +139,8 @@ class PrzemapujZrodloView(FormView):
 
         for pub in publikacje_do_wyslania:
             try:
-                PBN_Export_Queue.objects.sprobuj_utowrzyc_wpis(
-                    user=self.request.user, rekord=pub, uczelnia=uczelnia
+                PBN_Export_Queue.objects.sprobuj_utworzyc_wpisy(
+                    self.request.user, pub, uczelnia=uczelnia
                 )
                 sukces_pbn += 1
             except AlreadyEnqueuedError:
@@ -339,7 +339,8 @@ class CofnijPrzemapowaView(View):
             return
         messages.info(
             request,
-            "Ponowna wysyłka do PBN po cofnięciu: dodano do kolejki "
+            "Ponowna wysyłka do PBN po cofnięciu (wpisy kolejki — praca "
+            "wysyłana przez kilka uczelni ma wpis dla każdej): dodano "
             f"{kolejka.dodane}, czekało już w kolejce {kolejka.czekajace}, "
             f"pominięto (kosz lub wyłączona wysyłka) {kolejka.pominiete}.",
         )
@@ -350,9 +351,9 @@ class CofnijPrzemapowaView(View):
             )
             messages.warning(
                 request,
-                "Część publikacji wysłano po przemapowaniu także do PBN innych "
-                f"uczelni ({lista}). Kolejka przyjmuje jeden wpis na publikację, "
-                "więc tam trzeba je wysłać ponownie ręcznie.",
+                "Część publikacji wysłano po przemapowaniu także do PBN uczelni, "
+                f"do których nie masz dostępu ({lista}). Tam trzeba je wysłać "
+                "ponownie z konta tamtej uczelni.",
             )
 
     def post(self, request, pk):

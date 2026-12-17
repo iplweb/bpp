@@ -82,6 +82,27 @@ przechowuje token PBN **osobno dla każdej uczelni** na koncie użytkownika:
   usuwa zapisane tokeny użytkowników dla tej uczelni (wydała je inna
   aplikacja). Trzeba się wtedy zalogować do PBN ponownie. Sam końcowy „/”
   w adresie i zmiana tokenu aplikacji tokenów nie usuwają;
+- praca z autorami kilku uczelni idzie do PBN **osobno na profil każdej
+  z nich**. Jedno zlecenie wysyłki (zapis rekordu, „Wyślij do PBN”, wysyłka
+  w tle) zakłada wpis w kolejce eksportu dla uczelni, na której stronie je
+  zlecono, i dla każdej uczelni współautorów, która ma włączoną integrację
+  z PBN i „aktualizuj na bieżąco”. Uczelnia współautorów, która ma te
+  opcje wyłączone, jest pomijana: praca nie idzie na jej profil, a
+  wysyłający dostaje ostrzeżenie, że ta uczelnia ma wyłączoną wysyłkę do
+  PBN. Wysyłki na pozostałe profile to nie wstrzymuje;
+- każda uczelnia wysyła **oświadczenia (dyscypliny) wyłącznie swoich
+  autorów** — oświadczeń autorów innej uczelni PBN nie przyjmuje. Pozostali
+  autorzy idą w pracy jako autorzy, bez dyscyplin, z afiliacją do swoich
+  jednostek. Blokada wysyłki z powodu autora bez identyfikatora w PBN też
+  dotyczy tylko autorów uczelni wysyłającej. Gdy przypięte dyscypliny mają
+  wyłącznie autorzy innych uczelni, praca idzie z tej uczelni do samego
+  repozytorium PBN, bez oświadczeń na jej profilu (zamiast błędu „brak
+  oświadczeń”);
+- wpis uczelni, dla której zlecający nie ma tokenu PBN, czeka w kolejce,
+  aż **ktoś** zaloguje się do PBN na stronie tej uczelni — przejmuje wtedy
+  wpis i praca wysyła się jego tokenem (w historii wpisu zostaje adnotacja,
+  kto zlecił, a kto wysłał). Strona wpisu i lista w module redagowania
+  pokazują, z której uczelni jest wpis;
 - prace wysyłane do PBN przez konto bez tokenu dla danej uczelni czekają
   w kolejce eksportu na zalogowanie do PBN na stronie tej uczelni i po nim
   wysyłają się same.

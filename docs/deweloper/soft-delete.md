@@ -287,7 +287,7 @@ PBN UID, `pbn_id`, `expertus_id`, `system_kadrowy_id` — też.
 
 Egzekwowane w warstwie modelu (nie tylko w adminie): reguła z punktu 3
 „Zasad" — niezakończony wpis kolejki blokuje kosz i przywrócenie
-(`RekordWKolejcePBN`), sprawdzana pod wspólną blokadą rekordu w tej samej
+(`RekordWKolejcePBN`; wyjątek: czekające wycofanie przywrócenie anuluje), sprawdzana pod wspólną blokadą rekordu w tej samej
 transakcji co zapis kosza/przywrócenia (`pbn_export_queue/operacje.py`).
 Aktywnego zlecenia WYCOFANIA nie da się usunąć z kolejki ani wysłać
 ponownie ręcznie (`WycofanieZablokowane`); wpis wysyłki — można usunąć.
@@ -304,7 +304,9 @@ Wygasły token albo konto bez tokenu (np. techniczne `bpp-system`) → wpis
 czeka na zalogowanie do PBN (`retry_after_user_authorised`); każdy inny
 błąd → ponowienie z rosnącym odstępem (do 6 h,
 `PBN_Export_Queue.odstep_ponowienia`). Do tego czasu rekord stoi w koszu,
-jego oświadczenia w PBN, a przywrócić go nie można (jedna reguła kolejki).
+a jego oświadczenia w PBN. Przywrócenie pracy w tym czasie anuluje wycofanie
+(decyzja właściciela, `anuluj_czekajace_wycofania`). Czekające wycofanie
+przejmuje też każdy, kto zaloguje się do PBN na stronie tej uczelni.
 „Nie ma czego wycofać" (PBN nie ma oświadczeń albo nie zna publikacji —
 HTTP 404) jest sukcesem. Dla wpisów `bpp-system` ustaw temu kontu
 `przedstawiaj_w_pbn_jako` na konto z ważnym tokenem — logowanie tamtego
@@ -316,7 +318,8 @@ konta ponowi oczekujące wycofania. Wyjątek: rekord skasowany FIZYCZNIE
 | Kosz publikacji z PBN UID | Receiver zleca `WYCOFANIE` — usuwa **oświadczenia naszej instytucji** (profil instytucji). Obiektu publikacji w repozytorium PBN nie da się usunąć (jest współdzielony). Strona potwierdzenia mówi o tym wprost. |
 | Kosz, gdy rekord ma **jakikolwiek niezakończony wpis** kolejki (czeka, podjęty, czeka na ponowienie, wysyłka po przywróceniu, wycofanie) | Odmowa: „Rekord jest w kolejce PBN — poczekaj, aż kolejka zakończy jego przetwarzanie." Wiszącą wysyłkę można usunąć z kolejki ręcznie. |
 | Kolejkowanie rekordu z kosza (dowolna ścieżka, także „wyślij ponownie") | Odmowa (`RekordWKoszuPBN`). Wycofanie zleca sam kosz. |
-| Przywrócenie, gdy wycofanie **jeszcze się nie zakończyło** | Odmowa (ta sama reguła). |
+| Przywrócenie, gdy wycofanie **czeka** w kolejce (nie dotarło jeszcze do PBN) | Wycofanie zostaje **anulowane** (wpis kończy się jako wykluczony, z adnotacją, nie błąd), przywrócenie zleca wysyłkę — gdy rekord ma PBN UID. |
+| Przywrócenie, gdy worker **właśnie wysyła** wycofanie | Odmowa (`RekordWKolejcePBN`) — spróbuj za chwilę. |
 | Przywrócenie po **zakończonym** wycofaniu | Od razu zlecana wysyłka — **tylko gdy rekord ma PBN UID**. Do jej końca rekord znów nie trafi do kosza (ta sama reguła). |
 | Import z PBN trafia na rekord, który u nas jest w koszu | **Pomija i raportuje** (decyzja właściciela): „W PBN jest rekord X, ale u nas jest usunięty (w koszu)". Raport: admin `RekordWKoszuPominietyPrzezImport` (jeden wpis na rekord i ścieżkę, z licznikiem), log (`WARNING`), nieścisłość `record_in_trash` w raporcie sesji `pbn_import`. Rekordów z kosza import **nie wskrzesza**. Rozdział książki z kosza też jest pomijany. |
 | Rekord z PBN UID w adminie (FD#539) | Usuwanie zablokowane (`RestrictDeletionWhenPBNUIDSetMixin`), ale przycisk „Usuń" jest **wyszarzony z wyjaśnieniem** zamiast znikać. Akcje masowe sprawdzają to uprawnienie per rekord. |

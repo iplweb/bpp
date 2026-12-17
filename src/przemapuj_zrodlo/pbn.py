@@ -11,6 +11,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.db import connection
 
 from bpp.models import Uczelnia, Wydawnictwo_Ciagle
+from bpp.permissions import ma_dostep_do_uczelni
 from pbn_api.exceptions import AlreadyEnqueuedError
 from pbn_api.models import SentData
 from pbn_export_queue.bezpiecznik import automaty_wstrzymane
@@ -42,7 +43,8 @@ class WynikKolejkowania:
     pominiete: int = 0
     #: Automaty wysyłki wstrzymane (lokalna kopia produkcji).
     wstrzymane: bool = False
-    #: ``{skrót uczelni: liczba prac}``, których ta operacja NIE zakolejkowała.
+    #: ``{skrót uczelni: liczba prac}``, których ta operacja NIE zakolejkowała
+    #: (użytkownik nie ma dostępu do tej uczelni).
     inne_uczelnie: Counter = field(default_factory=Counter)
 
 
@@ -125,30 +127,35 @@ def wstrzymaj_wysylke(publikacje):
 
 
 def _zakolejkuj_prace(user, publikacja, uczelnie, wynik):
-    """Dodaj wpis dla pierwszej z ``uczelnie``; resztę policz jako pominiętą.
+    """Dodaj wpis kolejki dla każdej z ``uczelnie``, do której ``user`` ma
+    dostęp — praca współautorska idzie do PBN osobno z każdej uczelni. Wpisy
+    uczelni bez dostępu liczymy w ``inne_uczelnie`` (wysyła je ktoś stamtąd).
 
-    Kolejka przyjmuje jeden aktywny wpis na pracę, więc do PBN kilku uczelni
-    nie da się jej wysłać jedną operacją."""
-    wybrana = uczelnie[0]
-    try:
-        PBN_Export_Queue.objects.sprobuj_utowrzyc_wpis(
-            user=user, rekord=publikacja, uczelnia=wybrana
-        )
-    except RekordWKoszuPBN:
-        wynik.pominiete += 1
-        return
-    except AlreadyEnqueuedError:
-        aktywny = PBN_Export_Queue.objects.filter_rekord_do_wysylki(publikacja).first()
-        if aktywny is None or aktywny.operacja != PBN_Export_Queue.Operacja.WYSYLKA:
+    Wpis uczelni, dla której ``user`` nie ma tokenu PBN, czeka w kolejce na
+    jego zalogowanie do PBN na stronie tej uczelni."""
+    for uczelnia in uczelnie:
+        if not ma_dostep_do_uczelni(user, uczelnia):
+            wynik.inne_uczelnie[uczelnia.skrot] += 1
+            continue
+        try:
+            PBN_Export_Queue.objects.sprobuj_utowrzyc_wpis(
+                user=user, rekord=publikacja, uczelnia=uczelnia
+            )
+        except RekordWKoszuPBN:
             wynik.pominiete += 1
             return
-        wynik.czekajace += 1
-        wybrana = aktywny.uczelnia or wybrana
-    else:
-        wynik.dodane += 1
-    for uczelnia in uczelnie:
-        if uczelnia != wybrana:
-            wynik.inne_uczelnie[uczelnia.skrot] += 1
+        except AlreadyEnqueuedError:
+            aktywny = PBN_Export_Queue.objects.filter_rekord_do_wysylki(
+                publikacja, uczelnia
+            ).first()
+            if aktywny is not None and aktywny.operacja == (
+                PBN_Export_Queue.Operacja.WYSYLKA
+            ):
+                wynik.czekajace += 1
+            else:
+                wynik.pominiete += 1
+        else:
+            wynik.dodane += 1
 
 
 def zakolejkuj_ponownie(request, publikacje, wyslane):
@@ -160,20 +167,26 @@ def zakolejkuj_ponownie(request, publikacje, wyslane):
         wynik.wstrzymane = True
         return wynik
 
-    domyslna = Uczelnia.objects.get_for_request(request)
+    # Wysyłka bez uczelni (sprzed wielu uczelni) — przypisujemy ją uczelni
+    # z domeny tylko przy jednej uczelni; przy kilku nie wiadomo, na czyj
+    # profil poszła, więc jej nie zgadujemy (jak worker kolejki).
+    domyslna = (
+        Uczelnia.objects.get_for_request(request)
+        if Uczelnia.objects.all()[:2].count() < 2
+        else None
+    )
     for publikacja in publikacje:
         if publikacja.pk not in wyslane:
             continue
         uczelnie = []
         for uczelnia in wyslane[publikacja.pk]:
             uczelnia = uczelnia or domyslna
+            if uczelnia is None:
+                continue
             if wysylka_do_pbn_wlaczona(uczelnia) and uczelnia not in uczelnie:
                 uczelnie.append(uczelnia)
         if not uczelnie:
             wynik.pominiete += 1
             continue
-        # Uczelnia, na której pracuje redaktor, ma pierwszeństwo: wysyłka idzie
-        # jego autoryzacją w PBN.
-        uczelnie.sort(key=lambda u: u != domyslna)
         _zakolejkuj_prace(request.user, publikacja, uczelnie, wynik)
     return wynik
