@@ -475,7 +475,7 @@ def test_widok_podglad_ignoruje_odznaczonych(redaktor_client, trzech_autorow):
 @pytest.mark.django_db
 def test_widok_pelna_lista_doczytywana(redaktor_client, trzech_autorow, monkeypatch):
     """Lista „Zostaną utworzone” nie jest już ucinana: pierwsza porcja
-    w podglądzie, reszta przez „Pokaż kolejne” (htmx)."""
+    w podglądzie, reszta doczytywana htmx-em po przewinięciu."""
     from bpp.admin import autor_dyscyplina
 
     monkeypatch.setattr(autor_dyscyplina, "MAKS_WIERSZY_PODGLADU", 2)
@@ -483,7 +483,7 @@ def test_widok_pelna_lista_doczytywana(redaktor_client, trzech_autorow, monkeypa
 
     res = redaktor_client.post(reverse(URL), _dane(podglad="1"))
     tresc = res.content.decode()
-    assert "Pokaż kolejne (jeszcze 1)" in tresc
+    assert "Wczytuję kolejne osoby… (jeszcze 1)" in tresc
     assert reverse(URL_LISTY) in tresc
     assert f'value="{a3.pk}"' not in tresc
 
@@ -495,7 +495,7 @@ def test_widok_pelna_lista_doczytywana(redaktor_client, trzech_autorow, monkeypa
     assert f'class="kopia-wybor" value="{a3.pk}"' in tresc
     # odznaczony zostaje na liście, ale bez zaznaczenia
     assert f'value="{a3.pk}" aria-label="Kopiuj: {a3}" />' in tresc
-    assert "Pokaż kolejne" not in tresc
+    assert "Wczytuję kolejne" not in tresc
     assert not _skopiowani()
 
 

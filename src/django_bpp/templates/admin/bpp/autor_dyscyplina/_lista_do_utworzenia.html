@@ -9,15 +9,13 @@
   </tr>
 {% endfor %}
 {% if do_utworzenia_reszta %}
-  <tr class="kopia-pokaz-kolejne">
-    <td colspan="3">
-      {# htmx dołącza pola formularza podglądu; „od” idzie w hx-vals, bo #}
-      {# htmx 1.9 pomija name/value przycisków type="button". #}
-      {# xss-ok: do_utworzenia_od to liczba całkowita policzona w widoku #}
-      <button type="button" class="grp-button" hx-vals='{"od": {{ do_utworzenia_od }}}'
-              hx-post="{{ url_listy }}"
-              hx-target="closest tr"
-              hx-swap="outerHTML">Pokaż kolejne (jeszcze {{ do_utworzenia_reszta }})</button>
-    </td>
+  {# Wiersz-wyzwalacz: gdy pojawi się na ekranie, htmx doczytuje kolejną #}
+  {# porcję (pola formularza podglądu + „od”) i podmienia nią ten wiersz. #}
+  {# xss-ok: do_utworzenia_od to liczba całkowita policzona w widoku #}
+  <tr class="kopia-pokaz-kolejne" hx-vals='{"od": {{ do_utworzenia_od }}}'
+      hx-post="{{ url_listy }}"
+      hx-trigger="intersect once"
+      hx-swap="outerHTML">
+    <td colspan="3"><em>Wczytuję kolejne osoby… (jeszcze {{ do_utworzenia_reszta }})</em></td>
   </tr>
 {% endif %}

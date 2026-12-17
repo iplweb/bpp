@@ -170,7 +170,7 @@ przepisać jednym przyciskiem:
    docelowym, ale inny. Rozbieżności nie są zmieniane; przy każdej jest
    link do autora i do wpisu w roku docelowym, żeby je poprawić ręcznie.
 5. Lista **„Zostaną utworzone”** jest pełna: pierwsze 200 osób widać od
-   razu, kolejne doczytuje przycisk **„Pokaż kolejne”**. Przy każdej
+   razu, kolejne doczytują się same, gdy przewiniesz listę w dół. Przy każdej
    osobie jest pole wyboru — **odznacz** osoby, których nie chcesz
    kopiować. Liczba na przycisku „Zastosuj” zmienia się na bieżąco.
 6. Kliknij **„Zastosuj”**. Zaznaczone wpisy są zapisywane naraz; po

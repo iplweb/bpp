@@ -32,7 +32,7 @@ from ewaluacja_common.models import Rodzaj_Autora
 SZABLON_KOPII = "admin/bpp/autor_dyscyplina/kopiuj_na_kolejny_rok.html"
 SZABLON_LISTY_KOPII = "admin/bpp/autor_dyscyplina/_lista_do_utworzenia.html"
 #: Ile wierszy listy w podglądzie pokazujemy naraz; listę „Zostaną
-#: utworzone” doczytuje się dalej przyciskiem „Pokaż kolejne” (htmx).
+#: utworzone” doczytuje się sama po przewinięciu (htmx, ``intersect``).
 MAKS_WIERSZY_PODGLADU = 200
 
 
