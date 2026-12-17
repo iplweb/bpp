@@ -111,6 +111,9 @@ do kolejki eksportu do PBN. Jeśli uczelnia wysyła dane do PBN, przeczytaj
         identyfikatora osoby w PBN, gdy oba rekordy mają różne ORCID,
         gdy któraś praca kandydata w PBN nadal wskazuje jego własną osobę
         albo gdy główny autor jest osobno autorem tej samej pracy.
+        Powodu nie ma też, gdy płeć obu osób jest na pewno różna (np.
+        Maria i Marian o tym samym nazwisku) — praca mogła zostać w PBN
+        błędnie przypięta krewnemu, więc para dostaje zwykłą ocenę.
         Lokalna kopia publikacji z PBN musi być aktualna — przy
         nieaktualnej kopii odśwież dane z PBN i uruchom nowe skanowanie.
 
@@ -453,8 +456,19 @@ autora i prac — inaczej prace nie będą liczone do slotów.
 
 **Błąd scalania.** Na karcie kandydata pojawia się ramka **„Błąd
 scalania”** z opisem, np. „Wystąpił wewnętrzny błąd podczas scalania
-autorów.” albo „Nie znaleziono autora.” (rekord usunął już ktoś inny —
-odśwież stronę). Scalenie, które się nie udało, niczego nie zmienia.
+autorów.”. Scalenie, które się nie udało, niczego nie zmienia.
+
+**Autor został już scalony albo jest w koszu.** Gdy któregoś z autorów
+pary już nie ma (np. scalił go wcześniej ktoś inny), komunikat mówi, co
+się z nim stało: „Autor „…” (ID …) został już scalony z autorem „…”
+(ID …) *data*, scalał: *login*.” albo „Autor „…” (ID …) jest w koszu
+(usunięty *data*).”, z podpowiedzią: „Lista duplikatów jest nieaktualna.
+Odśwież stronę, a jeśli ta para nadal się pojawia, kliknij „Uruchom nowe
+skanowanie”…”. Po scaleniu albo usunięciu autora (przycisk „Usuń
+autora”) z listy znikają też wszystkie jego pozostałe pary z innymi
+autorami, a „Scal wszystkie” oznacza scalone pary jako scalone — takie
+sytuacje zdarzają się więc rzadko, głównie gdy dwie osoby pracują
+w deduplikatorze jednocześnie.
 
 **Przemapowanie źródła odrzucone.** „Źródło "…" jest na oficjalnej liście
 ministerstwa (MNiSW ID: …). Można je przemapować tylko na źródło o TYM SAMYM

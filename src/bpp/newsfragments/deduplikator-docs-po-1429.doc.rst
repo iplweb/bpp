@@ -1,0 +1,1 @@
+Uzupełniono stronę „Duplikaty autorów i źródeł”: powód „PBN potwierdza” nie pojawia się, gdy płeć obu osób jest na pewno różna, a w opisie problemów doszły komunikaty „Autor … został już scalony z autorem …” i „… jest w koszu” oraz informacja, że po scaleniu lub usunięciu autora znikają z listy jego pozostałe pary.
