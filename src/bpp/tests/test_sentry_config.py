@@ -167,16 +167,36 @@ def test_polecenie_manage(argv, oczekiwane):
 
 
 @pytest.mark.parametrize("polecenie", ["shell", "shell_plus"])
-def test_before_send_pomija_manage_shell(monkeypatch, polecenie):
+def test_before_send_pomija_manage_shell(monkeypatch, capsys, polecenie):
     """Skrypty w ``manage.py shell`` nie trafiają do GlitchTipa — uruchamiający
     widzi traceback na wyjściu, a każdy taki błąd odpalał alert produkcyjny."""
     monkeypatch.setattr("sys.argv", ["manage.py", polecenie, "-c", "1/0"])
+    monkeypatch.delenv("BPP_SENTRY_WYSYLAJ_Z_SHELLA", raising=False)
     before_send = zbuduj_before_send([], set(), "bpp.example")
 
     zdarzenie, hint = _zdarzenie_z_wyjatkiem(NameError("user"))
     assert before_send(zdarzenie, hint) is None
     # także jawne capture_message (bez wyjątku)
-    assert before_send({"message": "x"}, {}) is None
+    assert before_send({"message": "komunikat testowy"}, {}) is None
+
+    stderr = capsys.readouterr().err
+    assert f"Pominięto zgłoszenie z manage.py {polecenie}" in stderr
+    assert "NameError: user" in stderr
+    assert "komunikat testowy" in stderr
+    assert "BPP_SENTRY_WYSYLAJ_Z_SHELLA=1" in stderr
+
+
+def test_before_send_z_shella_wysyla_gdy_zmienna(monkeypatch, capsys):
+    monkeypatch.setattr("sys.argv", ["manage.py", "shell", "-c", "1/0"])
+    monkeypatch.setenv("BPP_SENTRY_WYSYLAJ_Z_SHELLA", "1")
+    before_send = zbuduj_before_send([], set(), "bpp.example")
+
+    zdarzenie, hint = _zdarzenie_z_wyjatkiem(KeyError("x"))
+    wynik = before_send(zdarzenie, hint)
+
+    assert wynik is not None
+    assert wynik["tags"]["polecenie"] == "shell"
+    assert "Pominięto" not in capsys.readouterr().err
 
 
 def test_before_send_tag_polecenia_manage(monkeypatch):

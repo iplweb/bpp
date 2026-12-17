@@ -588,8 +588,10 @@ Inicjalizacja i filtry: `src/bpp/sentry_config.py` — wyciszenia z
 `django_bpp.rollbar_filters` (np. `DJANGO_BPP_ROLLBAR_IGNORE_SMTP_AUTH_ERRORS`)
 obowiązują oba backendy. Zdarzenia z `manage.py shell` / `shell_plus`
 (ręczne i maszynowe skrypty `-c "…"`) `before_send` odrzuca — uruchamiający
-i tak widzi traceback; zdarzenia z pozostałych poleceń `manage.py` mają tag
-`polecenie` (np. `polecenie:pbn_wyslij` w wyszukiwarce GlitchTipa).
+i tak widzi traceback, a na stderr dostaje ostrzeżenie „Pominięto zgłoszenie…”.
+Do sprawdzenia wysyłki z shella: `BPP_SENTRY_WYSYLAJ_Z_SHELLA=1` (na serwerze
+`docker compose exec -e BPP_SENTRY_WYSYLAJ_Z_SHELLA=1 appserver …`). Zdarzenia
+z pozostałych poleceń `manage.py` mają tag `polecenie` (np. `polecenie:pbn_wyslij` w wyszukiwarce GlitchTipa).
 
 Dane osobowe w zdarzeniach Sentry czyszczą dwie warstwy: `zamaz_pola_wrazliwe`
 w `before_send` (po nazwie klucza, rekurencyjnie: hasła, tokeny, ciasteczka —
