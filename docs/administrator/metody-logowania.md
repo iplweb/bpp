@@ -413,14 +413,20 @@ uczelnię z adresu strony.
 
 **Bezpieczeństwo:**
 
-- Przejście tworzy jednorazowy, podpisany odnośnik ważny **60 sekund**,
-  wystawiony dla jednego konta i jednej domeny docelowej. Odnośnik
-  otwarty drugi raz, po czasie albo na innej domenie nie loguje.
-- Odnośnik prowadzi wyłącznie do domen uczelni zapisanych w BPP, a powrót
+- Przejście zaczyna się na domenie docelowej: zapisuje ona w przeglądarce
+  jednorazowe, losowe ciasteczko i dopiero wtedy prosi bieżącą domenę
+  o odnośnik logujący. Odnośnik działa wyłącznie w tej samej przeglądarce,
+  z tym ciasteczkiem. **Odnośnik wysłany komuś innemu (e-mailem,
+  komunikatorem) nikogo nie zaloguje** — ani na konto nadawcy, ani na
+  żadne inne.
+- Odnośnik jest jednorazowy, ważny **60 sekund** i wystawiony dla jednego
+  konta i jednej domeny docelowej. Otwarty drugi raz, po czasie albo na
+  innej domenie nie loguje.
+- Odnośniki prowadzą wyłącznie do domen uczelni zapisanych w BPP, a powrót
   wyłącznie do ścieżki na tej domenie.
 - Na domenie docelowej BPP jeszcze raz sprawdza, czy konto jest aktywne
-  i ma dostęp do tej uczelni. Zmiana hasła albo zablokowanie konta po
-  kliknięciu unieważnia odnośnik.
+  i ma dostęp do tej uczelni. Zmiana hasła albo zablokowanie konta w trakcie
+  przejścia unieważnia odnośnik.
 - Każde przejście i każda odmowa trafia do logów aplikacji (logger
   `bpp.przejscie_miedzy_uczelniami`: konto, domena źródłowa i docelowa,
   powód odmowy).
@@ -428,9 +434,11 @@ uczelnię z adresu strony.
 **Typowe problemy:**
 
 - **„Nie udało się przejść na tę uczelnię bez logowania…”** — odnośnik
-  wygasł (np. bardzo wolne łącze) albo został już użyty, albo konto
-  zalogowało się gdzieś w międzyczasie. Kliknij „przejdź na …” jeszcze raz
-  albo zaloguj się na tej domenie zwykłym sposobem.
+  wygasł (np. bardzo wolne łącze), został już użyty, otwarto go w innej
+  przeglądarce albo konto zalogowało się gdzieś w międzyczasie. Kliknij
+  „przejdź na …” jeszcze raz albo zaloguj się na tej domenie zwykłym
+  sposobem. Ten sam komunikat pojawi się, gdy przeglądarka blokuje
+  ciasteczka domeny docelowej.
 - **Konto z Keycloaka lub Microsoftu.** Na drugiej domenie konto zostaje
   przy tej samej metodzie logowania (np. nie dostaje próśb o zmianę hasła
   BPP). Wylogowanie z drugiej domeny wylogowuje też z serwera logowania, ale

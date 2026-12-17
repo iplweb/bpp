@@ -149,7 +149,6 @@
                         {% csrf_token %}
                     </form>
                     {% uczelnie_do_przejscia as uczelnie_przejscia %}
-                    {% include "przejscie_miedzy_uczelniami/formularze.html" with uczelnie=uczelnie_przejscia %}
                     <ul id="grp-user-tools">
                         <!-- Userlinks -->
                         {% block userlinks %}
@@ -166,8 +165,8 @@
                                     {% trans 'Change password' %}</a></li>
                                     {% endif %}
                                     <!-- Przejście na inną uczelnię (inną domenę) bez logowania -->
-                                    {% for uczelnia in uczelnie_przejscia %}
-                                        <li><a href="#" data-przejscie-form="przejscie-na-uczelnie-{{ uczelnia.pk }}" title="{{ uczelnia.nazwa }}">🏛️ przejdź na {{ uczelnia.skrot }}</a></li>
+                                    {% for pozycja in uczelnie_przejscia %}
+                                        <li><a href="{{ pozycja.url }}" title="{{ pozycja.uczelnia.nazwa }}">🏛️ przejdź na {{ pozycja.uczelnia.skrot }}</a></li>
                                     {% endfor %}
                                     <!-- Logout -->
                                     {# POST przez #logout-form, patrz bpp/js/admin-wylogowanie.js #}
