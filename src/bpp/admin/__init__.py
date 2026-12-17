@@ -5,12 +5,12 @@ from django.contrib.auth.forms import AdminUserCreationForm
 from django.contrib.auth.models import Group
 from django.db.models import Count, F, Func, IntegerField, OuterRef, Q, Subquery, Value
 from django.db.models.functions import Coalesce
-from django.utils.html import format_html, format_html_join
-from django.utils.safestring import mark_safe
+from django.utils.html import format_html
 from multiseek.models import SearchForm
 
 from bpp.admin.helpers.sortable import BppSortableAdminMixin
 from bpp.models import (
+    PBNTokenUzytkownika,
     Rodzaj_Prawa_Patentowego,
     Typ_Identyfikatora_Autora,
     Zewnetrzna_Baza_Danych,
@@ -427,8 +427,34 @@ def _stan_tokenu_pbn(wiersz):
     return "pusty"
 
 
+class PBNTokenUzytkownikaInline(admin.TabularInline):
+    """Podgląd: dla których uczelni konto ma token PBN i od kiedy.
+
+    Tylko do odczytu i bez wartości tokenu (to osobiste poświadczenie
+    użytkownika). Token ustawia wyłącznie logowanie do PBN na stronie
+    danej uczelni."""
+
+    model = PBNTokenUzytkownika
+    verbose_name = "token PBN"
+    verbose_name_plural = "Tokeny PBN (osobne dla każdej uczelni)"
+    fields = ("uczelnia", "updated", "stan")
+    readonly_fields = fields
+    extra = 0
+    can_delete = False
+
+    @admin.display(description="stan")
+    def stan(self, obj):
+        return _stan_tokenu_pbn(obj)
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
 class BppUserAdmin(UserAdmin):
-    readonly_fields = ("tokeny_pbn_stan",)
+    inlines = [PBNTokenUzytkownikaInline]
 
     list_display = (
         "username",
@@ -453,7 +479,7 @@ class BppUserAdmin(UserAdmin):
         ),
         (
             "PBN API",
-            {"fields": ("przedstawiaj_w_pbn_jako", "tokeny_pbn_stan")},
+            {"fields": ("przedstawiaj_w_pbn_jako",)},
         ),
         (
             "Metryki jednostek",
@@ -485,31 +511,14 @@ class BppUserAdmin(UserAdmin):
 
     # change_form_template = 'loginas/change_form.html'
 
-    @admin.display(description="Tokeny PBN (osobne dla każdej uczelni)")
-    def tokeny_pbn_stan(self, obj):
-        """Podgląd: dla których uczelni konto ma token PBN i od kiedy.
-
-        Tylko do odczytu i bez wartości tokenu (to osobiste poświadczenie
-        użytkownika). Token ustawia wyłącznie logowanie do PBN na stronie
-        danej uczelni. Pole, a nie inline: formset wymagałby w każdym POST-cie
-        formularza konta danych, których żaden zapis i tak nie zmienia."""
-        if obj is None or obj.pk is None:
-            return "—"
-        wiersze = obj.tokeny_pbn.select_related("uczelnia").order_by("uczelnia__pk")
-        if not wiersze:
-            return "brak — konto nie logowało się do PBN"
-        return format_html_join(
-            mark_safe("<br>"),
-            "{}: {} (zapisany {})",
-            (
-                (
-                    w.uczelnia.skrot,
-                    _stan_tokenu_pbn(w),
-                    w.updated.strftime("%Y-%m-%d %H:%M") if w.updated else "—",
-                )
-                for w in wiersze
-            ),
-        )
+    def get_inlines(self, request, obj):
+        # Tokeny PBN tylko pokazujemy: nie przy dodawaniu konta (nowe konto
+        # nie ma tokenów) i nie przy zapisie — inline jest tylko do odczytu,
+        # więc zapis formularza konta nie potrzebuje (ani nie przyjmuje)
+        # danych jego formsetu.
+        if obj is None or request.method == "POST":
+            return []
+        return self.inlines
 
     @admin.action(
         description="Odblokuj logowanie (usuń blokadę po nieudanych próbach)",

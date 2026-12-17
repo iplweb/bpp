@@ -69,19 +69,6 @@ class BppUser(AbstractUser, ModelZAdnotacjami):
         blank=True,
     )
 
-    # Stary, jeden-na-konto token PBN. Od wprowadzenia tokenów osobnych dla
-    # każdej uczelni (``PBNTokenUzytkownika``) kod go NIE czyta ani nie
-    # zapisuje — kolumny zostają na jedno wydanie (wycofanie obrazu bez
-    # cofania migracji, stare serwery w ``konfiguracja_z_serwera``), potem
-    # znikną. Jedyny wyjątek: OIDC traktuje niepusty stary token jako
-    # „konto używane do PBN” (``ma_jakikolwiek_token_pbn``).
-    stary_pbn_token = EncryptedTextField(
-        max_length=128, default="", blank=True, db_column="pbn_token"
-    )
-    stary_pbn_token_updated = models.DateTimeField(
-        null=True, blank=True, db_column="pbn_token_updated"
-    )
-
     accessible_uczelnie = models.ManyToManyField(
         "bpp.Uczelnia",
         verbose_name="Dostępne uczelnie",
@@ -320,12 +307,8 @@ class BppUser(AbstractUser, ModelZAdnotacjami):
         self.odswiez_tokeny_pbn()
 
     def ma_jakikolwiek_token_pbn(self) -> bool:
-        """Czy konto ma (albo miało) jakikolwiek token PBN — dla dowolnej
-        uczelni albo w starej kolumnie. Liczy się istnienie wartości, nie
-        to, czy da się ją odszyfrować (``NieodszyfrowanaWartosc`` ma
-        atrybut ``szyfrogram``)."""
-        if self.stary_pbn_token or getattr(self.stary_pbn_token, "szyfrogram", ""):
-            return True
+        """Czy konto ma jakikolwiek token PBN, dla dowolnej uczelni. Liczy
+        się istnienie wiersza, nie to, czy token da się odszyfrować."""
         if self.pk is None:
             return False
         return self.tokeny_pbn.exists()

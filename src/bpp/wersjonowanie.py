@@ -130,12 +130,7 @@ def sledzone_relacje(model):
 #: (``zachowaj_pola_wrazliwe``), więc przywrócenie danych użytkownika nie
 #: cofa mu hasła ani nie blokuje konta.
 POLA_WRAZLIWE = {
-    "bpp.bppuser": (
-        "password",
-        "last_login",
-        "stary_pbn_token",
-        "stary_pbn_token_updated",
-    ),
+    "bpp.bppuser": ("password", "last_login"),
     "oauth2_provider.application": ("client_secret",),
 }
 

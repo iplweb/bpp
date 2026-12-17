@@ -116,13 +116,6 @@ def test_refresh_from_db_odswieza_tokeny(konto, uczelnia):
 @pytest.mark.django_db
 def test_ma_jakikolwiek_token_pbn(konto, uczelnia):
     assert not konto.ma_jakikolwiek_token_pbn()
-
-    konto.stary_pbn_token = "stary"
-    konto.save()
-    assert konto.ma_jakikolwiek_token_pbn()
-
-    konto.stary_pbn_token = ""
-    konto.save()
     konto.zapisz_pbn_token(uczelnia, "nowy")
     assert konto.ma_jakikolwiek_token_pbn()
 
@@ -130,13 +123,14 @@ def test_ma_jakikolwiek_token_pbn(konto, uczelnia):
 @pytest.mark.django_db
 def test_ma_jakikolwiek_token_pbn_liczy_nieodszyfrowany(konto, uczelnia):
     """Token zaszyfrowany innym kluczem czyta się jako pusty, ale istnieje."""
+    wiersz = konto.zapisz_pbn_token(uczelnia, "t")
     with connection.cursor() as cursor:
         cursor.execute(
-            "UPDATE bpp_bppuser SET pbn_token = %s WHERE id = %s",
-            ["gAAAAAinny-klucz-szyfrogram", konto.pk],
+            "UPDATE bpp_pbntokenuzytkownika SET token = %s WHERE id = %s",
+            ["gAAAAAinny-klucz-szyfrogram", wiersz.pk],
         )
     konto = BppUser.objects.get(pk=konto.pk)
-    assert not konto.stary_pbn_token
+    assert not konto.pbn_token_dla(uczelnia)
     assert konto.ma_jakikolwiek_token_pbn()
 
 
@@ -164,105 +158,21 @@ def test_zapis_uczelni_bez_zmiany_aplikacji_zostawia_tokeny(konto, uczelnia):
     assert konto.pbn_token_dla(uczelnia) == "a"
 
 
-# --- migracja danych ------------------------------------------------------
+# --- migracja -------------------------------------------------------------
 
 
-class _SchemaEditor:
-    connection = connection
+def test_migracja_usuwa_stare_pole_i_niczego_nie_przenosi():
+    """Starych tokenów świadomie nie przenosimy — po aktualizacji każdy
+    loguje się do PBN ponownie (decyzja: tokeny i tak wygasają, a przy kilku
+    uczelniach nie wiadomo, która aplikacja wydała stary token)."""
+    from django.db import migrations as m
 
-
-def _ustaw_stary_token(user, wartosc, updated=None):
-    with connection.cursor() as cursor:
-        cursor.execute(
-            "UPDATE bpp_bppuser SET pbn_token = %s, pbn_token_updated = %s "
-            "WHERE id = %s",
-            [wartosc, updated, user.pk],
-        )
-
-
-def _surowe_tokeny():
-    with connection.cursor() as cursor:
-        cursor.execute(
-            "SELECT user_id, uczelnia_id, token, updated "
-            "FROM bpp_pbntokenuzytkownika ORDER BY user_id"
-        )
-        return cursor.fetchall()
-
-
-@pytest.mark.django_db
-def test_migracja_jedna_uczelnia_przenosi_szyfrogram_1_do_1(konto, uczelnia):
-    bez_tokenu = baker.make(BppUser)
-    kiedy = timezone.now() - timedelta(days=3)
-    # Szyfrogram, którego bieżący klucz nie odszyfruje — ORM by go zgubił.
-    _ustaw_stary_token(konto, "gAAAAAobcy-klucz", kiedy)
-
-    migracja.przenies_tokeny(None, _SchemaEditor())
-
-    assert _surowe_tokeny() == [(konto.pk, uczelnia.pk, "gAAAAAobcy-klucz", kiedy)]
-    assert not PBNTokenUzytkownika.objects.filter(user=bez_tokenu).exists()
-
-
-@pytest.mark.django_db
-def test_migracja_zachowuje_brak_daty(konto, uczelnia):
-    _ustaw_stary_token(konto, "jawny", None)
-    migracja.przenies_tokeny(None, _SchemaEditor())
-    assert _surowe_tokeny() == [(konto.pk, uczelnia.pk, "jawny", None)]
-
-
-@pytest.mark.django_db
-def test_migracja_kilka_uczelni_nie_zgaduje(konto, uczelnia, druga_uczelnia):
-    _ustaw_stary_token(konto, "jawny", timezone.now())
-    migracja.przenies_tokeny(None, _SchemaEditor())
-    assert _surowe_tokeny() == []
-    # Stary token zostaje w starej kolumnie (pbn_przypisz_stare_tokeny).
-    assert BppUser.objects.get(pk=konto.pk).stary_pbn_token == "jawny"
-
-
-@pytest.mark.django_db
-def test_migracja_nie_liczy_uczelni_w_koszu(konto, uczelnia, druga_uczelnia):
-    druga_uczelnia.delete()  # soft-delete: do kosza
-    assert Uczelnia.global_objects.filter(pk=druga_uczelnia.pk).exists()
-    _ustaw_stary_token(konto, "jawny", None)
-    migracja.przenies_tokeny(None, _SchemaEditor())
-    assert _surowe_tokeny() == [(konto.pk, uczelnia.pk, "jawny", None)]
-
-
-@pytest.mark.django_db
-def test_migracja_bez_uczelni_nic_nie_robi(konto):
-    _ustaw_stary_token(konto, "jawny", None)
-    migracja.przenies_tokeny(None, _SchemaEditor())
-    assert _surowe_tokeny() == []
-
-
-@pytest.mark.django_db
-def test_migracja_wsteczna_przy_jednej_uczelni(konto, uczelnia):
-    konto.zapisz_pbn_token(uczelnia, "nowy")
-    migracja.oddaj_tokeny(None, _SchemaEditor())
-    assert BppUser.objects.get(pk=konto.pk).stary_pbn_token == "nowy"
-
-
-@pytest.mark.django_db
-def test_migracja_wsteczna_nie_wskrzesza_skasowanego_tokenu(konto, uczelnia):
-    """Po zmianie aplikacji PBN (tokeny skasowane) cofnięcie migracji nie
-    może zostawić w starej kolumnie tokenu sprzed wdrożenia."""
-    BppUser.objects.filter(pk=konto.pk).update(stary_pbn_token="sprzed-wdrozenia")
-    migracja.oddaj_tokeny(None, _SchemaEditor())
-    konto = BppUser.objects.get(pk=konto.pk)
-    assert konto.stary_pbn_token == ""
-    assert konto.stary_pbn_token_updated is None
-
-
-@pytest.mark.django_db
-def test_migracja_wsteczna_przy_kilku_uczelniach_niczego_nie_zgaduje(
-    konto, uczelnia, druga_uczelnia
-):
-    """Stratne z założenia: jedna kolumna nie pomieści tokenów dwóch
-    aplikacji PBN — stara kolumna zostaje, jaka była."""
-    BppUser.objects.filter(pk=konto.pk).update(stary_pbn_token="sprzed")
-    konto.zapisz_pbn_token(uczelnia, "a")
-    konto.zapisz_pbn_token(druga_uczelnia, "b")
-    migracja.oddaj_tokeny(None, _SchemaEditor())
-    assert BppUser.objects.get(pk=konto.pk).stary_pbn_token == "sprzed"
+    operacje = migracja.Migration.operations
+    assert not [o for o in operacje if isinstance(o, m.RunPython)]
+    usuniete = {o.name for o in operacje if isinstance(o, m.RemoveField)}
+    assert usuniete == {"pbn_token", "pbn_token_updated"}
+    nazwy_pol = {f.name for f in BppUser._meta.get_fields()}
+    assert not nazwy_pol & {"pbn_token", "pbn_token_updated"}
 
 
 # --- data tokenu -----------------------------------------------------------

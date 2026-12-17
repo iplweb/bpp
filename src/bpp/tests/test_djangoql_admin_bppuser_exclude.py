@@ -3,7 +3,7 @@ DjangoQL (``BppQLSchema``) odsłania model użytkownika (``BppUser``, np. przez
 reverse-relację ``Autor.user``) wyłącznie z polami z białej listy
 (``username``, ``first_name``, ``last_name``) i bez dalszych relacji.
 
-Bez tego ograniczenia tokeny PBN (``stary_pbn_token``, relacja ``tokeny_pbn``),
+Bez tego ograniczenia tokeny PBN (relacja ``tokeny_pbn``),
 ``email`` i ``is_superuser`` stają się filtrowalne → blind oracle: zalogowany
 redaktor eksfiltruje cudzy (nawet superusera) token PBN znak-po-znaku
 (``user.tokeny_pbn.token startswith "…"``).
@@ -40,7 +40,6 @@ def test_relacja_user_autora_prowadzi_do_ograniczonego_modelu():
 @pytest.mark.parametrize(
     "zapytanie",
     [
-        'user.stary_pbn_token = "sekret"',
         'user.tokeny_pbn.token = "sekret"',
     ],
 )

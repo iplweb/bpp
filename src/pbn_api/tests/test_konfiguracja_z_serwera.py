@@ -16,7 +16,6 @@ from bpp.fields import NieodszyfrowanaWartosc
 from bpp.models import PBNTokenUzytkownika, Uczelnia
 from bpp.models.profile import BppUser
 from pbn_api import konfiguracja_z_serwera as kzs
-from pbn_api.exceptions import AccessDeniedException
 
 KLUCZ_SERWERA = Fernet.generate_key().decode()
 KLUCZ_LOKALNY = Fernet.generate_key().decode()
@@ -487,112 +486,41 @@ def _dane_starego_serwera(*skroty):
 
 
 @pytest.mark.django_db
-def test_stary_serwer_kilka_uczelni_przypisuje_tam_gdzie_pbn_przyjmuje(
-    serwer_z_dwiema_uczelniami, settings
-):
+def test_stary_serwer_kilka_uczelni_nie_zgaduje(serwer_z_dwiema_uczelniami, settings):
+    """Serwer (starsza wersja) z kilkoma uczelniami ma jeden token na konto —
+    nie wiadomo, która aplikacja PBN go wydała, więc go nie zapisujemy."""
     pierwsza, druga = serwer_z_dwiema_uczelniami
     PBNTokenUzytkownika.objects.all().delete()
 
-    def sprawdz(uczelnia, token):
-        if uczelnia.skrot != "DRUGA":
-            raise AccessDeniedException("url", "odmowa")
-        return 1
-
-    with patch("pbn_api.logowanie_lokalne.sprawdz_token", side_effect=sprawdz):
-        kzs.zastosuj(_dane_starego_serwera("TE", "DRUGA"))
+    raport = "\n".join(kzs.zastosuj(_dane_starego_serwera("TE", "DRUGA")))
 
     user = BppUser.objects.get(username="redaktor")
-    assert user.pbn_token_dla(druga) == "stary-" + "token"
-    assert user.pbn_token_dla(pierwsza) == ""
-
-
-@pytest.mark.django_db
-def test_stary_serwer_kilka_uczelni_lokalnie_jedna_tez_sprawdza(
-    serwer_z_dwiema_uczelniami, settings
-):
-    """Lokalnie dopasowała się jedna uczelnia, ale na serwerze były dwie —
-    token mogła wydać aplikacja tej drugiej, więc też sprawdzamy w PBN."""
-    pierwsza, _ = serwer_z_dwiema_uczelniami
-    PBNTokenUzytkownika.objects.all().delete()
-
-    with patch(
-        "pbn_api.logowanie_lokalne.sprawdz_token",
-        side_effect=AccessDeniedException("url", "odmowa"),
-    ) as sprawdz:
-        raport = "\n".join(
-            kzs.zastosuj(_dane_starego_serwera("TE", "DRUGA"), skrot="TE")
-        )
-
-    sprawdz.assert_called_once()
-    assert BppUser.objects.get(username="redaktor").pbn_token_dla(pierwsza) == ""
-    assert "nie przyjął go dla żadnej" in raport
-
-
-# --- stary token na serwerze z nową wersją -----------------------------------
-
-
-@pytest.mark.django_db
-def test_nowy_serwer_kilka_uczelni_stary_token_po_migracji(
-    serwer_z_dwiema_uczelniami, settings, capsys
-):
-    """Serwer z kilkoma uczelniami tuż po wdrożeniu: tabela tokenów pusta,
-    token leży w starej kolumnie — przechodzi i trafia tam, gdzie PBN go
-    przyjmie."""
-    pierwsza, druga = serwer_z_dwiema_uczelniami
-    PBNTokenUzytkownika.objects.all().delete()
-    BppUser.objects.filter(username="redaktor").update(
-        stary_pbn_token="stary-" + "token"
-    )
-    wyjscie = _wyjscie_zdalnego_skryptu(capsys)
-    _odtworz_kopie_lokalnie(settings)
-    dane = kzs.rozbierz_odpowiedz(wyjscie)
-    assert dane["uzytkownik"]["tokeny"] == []
-
-    def sprawdz(uczelnia, token):
-        if uczelnia.skrot != "DRUGA":
-            raise AccessDeniedException("url", "odmowa")
-        return 1
-
-    with patch("pbn_api.logowanie_lokalne.sprawdz_token", side_effect=sprawdz):
-        raport = "\n".join(kzs.zastosuj(dane))
-
-    user = BppUser.objects.get(username="redaktor")
-    assert user.pbn_token_dla(druga) == "stary-" + "token"
-    assert user.pbn_token_dla(pierwsza) == ""
+    assert not user.tokeny_pbn.exists()
+    assert "nie wiadomo, dla której aplikacji PBN" in raport
     assert "stary-token" not in raport
 
 
 @pytest.mark.django_db
-def test_nowy_serwer_jedna_uczelnia_stary_token_tez_sprawdza_w_pbn(
-    serwer, settings, capsys
+def test_stary_serwer_kilka_uczelni_zawezenie_do_jednej_tez_nie_zgaduje(
+    serwer_z_dwiema_uczelniami, settings
 ):
-    """Na nowszym serwerze stary token to resztka sprzed migracji (np. po
-    zmianie aplikacji PBN) — nie przypisujemy go na ślepo."""
-    uczelnia, user = serwer
+    """Lokalnie dopasowała się jedna uczelnia, ale na serwerze były dwie —
+    token mogła wydać aplikacja tej drugiej."""
     PBNTokenUzytkownika.objects.all().delete()
-    BppUser.objects.filter(pk=user.pk).update(stary_pbn_token="resztka")
-    wyjscie = _wyjscie_zdalnego_skryptu(capsys)
-    _odtworz_kopie_lokalnie(settings)
 
-    with patch(
-        "pbn_api.logowanie_lokalne.sprawdz_token",
-        side_effect=AccessDeniedException("url", "odmowa"),
-    ) as sprawdz:
-        kzs.zastosuj(kzs.rozbierz_odpowiedz(wyjscie))
+    kzs.zastosuj(_dane_starego_serwera("TE", "DRUGA"), skrot="TE")
 
-    sprawdz.assert_called_once()
-    assert BppUser.objects.get(pk=user.pk).pbn_token_dla(uczelnia) == ""
+    assert not BppUser.objects.get(username="redaktor").tokeny_pbn.exists()
 
 
 @pytest.mark.django_db
-def test_nowy_kod_bez_migracji_tabeli_tokenow_daje_stary_token(
+def test_nowy_kod_bez_migracji_tabeli_tokenow_nie_wywraca_skryptu(
     serwer, settings, capsys
 ):
-    """Okno wdrożenia: kod ma już model, baza jeszcze nie ma tabeli."""
+    """Okno wdrożenia: kod ma już model, baza jeszcze nie ma tabeli —
+    konfiguracja aplikacji PBN przechodzi, tokenów brak."""
     from django.db import ProgrammingError
 
-    uczelnia, user = serwer
-    BppUser.objects.filter(pk=user.pk).update(stary_pbn_token="stary-" + "token")
     with patch.object(
         PBNTokenUzytkownika.objects,
         "filter",
@@ -600,8 +528,9 @@ def test_nowy_kod_bez_migracji_tabeli_tokenow_daje_stary_token(
     ):
         dane = kzs.rozbierz_odpowiedz(_wyjscie_zdalnego_skryptu(capsys))
 
+    assert dane["uczelnie"]
     assert "tokeny" not in dane["uzytkownik"]
-    assert dane["uzytkownik"]["pbn_token"] == "stary-" + "token"
+    assert dane["uzytkownik"]["pbn_token"] == ""
 
 
 @pytest.mark.django_db
@@ -624,20 +553,3 @@ def test_bardzo_stary_serwer_bez_daty_tokenu(serwer, monkeypatch, settings, caps
     assert user.pbn_token_dla(uczelnia) == "stary-" + "token"
     # Bez daty na serwerze — bez daty lokalnie (nie odmładzamy tokenu).
     assert user.pbn_token_updated_dla(uczelnia) is None
-
-
-@pytest.mark.django_db
-def test_stary_serwer_brak_odpowiedzi_pbn_to_nie_odrzucenie(
-    serwer_z_dwiema_uczelniami, settings
-):
-    from pbn_api.exceptions import PraceSerwisoweException
-
-    PBNTokenUzytkownika.objects.all().delete()
-    with patch(
-        "pbn_api.logowanie_lokalne.sprawdz_token",
-        side_effect=PraceSerwisoweException(),
-    ):
-        raport = "\n".join(kzs.zastosuj(_dane_starego_serwera("TE", "DRUGA")))
-
-    assert "nie udało się sprawdzić w PBN" in raport
-    assert "nie przyjął go" not in raport

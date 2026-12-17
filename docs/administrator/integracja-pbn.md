@@ -73,9 +73,11 @@ przechowuje token PBN **osobno dla każdej uczelni** na koncie użytkownika:
   uczelni, której dotyczy praca;
 - konto wskazane w ustawieniach uczelni do wgrywania danych (punkt 6 wyżej)
   musi mieć token **dla tej uczelni** — zalogować się do PBN na jej stronie;
-- na stronie konta w module redagowania (**Administracja** → **Użytkownicy**),
-  w sekcji „PBN API”, pole „Tokeny PBN” pokazuje, dla których uczelni konto
-  ma token i kiedy go zapisano. Wartości tokenu nie widać;
+- na stronie konta w module redagowania (**Administracja** → **Użytkownicy**)
+  tabela „Tokeny PBN (osobne dla każdej uczelni)” pokazuje, dla których
+  uczelni konto ma token i kiedy go zapisano. Wartości tokenu nie widać,
+  a tokenów nie da się tam dodać ani zmienić — robi to tylko logowanie
+  do PBN;
 - zmiana nazwy aplikacji PBN albo adresu PBN API w ustawieniach uczelni
   usuwa zapisane tokeny użytkowników dla tej uczelni (wydała je inna
   aplikacja). Trzeba się wtedy zalogować do PBN ponownie. Sam końcowy „/”
@@ -88,33 +90,14 @@ Data zapisu tokenu służy BPP do oceny, czy token może być jeszcze ważny
 (ustawienie `PBN_TOKEN_HOURS_GRACE_TIME`). O tym, czy token naprawdę działa,
 rozstrzyga PBN przy pierwszym zapytaniu.
 
-### Tokeny sprzed aktualizacji
+### Po aktualizacji: zaloguj się do PBN ponownie
 
-Przed tą zmianą konto miało jeden token PBN. Przy aktualizacji:
-
-- **jedna uczelnia w instalacji** — dotychczasowy token zostaje przypisany tej
-  uczelni, nic nie trzeba robić;
-- **kilka uczelni** — nie wiadomo, która aplikacja PBN wydała stary token
-  (drugie logowanie nadpisywało pierwsze), więc nie jest on przypisywany
-  automatycznie. Użytkownicy mogą zalogować się do PBN ponownie albo
-  administrator przypisuje stare tokeny komendą, która pyta PBN, dla której
-  uczelni token działa:
-
-``` shell
-bpp-manage.py pbn_przypisz_stare_tokeny            # podgląd, nic nie zapisuje
-bpp-manage.py pbn_przypisz_stare_tokeny --zapisz   # zapis przypisań
-```
-
-Komenda wysyła do PBN jedno zapytanie tylko do odczytu na konto i uczelnię,
-pomija uczelnie, dla których konto ma już nowszy token, i nie wypisuje
-wartości tokenów. Opcje `--user LOGIN` i `--uczelnia SKROT` zawężają jej
-działanie.
-
-Na instalacji z kilkoma uczelniami uruchom ją zaraz po aktualizacji: do tego
-czasu żadne konto — także konto do wgrywania danych z ustawień uczelni — nie
-ma tokenu, więc nocne zadania PBN nie mają czym się autoryzować. Gdy PBN nie
-odpowiada (prace serwisowe, błąd sieci), komenda pisze „nie udało się
-sprawdzić” i niczego nie zapisuje — wystarczy ją powtórzyć później.
+Przed tą zmianą konto miało jeden token PBN. Starych tokenów nie
+przenosimy — po aktualizacji **każdy, kto pracuje z PBN, loguje się do PBN
+ponownie** (menu **PBN** → **autoryzuj PBN API**), na stronie każdej
+uczelni, dla której pracuje. Dotyczy to także konta do wgrywania danych
+z ustawień uczelni: do czasu jego zalogowania nocne zadania PBN nie mają
+czym się autoryzować, a prace czekają w kolejce eksportu.
 
 ## Wgrywanie wyłącznie opłat do PBN przez API
 
