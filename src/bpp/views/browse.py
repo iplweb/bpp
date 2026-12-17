@@ -409,7 +409,7 @@ class JednostkaView(PrzekierowanieZeStaregoSlugaMixin, DetailView):
             "liczby_prac": liczby_prac_jednostki(
                 pks,
                 uczelnia,
-                zalogowany=request is not None and request.user.is_authenticated,
+                redaktor=request is not None and moze_wprowadzac_dane(request.user),
             ),
             "pola_prac": pola,
             "pola_prac_struktura": pola_struktura,
@@ -440,10 +440,10 @@ class JednostkaView(PrzekierowanieZeStaregoSlugaMixin, DetailView):
 LICZBA_CHARAKTEROW_W_MENU = 5
 
 
-def _bez_ukrytych_w_wyszukiwarce(qs, uczelnia, zalogowany):
-    """``qs`` bez statusów ukrytych w multiwyszukiwarce — tylko dla anonima,
-    jak w ``MyMultiseekResults.get_queryset``."""
-    if zalogowany or uczelnia is None:
+def _bez_ukrytych_w_wyszukiwarce(qs, uczelnia, redaktor):
+    """``qs`` bez statusów ukrytych w multiwyszukiwarce — dla wszystkich poza
+    redaktorami, jak w ``MyMultiseekResults.get_queryset``."""
+    if redaktor or uczelnia is None:
         return qs
     # ``list()`` — stałe zamiast podzapytania: przy podzapytaniu planista
     # nie zna liczby wykluczanych statusów, zawyża szacunek wierszy i czyta
@@ -454,12 +454,12 @@ def _bez_ukrytych_w_wyszukiwarce(qs, uczelnia, zalogowany):
     )
 
 
-def _liczby_prac(qs, uczelnia=None, zalogowany=False):
+def _liczby_prac(qs, uczelnia=None, redaktor=False):
     """Liczby prac ze zbioru ``qs`` (``Rekord`` bez duplikatów z joinów) do
     przycisku „Pokaż wszystkie prace (N)” i jego menu: zakresy lat, typy
     i najliczniejsze charaktery formalne.
 
-    Ten sam zbiór co wyniki multiseek po kliknięciu — dla anonima bez
+    Ten sam zbiór co wyniki multiseek po kliknięciu — dla nie-redaktora bez
     statusów ukrytych w multiwyszukiwarce (por.
     ``MyMultiseekResults.get_queryset``).
 
@@ -473,13 +473,14 @@ def _liczby_prac(qs, uczelnia=None, zalogowany=False):
     "typy": [{"nazwa", "liczba"}], "charaktery": [{"nazwa", "liczba"}],
     "ma_menu": bool}`` — tylko okresy i typy z co najmniej jedną pracą.
     ``uczelnia`` — już pobrana przez widok (bez dodatkowego zapytania);
-    ``zalogowany`` — jak w multiseeku, ukryte statusy odcinamy tylko anonimowi.
+    ``redaktor`` — jak w multiseeku, ukryte statusy odcinamy wszystkim poza
+    redaktorami.
     """
     from ewaluacja_common.models import OkresEwaluacji
 
     okresy = list(OkresEwaluacji.objects.values_list("rok_od", "rok_do"))
 
-    qs = _bez_ukrytych_w_wyszukiwarce(qs, uczelnia, zalogowany)
+    qs = _bez_ukrytych_w_wyszukiwarce(qs, uczelnia, redaktor)
 
     agregaty = {"wszystkie": Count("*")}
     for nr, (rok_od, rok_do) in enumerate(okresy):
@@ -526,7 +527,7 @@ def _liczby_prac(qs, uczelnia=None, zalogowany=False):
     return wynik
 
 
-def liczby_prac_autora(autor, uczelnia=None, zalogowany=False):
+def liczby_prac_autora(autor, uczelnia=None, redaktor=False):
     """Liczby prac autora („autor = X”; podzapytanie po ``Autorzy`` — bez
     duplikatów z joinu). Opis wyniku: ``_liczby_prac``."""
     from bpp.models.cache import Autorzy
@@ -534,13 +535,13 @@ def liczby_prac_autora(autor, uczelnia=None, zalogowany=False):
     qs = Rekord.objects.filter(
         pk__in=Autorzy.objects.filter(autor=autor).values("rekord_id")
     )
-    return _liczby_prac(qs, uczelnia, zalogowany)
+    return _liczby_prac(qs, uczelnia, redaktor)
 
 
-def liczby_prac_zrodla(zrodlo, uczelnia=None, zalogowany=False):
+def liczby_prac_zrodla(zrodlo, uczelnia=None, redaktor=False):
     """Liczby prac źródła — ten sam zbiór, co przycisk „Pokaż wszystkie
     publikacje” na jego stronie. Opis wyniku: ``_liczby_prac``."""
-    return _liczby_prac(Rekord.objects.filter(zrodlo=zrodlo), uczelnia, zalogowany)
+    return _liczby_prac(Rekord.objects.filter(zrodlo=zrodlo), uczelnia, redaktor)
 
 
 #: Pozycje „Książki” / „Rozdziały” w menu przycisku prac na stronie wydawcy
@@ -548,7 +549,7 @@ def liczby_prac_zrodla(zrodlo, uczelnia=None, zalogowany=False):
 RODZAJE_W_MENU_WYDAWCY = {"książka": "Książki", "rozdział": "Rozdziały"}
 
 
-def liczby_prac_wydawcy(wydawca, uczelnia=None, zalogowany=False):
+def liczby_prac_wydawcy(wydawca, uczelnia=None, redaktor=False):
     """Liczby prac wydawcy (razem z aliasami) do przycisku „Pokaż wszystkie
     publikacje” i jego menu. Opis wyniku: ``_liczby_prac`` plus ``rodzaje``
     (``[{"nazwa", "wartosc", "liczba"}]``) — książki i rozdziały, gdy wydawca
@@ -561,9 +562,9 @@ def liczby_prac_wydawcy(wydawca, uczelnia=None, zalogowany=False):
     from bpp.podzial_wydawcy import KATEGORIE
 
     prace = wydawca.prace()
-    wynik = _liczby_prac(prace, uczelnia, zalogowany)
+    wynik = _liczby_prac(prace, uczelnia, redaktor)
     sumy = dict(
-        _bez_ukrytych_w_wyszukiwarce(prace, uczelnia, zalogowany)
+        _bez_ukrytych_w_wyszukiwarce(prace, uczelnia, redaktor)
         .values_list("charakter_formalny__charakter_ogolny")
         .annotate(liczba=Count("pk"))
         .order_by()
@@ -583,7 +584,7 @@ def liczby_prac_wydawcy(wydawca, uczelnia=None, zalogowany=False):
     return wynik
 
 
-def liczby_prac_jednostki(pks, uczelnia=None, zalogowany=False):
+def liczby_prac_jednostki(pks, uczelnia=None, redaktor=False):
     """Liczby prac jednostki razem z jednostkami podrzędnymi — ten sam zbiór,
     co przycisk „Pokaż wszystkie publikacje” na jej stronie (także w stylu
     wydziału: całe poddrzewo). ``pks`` — klucze jednostki i jej potomków.
@@ -593,7 +594,7 @@ def liczby_prac_jednostki(pks, uczelnia=None, zalogowany=False):
     qs = Rekord.objects.filter(
         pk__in=Autorzy.objects.filter(jednostka__in=pks).values("rekord_id")
     )
-    return _liczby_prac(qs, uczelnia, zalogowany)
+    return _liczby_prac(qs, uczelnia, redaktor)
 
 
 #: ORCID w adresie ``/bpp/autor/orcid/…/``: sam identyfikator albo pełny
@@ -707,7 +708,7 @@ class AutorView(
             liczby_prac=liczby_prac_autora(
                 self.object,
                 uczelnia,
-                zalogowany=request is not None and request.user.is_authenticated,
+                redaktor=request is not None and moze_wprowadzac_dane(request.user),
             ),
             pola_prac=[("autor", self.object.pk)],
             **dane_widoczne,
@@ -1448,7 +1449,7 @@ class ZrodloView(
             context["liczby_prac"] = liczby_prac_zrodla(
                 self.object,
                 Uczelnia.objects.get_for_request(request),
-                zalogowany=request is not None and request.user.is_authenticated,
+                redaktor=request is not None and moze_wprowadzac_dane(request.user),
             )
             context["pola_prac"] = [("zrodlo", self.object.pk)]
             from bpp.wykresy_lat import wykresy_zrodla
@@ -1567,7 +1568,7 @@ class WydawcaView(
             context["liczby_prac"] = liczby_prac_wydawcy(
                 wydawca,
                 Uczelnia.objects.get_for_request(request),
-                zalogowany=request is not None and request.user.is_authenticated,
+                redaktor=request is not None and moze_wprowadzac_dane(request.user),
             )
             context["pola_prac"] = [("wydawca", wydawca.pk)]
             wykresy = wykresy_w_latach(prace, request)
