@@ -719,3 +719,89 @@ def test_report_technical_errors_staly_fingerprint(mocker, admin_user, settings)
         "pbn-export-queue-technical-errors",
         "bpp.example.edu.pl",
     ]
+
+
+@pytest.fixture
+def dwie_uczelnie_kolejki(uczelnia, db):
+    from django.contrib.sites.models import Site
+
+    from bpp.models import Uczelnia
+
+    site, _ = Site.objects.get_or_create(
+        domain="druga.testserver", defaults={"name": "druga"}
+    )
+    druga = Uczelnia.objects.create(skrot="DR", nazwa="Druga uczelnia", site=site)
+    return uczelnia, druga
+
+
+@pytest.mark.django_db
+def test_kolejka_ponow_po_zalogowaniu_tylko_wpisy_tej_uczelni(
+    wydawnictwo_ciagle, wydawnictwo_zwarte, dwie_uczelnie_kolejki, mocker
+):
+    """Token PBN jest osobny dla każdej uczelni: zalogowanie dla jednej nie
+    ponawia wpisów drugiej (z jej punktu widzenia nadal nie ma tokenu)."""
+    pierwsza, druga = dwie_uczelnie_kolejki
+    user = baker.make("bpp.BppUser")
+    wspolne = dict(
+        zamowil=user, retry_after_user_authorised=True, wysylke_zakonczono=None
+    )
+    w_pierwszej = baker.make(
+        PBN_Export_Queue,
+        rekord_do_wysylki=wydawnictwo_ciagle,
+        uczelnia=pierwsza,
+        **wspolne,
+    )
+    baker.make(
+        PBN_Export_Queue,
+        rekord_do_wysylki=wydawnictwo_zwarte,
+        uczelnia=druga,
+        **wspolne,
+    )
+    task = mocker.patch("pbn_export_queue.tasks.task_sprobuj_wyslac_do_pbn")
+
+    kolejka_ponow_wysylke_prac_po_zalogowaniu(user.pk, pierwsza.pk)
+
+    task.delay.assert_called_once_with(w_pierwszej.pk)
+
+
+@pytest.mark.django_db
+def test_kolejka_ponow_po_zalogowaniu_stara_wiadomosc_przy_kilku_uczelniach(
+    wydawnictwo_ciagle, dwie_uczelnie_kolejki, mocker
+):
+    """Wiadomość ze starą sygnaturą (bez uczelni) w trakcie wdrożenia: przy
+    kilku uczelniach nie wiadomo, której dotyczy token — nic nie ponawiamy."""
+    pierwsza, _ = dwie_uczelnie_kolejki
+    user = baker.make("bpp.BppUser")
+    baker.make(
+        PBN_Export_Queue,
+        rekord_do_wysylki=wydawnictwo_ciagle,
+        zamowil=user,
+        uczelnia=pierwsza,
+        retry_after_user_authorised=True,
+        wysylke_zakonczono=None,
+    )
+    task = mocker.patch("pbn_export_queue.tasks.task_sprobuj_wyslac_do_pbn")
+
+    kolejka_ponow_wysylke_prac_po_zalogowaniu(user.pk)
+
+    task.delay.assert_not_called()
+
+
+@pytest.mark.django_db
+def test_kolejka_ponow_po_zalogowaniu_jedna_uczelnia_bierze_wpisy_legacy(
+    wydawnictwo_ciagle, uczelnia, mocker
+):
+    user = baker.make("bpp.BppUser")
+    legacy = baker.make(
+        PBN_Export_Queue,
+        rekord_do_wysylki=wydawnictwo_ciagle,
+        zamowil=user,
+        uczelnia=None,
+        retry_after_user_authorised=True,
+        wysylke_zakonczono=None,
+    )
+    task = mocker.patch("pbn_export_queue.tasks.task_sprobuj_wyslac_do_pbn")
+
+    kolejka_ponow_wysylke_prac_po_zalogowaniu(user.pk, uczelnia.pk)
+
+    task.delay.assert_called_once_with(legacy.pk)

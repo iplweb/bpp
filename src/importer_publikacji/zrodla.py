@@ -933,13 +933,15 @@ def _odswiez_oswiadczenia(session, user, mongo_id) -> str:
     from .views.pbn_search import _operator_pbn_logged_in
 
     lokalne = OSWIADCZENIA_LOKALNE
-    if session.uczelnia is None or not _operator_pbn_logged_in(user):
+    if not _operator_pbn_logged_in(user, session.uczelnia):
         return lokalne
     pub = Publication.objects.filter(pk=mongo_id).first()
     if pub is None:
         return lokalne
     try:
-        client = jedna_szybka_proba(session.uczelnia.pbn_client(user.pbn_token))
+        client = jedna_szybka_proba(
+            session.uczelnia.pbn_client(user.pbn_token_dla(session.uczelnia))
+        )
         _pobierz_oswiadczenia_pracy(client, pub, session.uczelnia)
     except (
         HttpException,

@@ -714,7 +714,8 @@ class PBN_Export_Queue(models.Model):
 
         pbn_user = self.zamowil.get_pbn_user()
         uczelnia = self.uczelnia or Uczelnia.objects.get_single_uczelnia_or_fail()
-        return uczelnia.pbn_client(pbn_user.pbn_token)
+        # Token konta dla aplikacji PBN TEJ uczelni (każda ma własną).
+        return uczelnia.pbn_client(pbn_user.pbn_token_dla(uczelnia))
 
     def withdraw_from_pbn(self):
         """Gałąź WYCOFANIE — cienkie wywołanie prymitywu.

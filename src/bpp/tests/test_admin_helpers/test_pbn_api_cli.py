@@ -3,14 +3,10 @@ from unittest.mock import MagicMock
 import pytest
 from model_bakery import baker as mommy
 
-from pbn_api.exceptions import (
-    CharakterFormalnyNieobslugiwanyError,
-    NeedsPBNAuthorisationException,
-)
-
 from bpp.admin.helpers.pbn_api.cli import TextNotificator, sprobuj_wyslac_do_pbn_celery
 from bpp.const import RODZAJ_PBN_ARTYKUL
 from bpp.models import Uczelnia
+from pbn_api.exceptions import CharakterFormalnyNieobslugiwanyError
 
 
 @pytest.mark.parametrize("level", ["warning", "success", "error"])
@@ -51,16 +47,8 @@ def test_sprobuj_wyslac_do_pbn_celery(wydawnictwo_ciagle, admin_user, mocker):
     uczelnia.pbn_app_name = uczelnia.pbn_app_token = "fubar"
     uczelnia.save()
 
-    # cli.py sprawdza ``user.pbn_token is None`` — model BppUser ma
-    # default="" (nie None), więc wymuszamy None in-memory żeby trafić
-    # w gałąź rzucającą NeedsPBNAuthorisationException.
-    admin_user.pbn_token = None
-
-    with pytest.raises(NeedsPBNAuthorisationException):
-        sprobuj_wyslac_do_pbn_celery(admin_user, wydawnictwo_ciagle)
-
-    admin_user.pbn_token = "fubar"
-    admin_user.save()
+    # Token konta dla aplikacji PBN tej uczelni (osobny dla każdej).
+    admin_user.zapisz_pbn_token(uczelnia, "fubar")
 
     wydawnictwo_ciagle.pbn_get_json = MagicMock()
 

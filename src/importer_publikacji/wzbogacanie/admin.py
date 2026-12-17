@@ -17,11 +17,11 @@ from .blokada import zablokuj_rekord
 from .pola import porownaj, zastosuj
 
 
-def _token_pbn_redaktora(user) -> str:
-    """Osobisty token PBN redaktora, jeśli (prawdopodobnie) jeszcze ważny."""
-    token = getattr(user, "pbn_token", "") or ""
-    if token and user.pbn_token_possibly_valid():
-        return token
+def _token_pbn_redaktora(user, uczelnia) -> str:
+    """Osobisty token PBN redaktora dla aplikacji PBN danej uczelni, jeśli
+    (prawdopodobnie) jeszcze ważny."""
+    if user.pbn_token_possibly_valid(uczelnia):
+        return user.pbn_token_dla(uczelnia)
     return ""
 
 
@@ -93,7 +93,7 @@ class WzbogacanieRekorduAdminMixin:
                 # FD#723: przy okazji — która wersja jest przypięta na
                 # profilu instytucji (wymaga zalogowania redaktora do PBN).
                 uwaga = zrodla.odswiez_profil_instytucji_z_pbn(
-                    obj, uczelnia, _token_pbn_redaktora(request.user)
+                    obj, uczelnia, _token_pbn_redaktora(request.user, uczelnia)
                 )
         nazwa = zrodla.NAZWY_ZRODEL[zrodlo]
         if blad:

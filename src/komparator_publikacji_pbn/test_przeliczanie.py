@@ -209,7 +209,8 @@ def test_lista_stronicowana_w_bazie_i_stan_na(
     admin_client.get(URL)  # rozgrzanie
     # Zmierzone: 37, z czego ~32 to obudowa strony; lista to liczba wyników,
     # wiersze strony, prace BPP i kopie PBN — bez zapytań na pracę.
-    with django_assert_max_num_queries(42):
+    # +1: tokeny PBN konta (osobne dla każdej uczelni) czyta context processor.
+    with django_assert_max_num_queries(43):
         pierwsza = admin_client.get(URL)
     druga = admin_client.get(URL, {"page": 2})
 

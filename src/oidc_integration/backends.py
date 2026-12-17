@@ -600,7 +600,9 @@ class BppOIDCBackend(OIDCAuthenticationBackend):
                 and not user.has_usable_password()
                 and not user.groups.exists()
                 and not user.user_permissions.exists()
-                and not (user.pbn_token or "")
+                # Konto używane do PBN (stary token albo token dowolnej
+                # uczelni — liczy się istnienie, nie odszyfrowana wartość).
+                and not user.ma_jakikolwiek_token_pbn()
                 and not user.oidc_identities.exists()
             )
         if not eligible:

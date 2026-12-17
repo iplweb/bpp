@@ -4,10 +4,7 @@ from bpp.admin.helpers.pbn_api.common import (
     sprobuj_wyslac_do_pbn,
 )
 from bpp.models import Uczelnia
-from pbn_api.exceptions import (
-    BrakZdefiniowanegoObiektuUczelniaWSystemieError,
-    NeedsPBNAuthorisationException,
-)
+from pbn_api.exceptions import BrakZdefiniowanegoObiektuUczelniaWSystemieError
 
 
 class TextNotificator:
@@ -57,13 +54,10 @@ def sprobuj_wyslac_do_pbn_celery(
     if uczelnia is False:
         raise ValueError("Wysyłka do PBN nie skonfigurowana w obiekcie Uczelnia")
 
-    if user.pbn_token is None:
-        raise NeedsPBNAuthorisationException(
-            None, None, "Wymagana wcześniejsza autoryzacja w PBN"
-        )
-
     if pbn_client is None:
-        pbn_client = uczelnia.pbn_client(user.pbn_token)
+        # Token konta dla aplikacji PBN tej uczelni. Pusty token kończy się
+        # w kliencie ``WillNotExportError`` (jak dotąd).
+        pbn_client = uczelnia.pbn_client(user.pbn_token_dla(uczelnia))
 
     notificator = TextNotificator()
 

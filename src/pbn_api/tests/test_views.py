@@ -196,8 +196,7 @@ def _assert_rejected(request, user, url, mock_get_token, mock_delay):
     assert url == "/"
     mock_get_token.assert_not_called()
     mock_delay.assert_not_called()
-    user.refresh_from_db()
-    assert not user.pbn_token
+    assert not user.tokeny_pbn.exists()
     request._messages.add.assert_called_once()
 
 
@@ -325,7 +324,7 @@ def test_token_landing_page_without_state_after_authorize_accepted(rf, user, ucz
     assert url == "/admin/publications/"
     assert mock_get_token.call_args.args[3] == "validtoken123"
     user.refresh_from_db()
-    assert user.pbn_token == "pbn_user_token_123"
+    assert user.pbn_token_dla(uczelnia) == "pbn_user_token_123"
     assert PBN_PENDING_AUTH_SESSION_KEY not in request.session
 
 
@@ -370,7 +369,7 @@ def test_token_landing_page_offhost_original_page_ignored(rf, user, uczelnia):
 
     assert url == "/"
     user.refresh_from_db()
-    assert user.pbn_token == "pbn_user_token_123"
+    assert user.pbn_token_dla(uczelnia) == "pbn_user_token_123"
 
 
 @pytest.mark.django_db
@@ -410,8 +409,7 @@ def test_token_landing_page_pending_auth_single_use(rf, user, uczelnia):
     _, mock_get_token, _, _ = _run_landing(first)
     mock_get_token.assert_called_once()
 
-    user.pbn_token = ""
-    user.save()
+    user.tokeny_pbn.all().delete()
 
     second = _callback_request(rf, user, session=first.session)
     url, mock_get_token, _, mock_delay = _run_landing(second, token="inny")
@@ -477,3 +475,80 @@ def test_token_landing_page_authentication_response_error(rf, user, uczelnia):
     url, _, _, _ = _run_landing(request, side_effect=AuthenticationResponseError())
 
     assert url == "/"
+
+
+# --- tokeny PBN osobne dla każdej uczelni ----------------------------------
+
+
+@pytest.fixture
+def druga_uczelnia(uczelnia):
+    """Druga uczelnia na własnej domenie; ``uczelnia`` (TE) na ``testserver``,
+    żeby żądania z RequestFactory rozpoznawały ją po hoście."""
+    from django.contrib.sites.models import Site
+
+    uczelnia.site, _ = Site.objects.get_or_create(
+        domain="testserver", defaults={"name": "testserver"}
+    )
+    uczelnia.save()
+    site, _ = Site.objects.get_or_create(
+        domain="druga.testserver", defaults={"name": "druga"}
+    )
+    return Uczelnia.objects.create(skrot="DR", nazwa="Druga uczelnia", site=site)
+
+
+@pytest.mark.django_db
+def test_authorize_zapamietuje_uczelnie(rf, user, uczelnia):
+    request, _, _ = _authorize(rf, user)
+    assert request.session[PBN_PENDING_AUTH_SESSION_KEY]["uczelnia_pk"] == uczelnia.pk
+
+
+@pytest.mark.django_db
+def test_callback_zapisuje_token_dla_uczelni_i_nie_rusza_innej(
+    rf, user, uczelnia, druga_uczelnia, django_capture_on_commit_callbacks
+):
+    user.zapisz_pbn_token(druga_uczelnia, "token-" + "drugiej")
+    request = _authorized_callback_request(rf, user)
+
+    # Ponowienie kolejki idzie w on_commit — wykonujemy je pod własnym mockiem.
+    with patch(_DELAY) as mock_delay, django_capture_on_commit_callbacks(execute=True):
+        _run_landing(request)
+
+    user = BppUser.objects.get(pk=user.pk)
+    assert user.pbn_token_dla(uczelnia) == "pbn_user_token_123"
+    assert user.pbn_token_dla(druga_uczelnia) == "token-" + "drugiej"
+    mock_delay.assert_called_once_with(user.pk, uczelnia.pk)
+
+
+@pytest.mark.django_db
+def test_callback_dla_innej_uczelni_niz_start_odrzucony(
+    rf, user, uczelnia, druga_uczelnia
+):
+    """Logowanie zaczęte na stronie uczelni DR, a powrót na stronę TE —
+    token wydała aplikacja DR, więc nie wolno go zapisać dla TE."""
+    session = _new_session()
+    session[PBN_PENDING_AUTH_SESSION_KEY] = {
+        "nonce": "x",
+        "started": time.time(),
+        "originalPage": "/",
+        "uczelnia_pk": druga_uczelnia.pk,
+    }
+    request = _callback_request(rf, user, session=session)
+
+    url, mock_get_token, _, mock_delay = _run_landing(request)
+
+    _assert_rejected(request, user, url, mock_get_token, mock_delay)
+
+
+@pytest.mark.django_db
+def test_authorize_bez_uczelni_czytelny_komunikat(
+    rf, user, uczelnia, druga_uczelnia, settings
+):
+    """Domena bez przypisanej uczelni (przy kilku uczelniach) — bez 500."""
+    settings.ALLOWED_HOSTS = [*settings.ALLOWED_HOSTS, "nieznana.testserver"]
+    request, mock_get_auth, response = _authorize(
+        rf, user, query="?next=/admin/", HTTP_HOST="nieznana.testserver"
+    )
+    mock_get_auth.assert_not_called()
+    assert response.status_code == 302
+    assert response["Location"] == "/admin/"
+    assert PBN_PENDING_AUTH_SESSION_KEY not in request.session

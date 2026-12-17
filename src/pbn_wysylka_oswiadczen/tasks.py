@@ -46,15 +46,16 @@ def get_pbn_client(user, uczelnia_id):
         ValueError: brak/nieważny token lub brak uczelnia_id.
     """
     pbn_user = user.get_pbn_user()
+    uczelnia = Uczelnia.objects.get_for_pbn_background(uczelnia_id)
 
-    if not pbn_user.pbn_token:
+    # Token konta dla aplikacji PBN tej uczelni (każda ma własną).
+    if not pbn_user.pbn_token_dla(uczelnia):
         raise ValueError("Uzytkownik nie ma tokenu PBN. Zaloguj sie do PBN.")
 
-    if not pbn_user.pbn_token_possibly_valid():
+    if not pbn_user.pbn_token_possibly_valid(uczelnia):
         raise ValueError("Token PBN wygasl. Zaloguj sie ponownie do PBN.")
 
-    uczelnia = Uczelnia.objects.get_for_pbn_background(uczelnia_id)
-    return uczelnia.pbn_client(pbn_user.pbn_token)
+    return uczelnia.pbn_client(pbn_user.pbn_token_dla(uczelnia))
 
 
 def _delete_existing_statements(publication, pbn_client, log_entry):

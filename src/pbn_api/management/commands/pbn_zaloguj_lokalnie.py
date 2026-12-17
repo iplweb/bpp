@@ -14,7 +14,7 @@ from django.core.management import BaseCommand, CommandError, call_command
 from django.utils import timezone
 
 from bpp.fields import NieodszyfrowanaWartosc
-from bpp.models import BppUser
+from bpp.models import BppUser, Uczelnia
 from pbn_api import logowanie_lokalne as ll
 from pbn_api.exceptions import AccessDeniedException, HttpException
 from pbn_api.management.commands.pbn_ott_na_token import _znajdz_uczelnie
@@ -102,6 +102,12 @@ class Command(BaseCommand):
             raise CommandError(
                 f"W lokalnej bazie nie ma użytkownika {o['user']!r}."
             ) from e
+        if o["tylko_sprawdz"] and not o["uczelnia"] and Uczelnia.objects.count() > 1:
+            # Kilka uczelni bez --uczelnia: stan tokenu każdej z nich (token
+            # PBN jest osobny dla aplikacji PBN każdej uczelni).
+            self._sprawdz_wszystkie(user)
+            return
+
         uczelnia = _znajdz_uczelnie(o["uczelnia"])
 
         if o["tylko_sprawdz"]:
@@ -114,21 +120,10 @@ class Command(BaseCommand):
             "pbn_bezpiecznik_lokalnej_kopii", potwierdzenie=True, stdout=self.stdout
         )
         if o["konfiguracja_z"]:
-            zrodlo = o["konfiguracja_z"]
-            if "@" not in zrodlo:
-                zrodlo = f"{user.username}@{zrodlo}"
-            call_command(
-                "pbn_konfiguracja_z_serwera",
-                zrodlo,
-                user_lokalny=user.username,
-                bez_bezpiecznika=True,
-                stdout=self.stdout,
-            )
-            uczelnia.refresh_from_db()
-            user.refresh_from_db()
+            self._pobierz_konfiguracje(o["konfiguracja_z"], user, uczelnia)
         self._sprawdz_konfiguracje_aplikacji(uczelnia)
 
-        if not o["ott"] and not o["wymus"] and user.pbn_token:
+        if not o["ott"] and not o["wymus"] and user.pbn_token_dla(uczelnia):
             try:
                 self._podsumuj(user, uczelnia, zapisano_teraz=False)
             except CommandError as e:
@@ -143,7 +138,10 @@ class Command(BaseCommand):
             self._zaloguj_w_przegladarce(user, uczelnia, o)
 
         user.refresh_from_db()
-        if not user.pbn_token or (user.pbn_token_updated or start) < start:
+        if (
+            not user.pbn_token_dla(uczelnia)
+            or (user.pbn_token_updated_dla(uczelnia) or start) < start
+        ):
             raise CommandError(
                 "Token PBN NIE został zapisany — wymiana kodu OTT nie "
                 "zmieniła tokenu użytkownika."
@@ -229,16 +227,52 @@ class Command(BaseCommand):
         }
         raise CommandError(komunikaty[wynik.status])
 
+    def _pobierz_konfiguracje(self, zrodlo, user, uczelnia):
+        if "@" not in zrodlo:
+            zrodlo = f"{user.username}@{zrodlo}"
+        call_command(
+            "pbn_konfiguracja_z_serwera",
+            zrodlo,
+            user_lokalny=user.username,
+            # Tylko wskazana uczelnia — bez nadpisywania konfiguracji
+            # aplikacji PBN (i tokenów) pozostałych.
+            uczelnia=str(uczelnia.skrot),
+            bez_bezpiecznika=True,
+            stdout=self.stdout,
+        )
+        uczelnia.refresh_from_db()
+        user.refresh_from_db()
+
+    def _sprawdz_wszystkie(self, user):
+        uczelnie = list(Uczelnia.objects.order_by("pk"))
+        if not uczelnie:
+            raise CommandError("W systemie nie ma żadnej uczelni.")
+        bledy = []
+        for uczelnia in uczelnie:
+            try:
+                self._podsumuj(user, uczelnia, zapisano_teraz=False)
+            except CommandError as e:
+                self.stdout.write(f"{uczelnia.skrot}: {e}")
+                bledy.append(uczelnia.skrot)
+        if bledy:
+            raise CommandError(
+                "Brak działającego tokenu PBN dla uczelni: " + ", ".join(bledy) + "."
+            )
+
     def _podsumuj(self, user, uczelnia, zapisano_teraz):
-        if not user.pbn_token:
+        token = user.pbn_token_dla(uczelnia)
+        if not token:
             powod = (
                 "zaszyfrowany innym kluczem (kopia bazy z serwera)"
-                if isinstance(user.pbn_token, NieodszyfrowanaWartosc)
+                if isinstance(token, NieodszyfrowanaWartosc)
                 else "brak"
             )
-            raise CommandError(f"Token PBN użytkownika {user.username}: {powod}.")
+            raise CommandError(
+                f"Token PBN użytkownika {user.username} dla uczelni "
+                f"{uczelnia.skrot}: {powod}."
+            )
         try:
-            ile = ll.sprawdz_token(uczelnia, user.pbn_token)
+            ile = ll.sprawdz_token(uczelnia, token)
         except ImproperlyConfigured as e:
             raise CommandError(f"{e}. {self._jak_pobrac_konfiguracje()}") from e
         except (AccessDeniedException, HttpException) as e:

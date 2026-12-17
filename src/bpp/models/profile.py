@@ -64,8 +64,18 @@ class BppUser(AbstractUser, ModelZAdnotacjami):
         blank=True,
     )
 
-    pbn_token = EncryptedTextField(max_length=128, default="", blank=True)
-    pbn_token_updated = models.DateTimeField(null=True, blank=True)
+    # Stary, jeden-na-konto token PBN. Od wprowadzenia tokenów osobnych dla
+    # każdej uczelni (``PBNTokenUzytkownika``) kod go NIE czyta ani nie
+    # zapisuje — kolumny zostają na jedno wydanie (wycofanie obrazu bez
+    # cofania migracji, stare serwery w ``konfiguracja_z_serwera``), potem
+    # znikną. Jedyny wyjątek: OIDC traktuje niepusty stary token jako
+    # „konto używane do PBN” (``ma_jakikolwiek_token_pbn``).
+    stary_pbn_token = EncryptedTextField(
+        max_length=128, default="", blank=True, db_column="pbn_token"
+    )
+    stary_pbn_token_updated = models.DateTimeField(
+        null=True, blank=True, db_column="pbn_token_updated"
+    )
 
     accessible_uczelnie = models.ManyToManyField(
         "bpp.Uczelnia",
@@ -218,19 +228,101 @@ class BppUser(AbstractUser, ModelZAdnotacjami):
             return
         self.sprobuj_dopasowac_autora()
 
-    def pbn_token_possibly_valid(self):
-        if (
-            self.pbn_token is None
-            or not self.pbn_token
-            or self.pbn_token_updated is None
-        ):
+    # --- Tokeny PBN (osobne dla każdej uczelni) ---------------------------
+    #
+    # PBN wydaje token użytkownika w ramach konkretnej aplikacji, a każda
+    # uczelnia ma własną aplikację (``Uczelnia.pbn_app_name``). Token jest
+    # więc przypisany do pary (konto, uczelnia). Odczyt dla ``uczelnia=None``
+    # (np. domena nieprzypisana do uczelni) zwraca cicho „brak tokenu”;
+    # głośno — wyjątkiem — kończy się tylko zapis.
+
+    @cached_property
+    def _tokeny_pbn(self) -> dict:
+        """``{uczelnia_id: PBNTokenUzytkownika}`` — jedno zapytanie na
+        instancję konta (context processor sprawdza token przy każdym
+        żądaniu)."""
+        if self.pk is None:
+            return {}
+        return {t.uczelnia_id: t for t in self.tokeny_pbn.all()}
+
+    def refresh_from_db(self, *args, **kwargs):
+        super().refresh_from_db(*args, **kwargs)
+        self.odswiez_tokeny_pbn()
+
+    def odswiez_tokeny_pbn(self):
+        """Zapomina tokeny wczytane na tej instancji (po zapisie z innego
+        miejsca, np. z innej instancji tego samego konta)."""
+        self.__dict__.pop("_tokeny_pbn", None)
+
+    def _wiersz_tokenu_pbn(self, uczelnia):
+        if uczelnia is None:
+            return None
+        return self._tokeny_pbn.get(getattr(uczelnia, "pk", uczelnia))
+
+    def pbn_token_dla(self, uczelnia) -> str:
+        """Token PBN tego konta dla aplikacji PBN danej uczelni albo ``""``.
+
+        Token, którego nie da się odszyfrować, wraca jako pusta
+        ``NieodszyfrowanaWartosc`` — też fałszywy logicznie."""
+        wiersz = self._wiersz_tokenu_pbn(uczelnia)
+        return wiersz.token if wiersz is not None else ""
+
+    def pbn_token_updated_dla(self, uczelnia):
+        wiersz = self._wiersz_tokenu_pbn(uczelnia)
+        return wiersz.updated if wiersz is not None else None
+
+    def pbn_token_possibly_valid(self, uczelnia) -> bool:
+        """Heurystyka „chyba zalogowany do PBN dla tej uczelni”: token jest
+        i nie jest starszy niż ``PBN_TOKEN_HOURS_GRACE_TIME`` godzin."""
+        token = self.pbn_token_dla(uczelnia)
+        updated = self.pbn_token_updated_dla(uczelnia)
+        if not token or updated is None:
             return False
 
-        delta = timezone.now() - self.pbn_token_updated
+        delta = timezone.now() - updated
         if delta > timedelta(hours=settings.PBN_TOKEN_HOURS_GRACE_TIME):
             return False
 
         return True
+
+    def zapisz_pbn_token(self, uczelnia, token, updated=None):
+        """Zapisuje (albo nadpisuje) token tego konta dla danej uczelni.
+
+        Tokenów innych uczelni nie rusza. ``updated`` domyślnie „teraz”;
+        przeniesienie tokenu z serwera podaje datę oryginału."""
+        if uczelnia is None or getattr(uczelnia, "pk", uczelnia) is None:
+            raise ValueError(
+                "Token PBN zapisuje się dla konkretnej uczelni — brak uczelni."
+            )
+        if self.pk is None:
+            raise ValueError("Token PBN zapisuje się dla zapisanego konta.")
+        wiersz, _ = PBNTokenUzytkownika.objects.update_or_create(
+            user=self,
+            uczelnia_id=getattr(uczelnia, "pk", uczelnia),
+            defaults={
+                "token": token,
+                "updated": timezone.now() if updated is None else updated,
+            },
+        )
+        self.odswiez_tokeny_pbn()
+        return wiersz
+
+    def usun_pbn_token(self, uczelnia):
+        PBNTokenUzytkownika.objects.filter(
+            user=self, uczelnia_id=getattr(uczelnia, "pk", uczelnia)
+        ).delete()
+        self.odswiez_tokeny_pbn()
+
+    def ma_jakikolwiek_token_pbn(self) -> bool:
+        """Czy konto ma (albo miało) jakikolwiek token PBN — dla dowolnej
+        uczelni albo w starej kolumnie. Liczy się istnienie wartości, nie
+        to, czy da się ją odszyfrować (``NieodszyfrowanaWartosc`` ma
+        atrybut ``szyfrogram``)."""
+        if self.stary_pbn_token or getattr(self.stary_pbn_token, "szyfrogram", ""):
+            return True
+        if self.pk is None:
+            return False
+        return self.tokeny_pbn.exists()
 
     class Meta:
         app_label = "bpp"
@@ -288,6 +380,44 @@ class BppUser(AbstractUser, ModelZAdnotacjami):
                 return self
             return self.przedstawiaj_w_pbn_jako
         return self
+
+
+class PBNTokenUzytkownika(models.Model):
+    """Token PBN konta w ramach aplikacji PBN jednej uczelni.
+
+    W instalacji wielouczelnianej każda uczelnia ma własną aplikację PBN,
+    a PBN unieważnia (dla danej aplikacji) tylko token wydany przez nią —
+    dlatego token trzymamy osobno dla każdej uczelni. Wartości nie
+    wersjonujemy (django-reversion) i nie pokazujemy w adminie."""
+
+    user = models.ForeignKey(
+        "bpp.BppUser",
+        on_delete=models.CASCADE,
+        related_name="tokeny_pbn",
+        verbose_name="użytkownik",
+    )
+    uczelnia = models.ForeignKey(
+        "bpp.Uczelnia",
+        on_delete=models.CASCADE,
+        related_name="tokeny_pbn_uzytkownikow",
+    )
+    token = EncryptedTextField(max_length=128, default="", blank=True)
+    updated = models.DateTimeField(
+        "ustawiony", null=True, blank=True, help_text="Kiedy zapisano token."
+    )
+
+    class Meta:
+        app_label = "bpp"
+        verbose_name = "token PBN użytkownika"
+        verbose_name_plural = "tokeny PBN użytkowników"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "uczelnia"], name="bpp_pbntoken_user_uczelnia_uniq"
+            )
+        ]
+
+    def __str__(self):
+        return f"Token PBN {self.user} dla {self.uczelnia}"
 
 
 # Uzupełnianie pól użytkownika na bazie LDAP:

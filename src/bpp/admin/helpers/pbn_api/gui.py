@@ -177,7 +177,7 @@ def sprobuj_wyslac_do_pbn_gui(request, obj, force_upload=False, pbn_client=None)
         return
 
     if pbn_client is None:
-        pbn_client = uczelnia.pbn_client(request.user.pbn_token)
+        pbn_client = uczelnia.pbn_client(request.user.pbn_token_dla(uczelnia))
 
     return sprobuj_wyslac_do_pbn(
         obj=obj,

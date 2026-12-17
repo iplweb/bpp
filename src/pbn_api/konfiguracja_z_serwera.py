@@ -1,6 +1,6 @@
 """Przeniesienie konfiguracji aplikacji PBN z serwera na lokalną instancję.
 
-``Uczelnia.pbn_app_token`` i ``BppUser.pbn_token`` to pola szyfrowane kluczem
+``Uczelnia.pbn_app_token`` i tokeny PBN użytkowników to pola szyfrowane kluczem
 ``DJANGO_BPP_FIELD_ENCRYPTION_KEY``. Po odtworzeniu dumpu produkcyjnego na
 maszynie dewelopera klucz jest inny, więc oba pola czytają się jako puste
 (``bpp.fields.NieodszyfrowanaWartosc``) i autoryzacja w PBN kończy się
@@ -24,6 +24,8 @@ from urllib.parse import urlsplit
 from django.core.exceptions import ValidationError
 from django.utils.dateparse import parse_datetime
 
+from .autoryzacja import uczelnie_przyjmujace_token
+
 #: Wiersz stdout zaczynający się od tego znacznika niesie JSON. Wszystko inne
 #: (np. „N objects imported automatically" z nowszych wersji Django) pomijamy.
 ZNACZNIK = "BPP_PBN_KONFIGURACJA_JSON:"
@@ -32,12 +34,22 @@ ZNACZNIK = "BPP_PBN_KONFIGURACJA_JSON:"
 #: funkcji i wyrażeń listowych), żeby nie zależał od tego, jak dana wersja
 #: Django woła ``exec``. Parametry przychodzą przez ``%r`` — skrypt nie
 #: czyta stdin ani zmiennych środowiskowych.
+#:
+#: Serwer może stać na dowolnej wydanej wersji BPP. Nowsze mają tokeny PBN
+#: osobne dla każdej uczelni (``PBNTokenUzytkownika``) — wtedy użytkownik
+#: niesie listę ``tokeny`` ze skrótami uczelni. Starsze mają jeden
+#: ``pbn_token`` na koncie — wtedy idzie on bez uczelni, a stronę lokalną
+#: (:func:`_zastosuj_uzytkownika`) decyduje, do której go przypisać.
 ZDALNY_SKRYPT = """
 import json
 from django.contrib.auth import get_user_model
 from bpp.models import Uczelnia
+try:
+    from bpp.models import PBNTokenUzytkownika as _Tokeny
+except ImportError:
+    _Tokeny = None
 _login = %(login)r
-_wynik = {"wersja": 2, "blad": None, "uczelnie": [], "uzytkownik": None}
+_wynik = {"wersja": 3, "blad": None, "uczelnie": [], "uzytkownik": None}
 for _u in Uczelnia.objects.order_by("pk"):
     _wynik["uczelnie"].append(
         {
@@ -53,6 +65,19 @@ if _login:
     _user = get_user_model().objects.filter(username=_login).first()
     if _user is None:
         _wynik["uzytkownik"] = {"username": _login, "istnieje": False}
+    elif _Tokeny is not None:
+        _wynik["uzytkownik"] = {"username": _login, "istnieje": True, "tokeny": []}
+        for _t in _Tokeny.objects.filter(user=_user).select_related(
+            "uczelnia"
+        ).order_by("uczelnia__pk"):
+            _kiedy = _t.updated
+            _wynik["uzytkownik"]["tokeny"].append(
+                {
+                    "skrot": str(_t.uczelnia.skrot),
+                    "pbn_token": str(_t.token or ""),
+                    "pbn_token_updated": _kiedy.isoformat() if _kiedy else None,
+                }
+            )
     else:
         _kiedy = _user.pbn_token_updated
         _wynik["uzytkownik"] = {
@@ -241,7 +266,28 @@ def _zastosuj_uczelnie(uczelnia, zdalna, raport) -> bool:
     return True
 
 
-def _zastosuj_uzytkownika(uzytkownik, login_lokalny, raport):
+def _zapisz_token(lokalny, uczelnia, wpis, raport):
+    surowa_data = wpis.get("pbn_token_updated")
+    # Bez pbn_api.autoryzacja.zapisz_token: przeniesienie tokenu NIE jest
+    # „zalogowaniem” i nie może ruszyć kolejki eksportu ani odmłodzić daty.
+    lokalny.zapisz_pbn_token(
+        uczelnia,
+        wpis.get("pbn_token") or "",
+        parse_datetime(surowa_data) if surowa_data else None,
+    )
+    raport.append(
+        f"Token PBN użytkownika {lokalny.username} dla uczelni {uczelnia.skrot}: "
+        f"zapisany (na serwerze ustawiony {surowa_data or 'w nieznanym terminie'})."
+    )
+
+
+def _zastosuj_uzytkownika(uzytkownik, login_lokalny, pary, ile_zdalnych, raport):
+    """Zapisuje tokeny użytkownika dla uczelni z ``pary`` — wyłącznie tych,
+    którym właśnie zapisano konfigurację aplikacji PBN.
+
+    ``ile_zdalnych`` — liczba uczelni na serwerze (przed zawężeniem), bo
+    o przypisaniu starego tokenu decyduje to, ile aplikacji PBN mogło go
+    wydać po stronie serwera."""
     from bpp.models import BppUser
 
     login = login_lokalny or uzytkownik.get("username")
@@ -251,14 +297,6 @@ def _zastosuj_uzytkownika(uzytkownik, login_lokalny, raport):
             "— tokenu użytkownika nie przeniesiono."
         )
         return
-    token = uzytkownik.get("pbn_token") or ""
-    if not token:
-        raport.append(
-            f"UWAGA: użytkownik {uzytkownik.get('username')!r} nie ma na serwerze "
-            "tokenu PBN (albo serwer nie potrafi go odszyfrować) — zaloguj się "
-            "do PBN lokalnie: bin/pbn-zaloguj-lokalnie.py."
-        )
-        return
     lokalny = BppUser.objects.filter(username=login).first()
     if lokalny is None:
         raport.append(
@@ -266,16 +304,57 @@ def _zastosuj_uzytkownika(uzytkownik, login_lokalny, raport):
             "użytkownika nie zapisano."
         )
         return
-    surowa_data = uzytkownik.get("pbn_token_updated")
-    lokalny.pbn_token = token
-    lokalny.pbn_token_updated = parse_datetime(surowa_data) if surowa_data else None
-    # update_fields + pominięcie pbn_api.autoryzacja.zapisz_token: przeniesienie
-    # tokenu NIE jest „zalogowaniem" i nie może ruszyć kolejki eksportu.
-    lokalny.save(update_fields=["pbn_token", "pbn_token_updated"])
-    raport.append(
-        f"Token PBN użytkownika {login}: zapisany (na serwerze ustawiony "
-        f"{surowa_data or 'w nieznanym terminie'})."
+    brak_tokenu = (
+        f"UWAGA: użytkownik {uzytkownik.get('username')!r} nie ma na serwerze "
+        "tokenu PBN{dla} (albo serwer nie potrafi go odszyfrować) — zaloguj się "
+        "do PBN lokalnie: bin/pbn-zaloguj-lokalnie.py."
     )
+
+    if "tokeny" in uzytkownik:
+        # Serwer z tokenami osobnymi dla każdej uczelni — parujemy po skrócie.
+        if not _zastosuj_tokeny_uczelni(uzytkownik["tokeny"], lokalny, pary, raport):
+            raport.append(brak_tokenu.format(dla=" dla przenoszonych uczelni"))
+        return
+
+    # Serwer na starszej wersji: jeden token na koncie, bez uczelni.
+    _zastosuj_stary_token(uzytkownik, lokalny, pary, ile_zdalnych, brak_tokenu, raport)
+
+
+def _zastosuj_tokeny_uczelni(tokeny, lokalny, pary, raport) -> int:
+    po_skrocie = {z.get("skrot"): u for u, z in pary}
+    zapisane = 0
+    for wpis in tokeny:
+        uczelnia = po_skrocie.get(wpis.get("skrot"))
+        if uczelnia is None or not wpis.get("pbn_token"):
+            continue
+        _zapisz_token(lokalny, uczelnia, wpis, raport)
+        zapisane += 1
+    return zapisane
+
+
+def _zastosuj_stary_token(uzytkownik, lokalny, pary, ile_zdalnych, brak_tokenu, raport):
+    if not uzytkownik.get("pbn_token"):
+        raport.append(brak_tokenu.format(dla=""))
+        return
+    if not pary:
+        return
+    if ile_zdalnych == 1:
+        _zapisz_token(lokalny, pary[0][0], uzytkownik, raport)
+        return
+    # Kilka uczelni na serwerze: token mogła wydać aplikacja PBN każdej
+    # z nich. Nie zgadujemy — sprawdzamy w PBN, która go przyjmuje.
+    przyjmujace = uczelnie_przyjmujace_token(
+        [u for u, _ in pary], uzytkownik["pbn_token"]
+    )
+    if not przyjmujace:
+        raport.append(
+            "UWAGA: serwer (starsza wersja BPP) ma jeden token PBN dla kilku "
+            "uczelni, a PBN nie przyjął go dla żadnej z przenoszonych — tokenu "
+            "nie zapisano. Zaloguj się do PBN lokalnie: bin/pbn-zaloguj-lokalnie.py."
+        )
+        return
+    for uczelnia in przyjmujace:
+        _zapisz_token(lokalny, uczelnia, uzytkownik, raport)
 
 
 def zastosuj(dane: dict, skrot=None, login_lokalny=None) -> list[str]:
@@ -285,7 +364,8 @@ def zastosuj(dane: dict, skrot=None, login_lokalny=None) -> list[str]:
         raise BladPrzenoszenia(f"Serwer zgłosił błąd: {dane['blad']}.")
 
     raport = []
-    pary = _dopasuj_uczelnie(dane.get("uczelnie") or [], skrot)
+    zdalne = dane.get("uczelnie") or []
+    pary = _dopasuj_uczelnie(zdalne, skrot)
     zapisane = [_zastosuj_uczelnie(u, z, raport) for u, z in pary]
     if not any(zapisane):
         raise BladPrzenoszenia(
@@ -298,5 +378,8 @@ def zastosuj(dane: dict, skrot=None, login_lokalny=None) -> list[str]:
         )
 
     if dane.get("uzytkownik"):
-        _zastosuj_uzytkownika(dane["uzytkownik"], login_lokalny, raport)
+        pary_zapisane = [p for p, ok in zip(pary, zapisane, strict=True) if ok]
+        _zastosuj_uzytkownika(
+            dane["uzytkownik"], login_lokalny, pary_zapisane, len(zdalne), raport
+        )
     return raport

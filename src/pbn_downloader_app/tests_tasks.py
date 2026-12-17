@@ -31,53 +31,59 @@ User = get_user_model()
 
 
 @pytest.mark.django_db
-def test_validate_pbn_user_success():
+def test_validate_pbn_user_success(uczelnia, token_pbn):
     """Test validate_pbn_user with valid user and token."""
     user = User.objects.create_user("testuser", password="testpass")
+    token_pbn(user, uczelnia, "valid-token")
 
-    class MockPbnUser:
-        pbn_token = "valid-token"
-
-        def pbn_token_possibly_valid(self):
-            return True
-
-    # Mock get_pbn_user on BppUser class, not instance
-    with patch("bpp.models.profile.BppUser.get_pbn_user", return_value=MockPbnUser()):
-        result_user, result_pbn_user = validate_pbn_user(user.pk)
+    result_user, result_pbn_user = validate_pbn_user(user.pk, uczelnia)
 
     assert result_user.pk == user.pk
-    assert result_pbn_user.pbn_token == "valid-token"
+    assert result_pbn_user.pbn_token_dla(uczelnia) == "valid-token"
 
 
 @pytest.mark.django_db
-def test_validate_pbn_user_no_token():
+def test_validate_pbn_user_no_token(uczelnia):
     """Test validate_pbn_user raises ValueError when no token."""
     user = User.objects.create_user("testuser", password="testpass")
 
-    class MockPbnUser:
-        pbn_token = None
-
-    with patch("bpp.models.profile.BppUser.get_pbn_user", return_value=MockPbnUser()):
-        with pytest.raises(ValueError) as exc_info:
-            validate_pbn_user(user.pk)
+    with pytest.raises(ValueError) as exc_info:
+        validate_pbn_user(user.pk, uczelnia)
 
     assert "not authorized" in str(exc_info.value)
 
 
 @pytest.mark.django_db
-def test_validate_pbn_user_expired_token():
-    """Test validate_pbn_user raises ValueError when token is expired."""
+def test_validate_pbn_user_token_innej_uczelni(uczelnia, token_pbn):
+    """Token wydany dla aplikacji PBN innej uczelni nie autoryzuje tej."""
+    from django.contrib.sites.models import Site
+
+    from bpp.models import Uczelnia
+
+    druga = Uczelnia.objects.create(
+        skrot="DR",
+        nazwa="Druga",
+        site=Site.objects.create(domain="druga.testserver", name="druga"),
+    )
     user = User.objects.create_user("testuser", password="testpass")
+    token_pbn(user, druga)
 
-    class MockPbnUser:
-        pbn_token = "expired-token"
+    with pytest.raises(ValueError, match="not authorized"):
+        validate_pbn_user(user.pk, uczelnia)
 
-        def pbn_token_possibly_valid(self):
-            return False
 
-    with patch("bpp.models.profile.BppUser.get_pbn_user", return_value=MockPbnUser()):
-        with pytest.raises(ValueError) as exc_info:
-            validate_pbn_user(user.pk)
+@pytest.mark.django_db
+def test_validate_pbn_user_expired_token(uczelnia, token_pbn):
+    """Test validate_pbn_user raises ValueError when token is expired."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    user = User.objects.create_user("testuser", password="testpass")
+    token_pbn(user, uczelnia, updated=timezone.now() - timedelta(days=30))
+
+    with pytest.raises(ValueError) as exc_info:
+        validate_pbn_user(user.pk, uczelnia)
 
     assert "invalid or expired" in str(exc_info.value)
 
@@ -149,7 +155,8 @@ def test_get_pbn_client_success(uczelnia):
     dla konkretnej (przekazanej po id) uczelni."""
 
     class MockPbnUser:
-        pbn_token = "valid-token"
+        def pbn_token_dla(self, uczelnia):
+            return "valid-token"
 
     uczelnia.pbn_app_name = "test-app"
     uczelnia.pbn_app_token = "test-app-token"
@@ -167,7 +174,8 @@ def test_get_pbn_client_requires_uczelnia_id():
     """Bez uczelnia_id => ValueError (brak fallbacku do get_default())."""
 
     class MockPbnUser:
-        pbn_token = "valid-token"
+        def pbn_token_dla(self, uczelnia):
+            return "valid-token"
 
     with pytest.raises(ValueError) as exc_info:
         get_pbn_client(MockPbnUser(), None)
@@ -182,7 +190,8 @@ def test_get_pbn_client_incomplete_config(uczelnia):
     from django.core.exceptions import ImproperlyConfigured
 
     class MockPbnUser:
-        pbn_token = "valid-token"
+        def pbn_token_dla(self, uczelnia):
+            return "valid-token"
 
     # pbn_app_name has NOT NULL constraint, so use empty string to test
     uczelnia.pbn_app_name = ""
@@ -208,9 +217,10 @@ def test_download_institution_publications_already_running(uczelnia):
     PbnDownloadTask.objects.create(user=user, status="running")
 
     class MockPbnUser:
-        pbn_token = "valid-token"
+        def pbn_token_dla(self, uczelnia):
+            return "valid-token"
 
-        def pbn_token_possibly_valid(self):
+        def pbn_token_possibly_valid(self, uczelnia):
             return True
 
     # Strażnik współbieżności (create_task_with_lock) działa PO walidacji
@@ -230,9 +240,10 @@ def test_download_institution_publications_success(uczelnia):
     user = User.objects.create_user("testuser", password="testpass")
 
     class MockPbnUser:
-        pbn_token = "valid-token"
+        def pbn_token_dla(self, uczelnia):
+            return "valid-token"
 
-        def pbn_token_possibly_valid(self):
+        def pbn_token_possibly_valid(self, uczelnia):
             return True
 
     with patch("pbn_downloader_app.tasks.validate_pbn_user") as mock_validate:
@@ -256,9 +267,10 @@ def test_download_institution_publications_handles_error(uczelnia):
     user = User.objects.create_user("testuser", password="testpass")
 
     class MockPbnUser:
-        pbn_token = "valid-token"
+        def pbn_token_dla(self, uczelnia):
+            return "valid-token"
 
-        def pbn_token_possibly_valid(self):
+        def pbn_token_possibly_valid(self, uczelnia):
             return True
 
     with patch("pbn_downloader_app.tasks.validate_pbn_user") as mock_validate:
@@ -304,9 +316,10 @@ def test_download_institution_people_no_pbn_uid(uczelnia):
     uczelnia.save()
 
     class MockPbnUser:
-        pbn_token = "valid-token"
+        def pbn_token_dla(self, uczelnia):
+            return "valid-token"
 
-        def pbn_token_possibly_valid(self):
+        def pbn_token_possibly_valid(self, uczelnia):
             return True
 
     with patch("pbn_downloader_app.tasks.validate_pbn_user") as mock_validate:
@@ -336,9 +349,10 @@ def test_download_institution_people_passes_client_from_correct_uczelnia(uczelni
     uczelnia.save()
 
     class MockPbnUser:
-        pbn_token = "valid-token"
+        def pbn_token_dla(self, uczelnia):
+            return "valid-token"
 
-        def pbn_token_possibly_valid(self):
+        def pbn_token_possibly_valid(self, uczelnia):
             return True
 
     sentinel_client = MagicMock(name="pbn_client")
@@ -376,9 +390,10 @@ def test_download_institution_people_success(uczelnia):
     uczelnia.save()
 
     class MockPbnUser:
-        pbn_token = "valid-token"
+        def pbn_token_dla(self, uczelnia):
+            return "valid-token"
 
-        def pbn_token_possibly_valid(self):
+        def pbn_token_possibly_valid(self, uczelnia):
             return True
 
     with patch("pbn_downloader_app.tasks.validate_pbn_user") as mock_validate:
@@ -424,9 +439,10 @@ def test_download_journals_success(uczelnia):
     uczelnia.save()
 
     class MockPbnUser:
-        pbn_token = "valid-token"
+        def pbn_token_dla(self, uczelnia):
+            return "valid-token"
 
-        def pbn_token_possibly_valid(self):
+        def pbn_token_possibly_valid(self, uczelnia):
             return True
 
     with patch("pbn_downloader_app.tasks.validate_pbn_user") as mock_validate:
@@ -463,9 +479,10 @@ def test_download_journals_handles_error(uczelnia):
     uczelnia.save()
 
     class MockPbnUser:
-        pbn_token = "valid-token"
+        def pbn_token_dla(self, uczelnia):
+            return "valid-token"
 
-        def pbn_token_possibly_valid(self):
+        def pbn_token_possibly_valid(self, uczelnia):
             return True
 
     with patch("pbn_downloader_app.tasks.validate_pbn_user") as mock_validate:

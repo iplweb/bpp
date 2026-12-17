@@ -1562,9 +1562,33 @@ class Uczelnia(
         if bledy:
             raise ValidationError(bledy)
 
+    #: Pola wskazujące aplikację PBN uczelni. Token użytkownika PBN wydaje
+    #: w ramach konkretnej aplikacji — po zmianie aplikacji stare tokeny
+    #: użytkowników tej uczelni do niczego się nie nadają.
+    POLA_APLIKACJI_PBN = ("pbn_app_name", "pbn_api_root")
+
+    def _zmieniono_aplikacje_pbn(self) -> bool:
+        if self.pk is None:
+            return False
+        poprzednie = (
+            type(self)
+            ._base_manager.filter(pk=self.pk)
+            .values_list(*self.POLA_APLIKACJI_PBN)
+            .first()
+        )
+        if poprzednie is None:
+            return False
+        biezace = tuple(getattr(self, pole) for pole in self.POLA_APLIKACJI_PBN)
+        return tuple(poprzednie) != biezace
+
     def save(self, *args, **kw):
         self.clean()
-        return super().save(*args, **kw)
+        zmieniono_aplikacje = self._zmieniono_aplikacje_pbn()
+        wynik = super().save(*args, **kw)
+        if zmieniono_aplikacje:
+            # Tokeny wydane przez poprzednią aplikację PBN — do kosza.
+            self.tokeny_pbn_uzytkownikow.all().delete()
+        return wynik
 
     def wosclient(self):
         """

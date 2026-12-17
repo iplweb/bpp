@@ -60,7 +60,7 @@ class PublicationFromMongoIdForm(forms.ModelForm):
 
     def clean_mongoId(self):
         uczelnia = Uczelnia.objects.get_for_request(self.request)
-        client = uczelnia.pbn_client(self.request.user.pbn_token)
+        client = uczelnia.pbn_client(self.request.user.pbn_token_dla(uczelnia))
         try:
             self.cleaned_data["json"] = client.get_publication_by_id(
                 self.cleaned_data["mongoId"]
@@ -260,7 +260,7 @@ class PublicationAdmin(
     def _pobierz_client_i_jednostke(self, request, uczelnia):
         """Get PBN client and default jednostka for import."""
         try:
-            client = uczelnia.pbn_client(request.user.pbn_token)
+            client = uczelnia.pbn_client(request.user.pbn_token_dla(uczelnia))
         except Exception as e:
             zaloguj_polkniety_wyjatek(
                 "Nie udało się utworzyć klienta PBN przy imporcie publikacji "
