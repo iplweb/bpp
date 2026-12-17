@@ -501,6 +501,11 @@ urlpatterns = (
             name="przejscie_wydaj_token",
         ),
         path(
+            "przejscie-z-uczelni/anuluj/",
+            przejscie_miedzy_uczelniami.przejscie_anuluj,
+            name="przejscie_anuluj",
+        ),
+        path(
             "przejscie-z-uczelni/start/",
             przejscie_miedzy_uczelniami.przejscie_start,
             name="przejscie_start",

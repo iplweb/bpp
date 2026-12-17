@@ -442,12 +442,17 @@ zalogowane konto …”. Żeby przejść, trzeba się z niego najpierw wylogowa�
 
 **Typowe problemy:**
 
-- **„Nie udało się przejść na tę uczelnię bez logowania…”** — odnośnik
-  wygasł (np. bardzo wolne łącze), został już użyty, otwarto go w innej
-  przeglądarce albo konto zalogowało się gdzieś w międzyczasie. Kliknij
-  „przejdź na …” jeszcze raz albo zaloguj się na tej domenie zwykłym
-  sposobem. Ten sam komunikat pojawi się, gdy przeglądarka blokuje
-  ciasteczka domeny docelowej.
+- **„Nie udało się przejść na tę uczelnię bez logowania…”** (na stronie
+  głównej drugiej uczelni) — odnośnik wygasł (np. bardzo wolne łącze),
+  został już użyty, otwarto go w innej przeglądarce, sesja na pierwszej
+  uczelni wygasła w trakcie albo konto zalogowało się gdzieś
+  w międzyczasie. Kliknij „przejdź na …” jeszcze raz albo zaloguj się na
+  tej domenie zwykłym sposobem. Ten sam komunikat pojawi się, gdy
+  przeglądarka blokuje ciasteczka domeny docelowej.
+- **Brak pozycji „przejdź na …” pod innym adresem tej samej uczelni.**
+  Pozycje są tylko pod adresem (domeną) zapisanym przy uczelni w BPP. Pod
+  dodatkowym adresem tej samej instalacji (np. technicznym) ich nie ma —
+  przejście i tak by się stamtąd nie udało.
 - **„Na tej uczelni jest już zalogowane konto …”** — w tej przeglądarce na
   drugiej uczelni pracuje inne konto (np. wspólny komputer). Wyloguj się
   z niego na tamtej domenie i kliknij „przejdź na …” jeszcze raz.

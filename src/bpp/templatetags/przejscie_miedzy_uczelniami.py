@@ -24,6 +24,8 @@ def uczelnie_do_przejscia(context):
     biezaca = getattr(request, "_uczelnia", None)
     if biezaca is None or przejscie.jest_sesja_loginas(request):
         return []
+    if not przejscie.jest_na_domenie_uczelni(request, biezaca):
+        return []
     powrot = przejscie.sciezka_powrotu(request)
     return [
         SimpleNamespace(uczelnia=uczelnia, powrot=powrot)

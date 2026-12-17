@@ -8,12 +8,12 @@ import logging
 
 from django.contrib import messages
 from django.contrib.auth import login
-from django.contrib.auth.decorators import login_required
+from django.contrib.auth.views import redirect_to_login
 from django.http import HttpResponseRedirect
 from django.shortcuts import redirect
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_GET, require_http_methods
 
 from bpp import przejscie_miedzy_uczelniami as przejscie
 from bpp.models import Uczelnia
@@ -22,7 +22,8 @@ logger = logging.getLogger("bpp.przejscie_miedzy_uczelniami")
 
 KOMUNIKAT_NIEUDANE = (
     "Nie udało się przejść na tę uczelnię bez logowania (odnośnik wygasł, "
-    "został już użyty albo otwarto go w innej przeglądarce). Zaloguj się."
+    "został już użyty albo otwarto go w innej przeglądarce). Kliknij "
+    "„przejdź na …” jeszcze raz albo zaloguj się zwykłym sposobem."
 )
 
 
@@ -39,9 +40,9 @@ def _powrot(dane):
     return przejscie.bezpieczna_sciezka(dane.get(przejscie.PARAMETR_POWROTU))
 
 
-def _cel_dla_konta(request, uczelnia_id):
+def _cel_dla_konta(request, uczelnia_id, komunikat=True):
     """Uczelnia docelowa, jeśli konto może na nią przejść, inaczej ``None``
-    (z komunikatem i wpisem w logu)."""
+    (z wpisem w logu i — gdy ``komunikat`` — komunikatem na tej domenie)."""
     biezaca = getattr(request, "_uczelnia", None)
     if przejscie.jest_sesja_loginas(request):
         logger.warning(
@@ -49,11 +50,12 @@ def _cel_dla_konta(request, uczelnia_id):
             uczelnia_id,
             request.user.username,
         )
-        messages.error(
-            request,
-            "Nie można przejść na inną uczelnię w trakcie logowania jako "
-            "inny użytkownik.",
-        )
+        if komunikat:
+            messages.error(
+                request,
+                "Nie można przejść na inną uczelnię w trakcie logowania jako "
+                "inny użytkownik.",
+            )
         return None
     dostepne = {u.pk: u for u in przejscie.uczelnie_do_przejscia(request.user, biezaca)}
     cel = dostepne.get(uczelnia_id)
@@ -64,20 +66,36 @@ def _cel_dla_konta(request, uczelnia_id):
             _skrot(biezaca),
             uczelnia_id,
         )
-        messages.error(request, "Nie masz dostępu do wybranej uczelni.")
+        if komunikat:
+            messages.error(request, "Nie masz dostępu do wybranej uczelni.")
     return cel
 
 
 @never_cache
-@require_POST
-@login_required
+@require_http_methods(["GET", "POST"])
 def przejdz_na_uczelnie(request, uczelnia_id):
     """Krok 0 (A): kliknięcie w menu (POST z CSRF) — zapisz inicjację w sesji
-    i odeślij na start przejścia na domenie B."""
-    sciezka = _powrot(request.POST)
+    i odeślij na start przejścia na domenie B.
+
+    GET niczego nie rozpoczyna (wraca na stronę) — trafia tu np. powrót po
+    zalogowaniu, gdy sesja wygasła przed kliknięciem."""
+    dane = request.POST if request.method == "POST" else request.GET
+    sciezka = _powrot(dane)
+    if not request.user.is_authenticated:
+        return _bez_referera(redirect_to_login(sciezka))
+    if request.method != "POST":
+        return _bez_referera(redirect(sciezka))
+
     biezaca = getattr(request, "_uczelnia", None)
+    if biezaca is None or not przejscie.jest_na_domenie_uczelni(request, biezaca):
+        logger.warning(
+            "Przejście odrzucone: konto %s na hoście %s bez własnej uczelni",
+            request.user.username,
+            request.get_host(),
+        )
+        return _bez_referera(redirect(sciezka))
     cel = _cel_dla_konta(request, uczelnia_id)
-    if cel is None or biezaca is None:
+    if cel is None:
         return _bez_referera(redirect(sciezka))
 
     nonce = przejscie.zapisz_inicjacje(request, cel)
@@ -126,7 +144,7 @@ def przejscie_start(request):
         logger.warning(
             "Start przejścia na %s odrzucony: uczelnia źródłowa %r, bieżąca %s",
             request.get_host(),
-            request.GET.get("z"),
+            request.GET.get("z", "")[:40],
             _skrot(biezaca),
         )
         return _bez_referera(redirect(sciezka))
@@ -146,19 +164,47 @@ def przejscie_start(request):
     return _bez_referera(response)
 
 
+def _anuluj_na_uczelni(request, uczelnia_id, sciezka):
+    """Odeślij przeglądarkę na B, żeby skasowała ciasteczko stanu.
+
+    Każda odmowa kroku 2 kończy się tu: podejrzany adres (hash stanu) nie
+    ma już do czego pasować, zanim ktokolwiek zdąży go użyć."""
+    docelowa = Uczelnia.objects.select_related("site").filter(pk=uczelnia_id).first()
+    if docelowa is None or not przejscie.domena_dozwolona(docelowa.site):
+        return _bez_referera(redirect(sciezka))
+    return _bez_referera(
+        HttpResponseRedirect(
+            przejscie.adres_na_uczelni(
+                request,
+                docelowa,
+                reverse("przejscie_anuluj"),
+                {przejscie.PARAMETR_POWROTU: sciezka},
+            )
+        )
+    )
+
+
 @never_cache
 @require_GET
-@login_required
 def przejscie_wydaj_token(request, uczelnia_id):
     """Krok 2 (A): wystaw token — tylko dla przejścia rozpoczętego w tej
-    sesji (nonce z kroku 0), związany ze stanem przeglądarki z kroku 1."""
+    sesji (nonce z kroku 0), związany ze stanem przeglądarki z kroku 1.
+
+    Bez ``login_required``: niezalogowany też dostaje anulowanie (zamiast
+    strony logowania z hashem stanu w ``?next=``)."""
     sciezka = _powrot(request.GET)
     stan_hash = request.GET.get(przejscie.PARAMETR_STANU)
     nonce = request.GET.get(przejscie.PARAMETR_INICJACJI)
 
-    cel = _cel_dla_konta(request, uczelnia_id)
+    if not request.user.is_authenticated:
+        logger.warning(
+            "Token przejścia nie wydany: brak zalogowania na %s", request.get_host()
+        )
+        return _anuluj_na_uczelni(request, uczelnia_id, sciezka)
+
+    cel = _cel_dla_konta(request, uczelnia_id, komunikat=False)
     if cel is None:
-        return _bez_referera(redirect(sciezka))
+        return _anuluj_na_uczelni(request, uczelnia_id, sciezka)
 
     if not przejscie.poprawny_hash_stanu(stan_hash) or not (
         przejscie.zuzyj_inicjacje(request, nonce, cel)
@@ -169,8 +215,7 @@ def przejscie_wydaj_token(request, uczelnia_id):
             cel.skrot,
             request.user.username,
         )
-        messages.error(request, KOMUNIKAT_NIEUDANE)
-        return _bez_referera(redirect(sciezka))
+        return _anuluj_na_uczelni(request, uczelnia_id, sciezka)
 
     token = przejscie.wystaw_token(request, cel, sciezka, stan_hash, nonce)
     logger.info(
@@ -192,6 +237,22 @@ def przejscie_wydaj_token(request, uczelnia_id):
     )
 
 
+def _skasuj_stan(request, response):
+    response.delete_cookie(
+        przejscie.nazwa_ciasteczka_stanu(request), path="/", samesite="Lax"
+    )
+    return _bez_referera(response)
+
+
+@never_cache
+@require_GET
+def przejscie_anuluj(request):
+    """B: przejście odrzucone na A — skasuj ciasteczko stanu i powiedz o tym."""
+    messages.error(request, KOMUNIKAT_NIEUDANE)
+    # Bez ``login_form`` — patrz komentarz w ``przejscie_z_uczelni``.
+    return _skasuj_stan(request, redirect(_powrot(request.GET)))
+
+
 @never_cache
 @require_GET
 def przejscie_z_uczelni(request):
@@ -201,16 +262,24 @@ def przejscie_z_uczelni(request):
         user, backend, sciezka = przejscie.zrealizuj_token(request, token)
     except przejscie.InneKontoZalogowane as e:
         logger.warning("Przejście na %s odrzucone: %s", request.get_host(), e)
+        nazwa = getattr(e.zalogowany, "username", None)
         messages.error(
             request,
-            f"Na tej uczelni jest już zalogowane konto „{e.zalogowany.username}”. "
-            "Wyloguj się z niego, jeżeli chcesz przejść na inne konto.",
+            (
+                f"Na tej uczelni jest już zalogowane konto „{nazwa}”. "
+                if nazwa
+                else "Na tej uczelni jest już zalogowane inne konto. "
+            )
+            + "Wyloguj się z niego, jeżeli chcesz przejść na inne konto.",
         )
         response = redirect("/")
     except przejscie.OdmowaPrzejscia as e:
         logger.warning("Przejście na %s odrzucone: %s", request.get_host(), e)
         messages.error(request, KOMUNIKAT_NIEUDANE)
-        response = redirect(reverse("login_form"))
+        # Neutralna strona, nie ``login_form``: przy logowaniu
+        # instytucjonalnym ten adres sam odbija na serwer SSO, a ten mógłby
+        # bez pytania zalogować przeglądarkę na inne konto.
+        response = redirect("/")
     else:
         if user is not None:
             login(request, user, backend=backend)
@@ -223,7 +292,4 @@ def przejscie_z_uczelni(request):
             )
         response = redirect(sciezka)
     # Stan jest jednorazowy — kasujemy go niezależnie od wyniku.
-    response.delete_cookie(
-        przejscie.nazwa_ciasteczka_stanu(request), path="/", samesite="Lax"
-    )
-    return _bez_referera(response)
+    return _skasuj_stan(request, response)

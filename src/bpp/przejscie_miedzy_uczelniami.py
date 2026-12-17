@@ -36,6 +36,12 @@ Co to zamyka:
 - **podejrzany hash stanu ofiary** — napastnik może wziąć na A token dla
   siebie z tym hashem, ale z WŁASNYM nonce; ciasteczko ofiary ma nonce
   ofiary, którego napastnik nie użyje (działa tylko w sesji ofiary na A);
+- **link startowy z nonce napastnika** (ciasteczko ofiary dostaje nonce
+  napastnika) — A odmawia, bo sesja ofiary nie ma tego nonce, i od razu
+  odsyła przeglądarkę na B do ``przejscie_anuluj``, które kasuje ciasteczko
+  stanu. Zanim ktoś zdąży użyć podejrzanego hasha, nie ma już do czego go
+  dopasować. Tak samo przy każdej innej odmowie kroku 2 (także gdy ofiara
+  nie jest zalogowana na A — wtedy hash nie zostaje w adresie logowania);
 - **podmiana konta na B** (np. wspólny komputer) — krok 3 nie wylogowuje
   innego konta;
 - **podrzucenie ciasteczka stanu z subdomeny** — prefiks ``__Host-``;
@@ -56,7 +62,7 @@ import time
 from urllib.parse import urlencode
 
 from django.conf import settings
-from django.contrib.auth import BACKEND_SESSION_KEY
+from django.contrib.auth import BACKEND_SESSION_KEY, SESSION_KEY
 from django.core import signing
 from django.http.request import validate_host
 from django.utils import timezone
@@ -72,8 +78,9 @@ SALT = "bpp.przejscie_miedzy_uczelniami"
 CZAS_WAZNOSCI = 60
 
 #: Ważność stanu (ciasteczko na B) i inicjacji (sesja A): kroki 0 → 3 to
-#: kilka przekierowań (i ewentualne logowanie na A, gdy sesja tam wygasła).
-CZAS_WAZNOSCI_STANU = 180
+#: kilka automatycznych przekierowań, więc wystarczy krótki czas. Gdy sesja na
+#: A wygasła w trakcie, przejście jest anulowane — trzeba kliknąć ponownie.
+CZAS_WAZNOSCI_STANU = 120
 
 DOMYSLNY_BACKEND = "django.contrib.auth.backends.ModelBackend"
 
@@ -102,6 +109,9 @@ MAKS_INICJACJI = 10
 #: Dłuższej ścieżki powrotu nie przenosimy — wracamy wtedy na samą ścieżkę.
 MAKS_DLUGOSC_POWROTU = 1000
 
+#: ``Site.domain`` przyjmujemy tylko jako sam host (opcjonalnie z portem) —
+#: walidowany jest dokładnie ten napis, który trafia do adresu przekierowania.
+_DOMENA_RE = re.compile(r"^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:[0-9]{1,5})?$", re.I)
 _NONCE_RE = re.compile(r"^[A-Za-z0-9_-]{20,100}$")
 _HASH_RE = re.compile(r"^[0-9a-f]{64}$")
 
@@ -125,13 +135,26 @@ def jest_sesja_loginas(request) -> bool:
     return is_impersonated_session(request)
 
 
+def jest_na_domenie_uczelni(request, uczelnia) -> bool:
+    """Czy żądanie przyszło na domenę ``Site`` tej uczelni.
+
+    Alias (np. host z ``DJANGO_BPP_HOSTNAMES`` bez własnego ``Site``,
+    uczelnia z ``SITE_ID``) ma inne ciasteczko sesji niż domena z ``Site``,
+    na którą wraca krok 2 — przejście z niego by się nie udało."""
+    domena = getattr(getattr(uczelnia, "site", None), "domain", "") or ""
+    host = request.get_host().split(":")[0]
+    return bool(domena) and host == domena.split(":")[0]
+
+
 def domena_dozwolona(site) -> bool:
     """Czy domena ``Site`` należy do tej instalacji (``ALLOWED_HOSTS``).
 
     Rekord uczelni z domeną spoza instalacji (literówka, wygasła domena)
     nie może być ani celem, ani źródłem przejścia."""
     domena = getattr(site, "domain", "") or ""
-    return bool(domena) and validate_host(domena.split(":")[0], settings.ALLOWED_HOSTS)
+    if not _DOMENA_RE.match(domena):
+        return False
+    return validate_host(domena.rsplit(":", 1)[0], settings.ALLOWED_HOSTS)
 
 
 def uczelnie_do_przejscia(user, biezaca_uczelnia=None):
@@ -286,6 +309,8 @@ def adres_na_uczelni(request, uczelnia, sciezka, parametry):
     przenosimy tylko przy ``DEBUG`` (serwer deweloperski) — na produkcji
     nagłówek Host nie współtworzy adresu, pod który jedzie token.
     """
+    if not domena_dozwolona(uczelnia.site):
+        raise OdmowaPrzejscia(f"domena spoza instalacji: {uczelnia.site.domain!r}")
     domena = uczelnia.site.domain
     if settings.DEBUG:
         host = request.get_host()
@@ -377,20 +402,30 @@ def _sprawdz_konto(request, payload):
     return user
 
 
+def _konto_w_sesji(request):
+    """Konto zalogowane w sesji tego żądania — z SAMEJ sesji, nie
+    z ``request.user`` (podgląd „jako gość” podmienia ``request.user`` na
+    anonimowego, a sesja dalej należy do konta)."""
+    pk = request.session.get(SESSION_KEY)
+    return None if pk is None else str(pk)
+
+
 def _sprawdz_sesje_docelowa(request, user):
     """Nie podmieniamy konta już zalogowanego na B ani sesji „zaloguj jako”."""
-    obecny = getattr(request, "user", None)
-    if obecny is None or not obecny.is_authenticated:
-        return
+    from bpp.models import BppUser
+
     if jest_sesja_loginas(request):
         raise InneKontoZalogowane(
-            f"na domenie docelowej trwa sesja „zaloguj jako” ({obecny.username})",
-            obecny,
+            "na domenie docelowej trwa sesja „zaloguj jako”",
+            BppUser.objects.filter(pk=_konto_w_sesji(request)).first(),
         )
-    if obecny.pk != user.pk:
+    w_sesji = _konto_w_sesji(request)
+    if w_sesji is not None and w_sesji != str(user.pk):
+        obecny = BppUser.objects.filter(pk=w_sesji).first()
         raise InneKontoZalogowane(
-            f"na domenie docelowej zalogowane inne konto ({obecny.username}), "
-            f"przejście dla {user.username}",
+            f"na domenie docelowej zalogowane inne konto "
+            f"({getattr(obecny, 'username', w_sesji)}), przejście dla "
+            f"{user.username}",
             obecny,
         )
 
@@ -417,12 +452,8 @@ def _zuzyj_token(payload) -> bool:
 
 
 def _juz_zalogowany_tym_kontem(request, payload) -> bool:
-    obecny = getattr(request, "user", None)
-    return (
-        obecny is not None
-        and obecny.is_authenticated
-        and obecny.pk == payload.get("u")
-        and not jest_sesja_loginas(request)
+    return _konto_w_sesji(request) == str(payload.get("u")) and not (
+        jest_sesja_loginas(request)
     )
 
 
