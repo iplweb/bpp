@@ -13433,7 +13433,8 @@ CREATE TABLE public.pbn_downloader_app_pbndownloadtask (
     total_publications integer,
     total_statements integer,
     last_updated timestamp with time zone NOT NULL,
-    user_id integer
+    user_id integer,
+    uczelnia_id integer
 );
 
 
@@ -13466,7 +13467,8 @@ CREATE TABLE public.pbn_downloader_app_pbninstitutionpeopletask (
     people_processed integer NOT NULL,
     total_people integer,
     last_updated timestamp with time zone NOT NULL,
-    user_id integer
+    user_id integer,
+    uczelnia_id integer
 );
 
 
@@ -17965,6 +17967,38 @@ COPY public.django_countdown_sitecountdown (id, countdown_time, message, long_de
 --
 
 COPY public.django_migrations (id, app, name, applied) FROM stdin;
+273	bpp	0186_auto_20191021_2008	2000-01-01 00:00:00+00
+460	bpp	0353_rekord_mat_kwartyle	2000-01-01 00:00:00+00
+1203	pbn_integrator	0001_initial	2000-01-01 00:00:00+00
+269	bpp	0182_auto_20191013_2324	2000-01-01 00:00:00+00
+492	bpp	0385_alter_crossref_mapper_charakter_crossref_and_more	2000-01-01 00:00:00+00
+961	bpp	0165_cache_punktacja_autora_cache_punktacja_dyscypliny_squashed_0167_auto_20190707_2029	2000-01-01 00:00:00+00
+962	easyaudit	0004_auto_20170620_1354_squashed_0019_alter_crudevent_changed_fields_and_more	2000-01-01 00:00:00+00
+963	bpp	0443_drop_pl_PL_collation	2000-01-01 00:00:00+00
+1232	bpp	0533_uczelnia_wydruk_wyszukiwania	2000-01-01 00:00:00+00
+964	bpp	0411_uczelnia_site_theme_user_sites	2000-01-01 00:00:00+00
+965	bpp	0412_link_uczelnia_to_site	2000-01-01 00:00:00+00
+966	bpp	0413_uczelnia_constance_fields	2000-01-01 00:00:00+00
+967	bpp	0414_copy_constance_to_uczelnia	2000-01-01 00:00:00+00
+971	bpp	0418_merge_20260521_1015	2000-01-01 00:00:00+00
+972	bpp	0419_merge_20260601_0952	2000-01-01 00:00:00+00
+973	bpp	0420_merge_20260601_1246	2000-01-01 00:00:00+00
+974	bpp	0421_alter_uczelnia_theme_name	2000-01-01 00:00:00+00
+975	bpp	0422_alter_uczelnia_theme_name	2000-01-01 00:00:00+00
+976	bpp	0423_merge_20260602_1430	2000-01-01 00:00:00+00
+288	bpp	0201_rekord_mat_z_www	2000-01-01 00:00:00+00
+1103	import_list_if	0005_liveops	2000-01-01 00:00:00+00
+978	bpp	0425_per_uczelnia_cache_view	2000-01-01 00:00:00+00
+979	bpp	0426_cache_punktacja_autora_view_uczelnia	2000-01-01 00:00:00+00
+980	bpp	0427_cpd_index_rekord_uczelnia_dyscyplina	2000-01-01 00:00:00+00
+982	bpp	0429_merge_20260604_1952	2000-01-01 00:00:00+00
+983	bpp	0430_wydawnictwo_ciagle_tytul_wydawnictwo_zwarte_tytul	2000-01-01 00:00:00+00
+984	bpp	0431_merge_20260612_1504	2000-01-01 00:00:00+00
+985	bpp	0432_merge_0431_merge_20260612_1504_0431_search_index_gin	2000-01-01 00:00:00+00
+987	bpp	0444_alter_uczelnia_wyszukiwanie_rekordy_na_strone_anonim_and_more	2000-01-01 00:00:00+00
+990	bpp	0447_fd390_aktualna_jednostka_demote_obca	2000-01-01 00:00:00+00
+1309	bpp	0579_uczelnia_indeks_autorow_ukryj_bylych_pracownikow	2000-01-01 00:00:00+00
+1310	bpp	0580_pbn_token_per_uczelnia	2000-01-01 00:00:00+00
 554	constance	0001_initial	2000-01-01 00:00:00+00
 827	miniblog	0001_initial	2000-01-01 00:00:00+00
 1161	bpp	0501_autor_usun_pokazuj	2000-01-01 00:00:00+00
@@ -18066,7 +18100,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1116	import_list_ministerialnych	0009_alter_importlistministerialnych_options_and_more	2000-01-01 00:00:00+00
 786	import_pracownikow	0007_django32	2000-01-01 00:00:00+00
 1072	oauth2_provider	0012_add_token_checksum	2000-01-01 00:00:00+00
-273	bpp	0186_auto_20191021_2008	2000-01-01 00:00:00+00
 1073	oauth2_provider	0013_alter_application_authorization_grant_type_device	2000-01-01 00:00:00+00
 1074	oauth2_provider	0014_alter_help_text	2000-01-01 00:00:00+00
 1075	import_pracownikow	0020_confidence_status_reczny	2000-01-01 00:00:00+00
@@ -18693,7 +18726,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 456	bpp	0349_uczelnia_ranking_autorow_bez_kol_naukowych	2000-01-01 00:00:00+00
 457	bpp	0350_uczelnia_pokazuj_autorow_obcych_w_przegladaniu_danych	2000-01-01 00:00:00+00
 458	bpp	0351_uczelnia_pokazuj_autorow_bez_prac_w_przegladaniu_danych	2000-01-01 00:00:00+00
-460	bpp	0353_rekord_mat_kwartyle	2000-01-01 00:00:00+00
 461	bpp	0354_alter_dyscyplina_zrodla_options_and_more	2000-01-01 00:00:00+00
 1184	zglos_publikacje	0029_autor_slowniki_protect	2000-01-01 00:00:00+00
 462	bpp	0355_uczelnia_drukuj_oswiadczenia_and_more	2000-01-01 00:00:00+00
@@ -18878,6 +18910,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 675	ewaluacja_liczba_n	0003_add_liczba_n_to_dyscyplina_nieraportowana	2000-01-01 00:00:00+00
 676	ewaluacja_liczba_n	0004_add_ilosc_udzialow_za_calosc	2000-01-01 00:00:00+00
 765	import_polon	0001_initial	2000-01-01 00:00:00+00
+102	bpp	0025_auto_20150830_1740	2000-01-01 00:00:00+00
 677	ewaluacja_liczba_n	0005_iloscudzialowdlaautorazarok_autor_dyscyplina	2000-01-01 00:00:00+00
 678	ewaluacja_liczba_n	0006_alter_iloscudzialowdlaautorazacalosc_unique_together_and_more	2000-01-01 00:00:00+00
 679	ewaluacja_liczba_n	0007_alter_iloscudzialowdlaautorazacalosc_komentarz	2000-01-01 00:00:00+00
@@ -18966,8 +18999,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 768	import_polon	0004_importplikupolon_rok	2000-01-01 00:00:00+00
 769	import_polon	0005_alter_wierszimportuplikupolon_options_and_more	2000-01-01 00:00:00+00
 1214	bpp	0524_bppuser_jednostki_metryk	2000-01-01 00:00:00+00
-1203	pbn_integrator	0001_initial	2000-01-01 00:00:00+00
-102	bpp	0025_auto_20150830_1740	2000-01-01 00:00:00+00
 162	bpp	0081_konferencje	2000-01-01 00:00:00+00
 1183	bpp	0510_slowniki_protect	2000-01-01 00:00:00+00
 771	import_polon	0007_importplikupolon_ukryj_niezmatchowanych_autorow	2000-01-01 00:00:00+00
@@ -19059,6 +19090,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 870	powiazania_autorow	0002_alter_authorconnection_primary_author_and_more	2000-01-01 00:00:00+00
 871	powiazania_autorow	0003_backfill_powiazania_istniejace	2000-01-01 00:00:00+00
 872	powiazania_autorow	0004_alter_authorconnection_primary_author	2000-01-01 00:00:00+00
+595	denorm	0003_auto_20211002_1955	2000-01-01 00:00:00+00
 874	przemapuj_prace_autora	0002_przemapoaniepracautora_prace_ciagle_historia_and_more	2000-01-01 00:00:00+00
 897	raport_slotow	0018_alter_raportslotowuczelnia_do_roku	2000-01-01 00:00:00+00
 683	ewaluacja_metryki	0002_alter_metrykaautora_jednostka	2000-01-01 00:00:00+00
@@ -19152,9 +19184,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 866	pbn_wysylka_oswiadczen	0002_add_tytul_field	2000-01-01 00:00:00+00
 854	pbn_import	0004_add_bpp_publication_content_type	2000-01-01 00:00:00+00
 855	pbn_import	0005_remove_importstatistics	2000-01-01 00:00:00+00
-269	bpp	0182_auto_20191013_2324	2000-01-01 00:00:00+00
 862	pbn_komparator_zrodel	0001_initial	2000-01-01 00:00:00+00
-595	denorm	0003_auto_20211002_1955	2000-01-01 00:00:00+00
 856	pbn_import	0006_remove_importstep	2000-01-01 00:00:00+00
 858	pbn_import	0008_add_importsession_indexes	2000-01-01 00:00:00+00
 859	pbn_import	0009_fix_error_fields_default	2000-01-01 00:00:00+00
@@ -19242,34 +19272,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 397	bpp	0304_auto_20211010_2247	2000-01-01 00:00:00+00
 779	import_polon	0015_move_files_to_protected	2000-01-01 00:00:00+00
 960	denorm	0001_squashed_0012_alter_dirtyinstance_object_id	2000-01-01 00:00:00+00
-492	bpp	0385_alter_crossref_mapper_charakter_crossref_and_more	2000-01-01 00:00:00+00
-961	bpp	0165_cache_punktacja_autora_cache_punktacja_dyscypliny_squashed_0167_auto_20190707_2029	2000-01-01 00:00:00+00
-962	easyaudit	0004_auto_20170620_1354_squashed_0019_alter_crudevent_changed_fields_and_more	2000-01-01 00:00:00+00
-963	bpp	0443_drop_pl_PL_collation	2000-01-01 00:00:00+00
-1232	bpp	0533_uczelnia_wydruk_wyszukiwania	2000-01-01 00:00:00+00
-964	bpp	0411_uczelnia_site_theme_user_sites	2000-01-01 00:00:00+00
-965	bpp	0412_link_uczelnia_to_site	2000-01-01 00:00:00+00
-966	bpp	0413_uczelnia_constance_fields	2000-01-01 00:00:00+00
-967	bpp	0414_copy_constance_to_uczelnia	2000-01-01 00:00:00+00
-971	bpp	0418_merge_20260521_1015	2000-01-01 00:00:00+00
-972	bpp	0419_merge_20260601_0952	2000-01-01 00:00:00+00
-973	bpp	0420_merge_20260601_1246	2000-01-01 00:00:00+00
-974	bpp	0421_alter_uczelnia_theme_name	2000-01-01 00:00:00+00
-975	bpp	0422_alter_uczelnia_theme_name	2000-01-01 00:00:00+00
-976	bpp	0423_merge_20260602_1430	2000-01-01 00:00:00+00
-288	bpp	0201_rekord_mat_z_www	2000-01-01 00:00:00+00
-1103	import_list_if	0005_liveops	2000-01-01 00:00:00+00
-978	bpp	0425_per_uczelnia_cache_view	2000-01-01 00:00:00+00
-979	bpp	0426_cache_punktacja_autora_view_uczelnia	2000-01-01 00:00:00+00
-980	bpp	0427_cpd_index_rekord_uczelnia_dyscyplina	2000-01-01 00:00:00+00
-982	bpp	0429_merge_20260604_1952	2000-01-01 00:00:00+00
-983	bpp	0430_wydawnictwo_ciagle_tytul_wydawnictwo_zwarte_tytul	2000-01-01 00:00:00+00
-984	bpp	0431_merge_20260612_1504	2000-01-01 00:00:00+00
-985	bpp	0432_merge_0431_merge_20260612_1504_0431_search_index_gin	2000-01-01 00:00:00+00
-987	bpp	0444_alter_uczelnia_wyszukiwanie_rekordy_na_strone_anonim_and_more	2000-01-01 00:00:00+00
-990	bpp	0447_fd390_aktualna_jednostka_demote_obca	2000-01-01 00:00:00+00
-1309	bpp	0579_uczelnia_indeks_autorow_ukryj_bylych_pracownikow	2000-01-01 00:00:00+00
-1310	bpp	0580_pbn_token_per_uczelnia	2000-01-01 00:00:00+00
+1311	pbn_downloader_app	0006_zadanie_uczelnia	2000-01-01 00:00:00+00
 \.
 
 
@@ -20351,7 +20354,7 @@ COPY public.pbn_api_tlumaczdyscyplin (id, dyscyplina_w_bpp_id, pbn_2017_2021_id,
 -- Data for Name: pbn_downloader_app_pbndownloadtask; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-COPY public.pbn_downloader_app_pbndownloadtask (id, status, started_at, completed_at, error_message, current_step, progress_percentage, publications_processed, statements_processed, total_publications, total_statements, last_updated, user_id) FROM stdin;
+COPY public.pbn_downloader_app_pbndownloadtask (id, status, started_at, completed_at, error_message, current_step, progress_percentage, publications_processed, statements_processed, total_publications, total_statements, last_updated, user_id, uczelnia_id) FROM stdin;
 \.
 
 
@@ -20359,7 +20362,7 @@ COPY public.pbn_downloader_app_pbndownloadtask (id, status, started_at, complete
 -- Data for Name: pbn_downloader_app_pbninstitutionpeopletask; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-COPY public.pbn_downloader_app_pbninstitutionpeopletask (id, status, started_at, completed_at, error_message, current_step, progress_percentage, people_processed, total_people, last_updated, user_id) FROM stdin;
+COPY public.pbn_downloader_app_pbninstitutionpeopletask (id, status, started_at, completed_at, error_message, current_step, progress_percentage, people_processed, total_people, last_updated, user_id, uczelnia_id) FROM stdin;
 \.
 
 
@@ -21537,7 +21540,7 @@ SELECT pg_catalog.setval('public.django_countdown_sitecountdown_id_seq', 1, fals
 -- Name: django_migrations_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.django_migrations_id_seq', 1310, true);
+SELECT pg_catalog.setval('public.django_migrations_id_seq', 1311, true);
 
 
 --
@@ -34168,10 +34171,24 @@ CREATE INDEX pbn_api_tlumaczdyscyplin_pbn_2024_now_id_320af0f2 ON public.pbn_api
 
 
 --
+-- Name: pbn_downloader_app_pbndownloadtask_uczelnia_id_9a54ee9d; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX pbn_downloader_app_pbndownloadtask_uczelnia_id_9a54ee9d ON public.pbn_downloader_app_pbndownloadtask USING btree (uczelnia_id);
+
+
+--
 -- Name: pbn_downloader_app_pbndownloadtask_user_id_7be1c324; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX pbn_downloader_app_pbndownloadtask_user_id_7be1c324 ON public.pbn_downloader_app_pbndownloadtask USING btree (user_id);
+
+
+--
+-- Name: pbn_downloader_app_pbninst_uczelnia_id_c87deba9; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX pbn_downloader_app_pbninst_uczelnia_id_c87deba9 ON public.pbn_downloader_app_pbninstitutionpeopletask USING btree (uczelnia_id);
 
 
 --
@@ -40574,6 +40591,22 @@ ALTER TABLE ONLY public.pbn_api_tlumaczdyscyplin
 
 ALTER TABLE ONLY public.pbn_api_tlumaczdyscyplin
     ADD CONSTRAINT pbn_api_tlumaczdyscy_pbn_2024_now_id_320af0f2_fk_pbn_api_d FOREIGN KEY (pbn_2024_now_id) REFERENCES public.pbn_api_discipline(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: pbn_downloader_app_pbndownloadtask pbn_downloader_app_p_uczelnia_id_9a54ee9d_fk_bpp_uczel; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.pbn_downloader_app_pbndownloadtask
+    ADD CONSTRAINT pbn_downloader_app_p_uczelnia_id_9a54ee9d_fk_bpp_uczel FOREIGN KEY (uczelnia_id) REFERENCES public.bpp_uczelnia(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: pbn_downloader_app_pbninstitutionpeopletask pbn_downloader_app_p_uczelnia_id_c87deba9_fk_bpp_uczel; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.pbn_downloader_app_pbninstitutionpeopletask
+    ADD CONSTRAINT pbn_downloader_app_p_uczelnia_id_c87deba9_fk_bpp_uczel FOREIGN KEY (uczelnia_id) REFERENCES public.bpp_uczelnia(id) DEFERRABLE INITIALLY DEFERRED;
 
 
 --

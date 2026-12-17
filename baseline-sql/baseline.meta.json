@@ -1,5 +1,5 @@
 {
-  "git_sha": "e1a3fec5c45e533c3ae3f80506d6e9aa99228a98",
+  "git_sha": "b9438d374a1856b699c692f436fdcc8717e4bbdb",
   "last_migration": {
     "admin": "0003_logentry_add_action_flag_choices",
     "admin_dashboard": "0002_fd527_menu_typy_mnisw",
@@ -57,7 +57,7 @@
     "oswiadczenia": "0007_szablon_oswiadczenia_2026_2030",
     "password_policies": "0003_update_passwordprofile",
     "pbn_api": "0081_uzupelnij_tlumacza_dyscyplin_fd608",
-    "pbn_downloader_app": "0005_task_user_opcjonalny",
+    "pbn_downloader_app": "0006_zadanie_uczelnia",
     "pbn_export_queue": "0012_zamowil_protect",
     "pbn_import": "0013_alter_importinconsistency_inconsistency_type",
     "pbn_integrator": "0002_pobieranieodpowiednikowpbn",
