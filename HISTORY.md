@@ -2,6 +2,22 @@
 
 <!-- towncrier release notes start -->
 
+## bpp 202612.1430 (2026-12-17)
+
+### Naprawione
+
+- Lista sesji importera publikacji, wybór „Pomiń” / „Utwórz nowego autora” w podglądzie importu pracowników, przyciski wysyłki oświadczeń do PBN i panel „Ostatnie logowania” w panelu administracyjnym nie używają już kodu, który przeglądarka musi wykonywać przez ``eval``. Działają tak samo, ale nie zgłaszają naruszeń polityki bezpieczeństwa treści (CSP) i będą działać także po włączeniu polityki bez ``'unsafe-eval'``. ([#htmx-bez-eval](https://github.com/iplweb/bpp/issues/htmx-bez-eval))
+- Komunikaty (np. o nieudanym logowaniu) mają odstęp od paska okruszków (na telefonie — od menu górnego) i nie wyglądają już na doklejone do paska. ([#komunikaty-odstep-od-okruszkow](https://github.com/iplweb/bpp/issues/komunikaty-odstep-od-okruszkow))
+- Gdy logowanie kontem Microsoft 365 się nie uda, BPP nie pokazuje już gołej strony z jednym zdaniem tekstu. Użytkownik wraca na stronę logowania BPP i widzi tam komunikat z konkretnym powodem — np. że konto Microsoft nie jest powiązane z kontem w BPP albo że konto Microsoft nie ma adresu e-mail, więc trzeba poprosić administratora o powiązanie — oraz przycisk „Zaloguj się kontem Microsoft”, żeby spróbować ponownie. ([#microsoft-komunikat-bledu](https://github.com/iplweb/bpp/issues/microsoft-komunikat-bledu))
+- Streszczenia pobrane z PBN, w których HTML (np. wklejony z Worda w panelu wydawcy) był zapisany jako tekst, wyświetlały się na stronie publikacji jako dosłowne znaczniki („<p style=…><span …>”). Teraz taki HTML jest przy wyświetlaniu rozkodowywany i oczyszczany jak każde inne streszczenie; metadane strony dla Google Scholar dostają czysty tekst. Treść streszczenia w bazie pozostaje bez zmian, więc porównanie z PBN nie pokazuje fałszywej zmiany. ([#streszczenia-zakodowany-html](https://github.com/iplweb/bpp/issues/streszczenia-zakodowany-html))
+
+### Usprawnienie
+
+- Logowanie kontem Microsoft 365: nowe ustawienie ``MICROSOFT_AUTH_UPN_JAKO_EMAIL`` w pliku ``.env`` (domyślnie wyłączone). Po włączeniu konto Microsoft bez skrzynki pocztowej — którego token nie ma adresu e-mail i które dotąd trzeba było wiązać z kontem BPP ręcznie — jest dopasowywane po nazwie logowania (UPN, np. ``jan.kowalski@uczelnia.edu.pl``), o ile ma ona postać adresu e-mail. Działa tylko przy skonfigurowanym konkretnym katalogu uczelni (``MICROSOFT_AUTH_TENANT_ID``) i według tych samych zasad co dopasowanie po e-mailu: konta z uprawnieniami lub z hasłem BPP nadal nie są wiązane automatycznie. ([#microsoft-upn-jako-email](https://github.com/iplweb/bpp/issues/microsoft-upn-jako-email))
+- W instalacji wielouczelnianej (kilka uczelni pod różnymi domenami) redaktor przechodzi na inną uczelnię bez ponownego logowania: w menu „konto” na stronie i w menu użytkownika w module redagowania są pozycje „przejdź na <uczelnia>” dla uczelni, do których konto ma dostęp. Druga uczelnia pyta „Zalogować jako <login>?” i po kliknięciu „Przejdź” otwiera tę samą stronę. Odnośnik działa tylko w przeglądarce, która rozpoczęła przejście, raz i przez krótki czas. ([#przejscie-miedzy-uczelniami](https://github.com/iplweb/bpp/issues/przejscie-miedzy-uczelniami))
+- Błędy ze skryptów uruchamianych przez ``manage.py shell`` nie trafiają już do GlitchTipa (nie wywołują alertów produkcyjnych). Autor skryptu i tak widzi traceback, a do tego dostaje ostrzeżenie, że zgłoszenie pominięto. Wysyłkę z shella włącza zmienna ``BPP_SENTRY_WYSYLAJ_Z_SHELLA=1``. Zgłoszenia z pozostałych poleceń ``manage.py`` mają tag ``polecenie`` z nazwą polecenia. ([#sentry-manage-shell](https://github.com/iplweb/bpp/issues/sentry-manage-shell))
+
+
 ## bpp 202612.1429 (2026-12-17)
 
 ### Naprawione

@@ -1,1 +1,0 @@
-Błędy ze skryptów uruchamianych przez ``manage.py shell`` nie trafiają już do GlitchTipa (nie wywołują alertów produkcyjnych). Autor skryptu i tak widzi traceback, a do tego dostaje ostrzeżenie, że zgłoszenie pominięto. Wysyłkę z shella włącza zmienna ``BPP_SENTRY_WYSYLAJ_Z_SHELLA=1``. Zgłoszenia z pozostałych poleceń ``manage.py`` mają tag ``polecenie`` z nazwą polecenia.
