@@ -1,1 +1,0 @@
-Adres w kształcie ``/bpp/<słowo>/<liczba>/`` z nieistniejącym typem rekordu (np. ``/bpp/wydawcy/5709/`` zamiast ``/bpp/wydawca/5709/``) oraz adres rekordu z bardzo dużą liczbą (np. ``/bpp/rekord/1,99999999999999999999/``) pokazują stronę „nie znaleziono” (404) zamiast błędu serwera (500).

@@ -1,1 +1,0 @@
-Zgłoszenia błędów w GlitchTipie wskazują zalogowanego użytkownika (identyfikator i login, bez adresu e-mail), także dla błędów operacji w tle (import pracowników itp.) — wtedy jest to osoba, która operację uruchomiła.
