@@ -8,6 +8,7 @@ from django.http import HttpResponseBadRequest
 from django.utils.html import escape
 from django.views.generic import View
 
+from bpp.models import Uczelnia
 from bpp.views.multiseek_export import (
     MULTISEEK_EXPORT_DANE_FIELDS,
     MULTISEEK_EXPORT_OPIS_FIELDS,
@@ -65,7 +66,9 @@ class ZapytanieExportView(WprowadzanieDanychOrSuperuserMixin, View):
 
         postac = parse_postac(request.GET, model_key)
 
-        wynik = wykonaj_zapytanie(model_key, query)
+        wynik = wykonaj_zapytanie(
+            model_key, query, Uczelnia.objects.get_for_request(request)
+        )
         if wynik.queryset is None:
             # wynik.error to str(exc) z djangoql — odbija SUROWE literały z
             # zapytania usera (np. rok = "<script>...") w tekście błędu.

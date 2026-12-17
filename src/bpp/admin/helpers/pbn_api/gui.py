@@ -121,7 +121,8 @@ def sprobuj_utworzyc_zlecenie_eksportu_do_PBN_gui(request, obj):
 
     uczelnia = Uczelnia.objects.get_for_request(request)
     try:
-        ret = PBN_Export_Queue.objects.sprobuj_utowrzyc_wpis(
+        # Praca współautorska kilku uczelni: wpis dla każdej z nich.
+        wpisy = PBN_Export_Queue.objects.sprobuj_utworzyc_wpisy(
             request.user, obj, uczelnia=uczelnia
         )
     except AlreadyEnqueuedError:
@@ -130,21 +131,34 @@ def sprobuj_utworzyc_zlecenie_eksportu_do_PBN_gui(request, obj):
         )
         return
 
-    link_do_kolejki = reverse(
-        "admin:pbn_export_queue_pbn_export_queue_change", args=(ret.pk,)
-    )
+    for wpis in wpisy:
+        link_do_kolejki = reverse(
+            "admin:pbn_export_queue_pbn_export_queue_change", args=(wpis.pk,)
+        )
+        dla = f" (profil uczelni {wpis.uczelnia})" if len(wpisy) > 1 else ""
+        messages.info(
+            request,
+            format_html(
+                'Utworzono zlecenie wysyłki rekordu {} w tle do PBN{}. <a href="{}">'
+                "Kliknij tutaj, aby śledzić stan.</a>",
+                obj,
+                dla,
+                link_do_kolejki,
+            ),
+        )
+        task_sprobuj_wyslac_do_pbn.delay_on_commit(wpis.pk)
+    ostrzez_o_pominietych_uczelniach(request, obj, uczelnia)
 
-    messages.info(
-        request,
-        format_html(
-            'Utworzono zlecenie wysyłki rekordu {} w tle do PBN. <a href="{}">'
-            "Kliknij tutaj, aby śledzić stan.</a>",
-            obj,
-            link_do_kolejki,
-        ),
-    )
 
-    task_sprobuj_wyslac_do_pbn.delay_on_commit(ret.pk)
+def ostrzez_o_pominietych_uczelniach(request, obj, uczelnia):
+    """Ostrzeżenie, gdy praca ma autorów uczelni z wyłączoną wysyłką do PBN —
+    na profil takiej uczelni praca nie pójdzie."""
+    for pominieta in PBN_Export_Queue.objects.uczelnie_pominiete(obj, uczelnia):
+        messages.warning(
+            request,
+            f"Praca ma też autorów uczelni {pominieta}, ale ta uczelnia ma "
+            "wyłączoną wysyłkę do PBN — na jej profil praca nie pójdzie.",
+        )
 
 
 class MessagesNotificator:
@@ -177,12 +191,44 @@ def sprobuj_wyslac_do_pbn_gui(request, obj, force_upload=False, pbn_client=None)
         return
 
     if pbn_client is None:
-        pbn_client = uczelnia.pbn_client(request.user.pbn_token)
+        pbn_client = uczelnia.pbn_client(request.user.pbn_token_dla(uczelnia))
 
-    return sprobuj_wyslac_do_pbn(
+    wynik = sprobuj_wyslac_do_pbn(
         obj=obj,
         uczelnia=uczelnia,
         force_upload=force_upload,
         pbn_client=pbn_client,
         notificator=MessagesNotificator(request),
     )
+    zakolejkuj_dla_uczelni_wspolautorow(request, obj, uczelnia)
+    return wynik
+
+
+def zakolejkuj_dla_uczelni_wspolautorow(request, obj, uczelnia):
+    """Wysyłka „od razu” idzie na profil uczelni z requestu; na profile
+    pozostałych uczelni współautorów praca trafia przez kolejkę (wpis czeka,
+    aż ktoś zaloguje się tam do PBN). Przy jednej uczelni — nic."""
+    for inna in PBN_Export_Queue.objects.uczelnie_wysylki(obj, uczelnia)[1:]:
+        try:
+            wpis = PBN_Export_Queue.objects.sprobuj_utowrzyc_wpis(
+                request.user, obj, uczelnia=inna
+            )
+        except AlreadyEnqueuedError:
+            messages.info(
+                request,
+                f"Wysyłka na profil uczelni {inna} już czeka w kolejce.",
+            )
+            continue
+        messages.info(
+            request,
+            format_html(
+                "Praca ma też autorów uczelni {} — dodano ją do kolejki "
+                'wysyłki na profil tej uczelni (<a href="{}">wpis kolejki</a>).',
+                inna,
+                reverse(
+                    "admin:pbn_export_queue_pbn_export_queue_change", args=(wpis.pk,)
+                ),
+            ),
+        )
+        task_sprobuj_wyslac_do_pbn.delay_on_commit(wpis.pk)
+    ostrzez_o_pominietych_uczelniach(request, obj, uczelnia)

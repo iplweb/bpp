@@ -285,29 +285,29 @@
     </div>
 
     <!-- Unit Hierarchy Cards -->
-    {% if jednostka.parent or jednostka.children.exists %}
+    {% if jednostka_nadrzedna or jednostki_podrzedne %}
         <div class="grid-x grid-margin-x unit-hierarchy">
-            {% if jednostka.parent %}
+            {% if jednostka_nadrzedna %}
                 <div class="cell medium-6">
                     <div class="callout hierarchy-card hierarchy-parent">
                         <h6>
                             <i class="fi-arrow-up"></i>Wchodzi w skład:
                         </h6>
-                        <a href="{% url "bpp:browse_jednostka" jednostka.parent.slug %}">
-                            {{ jednostka.parent }}
+                        <a href="{% url "bpp:browse_jednostka" jednostka_nadrzedna.slug %}">
+                            {{ jednostka_nadrzedna }}
                         </a>
                     </div>
                 </div>
             {% endif %}
 
-            {% if jednostka.children.exists %}
+            {% if jednostki_podrzedne %}
                 <div class="cell medium-6">
                     <div class="callout hierarchy-card hierarchy-children">
                         <h6>
                             <i class="fi-arrow-down"></i>Jednostki podrzędne:
                         </h6>
                         <ul class="no-bullet">
-                            {% for child in jednostka.children.all %}
+                            {% for child in jednostki_podrzedne %}
                                 <li>
                                     <a href="{% url "bpp:browse_jednostka" child.slug %}">
                                         {{ child }}

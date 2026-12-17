@@ -44,12 +44,27 @@ def _safe_local_url(request, url):
     return "/"
 
 
-def _start_pending_auth(request, original_page):
+PBN_BRAK_UCZELNI_MESSAGE = (
+    "Nie można zalogować się do PBN: ten adres serwisu nie jest przypisany "
+    "do żadnej uczelni. Wejdź na stronę BPP swojej uczelni i spróbuj ponownie."
+)
+
+PBN_INNA_UCZELNIA_MESSAGE = (
+    "Logowanie do PBN rozpoczęto dla innej uczelni niż ta, na której stronie "
+    "się kończy — tokenu nie zapisano. Zaloguj się ponownie ze strony BPP "
+    "uczelni, dla której chcesz pracować z PBN."
+)
+
+
+def _start_pending_auth(request, original_page, uczelnia):
     nonce = secrets.token_urlsafe(32)
     request.session[PBN_PENDING_AUTH_SESSION_KEY] = {
         "nonce": nonce,
         "started": timezone.now().timestamp(),
         "originalPage": _safe_local_url(request, original_page),
+        # Token PBN jest wydawany w ramach aplikacji tej uczelni — callback
+        # zapisze go dla niej, a nie dla tej, którą rozpozna drugi raz.
+        "uczelnia_pk": uczelnia.pk,
     }
     return nonce
 
@@ -121,8 +136,11 @@ class TokenRedirectPage(LoginRequiredMixin, View):
 
     def get_redirect_url(self, next_url):
         uczelnia = Uczelnia.objects.get_for_request(self.request)
+        if uczelnia is None:
+            messages.error(self.request, PBN_BRAK_UCZELNI_MESSAGE)
+            return _safe_local_url(self.request, next_url)
 
-        nonce = _start_pending_auth(self.request, next_url)
+        nonce = _start_pending_auth(self.request, next_url, uczelnia)
 
         # PBN nie odsyła ``state`` z powrotem; wysyłamy go wyłącznie
         # informacyjnie, nic po stronie callbacku od niego nie zależy.
@@ -153,6 +171,16 @@ class TokenLandingPage(LoginRequiredMixin, RedirectView):
             return "/"
 
         uczelnia = Uczelnia.objects.get_for_request(self.request)
+        if uczelnia is None:
+            messages.error(self.request, PBN_BRAK_UCZELNI_MESSAGE)
+            return "/"
+
+        # Autoryzacja rozpoczęta przed wdrożeniem tej zmiany nie ma
+        # ``uczelnia_pk`` — wtedy zostaje uczelnia z requestu (jak dawniej).
+        uczelnia_pk = pending.get("uczelnia_pk", uczelnia.pk)
+        if uczelnia_pk != uczelnia.pk:
+            messages.error(self.request, PBN_INNA_UCZELNIA_MESSAGE)
+            return "/"
 
         redirect_url = _safe_local_url(self.request, pending.get("originalPage"))
 

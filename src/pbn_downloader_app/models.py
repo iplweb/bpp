@@ -6,7 +6,27 @@ from django.utils import timezone
 
 
 class PbnTaskMixin:
-    """Mixin providing common methods for PBN download task models."""
+    """Mixin providing common methods for PBN download task models.
+
+    ``PER_UCZELNIA`` — zadanie dotyczy konkretnej instytucji (publikacje
+    i oświadczenia instytucji, osoby z instytucji): status, „czy coś już
+    działa”, blokada, sprzątanie i anulowanie dotyczą tylko zadań uczelni
+    z requestu (multi-hosted). Zadania globalne z natury (czasopisma) —
+    ``False``, wspólne dla całej instalacji. Stare wiersze bez uczelni (sprzed
+    pola ``uczelnia``) nie są widoczne w widokach per uczelnia i nie blokują
+    uruchomienia nowego zadania.
+    """
+
+    PER_UCZELNIA = False
+
+    @classmethod
+    def zadania(cls, uczelnia=None):
+        """Queryset zadań w zakresie ``uczelnia`` (dla zadań globalnych —
+        wszystkie)."""
+        qs = cls.objects.all()
+        if cls.PER_UCZELNIA:
+            qs = qs.filter(uczelnia=uczelnia)
+        return qs
 
     def is_outdated(self, days=7):
         """Sprawdz czy pobranie jest przestarzale (starsze niz podana liczba dni)."""
@@ -21,18 +41,23 @@ class PbnTaskMixin:
         return self.last_updated < timezone.now() - timedelta(minutes=minutes)
 
     @classmethod
-    def get_latest_task(cls):
-        """Get the most recent task or None if no tasks exist."""
-        return cls.objects.first()
+    def get_latest_task(cls, uczelnia=None):
+        """Get the most recent task (w zakresie ``uczelnia``) or None."""
+        return cls.zadania(uczelnia).first()
 
     @classmethod
-    def cleanup_stale_running_tasks(cls, max_age_hours=24):
+    def running_tasks(cls, uczelnia=None):
+        """Uruchomione zadania w zakresie ``uczelnia``."""
+        return cls.zadania(uczelnia).filter(status="running")
+
+    @classmethod
+    def cleanup_stale_running_tasks(cls, max_age_hours=24, uczelnia=None):
         """
         Clean up stale 'running' tasks that have been running for too long.
         This helps recover from crashed processes that didn't update task status.
         """
         cutoff_time = timezone.now() - timedelta(hours=max_age_hours)
-        stale_tasks = cls.objects.filter(status="running", started_at__lt=cutoff_time)
+        stale_tasks = cls.running_tasks(uczelnia).filter(started_at__lt=cutoff_time)
 
         count = stale_tasks.count()
         if count > 0:
@@ -48,6 +73,8 @@ class PbnTaskMixin:
 class PbnDownloadTask(PbnTaskMixin, models.Model):
     """Track background download tasks from PBN API."""
 
+    PER_UCZELNIA = True
+
     STATUS_CHOICES = [
         ("running", "Running"),
         ("completed", "Completed"),
@@ -60,6 +87,14 @@ class PbnDownloadTask(PbnTaskMixin, models.Model):
         related_name="pbn_downloader_tasks",
         # Puste = pobranie bez użytkownika (np. dane demo „pobrane” przy
         # generowaniu — create_demo_data); ekrany pokazują wtedy „system”.
+        null=True,
+        blank=True,
+    )
+    uczelnia = models.ForeignKey(
+        "bpp.Uczelnia",
+        on_delete=models.CASCADE,
+        related_name="+",
+        # Puste = wiersz sprzed rozdzielenia zadań per uczelnia.
         null=True,
         blank=True,
     )
@@ -89,6 +124,8 @@ class PbnDownloadTask(PbnTaskMixin, models.Model):
 class PbnInstitutionPeopleTask(PbnTaskMixin, models.Model):
     """Track background download tasks for institution people from PBN API."""
 
+    PER_UCZELNIA = True
+
     STATUS_CHOICES = [
         ("running", "Running"),
         ("completed", "Completed"),
@@ -101,6 +138,14 @@ class PbnInstitutionPeopleTask(PbnTaskMixin, models.Model):
         related_name="pbn_people_tasks",
         # Puste = pobranie bez użytkownika (np. dane demo „pobrane” przy
         # generowaniu — create_demo_data); ekrany pokazują wtedy „system”.
+        null=True,
+        blank=True,
+    )
+    uczelnia = models.ForeignKey(
+        "bpp.Uczelnia",
+        on_delete=models.CASCADE,
+        related_name="+",
+        # Puste = wiersz sprzed rozdzielenia zadań per uczelnia.
         null=True,
         blank=True,
     )

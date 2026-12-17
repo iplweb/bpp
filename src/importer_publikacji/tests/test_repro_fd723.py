@@ -115,10 +115,8 @@ def test_bez_v2_zostaje_kopia_profilu(uczelnia, publikacja_pbn):  # noqa: F811
 
 
 @pytest.fixture
-def redaktor_w_pbn(admin_user):
-    admin_user.pbn_token = "tok" + "en-testowy"
-    admin_user.pbn_token_updated = timezone.now()
-    admin_user.save()
+def redaktor_w_pbn(admin_user, uczelnia):
+    admin_user.zapisz_pbn_token(uczelnia, "tok" + "en-testowy")
     return admin_user
 
 
@@ -152,7 +150,9 @@ def test_odswiez_pobiera_wersje_przypieta_z_profilu(
     res = admin_client.post(_url(rekord), {"odswiez": "1"}, follow=True)
 
     client.get_institution_publication_v2.assert_called_once_with(objectId=UID)
-    assert fabryka.call_args.kwargs["pbn_token"] == redaktor_w_pbn.pbn_token
+    assert fabryka.call_args.kwargs["pbn_token"] == redaktor_w_pbn.pbn_token_dla(
+        uczelnia
+    )
     wpis = PublikacjaInstytucji_V2.objects.get(objectId=publikacja_pbn)
     assert wpis.json_data["versionHash"] == HASH_3
     assert wpis.uczelnia == uczelnia
@@ -182,8 +182,9 @@ def test_odswiez_z_wygaslym_tokenem_nie_pyta_o_profil(
     uczelnia,
     mocker,
 ):
-    redaktor_w_pbn.pbn_token_updated = timezone.now() - timedelta(days=30)
-    redaktor_w_pbn.save()
+    redaktor_w_pbn.zapisz_pbn_token(
+        uczelnia, "tok" + "en-testowy", timezone.now() - timedelta(days=30)
+    )
     _instytucja(uczelnia)
     client, _ = _klient(mocker, uczelnia, [])
 

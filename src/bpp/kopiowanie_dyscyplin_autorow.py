@@ -74,13 +74,18 @@ def _wartosci(ad):
     return tuple(getattr(ad, pole) for pole in POLA_KOPIOWANE)
 
 
-def przygotuj_kopie(rok_zrodlowy, rok_docelowy, autorzy=None):
+def przygotuj_kopie(
+    rok_zrodlowy, rok_docelowy, autorzy=None, rodzaje_autora=None, wykluczeni=()
+):
     """Plan kopii powiązań z ``rok_zrodlowy`` na ``rok_docelowy``.
 
     ``autorzy`` — opcjonalne zawężenie do tych ID autorów (``None`` =
-    wszyscy autorzy z wpisem w roku źródłowym). Autorzy w koszu są pomijani
-    (domyślny menedżer ich nie widzi). Nic nie zapisuje; stała liczba
-    zapytań niezależnie od liczby wierszy.
+    wszyscy autorzy z wpisem w roku źródłowym). ``rodzaje_autora`` —
+    opcjonalne zawężenie do wierszy z tymi ID rodzaju autora (``None`` = bez
+    zawężenia, także wiersze bez rodzaju). ``wykluczeni`` — ID autorów
+    odznaczonych w podglądzie; ich wierszy nie kopiujemy. Autorzy w koszu
+    są pomijani (domyślny menedżer ich nie widzi). Nic nie zapisuje; stała
+    liczba zapytań niezależnie od liczby wierszy.
     """
     from bpp.models import Autor_Dyscyplina
 
@@ -99,6 +104,10 @@ def przygotuj_kopie(rok_zrodlowy, rok_docelowy, autorzy=None):
     zrodlowe = Autor_Dyscyplina.objects.filter(rok=rok_zrodlowy)
     if autorzy is not None:
         zrodlowe = zrodlowe.filter(autor_id__in=list(autorzy))
+    if rodzaje_autora is not None:
+        zrodlowe = zrodlowe.filter(rodzaj_autora_id__in=list(rodzaje_autora))
+    if wykluczeni:
+        zrodlowe = zrodlowe.exclude(autor_id__in=list(wykluczeni))
     zrodlowe = list(
         zrodlowe.select_related(*pobierane).order_by(
             "autor__nazwisko", "autor__imiona", "autor_id"
@@ -164,7 +173,14 @@ class WynikKopii:
     prac_do_przeliczenia: int
 
 
-def zastosuj_kopie(rok_zrodlowy, rok_docelowy, autorzy=None, user=None):
+def zastosuj_kopie(
+    rok_zrodlowy,
+    rok_docelowy,
+    autorzy=None,
+    user=None,
+    rodzaje_autora=None,
+    wykluczeni=(),
+):
     """Zapisz kopię w jednej transakcji. Plan liczony jest od nowa (od
     podglądu ktoś mógł dodać wpisy w roku docelowym — tych nie ruszamy)."""
     import reversion
@@ -181,7 +197,13 @@ def zastosuj_kopie(rok_zrodlowy, rok_docelowy, autorzy=None, user=None):
                 "SELECT pg_advisory_xact_lock(%s, %s)",
                 [BLOKADA_KOPII, rok_docelowy],
             )
-        plan = przygotuj_kopie(rok_zrodlowy, rok_docelowy, autorzy=autorzy)
+        plan = przygotuj_kopie(
+            rok_zrodlowy,
+            rok_docelowy,
+            autorzy=autorzy,
+            rodzaje_autora=rodzaje_autora,
+            wykluczeni=wykluczeni,
+        )
         utworzone = Autor_Dyscyplina.all_objects.bulk_create(
             plan.do_utworzenia, batch_size=PARTIA
         )

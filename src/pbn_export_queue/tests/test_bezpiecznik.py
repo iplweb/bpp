@@ -177,7 +177,7 @@ def test_wstrzymany_wpis_mozna_ponowic_recznie(lokalna, redaktor, wydawnictwo_ci
 
 @pytest.mark.django_db(transaction=True)
 def test_po_bezpieczniku_zapis_tokenu_niczego_nie_wysyla(
-    lokalna, redaktor, wydawnictwo_ciagle, wydawnictwo_zwarte
+    lokalna, redaktor, wydawnictwo_ciagle, wydawnictwo_zwarte, uczelnia
 ):
     """Sama komenda (bez przełącznika automatów) wystarcza: kolejka z kopii
     produkcji jest zamknięta, więc „ponów po zalogowaniu" nie ma czego wysłać."""
@@ -187,14 +187,14 @@ def test_po_bezpieczniku_zapis_tokenu_niczego_nie_wysyla(
     _uruchom("--tak-to-jest-lokalna-kopia")
 
     with patch(SEND_TO_PBN) as send_to_pbn:
-        zapisz_token(redaktor, "prawdziwy-token")
+        zapisz_token(redaktor, uczelnia, "prawdziwy-token")
 
     send_to_pbn.assert_not_called()
 
 
 @pytest.mark.django_db(transaction=True)
 def test_kontrola_bez_bezpiecznika_zapis_tokenu_wysyla(
-    settings, redaktor, wydawnictwo_ciagle
+    settings, redaktor, wydawnictwo_ciagle, uczelnia
 ):
     """Kontrola dla testu wyżej: bez bezpiecznika ten sam zapis tokenu WYSYŁA."""
     from pbn_export_queue.models import SendStatus
@@ -203,7 +203,7 @@ def test_kontrola_bez_bezpiecznika_zapis_tokenu_wysyla(
     _wpis(redaktor, wydawnictwo_ciagle, retry_after_user_authorised=True)
 
     with patch(SEND_TO_PBN, return_value=SendStatus.FINISHED_ERROR) as send_to_pbn:
-        zapisz_token(redaktor, "prawdziwy-token")
+        zapisz_token(redaktor, uczelnia, "prawdziwy-token")
 
     send_to_pbn.assert_called_once()
 
@@ -213,13 +213,13 @@ def test_kontrola_bez_bezpiecznika_zapis_tokenu_wysyla(
 
 @pytest.mark.django_db(transaction=True)
 def test_przelacznik_wstrzymuje_ponowienie_po_zalogowaniu(
-    settings, redaktor, wydawnictwo_ciagle
+    settings, redaktor, wydawnictwo_ciagle, uczelnia
 ):
     settings.PBN_WSTRZYMAJ_AUTOMATY = True
     _wpis(redaktor, wydawnictwo_ciagle, retry_after_user_authorised=True)
 
     with patch(SEND_TO_PBN) as send_to_pbn:
-        zapisz_token(redaktor, "prawdziwy-token")
+        zapisz_token(redaktor, uczelnia, "prawdziwy-token")
 
     send_to_pbn.assert_not_called()
 

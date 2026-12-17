@@ -2,14 +2,22 @@ def pbn_token_aktualny(request):
     if not request.user.is_authenticated:
         return {}
 
-    pbn_user = request.user.get_pbn_user()
+    from bpp.models import Uczelnia
 
-    if not pbn_user.pbn_token_possibly_valid():
+    pbn_user = request.user.get_pbn_user()
+    # Token PBN jest osobny dla każdej uczelni: liczy się token uczelni,
+    # na której stronie jest użytkownik, i tylko jej wpisy kolejki.
+    uczelnia = Uczelnia.objects.get_for_request(request)
+
+    if not pbn_user.pbn_token_possibly_valid(uczelnia):
         from pbn_export_queue.models import PBN_Export_Queue
 
-        cnt = PBN_Export_Queue.objects.filter(
-            zamowil=request.user, zakonczono_pomyslnie=None
-        ).count()
+        cnt = (
+            PBN_Export_Queue.objects.dla_uczelni(uczelnia)
+            .filter(zamowil=request.user, zakonczono_pomyslnie=None)
+            .count()
+        )
+        dla_uczelni = f" dla uczelni {uczelnia}" if uczelnia is not None else ""
 
         # Jest zalogowany, ma rekordy, nie ma tokena z PBN
         if cnt:
@@ -42,12 +50,13 @@ def pbn_token_aktualny(request):
                         format_html(
                             "W kolejce na wysłanie do PBN czeka {} wyedytowanych "
                             "przez Ciebie rekord(y/ów), ale nie jesteś "
-                            'zalogowany/a do PBN. <a href="{}" '
+                            'zalogowany/a do PBN{}. <a href="{}" '
                             "onclick=\"this.href='{}?next=' + encodeURIComponent("
                             "window.location.pathname + window.location.search + "
                             'window.location.hash)">Kliknij tutaj, aby '
                             "autoryzować się w PBN</a>. ",
                             cnt,
+                            dla_uczelni,
                             authorize_url,
                             authorize_url,
                         ),
@@ -56,7 +65,8 @@ def pbn_token_aktualny(request):
                     messages.info(
                         request,
                         f"W kolejce na wysłanie do PBN czeka {cnt} wyedytowanych przez Ciebie rekord(y/ów), ale "
-                        f"{pbn_user.username}, z którego konta wysyłasz do PBNu, nie jesteś zalogowany/a do PBN. "
+                        f"{pbn_user.username}, z którego konta wysyłasz do PBNu, nie jest "
+                        f"zalogowany/a do PBN{dla_uczelni}. "
                         f"Przypomij temu użytkownikowy, aby dokonał autoryzacji. ",
                     )
 

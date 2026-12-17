@@ -21,7 +21,7 @@ def test_brak_pracy_a_blad(rf, blad, oczekiwany):
     request = rf.get("/")
     request.session = {}
     request._messages = FallbackStorage(request)
-    request.user = MagicMock(pbn_token="token")
+    request.user = MagicMock(**{"pbn_token_dla.return_value": "token"})
     uczelnia = MagicMock(pbn_integracja=True)
     uczelnia.pbn_client.return_value.get_publication_by_doi.side_effect = blad
 

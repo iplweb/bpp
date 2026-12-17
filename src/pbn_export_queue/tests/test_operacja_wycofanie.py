@@ -371,7 +371,7 @@ def test_konto_techniczne_bez_tokenu_czeka_na_autoryzacje(wydawnictwo_ciagle, uc
     """Brak tokenu PBN: wycofanie NIE kończy się (ani błędem, ani sukcesem)
     — czeka w kolejce na zalogowanie do PBN (decyzja właściciela).
 
-    Konto techniczne nie ma własnego ``pbn_token``, więc autoryzacja
+    Konto techniczne nie ma własnych tokenów PBN, więc autoryzacja
     w PBN rzuci ``WillNotExportError``. Gdyby wpis się zakończył, rekord
     dałoby się przywrócić, a oświadczenia zostałyby w PBN bez śladu.
 
@@ -430,8 +430,7 @@ def test_pozyskaj_klienta_bierze_token_zamawiajacego(
     profilu konkretnej instytucji. Token idzie przez ``get_pbn_user()``,
     więc ``przedstawiaj_w_pbn_jako`` działa bez zmiany kodu.
     """
-    admin_user.pbn_token = "TOKEN-123"
-    admin_user.save()
+    admin_user.zapisz_pbn_token(uczelnia, "TOKEN-123")
     wpis = baker.make(
         PBN_Export_Queue,
         rekord_do_wysylki=wydawnictwo_ciagle,

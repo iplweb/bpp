@@ -436,6 +436,7 @@ class PublicationSyncMixin(StatementsMixin):
                 )
             return
 
+        skasowano_wszystkie = False
         if only_in_pbn:
             if kasuj_selektywnie:
                 # Zbuduj listę oświadczeń do usunięcia z PBN (pełne dict-y
@@ -454,8 +455,13 @@ class PublicationSyncMixin(StatementsMixin):
                 except CannotDeleteStatementsException:
                     # PBN mówi że nie ma oświadczeń — akceptowalne, kontynuuj
                     pass
+                skasowano_wszystkie = True
 
-        if only_in_intended:
+        # Po skasowaniu wszystkich oświadczeń (tryb batch) trzeba odtworzyć
+        # pełen zestaw lokalny, także gdy w PBN było tylko „za dużo” (np.
+        # oświadczenia autorów innej uczelni) i ``only_in_intended`` jest puste
+        # — inaczej znikają też poprawne oświadczenia.
+        if only_in_intended or (skasowano_wszystkie and intended):
             if kasuj_selektywnie:
                 # Selective (kroki 3 i 4b algorytmu): wyślij TYLKO oświadczenia
                 # brakujące w PBN (``only_in_intended``). Nie dublujemy już

@@ -130,8 +130,8 @@ def fetch_pbn_token(ctx: dict) -> None:
     """Pobierz z serwera (SSH) konfiguracje aplikacji PBN i token uzytkownika.
 
     No-op gdy uzytkownik nie podal `--get-pbn-token-from LOGIN@HOST`.
-    Przenosi adres API, nazwe i token aplikacji PBN oraz token uzytkownika
-    LOGIN — jawne wartosci odczytuje ORM serwera, lokalny zapis szyfruje je
+    Przenosi adres API, nazwe i token aplikacji PBN kazdej uczelni oraz
+    tokeny PBN uzytkownika LOGIN (osobne dla kazdej uczelni) — jawne wartosci odczytuje ORM serwera, lokalny zapis szyfruje je
     lokalnym kluczem (kopia bazy z serwera ma te pola zaszyfrowane kluczem,
     ktorego lokalnie nie ma). Cala logika: `pbn_api/konfiguracja_z_serwera.py`.
 

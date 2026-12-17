@@ -83,8 +83,7 @@ def pbn_przyjmie_wszystko(pbn_client):
 
 @pytest.fixture
 def wpis(praca_z_autorem_bez_identyfikatorow, admin_user, pbn_uczelnia):
-    admin_user.pbn_token = "token"
-    admin_user.save()
+    admin_user.zapisz_pbn_token(pbn_uczelnia, "token")
     return baker.make(
         PBN_Export_Queue,
         rekord_do_wysylki=praca_z_autorem_bez_identyfikatorow,

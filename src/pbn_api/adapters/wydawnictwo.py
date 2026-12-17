@@ -25,8 +25,11 @@ from .autor import AutorSimplePBNAdapter, AutorZDyscyplinaPBNAdapter
 from .wydawca import WydawcaPBNAdapter
 from .wydawnictwo_autor import (
     WydawnictwoAutorToStatementPBNAdapter,
+    autorstwa_uczelni,
     ostrzezenie_o_pominietych_oswiadczeniach,
     powiazania_bez_identyfikatora_osoby,
+    powiazania_do_oswiadczenia,
+    uczelnia_oswiadczen,
 )
 from .wydawnictwo_nadrzedne import WydawnictwoNadrzednePBNAdapter
 from .zrodlo import ZrodloPBNAdapter
@@ -137,6 +140,12 @@ class WydawnictwoPBNAdapter:
         if export_pk_zero is not None:
             self.export_pk_zero = export_pk_zero
 
+        # Przy kilku uczelniach: oświadczenia tylko autorów uczelni
+        # wysyłającej (``uczelnia_oswiadczen``); ``None`` = wszyscy.
+        self.uczelnia = uczelnia
+        _wlasna = uczelnia_oswiadczen(uczelnia)
+        self.uczelnia_oswiadczen_id = _wlasna.pk if _wlasna is not None else None
+
         if always_affiliate_to_uid is not None:
             self.always_affiliate_to_uid = always_affiliate_to_uid
 
@@ -221,10 +230,34 @@ class WydawnictwoPBNAdapter:
             )
 
         for elem in _lst:
+            if self._autor_innej_uczelni(elem):
+                # Oświadczenia autora innej uczelni PBN odrzuca — wysyła je
+                # jego uczelnia, na swój profil.
+                continue
             statement = WydawnictwoAutorToStatementPBNAdapter(elem).pbn_get_json()
             if statement:
                 statements.append(statement)
         return statements
+
+    def _oswiadczenia_tylko_innych_uczelni(self) -> bool:
+        """Kilka uczelni: praca ma oświadczenia (dyscypliny) wyłącznie
+        autorów INNYCH uczelni niż wysyłająca. Na profil tej uczelni nie
+        idzie wtedy żadne oświadczenie — praca trafia do samego repozytorium
+        PBN, bez profilu instytucji (decyzja właściciela), zamiast błędu
+        „brak oświadczeń”."""
+        if self.uczelnia_oswiadczen_id is None:
+            return False
+        return (
+            powiazania_do_oswiadczenia(self.original.autorzy_set)
+            .exclude(jednostka__uczelnia_id=self.uczelnia_oswiadczen_id)
+            .exists()
+        )
+
+    def _autor_innej_uczelni(self, elem) -> bool:
+        return (
+            self.uczelnia_oswiadczen_id is not None
+            and elem.jednostka.uczelnia_id != self.uczelnia_oswiadczen_id
+        )
 
     def pbn_get_api_statements(self):
         """
@@ -406,7 +439,9 @@ class WydawnictwoPBNAdapter:
         ):
             return
 
-        if self.always_affiliate_to_uid:
+        if self.always_affiliate_to_uid and not self._autor_innej_uczelni(elem):
+            # Afiliacja „na uczelnię” — tylko dla autorów uczelni wysyłającej;
+            # autor innej uczelni afiliuje do swojej jednostki.
             author["affiliations"] = [self.always_affiliate_to_uid]
             jednostki.add(self.fake_jednostka)
         elif jednostka.pbn_uid_id is not None:
@@ -677,7 +712,11 @@ class WydawnictwoPBNAdapter:
         wszystkich dróg wysyłki), a w formularzu i kolejce eksportu dodatkowo
         komunikat dla redaktora.
         """
-        autorzy = list(powiazania_bez_identyfikatora_osoby(self.original.autorzy_set))
+        autorzy = list(
+            powiazania_bez_identyfikatora_osoby(
+                autorstwa_uczelni(self.original.autorzy_set, self.uczelnia)
+            )
+        )
         if not autorzy:
             return
 
@@ -688,7 +727,9 @@ class WydawnictwoPBNAdapter:
             "Wysyłka do PBN rekordu %s (pk=%s): %s",
             self.original,
             self.original.pk,
-            ostrzezenie_o_pominietych_oswiadczeniach(self.original, autorzy),
+            ostrzezenie_o_pominietych_oswiadczeniach(
+                self.original, autorzy, uczelnia=self.uczelnia
+            ),
         )
 
     def _validate_export(self, ret: dict) -> None:
@@ -716,7 +757,11 @@ class WydawnictwoPBNAdapter:
         if not artykul_lub_rozdzial:
             return
 
-        if not ret.get("statements") and not self.pbn_wysylaj_bez_oswiadczen:
+        if (
+            not ret.get("statements")
+            and not self.pbn_wysylaj_bez_oswiadczen
+            and not self._oswiadczenia_tylko_innych_uczelni()
+        ):
             raise StatementsMissing(
                 "Nie wyślę rekordu artykułu lub rozdziału bez zadeklarowanych "
                 "oświadczeń autorów (dyscyplin). "

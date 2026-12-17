@@ -209,23 +209,24 @@ def test_restore_rekordu_spoza_pbn_niczego_nie_kolejkuje(
 
 
 @pytest.mark.django_db
-def test_restore_przy_aktywnym_wycofaniu_jest_zablokowany(
+def test_restore_przy_czekajacym_wycofaniu_anuluje_je_i_kolejkuje_wysylke(
     wydawnictwo_ciagle, superuser, bez_celery
 ):
-    """Przywrócenie, gdy wycofanie z PBN jeszcze się nie zakończyło (podjęte
-    czy nie) — zablokowane (twardy niezmiennik właściciela). Po zakończeniu
-    wycofania przywrócenie od razu zleca wysyłkę (test niżej)."""
-    from pbn_export_queue.operacje import RekordWKolejcePBN
+    """Przywrócenie, zanim wycofanie dotarło do PBN: wycofanie zostaje
+    anulowane (decyzja właściciela), przywrócenie zleca wysyłkę."""
+    from pbn_export_queue.models import PBN_Export_Queue
 
     _z_pbn_uid(wydawnictwo_ciagle)
     wydawnictwo_ciagle.delete(user=superuser)
+    wycofanie = _logi(wydawnictwo_ciagle, SoftDeleteLog.Akcja.DELETE).get()
 
-    with pytest.raises(RekordWKolejcePBN):
-        wydawnictwo_ciagle.restore(user=superuser)
+    wydawnictwo_ciagle.restore(user=superuser)
 
-    wydawnictwo_ciagle.refresh_from_db()
-    assert wydawnictwo_ciagle.deleted_at is not None
-    assert not _logi(wydawnictwo_ciagle, SoftDeleteLog.Akcja.RESTORE).exists()
+    wycofanie.pbn_queue_entry.refresh_from_db()
+    assert wycofanie.pbn_queue_entry.wykluczone
+    log = _logi(wydawnictwo_ciagle, SoftDeleteLog.Akcja.RESTORE).get()
+    assert log.pbn_status == "WYSYLKA"
+    assert log.pbn_queue_entry.operacja == PBN_Export_Queue.Operacja.WYSYLKA
 
 
 @pytest.mark.django_db

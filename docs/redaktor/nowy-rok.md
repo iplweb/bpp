@@ -156,14 +156,26 @@ przepisać jednym przyciskiem:
    autorów z dyscyplinami** i kliknij **„📋 Kopiuj na kolejny rok”**
    (w prawym górnym rogu listy).
 2. Sprawdź **Rok źródłowy** (domyślnie bieżący) i **Rok docelowy**
-   (domyślnie następny), kliknij **„Pokaż podgląd”**.
-3. Podgląd pokazuje, ile wpisów **zostanie utworzonych**, ile zostanie
+   (domyślnie następny).
+3. W polu **„Rodzaje autora do skopiowania”** zostaw zaznaczone tylko te
+   rodzaje, które chcesz przepisać (na start zaznaczone są wszystkie):
+   **N** — pracownik w liczbie N, **B** — pracownik badawczy spoza N,
+   **D** — doktorant, **Z** — inny zatrudniony. Np. samo **N** kopiuje
+   pracowników w liczbie N bez doktorantów. Gdy zaznaczone są wszystkie
+   rodzaje, kopiowane są też wiersze bez rodzaju autora; przy zawężeniu
+   — nie. Kliknij **„Pokaż podgląd”**.
+4. Podgląd pokazuje, ile wpisów **zostanie utworzonych**, ile zostanie
    **pominiętych**, bo w roku docelowym jest już identyczny wpis, oraz
    listę **rozbieżności** — autorów, którzy mają już wpis w roku
    docelowym, ale inny. Rozbieżności nie są zmieniane; przy każdej jest
    link do autora i do wpisu w roku docelowym, żeby je poprawić ręcznie.
-4. Kliknij **„Zastosuj”**. Wszystkie wpisy są zapisywane naraz; po
-   zapisie wracasz na listę przypisań nowego roku z podsumowaniem.
+5. Lista **„Zostaną utworzone”** jest pełna: pierwsze 200 osób widać od
+   razu, kolejne doczytują się same, gdy przewiniesz listę w dół. Przy każdej
+   osobie jest pole wyboru — **odznacz** osoby, których nie chcesz
+   kopiować. Liczba na przycisku „Zastosuj” zmienia się na bieżąco.
+6. Kliknij **„Zastosuj”**. Zaznaczone wpisy są zapisywane naraz; po
+   zapisie wracasz na listę przypisań nowego roku z podsumowaniem (także
+   ile osób pominięto jako odznaczone).
 
 Kopiowany jest cały wiersz, jak w sekcji „Powiązania autor-dyscyplina”
 u autora: **rodzaj autora**, **wymiar etatu**, **dyscyplina** z procentem

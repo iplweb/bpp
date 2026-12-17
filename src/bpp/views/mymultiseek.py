@@ -48,6 +48,8 @@ from bpp.multiseek_registry.djangoql_export import (
     za_dluga_wartosc,
     za_dlugi_element,
 )
+from bpp.permissions import moze_wprowadzac_dane
+from bpp.util.uczelnia_scope import scope_rekord_do_uczelni
 from bpp.views.cache_publiczny import generacja
 from bpp.views.multiseek_export import (
     EXTRA_TYPES,
@@ -391,6 +393,13 @@ class MyMultiseekResults(FormularzZSesjiMixin, MultiseekResults):
         else:
             qset = super().get_queryset()
 
+        # Multi-hosted: tylko rekordy uczelni z domeny (przy jednej uczelni
+        # w systemie no-op). Dotyczy też eksportów i wydruku usuniętych —
+        # wszystkie idą przez tę metodę.
+        qset = scope_rekord_do_uczelni(
+            qset, Uczelnia.objects.get_for_request(self.request)
+        )
+
         ukryte_statusy = statusy_ukryte_w_wyszukiwarce(self.request)
         if ukryte_statusy:
             qset = qset.exclude(status_korekty_id__in=ukryte_statusy)
@@ -459,7 +468,7 @@ class MyMultiseekResults(FormularzZSesjiMixin, MultiseekResults):
         """Klucz cache agregatów wyników (count + sumy) — wszystkie wejścia
         wpływające na wynik: formularz multiseek (z report_type
         i ordering), lista wyrzuconych rekordów, tryb print-removed,
-        zalogowanie (ukryte statusy) i uczelnia — oraz generacja danych
+        uprawnienia redaktorskie (ukryte statusy) i uczelnia — oraz generacja danych
         z ``cache_publiczny``, żeby zapis rekordu w adminie od razu
         unieważniał liczniki i sumy (bez niej wisiałyby do końca TTL)."""
         uczelnia = Uczelnia.objects.get_for_request(self.request)
@@ -468,7 +477,7 @@ class MyMultiseekResults(FormularzZSesjiMixin, MultiseekResults):
                 self.get_multiseek_data(),
                 sorted(str(x) for x in self.get_removed_records()),
                 bool(self.request.GET.get("print-removed", False)),
-                bool(self.request.user.is_authenticated),
+                moze_wprowadzac_dane(self.request.user),
                 getattr(uczelnia, "pk", None),
                 generacja(),
             ],
@@ -687,10 +696,12 @@ class MyMultiseekExport(LoginRequiredMixin, MyMultiseekResults):
 def statusy_ukryte_w_wyszukiwarce(request):
     """PK statusów korekty ukrytych w wynikach wyszukiwarki przed ``request``.
 
-    Kanał ``"multiwyszukiwarka"`` ukrywa rekordy przed niezalogowanymi;
-    zalogowani widzą wszystko (dotychczasowa reguła wyników wyszukiwania).
+    Kanał ``"multiwyszukiwarka"`` ukrywa rekordy przed wszystkimi poza
+    redaktorami (``moze_wprowadzac_dane``: superużytkownik albo grupa
+    „wprowadzanie danych”). Samo zalogowanie nie wystarcza — zwykłe konto
+    widzi wyniki tak jak anonim.
     """
-    if request.user.is_authenticated:
+    if moze_wprowadzac_dane(request.user):
         return []
     uczelnia = Uczelnia.objects.get_for_request(request)
     if uczelnia is None:
@@ -720,7 +731,9 @@ def widoczne_rekordy(request, pks):
     pks = [pk for pk in map(_para_pk, pks or []) if pk is not None]
     if not pks:
         return []
-    qs = Rekord.objects.filter(pk__in=pks)
+    qs = scope_rekord_do_uczelni(
+        Rekord.objects.filter(pk__in=pks), Uczelnia.objects.get_for_request(request)
+    )
     ukryte = statusy_ukryte_w_wyszukiwarce(request)
     if ukryte:
         qs = qs.exclude(status_korekty_id__in=ukryte)

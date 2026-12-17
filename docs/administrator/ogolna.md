@@ -27,6 +27,12 @@ ORCID) i ich konfigurację opisuje strona [Metody logowania](metody-logowania.md
   zobaczysz, klikając jego nazwę,
 - wydział (jak każda jednostka) może być wyświetlany lub nie — decyduje o tym
   pole „Widoczna” w formularzu jednostki,
+- jednostki ukrytej (bez zaznaczonego pola „Widoczna”) nie ma na listach
+  jednostek podrzędnych. Gość i zwykły zalogowany użytkownik, który wejdzie
+  pod jej stary adres, trafi na stronę najbliższej widocznej jednostki
+  nadrzędnej, a gdy takiej nie ma — na listę jednostek. Redaktorzy (grupa
+  „wprowadzanie danych”) i superużytkownicy nadal widzą stronę ukrytej
+  jednostki,
 - kolejność wydziałów i jednostek ustala opcja „Sortuj jednostki
   alfabetycznie” w sekcji „Jednostki i wydziały” (zakładka „Wygląd”)
   rekordu uczelni. Gdy jest
