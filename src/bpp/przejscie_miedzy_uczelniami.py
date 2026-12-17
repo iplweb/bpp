@@ -118,10 +118,10 @@ MAKS_INICJACJI = 10
 #: Dłuższej ścieżki powrotu nie przenosimy — wracamy wtedy na samą ścieżkę.
 MAKS_DLUGOSC_POWROTU = 1000
 
-#: ``Site.domain`` przyjmujemy tylko jako sam host (opcjonalnie z portem) —
-#: walidowany jest dokładnie ten napis, który trafia do adresu przekierowania.
-#: Bez portu: ``SiteResolutionMiddleware`` szuka ``Site`` po samym hoście,
-#: więc domena z portem i tak nie rozwiązałaby się na tę uczelnię.
+#: ``Site.domain`` przyjmujemy tylko jako sam host, bez portu — walidowany
+#: jest dokładnie ten napis, który trafia do adresu przekierowania.
+#: Port odrzucamy, bo ``SiteResolutionMiddleware`` szuka ``Site`` po samym
+#: hoście, więc domena z portem i tak nie rozwiązałaby się na tę uczelnię.
 _DOMENA_RE = re.compile(r"^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$", re.I)
 _NONCE_RE = re.compile(r"^[A-Za-z0-9_-]{20,100}$")
 _HASH_RE = re.compile(r"^[0-9a-f]{64}$")
