@@ -205,7 +205,8 @@ def test_get_pbn_client_incomplete_config(uczelnia):
 def test_download_institution_publications_already_running(uczelnia):
     """Test download_institution_publications fails when task already running."""
     user = User.objects.create_user("testuser", password="testpass")
-    PbnDownloadTask.objects.create(user=user, status="running")
+    # Zadania instytucji są per uczelnia — blokuje zadanie tej samej uczelni.
+    PbnDownloadTask.objects.create(user=user, status="running", uczelnia=uczelnia)
 
     class MockPbnUser:
         pbn_token = "valid-token"
@@ -287,7 +288,10 @@ def test_download_institution_publications_handles_error(uczelnia):
 def test_download_institution_people_already_running(uczelnia):
     """Test download_institution_people fails when task already running."""
     user = User.objects.create_user("testuser", password="testpass")
-    PbnInstitutionPeopleTask.objects.create(user=user, status="running")
+    # Zadania instytucji są per uczelnia — blokuje zadanie tej samej uczelni.
+    PbnInstitutionPeopleTask.objects.create(
+        user=user, status="running", uczelnia=uczelnia
+    )
 
     with pytest.raises(ValueError) as exc_info:
         download_institution_people(user.pk, uczelnia.pk)

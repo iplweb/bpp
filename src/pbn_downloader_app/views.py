@@ -66,11 +66,14 @@ class PbnDownloaderMainView(TemplateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        # Zadania instytucji (publikacje, osoby) — tylko uczelni z domeny;
+        # czasopisma są wspólne dla całej instalacji.
+        uczelnia = Uczelnia.objects.get_for_request(self.request)
 
         # Add latest task information
-        latest_task = PbnDownloadTask.get_latest_task()
-        latest_people_task = PbnInstitutionPeopleTask.get_latest_task()
-        latest_journals_task = PbnJournalsDownloadTask.get_latest_task()
+        latest_task = PbnDownloadTask.get_latest_task(uczelnia)
+        latest_people_task = PbnInstitutionPeopleTask.get_latest_task(uczelnia)
+        latest_journals_task = PbnJournalsDownloadTask.get_latest_task(uczelnia)
         context["latest_task"] = latest_task
         context["latest_people_task"] = latest_people_task
         context["latest_journals_task"] = latest_journals_task
@@ -83,6 +86,7 @@ class StartPbnDownloadView(View):
     """API view to start PBN download task."""
 
     def post(self, request):
+        uczelnia = Uczelnia.objects.get_for_request(request)
         # Check if user has PBN authorization
         user = request.user
         pbn_user = user.get_pbn_user()
@@ -105,9 +109,9 @@ class StartPbnDownloadView(View):
 
         # Check if task is already running using database lock
         # Clean up any stale running tasks first
-        PbnDownloadTask.cleanup_stale_running_tasks()
+        PbnDownloadTask.cleanup_stale_running_tasks(uczelnia=uczelnia)
 
-        running_task = PbnDownloadTask.objects.filter(status="running").first()
+        running_task = PbnDownloadTask.running_tasks(uczelnia).first()
         if running_task:
             return JsonResponse(
                 {
@@ -140,11 +144,12 @@ class TaskStatusView(View):
     """API view to check task status."""
 
     def get(self, request):
+        uczelnia = Uczelnia.objects.get_for_request(request)
         # Get latest task
-        latest_task = PbnDownloadTask.get_latest_task()
+        latest_task = PbnDownloadTask.get_latest_task(uczelnia)
 
         # Check if any task is currently running using database
-        is_running = PbnDownloadTask.objects.filter(status="running").exists()
+        is_running = PbnDownloadTask.running_tasks(uczelnia).exists()
 
         response_data = {"is_running": is_running, "latest_task": None}
 
@@ -179,6 +184,7 @@ class RetryTaskView(View):
     """API view to retry a failed task."""
 
     def post(self, request):
+        uczelnia = Uczelnia.objects.get_for_request(request)
         # Check if user has PBN authorization
         user = request.user
         pbn_user = user.get_pbn_user()
@@ -201,9 +207,9 @@ class RetryTaskView(View):
 
         # Check if task is already running using database lock
         # Clean up any stale running tasks first
-        PbnDownloadTask.cleanup_stale_running_tasks()
+        PbnDownloadTask.cleanup_stale_running_tasks(uczelnia=uczelnia)
 
-        running_task = PbnDownloadTask.objects.filter(status="running").first()
+        running_task = PbnDownloadTask.running_tasks(uczelnia).first()
         if running_task:
             return JsonResponse(
                 {
@@ -236,6 +242,7 @@ class StartPbnPeopleDownloadView(View):
     """API view to start PBN people download task."""
 
     def post(self, request):
+        uczelnia = Uczelnia.objects.get_for_request(request)
         # Check if user has PBN authorization
         user = request.user
         pbn_user = user.get_pbn_user()
@@ -258,9 +265,9 @@ class StartPbnPeopleDownloadView(View):
 
         # Check if task is already running using database lock
         # Clean up any stale running tasks first
-        PbnInstitutionPeopleTask.cleanup_stale_running_tasks()
+        PbnInstitutionPeopleTask.cleanup_stale_running_tasks(uczelnia=uczelnia)
 
-        running_task = PbnInstitutionPeopleTask.objects.filter(status="running").first()
+        running_task = PbnInstitutionPeopleTask.running_tasks(uczelnia).first()
         if running_task:
             return JsonResponse(
                 {
@@ -295,11 +302,12 @@ class PeopleTaskStatusView(View):
     """API view to check people task status."""
 
     def get(self, request):
+        uczelnia = Uczelnia.objects.get_for_request(request)
         # Get latest task
-        latest_task = PbnInstitutionPeopleTask.get_latest_task()
+        latest_task = PbnInstitutionPeopleTask.get_latest_task(uczelnia)
 
         # Check if any task is currently running using database
-        is_running = PbnInstitutionPeopleTask.objects.filter(status="running").exists()
+        is_running = PbnInstitutionPeopleTask.running_tasks(uczelnia).exists()
 
         response_data = {"is_running": is_running, "latest_task": None}
 
@@ -332,6 +340,7 @@ class RetryPeopleTaskView(View):
     """API view to retry a failed people task."""
 
     def post(self, request):
+        uczelnia = Uczelnia.objects.get_for_request(request)
         # Check if user has PBN authorization
         user = request.user
         pbn_user = user.get_pbn_user()
@@ -354,9 +363,9 @@ class RetryPeopleTaskView(View):
 
         # Check if task is already running using database lock
         # Clean up any stale running tasks first
-        PbnInstitutionPeopleTask.cleanup_stale_running_tasks()
+        PbnInstitutionPeopleTask.cleanup_stale_running_tasks(uczelnia=uczelnia)
 
-        running_task = PbnInstitutionPeopleTask.objects.filter(status="running").first()
+        running_task = PbnInstitutionPeopleTask.running_tasks(uczelnia).first()
         if running_task:
             return JsonResponse(
                 {
@@ -394,6 +403,7 @@ class StartJournalsDownloadView(View):
     """API view to start PBN journals download task."""
 
     def post(self, request):
+        uczelnia = Uczelnia.objects.get_for_request(request)
         # Check if user has PBN authorization
         user = request.user
         pbn_user = user.get_pbn_user()
@@ -416,9 +426,9 @@ class StartJournalsDownloadView(View):
 
         # Check if task is already running using database lock
         # Clean up any stale running tasks first
-        PbnJournalsDownloadTask.cleanup_stale_running_tasks()
+        PbnJournalsDownloadTask.cleanup_stale_running_tasks(uczelnia=uczelnia)
 
-        running_task = PbnJournalsDownloadTask.objects.filter(status="running").first()
+        running_task = PbnJournalsDownloadTask.running_tasks(uczelnia).first()
         if running_task:
             return JsonResponse(
                 {
@@ -452,11 +462,12 @@ class JournalsTaskStatusView(View):
     """API view to check journals task status."""
 
     def get(self, request):
+        uczelnia = Uczelnia.objects.get_for_request(request)
         # Get latest task
-        latest_task = PbnJournalsDownloadTask.get_latest_task()
+        latest_task = PbnJournalsDownloadTask.get_latest_task(uczelnia)
 
         # Check if any task is currently running using database
-        is_running = PbnJournalsDownloadTask.objects.filter(status="running").exists()
+        is_running = PbnJournalsDownloadTask.running_tasks(uczelnia).exists()
 
         response_data = {"is_running": is_running, "latest_task": None}
 
@@ -490,6 +501,7 @@ class RetryJournalsTaskView(View):
     """API view to retry a failed journals task."""
 
     def post(self, request):
+        uczelnia = Uczelnia.objects.get_for_request(request)
         # Check if user has PBN authorization
         user = request.user
         pbn_user = user.get_pbn_user()
@@ -512,9 +524,9 @@ class RetryJournalsTaskView(View):
 
         # Check if task is already running using database lock
         # Clean up any stale running tasks first
-        PbnJournalsDownloadTask.cleanup_stale_running_tasks()
+        PbnJournalsDownloadTask.cleanup_stale_running_tasks(uczelnia=uczelnia)
 
-        running_task = PbnJournalsDownloadTask.objects.filter(status="running").first()
+        running_task = PbnJournalsDownloadTask.running_tasks(uczelnia).first()
         if running_task:
             return JsonResponse(
                 {
@@ -552,9 +564,10 @@ class CancelTaskView(View):
     """API view to cancel a running publications download task."""
 
     def post(self, request):
+        uczelnia = Uczelnia.objects.get_for_request(request)
         from django.utils import timezone
 
-        running_task = PbnDownloadTask.objects.filter(status="running").first()
+        running_task = PbnDownloadTask.running_tasks(uczelnia).first()
         if not running_task:
             return JsonResponse(
                 {
@@ -576,9 +589,10 @@ class CancelPeopleTaskView(View):
     """API view to cancel a running people download task."""
 
     def post(self, request):
+        uczelnia = Uczelnia.objects.get_for_request(request)
         from django.utils import timezone
 
-        running_task = PbnInstitutionPeopleTask.objects.filter(status="running").first()
+        running_task = PbnInstitutionPeopleTask.running_tasks(uczelnia).first()
         if not running_task:
             return JsonResponse(
                 {
@@ -602,9 +616,10 @@ class CancelJournalsTaskView(View):
     """API view to cancel a running journals download task."""
 
     def post(self, request):
+        uczelnia = Uczelnia.objects.get_for_request(request)
         from django.utils import timezone
 
-        running_task = PbnJournalsDownloadTask.objects.filter(status="running").first()
+        running_task = PbnJournalsDownloadTask.running_tasks(uczelnia).first()
         if not running_task:
             return JsonResponse(
                 {
