@@ -286,7 +286,8 @@ def test_wybor_a_zmiana_na_b_zapis(importer_client, importer_user, po_imporcie):
     s = po_imporcie
     client = MagicMock()
     client.get_publication_by_id.return_value = s.dane_b
-    importer_user.pbn_token = "token"
+    # Bez tokenu PBN operatora: oświadczenia pracy B idą z lokalnej kopii
+    # (z tokenem importer pobrałby je przez atrapę klienta).
 
     with patch.object(type(s.sesja.uczelnia), "pbn_client", return_value=client):
         _post(importer_client, "pbn-select", s.sesja, mongo_id=PRACA_B)
@@ -539,7 +540,7 @@ def test_niekompletne_oswiadczenia_z_pbn_nie_kasuja_lokalnej_kopii(
         def download_statements_of_publication(self, pub):
             return BppPBNClient.download_statements_of_publication(self, pub)
 
-    uzytkownik = MagicMock(pbn_token="token")
+    uzytkownik = MagicMock(**{"pbn_token_dla.return_value": "token"})
     uzytkownik.pbn_token_possibly_valid.return_value = True
     with (
         patch.object(type(sesja.uczelnia), "pbn_client", return_value=Klient()),
@@ -574,7 +575,10 @@ def test_reczny_wybor_nie_przyjmuje_pracy_usunietej_w_pbn(importer_user, uczelni
 
     with patch.object(type(uczelnia), "pbn_client", return_value=client):
         assert (
-            _select_pbn_equivalent(sesja, MagicMock(pbn_token="t"), PRACA_PBN) is False
+            _select_pbn_equivalent(
+                sesja, MagicMock(**{"pbn_token_dla.return_value": "t"}), PRACA_PBN
+            )
+            is False
         )
 
     sesja.refresh_from_db()
@@ -595,7 +599,10 @@ def test_reczny_wybor_nie_przyjmuje_usunietej_pracy_z_lokalnej_kopii(
 
     with patch.object(type(uczelnia), "pbn_client", return_value=client):
         assert (
-            _select_pbn_equivalent(sesja, MagicMock(pbn_token="t"), PRACA_PBN) is False
+            _select_pbn_equivalent(
+                sesja, MagicMock(**{"pbn_token_dla.return_value": "t"}), PRACA_PBN
+            )
+            is False
         )
 
 
@@ -616,7 +623,9 @@ def test_wyszukiwanie_w_kroku_sprawdz_w_pbn_pomija_prace_usuniete():
 
     with patch("importer_publikacji.views.pbn_search._search_pbn_local_www") as www:
         www.return_value = []
-        wynik = _search_pbn_equivalents(sesja, MagicMock(pbn_token="t"))
+        wynik = _search_pbn_equivalents(
+            sesja, MagicMock(**{"pbn_token_dla.return_value": "t"})
+        )
 
     for os_ in ("by_doi", "by_title", "by_isbn"):
         assert [r["mongo_id"] for r in wynik[os_]] == [PRACA_B]

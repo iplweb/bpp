@@ -29,36 +29,45 @@ def test_get_publications_queryset_empty(uczelnia):
 
 
 @pytest.mark.django_db
-def test_get_pbn_client_no_token():
+def test_get_pbn_client_no_token(uczelnia):
     """Test get_pbn_client raises error when user has no token."""
     user = User.objects.create_user("testuser", password="testpass")
 
-    class MockPbnUser:
-        pbn_token = None
-
-    user.get_pbn_user = lambda: MockPbnUser()
-
     with pytest.raises(ValueError) as exc_info:
-        get_pbn_client(user, 1)
+        get_pbn_client(user, uczelnia.pk)
 
     assert "tokenu" in str(exc_info.value).lower()
 
 
 @pytest.mark.django_db
-def test_get_pbn_client_expired_token():
-    """Test get_pbn_client raises error when token is expired."""
+def test_get_pbn_client_token_innej_uczelni_nie_wystarcza(uczelnia, token_pbn):
+    """Token wydany dla aplikacji PBN innej uczelni nie autoryzuje tej."""
+    from django.contrib.sites.models import Site
+
+    druga = Uczelnia.objects.create(
+        skrot="DR",
+        nazwa="Druga",
+        site=Site.objects.create(domain="druga.testserver", name="druga"),
+    )
     user = User.objects.create_user("testuser", password="testpass")
+    token_pbn(user, druga)
 
-    class MockPbnUser:
-        pbn_token = "some-token"
+    with pytest.raises(ValueError, match="tokenu"):
+        get_pbn_client(user, uczelnia.pk)
 
-        def pbn_token_possibly_valid(self):
-            return False
 
-    user.get_pbn_user = lambda: MockPbnUser()
+@pytest.mark.django_db
+def test_get_pbn_client_expired_token(uczelnia, token_pbn):
+    """Test get_pbn_client raises error when token is expired."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    user = User.objects.create_user("testuser", password="testpass")
+    token_pbn(user, uczelnia, updated=timezone.now() - timedelta(days=30))
 
     with pytest.raises(ValueError) as exc_info:
-        get_pbn_client(user, 1)
+        get_pbn_client(user, uczelnia.pk)
 
     assert "wygasl" in str(exc_info.value).lower()
 
@@ -67,14 +76,6 @@ def test_get_pbn_client_expired_token():
 def test_get_pbn_client_unknown_uczelnia_id():
     """Nieistniejące uczelnia_id => Uczelnia.DoesNotExist (bez fallbacku)."""
     user = User.objects.create_user("testuser", password="testpass")
-
-    class MockPbnUser:
-        pbn_token = "valid-token"
-
-        def pbn_token_possibly_valid(self):
-            return True
-
-    user.get_pbn_user = lambda: MockPbnUser()
 
     with pytest.raises(Uczelnia.DoesNotExist):
         get_pbn_client(user, 999999)
@@ -85,14 +86,6 @@ def test_get_pbn_client_requires_uczelnia_id(uczelnia):
     """Bez uczelnia_id get_pbn_client rzuca (brak fallbacku do get_default)."""
     user = User.objects.create_user("testuser", password="testpass")
 
-    class MockPbnUser:
-        pbn_token = "valid-token"
-
-        def pbn_token_possibly_valid(self):
-            return True
-
-    user.get_pbn_user = lambda: MockPbnUser()
-
     with pytest.raises(ValueError) as exc_info:
         get_pbn_client(user, None)
 
@@ -100,35 +93,30 @@ def test_get_pbn_client_requires_uczelnia_id(uczelnia):
 
 
 @pytest.mark.django_db
-def test_get_pbn_client_uses_passed_uczelnia(uczelnia):
+def test_get_pbn_client_uses_passed_uczelnia(uczelnia, token_pbn):
     """get_pbn_client buduje klienta z PRZEKAZANEJ uczelni (po id),
-    przez kanoniczną Uczelnia.pbn_client()."""
+    przez kanoniczną Uczelnia.pbn_client(), z tokenem tej uczelni."""
     user = User.objects.create_user("testuser", password="testpass")
-
-    class MockPbnUser:
-        pbn_token = "valid-token"
-
-        def pbn_token_possibly_valid(self):
-            return True
-
-    user.get_pbn_user = lambda: MockPbnUser()
+    token_pbn(user, uczelnia, "valid-token")
 
     uczelnia.pbn_app_name = "APP"
     uczelnia.pbn_app_token = "TOK"
     uczelnia.pbn_api_root = "https://x.example/"
     uczelnia.save()
+    # Zmiana aplikacji PBN uczelni kasuje stare tokeny — ustaw ponownie.
+    token_pbn(user, uczelnia, "valid-token")
 
     recorded = []
 
     def fake_pbn_client(self, token):
-        recorded.append(self.pk)
+        recorded.append((self.pk, token))
         return MagicMock()
 
     with patch.object(Uczelnia, "pbn_client", fake_pbn_client):
         client = get_pbn_client(user, uczelnia.pk)
 
     assert client is not None
-    assert recorded == [uczelnia.pk]
+    assert recorded == [(uczelnia.pk, "valid-token")]
 
 
 @pytest.mark.django_db
@@ -148,7 +136,7 @@ def test_start_task_view_passes_uczelnia_id(uczelnia):
     request.session = {}
 
     pbn_user = MagicMock()
-    pbn_user.pbn_token = "valid-token"
+    pbn_user.pbn_token_dla.return_value = "valid-token"
     pbn_user.pbn_token_possibly_valid.return_value = True
     user.get_pbn_user = lambda: pbn_user
 

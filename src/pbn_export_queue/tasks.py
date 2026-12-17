@@ -134,7 +134,17 @@ def kolejka_wyczysc_wpisy_bez_rekordow():
 
 
 @app.task
-def kolejka_ponow_wysylke_prac_po_zalogowaniu(pk):
+def kolejka_ponow_wysylke_prac_po_zalogowaniu(pk, uczelnia_pk=None):
+    """Użytkownik ``pk`` zalogował się do PBN dla uczelni ``uczelnia_pk`` —
+    ponów wysyłkę prac tej uczelni, które czekały na jego zalogowanie.
+
+    ``uczelnia_pk=None`` to wiadomość sprzed wprowadzenia tokenów osobnych
+    dla każdej uczelni (leżąca w brokerze w trakcie wdrożenia): wtedy, jak
+    dawniej, ponawiamy tylko w instalacji jednouczelnianej — przy kilku
+    uczelniach nie wiadomo, dla której jest nowy token.
+    """
+    from bpp.models import Uczelnia
+
     from .bezpiecznik import automaty_wstrzymane
 
     if automaty_wstrzymane():
@@ -145,20 +155,32 @@ def kolejka_ponow_wysylke_prac_po_zalogowaniu(pk):
         )
         return
 
-    # Użytkownik o ID pk zalogował się.
-    # Odśwież do wysyłki prace które były jego po zalogowaniu
-    for elem in PBN_Export_Queue.objects.filter(
-        retry_after_user_authorised=True, zamowil_id=pk, wysylke_zakonczono=None
-    ):
+    if uczelnia_pk is None:
+        # 0 uczelni: ``dla_uczelni(None)`` = cała kolejka; 1: ta jedna.
+        uczelnia = Uczelnia.objects.get_single_uczelnia_or_none()
+        if uczelnia is None and Uczelnia.objects.exists():
+            logger.info(
+                "PBN: zalogowanie użytkownika pk=%s bez wskazania uczelni "
+                "w instalacji z kilkoma uczelniami — nie ponawiam wysyłki.",
+                pk,
+            )
+            return
+    else:
+        uczelnia = Uczelnia.objects.filter(pk=uczelnia_pk).first()
+        if uczelnia is None:
+            return
+
+    # ``dla_uczelni`` przy jednej uczelni bierze też wpisy legacy (NULL).
+    czekajace = PBN_Export_Queue.objects.dla_uczelni(uczelnia).filter(
+        retry_after_user_authorised=True, wysylke_zakonczono=None
+    )
+
+    # Prace samego użytkownika…
+    for elem in czekajace.filter(zamowil_id=pk):
         task_sprobuj_wyslac_do_pbn.delay(elem.pk)
 
-    # ... ale i odświez prace wszystkich użytkowników, którzy mają jego konto
-    # jako konto do wysyłki:
-    for elem in PBN_Export_Queue.objects.filter(
-        retry_after_user_authorised=True,
-        zamowil__przedstawiaj_w_pbn_jako_id=pk,
-        wysylke_zakonczono=None,
-    ):
+    # … oraz prace użytkowników, którzy wysyłają do PBN z jego konta:
+    for elem in czekajace.filter(zamowil__przedstawiaj_w_pbn_jako_id=pk):
         task_sprobuj_wyslac_do_pbn.delay(elem.pk)
 
 

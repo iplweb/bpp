@@ -540,8 +540,7 @@ def test_niedostepny_pbn_jedna_proba_i_wynik_z_lokalnej_kopii(
     type(uczelnia).objects.filter(pk=uczelnia.pk).update(
         pbn_app_name="x", pbn_app_token="y", pbn_api_root="https://pbn.invalid"
     )
-    admin_user.pbn_token = "tok"
-    admin_user.save()
+    admin_user.zapisz_pbn_token(uczelnia, "tok")
     proby = []
 
     def padnij(*a, **kw):

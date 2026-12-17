@@ -10,6 +10,7 @@ from multiseek.models import SearchForm
 
 from bpp.admin.helpers.sortable import BppSortableAdminMixin
 from bpp.models import (
+    PBNTokenUzytkownika,
     Rodzaj_Prawa_Patentowego,
     Typ_Identyfikatora_Autora,
     Zewnetrzna_Baza_Danych,
@@ -418,7 +419,43 @@ class BppUserCreationForm(AdminUserCreationForm):
         )
 
 
+def _stan_tokenu_pbn(wiersz):
+    if wiersz.token:
+        return "zapisany"
+    if getattr(wiersz.token, "szyfrogram", ""):
+        return "zaszyfrowany innym kluczem (nie do odczytu)"
+    return "pusty"
+
+
+class PBNTokenUzytkownikaInline(admin.TabularInline):
+    """Podgląd: dla których uczelni konto ma token PBN i od kiedy.
+
+    Tylko do odczytu i bez wartości tokenu (to osobiste poświadczenie
+    użytkownika). Token ustawia wyłącznie logowanie do PBN na stronie
+    danej uczelni."""
+
+    model = PBNTokenUzytkownika
+    verbose_name = "token PBN"
+    verbose_name_plural = "Tokeny PBN (osobne dla każdej uczelni)"
+    fields = ("uczelnia", "updated", "stan")
+    readonly_fields = fields
+    extra = 0
+    can_delete = False
+
+    @admin.display(description="stan")
+    def stan(self, obj):
+        return _stan_tokenu_pbn(obj)
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
 class BppUserAdmin(UserAdmin):
+    inlines = [PBNTokenUzytkownikaInline]
+
     list_display = (
         "username",
         "email",
@@ -473,6 +510,15 @@ class BppUserAdmin(UserAdmin):
     actions = ["odblokuj_logowanie"]
 
     # change_form_template = 'loginas/change_form.html'
+
+    def get_inlines(self, request, obj):
+        # Tokeny PBN tylko pokazujemy: nie przy dodawaniu konta (nowe konto
+        # nie ma tokenów) i nie przy zapisie — inline jest tylko do odczytu,
+        # więc zapis formularza konta nie potrzebuje (ani nie przyjmuje)
+        # danych jego formsetu.
+        if obj is None or request.method == "POST":
+            return []
+        return self.inlines
 
     @admin.action(
         description="Odblokuj logowanie (usuń blokadę po nieudanych próbach)",

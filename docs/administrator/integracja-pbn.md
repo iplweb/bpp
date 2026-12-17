@@ -58,6 +58,47 @@ znajdziesz na stronie [Konfiguracja integracji z serwisami PBN](konfiguracja-pbn
     ją włączyć w module redagowania: **Struktura** → **Uczelnia**, zakładka **PBN**,
     pole „Wysyłaj prace bez oświadczeń”.
 
+## Kilka uczelni w jednej instalacji: osobne logowanie do PBN
+
+Gdy na jednym serwerze BPP działa kilka uczelni, każda ma w PBN **własną
+aplikację**, a PBN wydaje token użytkownika w ramach konkretnej aplikacji.
+Token wydany dla jednej uczelni nie działa dla drugiej. Dlatego BPP
+przechowuje token PBN **osobno dla każdej uczelni** na koncie użytkownika:
+
+- logowanie do PBN (menu **PBN** → **autoryzuj PBN API**) zapisuje token dla
+  uczelni, na której stronie (domenie) się odbyło. Kto pracuje dla kilku
+  uczelni, loguje się do PBN na stronie każdej z nich osobno — kolejne
+  logowanie nie unieważnia już poprzedniego;
+- wysyłka do PBN, kolejka eksportu, pobieranie i import z PBN używają tokenu
+  uczelni, której dotyczy praca;
+- konto wskazane w ustawieniach uczelni do wgrywania danych (punkt 6 wyżej)
+  musi mieć token **dla tej uczelni** — zalogować się do PBN na jej stronie;
+- na stronie konta w module redagowania (**Administracja** → **Użytkownicy**)
+  tabela „Tokeny PBN (osobne dla każdej uczelni)” pokazuje, dla których
+  uczelni konto ma token i kiedy go zapisano. Wartości tokenu nie widać,
+  a tokenów nie da się tam dodać ani zmienić — robi to tylko logowanie
+  do PBN;
+- zmiana nazwy aplikacji PBN albo adresu PBN API w ustawieniach uczelni
+  usuwa zapisane tokeny użytkowników dla tej uczelni (wydała je inna
+  aplikacja). Trzeba się wtedy zalogować do PBN ponownie. Sam końcowy „/”
+  w adresie i zmiana tokenu aplikacji tokenów nie usuwają;
+- prace wysyłane do PBN przez konto bez tokenu dla danej uczelni czekają
+  w kolejce eksportu na zalogowanie do PBN na stronie tej uczelni i po nim
+  wysyłają się same.
+
+Data zapisu tokenu służy BPP do oceny, czy token może być jeszcze ważny
+(ustawienie `PBN_TOKEN_HOURS_GRACE_TIME`). O tym, czy token naprawdę działa,
+rozstrzyga PBN przy pierwszym zapytaniu.
+
+### Po aktualizacji: zaloguj się do PBN ponownie
+
+Przed tą zmianą konto miało jeden token PBN. Starych tokenów nie
+przenosimy — po aktualizacji **każdy, kto pracuje z PBN, loguje się do PBN
+ponownie** (menu **PBN** → **autoryzuj PBN API**), na stronie każdej
+uczelni, dla której pracuje. Dotyczy to także konta do wgrywania danych
+z ustawień uczelni: do czasu jego zalogowania nocne zadania PBN nie mają
+czym się autoryzować, a prace czekają w kolejce eksportu.
+
 ## Wgrywanie wyłącznie opłat do PBN przez API
 
 Pojedyncze rekordy:

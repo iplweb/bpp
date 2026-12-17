@@ -110,7 +110,9 @@ class ImportDashboardView(LoginRequiredMixin, ImportPermissionMixin, TemplateVie
         )
 
         # Sprawdź czy użytkownik ma ważny token PBN
-        context["pbn_token_valid"] = self.request.user.pbn_token_possibly_valid()
+        context["pbn_token_valid"] = self.request.user.pbn_token_possibly_valid(
+            uczelnia
+        )
 
         # Pobierz wydziały i jednostki — multi-hosted: WYŁĄCZNIE tej uczelni,
         # z której idzie request. Bez filtra formularz oferował encje obcych

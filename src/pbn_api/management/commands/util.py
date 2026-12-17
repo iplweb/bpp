@@ -125,11 +125,17 @@ class PBNBaseCommand(BaseCommand):
                 )
             )
         if options.get("user_token") is None:
-            if uczelnia is not None and uczelnia.pbn_api_user_id is not None:
-                options["user_token"] = uczelnia.pbn_api_user.pbn_token
+            # Token PBN jest osobny dla każdej uczelni — bierzemy token
+            # wybranego konta dla aplikacji PBN rozwiązanej uczelni.
+            if uczelnia is None:
+                options["user_token"] = None
+            elif uczelnia.pbn_api_user_id is not None:
+                options["user_token"] = uczelnia.pbn_api_user.pbn_token_dla(uczelnia)
             else:
                 user = BppUser.objects.first()
-                options["user_token"] = user.pbn_token if user is not None else None
+                options["user_token"] = (
+                    user.pbn_token_dla(uczelnia) if user is not None else None
+                )
 
     def get_client(
         self, app_id=None, app_token=None, base_url=None, user_token=None, verbose=False

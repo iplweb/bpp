@@ -3,9 +3,10 @@ DjangoQL (``BppQLSchema``) odsłania model użytkownika (``BppUser``, np. przez
 reverse-relację ``Autor.user``) wyłącznie z polami z białej listy
 (``username``, ``first_name``, ``last_name``) i bez dalszych relacji.
 
-Bez tego ograniczenia pola ``pbn_token`` (żywy token PBN), ``email`` i ``is_superuser``
-stają się filtrowalne → blind oracle: zalogowany redaktor eksfiltruje cudzy
-(nawet superusera) token PBN znak-po-znaku (``user.pbn_token startswith "…"``).
+Bez tego ograniczenia tokeny PBN (relacja ``tokeny_pbn``),
+``email`` i ``is_superuser`` stają się filtrowalne → blind oracle: zalogowany
+redaktor eksfiltruje cudzy (nawet superusera) token PBN znak-po-znaku
+(``user.tokeny_pbn.token startswith "…"``).
 API i publiczny ``/zapytanie/`` używają schematu z allow-listą i NIE były
 podatne — luka dotyczyła wyłącznie pełnego ``BppQLSchema`` (adminy).
 """
@@ -36,13 +37,29 @@ def test_relacja_user_autora_prowadzi_do_ograniczonego_modelu():
 
 
 @pytest.mark.django_db
-def test_filtr_po_user_pbn_token_jest_odrzucony():
-    """Filtr po ``user.pbn_token`` musi być odrzucony jako nieznane pole —
+@pytest.mark.parametrize(
+    "zapytanie",
+    [
+        'user.tokeny_pbn.token = "sekret"',
+    ],
+)
+def test_filtr_po_tokenie_pbn_uzytkownika_jest_odrzucony(zapytanie):
+    """Filtr po tokenie PBN konta musi być odrzucony jako nieznane pole —
     a nie wykonany jako oracle zwracający tak/nie."""
     with pytest.raises(DjangoQLError):
+        apply_search(Autor.objects.all(), zapytanie, schema=BppQLSchema)
+
+
+@pytest.mark.django_db
+def test_filtr_po_tokenach_pbn_przez_uczelnie_jest_odrzucony():
+    """Odwrotna relacja z uczelni do tokenów PBN jej użytkowników też nie
+    jest dostępna (nazwa relacji zawiera „token”)."""
+    from bpp.models import Jednostka
+
+    with pytest.raises(DjangoQLError):
         apply_search(
-            Autor.objects.all(),
-            'user.pbn_token = "sekret"',
+            Jednostka.objects.all(),
+            'uczelnia.tokeny_pbn_uzytkownikow.token ~ "x"',
             schema=BppQLSchema,
         )
 
