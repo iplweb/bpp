@@ -411,25 +411,34 @@ W instalacji z jedną uczelnią pozycji nie ma. Nie ma ich też w trakcie
 z jej powiązania z domeną (*Site*) — tego samego, po którym rozpoznaje
 uczelnię z adresu strony.
 
+Gdy na drugiej uczelni w tej przeglądarce jest już zalogowane **inne
+konto**, BPP go nie podmienia — pokazuje komunikat „Na tej uczelni jest już
+zalogowane konto …”. Żeby przejść, trzeba się z niego najpierw wylogować.
+
 **Bezpieczeństwo:**
 
-- Przejście zaczyna się na domenie docelowej: zapisuje ona w przeglądarce
-  jednorazowe, losowe ciasteczko i dopiero wtedy prosi bieżącą domenę
-  o odnośnik logujący. Odnośnik działa wyłącznie w tej samej przeglądarce,
-  z tym ciasteczkiem. **Odnośnik wysłany komuś innemu (e-mailem,
-  komunikatorem) nikogo nie zaloguje** — ani na konto nadawcy, ani na
-  żadne inne.
-- Odnośnik jest jednorazowy, ważny **60 sekund** i wystawiony dla jednego
-  konta i jednej domeny docelowej. Otwarty drugi raz, po czasie albo na
-  innej domenie nie loguje.
-- Odnośniki prowadzą wyłącznie do domen uczelni zapisanych w BPP, a powrót
-  wyłącznie do ścieżki na tej domenie.
+- Przejście działa tylko po kliknięciu pozycji w menu na bieżącej domenie
+  (formularz z zabezpieczeniem CSRF). Bieżąca domena zapamiętuje to
+  kliknięcie w sesji. Domena docelowa zapisuje w przeglądarce jednorazowe
+  ciasteczko powiązane z tym kliknięciem i przyjmuje odnośnik logujący
+  tylko razem z nim.
+- **Odnośnik wysłany komuś innemu (e-mailem, komunikatorem) nikogo nie
+  zaloguje** — ani na konto nadawcy, ani na konto odbiorcy, ani nie
+  podmieni konta, na którym odbiorca jest już zalogowany. Dotyczy to
+  każdego adresu z przebiegu przejścia, nie tylko ostatniego.
+- Odnośnik logujący jest jednorazowy, ważny **60 sekund** i wystawiony dla
+  jednego konta i jednej domeny docelowej. Odrzucony raz (np. otwarty
+  w innej przeglądarce) przestaje działać.
+- Odnośniki prowadzą wyłącznie do domen uczelni zapisanych w BPP i obsługiwanych
+  przez tę instalację, a powrót — wyłącznie do ścieżki na tej domenie.
 - Na domenie docelowej BPP jeszcze raz sprawdza, czy konto jest aktywne
   i ma dostęp do tej uczelni. Zmiana hasła albo zablokowanie konta w trakcie
   przejścia unieważnia odnośnik.
+- W trakcie **„zaloguj jako inny użytkownik”** przejścia nie ma, a sesja
+  „zaloguj jako” na domenie docelowej nie jest przerywana.
 - Każde przejście i każda odmowa trafia do logów aplikacji (logger
   `bpp.przejscie_miedzy_uczelniami`: konto, domena źródłowa i docelowa,
-  powód odmowy).
+  powód odmowy). Odnośnik logujący jest zamazywany w raportach błędów.
 
 **Typowe problemy:**
 
@@ -439,6 +448,9 @@ uczelnię z adresu strony.
   „przejdź na …” jeszcze raz albo zaloguj się na tej domenie zwykłym
   sposobem. Ten sam komunikat pojawi się, gdy przeglądarka blokuje
   ciasteczka domeny docelowej.
+- **„Na tej uczelni jest już zalogowane konto …”** — w tej przeglądarce na
+  drugiej uczelni pracuje inne konto (np. wspólny komputer). Wyloguj się
+  z niego na tamtej domenie i kliknij „przejdź na …” jeszcze raz.
 - **Konto z Keycloaka lub Microsoftu.** Na drugiej domenie konto zostaje
   przy tej samej metodzie logowania (np. nie dostaje próśb o zmianę hasła
   BPP). Wylogowanie z drugiej domeny wylogowuje też z serwera logowania, ale

@@ -13,10 +13,10 @@ register = template.Library()
 def uczelnie_do_przejscia(context):
     """Inne uczelnie, na które zalogowane konto przejdzie bez logowania.
 
-    Każda pozycja ma ``uczelnia`` i ``url`` (start przejścia na domenie
-    docelowej). Pusta lista przy jednej uczelni, dla zwykłych kont, w sesji
-    „zaloguj jako” i gdy z domeny nie da się ustalić bieżącej uczelni (nie
-    byłoby dokąd wrócić po token) — wtedy szablon nic nie pokazuje.
+    Każda pozycja ma ``uczelnia`` i ``powrot`` (ścieżka bieżącej strony).
+    Pusta lista przy jednej uczelni, dla zwykłych kont, w sesji „zaloguj
+    jako” i gdy z domeny nie da się ustalić bieżącej uczelni (nie byłoby
+    dokąd wrócić po token) — wtedy szablon nic nie pokazuje.
     """
     request = context.get("request")
     if request is None or not hasattr(request, "user"):
@@ -24,11 +24,8 @@ def uczelnie_do_przejscia(context):
     biezaca = getattr(request, "_uczelnia", None)
     if biezaca is None or przejscie.jest_sesja_loginas(request):
         return []
-    sciezka = request.get_full_path()
+    powrot = przejscie.sciezka_powrotu(request)
     return [
-        SimpleNamespace(
-            uczelnia=uczelnia,
-            url=przejscie.adres_startu(request, uczelnia, biezaca, sciezka),
-        )
+        SimpleNamespace(uczelnia=uczelnia, powrot=powrot)
         for uczelnia in przejscie.uczelnie_do_przejscia(request.user, biezaca)
     ]

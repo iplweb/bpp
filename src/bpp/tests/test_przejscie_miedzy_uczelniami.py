@@ -3,10 +3,14 @@
 Klient testowy Django ma jeden słoik ciasteczek dla wszystkich hostów, więc
 „przeglądarkę” udaje ``Przegladarka``: osobny ``Client`` na każdą domenę
 (sesja A nie wycieka na B — tak jak w prawdziwej przeglądarce).
+
+Kroki: 0 — POST na A (``przejdz_na_uczelnie``), 1 — start na B
+(``przejscie_start``), 2 — token na A (``przejscie_wydaj_token``),
+3 — logowanie na B (``przejscie_z_uczelni``).
 """
 
 import html
-from urllib.parse import parse_qs, urlencode, urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit, urlunsplit
 
 import pytest
 from django.contrib.auth import BACKEND_SESSION_KEY, SESSION_KEY
@@ -20,7 +24,8 @@ from bpp.models import BppUser, Uczelnia
 
 HASLO = "Przej" + "scie-1234!"
 ORCID = "orcid_integration.backends.OrcidAuthenticationBackend"
-ENDPOINTY = {"przejscie_start", "przejdz_na_uczelnie", "przejscie_z_uczelni"}
+KROKI_GET = {"przejscie_start", "przejscie_wydaj_token", "przejscie_z_uczelni"}
+POWROT = "/rok/2020/"
 
 
 def _endpoint(url):
@@ -30,11 +35,22 @@ def _endpoint(url):
         return None  # np. ścieżka powrotu, której w testach nie ma
 
 
+def _parametry(url):
+    return {k: v[0] for k, v in parse_qs(urlsplit(url).query).items()}
+
+
+def _z_parametrami(url, **zmiany):
+    czesci = urlsplit(url)
+    parametry = {**_parametry(url), **zmiany}
+    return urlunsplit(czesci._replace(query=urlencode(parametry)))
+
+
 class Przegladarka:
     """Osobny ``Client`` (ciasteczka, sesja) na każdą domenę."""
 
-    def __init__(self):
+    def __init__(self, secure=False):
         self.klienci = {}
+        self.secure = secure
         self.ostatni_host = None
 
     def klient(self, host):
@@ -48,32 +64,67 @@ class Przegladarka:
             sesja[BACKEND_SESSION_KEY] = backend
             sesja.save()
 
-    def get(self, url):
+    def _adres(self, url):
         czesci = urlsplit(url)
         host = czesci.netloc or self.ostatni_host
         self.ostatni_host = host
-        adres = czesci.path + (f"?{czesci.query}" if czesci.query else "")
-        return self.klient(host).get(adres)
+        return host, czesci.path + (f"?{czesci.query}" if czesci.query else "")
+
+    def get(self, url):
+        host, adres = self._adres(url)
+        return self.klient(host).get(adres, secure=self.secure)
+
+    def post(self, url, dane):
+        host, adres = self._adres(url)
+        return self.klient(host).post(adres, dane, secure=self.secure)
+
+    def kliknij(self, site_a, uczelnia_b, powrot=POWROT):
+        """Krok 0: kliknięcie „przejdź na” na A; zwraca odpowiedź (302)."""
+        sciezka = reverse("przejdz_na_uczelnie", args=[uczelnia_b.pk])
+        return self.post(
+            f"http://{site_a.domain}{sciezka}", {przejscie.PARAMETR_POWROTU: powrot}
+        )
 
     def przejdz(self, url, zatrzymaj_na=None):
-        """Idź za przekierowaniami przez endpointy przejścia.
+        """Idź za przekierowaniami przez kroki 1–3.
 
-        ``zatrzymaj_na`` — nazwa endpointu, którego adres zwrócić zamiast
-        go otworzyć (np. żeby „przechwycić” odnośnik z tokenem)."""
+        ``zatrzymaj_na`` — nazwa kroku, którego adres zwrócić zamiast go
+        otworzyć (np. żeby „przechwycić” odnośnik)."""
         while True:
             if _endpoint(url) == zatrzymaj_na:
                 return url
             res = self.get(url)
-            if res.status_code != 302 or _endpoint(res["Location"]) not in ENDPOINTY:
+            if res.status_code != 302 or _endpoint(res["Location"]) not in KROKI_GET:
                 return res
             url = res["Location"]
+
+    def przejdz_na(self, site_a, uczelnia_b, powrot=POWROT, zatrzymaj_na=None):
+        """Pełne przejście od kliknięcia na A."""
+        res = self.kliknij(site_a, uczelnia_b, powrot)
+        assert _endpoint(res["Location"]) == "przejscie_start", res["Location"]
+        return self.przejdz(res["Location"], zatrzymaj_na=zatrzymaj_na)
 
     def zalogowany_na(self, site):
         sesja = self.klient(site.domain).session
         return int(sesja[SESSION_KEY]) if SESSION_KEY in sesja else None
 
+    def kto_na(self, site):
+        """Konto widziane przez kolejne żądanie (nie tylko w sesji)."""
+        res = self.klient(site.domain).get("/", secure=self.secure)
+        user = res.wsgi_request.user
+        return user.pk if user.is_authenticated else None
+
     def backend_na(self, site):
         return self.klient(site.domain).session.get(BACKEND_SESSION_KEY)
+
+    def ciasteczko_stanu(self, site):
+        nazwa = (
+            przejscie.CIASTECZKO_STANU
+            if self.secure
+            else przejscie.CIASTECZKO_STANU_HTTP
+        )
+        ciastko = self.klient(site.domain).cookies.get(nazwa)
+        return ciastko.value if ciastko else None
 
 
 @pytest.fixture(autouse=True)
@@ -104,16 +155,8 @@ def napastnik(uczelnia1, uczelnia2):
     return user
 
 
-def _start(site_b, uczelnia_a, next_="/rok/2020/"):
-    zapytanie = urlencode({"z": uczelnia_a.pk, "next": next_})
-    return f"http://{site_b.domain}{reverse('przejscie_start')}?{zapytanie}"
-
-
-def _odnosnik_z_tokenem(przegladarka, site2, uczelnia1, **kw):
-    """Kroki 1–2 w ``przegladarka``; zwraca (nieotwarty) adres kroku 3."""
-    return przegladarka.przejdz(
-        _start(site2, uczelnia1, **kw), zatrzymaj_na="przejscie_z_uczelni"
-    )
+def _na_logowanie(res):
+    return urlsplit(res["Location"]).path == reverse("login_form")
 
 
 # --- Przebieg poprawny ---
@@ -126,13 +169,44 @@ def test_pelne_przejscie_loguje_na_drugiej_domenie(
     p = Przegladarka()
     p.zaloguj(redaktor, site1)
 
-    res = p.przejdz(_start(site2, uczelnia1))
+    res = p.przejdz_na(site1, uczelnia2)
 
     assert res.status_code == 302
-    assert res["Location"] == "/rok/2020/"
+    assert res["Location"] == POWROT
     assert res["Referrer-Policy"] == "no-referrer"
     assert p.zalogowany_na(site2) == redaktor.pk
+    assert p.kto_na(site2) == redaktor.pk
     assert p.backend_na(site2) == przejscie.DOMYSLNY_BACKEND
+
+
+@pytest.mark.django_db
+def test_pelne_przejscie_po_https(redaktor, site1, site2, uczelnia1, uczelnia2):
+    p = Przegladarka(secure=True)
+    p.zaloguj(redaktor, site1)
+
+    res = p.przejdz_na(site1, uczelnia2)
+
+    assert res["Location"] == POWROT
+    assert p.kto_na(site2) == redaktor.pk
+
+
+@pytest.mark.django_db
+def test_https_ignoruje_ciasteczko_bez_prefiksu(
+    redaktor, site1, site2, uczelnia1, uczelnia2
+):
+    """Przy HTTPS liczy się tylko ``__Host-`` — ciasteczko bez prefiksu (np.
+    podrzucone z subdomeny) nie zastąpi go."""
+    p = Przegladarka(secure=True)
+    p.zaloguj(redaktor, site1)
+    odnosnik = p.przejdz_na(site1, uczelnia2, zatrzymaj_na="przejscie_z_uczelni")
+    klient_b = p.klient(site2.domain)
+    wartosc = klient_b.cookies[przejscie.CIASTECZKO_STANU].value
+    del klient_b.cookies[przejscie.CIASTECZKO_STANU]
+    klient_b.cookies[przejscie.CIASTECZKO_STANU_HTTP] = wartosc
+
+    p.get(odnosnik)
+
+    assert p.zalogowany_na(site2) is None
 
 
 @pytest.mark.django_db
@@ -142,19 +216,37 @@ def test_kroki_ida_tylko_przez_domeny_uczelni(
     p = Przegladarka()
     p.zaloguj(redaktor, site1)
 
-    krok1 = p.get(_start(site2, uczelnia1))
+    krok0 = p.kliknij(site1, uczelnia2)
+    krok1 = p.get(krok0["Location"])
     krok2 = p.get(krok1["Location"])
 
+    assert urlsplit(krok0["Location"]).netloc == site2.domain
     assert urlsplit(krok1["Location"]).netloc == site1.domain
     assert urlsplit(krok2["Location"]).netloc == site2.domain
-    assert krok1["Referrer-Policy"] == krok2["Referrer-Policy"] == "no-referrer"
+    for res in (krok0, krok1, krok2):
+        assert res["Referrer-Policy"] == "no-referrer"
+    assert przejscie.PARAMETR_TOKENU in _parametry(krok2["Location"])
 
 
 @pytest.mark.django_db
-def test_ciasteczko_stanu_host_only_https(site1, site2, uczelnia1, uczelnia2):
-    res = Client(HTTP_HOST=site2.domain).get(
-        reverse("przejscie_start"), {"z": uczelnia1.pk}, secure=True
-    )
+def test_port_z_hosta_nie_trafia_do_adresu(
+    redaktor, site1, site2, uczelnia1, uczelnia2, settings
+):
+    settings.DEBUG = False
+    p = Przegladarka()
+    p.zaloguj(redaktor, site1)
+    p.klienci[site1.domain].defaults["HTTP_HOST"] = f"{site1.domain}:9999"
+
+    res = p.kliknij(site1, uczelnia2)
+
+    assert urlsplit(res["Location"]).netloc == site2.domain
+
+
+@pytest.mark.django_db
+def test_ciasteczko_stanu_host_only_https(redaktor, site1, site2, uczelnia1, uczelnia2):
+    p = Przegladarka(secure=True)
+    p.zaloguj(redaktor, site1)
+    res = p.get(p.kliknij(site1, uczelnia2)["Location"])
 
     ciastko = res.cookies[przejscie.CIASTECZKO_STANU]
     assert ciastko["secure"]
@@ -171,7 +263,7 @@ def test_backend_zachowany(redaktor, site1, site2, uczelnia1, uczelnia2):
     p = Przegladarka()
     p.zaloguj(redaktor, site1, backend=ORCID)
 
-    p.przejdz(_start(site2, uczelnia1))
+    p.przejdz_na(site1, uczelnia2)
 
     assert p.backend_na(site2) == ORCID
 
@@ -182,7 +274,7 @@ def test_nieznany_backend_zastapiony_domyslnym(
 ):
     p = Przegladarka()
     p.zaloguj(redaktor, site1, backend=ORCID)
-    odnosnik = _odnosnik_z_tokenem(p, site2, uczelnia1)
+    odnosnik = p.przejdz_na(site1, uczelnia2, zatrzymaj_na="przejscie_z_uczelni")
     settings.AUTHENTICATION_BACKENDS = [przejscie.DOMYSLNY_BACKEND]
 
     p.get(odnosnik)
@@ -191,72 +283,235 @@ def test_nieznany_backend_zastapiony_domyslnym(
 
 
 @pytest.mark.django_db
-def test_obcy_next_nie_wychodzi_poza_domene(
-    redaktor, site1, site2, uczelnia1, uczelnia2
+@pytest.mark.parametrize(
+    "powrot,oczekiwany",
+    [
+        ("//evil.example.org/", "/"),
+        ("https://evil.example.org/", "/"),
+        ("/szukaj/?next=/rok/2020/", "/szukaj/?next=/rok/2020/"),
+    ],
+)
+def test_sciezka_powrotu(
+    redaktor, site1, site2, uczelnia1, uczelnia2, powrot, oczekiwany
 ):
     p = Przegladarka()
     p.zaloguj(redaktor, site1)
 
-    res = p.przejdz(_start(site2, uczelnia1, next_="//evil.example.org/"))
+    res = p.przejdz_na(site1, uczelnia2, powrot=powrot)
 
-    assert res["Location"] == "/"
+    assert res["Location"] == oczekiwany
     assert p.zalogowany_na(site2) == redaktor.pk
 
 
-# --- Login CSRF: cudzy odnośnik nie loguje ---
+@pytest.mark.django_db
+def test_powtorka_w_tej_samej_przegladarce_bez_bledu(
+    redaktor, site1, site2, uczelnia1, uczelnia2
+):
+    """Odświeżenie / „wstecz” po udanym przejściu: dalej zalogowany, powrót
+    na stronę, bez wyrzucania na logowanie."""
+    p = Przegladarka()
+    p.zaloguj(redaktor, site1)
+    odnosnik = p.przejdz_na(site1, uczelnia2, zatrzymaj_na="przejscie_z_uczelni")
+    p.get(odnosnik)
+
+    res = p.get(odnosnik)
+
+    assert res["Location"] == POWROT
+    assert p.kto_na(site2) == redaktor.pk
 
 
 @pytest.mark.django_db
-def test_cudzy_odnosnik_nie_loguje_w_innej_przegladarce(
+def test_to_samo_konto_juz_zalogowane_na_b(
+    redaktor, site1, site2, uczelnia1, uczelnia2
+):
+    p = Przegladarka()
+    p.zaloguj(redaktor, site1)
+    p.zaloguj(redaktor, site2)
+
+    res = p.przejdz_na(site1, uczelnia2)
+
+    assert res["Location"] == POWROT
+    assert p.kto_na(site2) == redaktor.pk
+
+
+# --- Cudzy odnośnik nikogo nie loguje (login CSRF / podmiana sesji) ---
+
+
+@pytest.mark.django_db
+def test_odnosnik_z_tokenem_w_innej_przegladarce(
     napastnik, site1, site2, uczelnia1, uczelnia2
 ):
-    """Napastnik przechwytuje własny odnośnik z tokenem i podsyła go ofierze."""
+    """Napastnik przechwytuje własny odnośnik z tokenem i podsyła ofierze."""
     atak = Przegladarka()
     atak.zaloguj(napastnik, site1)
-    odnosnik = _odnosnik_z_tokenem(atak, site2, uczelnia1)
+    odnosnik = atak.przejdz_na(site1, uczelnia2, zatrzymaj_na="przejscie_z_uczelni")
 
     ofiara = Przegladarka()
     res = ofiara.get(odnosnik)
 
-    assert ofiara.zalogowany_na(site2) is None
-    assert urlsplit(res["Location"]).path == reverse("login_form")
+    assert ofiara.kto_na(site2) is None
+    assert _na_logowanie(res)
 
 
 @pytest.mark.django_db
-def test_cudzy_odnosnik_nie_podmienia_konta_ofiary(
+def test_odrzucony_token_jest_zuzyty(redaktor, site1, site2, uczelnia1, uczelnia2):
+    """Token, który raz odrzucono (np. w cudzej przeglądarce), nie zadziała
+    później — nawet z właściwym ciasteczkiem stanu."""
+    p = Przegladarka()
+    p.zaloguj(redaktor, site1)
+    odnosnik = p.przejdz_na(site1, uczelnia2, zatrzymaj_na="przejscie_z_uczelni")
+    Przegladarka().get(odnosnik)
+
+    res = p.get(odnosnik)
+
+    assert p.zalogowany_na(site2) is None
+    assert _na_logowanie(res)
+
+
+@pytest.mark.django_db
+def test_podeslany_link_startowy_nie_podmienia_konta(
     redaktor, napastnik, site1, site2, uczelnia1, uczelnia2
 ):
-    """Ofiara ma własne, świeże ciasteczko stanu i jest zalogowana na B jako
-    ona — odnośnik napastnika nadal nic nie zmienia."""
+    """Wspólna przeglądarka: Alicja na A, Bob na B. Ktoś podsyła link
+    startowy (krok 1) — Bob zostaje Bobem."""
     atak = Przegladarka()
     atak.zaloguj(napastnik, site1)
-    odnosnik = _odnosnik_z_tokenem(atak, site2, uczelnia1)
+    link_startowy = atak.kliknij(site1, uczelnia2)["Location"]
 
-    ofiara = Przegladarka()
-    ofiara.zaloguj(redaktor, site1)
-    ofiara.przejdz(_start(site2, uczelnia1))
-    ofiara.get(_start(site2, uczelnia1))  # świeże ciasteczko stanu ofiary
-    ofiara.get(odnosnik)
+    wspolna = Przegladarka()
+    wspolna.zaloguj(redaktor, site1)
+    wspolna.zaloguj(napastnik, site2)
+    wspolna.przejdz(link_startowy)
 
-    assert ofiara.zalogowany_na(site2) == redaktor.pk
+    assert wspolna.kto_na(site2) == napastnik.pk
 
 
 @pytest.mark.django_db
-def test_wymuszony_krok2_nie_loguje_ofiary(
-    redaktor, site1, site2, uczelnia1, uczelnia2
+def test_podeslany_link_startowy_nie_loguje_anonimowego(
+    redaktor, napastnik, site1, site2, uczelnia1, uczelnia2
 ):
-    """Napastnik zna hash swojego stanu i wysyła ofierze link do kroku 2 na A.
-    Token wystawi się dla OFIARY i trafi tylko do jej przeglądarki (napastnik
-    go nie zobaczy), a tam nie pasuje do jej stanu — nikt nie jest logowany."""
     atak = Przegladarka()
-    link_do_kroku2 = atak.get(_start(site2, uczelnia1))["Location"]
+    atak.zaloguj(napastnik, site1)
+    link_startowy = atak.kliknij(site1, uczelnia2)["Location"]
 
     ofiara = Przegladarka()
     ofiara.zaloguj(redaktor, site1)
-    res = ofiara.przejdz(link_do_kroku2)
+    ofiara.przejdz(link_startowy)
 
-    assert ofiara.zalogowany_na(site2) is None
-    assert urlsplit(res["Location"]).path == reverse("login_form")
+    assert ofiara.kto_na(site2) is None
+
+
+@pytest.mark.django_db
+def test_podeslany_link_do_kroku2_nie_wystawia_tokenu(
+    redaktor, napastnik, site1, site2, uczelnia1, uczelnia2
+):
+    """Napastnik zna swój stan i nonce, wysyła zalogowanej ofierze link do
+    kroku 2. Sesja ofiary na A nie ma tego nonce — tokenu nie ma."""
+    atak = Przegladarka()
+    atak.zaloguj(napastnik, site1)
+    link_krok2 = atak.przejdz_na(site1, uczelnia2, zatrzymaj_na="przejscie_wydaj_token")
+
+    ofiara = Przegladarka()
+    ofiara.zaloguj(redaktor, site1)
+    res = ofiara.get(link_krok2)
+
+    assert przejscie.PARAMETR_TOKENU not in _parametry(res["Location"])
+    assert ofiara.kto_na(site2) is None
+
+
+@pytest.mark.django_db
+def test_podejrzany_stan_ofiary_nie_loguje_jej_na_konto_napastnika(
+    redaktor, napastnik, site1, site2, uczelnia1, uczelnia2
+):
+    """Napastnik podejrzał adres kroku 2 ofiary (jej hash stanu i nonce).
+    Bierze na A token dla siebie z hashem ofiary (własny nonce) i podsyła
+    go ofierze w trakcie jej przejścia — ofiara nie zostaje napastnikiem."""
+    ofiara = Przegladarka()
+    ofiara.zaloguj(redaktor, site1)
+    link_ofiary = ofiara.przejdz_na(
+        site1, uczelnia2, zatrzymaj_na="przejscie_wydaj_token"
+    )
+    stan_ofiary = _parametry(link_ofiary)[przejscie.PARAMETR_STANU]
+
+    atak = Przegladarka()
+    atak.zaloguj(napastnik, site1)
+    link_ataku = atak.przejdz_na(site1, uczelnia2, zatrzymaj_na="przejscie_wydaj_token")
+    res = atak.get(
+        _z_parametrami(link_ataku, **{przejscie.PARAMETR_STANU: stan_ofiary})
+    )
+    odnosnik_napastnika = res["Location"]
+    assert przejscie.PARAMETR_TOKENU in _parametry(odnosnik_napastnika)
+
+    ofiara.get(odnosnik_napastnika)
+
+    assert ofiara.kto_na(site2) is None
+
+    # Nonce ofiary w sesji napastnika nic nie daje.
+    res = atak.get(
+        _z_parametrami(
+            link_ofiary,
+            **{przejscie.PARAMETR_INICJACJI: _parametry(link_ofiary)["inicjacja"]},
+        )
+    )
+    assert przejscie.PARAMETR_TOKENU not in _parametry(res["Location"])
+
+
+@pytest.mark.django_db
+def test_wlasne_klikniecie_nie_podmienia_innego_konta_na_b(
+    redaktor, napastnik, site1, site2, uczelnia1, uczelnia2
+):
+    """Alicja na A sama klika „przejdź na B”, a na B jest zalogowany Bob —
+    Bob nie zostaje wylogowany, Alicja dostaje komunikat."""
+    p = Przegladarka()
+    p.zaloguj(redaktor, site1)
+    p.zaloguj(napastnik, site2)
+
+    res = p.przejdz_na(site1, uczelnia2)
+
+    assert res["Location"] == "/"
+    assert p.kto_na(site2) == napastnik.pk
+
+
+@pytest.mark.django_db
+def test_sesja_loginas_na_b_nie_jest_podmieniana(
+    redaktor, napastnik, site1, site2, uczelnia1, uczelnia2
+):
+    """Na B trwa „zaloguj jako” (tu jako ``napastnik``) — przejście jej nie
+    przerywa ani nie podmienia konta."""
+    from loginas import settings as la_settings
+
+    p = Przegladarka()
+    p.zaloguj(redaktor, site1)
+    p.zaloguj(napastnik, site2)
+    sesja = p.klient(site2.domain).session
+    sesja[la_settings.USER_SESSION_FLAG] = "1"
+    sesja.save()
+
+    p.przejdz_na(site1, uczelnia2)
+
+    assert la_settings.USER_SESSION_FLAG in p.klient(site2.domain).session
+    assert p.kto_na(site2) == napastnik.pk
+
+
+@pytest.mark.django_db
+def test_krok0_wymaga_csrf(redaktor, site1, uczelnia2):
+    klient = Client(HTTP_HOST=site1.domain, enforce_csrf_checks=True)
+    klient.force_login(redaktor, backend=przejscie.DOMYSLNY_BACKEND)
+
+    res = klient.post(reverse("przejdz_na_uczelnie", args=[uczelnia2.pk]))
+
+    assert res.status_code == 403
+
+
+@pytest.mark.django_db
+def test_krok0_get_odrzucony(redaktor, site1, uczelnia2):
+    p = Przegladarka()
+    p.zaloguj(redaktor, site1)
+
+    sciezka = reverse("przejdz_na_uczelnie", args=[uczelnia2.pk])
+    res = p.get(f"http://{site1.domain}{sciezka}")
+
+    assert res.status_code == 405
 
 
 # --- Odrzucone tokeny ---
@@ -264,12 +519,11 @@ def test_wymuszony_krok2_nie_loguje_ofiary(
 
 @pytest.mark.django_db
 def test_token_jednorazowy(redaktor, site1, site2, uczelnia1, uczelnia2):
-    """Ponowne użycie odrzuca ``last_login`` — nawet ktoś, kto zna i token,
-    i stan (np. powtórka przechwyconego żądania)."""
+    """Ktoś, kto zna i token, i ciasteczko stanu, nie użyje go drugi raz."""
     p = Przegladarka()
     p.zaloguj(redaktor, site1)
-    odnosnik = _odnosnik_z_tokenem(p, site2, uczelnia1)
-    stan = p.klient(site2.domain).cookies[przejscie.CIASTECZKO_STANU_HTTP].value
+    odnosnik = p.przejdz_na(site1, uczelnia2, zatrzymaj_na="przejscie_z_uczelni")
+    stan = p.ciasteczko_stanu(site2)
 
     p.get(odnosnik)
     assert p.zalogowany_na(site2) == redaktor.pk
@@ -279,14 +533,14 @@ def test_token_jednorazowy(redaktor, site1, site2, uczelnia1, uczelnia2):
     res = druga.get(odnosnik)
 
     assert druga.zalogowany_na(site2) is None
-    assert urlsplit(res["Location"]).path == reverse("login_form")
+    assert _na_logowanie(res)
 
 
 @pytest.mark.django_db
 def test_krok3_kasuje_ciasteczko_stanu(redaktor, site1, site2, uczelnia1, uczelnia2):
     p = Przegladarka()
     p.zaloguj(redaktor, site1)
-    odnosnik = _odnosnik_z_tokenem(p, site2, uczelnia1)
+    odnosnik = p.przejdz_na(site1, uczelnia2, zatrzymaj_na="przejscie_z_uczelni")
 
     res = p.get(odnosnik)
 
@@ -297,7 +551,7 @@ def test_krok3_kasuje_ciasteczko_stanu(redaktor, site1, site2, uczelnia1, uczeln
 def test_token_wygasly(redaktor, site1, site2, uczelnia1, uczelnia2, monkeypatch):
     p = Przegladarka()
     p.zaloguj(redaktor, site1)
-    odnosnik = _odnosnik_z_tokenem(p, site2, uczelnia1)
+    odnosnik = p.przejdz_na(site1, uczelnia2, zatrzymaj_na="przejscie_z_uczelni")
     monkeypatch.setattr(przejscie, "CZAS_WAZNOSCI", -1)
 
     p.get(odnosnik)
@@ -307,18 +561,42 @@ def test_token_wygasly(redaktor, site1, site2, uczelnia1, uczelnia2, monkeypatch
 
 @pytest.mark.django_db
 def test_token_na_innym_site_odrzucony(redaktor, site1, site2, uczelnia1, uczelnia2):
-    """Token wystawiony dla B nie zaloguje na A (ani na żadnej innej domenie)."""
+    """Token wystawiony dla B nie zaloguje na A (nawet z ciasteczkiem stanu)."""
     p = Przegladarka()
     p.zaloguj(redaktor, site1)
-    odnosnik = _odnosnik_z_tokenem(p, site2, uczelnia1)
+    odnosnik = p.przejdz_na(site1, uczelnia2, zatrzymaj_na="przejscie_z_uczelni")
     czesci = urlsplit(odnosnik)
-    stan = p.klient(site2.domain).cookies[przejscie.CIASTECZKO_STANU_HTTP].value
 
     inny = Przegladarka()
-    inny.klient(site1.domain).cookies[przejscie.CIASTECZKO_STANU_HTTP] = stan
+    inny.klient(site1.domain).cookies[przejscie.CIASTECZKO_STANU_HTTP] = (
+        p.ciasteczko_stanu(site2)
+    )
     inny.get(f"http://{site1.domain}{czesci.path}?{czesci.query}")
 
     assert inny.zalogowany_na(site1) is None
+
+
+@pytest.mark.django_db
+def test_zmieniony_podpis_odrzucony(redaktor, site1, site2, uczelnia1, uczelnia2):
+    """Prawdziwy token i ciasteczko, zmieniony tylko podpis → odmowa; ten sam
+    token z właściwym podpisem nadal działa (podpis był jedyną przeszkodą)."""
+    p = Przegladarka()
+    p.zaloguj(redaktor, site1)
+    odnosnik = p.przejdz_na(site1, uczelnia2, zatrzymaj_na="przejscie_z_uczelni")
+    token = _parametry(odnosnik)[przejscie.PARAMETR_TOKENU]
+    tresc, _, podpis = token.rpartition(":")
+    zly = f"{tresc}:{'A' if podpis[0] != 'A' else 'B'}{podpis[1:]}"
+
+    stan = p.ciasteczko_stanu(site2)
+
+    p.get(_z_parametrami(odnosnik, **{przejscie.PARAMETR_TOKENU: zly}))
+    assert p.zalogowany_na(site2) is None
+
+    # Nieudana próba kasuje ciasteczko stanu — przywracamy je, żeby sprawdzić,
+    # że sam token (z dobrym podpisem) był jeszcze ważny.
+    p.klient(site2.domain).cookies[przejscie.CIASTECZKO_STANU_HTTP] = stan
+    p.get(odnosnik)
+    assert p.zalogowany_na(site2) == redaktor.pk
 
 
 @pytest.mark.django_db
@@ -326,7 +604,7 @@ def test_podrobiony_token_odrzucony(redaktor, site2, uczelnia2):
     token = signing.dumps({"u": redaktor.pk, "s": site2.pk}, salt="inny-salt")
 
     p = Przegladarka()
-    p.get(f"http://{site2.domain}{reverse('przejscie_z_uczelni')}?t={token}")
+    p.get(f"http://{site2.domain}{reverse('przejscie_z_uczelni')}?token={token}")
 
     assert p.zalogowany_na(site2) is None
 
@@ -337,7 +615,7 @@ def test_konto_dezaktywowane_po_wystawieniu(
 ):
     p = Przegladarka()
     p.zaloguj(redaktor, site1)
-    odnosnik = _odnosnik_z_tokenem(p, site2, uczelnia1)
+    odnosnik = p.przejdz_na(site1, uczelnia2, zatrzymaj_na="przejscie_z_uczelni")
     BppUser.objects.filter(pk=redaktor.pk).update(is_active=False)
 
     p.get(odnosnik)
@@ -349,7 +627,7 @@ def test_konto_dezaktywowane_po_wystawieniu(
 def test_zmiana_hasla_uniewaznia_token(redaktor, site1, site2, uczelnia1, uczelnia2):
     p = Przegladarka()
     p.zaloguj(redaktor, site1)
-    odnosnik = _odnosnik_z_tokenem(p, site2, uczelnia1)
+    odnosnik = p.przejdz_na(site1, uczelnia2, zatrzymaj_na="przejscie_z_uczelni")
     redaktor.set_password(HASLO[::-1])  # inne niż poprzednie
     redaktor.save()
 
@@ -362,7 +640,7 @@ def test_zmiana_hasla_uniewaznia_token(redaktor, site1, site2, uczelnia1, uczeln
 def test_odebrany_dostep_po_wystawieniu(redaktor, site1, site2, uczelnia1, uczelnia2):
     p = Przegladarka()
     p.zaloguj(redaktor, site1)
-    odnosnik = _odnosnik_z_tokenem(p, site2, uczelnia1)
+    odnosnik = p.przejdz_na(site1, uczelnia2, zatrzymaj_na="przejscie_z_uczelni")
     redaktor.accessible_uczelnie.remove(uczelnia2)
 
     p.get(odnosnik)
@@ -370,56 +648,51 @@ def test_odebrany_dostep_po_wystawieniu(redaktor, site1, site2, uczelnia1, uczel
     assert p.zalogowany_na(site2) is None
 
 
-# --- Krok 2 (A) odrzucony ---
+@pytest.mark.django_db
+def test_token_nie_zawiera_hasha_sesji(redaktor, site1, site2, uczelnia1, uczelnia2):
+    p = Przegladarka()
+    p.zaloguj(redaktor, site1)
+    odnosnik = p.przejdz_na(site1, uczelnia2, zatrzymaj_na="przejscie_z_uczelni")
+    payload = signing.loads(
+        _parametry(odnosnik)[przejscie.PARAMETR_TOKENU], salt=przejscie.SALT
+    )
+
+    assert redaktor.get_session_auth_hash() not in payload.values()
 
 
-def _krok2(site, uczelnia, stan="a" * 64, next_="/rok/2020/"):
-    zapytanie = urlencode({przejscie.PARAMETR_STANU: stan, "next": next_})
-    sciezka = reverse("przejdz_na_uczelnie", args=[uczelnia.pk])
-    return f"http://{site.domain}{sciezka}?{zapytanie}"
+# --- Krok 0 i 2 (A) odrzucone ---
 
 
 @pytest.mark.django_db
-def test_krok2_bez_dostepu_do_uczelni(staff_user_uczelnia1, site1, uczelnia2):
+def test_krok0_bez_dostepu_do_uczelni(staff_user_uczelnia1, site1, uczelnia2):
     p = Przegladarka()
     p.zaloguj(staff_user_uczelnia1, site1)
 
-    res = p.get(_krok2(site1, uczelnia2))
+    res = p.kliknij(site1, uczelnia2)
 
-    assert res["Location"] == "/rok/2020/"
+    assert res["Location"] == POWROT
 
 
 @pytest.mark.django_db
-def test_krok2_zwykle_konto(site1, uczelnia1, uczelnia2):
+def test_krok0_zwykle_konto(site1, uczelnia1, uczelnia2):
     p = Przegladarka()
     p.zaloguj(_konto("autor"), site1)
 
-    res = p.get(_krok2(site1, uczelnia2))
+    res = p.kliknij(site1, uczelnia2)
 
-    assert res["Location"] == "/rok/2020/"
-
-
-@pytest.mark.django_db
-@pytest.mark.parametrize("stan", ["", "x", "A" * 64, "g" * 64])
-def test_krok2_bez_poprawnego_stanu(redaktor, site1, uczelnia2, stan):
-    p = Przegladarka()
-    p.zaloguj(redaktor, site1)
-
-    res = p.get(_krok2(site1, uczelnia2, stan=stan))
-
-    assert res["Location"] == "/rok/2020/"
+    assert res["Location"] == POWROT
 
 
 @pytest.mark.django_db
-def test_krok2_niezalogowany_idzie_na_logowanie(site1, uczelnia2):
-    res = Przegladarka().get(_krok2(site1, uczelnia2))
+def test_krok0_niezalogowany_idzie_na_logowanie(site1, uczelnia2):
+    res = Przegladarka().kliknij(site1, uczelnia2)
 
     assert urlsplit(res["Location"]).netloc == ""
-    assert urlsplit(res["Location"]).path == reverse("login_form")
+    assert _na_logowanie(res)
 
 
 @pytest.mark.django_db
-def test_krok2_sesja_loginas(redaktor, site1, uczelnia2):
+def test_krok0_sesja_loginas(redaktor, site1, uczelnia2):
     from loginas import settings as la_settings
 
     p = Przegladarka()
@@ -428,9 +701,53 @@ def test_krok2_sesja_loginas(redaktor, site1, uczelnia2):
     sesja[la_settings.USER_SESSION_FLAG] = "1"
     sesja.save()
 
-    res = p.get(_krok2(site1, uczelnia2))
+    res = p.kliknij(site1, uczelnia2)
 
-    assert res["Location"] == "/rok/2020/"
+    assert res["Location"] == POWROT
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("stan", ["", "x", "A" * 64, "g" * 64])
+def test_krok2_bez_poprawnego_stanu(redaktor, site1, site2, uczelnia1, uczelnia2, stan):
+    p = Przegladarka()
+    p.zaloguj(redaktor, site1)
+    link = p.przejdz_na(site1, uczelnia2, zatrzymaj_na="przejscie_wydaj_token")
+
+    res = p.get(_z_parametrami(link, **{przejscie.PARAMETR_STANU: stan}))
+
+    assert res["Location"] == POWROT
+
+
+@pytest.mark.django_db
+def test_krok2_inicjacja_jednorazowa(redaktor, site1, site2, uczelnia1, uczelnia2):
+    p = Przegladarka()
+    p.zaloguj(redaktor, site1)
+    link = p.przejdz_na(site1, uczelnia2, zatrzymaj_na="przejscie_wydaj_token")
+
+    pierwszy = p.get(link)
+    drugi = p.get(link)
+
+    assert przejscie.PARAMETR_TOKENU in _parametry(pierwszy["Location"])
+    assert przejscie.PARAMETR_TOKENU not in _parametry(drugi["Location"])
+
+
+@pytest.mark.django_db
+def test_krok2_inicjacja_dla_innej_uczelni(
+    redaktor, site1, site2, uczelnia1, uczelnia2
+):
+    trzecia = baker.make(Uczelnia, skrot="U3", nazwa="Uczelnia Trzecia")
+    redaktor.accessible_uczelnie.add(trzecia)
+    p = Przegladarka()
+    p.zaloguj(redaktor, site1)
+    link = p.przejdz_na(site1, uczelnia2, zatrzymaj_na="przejscie_wydaj_token")
+    czesci = urlsplit(link)
+    inny = czesci._replace(
+        path=reverse("przejscie_wydaj_token", args=[trzecia.pk])
+    ).geturl()
+
+    res = p.get(inny)
+
+    assert przejscie.PARAMETR_TOKENU not in _parametry(res["Location"])
 
 
 # --- Krok 1 (B) odrzucony ---
@@ -440,21 +757,43 @@ def test_krok2_sesja_loginas(redaktor, site1, uczelnia2):
 @pytest.mark.parametrize("z", ["", "abc", "999999"])
 def test_start_z_nieznana_uczelnia_zrodlowa(site2, uczelnia1, uczelnia2, z):
     res = Client(HTTP_HOST=site2.domain).get(
-        reverse("przejscie_start"), {"z": z, "next": "/rok/2020/"}
+        reverse("przejscie_start"),
+        {"z": z, "inicjacja": "x" * 43, "powrot": POWROT},
     )
 
-    assert res["Location"] == "/rok/2020/"
+    assert res["Location"] == POWROT
     assert przejscie.CIASTECZKO_STANU_HTTP not in res.cookies
 
 
 @pytest.mark.django_db
 def test_start_ta_sama_uczelnia(site2, uczelnia1, uczelnia2):
     res = Client(HTTP_HOST=site2.domain).get(
-        reverse("przejscie_start"), {"z": uczelnia2.pk}
+        reverse("przejscie_start"), {"z": uczelnia2.pk, "inicjacja": "x" * 43}
     )
 
     assert res["Location"] == "/"
     assert przejscie.CIASTECZKO_STANU_HTTP not in res.cookies
+
+
+@pytest.mark.django_db
+def test_start_bez_inicjacji(site2, uczelnia1, uczelnia2):
+    res = Client(HTTP_HOST=site2.domain).get(
+        reverse("przejscie_start"), {"z": uczelnia1.pk}
+    )
+
+    assert przejscie.CIASTECZKO_STANU_HTTP not in res.cookies
+
+
+@pytest.mark.django_db
+def test_start_zrodlo_spoza_allowed_hosts(site1, site2, uczelnia1, uczelnia2, settings):
+    settings.ALLOWED_HOSTS = [site2.domain]
+
+    res = Client(HTTP_HOST=site2.domain).get(
+        reverse("przejscie_start"), {"z": uczelnia1.pk, "inicjacja": "x" * 43}
+    )
+
+    assert przejscie.CIASTECZKO_STANU_HTTP not in res.cookies
+    assert urlsplit(res["Location"]).netloc == ""
 
 
 @pytest.mark.parametrize(
@@ -466,6 +805,7 @@ def test_start_ta_sama_uczelnia(site2, uczelnia1, uczelnia2):
         ("/\\evil.example.org/", "/"),
         ("javascript:alert(1)", "/"),
         ("/a\r\nLocation: x", "/"),
+        ("/" + "a" * 2000, "/"),
         ("", "/"),
         (None, "/"),
     ],
@@ -518,14 +858,16 @@ def test_lista_pomija_uczelnie_w_koszu(superuser_multisite, uczelnia1, uczelnia2
     assert przejscie.uczelnie_do_przejscia(superuser_multisite, uczelnia1) == []
 
 
+@pytest.mark.django_db
+def test_lista_pomija_domeny_spoza_allowed_hosts(
+    superuser_multisite, uczelnia1, uczelnia2, site1, settings
+):
+    settings.ALLOWED_HOSTS = [site1.domain]
+
+    assert przejscie.uczelnie_do_przejscia(superuser_multisite, uczelnia1) == []
+
+
 # --- Menu ---
-
-
-def _start_w_menu(tresc, site2):
-    tresc = html.unescape(tresc)
-    prefiks = f"http://{site2.domain}{reverse('przejscie_start')}?"
-    assert prefiks in tresc
-    return parse_qs(tresc.split(prefiks, 1)[1].split('"', 1)[0])
 
 
 @pytest.mark.django_db
@@ -535,11 +877,12 @@ def test_menu_pokazuje_przejscie_w_instalacji_wielouczelnianej(
     p = Przegladarka()
     p.zaloguj(redaktor, site1)
 
-    tresc = p.get(f"http://{site1.domain}/").content.decode()
+    tresc = html.unescape(p.get(f"http://{site1.domain}/").content.decode())
 
     assert f"przejdź na {uczelnia2.skrot}" in tresc
     assert f"przejdź na {uczelnia1.skrot}" not in tresc
-    assert _start_w_menu(tresc, site2)["z"] == [str(uczelnia1.pk)]
+    assert reverse("przejdz_na_uczelnie", args=[uczelnia2.pk]) in tresc
+    assert 'method="post"' in tresc
 
 
 @pytest.mark.django_db
@@ -550,7 +893,8 @@ def test_menu_admina_pokazuje_przejscie(redaktor, site1, site2, uczelnia1, uczel
     tresc = p.get(f"http://{site1.domain}{reverse('admin:index')}").content.decode()
 
     assert f"🏛️ przejdź na {uczelnia2.skrot}" in tresc
-    assert _start_w_menu(tresc, site2)["next"] == [reverse("admin:index")]
+    assert reverse("przejdz_na_uczelnie", args=[uczelnia2.pk]) in tresc
+    assert f'name="powrot" value="{reverse("admin:index")}"' in tresc
 
 
 @pytest.mark.django_db
@@ -558,3 +902,4 @@ def test_menu_bez_przejscia_przy_jednej_uczelni(admin_client, uczelnia):
     tresc = admin_client.get("/").content.decode()
 
     assert "przejdź na" not in tresc
+    assert "przejscie-miedzy-uczelniami.js" not in tresc

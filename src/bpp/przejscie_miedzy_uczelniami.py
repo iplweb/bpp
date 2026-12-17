@@ -7,40 +7,60 @@ z osobna.
 
 Przebieg (A — domena, na której konto jest zalogowane, B — docelowa):
 
-1. **B, start** (``ustaw_stan``) — link w menu na A prowadzi najpierw na B.
-   B zapisuje w przeglądarce losowe ciasteczko stanu (``__Host-``, HttpOnly)
-   i odsyła na A z hashem tego stanu w adresie.
-2. **A, token** (``wystaw_token``) — podpisany token ważny ``CZAS_WAZNOSCI``
-   sekund, związany z kontem, docelowym ``Site``, hashem sesji (hasłem),
-   ``last_login`` konta i **hashem stanu z kroku 1**.
-3. **B, logowanie** (``zrealizuj_token``) — weryfikacja podpisu, czasu, Site,
-   **zgodności tokenu z ciasteczkiem stanu tej przeglądarki**, konta
-   i uprawnień, a na końcu atomowe „zużycie” tokenu: warunkowy ``UPDATE``
-   ``last_login`` udaje się tylko raz (ta sama sztuczka, co w tokenach
-   resetu hasła Django). Nie trzeba tabeli ani cache — w dev/testach
-   ``CACHES["default"]`` to ``DummyCache``.
+0. **A, kliknięcie** (``zapisz_inicjacje``) — pozycja menu wysyła POST
+   z CSRF. A zapisuje w SWOJEJ sesji jednorazowy nonce inicjacji (dla tej
+   uczelni docelowej) i odsyła na B. To dowód, że przejście rozpoczął
+   właściciel sesji A.
+1. **B, start** (``ustaw_stan``) — B zapisuje w przeglądarce ciasteczko
+   stanu (``__Host-``, HttpOnly): losowy stan + nonce inicjacji, i odsyła
+   na A z hashem stanu i nonce.
+2. **A, token** (``zuzyj_inicjacje`` + ``wystaw_token``) — tylko gdy nonce
+   jest w sesji A (zużywany przy każdej próbie). Podpisany token ważny
+   ``CZAS_WAZNOSCI`` s, związany z kontem, docelowym ``Site``, odciskiem
+   hasła, ``last_login``, hashem stanu z kroku 1 i nonce inicjacji.
+3. **B, logowanie** (``zrealizuj_token``) — podpis, czas, Site, **zgodność
+   stanu i nonce z ciasteczkiem tej przeglądarki**, konto i uprawnienia. Gdy na B
+   jest już zalogowane INNE konto (albo trwa „zaloguj jako”) — odmowa, bez
+   podmiany. Token zużywa się atomowym warunkowym ``UPDATE`` ``last_login``
+   (sztuczka z tokenów resetu hasła Django; bez tabeli i cache — w dev
+   i testach cache to ``DummyCache``) — również wtedy, gdy któraś kontrola
+   po poprawnym podpisie odmówi, żeby odrzucony token nie dał się użyć
+   później.
 
-Wiązanie ze stanem (jak ``state`` w OAuth) zamyka „login CSRF”: odnośnik
-z tokenem wystawionym dla konta X, wysłany komuś innemu, nie zaloguje go na
-konto X — jego przeglądarka nie ma ciasteczka stanu, z którym token
-wystawiono. Prefiks ``__Host-`` nie pozwala podrzucić ciasteczka z innej
-subdomeny.
+Co to zamyka:
 
-Reguła dostępu jest jedna (``uczelnie_do_przejscia``) — korzystają z niej
-widoki i template tag menu.
+- **odnośnik z tokenem podesłany komuś** — jego przeglądarka nie ma
+  ciasteczka stanu, z którym token wystawiono (krok 3), a próba zużywa token;
+- **podesłany link startowy lub link do kroku 2** — sesja A odbiorcy nie ma
+  nonce inicjacji, więc A nie wystawi tokenu (krok 2);
+- **podejrzany hash stanu ofiary** — napastnik może wziąć na A token dla
+  siebie z tym hashem, ale z WŁASNYM nonce; ciasteczko ofiary ma nonce
+  ofiary, którego napastnik nie użyje (działa tylko w sesji ofiary na A);
+- **podmiana konta na B** (np. wspólny komputer) — krok 3 nie wylogowuje
+  innego konta;
+- **podrzucenie ciasteczka stanu z subdomeny** — prefiks ``__Host-``;
+- **domeny spoza instalacji** — źródło i cel muszą być w ``ALLOWED_HOSTS``.
+
+Parametr z tokenem nazywa się ``token`` — tę nazwę zamazują już listy pól
+wrażliwych Sentry/GlitchTip i Rollbara. Ścieżka powrotu jedzie jako
+``powrot`` (nie ``next`` — zagnieżdżone ``?next=`` blokuje
+``MaliciousRequestBlockingMiddleware``). Reguła dostępu jest jedna
+(``uczelnie_do_przejscia``) — korzystają z niej widoki i template tag menu.
 """
 
 import hashlib
 import logging
+import re
 import secrets
+import time
 from urllib.parse import urlencode
 
 from django.conf import settings
 from django.contrib.auth import BACKEND_SESSION_KEY
 from django.core import signing
-from django.urls import reverse
+from django.http.request import validate_host
 from django.utils import timezone
-from django.utils.crypto import constant_time_compare
+from django.utils.crypto import constant_time_compare, salted_hmac
 from django.utils.dateparse import parse_datetime
 from django.utils.http import url_has_allowed_host_and_scheme
 
@@ -51,13 +71,21 @@ SALT = "bpp.przejscie_miedzy_uczelniami"
 #: Ważność tokenu w sekundach — wystarczy na jedno przekierowanie.
 CZAS_WAZNOSCI = 60
 
+#: Ważność stanu (ciasteczko na B) i inicjacji (sesja A): kroki 0 → 3 to
+#: kilka przekierowań (i ewentualne logowanie na A, gdy sesja tam wygasła).
+CZAS_WAZNOSCI_STANU = 180
+
 DOMYSLNY_BACKEND = "django.contrib.auth.backends.ModelBackend"
 
-#: Parametr GET z tokenem na endpoincie domeny docelowej.
-PARAMETR_TOKENU = "t"
-
-#: Parametr GET z hashem stanu (krok B → A).
+#: Parametr GET z tokenem (krok 2 → 3). Nazwa ``token`` jest zamazywana
+#: w raportach błędów (``POLA_WRAZLIWE``, ``ROLLBAR["scrub_fields"]``).
+PARAMETR_TOKENU = "token"
+#: Parametr GET z hashem stanu (krok 1 → 2).
 PARAMETR_STANU = "stan"
+#: Parametr GET z nonce inicjacji (krok 0 → 1 → 2).
+PARAMETR_INICJACJI = "inicjacja"
+#: Parametr ze ścieżką powrotu (POST kroku 0 i GET kroków 1–2).
+PARAMETR_POWROTU = "powrot"
 
 #: Ciasteczko stanu na domenie docelowej. ``__Host-`` (tylko HTTPS): bez
 #: ``Domain``, ``Path=/``, ``Secure`` — subdomena nie może go podrzucić.
@@ -66,13 +94,28 @@ CIASTECZKO_STANU = "__Host-bpp_przejscie"
 #: ``__Host-`` bez ``Secure``.
 CIASTECZKO_STANU_HTTP = "bpp_przejscie"
 
-#: Ważność ciasteczka stanu: krok 1 → 3 to dwa przekierowania (i ewentualne
-#: logowanie na A, gdy sesja tam wygasła).
-CZAS_WAZNOSCI_STANU = 300
+#: Klucz sesji A z rozpoczętymi przejściami: ``{nonce: [uczelnia_pk, czas]}``.
+SESJA_INICJACJE = "bpp_przejscie_inicjacje"
+#: Najwięcej naraz rozpoczętych przejść w jednej sesji (kilka kart).
+MAKS_INICJACJI = 10
+
+#: Dłuższej ścieżki powrotu nie przenosimy — wracamy wtedy na samą ścieżkę.
+MAKS_DLUGOSC_POWROTU = 1000
+
+_NONCE_RE = re.compile(r"^[A-Za-z0-9_-]{20,100}$")
+_HASH_RE = re.compile(r"^[0-9a-f]{64}$")
 
 
 class OdmowaPrzejscia(Exception):
     """Przejście odrzucone; ``str(e)`` to powód do logów (nie dla UI)."""
+
+
+class InneKontoZalogowane(OdmowaPrzejscia):
+    """Na domenie docelowej jest już zalogowane inne konto — nie podmieniamy."""
+
+    def __init__(self, powod, zalogowany):
+        super().__init__(powod)
+        self.zalogowany = zalogowany
 
 
 def jest_sesja_loginas(request) -> bool:
@@ -80,6 +123,15 @@ def jest_sesja_loginas(request) -> bool:
     from loginas.utils import is_impersonated_session
 
     return is_impersonated_session(request)
+
+
+def domena_dozwolona(site) -> bool:
+    """Czy domena ``Site`` należy do tej instalacji (``ALLOWED_HOSTS``).
+
+    Rekord uczelni z domeną spoza instalacji (literówka, wygasła domena)
+    nie może być ani celem, ani źródłem przejścia."""
+    domena = getattr(site, "domain", "") or ""
+    return bool(domena) and validate_host(domena.split(":")[0], settings.ALLOWED_HOSTS)
 
 
 def uczelnie_do_przejscia(user, biezaca_uczelnia=None):
@@ -93,7 +145,8 @@ def uczelnie_do_przejscia(user, biezaca_uczelnia=None):
       ``SiteResolutionMiddleware`` / ``ma_dostep_do_uczelni`` (konta są
       wspólne, więc taka osoba i tak zaloguje się na innej domenie tym
       samym hasłem);
-    - bez uczelni bieżącej (przy jednej uczelni lista jest więc pusta).
+    - bez uczelni bieżącej (przy jednej uczelni lista jest więc pusta)
+      i bez uczelni z domeną spoza ``ALLOWED_HOSTS``.
 
     Uczelnie w koszu pomija manager ``Uczelnia.objects``.
     """
@@ -111,16 +164,18 @@ def uczelnie_do_przejscia(user, biezaca_uczelnia=None):
         dostepne = list(user.accessible_uczelnie.values_list("pk", flat=True))
         if dostepne:
             qs = qs.filter(pk__in=dostepne)
-    return list(qs)
+    return [u for u in qs if domena_dozwolona(u.site)]
 
 
 def bezpieczna_sciezka(sciezka):
     """Ścieżka powrotu — tylko względna w obrębie domeny, inaczej ``/``.
 
-    Odrzuca adresy bezwzględne, ``//host`` (protocol-relative), ``/\\host``
-    i znaki sterujące — w tokenie i tak nie ma żadnej domeny poza ``Site``.
+    Odrzuca adresy bezwzględne, ``//host`` (protocol-relative), ``/\\host``,
+    znaki sterujące i zbyt długie adresy.
     """
     if not sciezka or not isinstance(sciezka, str):
+        return "/"
+    if len(sciezka) > MAKS_DLUGOSC_POWROTU:
         return "/"
     if not sciezka.startswith("/") or sciezka.startswith(("//", "/\\")):
         return "/"
@@ -131,11 +186,65 @@ def bezpieczna_sciezka(sciezka):
     return sciezka
 
 
+def sciezka_powrotu(request):
+    """Ścieżka powrotu z bieżącej strony dla menu: cały adres, a gdy za
+    długi — sama ścieżka (bez parametrów)."""
+    pelna = request.get_full_path()
+    if len(pelna) <= MAKS_DLUGOSC_POWROTU:
+        return pelna
+    return bezpieczna_sciezka(request.path)
+
+
 def _backend_z_sesji(request):
     backend = request.session.get(BACKEND_SESSION_KEY) or DOMYSLNY_BACKEND
     if backend not in settings.AUTHENTICATION_BACKENDS:
         return DOMYSLNY_BACKEND
     return backend
+
+
+# --- Krok 0 i 2 (A): inicjacja w sesji ---
+
+
+def zapisz_inicjacje(request, uczelnia_docelowa):
+    """Krok 0 (A, po POST z CSRF): zapamiętaj w sesji jednorazowy nonce."""
+    teraz = time.time()
+    inicjacje = {
+        nonce: wpis
+        for nonce, wpis in request.session.get(SESJA_INICJACJE, {}).items()
+        if teraz - wpis[1] <= CZAS_WAZNOSCI_STANU
+    }
+    # Najstarsze wypadają, gdy ktoś otworzył bardzo wiele kart naraz.
+    while len(inicjacje) >= MAKS_INICJACJI:
+        del inicjacje[min(inicjacje, key=lambda n: inicjacje[n][1])]
+    nonce = secrets.token_urlsafe(32)
+    inicjacje[nonce] = [uczelnia_docelowa.pk, teraz]
+    request.session[SESJA_INICJACJE] = inicjacje
+    return nonce
+
+
+def poprawny_nonce(wartosc):
+    return isinstance(wartosc, str) and bool(_NONCE_RE.match(wartosc))
+
+
+def zuzyj_inicjacje(request, nonce, uczelnia_docelowa):
+    """Krok 2 (A): czy ``nonce`` rozpoczęto w TEJ sesji dla tej uczelni.
+
+    Nonce jest usuwany z sesji przy każdej próbie (także nieudanej)."""
+    if not poprawny_nonce(nonce):
+        return False
+    inicjacje = dict(request.session.get(SESJA_INICJACJE, {}))
+    wpis = inicjacje.pop(nonce, None)
+    request.session[SESJA_INICJACJE] = inicjacje
+    if wpis is None:
+        return False
+    uczelnia_pk, czas = wpis
+    return (
+        uczelnia_pk == uczelnia_docelowa.pk
+        and time.time() - czas <= CZAS_WAZNOSCI_STANU
+    )
+
+
+# --- Krok 1 i 3 (B): stan w ciasteczku ---
 
 
 def nazwa_ciasteczka_stanu(request):
@@ -146,12 +255,13 @@ def hash_stanu(stan):
     return hashlib.sha256(stan.encode()).hexdigest()
 
 
-def ustaw_stan(request, response):
-    """Krok 1 (B): zapisz losowy stan w ciasteczku; zwróć jego hash."""
+def ustaw_stan(request, response, nonce):
+    """Krok 1 (B): zapisz w ciasteczku losowy stan i nonce inicjacji;
+    zwróć hash stanu."""
     stan = secrets.token_urlsafe(32)
     response.set_cookie(
         nazwa_ciasteczka_stanu(request),
-        stan,
+        f"{stan}.{nonce}",
         max_age=CZAS_WAZNOSCI_STANU,
         path="/",
         secure=request.is_secure(),
@@ -163,64 +273,83 @@ def ustaw_stan(request, response):
 
 
 def poprawny_hash_stanu(wartosc):
-    return (
-        isinstance(wartosc, str)
-        and len(wartosc) == 64
-        and all(znak in "0123456789abcdef" for znak in wartosc)
-    )
+    return isinstance(wartosc, str) and bool(_HASH_RE.match(wartosc))
 
 
-def wystaw_token(request, uczelnia_docelowa, sciezka, stan_hash):
-    """Krok 2 (A): podpisany token dla ``request.user`` na
-    ``uczelnia_docelowa``, związany z hashem stanu przeglądarki."""
-    user = request.user
-    zrodlo = getattr(request, "site", None)
-    payload = {
-        "u": user.pk,
-        "s": uczelnia_docelowa.site_id,
-        "z": getattr(zrodlo, "pk", None),
-        "b": _backend_z_sesji(request),
-        "h": user.get_session_auth_hash(),
-        "ll": user.last_login.isoformat() if user.last_login else None,
-        "st": stan_hash,
-        "n": bezpieczna_sciezka(sciezka),
-    }
-    return signing.dumps(payload, salt=SALT)
+# --- Adresy ---
 
 
 def adres_na_uczelni(request, uczelnia, sciezka, parametry):
     """Bezwzględny URL ``sciezka?parametry`` na domenie ``uczelnia``.
 
     Domena pochodzi wyłącznie z ``Site`` uczelni. Port bieżącego żądania
-    (np. serwer deweloperski) jest przenoszony, gdy ``Site.domain`` nie ma
-    własnego.
+    przenosimy tylko przy ``DEBUG`` (serwer deweloperski) — na produkcji
+    nagłówek Host nie współtworzy adresu, pod który jedzie token.
     """
     domena = uczelnia.site.domain
-    host = request.get_host()
-    if ":" in host and ":" not in domena:
-        domena = f"{domena}:{host.rsplit(':', 1)[1]}"
+    if settings.DEBUG:
+        host = request.get_host()
+        if ":" in host and ":" not in domena:
+            domena = f"{domena}:{host.rsplit(':', 1)[1]}"
     return f"{request.scheme}://{domena}{sciezka}?{urlencode(parametry)}"
 
 
-def adres_startu(request, uczelnia_docelowa, uczelnia_zrodlowa, sciezka):
-    """Link z menu na A: start przejścia (krok 1) na domenie uczelni B."""
-    return adres_na_uczelni(
-        request,
-        uczelnia_docelowa,
-        reverse("przejscie_start"),
-        {"z": uczelnia_zrodlowa.pk, "next": bezpieczna_sciezka(sciezka)},
-    )
+# --- Token ---
+
+
+def _odcisk_hasla(user):
+    """Odcisk hasła konta do tokenu — nie sam hash sesji (token bywa
+    widoczny w logach serwera WWW, jego treść nie jest szyfrowana)."""
+    return salted_hmac(SALT, user.get_session_auth_hash()).hexdigest()
+
+
+def wystaw_token(request, uczelnia_docelowa, sciezka, stan_hash, nonce):
+    """Krok 2 (A): podpisany token dla ``request.user`` na
+    ``uczelnia_docelowa``, związany ze stanem przeglądarki i inicjacją."""
+    user = request.user
+    payload = {
+        "u": user.pk,
+        "s": uczelnia_docelowa.site_id,
+        "b": _backend_z_sesji(request),
+        "h": _odcisk_hasla(user),
+        "ll": user.last_login.isoformat() if user.last_login else None,
+        "st": stan_hash,
+        "i": nonce,
+        "n": bezpieczna_sciezka(sciezka),
+    }
+    return signing.dumps(payload, salt=SALT)
 
 
 def _odczytaj_payload(token):
     if not token:
         raise OdmowaPrzejscia("brak tokenu")
     try:
-        return signing.loads(token, salt=SALT, max_age=CZAS_WAZNOSCI)
+        payload = signing.loads(token, salt=SALT, max_age=CZAS_WAZNOSCI)
     except signing.SignatureExpired as e:
         raise OdmowaPrzejscia("token wygasł") from e
     except signing.BadSignature as e:
         raise OdmowaPrzejscia("nieprawidłowy podpis tokenu") from e
+    if not isinstance(payload, dict):
+        raise OdmowaPrzejscia("nieprawidłowa treść tokenu")
+    return payload
+
+
+def _sprawdz_stan(request, payload):
+    stan, _, nonce = request.COOKIES.get(nazwa_ciasteczka_stanu(request), "").partition(
+        "."
+    )
+    if not stan or not nonce:
+        raise OdmowaPrzejscia(
+            "brak ciasteczka stanu — odnośnik otwarty w innej przeglądarce "
+            "niż ta, która rozpoczęła przejście"
+        )
+    zgodny_stan = constant_time_compare(hash_stanu(stan), payload.get("st") or "")
+    zgodny_nonce = constant_time_compare(nonce, payload.get("i") or "")
+    if not (zgodny_stan and zgodny_nonce):
+        raise OdmowaPrzejscia(
+            "token nie pasuje do stanu tej przeglądarki (odnośnik wystawiony "
+            "w innej przeglądarce)"
+        )
 
 
 def _sprawdz_konto(request, payload):
@@ -233,7 +362,7 @@ def _sprawdz_konto(request, payload):
         raise OdmowaPrzejscia(f"konto {payload.get('u')} nie istnieje")
     if not user.is_active:
         raise OdmowaPrzejscia(f"konto {user.username} jest nieaktywne")
-    if not constant_time_compare(user.get_session_auth_hash(), payload.get("h", "")):
+    if not constant_time_compare(_odcisk_hasla(user), payload.get("h") or ""):
         raise OdmowaPrzejscia(
             f"konto {user.username}: zmieniono hasło po wystawieniu tokenu"
         )
@@ -248,7 +377,25 @@ def _sprawdz_konto(request, payload):
     return user
 
 
-def _zuzyj_token(user, payload):
+def _sprawdz_sesje_docelowa(request, user):
+    """Nie podmieniamy konta już zalogowanego na B ani sesji „zaloguj jako”."""
+    obecny = getattr(request, "user", None)
+    if obecny is None or not obecny.is_authenticated:
+        return
+    if jest_sesja_loginas(request):
+        raise InneKontoZalogowane(
+            f"na domenie docelowej trwa sesja „zaloguj jako” ({obecny.username})",
+            obecny,
+        )
+    if obecny.pk != user.pk:
+        raise InneKontoZalogowane(
+            f"na domenie docelowej zalogowane inne konto ({obecny.username}), "
+            f"przejście dla {user.username}",
+            obecny,
+        )
+
+
+def _zuzyj_token(payload) -> bool:
     """Jednorazowość: warunkowy UPDATE przejdzie tylko dla pierwszego użycia.
 
     Każde zalogowanie (także to po przejściu, przez ``update_last_login``)
@@ -258,40 +405,38 @@ def _zuzyj_token(user, payload):
     from bpp.models import BppUser
 
     ll = payload.get("ll")
-    konto = BppUser.objects.filter(pk=user.pk)
+    konto = BppUser.objects.filter(pk=payload.get("u"))
     if ll is None:
         konto = konto.filter(last_login__isnull=True)
     else:
-        konto = konto.filter(last_login=parse_datetime(ll))
-    if konto.update(last_login=timezone.now()) != 1:
-        raise OdmowaPrzejscia(
-            f"konto {user.username}: token już użyty albo konto zalogowało "
-            "się w międzyczasie"
-        )
+        data = parse_datetime(ll) if isinstance(ll, str) else None
+        if data is None:
+            return False
+        konto = konto.filter(last_login=data)
+    return konto.update(last_login=timezone.now()) == 1
 
 
-def _sprawdz_stan(request, payload):
-    stan = request.COOKIES.get(nazwa_ciasteczka_stanu(request))
-    if not stan:
-        raise OdmowaPrzejscia(
-            "brak ciasteczka stanu — odnośnik otwarty w innej przeglądarce "
-            "niż ta, która rozpoczęła przejście"
-        )
-    if not constant_time_compare(hash_stanu(stan), payload.get("st") or ""):
-        raise OdmowaPrzejscia(
-            "token nie pasuje do stanu tej przeglądarki (odnośnik wystawiony "
-            "w innej przeglądarce)"
-        )
+def _juz_zalogowany_tym_kontem(request, payload) -> bool:
+    obecny = getattr(request, "user", None)
+    return (
+        obecny is not None
+        and obecny.is_authenticated
+        and obecny.pk == payload.get("u")
+        and not jest_sesja_loginas(request)
+    )
 
 
 def zrealizuj_token(request, token):
     """Krok 3 (B): sprawdź i zużyj token na domenie docelowej.
 
-    Zwraca ``(user, backend, sciezka)``; przy każdej niezgodności rzuca
-    ``OdmowaPrzejscia``. Token zużywa się dopiero po przejściu wszystkich
-    kontroli.
+    Zwraca ``(user, backend, sciezka)``; ``user is None`` znaczy, że ta
+    przeglądarka jest już zalogowana na B tym kontem (np. odświeżenie,
+    przycisk „wstecz”) — wystarczy przekierować. Przy każdej niezgodności
+    rzuca ``OdmowaPrzejscia``; token z poprawnym podpisem i Site jest wtedy
+    i tak zużywany, żeby odrzucony odnośnik nie zadziałał później.
     """
     payload = _odczytaj_payload(token)
+    sciezka = bezpieczna_sciezka(payload.get("n"))
 
     site = getattr(request, "site", None)
     if site is None or site.pk != payload.get("s"):
@@ -300,12 +445,25 @@ def zrealizuj_token(request, token):
             f"użyto na {getattr(site, 'pk', None)}"
         )
 
-    _sprawdz_stan(request, payload)
-    user = _sprawdz_konto(request, payload)
+    if _juz_zalogowany_tym_kontem(request, payload):
+        _zuzyj_token(payload)
+        return None, None, sciezka
+
+    try:
+        _sprawdz_stan(request, payload)
+        user = _sprawdz_konto(request, payload)
+        _sprawdz_sesje_docelowa(request, user)
+    except OdmowaPrzejscia:
+        _zuzyj_token(payload)
+        raise
 
     backend = payload.get("b") or DOMYSLNY_BACKEND
     if backend not in settings.AUTHENTICATION_BACKENDS:
         backend = DOMYSLNY_BACKEND
 
-    _zuzyj_token(user, payload)
-    return user, backend, bezpieczna_sciezka(payload.get("n"))
+    if not _zuzyj_token(payload):
+        raise OdmowaPrzejscia(
+            f"konto {user.username}: token już użyty albo konto zalogowało "
+            "się w międzyczasie"
+        )
+    return user, backend, sciezka

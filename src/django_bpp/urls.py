@@ -496,6 +496,11 @@ urlpatterns = (
             name="przejdz_na_uczelnie",
         ),
         path(
+            "przejdz-na-uczelnie/<int:uczelnia_id>/token/",
+            przejscie_miedzy_uczelniami.przejscie_wydaj_token,
+            name="przejscie_wydaj_token",
+        ),
+        path(
             "przejscie-z-uczelni/start/",
             przejscie_miedzy_uczelniami.przejscie_start,
             name="przejscie_start",
