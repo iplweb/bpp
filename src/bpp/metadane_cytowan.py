@@ -19,7 +19,7 @@ from django.utils.text import Truncator
 
 from bpp import const
 from bpp.util.strony import liczba_stron, rozbij_strony
-from bpp.util.text import tekst_bez_html
+from bpp.util.text import rozkoduj_zakodowany_html, tekst_bez_html
 
 ARTYKUL = "artykul"
 ROZDZIAL = "rozdzial"
@@ -197,7 +197,7 @@ def _pierwsze_streszczenie(praca):
     if streszczenia is None:
         return ""
     for streszczenie in streszczenia.all():
-        return _tekst(streszczenie.streszczenie)
+        return _tekst(rozkoduj_zakodowany_html(streszczenie.streszczenie))
     return ""
 
 

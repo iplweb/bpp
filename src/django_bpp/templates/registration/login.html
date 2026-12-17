@@ -15,6 +15,14 @@
             {% if request.user.is_anonymous %}
                 {% load crispy_forms_tags %}
                 {% crispy form %}
+                {% if microsoft_login_enabled and not oidc_login_enabled %}
+                <div style="margin-top: 1rem;">
+                    <a href="{% url "bpp:microsoft_auth_redirect" %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}"
+                       class="button expanded">
+                        Zaloguj się kontem Microsoft
+                    </a>
+                </div>
+                {% endif %}
                 {% if orcid_login_enabled %}
                 <div style="margin-top: 1rem;">
                     <a href="{% url "orcid_integration:login" %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}"

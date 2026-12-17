@@ -68,6 +68,7 @@ env = environ.Env(
     MICROSOFT_AUTH_EXTRA_SCOPES=(str, ""),
     MICROSOFT_AUTH_LINK_BY_EMAIL=(bool, False),
     MICROSOFT_AUTH_MULTI_TENANT_ALLOW_LINKING=(bool, False),
+    MICROSOFT_AUTH_UPN_JAKO_EMAIL=(bool, False),
     #
     # Email
     #
@@ -1283,6 +1284,11 @@ BPP_HASLA_MIN_SILA_ZXCVBN = env("DJANGO_BPP_PASSWORD_MIN_ZXCVBN_SCORE")
 # Rotacja haseł domyślnie wyłączona (0). Instalacja, która jej potrzebuje,
 # ustawia liczbę sekund, np. 2592000 = 30 dni.
 PASSWORD_DURATION_SECONDS = int(os.getenv("DJANGO_BPP_PASSWORD_DURATION_SECONDS", "0"))
+# Krok 2 przejścia między uczelniami musi dojść do widoku także przy
+# wymuszonej zmianie hasła — widok sam odmawia i anuluje stan na drugiej
+# domenie; przekierowanie na zmianę hasła zostawiłoby ten stan żywy.
+_SCIEZKI_BEZ_WYMUSZANIA_ZMIANY = [r"^/przejdz-na-uczelnie/\d+/token/$"]
+PASSWORD_CHANGE_MIDDLEWARE_EXCLUDED_PATHS = _SCIEZKI_BEZ_WYMUSZANIA_ZMIANY
 
 PASSWORD_USE_HISTORY = env("DJANGO_BPP_USE_PASSWORD_HISTORY")
 
@@ -1635,6 +1641,10 @@ if MICROSOFT_AUTH_CLIENT_ID:
     MICROSOFT_AUTH_MULTI_TENANT_ALLOW_LINKING = env(
         "MICROSOFT_AUTH_MULTI_TENANT_ALLOW_LINKING"
     )
+    # Konto Microsoft bez skrzynki (token bez claimu ``email``): dopasuj je
+    # po UPN (``preferred_username``), o ile ma postać adresu e-mail. Tylko
+    # przy konkretnym katalogu (MICROSOFT_AUTH_TENANT_ID) — domyślnie wyłączone.
+    MICROSOFT_AUTH_UPN_JAKO_EMAIL = env("MICROSOFT_AUTH_UPN_JAKO_EMAIL")
     MICROSOFT_AUTH_LOGIN_TYPE = "ma"
     MICROSOFT_AUTH_EXTRA_SCOPES = env("MICROSOFT_AUTH_EXTRA_SCOPES")
 

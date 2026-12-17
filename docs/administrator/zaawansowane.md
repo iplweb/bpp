@@ -419,6 +419,18 @@ oświadczenia, zapytania DjangoQL, konfigurator wyglądu, edycja profilu
 autora. Ostra polityka obejmuje także te ścieżki, więc to one będą głównym
 źródłem raportów. Panel administracyjny jest z ostrej polityki wyłączony.
 
+Żaden szablon, także w tych narzędziach i w panelu administracyjnym, nie
+używa już składni htmx, którą htmx wykonuje przez `Function()`, czyli dla
+CSP przez `eval`: atrybutów `hx-on`, filtrów zdarzeń w `hx-trigger` (np.
+`change[target.name]`, `every 30s[…]`), `js:` w `hx-vals` ani `hx-vars`.
+Zamiast nich szablon podaje w `hx-trigger` własne zdarzenie, które wysyła
+skrypt strony (`htmx.trigger(...)`), a odpowiedź obsługuje nasłuch
+`htmx:afterRequest`. Pilnuje tego test
+`src/bpp/tests/test_htmx_bez_eval_w_szablonach.py`. Raport
+`Blocked 'script' from ''` z `blocked_uri` = `eval` bez pliku i numeru
+wiersza, który przychodzi tylko od jednego użytkownika, pochodzi zwykle
+z rozszerzenia jego przeglądarki.
+
 ### Przejście na tryb wymuszający
 
 1. Zostaw tryb Report-Only na co najmniej kilka dni zwykłej pracy. Ustaw
@@ -452,6 +464,7 @@ zmiennych `MICROSOFT_AUTH_CLIENT_ID` oraz `MICROSOFT_AUTH_CLIENT_SECRET`.
 | `MICROSOFT_AUTH_TENANT_ID` | **Zalecany.** Identyfikator katalogu (GUID) albo jego domena, np. `uczelnia.onmicrosoft.com`. |
 | `MICROSOFT_AUTH_LINK_BY_EMAIL` | Domyślnie `False`. Patrz niżej. |
 | `MICROSOFT_AUTH_MULTI_TENANT_ALLOW_LINKING` | Domyślnie `False`. Dotyczy tylko trybu bez konkretnego katalogu. Patrz niżej. |
+| `MICROSOFT_AUTH_UPN_JAKO_EMAIL` | Domyślnie `False`. Konto bez adresu e-mail dopasowuj po UPN. Patrz niżej. |
 | `MICROSOFT_AUTH_EXTRA_SCOPES` | Dodatkowe zakresy OAuth (opcjonalnie). |
 
 ### Zalecany konkretny katalog (tenant)
@@ -487,7 +500,7 @@ Aby usunąć ostrzeżenie i przywrócić zwykłe zakładanie oraz wiązanie kont
 ustaw `MICROSOFT_AUTH_TENANT_ID` (GUID albo domena katalogu) i zrestartuj
 serwer aplikacji.
 
-### Wiązanie kont Microsoft z istniejącymi kontami BPP
+### Wiązanie kont Microsoft z istniejącymi kontami BPP {#wiazanie-kont-microsoft}
 
 Przy pierwszym logowaniu kontem Microsoft BPP szuka użytkownika o tym samym
 adresie e-mail (bez rozróżniania wielkości liter). Token bez adresu e-mail
@@ -504,6 +517,30 @@ w katalogu są w pełni zaufane — ustawić `MICROSOFT_AUTH_LINK_BY_EMAIL=True`
 Przy skonfigurowanym konkretnym katalogu zwykłe konta bez hasła lokalnego oraz
 nowi użytkownicy są wiązani/zakładani automatycznie, jak dotychczas (w trybie
 wielokatalogowym — patrz wyżej).
+
+#### Konta bez adresu e-mail (UPN zamiast e-maila)
+
+Konto Microsoft 365 bez skrzynki pocztowej nie ma adresu e-mail, więc token
+nie zawiera claimu `email` i BPP domyślnie odrzuca jego pierwsze logowanie
+(komunikat „Konto Microsoft nie ma adresu e-mail…”). Takie konto można
+powiązać ręcznie albo ustawić `MICROSOFT_AUTH_UPN_JAKO_EMAIL=True`. Wtedy,
+gdy token nie ma adresu e-mail, BPP używa w jego miejsce nazwy logowania
+(UPN, claim `preferred_username`, np. `jan.kowalski@uczelnia.edu.pl`):
+
+- tylko przy skonfigurowanym konkretnym katalogu (`MICROSOFT_AUTH_TENANT_ID`);
+  w trybie wielokatalogowym ustawienie nie działa,
+- tylko gdy UPN ma postać adresu e-mail; inaczej logowanie jest odrzucane
+  jak dotąd,
+- dopasowanie przebiega według zasad opisanych wyżej (bez rozróżniania
+  wielkości liter; odmowa przy kilku pasujących kontach i — bez
+  `MICROSOFT_AUTH_LINK_BY_EMAIL` — przy kontach z uprawnieniami lub hasłem
+  lokalnym),
+- nowo zakładane konto dostaje UPN jako adres e-mail; jeżeli pod tym adresem
+  nie ma skrzynki, powiadomienia e-mail z BPP do tej osoby nie dojdą,
+- adres e-mail w tokenie, gdy jest, zawsze ma pierwszeństwo przed UPN.
+
+Włączaj tę opcję, gdy UPN-y w katalogu uczelni są zarządzane przez uczelnię
+i odpowiadają adresom wpisanym przy kontach w BPP.
 
 Konta Microsoft **już powiązane** z użytkownikiem BPP logują się bez zmian.
 Po aktualizacji użytkownicy zalogowani przez Microsoft muszą jednorazowo

@@ -66,7 +66,9 @@ def test_callback_bez_ciasteczka_nonce_odrzucony(client, zalogowanie_microsoft):
         reverse("microsoft:from-auth-redirect"), {"state": state, "code": "kod"}
     )
 
-    assert res.status_code == 400
+    # Powrót na formularz logowania BPP (z komunikatem), bez zalogowania.
+    assert res.status_code == 302
+    assert res["Location"] == reverse("local_login_form")
     assert SESSION_KEY not in client.session
 
 
