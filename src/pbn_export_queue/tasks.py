@@ -224,7 +224,7 @@ def queue_pbn_export_batch(
                 )
                 # Send to PBN in background
                 queue_entry = PBN_Export_Queue.objects.filter_rekord_do_wysylki(
-                    record
+                    record, uczelnia
                 ).first()
                 if queue_entry:
                     task_sprobuj_wyslac_do_pbn.delay(queue_entry.pk)

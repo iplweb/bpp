@@ -82,6 +82,11 @@ przechowuje token PBN **osobno dla każdej uczelni** na koncie użytkownika:
   usuwa zapisane tokeny użytkowników dla tej uczelni (wydała je inna
   aplikacja). Trzeba się wtedy zalogować do PBN ponownie. Sam końcowy „/”
   w adresie i zmiana tokenu aplikacji tokenów nie usuwają;
+- praca z autorami kilku uczelni idzie do PBN **osobno z każdej uczelni**,
+  na jej profil instytucji: redaktor każdej uczelni wysyła ją ze strony
+  swojej uczelni. Kolejka eksportu trzyma osobny wpis dla każdej uczelni
+  (wpis jednej nie blokuje drugiej), a strona wpisu i lista w module
+  redagowania pokazują, z której uczelni jest wpis;
 - prace wysyłane do PBN przez konto bez tokenu dla danej uczelni czekają
   w kolejce eksportu na zalogowanie do PBN na stronie tej uczelni i po nim
   wysyłają się same.

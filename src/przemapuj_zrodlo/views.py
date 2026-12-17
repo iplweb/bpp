@@ -350,9 +350,9 @@ class CofnijPrzemapowaView(View):
             )
             messages.warning(
                 request,
-                "Część publikacji wysłano po przemapowaniu także do PBN innych "
-                f"uczelni ({lista}). Kolejka przyjmuje jeden wpis na publikację, "
-                "więc tam trzeba je wysłać ponownie ręcznie.",
+                "Część publikacji wysłano po przemapowaniu także do PBN uczelni, "
+                f"do których nie masz dostępu ({lista}). Tam trzeba je wysłać "
+                "ponownie z konta tamtej uczelni.",
             )
 
     def post(self, request, pk):

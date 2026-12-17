@@ -34,7 +34,10 @@ logger = logging.getLogger(__name__)
 
 #: Nazwa częściowego unikatu z Meta.constraints — jedyny IntegrityError,
 #: który wolno przetłumaczyć na domenowe „już w kolejce".
-NAZWA_UNIKATU_AKTYWNEGO_WPISU = "pbn_export_queue_jeden_aktywny_wpis_na_rekord"
+NAZWA_UNIKATU_AKTYWNEGO_WPISU = "pbn_export_queue_jeden_aktywny_wpis_na_uczelnie"
+
+#: ``filter_rekord_do_wysylki`` bez uczelni: wpisy rekordu wszystkich uczelni.
+WSZYSTKIE_UCZELNIE = object()
 
 
 def _to_kolizja_aktywnego_wpisu(exc):
@@ -160,12 +163,26 @@ class PBN_Export_QueueQuerySet(models.QuerySet):
 
 
 class PBN_Export_QueueManager(models.Manager.from_queryset(PBN_Export_QueueQuerySet)):
-    def filter_rekord_do_wysylki(self, rekord):
-        return self.filter(
+    def filter_rekord_do_wysylki(self, rekord, uczelnia=WSZYSTKIE_UCZELNIE):
+        """Niezakończone wpisy kolejki rekordu.
+
+        Bez ``uczelnia`` — wpisy wszystkich uczelni (kosz: rekord z jakimkolwiek
+        wpisem nie trafia do kosza). Z ``uczelnia`` przy więcej niż jednej
+        uczelni w systemie — tylko wpisy tej uczelni (``None`` = wpisy bez
+        uczelni): praca współautorska idzie do PBN osobno z każdej uczelni,
+        na jej profil instytucji. Przy jednej uczelni ``uczelnia`` nie zawęża
+        — cała kolejka należy do niej (także legacy ``NULL``).
+        """
+        qs = self.filter(
             content_type=ContentType.objects.get_for_model(rekord),
             object_id=rekord.pk,
             wysylke_zakonczono=None,
         )
+        if uczelnia is WSZYSTKIE_UCZELNIE or not self.model._wiele_uczelni_w_systemie():
+            return qs
+        if uczelnia is None:
+            return qs.filter(uczelnia__isnull=True)
+        return qs.filter(uczelnia=uczelnia)
 
     def zablokuj_rekord(self, rekord):
         """Transakcyjna blokada doradcza rekordu, wspólna dla WSZYSTKICH
@@ -207,7 +224,9 @@ class PBN_Export_QueueManager(models.Manager.from_queryset(PBN_Export_QueueQuery
 
     def _utworz_wpis(self, user, rekord, uczelnia, operacja):
         # Szybka ścieżka (przyjazny błąd bez trafiania w constraint bazy).
-        if self.filter_rekord_do_wysylki(rekord).exists():
+        # Pod ``zablokuj_rekord`` to sprawdzenie jest wiążące; unikat w bazie
+        # jest ostatnią linią obrony.
+        if self.filter_rekord_do_wysylki(rekord, uczelnia).exists():
             raise AlreadyEnqueuedError("ten rekord jest już w kolejce do wysyłki")
 
         kwargs = {
@@ -222,7 +241,8 @@ class PBN_Export_QueueManager(models.Manager.from_queryset(PBN_Export_QueueQuery
 
         # Właściwe zabezpieczenie przed wyścigiem: między exists() a create()
         # inny proces mógł dodać aktywny wpis. Częściowy unikat
-        # (content_type, object_id) WHERE wysylke_zakonczono IS NULL zamienia
+        # (content_type, object_id, uczelnia) WHERE wysylke_zakonczono IS NULL
+        # zamienia
         # ten TOCTOU w twardy IntegrityError, który tłumaczymy na domenowy
         # AlreadyEnqueuedError. savepoint (atomic) izoluje błąd, żeby nie
         # unieważnić ewentualnej otaczającej transakcji.
@@ -365,13 +385,18 @@ class PBN_Export_Queue(models.Model):
         verbose_name_plural = "Kolejka eksportu do PBN"
         ordering = ("-zamowiono", "zamowil")
         constraints = [
-            # Co najwyżej JEDEN aktywny (niezakończony) wpis na dany rekord.
-            # Warunek pokrywa się z filter_rekord_do_wysylki() — dzięki temu
-            # równoległe zlecenia wysyłki nie tworzą duplikatów w kolejce.
+            # Co najwyżej JEDEN aktywny (niezakończony) wpis na rekord
+            # i uczelnię: praca współautorska kilku uczelni idzie do PBN
+            # osobno z każdej z nich (każda na swój profil instytucji).
+            # Brak uczelni (legacy NULL) liczy się jak jedna „uczelnia 0" —
+            # samo ``uczelnia`` w unikacie nie łączyłoby NULL-i. Warunek
+            # pokrywa się z filter_rekord_do_wysylki().
             models.UniqueConstraint(
-                fields=["content_type", "object_id"],
+                "content_type",
+                "object_id",
+                Coalesce("uczelnia", Value(0)),
                 condition=Q(wysylke_zakonczono__isnull=True),
-                name="pbn_export_queue_jeden_aktywny_wpis_na_rekord",
+                name=NAZWA_UNIKATU_AKTYWNEGO_WPISU,
             ),
         ]
 
@@ -469,8 +494,9 @@ class PBN_Export_Queue(models.Model):
         z kosza nie wysyłamy ponownie (``RekordWKoszuPBN``).
 
         :raises AlreadyEnqueuedError: gdy wpis jest już zakończony, a dla tego
-            samego rekordu istnieje INNY aktywny wpis — uaktywnienie tego
-            złamałoby częściowy unikat (jeden aktywny wpis na rekord). Rekord
+            samego rekordu i uczelni istnieje INNY aktywny wpis — uaktywnienie
+            tego złamałoby częściowy unikat (jeden aktywny wpis na rekord
+            i uczelnię). Rekord
             i tak czeka w kolejce, więc nie dublujemy.
         """
         self.refresh_from_db()
@@ -485,7 +511,7 @@ class PBN_Export_Queue(models.Model):
             if self.wysylke_zakonczono is not None:
                 istnieje_inny_aktywny = (
                     type(self)
-                    .objects.filter_rekord_do_wysylki(rekord)
+                    .objects.filter_rekord_do_wysylki(rekord, self.uczelnia)
                     .exclude(pk=self.pk)
                     .exists()
                 )

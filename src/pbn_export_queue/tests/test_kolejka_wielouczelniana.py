@@ -1,0 +1,174 @@
+"""Kolejka eksportu PBN w instalacji z kilkoma uczelniami.
+
+Praca współautorska kilku uczelni idzie do PBN osobno z każdej uczelni, na jej
+profil instytucji — więc aktywny wpis kolejki jest jeden na rekord I uczelnię,
+a nie jeden na rekord.
+"""
+
+from unittest.mock import patch
+
+import pytest
+from django.db import IntegrityError, transaction
+from django.urls import reverse
+from model_bakery import baker
+
+from bpp.models import Uczelnia, Wydawnictwo_Ciagle
+from pbn_api.exceptions import AlreadyEnqueuedError
+from pbn_export_queue.models import PBN_Export_Queue
+
+
+@pytest.fixture
+def druga_uczelnia(uczelnia):
+    return baker.make(Uczelnia, skrot="U2", nazwa="Druga uczelnia")
+
+
+@pytest.fixture
+def praca(db):
+    return baker.make(Wydawnictwo_Ciagle, tytul_oryginalny="Praca wspólna")
+
+
+def _wpis(praca, user, uczelnia):
+    return PBN_Export_Queue.objects.sprobuj_utowrzyc_wpis(
+        user, praca, uczelnia=uczelnia
+    )
+
+
+@pytest.mark.django_db
+def test_ta_sama_praca_w_kolejce_dla_dwoch_uczelni(
+    praca, admin_user, uczelnia, druga_uczelnia
+):
+    a = _wpis(praca, admin_user, uczelnia)
+    b = _wpis(praca, admin_user, druga_uczelnia)
+
+    assert {a.uczelnia, b.uczelnia} == {uczelnia, druga_uczelnia}
+    with pytest.raises(AlreadyEnqueuedError):
+        _wpis(praca, admin_user, uczelnia)
+
+
+@pytest.mark.django_db
+def test_jedna_uczelnia_jeden_wpis_na_prace(praca, admin_user, uczelnia):
+    """Przy jednej uczelni wpis bez uczelni (legacy) i wpis tej uczelni to ta
+    sama sprawa — drugi się nie dokłada."""
+    _wpis(praca, admin_user, None)
+    with pytest.raises(AlreadyEnqueuedError):
+        _wpis(praca, admin_user, uczelnia)
+
+
+@pytest.mark.django_db
+def test_unikat_w_bazie_laczy_wpisy_bez_uczelni(praca, admin_user, druga_uczelnia):
+    PBN_Export_Queue.objects.create(rekord_do_wysylki=praca, zamowil=admin_user)
+    with pytest.raises(IntegrityError), transaction.atomic():
+        PBN_Export_Queue.objects.create(rekord_do_wysylki=praca, zamowil=admin_user)
+
+
+@pytest.mark.django_db
+def test_unikat_w_bazie_per_uczelnia(praca, admin_user, uczelnia, druga_uczelnia):
+    PBN_Export_Queue.objects.create(
+        rekord_do_wysylki=praca, zamowil=admin_user, uczelnia=uczelnia
+    )
+    PBN_Export_Queue.objects.create(
+        rekord_do_wysylki=praca, zamowil=admin_user, uczelnia=druga_uczelnia
+    )
+    with pytest.raises(IntegrityError), transaction.atomic():
+        PBN_Export_Queue.objects.create(
+            rekord_do_wysylki=praca, zamowil=admin_user, uczelnia=uczelnia
+        )
+
+
+@pytest.mark.django_db
+def test_kolizja_unikatu_to_already_enqueued(
+    praca, admin_user, uczelnia, druga_uczelnia
+):
+    """Wyścig: szybkie sprawdzenie nie zobaczyło wpisu, unikat w bazie
+    zamienia kolizję na domenowe „już w kolejce”."""
+    PBN_Export_Queue.objects.create(
+        rekord_do_wysylki=praca, zamowil=admin_user, uczelnia=uczelnia
+    )
+    with (
+        patch.object(
+            PBN_Export_Queue.objects,
+            "filter_rekord_do_wysylki",
+            return_value=PBN_Export_Queue.objects.none(),
+        ),
+        pytest.raises(AlreadyEnqueuedError),
+    ):
+        _wpis(praca, admin_user, uczelnia)
+
+
+@pytest.mark.django_db
+def test_ponowna_wysylka_nie_blokowana_wpisem_innej_uczelni(
+    praca, admin_user, uczelnia, druga_uczelnia
+):
+    zakonczony = _wpis(praca, admin_user, uczelnia)
+    zakonczony.wysylke_zakonczono = zakonczony.zamowiono
+    zakonczony.zakonczono_pomyslnie = False
+    zakonczony.save()
+    _wpis(praca, admin_user, druga_uczelnia)
+
+    zakonczony.prepare_for_resend(user=admin_user)
+
+    zakonczony.refresh_from_db()
+    assert zakonczony.wysylke_zakonczono is None
+
+
+@pytest.mark.django_db
+def test_ponowna_wysylka_blokowana_wpisem_tej_samej_uczelni(
+    praca, admin_user, uczelnia, druga_uczelnia
+):
+    zakonczony = _wpis(praca, admin_user, uczelnia)
+    zakonczony.wysylke_zakonczono = zakonczony.zamowiono
+    zakonczony.save()
+    _wpis(praca, admin_user, uczelnia)
+
+    with pytest.raises(AlreadyEnqueuedError):
+        zakonczony.prepare_for_resend(user=admin_user)
+
+
+@pytest.mark.django_db
+def test_kosz_blokowany_wpisem_dowolnej_uczelni(
+    praca, admin_user, uczelnia, druga_uczelnia
+):
+    from pbn_export_queue.operacje import aktywny_wpis
+
+    wpis = _wpis(praca, admin_user, druga_uczelnia)
+    assert aktywny_wpis(praca) == wpis
+
+
+# --- widoczność uczelni wpisu ------------------------------------------------
+
+
+@pytest.mark.django_db
+def test_admin_kolejki_pokazuje_uczelnie_przy_kilku(
+    praca, admin_client, admin_user, uczelnia, druga_uczelnia
+):
+    _wpis(praca, admin_user, druga_uczelnia)
+
+    res = admin_client.get(
+        reverse("admin:pbn_export_queue_pbn_export_queue_changelist")
+    )
+
+    assert res.status_code == 200
+    assert "uczelnia" in res.context["cl"].list_display
+    assert "Druga uczelnia" in res.content.decode()
+
+
+@pytest.mark.django_db
+def test_admin_kolejki_bez_kolumny_uczelni_przy_jednej(
+    praca, admin_client, admin_user, uczelnia
+):
+    _wpis(praca, admin_user, uczelnia)
+    res = admin_client.get(
+        reverse("admin:pbn_export_queue_pbn_export_queue_changelist")
+    )
+    assert "uczelnia" not in res.context["cl"].list_display
+
+
+@pytest.mark.django_db
+def test_admin_nie_pozwala_zmienic_uczelni_wpisu(
+    praca, admin_client, admin_user, uczelnia, druga_uczelnia
+):
+    wpis = _wpis(praca, admin_user, uczelnia)
+    res = admin_client.get(
+        reverse("admin:pbn_export_queue_pbn_export_queue_change", args=[wpis.pk])
+    )
+    assert "uczelnia" not in res.context["adminform"].form.fields

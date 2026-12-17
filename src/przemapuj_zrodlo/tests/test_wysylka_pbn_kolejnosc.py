@@ -3,12 +3,14 @@
 import threading
 
 import pytest
+from django.contrib.auth.models import Group
 from django.contrib.messages import get_messages
 from django.db import connection, connections
 from django.urls import reverse
 from django.utils import timezone
 from model_bakery import baker
 
+from bpp.const import GR_WPROWADZANIE_DANYCH
 from bpp.models import Rodzaj_Zrodla, Uczelnia, Wydawnictwo_Ciagle, Zrodlo
 from pbn_api.models import SentData
 from pbn_export_queue import models as kolejka
@@ -215,18 +217,39 @@ def test_bez_uczelni_z_wysylka_nie_zajmuje_blokad(uczelnia, django_assert_num_qu
 
 
 @pytest.mark.django_db
-def test_dwie_uczelnie_jeden_wpis_i_ostrzezenie(admin_client, wysylka, druga, zrodla):
+def test_dwie_uczelnie_dwa_wpisy(admin_client, wysylka, druga, zrodla):
+    """Praca wysłana przez dwie uczelnie wraca do PBN z obu — każda na
+    swój profil instytucji."""
     praca = baker.make(Wydawnictwo_Ciagle, zrodlo=zrodla[0])
     _przemapuj(admin_client, zrodla)
-    # Druga uczelnia wysyłała później, ale pierwszeństwo ma uczelnia redaktora.
     for uczelnia in (wysylka, druga):
         baker.make(SentData, object=praca, uczelnia=uczelnia, data_sent={})
 
     resp = _cofnij(admin_client)
 
-    wpis = PBN_Export_Queue.objects.get()
-    assert wpis.uczelnia == wysylka
-    assert "U2: 1" in _komunikaty(resp)
+    wpisy = PBN_Export_Queue.objects.filter(wysylke_zakonczono=None)
+    assert {w.uczelnia for w in wpisy} == {wysylka, druga}
+    assert "dodano do kolejki 2" in _komunikaty(resp)
+    assert "nie masz dostępu" not in _komunikaty(resp)
+
+
+@pytest.mark.django_db
+def test_uczelnia_bez_dostepu_tylko_ostrzezenie(
+    client, admin_client, wysylka, druga, zrodla
+):
+    praca = baker.make(Wydawnictwo_Ciagle, zrodlo=zrodla[0])
+    _przemapuj(admin_client, zrodla)
+    for uczelnia in (wysylka, druga):
+        baker.make(SentData, object=praca, uczelnia=uczelnia, data_sent={})
+    redaktor = baker.make("bpp.BppUser", is_staff=True)
+    redaktor.groups.add(Group.objects.get_or_create(name=GR_WPROWADZANIE_DANYCH)[0])
+    redaktor.accessible_uczelnie.add(wysylka)
+    client.force_login(redaktor)
+
+    resp = _cofnij(client)
+
+    assert [w.uczelnia for w in PBN_Export_Queue.objects.all()] == [wysylka]
+    assert f"{druga.skrot}: 1" in _komunikaty(resp)
 
 
 @pytest.mark.django_db
@@ -271,6 +294,7 @@ def test_idzie_do_uczelni_ktora_wysylala(
 def test_czekajacy_wpis_innej_uczelni_nie_zalatwia_sprawy(
     admin_client, admin_user, wysylka, druga, zrodla
 ):
+    """Wpis uczelni B w kolejce nie zastępuje wysyłki uczelni A."""
     praca = baker.make(Wydawnictwo_Ciagle, zrodlo=zrodla[0])
     _przemapuj(admin_client, zrodla)
     baker.make(SentData, object=praca, uczelnia=wysylka, data_sent={})
@@ -280,8 +304,10 @@ def test_czekajacy_wpis_innej_uczelni_nie_zalatwia_sprawy(
 
     komunikaty = _komunikaty(_cofnij(admin_client))
 
-    assert "czekało już w kolejce 1" in komunikaty
-    assert f"{wysylka.skrot}: 1" in komunikaty
+    assert "dodano do kolejki 1" in komunikaty
+    assert PBN_Export_Queue.objects.filter(
+        uczelnia=wysylka, wysylke_zakonczono=None
+    ).exists()
 
 
 @pytest.mark.django_db
