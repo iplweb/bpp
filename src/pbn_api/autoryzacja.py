@@ -17,6 +17,7 @@ from .exceptions import (
     AccessDeniedException,
     AuthenticationResponseError,
     HttpException,
+    PraceSerwisoweException,
 )
 from .signals import token_set_successfully
 
@@ -65,31 +66,49 @@ def zapisz_token_z_ott(user, uczelnia, ott):
     return token
 
 
-def uczelnie_przyjmujace_token(uczelnie, token):
-    """Lokalne uczelnie, których aplikacja PBN przyjmuje ``token``.
+#: Kody HTTP, którymi PBN odrzuca token użytkownika.
+KODY_ODRZUCENIA_TOKENU = (401, 403)
+
+
+def sprawdz_token_w_uczelniach(uczelnie, token):
+    """Które lokalne uczelnie przyjmują ``token`` w swojej aplikacji PBN.
 
     Jedno zapytanie tylko-odczytowe na uczelnię (``sprawdz_token``) — tak
     rozstrzygamy, do której aplikacji należy stary, jeden-na-konto token
-    (sprzed tokenów osobnych dla każdej uczelni), zamiast zgadywać."""
+    (sprzed tokenów osobnych dla każdej uczelni), zamiast zgadywać.
+
+    Zwraca ``(przyjmujace, niesprawdzone)``. Odrzucenie (401/403) nie trafia
+    do żadnej listy. ``niesprawdzone`` to uczelnie, dla których odpowiedzi
+    nie było (sieć, błąd serwera, prace serwisowe, brak konfiguracji) — o ich
+    tokenie nic nie wiadomo i nie należy go uznawać za wygasły."""
     from . import logowanie_lokalne as ll
 
-    przyjmujace = []
+    przyjmujace, niesprawdzone = [], []
     for uczelnia in uczelnie:
         try:
             ll.sprawdz_token(uczelnia, token)
+        except AccessDeniedException:
+            _loguj_wynik(uczelnia, "odrzucony")
+            continue
+        except HttpException as e:
+            if e.status_code in KODY_ODRZUCENIA_TOKENU:
+                _loguj_wynik(uczelnia, "odrzucony")
+            else:
+                _loguj_wynik(uczelnia, f"nie sprawdzono, HTTP {e.status_code}")
+                niesprawdzone.append(uczelnia)
+            continue
         except (
-            AccessDeniedException,
-            HttpException,
             ImproperlyConfigured,
+            PraceSerwisoweException,
             requests.RequestException,
         ) as e:
-            # Odrzucenie (403), brak konfiguracji albo błąd sieci — tej
-            # uczelni nie przypisujemy. Bez treści wyjątku (może nieść token).
-            logger.info(
-                "Stary token PBN nie działa dla uczelni %s (%s).",
-                uczelnia.skrot,
-                type(e).__name__,
-            )
+            # Bez treści wyjątku w logu — może nieść token.
+            _loguj_wynik(uczelnia, f"nie sprawdzono, {type(e).__name__}")
+            niesprawdzone.append(uczelnia)
             continue
         przyjmujace.append(uczelnia)
-    return przyjmujace
+    return przyjmujace, niesprawdzone
+
+
+def _loguj_wynik(uczelnia, wynik):
+    logger.info("Stary token PBN dla uczelni %s: %s.", uczelnia.skrot, wynik)

@@ -38,10 +38,11 @@ def uczelnia(db):
 def token_pbn(db):
     """Ustawia kontu token PBN dla aplikacji PBN danej uczelni.
 
-    ``token_pbn(user, uczelnia, token="…", updated=None)`` — tokeny PBN są
-    osobne dla każdej uczelni (``PBNTokenUzytkownika``)."""
+    ``token_pbn(user, uczelnia, token="…", updated=<teraz>)`` — tokeny PBN
+    są osobne dla każdej uczelni (``PBNTokenUzytkownika``)."""
+    from bpp.models.profile import TERAZ
 
-    def _ustaw(user, uczelnia, token="token-pbn-testowy", updated=None):
+    def _ustaw(user, uczelnia, token="token-pbn-testowy", updated=TERAZ):
         return user.zapisz_pbn_token(uczelnia, token, updated)
 
     return _ustaw

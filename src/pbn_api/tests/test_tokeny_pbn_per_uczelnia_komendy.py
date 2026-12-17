@@ -129,6 +129,83 @@ def test_przypisz_stare_tokeny_bez_aplikacji_pbn(uczelnia, konto_ze_starym_token
         _przypisz()
 
 
+@pytest.mark.django_db
+def test_przypisz_stare_tokeny_nie_nadpisuje_wiersza_nieczytelnego(
+    dwie_aplikacje, konto_ze_starym_tokenem
+):
+    """Wiersz, którego token nie daje się odczytać (inny klucz) — to wciąż
+    nowszy token tej uczelni; komenda go nie rusza i nie pyta o nią PBN."""
+    from bpp.models import PBNTokenUzytkownika
+
+    te, dr = dwie_aplikacje
+    PBNTokenUzytkownika.objects.create(user=konto_ze_starym_tokenem, uczelnia=dr)
+
+    with patch(SPRAWDZ_TOKEN, side_effect=_przyjmuje_tylko("DR")) as sprawdz:
+        _przypisz("--zapisz")
+
+    assert [c.args[0].skrot for c in sprawdz.call_args_list] == ["TE"]
+    assert PBNTokenUzytkownika.objects.get(uczelnia=dr).token == ""
+
+
+@pytest.mark.django_db
+def test_przypisz_stare_tokeny_logowanie_w_trakcie_wygrywa(
+    dwie_aplikacje, konto_ze_starym_tokenem
+):
+    te, dr = dwie_aplikacje
+
+    def zalogowal_sie_w_trakcie(uczelnia, token):
+        if uczelnia.skrot != "DR":
+            raise AccessDeniedException("/api/v1/user", "token nie istnieje")
+        BppUser.objects.get(pk=konto_ze_starym_tokenem.pk).zapisz_pbn_token(
+            dr, "swiezy-z-logowania"
+        )
+
+    with patch(SPRAWDZ_TOKEN, side_effect=zalogowal_sie_w_trakcie):
+        out = _przypisz("--zapisz")
+
+    konto = BppUser.objects.get(pk=konto_ze_starym_tokenem.pk)
+    assert konto.pbn_token_dla(dr) == "swiezy-z-logowania"
+    assert "ma już nowszy" in out
+    assert "Zapisano: 0 przypisań" in out
+
+
+@pytest.mark.django_db
+def test_przypisz_stare_tokeny_brak_odpowiedzi_pbn_to_nie_wygasniecie(
+    dwie_aplikacje, konto_ze_starym_tokenem
+):
+    from pbn_api.exceptions import HttpException, PraceSerwisoweException
+
+    # Mock rzuca kolejne wyjątki z listy: 500 dla TE, prace serwisowe dla DR.
+    bledy = [HttpException(500, "/u", "blad"), PraceSerwisoweException()]
+    with patch(SPRAWDZ_TOKEN, side_effect=bledy):
+        out = _przypisz("--zapisz")
+
+    assert out.count("nie udało się sprawdzić") == 2
+    assert "nie przyjmuje starego tokenu" not in out
+    assert not konto_ze_starym_tokenem.tokeny_pbn.exists()
+
+
+@pytest.mark.django_db
+def test_przypisz_stare_tokeny_data_teraz_bo_pbn_potwierdzil(
+    dwie_aplikacje, konto_ze_starym_tokenem
+):
+    """Stary token sprzed tygodnia, który PBN właśnie przyjął, nie może być
+    w BPP od razu uznany za wygasły (heurystyka 24 h)."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    te, dr = dwie_aplikacje
+    BppUser.objects.filter(pk=konto_ze_starym_tokenem.pk).update(
+        stary_pbn_token_updated=timezone.now() - timedelta(days=7)
+    )
+    with patch(SPRAWDZ_TOKEN, side_effect=_przyjmuje_tylko("DR")):
+        _przypisz("--zapisz")
+
+    konto = BppUser.objects.get(pk=konto_ze_starym_tokenem.pk)
+    assert konto.pbn_token_possibly_valid(dr)
+
+
 # --- dump_pbn_token / load_pbn_token ----------------------------------------
 
 

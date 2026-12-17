@@ -33,6 +33,11 @@ class ZwijanieAutorow(models.IntegerChoices):
     NIGDY = 2, "Nigdy nie zwijaj"
 
 
+#: Znacznik domyślnej daty tokenu PBN w :meth:`BppUser.zapisz_pbn_token`
+#: („teraz”), odróżniony od jawnego ``None`` (data nieznana).
+TERAZ = object()
+
+
 class BppUser(AbstractUser, ModelZAdnotacjami):
     active_charmap_tab = models.IntegerField(default=0)
 
@@ -285,11 +290,12 @@ class BppUser(AbstractUser, ModelZAdnotacjami):
 
         return True
 
-    def zapisz_pbn_token(self, uczelnia, token, updated=None):
+    def zapisz_pbn_token(self, uczelnia, token, updated=TERAZ):
         """Zapisuje (albo nadpisuje) token tego konta dla danej uczelni.
 
-        Tokenów innych uczelni nie rusza. ``updated`` domyślnie „teraz”;
-        przeniesienie tokenu z serwera podaje datę oryginału."""
+        Tokenów innych uczelni nie rusza. ``updated`` domyślnie „teraz”
+        (logowanie do PBN); przeniesienie tokenu podaje datę oryginału,
+        a jawne ``None`` znaczy „data nieznana” — tokenu nie odmładzamy."""
         if uczelnia is None or getattr(uczelnia, "pk", uczelnia) is None:
             raise ValueError(
                 "Token PBN zapisuje się dla konkretnej uczelni — brak uczelni."
@@ -301,7 +307,7 @@ class BppUser(AbstractUser, ModelZAdnotacjami):
             uczelnia_id=getattr(uczelnia, "pk", uczelnia),
             defaults={
                 "token": token,
-                "updated": timezone.now() if updated is None else updated,
+                "updated": timezone.now() if updated is TERAZ else updated,
             },
         )
         self.odswiez_tokeny_pbn()

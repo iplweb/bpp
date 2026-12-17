@@ -241,6 +241,120 @@ def test_migracja_wsteczna_przy_jednej_uczelni(konto, uczelnia):
     assert BppUser.objects.get(pk=konto.pk).stary_pbn_token == "nowy"
 
 
+@pytest.mark.django_db
+def test_migracja_wsteczna_nie_wskrzesza_skasowanego_tokenu(konto, uczelnia):
+    """Po zmianie aplikacji PBN (tokeny skasowane) cofnięcie migracji nie
+    może zostawić w starej kolumnie tokenu sprzed wdrożenia."""
+    BppUser.objects.filter(pk=konto.pk).update(stary_pbn_token="sprzed-wdrozenia")
+    migracja.oddaj_tokeny(None, _SchemaEditor())
+    konto = BppUser.objects.get(pk=konto.pk)
+    assert konto.stary_pbn_token == ""
+    assert konto.stary_pbn_token_updated is None
+
+
+@pytest.mark.django_db
+def test_migracja_wsteczna_przy_kilku_uczelniach_niczego_nie_zgaduje(
+    konto, uczelnia, druga_uczelnia
+):
+    """Stratne z założenia: jedna kolumna nie pomieści tokenów dwóch
+    aplikacji PBN — stara kolumna zostaje, jaka była."""
+    BppUser.objects.filter(pk=konto.pk).update(stary_pbn_token="sprzed")
+    konto.zapisz_pbn_token(uczelnia, "a")
+    konto.zapisz_pbn_token(druga_uczelnia, "b")
+    migracja.oddaj_tokeny(None, _SchemaEditor())
+    assert BppUser.objects.get(pk=konto.pk).stary_pbn_token == "sprzed"
+
+
+# --- data tokenu -----------------------------------------------------------
+
+
+@pytest.mark.django_db
+def test_jawne_none_jako_data_zostaje_bez_daty(konto, uczelnia):
+    """Przeniesienie tokenu bez daty nie może go odmłodzić do „teraz”."""
+    konto.zapisz_pbn_token(uczelnia, "t", None)
+    assert konto.pbn_token_updated_dla(uczelnia) is None
+    assert not konto.pbn_token_possibly_valid(uczelnia)
+
+
+@pytest.mark.django_db
+def test_domyslna_data_to_teraz(konto, uczelnia):
+    konto.zapisz_pbn_token(uczelnia, "t")
+    assert konto.pbn_token_possibly_valid(uczelnia)
+
+
+# --- uczelnia: zapis, kosz --------------------------------------------------
+
+
+@pytest.mark.django_db
+def test_zapis_czesciowy_starej_instancji_nie_kasuje_tokenow(konto, uczelnia):
+    """Proces z nieaktualną instancją uczelni (sprzed zmiany aplikacji PBN)
+    zapisuje inne pole — tokeny wydane przez NOWĄ aplikację zostają."""
+    stara = Uczelnia.objects.get(pk=uczelnia.pk)
+    uczelnia.pbn_app_name = "BPP@NOWA"
+    uczelnia.save()
+    konto.zapisz_pbn_token(uczelnia, "token-nowej-aplikacji")
+
+    stara.nazwa = "Nowa nazwa"
+    stara.save(update_fields=["nazwa"])
+
+    konto.odswiez_tokeny_pbn()
+    assert konto.pbn_token_dla(uczelnia) == "token-nowej-aplikacji"
+
+
+@pytest.mark.django_db
+def test_koncowy_ukosnik_w_adresie_api_nie_zmienia_aplikacji(konto, uczelnia):
+    Uczelnia.objects.filter(pk=uczelnia.pk).update(
+        pbn_api_root="https://pbn.example.org"
+    )
+    uczelnia.refresh_from_db()
+    konto.zapisz_pbn_token(uczelnia, "t")
+
+    uczelnia.pbn_api_root = "https://pbn.example.org/"
+    uczelnia.save()
+
+    konto.odswiez_tokeny_pbn()
+    assert konto.pbn_token_dla(uczelnia) == "t"
+
+
+@pytest.mark.django_db
+def test_token_nie_blokuje_kosza_uczelni_i_przetrwa_przywrocenie(
+    konto, uczelnia, druga_uczelnia
+):
+    konto.zapisz_pbn_token(druga_uczelnia, "t")
+
+    druga_uczelnia.delete()
+    druga_uczelnia = Uczelnia.global_objects.get(pk=druga_uczelnia.pk)
+    druga_uczelnia.restore()
+
+    konto.odswiez_tokeny_pbn()
+    assert konto.pbn_token_dla(druga_uczelnia) == "t"
+
+
+# --- kolejka eksportu: dla_uczelni ------------------------------------------
+
+
+@pytest.mark.django_db
+def test_kolejka_jednej_uczelni_bez_wpisow_uczelni_w_koszu(
+    konto, uczelnia, druga_uczelnia
+):
+    from bpp.models import Wydawnictwo_Ciagle
+    from pbn_export_queue.models import PBN_Export_Queue
+
+    wlasny, legacy, z_kosza = (
+        baker.make(
+            PBN_Export_Queue,
+            zamowil=konto,
+            uczelnia=u,
+            rekord_do_wysylki=baker.make(Wydawnictwo_Ciagle),
+        )
+        for u in (uczelnia, None, druga_uczelnia)
+    )
+    druga_uczelnia.delete()  # do kosza — została jedna aktywna
+
+    widoczne = set(PBN_Export_Queue.objects.dla_uczelni(uczelnia))
+    assert widoczne == {wlasny, legacy}
+
+
 # --- strażnik -------------------------------------------------------------
 
 #: Pliki, w których nazwa ``pbn_token`` występuje świadomie: zdalny skrypt

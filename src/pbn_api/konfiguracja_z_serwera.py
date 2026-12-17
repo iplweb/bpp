@@ -24,7 +24,7 @@ from urllib.parse import urlsplit
 from django.core.exceptions import ValidationError
 from django.utils.dateparse import parse_datetime
 
-from .autoryzacja import uczelnie_przyjmujace_token
+from .autoryzacja import sprawdz_token_w_uczelniach
 
 #: Wiersz stdout zaczynający się od tego znacznika niesie JSON. Wszystko inne
 #: (np. „N objects imported automatically" z nowszych wersji Django) pomijamy.
@@ -37,12 +37,16 @@ ZNACZNIK = "BPP_PBN_KONFIGURACJA_JSON:"
 #:
 #: Serwer może stać na dowolnej wydanej wersji BPP. Nowsze mają tokeny PBN
 #: osobne dla każdej uczelni (``PBNTokenUzytkownika``) — wtedy użytkownik
-#: niesie listę ``tokeny`` ze skrótami uczelni. Starsze mają jeden
-#: ``pbn_token`` na koncie — wtedy idzie on bez uczelni, a stronę lokalną
-#: (:func:`_zastosuj_uzytkownika`) decyduje, do której go przypisać.
+#: niesie listę ``tokeny`` ze skrótami uczelni. Zawsze niesie też stary,
+#: jeden-na-konto ``pbn_token`` (na nowszych wersjach to ``stary_pbn_token``,
+#: nieprzypisany przy kilku uczelniach) — strona lokalna
+#: (:func:`_zastosuj_uzytkownika`) przypisuje go uczelniom bez nowego tokenu,
+#: sprawdzając w PBN, gdy uczelni jest kilka. Pola czytane przez
+#: ``getattr``: ``pbn_token_updated`` doszło dopiero w migracji 0365.
 ZDALNY_SKRYPT = """
 import json
 from django.contrib.auth import get_user_model
+from django.db import DatabaseError
 from bpp.models import Uczelnia
 try:
     from bpp.models import PBNTokenUzytkownika as _Tokeny
@@ -65,27 +69,41 @@ if _login:
     _user = get_user_model().objects.filter(username=_login).first()
     if _user is None:
         _wynik["uzytkownik"] = {"username": _login, "istnieje": False}
-    elif _Tokeny is not None:
-        _wynik["uzytkownik"] = {"username": _login, "istnieje": True, "tokeny": []}
-        for _t in _Tokeny.objects.filter(user=_user).select_related(
-            "uczelnia"
-        ).order_by("uczelnia__pk"):
-            _kiedy = _t.updated
-            _wynik["uzytkownik"]["tokeny"].append(
-                {
-                    "skrot": str(_t.uczelnia.skrot),
-                    "pbn_token": str(_t.token or ""),
-                    "pbn_token_updated": _kiedy.isoformat() if _kiedy else None,
-                }
-            )
     else:
-        _kiedy = _user.pbn_token_updated
-        _wynik["uzytkownik"] = {
-            "username": _login,
-            "istnieje": True,
-            "pbn_token": str(_user.pbn_token or ""),
-            "pbn_token_updated": _kiedy.isoformat() if _kiedy else None,
-        }
+        _wynik["uzytkownik"] = {"username": _login, "istnieje": True}
+        if _Tokeny is not None:
+            _tokeny = []
+            try:
+                for _t in _Tokeny.objects.filter(user=_user).select_related(
+                    "uczelnia"
+                ).order_by("uczelnia__pk"):
+                    _kiedy = _t.updated
+                    _tokeny.append(
+                        {
+                            "skrot": str(_t.uczelnia.skrot),
+                            "pbn_token": str(_t.token or ""),
+                            "pbn_token_updated": (
+                                _kiedy.isoformat() if _kiedy else None
+                            ),
+                        }
+                    )
+                _wynik["uzytkownik"]["tokeny"] = _tokeny
+            except DatabaseError:
+                # Nowy kod, ale migracja z tabelą tokenów jeszcze nie
+                # zastosowana (okno wdrożenia) — zostaje stary token.
+                pass
+        # Stary token (jeden na konto): na starszych wersjach pbn_token, na
+        # nowszych stary_pbn_token; pbn_token_updated doszło w migracji 0365.
+        _stary = getattr(_user, "pbn_token", None)
+        if _stary is None:
+            _stary = getattr(_user, "stary_pbn_token", "")
+        _kiedy = getattr(_user, "pbn_token_updated", None)
+        if _kiedy is None:
+            _kiedy = getattr(_user, "stary_pbn_token_updated", None)
+        _wynik["uzytkownik"]["pbn_token"] = str(_stary or "")
+        _wynik["uzytkownik"]["pbn_token_updated"] = (
+            _kiedy.isoformat() if _kiedy else None
+        )
 print(%(znacznik)r + json.dumps(_wynik))
 """
 
@@ -270,6 +288,7 @@ def _zapisz_token(lokalny, uczelnia, wpis, raport):
     surowa_data = wpis.get("pbn_token_updated")
     # Bez pbn_api.autoryzacja.zapisz_token: przeniesienie tokenu NIE jest
     # „zalogowaniem” i nie może ruszyć kolejki eksportu ani odmłodzić daty.
+    # Bez daty na serwerze — bez daty lokalnie (nie odmładzamy tokenu).
     lokalny.zapisz_pbn_token(
         uczelnia,
         wpis.get("pbn_token") or "",
@@ -312,23 +331,35 @@ def _zastosuj_uzytkownika(uzytkownik, login_lokalny, pary, ile_zdalnych, raport)
 
     if "tokeny" in uzytkownik:
         # Serwer z tokenami osobnymi dla każdej uczelni — parujemy po skrócie.
-        if not _zastosuj_tokeny_uczelni(uzytkownik["tokeny"], lokalny, pary, raport):
+        z_tokenem = _zastosuj_tokeny_uczelni(
+            uzytkownik["tokeny"], lokalny, pary, raport
+        )
+        pary = [p for p in pary if p[0].pk not in z_tokenem]
+        if not pary:
+            return
+        if not uzytkownik.get("pbn_token"):
             raport.append(brak_tokenu.format(dla=" dla przenoszonych uczelni"))
-        return
+            return
 
-    # Serwer na starszej wersji: jeden token na koncie, bez uczelni.
+    # Stary token (serwer na starszej wersji albo nieprzypisany po migracji
+    # na serwerze z kilkoma uczelniami) — do uczelni bez nowego tokenu. Na
+    # nowszym serwerze to resztka sprzed migracji (np. po zmianie aplikacji
+    # PBN), więc zawsze sprawdzamy ją w PBN, nawet przy jednej uczelni.
+    if "tokeny" in uzytkownik:
+        ile_zdalnych = None
     _zastosuj_stary_token(uzytkownik, lokalny, pary, ile_zdalnych, brak_tokenu, raport)
 
 
-def _zastosuj_tokeny_uczelni(tokeny, lokalny, pary, raport) -> int:
+def _zastosuj_tokeny_uczelni(tokeny, lokalny, pary, raport) -> set:
+    """Zapisuje tokeny z serwera; zwraca klucze lokalnych uczelni z tokenem."""
     po_skrocie = {z.get("skrot"): u for u, z in pary}
-    zapisane = 0
+    zapisane = set()
     for wpis in tokeny:
         uczelnia = po_skrocie.get(wpis.get("skrot"))
         if uczelnia is None or not wpis.get("pbn_token"):
             continue
         _zapisz_token(lokalny, uczelnia, wpis, raport)
-        zapisane += 1
+        zapisane.add(uczelnia.pk)
     return zapisane
 
 
@@ -341,15 +372,20 @@ def _zastosuj_stary_token(uzytkownik, lokalny, pary, ile_zdalnych, brak_tokenu, 
     if ile_zdalnych == 1:
         _zapisz_token(lokalny, pary[0][0], uzytkownik, raport)
         return
-    # Kilka uczelni na serwerze: token mogła wydać aplikacja PBN każdej
-    # z nich. Nie zgadujemy — sprawdzamy w PBN, która go przyjmuje.
-    przyjmujace = uczelnie_przyjmujace_token(
+    # Kilka uczelni na serwerze (albo nowszy serwer — ``ile_zdalnych`` None):
+    # nie zgadujemy — sprawdzamy w PBN, która aplikacja go przyjmuje.
+    przyjmujace, niesprawdzone = sprawdz_token_w_uczelniach(
         [u for u, _ in pary], uzytkownik["pbn_token"]
     )
-    if not przyjmujace:
+    for uczelnia in niesprawdzone:
         raport.append(
-            "UWAGA: serwer (starsza wersja BPP) ma jeden token PBN dla kilku "
-            "uczelni, a PBN nie przyjął go dla żadnej z przenoszonych — tokenu "
+            f"UWAGA: nie udało się sprawdzić w PBN starego tokenu dla uczelni "
+            f"{uczelnia.skrot} (brak odpowiedzi PBN) — tokenu jej nie zapisano."
+        )
+    if not przyjmujace and not niesprawdzone:
+        raport.append(
+            "UWAGA: serwer ma stary token PBN (jeden na konto, bez uczelni), "
+            "a PBN nie przyjął go dla żadnej z przenoszonych uczelni — tokenu "
             "nie zapisano. Zaloguj się do PBN lokalnie: bin/pbn-zaloguj-lokalnie.py."
         )
         return

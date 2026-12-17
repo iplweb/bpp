@@ -9,16 +9,18 @@ tokenem i przypisuje go tam, gdzie PBN go przyjmie.
 
 Domyślnie tylko podgląd. Zapis dopiero z ``--zapisz``. Wartości tokenów nie
 są nigdzie wypisywane. Konto, które ma już token dla danej uczelni, jest dla
-niej pomijane (nowszy token z logowania wygrywa).
+niej pomijane (nowszy token z logowania wygrywa), także gdy zapisał go login
+do PBN w trakcie działania komendy.
 
     uv run python src/manage.py pbn_przypisz_stare_tokeny            # podgląd
     uv run python src/manage.py pbn_przypisz_stare_tokeny --zapisz
 """
 
 from django.core.management import BaseCommand, CommandError
+from django.utils import timezone
 
-from bpp.models import BppUser, Uczelnia
-from pbn_api.autoryzacja import uczelnie_przyjmujace_token
+from bpp.models import BppUser, PBNTokenUzytkownika, Uczelnia
+from pbn_api.autoryzacja import sprawdz_token_w_uczelniach
 
 
 class Command(BaseCommand):
@@ -66,22 +68,52 @@ class Command(BaseCommand):
                 f"{konto.username}: stary token zaszyfrowany innym kluczem — pomijam."
             )
             return 0
-        bez_tokenu = [u for u in uczelnie if not konto.pbn_token_dla(u)]
+        # Uczelnie, dla których konto ma JAKIKOLWIEK wiersz tokenu — także
+        # nieczytelny tym kluczem — pomijamy: nowszy token wygrywa.
+        zajete = set(konto.tokeny_pbn.values_list("uczelnia_id", flat=True))
+        bez_tokenu = [u for u in uczelnie if u.pk not in zajete]
         if not bez_tokenu:
             return 0
-        przyjmujace = uczelnie_przyjmujace_token(bez_tokenu, token)
-        if not przyjmujace:
+        przyjmujace, niesprawdzone = sprawdz_token_w_uczelniach(bez_tokenu, token)
+        for uczelnia in niesprawdzone:
             self.stdout.write(
-                f"{konto.username}: PBN nie przyjmuje starego tokenu dla żadnej "
-                "uczelni (wygasł albo unieważniony) — pomijam."
+                f"{konto.username}: nie udało się sprawdzić tokenu w PBN dla "
+                f"uczelni {uczelnia.skrot} (brak odpowiedzi PBN) — spróbuj później."
             )
+        if not przyjmujace:
+            if not niesprawdzone:
+                self.stdout.write(
+                    f"{konto.username}: PBN nie przyjmuje starego tokenu dla "
+                    "żadnej uczelni (wygasł albo unieważniony) — pomijam."
+                )
             return 0
+        przypisane = 0
         for uczelnia in przyjmujace:
+            if not zapisz:
+                self.stdout.write(
+                    f"{konto.username}: stary token działa dla uczelni "
+                    f"{uczelnia.skrot}."
+                )
+                przypisane += 1
+                continue
+            # get_or_create: login do PBN w trakcie działania komendy zapisał
+            # już nowszy token — tego nie nadpisujemy. Data = teraz: PBN
+            # właśnie potwierdził, że token działa (z datą starego tokenu
+            # heurystyka PBN_TOKEN_HOURS_GRACE_TIME od razu uznałaby go za
+            # wygasły i widoki PBN odmówiłyby pracy).
+            _, utworzono = PBNTokenUzytkownika.objects.get_or_create(
+                user=konto,
+                uczelnia=uczelnia,
+                defaults={
+                    "token": token,
+                    "updated": timezone.now(),
+                },
+            )
             self.stdout.write(
                 f"{konto.username}: stary token działa dla uczelni "
-                f"{uczelnia.skrot}" + (" — zapisuję." if zapisz else ".")
+                f"{uczelnia.skrot}"
+                + (" — zapisuję." if utworzono else " — ma już nowszy, pomijam.")
             )
-            if zapisz:
-                # Data = teraz: PBN właśnie potwierdził, że token działa.
-                konto.zapisz_pbn_token(uczelnia, token)
-        return len(przyjmujace)
+            przypisane += int(utworzono)
+        konto.odswiez_tokeny_pbn()
+        return przypisane

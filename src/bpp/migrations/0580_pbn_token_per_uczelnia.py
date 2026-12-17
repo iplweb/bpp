@@ -13,7 +13,8 @@ migracja leci bez klucza szyfrowania albo z innym kluczem (ORM odczytałby
 taką wartość jako pustą i token by przepadł).
 
 Stare kolumny zostają (pod nazwami pól ``stary_pbn_token*``) — usunie je
-osobna migracja w kolejnym wydaniu.
+osobna migracja w kolejnym wydaniu. Cofnięcie przy kilku uczelniach jest
+stratne — patrz :func:`oddaj_tokeny`.
 """
 
 import django.db.models.deletion
@@ -28,6 +29,10 @@ SELECT u.id, %s, u.pbn_token, u.pbn_token_updated
   FROM bpp_bppuser u
  WHERE u.pbn_token IS NOT NULL AND u.pbn_token <> ''
 ON CONFLICT (user_id, uczelnia_id) DO NOTHING
+"""
+
+WYCZYSC_STARE_SQL = """
+UPDATE bpp_bppuser SET pbn_token = '', pbn_token_updated = NULL
 """
 
 ODDAJ_SQL = """
@@ -53,10 +58,19 @@ def przenies_tokeny(apps, schema_editor):
 
 
 def oddaj_tokeny(apps, schema_editor):
+    """Cofnięcie: przy jednej uczelni stara kolumna dostaje dokładnie stan
+    nowej tabeli — także „brak tokenu” (np. po zmianie aplikacji PBN), żeby
+    stara wersja nie wskrzesiła tokenu, który BPP już skasowało.
+
+    Przy kilku uczelniach cofnięcie jest STRATNE: jedna kolumna nie pomieści
+    tokenów kilku aplikacji PBN, a zgadywać nie będziemy — tokeny zapisane
+    po wdrożeniu przepadają razem z tabelą (stara kolumna zostaje, jaka była)
+    i użytkownicy logują się do PBN ponownie."""
     with schema_editor.connection.cursor() as cursor:
         uczelnia_id = _jedyna_uczelnia(cursor)
         if uczelnia_id is None:
             return
+        cursor.execute(WYCZYSC_STARE_SQL)
         cursor.execute(ODDAJ_SQL, [uczelnia_id])
 
 

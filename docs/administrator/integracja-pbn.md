@@ -78,7 +78,11 @@ przechowuje token PBN **osobno dla każdej uczelni** na koncie użytkownika:
   ma token i kiedy go zapisano. Wartości tokenu nie widać;
 - zmiana nazwy aplikacji PBN albo adresu PBN API w ustawieniach uczelni
   usuwa zapisane tokeny użytkowników dla tej uczelni (wydała je inna
-  aplikacja). Trzeba się wtedy zalogować do PBN ponownie.
+  aplikacja). Trzeba się wtedy zalogować do PBN ponownie. Sam końcowy „/”
+  w adresie i zmiana tokenu aplikacji tokenów nie usuwają;
+- prace wysyłane do PBN przez konto bez tokenu dla danej uczelni czekają
+  w kolejce eksportu na zalogowanie do PBN na stronie tej uczelni i po nim
+  wysyłają się same.
 
 Data zapisu tokenu służy BPP do oceny, czy token może być jeszcze ważny
 (ustawienie `PBN_TOKEN_HOURS_GRACE_TIME`). O tym, czy token naprawdę działa,
@@ -105,6 +109,12 @@ Komenda wysyła do PBN jedno zapytanie tylko do odczytu na konto i uczelnię,
 pomija uczelnie, dla których konto ma już nowszy token, i nie wypisuje
 wartości tokenów. Opcje `--user LOGIN` i `--uczelnia SKROT` zawężają jej
 działanie.
+
+Na instalacji z kilkoma uczelniami uruchom ją zaraz po aktualizacji: do tego
+czasu żadne konto — także konto do wgrywania danych z ustawień uczelni — nie
+ma tokenu, więc nocne zadania PBN nie mają czym się autoryzować. Gdy PBN nie
+odpowiada (prace serwisowe, błąd sieci), komenda pisze „nie udało się
+sprawdzić” i niczego nie zapisuje — wystarczy ją powtórzyć później.
 
 ## Wgrywanie wyłącznie opłat do PBN przez API
 

@@ -135,8 +135,10 @@ class PBN_Export_QueueQuerySet(models.QuerySet):
         wpisy innych uczelni są dla niej bezużyteczne — a ich podgląd czy
         ponowna wysyłka to wyciek między uczelniami.
 
-        - 0 lub 1 uczelnia w systemie: cała kolejka (także legacy ``NULL``)
-          należy do niej — bez filtra,
+        - 0 uczelni: cała kolejka (bez filtra),
+        - 1 uczelnia: jej wpisy i legacy ``NULL`` — ale nie wpisy uczelni
+          przeniesionej do kosza (kosz kolejki nie blokuje, a ich ponowna
+          wysyłka szłaby z konfiguracją PBN usuniętej uczelni),
         - >1 uczelnia: ściśle ``uczelnia=U``; wpisy ``NULL`` nie dają się
           przypisać, więc nikt ich tu nie widzi (zostają w adminie),
         - >1 uczelnia i ``uczelnia is None`` (domena bez mapowania): pusto.
@@ -147,7 +149,11 @@ class PBN_Export_QueueQuerySet(models.QuerySet):
         if uczelnia is not None:
             inne = inne.exclude(pk=uczelnia.pk)
         if not inne.exists():
-            return self.all()
+            if uczelnia is None:
+                return self.all()
+            return self.filter(
+                models.Q(uczelnia=uczelnia) | models.Q(uczelnia__isnull=True)
+            )
         if uczelnia is None:
             return self.none()
         return self.filter(uczelnia=uczelnia)

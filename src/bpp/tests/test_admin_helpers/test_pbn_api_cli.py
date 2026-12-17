@@ -6,7 +6,10 @@ from model_bakery import baker as mommy
 from bpp.admin.helpers.pbn_api.cli import TextNotificator, sprobuj_wyslac_do_pbn_celery
 from bpp.const import RODZAJ_PBN_ARTYKUL
 from bpp.models import Uczelnia
-from pbn_api.exceptions import CharakterFormalnyNieobslugiwanyError
+from pbn_api.exceptions import (
+    CharakterFormalnyNieobslugiwanyError,
+    NeedsPBNAuthorisationException,
+)
 
 
 @pytest.mark.parametrize("level", ["warning", "success", "error"])
@@ -46,6 +49,11 @@ def test_sprobuj_wyslac_do_pbn_celery(wydawnictwo_ciagle, admin_user, mocker):
     uczelnia.pbn_aktualizuj_na_biezaco = True
     uczelnia.pbn_app_name = uczelnia.pbn_app_token = "fubar"
     uczelnia.save()
+
+    # Bez tokenu dla aplikacji PBN tej uczelni — czekanie na zalogowanie,
+    # bez pytania PBN.
+    with pytest.raises(NeedsPBNAuthorisationException):
+        sprobuj_wyslac_do_pbn_celery(admin_user, wydawnictwo_ciagle)
 
     # Token konta dla aplikacji PBN tej uczelni (osobny dla każdej).
     admin_user.zapisz_pbn_token(uczelnia, "fubar")
