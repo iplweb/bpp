@@ -229,7 +229,7 @@ def test_dwie_uczelnie_dwa_wpisy(admin_client, wysylka, druga, zrodla):
 
     wpisy = PBN_Export_Queue.objects.filter(wysylke_zakonczono=None)
     assert {w.uczelnia for w in wpisy} == {wysylka, druga}
-    assert "dodano do kolejki 2" in _komunikaty(resp)
+    assert "dodano 2," in _komunikaty(resp)
     assert "nie masz dostępu" not in _komunikaty(resp)
 
 
@@ -304,7 +304,7 @@ def test_czekajacy_wpis_innej_uczelni_nie_zalatwia_sprawy(
 
     komunikaty = _komunikaty(_cofnij(admin_client))
 
-    assert "dodano do kolejki 1" in komunikaty
+    assert "dodano 1," in komunikaty
     assert PBN_Export_Queue.objects.filter(
         uczelnia=wysylka, wysylke_zakonczono=None
     ).exists()
@@ -376,3 +376,26 @@ def test_cofniecie_blokuje_wiersz_logu(
         "przemapuj_zrodlo_przemapowazrodla" in z["sql"] and "FOR UPDATE" in z["sql"]
         for z in zapytania.captured_queries
     )
+
+
+@pytest.mark.django_db
+def test_wysylka_bez_uczelni_przy_kilku_uczelniach_nie_jest_zgadywana(
+    admin_client, admin_user, wysylka, druga, zrodla
+):
+    """Wpis sprzed wielu uczelni (bez uczelni) nie mówi, na czyj profil
+    poszła praca — nie przypisujemy go uczelni z domeny."""
+    praca = baker.make(Wydawnictwo_Ciagle, zrodlo=zrodla[0])
+    _przemapuj(admin_client, zrodla)
+    teraz = timezone.now()
+    PBN_Export_Queue.objects.create(
+        rekord_do_wysylki=praca,
+        zamowil=admin_user,
+        wysylke_podjeto=teraz,
+        wysylke_zakonczono=teraz,
+    )
+    baker.make(SentData, object=praca, uczelnia=druga, data_sent={})
+
+    _cofnij(admin_client)
+
+    aktywne = PBN_Export_Queue.objects.filter(wysylke_zakonczono=None)
+    assert [w.uczelnia for w in aktywne] == [druga]

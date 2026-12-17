@@ -211,7 +211,17 @@ def queue_pbn_export_batch(
     except User.DoesNotExist:
         return
 
-    uczelnia = Uczelnia.objects.filter(pk=uczelnia_id).first() if uczelnia_id else None
+    uczelnia = None
+    if uczelnia_id:
+        uczelnia = Uczelnia.objects.filter(pk=uczelnia_id).first()
+        if uczelnia is None:
+            # Uczelnia zlecająca zniknęła (kosz) przed startem zadania — wpis
+            # bez uczelni poszedłby z konfiguracją i tokenem innej uczelni.
+            logger.warning(
+                "PBN batch enqueue: uczelnia pk=%s nie istnieje — pomijam partię",
+                uczelnia_id,
+            )
+            return
 
     model = apps.get_model(app_label, model_name)
 
@@ -219,15 +229,11 @@ def queue_pbn_export_batch(
         try:
             record = model.objects.get(pk=record_id)
             try:
-                PBN_Export_Queue.objects.sprobuj_utowrzyc_wpis(
+                queue_entry = PBN_Export_Queue.objects.sprobuj_utowrzyc_wpis(
                     user, record, uczelnia=uczelnia
                 )
                 # Send to PBN in background
-                queue_entry = PBN_Export_Queue.objects.filter_rekord_do_wysylki(
-                    record, uczelnia
-                ).first()
-                if queue_entry:
-                    task_sprobuj_wyslac_do_pbn.delay(queue_entry.pk)
+                task_sprobuj_wyslac_do_pbn.delay(queue_entry.pk)
             except AlreadyEnqueuedError:
                 # Already in queue — to nie błąd, tylko idempotencja batcha.
                 pass

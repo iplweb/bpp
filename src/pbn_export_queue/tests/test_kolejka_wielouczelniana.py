@@ -172,3 +172,38 @@ def test_admin_nie_pozwala_zmienic_uczelni_wpisu(
         reverse("admin:pbn_export_queue_pbn_export_queue_change", args=[wpis.pk])
     )
     assert "uczelnia" not in res.context["adminform"].form.fields
+
+
+# --- wysyłka partii ---------------------------------------------------------
+
+
+@pytest.mark.django_db
+def test_partia_kolejkuje_wpis_swojej_uczelni_obok_cudzego(
+    praca, admin_user, uczelnia, druga_uczelnia
+):
+    from pbn_export_queue.tasks import queue_pbn_export_batch
+
+    cudzy = _wpis(praca, admin_user, druga_uczelnia)
+    with patch("pbn_export_queue.tasks.task_sprobuj_wyslac_do_pbn.delay") as delay:
+        queue_pbn_export_batch(
+            "bpp", "wydawnictwo_ciagle", [praca.pk], admin_user.pk, uczelnia.pk
+        )
+
+    nowy = PBN_Export_Queue.objects.get(uczelnia=uczelnia)
+    delay.assert_called_once_with(nowy.pk)
+    assert nowy.pk != cudzy.pk
+
+
+@pytest.mark.django_db
+def test_partia_uczelni_ktorej_juz_nie_ma_nic_nie_kolejkuje(
+    praca, admin_user, uczelnia
+):
+    from pbn_export_queue.tasks import queue_pbn_export_batch
+
+    with patch("pbn_export_queue.tasks.task_sprobuj_wyslac_do_pbn.delay") as delay:
+        queue_pbn_export_batch(
+            "bpp", "wydawnictwo_ciagle", [praca.pk], admin_user.pk, 999_999
+        )
+
+    assert not PBN_Export_Queue.objects.exists()
+    delay.assert_not_called()

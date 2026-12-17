@@ -339,7 +339,8 @@ class CofnijPrzemapowaView(View):
             return
         messages.info(
             request,
-            "Ponowna wysyłka do PBN po cofnięciu: dodano do kolejki "
+            "Ponowna wysyłka do PBN po cofnięciu (wpisy kolejki — praca "
+            "wysyłana przez kilka uczelni ma wpis dla każdej): dodano "
             f"{kolejka.dodane}, czekało już w kolejce {kolejka.czekajace}, "
             f"pominięto (kosz lub wyłączona wysyłka) {kolejka.pominiete}.",
         )

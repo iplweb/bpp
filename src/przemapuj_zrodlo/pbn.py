@@ -167,13 +167,22 @@ def zakolejkuj_ponownie(request, publikacje, wyslane):
         wynik.wstrzymane = True
         return wynik
 
-    domyslna = Uczelnia.objects.get_for_request(request)
+    # Wysyłka bez uczelni (sprzed wielu uczelni) — przypisujemy ją uczelni
+    # z domeny tylko przy jednej uczelni; przy kilku nie wiadomo, na czyj
+    # profil poszła, więc jej nie zgadujemy (jak worker kolejki).
+    domyslna = (
+        Uczelnia.objects.get_for_request(request)
+        if Uczelnia.objects.all()[:2].count() < 2
+        else None
+    )
     for publikacja in publikacje:
         if publikacja.pk not in wyslane:
             continue
         uczelnie = []
         for uczelnia in wyslane[publikacja.pk]:
             uczelnia = uczelnia or domyslna
+            if uczelnia is None:
+                continue
             if wysylka_do_pbn_wlaczona(uczelnia) and uczelnia not in uczelnie:
                 uczelnie.append(uczelnia)
         if not uczelnie:
