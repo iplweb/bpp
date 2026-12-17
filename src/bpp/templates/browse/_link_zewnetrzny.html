@@ -1,0 +1,29 @@
+{# Jeden wiersz karty „Linki zewnętrzne” (praca_tabela_mono.html). #}
+{# Parametry: klasa (link-doi…), ikona (fi-…), etykieta, wartosc, url (pusty = bez linku), #}
+{# kopiuj (tekst do schowka), tytul_kopiuj, tytul_otworz, dopisek (opcjonalny). #}
+{# Nazwa i „Otwórz” to zwykłe linki: działa środkowy przycisk i „otwórz w nowej karcie”. #}
+{# „Otwórz” powtarza link z nazwy, więc jest poza kolejnością Tab i czytnikiem ekranu. #}
+<li class="external-link-item {{ klasa }}">
+    <span class="link-icon {{ ikona }}" aria-hidden="true"></span>
+    {% if url %}
+        <a class="link-content" href="{{ url }}" target="_blank" rel="noopener" title="{{ tytul_otworz }}">
+    {% else %}
+        <span class="link-content">
+    {% endif %}
+        <span class="link-label">{{ etykieta }}</span>
+        <span class="link-value">{% if dopisek %}<span class="link-dopisek">{{ dopisek }} · </span>{% endif %}{{ wartosc }}</span>
+    {% if url %}</a>{% else %}</span>{% endif %}
+    <div class="link-actions">
+        <button class="button clear copy-button" type="button"
+                data-copy-text="{{ kopiuj }}"
+                title="{{ tytul_kopiuj }}" aria-label="{{ tytul_kopiuj }}: {{ etykieta }}">
+            <i class="fi-clipboard" aria-hidden="true"></i>
+        </button>
+        {% if url %}
+            <a class="button open-button" href="{{ url }}" target="_blank" rel="noopener"
+               tabindex="-1" aria-hidden="true">
+                <i class="fi-arrow-right"></i> Otwórz
+            </a>
+        {% endif %}
+    </div>
+</li>

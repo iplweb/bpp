@@ -106,6 +106,13 @@ korzystały z BPP przed grudniem 2026, zachowały dotychczasową kolejność
 (PBN na górze, repozytorium na dole; nowy link „Surowe dane badawcze”
 trafił u nich na sam koniec) — możesz ją zmienić w każdej chwili.
 
+Wygląd karty bierze się z motywu strony: ikony, przycisk „Otwórz” i
+wyróżniony link do repozytorium uczelni (z ikoną domku) mają kolor główny
+motywu, a zaokrąglenie rogów — z opcji **„Rogi przycisków, pól i kart”**
+[konfiguratora wyglądu](../administrator/konfigurator-wygladu.md). Karta działa też w trybie
+ciemnym. Nazwa linku i przycisk „Otwórz” to zwykłe linki: można je otworzyć
+w nowej karcie albo skopiować ich adres z menu przeglądarki.
+
 ## Kolejność i widoczność identyfikatorów na stronie autora {#kolejnosc-identyfikatorow}
 
 Sekcja **„Identyfikatory”** na stronie autora pokazuje ORCID, PBN, profile

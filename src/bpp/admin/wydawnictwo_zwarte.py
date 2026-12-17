@@ -19,6 +19,7 @@ from bpp.admin.filters import (
     OstatnioZmienionePrzezFilter,
     PBN_UID_IDObecnyFilter,
     PBNStatusFilter,
+    PublikacjaBiezacejUczelniFilter,
     UtworzonePrzezFilter,
 )
 from bpp.admin.helpers import fieldsets
@@ -192,6 +193,7 @@ class Wydawnictwo_ZwarteAdmin_Baza(
         PBN_UID_IDObecnyFilter,
         PBNStatusFilter,
         BezJakichkolwiekDyscyplinFilter,
+        PublikacjaBiezacejUczelniFilter,
     ]
 
     # Usunąć przed wcomitowaniem

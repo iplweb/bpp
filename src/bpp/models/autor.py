@@ -222,7 +222,14 @@ def widoczni_w_indeksie_autorow(queryset, uczelnia):
     albo — przy ``pokazuj_autorow_bez_jednostki_w_przegladaniu_danych`` —
     gdy autor nie ma żadnego przypisania ani aktualnej jednostki.
 
-    Gdy zaznaczono wszystko, filtr jest pomijany (zapytanie jak dawniej).
+    Przy ``indeks_autorow_ukryj_bylych_pracownikow`` pracownikiem jest autor
+    z aktualną jednostką albo TRWAJĄCYM przypisaniem do zwykłej jednostki
+    uczelni z ``indeks_autorow_uczelnie``; zakończone przypisania do
+    zwykłych jednostek się nie liczą. Były pracownik znika z indeksu, chyba
+    że łapie się jako autor z jednostki obcej.
+
+    Gdy zaznaczono wszystko (i nie ukrywamy byłych pracowników), filtr jest
+    pomijany (zapytanie jak dawniej).
     """
     from bpp.models.jednostka import Jednostka
     from bpp.models.uczelnia import Uczelnia
@@ -231,8 +238,9 @@ def widoczni_w_indeksie_autorow(queryset, uczelnia):
     nasze = set(uczelnia.indeks_autorow_uczelnie.values_list("pk", flat=True))
     obce = set(uczelnia.indeks_autorow_obce_uczelnie.values_list("pk", flat=True))
     bez_jednostki = uczelnia.pokazuj_autorow_bez_jednostki_w_przegladaniu_danych
+    ukryj_bylych = uczelnia.indeks_autorow_ukryj_bylych_pracownikow
 
-    if bez_jednostki and nasze >= wszystkie and obce >= wszystkie:
+    if bez_jednostki and not ukryj_bylych and nasze >= wszystkie and obce >= wszystkie:
         return queryset
 
     obce_jednostki = [
@@ -241,15 +249,36 @@ def widoczni_w_indeksie_autorow(queryset, uczelnia):
         if pk is not None
     ]
     sztuczna = Q(pk__lt=0) | Q(pk__in=obce_jednostki)
-    jednostki = Jednostka.objects.filter(
-        (Q(uczelnia__in=nasze) & ~sztuczna) | (Q(uczelnia__in=obce) & sztuczna)
-    ).values("pk")
+    zwykle = Q(uczelnia__in=nasze) & ~sztuczna
+    obce_sztuczne = Q(uczelnia__in=obce) & sztuczna
+    jednostki = Jednostka.objects.filter(zwykle | obce_sztuczne).values("pk")
+    przypisania = Autor_Jednostka.objects.order_by()
 
-    warunek = Q(aktualna_jednostka__in=jednostki) | Q(
-        pk__in=Autor_Jednostka.objects.order_by()
-        .filter(jednostka__in=jednostki)
-        .values("autor_id")
-    )
+    if ukryj_bylych:
+        # Pracownik = aktualna jednostka albo TRWAJĄCE przypisanie do zwykłej
+        # jednostki (bez daty końca albo koniec dziś lub później — data końca
+        # włącznie, jak ``Jednostka.obecni_autorzy``). Samo
+        # ``aktualna_jednostka`` nie wystarczy: przy zatrudnieniu w uczelniach
+        # A i B trigger wybiera jedną jednostkę, więc osoba z aktualną
+        # jednostką w B znikałaby z indeksu A. Przypisania do jednostek
+        # obcych liczą się zawsze, także zakończone.
+        dzis = timezone.localdate()
+        przypisania_pracownikow = przypisania.filter(
+            Q(zakonczyl_prace__isnull=True) | Q(zakonczyl_prace__gte=dzis),
+            jednostka__in=Jednostka.objects.filter(zwykle).values("pk"),
+        )
+        przypisania_obcych = przypisania.filter(
+            jednostka__in=Jednostka.objects.filter(obce_sztuczne).values("pk")
+        )
+        warunek = (
+            Q(aktualna_jednostka__in=jednostki)
+            | Q(pk__in=przypisania_pracownikow.values("autor_id"))
+            | Q(pk__in=przypisania_obcych.values("autor_id"))
+        )
+    else:
+        warunek = Q(aktualna_jednostka__in=jednostki) | Q(
+            pk__in=przypisania.filter(jednostka__in=jednostki).values("autor_id")
+        )
     if bez_jednostki:
         warunek |= Q(aktualna_jednostka=None) & ~models.Exists(
             Autor_Jednostka.objects.filter(autor=models.OuterRef("pk"))
@@ -950,10 +979,18 @@ class Autor(
 
         ret = super().save(*args, **kw)
 
-        for jednostka in self.jednostki.all():
-            self.defragmentuj_jednostke(jednostka)
+        # Admin autora odkłada scalanie na po zapisie inline'ów
+        # (``AutorAdmin.save_model``/``save_related``): scalanie na stanie
+        # sprzed formsetu kasowało wiersze, które formset zaraz zapisywał.
+        # Poza adminem — bez zmian.
+        if not getattr(self, "_odloz_defragmentacje", False):
+            self.defragmentuj_jednostki()
 
         return ret
+
+    def defragmentuj_jednostki(self):
+        for jednostka in self.jednostki.all():
+            self.defragmentuj_jednostke(jednostka)
 
     def sprawdz_czy_mozna_do_kosza(self, *args, **kwargs):
         """Guard: autor wskazywany przez żywy rekord → ``ProtectedError``."""
@@ -1430,7 +1467,7 @@ class DateRange(Func):
 class Autor_Jednostka(models.Model):
     """Powiązanie autora z jednostką"""
 
-    # db_index=False: redundantny względem unique_together
+    # db_index=False: redundantny względem bpp_autor_jednostka_okres_unikalny
     # (autor, jednostka, rozpoczal_prace) — autor jest wiodącą kolumną tego
     # złożonego indeksu, więc auto-indeks FK jest zbędny.
     autor = models.ForeignKey("bpp.Autor", CASCADE, db_index=False)
@@ -1474,8 +1511,19 @@ class Autor_Jednostka(models.Model):
         verbose_name = "powiązanie autor-jednostka"
         verbose_name_plural = "powiązania autor-jednostka"
         ordering = ["autor__nazwisko", "rozpoczal_prace", "jednostka__nazwa"]
-        unique_together = [("autor", "jednostka", "rozpoczal_prace")]
+        # Wszystkie trzy constrainty są DEFERRABLE INITIALLY IMMEDIATE: wszędzie
+        # działają natychmiast (``except IntegrityError`` w check-then-create
+        # na tym polega), a formset admina (``OkresyPracyFormSetMixin.save``)
+        # odracza je na czas swojego zapisu. Inaczej poprawny stan końcowy
+        # wysadzał pojedynczy UPDATE — np. przesunięcie granicy dwóch okresów
+        # albo przestawienie wierszy A→B, B→C (GlitchTip BPP-57).
         constraints = [
+            # Dawne ``unique_together`` — odraczalne musi być constraintem.
+            models.UniqueConstraint(
+                fields=("autor", "jednostka", "rozpoczal_prace"),
+                name="bpp_autor_jednostka_okres_unikalny",
+                deferrable=models.Deferrable.IMMEDIATE,
+            ),
             # unique_together powyzej deklaruje niezmiennik "jedno powiazanie
             # na trojke", ale w PostgreSQL NULL-e w indeksie unikalnym sa
             # wzajemnie rozroznialne — wiersze z rozpoczal_prace IS NULL nie
@@ -1484,10 +1532,16 @@ class Autor_Jednostka(models.Model):
             # dokladnie takie wiersze. Ten czesciowy indeks domyka luke;
             # dotyczy WYLACZNIE wierszy z NULL-owa data rozpoczecia, wiec
             # wielokrotne (datowane) okresy zatrudnienia sa nadal legalne.
-            models.UniqueConstraint(
-                fields=("autor", "jednostka"),
-                condition=models.Q(rozpoczal_prace__isnull=True),
+            # EXCLUDE zamiast częściowego UNIQUE: indeks unikalny z warunkiem
+            # nie może być odroczony, constraint EXCLUDE — tak.
+            ExclusionConstraint(
                 name="bpp_autor_jednostka_bez_daty_unikalne",
+                expressions=[
+                    ("autor", RangeOperators.EQUAL),
+                    ("jednostka", RangeOperators.EQUAL),
+                ],
+                condition=models.Q(rozpoczal_prace__isnull=True),
+                deferrable=models.Deferrable.IMMEDIATE,
             ),
             # Wariant PRZEDZIALOWY (poz. 1.7 audytu). ``dodaj_jednostke`` robi
             # check-then-create z predykatem przedzialowym — dwa rownolegle
@@ -1509,6 +1563,7 @@ class Autor_Jednostka(models.Model):
                     ),
                 ],
                 condition=models.Q(rozpoczal_prace__isnull=False),
+                deferrable=models.Deferrable.IMMEDIATE,
             ),
         ]
         app_label = "bpp"

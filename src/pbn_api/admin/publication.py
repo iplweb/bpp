@@ -14,7 +14,11 @@ from bpp.models import Jednostka, Uczelnia
 from bpp.models.cache import Rekord
 from bpp.util import zaloguj_polkniety_wyjatek
 from pbn_api.admin.base import BaseMongoDBAdmin
-from pbn_api.admin.filters import MaDOIFilter, OdpowiednikWBPPFilter
+from pbn_api.admin.filters import (
+    MaDOIFilter,
+    OdpowiednikWBPPFilter,
+    PublikacjaPBNBiezacejUczelniFilter,
+)
 from pbn_api.admin.widgets import PrettyJSONWidgetReadonly
 from pbn_api.models import OswiadczenieInstytucji, Publication
 from pbn_integrator.utils import zapisz_oswiadczenie_instytucji
@@ -109,6 +113,7 @@ class PublicationAdmin(
         "year",
         "status",
         MaDOIFilter,
+        PublikacjaPBNBiezacejUczelniFilter,
     ] + BaseMongoDBAdmin.list_filter
 
     def has_add_permission(self, request):

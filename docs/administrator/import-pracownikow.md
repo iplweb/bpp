@@ -129,6 +129,13 @@ osób jest zablokowany, dopóki nie zapiszesz struktury.
     minimalnie innej nazwie trafi na listę „do utworzenia” — sprawdź tę listę
     uważnie, żeby nie powstały duplikaty jednostek.
 
+    Gdy jedna instalacja BPP obsługuje kilka uczelni, jednostki są
+    dopasowywane wyłącznie wśród jednostek uczelni, dla której robisz import.
+    Jednostka innej uczelni nie zostanie wybrana, nawet przy bardzo podobnej
+    nazwie. Nazwa jednostki musi być jednak unikalna w całej bazie: jeśli
+    jednostka o dokładnie tej samej nazwie należy już do innej uczelni, import
+    jej nie utworzy — wskaż wtedy jednostkę ręcznie polem **Mapuj na**.
+
 ### 4. Krok 2 — osoby
 
 Po zapisaniu struktury przegląd pokazuje dwa kafelki: **Ludzie z XLS**
@@ -180,7 +187,11 @@ Na liście znajdą się wyłącznie powiązania, które:
 - są aktywne (bez daty zakończenia pracy w przeszłości),
 - dotyczą jednostki z [polem Zarządzaj automatycznie](../redaktor/jednostki.md#pole-zarządzaj-automatycznie)
   ustawionym na `TAK`,
-- nie dotyczą [obcej jednostki](../redaktor/uczelnia.md#obca-jednostka).
+- nie dotyczą [obcej jednostki](../redaktor/uczelnia.md#obca-jednostka),
+- w instalacji z kilkoma uczelniami — dotyczą jednostki uczelni, dla której
+  wykonujesz import (zatrudnień na innych uczelniach lista nie obejmuje).
+  Wyjątek: stary import, który nie ma przypisanej uczelni — tam lista nie
+  jest zawężana.
 
 !!! warning
 
@@ -251,6 +262,13 @@ w szufladzie „Opcje zaawansowane” zaznacza przepięcie od razu dla wszystkic
 takich wierszy (można je potem odznaczać pojedynczo). Używaj jej tylko przy
 imporcie do świeżej bazy — w bazie z wieloletnim dorobkiem przepięłaby
 historyczne afiliacje.
+
+W instalacji, w której jedna baza obsługuje kilka uczelni, prace są
+przepinane tylko z jednostek uczelni, dla której robisz import. Jeśli
+aktualna jednostka osoby należy do innej uczelni (osoba pracuje w obu),
+przepięcia nie ma, a w kolumnie przepięcia widać informację „bez przepięcia
+— aktualna jednostka … należy do innej uczelni”. Afiliacje tej drugiej
+uczelni zostają bez zmian.
 
 ## Przechowywanie plików
 

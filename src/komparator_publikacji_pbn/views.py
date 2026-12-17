@@ -20,6 +20,10 @@ from openpyxl.styles import Alignment, Font, PatternFill
 
 from bpp.models import Uczelnia, Wydawnictwo_Ciagle, Wydawnictwo_Zwarte
 from bpp.util import sanitize_xlsx_row
+from bpp.util.uczelnia_scope import (
+    scope_publikacje_do_uczelni,
+    tylko_jedna_uczelnia,
+)
 from ewaluacja_common.okres import lata_okresu
 from importer_publikacji.providers.pbn import publikacja_z_obiektu_wersji
 from importer_publikacji.wzbogacanie import zrodla
@@ -207,11 +211,13 @@ class PublicationComparisonView(ListView):
 
         # Praca skasowana w BPP po przeliczeniu nie liczy się do wyników
         # (inaczej „Znaleziono: N” i eksport obejmowałyby nieistniejące).
+        # FD#720: w instalacji wielouczelnianej tylko prace z autorem
+        # z jednostki uczelni z domeny (przy jednej uczelni — bez zmian).
+        uczelnia = Uczelnia.objects.get_for_request(self.request)
         istnieje = Q()
         for typ, model in RODZAJE_PRAC.items():
-            istnieje |= Q(
-                Exists(model.objects.filter(pk=OuterRef("rekord_id"))), typ=typ
-            )
+            prace = scope_publikacje_do_uczelni(model.objects.all(), uczelnia)
+            istnieje |= Q(Exists(prace.filter(pk=OuterRef("rekord_id"))), typ=typ)
 
         queryset = RoznicaPublikacjiPBN.objects.filter(
             istnieje,
@@ -675,6 +681,10 @@ class PublicationComparisonView(ListView):
         context["pbn_data_fresh"] = pbn_data_fresh
         context["pbn_stale_message"] = pbn_stale_message
         context["pbn_last_download"] = pbn_last_download
+
+        # FD#720: nagłówek „tylko prace uczelni …” (instalacja wielouczelniana)
+        if not tylko_jedna_uczelnia():
+            context["biezaca_uczelnia"] = Uczelnia.objects.get_for_request(self.request)
 
         return context
 

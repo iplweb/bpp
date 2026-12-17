@@ -25,6 +25,14 @@
     <div class="large-12 columns">
         <h1>Komparator publikacji PBN</h1>
         <p class="lead">Porównanie danych publikacji między BPP a PBN API — publikacje z lat {{ rok_od_listy }}–{{ rok_do_listy }}</p>
+        {% if biezaca_uczelnia %}
+            {# FD#720: instalacja wielouczelniana — tylko prace uczelni z domeny. #}
+            <div class="callout primary">
+                <p><i class="fi-filter"></i> Pokazuję tylko prace uczelni
+                    <strong>{{ biezaca_uczelnia.nazwa }}</strong> (z co najmniej jednym
+                    autorem z jej jednostek). Prace wspólne z inną uczelnią widać u obu.</p>
+            </div>
+        {% endif %}
     </div>
 </div>
 

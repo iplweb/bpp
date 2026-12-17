@@ -258,6 +258,14 @@
                             do „{{ row.jednostka }}”
                         </label>
                     </form>
+                {% elif parent_object.edytowalny_podglad and parent_object.przepnij_wszystkie_prace and row.przepnij_inna_uczelnia %}
+                    {# FD 730: aktualna jednostka autora z innej uczelni — bez przepięcia #}
+                    <span class="import-przepnij-inna-uczelnia">
+                        <span class="fi-info"></span>
+                        bez przepięcia — aktualna jednostka „{{ row.przepnij_inna_uczelnia }}”
+                        należy do innej uczelni ({{ row.przepnij_inna_uczelnia.uczelnia }});
+                        jej prace zostają bez zmian
+                    </span>
                 {% elif row.log_zmian.przepiecie %}
                     {# po integracji: audyt wykonanego przepięcia #}
                     <span class="label success">

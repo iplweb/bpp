@@ -27,7 +27,8 @@ zapis — sama lista ``pk`` — oznacza, że wszystkie są widoczne.
 """
 
 import re
-from urllib.parse import parse_qsl, quote, urlsplit
+import unicodedata
+from urllib.parse import parse_qsl, quote, unquote, urlsplit
 
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, models, transaction
@@ -68,6 +69,39 @@ KLUCZE_SYSTEMOWE = (
 )
 
 _ADRES_WWW = re.compile(r"^https?://", re.IGNORECASE)
+
+
+def ma_znaki_sterujace(wartosc):
+    """Znaki sterujące (NUL, nowa linia, tabulator, C1…) — PostgreSQL nie
+    przyjmuje NUL w polu tekstowym, a reszta nie ma sensu w identyfikatorze."""
+    return any(unicodedata.category(znak) == "Cc" for znak in wartosc or "")
+
+
+def odkoduj(wartosc):
+    """``przemys%C5%82aw`` → ``przemysław``. Wartość zostaje bez zmian, gdy:
+
+    - po odkodowaniu zostaje ``%`` — kolejne zapisy dekodowałyby dalej
+      (``%2525`` → ``%25`` → ``%``),
+    - bajty nie są poprawnym UTF-8 (``%B3`` z Latin-2, ``%FF``) — ``unquote``
+      zamieniłby je na „�” i oryginału nie dałoby się odtworzyć,
+    - odkodowana zawiera znaki sterujące (``%00``) — taką wartość odrzuca
+      walidacja (``waliduj_wartosc``)."""
+    try:
+        odkodowana = unquote(wartosc, errors="strict")
+    except UnicodeDecodeError:
+        return wartosc
+    if "%" in odkodowana or ma_znaki_sterujace(odkodowana):
+        return wartosc
+    return odkodowana
+
+
+def _parametry(zapytanie):
+    """``parse_qsl`` bez cichej zamiany niepoprawnego UTF-8 na „�” — taki
+    adres nie daje identyfikatora (zapisuje się w całości)."""
+    try:
+        return parse_qsl(zapytanie, errors="strict")
+    except UnicodeDecodeError:
+        return []
 
 
 def jest_adresem_www(wartosc):
@@ -204,7 +238,7 @@ class Typ_Identyfikatora_Autora(models.Model):
         kolejność i pozostałe parametry nie mają znaczenia."""
         if _sciezka(adres) != _sciezka(szablon):
             return None
-        for nazwa, wartosc in parse_qsl(adres.query):
+        for nazwa, wartosc in _parametry(adres.query):
             if nazwa.lower() == parametr.lower() and wartosc.strip():
                 return wartosc.strip()
         return None
@@ -228,8 +262,8 @@ class Typ_Identyfikatora_Autora(models.Model):
     def _wg_wzorca(self, adres):
         """Fragment adresu (część ścieżki albo wartość parametru) pasujący do
         wzorca — np. ResearcherID z innej podstrony Web of Science."""
-        kandydaci = [c for c in adres.path.split("/") if c]
-        kandydaci += [w for _, w in parse_qsl(adres.query)]
+        kandydaci = [odkoduj(c) for c in adres.path.split("/") if c]
+        kandydaci += [w for _, w in _parametry(adres.query)]
         for kandydat in kandydaci:
             if self.pasuje_do_wzorca(kandydat):
                 return kandydat
@@ -237,9 +271,15 @@ class Typ_Identyfikatora_Autora(models.Model):
 
     def normalizuj(self, wartosc):
         """Sam identyfikator z wklejonego adresu profilu, jeśli adres pasuje
-        do szablonu; w przeciwnym razie wartość bez zmian (oczyszczona)."""
+        do szablonu; w przeciwnym razie wartość bez zmian (oczyszczona).
+
+        Identyfikator zapisujemy odkodowany (``przemysław…``, nie
+        ``przemys%C5%82aw…``) — ``url_dla`` koduje go przy budowie linku,
+        więc zakodowany dostałby kodowanie podwójne (FD#708)."""
         wartosc = (wartosc or "").strip()
-        if not wartosc or not self.szablon_url or not jest_adresem_www(wartosc):
+        if not jest_adresem_www(wartosc):
+            return odkoduj(wartosc)
+        if not self.szablon_url:
             return wartosc
         adres = urlsplit(wartosc)
         szablon, parametr = self._czesci_szablonu()
@@ -249,6 +289,7 @@ class Typ_Identyfikatora_Autora(models.Model):
             wynik = self._z_parametru(adres, szablon, parametr)
         else:
             wynik = self._ze_sciezki(wartosc)
+            wynik = odkoduj(wynik) if wynik else wynik
         if wynik and self.pasuje_do_wzorca(wynik):
             return wynik
         if self.wzorzec:
@@ -261,8 +302,18 @@ class Typ_Identyfikatora_Autora(models.Model):
         return re.fullmatch(self.wzorzec, wartosc, re.IGNORECASE) is not None
 
     def waliduj_wartosc(self, wartosc):
-        """Błąd, gdy identyfikator (nie adres) nie pasuje do wzorca typu."""
-        if not wartosc or jest_adresem_www(wartosc):
+        """Błąd, gdy wartość ma znaki sterujące (także zakodowane, np.
+        ``abc%00``) albo identyfikator (nie adres) nie pasuje do wzorca."""
+        if not wartosc:
+            return
+        if ma_znaki_sterujace(wartosc) or ma_znaki_sterujace(unquote(wartosc)):
+            raise ValidationError(
+                f"{self.nazwa}: identyfikator zawiera niedozwolone znaki "
+                "sterujące (np. %00). Wpisz sam identyfikator albo adres "
+                "profilu.",
+                code="identyfikator_znaki_sterujace",
+            )
+        if jest_adresem_www(wartosc):
             return
         if not self.pasuje_do_wzorca(wartosc):
             raise ValidationError(
