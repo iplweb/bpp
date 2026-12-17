@@ -1,1 +1,0 @@
-W instalacjach z kilkoma uczelniami API powiązań autor–jednostka (``/api/v1/autor_jednostka/``) pokazuje na domenie uczelni tylko zatrudnienia w jej jednostkach — etaty tego samego autora w innej uczelni nie są już widoczne.
