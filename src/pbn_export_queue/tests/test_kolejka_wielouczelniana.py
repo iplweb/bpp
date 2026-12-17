@@ -17,6 +17,13 @@ from pbn_api.exceptions import AlreadyEnqueuedError
 from pbn_export_queue.models import PBN_Export_Queue
 
 
+@pytest.fixture(autouse=True)
+def _typ_autor(typ_odpowiedzialnosci_autor):
+    """``dodaj_autora`` potrzebuje typu „aut.”. Słowniki z seedu bywają na CI
+    zmiecione przez wcześniejszy test transakcyjny (TRUNCATE), więc nie
+    zakładamy, że są w bazie."""
+
+
 @pytest.fixture
 def druga_uczelnia(uczelnia):
     return baker.make(Uczelnia, skrot="U2", nazwa="Druga uczelnia")
