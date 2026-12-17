@@ -6,7 +6,11 @@ from django.contrib import admin, messages
 from django.core.exceptions import PermissionDenied
 from django.db.models import DecimalField, ExpressionWrapper, F, Value
 from django.db.models.functions import Coalesce
-from django.http import HttpResponseRedirect
+from django.http import (
+    HttpResponseBadRequest,
+    HttpResponseNotAllowed,
+    HttpResponseRedirect,
+)
 from django.template.response import TemplateResponse
 from django.urls import path, reverse
 from django.utils import timezone
@@ -23,9 +27,12 @@ from bpp.admin.xlsx_export.mixins import EksportDanychMixin
 from bpp.const import GR_WPROWADZANIE_DANYCH
 from bpp.kopiowanie_dyscyplin_autorow import przygotuj_kopie, zastosuj_kopie
 from bpp.models import Autor, Autor_Dyscyplina
+from ewaluacja_common.models import Rodzaj_Autora
 
 SZABLON_KOPII = "admin/bpp/autor_dyscyplina/kopiuj_na_kolejny_rok.html"
-#: Ile wierszy „zostanie utworzonych” pokazujemy w podglądzie (resztę liczbą).
+SZABLON_LISTY_KOPII = "admin/bpp/autor_dyscyplina/_lista_do_utworzenia.html"
+#: Ile wierszy listy w podglądzie pokazujemy naraz; listę „Zostaną
+#: utworzone” doczytuje się dalej przyciskiem „Pokaż kolejne” (htmx).
 MAKS_WIERSZY_PODGLADU = 200
 
 
@@ -56,15 +63,49 @@ class KopiujNaKolejnyRokForm(forms.Form):
     rok_docelowy = forms.IntegerField(
         label="Rok docelowy", min_value=1900, max_value=2200
     )
+    rodzaje_autora = forms.ModelMultipleChoiceField(
+        label="Rodzaje autora do skopiowania",
+        queryset=Rodzaj_Autora.objects.all(),
+        widget=forms.CheckboxSelectMultiple,
+        error_messages={"required": "Wybierz co najmniej jeden rodzaj autora."},
+    )
     #: ID autorów rozdzielone przecinkami (akcja „Kopiuj zaznaczone…”);
     #: jedno pole zamiast tysięcy — limit ``DATA_UPLOAD_MAX_NUMBER_FIELDS``.
     autorzy = forms.CharField(required=False, widget=forms.HiddenInput)
+    #: ID autorów odznaczonych na liście w podglądzie (wypełnia JS).
+    wykluczeni = forms.CharField(required=False, widget=forms.HiddenInput)
 
-    def clean_autorzy(self):
-        tekst = self.cleaned_data.get("autorzy", "")
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["rodzaje_autora"].label_from_instance = str
+        if not self.is_bound and "rodzaje_autora" not in self.initial:
+            self.initial["rodzaje_autora"] = list(
+                Rodzaj_Autora.objects.values_list("pk", flat=True)
+            )
+
+    def _clean_lista_id(self, nazwa):
+        tekst = self.cleaned_data.get(nazwa, "")
         if tekst and not all(_liczba(x) for x in tekst.split(",")):
             raise forms.ValidationError("Nieprawidłowa lista autorów.")
         return tekst
+
+    def clean_autorzy(self):
+        return self._clean_lista_id("autorzy")
+
+    def clean_wykluczeni(self):
+        return self._clean_lista_id("wykluczeni")
+
+    def parametry_kopii(self):
+        """Argumenty ``przygotuj_kopie``/``zastosuj_kopie`` z poprawnego
+        formularza (bez lat). Wszystkie rodzaje zaznaczone = bez zawężenia,
+        więc kopiują się też wiersze bez rodzaju autora."""
+        wybrane = {r.pk for r in self.cleaned_data["rodzaje_autora"]}
+        wszystkie = set(Rodzaj_Autora.objects.values_list("pk", flat=True))
+        return {
+            "autorzy": _lista_id(self.cleaned_data["autorzy"]),
+            "rodzaje_autora": None if wybrane >= wszystkie else sorted(wybrane),
+            "wykluczeni": _lista_id(self.cleaned_data["wykluczeni"]) or (),
+        }
 
     def clean(self):
         dane = super().clean()
@@ -257,6 +298,11 @@ class Autor_DyscyplinaAdmin(
                 self.admin_site.admin_view(self.kopiuj_na_kolejny_rok_view),
                 name="bpp_autor_dyscyplina_kopiuj_na_kolejny_rok",
             ),
+            path(
+                "kopiuj-na-kolejny-rok/lista/",
+                self.admin_site.admin_view(self.kopiuj_lista_view),
+                name="bpp_autor_dyscyplina_kopiuj_na_kolejny_rok_lista",
+            ),
             *super().get_urls(),
         ]
 
@@ -292,15 +338,55 @@ class Autor_DyscyplinaAdmin(
             ),
         }
         if plan is not None:
-            context["do_utworzenia_pokaz"] = plan.do_utworzenia[:MAKS_WIERSZY_PODGLADU]
-            context["do_utworzenia_reszta"] = max(
-                0, len(plan.do_utworzenia) - MAKS_WIERSZY_PODGLADU
-            )
+            context.update(self._kontekst_listy(plan, od=0))
+            if form.is_valid():
+                context["wybrane_rodzaje"] = ", ".join(
+                    r.skrot for r in form.cleaned_data["rodzaje_autora"]
+                )
             context["rozbieznosci_pokaz"] = plan.rozbieznosci[:MAKS_WIERSZY_PODGLADU]
             context["rozbieznosci_reszta"] = max(
                 0, len(plan.rozbieznosci) - MAKS_WIERSZY_PODGLADU
             )
         return TemplateResponse(request, SZABLON_KOPII, context)
+
+    @staticmethod
+    def _kontekst_listy(plan, od, wykluczeni=()):
+        do = od + MAKS_WIERSZY_PODGLADU
+        return {
+            "do_utworzenia_pokaz": plan.do_utworzenia[od:do],
+            "do_utworzenia_od": do,
+            "do_utworzenia_reszta": max(0, len(plan.do_utworzenia) - do),
+            "wykluczeni": set(wykluczeni),
+            "url_listy": reverse(
+                "admin:bpp_autor_dyscyplina_kopiuj_na_kolejny_rok_lista"
+            ),
+        }
+
+    def kopiuj_lista_view(self, request):
+        """Kolejna porcja listy „Zostaną utworzone” w podglądzie (htmx POST
+        z polami formularza podglądu + ``od``). Nic nie zapisuje."""
+        if not moze_kopiowac_dyscypliny(request.user):
+            raise PermissionDenied
+        if request.method != "POST":
+            return HttpResponseNotAllowed(["POST"])
+        form = KopiujNaKolejnyRokForm(request.POST)
+        od = request.POST.get("od", "")
+        if not form.is_valid() or not _liczba(od):
+            return HttpResponseBadRequest("Nieprawidłowe parametry podglądu.")
+        parametry = form.parametry_kopii()
+        # Odznaczeni zostają na liście (z pustym polem wyboru) — inaczej
+        # przesunęłyby się porcje listy.
+        wykluczeni = parametry.pop("wykluczeni")
+        plan = przygotuj_kopie(
+            form.cleaned_data["rok_zrodlowy"],
+            form.cleaned_data["rok_docelowy"],
+            **parametry,
+        )
+        return TemplateResponse(
+            request,
+            SZABLON_LISTY_KOPII,
+            self._kontekst_listy(plan, od=int(od), wykluczeni=wykluczeni),
+        )
 
     def kopiuj_na_kolejny_rok_view(self, request):
         """Formularz → podgląd (bez zapisu) → „Zastosuj” (jedna transakcja)."""
@@ -325,16 +411,20 @@ class Autor_DyscyplinaAdmin(
 
         zrodlowy = form.cleaned_data["rok_zrodlowy"]
         docelowy = form.cleaned_data["rok_docelowy"]
-        autorzy = _lista_id(form.cleaned_data["autorzy"])
+        parametry = form.parametry_kopii()
+        autorzy = parametry["autorzy"]
         liczba_autorow = len(autorzy) if autorzy is not None else None
 
         if "zastosuj" not in request.POST:
-            plan = przygotuj_kopie(zrodlowy, docelowy, autorzy=autorzy)
+            # Podgląd zawsze od pełnej listy: odznaczenia liczą się dopiero
+            # przy „Zastosuj”.
+            parametry["wykluczeni"] = ()
+            plan = przygotuj_kopie(zrodlowy, docelowy, **parametry)
             return self._kopiuj_odpowiedz(
                 request, form, plan=plan, liczba_autorow=liczba_autorow
             )
 
-        wynik = zastosuj_kopie(zrodlowy, docelowy, autorzy=autorzy, user=request.user)
+        wynik = zastosuj_kopie(zrodlowy, docelowy, user=request.user, **parametry)
         plan = wynik.plan
         komunikat = (
             f"Skopiowano powiązania autor-dyscyplina z roku {zrodlowy} na rok "
@@ -344,6 +434,10 @@ class Autor_DyscyplinaAdmin(
             komunikat += (
                 f", pominięto {len(plan.identyczne)} (w roku {docelowy} już są "
                 f"identyczne)"
+            )
+        if parametry["wykluczeni"]:
+            komunikat += (
+                f", pominięto {len(parametry['wykluczeni'])} odznaczonych w podglądzie"
             )
         if plan.rozbieznosci:
             komunikat += (
