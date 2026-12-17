@@ -537,6 +537,27 @@ def _escape_bare_angle_brackets(text):
     return "".join(out)
 
 
+# Streszczenia z PBN potrafią nieść HTML zakodowany jako tekst, np.
+# ``<ns3:p>&lt;p style="..."&gt;&lt;span&gt;...`` (wydawca wkleił HTML z Worda
+# w swoim panelu, a PBN zapisał go jako tekst). W bazie zostaje oryginał (inaczej
+# rekord wyglądałby na „zmienione streszczenie” przy porównaniu z PBN); do
+# wyświetlenia rozkodowujemy go, a sanityzacja robi resztę.
+_ZAKODOWANY_ZNACZNIK_RE = re.compile(r"&lt;/?[a-zA-Z][\w:-]*(?:\s|/?&gt;)")
+
+
+def rozkoduj_zakodowany_html(tekst):
+    """Rozkoduj HTML zapisany jako tekst (``&lt;p&gt;`` → ``<p>``).
+
+    Tylko gdy w tekście jest zakodowany znacznik; zwykłe encje (``&lt;30``,
+    ``&amp;``) bez znaczników zostają nietknięte. Wynik NIE jest bezpieczny:
+    musi przejść przez sanityzację (``safe_streszczenie_html``) albo zdjęcie
+    znaczników (``tekst_bez_html``).
+    """
+    if tekst and _ZAKODOWANY_ZNACZNIK_RE.search(tekst):
+        return html.unescape(tekst)
+    return tekst
+
+
 class safe_streszczenie_defaults:
     # Te same tagi co `safe_html`, plus sub/sup typowe dla notacji naukowej
     # (np. "CD4<sup>+</sup>", "H<sub>2</sub>O", "m<sup>2</sup>").
@@ -670,13 +691,15 @@ def sanityzuj_jesli_html(value, sanitizer=safe_html):
 def safe_streszczenie_html(html):
     """Zwróć bezpieczny, zbalansowany HTML streszczenia.
 
+    0. Rozkodowuje HTML zapisany jako tekst (``rozkoduj_zakodowany_html``),
+       oryginał w bazie zostaje bez zmian.
     1. Escape'uje gołe operatory porównania '<'/'>' z treści streszczenia, aby
        nie były interpretowane jako początek znacznika (i nie psuły układu
        strony w minifikatorze).
     2. Przepuszcza wynik przez nh3: usuwa niedozwolone tagi (w tym JATS,
        zachowując ich tekst) oraz potencjalny XSS, oddając poprawny HTML.
     """
-    html = _escape_bare_angle_brackets(html or "")
+    html = _escape_bare_angle_brackets(rozkoduj_zakodowany_html(html or ""))
 
     ALLOWED_TAGS = getattr(
         settings,
