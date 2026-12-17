@@ -336,6 +336,23 @@ def browse_wydzial_redirect(request, slug):
     return redirect("bpp:browse_jednostka", slug=jednostka.slug, permanent=True)
 
 
+def najblizsza_widoczna_nadrzedna(jednostka):
+    """Najbliższa widoczna (``widoczna=True``) jednostka nadrzędna tej samej
+    uczelni albo ``None``.
+
+    Idzie po ``parent`` w górę, nie po ``lft``/``rght`` MPTT (te bywają
+    nieaktualne — por. ``Jednostka._poddrzewo_jednostki``); zbiór odwiedzonych
+    chroni przed pętlą w zepsutym drzewie."""
+    odwiedzone = {jednostka.pk}
+    biezaca = jednostka.parent
+    while biezaca is not None and biezaca.pk not in odwiedzone:
+        if biezaca.widoczna and biezaca.uczelnia_id == jednostka.uczelnia_id:
+            return biezaca
+        odwiedzone.add(biezaca.pk)
+        biezaca = biezaca.parent
+    return None
+
+
 @method_decorator(cache_publiczny(), name="dispatch")
 class JednostkaView(PrzekierowanieZeStaregoSlugaMixin, DetailView):
     template_name = "browse/jednostka.html"
@@ -346,8 +363,30 @@ class JednostkaView(PrzekierowanieZeStaregoSlugaMixin, DetailView):
     #: potrzebne są tu na decyzję o przekierowaniu).
     podjednostki = None
 
+    #: Czy oglądający jest redaktorem — widzi jednostki ukryte
+    #: (``widoczna=False``) i ich strony. Ustawiane w ``get()``.
+    redaktor = False
+
+    def get_queryset(self):
+        # Multi-hosted: jednostka innej uczelni niż ta z domeny → 404 (także
+        # przy wejściu po dawnym slugu — mixin szuka w tym querysecie).
+        return scope_jednostki_do_uczelni(
+            super().get_queryset(), Uczelnia.objects.get_for_request(self.request)
+        )
+
     def get(self, request, *args, **kwargs):
         self.object = self.get_object()
+        self.redaktor = moze_wprowadzac_dane(request.user)
+
+        if not self.object.widoczna and not self.redaktor:
+            # Jednostek się nie kasuje, tylko ukrywa — stare linki nadal tu
+            # prowadzą. Zamiast strony ukrytej jednostki: najbliższa widoczna
+            # jednostka nadrzędna, a gdy jej nie ma — lista jednostek.
+            # Przekierowanie tymczasowe: jednostkę można znów odsłonić.
+            nadrzedna = najblizsza_widoczna_nadrzedna(self.object)
+            if nadrzedna is not None:
+                return redirect("bpp:browse_jednostka", slug=nadrzedna.slug)
+            return redirect("bpp:browse_jednostki")
 
         rodzaj = self.object.rodzaj
         if rodzaj is not None and rodzaj.pokazuj_strukture_podjednostek:
@@ -356,8 +395,10 @@ class JednostkaView(PrzekierowanieZeStaregoSlugaMixin, DetailView):
             # historyczną), przeskocz od razu na jej stronę -- tak jak robił
             # to dawny ``WydzialView``.
             aktualne = list(self.object.aktualne_podjednostki())
-            kola = list(self.object.kola_naukowe())
-            historyczne = list(self.object.historyczne_podjednostki())
+            kola = list(self._tylko_widoczne(self.object.kola_naukowe()))
+            historyczne = list(
+                self._tylko_widoczne(self.object.historyczne_podjednostki())
+            )
 
             wszystkie = aktualne + kola + historyczne
 
@@ -377,8 +418,24 @@ class JednostkaView(PrzekierowanieZeStaregoSlugaMixin, DetailView):
         context = self.get_context_data(object=self.object)
         return self.render_to_response(context)
 
+    def _tylko_widoczne(self, qs):
+        """Jednostki ukryte (``widoczna=False``) tylko dla redaktora."""
+        if self.redaktor:
+            return qs
+        return qs.filter(widoczna=True)
+
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(typy=TYPY, **(self.podjednostki or {}), **kwargs)
+        jednostka = self.object
+        # Karty „Wchodzi w skład” / „Jednostki podrzędne”: bez jednostek
+        # ukrytych dla nie-redaktora (nadrzędna ukryta → najbliższa widoczna).
+        if self.redaktor:
+            ctx["jednostka_nadrzedna"] = jednostka.parent
+        else:
+            ctx["jednostka_nadrzedna"] = najblizsza_widoczna_nadrzedna(jednostka)
+        # Queryset, nie lista — liczony dopiero, gdy szablon go użyje (styl
+        # strukturalny tej karty nie pokazuje).
+        ctx["jednostki_podrzedne"] = self._tylko_widoczne(jednostka.children.all())
         ctx.update(self._przycisk_prac())
         if self.podjednostki is None:
             # Wykresy w latach tylko w zwykłym widoku jednostki — styl
