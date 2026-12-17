@@ -169,10 +169,31 @@ def test_migracja_usuwa_stare_pole_i_niczego_nie_przenosi():
 
     operacje = migracja.Migration.operations
     assert not [o for o in operacje if isinstance(o, m.RunPython)]
-    usuniete = {o.name for o in operacje if isinstance(o, m.RemoveField)}
-    assert usuniete == {"pbn_token", "pbn_token_updated"}
     nazwy_pol = {f.name for f in BppUser._meta.get_fields()}
     assert not nazwy_pol & {"pbn_token", "pbn_token_updated"}
+
+
+@pytest.mark.django_db
+def test_stare_kolumny_zostaja_dla_wycofania_obrazu():
+    """Cofnięcie obrazu bez cofania migracji: stary kod czyta kolumny
+    ``pbn_token``/``pbn_token_updated``, więc zostają w bazie na jedno
+    wydanie, a nowy kod zakłada konta mimo NOT NULL (domyślna wartość)."""
+    with connection.cursor() as cursor:
+        kolumny = {
+            k.name
+            for k in connection.introspection.get_table_description(
+                cursor, "bpp_bppuser"
+            )
+        }
+    assert {"pbn_token", "pbn_token_updated"} <= kolumny
+
+    konto = baker.make(BppUser)
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT pbn_token, pbn_token_updated FROM bpp_bppuser WHERE id = %s",
+            [konto.pk],
+        )
+        assert cursor.fetchone() == ("", None)
 
 
 # --- data tokenu -----------------------------------------------------------
