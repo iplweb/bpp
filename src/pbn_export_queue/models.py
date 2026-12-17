@@ -234,6 +234,22 @@ class PBN_Export_QueueManager(models.Manager.from_queryset(PBN_Export_QueueQuery
         ).exclude(pk=uczelnia.pk)
         return [uczelnia, *wspolautorzy.order_by("pk")]
 
+    def uczelnie_pominiete(self, rekord, uczelnia):
+        """Uczelnie współautorów, na których profil praca NIE pójdzie, bo
+        mają wyłączoną wysyłkę do PBN (integrację albo „aktualizuj na
+        bieżąco”). Wysyłający dostaje o nich ostrzeżenie; ustawień innej
+        uczelni nie zmieniamy i jej wyłączenie nie blokuje wysyłki."""
+        from bpp.models import Uczelnia
+
+        if uczelnia is None or not self.model._wiele_uczelni_w_systemie():
+            return []
+        wysylane = [u.pk for u in self.uczelnie_wysylki(rekord, uczelnia)]
+        return list(
+            Uczelnia.objects.filter(pk__in=_id_uczelni_autorstw(rekord))
+            .exclude(pk__in=wysylane)
+            .order_by("pk")
+        )
+
     def sprobuj_utworzyc_wpisy(self, user, rekord, uczelnia=None):
         """Wpisy WYSYŁKI dla każdej z ``uczelnie_wysylki``. Zwraca listę
         utworzonych (pierwszy — uczelni zlecającej, jeśli powstał).

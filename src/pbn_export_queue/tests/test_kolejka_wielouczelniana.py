@@ -576,3 +576,124 @@ def test_rozsylanie_praca_doktorska_przy_kilku_uczelniach(
     )
 
     assert [w.uczelnia for w in wpisy] == [uczelnia, druga_uczelnia]
+
+
+# --- ostrzeżenie o uczelni współautorów z wyłączoną wysyłką ------------------
+
+
+def _request_z_komunikatami(rf, user, uczelnia):
+    from django.contrib.messages.storage.fallback import FallbackStorage
+
+    request = rf.post("/")
+    request.user = user
+    request._uczelnia = uczelnia
+    request.session = {}
+    request._messages = FallbackStorage(request)
+    return request
+
+
+def _ostrzezenia(request):
+    from django.contrib import messages
+
+    return [str(m) for m in request._messages if m.level == messages.WARNING]
+
+
+@pytest.mark.django_db
+def test_uczelnie_pominiete_to_wspolautorzy_z_wylaczona_wysylka(
+    uczelnia, druga_uczelnia
+):
+    _wlacz_wysylke(uczelnia)
+    praca = _praca_wspolna(uczelnia, druga_uczelnia)
+
+    assert PBN_Export_Queue.objects.uczelnie_pominiete(praca, uczelnia) == [
+        druga_uczelnia
+    ]
+    _wlacz_wysylke(druga_uczelnia)
+    assert PBN_Export_Queue.objects.uczelnie_pominiete(praca, uczelnia) == []
+
+
+@pytest.mark.django_db
+def test_uczelnie_pominiete_przy_jednej_uczelni_puste(uczelnia):
+    praca = _praca_wspolna(uczelnia)
+    assert PBN_Export_Queue.objects.uczelnie_pominiete(praca, uczelnia) == []
+
+
+@pytest.mark.django_db
+def test_zlecenie_ostrzega_o_uczelni_z_wylaczona_wysylka(
+    rf, admin_user, uczelnia, druga_uczelnia
+):
+    from bpp.admin.helpers.pbn_api.gui import (
+        sprobuj_utworzyc_zlecenie_eksportu_do_PBN_gui,
+    )
+
+    _wlacz_wysylke(uczelnia)
+    praca = _praca_wspolna(uczelnia, druga_uczelnia)
+    request = _request_z_komunikatami(rf, admin_user, uczelnia)
+
+    with (
+        patch(
+            "bpp.admin.helpers.pbn_api.gui."
+            "sprawdz_czy_ustawiono_wysylke_tego_charakteru_formalnego_gui",
+            return_value=True,
+        ),
+        patch(
+            "bpp.admin.helpers.pbn_api.gui."
+            "sprawdz_wysylke_do_pbn_w_parametrach_uczelni_gui",
+            return_value=True,
+        ),
+        patch("bpp.admin.helpers.pbn_api.gui.task_sprobuj_wyslac_do_pbn"),
+    ):
+        sprobuj_utworzyc_zlecenie_eksportu_do_PBN_gui(request, praca)
+
+    # Wysyłka na własny profil idzie mimo wyłączenia u współautorów.
+    assert [w.uczelnia for w in PBN_Export_Queue.objects.all()] == [uczelnia]
+    (ostrzezenie,) = _ostrzezenia(request)
+    assert "Druga uczelnia" in ostrzezenie
+    assert "wyłączoną wysyłkę do PBN" in ostrzezenie
+
+
+@pytest.mark.django_db
+def test_wyslij_od_razu_ostrzega_o_uczelni_z_wylaczona_wysylka(
+    rf, admin_user, uczelnia, druga_uczelnia
+):
+    from bpp.admin.helpers.pbn_api.gui import sprobuj_wyslac_do_pbn_gui
+
+    _wlacz_wysylke(uczelnia)
+    praca = _praca_wspolna(uczelnia, druga_uczelnia)
+    request = _request_z_komunikatami(rf, admin_user, uczelnia)
+
+    with (
+        patch(
+            "bpp.admin.helpers.pbn_api.gui."
+            "sprawdz_czy_ustawiono_wysylke_tego_charakteru_formalnego_gui",
+            return_value=True,
+        ),
+        patch(
+            "bpp.admin.helpers.pbn_api.gui."
+            "sprawdz_wysylke_do_pbn_w_parametrach_uczelni_gui",
+            return_value=uczelnia,
+        ),
+        patch("bpp.admin.helpers.pbn_api.gui.sprobuj_wyslac_do_pbn") as od_razu,
+        patch("bpp.admin.helpers.pbn_api.gui.task_sprobuj_wyslac_do_pbn"),
+    ):
+        sprobuj_wyslac_do_pbn_gui(request, praca, pbn_client=object())
+
+    od_razu.assert_called_once()
+    assert not PBN_Export_Queue.objects.exists()
+    (ostrzezenie,) = _ostrzezenia(request)
+    assert "Druga uczelnia" in ostrzezenie
+
+
+@pytest.mark.django_db
+def test_bez_ostrzezenia_gdy_wszystkie_uczelnie_wysylaja(
+    rf, admin_user, uczelnia, druga_uczelnia
+):
+    from bpp.admin.helpers.pbn_api.gui import ostrzez_o_pominietych_uczelniach
+
+    _wlacz_wysylke(uczelnia, druga_uczelnia)
+    praca = _praca_wspolna(uczelnia, druga_uczelnia)
+    request = _request_z_komunikatami(rf, admin_user, uczelnia)
+
+    ostrzez_o_pominietych_uczelniach(request, praca, uczelnia)
+
+    assert _ostrzezenia(request) == []

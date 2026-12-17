@@ -147,6 +147,18 @@ def sprobuj_utworzyc_zlecenie_eksportu_do_PBN_gui(request, obj):
             ),
         )
         task_sprobuj_wyslac_do_pbn.delay_on_commit(wpis.pk)
+    ostrzez_o_pominietych_uczelniach(request, obj, uczelnia)
+
+
+def ostrzez_o_pominietych_uczelniach(request, obj, uczelnia):
+    """Ostrzeżenie, gdy praca ma autorów uczelni z wyłączoną wysyłką do PBN —
+    na profil takiej uczelni praca nie pójdzie."""
+    for pominieta in PBN_Export_Queue.objects.uczelnie_pominiete(obj, uczelnia):
+        messages.warning(
+            request,
+            f"Praca ma też autorów uczelni {pominieta}, ale ta uczelnia ma "
+            "wyłączoną wysyłkę do PBN — na jej profil praca nie pójdzie.",
+        )
 
 
 class MessagesNotificator:
@@ -219,3 +231,4 @@ def zakolejkuj_dla_uczelni_wspolautorow(request, obj, uczelnia):
             ),
         )
         task_sprobuj_wyslac_do_pbn.delay_on_commit(wpis.pk)
+    ostrzez_o_pominietych_uczelniach(request, obj, uczelnia)

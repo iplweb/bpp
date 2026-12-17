@@ -86,7 +86,10 @@ przechowuje token PBN **osobno dla każdej uczelni** na koncie użytkownika:
   z nich**. Jedno zlecenie wysyłki (zapis rekordu, „Wyślij do PBN”, wysyłka
   w tle) zakłada wpis w kolejce eksportu dla uczelni, na której stronie je
   zlecono, i dla każdej uczelni współautorów, która ma włączoną integrację
-  z PBN i „aktualizuj na bieżąco”;
+  z PBN i „aktualizuj na bieżąco”. Uczelnia współautorów, która ma te
+  opcje wyłączone, jest pomijana: praca nie idzie na jej profil, a
+  wysyłający dostaje ostrzeżenie, że ta uczelnia ma wyłączoną wysyłkę do
+  PBN. Wysyłki na pozostałe profile to nie wstrzymuje;
 - każda uczelnia wysyła **oświadczenia (dyscypliny) wyłącznie swoich
   autorów** — oświadczeń autorów innej uczelni PBN nie przyjmuje. Pozostali
   autorzy idą w pracy jako autorzy, bez dyscyplin, z afiliacją do swoich
