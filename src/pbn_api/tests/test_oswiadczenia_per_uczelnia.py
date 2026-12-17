@@ -107,3 +107,42 @@ def test_autor_innej_uczelni_bez_identyfikatora_nie_blokuje(
         WydawnictwoPBNAdapter(
             praca_dwoch_uczelni, uczelnia=druga_uczelnia
         ).sprawdz_identyfikatory_autorow()
+
+
+def _waliduj_artykul_bez_oswiadczen(praca, uczelnia):
+    adapter = WydawnictwoPBNAdapter(praca, uczelnia=uczelnia)
+    adapter.export_pk_zero = True  # nie testujemy tu reguły PK = 0
+    adapter._validate_export({"type": WydawnictwoPBNAdapter.ARTICLE})
+
+
+@pytest.mark.django_db
+def test_tylko_obce_dyscypliny_praca_idzie_do_repozytorium(
+    praca_dwoch_uczelni, uczelnia
+):
+    """Własni autorzy bez przypiętych dyscyplin, obcy z — praca idzie na
+    profil tej uczelni bez oświadczeń (samo repozytorium), nie ma błędu."""
+    praca_dwoch_uczelni.autorzy_set.filter(autor__nazwisko="Nowak").update(
+        przypieta=False
+    )
+
+    _waliduj_artykul_bez_oswiadczen(praca_dwoch_uczelni, uczelnia)
+
+
+@pytest.mark.django_db
+def test_bez_zadnych_dyscyplin_nadal_brak_oswiadczen(praca_dwoch_uczelni, uczelnia):
+    from pbn_api.exceptions import StatementsMissing
+
+    praca_dwoch_uczelni.autorzy_set.update(przypieta=False)
+
+    with pytest.raises(StatementsMissing):
+        _waliduj_artykul_bez_oswiadczen(praca_dwoch_uczelni, uczelnia)
+
+
+@pytest.mark.django_db
+def test_jedna_uczelnia_bez_oswiadczen_nadal_blad(zwarte_z_dyscyplinami, uczelnia):
+    from pbn_api.exceptions import StatementsMissing
+
+    zwarte_z_dyscyplinami.autorzy_set.update(przypieta=False)
+
+    with pytest.raises(StatementsMissing):
+        _waliduj_artykul_bez_oswiadczen(zwarte_z_dyscyplinami, uczelnia)

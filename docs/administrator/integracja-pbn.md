@@ -91,7 +91,10 @@ przechowuje token PBN **osobno dla każdej uczelni** na koncie użytkownika:
   autorów** — oświadczeń autorów innej uczelni PBN nie przyjmuje. Pozostali
   autorzy idą w pracy jako autorzy, bez dyscyplin, z afiliacją do swoich
   jednostek. Blokada wysyłki z powodu autora bez identyfikatora w PBN też
-  dotyczy tylko autorów uczelni wysyłającej;
+  dotyczy tylko autorów uczelni wysyłającej. Gdy przypięte dyscypliny mają
+  wyłącznie autorzy innych uczelni, praca idzie z tej uczelni do samego
+  repozytorium PBN, bez oświadczeń na jej profilu (zamiast błędu „brak
+  oświadczeń”);
 - wpis uczelni, dla której zlecający nie ma tokenu PBN, czeka w kolejce,
   aż **ktoś** zaloguje się do PBN na stronie tej uczelni — przejmuje wtedy
   wpis i praca wysyła się jego tokenem (w historii wpisu zostaje adnotacja,

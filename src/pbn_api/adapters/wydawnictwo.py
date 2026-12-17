@@ -28,6 +28,7 @@ from .wydawnictwo_autor import (
     autorstwa_uczelni,
     ostrzezenie_o_pominietych_oswiadczeniach,
     powiazania_bez_identyfikatora_osoby,
+    powiazania_do_oswiadczenia,
     uczelnia_oswiadczen,
 )
 from .wydawnictwo_nadrzedne import WydawnictwoNadrzednePBNAdapter
@@ -237,6 +238,20 @@ class WydawnictwoPBNAdapter:
             if statement:
                 statements.append(statement)
         return statements
+
+    def _oswiadczenia_tylko_innych_uczelni(self) -> bool:
+        """Kilka uczelni: praca ma oświadczenia (dyscypliny) wyłącznie
+        autorów INNYCH uczelni niż wysyłająca. Na profil tej uczelni nie
+        idzie wtedy żadne oświadczenie — praca trafia do samego repozytorium
+        PBN, bez profilu instytucji (decyzja właściciela), zamiast błędu
+        „brak oświadczeń”."""
+        if self.uczelnia_oswiadczen_id is None:
+            return False
+        return (
+            powiazania_do_oswiadczenia(self.original.autorzy_set)
+            .exclude(jednostka__uczelnia_id=self.uczelnia_oswiadczen_id)
+            .exists()
+        )
 
     def _autor_innej_uczelni(self, elem) -> bool:
         return (
@@ -742,7 +757,11 @@ class WydawnictwoPBNAdapter:
         if not artykul_lub_rozdzial:
             return
 
-        if not ret.get("statements") and not self.pbn_wysylaj_bez_oswiadczen:
+        if (
+            not ret.get("statements")
+            and not self.pbn_wysylaj_bez_oswiadczen
+            and not self._oswiadczenia_tylko_innych_uczelni()
+        ):
             raise StatementsMissing(
                 "Nie wyślę rekordu artykułu lub rozdziału bez zadeklarowanych "
                 "oświadczeń autorów (dyscyplin). "
