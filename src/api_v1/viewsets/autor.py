@@ -82,13 +82,10 @@ class Autor_JednostkaViewSet(viewsets.ReadOnlyModelViewSet):
         qs = super().get_queryset()
         uczelnia = Uczelnia.objects.get_for_request(self.request)
         if uczelnia is not None and not tylko_jedna_uczelnia():
-            # Multi-hosted: tylko powiązania autorów uczelni z domeny (ta sama
-            # reguła co ``AutorViewSet``).
-            qs = qs.filter(
-                autor__in=scope_autor_do_uczelni(Autor.objects.all(), uczelnia)
-                .order_by()
-                .values("pk")
-            )
+            # Multi-hosted: tylko zatrudnienia w jednostkach uczelni z domeny.
+            # Filtr po jednostce, nie po autorze: autor pracujący w dwóch
+            # uczelniach nie pokazuje na domenie A swoich etatów w uczelni B.
+            qs = qs.filter(jednostka__uczelnia=uczelnia)
         if widzi_dane_osobowe(self.request):
             return qs
         return qs.filter(autor__pokazuj_w_api=True)

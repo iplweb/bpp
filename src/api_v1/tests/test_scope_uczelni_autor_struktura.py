@@ -71,6 +71,27 @@ def test_autor_jednostka_tylko_z_uczelni(
 
 
 @pytest.mark.django_db
+def test_autor_jednostka_etat_w_innej_uczelni_niewidoczny(
+    client, site1, dwie_uczelnie, autor_uczelnia1, jednostka_uczelnia2
+):
+    """Autor z dwoma etatami: na domenie uczelni A nie widać etatu w B."""
+    from bpp.models import Autor_Jednostka
+
+    obcy_etat = baker.make(
+        Autor_Jednostka, autor=autor_uczelnia1, jednostka=jednostka_uczelnia2
+    )
+
+    res = client.get(reverse("api_v1:autor_jednostka-list"), HTTP_HOST=site1.domain)
+
+    assert res.status_code == 200
+    assert _ids(res) == set(
+        Autor_Jednostka.objects.filter(autor=autor_uczelnia1)
+        .exclude(pk=obcy_etat.pk)
+        .values_list("pk", flat=True)
+    )
+
+
+@pytest.mark.django_db
 def test_jednostki_tylko_z_uczelni(
     client, site1, dwie_uczelnie, jednostka_uczelnia1, jednostka_uczelnia2
 ):
