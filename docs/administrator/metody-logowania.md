@@ -288,6 +288,7 @@ kontem Microsoft uczelni.
     | `MICROSOFT_AUTH_TENANT_ID` | identyfikator (GUID) lub domena katalogu uczelni — **zalecane** |
     | `MICROSOFT_AUTH_LINK_BY_EMAIL` | `true` = wiąż także konta z uprawnieniami lub hasłem BPP po adresie e-mail (domyślnie `false`) |
     | `MICROSOFT_AUTH_MULTI_TENANT_ALLOW_LINKING` | `true` = bez `TENANT_ID` zakładaj i wiąż konta po e-mailu (domyślnie `false`) |
+    | `MICROSOFT_AUTH_UPN_JAKO_EMAIL` | `true` = konto bez adresu e-mail dopasuj po nazwie logowania (UPN), jeśli wygląda jak adres e-mail; tylko z `TENANT_ID` (domyślnie `false`) |
     | `MICROSOFT_AUTH_EXTRA_SCOPES` | dodatkowe zakresy uprawnień (zwykle puste) |
 
 3. Restartuje aplikację.
@@ -317,9 +318,13 @@ w logu aplikacji.
   adres pasuje do kilku kont albo brakuje `MICROSOFT_AUTH_TENANT_ID`.
 - Komunikat **„Konto Microsoft nie ma adresu e-mail…”** (w logu
   `token bez adresu e-mail`) — konto w Entra ID nie ma wypełnionego adresu
-  e-mail (pole *Mail*), więc BPP nie ma po czym go dopasować. Uzupełnij
-  adres w Entra ID albo powiąż konto Microsoft z kontem BPP ręcznie
-  w module redagowania.
+  e-mail (pole *Mail*; zwykle konto bez skrzynki pocztowej), więc BPP nie
+  ma po czym go dopasować. Uzupełnij adres w Entra ID albo powiąż konto
+  Microsoft z kontem BPP ręcznie w module redagowania. Gdy takich kont jest
+  dużo, a nazwy logowania (UPN, np. `jan.kowalski@uczelnia.edu.pl`) mają
+  postać adresu e-mail, ustaw `MICROSOFT_AUTH_UPN_JAKO_EMAIL=true` — BPP
+  dopasuje wtedy konto po UPN według tych samych zasad co po e-mailu
+  (patrz [Wiązanie kont Microsoft](zaawansowane.md#wiazanie-kont-microsoft)).
 - Komunikat **„Nie udało się zalogować kontem Microsoft…”** — Microsoft
   zalogował użytkownika, ale BPP nie dostało danych konta (np. token spoza
   skonfigurowanego katalogu, błąd sieci); powód jest w logu.
