@@ -506,7 +506,7 @@ class PobierzZPBNBase(LoginRequiredMixin, View):
         uczelnia = self.uczelnia()
         if uczelnia is None:
             return SerwerPBN(None)
-        token = getattr(self.request.user, "pbn_token", "")
+        token = self.request.user.pbn_token_dla(uczelnia)
         return SerwerPBN(lambda: uczelnia.pbn_client(token), lagodnie=True)
 
     def szukaj(self) -> dict:

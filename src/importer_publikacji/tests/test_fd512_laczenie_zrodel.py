@@ -467,7 +467,9 @@ def test_krok_sprawdz_w_pbn_szuka_tez_po_isbn():
 
     with patch("importer_publikacji.views.pbn_search._search_pbn_local_www") as www:
         www.return_value = []
-        wynik = _search_pbn_equivalents(sesja, MagicMock(pbn_token="t"))
+        wynik = _search_pbn_equivalents(
+            sesja, MagicMock(**{"pbn_token_dla.return_value": "t"})
+        )
 
     assert [r["mongo_id"] for r in wynik["by_isbn"]] == [KSIAZKA_PBN]
     assert wynik["by_isbn"][0]["axis"] == "ISBN"
@@ -817,7 +819,7 @@ def test_oswiadczenie_redaktora_nie_trafia_do_autora(sesja_z_oswiadczeniem):
 def test_redaktor_zalogowany_do_pbn_odswieza_oswiadczenia(sesja_z_oswiadczeniem):
     s = sesja_z_oswiadczeniem
     client = MagicMock()
-    uzytkownik = MagicMock(pbn_token="token")
+    uzytkownik = MagicMock(**{"pbn_token_dla.return_value": "token"})
     uzytkownik.pbn_token_possibly_valid.return_value = True
 
     with patch.object(type(s.sesja.uczelnia), "pbn_client", return_value=client):
@@ -838,7 +840,7 @@ def test_blad_pbn_przy_oswiadczeniach_zostawia_lokalna_kopie(sesja_z_oswiadczeni
     client.get_institution_statements_of_single_publication.side_effect = HttpException(
         403, "/api/v1/institutionProfile/", "Forbidden"
     )
-    uzytkownik = MagicMock(pbn_token="token")
+    uzytkownik = MagicMock(**{"pbn_token_dla.return_value": "token"})
     uzytkownik.pbn_token_possibly_valid.return_value = True
 
     with patch.object(type(s.sesja.uczelnia), "pbn_client", return_value=client):

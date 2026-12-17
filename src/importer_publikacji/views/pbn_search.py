@@ -37,18 +37,17 @@ AXIS_ISBN = "ISBN"
 AXIS_WWW = "strona WWW"
 
 
-def _operator_pbn_logged_in(user) -> bool:
-    """Czy operator ma (prawdopodobnie) ważny osobisty token PBN.
+def _operator_pbn_logged_in(user, uczelnia) -> bool:
+    """Czy operator ma (prawdopodobnie) ważny osobisty token PBN dla
+    aplikacji PBN danej uczelni.
 
-    „Zalogowany do PBN" = konto operatora ma niepusty ``pbn_token`` i
-    ``pbn_token_possibly_valid()`` (heurystyka czasowa z grace-time).
+    „Zalogowany do PBN" = konto operatora ma niepusty token tej uczelni
+    i ``pbn_token_possibly_valid(uczelnia)`` (heurystyka czasowa
+    z grace-time).
     """
-    if user is None or not getattr(user, "pbn_token", ""):
+    if user is None or uczelnia is None:
         return False
-    checker = getattr(user, "pbn_token_possibly_valid", None)
-    if callable(checker):
-        return bool(checker())
-    return True
+    return bool(user.pbn_token_possibly_valid(uczelnia))
 
 
 def _normalize_www(url) -> str:
@@ -319,7 +318,7 @@ def _search_pbn_equivalents(session, user) -> dict:
     # Osie serwerowe — wymagają klienta PBN z tokenem operatora.
     client = None
     try:
-        client = uczelnia.pbn_client(user.pbn_token) if uczelnia else None
+        client = uczelnia.pbn_client(user.pbn_token_dla(uczelnia)) if uczelnia else None
     except Exception as e:
         logger.warning("Nie można utworzyć klienta PBN: %s", e)
         client = None
@@ -393,7 +392,7 @@ def _select_pbn_equivalent(session, user, mongo_id):
         return False
 
     try:
-        client = uczelnia.pbn_client(user.pbn_token)
+        client = uczelnia.pbn_client(user.pbn_token_dla(uczelnia))
         data = client.get_publication_by_id(mongo_id)
     except Exception as e:
         logger.warning("Nie udało się pobrać rekordu PBN %s: %s", mongo_id, e)

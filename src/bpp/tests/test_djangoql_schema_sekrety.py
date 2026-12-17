@@ -174,7 +174,7 @@ def test_zapytanie_po_dozwolonym_polu_uzytkownika_dziala(zapytanie):
         'utworzyl.email ~ "x"',
         "utworzyl.is_superuser = True",
         "utworzyl.is_staff = True",
-        'utworzyl.pbn_token ~ "x"',
+        'utworzyl.tokeny_pbn.token ~ "x"',
         'utworzyl.last_login > "2020-01-01"',
         'utworzyl.groups.name = "x"',
         'utworzyl.user_permissions.codename = "x"',

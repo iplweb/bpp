@@ -18,7 +18,7 @@ from pbn_api.tasks import download_institution_publications
 
 def _mock_valid_pbn_user(user):
     mock_pbn_user = MagicMock()
-    mock_pbn_user.pbn_token = "valid_token"
+    mock_pbn_user.pbn_token_dla.return_value = "valid_token"
     mock_pbn_user.pbn_token_possibly_valid.return_value = True
     return patch.object(type(user), "get_pbn_user", return_value=mock_pbn_user)
 
@@ -81,12 +81,14 @@ def test_runs_both_commands_with_uczelnia_id(uczelnia):
 
     user = baker.make(BppUser)
 
-    with _mock_valid_pbn_user(user):
+    with _mock_valid_pbn_user(user) as get_pbn_user:
         with patch("django.core.management.call_command") as mock_call:
             with patch("pbn_downloader_app.tasks.tqdm_progress_context"):
                 download_institution_publications(user.pk, uczelnia.pk)
 
     assert mock_call.call_count == 2
+    # Token dla aplikacji PBN TEJ uczelni.
+    get_pbn_user.return_value.pbn_token_dla.assert_called_with(uczelnia)
 
     first = mock_call.call_args_list[0]
     assert first[0][0] == "pbn_pobierz_publikacje_z_instytucji_v2"

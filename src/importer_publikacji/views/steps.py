@@ -824,7 +824,7 @@ def _zrodla_context(request, session, *, do_search=True, blad_wyboru=None):
 
     z_pbn_importu = session.provider_name == "PBN"
     selected = None if z_pbn_importu else _selected_pbn_publication(session)
-    logged_in = _operator_pbn_logged_in(request.user)
+    logged_in = _operator_pbn_logged_in(request.user, session.uczelnia)
 
     search = None
     # Podgląd sesji zakończonej (tylko do odczytu) nie szuka już w PBN.

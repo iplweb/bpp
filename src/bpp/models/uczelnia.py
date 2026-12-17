@@ -11,7 +11,7 @@ from django.core.exceptions import (
     ValidationError,
 )
 from django.core.validators import MaxValueValidator, MinValueValidator
-from django.db import models
+from django.db import models, transaction
 from django.db.models import SET_NULL, Max, URLField
 from django.db.models.signals import post_save
 from django.dispatch import receiver
@@ -333,6 +333,9 @@ class Uczelnia(
             "dspace_api.Odpowiednik_DSpace.uczelnia",
             "dspace_api.Dopasowanie_DSpace.uczelnia",
             "pbn_export_queue.PBN_Export_Queue.uczelnia",
+            # Tokeny PBN użytkowników: po przywróceniu z kosza nadal ważne,
+            # twarde usunięcie uczelni kasuje je kaskadowo.
+            "bpp.PBNTokenUzytkownika.uczelnia",
             "nowe_raporty.DefinicjaRaportu_uczelnie.uczelnia",
             # FD#706: zakres indeksu autorów — konfiguracja przy uczelni
             # (także wpisy innych uczelni wskazujące na tę).
@@ -1562,9 +1565,50 @@ class Uczelnia(
         if bledy:
             raise ValidationError(bledy)
 
+    #: Pola wskazujące aplikację PBN uczelni. Token użytkownika PBN wydaje
+    #: w ramach konkretnej aplikacji — po zmianie aplikacji stare tokeny
+    #: użytkowników tej uczelni do niczego się nie nadają.
+    POLA_APLIKACJI_PBN = ("pbn_app_name", "pbn_api_root")
+
+    @staticmethod
+    def _aplikacja_pbn_do_porownania(nazwa, adres):
+        # Końcowy „/” w adresie API nie zmienia aplikacji PBN.
+        return (nazwa or "", (adres or "").rstrip("/"))
+
+    def _zmieniono_aplikacje_pbn(self, update_fields=None) -> bool:
+        if self.pk is None:
+            return False
+        if update_fields is not None and not set(update_fields) & set(
+            self.POLA_APLIKACJI_PBN
+        ):
+            # Zapis częściowy, który aplikacji PBN nie dotyka — nawet jeśli
+            # instancja w pamięci ma nieaktualną konfigurację, baza jej nie
+            # zmieni, więc tokenów nie ruszamy.
+            return False
+        poprzednie = (
+            type(self)
+            ._base_manager.filter(pk=self.pk)
+            .values_list(*self.POLA_APLIKACJI_PBN)
+            .first()
+        )
+        if poprzednie is None:
+            return False
+        biezace = tuple(getattr(self, pole) for pole in self.POLA_APLIKACJI_PBN)
+        return self._aplikacja_pbn_do_porownania(
+            *poprzednie
+        ) != self._aplikacja_pbn_do_porownania(*biezace)
+
     def save(self, *args, **kw):
         self.clean()
-        return super().save(*args, **kw)
+        zmieniono_aplikacje = self._zmieniono_aplikacje_pbn(kw.get("update_fields"))
+        if not zmieniono_aplikacje:
+            return super().save(*args, **kw)
+        with transaction.atomic():
+            wynik = super().save(*args, **kw)
+            # Tokeny wydane przez poprzednią aplikację PBN — do kosza, w tej
+            # samej transakcji co zmiana konfiguracji.
+            self.tokeny_pbn_uzytkownikow.all().delete()
+        return wynik
 
     def wosclient(self):
         """

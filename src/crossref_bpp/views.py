@@ -120,7 +120,7 @@ def _pobierz_dane_z_pbn(request, doi):
         if not uczelnia or not uczelnia.pbn_integracja:
             return None, "Integracja z PBN nieaktywna"
 
-        user_token = getattr(request.user, "pbn_token", None)
+        user_token = request.user.pbn_token_dla(uczelnia)
         if not user_token:
             pbn_error = "Brak tokenu PBN - zaloguj się do PBN w menu głównym"
             messages.info(request, pbn_error)

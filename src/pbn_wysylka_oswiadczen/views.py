@@ -210,8 +210,9 @@ class StartTaskView(View):
         # Check if user has PBN authorization
         user = request.user
         pbn_user = user.get_pbn_user()
+        uczelnia_tokenu = Uczelnia.objects.get_for_request(request)
 
-        if not pbn_user.pbn_token:
+        if not pbn_user.pbn_token_dla(uczelnia_tokenu):
             return JsonResponse(
                 {
                     "success": False,
@@ -220,7 +221,7 @@ class StartTaskView(View):
                 }
             )
 
-        if not pbn_user.pbn_token_possibly_valid():
+        if not pbn_user.pbn_token_possibly_valid(uczelnia_tokenu):
             return JsonResponse(
                 {
                     "success": False,

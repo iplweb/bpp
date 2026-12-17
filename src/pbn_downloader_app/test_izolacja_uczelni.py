@@ -41,7 +41,7 @@ def redaktor(django_user_model, settings):
     )
     user.groups.add(Group.objects.get_or_create(name=GR_WPROWADZANIE_DANYCH)[0])
     pbn_user = MagicMock()
-    pbn_user.pbn_token = "tok" + "en"
+    pbn_user.pbn_token_dla.return_value = "tok" + "en"
     pbn_user.pbn_token_possibly_valid.return_value = True
     user.get_pbn_user = lambda: pbn_user
     return user

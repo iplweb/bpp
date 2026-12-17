@@ -90,8 +90,9 @@ class StartPbnDownloadView(View):
         # Check if user has PBN authorization
         user = request.user
         pbn_user = user.get_pbn_user()
+        uczelnia = Uczelnia.objects.get_for_request(request)
 
-        if not pbn_user.pbn_token:
+        if not pbn_user.pbn_token_dla(uczelnia):
             return JsonResponse(
                 {
                     "success": False,
@@ -99,7 +100,7 @@ class StartPbnDownloadView(View):
                 }
             )
 
-        if not pbn_user.pbn_token_possibly_valid():
+        if not pbn_user.pbn_token_possibly_valid(uczelnia):
             return JsonResponse(
                 {
                     "success": False,
@@ -188,8 +189,9 @@ class RetryTaskView(View):
         # Check if user has PBN authorization
         user = request.user
         pbn_user = user.get_pbn_user()
+        uczelnia = Uczelnia.objects.get_for_request(request)
 
-        if not pbn_user.pbn_token:
+        if not pbn_user.pbn_token_dla(uczelnia):
             return JsonResponse(
                 {
                     "success": False,
@@ -197,7 +199,7 @@ class RetryTaskView(View):
                 }
             )
 
-        if not pbn_user.pbn_token_possibly_valid():
+        if not pbn_user.pbn_token_possibly_valid(uczelnia):
             return JsonResponse(
                 {
                     "success": False,
@@ -246,8 +248,9 @@ class StartPbnPeopleDownloadView(View):
         # Check if user has PBN authorization
         user = request.user
         pbn_user = user.get_pbn_user()
+        uczelnia = Uczelnia.objects.get_for_request(request)
 
-        if not pbn_user.pbn_token:
+        if not pbn_user.pbn_token_dla(uczelnia):
             return JsonResponse(
                 {
                     "success": False,
@@ -255,7 +258,7 @@ class StartPbnPeopleDownloadView(View):
                 }
             )
 
-        if not pbn_user.pbn_token_possibly_valid():
+        if not pbn_user.pbn_token_possibly_valid(uczelnia):
             return JsonResponse(
                 {
                     "success": False,
@@ -344,8 +347,9 @@ class RetryPeopleTaskView(View):
         # Check if user has PBN authorization
         user = request.user
         pbn_user = user.get_pbn_user()
+        uczelnia = Uczelnia.objects.get_for_request(request)
 
-        if not pbn_user.pbn_token:
+        if not pbn_user.pbn_token_dla(uczelnia):
             return JsonResponse(
                 {
                     "success": False,
@@ -353,7 +357,7 @@ class RetryPeopleTaskView(View):
                 }
             )
 
-        if not pbn_user.pbn_token_possibly_valid():
+        if not pbn_user.pbn_token_possibly_valid(uczelnia):
             return JsonResponse(
                 {
                     "success": False,
@@ -407,8 +411,9 @@ class StartJournalsDownloadView(View):
         # Check if user has PBN authorization
         user = request.user
         pbn_user = user.get_pbn_user()
+        uczelnia = Uczelnia.objects.get_for_request(request)
 
-        if not pbn_user.pbn_token:
+        if not pbn_user.pbn_token_dla(uczelnia):
             return JsonResponse(
                 {
                     "success": False,
@@ -416,7 +421,7 @@ class StartJournalsDownloadView(View):
                 }
             )
 
-        if not pbn_user.pbn_token_possibly_valid():
+        if not pbn_user.pbn_token_possibly_valid(uczelnia):
             return JsonResponse(
                 {
                     "success": False,
@@ -505,8 +510,9 @@ class RetryJournalsTaskView(View):
         # Check if user has PBN authorization
         user = request.user
         pbn_user = user.get_pbn_user()
+        uczelnia = Uczelnia.objects.get_for_request(request)
 
-        if not pbn_user.pbn_token:
+        if not pbn_user.pbn_token_dla(uczelnia):
             return JsonResponse(
                 {
                     "success": False,
@@ -514,7 +520,7 @@ class RetryJournalsTaskView(View):
                 }
             )
 
-        if not pbn_user.pbn_token_possibly_valid():
+        if not pbn_user.pbn_token_possibly_valid(uczelnia):
             return JsonResponse(
                 {
                     "success": False,

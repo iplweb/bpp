@@ -26,13 +26,15 @@ def pobierz_konto_techniczne():
     Konto jest nieaktywne i bez hasła: ma istnieć jako podmiot audytu,
     nie jako sposób logowania.
 
-    ⚠️ Konto nie ma własnego ``pbn_token``, więc samo z siebie nie wyśle
+    ⚠️ Konto nie ma własnych tokenów PBN, więc samo z siebie nie wyśle
     nic do PBN — ``_pozyskaj_klienta_pbn`` skończy się wtedy
     ``WillNotExportError`` i wpis dostanie ``FINISHED_ERROR`` z błędem
     merytorycznym. To celowo GŁOŚNA porażka, nie ciche pominięcie.
     Obejście produkcyjne bez zmiany kodu: administrator ustawia temu kontu
     ``przedstawiaj_w_pbn_jako`` na konto z ważnym tokenem PBN
-    (``get_pbn_user()`` samo podmieni użytkownika).
+    (``get_pbn_user()`` samo podmieni użytkownika). Token konta docelowego
+    musi być wydany dla uczelni wpisu kolejki — każda uczelnia ma własną
+    aplikację PBN.
     """
     from django.contrib.auth import get_user_model
 

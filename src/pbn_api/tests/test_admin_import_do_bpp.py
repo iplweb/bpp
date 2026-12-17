@@ -22,9 +22,11 @@ NAZWY_URL = (
 
 
 def _staff(username, *codenames):
-    user = baker.make(
-        BppUser, username=username, is_staff=True, pbn_token="tok" + "en-pbn"
-    )
+    from bpp.models import Uczelnia
+
+    user = baker.make(BppUser, username=username, is_staff=True)
+    for uczelnia in Uczelnia.objects.all():
+        user.zapisz_pbn_token(uczelnia, "tok" + "en-pbn")
     user.groups.add(Group.objects.get_or_create(name=GR_ZGLOSZENIA_PUBLIKACJI)[0])
     for codename in ("view_publication", *codenames):
         user.user_permissions.add(Permission.objects.get(codename=codename))

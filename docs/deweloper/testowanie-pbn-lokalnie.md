@@ -79,6 +79,14 @@ końcowy mówi, dla której uczelni token sprawdzono. Konfiguracja z serwera
 (`--get-pbn-token-from`, `--konfiguracja-z`) przenosi aplikacje wszystkich
 uczelni naraz, parując je po skrócie.
 
+Token PBN użytkownika jest osobny dla każdej uczelni (PBN wydaje go
+w ramach aplikacji). Konfiguracja z serwera przenosi tokeny wszystkich
+uczelni, każdy do lokalnej uczelni o tym samym skrócie. Z serwera na
+starszej wersji BPP (jeden token na konto) skrypt nie zgaduje: przy jednej
+uczelni przypisuje token jej, przy kilku pyta PBN, dla której uczelni token
+działa. `--tylko-sprawdz` bez `--uczelnia` pokazuje stan tokenu każdej
+uczelni.
+
 ### Backup w formacie katalogowym
 
 Nocny backup z `bpp-deploy` to `db-backup-<TS>.tar.gz` z katalogiem
@@ -144,7 +152,8 @@ Przeglądarkę instalujesz raz: `make playwright-install`.
 
 ## Klucz szyfrowania
 
-`Uczelnia.pbn_app_token` i `BppUser.pbn_token` są szyfrowane kluczem
+`Uczelnia.pbn_app_token` i tokeny PBN użytkowników
+(`PBNTokenUzytkownika.token`) są szyfrowane kluczem
 `DJANGO_BPP_FIELD_ENCRYPTION_KEY`. W kopii bazy z serwera leżą szyfrogramy
 zrobione kluczem serwera; lokalny klucz jest inny, więc oba pola **czytają
 się jako puste** (bez wyjątku — w logu pojawia się ostrzeżenie
