@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Przejście na {{ uczelnia.nazwa }}{% endblock %}
+{% block content %}
+    {# Ostatni krok przejścia z innej uczelni: logowanie dopiero po kliknięciu. #}
+    {# Wymuszone (podesłane) przejście zatrzymuje się tu, na nazwie konta. #}
+    <div class="grid-x grid-padding-x">
+        <div class="cell medium-8 large-6">
+            <h1>Przejście na {{ uczelnia.nazwa }}</h1>
+            <p>
+                Zalogować na tej uczelni jako
+                <strong>{{ konto.username }}</strong>{% if konto.get_full_name %} ({{ konto.get_full_name }}){% endif %}?
+            </p>
+            <p>
+                Jeżeli to nie Twoje konto albo nie klikałeś/aś przed chwilą
+                „przejdź na {{ uczelnia.skrot }}”, wybierz „Anuluj”.
+            </p>
+            <form method="post" action="{% url "przejscie_z_uczelni" %}">
+                {% csrf_token %}
+                <input type="hidden" name="token" value="{{ token }}">
+                <button type="submit" name="decyzja" value="przejdz" class="button primary large">
+                    Przejdź jako {{ konto.username }}
+                </button>
+                <button type="submit" name="decyzja" value="anuluj" class="button secondary large">
+                    Anuluj
+                </button>
+            </form>
+        </div>
+    </div>
+{% endblock %}

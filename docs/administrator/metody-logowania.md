@@ -377,6 +377,110 @@ więc dawałyby drogę do przejęcia konta.
 - **Konta bez hasła BPP** (logujące się tylko przez LDAP, SSO lub
   Microsoft) nie mogą powiązać ORCID.
 
+## Przejście na inną uczelnię bez ponownego logowania {#przejscie-miedzy-uczelniami}
+
+W instalacji wielouczelnianej (jedna instalacja BPP i wspólna baza dla kilku
+uczelni, każda pod własną domeną) konta są wspólne, ale przeglądarka trzyma
+zalogowanie osobno dla każdej domeny. Żeby redaktor nie logował się
+na każdej z osobna, BPP pokazuje mu pozycje **„przejdź na <skrót uczelni>”**:
+
+- w belce strony: menu **konto**,
+- w module redagowania: menu z nazwą użytkownika (prawy górny róg),
+  pozycje z ikoną 🏛️.
+
+Po kliknięciu druga uczelnia pyta: **„Zalogować na tej uczelni jako
+<login> (<imię i nazwisko>)?”**. Przycisk **„Przejdź jako <login>”** loguje
+i otwiera tę samą stronę (ten sam adres) na domenie wybranej uczelni;
+**„Anuluj”** niczego nie zmienia. Na kliknięcie jest około 2 minut. Jeżeli takiej strony na drugiej
+uczelni nie ma (np. rekord należy do pierwszej), BPP pokaże zwykły komunikat
+o braku strony albo dostępu.
+
+**Kto widzi te pozycje:**
+
+| Konto | Uczelnie w menu |
+|---|---|
+| superużytkownik | wszystkie pozostałe uczelnie |
+| redaktor („w zespole”) z wybranymi **„Dostępnymi uczelniami”** | tylko te z wybranych, poza bieżącą |
+| redaktor bez wybranych **„Dostępnych uczelni”** | wszystkie pozostałe uczelnie |
+| zwykłe konto (bez „w zespole”) | żadne |
+
+Zasada dla redaktora bez wybranych uczelni jest taka sama jak dla dostępu
+do modułu redagowania: puste pole oznacza dostęp do wszystkich uczelni. Takie
+konto i tak może zalogować się na każdej domenie tym samym hasłem, więc
+przejście nie daje mu żadnych nowych uprawnień. Żeby ograniczyć redaktora
+do części uczelni, wybierz je w polu **„Dostępne uczelnie”** konta
+(**Administracja ➡ Użytkownicy**).
+
+W instalacji z jedną uczelnią pozycji nie ma. Nie ma ich też w trakcie
+**„zaloguj jako inny użytkownik”**.
+
+**Administrator nic nie konfiguruje.** Domenę każdej uczelni BPP bierze
+z jej powiązania z domeną (*Site*) — tego samego, po którym rozpoznaje
+uczelnię z adresu strony.
+
+Gdy na drugiej uczelni w tej przeglądarce jest już zalogowane **inne
+konto**, BPP go nie podmienia — pokazuje komunikat „Na tej uczelni jest już
+zalogowane konto …”. Żeby przejść, trzeba się z niego najpierw wylogować.
+
+**Bezpieczeństwo:**
+
+- Przejście działa tylko po kliknięciu pozycji w menu na bieżącej domenie
+  (formularz z zabezpieczeniem CSRF). Bieżąca domena zapamiętuje to
+  kliknięcie w sesji. Domena docelowa zapisuje w przeglądarce jednorazowe
+  ciasteczko powiązane z tym kliknięciem i przyjmuje odnośnik logujący
+  tylko razem z nim.
+- Nikt nie zostaje zalogowany bez kliknięcia „Przejdź jako …” na stronie,
+  która podaje nazwę konta. Gdyby ktoś próbował wymusić przejście, jego
+  ofiara zobaczy cudzą nazwę konta zamiast swojej.
+- **Odnośnik wysłany komuś innemu (e-mailem, komunikatorem) nikogo nie
+  zaloguje** — ani na konto nadawcy, ani na konto odbiorcy, ani nie
+  podmieni konta, na którym odbiorca jest już zalogowany. Dotyczy to
+  każdego adresu z przebiegu przejścia, nie tylko ostatniego.
+- Odnośnik logujący jest jednorazowy, ważny **60 sekund** i wystawiony dla
+  jednego konta i jednej domeny docelowej. Odrzucony raz (np. otwarty
+  w innej przeglądarce) przestaje działać.
+- Odnośniki prowadzą wyłącznie do domen uczelni zapisanych w BPP i obsługiwanych
+  przez tę instalację, a powrót — wyłącznie do ścieżki na tej domenie.
+- Na domenie docelowej BPP jeszcze raz sprawdza, czy konto jest aktywne
+  i ma dostęp do tej uczelni. Zmiana hasła albo zablokowanie konta w trakcie
+  przejścia unieważnia odnośnik.
+- W trakcie **„zaloguj jako inny użytkownik”** przejścia nie ma, a sesja
+  „zaloguj jako” na domenie docelowej nie jest przerywana.
+- Każde przejście i każda odmowa trafia do logów aplikacji (logger
+  `bpp.przejscie_miedzy_uczelniami`: konto, domena źródłowa i docelowa,
+  powód odmowy). Odnośnik logujący jest zamazywany w raportach błędów.
+
+**Typowe problemy:**
+
+- **„Nie udało się przejść na tę uczelnię bez logowania…”** (na stronie
+  głównej drugiej uczelni) — odnośnik wygasł (np. bardzo wolne łącze),
+  został już użyty, otwarto go w innej przeglądarce, sesja na pierwszej
+  uczelni wygasła w trakcie albo konto zalogowało się gdzieś
+  w międzyczasie. Kliknij „przejdź na …” jeszcze raz albo zaloguj się na
+  tej domenie zwykłym sposobem. Ten sam komunikat pojawi się, gdy
+  przeglądarka blokuje ciasteczka domeny docelowej.
+- **Brak pozycji „przejdź na …” pod innym adresem tej samej uczelni.**
+  Pozycje są tylko pod adresem (domeną) zapisanym przy uczelni w BPP. Pod
+  dodatkowym adresem tej samej instalacji (np. technicznym) ich nie ma —
+  przejście i tak by się stamtąd nie udało.
+- **Dwa przejścia naraz** (np. „przejdź na …” kliknięte w dwóch kartach
+  przed dokończeniem pierwszego) — udaje się najwyżej jedno, drugie kończy
+  się komunikatem o nieudanym przejściu. Wystarczy kliknąć jeszcze raz.
+- **Wylogowanie z pierwszej uczelni nie zamyka otwartej strony „Zalogować
+  jako …?”** na drugiej — przez około 2 minuty można jeszcze kliknąć
+  „Przejdź”. Na wspólnym komputerze kliknij na niej „Anuluj” albo zamknij
+  kartę.
+- **„Na tej uczelni jest już zalogowane konto …”** — w tej przeglądarce na
+  drugiej uczelni pracuje inne konto (np. wspólny komputer). Wyloguj się
+  z niego na tamtej domenie i kliknij „przejdź na …” jeszcze raz.
+- **Konto z Keycloaka lub Microsoftu.** Na drugiej domenie konto zostaje
+  przy tej samej metodzie logowania (np. nie dostaje próśb o zmianę hasła
+  BPP). Wylogowanie z drugiej domeny wylogowuje też z serwera logowania, ale
+  bez sesji z tamtej domeny — serwer może poprosić o potwierdzenie.
+- **Wylogowanie dotyczy jednej domeny.** Wylogowanie na jednej uczelni nie
+  wylogowuje z pozostałych — trzeba się wylogować na każdej, na którą się
+  przeszło.
+
 ## Zobacz też
 
 - [Nie mogę się zalogować](../uzytkownik/logowanie.md) — strona dla

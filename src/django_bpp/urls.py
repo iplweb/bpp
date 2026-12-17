@@ -16,7 +16,7 @@ from formdefaults.views import SystemFormDefaultsView, UserFormDefaultsView
 from loginas.views import user_login
 
 from bpp.forms import MyAuthenticationForm
-from bpp.views import favicon, robots_txt, root
+from bpp.views import favicon, przejscie_miedzy_uczelniami, robots_txt, root
 from bpp.views.admin import (
     PatentTozView,
     WydawnictwoCiagleTozView,
@@ -489,6 +489,32 @@ urlpatterns = (
         ),
         url(r"session_security/", include("session_security.urls")),
         url(r"^login/user/(?P<user_id>.+)/$", user_login, name="loginas-user-login"),
+        # Przejście zalogowanego użytkownika na inną uczelnię (inną domenę).
+        path(
+            "przejdz-na-uczelnie/<int:uczelnia_id>/",
+            przejscie_miedzy_uczelniami.przejdz_na_uczelnie,
+            name="przejdz_na_uczelnie",
+        ),
+        path(
+            "przejdz-na-uczelnie/<int:uczelnia_id>/token/",
+            przejscie_miedzy_uczelniami.przejscie_wydaj_token,
+            name="przejscie_wydaj_token",
+        ),
+        path(
+            "przejscie-z-uczelni/anuluj/",
+            przejscie_miedzy_uczelniami.przejscie_anuluj,
+            name="przejscie_anuluj",
+        ),
+        path(
+            "przejscie-z-uczelni/start/",
+            przejscie_miedzy_uczelniami.przejscie_start,
+            name="przejscie_start",
+        ),
+        path(
+            "przejscie-z-uczelni/",
+            przejscie_miedzy_uczelniami.przejscie_z_uczelni,
+            name="przejscie_z_uczelni",
+        ),
         url(
             r"^robots\.txt$",
             cache_page(60 * 60 * 24)(robots_txt),
