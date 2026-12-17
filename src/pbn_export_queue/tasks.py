@@ -212,6 +212,13 @@ def queue_pbn_export_batch(
         return
 
     uczelnia = None
+    if not uczelnia_id and PBN_Export_Queue._wiele_uczelni_w_systemie():
+        # Domena bez uczelni przy kilku uczelniach: wpisy bez uczelni i tak
+        # skończyłyby się błędem przy wysyłce (nie wiadomo, na czyj profil).
+        logger.warning(
+            "PBN batch enqueue: brak uczelni przy kilku uczelniach — pomijam partię"
+        )
+        return
     if uczelnia_id:
         uczelnia = Uczelnia.objects.filter(pk=uczelnia_id).first()
         if uczelnia is None:

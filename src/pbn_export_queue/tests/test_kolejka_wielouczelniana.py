@@ -207,3 +207,30 @@ def test_partia_uczelni_ktorej_juz_nie_ma_nic_nie_kolejkuje(
 
     assert not PBN_Export_Queue.objects.exists()
     delay.assert_not_called()
+
+
+@pytest.mark.django_db
+def test_partia_bez_uczelni_przy_kilku_uczelniach_nic_nie_kolejkuje(
+    praca, admin_user, uczelnia, druga_uczelnia
+):
+    from pbn_export_queue.tasks import queue_pbn_export_batch
+
+    with patch("pbn_export_queue.tasks.task_sprobuj_wyslac_do_pbn.delay"):
+        queue_pbn_export_batch("bpp", "wydawnictwo_ciagle", [praca.pk], admin_user.pk)
+
+    assert not PBN_Export_Queue.objects.exists()
+
+
+@pytest.mark.django_db
+def test_ponowna_wysylka_wpisu_bez_uczelni_blokowana_wpisem_dowolnej(
+    praca, admin_user, uczelnia, druga_uczelnia
+):
+    legacy = PBN_Export_Queue.objects.create(
+        rekord_do_wysylki=praca, zamowil=admin_user
+    )
+    legacy.wysylke_zakonczono = legacy.zamowiono
+    legacy.save()
+    _wpis(praca, admin_user, uczelnia)
+
+    with pytest.raises(AlreadyEnqueuedError):
+        legacy.prepare_for_resend(user=admin_user)

@@ -511,7 +511,14 @@ class PBN_Export_Queue(models.Model):
             if self.wysylke_zakonczono is not None:
                 istnieje_inny_aktywny = (
                     type(self)
-                    .objects.filter_rekord_do_wysylki(rekord, self.uczelnia)
+                    .objects.filter_rekord_do_wysylki(
+                        rekord,
+                        # Wpis bez uczelni (legacy) przy kilku uczelniach
+                        # nie wie, na czyj profil — blokuje go wpis dowolnej.
+                        self.uczelnia
+                        if self.uczelnia_id is not None
+                        else WSZYSTKIE_UCZELNIE,
+                    )
                     .exclude(pk=self.pk)
                     .exists()
                 )
