@@ -43,6 +43,10 @@ jest podzielony na **zakładki**, a każda zakładka na sekcje:
 | **Integracje** | „Scopus”, „Clarivate Analytics API”, „ORCID”, „Integracje Google” |
 | **Adnotacje** | adnotacje i data ostatniej zmiany rekordu |
 
+Status korekty ukryty w kanale „multiwyszukiwarka” (zakładka **Wygląd**)
+chowa prace przed gośćmi i przed zwykłymi zalogowanymi użytkownikami. Widzą
+je tylko redaktorzy (grupa „wprowadzanie danych”) i superużytkownicy.
+
 - Kliknij zakładkę, aby ją otworzyć. Między zakładkami można też
   przechodzić strzałkami w lewo i w prawo.
 - Wszystkie zakładki są częścią jednego formularza. Przycisk **„Zapisz”**

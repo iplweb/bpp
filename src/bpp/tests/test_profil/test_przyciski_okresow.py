@@ -172,8 +172,8 @@ def test_liczby_prac_autora_bez_ukrytych_statusow_dla_anonima(
     assert anonim["wszystkie"] == 2
     assert anonim["okresy"][0]["liczba"] == 2
 
-    zalogowany = liczby_prac_autora(autor_jan_kowalski, uczelnia, zalogowany=True)
-    assert zalogowany["wszystkie"] == 3
+    redaktor = liczby_prac_autora(autor_jan_kowalski, uczelnia, redaktor=True)
+    assert redaktor["wszystkie"] == 3
 
 
 def test_skroty_na_stronie_autora_prowadza_do_listy_prac(

@@ -20,6 +20,7 @@ from formdefaults.helpers import FormDefaultsMixin
 from bpp.const import GR_RAPORTY_WYSWIETLANIE
 from bpp.models import Uczelnia
 from bpp.util.autor_spoza_uczelni import KOMUNIKAT_RAPORT_AUTORA_SPOZA_UCZELNI
+from bpp.util.uczelnia_scope import scope_rekord_do_uczelni
 from bpp.views.mixins import UczelniaSettingRequiredMixin
 
 from .docx_export import as_docx
@@ -206,6 +207,9 @@ class GenerujRaportBase(DetailView):
             )
 
             uczelnia = Uczelnia.objects.get_for_request(self.request)
+            # Multi-hosted: tylko prace uczelni z domeny (np. autor
+            # pracujący w dwóch uczelniach). Przy jednej uczelni — no-op.
+            base_queryset = scope_rekord_do_uczelni(base_queryset, uczelnia)
             if uczelnia is not None:
                 ukryte_statusy = uczelnia.ukryte_statusy("raporty")
                 if ukryte_statusy:
@@ -366,7 +370,9 @@ class RaportFormView(RaportDostepMixin, FormDefaultsMixin, FormView):
             # widoczne korzenie), nie ``cfg.model.objects.all()`` — inaczej
             # instalacja z 1 wydziałem, ale wieloma jednostkami, gubiła
             # auto-preselekcję ``obiekt`` (count liczył WSZYSTKIE jednostki).
-            queryset = cfg.obiekt_queryset()
+            queryset = cfg.obiekt_queryset(
+                Uczelnia.objects.get_for_request(self.request)
+            )
 
             # Wstępny wybór z querystringu — np. „Raport szczegółowy" ze
             # strony autora przekazuje ?obiekt=<pk>, dzięki czemu pole Select2
@@ -421,7 +427,10 @@ class RaportGenerujView(RaportDostepMixin, GenerujRaportBase):
                 # Wzorzec w urls.py przepuszcza 10 cyfr — powyżej zakresu
                 # ``integer`` rekord nie może istnieć.
                 raise Http404
-            obiekt = get_object_or_404(cfg.obiekt_queryset(), pk=pk)
+            obiekt = get_object_or_404(
+                cfg.obiekt_queryset(Uczelnia.objects.get_for_request(self.request)),
+                pk=pk,
+            )
             if (
                 self.definicja.poziom == DefinicjaRaportu.POZIOM_AUTOR
                 and obiekt.jest_spoza_uczelni(

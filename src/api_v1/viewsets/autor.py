@@ -9,7 +9,8 @@ from api_v1.serializers.autor import (
     TytulSerializer,
 )
 from api_v1.throttling import SearchAnonThrottle, SearchUserThrottle
-from bpp.models import Autor, Autor_Jednostka, Funkcja_Autora, Tytul
+from bpp.models import Autor, Autor_Jednostka, Funkcja_Autora, Tytul, Uczelnia
+from bpp.util.uczelnia_scope import scope_autor_do_uczelni, tylko_jedna_uczelnia
 
 #: Parametry żądania, które NIE zawężają wyniku — przy nich lista może
 #: zawierać okrojone obiekty autorów ukrytych w API.
@@ -45,7 +46,12 @@ class AutorViewSet(viewsets.ReadOnlyModelViewSet):
         # filtr (np. ``?nazwisko=``), ukryci są wykluczani: dopasowanie
         # okrojonego obiektu po nazwisku ujawniałoby tożsamość ukrytego.
         # Redaktor/superuser widzi wszystkich, w pełnej postaci.
-        qs = super().get_queryset()
+        # Multi-hosted: tylko autorzy uczelni z domeny (aktualna albo
+        # historyczna jednostka tej uczelni); hiperłącze z publikacji do
+        # współautora innej uczelni daje 404 — świadomie.
+        qs = scope_autor_do_uczelni(
+            super().get_queryset(), Uczelnia.objects.get_for_request(self.request)
+        )
         if widzi_dane_osobowe(self.request):
             return qs
         # Detekcja po DOWOLNYM parametrze spoza stronicowania/formatu, a nie
@@ -74,6 +80,12 @@ class Autor_JednostkaViewSet(viewsets.ReadOnlyModelViewSet):
         # i PK autora byłyby widoczne mimo że AutorViewSet ukrywa jego dane.
         # Redaktor/superuser widzi wszystkich.
         qs = super().get_queryset()
+        uczelnia = Uczelnia.objects.get_for_request(self.request)
+        if uczelnia is not None and not tylko_jedna_uczelnia():
+            # Multi-hosted: tylko zatrudnienia w jednostkach uczelni z domeny.
+            # Filtr po jednostce, nie po autorze: autor pracujący w dwóch
+            # uczelniach nie pokazuje na domenie A swoich etatów w uczelni B.
+            qs = qs.filter(jednostka__uczelnia=uczelnia)
         if widzi_dane_osobowe(self.request):
             return qs
         return qs.filter(autor__pokazuj_w_api=True)

@@ -527,7 +527,7 @@ def _historia_wysylki(powiazane, uczelnia, rng, bulk, wynik):
     wynik.sentdata = wpisy
 
 
-def _znaczniki_pobrania(bulk) -> None:
+def _znaczniki_pobrania(bulk, uczelnia=None) -> None:
     """Wpisy „pobrano z PBN” (publikacje, osoby z instytucji, czasopisma)
     z chwilą wygenerowania danych demo — jakbyśmy właśnie pobrali dane.
     Bez użytkownika (ekrany pokazują „system”): na świeżej instalacji
@@ -540,8 +540,11 @@ def _znaczniki_pobrania(bulk) -> None:
 
     teraz = timezone.now()
     for model in (PbnDownloadTask, PbnInstitutionPeopleTask, PbnJournalsDownloadTask):
+        # Zadania instytucji są per uczelnia — bez niej ekran pobierania
+        # pokazałby „nigdy nie pobierano”.
+        pola = {"uczelnia": uczelnia} if model.PER_UCZELNIA else {}
         bulk_create_z_manifestem(
-            [model(user=None, status="completed", completed_at=teraz)],
+            [model(user=None, status="completed", completed_at=teraz, **pola)],
             model=model,
             label=f"pbn_downloader_app.{model.__name__}",
             desc=f"PBN — {model.__name__}",
@@ -589,5 +592,5 @@ def create_lustro_pbn(
     )
     _oswiadczenia(powiazane, autor_scientist, instytucja, uczelnia, rng, bulk, wynik)
     _historia_wysylki(powiazane, uczelnia, rng, bulk, wynik)
-    _znaczniki_pobrania(bulk)
+    _znaczniki_pobrania(bulk, uczelnia=uczelnia)
     return wynik

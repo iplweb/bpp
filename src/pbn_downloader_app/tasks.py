@@ -179,12 +179,16 @@ def validate_pbn_user(user_id, uczelnia):
     return user, pbn_user
 
 
-def create_task_with_lock(task_model, user, initial_step):
+def create_task_with_lock(task_model, user, initial_step, uczelnia=None):
     """
     Create a task record with atomic transaction to prevent race conditions.
 
+    Zadania per uczelnia (``task_model.PER_UCZELNIA``): blokada, kontrola
+    „czy coś już działa” i nowy wiersz dotyczą tylko ``uczelnia`` — dwie
+    uczelnie mogą pobierać dane równolegle.
+
     Wymusza wzajemne wykluczanie przez Postgresowy advisory lock kluczowany
-    nazwą modelu. Sam `filter(status="running").exists()` w `transaction.atomic()`
+    nazwą modelu (i uczelnią). Sam `filter(status="running").exists()` w `transaction.atomic()`
     nie wystarczy: dwie równoległe transakcje mogłyby równocześnie nie znaleźć
     żadnego wiersza i obie utworzyć aktywne zadanie. Advisory lock blokuje
     cały odcinek krytyczny do końca transakcji.
@@ -205,20 +209,24 @@ def create_task_with_lock(task_model, user, initial_step):
     # PYTHONHASHSEED-em: każdy worker Celery zakładał lock na własnym,
     # prywatnym numerze i wykluczanie nie zachodziło w ogóle.
     # Patrz `django_bpp.db_locks`.
-    lock_key = advisory_lock_id(
-        f"pbn_downloader_app.create_task_with_lock.{task_model.__name__}"
-    )
+    nazwa_blokady = f"pbn_downloader_app.create_task_with_lock.{task_model.__name__}"
+    dodatkowe = {}
+    if task_model.PER_UCZELNIA:
+        nazwa_blokady += f".{getattr(uczelnia, 'pk', None)}"
+        dodatkowe["uczelnia"] = uczelnia
+    lock_key = advisory_lock_id(nazwa_blokady)
 
     with transaction.atomic():
         with connection.cursor() as cursor:
             cursor.execute("SELECT pg_advisory_xact_lock(%s)", [lock_key])
 
-        if task_model.objects.filter(status="running").exists():
+        if task_model.running_tasks(uczelnia).exists():
             raise ValueError(
                 "Another download task is already running. Please wait for it to complete."
             )
 
         return task_model.objects.create(
+            **dodatkowe,
             user=user,
             status="running",
             started_at=timezone.now(),
@@ -281,7 +289,7 @@ def download_institution_publications(user_id, uczelnia_id):
     try:
         user, pbn_user = validate_pbn_user(user_id, uczelnia)
         task_record = create_task_with_lock(
-            PbnDownloadTask, user, "Inicjalizacja pobierania..."
+            PbnDownloadTask, user, "Inicjalizacja pobierania...", uczelnia=uczelnia
         )
 
         def update_publications_progress(task, tqdm_self, desc):
@@ -358,8 +366,11 @@ def download_institution_people(user_id, uczelnia_id):
     from bpp.models import Uczelnia
     from pbn_downloader_app.models import PbnInstitutionPeopleTask
 
-    # Check if there's already a running task
-    running_task = PbnInstitutionPeopleTask.objects.filter(status="running").first()
+    # Konkretna uczelnia z entrypointu — BEZ fallbacku do get_default().
+    uczelnia = Uczelnia.objects.get_for_pbn_background(uczelnia_id)
+
+    # Check if there's already a running task (tej uczelni)
+    running_task = PbnInstitutionPeopleTask.running_tasks(uczelnia).first()
     if running_task:
         raise ValueError(
             "Another people download task is already running. "
@@ -368,9 +379,8 @@ def download_institution_people(user_id, uczelnia_id):
 
     task_record = None
     try:
-        # Konkretna uczelnia z entrypointu — BEZ fallbacku do get_default().
-        uczelnia = Uczelnia.objects.get_for_pbn_background(uczelnia_id)
         user, pbn_user = validate_pbn_user(user_id, uczelnia)
+
         if not uczelnia.pbn_uid_id:
             raise ValueError(
                 f"Uczelnia (id={uczelnia.pk}, {uczelnia}) nie ma ustawionego "
@@ -381,6 +391,7 @@ def download_institution_people(user_id, uczelnia_id):
             PbnInstitutionPeopleTask,
             user,
             "Inicjalizacja pobierania osób z instytucji...",
+            uczelnia=uczelnia,
         )
 
         def update_people_progress(task, tqdm_self, desc):

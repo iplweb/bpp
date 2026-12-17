@@ -1,0 +1,1 @@
+W instalacjach z kilkoma uczelniami multiwyszukiwarka pokazywała (także w eksporcie do CSV, XLSX, HTML, DOCX i BibTeX oraz na liście „usunięte ręcznie”) publikacje wszystkich uczelni w bazie. Teraz wyniki i eksporty obejmują tylko publikacje uczelni, na której stronie się szuka.

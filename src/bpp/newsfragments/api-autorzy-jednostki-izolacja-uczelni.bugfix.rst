@@ -1,0 +1,1 @@
+W instalacjach z kilkoma uczelniami REST API (``/api/v1/``) zwracało autorów, powiązania autorów z jednostkami, jednostki i uczelnie wszystkich uczelni w bazie. Teraz te endpointy pokazują tylko dane uczelni, pod której adresem wywołano API. Odnośnik z publikacji do współautora albo jednostki innej uczelni prowadzi do błędu 404.

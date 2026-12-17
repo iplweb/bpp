@@ -336,6 +336,23 @@ def browse_wydzial_redirect(request, slug):
     return redirect("bpp:browse_jednostka", slug=jednostka.slug, permanent=True)
 
 
+def najblizsza_widoczna_nadrzedna(jednostka):
+    """Najbliższa widoczna (``widoczna=True``) jednostka nadrzędna tej samej
+    uczelni albo ``None``.
+
+    Idzie po ``parent`` w górę, nie po ``lft``/``rght`` MPTT (te bywają
+    nieaktualne — por. ``Jednostka._poddrzewo_jednostki``); zbiór odwiedzonych
+    chroni przed pętlą w zepsutym drzewie."""
+    odwiedzone = {jednostka.pk}
+    biezaca = jednostka.parent
+    while biezaca is not None and biezaca.pk not in odwiedzone:
+        if biezaca.widoczna and biezaca.uczelnia_id == jednostka.uczelnia_id:
+            return biezaca
+        odwiedzone.add(biezaca.pk)
+        biezaca = biezaca.parent
+    return None
+
+
 @method_decorator(cache_publiczny(), name="dispatch")
 class JednostkaView(PrzekierowanieZeStaregoSlugaMixin, DetailView):
     template_name = "browse/jednostka.html"
@@ -346,8 +363,30 @@ class JednostkaView(PrzekierowanieZeStaregoSlugaMixin, DetailView):
     #: potrzebne są tu na decyzję o przekierowaniu).
     podjednostki = None
 
+    #: Czy oglądający jest redaktorem — widzi jednostki ukryte
+    #: (``widoczna=False``) i ich strony. Ustawiane w ``get()``.
+    redaktor = False
+
+    def get_queryset(self):
+        # Multi-hosted: jednostka innej uczelni niż ta z domeny → 404 (także
+        # przy wejściu po dawnym slugu — mixin szuka w tym querysecie).
+        return scope_jednostki_do_uczelni(
+            super().get_queryset(), Uczelnia.objects.get_for_request(self.request)
+        )
+
     def get(self, request, *args, **kwargs):
         self.object = self.get_object()
+        self.redaktor = moze_wprowadzac_dane(request.user)
+
+        if not self.object.widoczna and not self.redaktor:
+            # Jednostek się nie kasuje, tylko ukrywa — stare linki nadal tu
+            # prowadzą. Zamiast strony ukrytej jednostki: najbliższa widoczna
+            # jednostka nadrzędna, a gdy jej nie ma — lista jednostek.
+            # Przekierowanie tymczasowe: jednostkę można znów odsłonić.
+            nadrzedna = najblizsza_widoczna_nadrzedna(self.object)
+            if nadrzedna is not None:
+                return redirect("bpp:browse_jednostka", slug=nadrzedna.slug)
+            return redirect("bpp:browse_jednostki")
 
         rodzaj = self.object.rodzaj
         if rodzaj is not None and rodzaj.pokazuj_strukture_podjednostek:
@@ -356,8 +395,10 @@ class JednostkaView(PrzekierowanieZeStaregoSlugaMixin, DetailView):
             # historyczną), przeskocz od razu na jej stronę -- tak jak robił
             # to dawny ``WydzialView``.
             aktualne = list(self.object.aktualne_podjednostki())
-            kola = list(self.object.kola_naukowe())
-            historyczne = list(self.object.historyczne_podjednostki())
+            kola = list(self._tylko_widoczne(self.object.kola_naukowe()))
+            historyczne = list(
+                self._tylko_widoczne(self.object.historyczne_podjednostki())
+            )
 
             wszystkie = aktualne + kola + historyczne
 
@@ -377,8 +418,24 @@ class JednostkaView(PrzekierowanieZeStaregoSlugaMixin, DetailView):
         context = self.get_context_data(object=self.object)
         return self.render_to_response(context)
 
+    def _tylko_widoczne(self, qs):
+        """Jednostki ukryte (``widoczna=False``) tylko dla redaktora."""
+        if self.redaktor:
+            return qs
+        return qs.filter(widoczna=True)
+
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(typy=TYPY, **(self.podjednostki or {}), **kwargs)
+        jednostka = self.object
+        # Karty „Wchodzi w skład” / „Jednostki podrzędne”: bez jednostek
+        # ukrytych dla nie-redaktora (nadrzędna ukryta → najbliższa widoczna).
+        if self.redaktor:
+            ctx["jednostka_nadrzedna"] = jednostka.parent
+        else:
+            ctx["jednostka_nadrzedna"] = najblizsza_widoczna_nadrzedna(jednostka)
+        # Queryset, nie lista — liczony dopiero, gdy szablon go użyje (styl
+        # strukturalny tej karty nie pokazuje).
+        ctx["jednostki_podrzedne"] = self._tylko_widoczne(jednostka.children.all())
         ctx.update(self._przycisk_prac())
         if self.podjednostki is None:
             # Wykresy w latach tylko w zwykłym widoku jednostki — styl
@@ -409,7 +466,7 @@ class JednostkaView(PrzekierowanieZeStaregoSlugaMixin, DetailView):
             "liczby_prac": liczby_prac_jednostki(
                 pks,
                 uczelnia,
-                zalogowany=request is not None and request.user.is_authenticated,
+                redaktor=request is not None and moze_wprowadzac_dane(request.user),
             ),
             "pola_prac": pola,
             "pola_prac_struktura": pola_struktura,
@@ -440,10 +497,10 @@ class JednostkaView(PrzekierowanieZeStaregoSlugaMixin, DetailView):
 LICZBA_CHARAKTEROW_W_MENU = 5
 
 
-def _bez_ukrytych_w_wyszukiwarce(qs, uczelnia, zalogowany):
-    """``qs`` bez statusów ukrytych w multiwyszukiwarce — tylko dla anonima,
-    jak w ``MyMultiseekResults.get_queryset``."""
-    if zalogowany or uczelnia is None:
+def _bez_ukrytych_w_wyszukiwarce(qs, uczelnia, redaktor):
+    """``qs`` bez statusów ukrytych w multiwyszukiwarce — dla wszystkich poza
+    redaktorami, jak w ``MyMultiseekResults.get_queryset``."""
+    if redaktor or uczelnia is None:
         return qs
     # ``list()`` — stałe zamiast podzapytania: przy podzapytaniu planista
     # nie zna liczby wykluczanych statusów, zawyża szacunek wierszy i czyta
@@ -454,12 +511,12 @@ def _bez_ukrytych_w_wyszukiwarce(qs, uczelnia, zalogowany):
     )
 
 
-def _liczby_prac(qs, uczelnia=None, zalogowany=False):
+def _liczby_prac(qs, uczelnia=None, redaktor=False):
     """Liczby prac ze zbioru ``qs`` (``Rekord`` bez duplikatów z joinów) do
     przycisku „Pokaż wszystkie prace (N)” i jego menu: zakresy lat, typy
     i najliczniejsze charaktery formalne.
 
-    Ten sam zbiór co wyniki multiseek po kliknięciu — dla anonima bez
+    Ten sam zbiór co wyniki multiseek po kliknięciu — dla nie-redaktora bez
     statusów ukrytych w multiwyszukiwarce (por.
     ``MyMultiseekResults.get_queryset``).
 
@@ -473,13 +530,14 @@ def _liczby_prac(qs, uczelnia=None, zalogowany=False):
     "typy": [{"nazwa", "liczba"}], "charaktery": [{"nazwa", "liczba"}],
     "ma_menu": bool}`` — tylko okresy i typy z co najmniej jedną pracą.
     ``uczelnia`` — już pobrana przez widok (bez dodatkowego zapytania);
-    ``zalogowany`` — jak w multiseeku, ukryte statusy odcinamy tylko anonimowi.
+    ``redaktor`` — jak w multiseeku, ukryte statusy odcinamy wszystkim poza
+    redaktorami.
     """
     from ewaluacja_common.models import OkresEwaluacji
 
     okresy = list(OkresEwaluacji.objects.values_list("rok_od", "rok_do"))
 
-    qs = _bez_ukrytych_w_wyszukiwarce(qs, uczelnia, zalogowany)
+    qs = _bez_ukrytych_w_wyszukiwarce(qs, uczelnia, redaktor)
 
     agregaty = {"wszystkie": Count("*")}
     for nr, (rok_od, rok_do) in enumerate(okresy):
@@ -526,7 +584,7 @@ def _liczby_prac(qs, uczelnia=None, zalogowany=False):
     return wynik
 
 
-def liczby_prac_autora(autor, uczelnia=None, zalogowany=False):
+def liczby_prac_autora(autor, uczelnia=None, redaktor=False):
     """Liczby prac autora („autor = X”; podzapytanie po ``Autorzy`` — bez
     duplikatów z joinu). Opis wyniku: ``_liczby_prac``."""
     from bpp.models.cache import Autorzy
@@ -534,13 +592,13 @@ def liczby_prac_autora(autor, uczelnia=None, zalogowany=False):
     qs = Rekord.objects.filter(
         pk__in=Autorzy.objects.filter(autor=autor).values("rekord_id")
     )
-    return _liczby_prac(qs, uczelnia, zalogowany)
+    return _liczby_prac(qs, uczelnia, redaktor)
 
 
-def liczby_prac_zrodla(zrodlo, uczelnia=None, zalogowany=False):
+def liczby_prac_zrodla(zrodlo, uczelnia=None, redaktor=False):
     """Liczby prac źródła — ten sam zbiór, co przycisk „Pokaż wszystkie
     publikacje” na jego stronie. Opis wyniku: ``_liczby_prac``."""
-    return _liczby_prac(Rekord.objects.filter(zrodlo=zrodlo), uczelnia, zalogowany)
+    return _liczby_prac(Rekord.objects.filter(zrodlo=zrodlo), uczelnia, redaktor)
 
 
 #: Pozycje „Książki” / „Rozdziały” w menu przycisku prac na stronie wydawcy
@@ -548,7 +606,7 @@ def liczby_prac_zrodla(zrodlo, uczelnia=None, zalogowany=False):
 RODZAJE_W_MENU_WYDAWCY = {"książka": "Książki", "rozdział": "Rozdziały"}
 
 
-def liczby_prac_wydawcy(wydawca, uczelnia=None, zalogowany=False):
+def liczby_prac_wydawcy(wydawca, uczelnia=None, redaktor=False):
     """Liczby prac wydawcy (razem z aliasami) do przycisku „Pokaż wszystkie
     publikacje” i jego menu. Opis wyniku: ``_liczby_prac`` plus ``rodzaje``
     (``[{"nazwa", "wartosc", "liczba"}]``) — książki i rozdziały, gdy wydawca
@@ -561,9 +619,9 @@ def liczby_prac_wydawcy(wydawca, uczelnia=None, zalogowany=False):
     from bpp.podzial_wydawcy import KATEGORIE
 
     prace = wydawca.prace()
-    wynik = _liczby_prac(prace, uczelnia, zalogowany)
+    wynik = _liczby_prac(prace, uczelnia, redaktor)
     sumy = dict(
-        _bez_ukrytych_w_wyszukiwarce(prace, uczelnia, zalogowany)
+        _bez_ukrytych_w_wyszukiwarce(prace, uczelnia, redaktor)
         .values_list("charakter_formalny__charakter_ogolny")
         .annotate(liczba=Count("pk"))
         .order_by()
@@ -583,7 +641,7 @@ def liczby_prac_wydawcy(wydawca, uczelnia=None, zalogowany=False):
     return wynik
 
 
-def liczby_prac_jednostki(pks, uczelnia=None, zalogowany=False):
+def liczby_prac_jednostki(pks, uczelnia=None, redaktor=False):
     """Liczby prac jednostki razem z jednostkami podrzędnymi — ten sam zbiór,
     co przycisk „Pokaż wszystkie publikacje” na jej stronie (także w stylu
     wydziału: całe poddrzewo). ``pks`` — klucze jednostki i jej potomków.
@@ -593,7 +651,7 @@ def liczby_prac_jednostki(pks, uczelnia=None, zalogowany=False):
     qs = Rekord.objects.filter(
         pk__in=Autorzy.objects.filter(jednostka__in=pks).values("rekord_id")
     )
-    return _liczby_prac(qs, uczelnia, zalogowany)
+    return _liczby_prac(qs, uczelnia, redaktor)
 
 
 #: ORCID w adresie ``/bpp/autor/orcid/…/``: sam identyfikator albo pełny
@@ -707,7 +765,7 @@ class AutorView(
             liczby_prac=liczby_prac_autora(
                 self.object,
                 uczelnia,
-                zalogowany=request is not None and request.user.is_authenticated,
+                redaktor=request is not None and moze_wprowadzac_dane(request.user),
             ),
             pola_prac=[("autor", self.object.pk)],
             **dane_widoczne,
@@ -1448,7 +1506,7 @@ class ZrodloView(
             context["liczby_prac"] = liczby_prac_zrodla(
                 self.object,
                 Uczelnia.objects.get_for_request(request),
-                zalogowany=request is not None and request.user.is_authenticated,
+                redaktor=request is not None and moze_wprowadzac_dane(request.user),
             )
             context["pola_prac"] = [("zrodlo", self.object.pk)]
             from bpp.wykresy_lat import wykresy_zrodla
@@ -1567,7 +1625,7 @@ class WydawcaView(
             context["liczby_prac"] = liczby_prac_wydawcy(
                 wydawca,
                 Uczelnia.objects.get_for_request(request),
-                zalogowany=request is not None and request.user.is_authenticated,
+                redaktor=request is not None and moze_wprowadzac_dane(request.user),
             )
             context["pola_prac"] = [("wydawca", wydawca.pk)]
             wykresy = wykresy_w_latach(prace, request)

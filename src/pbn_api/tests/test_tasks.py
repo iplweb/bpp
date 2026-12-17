@@ -60,11 +60,14 @@ def test_no_pbn_token(uczelnia):
 
 @pytest.mark.django_db
 def test_concurrent_task_running(uczelnia):
-    """Inne działające zadanie => ValueError 'already running'."""
+    """Inne działające zadanie tej samej uczelni => ValueError 'already running'.
+
+    Zadania pobierania publikacji są per uczelnia — zadanie innej uczelni
+    (albo stary wiersz bez uczelni) nie blokuje."""
     from pbn_downloader_app.models import PbnDownloadTask
 
     user = baker.make(BppUser)
-    baker.make(PbnDownloadTask, status="running")
+    baker.make(PbnDownloadTask, status="running", uczelnia=uczelnia)
 
     with _mock_valid_pbn_user(user):
         with pytest.raises(ValueError, match="already running"):
