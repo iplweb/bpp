@@ -68,6 +68,7 @@ env = environ.Env(
     MICROSOFT_AUTH_EXTRA_SCOPES=(str, ""),
     MICROSOFT_AUTH_LINK_BY_EMAIL=(bool, False),
     MICROSOFT_AUTH_MULTI_TENANT_ALLOW_LINKING=(bool, False),
+    MICROSOFT_AUTH_UPN_JAKO_EMAIL=(bool, False),
     #
     # Email
     #
@@ -1635,6 +1636,10 @@ if MICROSOFT_AUTH_CLIENT_ID:
     MICROSOFT_AUTH_MULTI_TENANT_ALLOW_LINKING = env(
         "MICROSOFT_AUTH_MULTI_TENANT_ALLOW_LINKING"
     )
+    # Konto Microsoft bez skrzynki (token bez claimu ``email``): dopasuj je
+    # po UPN (``preferred_username``), o ile ma postać adresu e-mail. Tylko
+    # przy konkretnym katalogu (MICROSOFT_AUTH_TENANT_ID) — domyślnie wyłączone.
+    MICROSOFT_AUTH_UPN_JAKO_EMAIL = env("MICROSOFT_AUTH_UPN_JAKO_EMAIL")
     MICROSOFT_AUTH_LOGIN_TYPE = "ma"
     MICROSOFT_AUTH_EXTRA_SCOPES = env("MICROSOFT_AUTH_EXTRA_SCOPES")
 
