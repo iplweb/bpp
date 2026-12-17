@@ -419,6 +419,18 @@ oświadczenia, zapytania DjangoQL, konfigurator wyglądu, edycja profilu
 autora. Ostra polityka obejmuje także te ścieżki, więc to one będą głównym
 źródłem raportów. Panel administracyjny jest z ostrej polityki wyłączony.
 
+Żaden szablon, także w tych narzędziach i w panelu administracyjnym, nie
+używa już składni htmx, którą htmx wykonuje przez `Function()`, czyli dla
+CSP przez `eval`: atrybutów `hx-on`, filtrów zdarzeń w `hx-trigger` (np.
+`change[target.name]`, `every 30s[…]`), `js:` w `hx-vals` ani `hx-vars`.
+Zamiast nich szablon podaje w `hx-trigger` własne zdarzenie, które wysyła
+skrypt strony (`htmx.trigger(...)`), a odpowiedź obsługuje nasłuch
+`htmx:afterRequest`. Pilnuje tego test
+`src/bpp/tests/test_htmx_bez_eval_w_szablonach.py`. Raport
+`Blocked 'script' from ''` z `blocked_uri` = `eval` bez pliku i numeru
+wiersza, który przychodzi tylko od jednego użytkownika, pochodzi zwykle
+z rozszerzenia jego przeglądarki.
+
 ### Przejście na tryb wymuszający
 
 1. Zostaw tryb Report-Only na co najmniej kilka dni zwykłej pracy. Ustaw

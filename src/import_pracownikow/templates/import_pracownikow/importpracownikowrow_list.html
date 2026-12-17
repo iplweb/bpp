@@ -223,6 +223,14 @@
                 initPicker(wrap);
             });
 
+            // Radio „Pomiń” / „Utwórz” (wiersz brak) → zdarzenie
+            // „brak-wybor”, na które formularz wiersza wysyła hx-post.
+            document.addEventListener("change", function (e) {
+                var radio = e.target.closest(".js-brak-radio-post");
+                if (!radio || !radio.form || !window.htmx) return;
+                window.htmx.trigger(radio.form, "brak-wybor");
+            });
+
             // Radio „Dopasuj do istniejącego" (wiersz brak) odsłania
             // leniwy Select2. Picker jest rodzeństwem formularza-radia w
             // .import-autor-akcje, więc szukamy go w tym kontenerze.

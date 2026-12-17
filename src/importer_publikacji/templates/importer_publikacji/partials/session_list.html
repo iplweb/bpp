@@ -44,10 +44,11 @@
         </div>
     {% endif %}
 
-    {# hx-trigger: natywne „change” z nazwanych pól bąbelkuje do formularza #}
-    {# (bez pola wyszukiwania select2, które nie ma name); select2, przyciski #}
-    {# i sortowanie wysyłają własne zdarzenie „filtry”. hx-sync: Enter w polu #}
-    {# daje change+submit — liczy się tylko ostatnie żądanie. #}
+    {# hx-trigger: pola, select2, przyciski i sortowanie wysyłają zdarzenie #}
+    {# „filtry” (skrypt niżej; natywne „change” tylko z nazwanych pól, czyli bez #}
+    {# pola wyszukiwania select2). Bez filtra htmx `change[target.name]` — htmx #}
+    {# wykonuje go przez Function(), czego CSP bez 'unsafe-eval' nie wpuści. #}
+    {# hx-sync: Enter w polu daje change+submit — liczy się tylko ostatnie żądanie. #}
     {# Adres URL ustawia serwer (HX-Replace-Url / HX-Push-Url), patrz #}
     {# SessionListView — dzięki temu odświeżenie i „Wstecz” pokazują ten sam widok. #}
     <form id="session-filter-form"
@@ -56,7 +57,7 @@
           hx-get="{% url 'importer_publikacji:sessions' %}"
           hx-target="#session-list-container"
           hx-swap="outerHTML"
-          hx-trigger="change[target.name], submit, filtry"
+          hx-trigger="submit, filtry"
           hx-sync="this:replace">
 
         <input type="hidden" name="sort" value="{{ sort }}">
@@ -282,6 +283,19 @@
             var $form = $('#session-filter-form');
             if (!$form.length) {
                 return;
+            }
+
+            // Natywne „change” z nazwanych pól → „filtry”. Formularz jest
+            // podmieniany razem z listą, więc nasłuch podpinamy raz na
+            // każdy nowy element formularza.
+            var formularz = $form[0];
+            if (!formularz.bppNasluchZmian) {
+                formularz.bppNasluchZmian = true;
+                formularz.addEventListener('change', function(e) {
+                    if (e.target.name) {
+                        htmx.trigger(formularz, 'filtry');
+                    }
+                });
             }
 
             {% if sessions_full_page %}

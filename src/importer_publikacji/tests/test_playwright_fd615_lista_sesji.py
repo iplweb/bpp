@@ -81,3 +81,33 @@ def test_tylko_bledy_zapamietane_po_powrocie(
     expect(page).to_have_url(re.compile(r"status=fetched"))
     expect(wiersze).to_have_count(2)
     expect(page.locator(".select2-container--open")).to_have_count(0)
+
+
+@pytest.mark.playwright
+def test_zmiana_zwyklego_pola_filtruje(
+    channels_live_server, admin_page: Page, admin_user, uczelnia, transactional_db
+):
+    """Natywne „change” z nazwanego pola (zwykły select, pole paczki) odświeża
+    listę — bez filtra htmx `change[target.name]`, którego CSP bez
+    'unsafe-eval' nie wpuszcza (skrypt listy wysyła zdarzenie „filtry”)."""
+    _sesja(admin_user, S.COMPLETED, "Praca zakonczona")
+
+    page = admin_page
+    page.goto(channels_live_server.url + LISTA)
+    wiersze = page.locator("#sessions-table tbody tr")
+    expect(wiersze).to_have_count(1)
+    page.wait_for_load_state("networkidle")
+
+    page.locator('#session-filter-form select[name="rekord"]').select_option("jest")
+    expect(page).to_have_url(re.compile(r"rekord=jest"))
+    expect(page.locator("#session-list-container")).not_to_contain_text(
+        "Praca zakonczona"
+    )
+
+    # Po podmianie formularza nasłuch działa na nowym elemencie.
+    page.wait_for_load_state("networkidle")
+    pole = page.locator('#session-filter-form input[name="paczka"]')
+    pole.fill("12")
+    pole.press("Tab")
+    expect(page).to_have_url(re.compile(r"paczka=12"))
+    expect(page).to_have_url(re.compile(r"rekord=jest"))
