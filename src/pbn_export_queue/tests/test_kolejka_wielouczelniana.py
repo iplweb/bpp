@@ -437,7 +437,7 @@ def _czekajacy(praca, user, uczelnia, **kw):
 
 
 @pytest.mark.django_db
-def test_logowanie_nie_przejmuje_wycofania(
+def test_logowanie_przejmuje_tez_wycofanie(
     admin_user, uczelnia, druga_uczelnia, django_capture_on_commit_callbacks
 ):
     from bpp.models import BppUser
@@ -459,8 +459,9 @@ def test_logowanie_nie_przejmuje_wycofania(
         kolejka_ponow_wysylke_prac_po_zalogowaniu(redaktor_b.pk, druga_uczelnia.pk)
 
     wycofanie.refresh_from_db()
-    assert wycofanie.zamowil == admin_user
-    delay.assert_not_called()
+    assert wycofanie.zamowil == redaktor_b
+    assert "Przejęte do wycofania z PBN" in wycofanie.komunikat
+    delay.assert_called_once_with(wycofanie.pk)
 
 
 @pytest.mark.django_db

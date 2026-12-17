@@ -191,15 +191,50 @@ def grupa_blokady_kolejki(instance):
     )
 
 
-def sprawdz_kolejke_przed_koszem(instance):
+TRESC_ANULOWANIA_WYCOFANIA = (
+    "Anulowano: praca została przywrócona z kosza, zanim wycofanie dotarło "
+    "do PBN. Przywrócenie zleca ponowną wysyłkę pracy. "
+)
+
+
+def anuluj_czekajace_wycofania(instance):
+    """Przywrócenie z kosza: wycofania z PBN, które jeszcze czekają w kolejce,
+    tracą sens — oznaczamy je jako anulowane (wykluczone, nie błąd).
+
+    Wpis, który worker akurat wysyła (trzyma sesyjną blokadę rekordu), zostaje
+    — przywrócenie odmówi wtedy jak dotąd („spróbuj za chwilę”). Blokada
+    transakcyjna na tym samym kluczu trzyma workera z dala do końca
+    przywrócenia.
+    """
+    from django.db import connection
+
+    from pbn_export_queue.models import klucz_blokady_rekordu
+
+    for wpis in PBN_Export_Queue.objects.filter_rekord_do_wysylki(instance).filter(
+        operacja=PBN_Export_Queue.Operacja.WYCOFANIE
+    ):
+        klucz = klucz_blokady_rekordu(wpis.content_type_id, wpis.object_id)
+        with connection.cursor() as cur:
+            cur.execute("SELECT pg_try_advisory_xact_lock(%s)", [klucz])
+            if not cur.fetchone()[0]:
+                continue  # worker właśnie wycofuje — przywrócenie odmówi niżej
+        wpis.exclude(TRESC_ANULOWANIA_WYCOFANIA)
+
+
+def sprawdz_kolejke_przed_koszem(instance, przywrocenie=False):
     """Kosz/przywrócenie: blokada rekordu, potem reguła i świeży ``pbn_uid``.
 
     Wołać w transakcji kosza/przywrócenia. Pod blokadą żadna ścieżka nie
     zakolejkuje rekordu, a ``pbn_uid`` czytamy z bazy — o wycofaniu (kosz)
     i wysyłce (przywrócenie) decyduje receiver na podstawie tej wartości,
     nie nieaktualnej instancji (np. sprzed pierwszej udanej wysyłki).
+
+    Przy przywróceniu czekające wycofanie nie blokuje — zostaje anulowane
+    (``anuluj_czekajace_wycofania``).
     """
     PBN_Export_Queue.objects.zablokuj_rekord(instance)
+    if przywrocenie:
+        anuluj_czekajace_wycofania(instance)
     wpis = aktywny_wpis(instance)
     if wpis is not None:
         raise RekordWKolejcePBN(wpis)

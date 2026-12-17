@@ -201,13 +201,11 @@ def _przejmij_czekajace_wpisy(czekajace, pk, uczelnia):
     # innym kontem przejęcie nic by nie dało (wpis znów by czekał).
     if not nowy.get_pbn_user().pbn_token_dla(uczelnia):
         return
-    # Przejmujemy tylko wysyłki prac. Wycofania (usunięcie oświadczeń z PBN)
-    # czekają na zalogowanie samego zlecającego — nie kasujemy danych w PBN
-    # cudzym tokenem bez jego wiedzy.
-    pozostale = (
-        czekajace.filter(operacja=PBN_Export_Queue.Operacja.WYSYLKA)
-        .exclude(zamowil_id=pk)
-        .exclude(zamowil__przedstawiaj_w_pbn_jako_id=pk)
+    # Przejmujemy wysyłki i wycofania (praca usunięta z BPP ma zniknąć
+    # z PBN — decyzja właściciela); wycofanie anuluje przywrócenie pracy
+    # z kosza, zanim dotrze do PBN.
+    pozostale = czekajace.exclude(zamowil_id=pk).exclude(
+        zamowil__przedstawiaj_w_pbn_jako_id=pk
     )
     for elem_pk in pozostale.values_list("pk", flat=True):
         with transaction.atomic():
@@ -229,8 +227,13 @@ def _przejmij_czekajace_wpisy(czekajace, pk, uczelnia):
                 continue  # zlecający ma token — czeka na coś innego
             poprzedni = elem.zamowil
             elem.zamowil = nowy
+            co = (
+                "wycofania z PBN"
+                if elem.operacja == PBN_Export_Queue.Operacja.WYCOFANIE
+                else "wysyłki"
+            )
             elem.dopisz_komunikat(
-                f"Przejęte do wysyłki po zalogowaniu do PBN użytkownika {nowy} "
+                f"Przejęte do {co} po zalogowaniu do PBN użytkownika {nowy} "
                 f"(zlecił {poprzedni}, bez tokenu PBN dla uczelni {uczelnia}). "
             )
             elem.save(update_fields=["zamowil", "komunikat"])
