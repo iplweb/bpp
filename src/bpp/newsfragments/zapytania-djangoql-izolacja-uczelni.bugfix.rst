@@ -1,1 +1,0 @@
-W instalacjach z kilkoma uczelniami ekran „Szukaj zapytaniem” (``/bpp/zapytanie/``), jego eksport do CSV i XLSX oraz „Wyjaśnij liczby” obejmowały publikacje i autorów wszystkich uczelni w bazie. Teraz zapytanie działa tylko na publikacjach i autorach uczelni, na której stronie się jest.
