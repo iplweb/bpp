@@ -41,6 +41,8 @@ zdarzenie idzie dalej oczyszczone tylko warstwą 1 i z tagiem
 """
 
 import logging
+import os
+import sys
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import sentry_sdk
@@ -367,6 +369,30 @@ def _poziom_z_filtrow(exc, filtry):
     return None
 
 
+# Polecenia ``manage.py``, których zdarzeń nie wysyłamy wcale: ręczne
+# i maszynowe skrypty w ``manage.py shell -c "…"``. Kto je uruchamia,
+# i tak widzi traceback na wyjściu, a w GlitchTipie każdy taki błąd
+# odpalał alert „nowy błąd” na produkcji (np. źle zacytowany skrypt
+# puszczony przez ``ssh``).
+POLECENIA_BEZ_ZGLOSZEN = frozenset({"shell", "shell_plus"})
+
+_URUCHAMIACZE_MANAGE = frozenset({"manage.py", "django-admin", "django-admin.py"})
+
+
+def polecenie_manage(argv=None):
+    """Nazwa polecenia ``manage.py`` bieżącego procesu albo None.
+
+    None dla procesów, które nie są poleceniem ``manage.py`` (serwer WWW,
+    worker Celery, pytest).
+    """
+    argv = sys.argv if argv is None else argv
+    if len(argv) < 2 or os.path.basename(argv[0]) not in _URUCHAMIACZE_MANAGE:
+        return None
+    if argv[1].startswith("-"):
+        return None
+    return argv[1]
+
+
 def zbuduj_before_send(filtry, pola, hostname, send_default_pii=False):
     """Zwraca hook ``before_send`` dla ``sentry_sdk.init``.
 
@@ -378,9 +404,16 @@ def zbuduj_before_send(filtry, pola, hostname, send_default_pii=False):
         (w Rollbarze ``custom.DJANGO_BPP_HOSTNAME``).
     :param send_default_pii: ``SENTRY_SEND_DEFAULT_PII`` — gdy False,
         zamazujemy także adresy IP klienta.
+
+    Zdarzenia z poleceń :data:`POLECENIA_BEZ_ZGLOSZEN` są odrzucane, a te
+    z pozostałych poleceń ``manage.py`` dostają tag ``polecenie``.
     """
 
     def before_send(event, hint):
+        polecenie = polecenie_manage()
+        if polecenie in POLECENIA_BEZ_ZGLOSZEN:
+            return None
+
         exc_info = (hint or {}).get("exc_info")
         if exc_info and exc_info[1] is not None:
             # Wyczerpana pula połączeń z bazą to przeciążenie, nie błąd.
@@ -397,6 +430,8 @@ def zbuduj_before_send(filtry, pola, hostname, send_default_pii=False):
         event.setdefault("tags", {})
         if isinstance(event["tags"], dict):
             event["tags"].setdefault("DJANGO_BPP_HOSTNAME", hostname)
+            if polecenie is not None:
+                event["tags"].setdefault("polecenie", polecenie)
 
         zamaz_pola_wrazliwe(event, pola, send_default_pii)
         _zamaz_request(event.get("request"), pola)

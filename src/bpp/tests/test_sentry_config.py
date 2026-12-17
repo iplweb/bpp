@@ -3,6 +3,7 @@
 import smtplib
 from unittest import mock
 
+import pytest
 import sentry_sdk
 from django.conf import settings as django_settings
 from sentry_sdk.integrations.celery import CeleryIntegration
@@ -15,6 +16,7 @@ from bpp.sentry_config import (
     configure_sentry,
     lista_pol_do_zamazania,
     opcje_sentry,
+    polecenie_manage,
     zamaz_parametry_url,
     zbuduj_before_send,
 )
@@ -147,6 +149,56 @@ def test_before_send_tag_hosta_i_zamazanie_requestu():
     assert "tajny" not in str(wynik["request"]["headers"])
 
 
+@pytest.mark.parametrize(
+    "argv,oczekiwane",
+    [
+        (["manage.py", "shell", "-c", "print(1)"], "shell"),
+        (["/app/src/manage.py", "pbn_wyslij"], "pbn_wyslij"),
+        (["django-admin", "migrate"], "migrate"),
+        (["manage.py"], None),
+        (["manage.py", "--help"], None),
+        (["/app/.venv/bin/celery", "-A", "django_bpp.tasks", "worker"], None),
+        (["/app/.venv/bin/pytest", "src/bpp"], None),
+        ([], None),
+    ],
+)
+def test_polecenie_manage(argv, oczekiwane):
+    assert polecenie_manage(argv) == oczekiwane
+
+
+@pytest.mark.parametrize("polecenie", ["shell", "shell_plus"])
+def test_before_send_pomija_manage_shell(monkeypatch, polecenie):
+    """Skrypty w ``manage.py shell`` nie trafiają do GlitchTipa — uruchamiający
+    widzi traceback na wyjściu, a każdy taki błąd odpalał alert produkcyjny."""
+    monkeypatch.setattr("sys.argv", ["manage.py", polecenie, "-c", "1/0"])
+    before_send = zbuduj_before_send([], set(), "bpp.example")
+
+    zdarzenie, hint = _zdarzenie_z_wyjatkiem(NameError("user"))
+    assert before_send(zdarzenie, hint) is None
+    # także jawne capture_message (bez wyjątku)
+    assert before_send({"message": "x"}, {}) is None
+
+
+def test_before_send_tag_polecenia_manage(monkeypatch):
+    monkeypatch.setattr("sys.argv", ["manage.py", "pbn_wyslij", "--all"])
+    before_send = zbuduj_before_send([], set(), "bpp.example")
+
+    zdarzenie, hint = _zdarzenie_z_wyjatkiem(KeyError("x"))
+    wynik = before_send(zdarzenie, hint)
+
+    assert wynik["tags"]["polecenie"] == "pbn_wyslij"
+    assert wynik["tags"]["DJANGO_BPP_HOSTNAME"] == "bpp.example"
+
+
+def test_before_send_bez_tagu_polecenia_poza_manage(monkeypatch):
+    monkeypatch.setattr("sys.argv", ["/app/.venv/bin/celery", "worker"])
+    before_send = zbuduj_before_send([], set(), "bpp.example")
+
+    wynik = before_send({"message": "x"}, {})
+
+    assert "polecenie" not in wynik["tags"]
+
+
 def test_filtry_z_ustawien_dzialaja_end_to_end(settings):
     """Pełna ścieżka SDK: before_send z opcji odrzuca wyciszony wyjątek."""
     settings.ROLLBAR = {
@@ -247,9 +299,7 @@ def test_zamaz_pola_formularzy_hasel_i_podpisu_resetu():
     )
     zdarzenie = {
         "request": {
-            "data": {
-                pole: f"tajne{i}" for i, pole in enumerate(pola_hasel, start=1)
-            }
+            "data": {pole: f"tajne{i}" for i, pole in enumerate(pola_hasel, start=1)}
         },
         "exception": {
             "values": [

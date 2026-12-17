@@ -1,0 +1,1 @@
+Błędy ze skryptów uruchamianych przez ``manage.py shell`` nie trafiają już do GlitchTipa (nie wywołują alertów produkcyjnych — autor skryptu i tak widzi traceback), a zgłoszenia z pozostałych poleceń ``manage.py`` mają tag ``polecenie`` z nazwą polecenia.
