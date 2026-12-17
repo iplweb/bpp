@@ -41,6 +41,22 @@ def _powrot(dane):
     return przejscie.bezpieczna_sciezka(dane.get(przejscie.PARAMETR_POWROTU))
 
 
+#: Dokąd trafia przeglądarka po każdej odmowie i anulowaniu. Celowo stała,
+#: a nie ``powrot`` z adresu: podesłany odnośnik nie może tą drogą otworzyć
+#: np. ``/accounts/login/``, które przy SSO samo loguje u dostawcy tożsamości
+#: (i mogłoby podmienić konto). ``powrot`` obowiązuje tylko po udanym
+#: przejściu albo po kliknięciu w menu (POST z CSRF).
+NEUTRALNA_STRONA = "/"
+
+
+def _na_wlasnej_domenie(request):
+    """Czy żądanie przyszło na domenę z ``Site`` bieżącej uczelni (nie na
+    dodatkowy adres rozwiązywany przez ``SITE_ID``) — ciasteczko stanu żyje
+    tylko pod domeną kanoniczną."""
+    biezaca = getattr(request, "_uczelnia", None)
+    return biezaca is not None and przejscie.jest_na_domenie_uczelni(request, biezaca)
+
+
 def _cel_dla_konta(request, uczelnia_id, komunikat=True):
     """Uczelnia docelowa, jeśli konto może na nią przejść, inaczej ``None``
     (z wpisem w logu i — gdy ``komunikat`` — komunikatem na tej domenie)."""
@@ -85,10 +101,10 @@ def przejdz_na_uczelnie(request, uczelnia_id):
     if not request.user.is_authenticated:
         return _bez_referera(redirect_to_login(sciezka))
     if request.method != "POST":
-        return _bez_referera(redirect(sciezka))
+        return _bez_referera(redirect(NEUTRALNA_STRONA))
 
     biezaca = getattr(request, "_uczelnia", None)
-    if biezaca is None or not przejscie.jest_na_domenie_uczelni(request, biezaca):
+    if not _na_wlasnej_domenie(request):
         logger.warning(
             "Przejście odrzucone: konto %s na hoście %s bez własnej uczelni",
             request.user.username,
@@ -136,7 +152,7 @@ def przejscie_start(request):
         zrodlo = None
 
     if (
-        biezaca is None
+        not _na_wlasnej_domenie(request)
         or zrodlo is None
         or zrodlo.pk == biezaca.pk
         or not przejscie.domena_dozwolona(zrodlo.site)
@@ -148,7 +164,7 @@ def przejscie_start(request):
             request.GET.get("z", "")[:40],
             _skrot(biezaca),
         )
-        return _bez_referera(redirect(sciezka))
+        return _bez_referera(redirect(NEUTRALNA_STRONA))
 
     response = HttpResponseRedirect("/")
     stan_hash = przejscie.ustaw_stan(request, response, nonce)
@@ -165,21 +181,18 @@ def przejscie_start(request):
     return _bez_referera(response)
 
 
-def _anuluj_na_uczelni(request, uczelnia_id, sciezka):
+def _anuluj_na_uczelni(request, uczelnia_id):
     """Odeślij przeglądarkę na B, żeby skasowała ciasteczko stanu.
 
     Każda odmowa kroku 2 kończy się tu: podejrzany adres (hash stanu) nie
     ma już do czego pasować, zanim ktokolwiek zdąży go użyć."""
     docelowa = Uczelnia.objects.select_related("site").filter(pk=uczelnia_id).first()
     if docelowa is None or not przejscie.domena_dozwolona(docelowa.site):
-        return _bez_referera(redirect(sciezka))
+        return _bez_referera(redirect(NEUTRALNA_STRONA))
     return _bez_referera(
         HttpResponseRedirect(
             przejscie.adres_na_uczelni(
-                request,
-                docelowa,
-                reverse("przejscie_anuluj"),
-                {przejscie.PARAMETR_POWROTU: sciezka},
+                request, docelowa, reverse("przejscie_anuluj"), {}
             )
         )
     )
@@ -197,15 +210,17 @@ def przejscie_wydaj_token(request, uczelnia_id):
     stan_hash = request.GET.get(przejscie.PARAMETR_STANU)
     nonce = request.GET.get(przejscie.PARAMETR_INICJACJI)
 
-    if not request.user.is_authenticated:
+    if not request.user.is_authenticated or not _na_wlasnej_domenie(request):
         logger.warning(
-            "Token przejścia nie wydany: brak zalogowania na %s", request.get_host()
+            "Token przejścia nie wydany: brak zalogowania na %s albo adres "
+            "spoza domeny uczelni",
+            request.get_host(),
         )
-        return _anuluj_na_uczelni(request, uczelnia_id, sciezka)
+        return _anuluj_na_uczelni(request, uczelnia_id)
 
     cel = _cel_dla_konta(request, uczelnia_id, komunikat=False)
     if cel is None:
-        return _anuluj_na_uczelni(request, uczelnia_id, sciezka)
+        return _anuluj_na_uczelni(request, uczelnia_id)
 
     if not przejscie.poprawny_hash_stanu(stan_hash) or not (
         przejscie.zuzyj_inicjacje(request, nonce, cel)
@@ -216,7 +231,7 @@ def przejscie_wydaj_token(request, uczelnia_id):
             cel.skrot,
             request.user.username,
         )
-        return _anuluj_na_uczelni(request, uczelnia_id, sciezka)
+        return _anuluj_na_uczelni(request, uczelnia_id)
 
     token = przejscie.wystaw_token(request, cel, sciezka, stan_hash, nonce)
     logger.info(
@@ -250,8 +265,7 @@ def _skasuj_stan(request, response):
 def przejscie_anuluj(request):
     """B: przejście odrzucone na A — skasuj ciasteczko stanu i powiedz o tym."""
     messages.error(request, KOMUNIKAT_NIEUDANE)
-    # Bez ``login_form`` — patrz komentarz w ``przejscie_z_uczelni``.
-    return _skasuj_stan(request, redirect(_powrot(request.GET)))
+    return _skasuj_stan(request, redirect(NEUTRALNA_STRONA))
 
 
 def _odmowa_kroku3(request, e):
@@ -269,10 +283,7 @@ def _odmowa_kroku3(request, e):
         )
     else:
         messages.error(request, KOMUNIKAT_NIEUDANE)
-    # Neutralna strona, nie ``login_form``: przy logowaniu instytucjonalnym
-    # ten adres sam odbija na serwer SSO, a ten mógłby bez pytania zalogować
-    # przeglądarkę na inne konto.
-    return _skasuj_stan(request, redirect("/"))
+    return _skasuj_stan(request, redirect(NEUTRALNA_STRONA))
 
 
 @never_cache
@@ -295,7 +306,7 @@ def przejscie_z_uczelni(request):
             logger.info(
                 "Przejście na %s anulowane przez użytkownika", request.get_host()
             )
-            return _skasuj_stan(request, redirect("/"))
+            return _skasuj_stan(request, redirect(NEUTRALNA_STRONA))
         try:
             user, backend, sciezka = przejscie.zrealizuj_token(request, token)
         except przejscie.OdmowaPrzejscia as e:
@@ -319,14 +330,21 @@ def przejscie_z_uczelni(request):
         return _odmowa_kroku3(request, e)
     if user is None:
         return _skasuj_stan(request, redirect(sciezka))
-    return _bez_referera(
-        render(
-            request,
-            "przejscie_miedzy_uczelniami/potwierdzenie.html",
-            {
-                "konto": user,
-                "uczelnia": request._uczelnia,
-                "token": token,
-            },
-        )
+    response = render(
+        request,
+        "przejscie_miedzy_uczelniami/potwierdzenie.html",
+        {
+            "konto": user,
+            "uczelnia": request._uczelnia,
+            "token": token,
+            # Token jest w adresie tej strony — bez skryptów firm
+            # trzecich, które wysyłają adres strony (analityka, UserWay).
+            "GOOGLE_ANALYTICS_PROPERTY_ID": "",
+            "USERWAY_WLACZONY": False,
+        },
     )
+    # ``same-origin``, nie ``no-referrer``: przy ``no-referrer`` przeglądarka
+    # wysyła formularz z ``Origin: null`` i Django odrzuca go jako CSRF.
+    # Adres z tokenem i tak nie wychodzi poza tę domenę.
+    response["Referrer-Policy"] = "same-origin"
+    return response

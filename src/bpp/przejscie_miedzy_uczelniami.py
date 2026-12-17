@@ -66,7 +66,7 @@ import time
 from urllib.parse import urlencode
 
 from django.conf import settings
-from django.contrib.auth import BACKEND_SESSION_KEY, SESSION_KEY
+from django.contrib.auth import BACKEND_SESSION_KEY, SESSION_KEY, get_user
 from django.core import signing
 from django.http.request import validate_host
 from django.utils import timezone
@@ -120,7 +120,9 @@ MAKS_DLUGOSC_POWROTU = 1000
 
 #: ``Site.domain`` przyjmujemy tylko jako sam host (opcjonalnie z portem) —
 #: walidowany jest dokładnie ten napis, który trafia do adresu przekierowania.
-_DOMENA_RE = re.compile(r"^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:[0-9]{1,5})?$", re.I)
+#: Bez portu: ``SiteResolutionMiddleware`` szuka ``Site`` po samym hoście,
+#: więc domena z portem i tak nie rozwiązałaby się na tę uczelnię.
+_DOMENA_RE = re.compile(r"^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$", re.I)
 _NONCE_RE = re.compile(r"^[A-Za-z0-9_-]{20,100}$")
 _HASH_RE = re.compile(r"^[0-9a-f]{64}$")
 
@@ -161,9 +163,9 @@ def domena_dozwolona(site) -> bool:
     Rekord uczelni z domeną spoza instalacji (literówka, wygasła domena)
     nie może być ani celem, ani źródłem przejścia."""
     domena = getattr(site, "domain", "") or ""
-    if not _DOMENA_RE.match(domena):
+    if not _DOMENA_RE.fullmatch(domena):
         return False
-    return validate_host(domena.rsplit(":", 1)[0], settings.ALLOWED_HOSTS)
+    return validate_host(domena, settings.ALLOWED_HOSTS)
 
 
 def uczelnie_do_przejscia(user, biezaca_uczelnia=None):
@@ -255,7 +257,7 @@ def zapisz_inicjacje(request, uczelnia_docelowa):
 
 
 def poprawny_nonce(wartosc):
-    return isinstance(wartosc, str) and bool(_NONCE_RE.match(wartosc))
+    return isinstance(wartosc, str) and bool(_NONCE_RE.fullmatch(wartosc))
 
 
 def zuzyj_inicjacje(request, nonce, uczelnia_docelowa):
@@ -305,7 +307,7 @@ def ustaw_stan(request, response, nonce):
 
 
 def poprawny_hash_stanu(wartosc):
-    return isinstance(wartosc, str) and bool(_HASH_RE.match(wartosc))
+    return isinstance(wartosc, str) and bool(_HASH_RE.fullmatch(wartosc))
 
 
 # --- Adresy ---
@@ -414,9 +416,15 @@ def _sprawdz_konto(request, payload):
 def _konto_w_sesji(request):
     """Konto zalogowane w sesji tego żądania — z SAMEJ sesji, nie
     z ``request.user`` (podgląd „jako gość” podmienia ``request.user`` na
-    anonimowego, a sesja dalej należy do konta)."""
-    pk = request.session.get(SESSION_KEY)
-    return None if pk is None else str(pk)
+    anonimowego, a sesja dalej należy do konta).
+
+    ``get_user`` czyta sesję tak jak middleware uwierzytelniania: sesja
+    konta zablokowanego, usuniętego albo po zmianie hasła jest martwa
+    i nie blokuje przejścia."""
+    if request.session.get(SESSION_KEY) is None:
+        return None
+    konto = get_user(request)
+    return str(konto.pk) if konto.is_authenticated else None
 
 
 def _sprawdz_sesje_docelowa(request, user):
@@ -446,18 +454,23 @@ def _zuzyj_token(payload) -> bool:
     zmienia ``last_login``, więc ten sam token drugi raz już nie pasuje —
     także przy dwóch równoległych żądaniach (UPDATE jest atomowy).
     """
+    konto = _konto_z_niezuzytym_tokenem(payload)
+    return konto is not None and konto.update(last_login=timezone.now()) == 1
+
+
+def _konto_z_niezuzytym_tokenem(payload):
+    """QuerySet konta z tokenu, o ile ``last_login`` jest wciąż ten sam co
+    przy wystawieniu (token niezużyty); ``None`` przy złym formacie."""
     from bpp.models import BppUser
 
     ll = payload.get("ll")
     konto = BppUser.objects.filter(pk=payload.get("u"))
     if ll is None:
-        konto = konto.filter(last_login__isnull=True)
-    else:
-        data = parse_datetime(ll) if isinstance(ll, str) else None
-        if data is None:
-            return False
-        konto = konto.filter(last_login=data)
-    return konto.update(last_login=timezone.now()) == 1
+        return konto.filter(last_login__isnull=True)
+    data = parse_datetime(ll) if isinstance(ll, str) else None
+    if data is None:
+        return None
+    return konto.filter(last_login=data)
 
 
 def _juz_zalogowany_tym_kontem(request, payload) -> bool:
@@ -491,6 +504,12 @@ def zrealizuj_token(request, token, zuzyj=True):
             f"użyto na {getattr(site, 'pk', None)}"
         )
 
+    uczelnia = getattr(request, "_uczelnia", None)
+    if uczelnia is None or not jest_na_domenie_uczelni(request, uczelnia):
+        raise OdmowaPrzejscia(
+            f"token użyty pod adresem {request.get_host()!r} spoza domeny uczelni"
+        )
+
     if _juz_zalogowany_tym_kontem(request, payload):
         _zuzyj_token(payload)
         return None, None, sciezka
@@ -507,7 +526,11 @@ def zrealizuj_token(request, token, zuzyj=True):
     if backend not in settings.AUTHENTICATION_BACKENDS:
         backend = DOMYSLNY_BACKEND
 
-    if zuzyj and not _zuzyj_token(payload):
+    if not zuzyj:
+        konto = _konto_z_niezuzytym_tokenem(payload)
+        if konto is None or not konto.exists():
+            raise OdmowaPrzejscia(f"konto {user.username}: token już użyty")
+    elif not _zuzyj_token(payload):
         raise OdmowaPrzejscia(
             f"konto {user.username}: token już użyty albo konto zalogowało "
             "się w międzyczasie"

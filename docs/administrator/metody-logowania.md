@@ -458,6 +458,13 @@ zalogowane konto …”. Żeby przejść, trzeba się z niego najpierw wylogowa�
   Pozycje są tylko pod adresem (domeną) zapisanym przy uczelni w BPP. Pod
   dodatkowym adresem tej samej instalacji (np. technicznym) ich nie ma —
   przejście i tak by się stamtąd nie udało.
+- **Dwa przejścia naraz** (np. „przejdź na …” kliknięte w dwóch kartach
+  przed dokończeniem pierwszego) — udaje się najwyżej jedno, drugie kończy
+  się komunikatem o nieudanym przejściu. Wystarczy kliknąć jeszcze raz.
+- **Wylogowanie z pierwszej uczelni nie zamyka otwartej strony „Zalogować
+  jako …?”** na drugiej — przez około 2 minuty można jeszcze kliknąć
+  „Przejdź”. Na wspólnym komputerze kliknij na niej „Anuluj” albo zamknij
+  kartę.
 - **„Na tej uczelni jest już zalogowane konto …”** — w tej przeglądarce na
   drugiej uczelni pracuje inne konto (np. wspólny komputer). Wyloguj się
   z niego na tamtej domenie i kliknij „przejdź na …” jeszcze raz.

@@ -1283,6 +1283,11 @@ BPP_HASLA_MIN_SILA_ZXCVBN = env("DJANGO_BPP_PASSWORD_MIN_ZXCVBN_SCORE")
 # Rotacja haseł domyślnie wyłączona (0). Instalacja, która jej potrzebuje,
 # ustawia liczbę sekund, np. 2592000 = 30 dni.
 PASSWORD_DURATION_SECONDS = int(os.getenv("DJANGO_BPP_PASSWORD_DURATION_SECONDS", "0"))
+# Krok 2 przejścia między uczelniami musi dojść do widoku także przy
+# wymuszonej zmianie hasła — widok sam odmawia i anuluje stan na drugiej
+# domenie; przekierowanie na zmianę hasła zostawiłoby ten stan żywy.
+_SCIEZKI_BEZ_WYMUSZANIA_ZMIANY = [r"^/przejdz-na-uczelnie/\d+/token/$"]
+PASSWORD_CHANGE_MIDDLEWARE_EXCLUDED_PATHS = _SCIEZKI_BEZ_WYMUSZANIA_ZMIANY
 
 PASSWORD_USE_HISTORY = env("DJANGO_BPP_USE_PASSWORD_HISTORY")
 
