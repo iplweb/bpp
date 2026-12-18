@@ -2418,12 +2418,6 @@ CACHEOPS_REDIS = {
     # 'unix_socket_path': '' # replaces host and port
 }
 
-# Redis nieosiągalny (restart kontenera, reboot) → zapytania idą prosto do bazy
-# zamiast kończyć się 500 z ConnectionError/TimeoutError. Koszt: zapis w tym
-# czasie nie unieważni wpisów, które Redis odczyta potem z dysku — mogą
-# zostać nieświeże do końca TTL (CACHEOPS_DEFAULTS, settings/production.py).
-CACHEOPS_DEGRADE_ON_FAILURE = True
-
 #
 # Django-Constance - dynamiczne ustawienia techniczne
 #
