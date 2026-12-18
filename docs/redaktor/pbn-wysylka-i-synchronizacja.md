@@ -214,6 +214,9 @@ Gdy pole „Nr zeszytu” jest puste, „Numer czasopisma” w PBN zostaje pusty
 a tom trafia do PBN jak dotąd („Numer tomu” w danych podstawowych). Tak
 jest np. w czasopismach publikujących w trybie ciągłym: artykuł ma tylko
 tom i numer artykułu (np. `e01726178`), a zeszytów nie ma.
+Crossref oznacza takie artykuły numerem zeszytu „0”. BPP traktuje „0”
+jak brak numeru: importer go nie wpisuje, a z prac, które już go mają,
+nie jest wysyłany do PBN.
 
 Gdy pole **„Strony”** jest puste, BPP wysyła do PBN strony odczytane z pola
 **„Szczegóły”**. Numer artykułu wpisany tam w całości (np. `e01726178`, tak

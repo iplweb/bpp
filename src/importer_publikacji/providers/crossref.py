@@ -2,7 +2,7 @@ from datetime import date
 from urllib.parse import urlsplit
 
 from crossref_bpp.models import CrossrefAPICache
-from import_common.normalization import normalize_doi
+from import_common.normalization import normalize_doi, normalize_numer_zeszytu
 
 from . import (
     DataProvider,
@@ -230,7 +230,7 @@ def publikacja_z_danych_crossref(data: dict) -> FetchedPublication:
         language=data.get("language"),
         abstract=data.get("abstract"),
         volume=data.get("volume"),
-        issue=data.get("issue"),
+        issue=normalize_numer_zeszytu(data.get("issue")),
         pages=data.get("page"),
         url=(data.get("resource", {}).get("primary", {}).get("URL")),
         license_url=license_url,

@@ -10,7 +10,11 @@ from bpp.models import BazaModeluOdpowiedzialnosciAutorow, Uczelnia
 from bpp.models.wydawnictwo_ciagle import Wydawnictwo_Ciagle
 from bpp.models.wydawnictwo_zwarte import Wydawnictwo_Zwarte
 from bpp.util import strip_html
-from import_common.normalization import normalize_isbn, normalize_issn
+from import_common.normalization import (
+    normalize_isbn,
+    normalize_issn,
+    normalize_numer_zeszytu,
+)
 
 from ..exceptions import (
     AutorBezIdentyfikatoraPBN,
@@ -514,7 +518,8 @@ class WydawnictwoPBNAdapter:
     def _build_issue(self) -> str | None:
         """Get issue number."""
         if hasattr(self.original, "numer_wydania"):
-            nr_wydania = self.original.numer_wydania()
+            # „0” to nie numer zeszytu (tryb ciągły w Crossrefie), FD#742.
+            nr_wydania = normalize_numer_zeszytu(self.original.numer_wydania())
             if nr_wydania:
                 return nr_wydania
         return None

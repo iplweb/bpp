@@ -12,12 +12,18 @@ tylko tom i numer artykułu) zostaje bez zmian.
 Przy okazji: numer artykułu z pola „Szczegóły” (np. „e01726178”, tak go
 wpisuje importer z Crossrefu) szedł do PBN jako strony bez litery
 — „01726178”. Teraz idzie w całości.
+
+Oraz: Crossref oznacza tryb ciągły numerem zeszytu „0”; importer wpisywał go
+do BPP, a BPP wysyłał do PBN. Teraz „0” jest traktowane jak brak numeru.
 """
 
 import pytest
 from model_bakery import baker
 
 from bpp.models import wez_zakres_stron
+from crossref_bpp.admin.helpers import convert_crossref_to_changeform_initial_data
+from import_common.normalization import normalize_numer_zeszytu
+from importer_publikacji.providers.crossref import publikacja_z_danych_crossref
 from pbn_api.adapters.wydawnictwo import WydawnictwoPBNAdapter
 from pbn_api.models import Journal
 
@@ -148,3 +154,46 @@ def test_fd742_numer_artykulu_jako_strony_w_pbn(
     praca.save()
 
     assert _json(praca)["pagesFromTo"] == "e01726178"
+
+
+# --- „Nr zeszytu = 0” (Crossref: tryb ciągły) --------------------------------
+
+
+@pytest.mark.parametrize(
+    "wartosc,expected",
+    [("0", None), (" 00 ", None), ("", None), (None, None), ("3", "3"), ("10", "10")],
+)
+def test_fd742_normalize_numer_zeszytu(wartosc, expected):
+    assert normalize_numer_zeszytu(wartosc) == expected
+
+
+@pytest.mark.django_db
+def test_fd742_zeszyt_zero_nie_idzie_do_pbn(
+    pbn_wydawnictwo_ciagle_z_autorem_z_dyscyplina,
+):
+    """Rekordy jak 9002/9013 na UAFM: „Nr zeszytu” = „0” z Crossrefu."""
+    praca = pbn_wydawnictwo_ciagle_z_autorem_z_dyscyplina
+    praca.nr_zeszytu = "0"
+    praca.tom = "31"
+    praca.informacje = ""
+    praca.save()
+
+    res = _json(praca)
+
+    assert "issue" not in res
+    assert "issue" not in res["journal"]
+    assert res["volume"] == "31"
+
+
+def test_fd742_crossref_issue_zero_pomijany_w_importerze():
+    pub = publikacja_z_danych_crossref(
+        {"title": ["T"], "issue": "0", "volume": "85", "DOI": "10.1/x"}
+    )
+    assert pub.issue is None
+    assert pub.volume == "85"
+
+
+@pytest.mark.django_db
+def test_fd742_crossref_issue_zero_pomijany_w_porownaniu_admina():
+    ret = convert_crossref_to_changeform_initial_data({"issue": "0"})
+    assert ret["nr_zeszytu"] == ""
