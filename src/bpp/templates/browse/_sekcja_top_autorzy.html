@@ -3,8 +3,8 @@
 {# {autor, liczba}), pole + wartosc (np. zrodlo=pk) i kontekst (nazwa). #}
 {# Klik w nazwisko → prace autora w tym źródle / u wydawcy (tylko gdy #}
 {# autor ma pokazuj_w_wyszukiwaniu); ludzik → strona autora (gdy ją ma). #}
-<div class="author-info-section autor-page__sekcja">
-    <h3><i class="fi-torsos-all autor-page__icon--mr-sm"></i>Najczęściej publikujący autorzy</h3>
+{% load i18n %}<div class="author-info-section autor-page__sekcja">
+    <h3><i class="fi-torsos-all autor-page__icon--mr-sm"></i>{% translate "Najczęściej publikujący autorzy" %}</h3>
     <ul class="autor-page__wspolautorzy">
         {% for w in autorzy %}
             <li class="autor-page__wspolautor">
@@ -24,7 +24,7 @@
                     <input type="hidden" name="cel" value="wyniki"/>
                     <button type="submit"
                             class="autor-page__staty-link"
-                            title="Pokaż prace: {{ w.autor }} — {{ kontekst }}">{% include "browse/autor_sekcje/_wspolautor_nazwa.html" with a=w.autor %}</button>
+                            title="{% blocktranslate with autor=w.autor kontekst=kontekst %}Pokaż prace: {{ autor }} — {{ kontekst }}{% endblocktranslate %}">{% include "browse/autor_sekcje/_wspolautor_nazwa.html" with a=w.autor %}</button>
                 </form>
                 {% else %}
                     {# Autor ukryty w wyszukiwaniu — bez linku do multiseeka. #}
@@ -35,8 +35,8 @@
                 {% if w.autor.pokazuj_strone_autora %}
                     <a href="{{ w.autor.get_absolute_url }}"
                        class="autor-page__wspolautor-strona"
-                       title="Strona autora: {{ w.autor }}"
-                       aria-label="Strona autora: {{ w.autor }}"><i class="fi-torso"></i></a>
+                       title="{% blocktranslate with autor=w.autor %}Strona autora: {{ autor }}{% endblocktranslate %}"
+                       aria-label="{% blocktranslate with autor=w.autor %}Strona autora: {{ autor }}{% endblocktranslate %}"><i class="fi-torso"></i></a>
                 {% endif %}
                 <span class="autor-page__wspolautor-liczba">({{ w.liczba }})</span>
                 </span>

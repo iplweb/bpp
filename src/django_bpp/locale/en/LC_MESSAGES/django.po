@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 01:03+0100\n"
+"POT-Creation-Date: 2026-12-18 01:10+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -73,6 +73,1183 @@ msgid "jest używana"
 msgid_plural "jest używanych"
 msgstr[0] ""
 msgstr[1] ""
+
+#: bpp/multiseek_registry/__init__.py:15
+msgid "(nieistotne)"
+msgstr ""
+
+#: bpp/multiseek_registry/__init__.py:16
+msgid "tytuł oryginalny"
+msgstr ""
+
+# | msgid "wg roku"
+#: bpp/multiseek_registry/__init__.py:17
+#, fuzzy
+msgid "rok"
+msgstr "by year"
+
+#: bpp/multiseek_registry/__init__.py:18
+msgid "impact factor"
+msgstr ""
+
+#: bpp/multiseek_registry/__init__.py:19
+msgid "liczba cytowań"
+msgstr ""
+
+# | msgid "ranking autorów"
+#: bpp/multiseek_registry/__init__.py:20
+#, fuzzy
+msgid "liczba autorów"
+msgstr "author ranking"
+
+#: bpp/multiseek_registry/__init__.py:21
+msgid "punkty MNiSW"
+msgstr ""
+
+#: bpp/multiseek_registry/__init__.py:22
+msgid "charakter formalny"
+msgstr ""
+
+#: bpp/multiseek_registry/__init__.py:23
+msgid "typ MNiSW"
+msgstr ""
+
+# | msgid "źródła"
+#: bpp/multiseek_registry/__init__.py:24
+#, fuzzy
+msgid "źródło/wyd.nadrz."
+msgstr "sources"
+
+#: bpp/multiseek_registry/__init__.py:25
+msgid "utworzono"
+msgstr ""
+
+#: bpp/multiseek_registry/__init__.py:26
+msgid "ostatnio zmieniony"
+msgstr ""
+
+#: bpp/multiseek_registry/__init__.py:56
+msgid "Sortuj według"
+msgstr ""
+
+#: bpp/multiseek_registry/__init__.py:56
+msgid "następnie"
+msgstr ""
+
+#: bpp/multiseek_registry/reports.py:11
+msgid "lista"
+msgstr ""
+
+#: bpp/multiseek_registry/reports.py:12
+msgid "tabela"
+msgstr ""
+
+#: bpp/multiseek_registry/reports.py:14
+msgid "punktacja sumaryczna z punktacją wewnętrzna"
+msgstr ""
+
+#: bpp/multiseek_registry/reports.py:16
+msgid "punktacja sumaryczna"
+msgstr ""
+
+#: bpp/multiseek_registry/reports.py:17
+msgid "numerowana lista z uwagami"
+msgstr ""
+
+#: bpp/multiseek_registry/reports.py:18
+msgid "tabela z liczbą cytowań"
+msgstr ""
+
+#: bpp/multiseek_registry/reports.py:21
+msgid "punktacja sumaryczna z punktacją wewnętrzna z liczbą cytowań"
+msgstr ""
+
+#: bpp/multiseek_registry/reports.py:26
+msgid "punktacja sumaryczna z liczbą cytowań"
+msgstr ""
+
+#: bpp/multiseek_registry/reports.py:30
+msgid "tabela krzyżowa"
+msgstr ""
+
+#: bpp/templates/403.html:5
+msgid "Brak uprawnień (403)"
+msgstr "Access denied (403)"
+
+#: bpp/templates/403.html:10
+msgid "Błąd 403"
+msgstr "Error 403"
+
+#: bpp/templates/403.html:19
+msgid "Brak uprawnień"
+msgstr "Access denied"
+
+#: bpp/templates/403.html:21
+msgid ""
+"Nie masz uprawnień do wyświetlenia tej strony. Jeśli uważasz, że powinieneś mieć "
+"dostęp, skontaktuj się z administratorem systemu."
+msgstr ""
+"You do not have permission to view this page. If you believe you should have access, "
+"please contact the system administrator."
+
+#: bpp/templates/403.html:27 bpp/templates/404.html:24
+#: bpp/templates/rekord_usuniety.html:45
+msgid "Wróć do strony głównej"
+msgstr "Back to the home page"
+
+#: bpp/templates/404.html:5
+msgid "Nie znaleziono strony (404)"
+msgstr "Page not found (404)"
+
+#: bpp/templates/404.html:10
+msgid "Błąd 404"
+msgstr "Error 404"
+
+#: bpp/templates/404.html:19
+msgid "Nie znaleziono strony"
+msgstr "Page not found"
+
+#: bpp/templates/404.html:21
+msgid ""
+"Przepraszamy, strona której szukasz nie istnieje. Mogła zostać przeniesiona lub "
+"usunięta."
+msgstr "Sorry, the page you are looking for does not exist. It may have been moved or deleted."
+
+#: bpp/templates/browse/_jednostka_telefon.html:5
+msgid "Telefon"
+msgstr ""
+
+#: bpp/templates/browse/_link_zewnetrzny.html:26
+msgid "Otwórz"
+msgstr ""
+
+#: bpp/templates/browse/_patent_informacje.html:6 mcp_server/instrukcje.py:83
+msgid "brak"
+msgstr ""
+
+#: bpp/templates/browse/_patent_informacje.html:9
+msgid "Patent:"
+msgstr ""
+
+#: bpp/templates/browse/_patent_informacje.html:11
+msgid "Numer zgłoszenia:"
+msgstr ""
+
+#: bpp/templates/browse/_patent_informacje.html:12
+msgid "Wydział:"
+msgstr ""
+
+#: bpp/templates/browse/_patent_informacje.html:13
+msgid "Uprawnieni:"
+msgstr ""
+
+#: bpp/templates/browse/_patent_informacje.html:14
+msgid "Rodzaj prawa:"
+msgstr ""
+
+#: bpp/templates/browse/_patent_informacje.html:15
+msgid "Typ patentu:"
+msgstr ""
+
+#: bpp/templates/browse/_patent_informacje.html:16
+msgid "Pierwszeństwo z polskiego patentu o nr zgłoszenia:"
+msgstr ""
+
+#: bpp/templates/browse/_patent_informacje.html:17
+msgid "Data zgłoszenia:"
+msgstr ""
+
+#: bpp/templates/browse/_patent_informacje.html:18
+msgid "Data decyzji:"
+msgstr ""
+
+#: bpp/templates/browse/_patent_informacje.html:19
+msgid "Data opublikowania:"
+msgstr ""
+
+#: bpp/templates/browse/_patent_informacje.html:20
+msgid "Numer prawa wyłącznego:"
+msgstr ""
+
+#: bpp/templates/browse/_patent_informacje.html:21
+msgid "Strony:"
+msgstr ""
+
+#: bpp/templates/browse/_patent_informacje.html:22
+msgid "Wdrożenie:"
+msgstr ""
+
+#: bpp/templates/browse/_patent_informacje.html:22
+msgid "tak"
+msgstr ""
+
+#: bpp/templates/browse/_patent_informacje.html:22
+msgid "nie"
+msgstr ""
+
+#: bpp/templates/browse/_sekcja_top_autorzy.html:7
+msgid "Najczęściej publikujący autorzy"
+msgstr "Most published authors"
+
+#: bpp/templates/browse/_sekcja_top_autorzy.html:27
+#, python-format
+msgid "Pokaż prace: %(autor)s — %(kontekst)s"
+msgstr "Show works: %(autor)s — %(kontekst)s"
+
+#: bpp/templates/browse/_sekcja_top_autorzy.html:38
+#: bpp/templates/browse/_sekcja_top_autorzy.html:39
+#, python-format
+msgid "Strona autora: %(autor)s"
+msgstr "Author page: %(autor)s"
+
+#: bpp/templates/browse/_sekcja_top_jednostki.html:5 bpp/templates/browse/uczelnia.html:117
+msgid "Jednostki"
+msgstr "Units"
+
+#: bpp/templates/browse/_sekcja_top_jednostki.html:11
+#, python-format
+msgid "Strona jednostki: %(nazwa)s"
+msgstr "Unit page: %(nazwa)s"
+
+#: bpp/templates/browse/brak_uczelni.html:6
+#, python-format
+msgid ""
+"W systemie nie ma zdefiniowanych obiektów typu: Uczelnia. Zdefiniuj je za pomocą <a "
+"href=\"%(adres_admina)s\">panelu administracyjnego</a>."
+msgstr ""
+"No objects of type University are defined in the system. Define them using the <a "
+"href=\"%(adres_admina)s\">administration panel</a>."
+
+# | msgid "deklaracja dostępności"
+#: bpp/templates/browse/deklaracja_dostepnosci.html:6
+#: bpp/templates/browse/deklaracja_dostepnosci.html:11
+msgid "Deklaracja dostępności"
+msgstr "Accessibility statement"
+
+#: bpp/templates/browse/deklaracja_dostepnosci.html:19
+msgid "Przekierowuję na stronę"
+msgstr "Redirecting to"
+
+#: bpp/templates/browse/jednostka.html:59 bpp/templates/browse/jednostka.html:140
+#: bpp/templates/browse/jednostka.html:163
+msgid "Jednostki aktualne"
+msgstr ""
+
+#: bpp/templates/browse/jednostka.html:65 bpp/templates/browse/jednostka.html:145
+#: bpp/templates/browse/jednostka.html:200
+msgid "Koła naukowe"
+msgstr ""
+
+#: bpp/templates/browse/jednostka.html:71 bpp/templates/browse/jednostka.html:150
+#: bpp/templates/browse/jednostka.html:237
+msgid "Jednostki historyczne"
+msgstr ""
+
+#: bpp/templates/browse/jednostka.html:115 bpp/templates/browse/jednostka.html:346
+#: bpp/templates/browse/wydawca.html:62 bpp/templates/browse/zrodlo.html:75
+msgid "Pokaż wszystkie publikacje"
+msgstr "Show all publications"
+
+#: bpp/templates/browse/jednostka.html:136
+msgid "Sekcje jednostki"
+msgstr ""
+
+#: bpp/templates/browse/jednostka.html:184
+#, python-format
+msgid "%(licznik)s pracownik"
+msgid_plural "%(licznik)s pracowników"
+msgstr[0] ""
+msgstr[1] ""
+
+#: bpp/templates/browse/jednostka.html:221
+#, python-format
+msgid "%(licznik)s członek"
+msgid_plural "%(licznik)s członków"
+msgstr[0] ""
+msgstr[1] ""
+
+#: bpp/templates/browse/jednostka.html:255
+msgid "Jednostka historyczna"
+msgstr ""
+
+#: bpp/templates/browse/jednostka.html:276
+msgid "Kierownik"
+msgstr ""
+
+#: bpp/templates/browse/jednostka.html:295
+msgid "Wchodzi w skład:"
+msgstr ""
+
+#: bpp/templates/browse/jednostka.html:308
+msgid "Jednostki podrzędne:"
+msgstr ""
+
+#: bpp/templates/browse/jednostka.html:365
+msgid "Wyszukaj publikacje"
+msgstr ""
+
+#: bpp/templates/browse/jednostka.html:366
+msgid ""
+"Bez zaznaczonych filtrów wyszukiwanie pokaże wszystkie prace jednostki (razem z "
+"jednostkami podrzędnymi). Zaznacz typy, autorów lub lata, żeby zawęzić wyniki."
+msgstr ""
+
+#: bpp/templates/browse/jednostka.html:386
+msgid "Obecni pracownicy"
+msgstr ""
+
+#: bpp/templates/browse/jednostka.html:395
+msgid "Byli pracownicy"
+msgstr ""
+
+#: bpp/templates/browse/jednostka.html:405
+msgid "Autorzy publikacji"
+msgstr ""
+
+#: bpp/templates/browse/jednostka.html:429
+msgid "Osadź publikacje tej jednostki na swojej stronie WWW"
+msgstr ""
+
+#: bpp/templates/browse/jednostka.html:431
+msgid "kliknij tutaj"
+msgstr ""
+
+#: bpp/templates/browse/jednostki.html:11 bpp/templates/browse/jednostki.html:36
+#, python-format
+msgid "Indeks %(nazwy_indeksu)s"
+msgstr ""
+
+#: bpp/templates/browse/jednostki.html:11 bpp/templates/browse/jednostki.html:23
+#: bpp/templates/browse/jednostki.html:37
+msgid "litera"
+msgstr ""
+
+#: bpp/templates/browse/jednostki.html:42
+#, python-format
+msgid "Wyświetlono %(liczba)s z %(wszystkich)s %(nazwy_indeksu)s"
+msgstr ""
+
+#: bpp/templates/browse/jednostki.html:44
+#, python-format
+msgid "Brak %(nazwy_indeksu)s do wyświetlenia"
+msgstr ""
+
+#: bpp/templates/browse/jednostki.html:64 bpp/templates/browse/wydawcy.html:59
+#: bpp/templates/browse/zrodla.html:59
+msgid "Wpisz część nazwy i wciśnij ENTER..."
+msgstr "Type part of the name and press ENTER..."
+
+#: bpp/templates/browse/jednostki.html:83
+msgid "Wszystkie"
+msgstr ""
+
+#: bpp/templates/browse/jednostki.html:131
+#, python-format
+msgid "%(licznik)s autor"
+msgid_plural "%(licznik)s autorów"
+msgstr[0] ""
+msgstr[1] ""
+
+#: bpp/templates/browse/jednostki.html:141
+#, python-format
+msgid "Nie znaleziono %(nazwy_indeksu)s"
+msgstr ""
+
+#: bpp/templates/browse/jednostki.html:144
+#, python-format
+msgid "Brak %(nazwy_indeksu)s spełniających podane kryteria wyszukiwania."
+msgstr ""
+
+#: bpp/templates/browse/jednostki.html:148
+#, python-format
+msgid "Pokaż wszystkie %(nazwy_wolacz)s"
+msgstr ""
+
+#: bpp/templates/browse/jednostki.html:157
+#, python-format
+msgid "Strona %(numer)s z %(stron)s"
+msgstr ""
+
+# | msgid "logowanie"
+#: bpp/templates/browse/jednostki.html:161 bpp/templates/browse/rok.html:125
+#: bpp/templates/browse/wydawcy.html:150 bpp/templates/browse/zrodla.html:161
+msgid "Stronicowanie"
+msgstr "Pagination"
+
+#: bpp/templates/browse/jednostki.html:165 bpp/templates/browse/rok.html:130
+#: bpp/templates/browse/wydawcy.html:155 bpp/templates/browse/zrodla.html:166
+msgid "Poprzednia"
+msgstr "Previous"
+
+#: bpp/templates/browse/jednostki.html:203 bpp/templates/browse/rok.html:168
+#: bpp/templates/browse/wydawcy.html:194 bpp/templates/browse/zrodla.html:205
+msgid "Następna"
+msgstr "Next"
+
+# | msgid "przeglądaj"
+#: bpp/templates/browse/lata.html:8 bpp/templates/browse/rok.html:6
+msgid "Przeglądaj wg roku"
+msgstr "Browse by year"
+
+#: bpp/templates/browse/lata.html:12 bpp/templates/browse/lata.html:33
+#: bpp/templates/browse/uczelnia.html:534
+msgid "Przeglądaj publikacje według roku"
+msgstr "Browse publications by year"
+
+#: bpp/templates/browse/lata.html:21
+msgid "Publikacje według roku"
+msgstr "Publications by year"
+
+#: bpp/templates/browse/lata.html:22
+msgid "Przeglądaj publikacje naukowe według roku wydania"
+msgstr "Browse research publications by year of publication"
+
+#: bpp/templates/browse/lata.html:36
+#, python-format
+msgid "Łączna liczba publikacji w bazie: %(total_publications)s"
+msgstr "Total number of publications in the database: %(total_publications)s"
+
+#: bpp/templates/browse/lata.html:47 bpp/templates/browse/uczelnia.html:145
+msgid "Lata"
+msgstr "Years"
+
+#: bpp/templates/browse/lata.html:71 bpp/templates/browse/rok.html:179
+#: bpp/templates/browse/zrodlo.html:55
+msgid "Brak publikacji"
+msgstr "No publications"
+
+#: bpp/templates/browse/lata.html:74
+msgid "Nie znaleziono publikacji w bazie danych."
+msgstr "No publications found in the database."
+
+# | msgid "Przejdź do głównej zawartości"
+#: bpp/templates/browse/lata.html:77
+msgid "Przejdź do wyszukiwarki"
+msgstr "Go to search"
+
+#: bpp/templates/browse/lata.html:84
+msgid "O przeglądaniu według roku"
+msgstr "About browsing by year"
+
+#: bpp/templates/browse/lata.html:86
+msgid ""
+"Przeglądaj publikacje naukowe według roku wydania. Każdy rok zawiera pełną listę "
+"publikacji z możliwością sortowania i filtrowania według typu publikacji. System "
+"umożliwia łatwe nawigowanie między latami oraz dostęp do szczegółowych informacji "
+"bibliograficznych."
+msgstr ""
+"Browse research publications by year of publication. Each year contains a full list "
+"of publications that can be sorted and filtered by publication type. You can easily "
+"move between years and view detailed bibliographic information."
+
+#: bpp/templates/browse/lata.html:93
+msgid ""
+"Dane są automatycznie aktualizowane i zawierają wszystkie typy publikacji: artykuły "
+"naukowe, książki, rozdziały, patenty oraz inne formy dorobku naukowego pracowników "
+"uczelni."
+msgstr ""
+"The data are updated automatically and cover all publication types: research "
+"articles, books, chapters, patents and other research output of the university staff."
+
+#: bpp/templates/browse/pasek_porad.html:11
+msgid "Porady BPP"
+msgstr "BPP tips"
+
+#: bpp/templates/browse/pasek_porad.html:14
+msgid "Porady BPP:"
+msgstr "BPP tips:"
+
+# | msgid "Otwiera się w nowej karcie"
+#: bpp/templates/browse/pasek_porad.html:19
+msgid "otwiera się w nowym oknie"
+msgstr "opens in a new window"
+
+# | msgid "Zamknij"
+#: bpp/templates/browse/pasek_porad.html:25
+msgid "Zamknij porady"
+msgstr "Close tips"
+
+#: bpp/templates/browse/pelny_rekord.html:7 bpp/templates/browse/pelny_rekord.html:22
+msgid "Pełny rekord"
+msgstr ""
+
+# | msgid "Wyszukiwanie globalne"
+#: bpp/templates/browse/pelny_rekord.html:20 bpp/templates/browse/praca.html:50
+#, fuzzy
+msgid "Wyszukiwanie"
+msgstr "Global search"
+
+#: bpp/templates/browse/pelny_rekord.html:31
+msgid "Pokaż prosty rekord"
+msgstr ""
+
+#: bpp/templates/browse/pelny_rekord.html:35
+msgid "Pełny rekord (Dublin Core)"
+msgstr ""
+
+#: bpp/templates/browse/pelny_rekord.html:40
+msgid "Pełny rekord w formacie Dublin Core"
+msgstr ""
+
+#: bpp/templates/browse/pelny_rekord.html:43
+msgid "Pole DC"
+msgstr ""
+
+#: bpp/templates/browse/pelny_rekord.html:44
+msgid "Wartość"
+msgstr ""
+
+#: bpp/templates/browse/pelny_rekord.html:57
+msgid "Brak metadanych Dublin Core dla tego rekordu."
+msgstr ""
+
+#: bpp/templates/browse/praca.html:26 bpp/templates/rekord_usuniety.html:17
+#: django_bpp/templates/bare.html:13 django_bpp/templates/bare.html:32
+#, python-format
+msgid "Bibliografia Publikacji %(skrot)s"
+msgstr "Bibliography of Publications %(skrot)s"
+
+#: bpp/templates/browse/praca_tabela_mono.html:53
+#, python-format
+msgid "Pokaż wszystkich (%(liczba)s)"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:59
+#, python-format
+msgid "Pełna lista autorów (%(liczba)s)"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:66
+msgid "Zwiń listę autorów"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:111
+msgid "Opis bibliograficzny"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:119
+msgid "Opis bibliograficzny - kliknij aby skopiować do schowka"
+msgstr ""
+
+# | msgid "logowanie"
+#: bpp/templates/browse/praca_tabela_mono.html:125
+#, fuzzy
+msgid "Skopiowane!"
+msgstr "login"
+
+#: bpp/templates/browse/praca_tabela_mono.html:128
+msgid "Kliknij opis aby skopiować do schowka"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:134
+msgid "Szczegóły publikacji"
+msgstr ""
+
+# | msgid "źródła"
+#: bpp/templates/browse/praca_tabela_mono.html:140
+#, fuzzy
+msgid "Źródło:"
+msgstr "sources"
+
+#: bpp/templates/browse/praca_tabela_mono.html:156
+#: bpp/templates/browse/praca_tabela_mono.html:165
+msgid "W:"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:159
+msgid "Zobacz wydawnictwo nadrzędne"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:165
+msgid "Link do PBN"
+msgstr ""
+
+# | msgid "wydawcy"
+#: bpp/templates/browse/praca_tabela_mono.html:186
+#, fuzzy
+msgid "Wydawca:"
+msgstr "publishers"
+
+#: bpp/templates/browse/praca_tabela_mono.html:194
+msgid "Rok:"
+msgstr ""
+
+# | msgid "Język strony"
+#: bpp/templates/browse/praca_tabela_mono.html:199
+#, fuzzy
+msgid "Język:"
+msgstr "Page language"
+
+#: bpp/templates/browse/praca_tabela_mono.html:204
+msgid "Charakter formalny:"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:210
+msgid "Typ MNiSW:"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:218
+msgid "Pokaż pełny rekord (Dublin Core)"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:227
+msgid "Streszczenia"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:252
+msgid "Tryb dostępu:"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:255
+msgid "Wersja tekstu:"
+msgstr ""
+
+# | msgid "licencje"
+#: bpp/templates/browse/praca_tabela_mono.html:258
+#, fuzzy
+msgid "Licencja:"
+msgstr "licences"
+
+#: bpp/templates/browse/praca_tabela_mono.html:271
+msgid "Czas udostępnienia:"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:275
+msgid "Ilość miesięcy:"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:276
+msgid "(od publikacji do udostępnienia)"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:302
+msgid "Linki zewnętrzne"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:315
+msgid "Kopiuj identyfikator"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:315
+msgid "Otwórz w PBN"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:318
+msgid "Profil instytucji w PBN"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:318
+msgid "tylko dla zalogowanych"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:318
+#: bpp/templates/browse/praca_tabela_mono.html:334
+#: bpp/templates/browse/praca_tabela_mono.html:337
+#: bpp/templates/browse/praca_tabela_mono.html:340
+msgid "Kopiuj adres"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:318
+msgid "Otwórz w Profilu instytucji"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:322
+msgid "Kopiuj DOI"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:322
+msgid "Otwórz stronę DOI"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:326
+#: bpp/templates/browse/praca_tabela_mono.html:330
+msgid "Kopiuj ID"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:326
+msgid "Otwórz w PubMed"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:330
+msgid "Otwórz w PMC"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:334
+msgid "Strona WWW"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:334
+msgid "Otwórz stronę"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:337
+msgid "Surowe dane badawcze"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:337
+msgid "Otwórz zbiór danych"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:340
+msgid "Otwórz rekord w repozytorium"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:356
+msgid "Cytowania i wzmianki"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:360
+msgid "Cytowania i wzmianki w serwisach zewnętrznych"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:376
+msgid "Identyfikatory"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:427
+msgid "Metryki"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:435
+msgid "Punkty MNiSW"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:463
+msgid "Cytowania"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:484
+msgid "Punktacja wewnętrzna"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:494
+msgid "Menedżery bibliografii"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:498
+msgid ""
+"Tę publikację można zapisać jednym kliknięciem w <strong>Zotero</strong>, "
+"<strong>Mendeley</strong> i <strong>EndNote</strong> — przez rozszerzenie "
+"przeglądarki danego programu (jego ikona sama pojawi się w pasku narzędzi). Opis "
+"bibliograficzny i BibTeX skopiujesz lub pobierzesz przyciskiem „Udostępnij”."
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:515
+#: bpp/templates/browse/praca_tabela_mono.html:739
+msgid "Informacje dodatkowe"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:524
+#: bpp/templates/browse/praca_tabela_mono.html:748
+msgid "Liczba arkuszy wydawniczych:"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:531
+#: bpp/templates/browse/praca_tabela_mono.html:755
+msgid "Status:"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:538
+#: bpp/templates/browse/praca_tabela_mono.html:762
+msgid "Praca recenzowana:"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:545
+#: bpp/templates/browse/praca_tabela_mono.html:769
+msgid "Odpowiedzialność za powstanie pracy:"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:559
+#: bpp/templates/browse/praca_tabela_mono.html:783
+msgid "Zewnętrzna baza danych:"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:571
+#: bpp/templates/browse/praca_tabela_mono.html:795
+#, python-format
+msgid "Rekordy powiązane (%(liczba)s):"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:577
+#: bpp/templates/browse/praca_tabela_mono.html:801
+msgid "Szukaj w rekordach powiązanych..."
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:595
+#: bpp/templates/browse/praca_tabela_mono.html:819
+msgid "Rekord utworzony:"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:600
+#: bpp/templates/browse/praca_tabela_mono.html:824 bpp/templates/browse/rok.html:97
+msgid "Ostatnia aktualizacja:"
+msgstr "Last updated:"
+
+# | msgid "ranking autorów"
+#: bpp/templates/browse/praca_tabela_mono.html:615
+#, fuzzy
+msgid "Punkty i sloty autorów"
+msgstr "author ranking"
+
+# | msgid "autorzy"
+#: bpp/templates/browse/praca_tabela_mono.html:651
+#: bpp/templates/browse/praca_tabela_mono.html:845
+#, fuzzy
+msgid "Autor"
+msgstr "authors"
+
+#: bpp/templates/browse/praca_tabela_mono.html:652
+#: bpp/templates/browse/praca_tabela_mono.html:709
+#: bpp/templates/browse/praca_tabela_mono.html:846
+msgid "Dyscyplina"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:701
+msgid "Punkty i sloty dyscyplin"
+msgstr ""
+
+#: bpp/templates/browse/praca_tabela_mono.html:839
+msgid "\"Odpięte\" dyscypliny"
+msgstr ""
+
+#: bpp/templates/browse/rok.html:7
+#, python-format
+msgid "Rok %(year)s"
+msgstr "Year %(year)s"
+
+#: bpp/templates/browse/rok.html:11 bpp/templates/browse/rok.html:20
+#: bpp/templates/browse/rok.html:32
+#, python-format
+msgid "Publikacje z roku %(year)s"
+msgstr "Publications from %(year)s"
+
+#: bpp/templates/browse/rok.html:21
+#, python-format
+msgid "Lista publikacji naukowych z roku %(year)s"
+msgstr "List of research publications from %(year)s"
+
+#: bpp/templates/browse/rok.html:36
+#, python-format
+msgid "Znaleziono %(total_count)s %(publikacji)s"
+msgstr "Found %(total_count)s %(publikacji)s"
+
+#: bpp/templates/browse/rok.html:46
+#, python-format
+msgid "Rok %(prev_year)s"
+msgstr "Year %(prev_year)s"
+
+#: bpp/templates/browse/rok.html:53 bpp/templates/browse/rok.html:54
+msgid "Wszystkie lata"
+msgstr "All years"
+
+#: bpp/templates/browse/rok.html:60
+#, python-format
+msgid "Rok %(next_year)s"
+msgstr "Year %(next_year)s"
+
+#: bpp/templates/browse/rok.html:89
+msgid "[Brak tytułu]"
+msgstr "[No title]"
+
+#: bpp/templates/browse/rok.html:107
+msgid "Szczegóły"
+msgstr "Details"
+
+#: bpp/templates/browse/rok.html:120
+#, python-format
+msgid "Strona %(numer)s z %(stron)s (%(liczba)s %(publikacji_strony)s)"
+msgstr "Page %(numer)s of %(stron)s (%(liczba)s %(publikacji_strony)s)"
+
+#: bpp/templates/browse/rok.html:182
+#, python-format
+msgid "Nie znaleziono publikacji z roku %(year)s."
+msgstr "No publications found from %(year)s."
+
+#: bpp/templates/browse/rok.html:185
+msgid "Zobacz inne lata"
+msgstr "See other years"
+
+#: bpp/templates/browse/uczelnia.html:5
+msgid "Uczelnia"
+msgstr "University"
+
+#: bpp/templates/browse/uczelnia.html:55
+msgid "Masz nową publikację? Zgłoś ją do bazy!"
+msgstr "Have a new publication? Submit it to the database!"
+
+#: bpp/templates/browse/uczelnia.html:65
+#, python-format
+msgid "Cała baza to %(liczba)s rekordów. Oglądasz wycinek - rekordy od 2022r"
+msgstr ""
+"The whole database holds %(liczba)s records. You are viewing a subset - records from "
+"2022 onwards"
+
+#: bpp/templates/browse/uczelnia.html:69
+msgid "Przeglądaj najnowsze prace"
+msgstr "Browse the latest works"
+
+#: bpp/templates/browse/uczelnia.html:74
+msgid "Wyszukaj tekstem"
+msgstr "Text search"
+
+#: bpp/templates/browse/uczelnia.html:86
+msgid "Przeglądaj bazę publikacji"
+msgstr "Browse the publication database"
+
+# | msgid "autorzy"
+#: bpp/templates/browse/uczelnia.html:96
+msgid "Autorzy"
+msgstr "Authors"
+
+#: bpp/templates/browse/uczelnia.html:97
+msgid "Przeglądaj według nazwiska autora"
+msgstr "Browse by author's surname"
+
+#: bpp/templates/browse/uczelnia.html:110
+#, python-format
+msgid "Przeglądaj wg %(nazwa)s"
+msgstr "Browse by %(nazwa)s"
+
+#: bpp/templates/browse/uczelnia.html:118
+msgid "Przeglądaj wg jednostki"
+msgstr "Browse by unit"
+
+# | msgid "źródła"
+#: bpp/templates/browse/uczelnia.html:127 bpp/templates/browse/zrodla.html:11
+#: bpp/templates/browse/zrodlo.html:11
+msgid "Źródła"
+msgstr "Sources"
+
+# | msgid "przeglądaj"
+#: bpp/templates/browse/uczelnia.html:128
+msgid "Przeglądaj czasopisma"
+msgstr "Browse journals"
+
+# | msgid "wydawcy"
+#: bpp/templates/browse/uczelnia.html:136 bpp/templates/browse/wydawca.html:15
+#: bpp/templates/browse/wydawcy.html:11
+msgid "Wydawcy"
+msgstr "Publishers"
+
+#: bpp/templates/browse/uczelnia.html:137
+msgid "Przeglądaj książki według wydawcy"
+msgstr "Browse books by publisher"
+
+#: bpp/templates/browse/uczelnia.html:146
+msgid "Przeglądaj według roku wydania"
+msgstr "Browse by year of publication"
+
+#: bpp/templates/browse/uczelnia.html:161
+msgid "Powrót do strony głównej"
+msgstr "Back to home page"
+
+#: bpp/templates/browse/uczelnia.html:203 bpp/templates/browse/uczelnia.html:261
+msgid "Aktualności"
+msgstr "News"
+
+#: bpp/templates/browse/uczelnia.html:245 bpp/templates/browse/uczelnia.html:287
+msgid "Czytaj więcej"
+msgstr "Read more"
+
+#: bpp/templates/browse/uczelnia.html:302 bpp/templates/browse/uczelnia.html:341
+#: bpp/templates/browse/uczelnia.html:396 bpp/templates/browse/uczelnia.html:432
+#, python-format
+msgid "Wybierz %(co)s"
+msgstr "Choose a %(co)s"
+
+# | msgid "Bibliografia Publikacji %(skrot)s"
+#: bpp/templates/browse/uczelnia.html:491
+msgid "Poznaj Bibliografię Publikacji Pracowników"
+msgstr "Discover Bibliografia Publikacji Pracowników"
+
+#: bpp/templates/browse/uczelnia.html:515
+msgid "Niedawno zaktualizowane rekordy"
+msgstr "Recently updated records"
+
+#: bpp/templates/browse/uczelnia.html:532
+msgid "Zobacz wszystkie publikacje"
+msgstr "See all publications"
+
+#: bpp/templates/browse/uczelnia.html:545
+msgid "Najnowsze rekordy ze streszczeniem"
+msgstr "Latest records with an abstract"
+
+#: bpp/templates/browse/w_latach.html:2
+msgid "... opracowane w latach:"
+msgstr "... produced in the years:"
+
+#: bpp/templates/browse/wydawca.html:26
+#, python-format
+msgid "%(liczba_prac)s %(publikacji)s w bazie"
+msgstr "%(liczba_prac)s %(publikacji)s in the database"
+
+#: bpp/templates/browse/wydawca.html:33
+#, python-format
+msgid "Poziom wydawcy w wykazie MNiSW za rok %(rok)s"
+msgstr "Publisher level in the MNiSW list for %(rok)s"
+
+#: bpp/templates/browse/wydawca.html:35
+#, python-format
+msgid "Poziom %(poziom)s (%(rok)s)"
+msgstr "Level %(poziom)s (%(rok)s)"
+
+#: bpp/templates/browse/wydawca.html:72
+msgid "<strong>Brak publikacji</strong> — w bazie nie ma jeszcze prac tego wydawcy."
+msgstr ""
+"<strong>No publications</strong> — there are no works by this publisher in the "
+"database yet."
+
+#: bpp/templates/browse/wydawca.html:89
+msgid "Wyszukaj u wydawcy"
+msgstr "Search this publisher"
+
+#: bpp/templates/browse/wydawca.html:89
+msgid ""
+"Bez zaznaczonych filtrów wyszukiwanie pokaże wszystkie prace wydawcy (także wydane "
+"pod innymi nazwami). Zaznacz rodzaj lub lata, żeby zawęzić wyniki."
+msgstr ""
+"Without any filters selected, the search shows all works by this publisher (including"
+" those published under other names). Select a type or years to narrow down the "
+"results."
+
+#: bpp/templates/browse/wydawca.html:114 bpp/templates/browse/zrodlo.html:126
+msgid "Identyfikatory zewnętrzne"
+msgstr "External identifiers"
+
+#: bpp/templates/browse/wydawca.html:127
+msgid "Poziom wydawcy (wykaz MNiSW)"
+msgstr "Publisher level (MNiSW list)"
+
+#: bpp/templates/browse/wydawca.html:143
+msgid "Także jako"
+msgstr "Also known as"
+
+#: bpp/templates/browse/wydawcy.html:15 bpp/templates/browse/zrodla.html:15
+#, python-format
+msgid "Litera %(wybrana)s"
+msgstr "Letter %(wybrana)s"
+
+#: bpp/templates/browse/wydawcy.html:20 bpp/templates/browse/wydawcy.html:31
+msgid "Indeks wydawców"
+msgstr "Index of publishers"
+
+#: bpp/templates/browse/wydawcy.html:20 bpp/templates/browse/wydawcy.html:32
+#: bpp/templates/browse/zrodla.html:20 bpp/templates/browse/zrodla.html:32
+#, python-format
+msgid "litera %(wybrana)s"
+msgstr "letter %(wybrana)s"
+
+#: bpp/templates/browse/wydawcy.html:37
+#, python-format
+msgid "Wyświetlono %(widoczne)s z %(wszystkie)s wydawców"
+msgstr "Showing %(widoczne)s of %(wszystkie)s publishers"
+
+#: bpp/templates/browse/wydawcy.html:39
+msgid "Brak wydawców do wyświetlenia"
+msgstr "No publishers to display"
+
+#: bpp/templates/browse/wydawcy.html:129
+msgid "Nie znaleziono wydawców"
+msgstr "No publishers found"
+
+#: bpp/templates/browse/wydawcy.html:132
+msgid "Brak wydawców spełniających podane kryteria wyszukiwania."
+msgstr "No publishers match the search criteria."
+
+#: bpp/templates/browse/wydawcy.html:135
+msgid "Pokaż wszystkich wydawców"
+msgstr "Show all publishers"
+
+#: bpp/templates/browse/wydawcy.html:145
+#, python-format
+msgid "Strona %(numer)s z %(stron)s (%(liczba)s %(wydawcow_strony)s)"
+msgstr "Page %(numer)s of %(stron)s (%(liczba)s %(wydawcow_strony)s)"
+
+# | msgid "źródła"
+#: bpp/templates/browse/zrodla.html:20 bpp/templates/browse/zrodla.html:31
+msgid "Indeks źródeł"
+msgstr "Index of sources"
+
+#: bpp/templates/browse/zrodla.html:37
+#, python-format
+msgid "Wyświetlono %(widoczne)s z %(wszystkie)s źródeł"
+msgstr "Showing %(widoczne)s of %(wszystkie)s sources"
+
+#: bpp/templates/browse/zrodla.html:39
+msgid "Brak źródeł do wyświetlenia"
+msgstr "No sources to display"
+
+#: bpp/templates/browse/zrodla.html:123 bpp/templates/browse/zrodlo.html:140
+msgid "Usunięty z PBN"
+msgstr "Deleted from PBN"
+
+#: bpp/templates/browse/zrodla.html:140
+msgid "Nie znaleziono źródeł"
+msgstr "No sources found"
+
+#: bpp/templates/browse/zrodla.html:143
+msgid "Brak źródeł spełniających podane kryteria wyszukiwania."
+msgstr "No sources match the search criteria."
+
+#: bpp/templates/browse/zrodla.html:146
+msgid "Pokaż wszystkie źródła"
+msgstr "Show all sources"
+
+#: bpp/templates/browse/zrodla.html:156
+#, python-format
+msgid "Strona %(numer)s z %(stron)s (%(liczba)s %(zrodel_strony)s)"
+msgstr "Page %(numer)s of %(stron)s (%(liczba)s %(zrodel_strony)s)"
+
+#: bpp/templates/browse/zrodlo.html:56
+msgid ""
+"To źródło nie zawiera jeszcze żadnych prac. Możesz dodać pierwszą publikację "
+"korzystając z przycisku \"Dodaj nowy rekord\" powyżej."
+msgstr ""
+"This source does not contain any works yet. You can add the first publication using "
+"the \"Dodaj nowy rekord\" (add new record) button above."
+
+#: bpp/templates/browse/zrodlo.html:98
+msgid "Wyszukaj w źródle"
+msgstr "Search in this source"
+
+#: bpp/templates/browse/zrodlo.html:98
+msgid ""
+"Bez zaznaczonych filtrów wyszukiwanie pokaże wszystkie prace w tym źródle. Zaznacz "
+"typy lub lata, żeby zawęzić wyniki."
+msgstr ""
+"Without any filters selected, the search shows all works in this source. Select types"
+" or years to narrow down the results."
+
+#: bpp/templates/browse/zrodlo.html:152
+msgid "Czasopismo z oficjalnej listy Ministerstwa"
+msgstr "Journal on the official Ministry list"
+
+#: bpp/templates/browse/zrodlo.html:181
+msgid "Dyscypliny naukowe w ewaluacji"
+msgstr "Disciplines in research evaluation"
+
+#: bpp/templates/browse/zrodlo.html:191
+#, python-format
+msgid "Rok %(rok)s"
+msgstr "Year %(rok)s"
+
+#: bpp/templates/rekord_usuniety.html:9 bpp/templates/rekord_usuniety.html:28
+msgid "Rekord usunięty"
+msgstr ""
+
+#: bpp/templates/rekord_usuniety.html:13
+msgid "Ten rekord został usunięty z bibliografii."
+msgstr ""
+
+#: bpp/templates/rekord_usuniety.html:37
+msgid "Ten rekord został usunięty z bibliografii"
+msgstr ""
+
+# | msgid "Wpisz frazę do wyszukania"
+#: bpp/templates/rekord_usuniety.html:42
+#, fuzzy
+msgid "Przejdź do wyszukiwania"
+msgstr "Enter a search phrase"
 
 #: bpp/tests/test_compilemessages_babel.py:102
 #: django_bpp/templates/admin/bpp/autor_dyscyplina/kopiuj_na_kolejny_rok.html:88
@@ -343,11 +1520,6 @@ msgstr ""
 #: django_bpp/templates/bare.html:11
 msgid "SERWER TESTOWY"
 msgstr "TEST SERVER"
-
-#: django_bpp/templates/bare.html:13 django_bpp/templates/bare.html:32
-#, python-format
-msgid "Bibliografia Publikacji %(skrot)s"
-msgstr "Bibliography of Publications %(skrot)s"
 
 #: django_bpp/templates/bare.html:23
 #, python-format
@@ -817,10 +1989,6 @@ msgstr "login"
 msgid ""
 "OAuth 2.1 z dynamiczną rejestracją klienta (DCR) i PKCE; logowanie odbywa się w "
 "przeglądarce, nie podawaj klucza API ani hasła"
-msgstr ""
-
-#: mcp_server/instrukcje.py:83
-msgid "brak"
 msgstr ""
 
 #: mcp_server/instrukcje.py:88

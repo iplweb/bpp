@@ -34,6 +34,15 @@ ANGIELSKIE_NAZWY = {
     "klinika": ("clinic", "clinics"),
     "pracownia": ("laboratory", "laboratories"),
     "centrum": ("centre", "centres"),
+    # Rzeczowniki liczone przez ``odmiana_liczebnikowa`` w szablonach.
+    "publikacja": ("publication", "publications"),
+    "praca": ("work", "works"),
+    "rekord": ("record", "records"),
+    "tytuł": ("title", "titles"),
+    "wydawca": ("publisher", "publishers"),
+    "źródło": ("source", "sources"),
+    "autor": ("author", "authors"),
+    "cytowanie": ("citation", "citations"),
 }
 
 
@@ -75,3 +84,11 @@ def odmien_fraze_tag(fraza, przypadek, *, liczba=None):
     if po_angielsku():
         return fraza
     return _pi.odmien_fraze_tag(fraza, przypadek, liczba=liczba)
+
+
+@register.simple_tag(name="odmiana_liczebnikowa")
+def odmiana_liczebnikowa_tag(wyraz, count, przypadek="mianownik"):
+    """Po angielsku: l.poj. dla 1, l.mn. dla pozostałych liczb."""
+    if po_angielsku():
+        return angielska_nazwa(wyraz, None if count == 1 else "mnoga")
+    return _pi.odmiana_liczebnikowa_tag(wyraz, count, przypadek)
