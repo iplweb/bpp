@@ -33,7 +33,7 @@
     var ALERT = "#cc4b37";
 
     var PROG_KONTRASTU = 4.5;
-    // Elementy graficzne (ikona UserWay: biały symbol na kolorowym kole).
+    // Elementy graficzne (słupki wykresów, szare opisy na tle).
     var PROG_KONTRASTU_GRAFIKI = 3;
 
     // Obrazek tła trafia do CSS-a jako data URL — limit trzyma wielkość
@@ -856,45 +856,6 @@
             pokaz: maObraz,
             domyslnie: "30",
         },
-        {
-            klucz: "userway",
-            typ: "tak_nie",
-            grupa: "Przycisk dostępności (UserWay)",
-            etykieta: "Pokaż przycisk dostępności UserWay",
-            opis:
-                "Zewnętrzna nakładka (skrypt z serwerów UserWay). Wyłączona — skrypt " +
-                "w ogóle się nie wczytuje. Dostępność strony (WCAG) zapewnia sama " +
-                "strona, nie nakładka.",
-            domyslnie: true,
-        },
-        {
-            klucz: "kolor_userway",
-            typ: "kolor_auto",
-            grupa: "Przycisk dostępności (UserWay)",
-            etykieta: "Kolor przycisku",
-            pokaz: function (k) {
-                return k.userway !== false;
-            },
-            opis: "Okrągły przycisk z ludzikiem, który otwiera ustawienia dostępności.",
-            auto: "Taki sam jak kolor główny",
-            domyslnie: "",
-        },
-        {
-            klucz: "cien_userway",
-            typ: "wybor",
-            grupa: "Przycisk dostępności (UserWay)",
-            etykieta: "Cień przycisku",
-            pokaz: function (k) {
-                return k.userway !== false;
-            },
-            opcje: [
-                ["brak", "Brak"],
-                ["delikatny", "Delikatny"],
-                ["wyrazny", "Wyraźny"],
-                ["mocny", "Mocny"],
-            ],
-            domyslnie: "brak",
-        },
     ];
 
     function kolorowePrzyciski(k) {
@@ -1023,7 +984,6 @@
                 kafle_styl: "wypelnione",
                 okruszki_tlo: "jak_pasek",
                 stopka_tlo: "jak_pasek",
-                cien_userway: "wyrazny",
             },
         },
         {
@@ -1141,7 +1101,6 @@
                 kolor_komunikatu_ostrzezenie: "#8a4b00",
                 kolor_komunikatu_blad: "#b00020",
                 kolor_wykresow: "#0033cc",
-                cien_userway: "wyrazny",
             },
         },
         {
@@ -1172,8 +1131,6 @@
                 stopka_tlo: "wlasny",
                 stopka_kolor: "#f3e8ff",
                 kolor_wykresow: "#a855f7",
-                kolor_userway: "#db2777",
-                cien_userway: "delikatny",
             },
         },
         {
@@ -1201,7 +1158,6 @@
                 okruszki_kolor: "#f4efe1",
                 stopka_tlo: "jak_pasek",
                 kolor_wykresow: "#8a6d1f",
-                kolor_userway: "#8a6d1f",
             },
         },
         {
@@ -1285,8 +1241,6 @@
                 okruszki_kolor: "#fff4ec",
                 stopka_tlo: "wlasny",
                 stopka_kolor: "#1f2937",
-                kolor_userway: "#0f766e",
-                cien_userway: "wyrazny",
             },
         },
     ];
@@ -1429,10 +1383,6 @@
         return BIALY;
     }
 
-    function kolorUserway(k) {
-        return k.kolor_userway || k.kolor_glowny;
-    }
-
     var RE_NAZWA = /^[a-z0-9][a-z0-9-]{1,40}$/;
     // Napis trafia do CSS (`content: "…"`), więc bez cudzysłowów i ukośników.
     var RE_NAPIS = /^[A-Za-z0-9ĄĆĘŁŃÓŚŹŻąćęłńóśźż .&-]{1,20}$/;
@@ -1440,6 +1390,12 @@
     // Zwraca listę błędów [{pole, komunikat, poprawka?}]. Pusta = konfig OK.
     // `poprawka` to wartość, którą konfigurator może podstawić jednym
     // kliknięciem.
+    // Pola usuniętych opcji. Zostają w konfigach zapisanych przez starsze
+    // wersje BPP — pomijamy je (normalizuj ich nie przepisuje), żeby te
+    // motywy dało się przebudować po aktualizacji (odswiez_motywy).
+    // UserWay: zastąpiony panelem ułatwień dostępu (panel_dostepnosci.html).
+    var WYCOFANE = ["userway", "kolor_userway", "cien_userway"];
+
     function waliduj(konfig, opcje) {
         opcje = opcje || {};
         var k = normalizuj(konfig);
@@ -1463,7 +1419,7 @@
 
         if (konfig) {
             Object.keys(konfig).forEach(function (klucz) {
-                if (!(klucz in DOMYSLNE)) {
+                if (!(klucz in DOMYSLNE) && WYCOFANE.indexOf(klucz) === -1) {
                     bledy.push({
                         pole: klucz,
                         komunikat: "Nieznane pole konfiguracji: " + klucz + ".",
@@ -1604,27 +1560,6 @@
                     poprawka: przyciemnijDoKontrastu(
                         k.kolor_wykresow,
                         [BIALY, tloW],
-                        PROG_KONTRASTU_GRAFIKI,
-                    ),
-                });
-            }
-        }
-
-        // Ikona UserWay: biały symbol na kolorowym kole (element graficzny, 3:1).
-        // Gdy kolor „jak główny”, sprawdza go już reguła wyżej (4.5:1).
-        if (k.kolor_userway && RE_KOLOR.test(k.kolor_userway)) {
-            var ku = kontrast(BIALY, k.kolor_userway);
-            if (ku < PROG_KONTRASTU_GRAFIKI) {
-                bledy.push({
-                    pole: "kolor_userway",
-                    komunikat:
-                        "Kolor przycisku dostępności jest za jasny — biały ludzik " +
-                        "byłby słabo widoczny (kontrast " +
-                        ku.toFixed(1) +
-                        ":1, wymagane 3:1).",
-                    poprawka: przyciemnijDoKontrastu(
-                        k.kolor_userway,
-                        [BIALY],
                         PROG_KONTRASTU_GRAFIKI,
                     ),
                 });
@@ -1804,7 +1739,6 @@
             czcionkiWebUrl: nazwyWeb.length
                 ? adresCzcionekWeb(nazwyWeb, k.zrodlo_czcionek)
                 : null,
-            kolorUserway: kolorUserway(k),
             komunikaty: komunikaty,
             kafleTekst: tekstNaTle(k.kolor_glowny),
             okruszki: pasekZTlem(k, k.okruszki_tlo, k.okruszki_kolor),
@@ -1879,9 +1813,6 @@
             '$cfg-przyciski-styl: "' + k.przyciski_styl + '";',
             "$cfg-teksty-przyciskow: " + mapaScss(w.tekstyPrzyciskow) + ";",
             "$cfg-tlo-szare: " + (k.tlo_strony === "szare" || k.tlo_strony === "wlasne") + ";",
-            "$cfg-userway-kolor: " + w.kolorUserway + ";",
-            "$cfg-userway-cien: " + CIENIE[k.cien_userway] + ";",
-            "$cfg-userway: " + (k.userway !== false) + ";",
             "$cfg-tlo-obraz: " + (k.tlo_obraz ? str(k.tlo_obraz) : "null") + ";",
             "$cfg-tlo-pozycja: " + TLO_POZYCJE[k.tlo_pozycja] + ";",
             '$cfg-tlo-tryb: "' + k.tlo_pozycja + '";',

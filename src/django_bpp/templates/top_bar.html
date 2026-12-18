@@ -9,12 +9,13 @@
             aria-label="Otwórz menu nawigacyjne"><span></span><span></span><span></span></button>
     {# djlint:on #}
     <div class="title-bar-title hide-for-print"><span class="bpp-napis-menu">Menu</span></div>
-    {% if TRYB_KOLOROW_PRZELACZNIK %}
-        {# Telefon: pigułka obok ikony menu — widoczna bez otwierania menu. #}
-        <div class="bpp-pigulka-miejsce hide-for-print">
+    {# Telefon: pigułka trybu kolorów i ułatwienia dostępu obok ikony menu — widoczne bez otwierania menu. #}
+    <div class="bpp-pigulka-miejsce hide-for-print">
+        {% if TRYB_KOLOROW_PRZELACZNIK %}
             {% include "tryb_kolorow_pigulka.html" %}
-        </div>
-    {% endif %}
+        {% endif %}
+        {% include "panel_dostepnosci.html" with wariant="pasek" kopia="telefon" %}
+    </div>
 </div>
 
 <div class="top-bar stacked-for-medium hide-for-print" id="example-menu">
@@ -344,12 +345,13 @@
 
         </ul>
     </div>
-    {% if TRYB_KOLOROW_PRZELACZNIK %}
-        {# Komputer: pigułka trybu kolorów po prawej (na telefonie jest na pasku tytułowym). #}
-        <div class="bpp-pigulka-miejsce show-for-medium">
+    {# Komputer: pigułka trybu kolorów i ułatwienia dostępu po prawej (na telefonie są na pasku tytułowym). #}
+    <div class="bpp-pigulka-miejsce show-for-medium">
+        {% if TRYB_KOLOROW_PRZELACZNIK %}
             {% include "tryb_kolorow_pigulka.html" %}
-        </div>
-    {% endif %}
+        {% endif %}
+        {% include "panel_dostepnosci.html" with wariant="pasek" kopia="komputer" %}
+    </div>
 </div>
 </nav>
 

@@ -141,7 +141,6 @@ przycisk **↺ domyślne**. Przywraca tylko tę jedną opcję.
 | Komunikaty | kolory komunikatów u góry strony: **Informacja**, **Sukces**, **Ostrzeżenie**, **Błąd**. Jasne tło i czytelny tekst wyliczają się z wybranego koloru |
 | Kolor stopki | przy stopce we własnym kolorze (krok „Szczegóły”) |
 | Kolor wykresów | słupki i linie wykresów „w latach” na stronach autorów, jednostek i źródeł; domyślnie taki sam jak kolor główny |
-| Przycisk dostępności (UserWay) | patrz [Przycisk dostępności (UserWay)](#przycisk-dostępności-userway) |
 
 Kolor wpisuje się w polu tekstowym jako kod (np. `#1f3a5f`) albo wybiera
 próbnikiem po lewej stronie pola.
@@ -276,18 +275,14 @@ najmniej 64×64 px) albo ICO, do 1 MB. Konfigurator pokazuje ją na makiecie
 karty przeglądarki; **Cofnij zmianę ikony** wraca do poprzedniej. Nowa ikona
 zapisuje się razem z **Zastosuj**.
 
-### Przycisk dostępności (UserWay)
+### Ułatwienia dostępu
 
-**Pokaż przycisk dostępności UserWay** (krok „Kolory”) włącza albo wyłącza
-okrągły przycisk z ludzikiem, który otwiera nakładkę UserWay (powiększanie
-tekstu, kontrast itp.). Domyślnie jest włączony. Po wyłączeniu
-i zastosowaniu motywu skrypt UserWay w ogóle nie wczytuje się na stronach
-uczelni.
-
-Nakładka to skrypt z zewnętrznych serwerów UserWay. Nie zastępuje
-dostępności samej strony (WCAG) i nie jest wymagana przepisami — tę
-zapewnia sama strona BPP. Przy włączonym przycisku można ustawić jego kolor
-(krok „Kolory”, domyślnie kolor główny) i cień (krok „Kształt”).
+Przycisk z ludzikiem na pasku menu, obok przełącznika ☀ | ☾, otwiera
+[panel ułatwień dostępu](../uzytkownik/ulatwienia-dostepu.md). Jest przy
+każdym motywie i nie ma ustawień w konfiguratorze. Przejmuje kolor napisów
+paska menu, a wysoki kontrast z panelu działa na każdym motywie. Dawne
+opcje przycisku UserWay (włączony, kolor, cień) zostały usunięte razem
+z widgetem.
 
 ## Czytelność jest pilnowana automatycznie
 

@@ -2330,6 +2330,13 @@ class WyswietlDeklaracjeDostepnosci(TemplateView):
         return {"tekst": tekst, "url": url, "uczelnia": uczelnia}
 
 
+class UlatwieniaDostepu(TemplateView):
+    """Ustawienia panelu ułatwień dostępu otwarte w treści strony (link
+    w stopce; przycisk na pasku menu prowadzi tu, gdy nie działa JS)."""
+
+    template_name = "browse/ulatwienia_dostepu.html"
+
+
 def _plik_bibtex(bibtex_content, praca):
     """Odpowiedź z plikiem .bib; nazwa jak w menedżerach bibliografii
     (nazwisko-rok-tytul.bib, patrz ``bpp.util.nazwa_pliku_bibtex``)."""

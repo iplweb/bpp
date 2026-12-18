@@ -21,9 +21,6 @@ Skanujemy DWOMA wzorcami, bo asset można wpiąć na dwa sposoby:
 POZA ZASIĘGIEM tego testu (świadomie — zielony wynik NIE oznacza zera
 zewnętrznych requestów):
 
-- ``cdn.userway.org`` (widget dostępności WCAG) — wstrzykiwany inline'owym JS-em
-  przez ``s.setAttribute("src", ...)`` w ``base.html``, więc żaden skan tagów go
-  nie zobaczy;
 - ``src/bpp/static/kbw-keypad/dist/index.html`` — strona demo vendorowanego
   pluginu, nigdy nierenderowana przez aplikację (nie jest szablonem Django).
 """
