@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  BPP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 08:43+0100\n"
+"POT-Creation-Date: 2026-12-18 08:45+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -76,12 +76,10 @@ msgid_plural "jest używanych"
 msgstr[0] ""
 msgstr[1] ""
 
-# | msgid "Wpisz, aby wyszukać... (minimum 3 znaki)"
 #: bpp/context_processors/global_nav.py:7
 msgid "Wpisz, aby wyszukać..."
 msgstr "Type to search..."
 
-# | msgid "Zaloguj się"
 #: bpp/forms/__init__.py:40
 msgid "Zaloguj się!"
 msgstr "Log in!"
@@ -97,34 +95,26 @@ msgstr "Log in"
 msgid "Repozytorium DSpace"
 msgstr "DSpace repository"
 
-# | msgid "Zobacz wydawnictwo nadrzędne"
-# | msgid "Wydawnictwo nadrzędne"
 #: bpp/models/cache/rekord.py:44
 msgid "wydawnictwo ciągłe"
 msgstr "journal article"
 
-# | msgid "Zobacz wydawnictwo nadrzędne"
-# | msgid "Wydawnictwo nadrzędne"
 #: bpp/models/cache/rekord.py:45
 msgid "wydawnictwo zwarte"
 msgstr "book or chapter"
 
-# | msgid "Patent:"
 #: bpp/models/cache/rekord.py:46
 msgid "patent"
 msgstr "patent"
 
-# | msgid "Praca doktorska:"
 #: bpp/models/cache/rekord.py:47
 msgid "praca doktorska"
 msgstr "doctoral thesis"
 
-# | msgid "Praca habilitacyjna:"
 #: bpp/models/cache/rekord.py:48
 msgid "praca habilitacyjna"
 msgstr "habilitation thesis"
 
-# | msgid "Ustawienia dla uczelni"
 #: bpp/models/profile.py:32
 msgid "Jak ustawienie uczelni"
 msgstr "As set for the institution"
@@ -137,7 +127,6 @@ msgstr "Always collapse"
 msgid "Nigdy nie zwijaj"
 msgstr "Never collapse"
 
-# | msgid "Zwiń listę autorów"
 #: bpp/models/profile.py:50
 msgid "Zwijanie długich list autorów"
 msgstr "Collapsing long author lists"
@@ -160,7 +149,6 @@ msgstr "(irrelevant)"
 msgid "tytuł oryginalny"
 msgstr "original title"
 
-# | msgid "wg roku"
 #: bpp/multiseek_registry/__init__.py:17
 msgid "rok"
 msgstr "year"
@@ -173,7 +161,6 @@ msgstr "impact factor"
 msgid "liczba cytowań"
 msgstr "citations"
 
-# | msgid "ranking autorów"
 #: bpp/multiseek_registry/__init__.py:20
 msgid "liczba autorów"
 msgstr "number of authors"
@@ -190,7 +177,6 @@ msgstr "publication type"
 msgid "typ MNiSW"
 msgstr "MNiSW type"
 
-# | msgid "źródła"
 #: bpp/multiseek_registry/__init__.py:24
 msgid "źródło/wyd.nadrz."
 msgstr "source/parent publication"
@@ -235,7 +221,6 @@ msgstr "Author (positions 1 to 3)"
 msgid "Nazwisko i imię (od 1 do 5)"
 msgstr "Author (positions 1 to 5)"
 
-# | msgid "autorzy"
 #: bpp/multiseek_registry/fields/author_fields.py:237 bpp/pivot/rekord.py:79
 #: bpp/templates/browse/praca_tabela.html:498 bpp/templates/browse/praca_tabela.html:624
 #: bpp/templates/browse/praca_tabela_mono.html:651
@@ -265,8 +250,6 @@ msgstr "Translator"
 msgid "Recenzent"
 msgstr "Reviewer"
 
-# | msgid "Dyscypliny naukowe w ewaluacji"
-# | msgid "Dyscypliny naukowe"
 #: bpp/multiseek_registry/fields/author_fields.py:314
 msgid "Dyscyplina naukowa autora"
 msgstr "Author's scientific discipline"
@@ -275,7 +258,6 @@ msgstr "Author's scientific discipline"
 msgid "Oświadczenie KEN"
 msgstr "KEN statement"
 
-# | msgid "Praca recenzowana:"
 #: bpp/multiseek_registry/fields/boolean_fields.py:27
 msgid "Praca recenzowana"
 msgstr "Peer-reviewed work"
@@ -288,7 +270,6 @@ msgstr "Conference indexed in Web of Science"
 msgid "Konferencja w bazie Scopus"
 msgstr "Conference indexed in Scopus"
 
-# | msgid "Zobacz jednostkę"
 #: bpp/multiseek_registry/fields/boolean_fields.py:38
 msgid "Obca jednostka"
 msgstr "External unit"
@@ -297,12 +278,10 @@ msgstr "External unit"
 msgid "Afiliuje"
 msgstr "Affiliated"
 
-# | msgid "Dyscyplina"
 #: bpp/multiseek_registry/fields/boolean_fields.py:83
 msgid "Dyscyplina ustawiona"
 msgstr "Discipline set"
 
-# | msgid "Strona WWW"
 #: bpp/multiseek_registry/fields/boolean_fields.py:111
 msgid "Strona WWW ustawiona"
 msgstr "Website set"
@@ -311,8 +290,6 @@ msgstr "Website set"
 msgid "OpenAccess: licencja ustawiona"
 msgstr "Open Access: licence set"
 
-# | msgid "Następna"
-# | msgid "Następna strona"
 #: bpp/multiseek_registry/fields/boolean_fields.py:165
 msgid "Dostęp dnia ustawiony"
 msgstr "Access date set"
@@ -345,28 +322,22 @@ msgstr "equals+subunits"
 msgid "równa+podrzędne+wspólna"
 msgstr "equals+subunits+same author"
 
-# | msgid "Data zgłoszenia:"
 #: bpp/multiseek_registry/fields/date_fields.py:14
 msgid "Data utworzenia"
 msgstr "Date created"
 
-# | msgid "ostatnio zmieniony"
 #: bpp/multiseek_registry/fields/date_fields.py:28
 msgid "Ostatnio zmieniony"
 msgstr "Last modified"
 
-# | msgid "Zakres lat:"
 #: bpp/multiseek_registry/fields/numeric_fields.py:23
 msgid "Zakres lat"
 msgstr "Year range"
 
-# | msgid "Język strony"
-# | msgid "Język:"
 #: bpp/multiseek_registry/fields/numeric_fields.py:29 bpp/pivot/rekord.py:47
 msgid "Język"
 msgstr "Language"
 
-# | msgid "wg roku"
 #: bpp/multiseek_registry/fields/numeric_fields.py:41 bpp/pivot/rekord.py:18
 #: bpp/templates/bpp/konfigurator_wygladu_demo.html:61
 #: bpp/templates/browse/autor_sekcje/punkty_lata.html:7
@@ -379,19 +350,15 @@ msgstr "Language"
 msgid "Rok"
 msgstr "Year"
 
-# | msgid "impact factor"
 #: bpp/multiseek_registry/fields/numeric_fields.py:42
 msgid "Impact factor"
 msgstr "Impact factor"
 
-# | msgid "ranking autorów"
 #: bpp/multiseek_registry/fields/numeric_fields.py:44
 #: django_bpp/templates/multiseek/report-body-table.html:14 ranking_autorow/views.py:146
 msgid "Liczba cytowań"
 msgstr "Citations"
 
-# | msgid "ranking autorów"
-# | msgid "liczba autorów"
 #: bpp/multiseek_registry/fields/numeric_fields.py:47
 msgid "Liczba autorów"
 msgstr "Number of authors"
@@ -415,12 +382,10 @@ msgstr "MNiSW points"
 msgid "Index Copernicus"
 msgstr "Index Copernicus"
 
-# | msgid "Liczba arkuszy wydawniczych:"
 #: bpp/multiseek_registry/fields/numeric_fields.py:85
 msgid "Liczba znaków wydawniczych"
 msgstr "Number of publishing characters"
 
-# | msgid "Zobacz wydawnictwo nadrzędne"
 #: bpp/multiseek_registry/fields/openaccess_fields.py:39 zglos_publikacje/forms.py:327
 msgid "Wydawnictwo nadrzędne"
 msgstr "Parent publication"
@@ -433,12 +398,10 @@ msgstr "Proofreading status"
 msgid "Konferencja"
 msgstr "Conference"
 
-# | msgid "Zewnętrzna baza danych:"
 #: bpp/multiseek_registry/fields/openaccess_fields.py:109
 msgid "Zewnętrzna baza danych"
 msgstr "External database"
 
-# | msgid "Wersja tekstu:"
 #: bpp/multiseek_registry/fields/openaccess_fields.py:131
 msgid "OpenAccess: wersja tekstu"
 msgstr "Open Access: text version"
@@ -447,7 +410,6 @@ msgstr "Open Access: text version"
 msgid "OpenAccess: licencja"
 msgstr "Open Access: licence"
 
-# | msgid "Czas udostępnienia:"
 #: bpp/multiseek_registry/fields/openaccess_fields.py:137
 msgid "OpenAccess: czas udostępnienia"
 msgstr "Open Access: release time"
@@ -461,19 +423,14 @@ msgstr "MNiSW type"
 msgid "Typ odpowiedzialności"
 msgstr "Type of responsibility"
 
-# | msgid "Pełny rekord"
 #: bpp/multiseek_registry/fields/publication_type_fields.py:60
 msgid "Typ rekordu"
 msgstr "Record type"
 
-# | msgid "Brak publikacji"
-# | msgid "publikacja"
-# | msgid_plural "publikacji"
 #: bpp/multiseek_registry/fields/publication_type_fields.py:62 bpp/views/browse.py:132
 msgid "publikacje"
 msgstr "publications"
 
-# | msgid "Streszczenia"
 #: bpp/multiseek_registry/fields/publication_type_fields.py:62 bpp/views/browse.py:133
 msgid "streszczenia"
 msgstr "abstracts"
@@ -483,7 +440,6 @@ msgstr "abstracts"
 msgid "inne"
 msgstr "other"
 
-# | msgid "Charakter formalny"
 #: bpp/multiseek_registry/fields/publication_type_fields.py:104
 msgid "Charakter formalny ogólny"
 msgstr "General publication type"
@@ -493,7 +449,6 @@ msgstr "General publication type"
 msgid "artykuł"
 msgstr "article"
 
-# | msgid "Wydział"
 #: bpp/multiseek_registry/fields/publication_type_fields.py:106
 #: zglos_publikacje/views.py:894
 msgid "rozdział"
@@ -524,7 +479,6 @@ msgstr "international"
 msgid "lokalna"
 msgstr "local"
 
-# | msgid "tytuł oryginalny"
 #: bpp/multiseek_registry/fields/string_fields.py:26
 #: bpp/templates/bpp/konfigurator_wygladu_demo.html:58
 msgid "Tytuł pracy"
@@ -538,7 +492,6 @@ msgstr "Annotations"
 msgid "DOI"
 msgstr "DOI"
 
-# | msgid "Informacje dodatkowe"
 #: bpp/multiseek_registry/fields/string_fields.py:74
 msgid "Informacje"
 msgstr "Information"
@@ -558,20 +511,16 @@ msgstr "Notes"
 msgid "ORCID"
 msgstr "ORCID"
 
-# | msgid "źródła"
 #: bpp/multiseek_registry/fields/string_fields.py:86 bpp/pivot/rekord.py:54
 #: bpp/templates/browse/autor_sekcje/zrodla.html:7 bpp/views/autocomplete/navigation.py:101
 #: django_bpp/templates/top_bar.html:228 rozbieznosci/templates/rozbieznosci/index.html:201
 msgid "Źródło"
 msgstr "Source"
 
-# | msgid "wydawcy"
-# | msgid "Wydawca:"
 #: bpp/multiseek_registry/fields/string_fields.py:96
 msgid "Wydawca"
 msgstr "Publisher"
 
-# | msgid "Jednostki"
 #: bpp/multiseek_registry/fields/unit_fields.py:39 bpp/pivot/rekord.py:62
 #: bpp/templates/bpp/profil_uzytkownika.html:147 bpp/views/autocomplete/navigation.py:100
 #: import_dyscyplin/templates/import_dyscyplin/import_dyscyplin_detail.html:139
@@ -581,12 +530,10 @@ msgstr "Publisher"
 msgid "Jednostka"
 msgstr "Unit"
 
-# | msgid "Aktualna jednostka"
 #: bpp/multiseek_registry/fields/unit_fields.py:126
 msgid "Aktualna jednostka dowolnego autora"
 msgstr "Current unit of any author"
 
-# | msgid "Wybierz jednostkę..."
 #: bpp/multiseek_registry/fields/unit_fields.py:175
 msgid "Pierwsza jednostka"
 msgstr "First author's unit"
@@ -599,17 +546,14 @@ msgstr "First author's unit"
 msgid "Wydział"
 msgstr "Faculty"
 
-# | msgid "Wybierz wydział..."
 #: bpp/multiseek_registry/fields/unit_fields.py:295
 msgid "Pierwszy wydział"
 msgstr "First author's faculty"
 
-# | msgid "Jednostki podrzędne:"
 #: bpp/multiseek_registry/fields/unit_fields.py:333
 msgid "Jednostka nadrzędna"
 msgstr "Parent unit"
 
-# | msgid "Sekcje jednostki"
 #: bpp/multiseek_registry/fields/unit_fields.py:353
 msgid "Rodzaj jednostki"
 msgstr "Unit type"
@@ -726,8 +670,6 @@ msgstr "does not contain"
 msgid "not starts with"
 msgstr "does not start with"
 
-# | msgid "Charakter formalny"
-# | msgid "Charakter formalny ogólny"
 #: bpp/pivot/rekord.py:28
 msgid "Charakter ogólny (rodzaj)"
 msgstr "General type (kind)"
@@ -736,8 +678,6 @@ msgstr "General type (kind)"
 msgid "Koszyk punktów PK"
 msgstr "MNiSW points bracket"
 
-# | msgid "Dyscypliny naukowe w ewaluacji"
-# | msgid "Dyscypliny naukowe"
 #: bpp/pivot/rekord.py:71
 msgid "Dyscyplina naukowa"
 msgstr "Scientific discipline"
@@ -754,23 +694,18 @@ msgstr "Number of works"
 msgid "Σ punkty PK"
 msgstr "Σ MNiSW points"
 
-# | msgid "impact factor"
-# | msgid "Impact factor"
 #: bpp/pivot/rekord.py:92
 msgid "Σ Impact Factor"
 msgstr "Σ Impact Factor"
 
-# | msgid "liczba cytowań"
 #: bpp/pivot/rekord.py:95
 msgid "Σ liczba cytowań"
 msgstr "Σ citations"
 
-# | msgid "Punktacja wewnętrzna"
 #: bpp/pivot/rekord.py:98
 msgid "Σ punktacja wewnętrzna"
 msgstr "Σ internal score"
 
-# | msgid "Książki i rozdziały"
 #: bpp/podzial_wydawcy.py:32
 msgid "Książki w latach"
 msgstr "Books by year"
@@ -779,9 +714,6 @@ msgstr "Books by year"
 msgid "Rozdziały w latach"
 msgstr "Chapters by year"
 
-# | msgid "ranking autorów"
-# | msgid "%(liczba)s autor"
-# | msgid_plural "%(liczba)s autorów"
 #: bpp/podzial_wydawcy.py:62 bpp/tests/test_fd669_tlumaczenia_z_panelu.py:124
 #: bpp/tests/test_fd669_tlumaczenia_z_panelu.py:128
 #, python-format
@@ -790,9 +722,6 @@ msgid_plural "%(liczba)s książki"
 msgstr[0] "%(liczba)s book"
 msgstr[1] "%(liczba)s books"
 
-# | msgid "ranking autorów"
-# | msgid "%(liczba)s autor"
-# | msgid_plural "%(liczba)s autorów"
 #: bpp/podzial_wydawcy.py:63
 #, python-format
 msgid "%(liczba)s rozdział"
@@ -800,9 +729,6 @@ msgid_plural "%(liczba)s rozdziały"
 msgstr[0] "%(liczba)s chapter"
 msgstr[1] "%(liczba)s chapters"
 
-# | msgid "ranking autorów"
-# | msgid "%(liczba)s autor"
-# | msgid_plural "%(liczba)s autorów"
 #: bpp/podzial_wydawcy.py:64
 #, python-format
 msgid "%(liczba)s artykuł"
@@ -810,9 +736,6 @@ msgid_plural "%(liczba)s artykuły"
 msgstr[0] "%(liczba)s article"
 msgstr[1] "%(liczba)s articles"
 
-# | msgid "ranking autorów"
-# | msgid "%(liczba)s autor"
-# | msgid_plural "%(liczba)s autorów"
 #: bpp/podzial_wydawcy.py:66
 #, python-format
 msgid "%(liczba)s inna praca"
@@ -820,13 +743,10 @@ msgid_plural "%(liczba)s inne prace"
 msgstr[0] "%(liczba)s other work"
 msgstr[1] "%(liczba)s other works"
 
-# | msgid "książka"
 #: bpp/podzial_wydawcy.py:73
 msgid "książek"
 msgstr "books"
 
-# | msgid "Wydział"
-# | msgid "rozdział"
 #: bpp/podzial_wydawcy.py:73
 msgid "rozdziałów"
 msgstr "chapters"
@@ -957,12 +877,10 @@ msgstr "Summary of research output in the database"
 msgid "Zdjęcie i biogram"
 msgstr "Photo and biography"
 
-# | msgid "Kopiuj identyfikator"
 #: bpp/profil_autora.py:140
 msgid "Afiliacja i identyfikatory"
 msgstr "Affiliation and identifiers"
 
-# | msgid "Wszystkie lata"
 #: bpp/profil_autora.py:141
 msgid "Wykresy w latach"
 msgstr "Charts by year"
@@ -990,22 +908,18 @@ msgstr "Citations"
 msgid "Metryki ewaluacyjne"
 msgstr "Evaluation metrics"
 
-# | msgid "Osiągnięcia naukowe"
 #: bpp/profil_autora.py:152
 msgid "Osiągnięcia (RAD-on)"
 msgstr "Achievements (RAD-on)"
 
-# | msgid "Wyszukiwarka z filtrami"
 #: bpp/profil_autora.py:158
 msgid "Wyszukiwarka prac"
 msgstr "Search works"
 
-# | msgid "raport slotów - autor"
 #: bpp/profil_autora.py:165 bpp/templates/browse/autor_sekcje/raport.html:7
 msgid "Raport autora"
 msgstr "Author report"
 
-# | msgid "Brak publikacji"
 #: bpp/profil_autora.py:166 bpp/templates/browse/autor_sekcje/eksport.html:7
 msgid "Eksport publikacji"
 msgstr "Export publications"
@@ -1024,33 +938,26 @@ msgstr "Top works (Impact Factor)"
 msgid "Najnowsze artykuły"
 msgstr "Latest articles"
 
-# | msgid "Książki i rozdziały"
 #: bpp/profil_autora.py:187
 msgid "Najnowsze książki / rozdziały"
 msgstr "Latest books / chapters"
 
-# | msgid "ostatnio zmieniony"
 #: bpp/profil_autora.py:193
 msgid "Ostatnio edytowane"
 msgstr "Recently edited"
 
-# | msgid "Druga dyscyplina:"
 #: bpp/profil_autora.py:198
 msgid "Udział dyscyplin"
 msgstr "Share of disciplines"
 
-# | msgid "Pokaż wszystkie źródła"
 #: bpp/profil_autora.py:200
 msgid "Najczęstsze źródła"
 msgstr "Most frequent sources"
 
-# | msgid "ranking autorów"
-# | msgid "Punkty i sloty autorów"
 #: bpp/profil_autora.py:203
 msgid "Punkty / sloty w latach"
 msgstr "Points / slots by year"
 
-# | msgid "Wyszukaj publikacje"
 #: bpp/profil_autora.py:207
 msgid "Wybrane publikacje"
 msgstr "Selected publications"
@@ -1063,19 +970,14 @@ msgstr "works"
 msgid "pkt"
 msgstr "pts"
 
-# | msgid "Brak publikacji"
-# | msgid "publikacja"
-# | msgid_plural "publikacji"
 #: bpp/profil_autora_dane.py:380 bpp/wykresy_lat.py:26
 msgid "Publikacje w latach"
 msgstr "Publications by year"
 
-# | msgid "Punkty MNiSW"
 #: bpp/profil_autora_dane.py:381 bpp/wykresy_lat.py:27
 msgid "Punkty MNiSW w latach"
 msgstr "MNiSW points by year"
 
-# | msgid "impact factor"
 #: bpp/profil_autora_dane.py:382 bpp/wykresy_lat.py:28
 msgid "Impact Factor w latach"
 msgstr "Impact Factor by year"
@@ -1172,9 +1074,6 @@ msgstr ""
 "The server is handling too many requests at once and could not prepare this page in "
 "time. Please try again shortly (in about %(retry_after)s s) — refresh the page."
 
-# | msgid ""
-# | "Nie znaleziono definicji wybranego raportu w bazie danych. Skontaktuj się "
-# | "z administratorem systemu."
 #: bpp/templates/503.html:23
 msgid "Jeżeli ten komunikat pojawia się stale, skontaktuj się z administratorem systemu."
 msgstr "If this message keeps appearing, please contact the system administrator."
@@ -1183,7 +1082,6 @@ msgstr "If this message keeps appearing, please contact the system administrator
 msgid "Błąd serwera (500)"
 msgstr "Server error (500)"
 
-# | msgid "Błąd 403"
 #: bpp/templates/50x.html:10
 msgid "Błąd 500"
 msgstr "Error 500"
@@ -1222,14 +1120,10 @@ msgstr ""
 "The lock will be lifted automatically after about %(minuty)s minutes <strong>without "
 "login attempts</strong> — each further attempt restarts the countdown."
 
-# | msgid "Zamknij"
-# | msgid "Zamknij porady"
 #: bpp/templates/bpp/_podglad_okno.html:13
 msgid "Zamknij podgląd"
 msgstr "Close preview"
 
-# | msgid "Powrót do strony głównej"
-# | msgid "Powrót do strony autora"
 #: bpp/templates/bpp/_podglad_okno.html:16
 msgid "Podgląd strony autora"
 msgstr "Author page preview"
@@ -1238,13 +1132,10 @@ msgstr "Author page preview"
 msgid "<strong>Nie zapisano zmian — formularz zawiera błędy:</strong>"
 msgstr "<strong>Changes not saved — the form contains errors:</strong>"
 
-# | msgid "Następna"
-# | msgid "następna"
 #: bpp/templates/bpp/_zapytanie_pager.html:11 bpp/templates/bpp/_zapytanie_pager.html:13
 msgid "następna &raquo;"
 msgstr "next &raquo;"
 
-# | msgid "Konfigurator wyglądu"
 #: bpp/templates/bpp/konfigurator_wygladu.html:7
 msgid "Konfigurator wyglądu — BPP"
 msgstr "Appearance configurator — BPP"
@@ -1257,7 +1148,6 @@ msgstr "Apply this appearance for all visitors"
 msgid "Zapisz jako… — zapisz motyw pod nazwą, żeby wczytać go później"
 msgstr "Save as… — save the theme under a name to load it later"
 
-# | msgid "Zapisz"
 #: bpp/templates/bpp/konfigurator_wygladu.html:328
 msgid "Zapisz…"
 msgstr "Save…"
@@ -1296,8 +1186,6 @@ msgstr "Shape"
 msgid "Szukaj opcji, np. cień, logo, stopka…"
 msgstr "Search options, e.g. shadow, logo, footer…"
 
-# | msgid "Brak publikacji"
-# | msgid "Szukaj publikacji"
 #: bpp/templates/bpp/konfigurator_wygladu.html:347
 msgid "Szukaj opcji"
 msgstr "Search options"
@@ -1346,12 +1234,10 @@ msgstr ""
 "To save a theme in this database use “Save as…” at the top. A file (.json) is useful "
 "for moving a theme to another BPP database or sending it to IPLweb."
 
-# | msgid "Albo wpis w pliku "
 #: bpp/templates/bpp/konfigurator_wygladu.html:393
 msgid "Zapisz do pliku"
 msgstr "Save to file"
 
-# | msgid "Filtry typu MNiSW (opcjonalne)"
 #: bpp/templates/bpp/konfigurator_wygladu.html:399
 msgid "Opis motywu (opcjonalnie)"
 msgstr "Theme description (optional)"
@@ -1400,25 +1286,19 @@ msgstr ""
 "The icon on the browser tab and in bookmarks. PNG (preferably square, at least 64×64 "
 "px) or ICO, up to 1 MB. It is saved together with “Apply for everyone”."
 
-# | msgid "Bibliografia Publikacji %(skrot)s"
-# | msgid "Poznaj Bibliografię Publikacji Pracowników"
 #: bpp/templates/bpp/konfigurator_wygladu.html:449
 #: django_bpp/templates/auth_server/base.html:196
 msgid "Bibliografia Publikacji Pracowników"
 msgstr "Bibliography of Publications"
 
-# | msgid "Wybierz %(co)s"
-# | msgid "Wybierz rok:"
 #: bpp/templates/bpp/konfigurator_wygladu.html:456
 msgid "Wybierz ikonę…"
 msgstr "Choose an icon…"
 
-# | msgid "ostatnio zmieniony"
 #: bpp/templates/bpp/konfigurator_wygladu.html:458
 msgid "Cofnij zmianę ikony"
 msgstr "Undo the icon change"
 
-# | msgid "Rodzaj prawa:"
 #: bpp/templates/bpp/konfigurator_wygladu.html:468
 msgid "Rodzaj ekranu"
 msgstr "Screen type"
@@ -1457,14 +1337,10 @@ msgstr "Page in the preview"
 msgid "Wersja kolorystyczna w podglądzie"
 msgstr "Colour version in the preview"
 
-# | msgid "Wersja tekstu:"
-# | msgid "Wersja testowa"
 #: bpp/templates/bpp/konfigurator_wygladu.html:485
 msgid "Wersja jasna"
 msgstr "Light version"
 
-# | msgid "Wersja tekstu:"
-# | msgid "Wersja testowa"
 #: bpp/templates/bpp/konfigurator_wygladu.html:486
 msgid "Wersja ciemna"
 msgstr "Dark version"
@@ -1494,7 +1370,6 @@ msgstr "Enlarged preview"
 msgid "Komunikaty i przyciski — podgląd motywu"
 msgstr "Messages and buttons — theme preview"
 
-# | msgid "Komunikaty w treści"
 #: bpp/templates/bpp/konfigurator_wygladu_demo.html:9
 msgid "Komunikaty i przyciski"
 msgstr "Messages and buttons"
@@ -1558,7 +1433,6 @@ msgstr "Card heading"
 msgid "Treść karty z przykładowym tekstem."
 msgstr "Card content with sample text."
 
-# | msgid "mój profil"
 #: bpp/templates/bpp/profil_edycja.html:5 bpp/templates/bpp/profil_edycja.html:19
 msgid "Edytuj swój profil"
 msgstr "Edit your profile"
@@ -1597,7 +1471,6 @@ msgstr "Edit your profile"
 msgid "Strona główna"
 msgstr "Home page"
 
-# | msgid "mój profil"
 #: bpp/templates/bpp/profil_edycja.html:10 bpp/templates/bpp/profil_uzytkownika.html:4
 #: bpp/templates/bpp/profil_uzytkownika.html:9 bpp/templates/bpp/profil_uzytkownika.html:16
 #: bpp/templates/bpp/profil_wybrane_publikacje.html:9
@@ -1606,9 +1479,6 @@ msgstr "Home page"
 msgid "Mój profil"
 msgstr "My profile"
 
-# | msgid "Pełny rekord"
-# | msgid "Typ rekordu"
-# | msgid "Edycja rekordu"
 #: bpp/templates/bpp/profil_edycja.html:11
 #: bpp/templates/bpp/profil_wybrane_publikacje.html:10
 msgid "Edycja"
@@ -1622,13 +1492,10 @@ msgstr ""
 "You can change your photo, biography, phone number and links to profiles on other "
 "sites shown on"
 
-# | msgid "Powrót do strony głównej"
-# | msgid "Powrót do strony autora"
 #: bpp/templates/bpp/profil_edycja.html:22
 msgid "Twojej podstronie autora"
 msgstr "your author page"
 
-# | msgid "Zdjęcie i biogram"
 #: bpp/templates/bpp/profil_edycja.html:34
 msgid "Zdjęcie"
 msgstr "Photo"
@@ -1637,21 +1504,17 @@ msgstr "Photo"
 msgid "Nowe zdjęcie (zostanie przycięte do kwadratu, maks. 5 MB)"
 msgstr "New photo (will be cropped to a square, max. 5 MB)"
 
-# | msgid "Zapisz"
 #: bpp/templates/bpp/profil_edycja.html:46 bpp/templates/bpp/profil_edycja.html:71
 #: bpp/templates/bpp/profil_edycja.html:92 bpp/templates/bpp/profil_edycja.html:120
 msgid "Zapisz zmiany"
 msgstr "Save changes"
 
-# | msgid "To jest podgląd Twojej strony."
 #: bpp/templates/bpp/profil_edycja.html:51 bpp/templates/bpp/profil_edycja.html:76
 #: bpp/templates/bpp/profil_edycja.html:97 bpp/templates/bpp/profil_edycja.html:125
 #: bpp/templates/bpp/profil_uzytkownika.html:50
 msgid "Podgląd strony"
 msgstr "Page preview"
 
-# | msgid "tytuł oryginalny"
-# | msgid "Tytuł pracy"
 #: bpp/templates/bpp/profil_edycja.html:57
 msgid "Tytuł sekcji"
 msgstr "Section title"
@@ -1686,7 +1549,6 @@ msgstr "You do not have a photo yet."
 msgid "Zarządzaj wyróżnionymi publikacjami"
 msgstr "Manage featured publications"
 
-# | msgid "Użytkownicy"
 #: bpp/templates/bpp/profil_uzytkownika.html:21
 msgid "Użytkownik"
 msgstr "User"
@@ -1725,13 +1587,10 @@ msgstr "Average PKDaut/slot"
 msgid "Wykorzystanie slotów"
 msgstr "Slot usage"
 
-# | msgid "Szczegóły"
 #: bpp/templates/bpp/profil_uzytkownika.html:74
 msgid "szczegóły"
 msgstr "details"
 
-# | msgid "Metryki ewaluacyjne"
-# | msgid "metryki ewaluacyjne"
 #: bpp/templates/bpp/profil_uzytkownika.html:83
 msgid "Moje metryki ewaluacyjne"
 msgstr "My evaluation metrics"
@@ -1748,9 +1607,6 @@ msgstr "Link to an author awaiting confirmation"
 msgid "Brak powiązania z autorem"
 msgstr "No link to an author"
 
-# | msgid ""
-# | "Ten raport nie jest jeszcze dostępny. Skontaktuj się z administratorem "
-# | "lub redaktorem systemu."
 #: bpp/templates/bpp/profil_uzytkownika.html:109
 msgid ""
 "Twoje konto nie jest powiązane z żadnym autorem w systemie. Skontaktuj się z "
@@ -1759,14 +1615,12 @@ msgstr ""
 "Your account is not linked to any author in the system. Contact the administrator to "
 "link your account to an author."
 
-# | msgid "metryki jednostek (PDF)"
 #: bpp/templates/bpp/profil_uzytkownika.html:115
 #: ewaluacja_metryki/templates/ewaluacja_metryki/metryki_jednostek_lista.html:11
 #: ewaluacja_metryki/templates/ewaluacja_metryki/metryki_podglad.html:49
 msgid "Metryki jednostek"
 msgstr "Unit metrics"
 
-# | msgid "Wersja tekstu:"
 #: bpp/templates/bpp/profil_uzytkownika.html:115 django_bpp/templates/top_bar.html:102
 #: django_bpp/templates/top_bar.html:103
 msgid "Wersja testowa"
@@ -1780,25 +1634,20 @@ msgstr ""
 "PDF summaries for heads of units — slot filling, points and conclusions for each "
 "person in the unit."
 
-# | msgid "metryki jednostek (PDF)"
 #: bpp/templates/bpp/profil_uzytkownika.html:122
 msgid "Metryki wszystkich jednostek"
 msgstr "Metrics of all units"
 
-# | msgid "Raport wydziałów"
-# | msgid "metryki wydziałów (PDF)"
 #: bpp/templates/bpp/profil_uzytkownika.html:126
 #: ewaluacja_metryki/templates/ewaluacja_metryki/metryki_podglad.html:47
 #: ewaluacja_metryki/templates/ewaluacja_metryki/metryki_wydzialow_lista.html:11
 msgid "Metryki wydziałów"
 msgstr "Faculty metrics"
 
-# | msgid "Ogranicz do wydziału:"
 #: bpp/templates/bpp/profil_uzytkownika.html:131
 msgid "Zestawienie dla całego wydziału:"
 msgstr "Summary for the whole faculty:"
 
-# | msgid "przeglądaj"
 #: bpp/templates/bpp/profil_uzytkownika.html:137
 #: bpp/templates/bpp/profil_uzytkownika.html:159
 msgid "podgląd"
@@ -1828,7 +1677,6 @@ msgstr "Display settings"
 msgid "Zapisz ustawienia"
 msgstr "Save settings"
 
-# | msgid "powiązań"
 #: bpp/templates/bpp/profil_uzytkownika.html:202
 #: bpp/templates/bpp/profil_uzytkownika.html:247
 msgid "Powiązano"
@@ -1863,8 +1711,6 @@ msgstr "Your account is not linked to ORCID yet."
 msgid "Połącz konto z ORCID"
 msgstr "Connect account with ORCID"
 
-# | msgid "Wyszukaj publikacje"
-# | msgid "Wybrane publikacje"
 #: bpp/templates/bpp/profil_wybrane_publikacje.html:4
 #: bpp/templates/bpp/profil_wybrane_publikacje.html:11
 #: bpp/templates/bpp/profil_wybrane_publikacje.html:17
@@ -1875,8 +1721,6 @@ msgstr "Featured publications"
 msgid "Wskaż prace, które mają być pokazane na początku"
 msgstr "Choose the works to be shown first on"
 
-# | msgid "Powrót do strony głównej"
-# | msgid "Powrót do strony autora"
 #: bpp/templates/bpp/profil_wybrane_publikacje.html:20
 msgid "Twojej podstrony autora"
 msgstr "your author page"
@@ -1885,8 +1729,6 @@ msgstr "your author page"
 msgid ". Możesz dodawać, usuwać i zmieniać ich kolejność."
 msgstr ". You can add, remove and reorder them."
 
-# | msgid "Brak publikacji"
-# | msgid "Szukaj publikacji"
 #: bpp/templates/bpp/profil_wybrane_publikacje.html:26
 msgid "Dodaj publikację"
 msgstr "Add publication"
@@ -1918,8 +1760,6 @@ msgstr "Down"
 msgid "Usuń z wyróżnionych"
 msgstr "Remove from featured"
 
-# | msgid "Otwórz do edycji"
-# | msgid "otwórz do edycji"
 #: bpp/templates/bpp/profil_wybrane_publikacje.html:76
 msgid "Powrót do edycji profilu"
 msgstr "Back to profile editing"
@@ -1936,8 +1776,6 @@ msgstr ""
 "What you see in the frame will be your profile photo. Drag the photo with the mouse "
 "or a finger, use the buttons or the arrow keys ("
 
-# | msgid "Zamknij wyszukiwanie"
-# | msgid "Zamknij powiększenie"
 #: bpp/templates/bpp/widgets/zdjecie_z_kadrem.html:19
 msgid "zmieniają powiększenie)."
 msgstr "change the zoom)."
@@ -1950,8 +1788,6 @@ msgstr "Crop shape"
 msgid "Kształt kadru:"
 msgstr "Crop shape:"
 
-# | msgid "Zamknij wyszukiwanie"
-# | msgid "Zamknij powiększenie"
 #: bpp/templates/bpp/widgets/zdjecie_z_kadrem.html:39
 msgid "Powiększenie"
 msgstr "Zoom"
@@ -1986,9 +1822,6 @@ msgstr "Rotate"
 msgid "Anuluj"
 msgstr "Cancel"
 
-# | msgid "Wybierz %(co)s"
-# | msgid "Wybierz rok:"
-# | msgid "Wybierz parametry"
 #: bpp/templates/bpp/widgets/zdjecie_z_kadrem.html:63
 msgid "Wybierz kadr samodzielnie"
 msgstr "Choose the crop yourself"
@@ -1997,7 +1830,6 @@ msgstr "Choose the crop yourself"
 msgid "Szukaj zapytaniem"
 msgstr "Search by query"
 
-# | msgid "Pokaż jako zapytanie DjangoQL"
 #: bpp/templates/bpp/zapytanie.html:249
 msgid "Szukaj zapytaniem (DjangoQL)"
 msgstr "Search by query (DjangoQL)"
@@ -2041,7 +1873,6 @@ msgstr ""
 msgid ", aby wstawić."
 msgstr " to insert."
 
-# | msgid "równe+wspólne"
 #: bpp/templates/bpp/zapytanie.html:308
 msgid "równe / różne"
 msgstr "equal / not equal"
@@ -2138,7 +1969,6 @@ msgstr ""
 msgid "Postać wyniku"
 msgstr "Result form"
 
-# | msgid "szukaj"
 #: bpp/templates/bpp/zapytanie.html:421
 msgid "Szukaj"
 msgstr "Search"
@@ -2159,7 +1989,6 @@ msgstr "Explain the numbers"
 msgid "Wyczyść"
 msgstr "Clear"
 
-# | msgid "Historia zatrudnienia"
 #: bpp/templates/bpp/zapytanie.html:442
 msgid "Historia zapytań ("
 msgstr "Query history ("
@@ -2172,7 +2001,6 @@ msgstr ""
 "<em>History of the last 20 different queries from this browser. Click an entry to "
 "restore it.</em>"
 
-# | msgid "Wyniki"
 #: bpp/templates/bpp/zapytanie.html:452
 msgid "Wyników"
 msgstr "Results"
@@ -2209,7 +2037,6 @@ msgstr "See"
 msgid "<em>Brak rekordów pasujących do zapytania.</em>"
 msgstr "<em>No records match the query.</em>"
 
-# | msgid "Zobacz inne lata"
 #: bpp/templates/browse/_autorzy_checkboxy.html:19
 msgid "Zobacz profil autora"
 msgstr "View author profile"
@@ -2225,7 +2052,6 @@ msgstr "Kind"
 msgid "Lata"
 msgstr "Years"
 
-# | msgid "Brak publikacji"
 #: bpp/templates/browse/_filtr_typy.html:6
 msgid "Typ publikacji"
 msgstr "Publication type"
@@ -2370,7 +2196,6 @@ msgstr ""
 msgid "Widzisz ostatnio zapisaną wersję."
 msgstr "You are seeing the last saved version."
 
-# | msgid "Następna"
 #: bpp/templates/browse/_przycisk_udostepnij.html:20
 #: bpp/templates/browse/_przycisk_udostepnij.html:23
 msgid "Udostępnij"
@@ -2512,12 +2337,10 @@ msgstr ""
 msgid "Tytuł wyników"
 msgstr "Results title"
 
-# | msgid "Brak publikacji"
 #: bpp/templates/browse/_wyszukiwarka_stopka.html:16
 msgid "Szukaj publikacji"
 msgstr "Search publications"
 
-# | msgid "autorzy"
 #: bpp/templates/browse/autor.html:10 bpp/templates/browse/autor_spoza_uczelni.html:18
 #: bpp/templates/browse/autorzy.html:16
 #: bpp/templates/browse/autorzy_modern_bordered.html:15
@@ -2556,7 +2379,6 @@ msgstr ""
 "in users without editorial permissions) get a 404 error, and the author's name is not"
 " linked anywhere."
 
-# | msgid "Pokaż wszystkie publikacje"
 #: bpp/templates/browse/autor.html:88
 #, python-format
 msgid "Pokaż wszystkie prace (%(liczba)s)"
@@ -2607,7 +2429,6 @@ msgstr "Publication details"
 msgid "pokaż prace z %(rok)s r."
 msgstr "show works from %(rok)s"
 
-# | msgid "Pokaż prace: %(autor)s — %(kontekst)s"
 #: bpp/templates/browse/autor_sekcje/_wykres_lata.html:89
 #, python-format
 msgid "Pokaż prace z %(rok)s r."
@@ -2627,7 +2448,6 @@ msgstr "Citations from affiliated units:"
 msgid "Razem"
 msgstr "Total"
 
-# | msgid "Dyscypliny naukowe w ewaluacji"
 #: bpp/templates/browse/autor_sekcje/dyscypliny_naukowe.html:6
 msgid "Dyscypliny naukowe"
 msgstr "Scientific disciplines"
@@ -2688,7 +2508,6 @@ msgstr "Period %(okres)s"
 msgid "Metryka dla %(dyscyplina)s"
 msgstr "Metrics for %(dyscyplina)s"
 
-# | msgid "Brak publikacji"
 #: bpp/templates/browse/autor_sekcje/podsumowanie.html:12
 msgid "publikacja"
 msgid_plural "publikacji"
@@ -2727,8 +2546,6 @@ msgstr "Fetching data from RAD-on…"
 msgid "informacje pobrane z RAD-on"
 msgstr "information retrieved from RAD-on"
 
-# | msgid "Pokaż prace: %(autor)s — %(kontekst)s"
-# | msgid "Pokaż prace: %(nazwa_charakteru)s"
 #: bpp/templates/browse/autor_sekcje/statystyki_charakter.html:40
 #, python-format
 msgid "Pokaż prace: %(nazwa)s"
@@ -2760,13 +2577,11 @@ msgstr "Habilitation thesis:"
 msgid "%(autor)s i %(wspolautor)s — wspólne prace"
 msgstr "%(autor)s and %(wspolautor)s — joint works"
 
-# | msgid "Pokaż prace: %(autor)s — %(kontekst)s"
 #: bpp/templates/browse/autor_sekcje/wspolautorzy.html:27
 #, python-format
 msgid "Pokaż wspólne prace: %(autor)s i %(wspolautor)s"
 msgstr "Show joint works: %(autor)s and %(wspolautor)s"
 
-# | msgid "Strona autora: %(autor)s"
 #: bpp/templates/browse/autor_sekcje/wspolautorzy.html:38
 #: bpp/templates/browse/autor_sekcje/wspolautorzy.html:39
 #, python-format
@@ -2781,9 +2596,6 @@ msgstr "View the full collaboration network"
 msgid "Wyszukaj publikacje autora"
 msgstr "Search the author's publications"
 
-# | msgid ""
-# | "Bez zaznaczonych filtrów wyszukiwanie pokaże wszystkie prace w tym "
-# | "źródle. Zaznacz typy lub lata, żeby zawęzić wyniki."
 #: bpp/templates/browse/autor_sekcje/wyszukiwarka.html:7
 msgid ""
 "Bez zaznaczonych filtrów wyszukiwanie pokaże wszystkie prace autora. Zaznacz typy, "
@@ -2800,12 +2612,10 @@ msgstr "View unit"
 msgid "Kliknij, aby powiększyć zdjęcie"
 msgstr "Click to enlarge the photo"
 
-# | msgid "Zamknij wyszukiwanie"
 #: bpp/templates/browse/autor_sekcje/zdjecie.html:30
 msgid "Zamknij powiększenie"
 msgstr "Close enlarged photo"
 
-# | msgid "raport slotów - uczelnia"
 #: bpp/templates/browse/autor_spoza_uczelni.html:7
 msgid "autor spoza uczelni"
 msgstr "external author"
@@ -2835,12 +2645,10 @@ msgstr ""
 "university settings). The full profile will appear once the author is assigned to a "
 "university unit (an ended assignment is enough for former employees)."
 
-# | msgid "Pokaż prace: %(autor)s — %(kontekst)s"
 #: bpp/templates/browse/autor_spoza_uczelni.html:80
 msgid "Pokaż prace współautorskie"
 msgstr "Show co-authored works"
 
-# | msgid "ranking autorów"
 #: bpp/templates/browse/autorzy.html:7 bpp/templates/browse/autorzy_modern_bordered.html:7
 #: bpp/templates/browse/autorzy_modern_bordered.html:35
 msgid "Indeks autorów"
@@ -2852,19 +2660,15 @@ msgstr "Author index"
 msgid "litera"
 msgstr "letter"
 
-# | msgid "Wpisz część nazwy i wciśnij ENTER..."
 #: bpp/templates/browse/autorzy.html:38
 #: bpp/templates/browse/autorzy_modern_bordered.html:63
 msgid "Wpisz początek nazwiska i wciśnij ENTER..."
 msgstr "Type the beginning of a surname and press ENTER..."
 
-# | msgid "Nie znaleziono wydawców"
-# | msgid "Nie znaleziono autorów"
 #: bpp/templates/browse/autorzy.html:68
 msgid "Nie znaleziono takich autorów."
 msgstr "No such authors found."
 
-# | msgid "Kliknij, aby skopiować do schowka"
 #: bpp/templates/browse/autorzy.html:69
 msgid "Kliknij tutaj, aby spróbować ponownie."
 msgstr "Click here to try again."
@@ -2878,7 +2682,6 @@ msgstr "Click here to try again."
 msgid "litera %(wybrana)s"
 msgstr "letter %(wybrana)s"
 
-# | msgid "Wyświetlono %(widoczne)s z %(wszystkie)s wydawców"
 #: bpp/templates/browse/autorzy_modern_bordered.html:41
 #, python-format
 msgid "Wyświetlono %(wyswietlono)s z %(liczba)s autora"
@@ -2886,7 +2689,6 @@ msgid_plural "Wyświetlono %(wyswietlono)s z %(liczba)s autorów"
 msgstr[0] "Showing %(wyswietlono)s of %(liczba)s author"
 msgstr[1] "Showing %(wyswietlono)s of %(liczba)s authors"
 
-# | msgid "Brak wydawców do wyświetlenia"
 #: bpp/templates/browse/autorzy_modern_bordered.html:43
 msgid "Brak autorów do wyświetlenia"
 msgstr "No authors to display"
@@ -2895,17 +2697,14 @@ msgstr "No authors to display"
 msgid "Wszyscy"
 msgstr "All"
 
-# | msgid "Nie znaleziono wydawców"
 #: bpp/templates/browse/autorzy_modern_bordered.html:138
 msgid "Nie znaleziono autorów"
 msgstr "No authors found"
 
-# | msgid "Brak wydawców spełniających podane kryteria wyszukiwania."
 #: bpp/templates/browse/autorzy_modern_bordered.html:141
 msgid "Brak autorów spełniających podane kryteria wyszukiwania."
 msgstr "No authors match the search criteria."
 
-# | msgid "Pokaż wszystkich wydawców"
 #: bpp/templates/browse/autorzy_modern_bordered.html:144
 msgid "Pokaż wszystkich autorów"
 msgstr "Show all authors"
@@ -2916,7 +2715,6 @@ msgstr "Show all authors"
 msgid "Strona %(numer)s z %(stron)s"
 msgstr "Page %(numer)s of %(stron)s"
 
-# | msgid "ranking autorów"
 #: bpp/templates/browse/autorzy_modern_bordered.html:154
 #, python-format
 msgid "%(liczba)s autor"
@@ -2924,7 +2722,6 @@ msgid_plural "%(liczba)s autorów"
 msgstr[0] "%(liczba)s author"
 msgstr[1] "%(liczba)s authors"
 
-# | msgid "logowanie"
 #: bpp/templates/browse/autorzy_modern_bordered.html:157
 #: bpp/templates/browse/jednostki.html:161 bpp/templates/browse/rok.html:125
 #: bpp/templates/browse/wydawcy.html:151 bpp/templates/browse/zrodla.html:161
@@ -2959,7 +2756,6 @@ msgstr ""
 "No objects of type University are defined in the system. Define them using the <a "
 "href=\"%(adres_admina)s\">administration panel</a>."
 
-# | msgid "deklaracja dostępności"
 #: bpp/templates/browse/deklaracja_dostepnosci.html:6
 #: bpp/templates/browse/deklaracja_dostepnosci.html:11
 msgid "Deklaracja dostępności"
@@ -2978,7 +2774,6 @@ msgstr "Waiting to start..."
 msgid "Zadanie zostało dodane do kolejki i wkrótce zostanie uruchomione."
 msgstr "The task has been queued and will start shortly."
 
-# | msgid "redagowanie"
 #: bpp/templates/browse/eksport_autora/_progress.html:9
 #: oswiadczenia/templates/oswiadczenia/_progress.html:9
 msgid "Trwa generowanie..."
@@ -3016,13 +2811,11 @@ msgstr "Download file"
 msgid "Nie udało się wygenerować pliku. Spróbuj ponownie później."
 msgstr "The file could not be generated. Please try again later."
 
-# | msgid "Błąd 403"
 #: bpp/templates/browse/eksport_autora/_progress.html:34
 #: oswiadczenia/templates/oswiadczenia/_progress.html:60
 msgid "Błąd!"
 msgstr "Error!"
 
-# | msgid "Brak publikacji"
 #: bpp/templates/browse/eksport_autora/start.html:5
 #: bpp/templates/browse/eksport_autora/start.html:11
 #: bpp/templates/browse/eksport_autora/task_status.html:5
@@ -3030,7 +2823,6 @@ msgstr "Error!"
 msgid "Eksport publikacji autora"
 msgstr "Export author's publications"
 
-# | msgid "autorzy"
 #: bpp/templates/browse/eksport_autora/start.html:14
 #: bpp/templates/browse/eksport_autora/task_status.html:14
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/autorzy_list.html:23
@@ -3053,7 +2845,6 @@ msgstr "Verification failed — wait until it finishes and try again."
 msgid "Generuj plik %(nazwa_formatu)s"
 msgstr "Generate %(nazwa_formatu)s file"
 
-# | msgid "Powrót do strony głównej"
 #: bpp/templates/browse/eksport_autora/start.html:53
 #: bpp/templates/browse/eksport_autora/task_status.html:29
 msgid "Powrót do strony autora"
@@ -3189,17 +2980,14 @@ msgstr "Show all %(nazwy_wolacz)s"
 msgid "Brak"
 msgstr "None"
 
-# | msgid "autorzy"
 #: bpp/templates/browse/jednostki_modern_bordered.html:122
 msgid "autor"
 msgstr "author"
 
-# | msgid "autorzy"
 #: bpp/templates/browse/jednostki_modern_bordered.html:122
 msgid "autorow"
 msgstr "authors"
 
-# | msgid "przeglądaj"
 #: bpp/templates/browse/lata.html:8 bpp/templates/browse/rok.html:6
 msgid "Przeglądaj wg roku"
 msgstr "Browse by year"
@@ -3231,7 +3019,6 @@ msgstr "No publications"
 msgid "Nie znaleziono publikacji w bazie danych."
 msgstr "No publications found in the database."
 
-# | msgid "Przejdź do głównej zawartości"
 #: bpp/templates/browse/lata.html:77
 msgid "Przejdź do wyszukiwarki"
 msgstr "Go to search"
@@ -3268,12 +3055,10 @@ msgstr "BPP tips"
 msgid "Porady BPP:"
 msgstr "BPP tips:"
 
-# | msgid "Otwiera się w nowej karcie"
 #: bpp/templates/browse/pasek_porad.html:19
 msgid "otwiera się w nowym oknie"
 msgstr "opens in a new window"
 
-# | msgid "Zamknij"
 #: bpp/templates/browse/pasek_porad.html:25
 msgid "Zamknij porady"
 msgstr "Close tips"
@@ -3282,7 +3067,6 @@ msgstr "Close tips"
 msgid "Pełny rekord"
 msgstr "Full record"
 
-# | msgid "Wyszukiwanie globalne"
 #: bpp/templates/browse/pelny_rekord.html:20 bpp/templates/browse/praca.html:50
 #: django_bpp/templates/multiseek/results.html:18
 #: ewaluacja_optymalizuj_publikacje/templates/ewaluacja_optymalizuj_publikacje/historia.html:9
@@ -3315,31 +3099,24 @@ msgstr "Value"
 msgid "Brak metadanych Dublin Core dla tego rekordu."
 msgstr "No Dublin Core metadata for this record."
 
-# | msgid "tytuł oryginalny"
-# | msgid "Tytuł pracy"
 #: bpp/templates/browse/praca_tabela.html:6
 #: oswiadczenia/templates/oswiadczenia/wydruk_oswiadczen.html:42
 #: rozbieznosci/templates/rozbieznosci/index.html:54
 msgid "Tytuł:"
 msgstr "Title:"
 
-# | msgid "autorzy"
-# | msgid "Autorzy"
 #: bpp/templates/browse/praca_tabela.html:23
 msgid "Autorzy:"
 msgstr "Authors:"
 
-# | msgid "Szczegóły"
 #: bpp/templates/browse/praca_tabela.html:42
 msgid "Szczegóły:"
 msgstr "Details:"
 
-# | msgid "Strona WWW"
 #: bpp/templates/browse/praca_tabela.html:132
 msgid "Strona WWW:"
 msgstr "Website:"
 
-# | msgid "import danych"
 #: bpp/templates/browse/praca_tabela.html:150
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/autorzy_list.html:59
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/udzialy_za_calosc_list.html:198
@@ -3358,7 +3135,6 @@ msgstr "📋 Show BibTeX"
 msgid "Rok:"
 msgstr "Year:"
 
-# | msgid "Język strony"
 #: bpp/templates/browse/praca_tabela.html:265
 #: bpp/templates/browse/praca_tabela_mono.html:199
 msgid "Język:"
@@ -3370,7 +3146,6 @@ msgstr "Language:"
 msgid "Typ MNiSW:"
 msgstr "MNiSW type:"
 
-# | msgid "Punkty MNiSW"
 #: bpp/templates/browse/praca_tabela.html:331
 msgid "Punkty MNiSW:"
 msgstr "MNiSW points:"
@@ -3381,12 +3156,10 @@ msgstr "MNiSW points:"
 msgid "Liczba arkuszy wydawniczych:"
 msgstr "Publisher's sheets:"
 
-# | msgid "Punktacja wewnętrzna"
 #: bpp/templates/browse/praca_tabela.html:398
 msgid "Punktacja wewnętrzna:"
 msgstr "Internal score:"
 
-# | msgid "Rekordy powiązane (%(liczba)s):"
 #: bpp/templates/browse/praca_tabela.html:417
 msgid "Rekordy powiązane"
 msgstr "Related records"
@@ -3397,7 +3170,6 @@ msgstr "Related records"
 msgid "Praca recenzowana:"
 msgstr "Peer-reviewed:"
 
-# | msgid "Odpowiedzialność za powstanie pracy:"
 #: bpp/templates/browse/praca_tabela.html:442
 msgid "Odpowiedzialność za powstanie pracy"
 msgstr "Responsibility for the work"
@@ -3408,23 +3180,19 @@ msgstr "Responsibility for the work"
 msgid "Rekord utworzony:"
 msgstr "Record created:"
 
-# | msgid "Rekord utworzony:"
 #: bpp/templates/browse/praca_tabela.html:465
 msgid "Rekord zaktualizowany:"
 msgstr "Record updated:"
 
-# | msgid "Zewnętrzna baza danych:"
 #: bpp/templates/browse/praca_tabela.html:473
 msgid "Zewnętrzna<br/>baza danych:"
 msgstr "External<br/>database:"
 
-# | msgid "ranking autorów"
 #: bpp/templates/browse/praca_tabela.html:486
 #: bpp/templates/browse/praca_tabela_mono.html:615
 msgid "Punkty i sloty autorów"
 msgstr "Author points and slots"
 
-# | msgid "Oświadczenie KEN"
 #: bpp/templates/browse/praca_tabela.html:504
 msgid "Oświadczenia"
 msgstr "Statements"
@@ -3434,7 +3202,6 @@ msgstr "Statements"
 msgid "Punkty i sloty dyscyplin"
 msgstr "Discipline points and slots"
 
-# | msgid "\"Odpięte\" dyscypliny"
 #: bpp/templates/browse/praca_tabela.html:621
 msgid "\"Odpięte\" dyscypliny:"
 msgstr "\"Unpinned\" disciplines:"
@@ -3453,13 +3220,10 @@ msgstr "Full list of authors (%(liczba)s)"
 msgid "Zwiń listę autorów"
 msgstr "Collapse the list of authors"
 
-# | msgid "Pełny rekord"
-# | msgid "Typ rekordu"
 #: bpp/templates/browse/praca_tabela_mono.html:83
 msgid "Edycja rekordu"
 msgstr "Edit record"
 
-# | msgid "Pokaż prosty rekord"
 #: bpp/templates/browse/praca_tabela_mono.html:98
 msgid "Dodaj nowy rekord"
 msgstr "Add a new record"
@@ -3473,7 +3237,6 @@ msgstr "Bibliographic description"
 msgid "Opis bibliograficzny - kliknij aby skopiować do schowka"
 msgstr "Bibliographic description - click to copy to clipboard"
 
-# | msgid "logowanie"
 #: bpp/templates/browse/praca_tabela_mono.html:125
 #: django_bpp/templates/multiseek/report-body-bibtex.html:15
 msgid "Skopiowane!"
@@ -3483,7 +3246,6 @@ msgstr "Copied!"
 msgid "Kliknij opis aby skopiować do schowka"
 msgstr "Click the description to copy it to the clipboard"
 
-# | msgid "źródła"
 #: bpp/templates/browse/praca_tabela_mono.html:140
 msgid "Źródło:"
 msgstr "Source:"
@@ -3501,7 +3263,6 @@ msgstr "See the parent publication"
 msgid "Link do PBN"
 msgstr "Link to PBN"
 
-# | msgid "wydawcy"
 #: bpp/templates/browse/praca_tabela_mono.html:186
 msgid "Wydawca:"
 msgstr "Publisher:"
@@ -3527,7 +3288,6 @@ msgstr "Access mode:"
 msgid "Wersja tekstu:"
 msgstr "Text version:"
 
-# | msgid "licencje"
 #: bpp/templates/browse/praca_tabela_mono.html:258
 msgid "Licencja:"
 msgstr "Licence:"
@@ -3783,19 +3543,16 @@ msgstr "Browse by %(nazwa)s"
 msgid "Przeglądaj wg jednostki"
 msgstr "Browse by unit"
 
-# | msgid "źródła"
 #: bpp/templates/browse/uczelnia.html:134 bpp/templates/browse/zrodla.html:11
 #: bpp/templates/browse/zrodlo.html:11
 #: przemapuj_zrodlo/templates/przemapuj_zrodlo/przemapuj.html:11
 msgid "Źródła"
 msgstr "Sources"
 
-# | msgid "przeglądaj"
 #: bpp/templates/browse/uczelnia.html:135
 msgid "Przeglądaj czasopisma"
 msgstr "Browse journals"
 
-# | msgid "wydawcy"
 #: bpp/templates/browse/uczelnia.html:143 bpp/templates/browse/wydawca.html:15
 #: bpp/templates/browse/wydawcy.html:12
 msgid "Wydawcy"
@@ -3821,7 +3578,6 @@ msgstr "News"
 msgid "Zarządzaj aktualnościami"
 msgstr "Manage news"
 
-# | msgid "artykuł"
 #: bpp/templates/browse/uczelnia.html:224
 msgid "Dodaj artykuł"
 msgstr "Add article"
@@ -3840,7 +3596,6 @@ msgstr "No news published."
 msgid "Wybierz %(co)s"
 msgstr "Choose a %(co)s"
 
-# | msgid "Przeglądaj wg jednostki"
 #: bpp/templates/browse/uczelnia.html:320 bpp/templates/browse/uczelnia.html:357
 #: bpp/templates/browse/uczelnia.html:411 bpp/templates/browse/uczelnia.html:447
 msgid "Zarządzaj jednostkami"
@@ -3851,7 +3606,6 @@ msgstr "Manage units"
 msgid "Ustawienia dla uczelni"
 msgstr "Settings for the institution"
 
-# | msgid "Bibliografia Publikacji %(skrot)s"
 #: bpp/templates/browse/uczelnia.html:498
 msgid "Poznaj Bibliografię Publikacji Pracowników"
 msgstr "Discover BPP"
@@ -3953,7 +3707,6 @@ msgstr "Show all publishers"
 msgid "Strona %(numer)s z %(stron)s (%(liczba)s %(wydawcow_strony)s)"
 msgstr "Page %(numer)s of %(stron)s (%(liczba)s %(wydawcow_strony)s)"
 
-# | msgid "źródła"
 #: bpp/templates/browse/zrodla.html:20 bpp/templates/browse/zrodla.html:31
 msgid "Indeks źródeł"
 msgstr "Index of sources"
@@ -4021,7 +3774,6 @@ msgstr "Disciplines in research evaluation"
 msgid "Rok %(rok)s"
 msgstr "Year %(rok)s"
 
-# | msgid "licencje"
 #: bpp/templates/licencje/licencje.html:32
 msgid "Licencje"
 msgstr "Licences"
@@ -4060,7 +3812,6 @@ msgstr ""
 "access credentials for the Clarivate API. The institution is responsible for "
 "compliance with the licence terms of the data sources."
 
-# | msgid "Oprogramowanie"
 #: bpp/templates/licencje/licencje.html:60
 msgid "Oprogramowanie zewnętrzne"
 msgstr "Third-party software"
@@ -4075,14 +3826,12 @@ msgstr ""
 "fonts, icons), distributed under their own licences. Below is a list of these "
 "components with versions, licences and full licence texts."
 
-# | msgid "Poprzednia"
 #: bpp/templates/pagination.html:5 bpp/templates/pagination.html:8
 #: django_bpp/templates/pagination/pagination.html:8
 #: django_bpp/templates/pagination/pagination.html:11
 msgid "poprzednia"
 msgstr "previous"
 
-# | msgid "Następna"
 #: bpp/templates/pagination.html:40 bpp/templates/pagination.html:43
 #: django_bpp/templates/pagination/pagination.html:28
 #: django_bpp/templates/pagination/pagination.html:31
@@ -4095,7 +3844,6 @@ msgstr "previous"
 msgid "następna"
 msgstr "next"
 
-# | msgid "ranking autorów"
 #: bpp/templates/raporty/ranking-autorow.html:17
 #: bpp/templates/raporty/strona_raportow/index.html:20
 #: bpp/templates/raporty/strona_raportow/ranking-autorow.html:5
@@ -4107,28 +3855,21 @@ msgstr "next"
 msgid "Ranking autorów"
 msgstr "Author ranking"
 
-# | msgid "raport slotów - autor"
-# | msgid "Raport autora"
 #: bpp/templates/raporty/raport_jednostek_autorow_2012/raport_autorow.html:6
 #: nowe_raporty/seeding/definicje.py:334
 msgid "Raport autorów"
 msgstr "Author report"
 
-# | msgid "Ranking autorów za lata %(od_roku)s - %(do_roku)s"
 #: bpp/templates/raporty/raport_jednostek_autorow_2012/raport_autorow.html:9
 #, python-format
 msgid "%(autor)s, lata %(rok_min)s - %(rok_max)s"
 msgstr "%(autor)s, years %(rok_min)s - %(rok_max)s"
 
-# | msgid "ranking autorów"
-# | msgid "Ranking autorów za rok %(rok)s"
-# | msgid "Raport za rok %(rok)s"
 #: bpp/templates/raporty/raport_jednostek_autorow_2012/raport_autorow.html:11
 #, python-format
 msgid "%(autor)s - rok %(rok_min)s"
 msgstr "%(autor)s - year %(rok_min)s"
 
-# | msgid "Osiągnięcia naukowe"
 #: bpp/templates/raporty/raport_jednostek_autorow_2012/raport_common.html:12
 msgid "I. Osiągnięcia naukowe i twórcze"
 msgstr "I. Scientific and creative achievements"
@@ -4177,7 +3918,6 @@ msgstr "2.1 Authorship of a scientific monograph (up to 3 authors)"
 msgid "2.2 Autorstwo rozdziału w monografii naukowej"
 msgstr "2.2 Authorship of a chapter in a scientific monograph"
 
-# | msgid "Zobacz jednostkę"
 #: bpp/templates/raporty/raport_jednostek_autorow_2012/raport_jednostek.html:6
 #: nowe_raporty/seeding/definicje.py:340
 msgid "Raport jednostek"
@@ -4197,7 +3937,6 @@ msgstr "%(jednostka)s - year %(rok_min)s"
 msgid "Artykuły w czasopismach"
 msgstr "Journal articles"
 
-# | msgid "tytuł oryginalny"
 #: bpp/templates/raporty/raport_komisji_centralnej/punktacja.html:13
 msgid "Prace oryginalne"
 msgstr "Original papers"
@@ -4218,9 +3957,6 @@ msgstr "Multicentre studies"
 msgid "Monografie (autor/redaktor)"
 msgstr "Monographs (author/editor)"
 
-# | msgid "Wydział"
-# | msgid "rozdział"
-# | msgid "Rozdziały"
 #: bpp/templates/raporty/raport_komisji_centralnej/punktacja.html:67
 msgid "Rozdziały z książek"
 msgstr "Book chapters"
@@ -4238,32 +3974,24 @@ msgstr "Total points"
 msgid "Brak rekordów."
 msgstr "No records."
 
-# | msgid "Pobierz plik"
-# | msgid "Pobierz raport"
 #: bpp/templates/raporty/strona_raportow/index.html:5
 msgid "Wybierz rodzaj raportu"
 msgstr "Choose the report type"
 
-# | msgid "raporty"
 #: bpp/templates/raporty/strona_raportow/index.html:10
 #: bpp/templates/raporty/strona_raportow/index.html:15
 #: bpp/templates/raporty/strona_raportow/ranking-autorow.html:14
 msgid "Raporty"
 msgstr "Reports"
 
-# | msgid "Pobierz plik"
-# | msgid "Pobierz raport"
 #: bpp/templates/raporty/strona_raportow/index.html:17
 msgid "Wybierz rodzaj raportu:"
 msgstr "Choose the report type:"
 
-# | msgid "Nie udało się wygenerować pliku. Spróbuj ponownie później."
-# | msgid "Nie udało się wygenerować raportu"
 #: bpp/templates/raporty/strona_raportow/ostatnio_wygenerowane.html:14
 msgid "Nie znaleziono ostatnio wygenerowanych raportów."
 msgstr "No recently generated reports found."
 
-# | msgid "Wybierz %(co)s"
 #: bpp/templates/raporty/strona_raportow/ranking-autorow.html:16
 msgid "Wybierz rok:"
 msgstr "Choose year:"
@@ -4280,7 +4008,6 @@ msgstr "This record has been removed from the bibliography."
 msgid "Ten rekord został usunięty z bibliografii"
 msgstr "This record has been removed from the bibliography"
 
-# | msgid "Wpisz frazę do wyszukania"
 #: bpp/templates/rekord_usuniety.html:42
 msgid "Przejdź do wyszukiwania"
 msgstr "Go to search"
@@ -4295,16 +4022,11 @@ msgstr "Affiliation: %(miejsce)s"
 msgid "Jednostka: %(miejsce)s (bez afiliacji)"
 msgstr "Unit: %(miejsce)s (no affiliation)"
 
-# | msgid "Jednostki"
-# | msgid "Jednostka:"
 #: bpp/templatetags/prace.py:533
 #, python-format
 msgid "Jednostka: %(miejsce)s"
 msgstr "Unit: %(miejsce)s"
 
-# | msgid "Dyscypliny naukowe w ewaluacji"
-# | msgid "Dyscypliny naukowe"
-# | msgid "Dyscyplina naukowa"
 #: bpp/templatetags/prace.py:538
 #, python-format
 msgid "Dyscyplina: %(nazwa)s"
@@ -4346,12 +4068,10 @@ msgstr "Biography"
 msgid "O mnie"
 msgstr "About me"
 
-# | msgid "Opis bibliograficzny"
 #: bpp/util/biogram.py:31
 msgid "Nota biograficzna"
 msgstr "Biographical note"
 
-# | msgid "Stopnie naukowe"
 #: bpp/util/biogram.py:32
 msgid "Zainteresowania naukowe"
 msgstr "Research interests"
@@ -4367,19 +4087,14 @@ msgstr "Record"
 msgid "Pobierz rekord o UID \"%(new_value)s\" z serwera PBNu"
 msgstr ""
 
-# | msgid "książka"
 #: bpp/views/browse.py:616
 msgid "Książki"
 msgstr "Books"
 
-# | msgid "Wydział"
-# | msgid "rozdział"
 #: bpp/views/browse.py:617
 msgid "Rozdziały"
 msgstr "Chapters"
 
-# | msgid "ranking autorów"
-# | msgid "Ranking autorów za rok %(rok)s"
 #: bpp/views/browse.py:902
 #, python-format
 msgid "Raport za rok %(rok)s"
@@ -4428,7 +4143,6 @@ msgstr ""
 "Conditions on fields that are not available here were removed from the saved search "
 "form: {pola}. Please check the search criteria."
 
-# | msgid "Zamknij wyszukiwanie"
 #: bpp/views/mymultiseek.py:293 bpp/views/mymultiseek.py:513
 #: django_bpp/templates/multiseek/live-results.html:9
 msgid "Rezultat wyszukiwania"
@@ -4438,21 +4152,14 @@ msgstr "Search results"
 msgid "Formularz o tej nazwie należy do innego użytkownika — wybierz inną nazwę."
 msgstr "A form with this name belongs to another user — please choose a different name."
 
-# | msgid "Punkty MNiSW"
-# | msgid "Punkty MNiSW w latach"
 #: bpp/wykresy_lat.py:35
 msgid "Punkty MNiSW czasopisma w latach"
 msgstr "Journal MNiSW points by year"
 
-# | msgid "impact factor"
-# | msgid "Impact Factor w latach"
 #: bpp/wykresy_lat.py:36
 msgid "Impact Factor czasopisma w latach"
 msgstr "Journal Impact Factor by year"
 
-# | msgid "ranking autorów"
-# | msgid "liczba autorów"
-# | msgid "deduplikator autorów"
 #: deduplikator_autorow/templates/deduplikator_autorow/duplicate_authors.html:16
 msgid "Deduplikator autorów"
 msgstr "Author deduplicator"
@@ -4461,8 +4168,6 @@ msgstr "Author deduplicator"
 msgid "Szukaj autora po nazwisku..."
 msgstr "Search author by surname..."
 
-# | msgid "Autorzy publikacji"
-# | msgid "deduplikator publikacji"
 #: deduplikator_publikacji/templates/deduplikator_publikacji/duplicate_publications.html:14
 msgid "Deduplikator publikacji"
 msgstr "Publication deduplicator"
@@ -4488,8 +4193,6 @@ msgstr "Year from:"
 msgid "Rok do:"
 msgstr "Year to:"
 
-# | msgid "źródła"
-# | msgid "Indeks źródeł"
 #: deduplikator_publikacji/templates/deduplikator_publikacji/duplicate_publications.html:148
 msgid "Ignoruj źródło"
 msgstr "Ignore source"
@@ -4530,28 +4233,20 @@ msgstr "Confirm as duplicate"
 msgid "Nie jest duplikatem"
 msgstr "Not a duplicate"
 
-# | msgid "Wierszy na stronie"
 #: deduplikator_publikacji/templates/deduplikator_publikacji/duplicate_publications.html:272
 msgid "Jesteś na stronie"
 msgstr "You are on page"
 
-# | msgid "źródła"
-# | msgid "Indeks źródeł"
-# | msgid "deduplikator źródeł"
 #: deduplikator_zrodel/templates/deduplikator_zrodel/duplicate_sources.html:19
 msgid "Deduplikator Źródeł"
 msgstr "Source Deduplicator"
 
-# | msgid "źródła"
-# | msgid "Indeks źródeł"
-# | msgid "deduplikator źródeł"
 #: deduplikator_zrodel/templates/deduplikator_zrodel/duplicate_sources.html:23
 #: deduplikator_zrodel/templates/deduplikator_zrodel/duplicate_sources.html:28
 #: deduplikator_zrodel/templates/deduplikator_zrodel/scan_zrodel_for_duplicates.html:9
 msgid "Deduplikator źródeł"
 msgstr "Source deduplicator"
 
-# | msgid "Zobacz jednostkę"
 #: deduplikator_zrodel/templates/deduplikator_zrodel/duplicate_sources.html:37
 msgid "zobacz postęp"
 msgstr "see progress"
@@ -4577,13 +4272,10 @@ msgstr "Put aside"
 msgid "Pobierz XLSX"
 msgstr "Download XLSX"
 
-# | msgid "Przywróć wszystkie"
 #: deduplikator_zrodel/templates/deduplikator_zrodel/duplicate_sources.html:107
 msgid "Przywróć wszystkie odłożone"
 msgstr "Restore all put aside"
 
-# | msgid "źródła"
-# | msgid "Źródło"
 #: deduplikator_zrodel/templates/deduplikator_zrodel/duplicate_sources.html:116
 msgid "Źródło główne"
 msgstr "Main source"
@@ -4619,15 +4311,10 @@ msgstr "No pairs put aside."
 msgid "Brak par do sprawdzenia."
 msgstr "No pairs to check."
 
-# | msgid "źródła"
-# | msgid "Indeks źródeł"
-# | msgid "deduplikator źródeł"
 #: deduplikator_zrodel/templates/deduplikator_zrodel/scan_zrodel_for_duplicates.html:5
 msgid "Skanowanie duplikatów źródeł"
 msgstr "Scanning for duplicate sources"
 
-# | msgid "logowanie"
-# | msgid "Sortowanie"
 #: deduplikator_zrodel/templates/deduplikator_zrodel/scan_zrodel_for_duplicates.html:10
 msgid "Skanowanie"
 msgstr "Scanning"
@@ -4640,7 +4327,6 @@ msgstr "&larr; Back to the list of duplicates"
 msgid "Skanowanie zakończone"
 msgstr "Scanning finished"
 
-# | msgid "Zwiń listę autorów"
 #: deduplikator_zrodel/templates/deduplikator_zrodel/scan_zrodel_for_duplicates_result.html:17
 msgid "Zobacz listę duplikatów"
 msgstr "See the list of duplicates"
@@ -4653,8 +4339,6 @@ msgstr ""
 msgid "Recent Actions"
 msgstr ""
 
-# | msgid "zmiana hasła"
-# | msgid "Zmiana hasła"
 #: django_bpp/forms.py:46 django_bpp/forms.py:58
 msgid "Zmień hasło"
 msgstr "Change password"
@@ -4899,7 +4583,6 @@ msgstr ""
 msgid "Save and continue editing"
 msgstr ""
 
-# | msgid "Brak uprawnień"
 #: django_bpp/templates/auth_server/forbidden.html:10
 msgid "Brak uprawnień — BPP"
 msgstr "No permission — BPP"
@@ -4908,7 +4591,6 @@ msgstr "No permission — BPP"
 msgid "To narzędzie jest dostępne tylko dla administratorów systemu"
 msgstr "This tool is available only to system administrators"
 
-# | msgid "Zaloguj się"
 #: django_bpp/templates/auth_server/forbidden.html:27
 msgid "Wyloguj się"
 msgstr "Log out"
@@ -4933,7 +4615,6 @@ msgstr "Access to administrative tools"
 msgid "Niepoprawna nazwa użytkownika lub hasło."
 msgstr "Incorrect username or password."
 
-# | msgid "Użytkownicy"
 #: django_bpp/templates/auth_server/login.html:24
 msgid "Nazwa użytkownika"
 msgstr "Username"
@@ -4944,7 +4625,6 @@ msgstr "Username"
 msgid "Hasło"
 msgstr "Password"
 
-# | msgid "zaloguj"
 #: django_bpp/templates/auth_server/login.html:32
 msgid "Zaloguj"
 msgstr "Log in"
@@ -4953,8 +4633,6 @@ msgstr "Log in"
 msgid "SERWER TESTOWY"
 msgstr "TEST SERVER"
 
-# | msgid ""
-# | "Bibliografia Publikacji Pracowników %(nazwa)s — baza publikacji naukowych."
 #: django_bpp/templates/bare.html:23
 #, python-format
 msgid "%(system)s %(nazwa)s — baza publikacji naukowych."
@@ -5007,10 +4685,6 @@ msgstr "Software"
 msgid "wersja"
 msgstr "version"
 
-# | msgid ""
-# | "Dokument wygenerowano przy pomocy systemu Bibliografia Publikacji "
-# | "Pracowników w wersji <strong>%(wersja_bpp)s</strong> dnia "
-# | "<strong>%(dzien)s o godzinie %(godzina)s</strong>"
 #: django_bpp/templates/base_footer.html:28
 #, python-format
 msgid ""
@@ -5299,8 +4973,6 @@ msgstr "PBN data out of date"
 msgid "Niektóre dane PBN nie są aktualne lub nigdy nie zostały pobrane:"
 msgstr "Some PBN data is out of date or has never been downloaded:"
 
-# | msgid "Pobieranie danych z RAD-on…"
-# | msgid "pobieranie danych z PBN"
 #: django_bpp/templates/includes/pbn_freshness_warning.html:22
 msgid "Przejdź do pobierania danych PBN"
 msgstr "Go to PBN data download"
@@ -5309,7 +4981,6 @@ msgstr "Go to PBN data download"
 msgid "Stronicowanie tabeli krzyżowej"
 msgstr "Pivot table pagination"
 
-# | msgid "Poprzednia"
 #: django_bpp/templates/multiseek/_pivot-pager.html:23
 #: django_bpp/templates/pagination/pagination.html:8
 msgid "Poprzednia strona"
@@ -5319,13 +4990,11 @@ msgstr "Previous page"
 msgid "Bieżąca strona"
 msgstr "Current page"
 
-# | msgid "Strona autora: %(autor)s"
 #: django_bpp/templates/multiseek/_pivot-pager.html:39
 #, python-format
 msgid "Strona %(numer)s"
 msgstr "Page %(numer)s"
 
-# | msgid "Następna"
 #: django_bpp/templates/multiseek/_pivot-pager.html:47
 #: django_bpp/templates/pagination/pagination.html:28
 msgid "Następna strona"
@@ -5412,12 +5081,10 @@ msgstr "Print removed only"
 msgid "Wyświetlam listę rekordów usuniętych ręcznie z zapytania."
 msgstr "Showing records manually removed from the query."
 
-# | msgid "Pokaż wszystkie źródła"
 #: django_bpp/templates/multiseek/common-results.html:114
 msgid "Pokaż wszystkie rekordy"
 msgstr "Show all records"
 
-# | msgid "Wyszukiwanie globalne"
 #: django_bpp/templates/multiseek/index.html:8
 msgid "wyszukiwanie zaawansowane"
 msgstr "advanced search"
@@ -5426,7 +5093,6 @@ msgstr "advanced search"
 msgid "szukaj"
 msgstr "search"
 
-# | msgid "raporty"
 #: django_bpp/templates/multiseek/index.html:36
 msgid "Raport"
 msgstr "Report"
@@ -5516,7 +5182,6 @@ msgstr "Search results preview"
 msgid "Razem:"
 msgstr "Total:"
 
-# | msgid "Zamknij wyszukiwanie"
 #: django_bpp/templates/multiseek/paginator.html:8
 msgid "Zawęź w wyszukiwarce"
 msgstr "Refine in search"
@@ -5659,7 +5324,6 @@ msgstr "Type"
 msgid "Suma:"
 msgstr "Total:"
 
-# | msgid "Zamknij wyszukiwanie"
 #: django_bpp/templates/multiseek/results.html:13
 msgid "Rezultaty wyszukiwania"
 msgstr "Search results"
@@ -5679,7 +5343,6 @@ msgstr "Click to change the title"
 msgid "Zapisz"
 msgstr "Save"
 
-# | msgid "Zamknij wyszukiwanie"
 #: django_bpp/templates/multiseek/title.html:16
 #: django_bpp/templates/multiseek/title.html:17
 msgid "Zmień tytuł wyszukiwania"
@@ -5689,8 +5352,6 @@ msgstr "Change search title"
 msgid "Paginacja"
 msgstr "Pagination"
 
-# | msgid "Strona autora: %(autor)s"
-# | msgid "Strona %(numer)s"
 #: django_bpp/templates/pagination/pagination.html:19
 #, python-format
 msgid "Strona %(page)s"
@@ -5700,12 +5361,10 @@ msgstr "Page %(page)s"
 msgid "Other"
 msgstr ""
 
-# | msgid "logowanie"
 #: django_bpp/templates/registration/logged_out.html:10
 msgid "Wylogowano"
 msgstr "Logged out"
 
-# | msgid "logowanie"
 #: django_bpp/templates/registration/login.html:10
 msgid "Logowanie"
 msgstr "Log in"
@@ -5714,12 +5373,10 @@ msgstr "Log in"
 msgid "Zaloguj się kontem Microsoft"
 msgstr "Log in with a Microsoft account"
 
-# | msgid "Zaloguj się"
 #: django_bpp/templates/registration/login.html:32
 msgid "Zaloguj się przez ORCID"
 msgstr "Log in with ORCID"
 
-# | msgid "zmiana hasła"
 #: django_bpp/templates/registration/login.html:37
 msgid "Zapomniałem/am hasła."
 msgstr "I forgot my password."
@@ -5736,7 +5393,6 @@ msgstr ""
 "If you reach this page after clicking a link to a function, it may mean that your "
 "account does not have the permissions to use it."
 
-# | msgid "zmiana hasła"
 #: django_bpp/templates/registration/password_change_done.html:5
 #: django_bpp/templates/registration/password_change_done.html:10
 #: django_bpp/templates/registration/password_change_external.html:5
@@ -5825,7 +5481,6 @@ msgstr ""
 "Press the <kbd>/</kbd> (slash) key to quickly find publications, authors, "
 "departments, units..."
 
-# | msgid "SERWER TESTOWY - ZMIANY MOGĄ BYĆ NADPISANE BEZ OSTRZEŻENIA"
 #: django_bpp/templates/test_server_detection.html:53
 msgid "SERWER TESTOWY - ZMIANY MOGĄ ZOSTAĆ NADPISANE BEZ OSTRZEŻENIA"
 msgstr "TEST SERVER - CHANGES MAY BE OVERWRITTEN WITHOUT WARNING"
@@ -5895,14 +5550,12 @@ msgstr "author ranking"
 msgid "ewaluacja"
 msgstr "evaluation"
 
-# | msgid "Liczba prac"
 #: django_bpp/templates/top_bar.html:100
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/autorzy_list.html:242
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/udzialy_za_calosc_list.html:187
 msgid "liczba N"
 msgstr "number N"
 
-# | msgid "Metryki ewaluacyjne"
 #: django_bpp/templates/top_bar.html:101
 msgid "metryki ewaluacyjne"
 msgstr "evaluation metrics"
@@ -5911,7 +5564,6 @@ msgstr "evaluation metrics"
 msgid "metryki jednostek (PDF)"
 msgstr "unit metrics (PDF)"
 
-# | msgid "Raport wydziałów"
 #: django_bpp/templates/top_bar.html:103
 msgid "metryki wydziałów (PDF)"
 msgstr "faculty metrics (PDF)"
@@ -5920,7 +5572,6 @@ msgstr "faculty metrics (PDF)"
 msgid "kompletność danych POL-on"
 msgstr "POL-on data completeness"
 
-# | msgid "Autoryzacja aplikacji"
 #: django_bpp/templates/top_bar.html:105
 msgid "optymalizacja ewaluacji"
 msgstr "evaluation optimization"
@@ -5961,7 +5612,6 @@ msgstr "authorize PBN API"
 msgid "Import z PBN"
 msgstr "Import from PBN"
 
-# | msgid "Pobieranie danych z RAD-on…"
 #: django_bpp/templates/top_bar.html:143
 msgid "pobieranie danych z PBN"
 msgstr "download data from PBN"
@@ -5974,15 +5624,10 @@ msgstr "send statements to PBN"
 msgid "kolejka eksportu do PBN"
 msgstr "PBN export queue"
 
-# | msgid "raport slotów - autor"
-# | msgid "Raport autora"
-# | msgid "Raport autorów"
 #: django_bpp/templates/top_bar.html:146
 msgid "importer autorów PBN"
 msgstr "PBN author importer"
 
-# | msgid "ranking autorów"
-# | msgid "liczba autorów"
 #: django_bpp/templates/top_bar.html:147 django_bpp/templates/top_bar.html:182
 msgid "deduplikator autorów"
 msgstr "author deduplicator"
@@ -5991,13 +5636,10 @@ msgstr "author deduplicator"
 msgid "komparator PBN"
 msgstr "PBN comparator"
 
-# | msgid "Raport wydziałów"
 #: django_bpp/templates/top_bar.html:151
 msgid "komparator udziałów PBN"
 msgstr "PBN shares comparator"
 
-# | msgid "Brak publikacji"
-# | msgid "Eksport publikacji"
 #: django_bpp/templates/top_bar.html:152
 msgid "komparator publikacji PBN"
 msgstr "PBN publication comparator"
@@ -6010,8 +5652,6 @@ msgstr "PBN source comparator"
 msgid "źródła skasowane w PBN"
 msgstr "sources deleted in PBN"
 
-# | msgid "Informacje dodatkowe"
-# | msgid "Informacje"
 #: django_bpp/templates/top_bar.html:162
 msgid "operacje"
 msgstr "operations"
@@ -6040,7 +5680,6 @@ msgstr "import employees and units"
 msgid "import z POLON"
 msgstr "import from POLON"
 
-# | msgid "Eksport tabeli:"
 #: django_bpp/templates/top_bar.html:169
 #: import_polon/templates/import_polon/import_pliku_absencji.html:11
 #: import_polon/templates/import_polon/importplikuabsencji_form.html:10
@@ -6066,8 +5705,6 @@ msgstr "import ministerial lists"
 msgid "import list IF"
 msgstr "import IF lists"
 
-# | msgid "Druga dyscyplina:"
-# | msgid "Udział dyscyplin"
 #: django_bpp/templates/top_bar.html:172
 #: import_dyscyplin/templates/import_dyscyplin/import_dyscyplin_detail.html:11
 #: import_dyscyplin/templates/import_dyscyplin/import_dyscyplin_form.html:11
@@ -6088,13 +5725,10 @@ msgstr "source discipline discrepancies"
 msgid "rozbieżności punktacji/kwartyli"
 msgstr "score/quartile discrepancies"
 
-# | msgid "Autorzy publikacji"
 #: django_bpp/templates/top_bar.html:184
 msgid "deduplikator publikacji"
 msgstr "publication deduplicator"
 
-# | msgid "źródła"
-# | msgid "Indeks źródeł"
 #: django_bpp/templates/top_bar.html:186
 msgid "deduplikator źródeł"
 msgstr "source deduplicator"
@@ -6103,7 +5737,6 @@ msgstr "source deduplicator"
 msgid "eksport ISSNów"
 msgstr "export ISSNs"
 
-# | msgid "Nie znaleziono źródeł"
 #: django_bpp/templates/top_bar.html:189
 #: import_punktacji_zrodel/templates/import_punktacji_zrodel/import_punktacji_zrodel.html:11
 #: import_punktacji_zrodel/templates/import_punktacji_zrodel/importpunktacjizrodel_form_scopus.html:7
@@ -6116,28 +5749,18 @@ msgstr "import source scores"
 msgid "redagowanie"
 msgstr "editing"
 
-# | msgid "Brak publikacji"
-# | msgid "Eksport publikacji"
 #: django_bpp/templates/top_bar.html:207
 msgid "Import publikacji"
 msgstr "Import publications"
 
-# | msgid "Zobacz wydawnictwo nadrzędne"
-# | msgid "Wydawnictwo nadrzędne"
-# | msgid "wydawnictwo ciągłe"
 #: django_bpp/templates/top_bar.html:218
 msgid "Wydawnictwo Ciągłe"
 msgstr "Journal articles"
 
-# | msgid "Zobacz wydawnictwo nadrzędne"
-# | msgid "Wydawnictwo nadrzędne"
-# | msgid "wydawnictwo zwarte"
 #: django_bpp/templates/top_bar.html:223
 msgid "Wydawnictwo Zwarte"
 msgstr "Books and chapters"
 
-# | msgid "Brak publikacji"
-# | msgid "Szukaj publikacji"
 #: django_bpp/templates/top_bar.html:233
 msgid "Zgłoszenia publikacji"
 msgstr "Publication submissions"
@@ -6166,7 +5789,6 @@ msgstr "my profile"
 msgid "zmiana hasła"
 msgstr "change password"
 
-# | msgid "zalogowany/a jako %(uzytkownik)s"
 #: django_bpp/templates/top_bar.html:275
 msgid "zaloguj jako inny użytkownik"
 msgstr "log in as another user"
@@ -6208,7 +5830,6 @@ msgstr "Dark mode"
 msgid "Przełącz tryb jasny / ciemny"
 msgstr "Toggle light / dark mode"
 
-# | msgid "ewaluacja"
 #: ewaluacja_common/templates/ewaluacja_common/_wybor_okresu.html:6
 msgid "Okres ewaluacji"
 msgstr "Evaluation period"
@@ -6225,8 +5846,6 @@ msgstr "No evaluation periods defined."
 msgid "dane na tej stronie dotyczą wybranego okresu"
 msgstr "the data on this page concerns the selected period"
 
-# | msgid "Autoryzacja aplikacji"
-# | msgid "optymalizacja ewaluacji"
 #: ewaluacja_dwudyscyplinowcy/templates/ewaluacja_dwudyscyplinowcy/index.html:16
 #: ewaluacja_optymalizacja/templates/ewaluacja_optymalizacja/author_works_detail.html:9
 #: ewaluacja_optymalizacja/templates/ewaluacja_optymalizacja/bulk_optimization_status.html:10
@@ -6249,7 +5868,6 @@ msgstr "the data on this page concerns the selected period"
 msgid "Optymalizacja ewaluacji"
 msgstr "Evaluation optimisation"
 
-# | msgid "Dyscyplina"
 #: ewaluacja_dwudyscyplinowcy/templates/ewaluacja_dwudyscyplinowcy/index.html:17
 msgid "Dwudyscyplinowcy"
 msgstr "Two-discipline authors"
@@ -6272,8 +5890,6 @@ msgstr ""
 "<strong>Grey mark</strong> - the subdiscipline does NOT match the disciplines of the "
 "source"
 
-# | msgid "Brak publikacji"
-# | msgid "Typ publikacji"
 #: ewaluacja_dwudyscyplinowcy/templates/ewaluacja_dwudyscyplinowcy/index.html:87
 msgid "Tytuł publikacji"
 msgstr "Publication title"
@@ -6286,13 +5902,10 @@ msgstr "Subdiscipline matches the disciplines of the source"
 msgid "Subdyscyplina NIE jest zgodna z dyscyplinami źródła"
 msgstr "Subdiscipline does NOT match the disciplines of the source"
 
-# | msgid "Brak publikacji"
 #: ewaluacja_dwudyscyplinowcy/templates/ewaluacja_dwudyscyplinowcy/index.html:130
 msgid "Brak publikacji ciągłych."
 msgstr "No serial publications."
 
-# | msgid "Autoryzacja aplikacji"
-# | msgid "optymalizacja ewaluacji"
 #: ewaluacja_dwudyscyplinowcy/templates/ewaluacja_dwudyscyplinowcy/index.html:140
 msgid "Powrót do optymalizacji ewaluacji"
 msgstr "Back to evaluation optimization"
@@ -6301,8 +5914,6 @@ msgstr "Back to evaluation optimization"
 msgid "Lista udziałów za rok - Liczba N"
 msgstr "List of shares per year - Number N"
 
-# | msgid "Liczba prac"
-# | msgid "liczba N"
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/autorzy_list.html:10
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/index.html:13
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/udzialy_za_calosc_list.html:10
@@ -6315,13 +5926,11 @@ msgstr "Number N"
 msgid "Lista udziałów za rok"
 msgstr "List of shares per year"
 
-# | msgid "Nazwisko i imię"
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/autorzy_list.html:25
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/udzialy_za_calosc_list.html:25
 msgid "Nazwisko lub imię"
 msgstr "Surname or first name"
 
-# | msgid "Wszystkie"
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/autorzy_list.html:32
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/autorzy_list.html:46
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/autorzy_list.html:55
@@ -6336,21 +5945,16 @@ msgstr "-- All --"
 msgid "- nie-raportowana"
 msgstr "- not reported"
 
-# | msgid "Druga dyscyplina:"
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/autorzy_list.html:38
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/udzialy_za_calosc_list.html:38
 msgid "Brak dyscyplin z danymi"
 msgstr "No disciplines with data"
 
-# | msgid "raporty"
-# | msgid "Raport"
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/autorzy_list.html:44
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/udzialy_za_calosc_list.html:44
 msgid "Raportowana:"
 msgstr "Reported:"
 
-# | msgid "raporty"
-# | msgid "Raport"
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/autorzy_list.html:47
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/udzialy_za_calosc_list.html:47
 msgid "Raportowana"
@@ -6361,7 +5965,6 @@ msgstr "Reported"
 msgid "Nie-raportowana"
 msgstr "Not reported"
 
-# | msgid "Rodzaj prawa:"
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/autorzy_list.html:65
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/udzialy_za_calosc_list.html:53
 msgid "Rodzaj autora:"
@@ -6380,29 +5983,22 @@ msgstr "No author types with data"
 msgid "Filtruj"
 msgstr "Filter"
 
-# | msgid "Wyczyść formularz"
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/autorzy_list.html:82
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/udzialy_za_calosc_list.html:70
 #: import_list_ministerialnych/templates/import_list_ministerialnych/wierszimportulistyministerialnej_list.html:119
 msgid "Wyczyść filtry"
 msgstr "Clear filters"
 
-# | msgid "Eksport"
-# | msgid "Eksport XLSX"
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/autorzy_list.html:89
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/udzialy_za_calosc_list.html:77
 msgid "Eksport do XLSX"
 msgstr "Export to XLSX"
 
-# | msgid "Powrót do strony głównej"
-# | msgid "Powrót do strony autora"
-# | msgid "Powrót do listy"
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/autorzy_list.html:92
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/udzialy_za_calosc_list.html:80
 msgid "Powrót"
 msgstr "Back"
 
-# | msgid "Podsumowanie dorobku w bazie danych"
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/autorzy_list.html:107
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/udzialy_za_calosc_list.html:95
 msgid "Podsumowanie dla wybranych filtrów:"
@@ -6422,9 +6018,6 @@ msgstr "<strong>Total shares - monographs:</strong>"
 msgid "Wymiar etatu<br>dla dyscypliny"
 msgstr "Employment fraction<br>for the discipline"
 
-# | msgid "Wydział"
-# | msgid "rozdział"
-# | msgid "rozdziałów"
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/autorzy_list.html:169
 msgid "Ilość udziałów"
 msgstr "Number of shares"
@@ -6434,8 +6027,6 @@ msgstr "Number of shares"
 msgid "Udziały - monografie"
 msgstr "Shares - monographs"
 
-# | msgid "raport slotów - autor"
-# | msgid "Raport autora"
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/autorzy_list.html:195
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/udzialy_za_calosc_list.html:139
 msgid "Rodzaj autora"
@@ -6460,23 +6051,18 @@ msgstr "No data to display. Make sure the number N for evaluation has been calcu
 msgid "Oblicz liczbę N"
 msgstr "Calculate number N"
 
-# | msgid "Lista udziałów za rok"
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/index.html:51
 msgid "Eksportuj udziały za rok"
 msgstr "Export shares for the year"
 
-# | msgid "Lista udziałów za cały okres"
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/index.html:56
 msgid "Lista udziałów za całość"
 msgstr "List of shares for the whole period"
 
-# | msgid "Brak publikacji"
-# | msgid "Eksport publikacji"
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/index.html:59
 msgid "Eksportuj udziały"
 msgstr "Export shares"
 
-# | msgid "Weryfikacja poprawności bazy"
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/index.html:64
 msgid "Weryfikuj poprawność bazy"
 msgstr "Verify the database"
@@ -6485,7 +6071,6 @@ msgstr "Verify the database"
 msgid "Liczba N dla poszczególnych dyscyplin"
 msgstr "Number N for individual disciplines"
 
-# | msgid "Liczba prac"
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/index.html:83
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/index.html:139
 msgid "Liczba N - średnia"
@@ -6495,7 +6080,6 @@ msgstr "Number N - average"
 msgid "Liczba 3N - ostateczna"
 msgstr "Number 3N - final"
 
-# | msgid "Zapisz"
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/index.html:119
 msgid "Zapisz sankcje"
 msgstr "Save sanctions"
@@ -6504,8 +6088,6 @@ msgstr "Save sanctions"
 msgid "Brak danych. Kliknij przycisk \"Oblicz liczbę N\" aby wygenerować dane."
 msgstr "No data. Click the \"Calculate number N\" button to generate the data."
 
-# | msgid "Dyscypliny naukowe w ewaluacji"
-# | msgid "Dyscypliny naukowe"
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/index.html:130
 msgid "Dyscypliny nieraportowane"
 msgstr "Unreported disciplines"
@@ -6526,19 +6108,14 @@ msgstr "Database correctness check - Number N"
 msgid "Weryfikacja poprawności bazy"
 msgstr "Database correctness check"
 
-# | msgid "Rodzaj prawa:"
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/weryfikuj_baze.html:25
 msgid "Rodzaj pracownika"
 msgstr "Employee type"
 
-# | msgid "ranking autorów"
-# | msgid "liczba autorów"
-# | msgid "Liczba autorów"
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/weryfikuj_baze.html:26
 msgid "Liczba rekordów"
 msgstr "Number of records"
 
-# | msgid "Skonfiguruj w module redagowania"
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/weryfikuj_baze.html:39
 msgid "Zobacz w module redagowania"
 msgstr "View in the editing module"
@@ -6555,8 +6132,6 @@ msgstr "Warning: Autor_Dyscyplina without employment type"
 msgid "<small>Te rekordy wymagają uzupełnienia informacji o rodzaju zatrudnienia.</small>"
 msgstr "<small>These records need the employment type to be filled in.</small>"
 
-# | msgid "Zobacz inne lata"
-# | msgid "Zobacz profil autora"
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/weryfikuj_baze.html:70
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/weryfikuj_baze.html:115
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/weryfikuj_baze.html:154
@@ -6568,8 +6143,6 @@ msgstr "See the problematic records"
 msgid "-- wybierz rodzaj --"
 msgstr "-- choose type --"
 
-# | msgid "Pokaż wszystkie źródła"
-# | msgid "Ustaw wszystkie wg źródła"
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/weryfikuj_baze.html:89
 msgid "Ustaw wszystkim"
 msgstr "Set for all"
@@ -6640,7 +6213,6 @@ msgstr "4. Autor_Dyscyplina with an incorrect sum of percentages"
 msgid "<small><strong>Przykłady problemów:</strong></small>"
 msgstr "<small><strong>Examples of problems:</strong></small>"
 
-# | msgid "Zobacz w BPP"
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/weryfikuj_baze.html:245
 msgid "Zobacz w admin"
 msgstr "View in admin"
@@ -6669,14 +6241,10 @@ msgstr "Needs attention"
 msgid "✓ Wszystkie rekordy zawierają poprawne dane"
 msgstr "✓ All records contain correct data"
 
-# | msgid "Powrót do strony głównej"
-# | msgid "Powrót do strony autora"
-# | msgid "Powrót do listy"
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/weryfikuj_baze.html:326
 msgid "Powrót do Liczby N"
 msgstr "Back to number N"
 
-# | msgid "Edytuj w panelu administracyjnym"
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/weryfikuj_baze.html:329
 msgid "Otwórz panel administracyjny"
 msgstr "Open the admin panel"
@@ -6695,7 +6263,6 @@ msgstr ""
 "key values with the author metrics. We welcome comments and ideas via technical "
 "support."
 
-# | msgid "Pierwsze nazwisko i imię"
 #: ewaluacja_metryki/templates/ewaluacja_metryki/lista.html:57
 msgid "Wpisz nazwisko lub imię"
 msgstr "Type surname or first name"
@@ -6712,21 +6279,15 @@ msgstr "name or abbreviation — e.g. “paediatrics clinic”"
 msgid "Statystyki"
 msgstr "Statistics"
 
-# | msgid "Autoryzacja aplikacji"
-# | msgid "optymalizacja ewaluacji"
 #: ewaluacja_optymalizacja/templates/ewaluacja_optymalizacja/author_works_detail.html:10
 #: ewaluacja_optymalizacja/templates/ewaluacja_optymalizacja/run_detail.html:17
 msgid "Wyniki optymalizacji"
 msgstr "Optimisation results"
 
-# | msgid "tytuł oryginalny"
-# | msgid "Prace oryginalne"
 #: ewaluacja_optymalizacja/templates/ewaluacja_optymalizacja/author_works_detail.html:11
 msgid "Prace autora"
 msgstr "Author's works"
 
-# | msgid "Autoryzacja aplikacji"
-# | msgid "optymalizacja ewaluacji"
 #: ewaluacja_optymalizacja/templates/ewaluacja_optymalizacja/bulk_optimization_status.html:11
 msgid "Status przeliczania ewaluacji"
 msgstr "Evaluation recalculation status"
@@ -6736,20 +6297,14 @@ msgstr "Evaluation recalculation status"
 msgid "Analiza capacity"
 msgstr "Capacity analysis"
 
-# | msgid "Weryfikacja poprawności bazy"
 #: ewaluacja_optymalizacja/templates/ewaluacja_optymalizacja/database_verification.html:10
 msgid "Weryfikacja bazy danych"
 msgstr "Database verification"
 
-# | msgid "Druga dyscyplina:"
-# | msgid "Udział dyscyplin"
-# | msgid "import dyscyplin"
 #: ewaluacja_optymalizacja/templates/ewaluacja_optymalizacja/discipline_comparison.html:17
 msgid "Porównanie dyscyplin"
 msgstr "Discipline comparison"
 
-# | msgid "rozbieżności dyscyplin autorów"
-# | msgid "Rozbieżności dyscyplin"
 #: ewaluacja_optymalizacja/templates/ewaluacja_optymalizacja/discipline_swap_list.html:10
 msgid "Możliwości zamiany dyscyplin"
 msgstr "Discipline swap opportunities"
@@ -6758,13 +6313,10 @@ msgstr "Discipline swap opportunities"
 msgid "Status analizy zamiany dyscyplin"
 msgstr "Discipline swap analysis status"
 
-# | msgid "Przeglądaj bazę publikacji"
 #: ewaluacja_optymalizacja/templates/ewaluacja_optymalizacja/evaluation_browser.html:10
 msgid "Przeglądarka ewaluacji"
 msgstr "Evaluation browser"
 
-# | msgid "szukaj"
-# | msgid "Szukaj"
 #: ewaluacja_optymalizacja/templates/ewaluacja_optymalizacja/evaluation_browser.html:72
 #: ewaluacja_optymalizacja/templates/ewaluacja_optymalizacja/evaluation_browser.html:103
 msgid "Szukaj..."
@@ -6792,8 +6344,6 @@ msgstr "Optimisation with unpinning status"
 msgid "Status resetowania przypięć"
 msgstr "Pin reset status"
 
-# | msgid "Autoryzacja aplikacji"
-# | msgid "optymalizacja ewaluacji"
 #: ewaluacja_optymalizacja/templates/ewaluacja_optymalizacja/run_list.html:10
 msgid "Lista optymalizacji"
 msgstr "Optimisation list"
@@ -6839,9 +6389,6 @@ msgstr "Confirm and continue"
 msgid "Wyślij"
 msgstr "Send"
 
-# | msgid "Druga dyscyplina:"
-# | msgid "Udział dyscyplin"
-# | msgid "import dyscyplin"
 #: import_dyscyplin/templates/import_dyscyplin/import_dyscyplin_detail.html:6
 #: import_dyscyplin/templates/import_dyscyplin/import_dyscyplin_form.html:6
 #: import_dyscyplin/templates/import_dyscyplin/import_dyscyplin_kolumny.html:6
@@ -6849,10 +6396,6 @@ msgstr "Send"
 msgid "Import dyscyplin naukowych"
 msgstr "Import of scientific disciplines"
 
-# | msgid "ranking autorów"
-# | msgid "Ranking autorów za rok %(rok)s"
-# | msgid "Raport za rok %(rok)s"
-# | msgid "Raport dla %(obiekt)s za %(okres)s"
 #: import_dyscyplin/templates/import_dyscyplin/import_dyscyplin_detail.html:12
 #, python-format
 msgid "import pliku %(plik)s dla roku %(rok)s"
@@ -6870,8 +6413,6 @@ msgstr ""
 "Data is being processed. You can close this dialog, continue working normally and "
 "come back to this page later."
 
-# | msgid "Zamknij wyszukiwanie"
-# | msgid "Zamknij powiększenie"
 #: import_dyscyplin/templates/import_dyscyplin/import_dyscyplin_detail.html:26
 msgid "Zamknij okienko"
 msgstr "Close the window"
@@ -6896,7 +6437,6 @@ msgstr "The import options have been set - the file will now be analysed."
 msgid "Wystąpił błąd podczas analizy pliku."
 msgstr "An error occurred while analysing the file."
 
-# | msgid "Nie zintegrowano"
 #: import_dyscyplin/templates/import_dyscyplin/import_dyscyplin_detail.html:130
 msgid "zintegruj dane"
 msgstr "integrate data"
@@ -6905,7 +6445,6 @@ msgstr "integrate data"
 msgid "Rekordy nie do integracji"
 msgstr "Records not integrated"
 
-# | msgid "Nazwisko i imię"
 #: import_dyscyplin/templates/import_dyscyplin/import_dyscyplin_detail.html:170
 msgid "Nazwisko"
 msgstr "Last name"
@@ -6934,9 +6473,6 @@ msgstr ""
 "The data on the left are the column names from the input file. The data on the right "
 "is how the importing program will interpret them."
 
-# | msgid "Druga dyscyplina:"
-# | msgid "Udział dyscyplin"
-# | msgid "import dyscyplin"
 #: import_dyscyplin/templates/import_dyscyplin/import_dyscyplin_list.html:16
 msgid "Import dyscyplin"
 msgstr "Discipline import"
@@ -6953,8 +6489,6 @@ msgstr ""
 msgid "Brak informacji o importowanych plikach z danymi dyscyplin w systemie."
 msgstr "No information on imported discipline data files in the system."
 
-# | msgid "Wybierz %(co)s"
-# | msgid "Wybierz rok:"
 #: import_list_if/forms.py:22 import_list_ministerialnych/forms.py:63
 #: nowe_raporty/forms.py:200 raport_slotow/forms/autor.py:128
 #: raport_slotow/forms/ewaluacja.py:65 raport_slotow/forms/uczelnia.py:37
@@ -6962,13 +6496,10 @@ msgstr "No information on imported discipline data files in the system."
 msgid "Wybierz parametry"
 msgstr "Choose parameters"
 
-# | msgid "Utwórz nowy import:"
 #: import_list_if/forms.py:33
 msgid "Utwórz import"
 msgstr "Create import"
 
-# | msgid "raporty"
-# | msgid "Raport"
 #: import_list_if/templates/import_list_if/import_list_if.html:12
 #: import_list_if/templates/import_list_if/importlistifrow_list.html:11
 #: import_list_ministerialnych/templates/import_list_ministerialnych/import_list_ministerialnych.html:12
@@ -6988,7 +6519,6 @@ msgstr "import"
 msgid "Import list IF — przetwarzanie"
 msgstr "IF list import — processing"
 
-# | msgid "Zakończono!"
 #: import_list_if/templates/import_list_if/import_list_if_result.html:9
 #: import_list_ministerialnych/templates/import_list_ministerialnych/import_list_ministerialnych_result.html:6
 msgid "Import zakończony"
@@ -6999,7 +6529,6 @@ msgstr "Import finished"
 msgid "Zobacz pełne wyniki importu"
 msgstr "See the full import results"
 
-# | msgid "import list IF"
 #: import_list_if/templates/import_list_if/importlistif_form.html:5
 msgid "Import list IF - nowy"
 msgstr "IF list import - new"
@@ -7009,13 +6538,10 @@ msgstr "IF list import - new"
 msgid "Utwórz nowy import:"
 msgstr "Create a new import:"
 
-# | msgid "import list IF"
 #: import_list_if/templates/import_list_if/importlistif_list.html:5
 msgid "Import list IF"
 msgstr "IF list import"
 
-# | msgid "ostatnio zmieniony"
-# | msgid "Ostatnio edytowane"
 #: import_list_if/templates/import_list_if/importlistif_list.html:14
 #: import_list_ministerialnych/templates/import_list_ministerialnych/importlistministerialnych_list.html:14
 msgid "Ostatnio importowane dane:"
@@ -7037,14 +6563,10 @@ msgid ""
 "się poniżej:"
 msgstr "The list of database modifications made on the basis of the XLS file is below:"
 
-# | msgid "źródła"
-# | msgid "Źródło"
 #: import_list_if/templates/import_list_if/importlistifrow_list.html:24
 msgid "Zródło w XLS"
 msgstr "Source in XLS"
 
-# | msgid "źródła"
-# | msgid "Źródło"
 #: import_list_if/templates/import_list_if/importlistifrow_list.html:25
 msgid "Zródło w BPP"
 msgstr "Source in BPP"
@@ -7053,7 +6575,6 @@ msgstr "Source in BPP"
 msgid "Wymagało zmian"
 msgstr "Required changes"
 
-# | msgid "Brak uprawnień"
 #: import_list_if/templates/import_list_if/importlistifrow_list.html:38
 msgid "Brak dopasowania!"
 msgstr "No match!"
@@ -7066,29 +6587,23 @@ msgstr "The XLS file did not contain any data"
 msgid "Przeprowadź import"
 msgstr "Run import"
 
-# | msgid "import list ministerialnych"
 #: import_list_ministerialnych/templates/import_list_ministerialnych/importlistministerialnych_form.html:5
 msgid "Import list ministerialnych - nowy"
 msgstr "Ministerial list import - new"
 
-# | msgid "import list ministerialnych"
 #: import_list_ministerialnych/templates/import_list_ministerialnych/importlistministerialnych_list.html:5
 msgid "Import list ministerialnych"
 msgstr "Ministerial list import"
 
-# | msgid "Wiersze"
 #: import_list_ministerialnych/templates/import_list_ministerialnych/wierszimportulistyministerialnej_detail.html:13
 msgid "wiersz"
 msgstr "row"
 
-# | msgid "Powrót do strony głównej"
-# | msgid "Powrót do strony autora"
 #: import_list_ministerialnych/templates/import_list_ministerialnych/wierszimportulistyministerialnej_detail.html:20
 #: import_list_ministerialnych/templates/import_list_ministerialnych/wierszimportulistyministerialnej_detail.html:131
 msgid "Powrót do listy"
 msgstr "Back to the list"
 
-# | msgid "komparator źródeł PBN"
 #: import_list_ministerialnych/templates/import_list_ministerialnych/wierszimportulistyministerialnej_detail.html:32
 msgid "Dopasowane źródło BPP:"
 msgstr "Matched BPP source:"
@@ -7105,12 +6620,10 @@ msgstr "Data from the Excel file"
 msgid "<em>Brak danych</em>"
 msgstr "<em>No data</em>"
 
-# | msgid "Szczegóły"
 #: import_list_ministerialnych/templates/import_list_ministerialnych/wierszimportulistyministerialnej_detail.html:84
 msgid "Szczegóły źródła BPP"
 msgstr "BPP source details"
 
-# | msgid "Nazwa"
 #: import_list_ministerialnych/templates/import_list_ministerialnych/wierszimportulistyministerialnej_detail.html:92
 msgid "Nazwa:"
 msgstr "Name:"
@@ -7119,7 +6632,6 @@ msgstr "Name:"
 msgid "Skrót:"
 msgstr "Abbreviation:"
 
-# | msgid "Rodzaj"
 #: import_list_ministerialnych/templates/import_list_ministerialnych/wierszimportulistyministerialnej_detail.html:108
 msgid "Rodzaj:"
 msgstr "Type:"
@@ -7155,12 +6667,10 @@ msgstr "Search by name, ISSN, E-ISSN, result or row number (e.g. 5,12,20)..."
 msgid "Ukryj identyczną punktację"
 msgstr "Hide identical scores"
 
-# | msgid "Punkty i sloty dyscyplin"
 #: import_list_ministerialnych/templates/import_list_ministerialnych/wierszimportulistyministerialnej_list.html:108
 msgid "Ukryj identyczne dyscypliny"
 msgstr "Hide identical disciplines"
 
-# | msgid "Pokaż tylko usunięte"
 #: import_list_ministerialnych/templates/import_list_ministerialnych/wierszimportulistyministerialnej_list.html:115
 msgid "Pokaż tylko duplikaty"
 msgstr "Show duplicates only"
@@ -7171,28 +6681,22 @@ msgid ""
 "tabeli poniżej."
 msgstr "Repeated journals were found in the import file. Details are in the table below."
 
-# | msgid "import z POLON"
 #: import_polon/templates/import_polon/import_pliku_polon.html:11
 #: import_polon/templates/import_polon/importplikupolon_form.html:10
 #: import_polon/templates/import_polon/importplikupolon_list.html:10
 msgid "import POLON"
 msgstr "POLON import"
 
-# | msgid "Druga dyscyplina:"
-# | msgid "Udział dyscyplin"
-# | msgid "import dyscyplin"
 #: import_polon/templates/import_polon/wierszimportuplikupolon_list.html:10
 msgid "import Polon"
 msgstr "POLON import"
 
-# | msgid "przeglądaj"
 #: import_pracownikow/templates/import_pracownikow/audyt.html:9
 #: import_pracownikow/templates/import_pracownikow/odpiecia.html:9
 #: import_pracownikow/templates/import_pracownikow/przeglad.html:12
 msgid "przegląd importu"
 msgstr "import review"
 
-# | msgid "Pokaż log zmian"
 #: import_pracownikow/templates/import_pracownikow/audyt.html:10
 msgid "log zmian"
 msgstr "change log"
@@ -7201,9 +6705,6 @@ msgstr "change log"
 msgid "nazwisko / ORCID / jednostka…"
 msgstr "surname / ORCID / unit…"
 
-# | msgid "raport slotów - autor"
-# | msgid "Raport autora"
-# | msgid "Rodzaj autora"
 #: import_pracownikow/templates/import_pracownikow/importpracownikowrow_list.html:196
 msgid "Szukaj autora…"
 msgstr "Search author…"
@@ -7216,8 +6717,6 @@ msgstr "column mapping"
 msgid "ludzie spoza XLS"
 msgstr "people not in the XLS file"
 
-# | msgid "metryki jednostek (PDF)"
-# | msgid "Metryki jednostek"
 #: import_pracownikow/templates/import_pracownikow/weryfikacja_jednostek.html:9
 msgid "weryfikacja jednostek"
 msgstr "unit verification"
@@ -7230,7 +6729,6 @@ msgstr "— choose a unit (for “Map”) —"
 msgid "weryfikacja stanowisk dydaktycznych"
 msgstr "teaching position verification"
 
-# | msgid "Weryfikacja poprawności bazy"
 #: import_pracownikow/templates/import_pracownikow/weryfikacja_stopni.html:9
 msgid "weryfikacja stopni służbowych"
 msgstr "service rank verification"
@@ -7247,17 +6745,12 @@ msgstr "new CiteScore import (Scopus)"
 msgid "wyniki importu CiteScore"
 msgstr "CiteScore import results"
 
-# | msgid "raport slotów - autor"
-# | msgid "Raport autora"
-# | msgid "Raport autorów"
-# | msgid "importer autorów PBN"
 #: importer_autorow_pbn/templates/importer_autorow_pbn/main.html:9
 #: importer_autorow_pbn/templates/importer_autorow_pbn/rebuild_cache.html:9
 #: importer_autorow_pbn/templates/importer_autorow_pbn/rebuild_cache_status.html:9
 msgid "Importer autorów PBN"
 msgstr "PBN author importer"
 
-# | msgid "Nazwisko i imię"
 #: importer_autorow_pbn/templates/importer_autorow_pbn/main.html:70
 msgid "Nazwisko, imię lub ORCID..."
 msgstr "Surname, first name or ORCID..."
@@ -7267,16 +6760,10 @@ msgstr "Surname, first name or ORCID..."
 msgid "Przebudowa cache'u"
 msgstr "Cache rebuild"
 
-# | msgid "Następna"
-# | msgid "Udostępnij"
-# | msgid "Dostęp"
 #: importer_autorow_pbn/templates/importer_autorow_pbn/rebuild_cache_status.html:11
 msgid "Postęp"
 msgstr "Progress"
 
-# | msgid "Brak publikacji"
-# | msgid "Eksport publikacji"
-# | msgid "Import publikacji"
 #: importer_publikacji/templates/importer_publikacji/index.html:20
 #: importer_publikacji/templates/importer_publikacji/index.html:27
 #: importer_publikacji/templates/importer_publikacji/partials/_breadcrumbs_oob.html:11
@@ -7284,29 +6771,19 @@ msgstr "Progress"
 msgid "Importer publikacji"
 msgstr "Publication importer"
 
-# | msgid "Wybierz %(co)s"
-# | msgid "Wybierz rok:"
-# | msgid "Wybierz:"
 #: importer_publikacji/templates/importer_publikacji/partials/session_list.html:322
 msgid "Wybierz..."
 msgstr "Choose..."
 
-# | msgid "raport slotów - autor"
-# | msgid "Raport autora"
-# | msgid "Rodzaj autora"
 #: importer_publikacji/templates/importer_publikacji/partials/step_authors.html:665
 #: oswiadczenia/templates/oswiadczenia/wydruk_oswiadczen.html:38 oswiadczenia/views.py:52
 msgid "Szukaj autora..."
 msgstr "Search author..."
 
-# | msgid "Sekcje jednostki"
-# | msgid "Rodzaj jednostki"
 #: importer_publikacji/templates/importer_publikacji/partials/step_authors.html:686
 msgid "Szukaj jednostki..."
 msgstr "Search unit..."
 
-# | msgid "rozbieżności dyscyplin autorów"
-# | msgid "wybierz dyscyplinę; autorów"
 #: importer_publikacji/templates/importer_publikacji/partials/step_authors.html:694
 msgid "Wybierz dyscyplinę..."
 msgstr "Choose discipline..."
@@ -7319,7 +6796,6 @@ msgstr "First name/surname..."
 msgid "np. 5e7099a246e3b2194410ee03 albo link do pracy w PBN"
 msgstr "e.g. 5e7099a246e3b2194410ee03 or a link to the work in PBN"
 
-# | msgid "Nie zintegrowano"
 #: integrator2/templates/integrator2/listaministerialnaelement_list.html:12
 #: integrator2/templates/new.html:12
 msgid "integrator"
@@ -7329,8 +6805,6 @@ msgstr "integrator"
 msgid "Kod błędu"
 msgstr "Error code"
 
-# | msgid "Pokaż wszystkich wydawców"
-# | msgid "Pokaż wszystkich autorów"
 #: integrator2/templates/integrator2/listaministerialnaelement_list.html:32
 msgid "Wszystkich rekordów"
 msgstr "All records"
@@ -7343,12 +6817,10 @@ msgstr "Not integrated"
 msgid "Rekordy niezintegrowane:"
 msgstr "Records not integrated:"
 
-# | msgid "import danych"
 #: integrator2/templates/main.html:11
 msgid "integrator danych"
 msgstr "data integrator"
 
-# | msgid "import list ministerialnych"
 #: integrator2/templates/main.html:16 integrator2/templates/new.html:13
 msgid "dodaj listę ministerialną"
 msgstr "add a ministerial list"
@@ -7357,17 +6829,14 @@ msgstr "add a ministerial list"
 msgid "Pliki"
 msgstr "Files"
 
-# | msgid "Brak publikacji"
 #: integrator2/templates/main.html:47 integrator2/templates/main.html:51
 msgid "Brak plików."
 msgstr "No files."
 
-# | msgid "import list ministerialnych"
 #: integrator2/templates/new.html:6
 msgid "Dodaj listę ministerialną"
 msgstr "Add a ministerial list"
 
-# | msgid "komparator PBN"
 #: komparator_pbn/templates/komparator_pbn/bpp_missing_in_pbn.html:9
 #: komparator_pbn/templates/komparator_pbn/main.html:10
 #: komparator_pbn/templates/komparator_pbn/pbn_missing_in_bpp.html:9
@@ -7380,7 +6849,6 @@ msgstr "PBN comparator"
 msgid "BPP oświadczenia nie wysłane do PBN"
 msgstr "BPP statements not sent to PBN"
 
-# | msgid "Tytuł, autorzy, źródło"
 #: komparator_pbn/templates/komparator_pbn/bpp_missing_in_pbn.html:37
 msgid "Tytuł, autor, jednostka..."
 msgstr "Title, author, unit..."
@@ -7389,9 +6857,6 @@ msgstr "Title, author, unit..."
 msgid "PBN oświadczenia nieistniejące w BPP"
 msgstr "PBN statements missing in BPP"
 
-# | msgid "Brak publikacji"
-# | msgid "Typ publikacji"
-# | msgid "Tytuł publikacji"
 #: komparator_pbn/templates/komparator_pbn/pbn_missing_in_bpp.html:30
 msgid "Tytuł publikacji, imię, nazwisko..."
 msgstr "Publication title, first name, surname..."
@@ -7408,13 +6873,11 @@ msgstr "PBN problems"
 msgid "Szczegóły - brakujący autor"
 msgstr "Details - missing author"
 
-# | msgid "rozbieżności dyscyplin autorów"
 #: komparator_pbn_udzialy/templates/komparator_pbn_udzialy/brak_autora_list.html:8
 #: rozbieznosci_dyscyplin/templates/rozbieznosci_dyscyplin/status_zadania.html:9
 msgid "Rozbieżności dyscyplin"
 msgstr "Discipline discrepancies"
 
-# | msgid "Najczęściej publikujący autorzy"
 #: komparator_pbn_udzialy/templates/komparator_pbn_udzialy/brak_autora_list.html:9
 msgid "Brakujący autorzy"
 msgstr "Missing authors"
@@ -7435,8 +6898,6 @@ msgstr "Title, surname, discipline..."
 msgid "Przebudowa"
 msgstr "Rebuild"
 
-# | msgid "rozbieżności dyscyplin autorów"
-# | msgid "Rozbieżności dyscyplin"
 #: komparator_pbn_udzialy/templates/komparator_pbn_udzialy/task_status.html:8
 msgid "Rozbieżności dyscyplin BPP-PBN"
 msgstr "BPP-PBN discipline discrepancies"
@@ -7447,9 +6908,6 @@ msgstr "BPP-PBN discipline discrepancies"
 msgid "Status zadania"
 msgstr "Task status"
 
-# | msgid "Brak publikacji"
-# | msgid "Eksport publikacji"
-# | msgid "komparator publikacji PBN"
 #: komparator_publikacji_pbn/templates/komparator_publikacji_pbn/comparison_list.html:21
 #: komparator_publikacji_pbn/templates/komparator_publikacji_pbn/task_status.html:9
 msgid "Komparator publikacji"
@@ -7459,12 +6917,10 @@ msgstr "Publication comparator"
 msgid "Tytuł, DOI, ISBN..."
 msgstr "Title, DOI, ISBN..."
 
-# | msgid "Uwierzytelnianie"
 #: komparator_publikacji_pbn/templates/komparator_publikacji_pbn/task_status.html:10
 msgid "Przeliczanie"
 msgstr "Recalculation"
 
-# | msgid "kompletność danych POL-on"
 #: kompletnosc_polon/templates/kompletnosc_polon/lista.html:4
 #: kompletnosc_polon/templates/kompletnosc_polon/lista.html:9
 #: kompletnosc_polon/templates/kompletnosc_polon/szczegoly.html:10
@@ -7560,20 +7016,14 @@ msgstr "), not in the record itself &mdash; one correction covers all records of
 msgid "Rekordów niesprawdzonych"
 msgstr "Records not checked"
 
-# | msgid "Powrót do strony głównej"
-# | msgid "Powrót do strony autora"
-# | msgid "Powrót do listy"
 #: kompletnosc_polon/templates/kompletnosc_polon/szczegoly.html:33
 msgid "Powrót do zestawienia"
 msgstr "Back to the summary"
 
-# | msgid "Dodaj autora z bazy BPP"
 #: kompletnosc_polon/templates/kompletnosc_polon/szczegoly.html:37
 msgid "Profil autora w BPP"
 msgstr "Author profile in BPP"
 
-# | msgid "Pełny rekord"
-# | msgid "Typ rekordu"
 #: kompletnosc_polon/templates/kompletnosc_polon/szczegoly.html:72
 msgid "Popraw rekord"
 msgstr "Fix the record"
@@ -7610,7 +7060,6 @@ msgstr "Processing started:"
 msgid "Zakończenie przetwarzania:"
 msgstr "Processing finished:"
 
-# | msgid "Zakończono!"
 #: long_running/templates/long_running/operation_details.html:18
 msgid "Zakończono sukcesem?:"
 msgstr "Finished successfully?:"
@@ -7629,7 +7078,6 @@ msgstr ""
 msgid "Uruchamia operację ponownie"
 msgstr "Runs the operation again"
 
-# | msgid "Tryb dostępu:"
 #: long_running/templates/long_running/operation_details.html:33
 msgid "Pasek postępu:"
 msgstr "Progress bar:"
@@ -7977,7 +7425,7 @@ msgstr ""
 "authors and read records, read-only."
 
 #: mcp_server/templates/mcp_server/index.html:35
-msgid "Warunek sine qua non: prawidłowy certyfikat SSL."
+msgid "Warunek konieczny: ważny certyfikat SSL."
 msgstr "Prerequisite: a valid SSL certificate."
 
 #: mcp_server/templates/mcp_server/index.html:36
@@ -8092,17 +7540,14 @@ msgstr ""
 msgid "Serwer MCP jest wyłączony dla tej uczelni."
 msgstr "The MCP server is turned off for this institution."
 
-# | msgid "Wyświetl w przeglądarce"
 #: nowe_raporty/forms.py:40 raport_slotow/forms/__init__.py:4
 msgid "wyświetl w przeglądarce"
 msgstr "show in the browser"
 
-# | msgid "wg roku"
 #: nowe_raporty/forms.py:47 ranking_autorow/forms.py:126
 msgid "Od roku"
 msgstr "From year"
 
-# | msgid "wg roku"
 #: nowe_raporty/forms.py:49 ranking_autorow/forms.py:129
 msgid "Do roku"
 msgstr "To year"
@@ -8112,12 +7557,10 @@ msgstr "To year"
 msgid "Format wyjściowy"
 msgstr "Output format"
 
-# | msgid "logowanie"
 #: nowe_raporty/forms.py:66
 msgid "Sortowanie"
 msgstr "Sorting"
 
-# | msgid "Tylko prace afiliowane na jednostki uczelni"
 #: nowe_raporty/forms.py:75
 msgid "Tylko prace afiliowane"
 msgstr "Affiliated works only"
@@ -8130,13 +7573,10 @@ msgstr "Scored works only (MNiSW points > 0)"
 msgid "Pole musi być większe lub równe jak pole \"Do roku\"."
 msgstr "This field must be less than or equal to \"To year\"."
 
-# | msgid "Wyszukiwanie globalne"
-# | msgid "wyszukiwanie zaawansowane"
 #: nowe_raporty/forms.py:221
 msgid "Opcje zaawansowane"
 msgstr "Advanced options"
 
-# | msgid "Pobierz plik"
 #: nowe_raporty/forms.py:231 raport_slotow/forms/autor.py:144
 #: raport_slotow/forms/ewaluacja.py:78
 msgid "Pobierz raport"
@@ -8156,12 +7596,10 @@ msgstr ""
 msgid "Raport wydziałów"
 msgstr "Faculty report"
 
-# | msgid "raport slotów - uczelnia"
 #: nowe_raporty/seeding/definicje.py:352
 msgid "Raport uczelni"
 msgstr "University report"
 
-# | msgid "Kopiuj opis bibliograficzny"
 #: nowe_raporty/sortowanie.py:21
 msgid "Rok (malejąco), potem opis bibliograficzny"
 msgstr "Year (descending), then bibliographic description"
@@ -8209,7 +7647,6 @@ msgstr "After you save changes to a data source, you will return to this report.
 msgid "edytuj źródło danych „%(zrodlo)s”"
 msgstr "edit data source “%(zrodlo)s”"
 
-# | msgid "Nie udało się wygenerować pliku. Spróbuj ponownie później."
 #: nowe_raporty/templates/nowe_raporty/blad_zrodla_danych.html:20
 msgid "Nie udało się wygenerować raportu"
 msgstr "The report could not be generated"
@@ -8222,12 +7659,10 @@ msgstr "The query in one of the data sources of this report is invalid."
 msgid "Popraw je w module redagowania („Źródła danych”). Szczegóły błędu:"
 msgstr "Fix it in the editing module (“Data sources”). Error details:"
 
-# | msgid "Zapytanie DjangoQL"
 #: nowe_raporty/templates/nowe_raporty/blad_zrodla_danych.html:28
 msgid "Zapytanie:"
 msgstr "Query:"
 
-# | msgid "Otwórz do edycji"
 #: nowe_raporty/templates/nowe_raporty/blad_zrodla_danych.html:35
 #: nowe_raporty/templates/nowe_raporty/formularz.html:22
 #: nowe_raporty/templates/nowe_raporty/generuj.html:40
@@ -8246,28 +7681,22 @@ msgstr ""
 "The definition of the selected report was not found in the database. Please contact "
 "the system administrator."
 
-# | msgid "Pobierz jako XLSX"
 #: nowe_raporty/templates/nowe_raporty/generuj.html:27
 msgid "pobierz jako MS Word"
 msgstr "download as MS Word"
 
-# | msgid "Pobierz jako XLSX"
 #: nowe_raporty/templates/nowe_raporty/generuj.html:33
 msgid "pobierz jako XLSX"
 msgstr "download as XLSX"
 
-# | msgid "raporty"
 #: nowe_raporty/templates/nowe_raporty/index.html:7
 msgid "nowe raporty"
 msgstr "new reports"
 
-# | msgid "raporty"
 #: nowe_raporty/templates/nowe_raporty/index.html:11
 msgid "Nowe raporty"
 msgstr "New reports"
 
-# | msgid "Wybierz %(co)s"
-# | msgid "Wybierz rok:"
 #: nowe_raporty/templates/nowe_raporty/index.html:15
 msgid "Wybierz:"
 msgstr "Choose:"
@@ -8276,9 +7705,6 @@ msgstr "Choose:"
 msgid "Brak skonfigurowanych raportów."
 msgstr "No reports have been configured."
 
-# | msgid "ranking autorów"
-# | msgid "Ranking autorów za rok %(rok)s"
-# | msgid "Raport za rok %(rok)s"
 #: nowe_raporty/views.py:136
 #, python-format
 msgid "Raport dla %(obiekt)s za %(okres)s"
@@ -8427,19 +7853,16 @@ msgstr ""
 msgid "Potwierdź i połącz"
 msgstr "Confirm and connect"
 
-# | msgid "logowanie ORCID"
 #: orcid_integration/templates/orcid_integration/error.html:5
 #: orcid_integration/templates/orcid_integration/error.html:10
 #: orcid_integration/templates/orcid_integration/error.html:16
 msgid "Błąd logowania ORCID"
 msgstr "ORCID sign-in error"
 
-# | msgid "Powrót do strony głównej"
 #: orcid_integration/templates/orcid_integration/error.html:20
 msgid "Powrót na stronę główną"
 msgstr "Back to the home page"
 
-# | msgid "logowanie ORCID"
 #: orcid_integration/templates/orcid_integration/polacz.html:16
 msgid "Połącz konto z logowaniem ORCID"
 msgstr "Connect account with ORCID sign-in"
@@ -8455,14 +7878,10 @@ msgstr ""
 "permanently link your ORCID iD with this account, allowing you to sign in with ORCID "
 "later."
 
-# | msgid "Plik %(format)s został wygenerowany pomyślnie."
 #: oswiadczenia/templates/oswiadczenia/_progress.html:28
 msgid "Plik ZIP został wygenerowany pomyślnie."
 msgstr "The ZIP file has been generated successfully."
 
-# | msgid ""
-# | "Plik powinien pobrać się automatycznie w tle. Jeżeli tak się nie stało, "
-# | "skorzystaj z poniższego przycisku."
 #: oswiadczenia/templates/oswiadczenia/_progress.html:31
 msgid ""
 "<em>Plik powinien pobrać się automatycznie w tle. Jeżeli tak się nie stało, "
@@ -8471,7 +7890,6 @@ msgstr ""
 "<em>The file should download automatically in the background. If it did not, use the "
 "button below.</em>"
 
-# | msgid "Pobierz plik"
 #: oswiadczenia/templates/oswiadczenia/_progress.html:38
 msgid "Pobierz plik ZIP"
 msgstr "Download the ZIP file"
@@ -8480,13 +7898,11 @@ msgstr "Download the ZIP file"
 msgid "Wystąpił błąd podczas generowania plików:"
 msgstr "An error occurred while generating the files:"
 
-# | msgid "wydruk oświadczeń"
 #: oswiadczenia/templates/oswiadczenia/task_status.html:5
 #: oswiadczenia/templates/oswiadczenia/task_status.html:17
 msgid "Generowanie oświadczeń"
 msgstr "Generating statements"
 
-# | msgid "wydruk oświadczeń"
 #: oswiadczenia/templates/oswiadczenia/task_status.html:10
 #: oswiadczenia/templates/oswiadczenia/wydruk_oswiadczen.html:5
 #: oswiadczenia/templates/oswiadczenia/wydruk_oswiadczen.html:10
@@ -8494,14 +7910,10 @@ msgstr "Generating statements"
 msgid "Wydruk oświadczeń"
 msgstr "Print statements"
 
-# | msgid "redagowanie"
-# | msgid "Trwa generowanie..."
 #: oswiadczenia/templates/oswiadczenia/task_status.html:11
 msgid "Status generowania"
 msgstr "Generation status"
 
-# | msgid "Powrót do strony głównej"
-# | msgid "Powrót do strony autora"
 #: oswiadczenia/templates/oswiadczenia/task_status.html:39
 #: pbn_export_queue/templates/pbn_export_queue/pbn_export_queue_detail.html:77
 msgid "Powrot do listy"
@@ -8525,13 +7937,10 @@ msgstr ""
 "I declare that these achievements were created in connection with my scientific "
 "activity at this entity (does not apply to artistic achievements)."
 
-# | msgid "Szukaj w tytule..."
 #: oswiadczenia/templates/oswiadczenia/wydruk_oswiadczen.html:44 oswiadczenia/views.py:57
 msgid "Szukaj tytułu..."
 msgstr "Search title..."
 
-# | msgid "Wszystkie"
-# | msgid "-- Wszystkie --"
 #: oswiadczenia/templates/oswiadczenia/wydruk_oswiadczen.html:50 oswiadczenia/views.py:30
 msgid "-- wszystkie --"
 msgstr "-- all --"
@@ -8557,13 +7966,10 @@ msgstr ""
 "I declare that these achievements were created in connection with my scientific "
 "activity at this entity (does not apply to artistic achievements)."
 
-# | msgid "Wszystkie"
-# | msgid "-- Wszystkie --"
 #: oswiadczenia/views.py:62
 msgid "-- wszystkie dyscypliny --"
 msgstr "-- all disciplines --"
 
-# | msgid "autoryzuj PBN API"
 #: pbn_api/templates/pbn_api/autoryzacja_posrednia.html:5
 #: pbn_api/templates/pbn_api/autoryzacja_posrednia.html:10
 msgid "Autoryzacja w PBN API"
@@ -8581,8 +7987,6 @@ msgstr ""
 "After clicking the button you will be redirected to PBN to log in and authorize BPP's"
 " access to the PBN API."
 
-# | msgid "Wpisz frazę do wyszukania"
-# | msgid "Przejdź do wyszukiwania"
 #: pbn_api/templates/pbn_api/autoryzacja_posrednia.html:25
 msgid "Przejdź do logowania w PBN"
 msgstr "Go to PBN login"
@@ -8591,11 +7995,6 @@ msgstr "Go to PBN login"
 msgid "PBN Downloader"
 msgstr "PBN Downloader"
 
-#: pbn_downloader_app/templates/pbn_downloader_app/main_old.html:10
-msgid "PBN Downloader (stara wersja)"
-msgstr "PBN Downloader (old version)"
-
-# | msgid "kolejka eksportu do PBN"
 #: pbn_export_queue/templates/pbn_export_queue/pbn_export_queue_detail.html:64
 #: pbn_export_queue/templates/pbn_export_queue/pbn_export_queue_list.html:6
 #: pbn_export_queue/templates/pbn_export_queue/pbn_export_queue_list.html:16
@@ -8628,7 +8027,6 @@ msgstr "<em>🗑️ record in the trash</em>"
 msgid "Zobacz w BPP"
 msgstr "See in BPP"
 
-# | msgid "Edytuj w panelu administracyjnym"
 #: pbn_export_queue/templates/pbn_export_queue/pbn_export_queue_detail.html:169
 msgid "Edytuj w admin"
 msgstr "Edit in admin"
@@ -8637,7 +8035,6 @@ msgstr "Edit in admin"
 msgid "Uczelnia (profil w PBN):"
 msgstr "Institution (PBN profile):"
 
-# | msgid "Data opublikowania:"
 #: pbn_export_queue/templates/pbn_export_queue/pbn_export_queue_detail.html:199
 msgid "Data wyslania:"
 msgstr "Date sent:"
@@ -8723,7 +8120,6 @@ msgstr "Show/hide sent JSON data"
 msgid "Skopiuj do schowka lub pobierz plik:"
 msgstr "Copy to clipboard or download the file:"
 
-# | msgid "Pobierz plik"
 #: pbn_export_queue/templates/pbn_export_queue/pbn_export_queue_detail.html:378
 msgid "Pobierz plik JSON"
 msgstr "Download the JSON file"
@@ -8780,17 +8176,14 @@ msgstr "Pause automatic sending"
 msgid "Bledy techniczne ("
 msgstr "Technical errors ("
 
-# | msgid "Rekord"
 #: pbn_export_queue/templates/pbn_export_queue/pbn_export_queue_list.html:122
 msgid "rekordow,"
 msgstr "records,"
 
-# | msgid "Rok od:"
 #: pbn_export_queue/templates/pbn_export_queue/pbn_export_queue_list.html:145
 msgid "Rok od"
 msgstr "Year from"
 
-# | msgid "Rok do:"
 #: pbn_export_queue/templates/pbn_export_queue/pbn_export_queue_list.html:151
 msgid "Rok do"
 msgstr "Year to"
@@ -8808,27 +8201,22 @@ msgstr "Send visible records"
 msgid "Brak uprawnien do przegladania kolejki eksportu."
 msgstr "No permission to view the export queue."
 
-# | msgid "Rekord usunięty"
 #: pbn_export_queue/templates/pbn_export_queue/pbn_export_queue_table.html:83
 msgid "<em>Rekord usuniety</em>"
 msgstr "<em>Record deleted</em>"
 
-# | msgid "Szczegóły"
 #: pbn_export_queue/templates/pbn_export_queue/pbn_export_queue_table.html:130
 msgid "Szczegoly"
 msgstr "Details"
 
-# | msgid "kolejka eksportu do PBN"
 #: pbn_export_queue/templates/pbn_export_queue/pbn_export_queue_table.html:144
 msgid "Brak elementow w kolejce eksportu do PBN."
 msgstr "No items in the PBN export queue."
 
-# | msgid "Wybierz jednostkę..."
 #: pbn_import/templates/pbn_import/dashboard.html:289
 msgid "-- Wybierz jednostkę --"
 msgstr "-- Choose unit --"
 
-# | msgid "komparator źródeł PBN"
 #: pbn_komparator_zrodel/templates/pbn_komparator_zrodel/dyscypliny_list.html:17
 #: pbn_komparator_zrodel/templates/pbn_komparator_zrodel/list.html:10
 #: pbn_komparator_zrodel/templates/pbn_komparator_zrodel/rebuild_confirm.html:10
@@ -8836,31 +8224,24 @@ msgstr "-- Choose unit --"
 msgid "Komparator źródeł BPP-PBN"
 msgstr "BPP-PBN source comparator"
 
-# | msgid "Dyscyplina"
 #: pbn_komparator_zrodel/templates/pbn_komparator_zrodel/dyscypliny_list.html:18
 msgid "Dyscypliny"
 msgstr "Disciplines"
 
-# | msgid "Szukaj w tytule..."
 #: pbn_komparator_zrodel/templates/pbn_komparator_zrodel/dyscypliny_list.html:142
 #: pbn_komparator_zrodel/templates/pbn_komparator_zrodel/list.html:102
 #: pbn_komparator_zrodel/views/forms.py:44 pbn_komparator_zrodel/views/forms.py:84
 msgid "Szukaj w nazwie/ISSN..."
 msgstr "Search in name/ISSN..."
 
-# | msgid "Wróć do listy rozbieżności"
 #: pbn_komparator_zrodel/templates/pbn_komparator_zrodel/rebuild_confirm.html:11
 msgid "Przebuduj rozbieżności"
 msgstr "Rebuild discrepancies"
 
-# | msgid "Druga dyscyplina:"
-# | msgid "Udział dyscyplin"
-# | msgid "import dyscyplin"
 #: pbn_komparator_zrodel/views/forms.py:49
 msgid "Kod dyscypliny..."
 msgstr "Discipline code..."
 
-# | msgid "wysyłka oświadczeń do PBN"
 #: pbn_wysylka_oswiadczen/templates/pbn_wysylka_oswiadczen/log_detail.html:9
 #: pbn_wysylka_oswiadczen/templates/pbn_wysylka_oswiadczen/logs.html:9
 #: pbn_wysylka_oswiadczen/templates/pbn_wysylka_oswiadczen/main.html:9
@@ -8872,29 +8253,23 @@ msgstr "Sending statements to PBN"
 msgid "Logi"
 msgstr "Logs"
 
-# | msgid "Wpisz tytuł…"
 #: pbn_wysylka_oswiadczen/templates/pbn_wysylka_oswiadczen/main.html:53
 msgid "Wpisz fragment tytułu..."
 msgstr "Type part of the title..."
 
-# | msgid "Zobacz sieć powiązań"
 #: powiazania_autorow/templates/powiazania_autorow/graf.html:11
 #: powiazania_autorow/templates/powiazania_autorow/graf3d.html:11
 msgid "Sieć powiązań"
 msgstr "Co-authorship network"
 
-# | msgid "Filtruj"
 #: powiazania_autorow/templates/powiazania_autorow/graf.html:98
 msgid "filtruj…"
 msgstr "filter…"
 
-# | msgid "Nazwisko i imię"
-# | msgid "Nazwisko"
 #: powiazania_autorow/templates/powiazania_autorow/graf.html:111
 msgid "nazwisko…"
 msgstr "surname…"
 
-# | msgid "Przemapuj prace"
 #: przemapuj_prace_autora/templates/przemapuj_prace_autora/przemapuj_prace.html:9
 #: przemapuj_prace_autora/templates/przemapuj_prace_autora/wybierz_autora.html:9
 msgid "Przemapowanie prac autora"
@@ -8904,23 +8279,16 @@ msgstr "Remapping author's works"
 msgid "np. Kowalski lub Jan"
 msgstr "e.g. Kowalski or Jan"
 
-# | msgid "źródła skasowane w PBN"
 #: przemapuj_zrodla_pbn/templates/przemapuj_zrodla_pbn/lista_skasowanych_zrodel.html:8
 #: przemapuj_zrodla_pbn/templates/przemapuj_zrodla_pbn/przemapuj_zrodlo.html:10
 #: przemapuj_zrodla_pbn/templates/przemapuj_zrodla_pbn/usun_zrodlo.html:8
 msgid "Źródła skasowane w PBN"
 msgstr "Sources deleted in PBN"
 
-# | msgid "źródła"
-# | msgid "Indeks źródeł"
-# | msgid "Ignoruj źródło"
 #: przemapuj_zrodla_pbn/templates/przemapuj_zrodla_pbn/usun_zrodlo.html:9
 msgid "Usuń źródło"
 msgstr "Delete source"
 
-# | msgid "źródła"
-# | msgid "Indeks źródeł"
-# | msgid "Ignoruj źródło"
 #: przemapuj_zrodlo/templates/przemapuj_zrodlo/przemapuj.html:13
 msgid "Przemapuj źródło"
 msgstr "Remap source"
@@ -9007,7 +8375,6 @@ msgstr "MNiSW type filters (optional)"
 msgid "Rozbij punktację na jednostki"
 msgstr "Break down points by unit"
 
-# | msgid "ranking autorów"
 #: ranking_autorow/templates/ranking_autorow/form.html:6
 msgid "Ranking autorów - wybór parametrów"
 msgstr "Author ranking - parameters"
@@ -9032,7 +8399,6 @@ msgstr "Other formats"
 msgid "Zakres lat:"
 msgstr "Year range:"
 
-# | msgid "Jednostki"
 #: ranking_autorow/templates/ranking_autorow/results.html:57
 #: zglos_publikacje/templates/zglos_publikacje/_wiersz_autora.html:49
 msgid "Jednostka:"
@@ -9042,7 +8408,6 @@ msgstr "Unit:"
 msgid "Lp"
 msgstr "No."
 
-# | msgid "ranking autorów"
 #: ranking_autorow/views.py:435
 #, python-format
 msgid "Ranking autorów za rok %(rok)s"
@@ -9053,8 +8418,6 @@ msgstr "Author ranking for %(rok)s"
 msgid "Ranking autorów za lata %(od_roku)s - %(do_roku)s"
 msgstr "Author ranking for %(od_roku)s - %(do_roku)s"
 
-# | msgid "Nazwisko i imię"
-# | msgid "Nazwisko"
 #: raport_slotow/filters.py:11 raport_slotow/filters.py:66 raport_slotow/filters.py:89
 msgid "Podaj nazwisko"
 msgstr "Enter surname"
@@ -9080,7 +8443,6 @@ msgstr "collect the best works up to the given slot size"
 msgid "Zadana wielkość slotu"
 msgstr "Given slot size"
 
-# | msgid "Utwórz nowy import:"
 #: raport_slotow/forms/uczelnia.py:53
 msgid "Utwórz raport"
 msgstr "Create report"
@@ -9142,12 +8504,10 @@ msgstr ""
 "they will be treated as zero for the whole period and will appear in the list in this"
 " option."
 
-# | msgid "Wyczyść formularz"
 #: raport_slotow/forms/zerowy.py:98
 msgid "Wyślij formularz"
 msgstr "Submit form"
 
-# | msgid "raport slotów - ewaluacja"
 #: raport_slotow/templates/raport_slotow/raport_ewaluacja_upowaznienia.html:5
 #: raport_slotow/templates/raport_slotow/raport_slotow_ewaluacja.html:5
 #: raport_slotow/templates/raport_slotow/raport_slotow_ewaluacja.html:11
@@ -9155,7 +8515,6 @@ msgstr "Submit form"
 msgid "Raport slotów - ewaluacja"
 msgstr "Slot report - evaluation"
 
-# | msgid "raport ewaluacja - upoważnienia"
 #: raport_slotow/templates/raport_slotow/raport_ewaluacja_upowaznienia.html:11
 #: raport_slotow/templates/raport_slotow/raport_ewaluacja_upowaznienia.html:15
 msgid "Raport ewaluacja - upoważnienia"
@@ -9173,41 +8532,32 @@ msgstr "Filter by author's last name:"
 msgid "Filtruj po dyscyplinie rekordu:"
 msgstr "Filter by record discipline:"
 
-# | msgid "Pobierz XLSX"
 #: raport_slotow/templates/raport_slotow/raport_ewaluacja_upowaznienia.html:44
 #: raport_slotow/templates/raport_slotow/raport_slotow_ewaluacja.html:44
 #: raport_slotow/templates/raport_slotow/raport_slotow_uczelnia.html:71
 msgid "Pobierz XLS"
 msgstr "Download XLS"
 
-# | msgid "raport slotów - autor"
 #: raport_slotow/templates/raport_slotow/raport_slotow_autor.html:19
 msgid "Raport slotów - autor"
 msgstr "Slot report - author"
 
-# | msgid "Ranking autorów za lata %(od_roku)s - %(do_roku)s"
 #: raport_slotow/templates/raport_slotow/raport_slotow_autor.html:20
 #, python-format
 msgid "%(autor)s za %(od_roku)s - %(do_roku)s"
 msgstr "%(autor)s for %(od_roku)s - %(do_roku)s"
 
-# | msgid "raport slotów - autor"
-# | msgid "Raport autora"
-# | msgid "Raport autorów"
 #: raport_slotow/templates/raport_slotow/raport_slotow_autor.html:25
 #: raport_slotow/templates/raport_slotow/raport_slotow_autor_pdf.html:69
 msgid "Raport slotów"
 msgstr "Slot report"
 
-# | msgid "raport slotów - uczelnia"
 #: raport_slotow/templates/raport_slotow/raport_slotow_uczelnia.html:13
 #: raport_slotow/templates/raport_slotow/raport_slotow_uczelnia_live.html:12
 #: raport_slotow/templates/raport_slotow/raportslotowuczelnia_list.html:11
 msgid "Raport slotów - uczelnia"
 msgstr "Slot report - institution"
 
-# | msgid "raporty"
-# | msgid "Raport"
 #: raport_slotow/templates/raport_slotow/raport_slotow_uczelnia.html:14
 msgid "Raport za"
 msgstr "Report for"
@@ -9220,9 +8570,6 @@ msgstr "Generates the report from scratch on the basis of current data"
 msgid "Wygeneruj ponownie"
 msgstr "Generate again"
 
-# | msgid "Druga dyscyplina:"
-# | msgid "Udział dyscyplin"
-# | msgid "import dyscyplin"
 #: raport_slotow/templates/raport_slotow/raport_slotow_uczelnia.html:51
 #: raport_slotow/templates/raport_slotow/raport_slotow_zerowy.html:34
 msgid "Filtruj po dyscyplinie:"
@@ -9240,25 +8587,18 @@ msgstr "Filter slot:"
 msgid "Filtruj średnią:"
 msgstr "Filter average:"
 
-# | msgid "raport slotów - uczelnia"
 #: raport_slotow/templates/raport_slotow/raport_slotow_uczelnia_live.html:6
 msgid "Raport slotów - uczelnia - generowanie"
 msgstr "Slot report - institution - generating"
 
-# | msgid "raporty"
-# | msgid "nowe raporty"
 #: raport_slotow/templates/raport_slotow/raport_slotow_uczelnia_live.html:13
 msgid "generowanie raportu"
 msgstr "generating report"
 
-# | msgid "raport slotów - uczelnia"
 #: raport_slotow/templates/raport_slotow/raport_slotow_uczelnia_live.html:17
 msgid "Raport slotów - uczelnia — generowanie"
 msgstr "Slot report - institution — generating"
 
-# | msgid "raport slotów - autor"
-# | msgid "Raport autora"
-# | msgid "Raport autorów"
 #: raport_slotow/templates/raport_slotow/raport_slotow_uczelnia_result.html:7
 msgid "Raport gotowy"
 msgstr "Report ready"
@@ -9267,12 +8607,10 @@ msgstr "Report ready"
 msgid "Raport slotów został wygenerowany. Przechodzę do wyników…"
 msgstr "The slot report has been generated. Going to the results…"
 
-# | msgid "Zobacz przykłady"
 #: raport_slotow/templates/raport_slotow/raport_slotow_uczelnia_result.html:11
 msgid "Zobacz wyniki"
 msgstr "See the results"
 
-# | msgid "raport slotów - zerowy"
 #: raport_slotow/templates/raport_slotow/raport_slotow_zerowy.html:5
 #: raport_slotow/templates/raport_slotow/raport_slotow_zerowy.html:11
 #: raport_slotow/templates/raport_slotow/raport_slotow_zerowy.html:20
@@ -9282,8 +8620,6 @@ msgstr "See the results"
 msgid "Raport slotów - zerowy"
 msgstr "Slot report - zero"
 
-# | msgid "raporty"
-# | msgid "nowe raporty"
 #: raport_slotow/templates/raport_slotow/raport_slotow_zerowy.html:12
 msgid "wygenerowany raport"
 msgstr "generated report"
@@ -9331,8 +8667,6 @@ msgstr ""
 "If you use the XLSX format directly in this form, only the first table will be "
 "exported for such authors, which may not quite meet your expectations."
 
-# | msgid "raport slotów - autor"
-# | msgid "Raport autora"
 #: raport_slotow/views/autor.py:47
 msgid "Wybór autora"
 msgstr "Author selection"
@@ -9353,7 +8687,6 @@ msgstr "Records with the source:"
 msgid "W przypadku braku kwartyla/punktacji w źródle, kasuj kwartyl/punktację w pracy"
 msgstr "If the source has no quartile/score, delete the quartile/score in the work"
 
-# | msgid "Eksport"
 #: rozbieznosci/templates/rozbieznosci/index.html:124
 msgid "Eksport XLSX"
 msgstr "XLSX export"
@@ -9362,29 +8695,23 @@ msgstr "XLSX export"
 msgid "Pokaż log zmian"
 msgstr "Show change log"
 
-# | msgid "Pokaż wszystkie źródła"
 #: rozbieznosci/templates/rozbieznosci/index.html:135
 msgid "Ustaw wszystkie wg źródła"
 msgstr "Set all according to the source"
 
-# | msgid "Pokaż prosty rekord"
 #: rozbieznosci/templates/rozbieznosci/index.html:174
 msgid "pokaż ignorowane rekordy"
 msgstr "show ignored records"
 
-# | msgid "tytuł oryginalny"
-# | msgid "Tytuł pracy"
 #: rozbieznosci/templates/rozbieznosci/index.html:184
 #: zglos_publikacje/templates/zglos_publikacje/step_rodzaj_z_pdf.html:20
 msgid "Tytuł"
 msgstr "Title"
 
-# | msgid "Wyszukaj w źródle"
 #: rozbieznosci/templates/rozbieznosci/index.html:240
 msgid "puste w źródle"
 msgstr "empty in the source"
 
-# | msgid "źródła"
 #: rozbieznosci/templates/rozbieznosci/index.html:268
 msgid "ustaw wg źródła"
 msgstr "set according to the source"
@@ -9405,20 +8732,14 @@ msgstr ""
 msgid "Powrot (zadanie bedzie kontynuowane w tle)"
 msgstr "Back (the task will continue in the background)"
 
-# | msgid "rozbieżności dyscyplin autorów"
-# | msgid "Rozbieżności dyscyplin"
 #: rozbieznosci/templates/rozbieznosci/ustaw_wszystkie_confirm.html:8
 msgid "Rozbieżności"
 msgstr "Discrepancies"
 
-# | msgid "Zamknij wyszukiwanie"
-# | msgid "Zamknij powiększenie"
-# | msgid "Powiększenie"
 #: rozbieznosci/templates/rozbieznosci/ustaw_wszystkie_confirm.html:9
 msgid "Potwierdzenie"
 msgstr "Confirmation"
 
-# | msgid "Rekord"
 #: rozbieznosci/templates/rozbieznosci/ustaw_wszystkie_confirm.html:20
 #: rozbieznosci/templates/rozbieznosci/ustaw_wszystkie_confirm.html:63
 msgid "rekordów"
@@ -9490,7 +8811,6 @@ msgstr "The task was not run."
 msgid "Wróć do listy rozbieżności"
 msgstr "Back to the list of discrepancies"
 
-# | msgid "Punkty i sloty dyscyplin"
 #: snapshot_odpiec/templates/snapshot_odpiec/aplikuj_confirm.html:8
 #: snapshot_odpiec/templates/snapshot_odpiec/nowy_confirm.html:8
 #: snapshot_odpiec/templates/snapshot_odpiec/snapshotodpiec_list.html:6
@@ -9499,7 +8819,6 @@ msgstr "Back to the list of discrepancies"
 msgid "Snapshoty odpiętych dyscyplin"
 msgstr "Snapshots of unpinned disciplines"
 
-# | msgid "Tak, zaaplikuj snapshot"
 #: snapshot_odpiec/templates/snapshot_odpiec/aplikuj_confirm.html:9
 msgid "Aplikuj snapshot"
 msgstr "Apply snapshot"
@@ -9514,7 +8833,6 @@ msgstr ""
 "<strong>All current manual pinnings/unpinnings will be overwritten</strong> with the "
 "values from the snapshot."
 
-# | msgid "ewaluacja"
 #: snapshot_odpiec/templates/snapshot_odpiec/aplikuj_confirm.html:23
 msgid "Okres ewaluacji:"
 msgstr "Evaluation period:"
@@ -9531,7 +8849,6 @@ msgstr ""
 msgid "Tak, zaaplikuj snapshot"
 msgstr "Yes, apply the snapshot"
 
-# | msgid "snapshoty odpięć"
 #: snapshot_odpiec/templates/snapshot_odpiec/nowy_confirm.html:4
 #: snapshot_odpiec/templates/snapshot_odpiec/nowy_confirm.html:15
 msgid "Utwórz nowy snapshot odpięć"
@@ -9553,12 +8870,10 @@ msgstr ""
 msgid "Tak, utwórz snapshot"
 msgstr "Yes, create the snapshot"
 
-# | msgid "Otwórz w PBN"
 #: snapshot_odpiec/templates/snapshot_odpiec/snapshotodpiec_list.html:109
 msgid "Utwórz nowy"
 msgstr "Create new"
 
-# | msgid "Zakres:"
 #: snapshot_odpiec/templates/snapshot_odpiec/snapshotodpiec_list.html:165
 msgid "Okres"
 msgstr "Period"
@@ -9567,55 +8882,40 @@ msgstr "Period"
 msgid "Przypiętych"
 msgstr "Pinned"
 
-# | msgid "(odpięta)"
 #: snapshot_odpiec/templates/snapshot_odpiec/snapshotodpiec_list.html:168
 msgid "Odpiętych"
 msgstr "Unpinned"
 
-# | msgid "Wszystkie lata"
 #: snapshot_odpiec/templates/snapshot_odpiec/snapshotodpiec_list.html:178
 msgid "<em>wszystkie lata</em>"
 msgstr "<em>all years</em>"
 
-# | msgid "Brak publikacji"
-# | msgid "Szukaj publikacji"
 #: zglos_publikacje/forms.py:185
 #: zglos_publikacje/templates/zglos_publikacje/step_rodzaj_z_pdf.html:70
 msgid "Rodzaj publikacji"
 msgstr "Publication type"
 
-# | msgid "artykuł"
 #: zglos_publikacje/forms.py:187
 msgid "Artykuł"
 msgstr "Article"
 
-# | msgid "Książki i rozdziały"
-# | msgid "Książki w latach"
 #: zglos_publikacje/forms.py:188
 msgid "Książka / Monografia"
 msgstr "Book / Monograph"
 
-# | msgid "Wydział"
-# | msgid "rozdział"
-# | msgid "Rozdziały"
 #: zglos_publikacje/forms.py:189
 msgid "Rozdział"
 msgstr "Chapter"
 
-# | msgid "Tryb dostępu:"
 #: zglos_publikacje/forms.py:203 zglos_publikacje/forms.py:234
 #: zglos_publikacje/templates/zglos_publikacje/step_rodzaj_z_pdf.html:86
 msgid "Forma dostępu"
 msgstr "Access form"
 
-# | msgid "Tryb dostępu:"
 #: zglos_publikacje/forms.py:236
 msgid "Otwarty dostęp"
 msgstr "Open access"
 
-# | msgid "Następna"
-# | msgid "Następna strona"
-# | msgid "Dostęp dnia ustawiony"
 #: zglos_publikacje/forms.py:237
 msgid "Dostęp ograniczony"
 msgstr "Restricted access"
@@ -9672,8 +8972,6 @@ msgstr ""
 "Search for the monograph containing the chapter. If not found -- enter the title "
 "manually in the field below."
 
-# | msgid "Zobacz wydawnictwo nadrzędne"
-# | msgid "Wydawnictwo nadrzędne"
 #: zglos_publikacje/forms.py:338
 msgid "Wydawnictwo nadrzędne (wpisz ręcznie)"
 msgstr "Parent publication (enter manually)"
@@ -9721,10 +9019,6 @@ msgstr ""
 "The chosen discipline is a proposal for the editors — it will be assigned to the "
 "author only after the submission is approved."
 
-# | msgid "Brak publikacji"
-# | msgid "Szukaj publikacji"
-# | msgid "Zgłoszenia publikacji"
-# | msgid "Zgłoś publikację"
 #: zglos_publikacje/forms.py:1111
 msgid "Opłata za publikację"
 msgstr "Publication fee"
@@ -9733,14 +9027,10 @@ msgstr "Publication fee"
 msgid "Artykuł w czasopiśmie naukowym"
 msgstr "Article in a scientific journal"
 
-# | msgid "Rozdziały w latach"
 #: zglos_publikacje/templates/zglos_publikacje/_tile_grid_rodzaj.html:15
 msgid "Rozdział w monografii"
 msgstr "Chapter in a monograph"
 
-# | msgid "Brak publikacji"
-# | msgid "Szukaj publikacji"
-# | msgid "Zgłoszenia publikacji"
 #: zglos_publikacje/templates/zglos_publikacje/_tile_grid_rodzaj.html:15
 msgid "Pozostałe rodzaje publikacji"
 msgstr "Other publication types"
@@ -9775,7 +9065,6 @@ msgstr ""
 "The list of authors comes from the uploaded PDF file, in the order from the file. For"
 " authors"
 
-# | msgid "rozbieżności dyscyplin autorów"
 #: zglos_publikacje/templates/zglos_publikacje/step_autorzy.html:13
 msgid "wybierz dyscyplinę; autorów"
 msgstr "choose a discipline; authors"
@@ -9821,9 +9110,6 @@ msgstr "Add an author from the BPP database"
 msgid "Dodaj autora spoza bazy BPP"
 msgstr "Add an author outside the BPP database"
 
-# | msgid "Brak publikacji"
-# | msgid "Szukaj publikacji"
-# | msgid "Zgłoszenia publikacji"
 #: zglos_publikacje/templates/zglos_publikacje/step_base.html:11
 #: zglos_publikacje/templates/zglos_publikacje/sukces.html:10
 #: zglos_publikacje/templates/zglos_publikacje/zgloszenie_publikacji_form.html:6
@@ -9838,15 +9124,10 @@ msgstr "Submit a publication"
 msgid "Formularz umożliwia zgłoszenie publikacji do biblioteki."
 msgstr "The form lets you submit a publication to the library."
 
-# | msgid "Brak publikacji"
-# | msgid "Szukaj publikacji"
-# | msgid "Zgłoszenia publikacji"
 #: zglos_publikacje/templates/zglos_publikacje/step_base.html:38
 msgid "Zgłoszenie z pliku PDF"
 msgstr "Submission from a PDF file"
 
-# | msgid "Następna"
-# | msgid "Następna strona"
 #: zglos_publikacje/templates/zglos_publikacje/step_base.html:67
 msgid "Następny krok"
 msgstr "Next step"
@@ -9876,7 +9157,6 @@ msgstr ""
 msgid "Wskaż plik PDF"
 msgstr "Choose PDF file"
 
-# | msgid "Wybierz jednostkę..."
 #: zglos_publikacje/templates/zglos_publikacje/step_forma_dostepu.html:8
 msgid "Wybierz formę dostępu"
 msgstr "Choose the access form"
@@ -9916,7 +9196,6 @@ msgstr "Verify yourself to choose the publication type."
 msgid "Jesteś niezalogowany —"
 msgstr "You are not logged in —"
 
-# | msgid "Zaloguj się"
 #: zglos_publikacje/templates/zglos_publikacje/step_rodzaj.html:20
 msgid "zaloguj się"
 msgstr "log in"
@@ -9933,8 +9212,6 @@ msgstr ""
 msgid "aby pominąć tę weryfikację."
 msgstr "to skip this verification."
 
-# | msgid "Wyszukaj publikacje"
-# | msgid "Wybrane publikacje"
 #: zglos_publikacje/templates/zglos_publikacje/step_rodzaj.html:30
 #: zglos_publikacje/templates/zglos_publikacje/step_rodzaj.html:34
 msgid "Wybierz rodzaj publikacji"
@@ -9964,11 +9241,6 @@ msgstr "— it was not in the file; found by title in CrossRef, please check"
 msgid "— nie znaleziono (link do publikacji podasz w następnym kroku)"
 msgstr "— not found (you will give the link to the publication in the next step)"
 
-# | msgid "ranking autorów"
-# | msgid "%(liczba)s autor"
-# | msgid_plural "%(liczba)s autorów"
-# | msgid "%(liczba)s książka"
-# | msgid_plural "%(liczba)s książki"
 #: zglos_publikacje/templates/zglos_publikacje/step_rodzaj_z_pdf.html:40
 msgid "Czasopismo / książka"
 msgstr "Journal / book"
@@ -9995,9 +9267,6 @@ msgstr "The publication type could not be recognized — choose it."
 msgid "Wybierz formę dostępu. Plik PDF dołączymy do zgłoszenia w obu przypadkach."
 msgstr "Choose the access form. We will attach the PDF file to the submission in both cases."
 
-# | msgid "Brak publikacji"
-# | msgid "Szukaj publikacji"
-# | msgid "Zgłoszenia publikacji"
 #: zglos_publikacje/templates/zglos_publikacje/sukces.html:5
 msgid "Zgłoś publikację - Sukces"
 msgstr "Submit a publication - Success"
@@ -10028,9 +9297,6 @@ msgstr ""
 "submission to the e-mail address provided. When the publication is added to the BPP "
 "database, you will receive another message with a link to the entry."
 
-# | msgid "Brak publikacji"
-# | msgid "Szukaj publikacji"
-# | msgid "Zgłoszenia publikacji"
 #: zglos_publikacje/templates/zglos_publikacje/sukces.html:24
 msgid "Zgłoś kolejną publikację"
 msgstr "Submit another publication"
@@ -10039,8 +9305,6 @@ msgstr "Submit another publication"
 msgid "Dodaj kolejnego autora"
 msgstr "Add another author"
 
-# | msgid "Następna"
-# | msgid "następna"
 #: zglos_publikacje/templates/zglos_publikacje/zgloszenie_publikacji_form.html:60
 msgid "następny krok"
 msgstr "next step"
@@ -10053,15 +9317,10 @@ msgstr "finish and send for acceptance"
 msgid "książkę / monografię"
 msgstr "a book / monograph"
 
-# | msgid "Brak publikacji"
-# | msgid "Szukaj publikacji"
-# | msgid "Dodaj publikację"
 #: zglos_publikacje/views.py:895
 msgid "inną publikację"
 msgstr "another publication"
 
-# | msgid "Tryb dostępu:"
-# | msgid "Forma dostępu"
 #: zglos_publikacje/views.py:904
 msgid "w otwartym dostępie"
 msgstr "in open access"
@@ -10075,8 +9334,6 @@ msgstr "with restricted access"
 msgid "Zgłaszasz: %(rodzaj)s"
 msgstr "You are submitting: %(rodzaj)s"
 
-# | msgid "Następna"
-# | msgid "Udostępnij"
 #: zglos_publikacje/views.py:927
 msgid "Dostęp"
 msgstr "Access"
@@ -10085,18 +9342,14 @@ msgstr "Access"
 msgid "Dane"
 msgstr "Data"
 
-# | msgid "Aktualności"
 #: zglos_publikacje/views.py:930
 msgid "Płatności"
 msgstr "Fees"
 
-# | msgid "Plik"
 #: zglos_publikacje/views.py:935
 msgid "Plik PDF"
 msgstr "PDF file"
 
-# | msgid "Sekcje jednostki"
-# | msgid "Rodzaj jednostki"
 #: zglos_publikacje/views.py:945
 msgid "Rodzaj i dostęp"
 msgstr "Type and access"
