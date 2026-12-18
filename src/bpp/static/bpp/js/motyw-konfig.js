@@ -317,6 +317,21 @@
             domyslnie: "standardowy",
         },
         {
+            klucz: "szerokosc_tresci",
+            typ: "wybor",
+            grupa: "Układ",
+            etykieta: "Szerokość treści",
+            opis:
+                "Jak szeroko rozkłada się treść na dużych monitorach. Standardowa " +
+                "to 1200 px (jak dotąd), szeroka 1600 px. Na mniejszych " +
+                "ekranach bez różnicy.",
+            opcje: [
+                ["standardowa", "Standardowa (1200 px)"],
+                ["szeroka", "Szeroka (1600 px)"],
+            ],
+            domyslnie: "standardowa",
+        },
+        {
             klucz: "naglowki",
             typ: "wybor",
             grupa: "Tekst",
@@ -1767,6 +1782,26 @@
         return '"' + s + '"';
     }
 
+    // Zmienne Foundation ograniczające szerokość treści (.grid-container,
+    // .row, <hr>). Standardowa (i brak klucza w starym motywie) — pusty
+    // napis, zostaje rem-calc(1200) z _settings.scss. Modale
+    // (`$reveal-max-width`) celowo bez zmian.
+    function szerokoscTresciScss(k) {
+        if (k.szerokosc_tresci !== "szeroka") {
+            return "";
+        }
+        // Jak rem-calc(1600): rem od $global-font-size (92% albo 100%
+        // z 16 px), żeby szerokość rosła z czcionką jak standardowa.
+        var podstawa = 16 * (k.rozmiar_tekstu === "wiekszy" ? 1 : 0.92);
+        var wartosc = Math.round((1600 / podstawa) * 10000) / 10000 + "rem";
+        return ["$grid-container", "$grid-row-width", "$hr-width"]
+            .map(function (z) {
+                return z + ": " + wartosc + ";";
+            })
+            .concat(["$cfg-szeroka-tresc: true;"])
+            .join("\n");
+    }
+
     // Punkt wejścia SCSS dla danego konfiga. Kompilować z loadPaths:
     // src/bpp/static/scss + node_modules/foundation-sites/scss.
     // `opcje.czcionkiUrl` — adres katalogu czcionek, gdy CSS nie leży
@@ -1800,6 +1835,7 @@
             "$header-font-family: " + w.czcionkaNaglowkow.rodzina + ";",
             "$global-radius: " + promien + ";",
             "$header-font-weight: " + (k.naglowki === "pogrubione" ? "600" : "normal") + ";",
+            szerokoscTresciScss(k),
             "",
             "$cfg-czcionki-lokalne: (" + lokalne.join(", ") + (lokalne.length === 1 ? "," : "") + ");",
             "$cfg-naglowek: " + k.kolor_naglowka + ";",

@@ -1259,8 +1259,9 @@ msgid "Układ strony"
 msgstr "Page layout"
 
 #: bpp/templates/bpp/konfigurator_wygladu.html:415
-msgid "Gdzie stoi pasek menu i jak rozwijają się jego pozycje."
-msgstr "Where the menu bar is and how its items expand."
+msgid ""
+"Szerokość treści, gdzie stoi pasek menu i jak rozwijają się jego pozycje."
+msgstr "Content width, where the menu bar is and how its items expand."
 
 #: bpp/templates/bpp/konfigurator_wygladu.html:416
 msgid "Położenie paska menu"
