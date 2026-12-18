@@ -356,6 +356,32 @@ odnośnik „Czytaj więcej” prowadzący do pełnej treści. (Podpowiedź pod
 polem „Treść artykułu” mówi o tym samym, po angielsku: „Use the split
 marker…”.)
 
+##### Wersja angielska wpisu {#aktualnosci-wersja-angielska}
+
+Na [angielskiej wersji strony](#wersja-angielska) wpisy pokazują się według
+dwóch pól formularza i sekcji **„Tłumaczenia artykułu”** pod nimi:
+
+- **Język** — język tytułu i treści wpisanych w formularzu (domyślnie
+  polski).
+- **Pokazuj w innych językach, gdy brak tłumaczenia** (domyślnie
+  zaznaczone) — gdy wpis nie ma tłumaczenia na język strony, pokaż tekst
+  oryginalny. Odznacz, jeśli wpis ma się pokazywać **tylko** w swoim języku.
+- **Tłumaczenia artykułu** (przycisk dodawania pod sekcją) — język,
+  tytuł, **własny slug** (adres wpisu w tym języku, np. `new-website`)
+  i treść. Znacznik skrótu `<!-- tutaj -->` działa tak samo.
+
+| Ustawienie | Wersja polska strony | Wersja angielska strony |
+|---|---|---|
+| Język polski, pole zaznaczone, bez tłumaczenia (domyślnie) | po polsku | po polsku |
+| Język polski + tłumaczenie angielskie | po polsku | po angielsku, pod angielskim adresem |
+| Język polski, pole odznaczone, bez tłumaczenia | po polsku | brak wpisu |
+| Język angielski, pole odznaczone | brak wpisu | po angielsku |
+
+Adres wpisu w innym języku niż wyświetlany przekierowuje na adres w języku
+strony (np. polski slug w wersji angielskiej → angielski slug), więc link
+skopiowany z jednej wersji działa w drugiej. Slug tłumaczenia nie może
+powtarzać sluga innego wpisu.
+
 ##### Edycja wpisu
 
 - Na liście wpisów (przycisk „Zarządzaj aktualnościami” albo
