@@ -25,8 +25,6 @@ const PEŁNY = {
     przyciski_styl: "obrys",
     przyciski_kolory: "jednolite",
     cien_menu: "wyrazny",
-    kolor_userway: "#aa0000",
-    cien_userway: "delikatny",
 };
 
 const PIKSEL =
@@ -170,15 +168,11 @@ describe("czcionki", () => {
     });
 });
 
-describe("UserWay i obrazek tła", () => {
-    test("kolor UserWay pusty = kolor główny", () => {
-        expect(M.wylicz({ ...PEŁNY, kolor_userway: "" }).kolorUserway).toBe("#284fab");
-    });
-
-    test("za jasny kolor UserWay: błąd z poprawką 3:1", () => {
-        const bledy = M.waliduj({ ...PEŁNY, kolor_userway: "#ffee88" });
-        expect(bledy.map((b) => b.pole)).toEqual(["kolor_userway"]);
-        expect(M.kontrast("#fefefe", bledy[0].poprawka)).toBeGreaterThanOrEqual(3);
+describe("obrazek tła", () => {
+    test("dawne opcje UserWay w zapisanym konfigu są pomijane", () => {
+        const stary = { ...PEŁNY, userway: false, kolor_userway: "#ffee88" };
+        expect(M.waliduj(stary)).toEqual([]);
+        expect(M.normalizuj(stary)).not.toHaveProperty("kolor_userway");
     });
 
     test.each([
@@ -504,7 +498,7 @@ describe("kompilacja SCSS", () => {
         expect(css).toContain("background-color:rgba(0,0,0,0)");
     }, 30000);
 
-    test("rogi, cień menu, UserWay i obrazek tła", () => {
+    test("rogi, cień menu i obrazek tła", () => {
         const css = kompiluj({
             ...PEŁNY,
             zaokraglenia: "pigulka",
@@ -513,9 +507,10 @@ describe("kompilacja SCSS", () => {
         });
         expect(css).toContain("border-radius:999px !important");
         expect(css).toMatch(/nav\.sticky-header\{[^}]*box-shadow:0 3px 10px rgba\(0, ?0, ?0, ?0?\.2\)/);
-        expect(css).toMatch(/#userwayAccessibilityIcon\.uai[^{]*\{background-color:#a00 ?!important/);
         expect(css).toMatch(/html::after\{[^}]*background-position:left top/);
-        expect(css).toContain("--bpp-userway-kolor: #aa0000");
+        expect(css).not.toContain("userway");
+        // Rozmiar bazowy dla wielkości tekstu z panelu ułatwień dostępu.
+        expect(css).toMatch(/--bpp-rozmiar-tekstu: ?100%/); // rozmiar_tekstu: "wiekszy"
     }, 30000);
 
     test.each([
@@ -609,11 +604,6 @@ describe("kompilacja SCSS", () => {
         expect(css).toContain(".uczelnia__tile");
         if (c.startsWith("blask")) expect(css).toMatch(/0 0 28px rgba\(255, ?0, ?0, ?0?\.75\)/);
         expect(css).toMatch(/rgba\(0, ?255, ?0, ?0?\.45\)/);
-    }, 30000);
-
-    test("UserWay wyłączony: przycisk ukryty", () => {
-        expect(kompiluj({ ...PEŁNY, userway: false })).toMatch(/#userwayAccessibilityIcon,#userwayLstIcon,\.uwy\{display:none ?!important\}/);
-        expect(kompiluj(PEŁNY)).not.toContain("#userwayLstIcon,.uwy{display:none");
     }, 30000);
 
     test("menu bez strzałek przy rozwijanych pozycjach", () => {

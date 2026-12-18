@@ -400,7 +400,7 @@ def test_pigulka_na_telefonie_bez_otwierania_menu(channels_live_server, page, uc
     ikona = page.locator(".title-bar .bpp-ikona-menu").bounding_box()
     ramka = pigulka.bounding_box()
     assert ramka["x"] > ikona["x"] + ikona["width"]
-    assert ramka["x"] + ramka["width"] < 390 * 0.6  # z dala od UserWay
+    assert ramka["x"] + ramka["width"] < 390 * 0.6  # po lewej, przy „Menu”
 
     _klik(page, "ciemny")
     assert _wybor(page) == ["ciemny", "ciemny"]

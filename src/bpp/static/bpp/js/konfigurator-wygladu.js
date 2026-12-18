@@ -119,7 +119,7 @@
         return el("div", { class: "kolor" }, [probnik, hex]);
     }
 
-    // Kolor albo „automatycznie” (pusta wartość) — np. UserWay jak kolor główny.
+    // Kolor albo „automatycznie” (pusta wartość).
     function poleKolorAuto(p) {
         var kolor = poleKolor(p);
         var auto = el("input", { type: "checkbox" });
@@ -512,7 +512,6 @@
                 ],
             },
             { tytul: "Stopka i wykresy", pola: ["stopka_kolor", "kolor_wykresow"] },
-            { tytul: "Przycisk dostępności (UserWay)", pola: ["userway", "kolor_userway"] },
         ],
         czcionki: [
             { zawsze: true, pola: ["czcionka", "czcionka_naglowkow", "czcionka_wlasna", "rozmiar_tekstu"] },
@@ -533,7 +532,6 @@
                 ],
             },
             { tytul: "Importer publikacji", pola: ["importer_przyciski"] },
-            { tytul: "Przycisk dostępności (UserWay)", pola: ["cien_userway"] },
         ],
         szczegoly: [
             {
@@ -561,8 +559,6 @@
         napis_menu_wlasny: "Własny napis przy ikonie",
         okruszki_tlo: "Pasek ścieżki (okruszki)",
         kafle_styl: "Styl kafli „Przeglądaj bazę publikacji”",
-        kolor_userway: "Kolor przycisku",
-        cien_userway: "Cień przycisku",
     };
 
     var GRUPA_POLA = {};
@@ -1241,13 +1237,9 @@
     var KLUCZ_WIDOKU = "bpp-konfigurator-wygladu-widok";
     var widok = window.localStorage.getItem(KLUCZ_WIDOKU) === "obsluga" ? "obsluga" : "gosc";
 
-    function adresPodgladu(adres, bezUserway) {
+    function adresPodgladu(adres) {
         var url = new URL(adres, window.location.href);
         url.searchParams.set("podglad_motywu", "1");
-        // Widget UserWay (zewnętrzny skrypt) tylko w pierwszej ramce — w każdej
-        // to sporo danych i pracy przeglądarki.
-        if (bezUserway) url.searchParams.set("bez_userway", "1");
-        else url.searchParams.delete("bez_userway");
         if (widok === "gosc") url.searchParams.set("podglad_jako", "gosc");
         else url.searchParams.delete("podglad_jako");
         return url.href;
@@ -1295,7 +1287,7 @@
                 (!url.searchParams.has("podglad_motywu") || !adresZgodnyZWidokiem(url))
             ) {
                 ramka.contentWindow.location.replace(
-                    adresPodgladu(url.href, ramka.dataset.bezUserway === "1"),
+                    adresPodgladu(url.href),
                 );
                 return;
             }
@@ -1313,7 +1305,6 @@
         if (css === null) return;
         miejsce.textContent = css[wariant] || css[Object.keys(css)[0]];
         odswiezProgiEkranu(ramka.contentWindow);
-        pilnujLudzika(doc);
         podepnijInspektor(doc, ramka);
         // Ramki w ramce (np. wyniki multiseek) — ten sam motyw.
         doc.querySelectorAll("iframe").forEach(function (wewnetrzna) {
@@ -1327,40 +1318,6 @@
         });
         var zaslona = ramka.parentNode && ramka.parentNode.querySelector(".zaslona");
         if (zaslona) zaslona.classList.add("ukryta");
-    }
-
-    // Widget UserWay wpisuje kolor przycisku w style inline z !important
-    // (z data-color odczytanego raz, przy starcie strony) — żaden CSS go nie
-    // przebije. W podglądzie ustawiamy go więc wprost i pilnujemy, bo widget
-    // doładowuje się później i potrafi nadpisać styl.
-    var ID_LUDZIKA = ["userwayAccessibilityIcon", "userwayLstIcon"];
-
-    function ustawLudzika(doc) {
-        var kolor = M.wylicz(stan).kolorUserway;
-        ID_LUDZIKA.forEach(function (id) {
-            var e = doc.getElementById(id);
-            if (!e || e.dataset.bppStyl === e.getAttribute("style")) return;
-            e.style.setProperty("background", kolor, "important");
-            e.dataset.bppStyl = e.getAttribute("style");
-        });
-    }
-
-    function pilnujLudzika(doc) {
-        ID_LUDZIKA.forEach(function (id) {
-            var e = doc.getElementById(id);
-            if (e) delete e.dataset.bppStyl; // zmienił się konfig — ustaw na nowo
-        });
-        ustawLudzika(doc);
-        if (doc.bppObserwatorLudzika || !doc.body) return;
-        doc.bppObserwatorLudzika = new MutationObserver(function () {
-            ustawLudzika(doc);
-        });
-        doc.bppObserwatorLudzika.observe(doc.body, {
-            childList: true,
-            subtree: true,
-            attributes: true,
-            attributeFilter: ["style"],
-        });
     }
 
     // --- Inspektor -------------------------------------------------------------
@@ -1377,7 +1334,6 @@
         ["#importer-wizard, #author-edit-modal", ["importer_przyciski"]],
         [".autor-page__slupek, .autor-page__wykres-linia, .autor-page__wykres-punkt", ["kolor_wykresow"]],
         ["h1, h2, h3, h4, h5, h6", ["czcionka_naglowkow", "naglowki", "czcionka_wlasna"]],
-        ["[id^=userway], .uwy", ["userway", "kolor_userway", "cien_userway"]],
         [".card, table, input, select, textarea", ["tlo_tresci", "zaokraglenia"]],
     ];
     var KLASY_KOLOROW = [
@@ -1512,15 +1468,11 @@
 
     var NAZWY_WARIANTOW = { jasny: "Wersja jasna", ciemny: "Wersja ciemna" };
 
-    var licznikRamek = 0;
-
     function oknoPodgladu(p, wariant) {
         // Adres ustawiamy dopiero, gdy jest pierwszy CSS (uruchomRamki):
         // strona bez motywu przy starcie źle rozpoznałaby rozmiar ekranu.
-        var bezUserway = licznikRamek++ > 0;
         var ramka = el("iframe", {
-            "data-src": adresPodgladu(p.adres, bezUserway),
-            "data-bez-userway": bezUserway ? "1" : "0",
+            "data-src": adresPodgladu(p.adres),
             title: "Podgląd: " + p.tytul + " (" + NAZWY_WARIANTOW[wariant] + ")",
             "data-podglad": p.urzadzenie,
             "data-wariant": wariant,
@@ -1613,7 +1565,6 @@
         var siatka = document.getElementById("siatka");
         wstrzymajRamki();
         siatka.textContent = "";
-        licznikRamek = 0;
         var w = warianty();
         var obie = w.length > 1;
         zbudowaneWarianty = kluczWariantow();

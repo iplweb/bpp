@@ -115,22 +115,6 @@ $podmenu-cien: 0 4px 12px rgba(0, 0, 0, 0.15);
                transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-// Widget dostępności UserWay (ładowany z CDN w base.html) stoi domyślnie
-// na sztywnych `top: 13px` — nie w osi paska menu, którego wysokość zależy
-// od motywu. Środek pierwszego wiersza paska mierzy JS w base.html
-// (--bpp-userway-top); fallback 35px = 13px + połowa 44px ikony, czyli
-// pozycja domyślna UserWay. Reguła UserWay (`.uwy.userway_p1
-// .userway_buttons_wrapper`) ładuje się PO naszym CSS, stąd `body` dla
-// wyższej specyficzności. Stan zwinięty (`.userway_hidden`) ma jeszcze
-// wyższą specyficzność i zostaje nietknięty.
-body .uwy.userway_p1 .userway_buttons_wrapper {
-    top: var(--bpp-userway-top, 35px);
-    transform: translate(-100%, -50%);
-    // UserWay ma `transition: transform 0.4s` — po wczytaniu widget
-    // „wjeżdżał” z boku na miejsce ustawione powyżej. Od razu na miejscu.
-    transition: none !important;
-}
-
 .top-bar {
     // Pozycje najwyższego poziomu w osi paska. Bez tego są wyrównane do
     // góry, a „BPP” (większa czcionka + logo) jest wyższe od reszty, więc

@@ -1,0 +1,86 @@
+// =============================================================================
+// WYSOKI KONTRAST — ustawienie z panelu ułatwień dostępu
+// =============================================================================
+//
+// Osobny arkusz (ok. 40 KB po kompresji), bo potrzebuje go niewielu
+// odwiedzających: dołącza go bpp/js/panel-dostepnosci-start.js (przy
+// wczytaniu strony, gdy kontrast jest zapisany albo ustawiony w systemie)
+// i bpp/js/panel-dostepnosci.js (po włączeniu w panelu) — zawsze na końcu
+// <head>, czyli za arkuszem motywu i arkuszami dostawców.
+// Opis: docs/deweloper/panel-dostepnosci.md.
+
+@import "settings";
+@import "tryb-ciemny";
+@import "wykresy-lat-funkcje";
+
+// --- Wysoki kontrast -----------------------------------------------------------
+//
+// Ta sama warstwa nadpisań co tryb ciemny (_tryb-ciemny.scss: tło, tekst,
+// linki, przyciski, tabele, komunikaty, komponenty BPP i dostawców) z paletą
+// AAA: tekst i linki 7:1, ramki 3:1. Działa na każdym motywie, bo nie zależy
+// od jego kolorów. Jasna albo ciemna — jak widoczny tryb kolorów (pigułka
+// ☀ | ☾, <html data-tryb-kolorow> i data-tryb-domyslny motywu).
+//
+// `:where()` — specyficzność taka sama jak warstwy ciemnej motywu (`html`),
+// więc wygrywamy kolejnością (ten arkusz jest za motywem), a nie
+// specyficznością: `html a` dalej nie przebija koloru `.button`. Ten arkusz
+// jest ostatni w <head>, więc wygrywa też z motywem z konfiguratora.
+
+$wk-jasny: 'html:where([data-kontrast="wysoki"])';
+$wk-ciemny: 'html:where([data-kontrast="wysoki"]):where([data-tryb-kolorow="ciemny"], [data-tryb-domyslny="ciemny"]:not([data-tryb-kolorow="jasny"]))';
+$wk-ciemny-auto: 'html:where([data-kontrast="wysoki"][data-tryb-domyslny="auto"]:not([data-tryb-kolorow="jasny"]))';
+
+@mixin wysoki-kontrast-jasny($korzen) {
+  @include bpp-tryb-ciemny(
+    #003a8c,
+    $tlo: #fff,
+    $pow: #fff,
+    $pow-2: #f0f0f0,
+    $ramka: #595959,
+    $tekst: #000,
+    $przygaszony: #333,
+    $korzen: $korzen,
+    $min-kontrast: 7,
+    $jasny: true
+  );
+}
+
+@mixin wysoki-kontrast-ciemny($korzen) {
+  @include bpp-tryb-ciemny(
+    #9ecbff,
+    $tlo: #000,
+    $pow: #000,
+    $pow-2: #1a1a1a,
+    $ramka: #a6a6a6,
+    $tekst: #fff,
+    $przygaszony: #d6d6d6,
+    $korzen: $korzen,
+    $min-kontrast: 7
+  );
+}
+
+// Najpierw jasna wersja dla każdego widoku z wysokim kontrastem, potem
+// ciemna tam, gdzie widać tryb ciemny — te same selektory, więc ciemna
+// (późniejsza) w całości ją zastępuje.
+@media screen {
+  @include wysoki-kontrast-jasny($wk-jasny);
+  @include wysoki-kontrast-ciemny($wk-ciemny);
+}
+
+@media screen and (prefers-color-scheme: dark) {
+  @include wysoki-kontrast-ciemny($wk-ciemny-auto);
+}
+
+// Ponad warstwę: linki w treści mają własny kształt (nie tylko kolor),
+// pola formularzy — wyraźną ramkę.
+@media screen {
+  #{$wk-jasny} {
+    main a[href]:not(.button, [class*="button"]) {
+      text-decoration-line: underline;
+    }
+
+    :is(input, select, textarea):not([type="checkbox"], [type="radio"]) {
+      border-color: var(--tc-ramka);
+    }
+  }
+}

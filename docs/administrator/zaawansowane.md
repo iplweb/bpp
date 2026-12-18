@@ -293,7 +293,7 @@ Zmienne środowiskowe (plik `.env`):
 | `DJANGO_BPP_CSP_REPORT_URI` | (pusta) | adres, na który przeglądarki wysyłają raporty naruszeń |
 
 Domyślna polityka dopuszcza zasoby z własnej domeny. Z zewnątrz dopuszcza
-tylko Google Analytics, widget dostępności UserWay, widget wsparcia
+tylko Google Analytics, widget wsparcia
 Freshworks/Freshdesk i wysyłkę błędów do Rollbara. Gdy ustawisz
 `SENTRY_CLIENT_DSN`, BPP sam dopisze do `connect-src` serwer GlitchTip z tego
 DSN; do własnej polityki (`DJANGO_BPP_CSP_POLICY`) musisz go dopisać ręcznie.
