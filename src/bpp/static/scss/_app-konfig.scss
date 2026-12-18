@@ -489,7 +489,8 @@ html.bpp-js-init .top-bar .dropdown.menu > li:has(> a[aria-haspopup]):not(.has-s
 
   .uczelnia__tile-icon,
   .uczelnia__tile-title,
-  .uczelnia__tile-description {
+  .uczelnia__tile-description,
+  .liczniki-kafle__liczba {
     color: $cfg-kafle-tekst !important;
   }
 
@@ -521,7 +522,8 @@ html.bpp-js-init .top-bar .dropdown.menu > li:has(> a[aria-haspopup]):not(.has-s
 
   .uczelnia__tile-icon,
   .uczelnia__tile-title,
-  .uczelnia__tile-description {
+  .uczelnia__tile-description,
+  .liczniki-kafle__liczba {
     color: $cfg-kafle-tekst !important;
   }
 

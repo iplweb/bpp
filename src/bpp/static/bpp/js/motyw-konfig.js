@@ -758,6 +758,28 @@
             domyslnie: "",
         },
         {
+            // FD#635: wygląd liczników. Które liczniki — wybiera się w Uczelni
+            // (pole „Liczniki na stronie głównej”); strona renderuje wszystkie
+            // wersje, CSS pokazuje tę jedną ($cfg-liczniki-styl, uczelnia.scss).
+            klucz: "liczniki_styl",
+            typ: "wybor",
+            grupa: "Strona główna i wykresy",
+            etykieta: "Liczniki na stronie głównej",
+            opis:
+                "Które liczby pokazać, wybiera się w danych uczelni (Redagowanie → " +
+                "Struktura → Uczelnia, pole „Liczniki na stronie głównej”). " +
+                "Bez wybranych liczników ta opcja niczego nie zmienia.",
+            opcje: [
+                ["karty", "Karty"],
+                ["kafle", "Liczby w kafelkach „Przeglądaj bazę publikacji”"],
+                ["pasek", "Pasek w kolorze głównym"],
+                ["zdanie", "Jedno zdanie"],
+                ["duza", "Duża liczba publikacji"],
+                ["pigulki", "Pigułki"],
+            ],
+            domyslnie: "karty",
+        },
+        {
             klucz: "importer_przyciski",
             typ: "wybor",
             grupa: "Importer publikacji",
@@ -1881,6 +1903,7 @@
             "$cfg-kafle-swiatlo-kolor: " + (k.kafle_swiatlo_kolor || "null") + ";",
             '$cfg-kafle-faktura: "' + k.kafle_faktura + '";',
             '$cfg-kafle-cien: "' + k.kafle_cien + '";',
+            '$cfg-liczniki-styl: "' + k.liczniki_styl + '";',
             "$cfg-kafle-blask-kolor: " + (k.kafle_blask_kolor || "null") + ";",
             '$cfg-przyciski-napisy: "' + k.przyciski_napisy + '";',
             '$cfg-importer-przyciski: "' + k.importer_przyciski + '";',

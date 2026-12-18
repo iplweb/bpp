@@ -1253,11 +1253,12 @@ class Uczelnia(
         verbose_name="Liczniki na stronie głównej",
         default=list,
         blank=True,
-        help_text="Zaznaczone liczniki pojawią się w pasku nad sekcją "
-        "„Przeglądaj bazę publikacji” na stronie głównej. Liczby dotyczą "
-        "tylko tej uczelni i pomijają rekordy o statusach korekty ukrytych "
-        "w podglądzie. Odświeżają się najpóźniej po godzinie. Nic nie "
-        "zaznaczone = pasek liczników ukryty.",
+        help_text="Zaznaczone liczniki pojawią się na stronie głównej nad "
+        "sekcją „Przeglądaj bazę publikacji”. Ich wygląd (karty, pasek, "
+        "zdanie, liczby w kafelkach…) ustawia się w konfiguratorze wyglądu, "
+        "krok „Kształt”. Liczby dotyczą tylko tej uczelni i pomijają rekordy "
+        "o statusach korekty ukrytych w podglądzie. Odświeżają się najpóźniej "
+        "po godzinie. Nic nie zaznaczone = liczniki ukryte.",
     )
 
     pokazuj_siec_powiazan = models.BooleanField(

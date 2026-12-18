@@ -1,9 +1,13 @@
-"""FD#635 — pasek liczników na stronie głównej uczelni.
+"""FD#635 — liczniki na stronie głównej uczelni.
 
-Administrator wybiera liczniki w Uczelni (``liczniki_strony_glownej``).
-Domyślnie lista jest pusta i paska nie ma. Liczby dotyczą tylko bieżącej
-uczelni i pomijają rekordy o statusach korekty ukrytych w podglądzie.
+Administrator wybiera liczniki w Uczelni (``liczniki_strony_glownej``),
+wygląd — w konfiguratorze wyglądu (opcja ``liczniki_styl``; strona renderuje
+markup wszystkich wersji, CSS motywu pokazuje jedną). Domyślnie liczników
+nie ma. Liczby dotyczą tylko bieżącej uczelni, pomijają rekordy o statusach
+korekty ukrytych w podglądzie, a liczniki z wartością 0 nie są pokazywane.
 """
+
+import re
 
 import pytest
 from denorm import denorms
@@ -15,13 +19,14 @@ from bpp.models import Jednostka, Uczelnia, Wydawnictwo_Ciagle, Wydawnictwo_Zwar
 from bpp.views.browse import get_uczelnia_context_data
 
 WSZYSTKIE = [klucz for klucz, _ in L.LICZNIKI_CHOICES]
+NBSP = "\u00a0"
 
 
 def _liczniki(uczelnia):
-    return {
-        licznik["klucz"]: licznik["wartosc"]
-        for licznik in get_uczelnia_context_data(uczelnia)["liczniki"]
-    }
+    dane = get_uczelnia_context_data(uczelnia)["liczniki"]
+    if dane is None:
+        return {}
+    return {x["klucz"]: x["wartosc"] for x in dane["lista"]}
 
 
 def _strona_glowna(client, uczelnia):
@@ -42,50 +47,208 @@ def _praca(model, autor, jednostka, **kw):
     return pub
 
 
+def _tekst(html):
+    """HTML → tekst bez znaczników i z pojedynczymi spacjami."""
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", str(html))).strip()
+
+
+# --- odmiana i zdania --------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "liczba,forma",
+    [
+        (1, "publikacja"),
+        (2, "publikacje"),
+        (4, "publikacje"),
+        (5, "publikacji"),
+        (11, "publikacji"),
+        (12, "publikacji"),
+        (14, "publikacji"),
+        (21, "publikacji"),
+        (22, "publikacje"),
+        (24, "publikacje"),
+        (25, "publikacji"),
+        (112, "publikacji"),
+        (122, "publikacje"),
+        (2452, "publikacje"),
+        (0, "publikacji"),
+    ],
+)
+def test_odmiana_liczebnika(liczba, forma):
+    assert (
+        L.odmiana_liczebnika(liczba, "publikacja", "publikacje", "publikacji") == forma
+    )
+
+
 def test_formatuj_liczbe():
     assert L.formatuj_liczbe(7) == "7"
-    assert L.formatuj_liczbe(12345) == "12\u00a0345"
-    assert L.formatuj_liczbe(1234567) == "1\u00a0234\u00a0567"
+    assert L.formatuj_liczbe(12345) == f"12{NBSP}345"
+    assert L.formatuj_liczbe(1234567) == f"1{NBSP}234{NBSP}567"
+
+
+def _po_kluczu(**liczby):
+    """Liczniki jak z ``policz_liczniki`` — z podanych wartości."""
+    wartosci = dict(liczby)
+    lata = wartosci.pop("lata", None)
+    wynik = {}
+    for klucz in wartosci:
+        x = L._licznik(klucz, wartosci)
+        if x:
+            wynik[klucz] = x
+    if lata:
+        wynik["lata"] = L._licznik("lata", {"rok_od": lata[0], "rok_do": lata[1]})
+    return wynik
+
+
+def _zdanie(**liczby):
+    p = _po_kluczu(**liczby)
+    return " ".join(
+        t
+        for t in (
+            _tekst(L.zdanie_o_publikacjach(p)),
+            _tekst(L.zdanie_o_strukturze(p)),
+        )
+        if t
+    ).replace(NBSP, " ")
+
+
+@pytest.mark.parametrize(
+    "liczby,oczekiwane",
+    [
+        (
+            dict(rekordy=2452, lata=(2003, 2027), artykuly=1330, ksiazki=1121),
+            "Baza obejmuje 2 452 publikacje z lat 2003–2027, w tym 1 330 "
+            "artykułów i 1 121 książek i rozdziałów.",
+        ),
+        (dict(rekordy=1), "Baza obejmuje 1 publikację."),
+        (
+            dict(rekordy=12, lata=(2020, 2020)),
+            "Baza obejmuje 12 publikacji z roku 2020.",
+        ),
+        (
+            dict(artykuly=22, doktoraty=1, habilitacje=3),
+            "Baza obejmuje 22 artykuły, 1 pracę doktorską i 3 prace habilitacyjne.",
+        ),
+        (dict(lata=(1990, 2025)), "Baza obejmuje publikacje z lat 1990–2025."),
+        (
+            dict(autorzy=1, jednostki=1, zrodla=1, wydawcy=1),
+            "Znajdziesz w niej 1 autora, 1 jednostkę, 1 czasopismo i 1 wydawcę.",
+        ),
+        (
+            dict(rekordy=5, autorzy=164, jednostki=43),
+            "Baza obejmuje 5 publikacji. Znajdziesz w niej 164 autorów i "
+            "43 jednostki.",
+        ),
+        (dict(zrodla=281), "Znajdziesz w niej 281 czasopism."),
+        # Zero nie trafia do zdania.
+        (dict(rekordy=7, ksiazki=0), "Baza obejmuje 7 publikacji."),
+        (dict(rekordy=0), ""),
+    ],
+)
+def test_zdanie_gramatyczne_dla_podzbioru(liczby, oczekiwane):
+    assert _zdanie(**liczby) == oczekiwane
+
+
+def test_etykiety_odmienione():
+    p = _po_kluczu(rekordy=2452, autorzy=164, jednostki=43, zrodla=281, wydawcy=2)
+    assert {k: v["opis"] for k, v in p.items()} == {
+        "rekordy": "publikacje",
+        "autorzy": "autorów",
+        "jednostki": "jednostki",
+        "zrodla": "czasopism",
+        "wydawcy": "wydawców",
+    }
+
+
+# --- strona główna ------------------------------------------------------------
 
 
 @pytest.mark.django_db
-def test_domyslnie_brak_paska(client, uczelnia):
+def test_domyslnie_brak_licznikow(client, uczelnia):
     assert Uczelnia.objects.get(pk=uczelnia.pk).liczniki_strony_glownej == []
-    assert get_uczelnia_context_data(uczelnia)["liczniki"] == []
-    assert "uczelnia__liczniki" not in _strona_glowna(client, uczelnia)
+    assert get_uczelnia_context_data(uczelnia)["liczniki"] is None
+    content = _strona_glowna(client, uczelnia)
+    assert "uczelnia__liczniki" not in content
+    assert "liczniki-kafle" not in content
+
+
+@pytest.fixture
+def uczelnia_z_licznikami(uczelnia, autor_jan_kowalski, jednostka, zrodlo):
+    wydawca = baker.make("bpp.Wydawca")
+    _praca(Wydawnictwo_Ciagle, autor_jan_kowalski, jednostka, rok=2018, zrodlo=zrodlo)
+    _praca(Wydawnictwo_Ciagle, autor_jan_kowalski, jednostka, rok=2021, zrodlo=zrodlo)
+    _praca(Wydawnictwo_Zwarte, autor_jan_kowalski, jednostka, rok=2020, wydawca=wydawca)
+    denorms.flush()
+    uczelnia.liczniki_strony_glownej = WSZYSTKIE
+    uczelnia.pokazuj_tylko_jednostki_nadrzedne = False
+    uczelnia.save()
+    return uczelnia
 
 
 @pytest.mark.django_db
-def test_pokazuje_tylko_wybrane(client, uczelnia, autor_jan_kowalski, jednostka):
-    _praca(Wydawnictwo_Ciagle, autor_jan_kowalski, jednostka, rok=2020)
-    denorms.flush()
-    # Kolejność zapisu nie ma znaczenia — na stronie kolejność z CHOICES.
-    uczelnia.liczniki_strony_glownej = [L.LATA, L.REKORDY]
-    uczelnia.save()
+def test_wszystkie_wersje_w_html(client, uczelnia_z_licznikami):
+    """Markup każdej z sześciu wersji jest na stronie (CSS pokazuje jedną)."""
+    content = _strona_glowna(client, uczelnia_z_licznikami)
+    tekst = _tekst(content).replace(NBSP, " ")
+    n = len(_liczniki(uczelnia_z_licznikami))
 
-    assert [x["klucz"] for x in get_uczelnia_context_data(uczelnia)["liczniki"]] == [
-        L.REKORDY,
-        L.LATA,
-    ]
+    # 1. karty, 3. pasek, 6. pigułki — odmienione etykiety, linki
+    for wersja in ("karty", "pasek", "pigulki"):
+        assert f'class="liczniki liczniki-{wersja}' in content
+    assert f"liczniki-karty--n{n}" in content
+    assert content.count('class="liczniki-karty__karta"') == n
+    autorzy = reverse("bpp:browse_autorzy")
+    assert f'href="{autorzy}" class="liczniki-karty__karta"' in content
+    assert f'href="{autorzy}" class="liczniki-pasek__pozycja"' in content
+    assert f'href="{autorzy}" class="liczniki-pigulki__pigulka"' in content
+    assert "3 publikacje" in tekst
+    # 4. zdanie
+    assert '<p class="liczniki liczniki-zdanie">' in content
+    assert (
+        "Baza obejmuje 3 publikacje z lat 2018–2021, w tym 2 artykuły i 1 książkę "
+        "lub rozdział. Znajdziesz w niej 1 autora, "
+    ) in tekst
+    assert "1 czasopismo i 1 wydawcę." in tekst
+    # 5. duża liczba z proporcjami artykuły / książki
+    assert 'class="liczniki liczniki-duza' in content
+    assert "liczniki-duza__proporcje" in content
+    assert 'style="width: 67%"' in content
+    # 2. w kafelkach — liczby w kaflach i zdanie nad nimi
+    assert content.count('class="liczniki-kafle__liczba') == 5
+    assert 'liczniki-kafle__liczba--lata">2018–2021<' in content
+    assert '<p class="liczniki liczniki-kafle">' in content
 
-    content = _strona_glowna(client, uczelnia)
-    assert "uczelnia__liczniki" in content
-    assert "Rekordy w bazie" in content
-    assert f'href="{reverse("bpp:browse_lata")}"' in content
-    assert "Prace habilitacyjne" not in content
-    assert "uczelnia__licznik-etykieta\">Autorzy<" not in content
+
+@pytest.mark.django_db
+def test_zera_ukryte_we_wszystkich_wersjach(client, uczelnia_z_licznikami):
+    content = _strona_glowna(client, uczelnia_z_licznikami)
+    # Brak prac doktorskich i habilitacyjnych — nigdzie ich nie ma.
+    assert "doktorsk" not in content
+    assert "habilitacyj" not in content
+    assert ">0<" not in content
+
+
+@pytest.mark.django_db
+def test_kafel_wydzialy_bez_liczby_jednostek(client, uczelnia_z_licznikami):
+    """Kafel „Wydziały” nie dostaje liczby jednostek (to inna liczba)."""
+    uczelnia_z_licznikami.kafel_wydzialy_zamiast_jednostek = True
+    uczelnia_z_licznikami.save()
+    content = _strona_glowna(client, uczelnia_z_licznikami)
+    assert content.count('class="liczniki-kafle__liczba') == 4
 
 
 @pytest.mark.django_db
 def test_wartosci_licznikow(
     uczelnia, autor_jan_kowalski, jednostka, obca_jednostka, zrodlo
 ):
+    wydawca = baker.make("bpp.Wydawca")
     _praca(Wydawnictwo_Ciagle, autor_jan_kowalski, jednostka, rok=2018, zrodlo=zrodlo)
     _praca(Wydawnictwo_Ciagle, autor_jan_kowalski, jednostka, rok=2021, zrodlo=zrodlo)
-    _praca(Wydawnictwo_Zwarte, autor_jan_kowalski, jednostka, rok=2020)
+    _praca(Wydawnictwo_Zwarte, autor_jan_kowalski, jednostka, rok=2020, wydawca=wydawca)
     # Autor zapisany tylko na jednostkę obcą nie jest „autorem z uczelni”.
     obcy = baker.make("bpp.Autor", nazwisko="Obcy", imiona="Ktoś")
-    _praca(Wydawnictwo_Zwarte, obcy, obca_jednostka, rok=2019)
+    _praca(Wydawnictwo_Zwarte, obcy, obca_jednostka, rok=2019, wydawca=wydawca)
     baker.make(
         "bpp.Praca_Doktorska",
         autor=autor_jan_kowalski,
@@ -103,18 +266,28 @@ def test_wartosci_licznikow(
     assert wynik[L.ARTYKULY] == "2"
     assert wynik[L.KSIAZKI] == "2"
     assert wynik[L.DOKTORATY] == "1"
-    assert wynik[L.HABILITACJE] == "0"
+    assert L.HABILITACJE not in wynik  # zero — pominięte
     assert wynik[L.AUTORZY] == "1"
     assert wynik[L.ZRODLA] == "1"
+    assert wynik[L.WYDAWCY] == "1"
     assert wynik[L.LATA] == "2015–2021"
     assert wynik[L.JEDNOSTKI] == str(_widoczne_jednostki(uczelnia))
 
 
 @pytest.mark.django_db
-def test_lata_bez_rekordow_pomijane(uczelnia):
+def test_kolejnosc_z_choices(uczelnia, autor_jan_kowalski, jednostka):
+    _praca(Wydawnictwo_Ciagle, autor_jan_kowalski, jednostka, rok=2020)
+    denorms.flush()
     uczelnia.liczniki_strony_glownej = [L.LATA, L.REKORDY]
     uczelnia.save()
-    assert _liczniki(uczelnia) == {L.REKORDY: "0"}
+    assert list(_liczniki(uczelnia)) == [L.REKORDY, L.LATA]
+
+
+@pytest.mark.django_db
+def test_bez_rekordow_brak_licznikow(uczelnia):
+    uczelnia.liczniki_strony_glownej = [L.LATA, L.REKORDY]
+    uczelnia.save()
+    assert get_uczelnia_context_data(uczelnia)["liczniki"] is None
 
 
 @pytest.mark.django_db
@@ -138,7 +311,6 @@ def test_ukryte_statusy_wykluczone(
     assert _liczniki(uczelnia) == {
         L.REKORDY: "1",
         L.ARTYKULY: "1",
-        L.ZRODLA: "0",
         L.LATA: "2020",
     }
 
@@ -159,7 +331,7 @@ def test_autorzy_tylko_z_widocznych_prac(
     assert _liczniki(uczelnia) == {L.AUTORZY: "1"}
 
     uczelnia.ukryj_status_korekty_set.create(status_korekty=przed_korekta)
-    assert _liczniki(uczelnia) == {L.AUTORZY: "0"}
+    assert _liczniki(uczelnia) == {}
 
 
 @pytest.mark.django_db
@@ -188,7 +360,13 @@ def test_izolacja_uczelni(
             rok=rok,
             zrodlo=zrodlo2,
         )
-    _praca(Wydawnictwo_Zwarte, autor_uczelnia2, jednostka_uczelnia2, rok=2000)
+    _praca(
+        Wydawnictwo_Zwarte,
+        autor_uczelnia2,
+        jednostka_uczelnia2,
+        rok=2000,
+        wydawca=baker.make("bpp.Wydawca"),
+    )
     baker.make("bpp.Jednostka", uczelnia=uczelnia2, nazwa="Dodatkowa U2")
     denorms.flush()
     for u in (uczelnia1, uczelnia2):
@@ -199,7 +377,8 @@ def test_izolacja_uczelni(
     wynik1 = _liczniki(uczelnia1)
     assert wynik1[L.REKORDY] == "1"
     assert wynik1[L.ARTYKULY] == "1"
-    assert wynik1[L.KSIAZKI] == "0"
+    assert L.KSIAZKI not in wynik1
+    assert L.WYDAWCY not in wynik1
     assert wynik1[L.AUTORZY] == "1"
     assert wynik1[L.ZRODLA] == "1"
     assert wynik1[L.LATA] == "2010"
@@ -207,6 +386,7 @@ def test_izolacja_uczelni(
 
     wynik2 = _liczniki(uczelnia2)
     assert wynik2[L.REKORDY] == "3"
+    assert wynik2[L.WYDAWCY] == "1"
     assert wynik2[L.LATA] == "1990–2025"
     assert int(wynik2[L.JEDNOSTKI]) > int(wynik1[L.JEDNOSTKI])
 

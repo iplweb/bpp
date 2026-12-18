@@ -209,6 +209,24 @@ nie zobaczą przechylania.
 
 ![Krok „Kształt”: kafle z gradientem, światłem pod kursorem i blaskiem](../images/administrator/konfigurator-wygladu/15-kafle.png)
 
+**Liczniki na stronie głównej** — wygląd liczników („baza w liczbach”).
+Które liczniki pokazać (publikacje, autorzy, jednostki, czasopisma, lata…),
+wybiera się w danych uczelni, w polu „Liczniki na stronie głównej” — patrz
+[Instrukcja dla administratora](ogolna.md#liczniki-na-stronie-głównej). Bez wybranych
+liczników ta opcja niczego nie zmienia.
+
+| Wygląd liczników | Opis |
+|------------------|------|
+| **Karty** (domyślnie) | równe karty w siatce (na telefonie dwie kolumny); karta z indeksem (autorzy, jednostki, czasopisma, wydawcy, lata) jest linkiem i unosi się po najechaniu |
+| Liczby w kafelkach „Przeglądaj bazę publikacji” | liczba autorów, jednostek, czasopism, wydawców i zakres lat trafiają do kafli, nad kaflami jedno zdanie o publikacjach; bez osobnej sekcji |
+| Pasek w kolorze głównym | wąski pas w kolorze głównym, liczby rozdzielone kreskami; na telefonie przewija się w bok |
+| Jedno zdanie | np. „Baza obejmuje 2 452 publikacje z lat 2003–2027, w tym 1 330 artykułów… Znajdziesz w niej 164 autorów, 43 jednostki…”, liczby pogrubione i klikalne |
+| Duża liczba publikacji | łączna liczba publikacji na pierwszym planie, pasek proporcji artykuły / książki i rozdziały (gdy oba liczniki są wybrane), obok krótka lista pozostałych |
+| Pigułki | zaokrąglone etykiety w rzędzie, każda z ikoną |
+
+Napisy są odmieniane („1 publikacja”, „3 publikacje”, „12 publikacji”).
+Kolory i zaokrąglenia liczników biorą się z motywu, działa też tryb ciemny.
+
 **Importer publikacji** — przyciski i kafle wyboru źródła danych w kreatorze
 importu (menu „Wprowadzanie danych” → „Importer publikacji”):
 

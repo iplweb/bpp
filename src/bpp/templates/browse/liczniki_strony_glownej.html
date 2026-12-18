@@ -1,0 +1,76 @@
+{# FD#635: liczniki strony głównej we wszystkich wersjach naraz. #}
+{# Którą widać, decyduje CSS motywu (opcja konfiguratora „Liczniki na stronie głównej”, #}
+{# zmienna $cfg-liczniki-styl). Dzięki temu podgląd konfiguratora, który podmienia tylko CSS, #}
+{# pokazuje zmianę od razu. Wersja „W kafelkach” ma swoje elementy w uczelnia.html. #}
+{# Które liczniki, wybiera się w Uczelni (pole „Liczniki na stronie głównej”). #}
+
+{# 1. Karty #}
+<div class="liczniki liczniki-karty liczniki-karty--n{{ liczniki.lista|length }}">
+    {% for l in liczniki.lista %}
+        {% if l.url %}<a href="{{ l.url }}" class="liczniki-karty__karta">{% else %}<div class="liczniki-karty__karta">{% endif %}
+        <i class="{{ l.ikona }} liczniki-karty__ikona" aria-hidden="true"></i>
+        <span class="liczniki-karty__liczba">{{ l.wartosc }}</span>
+        <span class="liczniki-karty__opis">
+            <span>{{ l.opis }}</span>
+            {% if l.url %}<span class="liczniki-karty__strzalka" aria-hidden="true">→</span>{% endif %}
+        </span>
+        {% if l.url %}</a>{% else %}</div>{% endif %}
+    {% endfor %}
+</div>
+
+{# 3. Pasek #}
+<div class="liczniki liczniki-pasek">
+    {% for l in liczniki.lista %}
+        {% if l.url %}<a href="{{ l.url }}" class="liczniki-pasek__pozycja">{% else %}<span class="liczniki-pasek__pozycja">{% endif %}
+        <span class="liczniki-pasek__liczba">{{ l.wartosc }}</span>
+        <span class="liczniki-pasek__opis">{{ l.opis }}</span>
+        {% if l.url %}</a>{% else %}</span>{% endif %}
+    {% endfor %}
+</div>
+
+{# 4. Zdanie #}
+<p class="liczniki liczniki-zdanie">{{ liczniki.zdanie }}</p>
+
+{# 5. Duża liczba #}
+<div class="liczniki liczniki-duza{% if not liczniki.pozostale %} liczniki-duza--sama{% endif %}">
+    <div class="liczniki-duza__glowna">
+        {% if liczniki.duza %}
+            <div class="liczniki-duza__liczba">
+                {{ liczniki.duza.wartosc }}
+                <small>{{ liczniki.duza.opis }}{% if liczniki.lata_przy_duzej %} {{ liczniki.lata.z_lat }}{% endif %}</small>
+            </div>
+        {% elif liczniki.lata %}
+            <div class="liczniki-duza__liczba">{{ liczniki.lata.wartosc }} <small>lata</small></div>
+        {% endif %}
+        {% if liczniki.proporcje %}
+            <div class="liczniki-duza__proporcje" aria-hidden="true">
+                <span class="liczniki-duza__czesc liczniki-duza__czesc--pierwsza" style="width: {{ liczniki.proporcje.procent }}%"></span>
+                <span class="liczniki-duza__czesc liczniki-duza__czesc--druga"></span>
+            </div>
+            <div class="liczniki-duza__legenda">
+                <span><span class="liczniki-duza__kropka liczniki-duza__kropka--pierwsza"></span>{{ liczniki.proporcje.artykuly.tytul|lower }} <b>{{ liczniki.proporcje.artykuly.wartosc }}</b></span>
+                <span><span class="liczniki-duza__kropka liczniki-duza__kropka--druga"></span>{{ liczniki.proporcje.ksiazki.tytul|lower }} <b>{{ liczniki.proporcje.ksiazki.wartosc }}</b></span>
+            </div>
+        {% endif %}
+    </div>
+    {% if liczniki.pozostale %}
+        <ul class="liczniki-duza__lista">
+            {% for l in liczniki.pozostale %}
+                <li>
+                    {% if l.url %}<a href="{{ l.url }}">{{ l.tytul }}</a>{% else %}<span>{{ l.tytul }}</span>{% endif %}
+                    <b>{{ l.wartosc }}</b>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+</div>
+
+{# 6. Pigułki #}
+<div class="liczniki liczniki-pigulki">
+    {% for l in liczniki.lista %}
+        {% if l.url %}<a href="{{ l.url }}" class="liczniki-pigulki__pigulka">{% else %}<span class="liczniki-pigulki__pigulka">{% endif %}
+        <i class="{{ l.ikona }}" aria-hidden="true"></i>
+        {% if l.liczba is None %}{{ l.opis }} <span class="liczniki-pigulki__liczba">{{ l.wartosc }}</span>{% else %}<span class="liczniki-pigulki__liczba">{{ l.wartosc }}</span> {{ l.opis }}{% endif %}
+        {% if l.url %}</a>{% else %}</span>{% endif %}
+    {% endfor %}
+</div>

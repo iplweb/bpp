@@ -532,6 +532,7 @@
                     "kafle_blask_kolor",
                 ],
             },
+            { tytul: "Liczniki na stronie głównej", pola: ["liczniki_styl"] },
             { tytul: "Importer publikacji", pola: ["importer_przyciski"] },
             { tytul: "Przycisk dostępności (UserWay)", pola: ["cien_userway"] },
         ],
@@ -561,6 +562,7 @@
         napis_menu_wlasny: "Własny napis przy ikonie",
         okruszki_tlo: "Pasek ścieżki (okruszki)",
         kafle_styl: "Styl kafli „Przeglądaj bazę publikacji”",
+        liczniki_styl: "Wygląd liczników",
         kolor_userway: "Kolor przycisku",
         cien_userway: "Cień przycisku",
     };
@@ -1373,6 +1375,7 @@
         [".top-bar .menu.vertical, .top-bar .menu-columns-wrapper", ["menu_zaokraglone", "cien_menu", "ikony_w_menu"]],
         [".menu-icon, .title-bar-title", ["ikona_menu", "ikona_menu_animacja", "napis_menu", "napis_menu_wlasny"]],
         ["nav.sticky-header, .top-bar, .title-bar", ["kolor_naglowka", "menu_polozenie", "ikony_w_menu", "strzalki_w_menu", "menu_zaokraglone", "cien_menu"]],
+        [".uczelnia__liczniki, .liczniki-kafle, .liczniki-kafle__liczba", ["liczniki_styl"]],
         [".uczelnia__tile, .browse-tile", ["kafle_styl", "kolor_glowny"]],
         ["#importer-wizard, #author-edit-modal", ["importer_przyciski"]],
         [".autor-page__slupek, .autor-page__wykres-linia, .autor-page__wykres-punkt", ["kolor_wykresow"]],
