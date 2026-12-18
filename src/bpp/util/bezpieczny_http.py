@@ -25,10 +25,21 @@ sieci przechodzi przez :func:`zapytanie`, które:
   gniazdo po przekroczeniu terminu, więc serwer sączący dane po bajcie nie
   zatrzyma workera.
 
+Przekierowanie na inny serwer (schemat, host, port) jest odrzucane, gdy
+zapytanie niesie dane logowania (``auth``, ``Authorization``, ``Cookie``,
+nagłówki z tokenem lub kluczem) — inaczej token trafiłby do serwera
+wskazanego przez dostawcę.
+
 Tryb ``tylko_publiczne=False`` służy usługom skonfigurowanym przez
 administratora w sieci wewnętrznej (GROBID, klient PBN z adresem z
 ustawień): pomija wymóg https/443 i publicznego adresu, ale zostawia resztę
-(brak proxy, brak automatycznych przekierowań, limity rozmiaru i czasu).
+(brak proxy, limity rozmiaru i czasu). Przekierowania w tym trybie wolno
+śledzić tylko w obrębie tego samego serwera — dostawca nie może
+przekierować zapytania do innej usługi w sieci wewnętrznej.
+
+``adres_ip``: adres serwera podany przez administratora (np.
+``Uczelnia.dspace_adres_ip``) — połączenie idzie na ten adres zamiast na
+wynik DNS; przekierowania są wtedy odrzucane.
 """
 
 from __future__ import annotations
@@ -41,6 +52,7 @@ import threading
 import time
 from contextlib import contextmanager
 from urllib.parse import quote, urlsplit, urlunsplit
+from xml.parsers import expat
 
 import idna
 import requests
@@ -248,12 +260,40 @@ def adres_ip_dozwolony(ip_str: str) -> bool:
     return ip_is_public(ip)
 
 
-def bezpieczne_adresy(host: str) -> list[str]:
+def _rozwiaz_z_limitem(host: str, limit: float) -> list[str]:
+    """:func:`rozwiaz_ipv4` z twardym limitem czasu. ``getaddrinfo`` jest
+    blokujące i nie ma własnego limitu, więc pytamy w osobnym wątku; po
+    ``limit`` sekundach zgłaszamy błąd, a wątek (demon) kończy się sam, gdy
+    resolver systemowy się podda."""
+    wynik: dict = {}
+
+    def pytaj():
+        try:
+            wynik["adresy"] = rozwiaz_ipv4(host)
+        except (OSError, UnicodeError, ValueError) as e:
+            wynik["blad"] = e
+
+    watek = threading.Thread(target=pytaj, name="bpp-dns", daemon=True)
+    watek.start()
+    watek.join(max(0.0, limit))
+    if watek.is_alive():
+        raise PrzekroczonyCzas(f"Serwer DNS nie odpowiedział dla „{host}”.")
+    if "blad" in wynik:
+        raise wynik["blad"]
+    return wynik["adresy"]
+
+
+def bezpieczne_adresy(host: str, limit: float | None = None) -> list[str]:
     """Rozwiąż host i zwróć listę adresów — tylko gdy KAŻDY jest publicznym
     IPv4. Fail-closed: błąd DNS, pusty wynik albo choćby jeden adres
-    niepubliczny → :class:`NiedozwolonyAdres`."""
+    niepubliczny → :class:`NiedozwolonyAdres`; DNS dłużej niż ``limit``
+    sekund (domyślnie ``TIMEOUT``) → :class:`PrzekroczonyCzas`."""
     try:
-        adresy = rozwiaz_ipv4(host)
+        adresy = _rozwiaz_z_limitem(host, TIMEOUT if limit is None else limit)
+    except PrzekroczonyCzas:
+        # requests.Timeout dziedziczy po OSError — nie zamieniamy go niżej
+        # na „nie można rozwiązać nazwy”.
+        raise
     except (OSError, UnicodeError, ValueError):
         raise NiedozwolonyAdres(f"Nie można rozwiązać nazwy „{host}”.") from None
     if not adresy:
@@ -331,7 +371,7 @@ def _nowa_sesja() -> requests.Session:
 def _wyslij_sesja(url, **kwargs):
     sesja = kwargs.pop("sesja")
     metoda = kwargs.pop("metoda")
-    return sesja.request(metoda, url, **kwargs)
+    return getattr(sesja, metoda.lower())(url, **kwargs)
 
 
 def _wyslij_get(url, **kwargs):
@@ -437,6 +477,52 @@ def _wyslij_hop(kanoniczny, host, adresy, kwargs, termin):
     return resp
 
 
+#: Nagłówki, które są danymi logowania (małymi literami).
+_NAGLOWKI_LOGOWANIA = frozenset({"authorization", "proxy-authorization", "cookie"})
+_FRAGMENTY_NAGLOWKOW_LOGOWANIA = ("token", "key", "secret", "auth", "session")
+
+
+def _niesie_dane_logowania(headers, auth) -> bool:
+    if auth is not None:
+        return True
+    for nazwa in headers or {}:
+        nazwa = str(nazwa).lower()
+        if nazwa in _NAGLOWKI_LOGOWANIA or any(
+            f in nazwa for f in _FRAGMENTY_NAGLOWKOW_LOGOWANIA
+        ):
+            return True
+    return False
+
+
+def _serwer(url: str) -> tuple[str, str, int | None]:
+    czesci = urlsplit(url)
+    domyslny = 443 if czesci.scheme == "https" else 80
+    try:
+        port = czesci.port or domyslny
+    except ValueError:
+        port = -1  # niepoprawny port — na pewno nie ten sam serwer
+    return (czesci.scheme, (czesci.hostname or "").lower(), port)
+
+
+def _sprawdz_cel_przekierowania(
+    obecny: str, cel: str, *, tylko_publiczne: bool, dane_logowania: bool
+) -> None:
+    """Przekierowanie na inny serwer jest zabronione w trybie usługi
+    wewnętrznej (dostawca nie wskaże innej usługi w sieci) i przy zapytaniu
+    z danymi logowania (token nie wycieknie do obcego serwera)."""
+    if _serwer(obecny) == _serwer(cel):
+        return
+    if not tylko_publiczne:
+        raise NiedozwolonyAdres(
+            "Usługa przekierowała zapytanie na inny serwer — odrzucone."
+        )
+    if dane_logowania:
+        raise NiedozwolonyAdres(
+            "Serwer przekierował zapytanie z danymi logowania na inny "
+            "serwer — odrzucone."
+        )
+
+
 def _cel_przekierowania(resp, metoda: str) -> str | None:
     """Wartość ``Location`` dla przekierowania, za którym podążamy; ``None``
     dla odpowiedzi innej niż 3xx. Przekierowanie bez ``Location`` albo dla
@@ -450,6 +536,17 @@ def _cel_przekierowania(resp, metoda: str) -> str | None:
             f"Serwer przekierował zapytanie {metoda} (HTTP {resp.status_code})."
         )
     return lokalizacja
+
+
+def _adresy_hopu(host, adres_ip, tylko_publiczne, pozostalo):
+    """Adresy, do których przypinamy połączenie: adres IP z ustawień,
+    sprawdzone publiczne IPv4 z DNS (w trybie publicznym) albo ``None``
+    (usługa wewnętrzna — zwykłe rozwiązanie nazwy)."""
+    if adres_ip:
+        return [adres_ip]
+    if tylko_publiczne:
+        return bezpieczne_adresy(host, min(TIMEOUT, max(0.0, pozostalo)))
+    return None
 
 
 def zapytanie(
@@ -467,6 +564,8 @@ def zapytanie(
     max_bajtow: int | None = None,
     max_przekierowan: int | None = None,
     tylko_publiczne: bool = True,
+    sesja: requests.Session | None = None,
+    adres_ip: str | None = None,
 ) -> requests.Response:
     """Wykonaj zapytanie zgodnie z zasadami modułu i zwróć odpowiedź
     (z wczytanym ciałem, dowolny kod HTTP poza 3xx).
@@ -475,6 +574,10 @@ def zapytanie(
     pełną walidację. Rzuca :class:`NiedozwolonyAdres` albo wyjątki
     ``requests`` (w tym :class:`ZbytDuzaOdpowiedz`,
     :class:`PrzekroczonyCzas`, :class:`ZbytWielePrzekierowan`).
+
+    ``sesja`` — sesja wołającego (np. z adapterem połączenia bezpośredniego);
+    nie jest zamykana. ``adres_ip`` — adres serwera z ustawień
+    administratora: zamiast DNS, bez przekierowań.
     """
     metoda = metoda.upper()
     # Domyślne wartości czytane w chwili wywołania (testy i ustawienia mogą
@@ -484,15 +587,27 @@ def zapytanie(
     max_bajtow = MAX_BAJTOW if max_bajtow is None else max_bajtow
     if max_przekierowan is None:
         max_przekierowan = MAX_PRZEKIEROWAN
+    if adres_ip:
+        max_przekierowan = 0
     termin = time.monotonic() + deadline
     biezacy = url
-    sesja = _nowa_sesja()
+    wlasna_sesja = sesja is None
+    if wlasna_sesja:
+        sesja = _nowa_sesja()
+    else:
+        # Sesja wołającego trzyma połączenia (keep-alive) otwarte przed tym
+        # zapytaniem — strażnik czasu ich nie zna i nie mógłby ich przerwać.
+        # Każde zapytanie na nowym połączeniu, zamykanym po odpowiedzi.
+        headers = {**(headers or {}), "Connection": "close"}
+    dane_logowania = _niesie_dane_logowania(headers, auth)
     try:
         with _straznik_czasu(termin):
             for _ in range(max_przekierowan + 1):
                 kanoniczny = sprawdz_url(biezacy, tylko_publiczne=tylko_publiczne)
                 host = host_z_url(kanoniczny)
-                adresy = bezpieczne_adresy(host) if tylko_publiczne else None
+                adresy = _adresy_hopu(
+                    host, adres_ip, tylko_publiczne, termin - time.monotonic()
+                )
                 pozostalo = termin - time.monotonic()
                 if pozostalo <= 0:
                     raise PrzekroczonyCzas("Serwer odpowiadał za długo.")
@@ -514,6 +629,12 @@ def zapytanie(
                 lokalizacja = _cel_przekierowania(resp, metoda)
                 if lokalizacja is not None:
                     biezacy = requests.compat.urljoin(kanoniczny, lokalizacja)
+                    _sprawdz_cel_przekierowania(
+                        kanoniczny,
+                        biezacy,
+                        tylko_publiczne=tylko_publiczne,
+                        dane_logowania=dane_logowania,
+                    )
                     # Parametry są już w adresie docelowym przekierowania.
                     params = None
                     continue
@@ -523,7 +644,8 @@ def zapytanie(
                     raise PrzekroczonyCzas("Serwer odpowiadał za długo.")
                 return resp
     finally:
-        sesja.close()
+        if wlasna_sesja:
+            sesja.close()
     raise ZbytWielePrzekierowan("Za dużo przekierowań.")
 
 
@@ -555,10 +677,39 @@ def json_odpowiedzi(resp):
         raise ValueError("JSON jest zbyt głęboko zagnieżdżony.") from None
 
 
+class _ZawieraDTD(Exception):
+    pass
+
+
+def _odmowa_dtd(*_args):
+    raise _ZawieraDTD
+
+
 def odrzuc_dtd(tekst: str | bytes) -> None:
     """XML z dostawcy nie może zawierać DTD ani deklaracji encji (XXE,
-    „billion laughs”). Rzuca ``ValueError``."""
+    „billion laughs”). Rzuca ``ValueError``.
+
+    Sprawdza parser (expat), nie wyszukiwanie napisu w bajtach: dokument
+    w UTF-16 (czy innym kodowaniu) ma ``<!DOCTYPE`` przeplecione bajtami
+    zerowymi i proste wyszukiwanie by go nie zauważyło. Expat sam rozpoznaje
+    kodowanie dokładnie tak jak późniejsze ``ElementTree.fromstring``, a na
+    deklaracji DTD przerywamy, zanim jakakolwiek encja zostanie rozwinięta."""
     probka = tekst if isinstance(tekst, bytes) else tekst.encode("utf-8", "replace")
     probka = probka.upper()
     if b"<!DOCTYPE" in probka or b"<!ENTITY" in probka:
+        # Szybka ścieżka dla zwykłego UTF-8/ASCII (także w niepoprawnym XML).
         raise ValueError("XML zawiera DTD lub deklarację encji.")
+    parser = expat.ParserCreate()
+    parser.StartDoctypeDeclHandler = _odmowa_dtd
+    parser.EntityDeclHandler = _odmowa_dtd
+    parser.UnparsedEntityDeclHandler = _odmowa_dtd
+    parser.ExternalEntityRefHandler = _odmowa_dtd
+    try:
+        parser.Parse(tekst, True)
+    except _ZawieraDTD:
+        raise ValueError("XML zawiera DTD lub deklarację encji.") from None
+    except expat.ExpatError:
+        # Niepoprawny XML: ten sam błąd zgłosi wołającemu jego parser
+        # (``ET.fromstring``) w tym samym miejscu dokumentu — DTD za miejscem
+        # błędu nie zostanie przez niego przeczytane.
+        return
