@@ -1,17 +1,28 @@
-{% load i18n %}
-{# Przełącznik języka PL / EN (FD 669) — ostatnia pozycja menu w top_bar.html. #}
-{# Odnośniki GET na /jezyk/ (dlaczego nie formularz POST: django_bpp/jezyk.py); #}
-{# next = ta sama strona. Nazwa każdego języka w jego własnym brzmieniu #}
-{# i z atrybutami lang/hreflang (WCAG 3.1.2); bieżący język z aria-current. #}
-{% get_current_language as LANGUAGE_CODE %}
-{% get_available_languages as LANGUAGES %}
-<li class="bpp-przelacznik-jezyka">
-    <span class="show-for-sr">{% translate "Język strony" %}:</span>
-    {% for kod, nazwa in LANGUAGES %}
-        <a href="{% url "set_language" %}?language={{ kod }}&amp;next={{ request.get_full_path|urlencode }}"
-           class="bpp-przelacznik-jezyka__jezyk"
-           lang="{{ kod }}" hreflang="{{ kod }}" rel="nofollow"
-           aria-label="{{ kod|upper }} – {{ nazwa }}" title="{{ nazwa }}"
-           {% if kod == LANGUAGE_CODE %}aria-current="true"{% endif %}>{{ kod|upper }}</a>
-    {% endfor %}
-</li>
+{% load i18n static %}
+{# Przełącznik języka (FD 669): JEDEN przycisk z flagą języka, NA KTÓRY się przełącza. #}
+{# Dołączany z top_bar.html obok pigułki trybu kolorów: na pasku tytułowym (telefon) i na pasku menu (komputer). #}
+{# Odnośnik GET, nie formularz: patrz docstring django_bpp.jezyk.ustaw_jezyk. #}
+{# Lista ul.dropdown.menu > li > a (jak pigułka) — kolor napisu dają reguły motywów paska, także ciemnego. #}
+{% get_current_language as biezacy %}
+{% if biezacy == "en" %}
+    {% firstof "pl" as kod %}{% firstof "Polski" as nazwa %}{% firstof "flagi/pl.svg" as flaga %}
+{% else %}
+    {% firstof "en" as kod %}{% firstof "English" as nazwa %}{% firstof "flagi/gb.svg" as flaga %}
+{% endif %}
+<ul class="dropdown menu bpp-jezyk" role="presentation">
+    <li>
+        <a class="bpp-jezyk__przycisk"
+           href="{% url "set_language" %}?language={{ kod }}&amp;next={{ request.get_full_path|urlencode }}"
+           lang="{{ kod }}"
+           hreflang="{{ kod }}"
+           rel="nofollow"
+           title="{{ nazwa }}">
+            <img class="bpp-jezyk__flaga"
+                 src="{% static "bpp/images/"|add:flaga %}"
+                 alt=""
+                 width="24"
+                 height="16">
+            <span class="bpp-jezyk__nazwa">{{ nazwa }}</span>
+        </a>
+    </li>
+</ul>

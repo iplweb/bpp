@@ -7,9 +7,10 @@
 {# „li > a:hover” go nie dotyczą, więc ramka nie zmienia koloru pod kursorem. #}
 {# Stan widać od pierwszej klatki z CSS (data-tryb-kolorow + prefers-color-scheme); #}
 {# JS dopisuje tylko aria-checked i title. #}
+{% load i18n %}
 <ul class="dropdown menu bpp-pigulka" role="presentation">
     <li class="bpp-pigulka__przelacznik" role="switch" tabindex="0" aria-checked="false"
-        aria-label="Tryb ciemny" title="Przełącz tryb jasny / ciemny">
+        aria-label="{% translate "Tryb ciemny" %}" title="{% translate "Przełącz tryb jasny / ciemny" %}">
         <a class="bpp-pigulka__wnetrze">
             {# Suwak podświetlenia (przesuwa go CSS). #}
             <span class="bpp-pigulka__tor" aria-hidden="true"><span class="bpp-pigulka__suwak"></span></span>

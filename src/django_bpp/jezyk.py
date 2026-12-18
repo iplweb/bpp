@@ -33,6 +33,7 @@ from django.conf import settings
 from django.http import HttpResponse, HttpResponseRedirect
 from django.middleware.locale import LocaleMiddleware
 from django.utils import translation
+from django.utils.functional import lazy
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_exempt
@@ -41,6 +42,30 @@ from django.views.decorators.http import require_http_methods
 from bpp.speculation_rules import czy_prefetch
 
 #: Początki ścieżek, które zawsze renderujemy po polsku (panel admina).
+
+#: Rozwinięta nazwa systemu w języku interfejsu — JEDYNE miejsce, w którym
+#: ją ustalamy (FD 669). Skrót „BPP” zostaje marką; w wersji angielskiej
+#: dopisujemy go w nawiasie, żeby angielska nazwa nie gubiła marki.
+NAZWA_SYSTEMU = {
+    "pl": "Bibliografia Publikacji Pracowników",
+    "en": "Bibliography of Staff Publications (BPP)",
+}
+
+
+def nazwa_systemu():
+    """Rozwinięta nazwa systemu w bieżącym języku (domyślnie polska)."""
+    return NAZWA_SYSTEMU.get(translation.get_language(), NAZWA_SYSTEMU["pl"])
+
+
+#: Leniwa wersja do stałych modułów i tekstów liczonych przy imporcie.
+nazwa_systemu_lazy = lazy(nazwa_systemu, str)
+
+
+def kontekst_jezyka(request):
+    """Procesor kontekstu: ``nazwa_systemu`` w szablonach."""
+    return {"nazwa_systemu": nazwa_systemu_lazy()}
+
+
 SCIEZKI_ZAWSZE_PO_POLSKU = (
     "/admin/",
     "/admin-dashboard/",

@@ -104,35 +104,50 @@ def test_set_language_prefetch_nie_zmienia_jezyka(client, uczelnia):
     assert settings.LANGUAGE_COOKIE_NAME not in odpowiedz.cookies
 
 
+def _przelaczniki(tresc):
+    """Wszystkie wystąpienia przełącznika (pasek tytułowy i pasek menu)."""
+    return [
+        k.split("</ul>")[0] for k in tresc.split('class="dropdown menu bpp-jezyk"')[1:]
+    ]
+
+
 @pytest.mark.django_db
 def test_przelacznik_na_stronie_glownej(strona_glowna):
     tresc = strona_glowna()
-    przelacznik = tresc.split('class="bpp-przelacznik-jezyka"')[1].split("</li>")[0]
+    przelaczniki = _przelaczniki(tresc)
+    # Telefon (pasek tytułowy) i komputer (pasek menu, obok trybu kolorów).
+    assert len(przelaczniki) == 2
     adres = reverse("set_language")
-    assert f'href="{adres}?language=en&amp;next=/"' in przelacznik
-    assert f'href="{adres}?language=pl&amp;next=/"' in przelacznik
-    # Każdy język z własnym lang/hreflang; bieżący oznaczony aria-current.
-    assert re.search(
-        r'lang="pl" hreflang="pl"[^>]*aria-current="true"', przelacznik, re.S
-    )
-    assert 'lang="en" hreflang="en" rel="nofollow"' in przelacznik
-    # Bez formularza — strona nie dostaje dodatkowego <form> ani tokenu CSRF.
-    assert "<form" not in przelacznik
+    for przelacznik in przelaczniki:
+        # Jeden przycisk: w wersji polskiej prowadzi do angielskiej.
+        assert f'href="{adres}?language=en&amp;next=/"' in przelacznik
+        assert "language=pl" not in przelacznik
+        assert 'lang="en"' in przelacznik
+        assert 'hreflang="en"' in przelacznik
+        assert 'rel="nofollow"' in przelacznik
+        assert "English" in przelacznik
+        # Flaga jako plik SVG (emoji flag nie działają na Windows).
+        assert "flagi/gb" in przelacznik
+        assert "<form" not in przelacznik
+    # Przełącznika nie ma już w menu górnym.
+    assert 'class="bpp-przelacznik-jezyka"' not in tresc
 
 
 @pytest.mark.django_db
 def test_przelacznik_wraca_na_te_sama_strone(client, uczelnia):
     odpowiedz = client.get("/bpp/autorzy/?litera=A")
-    tresc = odpowiedz.content.decode("utf-8")
-    przelacznik = tresc.split('class="bpp-przelacznik-jezyka"')[1].split("</li>")[0]
+    przelacznik = _przelaczniki(odpowiedz.content.decode("utf-8"))[0]
     assert "language=en&amp;next=/bpp/autorzy/%3Flitera%3DA" in przelacznik
 
 
 @pytest.mark.django_db
-def test_przelacznik_po_angielsku_oznacza_en(strona_glowna):
-    tresc = strona_glowna("en")
-    assert re.search(r'lang="en" hreflang="en"[^>]*aria-current="true"', tresc, re.S)
-    assert "Page language" in tresc
+def test_przelacznik_po_angielsku_prowadzi_do_polskiej(strona_glowna):
+    for przelacznik in _przelaczniki(strona_glowna("en")):
+        assert "language=pl&amp;next=/" in przelacznik
+        assert "language=en" not in przelacznik
+        assert 'lang="pl"' in przelacznik
+        assert "Polski" in przelacznik
+        assert "flagi/pl" in przelacznik
 
 
 # --- Język strony --------------------------------------------------------------

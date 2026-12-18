@@ -9,12 +9,13 @@
             aria-label="{% translate "Otwórz menu nawigacyjne" %}"><span></span><span></span><span></span></button>
     {# djlint:on #}
     <div class="title-bar-title hide-for-print"><span class="bpp-napis-menu">{% translate "Menu" %}</span></div>
-    {% if TRYB_KOLOROW_PRZELACZNIK %}
-        {# Telefon: pigułka obok ikony menu — widoczna bez otwierania menu. #}
-        <div class="bpp-pigulka-miejsce hide-for-print">
+    {# Telefon: przełącznik języka i pigułka obok ikony menu — widoczne bez otwierania menu. #}
+    <div class="bpp-pigulka-miejsce hide-for-print">
+        {% include "przelacznik_jezyka.html" %}
+        {% if TRYB_KOLOROW_PRZELACZNIK %}
             {% include "tryb_kolorow_pigulka.html" %}
-        </div>
-    {% endif %}
+        {% endif %}
+    </div>
 </div>
 
 <div class="top-bar stacked-for-medium hide-for-print" id="example-menu">
@@ -76,7 +77,7 @@
                         {% for raport in raporty_menu %}
                             <li>
                                 <a href="{% url "nowe_raporty:raport_form" raport.slug %}" rel="nofollow">
-                                    <i class="{{ raport.ikona_menu }} ikona-raportu"></i> {{ raport.nazwa }}
+                                    <i class="{{ raport.ikona_menu }} ikona-raportu"></i> {{ raport.nazwa_wyswietlana }}
                                 </a>
                             </li>
                         {% endfor %}
@@ -338,15 +339,15 @@
 
             {% endif %}
 
-            {% include "przelacznik_jezyka.html" %}
         </ul>
     </div>
-    {% if TRYB_KOLOROW_PRZELACZNIK %}
-        {# Komputer: pigułka trybu kolorów po prawej (na telefonie jest na pasku tytułowym). #}
-        <div class="bpp-pigulka-miejsce show-for-medium">
+    {# Komputer: przełącznik języka i pigułka trybu kolorów po prawej (na telefonie są na pasku tytułowym). #}
+    <div class="bpp-pigulka-miejsce show-for-medium">
+        {% include "przelacznik_jezyka.html" %}
+        {% if TRYB_KOLOROW_PRZELACZNIK %}
             {% include "tryb_kolorow_pigulka.html" %}
-        </div>
-    {% endif %}
+        {% endif %}
+    </div>
 </div>
 </nav>
 

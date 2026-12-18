@@ -419,6 +419,7 @@ TEMPLATES = [
                 # ``django_countdown.context_processors.countdown_context``.
                 "bpp.context_processors.countdown.countdown_context",
                 "nowe_raporty.menu.raporty_menu",
+                "django_bpp.jezyk.kontekst_jezyka",
             ],
         },
     },
