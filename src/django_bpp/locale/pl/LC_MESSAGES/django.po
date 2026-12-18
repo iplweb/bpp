@@ -234,3 +234,19 @@ msgstr[0] "%(licznik)s autor"
 msgstr[1] "%(licznik)s autorów"
 msgstr[2] "%(licznik)s autorów"
 msgstr[3] "%(licznik)s autora"
+
+#. FD 669: polska odmiana liczebnika (msgid w kodzie po polsku).
+msgid "W kolejce na wysłanie do PBN czeka %(liczba)s wyedytowany przez Ciebie rekord, ale nie jesteś zalogowany/a do PBN%(dla_uczelni)s."
+msgid_plural "W kolejce na wysłanie do PBN czeka %(liczba)s wyedytowanych przez Ciebie rekordów, ale nie jesteś zalogowany/a do PBN%(dla_uczelni)s."
+msgstr[0] "W kolejce na wysłanie do PBN czeka %(liczba)s wyedytowany przez Ciebie rekord, ale nie jesteś zalogowany/a do PBN%(dla_uczelni)s."
+msgstr[1] "W kolejce na wysłanie do PBN czekają %(liczba)s wyedytowane przez Ciebie rekordy, ale nie jesteś zalogowany/a do PBN%(dla_uczelni)s."
+msgstr[2] "W kolejce na wysłanie do PBN czeka %(liczba)s wyedytowanych przez Ciebie rekordów, ale nie jesteś zalogowany/a do PBN%(dla_uczelni)s."
+msgstr[3] "W kolejce na wysłanie do PBN czeka %(liczba)s wyedytowanego przez Ciebie rekordu, ale nie jesteś zalogowany/a do PBN%(dla_uczelni)s."
+
+#. FD 669: polska odmiana liczebnika (msgid w kodzie po polsku).
+msgid "W kolejce na wysłanie do PBN czeka %(liczba)s wyedytowany przez Ciebie rekord, ale %(uzytkownik)s, z którego konta wysyłasz do PBN, nie jest zalogowany/a do PBN%(dla_uczelni)s. Przypomnij temu użytkownikowi, aby dokonał autoryzacji."
+msgid_plural "W kolejce na wysłanie do PBN czeka %(liczba)s wyedytowanych przez Ciebie rekordów, ale %(uzytkownik)s, z którego konta wysyłasz do PBN, nie jest zalogowany/a do PBN%(dla_uczelni)s. Przypomnij temu użytkownikowi, aby dokonał autoryzacji."
+msgstr[0] "W kolejce na wysłanie do PBN czeka %(liczba)s wyedytowany przez Ciebie rekord, ale %(uzytkownik)s, z którego konta wysyłasz do PBN, nie jest zalogowany/a do PBN%(dla_uczelni)s. Przypomnij temu użytkownikowi, aby dokonał autoryzacji."
+msgstr[1] "W kolejce na wysłanie do PBN czekają %(liczba)s wyedytowane przez Ciebie rekordy, ale %(uzytkownik)s, z którego konta wysyłasz do PBN, nie jest zalogowany/a do PBN%(dla_uczelni)s. Przypomnij temu użytkownikowi, aby dokonał autoryzacji."
+msgstr[2] "W kolejce na wysłanie do PBN czeka %(liczba)s wyedytowanych przez Ciebie rekordów, ale %(uzytkownik)s, z którego konta wysyłasz do PBN, nie jest zalogowany/a do PBN%(dla_uczelni)s. Przypomnij temu użytkownikowi, aby dokonał autoryzacji."
+msgstr[3] "W kolejce na wysłanie do PBN czeka %(liczba)s wyedytowanego przez Ciebie rekordu, ale %(uzytkownik)s, z którego konta wysyłasz do PBN, nie jest zalogowany/a do PBN%(dla_uczelni)s. Przypomnij temu użytkownikowi, aby dokonał autoryzacji."

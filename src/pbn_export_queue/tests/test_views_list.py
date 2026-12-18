@@ -382,7 +382,7 @@ def test_pbnexportqueuelistview_licznik_tech_liczy_rekordy(client, admin_user):
     assert response.context["error_techniczny_count"] == 1
     assert response.context["error_techniczny_wpisy_count"] == 3
     assert len(response.context["object_list"]) == 3
-    assert "1</span> rekordow" in response.content.decode()
+    assert 'rekordy: <span class="js-tech-rekordy">1</span>' in response.content.decode()
 
 
 # ============================================================================
