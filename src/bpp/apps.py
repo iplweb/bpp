@@ -65,6 +65,14 @@ class BppConfig(AppConfig):
                 sender=apps.get_model("siteblog", "Article"),
                 dispatch_uid="bpp.invalidate_uczelnia_cache_on_article_delete",
             )
+            # FD 669: tłumaczenia artykułów (siteblog >= 0.3) też zmieniają
+            # stronę główną.
+            for sygnal, nazwa in ((post_save, "change"), (post_delete, "delete")):
+                sygnal.connect(
+                    invalidate_uczelnia_cache_on_article_change,
+                    sender=apps.get_model("siteblog", "ArticleTranslation"),
+                    dispatch_uid=f"bpp.invalidate_uczelnia_cache_on_translation_{nazwa}",
+                )
 
         # FD 669: tłumaczenia z panelu (``bpp.Tlumaczenie``) przed ``.po``.
         from . import tlumaczenia_z_bazy

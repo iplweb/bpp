@@ -191,7 +191,7 @@
                                 — niewidoczny dla odwiedzających.
                             </div>
                         {% endif %}
-                        <h1 class="article-main-title">{{ article.title }}</h1>
+                        <h1 class="article-main-title">{{ article.local_title }}</h1>
                         <div class="article-metadata">
                             <div class="metadata-item">
                                 <i class="fi-calendar"></i>
@@ -215,7 +215,7 @@
 
                     <div class="article-body">
                         {# xss-ok: artykuły redaguje grupa „web”, która i tak edytuje szablony (dbtemplates) #}
-                        {{ article.article_body.content|safe }}
+                        {{ article.local_body.content|safe }}
                     </div>
                 </article>
             </div>
@@ -251,8 +251,8 @@
                                 </div>
                                 <div class="article-content">
                                     <h4 class="article-title">
-                                        <a href="{% url "bpp:browse_artykul" uczelnia.slug article.slug %}">
-                                            {{ article.title }}
+                                        <a href="{% url "bpp:browse_artykul" uczelnia.slug article.local_slug %}">
+                                            {{ article.local_title }}
                                         </a>
                                     </h4>
                                     <div class="article-meta">
@@ -260,11 +260,11 @@
                                     </div>
                                     <div class="article-excerpt">
                                         {# xss-ok: artykuły redaguje grupa „web”, która i tak edytuje szablony (dbtemplates) #}
-                                        {{ article.article_body.excerpt|safe }}
+                                        {{ article.local_body.excerpt|safe }}
                                     </div>
-                                    {% if article.article_body.has_more %}
+                                    {% if article.local_body.has_more %}
                                         <div class="article-read-more">
-                                            <a href="{% url "bpp:browse_artykul" uczelnia.slug article.slug %}" class="read-more-link">
+                                            <a href="{% url "bpp:browse_artykul" uczelnia.slug article.local_slug %}" class="read-more-link">
                                                 {% translate "Czytaj więcej" %} <i class="fi-arrow-right"></i>
                                             </a>
                                         </div>
@@ -293,8 +293,8 @@
                                 </div>
                                 <div class="article-content">
                                     <h4 class="article-title">
-                                        <a href="{% url "bpp:browse_artykul" uczelnia.slug article.slug %}">
-                                            {{ article.title }}
+                                        <a href="{% url "bpp:browse_artykul" uczelnia.slug article.local_slug %}">
+                                            {{ article.local_title }}
                                         </a>
                                     </h4>
                                     <div class="article-meta">
@@ -302,11 +302,11 @@
                                     </div>
                                     <div class="article-excerpt">
                                         {# xss-ok: artykuły redaguje grupa „web”, która i tak edytuje szablony (dbtemplates) #}
-                                        {{ article.article_body.excerpt|safe }}
+                                        {{ article.local_body.excerpt|safe }}
                                     </div>
-                                    {% if article.article_body.has_more %}
+                                    {% if article.local_body.has_more %}
                                         <div class="article-read-more">
-                                            <a href="{% url "bpp:browse_artykul" uczelnia.slug article.slug %}" class="read-more-link">
+                                            <a href="{% url "bpp:browse_artykul" uczelnia.slug article.local_slug %}" class="read-more-link">
                                                 {% translate "Czytaj więcej" %} <i class="fi-arrow-right"></i>
                                             </a>
                                         </div>
