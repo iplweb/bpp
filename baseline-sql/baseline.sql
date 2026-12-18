@@ -15287,6 +15287,10 @@ COPY public.auth_group_permissions (id, group_id, permission_id) FROM stdin;
 502	6	1244
 503	6	1245
 504	6	1246
+505	6	1248
+506	6	1249
+507	6	1250
+508	6	1247
 \.
 
 
@@ -18087,6 +18091,45 @@ COPY public.django_countdown_sitecountdown (id, countdown_time, message, long_de
 
 COPY public.django_migrations (id, app, name, applied) FROM stdin;
 179	bpp	0098_wybitnosc	2000-01-01 00:00:00+00
+929	snapshot_odpiec	0001_initial	2000-01-01 00:00:00+00
+1307	bpp	0578_merge_0577	2000-01-01 00:00:00+00
+20	axes	0001_initial	2000-01-01 00:00:00+00
+282	bpp	0195_cc0	2000-01-01 00:00:00+00
+746	import_dyscyplin	0017_auto_20190327_2246	2000-01-01 00:00:00+00
+747	import_dyscyplin	0018_auto_20200329_1719	2000-01-01 00:00:00+00
+748	import_dyscyplin	0019_drop_pesel_md5	2000-01-01 00:00:00+00
+749	import_dyscyplin	0020_django32	2000-01-01 00:00:00+00
+750	import_dyscyplin	0021_import_pustych_do_skasowania	2000-01-01 00:00:00+00
+751	import_dyscyplin	0022_move_files_to_protected	2000-01-01 00:00:00+00
+85	bpp	0008_auto_20141126_1802	2000-01-01 00:00:00+00
+752	import_dyscyplin	0023_remove_null_from_string_fields	2000-01-01 00:00:00+00
+754	import_list_if	0002_auto_20210308_1246	2000-01-01 00:00:00+00
+756	import_list_if	0004_alter_importlistif_plik_xls	2000-01-01 00:00:00+00
+757	import_list_ministerialnych	0001_initial	2000-01-01 00:00:00+00
+758	import_list_ministerialnych	0002_alter_wierszimportudyscyplinzrodel_nr_wiersza	2000-01-01 00:00:00+00
+557	crossref_bpp	0001_initial	2000-01-01 00:00:00+00
+759	import_list_ministerialnych	0003_rename_wierszimportudyscyplinzrodel_wierszimportulistyministerialnej	2000-01-01 00:00:00+00
+838	password_policies	0002_passwordprofile	2000-01-01 00:00:00+00
+760	import_list_ministerialnych	0004_importlistministerialnych_ignoruj_zrodla_bez_odpowiednika	2000-01-01 00:00:00+00
+970	bpp	0417_ensure_uczelnia_site_not_null	2000-01-01 00:00:00+00
+761	import_list_ministerialnych	0005_add_duplicate_tracking_fields	2000-01-01 00:00:00+00
+762	import_list_ministerialnych	0006_importlistministerialnych_nie_porownuj_po_tytulach	2000-01-01 00:00:00+00
+764	import_list_ministerialnych	0008_remove_null_from_string_fields	2000-01-01 00:00:00+00
+766	import_polon	0002_remove_wierszimportuplikupolon_orig_and_more	2000-01-01 00:00:00+00
+767	import_polon	0003_wierszimportuplikupolon_dyscyplina_naukowa_and_more	2000-01-01 00:00:00+00
+768	import_polon	0004_importplikupolon_rok	2000-01-01 00:00:00+00
+769	import_polon	0005_alter_wierszimportuplikupolon_options_and_more	2000-01-01 00:00:00+00
+1214	bpp	0524_bppuser_jednostki_metryk	2000-01-01 00:00:00+00
+162	bpp	0081_konferencje	2000-01-01 00:00:00+00
+771	import_polon	0007_importplikupolon_ukryj_niezmatchowanych_autorow	2000-01-01 00:00:00+00
+774	import_polon	0010_alter_wierszimportuplikuabsencji_options_and_more	2000-01-01 00:00:00+00
+775	import_polon	0011_alter_wierszimportuplikuabsencji_ile_dni_and_more	2000-01-01 00:00:00+00
+777	import_polon	0013_alter_importpolonoverride_options_and_more	2000-01-01 00:00:00+00
+778	import_polon	0014_add_ignoruj_miejsce_pracy	2000-01-01 00:00:00+00
+780	import_pracownikow	0001_initial	2000-01-01 00:00:00+00
+781	import_pracownikow	0002_importpracownikowrow	2000-01-01 00:00:00+00
+782	import_pracownikow	0003_auto_20210228_1916	2000-01-01 00:00:00+00
+1321	siteblog	0002_languages	2000-01-01 00:00:00+00
 1065	oauth2_provider	0005_auto_20211222_2352	2000-01-01 00:00:00+00
 306	bpp	0217_grant	2000-01-01 00:00:00+00
 783	import_pracownikow	0004_auto_20210307_1110	2000-01-01 00:00:00+00
@@ -18186,7 +18229,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 918	rozbieznosci_dyscyplin	0017_add_punkty_kbn_and_charakter_formalny	2000-01-01 00:00:00+00
 921	rozbieznosci_dyscyplin	0020_recreate	2000-01-01 00:00:00+00
 922	rozbieznosci_dyscyplin	0021_alter_rozbieznosciview_options	2000-01-01 00:00:00+00
-929	snapshot_odpiec	0001_initial	2000-01-01 00:00:00+00
 1063	oauth2_provider	0003_auto_20201211_1314	2000-01-01 00:00:00+00
 1064	oauth2_provider	0004_auto_20200902_2022	2000-01-01 00:00:00+00
 1099	bpp	0470_merge_20260708_1616	2000-01-01 00:00:00+00
@@ -18319,7 +18361,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1121	bpp	0479_cerif_export_pola	2000-01-01 00:00:00+00
 894	raport_slotow	0015_alter_raportslotowuczelnia_do_roku	2000-01-01 00:00:00+00
 1314	bpp	0581_uczelnia_liczniki_strony_glownej	2000-01-01 00:00:00+00
-1307	bpp	0578_merge_0577	2000-01-01 00:00:00+00
 169	bpp	0088_orcid	2000-01-01 00:00:00+00
 344	bpp	0252_slug	2000-01-01 00:00:00+00
 723	formdefaults	0001_initial	2000-01-01 00:00:00+00
@@ -18564,7 +18605,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 670	ewaluacja2021	0018_move_files_to_protected	2000-01-01 00:00:00+00
 1298	dspace_api	0015_senttodspace_konflikt	2000-01-01 00:00:00+00
 1190	bpp	0515_drop_kronika_views	2000-01-01 00:00:00+00
-20	axes	0001_initial	2000-01-01 00:00:00+00
 671	ewaluacja2021	0019_remove_null_from_string_fields	2000-01-01 00:00:00+00
 672	ewaluacja2021	0020_delete_ewaluacja2021_models	2000-01-01 00:00:00+00
 700	ewaluacja_optymalizacja	0013_add_status_przegladarka_recalc	2000-01-01 00:00:00+00
@@ -18658,6 +18698,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 143	bpp	0063_autor_aktualny	2000-01-01 00:00:00+00
 1149	bpp	0454_merge_20260706_0757	2000-01-01 00:00:00+00
 1000	bpp	0457_faza_b_i4	2000-01-01 00:00:00+00
+171	bpp	0090_pbn_id_dla_prac	2000-01-01 00:00:00+00
 1279	bpp	0564_uczelnia_wymagaj_potwierdzenia_powiazania_z_autorem	2000-01-01 00:00:00+00
 1286	dspace_api	0009_mapowanie_pola_dspace_adres_bpp	2000-01-01 00:00:00+00
 825	messages_extends	0001_initial	2000-01-01 00:00:00+00
@@ -18870,7 +18911,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 52	pbn_api	0018_auto_20210714_0104	2000-01-01 00:00:00+00
 167	bpp	0086_calkowita_liczba_redaktorow	2000-01-01 00:00:00+00
 168	bpp	0087_pokazuj_ic_pkt_wew	2000-01-01 00:00:00+00
-171	bpp	0090_pbn_id_dla_prac	2000-01-01 00:00:00+00
 172	bpp	0091_charakter_pbn_dla_typu_kbn	2000-01-01 00:00:00+00
 173	bpp	0092_pokazuj_status_korekty	2000-01-01 00:00:00+00
 1224	ewaluacja_common	0008_odczyt_przebiegu	2000-01-01 00:00:00+00
@@ -19013,7 +19053,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 315	bpp	0225_auto_20201007_1002	2000-01-01 00:00:00+00
 316	bpp	0226_rekord_mat_status	2000-01-01 00:00:00+00
 317	bpp	0227_auto_20201011_0010	2000-01-01 00:00:00+00
-282	bpp	0195_cc0	2000-01-01 00:00:00+00
 180	bpp	0099_nagrody	2000-01-01 00:00:00+00
 3	bpp	0001_initial	2000-01-01 00:00:00+00
 321	bpp	0229_nowe_sumy_status_korekty	2000-01-01 00:00:00+00
@@ -19185,6 +19224,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 538	bpp	0424_alter_autor_dyscyplina_autor_and_more	2000-01-01 00:00:00+00
 539	bpp	0425_drop_redundant_raw_indexes	2000-01-01 00:00:00+00
 540	bpp	0426_fix_grant_textfield_null_and_redundant_indexes	2000-01-01 00:00:00+00
+314	bpp	0224_auto_20201007_0956	2000-01-01 00:00:00+00
 649	easyaudit	0016_alter_crudevent_event_type	2000-01-01 00:00:00+00
 541	bpp	0421_uczelnia_dspace_aktywny_uczelnia_dspace_api_endpoint_and_more	2000-01-01 00:00:00+00
 542	bpp	0422_element_repozytorium_deleted_at_and_more	2000-01-01 00:00:00+00
@@ -19279,7 +19319,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 645	easyaudit	0012_auto_20181018_0012	2000-01-01 00:00:00+00
 648	easyaudit	0015_auto_20201019_1217	2000-01-01 00:00:00+00
 928	sessions	0001_initial	2000-01-01 00:00:00+00
-314	bpp	0224_auto_20201007_0956	2000-01-01 00:00:00+00
 650	easyaudit	0017_alter_requestevent_datetime	2000-01-01 00:00:00+00
 651	easyaudit	0018_rename_crudevent_object_id_content_type_index	2000-01-01 00:00:00+00
 652	easyaudit	0019_alter_crudevent_changed_fields_and_more	2000-01-01 00:00:00+00
@@ -19367,41 +19406,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 743	import_dyscyplin	0014_auto_20190324_1906	2000-01-01 00:00:00+00
 299	bpp	0211_oznaczenie_wydania	2000-01-01 00:00:00+00
 745	import_dyscyplin	0016_auto_20190327_0129	2000-01-01 00:00:00+00
-746	import_dyscyplin	0017_auto_20190327_2246	2000-01-01 00:00:00+00
-747	import_dyscyplin	0018_auto_20200329_1719	2000-01-01 00:00:00+00
-748	import_dyscyplin	0019_drop_pesel_md5	2000-01-01 00:00:00+00
-749	import_dyscyplin	0020_django32	2000-01-01 00:00:00+00
-750	import_dyscyplin	0021_import_pustych_do_skasowania	2000-01-01 00:00:00+00
-751	import_dyscyplin	0022_move_files_to_protected	2000-01-01 00:00:00+00
-85	bpp	0008_auto_20141126_1802	2000-01-01 00:00:00+00
-752	import_dyscyplin	0023_remove_null_from_string_fields	2000-01-01 00:00:00+00
-754	import_list_if	0002_auto_20210308_1246	2000-01-01 00:00:00+00
-756	import_list_if	0004_alter_importlistif_plik_xls	2000-01-01 00:00:00+00
-757	import_list_ministerialnych	0001_initial	2000-01-01 00:00:00+00
-758	import_list_ministerialnych	0002_alter_wierszimportudyscyplinzrodel_nr_wiersza	2000-01-01 00:00:00+00
-557	crossref_bpp	0001_initial	2000-01-01 00:00:00+00
-759	import_list_ministerialnych	0003_rename_wierszimportudyscyplinzrodel_wierszimportulistyministerialnej	2000-01-01 00:00:00+00
-838	password_policies	0002_passwordprofile	2000-01-01 00:00:00+00
-760	import_list_ministerialnych	0004_importlistministerialnych_ignoruj_zrodla_bez_odpowiednika	2000-01-01 00:00:00+00
-970	bpp	0417_ensure_uczelnia_site_not_null	2000-01-01 00:00:00+00
-761	import_list_ministerialnych	0005_add_duplicate_tracking_fields	2000-01-01 00:00:00+00
-762	import_list_ministerialnych	0006_importlistministerialnych_nie_porownuj_po_tytulach	2000-01-01 00:00:00+00
-764	import_list_ministerialnych	0008_remove_null_from_string_fields	2000-01-01 00:00:00+00
-766	import_polon	0002_remove_wierszimportuplikupolon_orig_and_more	2000-01-01 00:00:00+00
-767	import_polon	0003_wierszimportuplikupolon_dyscyplina_naukowa_and_more	2000-01-01 00:00:00+00
-768	import_polon	0004_importplikupolon_rok	2000-01-01 00:00:00+00
-769	import_polon	0005_alter_wierszimportuplikupolon_options_and_more	2000-01-01 00:00:00+00
-1214	bpp	0524_bppuser_jednostki_metryk	2000-01-01 00:00:00+00
-162	bpp	0081_konferencje	2000-01-01 00:00:00+00
-771	import_polon	0007_importplikupolon_ukryj_niezmatchowanych_autorow	2000-01-01 00:00:00+00
-774	import_polon	0010_alter_wierszimportuplikuabsencji_options_and_more	2000-01-01 00:00:00+00
-775	import_polon	0011_alter_wierszimportuplikuabsencji_ile_dni_and_more	2000-01-01 00:00:00+00
-777	import_polon	0013_alter_importpolonoverride_options_and_more	2000-01-01 00:00:00+00
-778	import_polon	0014_add_ignoruj_miejsce_pracy	2000-01-01 00:00:00+00
-780	import_pracownikow	0001_initial	2000-01-01 00:00:00+00
-781	import_pracownikow	0002_importpracownikowrow	2000-01-01 00:00:00+00
-782	import_pracownikow	0003_auto_20210228_1916	2000-01-01 00:00:00+00
-1321	siteblog	0002_languages	2000-01-01 00:00:00+00
+1322	bpp	0587_wersja_angielska_slowniki_uczelni	2000-01-01 00:00:00+00
 \.
 
 
@@ -20823,7 +20828,7 @@ SELECT pg_catalog.setval('public.auth_group_id_seq', 10, true);
 -- Name: auth_group_permissions_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.auth_group_permissions_id_seq', 504, true);
+SELECT pg_catalog.setval('public.auth_group_permissions_id_seq', 508, true);
 
 
 --
@@ -21684,7 +21689,7 @@ SELECT pg_catalog.setval('public.django_countdown_sitecountdown_id_seq', 1, fals
 -- Name: django_migrations_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.django_migrations_id_seq', 1321, true);
+SELECT pg_catalog.setval('public.django_migrations_id_seq', 1322, true);
 
 
 --

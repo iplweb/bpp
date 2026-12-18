@@ -5794,7 +5794,7 @@ msgstr "import source scores"
 #: django_bpp/templates/top_bar.html:198 django_bpp/templates/top_bar.html:202
 #: django_bpp/templates/top_bar.html:319 django_bpp/templates/top_bar.html:334
 msgid "redagowanie"
-msgstr "editing"
+msgstr "admin"
 
 #: django_bpp/templates/top_bar.html:207
 msgid "Import publikacji"
