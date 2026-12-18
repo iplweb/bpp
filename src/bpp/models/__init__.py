@@ -66,3 +66,4 @@ from .motyw_wlasny import (  # noqa
     MotywZapisany,
 )
 from .stary_slug import StarySlug  # noqa
+from .tlumaczenie import Tlumaczenie  # noqa

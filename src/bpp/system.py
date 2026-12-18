@@ -55,6 +55,7 @@ from bpp.models import (
     Rodzaj_Zrodla,
     RodzajJednostki,
     Status_Korekty,
+    Tlumaczenie,
     Typ_Identyfikatora_Autora,
     Typ_KBN,
     Typ_Odpowiedzialnosci,
@@ -184,6 +185,9 @@ groups = {
     ],
     "struktura": [
         Uczelnia,
+        # Tłumaczenia tekstów interfejsu z panelu (FD 669) — konfiguracja
+        # strony uczelni, jak sama ``Uczelnia``.
+        Tlumaczenie,
         LiczbaNDlaUczelni,
         Jednostka,
         Jednostka_Rodzic,

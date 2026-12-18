@@ -168,6 +168,8 @@
         <script src="{% static 'bpp/js/top-bar-menu-animacja.js' %}"></script>
         <script src="{% static 'bpp/js/tryb-kolorow.js' %}"></script>
     {% endcompress %}
+    {# FD 669: tłumaczenia tekstów JS wpisane w panelu (po bundlu, poza compress). #}
+    {% load tlumaczenia_z_panelu %}{% tlumaczenia_z_panelu_js %}
 
     {# DataTables: polski język + lengthMenu — synchronicznie, zaraz po bundlu #}
     {# (dlaczego tu, a nie w ready: komentarz w datatables-domyslne.js). #}

@@ -51,7 +51,7 @@
                     {# przychodzą z kontekstu (JednostkaView i tak je liczy, żeby #}
                     {# zdecydować o przekierowaniu) — szablon nie woła metod modelu, #}
                     {# bo każde wywołanie to osobne zapytanie. #}
-                    {% cache 3600 jednostka_struktura_stats jednostka.pk request.LANGUAGE_CODE %}
+                    {% cache 3600 jednostka_struktura_stats jednostka.pk jezyk_cache %}
                         {% with total_jednostki=aktualne_podjednostki|length kola_count=kola_naukowe|length hist_count=historyczne_podjednostki|length %}
                             <div class="wydzial-stats">
                                 {% if total_jednostki > 0 %}
@@ -177,7 +177,7 @@
                                                 {{ podjednostka.nazwa_wyswietlana }}
                                             </a>
                                         </div>
-                                        {% cache 3600 jednostka_struktura_karta podjednostka.pk request.LANGUAGE_CODE %}
+                                        {% cache 3600 jednostka_struktura_karta podjednostka.pk jezyk_cache %}
                                             {% if podjednostka.aktualna_jednostka.count > 0 %}
                                                 <div class="jednostka-stats">
                                                     <i class="fi-torso"></i>
@@ -214,7 +214,7 @@
                                                 {{ podjednostka.nazwa_wyswietlana }}
                                             </a>
                                         </div>
-                                        {% cache 3600 kolo_struktura_karta podjednostka.pk request.LANGUAGE_CODE %}
+                                        {% cache 3600 kolo_struktura_karta podjednostka.pk jezyk_cache %}
                                             {% if podjednostka.aktualna_jednostka.count > 0 %}
                                                 <div class="jednostka-stats">
                                                     <i class="fi-torsos-all"></i>

@@ -497,6 +497,42 @@ rzeczowników wersja angielska zastępuje angielskimi odpowiednikami
 (np. *unit*, *faculty*, *department* dla „katedra” i „zakład”); nazwy spoza
 tej listy pokazuje bez zmian.
 
+#### Tłumaczenia z panelu {#tlumaczenia-z-panelu}
+
+Gdy na stronie angielskiej jakiś napis interfejsu jest nieprzetłumaczony
+(widać polski tekst) albo przetłumaczony źle, można wpisać własne
+tłumaczenie bez czekania na aktualizację systemu: **Redagowanie →
+Tłumaczenia** (`/admin/bpp/tlumaczenie/`).
+
+- **Dodaj tłumaczenie**: w polu „Tekst źródłowy (po polsku)” wpisz napis
+  dokładnie tak, jak występuje w programie — podpowiedzi pokazują znane
+  napisy razem z ich obecnym tłumaczeniem. W „Tłumaczenie angielskie”
+  wpisz swoją wersję. Napisy z liczbą (np. „%(liczba)s prac”) mają też
+  pole na formę mnogą.
+- Zmienne w nawiasach, np. `%(rok)s`, muszą zostać w tłumaczeniu — w ich
+  miejsce program wstawia wartości. Znaczniki HTML można zostawić tylko
+  te, które są w tekście źródłowym; innych system nie przyjmie.
+- **Teksty bez tłumaczenia angielskiego** (przycisk nad listą) pokazuje
+  napisy, które nie mają jeszcze tłumaczenia; przy każdym jest przycisk
+  „Dodaj tłumaczenie” z wypełnionym tekstem źródłowym. Opcja „pokaż także
+  przetłumaczone” pozwala poprawić istniejące tłumaczenie.
+- Tłumaczenie z panelu ma pierwszeństwo przed wbudowanym. Odznaczenie
+  „Aktywne” (albo akcja „Wyłącz zaznaczone tłumaczenia”) przywraca
+  tłumaczenie wbudowane. Zmianę widać na stronie po kilku sekundach.
+
+Ograniczenia:
+
+- Działa tylko dla **napisów interfejsu** przygotowanych do tłumaczenia
+  (menu, przyciski, nagłówki, komunikaty). **Nie obejmuje danych z bazy**:
+  tytułów prac, nazw jednostek, źródeł czy wydawców — angielskie nazwy
+  słowników wpisuje się w ich zakładkach „Wersja angielska”.
+- Napisy w skryptach przeglądarki, które pojawiają się od razu przy
+  wczytaniu strony, mogą jeszcze pokazać tłumaczenie wbudowane; napisy
+  pokazywane później (po kliknięciu, w oknach) biorą tłumaczenie z panelu.
+
+Tłumaczenia może wpisywać administrator oraz użytkownicy z grupą
+„struktura” (ta sama, która zarządza danymi uczelni).
+
 ## Ukrywanie nieużywanych pozycji słowników
 
 !!! question "Mam 46 języków na liście, a używam trzech. Co zrobić?"

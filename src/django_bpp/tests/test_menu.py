@@ -61,13 +61,14 @@ def test_menu_raporty_zaczyna_sie_od_raportow_w_menu_strony():
     assert pierwsza.url == "/admin/nowe_raporty/definicjaraportu/"
 
 
+# FD 669: testy biegną po polsku (jak panel), więc „Dashboard” to „Panel”.
 @pytest.mark.django_db
 def test_superuser_widzi_pelne_menu():
     u = baker.make("bpp.BppUser", is_superuser=True, is_staff=True, first_name="Jan")
     m = _menu_for(u)
     assert _labels(m) == [
         "BPP",
-        "Dashboard",
+        "Panel",
         "WWW",
         "PBN API",
         "Dane systemowe",
@@ -111,7 +112,7 @@ def test_uzytkownik_bez_grup_nie_wywraca_menu():
     """
     u = baker.make("bpp.BppUser", is_superuser=False, is_staff=True)
     m = _menu_for(u)
-    assert _labels(m) == ["BPP", "Dashboard", "Mój profil"]
+    assert _labels(m) == ["BPP", "Panel", "Mój profil"]
 
 
 @pytest.mark.django_db
@@ -125,7 +126,7 @@ def test_bez_grupy_zgloszen_znika_wlasnie_pozycja_zgloszen():
     u = baker.make("bpp.BppUser", is_superuser=False, is_staff=True, first_name="Ala")
     u.groups.add(Group.objects.get_or_create(name="wprowadzanie danych")[0])
     m = _menu_for(u)
-    assert _labels(m) == ["BPP", "Dashboard", "Wprowadzanie danych", "Mój profil"]
+    assert _labels(m) == ["BPP", "Panel", "Wprowadzanie danych", "Mój profil"]
     redaktor = _child(m, "Wprowadzanie danych")
     etykiety = [str(c.title) for c in redaktor.children]
     assert len(redaktor.children) == 21
@@ -149,7 +150,7 @@ def test_grupa_web_dodaje_tylko_www():
     u = baker.make("bpp.BppUser", is_superuser=False, is_staff=True, first_name="Cyd")
     u.groups.add(Group.objects.get_or_create(name="web")[0])
     m = _menu_for(u)
-    assert _labels(m) == ["BPP", "Dashboard", "WWW", "Mój profil"]
+    assert _labels(m) == ["BPP", "Panel", "WWW", "Mój profil"]
 
 
 @pytest.mark.django_db
@@ -159,7 +160,7 @@ def test_grupa_eksport_dspace_dodaje_menu_dspace():
     u = baker.make("bpp.BppUser", is_superuser=False, is_staff=True, first_name="Dag")
     u.groups.add(Group.objects.get_or_create(name=GR_EKSPORT_DSPACE)[0])
     m = _menu_for(u)
-    assert _labels(m) == ["BPP", "Dashboard", "DSpace", "Mój profil"]
+    assert _labels(m) == ["BPP", "Panel", "DSpace", "Mój profil"]
     assert [c.url for c in _child(m, "DSpace").children] == [
         "/admin/dspace_api/mapowanie_dspace/",
         "/admin/dspace_api/regula_kolekcji_dspace/",
@@ -189,9 +190,11 @@ def test_struktura_pokazuje_wydzial_domyslnie():
     # Superuser → admin_tools nie przycina pozycji wg uprawnień.
     u = baker.make("bpp.BppUser", is_superuser=True, is_staff=True, first_name="Dan")
     links = _struktura_links(_menu_for(u))
-    # Domyślnie (używaj wydziałów) wydział JEST obecny — pełne 4 pozycje.
+    # Domyślnie (używaj wydziałów) wydział JEST obecny — pełne 5 pozycji
+    # (z „Tłumaczeniami”, FD 669).
     assert "/admin/bpp/jednostka/?parent__isnull=True" in links
-    assert len(links) == 4
+    assert "/admin/bpp/tlumaczenie/" in links
+    assert len(links) == 5
 
 
 @pytest.mark.django_db
@@ -204,7 +207,7 @@ def test_struktura_bez_wydzialow_usuwa_pozycje():
     links = _struktura_links(_menu_for(u))
     # Render z ukrytym wydziałem NIE zawiera pozycji "wydział".
     assert "/admin/bpp/jednostka/?parent__isnull=True" not in links
-    assert len(links) == 3
+    assert len(links) == 4
 
 
 @pytest.mark.django_db
@@ -240,7 +243,7 @@ def test_uzytkownik_z_haslem_ma_zmiane_hasla_w_profilu():
     m = _menu_for(u)
     profil = _child(m, "Mój profil")
     labels = [str(c.title) for c in profil.children]
-    assert "Change password" in labels
+    assert "Zmień hasło" in labels
     assert "Fil" in labels  # first_name jako etykieta użytkownika
 
 
@@ -252,7 +255,7 @@ def test_profil_bez_uzywalnego_hasla_nie_ma_zmiany_hasla():
     m = _menu_for(u)
     profil = _child(m, "Mój profil")
     labels = [str(c.title) for c in profil.children]
-    assert "Change password" not in labels
+    assert "Zmień hasło" not in labels
 
 
 def test_menu_dane_systemowe_ma_nowe_slowniki():

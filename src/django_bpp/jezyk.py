@@ -75,9 +75,24 @@ def tytul_serwisu(skrot):
 nazwa_systemu_lazy = lazy(nazwa_systemu, str)
 
 
+def jezyk_do_klucza_cache():
+    """Język do kluczy cache stron i fragmentów; dla ``en`` z wersją
+    tłumaczeń z panelu, żeby po ich zmianie nie wisiała stara strona."""
+    jezyk = translation.get_language() or ""
+    if jezyk == "en":
+        from bpp import tlumaczenia_z_bazy
+
+        return f"en-{tlumaczenia_z_bazy.wersja()}"
+    return jezyk
+
+
 def kontekst_jezyka(request):
-    """Procesor kontekstu: ``nazwa_systemu`` w szablonach."""
-    return {"nazwa_systemu": nazwa_systemu_lazy()}
+    """Procesor kontekstu: ``nazwa_systemu`` i ``jezyk_cache`` (język do
+    kluczy ``{% cache %}``) w szablonach."""
+    return {
+        "nazwa_systemu": nazwa_systemu_lazy(),
+        "jezyk_cache": jezyk_do_klucza_cache(),
+    }
 
 
 SCIEZKI_ZAWSZE_PO_POLSKU = (
@@ -110,6 +125,12 @@ class JezykInterfejsuMiddleware(LocaleMiddleware):
             kod = jezyk_z_ciasteczka(request)
         translation.activate(kod)
         request.LANGUAGE_CODE = translation.get_language()
+        if request.LANGUAGE_CODE == "en":
+            # Tłumaczenia wpisane w panelu (bpp.Tlumaczenie): odczyt wersji
+            # z cache co kilka sekund, baza tylko po zmianie.
+            from bpp import tlumaczenia_z_bazy
+
+            tlumaczenia_z_bazy.odswiez()
 
 
 def _bezpieczny_adres_powrotu(request, adres):

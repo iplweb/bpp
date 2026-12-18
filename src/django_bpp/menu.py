@@ -155,6 +155,8 @@ STRUKTURA_MENU = [
     (_tytul_lazy("WYDZIAL", MNOGA), "/admin/bpp/jednostka/?parent__isnull=True"),
     (_tytul_lazy("JEDNOSTKA", MNOGA), "/admin/bpp/jednostka/"),
     ("Kierunki studiów", "/admin/bpp/kierunek_studiow/"),
+    # Własne tłumaczenia napisów strony angielskiej (FD 669).
+    ("Tłumaczenia (wersja angielska)", "/admin/bpp/tlumaczenie/"),
 ]
 
 # Wyciągnięte do stałej, bo pozycja jest filtrowana po URL-u w

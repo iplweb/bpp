@@ -66,6 +66,22 @@ class BppConfig(AppConfig):
                 dispatch_uid="bpp.invalidate_uczelnia_cache_on_article_delete",
             )
 
+        # FD 669: tłumaczenia z panelu (``bpp.Tlumaczenie``) przed ``.po``.
+        from . import tlumaczenia_z_bazy
+
+        tlumaczenia_z_bazy.zainstaluj()
+        tlumaczenie_model = apps.get_model("bpp", "Tlumaczenie")
+        post_save.connect(
+            tlumaczenia_z_bazy.uniewaznij,
+            sender=tlumaczenie_model,
+            dispatch_uid="bpp.tlumaczenia_z_bazy.zapis",
+        )
+        post_delete.connect(
+            tlumaczenia_z_bazy.uniewaznij,
+            sender=tlumaczenie_model,
+            dispatch_uid="bpp.tlumaczenia_z_bazy.usuniecie",
+        )
+
         # Po każdym ``migrate``: zgłoś modele unmanaged bez tabeli/widoku
         # w bazie (patrz ``bpp.relacje_unmanaged``). Bez ``sender`` — handler
         # sam czeka na ostatnią aplikację, żeby inne handlery zdążyły

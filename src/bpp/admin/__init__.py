@@ -73,6 +73,7 @@ from .rodzaj_jednostki import RodzajJednostkiAdmin  # noqa
 from .seria_wydawnicza import Seria_WydawniczaAdmin  # noqa
 from .stary_slug import StarySlugAdmin  # noqa
 from .szablondlaopisubibliograficznego import SzablonDlaOpisuBibliograficznego  # noqa
+from .tlumaczenie import TlumaczenieAdmin  # noqa
 from .uczelnia import UczelniaAdmin  # NOQA
 from .wersja_przeliczenia import Wersja_PrzeliczeniaAdmin  # noqa
 from .wydawca import WydawcaAdmin  # noqa
