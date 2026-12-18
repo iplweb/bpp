@@ -18050,6 +18050,48 @@ COPY public.django_countdown_sitecountdown (id, countdown_time, message, long_de
 --
 
 COPY public.django_migrations (id, app, name, applied) FROM stdin;
+179	bpp	0098_wybitnosc	2000-01-01 00:00:00+00
+264	bpp	0178_auto_20190905_2020	2000-01-01 00:00:00+00
+727	formdefaults	0005_unique_field_system	2000-01-01 00:00:00+00
+834	oswiadczenia	0003_fix_export_format_max_length	2000-01-01 00:00:00+00
+835	oswiadczenia	0004_add_przypieta_filter	2000-01-01 00:00:00+00
+1123	bpp	0481_uczelnia_eksport_cerif_osoby	2000-01-01 00:00:00+00
+1124	bpp	0482_alter_jednostka_ror_id_alter_uczelnia_ror_id	2000-01-01 00:00:00+00
+1125	bpp	0483_cerif_znak_towarowy	2000-01-01 00:00:00+00
+1126	bpp	0484_cerif_walidacja_ror	2000-01-01 00:00:00+00
+1127	oauth2_provider	0015_refreshtoken_token_checksum	2000-01-01 00:00:00+00
+1128	oauth2_provider	0016_alter_devicegrant_scope	2000-01-01 00:00:00+00
+1129	oauth2_provider	0017_application_dcr_created	2000-01-01 00:00:00+00
+1131	oauth2_provider	0019_application_registration_source	2000-01-01 00:00:00+00
+1132	oauth2_provider	0020_cimd_application_fields	2000-01-01 00:00:00+00
+836	oswiadczenia	0005_migrate_template_to_dbtemplate	2000-01-01 00:00:00+00
+837	password_policies	0001_initial	2000-01-01 00:00:00+00
+1208	deduplikator_autorow	0013_okres_skanu	2000-01-01 00:00:00+00
+1209	ewaluacja_metryki	0014_status_generowania_per_okres	2000-01-01 00:00:00+00
+1210	oswiadczenia	0006_oswiadczenie_lata_z_okresu	2000-01-01 00:00:00+00
+1211	oswiadczenia	0007_szablon_oswiadczenia_2026_2030	2000-01-01 00:00:00+00
+1212	snapshot_odpiec	0003_snapshot_okres_ewaluacji	2000-01-01 00:00:00+00
+361	bpp	0268_auto_20210519_0238	2000-01-01 00:00:00+00
+257	bpp	0172_auto_20190806_2052	2000-01-01 00:00:00+00
+453	bpp	0346_rename_multiseek_searchform_data	2000-01-01 00:00:00+00
+753	import_list_if	0001_initial	2000-01-01 00:00:00+00
+704	favicon	0001_initial	2000-01-01 00:00:00+00
+839	password_policies	0003_update_passwordprofile	2000-01-01 00:00:00+00
+840	pbn_downloader_app	0001_initial	2000-01-01 00:00:00+00
+841	pbn_downloader_app	0002_pbninstitutionpeopletask	2000-01-01 00:00:00+00
+709	flexible_reports	0001_initial	2000-01-01 00:00:00+00
+160	bpp	0079_wydzial_skrot_nazwy	2000-01-01 00:00:00+00
+164	bpp	0083_afiliuje_zatrudniony	2000-01-01 00:00:00+00
+1176	ewaluacja_liczba_n	0012_okres_ewaluacji_wymagany	2000-01-01 00:00:00+00
+452	bpp	0345_alter_wydzial_opis	2000-01-01 00:00:00+00
+497	bpp	0390_add_filters_to_sumy_view	2000-01-01 00:00:00+00
+590	deduplikator_publikacji	0001_initial	2000-01-01 00:00:00+00
+842	pbn_downloader_app	0003_pbnjournalsdownloadtask	2000-01-01 00:00:00+00
+843	pbn_downloader_app	0004_alter_error_message_fields	2000-01-01 00:00:00+00
+844	pbn_export_queue	0001_rename_table	2000-01-01 00:00:00+00
+846	pbn_export_queue	0003_add_rodzaj_bledu	2000-01-01 00:00:00+00
+847	pbn_export_queue	0004_add_wykluczone_field	2000-01-01 00:00:00+00
+1320	zglos_publikacje	0034_zgloszenie_jezyk	2000-01-01 00:00:00+00
 75	dbtemplates	0001_initial	2000-01-01 00:00:00+00
 816	komparator_pbn	0003_delete_pbndownloadtask	2000-01-01 00:00:00+00
 313	bpp	0223_auto_20200812_1930	2000-01-01 00:00:00+00
@@ -18448,7 +18490,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 669	ewaluacja2021	0017_alter_liczbandlauczelni_dyscyplina_naukowa_and_more	2000-01-01 00:00:00+00
 670	ewaluacja2021	0018_move_files_to_protected	2000-01-01 00:00:00+00
 1298	dspace_api	0015_senttodspace_konflikt	2000-01-01 00:00:00+00
-179	bpp	0098_wybitnosc	2000-01-01 00:00:00+00
 1190	bpp	0515_drop_kronika_views	2000-01-01 00:00:00+00
 20	axes	0001_initial	2000-01-01 00:00:00+00
 671	ewaluacja2021	0019_remove_null_from_string_fields	2000-01-01 00:00:00+00
@@ -18628,6 +18669,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 11	auth	0004_alter_user_username_opts	2000-01-01 00:00:00+00
 12	auth	0005_alter_user_last_login_null	2000-01-01 00:00:00+00
 14	auth	0007_alter_validators_add_error_messages	2000-01-01 00:00:00+00
+279	bpp	0192_auto_20191107_0853	2000-01-01 00:00:00+00
 1227	bpp	0530_uczelnia_pbn_wysylaj_bez_identyfikatora_autora	2000-01-01 00:00:00+00
 131	bpp	0051_uczelnia_obca_jednostka	2000-01-01 00:00:00+00
 1120	bpp	0478_uczelnia_oai_pmh_aktywny	2000-01-01 00:00:00+00
@@ -18639,7 +18681,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 22	axes	0003_auto_20160322_0929	2000-01-01 00:00:00+00
 23	axes	0004_auto_20181024_1538	2000-01-01 00:00:00+00
 24	axes	0005_remove_accessattempt_trusted	2000-01-01 00:00:00+00
-264	bpp	0178_auto_20190905_2020	2000-01-01 00:00:00+00
 1104	import_polon	0017_liveops	2000-01-01 00:00:00+00
 878	przemapuj_zrodlo	0001_initial	2000-01-01 00:00:00+00
 26	axes	0007_alter_accessattempt_unique_together	2000-01-01 00:00:00+00
@@ -18847,7 +18888,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 255	bpp	0170_wydawnictwo_wydawca	2000-01-01 00:00:00+00
 547	bpp	0431_search_index_gin	2000-01-01 00:00:00+00
 811	integrator2	0004_django32	2000-01-01 00:00:00+00
-279	bpp	0192_auto_20191107_0853	2000-01-01 00:00:00+00
 283	bpp	0196_uczelnia_pokazuj_raport_slotow_zerowy	2000-01-01 00:00:00+00
 285	bpp	0198_auto_20200229_1644	2000-01-01 00:00:00+00
 286	bpp	0199_alias_wydawcy_trigger	2000-01-01 00:00:00+00
@@ -19237,7 +19277,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 722	flexible_reports	0014_alter_datasource_sample_context	2000-01-01 00:00:00+00
 725	formdefaults	0003_formrepresentation_pre_registered	2000-01-01 00:00:00+00
 726	formdefaults	0004_unique_field_user	2000-01-01 00:00:00+00
-727	formdefaults	0005_unique_field_system	2000-01-01 00:00:00+00
 728	formdefaults	0006_formfielddefaultvalue_is_auto_snapshot	2000-01-01 00:00:00+00
 729	formdefaults	0007_backfill_is_auto_snapshot	2000-01-01 00:00:00+00
 730	import_dyscyplin	0001_initial	2000-01-01 00:00:00+00
@@ -19326,45 +19365,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 828	miniblog	0002_auto_20180101_2017	2000-01-01 00:00:00+00
 830	miniblog	0004_migrate_to_siteblog_and_delete	2000-01-01 00:00:00+00
 832	oswiadczenia	0001_add_export_task_model	2000-01-01 00:00:00+00
-834	oswiadczenia	0003_fix_export_format_max_length	2000-01-01 00:00:00+00
-835	oswiadczenia	0004_add_przypieta_filter	2000-01-01 00:00:00+00
-1123	bpp	0481_uczelnia_eksport_cerif_osoby	2000-01-01 00:00:00+00
-1124	bpp	0482_alter_jednostka_ror_id_alter_uczelnia_ror_id	2000-01-01 00:00:00+00
-1125	bpp	0483_cerif_znak_towarowy	2000-01-01 00:00:00+00
-1126	bpp	0484_cerif_walidacja_ror	2000-01-01 00:00:00+00
-1127	oauth2_provider	0015_refreshtoken_token_checksum	2000-01-01 00:00:00+00
-1128	oauth2_provider	0016_alter_devicegrant_scope	2000-01-01 00:00:00+00
-1129	oauth2_provider	0017_application_dcr_created	2000-01-01 00:00:00+00
-1131	oauth2_provider	0019_application_registration_source	2000-01-01 00:00:00+00
-1132	oauth2_provider	0020_cimd_application_fields	2000-01-01 00:00:00+00
-836	oswiadczenia	0005_migrate_template_to_dbtemplate	2000-01-01 00:00:00+00
-837	password_policies	0001_initial	2000-01-01 00:00:00+00
-1208	deduplikator_autorow	0013_okres_skanu	2000-01-01 00:00:00+00
-1209	ewaluacja_metryki	0014_status_generowania_per_okres	2000-01-01 00:00:00+00
-1210	oswiadczenia	0006_oswiadczenie_lata_z_okresu	2000-01-01 00:00:00+00
-1211	oswiadczenia	0007_szablon_oswiadczenia_2026_2030	2000-01-01 00:00:00+00
-1212	snapshot_odpiec	0003_snapshot_okres_ewaluacji	2000-01-01 00:00:00+00
-361	bpp	0268_auto_20210519_0238	2000-01-01 00:00:00+00
-257	bpp	0172_auto_20190806_2052	2000-01-01 00:00:00+00
-453	bpp	0346_rename_multiseek_searchform_data	2000-01-01 00:00:00+00
-753	import_list_if	0001_initial	2000-01-01 00:00:00+00
-704	favicon	0001_initial	2000-01-01 00:00:00+00
-839	password_policies	0003_update_passwordprofile	2000-01-01 00:00:00+00
-840	pbn_downloader_app	0001_initial	2000-01-01 00:00:00+00
-841	pbn_downloader_app	0002_pbninstitutionpeopletask	2000-01-01 00:00:00+00
-709	flexible_reports	0001_initial	2000-01-01 00:00:00+00
-160	bpp	0079_wydzial_skrot_nazwy	2000-01-01 00:00:00+00
-164	bpp	0083_afiliuje_zatrudniony	2000-01-01 00:00:00+00
-1176	ewaluacja_liczba_n	0012_okres_ewaluacji_wymagany	2000-01-01 00:00:00+00
-452	bpp	0345_alter_wydzial_opis	2000-01-01 00:00:00+00
-497	bpp	0390_add_filters_to_sumy_view	2000-01-01 00:00:00+00
-590	deduplikator_publikacji	0001_initial	2000-01-01 00:00:00+00
-842	pbn_downloader_app	0003_pbnjournalsdownloadtask	2000-01-01 00:00:00+00
-843	pbn_downloader_app	0004_alter_error_message_fields	2000-01-01 00:00:00+00
-844	pbn_export_queue	0001_rename_table	2000-01-01 00:00:00+00
-846	pbn_export_queue	0003_add_rodzaj_bledu	2000-01-01 00:00:00+00
-847	pbn_export_queue	0004_add_wykluczone_field	2000-01-01 00:00:00+00
-1320	zglos_publikacje	0034_zgloszenie_jezyk	2000-01-01 00:00:00+00
 \.
 
 
