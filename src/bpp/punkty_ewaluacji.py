@@ -13,10 +13,18 @@ poprzednie (zwinięte). Pojedyncze funkcje bez podanych lat liczą okres
   ``punktacja_sugestia.PROGI_ZWARTE`` (jedno źródło prawdy o progach).
 """
 
+from django.utils.translation import gettext_noop
+
 from bpp import const
 from bpp.punktacja_sugestia import PROGI_ZWARTE
 
-NAZWA_POZIOMU = {0: "spoza wykazu", 1: "poziom I", 2: "poziom II"}
+# Nazwy tłumaczy szablon (``{% translate wpis.nazwa %}``) — wynik bywa
+# cache'owany, więc trzymamy tu polskie msgid, a nie gotowe tłumaczenie.
+NAZWA_POZIOMU = {
+    0: gettext_noop("spoza wykazu"),
+    1: gettext_noop("poziom I"),
+    2: gettext_noop("poziom II"),
+}
 
 
 def _zakres(od, do):

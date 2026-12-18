@@ -12,7 +12,7 @@
 
         <div class="callout">
             <p><strong>{% translate "Autor:" %}</strong> {{ task.autor }}</p>
-            <p><strong>{% translate "Format:" %}</strong> {{ task.get_format_display }}</p>
+            <p><strong>{% translate "Format:" %}</strong> {% translate task.get_format_display %}</p>
         </div>
 
         {# Kontener pollingowy HTMX: dopóki zadanie pending/running, co 2 s #}

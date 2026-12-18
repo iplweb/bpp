@@ -27,15 +27,19 @@ class AutorRaportSlotowForm(forms.Form):
         widget=autocomplete.ModelSelect2(url="bpp:public-autor-autocomplete"),
     )
 
-    od_roku = forms.IntegerField(initial=year_last_month, min_value=2016)
-    do_roku = forms.IntegerField(initial=Uczelnia.objects.do_roku_default)
+    od_roku = forms.IntegerField(
+        label=gettext_lazy("Od roku"), initial=year_last_month, min_value=2016
+    )
+    do_roku = forms.IntegerField(
+        label=gettext_lazy("Do roku"), initial=Uczelnia.objects.do_roku_default
+    )
 
     minimalny_pk = forms.IntegerField(
         label=gettext_lazy("Minimalna wartość PK pracy"), initial=0
     )
 
     dzialanie = forms.ChoiceField(
-        label="Wygeneruj",
+        label=gettext_lazy("Wygeneruj"),
         choices=(
             (
                 const.DZIALANIE_WSZYSTKO,
@@ -73,7 +77,9 @@ class AutorRaportSlotowForm(forms.Form):
                 raise ValidationError(
                     {
                         "od_roku": ValidationError(
-                            'Pole musi być większe lub równe jak pole "Do roku".',
+                            gettext_lazy(
+                                'Pole musi być większe lub równe jak pole "Do roku".'
+                            ),
                             code="od_do_zle",
                         )
                     }
@@ -87,7 +93,10 @@ class AutorRaportSlotowForm(forms.Form):
             raise ValidationError(
                 {
                     "slot": ValidationError(
-                        "Gdy chcesz wygenerować wszystkie prace tego autora, pozostaw pole 'Slot' puste. ",
+                        gettext_lazy(
+                            "Gdy chcesz wygenerować wszystkie prace tego autora, "
+                            "pozostaw pole 'Slot' puste. "
+                        ),
                         code="nie_podawaj_gdy_wszystko",
                     )
                 }
@@ -105,7 +114,10 @@ class AutorRaportSlotowForm(forms.Form):
             raise ValidationError(
                 {
                     "slot": ValidationError(
-                        "Podaj wartość slota do którego chcesz zbierać prace. Wartość musi być większa od zera. ",
+                        gettext_lazy(
+                            "Podaj wartość slota do którego chcesz zbierać prace. "
+                            "Wartość musi być większa od zera. "
+                        ),
                         code="podawaj_gdy_slot",
                     )
                 }

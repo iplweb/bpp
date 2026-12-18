@@ -564,3 +564,55 @@ msgstr "This may take 10–20 seconds."
 
 msgid "Upuść plik PDF"
 msgstr "Drop a PDF file"
+# FD 669 — raporty i przegląd serwera testowego
+msgid "Błąd: "
+msgstr "Error: "
+
+msgid "Błąd pobierania danych: "
+msgstr "Error fetching data: "
+
+msgid "Wszystkie źródła"
+msgstr "All sources"
+
+msgid "%(n)s wybrane"
+msgid_plural "%(n)s wybrane"
+msgstr[0] "%(n)s selected"
+msgstr[1] "%(n)s selected"
+
+msgid "Źródła"
+msgstr "Sources"
+
+msgid "Wydawcy"
+msgstr "Publishers"
+
+msgid "Pokaż prace"
+msgstr "Show works"
+
+msgid "Pokaż sieć powiązań"
+msgstr "Show co-authorship network"
+
+msgid "Pokaż sieć powiązań (3D)"
+msgstr "Show co-authorship network (3D)"
+
+msgid "Zobacz w PBN"
+msgstr "See in PBN"
+
+msgid "Zobacz w ORCID"
+msgstr "See in ORCID"
+
+msgid "%(n)s wspólna publikacja"
+msgid_plural "%(n)s wspólnych publikacji"
+msgstr[0] "%(n)s joint publication"
+msgstr[1] "%(n)s joint publications"
+
+msgid "Opcje zaawansowane"
+msgstr "Advanced options"
+
+msgid "Widok 3D jest niedostępny w tej przeglądarce."
+msgstr "The 3D view is not available in this browser."
+
+msgid "Rysowanie sieci w 3D wymaga WebGL-a, którego nie udało się tutaj uruchomić. Najczęstsze przyczyny to wyłączona akceleracja sprzętowa, praca przez zdalny pulpit albo starsza karta graficzna."
+msgstr "Drawing the network in 3D requires WebGL, which could not be started here. The most common causes are disabled hardware acceleration, working over a remote desktop, or an older graphics card."
+
+msgid "Przejdź do widoku 2D"
+msgstr "Go to the 2D view"

@@ -9,14 +9,24 @@
   const django = globals.django || (globals.django = {});
   if (globals.document && globals.document.documentElement.lang === 'en') {
     django.catalog = {
+      "%(n)s wsp\u00f3lna publikacja": [
+        "%(n)s joint publication",
+        "%(n)s joint publications"
+      ],
+      "%(n)s wybrane": [
+        "%(n)s selected",
+        "%(n)s selected"
+      ],
       "Alfabetyczna lista wszystkich autor\u00f3w w systemie. Umo\u017cliwia szybkie znalezienie profilu autora i przegl\u0105danie jego dorobku naukowego.": "An alphabetical list of all authors in the system. It lets you quickly find an author's profile and browse their research output.",
       "Autor\u00f3w z pliku wpiszemy w nast\u0119pnym kroku, w kolejno\u015bci z pliku \u2014 %(autorzy)s.": "Authors from the file will be entered in the next step, in the order given in the file \u2014 %(autorzy)s.",
       "Brak wynik\u00f3w": "No results",
       "Brakuj\u0105ce dane pobrano po DOI z: %(zrodla)s.": "Missing details were retrieved by DOI from: %(zrodla)s.",
+      "B\u0142\u0105d pobierania danych: ": "Error fetching data: ",
       "B\u0142\u0105d podczas pobierania BibTeX": "Error while downloading BibTeX",
       "B\u0142\u0105d podczas wyszukiwania": "Search error",
       "B\u0142\u0105d, pliku nie pobrano. Brak dost\u0119pu \u2014 je\u015bli sesja wygas\u0142a, zaloguj si\u0119 ponownie (np. w nowej karcie) i spr\u00f3buj jeszcze raz.": "Error: the file was not downloaded. Access denied \u2014 if your session has expired, log in again (e.g. in a new tab) and try once more.",
       "B\u0142\u0105d, pliku nie pobrano. Spr\u00f3buj ponownie.": "Error: the file was not downloaded. Please try again.",
+      "B\u0142\u0105d: ": "Error: ",
       "Eksport do PBN": "Export to PBN",
       "Formularz do zg\u0142aszania nowych publikacji do bazy. Umo\u017cliwia autorom samodzielne wprowadzanie swoich prac do systemu bibliograficznego.": "A form for submitting new publications to the database. It lets authors add their own works to the bibliography themselves.",
       "Formularz wyszukiwania (Multiseek)": "Search form (Multiseek)",
@@ -54,6 +64,7 @@
       "Nowe raporty": "New reports",
       "Odczytano plik \u201e%(plik)s\u201d. Przechodz\u0119 do sprawdzenia danych\u2026": "The file \u201c%(plik)s\u201d has been read. Moving on to checking the details\u2026",
       "Odkryj t\u0119 funkcj\u0119": "Discover this feature",
+      "Opcje zaawansowane": "Advanced options",
       "Osi\u0105gni\u0119cia artystyczne": "Artistic achievements",
       "Otwiera si\u0119 w nowej karcie": "Opens in a new tab",
       "O\u015bwiadczenia autor\u00f3w": "Author statements",
@@ -63,6 +74,9 @@
       "Plik wys\u0142any \u2014 analizuj\u0119 dane z pliku \u201e%(plik)s\u201d\u2026": "File uploaded \u2014 analysing the data in \u201c%(plik)s\u201d\u2026",
       "Poka\u017c BibTeX": "Show BibTeX",
       "Poka\u017c mniej": "Show less",
+      "Poka\u017c prace": "Show works",
+      "Poka\u017c sie\u0107 powi\u0105za\u0144": "Show co-authorship network",
+      "Poka\u017c sie\u0107 powi\u0105za\u0144 (3D)": "Show co-authorship network (3D)",
       "Poka\u017c wi\u0119cej": "Show more",
       "Pola wype\u0142nione wcze\u015bniej zostawiono bez zmian: %(pola)s.": "Fields filled in earlier were left unchanged: %(pola)s.",
       "Por\u00f3wnanie Impact Factor, punkt\u00f3w MNiSW i kwartyli (Scopus/WoS) mi\u0119dzy \u017ar\u00f3d\u0142ami a pracami; umo\u017cliwia ustawienie warto\u015bci pracy wg \u017ar\u00f3d\u0142a.": "Compares Impact Factor, MNiSW points and quartiles (Scopus/WoS) between sources and works; lets you set a work's values from its source.",
@@ -71,6 +85,7 @@
       "Przegl\u0105danie autor\u00f3w": "Browsing authors",
       "Przegl\u0105danie jednostek": "Browsing units",
       "Przegl\u0105danie \u017ar\u00f3de\u0142": "Browsing sources",
+      "Przejd\u017a do widoku 2D": "Go to the 2D view",
       "Prze\u0142\u0105cz na tryb ciemny": "Switch to dark mode",
       "Prze\u0142\u0105cz na tryb jasny": "Switch to light mode",
       "Przy otwartym dost\u0119pie plik\u00f3w nie do\u0142\u0105czamy do zg\u0142oszenia \u2014 wystarczy link do publikacji.": "For open access, files are not attached to the submission \u2014 a link to the publication is enough.",
@@ -82,6 +97,7 @@
       "Raport wykrywaj\u0105cy niezgodno\u015bci w przypisaniu publikacji do dyscyplin naukowych. Pomaga w weryfikacji poprawno\u015bci deklaracji.": "A report finding inconsistencies in the assignment of publications to scientific disciplines. It helps verify the statements.",
       "Rozbie\u017cno\u015bci dyscyplin": "Discipline discrepancies",
       "Rozbie\u017cno\u015bci punktacji/kwartyli": "Points/quartile discrepancies",
+      "Rysowanie sieci w 3D wymaga WebGL-a, kt\u00f3rego nie uda\u0142o si\u0119 tutaj uruchomi\u0107. Najcz\u0119stsze przyczyny to wy\u0142\u0105czona akceleracja sprz\u0119towa, praca przez zdalny pulpit albo starsza karta graficzna.": "Drawing the network in 3D requires WebGL, which could not be started here. The most common causes are disabled hardware acceleration, working over a remote desktop, or an older graphics card.",
       "Skopiowano": "Copied",
       "Skopiowano %(co)s": "Copied: %(co)s",
       "Specjalny raport identyfikuj\u0105cy publikacje bez przypisanych slot\u00f3w lub z zerowymi punktami. Pomaga w wykrywaniu b\u0142\u0119d\u00f3w i uzupe\u0142nianiu brakuj\u0105cych danych.": "A special report that finds publications without slots or with zero points. It helps detect errors and fill in missing data.",
@@ -100,9 +116,12 @@
       "Ustawienia ciasteczek w Operze": "Cookie settings in Opera",
       "Ustawienia ciasteczek w Safari": "Cookie settings in Safari",
       "Uzupe\u0142niono z pliku: %(pola)s. Sprawd\u017a, czy dane s\u0105 poprawne.": "Filled in from the file: %(pola)s. Please check that the details are correct.",
+      "Widok 3D jest niedost\u0119pny w tej przegl\u0105darce.": "The 3D view is not available in this browser.",
       "Wpisz minimum 3 znaki": "Type at least 3 characters",
       "Wszystkie rekordy (%(liczba)s)": "All records (%(liczba)s)",
+      "Wszystkie \u017ar\u00f3d\u0142a": "All sources",
       "Wybrany plik nie jest plikiem PDF.": "The selected file is not a PDF file.",
+      "Wydawcy": "Publishers",
       "Wysy\u0142am plik \u201e%(plik)s\u201d\u2026 ": "Uploading the file \u201c%(plik)s\u201d\u2026 ",
       "Wysy\u0142anie pliku": "Uploading the file",
       "Wyszukiwarka zaawansowana": "Advanced search",
@@ -113,6 +132,8 @@
       "Zg\u0142o\u015b publikacj\u0119": "Submit a publication",
       "Zmiana has\u0142a": "Change password",
       "Znaleziono %(widoczne)s z %(wszystkie)s rekord\u00f3w": "Found %(widoczne)s of %(wszystkie)s records",
+      "Zobacz w ORCID": "See in ORCID",
+      "Zobacz w PBN": "See in PBN",
       "link": "link",
       "link (DOI)": "link (DOI)",
       "opis bibliograficzny": "bibliographic description",
@@ -122,7 +143,8 @@
       "tytu\u0142": "title",
       "wydawnictwo nadrz\u0119dne": "parent publication",
       "z\u0142": "PLN",
-      "\u0141adowanie...": "Loading..."
+      "\u0141adowanie...": "Loading...",
+      "\u0179r\u00f3d\u0142a": "Sources"
     };
     django.pluralidx = function(n) {
       const v = (n != 1);

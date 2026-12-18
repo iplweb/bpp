@@ -29,9 +29,12 @@ class RaportSlotowZerowyParametryFormularz(forms.Form):
         )
 
     od_roku = forms.IntegerField(
-        initial=Uczelnia.objects.do_roku_default, min_value=PBN_MIN_ROK
+        label=gettext_lazy("Od roku"),
+        initial=Uczelnia.objects.do_roku_default,
+        min_value=PBN_MIN_ROK,
     )
     do_roku = forms.IntegerField(
+        label=gettext_lazy("Do roku"),
         initial=Uczelnia.objects.do_roku_default,
         min_value=PBN_MIN_ROK,
         max_value=PBN_MAX_ROK,
@@ -54,6 +57,7 @@ class RaportSlotowZerowyParametryFormularz(forms.Form):
     )
 
     rodzaj_raportu = forms.ChoiceField(
+        label=gettext_lazy("Rodzaj raportu"),
         choices=RodzajeRaportu.choices,
         initial=RodzajeRaportu.SUMA_LAT,
         help_text=gettext_lazy("""Opcja "<b>pokaż za każdy rok oddzielnie</b>" pokazuje każdy rok bycia zerowym dla autora dla

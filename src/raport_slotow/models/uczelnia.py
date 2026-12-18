@@ -18,6 +18,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator
 from django.db import models, transaction
 from django.urls import reverse
+from django.utils.translation import gettext_lazy
 from liveops.models import LiveOperation
 
 from bpp.core import zbieraj_sloty
@@ -42,8 +43,11 @@ class RaportSlotowUczelnia(LiveOperation):
     do_roku = YearField(default=do_roku_default)
 
     class Akcje(models.TextChoices):
-        SLOTY = "slot", "zbieraj najkorzystniejsze prace do zadanej wielkości slotu"
-        WSZYSTKO = "wszystko", "wyeksportuj wszystkie prace"
+        SLOTY = (
+            "slot",
+            gettext_lazy("zbieraj najkorzystniejsze prace do zadanej wielkości slotu"),
+        )
+        WSZYSTKO = "wszystko", gettext_lazy("wyeksportuj wszystkie prace")
 
     akcja = models.CharField(max_length=10, default=Akcje.SLOTY, choices=Akcje.choices)
 
@@ -63,17 +67,19 @@ class RaportSlotowUczelnia(LiveOperation):
     )
 
     dziel_na_jednostki_i_wydzialy = models.BooleanField(
-        verbose_name="Dziel na jednostki i wydziały",
+        verbose_name=gettext_lazy("Dziel na jednostki i wydziały"),
         default=True,
     )
 
     pokazuj_zerowych = models.BooleanField(
-        verbose_name="Dołączaj autorów z zerowymi slotami",
+        verbose_name=gettext_lazy("Dołączaj autorów z zerowymi slotami"),
         default=False,
-        help_text="""Autor z zerowym slotem to autor, który ma na zadany okres czasu zadeklarowane dyscypliny,
+        help_text=gettext_lazy(
+            """Autor z zerowym slotem to autor, który ma na zadany okres czasu zadeklarowane dyscypliny,
         ale nie posiada żadnych punktowanych prac w tych dyscyplinach. Jeżeli jednoczesnie podasz parametr
          'minimalny PK' dla tego raportu, to prace z PK poniżej tego progu zostaną potraktowane jako "zerowe"
-         czyli bez punktacji. """,
+         czyli bez punktacji. """
+        ),
     )
 
     def on_restart(self):
@@ -93,7 +99,9 @@ class RaportSlotowUczelnia(LiveOperation):
             raise ValidationError(
                 {
                     "od_roku": ValidationError(
-                        'Pole musi być większe lub równe jak pole "Do roku".'
+                        gettext_lazy(
+                            'Pole musi być większe lub równe jak pole "Do roku".'
+                        )
                     )
                 }
             )
@@ -103,8 +111,11 @@ class RaportSlotowUczelnia(LiveOperation):
                 raise ValidationError(
                     {
                         "slot": ValidationError(
-                            "Jeżeli chcesz eksportować wszystkie prace, to wielkość slotu nie "
-                            "ma znaczenia. Pozostaw to pole puste. "
+                            gettext_lazy(
+                                "Jeżeli chcesz eksportować wszystkie prace, to "
+                                "wielkość slotu nie ma znaczenia. Pozostaw to pole "
+                                "puste. "
+                            )
                         )
                     }
                 )
@@ -114,8 +125,11 @@ class RaportSlotowUczelnia(LiveOperation):
                 raise ValidationError(
                     {
                         "slot": ValidationError(
-                            "Jeżeli chcesz zbierać prace do zadanej wielkości slotu, to musisz "
-                            "podać wielkość slotu, do którego zbierać prace. "
+                            gettext_lazy(
+                                "Jeżeli chcesz zbierać prace do zadanej wielkości "
+                                "slotu, to musisz podać wielkość slotu, do którego "
+                                "zbierać prace. "
+                            )
                         )
                     }
                 )
