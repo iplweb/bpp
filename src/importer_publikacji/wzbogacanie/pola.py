@@ -461,6 +461,20 @@ def _streszczenia_zrodla(publikacja):
     return [(reguly.odstepy(t), kod) for t, kod in pary if reguly.tekst(t)]
 
 
+def _tekst_streszczenia(tekst):
+    from bpp.util.text import streszczenie_bez_jats
+
+    return reguly.tekst(streszczenie_bez_jats(tekst))
+
+
+def _wykryj_jezyk(tekst, znajdz_jezyk):
+    """Język BPP streszczenia wykryty z treści albo ``None``."""
+    from ..views.helpers import jezyk_tekstu
+
+    kod = jezyk_tekstu(_tekst_streszczenia(tekst))
+    return znajdz_jezyk(kod) if kod else None
+
+
 @dataclass
 class _Streszczenie:
     pk: int
@@ -489,8 +503,10 @@ class _StreszczeniaRekordu:
         return None
 
     def o_tekscie(self, tekst):
-        norm = reguly.tekst(tekst)
-        return self._wez(lambda s: reguly.tekst(s.tekst) == norm)
+        """Streszczenie o tym samym tekście — znaczniki JATS i nagłówek
+        „Abstract” bez znaczenia (FD#739)."""
+        norm = _tekst_streszczenia(tekst)
+        return self._wez(lambda s: _tekst_streszczenia(s.tekst) == norm)
 
     def w_jezyku(self, jezyk, kod):
         """Streszczenie rekordu w języku streszczenia ze źródła. Źródło bez
@@ -501,19 +517,16 @@ class _StreszczeniaRekordu:
         wcześniej z CrossRef), to ono jest odpowiednikiem."""
         if jezyk is not None:
             return self._wez(lambda s: s.jezyk_id == jezyk.pk) or self._wez(
-                lambda s: s.jezyk_id is None and self._wykryty_jezyk(s) == jezyk.pk
+                lambda s: s.jezyk_id is None and self.wykryty_jezyk(s) == jezyk.pk
             )
         if kod is None and len(self.wszystkie) == 1:
             return self._wez(lambda _s: True)
         return None
 
-    def _wykryty_jezyk(self, s):
+    def wykryty_jezyk(self, s):
         """Id języka BPP wykrytego z treści (raz na streszczenie)."""
-        from ..views.helpers import _detect_language
-
         if s.pk not in self._wykryte:
-            kod = _detect_language(reguly.tekst(s.tekst))
-            jezyk = self._znajdz_jezyk(kod) if kod else None
+            jezyk = _wykryj_jezyk(s.tekst, self._znajdz_jezyk)
             self._wykryte[s.pk] = jezyk.pk if jezyk is not None else None
         return self._wykryte[s.pk]
 
@@ -546,15 +559,7 @@ def _wiersze_streszczen(rekord, publikacja, znajdz_jezyk):
         )
 
 
-UWAGA_BEZ_JEZYKA = (
-    "W BPP to streszczenie nie ma określonego języka. Przeniesienie "
-    "zastąpi je streszczeniem ze źródła — z językiem i bez znaczników."
-)
-
-
 def _wiersz_streszczenia(nr, tekst, kod, jezyk, obecne, znajdz_jezyk):
-    from ..views.helpers import _detect_language
-
     nazwa_jezyka = str(jezyk) if jezyk is not None else (kod or "")
     wiersz = Wiersz(
         klucz=f"streszczenie-{nr}",
@@ -564,36 +569,35 @@ def _wiersz_streszczenia(nr, tekst, kod, jezyk, obecne, znajdz_jezyk):
         bpp=tekst,
         po_zapisie=True,
     )
+    # Język, w którym streszczenie ze źródła trafi do BPP: podany przez
+    # źródło, a gdy go nie podaje (CrossRef) — wykryty z treści.
+    docelowy = jezyk if kod else _wykryj_jezyk(tekst, znajdz_jezyk)
     odpowiednik = obecne.o_tekscie(tekst)
     if odpowiednik is not None:
-        if odpowiednik.jezyk_id is not None or jezyk is None:
-            return wiersz
-        # Ten sam tekst, ale w BPP bez języka (FD#739) — opcja ustawienia.
-        wiersz.porzadkuje = True
+        return _porzadkowanie_streszczenia(wiersz, odpowiednik, docelowy)
+
+    odpowiednik = obecne.w_jezyku(jezyk, kod)
+    wiersz.status = ROZNE if odpowiednik is not None else BRAK_W_BPP
+    wiersz.bpp = reguly.odstepy(odpowiednik.tekst) if odpowiednik else PUSTE
+    wiersz.zmiana = _zmiana(wiersz.status, wiersz.bpp, tekst)
+    # FD#739: odpowiednik bez języka, napisany w języku streszczenia ze
+    # źródła, jest zastępowany — nie zostaje obok.
+    zastap = None
+    if (
+        odpowiednik is not None
+        and odpowiednik.jezyk_id is None
+        and docelowy is not None
+        and obecne.wykryty_jezyk(odpowiednik) == docelowy.pk
+    ):
+        zastap = odpowiednik.pk
         wiersz.uwaga = (
             "W BPP to streszczenie nie ma określonego języka. Przeniesienie "
-            f"ustawi mu język „{jezyk}”."
+            f"zastąpi je streszczeniem ze źródła i ustawi mu język „{docelowy}”."
         )
-        zastap = odpowiednik.pk
-    else:
-        odpowiednik = obecne.w_jezyku(jezyk, kod)
-        wiersz.status = ROZNE if odpowiednik is not None else BRAK_W_BPP
-        wiersz.bpp = reguly.odstepy(odpowiednik.tekst) if odpowiednik else PUSTE
-        wiersz.zmiana = _zmiana(wiersz.status, wiersz.bpp, tekst)
-        # Odpowiednik bez języka (FD#739) jest zastępowany, nie zostaje obok.
-        zastap = None
-        if odpowiednik and odpowiednik.jezyk_id is None and jezyk is not None:
-            zastap = odpowiednik.pk
-            wiersz.uwaga = UWAGA_BEZ_JEZYKA
-        elif obecne.wszystkie:
-            wiersz.uwaga = (
-                "Przeniesienie doda kolejne streszczenie — istniejące zostaną."
-            )
+    elif obecne.wszystkie:
+        wiersz.uwaga = "Przeniesienie doda kolejne streszczenie — istniejące zostaną."
 
     def zastosuj(r):
-        jezyk_zapisu = jezyk
-        if jezyk_zapisu is None:
-            jezyk_zapisu = znajdz_jezyk(kod or _detect_language(tekst))
         stare = (
             r.streszczenia.filter(pk=zastap, jezyk_streszczenia__isnull=True).first()
             if zastap is not None
@@ -601,10 +605,50 @@ def _wiersz_streszczenia(nr, tekst, kod, jezyk, obecne, znajdz_jezyk):
         )
         if stare is not None:
             stare.streszczenie = tekst
-            stare.jezyk_streszczenia = jezyk_zapisu
+            stare.jezyk_streszczenia = docelowy
             stare.save()
             return
-        r.streszczenia.create(streszczenie=tekst, jezyk_streszczenia=jezyk_zapisu)
+        r.streszczenia.create(streszczenie=tekst, jezyk_streszczenia=docelowy)
+
+    wiersz.zastosuj = zastosuj
+    return wiersz
+
+
+def _porzadkowanie_streszczenia(wiersz, odpowiednik, docelowy):
+    """Rekord ma streszczenie o tym samym tekście (wiersz zgodny). FD#739:
+    gdy nie ma ono języka albo ma znaczniki JATS, przeniesienie je porządkuje
+    — ustawia język i/lub zdejmuje znaczniki. Tekstu ze źródła nie
+    wstawiamy: zostaje tekst z BPP (jego akapity)."""
+    from bpp.util.text import streszczenie_bez_jats
+
+    ustaw_jezyk = odpowiednik.jezyk_id is None and docelowy is not None
+    czysc = "<jats:" in odpowiednik.tekst
+    if not ustaw_jezyk and not czysc:
+        return wiersz
+    wiersz.bpp = reguly.odstepy(odpowiednik.tekst)
+    opisy = []
+    if ustaw_jezyk:
+        opisy.append(f"ustawi mu język „{docelowy}”")
+    if czysc:
+        opisy.append("usunie z niego znaczniki JATS")
+    wiersz.uwaga = (
+        "W BPP to streszczenie ma ten sam tekst"
+        + ("" if odpowiednik.jezyk_id else ", ale bez określonego języka")
+        + ". Przeniesienie "
+        + " i ".join(opisy)
+        + "."
+    )
+    wiersz.porzadkuje = True
+
+    def zastosuj(r, pk=odpowiednik.pk):
+        stare = r.streszczenia.filter(pk=pk).first()
+        if stare is None:
+            return
+        if ustaw_jezyk and stare.jezyk_streszczenia_id is None:
+            stare.jezyk_streszczenia = docelowy
+        if czysc:
+            stare.streszczenie = streszczenie_bez_jats(stare.streszczenie)
+        stare.save()
 
     wiersz.zastosuj = zastosuj
     return wiersz

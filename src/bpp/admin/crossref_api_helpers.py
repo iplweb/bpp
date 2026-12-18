@@ -6,6 +6,7 @@ from django.contrib import messages
 
 from bpp import const
 from bpp.models import Jezyk, Uczelnia
+from bpp.util.text import streszczenie_bez_jats
 from crossref_bpp.admin.helpers import convert_crossref_to_changeform_initial_data
 from crossref_bpp.core import Komparator
 from crossref_bpp.duplikaty import ostrzez_o_zduplikowanych_zrodlach_crossref
@@ -188,7 +189,10 @@ class UzupelniajWstepneDanePoCrossRefAPIMixin(
                 initial.append(
                     {
                         "jezyk_streszczenia": jezyk_pk,
-                        "streszczenie": z.get("abstract", "").replace("&#x0D;", "\n"),
+                        # FD#739: bez znaczników JATS (``<jats:p>``).
+                        "streszczenie": streszczenie_bez_jats(
+                            z.get("abstract", "").replace("&#x0D;", "\n")
+                        ),
                     }
                 )
 

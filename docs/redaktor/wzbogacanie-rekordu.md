@@ -84,13 +84,21 @@ wracasz do porównania i widzisz stan po zmianie.
   „różne”, gdy ma inne w tym samym języku; „brak w BPP”, gdy w tym języku
   nie ma żadnego. Przeniesienie **dodaje** streszczenie jako kolejne, we
   właściwym języku; streszczenia już wpisane w rekordzie zostają.
-  Wyjątek: streszczenie w rekordzie **bez określonego języka** (typowo
-  skopiowane wcześniej z CrossRef), napisane w języku streszczenia ze
-  źródła, jest jego odpowiednikiem — wiersz jest „różne” (albo „zgodne”,
-  gdy tekst jest ten sam), a przeniesienie **zastępuje** to streszczenie
-  wersją ze źródła i ustawia mu język, zamiast dokładać drugie.
-  Streszczenie bez języka w innym języku (np. polskie, gdy źródło ma
-  angielskie) zostaje bez zmian.
+  Znaczniki (np. `<jats:p>` w streszczeniach z CrossRef) i nagłówek
+  „Abstract” nie mają znaczenia przy porównaniu tekstu.
+  Wyjątki dla streszczenia w rekordzie **bez określonego języka** (typowo
+  skopiowanego wcześniej z CrossRef):
+
+    - ma ten sam tekst — wiersz jest „zgodny”, ale z polem wyboru:
+      przeniesienie ustawia mu język (i zdejmuje znaczniki JATS, jeśli je
+      ma); tekst z BPP, z akapitami, zostaje,
+    - ma inny tekst, ale jest napisane w języku streszczenia ze źródła
+      (język wykrywany z treści) — wiersz „różne”, a przeniesienie
+      **zastępuje** to streszczenie wersją ze źródła i ustawia mu język,
+      zamiast dokładać drugie.
+
+    Streszczenie bez języka w innym języku (np. polskie, gdy źródło ma
+    angielskie) zostaje bez zmian.
 - **OpenAccess: data udostępnienia** to jeden wiersz dla pełnej daty
   albo samego miesiąca i roku (np. „11.2026”), zależnie od tego, co podaje
   PBN. Przeniesienie ustawia tę postać, którą ma PBN, a drugą czyści —

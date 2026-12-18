@@ -99,7 +99,7 @@ class UstawStreszczenieView(UstawParametrBaseView):
         rekord = data["rekord"]
 
         from bpp.models import Jezyk
-        from importer_publikacji.views.helpers import _detect_language
+        from importer_publikacji.views.helpers import jezyk_tekstu
 
         ro = rekord.original
         # FD#739: streszczenie z CrossRef bez znaczników JATS i z językiem
@@ -110,5 +110,5 @@ class UstawStreszczenieView(UstawParametrBaseView):
             return False
         ro.streszczenia.create(
             streszczenie=tekst,
-            jezyk_streszczenia=Jezyk.dla_kodu(_detect_language(tekst)),
+            jezyk_streszczenia=Jezyk.dla_kodu(jezyk_tekstu(tekst)),
         )

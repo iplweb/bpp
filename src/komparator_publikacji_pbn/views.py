@@ -329,7 +329,11 @@ class PublicationComparisonView(ListView):
                 pola=list(pola),
                 znajdz_jezyk=self._jezyk_dla_kodu,
             )
-            do_przeniesienia = [w for w in wiersze if w.mozna_przeniesc]
+            # Opcje porządkujące przy zgodnych polach (FD#739) nie są
+            # różnicą — strzałka „ustaw jak w PBN” ich nie przenosi.
+            do_przeniesienia = [
+                w for w in wiersze if w.mozna_przeniesc and not w.porzadkuje
+            ]
             if not do_przeniesienia:
                 roznica["bez_strzalki"] = self._czemu_bez_strzalki(wiersze)
             if do_przeniesienia:
@@ -845,7 +849,7 @@ class UstawWBppView(View):
                 praca, Uczelnia.objects.get_for_request(request)
             )
             if dane.publikacja is not None and not any(
-                w.mozna_przeniesc
+                w.mozna_przeniesc and not w.porzadkuje
                 for w in porownaj(
                     praca, dane.publikacja, pola=list(POLA_WZBOGACANIA[klucz])
                 )

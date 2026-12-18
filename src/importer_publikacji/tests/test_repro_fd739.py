@@ -144,7 +144,12 @@ def test_streszczenie_bez_jezyka_jest_zastepowane_z_pbn(rekord, uczelnia, angiel
     """Scenariusz ze zgłoszenia: w BPP streszczenie z CrossRef (JATS, bez
     języka), w PBN angielskie. Jeden wiersz „różne”; przeniesienie zastępuje
     stare streszczenie — w rekordzie zostaje jedno, z językiem."""
-    rekord.streszczenia.create(streszczenie=JATS_EN)
+    # Jak na zrzucie: po zdjęciu znaczników tekst różni się odstępami.
+    rekord.streszczenia.create(
+        streszczenie=JATS_EN.replace(
+            "patients.", "patients ( <jats:italic>N</jats:italic> = 941)."
+        )
+    )
 
     w = _wiersze(rekord, uczelnia, abstracts={"eng": TEKST_EN})
     streszczenia = [x for x in w if x.klucz.startswith("streszczenie")]
@@ -259,3 +264,76 @@ def test_ekran_wzbogacania_ma_opcje_przeniesienia_adresu(
     assert res.status_code == 200
     assert 'value="public_www:' in tresc
     assert "data-porzadkuje" in tresc
+
+
+# --- Druga runda (recenzja) --------------------------------------------------
+
+
+def test_zakladka_crossref_porzadkuje_stare_streszczenie_z_jats(
+    rekord, angielski, sample_crossref_data
+):
+    """„Wzbogać z CrossRef”, rekord ze starym streszczeniem z JATS bez
+    języka: ten sam tekst — wiersz zgodny z opcją uporządkowania (język
+    wykryty z treści, znaczniki zdjęte), bez dokładania drugiego."""
+    doi = "10.1234/fd739-b"
+    CrossrefAPICache.objects.create(
+        doi=doi, data=dict(sample_crossref_data, abstract=JATS_EN, DOI=doi)
+    )
+    rekord.streszczenia.create(streszczenie=JATS_EN)
+
+    w = porownaj(rekord, CrossRefProvider().fetch(doi), pola=["streszczenie"])
+
+    assert [(x.status, x.porzadkuje) for x in w] == [(ZGODNE, True)]
+    assert "znaczniki JATS" in w[0].uwaga
+    zastosuj(rekord, w, [w[0].wartosc_wyboru])
+    s = rekord.streszczenia.get()
+    assert (s.streszczenie, s.jezyk_streszczenia) == (TEKST_EN, angielski)
+
+
+def test_angielskie_z_polskim_slowem_nie_jest_nadpisywane_polskim(
+    rekord, uczelnia, angielski
+):
+    """Angielskie streszczenie bez języka ze słowem „Kraków” paruje się
+    z angielskim z PBN, nie z polskim (polski znak ≠ polski tekst)."""
+    tekst = TEKST_EN + " The study was conducted in Kraków."
+    rekord.streszczenia.create(streszczenie=tekst)
+    polskie = "Dorośli leczeni z powodu nowotworów hematologicznych w Krakowie."
+
+    w = {
+        x.etykieta: x
+        for x in _wiersze(rekord, uczelnia, abstracts={"pol": polskie, "eng": TEKST_EN})
+        if x.klucz.startswith("streszczenie")
+    }
+
+    assert w["Streszczenie (polski)"].status == BRAK_W_BPP
+    assert w["Streszczenie (angielski)"].status == ROZNE
+    zastosuj(rekord, list(w.values()), [w["Streszczenie (polski)"].wartosc_wyboru])
+    assert rekord.streszczenia.filter(streszczenie=tekst).exists()
+    assert rekord.streszczenia.count() == 2
+
+
+def test_ustawienie_jezyka_nie_zmienia_tekstu(rekord, uczelnia, angielski):
+    """Opcja „ustaw język” zostawia tekst z BPP (z akapitami)."""
+    z_akapitami = TEKST_EN.replace(" We conducted", "\n\nWe conducted")
+    rekord.streszczenia.create(streszczenie=z_akapitami)
+
+    w = _wiersze(rekord, uczelnia, abstracts={"eng": TEKST_EN})
+    (wiersz,) = [x for x in w if x.klucz.startswith("streszczenie")]
+    zastosuj(rekord, w, [wiersz.wartosc_wyboru])
+
+    s = rekord.streszczenia.get()
+    assert (s.streszczenie, s.jezyk_streszczenia) == (z_akapitami, angielski)
+
+
+def test_pobierz_z_crossref_w_formularzu_bez_jats(admin_app, sample_crossref_data):
+    """„Pobierz z CrossRef” przy dodawaniu rekordu wstawia do formularza
+    streszczenie bez znaczników."""
+    doi = "10.1234/fd739-c"
+    CrossrefAPICache.objects.create(
+        doi=doi, data=dict(sample_crossref_data, abstract=JATS_EN, DOI=doi)
+    )
+    url = reverse("admin:bpp_wydawnictwo_ciagle_add") + f"?identyfikator_doi={doi}"
+
+    form = admin_app.get(url).forms["wydawnictwo_ciagle_form"]
+
+    assert form["streszczenia-0-streszczenie"].value == TEKST_EN

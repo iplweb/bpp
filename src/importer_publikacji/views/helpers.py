@@ -109,6 +109,24 @@ def _detect_language(title, abstract=None):
         return None
 
 
+def jezyk_tekstu(tekst):
+    """Kod języka (ISO 639-1) dłuższego tekstu, np. streszczenia, albo None.
+
+    FD#739: bez heurystyki polskich znaków z ``_detect_language`` — jedno
+    „Kraków” w angielskim streszczeniu nie czyni go polskim. Ziarno
+    ``langdetect`` jest stałe, żeby wynik był powtarzalny (podgląd
+    i zatwierdzenie wzbogacania liczą go dwa razy)."""
+    if not tekst or not str(tekst).strip():
+        return None
+    from langdetect import DetectorFactory, LangDetectException, detect
+
+    DetectorFactory.seed = 0
+    try:
+        return detect(str(tekst))
+    except LangDetectException:
+        return None
+
+
 def _with_breadcrumbs_oob(response, request, session=None):
     """Dołącz out-of-band breadcrumbs do odpowiedzi HTMX."""
     oob = render_to_string(
