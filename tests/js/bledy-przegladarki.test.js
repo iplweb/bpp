@@ -71,7 +71,7 @@ describe("beforeSend", () => {
     const obce = () => ({
         exception: {
             values: [
-                { type: "E", value: "x", stacktrace: { frames: [{ filename: "https://cdn.userway.org/w.js" }] } },
+                { type: "E", value: "x", stacktrace: { frames: [{ filename: "https://cdn.example.net/w.js" }] } },
             ],
         },
     });
