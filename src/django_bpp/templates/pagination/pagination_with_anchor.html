@@ -4,10 +4,10 @@
     <a name="pager"></a>
     <ul class="pagination hide-for-print" role="navigation" aria-label="Pagination">
         {% if page_obj.has_previous %}
-            <li class="pagination-previous"><a href="?{% url_replace page=page_obj.previous_page_number %}#pager">poprzednia
+            <li class="pagination-previous"><a href="?{% url_replace page=page_obj.previous_page_number %}#pager">{% translate "poprzednia" %}
             </a></li>
         {% else %}
-            <li class="pagination-previous disabled"><span>poprzednia</span></li>
+            <li class="pagination-previous disabled"><span>{% translate "poprzednia" %}</span></li>
         {% endif %}
 
 

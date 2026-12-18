@@ -12,14 +12,14 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from bpp.util import bezpieczny_http
 from importer_publikacji.providers import dspace
-from importer_publikacji.providers.www import network
 
 UUID = "00000000-0000-0000-0000-000000000000"
 
 
 def _resolve_to(ip):
-    """Podmianka ``_resolve_ips``: każdy host rozwiązuje się na dany IP."""
+    """Podmianka ``rozwiaz_ipv4``: każdy host rozwiązuje się na dany IP."""
     return lambda hostname: [ip]
 
 
@@ -45,18 +45,18 @@ def _benign_get():
     ],
 )
 def test_dspace7_fetch_blocks_internal_host(monkeypatch, ip):
-    monkeypatch.setattr(network, "_resolve_ips", _resolve_to(ip))
+    monkeypatch.setattr(bezpieczny_http, "rozwiaz_ipv4", _resolve_to(ip))
     get = _benign_get()
-    monkeypatch.setattr(network.requests, "get", get)
+    monkeypatch.setattr(bezpieczny_http, "_wyslij_get", get)
 
     assert dspace._fetch_dspace7("https://repo.internal", UUID) is None
     get.assert_not_called()
 
 
 def test_dspace6_fetch_blocks_internal_host(monkeypatch):
-    monkeypatch.setattr(network, "_resolve_ips", _resolve_to("169.254.169.254"))
+    monkeypatch.setattr(bezpieczny_http, "rozwiaz_ipv4", _resolve_to("169.254.169.254"))
     get = _benign_get()
-    monkeypatch.setattr(network.requests, "get", get)
+    monkeypatch.setattr(bezpieczny_http, "_wyslij_get", get)
 
     assert dspace._fetch_dspace6("https://repo.internal", "123456789/1") is None
     get.assert_not_called()
@@ -66,9 +66,9 @@ def test_dspace_provider_fetch_rejects_internal_url(monkeypatch):
     """Pełna ścieżka providera: URL na loopback nie może w ogóle wywołać
     ``requests.get`` — ani przez DSpace REST API, ani przez fallback WWW
     (który ma własny guard ``_validate_url``)."""
-    monkeypatch.setattr(network, "_resolve_ips", _resolve_to("127.0.0.1"))
+    monkeypatch.setattr(bezpieczny_http, "rozwiaz_ipv4", _resolve_to("127.0.0.1"))
     get = _benign_get()
-    monkeypatch.setattr(network.requests, "get", get)
+    monkeypatch.setattr(bezpieczny_http, "_wyslij_get", get)
 
     url = f"https://127.0.0.1/items/{UUID}"
     assert dspace.DSpaceProvider().fetch(url) is None
@@ -78,9 +78,9 @@ def test_dspace_provider_fetch_rejects_internal_url(monkeypatch):
 def test_dspace_fetch_allows_public_host(monkeypatch):
     """Kontrola pozytywna: host publiczny → request DO wykonany (guard nie
     blokuje legalnego pobrania)."""
-    monkeypatch.setattr(network, "_resolve_ips", _resolve_to("93.184.216.34"))
+    monkeypatch.setattr(bezpieczny_http, "rozwiaz_ipv4", _resolve_to("93.184.216.34"))
     get = _benign_get()
-    monkeypatch.setattr(network.requests, "get", get)
+    monkeypatch.setattr(bezpieczny_http, "_wyslij_get", get)
 
     # brak dc.title → wynik None, ale request do publicznego hosta jest OK
     assert dspace._fetch_dspace7("https://repo.example.com", UUID) is None

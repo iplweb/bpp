@@ -6,6 +6,7 @@ import http.server
 import socket
 import ssl
 import threading
+from unittest import mock
 
 import pytest
 import requests
@@ -213,10 +214,60 @@ def test_polaczenie_idzie_na_ip_a_certyfikat_po_nazwie(serwer_https):
     session.verify = str(ca_pem)
     przypnij_adres(session, api, "127.0.0.1")
 
-    dane = sprawdz_api_dspace(api, session=session, timeout=5)
+    res = session.get(api, timeout=5)
 
-    assert dane == {"dspaceServer": "test"}
+    assert res.json() == {"dspaceServer": "test"}
     assert hosty == [f"repozytorium.uczelnia.test:{port}"]
+
+
+def test_sprawdz_api_dspace_odrzuca_port_inny_niz_443():
+    """Repozytorium tylko przez https na 443 — inny port odrzucony, zanim
+    pójdzie jakiekolwiek zapytanie."""
+    session = mock.Mock()
+    with pytest.raises(ValidationError, match="443"):
+        sprawdz_api_dspace(
+            "https://repozytorium.uczelnia.test:8443/server/api", session=session
+        )
+    session.get.assert_not_called()
+
+
+def test_wyszukiwanie_z_adresem_ip_laczy_sie_tylko_z_nim(monkeypatch):
+    """Z ``dspace_adres_ip`` zapytanie idzie na ten adres (DNS nie jest
+    pytany), a rozwiązanie innej nazwy w trakcie zapytania jest błędem."""
+    from bpp.util import bezpieczny_http
+    from dspace_api.tests.odpowiedz import odpowiedz_json
+
+    monkeypatch.setattr(
+        bezpieczny_http,
+        "rozwiaz_ipv4",
+        lambda host: pytest.fail("DNS nie powinien być pytany"),
+    )
+    widziane = {}
+
+    def fake_get(url, **kwargs):
+        widziane["ip"] = socket.getaddrinfo("repozytorium.uczelnia.test", 443)[0][4][0]
+        with pytest.raises(socket.gaierror):
+            socket.getaddrinfo("inny.example.org", 443)
+        return odpowiedz_json({"dspaceServer": "test"})
+
+    session = mock.Mock()
+    session.get.side_effect = fake_get
+    dane = sprawdz_api_dspace(API, session=session, adres_ip="172.16.1.10")
+    assert dane == {"dspaceServer": "test"}
+    assert widziane["ip"] == "172.16.1.10"
+
+
+def test_wyszukiwanie_odrzuca_przekierowanie():
+    from dspace_api.tests.odpowiedz import odpowiedz_json
+
+    session = mock.Mock()
+    session.get.return_value = odpowiedz_json(
+        {}, status=302, naglowki={"Location": "https://repozytorium.uczelnia.test/x"}
+    )
+    klient = PublicznyKlientDSpace(API, session=session)
+    with pytest.raises(requests.TooManyRedirects):
+        klient.szukaj("x")
+    assert session.get.call_count == 1
 
 
 def test_bez_adresu_ip_nazwa_rozwiazywana_normalnie(serwer_https):

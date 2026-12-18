@@ -25,8 +25,8 @@ from ._epo_provider_samples import (
     odpowiedz_tokenu,
 )
 
-_POST = "importer_publikacji.providers.epo.requests.post"
-_GET = "importer_publikacji.providers.epo.requests.get"
+_POST = "bpp.util.bezpieczny_http._wyslij_post"
+_GET = "bpp.util.bezpieczny_http._wyslij_get"
 
 
 @pytest.fixture

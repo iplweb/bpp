@@ -1289,7 +1289,17 @@ class PbnSelectView(ImporterPermissionMixin, View):
                     ),
                 )
         else:
-            mongo_id = (request.POST.get("mongo_id") or "").strip()
+            # Ukryte pole formularza — nie ufamy mu bardziej niż polu
+            # wpisywanemu ręcznie: tylko 24 znaki szesnastkowe.
+            from ..pbn_siec import pbn_uid_lub_none
+
+            mongo_id = pbn_uid_lub_none((request.POST.get("mongo_id") or "").strip())
+            if mongo_id is None:
+                return _render(
+                    request,
+                    session,
+                    blad_wyboru="Niepoprawny PBN UID — wybierz rekord z listy.",
+                )
 
         poprzedni = session.matched_data.get("pbn_mongo_id")
         if not _select_pbn_equivalent(session, request.user, mongo_id):

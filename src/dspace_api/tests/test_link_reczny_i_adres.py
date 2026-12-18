@@ -13,6 +13,7 @@ from django.urls import reverse
 from model_bakery import baker
 
 from dspace_api.links import rozpoznaj_link_do_repozytorium
+from dspace_api.tests.odpowiedz import odpowiedz_json
 from dspace_api.wyszukiwanie import normalizuj_adres_api_dspace, sprawdz_api_dspace
 
 UUID = "0f8a2b3c-1111-2222-3333-444455556666"
@@ -103,10 +104,7 @@ def _sesja(odpowiedz=None, wyjatek=None):
     if wyjatek is not None:
         sesja.get.side_effect = wyjatek
     else:
-        res = mock.Mock()
-        res.raise_for_status.return_value = None
-        res.json.return_value = odpowiedz
-        sesja.get.return_value = res
+        sesja.get.return_value = odpowiedz_json(odpowiedz)
     return sesja
 
 

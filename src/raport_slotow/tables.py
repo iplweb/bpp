@@ -323,7 +323,11 @@ class RaportSlotowEwaluacjaTable(RaportCommonMixin, tables.Table):
     punkty_pk = Column("PK", "rekord__punkty_kbn")
     impact_factor = Column("IF", "rekord__impact_factor")
     autor = Column(_("Autor ewaluowany"), "autorzy__autor")
-    funkcja = Column(_("Funkcja"), "autorzy__autor__aktualna_funkcja__nazwa")
+    funkcja = Column(
+        _("Funkcja"),
+        "autorzy__autor__aktualna_funkcja__nazwa_wyswietlana",
+        order_by=("autorzy__autor__aktualna_funkcja__nazwa",),
+    )
     pbn_id = Column("PBN ID", "autorzy__autor__pbn_id")
     orcid = Column("ORCID", "autorzy__autor__orcid")
     dyscyplina = Column(

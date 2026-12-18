@@ -35,7 +35,7 @@ from ._datacite_provider_samples import (
     mock_response,
 )
 
-_REQUESTS_GET = "importer_publikacji.providers.datacite.requests.get"
+_REQUESTS_GET = "bpp.util.bezpieczny_http._wyslij_get"
 
 
 # --- Rejestracja ---------------------------------------------------------------

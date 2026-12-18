@@ -8,6 +8,8 @@ URL format determines which API is used:
 import re
 from urllib.parse import urlparse
 
+from bpp.util.bezpieczny_http import json_odpowiedzi
+
 from . import (
     DataProvider,
     FetchedPublication,
@@ -186,7 +188,12 @@ def _fetch_dspace7(base_url: str, uuid: str) -> FetchedPublication | None:
     if resp is None:
         return None
 
-    data = resp.json()
+    try:
+        data = json_odpowiedzi(resp)
+    except ValueError:
+        return None
+    if not isinstance(data, dict):
+        return None
     metadata = _normalize_metadata(data.get("metadata", []))
 
     title = _get_dc_value(metadata, "dc.title")
@@ -237,7 +244,12 @@ def _fetch_dspace6(base_url: str, handle: str) -> FetchedPublication | None:
     if resp is None:
         return None
 
-    data = resp.json()
+    try:
+        data = json_odpowiedzi(resp)
+    except ValueError:
+        return None
+    if not isinstance(data, dict):
+        return None
     metadata = data.get("metadata", [])
 
     title = _get_dc_value(metadata, "dc.title")

@@ -14,6 +14,7 @@ from dspace_api.models import (
     Propozycja_Odpowiednika_DSpace,
 )
 from dspace_api.odpowiedniki import przeszukaj, wybierz_kierunek
+from dspace_api.tests.odpowiedz import odpowiedz_json
 from dspace_api.wyszukiwanie import (
     IndeksRepozytorium,
     PublicznyKlientDSpace,
@@ -222,18 +223,12 @@ def test_klient_liczy_i_pobiera_wszystkie_strony():
     session.headers = {}
     zapytania = []
 
-    def get(url, params=None, timeout=None):
+    def get(url, params=None, timeout=None, **kwargs):
         zapytania.append(params)
-        res = mock.Mock()
-        res.raise_for_status.return_value = None
         if params["size"] == 1:
-            res.json.return_value = _strona(0, 1, 250)
-        else:
-            strona = params["page"]
-            res.json.return_value = _strona(
-                strona * 100, min(250, strona * 100 + 100), 3
-            )
-        return res
+            return odpowiedz_json(_strona(0, 1, 250))
+        strona = params["page"]
+        return odpowiedz_json(_strona(strona * 100, min(250, strona * 100 + 100), 3))
 
     session.get.side_effect = get
     klient = PublicznyKlientDSpace(API, session=session)

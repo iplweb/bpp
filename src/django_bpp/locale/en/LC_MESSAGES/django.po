@@ -82,7 +82,7 @@ msgstr "Type to search..."
 
 #: bpp/forms/__init__.py:40
 msgid "Zaloguj się!"
-msgstr "Log in!"
+msgstr "Log in"
 
 #: bpp/forms/__init__.py:48 bpp/templates/browse/eksport_autora/start.html:27
 #: django_bpp/templates/auth_server/forbidden.html:36
@@ -5426,7 +5426,7 @@ msgstr "Log in with ORCID"
 
 #: django_bpp/templates/registration/login.html:37
 msgid "Zapomniałem/am hasła."
-msgstr "I forgot my password."
+msgstr "Forgot your password?"
 
 #: django_bpp/templates/registration/login.html:42
 msgid "Jesteś już zalogowany/a."
@@ -5437,8 +5437,8 @@ msgid ""
 "Jeżeli trafiasz na tą stronę po kliknięciu linku do jakiejś funkcji, może to oznaczać"
 " że Twoje konto nie posiada odpowiednich uprawnień do skorzystania z niej."
 msgstr ""
-"If you reach this page after clicking a link to a function, it may mean that your "
-"account does not have the permissions to use it."
+"If you were sent here after clicking a link to a feature, your account may not "
+"have permission to use it."
 
 #: django_bpp/templates/registration/password_change_done.html:5
 #: django_bpp/templates/registration/password_change_done.html:10
@@ -5452,11 +5452,11 @@ msgstr "Password change"
 
 #: django_bpp/templates/registration/password_change_done.html:14
 msgid "Udało się!"
-msgstr "Success!"
+msgstr "Password changed"
 
 #: django_bpp/templates/registration/password_change_done.html:15
 msgid "Hasło zostało zmienione poprawnie. Dziękuję!"
-msgstr "The password has been changed successfully. Thank you!"
+msgstr "Your password has been changed."
 
 #: django_bpp/templates/registration/password_reset_confirm.html:22
 msgid "Please enter your new password twice so we can verify you typed it in correctly."
@@ -5794,7 +5794,7 @@ msgstr "import source scores"
 #: django_bpp/templates/top_bar.html:198 django_bpp/templates/top_bar.html:202
 #: django_bpp/templates/top_bar.html:319 django_bpp/templates/top_bar.html:334
 msgid "redagowanie"
-msgstr "editing"
+msgstr "admin"
 
 #: django_bpp/templates/top_bar.html:207
 msgid "Import publikacji"
@@ -10353,3 +10353,463 @@ msgstr "Only part of the network is shown — at this depth and number of co-aut
 
 msgid "Obracaj scenę przeciągając tło, przybliżaj kółkiem myszy. Najedź na węzeł, aby zobaczyć autora; kliknij, aby dolecieć kamerą i otworzyć link do jego strony. Złapany węzeł można przeciągać — układ reaguje sprężyście. Kolor węzła odpowiada poziomowi sieci, wielkość — wybranej metryce, grubość linii — liczbie wspólnych publikacji."
 msgstr "Rotate the scene by dragging the background, zoom with the mouse wheel. Hover over a node to see the author; click to fly the camera to it and open a link to their page. A grabbed node can be dragged — the layout reacts elastically. The node colour reflects the network level, its size — the chosen metric, and the line thickness — the number of joint publications."
+
+msgid "Konto zalogowane do systemu"
+msgstr "Already logged in"
+
+msgid "Wylogowano pomyślnie. Dziękujemy!"
+msgstr "You have been logged out. Thank you!"
+
+msgid "Twoje konto jest powiązane z dostawcą zewnętrznym <strong>%(provider)s</strong>. Hasło jest zarządzane przez tego dostawcę i nie może zostać zmienione w systemie BPP."
+msgstr "Your account is linked to an external provider: <strong>%(provider)s</strong>. Your password is managed by that provider and cannot be changed in BPP."
+
+msgid "Aby zmienić hasło, przejdź do panelu zarządzania kontem %(provider)s:"
+msgstr "To change your password, go to your %(provider)s account settings:"
+
+msgid "Zarządzaj kontem %(provider)s"
+msgstr "Manage your %(provider)s account"
+
+msgid "system logowania uczelni (Keycloak)"
+msgstr "university login system (Keycloak)"
+
+msgid "zewnętrznego dostawcę tożsamości"
+msgstr "external identity provider"
+
+msgid "Zbyt wiele żądań resetu hasła z tego adresu. Spróbuj ponownie później."
+msgstr "Too many password reset requests from this address. Please try again later."
+
+#: django_bpp/templates/freshdesk_widget.html
+msgid "Ładowanie..."
+msgstr "Loading..."
+
+#: django_bpp/templates/freshdesk_widget.html
+msgid "Nie udało się załadować widgetu wsparcia."
+msgstr "The support widget could not be loaded."
+
+#: django_bpp/templates/freshdesk_widget.html
+msgid "Nie udało się potwierdzić Twojej tożsamości w widgecie wsparcia."
+msgstr "Your identity could not be confirmed in the support widget."
+
+#: django_bpp/templates/freshdesk_widget.html
+msgid "Kliknij, aby przejść do support.iplweb.pl"
+msgstr "Click to go to support.iplweb.pl"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Czy na pewno chcesz obudzić wysyłkę rekordów, które nigdy nie były wysyłane (%(liczba)s)?"
+msgstr "Are you sure you want to start sending the records that have never been sent (%(liczba)s)?"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Obudź wysyłkę (%(liczba)s)"
+msgstr "Start sending (%(liczba)s)"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Czy na pewno chcesz ponownie wysłać wszystkie rekordy z błędami technicznymi (%(liczba)s)?"
+msgstr "Are you sure you want to resend all records with technical errors (%(liczba)s)?"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Wyślij ponownie błędy techniczne (%(liczba)s)"
+msgstr "Resend technical errors (%(liczba)s)"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Czy na pewno chcesz ponownie wysłać wszystkie rekordy oczekujące na autoryzację (%(liczba)s)?"
+msgstr "Are you sure you want to resend all records waiting for authorization (%(liczba)s)?"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Wyślij oczekujące (%(liczba)s)"
+msgstr "Send waiting (%(liczba)s)"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Włączyć automatyczną wysyłkę do PBN? Kolejka, watchdog i kosz zaczną wysyłać do PRAWDZIWEGO PBN."
+msgstr "Enable automatic sending to PBN? The queue, the watchdog and the trash will start sending to the REAL PBN."
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Zakończone pomyślnie"
+msgstr "Completed"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Wszystkie błędy"
+msgstr "All errors"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Błędy merytoryczne"
+msgstr "Content errors"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Błędy techniczne"
+msgstr "Technical errors"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "rekordy:"
+msgstr "records:"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "wpisy:"
+msgstr "entries:"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "W trakcie / oczekujące"
+msgstr "In progress / pending"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Wykluczone"
+msgstr "Excluded"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Resetuj"
+msgstr "Reset"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Odświeżaj co 5 sekund"
+msgstr "Refresh every 5 seconds"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Czy na pewno chcesz wysłać widoczne rekordy (maks. 100)?"
+msgstr "Are you sure you want to send the visible records (max. 100)?"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Wyślij widoczne rekordy"
+msgstr "Send visible records"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Brak uprawnień do przeglądania kolejki eksportu."
+msgstr "You do not have permission to view the export queue."
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Wysłał"
+msgstr "Sent by"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Wysłano"
+msgstr "Sent"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Ostatnia aktualizacja"
+msgstr "Last update"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Liczba prób"
+msgstr "Attempts"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Status"
+msgstr "Status"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Akcje"
+msgstr "Actions"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Wykluczone z eksportu"
+msgstr "Excluded from export"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "<em>Rekord usunięty</em>"
+msgstr "<em>Record deleted</em>"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Brak elementów w kolejce eksportu do PBN."
+msgstr "There are no items in the PBN export queue."
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Szczegóły eksportu do PBN #%(numer)s"
+msgstr "PBN export details #%(numer)s"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Nie można wysłać – publikacja wykluczona z eksportu"
+msgstr "Cannot send – the publication is excluded from export"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Czy na pewno chcesz wysłać ten rekord do PBN?"
+msgstr "Are you sure you want to send this record to PBN?"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Wyślij do PBN"
+msgstr "Send to PBN"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Rekord źródłowy został usunięty"
+msgstr "The source record has been deleted"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Czy na pewno chcesz usunąć ten element z kolejki?"
+msgstr "Are you sure you want to remove this item from the queue?"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Usuń z kolejki"
+msgstr "Remove from queue"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Informacje podstawowe"
+msgstr "Basic information"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Rekord do wysyłki:"
+msgstr "Record to send:"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Typ:"
+msgstr "Type:"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Rekord został usunięty"
+msgstr "The record has been deleted"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Wysłał:"
+msgstr "Sent by:"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Data wysłania:"
+msgstr "Date sent:"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Wysyłkę podjęto:"
+msgstr "Sending started:"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "<em>Nie podjęto</em>"
+msgstr "<em>Not started</em>"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Wysyłkę zakończono:"
+msgstr "Sending finished:"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "<em>Nie zakończono</em>"
+msgstr "<em>Not finished</em>"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Liczba prób:"
+msgstr "Attempts:"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Zakończono pomyślnie"
+msgstr "Completed successfully"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Ta publikacja została wykluczona z eksportu do PBN."
+msgstr "This publication has been excluded from export to PBN."
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Eksport nie jest możliwy z powodów konfiguracyjnych systemu. Aby zmienić ten stan, należy zmodyfikować ustawienia charakterów formalnych lub konfiguracji eksportu w panelu administracyjnym."
+msgstr "Export is not possible because of the system configuration. To change this, modify the publication type settings or the export configuration in the admin panel."
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Zakończono z błędem"
+msgstr "Finished with an error"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Błąd po stronie PBN – kod %(kod)s"
+msgstr "Error on the PBN side – code %(kod)s"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Błąd merytoryczny: %(typ)s"
+msgstr "Content error: %(typ)s"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "<strong>Szczegóły błędu:</strong>"
+msgstr "<strong>Error details:</strong>"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Oczekuje na autoryzację użytkownika"
+msgstr "Waiting for user authorization"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "W kolejce / w trakcie"
+msgstr "Queued / in progress"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "(dyscyplina: %(dyscyplina)s)"
+msgstr "(discipline: %(dyscyplina)s)"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Praca została wysłana do PBN, ale z %(do_wyslania)s autorów z przypiętą dyscypliną do PBN trafiło %(wyslanych)s oświadczeń. Bez oświadczenia zostali autorzy, którzy nie mają ani odpowiednika w PBN, ani identyfikatora ORCID:"
+msgstr "The work has been sent to PBN, but of %(do_wyslania)s authors with a pinned discipline, only %(wyslanych)s statements reached PBN. The authors left without a statement have neither a PBN counterpart nor an ORCID identifier:"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Otwórz w adminie"
+msgstr "Open in admin"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Wysłane dane JSON"
+msgstr "Sent JSON data"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Wysłano do:"
+msgstr "Sent to:"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Pokaż/ukryj wysłane dane JSON"
+msgstr "Show/hide sent JSON data"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "JSON wysłanych danych"
+msgstr "Sent data JSON"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Zgłoszenie do helpdesku PBN"
+msgstr "Report to PBN helpdesk"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "<strong>Wskazówka:</strong> Kliknij przycisk „Zgłoszenie do helpdesku PBN”, aby skopiować gotową treść wiadomości z opisem problemu. Możesz też skopiować prompt dla AI (np. Claude, ChatGPT), który pomoże zidentyfikować problem zgodnie z dokumentacją API PBN."
+msgstr "<strong>Tip:</strong> Click “Report to PBN helpdesk” to copy a ready-made message describing the problem (in Polish, as PBN expects). You can also copy a prompt for AI (e.g. Claude, ChatGPT) that will help identify the problem according to the PBN API documentation."
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Brak danych do skopiowania."
+msgstr "No data to copy."
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Skopiowano do schowka!"
+msgstr "Copied to clipboard!"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Nie udało się skopiować do schowka. Spróbuj użyć innej przeglądarki."
+msgstr "Could not copy to the clipboard. Try a different browser."
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Brak danych do pobrania."
+msgstr "No data to download."
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Pobrano!"
+msgstr "Downloaded!"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Historia komunikatów"
+msgstr "Message history"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Przełącz widok (sformatowany/surowy)"
+msgstr "Toggle view (formatted/raw)"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Błąd"
+msgstr "Error"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Ostrzeżenie"
+msgstr "Warning"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Ponowna wysyłka"
+msgstr "Resend"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Wystąpił błąd (kliknij, aby zobaczyć szczegóły)"
+msgstr "An error occurred (click to see details)"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Brak uprawnień do przeglądania szczegółów eksportu."
+msgstr "You do not have permission to view export details."
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Kod błędu:"
+msgstr "Error code:"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Opis:"
+msgstr "Description:"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Wiadomość:"
+msgstr "Message:"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Brak uprawnień do wykonania tej operacji."
+msgstr "You do not have permission to perform this operation."
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Usunięto element z kolejki."
+msgstr "The item has been removed from the queue."
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Rekord jest już w kolejce do wysyłki — nie zlecam ponownie."
+msgstr "The record is already queued for sending — not queuing it again."
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Przygotowano i zlecono ponowną wysyłkę do PBN."
+msgstr "Prepared and queued for resending to PBN."
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Przygotowano rekord do ponownej wysyłki."
+msgstr "The record has been prepared for resending."
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Zlecono ponowną wysyłkę do PBN."
+msgstr "Resending to PBN has been queued."
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Brak rekordów oczekujących na autoryzację."
+msgstr "There are no records waiting for authorization."
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "(pominięto: %(liczba)s – już w trakcie przetwarzania)"
+msgstr "(skipped: %(liczba)s – already being processed)"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Brak rekordów z błędami technicznymi do ponownej wysyłki."
+msgstr "There are no records with technical errors to resend."
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Brak rekordów oczekujących na pierwszą wysyłkę."
+msgstr "There are no records waiting to be sent for the first time."
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Brak rekordów pasujących do filtra."
+msgstr "No records match the filter."
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "(limit: 100 rekordów)"
+msgstr "(limit: 100 records)"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Automatyczna wysyłka do PBN jest WŁĄCZONA: kolejka, watchdog i kosz działają jak na produkcji i wysyłają do prawdziwego PBN."
+msgstr "Automatic sending to PBN is ENABLED: the queue, the watchdog and the trash work as in production and send to the real PBN."
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Automatyczna wysyłka do PBN jest wstrzymana."
+msgstr "Automatic sending to PBN is paused."
+
+#. FD 669: kolejka eksportu do PBN.
+msgid " dla uczelni %(uczelnia)s"
+msgstr " for %(uczelnia)s"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Kliknij tutaj, aby autoryzować się w PBN"
+msgstr "Click here to log in to PBN"
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Przygotowano i zlecono ponowną wysyłkę %(liczba)s rekordu oczekującego na autoryzację."
+msgid_plural "Przygotowano i zlecono ponowną wysyłkę %(liczba)s rekordów oczekujących na autoryzację."
+msgstr[0] "Queued %(liczba)s record waiting for authorization to be resent."
+msgstr[1] "Queued %(liczba)s records waiting for authorization to be resent."
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Przygotowano i zlecono ponowną wysyłkę %(liczba)s rekordu z błędem technicznym."
+msgid_plural "Przygotowano i zlecono ponowną wysyłkę %(liczba)s rekordów z błędami technicznymi."
+msgstr[0] "Queued %(liczba)s record with a technical error to be resent."
+msgstr[1] "Queued %(liczba)s records with technical errors to be resent."
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Obudzono wysyłkę dla %(liczba)s rekordu, który nigdy nie był wysyłany."
+msgid_plural "Obudzono wysyłkę dla %(liczba)s rekordów, które nigdy nie były wysyłane."
+msgstr[0] "Started sending %(liczba)s record that had never been sent."
+msgstr[1] "Started sending %(liczba)s records that had never been sent."
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "Przygotowano i zlecono ponowną wysyłkę %(liczba)s rekordu."
+msgid_plural "Przygotowano i zlecono ponowną wysyłkę %(liczba)s rekordów."
+msgstr[0] "Queued %(liczba)s record to be resent."
+msgstr[1] "Queued %(liczba)s records to be resent."
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "W kolejce na wysłanie do PBN czeka %(liczba)s wyedytowany przez Ciebie rekord, ale nie jesteś zalogowany/a do PBN%(dla_uczelni)s."
+msgid_plural "W kolejce na wysłanie do PBN czeka %(liczba)s wyedytowanych przez Ciebie rekordów, ale nie jesteś zalogowany/a do PBN%(dla_uczelni)s."
+msgstr[0] "%(liczba)s record you edited is waiting to be sent to PBN, but you are not logged in to PBN%(dla_uczelni)s."
+msgstr[1] "%(liczba)s records you edited are waiting to be sent to PBN, but you are not logged in to PBN%(dla_uczelni)s."
+
+#. FD 669: kolejka eksportu do PBN.
+msgid "W kolejce na wysłanie do PBN czeka %(liczba)s wyedytowany przez Ciebie rekord, ale %(uzytkownik)s, z którego konta wysyłasz do PBN, nie jest zalogowany/a do PBN%(dla_uczelni)s. Przypomnij temu użytkownikowi, aby dokonał autoryzacji."
+msgid_plural "W kolejce na wysłanie do PBN czeka %(liczba)s wyedytowanych przez Ciebie rekordów, ale %(uzytkownik)s, z którego konta wysyłasz do PBN, nie jest zalogowany/a do PBN%(dla_uczelni)s. Przypomnij temu użytkownikowi, aby dokonał autoryzacji."
+msgstr[0] "%(liczba)s record you edited is waiting to be sent to PBN, but %(uzytkownik)s, whose account you use to send to PBN, is not logged in to PBN%(dla_uczelni)s. Remind this user to log in to PBN."
+msgstr[1] "%(liczba)s records you edited are waiting to be sent to PBN, but %(uzytkownik)s, whose account you use to send to PBN, is not logged in to PBN%(dla_uczelni)s. Remind this user to log in to PBN."

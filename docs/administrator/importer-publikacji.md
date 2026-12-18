@@ -356,6 +356,45 @@ standardowym porcie 443** — także przy przekierowaniach. Adres zaczynający
 się od `http://` (bez numeru portu) jest automatycznie zamieniany na
 `https://`; adres z innym portem (np. `:8080`, `:8443`) zostanie odrzucony.
 
+Importer odrzuca też adresy, które:
+
+- zawierają nazwę użytkownika lub hasło (`https://login:haslo@serwer/…`),
+- zamiast nazwy serwera podają adres IP (`https://203.0.113.5/…`, także
+  IPv6 w nawiasach kwadratowych) albo nazwę bez domeny (`https://intranet/`),
+- zawierają odwrotny ukośnik `\`, spacje lub znaki sterujące,
+- prowadzą (bezpośrednio albo przez przekierowanie) do serwera, którego
+  nazwa wskazuje na adres niepubliczny: sieć wewnętrzną uczelni, ten sam
+  serwer, adresy chmury (169.254.169.254) — albo do serwera dostępnego
+  tylko przez IPv6.
+
+Te same zasady (HTTPS, port 443, publiczny adres IPv4, sprawdzanie
+przekierowań) obowiązują przy zapytaniach do CrossRef, DataCite, PubMed i EPO.
+Wszystkie zapytania importera mają limit rozmiaru odpowiedzi (10 MB) i czasu,
+nie korzystają z serwera proxy ustawionego w zmiennych środowiskowych, a
+identyfikatory (DOI, PBN UID) są sprawdzane przed wstawieniem do adresu —
+DOI ze znakami `"`, `?`, `#`, `%`, `\` albo z segmentem `..` jest traktowany
+jak nieznany. Wklejany tekst (np. BibTeX) może mieć najwyżej 500 000 znaków.
+
+Przekierowania od dostawców są dodatkowo ograniczone:
+
+- zapytanie z danymi logowania (token EPO, tokeny PBN, hasło) nie przejdzie
+  na inny serwer niż ten, do którego zostało wysłane — przekierowanie na
+  obcy serwer kończy się błędem, więc token nie trafi do serwera wskazanego
+  przez dostawcę;
+- usługi z adresem z ustawień (PBN, GROBID) mogą przekierować tylko w obrębie
+  tego samego serwera (ten sam schemat, nazwa i port), nigdy do innej usługi
+  w sieci wewnętrznej;
+- wyszukiwarka repozytorium DSpace uczelni nie śledzi przekierowań.
+
+Repozytorium DSpace uczelni (wyszukiwanie odpowiedników, sprawdzanie adresu
+API, sprawdzanie DOI przy imporcie) też jest pytane wyłącznie przez HTTPS na
+porcie 443, pod nazwą domenową: adres nazwy jest sprawdzany przy każdym
+zapytaniu (publiczny IPv4), chyba że uczelnia ma wpisany „Adres IP serwera
+repozytorium” — wtedy połączenie idzie na ten adres. Zapytanie (razem
+z rozwiązaniem nazwy w DNS) ma twardy limit czasu; serwer, który odpowiada
+po bajcie, zostaje rozłączony. XML z GROBID-a i EPO z deklaracją DTD lub
+encji jest odrzucany w każdym kodowaniu (także UTF-16).
+
 Na stronie głównej importera widoczna jest także lista ostatnich sesji importu
 danego użytkownika, umożliwiając kontynuację przerwanych importów.
 

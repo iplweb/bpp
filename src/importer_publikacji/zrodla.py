@@ -46,6 +46,7 @@ from import_common.normalization import (
 from import_common.zgodnosc_osob import zapisy_zgodne
 
 from .models import ImportedAuthor, ImportSession
+from .pbn_siec import NiepoprawnyPbnUid
 from .providers import TYPY_Z_WLASNYMI_REDAKTORAMI
 
 logger = logging.getLogger(__name__)
@@ -129,16 +130,12 @@ def jedna_szybka_proba(client):
     który PBN-u wcale nie potrzebuje. Zmiana dotyczy tylko przekazanego
     egzemplarza; inne moduły dostają klienta z domyślnym zachowaniem.
     """
-    transport = client.transport
-    transport.timeout = timeout_drugiego_zrodla()
+    from .pbn_siec import utwardz_klienta_pbn
 
-    def jedna_proba(url, headers, max_retries=1):
-        return requests.get(
-            transport.base_url + url, headers=headers, timeout=transport.timeout
-        )
-
-    transport._make_get_request_with_retry = jedna_proba
-    return client
+    client.transport.timeout = timeout_drugiego_zrodla()
+    # Jedna próba GET i bezpieczny klient HTTP (limity rozmiaru i czasu, bez
+    # proxy ze środowiska) — także dla POST z wyszukiwania.
+    return utwardz_klienta_pbn(client)
 
 
 def _wpis(zrodlo, stan, **reszta):
@@ -458,11 +455,18 @@ def _polacz(glowne, dodatkowe, wpis) -> dict:
 
 #: Znaczniki w tytułach z CrossRef (``<i>``, ``<sub>``, ``<jats:bold>``). Znak
 #: „<” w treści (np. „p < 0,05”) nie jest znacznikiem.
-_ZNACZNIK = re.compile(r"</?[a-z][\w:-]*[^<>]*>", re.IGNORECASE)
+# ``[^<>]*`` zamiast ``[\w:-]*[^<>]*``: ten sam język, ale bez nakładających
+# się kwantyfikatorów — czas liniowy także dla „<a<a<a…” bez ``>``.
+_ZNACZNIK = re.compile(r"</?[a-z][^<>]*>", re.IGNORECASE)
+
+#: Tytuły dłuższe od tego są przycinane przed porównaniem (tytuł pochodzi
+#: z pobranej strony, BibTeX-u albo PDF-a — nie ufamy jego długości).
+MAX_DLUGOSC_TYTULU = 2000
 
 
 def _uproszczony_tytul(tytul) -> str:
-    tytul = _ZNACZNIK.sub("", html.unescape(tytul or ""))
+    tytul = html.unescape((tytul or "")[: MAX_DLUGOSC_TYTULU * 2])
+    tytul = _ZNACZNIK.sub("", tytul)[:MAX_DLUGOSC_TYTULU]
     return "".join(z for z in normalize_nazwisko_do_porownania(tytul) if z.isalnum())
 
 
@@ -522,7 +526,13 @@ def _szukaj_w_pbn_po_isbn(client, uczelnia, result):
             )
         if not znalezione:
             return None, None
-        dane = client.get_publication_by_id(znalezione[0])
+        # Identyfikator z odpowiedzi PBN — sprawdzamy, zanim trafi do ścieżki.
+        from .pbn_siec import pbn_uid_lub_none
+
+        uid = pbn_uid_lub_none(znalezione[0])
+        if uid is None:
+            return None, None
+        dane = client.get_publication_by_id(uid)
     except (
         HttpException,
         AccessDeniedException,
@@ -888,8 +898,14 @@ def _pobierz_oswiadczenia_pracy(client, pub, uczelnia) -> int:
     from pbn_api.models import OswiadczenieInstytucji
     from pbn_integrator.utils import zapisz_oswiadczenie_instytucji
 
+    from .pbn_siec import pbn_uid_do_zapytania
+
+    # ``pub.pk`` trafia do zapytania (``?publicationId=`` + id) bez kodowania.
     elementy = [
-        dict(e) for e in client.get_institution_statements_of_single_publication(pub.pk)
+        dict(e)
+        for e in client.get_institution_statements_of_single_publication(
+            pbn_uid_do_zapytania(pub.pk)
+        )
     ]
 
     def lokalne():
@@ -949,6 +965,7 @@ def _odswiez_oswiadczenia(session, user, mongo_id) -> str:
         PraceSerwisoweException,
         WillNotExportError,
         NiekompletneOswiadczenia,
+        NiepoprawnyPbnUid,
         requests.RequestException,
     ) as e:
         logger.warning("PBN: nie udało się pobrać oświadczeń pracy %s: %s", mongo_id, e)

@@ -23,6 +23,8 @@ import requests
 from django.conf import settings
 from django.utils.translation import gettext
 
+from bpp.util import bezpieczny_http
+
 logger = logging.getLogger(__name__)
 #: Czasy odczytu PDF — wspólny logger z importerem i „Zgłoś publikację”.
 logger_czasow = logging.getLogger("odczyt_pdf")
@@ -230,6 +232,13 @@ def _profile(wynik: MetadanePdf, profile) -> None:
 def parsuj_tei(xml: str | bytes) -> MetadanePdf:
     """Zamień nagłówek TEI z GROBID-a na :class:`MetadanePdf`."""
     try:
+        # TEI z GROBID-a nie używa DTD ani encji; odrzucamy je przed
+        # parserem (XXE, „billion laughs”) — treść pochodzi z pliku
+        # przesłanego przez użytkownika.
+        bezpieczny_http.odrzuc_dtd(xml)
+    except ValueError as e:
+        raise GrobidError(gettext("GROBID zwrócił nieczytelną odpowiedź.")) from e
+    try:
         root = ET.fromstring(xml)
     except ET.ParseError as e:
         raise GrobidError(gettext("GROBID zwrócił nieczytelną odpowiedź.")) from e
@@ -254,6 +263,17 @@ def parsuj_tei(xml: str | bytes) -> MetadanePdf:
     return wynik
 
 
+def _bezpieczna_nazwa_pliku(nazwa: str) -> str:
+    """Nazwa pliku do nagłówka ``Content-Disposition`` zapytania do GROBID-a:
+    bez ścieżki, cudzysłowów, znaków sterujących i spoza ASCII, najwyżej
+    100 znaków. GROBID-owi nazwa nie jest potrzebna do niczego poza logiem."""
+    nazwa = (nazwa or "").replace("\\", "/").rsplit("/", 1)[-1]
+    nazwa = "".join(
+        z for z in nazwa if z.isascii() and z.isprintable() and z not in "\"';"
+    ).strip()[:100]
+    return nazwa or "plik.pdf"
+
+
 def metadane_z_pdf(dane: bytes, nazwa: str = "plik.pdf") -> MetadanePdf | None:
     """Wyślij PDF do GROBID-a; ``None``, gdy nie rozpoznał żadnego nagłówka.
 
@@ -266,14 +286,20 @@ def metadane_z_pdf(dane: bytes, nazwa: str = "plik.pdf") -> MetadanePdf | None:
             gettext("Odczyt danych z PDF nie jest włączony na tym serwerze.")
         )
 
+    nazwa = _bezpieczna_nazwa_pliku(nazwa)
     start = time.monotonic()
     try:
-        res = requests.post(
+        # GROBID to usługa w sieci wewnętrznej z adresu w ustawieniach, więc
+        # bez wymogu publicznego adresu — ale bez proxy ze środowiska, bez
+        # automatycznych przekierowań i z limitem rozmiaru odpowiedzi.
+        res = bezpieczny_http.post(
             f"{url}/api/processHeaderDocument",
             files={"input": (nazwa, dane, "application/pdf")},
             data={"consolidateHeader": "0"},
             headers={"Accept": "application/xml"},
-            timeout=(5, settings.GROBID_TIMEOUT),
+            timeout=settings.GROBID_TIMEOUT,
+            deadline=settings.GROBID_TIMEOUT + 10,
+            tylko_publiczne=False,
         )
     except requests.Timeout as e:
         logger_czasow.warning(
@@ -289,6 +315,12 @@ def metadane_z_pdf(dane: bytes, nazwa: str = "plik.pdf") -> MetadanePdf | None:
         logger.warning("GROBID niedostępny pod %s: %s", url, e)
         raise GrobidError(
             gettext("Usługa odczytu PDF (GROBID) jest niedostępna. Spróbuj później.")
+        ) from e
+    except requests.RequestException as e:
+        # Za duża odpowiedź albo adres GROBID-a odrzucony przez walidację.
+        logger.warning("GROBID pod %s: odrzucona odpowiedź: %s", url, e)
+        raise GrobidError(
+            gettext("Usługa odczytu PDF (GROBID) zwróciła nieprawidłową odpowiedź.")
         ) from e
 
     logger_czasow.info(
