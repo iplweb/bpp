@@ -64,6 +64,21 @@ def _otworz_strone(page: Page, url: str) -> None:
     _czekaj_na_koniec_animacji(page)
 
 
+def _stuknij_pasek_tytulowy_obok(page: Page) -> None:
+    """Stuknięcie w puste miejsce paska tytułowego — między napisem „Menu”
+    (który sam przełącza menu) a przyciskami po prawej."""
+    x, y = page.evaluate(
+        """() => {
+        const napis = document.querySelector('.title-bar .title-bar-title')
+            .getBoundingClientRect();
+        const prawe = document.querySelector('.title-bar .bpp-pigulka-miejsce')
+            .getBoundingClientRect();
+        return [(napis.right + prawe.left) / 2, napis.top + napis.height / 2];
+    }"""
+    )
+    page.touchscreen.tap(x, y)
+
+
 # Animacje menu na telefonie (top-bar-menu-animacja.js i przejścia CSS
 # w menu) — dopiero po nich wymiary i położenie pozycji są ostateczne.
 ANIMACJE_MENU = """() => document.getAnimations().filter((a) => {
@@ -157,8 +172,8 @@ def test_telefon_stukniecie_obok_i_ponowne_stukniecie_zamyka_menu(
     _oczekuj_otwarte(podmenu)
     expect(operacje.locator("> a")).to_have_attribute("aria-expanded", "true")
 
-    # Stuknięcie poza menu (napis „Menu” na pasku tytułowym) zamyka.
-    admin_page.locator(".title-bar-title").tap()
+    # Stuknięcie poza menu (puste miejsce paska tytułowego) zamyka.
+    _stuknij_pasek_tytulowy_obok(admin_page)
     _oczekuj_zamkniete(podmenu)
     expect(operacje.locator("> a")).to_have_attribute("aria-expanded", "false")
 
@@ -220,7 +235,7 @@ def test_telefon_zwykle_podmenu_zamyka_ponowne_stukniecie_i_stukniecie_obok(
 
     _stuknij(przegladaj)
     _oczekuj_otwarte(podmenu)
-    admin_page.locator(".title-bar-title").tap()
+    _stuknij_pasek_tytulowy_obok(admin_page)
     _oczekuj_zamkniete(podmenu)
 
     _stuknij(przegladaj)

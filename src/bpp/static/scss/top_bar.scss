@@ -1231,6 +1231,12 @@ html.global-search-scrollbar-gutter {
 // Foundation — cienie i tło przeliczały się w trybie ciemnym różnie
 // (jeden pasek czarny, dwa białe). Stan otwarcia: aria-expanded
 // (event-handlers.js); motyw może dodać animację w „X”.
+// Napis „Menu” otwiera menu jak ikona obok (top_bar.html: data-toggle).
+.title-bar .title-bar-title {
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
 .title-bar .menu-icon.bpp-ikona-menu {
     position: relative;
     width: 20px;

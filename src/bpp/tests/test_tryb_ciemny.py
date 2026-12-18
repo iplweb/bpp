@@ -385,7 +385,7 @@ def test_pigulka_ciemny_system_i_klawiatura(channels_live_server, page, uczelnia
 
 @pytest.mark.django_db(transaction=True)
 def test_pigulka_na_telefonie_bez_otwierania_menu(channels_live_server, page, uczelnia):
-    """Telefon: pigułka na pasku tytułowym obok ikony menu, menu zamknięte."""
+    """Telefon: pigułka na pasku tytułowym po prawej stronie, menu zamknięte."""
     uczelnia.theme_name = "app-blue-auto"
     uczelnia.save()
 
@@ -400,7 +400,7 @@ def test_pigulka_na_telefonie_bez_otwierania_menu(channels_live_server, page, uc
     ikona = page.locator(".title-bar .bpp-ikona-menu").bounding_box()
     ramka = pigulka.bounding_box()
     assert ramka["x"] > ikona["x"] + ikona["width"]
-    assert ramka["x"] + ramka["width"] < 390 * 0.6  # po lewej, przy „Menu”
+    assert ramka["x"] > 390 * 0.5  # po prawej stronie paska, z dala od „Menu”
 
     _klik(page, "ciemny")
     assert _wybor(page) == ["ciemny", "ciemny"]

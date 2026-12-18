@@ -46,10 +46,12 @@ $pigulka-miejsce-prawy: 0.75rem;
     gap: 0.5rem;
 }
 
-// Telefon: na pasku tytułowym zaraz za ikoną menu i napisem „Menu” (auto
-// margines zjada wolne miejsce przed justify-content: space-between paska).
+// Telefon: ikona menu i napis „Menu” po lewej, pigułka i ułatwienia dostępu
+// po prawej stronie paska tytułowego (auto margines z lewej zjada wolne
+// miejsce między nimi).
 .title-bar .bpp-pigulka-miejsce {
-    margin: -3px auto -3px 0.75rem;  // pasek tytułowy nie rośnie przez pigułkę
+    margin: -3px 0 -3px auto;  // pasek tytułowy nie rośnie przez pigułkę
+    padding-left: 0.75rem;
 
     // Kolor napisów paska tytułowego (Foundation `a` ma kolor linków).
     .bpp-pigulka > li > a {
