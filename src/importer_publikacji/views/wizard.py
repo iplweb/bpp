@@ -504,52 +504,113 @@ class MultipleWorksImportDetailView(ImporterPermissionMixin, View):
         return _render_full_page(
             request,
             BATCH_DETAIL,
-            {"batch": batch, "entries": entries, "progress": batch.progress},
+            {
+                "batch": batch,
+                "entries": entries,
+                "progress": batch.progress,
+                "nastepny": nastepny_wpis(batch, entries),
+            },
         )
+
+
+#: Statusy TERMINALNE (odwrotność in-flight): sesja w którymkolwiek z nich
+#: jest skończona/martwa, więc wolno wystartować import wpisu od nowa.
+#: NB: NIE mylić z ``ImportSession._INFLIGHT_STATUSES`` (FETCHING/CREATING),
+#: które trzyma statusy przeciwne — stąd celowo inna, jednoznaczna nazwa.
+_TERMINAL_STATUSES = (
+    ImportSession.Status.COMPLETED,
+    ImportSession.Status.IMPORT_FAILED,
+    ImportSession.Status.CANCELLED,
+)
+
+
+def _importuj_wpis(request, entry):
+    """Wystartuj (albo kontynuuj) import wpisu paczki; zwraca przekierowanie."""
+    if entry.status == EntryStatus.IMPORTED:
+        # Wpis juz zaimportowany — nie startuj kolejnej sesji (defense
+        # przed stalym formularzem "Importuj" w drugiej karcie albo
+        # powtorzonym POST-em), tylko odesle do gotowej strony wpisu.
+        return HttpResponseRedirect(entry.session.get_continue_url())
+    if entry.parse_error:
+        return HttpResponseBadRequest("Wpis uszkodzony — nie można zaimportować.")
+    session = entry.session
+    if (
+        session is not None
+        and session.status not in _TERMINAL_STATUSES
+        and not session.is_stalled()
+    ):
+        # Juz sie importuje — nie startuj drugiej sesji (defense double-click).
+        return HttpResponseRedirect(session.get_continue_url())
+    session = _start_import_session(
+        request, entry.parent.provider_name, entry.raw_bibtex
+    )
+    entry.session = session
+    entry.save(update_fields=["session"])
+    url = reverse(
+        "importer_publikacji:task-status",
+        kwargs={"session_id": session.pk},
+    )
+    return HttpResponseRedirect(url)
+
+
+def nastepny_wpis(batch, entries=None):
+    """Pierwszy (wg kolejności) wpis paczki, nad którym redaktor może teraz
+    pracować — dla przycisku „Importuj następną” (FD#743).
+
+    Pomija wpisy zaimportowane, pominięte, uszkodzone i z błędem (te mają
+    własny przycisk „Ponów”), a także sesje w trakcie pobierania/tworzenia.
+    W paczce DOI pomija też wpisy czekające w kolejce pobierania w tle —
+    chyba że pobieranie stoi (wtedy import startuje ręcznie, jak „Pobierz”).
+    Zwraca ``None``, gdy nie ma nic do zrobienia.
+    """
+    if entries is None:
+        entries = list(batch.entries.select_related("session"))
+    kolejka_dziala = False
+    if batch.jest_lista_doi:
+        from ..wiele_doi import pobieranie_przerwane
+
+        kolejka_dziala = not pobieranie_przerwane(batch, entries)
+    for entry in entries:
+        status = entry.status
+        if status == EntryStatus.PENDING:
+            if entry.session is None and kolejka_dziala:
+                continue  # DOI czeka na pobranie w tle
+            return entry
+        if status == EntryStatus.IN_PROGRESS:
+            if entry.session.status in (
+                ImportSession.Status.FETCHING,
+                ImportSession.Status.CREATING,
+            ):
+                continue
+            return entry
+    return None
 
 
 class BatchEntryImportView(ImporterPermissionMixin, View):
     """Wystartuj import pojedynczego wpisu paczki (leniwy drip)."""
 
-    # Statusy TERMINALNE (odwrotność in-flight): sesja w którymkolwiek z nich
-    # jest skończona/martwa, więc wolno wystartować import wpisu od nowa.
-    # NB: NIE mylić z ``ImportSession._INFLIGHT_STATUSES`` (FETCHING/CREATING),
-    # które trzyma statusy przeciwne — stąd celowo inna, jednoznaczna nazwa.
-    _TERMINAL_STATUSES = (
-        ImportSession.Status.COMPLETED,
-        ImportSession.Status.IMPORT_FAILED,
-        ImportSession.Status.CANCELLED,
-    )
-
     def post(self, request, entry_id):
         entry = self.get_scoped_or_404(
             MultipleWorksImportEntry, uczelnia_path="parent__uczelnia", pk=entry_id
         )
-        if entry.status == EntryStatus.IMPORTED:
-            # Wpis juz zaimportowany — nie startuj kolejnej sesji (defense
-            # przed stalym formularzem "Importuj" w drugiej karcie albo
-            # powtorzonym POST-em), tylko odesle do gotowej strony wpisu.
-            return HttpResponseRedirect(entry.session.get_continue_url())
-        if entry.parse_error:
-            return HttpResponseBadRequest("Wpis uszkodzony — nie można zaimportować.")
-        session = entry.session
-        if (
-            session is not None
-            and session.status not in self._TERMINAL_STATUSES
-            and not session.is_stalled()
-        ):
-            # Juz sie importuje — nie startuj drugiej sesji (defense double-click).
-            return HttpResponseRedirect(session.get_continue_url())
-        session = _start_import_session(
-            request, entry.parent.provider_name, entry.raw_bibtex
-        )
-        entry.session = session
-        entry.save(update_fields=["session"])
-        url = reverse(
-            "importer_publikacji:task-status",
-            kwargs={"session_id": session.pk},
-        )
-        return HttpResponseRedirect(url)
+        return _importuj_wpis(request, entry)
+
+
+class BatchNextView(ImporterPermissionMixin, View):
+    """„Importuj następną”: otwórz w kreatorze pierwszą pracę z paczki, która
+    czeka na redaktora (FD#743). Gdy nie ma żadnej — powrót do paczki."""
+
+    def post(self, request, batch_id):
+        batch = self.get_scoped_or_404(MultipleWorksImport, pk=batch_id)
+        entry = nastepny_wpis(batch)
+        if entry is None:
+            return HttpResponseRedirect(
+                reverse(
+                    "importer_publikacji:batch-detail",
+                    kwargs={"batch_id": batch.pk},
+                )
+            )
+        return _importuj_wpis(request, entry)
 
 
 class BatchEntrySkipView(ImporterPermissionMixin, View):
@@ -1687,6 +1748,7 @@ class DoneView(ImporterPermissionMixin, View):
         if batch_entry is not None:
             ctx["batch"] = batch_entry.parent
             ctx["batch_progress"] = batch_entry.parent.progress
+            ctx["batch_nastepny"] = nastepny_wpis(batch_entry.parent)
 
         zgloszenie = _domkniete_zgloszenie(session)
         if zgloszenie is not None:
