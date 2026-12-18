@@ -1,8 +1,9 @@
 """FD#669: strony logowania, wylogowania i haseł w wersji angielskiej."""
 
 import pytest
+from django.apps import apps
 from django.core import mail
-from django.urls import reverse
+from django.urls import NoReverseMatch, reverse
 from model_bakery import baker
 
 from bpp.models import BppUser
@@ -21,6 +22,15 @@ def _konto():
     return user
 
 
+def _formularz_logowania():
+    # Przy logowaniu instytucjonalnym (Microsoft, OIDC) ``login_form``
+    # przekierowuje do dostawcy, a formularz BPP jest pod ``local_login_form``.
+    try:
+        return reverse("local_login_form")
+    except NoReverseMatch:
+        return reverse("login_form")
+
+
 def _en(client):
     client.cookies["django_language"] = "en"
     return client
@@ -29,7 +39,7 @@ def _en(client):
 def test_zalogowany_na_stronie_logowania_po_angielsku(client, test_user):
     client.force_login(test_user)
 
-    html = _en(client).get(reverse("login_form")).content.decode()
+    html = _en(client).get(_formularz_logowania()).content.decode()
 
     assert "Already logged in" in html
     assert "Konto zalogowane do systemu" not in html
@@ -39,14 +49,18 @@ def test_zalogowany_na_stronie_logowania_po_angielsku(client, test_user):
 def test_zalogowany_na_stronie_logowania_po_polsku_bez_zmian(client, test_user):
     client.force_login(test_user)
 
-    html = client.get(reverse("login_form")).content.decode()
+    html = client.get(_formularz_logowania()).content.decode()
 
     assert "Konto zalogowane do systemu" in html
     assert "Jesteś już zalogowany/a." in html
 
 
+@pytest.mark.skipif(
+    apps.is_installed("microsoft_auth"),
+    reason="przy logowaniu Microsoft formularz celowo nie ma linku resetu hasła",
+)
 def test_link_przypomnienia_hasla_po_angielsku(client):
-    html = _en(client).get(reverse("login_form")).content.decode()
+    html = _en(client).get(_formularz_logowania()).content.decode()
 
     assert "Forgot your password?" in html
     assert "Zapomniałem" not in html
