@@ -415,7 +415,12 @@ porządkuje, zanim je zapisze i zacznie dopasowywać autorów:
   trafi do danych autora przy „Ustaw ORCID” ani „Utwórz autora”;
 - odpowiedź CrossRef, która nie jest rekordem pracy (DOI z dodatkowym
   segmentem, np. `…/agency`, trafia w inny zasób API), jest traktowana jak
-  nieznany DOI i nie trafia do pamięci podręcznej.
+  nieznany DOI i nie trafia do pamięci podręcznej;
+- gdy praca znaleziona w PBN po DOI ma inny tytuł niż importowana, ramka
+  „Źródła danych” ostrzega, że rekord zostanie powiązany z tamtą pracą
+  w PBN (a identyfikatory osób, ORCID i dyscypliny z niej trafią do
+  importu), i podpowiada usunięcie odpowiednika w kroku „Sprawdź w innych
+  źródłach” — strona WWW czy plik BibTeX może podać DOI cudzej pracy.
 
 Na stronie głównej importera widoczna jest także lista ostatnich sesji importu
 danego użytkownika, umożliwiając kontynuację przerwanych importów.
