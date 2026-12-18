@@ -1086,3 +1086,17 @@ def test_zastosuj_odsyla_historie_z_identyfikatorami(superuser_client, uczelnia)
     # Najnowszy pierwszy, z próbkami kolorów do rozróżnienia wpisów.
     assert "#654321" in historia[0]["kolory"]
     assert "#123456" in historia[1]["kolory"]
+
+
+def test_komunikaty_nazywaja_przycisk_jak_w_konfiguratorze():
+    """Przycisk zapisu motywu to „Zastosuj” — komunikaty konfiguratora nie
+    mogą odsyłać do nieistniejącego „Zastosuj dla wszystkich” (nazwa sprzed
+    kreatora w krokach)."""
+    src = Path(__file__).resolve().parents[2]
+    szablon = (src / "bpp/templates/bpp/konfigurator_wygladu.html").read_text()
+    assert re.search(r'id="zastosuj"[^>]*>Zastosuj</button>', szablon)
+    for plik in (
+        "bpp/templates/bpp/konfigurator_wygladu.html",
+        "bpp/static/bpp/js/konfigurator-wygladu.js",
+    ):
+        assert "Zastosuj dla wszystkich" not in (src / plik).read_text(), plik

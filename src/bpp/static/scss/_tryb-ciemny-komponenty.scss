@@ -160,7 +160,10 @@
     .zrodla__search-group,
     .zrodlo-card,
     table.multiseek-pivot td,
-    table.multiseek-pivot th {
+    table.multiseek-pivot th,
+    .liczniki-duza,
+    .liczniki-duza__lista li,
+    .liczniki-karty__karta {
       border-color: var(--tc-ramka);
     }
 
@@ -336,7 +339,16 @@
     .unit-hierarchy .hierarchy-card.hierarchy-parent a:hover,
     .wizard-wybor-info .wizard-wybor-label,
     .wydzial-card a:hover,
-    .zrodlo-card .zrodlo-name a:hover {
+    .zrodlo-card .zrodlo-name a:hover,
+    .liczniki-duza__liczba,
+    .liczniki-duza__lista b,
+    .liczniki-kafle a,
+    .liczniki-kafle b,
+    .liczniki-kafle__liczba,
+    .liczniki-karty__liczba,
+    .liczniki-pigulki__liczba,
+    .liczniki-zdanie a,
+    .liczniki-zdanie b {
       color: var(--tc-akcent);
     }
 
@@ -561,6 +573,8 @@
     .lata__seo-text,
     .lata__subtitle,
     .lata__year-count,
+    .liczniki-duza__liczba small,
+    .liczniki-karty__opis,
     .main-page-button-secondary .fi-magnifying-glass,
     .mcp-strona__komunikat,
     .mcp-strona__podpowiedz,
@@ -827,7 +841,11 @@
     .wydzial-stats .stat-item div:last-child,
     .zrodla__page-btn,
     .zrodla__pagination-nav,
-    .zrodlo-card .zrodlo-name a {
+    .zrodlo-card .zrodlo-name a,
+    .liczniki-duza__lista a,
+    .liczniki-karty__karta,
+    .liczniki-pigulki__pigulka,
+    .liczniki-zdanie {
       color: var(--tc-tekst);
     }
 
@@ -1036,6 +1054,8 @@
     .letter-index .letter-pill.disabled,
     .letter-index .letter-pills .letter-pill,
     .letter-index .letter-pills .letter-pill.disabled,
+    .liczniki-duza,
+    .liczniki-karty__karta,
     .main-page-button-search-field:active,
     .mcp-strona__kod,
     .metrics-grid > div,
