@@ -142,6 +142,10 @@
                                 {% else %}
                                     <a href="{% url "bpp:browse_zrodlo" pola.zrodlo.slug %}">{{ pola.zrodlo }}</a>
                                 {% endif %}
+                                {# FD#742: „Nr zeszytu” = „0” — artykuł bez zeszytu, tryb ciągły. #}
+                                {% if praca.w_trybie_ciaglym %}
+                                    ({% translate "publikacja w trybie ciągłym" %})
+                                {% endif %}
                             {% endif %}
                             {# nadrzedne_widoczne (widok): wydawnictwo nadrzędne o ukrytym statusie #}
                             {# nie jest pokazywane oglądającemu bez uprawnień redaktorskich. #}
