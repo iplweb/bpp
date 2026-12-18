@@ -8,7 +8,7 @@
 {% block breadcrumbs %}
     {{ block.super }}
     <li><a href="{% url "zglos_publikacje:nowe_zgloszenie" %}">{% translate "Zgłoś publikację" %}</a></li>
-    <li class="current">Sukces</li>
+    <li class="current">{% translate "Sukces" %}</li>
 {% endblock %}
 
 {% block content %}

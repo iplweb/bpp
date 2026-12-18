@@ -7,8 +7,8 @@
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "import_list_if:index" %}">import list IF</a></li>
-    <li class="current">import {{ object.plik_xls.name }}</li>
+    <li><a href="{% url "import_list_if:index" %}">{% translate "import list IF" %}</a></li>
+    <li class="current">{% translate "import" %} {{ object.plik_xls.name }}</li>
 {% endblock %}
 
 

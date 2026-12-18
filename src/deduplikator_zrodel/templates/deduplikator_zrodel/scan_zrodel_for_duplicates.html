@@ -7,7 +7,7 @@
 {% block breadcrumbs %}
     <li><a href="/">{% translate "Strona główna" %}</a></li>
     <li><a href="{% url "deduplikator_zrodel:duplicate_sources" %}">{% translate "Deduplikator źródeł" %}</a></li>
-    <li>Skanowanie</li>
+    <li>{% translate "Skanowanie" %}</li>
 {% endblock %}
 
 {# Wyłącz globalny init socketu z base.html — na tej stronie JEDYNYM #}

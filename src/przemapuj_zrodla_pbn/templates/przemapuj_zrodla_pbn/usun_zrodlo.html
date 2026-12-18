@@ -1,11 +1,12 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 {% block title %}Usuń źródło{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url 'przemapuj_zrodla_pbn:lista_skasowanych_zrodel' %}">Źródła skasowane w PBN</a></li>
-    <li class="current">Usuń źródło</li>
+    <li><a href="{% url 'przemapuj_zrodla_pbn:lista_skasowanych_zrodel' %}">{% translate "Źródła skasowane w PBN" %}</a></li>
+    <li class="current">{% translate "Usuń źródło" %}</li>
 {% endblock %}
 
 {% block content %}

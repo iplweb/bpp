@@ -20,7 +20,7 @@
     </li>
 
     {% if wybrana != None %}
-        <li class="current">litera {{ wybrana }}</li>
+        <li class="current">{% translate "litera" %} {{ wybrana }}</li>
     {% endif %}
 
 {% endblock %}
@@ -35,7 +35,7 @@
 
         <div class="grid-x hide-for-print">
             <div class="large-4 medium-4 small-12 columns">
-                {% include "browse/search_form.html" with url=browse_autorzy tekst="Wpisz początek nazwiska i wciśnij ENTER..." name="search" flt=flt %}
+                {% include "browse/search_form.html" with url=browse_autorzy tekst=_("Wpisz początek nazwiska i wciśnij ENTER...") name="search" flt=flt %}
             </div>
             <div class="large-8 medium-8 small-12 columns autorzy-pagination-container">
                 {% include "pagination.html" %}

@@ -8,7 +8,7 @@
     {{ block.super }}
     <li><a href="/">{% translate "Strona główna" %}</a></li>
     <li><a href="{% url 'bpp:profil-uzytkownika' %}">{% translate "Mój profil" %}</a></li>
-    <li class="current">Edycja</li>
+    <li class="current">{% translate "Edycja" %}</li>
 {% endblock %}
 
 {% block content %}

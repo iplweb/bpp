@@ -8,8 +8,8 @@
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="../../">import dyscyplin</a></li>
-    <li class="current">import pliku {{ object.plik }} dla roku {{ object.rok }}</li>
+    <li><a href="../../">{% translate "import dyscyplin" %}</a></li>
+    <li class="current">{% blocktranslate with plik=object.plik rok=object.rok %}import pliku {{ plik }} dla roku {{ rok }}{% endblocktranslate %}</li>
 {% endblock %}
 
 

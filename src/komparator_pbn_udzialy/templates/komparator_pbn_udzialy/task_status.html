@@ -4,9 +4,9 @@
 {% block title %}Status zadania{% endblock %}
 
 {% block breadcrumbs %}
-    <li><a href="/">Strona główna</a></li>
-    <li><a href="{% url 'komparator_pbn_udzialy:list' %}">Rozbieżności dyscyplin BPP-PBN</a></li>
-    <li class="active">Status zadania</li>
+    <li><a href="/">{% translate "Strona główna" %}</a></li>
+    <li><a href="{% url 'komparator_pbn_udzialy:list' %}">{% translate "Rozbieżności dyscyplin BPP-PBN" %}</a></li>
+    <li class="active">{% translate "Status zadania" %}</li>
 {% endblock %}
 
 {% block content %}

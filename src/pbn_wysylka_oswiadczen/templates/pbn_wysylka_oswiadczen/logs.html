@@ -1,12 +1,13 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load static url_helpers %}
 
 {% block title %}Logi wysylki oswiadczen - {{ block.super }}{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url 'pbn_wysylka_oswiadczen:main' %}">Wysyłka oświadczeń do PBN</a></li>
-    <li class="current">Logi</li>
+    <li><a href="{% url 'pbn_wysylka_oswiadczen:main' %}">{% translate "Wysyłka oświadczeń do PBN" %}</a></li>
+    <li class="current">{% translate "Logi" %}</li>
 {% endblock %}
 
 {% block content %}

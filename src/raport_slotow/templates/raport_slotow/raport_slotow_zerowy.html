@@ -7,17 +7,17 @@
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li>ewaluacja</li>
+    <li>{% translate "ewaluacja" %}</li>
     <li><a href="{% url "raport_slotow:raport-slotow-zerowy-parametry" %}">{% translate "Raport slotów - zerowy" %}</a></li>
-    <li class="current">wygenerowany raport
+    <li class="current">{% translate "wygenerowany raport" %}
     {% if min_pk %}
-        , minimalne PK = {{ min_pk }}
+        {% blocktranslate %}, minimalne PK = {{ min_pk }}{% endblocktranslate %}
     {% endif %}
     </li>
 {% endblock %}
 
 {% block content %}
-    <h1>{% translate "Raport slotów - zerowy" %} {% if min_pk %}, minimalne PK = {{ min_pk }}{% endif %}</h1>
+    <h1>{% translate "Raport slotów - zerowy" %} {% if min_pk %}{% blocktranslate %}, minimalne PK = {{ min_pk }}{% endblocktranslate %}{% endif %}</h1>
     {% translate "Raport slotów - zerowy wyświetla autorów, którzy zadeklarowali dyscyplinę naukową i rok, ale nie posiadają dla danego roku żadnych prac w tej dyscyplinie." %}
     <style>
         form.filtry input[type=number] {

@@ -8,7 +8,7 @@
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "import_dyscyplin:index" %}">import dyscyplin</a></li>
+    <li><a href="{% url "import_dyscyplin:index" %}">{% translate "import dyscyplin" %}</a></li>
     <li class="current">{% translate "określ kolumny" %}</li>
 {% endblock %}
 

@@ -1,3 +1,4 @@
+{% load i18n %}
 {% load importer_tags %}
 {% kroki_importu session "zrodla" as kroki %}
 <div class="callout krok-zrodla">
@@ -186,7 +187,7 @@
                                type="text"
                                name="pbn_reczny"
                                required
-                               placeholder="np. 5e7099a246e3b2194410ee03 albo link do pracy w PBN">
+                               placeholder="{% translate "np. 5e7099a246e3b2194410ee03 albo link do pracy w PBN" %}">
                         <div class="input-group-button">
                             <button type="submit" class="button">
                                 <span class="fi-check"></span> Wskaż jako odpowiednik

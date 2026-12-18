@@ -1,11 +1,12 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 {% block title %}Przebudowa rozbieżności PBN{% endblock %}
 
 {% block breadcrumbs %}
-    <li><a href="/">Strona główna</a></li>
-    <li><a href="{% url 'komparator_pbn_udzialy:list' %}">Problemy PBN</a></li>
-    <li class="active">Przebudowa</li>
+    <li><a href="/">{% translate "Strona główna" %}</a></li>
+    <li><a href="{% url 'komparator_pbn_udzialy:list' %}">{% translate "Problemy PBN" %}</a></li>
+    <li class="active">{% translate "Przebudowa" %}</li>
 {% endblock %}
 
 {% block content %}

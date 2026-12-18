@@ -6,7 +6,7 @@
 {% block breadcrumbs %}
     {{ block.super }}
     <li><a href="{% url 'snapshot_odpiec:index' %}">{% translate "Snapshoty odpiętych dyscyplin" %}</a></li>
-    <li class="current">Aplikuj snapshot {{ object.pk }}</li>
+    <li class="current">{% translate "Aplikuj snapshot" %} {{ object.pk }}</li>
 {% endblock %}
 
 {% block content %}

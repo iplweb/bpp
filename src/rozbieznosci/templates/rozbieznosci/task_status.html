@@ -8,7 +8,7 @@
 {% block breadcrumbs %}
     {{ block.super }}
     <li><a href="{% url 'rozbieznosci:index' metryka=metryka.slug %}">{{ page_title }}</a></li>
-    <li class="current">Status zadania</li>
+    <li class="current">{% translate "Status zadania" %}</li>
 {% endblock %}
 
 {% block content %}

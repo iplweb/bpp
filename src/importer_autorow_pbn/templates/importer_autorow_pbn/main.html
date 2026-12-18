@@ -1,11 +1,12 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load static %}
 
 {% block title %}Importer autorów PBN - {{ block.super }}{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li class="current">Importer autorów PBN</li>
+    <li class="current">{% translate "Importer autorów PBN" %}</li>
 {% endblock %}
 
 {% block content %}
@@ -66,7 +67,7 @@
                         <h5><i class="fi-magnifying-glass"></i> Wyszukiwanie</h5>
                         <form method="get" action="">
                             <div class="input-group">
-                                <input type="text" name="q" value="{{ query }}" placeholder="Nazwisko, imię lub ORCID..." class="input-group-field">
+                                <input type="text" name="q" value="{{ query }}" placeholder="{% translate "Nazwisko, imię lub ORCID..." %}" class="input-group-field">
                                 <input type="hidden" name="pokaz_wszystkich" value="{{ pokaz_wszystkich }}">
                                 <div class="input-group-button">
                                     <button type="submit" class="button"><i class="fi-magnifying-glass"></i> Szukaj</button>

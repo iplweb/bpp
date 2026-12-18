@@ -16,7 +16,7 @@
     </li>
 
     {% if wybrana != None %}
-        <li class="current">litera {{ wybrana }}</li>
+        <li class="current">{% translate "litera" %} {{ wybrana }}</li>
     {% endif %}
 {% endblock %}
 
@@ -55,7 +55,7 @@
                     </span>
                     <input type="text"
                            name="search"
-                           placeholder="Wpisz czesc nazwy i wcisnij ENTER..."
+                           placeholder="{% translate "Wpisz część nazwy i wciśnij ENTER..." %}"
                            value="{{ flt|default:'' }}"
                            class="input-group-field jednostki__search-input"
                            id="search_form_input" autofocus/>

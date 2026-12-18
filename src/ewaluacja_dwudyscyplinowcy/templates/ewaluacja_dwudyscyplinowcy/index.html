@@ -13,8 +13,8 @@
 {% block breadcrumbs %}
     {{ block.super }}
     <li><a href="/">{% translate "Strona główna" %}</a></li>
-    <li><a href="{% url 'ewaluacja_optymalizacja:index' %}">Optymalizacja ewaluacji</a></li>
-    <li class="current">Dwudyscyplinowcy</li>
+    <li><a href="{% url 'ewaluacja_optymalizacja:index' %}">{% translate "Optymalizacja ewaluacji" %}</a></li>
+    <li class="current">{% translate "Dwudyscyplinowcy" %}</li>
 {% endblock %}
 
 {% block content %}

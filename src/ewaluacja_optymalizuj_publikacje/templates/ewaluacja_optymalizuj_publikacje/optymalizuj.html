@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load static %}
 {% load prace %}
 
@@ -6,12 +7,12 @@
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "multiseek:index" %}">Wyszukiwanie</a></li>
+    <li><a href="{% url "multiseek:index" %}">{% translate "Wyszukiwanie" %}</a></li>
     {% if publikacja %}
         <li><a href="{% url "bpp:browse_praca_by_slug" publikacja.slug %}">{{ publikacja.tytul_oryginalny|truncatewords_html:15|safe_tytul }}</a></li>
-        <li class="current">Optymalizuj</li>
+        <li class="current">{% translate "Optymalizuj" %}</li>
     {% else %}
-        <li class="current">Optymalizuj</li>
+        <li class="current">{% translate "Optymalizuj" %}</li>
     {% endif %}
 {% endblock %}
 

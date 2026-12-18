@@ -62,7 +62,7 @@
 {% block breadcrumbs %}
     {{ block.super }}
     <li><a href="{% url 'pbn_export_queue:export-queue-list' %}">{% translate "Kolejka eksportu do PBN" %}</a></li>
-    <li class="current">Szczegoly #{{ export_queue_item.pk }}</li>
+    <li class="current">{% translate "Szczegóły" %} #{{ export_queue_item.pk }}</li>
 {% endblock %}
 
 {% block content %}

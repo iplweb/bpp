@@ -6,9 +6,9 @@
     <li><a href="{% url "bpp:raport_jednostek_formularz" %}">{% translate "Raport jednostek" %}</a></li>
     <li class="current">
         {% if rok_min != rok_max %}
-            {{ jednostka }}, lata {{ rok_min }} - {{ rok_max }}
+            {% blocktranslate %}{{ jednostka }}, lata {{ rok_min }} - {{ rok_max }}{% endblocktranslate %}
         {% else %}
-            {{ jednostka }} - rok {{ rok_min }}
+            {% blocktranslate %}{{ jednostka }} - rok {{ rok_min }}{% endblocktranslate %}
         {% endif %}
 
     </li>

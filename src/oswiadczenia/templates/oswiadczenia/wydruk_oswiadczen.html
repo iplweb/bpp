@@ -35,19 +35,19 @@
                     <div class="medium-2 columns">
                         <label>{% translate "Autor:" %}
                             <input type="text" name="szukaj_autor" value="{{ szukaj_autor }}"
-                                   placeholder="Szukaj autora...">
+                                   placeholder="{% translate "Szukaj autora..." %}">
                         </label>
                     </div>
                     <div class="medium-2 columns">
                         <label>{% translate "Tytuł:" %}
                             <input type="text" name="szukaj_tytul" value="{{ szukaj_tytul }}"
-                                   placeholder="Szukaj tytułu...">
+                                   placeholder="{% translate "Szukaj tytułu..." %}">
                         </label>
                     </div>
                     <div class="medium-2 columns">
                         <label>{% translate "Dyscyplina:" %}
                             <select name="dyscyplina">
-                                <option value="">-- wszystkie --</option>
+                                <option value="">{% translate "-- wszystkie --" %}</option>
                                 {% for d in dyscypliny %}
                                     <option value="{{ d.pk }}" {% if dyscyplina and dyscyplina.pk == d.pk %}selected{% endif %}>{{ d }}</option>
                                 {% endfor %}

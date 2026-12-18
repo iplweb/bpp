@@ -9,9 +9,9 @@
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li>ewaluacja</li>
+    <li>{% translate "ewaluacja" %}</li>
     <li><a href="{% url "raport_slotow:lista-raport-slotow-uczelnia" %}">{% translate "Raport slotów - uczelnia" %}</a></li>
-    <li class="current">Raport za {{ object.od_roku }}
+    <li class="current">{% translate "Raport za" %} {{ object.od_roku }}
         {% if object.do_roku != object.od_roku %} - {{ object.do_roku }}{% endif %}</li>
 {% endblock %}
 

@@ -142,19 +142,19 @@
                         <div class="pbn-export-queue__filter-row">
                             <input type="number"
                                    name="rok_od"
-                                   placeholder="Rok od"
+                                   placeholder="{% translate "Rok od" %}"
                                    value="{{ rok_od }}"
                                    class="pbn-export-queue__filter-input pbn-export-queue__filter-input--year"
                                    min="1900" max="2100">
                             <input type="number"
                                    name="rok_do"
-                                   placeholder="Rok do"
+                                   placeholder="{% translate "Rok do" %}"
                                    value="{{ rok_do }}"
                                    class="pbn-export-queue__filter-input pbn-export-queue__filter-input--year"
                                    min="1900" max="2100">
                             <input type="search"
                                    name="q"
-                                   placeholder="Szukaj w tytule..."
+                                   placeholder="{% translate "Szukaj w tytule..." %}"
                                    value="{{ search_query }}"
                                    class="pbn-export-queue__filter-input pbn-export-queue__filter-input--search"
                                    autocomplete="off">

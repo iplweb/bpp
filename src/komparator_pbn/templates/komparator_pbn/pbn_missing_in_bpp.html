@@ -1,12 +1,13 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load static %}
 
 {% block title %}PBN oświadczenia nieistniejące w BPP - {{ block.super }}{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url 'komparator_pbn:main' %}">Komparator PBN</a></li>
-    <li class="current">PBN oświadczenia nieistniejące w BPP</li>
+    <li><a href="{% url 'komparator_pbn:main' %}">{% translate "Komparator PBN" %}</a></li>
+    <li class="current">{% translate "PBN oświadczenia nieistniejące w BPP" %}</li>
 {% endblock %}
 
 {% block content %}
@@ -26,7 +27,7 @@
                 <div class="row">
                     <div class="medium-8 columns">
                         <label for="q">Szukaj:</label>
-                        <input type="text" name="q" id="q" value="{{ query }}" placeholder="Tytuł publikacji, imię, nazwisko...">
+                        <input type="text" name="q" id="q" value="{{ query }}" placeholder="{% translate "Tytuł publikacji, imię, nazwisko..." %}">
                     </div>
                     <div class="medium-4 columns">
                         <label>&nbsp;</label>

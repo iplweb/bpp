@@ -319,7 +319,7 @@
             $('#session-list-container .importer-user-select2')
                 .not('.select2-hidden-accessible')
                 .select2({
-                    placeholder: 'Wybierz...',
+                    placeholder: '{% filter escapejs %}{% translate "Wybierz..." %}{% endfilter %}',
                     allowClear: true,
                     language: 'pl',
                     width: '150px'

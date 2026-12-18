@@ -1,3 +1,4 @@
+{% load i18n %}
 <ul class="breadcrumbs"
     id="importer-breadcrumbs"
     hx-swap-oob="true">
@@ -7,13 +8,13 @@
     {% if session %}
         <li>
             <a href="{% url 'importer_publikacji:index' %}">
-                Importer publikacji
+                {% translate "Importer publikacji" %}
             </a>
         </li>
         <li>
             {{ session.normalized_data.title|truncatechars:60 }}
         </li>
     {% else %}
-        <li>Importer publikacji</li>
+        <li>{% translate "Importer publikacji" %}</li>
     {% endif %}
 </ul>
