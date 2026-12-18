@@ -55,6 +55,10 @@ class Wiersz:
     po_zapisie: bool = False
     #: Kolumny rekordu zmieniane przez ``zastosuj`` — tylko one są zapisywane.
     pola_rekordu: tuple = ()
+    #: Wartość jest zgodna, ale przeniesienie porządkuje rekord (FD#739:
+    #: adres z pola płatnego do pola wolnego dostępu, język streszczenia).
+    #: Nie jest różnicą (komparator PBN jej nie zgłasza) — tylko opcją.
+    porzadkuje: bool = False
 
     @property
     def status_tekst(self):
@@ -66,7 +70,7 @@ class Wiersz:
 
     @property
     def mozna_przeniesc(self):
-        return self.rozni_sie and self.zastosuj is not None
+        return (self.rozni_sie or self.porzadkuje) and self.zastosuj is not None
 
     @property
     def token(self):
@@ -127,12 +131,17 @@ def _wiersz_prosty(
     walidatory=(),
     pomin_gdy_brak_w_zrodle=False,
     brak_sprawdza_alternatywe=False,
+    przenies_z_alternatywy=False,
 ):
     """Wiersz dla zwykłego pola rekordu (tekst, liczba, identyfikator).
 
     ``alternatywa`` — drugie pole BPP, w którym ta sama wartość też jest „na
     miejscu” (np. ISSN zapisany w BPP jako e-ISSN, adres w polu wolnego
-    dostępu) — wtedy pole uznajemy za zgodne, z wyjaśnieniem."""
+    dostępu) — wtedy pole uznajemy za zgodne, z wyjaśnieniem.
+
+    ``przenies_z_alternatywy`` — gdy pole główne w BPP jest puste, a wartość
+    stoi w alternatywie, można ją przenieść do pola głównego (alternatywa
+    zostaje wyczyszczona); FD#739: adres z PBN w polu płatnego dostępu."""
     pole = _pole(rekord, nazwa)
     if pole is None:
         return None
@@ -160,8 +169,10 @@ def _wiersz_prosty(
         return wiersz
     if z == b:
         return wiersz
-    if pole_alt is not None and normalizuj(getattr(rekord, alternatywa)) == z:
-        wiersz.uwaga = f"W BPP ta wartość jest w polu „{_etykieta(pole_alt)}”."
+    # Przeniesienie z alternatywy tylko do PUSTEGO pola głównego.
+    if _w_polu_alternatywnym(
+        wiersz, rekord, pole, pole_alt, z, normalizuj, przenies_z_alternatywy and not b
+    ):
         return wiersz
 
     wiersz.status = ROZNE if b else BRAK_W_BPP
@@ -178,6 +189,38 @@ def _wiersz_prosty(
     wiersz.zastosuj = zastosuj
     wiersz.pola_rekordu = (nazwa,)
     return wiersz
+
+
+def _w_polu_alternatywnym(wiersz, rekord, pole, pole_alt, z, normalizuj, przenies):
+    """Czy wartość ze źródła stoi w BPP w polu alternatywnym (wtedy wiersz
+    jest zgodny, z dopiskiem; ``przenies`` — z opcją przeniesienia)."""
+    if pole_alt is None or normalizuj(getattr(rekord, pole_alt.name)) != z:
+        return False
+    wiersz.uwaga = f"W BPP ta wartość jest w polu „{_etykieta(pole_alt)}”."
+    if przenies:
+        _przeniesienie_z_alternatywy(wiersz, rekord, pole, pole_alt)
+    return True
+
+
+def _przeniesienie_z_alternatywy(wiersz, rekord, pole, pole_alt):
+    """Opcja „przenieś wartość z pola alternatywnego do głównego” przy
+    zgodnym wierszu (pole główne puste); pole alternatywne jest czyszczone.
+    Przenosimy wartość z rekordu — tę, którą redaktor widzi w BPP."""
+    nowa = getattr(rekord, pole_alt.name)
+    if _blad_walidacji(pole, nowa, rekord, ()):
+        return
+
+    def zastosuj(r, nazwa=pole.name, alternatywa=pole_alt.name, nowa=nowa):
+        setattr(r, nazwa, nowa)
+        setattr(r, alternatywa, "")
+
+    wiersz.uwaga += (
+        f" Możesz ją przenieść do pola „{_etykieta(pole)}” — pole"
+        f" „{_etykieta(pole_alt)}” zostanie wtedy wyczyszczone."
+    )
+    wiersz.porzadkuje = True
+    wiersz.zastosuj = zastosuj
+    wiersz.pola_rekordu = (pole.name, pole_alt.name)
 
 
 def _brak_w_zrodle_z_alternatywy(rekord, pole, alternatywa, normalizuj):
@@ -418,39 +461,64 @@ def _streszczenia_zrodla(publikacja):
     return [(reguly.odstepy(t), kod) for t, kod in pary if reguly.tekst(t)]
 
 
-class _StreszczeniaRekordu:
-    """Streszczenia rekordu (tekst, id języka); każde dopasowane raz."""
+@dataclass
+class _Streszczenie:
+    pk: int
+    tekst: str
+    jezyk_id: int | None
 
-    def __init__(self, rekord):
+
+class _StreszczeniaRekordu:
+    """Streszczenia rekordu; każde dopasowane do streszczenia ze źródła raz."""
+
+    def __init__(self, rekord, znajdz_jezyk):
         self.wszystkie = [
-            (s.streszczenie, s.jezyk_streszczenia_id)
+            _Streszczenie(s.pk, s.streszczenie, s.jezyk_streszczenia_id)
             for s in rekord.streszczenia.all()
             if reguly.tekst(s.streszczenie)
         ]
         self.wolne = list(range(len(self.wszystkie)))
+        self._znajdz_jezyk = znajdz_jezyk
+        self._wykryte = {}
 
     def _wez(self, warunek):
         for nr in self.wolne:
-            if warunek(*self.wszystkie[nr]):
+            if warunek(self.wszystkie[nr]):
                 self.wolne.remove(nr)
-                return self.wszystkie[nr][0]
+                return self.wszystkie[nr]
         return None
 
     def o_tekscie(self, tekst):
         norm = reguly.tekst(tekst)
-        return self._wez(lambda t, _j: reguly.tekst(t) == norm)
+        return self._wez(lambda s: reguly.tekst(s.tekst) == norm)
 
     def w_jezyku(self, jezyk, kod):
         """Streszczenie rekordu w języku streszczenia ze źródła. Źródło bez
-        języków i jedno streszczenie w rekordzie — porównujemy je ze sobą."""
+        języków i jedno streszczenie w rekordzie — porównujemy je ze sobą.
+
+        FD#739: gdy rekord nie ma streszczenia w tym języku, ale ma
+        streszczenie BEZ języka napisane w tym języku (typowo: skopiowane
+        wcześniej z CrossRef), to ono jest odpowiednikiem."""
         if jezyk is not None:
-            return self._wez(lambda _t, j: j == jezyk.pk)
+            return self._wez(lambda s: s.jezyk_id == jezyk.pk) or self._wez(
+                lambda s: s.jezyk_id is None and self._wykryty_jezyk(s) == jezyk.pk
+            )
         if kod is None and len(self.wszystkie) == 1:
-            return self._wez(lambda _t, _j: True)
+            return self._wez(lambda _s: True)
         return None
 
+    def _wykryty_jezyk(self, s):
+        """Id języka BPP wykrytego z treści (raz na streszczenie)."""
+        from ..views.helpers import _detect_language
+
+        if s.pk not in self._wykryte:
+            kod = _detect_language(reguly.tekst(s.tekst))
+            jezyk = self._znajdz_jezyk(kod) if kod else None
+            self._wykryte[s.pk] = jezyk.pk if jezyk is not None else None
+        return self._wykryte[s.pk]
+
     def niedopasowane(self):
-        return [self.wszystkie[nr][0] for nr in self.wolne]
+        return [self.wszystkie[nr].tekst for nr in self.wolne]
 
 
 def _wiersze_streszczen(rekord, publikacja, znajdz_jezyk):
@@ -461,10 +529,11 @@ def _wiersze_streszczen(rekord, publikacja, znajdz_jezyk):
     JĘZYKU — „różne” (porównanie z nim), inaczej „brak w BPP” (rekord może
     mieć streszczenia w innych językach — to nie zastępuje brakującego).
     Streszczenia rekordu bez odpowiednika w źródle to „brak w źródle”.
-    Przeniesienie DODAJE streszczenie — istniejących nie rusza."""
+    Przeniesienie DODAJE streszczenie — istniejących nie rusza; wyjątek
+    (FD#739): odpowiednik bez określonego języka jest zastępowany."""
     if not hasattr(rekord, "streszczenia"):
         return
-    obecne = _StreszczeniaRekordu(rekord)
+    obecne = _StreszczeniaRekordu(rekord, znajdz_jezyk)
     for nr, (tekst, kod) in enumerate(_streszczenia_zrodla(publikacja)):
         jezyk = znajdz_jezyk(kod) if kod else None
         yield _wiersz_streszczenia(nr, tekst, kod, jezyk, obecne, znajdz_jezyk)
@@ -475,6 +544,12 @@ def _wiersze_streszczen(rekord, publikacja, znajdz_jezyk):
             status=BRAK_W_ZRODLE,
             bpp=reguly.odstepy(tekst),
         )
+
+
+UWAGA_BEZ_JEZYKA = (
+    "W BPP to streszczenie nie ma określonego języka. Przeniesienie "
+    "zastąpi je streszczeniem ze źródła — z językiem i bez znaczników."
+)
 
 
 def _wiersz_streszczenia(nr, tekst, kod, jezyk, obecne, znajdz_jezyk):
@@ -489,19 +564,46 @@ def _wiersz_streszczenia(nr, tekst, kod, jezyk, obecne, znajdz_jezyk):
         bpp=tekst,
         po_zapisie=True,
     )
-    if obecne.o_tekscie(tekst) is not None:
-        return wiersz
-    w_tym_jezyku = obecne.w_jezyku(jezyk, kod)
-    wiersz.status = ROZNE if w_tym_jezyku is not None else BRAK_W_BPP
-    wiersz.bpp = reguly.odstepy(w_tym_jezyku) if w_tym_jezyku is not None else PUSTE
-    wiersz.zmiana = _zmiana(wiersz.status, wiersz.bpp, tekst)
-    if obecne.wszystkie:
-        wiersz.uwaga = "Przeniesienie doda kolejne streszczenie — istniejące zostaną."
+    odpowiednik = obecne.o_tekscie(tekst)
+    if odpowiednik is not None:
+        if odpowiednik.jezyk_id is not None or jezyk is None:
+            return wiersz
+        # Ten sam tekst, ale w BPP bez języka (FD#739) — opcja ustawienia.
+        wiersz.porzadkuje = True
+        wiersz.uwaga = (
+            "W BPP to streszczenie nie ma określonego języka. Przeniesienie "
+            f"ustawi mu język „{jezyk}”."
+        )
+        zastap = odpowiednik.pk
+    else:
+        odpowiednik = obecne.w_jezyku(jezyk, kod)
+        wiersz.status = ROZNE if odpowiednik is not None else BRAK_W_BPP
+        wiersz.bpp = reguly.odstepy(odpowiednik.tekst) if odpowiednik else PUSTE
+        wiersz.zmiana = _zmiana(wiersz.status, wiersz.bpp, tekst)
+        # Odpowiednik bez języka (FD#739) jest zastępowany, nie zostaje obok.
+        zastap = None
+        if odpowiednik and odpowiednik.jezyk_id is None and jezyk is not None:
+            zastap = odpowiednik.pk
+            wiersz.uwaga = UWAGA_BEZ_JEZYKA
+        elif obecne.wszystkie:
+            wiersz.uwaga = (
+                "Przeniesienie doda kolejne streszczenie — istniejące zostaną."
+            )
 
     def zastosuj(r):
         jezyk_zapisu = jezyk
         if jezyk_zapisu is None:
             jezyk_zapisu = znajdz_jezyk(kod or _detect_language(tekst))
+        stare = (
+            r.streszczenia.filter(pk=zastap, jezyk_streszczenia__isnull=True).first()
+            if zastap is not None
+            else None
+        )
+        if stare is not None:
+            stare.streszczenie = tekst
+            stare.jezyk_streszczenia = jezyk_zapisu
+            stare.save()
+            return
         r.streszczenia.create(streszczenie=tekst, jezyk_streszczenia=jezyk_zapisu)
 
     wiersz.zastosuj = zastosuj
@@ -513,7 +615,8 @@ def _wiersz_www(rekord, p):
     więc trafia do pola wolnego dostępu; CrossRef — adres u wydawcy, często
     za opłatą — do pola płatnego. Adres w drugim polu też jest „na miejscu”.
     Odnośników doi.org BPP nie przyjmuje w żadnym z pól (tworzy je sam)."""
-    if p.extra.get("pbn_uid"):
+    z_pbn = bool(p.extra.get("pbn_uid"))
+    if z_pbn:
         nazwa, alternatywa = "public_www", "www"
     else:
         nazwa, alternatywa = "www", "public_www"
@@ -525,6 +628,10 @@ def _wiersz_www(rekord, p):
         alternatywa=alternatywa,
         walidatory=(nie_zawiera_adresu_doi_org,),
         brak_sprawdza_alternatywe=True,
+        # FD#739: adres skopiowany wcześniej z CrossRef ląduje w polu
+        # płatnego dostępu; PBN mówi, że jest publiczny — można go przenieść.
+        # W drugą stronę nie: CrossRef nie wie, czy dostęp jest wolny.
+        przenies_z_alternatywy=z_pbn,
     )
 
 

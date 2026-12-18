@@ -537,6 +537,36 @@ def _escape_bare_angle_brackets(text):
     return "".join(out)
 
 
+# FD#739: CrossRef podaje streszczenia w JATS (``<jats:title>Abstract</jats:title>
+# <jats:p>…</jats:p>``, ``<jats:italic>``). Zapisane tak w BPP trafiały
+# ze znacznikami do PBN. Nagłówek „Abstract” na początku jest zbędny (to tylko
+# podpis sekcji); nagłówki części streszczenia strukturalnego („Background”,
+# „Methods”) zostają jako osobne akapity.
+_JATS_NAGLOWEK_RE = re.compile(
+    r"^\s*<(?:jats:)?title\b[^<>]*>\s*(?:abstract|summary|streszczenie)\s*[.:]?\s*"
+    r"</(?:jats:)?title\s*>",
+    re.IGNORECASE,
+)
+_JATS_KONIEC_AKAPITU_RE = re.compile(
+    r"</(?:jats:)?(?:p|title|sec)\s*>|<(?:jats:)?(?:break|br)\s*/?>", re.IGNORECASE
+)
+
+
+def streszczenie_bez_jats(tekst):
+    """Streszczenie z CrossRef jako czysty tekst: bez znaczników JATS/HTML,
+    z encjami zamienionymi na znaki, akapity rozdzielone pustą linią.
+
+    Usuwane są tylko poprawne, domknięte znaczniki — „p <0,05” czy
+    „<30 IU/dL” w treści zostają (ta sama reguła co przy wyświetlaniu)."""
+    if not tekst:
+        return tekst
+    tekst = _JATS_NAGLOWEK_RE.sub("", str(tekst))
+    tekst = _JATS_KONIEC_AKAPITU_RE.sub("\n\n", tekst)
+    tekst = html.unescape(_WELL_FORMED_TAG_RE.sub("", tekst))
+    akapity = (" ".join(a.split()) for a in re.split(r"\n\s*\n", tekst))
+    return "\n\n".join(a for a in akapity if a)
+
+
 # Streszczenia z PBN potrafią nieść HTML zakodowany jako tekst, np.
 # ``<ns3:p>&lt;p style="..."&gt;&lt;span&gt;...`` (wydawca wkleił HTML z Worda
 # w swoim panelu, a PBN zapisał go jako tekst). W bazie zostaje oryginał (inaczej

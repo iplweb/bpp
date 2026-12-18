@@ -1,6 +1,7 @@
 from datetime import date
 from urllib.parse import urlsplit
 
+from bpp.util.text import streszczenie_bez_jats
 from crossref_bpp.models import CrossrefAPICache
 from import_common.normalization import normalize_doi
 
@@ -228,7 +229,7 @@ def publikacja_z_danych_crossref(data: dict) -> FetchedPublication:
         publisher=data.get("publisher"),
         publication_type=data.get("type"),
         language=data.get("language"),
-        abstract=data.get("abstract"),
+        abstract=streszczenie_bez_jats(data.get("abstract")),
         volume=data.get("volume"),
         issue=data.get("issue"),
         pages=data.get("page"),

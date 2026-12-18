@@ -4,6 +4,7 @@ from braces.views import GroupRequiredMixin, JSONResponseMixin
 from django.views.generic.edit import BaseFormView
 
 from bpp.const import GR_WPROWADZANIE_DANYCH
+from bpp.util.text import streszczenie_bez_jats
 from bpp.views.api.forms import (
     UstawNrZeszytuRekorduForm,
     UstawORCIDAutoraForm,
@@ -97,7 +98,17 @@ class UstawStreszczenieView(UstawParametrBaseView):
     def modify_object(self, data):
         rekord = data["rekord"]
 
+        from bpp.models import Jezyk
+        from importer_publikacji.views.helpers import _detect_language
+
         ro = rekord.original
-        if ro.streszczenia.filter(streszczenie=data["streszczenie"]).exists():
+        # FD#739: streszczenie z CrossRef bez znaczników JATS i z językiem
+        # (jak przy imporcie publikacji) — wcześniej zapisywało się surowe
+        # i bez języka, a do PBN szło ze znacznikami ``<jats:p>``.
+        tekst = streszczenie_bez_jats(data["streszczenie"])
+        if not tekst or ro.streszczenia.filter(streszczenie=tekst).exists():
             return False
-        ro.streszczenia.create(streszczenie=data["streszczenie"])
+        ro.streszczenia.create(
+            streszczenie=tekst,
+            jezyk_streszczenia=Jezyk.dla_kodu(_detect_language(tekst)),
+        )

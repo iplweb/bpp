@@ -59,6 +59,10 @@ podaje). Dane ze źródeł są odczytywane tak samo jak w
 
 1. Zaznacz pola, które chcesz przenieść (pole wyboru przy nazwie pola;
    przycisk **„☑️ Zaznacz wszystkie różnice”** zaznacza wszystkie naraz).
+   Pole wyboru bywa też przy polu „zgodnym” — wtedy przeniesienie tylko
+   porządkuje rekord (opis przy polu mówi, co zrobi; np. przeniesienie
+   adresu do pola wolnego dostępu albo ustawienie języka streszczenia).
+   Takich pól przycisk „Zaznacz wszystkie różnice” nie zaznacza.
 2. Kliknij **„⬇️ Przenieś zaznaczone pola do BPP”** na dolnej belce.
 
 Zmieniają się **tylko zaznaczone pola** — do bazy zapisywane są wyłącznie
@@ -80,12 +84,24 @@ wracasz do porównania i widzisz stan po zmianie.
   „różne”, gdy ma inne w tym samym języku; „brak w BPP”, gdy w tym języku
   nie ma żadnego. Przeniesienie **dodaje** streszczenie jako kolejne, we
   właściwym języku; streszczenia już wpisane w rekordzie zostają.
+  Wyjątek: streszczenie w rekordzie **bez określonego języka** (typowo
+  skopiowane wcześniej z CrossRef), napisane w języku streszczenia ze
+  źródła, jest jego odpowiednikiem — wiersz jest „różne” (albo „zgodne”,
+  gdy tekst jest ten sam), a przeniesienie **zastępuje** to streszczenie
+  wersją ze źródła i ustawia mu język, zamiast dokładać drugie.
+  Streszczenie bez języka w innym języku (np. polskie, gdy źródło ma
+  angielskie) zostaje bez zmian.
 - **OpenAccess: data udostępnienia** to jeden wiersz dla pełnej daty
   albo samego miesiąca i roku (np. „11.2026”), zależnie od tego, co podaje
   PBN. Przeniesienie ustawia tę postać, którą ma PBN, a drugą czyści —
   rekord nie może mieć naraz pełnej daty oraz miesiąca i roku.
-- **Adres WWW** trafia do pola „Adres WWW (płatny dostęp)”. Adresu
-  w serwisie doi.org nie da się przenieść — numer DOI ma swoje pole.
+- **Adres WWW** z CrossRef trafia do pola „Adres WWW (płatny dostęp)”
+  (CrossRef nie mówi, czy dostęp jest wolny), z PBN — do pola „Adres WWW
+  (wolny dostęp)”. Gdy adres z PBN jest w rekordzie w polu płatnego
+  dostępu, a pole wolnego dostępu jest puste, wiersz jest „zgodny”, ale
+  można go zaznaczyć: przeniesienie przenosi adres do pola wolnego dostępu
+  i czyści pole płatnego dostępu. Adresu w serwisie doi.org nie da się
+  przenieść — numer DOI ma swoje pole.
 - Wartości, której BPP nie przyjmie (np. za długiej), nie da się zaznaczyć;
   przy polu jest wyjaśnienie.
 - Jeżeli między otwarciem porównania a zatwierdzeniem zmieniły się dane
