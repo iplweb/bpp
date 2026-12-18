@@ -611,6 +611,28 @@ describe("kompilacja SCSS", () => {
         expect(css).toMatch(/rgba\(0, ?255, ?0, ?0?\.45\)/);
     }, 30000);
 
+    // FD#635: strona renderuje wszystkie wersje liczników, CSS ukrywa
+    // wszystkie poza wybraną.
+    test.each(["karty", "kafle", "pasek", "zdanie", "duza", "pigulki"])(
+        "liczniki w wersji %s: pozostałe wersje ukryte",
+        (wersja) => {
+            const css = kompiluj({ ...PEŁNY, liczniki_styl: wersja });
+            ["karty", "kafle", "pasek", "zdanie", "duza", "pigulki"].forEach((w) => {
+                const ukryta = new RegExp("\\.liczniki-" + w + "[,{][^}]*display:none");
+                if (w === wersja) expect(css).not.toMatch(ukryta);
+                else expect(css).toMatch(ukryta);
+            });
+        },
+        30000,
+    );
+
+    test("liczniki: brak klucza = karty, zła wartość odrzucona", () => {
+        expect(M.normalizuj({}).liczniki_styl).toBe("karty");
+        expect(M.doScss(PEŁNY)).toContain('$cfg-liczniki-styl: "karty";');
+        const bledy = M.waliduj({ ...PEŁNY, liczniki_styl: "<script>" });
+        expect(bledy.map((b) => b.pole)).toContain("liczniki_styl");
+    });
+
     test("UserWay wyłączony: przycisk ukryty", () => {
         expect(kompiluj({ ...PEŁNY, userway: false })).toMatch(/#userwayAccessibilityIcon,#userwayLstIcon,\.uwy\{display:none ?!important\}/);
         expect(kompiluj(PEŁNY)).not.toContain("#userwayLstIcon,.uwy{display:none");

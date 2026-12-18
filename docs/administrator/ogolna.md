@@ -62,6 +62,50 @@ w systemie (np. „Instytuty”, jeśli wydział nazywa się u Was „instytut�
 Pozostałe kafle, menu „przeglądaj” i indeks jednostek (`/bpp/jednostki/`)
 się nie zmieniają. Opcja jest domyślnie wyłączona.
 
+#### Liczniki na stronie głównej
+
+Strona główna może pokazywać liczniki — „baza w liczbach”: ile jest
+publikacji, autorów, jednostek, czasopism itd. Domyślnie ich nie ma. Żeby
+je włączyć:
+
+1. otwórz Redagowanie ➡ Struktura ➡ Uczelnia i kliknij swoją uczelnię,
+2. na zakładce „Wygląd”, w sekcji „Strona główna”, w polu
+   **„Liczniki na stronie głównej”** zaznacz liczniki, które chcesz pokazać,
+3. zapisz rekord.
+
+Do wyboru:
+
+| Licznik | Co liczy |
+|---|---|
+| Publikacje (wszystkie rekordy) | wszystkie rekordy uczelni: artykuły, książki, rozdziały, patenty, prace doktorskie i habilitacyjne |
+| Artykuły (wydawnictwa ciągłe) | rekordy typu „wydawnictwo ciągłe” |
+| Książki i rozdziały (wydawnictwa zwarte) | rekordy typu „wydawnictwo zwarte” |
+| Prace doktorskie | prace doktorskie |
+| Prace habilitacyjne | prace habilitacyjne |
+| Autorzy z uczelni | autorzy z co najmniej jedną pracą zapisaną na jednostkę uczelni (bez jednostek obcych i bez autorów ukrytych w indeksie); prowadzi do indeksu autorów |
+| Jednostki (widoczne) | widoczne jednostki uczelni — tyle, ile pokazuje indeks jednostek; prowadzi do indeksu jednostek |
+| Czasopisma (źródła z pracami uczelni) | czasopisma, w których ukazała się co najmniej jedna praca uczelni; prowadzi do indeksu źródeł |
+| Wydawcy (z pracami uczelni) | wydawcy co najmniej jednej pracy uczelni; prowadzi do indeksu wydawców |
+| Zakres lat (od–do) | rok najstarszego i najnowszego rekordu; prowadzi do przeglądania wg lat |
+
+Liczniki pokazują się zawsze w tej kolejności, niezależnie od kolejności
+zaznaczania. Licznik z wartością 0 (np. prace habilitacyjne, gdy w bazie
+żadnej nie ma) nie jest pokazywany. Liczby dotyczą tylko tej uczelni
+(w instalacji z kilkoma uczelniami każda widzi swoje) i pomijają rekordy
+o statusach korekty ukrytych w kanale „podgląd” (tabela **„Ukryj status
+korekty”** w tym samym rekordzie uczelni). Są liczone z pamięci podręcznej
+strony głównej, więc po dodaniu rekordów mogą się zaktualizować
+z opóźnieniem do godziny. Odznaczenie wszystkich liczników je ukrywa.
+
+**Jak liczniki wyglądają** (karty, pasek, jedno zdanie, liczby w kafelkach
+itd.), ustawia się w konfiguratorze wyglądu: krok „Kształt”, sekcja
+„Liczniki na stronie głównej” — patrz
+[Konfigurator wyglądu](konfigurator-wygladu.md#krok-kształt). Bez motywu
+z konfiguratora liczniki mają wygląd „Karty”.
+
+Na angielskiej wersji strony liczniki są po angielsku („2,452 publications”,
+„The database covers …”), z tych samych liczb.
+
 #### Ukrywanie autorów na stronach jednostek
 
 Aby ukryć autora na liście autorów na stronie jednostki (np. doktoranta albo
