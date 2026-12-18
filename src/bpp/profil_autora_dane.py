@@ -15,6 +15,7 @@ from collections import Counter
 from decimal import Decimal
 
 from django.db.models import Count, Q, Sum
+from django.utils.translation import gettext_lazy as _
 
 from bpp import const
 from bpp.profil_autora import (
@@ -343,7 +344,7 @@ def _wykres_lata(autor, limit, request):
     if _jeden_niezerowy_rok(dane):
         return None
     maks = max(w for _rok, w in dane)
-    return {"dane": dane, "maks": maks, "etykieta": "prac", "miejsca": 0}
+    return {"dane": dane, "maks": maks, "etykieta": _("prac"), "miejsca": 0}
 
 
 def _wykres_sumy_lata(autor, pole, etykieta, request, miejsca=0):
@@ -365,7 +366,7 @@ def _wykres_sumy_lata(autor, pole, etykieta, request, miejsca=0):
 
 
 def _wykres_pk_lata(autor, limit, request):
-    return _wykres_sumy_lata(autor, "punkty_kbn", "pkt", request)
+    return _wykres_sumy_lata(autor, "punkty_kbn", _("pkt"), request)
 
 
 def _wykres_if_lata(autor, limit, request):
@@ -376,9 +377,9 @@ def _wykres_if_lata(autor, limit, request):
 #: po kliknięciu roku), w kolejności na stronie. Wykresy punktowe otwierają
 #: raport „tabela” (kolumny IF/PK); ``None`` — domyślny raport (lista).
 _WYKRESY = (
-    ("Publikacje w latach", _wykres_lata, None),
-    ("Punkty MNiSW w latach", _wykres_pk_lata, "table"),
-    ("Impact Factor w latach", _wykres_if_lata, "table"),
+    (_("Publikacje w latach"), _wykres_lata, None),
+    (_("Punkty MNiSW w latach"), _wykres_pk_lata, "table"),
+    (_("Impact Factor w latach"), _wykres_if_lata, "table"),
 )
 
 

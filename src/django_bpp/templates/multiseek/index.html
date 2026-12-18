@@ -5,7 +5,7 @@
 {% load query_editor %}
 
 {% block title %}
-    BPP - wyszukiwanie zaawansowane
+    BPP - {% translate "wyszukiwanie zaawansowane" %}
 {% endblock %}
 
 {% block extrahead %}
@@ -19,7 +19,7 @@
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li class="current">szukaj</li>
+    <li class="current">{% translate "szukaj" %}</li>
 {% endblock %}
 
 {% block content %}
@@ -33,7 +33,7 @@
         {# klikalna jest jego etykieta, stylowana jak przełącznik ↑/↓. #}
         <div class="multiseek-opcje">
             <div class="multiseek-opcje__grupa">
-                <label for="id_report_type" class="multiseek-opcje__etykieta">Raport</label>
+                <label for="id_report_type" class="multiseek-opcje__etykieta">{% translate "Raport" %}</label>
                 <select name="{{ MULTISEEK_REPORT_TYPE }}" id="id_report_type"
                         class="multiseek-opcje__raport">
                     {% for t in report_types %}
@@ -43,13 +43,13 @@
             </div>
 
             <div class="multiseek-opcje__grupa multiseek-sortowanie">
-                <label for="id_ordering_0" class="multiseek-opcje__etykieta">Sortuj</label>
+                <label for="id_ordering_0" class="multiseek-opcje__etykieta">{% translate "Sortuj" %}</label>
                 {% for element in order_boxes %}
                     <div class="multiseek-sort" data-sort-index="{{ forloop.counter0 }}"
                          {% if not forloop.first %}hidden{% endif %}>
                         {% if not forloop.first %}
                             <label for="id_ordering_{{ forloop.counter0 }}"
-                                   class="multiseek-sort__potem">potem</label>
+                                   class="multiseek-sort__potem">{% translate "potem" %}</label>
                         {% endif %}
                         <select name="{{ MULTISEEK_ORDERING_PREFIX }}{{ forloop.counter0 }}"
                                 class="multiseek-ordering"
@@ -64,20 +64,20 @@
                                value="1">
                         <label for="{{ MULTISEEK_ORDERING_PREFIX }}{{ forloop.counter0 }}_dir"
                                class="multiseek-sort__kierunek"
-                               title="Zmień kierunek sortowania">
-                            <span class="multiseek-sort__rosnaco"><i class="fi-arrow-up" aria-hidden="true"></i> rosnąco</span>
-                            <span class="multiseek-sort__malejaco"><i class="fi-arrow-down" aria-hidden="true"></i> malejąco</span>
+                               title="{% translate "Zmień kierunek sortowania" %}">
+                            <span class="multiseek-sort__rosnaco"><i class="fi-arrow-up" aria-hidden="true"></i> {% translate "rosnąco" %}</span>
+                            <span class="multiseek-sort__malejaco"><i class="fi-arrow-down" aria-hidden="true"></i> {% translate "malejąco" %}</span>
                         </label>
                         {% if not forloop.first %}
                             <button type="button" class="multiseek-sort__usun"
                                     data-action="usun-sortowanie"
-                                    title="Usuń to kryterium sortowania"
-                                    aria-label="Usuń to kryterium sortowania">&times;</button>
+                                    title="{% translate "Usuń to kryterium sortowania" %}"
+                                    aria-label="{% translate "Usuń to kryterium sortowania" %}">&times;</button>
                         {% endif %}
                     </div>
                 {% endfor %}
                 <button type="button" class="multiseek-sort__dodaj"
-                        id="multiseekDodajSortowanie">+ dodaj sortowanie</button>
+                        id="multiseekDodajSortowanie">+ {% translate "dodaj sortowanie" %}</button>
             </div>
         </div>
 
@@ -86,20 +86,20 @@
                 <button type="button" class="button success"
                         data-action="submit-mine"
                         id="multiseek-szukaj">
-                    <i class="fi-magnifying-glass" aria-hidden="true"></i> Wyświetl wyniki
+                    <i class="fi-magnifying-glass" aria-hidden="true"></i> {% translate "Wyświetl wyniki" %}
                 </button>
 
                 <button type="button" class="button hollow"
                         data-action="submit-live"
                         id="sendQueryButton">
-                    <i class="fi-refresh" aria-hidden="true"></i> Odśwież podgląd
+                    <i class="fi-refresh" aria-hidden="true"></i> {% translate "Odśwież podgląd" %}
                 </button>
 
                 <button type="button" class="button alert hollow"
                         data-action="reset-form"
-                        data-confirm="Czy na pewno? Zatwierdzenie tej opcji spowoduje zresetowanie formularza do stanu wyjściowego."
+                        data-confirm="{% translate "Czy na pewno? Zatwierdzenie tej opcji spowoduje zresetowanie formularza do stanu wyjściowego." %}"
                         id="resetFormButton">
-                    <i class="fi-x" aria-hidden="true"></i> Wyczyść formularz
+                    <i class="fi-x" aria-hidden="true"></i> {% translate "Wyczyść formularz" %}
                 </button>
             </div>
 
@@ -109,7 +109,7 @@
                             data-toggle="multiseek-form-menu"
                             aria-haspopup="menu"
                             id="multiseekFormularzMenu">
-                        Formularz
+                        {% translate "Formularz" %}
                     </button>
 
                     <div class="dropdown-pane multiseek-form-menu" id="multiseek-form-menu"
@@ -119,19 +119,19 @@
                             {% if user_allowed_to_save_forms %}
                                 <li>
                                     <a href="#" data-action="save-form" id="saveFormButton">
-                                        <i class="fi-save" aria-hidden="true"></i> Zapisz formularz…
+                                        <i class="fi-save" aria-hidden="true"></i> {% translate "Zapisz formularz…" %}
                                     </a>
                                 </li>
                             {% endif %}
                             {% if user|can_use_query_editor %}
                                 <li>
                                     <a href="#" data-action="to-djangoql" id="toDjangoqlButton">
-                                        <i class="fi-clipboard-notes" aria-hidden="true"></i> Pokaż jako zapytanie DjangoQL
+                                        <i class="fi-clipboard-notes" aria-hidden="true"></i> {% translate "Pokaż jako zapytanie DjangoQL" %}
                                     </a>
                                 </li>
                             {% endif %}
                             {% if saved_forms %}
-                                <li class="multiseek-form-menu__naglowek">Wczytaj zapisany formularz</li>
+                                <li class="multiseek-form-menu__naglowek">{% translate "Wczytaj zapisany formularz" %}</li>
                                 {% for form in saved_forms %}
                                     <li>
                                         <a href="#" data-load-form-id="{{ form.pk }}">
@@ -151,21 +151,21 @@
         {% if user|can_use_query_editor %}
             {% csrf_token %}
             <div class="reveal" id="djangoqlDrawer" data-reveal aria-labelledby="djangoqlDrawerTitle">
-                <h4 id="djangoqlDrawerTitle">Zapytanie DjangoQL</h4>
-                <p class="help-text">Równoważne zapytanie nad modelem Rekord. Możesz je skopiować lub otworzyć w edytorze zapytań.</p>
+                <h4 id="djangoqlDrawerTitle">{% translate "Zapytanie DjangoQL" %}</h4>
+                <p class="help-text">{% translate "Równoważne zapytanie nad modelem Rekord. Możesz je skopiować lub otworzyć w edytorze zapytań." %}</p>
                 <pre class="djangoql-pretty"><code id="djangoqlPretty"></code></pre>
                 {# Surowe (jednoliniowe) zapytanie — fallback do kopiowania/edytora. #}
                 <input type="hidden" id="djangoqlQueryRaw" value="">
                 <div id="djangoqlWarnings" class="callout warning" style="display:none"></div>
                 <div class="button-group">
                     <button type="button" class="button" id="djangoqlCopy">
-                        <i class="fi-clipboard" aria-hidden="true"></i> Kopiuj
+                        <i class="fi-clipboard" aria-hidden="true"></i> {% translate "Kopiuj" %}
                     </button>
                     <a class="button success" id="djangoqlOpenEditor" href="#" target="_blank" rel="noopener">
-                        <i class="fi-arrow-right" aria-hidden="true"></i> Otwórz w edytorze zapytań
+                        <i class="fi-arrow-right" aria-hidden="true"></i> {% translate "Otwórz w edytorze zapytań" %}
                     </a>
                 </div>
-                <button class="close-button" data-close aria-label="Zamknij" type="button">
+                <button class="close-button" data-close aria-label="{% translate "Zamknij" %}" type="button">
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>
@@ -202,7 +202,7 @@
     <iframe src="./live-results/" width="100%" id="if"
             data-url-tytulu="{% url 'bpp:update_multiseek_title' %}"
             name="list_frame" scrolling="no"
-            title="Podgląd wyników wyszukiwania">
+            title="{% translate "Podgląd wyników wyszukiwania" %}">
     </iframe>
     <script src="{% static 'bpp/js/multiseek-wyniki-ramka.js' %}"></script>
 

@@ -1,3 +1,4 @@
+{% load i18n %}
 <!DOCTYPE html>
 <html lang="pl">
 <head>
@@ -63,8 +64,7 @@
             <strong>{{ decl.dyscyplina_pracy }}</strong>.
         </p>
         <p>
-            Oswiadczam, ze osiagniecia te powstaly w zwiazku z prowadzeniem przeze mnie dzialalnosci naukowej
-            w tym podmiocie (nie dotyczy osiagniec artystycznych).
+            {% translate "Oswiadczam, ze osiagniecia te powstaly w zwiazku z prowadzeniem przeze mnie dzialalnosci naukowej w tym podmiocie (nie dotyczy osiagniec artystycznych)." %}
         </p>
         <div class="signature">
             <p>...........................................................</p>
@@ -76,7 +76,7 @@
         {{ decl.object.opis_bibliograficzny_cache|safe }}
     </div>
 {% empty %}
-    <p>Brak oswiadczen do wydruku.</p>
+    <p>{% translate "Brak oswiadczen do wydruku." %}</p>
 {% endfor %}
 </body>
 </html>

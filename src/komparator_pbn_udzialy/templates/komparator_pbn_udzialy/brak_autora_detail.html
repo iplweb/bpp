@@ -4,9 +4,9 @@
 {% block title %}Szczegóły - brakujący autor{% endblock %}
 
 {% block breadcrumbs %}
-    <li><a href="/">Strona główna</a></li>
-    <li><a href="{% url 'komparator_pbn_udzialy:list' %}">Problemy PBN</a></li>
-    <li class="active">Szczegóły - brakujący autor</li>
+    <li><a href="/">{% translate "Strona główna" %}</a></li>
+    <li><a href="{% url 'komparator_pbn_udzialy:list' %}">{% translate "Problemy PBN" %}</a></li>
+    <li class="active">{% translate "Szczegóły - brakujący autor" %}</li>
 {% endblock %}
 
 {% block content %}

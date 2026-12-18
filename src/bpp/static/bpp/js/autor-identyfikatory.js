@@ -3,6 +3,7 @@
 // Każdy wiersz ma przycisk [data-kopiuj] (dostępny z klawiatury). Klik w
 // dowolne miejsce wiersza POZA linkiem przekazujemy do tego przycisku — więc
 // „klik w wiersz kopiuje, klik w link przenosi na stronę docelową”.
+import { _ } from "./tlumacz.js";
 
 const CZAS_KOMUNIKATU_MS = 1500;
 
@@ -48,7 +49,9 @@ async function kopiuj(przycisk) {
         skopiowano = false;
     }
     if (status) {
-        status.textContent = skopiowano ? "Skopiowano" : "Nie udało się skopiować";
+        status.textContent = skopiowano
+            ? _("Skopiowano")
+            : _("Nie udało się skopiować");
     }
     if (wiersz && skopiowano) wiersz.classList.add("autor-page__id-row--skopiowano");
     setTimeout(() => {

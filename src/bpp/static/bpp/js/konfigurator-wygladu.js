@@ -22,6 +22,16 @@
         tablet: { szerokosc: 820, wysokosc: 1180 },
         "tablet-poziomo": { szerokosc: 1180, wysokosc: 820 },
     };
+    // Szeroka treść widać dopiero na dużym monitorze — wtedy podgląd
+    // komputera ma szerokość monitora Full HD (pomniejszony jak zwykle).
+    var ROZMIAR_KOMPUTERA_SZEROKI = { szerokosc: 1920, wysokosc: 1200 };
+
+    function rozmiarEkranu(rodzaj) {
+        if (rodzaj === "komputer" && stan.szerokosc_tresci && stan.szerokosc_tresci !== "standardowa") {
+            return ROZMIAR_KOMPUTERA_SZEROKI;
+        }
+        return ROZMIAR[rodzaj];
+    }
     var UKRYJ_W_PODGLADZIE =
         "#CookielawBanner, .cookie-pasek { display: none !important; }" +
         // Inspektor: celownik i obrys elementu pod kursorem.
@@ -472,6 +482,7 @@
     // (bez zwijania); pozostałe są zwijane, `otwarta` — rozwinięta na start.
     var GRUPY_KROKOW = {
         uklad: [
+            { zawsze: true, pola: ["szerokosc_tresci"] },
             {
                 tytul: "Pasek menu i okruszki",
                 otwarta: true,
@@ -1160,6 +1171,8 @@
     }
 
     function zaplanujKompilacje() {
+        // Wczytany motyw mógł zmienić szerokość treści (rozmiar podglądu).
+        przeskaluj();
         window.clearTimeout(odliczanie);
         odliczanie = window.setTimeout(kompiluj, 300);
     }
@@ -1717,7 +1730,7 @@
     }
 
     function ustawSkale(okno, rodzaj, szerokosc) {
-        var r = ROZMIAR[rodzaj];
+        var r = rozmiarEkranu(rodzaj);
         var skala = Math.min(1, szerokosc / r.szerokosc);
         var ramka = okno.querySelector("iframe");
         ramka.style.width = r.szerokosc + "px";

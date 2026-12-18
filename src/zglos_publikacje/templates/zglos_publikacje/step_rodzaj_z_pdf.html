@@ -1,4 +1,5 @@
 {% extends "zglos_publikacje/step_base.html" %}
+{% load i18n %}
 {% load static %}
 
 {# Zgłoszenie zaczęte od pliku PDF: ekran „Sprawdź dane”. Rodzaj i forma #}
@@ -6,19 +7,19 @@
 {# (kafelki nie wysyłają formularza same — dopiero „Następny krok”). #}
 {% block wizard_content %}
     {% with r=dane_z_pdf.rozpoznanie %}
-        <h3>Sprawdź dane odczytane z pliku</h3>
+        <h3>{% translate "Sprawdź dane odczytane z pliku" %}</h3>
 
         {% if dane_z_pdf.odczytano %}
             <dl class="zglos-z-pdf-dane" id="zglos-z-pdf-dane">
-                <dt>Plik</dt>
+                <dt>{% translate "Plik" %}</dt>
                 <dd>
                     <span class="fi-page-pdf" aria-hidden="true"></span>
                     {{ dane_z_pdf.plik }}
-                    <span class="zglos-z-pdf-uwaga">— dołączony do zgłoszenia</span>
+                    <span class="zglos-z-pdf-uwaga">{% translate "— dołączony do zgłoszenia" %}</span>
                 </dd>
-                <dt>Tytuł</dt>
+                <dt>{% translate "Tytuł" %}</dt>
                 <dd>{{ dane_z_pdf.pola.tytul_oryginalny|default:"— nie odczytano" }}</dd>
-                <dt>Rok</dt>
+                <dt>{% translate "Rok" %}</dt>
                 <dd>{{ dane_z_pdf.pola.rok|default:"— nie odczytano" }}</dd>
                 <dt>DOI</dt>
                 <dd id="zglos-z-pdf-doi">
@@ -27,19 +28,19 @@
                         {% if dane_z_pdf.doi_skad == "plik" %}
                             <span class="zglos-z-pdf-uwaga">— z pliku</span>
                         {% elif dane_z_pdf.doi_skad == "PBN" %}
-                            <span class="zglos-z-pdf-uwaga zglos-z-pdf-uwaga--sprawdz">— w pliku go nie było; znaleziony po tytule w kopii danych PBN, sprawdź</span>
+                            <span class="zglos-z-pdf-uwaga zglos-z-pdf-uwaga--sprawdz">{% translate "— w pliku go nie było; znaleziony po tytule w kopii danych PBN, sprawdź" %}</span>
                         {% else %}
-                            <span class="zglos-z-pdf-uwaga zglos-z-pdf-uwaga--sprawdz">— w pliku go nie było; znaleziony po tytule w CrossRef, sprawdź</span>
+                            <span class="zglos-z-pdf-uwaga zglos-z-pdf-uwaga--sprawdz">{% translate "— w pliku go nie było; znaleziony po tytule w CrossRef, sprawdź" %}</span>
                         {% endif %}
                     {% else %}
-                        — nie znaleziono (link do publikacji podasz w następnym kroku)
+                        {% translate "— nie znaleziono (link do publikacji podasz w następnym kroku)" %}
                     {% endif %}
                 </dd>
                 {% if dane_z_pdf.tytul_zrodla %}
-                    <dt>Czasopismo / książka</dt>
+                    <dt>{% translate "Czasopismo / książka" %}</dt>
                     <dd>{{ dane_z_pdf.tytul_zrodla }}</dd>
                 {% endif %}
-                <dt>Autorzy</dt>
+                <dt>{% translate "Autorzy" %}</dt>
                 <dd>
                     {% if dane_z_pdf.autorzy %}
                         {{ dane_z_pdf.autorzy|join:", " }}
@@ -47,17 +48,16 @@
                             <br><span class="zglos-z-pdf-uwaga">rozpoznani w bazie BPP: {{ dane_z_pdf.autorzy_bpp|join:", " }}</span>
                         {% endif %}
                     {% else %}
-                        — nie odczytano (wskażesz ich w kroku „Autorzy”)
+                        {% translate "— nie odczytano (wskażesz ich w kroku „Autorzy”)" %}
                     {% endif %}
                 </dd>
                 {% if dane_z_pdf.zrodla %}
-                    <dt>Uzupełniono z</dt>
+                    <dt>{% translate "Uzupełniono z" %}</dt>
                     <dd>{{ dane_z_pdf.zrodla|join:", " }} (po numerze DOI)</dd>
                 {% endif %}
             </dl>
             <p class="zglos-z-pdf-uwaga">
-                Tytuł, rok i link poprawisz w kroku „Dane”, listę autorów
-                zobaczysz w kroku „Autorzy”.
+                {% translate "Tytuł, rok i link poprawisz w kroku „Dane”, listę autorów zobaczysz w kroku „Autorzy”." %}
             </p>
         {% else %}
             <div class="callout warning" id="zglos-z-pdf-nie-odczytano">
@@ -67,7 +67,7 @@
             </div>
         {% endif %}
 
-        <h4 id="zglos-rodzaj-naglowek">Rodzaj publikacji</h4>
+        <h4 id="zglos-rodzaj-naglowek">{% translate "Rodzaj publikacji" %}</h4>
         <p class="zglos-z-pdf-podpowiedz" id="zglos-rodzaj-podpowiedz">
             {% if r.rodzaj %}
                 Zaznaczyliśmy rodzaj rozpoznany z pliku ({{ r.rodzaj_powod }}).
@@ -75,7 +75,7 @@
             {% elif r.rodzaje_pasujace %}
                 Podpowiedź z pliku: {{ r.rodzaj_powod }}. Wybierz właściwy rodzaj.
             {% else %}
-                Nie udało się rozpoznać rodzaju publikacji — wybierz go.
+                {% translate "Nie udało się rozpoznać rodzaju publikacji — wybierz go." %}
             {% endif %}
         </p>
         {{ wizard.form.rodzaj.errors }}
@@ -83,14 +83,13 @@
             {% include "zglos_publikacje/_tile_grid_rodzaj.html" %}
         {% endwith %}
 
-        <h4 id="zglos-forma-naglowek">Forma dostępu</h4>
+        <h4 id="zglos-forma-naglowek">{% translate "Forma dostępu" %}</h4>
         <p class="zglos-z-pdf-podpowiedz" id="zglos-forma-podpowiedz">
             {% if r.forma %}
                 Zaznaczyliśmy otwarty dostęp ({{ r.forma_powod }}). Sprawdź
                 i zmień, jeśli trzeba.
             {% else %}
-                Wybierz formę dostępu. Plik PDF dołączymy do zgłoszenia
-                w obu przypadkach.
+                {% translate "Wybierz formę dostępu. Plik PDF dołączymy do zgłoszenia w obu przypadkach." %}
             {% endif %}
         </p>
         {{ wizard.form.forma_dostepu.errors }}
@@ -100,7 +99,7 @@
                     {{ choice.tag }}
                     <span class="tile-icon">{% if choice.data.value == "OTWARTY" %}🌐{% else %}🔒{% endif %}</span>
                     <span class="tile-title">{{ choice.choice_label }}</span>
-                    <span class="tile-desc">{% if choice.data.value == "OTWARTY" %}Pełny tekst jest dostępny online (link lub DOI){% else %}Pełny tekst nie jest swobodnie dostępny w internecie{% endif %}</span>
+                    <span class="tile-desc">{% if choice.data.value == "OTWARTY" %}{% translate "Pełny tekst jest dostępny online (link lub DOI)" %}{% else %}{% translate "Pełny tekst nie jest swobodnie dostępny w internecie" %}{% endif %}</span>
                 </label>
             {% endfor %}
         </div>

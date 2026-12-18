@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load static %}
 
 {% block extratitle %}
@@ -7,7 +8,7 @@
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "zglos_publikacje:nowe_zgloszenie" %}">Zgłoś publikację</a></li>
+    <li><a href="{% url "zglos_publikacje:nowe_zgloszenie" %}">{% translate "Zgłoś publikację" %}</a></li>
     {% for bc in wizard_breadcrumbs %}
         {% if bc.current %}
             <li class="disabled">{{ bc.label }}</li>
@@ -25,7 +26,7 @@
 {% block content %}
     {% load bpp_formdefaults %}
     <h1>{{ tytul_strony }}</h1>
-    <p class="subheader">Formularz umożliwia zgłoszenie publikacji do biblioteki.</p>
+    <p class="subheader">{% translate "Formularz umożliwia zgłoszenie publikacji do biblioteki." %}</p>
 
     <div class="formdefaults-wrap">{% bpp_formdefaults_button wizard.form %}</div>
     <form action="" method="post" id="form-container" enctype="multipart/form-data">
@@ -34,7 +35,7 @@
 
         <fieldset class="fieldset">
             {% if ekran_pdf %}
-                <legend>Zgłoszenie z pliku PDF</legend>
+                <legend>{% translate "Zgłoszenie z pliku PDF" %}</legend>
             {% else %}
                 <legend>Krok {{ numer_kroku|default:wizard.steps.step1 }} z {{ liczba_krokow|default:wizard.steps.count }}</legend>
             {% endif %}
@@ -63,13 +64,13 @@
                 <button type="submit" class="wizard-nav-btn{% if not poprzedni_krok %} nav-single{% endif %}"
                         id="id-wizard-submit">
                     <span class="tile-icon">➡️</span>
-                    <span class="tile-title">Następny krok</span>
+                    <span class="tile-title">{% translate "Następny krok" %}</span>
                 </button>
             {% else %}
                 <button type="submit" class="wizard-nav-btn{% if not poprzedni_krok %} nav-single{% endif %}"
                         id="id-wizard-submit">
                     <span class="tile-icon">✅</span>
-                    <span class="tile-title">Zakończ i wyślij</span>
+                    <span class="tile-title">{% translate "Zakończ i wyślij" %}</span>
                 </button>
             {% endif %}
         </div>

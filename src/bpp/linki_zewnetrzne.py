@@ -15,6 +15,8 @@ adminie i migracjach.
 
 from dataclasses import dataclass
 
+from django.utils.translation import gettext_noop
+
 KLUCZ_REPOZYTORIUM = "repozytorium"
 KLUCZ_DOI = "doi"
 KLUCZ_WWW = "www"
@@ -65,7 +67,8 @@ KOLEJNOSC_SPRZED_FD707 = (
 )
 
 #: Domyślna etykieta linku do repozytorium (gdy uczelnia nie ustawi własnej).
-DOMYSLNA_ETYKIETA_REPOZYTORIUM = "Repozytorium DSpace"
+#: Po polsku; na stronie tłumaczona (``etykieta_linku_repozytorium``, FD 669).
+DOMYSLNA_ETYKIETA_REPOZYTORIUM = gettext_noop("Repozytorium DSpace")
 
 
 def waliduj_kolejnosc(wartosc):

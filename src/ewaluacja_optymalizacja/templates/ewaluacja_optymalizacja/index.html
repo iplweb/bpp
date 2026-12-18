@@ -1,12 +1,13 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load humanize %}
 
 {% block title %}Optymalizacja ewaluacji{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="/">Strona główna</a></li>
-    <li class="current">Optymalizacja ewaluacji</li>
+    <li><a href="/">{% translate "Strona główna" %}</a></li>
+    <li class="current">{% translate "Optymalizacja ewaluacji" %}</li>
 {% endblock %}
 
 {% block content %}

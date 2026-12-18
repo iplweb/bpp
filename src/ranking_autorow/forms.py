@@ -13,6 +13,8 @@ from dal import autocomplete
 from django import forms
 from django.core import validators
 from django.db.models import Exists, OuterRef, Q
+from django.utils.translation import gettext
+from django.utils.translation import gettext_lazy as _
 
 from bpp.models import Charakter_Formalny, Jednostka, Typ_KBN, Uczelnia
 
@@ -47,7 +49,7 @@ class JednostkaChoiceField(forms.ModelChoiceField):
 
 
 OUTPUT_FORMATS = [
-    ("html", "Wyświetl w przeglądarce"),
+    ("html", _("Wyświetl w przeglądarce")),
     ("json", "JSON"),
     ("csv", "CSV"),
     ("xlsx", "XLSX"),
@@ -58,7 +60,7 @@ OUTPUT_FORMATS = [
 
 class RankingAutorowForm(forms.Form):
     wydzial = WydzialChoiceField(
-        label="Ogranicz do wydziału:",
+        label=_("Ogranicz do wydziału:"),
         required=False,
         widget=autocomplete.ModelSelect2(
             # 8a (#438): picker filtrowany po ``zezwalaj_na_ranking_autorow`` —
@@ -66,75 +68,93 @@ class RankingAutorowForm(forms.Form):
             # dawał cicho pusty wynik).
             url="bpp:public-jednostka-wydzial-rankingu-autocomplete",
             attrs={
-                "data-placeholder": "Wybierz wydział...",
+                "data-placeholder": _("Wybierz wydział..."),
                 "data-allow-clear": "true",
             },
         ),
         # Faza B (#438): „wydział" = jednostka-korzeń (parent IS NULL).
         queryset=Jednostka.objects.none(),  # Will be set in __init__
-        help_text="Jeżeli nie wybierzesz wydziału, system wygeneruje dane dla wszystkich wydziałów.",
+        help_text=_(
+            "Jeżeli nie wybierzesz wydziału, system wygeneruje dane dla wszystkich "
+            "wydziałów."
+        ),
     )
 
     jednostka = JednostkaChoiceField(
-        label="Ogranicz do:",
+        label=_("Ogranicz do:"),
         required=False,
         widget=autocomplete.ModelSelect2(
             url="bpp:public-jednostka-autocomplete",
             attrs={
-                "data-placeholder": "Wybierz jednostkę...",
+                "data-placeholder": _("Wybierz jednostkę..."),
                 "data-allow-clear": "true",
             },
         ),
         queryset=Jednostka.objects.none(),  # Will be set in __init__
-        help_text="Jeżeli nie wybierzesz jednostki, system wygeneruje dane dla wszystkich jednostek.",
+        help_text=_(
+            "Jeżeli nie wybierzesz jednostki, system wygeneruje dane dla wszystkich "
+            "jednostek."
+        ),
     )
 
     rozbij_na_jednostki = forms.BooleanField(
-        label="Rozbij punktację na jednostki i wydziały",
+        label=_("Rozbij punktację na jednostki i wydziały"),
         required=False,
     )
 
     tylko_afiliowane = forms.BooleanField(
-        label="Tylko prace afiliowane na jednostki uczelni",
+        label=_("Tylko prace afiliowane na jednostki uczelni"),
         required=False,
         initial=False,
-        help_text="Pokaż tylko prace, gdzie autor afiliował na jednostkę "
-        "wchodzącą w struktury uczelni",
+        help_text=_(
+            "Pokaż tylko prace, gdzie autor afiliował na jednostkę "
+            "wchodzącą w struktury uczelni"
+        ),
     )
 
     bez_nieaktualnych = forms.BooleanField(
-        label="Bez nieaktualnych autorów",
+        label=_("Bez nieaktualnych autorów"),
         initial=True,
         required=False,
-        help_text="""Nie pokazuj autorów, którzy nie mają określonego pola 'Aktualna jednostka'.""",
+        help_text=_(
+            "Nie pokazuj autorów, którzy nie mają określonego pola "
+            "'Aktualna jednostka'."
+        ),
     )
 
-    od_roku = forms.IntegerField(initial=Uczelnia.objects.do_roku_default)
-    do_roku = forms.IntegerField(initial=Uczelnia.objects.do_roku_default)
+    od_roku = forms.IntegerField(
+        label=_("Od roku"), initial=Uczelnia.objects.do_roku_default
+    )
+    do_roku = forms.IntegerField(
+        label=_("Do roku"), initial=Uczelnia.objects.do_roku_default
+    )
 
     _export = forms.ChoiceField(
-        label="Format wyjściowy", required=True, choices=OUTPUT_FORMATS, initial="html"
+        label=_("Format wyjściowy"),
+        required=True,
+        choices=OUTPUT_FORMATS,
+        initial="html",
     )
 
     charakter_formalny = forms.ModelMultipleChoiceField(
-        label="Ogranicz do charakteru formalnego:",
+        label=_("Ogranicz do charakteru formalnego:"),
         queryset=Charakter_Formalny.objects.filter(wliczaj_do_rankingu=True).order_by(
             "nazwa"
         ),
         required=False,
         widget=forms.CheckboxSelectMultiple(attrs={"class": "charakter-checkboxes"}),
-        help_text=(
+        help_text=_(
             "Możesz wybrać jeden lub więcej charakterów formalnych. "
             "Jeżeli nie wybierzesz żadnego, system uwzględni wszystkie."
         ),
     )
 
     typ_kbn = forms.ModelMultipleChoiceField(
-        label="Ogranicz do typu MNiSW:",
+        label=_("Ogranicz do typu MNiSW:"),
         queryset=Typ_KBN.objects.filter(wliczaj_do_rankingu=True).order_by("nazwa"),
         required=False,
         widget=forms.CheckboxSelectMultiple(attrs={"class": "typ-kbn-checkboxes"}),
-        help_text=(
+        help_text=_(
             "Możesz wybrać jeden lub więcej typów publikacji. "
             "Jeżeli nie wybierzesz żadnego, system uwzględni wszystkie."
         ),
@@ -205,7 +225,9 @@ class RankingAutorowForm(forms.Form):
                         <div class="collapsible-section">
                             <a href="#" class="collapsible-trigger" data-target="charakter-section">
                                 <span class="fi-plus"></span> <span class="fi-minus hidden"></span>
-                                Filtry charakteru formalnego (opcjonalne)
+                                """
+                + gettext("Filtry charakteru formalnego (opcjonalne)")
+                + """
                             </a>
                             <div id="charakter-section" class="collapsible-content">
                 """
@@ -227,7 +249,9 @@ class RankingAutorowForm(forms.Form):
                         <div class="collapsible-section">
                             <a href="#" class="collapsible-trigger" data-target="typ-kbn-section">
                                 <span class="fi-plus"></span> <span class="fi-minus hidden"></span>
-                                Filtry typu MNiSW (opcjonalne)
+                                """
+                + gettext("Filtry typu MNiSW (opcjonalne)")
+                + """
                             </a>
                             <div id="typ-kbn-section" class="collapsible-content">
                 """
@@ -332,11 +356,13 @@ class RankingAutorowForm(forms.Form):
             # Remove wydzial field from form when not using wydzialy
             del self.fields["wydzial"]
             # Update rozbij_na_jednostki label when not using wydzialy
-            self.fields["rozbij_na_jednostki"].label = "Rozbij punktację na jednostki"
+            self.fields["rozbij_na_jednostki"].label = _(
+                "Rozbij punktację na jednostki"
+            )
 
         layout_fields.append(Hidden("report", "ranking-autorow"))
 
         self.helper.layout = Layout(
-            Fieldset("Ranking autorów", *layout_fields),
-            ButtonHolder(Submit("submit", "Otwórz", css_class="button white")),
+            Fieldset(gettext("Ranking autorów"), *layout_fields),
+            ButtonHolder(Submit("submit", gettext("Otwórz"), css_class="button white")),
         )

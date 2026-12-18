@@ -1,3 +1,4 @@
+{% load i18n %}
 {# Cytowania autora. Bramkowane opcją uczelni `czy_pokazywac` + brak danych. #}
 {% load czy_pokazywac %}
 {% czy_pokazywac liczbe_cytowan_na_stronie_autora ignoruj_grupe %}
@@ -7,9 +8,9 @@
     {% with liczba_cytowan=cytowania_autora %}
     {% if liczba_cytowan %}
         <div class="author-info-section">
-            <h3><i class="fi-graph-trend"></i> Cytowania</h3>
-            <p><strong>Liczba cytowań:</strong> {{ liczba_cytowan }}</p>
-            <p><strong>Liczba cytowań z jednostek afiliowanych:</strong> {{ cytowania_afiliowane_autora|default:"brak" }}</p>
+            <h3><i class="fi-graph-trend"></i> {% translate "Cytowania" %}</h3>
+            <p><strong>{% translate "Liczba cytowań:" %}</strong> {{ liczba_cytowan }}</p>
+            {% translate "brak" as brak_cytowan %}<p><strong>{% translate "Liczba cytowań z jednostek afiliowanych:" %}</strong> {{ cytowania_afiliowane_autora|default:brak_cytowan }}</p>
         </div>
         <div class="shaded-hr-div-small"></div>
     {% endif %}

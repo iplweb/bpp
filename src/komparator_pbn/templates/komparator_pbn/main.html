@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load static %}
 {% csrf_token %}
 
@@ -6,7 +7,7 @@
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li class="current">Komparator PBN</li>
+    <li class="current">{% translate "Komparator PBN" %}</li>
 {% endblock %}
 
 {% block content %}

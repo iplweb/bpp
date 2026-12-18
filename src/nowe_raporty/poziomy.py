@@ -9,6 +9,7 @@ danymi w ``DefinicjaRaportu``.
 
 from dal import autocomplete
 from django import forms
+from django.utils.translation import gettext_lazy as _
 
 from bpp.models import Uczelnia
 from bpp.models.autor import Autor
@@ -106,7 +107,7 @@ POZIOMY = {
         Autor,
         True,
         _base_autor,
-        lambda: _pole("Autor", Autor, "bpp:public-autor-autocomplete"),
+        lambda: _pole(_("Autor"), Autor, "bpp:public-autor-autocomplete"),
     ),
     DefinicjaRaportu.POZIOM_JEDNOSTKA: PoziomConfig(
         Jednostka,
@@ -115,7 +116,7 @@ POZIOMY = {
         # Zawężenie do uczelni z requestu robi ``BaseRaportForm.__init__``
         # (pole jest budowane raz na klasę formularza, bez requestu).
         lambda: _pole(
-            "Jednostka",
+            _("Jednostka"),
             Jednostka,
             "bpp:public-jednostka-autocomplete",
             queryset=_jednostka_queryset(),
@@ -129,7 +130,7 @@ POZIOMY = {
         True,
         _base_wydzial,
         lambda: _pole(
-            "Wydział",
+            _("Wydział"),
             Jednostka,
             "bpp:public-jednostka-toplevel-autocomplete",
             queryset=_wydzial_queryset(),

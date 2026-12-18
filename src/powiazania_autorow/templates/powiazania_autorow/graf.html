@@ -1,13 +1,14 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load static %}
 
 {% block extratitle %}Sieć powiązań — {{ autor }}{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "bpp:browse_autorzy" %}">Autorzy</a></li>
+    <li><a href="{% url "bpp:browse_autorzy" %}">{% translate "Autorzy" %}</a></li>
     <li><a href="{{ autor.get_absolute_url }}">{{ autor }}</a></li>
-    <li class="current">Sieć powiązań</li>
+    <li class="current">{% translate "Sieć powiązań" %}</li>
 {% endblock %}
 
 {% block content %}
@@ -74,10 +75,10 @@
         <div>
             <label style="display: block;">Rok (od–do)</label>
             <input type="number" id="graf-rok-od" autocomplete="off"
-                   placeholder="od"
+                   placeholder="{% translate "od" %}"
                    style="margin: 0; height: 2.4rem; width: 104px;">
             <input type="number" id="graf-rok-do" autocomplete="off"
-                   placeholder="do"
+                   placeholder="{% translate "do" %}"
                    style="margin: 0; height: 2.4rem; width: 104px;">
         </div>
         <div style="position: relative;">
@@ -94,7 +95,7 @@
                         border-radius: 4px; box-shadow: 0 4px 14px rgba(0,0,0,.18);
                         padding: 8px;">
                 <input type="search" id="graf-zrodla-filter" autocomplete="off"
-                       placeholder="filtruj…" style="width: 100%; margin: 0 0 4px;">
+                       placeholder="{% translate "filtruj…" %}" style="width: 100%; margin: 0 0 4px;">
                 <div style="text-align: right; margin-bottom: 4px;">
                     <a href="#" id="graf-zrodla-clear"
                        style="font-size: 12px;">odznacz wszystko</a>
@@ -107,7 +108,7 @@
                 Szukaj autora
             </label>
             <input type="search" id="graf-szukaj" autocomplete="off"
-                   placeholder="nazwisko…"
+                   placeholder="{% translate "nazwisko…" %}"
                    style="margin: 0; height: 2.4rem; width: 180px;">
         </div>
         <div title="Pokaż powiązania między widocznymi autorami (poza drzewem)">

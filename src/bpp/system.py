@@ -55,6 +55,7 @@ from bpp.models import (
     Rodzaj_Zrodla,
     RodzajJednostki,
     Status_Korekty,
+    Tlumaczenie,
     Typ_Identyfikatora_Autora,
     Typ_KBN,
     Typ_Odpowiedzialnosci,
@@ -262,7 +263,9 @@ groups = {
         ModelAdminColumn,
         ModelAdmin,
     ],
-    "web": [Site, Favicon, FaviconImg, Article, Template],
+    # Tłumaczenia tekstów interfejsu z panelu (FD 669) — wygląd strony WWW,
+    # w menu „WWW”.
+    "web": [Site, Favicon, FaviconImg, Article, Template, Tlumaczenie],
     "raporty": [
         flexible_models.Report,
         flexible_models.ReportElement,

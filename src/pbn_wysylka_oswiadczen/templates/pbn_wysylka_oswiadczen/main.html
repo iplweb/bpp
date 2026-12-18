@@ -1,11 +1,12 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load static %}
 
 {% block title %}Wysyłka oświadczeń do PBN - {{ block.super }}{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li class="current">Wysyłka oświadczeń do PBN</li>
+    <li class="current">{% translate "Wysyłka oświadczeń do PBN" %}</li>
 {% endblock %}
 
 {% block content %}
@@ -49,7 +50,7 @@
                 <div class="row">
                     <div class="medium-12 columns">
                         <label for="tytul">Tytul (zawiera):</label>
-                        <input type="text" id="tytul" name="tytul" value="{{ tytul }}" placeholder="Wpisz fragment tytulu...">
+                        <input type="text" id="tytul" name="tytul" value="{{ tytul }}" placeholder="{% translate "Wpisz fragment tytułu..." %}">
                     </div>
                 </div>
                 <div class="row">

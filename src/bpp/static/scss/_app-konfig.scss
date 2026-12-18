@@ -11,6 +11,9 @@
 // Konfigurator w przeglądarce podaje własną ścieżkę.
 $cfg-czcionki-url: "../bpp/fonts" !default;
 
+// Szerokość treści „Szeroka (1600 px)” — ustawia motyw-konfig.js.
+$cfg-szeroka-tresc: false !default;
+
 @import "settings";
 
 // Wybrane zaokrąglenie — zapamiętane, bo _callouts.scss (przez common)
@@ -1059,6 +1062,24 @@ a:focus-visible,
 button:focus-visible {
   outline: 2px solid $primary-color;
   outline-offset: 2px;
+}
+
+// --- Szeroka treść: boczny margines rosnący z oknem (FD#635) ----------------
+// Przy oknie węższym niż 1600 px treść wypełnia całe okno, a zwykły padding
+// kontenera (15 px) zostawia ją prawie przy krawędzi. Od 1024 px (large)
+// odstęp treści od krawędzi okna (pusty pas obok kontenera + padding) to co
+// najmniej 2,5% szerokości okna: padding uzupełnia to, czego nie daje pas
+// obok kontenera, ale nie spada poniżej zwykłych 15 px. Wzór jest ciągły —
+// szersze okno nigdy nie daje węższej treści. Standardowej szerokości reguła
+// nie dotyczy.
+@if $cfg-szeroka-tresc {
+  @media screen and (min-width: 64em) {
+    .grid-container:not(.full) {
+      $pas-obok: max(0px, (100vw - $grid-container) / 2);
+      padding-left: max(0.9375rem, 2.5vw - #{$pas-obok});
+      padding-right: max(0.9375rem, 2.5vw - #{$pas-obok});
+    }
+  }
 }
 
 // Print styles — MUSZĄ być ostatnie (Foundation emituje własny @media print).

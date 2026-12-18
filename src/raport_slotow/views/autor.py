@@ -8,6 +8,7 @@ from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.functional import cached_property
+from django.utils.translation import gettext
 from django.views.generic import FormView, TemplateView
 from django_tables2 import MultiTableMixin, RequestConfig
 from formdefaults.helpers import FormDefaultsMixin
@@ -43,7 +44,7 @@ class WyborOsoby(
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["title"] = "Wybór autora"
+        context["title"] = gettext("Wybór autora")
         return context
 
     def get_form_kwargs(self):

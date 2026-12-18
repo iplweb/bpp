@@ -199,7 +199,7 @@ RUN echo "Building from git commit: ${GIT_SHA}"
 
 COPY . .
 
-RUN /app/.venv/bin/python src/manage.py compilemessages -v0 -l pl --traceback
+RUN /app/.venv/bin/python src/manage.py compilemessages -v0 -l pl -l en --traceback
 
 # R5: collectstatic wymaga `node_modules` przez YarnFinder — uruchamiamy
 # go teraz, w builder stage, aby staticroot był pre-populowany, a runtime
@@ -509,7 +509,7 @@ COPY .github/workflows/build-docker-images.yml \
      .github/workflows/tests.yml \
      /src/.github/workflows/
 
-RUN /opt/venv/bin/python src/manage.py compilemessages -v0 -l pl --traceback
+RUN /opt/venv/bin/python src/manage.py compilemessages -v0 -l pl -l en --traceback
 
 
 ##############################################################################

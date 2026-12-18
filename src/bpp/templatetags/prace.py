@@ -3,6 +3,8 @@ import json
 from django.template import Library
 from django.utils.html import format_html, format_html_join
 from django.utils.safestring import mark_safe
+from django.utils.translation import get_language
+from django.utils.translation import gettext as _
 
 register = Library()
 
@@ -486,6 +488,23 @@ def autorzy_skrocony(context, praca, uczelnia=None):
     return praca.autorzy_dla_opisu_skrocony(uczelnia=uczelnia, zwijaj=zwijaj)
 
 
+def _imie_nazwisko_z_tytulem(osoba):
+    """„Imię Nazwisko” z tytułem do dymka: po polsku cały tytuł przed
+    imieniem („dr Jan Kowalski”), po angielsku wg
+    ``Tytul.skroty_przy_nazwisku`` („Prof. Jan Kowalski, PhD”)."""
+    tytul = getattr(osoba, "tytul", None)
+    przed, po = ("", "")
+    if tytul is not None:
+        przed, po = tytul.skroty_przy_nazwisku()
+        if get_language() != "en":
+            przed, po = po, ""
+    czesci = [przed, osoba.imiona or "", osoba.nazwisko or ""]
+    pelne = " ".join(c for c in czesci if c)
+    if pelne and po:
+        pelne += ", " + po
+    return pelne
+
+
 def opis_afiliacji_autora(autor):
     """Linie dymka przy nazwisku autora na stronie rekordu (FD#671):
     pełne imię i nazwisko z tytułem naukowym, afiliacja autora W TEJ PRACY
@@ -503,13 +522,7 @@ def opis_afiliacji_autora(autor):
     osoba = getattr(autor, "autor", None)
     if osoba is not None:
         # Na liście autor bywa zapisany z inicjałem — w dymku pełne dane.
-        tytul = getattr(osoba, "tytul", None)
-        czesci = [
-            tytul.skrot if tytul is not None else "",
-            osoba.imiona or "",
-            osoba.nazwisko or "",
-        ]
-        pelne = " ".join(c for c in czesci if c)
+        pelne = _imie_nazwisko_z_tytulem(osoba)
         if pelne:
             linie.append(pelne)
 
@@ -517,22 +530,26 @@ def opis_afiliacji_autora(autor):
     if jednostka is not None:
         if jednostka.skupia_pracownikow:
             uczelnia = getattr(jednostka, "uczelnia", None)
-            miejsce = jednostka.nazwa
+            miejsce = jednostka.nazwa_wyswietlana
             if uczelnia is not None:
-                miejsce = f"{miejsce}, {uczelnia.nazwa}"
+                miejsce = f"{miejsce}, {uczelnia.nazwa_wyswietlana}"
             if getattr(autor, "afiliuje", True):
-                linie.append(f"Afiliacja: {miejsce}")
+                linie.append(_("Afiliacja: %(miejsce)s") % {"miejsce": miejsce})
             else:
-                linie.append(f"Jednostka: {miejsce} (bez afiliacji)")
+                linie.append(
+                    _("Jednostka: %(miejsce)s (bez afiliacji)") % {"miejsce": miejsce}
+                )
         else:
             # Obca jednostka — przypisanie do uczelni byłoby mylące.
-            linie.append(f"Jednostka: {jednostka.nazwa}")
+            linie.append(
+                _("Jednostka: %(miejsce)s") % {"miejsce": jednostka.nazwa_wyswietlana}
+            )
 
     dyscyplina = getattr(autor, "dyscyplina_naukowa", None)
     if dyscyplina is not None:
-        tekst = f"Dyscyplina: {dyscyplina.nazwa}"
+        tekst = _("Dyscyplina: %(nazwa)s") % {"nazwa": dyscyplina.nazwa_wyswietlana}
         if not getattr(autor, "przypieta", True):
-            tekst += " (odpięta)"
+            tekst += " " + _("(odpięta)")
         linie.append(tekst)
 
     orcid = getattr(osoba, "orcid", None) if osoba is not None else None

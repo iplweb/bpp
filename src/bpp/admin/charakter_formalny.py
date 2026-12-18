@@ -3,11 +3,13 @@ from mptt.admin import DraggableMPTTAdmin
 
 from ..models import Charakter_Formalny  # Publikacja_Habilitacyjna
 from .core import BaseBppAdminMixin, RestrictDeletionToAdministracjaGroupMixin
+from .helpers.wersja_angielska import WersjaAngielskaAdminMixin
 from .nieuzywane import UkryjNieuzywaneMixin
 
 
 # Proste tabele
 class Charakter_FormalnyAdmin(
+    WersjaAngielskaAdminMixin,
     UkryjNieuzywaneMixin,
     RestrictDeletionToAdministracjaGroupMixin,
     BaseBppAdminMixin,

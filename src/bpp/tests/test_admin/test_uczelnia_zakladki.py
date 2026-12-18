@@ -40,6 +40,7 @@ def test_formularz_uczelni_ma_zakladki(admin_client, uczelnia):
     zakladki = re.findall(r'data-grp-tab="([^"]+)"', tresc)
     assert zakladki == [
         "ogolne",
+        "en",
         "wyglad",
         "rekord",
         "profil",

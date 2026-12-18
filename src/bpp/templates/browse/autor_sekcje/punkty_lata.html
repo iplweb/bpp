@@ -1,9 +1,10 @@
+{% load i18n %}
 {# Punkty / sloty autora w latach. Oczekuje: dane.wiersze (rekord__rok, pkd, sloty). #}
 <div class="author-info-section autor-page__sekcja">
     <h3><i class="fi-graph-trend autor-page__icon--mr-sm"></i>{{ nazwa }}</h3>
     <table class="autor-page__staty">
         <thead>
-            <tr><th>Rok</th><th>Punkty (PKdAut)</th><th>Sloty</th></tr>
+            <tr><th>{% translate "Rok" %}</th><th>{% translate "Punkty (PKdAut)" %}</th><th>{% translate "Sloty" %}</th></tr>
         </thead>
         <tbody>
             {% for w in dane.wiersze %}

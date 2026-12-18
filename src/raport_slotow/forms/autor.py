@@ -10,6 +10,7 @@ from crispy_forms_foundation.layout import (
 from dal import autocomplete
 from django import forms
 from django.core.exceptions import ValidationError
+from django.utils.translation import gettext_lazy
 
 from bpp.models import Autor, Uczelnia
 from bpp.util import formdefaults_html_after, formdefaults_html_before, year_last_month
@@ -21,7 +22,7 @@ from . import OUTPUT_FORMATS_WITH_PDF
 
 class AutorRaportSlotowForm(forms.Form):
     obiekt = forms.ModelChoiceField(
-        label="Autor",
+        label=gettext_lazy("Autor"),
         queryset=Autor.objects.all(),
         widget=autocomplete.ModelSelect2(url="bpp:public-autor-autocomplete"),
     )
@@ -29,30 +30,37 @@ class AutorRaportSlotowForm(forms.Form):
     od_roku = forms.IntegerField(initial=year_last_month, min_value=2016)
     do_roku = forms.IntegerField(initial=Uczelnia.objects.do_roku_default)
 
-    minimalny_pk = forms.IntegerField(label="Minimalna wartość PK pracy", initial=0)
+    minimalny_pk = forms.IntegerField(
+        label=gettext_lazy("Minimalna wartość PK pracy"), initial=0
+    )
 
     dzialanie = forms.ChoiceField(
         label="Wygeneruj",
         choices=(
             (
                 const.DZIALANIE_WSZYSTKO,
-                "prace autora z punktacją dla dyscyplin za dany okres",
+                gettext_lazy("prace autora z punktacją dla dyscyplin za dany okres"),
             ),
-            (const.DZIALANIE_SLOT, "zbierz najlepsze prace do zadanej wielkości slotu"),
+            (
+                const.DZIALANIE_SLOT,
+                gettext_lazy("zbierz najlepsze prace do zadanej wielkości slotu"),
+            ),
         ),
         initial="wszystko",
         widget=forms.RadioSelect,
     )
 
     slot = forms.DecimalField(
-        label="Zadana wielkość slotu",
+        label=gettext_lazy("Zadana wielkość slotu"),
         required=False,
         max_digits=8,
         decimal_places=4,
     )
 
     _export = forms.ChoiceField(
-        label="Format wyjściowy", choices=OUTPUT_FORMATS_WITH_PDF, required=True
+        label=gettext_lazy("Format wyjściowy"),
+        choices=OUTPUT_FORMATS_WITH_PDF,
+        required=True,
     )
 
     def clean_obiekt(self):
@@ -117,7 +125,7 @@ class AutorRaportSlotowForm(forms.Form):
         self.helper.form_action = "."
         self.helper.layout = Layout(
             Fieldset(
-                "Wybierz parametry",
+                gettext_lazy("Wybierz parametry"),
                 formdefaults_html_before(self),
                 Row(Column("obiekt", css_class="large-12 small-12")),
                 Row(Column("dzialanie", css_class="large-12 small-12")),
@@ -133,7 +141,7 @@ class AutorRaportSlotowForm(forms.Form):
             ButtonHolder(
                 Submit(
                     "submit",
-                    "Pobierz raport",
+                    gettext_lazy("Pobierz raport"),
                     css_id="id_submit",
                     css_class="submit button",
                 ),

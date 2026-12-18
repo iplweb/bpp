@@ -1,12 +1,13 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 {% block extratitle %}
-    Zaloguj się
+    {% translate "Zaloguj się" %}
 {% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li class="current">Logowanie</li>
+    <li class="current">{% translate "Logowanie" %}</li>
 {% endblock %}
 
 {% block content %}
@@ -19,7 +20,7 @@
                 <div style="margin-top: 1rem;">
                     <a href="{% url "bpp:microsoft_auth_redirect" %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}"
                        class="button expanded">
-                        Zaloguj się kontem Microsoft
+                        {% translate "Zaloguj się kontem Microsoft" %}
                     </a>
                 </div>
                 {% endif %}
@@ -28,19 +29,18 @@
                     <a href="{% url "orcid_integration:login" %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}"
                        class="button expanded"
                        style="background-color: #a6ce39; color: #fff;">
-                        Zaloguj się przez ORCID
+                        {% translate "Zaloguj się przez ORCID" %}
                     </a>
                 </div>
                 {% endif %}
                 {% if not microsoft_login_enabled %}
-                <a href="{% url "password_reset" %}">Zapomniałem/am hasła.</a>
+                <a href="{% url "password_reset" %}">{% translate "Zapomniałem/am hasła." %}</a>
                 {% endif %}
             {% else %}
                 <h1>Konto zalogowane do systemu</h1>
                 <p>
-                Jesteś już zalogowany/a.</p><p>
-                Jeżeli trafiasz na tą stronę po kliknięciu linku do jakiejś funkcji, może to oznaczać
-                że Twoje konto nie posiada odpowiednich uprawnień do skorzystania z niej.
+                {% translate "Jesteś już zalogowany/a." %}</p><p>
+                {% translate "Jeżeli trafiasz na tą stronę po kliknięciu linku do jakiejś funkcji, może to oznaczać że Twoje konto nie posiada odpowiednich uprawnień do skorzystania z niej." %}
             </p>
             {% endif %}
         </div>

@@ -1,12 +1,13 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load static %}
 
 {% block title %}BPP oświadczenia nie wysłane do PBN - {{ block.super }}{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url 'komparator_pbn:main' %}">Komparator PBN</a></li>
-    <li class="current">BPP oświadczenia nie wysłane do PBN</li>
+    <li><a href="{% url 'komparator_pbn:main' %}">{% translate "Komparator PBN" %}</a></li>
+    <li class="current">{% translate "BPP oświadczenia nie wysłane do PBN" %}</li>
 {% endblock %}
 
 {% block content %}
@@ -33,7 +34,7 @@
                     </div>
                     <div class="medium-6 columns">
                         <label for="q">Szukaj:</label>
-                        <input type="text" name="q" id="q" value="{{ query }}" placeholder="Tytuł, autor, jednostka...">
+                        <input type="text" name="q" id="q" value="{{ query }}" placeholder="{% translate "Tytuł, autor, jednostka..." %}">
                     </div>
                     <div class="medium-2 columns">
                         <label>&nbsp;</label>

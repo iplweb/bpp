@@ -185,7 +185,7 @@ $(CSS_STAMP): $(SCSS_SOURCES) $(JS_SOURCES) $(NODE_MODULES)
 	@touch $(CSS_STAMP)
 
 $(MO_FILES): $(PO_FILES)
-	uv run python src/manage.py compilemessages --locale=pl --ignore=site-packages
+	uv run python src/manage.py compilemessages --locale=pl --locale=en --ignore=site-packages
 
 assets: $(CSS_STAMP) $(MO_FILES) ## Zbuduj frontend (CSS + .mo); uruchamia `yarn install` jeśli trzeba
 

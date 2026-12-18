@@ -10,11 +10,13 @@ from django.db.models.expressions import RawSQL
 from django.db.models.query_utils import Q
 from django.utils.html import escape, format_html
 from django.utils.text import capfirst
+from django.utils.translation import gettext_lazy as _
 from queryset_sequence import QuerySetSequence
 
 from bpp.models import Uczelnia
 from bpp.models.autor import Autor
 from bpp.models.cache import Rekord
+from bpp.models.jednostka import Jednostka
 from bpp.models.konferencja import Konferencja
 from bpp.models.patent import Patent
 from bpp.models.praca_doktorska import Praca_Doktorska
@@ -22,6 +24,7 @@ from bpp.models.praca_habilitacyjna import Praca_Habilitacyjna
 from bpp.models.profile import BppUser
 from bpp.models.wydawnictwo_ciagle import Wydawnictwo_Ciagle
 from bpp.models.wydawnictwo_zwarte import Wydawnictwo_Zwarte
+from bpp.models.zrodlo import Zrodlo
 from bpp.permissions import moze_wprowadzac_dane
 from bpp.util.isbn import adnotacje_isbn, warunek_po_isbn
 from bpp.util.orm import build_fulltext_search_query
@@ -90,6 +93,16 @@ class DjangoModel:
         return self.verbose_name
 
 
+#: Nazwy grup wyników publicznego wyszukiwania (FD 669) — polskie msgid
+#: równe dotychczasowym ``verbose_name`` modeli.
+NAZWY_GRUP_WYSZUKIWANIA = {
+    Autor: _("Autor"),
+    Jednostka: _("Jednostka"),
+    Zrodlo: _("Źródło"),
+    Rekord: _("Rekord"),
+}
+
+
 class GlobalNavigationAutocomplete(
     SanitizedAutocompleteMixin, Select2QuerySetSequenceView
 ):
@@ -129,6 +142,18 @@ class GlobalNavigationAutocomplete(
             return result.opis_bibliograficzny_cache
         return escape(str(result))
 
+    def get_model_name(self, model):
+        """Nazwa grupy wyników w języku strony (FD 669).
+
+        Domyślnie DAL bierze ``verbose_name`` modelu — po polsku w każdym
+        języku. Grupy publicznego wyszukiwania tłumaczymy tutaj; tekst
+        polski zostaje taki jak dotąd.
+        """
+        nazwa = NAZWY_GRUP_WYSZUKIWANIA.get(model)
+        if nazwa is not None:
+            return nazwa
+        return super().get_model_name(model)
+
     def get_results(self, context):
         """Return a list of results usable by Select2.
 
@@ -145,6 +170,9 @@ class GlobalNavigationAutocomplete(
             {
                 "id": None,
                 "text": capfirst(self.get_model_name(model)),
+                # Stały klucz grupy (np. do ikony w JS) — niezależny od
+                # języka, w którym jest ``text``.
+                "klucz": model._meta.model_name,
                 "children": [
                     {
                         "id": self.get_result_value(result),

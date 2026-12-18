@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load polish_inflection %}
+{% extends "base.html" %}{% load i18n odmiana %}
 
 {% load columns %}
 {% load static %}
@@ -8,7 +8,7 @@
 {% endblock %}
 
 {% block extratitle %}
-    Indeks {% odmien nazwa_indeksu|default:nazwa_jednostki "dopelniacz" liczba="mnoga" %}{% if wybrana != None %} - litera {{ wybrana }}{% endif %}
+    {% odmien nazwa_indeksu|default:nazwa_jednostki "dopelniacz" liczba="mnoga" as nazwy_indeksu %}{% blocktranslate %}Indeks {{ nazwy_indeksu }}{% endblocktranslate %}{% if wybrana != None %} - {% translate "litera" %} {{ wybrana }}{% endif %}
 {% endblock %}
 
 {% block breadcrumbs %}
@@ -20,7 +20,7 @@
     </li>
 
     {% if wybrana != None %}
-        <li class="current">litera {{ wybrana }}</li>
+        <li class="current">{% translate "litera" %} {{ wybrana }}</li>
     {% endif %}
 {% endblock %}
 
@@ -32,15 +32,16 @@
         <div class="grid-x grid-margin-x align-middle">
             <div class="cell auto">
                 <h2>
-                    <i class="fi-home"></i>Indeks {% odmien nazwa_indeksu|default:nazwa_jednostki "dopelniacz" liczba="mnoga" %}
-                    {% if wybrana %} - litera {{ wybrana }}{% endif %}
+                    {% odmien nazwa_indeksu|default:nazwa_jednostki "dopelniacz" liczba="mnoga" as nazwy_indeksu %}
+                    <i class="fi-home"></i>{% blocktranslate %}Indeks {{ nazwy_indeksu }}{% endblocktranslate %}
+                    {% if wybrana %} - {% translate "litera" %} {{ wybrana }}{% endif %}
                 </h2>
                 {% if paginator %}
                     <p>
                         {% if object_list %}
-                            Wyświetlono {{ object_list|length }} z {{ paginator.count }} {% odmien nazwa_indeksu|default:nazwa_jednostki "dopelniacz" liczba="mnoga" %}
+                            {% blocktranslate trimmed with liczba=object_list|length wszystkich=paginator.count %}Wyświetlono {{ liczba }} z {{ wszystkich }} {{ nazwy_indeksu }}{% endblocktranslate %}
                         {% else %}
-                            Brak {% odmien nazwa_indeksu|default:nazwa_jednostki "dopelniacz" liczba="mnoga" %} do wyświetlenia
+                            {% blocktranslate trimmed %}Brak {{ nazwy_indeksu }} do wyświetlenia{% endblocktranslate %}
                         {% endif %}
                     </p>
                 {% endif %}
@@ -60,7 +61,7 @@
                     </span>
                     <input type="text"
                            name="search"
-                           placeholder="Wpisz część nazwy i wciśnij ENTER..."
+                           placeholder="{% translate "Wpisz część nazwy i wciśnij ENTER..." %}"
                            value="{{ flt|default:'' }}"
                            class="input-group-field"
                            id="search_form_input" autofocus/>
@@ -79,7 +80,7 @@
                     <!-- All Button -->
                     <a href="{{ browse_jednostki }}"
                        class="letter-pill {% if wybrana == None %}active{% endif %}">
-                        Wszystkie
+                        {% translate "Wszystkie" %}
                     </a>
 
                     <!-- Letter Buttons -->
@@ -112,7 +113,7 @@
                             <div class="jednostka-name">
                                                                 <i class="fi-home"></i>
 <a href="{% url "bpp:browse_jednostka" item.slug %}">
-                                    {{ item.nazwa }}
+                                    {{ item.nazwa_wyswietlana }}
                                 </a>
                             </div>
 
@@ -120,14 +121,14 @@
                                 {% if uczelnia.uzywaj_wydzialow and item.wydzial %}
                                     <div>
                                         <i class="fi-foundation"></i>
-                                        {{ item.wydzial.nazwa}}
+                                        {{ item.wydzial.nazwa_wyswietlana }}
                                     </div>
                                 {% endif %}
 
                                 {% if item.liczba_autorow > 0 %}
                                     <div>
                                         <i class="fi-torsos-all"></i>
-                                        {{ item.liczba_autorow }} {% if item.liczba_autorow == 1 %}autor{% elif item.liczba_autorow < 5 %}autorów{% else %}autorów{% endif %}
+                                        {% blocktranslate trimmed count licznik=item.liczba_autorow %}{{ licznik }} autor{% plural %}{{ licznik }} autorów{% endblocktranslate %}
                                     </div>
                                 {% endif %}
                             </div>
@@ -137,13 +138,14 @@
     {% else %}
         <div class="callout warning jednostki__brak-wynikow">
             <h4>
-                <i class="fi-alert"></i>Nie znaleziono {% odmien nazwa_indeksu|default:nazwa_jednostki "dopelniacz" liczba="mnoga" %}
+                <i class="fi-alert"></i>{% blocktranslate trimmed %}Nie znaleziono {{ nazwy_indeksu }}{% endblocktranslate %}
             </h4>
             <p>
-                Brak {% odmien nazwa_indeksu|default:nazwa_jednostki "dopelniacz" liczba="mnoga" %} spełniających podane kryteria wyszukiwania.
+                {% blocktranslate trimmed %}Brak {{ nazwy_indeksu }} spełniających podane kryteria wyszukiwania.{% endblocktranslate %}
             </p>
             <a href="{% url browse_url_name|default:"bpp:browse_jednostki" %}" class="button">
-                <i class="fi-arrow-left"></i>Pokaż wszystkie {% odmien nazwa_indeksu|default:nazwa_jednostki "wolacz" liczba="mnoga" %}
+                {% odmien nazwa_indeksu|default:nazwa_jednostki "wolacz" liczba="mnoga" as nazwy_wolacz %}
+                <i class="fi-arrow-left"></i>{% blocktranslate trimmed %}Pokaż wszystkie {{ nazwy_wolacz }}{% endblocktranslate %}
             </a>
         </div>
     {% endif %}
@@ -152,15 +154,15 @@
     {% if is_paginated %}
         <div class="modern-pagination">
             <div class="pagination-info">
-                Strona {{ page_obj.number }} z {{ paginator.num_pages }}
+                {% blocktranslate trimmed with numer=page_obj.number stron=paginator.num_pages %}Strona {{ numer }} z {{ stron }}{% endblocktranslate %}
                 ({{ paginator.count }} {% odmiana_liczebnikowa nazwa_indeksu|default:nazwa_jednostki paginator.count %})
             </div>
 
-            <ul class="pagination" role="navigation" aria-label="Pagination">
+            <ul class="pagination" role="navigation" aria-label="{% translate "Stronicowanie" %}">
                 {% if page_obj.has_previous %}
                     <li>
                         <a href="?page={{ page_obj.previous_page_number }}{% if flt %}&search={{ flt }}{% endif %}{% if wybrana %}&literka={{ wybrana }}{% endif %}">
-                            <i class="fi-arrow-left"></i>Poprzednia
+                            <i class="fi-arrow-left"></i>{% translate "Poprzednia" %}
                         </a>
                     </li>
                 {% endif %}
@@ -198,7 +200,7 @@
                 {% if page_obj.has_next %}
                     <li>
                         <a href="?page={{ page_obj.next_page_number }}{% if flt %}&search={{ flt }}{% endif %}{% if wybrana %}&literka={{ wybrana }}{% endif %}">
-                            Następna<i class="fi-arrow-right"></i>
+                            {% translate "Następna" %}<i class="fi-arrow-right"></i>
                         </a>
                     </li>
                 {% endif %}

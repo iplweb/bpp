@@ -28,6 +28,8 @@ from django.utils.http import (
     content_disposition_header,
     url_has_allowed_host_and_scheme,
 )
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 
@@ -125,6 +127,13 @@ PUBLIKACJE = "publikacje"
 STRESZCZENIA = "streszczenia"
 INNE = "inne"
 TYPY = [PUBLIKACJE, STRESZCZENIA, INNE]
+#: Etykiety typów w menu „Według typu” (wartość ``typ`` idzie do wyszukiwarki
+#: po polsku, FD 669).
+ETYKIETY_TYPOW = {
+    PUBLIKACJE: gettext_lazy("publikacje"),
+    STRESZCZENIA: gettext_lazy("streszczenia"),
+    INNE: gettext_lazy("inne"),
+}
 
 
 def invalidate_uczelnia_cache_on_article_change(sender, instance, **kwargs):
@@ -608,7 +617,10 @@ def liczby_prac_zrodla(zrodlo, uczelnia=None, redaktor=False):
 
 #: Pozycje „Książki” / „Rozdziały” w menu przycisku prac na stronie wydawcy
 #: (``wartosc`` z ``podzial_wydawcy`` → nazwa w menu).
-RODZAJE_W_MENU_WYDAWCY = {"książka": "Książki", "rozdział": "Rozdziały"}
+RODZAJE_W_MENU_WYDAWCY = {
+    "książka": gettext_lazy("Książki"),
+    "rozdział": gettext_lazy("Rozdziały"),
+}
 
 
 def liczby_prac_wydawcy(wydawca, uczelnia=None, redaktor=False):
@@ -892,7 +904,7 @@ class AutorView(
         pk = self.object.pk
         linki = [
             {
-                "label": f"Raport za rok {rok_prac}",
+                "label": _("Raport za rok %(rok)s") % {"rok": rok_prac},
                 "url": reverse(
                     "nowe_raporty:raport_generuj",
                     args=["raport-autorow", pk, rok_prac, rok_prac],
@@ -902,7 +914,7 @@ class AutorView(
         if _opcja_uczelni_pozwala(uczelnia, "raport_autora_za_4_lata", request):
             linki.append(
                 {
-                    "label": "Raport za ostatnie 4 lata",
+                    "label": _("Raport za ostatnie 4 lata"),
                     "url": reverse(
                         "nowe_raporty:raport_generuj",
                         args=["raport-autorow", pk, rok - 3, rok],
@@ -911,7 +923,7 @@ class AutorView(
             )
         linki.append(
             {
-                "label": "Raport szczegółowy…",
+                "label": _("Raport szczegółowy…"),
                 # ?obiekt=<pk> → formularz raportu od razu z wybranym autorem
                 # (RaportFormView.get_initial czyta ten parametr).
                 "url": (
@@ -1297,7 +1309,9 @@ class AutorzyView(Browser):
                 "poprzednie_nazwiska",
                 "pokazuj_poprzednie_nazwiska",
                 "aktualna_jednostka__nazwa",
+                "aktualna_jednostka__nazwa_en",
                 "aktualna_jednostka__wydzial__nazwa",
+                "aktualna_jednostka__wydzial__nazwa_en",
                 "aktualna_jednostka__uczelnia__skrot",
             )
             .order_by("nazwisko", "imiona")
@@ -1440,7 +1454,7 @@ class JednostkiView(Browser):
         # ``Jednostka`` to predykat na jednokolumnowym tsvectorze bez JOIN-a,
         # a ``scope_jednostki_do_uczelni`` porównuje skalarny FK.
         ret = (
-            qry.only("nazwa", "slug", "wydzial")
+            qry.only("nazwa", "nazwa_en", "slug", "wydzial")
             .select_related("wydzial")
             .annotate(liczba_autorow=Count("aktualna_jednostka"))
         )
@@ -1637,7 +1651,7 @@ class WydawcaView(
             if podzial["wykresy_kategorii"]:
                 # „Książki/Rozdziały w latach” zastępują wspólny wykres prac.
                 wykresy = podzial["wykresy_kategorii"] + [
-                    w for w in wykresy if w["nazwa"] != "Publikacje w latach"
+                    w for w in wykresy if w.get("klucz") != "liczba"
                 ]
             if wykresy:
                 context["wykresy"] = {"wykresy": wykresy}

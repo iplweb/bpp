@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load static liveops %}
 
 {% block extratitle %}
@@ -7,8 +8,8 @@
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "import_polon:index" %}">import POLON</a></li>
-    <li class="current">import {{ object.nazwa_pliku }}</li>
+    <li><a href="{% url "import_polon:index" %}">{% translate "import POLON" %}</a></li>
+    <li class="current">{% translate "import" %} {{ object.nazwa_pliku }}</li>
 {% endblock %}
 
 {% block content %}

@@ -45,6 +45,7 @@ from bpp.views.sentry_tester import (
 )
 from django_bpp.freshdesk import widget_token_view
 from django_bpp.health import health_check
+from django_bpp.jezyk import ustaw_jezyk
 from django_bpp.views import HTMXAwareLoginView
 
 admin.autodiscover()
@@ -474,6 +475,8 @@ urlpatterns = (
             name="freshdesk_widget_token",
         ),
         url(r"^$", root, name="root"),
+        # Przełącznik języka PL / EN (FD 669), POST z polami language + next.
+        path("jezyk/", ustaw_jezyk, name="set_language"),
         url(
             r"^messages/",
             # Widoki BPP (tylko POST), nazwy jak w messages_extends.urls.

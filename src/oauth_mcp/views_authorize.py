@@ -9,9 +9,21 @@ from urllib.parse import urlencode
 
 from django.shortcuts import redirect
 from django.urls import reverse
+from django.utils.translation import gettext_noop
 from oauth2_provider.views import AuthorizationView
 
 from bpp.permissions import moze_wprowadzac_dane
+
+#: Opisy zakresów z ``OAUTH2_PROVIDER["SCOPES"]`` (settings) — tu tylko, żeby
+#: trafiły do katalogu tłumaczeń; szablon zgody tłumaczy je ``{% translate %}``
+#: (FD 669). Przy zmianie opisu w settings zmień go także tutaj.
+OPISY_ZAKRESOW = (
+    gettext_noop("Odczyt danych BPP w Twoim imieniu"),
+    gettext_noop(
+        "Tworzenie i poprawianie rekordów prac w Twoim imieniu "
+        "(tylko gdy masz uprawnienia redaktora)"
+    ),
+)
 
 #: Nazwa pola potwierdzenia na ekranie zgody (zakres ``write``).
 POLE_POTWIERDZENIA = "rozumiem_ryzyko_ai"

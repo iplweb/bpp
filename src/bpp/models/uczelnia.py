@@ -17,13 +17,14 @@ from django.db.models import SET_NULL, Max, URLField
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 from django.urls.base import reverse
+from django.utils import translation
 from model_utils import Choices
 from tinymce.models import HTMLField
 
 from bpp.fields import EncryptedTextField
 from bpp.liczniki_strony_glownej import LICZNIKI_CHOICES
 from bpp.models import ModelZAdnotacjami, NazwaISkrot
-from bpp.models.abstract import ModelZPBN_ID, NazwaWDopelniaczu
+from bpp.models.abstract import ModelZPBN_ID, NazwaAngielska, NazwaWDopelniaczu
 from bpp.models.soft_delete import BppSoftDeleteManager, BppSoftDeleteSlownikMixin
 from bpp.stary_slug import AutoSlugFieldZHistoria
 from bpp.util.pamiec_zadania import zapamietaj
@@ -303,6 +304,7 @@ class Uczelnia(
     ModelZAdnotacjami,
     ModelZPBN_ID,
     NazwaISkrot,
+    NazwaAngielska,
     NazwaWDopelniaczu,
 ):
     """Uczelnia (tenant). Kosz: tylko uczelnia bez jednostek
@@ -420,6 +422,25 @@ class Uczelnia(
         "Tytuł strony głównej",
         default="Bibliografia Publikacji Pracowników",
         help_text="HTML z tytułem strony głównej. Możesz użyć tagów HTML do formatowania.",
+    )
+
+    # FD 669: wersja angielska nazwy w dopełniaczu, tytułu i komunikatu.
+    nazwa_dopelniacz_en = models.CharField(
+        "Nazwa angielska w dopełniaczu",
+        max_length=512,
+        blank=True,
+        default="",
+        help_text="Forma dzierżawcza nazwy angielskiej, np. „Medical "
+        "Institute's”. Pokazywana w angielskiej wersji strony głównej przed "
+        "tytułem strony. Puste = utworzona z nazwy angielskiej (dopisek "
+        "„'s”), a bez nazwy angielskiej — nazwa polska.",
+    )
+    tytul_strony_glownej_en = models.TextField(
+        "Tytuł strony głównej po angielsku",
+        blank=True,
+        default="",
+        help_text="HTML z tytułem strony głównej w wersji angielskiej. Puste "
+        "= tytuł polski (a gdy to tytuł domyślny — angielska nazwa systemu).",
     )
 
     pbn_uid = models.ForeignKey(
@@ -685,6 +706,13 @@ class Uczelnia(
         help_text="Wyróżniona ramka z tym tekstem pod tytułem strony głównej, "
         "widoczna dla wszystkich, np. „Baza jest uzupełniana — dane sprzed "
         "2026 r. nie są kompletne.” Puste = brak komunikatu.",
+    )
+    komunikat_strony_glownej_en = HTMLField(
+        "Komunikat na stronie głównej po angielsku",
+        blank=True,
+        default="",
+        help_text="Komunikat w angielskiej wersji strony głównej. Puste = "
+        "komunikat polski (o ile jest).",
     )
 
     pokazuj_raport_slotow_autor = OpcjaWyswietlaniaField(
@@ -1418,6 +1446,31 @@ class Uczelnia(
     def get_absolute_url(self):
         return reverse("bpp:browse_uczelnia", args=(self.slug,))
 
+    def __str__(self):
+        # FD 669: w angielskiej wersji strony nazwa angielska (gdy wpisana).
+        return self.nazwa_wyswietlana
+
+    @property
+    def tytul_strony_glownej_wyswietlany(self):
+        """Tytuł strony głównej; w wersji angielskiej domyślny (niezmieniony)
+        tytuł zastępuje angielska nazwa systemu. Tytuł wpisany przez
+        uczelnię pokazujemy bez zmian — to dane (FD 669)."""
+        from django_bpp.jezyk import NAZWA_SYSTEMU, nazwa_systemu
+
+        if translation.get_language() == "en" and self.tytul_strony_glownej_en:
+            return self.tytul_strony_glownej_en
+        if self.tytul_strony_glownej.strip() == NAZWA_SYSTEMU["pl"]:
+            return nazwa_systemu()
+        return self.tytul_strony_glownej
+
+    @property
+    def komunikat_strony_glownej_wyswietlany(self):
+        """Komunikat strony głównej w języku strony; po angielsku wersja
+        angielska, a bez niej polska (FD 669)."""
+        if translation.get_language() == "en" and self.komunikat_strony_glownej_en:
+            return self.komunikat_strony_glownej_en
+        return self.komunikat_strony_glownej
+
     def wydzialy(self):
         """Widoczne jednostki najwyższego poziomu -- do pokazania na WWW w
         sekcji "Wybierz wydział".
@@ -1488,6 +1541,12 @@ class Uczelnia(
         )
         self.komunikat_strony_glownej = sanityzuj_jesli_html(
             self.komunikat_strony_glownej, safe_opis_html
+        )
+        self.tytul_strony_glownej_en = sanityzuj_jesli_html(
+            self.tytul_strony_glownej_en, safe_opis_html
+        )
+        self.komunikat_strony_glownej_en = sanityzuj_jesli_html(
+            self.komunikat_strony_glownej_en, safe_opis_html
         )
 
         self._waliduj_adresy_i_pliki()

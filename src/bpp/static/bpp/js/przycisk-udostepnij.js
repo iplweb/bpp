@@ -5,6 +5,8 @@
 // udostępniania systemu. Gdzie go nie ma (komputer) — klik rozwija małe menu:
 // „Kopiuj link” i „Wyślij mailem”.
 
+import { _, wstaw } from "./tlumacz.js";
+
 const CZAS_KOMUNIKATU_MS = 3000;
 
 // Parametry śledzące, których nie przekazujemy dalej w udostępnianym adresie.
@@ -205,14 +207,17 @@ export function inicjujPrzycisk(kontener, opcje = {}) {
             tekst = await tekstLubObietnica;
         } catch (blad) {
             console.error(blad);
-            pokazKomunikat(`Nie udało się skopiować: ${coSkopiowano}`, "alert");
+            pokazKomunikat(
+                wstaw(_("Nie udało się skopiować: %(co)s"), { co: coSkopiowano }),
+                "alert",
+            );
             return;
         }
         if (nawigator.clipboard && window.isSecureContext) {
             try {
                 await nawigator.clipboard.writeText(tekst);
                 zamknij(true);
-                pokazKomunikat(`Skopiowano ${coSkopiowano}`);
+                pokazKomunikat(wstaw(_("Skopiowano %(co)s"), { co: coSkopiowano }));
                 return;
             } catch (blad) {
                 console.warn("Schowek niedostępny, zaznaczam tekst", blad);
@@ -220,18 +225,18 @@ export function inicjujPrzycisk(kontener, opcje = {}) {
         }
         if (pole && kopiujZapasowo(pole, tekst)) {
             zamknij(true);
-            pokazKomunikat(`Skopiowano ${coSkopiowano}`);
+            pokazKomunikat(wstaw(_("Skopiowano %(co)s"), { co: coSkopiowano }));
         } else {
-            pokazKomunikat("Tekst zaznaczony — skopiuj go (Ctrl+C)", "warning");
+            pokazKomunikat(_("Tekst zaznaczony — skopiuj go (Ctrl+C)"), "warning");
         }
     }
 
     const akcje = {
-        kopiuj: () => kopiujDoSchowka(adresDoUdostepnienia(kontener), "link"),
+        kopiuj: () => kopiujDoSchowka(adresDoUdostepnienia(kontener), _("link")),
         "kopiuj-opis": () =>
             kopiujDoSchowka(
                 normalizujOpis(kontener.dataset.opis),
-                "opis bibliograficzny",
+                _("opis bibliograficzny"),
             ),
         "kopiuj-bibtex": () => kopiujDoSchowka(bibtexRaz(), "BibTeX"),
         systemowe: () => {

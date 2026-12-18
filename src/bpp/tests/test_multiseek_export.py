@@ -53,7 +53,8 @@ def test_document_export_response_tabela_ma_sumy(rf, wydawnictwo_ciagle, denorms
 
     assert b"<table" in response.content
     assert b"Suma" in response.content
-    assert b"40.00" in response.content
+    # Format liczby jak na stronie po polsku (testy działają w języku "pl").
+    assert b"40,00" in response.content
 
 
 @pytest.mark.django_db

@@ -1,12 +1,13 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 {% block title %}Przeliczanie - Komparator publikacji PBN - {{ block.super }}{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url 'komparator_pbn:main' %}">Komparator PBN</a></li>
-    <li><a href="{% url 'komparator_publikacji_pbn:comparison_list' %}">Komparator publikacji</a></li>
-    <li class="current">Przeliczanie</li>
+    <li><a href="{% url 'komparator_pbn:main' %}">{% translate "Komparator PBN" %}</a></li>
+    <li><a href="{% url 'komparator_publikacji_pbn:comparison_list' %}">{% translate "Komparator publikacji" %}</a></li>
+    <li class="current">{% translate "Przeliczanie" %}</li>
 {% endblock %}
 
 {% block content %}

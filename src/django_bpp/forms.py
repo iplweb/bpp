@@ -10,6 +10,7 @@ from crispy_forms_foundation.layout import (
 )
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.utils.translation import gettext_lazy
 from password_policies.forms import (
     PasswordPoliciesChangeForm,
     PasswordPoliciesForm,
@@ -42,7 +43,7 @@ class BppPasswordChangeForm(PasswordPoliciesChangeForm):
         self.helper.form_method = "post"
         self.helper.layout = Layout(
             Fieldset(
-                "Zmień hasło",
+                gettext_lazy("Zmień hasło"),
                 # Hidden username lets password managers (Bitwarden etc.) tell
                 # which saved login the new password belongs to.
                 HTML(
@@ -53,7 +54,9 @@ class BppPasswordChangeForm(PasswordPoliciesChangeForm):
                 Row(Column("new_password1")),
                 Row(Column("new_password2")),
             ),
-            ButtonHolder(Submit("submit", "Zmień hasło", css_class="button white")),
+            ButtonHolder(
+                Submit("submit", gettext_lazy("Zmień hasło"), css_class="button white")
+            ),
         )
 
         super().__init__(*args, **kw)
@@ -61,12 +64,12 @@ class BppPasswordChangeForm(PasswordPoliciesChangeForm):
         # as a "change password" form and offer no generated password.
         for name, hint in self.AUTOCOMPLETE.items():
             self.fields[name].widget.attrs["autocomplete"] = hint
-        self.fields["new_password1"].help_text = (
-            f"Co najmniej {settings.PASSWORD_MIN_LENGTH} znaków. Nie musi "
+        self.fields["new_password1"].help_text = gettext_lazy(
+            "Co najmniej %(liczba)s znaków. Nie musi "
             "zawierać cyfr ani znaków specjalnych — najłatwiej zapamiętać "
             "kilka słów, np. całe zdanie. Unikaj imion, nazwisk, nazw "
             "miejscowości i dat z dopisanymi cyframi."
-        )
+        ) % {"liczba": settings.PASSWORD_MIN_LENGTH}
 
 
 class BppPasswordResetForm(PasswordResetForm):
