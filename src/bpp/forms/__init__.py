@@ -5,6 +5,7 @@ from crispy_forms_foundation.layout import ButtonHolder, Fieldset, Layout, Submi
 from django.contrib.auth import REDIRECT_FIELD_NAME
 from django.contrib.auth.forms import AuthenticationForm
 from django.template.loader import render_to_string
+from django.utils.translation import gettext_lazy
 
 
 class SecureNextLink(Hidden):
@@ -36,7 +37,7 @@ class MyAuthenticationForm(AuthenticationForm):
 
         self.helper.layout = Layout(
             Fieldset(
-                "Zaloguj się!",
+                gettext_lazy("Zaloguj się!"),
                 "username",
                 "password",
                 SecureNextLink(REDIRECT_FIELD_NAME, next_url),
@@ -44,7 +45,7 @@ class MyAuthenticationForm(AuthenticationForm):
             ButtonHolder(
                 Submit(
                     "submit",
-                    "Zaloguj się",
+                    gettext_lazy("Zaloguj się"),
                     css_id="id_submit",
                     css_class="submit button",
                 ),

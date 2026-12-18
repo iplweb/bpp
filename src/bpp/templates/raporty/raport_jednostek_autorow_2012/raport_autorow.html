@@ -1,13 +1,14 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "bpp:raport_jednostek_formularz" %}">Raport autorów</a></li>
+    <li><a href="{% url "bpp:raport_jednostek_formularz" %}">{% translate "Raport autorów" %}</a></li>
     <li class="current">
         {% if rok_min != rok_max %}
-            {{ autor }}, lata {{ rok_min }} - {{ rok_max }}
+            {% blocktranslate %}{{ autor }}, lata {{ rok_min }} - {{ rok_max }}{% endblocktranslate %}
         {% else %}
-            {{ autor }} - rok {{ rok_min }}
+            {% blocktranslate %}{{ autor }} - rok {{ rok_min }}{% endblocktranslate %}
         {% endif %}
 
     </li>

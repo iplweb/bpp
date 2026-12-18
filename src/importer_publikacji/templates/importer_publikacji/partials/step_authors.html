@@ -1,3 +1,4 @@
+{% load i18n %}
 {% load static wzbogacanie_tags importer_tags %}
 {% wzbogacany_rekord session as wzbogacany %}
 {% kroki_importu session "authors" as kroki %}
@@ -661,7 +662,7 @@ $(document).ready(function() {
                 }
             },
             minimumInputLength: 2,
-            placeholder: 'Szukaj autora...',
+            placeholder: '{% filter escapejs %}{% translate "Szukaj autora..." %}{% endfilter %}',
             allowClear: true,
             language: 'pl'
         });
@@ -682,7 +683,7 @@ $(document).ready(function() {
                 }
             },
             minimumInputLength: 2,
-            placeholder: 'Szukaj jednostki...',
+            placeholder: '{% filter escapejs %}{% translate "Szukaj jednostki..." %}{% endfilter %}',
             allowClear: true,
             language: 'pl'
         });
@@ -690,7 +691,7 @@ $(document).ready(function() {
         var $dyscyplina = $('#modal-dyscyplina-select');
         $dyscyplina.select2({
             dropdownParent: $('body'),
-            placeholder: 'Wybierz dyscyplinę...',
+            placeholder: '{% filter escapejs %}{% translate "Wybierz dyscyplinę..." %}{% endfilter %}',
             allowClear: true,
             language: 'pl'
         });

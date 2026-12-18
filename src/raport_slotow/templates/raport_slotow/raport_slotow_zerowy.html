@@ -1,24 +1,24 @@
-{% extends "base.html" %}{% load render_table from django_tables2 %}
+{% extends "base.html" %}{% load i18n %}
+{% load render_table from django_tables2 %}
 
 {% block extratitle %}
-    Raport slotów - zerowy
+    {% translate "Raport slotów - zerowy" %}
 {% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li>ewaluacja</li>
-    <li><a href="{% url "raport_slotow:raport-slotow-zerowy-parametry" %}">Raport slotów - zerowy</a></li>
-    <li class="current">wygenerowany raport
+    <li>{% translate "ewaluacja" %}</li>
+    <li><a href="{% url "raport_slotow:raport-slotow-zerowy-parametry" %}">{% translate "Raport slotów - zerowy" %}</a></li>
+    <li class="current">{% translate "wygenerowany raport" %}
     {% if min_pk %}
-        , minimalne PK = {{ min_pk }}
+        {% blocktranslate %}, minimalne PK = {{ min_pk }}{% endblocktranslate %}
     {% endif %}
     </li>
 {% endblock %}
 
 {% block content %}
-    <h1>Raport slotów - zerowy {% if min_pk %}, minimalne PK = {{ min_pk }}{% endif %}</h1>
-    Raport slotów - zerowy wyświetla autorów, którzy zadeklarowali dyscyplinę naukową i rok, ale nie posiadają
-    dla danego roku żadnych prac w tej dyscyplinie.
+    <h1>{% translate "Raport slotów - zerowy" %} {% if min_pk %}{% blocktranslate %}, minimalne PK = {{ min_pk }}{% endblocktranslate %}{% endif %}</h1>
+    {% translate "Raport slotów - zerowy wyświetla autorów, którzy zadeklarowali dyscyplinę naukową i rok, ale nie posiadają dla danego roku żadnych prac w tej dyscyplinie." %}
     <style>
         form.filtry input[type=number] {
             width: 40%;
@@ -29,9 +29,9 @@
         <form action="" method="get" class="filtry">
             <table>
                 <tr>
-                    <td>Filtruj po nazwisku autora:</td>
-                    <td>Filtruj po roku:</td>
-                    <td>Filtruj po dyscyplinie:</td>
+                    <td>{% translate "Filtruj po nazwisku autora:" %}</td>
+                    <td>{% translate "Filtruj po roku:" %}</td>
+                    <td>{% translate "Filtruj po dyscyplinie:" %}</td>
                     <td></td>
                 </tr>
                 <tr>

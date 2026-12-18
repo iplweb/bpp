@@ -1,6 +1,7 @@
+{% load i18n %}
 {% load render_table from django_tables2 %}
 {% if tabela.data|length %}
     {% render_table tabela %}
 {% else %}
-    Brak rekordów.
+    {% translate "Brak rekordów." %}
 {% endif %}

@@ -4,9 +4,9 @@
 {% block title %}Brakujący autorzy w publikacjach{% endblock %}
 
 {% block breadcrumbs %}
-    <li><a href="/">Strona główna</a></li>
-    <li><a href="{% url 'komparator_pbn_udzialy:list' %}">Rozbieżności dyscyplin</a></li>
-    <li class="active">Brakujący autorzy</li>
+    <li><a href="/">{% translate "Strona główna" %}</a></li>
+    <li><a href="{% url 'komparator_pbn_udzialy:list' %}">{% translate "Rozbieżności dyscyplin" %}</a></li>
+    <li class="active">{% translate "Brakujący autorzy" %}</li>
 {% endblock %}
 
 {% block content %}
@@ -49,7 +49,7 @@
                 <div class="row">
                     <div class="medium-3 columns">
                         <label>Szukaj:
-                            <input type="text" name="search" value="{{ search }}" placeholder="Nazwisko, tytuł...">
+                            <input type="text" name="search" value="{{ search }}" placeholder="{% translate "Nazwisko, tytuł..." %}">
                         </label>
                     </div>
                     <div class="medium-3 columns">

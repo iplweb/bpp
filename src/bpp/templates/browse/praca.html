@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load prace %}
+{% load i18n prace jezyk_danych %}
 
 {% block extratitle %}
     {{ rekord.tytul_oryginalny|tekst_bez_html }}
@@ -23,7 +23,7 @@
 {# Open Graph — podgląd publikacji przy udostępnianiu w sieci. #}
 {% block opengraph %}
     <meta property="og:type" content="article"/>
-    <meta property="og:site_name" content="Bibliografia Publikacji {{ uczelnia.skrot }}"/>
+    <meta property="og:site_name" content="{{ uczelnia.skrot|tytul_serwisu }}"/>
     <meta property="og:title" content="{{ rekord.tytul_oryginalny|tekst_bez_html }}"/>
     <meta property="og:description"
           content="{{ rekord.opis_bibliograficzny_cache|tekst_bez_html|truncatewords:40 }}"/>
@@ -47,7 +47,7 @@
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "multiseek:index" %}">Wyszukiwanie</a></li>
+    <li><a href="{% url "multiseek:index" %}">{% translate "Wyszukiwanie" %}</a></li>
     {# WCAG 3.1.2 — jezyk tytulu oryginalnego w okruszku nawigacyjnym. #}
     <li class="current">{{ rekord.tytul_oryginalny|truncatewords_html:15|safe_tytul|oznacz_jezyk:rekord.jezyk }}</li>
 {% endblock %}

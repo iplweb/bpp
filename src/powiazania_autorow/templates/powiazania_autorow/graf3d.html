@@ -1,13 +1,14 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load static %}
 
 {% block extratitle %}Sieć powiązań 3D — {{ autor }}{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "bpp:browse_autorzy" %}">Autorzy</a></li>
+    <li><a href="{% url "bpp:browse_autorzy" %}">{% translate "Autorzy" %}</a></li>
     <li><a href="{{ autor.get_absolute_url }}">{{ autor }}</a></li>
-    <li><a href="{% url "bpp:browse_autor_powiazania" autor.pk %}">Sieć powiązań</a></li>
+    <li><a href="{% url "bpp:browse_autor_powiazania" autor.pk %}">{% translate "Sieć powiązań" %}</a></li>
     <li class="current">3D</li>
 {% endblock %}
 
@@ -83,10 +84,10 @@
         <div>
             <label style="display: block;">Rok (od–do)</label>
             <input type="number" id="siec3d-rok-od" autocomplete="off"
-                   placeholder="od"
+                   placeholder="{% translate "od" %}"
                    style="margin: 0; height: 2.4rem; width: 104px;">
             <input type="number" id="siec3d-rok-do" autocomplete="off"
-                   placeholder="do"
+                   placeholder="{% translate "do" %}"
                    style="margin: 0; height: 2.4rem; width: 104px;">
         </div>
         <div title="Pokaż tylko współautorów z aktualną jednostką w tej uczelni">

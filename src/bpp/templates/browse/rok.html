@@ -1,14 +1,14 @@
 {% extends "base.html" %}
-{% load polish_inflection %}
+{% load i18n odmiana %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url 'bpp:browse_lata' %}">Przeglądaj wg roku</a></li>
-    <li class="current">Rok {{ year }}</li>
+    <li><a href="{% url 'bpp:browse_lata' %}">{% translate "Przeglądaj wg roku" %}</a></li>
+    <li class="current">{% blocktranslate %}Rok {{ year }}{% endblocktranslate %}</li>
 {% endblock %}
 
 {% block extratitle %}
-    Publikacje z roku {{ year }}
+    {% blocktranslate %}Publikacje z roku {{ year }}{% endblocktranslate %}
 {% endblock %}
 
 {% block content %}
@@ -17,8 +17,8 @@
     {
       "@context": "http://schema.org",
       "@type": "CollectionPage",
-      "name": "Publikacje z roku {{ year }}",
-      "description": "Lista publikacji naukowych z roku {{ year }}",
+      "name": "{% blocktranslate %}Publikacje z roku {{ year }}{% endblocktranslate %}",
+      "description": "{% blocktranslate %}Lista publikacji naukowych z roku {{ year }}{% endblocktranslate %}",
       "url": "{{ request.build_absolute_uri }}",
       "numberOfItems": "{{ total_count }}"
     }
@@ -29,11 +29,11 @@
         <div class="grid-x grid-margin-x align-middle">
             <div class="cell auto">
                 <h1>
-                    <i class="fi-calendar"></i> Publikacje z roku {{ year }}
+                    <i class="fi-calendar"></i> {% blocktranslate %}Publikacje z roku {{ year }}{% endblocktranslate %}
                 </h1>
                 <p class="rok__subtitle">
-                    Znaleziono {{ total_count }}
-                    {% odmiana_liczebnikowa "publikacja" total_count "biernik" %}
+                    {% odmiana_liczebnikowa "publikacja" total_count "biernik" as publikacji %}
+                    {% blocktranslate trimmed %}Znaleziono {{ total_count }} {{ publikacji }}{% endblocktranslate %}
                 </p>
             </div>
 
@@ -43,21 +43,21 @@
                     {% if prev_year %}
                         <a href="{% url 'bpp:browse_rok' prev_year %}"
                            class="button secondary"
-                           title="Rok {{ prev_year }}">
+                           title="{% blocktranslate %}Rok {{ prev_year }}{% endblocktranslate %}">
                             <i class="fi-arrow-left"></i> {{ prev_year }}
                         </a>
                     {% endif %}
 
                     <a href="{% url 'bpp:browse_lata' %}"
                        class="button"
-                       title="Wszystkie lata">
-                        <i class="fi-list"></i> Wszystkie lata
+                       title="{% translate "Wszystkie lata" %}">
+                        <i class="fi-list"></i> {% translate "Wszystkie lata" %}
                     </a>
 
                     {% if next_year %}
                         <a href="{% url 'bpp:browse_rok' next_year %}"
                            class="button secondary"
-                           title="Rok {{ next_year }}">
+                           title="{% blocktranslate %}Rok {{ next_year }}{% endblocktranslate %}">
                             {{ next_year }} <i class="fi-arrow-right"></i>
                         </a>
                     {% endif %}
@@ -86,7 +86,7 @@
                                         <a href="{{ publikacja.get_absolute_url }}"
                                            class="rok__link">
                                             {# xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3 (safe_opis_bibliograficzny_html) #}
-                                            {{ publikacja.opis_bibliograficzny_cache|safe|default:"[Brak tytułu]" }}
+                                            {{ publikacja.opis_bibliograficzny_cache|safe|default:_("[Brak tytułu]") }}
                                         </a>
                                     </h3>
 
@@ -94,7 +94,7 @@
                                     <div class="rok__metadata">
                                         <span class="rok__metadata-item">
                                             <i class="fi-calendar rok__icon"></i>
-                                            Ostatnia aktualizacja: {{ publikacja.ostatnio_zmieniony|date:"d.m.Y" }}
+                                            {% translate "Ostatnia aktualizacja:" %} {{ publikacja.ostatnio_zmieniony|date:"d.m.Y" }}
                                         </span>
                                     </div>
                                 </div>
@@ -104,7 +104,7 @@
                         <div class="cell shrink">
                             <a href="{{ publikacja.get_absolute_url }}"
                                class="button small rok__details-btn">
-                                Szczegóły <i class="fi-arrow-right"></i>
+                                {% translate "Szczegóły" %} <i class="fi-arrow-right"></i>
                             </a>
                         </div>
                     </div>
@@ -116,16 +116,18 @@
         {% if is_paginated %}
             <div class="rok__pagination">
                 <div class="rok__pagination-info">
-                    Strona {{ page_obj.number }} z {{ paginator.num_pages }}
-                    ({{ paginator.count }} {% odmiana_liczebnikowa "publikacja" paginator.count %})
+                    {% odmiana_liczebnikowa "publikacja" paginator.count as publikacji_strony %}
+                    {% blocktranslate trimmed with numer=page_obj.number stron=paginator.num_pages liczba=paginator.count %}
+                    Strona {{ numer }} z {{ stron }} ({{ liczba }} {{ publikacji_strony }})
+                    {% endblocktranslate %}
                 </div>
 
-                <ul class="pagination rok__pagination-list" role="navigation" aria-label="Pagination">
+                <ul class="pagination rok__pagination-list" role="navigation" aria-label="{% translate "Stronicowanie" %}">
                     {% if page_obj.has_previous %}
                         <li>
                             <a href="?page={{ page_obj.previous_page_number }}"
                                class="pagination-btn">
-                                <i class="fi-arrow-left"></i> Poprzednia
+                                <i class="fi-arrow-left"></i> {% translate "Poprzednia" %}
                             </a>
                         </li>
                     {% endif %}
@@ -163,7 +165,7 @@
                         <li>
                             <a href="?page={{ page_obj.next_page_number }}"
                                class="pagination-btn">
-                                Następna <i class="fi-arrow-right"></i>
+                                {% translate "Następna" %} <i class="fi-arrow-right"></i>
                             </a>
                         </li>
                     {% endif %}
@@ -174,13 +176,13 @@
     {% else %}
         <div class="callout warning rok__empty-callout">
             <h4 class="rok__empty-heading">
-                <i class="fi-alert rok__empty-icon"></i>Brak publikacji
+                <i class="fi-alert rok__empty-icon"></i>{% translate "Brak publikacji" %}
             </h4>
             <p class="rok__empty-message">
-                Nie znaleziono publikacji z roku {{ year }}.
+                {% blocktranslate %}Nie znaleziono publikacji z roku {{ year }}.{% endblocktranslate %}
             </p>
             <a href="{% url 'bpp:browse_lata' %}" class="button rok__empty-btn">
-                <i class="fi-calendar rok__btn-icon"></i>Zobacz inne lata
+                <i class="fi-calendar rok__btn-icon"></i>{% translate "Zobacz inne lata" %}
             </a>
         </div>
     {% endif %}

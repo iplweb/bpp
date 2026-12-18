@@ -1,10 +1,11 @@
+{% load i18n %}
 {% if is_paginated %}
-    <ul class="pagination hide-for-print" role="navigation" aria-label="Pagination" style="display: inline">
+    <ul class="pagination hide-for-print" role="navigation" aria-label="{% translate "Stronicowanie" %}" style="display: inline">
         {% if page_obj.has_previous %}
-            <li class="pagination-previous"><a href="?page={{ page_obj.previous_page_number }}">poprzednia
+            <li class="pagination-previous"><a href="?page={{ page_obj.previous_page_number }}">{% translate "poprzednia" %}
             </a></li>
         {% else %}
-            <li class="pagination-previous disabled"><span>poprzednia</span></li>
+            <li class="pagination-previous disabled"><span>{% translate "poprzednia" %}</span></li>
         {% endif %}
 
 
@@ -36,10 +37,10 @@
 
 
         {% if page_obj.has_next %}
-            <li class="pagination-next"><a href="?page={{ page_obj.next_page_number }}">następna
+            <li class="pagination-next"><a href="?page={{ page_obj.next_page_number }}">{% translate "następna" %}
             </a></li>
         {% else %}
-            <li class="pagination-next disabled"><span>następna</span></li>
+            <li class="pagination-next disabled"><span>{% translate "następna" %}</span></li>
         {% endif %}
 
     </ul>

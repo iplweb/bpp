@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load bezpieczny_url %}
 
 {% block extratitle %}
@@ -7,16 +8,16 @@
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "import_list_ministerialnych:index" %}">import list ministerialnych</a></li>
-    <li><a href="{% url "import_list_ministerialnych:importlistministerialnych-results" parent.pk %}">import {{ parent.plik.name }}</a></li>
-    <li class="current">wiersz {{ object.nr_wiersza }}</li>
+    <li><a href="{% url "import_list_ministerialnych:index" %}">{% translate "import list ministerialnych" %}</a></li>
+    <li><a href="{% url "import_list_ministerialnych:importlistministerialnych-results" parent.pk %}">{% translate "import" %} {{ parent.plik.name }}</a></li>
+    <li class="current">{% translate "wiersz" %} {{ object.nr_wiersza }}</li>
 {% endblock %}
 
 {% block content %}
     <h1>Szczegóły wiersza {{ object.nr_wiersza }}</h1>
 
     <a href="{% url "import_list_ministerialnych:importlistministerialnych-results" parent.pk %}#filtry" class="button">
-        <span class="fi-arrow-left"></span> Powrót do listy
+        <span class="fi-arrow-left"></span> {% translate "Powrót do listy" %}
     </a>
 
     <div class="panel">
@@ -28,14 +29,14 @@
                     <td>{{ object.nr_wiersza }}</td>
                 </tr>
                 <tr>
-                    <th>Dopasowane źródło BPP:</th>
+                    <th>{% translate "Dopasowane źródło BPP:" %}</th>
                     <td>
                         {% if object.zrodlo %}
                             {{ object.zrodlo.nazwa }}
                             {% if object.zrodlo.issn %}(ISSN: {{ object.zrodlo.issn }}){% endif %}
                             {% if object.zrodlo.e_issn %}(E-ISSN: {{ object.zrodlo.e_issn }}){% endif %}
                         {% else %}
-                            <em>Brak dopasowania</em>
+                            {% translate "<em>Brak dopasowania</em>" %}
                         {% endif %}
                     </td>
                 </tr>
@@ -61,7 +62,7 @@
     </div>
 
     <div class="panel">
-        <h3>Dane z pliku Excel</h3>
+        <h3>{% translate "Dane z pliku Excel" %}</h3>
         <table>
             <tbody>
                 {% for key, value in object.dane_z_xls.items %}
@@ -71,7 +72,7 @@
                 </tr>
                 {% empty %}
                 <tr>
-                    <td colspan="2"><em>Brak danych</em></td>
+                    <td colspan="2">{% translate "<em>Brak danych</em>" %}</td>
                 </tr>
                 {% endfor %}
             </tbody>
@@ -80,7 +81,7 @@
 
     {% if object.zrodlo %}
     <div class="panel">
-        <h3>Szczegóły źródła BPP</h3>
+        <h3>{% translate "Szczegóły źródła BPP" %}</h3>
         <table>
             <tbody>
                 <tr>
@@ -88,11 +89,11 @@
                     <td>{{ object.zrodlo.id }}</td>
                 </tr>
                 <tr>
-                    <th>Nazwa:</th>
+                    <th>{% translate "Nazwa:" %}</th>
                     <td>{{ object.zrodlo.nazwa }}</td>
                 </tr>
                 <tr>
-                    <th>Skrót:</th>
+                    <th>{% translate "Skrót:" %}</th>
                     <td>{{ object.zrodlo.skrot|default:"—" }}</td>
                 </tr>
                 <tr>
@@ -104,11 +105,11 @@
                     <td>{{ object.zrodlo.e_issn|default:"—" }}</td>
                 </tr>
                 <tr>
-                    <th>Rodzaj:</th>
+                    <th>{% translate "Rodzaj:" %}</th>
                     <td>{{ object.zrodlo.rodzaj|default:"—" }}</td>
                 </tr>
                 <tr>
-                    <th>Zasięg:</th>
+                    <th>{% translate "Zasięg:" %}</th>
                     <td>{{ object.zrodlo.zasieg|default:"—" }}</td>
                 </tr>
                 <tr>
@@ -127,7 +128,7 @@
     {% endif %}
 
     <a href="{% url "import_list_ministerialnych:importlistministerialnych-results" parent.pk %}#filtry" class="button">
-        <span class="fi-arrow-left"></span> Powrót do listy
+        <span class="fi-arrow-left"></span> {% translate "Powrót do listy" %}
     </a>
 
 {% endblock %}

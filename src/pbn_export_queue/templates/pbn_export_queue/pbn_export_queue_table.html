@@ -1,3 +1,4 @@
+{% load i18n %}
 {% load humanize pbn_queue_extras url_helpers %}
 <table>
     <thead>
@@ -11,8 +12,8 @@
                     ID {% if current_sort == 'pk' %}▲{% elif current_sort == '-pk' %}▼{% endif %}
                 </a>
             </th>
-            <th>Rekord</th>
-            <th>Rok</th>
+            <th>{% translate "Rekord" %}</th>
+            <th>{% translate "Rok" %}</th>
             <th>Wyslal</th>
             <th>
                 <a href="?{% if current_filter != 'all' %}zakonczono_pomyslnie={{ request.GET.zakonczono_pomyslnie }}&{% endif %}{% if search_query %}q={{ search_query|urlencode }}&{% endif %}{% if rok_od %}rok_od={{ rok_od }}&{% endif %}{% if rok_do %}rok_do={{ rok_do }}&{% endif %}sort={% if current_sort == 'zamowiono' %}-zamowiono{% else %}zamowiono{% endif %}"
@@ -68,7 +69,7 @@
                             {% with rekord=item.rekord_do_wysylki %}
                                 {# Rekord w koszu: bez opisu (kosz ukrywa treść). #}
                                 {% if rekord.deleted_at %}
-                                    <em>🗑️ rekord w koszu</em>
+                                    {% translate "<em>🗑️ rekord w koszu</em>" %}
                                 {% elif rekord.opis_bibliograficzny_cache %}
                                     {# xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3 (safe_opis_bibliograficzny_html) #}
                                     {{ rekord.opis_bibliograficzny_cache|safe|truncatechars:50 }}
@@ -79,7 +80,7 @@
                                 {% endif %}
                             {% endwith %}
                         {% else %}
-                            <em>Rekord usuniety</em>
+                            {% translate "<em>Rekord usuniety</em>" %}
                         {% endif %}
                     </a>
                 </td>
@@ -126,7 +127,7 @@
                     <a href="{% url 'pbn_export_queue:export-queue-detail' item.pk %}"
                        class="button tiny"
                        data-stop-propagation="true">
-                        <span class="fi-magnifying-glass"></span> Szczegoly
+                        <span class="fi-magnifying-glass"></span> {% translate "Szczegoly" %}
                     </a>
                 </td>
             </tr>
@@ -140,7 +141,7 @@
             {% endif %}
         {% empty %}
             <tr>
-                <td colspan="9" class="text-center">Brak elementow w kolejce eksportu do PBN.</td>
+                <td colspan="9" class="text-center">{% translate "Brak elementow w kolejce eksportu do PBN." %}</td>
             </tr>
         {% endfor %}
     </tbody>

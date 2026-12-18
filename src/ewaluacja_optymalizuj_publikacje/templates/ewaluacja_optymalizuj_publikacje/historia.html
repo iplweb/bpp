@@ -1,14 +1,15 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load prace %}
 
 {% block title %}Historia optymalizacji - {{ publikacja.tytul_oryginalny|truncatewords:10 }}{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "multiseek:index" %}">Wyszukiwanie</a></li>
+    <li><a href="{% url "multiseek:index" %}">{% translate "Wyszukiwanie" %}</a></li>
     <li><a href="{% url "bpp:browse_praca_by_slug" publikacja.slug %}">{{ publikacja.tytul_oryginalny|truncatewords_html:15|safe_tytul }}</a></li>
-    <li><a href="{% url "ewaluacja_optymalizuj_publikacje:optymalizuj" publikacja.slug %}">Optymalizuj</a></li>
-    <li class="current">Historia</li>
+    <li><a href="{% url "ewaluacja_optymalizuj_publikacje:optymalizuj" publikacja.slug %}">{% translate "Optymalizuj" %}</a></li>
+    <li class="current">{% translate "Historia" %}</li>
 {% endblock %}
 
 {% block extrahead %}

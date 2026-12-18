@@ -4,6 +4,12 @@
  * atrybuty data-model i data-pk przycisku #bibtex-toggle-btn.
  */
 (function($) {
+
+    // FD 669: teksty po polsku jako msgid; po angielsku z katalogu
+    // jsi18n-en.js (window.gettext).
+    function _(tekst) {
+        return window.gettext ? window.gettext(tekst) : tekst;
+    }
     $(document).ready(function() {
         var bibtexToggleBtn = $('#bibtex-toggle-btn');
         var bibtexContainer = $('#bibtex-container');
@@ -16,7 +22,7 @@
         bibtexToggleBtn.click(function() {
             if (bibtexContainer.is(':visible')) {
                 bibtexContainer.hide();
-                bibtexToggleBtn.text('📋 Pokaż BibTeX');
+                bibtexToggleBtn.text('📋 ' + _('Pokaż BibTeX'));
             } else {
                 if (!bibtexLoaded) {
                     // Load BibTeX via AJAX
@@ -34,7 +40,7 @@
         });
 
         function loadBibTeX() {
-            bibtexToggleBtn.prop('disabled', true).text('⏳ Ładowanie...');
+            bibtexToggleBtn.prop('disabled', true).text('⏳ ' + _('Ładowanie...'));
 
             // Extract model and pk from the current page
             var modelName = bibtexToggleBtn.data('model');
@@ -57,13 +63,13 @@
                     autoResizeTextarea();
                 },
                 error: function(xhr, status, error) {
-                    var errorMsg = 'Błąd podczas pobierania BibTeX';
+                    var errorMsg = _('Błąd podczas pobierania BibTeX');
                     if (xhr.responseJSON && xhr.responseJSON.error) {
                         errorMsg += ': ' + xhr.responseJSON.error;
                     }
                     bibtexContent.val(errorMsg);
                     bibtexContainer.show();
-                    bibtexToggleBtn.text('📋 Ukryj BibTeX (błąd)');
+                    bibtexToggleBtn.text('📋 ' + _('Ukryj BibTeX (błąd)'));
                 },
                 complete: function() {
                     bibtexToggleBtn.prop('disabled', false);
@@ -101,7 +107,7 @@
                 document.execCommand('copy');
                 showCopyFeedback();
             } catch (err) {
-                alert('Nie można skopiować do schowka. Proszę zaznacz tekst i skopiuj ręcznie (Ctrl+C).');
+                alert(_('Nie można skopiować do schowka. Proszę zaznacz tekst i skopiuj ręcznie (Ctrl+C).'));
             }
         }
 

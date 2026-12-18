@@ -1,8 +1,9 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load humanize static %}
 
 {% block extratitle %}
-    Kolejka eksportu do PBN
+    {% translate "Kolejka eksportu do PBN" %}
 {% endblock %}
 
 {% block extrahead %}
@@ -12,12 +13,12 @@
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li class="current">Kolejka eksportu do PBN</li>
+    <li class="current">{% translate "Kolejka eksportu do PBN" %}</li>
 {% endblock %}
 
 {% block content %}
     <div class="pbn-export-queue__page-header">
-        <h2 class="pbn-export-queue__page-title">Kolejka eksportu do PBN</h2>
+        <h2 class="pbn-export-queue__page-title">{% translate "Kolejka eksportu do PBN" %}</h2>
 
         {% if request.user.is_staff or perms.pbn_api %}
             {% if error_techniczny_count > 0 or waiting_count > 0 or never_sent_count > 0 %}
@@ -65,11 +66,9 @@
         <div id="pbn-automaty-stan"
              class="callout {% if automaty_pbn.wstrzymane %}secondary{% else %}alert{% endif %}">
             {% if automaty_pbn.wstrzymane %}
-                <strong>Instancja lokalna — automatyczna wysyłka do PBN: wstrzymana.</strong>
-                Kolejka, watchdog i kosz niczego nie wysyłają same; ręczna wysyłka rekordu działa.
+                {% translate "<strong>Instancja lokalna — automatyczna wysyłka do PBN: wstrzymana.</strong> Kolejka, watchdog i kosz niczego nie wysyłają same; ręczna wysyłka rekordu działa." %}
             {% else %}
-                <strong>Instancja lokalna — automatyczna wysyłka do PBN: WŁĄCZONA.</strong>
-                Kolejka, watchdog i kosz wysyłają do prawdziwego PBN, jak na produkcji.
+                {% translate "<strong>Instancja lokalna — automatyczna wysyłka do PBN: WŁĄCZONA.</strong> Kolejka, watchdog i kosz wysyłają do prawdziwego PBN, jak na produkcji." %}
             {% endif %}
             {% if automaty_pbn.przelaczalne %}
                 <form method="post"
@@ -80,12 +79,12 @@
                         <input type="hidden" name="stan" value="wlacz">
                         <button type="submit" class="button small alert"
                                 data-confirm="Włączyć automatyczną wysyłkę do PBN? Kolejka, watchdog i kosz zaczną wysyłać do PRAWDZIWEGO PBN.">
-                            <span class="fi-play"></span> Włącz automatyczną wysyłkę
+                            <span class="fi-play"></span> {% translate "Włącz automatyczną wysyłkę" %}
                         </button>
                     {% else %}
                         <input type="hidden" name="stan" value="wstrzymaj">
                         <button type="submit" class="button small">
-                            <span class="fi-pause"></span> Wstrzymaj automatyczną wysyłkę
+                            <span class="fi-pause"></span> {% translate "Wstrzymaj automatyczną wysyłkę" %}
                         </button>
                     {% endif %}
                 </form>
@@ -96,7 +95,7 @@
     {% if request.user.is_staff or perms.pbn_api %}
 
         <fieldset class="filter-section pbn-export-queue__filter-fieldset">
-            <legend class="pbn-export-queue__filter-legend">Filtry</legend>
+            <legend class="pbn-export-queue__filter-legend">{% translate "Filtry" %}</legend>
 
             <div class="pbn-export-queue__filter-content">
                 <div class="pbn-export-queue__filter-main">
@@ -120,7 +119,7 @@
                         </a>
                         <a href="?rodzaj_bledu=TECH{% if search_query %}&q={{ search_query|urlencode }}{% endif %}{% if rok_od %}&rok_od={{ rok_od }}{% endif %}{% if rok_do %}&rok_do={{ rok_do }}{% endif %}"
                            class="button {% if current_error_type == 'TECH' %}alert{% else %}secondary{% endif %}">
-                            <span class="fi-x"></span> Bledy techniczne (<span class="js-tech-rekordy">{{ error_techniczny_count }}</span> rekordow, <span class="js-tech-wpisy">{{ error_techniczny_wpisy_count }}</span> wpisow)
+                            <span class="fi-x"></span> {% translate "Bledy techniczne (" %}<span class="js-tech-rekordy">{{ error_techniczny_count }}</span> {% translate "rekordow," %} <span class="js-tech-wpisy">{{ error_techniczny_wpisy_count }}</span> wpisow)
                         </a>
                         <a href="?zakonczono_pomyslnie=none{% if search_query %}&q={{ search_query|urlencode }}{% endif %}{% if rok_od %}&rok_od={{ rok_od }}{% endif %}{% if rok_do %}&rok_do={{ rok_do }}{% endif %}"
                            class="button {% if current_filter == 'none' %}warning{% else %}secondary{% endif %}">
@@ -143,24 +142,24 @@
                         <div class="pbn-export-queue__filter-row">
                             <input type="number"
                                    name="rok_od"
-                                   placeholder="Rok od"
+                                   placeholder="{% translate "Rok od" %}"
                                    value="{{ rok_od }}"
                                    class="pbn-export-queue__filter-input pbn-export-queue__filter-input--year"
                                    min="1900" max="2100">
                             <input type="number"
                                    name="rok_do"
-                                   placeholder="Rok do"
+                                   placeholder="{% translate "Rok do" %}"
                                    value="{{ rok_do }}"
                                    class="pbn-export-queue__filter-input pbn-export-queue__filter-input--year"
                                    min="1900" max="2100">
                             <input type="search"
                                    name="q"
-                                   placeholder="Szukaj w tytule..."
+                                   placeholder="{% translate "Szukaj w tytule..." %}"
                                    value="{{ search_query }}"
                                    class="pbn-export-queue__filter-input pbn-export-queue__filter-input--search"
                                    autocomplete="off">
                             <button type="submit" class="button pbn-export-queue__filter-button">
-                                <span class="fi-magnifying-glass"></span> Filtruj
+                                <span class="fi-magnifying-glass"></span> {% translate "Filtruj" %}
                             </button>
                             <a href="?" class="button secondary pbn-export-queue__filter-button">
                                 <span class="fi-x"></span> Resetuj
@@ -201,7 +200,7 @@
                 {% endif %}
                 <button type="submit" class="button primary"
                         data-confirm="Czy na pewno chcesz wyslac widoczne rekordy (max 100)?">
-                    <span class="fi-upload"></span> Wyslij widoczne rekordy
+                    <span class="fi-upload"></span> {% translate "Wyslij widoczne rekordy" %}
                 </button>
             </form>
         </div>
@@ -351,7 +350,7 @@
             });
         </script>
     {% else %}
-        <p class="alert-box alert">Brak uprawnien do przegladania kolejki eksportu.</p>
+        <p class="alert-box alert">{% translate "Brak uprawnien do przegladania kolejki eksportu." %}</p>
     {% endif %}
 
 {% endblock %}

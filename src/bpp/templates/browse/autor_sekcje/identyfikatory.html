@@ -1,3 +1,4 @@
+{% load i18n %}
 {% load identyfikatory_autora %}
 {# Identyfikatory autora w sekcji „Afiliacja” (FD#708): stałe pola autora #}
 {# (ORCID, PBN, system kadrowy, BPP ID) i słownik typów identyfikatorów, #}
@@ -8,7 +9,7 @@
 {% identyfikatory_autora autor as identyfikatory %}
 {% if identyfikatory.sekcja %}
 <div class="author-info-section">
-    <h3 id="identyfikatory-autora"><i class="fi-link"></i> Identyfikatory</h3>
+    <h3 id="identyfikatory-autora"><i class="fi-link"></i> {% translate "Identyfikatory" %}</h3>
     <ul class="autor-page__id-list">
         {% for w in identyfikatory.wiersze %}
             {% include "browse/autor_sekcje/_identyfikator.html" with etykieta=w.etykieta wartosc=w.wartosc url=w.url tekst=w.tekst strzalka=w.strzalka polon=w.polon opis=w.opis only %}
@@ -18,5 +19,5 @@
 <div class="shaded-hr-div-small"></div>
 {% elif identyfikatory.bpp_id %}
     <p class="autor-page__bpp-id"
-       title="Unikalny, wewnętrzny identyfikator autora w systemie BPP">BPP ID: {{ autor.pk }}</p>
+       title="{% translate "Unikalny, wewnętrzny identyfikator autora w systemie BPP" %}">BPP ID: {{ autor.pk }}</p>
 {% endif %}

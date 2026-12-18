@@ -1,0 +1,29 @@
+{% load i18n static %}
+{# Przełącznik języka (FD 669): sama flaga języka, NA KTÓRY się przełącza — bez widocznego tekstu. #}
+{# Nazwa języka tylko w aria-label i title (czytnik ekranu, dymek). #}
+{# Dołączany z top_bar.html obok pigułki trybu kolorów: na pasku tytułowym (telefon) i na pasku menu (komputer). #}
+{# Odnośnik GET, nie formularz: patrz docstring django_bpp.jezyk.ustaw_jezyk. #}
+{# Lista ul.dropdown.menu > li > a (jak pigułka) — kolor napisu dają reguły motywów paska, także ciemnego. #}
+{% get_current_language as biezacy %}
+{% if biezacy == "en" %}
+    {% firstof "pl" as kod %}{% firstof "Polski" as nazwa %}{% firstof "flagi/pl.svg" as flaga %}
+{% else %}
+    {% firstof "en" as kod %}{% firstof "English" as nazwa %}{% firstof "flagi/gb.svg" as flaga %}
+{% endif %}
+<ul class="dropdown menu bpp-jezyk" role="presentation">
+    <li>
+        <a class="bpp-jezyk__przycisk"
+           href="{% url "set_language" %}?language={{ kod }}&amp;next={{ request.get_full_path|urlencode }}"
+           lang="{{ kod }}"
+           hreflang="{{ kod }}"
+           rel="nofollow"
+           aria-label="{{ nazwa }}"
+           title="{{ nazwa }}">
+            <img class="bpp-jezyk__flaga"
+                 src="{% static "bpp/images/"|add:flaga %}"
+                 alt=""
+                 width="24"
+                 height="16">
+        </a>
+    </li>
+</ul>

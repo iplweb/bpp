@@ -1,4 +1,4 @@
-{% load static %}
+{% load i18n static %}
 {# Zakladka "Pomoc" + widget wsparcia Freshdesk - wspolne dla base.html i admin/base_site.html. #}
 {# Konfiguracja z context processora bpp.context_processors.freshdesk: #}
 {# zalogowani i anonimowi dostaja ROZNE widgety (osobne ID), pusty ID = brak zakladki. #}
@@ -11,7 +11,7 @@
             data-widget-id="{{ FRESHDESK_WIDGET.widget_id }}"></script>
 
     <button type="button" class="bpp-support-button hide-on-print" id="bppSupportButton"
-            title="Zgłoś problem lub zadaj pytanie. Do zgłoszenia dołączymy adres tej strony. Skrót: ?"
+            title="{% translate 'Zgłoś problem lub zadaj pytanie. Do zgłoszenia dołączymy adres tej strony. Skrót: ?' %}"
             data-widget-id="{{ FRESHDESK_WIDGET.widget_id }}"
             data-widget-src="{{ FRESHDESK_WIDGET.script_url }}"
             data-fallback-url="https://support.iplweb.pl"
@@ -26,7 +26,7 @@
             data-anon-widget-id="{{ FRESHDESK_WIDGET.anon_widget_id }}"
             data-anon-widget-src="{{ FRESHDESK_WIDGET.anon_script_url }}"
             {% endif %}>
-        <span class="support-text">Pomoc</span>
+        <span class="support-text">{% translate "Pomoc" %}</span>
     </button>
     <script src="{% static 'bpp/js/support-tab.js' %}" defer></script>
 {% endif %}

@@ -2,6 +2,7 @@ import hashlib
 import json
 import logging
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.cache import cache
@@ -12,6 +13,9 @@ from django.http import (
     JsonResponse,
 )
 from django.shortcuts import redirect
+from django.utils import translation
+from django.utils.translation import gettext
+from django.utils.translation import gettext_lazy as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 from django.views.generic import View
@@ -84,25 +88,25 @@ MULTISEEK_REPORT_TITLE_SESSION_KEY = "MULTISEEK_TITLE"
 MULTISEEK_MNOZACE_ZLACZENIA = frozenset({"bpp_autorzy_mat", "bpp_zewnetrzne_bazy_view"})
 
 
-KOMUNIKAT_FORMULARZ_WYCZYSZCZONY = (
+KOMUNIKAT_FORMULARZ_WYCZYSZCZONY = _(
     "Zapamiętanego formularza wyszukiwania nie udało się odtworzyć (zawierał "
     "pole, którego nie ma już w wyszukiwarce), więc został wyczyszczony. "
     "Ustaw kryteria wyszukiwania ponownie."
 )
 
 
-KOMUNIKAT_FORMULARZ_USZKODZONY = (
+KOMUNIKAT_FORMULARZ_USZKODZONY = _(
     "Formularza wyszukiwania nie udało się odczytać (dane były uszkodzone), "
     "więc został wyczyszczony. Ustaw kryteria wyszukiwania ponownie."
 )
 
-KOMUNIKAT_FORMULARZ_ZA_DUZY = (
+KOMUNIKAT_FORMULARZ_ZA_DUZY = _(
     "Formularz wyszukiwania miał więcej warunków, niż pozwala wyszukiwarka "
     "(najwyżej {limit}), więc nie został użyty. Ustaw kryteria wyszukiwania "
     "ponownie."
 )
 
-KOMUNIKAT_POMINIETE_POLA = (
+KOMUNIKAT_POMINIETE_POLA = _(
     "Z zapamiętanego formularza wyszukiwania usunięto warunki na polach, "
     "które nie są tu dostępne: {pola}. Sprawdź kryteria wyszukiwania."
 )
@@ -269,7 +273,7 @@ def komunikat_nieczytelnego_formularza(dane_json):
     """Komunikat dla formularza odrzuconego przez ``formularz_czytelny``."""
     if za_duzo_warunkow(dane_json):
         return KOMUNIKAT_FORMULARZ_ZA_DUZY.format(limit=get_max_fields())
-    return KOMUNIKAT_FORMULARZ_USZKODZONY
+    return str(KOMUNIKAT_FORMULARZ_USZKODZONY)
 
 
 def _zglos_pominiete_pola(request, usuniete):
@@ -279,6 +283,15 @@ def _zglos_pominiete_pola(request, usuniete):
             pola=", ".join(f"„{pole}”" for pole in sorted(usuniete))
         ),
     )
+
+
+def _domyslne_tytuly():
+    """Domyślny tytuł wyników we wszystkich językach interfejsu."""
+    wynik = set()
+    for kod, _nazwa in settings.LANGUAGES:
+        with translation.override(kod):
+            wynik.add(gettext("Rezultat wyszukiwania"))
+    return wynik
 
 
 class FormularzZSesjiMixin:
@@ -424,6 +437,9 @@ class MyMultiseekResults(FormularzZSesjiMixin, MultiseekResults):
                 "punktacja_wewnetrzna",
                 "charakter_formalny__nazwa",
                 "typ_kbn__nazwa",
+                # FD 669: ``__str__`` słowników czyta ``nazwa_en``.
+                "charakter_formalny__nazwa_en",
+                "typ_kbn__nazwa_en",
                 # "zrodlo_lub_nadrzedne",
             )
 
@@ -491,8 +507,10 @@ class MyMultiseekResults(FormularzZSesjiMixin, MultiseekResults):
         Wspólne dla ścieżki listy i pivota — inaczej świeża sesja lądująca
         od razu na pivocie nie miałaby bloku tytułu."""
         title = self.request.session.get("MULTISEEK_TITLE")
-        if not title:
-            self.request.session["MULTISEEK_TITLE"] = "Rezultat wyszukiwania"
+        if not title or title in _domyslne_tytuly():
+            # Domyślny tytuł w bieżącym języku — także gdy w sesji został
+            # domyślny tytuł z drugiego języka strony (FD 669).
+            self.request.session["MULTISEEK_TITLE"] = gettext("Rezultat wyszukiwania")
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data()
@@ -887,7 +905,7 @@ def bpp_reenable_removed_by_hand(request):
     return redirect("multiseek:results")
 
 
-BLAD_FORMULARZ_INNEGO_UZYTKOWNIKA = (
+BLAD_FORMULARZ_INNEGO_UZYTKOWNIKA = _(
     "Formularz o tej nazwie należy do innego użytkownika — wybierz inną nazwę."
 )
 
@@ -902,7 +920,7 @@ class BppMultiseekSaveForm(MultiseekSaveForm):
         if name and not user.is_superuser:
             istniejacy = SearchForm.objects.filter(name=name).first()
             if istniejacy is not None and istniejacy.owner_id != user.pk:
-                return dict(result=BLAD_FORMULARZ_INNEGO_UZYTKOWNIKA)
+                return dict(result=str(BLAD_FORMULARZ_INNEGO_UZYTKOWNIKA))
         return super().get_context_data()
 
 

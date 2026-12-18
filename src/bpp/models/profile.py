@@ -12,6 +12,7 @@ from django.db import models
 from django.dispatch import receiver
 from django.utils import timezone
 from django.utils.functional import cached_property
+from django.utils.translation import gettext_lazy
 
 from bpp.const import PUSTY_ADRES_EMAIL
 from bpp.fields import EncryptedTextField
@@ -28,9 +29,9 @@ class ZwijanieAutorow(models.IntegerChoices):
     """Preferencja użytkownika co do zwijania długich list autorów na stronie
     rekordu. ``DOMYSLNE`` dziedziczy ustawienie oglądanej uczelni."""
 
-    DOMYSLNE = 0, "Jak ustawienie uczelni"
-    ZAWSZE = 1, "Zawsze zwijaj"
-    NIGDY = 2, "Nigdy nie zwijaj"
+    DOMYSLNE = 0, gettext_lazy("Jak ustawienie uczelni")
+    ZAWSZE = 1, gettext_lazy("Zawsze zwijaj")
+    NIGDY = 2, gettext_lazy("Nigdy nie zwijaj")
 
 
 #: Znacznik domyślnej daty tokenu PBN w :meth:`BppUser.zapisz_pbn_token`
@@ -46,13 +47,15 @@ class BppUser(AbstractUser, ModelZAdnotacjami):
     )
 
     zwijaj_dlugie_listy_autorow = models.IntegerField(
-        "Zwijanie długich list autorów",
+        gettext_lazy("Zwijanie długich list autorów"),
         choices=ZwijanieAutorow.choices,
         default=ZwijanieAutorow.DOMYSLNE,
-        help_text="Czy na stronie rekordu zwijać listy autorów dłuższe niż 25 "
-        "nazwisk (widoczni pierwsi autorzy oraz autorzy z Twojej uczelni; "
-        "resztę rozwijasz przyciskiem). „Jak ustawienie uczelni” stosuje "
-        "domyślne ustawienie Twojej uczelni.",
+        help_text=gettext_lazy(
+            "Czy na stronie rekordu zwijać listy autorów dłuższe niż 25 "
+            "nazwisk (widoczni pierwsi autorzy oraz autorzy z Twojej uczelni; "
+            "resztę rozwijasz przyciskiem). „Jak ustawienie uczelni” stosuje "
+            "domyślne ustawienie Twojej uczelni."
+        ),
     )
 
     multiseek_format = models.CharField(  # noqa: DJ001

@@ -13,6 +13,7 @@ from django.http import Http404, HttpResponseRedirect
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils.functional import cached_property
+from django.utils.translation import gettext, gettext_lazy
 from django.views.generic import TemplateView
 from formtools.wizard.forms import ManagementForm
 from formtools.wizard.views import SessionWizardView
@@ -888,10 +889,10 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
         return super().render_done(form, **kwargs)
 
     RODZAJ_ETYKIETY = {
-        "ARTYKUL": "artykuł",
-        "MONOGRAFIA": "książkę / monografię",
-        "ROZDZIAL": "rozdział",
-        "POZOSTALE": "inną publikację",
+        "ARTYKUL": gettext_lazy("artykuł"),
+        "MONOGRAFIA": gettext_lazy("książkę / monografię"),
+        "ROZDZIAL": gettext_lazy("rozdział"),
+        "POZOSTALE": gettext_lazy("inną publikację"),
     }
     RODZAJ_IKONY = {
         "ARTYKUL": "📄",
@@ -900,36 +901,38 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
         "POZOSTALE": "📎",
     }
     FORMA_ETYKIETY = {
-        "OTWARTY": "w otwartym dostępie",
-        "OGRANICZONY": "w ograniczonym dostępie",
+        "OTWARTY": gettext_lazy("w otwartym dostępie"),
+        "OGRANICZONY": gettext_lazy("w ograniczonym dostępie"),
     }
 
     def _tytul_strony(self):
         step0 = self.get_cleaned_data_for_step("0") or {}
         rodzaj = step0.get("rodzaj")
         if not rodzaj:
-            return "Zgłoś publikację"
+            return gettext("Zgłoś publikację")
 
-        tytul = "Zgłaszasz: " + self.RODZAJ_ETYKIETY.get(rodzaj, rodzaj)
+        tytul = gettext("Zgłaszasz: %(rodzaj)s") % {
+            "rodzaj": self.RODZAJ_ETYKIETY.get(rodzaj, rodzaj)
+        }
 
         step1 = self.get_cleaned_data_for_step("1") or {}
         forma = step1.get("forma_dostepu")
         if forma:
-            tytul += " " + self.FORMA_ETYKIETY.get(forma, forma)
+            tytul += " " + str(self.FORMA_ETYKIETY.get(forma, forma))
 
         return tytul
 
     BREADCRUMB_LABELS = {
-        "0": "Rodzaj",
-        "1": "Dostęp",
-        "2": "Dane",
-        "3": "Autorzy",
-        "4": "Płatności",
+        "0": gettext_lazy("Rodzaj"),
+        "1": gettext_lazy("Dostęp"),
+        "2": gettext_lazy("Dane"),
+        "3": gettext_lazy("Autorzy"),
+        "4": gettext_lazy("Płatności"),
     }
 
     def _wizard_breadcrumbs(self):
         if self.ekran_pdf:
-            return [{"step": "0", "label": "Plik PDF", "current": True}]
+            return [{"step": "0", "label": gettext("Plik PDF"), "current": True}]
         current = int(self.steps.current)
         tryb_pdf = self._tryb_pdf()
         breadcrumbs = []
@@ -939,7 +942,7 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
                 continue  # forma dostępu wybrana razem z rodzajem
             label = self.BREADCRUMB_LABELS.get(step_str, step_str)
             if tryb_pdf and step_str == "0":
-                label = "Rodzaj i dostęp"
+                label = gettext("Rodzaj i dostęp")
             breadcrumbs.append(
                 {"step": step_str, "label": label, "current": i == current}
             )

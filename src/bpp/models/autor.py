@@ -29,7 +29,8 @@ from django_softdelete.signals import post_restore, post_soft_delete
 from bpp import const
 from bpp.core import zbieraj_sloty
 from bpp.models import LinkDoPBNMixin, ModelZAdnotacjami, ModelZNazwa, NazwaISkrot
-from bpp.models.abstract import ModelZPBN_ID
+from bpp.models.abstract import ModelZPBN_ID, NazwaAngielska, SkrotAngielski
+from bpp.models.abstract.naming import _po_angielsku
 from bpp.models.soft_delete import (
     BppPkPrzedHardDeleteMixin,
     BppSoftDeleteQuerySet,
@@ -47,15 +48,45 @@ from bpp.models.soft_delete_context import soft_delete_context
 from bpp.stary_slug import AutoSlugFieldZHistoria
 from bpp.util import FulltextSearchMixin, zaloguj_polkniety_wyjatek
 from bpp.util.biogram import (
-    DOMYSLNY_TYTUL_BIOGRAMU,
     FORMAT_HTML,
     FORMATY_BIOGRAMU,
+    tytul_biogramu_wyswietlany,
 )
 
 logger = logging.getLogger(__name__)
 
 
-class Tytul(NazwaISkrot):
+class Tytul(NazwaISkrot, NazwaAngielska, SkrotAngielski):
+    # FD 669: po angielsku część tytułu stoi przed imieniem i nazwiskiem
+    # („Prof.”), a część po nich („PhD, DSc”). ``skrot_en`` (wspólny
+    # mixin słowników) zostaje dla zgodności, ale przy nazwisku go nie
+    # używamy.
+    skrot_en_przed = models.CharField(
+        "Skrót EN przed nazwiskiem",
+        max_length=128,
+        blank=True,
+        default="",
+        help_text="W wersji angielskiej przed imieniem i nazwiskiem, np. „Prof.”.",
+    )
+    skrot_en_po = models.CharField(
+        "Skrót EN po nazwisku",
+        max_length=128,
+        blank=True,
+        default="",
+        help_text="W wersji angielskiej po imieniu i nazwisku, po przecinku, "
+        "np. „PhD, DSc”. Oba pola puste = w wersji angielskiej po nazwisku "
+        "pokazuje się skrót polski.",
+    )
+
+    def skroty_przy_nazwisku(self):
+        """``(przed, po)`` — skróty tytułu przed imieniem i nazwiskiem i po
+        nich, w języku strony (FD 669). Po polsku cały skrót stoi po
+        nazwisku; po angielsku skróty EN, a gdy oba puste — polski skrót
+        po nazwisku."""
+        if _po_angielsku() and (self.skrot_en_przed or self.skrot_en_po):
+            return self.skrot_en_przed, self.skrot_en_po
+        return "", self.skrot
+
     class Meta:
         verbose_name = "tytuł"
         verbose_name_plural = "tytuły"
@@ -730,7 +761,7 @@ class Autor(
     @property
     def biogram_tytul_wyswietlany(self):
         """Nagłówek sekcji biogramu na stronie autora (puste → „Biogram”)."""
-        return self.biogram_tytul.strip() or DOMYSLNY_TYTUL_BIOGRAMU
+        return tytul_biogramu_wyswietlany(self.biogram_tytul)
 
     @cached_property
     def biogram_html(self):
@@ -853,7 +884,35 @@ class Autor(
             .exists()
         )
 
+    @property
+    def nazwa_z_tytulem(self):
+        """Części nazwy autora do pokazania na stronie (FD 669): słownik
+        ``przed`` (tytuł przed imieniem), ``nazwa`` (bez tytułu) i ``po``
+        (tytuł po nazwisku). Po polsku „Nazwisko Imiona” i cały tytuł po
+        nazwisku; po angielsku „Imiona Nazwisko”, a tytuł rozbity wg
+        ``Tytul.skroty_przy_nazwisku``. Jedno miejsce dla ``__str__``
+        i szablonów (lista współautorów)."""
+        if _po_angielsku():
+            nazwa = f"{self.imiona} {self.nazwisko}"
+        else:
+            nazwa = f"{self.nazwisko} {self.imiona}"
+        if self.poprzednie_nazwiska and self.pokazuj_poprzednie_nazwiska:
+            nazwa += f" ({self.poprzednie_nazwiska})"
+        if self.pseudonim:
+            nazwa += f" ({self.pseudonim})"
+        przed, po = ("", "")
+        if self.tytul is not None:
+            przed, po = self.tytul.skroty_przy_nazwisku()
+        return {"przed": przed, "nazwa": nazwa, "po": po}
+
     def __str__(self):
+        if _po_angielsku():
+            czesci = self.nazwa_z_tytulem
+            buf = " ".join(c for c in (czesci["przed"], czesci["nazwa"]) if c)
+            if czesci["po"]:
+                buf += ", " + czesci["po"]
+            return buf
+
         buf = f"{self.nazwisko} {self.imiona}"
 
         if self.poprzednie_nazwiska and self.pokazuj_poprzednie_nazwiska:
@@ -1304,7 +1363,7 @@ class Autor(
         return OsobaZInstytucji.objects.filter(personId_id=self.pbn_uid_id).exists()
 
 
-class Funkcja_Autora(NazwaISkrot):
+class Funkcja_Autora(NazwaISkrot, NazwaAngielska, SkrotAngielski):
     """Funkcja autora w jednostce"""
 
     pokazuj_za_nazwiskiem = models.BooleanField(

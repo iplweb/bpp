@@ -510,6 +510,136 @@ Nazwę linku do profilu w portalu uczelni (np. „Portal Pracowników”) zmieni
 się w słowniku **„Typy identyfikatorów autorów”** (Dane systemowe) — to nazwa
 typu „Profil w portalu uczelni”.
 
+#### Wersja angielska strony (przełącznik języka) {#wersja-angielska}
+
+Publiczna część serwisu ma wersję angielską. Przełącznik to **flaga** na
+pasku górnym, obok przełącznika jasnego/ciemnego trybu (w menu na telefonie
+— w tym samym miejscu): na stronie polskiej widać flagę brytyjską, na
+angielskiej — polską; kliknięcie przełącza na język z flagi. Wybór
+zapamiętuje przeglądarka odwiedzającego (na rok), a po przełączeniu wraca on
+na tę samą stronę. Bez wyboru strona jest po polsku, także dla przeglądarek
+ustawionych na angielski. Przełącznik jest zawsze widoczny i nie wymaga
+konfiguracji.
+
+W wersji angielskiej nazwa systemu to **Bibliography of Staff Publications
+(BPP)**. Po angielsku są: menu górne i stopka, okno szybkiego wyszukiwania
+i jego wyniki, pasek zgody na ciasteczka, strona główna z poradami, strony
+i indeksy autorów, jednostek, źródeł i wydawców (także wykresy „w latach”),
+strona publikacji, przeglądanie według lat, wyszukiwarka precyzyjna (nazwy
+pól i operatory, wyniki), ranking autorów, strona raportów i formularze
+raportów, strony błędów, panel i strona ułatwień dostępu, strona licencji
+(same teksty licencji zostają w oryginale), strona **/mcp** (podłączanie asystenta AI) i ekran zgody przy
+logowaniu asystenta.
+
+Po zalogowaniu (poza panelem redagowania) po angielsku są też: menu górne
+z narzędziami (ewaluacja, PBN, operacje, redagowanie, konto), profil
+użytkownika, zmiana hasła, raporty slotów, zgłaszanie publikacji, liczba N,
+kolejka eksportu do PBN, wydruk oświadczeń, rozbieżności, importy list
+i dyscyplin, deduplikator źródeł i publikacji. Duże narzędzia redakcyjne
+(komparatory PBN, deduplikator autorów, metryki i optymalizacja ewaluacji,
+importy pracowników, publikacji, POLON i punktacji źródeł) mają po angielsku
+menu, okruszki (ścieżkę nad treścią strony) i podpowiedzi w polach
+wyszukiwania, a ich treść jest na razie po polsku. Liczba N nazywa się po
+angielsku **„N number”** (jak w angielskich materiałach o ewaluacji).
+
+##### Angielskie nazwy jednostek, uczelni i słowników {#nazwy-angielskie}
+
+Nazwy z bazy można podać po angielsku. W formularzu w panelu druga zakładka
+to **„EN”** z polem „Nazwa angielska” (a gdzie słownik ma skrót — także
+„Skrót angielski”). Formularz bez zakładek dostaje dwie: „Ogólne” i „EN”.
+Zakładkę mają:
+
+- **Struktura → Uczelnia** — poza nazwą angielską także:
+  - **„Nazwa angielska w dopełniaczu”** — do nagłówka strony głównej
+    i podpisu logo, np. „Medical Institute's”. Puste pole = forma
+    utworzona z nazwy angielskiej (dopisane „'s”, a po końcowym „s” sam
+    apostrof);
+  - **„Tytuł strony głównej po angielsku”** i **„Komunikat na stronie
+    głównej po angielsku”** — puste pole = tekst polski;
+- **Wydziały** i **Jednostki** (jednostka ma też **„Opis po angielsku”**,
+  widoczny na jej stronie; puste pole = opis polski);
+- słowniki w **Dane systemowe**: Charaktery formalne, Typy MNiSW, Języki,
+  Tytuły, Funkcje w jednostce, Typy odpowiedzialności, Dyscypliny naukowe,
+  Rodzaje jednostek oraz słowniki Open Access (tryby dostępu wydawnictw
+  ciągłych i zwartych, czasy udostępnienia, licencje, wersje tekstu).
+
+Puste pole = na stronie angielskiej pokazuje się nazwa polska. Panel
+redagowania zawsze pokazuje nazwy polskie. W wyszukiwarce precyzyjnej
+wartości słowników na listach wyboru też są po angielsku; zapisane wcześniej
+zapytania działają w obu wersjach.
+
+Przy aktualizacji systemu migracja uzupełnia angielskie nazwy (i skróty)
+słowników systemowych: charakterów formalnych, typów MNiSW, typów
+odpowiedzialności, funkcji w jednostce, słowników Open Access, rodzajów
+jednostek, dyscyplin (oficjalne nazwy angielskie wg kodu), języków (wg kodu
+BCP 47) i typowych tytułów. Wypełnia **tylko puste pola** — niczego, co
+wpisano w panelu, nie zmienia. Pozycje dodane przez uczelnię (np. własne
+tytuły w rodzaju „dr hab. inż. arch.”) zostają puste — na stronie angielskiej
+widać dla nich nazwę polską; tłumaczenie można dopisać w zakładce „EN”.
+
+**Tytuł naukowy przy nazwisku.** W zakładce „EN” tytułu są dwa pola:
+**„Skrót EN przed nazwiskiem”** (np. „Prof.”) i **„Skrót EN po nazwisku”**
+(np. „PhD, DSc”). Na stronie angielskiej autor wygląda wtedy tak:
+„Prof. Jan Kowalski, PhD, DSc” (puste pole jest pomijane). Gdy oba pola
+są puste, po imieniu i nazwisku stoi polski skrót: „Jan Kowalski, dr hab.
+inż. arch.”. Migracja wpisuje: „PhD” dla doktorów (także „dr n. …”),
+„PhD, DSc” dla doktorów habilitowanych, „Prof.” przed i „PhD, DSc” po dla
+„prof. dr hab.”, „Prof.” dla profesora, „MSc”, „MSc Eng.”, „MSN”, „MD”,
+„DDS”, „DVM” dla magistrów i lekarzy. Strona polska (i opisy
+bibliograficzne) bez zmian: „Kowalski Jan, prof. dr hab.”.
+
+Czego przełącznik **nie** zmienia:
+
+- **panelu redagowania** — zostaje po polsku, także gdy ktoś wybrał
+  angielski na stronie publicznej;
+- **pozostałych danych z bazy** — tytuły prac, nazwy źródeł i wydawców,
+  nazwiska i aktualności na stronie głównej pokazują się tak, jak je
+  wpisano. Wyjątek: na stronie publikacji w wersji angielskiej
+  angielskie streszczenie wyświetla się jako pierwsze;
+- treści raportów zdefiniowanych w panelu (nagłówki i opisy wpisane przy
+  raporcie) — pokazują się tak, jak je wpisano.
+
+Nazwy struktury („jednostka”, „wydział”, „uczelnia”) ustawione w słowniku
+rzeczowników wersja angielska zastępuje angielskimi odpowiednikami
+(np. *unit*, *faculty*, *department* dla „katedra” i „zakład”); nazwy spoza
+tej listy pokazuje bez zmian.
+
+#### Tłumaczenia z panelu {#tlumaczenia-z-panelu}
+
+Gdy na stronie angielskiej jakiś napis interfejsu jest nieprzetłumaczony
+(widać polski tekst) albo przetłumaczony źle, można wpisać własne
+tłumaczenie bez czekania na aktualizację systemu: **WWW → Tłumaczenia (wersja
+angielska)** (`/admin/bpp/tlumaczenie/`).
+
+- **Dodaj tłumaczenie**: w polu „Tekst źródłowy (po polsku)” wpisz napis
+  dokładnie tak, jak występuje w programie — podpowiedzi pokazują znane
+  napisy razem z ich obecnym tłumaczeniem. W „Tłumaczenie angielskie”
+  wpisz swoją wersję. Napisy z liczbą (np. „%(liczba)s prac”) mają też
+  pole na formę mnogą.
+- Zmienne w nawiasach, np. `%(rok)s`, muszą zostać w tłumaczeniu — w ich
+  miejsce program wstawia wartości. Znaczniki HTML można zostawić tylko
+  te, które są w tekście źródłowym; innych system nie przyjmie.
+- **Teksty bez tłumaczenia angielskiego** (przycisk nad listą) pokazuje
+  napisy, które nie mają jeszcze tłumaczenia; przy każdym jest przycisk
+  „Dodaj tłumaczenie” z wypełnionym tekstem źródłowym. Opcja „pokaż także
+  przetłumaczone” pozwala poprawić istniejące tłumaczenie.
+- Tłumaczenie z panelu ma pierwszeństwo przed wbudowanym. Odznaczenie
+  „Aktywne” (albo akcja „Wyłącz zaznaczone tłumaczenia”) przywraca
+  tłumaczenie wbudowane. Zmianę widać na stronie po kilku sekundach.
+
+Ograniczenia:
+
+- Działa tylko dla **napisów interfejsu** przygotowanych do tłumaczenia
+  (menu, przyciski, nagłówki, komunikaty). **Nie obejmuje danych z bazy**:
+  tytułów prac, nazw jednostek, źródeł czy wydawców — angielskie nazwy
+  słowników wpisuje się w ich zakładkach „EN”.
+- Napisy w skryptach przeglądarki, które pojawiają się od razu przy
+  wczytaniu strony, mogą jeszcze pokazać tłumaczenie wbudowane; napisy
+  pokazywane później (po kliknięciu, w oknach) biorą tłumaczenie z panelu.
+
+Tłumaczenia może wpisywać administrator oraz użytkownicy z grupą
+„web” (ta sama, która zarządza stroną WWW: blogiem, szablonami, favicon).
+
 ## Ukrywanie nieużywanych pozycji słowników
 
 !!! question "Mam 46 języków na liście, a używam trzech. Co zrobić?"

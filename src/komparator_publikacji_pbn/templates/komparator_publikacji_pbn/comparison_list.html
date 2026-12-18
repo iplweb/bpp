@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load prace %}
 {% load static %}
 
@@ -16,8 +17,8 @@
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url 'komparator_pbn:main' %}">Komparator PBN</a></li>
-    <li class="current">Komparator publikacji</li>
+    <li><a href="{% url 'komparator_pbn:main' %}">{% translate "Komparator PBN" %}</a></li>
+    <li class="current">{% translate "Komparator publikacji" %}</li>
 {% endblock %}
 
 {% block content %}
@@ -65,7 +66,7 @@
                     </div>
                     <div class="medium-5 columns">
                         <label for="q">Szukaj:</label>
-                        <input type="text" name="q" id="q" value="{{ query }}" placeholder="Tytuł, DOI, ISBN...">
+                        <input type="text" name="q" id="q" value="{{ query }}" placeholder="{% translate "Tytuł, DOI, ISBN..." %}">
                     </div>
                 </div>
 

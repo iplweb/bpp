@@ -1,8 +1,9 @@
+{% load i18n %}
 {% load prace user_in_group czy_pokazywac bezpieczny_url %}
 <table width="{{ width|default:"100%" }}"
        class="szczegolyRekordu {{ htmlclass|default:"naglowki_z_lewej" }}">
     <tr>
-        <th width="20%">Tytuł:</th>
+        <th width="20%">{% translate "Tytuł:" %}</th>
         <td>
             {# WCAG 3.1.2 — jak w opis_bibliograficzny.html. Ten plik to #}
             {# WARIANT generatora opisu (migracja 0295), nie strona: #}
@@ -19,7 +20,7 @@
     </tr>
     <tr>
         <th>
-            Autorzy:
+            {% translate "Autorzy:" %}
         </th>
         <td>
             {{ praca.tekst_przed_pierwszym_autorem|default:"" }}
@@ -30,7 +31,7 @@
             {# Semantyka bez zmian: admin/normal → link, inne prawdziwe #}
             {# `links` → sam zapis, brak `links` → WERSALIKI. #}
             {% for autor in praca.autorzy_dla_opisu %}{% ifchanged autor.typ_odpowiedzialnosci %}
-                [{{ autor.typ_odpowiedzialnosci.skrot|upper }}] {% endifchanged %}{% if links == "admin" or links == "normal" and autor.autor.pokazuj_strone_autora %}<a href="{% if links == "admin" %}{% url "admin:bpp_autor_change" autor.autor.pk %}{% else %}{% url "bpp:browse_autor" autor.autor.slug %}{% endif %}">{{ autor.zapisany_jako }}</a>{% elif links %}{{ autor.zapisany_jako }}{% else %}{{ autor.zapisany_jako|upper }}{% endif %}
+                [{{ autor.typ_odpowiedzialnosci.skrot_wyswietlany|upper }}] {% endifchanged %}{% if links == "admin" or links == "normal" and autor.autor.pokazuj_strone_autora %}<a href="{% if links == "admin" %}{% url "admin:bpp_autor_change" autor.autor.pk %}{% else %}{% url "bpp:browse_autor" autor.autor.slug %}{% endif %}">{{ autor.zapisany_jako }}</a>{% elif links %}{{ autor.zapisany_jako }}{% else %}{{ autor.zapisany_jako|upper }}{% endif %}
                 {% if not forloop.last %}, {% else %}{{ praca.tekst_po_ostatnim_autorze|default:"" }}.
                 {% endif %}{% endfor %}
         </td>
@@ -38,7 +39,7 @@
     {% if praca.zrodlo or praca.wydawnictwo_nadrzedne or praca.informacje or praca.szczegoly %}
         <tr>
             <th>
-                Szczegóły:
+                {% translate "Szczegóły:" %}
             </th>
             <td>
                 {% if praca.zrodlo %}
@@ -121,14 +122,14 @@
                 <b>- numer zgłoszenia:</b> {{ praca.numer_zgloszenia|default:"brak" }}<br/>
                 <b>- data decyzji:</b> {{ praca.data_decyzji|default:"brak" }}<br/>
                 <b>- numer prawa wyłącznego:</b> {{ praca.numer_prawa_wylacznego|default:"brak" }}<br/>
-                <b>- wdrożenie:</b> {% if praca.wdrozenie %}tak{% else %}nie{% endif %}
+                <b>- wdrożenie:</b> {% if praca.wdrozenie %}tak{% else %}{% translate "nie" %}{% endif %}
             </td>
         </tr>
     {% endif %}
     {% if praca.public_www or praca.www %}
         <tr>
             <th>
-                Strona WWW:
+                {% translate "Strona WWW:" %}
             </th>
             <td>
                 {% if praca.public_www %}
@@ -146,7 +147,7 @@
                         {{ praca.www|truncatechars:120 }}
                     {% endif %}
                 {% else %}
-                    Brak danych
+                    {% translate "Brak danych" %}
                 {% endif %}
             </td>
         </tr>
@@ -188,7 +189,7 @@
         <td>
             <button id="bibtex-toggle-btn" class="button secondary" type="button"
                     data-model="{{ rekord.content_type.model }}" data-pk="{{ praca.pk }}">
-                📋 Pokaż BibTeX
+                {% translate "📋 Pokaż BibTeX" %}
             </button>
             <button id="bibtex-copy-btn" class="button success" type="button" style="margin-left: 10px; display: none;">
                 📄 Skopiuj do schowka
@@ -244,7 +245,7 @@
 
     <tr>
         <th>
-            Rok:
+            {% translate "Rok:" %}
         </th>
         <td>
             {{ praca.rok }}
@@ -261,7 +262,7 @@
 
     <tr>
         <th>
-            Język:
+            {% translate "Język:" %}
         </th>
         <td>
             {{ praca.jezyk }}
@@ -270,7 +271,7 @@
     {% if praca.typ_kbn %}
         <tr>
             <th>
-                Typ MNiSW:
+                {% translate "Typ MNiSW:" %}
             </th>
             <td>
                 {{ praca.typ_kbn }}
@@ -327,7 +328,7 @@
     {% endif %}
     <tr>
         <th>
-            Punkty MNiSW:
+            {% translate "Punkty MNiSW:" %}
         </th>
         <td>
             {{ praca.punkty_kbn }}
@@ -364,13 +365,13 @@
     {% endif %}
     {% if praca.liczba_cytowan %}
         <tr>
-            <th>Liczba cytowań:</th>
+            <th>{% translate "Liczba cytowań:" %}</th>
             <td>{{ praca.liczba_cytowan }}</td>
         </tr>
     {% endif %}
     {% if praca.liczba_znakow_wydawniczych %}
         <tr>
-            <th>Liczba arkuszy wydawniczych:</th>
+            <th>{% translate "Liczba arkuszy wydawniczych:" %}</th>
             <td>{{ praca.wymiar_wydawniczy_w_arkuszach }}</td>
         </tr>
     {% endif %}
@@ -394,7 +395,7 @@
     {% if uczelnia.pokazuj_punktacje_wewnetrzna %}
         <tr>
             <th>
-                Punktacja wewnętrzna:
+                {% translate "Punktacja wewnętrzna:" %}
             </th>
             <td>
                 {{ praca.punktacja_wewnetrzna }}
@@ -413,7 +414,7 @@
     {% end_czy_pokazywac %}
     {% if praca.wydawnictwa_powiazane_set.exists %}
         <tr>
-            <th>Rekordy powiązane</th>
+            <th>{% translate "Rekordy powiązane" %}</th>
             <td>
                 <ol>
                     {% for elem in praca.wydawnictwa_powiazane_posortowane.all %}
@@ -429,7 +430,7 @@
     {% czy_pokazywac praca_recenzowana ignoruj_grupe %}
         <tr>
             <th>
-                Praca recenzowana:
+                {% translate "Praca recenzowana:" %}
             </th>
             <td>
                 {{ praca.recenzowana|yesno }}
@@ -438,7 +439,7 @@
     {% end_czy_pokazywac %}
     {% if praca.ma_procenty %}
         <tr>
-            <th>Odpowiedzialność za powstanie pracy</th>
+            <th>{% translate "Odpowiedzialność za powstanie pracy" %}</th>
             <td>
                 {% for autor in praca.autorzy_set.all %}
                     {% if autor.procent %}
@@ -452,7 +453,7 @@
 
     <tr>
         <th>
-            Rekord utworzony:
+            {% translate "Rekord utworzony:" %}
         </th>
         <td>
             {{ praca.utworzono }}
@@ -461,7 +462,7 @@
 
     <tr>
         <th>
-            Rekord zaktualizowany:
+            {% translate "Rekord zaktualizowany:" %}
         </th>
         <td>
             {{ praca.ostatnio_zmieniony }}
@@ -469,7 +470,7 @@
     </tr>
     {% if praca.zewnetrzna_baza_danych.exists %}
         <tr>
-            <th>Zewnętrzna<br/>baza danych:</th>
+            <th>{% translate "Zewnętrzna<br/>baza danych:" %}</th>
             <td>
                 <ul>{% for db in praca.zewnetrzna_baza_danych.all %}
                     <li>{{ db.baza.nazwa }}</li>
@@ -482,7 +483,7 @@
 
 {% if rekord.ma_punktacje_sloty %}
     {% czy_pokazywac tabele_slotow_na_stronie_rekordu ignoruj_grupe %}
-        <h4>Punkty i sloty autorów
+        <h4>{% translate "Punkty i sloty autorów" %}
             {% if uczelnia.drukuj_oswiadczenia %}
                 {% if request.user.is_superuser or request.user|has_group:"wprowadzanie danych" %}
                     <a target="_blank" href="{% url "oswiadczenia:wiele-oswiadczen" rekord.id.0 rekord.id.1 %}">
@@ -494,13 +495,13 @@
         </h4>
         <table>
             <tr>
-                <th>Autor</th>
-                <th>Dyscyplina</th>
+                <th>{% translate "Autor" %}</th>
+                <th>{% translate "Dyscyplina" %}</th>
                 <th>PkD / PkDAut</th>
                 <th>Slot</th>
                 {% if uczelnia.drukuj_oswiadczenia %}
                     {% if request.user.is_superuser or request.user|has_group:"wprowadzanie danych" %}
-                        <th>Oświadczenia</th>
+                        <th>{% translate "Oświadczenia" %}</th>
                     {% endif %}
                 {% endif %}
             </tr>
@@ -508,7 +509,7 @@
             {% for pa in rekord.punktacja_autora.select_related %}
                 <tr>
                     <td>{{ pa.autor }}</td>
-                    <td>{{ pa.dyscyplina.nazwa }}</td>
+                    <td>{{ pa.dyscyplina.nazwa_wyswietlana }}</td>
                     <td>{{ pa.pkdaut }}</td>
                     <td>{{ pa.slot }}</td>
                     {% if uczelnia.drukuj_oswiadczenia %}
@@ -535,16 +536,16 @@
                 </tr>
             {% endfor %}
         </table>
-        <h4>Punkty i sloty dyscyplin</h4>
+        <h4>{% translate "Punkty i sloty dyscyplin" %}</h4>
         <table>
             <tr>
-                <th>Dyscyplina</th>
+                <th>{% translate "Dyscyplina" %}</th>
                 <th>PkD / PkDAut</th>
                 <th>Slot</th>
             </tr>
             {% for pd in rekord.punktacja_dyscypliny.select_related %}
                 <tr>
-                    <td>{{ pd.dyscyplina.nazwa }}</td>
+                    <td>{{ pd.dyscyplina.nazwa_wyswietlana }}</td>
                     <td>{{ pd.pkd }}</td>
                     <td>{{ pd.slot }}</td>
                     {% load user_in_group %}
@@ -617,16 +618,16 @@
 
 {% if rekord.ma_odpiete_dyscypliny %}
     {% czy_pokazywac tabele_slotow_na_stronie_rekordu ignoruj_grupe %}
-        <h4>"Odpięte" dyscypliny:</h4>
+        <h4>{% translate '"Odpięte" dyscypliny:' %}</h4>
         <table>
             <tr>
-                <th>Autor</th>
-                <th>Dyscyplina</th>
+                <th>{% translate "Autor" %}</th>
+                <th>{% translate "Dyscyplina" %}</th>
             </tr>
             {% for pa in praca.odpiete_dyscypliny.select_related %}
                 <tr>
                     <td>{{ pa.autor }}</td>
-                    <td>{{ pa.dyscyplina_naukowa.nazwa }}</td>
+                    <td>{{ pa.dyscyplina_naukowa.nazwa_wyswietlana }}</td>
                 </tr>
             {% endfor %}
         </table>

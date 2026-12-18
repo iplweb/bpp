@@ -1,4 +1,5 @@
-{% extends "base.html" %}{% load render_table from django_tables2 %}{% load static %}
+{% extends "base.html" %}{% load i18n %}
+{% load render_table from django_tables2 %}{% load static %}
 
 {% block extratitle %}
     Import pracowników i jednostek - szczegóły {{ parent_object.nazwa_pliku }}
@@ -6,8 +7,8 @@
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "import_pracownikow:index" %}">import pracowników i jednostek</a></li>
-    <li class="current">import {{ parent_object.nazwa_pliku }}</li>
+    <li><a href="{% url "import_pracownikow:index" %}">{% translate "import pracowników i jednostek" %}</a></li>
+    <li class="current">{% translate "import" %} {{ parent_object.nazwa_pliku }}</li>
 {% endblock %}
 
 
@@ -95,7 +96,7 @@
             <label class="import-filtr-tekst">
                 Szukaj:
                 <input type="search" name="q" value="{{ szukany_tekst }}"
-                       placeholder="nazwisko / ORCID / jednostka…">
+                       placeholder="{% translate "nazwisko / ORCID / jednostka…" %}">
             </label>
             {# Rozmiar strony — paginacja jest SERWEROWA, więc opcji #}
             {# „wszystkie" nie ma: byłaby powrotem do renderowania całego #}
@@ -192,7 +193,7 @@
                         processResults: function (data) { return data; }
                     },
                     minimumInputLength: 2,
-                    placeholder: "Szukaj autora…",
+                    placeholder: "{% filter escapejs %}{% translate "Szukaj autora…" %}{% endfilter %}",
                     allowClear: true,
                     language: "pl"
                 });

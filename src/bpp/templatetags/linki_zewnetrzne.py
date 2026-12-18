@@ -1,6 +1,7 @@
 """Tagi karty „Linki zewnętrzne” na stronie pracy (FD#707)."""
 
 from django import template
+from django.utils.translation import gettext
 
 from bpp.linki_zewnetrzne import (
     DOMYSLNA_ETYKIETA_REPOZYTORIUM,
@@ -72,7 +73,9 @@ def etykieta_linku_repozytorium(uczelnia):
     """Etykieta linku do repozytorium danej uczelni (FD#707)."""
     return (
         getattr(uczelnia, "etykieta_linku_repozytorium", "")
-        or DOMYSLNA_ETYKIETA_REPOZYTORIUM
+        # Domyślna etykieta w języku strony; własną uczelni pokazujemy
+        # tak, jak ją wpisano (FD 669).
+        or gettext(DOMYSLNA_ETYKIETA_REPOZYTORIUM)
     )
 
 

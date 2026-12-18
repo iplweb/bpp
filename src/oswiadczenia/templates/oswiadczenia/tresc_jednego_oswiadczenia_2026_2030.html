@@ -1,4 +1,5 @@
-{% load oswiadczenia_tags %}<h1>Oświadczenie upoważaniające podmiot do wykazania osiągnięć w ewaluacji jakości działalności naukowej</h1>
+{% load i18n %}
+{% load oswiadczenia_tags %}<h1>{% translate "Oświadczenie upoważaniające podmiot do wykazania osiągnięć w ewaluacji jakości działalności naukowej" %}</h1>
 <hr>
 <h2>{{ autor.nazwisko }} {{ autor.imiona }}</h2>
 <p>ORCID: <strong>{{ autor.orcid }}</strong></p>
@@ -18,8 +19,7 @@
     <strong>{{ dyscyplina_pracy }}</strong>.
 </p>
 <p>
-    Oświadczam, że osiągnięcia te powstały w związku z prowadzeniem przeze mnie działalności naukowej
-    w tym podmiocie (nie dotyczy osiągnięć artystycznych).
+    {% translate "Oświadczam, że osiągnięcia te powstały w związku z prowadzeniem przeze mnie działalności naukowej w tym podmiocie (nie dotyczy osiągnięć artystycznych)." %}
 </p>
 <div width="10%" style="text-align: center; width:50%; float: right;">
     <p>{{ data_oswiadczenia|default:"" }}...........................................................</p>

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load prace %}
 {% load static %}
 
@@ -11,8 +12,8 @@
 {% block title %}Deduplikator autorów{% endblock %}
 
 {% block breadcrumbs %}
-    <li><a href="/">Strona główna</a></li>
-    <li><a href="{% url "deduplikator_autorow:duplicate_authors" %}">Deduplikator autorów</a></li>
+    <li><a href="/">{% translate "Strona główna" %}</a></li>
+    <li><a href="{% url "deduplikator_autorow:duplicate_authors" %}">{% translate "Deduplikator autorów" %}</a></li>
 {% endblock %}
 
 {% block content %}
@@ -435,7 +436,7 @@
                          id="search_lastname"
                          name="search_lastname"
                          value="{{ q_search|default:'' }}"
-                         placeholder="Szukaj autora po nazwisku..."
+                         placeholder="{% translate "Szukaj autora po nazwisku..." %}"
                          class="input-group-field"
                          list="lastname-suggestions"
                          autocomplete="off">

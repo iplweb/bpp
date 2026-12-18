@@ -1,12 +1,13 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 {% block extratitle %}Import pracowników i jednostek — log zmian{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "import_pracownikow:index" %}">import pracowników i jednostek</a></li>
-    <li><a href="{% url "import_pracownikow:przeglad" parent_object.pk %}">przegląd importu</a></li>
-    <li class="current">log zmian</li>
+    <li><a href="{% url "import_pracownikow:index" %}">{% translate "import pracowników i jednostek" %}</a></li>
+    <li><a href="{% url "import_pracownikow:przeglad" parent_object.pk %}">{% translate "przegląd importu" %}</a></li>
+    <li class="current">{% translate "log zmian" %}</li>
 {% endblock %}
 
 {% block content %}

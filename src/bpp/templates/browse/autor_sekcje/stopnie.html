@@ -1,3 +1,4 @@
+{% load i18n %}
 {% load prace %}
 {# Stopnie naukowe (praca doktorska / habilitacyjna). Brak → nic. #}
 {# `stopnie_autora` z widoku (``profil_autora_dane.prace_stopni``): tylko #}
@@ -6,10 +7,10 @@
 {% with stopnie=stopnie_autora %}
 {% if stopnie.doktorskie or stopnie.habilitacyjne %}
     <div class="author-info-section">
-        <h3><i class="fi-trophy"></i> Stopnie naukowe</h3>
+        <h3><i class="fi-trophy"></i> {% translate "Stopnie naukowe" %}</h3>
         {% for praca_doktorska in stopnie.doktorskie %}
             <p>
-                <strong>Praca doktorska:</strong>
+                <strong>{% translate "Praca doktorska:" %}</strong>
                 <a href="{% url "bpp:browse_praca_old" "praca_doktorska" praca_doktorska.pk %}">
                     {{ praca_doktorska.tytul_oryginalny|safe_tytul }}
                 </a>
@@ -17,7 +18,7 @@
         {% endfor %}
         {% for praca_habilitacyjna in stopnie.habilitacyjne %}
             <p>
-                <strong>Praca habilitacyjna:</strong>
+                <strong>{% translate "Praca habilitacyjna:" %}</strong>
                 <a href="{% url "bpp:browse_praca_old" "praca_habilitacyjna" praca_habilitacyjna.pk %}">
                     {{ praca_habilitacyjna.tytul_oryginalny|safe_tytul }}
                 </a>

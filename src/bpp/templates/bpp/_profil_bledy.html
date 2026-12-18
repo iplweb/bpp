@@ -1,9 +1,10 @@
+{% load i18n %}
 {# Błędy jednej części edycji profilu — nad jej formularzem. #}
 {% if form.errors %}
     <div class="callout alert" role="alert">
         <p>
             <span class="fi-alert" aria-hidden="true"></span>
-            <strong>Nie zapisano zmian — formularz zawiera błędy:</strong>
+            {% translate "<strong>Nie zapisano zmian — formularz zawiera błędy:</strong>" %}
         </p>
         <ul class="profil-edycja__bledy">
             {% for blad in form.non_field_errors %}<li>{{ blad }}</li>{% endfor %}
