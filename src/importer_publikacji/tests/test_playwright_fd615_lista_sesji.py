@@ -3,6 +3,7 @@ importu”, sortowanie i filtry w adresie URL, przywrócenie widoku po powrocie
 z kafelków importera z komunikatem i przyciskiem „Wyczyść”."""
 
 import re
+from contextlib import contextmanager
 
 import pytest
 from playwright.sync_api import Page, expect
@@ -11,6 +12,22 @@ from importer_publikacji.models import ImportSession
 
 S = ImportSession.Status
 LISTA = "/importer_publikacji/sessions/"
+
+
+@contextmanager
+def _podmiana_htmx(page: Page):
+    """Czeka, aż htmx skończy podmianę listy wywołaną w bloku ``with``.
+
+    Adres URL zmienia się już przy podmianie, a obsługę nowego formularza
+    (``hx-trigger``) i jego skrypt htmx podpina dopiero po fazie „settle”
+    (~20 ms później). Zmiana pola w tym oknie nic nie robi — człowiek tak
+    szybko nie kliknie, test tak (FD#737)."""
+    page.evaluate(
+        "() => { window.bppPodmianaHtmx = new Promise(r =>"
+        " document.addEventListener('htmx:afterSettle', r, {once: true})); }"
+    )
+    yield
+    page.evaluate("() => window.bppPodmianaHtmx")
 
 
 def _sesja(user, status, tytul):
@@ -98,14 +115,14 @@ def test_zmiana_zwyklego_pola_filtruje(
     expect(wiersze).to_have_count(1)
     page.wait_for_load_state("networkidle")
 
-    page.locator('#session-filter-form select[name="rekord"]').select_option("jest")
+    with _podmiana_htmx(page):
+        page.locator('#session-filter-form select[name="rekord"]').select_option("jest")
     expect(page).to_have_url(re.compile(r"rekord=jest"))
     expect(page.locator("#session-list-container")).not_to_contain_text(
         "Praca zakonczona"
     )
 
     # Po podmianie formularza nasłuch działa na nowym elemencie.
-    page.wait_for_load_state("networkidle")
     pole = page.locator('#session-filter-form input[name="paczka"]')
     pole.fill("12")
     pole.press("Tab")
