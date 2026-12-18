@@ -172,7 +172,7 @@
                                 </small>
                             {% endif %}
                         </td>
-                        <td>
+                        <td class="session-identyfikator">
                             {% if s.normalized_data.doi %}
                                 {{ s.normalized_data.doi }}
                             {% elif s.normalized_data.url %}
@@ -266,6 +266,12 @@
 }
 #sessions-table .session-rekord {
     white-space: nowrap;
+}
+/* FD#635: długi DOI czy wpis BibTeX to jedno „słowo” bez spacji — bez */
+/* zawijania w dowolnym miejscu rozpychał kolumnę i tabela nie mieściła się */
+/* w oknie (zwłaszcza przy szerokiej czcionce motywu i większym tekście). */
+#sessions-table .session-identyfikator {
+    overflow-wrap: anywhere;
 }
 </style>
 
@@ -447,6 +453,17 @@
                     // nie może wysyłać żądania.
                     initComplete: function() {
                         table.on('order.dt', wyslijSortowanie);
+                        // FD#635: tabela, która nie mieści się w oknie,
+                        // przewija się w poziomie we własnym kontenerze —
+                        // strona nie dostaje poziomego paska, a skrajne
+                        // kolumny („Zmodyfikował”, „Kontynuuj”) da się
+                        // przewinąć. Dopiero tutaj: DataTables buduje swój
+                        // układ po wczytaniu tłumaczeń (language.url), więc
+                        // wcześniejsze owinięcie by rozebrał. Wybór liczby
+                        // pozycji i stronicowanie zostają poza kontenerem.
+                        if (!table.parent().hasClass('table-scroll')) {
+                            table.wrap('<div class="table-scroll"></div>');
+                        }
                     }
                 });
             }
