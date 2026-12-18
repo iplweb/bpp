@@ -130,8 +130,11 @@ class BatchResumeView(ImporterPermissionMixin, View):
 def render_paczka_doi(request, batch, entries):
     """Ekran zbiorczy paczki DOI — pełna strona albo sam fragment (gdy
     strona odświeża się sama w trakcie pobierania)."""
+    from .wizard import nastepny_wpis
+
     ctx = kontekst_paczki_doi(batch, entries)
     ctx["url_paczki"] = _url_paczki(batch.pk)
+    ctx["nastepny"] = nastepny_wpis(batch, entries)
     if _is_htmx_partial(request):
         return render(request, BATCH_DETAIL_DOI, ctx)
     return _render_full_page(request, BATCH_DETAIL_DOI, ctx)

@@ -156,6 +156,7 @@
     </a>
 
     {% if batch %}
+        {% include "importer_publikacji/partials/_przycisk_nastepna.html" with nastepny=batch_nastepny %}
         <a href="{% url 'importer_publikacji:batch-detail' batch_id=batch.pk %}"
            class="button">
             <span class="fi-arrow-left"></span>
