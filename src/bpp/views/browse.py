@@ -28,6 +28,7 @@ from django.utils.http import (
     content_disposition_header,
     url_has_allowed_host_and_scheme,
 )
+from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 
@@ -887,7 +888,7 @@ class AutorView(
         pk = self.object.pk
         linki = [
             {
-                "label": f"Raport za rok {rok_prac}",
+                "label": _("Raport za rok %(rok)s") % {"rok": rok_prac},
                 "url": reverse(
                     "nowe_raporty:raport_generuj",
                     args=["raport-autorow", pk, rok_prac, rok_prac],
@@ -897,7 +898,7 @@ class AutorView(
         if _opcja_uczelni_pozwala(uczelnia, "raport_autora_za_4_lata", request):
             linki.append(
                 {
-                    "label": "Raport za ostatnie 4 lata",
+                    "label": _("Raport za ostatnie 4 lata"),
                     "url": reverse(
                         "nowe_raporty:raport_generuj",
                         args=["raport-autorow", pk, rok - 3, rok],
@@ -906,7 +907,7 @@ class AutorView(
             )
         linki.append(
             {
-                "label": "Raport szczegółowy…",
+                "label": _("Raport szczegółowy…"),
                 # ?obiekt=<pk> → formularz raportu od razu z wybranym autorem
                 # (RaportFormView.get_initial czyta ten parametr).
                 "url": (

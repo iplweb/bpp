@@ -47,6 +47,8 @@ def test_strona_autora_po_angielsku(client, autor_w_jednostce):
         "Results title",
         "Current unit",
         "Share",
+        # Nazwa sekcji z Pythona (katalog sekcji strony autora).
+        "Summary of research output in the database",
     ):
         assert tekst in tresc, tekst
     assert "Pokaż wszystkie prace" not in tresc
@@ -64,6 +66,7 @@ def test_strona_autora_po_polsku_bez_zmian(client, autor_w_jednostce, jezyk):
         "Tytuł wyników",
         "Aktualna jednostka",
         "Udostępnij",
+        "Podsumowanie dorobku w bazie danych",
     ):
         assert tekst in tresc, tekst
     assert "Show all works" not in tresc

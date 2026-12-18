@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 01:21+0100\n"
+"POT-Creation-Date: 2026-12-18 01:29+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -244,6 +244,125 @@ msgstr "does not contain"
 #: bpp/multiseek_registry/tlumaczenia_pakietu.py:36
 msgid "not starts with"
 msgstr "does not start with"
+
+#: bpp/profil_autora.py:135
+msgid "Podsumowanie dorobku w bazie danych"
+msgstr "Summary of research output in the database"
+
+#: bpp/profil_autora.py:139
+msgid "Zdjęcie i biogram"
+msgstr "Photo and biography"
+
+# | msgid "Kopiuj identyfikator"
+#: bpp/profil_autora.py:140
+msgid "Afiliacja i identyfikatory"
+msgstr "Affiliation and identifiers"
+
+# | msgid "Wszystkie lata"
+#: bpp/profil_autora.py:141
+msgid "Wykresy w latach"
+msgstr "Charts by year"
+
+#: bpp/profil_autora.py:142
+msgid "Statystyki wg charakteru"
+msgstr "Statistics by publication type"
+
+#: bpp/profil_autora.py:143
+msgid "Najczęstsi współautorzy"
+msgstr "Most frequent co-authors"
+
+#: bpp/profil_autora.py:144 bpp/templates/browse/autor_sekcje/cytowania.html:11
+#: bpp/templates/browse/praca_tabela_mono.html:463
+msgid "Cytowania"
+msgstr "Citations"
+
+#: bpp/profil_autora.py:145 bpp/templates/browse/autor_sekcje/metryki.html:10
+msgid "Metryki ewaluacyjne"
+msgstr "Evaluation metrics"
+
+# | msgid "Osiągnięcia naukowe"
+#: bpp/profil_autora.py:152
+msgid "Osiągnięcia (RAD-on)"
+msgstr "Achievements (RAD-on)"
+
+# | msgid "Wyszukiwarka z filtrami"
+#: bpp/profil_autora.py:158
+msgid "Wyszukiwarka prac"
+msgstr "Search works"
+
+# | msgid "raport slotów - autor"
+#: bpp/profil_autora.py:165 bpp/templates/browse/autor_sekcje/raport.html:7
+msgid "Raport autora"
+msgstr "Author report"
+
+# | msgid "Brak publikacji"
+#: bpp/profil_autora.py:166 bpp/templates/browse/autor_sekcje/eksport.html:7
+msgid "Eksport publikacji"
+msgstr "Export publications"
+
+#: bpp/profil_autora.py:169
+msgid "Najlepsze prace (punkty MNiSW)"
+msgstr "Top works (MNiSW points)"
+
+#: bpp/profil_autora.py:175
+msgid "Najlepsze prace (Impact Factor)"
+msgstr "Top works (Impact Factor)"
+
+#: bpp/profil_autora.py:181
+msgid "Najnowsze artykuły"
+msgstr "Latest articles"
+
+# | msgid "Książki i rozdziały"
+#: bpp/profil_autora.py:187
+msgid "Najnowsze książki / rozdziały"
+msgstr "Latest books / chapters"
+
+# | msgid "ostatnio zmieniony"
+#: bpp/profil_autora.py:193
+msgid "Ostatnio edytowane"
+msgstr "Recently edited"
+
+# | msgid "Druga dyscyplina:"
+#: bpp/profil_autora.py:198
+msgid "Udział dyscyplin"
+msgstr "Share of disciplines"
+
+# | msgid "Pokaż wszystkie źródła"
+#: bpp/profil_autora.py:200
+msgid "Najczęstsze źródła"
+msgstr "Most frequent sources"
+
+# | msgid "ranking autorów"
+# | msgid "Punkty i sloty autorów"
+#: bpp/profil_autora.py:203
+msgid "Punkty / sloty w latach"
+msgstr "Points / slots by year"
+
+# | msgid "Wyszukaj publikacje"
+#: bpp/profil_autora.py:207
+msgid "Wybrane publikacje"
+msgstr "Selected publications"
+
+#: bpp/profil_autora_dane.py:347
+msgid "prac"
+msgstr "works"
+
+# | msgid "Brak publikacji"
+# | msgid "publikacja"
+# | msgid_plural "publikacji"
+#: bpp/profil_autora_dane.py:380
+msgid "Publikacje w latach"
+msgstr "Publications by year"
+
+# | msgid "Punkty MNiSW"
+#: bpp/profil_autora_dane.py:381
+msgid "Punkty MNiSW w latach"
+msgstr "MNiSW points by year"
+
+# | msgid "impact factor"
+#: bpp/profil_autora_dane.py:382
+msgid "Impact Factor w latach"
+msgstr "Impact Factor by year"
 
 #: bpp/templates/403.html:5
 msgid "Brak uprawnień (403)"
@@ -686,11 +805,6 @@ msgstr "show works from %(rok)s"
 msgid "Pokaż prace z %(rok)s r."
 msgstr "Show works from %(rok)s"
 
-#: bpp/templates/browse/autor_sekcje/cytowania.html:11
-#: bpp/templates/browse/praca_tabela_mono.html:463
-msgid "Cytowania"
-msgstr "Citations"
-
 #: bpp/templates/browse/autor_sekcje/cytowania.html:12
 msgid "Liczba cytowań:"
 msgstr "Number of citations:"
@@ -730,11 +844,6 @@ msgstr "Discipline:"
 msgid "Druga dyscyplina:"
 msgstr "Second discipline:"
 
-# | msgid "Brak publikacji"
-#: bpp/templates/browse/autor_sekcje/eksport.html:7
-msgid "Eksport publikacji"
-msgstr "Export publications"
-
 #: bpp/templates/browse/autor_sekcje/eksport.html:23
 msgid "Arkusz z listą publikacji i punktacją (IF, PK, sumy w latach)"
 msgstr "Spreadsheet with the list of publications and scores (IF, points, yearly totals)"
@@ -768,10 +877,6 @@ msgstr "Phone:"
 #, python-format
 msgid "Telefon w jednostce %(jednostka)s:"
 msgstr "Phone at %(jednostka)s:"
-
-#: bpp/templates/browse/autor_sekcje/metryki.html:10
-msgid "Metryki ewaluacyjne"
-msgstr "Evaluation metrics"
 
 #: bpp/templates/browse/autor_sekcje/metryki.html:14
 #, python-format
@@ -826,11 +931,6 @@ msgstr "Fetching data from RAD-on…"
 #: bpp/templates/browse/autor_sekcje/radon_osiagniecia.html:20
 msgid "informacje pobrane z RAD-on"
 msgstr "information retrieved from RAD-on"
-
-# | msgid "raport slotów - autor"
-#: bpp/templates/browse/autor_sekcje/raport.html:7
-msgid "Raport autora"
-msgstr "Author report"
 
 #: bpp/templates/browse/autor_sekcje/statystyki_charakter.html:17
 msgid "Charakter formalny"
@@ -2072,6 +2172,21 @@ msgstr ""
 #, python-format
 msgid "Pobierz rekord o UID \"%(new_value)s\" z serwera PBNu"
 msgstr ""
+
+# | msgid "ranking autorów"
+# | msgid "Ranking autorów za rok %(rok)s"
+#: bpp/views/browse.py:891
+#, python-format
+msgid "Raport za rok %(rok)s"
+msgstr "Report for %(rok)s"
+
+#: bpp/views/browse.py:901
+msgid "Raport za ostatnie 4 lata"
+msgstr "Report for the last 4 years"
+
+#: bpp/views/browse.py:910
+msgid "Raport szczegółowy…"
+msgstr "Detailed report…"
 
 #: django_bpp/dashboard.py:79
 msgid "Django"
