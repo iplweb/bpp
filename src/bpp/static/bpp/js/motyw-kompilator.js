@@ -3,7 +3,7 @@
  *
  *   - przeglądarka: web worker konfiguratora (motyw-kompilator-worker.js),
  *   - serwer: serwis motyw-kompilator (motyw-kompilator-serwer.js) przy
- *     „Zastosuj dla wszystkich” i przy migracji wyglądu po aktualizacji BPP
+ *     „Zastosuj” i przy migracji wyglądu po aktualizacji BPP
  *     (manage.py odswiez_motywy).
  *
  * Wymaga globalnych BppSass (dist/sass-przegladarka.js) i BppMotywKonfig
