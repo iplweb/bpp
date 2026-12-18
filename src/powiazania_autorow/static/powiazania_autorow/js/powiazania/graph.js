@@ -4,6 +4,7 @@ import { zapamietaj } from "./state.js";
 import { daneUrl } from "./urls.js";
 import { przeliczRozmiary } from "./sizing.js";
 import { pokazBlad } from "./panel.js";
+import { t } from "./dom.js";
 import { szukaj } from "./search.js";
 import {
     dodajKrawedzieWewn,
@@ -139,7 +140,7 @@ export function rozwin(ctx, id) {
             pokazSasiadow(ctx, id, data.neighbors, true);
         })
         .catch(function (e) {
-            pokazBlad(ctx, "Błąd pobierania danych: " + e.message);
+            pokazBlad(ctx, t("Błąd pobierania danych: ") + e.message);
         });
 }
 

@@ -6,7 +6,7 @@
     <div class="punkty-ewaluacji__naglowek">
         <i class="fi-trophy autor-page__icon--mr-sm"></i>{% blocktranslate with od=ewaluacja.od do=ewaluacja.do %}Ewaluacja {{ od }}–{{ do }}{% endblocktranslate %}
         {% if ewaluacja.w_wykazie %}
-            · {{ a.nazwa }} ({{ a.rok }})
+            · {% translate a.nazwa %} ({{ a.rok }})
         {% elif ewaluacja.brak_wykazu %}
             · {% translate "wykaz wydawnictw za ten okres nie został jeszcze wczytany" %}
         {% else %}
@@ -29,7 +29,7 @@
     {% if ewaluacja.w_wykazie %}
         <ul class="punkty-ewaluacji__lata">
             {% for wpis in ewaluacja.lata %}
-                <li><span>{{ wpis.rok }}</span> {{ wpis.nazwa }}</li>
+                <li><span>{{ wpis.rok }}</span> {% translate wpis.nazwa %}</li>
             {% endfor %}
         </ul>
     {% endif %}

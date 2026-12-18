@@ -130,7 +130,7 @@
                             {% for p in poziomy %}
                                 <tr>
                                     <td>{{ p.rok }}</td>
-                                    <td>{{ p.get_poziom_display }}</td>
+                                    <td>{% translate p.get_poziom_display %}</td>
                                 </tr>
                             {% endfor %}
                         </tbody>

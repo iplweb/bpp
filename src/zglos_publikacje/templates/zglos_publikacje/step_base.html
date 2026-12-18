@@ -3,7 +3,7 @@
 {% load static %}
 
 {% block extratitle %}
-    {{ tytul_strony|default:"Zgłoś publikację" }}
+    {% if tytul_strony %}{{ tytul_strony }}{% else %}{% translate "Zgłoś publikację" %}{% endif %}
 {% endblock %}
 
 {% block breadcrumbs %}
@@ -37,7 +37,7 @@
             {% if ekran_pdf %}
                 <legend>{% translate "Zgłoszenie z pliku PDF" %}</legend>
             {% else %}
-                <legend>Krok {{ numer_kroku|default:wizard.steps.step1 }} z {{ liczba_krokow|default:wizard.steps.count }}</legend>
+                <legend>{% blocktranslate with numer=numer_kroku|default:wizard.steps.step1 liczba=liczba_krokow|default:wizard.steps.count %}Krok {{ numer }} z {{ liczba }}{% endblocktranslate %}</legend>
             {% endif %}
 
             {% if wybrany_rodzaj_label %}
@@ -57,7 +57,7 @@
                         class="wizard-nav-btn" formnovalidate
                         value="{{ poprzedni_krok }}">
                     <span class="tile-icon">⬅️</span>
-                    <span class="tile-title">Poprzedni krok</span>
+                    <span class="tile-title">{% translate "Poprzedni krok" %}</span>
                 </button>
             {% endif %}
             {% if wizard.steps.next %}

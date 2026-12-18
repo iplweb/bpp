@@ -30,6 +30,7 @@ import time
 from types import SimpleNamespace
 
 from django.http import JsonResponse
+from django.utils.translation import gettext
 from django.views import View
 
 from bpp.models import Autor, Uczelnia
@@ -103,16 +104,16 @@ def _zapamietaj_autorow(request, pozycje) -> None:
 def _odmowa_dostepu(request):
     """Odpowiedź z błędem, gdy ten użytkownik nie może teraz czytać PDF-ów."""
     if not grobid_dostepny():
-        return _blad("Odczyt danych z PDF nie jest włączony.", status=404)
+        return _blad(gettext("Odczyt danych z PDF nie jest włączony."), status=404)
 
     # Odczyt PDF obciąża GROBID-a i odpytuje CrossRef/PBN — tylko dla
     # zalogowanych, także gdy uczelnia przyjmuje zgłoszenia od anonimów.
     if not request.user.is_authenticated:
-        return _blad("Odczyt danych z PDF jest dostępny po zalogowaniu.", 403)
+        return _blad(gettext("Odczyt danych z PDF jest dostępny po zalogowaniu."), 403)
 
     if request.session.get(KLUCZ_LICZNIKA, 0) >= LIMIT_ODCZYTOW_NA_SESJE:
         return _blad(
-            "Przekroczono limit odczytów plików PDF. Uzupełnij dane ręcznie.",
+            gettext("Przekroczono limit odczytów plików PDF. Uzupełnij dane ręcznie."),
             status=429,
         )
     return None
@@ -120,13 +121,16 @@ def _odmowa_dostepu(request):
 
 def _blad_pliku(plik, dane):
     if plik is None:
-        return _blad("Nie przesłano pliku.")
+        return _blad(gettext("Nie przesłano pliku."))
     if plik.size > MAX_ROZMIAR_PLIKU:
         return _blad(
-            f"Plik jest za duży (maks. {MAX_ROZMIAR_PLIKU // (1024 * 1024)} MB)."
+            gettext("Plik jest za duży (maks. %(mb)s MB).")
+            % {"mb": MAX_ROZMIAR_PLIKU // (1024 * 1024)}
         )
     if not wyglada_na_pdf(dane):
-        return _blad(f"Plik „{plik.name}” nie jest plikiem PDF.")
+        return _blad(
+            gettext("Plik „%(plik)s” nie jest plikiem PDF.") % {"plik": plik.name}
+        )
     return None
 
 
@@ -388,7 +392,10 @@ class PdfStartView(UczelniaSettingRequiredMixin, View):
             return odmowa
         if not isinstance(request.session.get(_klucz_kreatora()), dict):
             return _blad(
-                "Formularz zgłoszenia wygasł — odśwież stronę i wskaż plik ponownie.",
+                gettext(
+                    "Formularz zgłoszenia wygasł — odśwież stronę i wskaż plik "
+                    "ponownie."
+                ),
                 status=409,
             )
         if limit_wyczerpany(request):
@@ -406,7 +413,11 @@ class PdfStartView(UczelniaSettingRequiredMixin, View):
             meta = metadane_z_pdf(dane, plik.name)
         except GrobidError as e:
             return _blad(
-                f"{e} Spróbuj ponownie za chwilę albo wypełnij zgłoszenie ręcznie.",
+                gettext(
+                    "%(blad)s Spróbuj ponownie za chwilę albo wypełnij "
+                    "zgłoszenie ręcznie."
+                )
+                % {"blad": e},
                 status=502,
             )
 

@@ -36,7 +36,7 @@ def _wiersz_systemowy(typ, autor, link_do_pbn, zalogowany):
         return {
             "wartosc": link_do_pbn,
             "url": link_do_pbn,
-            "tekst": "Profil w PBN",
+            "tekst": gettext_lazy("Profil w PBN"),
             "strzalka": True,
             "polon": getattr(autor, "jest_w_polon", False),
         }
@@ -60,7 +60,7 @@ def _wiersz_ze_slownika(identyfikator):
         return {
             "wartosc": identyfikator.url,
             "url": identyfikator.url,
-            "tekst": "Profil",
+            "tekst": gettext_lazy("Profil"),
             "strzalka": True,
         }
     return {

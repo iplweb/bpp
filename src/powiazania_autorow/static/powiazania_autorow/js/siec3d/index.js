@@ -17,7 +17,7 @@
 
 import SpriteText from "three-spritetext";
 
-import { czyWebglDostepny, pokazBrakWebgl } from "./webgl.js";
+import { czyWebglDostepny, pokazBrakWebgl, t } from "./webgl.js";
 
 // Kolory wg poziomu: centrum złote, dalej chłodna paleta (dobre na ciemnym tle).
 const PALETA = [
@@ -211,20 +211,20 @@ export function init(ForceGraph3D) {
             info.appendChild(o);
         }
         if (n.url) {
-            info.appendChild(linkAkcja(n.url, "Pokaż prace", false));
+            info.appendChild(linkAkcja(n.url, t("Pokaż prace"), false));
         }
         if (graf3dTpl) {
             info.appendChild(linkAkcja(
                 graf3dTpl.replace("/0/", "/" + n.id + "/"),
-                "Pokaż sieć powiązań (3D)", false
+                t("Pokaż sieć powiązań (3D)"), false
             ));
         }
         if (n.pbn_url) {
-            info.appendChild(linkAkcja(n.pbn_url, "Zobacz w PBN", true));
+            info.appendChild(linkAkcja(n.pbn_url, t("Zobacz w PBN"), true));
         }
         if (n.orcid) {
             info.appendChild(linkAkcja(
-                "https://orcid.org/" + n.orcid, "Zobacz w ORCID", true
+                "https://orcid.org/" + n.orcid, t("Zobacz w ORCID"), true
             ));
         }
         info.style.display = "block";
@@ -411,7 +411,7 @@ export function init(ForceGraph3D) {
             })
             .catch(function (e) {
                 if (info) {
-                    info.textContent = "Błąd: " + e.message;
+                    info.textContent = t("Błąd: ") + e.message;
                     info.style.display = "block";
                 }
             });
@@ -488,11 +488,11 @@ export function init(ForceGraph3D) {
         btnZaaw.addEventListener("click", function () {
             const widoczne = panelZaaw.style.display !== "none";
             panelZaaw.style.display = widoczne ? "none" : "flex";
-            const t = btnZaaw.lastChild;
-            if (t && t.nodeType === 3) {
-                t.textContent = widoczne
-                    ? " Opcje zaawansowane ▾"
-                    : " Opcje zaawansowane ▴";
+            const wezel = btnZaaw.lastChild;
+            if (wezel && wezel.nodeType === 3) {
+                wezel.textContent = widoczne
+                    ? " " + t("Opcje zaawansowane") + " ▾"
+                    : " " + t("Opcje zaawansowane") + " ▴";
             }
         });
     }

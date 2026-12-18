@@ -21,9 +21,12 @@ from . import OUTPUT_FORMATS
 
 class ParametryRaportSlotowEwaluacjaForm(forms.Form):
     od_roku = forms.IntegerField(
-        initial=Uczelnia.objects.do_roku_default, min_value=PBN_MIN_ROK
+        label=gettext_lazy("Od roku"),
+        initial=Uczelnia.objects.do_roku_default,
+        min_value=PBN_MIN_ROK,
     )
     do_roku = forms.IntegerField(
+        label=gettext_lazy("Do roku"),
         initial=Uczelnia.objects.do_roku_default,
         min_value=PBN_MIN_ROK,
         max_value=PBN_MAX_ROK,
@@ -37,6 +40,7 @@ class ParametryRaportSlotowEwaluacjaForm(forms.Form):
         initial="html",
     )
     upowaznienie_pbn = forms.NullBooleanField(
+        label=gettext_lazy("Upoważnienie PBN"),
         required=False,
         # widget=RadioSelect,
     )
@@ -47,7 +51,9 @@ class ParametryRaportSlotowEwaluacjaForm(forms.Form):
                 raise ValidationError(
                     {
                         "od_roku": ValidationError(
-                            'Pole musi być większe lub równe jak pole "Do roku".',
+                            gettext_lazy(
+                                'Pole musi być większe lub równe jak pole "Do roku".'
+                            ),
                             code="od_do_zle",
                         )
                     }

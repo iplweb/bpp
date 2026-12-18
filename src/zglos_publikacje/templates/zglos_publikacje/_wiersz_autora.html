@@ -6,8 +6,8 @@
     data-prefix="{{ form.prefix }}"{% if form.zablokowany and not form.autor_z_pliku %} data-szukaj="{{ form.initial.nazwisko }}"{% endif %}>
     <div class="wiersz-autora__naglowek">
         <span class="wiersz-autora__nr" aria-hidden="true"></span>
-        <span class="autor-plakietka autor-plakietka--bpp"><span class="fi-check"></span> w bazie BPP</span>
-        <span class="autor-plakietka autor-plakietka--spoza"><span class="fi-torso"></span> spoza bazy BPP</span>
+        <span class="autor-plakietka autor-plakietka--bpp"><span class="fi-check"></span> {% translate "w bazie BPP" %}</span>
+        <span class="autor-plakietka autor-plakietka--spoza"><span class="fi-torso"></span> {% translate "spoza bazy BPP" %}</span>
         {% if form.zablokowany %}
             <span class="wiersz-autora__nazwa">
                 {% if form.autor_z_pliku %}{{ form.autor_z_pliku }}{% else %}{{ form.initial.imiona }} {{ form.initial.nazwisko }}{% endif %}
@@ -16,7 +16,7 @@
                 {# Osoba spoza bazy z pliku: zgłaszający może wskazać ją w bazie, wiersz zostaje na swoim miejscu. #}
                 <span class="wiersz-autora__akcje">
                     <a href="#" class="przelacz-na-bpp"><span class="fi-magnifying-glass"></span> {% translate "To autor z uczelni — wskaż w bazie" %}</a>
-                    <a href="#" class="przelacz-na-spoza-bpp"><span class="fi-arrow-left"></span> Cofnij — osoba spoza bazy BPP</a>
+                    <a href="#" class="przelacz-na-spoza-bpp"><span class="fi-arrow-left"></span> {% translate "Cofnij — osoba spoza bazy BPP" %}</a>
                 </span>
             {% endif %}
         {% elif form.tylko_z_bazy %}
@@ -26,7 +26,7 @@
         {% else %}
             <span class="wiersz-autora__akcje">
                 <a href="#" class="przelacz-na-spoza-bpp"><span class="fi-torso"></span> {% translate "Zmień na autora spoza bazy BPP" %}</a>
-                <a href="#" class="przelacz-na-bpp"><span class="fi-magnifying-glass"></span> Wyszukaj w bazie BPP</a>
+                <a href="#" class="przelacz-na-bpp"><span class="fi-magnifying-glass"></span> {% translate "Wyszukaj w bazie BPP" %}</a>
                 <a href="#" class="usun-autora" title="{% translate 'Usuń autora z listy' %}"><span class="fi-x"></span> {% translate "Usuń" %}</a>
             </span>
         {% endif %}
@@ -58,7 +58,7 @@
                 <p class="wiersz-autora__opis">
                     {% if form.initial.orcid %}ORCID: {{ form.initial.orcid }}{% endif %}
                     {% if form.initial.orcid and form.initial.afiliacja %}<br>{% endif %}
-                    {% if form.initial.afiliacja %}Afiliacja: {{ form.initial.afiliacja }}{% endif %}
+                    {% if form.initial.afiliacja %}{% translate "Afiliacja:" %} {{ form.initial.afiliacja }}{% endif %}
                     {% if not form.initial.orcid and not form.initial.afiliacja %}{% translate "Osoby nie ma w bazie — redakcja doda ją przy przyjmowaniu zgłoszenia." %}{% endif %}
                 </p>
             </div>
