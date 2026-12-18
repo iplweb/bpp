@@ -1,15 +1,15 @@
 {% extends "base.html" %}
 
 {% load columns %}
-{% load polish_inflection %}
+{% load i18n odmiana %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li class="current">Przeglądaj wg roku</li>
+    <li class="current">{% translate "Przeglądaj wg roku" %}</li>
 {% endblock %}
 
 {% block extratitle %}
-    Przeglądaj publikacje według roku
+    {% translate "Przeglądaj publikacje według roku" %}
 {% endblock %}
 
 {% block content %}
@@ -18,8 +18,8 @@
     {
       "@context": "http://schema.org",
       "@type": "CollectionPage",
-      "name": "Publikacje według roku",
-      "description": "Przeglądaj publikacje naukowe według roku wydania",
+      "name": "{% translate "Publikacje według roku" %}",
+      "description": "{% translate "Przeglądaj publikacje naukowe według roku wydania" %}",
       "url": "{{ request.build_absolute_uri }}",
       "numberOfItems": "{{ total_publications }}"
     }
@@ -30,10 +30,10 @@
         <div class="grid-x grid-margin-x align-middle">
             <div class="cell auto">
                 <h1>
-                    <i class="fi-calendar"></i> Przeglądaj publikacje według roku
+                    <i class="fi-calendar"></i> {% translate "Przeglądaj publikacje według roku" %}
                 </h1>
                 <p class="lata__subtitle">
-                    Łączna liczba publikacji w bazie: {{ total_publications }}
+                    {% blocktranslate trimmed %}Łączna liczba publikacji w bazie: {{ total_publications }}{% endblocktranslate %}
                 </p>
             </div>
         </div>
@@ -44,7 +44,7 @@
         {% for decade, years_in_decade in decades.items %}
             <div class="lata__decade-section">
                 <h2 class="lata__decade-heading">
-                    <i class="fi-folder"></i> Lata {{ decade }}-{% with first_year=years_in_decade|first last_year=years_in_decade|last %}{% if first_year.year > decade|add:9 %}{{ decade|add:9 }}{% else %}{{ first_year.year }}{% endif %}{% endwith %}
+                    <i class="fi-folder"></i> {% translate "Lata" %} {{ decade }}-{% with first_year=years_in_decade|first last_year=years_in_decade|last %}{% if first_year.year > decade|add:9 %}{{ decade|add:9 }}{% else %}{{ first_year.year }}{% endif %}{% endwith %}
                 </h2>
 
                 <div class="grid-x grid-margin-x">
@@ -68,28 +68,32 @@
     {% else %}
         <div class="callout warning lata__empty-callout">
             <h4 class="lata__empty-heading">
-                <i class="fi-alert lata__empty-icon"></i>Brak publikacji
+                <i class="fi-alert lata__empty-icon"></i>{% translate "Brak publikacji" %}
             </h4>
             <p class="lata__empty-message">
-                Nie znaleziono publikacji w bazie danych.
+                {% translate "Nie znaleziono publikacji w bazie danych." %}
             </p>
             <a href="{% url "multiseek:index" %}" class="button lata__empty-btn">
-                <i class="fi-magnifying-glass lata__btn-icon"></i>Przejdź do wyszukiwarki
+                <i class="fi-magnifying-glass lata__btn-icon"></i>{% translate "Przejdź do wyszukiwarki" %}
             </a>
         </div>
     {% endif %}
 
     <!-- SEO Content -->
     <div class="lata__seo-section">
-        <h2 class="lata__seo-heading">O przeglądaniu według roku</h2>
+        <h2 class="lata__seo-heading">{% translate "O przeglądaniu według roku" %}</h2>
         <p class="lata__seo-text">
+            {% blocktranslate trimmed %}
             Przeglądaj publikacje naukowe według roku wydania. Każdy rok zawiera pełną listę publikacji
             z możliwością sortowania i filtrowania według typu publikacji. System umożliwia łatwe
             nawigowanie między latami oraz dostęp do szczegółowych informacji bibliograficznych.
+            {% endblocktranslate %}
         </p>
         <p class="lata__seo-text">
+            {% blocktranslate trimmed %}
             Dane są automatycznie aktualizowane i zawierają wszystkie typy publikacji: artykuły naukowe,
             książki, rozdziały, patenty oraz inne formy dorobku naukowego pracowników uczelni.
+            {% endblocktranslate %}
         </p>
     </div>
 
