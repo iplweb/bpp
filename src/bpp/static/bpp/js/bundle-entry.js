@@ -33,8 +33,11 @@ import './select2-pl.js';  // Polish language (exports to window.select2PlLangua
 // Ensure Select2 is attached to the global jQuery for django-autocomplete-light
 select2(window.jQuery);
 
-// Set Polish language for Select2
-window.jQuery.fn.select2.defaults.set('language', window.select2PlLanguage);
+// Set Polish language for Select2 — tylko na polskiej stronie (FD 669:
+// na <html lang="en"> zostają wbudowane angielskie teksty Select2).
+if (document.documentElement.lang !== 'en') {
+    window.jQuery.fn.select2.defaults.set('language', window.select2PlLanguage);
+}
 
 // ===== 7. MUSTACHE (for notifications) =====
 // NOTE: Tone.js was removed from the bundle (~450 KB minified). It was only
@@ -66,6 +69,8 @@ import './dal-blokada-podwojnego-tworzenia.js';
 
 // ===== 9. DJANGO I18N (static file) =====
 import './jsi18n-pl.js';
+// FD 669: na stronie <html lang="en"> podmienia katalog na angielski.
+import './jsi18n-en.js';
 
 // ===== 10. BPP APPLICATION CODE =====
 import './bpp.js';

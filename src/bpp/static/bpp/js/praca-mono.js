@@ -3,6 +3,12 @@
  * skrócona/pełna, powiązane rekordy z wyszukiwaniem.
  */
 (function ($) {
+
+    // FD 669: teksty po polsku jako msgid; po angielsku z katalogu
+    // jsi18n-en.js (window.gettext).
+    function _(tekst) {
+        return window.gettext ? window.gettext(tekst) : tekst;
+    }
     $(document).ready(function () {
         // Lista autorów: przełączanie widoku skróconego <-> pełnego.
         document.querySelectorAll('[data-toggle-authors]').forEach(function (btn) {
@@ -167,13 +173,13 @@
             }
             // Treść się nie mieści: pierwszy klik rozwija, drugi kopiuje.
             if (hint) {
-                hint.textContent = 'Kliknij aby rozwinąć, ponownie aby skopiować';
+                hint.textContent = _('Kliknij aby rozwinąć, ponownie aby skopiować');
             }
             bib.addEventListener('click', function (e) {
                 if (textEl.classList.contains(CLAMP)) {
                     textEl.classList.remove(CLAMP);
                     if (hint) {
-                        hint.textContent = 'Kliknij aby skopiować do schowka';
+                        hint.textContent = _('Kliknij aby skopiować do schowka');
                     }
                     // Pierwszy klik tylko rozwija — nie kopiuj.
                     e.stopPropagation();
@@ -221,9 +227,13 @@
 
             function updateCount(visible, total) {
                 if (visible === total) {
-                    countDisplay.text('Wszystkie rekordy (' + total + ')');
+                    countDisplay.text(_('Wszystkie rekordy (%(liczba)s)').replace('%(liczba)s', total));
                 } else {
-                    countDisplay.text('Znaleziono ' + visible + ' z ' + total + ' rekordów');
+                    countDisplay.text(
+                        _('Znaleziono %(widoczne)s z %(wszystkie)s rekordów')
+                            .replace('%(widoczne)s', visible)
+                            .replace('%(wszystkie)s', total)
+                    );
                 }
             }
         });
@@ -275,7 +285,9 @@ function fallbackCopy(text, button, feedbackDiv) {
         document.execCommand('copy');
         showCopyFeedback(button, feedbackDiv);
     } catch (err) {
-        alert('Nie można skopiować do schowka.');
+        // Poza IIFE z pomocniczym _() — globalny gettext z katalogu JS (FD 669).
+        var komunikat = 'Nie można skopiować do schowka.';
+        alert(window.gettext ? gettext('Nie można skopiować do schowka.') : komunikat);
     }
 
     document.body.removeChild(textarea);

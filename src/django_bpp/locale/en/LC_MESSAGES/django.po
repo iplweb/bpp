@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  BPP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 02:06+0100\n"
+"POT-Creation-Date: 2026-12-18 02:11+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -189,7 +189,7 @@ msgid "Nazwisko i imię (od 1 do 5)"
 msgstr "Author (positions 1 to 5)"
 
 # | msgid "autorzy"
-#: bpp/multiseek_registry/fields/author_fields.py:237
+#: bpp/multiseek_registry/fields/author_fields.py:237 bpp/pivot/rekord.py:79
 #: bpp/templates/browse/praca_tabela_mono.html:651
 #: bpp/templates/browse/praca_tabela_mono.html:845 bpp/views/autocomplete/navigation.py:99
 #: nowe_raporty/poziomy.py:110 ranking_autorow/views.py:143
@@ -305,12 +305,12 @@ msgstr "Year range"
 
 # | msgid "Język strony"
 # | msgid "Język:"
-#: bpp/multiseek_registry/fields/numeric_fields.py:29
+#: bpp/multiseek_registry/fields/numeric_fields.py:29 bpp/pivot/rekord.py:47
 msgid "Język"
 msgstr "Language"
 
 # | msgid "wg roku"
-#: bpp/multiseek_registry/fields/numeric_fields.py:41
+#: bpp/multiseek_registry/fields/numeric_fields.py:41 bpp/pivot/rekord.py:18
 #: bpp/templates/browse/autor_sekcje/punkty_lata.html:7
 msgid "Rok"
 msgstr "Year"
@@ -388,7 +388,7 @@ msgstr "Open Access: licence"
 msgid "OpenAccess: czas udostępnienia"
 msgstr "Open Access: release time"
 
-#: bpp/multiseek_registry/fields/openaccess_fields.py:141
+#: bpp/multiseek_registry/fields/openaccess_fields.py:141 bpp/pivot/rekord.py:34
 #: django_bpp/templates/multiseek/report-body-table.html:27
 msgid "Typ MNiSW"
 msgstr "MNiSW type"
@@ -437,7 +437,7 @@ msgstr "chapter"
 msgid "książka"
 msgstr "book"
 
-#: bpp/multiseek_registry/fields/publication_type_fields.py:154
+#: bpp/multiseek_registry/fields/publication_type_fields.py:154 bpp/pivot/rekord.py:21
 #: bpp/templates/browse/autor_sekcje/statystyki_charakter.html:17
 msgid "Charakter formalny"
 msgstr "Publication type"
@@ -489,7 +489,7 @@ msgid "ORCID"
 msgstr "ORCID"
 
 # | msgid "źródła"
-#: bpp/multiseek_registry/fields/string_fields.py:86
+#: bpp/multiseek_registry/fields/string_fields.py:86 bpp/pivot/rekord.py:54
 #: bpp/templates/browse/autor_sekcje/zrodla.html:7 bpp/views/autocomplete/navigation.py:101
 msgid "Źródło"
 msgstr "Source"
@@ -501,8 +501,9 @@ msgid "Wydawca"
 msgstr "Publisher"
 
 # | msgid "Jednostki"
-#: bpp/multiseek_registry/fields/unit_fields.py:39 bpp/views/autocomplete/navigation.py:100
-#: nowe_raporty/poziomy.py:119 ranking_autorow/views.py:186
+#: bpp/multiseek_registry/fields/unit_fields.py:39 bpp/pivot/rekord.py:62
+#: bpp/views/autocomplete/navigation.py:100 nowe_raporty/poziomy.py:119
+#: ranking_autorow/views.py:186
 msgid "Jednostka"
 msgstr "Unit"
 
@@ -647,6 +648,108 @@ msgstr "does not contain"
 #: bpp/multiseek_registry/tlumaczenia_pakietu.py:36
 msgid "not starts with"
 msgstr "does not start with"
+
+# | msgid "Charakter formalny"
+# | msgid "Charakter formalny ogólny"
+#: bpp/pivot/rekord.py:28
+msgid "Charakter ogólny (rodzaj)"
+msgstr "General type (kind)"
+
+#: bpp/pivot/rekord.py:41
+msgid "Koszyk punktów PK"
+msgstr "MNiSW points bracket"
+
+# | msgid "Dyscypliny naukowe w ewaluacji"
+# | msgid "Dyscypliny naukowe"
+#: bpp/pivot/rekord.py:71
+msgid "Dyscyplina naukowa"
+msgstr "Scientific discipline"
+
+#: bpp/pivot/rekord.py:89 bpp/templates/browse/autor_sekcje/dyscypliny.html:7
+#: bpp/templates/browse/autor_sekcje/statystyki_charakter.html:17
+#: bpp/templates/browse/autor_sekcje/zrodla.html:7
+msgid "Liczba prac"
+msgstr "Number of works"
+
+#: bpp/pivot/rekord.py:90
+msgid "Σ punkty PK"
+msgstr "Σ MNiSW points"
+
+# | msgid "impact factor"
+# | msgid "Impact factor"
+#: bpp/pivot/rekord.py:92
+msgid "Σ Impact Factor"
+msgstr "Σ Impact Factor"
+
+# | msgid "liczba cytowań"
+#: bpp/pivot/rekord.py:95
+msgid "Σ liczba cytowań"
+msgstr "Σ citations"
+
+# | msgid "Punktacja wewnętrzna"
+#: bpp/pivot/rekord.py:98
+msgid "Σ punktacja wewnętrzna"
+msgstr "Σ internal score"
+
+# | msgid "Książki i rozdziały"
+#: bpp/podzial_wydawcy.py:32
+msgid "Książki w latach"
+msgstr "Books by year"
+
+#: bpp/podzial_wydawcy.py:38
+msgid "Rozdziały w latach"
+msgstr "Chapters by year"
+
+# | msgid "ranking autorów"
+# | msgid "%(liczba)s autor"
+# | msgid_plural "%(liczba)s autorów"
+#: bpp/podzial_wydawcy.py:62
+#, python-format
+msgid "%(liczba)s książka"
+msgid_plural "%(liczba)s książki"
+msgstr[0] "%(liczba)s book"
+msgstr[1] "%(liczba)s books"
+
+# | msgid "ranking autorów"
+# | msgid "%(liczba)s autor"
+# | msgid_plural "%(liczba)s autorów"
+#: bpp/podzial_wydawcy.py:63
+#, python-format
+msgid "%(liczba)s rozdział"
+msgid_plural "%(liczba)s rozdziały"
+msgstr[0] "%(liczba)s chapter"
+msgstr[1] "%(liczba)s chapters"
+
+# | msgid "ranking autorów"
+# | msgid "%(liczba)s autor"
+# | msgid_plural "%(liczba)s autorów"
+#: bpp/podzial_wydawcy.py:64
+#, python-format
+msgid "%(liczba)s artykuł"
+msgid_plural "%(liczba)s artykuły"
+msgstr[0] "%(liczba)s article"
+msgstr[1] "%(liczba)s articles"
+
+# | msgid "ranking autorów"
+# | msgid "%(liczba)s autor"
+# | msgid_plural "%(liczba)s autorów"
+#: bpp/podzial_wydawcy.py:66
+#, python-format
+msgid "%(liczba)s inna praca"
+msgid_plural "%(liczba)s inne prace"
+msgstr[0] "%(liczba)s other work"
+msgstr[1] "%(liczba)s other works"
+
+# | msgid "książka"
+#: bpp/podzial_wydawcy.py:73
+msgid "książek"
+msgstr "books"
+
+# | msgid "Wydział"
+# | msgid "rozdział"
+#: bpp/podzial_wydawcy.py:73
+msgid "rozdziałów"
+msgstr "chapters"
 
 #: bpp/porady.py:30
 msgid "Jak to działa?"
@@ -864,24 +967,28 @@ msgstr "Points / slots by year"
 msgid "Wybrane publikacje"
 msgstr "Selected publications"
 
-#: bpp/profil_autora_dane.py:347
+#: bpp/profil_autora_dane.py:347 bpp/wykresy_lat.py:26
 msgid "prac"
 msgstr "works"
+
+#: bpp/profil_autora_dane.py:369 bpp/wykresy_lat.py:27 bpp/wykresy_lat.py:35
+msgid "pkt"
+msgstr "pts"
 
 # | msgid "Brak publikacji"
 # | msgid "publikacja"
 # | msgid_plural "publikacji"
-#: bpp/profil_autora_dane.py:380
+#: bpp/profil_autora_dane.py:380 bpp/wykresy_lat.py:26
 msgid "Publikacje w latach"
 msgstr "Publications by year"
 
 # | msgid "Punkty MNiSW"
-#: bpp/profil_autora_dane.py:381
+#: bpp/profil_autora_dane.py:381 bpp/wykresy_lat.py:27
 msgid "Punkty MNiSW w latach"
 msgstr "MNiSW points by year"
 
 # | msgid "impact factor"
-#: bpp/profil_autora_dane.py:382
+#: bpp/profil_autora_dane.py:382 bpp/wykresy_lat.py:28
 msgid "Impact Factor w latach"
 msgstr "Impact Factor by year"
 
@@ -1415,12 +1522,6 @@ msgstr "Citations from affiliated units:"
 msgid "Dyscyplina"
 msgstr "Discipline"
 
-#: bpp/templates/browse/autor_sekcje/dyscypliny.html:7
-#: bpp/templates/browse/autor_sekcje/statystyki_charakter.html:17
-#: bpp/templates/browse/autor_sekcje/zrodla.html:7
-msgid "Liczba prac"
-msgstr "Number of works"
-
 #: bpp/templates/browse/autor_sekcje/dyscypliny.html:15
 #: bpp/templates/browse/autor_sekcje/statystyki_charakter.html:50
 msgid "Razem"
@@ -1523,10 +1624,11 @@ msgid "informacje pobrane z RAD-on"
 msgstr "information retrieved from RAD-on"
 
 # | msgid "Pokaż prace: %(autor)s — %(kontekst)s"
+# | msgid "Pokaż prace: %(nazwa_charakteru)s"
 #: bpp/templates/browse/autor_sekcje/statystyki_charakter.html:40
 #, python-format
-msgid "Pokaż prace: %(nazwa_charakteru)s"
-msgstr "Show works: %(nazwa_charakteru)s"
+msgid "Pokaż prace: %(nazwa)s"
+msgstr "Show works: %(nazwa)s"
 
 #: bpp/templates/browse/autor_sekcje/statystyki_charakter.html:56
 #, python-format
@@ -2816,6 +2918,18 @@ msgstr "Search results"
 msgid "Formularz o tej nazwie należy do innego użytkownika — wybierz inną nazwę."
 msgstr "A form with this name belongs to another user — please choose a different name."
 
+# | msgid "Punkty MNiSW"
+# | msgid "Punkty MNiSW w latach"
+#: bpp/wykresy_lat.py:35
+msgid "Punkty MNiSW czasopisma w latach"
+msgstr "Journal MNiSW points by year"
+
+# | msgid "impact factor"
+# | msgid "Impact Factor w latach"
+#: bpp/wykresy_lat.py:36
+msgid "Impact Factor czasopisma w latach"
+msgstr "Journal Impact Factor by year"
+
 #: django_bpp/dashboard.py:79
 msgid "Django"
 msgstr ""
@@ -3064,7 +3178,7 @@ msgstr "TEST SERVER"
 msgid "%(system)s %(nazwa)s — baza publikacji naukowych."
 msgstr "%(system)s, %(nazwa)s — a database of research publications."
 
-#: django_bpp/templates/bare.html:198
+#: django_bpp/templates/bare.html:200
 msgid "Przejdź do głównej zawartości"
 msgstr "Skip to main content"
 

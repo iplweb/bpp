@@ -47,9 +47,9 @@ from bpp.models.soft_delete_context import soft_delete_context
 from bpp.stary_slug import AutoSlugFieldZHistoria
 from bpp.util import FulltextSearchMixin, zaloguj_polkniety_wyjatek
 from bpp.util.biogram import (
-    DOMYSLNY_TYTUL_BIOGRAMU,
     FORMAT_HTML,
     FORMATY_BIOGRAMU,
+    tytul_biogramu_wyswietlany,
 )
 
 logger = logging.getLogger(__name__)
@@ -730,7 +730,7 @@ class Autor(
     @property
     def biogram_tytul_wyswietlany(self):
         """Nagłówek sekcji biogramu na stronie autora (puste → „Biogram”)."""
-        return self.biogram_tytul.strip() or DOMYSLNY_TYTUL_BIOGRAMU
+        return tytul_biogramu_wyswietlany(self.biogram_tytul)
 
     @cached_property
     def biogram_html(self):

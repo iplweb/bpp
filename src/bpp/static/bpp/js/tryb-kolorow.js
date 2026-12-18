@@ -19,10 +19,23 @@
  * Semantyka: role="switch" „Tryb ciemny”, aria-checked = widać tryb ciemny.
  */
 (function () {
+
     "use strict";
+
+    // FD 669: teksty po polsku jako msgid; po angielsku z katalogu
+    // jsi18n-en.js (window.gettext).
+    function _(tekst) {
+        return window.gettext ? window.gettext(tekst) : tekst;
+    }
 
     var KLUCZ = "bpp-tryb-kolorow";
     var DRUGI = { jasny: "ciemny", ciemny: "jasny" };
+    // Tytuł przełącznika: tryb, NA KTÓRY się przełącza (FD 669: całe zdania
+    // do tłumaczenia, bez sklejania „tryb ” + nazwa).
+    var TYTUL_PRZELACZNIKA = {
+        ciemny: _("Przełącz na tryb ciemny"),
+        jasny: _("Przełącz na tryb jasny")
+    };
     var systemCiemny = window.matchMedia
         ? window.matchMedia("(prefers-color-scheme: dark)")
         : null;
@@ -66,7 +79,7 @@
         var tryb = widoczny();
         document.querySelectorAll(".bpp-pigulka__przelacznik").forEach(function (el) {
             el.setAttribute("aria-checked", tryb === "ciemny" ? "true" : "false");
-            el.setAttribute("title", "Przełącz na tryb " + DRUGI[tryb]);
+            el.setAttribute("title", TYTUL_PRZELACZNIKA[DRUGI[tryb]]);
         });
     }
 

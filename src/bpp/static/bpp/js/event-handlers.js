@@ -8,7 +8,14 @@
  * - data-open-url: Opens URL in new window/tab
  */
 (function () {
-  "use strict";
+
+    "use strict";
+
+    // FD 669: teksty po polsku jako msgid; po angielsku z katalogu
+    // jsi18n-en.js (window.gettext).
+    function _(tekst) {
+        return window.gettext ? window.gettext(tekst) : tekst;
+    }
 
   /**
    * Handler for data-confirm attribute.
@@ -199,10 +206,10 @@
           if (details) {
             if (details.style.display === "none" || !details.style.display) {
               details.style.display = "block";
-              btn.textContent = "Pokaż mniej";
+              btn.textContent = _("Pokaż mniej");
             } else {
               details.style.display = "none";
-              btn.textContent = "Pokaż więcej";
+              btn.textContent = _("Pokaż więcej");
             }
           }
         }
@@ -244,7 +251,7 @@
     var target = e.target.closest('[data-action="show-error-alert"]');
     if (target) {
       e.preventDefault();
-      var errorMsg = target.dataset.error || "Nieznany błąd";
+      var errorMsg = target.dataset.error || _("Nieznany błąd");
       var traceback = target.dataset.traceback;
       var message = errorMsg;
       if (traceback) {
