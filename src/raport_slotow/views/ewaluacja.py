@@ -212,6 +212,7 @@ class RaportSlotowEwaluacja(
                 "rekord__openaccess_licencja_id",
                 "rekord__openaccess_licencja__id",
                 "rekord__openaccess_licencja__nazwa",
+                "rekord__openaccess_licencja__nazwa_en",
                 "rekord__openaccess_licencja__skrot",
                 "rekord__openaccess_licencja__uri",
                 "autorzy__autor__system_kadrowy_id",
