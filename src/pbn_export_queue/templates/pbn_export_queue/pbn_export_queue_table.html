@@ -14,14 +14,14 @@
             </th>
             <th>{% translate "Rekord" %}</th>
             <th>{% translate "Rok" %}</th>
-            <th>Wyslal</th>
+            <th>{% translate "Wysłał" %}</th>
             <th>
                 <a href="?{% if current_filter != 'all' %}zakonczono_pomyslnie={{ request.GET.zakonczono_pomyslnie }}&{% endif %}{% if search_query %}q={{ search_query|urlencode }}&{% endif %}{% if rok_od %}rok_od={{ rok_od }}&{% endif %}{% if rok_do %}rok_do={{ rok_do }}&{% endif %}sort={% if current_sort == 'zamowiono' %}-zamowiono{% else %}zamowiono{% endif %}"
                    hx-get="{% url 'pbn_export_queue:export-queue-table' %}?{% if current_filter != 'all' %}zakonczono_pomyslnie={{ request.GET.zakonczono_pomyslnie }}&{% endif %}{% if search_query %}q={{ search_query|urlencode }}&{% endif %}{% if rok_od %}rok_od={{ rok_od }}&{% endif %}{% if rok_do %}rok_do={{ rok_do }}&{% endif %}sort={% if current_sort == 'zamowiono' %}-zamowiono{% else %}zamowiono{% endif %}"
                    hx-target="#export-queue-table"
                    hx-swap="innerHTML"
                    hx-push-url="false">
-                    Wyslano {% if current_sort == 'zamowiono' %}▲{% elif current_sort == '-zamowiono' %}▼{% endif %}
+                    {% translate "Wysłano" %} {% if current_sort == 'zamowiono' %}▲{% elif current_sort == '-zamowiono' %}▼{% endif %}
                 </a>
             </th>
             <th>
@@ -30,7 +30,7 @@
                    hx-target="#export-queue-table"
                    hx-swap="innerHTML"
                    hx-push-url="false">
-                    Ostatnia aktualizacja {% if current_sort == 'ostatnia_aktualizacja' %}▲{% elif current_sort == '-ostatnia_aktualizacja' %}▼{% endif %}
+                    {% translate "Ostatnia aktualizacja" %} {% if current_sort == 'ostatnia_aktualizacja' %}▲{% elif current_sort == '-ostatnia_aktualizacja' %}▼{% endif %}
                 </a>
             </th>
             <th>
@@ -39,7 +39,7 @@
                    hx-target="#export-queue-table"
                    hx-swap="innerHTML"
                    hx-push-url="false">
-                    Ilosc prob {% if current_sort == 'ilosc_prob' %}▲{% elif current_sort == '-ilosc_prob' %}▼{% endif %}
+                    {% translate "Liczba prób" %} {% if current_sort == 'ilosc_prob' %}▲{% elif current_sort == '-ilosc_prob' %}▼{% endif %}
                 </a>
             </th>
             <th>
@@ -48,10 +48,10 @@
                    hx-target="#export-queue-table"
                    hx-swap="innerHTML"
                    hx-push-url="false">
-                    Status {% if current_sort == 'zakonczono_pomyslnie' %}▲{% elif current_sort == '-zakonczono_pomyslnie' %}▼{% endif %}
+                    {% translate "Status" %} {% if current_sort == 'zakonczono_pomyslnie' %}▲{% elif current_sort == '-zakonczono_pomyslnie' %}▼{% endif %}
                 </a>
             </th>
-            <th>Akcje</th>
+            <th>{% translate "Akcje" %}</th>
         </tr>
     </thead>
     <tbody>
@@ -80,7 +80,7 @@
                                 {% endif %}
                             {% endwith %}
                         {% else %}
-                            {% translate "<em>Rekord usuniety</em>" %}
+                            {% translate "<em>Rekord usunięty</em>" %}
                         {% endif %}
                     </a>
                 </td>
@@ -109,7 +109,7 @@
                             <span class="fi-check"></span>
                         {% elif item.wykluczone %}
                             <span class="fi-minus-circle pbn-export-queue__icon--excluded"
-                                  title="Wykluczone z eksportu"></span>
+                                  title="{% translate 'Wykluczone z eksportu' %}"></span>
                         {% elif item.zakonczono_pomyslnie == False %}
                             {% if item.rodzaj_bledu == 'MERYT' %}
                                 <span class="fi-alert"></span>
@@ -127,7 +127,7 @@
                     <a href="{% url 'pbn_export_queue:export-queue-detail' item.pk %}"
                        class="button tiny"
                        data-stop-propagation="true">
-                        <span class="fi-magnifying-glass"></span> {% translate "Szczegoly" %}
+                        <span class="fi-magnifying-glass"></span> {% translate "Szczegóły" %}
                     </a>
                 </td>
             </tr>
@@ -141,7 +141,7 @@
             {% endif %}
         {% empty %}
             <tr>
-                <td colspan="9" class="text-center">{% translate "Brak elementow w kolejce eksportu do PBN." %}</td>
+                <td colspan="9" class="text-center">{% translate "Brak elementów w kolejce eksportu do PBN." %}</td>
             </tr>
         {% endfor %}
     </tbody>

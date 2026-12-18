@@ -124,7 +124,7 @@ class GlobalNavigationAutocomplete(
                 else None
             )
             if funkcja is not None and funkcja.pokazuj_za_nazwiskiem:
-                etykieta = format_html("{}, {}", str(result), funkcja.nazwa)
+                etykieta = format_html("{}, {}", str(result), funkcja.nazwa_wyswietlana)
             else:
                 etykieta = escape(str(result))
             # FD#706: skrót uczelni przy autorze (ustawienie uczelni).

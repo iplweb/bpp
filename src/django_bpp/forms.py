@@ -10,6 +10,7 @@ from crispy_forms_foundation.layout import (
 )
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.utils import translation
 from django.utils.translation import gettext_lazy
 from password_policies.forms import (
     PasswordPoliciesChangeForm,
@@ -134,6 +135,10 @@ class BppPasswordResetForm(PasswordResetForm):
                 "site_name": site_name,
                 "protocol": "https" if use_https else "http",
             }
+
+        # Mail w języku strony, z której wysłano formularz; w workerze Celery
+        # aktywny jest język domyślny, więc język jedzie w kontekście.
+        context["jezyk"] = translation.get_language() or settings.LANGUAGE_CODE
 
         wyslij_maile_resetu(
             self.users_cache,
