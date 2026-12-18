@@ -5,6 +5,7 @@ Struktura uczelni.
 from decimal import Decimal
 from typing import TYPE_CHECKING, Union
 
+from django.contrib.postgres.fields import ArrayField
 from django.core.exceptions import (
     ImproperlyConfigured,
     ObjectDoesNotExist,
@@ -20,6 +21,7 @@ from model_utils import Choices
 from tinymce.models import HTMLField
 
 from bpp.fields import EncryptedTextField
+from bpp.liczniki_strony_glownej import LICZNIKI_CHOICES
 from bpp.models import ModelZAdnotacjami, NazwaISkrot
 from bpp.models.abstract import ModelZPBN_ID, NazwaWDopelniaczu
 from bpp.models.soft_delete import BppSoftDeleteManager, BppSoftDeleteSlownikMixin
@@ -1241,6 +1243,22 @@ class Uczelnia(
         "Nazwa kafla to nazwa wydziału w liczbie mnogiej, wg nazewnictwa "
         "ustawionego w systemie. Działa niezależnie od opcji „Używaj "
         "wydziałów”.",
+    )
+
+    # FD#635: pusta lista (domyślnie) = brak paska liczników na stronie
+    # głównej. Kolejność na stronie wynika z ``LICZNIKI_CHOICES``, nie
+    # z kolejności zapisu.
+    liczniki_strony_glownej = ArrayField(
+        models.CharField(max_length=32, choices=LICZNIKI_CHOICES),
+        verbose_name="Liczniki na stronie głównej",
+        default=list,
+        blank=True,
+        help_text="Zaznaczone liczniki pojawią się na stronie głównej nad "
+        "sekcją „Przeglądaj bazę publikacji”. Ich wygląd (karty, pasek, "
+        "zdanie, liczby w kafelkach…) ustawia się w konfiguratorze wyglądu, "
+        "krok „Kształt”. Liczby dotyczą tylko tej uczelni i pomijają rekordy "
+        "o statusach korekty ukrytych w podglądzie. Odświeżają się najpóźniej "
+        "po godzinie. Nic nie zaznaczone = liczniki ukryte.",
     )
 
     pokazuj_siec_powiazan = models.BooleanField(

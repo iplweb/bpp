@@ -338,9 +338,8 @@ def przejscie_z_uczelni(request):
             "uczelnia": request._uczelnia,
             "token": token,
             # Token jest w adresie tej strony — bez skryptów firm
-            # trzecich, które wysyłają adres strony (analityka, UserWay).
+            # trzecich, które wysyłają adres strony (analityka).
             "GOOGLE_ANALYTICS_PROPERTY_ID": "",
-            "USERWAY_WLACZONY": False,
         },
     )
     # ``same-origin``, nie ``no-referrer``: przy ``no-referrer`` przeglądarka

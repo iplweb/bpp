@@ -351,7 +351,8 @@ def test_zgloszenie_od_pdf_z_doi(
     page.click("#id-wizard-submit")
     page.wait_for_load_state("domcontentloaded")
     # Od razu krok „Dane” (forma dostępu wybrana na poprzednim ekranie).
-    expect(page.locator("legend")).to_contain_text("Krok 2 z")
+    # „main”: panel ułatwień dostępu na pasku menu też ma legendy (ukryte).
+    expect(page.locator("main legend")).to_contain_text("Krok 2 z")
     assert page.input_value("[name='2-tytul_oryginalny']") == (
         "Zastosowanie metod uczenia maszynowego w bibliometrii"
     )

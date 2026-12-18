@@ -619,7 +619,10 @@ Nad tabelą są filtry: **„Data od”**, **„Data do”**, **„Tytuł”**, 
   („paczka nr 12”); odnośnik otwiera ekran tej paczki.
 
 Przycisk **„Reset”** czyści filtry (sortowanie zostaje). Kliknięcie
-nagłówka kolumny zmienia sortowanie.
+nagłówka kolumny zmienia sortowanie. Gdy tabela nie mieści się w oknie
+(węższe okno, większy tekst), przewija się w poziomie — dalsze kolumny,
+np. „Zmodyfikował” i przycisk „Kontynuuj”, są po przewinięciu tabeli
+w prawo.
 
 Lista pamięta ustawienia. Filtry i sortowanie są w adresie strony, więc
 odświeżenie (F5) i przycisk „Wstecz” w przeglądarce pokazują ten sam

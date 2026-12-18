@@ -5,11 +5,11 @@
 //
 // Odsiewamy dwie klasy zgłoszeń, z którymi NIC nie da się zrobić:
 //
-// 1. Błędy pochodzące wyłącznie z obcych skryptów — u nas w praktyce widget
-//    dostępności UserWay, ładowany z ich CDN-u. Przykład: SyntaxError
-//    "invalid group specifier name" (lookbehind w regexie, nieobsługiwany
-//    przez Safari < 16.4). To ich bundle, ich wydanie — nie mamy jak tego
-//    naprawić ani nawet zdiagnozować.
+// 1. Błędy pochodzące wyłącznie z obcych skryptów — rozszerzenia przeglądarki,
+//    skrypty wstrzykiwane przez serwery pośredniczące, dawniej widget UserWay.
+//    Przykład: SyntaxError "invalid group specifier name" (lookbehind
+//    w regexie, nieobsługiwany przez Safari < 16.4) w cudzym bundlu. To nie
+//    nasz kod — nie mamy jak tego naprawić ani nawet zdiagnozować.
 //
 // 2. Zgłoszenia, które nie mają ANI lokalizacji, ANI treści — czyli klasa
 //    "(unknown)" z komunikatem "{}". Powstają, gdy window.onerror dostaje
@@ -159,40 +159,10 @@
         }
         return (
             czyPustyOpis({ class: wyjatek.type, message: wyjatek.value }) ||
-            czyOdrzuconyObiekt(wyjatek) ||
-            czyNieudanyFetchUserWay(wyjatek) ||
             (wyjatek.type === "Event" &&
                 /^Event `Event` \(type=error\) captured as /.test(
                     wyjatek.value || "",
                 ))
-        );
-    }
-
-    // Odrzucona obietnica, której powodem jest goły obiekt przeglądarki zamiast
-    // błędu: SDK zapisuje wtedy samo "[object XMLHttpRequest]" — bez stosu,
-    // adresu i treści. U nas robi to widget UserWay, gdy nie pobierze swojego
-    // pliku z CDN (ponad 500 zgłoszeń na dobę, głównie z robotów). Warunki są
-    // celowo wąskie: własny odrzucony Error z treścią ma przejść.
-    function czyOdrzuconyObiekt(wyjatek) {
-        var mechanizm = (wyjatek && wyjatek.mechanism) || {};
-        return (
-            /(^|\.)onunhandledrejection$/.test(mechanizm.type || "") &&
-            /^\[object (XMLHttpRequest|HTML(Link|Script)Element)\]$/.test(
-                wyjatek.value || "",
-            )
-        );
-    }
-
-    // Żądanie widgetu UserWay przerwane przez sieć albo przejście na inną
-    // stronę. SDK dopisuje do komunikatu host, do którego szło żądanie, więc
-    // nasze własne nieudane żądania tu nie wpadną. Komunikaty kolejno: Firefox,
-    // Chrome, Safari.
-    function czyNieudanyFetchUserWay(wyjatek) {
-        return (
-            wyjatek.type === "TypeError" &&
-            /^(NetworkError when attempting to fetch resource\.|Failed to fetch|Load failed) \(([\w-]+\.)*userway\.org\)$/.test(
-                wyjatek.value || "",
-            )
         );
     }
 

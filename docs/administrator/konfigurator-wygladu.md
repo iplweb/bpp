@@ -142,7 +142,6 @@ przycisk **↺ domyślne**. Przywraca tylko tę jedną opcję.
 | Komunikaty | kolory komunikatów u góry strony: **Informacja**, **Sukces**, **Ostrzeżenie**, **Błąd**. Jasne tło i czytelny tekst wyliczają się z wybranego koloru |
 | Kolor stopki | przy stopce we własnym kolorze (krok „Szczegóły”) |
 | Kolor wykresów | słupki i linie wykresów „w latach” na stronach autorów, jednostek i źródeł; domyślnie taki sam jak kolor główny |
-| Przycisk dostępności (UserWay) | patrz [Przycisk dostępności (UserWay)](#przycisk-dostępności-userway) |
 
 Kolor wpisuje się w polu tekstowym jako kod (np. `#1f3a5f`) albo wybiera
 próbnikiem po lewej stronie pola.
@@ -210,6 +209,24 @@ nie zobaczą przechylania.
 
 ![Krok „Kształt”: kafle z gradientem, światłem pod kursorem i blaskiem](../images/administrator/konfigurator-wygladu/15-kafle.png)
 
+**Liczniki na stronie głównej** — wygląd liczników („baza w liczbach”).
+Które liczniki pokazać (publikacje, autorzy, jednostki, czasopisma, lata…),
+wybiera się w danych uczelni, w polu „Liczniki na stronie głównej” — patrz
+[Instrukcja dla administratora](ogolna.md#liczniki-na-stronie-głównej). Bez wybranych
+liczników ta opcja niczego nie zmienia.
+
+| Wygląd liczników | Opis |
+|------------------|------|
+| **Karty** (domyślnie) | równe karty w siatce (na telefonie dwie kolumny); karta z indeksem (autorzy, jednostki, czasopisma, wydawcy, lata) jest linkiem i unosi się po najechaniu |
+| Liczby w kafelkach „Przeglądaj bazę publikacji” | liczba autorów, jednostek, czasopism, wydawców i zakres lat trafiają do kafli, nad kaflami jedno zdanie o publikacjach; bez osobnej sekcji |
+| Pasek w kolorze głównym | wąski pas w kolorze głównym, liczby rozdzielone kreskami; na telefonie przewija się w bok |
+| Jedno zdanie | np. „Baza obejmuje 2 452 publikacje z lat 2003–2027, w tym 1 330 artykułów… Znajdziesz w niej 164 autorów, 43 jednostki…”, liczby pogrubione i klikalne |
+| Duża liczba publikacji | łączna liczba publikacji na pierwszym planie, pasek proporcji artykuły / książki i rozdziały (gdy oba liczniki są wybrane), obok krótka lista pozostałych |
+| Pigułki | zaokrąglone etykiety w rzędzie, każda z ikoną |
+
+Napisy są odmieniane („1 publikacja”, „3 publikacje”, „12 publikacji”).
+Kolory i zaokrąglenia liczników biorą się z motywu, działa też tryb ciemny.
+
 **Importer publikacji** — przyciski i kafle wyboru źródła danych w kreatorze
 importu (menu „Wprowadzanie danych” → „Importer publikacji”):
 
@@ -259,18 +276,14 @@ najmniej 64×64 px) albo ICO, do 1 MB. Konfigurator pokazuje ją na makiecie
 karty przeglądarki; **Cofnij zmianę ikony** wraca do poprzedniej. Nowa ikona
 zapisuje się razem z **Zastosuj**.
 
-### Przycisk dostępności (UserWay)
+### Ułatwienia dostępu
 
-**Pokaż przycisk dostępności UserWay** (krok „Kolory”) włącza albo wyłącza
-okrągły przycisk z ludzikiem, który otwiera nakładkę UserWay (powiększanie
-tekstu, kontrast itp.). Domyślnie jest włączony. Po wyłączeniu
-i zastosowaniu motywu skrypt UserWay w ogóle nie wczytuje się na stronach
-uczelni.
-
-Nakładka to skrypt z zewnętrznych serwerów UserWay. Nie zastępuje
-dostępności samej strony (WCAG) i nie jest wymagana przepisami — tę
-zapewnia sama strona BPP. Przy włączonym przycisku można ustawić jego kolor
-(krok „Kolory”, domyślnie kolor główny) i cień (krok „Kształt”).
+Przycisk z ludzikiem na pasku menu, obok przełącznika ☀ | ☾, otwiera
+[panel ułatwień dostępu](../uzytkownik/ulatwienia-dostepu.md). Jest przy
+każdym motywie i nie ma ustawień w konfiguratorze. Przejmuje kolor napisów
+paska menu, a wysoki kontrast z panelu działa na każdym motywie. Dawne
+opcje przycisku UserWay (włączony, kolor, cień) zostały usunięte razem
+z widgetem.
 
 ## Czytelność jest pilnowana automatycznie
 

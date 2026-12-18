@@ -87,6 +87,7 @@ from bpp.views.browse import (
     RekordToPracaView,
     RokView,
     UczelniaView,
+    UlatwieniaDostepu,
     WydawcaView,
     WydawcyView,
     WydzialyView,
@@ -333,6 +334,11 @@ urlpatterns = [
         r"^deklaracja-dostepnosci/$",
         WyswietlDeklaracjeDostepnosci.as_view(),
         name="browse_deklaracja_dostepnosci",
+    ),
+    url(
+        r"^ulatwienia-dostepu/$",
+        UlatwieniaDostepu.as_view(),
+        name="browse_ulatwienia_dostepu",
     ),
     url(r"^jednostki/$", JednostkiView.as_view(), name="browse_jednostki"),
     url(
