@@ -5,7 +5,9 @@
  * Ładowany synchronicznie na KOŃCU <head> (bare.html, za arkuszami stylów):
  * skrypt i tak wykonuje się przed pierwszym rysowaniem, a arkusz wysokiego
  * kontrastu, który tu dołączamy, ląduje za arkuszem motywu i arkuszami
- * dostawców — wygrywa z nimi kolejnością. Adres arkusza: data-wysoki-kontrast.
+ * dostawców — wygrywa z nimi kolejnością. Gotowy element <link> leży
+ * w <template id="bpp-wysoki-kontrast-szablon"> (bare.html) i jest tylko
+ * klonowany — bez składania adresu w skrypcie.
  *
  * Wpis „bpp-dostepnosc” (JSON): kontrast "wysoki"/"normalny", ruch
  * "mniej"/"normalny", tekst "1"/"2"/"3", odstepy/czcionka/do-lewej/linki/
@@ -45,16 +47,11 @@
 
     if (u.kontrast ? u.kontrast === "wysoki" : system("(prefers-contrast: more)")) {
         html.setAttribute("data-kontrast", "wysoki");
-        var adres = skrypt && skrypt.getAttribute("data-wysoki-kontrast");
-        if (adres) {
-            var link = document.createElement("link");
-            link.rel = "stylesheet";
-            link.href = adres;
-            link.id = "bpp-wysoki-kontrast";
-            // Arkusz dołączony skryptem nie wstrzymuje rysowania — chyba że
-            // poprosimy (Chrome, Safari); bez tego mignęłaby zwykła strona.
-            link.setAttribute("blocking", "render");
-            document.head.appendChild(link);
+        // Szablon ma blocking="render": arkusz dołączony skryptem inaczej nie
+        // wstrzymuje rysowania (Chrome, Safari) i mignęłaby zwykła strona.
+        var szablon = document.getElementById("bpp-wysoki-kontrast-szablon");
+        if (szablon && szablon.content) {
+            document.head.appendChild(szablon.content.cloneNode(true));
         }
     }
 })();

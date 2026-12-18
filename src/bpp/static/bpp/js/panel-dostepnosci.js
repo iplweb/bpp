@@ -60,13 +60,9 @@
 
     function arkuszKontrastu() {
         if (document.getElementById("bpp-wysoki-kontrast")) return;
-        var skrypt = document.querySelector("script[data-wysoki-kontrast]");
-        if (!skrypt) return;
-        var link = document.createElement("link");
-        link.rel = "stylesheet";
-        link.href = skrypt.getAttribute("data-wysoki-kontrast");
-        link.id = "bpp-wysoki-kontrast";
-        document.head.appendChild(link);
+        var szablon = document.getElementById("bpp-wysoki-kontrast-szablon");
+        if (!szablon || !szablon.content) return;
+        document.head.appendChild(szablon.content.cloneNode(true));
     }
 
     function zastosuj(u) {

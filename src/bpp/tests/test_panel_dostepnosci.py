@@ -54,7 +54,12 @@ def test_panel_na_pasku_przy_kazdym_motywie(client, uczelnia, motyw):
     start = tresc.index("bpp/js/panel-dostepnosci-start")
     assert tresc.rindex('rel="stylesheet"', 0, start) > 0
     assert 'rel="stylesheet"' not in tresc[start : tresc.index("</head>")]
-    assert "data-wysoki-kontrast=" in tresc
+    # Arkusz kontrastu tylko jako bezczynny szablon (bez pobierania).
+    szablon = tresc.index('<template id="bpp-wysoki-kontrast-szablon">')
+    assert szablon < start
+    assert (
+        "scss/wysoki-kontrast" in tresc[szablon : tresc.index("</template>", szablon)]
+    )
     assert "data-podglad" not in tresc[start : tresc.index("</head>")]
 
 
@@ -148,9 +153,9 @@ def test_panel_otwieranie_zapis_i_przeladowanie(channels_live_server, page, ucze
     zapis = json.loads(page.evaluate("localStorage.getItem('bpp-dostepnosc')"))
     assert zapis == {"kontrast": "wysoki", "tekst": "2", "linki": True}
     page.wait_for_function("document.getElementById('bpp-wysoki-kontrast')?.sheet")
-    assert page.evaluate("getComputedStyle(document.documentElement).backgroundColor") == (
-        "rgb(255, 255, 255)"
-    )
+    assert page.evaluate(
+        "getComputedStyle(document.documentElement).backgroundColor"
+    ) == ("rgb(255, 255, 255)")
     assert page.evaluate("getComputedStyle(document.body).color") == "rgb(0, 0, 0)"
     wiekszy = page.evaluate("getComputedStyle(document.documentElement).fontSize")
     assert float(wiekszy[:-2]) == pytest.approx(float(rozmiar[:-2]) * 1.25, abs=0.1)
