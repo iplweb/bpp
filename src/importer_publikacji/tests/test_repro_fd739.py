@@ -1,4 +1,4 @@
-"""FD#739: streszczenia i adres WWW z CrossRef przy wzbogacaniu z PBN.
+"""FD#739: streszczenia z CrossRef przy wzbogacaniu z PBN.
 
 1. Streszczenie z CrossRef zapisywało się bez języka, a do PBN szło ze
    znacznikami JATS (``<jats:p>``). W BPP zostaje oryginał z CrossRef —
@@ -6,9 +6,6 @@
    łączyło go z angielskim streszczeniem z PBN: pokazywało „brak w BPP”
    (angielskie) i „brak w źródle” (bez języka), a przeniesienie dokładało
    drugie streszczenie — redaktor kasował stare ręcznie.
-2. Adres z CrossRef trafia do „Adres WWW (płatny dostęp)”; PBN podaje go jako
-   publiczny, a wzbogacanie oznaczało to jako „zgodne” bez możliwości
-   przeniesienia do „Adres WWW (wolny dostęp)”.
 """
 
 import copy
@@ -35,7 +32,6 @@ from pbn_api.models import Publication
 pytestmark = pytest.mark.django_db
 
 UID = "5e709189878c28a04737dc6f"
-ADRES = "https://www.nature.com/articles/s41598-026-00001-1"
 
 TEKST_EN = (
     "Adults treated for hematological malignancies may experience clinically "
@@ -92,7 +88,7 @@ def _wiersze(rekord, uczelnia, **pola):
     Publication.objects.filter(pk=UID).update(versions=copy.deepcopy(_pbn(**pola)))
     rekord.refresh_from_db()
     dane = zrodla.pobierz_z_pbn(rekord, uczelnia)
-    return porownaj(rekord, dane.publikacja, pola=["www", "streszczenie"])
+    return porownaj(rekord, dane.publikacja, pola=["streszczenie"])
 
 
 # --- 1. Streszczenie ---------------------------------------------------------
@@ -224,48 +220,15 @@ def test_strazniczy_streszczenie_z_jezykiem_nie_jest_zastepowane(
     assert rekord.streszczenia.count() == 2
 
 
-# --- 2. Adres WWW ------------------------------------------------------------
-
-
-def test_adres_z_platnego_mozna_przeniesc_do_wolnego_dostepu(rekord, uczelnia):
-    rekord.www = ADRES
-    rekord.public_www = ""
-    rekord.save()
-
-    w = _wiersze(rekord, uczelnia, publicUri=ADRES)
-    (wiersz,) = [x for x in w if x.klucz == "public_www"]
-
-    # Adres jest „na miejscu” (zgodne — komparator PBN nie zgłasza różnicy),
-    # ale można go przenieść do pola wolnego dostępu.
-    assert wiersz.status == ZGODNE
-    assert wiersz.mozna_przeniesc
-    assert "Adres WWW (płatny dostęp)" in wiersz.uwaga
-    zastosuj(rekord, w, [wiersz.wartosc_wyboru])
-
-    rekord.refresh_from_db()
-    assert (rekord.public_www, rekord.www) == (ADRES, "")
-
-
-def test_strazniczy_adres_juz_w_wolnym_dostepie_zgodny(rekord, uczelnia):
-    rekord.www = ADRES
-    rekord.public_www = ADRES
-    rekord.save()
-
-    w = _wiersze(rekord, uczelnia, publicUri=ADRES)
-    (wiersz,) = [x for x in w if x.klucz == "public_www"]
-
-    assert wiersz.status == ZGODNE
-    assert not wiersz.mozna_przeniesc
-
-
-def test_ekran_wzbogacania_ma_opcje_przeniesienia_adresu(
-    admin_client, rekord, uczelnia
+def test_ekran_wzbogacania_opcja_jezyka_nie_jest_roznica(
+    admin_client, rekord, uczelnia, angielski
 ):
-    """Na ekranie „Wzbogać z PBN” przy zgodnym adresie jest pole wyboru,
-    którego „Zaznacz wszystkie różnice” nie zaznacza (to nie różnica)."""
-    rekord.www = ADRES
-    rekord.save()
-    Publication.objects.filter(pk=UID).update(versions=_pbn(publicUri=ADRES))
+    """Na ekranie „Wzbogać z PBN” przy zgodnym streszczeniu bez języka jest
+    pole wyboru, którego „Zaznacz wszystkie różnice” nie zaznacza."""
+    rekord.streszczenia.create(streszczenie=TEKST_EN)
+    Publication.objects.filter(pk=UID).update(
+        versions=_pbn(abstracts={"eng": TEKST_EN})
+    )
 
     res = admin_client.get(
         reverse("admin:bpp_wydawnictwo_ciagle_wzbogac", args=(rekord.pk, "pbn"))
@@ -273,7 +236,7 @@ def test_ekran_wzbogacania_ma_opcje_przeniesienia_adresu(
 
     tresc = res.content.decode()
     assert res.status_code == 200
-    assert 'value="public_www:' in tresc
+    assert 'value="streszczenie-0:' in tresc
     assert "data-porzadkuje" in tresc
 
 

@@ -56,7 +56,7 @@ class Wiersz:
     #: Kolumny rekordu zmieniane przez ``zastosuj`` — tylko one są zapisywane.
     pola_rekordu: tuple = ()
     #: Wartość jest zgodna, ale przeniesienie porządkuje rekord (FD#739:
-    #: adres z pola płatnego do pola wolnego dostępu, język streszczenia).
+    #: ustawia język streszczenia bez języka).
     #: Nie jest różnicą (komparator PBN jej nie zgłasza) — tylko opcją.
     porzadkuje: bool = False
 
@@ -131,17 +131,12 @@ def _wiersz_prosty(
     walidatory=(),
     pomin_gdy_brak_w_zrodle=False,
     brak_sprawdza_alternatywe=False,
-    przenies_z_alternatywy=False,
 ):
     """Wiersz dla zwykłego pola rekordu (tekst, liczba, identyfikator).
 
     ``alternatywa`` — drugie pole BPP, w którym ta sama wartość też jest „na
     miejscu” (np. ISSN zapisany w BPP jako e-ISSN, adres w polu wolnego
-    dostępu) — wtedy pole uznajemy za zgodne, z wyjaśnieniem.
-
-    ``przenies_z_alternatywy`` — gdy pole główne w BPP jest puste, a wartość
-    stoi w alternatywie, można ją przenieść do pola głównego (alternatywa
-    zostaje wyczyszczona); FD#739: adres z PBN w polu płatnego dostępu."""
+    dostępu) — wtedy pole uznajemy za zgodne, z wyjaśnieniem."""
     pole = _pole(rekord, nazwa)
     if pole is None:
         return None
@@ -169,10 +164,8 @@ def _wiersz_prosty(
         return wiersz
     if z == b:
         return wiersz
-    # Przeniesienie z alternatywy tylko do PUSTEGO pola głównego.
-    if _w_polu_alternatywnym(
-        wiersz, rekord, pole, pole_alt, z, normalizuj, przenies_z_alternatywy and not b
-    ):
+    if pole_alt is not None and normalizuj(getattr(rekord, alternatywa)) == z:
+        wiersz.uwaga = f"W BPP ta wartość jest w polu „{_etykieta(pole_alt)}”."
         return wiersz
 
     wiersz.status = ROZNE if b else BRAK_W_BPP
@@ -189,38 +182,6 @@ def _wiersz_prosty(
     wiersz.zastosuj = zastosuj
     wiersz.pola_rekordu = (nazwa,)
     return wiersz
-
-
-def _w_polu_alternatywnym(wiersz, rekord, pole, pole_alt, z, normalizuj, przenies):
-    """Czy wartość ze źródła stoi w BPP w polu alternatywnym (wtedy wiersz
-    jest zgodny, z dopiskiem; ``przenies`` — z opcją przeniesienia)."""
-    if pole_alt is None or normalizuj(getattr(rekord, pole_alt.name)) != z:
-        return False
-    wiersz.uwaga = f"W BPP ta wartość jest w polu „{_etykieta(pole_alt)}”."
-    if przenies:
-        _przeniesienie_z_alternatywy(wiersz, rekord, pole, pole_alt)
-    return True
-
-
-def _przeniesienie_z_alternatywy(wiersz, rekord, pole, pole_alt):
-    """Opcja „przenieś wartość z pola alternatywnego do głównego” przy
-    zgodnym wierszu (pole główne puste); pole alternatywne jest czyszczone.
-    Przenosimy wartość z rekordu — tę, którą redaktor widzi w BPP."""
-    nowa = getattr(rekord, pole_alt.name)
-    if _blad_walidacji(pole, nowa, rekord, ()):
-        return
-
-    def zastosuj(r, nazwa=pole.name, alternatywa=pole_alt.name, nowa=nowa):
-        setattr(r, nazwa, nowa)
-        setattr(r, alternatywa, "")
-
-    wiersz.uwaga += (
-        f" Możesz ją przenieść do pola „{_etykieta(pole)}” — pole"
-        f" „{_etykieta(pole_alt)}” zostanie wtedy wyczyszczone."
-    )
-    wiersz.porzadkuje = True
-    wiersz.zastosuj = zastosuj
-    wiersz.pola_rekordu = (pole.name, pole_alt.name)
 
 
 def _brak_w_zrodle_z_alternatywy(rekord, pole, alternatywa, normalizuj):
@@ -642,8 +603,7 @@ def _wiersz_www(rekord, p):
     więc trafia do pola wolnego dostępu; CrossRef — adres u wydawcy, często
     za opłatą — do pola płatnego. Adres w drugim polu też jest „na miejscu”.
     Odnośników doi.org BPP nie przyjmuje w żadnym z pól (tworzy je sam)."""
-    z_pbn = bool(p.extra.get("pbn_uid"))
-    if z_pbn:
+    if p.extra.get("pbn_uid"):
         nazwa, alternatywa = "public_www", "www"
     else:
         nazwa, alternatywa = "www", "public_www"
@@ -655,10 +615,6 @@ def _wiersz_www(rekord, p):
         alternatywa=alternatywa,
         walidatory=(nie_zawiera_adresu_doi_org,),
         brak_sprawdza_alternatywe=True,
-        # FD#739: adres skopiowany wcześniej z CrossRef ląduje w polu
-        # płatnego dostępu; PBN mówi, że jest publiczny — można go przenieść.
-        # W drugą stronę nie: CrossRef nie wie, czy dostęp jest wolny.
-        przenies_z_alternatywy=z_pbn,
     )
 
 
