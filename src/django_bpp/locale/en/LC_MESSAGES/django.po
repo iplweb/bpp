@@ -10377,3 +10377,19 @@ msgstr "external identity provider"
 
 msgid "Zbyt wiele żądań resetu hasła z tego adresu. Spróbuj ponownie później."
 msgstr "Too many password reset requests from this address. Please try again later."
+
+#: django_bpp/templates/freshdesk_widget.html
+msgid "Ładowanie..."
+msgstr "Loading..."
+
+#: django_bpp/templates/freshdesk_widget.html
+msgid "Nie udało się załadować widgetu wsparcia."
+msgstr "The support widget could not be loaded."
+
+#: django_bpp/templates/freshdesk_widget.html
+msgid "Nie udało się potwierdzić Twojej tożsamości w widgecie wsparcia."
+msgstr "Your identity could not be confirmed in the support widget."
+
+#: django_bpp/templates/freshdesk_widget.html
+msgid "Kliknij, aby przejść do support.iplweb.pl"
+msgstr "Click to go to support.iplweb.pl"
