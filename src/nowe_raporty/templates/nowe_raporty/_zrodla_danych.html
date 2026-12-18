@@ -1,3 +1,4 @@
+{% load i18n %}
 {# FD#448: odnośniki do edycji źródeł danych otwartego raportu. #}
 {# Lista jest pusta dla osób bez prawa zmiany źródeł danych. #}
 {% if zrodla_danych %}
@@ -7,17 +8,17 @@
              style="margin-bottom: 15px">
         <summary style="cursor: pointer;">
             <i class="fi-database" aria-hidden="true" style="margin-right: 4px;"></i>
-            Źródła danych tego raportu ({{ zrodla_danych|length }})
+            {% translate "Źródła danych tego raportu" %} ({{ zrodla_danych|length }})
         </summary>
         <p style="margin-top: 8px;">
-            Po zapisaniu zmian w źródle danych wrócisz do tego raportu.
+            {% translate "Po zapisaniu zmian w źródle danych wrócisz do tego raportu." %}
         </p>
         <ul>
             {% for pozycja in zrodla_danych %}
                 <li>
                     {{ pozycja.sekcja }}
                     —
-                    <a href="{{ pozycja.url }}">edytuj źródło danych „{{ pozycja.zrodlo.label }}”</a>
+                    <a href="{{ pozycja.url }}">{% blocktranslate with zrodlo=pozycja.zrodlo.label %}edytuj źródło danych „{{ zrodlo }}”{% endblocktranslate %}</a>
                 </li>
             {% endfor %}
         </ul>

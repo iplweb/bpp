@@ -8,8 +8,10 @@ from django.shortcuts import get_object_or_404
 from django.template.context import RequestContext
 from django.template.response import TemplateResponse
 from django.urls import reverse
+from django.utils import translation
 from django.utils.functional import SimpleLazyObject, cached_property
 from django.utils.http import content_disposition_header, urlencode
+from django.utils.translation import gettext as _
 from django.views.generic import FormView, TemplateView
 from django.views.generic.detail import DetailView
 from django_tables2.export.export import TableExport
@@ -131,7 +133,10 @@ class GenerujRaportBase(DetailView):
 
     @property
     def title(self):
-        return f"Raport dla {self.object} za {self.okres}"
+        return _("Raport dla %(obiekt)s za %(okres)s") % {
+            "obiekt": self.object,
+            "okres": self.okres,
+        }
 
     def nazwa_pliku(self, rozszerzenie):
         """Opisowa, bezpieczna nazwa pliku eksportu: '<raport> - <obiekt> - <okres>'."""
@@ -363,7 +368,12 @@ class RaportFormView(RaportDostepMixin, FormDefaultsMixin, FormView):
         return kwargs
 
     def get_initial(self):
-        initial = super().get_initial()
+        # FD 669: formdefaults zapisuje w bazie etykiety pól formularza
+        # i nadpisuje je, gdy się zmienią. Bez stałego języka każde wejście
+        # w wersji angielskiej przepisywałoby etykiety na angielskie (i z
+        # powrotem przy polskiej) — reprezentację formularza budujemy po polsku.
+        with translation.override(settings.LANGUAGE_CODE):
+            initial = super().get_initial()
         cfg = POZIOMY[self.definicja.poziom]
         if cfg.ma_pk and not initial.get("obiekt"):
             # #438: pracujemy na zawężonym querysecie poziomu (dla „wydziału" =
@@ -397,7 +407,7 @@ class RaportFormView(RaportDostepMixin, FormDefaultsMixin, FormView):
         )
 
     def get_context_data(self, **kwargs):
-        kwargs["title"] = self.definicja.nazwa
+        kwargs["title"] = self.definicja.nazwa_wyswietlana
         kwargs["report"] = self.definicja.report
         kwargs["report_slug"] = self.definicja.report.slug
         kwargs["report_title"] = self.definicja.nazwa
@@ -410,7 +420,7 @@ class RaportGenerujView(RaportDostepMixin, GenerujRaportBase):
 
     @property
     def form_title(self):
-        return self.definicja.nazwa
+        return self.definicja.nazwa_wyswietlana
 
     def get_form_link_url(self):
         return reverse("nowe_raporty:raport_form", args=[self.definicja.slug])
