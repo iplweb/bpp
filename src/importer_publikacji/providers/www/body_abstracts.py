@@ -12,6 +12,47 @@ ABSTRACT_LABELS = {
 
 MIN_ABSTRACT_LENGTH = 20
 
+#: Limity chroniące przed stroną spreparowaną tak, by ekstrakcja trwała
+#: kwadratowo długo (zagnieżdżone ``<b>abstract</b><div>…``): każdy tekst
+#: czytamy najwyżej do ``MAX_ABSTRACT_LENGTH`` znaków, sprawdzamy najwyżej
+#: ``MAX_KANDYDATOW`` nagłówków i zwracamy najwyżej ``MAX_STRESZCZEN``.
+MAX_ABSTRACT_LENGTH = 20_000
+MAX_DLUGOSC_ETYKIETY = 60
+MAX_KANDYDATOW = 500
+MAX_STRESZCZEN = 10
+
+
+def _tekst_z_limitem(tag, limit: int) -> str | None:
+    """``tag.get_text(strip=True)`` czytające najwyżej ``limit`` znaków;
+    ``None`` gdy tekst jest dłuższy (koszt ograniczony limitem, nie
+    rozmiarem poddrzewa)."""
+    czesci = []
+    dlugosc = 0
+    for napis in tag.strings:
+        kawalek = napis.strip()
+        if not kawalek:
+            continue
+        czesci.append(kawalek)
+        dlugosc += len(kawalek)
+        if dlugosc > limit:
+            return None
+    return "".join(czesci)
+
+
+def _tekst_przyciety(tag, limit: int = MAX_ABSTRACT_LENGTH) -> str:
+    """Jak ``get_text(strip=True)``, ale najwyżej ``limit`` znaków."""
+    czesci = []
+    dlugosc = 0
+    for napis in tag.strings:
+        kawalek = napis.strip()
+        if not kawalek:
+            continue
+        czesci.append(kawalek)
+        dlugosc += len(kawalek)
+        if dlugosc >= limit:
+            break
+    return "".join(czesci)[:limit]
+
 
 def _extract_body_abstracts(
     soup: BeautifulSoup,
@@ -29,8 +70,13 @@ def _extract_body_abstracts(
     results = []
     seen_texts = set()
 
-    for tag in soup.find_all(all_tags):
-        text = tag.get_text(strip=True).lower()
+    for tag in soup.find_all(all_tags, limit=MAX_KANDYDATOW):
+        if len(results) >= MAX_STRESZCZEN:
+            break
+        text = _tekst_z_limitem(tag, MAX_DLUGOSC_ETYKIETY)
+        if text is None:
+            continue
+        text = text.lower()
         # Usuń dwukropek i białe znaki z końca
         text = text.rstrip(": \t")
         if text not in ABSTRACT_LABELS:
@@ -59,7 +105,7 @@ def _get_abstract_content(tag) -> str | None:
     if tag_name == "dt":
         dd = tag.find_next_sibling("dd")
         if dd:
-            return dd.get_text(strip=True)
+            return _tekst_przyciety(dd)
         return None
 
     if tag_name == "th":
@@ -68,7 +114,7 @@ def _get_abstract_content(tag) -> str | None:
     # h1-h6, strong, b, label
     sibling = tag.find_next_sibling()
     if sibling:
-        return sibling.get_text(strip=True)
+        return _tekst_przyciety(sibling)
 
     # strong/b wewnatrz akapitu -- tekst po tagu
     if tag_name in {"strong", "b"}:
@@ -86,7 +132,7 @@ def _get_th_content(tag) -> str | None:
         if tr and tr.name == "tr":
             td = tr.find("td")
     if td:
-        return td.get_text(strip=True)
+        return _tekst_przyciety(td)
     return None
 
 
@@ -103,9 +149,12 @@ def _get_inline_tag_trailing_text(tag) -> str | None:
             continue
         if found_tag:
             if hasattr(child, "get_text"):
-                remaining += child.get_text(strip=True)
+                remaining += _tekst_przyciety(child)
             else:
                 remaining += str(child).strip()
+            if len(remaining) >= MAX_ABSTRACT_LENGTH:
+                remaining = remaining[:MAX_ABSTRACT_LENGTH]
+                break
     if remaining.strip():
         return remaining.strip()
     return None

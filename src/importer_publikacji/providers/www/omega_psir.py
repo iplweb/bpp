@@ -3,7 +3,9 @@
 import re
 from urllib.parse import urlparse
 
-from .network import safe_get
+from bpp.util.bezpieczny_http import json_odpowiedzi
+
+from .network import _https_only, safe_get
 from .parsers import _clean_doi, _parse_year
 
 FETCH_TIMEOUT = 15
@@ -19,10 +21,12 @@ def _detect_omega_psir(
     match = OMEGA_ARTICLE_RE.search(url)
     if not match:
         return None
-    try:
-        parsed = urlparse(url)
-    except ValueError:
+    # Adres bazowy z postaci kanonicznej (bez danych logowania, portu i
+    # znaków, które różne parsery URL czytają różnie).
+    kanoniczny = _https_only(url)
+    if kanoniczny is None:
         return None
+    parsed = urlparse(kanoniczny)
     base_url = f"{parsed.scheme}://{parsed.netloc}"
     return base_url, match.group(1)
 
@@ -39,7 +43,7 @@ def _fetch_omega_psir_jsonld(base_url: str, identifier: str) -> list | None:
     if resp is None:
         return None
     try:
-        return resp.json()
+        return json_odpowiedzi(resp)
     except (ValueError, TypeError):
         return None
 

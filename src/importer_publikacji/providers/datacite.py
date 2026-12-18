@@ -18,7 +18,13 @@ from urllib.parse import quote
 
 import requests
 
-from import_common.normalization import extract_doi_from_url
+from bpp.util import bezpieczny_http
+from bpp.util.bezpieczny_http import json_odpowiedzi
+from import_common.normalization import (
+    NiepoprawnyDOI,
+    doi_do_zapytania,
+    extract_doi_from_url,
+)
 
 from . import (
     DataProvider,
@@ -454,7 +460,13 @@ def _pobierz_z_datacite(doi: str, timeout) -> dict | None:
 
     Inne błędy HTTP i sieci podnoszą ``requests.RequestException``.
     """
-    resp = requests.get(
+    try:
+        doi = doi_do_zapytania(doi)
+    except NiepoprawnyDOI:
+        # DOI, który wyszedłby poza ``/dois/`` (``..``) albo zmienił
+        # zapytanie — traktujemy jak nieznany.
+        return None
+    resp = bezpieczny_http.get(
         API_URL + quote(doi, safe="/"),
         headers={
             "Accept": "application/vnd.api+json",
@@ -465,7 +477,7 @@ def _pobierz_z_datacite(doi: str, timeout) -> dict | None:
     if resp.status_code == 404:
         return None
     resp.raise_for_status()
-    return resp.json()
+    return json_odpowiedzi(resp)
 
 
 @register_provider

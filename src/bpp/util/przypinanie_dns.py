@@ -44,6 +44,11 @@ def _pinning_getaddrinfo(host, *args, **kwargs):
         for ip in pinned[host]:
             results.extend(_system_getaddrinfo(ip, *args, **kwargs))
         return results
+    if getattr(_pin, "wylacznie", False):
+        # Tryb wyłączny: w trakcie zapytania wolno rozwiązać tylko przypięte
+        # nazwy. Inna nazwa oznacza, że biblioteka łączy się z innym hostem
+        # niż sprawdzony — odmawiamy zamiast pytać systemowy DNS.
+        raise socket.gaierror(socket.EAI_NONAME, f"Nazwa {host!r} nie jest przypięta")
     return _system_getaddrinfo(host, *args, **kwargs)
 
 
@@ -60,18 +65,27 @@ _install_pinning_resolver()
 
 
 @contextmanager
-def przypnij_host(hostname: str, ips: list[str]):
+def przypnij_host(hostname: str, ips: list[str], *, wylacznie: bool = False):
     """Na czas bloku pinuj rozwiązywanie ``hostname`` do ``ips`` (w tym wątku).
-    Zagnieżdżenie i współbieżność są bezpieczne (thread-local + restore)."""
+    Zagnieżdżenie i współbieżność są bezpieczne (thread-local + restore).
+
+    ``wylacznie=True``: w bloku rozwiązanie każdej INNEJ nazwy kończy się
+    ``socket.gaierror`` (fail-closed) — używa tego bezpieczny klient HTTP
+    importera, żeby rozbieżność w parsowaniu adresu nie skończyła się
+    połączeniem z niesprawdzonym hostem."""
     hosts = getattr(_pin, "hosts", None)
     if hosts is None:
         hosts = {}
         _pin.hosts = hosts
     prev = hosts.get(hostname, _UNSET)
+    prev_wylacznie = getattr(_pin, "wylacznie", False)
     hosts[hostname] = ips
+    if wylacznie:
+        _pin.wylacznie = True
     try:
         yield
     finally:
+        _pin.wylacznie = prev_wylacznie
         if prev is _UNSET:
             hosts.pop(hostname, None)
         else:
