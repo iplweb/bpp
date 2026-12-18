@@ -563,6 +563,15 @@ class BatchEntrySkipView(ImporterPermissionMixin, View):
             return HttpResponseBadRequest("Nie można pominąć zaimportowanego wpisu.")
         entry.skipped = not entry.skipped
         entry.save(update_fields=["skipped"])
+        batch = entry.parent
+        if batch.jest_lista_doi and _is_htmx_partial(request):
+            # FD#743: na ekranie paczki DOI „Pomiń”/„Przywróć” idzie przez
+            # HTMX — oddajemy sam fragment tabeli, więc strona nie
+            # przeładowuje się i nie skacze na górę listy.
+            from .wiele_doi import render_paczka_doi
+
+            entries = list(batch.entries.select_related("session"))
+            return render_paczka_doi(request, batch, entries)
         url = reverse(
             "importer_publikacji:batch-detail",
             kwargs={"batch_id": entry.parent_id},

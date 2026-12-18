@@ -568,6 +568,9 @@ importu po DOI) otwiera ekran z jednym polem **„Lista numerów DOI”**.
 
 5. **Prace, których nie chcesz importować** (np. te „już w BPP”) oznacz
    przyciskiem **„Pomiń”** — można to cofnąć przyciskiem **„Przywróć”**.
+   Oba przyciski zmieniają tylko dany wiersz i liczniki w nagłówku; strona
+   się nie przeładowuje i zostaje w miejscu, w którym pracujesz, więc
+   listę można przechodzić od góry do dołu, odhaczając kolejne prace.
    Przy błędzie pobierania jest przycisk **„Ponów”**. Nagłówek paczki
    pokazuje, ile rekordów już utworzono („Utworzono rekordów: 3 z 12”).
 

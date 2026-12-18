@@ -2,6 +2,8 @@
 {# Dopóki trwa pobieranie w tle, fragment odświeża się sam co 5 sekund. #}
 {# Celem podmiany jest ten element (nie #importer-wizard), żeby strona #}
 {# nie przewijała się przy każdym odświeżeniu. #}
+{# Z tego samego powodu „Pomiń”/„Przywróć” podmieniają tylko ten element #}
+{# (HTMX), zamiast przeładowywać stronę (FD#743). #}
 <div id="paczka-doi"
      {% if odswiezaj %}
          hx-get="{{ url_paczki }}"
@@ -169,6 +171,9 @@
                         {% if w.kod == "pominiety" %}
                             <form method="post"
                                   action="{% url 'importer_publikacji:batch-entry-skip' entry_id=w.entry.pk %}"
+                                  hx-post="{% url 'importer_publikacji:batch-entry-skip' entry_id=w.entry.pk %}"
+                                  hx-target="#paczka-doi"
+                                  hx-swap="outerHTML"
                                   style="display:inline">
                                 {% csrf_token %}
                                 <button type="submit" class="button tiny hollow">
@@ -179,6 +184,9 @@
                         {% elif w.kod != "zakonczono" and w.kod != "pobieranie" and w.kod != "tworzenie" %}
                             <form method="post"
                                   action="{% url 'importer_publikacji:batch-entry-skip' entry_id=w.entry.pk %}"
+                                  hx-post="{% url 'importer_publikacji:batch-entry-skip' entry_id=w.entry.pk %}"
+                                  hx-target="#paczka-doi"
+                                  hx-swap="outerHTML"
                                   style="display:inline">
                                 {% csrf_token %}
                                 <button type="submit" class="button tiny hollow">
