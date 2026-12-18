@@ -557,7 +557,7 @@ requires-dist = [
     { name = "ortools", specifier = ">=9.15.6755" },
     { name = "pandas", specifier = ">=3.1.2" },
     { name = "pathspec", specifier = ">=1.1.1" },
-    { name = "pbn-client", git = "https://github.com/iplweb/pbn-client.git?rev=158109e0d91b2f9515e6b089a14fd91501fae8c4" },
+    { name = "pbn-client", specifier = ">=0.2.6,<0.3" },
     { name = "pillow", specifier = ">=13.0,<14" },
     { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.3.10" },
     { name = "pygad", specifier = ">=3.9.2" },
@@ -4049,10 +4049,14 @@ wheels = [
 [[package]]
 name = "pbn-client"
 version = "0.2.6"
-source = { git = "https://github.com/iplweb/pbn-client.git?rev=158109e0d91b2f9515e6b089a14fd91501fae8c4#158109e0d91b2f9515e6b089a14fd91501fae8c4" }
+source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "requests" },
     { name = "simplejson" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/74/26/80b53125024092b4b41a53d4cdcaa9ec1aa69b2987f3c7abc040d3bc0545/pbn_client-0.2.6.tar.gz", hash = "sha256:a32ac11b9469143cfc2db4868866dc53d9502d616d91e8226c97a9e7d1c12534", size = 67649, upload-time = "2026-12-18T21:30:38.489Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/c0/e4/df17066bc06d62ee39b074dfa4a94c8f2939db31e39c510b429d89dd4350/pbn_client-0.2.6-py3-none-any.whl", hash = "sha256:1059683984d6edf352a06a2aa38ff0aeef7257ebba8440405694ce04595a11ac", size = 37110, upload-time = "2026-12-18T21:30:37.596Z" },
 ]
 
 [[package]]

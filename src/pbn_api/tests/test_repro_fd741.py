@@ -103,3 +103,55 @@ def test_wysylka_bez_oswiadczen_zawiera_slowa_kluczowe(
             "lang": "eng",
         }
     ]
+
+
+# --- podgląd rekordów z datą o dzień wcześniejszą (polecenie) ---------------
+
+
+def _rekord_z_pbn(data_bpp, release_date, mongo_id):
+    pub = baker.make(
+        "pbn_api.Publication",
+        mongoId=mongo_id,
+        versions=[
+            {
+                "current": True,
+                "object": {"openAccess": {**OA_FD741, "releaseDate": release_date}},
+            }
+        ],
+    )
+    return baker.make(
+        "bpp.Wydawnictwo_Ciagle",
+        adnotacje="",
+        tytul_oryginalny=f"Praca {mongo_id}",
+        rok=2025,
+        pbn_uid=pub,
+        openaccess_data_opublikowania=data_bpp,
+    )
+
+
+@pytest.mark.django_db
+def test_polecenie_pokazuje_tylko_date_przesunieta_o_dzien():
+    from io import StringIO
+
+    from django.core.management import call_command
+
+    from pbn_api.management.commands.pbn_data_oa_o_dzien_wczesniej import (
+        rekordy_z_przesunieta_data,
+    )
+
+    zla = _rekord_z_pbn(datetime.date(2025, 12, 19), "2025-12-19T23:00:00Z", "a1")
+    # Strażnicy: data zgodna z PBN, starszy zapis PBN bez przesunięcia,
+    # inna (nie o dzień) różnica — tych polecenie nie pokazuje.
+    _rekord_z_pbn(datetime.date(2025, 12, 20), "2025-12-19T23:00:00Z", "a2")
+    _rekord_z_pbn(datetime.date(2025, 12, 20), "2025-12-20T00:00:00Z", "a3")
+    _rekord_z_pbn(datetime.date(2025, 11, 1), "2025-12-19T23:00:00Z", "a4")
+
+    wynik = list(rekordy_z_przesunieta_data())
+
+    assert wynik == [
+        (zla, datetime.date(2025, 12, 19), datetime.date(2025, 12, 20))
+    ]
+
+    out = StringIO()
+    call_command("pbn_data_oa_o_dzien_wczesniej", stdout=out, stderr=StringIO())
+    assert f";{zla.pk};2025;a1;19.12.2025;20.12.2025;Praca a1" in out.getvalue()
