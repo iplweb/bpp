@@ -62,15 +62,26 @@ def test_tabela_sesji_przewija_sie_we_wlasnym_kontenerze(
     assert wynik["kontenerPrawa"] <= wynik["okno"] + 0.5, wynik
     assert wynik["overflowX"] == "auto", wynik
 
-    # Ostatnia kolumna jest osiągalna przewinięciem kontenera.
-    page.evaluate(
-        "() => { const k = document.querySelector('#sessions-table')"
-        ".parentElement; k.scrollLeft = k.scrollWidth; }"
-    )
+    # Ostatnia kolumna jest osiągalna przewinięciem kontenera w poziomie
+    # (w pionie wiersz może być pod oknem — to zwykłe przewijanie strony).
     kontynuuj = page.locator("#sessions-table tbody tr").first.locator(
         "a", has_text="Kontynuuj"
     )
-    expect(kontynuuj).to_be_in_viewport()
+    expect(kontynuuj).to_be_visible()
+    poziomo = page.evaluate(
+        """() => {
+            const k = document.querySelector('#sessions-table').parentElement;
+            k.scrollLeft = k.scrollWidth;
+            const a = [...document.querySelectorAll('#sessions-table a')]
+                .find((a) => a.textContent.includes('Kontynuuj'))
+                .getBoundingClientRect();
+            const r = k.getBoundingClientRect();
+            return {lewa: a.left, prawa: a.right,
+                    kLewa: r.left, kPrawa: r.right};
+        }"""
+    )
+    assert poziomo["lewa"] >= poziomo["kLewa"] - 0.5, poziomo
+    assert poziomo["prawa"] <= poziomo["kPrawa"] + 0.5, poziomo
 
     # Wybór liczby pozycji i stronicowanie zostają poza kontenerem.
     expect(page.locator(".table-scroll .dataTables_length")).to_have_count(0)
