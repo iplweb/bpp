@@ -44,9 +44,9 @@
                 <form method="post" data-bez-blokady action="{% url "bpp:browse_build_search" %}" class="przycisk-prac__form">
                     {% for nazwa, wartosc in pola %}<input type="hidden" name="{{ nazwa }}" value="{{ wartosc }}"/>{% endfor %}
                     <input type="hidden" name="typ" value="{{ typ.nazwa }}"/>
-                    <input type="hidden" name="suggested-title" value="{{ tytul }} — {{ typ.nazwa }}"/>
+                    <input type="hidden" name="suggested-title" value="{{ tytul }} — {{ typ.nazwa|etykieta_typu }}"/>
                     <input type="hidden" name="cel" value="wyniki"/>
-                    <button type="submit" class="przycisk-prac__pozycja"><span>{{ typ.nazwa|capfirst }}</span><span class="przycisk-prac__liczba">{{ typ.liczba }}</span></button>
+                    <button type="submit" class="przycisk-prac__pozycja"><span>{{ typ.nazwa|etykieta_typu|capfirst }}</span><span class="przycisk-prac__liczba">{{ typ.liczba }}</span></button>
                 </form>
             {% endfor %}
         {% endif %}

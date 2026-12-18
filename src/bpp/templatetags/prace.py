@@ -3,6 +3,7 @@ import json
 from django.template import Library
 from django.utils.html import format_html, format_html_join
 from django.utils.safestring import mark_safe
+from django.utils.translation import gettext as _
 
 register = Library()
 
@@ -505,7 +506,7 @@ def opis_afiliacji_autora(autor):
         # Na liście autor bywa zapisany z inicjałem — w dymku pełne dane.
         tytul = getattr(osoba, "tytul", None)
         czesci = [
-            tytul.skrot if tytul is not None else "",
+            tytul.skrot_wyswietlany if tytul is not None else "",
             osoba.imiona or "",
             osoba.nazwisko or "",
         ]
@@ -517,22 +518,26 @@ def opis_afiliacji_autora(autor):
     if jednostka is not None:
         if jednostka.skupia_pracownikow:
             uczelnia = getattr(jednostka, "uczelnia", None)
-            miejsce = jednostka.nazwa
+            miejsce = jednostka.nazwa_wyswietlana
             if uczelnia is not None:
-                miejsce = f"{miejsce}, {uczelnia.nazwa}"
+                miejsce = f"{miejsce}, {uczelnia.nazwa_wyswietlana}"
             if getattr(autor, "afiliuje", True):
-                linie.append(f"Afiliacja: {miejsce}")
+                linie.append(_("Afiliacja: %(miejsce)s") % {"miejsce": miejsce})
             else:
-                linie.append(f"Jednostka: {miejsce} (bez afiliacji)")
+                linie.append(
+                    _("Jednostka: %(miejsce)s (bez afiliacji)") % {"miejsce": miejsce}
+                )
         else:
             # Obca jednostka — przypisanie do uczelni byłoby mylące.
-            linie.append(f"Jednostka: {jednostka.nazwa}")
+            linie.append(
+                _("Jednostka: %(miejsce)s") % {"miejsce": jednostka.nazwa_wyswietlana}
+            )
 
     dyscyplina = getattr(autor, "dyscyplina_naukowa", None)
     if dyscyplina is not None:
-        tekst = f"Dyscyplina: {dyscyplina.nazwa}"
+        tekst = _("Dyscyplina: %(nazwa)s") % {"nazwa": dyscyplina.nazwa_wyswietlana}
         if not getattr(autor, "przypieta", True):
-            tekst += " (odpięta)"
+            tekst += " " + _("(odpięta)")
         linie.append(tekst)
 
     orcid = getattr(osoba, "orcid", None) if osoba is not None else None

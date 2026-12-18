@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  BPP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 02:11+0100\n"
+"POT-Creation-Date: 2026-12-18 02:21+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -703,7 +703,8 @@ msgstr "Chapters by year"
 # | msgid "ranking autorów"
 # | msgid "%(liczba)s autor"
 # | msgid_plural "%(liczba)s autorów"
-#: bpp/podzial_wydawcy.py:62
+#: bpp/podzial_wydawcy.py:62 bpp/tests/test_fd669_tlumaczenia_z_panelu.py:124
+#: bpp/tests/test_fd669_tlumaczenia_z_panelu.py:128
 #, python-format
 msgid "%(liczba)s książka"
 msgid_plural "%(liczba)s książki"
@@ -932,7 +933,9 @@ msgstr "Top works (MNiSW points)"
 msgid "Najlepsze prace (Impact Factor)"
 msgstr "Top works (Impact Factor)"
 
-#: bpp/profil_autora.py:181
+#: bpp/profil_autora.py:181 bpp/tests/test_fd669_tlumaczenia_z_panelu.py:58
+#: bpp/tests/test_fd669_tlumaczenia_z_panelu.py:61
+#: bpp/tests/test_fd669_tlumaczenia_z_panelu.py:165
 msgid "Najnowsze artykuły"
 msgstr "Latest articles"
 
@@ -2579,6 +2582,10 @@ msgstr "News"
 msgid "Czytaj więcej"
 msgstr "Read more"
 
+#: bpp/templates/browse/uczelnia.html:253
+msgid "Brak opublikowanych aktualności."
+msgstr "No news published."
+
 #: bpp/templates/browse/uczelnia.html:302 bpp/templates/browse/uczelnia.html:341
 #: bpp/templates/browse/uczelnia.html:396 bpp/templates/browse/uczelnia.html:432
 #, python-format
@@ -2807,6 +2814,35 @@ msgstr "This record has been removed from the bibliography"
 msgid "Przejdź do wyszukiwania"
 msgstr "Go to search"
 
+#: bpp/templatetags/prace.py:525
+#, python-format
+msgid "Afiliacja: %(miejsce)s"
+msgstr "Affiliation: %(miejsce)s"
+
+#: bpp/templatetags/prace.py:528
+#, python-format
+msgid "Jednostka: %(miejsce)s (bez afiliacji)"
+msgstr "Unit: %(miejsce)s (no affiliation)"
+
+# | msgid "Jednostki"
+# | msgid "Jednostka:"
+#: bpp/templatetags/prace.py:533
+#, python-format
+msgid "Jednostka: %(miejsce)s"
+msgstr "Unit: %(miejsce)s"
+
+# | msgid "Dyscypliny naukowe w ewaluacji"
+# | msgid "Dyscypliny naukowe"
+# | msgid "Dyscyplina naukowa"
+#: bpp/templatetags/prace.py:538
+#, python-format
+msgid "Dyscyplina: %(nazwa)s"
+msgstr "Discipline: %(nazwa)s"
+
+#: bpp/templatetags/prace.py:540
+msgid "(odpięta)"
+msgstr "(unpinned)"
+
 #: bpp/tests/test_compilemessages_babel.py:102
 #: django_bpp/templates/admin/bpp/autor_dyscyplina/kopiuj_na_kolejny_rok.html:88
 #: django_bpp/templates/admin/bpp/autor_dyscyplina/kopiuj_na_kolejny_rok.html:114
@@ -2938,15 +2974,15 @@ msgstr ""
 msgid "Recent Actions"
 msgstr ""
 
-#: django_bpp/menu.py:402 django_bpp/templates/admin/base.html:166
+#: django_bpp/menu.py:404 django_bpp/templates/admin/base.html:166
 msgid "Change password"
 msgstr ""
 
-#: django_bpp/menu.py:410 django_bpp/templates/admin/base.html:174
+#: django_bpp/menu.py:412 django_bpp/templates/admin/base.html:174
 msgid "Log out"
 msgstr ""
 
-#: django_bpp/menu.py:465
+#: django_bpp/menu.py:467
 msgid "Dashboard"
 msgstr ""
 

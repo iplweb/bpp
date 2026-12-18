@@ -251,3 +251,33 @@ def test_podzial_wydawcy_po_angielsku():
         assert _z_liczba(5, "rozdział") == "5 chapters"
     with translation.override("pl"):
         assert _z_liczba(5, "książka") == "5 książek"
+
+
+# --- Dymek autora i typy prac -------------------------------------------------
+
+
+@pytest.mark.django_db
+def test_dymek_autora_po_angielsku(jednostka_en):
+    from types import SimpleNamespace
+
+    from bpp.templatetags.prace import opis_afiliacji_autora
+
+    jednostka_en.skupia_pracownikow = True
+    autor = SimpleNamespace(
+        autor=None, jednostka=jednostka_en, afiliuje=True, dyscyplina_naukowa=None
+    )
+    with translation.override("en"):
+        linie = opis_afiliacji_autora(autor)
+    assert linie[0].startswith("Affiliation: Department of Physiology FD669, ")
+    with translation.override("pl"):
+        linie = opis_afiliacji_autora(autor)
+    assert linie[0].startswith("Afiliacja: Katedra Fizjologii FD669, ")
+
+
+@pytest.mark.django_db
+def test_typy_prac_na_stronie_jednostki_po_angielsku(client, jednostka_en):
+    tresc = _pobierz(client, f"/bpp/jednostka/{jednostka_en.slug}/", "en")
+    # Wartość pola zostaje polska (wyszukiwarka), etykieta po angielsku.
+    assert 'name="typ" value="publikacje"' in tresc
+    assert "<span>publications</span>" in tresc
+    assert "<span>publikacje</span>" not in tresc

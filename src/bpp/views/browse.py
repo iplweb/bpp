@@ -29,6 +29,7 @@ from django.utils.http import (
     url_has_allowed_host_and_scheme,
 )
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 
@@ -125,6 +126,13 @@ PUBLIKACJE = "publikacje"
 STRESZCZENIA = "streszczenia"
 INNE = "inne"
 TYPY = [PUBLIKACJE, STRESZCZENIA, INNE]
+#: Etykiety typów w menu „Według typu” (wartość ``typ`` idzie do wyszukiwarki
+#: po polsku, FD 669).
+ETYKIETY_TYPOW = {
+    PUBLIKACJE: gettext_lazy("publikacje"),
+    STRESZCZENIA: gettext_lazy("streszczenia"),
+    INNE: gettext_lazy("inne"),
+}
 
 
 def invalidate_uczelnia_cache_on_article_change(sender, instance, **kwargs):

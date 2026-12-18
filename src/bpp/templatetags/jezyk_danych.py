@@ -35,6 +35,15 @@ def nazwa_slownika(nazwa, slownik):
 
 
 @register.filter
+def etykieta_typu(typ):
+    """``{{ typ|etykieta_typu }}`` — etykieta typu prac („publikacje”,
+    „streszczenia”, „inne”) w języku strony; wartość pola zostaje polska."""
+    from bpp.views.browse import ETYKIETY_TYPOW
+
+    return ETYKIETY_TYPOW.get(typ, typ)
+
+
+@register.filter
 def tytul_serwisu(skrot):
     """``{{ uczelnia.skrot|tytul_serwisu }}`` — patrz django_bpp.jezyk."""
     from django_bpp.jezyk import tytul_serwisu as _tytul
