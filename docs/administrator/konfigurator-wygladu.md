@@ -119,7 +119,7 @@ przycisk **↺ domyślne**. Przywraca tylko tę jedną opcję.
 
 | Ustawienie | Opis |
 |------------|------|
-| Szerokość treści | jak szeroko rozkłada się treść stron na dużych monitorach: **Standardowa (1200 px)** — domyślna, jak dotąd; **Szeroka (1600 px)**. Na ekranach węższych od wybranej szerokości nic się nie zmienia. Okna dialogowe zostają w szerokości standardowej. Przy szerokiej podgląd „Komputer” pokazuje ekran Full HD (1920 px) zamiast 1280 px, żeby było widać różnicę |
+| Szerokość treści | jak szeroko rozkłada się treść stron na dużych monitorach: **Standardowa (1200 px)** — domyślna, jak dotąd; **Szeroka (1600 px)**. Przy szerokiej, gdy okno komputera jest węższe niż 1600 px, treść zachowuje boczny margines około 2,5% szerokości okna (np. 38 px na laptopie 1536 px), żeby nie dochodziła do krawędzi ekranu. Na ekranach węższych od wybranej szerokości nic się nie zmienia. Okna dialogowe zostają w szerokości standardowej. Przy szerokiej podgląd „Komputer” pokazuje ekran Full HD (1920 px) zamiast 1280 px, żeby było widać różnicę |
 | Położenie paska menu | u góry z pozycjami do lewej albo na środku. Kafelki z dopiskiem „wkrótce” (pływający pasek, dok, menu na dole, po lewej, po prawej, duży panel) to zapowiedź — nie da się ich jeszcze wybrać |
 | Pasek ścieżki (okruszki) pod menu | **Osobny, jasnoszary**, **Osobny, własny kolor** albo **Połączony z menu** (w kolorze paska menu) |
 | Linia między menu a okruszkami | przy „Połączony z menu”: brak, ciągła, przerywana albo kropkowana, w wybranym kolorze |

@@ -527,6 +527,17 @@ describe("szerokość treści", () => {
         expect(parseFloat(maxWidth(css, ".reveal")) * 16 * mnoznik).toBeCloseTo(1200, 0);
     }, 30000);
 
+    test("szeroka: boczny margines rośnie z oknem, standardowa bez zmian", () => {
+        const odstep = "max(.9375rem,2.5vw - max(0px, (100vw - 100rem) / 2))";
+        const margines =
+            "@media screen and (min-width: 64em){.grid-container:not(.full)" +
+            `{padding-left:${odstep};padding-right:${odstep}}}`;
+        // PEŁNY ma tekst „większy” (100%), więc 1600 px = 100 rem.
+        expect(kompiluj({ ...PEŁNY, szerokosc_tresci: "szeroka" })).toContain(margines);
+        const standardowa = kompiluj({ ...PEŁNY, szerokosc_tresci: "standardowa" });
+        expect(standardowa).not.toContain("2.5vw");
+    }, 60000);
+
     test("bez limitu nie jest już do wyboru", () => {
         expect(M.waliduj({ ...PEŁNY, szerokosc_tresci: "bez_limitu" })).not.toEqual([]);
     });

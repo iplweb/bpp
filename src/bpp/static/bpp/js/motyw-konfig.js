@@ -1798,6 +1798,7 @@
             .map(function (z) {
                 return z + ": " + wartosc + ";";
             })
+            .concat(["$cfg-szeroka-tresc: true;"])
             .join("\n");
     }
 
