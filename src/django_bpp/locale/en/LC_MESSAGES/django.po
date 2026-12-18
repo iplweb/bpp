@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 01:12+0100\n"
+"POT-Creation-Date: 2026-12-18 01:21+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -76,101 +76,174 @@ msgstr[1] ""
 
 #: bpp/multiseek_registry/__init__.py:15
 msgid "(nieistotne)"
-msgstr ""
+msgstr "(irrelevant)"
 
 #: bpp/multiseek_registry/__init__.py:16
 msgid "tytuł oryginalny"
-msgstr ""
+msgstr "original title"
 
 # | msgid "wg roku"
 #: bpp/multiseek_registry/__init__.py:17
-#, fuzzy
 msgid "rok"
-msgstr "by year"
+msgstr "year"
 
 #: bpp/multiseek_registry/__init__.py:18
 msgid "impact factor"
-msgstr ""
+msgstr "impact factor"
 
 #: bpp/multiseek_registry/__init__.py:19
 msgid "liczba cytowań"
-msgstr ""
+msgstr "citations"
 
 # | msgid "ranking autorów"
 #: bpp/multiseek_registry/__init__.py:20
-#, fuzzy
 msgid "liczba autorów"
-msgstr "author ranking"
+msgstr "number of authors"
 
 #: bpp/multiseek_registry/__init__.py:21
 msgid "punkty MNiSW"
-msgstr ""
+msgstr "MNiSW points"
 
 #: bpp/multiseek_registry/__init__.py:22
 msgid "charakter formalny"
-msgstr ""
+msgstr "publication type"
 
 #: bpp/multiseek_registry/__init__.py:23
 msgid "typ MNiSW"
-msgstr ""
+msgstr "MNiSW type"
 
 # | msgid "źródła"
 #: bpp/multiseek_registry/__init__.py:24
-#, fuzzy
 msgid "źródło/wyd.nadrz."
-msgstr "sources"
+msgstr "source/parent publication"
 
 #: bpp/multiseek_registry/__init__.py:25
 msgid "utworzono"
-msgstr ""
+msgstr "created"
 
 #: bpp/multiseek_registry/__init__.py:26
 msgid "ostatnio zmieniony"
-msgstr ""
+msgstr "last modified"
 
 #: bpp/multiseek_registry/__init__.py:56
 msgid "Sortuj według"
-msgstr ""
+msgstr "Sort by"
 
 #: bpp/multiseek_registry/__init__.py:56
 msgid "następnie"
-msgstr ""
+msgstr "then by"
 
 #: bpp/multiseek_registry/reports.py:11
 msgid "lista"
-msgstr ""
+msgstr "list"
 
 #: bpp/multiseek_registry/reports.py:12
 msgid "tabela"
-msgstr ""
+msgstr "table"
 
 #: bpp/multiseek_registry/reports.py:14
 msgid "punktacja sumaryczna z punktacją wewnętrzna"
-msgstr ""
+msgstr "total points with internal points"
 
 #: bpp/multiseek_registry/reports.py:16
 msgid "punktacja sumaryczna"
-msgstr ""
+msgstr "total points"
 
 #: bpp/multiseek_registry/reports.py:17
 msgid "numerowana lista z uwagami"
-msgstr ""
+msgstr "numbered list with notes"
 
 #: bpp/multiseek_registry/reports.py:18
 msgid "tabela z liczbą cytowań"
-msgstr ""
+msgstr "table with citation counts"
 
 #: bpp/multiseek_registry/reports.py:21
 msgid "punktacja sumaryczna z punktacją wewnętrzna z liczbą cytowań"
-msgstr ""
+msgstr "total points with internal points and citation counts"
 
 #: bpp/multiseek_registry/reports.py:26
 msgid "punktacja sumaryczna z liczbą cytowań"
-msgstr ""
+msgstr "total points with citation counts"
 
 #: bpp/multiseek_registry/reports.py:30
 msgid "tabela krzyżowa"
-msgstr ""
+msgstr "pivot table"
+
+#: bpp/multiseek_registry/tlumaczenia_pakietu.py:18
+msgid "equals (female geder)"
+msgstr "equals"
+
+#: bpp/multiseek_registry/tlumaczenia_pakietu.py:19
+msgid "equals (no gender)"
+msgstr "equals"
+
+#: bpp/multiseek_registry/tlumaczenia_pakietu.py:20
+msgid "equals (both genders)"
+msgstr "equals"
+
+#: bpp/multiseek_registry/tlumaczenia_pakietu.py:21
+msgid "greater, than"
+msgstr "greater than"
+
+#: bpp/multiseek_registry/tlumaczenia_pakietu.py:22
+msgid "greater, than (female gender)"
+msgstr "greater than"
+
+#: bpp/multiseek_registry/tlumaczenia_pakietu.py:23
+msgid "greater, than (no gender)"
+msgstr "greater than"
+
+#: bpp/multiseek_registry/tlumaczenia_pakietu.py:24
+msgid "lesser, than"
+msgstr "less than"
+
+#: bpp/multiseek_registry/tlumaczenia_pakietu.py:25
+msgid "lesser, than (female gender)"
+msgstr "less than"
+
+#: bpp/multiseek_registry/tlumaczenia_pakietu.py:26
+msgid "lesser, than (no gender)"
+msgstr "less than"
+
+#: bpp/multiseek_registry/tlumaczenia_pakietu.py:27
+msgid "greater or equal to(female gender)"
+msgstr "greater or equal to"
+
+#: bpp/multiseek_registry/tlumaczenia_pakietu.py:28
+msgid "greater or equal to (no gender)"
+msgstr "greater or equal to"
+
+#: bpp/multiseek_registry/tlumaczenia_pakietu.py:29
+msgid "lesser or equal to"
+msgstr "less or equal to"
+
+#: bpp/multiseek_registry/tlumaczenia_pakietu.py:30
+msgid "lesser or equal to (female gender)"
+msgstr "less or equal to"
+
+#: bpp/multiseek_registry/tlumaczenia_pakietu.py:31
+msgid "lesser or equal to (no gender)"
+msgstr "less or equal to"
+
+#: bpp/multiseek_registry/tlumaczenia_pakietu.py:32
+msgid "differs (female gender)"
+msgstr "differs"
+
+#: bpp/multiseek_registry/tlumaczenia_pakietu.py:33
+msgid "differs (no gender)"
+msgstr "differs"
+
+#: bpp/multiseek_registry/tlumaczenia_pakietu.py:34
+msgid "differs (both gender)"
+msgstr "differs"
+
+#: bpp/multiseek_registry/tlumaczenia_pakietu.py:35
+msgid "not contains"
+msgstr "does not contain"
+
+#: bpp/multiseek_registry/tlumaczenia_pakietu.py:36
+msgid "not starts with"
+msgstr "does not start with"
 
 #: bpp/templates/403.html:5
 msgid "Brak uprawnień (403)"
@@ -217,13 +290,12 @@ msgstr "Sorry, the page you are looking for does not exist. It may have been mov
 
 # | msgid "Zobacz inne lata"
 #: bpp/templates/browse/_autorzy_checkboxy.html:19
-#, fuzzy
 msgid "Zobacz profil autora"
-msgstr "See other years"
+msgstr "View author profile"
 
 #: bpp/templates/browse/_filtr_charakter.html:7
 msgid "Rodzaj"
-msgstr ""
+msgstr "Kind"
 
 #: bpp/templates/browse/_filtr_lata.html:6 bpp/templates/browse/lata.html:47
 #: bpp/templates/browse/uczelnia.html:145
@@ -232,9 +304,8 @@ msgstr "Years"
 
 # | msgid "Brak publikacji"
 #: bpp/templates/browse/_filtr_typy.html:6
-#, fuzzy
 msgid "Typ publikacji"
-msgstr "No publications"
+msgstr "Publication type"
 
 #: bpp/templates/browse/_jednostka_telefon.html:5
 msgid "Telefon"
@@ -246,42 +317,42 @@ msgstr "Open"
 
 #: bpp/templates/browse/_menu_prac.html:10 bpp/templates/browse/_menu_prac.html:11
 msgid "Wybierz, które prace pokazać"
-msgstr ""
+msgstr "Choose which works to show"
 
 #: bpp/templates/browse/_menu_prac.html:15
 msgid "Książki i rozdziały"
-msgstr ""
+msgstr "Books and chapters"
 
 #: bpp/templates/browse/_menu_prac.html:27
 msgid "Z lat"
-msgstr ""
+msgstr "From years"
 
 #: bpp/templates/browse/_menu_prac.html:33
 #, python-format
 msgid "prace %(od)s–%(do)s"
-msgstr ""
+msgstr "works %(od)s–%(do)s"
 
 #: bpp/templates/browse/_menu_prac.html:37
 #, python-format
 msgid "Prace z lat %(od)s–%(do)s"
-msgstr ""
+msgstr "Works from %(od)s–%(do)s"
 
 #: bpp/templates/browse/_menu_prac.html:42
 msgid "Według typu"
-msgstr ""
+msgstr "By type"
 
 #: bpp/templates/browse/_menu_prac.html:54
 msgid "Według charakteru"
-msgstr ""
+msgstr "By publication type"
 
 #: bpp/templates/browse/_menu_prac.html:67
 msgid "Wyszukiwarka z filtrami"
-msgstr ""
+msgstr "Search with filters"
 
 #: bpp/templates/browse/_okresy_ewaluacji.html:9
 #, python-format
 msgid "Poprzedni okres ewaluacji: %(od)s–%(do)s"
-msgstr ""
+msgstr "Previous evaluation period: %(od)s–%(do)s"
 
 #: bpp/templates/browse/_patent_informacje.html:6
 #: bpp/templates/browse/autor_sekcje/cytowania.html:13
@@ -298,6 +369,7 @@ msgid "Numer zgłoszenia:"
 msgstr "Application number:"
 
 #: bpp/templates/browse/_patent_informacje.html:12
+#: ranking_autorow/templates/ranking_autorow/results.html:59
 msgid "Wydział:"
 msgstr "Faculty:"
 
@@ -351,77 +423,80 @@ msgstr "no"
 
 #: bpp/templates/browse/_podglad_profilu.html:15
 msgid "To jest podgląd Twojej strony."
-msgstr ""
+msgstr "This is a preview of your page."
 
 #: bpp/templates/browse/_podglad_profilu.html:17
 msgid ""
 "Wpisanych zmian nie da się pokazać, bo zawierają błędy — widzisz ostatnio zapisaną "
 "wersję."
 msgstr ""
+"Your changes cannot be shown because they contain errors — you are seeing the last "
+"saved version."
 
 #: bpp/templates/browse/_podglad_profilu.html:22
 msgid ""
 "Widzisz zmiany, które <strong>nie są jeszcze zapisane</strong>. Aby je zachować, "
 "zamknij podgląd i kliknij „Zapisz zmiany”."
 msgstr ""
+"You are seeing changes that <strong>have not been saved yet</strong>. To keep them, "
+"close the preview and click “Save changes”."
 
 #: bpp/templates/browse/_podglad_profilu.html:27
 msgid "Widzisz ostatnio zapisaną wersję."
-msgstr ""
+msgstr "You are seeing the last saved version."
 
 # | msgid "Następna"
 #: bpp/templates/browse/_przycisk_udostepnij.html:20
 #: bpp/templates/browse/_przycisk_udostepnij.html:23
-#, fuzzy
 msgid "Udostępnij"
-msgstr "Next"
+msgstr "Share"
 
 #: bpp/templates/browse/_przycisk_udostepnij.html:26
 msgid "Udostępnij…"
-msgstr ""
+msgstr "Share…"
 
 #: bpp/templates/browse/_przycisk_udostepnij.html:29
 msgid "Kopiuj link"
-msgstr ""
+msgstr "Copy link"
 
 #: bpp/templates/browse/_przycisk_udostepnij.html:32
 msgid "Wyślij link mailem"
-msgstr ""
+msgstr "Send link by email"
 
 #: bpp/templates/browse/_przycisk_udostepnij.html:37
 msgid "Kopiuj opis bibliograficzny"
-msgstr ""
+msgstr "Copy citation"
 
 #: bpp/templates/browse/_przycisk_udostepnij.html:40
 msgid "Kopiuj BibTeX"
-msgstr ""
+msgstr "Copy BibTeX"
 
 #: bpp/templates/browse/_przycisk_udostepnij.html:43
 msgid "Pobierz plik BibTeX (.bib)"
-msgstr ""
+msgstr "Download BibTeX file (.bib)"
 
 #: bpp/templates/browse/_przycisk_udostepnij.html:47
 msgid "Tekst do skopiowania"
-msgstr ""
+msgstr "Text to copy"
 
 #: bpp/templates/browse/_punkty_ewaluacji_wydawcy.html:7
 #: bpp/templates/browse/_punkty_ewaluacji_zrodla.html:6
 #, python-format
 msgid "Ewaluacja %(od)s–%(do)s"
-msgstr ""
+msgstr "Evaluation %(od)s–%(do)s"
 
 #: bpp/templates/browse/_punkty_ewaluacji_wydawcy.html:11
 msgid "wykaz wydawnictw za ten okres nie został jeszcze wczytany"
-msgstr ""
+msgstr "the list of publishers for this period has not been loaded yet"
 
 #: bpp/templates/browse/_punkty_ewaluacji_wydawcy.html:13
 msgid "wydawca spoza wykazu"
-msgstr ""
+msgstr "publisher not on the list"
 
 #: bpp/templates/browse/_punkty_ewaluacji_wydawcy.html:18
 #, python-format
 msgid "Punkty pojawią się po wczytaniu wykazu wydawnictw za lata %(od)s–%(do)s."
-msgstr ""
+msgstr "Points will appear once the list of publishers for %(od)s–%(do)s is loaded."
 
 #: bpp/templates/browse/_punkty_ewaluacji_wydawcy.html:22
 #, python-format
@@ -431,10 +506,16 @@ msgid ""
 "pkt</strong> · redakcja monografii <strong class=\"punkty-"
 "ewaluacji__liczba\">%(redakcja)s pkt</strong>"
 msgstr ""
+"Single author: monograph <strong class=\"punkty-ewaluacji__liczba\">%(monografia)s "
+"pts</strong> · chapter <strong class=\"punkty-ewaluacji__liczba\">%(rozdzial)s "
+"pts</strong> · monograph editing <strong class=\"punkty-"
+"ewaluacji__liczba\">%(redakcja)s pts</strong>"
 
 #: bpp/templates/browse/_punkty_ewaluacji_wydawcy.html:37
 msgid "Poziom z wykazu wydawnictw; przy kilku autorach punkty dzielą się wg zasad ewaluacji."
 msgstr ""
+"Level from the list of publishers; with several authors, points are divided according"
+" to the evaluation rules."
 
 #: bpp/templates/browse/_punkty_ewaluacji_zrodla.html:10
 #, python-format
@@ -442,27 +523,31 @@ msgid ""
 "Artykuł jednego autora (%(rok)s): <strong class=\"punkty-"
 "ewaluacji__liczba\">%(punkty)s pkt</strong>"
 msgstr ""
+"Single-author article (%(rok)s): <strong class=\"punkty-"
+"ewaluacji__liczba\">%(punkty)s pts</strong>"
 
 #: bpp/templates/browse/_punkty_ewaluacji_zrodla.html:18
 #, python-format
 msgid "%(punkty)s pkt"
-msgstr ""
+msgstr "%(punkty)s pts"
 
 #: bpp/templates/browse/_punkty_ewaluacji_zrodla.html:23
 msgid ""
 "Punktacja czasopisma z wykazu; przy kilku autorach punkty dzielą się wg zasad "
 "ewaluacji."
 msgstr ""
+"Journal score from the official list; with several authors, points are divided "
+"according to the evaluation rules."
 
 #: bpp/templates/browse/_punkty_ewaluacji_zrodla.html:27
 #, python-format
 msgid "Punktacja czasopism za lata %(od)s–%(do)s nie została jeszcze wczytana."
-msgstr ""
+msgstr "Journal scores for %(od)s–%(do)s have not been loaded yet."
 
 #: bpp/templates/browse/_punkty_ewaluacji_zrodla.html:31
 #, python-format
 msgid "Czasopisma nie ma w punktacji za lata %(od)s–%(do)s."
-msgstr ""
+msgstr "The journal is not on the list of scored journals for %(od)s–%(do)s."
 
 #: bpp/templates/browse/_sekcja_top_autorzy.html:7
 msgid "Najczęściej publikujący autorzy"
@@ -495,20 +580,21 @@ msgid ""
 "Kliknij pierwszy i ostatni rok, żeby zaznaczyć zakres. Pojedyncze lata dodasz lub "
 "odznaczysz z wciśniętym <kbd data-zakres-lat-klawisz>Ctrl</kbd>."
 msgstr ""
+"Click the first and last year to select a range. Add or remove single years while "
+"holding <kbd data-zakres-lat-klawisz>Ctrl</kbd>."
 
 #: bpp/templates/browse/_selektor_lat.html:13
 msgid "Wyczyść"
-msgstr ""
+msgstr "Clear"
 
 #: bpp/templates/browse/_wyszukiwarka_stopka.html:7
 msgid "Tytuł wyników"
-msgstr ""
+msgstr "Results title"
 
 # | msgid "Brak publikacji"
 #: bpp/templates/browse/_wyszukiwarka_stopka.html:16
-#, fuzzy
 msgid "Szukaj publikacji"
-msgstr "No publications"
+msgstr "Search publications"
 
 # | msgid "autorzy"
 #: bpp/templates/browse/autor.html:10 bpp/templates/browse/autor_spoza_uczelni.html:18
@@ -519,19 +605,19 @@ msgstr "Authors"
 
 #: bpp/templates/browse/autor.html:35
 msgid "Przemapuj prace"
-msgstr ""
+msgstr "Remap works"
 
 #: bpp/templates/browse/autor.html:40 bpp/templates/browse/autor_spoza_uczelni.html:36
 msgid "Otwórz do edycji"
-msgstr ""
+msgstr "Open for editing"
 
 #: bpp/templates/browse/autor.html:46
 msgid "Edytuj profil autora (biogram etc.)"
-msgstr ""
+msgstr "Edit author profile (biography etc.)"
 
 #: bpp/templates/browse/autor.html:60
 msgid "Strona tego autora jest ukryta."
-msgstr ""
+msgstr "This author's page is hidden."
 
 #: bpp/templates/browse/autor.html:61
 msgid ""
@@ -539,20 +625,23 @@ msgid ""
 "bez uprawnień redakcyjnych) dostają błąd 404, a nazwisko autora nie jest nigdzie "
 "linkowane."
 msgstr ""
+"You can see it because you have editorial permissions. Other users (including logged-"
+"in users without editorial permissions) get a 404 error, and the author's name is not"
+" linked anywhere."
 
 # | msgid "Pokaż wszystkie publikacje"
 #: bpp/templates/browse/autor.html:88
-#, fuzzy, python-format
+#, python-format
 msgid "Pokaż wszystkie prace (%(liczba)s)"
-msgstr "Show all publications"
+msgstr "Show all works (%(liczba)s)"
 
 #: bpp/templates/browse/autor.html:98
 msgid "Zobacz sieć powiązań"
-msgstr ""
+msgstr "View collaboration network"
 
 #: bpp/templates/browse/autor.html:133
 msgid "Osadź publikacje tego autora na swojej stronie WWW"
-msgstr ""
+msgstr "Embed this author's publications on your website"
 
 #: bpp/templates/browse/autor.html:135 bpp/templates/browse/jednostka.html:431
 msgid "kliknij tutaj"
@@ -560,25 +649,25 @@ msgstr "click here"
 
 #: bpp/templates/browse/autor_sekcje/_historia_zatrudnienia.html:10
 msgid "Historia zatrudnienia"
-msgstr ""
+msgstr "Employment history"
 
 #: bpp/templates/browse/autor_sekcje/_historia_zatrudnienia.html:18
 msgid "obecnie"
-msgstr ""
+msgstr "present"
 
 #: bpp/templates/browse/autor_sekcje/_identyfikator.html:7
 msgid "Naukowiec z POL-on"
-msgstr ""
+msgstr "Researcher registered in POL-on"
 
 #: bpp/templates/browse/autor_sekcje/_identyfikator.html:21
 #, python-format
 msgid "Kopiuj: %(etykieta)s"
-msgstr ""
+msgstr "Copy: %(etykieta)s"
 
 #: bpp/templates/browse/autor_sekcje/_identyfikator.html:22
 #: django_bpp/templates/multiseek/index.html:162
 msgid "Kopiuj"
-msgstr ""
+msgstr "Copy"
 
 #: bpp/templates/browse/autor_sekcje/_lista_prac.html:13
 #: bpp/templates/browse/praca_tabela_mono.html:134
@@ -589,13 +678,13 @@ msgstr "Publication details"
 #: bpp/templates/browse/autor_sekcje/_wykres_lata.html:118
 #, python-format
 msgid "pokaż prace z %(rok)s r."
-msgstr ""
+msgstr "show works from %(rok)s"
 
 # | msgid "Pokaż prace: %(autor)s — %(kontekst)s"
 #: bpp/templates/browse/autor_sekcje/_wykres_lata.html:89
-#, fuzzy, python-format
+#, python-format
 msgid "Pokaż prace z %(rok)s r."
-msgstr "Show works: %(autor)s — %(kontekst)s"
+msgstr "Show works from %(rok)s"
 
 #: bpp/templates/browse/autor_sekcje/cytowania.html:11
 #: bpp/templates/browse/praca_tabela_mono.html:463
@@ -604,11 +693,11 @@ msgstr "Citations"
 
 #: bpp/templates/browse/autor_sekcje/cytowania.html:12
 msgid "Liczba cytowań:"
-msgstr ""
+msgstr "Number of citations:"
 
 #: bpp/templates/browse/autor_sekcje/cytowania.html:13
 msgid "Liczba cytowań z jednostek afiliowanych:"
-msgstr ""
+msgstr "Citations from affiliated units:"
 
 #: bpp/templates/browse/autor_sekcje/dyscypliny.html:7
 #: bpp/templates/browse/praca_tabela_mono.html:652
@@ -621,40 +710,38 @@ msgstr "Discipline"
 #: bpp/templates/browse/autor_sekcje/statystyki_charakter.html:17
 #: bpp/templates/browse/autor_sekcje/zrodla.html:7
 msgid "Liczba prac"
-msgstr ""
+msgstr "Number of works"
 
 #: bpp/templates/browse/autor_sekcje/dyscypliny.html:15
 #: bpp/templates/browse/autor_sekcje/statystyki_charakter.html:50
 msgid "Razem"
-msgstr ""
+msgstr "Total"
 
 # | msgid "Dyscypliny naukowe w ewaluacji"
 #: bpp/templates/browse/autor_sekcje/dyscypliny_naukowe.html:6
-#, fuzzy
 msgid "Dyscypliny naukowe"
-msgstr "Disciplines in research evaluation"
+msgstr "Scientific disciplines"
 
 #: bpp/templates/browse/autor_sekcje/dyscypliny_naukowe.html:8
 msgid "Dyscyplina:"
-msgstr ""
+msgstr "Discipline:"
 
 #: bpp/templates/browse/autor_sekcje/dyscypliny_naukowe.html:11
 msgid "Druga dyscyplina:"
-msgstr ""
+msgstr "Second discipline:"
 
 # | msgid "Brak publikacji"
 #: bpp/templates/browse/autor_sekcje/eksport.html:7
-#, fuzzy
 msgid "Eksport publikacji"
-msgstr "No publications"
+msgstr "Export publications"
 
 #: bpp/templates/browse/autor_sekcje/eksport.html:23
 msgid "Arkusz z listą publikacji i punktacją (IF, PK, sumy w latach)"
-msgstr ""
+msgstr "Spreadsheet with the list of publications and scores (IF, points, yearly totals)"
 
 #: bpp/templates/browse/autor_sekcje/eksport.html:24
 msgid "XLSX z punktacją"
-msgstr ""
+msgstr "XLSX with scores"
 
 #: bpp/templates/browse/autor_sekcje/identyfikatory.html:12
 #: bpp/templates/browse/praca_tabela_mono.html:376
@@ -663,189 +750,182 @@ msgstr "Identifiers"
 
 #: bpp/templates/browse/autor_sekcje/identyfikatory.html:22
 msgid "Unikalny, wewnętrzny identyfikator autora w systemie BPP"
-msgstr ""
+msgstr "Unique internal author identifier in BPP"
 
 #: bpp/templates/browse/autor_sekcje/jednostka.html:5
 msgid "Aktualna jednostka"
-msgstr ""
+msgstr "Current unit"
 
 #: bpp/templates/browse/autor_sekcje/kontakt.html:9
 msgid "Kontakt"
-msgstr ""
+msgstr "Contact"
 
 #: bpp/templates/browse/autor_sekcje/kontakt.html:11
 msgid "Telefon:"
-msgstr ""
+msgstr "Phone:"
 
 #: bpp/templates/browse/autor_sekcje/kontakt.html:14
 #, python-format
 msgid "Telefon w jednostce %(jednostka)s:"
-msgstr ""
+msgstr "Phone at %(jednostka)s:"
 
 #: bpp/templates/browse/autor_sekcje/metryki.html:10
 msgid "Metryki ewaluacyjne"
-msgstr ""
+msgstr "Evaluation metrics"
 
 #: bpp/templates/browse/autor_sekcje/metryki.html:14
 #, python-format
 msgid "Okres %(okres)s"
-msgstr ""
+msgstr "Period %(okres)s"
 
 #: bpp/templates/browse/autor_sekcje/metryki.html:21
 #, python-format
 msgid "Metryka dla %(dyscyplina)s"
-msgstr ""
+msgstr "Metrics for %(dyscyplina)s"
 
 # | msgid "Brak publikacji"
 #: bpp/templates/browse/autor_sekcje/podsumowanie.html:12
-#, fuzzy
 msgid "publikacja"
 msgid_plural "publikacji"
-msgstr[0] "No publications"
-msgstr[1] "No publications"
+msgstr[0] "publication"
+msgstr[1] "publications"
 
 #: bpp/templates/browse/autor_sekcje/podsumowanie.html:22
 msgid "łączny Impact Factor"
-msgstr ""
+msgstr "total Impact Factor"
 
 #: bpp/templates/browse/autor_sekcje/podsumowanie.html:28
 msgid "łącznie punktów MNiSW"
-msgstr ""
+msgstr "total MNiSW points"
 
 #: bpp/templates/browse/autor_sekcje/poprzednie_nazwiska.html:8
 msgid "Poprzednie nazwiska (ukryte):"
-msgstr ""
+msgstr "Previous surnames (hidden):"
 
 # | msgid "wg roku"
 #: bpp/templates/browse/autor_sekcje/punkty_lata.html:7
-#, fuzzy
 msgid "Rok"
-msgstr "by year"
+msgstr "Year"
 
 #: bpp/templates/browse/autor_sekcje/punkty_lata.html:7
 msgid "Punkty (PKdAut)"
-msgstr ""
+msgstr "Points (PKdAut)"
 
 #: bpp/templates/browse/autor_sekcje/punkty_lata.html:7
 msgid "Sloty"
-msgstr ""
+msgstr "Slots"
 
 #: bpp/templates/browse/autor_sekcje/radon_osiagniecia.html:13
 msgid "Osiągnięcia naukowe"
-msgstr ""
+msgstr "Research achievements"
 
 #: bpp/templates/browse/autor_sekcje/radon_osiagniecia.html:16
 msgid "Pobieranie danych z RAD-on…"
-msgstr ""
+msgstr "Fetching data from RAD-on…"
 
 #: bpp/templates/browse/autor_sekcje/radon_osiagniecia.html:20
 msgid "informacje pobrane z RAD-on"
-msgstr ""
+msgstr "information retrieved from RAD-on"
 
 # | msgid "raport slotów - autor"
 #: bpp/templates/browse/autor_sekcje/raport.html:7
-#, fuzzy
 msgid "Raport autora"
-msgstr "slot report - author"
+msgstr "Author report"
 
 #: bpp/templates/browse/autor_sekcje/statystyki_charakter.html:17
 msgid "Charakter formalny"
-msgstr ""
+msgstr "Publication type"
 
 # | msgid "Pokaż prace: %(autor)s — %(kontekst)s"
 #: bpp/templates/browse/autor_sekcje/statystyki_charakter.html:40
-#, fuzzy, python-format
+#, python-format
 msgid "Pokaż prace: %(nazwa_charakteru)s"
-msgstr "Show works: %(autor)s — %(kontekst)s"
+msgstr "Show works: %(nazwa_charakteru)s"
 
 #: bpp/templates/browse/autor_sekcje/statystyki_charakter.html:56
 #, python-format
 msgid "Rozwiń (jeszcze %(zwijaj)s)"
-msgstr ""
+msgstr "Show more (%(zwijaj)s more)"
 
 #: bpp/templates/browse/autor_sekcje/statystyki_charakter.html:57
 msgid "Zwiń"
-msgstr ""
+msgstr "Show less"
 
 #: bpp/templates/browse/autor_sekcje/stopnie.html:10
 msgid "Stopnie naukowe"
-msgstr ""
+msgstr "Academic degrees"
 
 #: bpp/templates/browse/autor_sekcje/stopnie.html:13
 msgid "Praca doktorska:"
-msgstr ""
+msgstr "Doctoral thesis:"
 
 #: bpp/templates/browse/autor_sekcje/stopnie.html:21
 msgid "Praca habilitacyjna:"
-msgstr ""
+msgstr "Habilitation thesis:"
 
 #: bpp/templates/browse/autor_sekcje/wspolautorzy.html:22
 #, python-format
 msgid "%(autor)s i %(wspolautor)s — wspólne prace"
-msgstr ""
+msgstr "%(autor)s and %(wspolautor)s — joint works"
 
 # | msgid "Pokaż prace: %(autor)s — %(kontekst)s"
 #: bpp/templates/browse/autor_sekcje/wspolautorzy.html:27
-#, fuzzy, python-format
+#, python-format
 msgid "Pokaż wspólne prace: %(autor)s i %(wspolautor)s"
-msgstr "Show works: %(autor)s — %(kontekst)s"
+msgstr "Show joint works: %(autor)s and %(wspolautor)s"
 
 # | msgid "Strona autora: %(autor)s"
 #: bpp/templates/browse/autor_sekcje/wspolautorzy.html:38
 #: bpp/templates/browse/autor_sekcje/wspolautorzy.html:39
-#, fuzzy, python-format
+#, python-format
 msgid "Strona autora: %(wspolautor)s"
-msgstr "Author page: %(autor)s"
+msgstr "Author page: %(wspolautor)s"
 
 #: bpp/templates/browse/autor_sekcje/wspolautorzy.html:50
 msgid "Zobacz pełną sieć powiązań"
-msgstr ""
+msgstr "View the full collaboration network"
 
 #: bpp/templates/browse/autor_sekcje/wyszukiwarka.html:6
 msgid "Wyszukaj publikacje autora"
-msgstr ""
+msgstr "Search the author's publications"
 
 # | msgid ""
 # | "Bez zaznaczonych filtrów wyszukiwanie pokaże wszystkie prace w tym "
 # | "źródle. Zaznacz typy lub lata, żeby zawęzić wyniki."
 #: bpp/templates/browse/autor_sekcje/wyszukiwarka.html:7
-#, fuzzy
 msgid ""
 "Bez zaznaczonych filtrów wyszukiwanie pokaże wszystkie prace autora. Zaznacz typy, "
 "lata lub jednostki, żeby zawęzić wyniki."
 msgstr ""
-"Without any filters selected, the search shows all works in this source. Select types"
-" or years to narrow down the results."
+"With no filters selected, the search shows all works of the author. Select types, "
+"years or units to narrow the results."
 
 #: bpp/templates/browse/autor_sekcje/wyszukiwarka.html:48
 msgid "Zobacz jednostkę"
-msgstr ""
+msgstr "View unit"
 
 #: bpp/templates/browse/autor_sekcje/zdjecie.html:12
 msgid "Kliknij, aby powiększyć zdjęcie"
-msgstr ""
+msgstr "Click to enlarge the photo"
 
 # | msgid "Zamknij wyszukiwanie"
 #: bpp/templates/browse/autor_sekcje/zdjecie.html:30
-#, fuzzy
 msgid "Zamknij powiększenie"
-msgstr "Close search"
+msgstr "Close enlarged photo"
 
 # | msgid "źródła"
 #: bpp/templates/browse/autor_sekcje/zrodla.html:7
-#, fuzzy
 msgid "Źródło"
-msgstr "sources"
+msgstr "Source"
 
 # | msgid "raport slotów - uczelnia"
 #: bpp/templates/browse/autor_spoza_uczelni.html:7
-#, fuzzy
 msgid "autor spoza uczelni"
-msgstr "slot report - university"
+msgstr "external author"
 
 #: bpp/templates/browse/autor_spoza_uczelni.html:46
 msgid "Autor spoza uczelni."
-msgstr ""
+msgstr "External author."
 
 #: bpp/templates/browse/autor_spoza_uczelni.html:50
 #, python-format
@@ -854,6 +934,9 @@ msgid ""
 " &mdash; występuje w bibliografii jako współautor prac autorów uczelni. Dlatego nie "
 "ma tu profilu autora."
 msgstr ""
+"This person is not and has never been an employee or member of any unit of "
+"%(uczelnia)s &mdash; they appear in the bibliography as a co-author of works by the "
+"university's authors. That is why there is no author profile here."
 
 #: bpp/templates/browse/autor_spoza_uczelni.html:61
 msgid ""
@@ -861,19 +944,20 @@ msgid ""
 "ustawieniach uczelni). Pełny profil pojawi się po dodaniu mu przypisania do jednostki"
 " uczelni (także zakończonego, dla byłych pracowników)."
 msgstr ""
+"Editorial view: the author is assigned only to the external unit (set in the "
+"university settings). The full profile will appear once the author is assigned to a "
+"university unit (an ended assignment is enough for former employees)."
 
 # | msgid "Pokaż prace: %(autor)s — %(kontekst)s"
 #: bpp/templates/browse/autor_spoza_uczelni.html:80
-#, fuzzy
 msgid "Pokaż prace współautorskie"
-msgstr "Show works: %(autor)s — %(kontekst)s"
+msgstr "Show co-authored works"
 
 # | msgid "ranking autorów"
 #: bpp/templates/browse/autorzy_modern_bordered.html:7
 #: bpp/templates/browse/autorzy_modern_bordered.html:35
-#, fuzzy
 msgid "Indeks autorów"
-msgstr "author ranking"
+msgstr "Author index"
 
 #: bpp/templates/browse/autorzy_modern_bordered.html:7
 #: bpp/templates/browse/autorzy_modern_bordered.html:22
@@ -886,45 +970,40 @@ msgstr "letter %(wybrana)s"
 
 # | msgid "Wyświetlono %(widoczne)s z %(wszystkie)s wydawców"
 #: bpp/templates/browse/autorzy_modern_bordered.html:41
-#, fuzzy, python-format
+#, python-format
 msgid "Wyświetlono %(wyswietlono)s z %(liczba)s autora"
 msgid_plural "Wyświetlono %(wyswietlono)s z %(liczba)s autorów"
-msgstr[0] "Showing %(widoczne)s of %(wszystkie)s publishers"
-msgstr[1] "Showing %(widoczne)s of %(wszystkie)s publishers"
+msgstr[0] "Showing %(wyswietlono)s of %(liczba)s author"
+msgstr[1] "Showing %(wyswietlono)s of %(liczba)s authors"
 
 # | msgid "Brak wydawców do wyświetlenia"
 #: bpp/templates/browse/autorzy_modern_bordered.html:43
-#, fuzzy
 msgid "Brak autorów do wyświetlenia"
-msgstr "No publishers to display"
+msgstr "No authors to display"
 
 # | msgid "Wpisz część nazwy i wciśnij ENTER..."
 #: bpp/templates/browse/autorzy_modern_bordered.html:63
-#, fuzzy
 msgid "Wpisz początek nazwiska i wciśnij ENTER..."
-msgstr "Type part of the name and press ENTER..."
+msgstr "Type the beginning of a surname and press ENTER..."
 
 #: bpp/templates/browse/autorzy_modern_bordered.html:82
 msgid "Wszyscy"
-msgstr ""
+msgstr "All"
 
 # | msgid "Nie znaleziono wydawców"
 #: bpp/templates/browse/autorzy_modern_bordered.html:138
-#, fuzzy
 msgid "Nie znaleziono autorów"
-msgstr "No publishers found"
+msgstr "No authors found"
 
 # | msgid "Brak wydawców spełniających podane kryteria wyszukiwania."
 #: bpp/templates/browse/autorzy_modern_bordered.html:141
-#, fuzzy
 msgid "Brak autorów spełniających podane kryteria wyszukiwania."
-msgstr "No publishers match the search criteria."
+msgstr "No authors match the search criteria."
 
 # | msgid "Pokaż wszystkich wydawców"
 #: bpp/templates/browse/autorzy_modern_bordered.html:144
-#, fuzzy
 msgid "Pokaż wszystkich autorów"
-msgstr "Show all publishers"
+msgstr "Show all authors"
 
 #: bpp/templates/browse/autorzy_modern_bordered.html:153
 #: bpp/templates/browse/jednostki.html:157
@@ -934,11 +1013,11 @@ msgstr "Page %(numer)s of %(stron)s"
 
 # | msgid "ranking autorów"
 #: bpp/templates/browse/autorzy_modern_bordered.html:154
-#, fuzzy, python-format
+#, python-format
 msgid "%(liczba)s autor"
 msgid_plural "%(liczba)s autorów"
-msgstr[0] "author ranking"
-msgstr[1] "author ranking"
+msgstr[0] "%(liczba)s author"
+msgstr[1] "%(liczba)s authors"
 
 # | msgid "logowanie"
 #: bpp/templates/browse/autorzy_modern_bordered.html:157
@@ -985,93 +1064,90 @@ msgstr "Redirecting to"
 
 #: bpp/templates/browse/eksport_autora/_progress.html:4
 msgid "Oczekuje na uruchomienie..."
-msgstr ""
+msgstr "Waiting to start..."
 
 #: bpp/templates/browse/eksport_autora/_progress.html:5
 msgid "Zadanie zostało dodane do kolejki i wkrótce zostanie uruchomione."
-msgstr ""
+msgstr "The task has been queued and will start shortly."
 
 # | msgid "redagowanie"
 #: bpp/templates/browse/eksport_autora/_progress.html:9
-#, fuzzy
 msgid "Trwa generowanie..."
-msgstr "editing"
+msgstr "Generating..."
 
 #: bpp/templates/browse/eksport_autora/_progress.html:13
 msgid "Generowanie pliku..."
-msgstr ""
+msgstr "Generating file..."
 
 #: bpp/templates/browse/eksport_autora/_progress.html:19
 msgid "Zakończono!"
-msgstr ""
+msgstr "Done!"
 
 #: bpp/templates/browse/eksport_autora/_progress.html:21
 #, python-format
 msgid "Plik %(format)s został wygenerowany pomyślnie."
-msgstr ""
+msgstr "The %(format)s file has been generated successfully."
 
 #: bpp/templates/browse/eksport_autora/_progress.html:22
 msgid ""
 "Plik powinien pobrać się automatycznie w tle. Jeżeli tak się nie stało, skorzystaj z "
 "poniższego przycisku."
 msgstr ""
+"The file should download automatically in the background. If it did not, use the "
+"button below."
 
 #: bpp/templates/browse/eksport_autora/_progress.html:25
 msgid "Pobierz plik"
-msgstr ""
+msgstr "Download file"
 
 #: bpp/templates/browse/eksport_autora/_progress.html:29
 #: bpp/templates/browse/eksport_autora/_progress.html:35
 msgid "Nie udało się wygenerować pliku. Spróbuj ponownie później."
-msgstr ""
+msgstr "The file could not be generated. Please try again later."
 
 # | msgid "Błąd 403"
 #: bpp/templates/browse/eksport_autora/_progress.html:34
-#, fuzzy
 msgid "Błąd!"
-msgstr "Error 403"
+msgstr "Error!"
 
 # | msgid "Brak publikacji"
 #: bpp/templates/browse/eksport_autora/start.html:5
 #: bpp/templates/browse/eksport_autora/start.html:11
 #: bpp/templates/browse/eksport_autora/task_status.html:5
 #: bpp/templates/browse/eksport_autora/task_status.html:11
-#, fuzzy
 msgid "Eksport publikacji autora"
-msgstr "No publications"
+msgstr "Export author's publications"
 
 # | msgid "autorzy"
 #: bpp/templates/browse/eksport_autora/start.html:14
 #: bpp/templates/browse/eksport_autora/task_status.html:14
-#, fuzzy
 msgid "Autor:"
-msgstr "authors"
+msgstr "Author:"
 
 #: bpp/templates/browse/eksport_autora/start.html:15
 #: bpp/templates/browse/eksport_autora/task_status.html:15
 msgid "Format:"
-msgstr ""
+msgstr "Format:"
 
 #: bpp/templates/browse/eksport_autora/start.html:27
 #: mcp_server/templates/mcp_server/index.html:82
 msgid "Zaloguj się"
-msgstr ""
+msgstr "Log in"
 
 #: bpp/templates/browse/eksport_autora/start.html:37
 msgid "Weryfikacja nie powiodła się — poczekaj, aż się zakończy, i spróbuj ponownie."
-msgstr ""
+msgstr "Verification failed — wait until it finishes and try again."
 
 #: bpp/templates/browse/eksport_autora/start.html:47
 #, python-format
 msgid "Generuj plik %(nazwa_formatu)s"
-msgstr ""
+msgstr "Generate %(nazwa_formatu)s file"
 
 # | msgid "Powrót do strony głównej"
 #: bpp/templates/browse/eksport_autora/start.html:53
 #: bpp/templates/browse/eksport_autora/task_status.html:29
-#, fuzzy
 msgid "Powrót do strony autora"
-msgstr "Back to home page"
+msgstr "Back to the author page"
 
 #: bpp/templates/browse/jednostka.html:59 bpp/templates/browse/jednostka.html:140
 #: bpp/templates/browse/jednostka.html:163
@@ -1390,10 +1466,12 @@ msgid "Język:"
 msgstr "Language:"
 
 #: bpp/templates/browse/praca_tabela_mono.html:204
+#: ranking_autorow/templates/ranking_autorow/results.html:66
 msgid "Charakter formalny:"
 msgstr "Publication type:"
 
 #: bpp/templates/browse/praca_tabela_mono.html:210
+#: ranking_autorow/templates/ranking_autorow/results.html:74
 msgid "Typ MNiSW:"
 msgstr "MNiSW type:"
 
@@ -1514,7 +1592,7 @@ msgstr "Citations and mentions in external services"
 msgid "Metryki"
 msgstr "Metrics"
 
-#: bpp/templates/browse/praca_tabela_mono.html:435 ranking_autorow/views.py:143
+#: bpp/templates/browse/praca_tabela_mono.html:435 ranking_autorow/views.py:144
 msgid "Punkty MNiSW"
 msgstr "MNiSW points"
 
@@ -1596,7 +1674,7 @@ msgstr "Author points and slots"
 
 # | msgid "autorzy"
 #: bpp/templates/browse/praca_tabela_mono.html:651
-#: bpp/templates/browse/praca_tabela_mono.html:845
+#: bpp/templates/browse/praca_tabela_mono.html:845 ranking_autorow/views.py:143
 msgid "Autor"
 msgstr "Author"
 
@@ -1920,15 +1998,34 @@ msgstr "Year %(rok)s"
 
 # | msgid "Poprzednia"
 #: bpp/templates/pagination.html:5 bpp/templates/pagination.html:8
-#, fuzzy
 msgid "poprzednia"
-msgstr "Previous"
+msgstr "previous"
 
 # | msgid "Następna"
 #: bpp/templates/pagination.html:40 bpp/templates/pagination.html:43
-#, fuzzy
 msgid "następna"
-msgstr "Next"
+msgstr "next"
+
+# | msgid "ranking autorów"
+#: bpp/templates/raporty/ranking-autorow.html:17
+#: bpp/templates/raporty/strona_raportow/ranking-autorow.html:5
+#: bpp/templates/raporty/strona_raportow/ranking-autorow.html:10
+#: bpp/templates/raporty/strona_raportow/ranking-autorow.html:15
+#: ranking_autorow/forms.py:366 ranking_autorow/templates/ranking_autorow/form.html:11
+#: ranking_autorow/templates/ranking_autorow/form.html:16
+#: ranking_autorow/templates/ranking_autorow/results.html:12 ranking_autorow/views.py:51
+msgid "Ranking autorów"
+msgstr "Author ranking"
+
+# | msgid "raporty"
+#: bpp/templates/raporty/strona_raportow/ranking-autorow.html:14
+msgid "Raporty"
+msgstr "Reports"
+
+# | msgid "Wybierz %(co)s"
+#: bpp/templates/raporty/strona_raportow/ranking-autorow.html:16
+msgid "Wybierz rok:"
+msgstr "Choose year:"
 
 #: bpp/templates/rekord_usuniety.html:9 bpp/templates/rekord_usuniety.html:28
 msgid "Rekord usunięty"
@@ -2471,34 +2568,32 @@ msgstr ""
 
 #: django_bpp/templates/multiseek/_pivot-pager.html:18
 msgid "Stronicowanie tabeli krzyżowej"
-msgstr ""
+msgstr "Pivot table pagination"
 
 # | msgid "Poprzednia"
 #: django_bpp/templates/multiseek/_pivot-pager.html:23
-#, fuzzy
 msgid "Poprzednia strona"
-msgstr "Previous"
+msgstr "Previous page"
 
 #: django_bpp/templates/multiseek/_pivot-pager.html:34
 msgid "Bieżąca strona"
-msgstr ""
+msgstr "Current page"
 
 # | msgid "Strona autora: %(autor)s"
 #: django_bpp/templates/multiseek/_pivot-pager.html:39
-#, fuzzy, python-format
+#, python-format
 msgid "Strona %(numer)s"
-msgstr "Author page: %(autor)s"
+msgstr "Page %(numer)s"
 
 # | msgid "Następna"
 #: django_bpp/templates/multiseek/_pivot-pager.html:47
-#, fuzzy
 msgid "Następna strona"
-msgstr "Next"
+msgstr "Next page"
 
 #: django_bpp/templates/multiseek/_pivot-pager.html:54
 #, python-format
 msgid "Wiersze %(od)s–%(do)s z %(wszystkich)s (strona %(strona)s z %(stron)s)."
-msgstr ""
+msgstr "Rows %(od)s–%(do)s of %(wszystkich)s (page %(strona)s of %(stron)s)."
 
 #: django_bpp/templates/multiseek/common-results.html:22
 #, python-format
@@ -2508,6 +2603,9 @@ msgid ""
 "WWW będzie dla Ciebie dość karkołomne. Stąd też wyświetlenie ich wszystkich nie "
 "wydaje się być na ten moment najlepszym pomysłem."
 msgstr ""
+"The current query would return %(paginator_count)s records. That is quite a lot, and "
+"retrieving all of them through this web page would be rather cumbersome, so "
+"displaying them all is not a good idea at the moment."
 
 #: django_bpp/templates/multiseek/common-results.html:27
 msgid ""
@@ -2515,24 +2613,26 @@ msgid ""
 " rezultacie maksymalnie do 25 tysięcy rekordów - wówczas zostaną one wyświetlone w "
 "wybranym przez Ciebie formacie w tym miejscu."
 msgstr ""
+"Please narrow down your query so that it returns at most 25,000 records - they will "
+"then be displayed here in the format you selected."
 
 #: django_bpp/templates/multiseek/common-results.html:34
 msgid ""
 "Jeżeli potrzebujesz pobrać wszystkie rekordy z systemu BPP, skorzystaj z dostępu "
 "przez API. Obsługiwane API to"
-msgstr ""
+msgstr "If you need to download all records from BPP, use the API. Supported APIs are"
 
 #: django_bpp/templates/multiseek/common-results.html:35
 msgid "oraz"
-msgstr ""
+msgstr "and"
 
 #: django_bpp/templates/multiseek/common-results.html:35
 msgid "protokół OAI-PMH"
-msgstr ""
+msgstr "the OAI-PMH protocol"
 
 #: django_bpp/templates/multiseek/common-results.html:68
 msgid "Parametry zapytania:"
-msgstr ""
+msgstr "Query parameters:"
 
 #: django_bpp/templates/multiseek/common-results.html:77
 #, python-format
@@ -2540,46 +2640,46 @@ msgid ""
 "Z zapytania usunięto ręcznie <span class=\"removed-count\">%(liczba)s</span> "
 "rekord(ów)."
 msgstr ""
+"<span class=\"removed-count\">%(liczba)s</span> record(s) manually removed from the "
+"query."
 
 #: django_bpp/templates/multiseek/common-results.html:80
 msgid "Pokaż, jakie"
-msgstr ""
+msgstr "Show which"
 
 #: django_bpp/templates/multiseek/common-results.html:85
 msgid "Czy na pewno dodać wszystkie ręcznie usunięte prace do wyników wyszukiwania ponownie?"
-msgstr ""
+msgstr "Are you sure you want to add all manually removed works back to the search results?"
 
 #: django_bpp/templates/multiseek/common-results.html:85
 msgid "Przywróć wszystkie"
-msgstr ""
+msgstr "Restore all"
 
 #: django_bpp/templates/multiseek/common-results.html:87
 msgid "Odśwież stronę"
-msgstr ""
+msgstr "Refresh page"
 
 #: django_bpp/templates/multiseek/common-results.html:88
 msgid "Pokaż tylko usunięte"
-msgstr ""
+msgstr "Show removed only"
 
 #: django_bpp/templates/multiseek/common-results.html:89
 msgid "Wydrukuj tylko usunięte"
-msgstr ""
+msgstr "Print removed only"
 
-#: django_bpp/templates/multiseek/common-results.html:114
+#: django_bpp/templates/multiseek/common-results.html:112
 msgid "Wyświetlam listę rekordów usuniętych ręcznie z zapytania."
-msgstr ""
+msgstr "Showing records manually removed from the query."
 
 # | msgid "Pokaż wszystkie źródła"
-#: django_bpp/templates/multiseek/common-results.html:116
-#, fuzzy
+#: django_bpp/templates/multiseek/common-results.html:114
 msgid "Pokaż wszystkie rekordy"
-msgstr "Show all sources"
+msgstr "Show all records"
 
 # | msgid "Wyszukiwanie globalne"
 #: django_bpp/templates/multiseek/index.html:8
-#, fuzzy
 msgid "wyszukiwanie zaawansowane"
-msgstr "Global search"
+msgstr "advanced search"
 
 #: django_bpp/templates/multiseek/index.html:22 django_bpp/templates/top_bar.html:33
 msgid "szukaj"
@@ -2587,86 +2687,85 @@ msgstr "search"
 
 # | msgid "raporty"
 #: django_bpp/templates/multiseek/index.html:36
-#, fuzzy
 msgid "Raport"
-msgstr "reports"
+msgstr "Report"
 
 #: django_bpp/templates/multiseek/index.html:46
 msgid "Sortuj"
-msgstr ""
+msgstr "Sort"
 
 #: django_bpp/templates/multiseek/index.html:52
 msgid "potem"
-msgstr ""
+msgstr "then"
 
 #: django_bpp/templates/multiseek/index.html:67
 msgid "Zmień kierunek sortowania"
-msgstr ""
+msgstr "Change sort direction"
 
 #: django_bpp/templates/multiseek/index.html:68
 msgid "rosnąco"
-msgstr ""
+msgstr "ascending"
 
 #: django_bpp/templates/multiseek/index.html:69
 msgid "malejąco"
-msgstr ""
+msgstr "descending"
 
 #: django_bpp/templates/multiseek/index.html:74
 #: django_bpp/templates/multiseek/index.html:75
 msgid "Usuń to kryterium sortowania"
-msgstr ""
+msgstr "Remove this sort criterion"
 
 #: django_bpp/templates/multiseek/index.html:80
 msgid "dodaj sortowanie"
-msgstr ""
+msgstr "add sorting"
 
 #: django_bpp/templates/multiseek/index.html:89
 msgid "Wyświetl wyniki"
-msgstr ""
+msgstr "Show results"
 
 #: django_bpp/templates/multiseek/index.html:95
 msgid "Odśwież podgląd"
-msgstr ""
+msgstr "Refresh preview"
 
 #: django_bpp/templates/multiseek/index.html:100
 msgid ""
 "Czy na pewno? Zatwierdzenie tej opcji spowoduje zresetowanie formularza do stanu "
 "wyjściowego."
-msgstr ""
+msgstr "Are you sure? This will reset the form to its initial state."
 
 #: django_bpp/templates/multiseek/index.html:102
 msgid "Wyczyść formularz"
-msgstr ""
+msgstr "Clear form"
 
 #: django_bpp/templates/multiseek/index.html:112
 msgid "Formularz"
-msgstr ""
+msgstr "Form"
 
 #: django_bpp/templates/multiseek/index.html:122
 msgid "Zapisz formularz…"
-msgstr ""
+msgstr "Save form…"
 
 #: django_bpp/templates/multiseek/index.html:129
 msgid "Pokaż jako zapytanie DjangoQL"
-msgstr ""
+msgstr "Show as DjangoQL query"
 
 #: django_bpp/templates/multiseek/index.html:134
 msgid "Wczytaj zapisany formularz"
-msgstr ""
+msgstr "Load saved form"
 
 #: django_bpp/templates/multiseek/index.html:154
 msgid "Zapytanie DjangoQL"
-msgstr ""
+msgstr "DjangoQL query"
 
 #: django_bpp/templates/multiseek/index.html:155
 msgid ""
 "Równoważne zapytanie nad modelem Rekord. Możesz je skopiować lub otworzyć w edytorze "
 "zapytań."
-msgstr ""
+msgstr "Equivalent query on the Rekord model. You can copy it or open it in the query editor."
 
 #: django_bpp/templates/multiseek/index.html:165
 msgid "Otwórz w edytorze zapytań"
-msgstr ""
+msgstr "Open in query editor"
 
 #: django_bpp/templates/multiseek/index.html:168 django_bpp/templates/search_banner.html:14
 msgid "Zamknij"
@@ -2674,73 +2773,70 @@ msgstr "Close"
 
 #: django_bpp/templates/multiseek/index.html:205
 msgid "Podgląd wyników wyszukiwania"
-msgstr ""
+msgstr "Search results preview"
 
 # | msgid "Zamknij wyszukiwanie"
 #: django_bpp/templates/multiseek/live-results.html:9
-#, fuzzy
 msgid "Rezultat wyszukiwania"
-msgstr "Close search"
+msgstr "Search result"
 
 #: django_bpp/templates/multiseek/paginator.html:4
 msgid "Razem:"
-msgstr ""
+msgstr "Total:"
 
 # | msgid "Zamknij wyszukiwanie"
 #: django_bpp/templates/multiseek/paginator.html:8
-#, fuzzy
 msgid "Zawęź w wyszukiwarce"
-msgstr "Close search"
+msgstr "Refine in search"
 
 #: django_bpp/templates/multiseek/paginator.html:16
 #: django_bpp/templates/multiseek/paginator.html:26
 msgid "Wyświetl wszystkie"
-msgstr ""
+msgstr "Show all"
 
 #: django_bpp/templates/multiseek/paginator.html:22
 #: django_bpp/templates/multiseek/paginator.html:30
 msgid "Drukuj"
-msgstr ""
+msgstr "Print"
 
 #: django_bpp/templates/multiseek/paginator.html:44
 msgid "Eksport"
-msgstr ""
+msgstr "Export"
 
 #: django_bpp/templates/multiseek/paginator.html:54
 msgid "Widok"
-msgstr ""
+msgstr "View"
 
 #: django_bpp/templates/multiseek/paginator.html:95
 msgid "XLS: dane"
-msgstr ""
+msgstr "XLS: data"
 
 #: django_bpp/templates/multiseek/paginator.html:100
 msgid "XLS: opis bibliograficzny"
-msgstr ""
+msgstr "XLS: bibliographic description"
 
 #: django_bpp/templates/multiseek/paginator.html:121
 msgid "MS Word (portret)"
-msgstr ""
+msgstr "MS Word (portrait)"
 
 #: django_bpp/templates/multiseek/paginator.html:126
 msgid "MS Word (pejzaż)"
-msgstr ""
+msgstr "MS Word (landscape)"
 
 # | msgid "Bibliografia Publikacji %(skrot)s"
 # | msgid "Poznaj Bibliografię Publikacji Pracowników"
 #: django_bpp/templates/multiseek/print-logo.html:9
-#, fuzzy
 msgid "Bibliografia Publikacji Pracowników"
-msgstr "Discover Bibliografia Publikacji Pracowników"
+msgstr "Bibliography of Publications"
 
 #: django_bpp/templates/multiseek/report-body-bibtex.html:12
 msgid "Skopiuj wszystko do schowka"
-msgstr ""
+msgstr "Copy all to clipboard"
 
 #: django_bpp/templates/multiseek/report-body-list.html:49
 #: django_bpp/templates/multiseek/report-body-table.html:59
 msgid "Edytuj w panelu administracyjnym"
-msgstr ""
+msgstr "Edit in the administration panel"
 
 #: django_bpp/templates/multiseek/report-body-list.html:59
 #: django_bpp/templates/multiseek/report-body-table.html:83
@@ -2749,42 +2845,44 @@ msgstr ""
 
 #: django_bpp/templates/multiseek/report-body-pivot.html:38
 msgid "Kolumny"
-msgstr ""
+msgstr "Columns"
 
 #: django_bpp/templates/multiseek/report-body-pivot.html:40
 msgid "(brak)"
-msgstr ""
+msgstr "(none)"
 
 #: django_bpp/templates/multiseek/report-body-pivot.html:49
 msgid "Wiersze"
-msgstr ""
+msgstr "Rows"
 
 #: django_bpp/templates/multiseek/report-body-pivot.html:57
 msgid "W komórce"
-msgstr ""
+msgstr "In cell"
 
 #: django_bpp/templates/multiseek/report-body-pivot.html:64
 msgid "Wierszy na stronie"
-msgstr ""
+msgstr "Rows per page"
 
 #: django_bpp/templates/multiseek/report-body-pivot.html:73
 msgid "Odśwież"
-msgstr ""
+msgstr "Refresh"
 
 #: django_bpp/templates/multiseek/report-body-pivot.html:81
 msgid "Eksport tabeli:"
-msgstr ""
+msgstr "Export table:"
 
 #: django_bpp/templates/multiseek/report-body-pivot.html:111
 #: django_bpp/templates/multiseek/report-body-pivot.html:128
 msgid "RAZEM"
-msgstr ""
+msgstr "TOTAL"
 
 #: django_bpp/templates/multiseek/report-body-pivot.html:142
 msgid ""
 "Wiersz i kolumna „RAZEM\" podsumowują <strong>cały</strong> wynik, nie tylko widoczną"
 " stronę."
 msgstr ""
+"The \"TOTAL\" row and column summarise the <strong>whole</strong> result, not only "
+"the visible page."
 
 #: django_bpp/templates/multiseek/report-body-pivot.html:155
 msgid ""
@@ -2792,14 +2890,17 @@ msgid ""
 "— praca powiązana z wieloma wartościami wymiaru liczona jest w każdej z nich; sumy "
 "mogą przewyższać wartości całkowite."
 msgstr ""
+"The selected dimension (unit, discipline, author…) counts links, not unique works — a"
+" work linked to several values of the dimension is counted under each of them, so the"
+" totals may exceed the overall values."
 
 #: django_bpp/templates/multiseek/report-body-pivot.html:166
 msgid "komórek"
-msgstr ""
+msgstr "cells"
 
 #: django_bpp/templates/multiseek/report-body-pivot.html:166
 msgid "powiązań"
-msgstr ""
+msgstr "links"
 
 #: django_bpp/templates/multiseek/report-body-pivot.html:167
 #, python-format
@@ -2808,74 +2909,74 @@ msgid ""
 "%(liczba)s, limit: %(limit)s). Zawęź zapytanie albo wybierz mniej liczny wymiar "
 "wierszy/kolumn."
 msgstr ""
+"The result would produce a pivot table too large to display (number of "
+"%(rodzaj_limitu)s: %(liczba)s, limit: %(limit)s). Narrow down the query or choose a "
+"smaller dimension for rows/columns."
 
 #: django_bpp/templates/multiseek/report-body-table.html:9
 msgid "Lp."
-msgstr ""
+msgstr "No."
 
 #: django_bpp/templates/multiseek/report-body-table.html:10
 msgid "Tytuł, autorzy, źródło"
-msgstr ""
+msgstr "Title, authors, source"
 
 # | msgid "ranking autorów"
-#: django_bpp/templates/multiseek/report-body-table.html:14 ranking_autorow/views.py:145
-#, fuzzy
+#: django_bpp/templates/multiseek/report-body-table.html:14 ranking_autorow/views.py:146
 msgid "Liczba cytowań"
-msgstr "author ranking"
+msgstr "Citations"
 
 #: django_bpp/templates/multiseek/report-body-table.html:20
 msgid "pkt. wewn."
-msgstr ""
+msgstr "internal pts"
 
 #: django_bpp/templates/multiseek/report-body-table.html:24
 msgid "Charakter"
-msgstr ""
+msgstr "Type"
 
 #: django_bpp/templates/multiseek/report-body-table.html:27
 msgid "Typ MNiSW"
-msgstr ""
+msgstr "MNiSW type"
 
 #: django_bpp/templates/multiseek/report-body-table.html:92
 msgid "Suma:"
-msgstr ""
+msgstr "Total:"
 
 # | msgid "Zamknij wyszukiwanie"
 #: django_bpp/templates/multiseek/results.html:13
-#, fuzzy
 msgid "Rezultaty wyszukiwania"
-msgstr "Close search"
+msgstr "Search results"
 
 #: django_bpp/templates/multiseek/results.html:19
 #, python-format
 msgid "Rezultaty wyszukiwania (%(licznik)s rekord)"
 msgid_plural "Rezultaty wyszukiwania (%(licznik)s rekordów)"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Search results (%(licznik)s record)"
+msgstr[1] "Search results (%(licznik)s records)"
 
 #: django_bpp/templates/multiseek/title.html:7
 msgid "Kliknij, aby zmienić tytuł"
-msgstr ""
+msgstr "Click to change the title"
 
 #: django_bpp/templates/multiseek/title.html:11
 msgid "Zapisz"
-msgstr ""
+msgstr "Save"
 
 #: django_bpp/templates/multiseek/title.html:12
 msgid "Anuluj"
-msgstr ""
+msgstr "Cancel"
 
 # | msgid "Zamknij wyszukiwanie"
 #: django_bpp/templates/multiseek/title.html:16
 #: django_bpp/templates/multiseek/title.html:17
-#, fuzzy
 msgid "Zmień tytuł wyszukiwania"
-msgstr "Close search"
+msgstr "Change search title"
 
 #: django_bpp/templates/permissions_widget/widget.html:17
 msgid "Other"
 msgstr ""
 
-#: django_bpp/templates/przelacznik_jezyka.html:11
+#: django_bpp/templates/przelacznik_jezyka.html:9
 msgid "Język strony"
 msgstr "Page language"
 
@@ -3561,123 +3662,154 @@ msgstr ""
 
 #: ranking_autorow/forms.py:52
 msgid "Wyświetl w przeglądarce"
-msgstr ""
+msgstr "Display in browser"
 
 #: ranking_autorow/forms.py:63
 msgid "Ogranicz do wydziału:"
-msgstr ""
+msgstr "Limit to faculty:"
 
 #: ranking_autorow/forms.py:71
 msgid "Wybierz wydział..."
-msgstr ""
+msgstr "Choose faculty..."
 
 #: ranking_autorow/forms.py:78
 msgid "Jeżeli nie wybierzesz wydziału, system wygeneruje dane dla wszystkich wydziałów."
-msgstr ""
+msgstr "If you do not choose a faculty, data will be generated for all faculties."
 
 #: ranking_autorow/forms.py:84
 msgid "Ogranicz do:"
-msgstr ""
+msgstr "Limit to:"
 
 #: ranking_autorow/forms.py:89
 msgid "Wybierz jednostkę..."
-msgstr ""
+msgstr "Choose unit..."
 
 #: ranking_autorow/forms.py:95
 msgid "Jeżeli nie wybierzesz jednostki, system wygeneruje dane dla wszystkich jednostek."
-msgstr ""
+msgstr "If you do not choose a unit, data will be generated for all units."
 
 #: ranking_autorow/forms.py:101
 msgid "Rozbij punktację na jednostki i wydziały"
-msgstr ""
+msgstr "Break down points by unit and faculty"
 
 #: ranking_autorow/forms.py:106
 msgid "Tylko prace afiliowane na jednostki uczelni"
-msgstr ""
+msgstr "Only works affiliated with the university's units"
 
 #: ranking_autorow/forms.py:110
 msgid "Pokaż tylko prace, gdzie autor afiliował na jednostkę wchodzącą w struktury uczelni"
-msgstr ""
+msgstr "Show only works where the author declared affiliation with a unit of the university"
 
 #: ranking_autorow/forms.py:116
 msgid "Bez nieaktualnych autorów"
-msgstr ""
+msgstr "Exclude former authors"
 
 #: ranking_autorow/forms.py:120
 msgid "Nie pokazuj autorów, którzy nie mają określonego pola 'Aktualna jednostka'."
-msgstr ""
+msgstr "Do not show authors whose 'Current unit' field is empty."
 
 # | msgid "wg roku"
 #: ranking_autorow/forms.py:126
-#, fuzzy
 msgid "Od roku"
-msgstr "by year"
+msgstr "From year"
 
 # | msgid "wg roku"
 #: ranking_autorow/forms.py:129
-#, fuzzy
 msgid "Do roku"
-msgstr "by year"
+msgstr "To year"
 
 #: ranking_autorow/forms.py:133
 msgid "Format wyjściowy"
-msgstr ""
+msgstr "Output format"
 
 #: ranking_autorow/forms.py:140
 msgid "Ogranicz do charakteru formalnego:"
-msgstr ""
+msgstr "Limit to publication type:"
 
 #: ranking_autorow/forms.py:147
 msgid ""
 "Możesz wybrać jeden lub więcej charakterów formalnych. Jeżeli nie wybierzesz żadnego,"
 " system uwzględni wszystkie."
 msgstr ""
+"You can choose one or more publication types. If you choose none, all of them are "
+"included."
 
 #: ranking_autorow/forms.py:153
 msgid "Ogranicz do typu MNiSW:"
-msgstr ""
+msgstr "Limit to MNiSW type:"
 
 #: ranking_autorow/forms.py:158
 msgid ""
 "Możesz wybrać jeden lub więcej typów publikacji. Jeżeli nie wybierzesz żadnego, "
 "system uwzględni wszystkie."
-msgstr ""
+msgstr "You can choose one or more MNiSW types. If you choose none, all of them are included."
 
 #: ranking_autorow/forms.py:229
 msgid "Filtry charakteru formalnego (opcjonalne)"
-msgstr ""
+msgstr "Publication type filters (optional)"
 
 #: ranking_autorow/forms.py:253
 msgid "Filtry typu MNiSW (opcjonalne)"
-msgstr ""
+msgstr "MNiSW type filters (optional)"
 
 #: ranking_autorow/forms.py:360
 msgid "Rozbij punktację na jednostki"
-msgstr ""
+msgstr "Break down points by unit"
 
 # | msgid "ranking autorów"
-#: ranking_autorow/forms.py:366 ranking_autorow/views.py:51
-#, fuzzy
-msgid "Ranking autorów"
-msgstr "author ranking"
+#: ranking_autorow/templates/ranking_autorow/form.html:6
+msgid "Ranking autorów - wybór parametrów"
+msgstr "Author ranking - parameters"
+
+#: ranking_autorow/templates/ranking_autorow/form.html:17
+msgid "Wygeneruj ranking autorów na podstawie ich dorobku naukowego"
+msgstr "Generate an author ranking based on their research output"
+
+#: ranking_autorow/templates/ranking_autorow/results.html:13
+msgid "Wyniki"
+msgstr "Results"
+
+#: ranking_autorow/templates/ranking_autorow/results.html:27
+msgid "Pobierz jako XLSX"
+msgstr "Download as XLSX"
+
+#: ranking_autorow/templates/ranking_autorow/results.html:28
+msgid "Pobierz XLSX"
+msgstr "Download XLSX"
+
+#: ranking_autorow/templates/ranking_autorow/results.html:32
+msgid "Inne formaty"
+msgstr "Other formats"
+
+#: ranking_autorow/templates/ranking_autorow/results.html:55
+msgid "Zakres lat:"
+msgstr "Year range:"
 
 # | msgid "Jednostki"
-#: ranking_autorow/views.py:183
-#, fuzzy
-msgid "Jednostka"
-msgstr "Units"
+#: ranking_autorow/templates/ranking_autorow/results.html:57
+msgid "Jednostka:"
+msgstr "Unit:"
 
+#: ranking_autorow/views.py:136
+msgid "Lp"
+msgstr "No."
+
+# | msgid "Jednostki"
 #: ranking_autorow/views.py:184
+msgid "Jednostka"
+msgstr "Unit"
+
+#: ranking_autorow/views.py:185
 msgid "Wydział"
-msgstr ""
+msgstr "Faculty"
 
 # | msgid "ranking autorów"
-#: ranking_autorow/views.py:425
-#, fuzzy, python-format
+#: ranking_autorow/views.py:426
+#, python-format
 msgid "Ranking autorów za rok %(rok)s"
-msgstr "author ranking"
+msgstr "Author ranking for %(rok)s"
 
-#: ranking_autorow/views.py:430
+#: ranking_autorow/views.py:431
 #, python-format
 msgid "Ranking autorów za lata %(od_roku)s - %(do_roku)s"
-msgstr ""
+msgstr "Author ranking for %(od_roku)s - %(do_roku)s"

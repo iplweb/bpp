@@ -1,3 +1,4 @@
+{% load i18n %}
 {# Liczba prac wg charakteru formalnego — klik w wiersz buduje wyszukiwanie #}
 {# (autor + charakter formalny) → od razu lista prac. Oczekuje: dane.wiersze (lista #}
 {# (nazwa, liczba)), dane.suma oraz `autor` (z kontekstu strony). #}
@@ -13,7 +14,7 @@
     {% endif %}
     <table class="autor-page__staty">
         <thead>
-            <tr><th>Charakter formalny</th><th>Liczba prac</th></tr>
+            <tr><th>{% translate "Charakter formalny" %}</th><th>{% translate "Liczba prac" %}</th></tr>
         </thead>
         <tbody>
             {% for nazwa_charakteru, liczba in dane.wiersze %}
@@ -36,7 +37,7 @@
                             <input type="hidden" name="cel" value="wyniki"/>
                             <button type="submit"
                                     class="autor-page__staty-link"
-                                    title="Pokaż prace: {{ nazwa_charakteru }}">{{ nazwa_charakteru }}</button>
+                                    title="{% blocktranslate %}Pokaż prace: {{ nazwa_charakteru }}{% endblocktranslate %}">{{ nazwa_charakteru }}</button>
                         </form>
                     </td>
                     <td>{{ liczba }}</td>
@@ -46,14 +47,14 @@
         {# Przy jednym charakterze „Razem” powtarzałoby jedyny wiersz. #}
         {% if dane.wiersze|length > 1 %}
             <tfoot>
-                <tr><th>Razem</th><th>{{ dane.suma }}</th></tr>
+                <tr><th>{% translate "Razem" %}</th><th>{{ dane.suma }}</th></tr>
             </tfoot>
         {% endif %}
     </table>
     {% if zwijaj > 0 %}
         <label for="staty-charakter-rozwin" class="autor-page__rozwin-etykieta">
-            <span class="autor-page__rozwin-pokaz"><i class="fi-plus"></i> Rozwiń (jeszcze {{ zwijaj }})</span>
-            <span class="autor-page__rozwin-zwin"><i class="fi-minus"></i> Zwiń</span>
+            <span class="autor-page__rozwin-pokaz"><i class="fi-plus"></i> {% blocktranslate %}Rozwiń (jeszcze {{ zwijaj }}){% endblocktranslate %}</span>
+            <span class="autor-page__rozwin-zwin"><i class="fi-minus"></i> {% translate "Zwiń" %}</span>
         </label>
     {% endif %}
     {% endwith %}

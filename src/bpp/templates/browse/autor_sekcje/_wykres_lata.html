@@ -1,3 +1,4 @@
+{% load i18n %}
 {# Wspólny wykres roczny. Oczekuje: nazwa, dane.dane (lista (rok, wartosc)), #}
 {# dane.maks, dane.etykieta, dane.miejsca (miejsca po przecinku etykiet; #}
 {# widthratio liczy z surowych wartości). Powyżej 10 punktów → liniowy #}
@@ -84,8 +85,8 @@
                                 name="rok"
                                 value="{{ rok }}"
                                 class="autor-page__wykres-kolumna"
-                                title="{{ rok }}: {{ wartosc|floatformat:dane.miejsca }} {{ dane.etykieta }} — pokaż prace z {{ rok }} r."
-                                aria-label="Pokaż prace z {{ rok }} r."></button>
+                                title="{{ rok }}: {{ wartosc|floatformat:dane.miejsca }} {{ dane.etykieta }} — {% blocktranslate %}pokaż prace z {{ rok }} r.{% endblocktranslate %}"
+                                aria-label="{% blocktranslate %}Pokaż prace z {{ rok }} r.{% endblocktranslate %}"></button>
                     {% endfor %}
                 </div>
                 </div>
@@ -114,7 +115,7 @@
                             name="rok"
                             value="{{ rok }}"
                             class="autor-page__slupek"
-                            title="{{ rok }}: {{ wartosc|floatformat:dane.miejsca }} {{ dane.etykieta }} — pokaż prace z {{ rok }} r.">
+                            title="{{ rok }}: {{ wartosc|floatformat:dane.miejsca }} {{ dane.etykieta }} — {% blocktranslate %}pokaż prace z {{ rok }} r.{% endblocktranslate %}">
                         <span class="autor-page__slupek-liczba">{{ wartosc|floatformat:dane.miejsca }}</span>
                         {# Udział w maksimum (0–100); wysokość pola słupków daje CSS #}
                         {# (--wykres-wys-slupkow) — mniejsza w połówce pary. #}
