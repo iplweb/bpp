@@ -12,6 +12,7 @@ from django.shortcuts import render
 from django.urls import reverse
 from django.utils.decorators import method_decorator
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.translation import gettext, gettext_lazy
 from django.views import View
 from django.views.decorators.cache import never_cache
 
@@ -236,11 +237,11 @@ class SmartPasswordChangeView(View):
             return EXTERNAL_PROVIDER_URLS[backend]
         if backend == OIDC_BACKEND:
             return (
-                "system logowania uczelni (Keycloak)",
+                gettext_lazy("system logowania uczelni (Keycloak)"),
                 getattr(settings, "OIDC_ACCOUNT_CONSOLE_URL", "") or "",
             )
         # Nieznany zewnętrzny backend: nie wywalaj 500, pokaż ogólny komunikat.
-        return ("zewnętrznego dostawcę tożsamości", "")
+        return (gettext_lazy("zewnętrznego dostawcę tożsamości"), "")
 
     def dispatch(self, request, *args, **kwargs):
         backend = request.session.get(BACKEND_SESSION_KEY, "")
@@ -364,8 +365,10 @@ class RateLimitedPasswordResetFormView:
                 ip = get_client_ip(request) or "unknown"
                 if not cls._zuzyj_limit(f"pwreset-rl:{ip}", cls.RATELIMIT_MAX):
                     resp = HttpResponse(
-                        "Zbyt wiele żądań resetu hasła z tego adresu. "
-                        "Spróbuj ponownie później.",
+                        gettext(
+                            "Zbyt wiele żądań resetu hasła z tego adresu. "
+                            "Spróbuj ponownie później."
+                        ),
                         status=429,
                         content_type="text/plain; charset=utf-8",
                     )

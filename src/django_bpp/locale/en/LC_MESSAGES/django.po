@@ -82,7 +82,7 @@ msgstr "Type to search..."
 
 #: bpp/forms/__init__.py:40
 msgid "Zaloguj się!"
-msgstr "Log in!"
+msgstr "Log in"
 
 #: bpp/forms/__init__.py:48 bpp/templates/browse/eksport_autora/start.html:27
 #: django_bpp/templates/auth_server/forbidden.html:36
@@ -5426,7 +5426,7 @@ msgstr "Log in with ORCID"
 
 #: django_bpp/templates/registration/login.html:37
 msgid "Zapomniałem/am hasła."
-msgstr "I forgot my password."
+msgstr "Forgot your password?"
 
 #: django_bpp/templates/registration/login.html:42
 msgid "Jesteś już zalogowany/a."
@@ -5437,8 +5437,8 @@ msgid ""
 "Jeżeli trafiasz na tą stronę po kliknięciu linku do jakiejś funkcji, może to oznaczać"
 " że Twoje konto nie posiada odpowiednich uprawnień do skorzystania z niej."
 msgstr ""
-"If you reach this page after clicking a link to a function, it may mean that your "
-"account does not have the permissions to use it."
+"If you were sent here after clicking a link to a feature, your account may not "
+"have permission to use it."
 
 #: django_bpp/templates/registration/password_change_done.html:5
 #: django_bpp/templates/registration/password_change_done.html:10
@@ -5452,11 +5452,11 @@ msgstr "Password change"
 
 #: django_bpp/templates/registration/password_change_done.html:14
 msgid "Udało się!"
-msgstr "Success!"
+msgstr "Password changed"
 
 #: django_bpp/templates/registration/password_change_done.html:15
 msgid "Hasło zostało zmienione poprawnie. Dziękuję!"
-msgstr "The password has been changed successfully. Thank you!"
+msgstr "Your password has been changed."
 
 #: django_bpp/templates/registration/password_reset_confirm.html:22
 msgid "Please enter your new password twice so we can verify you typed it in correctly."
@@ -10353,3 +10353,27 @@ msgstr "Only part of the network is shown — at this depth and number of co-aut
 
 msgid "Obracaj scenę przeciągając tło, przybliżaj kółkiem myszy. Najedź na węzeł, aby zobaczyć autora; kliknij, aby dolecieć kamerą i otworzyć link do jego strony. Złapany węzeł można przeciągać — układ reaguje sprężyście. Kolor węzła odpowiada poziomowi sieci, wielkość — wybranej metryce, grubość linii — liczbie wspólnych publikacji."
 msgstr "Rotate the scene by dragging the background, zoom with the mouse wheel. Hover over a node to see the author; click to fly the camera to it and open a link to their page. A grabbed node can be dragged — the layout reacts elastically. The node colour reflects the network level, its size — the chosen metric, and the line thickness — the number of joint publications."
+
+msgid "Konto zalogowane do systemu"
+msgstr "Already logged in"
+
+msgid "Wylogowano pomyślnie. Dziękujemy!"
+msgstr "You have been logged out. Thank you!"
+
+msgid "Twoje konto jest powiązane z dostawcą zewnętrznym <strong>%(provider)s</strong>. Hasło jest zarządzane przez tego dostawcę i nie może zostać zmienione w systemie BPP."
+msgstr "Your account is linked to an external provider: <strong>%(provider)s</strong>. Your password is managed by that provider and cannot be changed in BPP."
+
+msgid "Aby zmienić hasło, przejdź do panelu zarządzania kontem %(provider)s:"
+msgstr "To change your password, go to your %(provider)s account settings:"
+
+msgid "Zarządzaj kontem %(provider)s"
+msgstr "Manage your %(provider)s account"
+
+msgid "system logowania uczelni (Keycloak)"
+msgstr "university login system (Keycloak)"
+
+msgid "zewnętrznego dostawcę tożsamości"
+msgstr "external identity provider"
+
+msgid "Zbyt wiele żądań resetu hasła z tego adresu. Spróbuj ponownie później."
+msgstr "Too many password reset requests from this address. Please try again later."
