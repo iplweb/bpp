@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load static liveops %}
 
 {% block extratitle %}
@@ -12,7 +13,7 @@
 {% endblock %}
 
 {% block content %}
-    <h1>Import list IF — przetwarzanie</h1>
+    <h1>{% translate "Import list IF — przetwarzanie" %}</h1>
 
     {# Region live-operacji: kontener z data-liveop-channel/token + strefy #}
     {# op-status/op-progress/op-log/op-result (OOB-swap z workera). Panel #}

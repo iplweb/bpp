@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load humanize static pbn_extras %}
 
 {% block extratitle %}
@@ -60,7 +61,7 @@
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url 'pbn_export_queue:export-queue-list' %}">Kolejka eksportu do PBN</a></li>
+    <li><a href="{% url 'pbn_export_queue:export-queue-list' %}">{% translate "Kolejka eksportu do PBN" %}</a></li>
     <li class="current">Szczegoly #{{ export_queue_item.pk }}</li>
 {% endblock %}
 
@@ -73,13 +74,13 @@
             <div class="large-6 columns pbn-export-queue__header">
                 <div class="button-group">
                     <a href="{% url 'pbn_export_queue:export-queue-list' %}" class="button secondary">
-                        <span class="fi-arrow-left"></span> Powrot do listy
+                        <span class="fi-arrow-left"></span> {% translate "Powrot do listy" %}
                     </a>
 
                     {% if export_queue_item.rekord_do_wysylki %}
                         {% if export_queue_item.wykluczone %}
                             <div class="button secondary disabled pbn-export-queue__button--disabled"
-                                 title="Nie mozna wyslac - publikacja wykluczona z eksportu">
+                                 title="{% translate 'Nie mozna wyslac - publikacja wykluczona z eksportu' %}">
                                 <span class="fi-minus-circle"></span> Wykluczone z eksportu
                             </div>
                         {% else %}
@@ -95,7 +96,7 @@
                         {% endif %}
                     {% else %}
                         <div class="button alert disabled">
-                            <span class="fi-alert"></span> Rekord zrodlowy zostal usuniety
+                            <span class="fi-alert"></span> {% translate "Rekord zrodlowy zostal usuniety" %}
                         </div>
                     {% endif %}
 
@@ -105,7 +106,7 @@
                         {% csrf_token %}
                         <button type="submit" class="button alert"
                                 data-confirm="Czy na pewno chcesz usunac ten element z kolejki?">
-                            <span class="fi-trash"></span> Usun z kolejki
+                            <span class="fi-trash"></span> {% translate "Usun z kolejki" %}
                         </button>
                     </form>
                 </div>
@@ -124,13 +125,13 @@
                                 <td>{{ export_queue_item.pk }}</td>
                             </tr>
                             <tr>
-                                <th>Rekord do wysylki:</th>
+                                <th>{% translate "Rekord do wysylki:" %}</th>
                                 <td>
                                     {% if export_queue_item.rekord_do_wysylki %}
                                         {% with rekord=export_queue_item.rekord_do_wysylki %}
                                             {# Rekord w koszu: bez opisu i linku (kosz ukrywa treść). #}
                                             {% if rekord.deleted_at %}
-                                                <em>🗑️ rekord w koszu</em>
+                                                {% translate "<em>🗑️ rekord w koszu</em>" %}
                                             {% else %}
                                             {% if rekord.slug %}
                                                 <a href="{% url 'bpp:browse_praca_by_slug' rekord.slug %}"
@@ -158,14 +159,14 @@
                                                 <a href="{% url 'bpp:browse_praca_by_slug' export_queue_item.rekord_do_wysylki.slug %}"
                                                    target="_blank"
                                                    class="button tiny secondary">
-                                                    <span class="fi-eye"></span> Zobacz w BPP
+                                                    <span class="fi-eye"></span> {% translate "Zobacz w BPP" %}
                                                 </a>
                                             {% endif %}
                                             {% if record_admin_url and request.user.is_staff %}
                                                 <a href="{{ record_admin_url }}"
                                                    target="_blank"
                                                    class="button tiny warning">
-                                                    <span class="fi-pencil"></span> Edytuj w admin
+                                                    <span class="fi-pencil"></span> {% translate "Edytuj w admin" %}
                                                 </a>
                                             {% endif %}
                                         </div>
@@ -175,7 +176,7 @@
                                 </td>
                             </tr>
                             <tr>
-                                <th>Rok:</th>
+                                <th>{% translate "Rok:" %}</th>
                                 <td>
                                     {% if export_queue_item.rekord_do_wysylki and export_queue_item.rekord_do_wysylki.rok %}
                                         {{ export_queue_item.rekord_do_wysylki.rok }}
@@ -186,7 +187,7 @@
                             </tr>
                             {% if export_queue_item.uczelnia %}
                                 <tr>
-                                    <th>Uczelnia (profil w PBN):</th>
+                                    <th>{% translate "Uczelnia (profil w PBN):" %}</th>
                                     <td>{{ export_queue_item.uczelnia }}</td>
                                 </tr>
                             {% endif %}
@@ -195,7 +196,7 @@
                                 <td>{{ export_queue_item.zamowil }}</td>
                             </tr>
                             <tr>
-                                <th>Data wyslania:</th>
+                                <th>{% translate "Data wyslania:" %}</th>
                                 <td>{{ export_queue_item.zamowiono }} ({{ export_queue_item.zamowiono|naturaltime }})</td>
                             </tr>
                             <tr>
@@ -204,7 +205,7 @@
                                     {% if export_queue_item.wysylke_podjeto %}
                                         {{ export_queue_item.wysylke_podjeto }} ({{ export_queue_item.wysylke_podjeto|naturaltime }})
                                     {% else %}
-                                        <em>Nie podjeto</em>
+                                        {% translate "<em>Nie podjeto</em>" %}
                                     {% endif %}
                                 </td>
                             </tr>
@@ -214,7 +215,7 @@
                                     {% if export_queue_item.wysylke_zakonczono %}
                                         {{ export_queue_item.wysylke_zakonczono }} ({{ export_queue_item.wysylke_zakonczono|naturaltime }})
                                     {% else %}
-                                        <em>Nie zakonczono</em>
+                                        {% translate "<em>Nie zakonczono</em>" %}
                                     {% endif %}
                                 </td>
                             </tr>
@@ -232,9 +233,7 @@
                                         <div class="pbn-export-queue__status-excluded">
                                             <strong>Ta publikacja zostala wykluczona z eksportu do PBN.</strong>
                                             <p class="pbn-export-queue__status-excluded-text">
-                                                Eksport nie jest mozliwy z powodow konfiguracyjnych systemu.
-                                                Aby zmienic ten stan, nalezy zmodyfikowac ustawienia charakterow formalnych
-                                                lub konfiguracji eksportu w panelu administracyjnym.
+                                                {% translate "Eksport nie jest mozliwy z powodow konfiguracyjnych systemu. Aby zmienic ten stan, nalezy zmodyfikowac ustawienia charakterow formalnych lub konfiguracji eksportu w panelu administracyjnym." %}
                                             </p>
                                         </div>
                                     {% elif export_queue_item.zakonczono_pomyslnie == False %}
@@ -259,7 +258,7 @@
                                                 {% endif %}
                                                 {% if pbn_error_info.error_details_json %}
                                                     <div class="pbn-export-queue__error-details">
-                                                        <strong>Szczegoly bledu:</strong>
+                                                        {% translate "<strong>Szczegoly bledu:</strong>" %}
                                                         <pre class="pbn-export-queue__json-pre"><code class="json-highlight">{{ pbn_error_info.error_details_json }}</code></pre>
                                                     </div>
                                                 {% endif %}
@@ -267,7 +266,7 @@
                                         {% endif %}
 
                                     {% elif export_queue_item.retry_after_user_authorised %}
-                                        <span class="label warning">Oczekuje na autoryzacje uzytkownika</span>
+                                        <span class="label warning">{% translate "Oczekuje na autoryzacje uzytkownika" %}</span>
                                     {% else %}
                                         <span class="label secondary">W kolejce / w trakcie</span>
                                     {% endif %}
@@ -279,11 +278,9 @@
 
                 {% if autorzy_bez_identyfikatora %}
                     <div class="callout alert" id="autorzy-bez-identyfikatora">
-                        <h4>Autorzy bez odpowiednika w PBN i bez ORCID</h4>
+                        <h4>{% translate "Autorzy bez odpowiednika w PBN i bez ORCID" %}</h4>
                         <p>
-                            Praca nie została wysłana do PBN. Ci autorzy mają w niej przypiętą
-                            dyscyplinę i afiliują, ale nie mają ani odpowiednika w PBN, ani
-                            identyfikatora ORCID, więc ich oświadczenia nie da się wysłać:
+                            {% translate "Praca nie została wysłana do PBN. Ci autorzy mają w niej przypiętą dyscyplinę i afiliują, ale nie mają ani odpowiednika w PBN, ani identyfikatora ORCID, więc ich oświadczenia nie da się wysłać:" %}
                         </p>
                         <ul>
                             {% for wa in autorzy_bez_identyfikatora %}
@@ -294,17 +291,14 @@
                             {% endfor %}
                         </ul>
                         <p>
-                            Co zrobić: kliknij autora, ustaw mu „Odpowiednik w PBN” albo wpisz
-                            „Identyfikator ORCID”, a potem wyślij pracę ponownie. Jeżeli ta osoba
-                            nie powinna być oświadczana w tej pracy — odepnij jej dyscyplinę albo
-                            popraw afiliację w tej pracy.
+                            {% translate "Co zrobić: kliknij autora, ustaw mu „Odpowiednik w PBN” albo wpisz „Identyfikator ORCID”, a potem wyślij pracę ponownie. Jeżeli ta osoba nie powinna być oświadczana w tej pracy — odepnij jej dyscyplinę albo popraw afiliację w tej pracy." %}
                         </p>
                     </div>
                 {% endif %}
 
                 {% if autorzy_pominieci_w_oswiadczeniach %}
                     <div class="callout warning" id="autorzy-pominieci-w-oswiadczeniach">
-                        <h4>Oświadczenia w PBN są niepełne</h4>
+                        <h4>{% translate "Oświadczenia w PBN są niepełne" %}</h4>
                         <p>
                             Praca została wysłana do PBN, ale z {{ oswiadczen_do_wyslania }} autorów
                             z przypiętą dyscypliną do PBN trafiło {{ oswiadczen_wyslanych }} oświadczeń.
@@ -320,19 +314,18 @@
                             {% endfor %}
                         </ul>
                         <p>
-                            Żeby dosłać brakujące oświadczenia: kliknij autora, ustaw mu „Odpowiednik
-                            w PBN” albo wpisz „Identyfikator ORCID”, a potem wyślij pracę ponownie.
+                            {% translate "Żeby dosłać brakujące oświadczenia: kliknij autora, ustaw mu „Odpowiednik w PBN” albo wpisz „Identyfikator ORCID”, a potem wyślij pracę ponownie." %}
                         </p>
                     </div>
                 {% endif %}
 
                 {% if sent_data %}
                     <div class="callout {% if export_queue_item.zakonczono_pomyslnie == True %}success{% elif export_queue_item.zakonczono_pomyslnie == False %}alert{% else %}secondary{% endif %}">
-                        <h4>Linki do wyslanego rekordu</h4>
+                        <h4>{% translate "Linki do wyslanego rekordu" %}</h4>
                         <div class="button-group">
                             {% if pbn_publication_url %}
                                 <a href="{{ pbn_publication_url }}" target="_blank" class="button primary">
-                                    <span class="fi-link"></span> Zobacz w PBN
+                                    <span class="fi-link"></span> {% translate "Zobacz w PBN" %}
                                 </a>
                             {% endif %}
 
@@ -343,7 +336,7 @@
                     </div>
 
                     <div class="callout secondary">
-                        <h4>Wyslane dane JSON</h4>
+                        <h4>{% translate "Wyslane dane JSON" %}</h4>
 
                         {% if sent_data.api_url %}
                             <p>
@@ -354,14 +347,14 @@
 
                         <details class="pbn-export-queue__details">
                             <summary class="pbn-export-queue__details-summary">
-                                <span class="fi-page-filled"></span> Pokaz/ukryj wyslane dane JSON
+                                <span class="fi-page-filled"></span> {% translate "Pokaz/ukryj wyslane dane JSON" %}
                             </summary>
                             <div class="pbn-export-queue__details-content">
                                 <pre class="pbn-export-queue__json-data-pre"><code class="json-highlight">{{ json_data|default:"Brak danych" }}</code></pre>
                             </div>
                         </details>
 
-                        <h5>Skopiuj do schowka lub pobierz plik:</h5>
+                        <h5>{% translate "Skopiuj do schowka lub pobierz plik:" %}</h5>
 
                         {# Hidden fields containing pre-fetched data for Safari clipboard compatibility #}
                         <textarea id="json-data-field"
@@ -382,7 +375,7 @@
                             <button type="button" class="button secondary download-file-btn"
                                     data-source-id="json-data-field"
                                     data-filename="pbn_export_{{ export_queue_item.pk }}.json">
-                                <span class="fi-download"></span> Pobierz plik JSON
+                                <span class="fi-download"></span> {% translate "Pobierz plik JSON" %}
                             </button>
 
                             {% if export_queue_item.zakonczono_pomyslnie == False %}
@@ -392,16 +385,14 @@
                                 </button>
                                 <button type="button" class="button info copy-to-clipboard-btn"
                                         data-source-id="ai-prompt-field">
-                                    <span class="fi-lightbulb"></span> Prompt dla AI
+                                    <span class="fi-lightbulb"></span> {% translate "Prompt dla AI" %}
                                 </button>
                             {% endif %}
                         </div>
 
                         {% if export_queue_item.zakonczono_pomyslnie == False %}
                             <p class="pbn-export-queue__hint">
-                                <strong>Wskazowka:</strong> Kliknij przycisk "E-mail do helpdesku", aby skopiowac gotowa tresc wiadomosci
-                                z opisem problemu. Mozesz tez skopiowac prompt dla AI (np. Claude, ChatGPT),
-                                ktory pomoze zidentyfikowac problem zgodnie z dokumentacja API PBN.
+                                {% translate '<strong>Wskazowka:</strong> Kliknij przycisk "E-mail do helpdesku", aby skopiowac gotowa tresc wiadomosci z opisem problemu. Mozesz tez skopiowac prompt dla AI (np. Claude, ChatGPT), ktory pomoze zidentyfikowac problem zgodnie z dokumentacja API PBN.' %}
                             </p>
                         {% endif %}
                     </div>
@@ -516,7 +507,7 @@
                                         <span class="{{ msg.type|message_icon }} pbn-export-queue__message-icon pbn-export-queue__message-icon--{{ msg.type }}"></span>
                                         <strong class="pbn-export-queue__message-datetime">{{ msg.datetime|format_datetime_pl }}</strong>
                                         {% if msg.type == 'error' %}
-                                            <span class="label alert pbn-export-queue__message-label">Blad</span>
+                                            <span class="label alert pbn-export-queue__message-label">{% translate "Blad" %}</span>
                                         {% elif msg.type == 'success' %}
                                             <span class="label success pbn-export-queue__message-label">Sukces</span>
                                         {% elif msg.type == 'warning' %}
@@ -579,7 +570,7 @@
             </div>
         </div>
         {% else %}
-            <p class="alert-box alert">Brak uprawnien do przegladania szczegolow eksportu.</p>
+            <p class="alert-box alert">{% translate "Brak uprawnien do przegladania szczegolow eksportu." %}</p>
         {% endif %}
     </div>
 

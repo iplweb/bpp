@@ -1,10 +1,11 @@
-{% extends "base.html" %}{% load humanize %}
+{% extends "base.html" %}{% load i18n %}
+{% load humanize %}
 
 {% block title %}Zaaplikuj snapshot odpięć nr {{ object.pk }}{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url 'snapshot_odpiec:index' %}">Snapshoty odpiętych dyscyplin</a></li>
+    <li><a href="{% url 'snapshot_odpiec:index' %}">{% translate "Snapshoty odpiętych dyscyplin" %}</a></li>
     <li class="current">Aplikuj snapshot {{ object.pk }}</li>
 {% endblock %}
 
@@ -15,19 +16,14 @@
 
         <div class="callout warning">
             <p>
-                Operacja przywróci stan przypięć dyscyplin
-                z wybranego snapshotu. <strong>Wszystkie aktualne ręczne
-                przypięcia/odpięcia zostaną nadpisane</strong> wartościami
-                ze snapshotu.
+                {% translate "Operacja przywróci stan przypięć dyscyplin z wybranego snapshotu. <strong>Wszystkie aktualne ręczne przypięcia/odpięcia zostaną nadpisane</strong> wartościami ze snapshotu." %}
             </p>
             <ul>
                 <li>Snapshot nr: <strong>{{ object.pk }}</strong></li>
-                <li>Okres ewaluacji:
+                <li>{% translate "Okres ewaluacji:" %}
                     {% if object.okres %}<strong>{{ object.okres }}</strong>
                         — zmienione zostaną tylko prace z lat tego okresu
-                    {% else %}<strong>wszystkie lata</strong>
-                        (snapshot sprzed podziału na okresy) — zmienione zostaną
-                        prace ze wszystkich lat
+                    {% else %}{% translate "<strong>wszystkie lata</strong> (snapshot sprzed podziału na okresy) — zmienione zostaną prace ze wszystkich lat" %}
                     {% endif %}</li>
                 <li>Utworzony: <strong>{{ object.created_on }}</strong>
                     ({{ object.created_on|naturaltime }})</li>
@@ -42,10 +38,10 @@
         <form method="post" id="aplikuj-confirm">
             {% csrf_token %}
             <button type="submit" class="button warning">
-                <span class="fi-check"></span> Tak, zaaplikuj snapshot
+                <span class="fi-check"></span> {% translate "Tak, zaaplikuj snapshot" %}
             </button>
             <a href="{% url 'snapshot_odpiec:index' %}" class="button secondary">
-                Anuluj
+                {% translate "Anuluj" %}
             </a>
         </form>
     </div>

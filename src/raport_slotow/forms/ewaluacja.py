@@ -10,6 +10,7 @@ from crispy_forms_foundation.layout import (
 from django import forms
 from django.core.exceptions import ValidationError
 from django.forms import RadioSelect
+from django.utils.translation import gettext_lazy
 
 from bpp.const import PBN_MAX_ROK, PBN_MIN_ROK
 from bpp.models import Uczelnia
@@ -29,7 +30,7 @@ class ParametryRaportSlotowEwaluacjaForm(forms.Form):
     )
 
     _export = forms.ChoiceField(
-        label="Format wyjściowy",
+        label=gettext_lazy("Format wyjściowy"),
         choices=OUTPUT_FORMATS,
         required=True,
         widget=RadioSelect,
@@ -61,7 +62,7 @@ class ParametryRaportSlotowEwaluacjaForm(forms.Form):
         self.helper.form_action = "."
         self.helper.layout = Layout(
             Fieldset(
-                "Wybierz parametry",
+                gettext_lazy("Wybierz parametry"),
                 formdefaults_html_before(self),
                 Row(
                     Column("od_roku", css_class="large-6 small-6"),
@@ -74,7 +75,7 @@ class ParametryRaportSlotowEwaluacjaForm(forms.Form):
             ButtonHolder(
                 Submit(
                     "submit",
-                    "Pobierz raport",
+                    gettext_lazy("Pobierz raport"),
                     css_id="id_submit",
                     css_class="submit button",
                 ),

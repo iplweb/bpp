@@ -1,19 +1,20 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 {% block title %}
-    Generowanie oświadczeń
+    {% translate "Generowanie oświadczeń" %}
 {% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url 'oswiadczenia:wydruk' %}">Wydruk oświadczeń</a></li>
+    <li><a href="{% url 'oswiadczenia:wydruk' %}">{% translate "Wydruk oświadczeń" %}</a></li>
     <li class="current">Status generowania</li>
 {% endblock %}
 
 {% block content %}
 <div class="row">
     <div class="medium-8 medium-centered columns">
-        <h2>Generowanie oświadczeń</h2>
+        <h2>{% translate "Generowanie oświadczeń" %}</h2>
 
         <div class="callout">
             <p><strong>Format:</strong> {{ task.get_export_format_display }}</p>
@@ -35,7 +36,7 @@
 
         <p style="margin-top: 1rem;">
             <a href="{% url 'oswiadczenia:wydruk' %}" class="button secondary">
-                <span class="fi-arrow-left"></span> Powrot do listy
+                <span class="fi-arrow-left"></span> {% translate "Powrot do listy" %}
             </a>
         </p>
     </div>

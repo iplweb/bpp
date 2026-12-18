@@ -1,4 +1,5 @@
-{% extends "base.html" %}{% load render_table from django_tables2 %}
+{% extends "base.html" %}{% load i18n %}
+{% load render_table from django_tables2 %}
 
 {% block extrahead %}
     <style>
@@ -15,13 +16,13 @@
 {% block breadcrumbs %}
     {{ block.super }}
     <li>ewaluacja</li>
-    <li><a href="{% url "raport_slotow:index" %}">Raport slotów - autor</a></li>
+    <li><a href="{% url "raport_slotow:index" %}">{% translate "Raport slotów - autor" %}</a></li>
     <li class="current">{{ autor }} za {{ od_roku }}
         - {{ do_roku }}, {{ opis_dzialania }}</li>
 {% endblock %}
 
 {% block content %}
-    <h1>Raport slotów</h1>
+    <h1>{% translate "Raport slotów" %}</h1>
     <h2><i class="fi-results-demographics"></i> <a href="{% url "bpp:browse_autor" autor.slug %}">{{ autor }}</a>
         za {{ od_roku }} - {{ do_roku }}</h2>
 

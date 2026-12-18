@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 {% block extratitle %}
     Import list IF - szczegóły {{ object.plik_xls.name }}
@@ -14,16 +15,16 @@
 {% block content %}
     <h1>Import danych {{ object.plik_xls.name }}</h1>
 
-    Lista modyfikacji do bazy danych, przeprowadzonych na podstawie pliku XLS, zajduje się poniżej:
+    {% translate "Lista modyfikacji do bazy danych, przeprowadzonych na podstawie pliku XLS, zajduje się poniżej:" %}
     {% include "pagination.html" %}
     <table>
         <tr>
             <th>Arkusz nr</th>
             <th>Wiersz nr</th>
-            <th>Zródło w XLS</th>
-            <th>Zródło w BPP</th>
+            <th>{% translate "Zródło w XLS" %}</th>
+            <th>{% translate "Zródło w BPP" %}</th>
             <th>Impact factor</th>
-            <th>Wymagało zmian</th>
+            <th>{% translate "Wymagało zmian" %}</th>
         </tr>
 
         {% for row in object_list %}
@@ -34,13 +35,13 @@
                 <td>{{ row.dane_z_xls.full_journal_title }}</td>
                 <td>{% if row.zrodlo_id %}
                     <a href="{% url "bpp:browse_zrodlo" row.zrodlo.slug %}">{{ row.zrodlo }}</a>{% else %}
-                    Brak dopasowania!{% endif %}</td>
+                    {% translate "Brak dopasowania!" %}{% endif %}</td>
                 <td>{{ row.impact_factor }}</td>
                 <td>{{ row.zintegrowano }}</td>
             </tr>
             {% empty %}
             <tr>
-                <td colspan="6" class="text-center">Plik XLS nie zawierał żadnych danych</td>
+                <td colspan="6" class="text-center">{% translate "Plik XLS nie zawierał żadnych danych" %}</td>
             </tr>
         {% endfor %}
     </table>

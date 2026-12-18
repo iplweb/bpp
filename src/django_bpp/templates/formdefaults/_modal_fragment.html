@@ -20,7 +20,7 @@
       {% csrf_token %}
       {% include "formdefaults/_user_edit_form.html" with form=edit_form %}
       <button type="submit" class="button submit">{% trans "Save" %}</button>
-      <p class="fd-status{% if saved %} fd-status-ok{% endif %}" role="status" aria-live="polite" data-fd-status>{% if saved %}Zapisano wartości domyślne.{% endif %}</p>
+      <p class="fd-status{% if saved %} fd-status-ok{% endif %}" role="status" aria-live="polite" data-fd-status>{% if saved %}{% translate "Zapisano wartości domyślne." %}{% endif %}</p>
     </form>
   </div>
 </div>

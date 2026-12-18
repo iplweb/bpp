@@ -12,6 +12,7 @@ from django.db.models import Q
 from django.forms import inlineformset_factory
 from django.forms.widgets import HiddenInput
 from django.urls import reverse_lazy
+from django.utils.translation import gettext_lazy
 from django_altcha import AltchaField
 
 from bpp.models import Autor, Dyscyplina_Naukowa, Jednostka, Uczelnia
@@ -181,11 +182,11 @@ class RodzajPublikacjiForm(forms.Form):
     """Krok 0: wybór rodzaju publikacji (kafelki)."""
 
     rodzaj = forms.ChoiceField(
-        label="Rodzaj publikacji",
+        label=gettext_lazy("Rodzaj publikacji"),
         choices=[
-            ("ARTYKUL", "Artykuł"),
-            ("MONOGRAFIA", "Książka / Monografia"),
-            ("ROZDZIAL", "Rozdział"),
+            ("ARTYKUL", gettext_lazy("Artykuł")),
+            ("MONOGRAFIA", gettext_lazy("Książka / Monografia")),
+            ("ROZDZIAL", gettext_lazy("Rozdział")),
             ("POZOSTALE", "Inne"),
         ],
         widget=forms.RadioSelect,
@@ -199,7 +200,7 @@ class RodzajPublikacjiForm(forms.Form):
             # potwierdzenia. Wybraną formę kreator zapisuje jako krok 1
             # i go pomija (``Zgloszenie_PublikacjiWizard.process_step``).
             self.fields["forma_dostepu"] = forms.ChoiceField(
-                label="Forma dostępu",
+                label=gettext_lazy("Forma dostępu"),
                 choices=FormaDostepuForm.base_fields["forma_dostepu"].choices,
                 widget=forms.RadioSelect,
                 error_messages={"required": "Wybierz formę dostępu."},
@@ -230,10 +231,10 @@ class FormaDostepuForm(forms.Form):
     """Krok 1: wybór formy dostępu (kafelki)."""
 
     forma_dostepu = forms.ChoiceField(
-        label="Forma dostępu",
+        label=gettext_lazy("Forma dostępu"),
         choices=[
-            ("OTWARTY", "Otwarty dostęp"),
-            ("OGRANICZONY", "Dostęp ograniczony"),
+            ("OTWARTY", gettext_lazy("Otwarty dostęp")),
+            ("OGRANICZONY", gettext_lazy("Dostęp ograniczony")),
         ],
         widget=forms.RadioSelect,
     )
@@ -248,43 +249,53 @@ class Zgloszenie_Publikacji_DaneForm(forms.ModelForm):
 
     rok = forms.IntegerField(
         help_text=(
-            "Rok publikacji zgłaszanej pracy. Rok na"
-            " późniejszych etapach używany jest do ustalenia"
-            " i zweryfikowania dyscyplin naukowych zgłoszonych"
-            " przez autorów."
+            gettext_lazy(
+                "Rok publikacji zgłaszanej pracy. Rok na"
+                " późniejszych etapach używany jest do ustalenia"
+                " i zweryfikowania dyscyplin naukowych zgłoszonych"
+                " przez autorów."
+            )
         ),
     )
 
     tytul_oryginalny = forms.CharField(
         widget=forms.Textarea(attrs={"rows": 2, "cols": 80}),
         help_text=(
-            "Tytuł pracy. Prosimy o wpisanie samego tytułu."
-            " Proszę nie wpisywać źródła, miejsca publikacji,"
-            " autorów itp. -- wyłącznie tytuł pracy."
+            gettext_lazy(
+                "Tytuł pracy. Prosimy o wpisanie samego tytułu."
+                " Proszę nie wpisywać źródła, miejsca publikacji,"
+                " autorów itp. -- wyłącznie tytuł pracy."
+            )
         ),
         max_length=300,
     )
 
     email = forms.EmailField(
         help_text=(
-            "Prosimy o podanie poprawnego adresu e-mail."
-            " W razie problemów ze zgłoszeniem na ten adres"
-            " zostanie skierowana dalsza korespondencja."
+            gettext_lazy(
+                "Prosimy o podanie poprawnego adresu e-mail."
+                " W razie problemów ze zgłoszeniem na ten adres"
+                " zostanie skierowana dalsza korespondencja."
+            )
         )
     )
 
     zgoda_na_publikacje_pelnego_tekstu = forms.ChoiceField(
         choices=[
-            (None, "proszę określić"),
+            (None, gettext_lazy("proszę określić")),
             (
                 True,
-                "tak, wyrażam zgodę na umieszczenie pełnego"
-                " tekstu publikacji w repozytorium",
+                gettext_lazy(
+                    "tak, wyrażam zgodę na umieszczenie pełnego"
+                    " tekstu publikacji w repozytorium"
+                ),
             ),
             (
                 False,
-                "nie, nie wyrażam zgody na umieszczenie"
-                " pełnego tekstu publikacji w repozytorium",
+                gettext_lazy(
+                    "nie, nie wyrażam zgody na umieszczenie"
+                    " pełnego tekstu publikacji w repozytorium"
+                ),
             ),
         ],
         required=True,
@@ -300,8 +311,10 @@ class Zgloszenie_Publikacji_DaneForm(forms.ModelForm):
         label="Pliki PDF",
         required=False,
         help_text=(
-            "Pliki PDF z pełnym tekstem pracy. Wymagany"
-            " min. 1 plik. Możliwość dodania wielu plików."
+            gettext_lazy(
+                "Pliki PDF z pełnym tekstem pracy. Wymagany"
+                " min. 1 plik. Możliwość dodania wielu plików."
+            )
         ),
         validators=[validate_file_extension_pdf, validate_file_size],
     )
@@ -311,20 +324,24 @@ class Zgloszenie_Publikacji_DaneForm(forms.ModelForm):
         widget=TolerantQuerySetSequenceSelect2(
             url=("zglos_publikacje:public-wydawnictwo-nadrzedne-autocomplete"),
         ),
-        label="Wydawnictwo nadrzędne",
+        label=gettext_lazy("Wydawnictwo nadrzędne"),
         help_text=(
-            "Wyszukaj monografię, w której jest rozdział."
-            " Jeśli nie znaleziono -- wpisz tytuł ręcznie"
-            " w polu poniżej."
+            gettext_lazy(
+                "Wyszukaj monografię, w której jest rozdział."
+                " Jeśli nie znaleziono -- wpisz tytuł ręcznie"
+                " w polu poniżej."
+            )
         ),
     )
 
     wydawnictwo_nadrzedne_tekst = forms.CharField(
-        label="Wydawnictwo nadrzędne (wpisz ręcznie)",
+        label=gettext_lazy("Wydawnictwo nadrzędne (wpisz ręcznie)"),
         max_length=512,
         required=False,
         help_text=(
-            "Jeśli monografii nie znaleziono w wyszukiwarce, wpisz jej tytuł ręcznie."
+            gettext_lazy(
+                "Jeśli monografii nie znaleziono w wyszukiwarce, wpisz jej tytuł ręcznie."
+            )
         ),
     )
 
@@ -558,13 +575,15 @@ class Zgloszenie_Publikacji_Plik(forms.ModelForm):
     plik = forms.FileField(
         required=False,
         help_text=(
-            "Ponieważ w poprzednim formularzu nie podano"
-            " adresu WWW ani adresu DOI publikacji, prosimy"
-            " o załączenie pełnego tekstu pracy w formacie"
-            " PDF. Dodawany plik wyłącznie na potrzeby"
-            " zarejestrowania rekordu w bazie publikacji -"
-            " do wglądu Biblioteki; nie będzie dalej"
-            " udostępniany."
+            gettext_lazy(
+                "Ponieważ w poprzednim formularzu nie podano"
+                " adresu WWW ani adresu DOI publikacji, prosimy"
+                " o załączenie pełnego tekstu pracy w formacie"
+                " PDF. Dodawany plik wyłącznie na potrzeby"
+                " zarejestrowania rekordu w bazie publikacji -"
+                " do wglądu Biblioteki; nie będzie dalej"
+                " udostępniany."
+            )
         ),
         validators=[validate_file_extension_pdf, validate_file_size],
     )
@@ -580,7 +599,7 @@ class Zgloszenie_Publikacji_Plik(forms.ModelForm):
         self.helper.form_action = "."
         self.helper.layout = Layout(
             Fieldset(
-                "Plik załącznika",
+                gettext_lazy("Plik załącznika"),
                 "plik",
             ),
         )
@@ -650,8 +669,10 @@ class Zgloszenie_Publikacji_AutorForm(forms.ModelForm):
         widget=autocomplete.ModelSelect2(url="bpp:public-autor-autocomplete"),
         required=False,
         help_text=(
-            "Wyszukaj autora w bazie. Jeśli go nie ma, wybierz „Zmień na "
-            "autora spoza bazy BPP” i podaj imiona i nazwisko."
+            gettext_lazy(
+                "Wyszukaj autora w bazie. Jeśli go nie ma, wybierz „Zmień na "
+                "autora spoza bazy BPP” i podaj imiona i nazwisko."
+            )
         ),
     )
 
@@ -723,13 +744,15 @@ class Zgloszenie_Publikacji_AutorForm(forms.ModelForm):
         ),
         required=False,
         help_text=(
-            "Dyscyplinę podaje się tylko dla autorów uczelni — dla autora "
-            "spoza uczelni to pole nie jest pokazywane. "
-            "Jeśli autor nie ma przypisanej dyscypliny na rok publikacji, "
-            "lista podpowiada jego dyscypliny z wcześniejszego roku (a gdy "
-            "nie miał ich nigdy — dyscypliny typowe dla uczelni). Wybrana "
-            "dyscyplina to propozycja dla redakcji — autorowi zostanie "
-            "przypisana dopiero po zatwierdzeniu zgłoszenia."
+            gettext_lazy(
+                "Dyscyplinę podaje się tylko dla autorów uczelni — dla autora "
+                "spoza uczelni to pole nie jest pokazywane. "
+                "Jeśli autor nie ma przypisanej dyscypliny na rok publikacji, "
+                "lista podpowiada jego dyscypliny z wcześniejszego roku (a gdy "
+                "nie miał ich nigdy — dyscypliny typowe dla uczelni). Wybrana "
+                "dyscyplina to propozycja dla redakcji — autorowi zostanie "
+                "przypisana dopiero po zatwierdzeniu zgłoszenia."
+            )
         ),
     )
 
@@ -753,7 +776,7 @@ class Zgloszenie_Publikacji_AutorForm(forms.ModelForm):
         self.helper.form_action = "."
         self.helper.layout = Layout(
             Fieldset(
-                "Autor",
+                gettext_lazy("Autor"),
                 "autor",
                 "jednostka",
                 "dyscyplina_naukowa",
@@ -1085,7 +1108,7 @@ class Zgloszenie_Publikacji_KosztPublikacjiForm(forms.ModelForm):
         self.helper.form_action = "."
         self.helper.layout = Layout(
             Fieldset(
-                "Opłata za publikację",
+                gettext_lazy("Opłata za publikację"),
                 "opl_pub_cost_free",
                 "opl_pub_research_potential",
                 "opl_pub_research_or_development_projects",

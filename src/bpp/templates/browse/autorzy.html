@@ -1,9 +1,10 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 {% load columns %}
 
 {% block extratitle %}
-    Indeks autorów{% if wybrana != None %} - litera {{ wybrana }}{% endif %}
+    {% translate "Indeks autorów" %}{% if wybrana != None %} - litera {{ wybrana }}{% endif %}
 {% endblock %}
 
 
@@ -12,7 +13,7 @@
     <li {% if wybrana == None %}class="current"{% endif %}>
         {% if wybrana != None %}
             <a href="{% url "bpp:browse_autorzy" %}">
-        {% endif %}Autorzy
+        {% endif %}{% translate "Autorzy" %}
         {% if wybrana != None %}
             </a>
         {% endif %}
@@ -64,8 +65,8 @@
         {% endfor %}
         {% if not object_list %}
             <div class="callout warning cell">
-                <p>Nie znaleziono takich autorów.</p>
-                <a href="{% url "bpp:browse_autorzy" %}">Kliknij tutaj, aby spróbować ponownie.</a>
+                <p>{% translate "Nie znaleziono takich autorów." %}</p>
+                <a href="{% url "bpp:browse_autorzy" %}">{% translate "Kliknij tutaj, aby spróbować ponownie." %}</a>
             </div>
 
         {% endif %}

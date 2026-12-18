@@ -1,4 +1,5 @@
 {% extends "zglos_publikacje/step_base.html" %}
+{% load i18n %}
 {% load static %}
 
 {% block wizard_buttons %}{% endblock %}
@@ -10,28 +11,27 @@
     {% if form.captcha %}
         <div class="zglos-captcha">
             <p class="zglos-captcha-lead">
-                Zweryfikuj się, aby wybrać rodzaj publikacji.
+                {% translate "Zweryfikuj się, aby wybrać rodzaj publikacji." %}
             </p>
             {{ form.captcha }}
             <p class="zglos-captcha-hint">
                 <span class="fi-lock" aria-hidden="true"></span>
-                Jesteś niezalogowany —
-                <a href="{% url "login_form" %}?next={{ request.get_full_path|urlencode }}">zaloguj się</a>,
+                {% translate "Jesteś niezalogowany —" %}
+                <a href="{% url "login_form" %}?next={{ request.get_full_path|urlencode }}">{% translate "zaloguj się" %}</a>,
                 {% if pdf_po_zalogowaniu %}
-                    aby pominąć tę weryfikację i zacząć zgłoszenie od pliku
-                    PDF — dane publikacji odczytamy z pliku.
+                    {% translate "aby pominąć tę weryfikację i zacząć zgłoszenie od pliku PDF — dane publikacji odczytamy z pliku." %}
                 {% else %}
-                    aby pominąć tę weryfikację.
+                    {% translate "aby pominąć tę weryfikację." %}
                 {% endif %}
             </p>
         </div>
 
         <div class="zglos-gated">
-            <h3>Wybierz rodzaj publikacji</h3>
+            <h3>{% translate "Wybierz rodzaj publikacji" %}</h3>
             {% include "zglos_publikacje/_tile_grid_rodzaj.html" %}
         </div>
     {% else %}
-        <h3>Wybierz rodzaj publikacji</h3>
+        <h3>{% translate "Wybierz rodzaj publikacji" %}</h3>
         {% include "zglos_publikacje/_tile_grid_rodzaj.html" %}
     {% endif %}
 

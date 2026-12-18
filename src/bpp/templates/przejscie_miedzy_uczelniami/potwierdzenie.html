@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block title %}Przejście na {{ uczelnia.nazwa }}{% endblock %}
 {% block content %}
     {# Ostatni krok przejścia z innej uczelni: logowanie dopiero po kliknięciu. #}
@@ -21,7 +22,7 @@
                     Przejdź jako {{ konto.username }}
                 </button>
                 <button type="submit" name="decyzja" value="anuluj" class="button secondary large">
-                    Anuluj
+                    {% translate "Anuluj" %}
                 </button>
             </form>
         </div>

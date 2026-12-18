@@ -1,15 +1,16 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 
 {% block extratitle %}
-    Dodaj listę ministerialną
+    {% translate "Dodaj listę ministerialną" %}
 {% endblock %}
 
 
 {% block breadcrumbs %}
     {{ block.super }}
     <li><a href="{% url "integrator2:main" %}">integrator</a></li>
-    <li class="current">dodaj listę ministerialną</li>
+    <li class="current">{% translate "dodaj listę ministerialną" %}</li>
 
 {% endblock %}
 

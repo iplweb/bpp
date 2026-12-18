@@ -1,14 +1,15 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load humanize %}
 
 {% block extratitle %}
-    Import dyscyplin naukowych
+    {% translate "Import dyscyplin naukowych" %}
 {% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
     <li><a href="..">import dyscyplin</a></li>
-    <li class="current">utwórz nowy import</li>
+    <li class="current">{% translate "utwórz nowy import" %}</li>
 {% endblock %}
 
 

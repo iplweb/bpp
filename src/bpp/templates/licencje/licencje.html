@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 {% block extratitle %}
     Licencje
@@ -37,34 +38,26 @@
 
     <h2 id="licencja-bpp">Licencja BPP</h2>
     <p>
-        Oprogramowanie Bibliografia Publikacji Pracowników jest rozpowszechniane
-        na licencji MIT.
+        {% translate "Oprogramowanie Bibliografia Publikacji Pracowników jest rozpowszechniane na licencji MIT." %}
     </p>
     {% if licencja_bpp %}
         <pre>{{ licencja_bpp }}</pre>
     {% else %}
         <p>
-            Treść licencji jest dostępna w
+            {% translate "Treść licencji jest dostępna w" %}
             <a href="https://github.com/iplweb/bpp/blob/dev/LICENSE">repozytorium BPP</a>.
         </p>
     {% endif %}
 
     <h2 id="znaki-towarowe">Znaki towarowe</h2>
     <p>
-        Scopus i CiteScore są znakami towarowymi lub oznaczeniami należącymi
-        do Elsevier B.V., a Web of Science, Journal Citation Reports i Journal
-        Impact Factor — do Clarivate. W BPP używamy tych nazw wyłącznie po to,
-        żeby wskazać źródło wskaźników bibliometrycznych. BPP nie jest
-        powiązane z tymi podmiotami ani przez nie wspierane.
+        {% translate "Scopus i CiteScore są znakami towarowymi lub oznaczeniami należącymi do Elsevier B.V., a Web of Science, Journal Citation Reports i Journal Impact Factor — do Clarivate. W BPP używamy tych nazw wyłącznie po to, żeby wskazać źródło wskaźników bibliometrycznych. BPP nie jest powiązane z tymi podmiotami ani przez nie wspierane." %}
     </p>
     <p>
-        Wskaźniki wprowadza lub wczytuje z plików instytucja korzystająca
-        z BPP. Liczbę cytowań BPP może pobierać z Web of Science, jeśli
-        instytucja poda własne dane dostępowe do API Clarivate. Instytucja
-        odpowiada za zgodność z warunkami licencji źródeł danych.
+        {% translate "Wskaźniki wprowadza lub wczytuje z plików instytucja korzystająca z BPP. Liczbę cytowań BPP może pobierać z Web of Science, jeśli instytucja poda własne dane dostępowe do API Clarivate. Instytucja odpowiada za zgodność z warunkami licencji źródeł danych." %}
     </p>
 
-    <h2 id="skladniki-zewnetrzne">Oprogramowanie zewnętrzne</h2>
+    <h2 id="skladniki-zewnetrzne">{% translate "Oprogramowanie zewnętrzne" %}</h2>
     {% if spis is None %}
         <div class="callout secondary">
             Spis składników zewnętrznych (plik {{ nazwa_pliku_spisu }}) nie jest
@@ -73,10 +66,7 @@
         </div>
     {% else %}
         <p>
-            BPP zawiera oprogramowanie zewnętrzne (biblioteki Pythona,
-            biblioteki JavaScript i CSS, fonty, ikony), rozpowszechniane na
-            własnych licencjach. Poniżej spis tych składników z wersjami,
-            licencjami i pełnymi tekstami licencji.
+            {% translate "BPP zawiera oprogramowanie zewnętrzne (biblioteki Pythona, biblioteki JavaScript i CSS, fonty, ikony), rozpowszechniane na własnych licencjach. Poniżej spis tych składników z wersjami, licencjami i pełnymi tekstami licencji." %}
         </p>
         <p>
             <a class="button" href="{% url "licencje_txt" %}" download>

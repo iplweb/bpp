@@ -483,16 +483,34 @@ i jego wyniki, pasek zgody na ciasteczka, strona główna z poradami, strony
 i indeksy autorów, jednostek, źródeł i wydawców (także wykresy „w latach”),
 strona publikacji, przeglądanie według lat, wyszukiwarka precyzyjna (nazwy
 pól i operatory, wyniki), ranking autorów, strona raportów i formularze
-raportów, strony błędów.
+raportów, strony błędów, strona **/mcp** (podłączanie asystenta AI) i ekran
+zgody przy logowaniu asystenta.
+
+Po zalogowaniu (poza panelem redagowania) po angielsku są też: menu górne
+z narzędziami (ewaluacja, PBN, operacje, redagowanie, konto), profil
+użytkownika, zmiana hasła, raporty slotów, zgłaszanie publikacji, liczba N,
+kolejka eksportu do PBN, wydruk oświadczeń, rozbieżności, importy list
+i dyscyplin, deduplikator źródeł i publikacji. Duże narzędzia redakcyjne
+(komparatory PBN, deduplikator autorów, metryki i optymalizacja ewaluacji,
+importy pracowników, publikacji, POLON i punktacji źródeł) mają po angielsku
+menu, a ich treść jest na razie po polsku.
 
 ##### Angielskie nazwy jednostek, uczelni i słowników {#nazwy-angielskie}
 
-Nazwy z bazy można podać po angielsku. W formularzu w panelu na końcu jest
-zakładka **„Wersja angielska”** z polem „Nazwa angielska” (a gdzie słownik
-ma skrót — także „Skrót angielski”). Zakładkę mają:
+Nazwy z bazy można podać po angielsku. W formularzu w panelu druga zakładka
+to **„EN”** z polem „Nazwa angielska” (a gdzie słownik ma skrót — także
+„Skrót angielski”). Formularz bez zakładek dostaje dwie: „Ogólne” i „EN”.
+Zakładkę mają:
 
-- **Struktura → Uczelnia** (nazwa uczelni, także w nagłówku strony głównej)
-  oraz **Wydziały** i **Jednostki**;
+- **Struktura → Uczelnia** — poza nazwą angielską także:
+  - **„Nazwa angielska w dopełniaczu”** — do nagłówka strony głównej
+    i podpisu logo, np. „Medical Institute's”. Puste pole = forma
+    utworzona z nazwy angielskiej (dopisane „'s”, a po końcowym „s” sam
+    apostrof);
+  - **„Tytuł strony głównej po angielsku”** i **„Komunikat na stronie
+    głównej po angielsku”** — puste pole = tekst polski;
+- **Wydziały** i **Jednostki** (jednostka ma też **„Opis po angielsku”**,
+  widoczny na jej stronie; puste pole = opis polski);
 - słowniki w **Dane systemowe**: Charaktery formalne, Typy MNiSW, Języki,
   Tytuły, Funkcje w jednostce, Typy odpowiedzialności, Dyscypliny naukowe.
 
@@ -504,8 +522,8 @@ Czego przełącznik **nie** zmienia:
 - **panelu redagowania** — zostaje po polsku, także gdy ktoś wybrał
   angielski na stronie publicznej;
 - **pozostałych danych z bazy** — tytuły prac, nazwy źródeł i wydawców,
-  nazwiska, komunikat i aktualności na stronie głównej pokazują się tak,
-  jak je wpisano. Wyjątek: na stronie publikacji w wersji angielskiej
+  nazwiska i aktualności na stronie głównej pokazują się tak, jak je
+  wpisano. Wyjątek: na stronie publikacji w wersji angielskiej
   angielskie streszczenie wyświetla się jako pierwsze;
 - treści raportów zdefiniowanych w panelu (nagłówki i opisy wpisane przy
   raporcie) — pokazują się tak, jak je wpisano.

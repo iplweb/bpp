@@ -437,6 +437,9 @@ class MyMultiseekResults(FormularzZSesjiMixin, MultiseekResults):
                 "punktacja_wewnetrzna",
                 "charakter_formalny__nazwa",
                 "typ_kbn__nazwa",
+                # FD 669: ``__str__`` słowników czyta ``nazwa_en``.
+                "charakter_formalny__nazwa_en",
+                "typ_kbn__nazwa_en",
                 # "zrodlo_lub_nadrzedne",
             )
 

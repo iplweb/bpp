@@ -77,7 +77,7 @@
             {% if request.user.is_superuser or request.user|has_group:"wprowadzanie danych" %}
                 <div class="info-card edit-panel hide-for-print">
                     <h3>
-                        <span class="fi-pencil"></span> Edycja rekordu
+                        <span class="fi-pencil"></span> {% translate "Edycja rekordu" %}
                         <div class="shaded-hr-div-small"></div>
                     </h3>
                     <div class="edit-buttons">
@@ -85,14 +85,14 @@
                            href="{% url "admin:"|add:rekord.content_type.app_label|add:"_"|add:rekord.content_type.model|add:"_change" rekord.object_id %}"
                            class="button btn-edit">
                             <span class="fi-page-edit"></span>
-                            Otwórz do edycji
+                            {% translate "Otwórz do edycji" %}
                         </a>
 
                         <a target="_blank"
                            href="{% url "admin:"|add:rekord.content_type.app_label|add:"_"|add:rekord.content_type.model|add:"_add" %}"
                            class="button btn-add">
                             <span class="fi-plus"></span>
-                            Dodaj nowy rekord
+                            {% translate "Dodaj nowy rekord" %}
                         </a>
                     </div>
                     <small class="edit-info">
