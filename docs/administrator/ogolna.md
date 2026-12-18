@@ -466,31 +466,49 @@ Nazwę linku do profilu w portalu uczelni (np. „Portal Pracowników”) zmieni
 się w słowniku **„Typy identyfikatorów autorów”** (Dane systemowe) — to nazwa
 typu „Profil w portalu uczelni”.
 
-#### Wersja angielska strony (przełącznik PL / EN) {#wersja-angielska}
+#### Wersja angielska strony (przełącznik języka) {#wersja-angielska}
 
-Publiczna część serwisu ma wersję angielską. Odwiedzający przełącza język
-w menu górnym — ostatnia pozycja to **PL / EN**. Wybór zapamiętuje jego
-przeglądarka (na rok), a po przełączeniu wraca on na tę samą stronę. Bez
-wyboru strona jest po polsku, także dla przeglądarek ustawionych na
-angielski. Przełącznik jest zawsze widoczny i nie wymaga konfiguracji.
+Publiczna część serwisu ma wersję angielską. Przełącznik to **flaga** na
+pasku górnym, obok przełącznika jasnego/ciemnego trybu (w menu na telefonie
+— w tym samym miejscu): na stronie polskiej widać flagę brytyjską, na
+angielskiej — polską; kliknięcie przełącza na język z flagi. Wybór
+zapamiętuje przeglądarka odwiedzającego (na rok), a po przełączeniu wraca on
+na tę samą stronę. Bez wyboru strona jest po polsku, także dla przeglądarek
+ustawionych na angielski. Przełącznik jest zawsze widoczny i nie wymaga
+konfiguracji.
 
-Po angielsku są: menu górne i stopka, okno szybkiego wyszukiwania, pasek
-zgody na ciasteczka, strona główna, wyszukiwarka (formularz i wyniki),
-strony i indeksy autorów oraz jednostek, strona publikacji, ranking
-autorów, przeglądanie według lat, strony i indeksy źródeł oraz wydawców.
+W wersji angielskiej nazwa systemu to **Bibliography of Staff Publications
+(BPP)**. Po angielsku są: menu górne i stopka, okno szybkiego wyszukiwania
+i jego wyniki, pasek zgody na ciasteczka, strona główna z poradami, strony
+i indeksy autorów, jednostek, źródeł i wydawców (także wykresy „w latach”),
+strona publikacji, przeglądanie według lat, wyszukiwarka precyzyjna (nazwy
+pól i operatory, wyniki), ranking autorów, strona raportów i formularze
+raportów, strony błędów.
+
+##### Angielskie nazwy jednostek, uczelni i słowników {#nazwy-angielskie}
+
+Nazwy z bazy można podać po angielsku. W formularzu w panelu na końcu jest
+zakładka **„Wersja angielska”** z polem „Nazwa angielska” (a gdzie słownik
+ma skrót — także „Skrót angielski”). Zakładkę mają:
+
+- **Struktura → Uczelnia** (nazwa uczelni, także w nagłówku strony głównej)
+  oraz **Wydziały** i **Jednostki**;
+- słowniki w **Dane systemowe**: Charaktery formalne, Typy MNiSW, Języki,
+  Tytuły, Funkcje w jednostce, Typy odpowiedzialności, Dyscypliny naukowe.
+
+Puste pole = na stronie angielskiej pokazuje się nazwa polska. Panel
+redagowania zawsze pokazuje nazwy polskie.
 
 Czego przełącznik **nie** zmienia:
 
 - **panelu redagowania** — zostaje po polsku, także gdy ktoś wybrał
   angielski na stronie publicznej;
-- **danych z bazy** — tytuły prac, nazwy jednostek, źródeł, wydawców
-  i dyscyplin, wartości słowników (charakter formalny, język), komunikat
-  i aktualności na stronie głównej pokazują się tak, jak je wpisano.
-  Wyjątek: na stronie publikacji w wersji angielskiej angielskie
-  streszczenie (streszczenie z językiem angielskim) wyświetla się jako
-  pierwsze;
-- nazw pól w wyszukiwarce precyzyjnej, porad na pasku strony głównej
-  i tekstów w skryptach przeglądarki — na razie zostają po polsku.
+- **pozostałych danych z bazy** — tytuły prac, nazwy źródeł i wydawców,
+  nazwiska, komunikat i aktualności na stronie głównej pokazują się tak,
+  jak je wpisano. Wyjątek: na stronie publikacji w wersji angielskiej
+  angielskie streszczenie wyświetla się jako pierwsze;
+- treści raportów zdefiniowanych w panelu (nagłówki i opisy wpisane przy
+  raporcie) — pokazują się tak, jak je wpisano.
 
 Nazwy struktury („jednostka”, „wydział”, „uczelnia”) ustawione w słowniku
 rzeczowników wersja angielska zastępuje angielskimi odpowiednikami
@@ -501,8 +519,8 @@ tej listy pokazuje bez zmian.
 
 Gdy na stronie angielskiej jakiś napis interfejsu jest nieprzetłumaczony
 (widać polski tekst) albo przetłumaczony źle, można wpisać własne
-tłumaczenie bez czekania na aktualizację systemu: **Redagowanie →
-Tłumaczenia** (`/admin/bpp/tlumaczenie/`).
+tłumaczenie bez czekania na aktualizację systemu: **Struktura → Tłumaczenia (wersja
+angielska)** (`/admin/bpp/tlumaczenie/`).
 
 - **Dodaj tłumaczenie**: w polu „Tekst źródłowy (po polsku)” wpisz napis
   dokładnie tak, jak występuje w programie — podpowiedzi pokazują znane
