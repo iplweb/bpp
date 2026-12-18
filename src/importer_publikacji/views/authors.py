@@ -28,6 +28,7 @@ from ..historia import (
 )
 from ..inny_pbn_uid import imiennicy, inny_pbn_uid, wiersze_bez_zgody
 from ..models import ImportedAuthor, ImportedAuthor_Candidate
+from ..porzadkowanie import oczysc_orcid
 
 
 def _orcid_settable_qs(session):
@@ -143,8 +144,10 @@ def _auto_match_single_author(session, author_data, order, year):
     family = (author_data.get("family") or "")[:255]
     given = (author_data.get("given") or "")[:255]
     # ORCID w jednym zapisie (bez prefiksu https://orcid.org/, wielkie „X”),
-    # żeby porównania z BPP nie zależały od wielkości liter.
-    orcid = (normalize_orcid(author_data.get("orcid")) or "")[:50]
+    # żeby porównania z BPP nie zależały od wielkości liter. Wartość spoza
+    # wzorca ``0000-0000-0000-000X`` (śmieć ze źródła) odrzucamy — trafiłaby
+    # do ``Autor.orcid`` przy „Ustaw ORCID” / „Utwórz autora”.
+    orcid = oczysc_orcid(author_data.get("orcid"))
     # Rola od dostawcy (FD#619): redaktorzy monografii przychodzą z
     # ``typ_ogolny`` = TO_REDAKTOR; brak klucza / nieznana wartość = autor.
     typ_ogolny = author_data.get("typ_ogolny", const.TO_AUTOR)

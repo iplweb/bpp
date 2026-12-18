@@ -12,7 +12,13 @@ from .body_abstracts import _extract_body_abstracts
 from .citation_meta import _extract_citation_meta
 from .dublin_core import _extract_dublin_core
 from .merge import _merge_sources
-from .network import _fetch_page, _validate_url, url_transport_error
+from .network import (
+    ZA_DUZA_STRONA_MESSAGE,
+    ZaDuzaStrona,
+    _fetch_page,
+    _validate_url,
+    url_transport_error,
+)
 from .omega_psir import (
     _detect_omega_psir,
     _fetch_omega_psir_jsonld,
@@ -72,7 +78,11 @@ class WWWProvider(DataProvider):
         if not url:
             return None
 
-        page = _fetch_page(url)
+        try:
+            page = _fetch_page(url)
+        except ZaDuzaStrona:
+            self.komunikat_braku = ZA_DUZA_STRONA_MESSAGE
+            return None
         if page is None:
             return None
         _html, soup = page
