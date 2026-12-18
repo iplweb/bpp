@@ -12,7 +12,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from importer_publikacji.providers.www import network, omega_psir
+from bpp.util import bezpieczny_http
+from importer_publikacji.providers.www import omega_psir
 
 # identyfikator artykułu Omega-PSIR: [A-Za-z]{2,5}[0-9a-f]{32}
 IDENT = "abc" + "0" * 32
@@ -32,9 +33,9 @@ def _resolve_to(ip):
     ],
 )
 def test_omega_psir_fetch_blocks_internal_host(monkeypatch, ip):
-    monkeypatch.setattr(network, "_resolve_ips", _resolve_to(ip))
+    monkeypatch.setattr(bezpieczny_http, "rozwiaz_ipv4", _resolve_to(ip))
     get = MagicMock()
-    monkeypatch.setattr(network.requests, "get", get)
+    monkeypatch.setattr(bezpieczny_http, "_wyslij_get", get)
 
     assert omega_psir._fetch_omega_psir_jsonld("https://repo.internal", IDENT) is None
     get.assert_not_called()
@@ -42,14 +43,14 @@ def test_omega_psir_fetch_blocks_internal_host(monkeypatch, ip):
 
 def test_omega_psir_fetch_allows_public_host(monkeypatch):
     """Kontrola pozytywna: host publiczny → request DO wykonany."""
-    monkeypatch.setattr(network, "_resolve_ips", _resolve_to("93.184.216.34"))
+    monkeypatch.setattr(bezpieczny_http, "rozwiaz_ipv4", _resolve_to("93.184.216.34"))
     resp = MagicMock()
     resp.status_code = 200
     resp.headers = {}
     resp.json.return_value = []
     resp.iter_content = lambda chunk_size=1: iter([b"[]"])
     get = MagicMock(return_value=resp)
-    monkeypatch.setattr(network.requests, "get", get)
+    monkeypatch.setattr(bezpieczny_http, "_wyslij_get", get)
 
     assert omega_psir._fetch_omega_psir_jsonld("https://repo.example.com", IDENT) == []
     get.assert_called_once()

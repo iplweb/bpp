@@ -280,7 +280,7 @@ def test_select_pbn_equivalent_downloads_and_sets(monkeypatch):
     session = MagicMock()
     session.matched_data = {}
     client = MagicMock()
-    client.get_publication_by_id.return_value = {"mongoId": "dl1"}
+    client.get_publication_by_id.return_value = {"mongoId": "0123456789abcdef0123d111"}
     session.uczelnia.pbn_client.return_value = client
     user = MagicMock()
     user.pbn_token_dla.return_value = "tok"
@@ -290,8 +290,8 @@ def test_select_pbn_equivalent_downloads_and_sets(monkeypatch):
         lambda data, model: None,
     )
 
-    assert _select_pbn_equivalent(session, user, "dl1") is True
-    assert session.matched_data["pbn_mongo_id"] == "dl1"
+    assert _select_pbn_equivalent(session, user, "0123456789abcdef0123d111") is True
+    assert session.matched_data["pbn_mongo_id"] == "0123456789abcdef0123d111"
 
 
 @pytest.mark.django_db
@@ -300,7 +300,7 @@ def test_select_pbn_equivalent_falls_back_to_local(monkeypatch):
 
     from pbn_api.models import Publication
 
-    baker.make(Publication, mongoId="local1", title="X")
+    baker.make(Publication, mongoId="0123456789abcdef0123a001", title="X")
 
     session = MagicMock()
     session.matched_data = {}
@@ -309,5 +309,5 @@ def test_select_pbn_equivalent_falls_back_to_local(monkeypatch):
     user = MagicMock()
     user.pbn_token_dla.return_value = "tok"
 
-    assert _select_pbn_equivalent(session, user, "local1") is True
-    assert session.matched_data["pbn_mongo_id"] == "local1"
+    assert _select_pbn_equivalent(session, user, "0123456789abcdef0123a001") is True
+    assert session.matched_data["pbn_mongo_id"] == "0123456789abcdef0123a001"

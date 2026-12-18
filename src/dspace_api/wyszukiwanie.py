@@ -15,6 +15,7 @@ decyduje porównanie po stronie BPP."""
 from __future__ import annotations
 
 import re
+import time
 import unicodedata
 from dataclasses import dataclass, field
 from urllib.parse import urlparse
@@ -23,6 +24,7 @@ import requests
 from django.core.exceptions import ValidationError
 from django.utils.html import strip_tags
 
+from bpp.util.bezpieczny_http import json_odpowiedzi, wczytaj_cialo
 from dspace_api.links import _frontend_base
 from dspace_api.models import PEWNOSC
 from dspace_api.polaczenie import przypnij_adres
@@ -89,6 +91,14 @@ class Kandydat:
     pewnosc: str
 
 
+def _json_z_limitem(res, timeout):
+    """JSON odpowiedzi z limitem rozmiaru i czasu odczytu ciała (nie ufamy
+    rozmiarowi odpowiedzi repozytorium) i odporny na złośliwe zagnieżdżenie."""
+    if isinstance(res, requests.Response):
+        wczytaj_cialo(res, termin=time.monotonic() + 2 * timeout)
+    return json_odpowiedzi(res)
+
+
 class PublicznyKlientDSpace:
     """Anonimowy klient wyszukiwarki DSpace 7+ jednej uczelni."""
 
@@ -96,7 +106,11 @@ class PublicznyKlientDSpace:
         self.api = (api_endpoint or "").strip().rstrip("/")
         self.front = _frontend_base(self.api)
         self.timeout = timeout
-        self.session = session or requests.Session()
+        if session is None:
+            session = requests.Session()
+            # Bez HTTPS_PROXY/.netrc ze środowiska.
+            session.trust_env = False
+        self.session = session
         # Połączenie bezpośrednie po IP (``Uczelnia.dspace_adres_ip``).
         przypnij_adres(self.session, self.api, adres_ip)
         self.session.headers.setdefault("User-Agent", USER_AGENT)
@@ -107,9 +121,19 @@ class PublicznyKlientDSpace:
             f"{self.api}/discover/search/objects",
             params={"dsoType": "ITEM", **params},
             timeout=self.timeout,
+            # Wyniki wyszukiwania nie przekierowują; przekierowanie
+            # ominęłoby walidację adresu repozytorium.
+            allow_redirects=False,
+            stream=True,
         )
+        if res.is_redirect is True:
+            res.close()
+            raise requests.HTTPError(
+                f"Repozytorium przekierowało wyszukiwanie (HTTP {res.status_code}).",
+                response=res,
+            )
         res.raise_for_status()
-        return res.json()
+        return _json_z_limitem(res, self.timeout)
 
     def szukaj(self, zapytanie: str, rozmiar: int = 10) -> list[RekordDSpace]:
         return self._parsuj(self._discover({"query": zapytanie, "size": rozmiar}))
@@ -293,16 +317,20 @@ def sprawdz_api_dspace(api: str, session=None, timeout=15, adres_ip="") -> dict:
     Adres musi być wcześniej zwalidowany (``waliduj_url_integracji``).
     Przekierowań nie śledzimy — omijałyby walidację adresu. Rzuca
     ``ValidationError`` z komunikatem dla redaktora."""
-    session = przypnij_adres(session or requests.Session(), api, adres_ip)
+    if session is None:
+        session = requests.Session()
+        session.trust_env = False
+    session = przypnij_adres(session, api, adres_ip)
     try:
         res = session.get(
             api,
             headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
             timeout=timeout,
             allow_redirects=False,
+            stream=True,
         )
         res.raise_for_status()
-        dane = res.json()
+        dane = _json_z_limitem(res, timeout)
     except (requests.RequestException, ValueError):
         raise ValidationError(
             f"Pod adresem {api} nie odpowiada API repozytorium DSpace. "

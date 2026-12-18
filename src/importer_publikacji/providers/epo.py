@@ -30,6 +30,9 @@ import requests
 from django.conf import settings
 from django.core.cache import cache
 
+from bpp.util import bezpieczny_http
+from bpp.util.bezpieczny_http import json_odpowiedzi, odrzuc_dtd
+
 from ..bledy_polaczenia import zglos_blad_polaczenia
 from . import DataProvider, FetchedPublication, InputMode, register_provider
 
@@ -164,7 +167,7 @@ def _pobierz_token(odswiez: bool = False) -> str:
         if token:
             return token
 
-    resp = requests.post(
+    resp = bezpieczny_http.post(
         OPS_TOKEN_URL,
         auth=(settings.EPO_OPS_KEY, settings.EPO_OPS_SECRET),
         data={"grant_type": "client_credentials"},
@@ -187,9 +190,11 @@ def _pobierz_token(odswiez: bool = False) -> str:
             "Spróbuj ponownie później."
         )
     try:
-        dane = resp.json()
+        dane = json_odpowiedzi(resp)
     except ValueError as e:
         raise BladEpo("EPO OPS zwrócił nieczytelną odpowiedź przy logowaniu.") from e
+    if not isinstance(dane, dict):
+        raise BladEpo("EPO OPS zwrócił nieczytelną odpowiedź przy logowaniu.")
     token = dane.get("access_token")
     if not token:
         raise BladEpo("EPO OPS nie wydał tokenu dostępu. Spróbuj ponownie później.")
@@ -221,7 +226,7 @@ def _komunikat_limitu(resp) -> str:
 
 
 def _zapytaj(url: str, token: str):
-    return requests.get(
+    return bezpieczny_http.get(
         url,
         headers={
             "Authorization": f"Bearer {token}",
@@ -271,8 +276,10 @@ def pobierz_xml_biblio(nr: NumerPatentu) -> str | None:
 def _parsuj_xml(tekst: str) -> ET.Element:
     # OPS nie używa DTD ani encji; ich obecność to nie jest odpowiedź OPS —
     # odrzucamy, zanim parser cokolwiek rozwinie.
-    if "<!DOCTYPE" in tekst or "<!ENTITY" in tekst:
-        raise BladEpo("EPO OPS zwrócił nieoczekiwaną odpowiedź (DTD w XML).")
+    try:
+        odrzuc_dtd(tekst)
+    except ValueError as e:
+        raise BladEpo("EPO OPS zwrócił nieoczekiwaną odpowiedź (DTD w XML).") from e
     try:
         return ET.fromstring(tekst)
     except ET.ParseError as e:

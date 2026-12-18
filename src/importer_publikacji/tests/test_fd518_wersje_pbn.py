@@ -335,8 +335,9 @@ def test_niedostepny_pbn_nie_wiesza_widoku(admin_client, rekord, uczelnia, mocke
     uczelnia.pbn_app_token = "token"
     uczelnia.pbn_api_root = "https://pbn.example"
     uczelnia.save()
-    get = mocker.patch.object(
-        zrodla.requests, "get", side_effect=requests.ConnectTimeout("brak sieci")
+    get = mocker.patch(
+        "bpp.util.bezpieczny_http._wyslij_get",
+        side_effect=requests.ConnectTimeout("brak sieci"),
     )
     czekanie = mocker.patch("time.sleep")
 

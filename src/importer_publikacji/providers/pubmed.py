@@ -17,7 +17,13 @@ import requests
 from django.conf import settings
 from lxml import etree
 
-from import_common.normalization import normalize_doi
+from bpp.util import bezpieczny_http
+from bpp.util.bezpieczny_http import json_odpowiedzi
+from import_common.normalization import (
+    NiepoprawnyDOI,
+    doi_do_zapytania,
+    normalize_doi,
+)
 
 from . import DataProvider, FetchedPublication, register_provider
 
@@ -178,7 +184,10 @@ def _parametry(**reszta) -> dict:
 
 
 def _get(url: str, params: dict) -> requests.Response:
-    resp = requests.get(url, params=_parametry(**params), timeout=TIMEOUT)
+    # Bezpieczny klient: https/443, publiczny IPv4, bez proxy, ręczne
+    # przekierowania z walidacją, limit rozmiaru i czasu (nie ufamy też
+    # odpowiedziom dostawcy).
+    resp = bezpieczny_http.get(url, params=_parametry(**params), timeout=TIMEOUT)
     resp.raise_for_status()
     return resp
 
@@ -192,6 +201,11 @@ def _blad_odpowiedzi() -> BladPubMed:
 
 def pmid_po_doi(doi: str) -> list[str]:
     """PMID-y rekordów PubMed z danym DOI (``esearch``, pole ``[doi]``)."""
+    try:
+        doi = doi_do_zapytania(doi)
+    except NiepoprawnyDOI:
+        # DOI ze znakami, które zmieniłyby wyszukiwanie (np. cudzysłów).
+        return []
     resp = _get(
         ESEARCH_URL,
         {
@@ -202,7 +216,7 @@ def pmid_po_doi(doi: str) -> list[str]:
         },
     )
     try:
-        wynik = resp.json()["esearchresult"]
+        wynik = json_odpowiedzi(resp)["esearchresult"]
     except (ValueError, KeyError, TypeError) as e:
         raise _blad_odpowiedzi() from e
     if wynik.get("ERROR"):
@@ -219,7 +233,7 @@ def pmid_po_pmcid(pmcid: str) -> list[str]:
     numer = pmcid.removeprefix("PMC")
     resp = _get(ESUMMARY_URL, {"db": "pmc", "id": numer, "retmode": "json"})
     try:
-        dokument = resp.json()["result"].get(numer) or {}
+        dokument = json_odpowiedzi(resp)["result"].get(numer) or {}
     except (ValueError, KeyError, TypeError, AttributeError) as e:
         raise _blad_odpowiedzi() from e
     for ident in dokument.get("articleids") or []:

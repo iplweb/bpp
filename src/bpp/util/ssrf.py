@@ -18,6 +18,8 @@ from django.core.exceptions import ValidationError
 
 _NAT64 = ipaddress.ip_network("64:ff9b::/96")
 _CGNAT = ipaddress.ip_network("100.64.0.0/10")
+#: Dawny anycast 6to4 (RFC 7526, wycofany) — Python uznaje go za globalny.
+_ANYCAST_6TO4 = ipaddress.ip_network("192.88.99.0/24")
 
 
 def _osadzone_ipv4(ip: ipaddress.IPv6Address) -> list[ipaddress.IPv4Address]:
@@ -46,7 +48,10 @@ def ip_is_public(ip: ipaddress._BaseAddress) -> bool:
         osadzone = _osadzone_ipv4(ip)
         if osadzone:
             return all(ip_is_public(v4) for v4 in osadzone)
-    if isinstance(ip, ipaddress.IPv4Address) and ip in _CGNAT:
+    if isinstance(ip, ipaddress.IPv4Address) and (ip in _CGNAT or ip in _ANYCAST_6TO4):
+        return False
+    if isinstance(ip, ipaddress.IPv6Address) and ip.is_site_local:
+        # fec0::/10 (wycofany site-local) — Python nie liczy go do prywatnych.
         return False
     return ip.is_global and not (
         ip.is_private
