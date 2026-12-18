@@ -503,6 +503,11 @@ django-import-export = { git = "https://github.com/mpasternak/django-import-expo
 # A2) nie jest jeszcze na PyPI. Pin do commita gałęzi feat/deleted-marker
 # (stacked na feat/sync-dictionary). USUŃ po wydaniu 0.2.2 na PyPI.
 django-pbn-client = { git = "https://github.com/iplweb/django-pbn-client.git", rev = "bb952e98967a96f96cd3773e3dcfcaf4555c8690" }
+# TYMCZASOWO: pbn-client 0.2.6 (słowa kluczowe przy wysyłce bez oświadczeń,
+# FD#741) nie jest jeszcze na PyPI. Pin do commita gałęzi
+# fd741-keywords-repozytorium (iplweb/pbn-client#11). USUŃ po wydaniu 0.2.6
+# i podnieś dolną granicę w dependencies do >=0.2.6.
+pbn-client = { git = "https://github.com/iplweb/pbn-client.git", rev = "158109e0d91b2f9515e6b089a14fd91501fae8c4" }
 
 # Konfiguracja `pytest-testcontainers-django` — pluginu pytest, ktory
 # startuje kontenery PG/Redis przed importem Django settings i wstrzykuje
