@@ -553,21 +553,50 @@ class BatchEntryImportView(ImporterPermissionMixin, View):
 
 
 class BatchEntrySkipView(ImporterPermissionMixin, View):
-    """Pomiń lub przywróć wpis paczki (toggle)."""
+    """Pomiń lub przywróć wpis paczki (listy DOI i BibTeX).
+
+    Pole ``pomin`` (``1``/``0``) ustawia żądany stan — powtórzone albo
+    spóźnione żądanie niczego nie odwraca (FD#743). Bez tego pola widok
+    przełącza stan, jak dotąd. Żądanie HTMX dostaje sam fragment listy,
+    więc strona nie przeładowuje się i nie skacze na górę.
+    """
 
     def post(self, request, entry_id):
         entry = self.get_scoped_or_404(
             MultipleWorksImportEntry, uczelnia_path="parent__uczelnia", pk=entry_id
         )
+        htmx = _is_htmx_partial(request)
         if entry.status == EntryStatus.IMPORTED:
+            if htmx:
+                # Lista była nieaktualna (rekord utworzono np. w innej karcie):
+                # pokaż świeży stan zamiast błędu, który wyczyściłby kreator.
+                return self._fragment_paczki(request, entry.parent)
             return HttpResponseBadRequest("Nie można pominąć zaimportowanego wpisu.")
-        entry.skipped = not entry.skipped
+        if "pomin" in request.POST:
+            entry.skipped = request.POST["pomin"] == "1"
+        else:
+            entry.skipped = not entry.skipped
         entry.save(update_fields=["skipped"])
+        if htmx:
+            return self._fragment_paczki(request, entry.parent)
         url = reverse(
             "importer_publikacji:batch-detail",
             kwargs={"batch_id": entry.parent_id},
         )
         return HttpResponseRedirect(url)
+
+    @staticmethod
+    def _fragment_paczki(request, batch):
+        entries = list(batch.entries.select_related("session"))
+        if batch.jest_lista_doi:
+            from .wiele_doi import render_paczka_doi
+
+            return render_paczka_doi(request, batch, entries)
+        return render(
+            request,
+            BATCH_DETAIL,
+            {"batch": batch, "entries": entries, "progress": batch.progress},
+        )
 
 
 class VerifyView(ImporterPermissionMixin, View):

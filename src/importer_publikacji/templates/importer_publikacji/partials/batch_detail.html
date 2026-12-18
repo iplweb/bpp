@@ -1,3 +1,6 @@
+{# Lista „Import wielu prac” (BibTeX). „Pomiń”/„Przywróć” podmieniają tylko #}
+{# ten element (_przycisk_pomin.html), żeby strona nie skakała na górę (FD#743). #}
+<div id="paczka-wpisy">
 <div class="callout primary">
     <h4>Import wielu prac ({{ batch.provider_name }})</h4>
     <p>
@@ -33,15 +36,7 @@
                                 Importuj
                             </button>
                         </form>
-                        <form method="post"
-                              action="{% url 'importer_publikacji:batch-entry-skip' entry_id=entry.pk %}"
-                              style="display:inline">
-                            {% csrf_token %}
-                            <button type="submit" class="button tiny hollow">
-                                <span class="fi-x"></span>
-                                Pomiń
-                            </button>
-                        </form>
+                        {% include "importer_publikacji/partials/_przycisk_pomin.html" with entry=entry pomin="1" cel="paczka-wpisy" %}
                     {% elif entry.status == "in_progress" %}
                         <a class="button tiny secondary"
                            href="{{ entry.session.get_continue_url }}">
@@ -64,33 +59,11 @@
                                 Ponów
                             </button>
                         </form>
-                        <form method="post"
-                              action="{% url 'importer_publikacji:batch-entry-skip' entry_id=entry.pk %}"
-                              style="display:inline">
-                            {% csrf_token %}
-                            <button type="submit" class="button tiny hollow">
-                                <span class="fi-x"></span>
-                                Pomiń
-                            </button>
-                        </form>
+                        {% include "importer_publikacji/partials/_przycisk_pomin.html" with entry=entry pomin="1" cel="paczka-wpisy" %}
                     {% elif entry.status == "malformed" %}
-                        <form method="post"
-                              action="{% url 'importer_publikacji:batch-entry-skip' entry_id=entry.pk %}">
-                            {% csrf_token %}
-                            <button type="submit" class="button tiny hollow">
-                                <span class="fi-x"></span>
-                                Pomiń
-                            </button>
-                        </form>
+                        {% include "importer_publikacji/partials/_przycisk_pomin.html" with entry=entry pomin="1" cel="paczka-wpisy" %}
                     {% elif entry.status == "skipped" %}
-                        <form method="post"
-                              action="{% url 'importer_publikacji:batch-entry-skip' entry_id=entry.pk %}">
-                            {% csrf_token %}
-                            <button type="submit" class="button tiny hollow">
-                                <span class="fi-refresh"></span>
-                                Przywróć
-                            </button>
-                        </form>
+                        {% include "importer_publikacji/partials/_przycisk_pomin.html" with entry=entry pomin="0" cel="paczka-wpisy" %}
                     {% endif %}
                 </td>
             </tr>
@@ -105,3 +78,4 @@
         {% endfor %}
     </tbody>
 </table>
+</div>
