@@ -362,3 +362,128 @@ def test_wczytaj_json_gleboko_zagniezdzony():
 def test_odrzuc_dtd(xml):
     with pytest.raises(ValueError):
         bezpieczny_http.odrzuc_dtd(xml)
+
+
+@pytest.mark.parametrize(
+    "xml",
+    [
+        '<?xml version="1.0" encoding="UTF-16"?>'
+        '<!DOCTYPE a [<!ENTITY e "xxxx">]><a>&e;</a>'.encode("utf-16"),
+        '<?xml version="1.0" encoding="UTF-16BE"?><!DOCTYPE a><a/>'.encode("utf-16-be"),
+    ],
+)
+def test_odrzuc_dtd_w_utf16(xml):
+    """DTD w UTF-16 ma bajty zerowe między literami — sprawdza parser."""
+    with pytest.raises(ValueError):
+        bezpieczny_http.odrzuc_dtd(xml)
+
+
+def test_odrzuc_dtd_przepuszcza_zwykly_xml_w_utf16():
+    bezpieczny_http.odrzuc_dtd(
+        '<?xml version="1.0" encoding="UTF-16"?><a>ż</a>'.encode("utf-16")
+    )
+
+
+# --- Przekierowania a dane logowania i usługi wewnętrzne -------------------
+
+
+def _przekieruj_na(monkeypatch, lokalizacja):
+    wyslane = []
+
+    def wyslij(url, **kwargs):
+        wyslane.append((url, kwargs.get("headers"), kwargs.get("auth")))
+        if len(wyslane) == 1:
+            return _odpowiedz(302, b"", {"Location": lokalizacja})
+        return _odpowiedz(200, b"ok")
+
+    monkeypatch.setattr(bezpieczny_http, "_wyslij_get", wyslij)
+    return wyslane
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"headers": {"Authorization": "Bearer tajny"}},
+        {"headers": {"X-App-Token": "tajny"}},
+        {"headers": {"X-User-Token": "tajny"}},
+        {"headers": {"Cookie": "sesja=1"}},
+        {"headers": {"X-Api-Key": "tajny"}},
+        {"auth": object()},  # dowolny obiekt auth (requests.auth.AuthBase itp.)
+    ],
+)
+def test_dane_logowania_nie_ida_na_inny_serwer(publiczny_dns, monkeypatch, kwargs):
+    wyslane = _przekieruj_na(monkeypatch, "https://attacker.example/")
+    with pytest.raises(NiedozwolonyAdres):
+        bezpieczny_http.get("https://ops.epo.example/x", **kwargs)
+    assert [u for u, _h, _a in wyslane] == ["https://ops.epo.example/x"]
+
+
+def test_dane_logowania_przekierowanie_w_obrebie_serwera(publiczny_dns, monkeypatch):
+    wyslane = _przekieruj_na(monkeypatch, "/inna/sciezka")
+    resp = bezpieczny_http.get(
+        "https://ops.epo.example/x", headers={"Authorization": "Bearer t"}
+    )
+    assert resp.status_code == 200
+    assert [u for u, _h, _a in wyslane][-1] == "https://ops.epo.example/inna/sciezka"
+
+
+def test_bez_danych_logowania_przekierowanie_na_inny_serwer(publiczny_dns, monkeypatch):
+    wyslane = _przekieruj_na(monkeypatch, "https://inny.example/")
+    assert bezpieczny_http.get("https://strona.example/").status_code == 200
+    assert [u for u, _h, _a in wyslane][-1] == "https://inny.example/"
+
+
+@pytest.mark.parametrize(
+    "lokalizacja",
+    [
+        "http://169.254.169.254/latest/meta-data/",
+        "http://localhost:8080/",
+        "https://pbn.example/",  # inny schemat niż usługa
+        "http://pbn.example:8080/",  # inny port
+    ],
+)
+def test_usluga_wewnetrzna_nie_przekierowuje_na_inny_serwer(monkeypatch, lokalizacja):
+    wyslane = _przekieruj_na(monkeypatch, lokalizacja)
+    with pytest.raises(NiedozwolonyAdres):
+        bezpieczny_http.get("http://pbn.example/api", tylko_publiczne=False)
+    assert len(wyslane) == 1
+
+
+def test_usluga_wewnetrzna_przekierowanie_w_obrebie_serwera(monkeypatch):
+    wyslane = _przekieruj_na(monkeypatch, "/api/v2")
+    resp = bezpieczny_http.get("http://pbn.example/api", tylko_publiczne=False)
+    assert resp.status_code == 200
+    assert wyslane[-1][0] == "http://pbn.example/api/v2"
+
+
+def test_adres_ip_z_ustawien_bez_dns_i_bez_przekierowan(monkeypatch):
+    monkeypatch.setattr(
+        bezpieczny_http, "rozwiaz_ipv4", lambda h: pytest.fail("bez DNS")
+    )
+    wyslane = _przekieruj_na(monkeypatch, "/x")
+    with pytest.raises(requests.TooManyRedirects):
+        bezpieczny_http.get("https://repo.example/", adres_ip="172.16.1.10")
+    assert len(wyslane) == 1
+
+
+# --- DNS w terminie --------------------------------------------------------
+
+
+def test_zawieszony_dns_konczy_sie_w_terminie(monkeypatch):
+    zwolnij = threading.Event()
+
+    def wolny_dns(host):
+        zwolnij.wait(10)
+        return ["93.184.216.34"]
+
+    monkeypatch.setattr(bezpieczny_http, "rozwiaz_ipv4", wolny_dns)
+    monkeypatch.setattr(
+        bezpieczny_http, "_wyslij_get", lambda url, **k: pytest.fail("bez wysyłki")
+    )
+    start = time.monotonic()
+    try:
+        with pytest.raises(PrzekroczonyCzas):
+            bezpieczny_http.get("https://wolny.example/", timeout=0.5, deadline=1)
+    finally:
+        zwolnij.set()
+    assert time.monotonic() - start < 3
