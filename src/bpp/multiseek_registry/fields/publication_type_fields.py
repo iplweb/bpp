@@ -1,6 +1,7 @@
 """Publication type and format query objects."""
 
 from django.db.models import Q
+from django.utils.translation import gettext_lazy as _
 from mptt.forms import TreeNodeChoiceFieldMixin
 from mptt.settings import DEFAULT_LEVEL_INDICATOR
 from multiseek.logic import (
@@ -20,10 +21,11 @@ from bpp.models.konferencja import Konferencja
 from bpp.multiseek_registry.mixins import BppMultiseekVisibilityMixin
 
 from .constants import UNION, UNION_OPS_ALL
+from .factories import TlumaczoneWartosciMixin
 
 
 class Typ_OdpowiedzialnosciQueryObject(BppMultiseekVisibilityMixin, QueryObject):
-    label = "Typ odpowiedzialności"
+    label = _("Typ odpowiedzialności")
     type = VALUE_LIST
     values = Typ_Odpowiedzialnosci.objects.all()
     ops = [EQUAL, DIFFERENT, UNION]
@@ -52,16 +54,13 @@ class Typ_OdpowiedzialnosciQueryObject(BppMultiseekVisibilityMixin, QueryObject)
         return ret
 
 
-class TypRekorduObject(BppMultiseekVisibilityMixin, ValueListQueryObject):
-    label = "Typ rekordu"
+class TypRekorduObject(
+    TlumaczoneWartosciMixin, BppMultiseekVisibilityMixin, ValueListQueryObject
+):
+    label = _("Typ rekordu")
     field_name = "typ_rekordu"
-    values = ["publikacje", "streszczenia", "inne"]
+    values = [_("publikacje"), _("streszczenia"), _("inne")]
     ops = [EQUAL, DIFFERENT]
-
-    def value_from_web(self, value):
-        if value not in self.values:
-            return
-        return value
 
     def real_query(self, value, operation):
         if value == "publikacje":
@@ -81,6 +80,7 @@ class TypRekorduObject(BppMultiseekVisibilityMixin, ValueListQueryObject):
         return q
 
     def to_djangoql(self, value, operation):
+        value = self.value_from_web(value)  # polskie brzmienie (FD 669)
         neg = str(operation) in {str(o) for o in DIFFERENT_ALL}
         if value == "publikacje":
             frag = "charakter_formalny.publikacja = True"
@@ -98,16 +98,13 @@ class TypRekorduObject(BppMultiseekVisibilityMixin, ValueListQueryObject):
         return frag
 
 
-class CharakterOgolnyQueryObject(BppMultiseekVisibilityMixin, ValueListQueryObject):
-    label = "Charakter formalny ogólny"
+class CharakterOgolnyQueryObject(
+    TlumaczoneWartosciMixin, BppMultiseekVisibilityMixin, ValueListQueryObject
+):
+    label = _("Charakter formalny ogólny")
     field_name = "charakter_formalny_ogolny"
-    values = ["artykuł", "rozdział", "książka", "inne"]
+    values = [_("artykuł"), _("rozdział"), _("książka"), _("inne")]
     ops = [EQUAL, DIFFERENT]
-
-    def value_from_web(self, value):
-        if value not in self.values:
-            return
-        return value
 
     def real_query(self, value, operation):
         if value == "artykuł":
@@ -142,6 +139,7 @@ class CharakterOgolnyQueryObject(BppMultiseekVisibilityMixin, ValueListQueryObje
     }
 
     def to_djangoql(self, value, operation):
+        value = self.value_from_web(value)  # polskie brzmienie (FD 669)
         kod = self._DJANGOQL_OGOLNY.get(value)
         if kod is None:
             return None
@@ -153,7 +151,7 @@ class CharakterFormalnyQueryObject(
     BppMultiseekVisibilityMixin, TreeNodeChoiceFieldMixin, ValueListQueryObject
 ):
     field_name = "charakter_formalny"
-    label = "Charakter formalny"
+    label = _("Charakter formalny")
 
     start_level = 0
 
@@ -237,15 +235,12 @@ class CharakterFormalnyQueryObject(
         return f'charakter_z_podrzednymi__rel {rel_op} "{label} [{obj.pk}]"'
 
 
-class RodzajKonferenckjiQueryObject(BppMultiseekVisibilityMixin, ValueListQueryObject):
-    label = "Rodzaj konferencji"
+class RodzajKonferenckjiQueryObject(
+    TlumaczoneWartosciMixin, BppMultiseekVisibilityMixin, ValueListQueryObject
+):
+    label = _("Rodzaj konferencji")
     field_name = "rodzaj_konferencji"
-    values = ["krajowa", "międzynarodowa", "lokalna"]
-
-    def value_from_web(self, value):
-        if value not in self.values:
-            return
-        return value
+    values = [_("krajowa"), _("międzynarodowa"), _("lokalna")]
 
     def real_query(self, value, operation):
         if value == "krajowa":
@@ -267,6 +262,7 @@ class RodzajKonferenckjiQueryObject(BppMultiseekVisibilityMixin, ValueListQueryO
     }
 
     def to_djangoql(self, value, operation):
+        value = self.value_from_web(value)  # polskie brzmienie (FD 669)
         tk = self._DJANGOQL_TK.get(value)
         if tk is None:
             return None

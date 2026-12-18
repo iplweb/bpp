@@ -4,7 +4,7 @@ from multiseek.logic import Ordering, UnknownField, create_registry
 
 from bpp.models import Rekord
 
-from .dawne_etykiety import aktualna_etykieta
+from .dawne_etykiety import pole_po_etykiecie
 from .fields import *  # noqa
 from .reports import multiseek_report_types
 
@@ -51,8 +51,9 @@ registry.get_default_queryset_for_model = _get_default_queryset_for_model
 # Sortowanie najwyżej na 2 poziomach (multiseek domyślnie daje 3). Formularze
 # zapisane wcześniej z trzecim kryterium działają — trzecie jest pomijane.
 # Etykiety typów raportu i sortowania są tłumaczone (FD 669): formularz
-# zapisuje je NUMEREM pozycji, nie tekstem. Etykiet PÓL nie tłumaczymy —
-# multiseek rozpoznaje pole po etykiecie (patrz ``dawne_etykiety.py``).
+# zapisuje je NUMEREM pozycji, nie tekstem. Etykiety PÓL też są tłumaczone;
+# multiseek rozpoznaje pole po etykiecie, więc szukamy jej we wszystkich
+# językach interfejsu (``dawne_etykiety.pole_po_etykiecie``).
 registry.order_boxes = [_("Sortuj według"), _("następnie")]
 
 
@@ -77,16 +78,16 @@ registry.get_fields = lambda request, registry=registry: _get_fields(registry, r
 
 
 def _get_field_by_name(nazwa, registry=registry):
-    """Pole po etykiecie — także DAWNEJ (patrz ``dawne_etykiety.py``).
+    """Pole po etykiecie — także DAWNEJ albo w innym języku interfejsu
+    (patrz ``dawne_etykiety.py``).
 
     Nieznana etykieta to ``UnknownField`` (bazowa metoda zwraca ``None``,
     przez co odtwarzanie formularza kończyło się ``AttributeError``); widoki
     wyszukiwarki łapią ten wyjątek i czyszczą formularz zamiast zwracać 500.
     """
-    szukana = aktualna_etykieta(nazwa)
-    for pole in registry.fields:
-        if str(pole.label) == szukana:
-            return pole
+    pole = pole_po_etykiecie(nazwa, registry)
+    if pole is not None:
+        return pole
     raise UnknownField(f"Nieznane pole wyszukiwarki: {nazwa!r}")
 
 

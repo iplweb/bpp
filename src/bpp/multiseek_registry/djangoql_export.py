@@ -39,7 +39,10 @@ from multiseek.logic import (
 
 from bpp.djangoql_schema import BppQLSchemaOgraniczony, nazwa_z_aliasem
 from bpp.models import Rekord
-from bpp.multiseek_registry.dawne_etykiety import aktualna_etykieta
+from bpp.multiseek_registry.dawne_etykiety import (
+    pole_po_etykiecie,
+    przetlumacz_warunek,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -414,9 +417,13 @@ def leaf_to_djangoql(registry, leaf, warnings=None):
     """
     if not isinstance(leaf, dict):
         return None
-    field = registry.field_by_name.get(aktualna_etykieta(leaf.get("field")))
+    field = pole_po_etykiecie(leaf.get("field"), registry)
     if field is None:
         return None
+    # Operator i stała wartość w bieżącym języku interfejsu (FD 669) — tak
+    # porównuje je kod pól.
+    leaf = dict(leaf)
+    przetlumacz_warunek(leaf, registry)
     value = leaf.get("value")
     operation = leaf.get("operator")
     if operation is None:

@@ -16,6 +16,13 @@ FD 669 (wersja angielska): multiseek zapisuje w formularzu także OPERATOR
 pasować do listy operatorów pola i warunek przepada. Dlatego przy odczycie
 operator zapisany w innym języku interfejsu zamieniamy na ten sam operator
 w języku bieżącym (``_przetlumacz_warunek``); tak samo wartości „tak”/„nie”.
+
+Tak samo ETYKIETY PÓL: są tłumaczone, a multiseek rozpoznaje pole po
+etykiecie w bieżącym języku. ``pole_po_etykiecie`` znajduje pole po
+etykiecie w dowolnym języku interfejsu (także dawnej, z ``DAWNE_ETYKIETY``),
+a ``popraw_formularz`` przepisuje formularz na etykiety bieżącego języka —
+dzięki temu zapisane formularze i linki z polskimi etykietami działają
+w wersji angielskiej i odwrotnie.
 """
 
 import json
@@ -39,6 +46,31 @@ def aktualna_etykieta(nazwa):
     return DAWNE_ETYKIETY.get(nazwa, nazwa)
 
 
+def pole_po_etykiecie(nazwa, registry=None):
+    """Pole rejestru po etykiecie w DOWOLNYM języku interfejsu (także dawnej
+    etykiecie polskiej), najpierw w bieżącym. ``None``, gdy nie ma takiego.
+    Domyślnie rejestr wyszukiwarki BPP."""
+    if registry is None:
+        # Import leniwy: rejestr importuje ten moduł.
+        from bpp.multiseek_registry import registry
+
+    if not isinstance(nazwa, str):
+        return None
+    szukana = aktualna_etykieta(nazwa)
+    if not hasattr(registry, "fields"):
+        # Rejestr z samym słownikiem ``field_by_name`` (API multiseeka).
+        return registry.field_by_name.get(szukana)
+    for pole in registry.fields:
+        if str(pole.label) == szukana:
+            return pole
+    for kod, _nazwa in settings.LANGUAGES:
+        with translation.override(kod):
+            for pole in registry.fields:
+                if str(pole.label) == szukana:
+                    return pole
+    return None
+
+
 def _tekst_w_biezacym_jezyku(teksty, tekst):
     """``tekst`` z listy tłumaczonych ``teksty`` w bieżącym języku albo ``None``.
 
@@ -57,19 +89,21 @@ def _tekst_w_biezacym_jezyku(teksty, tekst):
     return None
 
 
-def _przetlumacz_warunek(element):
-    """Operator (i wartość pola tak/nie) zapisane w innym języku interfejsu →
-    bieżący język. Porównujemy w obrębie JEDNEGO pola: różne pola mogą mieć
-    operatory o tym samym tekście. Zwraca ``True``, gdy coś zmieniono."""
-    # Import leniwy: rejestr importuje ten moduł.
-    from bpp.multiseek_registry import registry
-
-    pole = registry.field_by_name.get(element.get("field"))
+def _przetlumacz_warunek(element, registry=None):
+    """Etykieta pola, operator i stała wartość (np. tak/nie) zapisane w innym
+    języku interfejsu → bieżący język. Operatory porównujemy w obrębie
+    JEDNEGO pola: różne pola mogą mieć operatory o tym samym tekście.
+    Zwraca ``True``, gdy coś zmieniono."""
+    pole = pole_po_etykiecie(element.get("field"), registry)
     if pole is None:
         return False
     zmieniono = False
+    etykieta = getattr(pole, "label", None)
+    if etykieta is not None and element.get("field") != str(etykieta):
+        element["field"] = str(etykieta)
+        zmieniono = True
     operator = element.get("operator")
-    if pole.ops and isinstance(operator, str):
+    if getattr(pole, "ops", None) and isinstance(operator, str):
         nowy = _tekst_w_biezacym_jezyku(pole.ops, operator)
         if nowy is not None:
             element["operator"] = nowy
@@ -86,6 +120,10 @@ def _przetlumacz_warunek(element):
     return zmieniono
 
 
+#: Publiczna nazwa dla innych modułów (eksport do DjangoQL).
+przetlumacz_warunek = _przetlumacz_warunek
+
+
 def _popraw_galaz(galaz):
     """Podmienia dawne etykiety (i operatory z innego języka interfejsu) w
     (zagnieżdżonej) liście warunków formularza. Zwraca ``True``, gdy coś
@@ -95,12 +133,7 @@ def _popraw_galaz(galaz):
         if isinstance(element, list):
             zmieniono = _popraw_galaz(element) or zmieniono
         elif isinstance(element, dict):
-            etykieta = element.get("field")
-            if isinstance(etykieta, str) and etykieta in DAWNE_ETYKIETY:
-                element["field"] = DAWNE_ETYKIETY[etykieta]
-                etykieta = element["field"]
-                zmieniono = True
-            if isinstance(etykieta, str):
+            if isinstance(element.get("field"), str):
                 zmieniono = _przetlumacz_warunek(element) or zmieniono
     return zmieniono
 

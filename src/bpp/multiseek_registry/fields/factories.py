@@ -1,6 +1,8 @@
 """Factory functions for creating query objects dynamically."""
 
+from django.conf import settings
 from django.db.models import Q
+from django.utils import translation
 from multiseek.logic import (
     DIFFERENT_ALL,
     EQUALITY_OPS_ALL,
@@ -13,6 +15,32 @@ from multiseek.logic import (
 )
 
 from bpp.multiseek_registry.mixins import BppMultiseekVisibilityMixin
+
+
+def wartosc_kanoniczna(wartosci, value):
+    """Polskie brzmienie (msgid) wartości z listy tłumaczonych ``wartosci``,
+    której ``value`` jest brzmieniem w DOWOLNYM języku interfejsu (FD 669);
+    ``None``, gdy ``value`` nie pasuje do żadnej wartości.
+
+    Kod pól porównuje wartości z polskimi napisami (``value == "artykuł"``),
+    a formularz przychodzi z wartością w języku, w którym go zbudowano.
+    """
+    for wartosc in wartosci:
+        for kod, _nazwa in settings.LANGUAGES:
+            with translation.override(kod):
+                if str(wartosc) == value:
+                    with translation.override("pl"):
+                        return str(wartosc)
+    return None
+
+
+class TlumaczoneWartosciMixin:
+    """Pole z listą stałych wartości tłumaczonych (``values`` = leniwe napisy
+    z polskim msgid). ``value_from_web`` zwraca polskie brzmienie — tego
+    oczekują ``real_query`` i ``to_djangoql``."""
+
+    def value_from_web(self, value):
+        return wartosc_kanoniczna(self.values, value)
 
 
 class SafeDecimalQueryObject(DecimalQueryObject):

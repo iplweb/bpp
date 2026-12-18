@@ -1,9 +1,9 @@
 """FD 669: wyszukiwarka (multiseek) i ranking autorów po angielsku.
 
-Etykiety PÓL wyszukiwarki zostają po polsku — multiseek rozpoznaje pole po
-etykiecie (zapisane formularze). Tłumaczymy resztę strony, typy raportu
-i sortowanie. Operator zapisany w formularzu w jednym języku działa po
-przełączeniu na drugi (``dawne_etykiety._przetlumacz_warunek``).
+Tłumaczymy stronę, typy raportu i sortowanie. Operator zapisany
+w formularzu w jednym języku działa po przełączeniu na drugi
+(``dawne_etykiety._przetlumacz_warunek``); etykiety pól — patrz
+``test_fd669_multiseek_en.py``.
 """
 
 import json
