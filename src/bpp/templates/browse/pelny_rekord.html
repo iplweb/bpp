@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% load prace %}
+{% load i18n prace %}
 {# Pełny rekord publikacji w Dublin Core — jak „Pokaż pełny rekord” w DSpace. #}
 {# Tabela pokazuje to, co trafiłoby do repozytorium (adapter i mapowanie pól uczelni). #}
 
 {% block extratitle %}
-    Pełny rekord — {{ rekord.tytul_oryginalny|tekst_bez_html }}
+    {% translate "Pełny rekord" %} — {{ rekord.tytul_oryginalny|tekst_bez_html }}
 {% endblock %}
 
 {# Treść tej strony to powtórzenie strony rekordu — wyszukiwarki mają indeksować tamtą. #}
@@ -17,9 +17,9 @@
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "multiseek:index" %}">Wyszukiwanie</a></li>
+    <li><a href="{% url "multiseek:index" %}">{% translate "Wyszukiwanie" %}</a></li>
     <li><a href="{% url 'bpp:browse_praca_by_slug' rekord.slug %}">{{ rekord.tytul_oryginalny|truncatewords_html:15|safe_tytul|oznacz_jezyk:rekord.jezyk }}</a></li>
-    <li class="current">Pełny rekord</li>
+    <li class="current">{% translate "Pełny rekord" %}</li>
 {% endblock %}
 
 {% block content %}
@@ -28,20 +28,20 @@
             <h2 class="praca-mono__title">{{ rekord.tytul_oryginalny|safe_tytul|oznacz_jezyk:rekord.jezyk }}</h2>
         </div>
         <p class="praca-mono__pelny-rekord">
-            <a href="{% url 'bpp:browse_praca_by_slug' rekord.slug %}">Pokaż prosty rekord</a>
+            <a href="{% url 'bpp:browse_praca_by_slug' rekord.slug %}">{% translate "Pokaż prosty rekord" %}</a>
         </p>
         <div class="praca-mono__card">
             <h3 class="praca-mono__card-title">
-                <span class="fi-list"></span> Pełny rekord (Dublin Core)
+                <span class="fi-list"></span> {% translate "Pełny rekord (Dublin Core)" %}
                 <div class="shaded-hr-div-small"></div>
             </h3>
             {% if wiersze %}
                 <table class="praca-mono__table praca-mono__dublin-core-tabela">
-                    <caption class="show-for-sr">Pełny rekord w formacie Dublin Core</caption>
+                    <caption class="show-for-sr">{% translate "Pełny rekord w formacie Dublin Core" %}</caption>
                     <thead>
                     <tr>
-                        <th scope="col" class="praca-mono__table-cell">Pole DC</th>
-                        <th scope="col" class="praca-mono__table-cell">Wartość</th>
+                        <th scope="col" class="praca-mono__table-cell">{% translate "Pole DC" %}</th>
+                        <th scope="col" class="praca-mono__table-cell">{% translate "Wartość" %}</th>
                     </tr>
                     </thead>
                     <tbody>
@@ -54,7 +54,7 @@
                     </tbody>
                 </table>
             {% else %}
-                <p>Brak metadanych Dublin Core dla tego rekordu.</p>
+                <p>{% translate "Brak metadanych Dublin Core dla tego rekordu." %}</p>
             {% endif %}
         </div>
     </div>

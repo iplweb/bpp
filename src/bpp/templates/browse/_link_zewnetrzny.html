@@ -3,6 +3,7 @@
 {# kopiuj (tekst do schowka), tytul_kopiuj, tytul_otworz, dopisek (opcjonalny). #}
 {# Nazwa i „Otwórz” to zwykłe linki: działa środkowy przycisk i „otwórz w nowej karcie”. #}
 {# „Otwórz” powtarza link z nazwy, więc jest poza kolejnością Tab i czytnikiem ekranu. #}
+{% load i18n %}
 <li class="external-link-item {{ klasa }}">
     <span class="link-icon {{ ikona }}" aria-hidden="true"></span>
     {% if url %}
@@ -22,7 +23,7 @@
         {% if url %}
             <a class="button open-button" href="{{ url }}" target="_blank" rel="noopener"
                tabindex="-1" aria-hidden="true">
-                <i class="fi-arrow-right"></i> Otwórz
+                <i class="fi-arrow-right"></i> {% translate "Otwórz" %}
             </a>
         {% endif %}
     </div>
