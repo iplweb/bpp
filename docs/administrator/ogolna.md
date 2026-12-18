@@ -62,6 +62,38 @@ w systemie (np. „Instytuty”, jeśli wydział nazywa się u Was „instytut�
 Pozostałe kafle, menu „przeglądaj” i indeks jednostek (`/bpp/jednostki/`)
 się nie zmieniają. Opcja jest domyślnie wyłączona.
 
+#### Liczniki na stronie głównej
+
+Nad sekcją „Przeglądaj bazę publikacji” strona główna może pokazywać pasek
+liczników — „baza w liczbach”. Domyślnie paska nie ma. Żeby go włączyć:
+
+1. otwórz Redagowanie ➡ Struktura ➡ Uczelnia i kliknij swoją uczelnię,
+2. na zakładce „Wygląd”, w sekcji „Strona główna”, w polu
+   **„Liczniki na stronie głównej”** zaznacz liczniki, które chcesz pokazać,
+3. zapisz rekord.
+
+Do wyboru:
+
+| Licznik | Co liczy |
+|---|---|
+| Rekordy w bazie (wszystkie typy) | wszystkie rekordy uczelni: artykuły, książki, rozdziały, patenty, prace doktorskie i habilitacyjne |
+| Artykuły (wydawnictwa ciągłe) | rekordy typu „wydawnictwo ciągłe” |
+| Książki i rozdziały (wydawnictwa zwarte) | rekordy typu „wydawnictwo zwarte” |
+| Prace doktorskie | prace doktorskie |
+| Prace habilitacyjne | prace habilitacyjne |
+| Autorzy z uczelni | autorzy z co najmniej jedną pracą zapisaną na jednostkę uczelni (bez jednostek obcych i bez autorów ukrytych w indeksie); prowadzi do indeksu autorów |
+| Jednostki (widoczne) | widoczne jednostki uczelni — tyle, ile pokazuje indeks jednostek; prowadzi do indeksu jednostek |
+| Źródła (czasopisma z pracami uczelni) | czasopisma, w których ukazała się co najmniej jedna praca uczelni; prowadzi do indeksu źródeł |
+| Zakres lat (od–do) | rok najstarszego i najnowszego rekordu; prowadzi do przeglądania wg lat |
+
+Liczniki pokazują się zawsze w tej kolejności, niezależnie od kolejności
+zaznaczania. Liczby dotyczą tylko tej uczelni (w instalacji z kilkoma
+uczelniami każda widzi swoje) i pomijają rekordy o statusach korekty
+ukrytych w kanale „podgląd” (tabela **„Ukryj status korekty”** w tym
+samym rekordzie uczelni). Są liczone z pamięci podręcznej strony głównej,
+więc po dodaniu rekordów mogą się zaktualizować z opóźnieniem do godziny. Odznaczenie wszystkich liczników
+ukrywa pasek.
+
 #### Ukrywanie autorów na stronach jednostek
 
 Aby ukryć autora na liście autorów na stronie jednostki (np. doktoranta albo

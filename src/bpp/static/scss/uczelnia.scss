@@ -46,6 +46,53 @@ button.uczelnia__button--invisible.main-page-button-secondary {
     display: inline-block;
 }
 
+// FD#635: pasek liczników nad „Przeglądaj bazę publikacji”. Siatka CSS
+// (jak kafle niżej), nie komórki Foundation: liczba liczników zależy od
+// konfiguracji uczelni, a auto-fit sam dzieli wiersz i zawija na wąskich
+// ekranach. Tło przezroczyste — działa w każdym motywie i w trybie ciemnym.
+.uczelnia__liczniki {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: 1rem;
+    margin: 1.5rem 0 0;
+    text-align: center;
+}
+
+.uczelnia__licznik {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0.5rem;
+    border-radius: 8px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.uczelnia__licznik--link:hover,
+.uczelnia__licznik--link:focus-visible {
+    background: rgba($primary-color, 0.08);
+    text-decoration: none;
+}
+
+.uczelnia__licznik-ikona {
+    font-size: 1.75rem;
+    line-height: 1;
+    color: $primary-color;
+}
+
+.uczelnia__licznik-wartosc {
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+    color: $primary-color;
+}
+
+.uczelnia__licznik-etykieta {
+    font-size: 0.9rem;
+    color: #6c757d;
+}
+
 // Browse panels section
 .uczelnia__browse-section {
     margin-top: 40px;

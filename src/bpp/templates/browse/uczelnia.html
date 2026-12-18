@@ -79,6 +79,28 @@
         </div>
     </div>
 
+    {# FD#635: pasek liczników (Uczelnia → „Liczniki na stronie głównej”). #}
+    {# Lista pusta = nic nie wybrano, paska nie ma. #}
+    {% if liczniki %}
+        <section class="uczelnia__liczniki" aria-label="Baza w liczbach">
+            {% for licznik in liczniki %}
+                {% if licznik.url %}
+                    <a href="{{ licznik.url }}" class="uczelnia__licznik uczelnia__licznik--link">
+                {% else %}
+                    <div class="uczelnia__licznik">
+                {% endif %}
+                    <i class="{{ licznik.ikona }} uczelnia__licznik-ikona" aria-hidden="true"></i>
+                    <span class="uczelnia__licznik-wartosc">{{ licznik.wartosc }}</span>
+                    <span class="uczelnia__licznik-etykieta">{{ licznik.etykieta }}</span>
+                {% if licznik.url %}
+                    </a>
+                {% else %}
+                    </div>
+                {% endif %}
+            {% endfor %}
+        </section>
+    {% endif %}
+
     <!-- Browse panels -->
     <div class="grid-x grid-margin-x uczelnia__browse-section">
         <div class="small-12 cell">

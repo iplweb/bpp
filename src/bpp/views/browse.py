@@ -53,6 +53,7 @@ from bpp.cache_strony_glownej import (
     generacja_strony_glownej,
     uniewaznij_strone_glowna,
 )
+from bpp.liczniki_strony_glownej import policz_liczniki
 from bpp.models import (
     Autor,
     Jednostka,
@@ -239,9 +240,11 @@ def get_uczelnia_context_data(uczelnia, article_slug=None):
 
         # Bez ``.distinct()`` COUNT może pójść index-only scanem zamiast
         # hashować 49 kolumn na wiersz; dedup — jak wyżej — jest w helperze.
-        context["total_rekord_count"] = scope_rekord_do_uczelni(
-            widoczne_rekordy, uczelnia
-        ).count()
+        rekordy_uczelni = scope_rekord_do_uczelni(widoczne_rekordy, uczelnia)
+        context["total_rekord_count"] = rekordy_uczelni.count()
+        # FD#635: pasek liczników — pusta lista, gdy uczelnia nic nie wybrała
+        # (wtedy bez żadnych dodatkowych zapytań).
+        context["liczniki"] = policz_liczniki(uczelnia, rekordy_uczelni)
         context["current_year"] = timezone.now().date().year
 
     return context
