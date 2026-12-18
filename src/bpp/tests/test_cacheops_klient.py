@@ -1,3 +1,5 @@
+import threading
+
 import redis
 from django.conf import settings
 from funcy import LazyObject
@@ -37,5 +39,39 @@ def test_utworz_klienta_cacheops_drugi_raz_bez_zmian():
     assert utworz_klienta_cacheops(klient).connection_pool is pula
 
 
-def test_cacheops_degraduje_przy_braku_redisa():
-    assert settings.CACHEOPS_DEGRADE_ON_FAILURE is True
+def test_klient_utworzony_wczesniej_nie_powstaje_ponownie_w_watkach():
+    """Po ``utworz_klienta_cacheops`` równoległe pierwsze użycia nie tworzą
+    kolejnych klientów (bez wcześniejszego utworzenia: zwykle kilka na 16)."""
+    utworzone = []
+
+    def init():
+        klient = redis.Redis(host="127.0.0.1", port=1)
+        utworzone.append(klient)
+        return klient
+
+    klient = utworz_klienta_cacheops(LazyObject(init))
+    bariera = threading.Barrier(16)
+    bledy = []
+
+    def watek():
+        bariera.wait(timeout=10)
+        try:
+            klient.connection_pool  # noqa: B018
+        except AttributeError as e:  # objaw wyścigu w LazyObject
+            bledy.append(e)
+
+    watki = [threading.Thread(target=watek) for _ in range(16)]
+    for w in watki:
+        w.start()
+    for w in watki:
+        w.join(timeout=10)
+
+    assert not any(w.is_alive() for w in watki)
+    assert bledy == []
+    assert len(utworzone) == 1
+
+
+def test_cacheops_bez_degradacji_przy_braku_redisa():
+    """Awaria Redisa ma być widoczna (500/503 i GlitchTip), a nie maskowana
+    cichym czytaniem z bazy — na tym opiera się m.in. ``mcp_server.routing``."""
+    assert not getattr(settings, "CACHEOPS_DEGRADE_ON_FAILURE", False)

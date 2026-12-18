@@ -3,6 +3,8 @@ import urllib
 import django_tables2 as tables
 from django.template.defaultfilters import safe
 from django.urls import reverse
+from django.utils.translation import gettext
+from django.utils.translation import gettext_lazy as _
 from django_tables2 import Column
 
 from bpp.models import CHARAKTER_SLOTY
@@ -42,7 +44,7 @@ class RaportCommonMixin:
 class RaportSlotowAutorTable(RaportCommonMixin, tables.Table):
     class Meta:
         attrs = {"class": "small-table"}
-        empty_text = "Brak danych"
+        empty_text = _("Brak danych")
         model = Cache_Punktacja_Autora_Query_View
         fields = (
             "tytul_oryginalny",
@@ -58,32 +60,32 @@ class RaportSlotowAutorTable(RaportCommonMixin, tables.Table):
             "slot",
         )
 
-    tytul_oryginalny = Column("Tytuł oryginalny", "rekord")
+    tytul_oryginalny = Column(_("Tytuł oryginalny"), "rekord")
     autorzy = Column(
-        "Autorzy",
+        _("Autorzy"),
         "rekord__opis_bibliograficzny_zapisani_autorzy_cache",
         orderable=False,
     )
-    rok = Column("Rok", "rekord__rok", orderable=True)
+    rok = Column(_("Rok"), "rekord__rok", orderable=True)
     dyscyplina = Column(orderable=False)
-    punkty_kbn = Column("Punkty MNiSW", "rekord__punkty_kbn")
+    punkty_kbn = Column(_("Punkty MNiSW"), "rekord__punkty_kbn")
     zrodlo_informacje = Column(
-        "Źródło / informacje", "rekord", empty_values=(), orderable=False
+        _("Źródło / informacje"), "rekord", empty_values=(), orderable=False
     )
-    pkdaut = SummingColumn("Punkty dla autora", "pkdaut")
+    pkdaut = SummingColumn(_("Punkty dla autora"), "pkdaut")
     slot = SummingColumn("Slot")
     autorzy_z_dyscypliny = Column(
-        "Autorzy z dyscypliny",
+        _("Autorzy z dyscypliny"),
         "zapisani_autorzy_z_dyscypliny",
         orderable=False,
     )
     liczba_autorow_z_dyscypliny = Column(
-        "Liczba autorów z dyscypliny",
+        _("Liczba autorów z dyscypliny"),
         "zapisani_autorzy_z_dyscypliny",
         orderable=False,
     )
     liczba_wszystkich_autorow = Column(
-        "Liczba wszystkich autorów",
+        _("Liczba wszystkich autorów"),
         "rekord__opis_bibliograficzny_autorzy_cache",
         orderable=False,
     )
@@ -95,7 +97,7 @@ class RaportSlotowAutorTable(RaportCommonMixin, tables.Table):
 
 class RaportSlotowUczelniaBezJednostekIWydzialowTable(tables.Table):
     class Meta:
-        empty_text = "Brak danych"
+        empty_text = _("Brak danych")
         model = RaportSlotowUczelniaWiersz
         fields = (
             "autor",
@@ -109,14 +111,14 @@ class RaportSlotowUczelniaBezJednostekIWydzialowTable(tables.Table):
             "avg",
         )
 
-    pkd_aut_sum = DecimalColumn("Suma punktów dla autora")
+    pkd_aut_sum = DecimalColumn(_("Suma punktów dla autora"))
     slot = DecimalColumn("Slot")
-    avg = Column("Średnio punktów dla autora na slot")
+    avg = Column(_("Średnio punktów dla autora na slot"))
     dyscyplina = Column()
     pbn_id = Column("PBN ID", "autor__pbn_id")
     orcid = Column("ORCID", "autor__orcid")
-    system_kadrowy_id = Column("System kadrowy ID", "autor__system_kadrowy_id")
-    jednostka = Column("Aktualna jednostka")
+    system_kadrowy_id = Column(_("System kadrowy ID"), "autor__system_kadrowy_id")
+    jednostka = Column(_("Aktualna jednostka"))
 
     def __init__(self, od_roku, do_roku, slot, *args, **kw):
         self.od_roku = od_roku
@@ -154,7 +156,7 @@ class RaportSlotowUczelniaBezJednostekIWydzialowTable(tables.Table):
 
 class RaportSlotowUczelniaTable(RaportSlotowUczelniaBezJednostekIWydzialowTable):
     class Meta:
-        empty_text = "Brak danych"
+        empty_text = _("Brak danych")
         model = RaportSlotowUczelniaWiersz
         fields = (
             "autor",
@@ -169,14 +171,14 @@ class RaportSlotowUczelniaTable(RaportSlotowUczelniaBezJednostekIWydzialowTable)
             "avg",
         )
 
-    jednostka = Column("Jednostka")
+    jednostka = Column(_("Jednostka"))
 
-    wydzial = Column("Wydział", accessor="jednostka__wydzial__nazwa")
+    wydzial = Column(_("Wydział"), accessor="jednostka__wydzial__nazwa")
 
 
 class RaportSlotowZerowyTable(tables.Table):
     class Meta:
-        empty_text = "Brak danych"
+        empty_text = _("Brak danych")
         model = RaportZerowyEntry
         fields = (
             "autor",
@@ -189,11 +191,22 @@ class RaportSlotowZerowyTable(tables.Table):
             "dyscyplina_naukowa",
         )
 
+    # Nagłówki jawnie (FD 669): domyślne brałyby verbose_name pól modeli,
+    # które nie są tłumaczone.
+    autor = Column(_("Autor"))
+    autor__aktualna_jednostka = Column(_("Aktualna jednostka"))
+    autor__pbn_id = Column(_("[Przestarzałe] Identyfikator PBN"))
+    autor__system_kadrowy_id = Column(_("Identyfikator w systemie kadrowym"))
+    autor__pbn_uid_id = Column("PBN UID")
+    autor__orcid = Column(_("Identyfikator ORCID"))
+    lata = Column(_("Lata"))
+    dyscyplina_naukowa = Column(_("Dyscyplina naukowa"))
+
 
 class RaportSlotowEwaluacjaTable(RaportCommonMixin, tables.Table):
     class Meta:
         attrs = {"class": "very-small-table"}
-        empty_text = "Brak danych"
+        empty_text = _("Brak danych")
         model = RaportUczelniaEwaluacjaView
         fields = (
             "id",
@@ -231,39 +244,41 @@ class RaportSlotowEwaluacjaTable(RaportCommonMixin, tables.Table):
             "slot",
         )
 
-    id = Column("ID publikacji", "rekord__id")
-    tytul_oryginalny = Column("Tytuł oryginalny", "rekord")
+    id = Column(_("ID publikacji"), "rekord__id")
+    tytul_oryginalny = Column(_("Tytuł oryginalny"), "rekord")
     pbn_uid_id = Column("PBN UID", "rekord__pbn_uid_id")
     autorzy = Column(
-        "Autorzy",
+        _("Autorzy"),
         "rekord__opis_bibliograficzny_zapisani_autorzy_cache",
         orderable=False,
     )
     aktualna_jednostka = Column(
-        "Aktualna jednostka", "autorzy__autor__aktualna_jednostka__nazwa"
+        _("Aktualna jednostka"), "autorzy__autor__aktualna_jednostka__nazwa"
     )
     aktualny_wydzial = Column(
-        "Aktualny wydział",
+        _("Aktualny wydział"),
         "autorzy__autor__aktualna_jednostka__wydzial__nazwa",
     )
 
-    afiliowana_jednostka = Column("Afiliowana jednostka", "autorzy__jednostka__nazwa")
-    afiliowany_wydzial = Column(
-        "Afiliowany wydział", "autorzy__jednostka__wydzial__nazwa"
+    afiliowana_jednostka = Column(
+        _("Afiliowana jednostka"), "autorzy__jednostka__nazwa"
     )
-    rok = Column("Rok", "rekord__rok", orderable=True)
+    afiliowany_wydzial = Column(
+        _("Afiliowany wydział"), "autorzy__jednostka__wydzial__nazwa"
+    )
+    rok = Column(_("Rok"), "rekord__rok", orderable=True)
     zrodlo_informacje = None
     # Column(
     #    "Źródło / informacje", "rekord", empty_values=(), orderable=False
     # )
     zrodlo_lub_wydawnictwo_nadrzedne = Column(
-        "Zródło lub wydawnictwo nadrzędne", "rekord", orderable=False
+        _("Zródło lub wydawnictwo nadrzędne"), "rekord", orderable=False
     )
-    informacje = Column("Informacje", "rekord")
+    informacje = Column(_("Informacje"), "rekord")
 
-    upowaznienie_pbn = Column("Upoważnienie PBN", "autorzy")
+    upowaznienie_pbn = Column(_("Upoważnienie PBN"), "autorzy")
 
-    profil_orcid = Column("Profil ORCID", "autorzy")
+    profil_orcid = Column(_("Profil ORCID"), "autorzy")
 
     def render_upowaznienie_pbn(self, value):
         return value.upowaznienie_pbn
@@ -289,57 +304,70 @@ class RaportSlotowEwaluacjaTable(RaportCommonMixin, tables.Table):
             return value.szczegoly
         return value.informacje
 
-    rodzaj_publikacji = Column("Rodzaj", "rekord")
-    typ_kbn = Column("Typ MNiSW", "rekord__typ_kbn__nazwa")
+    rodzaj_publikacji = Column(_("Rodzaj"), "rekord")
+    typ_kbn = Column(
+        _("Typ MNiSW"),
+        "rekord__typ_kbn__nazwa_wyswietlana",
+        order_by=("rekord__typ_kbn__nazwa",),
+    )
     liczba_autorow_z_dyscypliny = Column(
-        "Liczba autorów z dyscypliny",
+        _("Liczba autorów z dyscypliny"),
         "autorzy_z_dyscypliny",
         orderable=False,
     )
     liczba_wszystkich_autorow = Column(
-        "Liczba wszystkich autorów",
+        _("Liczba wszystkich autorów"),
         "rekord__opis_bibliograficzny_autorzy_cache",
         orderable=False,
     )
     punkty_pk = Column("PK", "rekord__punkty_kbn")
     impact_factor = Column("IF", "rekord__impact_factor")
-    autor = Column("Autor ewaluowany", "autorzy__autor")
-    funkcja = Column("Funkcja", "autorzy__autor__aktualna_funkcja__nazwa")
+    autor = Column(_("Autor ewaluowany"), "autorzy__autor")
+    funkcja = Column(_("Funkcja"), "autorzy__autor__aktualna_funkcja__nazwa")
     pbn_id = Column("PBN ID", "autorzy__autor__pbn_id")
     orcid = Column("ORCID", "autorzy__autor__orcid")
     dyscyplina = Column(
-        "Dyscyplina 1", "autor_dyscyplina__dyscyplina_naukowa", orderable=False
+        _("Dyscyplina 1"), "autor_dyscyplina__dyscyplina_naukowa", orderable=False
     )
     procent_dyscypliny = Column(
-        "% dyscypliny 1", "autor_dyscyplina__procent_dyscypliny", orderable=False
+        _("% dyscypliny 1"), "autor_dyscyplina__procent_dyscypliny", orderable=False
     )
     subdyscyplina = Column(
-        "Dyscyplina 2", "autor_dyscyplina__subdyscyplina_naukowa", orderable=False
+        _("Dyscyplina 2"), "autor_dyscyplina__subdyscyplina_naukowa", orderable=False
     )
     procent_subdyscypliny = Column(
-        "% dyscypliny 2",
+        _("% dyscypliny 2"),
         "autor_dyscyplina__procent_subdyscypliny",
         orderable=False,
     )
-    dyscyplina_rekordu = Column("dyscyplina rekordu", "autorzy__dyscyplina_naukowa")
-    pkdaut = SummingColumn("Punkty dla autora", "pkdaut")
+    dyscyplina_rekordu = Column(_("dyscyplina rekordu"), "autorzy__dyscyplina_naukowa")
+    pkdaut = SummingColumn(_("Punkty dla autora"), "pkdaut")
     slot = SummingColumn("Slot")
 
-    kwartyl_w_wos = Column("Kwartyl WoS", accessor="rekord__kwartyl_w_wos")
+    kwartyl_w_wos = Column(_("Kwartyl WoS"), accessor="rekord__kwartyl_w_wos")
     licencja_openaccess = Column(
-        "Licencja OpenAccess", accessor="rekord__openaccess_licencja"
+        _("Licencja OpenAccess"), accessor="rekord__openaccess_licencja"
     )
-    kwartyl_w_scopus = Column("Kwartyl SCOPUS", accessor="rekord__kwartyl_w_scopus")
+    kwartyl_w_scopus = Column(_("Kwartyl SCOPUS"), accessor="rekord__kwartyl_w_scopus")
 
     def render_liczba_autorow_z_dyscypliny(self, value):
         if value:
             return len(value)
 
+    # Etykiety kwartyli („brak”, „Q1”…) są w choices modelu bez gettext.
+    def render_kwartyl_w_wos(self, value):
+        return gettext(value)
+
+    def render_kwartyl_w_scopus(self, value):
+        return gettext(value)
+
     def render_rodzaj_publikacji(self, value):
         if value.charakter_formalny.charakter_sloty:
-            return CHARAKTER_SLOTY[value.charakter_formalny.charakter_sloty]
+            # Etykiety CHARAKTER_SLOTY są w choices modelu (bez gettext, żeby
+            # nie generować migracji) — tłumaczymy je przy wyświetlaniu.
+            return gettext(CHARAKTER_SLOTY[value.charakter_formalny.charakter_sloty])
         if hasattr(value, "zrodlo_id") and value.zrodlo_id is not None:
-            return "Artykuł"
+            return gettext("Artykuł")
 
     def render_autorzy(self, value):
         if value:
@@ -351,7 +379,7 @@ class RaportSlotowEwaluacjaTable(RaportCommonMixin, tables.Table):
         return value
 
     system_kadrowy_id = Column(
-        "System kadrowy ID", accessor="autorzy__autor__system_kadrowy_id"
+        _("System kadrowy ID"), accessor="autorzy__autor__system_kadrowy_id"
     )
 
 
@@ -359,7 +387,7 @@ class RaportEwaluacjaUpowaznieniaTable(RaportSlotowEwaluacjaTable):
     class Meta:
         attrs = {"class": "very-small-table"}
         model = RaportEwaluacjaUpowaznieniaView
-        empty_text = "Brak danych"
+        empty_text = _("Brak danych")
         fields = (
             "id",
             "tytul_oryginalny",

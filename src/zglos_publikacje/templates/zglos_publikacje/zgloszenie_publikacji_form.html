@@ -24,7 +24,7 @@
     <div class="formdefaults-wrap">{% bpp_formdefaults_button wizard.form %}</div>
     <form action="" method="post" id="form-container" enctype="multipart/form-data">{% csrf_token %}
         <fieldset class="fieldset">
-            <legend>Formularz {{ wizard.steps.step1 }} z {{ wizard.steps.count }}</legend>
+            <legend>{% blocktranslate with numer=wizard.steps.step1 liczba=wizard.steps.count %}Formularz {{ numer }} z {{ liczba }}{% endblocktranslate %}</legend>
             <!-- wizard.management_form -->
             {{ wizard.management_form }}
             {% if wizard.form.forms %}
@@ -52,7 +52,7 @@
         {% if wizard.steps.prev %}
             <button name="wizard_goto_step" type="submit" class="button success"
                     value="{{ wizard.steps.prev }}">
-                <span class="font: fi-arrow-left"></span> poprzedni krok
+                <span class="font: fi-arrow-left"></span> {% translate "poprzedni krok" %}
             </button>
         {% endif %}
         {% if wizard.steps.next %}

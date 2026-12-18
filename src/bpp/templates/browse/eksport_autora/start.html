@@ -12,7 +12,7 @@
 
         <div class="callout">
             <p><strong>{% translate "Autor:" %}</strong> {{ autor }}</p>
-            <p><strong>{% translate "Format:" %}</strong> {{ nazwa_formatu }}</p>
+            <p><strong>{% translate "Format:" %}</strong> {% translate nazwa_formatu %}</p>
         </div>
 
         {# Zadanie startuje dopiero POST-em — GET (np. crawler idący po linkach) #}
@@ -44,7 +44,7 @@
             <button type="submit"
                     class="button primary"
                     {% if form.captcha %}hidden data-czeka-na-altcha{% endif %}>
-                <span class="fi-download"></span> {% blocktranslate %}Generuj plik {{ nazwa_formatu }}{% endblocktranslate %}
+                <span class="fi-download"></span> {% translate nazwa_formatu as nazwa_formatu_t %}{% blocktranslate with nazwa_formatu=nazwa_formatu_t %}Generuj plik {{ nazwa_formatu }}{% endblocktranslate %}
             </button>
         </form>
 

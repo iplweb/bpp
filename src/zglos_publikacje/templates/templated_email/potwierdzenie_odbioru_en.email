@@ -1,0 +1,13 @@
+{% block subject %}{% if po_poprawkach %}We have received your corrected publication submission{% else %}We have received your publication submission{% endif %} - {{ object.tytul_oryginalny|truncatechars:150 }}{% endblock %}
+{% block plain %}
+  Hello,
+
+  {% if po_poprawkach %}thank you for correcting your publication submission{% else %}thank you for submitting your publication{% endif %}:
+
+  {{ object.tytul_oryginalny }}
+
+  The Library team has been notified and will process your submission.
+  Once the publication has been added to the BPP database, you will receive another message.
+
+  This message was sent automatically, please do not reply to it.
+{% endblock %}

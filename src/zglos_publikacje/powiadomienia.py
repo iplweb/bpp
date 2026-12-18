@@ -8,12 +8,18 @@ Zgłaszający dostaje:
   ustawi status „zaakceptowany” w adminie albo importer prac oznaczy je jako
   „zaimportowane”. Gdy znamy rekord, mail zawiera link do niego.
 
+Maile idą w języku zgłoszenia (FD 669, ``Zgloszenie_Publikacji.jezyk``):
+zgłoszenie złożone w angielskiej wersji strony dostaje szablony ``*_en``.
+Mail do redakcji (``nowe_zgloszenie``) jest zawsze po polsku.
+
 Błąd wysyłki nie może wywrócić zapisu zgłoszenia ani importu, więc jest
 logowany z tracebackiem i zgłaszany do monitoringu, a funkcja zwraca
 ``False``.
 """
 
 import logging
+
+from django.utils import translation
 
 from bpp.poczta import wyslij_szablon
 from bpp.util import zaloguj_polkniety_wyjatek
@@ -41,16 +47,40 @@ def _uczelnia(zgloszenie, site_url):
     )
 
 
+def nazwa_szablonu(template_name, zgloszenie):
+    """Szablon maila do zgłaszającego w języku zgłoszenia (FD 669)."""
+    if zgloszenie.jezyk_maili == "en":
+        return f"{template_name}_en"
+    return template_name
+
+
+def wyslij_do_zglaszajacego(uczelnia, template_name, zgloszenie, context, headers=None):
+    """``wyslij_szablon`` do zgłaszającego — w języku zgłoszenia (FD 669).
+
+    Mail renderuje się w ``translation.override`` języka zgłoszenia, więc
+    daty i teksty w szablonie nie zależą od języka bieżącego żądania (np.
+    zwrot wysyłany z panelu, który jest zawsze po polsku).
+    """
+    with translation.override(zgloszenie.jezyk_maili):
+        return wyslij_szablon(
+            uczelnia,
+            nazwa_szablonu(template_name, zgloszenie),
+            [zgloszenie.email],
+            {"object": zgloszenie, **context},
+            headers=headers,
+        )
+
+
 def _wyslij(template_name, zgloszenie, context):
     if not zgloszenie.email:
         return False
     try:
         # FD#672: nadawca i serwer SMTP uczelni, do której trafiło zgłoszenie.
-        wyslij_szablon(
+        wyslij_do_zglaszajacego(
             _uczelnia(zgloszenie, context.get("site_url")),
             template_name,
-            [zgloszenie.email],
-            {"object": zgloszenie, **context},
+            zgloszenie,
+            context,
         )
     except Exception:
         # Wysyłka maila to efekt uboczny — zgłoszenie/rekord już zapisane.

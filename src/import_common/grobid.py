@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 
 import requests
 from django.conf import settings
+from django.utils.translation import gettext
 
 logger = logging.getLogger(__name__)
 #: Czasy odczytu PDF — wspólny logger z importerem i „Zgłoś publikację”.
@@ -231,7 +232,7 @@ def parsuj_tei(xml: str | bytes) -> MetadanePdf:
     try:
         root = ET.fromstring(xml)
     except ET.ParseError as e:
-        raise GrobidError("GROBID zwrócił nieczytelną odpowiedź.") from e
+        raise GrobidError(gettext("GROBID zwrócił nieczytelną odpowiedź.")) from e
 
     wynik = MetadanePdf()
     header = root.find(f"{TEI}teiHeader")
@@ -261,7 +262,9 @@ def metadane_z_pdf(dane: bytes, nazwa: str = "plik.pdf") -> MetadanePdf | None:
     """
     url = grobid_url()
     if not url:
-        raise GrobidError("Odczyt danych z PDF nie jest włączony na tym serwerze.")
+        raise GrobidError(
+            gettext("Odczyt danych z PDF nie jest włączony na tym serwerze.")
+        )
 
     start = time.monotonic()
     try:
@@ -280,12 +283,12 @@ def metadane_z_pdf(dane: bytes, nazwa: str = "plik.pdf") -> MetadanePdf | None:
             time.monotonic() - start,
         )
         raise GrobidError(
-            "Usługa odczytu PDF (GROBID) nie odpowiedziała na czas."
+            gettext("Usługa odczytu PDF (GROBID) nie odpowiedziała na czas.")
         ) from e
     except requests.ConnectionError as e:
         logger.warning("GROBID niedostępny pod %s: %s", url, e)
         raise GrobidError(
-            "Usługa odczytu PDF (GROBID) jest niedostępna. Spróbuj później."
+            gettext("Usługa odczytu PDF (GROBID) jest niedostępna. Spróbuj później.")
         ) from e
 
     logger_czasow.info(
@@ -302,14 +305,19 @@ def metadane_z_pdf(dane: bytes, nazwa: str = "plik.pdf") -> MetadanePdf | None:
     # 503: wszystkie wątki GROBID-a zajęte — zalecane ponowienie.
     if res.status_code == 503:
         raise GrobidError(
-            "Usługa odczytu PDF (GROBID) jest w tej chwili zajęta. "
-            "Spróbuj ponownie za chwilę."
+            gettext(
+                "Usługa odczytu PDF (GROBID) jest w tej chwili zajęta. "
+                "Spróbuj ponownie za chwilę."
+            )
         )
     if res.status_code != 200:
         logger.warning("GROBID zwrócił HTTP %s: %s", res.status_code, res.text[:500])
         raise GrobidError(
-            f"Usługa odczytu PDF (GROBID) zwróciła błąd (HTTP {res.status_code}). "
-            "Plik może być uszkodzony albo zabezpieczony."
+            gettext(
+                "Usługa odczytu PDF (GROBID) zwróciła błąd (HTTP %(kod)s). "
+                "Plik może być uszkodzony albo zabezpieczony."
+            )
+            % {"kod": res.status_code}
         )
 
     wynik = parsuj_tei(res.content)

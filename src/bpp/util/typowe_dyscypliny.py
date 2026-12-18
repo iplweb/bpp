@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from django.core.cache import cache
 from django.db.models import Count
 from django.utils import timezone
+from django.utils.translation import gettext
 
 CACHE_KEY = "bpp:typowe_dyscypliny:v1"
 
@@ -167,10 +168,15 @@ class PropozycjaDyscyplin:
 
     def opis_zrodla(self):
         if self.zrodlo == ZRODLO_ROK_AUTORA:
-            return f"dyscypliny autora z roku {self.rok_zrodla}"
+            return gettext("dyscypliny autora z roku %(rok)s") % {
+                "rok": self.rok_zrodla
+            }
         if self.zrodlo == ZRODLO_TYPOWE:
-            return f"typowe dla uczelni (prace z lat {self.rok_od}–{self.rok_do})"
-        return "wszystkie dyscypliny"
+            return gettext("typowe dla uczelni (prace z lat %(od)s–%(do)s)") % {
+                "od": self.rok_od,
+                "do": self.rok_do,
+            }
+        return gettext("wszystkie dyscypliny")
 
 
 def propozycja_dla_autora_bez_przypisania(autor_id, rok, uczelnia=None):

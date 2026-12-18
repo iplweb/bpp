@@ -1,0 +1,15 @@
+{% block subject %}Request for corrections to your publication submission of {{ object.utworzono }} - {{ object.tytul_oryginalny }}{% endblock %}
+{% block plain %}
+  Hello,
+
+  having reviewed your publication submission "{{object.tytul_oryginalny}}", we kindly ask you
+  to make the following corrections:
+
+  {{ object.przyczyna_zwrotu }}
+
+  Please correct your submission at the following address:
+
+    {% url "zglos_publikacje:edycja_zgloszenia" object.kod_do_edycji as adres_edycji %}https://{{ site_url }}{% url "set_language" %}?language=en&next={{ adres_edycji|urlencode }}
+
+  Thank you!
+{% endblock %}

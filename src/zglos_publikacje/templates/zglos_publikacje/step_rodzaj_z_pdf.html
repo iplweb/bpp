@@ -18,15 +18,15 @@
                     <span class="zglos-z-pdf-uwaga">{% translate "— dołączony do zgłoszenia" %}</span>
                 </dd>
                 <dt>{% translate "Tytuł" %}</dt>
-                <dd>{{ dane_z_pdf.pola.tytul_oryginalny|default:"— nie odczytano" }}</dd>
+                <dd>{% if dane_z_pdf.pola.tytul_oryginalny %}{{ dane_z_pdf.pola.tytul_oryginalny }}{% else %}{% translate "— nie odczytano" %}{% endif %}</dd>
                 <dt>{% translate "Rok" %}</dt>
-                <dd>{{ dane_z_pdf.pola.rok|default:"— nie odczytano" }}</dd>
+                <dd>{% if dane_z_pdf.pola.rok %}{{ dane_z_pdf.pola.rok }}{% else %}{% translate "— nie odczytano" %}{% endif %}</dd>
                 <dt>DOI</dt>
                 <dd id="zglos-z-pdf-doi">
                     {% if dane_z_pdf.doi %}
                         {{ dane_z_pdf.doi }}
                         {% if dane_z_pdf.doi_skad == "plik" %}
-                            <span class="zglos-z-pdf-uwaga">— z pliku</span>
+                            <span class="zglos-z-pdf-uwaga">{% translate "— z pliku" %}</span>
                         {% elif dane_z_pdf.doi_skad == "PBN" %}
                             <span class="zglos-z-pdf-uwaga zglos-z-pdf-uwaga--sprawdz">{% translate "— w pliku go nie było; znaleziony po tytule w kopii danych PBN, sprawdź" %}</span>
                         {% else %}
@@ -45,7 +45,7 @@
                     {% if dane_z_pdf.autorzy %}
                         {{ dane_z_pdf.autorzy|join:", " }}
                         {% if dane_z_pdf.autorzy_bpp %}
-                            <br><span class="zglos-z-pdf-uwaga">rozpoznani w bazie BPP: {{ dane_z_pdf.autorzy_bpp|join:", " }}</span>
+                            <br><span class="zglos-z-pdf-uwaga">{% translate "rozpoznani w bazie BPP:" %} {{ dane_z_pdf.autorzy_bpp|join:", " }}</span>
                         {% endif %}
                     {% else %}
                         {% translate "— nie odczytano (wskażesz ich w kroku „Autorzy”)" %}
@@ -53,7 +53,7 @@
                 </dd>
                 {% if dane_z_pdf.zrodla %}
                     <dt>{% translate "Uzupełniono z" %}</dt>
-                    <dd>{{ dane_z_pdf.zrodla|join:", " }} (po numerze DOI)</dd>
+                    <dd>{{ dane_z_pdf.zrodla|join:", " }} {% translate "(po numerze DOI)" %}</dd>
                 {% endif %}
             </dl>
             <p class="zglos-z-pdf-uwaga">
@@ -61,19 +61,25 @@
             </p>
         {% else %}
             <div class="callout warning" id="zglos-z-pdf-nie-odczytano">
-                Nie udało się odczytać danych z pliku „{{ dane_z_pdf.plik }}”.
-                Plik dołączymy do zgłoszenia, a dane uzupełnisz w kolejnych
-                krokach.
+                {% blocktranslate with plik=dane_z_pdf.plik trimmed %}
+                    Nie udało się odczytać danych z pliku „{{ plik }}”.
+                    Plik dołączymy do zgłoszenia, a dane uzupełnisz w kolejnych
+                    krokach.
+                {% endblocktranslate %}
             </div>
         {% endif %}
 
         <h4 id="zglos-rodzaj-naglowek">{% translate "Rodzaj publikacji" %}</h4>
         <p class="zglos-z-pdf-podpowiedz" id="zglos-rodzaj-podpowiedz">
             {% if r.rodzaj %}
-                Zaznaczyliśmy rodzaj rozpoznany z pliku ({{ r.rodzaj_powod }}).
-                Sprawdź go i zmień, jeśli trzeba.
+                {% blocktranslate with powod=r.rodzaj_powod trimmed %}
+                    Zaznaczyliśmy rodzaj rozpoznany z pliku ({{ powod }}).
+                    Sprawdź go i zmień, jeśli trzeba.
+                {% endblocktranslate %}
             {% elif r.rodzaje_pasujace %}
-                Podpowiedź z pliku: {{ r.rodzaj_powod }}. Wybierz właściwy rodzaj.
+                {% blocktranslate with powod=r.rodzaj_powod trimmed %}
+                    Podpowiedź z pliku: {{ powod }}. Wybierz właściwy rodzaj.
+                {% endblocktranslate %}
             {% else %}
                 {% translate "Nie udało się rozpoznać rodzaju publikacji — wybierz go." %}
             {% endif %}
@@ -86,8 +92,10 @@
         <h4 id="zglos-forma-naglowek">{% translate "Forma dostępu" %}</h4>
         <p class="zglos-z-pdf-podpowiedz" id="zglos-forma-podpowiedz">
             {% if r.forma %}
-                Zaznaczyliśmy otwarty dostęp ({{ r.forma_powod }}). Sprawdź
-                i zmień, jeśli trzeba.
+                {% blocktranslate with powod=r.forma_powod trimmed %}
+                    Zaznaczyliśmy otwarty dostęp ({{ powod }}). Sprawdź
+                    i zmień, jeśli trzeba.
+                {% endblocktranslate %}
             {% else %}
                 {% translate "Wybierz formę dostępu. Plik PDF dołączymy do zgłoszenia w obu przypadkach." %}
             {% endif %}
@@ -107,7 +115,7 @@
         <p>
             <a href="{% url "zglos_publikacje:nowe_zgloszenie" %}" id="zglos-inny-plik">
                 <span class="fi-page-pdf" aria-hidden="true"></span>
-                Wczytaj inny plik albo zacznij od nowa
+                {% translate "Wczytaj inny plik albo zacznij od nowa" %}
             </a>
         </p>
     {% endwith %}

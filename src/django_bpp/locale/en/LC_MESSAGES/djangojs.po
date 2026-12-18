@@ -475,3 +475,144 @@ msgstr "Switch to dark mode"
 #: bpp/static/bpp/js/tryb-kolorow.js:37
 msgid "Przełącz na tryb jasny"
 msgstr "Switch to light mode"
+
+# FD 669: kreator „Zgłoś publikację” (odczyt pliku PDF).
+
+msgid "tytuł"
+msgstr "title"
+
+msgid "rok"
+msgstr "year"
+
+msgid "link (DOI)"
+msgstr "link (DOI)"
+
+msgid "wydawnictwo nadrzędne"
+msgstr "parent publication"
+
+msgid "Nie udało się odczytać pliku."
+msgstr "The file could not be read."
+
+#, python-format
+msgid "Uzupełniono z pliku: %(pola)s. Sprawdź, czy dane są poprawne."
+msgstr "Filled in from the file: %(pola)s. Please check that the details are correct."
+
+msgid "Nie udało się odczytać danych z tego pliku — uzupełnij pola ręcznie."
+msgstr "No data could be read from this file — please fill in the fields manually."
+
+#, python-format
+msgid "Pola wypełnione wcześniej zostawiono bez zmian: %(pola)s."
+msgstr "Fields filled in earlier were left unchanged: %(pola)s."
+
+#, python-format
+msgid "Brakujące dane pobrano po DOI z: %(zrodla)s."
+msgstr "Missing details were retrieved by DOI from: %(zrodla)s."
+
+#, python-format
+msgid "rozpoznani w bazie: %(autorzy)s (sprawdź jednostki i dyscypliny)"
+msgstr "recognised in the database: %(autorzy)s (check their units and disciplines)"
+
+#, python-format
+msgid "spoza bazy: %(autorzy)s (sprawdź imiona i nazwiska)"
+msgstr "not in the database: %(autorzy)s (check their names)"
+
+#, python-format
+msgid "Autorów z pliku wpiszemy w następnym kroku, w kolejności z pliku — %(autorzy)s."
+msgstr "Authors from the file will be entered in the next step, in the order given in the file — %(autorzy)s."
+
+msgid "Plik dołączono do zgłoszenia."
+msgstr "The file has been attached to the submission."
+
+msgid "Przy otwartym dostępie plików nie dołączamy do zgłoszenia — wystarczy link do publikacji."
+msgstr "For open access, files are not attached to the submission — a link to the publication is enough."
+
+msgid "Nie udało się odczytać pliku — uzupełnij dane ręcznie."
+msgstr "The file could not be read — please fill in the details manually."
+
+msgid "Upuść plik PDF — dołączymy go i uzupełnimy dane"
+msgstr "Drop a PDF file — we will attach it and fill in the details"
+
+msgid "Upuszczony plik nie jest plikiem PDF."
+msgstr "The dropped file is not a PDF file."
+
+msgid "Wybrany plik nie jest plikiem PDF."
+msgstr "The selected file is not a PDF file."
+
+#, python-format
+msgid "Odczytano plik „%(plik)s”. Przechodzę do sprawdzenia danych…"
+msgstr "The file “%(plik)s” has been read. Moving on to checking the details…"
+
+msgid "Nie udało się odczytać pliku — spróbuj ponownie albo wypełnij zgłoszenie ręcznie."
+msgstr "The file could not be read — please try again or fill in the submission manually."
+
+msgid "Upuść plik PDF — odczytamy dane i dołączymy plik do zgłoszenia"
+msgstr "Drop a PDF file — we will read the details and attach the file to the submission"
+
+#, python-format
+msgid "Wysyłam plik „%(plik)s”… "
+msgstr "Uploading the file “%(plik)s”… "
+
+msgid "Wysyłanie pliku"
+msgstr "Uploading the file"
+
+#, python-format
+msgid "Plik wysłany — analizuję dane z pliku „%(plik)s”…"
+msgstr "File uploaded — analysing the data in “%(plik)s”…"
+
+msgid "To może potrwać kilkanaście sekund."
+msgstr "This may take 10–20 seconds."
+
+msgid "Upuść plik PDF"
+msgstr "Drop a PDF file"
+# FD 669 — raporty i przegląd serwera testowego
+msgid "Błąd: "
+msgstr "Error: "
+
+msgid "Błąd pobierania danych: "
+msgstr "Error fetching data: "
+
+msgid "Wszystkie źródła"
+msgstr "All sources"
+
+msgid "%(n)s wybrane"
+msgid_plural "%(n)s wybrane"
+msgstr[0] "%(n)s selected"
+msgstr[1] "%(n)s selected"
+
+msgid "Źródła"
+msgstr "Sources"
+
+msgid "Wydawcy"
+msgstr "Publishers"
+
+msgid "Pokaż prace"
+msgstr "Show works"
+
+msgid "Pokaż sieć powiązań"
+msgstr "Show co-authorship network"
+
+msgid "Pokaż sieć powiązań (3D)"
+msgstr "Show co-authorship network (3D)"
+
+msgid "Zobacz w PBN"
+msgstr "See in PBN"
+
+msgid "Zobacz w ORCID"
+msgstr "See in ORCID"
+
+msgid "%(n)s wspólna publikacja"
+msgid_plural "%(n)s wspólnych publikacji"
+msgstr[0] "%(n)s joint publication"
+msgstr[1] "%(n)s joint publications"
+
+msgid "Opcje zaawansowane"
+msgstr "Advanced options"
+
+msgid "Widok 3D jest niedostępny w tej przeglądarce."
+msgstr "The 3D view is not available in this browser."
+
+msgid "Rysowanie sieci w 3D wymaga WebGL-a, którego nie udało się tutaj uruchomić. Najczęstsze przyczyny to wyłączona akceleracja sprzętowa, praca przez zdalny pulpit albo starsza karta graficzna."
+msgstr "Drawing the network in 3D requires WebGL, which could not be started here. The most common causes are disabled hardware acceleration, working over a remote desktop, or an older graphics card."
+
+msgid "Przejdź do widoku 2D"
+msgstr "Go to the 2D view"

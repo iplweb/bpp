@@ -3,12 +3,11 @@ import ssl
 from copy import copy
 
 from django.http import HttpResponse, HttpResponseBadRequest, HttpResponseRedirect
-from django.template.defaultfilters import pluralize
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.functional import cached_property
-from django.utils.translation import gettext
+from django.utils.translation import gettext, gettext_lazy, ngettext
 from django.views.generic import FormView, TemplateView
 from django_tables2 import MultiTableMixin, RequestConfig
 from formdefaults.helpers import FormDefaultsMixin
@@ -40,7 +39,7 @@ class WyborOsoby(
     template_name = "raport_slotow/wybor_osoby.html"
     form_class = AutorRaportSlotowForm
     uczelnia_attr = "pokazuj_raport_slotow_autor"
-    title = "Raport slotów - autor"
+    title = gettext_lazy("Raport slotów - autor")
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -187,9 +186,14 @@ class RaportSlotow(BaseRaportAuthMixin, MyExportMixin, MultiTableMixin, Template
     @cached_property
     def opis_dzialania(self):
         if self.kwargs["dzialanie"] == const.DZIALANIE_WSZYSTKO:
-            return "wszystkie rekordy z punktacją dla dyscyplin za dany okres"
+            return gettext("wszystkie rekordy z punktacją dla dyscyplin za dany okres")
         elif self.kwargs["dzialanie"] == const.DZIALANIE_SLOT:
-            return f"zbieranie najlepszych prac do {self.kwargs['slot']} slot{pluralize(self.kwargs['slot'], 'u,ów')}"
+            slot = self.kwargs["slot"]
+            return ngettext(
+                "zbieranie najlepszych prac do %(slot)s slotu",
+                "zbieranie najlepszych prac do %(slot)s slotów",
+                slot,
+            ) % {"slot": slot}
         else:
             raise NotImplementedError
 

@@ -27,6 +27,15 @@ class UtworzRaportSlotowUczelniaForm(forms.ModelForm):
             "dziel_na_jednostki_i_wydzialy",
             "pokazuj_zerowych",
         ]
+        # Etykiety tutaj, nie w modelu — verbose_name w modelu wymagałby
+        # migracji, a chodzi tylko o tłumaczenie formularza (FD 669).
+        labels = {
+            "od_roku": gettext_lazy("Od roku"),
+            "do_roku": gettext_lazy("Do roku"),
+            "akcja": gettext_lazy("Akcja"),
+            "slot": gettext_lazy("Slot"),
+            "minimalny_pk": gettext_lazy("Minimalny PK"),
+        }
 
     def __init__(self, *args, **kwargs):
         self.helper = FormHelper()

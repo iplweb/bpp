@@ -39,13 +39,13 @@
                     <td>{{ filter.form.rok__min }}&nbsp;{{ filter.form.rok__max }}</td>
                     <td>{{ filter.form.dyscyplina_naukowa }}</td>
 
-                    <td><input type="submit" name="submit" value="Filtruj"/>
+                    <td><input type="submit" name="submit" value="{% translate "Filtruj" %}"/>
 
                         {% for key, value in data.items %}
                             <input type="hidden" name="{{ key }}" value="{{ value }}"/>
                         {% endfor %}
 
-                        <input type="submit" name="submit" value="Pobierz XLS" data-pobieranie/>
+                        <input type="submit" name="submit" value="{% translate "Pobierz XLS" %}" data-pobieranie/>
                     </td>
                 </tr>
             </table>

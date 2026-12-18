@@ -97,7 +97,7 @@
                     </div>
                     <small class="edit-info">
                         <span class="fi-info"></span>
-                        Linki otwierają się w nowej karcie
+                        {% translate "Linki otwierają się w nowej karcie" %}
                     </small>
                 </div>
             {% endif %}
@@ -630,7 +630,7 @@
                                     <a target="_blank"
                                        href="{% url "oswiadczenia:wiele-oswiadczen" rekord.id.0 rekord.id.1 %}"
                                        class="print-button print-button-header"
-                                       title="Wydrukuj wszystkie oświadczenia">
+                                       title="{% translate "Wydrukuj wszystkie oświadczenia" %}">
                                         <span class="fi-print"></span>
                                     </a>
                                 {% endif %}
@@ -650,7 +650,7 @@
                                 <th class="praca-mono__slots-th praca-mono__slots-th--center">Slot</th>
                                 {% if uczelnia.drukuj_oswiadczenia %}
                                     {% if request.user.is_superuser or request.user|has_group:"wprowadzanie danych" %}
-                                        <th class="praca-mono__slots-th praca-mono__slots-th--center">Oswiadczenia</th>
+                                        <th class="praca-mono__slots-th praca-mono__slots-th--center">{% translate "Oświadczenia" %}</th>
                                     {% endif %}
                                 {% endif %}
                             </tr>
@@ -670,7 +670,7 @@
                                         {% if request.user.is_superuser or request.user|has_group:"wprowadzanie danych" %}
                                             <td class="praca-mono__slots-td praca-mono__slots-td--center">
                                                 <a target="_blank"
-                                                   title="Wydruk dyscypliny zgloszonej dla publikacji"
+                                                   title="{% translate "Wydruk dyscypliny zgłoszonej dla publikacji" %}"
                                                    href="{% url "oswiadczenia:jedno-oswiadczenie" rekord.id.0 rekord.id.1 pa.autor.id pa.dyscyplina.id %}"
                                                    class="print-button print-button-small">
                                                     <span class="fi-print"></span>
@@ -678,7 +678,7 @@
                                                 {% if pa.czy_autor_ma_alternatywna_dyscypline and uczelnia.drukuj_alternatywne_oswiadczenia %}
                                                     &nbsp;
                                                     <a target="_blank"
-                                                       title="Wydruk alternatywnej dyscypliny autora"
+                                                       title="{% translate "Wydruk alternatywnej dyscypliny autora" %}"
                                                        href="{% url "oswiadczenia:jedno-oswiadczenie-druga-dyscyplina" rekord.id.0 rekord.id.1 pa.autor.id pa.dyscyplina.id %}"
                                                        class="print-button print-button-small print-button-alt">
                                                         <span class="fi-print"></span>
