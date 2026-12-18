@@ -124,7 +124,8 @@ def test_przelacznik_na_stronie_glownej(strona_glowna):
 def test_przelacznik_wraca_na_te_sama_strone(client, uczelnia):
     odpowiedz = client.get("/bpp/autorzy/?litera=A")
     tresc = odpowiedz.content.decode("utf-8")
-    assert "next=/bpp/autorzy/%3Flitera%3DA" in tresc
+    przelacznik = tresc.split('class="bpp-przelacznik-jezyka"')[1].split("</li>")[0]
+    assert "language=en&amp;next=/bpp/autorzy/%3Flitera%3DA" in przelacznik
 
 
 @pytest.mark.django_db
