@@ -1,9 +1,10 @@
 from crispy_forms.helper import FormHelper
 from dal_select2.widgets import ListSelect2
 from django import forms
+from django.utils.translation import gettext_lazy as _
 
 
-def make_nav_form(url, dropdownCssClass="", placeholder="Wpisz, aby wyszukać..."):
+def make_nav_form(url, dropdownCssClass="", placeholder=_("Wpisz, aby wyszukać...")):
     class GlobalNavForm(forms.Form):
         global_nav_value = forms.CharField(
             label="",

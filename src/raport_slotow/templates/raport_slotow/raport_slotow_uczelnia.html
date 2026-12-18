@@ -1,4 +1,5 @@
-{% extends "base.html" %}{% load render_table from django_tables2 %}
+{% extends "base.html" %}{% load i18n %}
+{% load render_table from django_tables2 %}
 
 {% block extratitle %}
     Raport slotów - uczelnia - za {{ object.od_roku }}
@@ -8,9 +9,9 @@
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li>ewaluacja</li>
-    <li><a href="{% url "raport_slotow:lista-raport-slotow-uczelnia" %}">Raport slotów - uczelnia</a></li>
-    <li class="current">Raport za {{ object.od_roku }}
+    <li>{% translate "ewaluacja" %}</li>
+    <li><a href="{% url "raport_slotow:lista-raport-slotow-uczelnia" %}">{% translate "Raport slotów - uczelnia" %}</a></li>
+    <li class="current">{% translate "Raport za" %} {{ object.od_roku }}
         {% if object.do_roku != object.od_roku %} - {{ object.do_roku }}{% endif %}</li>
 {% endblock %}
 
@@ -29,9 +30,9 @@
         <form method="post" action="../regen/" style="display:inline">
             {% csrf_token %}
             <button type="submit" class="link-button"
-                    title="Generuje raport od zera na podstawie aktualnych danych"
+                    title="{% translate 'Generuje raport od zera na podstawie aktualnych danych' %}"
                     style="background:none;border:none;padding:0;color:inherit;cursor:pointer">
-                <i class="fi-refresh"></i> Wygeneruj ponownie
+                <i class="fi-refresh"></i> {% translate "Wygeneruj ponownie" %}
             </button>
         </form>
     </div>
@@ -46,11 +47,11 @@
         <form action="" method="get" class="filtry">
             <table>
                 <tr>
-                    <td>Filtruj po nazwisku autora:</td>
-                    <td>Filtruj po dyscyplinie:</td>
-                    <td>Filtruj sumę:</td>
-                    <td>Filtruj slot:</td>
-                    <td>Filtruj średnią:</td>
+                    <td>{% translate "Filtruj po nazwisku autora:" %}</td>
+                    <td>{% translate "Filtruj po dyscyplinie:" %}</td>
+                    <td>{% translate "Filtruj sumę:" %}</td>
+                    <td>{% translate "Filtruj slot:" %}</td>
+                    <td>{% translate "Filtruj średnią:" %}</td>
                     <td></td>
                 </tr>
                 <tr>
@@ -67,7 +68,7 @@
                         {% endfor %}
 
                         <input type="reset" value="Usuń filtry" data-open-url="?" data-target="_self"/>
-                        <a class="button small" data-pobieranie href="?{{ export_link }}">Pobierz XLS</a>
+                        <a class="button small" data-pobieranie href="?{{ export_link }}">{% translate "Pobierz XLS" %}</a>
                     </td>
                 </tr>
             </table>

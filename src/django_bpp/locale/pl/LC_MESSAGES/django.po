@@ -178,3 +178,59 @@ msgstr " Według: %(filter_title)s "
 #, python-format
 msgid "%s tag requires either three, four, seven, eight, or nine arguments"
 msgstr "tag %s wymaga trzech, czterech, siedmiu, ośmiu lub dziewięciu argumentów"
+
+#. FD 669: polska odmiana liczebnika (msgid w szablonie po polsku).
+msgid "Rezultaty wyszukiwania (%(licznik)s rekord)"
+msgid_plural "Rezultaty wyszukiwania (%(licznik)s rekordów)"
+msgstr[0] "Rezultaty wyszukiwania (%(licznik)s rekord)"
+msgstr[1] "Rezultaty wyszukiwania (%(licznik)s rekordy)"
+msgstr[2] "Rezultaty wyszukiwania (%(licznik)s rekordów)"
+msgstr[3] "Rezultaty wyszukiwania (%(licznik)s rekordu)"
+
+#. FD 669: polska odmiana liczebnika (msgid w szablonie po polsku).
+msgid "publikacja"
+msgid_plural "publikacji"
+msgstr[0] "publikacja"
+msgstr[1] "publikacje"
+msgstr[2] "publikacji"
+msgstr[3] "publikacji"
+
+#. FD 669: polska odmiana liczebnika (msgid w szablonie po polsku).
+msgid "Wyświetlono %(wyswietlono)s z %(liczba)s autora"
+msgid_plural "Wyświetlono %(wyswietlono)s z %(liczba)s autorów"
+msgstr[0] "Wyświetlono %(wyswietlono)s z %(liczba)s autora"
+msgstr[1] "Wyświetlono %(wyswietlono)s z %(liczba)s autorów"
+msgstr[2] "Wyświetlono %(wyswietlono)s z %(liczba)s autorów"
+msgstr[3] "Wyświetlono %(wyswietlono)s z %(liczba)s autorów"
+
+#. FD 669: polska odmiana liczebnika (msgid w szablonie po polsku).
+msgid "%(liczba)s autor"
+msgid_plural "%(liczba)s autorów"
+msgstr[0] "%(liczba)s autor"
+msgstr[1] "%(liczba)s autorów"
+msgstr[2] "%(liczba)s autorów"
+msgstr[3] "%(liczba)s autorów"
+
+#. FD 669: polska odmiana liczebnika (msgid w szablonie po polsku).
+msgid "%(licznik)s pracownik"
+msgid_plural "%(licznik)s pracowników"
+msgstr[0] "%(licznik)s pracownik"
+msgstr[1] "%(licznik)s pracowników"
+msgstr[2] "%(licznik)s pracowników"
+msgstr[3] "%(licznik)s pracownika"
+
+#. FD 669: polska odmiana liczebnika (msgid w szablonie po polsku).
+msgid "%(licznik)s członek"
+msgid_plural "%(licznik)s członków"
+msgstr[0] "%(licznik)s członek"
+msgstr[1] "%(licznik)s członków"
+msgstr[2] "%(licznik)s członków"
+msgstr[3] "%(licznik)s członka"
+
+#. FD 669: polska odmiana liczebnika (msgid w szablonie po polsku).
+msgid "%(licznik)s autor"
+msgid_plural "%(licznik)s autorów"
+msgstr[0] "%(licznik)s autor"
+msgstr[1] "%(licznik)s autorów"
+msgstr[2] "%(licznik)s autorów"
+msgstr[3] "%(licznik)s autora"

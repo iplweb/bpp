@@ -1,4 +1,5 @@
-{% extends "base.html" %}{% load render_table from django_tables2 %}
+{% extends "base.html" %}{% load i18n %}
+{% load render_table from django_tables2 %}
 
 {% block extratitle %}
     Raport slotów - uczelnia - lista dla {{ request.user }}
@@ -6,8 +7,8 @@
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li>ewaluacja</li>
-    <li class="current">Raport slotów - uczelnia</li>
+    <li>{% translate "ewaluacja" %}</li>
+    <li class="current">{% translate "Raport slotów - uczelnia" %}</li>
 {% endblock %}
 
 {% block content %}

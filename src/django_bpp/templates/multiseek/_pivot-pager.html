@@ -12,17 +12,18 @@ pivot_sort/dir, a na /zapytanie/ także model i query). `print=None` kasuje
 tryb wydruku — inaczej klik w pager na stronie otwartej z ?print=1
 otwierałby okno drukowania (patrz multiseek/common-results.html).
 {% endcomment %}
+{% load i18n %}
 {% if t.is_paginated %}
 <nav class="multiseek-pivot-pager hide-for-print"
-     aria-label="Stronicowanie tabeli krzyżowej">
+     aria-label="{% translate "Stronicowanie tabeli krzyżowej" %}">
     <ul class="pagination" role="navigation">
         {% if t.page_obj.has_previous %}
             <li class="pagination-previous">
                 <a href="{% querystring pivot_page=t.page_obj.previous_page_number print=None %}"
-                   aria-label="Poprzednia strona">Poprzednia</a>
+                   aria-label="{% translate "Poprzednia strona" %}">{% translate "Poprzednia" %}</a>
             </li>
         {% else %}
-            <li class="pagination-previous disabled">Poprzednia</li>
+            <li class="pagination-previous disabled">{% translate "Poprzednia" %}</li>
         {% endif %}
 
         {% for numer in t.page_range %}
@@ -30,12 +31,12 @@ otwierałby okno drukowania (patrz multiseek/common-results.html).
                 <li class="ellipsis" aria-hidden="true"></li>
             {% elif numer == t.page_obj.number %}
                 <li class="current">
-                    <span class="show-for-sr">Bieżąca strona</span>{{ numer }}
+                    <span class="show-for-sr">{% translate "Bieżąca strona" %}</span>{{ numer }}
                 </li>
             {% else %}
                 <li>
                     <a href="{% querystring pivot_page=numer print=None %}"
-                       aria-label="Strona {{ numer }}">{{ numer }}</a>
+                       aria-label="{% blocktranslate %}Strona {{ numer }}{% endblocktranslate %}">{{ numer }}</a>
                 </li>
             {% endif %}
         {% endfor %}
@@ -43,16 +44,18 @@ otwierałby okno drukowania (patrz multiseek/common-results.html).
         {% if t.page_obj.has_next %}
             <li class="pagination-next">
                 <a href="{% querystring pivot_page=t.page_obj.next_page_number print=None %}"
-                   aria-label="Następna strona">Następna</a>
+                   aria-label="{% translate "Następna strona" %}">{% translate "Następna" %}</a>
             </li>
         {% else %}
-            <li class="pagination-next disabled">Następna</li>
+            <li class="pagination-next disabled">{% translate "Następna" %}</li>
         {% endif %}
     </ul>
     <p class="multiseek-pivot-pager-info">
-        Wiersze {{ t.page_obj.start_index }}–{{ t.page_obj.end_index }}
-        z {{ t.wszystkich_wierszy }}
-        (strona {{ t.page_obj.number }} z {{ t.paginator.num_pages }}).
+        {% blocktranslate trimmed with od=t.page_obj.start_index do=t.page_obj.end_index wszystkich=t.wszystkich_wierszy strona=t.page_obj.number stron=t.paginator.num_pages %}
+        Wiersze {{ od }}–{{ do }}
+        z {{ wszystkich }}
+        (strona {{ strona }} z {{ stron }}).
+        {% endblocktranslate %}
     </p>
 </nav>
 {% endif %}

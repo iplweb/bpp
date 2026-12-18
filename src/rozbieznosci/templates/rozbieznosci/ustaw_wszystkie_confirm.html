@@ -1,11 +1,12 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 {% block title %}Potwierdź aktualizację {{ field_label }}{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url 'rozbieznosci:index' metryka=metryka.slug %}">Rozbieżności {{ field_label }}</a></li>
-    <li class="current">Potwierdzenie</li>
+    <li><a href="{% url 'rozbieznosci:index' metryka=metryka.slug %}">{% translate "Rozbieżności" %} {{ field_label }}</a></li>
+    <li class="current">{% translate "Potwierdzenie" %}</li>
 {% endblock %}
 
 {% block content %}
@@ -16,19 +17,17 @@
         <div class="callout warning">
             <p>
                 Operacja przejdzie przez <strong>{{ count }}</strong>
-                {% if count == 1 %}rekord{% else %}rekordów{% endif %}
+                {% if count == 1 %}{% translate "rekord" %}{% else %}{% translate "rekordów" %}{% endif %}
                 wydawnictw ciągłych i ustawi <strong>{{ field_label }}</strong>
                 wartością ze źródła (<em>Punktacja Źródła</em>).
             </p>
             {% if kasuj_przy_pustym_zrodle %}
             <p>
-                <strong>Uwaga:</strong> rekordy bez wartości w źródle
-                (0 / brak wpisu) zostaną <strong>wyczyszczone</strong> w pracy.
+                {% translate "<strong>Uwaga:</strong> rekordy bez wartości w źródle (0 / brak wpisu) zostaną <strong>wyczyszczone</strong> w pracy." %}
             </p>
             {% else %}
             <p>
-                Rekordy bez wartości w źródle (0 / brak wpisu) zostaną
-                <strong>pominięte</strong> (nie kasujemy ich w pracy).
+                {% translate "Rekordy bez wartości w źródle (0 / brak wpisu) zostaną <strong>pominięte</strong> (nie kasujemy ich w pracy)." %}
             </p>
             {% endif %}
             <p>
@@ -38,9 +37,7 @@
             </p>
             {% if use_celery %}
             <p>
-                Ze względu na liczbę rekordów operacja może chwilę potrwać —
-                wykonamy ją w tle, a Ty zostaniesz przekierowany/a na stronę
-                z postępem.
+                {% translate "Ze względu na liczbę rekordów operacja może chwilę potrwać — wykonamy ją w tle, a Ty zostaniesz przekierowany/a na stronę z postępem." %}
             </p>
             {% else %}
             <p>
@@ -63,10 +60,10 @@
             {% endfor %}
             <button type="submit" class="button warning">
                 <span class="fi-check"></span> Tak, przejdź przez {{ count }}
-                {% if count == 1 %}rekord{% else %}rekordów{% endif %}
+                {% if count == 1 %}{% translate "rekord" %}{% else %}{% translate "rekordów" %}{% endif %}
             </button>
             <a href="{% url 'rozbieznosci:index' metryka=metryka.slug %}{% if filter_query_string %}?{{ filter_query_string }}{% endif %}"
-               class="button secondary">Anuluj</a>
+               class="button secondary">{% translate "Anuluj" %}</a>
         </form>
     </div>
 </div>

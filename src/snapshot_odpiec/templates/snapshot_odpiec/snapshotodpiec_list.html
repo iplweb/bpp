@@ -1,13 +1,14 @@
-{% extends "base.html" %}{% load humanize url_helpers %}
+{% extends "base.html" %}{% load i18n %}
+{% load humanize url_helpers %}
 
 
 {% block title %}
-    Snapshoty odpiętych dyscyplin
+    {% translate "Snapshoty odpiętych dyscyplin" %}
 {% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li class="current">Snapshoty odpiętych dyscyplin</li>
+    <li class="current">{% translate "Snapshoty odpiętych dyscyplin" %}</li>
 {% endblock %}
 
 {% block content %}
@@ -104,8 +105,8 @@
         }
     </style>
 
-    <h1>Snapshoty odpiętych dyscyplin</h1>
-    <a class="button warning" href="./nowy/">Utwórz nowy</a><br/>
+    <h1>{% translate "Snapshoty odpiętych dyscyplin" %}</h1>
+    <a class="button warning" href="./nowy/">{% translate "Utwórz nowy" %}</a><br/>
     Lista pokazuje snapshoty okresu {{ okres_ewaluacji }} oraz starsze snapshoty
     sprzed podziału na okresy (obejmujące wszystkie lata).<br/>
     Kliknij wybrany snapshot, aby zaaplikować go na bazę danych. <span hx-get="{% url "stan_systemu:ilosc_obiektow_w_denorm_queue" %}" hx-trigger="every 2s">...
@@ -150,9 +151,9 @@
             {% endif %}
 
             {% if page_obj.has_next %}
-                <li class="pagination-next"><a href="?{% url_replace page=page_obj.next_page_number %}#pager">następna</a></li>
+                <li class="pagination-next"><a href="?{% url_replace page=page_obj.next_page_number %}#pager">{% translate "następna" %}</a></li>
             {% else %}
-                <li class="pagination-next disabled"><span>następna</span></li>
+                <li class="pagination-next disabled"><span>{% translate "następna" %}</span></li>
             {% endif %}
         </ul>
     {% endif %}
@@ -161,10 +162,10 @@
         <tr>
             <th>Snapshot</th>
             <th>Utworzony</th>
-            <th>Okres</th>
+            <th>{% translate "Okres" %}</th>
             <th>Adnotacje</th>
-            <th>Przypiętych</th>
-            <th>Odpiętych</th>
+            <th>{% translate "Przypiętych" %}</th>
+            <th>{% translate "Odpiętych" %}</th>
             <th>W sumie</th>
         </tr>
 
@@ -174,7 +175,7 @@
                     <a href="{% url "snapshot_odpiec:aplikuj" elem.pk %}">snapshot {{ elem.pk }}</a>
                 </td>
                 <td>{{ elem.created_on }}<br><small>{{ elem.created_on|naturaltime }}</small></td>
-                <td>{% if elem.okres %}{{ elem.okres }}{% else %}<em>wszystkie lata</em>{% endif %}</td>
+                <td>{% if elem.okres %}{{ elem.okres }}{% else %}{% translate "<em>wszystkie lata</em>" %}{% endif %}</td>
                 <td>{{ elem.comment|capfirst }}</td>
                 <td>{{ elem.przypiete }}</td>
                 <td>{{ elem.odpiete }}</td>
@@ -220,9 +221,9 @@
             {% endif %}
 
             {% if page_obj.has_next %}
-                <li class="pagination-next"><a href="?{% url_replace page=page_obj.next_page_number %}#pager">następna</a></li>
+                <li class="pagination-next"><a href="?{% url_replace page=page_obj.next_page_number %}#pager">{% translate "następna" %}</a></li>
             {% else %}
-                <li class="pagination-next disabled"><span>następna</span></li>
+                <li class="pagination-next disabled"><span>{% translate "następna" %}</span></li>
             {% endif %}
         </ul>
     {% endif %}

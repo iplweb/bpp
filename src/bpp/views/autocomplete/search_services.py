@@ -119,7 +119,9 @@ def globalne_wyszukiwanie_jednostki(querysets, s, uczelnia=None):
     """
 
     def _fun(qry):
-        qry = qry.only("pk", "nazwa", "wydzial__skrot").select_related("wydzial")
+        qry = qry.only("pk", "nazwa", "nazwa_en", "wydzial__skrot").select_related(
+            "wydzial"
+        )
         if uczelnia is not None:
             qry = qry.filter(uczelnia=uczelnia)
         return qry

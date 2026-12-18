@@ -1,15 +1,16 @@
-{% load compress %}<!DOCTYPE html>
+{% load compress i18n jezyk_danych %}<!DOCTYPE html>
 {#PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"#}
 {#        "http://www.w3.org/TR/html4/loose.dtd">#}
 {# data-tryb-domyslny: tryb kolorów motywu bez wyboru odwiedzającego (jasny/ciemny/auto) — dla pigułki ☀ | ☾. #}
-<html class="no-js" lang="pl" dir="ltr"{% if TRYB_KOLOROW_DOMYSLNY %} data-tryb-domyslny="{{ TRYB_KOLOROW_DOMYSLNY }}"{% endif %}>
+{% get_current_language as LANGUAGE_CODE %}
+<html class="no-js" lang="{{ LANGUAGE_CODE }}" dir="ltr"{% if TRYB_KOLOROW_DOMYSLNY %} data-tryb-domyslny="{{ TRYB_KOLOROW_DOMYSLNY }}"{% endif %}>
 <head>
     <meta http-equiv="X-UA-Compatible" content="IE=10">
     {% load static %}
     {% load compress %}
-    <title>{% if DJANGO_BPP_ENABLE_TEST_CONFIGURATION %}** SERWER TESTOWY ** {% endif %}{% block title %}{% block extratitle %}
+    <title>{% if DJANGO_BPP_ENABLE_TEST_CONFIGURATION %}** {% translate "SERWER TESTOWY" %} ** {% endif %}{% block title %}{% block extratitle %}
     {% endblock %}
-        - Bibliografia Publikacji {{ uczelnia.skrot }}
+        - {{ uczelnia.skrot|tytul_serwisu }}
     {% endblock %}</title>
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -19,7 +20,7 @@
     {# publikacji, autor) nadpisują blok własnym, konkretnym opisem. #}
     {% block meta_description %}
         <meta name="description"
-              content="Bibliografia Publikacji Pracowników {{ uczelnia.nazwa|default:uczelnia.skrot }} — baza publikacji naukowych."/>
+              content="{% blocktranslate with system=nazwa_systemu nazwa=uczelnia.nazwa_wyswietlana|default:uczelnia.skrot %}{{ system }} {{ nazwa }} — baza publikacji naukowych.{% endblocktranslate %}"/>
     {% endblock %}
 
     {# SEO: link kanoniczny. Domyślnie pusty — strony, które mają #}
@@ -28,7 +29,7 @@
 
     {# SEO: Open Graph — podgląd przy udostępnianiu (FB/LinkedIn/Slack). #}
     {% block opengraph %}
-        <meta property="og:site_name" content="Bibliografia Publikacji {{ uczelnia.skrot }}"/>
+        <meta property="og:site_name" content="{{ uczelnia.skrot|tytul_serwisu }}"/>
         <meta property="og:type" content="website"/>
         {% if request %}<meta property="og:url" content="{{ request.build_absolute_uri }}"/>{% endif %}
     {% endblock %}
@@ -177,11 +178,14 @@
         <script src="{% static 'bpp/js/tryb-kolorow.js' %}"></script>
         <script src="{% static 'bpp/js/panel-dostepnosci.js' %}"></script>
     {% endcompress %}
+    {# FD 669: tłumaczenia tekstów JS wpisane w panelu (po bundlu, poza compress). #}
+    {% load tlumaczenia_z_panelu %}{% tlumaczenia_z_panelu_js %}
 
     {# DataTables: polski język + lengthMenu — synchronicznie, zaraz po bundlu #}
     {# (dlaczego tu, a nie w ready: komentarz w datatables-domyslne.js). #}
+    {# FD 669: w wersji angielskiej bez pliku języka — DataTables mówi po angielsku. #}
     <script src="{% static 'bpp/js/datatables-domyslne.js' %}"
-            data-jezyk-url="{% static "bpp/js/Polish.json" %}"></script>
+            {% if LANGUAGE_CODE != "en" %}data-jezyk-url="{% static "bpp/js/Polish.json" %}"{% endif %}></script>
     {# Pobieranie z wyprzedzeniem (Speculation Rules API, tylko prefetch) — szybsze przejścia między stronami. #}
     {# Reguły i wykluczenia: bpp/speculation_rules.py; przełącznik: Uczelnia.przyspieszaj_nawigacje. #}
     {% load speculation_rules %}
@@ -203,7 +207,7 @@
 {# djlint:off H025 #}
 <body>
 {# djlint:on H025 #}
-{% block skip_link %}<a href="#main-content" class="skip-link">Przejdź do głównej zawartości</a>{% endblock %}
+{% block skip_link %}<a href="#main-content" class="skip-link">{% translate "Przejdź do głównej zawartości" %}</a>{% endblock %}
 {% block body %}
 {% endblock %}
 {# Inicjalizacja Foundation — NA KOŃCU body, po ready-ach z treści strony. #}

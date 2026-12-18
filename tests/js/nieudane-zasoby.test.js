@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 import { describe, expect, test } from "vitest";
-import { raportOZasobach } from "../../src/bpp/static/bpp/js/nieudane-zasoby.js";
+import {
+    raportOZasobach,
+    zdarzenieRaportu,
+} from "../../src/bpp/static/bpp/js/nieudane-zasoby.js";
 
 const O = "https://bpp.example.com";
 const PACZKA = `${O}/static/CACHE/js/output.abc.js`;
@@ -53,5 +56,42 @@ describe("raport o niewczytanych zasobach", () => {
     test("nieudany inny nasz skrypt przy działającym jQuery", () => {
         const r = raportOZasobach(okno({ nieudane: [{ url: `${O}/static/x.js`, opis: "nie pobrano" }] }));
         expect(r.message).toBe("Nie wczytano zasobu strony");
+    });
+});
+
+// BPP-FRONTEND-38: raport wysłany przez captureMessage dostawał od SDK v11
+// (attachStacktrace domyślnie true) syntetyczny wyjątek z ramkami
+// zminifikowanej paczki — GlitchTip nazywał go „Ft” i sklejał oba rodzaje
+// raportu w jeden błąd. Sprawdzamy zdarzenie, które naprawdę wychodzi z SDK.
+describe("zdarzenieRaportu przez prawdziwe SDK", () => {
+    test("bez wyjątku, z tytułem i fingerprintem z komunikatu", async () => {
+        const { captureEvent, init, flush } = await import("@sentry/browser");
+        const wyslane = [];
+        init({
+            dsn: "https://klucz@glitchtip.example.com/2",
+            defaultIntegrations: false,
+            beforeSend(event) {
+                wyslane.push(event);
+                return null;
+            },
+        });
+        for (const message of [
+            "Paczka skryptów strony nie zadziałała (brak jQuery)",
+            "Nie wczytano zasobu strony",
+        ]) {
+            captureEvent(zdarzenieRaportu({ message, extra: { nieudane: [] } }));
+        }
+        await flush(1000);
+
+        expect(wyslane).toHaveLength(2);
+        for (const event of wyslane) {
+            expect(event.exception).toBeUndefined();
+            expect(event.level).toBe("error");
+            expect(event.fingerprint).toEqual(["nieudane-zasoby", event.message]);
+        }
+        expect(wyslane.map((e) => e.message)).toEqual([
+            "Paczka skryptów strony nie zadziałała (brak jQuery)",
+            "Nie wczytano zasobu strony",
+        ]);
     });
 });

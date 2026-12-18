@@ -1,0 +1,60 @@
+// =============================================================================
+// Przełącznik języka (przelacznik_jezyka.html, FD 669)
+// =============================================================================
+//
+// Sama flaga języka, NA KTÓRY się przełącza (bez widocznego tekstu), obok
+// pigułki trybu kolorów (`.bpp-pigulka-miejsce`). Lista
+// `ul.dropdown.menu > li > a` jak pigułka: kolor napisu dają reguły motywów
+// paska, także ciemnego. Pole kliknięcia co najmniej 44 px (WCAG 2.5.5).
+
+.bpp-pigulka-miejsce {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.top-bar .dropdown.menu.bpp-jezyk,
+.title-bar .dropdown.menu.bpp-jezyk {
+    display: inline-flex;
+    margin: 0;
+    padding: 0;
+    // Foundation maluje `.top-bar ul` tłem paska z ustawień — tu przezroczyste.
+    background: transparent;
+
+    > li > a.bpp-jezyk__przycisk {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        justify-content: center;
+        min-width: 44px;
+        min-height: 44px;
+        padding: 0;
+        line-height: 1;
+        border-radius: 4px;
+
+        &:hover .bpp-jezyk__flaga {
+            transform: scale(1.1);
+        }
+
+        // Fokus z klawiatury widoczny (obrys w kolorze napisów paska).
+        &:focus-visible {
+            outline: 2px solid currentColor;
+            outline-offset: -2px;
+        }
+    }
+}
+
+.title-bar .dropdown.menu.bpp-jezyk > li > a.bpp-jezyk__przycisk {
+    color: inherit;  // kolor napisów paska tytułowego (Foundation `a` ma kolor linków)
+}
+
+.bpp-jezyk__flaga {
+    display: block;
+    width: 24px;
+    height: 16px;
+    border-radius: 2px;
+    transition: transform 0.15s ease;
+    // Obwódka w kolorze napisu: biała część polskiej flagi nie znika na
+    // jasnym pasku, a granatowa brytyjskiej — na ciemnym.
+    box-shadow: 0 0 0 1px currentColor;
+}

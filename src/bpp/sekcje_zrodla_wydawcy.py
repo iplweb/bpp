@@ -12,6 +12,7 @@ Widoki (``ZrodloView``, ``WydawcaView``) wołają tylko ``sekcje_zrodla`` /
 
 from django.db.models import Count
 
+from bpp.models.abstract.naming import nazwa_w_jezyku
 from bpp.profil_autora_dane import ukryte_statusy_podgladu
 from bpp.util.ukryte_statusy import widoczni_autorzy
 
@@ -75,14 +76,16 @@ def najczestsze_jednostki(filtr_rekordu, request, limit=LIMIT_SEKCJI):
     wiersze = (
         _autorzy_rekordow(filtr_rekordu, request)
         .filter(jednostka__widoczna=True, jednostka__skupia_pracownikow=True)
-        .values("jednostka_id", "jednostka__nazwa", "jednostka__slug")
+        .values(
+            "jednostka_id", "jednostka__nazwa", "jednostka__nazwa_en", "jednostka__slug"
+        )
         .annotate(liczba=Count("rekord_id", distinct=True))
         .order_by("-liczba", "jednostka__nazwa")[:limit]
     )
     return [
         {
             "pk": w["jednostka_id"],
-            "nazwa": w["jednostka__nazwa"],
+            "nazwa": nazwa_w_jezyku(w["jednostka__nazwa"], w["jednostka__nazwa_en"]),
             "slug": w["jednostka__slug"],
             "liczba": w["liczba"],
         }

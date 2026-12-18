@@ -1,13 +1,14 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load humanize %}
 
 {% block title %}Metryki wydziałów{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="/">Strona główna</a></li>
-    <li><a href="{% url 'ewaluacja_metryki:lista' %}">Metryki ewaluacyjne</a></li>
-    <li class="current">Metryki wydziałów</li>
+    <li><a href="/">{% translate "Strona główna" %}</a></li>
+    <li><a href="{% url 'ewaluacja_metryki:lista' %}">{% translate "Metryki ewaluacyjne" %}</a></li>
+    <li class="current">{% translate "Metryki wydziałów" %}</li>
 {% endblock %}
 
 {% block content %}

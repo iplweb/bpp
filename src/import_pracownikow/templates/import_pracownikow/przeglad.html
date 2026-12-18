@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load polish_inflection %}
 
 {% block extratitle %}
@@ -7,8 +8,8 @@
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "import_pracownikow:index" %}">import pracowników i jednostek</a></li>
-    <li class="current">przegląd importu</li>
+    <li><a href="{% url "import_pracownikow:index" %}">{% translate "import pracowników i jednostek" %}</a></li>
+    <li class="current">{% translate "przegląd importu" %}</li>
 {% endblock %}
 
 {% block content %}

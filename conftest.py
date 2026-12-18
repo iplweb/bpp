@@ -178,4 +178,8 @@ def tommorow(today):
 
 @pytest.fixture(autouse=True)
 def set_default_language():
-    activate("en")
+    # Język domyślny BPP (``settings.LANGUAGE_CODE``). Dawniej "en" — bez
+    # skutków, dopóki nie było katalogu angielskiego; od FD 669 (wersja
+    # angielska) "en" tłumaczyłoby szablony renderowane w testach wprost,
+    # bez żądania (żądanie i tak ustawia język w middleware).
+    activate("pl")

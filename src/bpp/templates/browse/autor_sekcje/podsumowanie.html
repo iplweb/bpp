@@ -1,3 +1,4 @@
+{% load i18n %}
 {# Podsumowanie dorobku: liczba prac, łączny IF i łączne punkty MNiSW. #}
 {# Oczekuje: dane.liczba, dane.impact_factor, dane.punkty_kbn, dane.rok_od, dane.rok_do. #}
 {# Kafle w CSS grid (bez grid-margin-x Foundation — jego ujemne marginesy #}
@@ -8,7 +9,7 @@
         <div class="callout autor-page__podsumowanie-kafel">
             <div class="autor-page__podsumowanie-wartosc">{{ dane.liczba }}</div>
             <div class="autor-page__podsumowanie-etykieta">
-                publikacji
+                {% blocktranslate trimmed count liczba=dane.liczba %}publikacja{% plural %}publikacji{% endblocktranslate %}
                 {% if dane.rok_od %}
                     ({% if dane.rok_od == dane.rok_do %}{{ dane.rok_od }}{% else %}{{ dane.rok_od }}–{{ dane.rok_do }}{% endif %})
                 {% endif %}
@@ -18,13 +19,13 @@
         {% if dane.impact_factor %}
             <div class="callout autor-page__podsumowanie-kafel">
                 <div class="autor-page__podsumowanie-wartosc">{{ dane.impact_factor|floatformat:"-3" }}</div>
-                <div class="autor-page__podsumowanie-etykieta">łączny Impact Factor</div>
+                <div class="autor-page__podsumowanie-etykieta">{% translate "łączny Impact Factor" %}</div>
             </div>
         {% endif %}
         {% if dane.punkty_kbn %}
             <div class="callout autor-page__podsumowanie-kafel">
                 <div class="autor-page__podsumowanie-wartosc">{{ dane.punkty_kbn|floatformat:"-2" }}</div>
-                <div class="autor-page__podsumowanie-etykieta">łącznie punktów MNiSW</div>
+                <div class="autor-page__podsumowanie-etykieta">{% translate "łącznie punktów MNiSW" %}</div>
             </div>
         {% endif %}
     </div>

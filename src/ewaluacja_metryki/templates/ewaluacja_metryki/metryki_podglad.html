@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 {# Podgląd zestawienia „Metryki jednostki/wydziału” (FD#617) jako zwykła strona serwisu: menu, okruszki, przyciski. #}
 {# Treść ta sama co w PDF (_metryki_tresc.html), pokazana jako kartka papieru. #}
 
@@ -40,12 +41,12 @@
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="/">Strona główna</a></li>
-    <li><a href="{% url 'ewaluacja_metryki:lista' %}">Metryki ewaluacyjne</a></li>
+    <li><a href="/">{% translate "Strona główna" %}</a></li>
+    <li><a href="{% url 'ewaluacja_metryki:lista' %}">{% translate "Metryki ewaluacyjne" %}</a></li>
     {% if raport.wydzial %}
-        <li><a href="{% url 'ewaluacja_metryki:metryki_wydzialow' %}">Metryki wydziałów</a></li>
+        <li><a href="{% url 'ewaluacja_metryki:metryki_wydzialow' %}">{% translate "Metryki wydziałów" %}</a></li>
     {% else %}
-        <li><a href="{% url 'ewaluacja_metryki:metryki_jednostek' %}">Metryki jednostek</a></li>
+        <li><a href="{% url 'ewaluacja_metryki:metryki_jednostek' %}">{% translate "Metryki jednostek" %}</a></li>
     {% endif %}
     <li class="current">{{ raport.jednostka.nazwa }}</li>
 {% endblock %}

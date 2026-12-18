@@ -14,11 +14,20 @@
  * nieaktualne.
  */
 (function () {
+
     "use strict";
 
+    // FD 669: teksty po polsku jako msgid; po angielsku z katalogu
+    // jsi18n-en.js (window.gettext).
+    function _(tekst) {
+        return window.gettext ? window.gettext(tekst) : tekst;
+    }
+
     var SCIEZKA = "/build_search/";
-    var BLAD = "Nie udało się przygotować wyszukiwania. Odśwież stronę " +
-        "i spróbuj ponownie.";
+    var BLAD = _(
+        "Nie udało się przygotować wyszukiwania. Odśwież stronę " +
+        "i spróbuj ponownie."
+    );
 
     function doBuildSearch(form) {
         if (!(form instanceof HTMLFormElement)) {

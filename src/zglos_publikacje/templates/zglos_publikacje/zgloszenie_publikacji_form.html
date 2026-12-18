@@ -1,13 +1,14 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load static %}
 
 {% block extratitle %}
-    Zgłoś publikację
+    {% translate "Zgłoś publikację" %}
 {% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "zglos_publikacje:nowe_zgloszenie" %}">Zgłoś publikację</a></li>
+    <li><a href="{% url "zglos_publikacje:nowe_zgloszenie" %}">{% translate "Zgłoś publikację" %}</a></li>
 {% endblock %}
 
 {% block extrahead %}
@@ -15,8 +16,8 @@
 {% endblock %}
 {% block content %}
 
-    <h1>Zgłoś publikację</h1>
-    <p class="subheader">Formularz umożliwia zgłoszenie publikacji do biblioteki.</p>
+    <h1>{% translate "Zgłoś publikację" %}</h1>
+    <p class="subheader">{% translate "Formularz umożliwia zgłoszenie publikacji do biblioteki." %}</p>
 
     {% load crispy_forms_tags bpp_formdefaults %}
 
@@ -40,7 +41,7 @@
 
                 <button id="add-form" type="button" class="button" data-rok="{{ rok }}">
                     <span class="font: fi-plus"></span>
-                    Dodaj kolejnego autora
+                    {% translate "Dodaj kolejnego autora" %}
                 </button>
 
                 <script src="{% static 'bpp/js/zglos-formularz.js' %}"></script>
@@ -56,11 +57,11 @@
         {% endif %}
         {% if wizard.steps.next %}
             <button type="submit" class="button submit" id="id-wizard-submit">
-                następny krok <span class="fi-arrow-right"></span>
+                {% translate "następny krok" %} <span class="fi-arrow-right"></span>
             </button>
         {% else %}
             <button type="submit" class="button submit" id="id-wizard-submit">
-                <span class="fi-check"></span> zakończ i wyślij do akceptacji
+                <span class="fi-check"></span> {% translate "zakończ i wyślij do akceptacji" %}
             </button>
         {% endif %}
     </form>

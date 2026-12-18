@@ -1,7 +1,8 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 {% block extratitle %}
-    Licencje
+    {% translate "Licencje" %}
 {% endblock %}
 
 {% block extrahead %}
@@ -28,60 +29,51 @@
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "licencje" %}">Licencje</a></li>
+    <li><a href="{% url "licencje" %}">{% translate "Licencje" %}</a></li>
 {% endblock %}
 
 {% block content %}
 <div class="licencje">
-    <h1>Licencje</h1>
+    <h1>{% translate "Licencje" %}</h1>
 
-    <h2 id="licencja-bpp">Licencja BPP</h2>
+    <h2 id="licencja-bpp">{% translate "Licencja BPP" %}</h2>
     <p>
-        Oprogramowanie Bibliografia Publikacji Pracowników jest rozpowszechniane
-        na licencji MIT.
+        {% translate "Oprogramowanie Bibliografia Publikacji Pracowników jest rozpowszechniane na licencji MIT." %}
     </p>
     {% if licencja_bpp %}
         <pre>{{ licencja_bpp }}</pre>
     {% else %}
         <p>
-            Treść licencji jest dostępna w
-            <a href="https://github.com/iplweb/bpp/blob/dev/LICENSE">repozytorium BPP</a>.
+            {% translate "Treść licencji jest dostępna w" %}
+            <a href="https://github.com/iplweb/bpp/blob/dev/LICENSE">{% translate "repozytorium BPP" %}</a>.
         </p>
     {% endif %}
 
-    <h2 id="znaki-towarowe">Znaki towarowe</h2>
+    <h2 id="znaki-towarowe">{% translate "Znaki towarowe" %}</h2>
     <p>
-        Scopus i CiteScore są znakami towarowymi lub oznaczeniami należącymi
-        do Elsevier B.V., a Web of Science, Journal Citation Reports i Journal
-        Impact Factor — do Clarivate. W BPP używamy tych nazw wyłącznie po to,
-        żeby wskazać źródło wskaźników bibliometrycznych. BPP nie jest
-        powiązane z tymi podmiotami ani przez nie wspierane.
+        {% translate "Scopus i CiteScore są znakami towarowymi lub oznaczeniami należącymi do Elsevier B.V., a Web of Science, Journal Citation Reports i Journal Impact Factor — do Clarivate. W BPP używamy tych nazw wyłącznie po to, żeby wskazać źródło wskaźników bibliometrycznych. BPP nie jest powiązane z tymi podmiotami ani przez nie wspierane." %}
     </p>
     <p>
-        Wskaźniki wprowadza lub wczytuje z plików instytucja korzystająca
-        z BPP. Liczbę cytowań BPP może pobierać z Web of Science, jeśli
-        instytucja poda własne dane dostępowe do API Clarivate. Instytucja
-        odpowiada za zgodność z warunkami licencji źródeł danych.
+        {% translate "Wskaźniki wprowadza lub wczytuje z plików instytucja korzystająca z BPP. Liczbę cytowań BPP może pobierać z Web of Science, jeśli instytucja poda własne dane dostępowe do API Clarivate. Instytucja odpowiada za zgodność z warunkami licencji źródeł danych." %}
     </p>
 
-    <h2 id="skladniki-zewnetrzne">Oprogramowanie zewnętrzne</h2>
+    <h2 id="skladniki-zewnetrzne">{% translate "Oprogramowanie zewnętrzne" %}</h2>
     {% if spis is None %}
         <div class="callout secondary">
-            Spis składników zewnętrznych (plik {{ nazwa_pliku_spisu }}) nie jest
-            dostępny w tej instalacji BPP. Każdy obraz Dockera BPP zawiera go
-            w pliku <code>/app/{{ nazwa_pliku_spisu }}</code>.
+            {% blocktranslate trimmed with plik=nazwa_pliku_spisu %}
+                Spis składników zewnętrznych (plik {{ plik }}) nie jest
+                dostępny w tej instalacji BPP. Każdy obraz Dockera BPP zawiera go
+                w pliku <code>/app/{{ plik }}</code>.
+            {% endblocktranslate %}
         </div>
     {% else %}
         <p>
-            BPP zawiera oprogramowanie zewnętrzne (biblioteki Pythona,
-            biblioteki JavaScript i CSS, fonty, ikony), rozpowszechniane na
-            własnych licencjach. Poniżej spis tych składników z wersjami,
-            licencjami i pełnymi tekstami licencji.
+            {% translate "BPP zawiera oprogramowanie zewnętrzne (biblioteki Pythona, biblioteki JavaScript i CSS, fonty, ikony), rozpowszechniane na własnych licencjach. Poniżej spis tych składników z wersjami, licencjami i pełnymi tekstami licencji." %}
         </p>
         <p>
             <a class="button" href="{% url "licencje_txt" %}" download>
                 <span class="fi-download"></span>
-                Pobierz jako plik tekstowy ({{ nazwa_pliku_spisu }})
+                {% blocktranslate with plik=nazwa_pliku_spisu %}Pobierz jako plik tekstowy ({{ plik }}){% endblocktranslate %}
             </a>
         </p>
 
@@ -96,7 +88,7 @@
                     {% endif %}
                 {% endfor %}
                 {% if spis.teksty or spis.teksty_surowe %}
-                    <li><a href="#teksty-licencji">Teksty licencji</a></li>
+                    <li><a href="#teksty-licencji">{% translate "Teksty licencji" %}</a></li>
                 {% endif %}
             </ul>
 
@@ -108,7 +100,7 @@
                             <li>
                                 <strong>{{ skladnik.nazwa }}</strong>{% if skladnik.licencja %}
                                 — {{ skladnik.licencja }}{% endif %}{% if skladnik.teksty %}
-                                — tekst licencji:
+                                — {% translate "tekst licencji:" %}
                                 {% for numer in skladnik.teksty %}<a href="#tekst-{{ numer }}">#{{ numer }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}
                                 {% if skladnik.adresy or skladnik.uwagi %}
                                     <div class="licencje__dodatkowe">
@@ -130,15 +122,15 @@
             {% endfor %}
 
             {% if spis.teksty or spis.teksty_surowe %}
-                <h3 id="teksty-licencji">Teksty licencji</h3>
+                <h3 id="teksty-licencji">{% translate "Teksty licencji" %}</h3>
                 {% if spis.teksty_surowe %}
                     <pre>{{ spis.teksty_surowe }}</pre>
                 {% endif %}
                 {% for tekst in spis.teksty %}
                     <div class="licencje__tekst" id="tekst-{{ tekst.numer }}">
-                        <h4>Tekst licencji #{{ tekst.numer }}</h4>
+                        <h4>{% blocktranslate with numer=tekst.numer %}Tekst licencji #{{ numer }}{% endblocktranslate %}</h4>
                         {% if tekst.dotyczy %}
-                            <p>Dotyczy:</p>
+                            <p>{% translate "Dotyczy:" %}</p>
                             <ul>
                                 {% for skladnik in tekst.dotyczy %}
                                     <li>{{ skladnik }}</li>

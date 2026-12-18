@@ -1,9 +1,10 @@
+{% load i18n %}
 {% load static %}<!DOCTYPE html>
 <html lang="pl">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Konfigurator wyglądu — BPP</title>
+    <title>{% translate "Konfigurator wyglądu — BPP" %}</title>
     {# Strona celowo NIE dziedziczy z bare.html: nie podlega motywowi, który właśnie konfigurujemy. #}
     <style>
         :root {
@@ -323,27 +324,27 @@
         {# Akcje na górze, przyklejone — widoczne przy przewijaniu długiej listy sekcji. #}
         <div class="akcje">
             <div class="przyciski">
-                <button type="button" class="glowny" id="zastosuj" hidden title="Zastosuj ten wygląd dla wszystkich odwiedzających">Zastosuj</button>
-                <button type="button" id="zapisz-jako" title="Zapisz jako… — zapisz motyw pod nazwą, żeby wczytać go później">Zapisz…</button>
-                <button type="button" id="zapisz" hidden title="Zapisz do zastosowania później (np. przez superużytkownika)">Odłóż</button>
-                <button type="button" id="przymierz" hidden title="Przetestuj cały serwis w tym wyglądzie — widzisz go tylko Ty">Testuj</button>
-                <button type="button" id="wroc-do-zapisanego" hidden title="Wróć do zastosowanych: wczytaj do edytora ustawienia, które są teraz na stronie">Reset</button>
+                <button type="button" class="glowny" id="zastosuj" hidden title="{% translate 'Zastosuj ten wygląd dla wszystkich odwiedzających' %}">Zastosuj</button>
+                <button type="button" id="zapisz-jako" title="{% translate 'Zapisz jako… — zapisz motyw pod nazwą, żeby wczytać go później' %}">{% translate "Zapisz…" %}</button>
+                <button type="button" id="zapisz" hidden title="{% translate 'Zapisz do zastosowania później (np. przez superużytkownika)' %}">{% translate "Odłóż" %}</button>
+                <button type="button" id="przymierz" hidden title="{% translate 'Przetestuj cały serwis w tym wyglądzie — widzisz go tylko Ty' %}">Testuj</button>
+                <button type="button" id="wroc-do-zapisanego" hidden title="{% translate 'Wróć do zastosowanych: wczytaj do edytora ustawienia, które są teraz na stronie' %}">Reset</button>
             </div>
             <p class="opis-maly" id="tylko-superuzytkownik" hidden>
-                Zastosować motyw może tylko superużytkownik.
+                {% translate "Zastosować motyw może tylko superużytkownik." %}
             </p>
             {# Kreator: kroki od ogólnych do szczegółowych; każdy krok jest klikalny. #}
             <nav class="kroki" role="tablist" aria-label="Kroki konfiguratora">
                 <button type="button" role="tab" data-krok="start"><span class="nazwa">Start</span></button>
-                <button type="button" role="tab" data-krok="uklad"><span class="nazwa">Układ</span></button>
+                <button type="button" role="tab" data-krok="uklad"><span class="nazwa">{% translate "Układ" %}</span></button>
                 <button type="button" role="tab" data-krok="kolory"><span class="nazwa">Kolory</span></button>
                 <button type="button" role="tab" data-krok="czcionki"><span class="nazwa">Czcionki</span></button>
-                <button type="button" role="tab" data-krok="ksztalt"><span class="nazwa">Kształt</span></button>
-                <button type="button" role="tab" data-krok="szczegoly"><span class="nazwa">Szczegóły</span></button>
+                <button type="button" role="tab" data-krok="ksztalt"><span class="nazwa">{% translate "Kształt" %}</span></button>
+                <button type="button" role="tab" data-krok="szczegoly"><span class="nazwa">{% translate "Szczegóły" %}</span></button>
             </nav>
             <div class="szukaj-opcji">
-                <input type="search" id="szukaj-opcji" placeholder="Szukaj opcji, np. cień, logo, stopka…"
-                       aria-label="Szukaj opcji" autocomplete="off">
+                <input type="search" id="szukaj-opcji" placeholder="{% translate 'Szukaj opcji, np. cień, logo, stopka…' %}"
+                       aria-label="{% translate 'Szukaj opcji' %}" autocomplete="off">
                 <span class="wynik-szukania" id="wynik-szukania" aria-live="polite"></span>
             </div>
         </div>
@@ -355,29 +356,27 @@
                 <div class="gotowe">
                     <h2>Wczytaj motyw</h2>
                     <p class="opis-maly">
-                        Motyw ustawia wszystko naraz: kolory, czcionki, kształt, menu.
-                        Potem każdą z tych rzeczy możesz zmienić.
+                        {% translate "Motyw ustawia wszystko naraz: kolory, czcionki, kształt, menu. Potem każdą z tych rzeczy możesz zmienić." %}
                     </p>
                     <div id="moje-motywy" hidden>
                         <h3>Zapisane w tej bazie</h3>
                         <div class="kafelki" id="kafelki-moich"></div>
-                        <button type="button" id="usun-zapisany" hidden>Usuń zaznaczony motyw</button>
+                        <button type="button" id="usun-zapisany" hidden>{% translate "Usuń zaznaczony motyw" %}</button>
                     </div>
-                    <h3 id="naglowek-gotowych" hidden>Gotowe motywy</h3>
+                    <h3 id="naglowek-gotowych" hidden>{% translate "Gotowe motywy" %}</h3>
                     <div class="kafelki kafelki-motywow" id="kafelki-motywow"></div>
                 </div>
                 <h2>Kolorystyka</h2>
-                <p class="opis-maly">Zmienia tylko kolory — czcionki, kształt i menu zostają.</p>
+                <p class="opis-maly">{% translate "Zmienia tylko kolory — czcionki, kształt i menu zostają." %}</p>
                 <div class="kafelki" id="kafelki-palet"></div>
                 <details class="sekcja historia" data-sekcja="historia">
                     <summary>Historia i cofanie zmian</summary>
                     <div class="sekcja-tresc">
                         <div class="opis">
-                            Ostatnie zastosowane motywy. „Wczytaj” wstawia ustawienia do
-                            edytora — żeby przywrócić je na stronie, kliknij „Zastosuj”.
+                            {% translate "Ostatnie zastosowane motywy. „Wczytaj” wstawia ustawienia do edytora — żeby przywrócić je na stronie, kliknij „Zastosuj”." %}
                         </div>
                         <ol class="historia-lista" id="historia-lista"></ol>
-                        <p class="opis-maly" id="historia-pusta">Nie zastosowano jeszcze żadnego motywu.</p>
+                        <p class="opis-maly" id="historia-pusta">{% translate "Nie zastosowano jeszcze żadnego motywu." %}</p>
                         <div id="motyw-sprzed" hidden>
                             <button type="button" id="przywroc-sprzed"></button>
                             <div class="opis">Bez kompilacji — od razu.</div>
@@ -385,38 +384,36 @@
                     </div>
                 </details>
                 <details class="sekcja plik" data-sekcja="plik">
-                    <summary>Eksport i import (plik)</summary>
+                    <summary>{% translate "Eksport i import (plik)" %}</summary>
                     <div class="sekcja-tresc">
                         <p class="opis-maly">
-                            Do zapisania motywu w tej bazie służy „Zapisz jako…” na górze.
-                            Plik (.json) przydaje się do przeniesienia motywu do innej bazy
-                            BPP albo wysłania go do IPLweb.
+                            {% translate "Do zapisania motywu w tej bazie służy „Zapisz jako…” na górze. Plik (.json) przydaje się do przeniesienia motywu do innej bazy BPP albo wysłania go do IPLweb." %}
                         </p>
                         <div class="przyciski">
-                            <button type="button" id="pobierz">Zapisz do pliku</button>
+                            <button type="button" id="pobierz">{% translate "Zapisz do pliku" %}</button>
                             <label class="przycisk" for="wczytaj">Wczytaj z pliku…</label>
                             <input type="file" id="wczytaj" accept=".json,application/json" hidden>
                             <button type="button" id="kopiuj">Kopiuj do schowka</button>
                         </div>
                         <div class="pole">
-                            <label for="pole-opis">Opis motywu (opcjonalnie)</label>
+                            <label for="pole-opis">{% translate "Opis motywu (opcjonalnie)" %}</label>
                             <input type="text" class="tekst" id="pole-opis" maxlength="80"
-                                   placeholder="np. Granatowy, czcionka Inter">
+                                   placeholder="{% translate "np. Granatowy, czcionka Inter" %}">
                         </div>
                         <div class="pole">
-                            <label for="pole-nazwa">Nazwa pliku (opcjonalnie)</label>
+                            <label for="pole-nazwa">{% translate "Nazwa pliku (opcjonalnie)" %}</label>
                             <input type="text" class="tekst" id="pole-nazwa" maxlength="41"
                                    placeholder="motyw-bpp" spellcheck="false">
-                            <div class="opis">Małe litery bez polskich znaków, cyfry i myślniki.</div>
+                            <div class="opis">{% translate "Małe litery bez polskich znaków, cyfry i myślniki." %}</div>
                             <div class="blad" id="blad-nazwa" hidden></div>
                         </div>
                     </div>
                 </details>
             </section>
             <section class="krok" data-krok="uklad" role="tabpanel" hidden>
-                <h2>Układ strony</h2>
-                <p class="opis-maly">Szerokość treści, gdzie stoi pasek menu i jak rozwijają się jego pozycje.</p>
-                <div class="etykieta-kroku">Położenie paska menu</div>
+                <h2>{% translate "Układ strony" %}</h2>
+                <p class="opis-maly">{% translate "Szerokość treści, gdzie stoi pasek menu i jak rozwijają się jego pozycje." %}</p>
+                <div class="etykieta-kroku">{% translate "Położenie paska menu" %}</div>
                 <div class="kafelki kafelki-ukladu" id="kafelki-ukladu"></div>
                 <div class="etykieta-kroku">Rozwijanie podmenu</div>
                 <div class="kafelki kafelki-ukladu" id="kafelki-rozwijania"></div>
@@ -424,43 +421,41 @@
             </section>
             <section class="krok" data-krok="kolory" role="tabpanel" hidden>
                 <h2>Kolory</h2>
-                <p class="opis-maly">Pojedyncze kolory. Gotową kolorystykę wybierzesz w kroku „Start”.</p>
+                <p class="opis-maly">{% translate "Pojedyncze kolory. Gotową kolorystykę wybierzesz w kroku „Start”." %}</p>
                 <div data-pola-krok="kolory"></div>
             </section>
             <section class="krok" data-krok="czcionki" role="tabpanel" hidden>
                 <h2>Czcionki</h2>
-                <p class="opis-maly">Wybierz parę czcionek (tekst + nagłówki) albo ustaw je osobno.</p>
+                <p class="opis-maly">{% translate "Wybierz parę czcionek (tekst + nagłówki) albo ustaw je osobno." %}</p>
                 <div class="kafelki" id="kafelki-czcionek"></div>
                 <div data-pola-krok="czcionki"></div>
             </section>
             <section class="krok" data-krok="ksztalt" role="tabpanel" hidden>
-                <h2>Kształt</h2>
-                <p class="opis-maly">Rogi przycisków, pól i kart oraz styl przycisków.</p>
+                <h2>{% translate "Kształt" %}</h2>
+                <p class="opis-maly">{% translate "Rogi przycisków, pól i kart oraz styl przycisków." %}</p>
                 <div data-pola-krok="ksztalt"></div>
             </section>
             <section class="krok" data-krok="szczegoly" role="tabpanel" hidden>
-                <h2>Szczegóły</h2>
+                <h2>{% translate "Szczegóły" %}</h2>
                 <p class="opis-maly">Logo, napisy, menu na telefonie, stopka, grafika w tle, ikona strony.</p>
                 <div data-pola-krok="szczegoly"></div>
                 <details class="sekcja favicon" data-sekcja="favicon">
                     <summary>Ikona strony (favicon)</summary>
                     <div class="opis">
-                        Ikonka na karcie przeglądarki i w zakładkach. PNG (najlepiej
-                        kwadrat, co najmniej 64×64 px) albo ICO, do 1 MB. Zapisuje się
-                        razem z „Zastosuj”.
+                        {% translate "Ikonka na karcie przeglądarki i w zakładkach. PNG (najlepiej kwadrat, co najmniej 64×64 px) albo ICO, do 1 MB. Zapisuje się razem z „Zastosuj”." %}
                     </div>
                     <div class="karta-przegladarki" aria-hidden="true">
                         <img id="favicon-podglad" alt="" width="16" height="16">
-                        <span id="favicon-tytul">Bibliografia Publikacji Pracowników</span>
+                        <span id="favicon-tytul">{% translate "Bibliografia Publikacji Pracowników" %}</span>
                     </div>
                     <div class="favicon-rozmiary" aria-hidden="true">
                         <img id="favicon-32" alt="" width="32" height="32">
                         <img id="favicon-64" alt="" width="64" height="64">
                     </div>
                     <div class="przyciski">
-                        <label class="przycisk" for="favicon-plik">Wybierz ikonę…</label>
+                        <label class="przycisk" for="favicon-plik">{% translate "Wybierz ikonę…" %}</label>
                         <input type="file" id="favicon-plik" accept="image/png,image/x-icon,image/vnd.microsoft.icon,.ico" hidden>
-                        <button type="button" id="favicon-cofnij" hidden>Cofnij zmianę ikony</button>
+                        <button type="button" id="favicon-cofnij" hidden>{% translate "Cofnij zmianę ikony" %}</button>
                     </div>
                     <div class="blad" id="favicon-blad" hidden></div>
                 </details>
@@ -470,28 +465,28 @@
 
     <main class="podglady">
         <div class="podglady-naglowek">
-            <div class="zakladki" role="tablist" aria-label="Rodzaj ekranu">
+            <div class="zakladki" role="tablist" aria-label="{% translate 'Rodzaj ekranu' %}">
                 <button type="button" role="tab" data-zakladka="komputer" aria-label="Komputer" title="Komputer"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="1.5" y="2.5" width="15" height="10" rx="1"/><path d="M6 15.5h6M9 12.5v3"/></svg></button>
                 <button type="button" role="tab" data-zakladka="telefon" aria-label="Telefon" title="Telefon"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="5" y="1.5" width="8" height="15" rx="1.5"/><path d="M8 14h2"/></svg></button>
                 <button type="button" role="tab" data-zakladka="tablet" aria-label="Tablet" title="Tablet"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="3" y="1.5" width="12" height="15" rx="1.5"/><path d="M8 14h2"/></svg></button>
             </div>
-            <div class="zakladki" role="tablist" aria-label="Kto ogląda stronę">
-                <button type="button" role="tab" data-widok="gosc" title="Strona tak, jak widzi ją niezalogowany odwiedzający">Anonim</button>
-                <button type="button" role="tab" data-widok="obsluga" title="Strona z przyciskami edycji, jak widzi ją zalogowana obsługa">Zalogowany</button>
+            <div class="zakladki" role="tablist" aria-label="{% translate 'Kto ogląda stronę' %}">
+                <button type="button" role="tab" data-widok="gosc" title="{% translate 'Strona tak, jak widzi ją niezalogowany odwiedzający' %}">Anonim</button>
+                <button type="button" role="tab" data-widok="obsluga" title="{% translate 'Strona z przyciskami edycji, jak widzi ją zalogowana obsługa' %}">Zalogowany</button>
             </div>
             {# Ile stron naraz — każda strona to zapytanie do serwera, więc domyślnie jedna. #}
-            <div class="zakladki" role="tablist" aria-label="Ile stron w podglądzie">
+            <div class="zakladki" role="tablist" aria-label="{% translate 'Ile stron w podglądzie' %}">
                 <button type="button" role="tab" data-ile="1" title="Jedna strona — najszybciej" aria-label="Jedna strona">1</button>
                 <button type="button" role="tab" data-ile="4" title="Cztery strony" aria-label="Cztery strony">4</button>
-                <button type="button" role="tab" data-ile="wszystkie" title="Wszystkie strony — wolniej na słabszym serwerze">Wszystkie</button>
+                <button type="button" role="tab" data-ile="wszystkie" title="{% translate 'Wszystkie strony — wolniej na słabszym serwerze' %}">{% translate "Wszystkie" %}</button>
             </div>
-            <select id="wybor-strony" class="lista lista-strony" aria-label="Strona w podglądzie"></select>
-            <div class="zakladki" role="tablist" aria-label="Wersja kolorystyczna w podglądzie">
-                <button type="button" role="tab" data-wersja="jasny" title="Wersja jasna" aria-label="Wersja jasna">☀</button>
-                <button type="button" role="tab" data-wersja="ciemny" title="Wersja ciemna" aria-label="Wersja ciemna">☾</button>
-                <button type="button" role="tab" data-wersja="obie" title="Jasna i ciemna obok siebie — dwa razy więcej stron do wczytania" aria-label="Obie wersje"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>
+            <select id="wybor-strony" class="lista lista-strony" aria-label="{% translate 'Strona w podglądzie' %}"></select>
+            <div class="zakladki" role="tablist" aria-label="{% translate 'Wersja kolorystyczna w podglądzie' %}">
+                <button type="button" role="tab" data-wersja="jasny" title="{% translate 'Wersja jasna' %}" aria-label="{% translate 'Wersja jasna' %}">☀</button>
+                <button type="button" role="tab" data-wersja="ciemny" title="{% translate 'Wersja ciemna' %}" aria-label="{% translate 'Wersja ciemna' %}">☾</button>
+                <button type="button" role="tab" data-wersja="obie" title="{% translate 'Jasna i ciemna obok siebie — dwa razy więcej stron do wczytania' %}" aria-label="Obie wersje"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>
             </div>
-            <button type="button" id="inspektor" class="ikona" aria-pressed="false" aria-label="Inspektor" title="Inspektor: kliknij element na podglądzie, a podświetlą się opcje, które go ustawiają"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="9" r="5.5"/><path d="M9 1v4M9 13v4M1 9h4M13 9h4"/></svg></button>
+            <button type="button" id="inspektor" class="ikona" aria-pressed="false" aria-label="Inspektor" title="{% translate 'Inspektor: kliknij element na podglądzie, a podświetlą się opcje, które go ustawiają' %}"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="9" r="5.5"/><path d="M9 1v4M9 13v4M1 9h4M13 9h4"/></svg></button>
             <div class="status" id="status" role="status" aria-live="polite"></div>
         </div>
         <div class="obszar-podgladu">
@@ -505,11 +500,11 @@
     <div class="ramka">
         <header>
             <span id="powiekszenie-tytul"></span>
-            <button type="button" id="zamknij-powiekszenie">Zamknij</button>
+            <button type="button" id="zamknij-powiekszenie">{% translate "Zamknij" %}</button>
         </header>
         <div class="powiekszenie-tresc">
-            <div class="powiekszenie-ladowanie" id="powiekszenie-ladowanie" hidden>Ładuję stronę…</div>
-            <iframe id="powiekszenie-ramka" title="Powiększony podgląd"></iframe>
+            <div class="powiekszenie-ladowanie" id="powiekszenie-ladowanie" hidden>{% translate "Ładuję stronę…" %}</div>
+            <iframe id="powiekszenie-ramka" title="{% translate 'Powiększony podgląd' %}"></iframe>
         </div>
     </div>
 </div>

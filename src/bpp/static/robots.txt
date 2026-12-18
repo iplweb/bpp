@@ -11,6 +11,8 @@ Disallow: /logout/
 Disallow: /admin/
 Disallow: /integrator2/
 Disallow: /password_change/
+# Przełącznik języka PL / EN: tylko ustawia ciasteczko i przekierowuje.
+Disallow: /jezyk/
 # Sieci powiazan autorow (2D, 3D oraz zasilajace je *.json): cala tresc to
 # canvas rysowany JS-em, wiec crawler nie wyciaga stad ani znaku tekstu,
 # a kazde wejscie odpala BFS po wspolautorstwach z sumowaniem IF/PK.

@@ -29,6 +29,8 @@ w formularzach i adminie. Budowanie danych sekcji (zapytania) jest w
 
 from dataclasses import dataclass
 
+from django.utils.translation import gettext_lazy as _
+
 # --- Szerokości ------------------------------------------------------------
 
 SZEROKOSC_POL = "pol"
@@ -130,77 +132,79 @@ class TypSekcji:
 KATALOG_SEKCJI = (
     TypSekcji(
         KLUCZ_PODSUMOWANIE,
-        "Podsumowanie dorobku w bazie danych",
+        _("Podsumowanie dorobku w bazie danych"),
         SZEROKOSC_CALA,
         karta=False,
     ),
-    TypSekcji(KLUCZ_WIZYTOWKA, "Zdjęcie i biogram", template_only=True),
-    TypSekcji(KLUCZ_AFILIACJA, "Afiliacja i identyfikatory", template_only=True),
-    TypSekcji(KLUCZ_WYKRESY, "Wykresy w latach", SZEROKOSC_CALA, elastyczna=True),
-    TypSekcji(KLUCZ_STATYSTYKI_CHARAKTER, "Statystyki wg charakteru"),
-    TypSekcji(KLUCZ_WSPOLAUTORZY, "Najczęstsi współautorzy", ma_limit=True),
-    TypSekcji(KLUCZ_CYTOWANIA, "Cytowania", template_only=True),
-    TypSekcji(KLUCZ_METRYKI, "Metryki ewaluacyjne", template_only=True),
+    TypSekcji(KLUCZ_WIZYTOWKA, _("Zdjęcie i biogram"), template_only=True),
+    TypSekcji(KLUCZ_AFILIACJA, _("Afiliacja i identyfikatory"), template_only=True),
+    TypSekcji(KLUCZ_WYKRESY, _("Wykresy w latach"), SZEROKOSC_CALA, elastyczna=True),
+    TypSekcji(KLUCZ_STATYSTYKI_CHARAKTER, _("Statystyki wg charakteru")),
+    TypSekcji(KLUCZ_WSPOLAUTORZY, _("Najczęstsi współautorzy"), ma_limit=True),
+    TypSekcji(KLUCZ_CYTOWANIA, _("Cytowania"), template_only=True),
+    TypSekcji(KLUCZ_METRYKI, _("Metryki ewaluacyjne"), template_only=True),
     # RAD-on ładuje się w przeglądarce i przy braku danych zostaje ukryty —
     # na całą szerokość, żeby ukryty nie zostawiał pustej połówki pary.
     # W karcie jak pozostałe sekcje (FD#712); pustą kartę po ukryciu sekcji
     # chowa CSS (`.autor-page__karta:has(...)` w _autor-bem.scss).
     TypSekcji(
         KLUCZ_RADON,
-        "Osiągnięcia (RAD-on)",
+        _("Osiągnięcia (RAD-on)"),
         SZEROKOSC_CALA,
         template_only=True,
     ),
     TypSekcji(
         KLUCZ_WYSZUKIWARKA,
-        "Wyszukiwarka prac",
+        _("Wyszukiwarka prac"),
         SZEROKOSC_CALA,
         template_only=True,
         karta=False,
         # Jedną pracę pokazuje już przycisk „Pokaż wszystkie prace (1)”.
         min_prac=2,
     ),
-    TypSekcji(KLUCZ_RAPORT, "Raport autora", template_only=True, min_prac=1),
-    TypSekcji(KLUCZ_EKSPORT, "Eksport publikacji", template_only=True, min_prac=1),
+    TypSekcji(KLUCZ_RAPORT, _("Raport autora"), template_only=True, min_prac=1),
+    TypSekcji(KLUCZ_EKSPORT, _("Eksport publikacji"), template_only=True, min_prac=1),
     TypSekcji(
         KLUCZ_NAJLEPSZE_PK,
-        "Najlepsze prace (punkty MNiSW)",
+        _("Najlepsze prace (punkty MNiSW)"),
         ma_limit=True,
         domyslny_limit=LIMIT_LIST_PRAC,
     ),
     TypSekcji(
         KLUCZ_NAJLEPSZE_IF,
-        "Najlepsze prace (Impact Factor)",
+        _("Najlepsze prace (Impact Factor)"),
         ma_limit=True,
         domyslny_limit=LIMIT_LIST_PRAC,
     ),
     TypSekcji(
         KLUCZ_NAJNOWSZE_ARTYKULY,
-        "Najnowsze artykuły",
+        _("Najnowsze artykuły"),
         ma_limit=True,
         domyslny_limit=LIMIT_LIST_PRAC,
     ),
     TypSekcji(
         KLUCZ_NAJNOWSZE_ZWARTE,
-        "Najnowsze książki / rozdziały",
+        _("Najnowsze książki / rozdziały"),
         ma_limit=True,
         domyslny_limit=LIMIT_LIST_PRAC,
     ),
     TypSekcji(
         KLUCZ_OSTATNIO_EDYTOWANE,
-        "Ostatnio edytowane",
+        _("Ostatnio edytowane"),
         SZEROKOSC_CALA,
         ma_limit=True,
         domyslny_limit=LIMIT_LIST_PRAC,
     ),
-    TypSekcji(KLUCZ_DYSCYPLINY, "Udział dyscyplin", domyslnie_widoczna=False),
+    TypSekcji(KLUCZ_DYSCYPLINY, _("Udział dyscyplin"), domyslnie_widoczna=False),
     TypSekcji(
-        KLUCZ_ZRODLA, "Najczęstsze źródła", ma_limit=True, domyslnie_widoczna=False
+        KLUCZ_ZRODLA, _("Najczęstsze źródła"), ma_limit=True, domyslnie_widoczna=False
     ),
-    TypSekcji(KLUCZ_PUNKTY_LATA, "Punkty / sloty w latach", domyslnie_widoczna=False),
+    TypSekcji(
+        KLUCZ_PUNKTY_LATA, _("Punkty / sloty w latach"), domyslnie_widoczna=False
+    ),
     TypSekcji(
         KLUCZ_WYBRANE_PUBLIKACJE,
-        "Wybrane publikacje",
+        _("Wybrane publikacje"),
         SZEROKOSC_CALA,
         domyslnie_widoczna=False,
     ),

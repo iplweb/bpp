@@ -1,9 +1,10 @@
 {% extends "base.html" %}
+{% load i18n %}
 {# FD#640: prosta strona autora spoza uczelni (z obcej jednostki). #}
 {# Pełny profil (punktacja, biogram, statystyki) mają tylko autorzy uczelni. #}
 
 {% block extratitle %}
-    {{ autor }} (autor spoza uczelni)
+    {{ autor }} ({% translate "autor spoza uczelni" %})
 {% endblock %}
 
 {% block extrahead %}
@@ -14,7 +15,7 @@
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "bpp:browse_autorzy" %}">Autorzy</a></li>
+    <li><a href="{% url "bpp:browse_autorzy" %}">{% translate "Autorzy" %}</a></li>
     <li class="current">{{ autor }}</li>
 {% endblock %}
 
@@ -32,7 +33,7 @@
                     <a target="_blank"
                        href="{% url "admin:bpp_autor_change" autor.pk %}"
                        class="jednostka-edit-button">
-                        <span class="fi fi-page-edit"></span>Otwórz do edycji
+                        <span class="fi fi-page-edit"></span>{% translate "Otwórz do edycji" %}
                     </a>
                 {% endif %}
             </div>
@@ -42,20 +43,27 @@
 
 <div class="callout secondary autor-page__spoza-uczelni" role="status">
     <span class="fi-info" aria-hidden="true"></span>
-    <strong>Autor spoza uczelni.</strong>
+    <strong>{% translate "Autor spoza uczelni." %}</strong>
+    {# Po polsku dopełniacz nazwy uczelni, po angielsku mianownik. #}
+    {% get_current_language as jezyk_strony %}
+    {% if jezyk_strony == "en" %}{% firstof uczelnia.nazwa_wyswietlana uczelnia.nazwa as nazwa_uczelni_autora %}{% else %}{% firstof uczelnia.nazwa_dopelniacz as nazwa_uczelni_autora %}{% endif %}
+    {% blocktranslate trimmed with uczelnia=nazwa_uczelni_autora %}
     Ta osoba nie jest i nie była pracownikiem ani członkiem żadnej jednostki
-    {{ uczelnia.nazwa_dopelniacz }} &mdash; występuje w bibliografii jako
+    {{ uczelnia }} &mdash; występuje w bibliografii jako
     współautor prac autorów uczelni. Dlatego nie ma tu profilu autora.
+    {% endblocktranslate %}
 </div>
 
 {% if request.user.is_superuser or request.user|has_group:"wprowadzanie danych" %}
     {# Wskazówka tylko dla redakcji: skąd ta strona i jak przywrócić profil. #}
     <p class="hide-for-print">
         <small>
+            {% blocktranslate trimmed %}
             Widok dla redakcji: autor ma przypisania wyłącznie do jednostki
             obcej (wskazanej w ustawieniach uczelni). Pełny profil pojawi się
             po dodaniu mu przypisania do jednostki uczelni (także
             zakończonego, dla byłych pracowników).
+            {% endblocktranslate %}
         </small>
     </p>
 {% endif %}
@@ -69,7 +77,7 @@
         <input type="hidden" name="suggested-title" value="{{ autor }}"/>
         <input type="hidden" name="cel" value="wyniki"/>
         <button type="submit" class="button primary large autor-page__show-all-btn">
-            <i class="fi-list-bullet autor-page__icon--mr-lg"></i>Pokaż prace współautorskie
+            <i class="fi-list-bullet autor-page__icon--mr-lg"></i>{% translate "Pokaż prace współautorskie" %}
         </button>
     </form>
 </div>

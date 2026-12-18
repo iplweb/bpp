@@ -1,3 +1,4 @@
+{% load i18n %}
 {# Okienko podglądu własnej strony autora NA bieżącej stronie (bez nowego okna #}
 {# przeglądarki). Otwierają je elementy z data-podglad-strony, kierowane #}
 {# do ramki o nazwie podglad-profilu. #}
@@ -9,9 +10,9 @@
             <span class="fi-eye" aria-hidden="true"></span> Podgląd strony
         </strong>
         <button type="button" class="button small podglad-okno__zamknij"
-                data-podglad-zamknij>Zamknij podgląd</button>
+                data-podglad-zamknij>{% translate "Zamknij podgląd" %}</button>
     </div>
     <iframe class="podglad-okno__ramka" name="podglad-profilu"
-            title="Podgląd strony autora"></iframe>
+            title="{% translate 'Podgląd strony autora' %}"></iframe>
 </dialog>
 <script src="{% static 'bpp/js/podglad-okno.js' %}" defer></script>

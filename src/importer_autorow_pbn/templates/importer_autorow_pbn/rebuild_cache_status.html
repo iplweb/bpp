@@ -1,13 +1,14 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load static %}
 
 {% block title %}Postęp przebudowy cache'u - {{ block.super }}{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url 'importer_autorow_pbn:main' %}">Importer autorów PBN</a></li>
-    <li><a href="{% url 'importer_autorow_pbn:rebuild' %}">Przebudowa cache'u</a></li>
-    <li class="current">Postęp</li>
+    <li><a href="{% url 'importer_autorow_pbn:main' %}">{% translate "Importer autorów PBN" %}</a></li>
+    <li><a href="{% url 'importer_autorow_pbn:rebuild' %}">{% translate "Przebudowa cache'u" %}</a></li>
+    <li class="current">{% translate "Postęp" %}</li>
 {% endblock %}
 
 {% block content %}

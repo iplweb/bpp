@@ -1,3 +1,4 @@
+{% load i18n %}
 {% load static bezpieczny_url importer_tags %}
 {% kroki_importu session "review" as kroki %}
 <div class="callout">
@@ -416,7 +417,7 @@ $(document).ready(function() {
             initComplete: function() {
                 var api = this.api();
                 var textCols = [
-                    {idx: 1, placeholder: 'Imię/nazwisko...'}
+                    {idx: 1, placeholder: '{% filter escapejs %}{% translate "Imię/nazwisko..." %}{% endfilter %}'}
                 ];
                 var selectCols = [3, 4, 5];
 

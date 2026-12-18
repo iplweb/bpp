@@ -1,3 +1,4 @@
+{% load i18n %}
 {% load url_helpers %}
 {% if is_paginated %}
     <a name="pager"></a>
@@ -38,10 +39,10 @@
 
 
         {% if page_obj.has_next %}
-            <li class="pagination-next"><a href="?{% url_replace page=page_obj.next_page_number %}#pager">następna
+            <li class="pagination-next"><a href="?{% url_replace page=page_obj.next_page_number %}#pager">{% translate "następna" %}
             </a></li>
         {% else %}
-            <li class="pagination-next disabled"><span>następna</span></li>
+            <li class="pagination-next disabled"><span>{% translate "następna" %}</span></li>
         {% endif %}
 
     </ul>

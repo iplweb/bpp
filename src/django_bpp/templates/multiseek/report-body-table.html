@@ -6,25 +6,25 @@
 <div class="multiseek-table-report">
     <table>
     <tr>
-        <th class="kol-lp">Lp.</th>
-        <th class="kol-opis">Tytuł, autorzy, źródło</th>
+        <th class="kol-lp">{% translate "Lp." %}</th>
+        <th class="kol-opis">{% translate "Tytuł, autorzy, źródło" %}</th>
         <th class="kol-liczba">IF</th>
 
         {% if report_type == "table_cytowania" or report_type == "pkt_wewn_cytowania" or report_type == "pkt_wewn_bez_cytowania" %}
-            <th class="kol-liczba">Liczba cytowań</th>
+            <th class="kol-liczba">{% translate "Liczba cytowań" %}</th>
         {% endif %}
 
         <th class="kol-liczba">PK</th>
 
         {% if report_type == "pkt_wewn" or report_type == "pkt_wewn_cytowania" %}
-            <th class="kol-liczba">pkt. wewn.</th>
+            <th class="kol-liczba">{% translate "pkt. wewn." %}</th>
         {% endif %}
 
         {% if report_type != "pkt_wewn" and report_type != "pkt_wewn_bez" and report_type != "pkt_wewn_cytowania" and report_type != "pkt_wewn_bez_cytowania" %}
-            <th class="kol-tekst">Charakter</th>
+            <th class="kol-tekst">{% translate "Charakter" %}</th>
         {% endif %}
 
-        <th class="kol-tekst">Typ MNiSW</th>
+        <th class="kol-tekst">{% translate "Typ MNiSW" %}</th>
     </tr>
     {% for element in object_list %}
         <tr>
@@ -56,7 +56,7 @@
                 {% if pokaz_edycje and element.admin_url %}
             <span class="zapytanie-edytuj">
                 <a href="{{ element.admin_url }}" target="_blank"
-                   title="Edytuj w panelu administracyjnym">
+                   title="{% translate "Edytuj w panelu administracyjnym" %}">
                     <span class="fi-page-edit" aria-hidden="true"></span>
                 </a>
             </span>
@@ -89,7 +89,7 @@
         <tfoot>
         <tr>
             <td colspan="2">
-                Suma:
+                {% translate "Suma:" %}
             </td>
             <td class="kol-liczba">
                 {{ sumy.impact_factor__sum|default_if_none:"0.00" }}

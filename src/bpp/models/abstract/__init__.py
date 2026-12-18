@@ -73,8 +73,10 @@ from .metadata import (
 from .naming import (
     DwaTytuly,
     ModelZNazwa,
+    NazwaAngielska,
     NazwaISkrot,
     NazwaWDopelniaczu,
+    SkrotAngielski,
 )
 
 # Open Access models
@@ -220,7 +222,9 @@ __all__ = [
     "ModelZeSzczegolami",
     "ModelZeZnakamiWydawniczymi",
     "NazwaISkrot",
+    "NazwaAngielska",
     "NazwaWDopelniaczu",
+    "SkrotAngielski",
     "NieMaProcentowMixin",
     "RekordBPPBaza",
     "Wydawnictwo_Baza",
