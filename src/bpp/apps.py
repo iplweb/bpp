@@ -111,6 +111,15 @@ class BppConfig(AppConfig):
 
         podepnij_receivery()
 
+        # Klient Redisa cacheops od razu, nie przy pierwszym żądaniu: równoległe
+        # pierwsze żądania w świeżym workerze zrywały sobie połączenia
+        # (szczegóły w bpp/cacheops_klient.py). Bez warunku na INSTALLED_APPS:
+        # dekorator @cached używa tego klienta także tam, gdzie aplikacji
+        # cacheops nie ma (testy, auth_server); utworzenie nie łączy z Redisem.
+        from bpp.cacheops_klient import utworz_klienta_cacheops
+
+        utworz_klienta_cacheops()
+
         # Initialize Rollbar with global hostname handler
         from bpp.rollbar_config import configure_rollbar
 
