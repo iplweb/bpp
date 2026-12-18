@@ -406,6 +406,39 @@
       { capture: true, passive: true },
     );
 
+    // Akordeon bez ekranu dotykowego (wąskie okno z myszą albo DevTools
+    // przełączone w tryb telefonu po załadowaniu strony). Foundation
+    // (DropdownMenu, clickOpen: false) podpina kliknięcie pozycji z podmenu
+    // tylko wtedy, gdy przeglądarka ma `ontouchstart`, a najechanie myszą
+    // blokujemy w akordeonie niżej — zwykłe podmenu nie dawało się więc
+    // rozwinąć wcale. Ten sam warunek co w Foundation, sprawdzany przy
+    // starcie strony, tak jak tam.
+    var foundationMaKlikniecie =
+      "ontouchstart" in window || typeof window.ontouchstart !== "undefined";
+    if (!foundationMaKlikniecie && window.jQuery) {
+      pozycje.forEach(function (li) {
+        var link = li.querySelector(":scope > a");
+        if (li.classList.contains("has-submenu") || !link) {
+          return;
+        }
+        link.addEventListener("click", function (e) {
+          if (!trybAkordeonu()) {
+            return;
+          }
+          var plugin = window.jQuery(menuGlowne).data("zfPlugin");
+          if (!plugin) {
+            return;
+          }
+          e.preventDefault();
+          if (li.classList.contains("is-active")) {
+            plugin._hide(window.jQuery(li));
+          } else {
+            plugin._show(window.jQuery(podmenu(li)));
+          }
+        });
+      });
+    }
+
     // --- Akordeon: wybór pozycji prowadzącej do strony ------------------
     // Na telefonie po stuknięciu linku menu zostaje otwarte, a wybrana
     // pozycja podświetla się z paskiem postępu (top_bar.scss,
