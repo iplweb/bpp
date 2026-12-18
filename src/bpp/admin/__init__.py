@@ -328,7 +328,13 @@ class NazwaISkrotAdmin(
     search_fields = ["skrot", "nazwa"]
 
 
-admin.site.register(Tytul, NazwaISkrotAdmin)
+class TytulAdmin(NazwaISkrotAdmin):
+    # FD 669: przy nazwisku po angielsku są osobne skróty „przed” i „po”;
+    # wspólny ``skrot_en`` słowników w tytułach nie jest używany.
+    exclude = ("skrot_en",)
+
+
+admin.site.register(Tytul, TytulAdmin)
 admin.site.register(StopienSluzbowy, NazwaISkrotAdmin)
 admin.site.register(StanowiskoDydaktyczne, NazwaISkrotAdmin)
 
@@ -358,7 +364,10 @@ class Typ_OdpowiedzialnosciAdmin(
 
 
 class Tryb_OpenAccess_Wydawnictwo_CiagleAdmin(
-    RestrictDeletionToAdministracjaGroupMixin, BaseBppAdminMixin, admin.ModelAdmin
+    WersjaAngielskaAdminMixin,
+    RestrictDeletionToAdministracjaGroupMixin,
+    BaseBppAdminMixin,
+    admin.ModelAdmin,
 ):
     list_display = ["nazwa", "skrot", "coar_access_right"]
 
@@ -369,7 +378,10 @@ admin.site.register(
 
 
 class Tryb_OpenAccess_Wydawnictwo_ZwarteAdmin(
-    RestrictDeletionToAdministracjaGroupMixin, BaseBppAdminMixin, admin.ModelAdmin
+    WersjaAngielskaAdminMixin,
+    RestrictDeletionToAdministracjaGroupMixin,
+    BaseBppAdminMixin,
+    admin.ModelAdmin,
 ):
     list_display = ["nazwa", "skrot", "coar_access_right"]
 
@@ -380,7 +392,10 @@ admin.site.register(
 
 
 class Czas_Udostepnienia_OpenAccessAdmin(
-    RestrictDeletionToAdministracjaGroupMixin, BaseBppAdminMixin, admin.ModelAdmin
+    WersjaAngielskaAdminMixin,
+    RestrictDeletionToAdministracjaGroupMixin,
+    BaseBppAdminMixin,
+    admin.ModelAdmin,
 ):
     list_display = ["nazwa", "skrot"]
 
@@ -389,7 +404,10 @@ admin.site.register(Czas_Udostepnienia_OpenAccess, Czas_Udostepnienia_OpenAccess
 
 
 class Licencja_OpenAccessAdmin(
-    RestrictDeletionToAdministracjaGroupMixin, BaseBppAdminMixin, admin.ModelAdmin
+    WersjaAngielskaAdminMixin,
+    RestrictDeletionToAdministracjaGroupMixin,
+    BaseBppAdminMixin,
+    admin.ModelAdmin,
 ):
     list_display = ["nazwa", "skrot", "uri"]
 
@@ -398,7 +416,10 @@ admin.site.register(Licencja_OpenAccess, Licencja_OpenAccessAdmin)
 
 
 class Wersja_Tekstu_OpenAccessAdmin(
-    RestrictDeletionToAdministracjaGroupMixin, BaseBppAdminMixin, admin.ModelAdmin
+    WersjaAngielskaAdminMixin,
+    RestrictDeletionToAdministracjaGroupMixin,
+    BaseBppAdminMixin,
+    admin.ModelAdmin,
 ):
     list_display = ["nazwa", "skrot"]
 

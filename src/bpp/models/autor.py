@@ -56,6 +56,27 @@ logger = logging.getLogger(__name__)
 
 
 class Tytul(NazwaISkrot, NazwaAngielska, SkrotAngielski):
+    # FD 669: po angielsku część tytułu stoi przed imieniem i nazwiskiem
+    # („Prof.”), a część po nich („PhD, DSc”). ``skrot_en`` (wspólny
+    # mixin słowników) zostaje dla zgodności, ale przy nazwisku go nie
+    # używamy.
+    skrot_en_przed = models.CharField(
+        "Skrót EN przed nazwiskiem",
+        max_length=128,
+        blank=True,
+        default="",
+        help_text="W wersji angielskiej przed imieniem i nazwiskiem, np. „Prof.”.",
+    )
+    skrot_en_po = models.CharField(
+        "Skrót EN po nazwisku",
+        max_length=128,
+        blank=True,
+        default="",
+        help_text="W wersji angielskiej po imieniu i nazwisku, po przecinku, "
+        "np. „PhD, DSc”. Oba pola puste = w wersji angielskiej po nazwisku "
+        "pokazuje się skrót polski.",
+    )
+
     class Meta:
         verbose_name = "tytuł"
         verbose_name_plural = "tytuły"

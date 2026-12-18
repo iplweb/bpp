@@ -14,6 +14,8 @@ from dataclasses import field as dataclass_field
 from decimal import Decimal, InvalidOperation
 from urllib.parse import urlencode
 
+from django.core.exceptions import ObjectDoesNotExist
+from django.db import models
 from django.urls import reverse
 from djangoql.parser import DjangoQLParser
 from multiseek.logic import (
@@ -309,6 +311,21 @@ _UNION_WARNING = (
 )
 
 
+def _wartosc_kanoniczna_slownika(field, value, value_field):
+    """Wartość z formularza w wersji angielskiej (``nazwa_en``) → polska
+    nazwa ze słownika, tak jak ją zapisuje baza (FD 669)."""
+    value_from_web = getattr(field, "value_from_web", None)
+    if not value or value_from_web is None:
+        return value
+    try:
+        obj = value_from_web(value)
+    except ObjectDoesNotExist:
+        return value
+    if isinstance(obj, models.Model):
+        return getattr(obj, value_field, value)
+    return value
+
+
 def _value_list_leaf(field, value, operation):
     """value-list (lista stringów) -> '<sciezka>.<pole> = "wartosc"'.
 
@@ -328,6 +345,7 @@ def _value_list_leaf(field, value, operation):
     else:
         return None
     path = _orm_path_to_djangoql(name)
+    value = _wartosc_kanoniczna_slownika(field, value, value_field)
     frag = f"{path}.{value_field} {dql_op} {render_value(value or '')}"
     if _is_union(op):
         return frag, _UNION_WARNING

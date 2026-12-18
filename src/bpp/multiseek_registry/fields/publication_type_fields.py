@@ -21,7 +21,7 @@ from bpp.models.konferencja import Konferencja
 from bpp.multiseek_registry.mixins import BppMultiseekVisibilityMixin
 
 from .constants import UNION, UNION_OPS_ALL
-from .factories import TlumaczoneWartosciMixin
+from .factories import TlumaczoneWartosciMixin, obiekt_slownika
 
 
 class Typ_OdpowiedzialnosciQueryObject(BppMultiseekVisibilityMixin, QueryObject):
@@ -35,7 +35,11 @@ class Typ_OdpowiedzialnosciQueryObject(BppMultiseekVisibilityMixin, QueryObject)
     public = False
 
     def value_from_web(self, value):
-        return Typ_Odpowiedzialnosci.objects.filter(nazwa=value).first()
+        return obiekt_slownika(Typ_Odpowiedzialnosci.objects.all(), value)
+
+    def value_to_web(self, value):
+        obj = obiekt_slownika(Typ_Odpowiedzialnosci.objects.all(), value)
+        return value if obj is None else str(obj)
 
     def real_query(self, value, operation):
         if operation in EQUALITY_OPS_ALL:

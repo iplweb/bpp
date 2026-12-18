@@ -16,6 +16,7 @@ from .factories import (
     SafeDecimalQueryObject,
     create_decimal_query_object,
     create_integer_query_object,
+    obiekt_slownika,
 )
 
 
@@ -34,7 +35,11 @@ class JezykQueryObject(BppMultiseekVisibilityMixin, QueryObject):
     djangoql_value_field = "nazwa"
 
     def value_from_web(self, value):
-        return Jezyk.objects.filter(nazwa=value).first()
+        return obiekt_slownika(Jezyk.objects.all(), value)
+
+    def value_to_web(self, value):
+        obj = obiekt_slownika(Jezyk.objects.all(), value)
+        return value if obj is None else str(obj)
 
 
 # Simple integer/decimal query objects created with factory functions

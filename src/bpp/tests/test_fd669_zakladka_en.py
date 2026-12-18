@@ -168,10 +168,22 @@ def test_uczelnia_zakladka_en_druga(admin_client, uczelnia):
         ("/admin/bpp/charakter_formalny/add/", ("nazwa_en", "skrot_en")),
         ("/admin/bpp/typ_kbn/add/", ("nazwa_en", "skrot_en")),
         ("/admin/bpp/jezyk/add/", ("nazwa_en", "skrot_en")),
-        ("/admin/bpp/tytul/add/", ("nazwa_en", "skrot_en")),
+        ("/admin/bpp/tytul/add/", ("nazwa_en", "skrot_en_przed", "skrot_en_po")),
         ("/admin/bpp/funkcja_autora/add/", ("nazwa_en", "skrot_en")),
         ("/admin/bpp/typ_odpowiedzialnosci/add/", ("nazwa_en", "skrot_en")),
         ("/admin/bpp/dyscyplina_naukowa/add/", ("nazwa_en",)),
+        (
+            "/admin/bpp/tryb_openaccess_wydawnictwo_ciagle/add/",
+            ("nazwa_en", "skrot_en"),
+        ),
+        (
+            "/admin/bpp/tryb_openaccess_wydawnictwo_zwarte/add/",
+            ("nazwa_en", "skrot_en"),
+        ),
+        ("/admin/bpp/czas_udostepnienia_openaccess/add/", ("nazwa_en", "skrot_en")),
+        ("/admin/bpp/licencja_openaccess/add/", ("nazwa_en", "skrot_en")),
+        ("/admin/bpp/wersja_tekstu_openaccess/add/", ("nazwa_en", "skrot_en")),
+        ("/admin/bpp/rodzajjednostki/add/", ("nazwa_en", "skrot_en")),
     ],
 )
 def test_slowniki_zakladka_en_druga(admin_client, url, pola):
@@ -179,3 +191,11 @@ def test_slowniki_zakladka_en_druga(admin_client, url, pola):
     assert _zakladki(tresc) == ["Ogólne", "EN"]
     for pole in pola:
         assert f'name="{pole}"' in tresc
+
+
+@pytest.mark.django_db
+def test_tytul_bez_wspolnego_skrotu_en(admin_client):
+    """Tytuł ma po angielsku skróty „przed” i „po” nazwisku — wspólnego
+    ``skrot_en`` w formularzu nie ma."""
+    tresc = admin_client.get("/admin/bpp/tytul/add/").content.decode("utf-8")
+    assert 'name="skrot_en"' not in tresc

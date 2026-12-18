@@ -5,6 +5,8 @@ POLA_WERSJI_ANGIELSKIEJ = (
     "nazwa_en",
     "nazwa_dopelniacz_en",
     "skrot_en",
+    "skrot_en_przed",
+    "skrot_en_po",
     "tytul_strony_glownej_en",
     "komunikat_strony_glownej_en",
     "opis_en",
@@ -48,7 +50,10 @@ class WersjaAngielskaAdminMixin:
 
     def _pola_en(self):
         nazwy_pol = {f.name for f in self.model._meta.get_fields()}
-        return [p for p in POLA_WERSJI_ANGIELSKIEJ if p in nazwy_pol]
+        pominiete = set(self.exclude or ())
+        return [
+            p for p in POLA_WERSJI_ANGIELSKIEJ if p in nazwy_pol and p not in pominiete
+        ]
 
     def get_fieldsets(self, request, obj=None):
         fieldsets = list(super().get_fieldsets(request, obj))
