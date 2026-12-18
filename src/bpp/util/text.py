@@ -538,10 +538,11 @@ def _escape_bare_angle_brackets(text):
 
 
 # FD#739: CrossRef podaje streszczenia w JATS (``<jats:title>Abstract</jats:title>
-# <jats:p>…</jats:p>``, ``<jats:italic>``). Zapisane tak w BPP trafiały
-# ze znacznikami do PBN. Nagłówek „Abstract” na początku jest zbędny (to tylko
-# podpis sekcji); nagłówki części streszczenia strukturalnego („Background”,
-# „Methods”) zostają jako osobne akapity.
+# <jats:p>…</jats:p>``, ``<jats:italic>``). W BPP zostaje oryginał (inaczej
+# każde porównanie z CrossRef pokazywałoby różnicę); znaczniki zdejmujemy przy
+# wysyłce do PBN i przy porównaniu. Nagłówek „Abstract” na początku jest zbędny
+# (to tylko podpis sekcji); nagłówki części streszczenia strukturalnego
+# („Background”, „Methods”) zostają jako osobne akapity.
 _JATS_NAGLOWEK_RE = re.compile(
     r"^\s*<(?:jats:)?title\b[^<>]*>\s*(?:abstract|summary|streszczenie)\s*[.:]?\s*"
     r"</(?:jats:)?title\s*>",
@@ -553,12 +554,14 @@ _JATS_KONIEC_AKAPITU_RE = re.compile(
 
 
 def streszczenie_bez_jats(tekst):
-    """Streszczenie z CrossRef jako czysty tekst: bez znaczników JATS/HTML,
+    """Streszczenie w JATS (z CrossRef) jako czysty tekst: bez znaczników,
     z encjami zamienionymi na znaki, akapity rozdzielone pustą linią.
 
-    Usuwane są tylko poprawne, domknięte znaczniki — „p <0,05” czy
+    Tekst bez znaczników ``<jats:…>`` zwracany jest bez zmian — np.
+    streszczenia z PBN z zakodowanym HTML-em mają wrócić do PBN takie, jakie
+    przyszły. Usuwane są tylko poprawne, domknięte znaczniki — „p <0,05” czy
     „<30 IU/dL” w treści zostają (ta sama reguła co przy wyświetlaniu)."""
-    if not tekst:
+    if not tekst or "<jats:" not in str(tekst):
         return tekst
     tekst = _JATS_NAGLOWEK_RE.sub("", str(tekst))
     tekst = _JATS_KONIEC_AKAPITU_RE.sub("\n\n", tekst)

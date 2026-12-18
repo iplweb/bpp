@@ -616,39 +616,22 @@ def _wiersz_streszczenia(nr, tekst, kod, jezyk, obecne, znajdz_jezyk):
 
 def _porzadkowanie_streszczenia(wiersz, odpowiednik, docelowy):
     """Rekord ma streszczenie o tym samym tekście (wiersz zgodny). FD#739:
-    gdy nie ma ono języka albo ma znaczniki JATS, przeniesienie je porządkuje
-    — ustawia język i/lub zdejmuje znaczniki. Tekstu ze źródła nie
-    wstawiamy: zostaje tekst z BPP (jego akapity)."""
-    from bpp.util.text import streszczenie_bez_jats
-
-    ustaw_jezyk = odpowiednik.jezyk_id is None and docelowy is not None
-    czysc = "<jats:" in odpowiednik.tekst
-    if not ustaw_jezyk and not czysc:
+    gdy nie ma ono języka, przeniesienie go ustawia — tekst z BPP zostaje
+    bez zmian (także znaczniki JATS; zdejmuje je wysyłka do PBN)."""
+    if odpowiednik.jezyk_id is not None or docelowy is None:
         return wiersz
     wiersz.bpp = reguly.odstepy(odpowiednik.tekst)
-    opisy = []
-    if ustaw_jezyk:
-        opisy.append(f"ustawi mu język „{docelowy}”")
-    if czysc:
-        opisy.append("usunie z niego znaczniki JATS")
     wiersz.uwaga = (
-        "W BPP to streszczenie ma ten sam tekst"
-        + ("" if odpowiednik.jezyk_id else ", ale bez określonego języka")
-        + ". Przeniesienie "
-        + " i ".join(opisy)
-        + "."
+        "W BPP to streszczenie ma ten sam tekst, ale bez określonego języka. "
+        f"Przeniesienie ustawi mu język „{docelowy}”."
     )
     wiersz.porzadkuje = True
 
     def zastosuj(r, pk=odpowiednik.pk):
-        stare = r.streszczenia.filter(pk=pk).first()
-        if stare is None:
-            return
-        if ustaw_jezyk and stare.jezyk_streszczenia_id is None:
+        stare = r.streszczenia.filter(pk=pk, jezyk_streszczenia__isnull=True).first()
+        if stare is not None:
             stare.jezyk_streszczenia = docelowy
-        if czysc:
-            stare.streszczenie = streszczenie_bez_jats(stare.streszczenie)
-        stare.save()
+            stare.save()
 
     wiersz.zastosuj = zastosuj
     return wiersz

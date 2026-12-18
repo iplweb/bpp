@@ -10,6 +10,7 @@ from bpp.models import BazaModeluOdpowiedzialnosciAutorow, Uczelnia
 from bpp.models.wydawnictwo_ciagle import Wydawnictwo_Ciagle
 from bpp.models.wydawnictwo_zwarte import Wydawnictwo_Zwarte
 from bpp.util import strip_html
+from bpp.util.text import streszczenie_bez_jats
 from import_common.normalization import normalize_isbn, normalize_issn
 
 from ..exceptions import (
@@ -627,7 +628,9 @@ class WydawnictwoPBNAdapter:
             abstracts.append(
                 {
                     "lang": streszczenie.jezyk_streszczenia.pbn_uid.code,
-                    "text": streszczenie.streszczenie,
+                    # FD#739: bez znaczników JATS (streszczenia z CrossRef);
+                    # inne teksty idą bez zmian.
+                    "text": streszczenie_bez_jats(streszczenie.streszczenie),
                 }
             )
         return abstracts if abstracts else None

@@ -60,7 +60,7 @@ podaje). Dane ze źródeł są odczytywane tak samo jak w
 1. Zaznacz pola, które chcesz przenieść (pole wyboru przy nazwie pola;
    przycisk **„☑️ Zaznacz wszystkie różnice”** zaznacza wszystkie naraz).
    Pole wyboru bywa też przy polu „zgodnym” — wtedy przeniesienie tylko
-   porządkuje rekord (opis przy polu mówi, co zrobi; np. przeniesienie
+   porządkuje rekord (opis przy polu mówi, co zrobi: przeniesienie
    adresu do pola wolnego dostępu albo ustawienie języka streszczenia).
    Takich pól przycisk „Zaznacz wszystkie różnice” nie zaznacza.
 2. Kliknij **„⬇️ Przenieś zaznaczone pola do BPP”** na dolnej belce.
@@ -85,13 +85,14 @@ wracasz do porównania i widzisz stan po zmianie.
   nie ma żadnego. Przeniesienie **dodaje** streszczenie jako kolejne, we
   właściwym języku; streszczenia już wpisane w rekordzie zostają.
   Znaczniki (np. `<jats:p>` w streszczeniach z CrossRef) i nagłówek
-  „Abstract” nie mają znaczenia przy porównaniu tekstu.
+  „Abstract” nie mają znaczenia przy porównaniu tekstu. W BPP streszczenie
+  z CrossRef zostaje takie, jak w CrossRef; znaczniki JATS są usuwane
+  dopiero przy wysyłce do PBN.
   Wyjątki dla streszczenia w rekordzie **bez określonego języka** (typowo
   skopiowanego wcześniej z CrossRef):
 
     - ma ten sam tekst — wiersz jest „zgodny”, ale z polem wyboru:
-      przeniesienie ustawia mu język (i zdejmuje znaczniki JATS, jeśli je
-      ma); tekst z BPP, z akapitami, zostaje,
+      przeniesienie ustawia mu język; tekst w BPP się nie zmienia,
     - ma inny tekst, ale jest napisane w języku streszczenia ze źródła
       (język wykrywany z treści) — wiersz „różne”, a przeniesienie
       **zastępuje** to streszczenie wersją ze źródła i ustawia mu język,

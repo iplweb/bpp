@@ -1,7 +1,8 @@
 """FD#739: streszczenia i adres WWW z CrossRef przy wzbogacaniu z PBN.
 
-1. Streszczenie z CrossRef zapisywało się ze znacznikami JATS
-   (``<jats:p>`` — potem widoczne w PBN) i bez języka. Wzbogacanie z PBN nie
+1. Streszczenie z CrossRef zapisywało się bez języka, a do PBN szło ze
+   znacznikami JATS (``<jats:p>``). W BPP zostaje oryginał z CrossRef —
+   znaczniki zdejmuje wysyłka do PBN (``pbn_api/tests/test_repro_fd739.py``). Wzbogacanie z PBN nie
    łączyło go z angielskim streszczeniem z PBN: pokazywało „brak w BPP”
    (angielskie) i „brak w źródle” (bez języka), a przeniesienie dokładało
    drugie streszczenie — redaktor kasował stare ręcznie.
@@ -114,15 +115,25 @@ def test_strazniczy_czysty_tekst_i_nawiasy_zostaja():
     assert streszczenie_bez_jats(None) is None
 
 
-def test_crossref_provider_podaje_streszczenie_bez_jats(sample_crossref_data):
+def test_strazniczy_tekst_bez_jats_bez_zmian():
+    """Streszczenia z PBN z zakodowanym HTML-em wracają do PBN takie, jakie
+    przyszły (żadnych nowych różnic przy porównaniu)."""
+    z_pbn = '<ns3:p>&lt;p style="x"&gt;Tekst&lt;/p&gt;</ns3:p>'
+    assert streszczenie_bez_jats(z_pbn) == z_pbn
+    assert streszczenie_bez_jats("Akapit 1.\n\nAkapit  2.") == "Akapit 1.\n\nAkapit  2."
+
+
+def test_strazniczy_crossref_provider_zostawia_oryginal(sample_crossref_data):
+    """W BPP zostaje oryginał z CrossRef — porównanie z CrossRef nie pokaże
+    sztucznej różnicy."""
     doi = "10.1234/fd739"
     dane = dict(sample_crossref_data, abstract=JATS_EN, DOI=doi)
     CrossrefAPICache.objects.create(doi=doi, data=dane)
 
-    assert CrossRefProvider().fetch(doi).abstract == TEKST_EN
+    assert CrossRefProvider().fetch(doi).abstract == JATS_EN
 
 
-def test_skopiuj_streszczenie_z_crossref_bez_jats_i_z_jezykiem(
+def test_skopiuj_streszczenie_z_crossref_z_jezykiem(
     admin_client, wydawnictwo_ciagle, angielski
 ):
     """Przycisk „Skopiuj wartość do rekordu” w porównaniu z CrossRef."""
@@ -136,7 +147,7 @@ def test_skopiuj_streszczenie_z_crossref_bez_jats_i_z_jezykiem(
 
     assert res.status_code == 200
     s = wydawnictwo_ciagle.streszczenia.get()
-    assert s.streszczenie == TEKST_EN
+    assert s.streszczenie == JATS_EN
     assert s.jezyk_streszczenia == angielski
 
 
@@ -269,12 +280,12 @@ def test_ekran_wzbogacania_ma_opcje_przeniesienia_adresu(
 # --- Druga runda (recenzja) --------------------------------------------------
 
 
-def test_zakladka_crossref_porzadkuje_stare_streszczenie_z_jats(
+def test_zakladka_crossref_ustawia_jezyk_streszczenia_z_jats(
     rekord, angielski, sample_crossref_data
 ):
-    """„Wzbogać z CrossRef”, rekord ze starym streszczeniem z JATS bez
-    języka: ten sam tekst — wiersz zgodny z opcją uporządkowania (język
-    wykryty z treści, znaczniki zdjęte), bez dokładania drugiego."""
+    """„Wzbogać z CrossRef”, rekord ze streszczeniem z JATS bez języka:
+    ten sam tekst — wiersz zgodny z opcją ustawienia języka (wykrytego
+    z treści); tekst zostaje, bez dokładania drugiego streszczenia."""
     doi = "10.1234/fd739-b"
     CrossrefAPICache.objects.create(
         doi=doi, data=dict(sample_crossref_data, abstract=JATS_EN, DOI=doi)
@@ -284,10 +295,9 @@ def test_zakladka_crossref_porzadkuje_stare_streszczenie_z_jats(
     w = porownaj(rekord, CrossRefProvider().fetch(doi), pola=["streszczenie"])
 
     assert [(x.status, x.porzadkuje) for x in w] == [(ZGODNE, True)]
-    assert "znaczniki JATS" in w[0].uwaga
     zastosuj(rekord, w, [w[0].wartosc_wyboru])
     s = rekord.streszczenia.get()
-    assert (s.streszczenie, s.jezyk_streszczenia) == (TEKST_EN, angielski)
+    assert (s.streszczenie, s.jezyk_streszczenia) == (JATS_EN, angielski)
 
 
 def test_angielskie_z_polskim_slowem_nie_jest_nadpisywane_polskim(
@@ -323,17 +333,3 @@ def test_ustawienie_jezyka_nie_zmienia_tekstu(rekord, uczelnia, angielski):
 
     s = rekord.streszczenia.get()
     assert (s.streszczenie, s.jezyk_streszczenia) == (z_akapitami, angielski)
-
-
-def test_pobierz_z_crossref_w_formularzu_bez_jats(admin_app, sample_crossref_data):
-    """„Pobierz z CrossRef” przy dodawaniu rekordu wstawia do formularza
-    streszczenie bez znaczników."""
-    doi = "10.1234/fd739-c"
-    CrossrefAPICache.objects.create(
-        doi=doi, data=dict(sample_crossref_data, abstract=JATS_EN, DOI=doi)
-    )
-    url = reverse("admin:bpp_wydawnictwo_ciagle_add") + f"?identyfikator_doi={doi}"
-
-    form = admin_app.get(url).forms["wydawnictwo_ciagle_form"]
-
-    assert form["streszczenia-0-streszczenie"].value == TEKST_EN
