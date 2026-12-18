@@ -77,13 +77,17 @@ def data_udostepnienia(oa: dict | None):
         OPENACCESS_ROK_MIN,
     )
     from pbn_api.adapters.wydawnictwo import PBN_MIESIACE
+    from pbn_api.daty import data_z_pbn
 
     if not oa:
         return None, None, None
     pelna = oa.get("releaseDate")
     if pelna:
         try:
-            data = datetime.date.fromisoformat(str(pelna)[:10])
+            # FD#741: PBN podaje północ czasu polskiego w UTC
+            # (``2025-12-19T23:00:00Z`` = 20 grudnia) — bez przeliczenia
+            # strefy wychodził dzień wcześniej.
+            data = data_z_pbn(pelna)
         except ValueError:
             logger.warning("Nieprawidłowa data udostępnienia OA z PBN: %r", pelna)
             return None, None, None
