@@ -3,9 +3,7 @@
 {# Celem podmiany jest ten element (nie #importer-wizard), żeby strona #}
 {# nie przewijała się przy każdym odświeżeniu. #}
 {# Z tego samego powodu „Pomiń”/„Przywróć” podmieniają tylko ten element #}
-{# (HTMX), zamiast przeładowywać stronę (FD#743). Przycisk ma stałe id, #}
-{# więc HTMX oddaje mu fokus po podmianie; hx-sync nie pozwala, żeby #}
-{# odświeżanie co 5 s nadpisało wynik kliknięcia starszym stanem. #}
+{# (_przycisk_pomin.html, FD#743). #}
 <div id="paczka-doi"
      {% if odswiezaj %}
          hx-get="{{ url_paczki }}"
@@ -172,37 +170,9 @@
                             </form>
                         {% endif %}
                         {% if w.kod == "pominiety" %}
-                            <form method="post"
-                                  action="{% url 'importer_publikacji:batch-entry-skip' entry_id=w.entry.pk %}"
-                                  hx-post="{% url 'importer_publikacji:batch-entry-skip' entry_id=w.entry.pk %}"
-                                  hx-target="#paczka-doi"
-                                  hx-swap="outerHTML"
-                                  hx-sync="closest #paczka-doi:replace"
-                                  style="display:inline">
-                                {% csrf_token %}
-                                <input type="hidden" name="pomin" value="0">
-                                <button type="submit" class="button tiny hollow"
-                                        id="pomin-{{ w.entry.pk }}">
-                                    <span class="fi-refresh"></span>
-                                    Przywróć
-                                </button>
-                            </form>
+                            {% include "importer_publikacji/partials/_przycisk_pomin.html" with entry=w.entry pomin="0" cel="paczka-doi" %}
                         {% elif w.kod != "zakonczono" and w.kod != "pobieranie" and w.kod != "tworzenie" %}
-                            <form method="post"
-                                  action="{% url 'importer_publikacji:batch-entry-skip' entry_id=w.entry.pk %}"
-                                  hx-post="{% url 'importer_publikacji:batch-entry-skip' entry_id=w.entry.pk %}"
-                                  hx-target="#paczka-doi"
-                                  hx-swap="outerHTML"
-                                  hx-sync="closest #paczka-doi:replace"
-                                  style="display:inline">
-                                {% csrf_token %}
-                                <input type="hidden" name="pomin" value="1">
-                                <button type="submit" class="button tiny hollow"
-                                        id="pomin-{{ w.entry.pk }}">
-                                    <span class="fi-x"></span>
-                                    Pomiń
-                                </button>
-                            </form>
+                            {% include "importer_publikacji/partials/_przycisk_pomin.html" with entry=w.entry pomin="1" cel="paczka-doi" %}
                         {% endif %}
                     </td>
                 </tr>

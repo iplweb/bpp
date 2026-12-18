@@ -91,7 +91,9 @@ Importer otworzysz na dwa sposoby:
         Do pola BibTeX możesz wkleić wiele wpisów jednocześnie. Importer
         utworzy wtedy listę **„Import wielu prac”**: każdą pracę
         importujesz osobno przyciskiem **„Importuj”** (tym samym
-        kreatorem co niżej) albo pomijasz.
+        kreatorem co niżej) albo pomijasz przyciskiem **„Pomiń”**
+        (cofnięcie: **„Przywróć”**). Oba przyciski zmieniają tylko dany
+        wiersz — strona się nie przeładowuje i zostaje w miejscu.
 
     !!! tip "Wiele DOI naraz"
         Listę numerów DOI wkleisz na ekranie **„Import wielu DOI”** —

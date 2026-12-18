@@ -1,9 +1,10 @@
-"""FD#743: „Pomiń” na ekranie paczki z „Importu wielu DOI” nie przewija
-strony na samą górę.
+"""FD#743: „Pomiń” na liście paczki („Import wielu DOI” i „Import wielu
+prac” z BibTeX) nie przewija strony na samą górę.
 
 Wcześniej przycisk wysyłał zwykły formularz, serwer odpowiadał
 przekierowaniem i przeglądarka ładowała stronę od nowa — od góry listy.
-Teraz przycisk idzie przez HTMX i podmienia sam fragment ``#paczka-doi``.
+Teraz przycisk idzie przez HTMX i podmienia sam fragment listy
+(``#paczka-doi`` albo ``#paczka-wpisy``).
 """
 
 import pytest
@@ -28,14 +29,26 @@ def _url_paczki(batch):
     return reverse("importer_publikacji:batch-detail", kwargs={"batch_id": batch.pk})
 
 
+#: Dostawca paczki → id elementu podmienianego przez „Pomiń”.
+CEL = {"CrossRef": "paczka-doi", "BibTeX": "paczka-wpisy"}
+
+
 def _paczka_doi(user, ile=2):
-    batch = baker.make(MultipleWorksImport, provider_name="CrossRef", created_by=user)
+    return _paczka(user, "CrossRef", ile)
+
+
+def _paczka(user, dostawca, ile=2):
+    batch = baker.make(MultipleWorksImport, provider_name=dostawca, created_by=user)
     wpisy = [
         baker.make(
             MultipleWorksImportEntry,
             parent=batch,
             order=i,
-            raw_bibtex=f"10.1234/fd743.{i}",
+            raw_bibtex=(
+                f"10.1234/fd743.{i}"
+                if dostawca == "CrossRef"
+                else f"@article{{fd743{i}, title={{Wpis {i}}}, year={{2025}}}}"
+            ),
             session=None,
             skipped=False,
             parse_error="",
@@ -128,39 +141,69 @@ def test_straznik_pomin_bez_htmx_nadal_przekierowuje(importer_client, importer_u
 
 
 @pytest.mark.django_db
-def test_straznik_paczka_bibtex_bez_zmian(importer_client, importer_user):
-    """Paczka BibTeX ma własny ekran — tam nadal przekierowanie."""
-    batch = baker.make(MultipleWorksImport, provider_name="BibTeX")
-    wpis = baker.make(MultipleWorksImportEntry, parent=batch, order=0)
+def test_pomin_na_liscie_bibtex_przez_htmx_oddaje_fragment(
+    importer_client, importer_user
+):
+    """Lista „Import wielu prac” (BibTeX) działa tak samo jak lista DOI."""
+    batch, (wpis, _drugi) = _paczka(importer_user, "BibTeX")
 
-    resp = importer_client.post(_url_pomin(wpis), HTTP_HX_REQUEST="true")
+    tresc = importer_client.get(_url_paczki(batch)).content.decode()
+    assert f'hx-post="{_url_pomin(wpis)}"' in tresc
+    assert 'hx-target="#paczka-wpisy"' in tresc
+
+    resp = importer_client.post(
+        _url_pomin(wpis), {"pomin": "1"}, HTTP_HX_REQUEST="true"
+    )
+
+    wpis.refresh_from_db()
+    assert wpis.skipped is True
+    assert resp.status_code == 200
+    tresc = resp.content.decode()
+    assert "<html" not in tresc
+    assert 'id="paczka-wpisy"' in tresc
+    assert "(+1 pominiętych)" in tresc
+
+
+@pytest.mark.django_db
+def test_straznik_bibtex_bez_htmx_nadal_przekierowuje(importer_client, importer_user):
+    batch, (wpis, _drugi) = _paczka(importer_user, "BibTeX")
+
+    resp = importer_client.post(_url_pomin(wpis), {"pomin": "1"})
 
     assert resp.status_code == 302
     assert resp["Location"] == _url_paczki(batch)
 
 
 @pytest.mark.playwright
+@pytest.mark.parametrize("dostawca", ["CrossRef", "BibTeX"])
 def test_pomin_nie_przewija_strony_na_gore(
-    channels_live_server, admin_page: Page, admin_user, uczelnia, transactional_db
+    channels_live_server,
+    admin_page: Page,
+    admin_user,
+    uczelnia,
+    transactional_db,
+    dostawca,
 ):
-    batch, wpisy = _paczka_doi(admin_user, ile=40)
+    batch, wpisy = _paczka(admin_user, dostawca, ile=40)
+    wpis = wpisy[30]
     page = admin_page
     page.set_viewport_size({"width": 1280, "height": 700})
     page.goto(channels_live_server.url + _url_paczki(batch))
 
-    wiersz = page.locator("#paczka-doi-tabela tbody tr").nth(30)
-    wiersz.scroll_into_view_if_needed()
+    przycisk = page.locator(f"#pomin-{wpis.pk}")
+    przycisk.scroll_into_view_if_needed()
     przed = page.evaluate("() => window.scrollY")
     assert przed > 500  # naprawdę jesteśmy daleko od góry
+    expect(przycisk).to_contain_text("Pomiń")
 
-    wiersz.get_by_role("button", name="Pomiń").click()
+    przycisk.click()
 
-    odswiezony = page.locator("#paczka-doi-tabela tbody tr").nth(30)
-    expect(odswiezony.get_by_role("button", name="Przywróć")).to_be_visible()
-    expect(page.locator("#paczka-doi-podsumowanie")).to_contain_text("(+1 pominiętych)")
+    # Ten sam przycisk (stałe id) po podmianie pokazuje „Przywróć”.
+    expect(przycisk).to_contain_text("Przywróć")
+    expect(page.locator(f"#{CEL[dostawca]}")).to_contain_text("(+1 pominiętych)")
     # Fokus wraca na przycisk tego samego wiersza (klawiatura: dalej Tab).
-    expect(page.locator(f"#pomin-{wpisy[30].pk}")).to_be_focused()
+    expect(przycisk).to_be_focused()
     po = page.evaluate("() => window.scrollY")
     assert abs(po - przed) < 50
-    wpisy[30].refresh_from_db()
-    assert wpisy[30].skipped is True
+    wpis.refresh_from_db()
+    assert wpis.skipped is True
