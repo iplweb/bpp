@@ -202,6 +202,19 @@ obcej nie wystarcza. Podgląd pokazuje też wiersz „aktualna jednostka: X → 
 przy autorach, którym przypisanie zmieni aktualną jednostkę — np. osobie
 z jednostką innej uczelni, którą PBN podaje jako zatrudnioną także tutaj.
 
+### Tom i numer zeszytu artykułu („Numer czasopisma” w PBN) {#numer-czasopisma}
+
+Przy artykule BPP wysyła do PBN tom i numer zeszytu z pól **„Tom”**
+i **„Nr zeszytu”** (gdy są puste, odczytuje je z pola **„Informacje”**).
+Jeśli praca ma numer zeszytu, BPP wypełnia w PBN także **„Numer
+czasopisma”** w sekcji **„Źródło”** (numer, tom i rok), więc nie trzeba
+go dodawać w PBN ręcznie.
+
+Gdy pole „Nr zeszytu” jest puste, „Numer czasopisma” w PBN zostaje pusty,
+a tom trafia do PBN jak dotąd („Numer tomu” w danych podstawowych). Tak
+jest np. w czasopismach publikujących w trybie ciągłym: artykuł ma tylko
+tom i numer artykułu (np. `e01726178`), a zeszytów nie ma.
+
 ### W PBN jest mniej autorów niż w BPP {#mniej-autorow-w-pbn}
 
 BPP wysyła do PBN **wszystkich** autorów pracy — także tych, którzy nie

@@ -519,6 +519,22 @@ class WydawnictwoPBNAdapter:
                 return nr_wydania
         return None
 
+    def _build_journal_issue(self) -> dict | None:
+        """„Numer czasopisma” w sekcji Źródło w PBN (``journal.issue``).
+
+        Samo pole ``issue`` rekordu PBN zapisuje, ale nie podpina go jako
+        numeru czasopisma (FD#742). Wysyłamy tylko, gdy rekord ma numer
+        zeszytu — artykuł z samym tomem (tryb ciągły) zostaje bez zmian.
+        """
+        number = self._build_issue()
+        if not number:
+            return None
+        ret = {"number": number}
+        if volume := self.nr_tomu():
+            ret["volume"] = volume
+        ret["year"] = str(self.original.rok)
+        return ret
+
     def _build_series_data(self, ret: dict) -> None:
         """Add series and numberInSeries to ret dict."""
         if hasattr(self.original, "seria_wydawnicza_id"):
@@ -821,6 +837,8 @@ class WydawnictwoPBNAdapter:
         # Journal (for articles)
         if hasattr(self.original, "zrodlo"):
             ret["journal"] = ZrodloPBNAdapter(self.original.zrodlo).pbn_get_json()
+            if journal_issue := self._build_journal_issue():
+                ret["journal"]["issue"] = journal_issue
 
         # Authors, editors, translators, statements
         jednostki = self._build_authors_and_statements(ret)
