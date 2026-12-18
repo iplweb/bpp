@@ -1018,9 +1018,11 @@ class AuthorCreateNewView(ImporterPermissionMixin, View):
             )
 
         # Korekta danych przed utworzeniem (opcjonalna).
-        nazwisko = (request.POST.get("nazwisko") or "").strip()
-        imiona = (request.POST.get("imiona") or "").strip()
-        zapisany_jako = (request.POST.get("zapisany_jako") or "").strip()
+        # Przycięte do długości pól ``ImportedAuthor`` — dłuższy tekst
+        # z formularza kończył się błędem bazy (500).
+        nazwisko = (request.POST.get("nazwisko") or "").strip()[:255]
+        imiona = (request.POST.get("imiona") or "").strip()[:255]
+        zapisany_jako = (request.POST.get("zapisany_jako") or "").strip()[:512]
         if nazwisko:
             imported_author.family_name = nazwisko
         if imiona:

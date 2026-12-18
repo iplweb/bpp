@@ -27,6 +27,26 @@ def _rozpakuj_gzip_z_limitem(dane: bytes) -> bytes:
     return wynik
 
 
+def _rekord_pracy(odpowiedz, doi) -> bool:
+    """Czy odpowiedź CrossRef to rekord pracy o tym DOI.
+
+    DOI ze źródła może mieć dodatkowe segmenty (``10.1234/abc/agency``,
+    ``…/transform/…``), które trafiają w inny zasób API — jego odpowiedź
+    nie może zostać zapisana w ``CrossrefAPICache`` jako rekord pracy.
+    Rekord pracy ma pole ``type``; DOI aliasu może się różnić od pytanego,
+    więc samo porównanie DOI nie wystarcza i nie jest wymagane.
+    """
+    if not isinstance(odpowiedz, dict):
+        return False
+    message = odpowiedz.get("message")
+    if not isinstance(message, dict):
+        return False
+    zwrocony = message.get("DOI")
+    if not isinstance(zwrocony, str):
+        return False
+    return zwrocony.lower() == doi.lower() or isinstance(message.get("type"), str)
+
+
 class PatchedWorks(Works):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -145,8 +165,12 @@ class PatchedWorks(Works):
                 content = None
             if content is not None:
                 result = bezpieczny_http.wczytaj_json(content)
+                if not _rekord_pracy(result, doi):
+                    return None
                 return result["message"] if only_message is True else content
 
         result = bezpieczny_http.json_odpowiedzi(result)
+        if not _rekord_pracy(result, doi):
+            return None
 
         return result["message"] if only_message is True else result

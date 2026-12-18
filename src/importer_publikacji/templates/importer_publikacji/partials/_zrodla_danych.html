@@ -72,6 +72,16 @@
                                         Tytuł w danych pracy:
                                         <strong>{{ session.normalized_data.title }}</strong>.
                                         Sprawdź, czy to ta sama praca.
+                                        {% if z.zrodlo == "PBN" %}
+                                            {# Strona WWW czy plik może podać DOI cudzej pracy. #}
+                                            <span class="ostrzezenie-inna-praca-pbn">
+                                                Jeśli to inna praca, usuń ten odpowiednik w kroku
+                                                „Sprawdź w innych źródłach” — inaczej rekord zostanie
+                                                powiązany z cudzą pracą w PBN, a identyfikatory osób,
+                                                numery ORCID i dyscypliny wzięte z niej trafią do
+                                                tej pracy.
+                                            </span>
+                                        {% endif %}
                                     {% endif %}
                                 {% endif %}
                             {% endwith %}

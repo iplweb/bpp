@@ -63,7 +63,12 @@ def _get_pbn_publication_by_doi(client, doi):
                 "czy ta praca jest w PBN."
             )
             return None, result
-        result["pbn_error"] = f"Błąd komunikacji z PBN: {e}"
+        # Szczegóły (adres, treść odpowiedzi PBN) do logu, redaktor dostaje
+        # kod błędu.
+        logger.warning("Błąd komunikacji z PBN przy zapytaniu o DOI: %s", e)
+        result["pbn_error"] = (
+            f"Błąd komunikacji z PBN (kod {e.status_code}). Spróbuj ponownie za chwilę."
+        )
         return None, result
     except Exception as e:
         # Najczęściej brak połączenia (proxy, DNS, timeout). Redaktor dostaje
