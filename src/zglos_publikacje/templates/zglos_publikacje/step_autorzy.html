@@ -9,17 +9,17 @@
     {% if formset.z_pdf %}
         <p class="lista-autorow__wstep">
             {% translate "Lista autorów pochodzi z wczytanego pliku PDF, w kolejności z pliku. Autorom" %}
-            <span class="autor-plakietka autor-plakietka--bpp"><span class="fi-check"></span> w bazie BPP</span>
+            <span class="autor-plakietka autor-plakietka--bpp"><span class="fi-check"></span> {% translate "w bazie BPP" %}</span>
             {% translate "wybierz dyscyplinę; autorów" %}
-            <span class="autor-plakietka autor-plakietka--spoza"><span class="fi-torso"></span> spoza bazy BPP</span>
+            <span class="autor-plakietka autor-plakietka--spoza"><span class="fi-torso"></span> {% translate "spoza bazy BPP" %}</span>
             {% translate "redakcja doda przy przyjmowaniu zgłoszenia. Brakującego autora z uczelni dodasz przyciskiem pod listą albo wskażesz w bazie przy jego wierszu." %}
         </p>
     {% else %}
         <p class="lista-autorow__wstep">
             {% translate "Podaj wszystkich autorów pracy w kolejności z publikacji. Autora" %}
-            <span class="autor-plakietka autor-plakietka--bpp"><span class="fi-check"></span> w bazie BPP</span>
+            <span class="autor-plakietka autor-plakietka--bpp"><span class="fi-check"></span> {% translate "w bazie BPP" %}</span>
             {% translate "wyszukaj po nazwisku; osobę, której w bazie nie ma, wpisz jako autora" %}
-            <span class="autor-plakietka autor-plakietka--spoza"><span class="fi-torso"></span> spoza bazy BPP</span>
+            <span class="autor-plakietka autor-plakietka--spoza"><span class="fi-torso"></span> {% translate "spoza bazy BPP" %}</span>
             {% translate "— redakcja doda ją przy przyjmowaniu zgłoszenia." %}
         </p>
     {% endif %}
@@ -62,7 +62,7 @@
             <button id="dodaj-autora-spoza-bazy" type="button" class="button secondary">
                 <span class="fi-torso"></span>
                 {% translate "Dodaj autora spoza bazy BPP" %}
-                <small class="lista-autorow__podpowiedz">(osoba, której jeszcze nie ma w BPP)</small>
+                <small class="lista-autorow__podpowiedz">{% translate "(osoba, której jeszcze nie ma w BPP)" %}</small>
             </button>
         {% endif %}
     </div>

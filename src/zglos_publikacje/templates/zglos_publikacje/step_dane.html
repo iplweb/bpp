@@ -8,12 +8,16 @@
         <div class="callout secondary" id="zglos-pdf-dane-z-pliku">
             <span class="fi-page-pdf" aria-hidden="true"></span>
             {% if dane_z_pdf.odczytano %}
-                Tytuł, rok i link wpisaliśmy na podstawie pliku
-                „{{ dane_z_pdf.plik }}”{% if dane_z_pdf.zrodla %} (uzupełnione
-                z {{ dane_z_pdf.zrodla|join:", " }}){% endif %} {% translate "— sprawdź je i popraw, jeśli trzeba." %}
+                {% blocktranslate with plik=dane_z_pdf.plik trimmed %}
+                    Tytuł, rok i link wpisaliśmy na podstawie pliku „{{ plik }}”
+                {% endblocktranslate %}{% if dane_z_pdf.zrodla %} {% blocktranslate with zrodla=dane_z_pdf.zrodla|join:", " trimmed %}
+                    (uzupełnione z {{ zrodla }})
+                {% endblocktranslate %}{% endif %} {% translate "— sprawdź je i popraw, jeśli trzeba." %}
             {% endif %}
             {% if plik_z_pdf %}
-                Plik „{{ plik_z_pdf.name }}” jest dołączony do zgłoszenia.
+                {% blocktranslate with plik=plik_z_pdf.name trimmed %}
+                    Plik „{{ plik }}” jest dołączony do zgłoszenia.
+                {% endblocktranslate %}
             {% endif %}
         </div>
     {% endif %}

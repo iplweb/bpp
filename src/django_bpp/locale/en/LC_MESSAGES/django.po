@@ -9485,3 +9485,536 @@ msgstr "Restore defaults"
 #: django_bpp/templates/panel_dostepnosci.html:74
 msgid "Ustawienia zapamiętuje tylko ta przeglądarka."
 msgstr "The settings are remembered only by this browser."
+
+# FD 669: kreator „Zgłoś publikację” i maile do zgłaszającego.
+
+#: bpp/models/abstract/fees.py:53
+msgid "Publikacja bezkosztowa, ale kwota opłaty za publikację większa od zera. Proszę o skorygowanie"
+msgstr "The publication is marked as free of charge, but the publication fee is greater than zero. Please correct this"
+
+#: bpp/models/abstract/fees.py:66
+msgid "Jeżeli zaznaczono publikację jako bezkosztową, to pozostałe pola dotyczące środków finansowych nie mogą być zaznaczone na 'TAK', a koszt powinien być równy 0.00 zł. Przejrzyj te pola i odznacz je. "
+msgstr "If the publication is marked as free of charge, the other funding fields cannot be set to 'YES' and the cost should be 0.00 PLN. Please review these fields and clear them. "
+
+#: bpp/models/abstract/fees.py:73
+msgid "Pole nie może być zaznaczone na 'TAK' dla publikacji bezkosztowej. "
+msgstr "This field cannot be set to 'YES' for a publication free of charge. "
+
+#: bpp/models/abstract/fees.py:101
+msgid "Jeżeli wpisano opłatę za publikację, należy dodatkowo zaznaczyć, z jakich środków została ta opłata zrealizowana. Przejrzyj pola dotyczące środków finansowych i ustaw wartość na 'TAK' przynajmniej w jednym z nich - np w tym ... "
+msgstr "If a publication fee has been entered, please also indicate the source of funds it was paid from. Review the funding fields and set at least one of them to 'YES' - e.g. this one ... "
+
+#: bpp/models/abstract/fees.py:107
+msgid "... lub w tym ..."
+msgstr "... or this one ..."
+
+#: bpp/models/abstract/fees.py:108
+msgid "... lub tutaj. "
+msgstr "... or this one. "
+
+#: bpp/models/abstract/fees.py:125 bpp/models/abstract/fees.py:146
+msgid "Tu należy uzupełnić kwotę. "
+msgstr "Please enter the amount here. "
+
+#: bpp/models/abstract/fees.py:128
+msgid "Jeżeli wybrano pola dotyczące opłaty za publikację, należy dodatkowo wpisać kwotę... lub od-znaczyć te pola. "
+msgstr "If you have selected publication fee fields, please also enter the amount... or clear these fields. "
+
+#: bpp/models/abstract/fees.py:149
+msgid "Jeżeli publikacja nie była bezkosztowa, należy zaznaczyć przynajmniej jedno z tych pól"
+msgstr "If the publication was not free of charge, please select at least one of these fields"
+
+#: import_common/grobid.py:235
+msgid "GROBID zwrócił nieczytelną odpowiedź."
+msgstr "GROBID returned an unreadable response."
+
+#: import_common/grobid.py:266
+msgid "Odczyt danych z PDF nie jest włączony na tym serwerze."
+msgstr "Reading data from PDF files is not enabled on this server."
+
+#: import_common/grobid.py:286
+msgid "Usługa odczytu PDF (GROBID) nie odpowiedziała na czas."
+msgstr "The PDF reading service (GROBID) did not respond in time."
+
+#: import_common/grobid.py:291
+msgid "Usługa odczytu PDF (GROBID) jest niedostępna. Spróbuj później."
+msgstr "The PDF reading service (GROBID) is unavailable. Please try again later."
+
+#: import_common/grobid.py:309
+msgid "Usługa odczytu PDF (GROBID) jest w tej chwili zajęta. Spróbuj ponownie za chwilę."
+msgstr "The PDF reading service (GROBID) is busy at the moment. Please try again shortly."
+
+#: import_common/grobid.py:317
+#, python-format
+msgid "Usługa odczytu PDF (GROBID) zwróciła błąd (HTTP %(kod)s). Plik może być uszkodzony albo zabezpieczony."
+msgstr "The PDF reading service (GROBID) returned an error (HTTP %(kod)s). The file may be damaged or protected."
+
+#: zglos_publikacje/forms.py:93
+#, python-format
+msgid "Można załączyć maksymalnie %(liczba)s plików."
+msgstr "You can attach at most %(liczba)s files."
+
+#: zglos_publikacje/forms.py:118
+msgid "Pole wymagane — system Polska Bibliografia Naukowa (PBN), do którego trafiają dane o publikacjach, wymaga podania adresu URL lub identyfikatora DOI."
+msgstr "Required field — the Polish Scholarly Bibliography (PBN), to which publication data is reported, requires a URL or a DOI."
+
+#: zglos_publikacje/forms.py:123
+msgid "Dla publikacji w otwartym dostępie prosimy o link do pełnego tekstu."
+msgstr "For open access publications, please provide a link to the full text."
+
+#: zglos_publikacje/forms.py:126
+msgid "Dla publikacji z ograniczonym dostępem prosimy o podanie linku do strony z informacją o publikacji."
+msgstr "For restricted access publications, please provide a link to a page with information about the publication."
+
+#: zglos_publikacje/forms.py:130
+msgid "Jeśli pełny tekst nie jest dostępny publicznie, wystarczy podać link do strony wydawcy, wpisu w katalogu Biblioteki Narodowej (bn.org.pl) lub katalogu NUKAT (nukat.edu.pl)."
+msgstr "If the full text is not publicly available, a link to the publisher's page, to the National Library of Poland catalogue (bn.org.pl) or to the NUKAT catalogue (nukat.edu.pl) is enough."
+
+#: zglos_publikacje/forms.py:135
+msgid "Wklej adres strony (np. https://…) albo sam identyfikator DOI w dowolnej postaci, np. 10.1234/abcd, doi:10.1234/abcd lub https://doi.org/10.1234/abcd — system rozpozna go sam. Można też podać PMID, PMCID lub identyfikator arXiv."
+msgstr "Paste the page address (e.g. https://…) or just the DOI in any form, e.g. 10.1234/abcd, doi:10.1234/abcd or https://doi.org/10.1234/abcd — the system will recognise it. You can also enter a PMID, PMCID or arXiv identifier."
+
+#: zglos_publikacje/forms.py:181
+msgid "Podaj poprawny adres URL albo identyfikator DOI (np. 10.1234/abcd)."
+msgstr "Enter a valid URL or DOI (e.g. 10.1234/abcd)."
+
+#: zglos_publikacje/forms.py:204
+msgid "Inne"
+msgstr "Other"
+
+#: zglos_publikacje/forms.py:220
+msgid "Wybierz formę dostępu."
+msgstr "Choose the type of access."
+
+#: zglos_publikacje/forms.py:223
+msgid "Wybierz rodzaj publikacji."
+msgstr "Choose the type of publication."
+
+#: zglos_publikacje/forms.py:238
+msgid "Weryfikacja"
+msgstr "Verification"
+
+#: zglos_publikacje/forms.py:277
+msgid "Tytuł oryginalny"
+msgstr "Original title"
+
+#: zglos_publikacje/forms.py:290
+msgid "E-mail zgłaszającego"
+msgstr "Submitter's e-mail"
+
+#: zglos_publikacje/forms.py:301
+msgid "Zgoda na publikację pełnego tekstu"
+msgstr "Consent to publish the full text"
+
+#: zglos_publikacje/forms.py:323
+msgid "Link do publikacji lub DOI"
+msgstr "Link to the publication or DOI"
+
+#: zglos_publikacje/forms.py:329
+msgid "Pliki PDF"
+msgstr "PDF files"
+
+#: zglos_publikacje/forms.py:382
+msgid "Dodatkowe pliki PDF (nieobowiązkowo)"
+msgstr "Additional PDF files (optional)"
+
+#: zglos_publikacje/forms.py:384
+#, python-format
+msgid "Plik „%(plik)s” jest już dołączony do zgłoszenia. Tu możesz dodać kolejne pliki PDF, np. suplement."
+msgstr "The file “%(plik)s” is already attached to the submission. You can add further PDF files here, e.g. a supplement."
+
+#: zglos_publikacje/forms.py:392
+msgid "Plik PDF (nieobowiązkowo)"
+msgstr "PDF file (optional)"
+
+#: zglos_publikacje/forms.py:394
+msgid "Pełny tekst pracy w PDF — nieobowiązkowy przy otwartym dostępie. Plik wczytany do odczytu danych dołącza się tu sam."
+msgstr "The full text of the work as a PDF — optional for open access. A file loaded to read the data is attached here automatically."
+
+#: zglos_publikacje/forms.py:441
+msgid "Dane o publikacji"
+msgstr "Publication details"
+
+#: zglos_publikacje/forms.py:520
+#, python-format
+msgid "Można załączyć maksymalnie %(liczba)s plików (razem z plikiem „%(plik)s”)."
+msgstr "You can attach at most %(liczba)s files (including the file “%(plik)s”)."
+
+#: zglos_publikacje/forms.py:531
+#, python-format
+msgid "Łączny rozmiar plików jest za duży (razem z plikiem „%(plik)s”)."
+msgstr "The total size of the files is too large (including the file “%(plik)s”)."
+
+#: zglos_publikacje/forms.py:567
+msgid "Dla rozdziału wymagane jest podanie wydawnictwa nadrzędnego -- wybierz z wyszukiwarki lub wpisz ręcznie."
+msgstr "For a chapter, the parent publication is required -- choose it from the search or enter it manually."
+
+#: zglos_publikacje/forms.py:592
+msgid "Dla dostępu ograniczonego wymagany jest przynajmniej jeden plik PDF."
+msgstr "For restricted access, at least one PDF file is required."
+
+#: zglos_publikacje/forms.py:641
+msgid "Kliknij przycisk 'Przeglądaj' aby uzupełnić plik PDF z pełnym tekstem zgłaszanej publikacji. "
+msgstr "Click 'Browse' to attach a PDF file with the full text of the submitted publication. "
+
+#: zglos_publikacje/forms.py:717
+msgid "autor z bazy"
+msgstr "author from the database"
+
+#: zglos_publikacje/forms.py:718
+msgid "autor spoza bazy"
+msgstr "author not in the database"
+
+#: zglos_publikacje/forms.py:734
+msgid "Opcjonalnie, np. 0000-0002-1825-0097."
+msgstr "Optional, e.g. 0000-0002-1825-0097."
+
+#: zglos_publikacje/forms.py:737
+msgid "Afiliacja"
+msgstr "Affiliation"
+
+#: zglos_publikacje/forms.py:740
+msgid "Opcjonalnie: uczelnia lub instytucja autora."
+msgstr "Optional: the author's university or institution."
+
+#: zglos_publikacje/forms.py:846
+msgid "Dyscyplinę podaje się tylko dla autorów uczelni — dla autora spoza uczelni to pole nie jest pokazywane. Można wybrać wyłącznie dyscyplinę przypisaną autorowi na rok publikacji; jeśli autor nie ma przypisania na ten rok, pozostaw to pole puste."
+msgstr "A discipline is given only for authors from the university — for authors from outside the university this field is not shown. You can only choose a discipline assigned to the author for the year of publication; if the author has no assignment for that year, leave this field empty."
+
+#: zglos_publikacje/forms.py:873
+msgid "Wyszukaj w bazie BPP autora z uczelni, którego brakuje na liście z pliku."
+msgstr "Search the BPP database for a university author missing from the list in the file."
+
+#: zglos_publikacje/forms.py:963
+#, python-format
+msgid "Do jednostki „%(jednostka)s” nie można afiliować autora (np. jest to wydział albo jednostka obca). Wybierz jednostkę podrzędną, do której autor faktycznie się afiliuje."
+msgstr "An author cannot be affiliated with the unit “%(jednostka)s” (e.g. it is a faculty or an external unit). Choose the subordinate unit the author is actually affiliated with."
+
+#: zglos_publikacje/forms.py:1014
+msgid "Wybierz autora z bazy."
+msgstr "Choose an author from the database."
+
+#: zglos_publikacje/forms.py:1053
+msgid "Zgłoszenie musi mieć co najmniej jednego autora z uczelni, wybranego z bazy w polu „Autor” (z jednostką). Autorów spoza BPP możesz dopisać obok, ale nie zastąpią oni autora z uczelni. Jeśli nie możesz znaleźć siebie ani współautora z uczelni w wyszukiwarce, skontaktuj się z biblioteką lub redakcją."
+msgstr "The submission must have at least one author from the university, chosen from the database in the “Author” field (with a unit). You can add authors not in BPP as well, but they do not replace a university author. If you cannot find yourself or a co-author from the university in the search, please contact the library or the editorial team."
+
+#: zglos_publikacje/forms.py:1151
+msgid "Publikacja bezkosztowa"
+msgstr "Free of charge publication"
+
+#: zglos_publikacje/forms.py:1153
+msgid "Środki finansowe art. 365 pkt 2 ustawy"
+msgstr "Funds under Art. 365(2) of the Act"
+
+#: zglos_publikacje/forms.py:1156
+msgid "Środki finansowe na realizację projektu"
+msgstr "Project funds"
+
+#: zglos_publikacje/forms.py:1158
+msgid "Inne środki finansowe"
+msgstr "Other funds"
+
+#: zglos_publikacje/forms.py:1159
+msgid "Kwota brutto (zł)"
+msgstr "Gross amount (PLN)"
+
+#: zglos_publikacje/forms.py:1163
+msgid "Środki finansowe, o których mowa w art. 365 pkt 2 ustawy"
+msgstr "Funds referred to in Art. 365(2) of the Act (Law on Higher Education and Science)"
+
+#: zglos_publikacje/forms.py:1166
+msgid "Środki finansowe przyznane na realizację projektu w zakresie badań naukowych lub prac rozwojowych"
+msgstr "Funds granted for a research or development project"
+
+#: zglos_publikacje/forms.py:1197
+msgid "Wybierz jakąś wartość"
+msgstr "Please choose a value"
+
+#: zglos_publikacje/limity.py:30
+msgid "Przekroczono limit zgłoszeń publikacji na godzinę. Spróbuj ponownie później lub skontaktuj się z zespołem Biblioteki."
+msgstr "The hourly limit of publication submissions has been exceeded. Please try again later or contact the Library team."
+
+#: zglos_publikacje/models.py:366
+msgid "Dyscyplinę tego autora uzupełni redakcja. Pozostaw to pole puste."
+msgstr "The editorial team will fill in this author's discipline. Leave this field empty."
+
+#: zglos_publikacje/models.py:414
+msgid "Identyfikator ORCID to 4 grupy po 4 znaki oddzielone myślnikami, np. 0000-0002-1825-0097."
+msgstr "An ORCID iD consists of 4 groups of 4 characters separated by hyphens, e.g. 0000-0002-1825-0097."
+
+#: zglos_publikacje/models.py:453
+msgid "Wybierz autora z bazy (z jednostką) albo wpisz nazwisko autora spoza BPP."
+msgstr "Choose an author from the database (with a unit) or enter the last name of an author not in BPP."
+
+#: zglos_publikacje/models.py:577
+#, python-format
+msgid "Autor %(autor)s nie jest autorem uczelni — można go zgłosić tylko z obcą jednostką uczelni, a uczelnia nie ma jej ustawionej. Skontaktuj się z biblioteką lub redakcją (obcą jednostkę ustawia się w module redagowania: Uczelnia → „Obca jednostka”)."
+msgstr "%(autor)s is not an author from the university — they can only be submitted with the university's external unit, and the university has none set. Please contact the library or the editorial team (the external unit is set in the editing module: Uczelnia → „Obca jednostka”)."
+
+#: zglos_publikacje/models.py:584
+#, python-format
+msgid "Autor %(autor)s nie jest autorem uczelni (nie jest ani nie był przypisany do żadnej jej jednostki) — można go przypisać wyłącznie do jednostki „%(jednostka)s”."
+msgstr "%(autor)s is not an author from the university (they are not and have never been assigned to any of its units) — they can only be assigned to the unit “%(jednostka)s”."
+
+#: zglos_publikacje/models.py:594
+msgid "Wybierz autora z bazy albo wpisz nazwisko autora spoza BPP."
+msgstr "Choose an author from the database or enter the last name of an author not in BPP."
+
+#: zglos_publikacje/models.py:604
+msgid "Dla autora spoza BPP nie podaje się dyscypliny. Pozostaw to pole puste."
+msgstr "No discipline is given for an author not in BPP. Leave this field empty."
+
+#: zglos_publikacje/models.py:613
+msgid "Dla autora spoza BPP nie podaje się jednostki. Pozostaw to pole puste."
+msgstr "No unit is given for an author not in BPP. Leave this field empty."
+
+#: zglos_publikacje/models.py:637
+#, python-format
+msgid "Autor %(autor)s nie jest autorem uczelni (nie jest ani nie był przypisany do żadnej jej jednostki) — dla autorów spoza uczelni nie podaje się dyscypliny. Pozostaw to pole puste."
+msgstr "%(autor)s is not an author from the university (they are not and have never been assigned to any of its units) — no discipline is given for authors from outside the university. Leave this field empty."
+
+#: zglos_publikacje/models.py:673
+#, python-format
+msgid "Autor %(autor)s ma przypisaną przynajmniej jedną dyscyplinę na rok %(rok)s i z tego powodu to pole nie może być puste. "
+msgstr "%(autor)s has at least one discipline assigned for %(rok)s, so this field cannot be empty. "
+
+#: zglos_publikacje/models.py:703
+#, python-format
+msgid "Autor %(autor)s nie ma przypisanej dyscypliny na rok %(rok)s. Wybierz dyscyplinę z podpowiadanej listy."
+msgstr "%(autor)s has no discipline assigned for %(rok)s. Choose a discipline from the suggested list."
+
+#: zglos_publikacje/models.py:723
+#, python-format
+msgid "Autor %(autor)s nie ma przypisania na rok %(rok)s do dyscypliny %(dyscyplina)s."
+msgstr "%(autor)s is not assigned to the discipline %(dyscyplina)s for %(rok)s."
+
+#: zglos_publikacje/pdf_metadane.py:107
+msgid "Odczyt danych z PDF nie jest włączony."
+msgstr "Reading data from PDF files is not enabled."
+
+#: zglos_publikacje/pdf_metadane.py:113
+msgid "Odczyt danych z PDF jest dostępny po zalogowaniu."
+msgstr "Reading data from PDF files is available after logging in."
+
+#: zglos_publikacje/pdf_metadane.py:118
+msgid "Przekroczono limit odczytów plików PDF. Uzupełnij dane ręcznie."
+msgstr "The limit of PDF files read has been exceeded. Please fill in the details manually."
+
+#: zglos_publikacje/pdf_metadane.py:126
+msgid "Nie przesłano pliku."
+msgstr "No file was uploaded."
+
+#: zglos_publikacje/pdf_metadane.py:129
+#, python-format
+msgid "Plik jest za duży (maks. %(mb)s MB)."
+msgstr "The file is too large (max. %(mb)s MB)."
+
+#: zglos_publikacje/pdf_metadane.py:134
+#, python-format
+msgid "Plik „%(plik)s” nie jest plikiem PDF."
+msgstr "The file “%(plik)s” is not a PDF file."
+
+#: zglos_publikacje/pdf_metadane.py:398
+msgid "Formularz zgłoszenia wygasł — odśwież stronę i wskaż plik ponownie."
+msgstr "The submission form has expired — refresh the page and choose the file again."
+
+#: zglos_publikacje/pdf_metadane.py:419
+#, python-format
+msgid "%(blad)s Spróbuj ponownie za chwilę albo wypełnij zgłoszenie ręcznie."
+msgstr "%(blad)s Please try again shortly or fill in the submission manually."
+
+#: zglos_publikacje/rozpoznanie.py:126
+#, python-format
+msgid "typ pracy w %(zrodlo)s: %(typ)s"
+msgstr "work type in %(zrodlo)s: %(typ)s"
+
+#: zglos_publikacje/rozpoznanie.py:133
+#, python-format
+msgid "w pliku jest czasopismo „%(tytul)s”"
+msgstr "the file mentions the journal “%(tytul)s”"
+
+#: zglos_publikacje/rozpoznanie.py:136
+#, python-format
+msgid "w pliku jest numer ISSN %(issn)s"
+msgstr "the file contains the ISSN %(issn)s"
+
+#: zglos_publikacje/rozpoznanie.py:141
+#, python-format
+msgid "w pliku jest numer ISBN %(isbn)s — to książka albo rozdział w książce"
+msgstr "the file contains the ISBN %(isbn)s — this is a book or a book chapter"
+
+#: zglos_publikacje/rozpoznanie.py:147
+#, python-format
+msgid "licencja Creative Commons (%(url)s)"
+msgstr "Creative Commons licence (%(url)s)"
+
+#: zglos_publikacje/templates/zglos_publikacje/_tile_grid_rodzaj.html:15
+msgid "Monografia naukowa"
+msgstr "Scholarly monograph"
+
+#: zglos_publikacje/templates/zglos_publikacje/_wiersz_autora.html:9 zglos_publikacje/templates/zglos_publikacje/step_autorzy.html:12 zglos_publikacje/templates/zglos_publikacje/step_autorzy.html:20
+msgid "w bazie BPP"
+msgstr "in the BPP database"
+
+#: zglos_publikacje/templates/zglos_publikacje/_wiersz_autora.html:10 zglos_publikacje/templates/zglos_publikacje/step_autorzy.html:14 zglos_publikacje/templates/zglos_publikacje/step_autorzy.html:22
+msgid "spoza bazy BPP"
+msgstr "not in the BPP database"
+
+#: zglos_publikacje/templates/zglos_publikacje/_wiersz_autora.html:19
+msgid "Cofnij — osoba spoza bazy BPP"
+msgstr "Undo — person not in the BPP database"
+
+#: zglos_publikacje/templates/zglos_publikacje/_wiersz_autora.html:29
+msgid "Wyszukaj w bazie BPP"
+msgstr "Search the BPP database"
+
+#: zglos_publikacje/templates/zglos_publikacje/_wiersz_autora.html:61
+msgid "Afiliacja:"
+msgstr "Affiliation:"
+
+#: zglos_publikacje/templates/zglos_publikacje/step_autorzy.html:65
+msgid "(osoba, której jeszcze nie ma w BPP)"
+msgstr "(a person not yet in BPP)"
+
+#: zglos_publikacje/templates/zglos_publikacje/step_base.html:40
+#, python-format
+msgid "Krok %(numer)s z %(liczba)s"
+msgstr "Step %(numer)s of %(liczba)s"
+
+#: zglos_publikacje/templates/zglos_publikacje/step_base.html:60 zglos_publikacje/templates/zglos_publikacje/step_forma_dostepu.html:33
+msgid "Poprzedni krok"
+msgstr "Previous step"
+
+#: zglos_publikacje/templates/zglos_publikacje/step_dane.html:11
+#, python-format
+msgid "Tytuł, rok i link wpisaliśmy na podstawie pliku „%(plik)s”"
+msgstr "We have filled in the title, year and link based on the file “%(plik)s”"
+
+#: zglos_publikacje/templates/zglos_publikacje/step_dane.html:13
+#, python-format
+msgid "(uzupełnione z %(zrodla)s)"
+msgstr "(completed from %(zrodla)s)"
+
+#: zglos_publikacje/templates/zglos_publikacje/step_dane.html:18
+#, python-format
+msgid "Plik „%(plik)s” jest dołączony do zgłoszenia."
+msgstr "The file “%(plik)s” is attached to the submission."
+
+#: zglos_publikacje/templates/zglos_publikacje/step_rodzaj_z_pdf.html:21 zglos_publikacje/templates/zglos_publikacje/step_rodzaj_z_pdf.html:23
+msgid "— nie odczytano"
+msgstr "— not found"
+
+#: zglos_publikacje/templates/zglos_publikacje/step_rodzaj_z_pdf.html:29
+msgid "— z pliku"
+msgstr "— from the file"
+
+#: zglos_publikacje/templates/zglos_publikacje/step_rodzaj_z_pdf.html:48
+msgid "rozpoznani w bazie BPP:"
+msgstr "recognised in the BPP database:"
+
+#: zglos_publikacje/templates/zglos_publikacje/step_rodzaj_z_pdf.html:56
+msgid "(po numerze DOI)"
+msgstr "(by DOI)"
+
+#: zglos_publikacje/templates/zglos_publikacje/step_rodzaj_z_pdf.html:64
+#, python-format
+msgid "Nie udało się odczytać danych z pliku „%(plik)s”. Plik dołączymy do zgłoszenia, a dane uzupełnisz w kolejnych krokach."
+msgstr "We could not read any data from the file “%(plik)s”. The file will be attached to the submission and you can fill in the details in the next steps."
+
+#: zglos_publikacje/templates/zglos_publikacje/step_rodzaj_z_pdf.html:75
+#, python-format
+msgid "Zaznaczyliśmy rodzaj rozpoznany z pliku (%(powod)s). Sprawdź go i zmień, jeśli trzeba."
+msgstr "We have selected the type recognised from the file (%(powod)s). Please check it and change it if necessary."
+
+#: zglos_publikacje/templates/zglos_publikacje/step_rodzaj_z_pdf.html:80
+#, python-format
+msgid "Podpowiedź z pliku: %(powod)s. Wybierz właściwy rodzaj."
+msgstr "Hint from the file: %(powod)s. Choose the correct type."
+
+#: zglos_publikacje/templates/zglos_publikacje/step_rodzaj_z_pdf.html:95
+#, python-format
+msgid "Zaznaczyliśmy otwarty dostęp (%(powod)s). Sprawdź i zmień, jeśli trzeba."
+msgstr "We have selected open access (%(powod)s). Please check and change it if necessary."
+
+#: zglos_publikacje/templates/zglos_publikacje/step_rodzaj_z_pdf.html:118
+msgid "Wczytaj inny plik albo zacznij od nowa"
+msgstr "Load another file or start again"
+
+#: zglos_publikacje/templates/zglos_publikacje/zgloszenie_publikacji_form.html:27
+#, python-format
+msgid "Formularz %(numer)s z %(liczba)s"
+msgstr "Form %(numer)s of %(liczba)s"
+
+#: zglos_publikacje/templates/zglos_publikacje/zgloszenie_publikacji_form.html:55
+msgid "poprzedni krok"
+msgstr "previous step"
+
+#: zglos_publikacje/validators.py:21
+msgid "Nieobsługiwany format pliku. Prosimy o pliki w formacie PDF."
+msgstr "Unsupported file format. Please upload PDF files."
+
+#: zglos_publikacje/validators.py:29
+#, python-format
+msgid "Plik jest za duży (maksymalny rozmiar to %(mb)s MB)."
+msgstr "The file is too large (the maximum size is %(mb)s MB)."
+
+#: zglos_publikacje/validators.py:49
+#, python-format
+msgid "Łączny rozmiar plików jest za duży (maksymalnie %(mb)s MB na jedno zgłoszenie)."
+msgstr "The total size of the files is too large (at most %(mb)s MB per submission)."
+
+#: zglos_publikacje/views.py:242
+msgid "Z uwagi na błąd wysyłania komunikatu z powiadomieniem, zespół Biblioteki nie został powiadomiony o dodaniu zgłoszenia. Prosimy wysłać e-mail bądź skontaktować się drogą telefoniczną."
+msgstr "Because of an error while sending the notification, the Library team has not been notified of your submission. Please send them an e-mail or contact them by phone."
+
+#: zglos_publikacje/views.py:285
+msgid "Nie można było przyjąć wysłanego kroku zgłoszenia: nie pasuje on do danych zapamiętanych w tej sesji przeglądarki (na przykład sesja wygasła, formularz otwarto od nowa albo w drugiej karcie, albo zgłoszenie już zakończono). Dane z tego kroku nie zostały zapisane, a formularz zaczyna się od początku. Jeśli przed chwilą wysłano to zgłoszenie i pojawiło się potwierdzenie (na stronie albo e-mailem), nie trzeba wysyłać go drugi raz."
+msgstr "The submitted step could not be accepted: it does not match the data stored in this browser session (for example, the session has expired, the form was opened again or in another tab, or the submission has already been completed). The data from this step has not been saved and the form starts again. If you have just sent this submission and received a confirmation (on the page or by e-mail), there is no need to send it again."
+
+#: zglos_publikacje/views.py:293
+msgid "Nie można było przyjąć wysłanego kroku: link do poprawy zgłoszenia jest już nieaktualny. Dane z tego kroku nie zostały zapisane. Jeśli przed chwilą wysłano poprawione zgłoszenie i pojawiło się potwierdzenie (na stronie albo e-mailem), nie trzeba wysyłać go drugi raz."
+msgstr "The submitted step could not be accepted: the link for correcting the submission is no longer valid. The data from this step has not been saved. If you have just sent the corrected submission and received a confirmation (on the page or by e-mail), there is no need to send it again."
+
+#: zglos_publikacje/views.py:893
+msgid "Wgrane pliki wygasły — wgraj ponownie."
+msgstr "The uploaded files have expired — please upload them again."
+
+#: bpp/views/autocomplete/authors.py
+msgid "Podaj autora"
+msgstr "Specify an author"
+
+#: bpp/views/autocomplete/authors.py
+msgid "Nieprawidłowe ID autora"
+msgstr "Invalid author ID"
+
+#: bpp/views/autocomplete/authors.py
+msgid "Podaj rok"
+msgstr "Specify the year"
+
+#: bpp/views/autocomplete/authors.py
+msgid "Nieprawidłowy rok"
+msgstr "Invalid year"
+
+#: bpp/views/autocomplete/authors.py
+#, python-format
+msgid "Brak przypisania dla roku %(rok)s"
+msgstr "No assignment for %(rok)s"
+
+#: bpp/views/autocomplete/authors.py
+#, python-format
+msgid "Autor nie ma dyscypliny na rok %(rok)s — %(opis)s"
+msgstr "The author has no discipline for %(rok)s — %(opis)s"
+
+#: bpp/util/typowe_dyscypliny.py
+#, python-format
+msgid "dyscypliny autora z roku %(rok)s"
+msgstr "the author's disciplines from %(rok)s"
+
+#: bpp/util/typowe_dyscypliny.py
+#, python-format
+msgid "typowe dla uczelni (prace z lat %(od)s–%(do)s)"
+msgstr "typical for the university (works from %(od)s–%(do)s)"
+
+#: bpp/util/typowe_dyscypliny.py
+msgid "wszystkie dyscypliny"
+msgstr "all disciplines"

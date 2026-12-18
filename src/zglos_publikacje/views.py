@@ -12,6 +12,7 @@ from django.db import connection, transaction
 from django.http import Http404, HttpResponseRedirect
 from django.shortcuts import render
 from django.urls import reverse
+from django.utils import translation
 from django.utils.functional import cached_property
 from django.utils.translation import gettext, gettext_lazy
 from django.views.generic import TemplateView
@@ -215,29 +216,35 @@ def _send_notification_email(publication_object, request):
 
     try:
         # FD#672: nadawca i serwer SMTP uczelni, na której stronie złożono
-        # zgłoszenie.
-        wyslij_szablon(
-            Uczelnia.objects.get_for_request(request),
-            "nowe_zgloszenie",
-            recipient_list,
-            {
-                "object": publication_object,
-                "tytul_w_temacie": tytul_do_tematu(publication_object.tytul_oryginalny),
-                "site_url": request.get_host(),
-            },
-            headers={"reply-to": publication_object.email},
-        )
+        # zgłoszenie. FD 669: mail do redakcji zawsze po polsku, także gdy
+        # zgłoszenie złożono w angielskiej wersji strony.
+        with translation.override("pl"):
+            wyslij_szablon(
+                Uczelnia.objects.get_for_request(request),
+                "nowe_zgloszenie",
+                recipient_list,
+                {
+                    "object": publication_object,
+                    "tytul_w_temacie": tytul_do_tematu(
+                        publication_object.tytul_oryginalny
+                    ),
+                    "site_url": request.get_host(),
+                },
+                headers={"reply-to": publication_object.email},
+            )
     except Exception:
         capture_exception(sys.exc_info())
 
         messages.add_message(
             request,
             messages.WARNING,
-            "Z uwagi na błąd wysyłania komunikatu"
-            " z powiadomieniem, zespół Biblioteki nie"
-            " został powiadomiony o dodaniu zgłoszenia."
-            " Prosimy wysłać e-mail bądź skontaktować"
-            " się drogą telefoniczną.",
+            gettext(
+                "Z uwagi na błąd wysyłania komunikatu"
+                " z powiadomieniem, zespół Biblioteki nie"
+                " został powiadomiony o dodaniu zgłoszenia."
+                " Prosimy wysłać e-mail bądź skontaktować"
+                " się drogą telefoniczną."
+            ),
         )
 
 
@@ -274,7 +281,7 @@ PAMIEC_PRZEBIEGU_SEKUNDY = 60 * 60
 
 # Kod nie wie, dlaczego krok nie pasuje do stanu kreatora ani czy zgłoszenie
 # wcześniej wysłano — komunikaty podają możliwe przyczyny i warunek, nie fakt.
-KOMUNIKAT_NIEZGODNY_KROK = (
+KOMUNIKAT_NIEZGODNY_KROK = gettext_lazy(
     "Nie można było przyjąć wysłanego kroku zgłoszenia: nie pasuje on do danych"
     " zapamiętanych w tej sesji przeglądarki (na przykład sesja wygasła,"
     " formularz otwarto od nowa albo w drugiej karcie, albo zgłoszenie już"
@@ -282,7 +289,7 @@ KOMUNIKAT_NIEZGODNY_KROK = (
     " się od początku. Jeśli przed chwilą wysłano to zgłoszenie i pojawiło się"
     " potwierdzenie (na stronie albo e-mailem), nie trzeba wysyłać go drugi raz."
 )
-KOMUNIKAT_LINK_POPRAWY_NIEAKTUALNY = (
+KOMUNIKAT_LINK_POPRAWY_NIEAKTUALNY = gettext_lazy(
     "Nie można było przyjąć wysłanego kroku: link do poprawy zgłoszenia jest już"
     " nieaktualny. Dane z tego kroku nie zostały zapisane. Jeśli przed chwilą"
     " wysłano poprawione zgłoszenie i pojawiło się potwierdzenie (na stronie albo"
@@ -883,7 +890,7 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
             self.storage.current_step = "2"
             messages.warning(
                 self.request,
-                "Wgrane pliki wygasły — wgraj ponownie.",
+                gettext("Wgrane pliki wygasły — wgraj ponownie."),
             )
             return self.render(self.get_form("2", data=self.storage.get_step_data("2")))
         return super().render_done(form, **kwargs)
@@ -1112,6 +1119,10 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
 
         if self.request.user.is_authenticated and self.object.utworzyl_id is None:
             self.object.utworzyl = self.request.user
+
+        # FD 669: maile do zgłaszającego idą w języku strony, na której
+        # złożył (albo poprawił) zgłoszenie.
+        self.object.ustaw_jezyk_z_biezacego()
 
         if self.object.tytul_oryginalny:
             self.object.tytul_oryginalny = normalize_tytul_publikacji(

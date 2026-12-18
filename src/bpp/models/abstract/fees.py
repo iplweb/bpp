@@ -4,6 +4,7 @@ Modele abstrakcyjne związane z opłatami za publikację.
 
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.utils.translation import gettext
 
 
 class ManagerModeliZOplataZaPublikacjeMixin:
@@ -48,8 +49,10 @@ class ModelZOplataZaPublikacje(models.Model):
             # ... musi mieć kwotę za publikację równą zero
             raise ValidationError(
                 {
-                    "opl_pub_amount": "Publikacja bezkosztowa, ale kwota opłaty za publikację większa od zera."
-                    "Proszę o skorygowanie"
+                    "opl_pub_amount": gettext(
+                        "Publikacja bezkosztowa, ale kwota opłaty za publikację "
+                        "większa od zera. Proszę o skorygowanie"
+                    )
                 }
             )
 
@@ -59,11 +62,16 @@ class ModelZOplataZaPublikacje(models.Model):
             or self.opl_pub_other
         ):
             # ... oraz odznaczone pozostałe pola
-            errmsg = """Jeżeli zaznaczono publikację jako bezkosztową, to pozostałe pola dotyczące
-            środków finansowych nie mogą być zaznaczone na 'TAK', a koszt powinien być równy 0.00 zł. Przejrzyj
-            te pola i odznacz je. """
+            errmsg = gettext(
+                "Jeżeli zaznaczono publikację jako bezkosztową, to pozostałe "
+                "pola dotyczące środków finansowych nie mogą być zaznaczone "
+                "na 'TAK', a koszt powinien być równy 0.00 zł. Przejrzyj te "
+                "pola i odznacz je. "
+            )
 
-            errmsg2 = """Pole nie może być zaznaczone na 'TAK' dla publikacji bezkosztowej. """
+            errmsg2 = gettext(
+                "Pole nie może być zaznaczone na 'TAK' dla publikacji bezkosztowej. "
+            )
 
             errdct = {
                 "opl_pub_cost_free": errmsg,
@@ -89,14 +97,15 @@ class ModelZOplataZaPublikacje(models.Model):
                 and not self.opl_pub_research_potential
                 and not self.opl_pub_other
             ):
-                errmsg = (
-                    "Jeżeli wpisano opłatę za publikację, należy dodatkowo zaznaczyć, z jakich środków"
-                    " została ta opłata zrealizowana. Przejrzyj pola dotyczące środków finansowych "
-                    "i ustaw wartość na 'TAK' przynajmniej w jednym z nich - np w tym ... "
+                errmsg = gettext(
+                    "Jeżeli wpisano opłatę za publikację, należy dodatkowo "
+                    "zaznaczyć, z jakich środków została ta opłata zrealizowana. "
+                    "Przejrzyj pola dotyczące środków finansowych i ustaw "
+                    "wartość na 'TAK' przynajmniej w jednym z nich - np w tym ... "
                 )
 
-                errmsg2 = "... lub w tym ..."
-                errmsg3 = "... lub tutaj. "
+                errmsg2 = gettext("... lub w tym ...")
+                errmsg3 = gettext("... lub tutaj. ")
 
                 raise ValidationError(
                     {
@@ -113,11 +122,11 @@ class ModelZOplataZaPublikacje(models.Model):
                 or self.opl_pub_research_potential
                 or self.opl_pub_other
             ):
-                errdct = {"opl_pub_amount": "Tu należy uzupełnić kwotę. "}
+                errdct = {"opl_pub_amount": gettext("Tu należy uzupełnić kwotę. ")}
 
-                errmsg = (
-                    "Jeżeli wybrano pola dotyczące opłaty za publikację, należy dodatkowo wpisać kwotę... "
-                    "lub od-znaczyć te pola. "
+                errmsg = gettext(
+                    "Jeżeli wybrano pola dotyczące opłaty za publikację, należy "
+                    "dodatkowo wpisać kwotę... lub od-znaczyć te pola. "
                 )
 
                 if self.opl_pub_research_potential:
@@ -134,9 +143,9 @@ class ModelZOplataZaPublikacje(models.Model):
                 if self.opl_pub_cost_free is not None:
                     # jeżeli nie ma wpisanego kosztu i nie ma zaznaczonego
                     # zadnego z pól to tym bardziej źle
-                    errdct = {"opl_pub_amount": "Tu należy uzupełnić kwotę. "}
+                    errdct = {"opl_pub_amount": gettext("Tu należy uzupełnić kwotę. ")}
 
-                    errmsg = (
+                    errmsg = gettext(
                         "Jeżeli publikacja nie była bezkosztowa, należy zaznaczyć "
                         "przynajmniej jedno z tych pól"
                     )
