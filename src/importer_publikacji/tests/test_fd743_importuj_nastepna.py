@@ -76,6 +76,46 @@ def test_nastepna_wybiera_prace_w_kreatorze_przed_pozniejsza_oczekujaca():
 
 
 @pytest.mark.django_db
+def test_nastepna_pomija_prace_anulowana_w_kreatorze():
+    """„Anuluj” w kreatorze = rezygnacja z pracy; przycisk nie otwiera jej
+    od zera (ręczne „Importuj” w wierszu zostaje)."""
+    batch = baker.make(MultipleWorksImport, provider_name="BibTeX")
+    _wpis(batch, 0, S.CANCELLED)
+    oczekuje = _wpis(batch, 1)
+
+    assert nastepny_wpis(batch) == oczekuje
+
+
+@pytest.mark.django_db
+def test_nastepna_pomija_zawieszona_sesje(settings):
+    settings.IMPORTER_STALL_TIMEOUT = 0
+    batch = baker.make(MultipleWorksImport, provider_name="BibTeX")
+    zawieszony = _wpis(batch, 0, S.FETCHING)
+    ImportSession.objects.filter(pk=zawieszony.session.pk).update(
+        modified=timezone.now() - timedelta(hours=1)
+    )
+    oczekuje = _wpis(batch, 1)
+
+    assert nastepny_wpis(batch) == oczekuje
+
+
+@pytest.mark.django_db
+def test_drugie_klikniecie_nie_zaklada_drugiej_sesji(importer_client):
+    batch = baker.make(MultipleWorksImport, provider_name="BibTeX")
+    wpis = _wpis(batch, 0)
+
+    importer_client.post(_url_nastepna(batch))
+    wpis.refresh_from_db()
+    pierwsza = wpis.session
+    resp = importer_client.post(_url_nastepna(batch))
+
+    wpis.refresh_from_db()
+    assert wpis.session == pierwsza
+    assert ImportSession.objects.count() == 1
+    assert resp["Location"] == pierwsza.get_continue_url()
+
+
+@pytest.mark.django_db
 def test_nastepna_gdy_wszystko_zrobione_to_none():
     batch = baker.make(MultipleWorksImport, provider_name="BibTeX")
     _wpis(batch, 0, S.COMPLETED)

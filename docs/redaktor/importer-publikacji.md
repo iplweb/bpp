@@ -569,9 +569,12 @@ importu po DOI) otwiera ekran z jednym polem **„Lista numerów DOI”**.
    Prace można też przechodzić po kolei przyciskiem **„Importuj następną
    pracę”** — jest nad tabelą i na ekranie końcowym kreatora, obok „Wróć
    do paczki”. Otwiera pierwszą od góry pracę, która czeka na Ciebie:
-   pomija prace już utworzone, pominięte, z błędem i te, które jeszcze się
-   pobierają, a pracę zaczętą wcześniej otwiera w miejscu, w którym
-   skończyłeś. Gdy w paczce nie ma już nic do zrobienia, przycisku nie ma.
+   pomija prace już utworzone, pominięte, z błędem, anulowane w kreatorze
+   i te, które jeszcze się pobierają, a pracę zaczętą wcześniej otwiera
+   w miejscu, w którym skończyłeś. Przycisk zawsze bierze pierwszą taką
+   pracę od góry listy — pracy, której nie chcesz importować, nie zostawiaj
+   w połowie, tylko oznacz ją „Pomiń”. Gdy w paczce nie ma już nic do
+   zrobienia, przycisku nie ma.
    Ten sam przycisk jest na liście **„Import wielu prac”** (wpisy BibTeX).
 
 5. **Prace, których nie chcesz importować** (np. te „już w BPP”) oznacz

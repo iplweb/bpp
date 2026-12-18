@@ -525,7 +525,24 @@ _TERMINAL_STATUSES = (
 
 
 def _importuj_wpis(request, entry):
-    """Wystartuj (albo kontynuuj) import wpisu paczki; zwraca przekierowanie."""
+    """Wystartuj (albo kontynuuj) import wpisu paczki; zwraca przekierowanie.
+
+    Wiersz wpisu jest blokowany na czas sprawdzenia i startu sesji — dwa
+    równoległe kliknięcia (albo dwie karty) nie założą dwóch sesji dla
+    jednej pracy; drugie trafi do sesji założonej przez pierwsze.
+    """
+    with transaction.atomic():
+        entry = (
+            # of=("self",): PostgreSQL nie blokuje strony NULL złączenia
+            # zewnętrznego (wpis może nie mieć sesji).
+            MultipleWorksImportEntry.objects.select_for_update(of=("self",))
+            .select_related("session", "parent")
+            .get(pk=entry.pk)
+        )
+        return _importuj_zablokowany_wpis(request, entry)
+
+
+def _importuj_zablokowany_wpis(request, entry):
     if entry.status == EntryStatus.IMPORTED:
         # Wpis juz zaimportowany — nie startuj kolejnej sesji (defense
         # przed stalym formularzem "Importuj" w drugiej karcie albo
@@ -557,8 +574,11 @@ def nastepny_wpis(batch, entries=None):
     """Pierwszy (wg kolejności) wpis paczki, nad którym redaktor może teraz
     pracować — dla przycisku „Importuj następną” (FD#743).
 
-    Pomija wpisy zaimportowane, pominięte, uszkodzone i z błędem (te mają
-    własny przycisk „Ponów”), a także sesje w trakcie pobierania/tworzenia.
+    Pomija wpisy zaimportowane, pominięte, uszkodzone, z błędem (te mają
+    własny przycisk „Ponów”), anulowane w kreatorze, a także sesje w trakcie
+    pobierania/tworzenia. „Następna” to zawsze pierwsza taka praca od góry
+    listy, nie kolejna po bieżącej — porzuconą w połowie pracę przycisk
+    otworzy ponownie, dopóki redaktor jej nie skończy albo nie pominie.
     W paczce DOI pomija też wpisy czekające w kolejce pobierania w tle —
     chyba że pobieranie stoi (wtedy import startuje ręcznie, jak „Pobierz”).
     Zwraca ``None``, gdy nie ma nic do zrobienia.
@@ -573,7 +593,12 @@ def nastepny_wpis(batch, entries=None):
     for entry in entries:
         status = entry.status
         if status == EntryStatus.PENDING:
-            if entry.session is None and kolejka_dziala:
+            if entry.session is not None:
+                # Sesja anulowana: redaktor zrezygnował z tej pracy w kreatorze
+                # („Anuluj”) — nie wracamy do niej sami; w wierszu zostaje
+                # ręczny przycisk „Importuj”/„Pobierz”.
+                continue
+            if kolejka_dziala:
                 continue  # DOI czeka na pobranie w tle
             return entry
         if status == EntryStatus.IN_PROGRESS:
@@ -1746,9 +1771,10 @@ class DoneView(ImporterPermissionMixin, View):
         }
         batch_entry = getattr(session, "batch_entry", None)
         if batch_entry is not None:
-            ctx["batch"] = batch_entry.parent
-            ctx["batch_progress"] = batch_entry.parent.progress
-            ctx["batch_nastepny"] = nastepny_wpis(batch_entry.parent)
+            batch = batch_entry.parent
+            ctx["batch"] = batch
+            ctx["batch_progress"] = batch.progress
+            ctx["batch_nastepny"] = nastepny_wpis(batch)
 
         zgloszenie = _domkniete_zgloszenie(session)
         if zgloszenie is not None:
