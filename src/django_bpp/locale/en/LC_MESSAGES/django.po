@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  BPP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 08:45+0100\n"
+"POT-Creation-Date: 2026-12-18 08:46+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -5554,7 +5554,7 @@ msgstr "evaluation"
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/autorzy_list.html:242
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/udzialy_za_calosc_list.html:187
 msgid "liczba N"
-msgstr "number N"
+msgstr "N number"
 
 #: django_bpp/templates/top_bar.html:101
 msgid "metryki ewaluacyjne"
@@ -5912,14 +5912,14 @@ msgstr "Back to evaluation optimization"
 
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/autorzy_list.html:6
 msgid "Lista udziałów za rok - Liczba N"
-msgstr "List of shares per year - Number N"
+msgstr "List of shares per year - N number"
 
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/autorzy_list.html:10
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/index.html:13
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/udzialy_za_calosc_list.html:10
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/weryfikuj_baze.html:9
 msgid "Liczba N"
-msgstr "Number N"
+msgstr "N number"
 
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/autorzy_list.html:11
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/index.html:48
@@ -6045,11 +6045,11 @@ msgstr "<strong>Totals for the current page:</strong>"
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/autorzy_list.html:278
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/udzialy_za_calosc_list.html:228
 msgid "Brak danych do wyświetlenia. Upewnij się, że obliczono liczbę N dla ewaluacji."
-msgstr "No data to display. Make sure the number N for evaluation has been calculated."
+msgstr "No data to display. Make sure the N number for evaluation has been calculated."
 
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/index.html:27
 msgid "Oblicz liczbę N"
-msgstr "Calculate number N"
+msgstr "Calculate N number"
 
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/index.html:51
 msgid "Eksportuj udziały za rok"
@@ -6069,12 +6069,12 @@ msgstr "Verify the database"
 
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/index.html:72
 msgid "Liczba N dla poszczególnych dyscyplin"
-msgstr "Number N for individual disciplines"
+msgstr "N number for individual disciplines"
 
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/index.html:83
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/index.html:139
 msgid "Liczba N - średnia"
-msgstr "Number N - average"
+msgstr "N number - average"
 
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/index.html:85
 msgid "Liczba 3N - ostateczna"
@@ -6086,7 +6086,7 @@ msgstr "Save sanctions"
 
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/index.html:125
 msgid "Brak danych. Kliknij przycisk \"Oblicz liczbę N\" aby wygenerować dane."
-msgstr "No data. Click the \"Calculate number N\" button to generate the data."
+msgstr "No data. Click the \"Calculate N number\" button to generate the data."
 
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/index.html:130
 msgid "Dyscypliny nieraportowane"
@@ -6094,7 +6094,7 @@ msgstr "Unreported disciplines"
 
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/udzialy_za_calosc_list.html:6
 msgid "Lista udziałów za cały okres - Liczba N"
-msgstr "List of shares for the whole period - Number N"
+msgstr "List of shares for the whole period - N number"
 
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/udzialy_za_calosc_list.html:11
 msgid "Lista udziałów za cały okres"
@@ -6102,7 +6102,7 @@ msgstr "List of shares for the whole period"
 
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/weryfikuj_baze.html:5
 msgid "Weryfikacja poprawności bazy - Liczba N"
-msgstr "Database correctness check - Number N"
+msgstr "Database correctness check - N number"
 
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/weryfikuj_baze.html:10
 msgid "Weryfikacja poprawności bazy"
@@ -6156,8 +6156,8 @@ msgid ""
 "<small>Brak wymiaru etatu uniemożliwia poprawne obliczenie liczby N dla "
 "dyscypliny.</small>"
 msgstr ""
-"<small>A missing employment fraction prevents the correct calculation of number N for"
-" the discipline.</small>"
+"<small>A missing employment fraction prevents the correct calculation of the N number"
+" for the discipline.</small>"
 
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/weryfikuj_baze.html:123
 msgid "Ustaw wymiar etatu 1.0 wszystkim"
@@ -6243,7 +6243,7 @@ msgstr "✓ All records contain correct data"
 
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/weryfikuj_baze.html:326
 msgid "Powrót do Liczby N"
-msgstr "Back to number N"
+msgstr "Back to N number"
 
 #: ewaluacja_liczba_n/templates/ewaluacja_liczba_n/weryfikuj_baze.html:329
 msgid "Otwórz panel administracyjny"

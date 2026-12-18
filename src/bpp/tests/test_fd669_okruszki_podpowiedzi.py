@@ -47,3 +47,12 @@ def test_podpowiedzi_kolejki_pbn_po_polsku(admin_client, uczelnia):
         admin_client, reverse("pbn_export_queue:export-queue-list"), "pl"
     )
     assert 'placeholder="Rok od"' in tresc
+
+
+@pytest.mark.django_db
+def test_liczba_n_jako_n_number(admin_client, uczelnia):
+    """Termin z angielskich materiałów ewaluacyjnych: „N number”."""
+    tresc = _pobierz(admin_client, "/")
+    assert "N number" in tresc
+    assert "number N" not in tresc
+    assert "Number N" not in tresc
