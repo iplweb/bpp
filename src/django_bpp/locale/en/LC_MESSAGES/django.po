@@ -3826,6 +3826,52 @@ msgstr ""
 "fonts, icons), distributed under their own licences. Below is a list of these "
 "components with versions, licences and full licence texts."
 
+#: bpp/templates/licencje/licencje.html:37
+msgid "Licencja BPP"
+msgstr "BPP licence"
+
+#: bpp/templates/licencje/licencje.html:48
+msgid "repozytorium BPP"
+msgstr "the BPP repository"
+
+#: bpp/templates/licencje/licencje.html:52
+msgid "Znaki towarowe"
+msgstr "Trademarks"
+
+#: bpp/templates/licencje/licencje.html:63
+#, python-format
+msgid ""
+"Spis składników zewnętrznych (plik %(plik)s) nie jest dostępny w tej "
+"instalacji BPP. Każdy obraz Dockera BPP zawiera go w pliku <code>/app/"
+"%(plik)s</code>."
+msgstr ""
+"The list of third-party components (file %(plik)s) is not available in this "
+"BPP installation. Every BPP Docker image contains it in the file <code>/app/"
+"%(plik)s</code>."
+
+#: bpp/templates/licencje/licencje.html:76
+#, python-format
+msgid "Pobierz jako plik tekstowy (%(plik)s)"
+msgstr "Download as a text file (%(plik)s)"
+
+#: bpp/templates/licencje/licencje.html:91
+#: bpp/templates/licencje/licencje.html:125
+msgid "Teksty licencji"
+msgstr "Licence texts"
+
+#: bpp/templates/licencje/licencje.html:101
+msgid "tekst licencji:"
+msgstr "licence text:"
+
+#: bpp/templates/licencje/licencje.html:131
+#, python-format
+msgid "Tekst licencji #%(numer)s"
+msgstr "Licence text #%(numer)s"
+
+#: bpp/templates/licencje/licencje.html:133
+msgid "Dotyczy:"
+msgstr "Applies to:"
+
 #: bpp/templates/pagination.html:5 bpp/templates/pagination.html:8
 #: django_bpp/templates/pagination/pagination.html:8
 #: django_bpp/templates/pagination/pagination.html:11
