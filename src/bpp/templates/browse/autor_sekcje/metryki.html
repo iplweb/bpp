@@ -18,7 +18,7 @@
                         <a href="{{ metryka.get_absolute_url }}"
                            class="button primary autor-page__metrics-btn">
                             <i class="fi-eye autor-page__icon--mr-md"></i>
-                            {% blocktranslate with dyscyplina=metryka.dyscyplina_naukowa.nazwa %}Metryka dla {{ dyscyplina }}{% endblocktranslate %}
+                            {% blocktranslate with dyscyplina=metryka.dyscyplina_naukowa.nazwa_wyswietlana %}Metryka dla {{ dyscyplina }}{% endblocktranslate %}
                             {% if grupa.list|length > 1 and metryka.jednostka %}
                                 ({{ metryka.jednostka.skrot|default:metryka.jednostka.nazwa_wyswietlana }})
                             {% endif %}

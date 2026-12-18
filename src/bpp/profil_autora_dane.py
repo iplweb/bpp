@@ -366,7 +366,7 @@ def _wykres_sumy_lata(autor, pole, etykieta, request, miejsca=0):
 
 
 def _wykres_pk_lata(autor, limit, request):
-    return _wykres_sumy_lata(autor, "punkty_kbn", "pkt", request)
+    return _wykres_sumy_lata(autor, "punkty_kbn", _("pkt"), request)
 
 
 def _wykres_if_lata(autor, limit, request):

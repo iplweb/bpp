@@ -18,7 +18,7 @@
                             {% if hz.zakonczyl_prace %}{{ hz.zakonczyl_prace|date:"Y" }}{% else %}{% translate "obecnie" %}{% endif %}
                         </span>
                         {% if hz.funkcja %}
-                            <span class="autor-page__historia-funkcja">({{ hz.funkcja.nazwa }})</span>
+                            <span class="autor-page__historia-funkcja">({{ hz.funkcja.nazwa_wyswietlana }})</span>
                         {% endif %}
                     </li>
                 {% endfor %}

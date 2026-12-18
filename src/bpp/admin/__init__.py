@@ -9,6 +9,7 @@ from django.utils.html import format_html
 from multiseek.models import SearchForm
 
 from bpp.admin.helpers.sortable import BppSortableAdminMixin
+from bpp.admin.helpers.wersja_angielska import WersjaAngielskaAdminMixin
 from bpp.models import (
     PBNTokenUzytkownika,
     Rodzaj_Prawa_Patentowego,
@@ -133,7 +134,11 @@ def _liczba_publikacji_w_jezyku():
     return suma
 
 
-class JezykAdmin(UkryjNieuzywaneMixin, RestrictDeletionToAdministracjaGroupAdmin):
+class JezykAdmin(
+    WersjaAngielskaAdminMixin,
+    UkryjNieuzywaneMixin,
+    RestrictDeletionToAdministracjaGroupAdmin,
+):
     list_display = [
         "nazwa",
         "skrot",
@@ -162,7 +167,9 @@ class JezykAdmin(UkryjNieuzywaneMixin, RestrictDeletionToAdministracjaGroupAdmin
         return obj._liczba_publikacji
 
 
-class Funkcja_AutoraAdmin(RestrictDeletionToAdministracjaGroupAdmin):
+class Funkcja_AutoraAdmin(
+    WersjaAngielskaAdminMixin, RestrictDeletionToAdministracjaGroupAdmin
+):
     list_display = ["nazwa", "skrot", "pokazuj_za_nazwiskiem"]
 
 
@@ -311,7 +318,10 @@ admin.site.register(Charakter_PBN, Charakter_PBNAdmin)
 
 
 class NazwaISkrotAdmin(
-    RestrictDeletionToAdministracjaGroupMixin, BaseBppAdminMixin, admin.ModelAdmin
+    WersjaAngielskaAdminMixin,
+    RestrictDeletionToAdministracjaGroupMixin,
+    BaseBppAdminMixin,
+    admin.ModelAdmin,
 ):
     list_display = ["skrot", "nazwa"]
     search_fields = ["skrot", "nazwa"]
@@ -323,6 +333,7 @@ admin.site.register(StanowiskoDydaktyczne, NazwaISkrotAdmin)
 
 
 class Typ_KBNAdmin(
+    WersjaAngielskaAdminMixin,
     UkryjNieuzywaneMixin,
     RestrictDeletionToAdministracjaGroupMixin,
     BaseBppAdminMixin,
@@ -337,7 +348,10 @@ admin.site.register(Typ_KBN, Typ_KBNAdmin)
 
 
 class Typ_OdpowiedzialnosciAdmin(
-    RestrictDeletionToAdministracjaGroupMixin, BaseBppAdminMixin, admin.ModelAdmin
+    WersjaAngielskaAdminMixin,
+    RestrictDeletionToAdministracjaGroupMixin,
+    BaseBppAdminMixin,
+    admin.ModelAdmin,
 ):
     list_display = ["nazwa", "skrot", "typ_ogolny"]
 

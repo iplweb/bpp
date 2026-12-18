@@ -11,6 +11,29 @@ from django.utils.translation import get_language
 register = template.Library()
 
 
+#: Słowniki dostępne w filtrze ``nazwa_slownika``.
+_SLOWNIKI = {
+    "charakter_formalny": "Charakter_Formalny",
+    "dyscyplina": "Dyscyplina_Naukowa",
+    "jezyk": "Jezyk",
+    "typ_kbn": "Typ_KBN",
+}
+
+
+@register.filter
+def nazwa_slownika(nazwa, slownik):
+    """``{{ nazwa|nazwa_slownika:"charakter_formalny" }}`` — nazwa polska
+    z ``.values()`` zamieniona w wersji EN na angielską (gdy wpisana)."""
+    if not nazwa or get_language() != "en":
+        return nazwa
+    from django.apps import apps
+
+    from bpp.models.abstract.naming import slownik_nazw_en
+
+    model = apps.get_model("bpp", _SLOWNIKI[slownik])
+    return slownik_nazw_en(model).get(nazwa, nazwa)
+
+
 @register.filter
 def tytul_serwisu(skrot):
     """``{{ uczelnia.skrot|tytul_serwisu }}`` — patrz django_bpp.jezyk."""

@@ -165,3 +165,89 @@ def test_wersja_porad_niezalezna_od_jezyka():
     with translation.override("pl"):
         pl = wersja_porad()
     assert en == pl
+
+
+# --- Słowniki: charakter formalny, typ KBN, język, tytuł ----------------------
+
+
+def _url_pracy(praca):
+    from django.contrib.contenttypes.models import ContentType
+    from django.urls import reverse
+
+    ct = ContentType.objects.get_for_model(praca)
+    return reverse("bpp:browse_praca", args=(ct.pk, praca.pk))
+
+
+@pytest.mark.django_db
+def test_strona_pracy_slowniki_po_angielsku(client, wydawnictwo_ciagle):
+    cf = wydawnictwo_ciagle.charakter_formalny
+    cf.nazwa_en = "Journal article FD669"
+    cf.save()
+    jezyk = wydawnictwo_ciagle.jezyk
+    jezyk.nazwa_en = "Language FD669"
+    jezyk.save()
+    url = _url_pracy(wydawnictwo_ciagle)
+    tresc = _pobierz(client, url, "en")
+    assert "Journal article FD669" in tresc
+    assert "Language FD669" in tresc
+    tresc_pl = _pobierz(client, url, "pl")
+    assert "Journal article FD669" not in tresc_pl
+    assert cf.nazwa in tresc_pl
+
+
+@pytest.mark.django_db
+def test_tytul_naukowy_skrot_angielski(autor_jan_kowalski):
+    tytul = autor_jan_kowalski.tytul
+    assert tytul is not None
+    tytul.skrot_en = "PhD FD669"
+    tytul.save()
+    autor_jan_kowalski.refresh_from_db()
+    with translation.override("en"):
+        assert "PhD FD669" in str(autor_jan_kowalski)
+    with translation.override("pl"):
+        assert "PhD FD669" not in str(autor_jan_kowalski)
+
+
+@pytest.mark.django_db
+def test_filtr_nazwa_slownika_i_czyszczenie_cache(charaktery_formalne):
+    from bpp.models import Charakter_Formalny
+    from bpp.templatetags.jezyk_danych import nazwa_slownika
+
+    cf = Charakter_Formalny.objects.first()
+    with translation.override("en"):
+        assert nazwa_slownika(cf.nazwa, "charakter_formalny") == cf.nazwa
+        cf.nazwa_en = "Translated FD669"
+        cf.save()  # sygnał czyści słownik w cache
+        assert nazwa_slownika(cf.nazwa, "charakter_formalny") == "Translated FD669"
+    with translation.override("pl"):
+        assert nazwa_slownika(cf.nazwa, "charakter_formalny") == cf.nazwa
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "url",
+    [
+        "/admin/bpp/charakter_formalny/add/",
+        "/admin/bpp/typ_kbn/add/",
+        "/admin/bpp/tytul/add/",
+        "/admin/bpp/jezyk/add/",
+        "/admin/bpp/dyscyplina_naukowa/add/",
+        "/admin/bpp/funkcja_autora/add/",
+        "/admin/bpp/typ_odpowiedzialnosci/add/",
+    ],
+)
+def test_admin_fieldset_wersja_angielska(admin_client, url):
+    tresc = admin_client.get(url).content.decode("utf-8")
+    assert "Wersja angielska" in tresc
+    assert 'name="nazwa_en"' in tresc
+
+
+@pytest.mark.django_db
+def test_podzial_wydawcy_po_angielsku():
+    from bpp.podzial_wydawcy import _z_liczba
+
+    with translation.override("en"):
+        assert _z_liczba(1, "książka") == "1 book"
+        assert _z_liczba(5, "rozdział") == "5 chapters"
+    with translation.override("pl"):
+        assert _z_liczba(5, "książka") == "5 książek"

@@ -19,6 +19,7 @@ from reversion_compare.admin import CompareVersionAdmin
 
 from bpp.admin.helpers.djangoql import BppDjangoQLSearchMixin
 from bpp.admin.helpers.ror_field import czysc_ror
+from bpp.admin.helpers.wersja_angielska import WersjaAngielskaAdminMixin
 from bpp.models import Autor_Jednostka, Uczelnia
 
 from ..models.struktura import Jednostka, Jednostka_Rodzic
@@ -338,6 +339,7 @@ class JednostkaAdminForm(MPTTAdminForm):
 
 
 class JednostkaAdmin(
+    WersjaAngielskaAdminMixin,
     ImportMixin,
     SiteFilteredAdminMixin,
     BppDjangoQLSearchMixin,
@@ -503,7 +505,6 @@ class JednostkaAdmin(
             {
                 "fields": (
                     "nazwa",
-                    "nazwa_en",
                     "skrot",
                     "uczelnia",
                     "wydzial",

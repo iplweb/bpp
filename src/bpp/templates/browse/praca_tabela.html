@@ -30,7 +30,7 @@
             {# Semantyka bez zmian: admin/normal → link, inne prawdziwe #}
             {# `links` → sam zapis, brak `links` → WERSALIKI. #}
             {% for autor in praca.autorzy_dla_opisu %}{% ifchanged autor.typ_odpowiedzialnosci %}
-                [{{ autor.typ_odpowiedzialnosci.skrot|upper }}] {% endifchanged %}{% if links == "admin" or links == "normal" and autor.autor.pokazuj_strone_autora %}<a href="{% if links == "admin" %}{% url "admin:bpp_autor_change" autor.autor.pk %}{% else %}{% url "bpp:browse_autor" autor.autor.slug %}{% endif %}">{{ autor.zapisany_jako }}</a>{% elif links %}{{ autor.zapisany_jako }}{% else %}{{ autor.zapisany_jako|upper }}{% endif %}
+                [{{ autor.typ_odpowiedzialnosci.skrot_wyswietlany|upper }}] {% endifchanged %}{% if links == "admin" or links == "normal" and autor.autor.pokazuj_strone_autora %}<a href="{% if links == "admin" %}{% url "admin:bpp_autor_change" autor.autor.pk %}{% else %}{% url "bpp:browse_autor" autor.autor.slug %}{% endif %}">{{ autor.zapisany_jako }}</a>{% elif links %}{{ autor.zapisany_jako }}{% else %}{{ autor.zapisany_jako|upper }}{% endif %}
                 {% if not forloop.last %}, {% else %}{{ praca.tekst_po_ostatnim_autorze|default:"" }}.
                 {% endif %}{% endfor %}
         </td>
@@ -508,7 +508,7 @@
             {% for pa in rekord.punktacja_autora.select_related %}
                 <tr>
                     <td>{{ pa.autor }}</td>
-                    <td>{{ pa.dyscyplina.nazwa }}</td>
+                    <td>{{ pa.dyscyplina.nazwa_wyswietlana }}</td>
                     <td>{{ pa.pkdaut }}</td>
                     <td>{{ pa.slot }}</td>
                     {% if uczelnia.drukuj_oswiadczenia %}
@@ -544,7 +544,7 @@
             </tr>
             {% for pd in rekord.punktacja_dyscypliny.select_related %}
                 <tr>
-                    <td>{{ pd.dyscyplina.nazwa }}</td>
+                    <td>{{ pd.dyscyplina.nazwa_wyswietlana }}</td>
                     <td>{{ pd.pkd }}</td>
                     <td>{{ pd.slot }}</td>
                     {% load user_in_group %}
@@ -626,7 +626,7 @@
             {% for pa in praca.odpiete_dyscypliny.select_related %}
                 <tr>
                     <td>{{ pa.autor }}</td>
-                    <td>{{ pa.dyscyplina_naukowa.nazwa }}</td>
+                    <td>{{ pa.dyscyplina_naukowa.nazwa_wyswietlana }}</td>
                 </tr>
             {% endfor %}
         </table>

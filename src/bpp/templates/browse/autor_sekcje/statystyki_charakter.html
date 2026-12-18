@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n jezyk_danych %}
 {# Liczba prac wg charakteru formalnego — klik w wiersz buduje wyszukiwanie #}
 {# (autor + charakter formalny) → od razu lista prac. Oczekuje: dane.wiersze (lista #}
 {# (nazwa, liczba)), dane.suma oraz `autor` (z kontekstu strony). #}
@@ -32,12 +32,12 @@
                                    value="{{ nazwa_charakteru }}"/>
                             <input type="hidden"
                                    name="suggested-title"
-                                   value="{{ autor }} — {{ nazwa_charakteru }}"/>
+                                   value="{{ autor }} — {{ nazwa_charakteru|nazwa_slownika:"charakter_formalny" }}"/>
                             {# Od razu lista prac (cel=wyniki), bez formularza multiseek. #}
                             <input type="hidden" name="cel" value="wyniki"/>
                             <button type="submit"
                                     class="autor-page__staty-link"
-                                    title="{% blocktranslate %}Pokaż prace: {{ nazwa_charakteru }}{% endblocktranslate %}">{{ nazwa_charakteru }}</button>
+                                    title="{% blocktranslate with nazwa=nazwa_charakteru|nazwa_slownika:"charakter_formalny" %}Pokaż prace: {{ nazwa }}{% endblocktranslate %}">{{ nazwa_charakteru|nazwa_slownika:"charakter_formalny" }}</button>
                         </form>
                     </td>
                     <td>{{ liczba }}</td>

@@ -1635,7 +1635,7 @@ class WydawcaView(
             if podzial["wykresy_kategorii"]:
                 # „Książki/Rozdziały w latach” zastępują wspólny wykres prac.
                 wykresy = podzial["wykresy_kategorii"] + [
-                    w for w in wykresy if w["nazwa"] != "Publikacje w latach"
+                    w for w in wykresy if w.get("klucz") != "liczba"
                 ]
             if wykresy:
                 context["wykresy"] = {"wykresy": wykresy}

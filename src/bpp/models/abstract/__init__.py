@@ -76,6 +76,7 @@ from .naming import (
     NazwaAngielska,
     NazwaISkrot,
     NazwaWDopelniaczu,
+    SkrotAngielski,
 )
 
 # Open Access models
@@ -223,6 +224,7 @@ __all__ = [
     "NazwaISkrot",
     "NazwaAngielska",
     "NazwaWDopelniaczu",
+    "SkrotAngielski",
     "NieMaProcentowMixin",
     "RekordBPPBaza",
     "Wydawnictwo_Baza",

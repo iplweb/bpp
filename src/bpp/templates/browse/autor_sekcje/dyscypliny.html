@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n jezyk_danych %}
 {# Udział dyscyplin naukowych. Oczekuje: dane.wiersze, dane.suma. #}
 <div class="author-info-section autor-page__sekcja">
     <h3><i class="fi-book autor-page__icon--mr-sm"></i>{{ nazwa }}</h3>
@@ -8,7 +8,7 @@
         </thead>
         <tbody>
             {% for nazwa_dyscypliny, liczba in dane.wiersze %}
-                <tr><td>{{ nazwa_dyscypliny }}</td><td>{{ liczba }}</td></tr>
+                <tr><td>{{ nazwa_dyscypliny|nazwa_slownika:"dyscyplina" }}</td><td>{{ liczba }}</td></tr>
             {% endfor %}
         </tbody>
         <tfoot>

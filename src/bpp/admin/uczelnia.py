@@ -25,6 +25,7 @@ from .helpers.fieldsets import ADNOTACJE_FIELDSET
 from .helpers.mixins import BppSoftDeleteAdminMixin, ZapiszZAdnotacjaMixin
 from .helpers.ror_field import czysc_ror
 from .helpers.site_filtered import SiteFilteredAdminMixin
+from .helpers.wersja_angielska import WersjaAngielskaAdminMixin
 from .helpers.wersje import HistoriaWersjiMixin
 from .widgets.kolejnosc_identyfikatorow import (
     KolejnoscIdentyfikatorowWidget,
@@ -284,6 +285,7 @@ class UczelniaAdminForm(forms.ModelForm):
 
 
 class UczelniaAdmin(
+    WersjaAngielskaAdminMixin,
     SiteFilteredAdminMixin,
     ConstanceUczelniaFieldsMixin,
     RestrictDeletionToAdministracjaGroupMixin,
@@ -329,7 +331,6 @@ class UczelniaAdmin(
                 "fields": (
                     "nazwa",
                     "nazwa_dopelniacz_field",
-                    "nazwa_en",
                     "skrot",
                     "site",
                     "theme_name",

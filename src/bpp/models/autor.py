@@ -29,7 +29,7 @@ from django_softdelete.signals import post_restore, post_soft_delete
 from bpp import const
 from bpp.core import zbieraj_sloty
 from bpp.models import LinkDoPBNMixin, ModelZAdnotacjami, ModelZNazwa, NazwaISkrot
-from bpp.models.abstract import ModelZPBN_ID
+from bpp.models.abstract import ModelZPBN_ID, NazwaAngielska, SkrotAngielski
 from bpp.models.soft_delete import (
     BppPkPrzedHardDeleteMixin,
     BppSoftDeleteQuerySet,
@@ -55,7 +55,7 @@ from bpp.util.biogram import (
 logger = logging.getLogger(__name__)
 
 
-class Tytul(NazwaISkrot):
+class Tytul(NazwaISkrot, NazwaAngielska, SkrotAngielski):
     class Meta:
         verbose_name = "tytuł"
         verbose_name_plural = "tytuły"
@@ -860,7 +860,7 @@ class Autor(
             buf += f" ({self.poprzednie_nazwiska})"
 
         if self.tytul is not None:
-            buf += ", " + self.tytul.skrot
+            buf += ", " + self.tytul.skrot_wyswietlany
 
         if self.pseudonim:
             buf += " (" + self.pseudonim + ")"
@@ -1304,7 +1304,7 @@ class Autor(
         return OsobaZInstytucji.objects.filter(personId_id=self.pbn_uid_id).exists()
 
 
-class Funkcja_Autora(NazwaISkrot):
+class Funkcja_Autora(NazwaISkrot, NazwaAngielska, SkrotAngielski):
     """Funkcja autora w jednostce"""
 
     pokazuj_za_nazwiskiem = models.BooleanField(
