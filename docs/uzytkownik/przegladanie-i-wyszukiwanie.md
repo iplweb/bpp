@@ -5,6 +5,12 @@ logowania. Dane można wyszukiwać na dwa sposoby oraz przeglądać według
 autorów, jednostek, źródeł i lat. Czynności redakcyjne (dodawanie i edycja
 rekordów) opisuje osobna [Instrukcja redaktora](../redaktor/uczelnia.md).
 
+!!! note "English version"
+    Stronę można przełączyć na angielski: ostatnia pozycja menu górnego to
+    **PL / EN**. Wybór zostaje zapamiętany w przeglądarce. Dane z bazy
+    (tytuły, nazwy jednostek i źródeł) pozostają w brzmieniu oryginalnym.
+    Szczegóły: [Wersja angielska strony](../administrator/ogolna.md#wersja-angielska).
+
 ## Gdzie szukać jakich danych
 
 | Chcę znaleźć… | Gdzie |

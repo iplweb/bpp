@@ -466,6 +466,37 @@ Nazwę linku do profilu w portalu uczelni (np. „Portal Pracowników”) zmieni
 się w słowniku **„Typy identyfikatorów autorów”** (Dane systemowe) — to nazwa
 typu „Profil w portalu uczelni”.
 
+#### Wersja angielska strony (przełącznik PL / EN) {#wersja-angielska}
+
+Publiczna część serwisu ma wersję angielską. Odwiedzający przełącza język
+w menu górnym — ostatnia pozycja to **PL / EN**. Wybór zapamiętuje jego
+przeglądarka (na rok), a po przełączeniu wraca on na tę samą stronę. Bez
+wyboru strona jest po polsku, także dla przeglądarek ustawionych na
+angielski. Przełącznik jest zawsze widoczny i nie wymaga konfiguracji.
+
+Po angielsku są: menu górne i stopka, okno szybkiego wyszukiwania, pasek
+zgody na ciasteczka, strona główna, wyszukiwarka (formularz i wyniki),
+strony i indeksy autorów oraz jednostek, strona publikacji, ranking
+autorów, przeglądanie według lat, strony i indeksy źródeł oraz wydawców.
+
+Czego przełącznik **nie** zmienia:
+
+- **panelu redagowania** — zostaje po polsku, także gdy ktoś wybrał
+  angielski na stronie publicznej;
+- **danych z bazy** — tytuły prac, nazwy jednostek, źródeł, wydawców
+  i dyscyplin, wartości słowników (charakter formalny, język), komunikat
+  i aktualności na stronie głównej pokazują się tak, jak je wpisano.
+  Wyjątek: na stronie publikacji w wersji angielskiej angielskie
+  streszczenie (streszczenie z językiem angielskim) wyświetla się jako
+  pierwsze;
+- nazw pól w wyszukiwarce precyzyjnej, porad na pasku strony głównej
+  i tekstów w skryptach przeglądarki — na razie zostają po polsku.
+
+Nazwy struktury („jednostka”, „wydział”, „uczelnia”) ustawione w słowniku
+rzeczowników wersja angielska zastępuje angielskimi odpowiednikami
+(np. *unit*, *faculty*, *department* dla „katedra” i „zakład”); nazwy spoza
+tej listy pokazuje bez zmian.
+
 ## Ukrywanie nieużywanych pozycji słowników
 
 !!! question "Mam 46 języków na liście, a używam trzech. Co zrobić?"
