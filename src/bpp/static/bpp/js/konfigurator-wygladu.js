@@ -2122,7 +2122,7 @@
                 zapiszWPamieci();
                 zbudujFormularz();
                 zaplanujKompilacje();
-                ustawStatus("Wczytano motyw z " + w.kiedy + ". Kliknij „Zastosuj dla wszystkich”, żeby przywrócić go na stronie.");
+                ustawStatus("Wczytano motyw z " + w.kiedy + ". Kliknij „Zastosuj”, żeby przywrócić go na stronie.");
             })
             .catch(function (blad) {
                 ustawStatus("Nie udało się wczytać wersji: " + blad.message, true);
@@ -2151,7 +2151,7 @@
     // --- Favicon ---------------------------------------------------------------------
 
     var MAKS_FAVICON = 1024 * 1024; // jak MAKS_ROZMIAR_FAVICON w pliki_uczelni.py
-    var nowyFavicon = null; // data URL czekający na „Zastosuj dla wszystkich”
+    var nowyFavicon = null; // data URL czekający na „Zastosuj”
     var elFaviconBlad = document.getElementById("favicon-blad");
     var elFaviconCofnij = document.getElementById("favicon-cofnij");
 
@@ -2201,7 +2201,7 @@
                 );
                 nowyFavicon = url;
                 pokazFavicon();
-                ustawStatus("Nowa ikona zapisze się po kliknięciu „Zastosuj dla wszystkich”.");
+                ustawStatus("Nowa ikona zapisze się po kliknięciu „Zastosuj”.");
             });
         });
     });
@@ -2223,7 +2223,7 @@
 
     var elZapisz = document.getElementById("zapisz");
 
-    // Bez kompilatora (albo bez prawa „Zastosuj dla wszystkich”) proponujemy zapisanie
+    // Bez kompilatora (albo bez prawa „Zastosuj”) proponujemy zapisanie
     // motywu — strona się nie zmienia, motyw czeka na zastosowanie.
     function ustawPrzyciski() {
         var moznaZastosowac = serwer.mozna_zastosowac && serwer.kompilator_dostepny;
@@ -2248,7 +2248,7 @@
             uwaga.textContent =
                 "Jest zapisany, jeszcze niezastosowany motyw" +
                 (serwer.roboczy.kto ? " (" + serwer.roboczy.kto + ", " + serwer.roboczy.kiedy + ")" : "") +
-                ". „Zastosuj dla wszystkich” włączy go na stronie.";
+                ". „Zastosuj” włączy go na stronie.";
         }
     }
 
@@ -2266,7 +2266,7 @@
         // przeglądarka zablokowałaby ją jako wyskakujące okno.
         var karta = window.open("about:blank", "_blank");
         ustawStatus("Buduję motyw do przymiarki…");
-        wstrzymajRamki(); // jak przy „Zastosuj dla wszystkich” — wolne połączenie dla zapytania
+        wstrzymajRamki(); // jak przy „Zastosuj” — wolne połączenie dla zapytania
         pobierzJson(serwer.adres_przymierz, {
             method: "POST",
             credentials: "same-origin",
@@ -2392,7 +2392,7 @@
     });
 
     // Motyw zapisany w starszej wersji BPP nie zawiera stylów nowych
-    // elementów stron — przypominamy o ponownym „Zastosuj dla wszystkich”.
+    // elementów stron — przypominamy o ponownym „Zastosuj”.
     function pokazUwageOWersji() {
         var uwaga = document.getElementById("uwaga-wersja");
         var nieaktualny =
@@ -2405,7 +2405,7 @@
                 "Motyw zbudowano w wersji BPP " + serwer.zapisany_w_wersji +
                 ", a strona działa już na wersji " + serwer.wersja_bpp +
                 ". Zwykle przebudowuje się sam przy aktualizacji; jeśli ten " +
-                "komunikat nie znika, kliknij „Zastosuj dla wszystkich”.";
+                "komunikat nie znika, kliknij „Zastosuj”.";
         }
     }
 
