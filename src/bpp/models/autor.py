@@ -30,6 +30,7 @@ from bpp import const
 from bpp.core import zbieraj_sloty
 from bpp.models import LinkDoPBNMixin, ModelZAdnotacjami, ModelZNazwa, NazwaISkrot
 from bpp.models.abstract import ModelZPBN_ID, NazwaAngielska, SkrotAngielski
+from bpp.models.abstract.naming import _po_angielsku
 from bpp.models.soft_delete import (
     BppPkPrzedHardDeleteMixin,
     BppSoftDeleteQuerySet,
@@ -76,6 +77,15 @@ class Tytul(NazwaISkrot, NazwaAngielska, SkrotAngielski):
         "np. „PhD, DSc”. Oba pola puste = w wersji angielskiej po nazwisku "
         "pokazuje się skrót polski.",
     )
+
+    def skroty_przy_nazwisku(self):
+        """``(przed, po)`` — skróty tytułu przed imieniem i nazwiskiem i po
+        nich, w języku strony (FD 669). Po polsku cały skrót stoi po
+        nazwisku; po angielsku skróty EN, a gdy oba puste — polski skrót
+        po nazwisku."""
+        if _po_angielsku() and (self.skrot_en_przed or self.skrot_en_po):
+            return self.skrot_en_przed, self.skrot_en_po
+        return "", self.skrot
 
     class Meta:
         verbose_name = "tytuł"
@@ -874,14 +884,42 @@ class Autor(
             .exists()
         )
 
+    @property
+    def nazwa_z_tytulem(self):
+        """Części nazwy autora do pokazania na stronie (FD 669): słownik
+        ``przed`` (tytuł przed imieniem), ``nazwa`` (bez tytułu) i ``po``
+        (tytuł po nazwisku). Po polsku „Nazwisko Imiona” i cały tytuł po
+        nazwisku; po angielsku „Imiona Nazwisko”, a tytuł rozbity wg
+        ``Tytul.skroty_przy_nazwisku``. Jedno miejsce dla ``__str__``
+        i szablonów (lista współautorów)."""
+        if _po_angielsku():
+            nazwa = f"{self.imiona} {self.nazwisko}"
+        else:
+            nazwa = f"{self.nazwisko} {self.imiona}"
+        if self.poprzednie_nazwiska and self.pokazuj_poprzednie_nazwiska:
+            nazwa += f" ({self.poprzednie_nazwiska})"
+        if self.pseudonim:
+            nazwa += f" ({self.pseudonim})"
+        przed, po = ("", "")
+        if self.tytul is not None:
+            przed, po = self.tytul.skroty_przy_nazwisku()
+        return {"przed": przed, "nazwa": nazwa, "po": po}
+
     def __str__(self):
+        if _po_angielsku():
+            czesci = self.nazwa_z_tytulem
+            buf = " ".join(c for c in (czesci["przed"], czesci["nazwa"]) if c)
+            if czesci["po"]:
+                buf += ", " + czesci["po"]
+            return buf
+
         buf = f"{self.nazwisko} {self.imiona}"
 
         if self.poprzednie_nazwiska and self.pokazuj_poprzednie_nazwiska:
             buf += f" ({self.poprzednie_nazwiska})"
 
         if self.tytul is not None:
-            buf += ", " + self.tytul.skrot_wyswietlany
+            buf += ", " + self.tytul.skrot
 
         if self.pseudonim:
             buf += " (" + self.pseudonim + ")"

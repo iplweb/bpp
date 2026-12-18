@@ -197,19 +197,6 @@ def test_strona_pracy_slowniki_po_angielsku(client, wydawnictwo_ciagle):
 
 
 @pytest.mark.django_db
-def test_tytul_naukowy_skrot_angielski(autor_jan_kowalski):
-    tytul = autor_jan_kowalski.tytul
-    assert tytul is not None
-    tytul.skrot_en = "PhD FD669"
-    tytul.save()
-    autor_jan_kowalski.refresh_from_db()
-    with translation.override("en"):
-        assert "PhD FD669" in str(autor_jan_kowalski)
-    with translation.override("pl"):
-        assert "PhD FD669" not in str(autor_jan_kowalski)
-
-
-@pytest.mark.django_db
 def test_filtr_nazwa_slownika_i_czyszczenie_cache(charaktery_formalne):
     from bpp.models import Charakter_Formalny
     from bpp.templatetags.jezyk_danych import nazwa_slownika

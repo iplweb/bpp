@@ -3,6 +3,7 @@ import json
 from django.template import Library
 from django.utils.html import format_html, format_html_join
 from django.utils.safestring import mark_safe
+from django.utils.translation import get_language
 from django.utils.translation import gettext as _
 
 register = Library()
@@ -487,6 +488,23 @@ def autorzy_skrocony(context, praca, uczelnia=None):
     return praca.autorzy_dla_opisu_skrocony(uczelnia=uczelnia, zwijaj=zwijaj)
 
 
+def _imie_nazwisko_z_tytulem(osoba):
+    """„Imię Nazwisko” z tytułem do dymka: po polsku cały tytuł przed
+    imieniem („dr Jan Kowalski”), po angielsku wg
+    ``Tytul.skroty_przy_nazwisku`` („Prof. Jan Kowalski, PhD”)."""
+    tytul = getattr(osoba, "tytul", None)
+    przed, po = ("", "")
+    if tytul is not None:
+        przed, po = tytul.skroty_przy_nazwisku()
+        if get_language() != "en":
+            przed, po = po, ""
+    czesci = [przed, osoba.imiona or "", osoba.nazwisko or ""]
+    pelne = " ".join(c for c in czesci if c)
+    if pelne and po:
+        pelne += ", " + po
+    return pelne
+
+
 def opis_afiliacji_autora(autor):
     """Linie dymka przy nazwisku autora na stronie rekordu (FD#671):
     pełne imię i nazwisko z tytułem naukowym, afiliacja autora W TEJ PRACY
@@ -504,13 +522,7 @@ def opis_afiliacji_autora(autor):
     osoba = getattr(autor, "autor", None)
     if osoba is not None:
         # Na liście autor bywa zapisany z inicjałem — w dymku pełne dane.
-        tytul = getattr(osoba, "tytul", None)
-        czesci = [
-            tytul.skrot_wyswietlany if tytul is not None else "",
-            osoba.imiona or "",
-            osoba.nazwisko or "",
-        ]
-        pelne = " ".join(c for c in czesci if c)
+        pelne = _imie_nazwisko_z_tytulem(osoba)
         if pelne:
             linie.append(pelne)
 
