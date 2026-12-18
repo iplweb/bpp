@@ -493,7 +493,9 @@ kolejka eksportu do PBN, wydruk oświadczeń, rozbieżności, importy list
 i dyscyplin, deduplikator źródeł i publikacji. Duże narzędzia redakcyjne
 (komparatory PBN, deduplikator autorów, metryki i optymalizacja ewaluacji,
 importy pracowników, publikacji, POLON i punktacji źródeł) mają po angielsku
-menu, a ich treść jest na razie po polsku.
+menu, okruszki (ścieżkę nad treścią strony) i podpowiedzi w polach
+wyszukiwania, a ich treść jest na razie po polsku. Liczba N nazywa się po
+angielsku **„N number”** (jak w angielskich materiałach o ewaluacji).
 
 ##### Angielskie nazwy jednostek, uczelni i słowników {#nazwy-angielskie}
 
@@ -512,10 +514,34 @@ Zakładkę mają:
 - **Wydziały** i **Jednostki** (jednostka ma też **„Opis po angielsku”**,
   widoczny na jej stronie; puste pole = opis polski);
 - słowniki w **Dane systemowe**: Charaktery formalne, Typy MNiSW, Języki,
-  Tytuły, Funkcje w jednostce, Typy odpowiedzialności, Dyscypliny naukowe.
+  Tytuły, Funkcje w jednostce, Typy odpowiedzialności, Dyscypliny naukowe,
+  Rodzaje jednostek oraz słowniki Open Access (tryby dostępu wydawnictw
+  ciągłych i zwartych, czasy udostępnienia, licencje, wersje tekstu).
 
 Puste pole = na stronie angielskiej pokazuje się nazwa polska. Panel
-redagowania zawsze pokazuje nazwy polskie.
+redagowania zawsze pokazuje nazwy polskie. W wyszukiwarce precyzyjnej
+wartości słowników na listach wyboru też są po angielsku; zapisane wcześniej
+zapytania działają w obu wersjach.
+
+Przy aktualizacji systemu migracja uzupełnia angielskie nazwy (i skróty)
+słowników systemowych: charakterów formalnych, typów MNiSW, typów
+odpowiedzialności, funkcji w jednostce, słowników Open Access, rodzajów
+jednostek, dyscyplin (oficjalne nazwy angielskie wg kodu), języków (wg kodu
+BCP 47) i typowych tytułów. Wypełnia **tylko puste pola** — niczego, co
+wpisano w panelu, nie zmienia. Pozycje dodane przez uczelnię (np. własne
+tytuły w rodzaju „dr hab. inż. arch.”) zostają puste — na stronie angielskiej
+widać dla nich nazwę polską; tłumaczenie można dopisać w zakładce „EN”.
+
+**Tytuł naukowy przy nazwisku.** W zakładce „EN” tytułu są dwa pola:
+**„Skrót EN przed nazwiskiem”** (np. „Prof.”) i **„Skrót EN po nazwisku”**
+(np. „PhD, DSc”). Na stronie angielskiej autor wygląda wtedy tak:
+„Prof. Jan Kowalski, PhD, DSc” (puste pole jest pomijane). Gdy oba pola
+są puste, po imieniu i nazwisku stoi polski skrót: „Jan Kowalski, dr hab.
+inż. arch.”. Migracja wpisuje: „PhD” dla doktorów (także „dr n. …”),
+„PhD, DSc” dla doktorów habilitowanych, „Prof.” przed i „PhD, DSc” po dla
+„prof. dr hab.”, „Prof.” dla profesora, „MSc”, „MSc Eng.”, „MSN”, „MD”,
+„DDS”, „DVM” dla magistrów i lekarzy. Strona polska (i opisy
+bibliograficzne) bez zmian: „Kowalski Jan, prof. dr hab.”.
 
 Czego przełącznik **nie** zmienia:
 
