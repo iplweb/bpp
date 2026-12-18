@@ -2047,6 +2047,8 @@ SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SECURE = True
 
 LANGUAGE_COOKIE_SECURE = True
+# Wybór języka (FD 669) pamiętamy rok — domyślnie ciasteczko sesyjne.
+LANGUAGE_COOKIE_AGE = 365 * 24 * 60 * 60
 
 X_FRAME_OPTIONS = "SAMEORIGIN"
 

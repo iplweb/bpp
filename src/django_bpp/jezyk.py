@@ -1,8 +1,7 @@
 """Język interfejsu publicznej części BPP (FD 669: wersja angielska).
 
 Wybór języka zapisuje ciasteczko ``settings.LANGUAGE_COOKIE_NAME`` (widok
-``set_language`` z Django, podpięty w ``urls.py`` pod ``/jezyk/``).
-Adresy URL nie mają prefiksu językowego.
+``ustaw_jezyk`` pod ``/jezyk/``). Adresy URL nie mają prefiksu językowego.
 
 Dlaczego własne middleware zamiast ``django.middleware.locale.LocaleMiddleware``:
 
@@ -13,13 +12,33 @@ Dlaczego własne middleware zamiast ``django.middleware.locale.LocaleMiddleware`
   angielski na stronie publicznej — tłumaczenia obejmują tylko część
   publiczną, a w adminie wyszłaby mieszanka (angielskie teksty Django obok
   polskich nazw pól BPP).
+
+Dlaczego przełącznik to ODNOŚNIKI (GET), a nie formularz POST, jak w
+``django.views.i18n.set_language``:
+
+* formularz w menu górnym jest na każdej stronie — token CSRF w treści
+  wyłączyłby cache publicznych stron (``cache_publiczny``), a dodatkowy
+  ``<form>`` i przycisk ``type="submit"`` mylą testy i skrypty, które
+  biorą „jedyny formularz” albo „pierwszy przycisk wysyłania” na stronie;
+* odnośnik ma ``hreflang``, jest pełnej wielkości jak inne pozycje menu
+  i dostaje kolory paska z każdego motywu.
+
+Zmiana języka przez GET niczego nie narusza (tylko ciasteczko). Roboty
+omijają ``/jezyk/`` (``robots.txt``, ``rel="nofollow"``), a pobieranie
+z wyprzedzeniem (Speculation Rules) dostaje pustą odpowiedź bez ciasteczka.
+POST z polami ``language`` i ``next`` (jak w ``set_language``) też działa.
 """
 
 from django.conf import settings
+from django.http import HttpResponse, HttpResponseRedirect
 from django.middleware.locale import LocaleMiddleware
 from django.utils import translation
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_exempt
-from django.views.i18n import set_language
+from django.views.decorators.http import require_http_methods
+
+from bpp.speculation_rules import czy_prefetch
 
 #: Początki ścieżek, które zawsze renderujemy po polsku (panel admina).
 SCIEZKI_ZAWSZE_PO_POLSKU = (
@@ -30,11 +49,14 @@ SCIEZKI_ZAWSZE_PO_POLSKU = (
 )
 
 
+def dostepne_jezyki():
+    return {kod for kod, _nazwa in settings.LANGUAGES}
+
+
 def jezyk_z_ciasteczka(request):
     """Kod języka z ciasteczka albo ``settings.LANGUAGE_CODE``."""
     kod = request.COOKIES.get(settings.LANGUAGE_COOKIE_NAME)
-    dostepne = {kod_jezyka for kod_jezyka, _nazwa in settings.LANGUAGES}
-    if kod in dostepne:
+    if kod in dostepne_jezyki():
         return kod
     return settings.LANGUAGE_CODE
 
@@ -51,8 +73,39 @@ class JezykInterfejsuMiddleware(LocaleMiddleware):
         request.LANGUAGE_CODE = translation.get_language()
 
 
-# Formularz przełącznika jest na KAŻDEJ stronie (top_bar.html). Token CSRF
-# w treści strony wyłączyłby cache publicznych stron (``cache_publiczny``
-# nie zapisuje treści z tokenem), a zmiana języka niczego nie narusza —
-# dlatego widok jest zwolniony z CSRF.
-ustaw_jezyk = csrf_exempt(set_language)
+def _bezpieczny_adres_powrotu(request, adres):
+    if adres and url_has_allowed_host_and_scheme(
+        adres,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        return adres
+    return "/"
+
+
+@csrf_exempt
+@never_cache
+@require_http_methods(["GET", "POST"])
+def ustaw_jezyk(request):
+    """Zapisz wybrany język w ciasteczku i wróć na stronę ``next``."""
+    if czy_prefetch(request):
+        # Najechanie kursorem na odnośnik nie może zmieniać języka.
+        return HttpResponse(status=204)
+
+    dane = request.POST if request.method == "POST" else request.GET
+    odpowiedz = HttpResponseRedirect(
+        _bezpieczny_adres_powrotu(request, dane.get("next"))
+    )
+    kod = dane.get("language")
+    if kod in dostepne_jezyki():
+        odpowiedz.set_cookie(
+            settings.LANGUAGE_COOKIE_NAME,
+            kod,
+            max_age=settings.LANGUAGE_COOKIE_AGE,
+            path=settings.LANGUAGE_COOKIE_PATH,
+            domain=settings.LANGUAGE_COOKIE_DOMAIN,
+            secure=settings.LANGUAGE_COOKIE_SECURE,
+            httponly=settings.LANGUAGE_COOKIE_HTTPONLY,
+            samesite=settings.LANGUAGE_COOKIE_SAMESITE,
+        )
+    return odpowiedz

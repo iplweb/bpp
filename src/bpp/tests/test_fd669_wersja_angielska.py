@@ -74,22 +74,63 @@ def test_set_language_nie_przekierowuje_poza_serwis(client, uczelnia):
 
 
 @pytest.mark.django_db
+def test_set_language_przez_get_z_odnosnika(client, uczelnia):
+    odpowiedz = client.get(
+        reverse("set_language"), {"language": "en", "next": "/bpp/autorzy/"}
+    )
+    assert odpowiedz.status_code == 302
+    assert odpowiedz["Location"] == "/bpp/autorzy/"
+    ciasteczko = odpowiedz.cookies[settings.LANGUAGE_COOKIE_NAME]
+    assert ciasteczko.value == "en"
+    assert int(ciasteczko["max-age"]) > 30 * 24 * 60 * 60
+
+
+@pytest.mark.django_db
+def test_set_language_nieznany_jezyk_nie_ustawia_ciasteczka(client, uczelnia):
+    odpowiedz = client.get(reverse("set_language"), {"language": "xx", "next": "/"})
+    assert odpowiedz.status_code == 302
+    assert settings.LANGUAGE_COOKIE_NAME not in odpowiedz.cookies
+
+
+@pytest.mark.django_db
+def test_set_language_prefetch_nie_zmienia_jezyka(client, uczelnia):
+    """Pobieranie z wyprzedzeniem (najechanie kursorem) nie ustawia języka."""
+    odpowiedz = client.get(
+        reverse("set_language"),
+        {"language": "en", "next": "/"},
+        HTTP_SEC_PURPOSE="prefetch",
+    )
+    assert odpowiedz.status_code == 204
+    assert settings.LANGUAGE_COOKIE_NAME not in odpowiedz.cookies
+
+
+@pytest.mark.django_db
 def test_przelacznik_na_stronie_glownej(strona_glowna):
     tresc = strona_glowna()
-    assert f'action="{reverse("set_language")}"' in tresc
-    assert 'name="next" value="/"' in tresc
-    # Oba języki, każdy z własnym atrybutem lang; bieżący oznaczony.
-    assert re.search(r'value="pl" lang="pl"[^>]*aria-current="true"', tresc, re.S)
-    assert 'value="en" lang="en"' in tresc
-    assert "<form" in tresc and "csrfmiddlewaretoken" not in tresc.split(
-        'class="bpp-przelacznik-jezyka"'
-    )[1].split("</form>")[0]
+    przelacznik = tresc.split('class="bpp-przelacznik-jezyka"')[1].split("</li>")[0]
+    adres = reverse("set_language")
+    assert f'href="{adres}?language=en&amp;next=/"' in przelacznik
+    assert f'href="{adres}?language=pl&amp;next=/"' in przelacznik
+    # Każdy język z własnym lang/hreflang; bieżący oznaczony aria-current.
+    assert re.search(
+        r'lang="pl" hreflang="pl"[^>]*aria-current="true"', przelacznik, re.S
+    )
+    assert 'lang="en" hreflang="en" rel="nofollow"' in przelacznik
+    # Bez formularza — strona nie dostaje dodatkowego <form> ani tokenu CSRF.
+    assert "<form" not in przelacznik
+
+
+@pytest.mark.django_db
+def test_przelacznik_wraca_na_te_sama_strone(client, uczelnia):
+    odpowiedz = client.get("/bpp/autorzy/?litera=A")
+    tresc = odpowiedz.content.decode("utf-8")
+    assert "next=/bpp/autorzy/%3Flitera%3DA" in tresc
 
 
 @pytest.mark.django_db
 def test_przelacznik_po_angielsku_oznacza_en(strona_glowna):
     tresc = strona_glowna("en")
-    assert re.search(r'value="en" lang="en"[^>]*aria-current="true"', tresc, re.S)
+    assert re.search(r'lang="en" hreflang="en"[^>]*aria-current="true"', tresc, re.S)
     assert "Page language" in tresc
 
 
@@ -139,7 +180,12 @@ def test_plik_en_kompiluje_sie_bez_bledow_formatu(tmp_path, monkeypatch, setting
     """Każde tłumaczenie z ``python-format`` ma te same zmienne co msgid."""
     with (KATALOG_EN / "django.po").open("rb") as plik:
         katalog = read_po(plik)
-    bledy = list(katalog.check())
+    # Wpisy „fuzzy” nie trafiają do .mo, więc ich nie sprawdzamy.
+    bledy = [
+        (wpis.id, bledy_wpisu)
+        for wpis, bledy_wpisu in katalog.check()
+        if "fuzzy" not in wpis.flags
+    ]
     assert bledy == []
 
     # Kompilujemy KOPIĘ (chdir), żeby nie ruszać .mo w drzewie źródeł.
