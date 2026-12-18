@@ -612,7 +612,10 @@ def liczby_prac_zrodla(zrodlo, uczelnia=None, redaktor=False):
 
 #: Pozycje „Książki” / „Rozdziały” w menu przycisku prac na stronie wydawcy
 #: (``wartosc`` z ``podzial_wydawcy`` → nazwa w menu).
-RODZAJE_W_MENU_WYDAWCY = {"książka": "Książki", "rozdział": "Rozdziały"}
+RODZAJE_W_MENU_WYDAWCY = {
+    "książka": gettext_lazy("Książki"),
+    "rozdział": gettext_lazy("Rozdziały"),
+}
 
 
 def liczby_prac_wydawcy(wydawca, uczelnia=None, redaktor=False):

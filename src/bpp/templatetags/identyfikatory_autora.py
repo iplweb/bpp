@@ -6,6 +6,7 @@ identyfikatory w ``Identyfikator_Autora``. Kolejność wszystkich ustala
 """
 
 from django import template
+from django.utils.translation import gettext_lazy
 
 from bpp.models.identyfikator_autora import (
     KLUCZ_BPP_ID,
@@ -17,7 +18,7 @@ from bpp.models.identyfikator_autora import (
 
 register = template.Library()
 
-OPIS_BPP_ID = "Unikalny, wewnętrzny identyfikator autora w systemie BPP"
+OPIS_BPP_ID = gettext_lazy("Unikalny, wewnętrzny identyfikator autora w systemie BPP")
 
 
 def _wiersz_systemowy(typ, autor, link_do_pbn, zalogowany):

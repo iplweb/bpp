@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  BPP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 02:21+0100\n"
+"POT-Creation-Date: 2026-12-18 02:25+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -405,17 +405,17 @@ msgstr "Record type"
 # | msgid "Brak publikacji"
 # | msgid "publikacja"
 # | msgid_plural "publikacji"
-#: bpp/multiseek_registry/fields/publication_type_fields.py:62
+#: bpp/multiseek_registry/fields/publication_type_fields.py:62 bpp/views/browse.py:132
 msgid "publikacje"
 msgstr "publications"
 
 # | msgid "Streszczenia"
-#: bpp/multiseek_registry/fields/publication_type_fields.py:62
+#: bpp/multiseek_registry/fields/publication_type_fields.py:62 bpp/views/browse.py:133
 msgid "streszczenia"
 msgstr "abstracts"
 
 #: bpp/multiseek_registry/fields/publication_type_fields.py:62
-#: bpp/multiseek_registry/fields/publication_type_fields.py:106
+#: bpp/multiseek_registry/fields/publication_type_fields.py:106 bpp/views/browse.py:134
 msgid "inne"
 msgstr "other"
 
@@ -1557,6 +1557,7 @@ msgid "Identyfikatory"
 msgstr "Identifiers"
 
 #: bpp/templates/browse/autor_sekcje/identyfikatory.html:22
+#: bpp/templatetags/identyfikatory_autora.py:21
 msgid "Unikalny, wewnętrzny identyfikator autora w systemie BPP"
 msgstr "Unique internal author identifier in BPP"
 
@@ -2894,18 +2895,29 @@ msgstr "Record"
 msgid "Pobierz rekord o UID \"%(new_value)s\" z serwera PBNu"
 msgstr ""
 
+# | msgid "książka"
+#: bpp/views/browse.py:616
+msgid "Książki"
+msgstr "Books"
+
+# | msgid "Wydział"
+# | msgid "rozdział"
+#: bpp/views/browse.py:617
+msgid "Rozdziały"
+msgstr "Chapters"
+
 # | msgid "ranking autorów"
 # | msgid "Ranking autorów za rok %(rok)s"
-#: bpp/views/browse.py:891
+#: bpp/views/browse.py:902
 #, python-format
 msgid "Raport za rok %(rok)s"
 msgstr "Report for %(rok)s"
 
-#: bpp/views/browse.py:901
+#: bpp/views/browse.py:912
 msgid "Raport za ostatnie 4 lata"
 msgstr "Report for the last 4 years"
 
-#: bpp/views/browse.py:910
+#: bpp/views/browse.py:921
 msgid "Raport szczegółowy…"
 msgstr "Detailed report…"
 
