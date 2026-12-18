@@ -20,7 +20,7 @@
                             <i class="fi-eye autor-page__icon--mr-md"></i>
                             {% blocktranslate with dyscyplina=metryka.dyscyplina_naukowa.nazwa %}Metryka dla {{ dyscyplina }}{% endblocktranslate %}
                             {% if grupa.list|length > 1 and metryka.jednostka %}
-                                ({{ metryka.jednostka.skrot|default:metryka.jednostka.nazwa }})
+                                ({{ metryka.jednostka.skrot|default:metryka.jednostka.nazwa_wyswietlana }})
                             {% endif %}
                         </a>
                     </div>

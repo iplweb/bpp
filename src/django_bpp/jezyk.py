@@ -57,6 +57,20 @@ def nazwa_systemu():
     return NAZWA_SYSTEMU.get(translation.get_language(), NAZWA_SYSTEMU["pl"])
 
 
+#: Krótki tytuł serwisu (``<title>``, og:site_name) ze skrótem uczelni.
+TYTUL_SERWISU = {
+    "pl": "Bibliografia Publikacji {skrot}",
+    "en": "{system} – {skrot}",
+}
+
+
+def tytul_serwisu(skrot):
+    """Krótki tytuł serwisu w bieżącym języku, np. „Bibliografia Publikacji
+    UAFM” / „Bibliography of Staff Publications (BPP) – UAFM”."""
+    wzor = TYTUL_SERWISU.get(translation.get_language(), TYTUL_SERWISU["pl"])
+    return wzor.format(system=nazwa_systemu(), skrot=skrot or "")
+
+
 #: Leniwa wersja do stałych modułów i tekstów liczonych przy imporcie.
 nazwa_systemu_lazy = lazy(nazwa_systemu, str)
 

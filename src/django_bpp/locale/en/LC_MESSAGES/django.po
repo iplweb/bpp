@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  BPP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 01:32+0100\n"
+"POT-Creation-Date: 2026-12-18 02:06+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -74,6 +74,37 @@ msgid_plural "jest używanych"
 msgstr[0] ""
 msgstr[1] ""
 
+#: bpp/linki_zewnetrzne.py:71
+msgid "Repozytorium DSpace"
+msgstr "DSpace repository"
+
+# | msgid "Zobacz wydawnictwo nadrzędne"
+# | msgid "Wydawnictwo nadrzędne"
+#: bpp/models/cache/rekord.py:44
+msgid "wydawnictwo ciągłe"
+msgstr "journal article"
+
+# | msgid "Zobacz wydawnictwo nadrzędne"
+# | msgid "Wydawnictwo nadrzędne"
+#: bpp/models/cache/rekord.py:45
+msgid "wydawnictwo zwarte"
+msgstr "book or chapter"
+
+# | msgid "Patent:"
+#: bpp/models/cache/rekord.py:46
+msgid "patent"
+msgstr "patent"
+
+# | msgid "Praca doktorska:"
+#: bpp/models/cache/rekord.py:47
+msgid "praca doktorska"
+msgstr "doctoral thesis"
+
+# | msgid "Praca habilitacyjna:"
+#: bpp/models/cache/rekord.py:48
+msgid "praca habilitacyjna"
+msgstr "habilitation thesis"
+
 #: bpp/multiseek_registry/__init__.py:15
 msgid "(nieistotne)"
 msgstr "(irrelevant)"
@@ -125,13 +156,385 @@ msgstr "created"
 msgid "ostatnio zmieniony"
 msgstr "last modified"
 
-#: bpp/multiseek_registry/__init__.py:56
+#: bpp/multiseek_registry/__init__.py:57
 msgid "Sortuj według"
 msgstr "Sort by"
 
-#: bpp/multiseek_registry/__init__.py:56
+#: bpp/multiseek_registry/__init__.py:57
 msgid "następnie"
 msgstr "then by"
+
+#: bpp/multiseek_registry/fields/author_fields.py:52
+msgid "Słowa kluczowe"
+msgstr "Keywords"
+
+#: bpp/multiseek_registry/fields/author_fields.py:81
+msgid "Nazwisko i imię"
+msgstr "Author (surname and first name)"
+
+#: bpp/multiseek_registry/fields/author_fields.py:201
+msgid "Pierwsze nazwisko i imię"
+msgstr "First author"
+
+#: bpp/multiseek_registry/fields/author_fields.py:213
+msgid "Ostatnie nazwisko i imię"
+msgstr "Last author"
+
+#: bpp/multiseek_registry/fields/author_fields.py:221
+msgid "Nazwisko i imię (od 1 do 3)"
+msgstr "Author (positions 1 to 3)"
+
+#: bpp/multiseek_registry/fields/author_fields.py:229
+msgid "Nazwisko i imię (od 1 do 5)"
+msgstr "Author (positions 1 to 5)"
+
+# | msgid "autorzy"
+#: bpp/multiseek_registry/fields/author_fields.py:237
+#: bpp/templates/browse/praca_tabela_mono.html:651
+#: bpp/templates/browse/praca_tabela_mono.html:845 bpp/views/autocomplete/navigation.py:99
+#: nowe_raporty/poziomy.py:110 ranking_autorow/views.py:143
+msgid "Autor"
+msgstr "Author"
+
+#: bpp/multiseek_registry/fields/author_fields.py:295
+msgid "Redaktor"
+msgstr "Editor"
+
+#: bpp/multiseek_registry/fields/author_fields.py:301
+msgid "Tłumacz"
+msgstr "Translator"
+
+#: bpp/multiseek_registry/fields/author_fields.py:307
+msgid "Recenzent"
+msgstr "Reviewer"
+
+# | msgid "Dyscypliny naukowe w ewaluacji"
+# | msgid "Dyscypliny naukowe"
+#: bpp/multiseek_registry/fields/author_fields.py:314
+msgid "Dyscyplina naukowa autora"
+msgstr "Author's scientific discipline"
+
+#: bpp/multiseek_registry/fields/author_fields.py:336
+msgid "Oświadczenie KEN"
+msgstr "KEN statement"
+
+# | msgid "Praca recenzowana:"
+#: bpp/multiseek_registry/fields/boolean_fields.py:27
+msgid "Praca recenzowana"
+msgstr "Peer-reviewed work"
+
+#: bpp/multiseek_registry/fields/boolean_fields.py:30
+msgid "Konferencja w bazie Web of Science"
+msgstr "Conference indexed in Web of Science"
+
+#: bpp/multiseek_registry/fields/boolean_fields.py:33
+msgid "Konferencja w bazie Scopus"
+msgstr "Conference indexed in Scopus"
+
+# | msgid "Zobacz jednostkę"
+#: bpp/multiseek_registry/fields/boolean_fields.py:38
+msgid "Obca jednostka"
+msgstr "External unit"
+
+#: bpp/multiseek_registry/fields/boolean_fields.py:62
+msgid "Afiliuje"
+msgstr "Affiliated"
+
+# | msgid "Dyscyplina"
+#: bpp/multiseek_registry/fields/boolean_fields.py:83
+msgid "Dyscyplina ustawiona"
+msgstr "Discipline set"
+
+# | msgid "Strona WWW"
+#: bpp/multiseek_registry/fields/boolean_fields.py:111
+msgid "Strona WWW ustawiona"
+msgstr "Website set"
+
+#: bpp/multiseek_registry/fields/boolean_fields.py:141
+msgid "OpenAccess: licencja ustawiona"
+msgstr "Open Access: licence set"
+
+# | msgid "Następna"
+# | msgid "Następna strona"
+#: bpp/multiseek_registry/fields/boolean_fields.py:165
+msgid "Dostęp dnia ustawiony"
+msgstr "Access date set"
+
+#: bpp/multiseek_registry/fields/boolean_fields.py:190
+msgid "Kierunek studiów"
+msgstr "Field of study"
+
+#: bpp/multiseek_registry/fields/constants.py:10
+msgid "(brak wpisanej wartości)"
+msgstr "(no value entered)"
+
+#: bpp/multiseek_registry/fields/constants.py:12
+msgid "równy+wspólny"
+msgstr "equals+same author"
+
+#: bpp/multiseek_registry/fields/constants.py:13
+msgid "równa+wspólna"
+msgstr "equals+same author"
+
+#: bpp/multiseek_registry/fields/constants.py:14
+msgid "równe+wspólne"
+msgstr "equals+same author"
+
+#: bpp/multiseek_registry/fields/constants.py:17
+msgid "równa+podrzędne"
+msgstr "equals+subunits"
+
+#: bpp/multiseek_registry/fields/constants.py:18
+msgid "równa+podrzędne+wspólna"
+msgstr "equals+subunits+same author"
+
+# | msgid "Data zgłoszenia:"
+#: bpp/multiseek_registry/fields/date_fields.py:14
+msgid "Data utworzenia"
+msgstr "Date created"
+
+# | msgid "ostatnio zmieniony"
+#: bpp/multiseek_registry/fields/date_fields.py:28
+msgid "Ostatnio zmieniony"
+msgstr "Last modified"
+
+# | msgid "Zakres lat:"
+#: bpp/multiseek_registry/fields/numeric_fields.py:23
+msgid "Zakres lat"
+msgstr "Year range"
+
+# | msgid "Język strony"
+# | msgid "Język:"
+#: bpp/multiseek_registry/fields/numeric_fields.py:29
+msgid "Język"
+msgstr "Language"
+
+# | msgid "wg roku"
+#: bpp/multiseek_registry/fields/numeric_fields.py:41
+#: bpp/templates/browse/autor_sekcje/punkty_lata.html:7
+msgid "Rok"
+msgstr "Year"
+
+# | msgid "impact factor"
+#: bpp/multiseek_registry/fields/numeric_fields.py:42
+msgid "Impact factor"
+msgstr "Impact factor"
+
+# | msgid "ranking autorów"
+#: bpp/multiseek_registry/fields/numeric_fields.py:44
+#: django_bpp/templates/multiseek/report-body-table.html:14 ranking_autorow/views.py:146
+msgid "Liczba cytowań"
+msgstr "Citations"
+
+# | msgid "ranking autorów"
+# | msgid "liczba autorów"
+#: bpp/multiseek_registry/fields/numeric_fields.py:47
+msgid "Liczba autorów"
+msgstr "Number of authors"
+
+#: bpp/multiseek_registry/fields/numeric_fields.py:59
+#: bpp/templates/browse/praca_tabela_mono.html:484 nowe_raporty/forms.py:269
+msgid "Punktacja wewnętrzna"
+msgstr "Internal score"
+
+#: bpp/multiseek_registry/fields/numeric_fields.py:64
+msgid "Punktacja SNIP"
+msgstr "SNIP score"
+
+#: bpp/multiseek_registry/fields/numeric_fields.py:65
+#: bpp/templates/browse/praca_tabela_mono.html:435 nowe_raporty/forms.py:263
+#: ranking_autorow/views.py:144
+msgid "Punkty MNiSW"
+msgstr "MNiSW points"
+
+#: bpp/multiseek_registry/fields/numeric_fields.py:69
+msgid "Index Copernicus"
+msgstr "Index Copernicus"
+
+# | msgid "Liczba arkuszy wydawniczych:"
+#: bpp/multiseek_registry/fields/numeric_fields.py:85
+msgid "Liczba znaków wydawniczych"
+msgstr "Number of publishing characters"
+
+# | msgid "Zobacz wydawnictwo nadrzędne"
+#: bpp/multiseek_registry/fields/openaccess_fields.py:39
+msgid "Wydawnictwo nadrzędne"
+msgstr "Parent publication"
+
+#: bpp/multiseek_registry/fields/openaccess_fields.py:68
+msgid "Status korekty"
+msgstr "Proofreading status"
+
+#: bpp/multiseek_registry/fields/openaccess_fields.py:97
+msgid "Konferencja"
+msgstr "Conference"
+
+# | msgid "Zewnętrzna baza danych:"
+#: bpp/multiseek_registry/fields/openaccess_fields.py:109
+msgid "Zewnętrzna baza danych"
+msgstr "External database"
+
+# | msgid "Wersja tekstu:"
+#: bpp/multiseek_registry/fields/openaccess_fields.py:131
+msgid "OpenAccess: wersja tekstu"
+msgstr "Open Access: text version"
+
+#: bpp/multiseek_registry/fields/openaccess_fields.py:134
+msgid "OpenAccess: licencja"
+msgstr "Open Access: licence"
+
+# | msgid "Czas udostępnienia:"
+#: bpp/multiseek_registry/fields/openaccess_fields.py:137
+msgid "OpenAccess: czas udostępnienia"
+msgstr "Open Access: release time"
+
+#: bpp/multiseek_registry/fields/openaccess_fields.py:141
+#: django_bpp/templates/multiseek/report-body-table.html:27
+msgid "Typ MNiSW"
+msgstr "MNiSW type"
+
+#: bpp/multiseek_registry/fields/publication_type_fields.py:28
+msgid "Typ odpowiedzialności"
+msgstr "Type of responsibility"
+
+# | msgid "Pełny rekord"
+#: bpp/multiseek_registry/fields/publication_type_fields.py:60
+msgid "Typ rekordu"
+msgstr "Record type"
+
+# | msgid "Brak publikacji"
+# | msgid "publikacja"
+# | msgid_plural "publikacji"
+#: bpp/multiseek_registry/fields/publication_type_fields.py:62
+msgid "publikacje"
+msgstr "publications"
+
+# | msgid "Streszczenia"
+#: bpp/multiseek_registry/fields/publication_type_fields.py:62
+msgid "streszczenia"
+msgstr "abstracts"
+
+#: bpp/multiseek_registry/fields/publication_type_fields.py:62
+#: bpp/multiseek_registry/fields/publication_type_fields.py:106
+msgid "inne"
+msgstr "other"
+
+# | msgid "Charakter formalny"
+#: bpp/multiseek_registry/fields/publication_type_fields.py:104
+msgid "Charakter formalny ogólny"
+msgstr "General publication type"
+
+#: bpp/multiseek_registry/fields/publication_type_fields.py:106
+msgid "artykuł"
+msgstr "article"
+
+# | msgid "Wydział"
+#: bpp/multiseek_registry/fields/publication_type_fields.py:106
+msgid "rozdział"
+msgstr "chapter"
+
+#: bpp/multiseek_registry/fields/publication_type_fields.py:106
+msgid "książka"
+msgstr "book"
+
+#: bpp/multiseek_registry/fields/publication_type_fields.py:154
+#: bpp/templates/browse/autor_sekcje/statystyki_charakter.html:17
+msgid "Charakter formalny"
+msgstr "Publication type"
+
+#: bpp/multiseek_registry/fields/publication_type_fields.py:241
+msgid "Rodzaj konferencji"
+msgstr "Conference type"
+
+#: bpp/multiseek_registry/fields/publication_type_fields.py:243
+msgid "krajowa"
+msgstr "national"
+
+#: bpp/multiseek_registry/fields/publication_type_fields.py:243
+msgid "międzynarodowa"
+msgstr "international"
+
+#: bpp/multiseek_registry/fields/publication_type_fields.py:243
+msgid "lokalna"
+msgstr "local"
+
+# | msgid "tytuł oryginalny"
+#: bpp/multiseek_registry/fields/string_fields.py:26
+msgid "Tytuł pracy"
+msgstr "Title"
+
+#: bpp/multiseek_registry/fields/string_fields.py:71
+msgid "Adnotacje"
+msgstr "Annotations"
+
+#: bpp/multiseek_registry/fields/string_fields.py:73
+msgid "DOI"
+msgstr "DOI"
+
+# | msgid "Informacje dodatkowe"
+#: bpp/multiseek_registry/fields/string_fields.py:74
+msgid "Informacje"
+msgstr "Information"
+
+#: bpp/multiseek_registry/fields/string_fields.py:75 bpp/templates/browse/rok.html:107
+msgid "Szczegóły"
+msgstr "Details"
+
+#: bpp/multiseek_registry/fields/string_fields.py:76
+msgid "Uwagi"
+msgstr "Notes"
+
+#: bpp/multiseek_registry/fields/string_fields.py:80
+msgid "ORCID"
+msgstr "ORCID"
+
+# | msgid "źródła"
+#: bpp/multiseek_registry/fields/string_fields.py:86
+#: bpp/templates/browse/autor_sekcje/zrodla.html:7 bpp/views/autocomplete/navigation.py:101
+msgid "Źródło"
+msgstr "Source"
+
+# | msgid "wydawcy"
+# | msgid "Wydawca:"
+#: bpp/multiseek_registry/fields/string_fields.py:96
+msgid "Wydawca"
+msgstr "Publisher"
+
+# | msgid "Jednostki"
+#: bpp/multiseek_registry/fields/unit_fields.py:39 bpp/views/autocomplete/navigation.py:100
+#: nowe_raporty/poziomy.py:119 ranking_autorow/views.py:186
+msgid "Jednostka"
+msgstr "Unit"
+
+# | msgid "Aktualna jednostka"
+#: bpp/multiseek_registry/fields/unit_fields.py:126
+msgid "Aktualna jednostka dowolnego autora"
+msgstr "Current unit of any author"
+
+# | msgid "Wybierz jednostkę..."
+#: bpp/multiseek_registry/fields/unit_fields.py:175
+msgid "Pierwsza jednostka"
+msgstr "First author's unit"
+
+#: bpp/multiseek_registry/fields/unit_fields.py:213 nowe_raporty/poziomy.py:133
+#: ranking_autorow/views.py:191
+msgid "Wydział"
+msgstr "Faculty"
+
+# | msgid "Wybierz wydział..."
+#: bpp/multiseek_registry/fields/unit_fields.py:295
+msgid "Pierwszy wydział"
+msgstr "First author's faculty"
+
+# | msgid "Jednostki podrzędne:"
+#: bpp/multiseek_registry/fields/unit_fields.py:333
+msgid "Jednostka nadrzędna"
+msgstr "Parent unit"
+
+# | msgid "Sekcje jednostki"
+#: bpp/multiseek_registry/fields/unit_fields.py:353
+msgid "Rodzaj jednostki"
+msgstr "Unit type"
 
 #: bpp/multiseek_registry/reports.py:11
 msgid "lista"
@@ -244,6 +647,124 @@ msgstr "does not contain"
 #: bpp/multiseek_registry/tlumaczenia_pakietu.py:36
 msgid "not starts with"
 msgstr "does not start with"
+
+#: bpp/porady.py:30
+msgid "Jak to działa?"
+msgstr "How does it work?"
+
+#: bpp/porady.py:40
+msgid ""
+"Klawisz „/” otwiera szybkie wyszukiwanie — wystarczy fragment tytułu, nazwisko, DOI "
+"albo ISBN."
+msgstr ""
+"The “/” key opens quick search — a fragment of a title, a surname, a DOI or an ISBN "
+"is enough."
+
+#: bpp/porady.py:47
+msgid ""
+"W menu „szukaj → precyzyjnie” zbudujesz zapytanie z wielu warunków naraz, np. "
+"artykuły autora z lat 2020–2024."
+msgstr ""
+"In the “search → advanced” menu you can build a query from several conditions at "
+"once, e.g. an author’s articles from 2020–2024."
+
+#: bpp/porady.py:54
+msgid ""
+"Gotowe przepisy na częste zapytania — prace z Impact Factor, w otwartym dostępie, "
+"wspólne prace dwóch autorów — znajdziesz w przykładach wyszukiwania precyzyjnego."
+msgstr ""
+"Ready-made recipes for common queries — works with an Impact Factor, open access "
+"works, joint works of two authors — are in the advanced search examples."
+
+#: bpp/porady.py:59
+msgid "Zobacz przykłady"
+msgstr "See examples"
+
+#: bpp/porady.py:63
+msgid ""
+"Tabela krzyżowa zamienia wynik wyszukiwania w zestawienie (np. jednostki × rodzaje "
+"prac) — także do pobrania jako XLSX lub CSV."
+msgstr ""
+"A cross table turns search results into a summary (e.g. units × types of works) — "
+"also downloadable as XLSX or CSV."
+
+#: bpp/porady.py:70
+msgid ""
+"Zapytanie, które powtarzasz co miesiąc, można zapisać pod nazwą i wczytywać jednym "
+"kliknięciem."
+msgstr "A query you repeat every month can be saved under a name and loaded with one click."
+
+#: bpp/porady.py:77
+msgid ""
+"Na stronie autora pobierzesz wszystkie jego prace w formacie BibTeX lub RIS (Zotero, "
+"Mendeley, EndNote) albo w Excelu z punktacją."
+msgstr ""
+"On an author’s page you can download all their works as BibTeX or RIS (Zotero, "
+"Mendeley, EndNote), or as an Excel file with points."
+
+#: bpp/porady.py:85
+msgid ""
+"Listę swoich prac z wybranych lat — np. do sprawozdania — pobierzesz jako plik Word "
+"albo Excel."
+msgstr ""
+"You can download a list of your works from selected years — e.g. for a report — as a "
+"Word or Excel file."
+
+#: bpp/porady.py:92
+msgid ""
+"Punkty MNiSW, punkty dla autora (PkDAut) i sloty sprawdzisz na stronie autora i na "
+"stronie każdej pracy."
+msgstr ""
+"MNiSW points, points per author (PkDAut) and slots are shown on the author’s page and"
+" on the page of each work."
+
+#: bpp/porady.py:99
+msgid ""
+"Przycisk „Zobacz sieć powiązań” na stronie autora pokazuje, z kim autor publikuje i "
+"jak często."
+msgstr ""
+"The “View collaboration network” button on an author’s page shows whom the author "
+"publishes with and how often."
+
+#: bpp/porady.py:106
+msgid ""
+"Po zalogowaniu możesz sam uzupełnić swoją stronę autora: zdjęcie, biogram, linki do "
+"profili i wyróżnione publikacje."
+msgstr ""
+"After logging in you can complete your author page yourself: photo, biography, "
+"profile links and featured publications."
+
+#: bpp/porady.py:113
+msgid ""
+"Najnowsze publikacje autora lub jednostki wyświetlisz na dowolnej stronie WWW — "
+"wystarczy wkleić jedną linię kodu z generatora."
+msgstr ""
+"You can show the latest publications of an author or a unit on any website — just "
+"paste one line of code from the generator."
+
+#: bpp/porady.py:120
+msgid ""
+"Brakuje Twojej pracy w bazie? Zgłoś ją przyciskiem „Zgłoś publikację” — wystarczy "
+"tytuł, rok i link albo plik."
+msgstr ""
+"Is your work missing from the database? Submit it with the “Have a new publication? "
+"Submit it to the database!” button — a title, a year and a link or a file are enough."
+
+#: bpp/porady.py:127
+msgid ""
+"Bibliografię możesz podłączyć do asystenta AI (np. Claude, ChatGPT) i pytać o "
+"publikacje zwykłym językiem — instrukcja jest pod adresem /mcp/ tej strony."
+msgstr ""
+"You can connect the bibliography to an AI assistant (e.g. Claude, ChatGPT) and ask "
+"about publications in plain language — instructions are at /mcp/ on this site."
+
+#: bpp/porady.py:135
+msgid ""
+"Dla redaktorów: oświadczenia autorów wydrukujesz pojedynczo ze strony pracy albo "
+"wiele naraz (PDF, DOCX, XLSX) i wyślesz do PBN."
+msgstr ""
+"For editors: author statements can be printed one by one from a work’s page or many "
+"at once (PDF, DOCX, XLSX) and sent to PBN."
 
 #: bpp/profil_autora.py:135
 msgid "Podsumowanie dorobku w bazie danych"
@@ -364,6 +885,40 @@ msgstr "MNiSW points by year"
 msgid "Impact Factor w latach"
 msgstr "Impact Factor by year"
 
+#: bpp/rekord_usuniety.py:28
+msgid "Publikacja, której szukasz, została usunięta i nie jest już dostępna."
+msgstr "The publication you are looking for has been deleted and is no longer available."
+
+#: bpp/rekord_usuniety.py:38
+msgid "Autor, którego szukasz, został usunięty i nie jest już dostępny."
+msgstr "The author you are looking for has been deleted and is no longer available."
+
+#: bpp/rekord_usuniety.py:39
+msgid "Źródło, którego szukasz, zostało usunięte i nie jest już dostępne."
+msgstr "The source you are looking for has been deleted and is no longer available."
+
+#: bpp/rekord_usuniety.py:40
+msgid "Wydawca, którego szukasz, został usunięty i nie jest już dostępny."
+msgstr "The publisher you are looking for has been deleted and is no longer available."
+
+#: bpp/rekord_usuniety.py:42
+msgid "Konferencja, której szukasz, została usunięta i nie jest już dostępna."
+msgstr "The conference you are looking for has been deleted and is no longer available."
+
+#: bpp/rekord_usuniety.py:45
+msgid "Seria wydawnicza, której szukasz, została usunięta i nie jest już dostępna."
+msgstr ""
+"The publication series you are looking for has been deleted and is no longer "
+"available."
+
+#: bpp/rekord_usuniety.py:48
+msgid "Uczelnia, której szukasz, została usunięta i nie jest już dostępna."
+msgstr "The institution you are looking for has been deleted and is no longer available."
+
+#: bpp/rekord_usuniety.py:53
+msgid "Rekord, którego szukasz, został usunięty i nie jest już dostępny."
+msgstr "The record you are looking for has been deleted and is no longer available."
+
 #: bpp/templates/403.html:5
 msgid "Brak uprawnień (403)"
 msgstr "Access denied (403)"
@@ -384,7 +939,7 @@ msgstr ""
 "You do not have permission to view this page. If you believe you should have access, "
 "please contact the system administrator."
 
-#: bpp/templates/403.html:27 bpp/templates/404.html:24
+#: bpp/templates/403.html:27 bpp/templates/404.html:24 bpp/templates/axes_lockout.html:43
 #: bpp/templates/rekord_usuniety.html:45
 msgid "Wróć do strony głównej"
 msgstr "Back to the home page"
@@ -406,6 +961,46 @@ msgid ""
 "Przepraszamy, strona której szukasz nie istnieje. Mogła zostać przeniesiona lub "
 "usunięta."
 msgstr "Sorry, the page you are looking for does not exist. It may have been moved or deleted."
+
+#: bpp/templates/503.html:7 bpp/templates/503.html:14
+msgid "Serwer jest chwilowo przeciążony"
+msgstr "The server is temporarily overloaded"
+
+#: bpp/templates/503.html:16
+#, python-format
+msgid ""
+"Serwer obsługuje w tej chwili zbyt wiele zapytań naraz i nie zdążył przygotować tej "
+"strony. Spróbuj ponownie za chwilę (za około %(retry_after)s s) — odśwież stronę."
+msgstr ""
+"The server is handling too many requests at once and could not prepare this page in "
+"time. Please try again shortly (in about %(retry_after)s s) — refresh the page."
+
+# | msgid ""
+# | "Nie znaleziono definicji wybranego raportu w bazie danych. Skontaktuj się "
+# | "z administratorem systemu."
+#: bpp/templates/503.html:23
+msgid "Jeżeli ten komunikat pojawia się stale, skontaktuj się z administratorem systemu."
+msgstr "If this message keeps appearing, please contact the system administrator."
+
+#: bpp/templates/axes_lockout.html:5 bpp/templates/axes_lockout.html:10
+#: bpp/templates/axes_lockout.html:23
+msgid "Konto tymczasowo zablokowane"
+msgstr "Account temporarily locked"
+
+#: bpp/templates/axes_lockout.html:25
+msgid ""
+"Zbyt wiele nieudanych prób logowania. Dostęp do tego konta został tymczasowo "
+"zablokowany."
+msgstr "Too many failed login attempts. Access to this account has been temporarily locked."
+
+#: bpp/templates/axes_lockout.html:35
+#, python-format
+msgid ""
+"Blokada zniknie sama po około %(minuty)s minutach <strong>bez prób logowania</strong>"
+" — każda kolejna próba liczy ten czas od nowa."
+msgstr ""
+"The lock will be lifted automatically after about %(minuty)s minutes <strong>without "
+"login attempts</strong> — each further attempt restarts the countdown."
 
 # | msgid "Zobacz inne lata"
 #: bpp/templates/browse/_autorzy_checkboxy.html:19
@@ -907,11 +1502,6 @@ msgstr "total MNiSW points"
 msgid "Poprzednie nazwiska (ukryte):"
 msgstr "Previous surnames (hidden):"
 
-# | msgid "wg roku"
-#: bpp/templates/browse/autor_sekcje/punkty_lata.html:7
-msgid "Rok"
-msgstr "Year"
-
 #: bpp/templates/browse/autor_sekcje/punkty_lata.html:7
 msgid "Punkty (PKdAut)"
 msgstr "Points (PKdAut)"
@@ -931,10 +1521,6 @@ msgstr "Fetching data from RAD-on…"
 #: bpp/templates/browse/autor_sekcje/radon_osiagniecia.html:20
 msgid "informacje pobrane z RAD-on"
 msgstr "information retrieved from RAD-on"
-
-#: bpp/templates/browse/autor_sekcje/statystyki_charakter.html:17
-msgid "Charakter formalny"
-msgstr "Publication type"
 
 # | msgid "Pokaż prace: %(autor)s — %(kontekst)s"
 #: bpp/templates/browse/autor_sekcje/statystyki_charakter.html:40
@@ -1012,11 +1598,6 @@ msgstr "Click to enlarge the photo"
 #: bpp/templates/browse/autor_sekcje/zdjecie.html:30
 msgid "Zamknij powiększenie"
 msgstr "Close enlarged photo"
-
-# | msgid "źródła"
-#: bpp/templates/browse/autor_sekcje/zrodla.html:7
-msgid "Źródło"
-msgstr "Source"
 
 # | msgid "raport slotów - uczelnia"
 #: bpp/templates/browse/autor_spoza_uczelni.html:7
@@ -1495,12 +2076,6 @@ msgstr "Value"
 msgid "Brak metadanych Dublin Core dla tego rekordu."
 msgstr "No Dublin Core metadata for this record."
 
-#: bpp/templates/browse/praca.html:26 bpp/templates/rekord_usuniety.html:17
-#: django_bpp/templates/bare.html:13 django_bpp/templates/bare.html:32
-#, python-format
-msgid "Bibliografia Publikacji %(skrot)s"
-msgstr "Bibliography of Publications %(skrot)s"
-
 #: bpp/templates/browse/praca_tabela_mono.html:53
 #, python-format
 msgid "Pokaż wszystkich (%(liczba)s)"
@@ -1692,14 +2267,6 @@ msgstr "Citations and mentions in external services"
 msgid "Metryki"
 msgstr "Metrics"
 
-#: bpp/templates/browse/praca_tabela_mono.html:435 ranking_autorow/views.py:144
-msgid "Punkty MNiSW"
-msgstr "MNiSW points"
-
-#: bpp/templates/browse/praca_tabela_mono.html:484
-msgid "Punktacja wewnętrzna"
-msgstr "Internal score"
-
 #: bpp/templates/browse/praca_tabela_mono.html:494
 msgid "Menedżery bibliografii"
 msgstr "Reference managers"
@@ -1772,12 +2339,6 @@ msgstr "Last updated:"
 msgid "Punkty i sloty autorów"
 msgstr "Author points and slots"
 
-# | msgid "autorzy"
-#: bpp/templates/browse/praca_tabela_mono.html:651
-#: bpp/templates/browse/praca_tabela_mono.html:845 ranking_autorow/views.py:143
-msgid "Autor"
-msgstr "Author"
-
 #: bpp/templates/browse/praca_tabela_mono.html:701
 msgid "Punkty i sloty dyscyplin"
 msgstr "Discipline points and slots"
@@ -1824,10 +2385,6 @@ msgstr "Year %(next_year)s"
 #: bpp/templates/browse/rok.html:89
 msgid "[Brak tytułu]"
 msgstr "[No title]"
-
-#: bpp/templates/browse/rok.html:107
-msgid "Szczegóły"
-msgstr "Details"
 
 #: bpp/templates/browse/rok.html:120
 #, python-format
@@ -1929,7 +2486,7 @@ msgstr "Choose a %(co)s"
 # | msgid "Bibliografia Publikacji %(skrot)s"
 #: bpp/templates/browse/uczelnia.html:491
 msgid "Poznaj Bibliografię Publikacji Pracowników"
-msgstr "Discover Bibliografia Publikacji Pracowników"
+msgstr "Discover BPP"
 
 #: bpp/templates/browse/uczelnia.html:515
 msgid "Niedawno zaktualizowane rekordy"
@@ -2098,11 +2655,15 @@ msgstr "Year %(rok)s"
 
 # | msgid "Poprzednia"
 #: bpp/templates/pagination.html:5 bpp/templates/pagination.html:8
+#: django_bpp/templates/pagination/pagination.html:8
+#: django_bpp/templates/pagination/pagination.html:11
 msgid "poprzednia"
 msgstr "previous"
 
 # | msgid "Następna"
 #: bpp/templates/pagination.html:40 bpp/templates/pagination.html:43
+#: django_bpp/templates/pagination/pagination.html:28
+#: django_bpp/templates/pagination/pagination.html:31
 msgid "następna"
 msgstr "next"
 
@@ -2168,6 +2729,28 @@ msgstr ""
 msgid "Illegal character %s"
 msgstr ""
 
+#: bpp/util/biogram.py:23
+msgid "Biogram"
+msgstr "Biography"
+
+#: bpp/util/biogram.py:30
+msgid "O mnie"
+msgstr "About me"
+
+# | msgid "Opis bibliograficzny"
+#: bpp/util/biogram.py:31
+msgid "Nota biograficzna"
+msgstr "Biographical note"
+
+# | msgid "Stopnie naukowe"
+#: bpp/util/biogram.py:32
+msgid "Zainteresowania naukowe"
+msgstr "Research interests"
+
+#: bpp/views/autocomplete/navigation.py:102
+msgid "Rekord"
+msgstr "Record"
+
 #: bpp/views/autocomplete/pbn_api.py:101
 #, python-format
 msgid "Pobierz rekord o UID \"%(new_value)s\" z serwera PBNu"
@@ -2187,6 +2770,51 @@ msgstr "Report for the last 4 years"
 #: bpp/views/browse.py:910
 msgid "Raport szczegółowy…"
 msgstr "Detailed report…"
+
+#: bpp/views/mymultiseek.py:92
+msgid ""
+"Zapamiętanego formularza wyszukiwania nie udało się odtworzyć (zawierał pole, którego"
+" nie ma już w wyszukiwarce), więc został wyczyszczony. Ustaw kryteria wyszukiwania "
+"ponownie."
+msgstr ""
+"The saved search form could not be restored (it contained a field that is no longer "
+"available), so it has been cleared. Please set the search criteria again."
+
+#: bpp/views/mymultiseek.py:99
+msgid ""
+"Formularza wyszukiwania nie udało się odczytać (dane były uszkodzone), więc został "
+"wyczyszczony. Ustaw kryteria wyszukiwania ponownie."
+msgstr ""
+"The search form could not be read (the data was corrupted), so it has been cleared. "
+"Please set the search criteria again."
+
+#: bpp/views/mymultiseek.py:104
+#, python-brace-format
+msgid ""
+"Formularz wyszukiwania miał więcej warunków, niż pozwala wyszukiwarka (najwyżej "
+"{limit}), więc nie został użyty. Ustaw kryteria wyszukiwania ponownie."
+msgstr ""
+"The search form had more conditions than the search allows (at most {limit}), so it "
+"was not used. Please set the search criteria again."
+
+#: bpp/views/mymultiseek.py:110
+#, python-brace-format
+msgid ""
+"Z zapamiętanego formularza wyszukiwania usunięto warunki na polach, które nie są tu "
+"dostępne: {pola}. Sprawdź kryteria wyszukiwania."
+msgstr ""
+"Conditions on fields that are not available here were removed from the saved search "
+"form: {pola}. Please check the search criteria."
+
+# | msgid "Zamknij wyszukiwanie"
+#: bpp/views/mymultiseek.py:293 bpp/views/mymultiseek.py:510
+#: django_bpp/templates/multiseek/live-results.html:9
+msgid "Rezultat wyszukiwania"
+msgstr "Search results"
+
+#: bpp/views/mymultiseek.py:906
+msgid "Formularz o tej nazwie należy do innego użytkownika — wybierz inną nazwę."
+msgstr "A form with this name belongs to another user — please choose a different name."
 
 #: django_bpp/dashboard.py:79
 msgid "Django"
@@ -2429,12 +3057,14 @@ msgstr ""
 msgid "SERWER TESTOWY"
 msgstr "TEST SERVER"
 
+# | msgid ""
+# | "Bibliografia Publikacji Pracowników %(nazwa)s — baza publikacji naukowych."
 #: django_bpp/templates/bare.html:23
 #, python-format
-msgid "Bibliografia Publikacji Pracowników %(nazwa)s — baza publikacji naukowych."
-msgstr "Bibliography of Publications of %(nazwa)s — a database of research publications."
+msgid "%(system)s %(nazwa)s — baza publikacji naukowych."
+msgstr "%(system)s, %(nazwa)s — a database of research publications."
 
-#: django_bpp/templates/bare.html:197
+#: django_bpp/templates/bare.html:198
 msgid "Przejdź do głównej zawartości"
 msgstr "Skip to main content"
 
@@ -2467,15 +3097,19 @@ msgstr "Software"
 msgid "wersja"
 msgstr "version"
 
+# | msgid ""
+# | "Dokument wygenerowano przy pomocy systemu Bibliografia Publikacji "
+# | "Pracowników w wersji <strong>%(wersja_bpp)s</strong> dnia "
+# | "<strong>%(dzien)s o godzinie %(godzina)s</strong>"
 #: django_bpp/templates/base_footer.html:28
 #, python-format
 msgid ""
-"Dokument wygenerowano przy pomocy systemu Bibliografia Publikacji Pracowników w "
-"wersji <strong>%(wersja_bpp)s</strong> dnia <strong>%(dzien)s o godzinie "
+"Dokument wygenerowano przy pomocy systemu %(system)s w wersji "
+"<strong>%(wersja_bpp)s</strong> dnia <strong>%(dzien)s o godzinie "
 "%(godzina)s</strong>"
 msgstr ""
-"Document generated with Bibliografia Publikacji Pracowników version "
-"<strong>%(wersja_bpp)s</strong> on <strong>%(dzien)s at %(godzina)s</strong>"
+"Document generated with %(system)s version <strong>%(wersja_bpp)s</strong> on "
+"<strong>%(dzien)s at %(godzina)s</strong>"
 
 #: django_bpp/templates/base_footer.html:34
 #, python-format
@@ -2687,6 +3321,7 @@ msgstr "Pivot table pagination"
 
 # | msgid "Poprzednia"
 #: django_bpp/templates/multiseek/_pivot-pager.html:23
+#: django_bpp/templates/pagination/pagination.html:8
 msgid "Poprzednia strona"
 msgstr "Previous page"
 
@@ -2702,6 +3337,7 @@ msgstr "Page %(numer)s"
 
 # | msgid "Następna"
 #: django_bpp/templates/multiseek/_pivot-pager.html:47
+#: django_bpp/templates/pagination/pagination.html:28
 msgid "Następna strona"
 msgstr "Next page"
 
@@ -2796,7 +3432,7 @@ msgstr "Show all records"
 msgid "wyszukiwanie zaawansowane"
 msgstr "advanced search"
 
-#: django_bpp/templates/multiseek/index.html:22 django_bpp/templates/top_bar.html:33
+#: django_bpp/templates/multiseek/index.html:22 django_bpp/templates/top_bar.html:34
 msgid "szukaj"
 msgstr "search"
 
@@ -2890,11 +3526,6 @@ msgstr "Close"
 msgid "Podgląd wyników wyszukiwania"
 msgstr "Search results preview"
 
-# | msgid "Zamknij wyszukiwanie"
-#: django_bpp/templates/multiseek/live-results.html:9
-msgid "Rezultat wyszukiwania"
-msgstr "Search result"
-
 #: django_bpp/templates/multiseek/paginator.html:4
 msgid "Razem:"
 msgstr "Total:"
@@ -2937,12 +3568,6 @@ msgstr "MS Word (portrait)"
 #: django_bpp/templates/multiseek/paginator.html:126
 msgid "MS Word (pejzaż)"
 msgstr "MS Word (landscape)"
-
-# | msgid "Bibliografia Publikacji %(skrot)s"
-# | msgid "Poznaj Bibliografię Publikacji Pracowników"
-#: django_bpp/templates/multiseek/print-logo.html:9
-msgid "Bibliografia Publikacji Pracowników"
-msgstr "Bibliography of Publications"
 
 #: django_bpp/templates/multiseek/report-body-bibtex.html:12
 msgid "Skopiuj wszystko do schowka"
@@ -3036,11 +3661,6 @@ msgstr "No."
 msgid "Tytuł, autorzy, źródło"
 msgstr "Title, authors, source"
 
-# | msgid "ranking autorów"
-#: django_bpp/templates/multiseek/report-body-table.html:14 ranking_autorow/views.py:146
-msgid "Liczba cytowań"
-msgstr "Citations"
-
 #: django_bpp/templates/multiseek/report-body-table.html:20
 msgid "pkt. wewn."
 msgstr "internal pts"
@@ -3048,10 +3668,6 @@ msgstr "internal pts"
 #: django_bpp/templates/multiseek/report-body-table.html:24
 msgid "Charakter"
 msgstr "Type"
-
-#: django_bpp/templates/multiseek/report-body-table.html:27
-msgid "Typ MNiSW"
-msgstr "MNiSW type"
 
 #: django_bpp/templates/multiseek/report-body-table.html:92
 msgid "Suma:"
@@ -3087,13 +3703,20 @@ msgstr "Cancel"
 msgid "Zmień tytuł wyszukiwania"
 msgstr "Change search title"
 
+#: django_bpp/templates/pagination/pagination.html:3
+msgid "Paginacja"
+msgstr "Pagination"
+
+# | msgid "Strona autora: %(autor)s"
+# | msgid "Strona %(numer)s"
+#: django_bpp/templates/pagination/pagination.html:19
+#, python-format
+msgid "Strona %(page)s"
+msgstr "Page %(page)s"
+
 #: django_bpp/templates/permissions_widget/widget.html:17
 msgid "Other"
 msgstr ""
-
-#: django_bpp/templates/przelacznik_jezyka.html:9
-msgid "Język strony"
-msgstr "Page language"
 
 #: django_bpp/templates/registration/password_reset_confirm.html:22
 msgid "Please enter your new password twice so we can verify you typed it in correctly."
@@ -3177,114 +3800,122 @@ msgstr "Open navigation menu"
 msgid "Menu"
 msgstr "Menu"
 
-#: django_bpp/templates/top_bar.html:27
+#: django_bpp/templates/top_bar.html:28
 msgid "Strona główna"
 msgstr "Home page"
 
-#: django_bpp/templates/top_bar.html:38
+#: django_bpp/templates/top_bar.html:39
 msgid "szybko"
 msgstr "quick"
 
-#: django_bpp/templates/top_bar.html:39
+#: django_bpp/templates/top_bar.html:40
 msgid "Skrót klawiszowy: ukośnik"
 msgstr "Keyboard shortcut: slash"
 
-#: django_bpp/templates/top_bar.html:45
+#: django_bpp/templates/top_bar.html:46
 msgid "precyzyjnie"
 msgstr "advanced"
 
-#: django_bpp/templates/top_bar.html:59
+#: django_bpp/templates/top_bar.html:60
 msgid "przeglądaj"
 msgstr "browse"
 
-#: django_bpp/templates/top_bar.html:63
+#: django_bpp/templates/top_bar.html:64
 msgid "autorzy"
 msgstr "authors"
 
-#: django_bpp/templates/top_bar.html:64
+#: django_bpp/templates/top_bar.html:65
 msgid "źródła"
 msgstr "sources"
 
-#: django_bpp/templates/top_bar.html:65
+#: django_bpp/templates/top_bar.html:66
 msgid "wydawcy"
 msgstr "publishers"
 
-#: django_bpp/templates/top_bar.html:66
+#: django_bpp/templates/top_bar.html:67
 msgid "wg roku"
 msgstr "by year"
 
-#: django_bpp/templates/top_bar.html:70
+#: django_bpp/templates/top_bar.html:71
 msgid "raporty"
 msgstr "reports"
 
-#: django_bpp/templates/top_bar.html:86
+#: django_bpp/templates/top_bar.html:87
 msgid "ranking autorów"
 msgstr "author ranking"
 
-#: django_bpp/templates/top_bar.html:95
+#: django_bpp/templates/top_bar.html:96
 msgid "ewaluacja"
 msgstr "evaluation"
 
-#: django_bpp/templates/top_bar.html:113
+#: django_bpp/templates/top_bar.html:114
 msgid "raport slotów - autor"
 msgstr "slot report - author"
 
-#: django_bpp/templates/top_bar.html:116
+#: django_bpp/templates/top_bar.html:117
 msgid "raport slotów - zerowy"
 msgstr "slot report - zero"
 
-#: django_bpp/templates/top_bar.html:120
+#: django_bpp/templates/top_bar.html:121
 msgid "raport slotów - uczelnia"
 msgstr "slot report - university"
 
-#: django_bpp/templates/top_bar.html:121
+#: django_bpp/templates/top_bar.html:122
 msgid "raport slotów - ewaluacja"
 msgstr "slot report - evaluation"
 
-#: django_bpp/templates/top_bar.html:122
+#: django_bpp/templates/top_bar.html:123
 msgid "raport ewaluacja - upoważnienia"
 msgstr "evaluation report - authorisations"
 
-#: django_bpp/templates/top_bar.html:198 django_bpp/templates/top_bar.html:319
-#: django_bpp/templates/top_bar.html:334
+#: django_bpp/templates/top_bar.html:199 django_bpp/templates/top_bar.html:320
+#: django_bpp/templates/top_bar.html:335
 msgid "redagowanie"
 msgstr "editing"
 
-#: django_bpp/templates/top_bar.html:263
+#: django_bpp/templates/top_bar.html:264
 msgid "konto"
 msgstr "account"
 
-#: django_bpp/templates/top_bar.html:268
+#: django_bpp/templates/top_bar.html:269
 msgid "mój profil"
 msgstr "my profile"
 
-#: django_bpp/templates/top_bar.html:272
+#: django_bpp/templates/top_bar.html:273
 msgid "zmiana hasła"
 msgstr "change password"
 
-#: django_bpp/templates/top_bar.html:284
+#: django_bpp/templates/top_bar.html:285
 msgid "wyloguj"
 msgstr "log out"
 
-#: django_bpp/templates/top_bar.html:303 django_bpp/templates/top_bar.html:325
+#: django_bpp/templates/top_bar.html:304 django_bpp/templates/top_bar.html:326
 msgid "zaloguj"
 msgstr "log in"
 
-#: django_bpp/templates/top_bar.html:307 django_bpp/templates/top_bar.html:310
+#: django_bpp/templates/top_bar.html:308 django_bpp/templates/top_bar.html:311
 msgid "logowanie instytucjonalne"
 msgstr "institutional login"
 
-#: django_bpp/templates/top_bar.html:314 django_bpp/templates/top_bar.html:331
+#: django_bpp/templates/top_bar.html:315 django_bpp/templates/top_bar.html:332
 msgid "logowanie ORCID"
 msgstr "ORCID login"
 
-#: django_bpp/templates/top_bar.html:317
+#: django_bpp/templates/top_bar.html:318
 msgid "logowanie BPP"
 msgstr "BPP login"
 
-#: django_bpp/templates/top_bar.html:328
+#: django_bpp/templates/top_bar.html:329
 msgid "logowanie"
 msgstr "login"
+
+#: django_bpp/templates/tryb_kolorow_pigulka.html:13
+msgid "Tryb ciemny"
+msgstr "Dark mode"
+
+#: django_bpp/templates/tryb_kolorow_pigulka.html:13
+msgid "Przełącz tryb jasny / ciemny"
+msgstr "Toggle light / dark mode"
 
 #: mcp_server/instrukcje.py:80
 msgid ""
@@ -3671,6 +4302,68 @@ msgstr ""
 msgid "Serwer MCP jest wyłączony dla tej uczelni."
 msgstr ""
 
+# | msgid "Wyświetl w przeglądarce"
+#: nowe_raporty/forms.py:40
+msgid "wyświetl w przeglądarce"
+msgstr "show in the browser"
+
+# | msgid "wg roku"
+#: nowe_raporty/forms.py:47 ranking_autorow/forms.py:126
+msgid "Od roku"
+msgstr "From year"
+
+# | msgid "wg roku"
+#: nowe_raporty/forms.py:49 ranking_autorow/forms.py:129
+msgid "Do roku"
+msgstr "To year"
+
+#: nowe_raporty/forms.py:60 ranking_autorow/forms.py:133
+msgid "Format wyjściowy"
+msgstr "Output format"
+
+# | msgid "logowanie"
+#: nowe_raporty/forms.py:66
+msgid "Sortowanie"
+msgstr "Sorting"
+
+# | msgid "Tylko prace afiliowane na jednostki uczelni"
+#: nowe_raporty/forms.py:75
+msgid "Tylko prace afiliowane"
+msgstr "Affiliated works only"
+
+#: nowe_raporty/forms.py:82 nowe_raporty/forms.py:84 nowe_raporty/forms.py:86
+msgid "od"
+msgstr "from"
+
+#: nowe_raporty/forms.py:83 nowe_raporty/forms.py:85 nowe_raporty/forms.py:87
+msgid "do"
+msgstr "to"
+
+#: nowe_raporty/forms.py:89
+msgid "Tylko prace punktowane (pkt MNiSW > 0)"
+msgstr "Scored works only (MNiSW points > 0)"
+
+#: nowe_raporty/forms.py:115
+msgid "Pole musi być większe lub równe jak pole \"Do roku\"."
+msgstr "This field must be less than or equal to \"To year\"."
+
+# | msgid "Wybierz %(co)s"
+# | msgid "Wybierz rok:"
+#: nowe_raporty/forms.py:200
+msgid "Wybierz parametry"
+msgstr "Choose parameters"
+
+# | msgid "Wyszukiwanie globalne"
+# | msgid "wyszukiwanie zaawansowane"
+#: nowe_raporty/forms.py:221
+msgid "Opcje zaawansowane"
+msgstr "Advanced options"
+
+# | msgid "Pobierz plik"
+#: nowe_raporty/forms.py:231
+msgid "Pobierz raport"
+msgstr "Get report"
+
 #: nowe_raporty/query_backends.py:144
 #, python-format
 msgid "DjangoQL query is invalid (%(error)s)"
@@ -3680,6 +4373,149 @@ msgstr ""
 #, python-format
 msgid "An error occured while trying to run the actual database query (%(error)s)"
 msgstr ""
+
+# | msgid "raport slotów - autor"
+# | msgid "Raport autora"
+#: nowe_raporty/seeding/definicje.py:334
+msgid "Raport autorów"
+msgstr "Author report"
+
+# | msgid "Zobacz jednostkę"
+#: nowe_raporty/seeding/definicje.py:340
+msgid "Raport jednostek"
+msgstr "Unit report"
+
+#: nowe_raporty/seeding/definicje.py:346
+msgid "Raport wydziałów"
+msgstr "Faculty report"
+
+# | msgid "raport slotów - uczelnia"
+#: nowe_raporty/seeding/definicje.py:352
+msgid "Raport uczelni"
+msgstr "University report"
+
+# | msgid "Kopiuj opis bibliograficzny"
+#: nowe_raporty/sortowanie.py:21
+msgid "Rok (malejąco), potem opis bibliograficzny"
+msgstr "Year (descending), then bibliographic description"
+
+#: nowe_raporty/sortowanie.py:22
+msgid "Nazwiska autorów (alfabetycznie)"
+msgstr "Author surnames (alphabetically)"
+
+#: nowe_raporty/templates/nowe_raporty/_brak_definicji_raportu.html:9
+#, python-format
+msgid "Raport „%(report_title)s\" nie został jeszcze skonfigurowany"
+msgstr "The report “%(report_title)s” has not been configured yet"
+
+#: nowe_raporty/templates/nowe_raporty/_brak_definicji_raportu.html:13
+#, python-format
+msgid ""
+"Definicja tego raportu nie istnieje w module redagowania. Aby raport zaczął działać, "
+"utwórz go w module redagowania — tytuł i slug (<code>%(report_slug)s</code>) są już "
+"wstępnie wypełnione."
+msgstr ""
+"This report's definition does not exist in the editing module. To make the report "
+"work, create it in the editing module — the title and slug "
+"(<code>%(report_slug)s</code>) are already filled in."
+
+#: nowe_raporty/templates/nowe_raporty/_brak_definicji_raportu.html:24
+msgid "Skonfiguruj w module redagowania"
+msgstr "Configure in the editing module"
+
+#: nowe_raporty/templates/nowe_raporty/_brak_definicji_raportu.html:28
+msgid ""
+"Ten raport nie jest jeszcze dostępny. Skontaktuj się z administratorem lub redaktorem"
+" systemu."
+msgstr "This report is not available yet. Please contact the system administrator or editor."
+
+#: nowe_raporty/templates/nowe_raporty/_zrodla_danych.html:11
+msgid "Źródła danych tego raportu"
+msgstr "Data sources of this report"
+
+#: nowe_raporty/templates/nowe_raporty/_zrodla_danych.html:14
+msgid "Po zapisaniu zmian w źródle danych wrócisz do tego raportu."
+msgstr "After you save changes to a data source, you will return to this report."
+
+#: nowe_raporty/templates/nowe_raporty/_zrodla_danych.html:21
+#, python-format
+msgid "edytuj źródło danych „%(zrodlo)s”"
+msgstr "edit data source “%(zrodlo)s”"
+
+# | msgid "Nie udało się wygenerować pliku. Spróbuj ponownie później."
+#: nowe_raporty/templates/nowe_raporty/blad_zrodla_danych.html:20
+msgid "Nie udało się wygenerować raportu"
+msgstr "The report could not be generated"
+
+#: nowe_raporty/templates/nowe_raporty/blad_zrodla_danych.html:23
+msgid "Zapytanie w jednym ze źródeł danych tego raportu jest niepoprawne."
+msgstr "The query in one of the data sources of this report is invalid."
+
+#: nowe_raporty/templates/nowe_raporty/blad_zrodla_danych.html:26
+msgid "Popraw je w module redagowania („Źródła danych”). Szczegóły błędu:"
+msgstr "Fix it in the editing module (“Data sources”). Error details:"
+
+# | msgid "Zapytanie DjangoQL"
+#: nowe_raporty/templates/nowe_raporty/blad_zrodla_danych.html:28
+msgid "Zapytanie:"
+msgstr "Query:"
+
+# | msgid "Otwórz do edycji"
+#: nowe_raporty/templates/nowe_raporty/blad_zrodla_danych.html:35
+#: nowe_raporty/templates/nowe_raporty/formularz.html:22
+#: nowe_raporty/templates/nowe_raporty/generuj.html:40
+msgid "otwórz do edycji"
+msgstr "open for editing"
+
+#: nowe_raporty/templates/nowe_raporty/blad_zrodla_danych.html:40
+msgid "Skontaktuj się z administratorem lub redaktorem systemu."
+msgstr "Please contact the system administrator or editor."
+
+#: nowe_raporty/templates/nowe_raporty/generuj.html:16
+msgid ""
+"Nie znaleziono definicji wybranego raportu w bazie danych. Skontaktuj się z "
+"administratorem systemu."
+msgstr ""
+"The definition of the selected report was not found in the database. Please contact "
+"the system administrator."
+
+# | msgid "Pobierz jako XLSX"
+#: nowe_raporty/templates/nowe_raporty/generuj.html:27
+msgid "pobierz jako MS Word"
+msgstr "download as MS Word"
+
+# | msgid "Pobierz jako XLSX"
+#: nowe_raporty/templates/nowe_raporty/generuj.html:33
+msgid "pobierz jako XLSX"
+msgstr "download as XLSX"
+
+# | msgid "raporty"
+#: nowe_raporty/templates/nowe_raporty/index.html:7
+msgid "nowe raporty"
+msgstr "new reports"
+
+# | msgid "raporty"
+#: nowe_raporty/templates/nowe_raporty/index.html:11
+msgid "Nowe raporty"
+msgstr "New reports"
+
+# | msgid "Wybierz %(co)s"
+# | msgid "Wybierz rok:"
+#: nowe_raporty/templates/nowe_raporty/index.html:15
+msgid "Wybierz:"
+msgstr "Choose:"
+
+#: nowe_raporty/templates/nowe_raporty/index.html:26
+msgid "Brak skonfigurowanych raportów."
+msgstr "No reports have been configured."
+
+# | msgid "ranking autorów"
+# | msgid "Ranking autorów za rok %(rok)s"
+# | msgid "Raport za rok %(rok)s"
+#: nowe_raporty/views.py:136
+#, python-format
+msgid "Raport dla %(obiekt)s za %(okres)s"
+msgstr "Report for %(obiekt)s, %(okres)s"
 
 #: oauth_mcp/templates/oauth2_provider/authorize.html:8
 msgid "Autoryzacja aplikacji"
@@ -3823,20 +4659,6 @@ msgstr "Exclude former authors"
 msgid "Nie pokazuj autorów, którzy nie mają określonego pola 'Aktualna jednostka'."
 msgstr "Do not show authors whose 'Current unit' field is empty."
 
-# | msgid "wg roku"
-#: ranking_autorow/forms.py:126
-msgid "Od roku"
-msgstr "From year"
-
-# | msgid "wg roku"
-#: ranking_autorow/forms.py:129
-msgid "Do roku"
-msgstr "To year"
-
-#: ranking_autorow/forms.py:133
-msgid "Format wyjściowy"
-msgstr "Output format"
-
 #: ranking_autorow/forms.py:140
 msgid "Ogranicz do charakteru formalnego:"
 msgstr "Limit to publication type:"
@@ -3909,22 +4731,13 @@ msgstr "Unit:"
 msgid "Lp"
 msgstr "No."
 
-# | msgid "Jednostki"
-#: ranking_autorow/views.py:184
-msgid "Jednostka"
-msgstr "Unit"
-
-#: ranking_autorow/views.py:185
-msgid "Wydział"
-msgstr "Faculty"
-
 # | msgid "ranking autorów"
-#: ranking_autorow/views.py:426
+#: ranking_autorow/views.py:435
 #, python-format
 msgid "Ranking autorów za rok %(rok)s"
 msgstr "Author ranking for %(rok)s"
 
-#: ranking_autorow/views.py:431
+#: ranking_autorow/views.py:440
 #, python-format
 msgid "Ranking autorów za lata %(od_roku)s - %(do_roku)s"
 msgstr "Author ranking for %(od_roku)s - %(do_roku)s"

@@ -174,7 +174,7 @@
                                         </div>
                                         <div class="jednostka-name">
                                             <a href="{% url "bpp:browse_jednostka" podjednostka.slug %}" class="link-aktualne">
-                                                {{ podjednostka.nazwa }}
+                                                {{ podjednostka.nazwa_wyswietlana }}
                                             </a>
                                         </div>
                                         {% cache 3600 jednostka_struktura_karta podjednostka.pk request.LANGUAGE_CODE %}
@@ -211,7 +211,7 @@
                                         </div>
                                         <div class="jednostka-name">
                                             <a href="{% url "bpp:browse_jednostka" podjednostka.slug %}" class="link-kola">
-                                                {{ podjednostka.nazwa }}
+                                                {{ podjednostka.nazwa_wyswietlana }}
                                             </a>
                                         </div>
                                         {% cache 3600 kolo_struktura_karta podjednostka.pk request.LANGUAGE_CODE %}
@@ -248,7 +248,7 @@
                                         </div>
                                         <div class="jednostka-name">
                                             <a href="{% url "bpp:browse_jednostka" podjednostka.slug %}" class="link-historyczne">
-                                                {{ podjednostka.nazwa }}
+                                                {{ podjednostka.nazwa_wyswietlana }}
                                             </a>
                                         </div>
                                         <div class="jednostka-stats">

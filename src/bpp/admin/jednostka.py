@@ -503,6 +503,7 @@ class JednostkaAdmin(
             {
                 "fields": (
                     "nazwa",
+                    "nazwa_en",
                     "skrot",
                     "uczelnia",
                     "wydzial",

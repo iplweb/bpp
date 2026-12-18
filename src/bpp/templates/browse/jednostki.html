@@ -113,7 +113,7 @@
                             <div class="jednostka-name">
                                                                 <i class="fi-home"></i>
 <a href="{% url "bpp:browse_jednostka" item.slug %}">
-                                    {{ item.nazwa }}
+                                    {{ item.nazwa_wyswietlana }}
                                 </a>
                             </div>
 
@@ -121,7 +121,7 @@
                                 {% if uczelnia.uzywaj_wydzialow and item.wydzial %}
                                     <div>
                                         <i class="fi-foundation"></i>
-                                        {{ item.wydzial.nazwa}}
+                                        {{ item.wydzial.nazwa_wyswietlana }}
                                     </div>
                                 {% endif %}
 

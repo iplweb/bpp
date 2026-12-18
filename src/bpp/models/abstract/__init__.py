@@ -73,6 +73,7 @@ from .metadata import (
 from .naming import (
     DwaTytuly,
     ModelZNazwa,
+    NazwaAngielska,
     NazwaISkrot,
     NazwaWDopelniaczu,
 )
@@ -220,6 +221,7 @@ __all__ = [
     "ModelZeSzczegolami",
     "ModelZeZnakamiWydawniczymi",
     "NazwaISkrot",
+    "NazwaAngielska",
     "NazwaWDopelniaczu",
     "NieMaProcentowMixin",
     "RekordBPPBaza",

@@ -1,4 +1,4 @@
-{% load compress i18n %}<!DOCTYPE html>
+{% load compress i18n jezyk_danych %}<!DOCTYPE html>
 {#PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"#}
 {#        "http://www.w3.org/TR/html4/loose.dtd">#}
 {# data-tryb-domyslny: tryb kolorów motywu bez wyboru odwiedzającego (jasny/ciemny/auto) — dla pigułki ☀ | ☾. #}
@@ -10,7 +10,7 @@
     {% load compress %}
     <title>{% if DJANGO_BPP_ENABLE_TEST_CONFIGURATION %}** {% translate "SERWER TESTOWY" %} ** {% endif %}{% block title %}{% block extratitle %}
     {% endblock %}
-        - {% blocktranslate with skrot=uczelnia.skrot %}Bibliografia Publikacji {{ skrot }}{% endblocktranslate %}
+        - {{ uczelnia.skrot|tytul_serwisu }}
     {% endblock %}</title>
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -20,7 +20,7 @@
     {# publikacji, autor) nadpisują blok własnym, konkretnym opisem. #}
     {% block meta_description %}
         <meta name="description"
-              content="{% blocktranslate with nazwa=uczelnia.nazwa|default:uczelnia.skrot %}Bibliografia Publikacji Pracowników {{ nazwa }} — baza publikacji naukowych.{% endblocktranslate %}"/>
+              content="{% blocktranslate with system=nazwa_systemu nazwa=uczelnia.nazwa_wyswietlana|default:uczelnia.skrot %}{{ system }} {{ nazwa }} — baza publikacji naukowych.{% endblocktranslate %}"/>
     {% endblock %}
 
     {# SEO: link kanoniczny. Domyślnie pusty — strony, które mają #}
@@ -29,7 +29,7 @@
 
     {# SEO: Open Graph — podgląd przy udostępnianiu (FB/LinkedIn/Slack). #}
     {% block opengraph %}
-        <meta property="og:site_name" content="{% blocktranslate with skrot=uczelnia.skrot %}Bibliografia Publikacji {{ skrot }}{% endblocktranslate %}"/>
+        <meta property="og:site_name" content="{{ uczelnia.skrot|tytul_serwisu }}"/>
         <meta property="og:type" content="website"/>
         {% if request %}<meta property="og:url" content="{{ request.build_absolute_uri }}"/>{% endif %}
     {% endblock %}
@@ -171,8 +171,9 @@
 
     {# DataTables: polski język + lengthMenu — synchronicznie, zaraz po bundlu #}
     {# (dlaczego tu, a nie w ready: komentarz w datatables-domyslne.js). #}
+    {# FD 669: w wersji angielskiej bez pliku języka — DataTables mówi po angielsku. #}
     <script src="{% static 'bpp/js/datatables-domyslne.js' %}"
-            data-jezyk-url="{% static "bpp/js/Polish.json" %}"></script>
+            {% if LANGUAGE_CODE != "en" %}data-jezyk-url="{% static "bpp/js/Polish.json" %}"{% endif %}></script>
     {# Pobieranie z wyprzedzeniem (Speculation Rules API, tylko prefetch) — szybsze przejścia między stronami. #}
     {# Reguły i wykluczenia: bpp/speculation_rules.py; przełącznik: Uczelnia.przyspieszaj_nawigacje. #}
     {% load speculation_rules %}

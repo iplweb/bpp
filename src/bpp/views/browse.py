@@ -1293,7 +1293,9 @@ class AutorzyView(Browser):
                 "poprzednie_nazwiska",
                 "pokazuj_poprzednie_nazwiska",
                 "aktualna_jednostka__nazwa",
+                "aktualna_jednostka__nazwa_en",
                 "aktualna_jednostka__wydzial__nazwa",
+                "aktualna_jednostka__wydzial__nazwa_en",
                 "aktualna_jednostka__uczelnia__skrot",
             )
             .order_by("nazwisko", "imiona")
@@ -1436,7 +1438,7 @@ class JednostkiView(Browser):
         # ``Jednostka`` to predykat na jednokolumnowym tsvectorze bez JOIN-a,
         # a ``scope_jednostki_do_uczelni`` porównuje skalarny FK.
         ret = (
-            qry.only("nazwa", "slug", "wydzial")
+            qry.only("nazwa", "nazwa_en", "slug", "wydzial")
             .select_related("wydzial")
             .annotate(liczba_autorow=Count("aktualna_jednostka"))
         )

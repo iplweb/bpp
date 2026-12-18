@@ -21,7 +21,7 @@ from tinymce.models import HTMLField
 
 from bpp.fields import EncryptedTextField
 from bpp.models import ModelZAdnotacjami, NazwaISkrot
-from bpp.models.abstract import ModelZPBN_ID, NazwaWDopelniaczu
+from bpp.models.abstract import ModelZPBN_ID, NazwaAngielska, NazwaWDopelniaczu
 from bpp.models.soft_delete import BppSoftDeleteManager, BppSoftDeleteSlownikMixin
 from bpp.stary_slug import AutoSlugFieldZHistoria
 from bpp.util.pamiec_zadania import zapamietaj
@@ -301,6 +301,7 @@ class Uczelnia(
     ModelZAdnotacjami,
     ModelZPBN_ID,
     NazwaISkrot,
+    NazwaAngielska,
     NazwaWDopelniaczu,
 ):
     """Uczelnia (tenant). Kosz: tylko uczelnia bez jednostek
@@ -1399,6 +1400,21 @@ class Uczelnia(
 
     def get_absolute_url(self):
         return reverse("bpp:browse_uczelnia", args=(self.slug,))
+
+    def __str__(self):
+        # FD 669: w angielskiej wersji strony nazwa angielska (gdy wpisana).
+        return self.nazwa_wyswietlana
+
+    @property
+    def tytul_strony_glownej_wyswietlany(self):
+        """Tytuł strony głównej; w wersji angielskiej domyślny (niezmieniony)
+        tytuł zastępuje angielska nazwa systemu. Tytuł wpisany przez
+        uczelnię pokazujemy bez zmian — to dane (FD 669)."""
+        from django_bpp.jezyk import NAZWA_SYSTEMU, nazwa_systemu
+
+        if self.tytul_strony_glownej.strip() == NAZWA_SYSTEMU["pl"]:
+            return nazwa_systemu()
+        return self.tytul_strony_glownej
 
     def wydzialy(self):
         """Widoczne jednostki najwyższego poziomu -- do pokazania na WWW w

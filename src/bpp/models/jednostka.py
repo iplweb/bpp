@@ -24,7 +24,11 @@ from mptt.querysets import TreeQuerySet
 from tinymce.models import HTMLField
 
 from bpp.models import ModelZAdnotacjami, ModelZPBN_UID
-from bpp.models.abstract import ModelOpcjonalnieNieEksportowanyDoAPI, ModelZPBN_ID
+from bpp.models.abstract import (
+    ModelOpcjonalnieNieEksportowanyDoAPI,
+    ModelZPBN_ID,
+    NazwaAngielska,
+)
 from bpp.models.autor import Autor, Autor_Jednostka
 from bpp.stary_slug import AutoSlugFieldZHistoria
 from bpp.util import FulltextSearchMixin, safe_opis_html, sanityzuj_jesli_html
@@ -124,6 +128,7 @@ class Jednostka(
     ModelZPBN_ID,
     ModelZPBN_UID,
     ModelOpcjonalnieNieEksportowanyDoAPI,
+    NazwaAngielska,
     MPTTModel,
 ):
     parent = TreeForeignKey(
@@ -294,7 +299,8 @@ class Jednostka(
         return reverse("bpp:browse_jednostka", args=(self.slug,))
 
     def __str__(self):
-        ret = self.nazwa
+        # FD 669: w angielskiej wersji strony nazwa angielska (gdy wpisana).
+        ret = self.nazwa_wyswietlana
 
         if settings.DJANGO_BPP_SKROT_WYDZIALU_W_NAZWIE_JEDNOSTKI is False:
             return ret

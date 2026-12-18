@@ -11,6 +11,14 @@ from django.utils.translation import get_language
 register = template.Library()
 
 
+@register.filter
+def tytul_serwisu(skrot):
+    """``{{ uczelnia.skrot|tytul_serwisu }}`` — patrz django_bpp.jezyk."""
+    from django_bpp.jezyk import tytul_serwisu as _tytul
+
+    return _tytul(skrot)
+
+
 def jezyk_angielski(jezyk):
     """Czy obiekt ``bpp.Jezyk`` to angielski (kod BCP 47, CrossRef, skrót)."""
     if jezyk is None:

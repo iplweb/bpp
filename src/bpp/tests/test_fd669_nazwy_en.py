@@ -1,0 +1,167 @@
+"""FD 669: angielskie nazwy jednostek i uczelni, porady i nazwa systemu.
+
+Jednostka i uczelnia mają opcjonalne pole „Nazwa angielska”. W wersji
+angielskiej strony pokazujemy je zamiast nazwy polskiej (gdy wpisane);
+w polskiej i w panelu redagowania — zawsze nazwę polską.
+"""
+
+import pytest
+from django.conf import settings
+from django.utils import translation
+
+from bpp.models import Jednostka
+from bpp.porady import PORADY, wersja_porad
+from django_bpp.jezyk import NAZWA_SYSTEMU, nazwa_systemu, tytul_serwisu
+
+
+def _pobierz(client, url, jezyk=None):
+    if jezyk:
+        client.cookies[settings.LANGUAGE_COOKIE_NAME] = jezyk
+    odpowiedz = client.get(url, follow=True)
+    assert odpowiedz.status_code == 200
+    return odpowiedz.content.decode("utf-8")
+
+
+@pytest.fixture
+def jednostka_en(uczelnia):
+    return Jednostka.objects.create(
+        nazwa="Katedra Fizjologii FD669",
+        nazwa_en="Department of Physiology FD669",
+        skrot="KFF669",
+        uczelnia=uczelnia,
+        aktualna=True,
+        widoczna=True,
+    )
+
+
+# --- Model --------------------------------------------------------------------
+
+
+@pytest.mark.django_db
+def test_nazwa_wyswietlana_wg_jezyka(jednostka_en):
+    with translation.override("pl"):
+        assert jednostka_en.nazwa_wyswietlana == "Katedra Fizjologii FD669"
+        assert "Katedra Fizjologii FD669" in str(jednostka_en)
+    with translation.override("en"):
+        assert jednostka_en.nazwa_wyswietlana == "Department of Physiology FD669"
+        assert "Department of Physiology FD669" in str(jednostka_en)
+
+
+@pytest.mark.django_db
+def test_bez_nazwy_angielskiej_po_angielsku_nazwa_polska(jednostka_en):
+    jednostka_en.nazwa_en = ""
+    with translation.override("en"):
+        assert jednostka_en.nazwa_wyswietlana == "Katedra Fizjologii FD669"
+
+
+@pytest.mark.django_db
+def test_uczelnia_nazwa_dopelniacz_po_angielsku(uczelnia):
+    uczelnia.nazwa = "Uniwersytet Testowy"
+    uczelnia.nazwa_dopelniacz_field = "Uniwersytetu Testowego"
+    uczelnia.nazwa_en = "Test University"
+    with translation.override("pl"):
+        assert uczelnia.nazwa_dopelniacz() == "Uniwersytetu Testowego"
+        assert str(uczelnia) == "Uniwersytet Testowy"
+    with translation.override("en"):
+        assert uczelnia.nazwa_dopelniacz() == "Test University"
+        assert str(uczelnia) == "Test University"
+        # Bez nazwy angielskiej: mianownik polski, nie dopełniacz.
+        uczelnia.nazwa_en = ""
+        assert uczelnia.nazwa_dopelniacz() == "Uniwersytet Testowy"
+
+
+# --- Strony publiczne ---------------------------------------------------------
+
+
+@pytest.mark.django_db
+def test_strona_jednostki_nazwa_angielska(client, jednostka_en):
+    url = jednostka_en.get_absolute_url()
+    tresc = _pobierz(client, url, "en")
+    assert "Department of Physiology FD669" in tresc.split("</title>")[0]
+    assert '<h1 class="jednostka__title">Department of Physiology FD669' in tresc
+    tresc_pl = _pobierz(client, url, "pl")
+    assert "Department of Physiology FD669" not in tresc_pl
+    assert "Katedra Fizjologii FD669" in tresc_pl
+
+
+@pytest.mark.django_db
+def test_lista_jednostek_nazwa_angielska(client, jednostka_en):
+    tresc = _pobierz(client, "/bpp/jednostki/", "en")
+    assert "Department of Physiology FD669" in tresc
+    assert "Department of Physiology FD669" not in _pobierz(
+        client, "/bpp/jednostki/", "pl"
+    )
+
+
+@pytest.mark.django_db
+def test_strona_autora_jednostka_po_angielsku(client, jednostka_en, autor_jan_kowalski):
+    autor_jan_kowalski.dodaj_jednostke(jednostka_en)
+    autor_jan_kowalski.refresh_from_db()
+    url = autor_jan_kowalski.get_absolute_url()
+    assert "Department of Physiology FD669" in _pobierz(client, url, "en")
+    assert "Department of Physiology FD669" not in _pobierz(client, url, "pl")
+
+
+@pytest.mark.django_db
+def test_strona_glowna_nazwa_uczelni_i_systemu(client, uczelnia):
+    uczelnia.nazwa_en = "Test University FD669"
+    uczelnia.tytul_strony_glownej = NAZWA_SYSTEMU["pl"]
+    uczelnia.save()
+    tresc = _pobierz(client, "/", "en")
+    assert "Test University FD669" in tresc
+    assert NAZWA_SYSTEMU["en"] in tresc
+    assert "Bibliografia Publikacji Pracowników" not in tresc.split("</title>")[0]
+    tresc_pl = _pobierz(client, "/", "pl")
+    assert "Test University FD669" not in tresc_pl
+    assert NAZWA_SYSTEMU["en"] not in tresc_pl
+
+
+@pytest.mark.django_db
+def test_wlasny_tytul_strony_glownej_bez_zmian(client, uczelnia):
+    uczelnia.tytul_strony_glownej = "Repozytorium dorobku FD669"
+    uczelnia.save()
+    assert "Repozytorium dorobku FD669" in _pobierz(client, "/", "en")
+
+
+@pytest.mark.django_db
+def test_panel_redagowania_nazwa_polska(admin_client, jednostka_en):
+    admin_client.cookies[settings.LANGUAGE_COOKIE_NAME] = "en"
+    odpowiedz = admin_client.get(
+        f"/admin/bpp/jednostka/{jednostka_en.pk}/change/", follow=True
+    )
+    tresc = odpowiedz.content.decode("utf-8")
+    assert 'name="nazwa_en"' in tresc
+    assert "Nazwa angielska" in tresc
+
+
+# --- Nazwa systemu i porady --------------------------------------------------
+
+
+def test_nazwa_systemu_i_tytul_serwisu():
+    with translation.override("pl"):
+        assert nazwa_systemu() == "Bibliografia Publikacji Pracowników"
+        assert tytul_serwisu("UT") == "Bibliografia Publikacji UT"
+    with translation.override("en"):
+        assert nazwa_systemu() == "Bibliography of Staff Publications (BPP)"
+        assert tytul_serwisu("UT") == "Bibliography of Staff Publications (BPP) – UT"
+
+
+def test_porady_po_angielsku():
+    with translation.override("en"):
+        teksty = [str(p.tekst) for p in PORADY]
+        linki = {str(p.link_tekst) for p in PORADY}
+    assert any("quick search" in t for t in teksty)
+    assert "How does it work?" in linki
+    # Żadna porada nie zostaje po polsku.
+    for tekst in teksty:
+        assert not any(z in tekst for z in "ąęłśżźćń"), tekst
+
+
+def test_wersja_porad_niezalezna_od_jezyka():
+    wersja_porad.cache_clear()
+    with translation.override("en"):
+        en = wersja_porad()
+    wersja_porad.cache_clear()
+    with translation.override("pl"):
+        pl = wersja_porad()
+    assert en == pl

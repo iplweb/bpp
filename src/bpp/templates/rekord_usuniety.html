@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n jezyk_danych %}
 {# HTTP 410 Gone: a trashed record (bpp.rekord_usuniety). #}
 {# NEVER render any data of the record here - not even in <title>/meta. #}
 {# og:url is dropped on purpose: the request URL may carry the slug, #}
@@ -14,7 +14,7 @@
 {% endblock %}
 
 {% block opengraph %}
-    <meta property="og:site_name" content="{% blocktranslate with skrot=uczelnia.skrot %}Bibliografia Publikacji {{ skrot }}{% endblocktranslate %}"/>
+    <meta property="og:site_name" content="{{ uczelnia.skrot|tytul_serwisu }}"/>
     <meta property="og:type" content="website"/>
 {% endblock %}
 

@@ -11,7 +11,7 @@
                 <p><strong>{% translate "Telefon:" %}</strong> {{ autor.telefon|telefon_link }}</p>
             {% endif %}
             {% for aj in telefony_w_jednostkach %}
-                <p><strong>{% blocktranslate with jednostka=aj.jednostka.nazwa %}Telefon w jednostce {{ jednostka }}:{% endblocktranslate %}</strong> {{ aj.telefon|telefon_link }}</p>
+                <p><strong>{% blocktranslate with jednostka=aj.jednostka.nazwa_wyswietlana %}Telefon w jednostce {{ jednostka }}:{% endblocktranslate %}</strong> {{ aj.telefon|telefon_link }}</p>
             {% endfor %}
         </div>
         <div class="shaded-hr-div-small"></div>

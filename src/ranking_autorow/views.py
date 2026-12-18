@@ -181,8 +181,17 @@ class RankingAutorowJednostkaWydzialTable(RankingAutorowTable):
     # verbose_name z ostatniego segmentu accessora — a oba (``jednostka__nazwa``
     # i ``jednostka__wydzial__nazwa``) rozwiązują się do pola ``Jednostka.nazwa``
     # (verbose_name „nazwa") → dwie identyczne kolumny „Nazwa".
-    jednostka = Column(_("Jednostka"), accessor="jednostka__nazwa")
-    wydzial = Column(_("Wydział"), accessor="jednostka__wydzial__nazwa")
+    # FD 669: wyświetlamy nazwę w języku strony, sortujemy po polskiej.
+    jednostka = Column(
+        _("Jednostka"),
+        accessor="jednostka__nazwa_wyswietlana",
+        order_by="jednostka__nazwa",
+    )
+    wydzial = Column(
+        _("Wydział"),
+        accessor="jednostka__wydzial__nazwa_wyswietlana",
+        order_by="jednostka__wydzial__nazwa",
+    )
 
 
 class RankingAutorow(RankingAutorowDostepMixin, ExportMixin, SingleTableView):

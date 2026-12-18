@@ -329,6 +329,7 @@ class UczelniaAdmin(
                 "fields": (
                     "nazwa",
                     "nazwa_dopelniacz_field",
+                    "nazwa_en",
                     "skrot",
                     "site",
                     "theme_name",

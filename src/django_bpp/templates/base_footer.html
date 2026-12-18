@@ -17,7 +17,7 @@
             {% if not request.user.is_anonymous %}
                 {% blocktranslate with uzytkownik=request.user.username %}zalogowany/a jako {{ uzytkownik }}{% endblocktranslate %} -
             {% endif %}
-            {% translate "Oprogramowanie" %} <a href="https://bpp.iplweb.pl/">Bibliografia Publikacji Pracowników</a> &copy;
+            {% translate "Oprogramowanie" %} <a href="https://bpp.iplweb.pl/">{{ nazwa_systemu }}</a> &copy;
             2004-2026 <a href="https://iplweb.pl">iplweb</a>; {% translate "wersja" %} {% load bpp_version %}{% bpp_version %}{% bpp_image_tag as img_tag %}{% bpp_branch_tag as branch_tag %}{% bpp_git_sha_short as git_sha %}{% if img_tag or branch_tag or git_sha %} ({{ img_tag }}{% if img_tag and branch_tag %}, {% endif %}{{ branch_tag }}{% if img_tag or branch_tag %}{% if git_sha %}, {% endif %}{% endif %}{% if git_sha %}commit {{ git_sha }}{% endif %}){% endif %}
         </div>
     </div>
@@ -25,8 +25,8 @@
         <div class="text-right">
             <small>
                 {% bpp_version as wersja_bpp %}{% now "SHORT_DATE_FORMAT" as dzien %}{% now "H:i" as godzina %}
-                {% blocktranslate trimmed %}
-                Dokument wygenerowano przy pomocy systemu Bibliografia Publikacji Pracowników w
+                {% blocktranslate trimmed with system=nazwa_systemu %}
+                Dokument wygenerowano przy pomocy systemu {{ system }} w
                 wersji <strong>{{ wersja_bpp }}</strong>
                 dnia <strong>{{ dzien }} o godzinie {{ godzina }}</strong>
                 {% endblocktranslate %}
@@ -39,11 +39,11 @@
                 {% now "Y" as rok %}
                 {# Po polsku dopełniacz („Biblioteka Główna Uniwersytetu …”), po angielsku mianownik. #}
                 {% get_current_language as jezyk_stopki %}
-                {% if jezyk_stopki == "en" %}{% firstof uczelnia.nazwa as uczelnia_stopki %}{% else %}{% firstof uczelnia.nazwa_dopelniacz_field as uczelnia_stopki %}{% endif %}
+                {% if jezyk_stopki == "en" %}{% firstof uczelnia.nazwa_wyswietlana as uczelnia_stopki %}{% else %}{% firstof uczelnia.nazwa_dopelniacz_field as uczelnia_stopki %}{% endif %}
                 {% blocktranslate trimmed with rok=rok uczelnia=uczelnia_stopki %}
                 Baza danych &copy; {{ rok }} Biblioteka Główna {{ uczelnia }}.
                 {% endblocktranslate %}
-                {% translate "Oprogramowanie" %} Bibliografia Publikacji Pracowników &copy; 2004-2026 iplweb,
+                {% translate "Oprogramowanie" %} {{ nazwa_systemu }} &copy; 2004-2026 iplweb,
                 https://bpp.iplweb.pl/
             </small>
         </div>

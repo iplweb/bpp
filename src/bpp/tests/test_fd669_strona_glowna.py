@@ -22,7 +22,7 @@ ANGIELSKIE = (
     ">Publishers</h4>",
     ">Years</h4>",
     "Browse by year of publication",
-    "Discover Bibliografia Publikacji Pracowników",
+    "Discover BPP",
     "BPP tips:",
 )
 

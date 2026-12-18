@@ -42,7 +42,7 @@
                                    class="autor-page__checkbox"/>
                             <label for="jednostka_{{ jednostka.pk }}"
                                    class="autor-page__checkbox-label">
-                                {{ jednostka.nazwa }}
+                                {{ jednostka.nazwa_wyswietlana }}
                                 <a href="{% url "bpp:browse_jednostka" jednostka.slug %}"
                                    class="autor-page__unit-link"
                                    title="{% translate "Zobacz jednostkę" %}">

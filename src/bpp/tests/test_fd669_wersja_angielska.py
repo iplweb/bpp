@@ -104,10 +104,16 @@ def test_set_language_prefetch_nie_zmienia_jezyka(client, uczelnia):
     assert settings.LANGUAGE_COOKIE_NAME not in odpowiedz.cookies
 
 
+def _widoczny_tekst(html):
+    """Tekst między znacznikami (bez atrybutów i komentarzy)."""
+    return re.sub(r"<[^>]*>", "", html).strip()
+
+
 def _przelaczniki(tresc):
     """Wszystkie wystąpienia przełącznika (pasek tytułowy i pasek menu)."""
     return [
-        k.split("</ul>")[0] for k in tresc.split('class="dropdown menu bpp-jezyk"')[1:]
+        k.split(">", 1)[1].split("</ul>")[0]
+        for k in tresc.split('class="dropdown menu bpp-jezyk"')[1:]
     ]
 
 
@@ -125,7 +131,9 @@ def test_przelacznik_na_stronie_glownej(strona_glowna):
         assert 'lang="en"' in przelacznik
         assert 'hreflang="en"' in przelacznik
         assert 'rel="nofollow"' in przelacznik
-        assert "English" in przelacznik
+        assert 'aria-label="English"' in przelacznik
+        # Sama flaga: żadnego widocznego tekstu poza atrybutami.
+        assert _widoczny_tekst(przelacznik) == ""
         # Flaga jako plik SVG (emoji flag nie działają na Windows).
         assert "flagi/gb" in przelacznik
         assert "<form" not in przelacznik
@@ -146,7 +154,8 @@ def test_przelacznik_po_angielsku_prowadzi_do_polskiej(strona_glowna):
         assert "language=pl&amp;next=/" in przelacznik
         assert "language=en" not in przelacznik
         assert 'lang="pl"' in przelacznik
-        assert "Polski" in przelacznik
+        assert 'aria-label="Polski"' in przelacznik
+        assert _widoczny_tekst(przelacznik) == ""
         assert "flagi/pl" in przelacznik
 
 
@@ -229,7 +238,7 @@ def test_wspolne_elementy_po_angielsku(strona_glowna):
         "Global search",
         "How to search?",
         ">licences</a>",
-        "Bibliography of Publications",
+        "Bibliography of Staff Publications (BPP)",
     ):
         assert tekst in tresc, tekst
 

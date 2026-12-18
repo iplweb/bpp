@@ -11,7 +11,7 @@
             <ul class="autor-page__historia-lista">
                 {% for hz in historia %}
                     <li class="autor-page__historia-pozycja">
-                        <span class="autor-page__historia-jednostka">{{ hz.jednostka.nazwa }}</span>
+                        <span class="autor-page__historia-jednostka">{{ hz.jednostka.nazwa_wyswietlana }}</span>
                         <span class="autor-page__historia-okres">
                             {{ hz.rozpoczal_prace|date:"Y" }}
                             –

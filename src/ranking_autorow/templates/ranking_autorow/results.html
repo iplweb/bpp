@@ -54,9 +54,9 @@
                 <span class="fi-info"></span>
                 {% translate "Zakres lat:" %} <strong>{{ od_roku }} - {{ do_roku }}</strong>
                 {% if jednostki %}
-                    | {% translate "Jednostka:" %} <strong>{{ jednostki.0.nazwa }}</strong>
+                    | {% translate "Jednostka:" %} <strong>{{ jednostki.0.nazwa_wyswietlana }}</strong>
                 {% elif wydzialy %}
-                    | {% translate "Wydział:" %} <strong>{{ wydzialy.0.nazwa }}</strong>
+                    | {% translate "Wydział:" %} <strong>{{ wydzialy.0.nazwa_wyswietlana }}</strong>
                 {% endif %}
             </p>
 
