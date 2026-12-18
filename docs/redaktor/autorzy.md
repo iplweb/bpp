@@ -59,6 +59,48 @@ jednostka wskazuje wtedy tylko jedną z nich. Dlatego:
 W jednej pracy autor ma zawsze jedną jednostkę. Praca afiliowana do obu
 uczelni należy w BPP do jednej z nich — tę, którą wybierze redaktor.
 
+### Przypisanie wielu autorów do jednostki naraz {#przypisz-do-jednostki}
+
+Gdy trzeba przenieść grupę osób do jednej jednostki (np. zleceniowców
+z „Jednostki Domyślnej” do jednostki „Wykładowcy Współpracujący”), nie trzeba
+edytować każdego autora osobno:
+
+1.  na liście autorów (**Redagowanie ➡ Wprowadzanie danych ➡ Autorzy**)
+    zaznacz osoby (filtry, np. po aktualnej jednostce, pomagają je wybrać),
+2.  z listy akcji wybierz **„Przypisz wybranych autorów do jednostki
+    (podstawowe miejsce pracy)”** i kliknij **Wykonaj**,
+3.  wskaż **Jednostkę**, datę **Rozpoczął pracę** (domyślnie dzisiejsza)
+    i zdecyduj, czy zaznaczyć **„Zakończ dotychczasowe przypisania do innych
+    jednostek tej samej uczelni dzień przed tą datą”**,
+4.  kliknij **Pokaż podgląd zmian** — dla każdego autora zobaczysz jego
+    obecną aktualną jednostkę i przypisania, które zostaną zakończone.
+    Nic nie jest jeszcze zapisane,
+5.  kliknij **Tak, przypisz** — dopiero wtedy zmiany trafiają do bazy
+    i do historii każdego autora.
+
+Każdy autor dostaje przypisanie do wybranej jednostki od podanej daty jako
+*Podstawowe miejsce pracy*, więc ta jednostka staje się jego aktualną
+jednostką. Jeśli autor ma już w tej jednostce trwające przypisanie, nowe nie
+powstaje — istniejące staje się podstawowym miejscem pracy.
+
+Opcja zakończenia dotyczy tylko jednostek tej samej uczelni, do której należy
+wybrana jednostka. Przypisania do jednostki obcej i do jednostek innych
+uczelni (serwer z kilkoma uczelniami) zostają bez zmian. *Podstawowe miejsce
+pracy* jest jednak jedno na autora: osoba pracująca też na innej uczelni
+dostanie aktualną jednostkę z wybranej — podgląd pokazuje to w kolumnie
+„Aktualna jednostka teraz”.
+
+Autor, którego przypisania nie da się zakończyć dzień przed wybraną datą
+(bo zaczyna się w tej dacie lub później), jest pomijany w całości; podgląd
+podaje powód.
+
+Strona autora z jednostki, której nie chcesz pokazywać jako profilu
+pracownika (np. zleceniowcy), może zostać schowana: odznacz w formularzu
+autora *Pokazuj w wyszukiwaniu*, *Pokazuj w indeksie autorów* i *Pokazuj
+stronę autora* albo użyj na liście autorów akcji **„Ukryj wybranych autorów
+wszędzie”**. Autor zostaje w bazie i w opisach prac, ale jego nazwisko nie
+jest linkowane, a strona autora nie istnieje.
+
 ## Profil autora (zdjęcie, biogram, linki do profili)
 
 Dane prezentowane na publicznej
