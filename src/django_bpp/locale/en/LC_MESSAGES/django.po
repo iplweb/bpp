@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 00:58+0100\n"
+"POT-Creation-Date: 2026-12-18 01:03+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -340,6 +340,102 @@ msgstr ""
 msgid "Save and continue editing"
 msgstr ""
 
+#: django_bpp/templates/bare.html:11
+msgid "SERWER TESTOWY"
+msgstr "TEST SERVER"
+
+#: django_bpp/templates/bare.html:13 django_bpp/templates/bare.html:32
+#, python-format
+msgid "Bibliografia Publikacji %(skrot)s"
+msgstr "Bibliography of Publications %(skrot)s"
+
+#: django_bpp/templates/bare.html:23
+#, python-format
+msgid "Bibliografia Publikacji Pracowników %(nazwa)s — baza publikacji naukowych."
+msgstr "Bibliography of Publications of %(nazwa)s — a database of research publications."
+
+#: django_bpp/templates/bare.html:197
+msgid "Przejdź do głównej zawartości"
+msgstr "Skip to main content"
+
+#: django_bpp/templates/base.html:130
+msgid "SERWER TESTOWY - ZMIANY MOGĄ BYĆ NADPISANE BEZ OSTRZEŻENIA"
+msgstr "TEST SERVER - CHANGES MAY BE OVERWRITTEN WITHOUT WARNING"
+
+#: django_bpp/templates/base.html:142
+msgid "Twoje hasło uległo przeterminowaniu. Proszę, zmień je używając poniższego formularza."
+msgstr "Your password has expired. Please change it using the form below."
+
+#: django_bpp/templates/base_footer.html:7 django_bpp/templates/base_footer.html:12
+msgid "deklaracja dostępności"
+msgstr "accessibility statement"
+
+#: django_bpp/templates/base_footer.html:15
+msgid "licencje"
+msgstr "licences"
+
+#: django_bpp/templates/base_footer.html:18
+#, python-format
+msgid "zalogowany/a jako %(uzytkownik)s"
+msgstr "logged in as %(uzytkownik)s"
+
+#: django_bpp/templates/base_footer.html:20 django_bpp/templates/base_footer.html:46
+msgid "Oprogramowanie"
+msgstr "Software"
+
+#: django_bpp/templates/base_footer.html:21
+msgid "wersja"
+msgstr "version"
+
+#: django_bpp/templates/base_footer.html:28
+#, python-format
+msgid ""
+"Dokument wygenerowano przy pomocy systemu Bibliografia Publikacji Pracowników w "
+"wersji <strong>%(wersja_bpp)s</strong> dnia <strong>%(dzien)s o godzinie "
+"%(godzina)s</strong>"
+msgstr ""
+"Document generated with Bibliografia Publikacji Pracowników version "
+"<strong>%(wersja_bpp)s</strong> on <strong>%(dzien)s at %(godzina)s</strong>"
+
+#: django_bpp/templates/base_footer.html:34
+#, python-format
+msgid "przez użytkownika <strong>%(uzytkownik)s</strong>"
+msgstr "by user <strong>%(uzytkownik)s</strong>"
+
+#: django_bpp/templates/base_footer.html:43
+#, python-format
+msgid "Baza danych &copy; %(rok)s Biblioteka Główna %(uczelnia)s."
+msgstr "Database &copy; %(rok)s Main Library, %(uczelnia)s."
+
+#: django_bpp/templates/cookielaw/rejectable.html:8
+msgid "Zgoda na pliki cookie"
+msgstr "Cookie consent"
+
+#: django_bpp/templates/cookielaw/rejectable.html:16
+msgid ""
+"<strong>Ciasteczka.</strong> Używamy ich, żeby zapamiętać Twoje ustawienia i policzyć"
+" odwiedziny. Odmowa też zostawia ciasteczko — bez niego nie zapamiętalibyśmy Twojej "
+"decyzji."
+msgstr ""
+"<strong>Cookies.</strong> We use them to remember your settings and count visits. "
+"Declining also stores a cookie — without it we could not remember your decision."
+
+#: django_bpp/templates/cookielaw/rejectable.html:26
+msgid "Co naprawdę robią pliki cookie?"
+msgstr "What do cookies really do?"
+
+#: django_bpp/templates/cookielaw/rejectable.html:36
+msgid "Otwiera się w nowej karcie"
+msgstr "Opens in a new tab"
+
+#: django_bpp/templates/cookielaw/rejectable.html:45
+msgid "Zgadzam się"
+msgstr "I agree"
+
+#: django_bpp/templates/cookielaw/rejectable.html:47
+msgid "Nie zgadzam się"
+msgstr "I do not agree"
+
 #: django_bpp/templates/django_countdown/countdown_banner.html:18
 msgid "Scheduled maintenance is planned. The system will stop responding in:"
 msgstr ""
@@ -429,6 +525,82 @@ msgid ""
 "unchecked to use the system-wide default."
 msgstr ""
 
+#: django_bpp/templates/global_search_modal.html:132
+msgid "Wyszukiwanie globalne"
+msgstr "Global search"
+
+#: django_bpp/templates/global_search_modal.html:135
+msgid "Zamknij wyszukiwanie"
+msgstr "Close search"
+
+#: django_bpp/templates/global_search_modal.html:137
+msgid "Naciśnij <span class=\"keyboard-shortcut\">/</span> aby szukać"
+msgstr "Press <span class=\"keyboard-shortcut\">/</span> to search"
+
+#: django_bpp/templates/global_search_modal.html:142
+msgid "Wpisz, aby wyszukać... (minimum 3 znaki)"
+msgstr "Type to search... (at least 3 characters)"
+
+#: django_bpp/templates/global_search_modal.html:144
+msgid "Wpisz frazę do wyszukania"
+msgstr "Enter a search phrase"
+
+#: django_bpp/templates/global_search_modal.html:153
+msgid "Jak wyszukiwać?"
+msgstr "How to search?"
+
+#: django_bpp/templates/global_search_modal.html:157
+msgid "Wyszukiwanie od początku wyrazu:"
+msgstr "Matching from the start of a word:"
+
+#: django_bpp/templates/global_search_modal.html:159
+msgid ""
+"Wyraz <code>preane</code> znajdzie \"preanestetyczny\", ale <code>anestetyczny</code>"
+" nie znajdzie tego słowa (wyszukiwanie patrzy tylko na początek wyrazów)"
+msgstr ""
+"The word <code>preane</code> finds \"preanesthetic\", but <code>anesthetic</code> "
+"does not find it (search only looks at the beginning of words)"
+
+#: django_bpp/templates/global_search_modal.html:167
+msgid "Wykluczanie słów (znak minus):"
+msgstr "Excluding words (minus sign):"
+
+#: django_bpp/templates/global_search_modal.html:169
+msgid ""
+"Poprzedzenie wyrazu znakiem <code>-</code> znajdzie wszystkie tytuły NIE zawierające "
+"danego słowa, np. <code>-onkologia</code> znajdzie prace bez słowa \"onkologia\""
+msgstr ""
+"Putting <code>-</code> before a word finds all titles that do NOT contain it, e.g. "
+"<code>-oncology</code> finds works without the word \"oncology\""
+
+#: django_bpp/templates/global_search_modal.html:177
+msgid "Wyszukiwanie całych fraz (cudzysłów):"
+msgstr "Exact phrases (quotation marks):"
+
+#: django_bpp/templates/global_search_modal.html:179
+msgid ""
+"Cudzysłów powoduje szukanie całych ciągów znaków w tej samej kolejności. Np. "
+"<code>\"Uniwersytet Medyczny\"</code> wyszuka tylko prace z dokładnie tą nazwą, "
+"podczas gdy wpisanie bez cudzysłowu może znaleźć \"Medyczny Uniwersytet\""
+msgstr ""
+"Quotation marks search for the whole phrase in the same order. E.g. <code>\"Medical "
+"University\"</code> finds only works with exactly this name, while typing it without "
+"quotation marks may also find \"University Medical\""
+
+#: django_bpp/templates/global_search_modal.html:188
+msgid "Nawigacja klawiaturą:"
+msgstr "Keyboard navigation:"
+
+#: django_bpp/templates/global_search_modal.html:190
+msgid ""
+"Użyj <code>/</code> aby otworzyć wyszukiwanie, strzałek <code>↑</code> <code>↓</code>"
+" do nawigacji po wynikach, <code>ENTER</code> aby przejść do wybranej pozycji, lub "
+"<code>ESC</code> aby zamknąć okno"
+msgstr ""
+"Use <code>/</code> to open search, the <code>↑</code> <code>↓</code> arrows to move "
+"through results, <code>ENTER</code> to go to the selected item, or <code>ESC</code> "
+"to close the window"
+
 #: django_bpp/templates/multiseek/report-body-list.html:59
 #: django_bpp/templates/multiseek/report-body-table.html:83
 msgid "No elements"
@@ -503,6 +675,143 @@ msgstr ""
 #: importer_publikacji/templates/admin/wzbogacanie/porownanie.html:6
 msgid "Django site admin"
 msgstr ""
+
+#: django_bpp/templates/search_banner.html:9
+msgid ""
+"Wciśnij klawisz <kbd>/</kbd> (ukośnik) aby szybko znaleźć publikacje, autora, zakład,"
+" jednostkę..."
+msgstr ""
+"Press the <kbd>/</kbd> (slash) key to quickly find publications, authors, "
+"departments, units..."
+
+#: django_bpp/templates/search_banner.html:14
+msgid "Zamknij"
+msgstr "Close"
+
+#: django_bpp/templates/top_bar.html:2
+msgid "Główna nawigacja"
+msgstr "Main navigation"
+
+#: django_bpp/templates/top_bar.html:9
+msgid "Otwórz menu nawigacyjne"
+msgstr "Open navigation menu"
+
+#: django_bpp/templates/top_bar.html:11
+msgid "Menu"
+msgstr "Menu"
+
+#: django_bpp/templates/top_bar.html:27
+msgid "Strona główna"
+msgstr "Home page"
+
+#: django_bpp/templates/top_bar.html:33
+msgid "szukaj"
+msgstr "search"
+
+#: django_bpp/templates/top_bar.html:38
+msgid "szybko"
+msgstr "quick"
+
+#: django_bpp/templates/top_bar.html:39
+msgid "Skrót klawiszowy: ukośnik"
+msgstr "Keyboard shortcut: slash"
+
+#: django_bpp/templates/top_bar.html:45
+msgid "precyzyjnie"
+msgstr "advanced"
+
+#: django_bpp/templates/top_bar.html:59
+msgid "przeglądaj"
+msgstr "browse"
+
+#: django_bpp/templates/top_bar.html:63
+msgid "autorzy"
+msgstr "authors"
+
+#: django_bpp/templates/top_bar.html:64
+msgid "źródła"
+msgstr "sources"
+
+#: django_bpp/templates/top_bar.html:65
+msgid "wydawcy"
+msgstr "publishers"
+
+#: django_bpp/templates/top_bar.html:66
+msgid "wg roku"
+msgstr "by year"
+
+#: django_bpp/templates/top_bar.html:70
+msgid "raporty"
+msgstr "reports"
+
+#: django_bpp/templates/top_bar.html:86
+msgid "ranking autorów"
+msgstr "author ranking"
+
+#: django_bpp/templates/top_bar.html:95
+msgid "ewaluacja"
+msgstr "evaluation"
+
+#: django_bpp/templates/top_bar.html:113
+msgid "raport slotów - autor"
+msgstr "slot report - author"
+
+#: django_bpp/templates/top_bar.html:116
+msgid "raport slotów - zerowy"
+msgstr "slot report - zero"
+
+#: django_bpp/templates/top_bar.html:120
+msgid "raport slotów - uczelnia"
+msgstr "slot report - university"
+
+#: django_bpp/templates/top_bar.html:121
+msgid "raport slotów - ewaluacja"
+msgstr "slot report - evaluation"
+
+#: django_bpp/templates/top_bar.html:122
+msgid "raport ewaluacja - upoważnienia"
+msgstr "evaluation report - authorisations"
+
+#: django_bpp/templates/top_bar.html:198 django_bpp/templates/top_bar.html:319
+#: django_bpp/templates/top_bar.html:334
+msgid "redagowanie"
+msgstr "editing"
+
+#: django_bpp/templates/top_bar.html:263
+msgid "konto"
+msgstr "account"
+
+#: django_bpp/templates/top_bar.html:268
+msgid "mój profil"
+msgstr "my profile"
+
+#: django_bpp/templates/top_bar.html:272
+msgid "zmiana hasła"
+msgstr "change password"
+
+#: django_bpp/templates/top_bar.html:284
+msgid "wyloguj"
+msgstr "log out"
+
+#: django_bpp/templates/top_bar.html:303 django_bpp/templates/top_bar.html:325
+msgid "zaloguj"
+msgstr "log in"
+
+#: django_bpp/templates/top_bar.html:307 django_bpp/templates/top_bar.html:310
+msgid "logowanie instytucjonalne"
+msgstr "institutional login"
+
+#: django_bpp/templates/top_bar.html:314 django_bpp/templates/top_bar.html:331
+msgid "logowanie ORCID"
+msgstr "ORCID login"
+
+#: django_bpp/templates/top_bar.html:317
+msgid "logowanie BPP"
+msgstr "BPP login"
+
+#: django_bpp/templates/top_bar.html:328
+msgid "logowanie"
+msgstr "login"
 
 #: mcp_server/instrukcje.py:80
 msgid ""

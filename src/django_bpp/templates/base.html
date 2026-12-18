@@ -1,5 +1,5 @@
 {% extends "bare.html" %}
-{% load static static cache just_single_quotes bpp_version crispy_forms_tags %}
+{% load i18n static cache just_single_quotes bpp_version crispy_forms_tags %}
 
 {% block extrahead %}
     {% if ROLLBAR_CLIENT %}
@@ -68,7 +68,7 @@
             <button
                 type="button"
                 class="close-button"
-                aria-label="Zamknij powiadomienie"
+                aria-label="{% translate "Zamknij powiadomienie" %}"
                 data-close>
              <span aria-hidden="true">&times;</span>
              </button>
@@ -126,7 +126,7 @@
                     {% if DJANGO_BPP_ENABLE_TEST_CONFIGURATION %}
                         <div class="test-server-banner hide-on-print">
                             <span class="fi-alert"></span>
-                            <span>SERWER TESTOWY - ZMIANY MOGĄ BYĆ NADPISANE BEZ OSTRZEŻENIA</span>
+                            <span>{% translate "SERWER TESTOWY - ZMIANY MOGĄ BYĆ NADPISANE BEZ OSTRZEŻENIA" %}</span>
                             <span class="fi-alert"></span>
                         </div>
                     {% endif %}
@@ -138,9 +138,9 @@
                             <div class="grid-x align-center">
                                 <div class="large-6 medium-8 small-12 cell">
 
-                                    <div class='callout primary'>Twoje hasło uległo przeterminowaniu.
+                                    <div class='callout primary'>{% blocktranslate trimmed %}Twoje hasło uległo przeterminowaniu.
                                         Proszę, zmień je używając poniższego formularza.
-                                    </div>
+                                    {% endblocktranslate %}</div>
                                     <form action="." method="post">{% csrf_token %}
                                         {% crispy form %}{% if next %}
                                             <input type="hidden" name="next" value="{{ next }}"/>{% endif %}

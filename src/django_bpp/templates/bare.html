@@ -8,9 +8,9 @@
     <meta http-equiv="X-UA-Compatible" content="IE=10">
     {% load static %}
     {% load compress %}
-    <title>{% if DJANGO_BPP_ENABLE_TEST_CONFIGURATION %}** SERWER TESTOWY ** {% endif %}{% block title %}{% block extratitle %}
+    <title>{% if DJANGO_BPP_ENABLE_TEST_CONFIGURATION %}** {% translate "SERWER TESTOWY" %} ** {% endif %}{% block title %}{% block extratitle %}
     {% endblock %}
-        - Bibliografia Publikacji {{ uczelnia.skrot }}
+        - {% blocktranslate with skrot=uczelnia.skrot %}Bibliografia Publikacji {{ skrot }}{% endblocktranslate %}
     {% endblock %}</title>
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -20,7 +20,7 @@
     {# publikacji, autor) nadpisują blok własnym, konkretnym opisem. #}
     {% block meta_description %}
         <meta name="description"
-              content="Bibliografia Publikacji Pracowników {{ uczelnia.nazwa|default:uczelnia.skrot }} — baza publikacji naukowych."/>
+              content="{% blocktranslate with nazwa=uczelnia.nazwa|default:uczelnia.skrot %}Bibliografia Publikacji Pracowników {{ nazwa }} — baza publikacji naukowych.{% endblocktranslate %}"/>
     {% endblock %}
 
     {# SEO: link kanoniczny. Domyślnie pusty — strony, które mają #}
@@ -29,7 +29,7 @@
 
     {# SEO: Open Graph — podgląd przy udostępnianiu (FB/LinkedIn/Slack). #}
     {% block opengraph %}
-        <meta property="og:site_name" content="Bibliografia Publikacji {{ uczelnia.skrot }}"/>
+        <meta property="og:site_name" content="{% blocktranslate with skrot=uczelnia.skrot %}Bibliografia Publikacji {{ skrot }}{% endblocktranslate %}"/>
         <meta property="og:type" content="website"/>
         {% if request %}<meta property="og:url" content="{{ request.build_absolute_uri }}"/>{% endif %}
     {% endblock %}
@@ -194,7 +194,7 @@
 {# djlint:off H025 #}
 <body>
 {# djlint:on H025 #}
-{% block skip_link %}<a href="#main-content" class="skip-link">Przejdź do głównej zawartości</a>{% endblock %}
+{% block skip_link %}<a href="#main-content" class="skip-link">{% translate "Przejdź do głównej zawartości" %}</a>{% endblock %}
 {% block body %}
 {% endblock %}
 {# Inicjalizacja Foundation — NA KOŃCU body, po ready-ach z treści strony. #}

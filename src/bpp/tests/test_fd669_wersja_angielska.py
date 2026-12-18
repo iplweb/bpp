@@ -150,3 +150,63 @@ def test_plik_en_kompiluje_sie_bez_bledow_formatu(tmp_path, monkeypatch, setting
     settings.LOCALE_PATHS = [str(tmp_path / "locale")]
     call_command("compilemessages", locale=["en"], verbosity=0)
     assert (kopia / "django.mo").stat().st_size > 0
+
+
+# --- Wspólne elementy strony (menu, stopka, okno wyszukiwania) ----------------
+
+
+@pytest.mark.django_db
+def test_wspolne_elementy_po_angielsku(strona_glowna):
+    tresc = strona_glowna("en")
+    for tekst in (
+        "Skip to main content",
+        "Main navigation",
+        "> browse</a>",
+        "authors</a>",
+        "units</a>",
+        "Global search",
+        "How to search?",
+        ">licences</a>",
+        "Bibliography of Publications",
+    ):
+        assert tekst in tresc, tekst
+
+
+@pytest.mark.django_db
+def test_wspolne_elementy_po_polsku_bez_zmian(strona_glowna):
+    for tresc in (strona_glowna(), strona_glowna("pl")):
+        for tekst in (
+            "Przejdź do głównej zawartości",
+            "Główna nawigacja",
+            "> przeglądaj</a>",
+            "autorzy</a>",
+            "jednostki</a>",
+            "Wyszukiwanie globalne",
+            "Jak wyszukiwać?",
+        ):
+            assert tekst in tresc, tekst
+        assert "Skip to main content" not in tresc
+
+
+@pytest.mark.parametrize(
+    "jezyk,lemat,liczba,oczekiwane",
+    [
+        ("en", "jednostka", "mnoga", "units"),
+        ("en", "wydział", None, "faculty"),
+        ("en", "Katedra", "mnoga", "departments"),
+        ("en", "coś-nieznanego", None, "coś-nieznanego"),
+        ("pl", "jednostka", "mnoga", "jednostki"),
+    ],
+)
+def test_odmiana_zalezna_od_jezyka(jezyk, lemat, liczba, oczekiwane):
+    from django.template import Context, Template
+    from django.utils import translation
+
+    szablon = Template(
+        '{% load odmiana %}{% odmien lemat "mianownik" liczba=liczba %}'
+        if liczba
+        else '{% load odmiana %}{% odmien lemat "mianownik" %}'
+    )
+    with translation.override(jezyk):
+        wynik = szablon.render(Context({"lemat": lemat, "liczba": liczba}))
+    assert wynik == oczekiwane
