@@ -9,9 +9,19 @@ w cache), więc dawne etykiety tłumaczymy także tutaj, przy odczycie.
 
 Sortowanie jest w formularzu zapisane NUMEREM pozycji na liście, nie
 etykietą, więc zmiana nazw kryteriów sortowania niczego nie psuje.
+
+FD 669 (wersja angielska): multiseek zapisuje w formularzu także OPERATOR
+— jako tekst w języku, w którym formularz zbudowano („równy” albo
+„equals”). Po przełączeniu języka strony operator z formularza przestaje
+pasować do listy operatorów pola i warunek przepada. Dlatego przy odczycie
+operator zapisany w innym języku interfejsu zamieniamy na ten sam operator
+w języku bieżącym (``_przetlumacz_warunek``); tak samo wartości „tak”/„nie”.
 """
 
 import json
+
+from django.conf import settings
+from django.utils import translation
 
 #: ``dawna etykieta: obecna etykieta``. „Punkty PK” i „Typ KBN” to nazwy
 #: sprzed migracji 0346; „…MNiSW/MEiN” — sprzed FD#527.
@@ -29,9 +39,57 @@ def aktualna_etykieta(nazwa):
     return DAWNE_ETYKIETY.get(nazwa, nazwa)
 
 
+def _tekst_w_biezacym_jezyku(teksty, tekst):
+    """``tekst`` z listy tłumaczonych ``teksty`` w bieżącym języku albo ``None``.
+
+    ``None``, gdy tekst już pasuje do bieżącego języka albo nie pasuje do
+    żadnego języka interfejsu (wtedy o błędzie decyduje dalszy kod
+    wyszukiwarki).
+    """
+    biezace = [str(t) for t in teksty]
+    if tekst in biezace:
+        return None
+    for kod, _nazwa in settings.LANGUAGES:
+        with translation.override(kod):
+            w_jezyku = [str(t) for t in teksty]
+        if tekst in w_jezyku:
+            return biezace[w_jezyku.index(tekst)]
+    return None
+
+
+def _przetlumacz_warunek(element):
+    """Operator (i wartość pola tak/nie) zapisane w innym języku interfejsu →
+    bieżący język. Porównujemy w obrębie JEDNEGO pola: różne pola mogą mieć
+    operatory o tym samym tekście. Zwraca ``True``, gdy coś zmieniono."""
+    # Import leniwy: rejestr importuje ten moduł.
+    from bpp.multiseek_registry import registry
+
+    pole = registry.field_by_name.get(element.get("field"))
+    if pole is None:
+        return False
+    zmieniono = False
+    operator = element.get("operator")
+    if pole.ops and isinstance(operator, str):
+        nowy = _tekst_w_biezacym_jezyku(pole.ops, operator)
+        if nowy is not None:
+            element["operator"] = nowy
+            zmieniono = True
+    # Stała lista wartości (np. „tak”/„nie” pól logicznych) też jest
+    # tłumaczona; listy z bazy (querysety, funkcje) zostawiamy w spokoju.
+    wartosci = getattr(pole, "values", None)
+    wartosc = element.get("value")
+    if isinstance(wartosci, (list, tuple)) and isinstance(wartosc, str):
+        nowa = _tekst_w_biezacym_jezyku(wartosci, wartosc)
+        if nowa is not None:
+            element["value"] = nowa
+            zmieniono = True
+    return zmieniono
+
+
 def _popraw_galaz(galaz):
-    """Podmienia dawne etykiety w (zagnieżdżonej) liście warunków formularza.
-    Zwraca ``True``, gdy coś zmieniono."""
+    """Podmienia dawne etykiety (i operatory z innego języka interfejsu) w
+    (zagnieżdżonej) liście warunków formularza. Zwraca ``True``, gdy coś
+    zmieniono."""
     zmieniono = False
     for element in galaz:
         if isinstance(element, list):
@@ -40,7 +98,10 @@ def _popraw_galaz(galaz):
             etykieta = element.get("field")
             if isinstance(etykieta, str) and etykieta in DAWNE_ETYKIETY:
                 element["field"] = DAWNE_ETYKIETY[etykieta]
+                etykieta = element["field"]
                 zmieniono = True
+            if isinstance(etykieta, str):
+                zmieniono = _przetlumacz_warunek(element) or zmieniono
     return zmieniono
 
 

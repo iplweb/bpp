@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load render_table from django_tables2 %}
 {% load static %}
 
@@ -8,8 +9,8 @@
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "bpp:ranking_autorow_formularz" %}">Ranking autorów</a></li>
-    <li class="current">Wyniki</li>
+    <li><a href="{% url "bpp:ranking_autorow_formularz" %}">{% translate "Ranking autorów" %}</a></li>
+    <li class="current">{% translate "Wyniki" %}</li>
 {% endblock %}
 
 {% block content %}
@@ -23,12 +24,12 @@
             </div>
 
             <div class="export-section">
-                <a data-pobieranie href="?{{ request.GET.urlencode }}&_export=xlsx" class="button export-button" title="Pobierz jako XLSX">
-                    <span class="fi-page-export"></span> Pobierz XLSX
+                <a data-pobieranie href="?{{ request.GET.urlencode }}&_export=xlsx" class="button export-button" title="{% translate "Pobierz jako XLSX" %}">
+                    <span class="fi-page-export"></span> {% translate "Pobierz XLSX" %}
                 </a>
                 <div class="export-dropdown">
-                    <button class="button dropdown-button" data-toggle="export-dropdown">
-                        Inne formaty <span class="fi-arrow-down"></span>
+                    <button type="button" class="button dropdown-button" data-toggle="export-dropdown">
+                        {% translate "Inne formaty" %} <span class="fi-arrow-down"></span>
                     </button>
                     <ul id="export-dropdown" class="dropdown-content" data-dropdown data-auto-focus="true">
                         <li><a data-pobieranie href="?{{ request.GET.urlencode }}&_export=csv">
@@ -51,18 +52,18 @@
         <div class="results-info">
             <p class="info-text">
                 <span class="fi-info"></span>
-                Zakres lat: <strong>{{ od_roku }} - {{ do_roku }}</strong>
+                {% translate "Zakres lat:" %} <strong>{{ od_roku }} - {{ do_roku }}</strong>
                 {% if jednostki %}
-                    | Jednostka: <strong>{{ jednostki.0.nazwa }}</strong>
+                    | {% translate "Jednostka:" %} <strong>{{ jednostki.0.nazwa }}</strong>
                 {% elif wydzialy %}
-                    | Wydział: <strong>{{ wydzialy.0.nazwa }}</strong>
+                    | {% translate "Wydział:" %} <strong>{{ wydzialy.0.nazwa }}</strong>
                 {% endif %}
             </p>
 
             {% if selected_charaktery %}
             <p class="filter-info">
                 <span class="fi-filter"></span>
-                <strong>Charakter formalny:</strong>
+                <strong>{% translate "Charakter formalny:" %}</strong>
                 {% for charakter in selected_charaktery %}{{ charakter.nazwa }}{% if not forloop.last %}, {% endif %}{% endfor %}
             </p>
             {% endif %}
@@ -70,7 +71,7 @@
             {% if selected_typy %}
             <p class="filter-info">
                 <span class="fi-filter"></span>
-                <strong>Typ MNiSW:</strong>
+                <strong>{% translate "Typ MNiSW:" %}</strong>
                 {% for typ in selected_typy %}{{ typ.nazwa }}{% if not forloop.last %}, {% endif %}{% endfor %}
             </p>
             {% endif %}

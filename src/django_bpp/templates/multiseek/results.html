@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load pagination_tags %}
+{% load i18n pagination_tags %}
 {% load static %}
 
 {% block extrahead %}
@@ -10,14 +10,14 @@
 {% endblock %}
 
 {% block extratitle %}
-    Rezultaty wyszukiwania
+    {% translate "Rezultaty wyszukiwania" %}
 {% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "multiseek:index" %}">Wyszukiwanie</a></li>
-    <li class="current">Rezultaty wyszukiwania ({{ paginator_count }}
-        rekordów)
+    <li><a href="{% url "multiseek:index" %}">{% translate "Wyszukiwanie" %}</a></li>
+    <li class="current">{% blocktranslate trimmed count licznik=paginator_count %}Rezultaty wyszukiwania ({{ licznik }} rekord){% plural %}Rezultaty wyszukiwania ({{ licznik }}
+        rekordów){% endblocktranslate %}
     </li>
 {% endblock %}
 

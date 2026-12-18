@@ -5,7 +5,7 @@
 {# html.unescape po strip_tags, więc może zawierać literalny '<'. #}
 {# CSS wyłącznie selektory elementowe — nh3.clean zdejmuje class/style #}
 {# z wstrzykniętego body. #}
-<html lang="pl">
+{% load i18n %}{% get_current_language as LANGUAGE_CODE %}<html lang="{{ LANGUAGE_CODE }}">
 <head>
 <meta charset="utf-8">
 <title>{{ report_title }}</title>
