@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 vi.mock("@sentry/browser", async (oryginal) => ({
     ...(await oryginal()),
     init: vi.fn(),
-    captureMessage: vi.fn(),
+    captureEvent: vi.fn(),
 }));
 
 const KONFIG = { dsn: "https://klucz@glitchtip.example.com/2" };
@@ -17,7 +17,7 @@ async function uruchom(userAgent) {
     vi.resetModules();
     const sentry = await import("@sentry/browser");
     sentry.init.mockClear();
-    sentry.captureMessage.mockClear();
+    sentry.captureEvent.mockClear();
     await import("../../src/bpp/static/bpp/js/bledy-przegladarki-entry.js");
     return sentry;
 }
@@ -43,7 +43,16 @@ describe("start SDK", () => {
                 "+http://www.baidu.com/search/spider.html)",
         );
         expect(sentry.init).not.toHaveBeenCalled();
-        expect(sentry.captureMessage).not.toHaveBeenCalled();
+        expect(sentry.captureEvent).not.toHaveBeenCalled();
+    });
+
+    test("podrobiony UA telefonu (BPP-FRONTEND-38) — bez init", async () => {
+        const sentry = await uruchom(
+            "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 " +
+                "(KHTML, like Gecko) Chrome/151.0.0.0 Mobile Safari/537.36",
+        );
+        expect(sentry.init).not.toHaveBeenCalled();
+        expect(sentry.captureEvent).not.toHaveBeenCalled();
     });
 
     test("zwykła przeglądarka — init i raport o braku jQuery", async () => {
@@ -52,9 +61,15 @@ describe("start SDK", () => {
                 "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
         );
         expect(sentry.init).toHaveBeenCalledTimes(1);
-        expect(sentry.captureMessage).toHaveBeenCalledWith(
-            "Paczka skryptów strony nie zadziałała (brak jQuery)",
-            expect.anything(),
+        expect(sentry.captureEvent).toHaveBeenCalledWith(
+            expect.objectContaining({
+                message: "Paczka skryptów strony nie zadziałała (brak jQuery)",
+                level: "error",
+                fingerprint: [
+                    "nieudane-zasoby",
+                    "Paczka skryptów strony nie zadziałała (brak jQuery)",
+                ],
+            }),
         );
     });
 });

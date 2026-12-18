@@ -47,3 +47,19 @@ export function raportOZasobach(okno) {
         },
     };
 }
+
+// Zdarzenie dla Sentry.captureEvent. NIE captureMessage: SDK v11 ma domyślnie
+// attachStacktrace: true, więc captureMessage doklejało syntetyczny wyjątek
+// bez typu, z ramkami zminifikowanej paczki. GlitchTip brał wtedy za tytuł
+// nazwę funkcji z ostatniej ramki („Ft”, BPP-FRONTEND-38) i grupował po
+// ramkach — oba rodzaje raportu ze wszystkich serwerów lądowały w jednym
+// błędzie. Samo zdarzenie z `message` ma tytuł równy komunikatowi, a
+// `fingerprint` rozdziela rodzaje raportu niezależnie od wersji paczki.
+export function zdarzenieRaportu(raport) {
+    return {
+        message: raport.message,
+        level: "error",
+        extra: raport.extra,
+        fingerprint: ["nieudane-zasoby", raport.message],
+    };
+}

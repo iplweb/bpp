@@ -233,11 +233,42 @@
     ];
     var WZORZEC_ROBOTA = new RegExp(WZORCE_ROBOTOW.join("|"), "i");
 
+    // Roboty z PODROBIONYM User-Agentem telefonu — przedstawiają się jak
+    // Chrome, ale w kształcie, którego prawdziwy Chrome nie wysyła.
+    // BPP-FRONTEND-38 (grudzień 2026, bpp.umlub.pl): scraper z ~12 tys. adresów
+    // IP i stałą listą 10 UA, któremu urywa się pobieranie głównej paczki
+    // skryptów — setki raportów „brak jQuery” i „django/grp is not defined”.
+    //
+    // - Chrome na iOS (CriOS) podaje pełną wersję („CriOS/159.0.8154.57”);
+    //   „CriOS/151.0.0.0” to wersja przepisana z UA Chrome'a na komputer.
+    // - Chrome na Androidzie od wersji 110 wysyła obcięty UA z zamrożonym
+    //   „Android 10; K” zamiast modelu telefonu. Model + „Chrome/1xx.0.0.0”
+    //   to sklejka. Starsze wersje (101–109: już .0.0.0, jeszcze z modelem)
+    //   i przeglądarki z dodatkowym znacznikiem (SamsungBrowser, EdgA, wv)
+    //   tu nie pasują — wzorzec jest zakotwiczony na całym UA.
+    //
+    // Sprawdzone na ruchu bpp.umlub.pl (238 tys. żądań HTML, 10–18.12.2026):
+    // ludzie wysyłali wyłącznie pełne CriOS i „Android 10; K”.
+    var PODROBIONE_UA = [
+        /CriOS\/\d+\.0\.0\.0 /,
+        new RegExp(
+            "^Mozilla/5\\.0 \\(Linux; Android [\\d.]+; (?!K\\))[^;)]+\\) " +
+                "AppleWebKit/537\\.36 \\(KHTML, like Gecko\\) " +
+                "Chrome/(?:1[1-9]|[2-9]\\d)\\d\\.0\\.0\\.0 (?:Mobile )?" +
+                "Safari/537\\.36$",
+        ),
+    ];
+
     function czyRobot(userAgent) {
         if (!userAgent || typeof userAgent !== "string") {
             return false;
         }
-        return WZORZEC_ROBOTA.test(userAgent);
+        return (
+            WZORZEC_ROBOTA.test(userAgent) ||
+            PODROBIONE_UA.some(function (wzorzec) {
+                return wzorzec.test(userAgent);
+            })
+        );
     }
 
     root.bppFiltryBledow = {
