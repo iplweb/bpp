@@ -1,6 +1,20 @@
 // Drobne helpery DOM budowane bez innerHTML — etykiety pochodzą z nazwisk
 // autorów (dane z bazy), więc nie wstrzykujemy ich jako HTML (XSS-safe).
 
+// Tłumaczenia (FD 669): katalog daje bundle BPP (jsi18n-pl.js +
+// jsi18n-en.js, window.gettext). Bez niego — polski tekst źródłowy.
+export function t(tekst) {
+    return window.gettext ? window.gettext(tekst) : tekst;
+}
+
+// Liczba mnoga z podstawieniem %(n)s.
+export function tn(pojedyncza, mnoga, n) {
+    const fmt = window.ngettext
+        ? window.ngettext(pojedyncza, mnoga, n)
+        : (n === 1 ? pojedyncza : mnoga);
+    return fmt.replace("%(n)s", String(n));
+}
+
 // Usuwa wszystkie dzieci elementu.
 export function wyczysc(el) {
     while (el.firstChild) {

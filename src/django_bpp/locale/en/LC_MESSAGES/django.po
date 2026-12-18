@@ -9485,3 +9485,342 @@ msgstr "Restore defaults"
 #: django_bpp/templates/panel_dostepnosci.html:74
 msgid "Ustawienia zapamiętuje tylko ta przeglądarka."
 msgstr "The settings are remembered only by this browser."
+
+# FD 669 — raporty i przegląd serwera testowego
+msgid "% dyscypliny 1"
+msgstr "% discipline 1"
+
+msgid "% dyscypliny 2"
+msgstr "% discipline 2"
+
+msgid "Afiliowana jednostka"
+msgstr "Affiliated unit"
+
+msgid "Afiliowany wydział"
+msgstr "Affiliated faculty"
+
+msgid "Akcja"
+msgstr "Action"
+
+msgid "Aktualny wydział"
+msgstr "Current faculty"
+
+msgid "Autor ewaluowany"
+msgstr "Evaluated author"
+
+msgid "Autorzy z dyscypliny"
+msgstr "Authors from the discipline"
+
+msgid "Brak zarejestrowanych powiązań — dane przeliczane są raz na dobę."
+msgstr "No recorded connections — the data is recalculated once a day."
+
+msgid "Dołączaj autorów z zerowymi slotami"
+msgstr "Include authors with zero slots"
+
+msgid "Drzewo (radialne)"
+msgstr "Tree (radial)"
+
+msgid "Dyscyplina 1"
+msgstr "Discipline 1"
+
+msgid "Dyscyplina 2"
+msgstr "Discipline 2"
+
+msgid "Dziel na jednostki i wydziały"
+msgstr "Split into units and faculties"
+
+msgid "Etykiety"
+msgstr "Labels"
+
+msgid "Funkcja"
+msgstr "Position"
+
+msgid "Głębokość sieci (poziomów bez klikania):"
+msgstr "Network depth (levels without clicking):"
+
+msgid "Głębokość sieci:"
+msgstr "Network depth:"
+
+msgid "ID publikacji"
+msgstr "Publication ID"
+
+msgid "Identyfikator ORCID"
+msgstr "ORCID identifier"
+
+msgid "Identyfikator w systemie kadrowym"
+msgstr "HR system identifier"
+
+msgid "Koncentryczny"
+msgstr "Concentric"
+
+msgid "Kwartyl SCOPUS"
+msgstr "SCOPUS quartile"
+
+msgid "Kwartyl WoS"
+msgstr "WoS quartile"
+
+msgid "Licencja OpenAccess"
+msgstr "Open Access licence"
+
+msgid "Liczba autorów z dyscypliny"
+msgstr "Number of authors from the discipline"
+
+msgid "Liczba wszystkich autorów"
+msgstr "Total number of authors"
+
+msgid "Liczby prac"
+msgstr "Number of works"
+
+msgid "Linki otwierają się w nowej karcie"
+msgstr "Links open in a new tab"
+
+msgid "Maks. współautorów na węzeł:"
+msgstr "Max. co-authors per node:"
+
+msgid "Minimalny PK"
+msgstr "Minimum PK"
+
+msgid "Odśwież układ"
+msgstr "Refresh layout"
+
+msgid "Ostatnio wygenerowane raporty:"
+msgstr "Recently generated reports:"
+
+msgid "Pobierz w formacie XLSX"
+msgstr "Download as XLSX"
+
+msgid "Pokazuj tylko prace z"
+msgstr "Show only works from"
+
+msgid "Pokaż nazwiska"
+msgstr "Show names"
+
+msgid "Pokaż nazwiska najważniejszych autorów (top 25 wg metryki)"
+msgstr "Show the names of the most important authors (top 25 by metric)"
+
+msgid "Pokaż powiązania między widocznymi autorami (poza drzewem)"
+msgstr "Show connections between visible authors (outside the tree)"
+
+msgid "Pokaż tylko współautorów z aktualną jednostką w tej uczelni"
+msgstr "Show only co-authors with a current unit at this institution"
+
+msgid "Powiązania w grupie"
+msgstr "Connections within the group"
+
+msgid "Profil"
+msgstr "Profile"
+
+msgid "Profil ORCID"
+msgstr "ORCID profile"
+
+msgid "Profil w PBN"
+msgstr "Profile in PBN"
+
+msgid "Przypomnienie:"
+msgstr "Reminder:"
+
+msgid "Punkty dla autora"
+msgstr "Points for the author"
+
+msgid "Radialny (pączek)"
+msgstr "Radial (bud)"
+
+msgid "Raport ewaluacja upoważnienia"
+msgstr "Evaluation report - authorisations"
+
+msgid "Raport slotów - uczelnia - lista dla"
+msgstr "Slot report - institution - list for"
+
+msgid "Raport slotów - uczelnia - za"
+msgstr "Slot report - institution - for"
+
+msgid "Raport slotów za"
+msgstr "Slot report for"
+
+msgid "Rodzaj raportu"
+msgstr "Report type"
+
+msgid "Rok (od–do)"
+msgstr "Year (from–to)"
+
+msgid "Sferyczne powłoki"
+msgstr "Spherical shells"
+
+msgid "Sieć powiązań 3D"
+msgstr "3D co-authorship network"
+
+msgid "Siłowy (chmura)"
+msgstr "Force-directed (cloud)"
+
+msgid "Siłowy (organiczny)"
+msgstr "Force-directed (organic)"
+
+msgid "Slot"
+msgstr "Slot"
+
+msgid "Suma punktów dla autora"
+msgstr "Sum of points for the author"
+
+msgid "Sumarycznego IF"
+msgstr "Total IF"
+
+msgid "Sumarycznego PK"
+msgstr "Total PK"
+
+msgid "System kadrowy ID"
+msgstr "HR system ID"
+
+msgid "Szukaj autora"
+msgstr "Search for an author"
+
+msgid "Tylko aktualnie zatrudnieni"
+msgstr "Currently employed only"
+
+msgid "Tytuł oryginalny"
+msgstr "Original title"
+
+msgid "Układ 3D"
+msgstr "3D layout"
+
+msgid "Upoważnienie PBN"
+msgstr "PBN authorisation"
+
+msgid "Usuń filtry"
+msgstr "Clear filters"
+
+msgid "Warstwy (poziomy)"
+msgstr "Layers (levels)"
+
+msgid "Widok 2D"
+msgstr "2D view"
+
+msgid "Widok 3D"
+msgstr "3D view"
+
+msgid "Wielkość koła wg"
+msgstr "Circle size by"
+
+msgid "Wszystkie źródła"
+msgstr "All sources"
+
+msgid "Wydruk alternatywnej dyscypliny autora"
+msgstr "Print the author's alternative discipline"
+
+msgid "Wydruk dyscypliny zgłoszonej dla publikacji"
+msgstr "Print the discipline declared for the publication"
+
+msgid "Wydrukuj wszystkie oświadczenia"
+msgstr "Print all statements"
+
+msgid "Wygeneruj"
+msgstr "Generate"
+
+msgid "Zamów nowy raport"
+msgstr "Order a new report"
+
+msgid "Zobacz sieć w 3D (obracana scena WebGL)"
+msgstr "See the network in 3D (rotating WebGL scene)"
+
+msgid "Zródło lub wydawnictwo nadrzędne"
+msgstr "Source or parent publication"
+
+msgid "[Przestarzałe] Identyfikator PBN"
+msgstr "[Deprecated] PBN identifier"
+
+msgid "dyscyplina rekordu"
+msgstr "record discipline"
+
+msgid "odznacz wszystko"
+msgstr "deselect all"
+
+msgid "pobierz PDF"
+msgstr "download PDF"
+
+msgid "pobierz XLS"
+msgstr "download XLS"
+
+msgid "poziom I"
+msgstr "level I"
+
+msgid "poziom II"
+msgstr "level II"
+
+msgid "spoza wykazu"
+msgstr "not on the list"
+
+msgid "nieokreślono"
+msgstr "not specified"
+
+msgid "wspólnych prac"
+msgstr "joint works"
+
+msgid "współautorzy z bieżącej uczelni"
+msgstr "co-authors from the current institution"
+
+msgid "wszystkie rekordy z punktacją dla dyscyplin za dany okres"
+msgstr "all records with scores for disciplines for the given period"
+
+msgid "wyeksportuj wszystkie prace"
+msgstr "export all works"
+
+msgid "zbieraj najkorzystniejsze prace do zadanej wielkości slotu"
+msgstr "collect the best works up to the given slot size"
+
+msgid "Średnio punktów dla autora na slot"
+msgstr "Average points for the author per slot"
+
+msgid "Źródło / informacje"
+msgstr "Source / information"
+
+msgid "Książka"
+msgstr "Book"
+
+msgid "Referat"
+msgstr "Conference paper"
+
+msgid "Gdy chcesz wygenerować wszystkie prace tego autora, pozostaw pole 'Slot' puste. "
+msgstr "If you want to generate all works of this author, leave the 'Slot' field empty. "
+
+msgid "Podaj wartość slota do którego chcesz zbierać prace. Wartość musi być większa od zera. "
+msgstr "Enter the slot value up to which works should be collected. The value must be greater than zero. "
+
+msgid "Podane parametry raportu nie przeszły walidacji. Spróbuj ponownie. "
+msgstr "The report parameters did not pass validation. Please try again. "
+
+msgid "Jeżeli chcesz eksportować wszystkie prace, to wielkość slotu nie ma znaczenia. Pozostaw to pole puste. "
+msgstr "If you want to export all works, the slot size does not matter. Leave this field empty. "
+
+msgid "Jeżeli chcesz zbierać prace do zadanej wielkości slotu, to musisz podać wielkość slotu, do którego zbierać prace. "
+msgstr "If you want to collect works up to a given slot size, you must enter the slot size to collect works up to. "
+
+msgid "Autor z zerowym slotem to autor, który ma na zadany okres czasu zadeklarowane dyscypliny,\n        ale nie posiada żadnych punktowanych prac w tych dyscyplinach. Jeżeli jednoczesnie podasz parametr\n         'minimalny PK' dla tego raportu, to prace z PK poniżej tego progu zostaną potraktowane jako \"zerowe\"\n         czyli bez punktacji. "
+msgstr "An author with a zero slot is an author who has disciplines declared for the given period but has no scored works in those disciplines. If you also set the 'minimum PK' parameter for this report, works with PK below that threshold will be treated as \"zero\", i.e. without points. "
+
+msgid "oglądasz raport wygenerowany na podstawie bazy danych w momencie %(started_on)s, czyli %(kiedy)s."
+msgstr "you are viewing a report generated from the database as of %(started_on)s, i.e. %(kiedy)s."
+
+msgid "od %(od_roku)s do %(do_roku)s, slot = %(slot)s, min pk = %(minimalny_pk)s, zamówiono %(created_on)s, ukończono %(finished_on)s"
+msgstr "from %(od_roku)s to %(do_roku)s, slot = %(slot)s, min PK = %(minimalny_pk)s, ordered %(created_on)s, finished %(finished_on)s"
+
+msgid "Raport slotów - %(autor)s za %(od_roku)s - %(do_roku)s"
+msgstr "Slot report - %(autor)s for %(od_roku)s - %(do_roku)s"
+
+msgid "za %(od_roku)s - %(do_roku)s"
+msgstr "for %(od_roku)s - %(do_roku)s"
+
+msgid "zbieranie najlepszych prac do %(slot)s slotu"
+msgid_plural "zbieranie najlepszych prac do %(slot)s slotów"
+msgstr[0] "collecting the best works up to %(slot)s slot"
+msgstr[1] "collecting the best works up to %(slot)s slots"
+
+msgid "Na każdym węźle pokazujemy najpierw współautorów z największą liczbą wspólnych publikacji. Klik w węzeł dowija jego dalszych współautorów."
+msgstr "On each node we first show the co-authors with the largest number of joint publications. Clicking a node expands its further co-authors."
+
+msgid "Najedź na węzeł, aby zobaczyć autora; najedź na linię, aby zobaczyć liczbę wspólnych publikacji. Kliknij węzeł, aby rozwinąć jego współautorów i otworzyć menu akcji. Wielkość koła odpowiada wybranej metryce (liczba prac / IF / PK), a grubość linii — liczbie wspólnych publikacji."
+msgstr "Hover over a node to see the author; hover over a line to see the number of joint publications. Click a node to expand its co-authors and open the action menu. The circle size reflects the chosen metric (number of works / IF / PK), and the line thickness — the number of joint publications."
+
+msgid "Pokazano część sieci — przy tej głębokości i liczbie współautorów sieć przekroczyła limit węzłów. Zmniejsz głębokość lub liczbę współautorów, aby zobaczyć węższy, pełny wycinek."
+msgstr "Only part of the network is shown — at this depth and number of co-authors the network exceeded the node limit. Reduce the depth or the number of co-authors to see a narrower, complete section."
+
+msgid "Obracaj scenę przeciągając tło, przybliżaj kółkiem myszy. Najedź na węzeł, aby zobaczyć autora; kliknij, aby dolecieć kamerą i otworzyć link do jego strony. Złapany węzeł można przeciągać — układ reaguje sprężyście. Kolor węzła odpowiada poziomowi sieci, wielkość — wybranej metryce, grubość linii — liczbie wspólnych publikacji."
+msgstr "Rotate the scene by dragging the background, zoom with the mouse wheel. Hover over a node to see the author; click to fly the camera to it and open a link to their page. A grabbed node can be dragged — the layout reacts elastically. The node colour reflects the network level, its size — the chosen metric, and the line thickness — the number of joint publications."
