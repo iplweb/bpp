@@ -527,8 +527,8 @@ i jego wyniki, pasek zgody na ciasteczka, strona główna z poradami, strony
 i indeksy autorów, jednostek, źródeł i wydawców (także wykresy „w latach”),
 strona publikacji, przeglądanie według lat, wyszukiwarka precyzyjna (nazwy
 pól i operatory, wyniki), ranking autorów, strona raportów i formularze
-raportów, strony błędów, strona licencji (same teksty licencji zostają
-w oryginale), strona **/mcp** (podłączanie asystenta AI) i ekran zgody przy
+raportów, strony błędów, panel i strona ułatwień dostępu, strona licencji
+(same teksty licencji zostają w oryginale), strona **/mcp** (podłączanie asystenta AI) i ekran zgody przy
 logowaniu asystenta.
 
 Po zalogowaniu (poza panelem redagowania) po angielsku są też: menu górne

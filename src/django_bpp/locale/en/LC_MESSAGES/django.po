@@ -9399,3 +9399,88 @@ msgstr "PDF file"
 #: zglos_publikacje/views.py:945
 msgid "Rodzaj i dostęp"
 msgstr "Type and access"
+
+#: bpp/templates/browse/ulatwienia_dostepu.html:5
+#: django_bpp/templates/panel_dostepnosci.html:16
+msgid "Ułatwienia dostępu"
+msgstr "Accessibility"
+
+#: django_bpp/templates/base_footer.html:16
+msgid "ułatwienia dostępu"
+msgstr "accessibility"
+
+#: bpp/templates/browse/ulatwienia_dostepu.html:16
+msgid ""
+"Te same ustawienia otwiera przycisk z ludzikiem na pasku menu. Zmieniają tylko "
+"wygląd stron w tej przeglądarce — nic nie trafia na serwer."
+msgstr ""
+"The same settings are opened by the button with a person icon in the menu bar. "
+"They only change how pages look in this browser — nothing is sent to the server."
+
+#: bpp/templates/browse/ulatwienia_dostepu.html:24
+msgid ""
+"Ustawienia na tej stronie wymagają JavaScriptu. Przeglądarka i system mają "
+"własne: powiększenie strony, wysoki kontrast, czcionki."
+msgstr ""
+"The settings on this page require JavaScript. Your browser and operating system "
+"have their own: page zoom, high contrast, fonts."
+
+#: django_bpp/templates/panel_dostepnosci.html:34
+msgid "Kolory"
+msgstr "Colours"
+
+#: django_bpp/templates/panel_dostepnosci.html:37
+msgid "Jasne"
+msgstr "Light"
+
+#: django_bpp/templates/panel_dostepnosci.html:38
+msgid "Ciemne"
+msgstr "Dark"
+
+#: django_bpp/templates/panel_dostepnosci.html:40
+msgid "Wysoki kontrast"
+msgstr "High contrast"
+
+#: django_bpp/templates/panel_dostepnosci.html:43
+msgid "Wielkość tekstu"
+msgstr "Text size"
+
+#: django_bpp/templates/panel_dostepnosci.html:52
+msgid "Czytanie"
+msgstr "Reading"
+
+#: django_bpp/templates/panel_dostepnosci.html:53
+msgid "Większe odstępy między wierszami i literami"
+msgstr "Larger line and letter spacing"
+
+#: django_bpp/templates/panel_dostepnosci.html:54
+msgid "Czytelna czcionka"
+msgstr "Readable font"
+
+#: django_bpp/templates/panel_dostepnosci.html:55
+msgid "Tekst do lewej, krótsze wiersze"
+msgstr "Left-aligned text, shorter lines"
+
+#: django_bpp/templates/panel_dostepnosci.html:56
+msgid "Podkreślone linki"
+msgstr "Underlined links"
+
+#: django_bpp/templates/panel_dostepnosci.html:59
+msgid "Klawiatura i ruch"
+msgstr "Keyboard and motion"
+
+#: django_bpp/templates/panel_dostepnosci.html:60
+msgid "Wyraźne zaznaczenie przy obsłudze klawiaturą"
+msgstr "Clear focus indicator for keyboard navigation"
+
+#: django_bpp/templates/panel_dostepnosci.html:61
+msgid "Bez animacji"
+msgstr "No animations"
+
+#: django_bpp/templates/panel_dostepnosci.html:64
+msgid "Przywróć domyślne"
+msgstr "Restore defaults"
+
+#: django_bpp/templates/panel_dostepnosci.html:74
+msgid "Ustawienia zapamiętuje tylko ta przeglądarka."
+msgstr "The settings are remembered only by this browser."

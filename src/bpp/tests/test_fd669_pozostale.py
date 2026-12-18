@@ -62,3 +62,24 @@ def test_strona_404_po_angielsku(client, uczelnia):
     assert "Page not found" in tresc
     tresc = _pobierz(client, "/bpp/nie-ma-takiej-strony/", "pl", status=404)
     assert "Nie znaleziono strony" in tresc
+
+
+@pytest.mark.django_db
+def test_ulatwienia_dostepu_po_angielsku(client, uczelnia):
+    url = reverse("bpp:browse_ulatwienia_dostepu")
+    tresc_pl = _pobierz(client, url)
+    assert "Wielkość tekstu" in tresc_pl
+    assert "Przywróć domyślne" in tresc_pl
+
+    tresc = _pobierz(client, url, "en")
+    for tekst in [
+        "<h1>Accessibility</h1>",
+        "Text size",
+        "High contrast",
+        "Restore defaults",
+        "The settings are remembered only by this browser.",
+        ">accessibility</a>",
+    ]:
+        assert tekst in tresc, tekst
+    for tekst in ["Ułatwienia dostępu", "Wielkość tekstu", "Przywróć domyślne"]:
+        assert tekst not in tresc, tekst
