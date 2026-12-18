@@ -484,6 +484,70 @@ describe("doScss", () => {
     });
 });
 
+describe("szerokość treści", () => {
+    // max-width z pierwszej reguły o dokładnie takim selektorze, która go ustawia.
+    function maxWidth(css, selektor) {
+        const esc = selektor.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const re = new RegExp("(?:^|[{}])" + esc + "\\{([^}]*)\\}", "g");
+        for (const m of css.matchAll(re)) {
+            const w = m[1].match(/max-width:([^;]+)/);
+            if (w) return w[1];
+        }
+        return undefined;
+    }
+
+    test("brak klucza (stary motyw) = standardowa 1200 px", () => {
+        expect(M.normalizuj({}).szerokosc_tresci).toBe("standardowa");
+        expect(M.doScss(PEŁNY)).not.toContain("$grid-container");
+        const css = kompiluj(PEŁNY);
+        // PEŁNY: tekst „większy” (100%), więc rem-calc(1200) = 75rem.
+        expect(maxWidth(css, ".grid-container")).toBe("75rem");
+        expect(maxWidth(css, ".row")).toBe("75rem");
+        expect(maxWidth(css, "hr")).toBe("75rem");
+        expect(maxWidth(css, ".reveal")).toBe("75rem");
+    }, 30000);
+
+    test("standardowa przy tekście 92%: też 1200 px", () => {
+        const css = kompiluj({ ...PEŁNY, rozmiar_tekstu: "standardowy" });
+        const rem = parseFloat(maxWidth(css, ".grid-container"));
+        expect(rem * 16 * 0.92).toBeCloseTo(1200, 0);
+    }, 30000);
+
+    test.each([
+        ["wiekszy", 1],
+        ["standardowy", 0.92],
+    ])("szeroka: 1600 px (tekst %s), modal bez zmian", (rozmiar, mnoznik) => {
+        const konfig = { ...PEŁNY, rozmiar_tekstu: rozmiar, szerokosc_tresci: "szeroka" };
+        expect(M.waliduj(konfig)).toEqual([]);
+        const css = kompiluj(konfig);
+        for (const selektor of [".grid-container", ".row", "hr"]) {
+            const rem = parseFloat(maxWidth(css, selektor));
+            expect(rem * 16 * mnoznik).toBeCloseTo(1600, 0);
+        }
+        expect(parseFloat(maxWidth(css, ".reveal")) * 16 * mnoznik).toBeCloseTo(1200, 0);
+    }, 30000);
+
+    test("szeroka: boczny margines rośnie z oknem, standardowa bez zmian", () => {
+        const odstep = "max(.9375rem,2.5vw - max(0px, (100vw - 100rem) / 2))";
+        const margines =
+            "@media screen and (min-width: 64em){.grid-container:not(.full)" +
+            `{padding-left:${odstep};padding-right:${odstep}}}`;
+        // PEŁNY ma tekst „większy” (100%), więc 1600 px = 100 rem.
+        expect(kompiluj({ ...PEŁNY, szerokosc_tresci: "szeroka" })).toContain(margines);
+        const standardowa = kompiluj({ ...PEŁNY, szerokosc_tresci: "standardowa" });
+        expect(standardowa).not.toContain("2.5vw");
+    }, 60000);
+
+    test("bez limitu nie jest już do wyboru", () => {
+        expect(M.waliduj({ ...PEŁNY, szerokosc_tresci: "bez_limitu" })).not.toEqual([]);
+    });
+
+    test("nieznana wartość to błąd walidacji", () => {
+        const bledy = M.waliduj({ ...PEŁNY, szerokosc_tresci: "ogromna" });
+        expect(bledy.map((b) => b.pole)).toContain("szerokosc_tresci");
+    });
+});
+
 describe("kompilacja SCSS", () => {
     test("domyślny konfig", () => {
         const css = kompiluj({});
