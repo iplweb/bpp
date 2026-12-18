@@ -323,12 +323,11 @@
             etykieta: "Szerokość treści",
             opis:
                 "Jak szeroko rozkłada się treść na dużych monitorach. Standardowa " +
-                "to 1200 px (jak dotąd), szeroka 1600 px, bez limitu — cała " +
-                "szerokość okna. Na mniejszych ekranach bez różnicy.",
+                "to 1200 px (jak dotąd), szeroka 1600 px. Na mniejszych " +
+                "ekranach bez różnicy.",
             opcje: [
                 ["standardowa", "Standardowa (1200 px)"],
                 ["szeroka", "Szeroka (1600 px)"],
-                ["bez_limitu", "Bez limitu (cała szerokość okna)"],
             ],
             domyslnie: "standardowa",
         },
@@ -1788,17 +1787,13 @@
     // napis, zostaje rem-calc(1200) z _settings.scss. Modale
     // (`$reveal-max-width`) celowo bez zmian.
     function szerokoscTresciScss(k) {
-        var wartosc;
-        if (k.szerokosc_tresci === "bez_limitu") {
-            wartosc = "100%";
-        } else if (k.szerokosc_tresci === "szeroka") {
-            // Jak rem-calc(1600): rem od $global-font-size (92% albo 100%
-            // z 16 px), żeby szerokość rosła z czcionką jak standardowa.
-            var podstawa = 16 * (k.rozmiar_tekstu === "wiekszy" ? 1 : 0.92);
-            wartosc = Math.round((1600 / podstawa) * 10000) / 10000 + "rem";
-        } else {
+        if (k.szerokosc_tresci !== "szeroka") {
             return "";
         }
+        // Jak rem-calc(1600): rem od $global-font-size (92% albo 100%
+        // z 16 px), żeby szerokość rosła z czcionką jak standardowa.
+        var podstawa = 16 * (k.rozmiar_tekstu === "wiekszy" ? 1 : 0.92);
+        var wartosc = Math.round((1600 / podstawa) * 10000) / 10000 + "rem";
         return ["$grid-container", "$grid-row-width", "$hr-width"]
             .map(function (z) {
                 return z + ": " + wartosc + ";";

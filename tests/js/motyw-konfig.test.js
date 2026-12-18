@@ -527,13 +527,9 @@ describe("szerokość treści", () => {
         expect(parseFloat(maxWidth(css, ".reveal")) * 16 * mnoznik).toBeCloseTo(1200, 0);
     }, 30000);
 
-    test("bez limitu: cała szerokość okna, modal bez zmian", () => {
-        const css = kompiluj({ ...PEŁNY, szerokosc_tresci: "bez_limitu" });
-        expect(maxWidth(css, ".grid-container")).toBe("100%");
-        expect(maxWidth(css, ".row")).toBe("100%");
-        expect(maxWidth(css, "hr")).toBe("100%");
-        expect(maxWidth(css, ".reveal")).toBe("75rem");
-    }, 30000);
+    test("bez limitu nie jest już do wyboru", () => {
+        expect(M.waliduj({ ...PEŁNY, szerokosc_tresci: "bez_limitu" })).not.toEqual([]);
+    });
 
     test("nieznana wartość to błąd walidacji", () => {
         const bledy = M.waliduj({ ...PEŁNY, szerokosc_tresci: "ogromna" });
