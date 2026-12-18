@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  BPP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 02:25+0100\n"
+"POT-Creation-Date: 2026-12-18 06:48+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -1122,7 +1122,7 @@ msgid "Rodzaj"
 msgstr "Kind"
 
 #: bpp/templates/browse/_filtr_lata.html:6 bpp/templates/browse/lata.html:47
-#: bpp/templates/browse/uczelnia.html:145
+#: bpp/templates/browse/uczelnia.html:152
 msgid "Lata"
 msgstr "Years"
 
@@ -1390,7 +1390,7 @@ msgstr "Author page: %(autor)s"
 
 #: bpp/templates/browse/_sekcja_top_jednostki.html:5
 #: bpp/templates/browse/autor_sekcje/wyszukiwarka.html:33
-#: bpp/templates/browse/uczelnia.html:117
+#: bpp/templates/browse/uczelnia.html:124
 msgid "Jednostki"
 msgstr "Units"
 
@@ -1423,7 +1423,7 @@ msgstr "Search publications"
 # | msgid "autorzy"
 #: bpp/templates/browse/autor.html:10 bpp/templates/browse/autor_spoza_uczelni.html:18
 #: bpp/templates/browse/autorzy_modern_bordered.html:15
-#: bpp/templates/browse/uczelnia.html:96
+#: bpp/templates/browse/uczelnia.html:103
 msgid "Autorzy"
 msgstr "Authors"
 
@@ -2075,7 +2075,7 @@ msgid "Przeglądaj wg roku"
 msgstr "Browse by year"
 
 #: bpp/templates/browse/lata.html:12 bpp/templates/browse/lata.html:33
-#: bpp/templates/browse/uczelnia.html:534
+#: bpp/templates/browse/uczelnia.html:541
 msgid "Przeglądaj publikacje według roku"
 msgstr "Browse publications by year"
 
@@ -2510,103 +2510,109 @@ msgstr "See other years"
 msgid "Uczelnia"
 msgstr "University"
 
-#: bpp/templates/browse/uczelnia.html:55
+#: bpp/templates/browse/uczelnia.html:24 bpp/templates/browse/uczelnia.html:30
+#: django_bpp/templates/multiseek/print-logo.html:7
+#, python-format
+msgid "Logo %(uczelnia)s"
+msgstr "%(uczelnia)s logo"
+
+#: bpp/templates/browse/uczelnia.html:62
 msgid "Masz nową publikację? Zgłoś ją do bazy!"
 msgstr "Have a new publication? Submit it to the database!"
 
-#: bpp/templates/browse/uczelnia.html:65
+#: bpp/templates/browse/uczelnia.html:72
 #, python-format
 msgid "Cała baza to %(liczba)s rekordów. Oglądasz wycinek - rekordy od 2022r"
 msgstr ""
 "The whole database holds %(liczba)s records. You are viewing a subset - records from "
 "2022 onwards"
 
-#: bpp/templates/browse/uczelnia.html:69
+#: bpp/templates/browse/uczelnia.html:76
 msgid "Przeglądaj najnowsze prace"
 msgstr "Browse the latest works"
 
-#: bpp/templates/browse/uczelnia.html:74
+#: bpp/templates/browse/uczelnia.html:81
 msgid "Wyszukaj tekstem"
 msgstr "Text search"
 
-#: bpp/templates/browse/uczelnia.html:86
+#: bpp/templates/browse/uczelnia.html:93
 msgid "Przeglądaj bazę publikacji"
 msgstr "Browse the publication database"
 
-#: bpp/templates/browse/uczelnia.html:97
+#: bpp/templates/browse/uczelnia.html:104
 msgid "Przeglądaj według nazwiska autora"
 msgstr "Browse by author's surname"
 
-#: bpp/templates/browse/uczelnia.html:110
+#: bpp/templates/browse/uczelnia.html:117
 #, python-format
 msgid "Przeglądaj wg %(nazwa)s"
 msgstr "Browse by %(nazwa)s"
 
-#: bpp/templates/browse/uczelnia.html:118
+#: bpp/templates/browse/uczelnia.html:125
 msgid "Przeglądaj wg jednostki"
 msgstr "Browse by unit"
 
 # | msgid "źródła"
-#: bpp/templates/browse/uczelnia.html:127 bpp/templates/browse/zrodla.html:11
+#: bpp/templates/browse/uczelnia.html:134 bpp/templates/browse/zrodla.html:11
 #: bpp/templates/browse/zrodlo.html:11
 msgid "Źródła"
 msgstr "Sources"
 
 # | msgid "przeglądaj"
-#: bpp/templates/browse/uczelnia.html:128
+#: bpp/templates/browse/uczelnia.html:135
 msgid "Przeglądaj czasopisma"
 msgstr "Browse journals"
 
 # | msgid "wydawcy"
-#: bpp/templates/browse/uczelnia.html:136 bpp/templates/browse/wydawca.html:15
+#: bpp/templates/browse/uczelnia.html:143 bpp/templates/browse/wydawca.html:15
 #: bpp/templates/browse/wydawcy.html:12
 msgid "Wydawcy"
 msgstr "Publishers"
 
-#: bpp/templates/browse/uczelnia.html:137
+#: bpp/templates/browse/uczelnia.html:144
 msgid "Przeglądaj książki według wydawcy"
 msgstr "Browse books by publisher"
 
-#: bpp/templates/browse/uczelnia.html:146
+#: bpp/templates/browse/uczelnia.html:153
 msgid "Przeglądaj według roku wydania"
 msgstr "Browse by year of publication"
 
-#: bpp/templates/browse/uczelnia.html:161
+#: bpp/templates/browse/uczelnia.html:168
 msgid "Powrót do strony głównej"
 msgstr "Back to home page"
 
-#: bpp/templates/browse/uczelnia.html:203 bpp/templates/browse/uczelnia.html:261
+#: bpp/templates/browse/uczelnia.html:210 bpp/templates/browse/uczelnia.html:268
 msgid "Aktualności"
 msgstr "News"
 
-#: bpp/templates/browse/uczelnia.html:245 bpp/templates/browse/uczelnia.html:287
+#: bpp/templates/browse/uczelnia.html:252 bpp/templates/browse/uczelnia.html:294
 msgid "Czytaj więcej"
 msgstr "Read more"
 
-#: bpp/templates/browse/uczelnia.html:253
+#: bpp/templates/browse/uczelnia.html:260
 msgid "Brak opublikowanych aktualności."
 msgstr "No news published."
 
-#: bpp/templates/browse/uczelnia.html:302 bpp/templates/browse/uczelnia.html:341
-#: bpp/templates/browse/uczelnia.html:396 bpp/templates/browse/uczelnia.html:432
+#: bpp/templates/browse/uczelnia.html:309 bpp/templates/browse/uczelnia.html:348
+#: bpp/templates/browse/uczelnia.html:403 bpp/templates/browse/uczelnia.html:439
 #, python-format
 msgid "Wybierz %(co)s"
 msgstr "Choose a %(co)s"
 
 # | msgid "Bibliografia Publikacji %(skrot)s"
-#: bpp/templates/browse/uczelnia.html:491
+#: bpp/templates/browse/uczelnia.html:498
 msgid "Poznaj Bibliografię Publikacji Pracowników"
 msgstr "Discover BPP"
 
-#: bpp/templates/browse/uczelnia.html:515
+#: bpp/templates/browse/uczelnia.html:522
 msgid "Niedawno zaktualizowane rekordy"
 msgstr "Recently updated records"
 
-#: bpp/templates/browse/uczelnia.html:532
+#: bpp/templates/browse/uczelnia.html:539
 msgid "Zobacz wszystkie publikacje"
 msgstr "See all publications"
 
-#: bpp/templates/browse/uczelnia.html:545
+#: bpp/templates/browse/uczelnia.html:552
 msgid "Najnowsze rekordy ze streszczeniem"
 msgstr "Latest records with an abstract"
 

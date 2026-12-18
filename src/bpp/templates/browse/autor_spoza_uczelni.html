@@ -46,7 +46,7 @@
     <strong>{% translate "Autor spoza uczelni." %}</strong>
     {# Po polsku dopełniacz nazwy uczelni, po angielsku mianownik. #}
     {% get_current_language as jezyk_strony %}
-    {% if jezyk_strony == "en" %}{% firstof uczelnia.nazwa as nazwa_uczelni_autora %}{% else %}{% firstof uczelnia.nazwa_dopelniacz as nazwa_uczelni_autora %}{% endif %}
+    {% if jezyk_strony == "en" %}{% firstof uczelnia.nazwa_wyswietlana uczelnia.nazwa as nazwa_uczelni_autora %}{% else %}{% firstof uczelnia.nazwa_dopelniacz as nazwa_uczelni_autora %}{% endif %}
     {% blocktranslate trimmed with uczelnia=nazwa_uczelni_autora %}
     Ta osoba nie jest i nie była pracownikiem ani członkiem żadnej jednostki
     {{ uczelnia }} &mdash; występuje w bibliografii jako

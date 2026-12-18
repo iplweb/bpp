@@ -41,9 +41,9 @@
                     </h1>
                     {% include "browse/_jednostka_telefon.html" %}
 
-                    {% if jednostka.pokazuj_opis and jednostka.opis %}
+                    {% if jednostka.pokazuj_opis and jednostka.opis_wyswietlany %}
                         <div class="wydzial-description">
-                            {{ jednostka.opis|safe_opis }}
+                            {{ jednostka.opis_wyswietlany|safe_opis }}
                         </div>
                     {% endif %}
 
@@ -323,9 +323,9 @@
     {% endif %}
 
     <!-- Unit Description -->
-    {% if jednostka.pokazuj_opis and jednostka.opis %}
+    {% if jednostka.pokazuj_opis and jednostka.opis_wyswietlany %}
         <div class="callout jednostka__description">
-            {{ jednostka.opis|safe_opis }}
+            {{ jednostka.opis_wyswietlany|safe_opis }}
         </div>
     {% endif %}
 

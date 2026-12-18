@@ -63,7 +63,8 @@ def test_uczelnia_nazwa_dopelniacz_po_angielsku(uczelnia):
         assert uczelnia.nazwa_dopelniacz() == "Uniwersytetu Testowego"
         assert str(uczelnia) == "Uniwersytet Testowy"
     with translation.override("en"):
-        assert uczelnia.nazwa_dopelniacz() == "Test University"
+        # Forma dzierżawcza utworzona z nazwy angielskiej.
+        assert uczelnia.nazwa_dopelniacz() == "Test University's"
         assert str(uczelnia) == "Test University"
         # Bez nazwy angielskiej: mianownik polski, nie dopełniacz.
         uczelnia.nazwa_en = ""
@@ -238,7 +239,7 @@ def test_filtr_nazwa_slownika_i_czyszczenie_cache(charaktery_formalne):
 )
 def test_admin_fieldset_wersja_angielska(admin_client, url):
     tresc = admin_client.get(url).content.decode("utf-8")
-    assert "Wersja angielska" in tresc
+    assert 'data-grp-tab="en">EN<' in tresc
     assert 'name="nazwa_en"' in tresc
 
 

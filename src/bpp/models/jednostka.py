@@ -16,7 +16,7 @@ from django.db.models.query_utils import Q
 from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
 from django.urls.base import reverse
-from django.utils import timezone
+from django.utils import timezone, translation
 from mptt.fields import TreeForeignKey
 from mptt.managers import TreeManager
 from mptt.models import MPTTModel
@@ -185,6 +185,12 @@ class Jednostka(
     nazwa = models.CharField(max_length=512, unique=True)
     skrot = models.CharField("Skrót", max_length=128, unique=True)
     opis = HTMLField(blank=True, null=True)  # models.TextField(blank=True, null=True)
+    opis_en = HTMLField(
+        "Opis po angielsku",
+        blank=True,
+        default="",
+        help_text="Opis w angielskiej wersji strony jednostki. Puste = opis polski.",
+    )
     pokazuj_opis = models.BooleanField(
         default=True,
         help_text="Gdy to pole jest zaznaczone, system wyświetli pole 'Opis' na podstronie jednostki.",
@@ -289,11 +295,21 @@ class Jednostka(
         # Opis jest renderowany na publicznej stronie jednostki; sanityzujemy
         # także przy zapisie poza formularzem (import, ``objects.create()``).
         self.opis = sanityzuj_jesli_html(self.opis, safe_opis_html)
+        self.opis_en = sanityzuj_jesli_html(self.opis_en, safe_opis_html)
         return super().save(*args, **kwargs)
 
     def clean(self):
         super().clean()
         self.opis = sanityzuj_jesli_html(self.opis, safe_opis_html)
+        self.opis_en = sanityzuj_jesli_html(self.opis_en, safe_opis_html)
+
+    @property
+    def opis_wyswietlany(self):
+        """Opis w języku strony: po angielsku ``opis_en``, a bez niego polski
+        (FD 669)."""
+        if self.opis_en and translation.get_language() == "en":
+            return self.opis_en
+        return self.opis
 
     def get_absolute_url(self):
         return reverse("bpp:browse_jednostka", args=(self.slug,))

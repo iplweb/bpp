@@ -21,31 +21,38 @@
         {% if uczelnia.logo_www and uczelnia.logo_www|media_exists %}
             <div class="large-4 medium-2 cell">
                 <img src="/media/{{ uczelnia.logo_www }}"
-                     alt="Logo {{ uczelnia.nazwa_dopelniacz }}"
+                     alt="{% blocktranslate with uczelnia=uczelnia.nazwa_dopelniacz %}Logo {{ uczelnia }}{% endblocktranslate %}"
                 />
             </div>
         {% else %}
             <div class="large-4 medium-2 cell">
                 <img src="{% static 'images/bpp-icon.png' %}"
-                     alt="Logo {{ uczelnia.nazwa_dopelniacz }}"
+                     alt="{% blocktranslate with uczelnia=uczelnia.nazwa_dopelniacz %}Logo {{ uczelnia }}{% endblocktranslate %}"
                      class="uczelnia__logo-placeholder"
                 />
             </div>
         {% endif %}
         <div class="large-6 medium-10 cell">
+            {# FD 669: po angielsku najpierw forma dzierżawcza nazwy („X's”), potem tytuł. #}
+            {% get_current_language as jezyk_strony %}
             <h2>
-                {{ uczelnia.tytul_strony_glownej_wyswietlany|safe_opis }}<br/>
-                {{ uczelnia.nazwa_dopelniacz }}
+                {% if jezyk_strony == "en" %}
+                    {{ uczelnia.nazwa_dopelniacz }}<br/>
+                    {{ uczelnia.tytul_strony_glownej_wyswietlany|safe_opis }}
+                {% else %}
+                    {{ uczelnia.tytul_strony_glownej_wyswietlany|safe_opis }}<br/>
+                    {{ uczelnia.nazwa_dopelniacz }}
+                {% endif %}
             </h2>
         </div>
         <div class="large-12 cell">
             <div class="shaded-hr-div"></div>
         </div>
         {# FD#698: komunikat uczelni (Uczelnia → „Komunikat na stronie głównej”). #}
-        {% if uczelnia.komunikat_strony_glownej %}
+        {% if uczelnia.komunikat_strony_glownej_wyswietlany %}
             <div class="large-12 cell">
                 <div class="callout warning uczelnia__komunikat" role="status">
-                    {{ uczelnia.komunikat_strony_glownej|safe_opis }}
+                    {{ uczelnia.komunikat_strony_glownej_wyswietlany|safe_opis }}
                 </div>
             </div>
         {% endif %}

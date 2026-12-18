@@ -20,7 +20,7 @@ POMOC = (
     "Własne tłumaczenia angielskie TEKSTÓW INTERFEJSU (napisy, przyciski, "
     "komunikaty), które mają pierwszeństwo przed tłumaczeniem wbudowanym. "
     "Nie dotyczą danych z bazy — tytułów prac, nazw jednostek czy źródeł; "
-    "angielskie nazwy słowników wpisuje się w zakładkach „Wersja angielska” "
+    "angielskie nazwy słowników wpisuje się w zakładkach „EN” "
     "tych słowników. Zmiana jest widoczna na stronie po kilku sekundach."
 )
 

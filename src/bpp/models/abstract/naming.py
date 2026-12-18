@@ -107,12 +107,34 @@ class NazwaWDopelniaczu(models.Model):
         if not hasattr(self, "nazwa"):
             return self.nazwa_dopelniacz_field
         if _po_angielsku():
-            # Angielski nie ma dopełniacza: nazwa angielska, a bez niej
-            # polski mianownik („University of X” / „Uniwersytet X”).
-            return getattr(self, "nazwa_wyswietlana", self.nazwa)
+            return self.nazwa_dopelniacz_angielska()
         if self.nazwa_dopelniacz_field is None or self.nazwa_dopelniacz_field == "":
             return self.nazwa
         return self.nazwa_dopelniacz_field
+
+    def nazwa_dopelniacz_angielska(self):
+        """Forma dzierżawcza nazwy dla wersji angielskiej (FD 669): wpisana
+        w panelu (``nazwa_dopelniacz_en``), a bez niej utworzona z nazwy
+        angielskiej („Medical Institute” → „Medical Institute's”); bez
+        nazwy angielskiej — polski mianownik (nie doklejamy „'s” do
+        polskiej nazwy)."""
+        wpisana = getattr(self, "nazwa_dopelniacz_en", "")
+        if wpisana:
+            return wpisana
+        nazwa_en = getattr(self, "nazwa_en", "")
+        if nazwa_en:
+            return forma_dzierzawcza(nazwa_en)
+        return self.nazwa
+
+
+def forma_dzierzawcza(nazwa):
+    """Angielska forma dzierżawcza: „'s”, a po końcowym „s” sam apostrof."""
+    nazwa = nazwa.strip()
+    if nazwa.endswith(("'s", "’s", "'", "’")):
+        return nazwa
+    if nazwa.endswith("s"):
+        return nazwa + "'"
+    return nazwa + "'s"
 
 
 class DwaTytuly(models.Model):
