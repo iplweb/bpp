@@ -37,6 +37,9 @@ def _importer_users_queryset():
     ).distinct()
 
 
+MAX_DLUGOSC_TEKSTU = 500_000
+
+
 class FetchForm(forms.Form):
     """Formularz pobierania danych od dostawcy."""
 
@@ -54,6 +57,9 @@ class FetchForm(forms.Form):
         label="Dane publikacji",
         widget=forms.Textarea(attrs={"rows": 12, "cols": 80}),
         required=False,
+        # Wklejany BibTeX (także wiele rekordów naraz) — limit chroni parser
+        # i wyrażenia regularne przed tekstem rzędu megabajtów.
+        max_length=MAX_DLUGOSC_TEKSTU,
     )
     plik = forms.FileField(
         label="Plik PDF",

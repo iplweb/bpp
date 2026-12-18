@@ -67,7 +67,7 @@ class FakeSession:
         self.headers = {}
         self.zapytania = []
 
-    def get(self, url, params=None, timeout=None):
+    def get(self, url, params=None, timeout=None, **kwargs):
         assert url == f"{API}/discover/search/objects"
         self.zapytania.append(params["query"])
         res = mock.Mock()

@@ -222,7 +222,7 @@ def test_klient_liczy_i_pobiera_wszystkie_strony():
     session.headers = {}
     zapytania = []
 
-    def get(url, params=None, timeout=None):
+    def get(url, params=None, timeout=None, **kwargs):
         zapytania.append(params)
         res = mock.Mock()
         res.raise_for_status.return_value = None

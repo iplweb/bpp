@@ -12,6 +12,7 @@ import pytest
 from django.urls import reverse
 from model_bakery import baker
 
+from bpp.util import bezpieczny_http
 from importer_publikacji.models import ImportSession
 from importer_publikacji.providers import dspace
 from importer_publikacji.providers.www import WWWProvider, network
@@ -22,7 +23,7 @@ PUBLIC_IP = "93.184.216.34"
 
 @pytest.fixture
 def public_dns(monkeypatch):
-    monkeypatch.setattr(network, "_resolve_ips", lambda h: [PUBLIC_IP])
+    monkeypatch.setattr(bezpieczny_http, "rozwiaz_ipv4", lambda h: [PUBLIC_IP])
 
 
 def _ok_resp(body=b"<html><title>ok</title></html>"):
@@ -47,11 +48,14 @@ def _redirect(location):
     "url,expected",
     [
         ("https://example.com/a", "https://example.com/a"),
-        ("https://example.com:443/a", "https://example.com:443/a"),
+        # Postać kanoniczna: bez jawnego portu 443.
+        ("https://example.com:443/a", "https://example.com/a"),
         ("http://example.com/a?x=1", "https://example.com/a?x=1"),
         ("http://example.com:80/a", "https://example.com/a"),
         ("HTTP://example.com/a", "https://example.com/a"),
-        ("http://[2001:db8::1]/a", "https://[2001:db8::1]/a"),
+        # Nazwy hosta zamieniane na małe litery, IDN na punycode.
+        ("https://Example.COM/a", "https://example.com/a"),
+        ("https://zażółć.pl/a", "https://xn--za-6ja4f8n1l.pl/a"),
     ],
 )
 def test_https_only_accepts_and_upgrades(url, expected):
@@ -69,6 +73,20 @@ def test_https_only_accepts_and_upgrades(url, expected):
         "https://example.com:99999/",
         "ftp://example.com/",
         "file:///etc/hosts",
+        # Dane logowania, odwrotny ukośnik, IPv6 i adresy IP zamiast nazwy.
+        "https://user:pass@example.com/",
+        "https://example.com:443@evil.example/",
+        "http://user@example.com/",
+        "https://internal.corp\\@example.com/",
+        "https://example.com\\@internal.corp/",
+        "https://[2001:db8::1]/a",
+        "http://[2001:db8::1]/a",
+        "https://8.8.8.8/",
+        "https://134744072/",
+        "https://0x7f.1/",
+        "https://localhost/",
+        "https://example.com /a",
+        "https://exa\tmple.com/",
     ],
 )
 def test_https_only_rejects_other_schemes_and_ports(url):
@@ -99,7 +117,7 @@ def test_url_transport_error_message():
 
 def test_safe_get_https_works(public_dns, monkeypatch):
     get = MagicMock(return_value=_ok_resp())
-    monkeypatch.setattr(network.requests, "get", get)
+    monkeypatch.setattr(bezpieczny_http, "_wyslij_get", get)
 
     resp = network.safe_get("https://example.com/x")
     assert resp is not None
@@ -116,7 +134,7 @@ def test_safe_get_https_works(public_dns, monkeypatch):
 )
 def test_safe_get_refuses_non_https_443(public_dns, monkeypatch, url):
     get = MagicMock(return_value=_ok_resp())
-    monkeypatch.setattr(network.requests, "get", get)
+    monkeypatch.setattr(bezpieczny_http, "_wyslij_get", get)
 
     assert network.safe_get(url) is None
     get.assert_not_called()
@@ -133,7 +151,7 @@ def test_safe_get_refuses_non_https_443(public_dns, monkeypatch, url):
 )
 def test_safe_get_refuses_redirect_off_https_443(public_dns, monkeypatch, location):
     get = MagicMock(side_effect=[_redirect(location), _ok_resp()])
-    monkeypatch.setattr(network.requests, "get", get)
+    monkeypatch.setattr(bezpieczny_http, "_wyslij_get", get)
 
     assert network.safe_get("https://example.com/x") is None
     assert get.call_count == 1
@@ -141,7 +159,7 @@ def test_safe_get_refuses_redirect_off_https_443(public_dns, monkeypatch, locati
 
 def test_safe_get_follows_https_redirect(public_dns, monkeypatch):
     get = MagicMock(side_effect=[_redirect("https://other.example.com/y"), _ok_resp()])
-    monkeypatch.setattr(network.requests, "get", get)
+    monkeypatch.setattr(bezpieczny_http, "_wyslij_get", get)
 
     assert network.safe_get("https://example.com/x") is not None
     assert get.call_args[0][0] == "https://other.example.com/y"
@@ -181,7 +199,7 @@ def test_dspace_validate_identifier_rejects_port():
 
 def test_dspace_fetch_upgrades_http(public_dns, monkeypatch):
     get = MagicMock(return_value=_ok_resp(b'{"metadata": []}'))
-    monkeypatch.setattr(network.requests, "get", get)
+    monkeypatch.setattr(bezpieczny_http, "_wyslij_get", get)
     monkeypatch.setattr(dspace, "_fallback_to_www", lambda identifier: None)
 
     dspace.DSpaceProvider().fetch(f"http://repo.example.com/items/{UUID}")

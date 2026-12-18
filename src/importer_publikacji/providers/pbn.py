@@ -75,7 +75,9 @@ def _get_pbn_client(uczelnia):
         ),
         reporter=bpp_reporter,
     )
-    return PBNClient(transport)
+    from ..pbn_siec import utwardz_klienta_pbn
+
+    return utwardz_klienta_pbn(PBNClient(transport))
 
 
 def _identyfikator_osoby(wartosc) -> str:

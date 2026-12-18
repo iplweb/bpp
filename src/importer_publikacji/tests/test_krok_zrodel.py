@@ -409,3 +409,22 @@ def test_odrzucony_odpowiednik_pokazuje_tytul(importer_user):
     assert f"PBN UID {PRACA_PBN}" in tresc
     assert "Sprawdź w innych źródłach" in tresc
     assert "Sprawdź w PBN" not in tresc
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "mongo_id",
+    ["../../api/v1/other?x=1", "abc", UID + "&x=1", UID + "/", ""],
+)
+def test_ukryte_mongo_id_jest_sprawdzane(importer_client, importer_user, mongo_id):
+    """Ukryte pole ``mongo_id`` (wybór z listy) trafiało wprost do ścieżki
+    API PBN — teraz jak pole ręczne: tylko 24 znaki szesnastkowe."""
+    sesja = _sesja(importer_user)
+    with patch("importer_publikacji.views.pbn_search._select_pbn_equivalent") as wybor:
+        tresc = importer_client.post(
+            _url("pbn-select", sesja),
+            {"mongo_id": mongo_id},
+            HTTP_HX_REQUEST="true",
+        ).content.decode()
+    wybor.assert_not_called()
+    assert "Niepoprawny PBN UID" in tresc

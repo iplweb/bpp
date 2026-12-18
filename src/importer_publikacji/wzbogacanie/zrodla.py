@@ -247,23 +247,27 @@ def _klient_pbn_bez_ponowien(uczelnia, pbn_token=""):
 
     class TransportBezPonowien(RequestsTransport):
         def _make_get_request_with_retry(self, url, headers, max_retries=1):
-            return requests.get(
-                self.base_url + url, headers=headers, timeout=self.timeout
-            )
+            from ..pbn_siec import bezpieczny_get_pbn
+
+            return bezpieczny_get_pbn(self, url, headers)
 
         def authorize(self, base_url, app_id, app_token):
             if self.access_token:
                 return True
             raise AccessDeniedException(base_url, "Brak tokenu użytkownika PBN.")
 
-    return PBNClient(
-        TransportBezPonowien(
-            uczelnia.pbn_app_name,
-            uczelnia.pbn_app_token,
-            uczelnia.pbn_api_root,
-            user_token=pbn_token or None,
-            timeout=LIMIT_CZASU_PBN,
-            reporter=bpp_reporter,
+    from ..pbn_siec import utwardz_klienta_pbn
+
+    return utwardz_klienta_pbn(
+        PBNClient(
+            TransportBezPonowien(
+                uczelnia.pbn_app_name,
+                uczelnia.pbn_app_token,
+                uczelnia.pbn_api_root,
+                user_token=pbn_token or None,
+                timeout=LIMIT_CZASU_PBN,
+                reporter=bpp_reporter,
+            )
         )
     )
 
@@ -275,8 +279,12 @@ def odswiez_z_pbn(rekord, uczelnia) -> str:
     from pbn_api.models import Publication
     from pbn_integrator.utils.mongodb_ops import zapisz_mongodb
 
+    from ..pbn_siec import pbn_uid_lub_none
+
     if not rekord.pbn_uid_id:
         return "Rekord nie ma odpowiednika w PBN."
+    if pbn_uid_lub_none(rekord.pbn_uid_id) is None:
+        return "Rekord ma niepoprawny PBN UID."
     try:
         client = _klient_pbn_bez_ponowien(uczelnia)
     except ValueError:
@@ -325,8 +333,12 @@ def odswiez_profil_instytucji_z_pbn(rekord, uczelnia, pbn_token) -> str:
     from pbn_api.models import PublikacjaInstytucji_V2
     from pbn_integrator.utils import zapisz_publikacje_instytucji_v2
 
+    from ..pbn_siec import pbn_uid_lub_none
+
     if not rekord.pbn_uid_id or uczelnia is None or not uczelnia.pbn_uid_id:
         return ""
+    if pbn_uid_lub_none(rekord.pbn_uid_id) is None:
+        return "Rekord ma niepoprawny PBN UID."
     if not pbn_token:
         return (
             "Oznaczenie wersji przypiętej na profilu instytucji odświeża się "

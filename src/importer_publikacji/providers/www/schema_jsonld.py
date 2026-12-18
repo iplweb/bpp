@@ -1,8 +1,8 @@
 """Ekstrakcja danych z bloków Schema.org JSON-LD osadzonych w HTML."""
 
-import json
-
 from bs4 import BeautifulSoup
+
+from bpp.util.bezpieczny_http import wczytaj_json
 
 from .parsers import _clean_doi, _parse_author_name, _parse_year
 
@@ -13,8 +13,8 @@ def _extract_schema_jsonld(soup: BeautifulSoup) -> dict:
     scripts = soup.find_all("script", attrs={"type": "application/ld+json"})
     for script in scripts:
         try:
-            data = json.loads(script.string or "")
-        except (json.JSONDecodeError, TypeError):
+            data = wczytaj_json(script.string or "")
+        except (ValueError, TypeError):
             continue
 
         items = data if isinstance(data, list) else [data]

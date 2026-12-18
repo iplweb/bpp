@@ -185,10 +185,12 @@ def _szukaj_w_crossref(tytul, nazwiska) -> list[dict]:
 
     Osobna funkcja, żeby testy mogły podstawić odpowiedź bez sieci.
     """
+    from bpp.util import bezpieczny_http
     from importer_publikacji.zrodla import timeout_drugiego_zrodla
 
-    zapytanie = " ".join([tytul, *nazwiska[:5]])
-    odp = requests.get(
+    # Tytuł i nazwiska pochodzą z przesłanego PDF-a — przycinamy.
+    zapytanie = " ".join([tytul[:500], *(n[:100] for n in nazwiska[:5])])
+    odp = bezpieczny_http.get(
         CROSSREF_WORKS_URL,
         params={
             "query.bibliographic": zapytanie,
@@ -200,7 +202,10 @@ def _szukaj_w_crossref(tytul, nazwiska) -> list[dict]:
         timeout=timeout_drugiego_zrodla(),
     )
     odp.raise_for_status()
-    return (odp.json().get("message") or {}).get("items") or []
+    dane = bezpieczny_http.json_odpowiedzi(odp)
+    if not isinstance(dane, dict):
+        return []
+    return (dane.get("message") or {}).get("items") or []
 
 
 def _tytuly_crossref(wpis) -> list[str]:

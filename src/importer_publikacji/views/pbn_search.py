@@ -318,7 +318,13 @@ def _search_pbn_equivalents(session, user) -> dict:
     # Osie serwerowe — wymagają klienta PBN z tokenem operatora.
     client = None
     try:
-        client = uczelnia.pbn_client(user.pbn_token_dla(uczelnia)) if uczelnia else None
+        from ..pbn_siec import utwardz_klienta_pbn
+
+        client = (
+            utwardz_klienta_pbn(uczelnia.pbn_client(user.pbn_token_dla(uczelnia)))
+            if uczelnia
+            else None
+        )
     except Exception as e:
         logger.warning("Nie można utworzyć klienta PBN: %s", e)
         client = None
@@ -383,7 +389,10 @@ def _select_pbn_equivalent(session, user, mongo_id):
     żeby ``_link_pbn_uid`` mógł go powiązać przy tworzeniu, po czym zapisuje
     ``matched_data["pbn_mongo_id"]``. Zwraca ``True`` gdy wybór ustawiono.
     """
-    if not mongo_id:
+    from ..pbn_siec import pbn_uid_lub_none, utwardz_klienta_pbn
+
+    mongo_id = pbn_uid_lub_none(mongo_id)
+    if mongo_id is None:
         return False
 
     uczelnia = session.uczelnia
@@ -392,7 +401,7 @@ def _select_pbn_equivalent(session, user, mongo_id):
         return False
 
     try:
-        client = uczelnia.pbn_client(user.pbn_token_dla(uczelnia))
+        client = utwardz_klienta_pbn(uczelnia.pbn_client(user.pbn_token_dla(uczelnia)))
         data = client.get_publication_by_id(mongo_id)
     except Exception as e:
         logger.warning("Nie udało się pobrać rekordu PBN %s: %s", mongo_id, e)

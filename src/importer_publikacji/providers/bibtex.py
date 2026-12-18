@@ -256,6 +256,24 @@ def _get_field(fields_dict, key, default=""):
     return str(field_obj.value).strip()
 
 
+def _podziel_po_and(tekst: str) -> list[str]:
+    """Podziel listę osób BibTeX po słowie ``and`` stojącym między białymi
+    znakami. Liniowo: tokeny ``str.split()`` zamiast wyrażenia regularnego.
+    Biały znak wewnątrz części sprowadzamy do pojedynczej spacji (i tak
+    robi to później ``_clean_latex``)."""
+    czesci: list[str] = []
+    biezaca: list[str] = []
+    for token in tekst.split():
+        if token == "and" and biezaca:
+            czesci.append(" ".join(biezaca))
+            biezaca = []
+        else:
+            biezaca.append(token)
+    if biezaca:
+        czesci.append(" ".join(biezaca))
+    return czesci
+
+
 def _parse_authors(author_str: str) -> list[dict]:
     """Parsuj string autorów (albo redaktorów) BibTeX na listę dict."""
     if not author_str:
@@ -266,8 +284,10 @@ def _parse_authors(author_str: str) -> list[dict]:
     # znakiem — w realnych wpisach (czasopisma, Zotero) lista autorow jest
     # zwykle lamana na wiele linii ("... and\n   Nastepny, Autor"), wiec
     # literalne split(" and ") nie trafia i wszyscy autorzy laduja w jednym
-    # rekordzie (regresja Freshdesk #344). Dzielimy po \s+and\s+.
-    for part in re.split(r"\s+and\s+", author_str):
+    # rekordzie (regresja Freshdesk #344). Dzielimy po słowie „and” między
+    # białymi znakami — na tokenach, nie wyrażeniem ``\s+and\s+`` (to miało
+    # czas kwadratowy dla długich ciągów spacji).
+    for part in _podziel_po_and(author_str):
         part = part.strip()
         if not part:
             continue
@@ -333,7 +353,12 @@ def _clean_latex(text: str, keep_lines: bool = False) -> str:
     if not text:
         return ""
     text = _UNESCAPED_SPECIAL.sub(r"\\\1", text)
-    text = _LATEX_TO_TEXT.latex_to_text(text)
+    try:
+        text = _LATEX_TO_TEXT.latex_to_text(text)
+    except RecursionError:
+        # Złośliwie głęboko zagnieżdżone klamry — zamiast błędu 500 tekst
+        # bez klamer (bez interpretacji makr LaTeX-a).
+        text = text.replace("{", "").replace("}", "")
     text = text.replace("\xad", "")
     if not keep_lines:
         return " ".join(text.split())

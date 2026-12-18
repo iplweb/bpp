@@ -1100,7 +1100,7 @@ def test_niedostepny_pbn_nie_wstrzymuje_importu(importer_user, uczelnia):
     dostawca.fetch.return_value = _z_crossref()
     with (
         patch("importer_publikacji.tasks.get_provider", return_value=dostawca),
-        patch("requests.get", side_effect=get),
+        patch("bpp.util.bezpieczny_http._wyslij_get", side_effect=get),
         patch("pbn_client.transport.time.sleep") as spanie,
     ):
         fetch_session_task.apply(args=[sesja.pk, sesja.created_by_id]).get()
@@ -1125,7 +1125,12 @@ def test_krotki_timeout_nie_zmienia_innych_klientow_pbn():
 
     assert szybki.transport.timeout == DOMYSLNY_TIMEOUT_DRUGIEGO_ZRODLA
     assert zwykly.transport.timeout != DOMYSLNY_TIMEOUT_DRUGIEGO_ZRODLA
-    assert "_make_get_request_with_retry" not in vars(zwykly.transport)
+    # Oba egzemplarze mają transport przestawiony na bezpieczny klient HTTP
+    # (utwardzenie sieci importera) — każdy własną kopią, bez zmiany klasy.
+    assert (
+        vars(zwykly.transport)["_make_get_request_with_retry"]
+        is not vars(szybki.transport)["_make_get_request_with_retry"]
+    )
 
 
 def test_crossref_jako_drugie_zrodlo_ma_krotki_timeout(monkeypatch):
