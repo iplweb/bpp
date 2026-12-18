@@ -519,7 +519,7 @@ tej listy pokazuje bez zmian.
 
 Gdy na stronie angielskiej jakiś napis interfejsu jest nieprzetłumaczony
 (widać polski tekst) albo przetłumaczony źle, można wpisać własne
-tłumaczenie bez czekania na aktualizację systemu: **Struktura → Tłumaczenia (wersja
+tłumaczenie bez czekania na aktualizację systemu: **WWW → Tłumaczenia (wersja
 angielska)** (`/admin/bpp/tlumaczenie/`).
 
 - **Dodaj tłumaczenie**: w polu „Tekst źródłowy (po polsku)” wpisz napis
@@ -543,13 +543,13 @@ Ograniczenia:
 - Działa tylko dla **napisów interfejsu** przygotowanych do tłumaczenia
   (menu, przyciski, nagłówki, komunikaty). **Nie obejmuje danych z bazy**:
   tytułów prac, nazw jednostek, źródeł czy wydawców — angielskie nazwy
-  słowników wpisuje się w ich zakładkach „Wersja angielska”.
+  słowników wpisuje się w ich zakładkach „EN”.
 - Napisy w skryptach przeglądarki, które pojawiają się od razu przy
   wczytaniu strony, mogą jeszcze pokazać tłumaczenie wbudowane; napisy
   pokazywane później (po kliknięciu, w oknach) biorą tłumaczenie z panelu.
 
 Tłumaczenia może wpisywać administrator oraz użytkownicy z grupą
-„struktura” (ta sama, która zarządza danymi uczelni).
+„web” (ta sama, która zarządza stroną WWW: blogiem, szablonami, favicon).
 
 ## Ukrywanie nieużywanych pozycji słowników
 

@@ -151,6 +151,8 @@ def test_grupa_web_dodaje_tylko_www():
     u.groups.add(Group.objects.get_or_create(name="web")[0])
     m = _menu_for(u)
     assert _labels(m) == ["BPP", "Panel", "WWW", "Mój profil"]
+    # Tłumaczenia strony angielskiej (FD 669) są w menu „WWW”.
+    assert "/admin/bpp/tlumaczenie/" in [c.url for c in _child(m, "WWW").children]
 
 
 @pytest.mark.django_db
@@ -190,11 +192,9 @@ def test_struktura_pokazuje_wydzial_domyslnie():
     # Superuser → admin_tools nie przycina pozycji wg uprawnień.
     u = baker.make("bpp.BppUser", is_superuser=True, is_staff=True, first_name="Dan")
     links = _struktura_links(_menu_for(u))
-    # Domyślnie (używaj wydziałów) wydział JEST obecny — pełne 5 pozycji
-    # (z „Tłumaczeniami”, FD 669).
+    # Domyślnie (używaj wydziałów) wydział JEST obecny — pełne 4 pozycje.
     assert "/admin/bpp/jednostka/?parent__isnull=True" in links
-    assert "/admin/bpp/tlumaczenie/" in links
-    assert len(links) == 5
+    assert len(links) == 4
 
 
 @pytest.mark.django_db
@@ -207,7 +207,7 @@ def test_struktura_bez_wydzialow_usuwa_pozycje():
     links = _struktura_links(_menu_for(u))
     # Render z ukrytym wydziałem NIE zawiera pozycji "wydział".
     assert "/admin/bpp/jednostka/?parent__isnull=True" not in links
-    assert len(links) == 4
+    assert len(links) == 3
 
 
 @pytest.mark.django_db

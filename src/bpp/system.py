@@ -185,9 +185,6 @@ groups = {
     ],
     "struktura": [
         Uczelnia,
-        # Tłumaczenia tekstów interfejsu z panelu (FD 669) — konfiguracja
-        # strony uczelni, jak sama ``Uczelnia``.
-        Tlumaczenie,
         LiczbaNDlaUczelni,
         Jednostka,
         Jednostka_Rodzic,
@@ -266,7 +263,9 @@ groups = {
         ModelAdminColumn,
         ModelAdmin,
     ],
-    "web": [Site, Favicon, FaviconImg, Article, Template],
+    # Tłumaczenia tekstów interfejsu z panelu (FD 669) — wygląd strony WWW,
+    # w menu „WWW”.
+    "web": [Site, Favicon, FaviconImg, Article, Template, Tlumaczenie],
     "raporty": [
         flexible_models.Report,
         flexible_models.ReportElement,
