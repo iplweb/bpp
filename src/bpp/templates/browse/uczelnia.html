@@ -81,7 +81,7 @@
 
     {# FD#635: liczniki (Uczelnia → „Liczniki na stronie głównej”); None = nic nie wybrano. #}
     {% if liczniki %}
-        <section class="uczelnia__liczniki" aria-label="Baza w liczbach">
+        <section class="uczelnia__liczniki" aria-label="{{ liczniki.naglowek }}">
             {% include "browse/liczniki_strony_glownej.html" %}
         </section>
     {% endif %}

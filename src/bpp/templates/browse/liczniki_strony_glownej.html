@@ -40,7 +40,7 @@
                 <small>{{ liczniki.duza.opis }}{% if liczniki.lata_przy_duzej %} {{ liczniki.lata.z_lat }}{% endif %}</small>
             </div>
         {% elif liczniki.lata %}
-            <div class="liczniki-duza__liczba">{{ liczniki.lata.wartosc }} <small>lata</small></div>
+            <div class="liczniki-duza__liczba">{{ liczniki.lata.wartosc }} <small>{{ liczniki.lata_opis }}</small></div>
         {% endif %}
         {% if liczniki.proporcje %}
             <div class="liczniki-duza__proporcje" aria-hidden="true">

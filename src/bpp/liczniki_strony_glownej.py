@@ -13,15 +13,19 @@ co reszta strony głównej, autorów i jednostki — po jednostkach tej uczelni.
 Statusy korekty ukryte w kanale „podgląd” wykluczamy bezwarunkowo, bo wynik
 trafia do cache'a współdzielonego z anonimami.
 
-Liczy ``get_uczelnia_context_data`` (cache cacheops na godzinę,
+Same liczby liczy ``get_uczelnia_context_data`` (cache cacheops na godzinę,
 unieważniany generacją strony głównej), więc zapytania lecą najwyżej raz na
-godzinę na uczelnię, a nie przy każdym żądaniu.
+godzinę na uczelnię, a nie przy każdym żądaniu. Teksty (etykiety, zdania)
+składa ``liczniki_do_szablonu`` już po cache'u, przy każdym żądaniu, w języku
+strony: polskim albo angielskim (FD#669). Cache kontekstu jest wspólny dla
+obu języków, więc nie może trzymać gotowych tekstów.
 """
 
 from django.contrib.contenttypes.models import ContentType
 from django.db.models import Count, Max, Min, Q
 from django.urls import reverse
 from django.utils.html import format_html, format_html_join
+from django.utils.translation import get_language
 
 REKORDY = "rekordy"
 ARTYKULY = "artykuly"
@@ -64,6 +68,62 @@ _WYGLAD = {
     WYDAWCY: ("Wydawcy", "fi-print", "bpp:browse_wydawcy"),
     LATA: ("Lata", "fi-calendar", "bpp:browse_lata"),
 }
+
+#: Wersja angielska (FD#669): klucz → (tytuł, l.poj., l.mn.). Teksty są tu,
+#: a nie w pliku tłumaczeń, bo liczniki składają zdania z odmienionych form,
+#: a po polsku form jest więcej niż dwie (patrz ``FORMY``).
+WYGLAD_EN = {
+    REKORDY: ("Publications", "publication", "publications"),
+    ARTYKULY: ("Articles", "article", "articles"),
+    KSIAZKI: ("Books and chapters", "book or chapter", "books and chapters"),
+    DOKTORATY: ("Doctoral theses", "doctoral thesis", "doctoral theses"),
+    HABILITACJE: (
+        "Habilitation theses",
+        "habilitation thesis",
+        "habilitation theses",
+    ),
+    AUTORZY: ("Authors", "author", "authors"),
+    JEDNOSTKI: ("Units", "unit", "units"),
+    ZRODLA: ("Journals", "journal", "journals"),
+    WYDAWCY: ("Publishers", "publisher", "publishers"),
+    LATA: ("Years", "year", "years"),
+}
+
+#: Stałe teksty liczników w obu językach.
+TEKSTY = {
+    "pl": {
+        "naglowek": "Baza w liczbach",
+        "rok": "rok",
+        "lata": "lata",
+        "z_roku": "z roku {}",
+        "z_lat": "z lat {}–{}",
+        "i": "i",
+        "w_tym": ", w tym {}",
+        "obejmuje": "Baza obejmuje {}{}{}.",
+        "obejmuje_rodzaje": "Baza obejmuje {}{}.",
+        "obejmuje_lata": "Baza obejmuje publikacje{}.",
+        "struktura": "Znajdziesz w niej {}.",
+    },
+    "en": {
+        "naglowek": "Database in numbers",
+        "rok": "year",
+        "lata": "years",
+        "z_roku": "from {}",
+        "z_lat": "from {}–{}",
+        "i": "and",
+        "w_tym": ", including {}",
+        "obejmuje": "The database covers {}{}{}.",
+        "obejmuje_rodzaje": "The database covers {}{}.",
+        "obejmuje_lata": "The database covers publications{}.",
+        "struktura": "It includes {}.",
+    },
+}
+
+
+def jezyk():
+    """„en” na angielskiej wersji strony, w każdym innym przypadku „pl”."""
+    return "en" if (get_language() or "").startswith("en") else "pl"
+
 
 #: Formy rzeczownika po liczbie: (1, 2–4, 5+, biernik l.poj.). Biernik
 #: l.mn. tych rzeczowników jest równy mianownikowi, więc wystarcza jedna
@@ -113,8 +173,10 @@ def odmiana_liczebnika(liczba, jeden, kilka, wiele):
     return wiele
 
 
-def formatuj_liczbe(liczba):
-    """12345 → „12 345” (twarda spacja jako separator tysięcy)."""
+def formatuj_liczbe(liczba, jez="pl"):
+    """12345 → „12 345” (twarda spacja); po angielsku „12,345”."""
+    if jez == "en":
+        return f"{liczba:,}"
     return f"{liczba:,}".replace(",", "\u00a0")
 
 
@@ -172,9 +234,12 @@ def _liczba_jednostek(uczelnia):
     return qs.count()
 
 
-def _licznik(klucz, wartosci):
+def _licznik(klucz, wartosci, jez="pl"):
     """Słownik licznika do szablonu albo None (zero / brak lat)."""
+    t = TEKSTY[jez]
     tytul, ikona, nazwa_url = _WYGLAD[klucz]
+    if jez == "en":
+        tytul = WYGLAD_EN[klucz][0]
     wspolne = {
         "klucz": klucz,
         "tytul": tytul,
@@ -192,20 +257,27 @@ def _licznik(klucz, wartosci):
             **wspolne,
             "liczba": None,
             "wartosc": str(od) if jeden_rok else f"{od}–{do}",
-            "opis": "rok" if jeden_rok else "lata",
-            "z_lat": f"z roku {od}" if jeden_rok else f"z lat {od}–{do}",
+            "opis": t["rok"] if jeden_rok else t["lata"],
+            "z_lat": t["z_roku"].format(od) if jeden_rok else t["z_lat"].format(od, do),
         }
-    liczba = wartosci[klucz]
+    liczba = wartosci.get(klucz)
     if not liczba:
         return None
-    jeden, kilka, wiele, biernik = FORMY[klucz]
-    opis = odmiana_liczebnika(liczba, jeden, kilka, wiele)
+    if jez == "en":
+        _tytul, jeden, wiele = WYGLAD_EN[klucz]
+        opis = jeden if liczba == 1 else wiele
+        biernik = opis
+    else:
+        jeden, kilka, wiele, biernik = FORMY[klucz]
+        opis = odmiana_liczebnika(liczba, jeden, kilka, wiele)
+        if liczba != 1:
+            biernik = opis
     return {
         **wspolne,
         "liczba": liczba,
-        "wartosc": formatuj_liczbe(liczba),
+        "wartosc": formatuj_liczbe(liczba, jez),
         "opis": opis,
-        "opis_biernik": biernik if liczba == 1 else opis,
+        "opis_biernik": biernik,
     }
 
 
@@ -220,37 +292,43 @@ def _fraza(licznik):
     return _link(licznik, f"{licznik['wartosc']} {licznik['opis_biernik']}")
 
 
-def _wylicz(frazy):
-    """„a”, „a i b”, „a, b i c”."""
+def _wylicz(frazy, jez="pl"):
+    """„a”, „a i b”, „a, b i c” (po angielsku „a, b and c”)."""
     if len(frazy) == 1:
         return frazy[0]
     return format_html(
-        "{} i {}",
+        "{} {} {}",
         format_html_join(", ", "{}", ((f,) for f in frazy[:-1])),
+        TEKSTY[jez]["i"],
         frazy[-1],
     )
 
 
-def zdanie_o_publikacjach(po_kluczu):
+def zdanie_o_publikacjach(po_kluczu, jez="pl"):
     """„Baza obejmuje 2 452 publikacje z lat 2003–2027, w tym 1 330
     artykułów i 1 121 książek i rozdziałów.” Gramatyczne przy dowolnym
     podzbiorze liczników; pusty tekst, gdy nie ma z czego go złożyć."""
+    t = TEKSTY[jez]
     rekordy = po_kluczu.get(REKORDY)
     lata = po_kluczu.get(LATA)
     rodzaje = [_fraza(po_kluczu[k]) for k in RODZAJE if k in po_kluczu]
     z_lat = format_html(" {}", _link(lata, lata["z_lat"])) if lata else ""
 
     if rekordy:
-        w_tym = format_html(", w tym {}", _wylicz(rodzaje)) if rodzaje else ""
-        return format_html("Baza obejmuje {}{}{}.", _fraza(rekordy), z_lat, w_tym)
+        # xss-ok: szablon ze stałego słownika TEKSTY, dane jako argumenty
+        w_tym = format_html(t["w_tym"], _wylicz(rodzaje, jez)) if rodzaje else ""
+        # xss-ok: szablon ze stałego słownika TEKSTY, dane jako argumenty
+        return format_html(t["obejmuje"], _fraza(rekordy), z_lat, w_tym)
     if rodzaje:
-        return format_html("Baza obejmuje {}{}.", _wylicz(rodzaje), z_lat)
+        # xss-ok: szablon ze stałego słownika TEKSTY, dane jako argumenty
+        return format_html(t["obejmuje_rodzaje"], _wylicz(rodzaje, jez), z_lat)
     if lata:
-        return format_html("Baza obejmuje publikacje{}.", z_lat)
+        # xss-ok: szablon ze stałego słownika TEKSTY, dane jako argumenty
+        return format_html(t["obejmuje_lata"], z_lat)
     return ""
 
 
-def zdanie_o_strukturze(po_kluczu):
+def zdanie_o_strukturze(po_kluczu, jez="pl"):
     """„Znajdziesz w niej 164 autorów, 43 jednostki, 281 czasopism
     i 167 wydawców.”"""
     frazy = [
@@ -260,15 +338,18 @@ def zdanie_o_strukturze(po_kluczu):
     ]
     if not frazy:
         return ""
-    return format_html("Znajdziesz w niej {}.", _wylicz(frazy))
+    # xss-ok: szablon ze stałego słownika TEKSTY, dane jako argumenty
+    return format_html(TEKSTY[jez]["struktura"], _wylicz(frazy, jez))
 
 
 def policz_liczniki(uczelnia, widoczne_rekordy):
-    """Dane liczników do szablonu albo ``None``, gdy nie ma czego pokazać.
+    """Same liczby liczników (bez tekstów) albo ``None``, gdy uczelnia nic
+    nie wybrała — wtedy bez żadnych zapytań. Wynik trafia do cache'a
+    kontekstu strony głównej; teksty składa ``liczniki_do_szablonu``.
 
     ``widoczne_rekordy`` — queryset ``Rekord`` już zawężony do uczelni
     i bez ukrytych statusów (ten sam, z którego strona liczy
-    ``total_rekord_count``). Liczniki z wartością 0 są pomijane.
+    ``total_rekord_count``).
     """
     klucze = wybrane_liczniki(uczelnia)
     if not klucze:
@@ -279,8 +360,21 @@ def policz_liczniki(uczelnia, widoczne_rekordy):
         wartosci[AUTORZY] = _liczba_autorow(uczelnia)
     if JEDNOSTKI in klucze:
         wartosci[JEDNOSTKI] = _liczba_jednostek(uczelnia)
+    return {"klucze": klucze, "wartosci": wartosci}
 
-    lista = [x for x in (_licznik(k, wartosci) for k in klucze) if x is not None]
+
+def liczniki_do_szablonu(policzone, jez=None):
+    """Dane liczników do szablonu w języku strony albo ``None``, gdy nie ma
+    czego pokazać. Liczniki z wartością 0 są pomijane."""
+    if not policzone:
+        return None
+    jez = jez or jezyk()
+    wartosci = policzone["wartosci"]
+    lista = [
+        x
+        for x in (_licznik(k, wartosci, jez) for k in policzone["klucze"])
+        if x is not None
+    ]
     if not lista:
         return None
     po_kluczu = {x["klucz"]: x for x in lista}
@@ -307,16 +401,21 @@ def policz_liczniki(uczelnia, widoczne_rekordy):
 
     zdania = [
         z
-        for z in (zdanie_o_publikacjach(po_kluczu), zdanie_o_strukturze(po_kluczu))
+        for z in (
+            zdanie_o_publikacjach(po_kluczu, jez),
+            zdanie_o_strukturze(po_kluczu, jez),
+        )
         if z
     ]
     return {
+        "naglowek": TEKSTY[jez]["naglowek"],
+        "lata_opis": TEKSTY[jez]["lata"],
         "lista": lista,
         "po_kluczu": po_kluczu,
         "zdanie": format_html_join(" ", "{}", ((z,) for z in zdania)),
         # Wersja „W kafelkach”: autorzy, jednostki, czasopisma, wydawcy i lata
         # trafiają do kafli; nad kaflami zostaje zdanie o publikacjach.
-        "zdanie_nad_kaflami": zdanie_o_publikacjach(po_kluczu),
+        "zdanie_nad_kaflami": zdanie_o_publikacjach(po_kluczu, jez),
         "duza": duza,
         "lata": po_kluczu.get(LATA),
         "lata_przy_duzej": bool(duza and duza["publikacje"] and LATA in po_kluczu),

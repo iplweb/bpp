@@ -103,6 +103,9 @@ itd.), ustawia się w konfiguratorze wyglądu: krok „Kształt”, sekcja
 [Konfigurator wyglądu](konfigurator-wygladu.md#krok-kształt). Bez motywu
 z konfiguratora liczniki mają wygląd „Karty”.
 
+Na angielskiej wersji strony liczniki są po angielsku („2,452 publications”,
+„The database covers …”), z tych samych liczb.
+
 #### Ukrywanie autorów na stronach jednostek
 
 Aby ukryć autora na liście autorów na stronie jednostki (np. doktoranta albo

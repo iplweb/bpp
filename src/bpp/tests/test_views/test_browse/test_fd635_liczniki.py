@@ -12,6 +12,7 @@ import re
 import pytest
 from denorm import denorms
 from django.urls import reverse
+from django.utils import translation
 from model_bakery import baker
 
 from bpp import liczniki_strony_glownej as L
@@ -23,7 +24,9 @@ NBSP = "\u00a0"
 
 
 def _liczniki(uczelnia):
-    dane = get_uczelnia_context_data(uczelnia)["liczniki"]
+    dane = L.liczniki_do_szablonu(
+        get_uczelnia_context_data(uczelnia)["liczniki_policzone"]
+    )
     if dane is None:
         return {}
     return {x["klucz"]: x["wartosc"] for x in dane["lista"]}
@@ -87,27 +90,27 @@ def test_formatuj_liczbe():
     assert L.formatuj_liczbe(1234567) == f"1{NBSP}234{NBSP}567"
 
 
-def _po_kluczu(**liczby):
-    """Liczniki jak z ``policz_liczniki`` — z podanych wartości."""
+def _po_kluczu(jez="pl", **liczby):
+    """Liczniki jak z ``liczniki_do_szablonu`` — z podanych wartości."""
     wartosci = dict(liczby)
     lata = wartosci.pop("lata", None)
     wynik = {}
     for klucz in wartosci:
-        x = L._licznik(klucz, wartosci)
+        x = L._licznik(klucz, wartosci, jez)
         if x:
             wynik[klucz] = x
     if lata:
-        wynik["lata"] = L._licznik("lata", {"rok_od": lata[0], "rok_do": lata[1]})
+        wynik["lata"] = L._licznik("lata", {"rok_od": lata[0], "rok_do": lata[1]}, jez)
     return wynik
 
 
-def _zdanie(**liczby):
-    p = _po_kluczu(**liczby)
+def _zdanie(jez="pl", **liczby):
+    p = _po_kluczu(jez, **liczby)
     return " ".join(
         t
         for t in (
-            _tekst(L.zdanie_o_publikacjach(p)),
-            _tekst(L.zdanie_o_strukturze(p)),
+            _tekst(L.zdanie_o_publikacjach(p, jez)),
+            _tekst(L.zdanie_o_strukturze(p, jez)),
         )
         if t
     ).replace(NBSP, " ")
@@ -137,8 +140,7 @@ def _zdanie(**liczby):
         ),
         (
             dict(rekordy=5, autorzy=164, jednostki=43),
-            "Baza obejmuje 5 publikacji. Znajdziesz w niej 164 autorów i "
-            "43 jednostki.",
+            "Baza obejmuje 5 publikacji. Znajdziesz w niej 164 autorów i 43 jednostki.",
         ),
         (dict(zrodla=281), "Znajdziesz w niej 281 czasopism."),
         # Zero nie trafia do zdania.
@@ -148,6 +150,86 @@ def _zdanie(**liczby):
 )
 def test_zdanie_gramatyczne_dla_podzbioru(liczby, oczekiwane):
     assert _zdanie(**liczby) == oczekiwane
+
+
+@pytest.mark.parametrize(
+    "liczby,oczekiwane",
+    [
+        (
+            dict(rekordy=2452, lata=(2003, 2027), artykuly=1330, ksiazki=1121),
+            "The database covers 2,452 publications from 2003–2027, including "
+            "1,330 articles and 1,121 books and chapters.",
+        ),
+        (dict(rekordy=1), "The database covers 1 publication."),
+        (
+            dict(rekordy=12, lata=(2020, 2020)),
+            "The database covers 12 publications from 2020.",
+        ),
+        (
+            dict(artykuly=22, doktoraty=1, habilitacje=3),
+            "The database covers 22 articles, 1 doctoral thesis and "
+            "3 habilitation theses.",
+        ),
+        (
+            dict(lata=(1990, 2025)),
+            "The database covers publications from 1990–2025.",
+        ),
+        (
+            dict(autorzy=1, jednostki=1, zrodla=1, wydawcy=1),
+            "It includes 1 author, 1 unit, 1 journal and 1 publisher.",
+        ),
+        (
+            dict(rekordy=5, autorzy=164, jednostki=43),
+            "The database covers 5 publications. It includes 164 authors and 43 units.",
+        ),
+        (dict(rekordy=0), ""),
+    ],
+)
+def test_zdanie_po_angielsku(liczby, oczekiwane):
+    assert _zdanie("en", **liczby) == oczekiwane
+
+
+def test_jezyk_strony():
+    with translation.override("en"):
+        assert L.jezyk() == "en"
+    with translation.override("en-gb"):
+        assert L.jezyk() == "en"
+    with translation.override("pl"):
+        assert L.jezyk() == "pl"
+
+
+def test_liczniki_do_szablonu_w_jezyku_strony():
+    """Te same liczby z cache'a dają teksty w języku bieżącego żądania."""
+    policzone = {
+        "klucze": [L.REKORDY, L.AUTORZY, L.LATA],
+        "wartosci": {L.REKORDY: 2452, L.AUTORZY: 1, "rok_od": 2003, "rok_do": 2027},
+    }
+    with translation.override("pl"):
+        pl = L.liczniki_do_szablonu(policzone)
+    with translation.override("en"):
+        en = L.liczniki_do_szablonu(policzone)
+
+    assert pl["naglowek"] == "Baza w liczbach"
+    assert en["naglowek"] == "Database in numbers"
+    assert [x["opis"] for x in pl["lista"]] == ["publikacje", "autor", "lata"]
+    assert [x["opis"] for x in en["lista"]] == ["publications", "author", "years"]
+    assert [x["tytul"] for x in en["lista"]] == ["Publications", "Authors", "Years"]
+    assert en["po_kluczu"][L.REKORDY]["wartosc"] == "2,452"
+    assert pl["po_kluczu"][L.REKORDY]["wartosc"] == f"2{NBSP}452"
+    assert _tekst(en["zdanie"]) == (
+        "The database covers 2,452 publications from 2003–2027. It includes 1 author."
+    )
+    assert L.liczniki_do_szablonu(None) is None
+
+
+def test_etykiety_po_angielsku_dla_kazdego_licznika():
+    """Każdy licznik ma tytuł i obie formy po angielsku."""
+    assert set(L.WYGLAD_EN) == set(WSZYSTKIE)
+    for klucz in WSZYSTKIE:
+        if klucz == L.LATA:
+            continue
+        assert L._licznik(klucz, {klucz: 1}, "en")["opis"] == L.WYGLAD_EN[klucz][1]
+        assert L._licznik(klucz, {klucz: 7}, "en")["opis"] == L.WYGLAD_EN[klucz][2]
 
 
 def test_etykiety_odmienione():
@@ -167,7 +249,7 @@ def test_etykiety_odmienione():
 @pytest.mark.django_db
 def test_domyslnie_brak_licznikow(client, uczelnia):
     assert Uczelnia.objects.get(pk=uczelnia.pk).liczniki_strony_glownej == []
-    assert get_uczelnia_context_data(uczelnia)["liczniki"] is None
+    assert get_uczelnia_context_data(uczelnia)["liczniki_policzone"] is None
     content = _strona_glowna(client, uczelnia)
     assert "uczelnia__liczniki" not in content
     assert "liczniki-kafle" not in content
@@ -218,6 +300,27 @@ def test_wszystkie_wersje_w_html(client, uczelnia_z_licznikami):
     assert content.count('class="liczniki-kafle__liczba') == 5
     assert 'liczniki-kafle__liczba--lata">2018–2021<' in content
     assert '<p class="liczniki liczniki-kafle">' in content
+
+
+@pytest.mark.django_db
+def test_cache_kontekstu_bez_tekstow(uczelnia_z_licznikami):
+    """Kontekst strony głównej (cache wspólny dla PL i EN) trzyma same
+    liczby — teksty powstają przy każdym żądaniu w jego języku."""
+    kontekst = get_uczelnia_context_data(uczelnia_z_licznikami)
+    assert "liczniki" not in kontekst
+    policzone = kontekst["liczniki_policzone"]
+    assert policzone["klucze"] == WSZYSTKIE
+    assert all(isinstance(v, int) or v is None for v in policzone["wartosci"].values())
+
+
+@pytest.mark.django_db
+def test_strona_glowna_uczelni_i_korzen(client, uczelnia_z_licznikami):
+    """Liczniki są i na stronie uczelni, i pod „/” (ten sam szablon)."""
+    tekst = _tekst(_strona_glowna(client, uczelnia_z_licznikami))
+    assert "Baza obejmuje 3 publikacje" in tekst.replace(NBSP, " ")
+    res = client.get("/")
+    assert res.status_code == 200
+    assert 'aria-label="Baza w liczbach"' in res.content.decode("utf-8")
 
 
 @pytest.mark.django_db
@@ -287,7 +390,7 @@ def test_kolejnosc_z_choices(uczelnia, autor_jan_kowalski, jednostka):
 def test_bez_rekordow_brak_licznikow(uczelnia):
     uczelnia.liczniki_strony_glownej = [L.LATA, L.REKORDY]
     uczelnia.save()
-    assert get_uczelnia_context_data(uczelnia)["liczniki"] is None
+    assert _liczniki(uczelnia) == {}
 
 
 @pytest.mark.django_db
