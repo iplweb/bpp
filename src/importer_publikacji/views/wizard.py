@@ -553,30 +553,47 @@ class BatchEntryImportView(ImporterPermissionMixin, View):
 
 
 class BatchEntrySkipView(ImporterPermissionMixin, View):
-    """Pomiń lub przywróć wpis paczki (toggle)."""
+    """Pomiń lub przywróć wpis paczki.
+
+    Pole ``pomin`` (``1``/``0``) ustawia żądany stan — powtórzone albo
+    spóźnione żądanie niczego nie odwraca (FD#743). Bez tego pola (paczki
+    BibTeX) widok przełącza stan, jak dotąd.
+    """
 
     def post(self, request, entry_id):
         entry = self.get_scoped_or_404(
             MultipleWorksImportEntry, uczelnia_path="parent__uczelnia", pk=entry_id
         )
-        if entry.status == EntryStatus.IMPORTED:
-            return HttpResponseBadRequest("Nie można pominąć zaimportowanego wpisu.")
-        entry.skipped = not entry.skipped
-        entry.save(update_fields=["skipped"])
         batch = entry.parent
-        if batch.jest_lista_doi and _is_htmx_partial(request):
+        htmx_doi = batch.jest_lista_doi and _is_htmx_partial(request)
+        if entry.status == EntryStatus.IMPORTED:
+            if htmx_doi:
+                # Lista była nieaktualna (rekord utworzono np. w innej karcie):
+                # pokaż świeży stan zamiast błędu, który wyczyściłby kreator.
+                return self._fragment_paczki_doi(request, batch)
+            return HttpResponseBadRequest("Nie można pominąć zaimportowanego wpisu.")
+        if "pomin" in request.POST:
+            entry.skipped = request.POST["pomin"] == "1"
+        else:
+            entry.skipped = not entry.skipped
+        entry.save(update_fields=["skipped"])
+        if htmx_doi:
             # FD#743: na ekranie paczki DOI „Pomiń”/„Przywróć” idzie przez
             # HTMX — oddajemy sam fragment tabeli, więc strona nie
             # przeładowuje się i nie skacze na górę listy.
-            from .wiele_doi import render_paczka_doi
-
-            entries = list(batch.entries.select_related("session"))
-            return render_paczka_doi(request, batch, entries)
+            return self._fragment_paczki_doi(request, batch)
         url = reverse(
             "importer_publikacji:batch-detail",
             kwargs={"batch_id": entry.parent_id},
         )
         return HttpResponseRedirect(url)
+
+    @staticmethod
+    def _fragment_paczki_doi(request, batch):
+        from .wiele_doi import render_paczka_doi
+
+        entries = list(batch.entries.select_related("session"))
+        return render_paczka_doi(request, batch, entries)
 
 
 class VerifyView(ImporterPermissionMixin, View):

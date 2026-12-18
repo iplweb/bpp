@@ -3,12 +3,15 @@
 {# Celem podmiany jest ten element (nie #importer-wizard), żeby strona #}
 {# nie przewijała się przy każdym odświeżeniu. #}
 {# Z tego samego powodu „Pomiń”/„Przywróć” podmieniają tylko ten element #}
-{# (HTMX), zamiast przeładowywać stronę (FD#743). #}
+{# (HTMX), zamiast przeładowywać stronę (FD#743). Przycisk ma stałe id, #}
+{# więc HTMX oddaje mu fokus po podmianie; hx-sync nie pozwala, żeby #}
+{# odświeżanie co 5 s nadpisało wynik kliknięcia starszym stanem. #}
 <div id="paczka-doi"
      {% if odswiezaj %}
          hx-get="{{ url_paczki }}"
          hx-trigger="every 5s"
          hx-swap="outerHTML"
+         hx-sync="this:drop"
      {% endif %}>
 
     <div class="callout primary">
@@ -174,9 +177,12 @@
                                   hx-post="{% url 'importer_publikacji:batch-entry-skip' entry_id=w.entry.pk %}"
                                   hx-target="#paczka-doi"
                                   hx-swap="outerHTML"
+                                  hx-sync="closest #paczka-doi:replace"
                                   style="display:inline">
                                 {% csrf_token %}
-                                <button type="submit" class="button tiny hollow">
+                                <input type="hidden" name="pomin" value="0">
+                                <button type="submit" class="button tiny hollow"
+                                        id="pomin-{{ w.entry.pk }}">
                                     <span class="fi-refresh"></span>
                                     Przywróć
                                 </button>
@@ -187,9 +193,12 @@
                                   hx-post="{% url 'importer_publikacji:batch-entry-skip' entry_id=w.entry.pk %}"
                                   hx-target="#paczka-doi"
                                   hx-swap="outerHTML"
+                                  hx-sync="closest #paczka-doi:replace"
                                   style="display:inline">
                                 {% csrf_token %}
-                                <button type="submit" class="button tiny hollow">
+                                <input type="hidden" name="pomin" value="1">
+                                <button type="submit" class="button tiny hollow"
+                                        id="pomin-{{ w.entry.pk }}">
                                     <span class="fi-x"></span>
                                     Pomiń
                                 </button>

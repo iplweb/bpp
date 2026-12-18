@@ -11,7 +11,11 @@ from django.urls import reverse
 from model_bakery import baker
 from playwright.sync_api import Page, expect
 
-from importer_publikacji.models import MultipleWorksImport, MultipleWorksImportEntry
+from importer_publikacji.models import (
+    ImportSession,
+    MultipleWorksImport,
+    MultipleWorksImportEntry,
+)
 
 
 def _url_pomin(entry):
@@ -69,7 +73,45 @@ def test_przyciski_pomin_i_przywroc_wysylaja_przez_htmx(importer_client, importe
 
     for entry in (wpis, drugi):
         assert f'hx-post="{_url_pomin(entry)}"' in tresc
-    assert tresc.count('hx-target="#paczka-doi"') == 2
+    assert 'name="pomin" value="1"' in tresc  # „Pomiń” przy pierwszym
+    assert 'name="pomin" value="0"' in tresc  # „Przywróć” przy drugim
+
+
+@pytest.mark.django_db
+def test_pomin_ustawia_stan_a_nie_przelacza(importer_client, importer_user):
+    """Powtórzone (albo spóźnione) „Pomiń” nie przywraca wpisu."""
+    _batch, (wpis, _drugi) = _paczka_doi(importer_user)
+
+    for _ in range(2):
+        importer_client.post(_url_pomin(wpis), {"pomin": "1"}, HTTP_HX_REQUEST="true")
+    wpis.refresh_from_db()
+    assert wpis.skipped is True
+
+    importer_client.post(_url_pomin(wpis), {"pomin": "0"}, HTTP_HX_REQUEST="true")
+    wpis.refresh_from_db()
+    assert wpis.skipped is False
+
+
+@pytest.mark.django_db
+def test_pomin_zaimportowanego_przez_htmx_oddaje_swiezy_fragment(
+    importer_client, importer_user
+):
+    """Nieaktualna lista: wpis już zaimportowany — zamiast błędu 400
+    (który wyczyściłby kreator) świeży fragment ze stanem wpisu."""
+    batch, (wpis, _drugi) = _paczka_doi(importer_user)
+    wpis.session = baker.make(
+        ImportSession, status=ImportSession.Status.COMPLETED, created_by=importer_user
+    )
+    wpis.save()
+
+    resp = importer_client.post(
+        _url_pomin(wpis), {"pomin": "1"}, HTTP_HX_REQUEST="true"
+    )
+
+    wpis.refresh_from_db()
+    assert wpis.skipped is False
+    assert resp.status_code == 200
+    assert 'id="paczka-doi"' in resp.content.decode()
 
 
 @pytest.mark.django_db
@@ -116,6 +158,8 @@ def test_pomin_nie_przewija_strony_na_gore(
     odswiezony = page.locator("#paczka-doi-tabela tbody tr").nth(30)
     expect(odswiezony.get_by_role("button", name="Przywróć")).to_be_visible()
     expect(page.locator("#paczka-doi-podsumowanie")).to_contain_text("(+1 pominiętych)")
+    # Fokus wraca na przycisk tego samego wiersza (klawiatura: dalej Tab).
+    expect(page.locator(f"#pomin-{wpisy[30].pk}")).to_be_focused()
     po = page.evaluate("() => window.scrollY")
     assert abs(po - przed) < 50
     wpisy[30].refresh_from_db()
