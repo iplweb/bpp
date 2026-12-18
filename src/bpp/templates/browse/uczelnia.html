@@ -86,12 +86,23 @@
         </div>
     </div>
 
+    {# FD#635: liczniki (Uczelnia → „Liczniki na stronie głównej”); None = nic nie wybrano. #}
+    {% if liczniki %}
+        <section class="uczelnia__liczniki" aria-label="{{ liczniki.naglowek }}">
+            {% include "browse/liczniki_strony_glownej.html" %}
+        </section>
+    {% endif %}
+
     <!-- Browse panels -->
     <div class="grid-x grid-margin-x uczelnia__browse-section">
         <div class="small-12 cell">
             <h2 class="uczelnia__section-heading">
                 <i class="fi-compass"></i> {% translate "Przeglądaj bazę publikacji" %}
             </h2>
+            {# FD#635: wersja liczników „W kafelkach” — zdanie nad kaflami i liczby w kaflach. #}
+            {% if liczniki.zdanie_nad_kaflami %}
+                <p class="liczniki liczniki-kafle">{{ liczniki.zdanie_nad_kaflami }}</p>
+            {% endif %}
             {# Kolejność kafli: autorzy, jednostki, źródła, wydawcy, lata. #}
             {# Siatka CSS (grid-auto-rows: 1fr) — wszystkie kafle mają wysokość #}
             {# najwyższego, także gdy zawijają się do kolejnych wierszy. #}
@@ -100,6 +111,7 @@
                     <a href="/bpp/autorzy/" class="browse-tile">
                         <div class="uczelnia__tile">
                             <i class="fi-torsos-all uczelnia__tile-icon uczelnia__tile-icon--blue"></i>
+                            {% if liczniki.po_kluczu.autorzy %}<span class="liczniki-kafle__liczba">{{ liczniki.po_kluczu.autorzy.wartosc }}</span>{% endif %}
                             <h4 class="uczelnia__tile-title">{% translate "Autorzy" %}</h4>
                             <p class="uczelnia__tile-description">{% translate "Przeglądaj według nazwiska autora" %}</p>
                         </div>
@@ -121,6 +133,7 @@
                         <a href="/bpp/jednostki/" class="browse-tile">
                             <div class="uczelnia__tile">
                                 <i class="fi-home uczelnia__tile-icon uczelnia__tile-icon--red"></i>
+                                {% if liczniki.po_kluczu.jednostki %}<span class="liczniki-kafle__liczba">{{ liczniki.po_kluczu.jednostki.wartosc }}</span>{% endif %}
                                 <h4 class="uczelnia__tile-title">{% translate "Jednostki" %}</h4>
                                 <p class="uczelnia__tile-description">{% translate "Przeglądaj wg jednostki" %}</p>
                             </div>
@@ -131,6 +144,7 @@
                     <a href="/bpp/zrodla/" class="browse-tile">
                         <div class="uczelnia__tile">
                             <i class="fi-book uczelnia__tile-icon uczelnia__tile-icon--green"></i>
+                            {% if liczniki.po_kluczu.zrodla %}<span class="liczniki-kafle__liczba">{{ liczniki.po_kluczu.zrodla.wartosc }}</span>{% endif %}
                             <h4 class="uczelnia__tile-title">{% translate "Źródła" %}</h4>
                             <p class="uczelnia__tile-description">{% translate "Przeglądaj czasopisma" %}</p>
                         </div>
@@ -140,6 +154,7 @@
                     <a href="{% url 'bpp:browse_wydawcy' %}" class="browse-tile">
                         <div class="uczelnia__tile">
                             <i class="fi-print uczelnia__tile-icon uczelnia__tile-icon--purple"></i>
+                            {% if liczniki.po_kluczu.wydawcy %}<span class="liczniki-kafle__liczba">{{ liczniki.po_kluczu.wydawcy.wartosc }}</span>{% endif %}
                             <h4 class="uczelnia__tile-title">{% translate "Wydawcy" %}</h4>
                             <p class="uczelnia__tile-description">{% translate "Przeglądaj książki według wydawcy" %}</p>
                         </div>
@@ -149,6 +164,7 @@
                     <a href="{% url 'bpp:browse_lata' %}" class="browse-tile">
                         <div class="uczelnia__tile">
                             <i class="fi-calendar uczelnia__tile-icon uczelnia__tile-icon--yellow"></i>
+                            {% if liczniki.po_kluczu.lata %}<span class="liczniki-kafle__liczba liczniki-kafle__liczba--lata">{{ liczniki.po_kluczu.lata.wartosc }}</span>{% endif %}
                             <h4 class="uczelnia__tile-title">{% translate "Lata" %}</h4>
                             <p class="uczelnia__tile-description">{% translate "Przeglądaj według roku wydania" %}</p>
                         </div>

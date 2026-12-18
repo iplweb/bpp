@@ -108,6 +108,7 @@ nav:
       - Tabela krzyżowa (zestawienia): uzytkownik/tabela-krzyzowa.md
       - Sieć powiązań autorów: uzytkownik/powiazania-autorow.md
       - Bibliografia w asystencie AI: uzytkownik/asystent-ai.md
+      - Ułatwienia dostępu: uzytkownik/ulatwienia-dostepu.md
   - Instrukcja redaktora:
       - Pierwszy miesiąc z BPP — od czego zacząć: redaktor/pierwszy-miesiac.md
       - Wyszukiwanie i redagowanie: redaktor/wyszukiwanie-redagowanie.md
@@ -175,6 +176,7 @@ nav:
       - Historia zmian (reversion): deweloper/historia-zmian-reversion.md
       - Import z SQLite (harvestery): deweloper/import-sqlite.md
       - Budowanie CSS/SCSS: deweloper/budowanie-css.md
+      - Panel ułatwień dostępu: deweloper/panel-dostepnosci.md
       - Rozwijanie projektu: deweloper/rozwijanie-projektu.md
       - Dane demo: deweloper/dane-demo.md
       - Zrzuty ekranu do dokumentacji: deweloper/zrzuty-ekranu.md

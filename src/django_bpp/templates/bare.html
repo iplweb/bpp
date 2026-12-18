@@ -109,6 +109,8 @@
         <link rel="stylesheet" type="text/css" href="{% static "bpp/css/select2-czyszczenie.css" %}">
         <link rel="stylesheet" href="{% static "cookielaw/css/cookielaw.css" %}"/>
         <link rel="stylesheet" href="{% static "datatables.net-zf/css/dataTables.foundation.css" %}"/>
+        {# Panel ułatwień dostępu — ostatni: ustawienia czytelnika wygrywają z motywem i dostawcami. #}
+        <link rel="stylesheet" type="text/css" href="{% static "scss/panel-dostepnosci.css" %}"/>
     {% endcompress %}
 
     {# Nadpisanie @font-face Foundation Icons: vendorowy foundation-icons.css #}
@@ -143,6 +145,13 @@
         }
     </style>
 
+    {# Panel ułatwień dostępu: zapisane ustawienia jako atrybuty elementu html przed pierwszym rysowaniem. #}
+    {# ZA arkuszami stylów: dołączany tu arkusz wysokiego kontrastu musi być ostatni w kaskadzie. #}
+    {# W podglądzie konfiguratora wyglądu (data-podglad) zapisanych ustawień nie stosuje — ramki pokazują sam motyw. #}
+    {# Arkusz wysokiego kontrastu w template: bezczynny (nic się nie pobiera), skrypty klonują go do head dopiero po włączeniu. #}
+    <template id="bpp-wysoki-kontrast-szablon"><link id="bpp-wysoki-kontrast" rel="stylesheet" href="{% static "scss/wysoki-kontrast.css" %}" blocking="render"></template>
+    <script src="{% static 'bpp/js/panel-dostepnosci-start.js' %}"{% if PODGLAD_MOTYWU %} data-podglad{% endif %}></script>
+
     {# Nieudane pobranie skryptów poniżej: SDK błędów wczytuje się dopiero po nich, #}
     {# więc samo by tego nie zobaczyło. Zgłasza to nieudane-zasoby.js. #}
     {% if SENTRY_CLIENT %}
@@ -167,6 +176,7 @@
         {# Menu na telefonie: animacja rozwijania i zwijania akordeonu. #}
         <script src="{% static 'bpp/js/top-bar-menu-animacja.js' %}"></script>
         <script src="{% static 'bpp/js/tryb-kolorow.js' %}"></script>
+        <script src="{% static 'bpp/js/panel-dostepnosci.js' %}"></script>
     {% endcompress %}
     {# FD 669: tłumaczenia tekstów JS wpisane w panelu (po bundlu, poza compress). #}
     {% load tlumaczenia_z_panelu %}{% tlumaczenia_z_panelu_js %}

@@ -489,7 +489,8 @@ html.bpp-js-init .top-bar .dropdown.menu > li:has(> a[aria-haspopup]):not(.has-s
 
   .uczelnia__tile-icon,
   .uczelnia__tile-title,
-  .uczelnia__tile-description {
+  .uczelnia__tile-description,
+  .liczniki-kafle__liczba {
     color: $cfg-kafle-tekst !important;
   }
 
@@ -521,7 +522,8 @@ html.bpp-js-init .top-bar .dropdown.menu > li:has(> a[aria-haspopup]):not(.has-s
 
   .uczelnia__tile-icon,
   .uczelnia__tile-title,
-  .uczelnia__tile-description {
+  .uczelnia__tile-description,
+  .liczniki-kafle__liczba {
     color: $cfg-kafle-tekst !important;
   }
 
@@ -1044,30 +1046,11 @@ html .ui-widget-header {
   color: $body-font-color;
 }
 
-// --- Przycisk dostępności UserWay --------------------------------------------------
+// --- Panel ułatwień dostępu (panel-dostepnosci.scss) --------------------------
 
-// Widget ładuje się z CDN-u UserWay i rysuje okrągły przycisk; kolor i cień
-// ustawiamy CSS-em (działa też na żywo w podglądzie). Zmienna CSS czyta
-// skrypt osadzenia w base.html (atrybut data-color — kolor panelu widgetu).
+// Wielkość tekstu z panelu mnoży rozmiar bazowy motywu.
 :root {
-  --bpp-userway-kolor: #{$cfg-userway-kolor};
-}
-
-#userwayAccessibilityIcon.uai,
-#userwayLstIcon.ulsti {
-  background-color: $cfg-userway-kolor !important;
-  box-shadow: $cfg-userway-cien !important;
-}
-
-// UserWay wyłączony: na stronach uczelni skrypt się nie wczytuje (base.html,
-// USERWAY_WLACZONY); tu chowamy przycisk w podglądzie i przymiarce, gdzie
-// skrypt jest już na stronie.
-@if not $cfg-userway {
-  #userwayAccessibilityIcon,
-  #userwayLstIcon,
-  .uwy {
-    display: none !important;
-  }
+  --bpp-rozmiar-tekstu: #{$global-font-size};
 }
 
 // Wyraźny pierścień fokusa z klawiatury (dostępność).

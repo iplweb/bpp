@@ -55,6 +55,7 @@ from bpp.cache_strony_glownej import (
     generacja_strony_glownej,
     uniewaznij_strone_glowna,
 )
+from bpp.liczniki_strony_glownej import liczniki_do_szablonu, policz_liczniki
 from bpp.models import (
     Autor,
     Jednostka,
@@ -248,9 +249,12 @@ def get_uczelnia_context_data(uczelnia, article_slug=None):
 
         # Bez ``.distinct()`` COUNT może pójść index-only scanem zamiast
         # hashować 49 kolumn na wiersz; dedup — jak wyżej — jest w helperze.
-        context["total_rekord_count"] = scope_rekord_do_uczelni(
-            widoczne_rekordy, uczelnia
-        ).count()
+        rekordy_uczelni = scope_rekord_do_uczelni(widoczne_rekordy, uczelnia)
+        context["total_rekord_count"] = rekordy_uczelni.count()
+        # FD#635: same liczby liczników — None, gdy uczelnia nic nie
+        # wybrała (wtedy bez żadnych dodatkowych zapytań). Teksty w języku
+        # strony składa ``UczelniaView`` już po cache'u.
+        context["liczniki_policzone"] = policz_liczniki(uczelnia, rekordy_uczelni)
         context["current_year"] = timezone.now().date().year
 
     return context
@@ -291,6 +295,7 @@ class UczelniaView(
             }
         else:
             context = get_uczelnia_context_data(self.object, article_slug)
+        context["liczniki"] = liczniki_do_szablonu(context.get("liczniki_policzone"))
         context["show_zglos_button"] = self.object.sprawdz_uprawnienie(
             "formularz_zglaszania_publikacji", self.request
         )
@@ -2337,6 +2342,13 @@ class WyswietlDeklaracjeDostepnosci(TemplateView):
         url = uczelnia.deklaracja_dostepnosci_url
 
         return {"tekst": tekst, "url": url, "uczelnia": uczelnia}
+
+
+class UlatwieniaDostepu(TemplateView):
+    """Ustawienia panelu ułatwień dostępu otwarte w treści strony (link
+    w stopce; przycisk na pasku menu prowadzi tu, gdy nie działa JS)."""
+
+    template_name = "browse/ulatwienia_dostepu.html"
 
 
 def _plik_bibtex(bibtex_content, praca):

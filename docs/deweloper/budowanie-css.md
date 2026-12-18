@@ -314,8 +314,8 @@ Zawartości `<canvas>` nie ocenia.
 
 Przy każdym motywie `top_bar.html` pokazuje
 „pigułkę” ☀ | ☾ (`tryb_kolorow_pigulka.html`, dołączana dwa razy: pasek
-tytułowy na telefonie, prawa strona paska menu na komputerze — z odstępem na
-przycisk UserWay). To **jeden przycisk** (`role="switch"`, `aria-checked` =
+tytułowy na telefonie, prawa strona paska menu na komputerze — obok przycisku
+[panelu ułatwień dostępu](panel-dostepnosci.md)). To **jeden przycisk** (`role="switch"`, `aria-checked` =
 widać tryb ciemny): klik w dowolne miejsce, Spacja albo Enter przełącza
 widoczny tryb na drugi. Przełączenie na tryb domyślny kasuje wpis
 w `localStorage`, na drugi — zapisuje go.

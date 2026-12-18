@@ -5,7 +5,7 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("bpp", "0580_pbn_token_per_uczelnia"),
+        ("bpp", "0581_uczelnia_liczniki_strony_glownej"),
     ]
 
     operations = [

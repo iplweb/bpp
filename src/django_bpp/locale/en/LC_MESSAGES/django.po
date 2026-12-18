@@ -1281,10 +1281,10 @@ msgstr "Corners of buttons, fields and cards, and the button style."
 #: bpp/templates/bpp/konfigurator_wygladu.html:445
 msgid ""
 "Ikonka na karcie przeglądarki i w zakładkach. PNG (najlepiej kwadrat, co najmniej "
-"64×64 px) albo ICO, do 1 MB. Zapisuje się razem z „Zastosuj dla wszystkich”."
+"64×64 px) albo ICO, do 1 MB. Zapisuje się razem z „Zastosuj”."
 msgstr ""
 "The icon on the browser tab and in bookmarks. PNG (preferably square, at least 64×64 "
-"px) or ICO, up to 1 MB. It is saved together with “Apply for everyone”."
+"px) or ICO, up to 1 MB. It is saved together with “Apply”."
 
 #: bpp/templates/bpp/konfigurator_wygladu.html:449
 #: django_bpp/templates/auth_server/base.html:196

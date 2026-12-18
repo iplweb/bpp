@@ -1,4 +1,4 @@
-"""FD 669: migracja 0585 — angielskie nazwy słowników systemowych."""
+"""FD 669: migracja 0586 — angielskie nazwy słowników systemowych."""
 
 import importlib
 
@@ -14,7 +14,7 @@ from bpp.models import (
     Wersja_Tekstu_OpenAccess,
 )
 
-migracja = importlib.import_module("bpp.migrations.0585_wersja_angielska_slowniki_dane")
+migracja = importlib.import_module("bpp.migrations.0586_wersja_angielska_slowniki_dane")
 
 
 def _wyczysc_angielskie():

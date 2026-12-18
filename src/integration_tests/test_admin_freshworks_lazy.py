@@ -32,7 +32,7 @@ from integration_tests._freshworks_daphne_setup import (
 
 ADMIN_URL = "/admin/bpp/zrodlo/"
 FRESHWORKS_ROUTE = "**/euc-widget.freshworks.com/**"
-# Przy TESTING=False strona publiczna ładuje też obce skrypty (np. userway.org).
+# Przy TESTING=False strona publiczna ładuje też obce skrypty (np. analitykę).
 # Zawieszony cudzy serwer blokowałby `load`/`networkidle`, więc poza domeną
 # Freshworks (stub) wszystko spoza localhosta jest odcinane.
 OBCE_ADRESY = re.compile(r"^https?://(?!localhost[:/]|127\.0\.0\.1[:/])")

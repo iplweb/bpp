@@ -89,6 +89,7 @@ def _zapamietana_kompilacja_motywu(monkeypatch):
 
     monkeypatch.setattr(motyw_kompilator, "_z_node", _z_node)
 
+
 # Link do CSS-a motywu z plików statycznych (w testach z haszem w nazwie).
 RE_MOTYW_STATYCZNY = re.compile(r'href="[^"]*/scss/app-[^"]*\.css"')
 
@@ -267,34 +268,6 @@ def test_strona_dolacza_motyw_wlasny(client, uczelnia):
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize(
-    "userway,oczekiwane", [(None, True), (True, True), (False, False)]
-)
-def test_motyw_wlasny_wylacza_userway(client, uczelnia, userway, oczekiwane):
-    konfig = dict(KONFIG)
-    if userway is not None:
-        konfig["userway"] = userway
-    baker.make(MotywWlasny, uczelnia=uczelnia, konfig=konfig, css=CSS)
-    uczelnia.theme_name = MOTYW_WLASNY
-    uczelnia.save()
-
-    assert client.get("/").context["USERWAY_WLACZONY"] is oczekiwane
-
-
-@pytest.mark.django_db
-def test_userway_wylaczony_zostaje_w_podgladzie(superuser_client, uczelnia):
-    # W podglądzie konfiguratora przełącznik działa na żywo przez CSS motywu,
-    # więc skrypt UserWay zostaje na stronie.
-    konfig = dict(KONFIG, userway=False)
-    baker.make(MotywWlasny, uczelnia=uczelnia, konfig=konfig, css=CSS)
-    uczelnia.theme_name = MOTYW_WLASNY
-    uczelnia.save()
-
-    res = superuser_client.get("/?podglad_motywu=1")
-    assert res.context["USERWAY_WLACZONY"] is True
-
-
-@pytest.mark.django_db
 def test_motyw_wlasny_bez_zapisu_wraca_do_domyslnego(client, uczelnia, settings):
     uczelnia.theme_name = MOTYW_WLASNY
     uczelnia.save()
@@ -314,20 +287,6 @@ def test_podglad_motywu_tylko_dla_obslugi(staff_client, uczelnia):
     html = staff_client.get("/?podglad_motywu=1").content.decode()
     assert 'id="bpp-motyw-podglad"' in html
     assert not RE_MOTYW_STATYCZNY.search(html)
-
-
-@pytest.mark.django_db
-def test_podglad_bez_userway(staff_client, uczelnia):
-    """Ramki podglądu poza pierwszą (``bez_userway``) nie wczytują widgetu
-    UserWay; parametr działa tylko w podglądzie motywu."""
-    res = staff_client.get("/?podglad_motywu=1&bez_userway=1")
-    assert res.context["PODGLAD_BEZ_USERWAY"] is True
-
-    res = staff_client.get("/?podglad_motywu=1")
-    assert res.context["PODGLAD_BEZ_USERWAY"] is False
-
-    res = Client().get("/?bez_userway=1")
-    assert res.context["PODGLAD_BEZ_USERWAY"] is False
 
 
 # --- admin uczelni ----------------------------------------------------------------
@@ -1127,3 +1086,17 @@ def test_zastosuj_odsyla_historie_z_identyfikatorami(superuser_client, uczelnia)
     # Najnowszy pierwszy, z próbkami kolorów do rozróżnienia wpisów.
     assert "#654321" in historia[0]["kolory"]
     assert "#123456" in historia[1]["kolory"]
+
+
+def test_komunikaty_nazywaja_przycisk_jak_w_konfiguratorze():
+    """Przycisk zapisu motywu to „Zastosuj” — komunikaty konfiguratora nie
+    mogą odsyłać do nieistniejącego „Zastosuj dla wszystkich” (nazwa sprzed
+    kreatora w krokach)."""
+    src = Path(__file__).resolve().parents[2]
+    szablon = (src / "bpp/templates/bpp/konfigurator_wygladu.html").read_text()
+    assert re.search(r'id="zastosuj"[^>]*>Zastosuj</button>', szablon)
+    for plik in (
+        "bpp/templates/bpp/konfigurator_wygladu.html",
+        "bpp/static/bpp/js/konfigurator-wygladu.js",
+    ):
+        assert "Zastosuj dla wszystkich" not in (src / plik).read_text(), plik

@@ -1,0 +1,75 @@
+{% load bezpieczny_url %}
+{# Panel ułatwień dostępu (bpp/js/panel-dostepnosci.js, scss/panel-dostepnosci.scss). #}
+{# wariant="pasek": przycisk na pasku menu (top_bar.html, dwa razy: telefon i komputer), który otwiera panel. #}
+{# wariant="strona": te same ustawienia otwarte w treści (browse/ulatwienia_dostepu.html), bez przycisku. #}
+{# kopia: przyrostek nazw grup radio — kopie na pasku tytułowym i na pasku menu nie mogą dzielić grup. #}
+{# Bez elementu form: testy (webtest) i skrypty biorą pierwszy formularz strony — byłby nim panel. #}
+{# Pola mają data-pole zamiast name, żeby żaden formularz strony ich nie wysłał. #}
+{# Bez JavaScriptu całość zostaje ukryta (hidden) — przeglądarka i system mają własne ustawienia. #}
+<div class="bpp-dostepnosc bpp-dostepnosc--{{ wariant }}" data-bpp-dostepnosc hidden>
+    {% if wariant != "strona" %}
+        {# ul.dropdown.menu > li > a jak pigułka trybu kolorów — kolor napisów paska daje motyw. #}
+        {# Link (role="button"), nie button: reguły motywów kolorują „li > a”. Spację obsługuje skrypt. #}
+        <ul class="dropdown menu bpp-dostepnosc__menu" role="presentation">
+            <li role="presentation">
+                <a class="bpp-dostepnosc__przycisk" href="{% url "bpp:browse_ulatwienia_dostepu" %}"
+                   role="button" aria-expanded="false" aria-label="Ułatwienia dostępu"
+                   title="Ułatwienia dostępu">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/>
+                        <circle cx="12" cy="6.6" r="1.7" fill="currentColor"/>
+                        <path d="M6.5 9.6 12 10.6l5.5-1M12 10.6v3.6m0 0-2.6 4.9m2.6-4.9 2.6 4.9" fill="none"
+                              stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <span class="bpp-dostepnosc__kropka" aria-hidden="true"></span>
+                </a>
+            </li>
+        </ul>
+    {% endif %}
+    <div class="bpp-dostepnosc__panel" role="group"{% if wariant != "strona" %} hidden{% endif %} aria-label="Ułatwienia dostępu">
+        {% if wariant != "strona" %}
+            <p class="bpp-dostepnosc__naglowek">Ułatwienia dostępu</p>
+        {% endif %}
+        <fieldset>
+            <legend>Kolory</legend>
+            {# Jasne / ciemne — tylko gdy jest pigułka trybu kolorów (bpp/js/tryb-kolorow.js). #}
+            <div class="bpp-dostepnosc__wybory bpp-dostepnosc__tryby" data-bpp-dostepnosc-tryby hidden>
+                <label><input type="radio" name="bpp-dostepnosc-tryb-{{ kopia }}" data-pole="tryb" value="jasny"> <span>Jasne</span></label>
+                <label><input type="radio" name="bpp-dostepnosc-tryb-{{ kopia }}" data-pole="tryb" value="ciemny"> <span>Ciemne</span></label>
+            </div>
+            <label><input type="checkbox" data-pole="kontrast"> <span>Wysoki kontrast</span></label>
+        </fieldset>
+        <fieldset>
+            <legend>Wielkość tekstu</legend>
+            <div class="bpp-dostepnosc__wybory bpp-dostepnosc__rozmiary">
+                <label><input type="radio" name="bpp-dostepnosc-tekst-{{ kopia }}" data-pole="tekst" value=""> <span class="bpp-dostepnosc__litera" aria-hidden="true">A</span><span>100%</span></label>
+                <label><input type="radio" name="bpp-dostepnosc-tekst-{{ kopia }}" data-pole="tekst" value="1"> <span class="bpp-dostepnosc__litera" aria-hidden="true">A</span><span>112,5%</span></label>
+                <label><input type="radio" name="bpp-dostepnosc-tekst-{{ kopia }}" data-pole="tekst" value="2"> <span class="bpp-dostepnosc__litera" aria-hidden="true">A</span><span>125%</span></label>
+                <label><input type="radio" name="bpp-dostepnosc-tekst-{{ kopia }}" data-pole="tekst" value="3"> <span class="bpp-dostepnosc__litera" aria-hidden="true">A</span><span>150%</span></label>
+            </div>
+        </fieldset>
+        <fieldset>
+            <legend>Czytanie</legend>
+            <label><input type="checkbox" data-pole="odstepy"> <span>Większe odstępy między wierszami i literami</span></label>
+            <label><input type="checkbox" data-pole="czcionka"> <span>Czytelna czcionka</span></label>
+            <label><input type="checkbox" data-pole="do-lewej"> <span>Tekst do lewej, krótsze wiersze</span></label>
+            <label><input type="checkbox" data-pole="linki"> <span>Podkreślone linki</span></label>
+        </fieldset>
+        <fieldset>
+            <legend>Klawiatura i ruch</legend>
+            <label><input type="checkbox" data-pole="fokus"> <span>Wyraźne zaznaczenie przy obsłudze klawiaturą</span></label>
+            <label><input type="checkbox" data-pole="ruch"> <span>Bez animacji</span></label>
+        </fieldset>
+        <div class="bpp-dostepnosc__akcje">
+            <button type="button" class="button secondary" data-bpp-dostepnosc-reset>Przywróć domyślne</button>
+            {% if uczelnia.pokazuj_deklaracje_dostepnosci == 1 %}
+                {% with url=uczelnia.deklaracja_dostepnosci_url|bezpieczny_url %}
+                    {% if url %}<a href="{{ url }}">Deklaracja dostępności</a>{% endif %}
+                {% endwith %}
+            {% elif uczelnia.pokazuj_deklaracje_dostepnosci == 2 %}
+                <a href="{% url "bpp:browse_deklaracja_dostepnosci" %}">Deklaracja dostępności</a>
+            {% endif %}
+        </div>
+        <p class="bpp-dostepnosc__uwaga">Ustawienia zapamiętuje tylko ta przeglądarka.</p>
+    </div>
+</div>

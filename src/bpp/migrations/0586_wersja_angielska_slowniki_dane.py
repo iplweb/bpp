@@ -469,7 +469,7 @@ def naprzod(apps, schema_editor):
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("bpp", "0584_wersja_angielska_slowniki_oa_tytuly"),
+        ("bpp", "0585_wersja_angielska_slowniki_oa_tytuly"),
     ]
 
     operations = [

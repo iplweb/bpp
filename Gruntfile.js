@@ -142,6 +142,18 @@ module.exports = function (grunt) {
                         'src/bpp/static/scss/app-uafm-ciemny.scss'
                 }
             },
+            panel_dostepnosci: {
+                files: {
+                    'src/bpp/static/scss/panel-dostepnosci.css':
+                        'src/bpp/static/scss/panel-dostepnosci.scss'
+                }
+            },
+            wysoki_kontrast: {
+                files: {
+                    'src/bpp/static/scss/wysoki-kontrast.css':
+                        'src/bpp/static/scss/wysoki-kontrast.scss'
+                }
+            },
             adminthemes: {
                 files: {
                     'src/bpp/static/bpp/css/admin-themes.css':
@@ -267,6 +279,8 @@ module.exports = function (grunt) {
                     'sass:uafm',
                     'sass:uafm_auto',
                     'sass:uafm_ciemny',
+                    'sass:panel_dostepnosci',
+                    'sass:wysoki_kontrast',
                     'motywy',
                     'sass:adminthemes',
                     'sass:adminfilterpanel',

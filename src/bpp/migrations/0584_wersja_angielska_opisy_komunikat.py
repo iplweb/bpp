@@ -9,7 +9,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('bpp', '0582_tlumaczenie'),
+        ('bpp', '0583_tlumaczenie'),
     ]
 
     operations = [

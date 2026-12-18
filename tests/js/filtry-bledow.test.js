@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 //
 // Filtr błędów z przeglądarki (Rollbar `checkIgnore`, Sentry `beforeSend`): odsiewa zgłoszenia, na
-// których nie da się nic zrobić — błędy z obcych skryptów (widget dostępności
-// UserWay na CDN) oraz zdarzenia bez użytecznego stack trace'u.
+// których nie da się nic zrobić — błędy z obcych skryptów (rozszerzenia,
+// cudze CDN-y) oraz zdarzenia bez użytecznego stack trace'u.
 //
 // filtry-bledow.js jest ZWYKŁYM skryptem (nie modułem), bo rollbar.html
 // ładuje go wcześnie w <head> — `type="module"` odroczyłoby wykonanie i część
@@ -45,7 +45,7 @@ describe("błędy z naszego kodu — raportujemy", () => {
 
     test("mieszanka: nasza ramka w stosie obok obcej", () => {
         const p = payloadZRamkami([
-            "https://cdn.userway.org/widgetapp/widget.js",
+            "https://cdn.example.net/widgetapp/widget.js",
             `${ORIGIN}/static/bpp/js/core.js`,
         ]);
         expect(czyPominac(p, ORIGIN)).toBe(false);
@@ -53,9 +53,9 @@ describe("błędy z naszego kodu — raportujemy", () => {
 });
 
 describe("obce skrypty — pomijamy", () => {
-    test("widget UserWay (Rollbar #1477: lookbehind w starym Safari)", () => {
+    test("cudzy bundle z lookbehind w starym Safari (Rollbar #1477)", () => {
         const p = payloadZRamkami(
-            ["https://cdn.userway.org/widgetapp/2026-07-07/widget_app_base.js"],
+            ["https://cdn.example.net/widgetapp/2026-07-07/widget_app_base.js"],
             {
                 class: "SyntaxError",
                 message: "invalid group specifier name",
@@ -107,7 +107,7 @@ describe("bezpieczeństwo filtra — w razie wątpliwości raportuj", () => {
             body: {
                 trace_chain: [
                     { frames: [{ filename: `${ORIGIN}/static/a.js` }] },
-                    { frames: [{ filename: "https://cdn.userway.org/w.js" }] },
+                    { frames: [{ filename: "https://cdn.example.net/w.js" }] },
                 ],
             },
         };
@@ -117,7 +117,7 @@ describe("bezpieczeństwo filtra — w razie wątpliwości raportuj", () => {
     test("trace_chain wyłącznie z obcych skryptów jest pomijany", () => {
         const p = {
             body: {
-                trace_chain: [{ frames: [{ filename: "https://cdn.userway.org/w.js" }] }],
+                trace_chain: [{ frames: [{ filename: "https://cdn.example.net/w.js" }] }],
             },
         };
         expect(czyPominac(p, ORIGIN)).toBe(true);
@@ -164,7 +164,7 @@ describe("nasze błędy, które wcześniej filtr zjadał", () => {
     });
 
     test("ale SyntaxError z obcego skryptu nadal wyciszamy (#1477)", () => {
-        const p = payloadZRamkami(["https://cdn.userway.org/widgetapp/w.js"], {
+        const p = payloadZRamkami(["https://cdn.example.net/widgetapp/w.js"], {
             class: "SyntaxError",
             message: "invalid group specifier name",
         });
@@ -174,7 +174,7 @@ describe("nasze błędy, które wcześniej filtr zjadał", () => {
 
 describe("odporność filtra", () => {
     test("brak origin (stara przeglądarka bez location.origin) → raportuj", () => {
-        expect(czyPominac(payloadZRamkami(["https://cdn.userway.org/w.js"]), undefined)).toBe(
+        expect(czyPominac(payloadZRamkami(["https://cdn.example.net/w.js"]), undefined)).toBe(
             false,
         );
     });
@@ -194,14 +194,14 @@ describe("ta sama reguła dla zdarzeń Sentry/GlitchTip", () => {
 
     test("nasza ramka (także obok obcej) → raportuj", () => {
         const e = zdarzenie([
-            { filename: "https://cdn.userway.org/w.js", lineno: 1 },
+            { filename: "https://cdn.example.net/w.js", lineno: 1 },
             { filename: `${ORIGIN}/static/bpp/js/core.js`, lineno: 5 },
         ]);
         expect(czyPominacSentry(e, ORIGIN, HREF)).toBe(false);
     });
 
     test("wyłącznie obcy skrypt → pomiń", () => {
-        const e = zdarzenie([{ filename: "https://cdn.userway.org/w.js", lineno: 1 }]);
+        const e = zdarzenie([{ filename: "https://cdn.example.net/w.js", lineno: 1 }]);
         expect(czyPominacSentry(e, ORIGIN, HREF)).toBe(true);
     });
 
@@ -221,29 +221,11 @@ describe("ta sama reguła dla zdarzeń Sentry/GlitchTip", () => {
 
     test.each([
         "[object XMLHttpRequest]",
-        "[object HTMLLinkElement]",
         "[object HTMLScriptElement]",
-    ])("obietnica odrzucona gołym obiektem %s (UserWay) → pomiń", (value) => {
-        const e = { exception: { values: [{ type: "Error", value, mechanism: ODRZUCENIE }] } };
-        expect(czyPominacSentry(e, ORIGIN, HREF)).toBe(true);
-    });
-
-    test.each([
-        "NetworkError when attempting to fetch resource. (api.userway.org)",
         "Failed to fetch (api.userway.org)",
-        "Load failed (cdn.userway.org)",
-    ])("nieudane żądanie widgetu: %s → pomiń", (value) => {
-        const e = { exception: { values: [{ type: "TypeError", value, mechanism: ODRZUCENIE }] } };
-        expect(czyPominacSentry(e, ORIGIN, HREF)).toBe(true);
-    });
-
-    test.each([
         "Failed to fetch",
-        "Failed to fetch (bpp.piwet.pulawy.pl)",
-        "Failed to fetch (userway.org.example.com)",
-        "Failed to fetch (zluserway.org)",
-    ])("nieudane żądanie nie do UserWay: %s → raportuj", (value) => {
-        const e = { exception: { values: [{ type: "TypeError", value, mechanism: ODRZUCENIE }] } };
+    ])("odrzucona obietnica %s (dawne wyjątki pod UserWay) → raportuj", (value) => {
+        const e = { exception: { values: [{ type: "Error", value, mechanism: ODRZUCENIE }] } };
         expect(czyPominacSentry(e, ORIGIN, HREF)).toBe(false);
     });
 

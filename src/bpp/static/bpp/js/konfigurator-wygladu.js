@@ -119,7 +119,7 @@
         return el("div", { class: "kolor" }, [probnik, hex]);
     }
 
-    // Kolor albo „automatycznie” (pusta wartość) — np. UserWay jak kolor główny.
+    // Kolor albo „automatycznie” (pusta wartość).
     function poleKolorAuto(p) {
         var kolor = poleKolor(p);
         var auto = el("input", { type: "checkbox" });
@@ -512,7 +512,6 @@
                 ],
             },
             { tytul: "Stopka i wykresy", pola: ["stopka_kolor", "kolor_wykresow"] },
-            { tytul: "Przycisk dostępności (UserWay)", pola: ["userway", "kolor_userway"] },
         ],
         czcionki: [
             { zawsze: true, pola: ["czcionka", "czcionka_naglowkow", "czcionka_wlasna", "rozmiar_tekstu"] },
@@ -532,8 +531,8 @@
                     "kafle_blask_kolor",
                 ],
             },
+            { tytul: "Liczniki na stronie głównej", pola: ["liczniki_styl"] },
             { tytul: "Importer publikacji", pola: ["importer_przyciski"] },
-            { tytul: "Przycisk dostępności (UserWay)", pola: ["cien_userway"] },
         ],
         szczegoly: [
             {
@@ -561,8 +560,7 @@
         napis_menu_wlasny: "Własny napis przy ikonie",
         okruszki_tlo: "Pasek ścieżki (okruszki)",
         kafle_styl: "Styl kafli „Przeglądaj bazę publikacji”",
-        kolor_userway: "Kolor przycisku",
-        cien_userway: "Cień przycisku",
+        liczniki_styl: "Wygląd liczników",
     };
 
     var GRUPA_POLA = {};
@@ -1241,13 +1239,9 @@
     var KLUCZ_WIDOKU = "bpp-konfigurator-wygladu-widok";
     var widok = window.localStorage.getItem(KLUCZ_WIDOKU) === "obsluga" ? "obsluga" : "gosc";
 
-    function adresPodgladu(adres, bezUserway) {
+    function adresPodgladu(adres) {
         var url = new URL(adres, window.location.href);
         url.searchParams.set("podglad_motywu", "1");
-        // Widget UserWay (zewnętrzny skrypt) tylko w pierwszej ramce — w każdej
-        // to sporo danych i pracy przeglądarki.
-        if (bezUserway) url.searchParams.set("bez_userway", "1");
-        else url.searchParams.delete("bez_userway");
         if (widok === "gosc") url.searchParams.set("podglad_jako", "gosc");
         else url.searchParams.delete("podglad_jako");
         return url.href;
@@ -1295,7 +1289,7 @@
                 (!url.searchParams.has("podglad_motywu") || !adresZgodnyZWidokiem(url))
             ) {
                 ramka.contentWindow.location.replace(
-                    adresPodgladu(url.href, ramka.dataset.bezUserway === "1"),
+                    adresPodgladu(url.href),
                 );
                 return;
             }
@@ -1313,7 +1307,6 @@
         if (css === null) return;
         miejsce.textContent = css[wariant] || css[Object.keys(css)[0]];
         odswiezProgiEkranu(ramka.contentWindow);
-        pilnujLudzika(doc);
         podepnijInspektor(doc, ramka);
         // Ramki w ramce (np. wyniki multiseek) — ten sam motyw.
         doc.querySelectorAll("iframe").forEach(function (wewnetrzna) {
@@ -1329,40 +1322,6 @@
         if (zaslona) zaslona.classList.add("ukryta");
     }
 
-    // Widget UserWay wpisuje kolor przycisku w style inline z !important
-    // (z data-color odczytanego raz, przy starcie strony) — żaden CSS go nie
-    // przebije. W podglądzie ustawiamy go więc wprost i pilnujemy, bo widget
-    // doładowuje się później i potrafi nadpisać styl.
-    var ID_LUDZIKA = ["userwayAccessibilityIcon", "userwayLstIcon"];
-
-    function ustawLudzika(doc) {
-        var kolor = M.wylicz(stan).kolorUserway;
-        ID_LUDZIKA.forEach(function (id) {
-            var e = doc.getElementById(id);
-            if (!e || e.dataset.bppStyl === e.getAttribute("style")) return;
-            e.style.setProperty("background", kolor, "important");
-            e.dataset.bppStyl = e.getAttribute("style");
-        });
-    }
-
-    function pilnujLudzika(doc) {
-        ID_LUDZIKA.forEach(function (id) {
-            var e = doc.getElementById(id);
-            if (e) delete e.dataset.bppStyl; // zmienił się konfig — ustaw na nowo
-        });
-        ustawLudzika(doc);
-        if (doc.bppObserwatorLudzika || !doc.body) return;
-        doc.bppObserwatorLudzika = new MutationObserver(function () {
-            ustawLudzika(doc);
-        });
-        doc.bppObserwatorLudzika.observe(doc.body, {
-            childList: true,
-            subtree: true,
-            attributes: true,
-            attributeFilter: ["style"],
-        });
-    }
-
     // --- Inspektor -------------------------------------------------------------
     // Kliknięcie elementu na podglądzie podświetla opcje, które go ustawiają.
     // Reguły: najbliższy przodek pasujący do selektora → klucze z SCHEMAT.
@@ -1373,11 +1332,11 @@
         [".top-bar .menu.vertical, .top-bar .menu-columns-wrapper", ["menu_zaokraglone", "cien_menu", "ikony_w_menu"]],
         [".menu-icon, .title-bar-title", ["ikona_menu", "ikona_menu_animacja", "napis_menu", "napis_menu_wlasny"]],
         ["nav.sticky-header, .top-bar, .title-bar", ["kolor_naglowka", "menu_polozenie", "ikony_w_menu", "strzalki_w_menu", "menu_zaokraglone", "cien_menu"]],
+        [".uczelnia__liczniki, .liczniki-kafle, .liczniki-kafle__liczba", ["liczniki_styl"]],
         [".uczelnia__tile, .browse-tile", ["kafle_styl", "kolor_glowny"]],
         ["#importer-wizard, #author-edit-modal", ["importer_przyciski"]],
         [".autor-page__slupek, .autor-page__wykres-linia, .autor-page__wykres-punkt", ["kolor_wykresow"]],
         ["h1, h2, h3, h4, h5, h6", ["czcionka_naglowkow", "naglowki", "czcionka_wlasna"]],
-        ["[id^=userway], .uwy", ["userway", "kolor_userway", "cien_userway"]],
         [".card, table, input, select, textarea", ["tlo_tresci", "zaokraglenia"]],
     ];
     var KLASY_KOLOROW = [
@@ -1512,15 +1471,11 @@
 
     var NAZWY_WARIANTOW = { jasny: "Wersja jasna", ciemny: "Wersja ciemna" };
 
-    var licznikRamek = 0;
-
     function oknoPodgladu(p, wariant) {
         // Adres ustawiamy dopiero, gdy jest pierwszy CSS (uruchomRamki):
         // strona bez motywu przy starcie źle rozpoznałaby rozmiar ekranu.
-        var bezUserway = licznikRamek++ > 0;
         var ramka = el("iframe", {
-            "data-src": adresPodgladu(p.adres, bezUserway),
-            "data-bez-userway": bezUserway ? "1" : "0",
+            "data-src": adresPodgladu(p.adres),
             title: "Podgląd: " + p.tytul + " (" + NAZWY_WARIANTOW[wariant] + ")",
             "data-podglad": p.urzadzenie,
             "data-wariant": wariant,
@@ -1613,7 +1568,6 @@
         var siatka = document.getElementById("siatka");
         wstrzymajRamki();
         siatka.textContent = "";
-        licznikRamek = 0;
         var w = warianty();
         var obie = w.length > 1;
         zbudowaneWarianty = kluczWariantow();
@@ -2119,7 +2073,7 @@
                 zapiszWPamieci();
                 zbudujFormularz();
                 zaplanujKompilacje();
-                ustawStatus("Wczytano motyw z " + w.kiedy + ". Kliknij „Zastosuj dla wszystkich”, żeby przywrócić go na stronie.");
+                ustawStatus("Wczytano motyw z " + w.kiedy + ". Kliknij „Zastosuj”, żeby przywrócić go na stronie.");
             })
             .catch(function (blad) {
                 ustawStatus("Nie udało się wczytać wersji: " + blad.message, true);
@@ -2148,7 +2102,7 @@
     // --- Favicon ---------------------------------------------------------------------
 
     var MAKS_FAVICON = 1024 * 1024; // jak MAKS_ROZMIAR_FAVICON w pliki_uczelni.py
-    var nowyFavicon = null; // data URL czekający na „Zastosuj dla wszystkich”
+    var nowyFavicon = null; // data URL czekający na „Zastosuj”
     var elFaviconBlad = document.getElementById("favicon-blad");
     var elFaviconCofnij = document.getElementById("favicon-cofnij");
 
@@ -2198,7 +2152,7 @@
                 );
                 nowyFavicon = url;
                 pokazFavicon();
-                ustawStatus("Nowa ikona zapisze się po kliknięciu „Zastosuj dla wszystkich”.");
+                ustawStatus("Nowa ikona zapisze się po kliknięciu „Zastosuj”.");
             });
         });
     });
@@ -2220,7 +2174,7 @@
 
     var elZapisz = document.getElementById("zapisz");
 
-    // Bez kompilatora (albo bez prawa „Zastosuj dla wszystkich”) proponujemy zapisanie
+    // Bez kompilatora (albo bez prawa „Zastosuj”) proponujemy zapisanie
     // motywu — strona się nie zmienia, motyw czeka na zastosowanie.
     function ustawPrzyciski() {
         var moznaZastosowac = serwer.mozna_zastosowac && serwer.kompilator_dostepny;
@@ -2245,7 +2199,7 @@
             uwaga.textContent =
                 "Jest zapisany, jeszcze niezastosowany motyw" +
                 (serwer.roboczy.kto ? " (" + serwer.roboczy.kto + ", " + serwer.roboczy.kiedy + ")" : "") +
-                ". „Zastosuj dla wszystkich” włączy go na stronie.";
+                ". „Zastosuj” włączy go na stronie.";
         }
     }
 
@@ -2263,7 +2217,7 @@
         // przeglądarka zablokowałaby ją jako wyskakujące okno.
         var karta = window.open("about:blank", "_blank");
         ustawStatus("Buduję motyw do przymiarki…");
-        wstrzymajRamki(); // jak przy „Zastosuj dla wszystkich” — wolne połączenie dla zapytania
+        wstrzymajRamki(); // jak przy „Zastosuj” — wolne połączenie dla zapytania
         pobierzJson(serwer.adres_przymierz, {
             method: "POST",
             credentials: "same-origin",
@@ -2389,7 +2343,7 @@
     });
 
     // Motyw zapisany w starszej wersji BPP nie zawiera stylów nowych
-    // elementów stron — przypominamy o ponownym „Zastosuj dla wszystkich”.
+    // elementów stron — przypominamy o ponownym „Zastosuj”.
     function pokazUwageOWersji() {
         var uwaga = document.getElementById("uwaga-wersja");
         var nieaktualny =
@@ -2402,7 +2356,7 @@
                 "Motyw zbudowano w wersji BPP " + serwer.zapisany_w_wersji +
                 ", a strona działa już na wersji " + serwer.wersja_bpp +
                 ". Zwykle przebudowuje się sam przy aktualizacji; jeśli ten " +
-                "komunikat nie znika, kliknij „Zastosuj dla wszystkich”.";
+                "komunikat nie znika, kliknij „Zastosuj”.";
         }
     }
 

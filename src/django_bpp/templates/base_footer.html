@@ -12,6 +12,8 @@
                 <a href="{% url "bpp:browse_deklaracja_dostepnosci" %}">{% translate "deklaracja dostępności" %}</a> |
             {% endif %}
 
+            <a href="{% url "bpp:browse_ulatwienia_dostepu" %}">{% translate "ułatwienia dostępu" %}</a> |
+
             <a href="{% url "licencje" %}">{% translate "licencje" %}</a> |
 
             {% if not request.user.is_anonymous %}

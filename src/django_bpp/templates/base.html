@@ -186,10 +186,4 @@
         {% endif %}
     {% endif %}
 
-    {% if not TESTING and not PODGLAD_BEZ_USERWAY and USERWAY_WLACZONY %}
-        <!-- Widget dostępności UserWay (WCAG) -->
-        <script src="{% static 'bpp/js/userway.js' %}"></script>
-        <noscript>Please ensure Javascript is enabled for purposes of <a href="https://userway.org">website accessibility</a></noscript>
-    {% endif %}
-
 {% endblock %}
