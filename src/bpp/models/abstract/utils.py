@@ -13,6 +13,7 @@ from .constants import (
     IF_MAX_DIGITS,
     ILOSC_ZNAKOW_NA_ARKUSZ,
     alt_strony_regex,
+    numer_artykulu_regex,
     parsed_informacje_regex,
     strony_regex,
 )
@@ -72,6 +73,10 @@ def wez_zakres_stron(szczegoly):
             return "{}-{}".format(d["poczatek"], d["koniec"])
 
         return f"{d['poczatek']}"
+
+    res = numer_artykulu_regex.search(szczegoly)
+    if res is not None:
+        return ret(res)
 
     res = strony_regex.search(szczegoly)
     if res is not None:

@@ -215,6 +215,11 @@ a tom trafia do PBN jak dotąd („Numer tomu” w danych podstawowych). Tak
 jest np. w czasopismach publikujących w trybie ciągłym: artykuł ma tylko
 tom i numer artykułu (np. `e01726178`), a zeszytów nie ma.
 
+Gdy pole **„Strony”** jest puste, BPP wysyła do PBN strony odczytane z pola
+**„Szczegóły”**. Numer artykułu wpisany tam w całości (np. `e01726178`, tak
+wpisuje go importer publikacji z Crossrefu) trafia do PBN jako „Strony od–do”
+bez zmian, razem z literą na początku.
+
 ### W PBN jest mniej autorów niż w BPP {#mniej-autorow-w-pbn}
 
 BPP wysyła do PBN **wszystkich** autorów pracy — także tych, którzy nie

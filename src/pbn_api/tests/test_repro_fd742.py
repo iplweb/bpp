@@ -8,11 +8,16 @@ więc redaktor musiał go uzupełniać w PBN ręcznie.
 Decyzja: obiekt wysyłamy tylko wtedy, gdy rekord ma numer zeszytu.
 Artykuł bez numeru (np. czasopismo publikujące w trybie ciągłym,
 tylko tom i numer artykułu) zostaje bez zmian.
+
+Przy okazji: numer artykułu z pola „Szczegóły” (np. „e01726178”, tak go
+wpisuje importer z Crossrefu) szedł do PBN jako strony bez litery
+— „01726178”. Teraz idzie w całości.
 """
 
 import pytest
 from model_bakery import baker
 
+from bpp.models import wez_zakres_stron
 from pbn_api.adapters.wydawnictwo import WydawnictwoPBNAdapter
 from pbn_api.models import Journal
 
@@ -111,3 +116,35 @@ def test_fd742_bez_numeru_zeszytu_nic_nie_wysylamy(
     assert "issue" not in res["journal"]
     assert "issue" not in res
     assert res["volume"] == "85"
+
+
+@pytest.mark.parametrize(
+    "szczegoly,expected",
+    [
+        ("e01726178", "e01726178"),
+        ("  e01726178. ", "e01726178"),
+        ("E123", "E123"),
+        ("e123-e130", "e123-e130"),
+        # Strażnicy — zachowanie bez zmian:
+        ("123", "123"),
+        ("123-130", "123-130"),
+        ("s. e27-e53", "e27-e53"),
+        ("s. 132-153.", "132-153"),
+        ("tia", None),
+    ],
+)
+def test_fd742_numer_artykulu_w_szczegolach(szczegoly, expected):
+    assert wez_zakres_stron(szczegoly) == expected
+
+
+@pytest.mark.django_db
+def test_fd742_numer_artykulu_jako_strony_w_pbn(
+    pbn_wydawnictwo_ciagle_z_autorem_z_dyscyplina,
+):
+    """Rekord jak 9490 na UAFM: puste „Strony”, numer artykułu w „Szczegółach”."""
+    praca = pbn_wydawnictwo_ciagle_z_autorem_z_dyscyplina
+    praca.strony = ""
+    praca.szczegoly = "e01726178"
+    praca.save()
+
+    assert _json(praca)["pagesFromTo"] == "e01726178"

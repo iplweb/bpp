@@ -22,6 +22,14 @@ strony_regex = re.compile(
     flags=re.IGNORECASE,
 )
 
+# Całe pole to numer artykułu z literą na początku, np. „e01726178”
+# (importer z Crossrefu wpisuje tak „article-number”). Bez tego wzorca
+# alt_strony_regex wyciąga same cyfry i gubi literę (FD#742).
+numer_artykulu_regex = re.compile(
+    r"^\s*(?P<poczatek>[a-z]{1,3}\d+)(-(?P<koniec>[a-z]{1,3}\d+)|)\s*\.?\s*$",
+    flags=re.IGNORECASE,
+)
+
 alt_strony_regex = re.compile(
     r"(?P<poczatek>\d+)(-(?P<koniec>\d+)|)(\s*s.|)", flags=re.IGNORECASE
 )
