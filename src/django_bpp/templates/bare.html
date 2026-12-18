@@ -1,8 +1,9 @@
-{% load compress %}<!DOCTYPE html>
+{% load compress i18n %}<!DOCTYPE html>
 {#PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"#}
 {#        "http://www.w3.org/TR/html4/loose.dtd">#}
 {# data-tryb-domyslny: tryb kolorów motywu bez wyboru odwiedzającego (jasny/ciemny/auto) — dla pigułki ☀ | ☾. #}
-<html class="no-js" lang="pl" dir="ltr"{% if TRYB_KOLOROW_DOMYSLNY %} data-tryb-domyslny="{{ TRYB_KOLOROW_DOMYSLNY }}"{% endif %}>
+{% get_current_language as LANGUAGE_CODE %}
+<html class="no-js" lang="{{ LANGUAGE_CODE }}" dir="ltr"{% if TRYB_KOLOROW_DOMYSLNY %} data-tryb-domyslny="{{ TRYB_KOLOROW_DOMYSLNY }}"{% endif %}>
 <head>
     <meta http-equiv="X-UA-Compatible" content="IE=10">
     {% load static %}

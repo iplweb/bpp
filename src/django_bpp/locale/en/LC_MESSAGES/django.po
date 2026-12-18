@@ -1,0 +1,1002 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) 2026 THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-18 00:58+0100\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: en\n"
+"Language-Team: en <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: bpp/admin/actions.py:237 bpp/admin/actions.py:385 dspace_api/admin.py:963
+#: dspace_api/admin.py:1052
+msgid "rekordu"
+msgid_plural "rekordów"
+msgstr[0] ""
+msgstr[1] ""
+
+#: bpp/admin/actions.py:275 bpp/admin/actions.py:294 bpp/admin/actions.py:322
+#: dspace_api/actions.py:175
+msgid "rekord"
+msgid_plural "rekordów"
+msgstr[0] ""
+msgstr[1] ""
+
+#: bpp/admin/actions.py:436 bpp/admin/actions.py:505 bpp/admin/actions.py:525
+msgid "autora"
+msgid_plural "autorów"
+msgstr[0] ""
+msgstr[1] ""
+
+#: bpp/admin/nieuzywane.py:185
+msgid "nieużywaną pozycję"
+msgid_plural "nieużywanych pozycji"
+msgstr[0] ""
+msgstr[1] ""
+
+#: bpp/admin/nieuzywane.py:190
+msgid "pozycję, która"
+msgid_plural "pozycji, które"
+msgstr[0] ""
+msgstr[1] ""
+
+#: bpp/admin/nieuzywane.py:192
+msgid "zaczęła"
+msgid_plural "zaczęły"
+msgstr[0] ""
+msgstr[1] ""
+
+#: bpp/admin/nieuzywane.py:193
+msgid "używana"
+msgid_plural "używane"
+msgstr[0] ""
+msgstr[1] ""
+
+#: bpp/admin/nieuzywane.py:254 bpp/admin/nieuzywane.py:281
+msgid "pozycję"
+msgid_plural "pozycji"
+msgstr[0] ""
+msgstr[1] ""
+
+#: bpp/admin/nieuzywane.py:261
+msgid "jest używana"
+msgid_plural "jest używanych"
+msgstr[0] ""
+msgstr[1] ""
+
+#: bpp/tests/test_compilemessages_babel.py:102
+#: django_bpp/templates/admin/bpp/autor_dyscyplina/kopiuj_na_kolejny_rok.html:88
+#: django_bpp/templates/admin/bpp/autor_dyscyplina/kopiuj_na_kolejny_rok.html:114
+#: django_bpp/templates/admin/bpp/change_list_with_dyncol.html:106
+#: django_bpp/templates/admin/bpp/jezyk_kody_podglad.html:74
+#: django_bpp/templates/admin/bpp/soft_delete_powod.html:56
+#: django_bpp/templates/admin/bpp/ukryj_nieuzywane_podglad.html:67
+#: django_bpp/templates/admin/bpp/wydawca/kopiuj_poziomy.html:85
+msgid "Cancel"
+msgstr ""
+
+#: bpp/tests/test_compilemessages_babel.py:103
+msgid "Yes, I'm sure"
+msgstr ""
+
+#: bpp/tests/test_djangoql_i18n.py:32
+msgid "Unexpected end of input"
+msgstr ""
+
+#: bpp/tests/test_djangoql_i18n.py:33
+#, python-format
+msgid "Illegal character %s"
+msgstr ""
+
+#: bpp/views/autocomplete/pbn_api.py:101
+#, python-format
+msgid "Pobierz rekord o UID \"%(new_value)s\" z serwera PBNu"
+msgstr ""
+
+#: django_bpp/dashboard.py:79
+msgid "Django"
+msgstr ""
+
+#: django_bpp/dashboard.py:84 django_bpp/dashboard.py:102
+msgid "Recent Actions"
+msgstr ""
+
+#: django_bpp/menu.py:402 django_bpp/templates/admin/base.html:166
+msgid "Change password"
+msgstr ""
+
+#: django_bpp/menu.py:410 django_bpp/templates/admin/base.html:174
+msgid "Log out"
+msgstr ""
+
+#: django_bpp/menu.py:465
+msgid "Dashboard"
+msgstr ""
+
+#: django_bpp/templates/admin/app_index.html:7
+#, python-format
+msgid ""
+"\n"
+"                <li>%(name)s</li>"
+msgstr ""
+
+#: django_bpp/templates/admin/base.html:128
+msgid "You have unsaved changes in a form of this page."
+msgstr ""
+
+#: django_bpp/templates/admin/base.html:180
+msgid "Tests"
+msgstr ""
+
+#: django_bpp/templates/admin/base.html:185
+msgid "Documentation"
+msgstr ""
+
+#: django_bpp/templates/admin/base_site.html:8
+msgid "Django administration"
+msgstr ""
+
+#: django_bpp/templates/admin/bpp/autor_dyscyplina/kopiuj_na_kolejny_rok.html:11
+#: django_bpp/templates/admin/bpp/jezyk_kody_podglad.html:12
+#: django_bpp/templates/admin/bpp/soft_delete_powod.html:13
+#: django_bpp/templates/admin/bpp/ukryj_nieuzywane_podglad.html:13
+#: django_bpp/templates/admin/bpp/wydawca/kopiuj_poziomy.html:12
+#: django_bpp/templates/admin/constance/change_list.html:102
+#: django_bpp/templates/admin/index.html:9
+#: django_bpp/templates/reversion/porownanie_wersji.html:14
+#: django_bpp/templates/reversion/revision_form.html:39
+#: dspace_api/templates/admin/dspace_api/regula_kolekcji_dspace/przelicz.html:6
+#: dspace_api/templates/admin/dspace_api/senttodspace/konflikt.html:7
+#: importer_publikacji/templates/admin/importer_publikacji/pliki_pdf.html:22
+#: importer_publikacji/templates/admin/wzbogacanie/porownanie.html:43
+#: zglos_publikacje/templates/admin/zglos_publikacje/zgloszenie_publikacji/dopasuj_autorow.html:12
+msgid "Home"
+msgstr ""
+
+#: django_bpp/templates/admin/bpp/change_list_with_dyncol.html:37
+msgid "Columns"
+msgstr ""
+
+#: django_bpp/templates/admin/bpp/change_list_with_dyncol.html:54
+msgid "Configure columns"
+msgstr ""
+
+#: django_bpp/templates/admin/bpp/change_list_with_dyncol.html:58
+msgid "Scope"
+msgstr ""
+
+#: django_bpp/templates/admin/bpp/change_list_with_dyncol.html:62
+msgid "My personal layout"
+msgstr ""
+
+#: django_bpp/templates/admin/bpp/change_list_with_dyncol.html:63
+msgid "Affects only your account."
+msgstr ""
+
+#: django_bpp/templates/admin/bpp/change_list_with_dyncol.html:69
+msgid "Global defaults"
+msgstr ""
+
+#: django_bpp/templates/admin/bpp/change_list_with_dyncol.html:70
+msgid "Visible to every user that has no personal layout. Superusers only."
+msgstr ""
+
+#: django_bpp/templates/admin/bpp/change_list_with_dyncol.html:79
+msgid "You are viewing your personal layout. Saves apply only to your account."
+msgstr ""
+
+#: django_bpp/templates/admin/bpp/change_list_with_dyncol.html:81
+msgid ""
+"You are viewing the global defaults. Saving will create a personal layout for your "
+"account."
+msgstr ""
+
+#: django_bpp/templates/admin/bpp/change_list_with_dyncol.html:86
+msgid "Drag rows to reorder; toggle the checkbox to show or hide a column."
+msgstr ""
+
+#: django_bpp/templates/admin/bpp/change_list_with_dyncol.html:91
+msgid "No user-configurable columns are declared for this admin."
+msgstr ""
+
+#: django_bpp/templates/admin/bpp/change_list_with_dyncol.html:100
+msgid "Discard personal layout"
+msgstr ""
+
+#: django_bpp/templates/admin/bpp/change_list_with_dyncol.html:111
+#: django_bpp/templates/admin/change_list.html:1055
+#: django_bpp/templates/admin/constance/change_list.html:148
+#: django_bpp/templates/admin/submit_line.html:25
+#: django_bpp/templates/formdefaults/_modal_fragment.html:22
+msgid "Save"
+msgstr ""
+
+#: django_bpp/templates/admin/bpp/kosz_delete_confirmation.html:37
+#: dspace_api/templates/admin/dspace_api/regula_kolekcji_dspace/przelicz.html:49
+msgid "No, take me back"
+msgstr ""
+
+#: django_bpp/templates/admin/bpp/wydawnictwo_ciagle_autor/change_form.html:14
+#: django_bpp/templates/admin/bpp/wydawnictwo_ciagle_autor/change_list.html:8
+#: django_bpp/templates/admin/bpp/wydawnictwo_zwarte_autor/change_form.html:15
+#: django_bpp/templates/admin/bpp/wydawnictwo_zwarte_autor/change_list.html:8
+msgid "View on site"
+msgstr ""
+
+#: django_bpp/templates/admin/change_form.html:14 django_bpp/templates/admin/index.html:369
+msgid "Add"
+msgstr ""
+
+#: django_bpp/templates/admin/change_form.html:95
+#: django_bpp/templates/admin/change_list.html:1024
+msgid "Please correct the error below."
+msgid_plural "Please correct the errors below."
+msgstr[0] ""
+msgstr[1] ""
+
+#: django_bpp/templates/admin/change_list.html:946
+#, python-format
+msgid "Add %(name)s"
+msgstr ""
+
+#: django_bpp/templates/admin/change_list.html:991
+msgid "Filter"
+msgstr ""
+
+#: django_bpp/templates/admin/change_list.html:1025
+msgid "Please correct the errors below."
+msgstr ""
+
+#: django_bpp/templates/admin/change_list.html:1090
+msgid "Filters"
+msgstr ""
+
+#: django_bpp/templates/admin/constance/change_list.html:137
+msgid "Configuration"
+msgstr ""
+
+#: django_bpp/templates/admin/constance/includes/results_list.html:8
+msgid "Name"
+msgstr ""
+
+#: django_bpp/templates/admin/constance/includes/results_list.html:13
+msgid "Default"
+msgstr ""
+
+#: django_bpp/templates/admin/constance/includes/results_list.html:18
+msgid "Value"
+msgstr ""
+
+#: django_bpp/templates/admin/constance/includes/results_list.html:23
+msgid "Is modified"
+msgstr ""
+
+#: django_bpp/templates/admin/constance/includes/results_list.html:52
+msgid "Modified"
+msgstr ""
+
+#: django_bpp/templates/admin/constance/includes/results_list.html:54
+msgid "Yes"
+msgstr ""
+
+#: django_bpp/templates/admin/constance/includes/results_list.html:57
+msgid "Not modified"
+msgstr ""
+
+#: django_bpp/templates/admin/constance/includes/results_list.html:59
+msgid "No"
+msgstr ""
+
+#: django_bpp/templates/admin/constance/includes/results_list.html:77
+msgid "Reset to default"
+msgstr ""
+
+#: django_bpp/templates/admin/delete_confirmation.html:13
+#: django_bpp/templates/admin/submit_line.html:10
+#: django_bpp/templates/admin/submit_line.html:16
+msgid "Delete"
+msgstr ""
+
+#: django_bpp/templates/admin/delete_selected_confirmation.html:10
+msgid "Delete multiple objects"
+msgstr ""
+
+#: django_bpp/templates/admin/import_export/change_list_export_item.html:7
+#: django_bpp/templates/admin/import_export/export.html:12
+msgid "Export"
+msgstr ""
+
+#: django_bpp/templates/admin/import_export/export.html:38
+msgid "Submit"
+msgstr ""
+
+#: django_bpp/templates/admin/index.html:211
+msgid "Unknown content"
+msgstr ""
+
+#: django_bpp/templates/admin/index.html:377
+msgid "You don´t have permission to edit anything."
+msgstr ""
+
+#: django_bpp/templates/admin/submit_line.html:28
+msgid "Save as new"
+msgstr ""
+
+#: django_bpp/templates/admin/submit_line.html:31
+msgid "Save and add another"
+msgstr ""
+
+#: django_bpp/templates/admin/submit_line.html:35
+msgid "Save and continue editing"
+msgstr ""
+
+#: django_bpp/templates/django_countdown/countdown_banner.html:18
+msgid "Scheduled maintenance is planned. The system will stop responding in:"
+msgstr ""
+
+#: django_bpp/templates/django_countdown/countdown_banner.html:21
+#: django_bpp/templates/django_countdown/countdown_banner.html:55
+msgid "Counting down…"
+msgstr ""
+
+#: django_bpp/templates/django_countdown/countdown_banner.html:25
+msgid "You can keep working, but remember to save your data regularly."
+msgstr ""
+
+#: django_bpp/templates/django_countdown/countdown_banner.html:29
+#, python-format
+msgid "Estimated maintenance duration: %(minutes)s minutes (actual time may vary)."
+msgstr ""
+
+#: django_bpp/templates/django_countdown/countdown_banner.html:34
+msgid ""
+"Maintenance duration: indefinite — the site will stay blocked until an administrator "
+"unblocks it."
+msgstr ""
+
+#: django_bpp/templates/django_countdown/countdown_banner.html:50
+#, python-format
+msgid "System under maintenance — %(msg)s"
+msgstr ""
+
+#: django_bpp/templates/django_countdown/countdown_banner.html:59
+msgid "Indefinite — remove the countdown to unblock the site."
+msgstr ""
+
+#: django_bpp/templates/django_countdown/countdown_banner.html:67
+msgid "days"
+msgstr ""
+
+#: django_bpp/templates/django_countdown/countdown_banner.html:68
+msgid "h"
+msgstr ""
+
+#: django_bpp/templates/django_countdown/countdown_banner.html:69
+msgid "min"
+msgstr ""
+
+#: django_bpp/templates/django_countdown/countdown_banner.html:70
+msgid "sec"
+msgstr ""
+
+#: django_bpp/templates/django_countdown/countdown_banner.html:71
+msgid "Maintenance running — page will refresh shortly"
+msgstr ""
+
+#: django_bpp/templates/django_countdown/countdown_banner.html:72
+msgid "Maintenance finished — please refresh"
+msgstr ""
+
+#: django_bpp/templates/django_countdown/countdown_banner.html:73
+msgid "Ends in:"
+msgstr ""
+
+#: django_bpp/templates/formdefaults/_modal_fragment.html:8
+msgid "Close"
+msgstr ""
+
+#: django_bpp/templates/formdefaults/_modal_fragment.html:9
+msgid "system-wide defaults"
+msgstr ""
+
+#: django_bpp/templates/formdefaults/_modal_fragment.html:12
+msgid "Heads up: you are editing values that apply to ALL users."
+msgstr ""
+
+#: django_bpp/templates/formdefaults/_modal_fragment.html:13
+msgid "Per-user overrides will continue to take precedence over these."
+msgstr ""
+
+#: django_bpp/templates/formdefaults/_modal_fragment.html:15
+msgid ""
+"Check the box next to a field to save a system-wide default. Uncheck to remove the "
+"system-wide default entirely (the form's own initial value will be used)."
+msgstr ""
+
+#: django_bpp/templates/formdefaults/_modal_fragment.html:17
+msgid ""
+"Check the box next to a field to save your value as your personal override. Leave it "
+"unchecked to use the system-wide default."
+msgstr ""
+
+#: django_bpp/templates/multiseek/report-body-list.html:59
+#: django_bpp/templates/multiseek/report-body-table.html:83
+msgid "No elements"
+msgstr ""
+
+#: django_bpp/templates/permissions_widget/widget.html:17
+msgid "Other"
+msgstr ""
+
+#: django_bpp/templates/przelacznik_jezyka.html:11
+msgid "Język strony"
+msgstr "Page language"
+
+#: django_bpp/templates/registration/password_reset_confirm.html:22
+msgid "Please enter your new password twice so we can verify you typed it in correctly."
+msgstr ""
+
+#: django_bpp/templates/registration/password_reset_confirm.html:25
+msgid "New password:"
+msgstr ""
+
+#: django_bpp/templates/registration/password_reset_confirm.html:30
+msgid "Confirm password:"
+msgstr ""
+
+#: django_bpp/templates/registration/password_reset_confirm.html:33
+msgid "Enter the same password as above, for verification."
+msgstr ""
+
+#: django_bpp/templates/registration/password_reset_confirm.html:39
+msgid "Change my password"
+msgstr ""
+
+#: django_bpp/templates/registration/password_reset_confirm.html:51
+msgid ""
+"The password reset link was invalid, possibly because it has already been used. "
+"Please request a new password reset."
+msgstr ""
+
+#: django_bpp/templates/registration/password_reset_email.html:3
+#, python-format
+msgid ""
+"You're receiving this email because you requested a password reset for your user "
+"account at %(site_name)s."
+msgstr ""
+
+#: django_bpp/templates/registration/password_reset_email.html:6
+msgid "Please go to the following page and choose a new password:"
+msgstr ""
+
+#: django_bpp/templates/registration/password_reset_email.html:14
+msgid "Your username, in case you've forgotten:"
+msgstr ""
+
+#: django_bpp/templates/registration/password_reset_email.html:17
+msgid "Thanks for using our site!"
+msgstr ""
+
+#: django_bpp/templates/registration/password_reset_email.html:19
+#, python-format
+msgid "The %(site_name)s team"
+msgstr ""
+
+#: django_bpp/templates/reversion/object_history.html:104
+msgid ""
+"This object doesn't have a change history. It probably wasn't added via this admin "
+"site."
+msgstr ""
+
+#: django_bpp/templates/reversion/porownanie_wersji.html:5
+#: importer_publikacji/templates/admin/importer_publikacji/pliki_pdf.html:5
+#: importer_publikacji/templates/admin/wzbogacanie/porownanie.html:6
+msgid "Django site admin"
+msgstr ""
+
+#: mcp_server/instrukcje.py:80
+msgid ""
+"OAuth 2.1 z dynamiczną rejestracją klienta (DCR) i PKCE; logowanie odbywa się w "
+"przeglądarce, nie podawaj klucza API ani hasła"
+msgstr ""
+
+#: mcp_server/instrukcje.py:83
+msgid "brak"
+msgstr ""
+
+#: mcp_server/instrukcje.py:88
+#, python-format
+msgid ""
+"- nazwa: %(nazwa)s\n"
+"- transport: %(transport)s\n"
+"- adres: %(adres)s\n"
+"- uwierzytelnianie: %(uwierzytelnianie)s\n"
+msgstr ""
+
+#: mcp_server/instrukcje.py:102
+msgid ""
+"Jeśli potrafisz dodać serwer sam (poleceniem w terminalu albo edycją pliku "
+"konfiguracyjnego), zrób to i pokaż, co zmieniasz. Jeśli nie — podaj mi dokładne kroki"
+" w ustawieniach tego programu."
+msgstr ""
+
+#: mcp_server/instrukcje.py:109
+#, python-format
+msgid "Na koniec sprawdź, czy widać narzędzia %(narzedzia)s."
+msgstr ""
+
+#: mcp_server/instrukcje.py:118
+msgid ""
+"Jeśli połączenie padnie z błędem certyfikatu (np. „unable to verify the first "
+"certificate”), serwis ma niekompletny certyfikat SSL — nie wyłączaj weryfikacji, "
+"powiedz mi, żebym zgłosił to administratorowi bibliografii."
+msgstr ""
+
+#: mcp_server/instrukcje.py:137
+msgid ""
+"Dodaj, proszę, zdalny serwer MCP z bibliografią publikacji do programu, w którym "
+"teraz rozmawiamy. Mam konto w tej bibliografii, więc podłącz dostęp z logowaniem:\n"
+msgstr ""
+
+#: mcp_server/instrukcje.py:146
+msgid "Serwer daje dostęp tylko do odczytu."
+msgstr ""
+
+#: mcp_server/instrukcje.py:151
+#, python-format
+msgid ""
+"Jeśli rejestracja klienta OAuth zostanie odrzucona (np. błąd invalid_redirect_uri), "
+"ten program nie obsługuje logowania do tej bibliografii — dodaj wtedy serwer bez "
+"uwierzytelniania pod adresem %(adres)s (tylko dane publiczne) i powiedz mi o tym."
+msgstr ""
+
+#: mcp_server/instrukcje.py:170
+msgid ""
+"Dodaj, proszę, zdalny serwer MCP z bibliografią publikacji do programu, w którym "
+"teraz rozmawiamy:\n"
+msgstr ""
+
+#: mcp_server/instrukcje.py:179
+msgid "Serwer daje dostęp tylko do odczytu i tylko do publicznej części bibliografii."
+msgstr ""
+
+#: mcp_server/instrukcje.py:196
+msgid "Nazwa"
+msgstr ""
+
+#: mcp_server/instrukcje.py:197
+msgid "Transport"
+msgstr ""
+
+#: mcp_server/instrukcje.py:198
+msgid "Adres"
+msgstr ""
+
+#: mcp_server/instrukcje.py:199
+msgid "Uwierzytelnianie"
+msgstr ""
+
+#: mcp_server/instrukcje.py:200
+msgid "Uprawnienia"
+msgstr ""
+
+#: mcp_server/instrukcje.py:200
+msgid "tylko odczyt"
+msgstr ""
+
+#: mcp_server/instrukcje.py:335
+msgid ""
+"To narzędzie nie obsługuje logowania do tej bibliografii (albo nie zostało to jeszcze"
+" sprawdzone) — podłączysz je tylko jako dostęp publiczny, bez danych niepublicznych."
+msgstr ""
+
+#: mcp_server/instrukcje.py:345
+msgid "Dodaj serwer"
+msgstr ""
+
+#: mcp_server/instrukcje.py:360 mcp_server/templates/mcp_server/index.html:121
+msgid "Adres serwera"
+msgstr ""
+
+#: mcp_server/instrukcje.py:361
+msgid "Polecenie"
+msgstr ""
+
+#: mcp_server/instrukcje.py:368
+msgid ""
+"Kliknij „Dodaj serwer” — Claude otworzy formularz konektora z wpisaną nazwą i "
+"adresem, a Ty zatwierdzasz go przyciskiem Add."
+msgstr ""
+
+#: mcp_server/instrukcje.py:375
+msgid ""
+"Albo ręcznie: w Claude otwórz Customize → Connectors, kliknij „+” i wybierz Add "
+"custom connector."
+msgstr ""
+
+#: mcp_server/instrukcje.py:378
+#, python-format
+msgid "Wpisz nazwę %(nazwa)s i adres serwera, potem kliknij Add."
+msgstr ""
+
+#: mcp_server/instrukcje.py:384
+msgid ""
+"Konektor dodajesz raz — działa w claude.ai, Claude Desktop, Cowork i aplikacji "
+"mobilnej."
+msgstr ""
+
+#: mcp_server/instrukcje.py:388
+msgid ""
+"W planach Team i Enterprise konektor najpierw dodaje właściciel organizacji "
+"(Organization settings → Connectors), a członkowie tylko go łączą. W planie Free "
+"można dodać jeden własny konektor."
+msgstr ""
+
+#: mcp_server/instrukcje.py:394
+msgid ""
+"Claude łączy się z serwerem z chmury Anthropic, więc adres musi być dostępny z "
+"internetu."
+msgstr ""
+
+#: mcp_server/instrukcje.py:404
+msgid ""
+"W ChatGPT otwórz Ustawienia → Wtyczki, kliknij „Dodaj” w prawym górnym rogu i wybierz"
+" Serwer MCP."
+msgstr ""
+
+#: mcp_server/instrukcje.py:407
+#, python-format
+msgid "Wybierz %(transport)s, wpisz nazwę %(nazwa)s oraz adres serwera."
+msgstr ""
+
+#: mcp_server/instrukcje.py:412
+msgid ""
+"Wejdź ponownie w Ustawienia → Wtyczki → Serwery MCP i przy dodanym serwerze kliknij "
+"„Uwierzytelnij”."
+msgstr ""
+
+#: mcp_server/instrukcje.py:423
+msgid ""
+"Sugerujemy pracę z tym konektorem w trybie Work — wybierz Work przełącznikiem u góry "
+"okna rozmowy."
+msgstr ""
+
+#: mcp_server/instrukcje.py:426
+msgid "Nie trzeba włączać trybu deweloperskiego."
+msgstr ""
+
+#: mcp_server/instrukcje.py:428
+msgid ""
+"Nazwy pozycji menu ChatGPT często się zmieniają — w razie wątpliwości szukaj ustawień"
+" wtyczek."
+msgstr ""
+
+#: mcp_server/instrukcje.py:448
+msgid "--scope user udostępnia serwer we wszystkich projektach."
+msgstr ""
+
+#: mcp_server/instrukcje.py:452
+msgid "Zamiast claude mcp login możesz w sesji wpisać /mcp i wybrać serwer."
+msgstr ""
+
+#: mcp_server/instrukcje.py:475
+msgid "Albo wpis w pliku "
+msgstr ""
+
+#: mcp_server/instrukcje.py:482
+msgid ""
+"Ta sama konfiguracja działa w Codex CLI, rozszerzeniu do edytora i aplikacji "
+"desktopowej."
+msgstr ""
+
+#: mcp_server/instrukcje.py:491
+msgid ""
+"Kliknij „Dodaj serwer” — przycisk otwiera Cursora i wypełnia za Ciebie konfigurację; "
+"wystarczy ją zatwierdzić. Jeśli nic się nie stanie (np. przeglądarka nie zna Cursora "
+"albo nie jest on zainstalowany na tym komputerze), dopisz wpis z poniższej ramki do "
+"pliku konfiguracyjnego."
+msgstr ""
+
+#: mcp_server/instrukcje.py:509
+msgid ""
+"Kliknij „Dodaj serwer” — VS Code otworzy okno z gotową konfiguracją do zatwierdzenia."
+" Gdy przycisk nie zadziała, użyj poniższego polecenia w terminalu."
+msgstr ""
+
+#: mcp_server/instrukcje.py:526
+msgid "Narzędzia serwera są dostępne w trybie agenta GitHub Copilot."
+msgstr ""
+
+#: mcp_server/instrukcje.py:542
+#, python-format
+msgid ""
+"Po dodaniu uruchom w sesji Gemini CLI polecenie /mcp auth %(nazwa)s, żeby się "
+"zalogować."
+msgstr ""
+
+#: mcp_server/instrukcje.py:566
+msgid ""
+"Otwórz Settings → AI → MCP Servers i kliknij Add Remote Server — albo dopisz wpis do "
+"settings.json."
+msgstr ""
+
+#: mcp_server/instrukcje.py:581
+msgid ""
+"Kliknij „Dodaj serwer” — LM Studio otworzy się z gotową konfiguracją do "
+"zatwierdzenia. Gdy przycisk nie zadziała, wklej poniższy wpis do pliku mcp.json "
+"(Program → Install → Edit mcp.json)."
+msgstr ""
+
+#: mcp_server/instrukcje.py:593
+msgid "Wymaga LM Studio w wersji 0.3.17 lub nowszej."
+msgstr ""
+
+#: mcp_server/instrukcje.py:600
+msgid "W Le Chat otwórz Intelligence → Connectors i kliknij Add Connector."
+msgstr ""
+
+#: mcp_server/instrukcje.py:604
+#, python-format
+msgid "Na karcie Custom MCP Connector podaj nazwę %(nazwa)s i adres serwera."
+msgstr ""
+
+#: mcp_server/instrukcje.py:616
+msgid "Otwórz agenta i przejdź do Tools → Add a tool → New tool → Model Context Protocol."
+msgstr ""
+
+#: mcp_server/instrukcje.py:619
+#, python-format
+msgid "Podaj nazwę %(nazwa)s, krótki opis i adres serwera."
+msgstr ""
+
+#: mcp_server/instrukcje.py:625
+msgid "W Microsoft 365 Copilot własny serwer MCP rejestruje administrator."
+msgstr ""
+
+#: mcp_server/templates/mcp_server/_kopiowalny.html:8
+msgid "Skopiowano do schowka."
+msgstr ""
+
+#: mcp_server/templates/mcp_server/_kopiowalny.html:9
+msgid "Nie udało się skopiować — zaznacz tekst i naciśnij Ctrl+C."
+msgstr ""
+
+#: mcp_server/templates/mcp_server/_kopiowalny.html:12
+msgid "Kliknij, aby skopiować do schowka"
+msgstr ""
+
+#: mcp_server/templates/mcp_server/_kopiowalny.html:14
+msgid "Kliknij, aby skopiować"
+msgstr ""
+
+#: mcp_server/templates/mcp_server/index.html:9
+#: mcp_server/templates/mcp_server/index.html:20
+#: mcp_server/templates/mcp_server/wylaczony.html:6
+#: mcp_server/templates/mcp_server/wylaczony.html:12
+msgid "Bibliografia w Twoim asystencie AI"
+msgstr ""
+
+#: mcp_server/templates/mcp_server/index.html:23
+msgid ""
+"Podłącz bibliografię do asystenta AI (Claude, ChatGPT, Codex, Cursor i innych) przez "
+"protokół MCP. Asystent będzie mógł wyszukiwać publikacje i autorów oraz czytać "
+"rekordy — wyłącznie do odczytu."
+msgstr ""
+
+#: mcp_server/templates/mcp_server/index.html:35
+msgid "Warunek sine qua non: prawidłowy certyfikat SSL."
+msgstr ""
+
+#: mcp_server/templates/mcp_server/index.html:36
+msgid ""
+"Serwis musi mieć ważny certyfikat HTTPS z kompletnym łańcuchem (certyfikat serwera "
+"razem z certyfikatem pośrednim). Przeglądarka często sama uzupełni brakujący "
+"certyfikat pośredni, więc strona wygląda poprawnie — ale asystenci AI tego nie robią "
+"i połączenie się nie uda. Jeśli narzędzie nie może się połączyć, zgłoś to "
+"administratorowi serwisu."
+msgstr ""
+
+#: mcp_server/templates/mcp_server/index.html:46
+msgid "Sprawdź certyfikat, np.:"
+msgstr ""
+
+#: mcp_server/templates/mcp_server/index.html:49
+msgid "(ocena „Chain issues: Incomplete” oznacza ten problem)"
+msgstr ""
+
+#: mcp_server/templates/mcp_server/index.html:50
+msgid "lub"
+msgstr ""
+
+#: mcp_server/templates/mcp_server/index.html:53
+msgid "(wszystkie ogniwa łańcucha muszą mieć zielony znacznik)."
+msgstr ""
+
+#: mcp_server/templates/mcp_server/index.html:61
+msgid ""
+"Masz konto w bibliografii, więc instrukcje poniżej podłączają dostęp z logowaniem — "
+"asystent zobaczy także dane niepubliczne."
+msgstr ""
+
+#: mcp_server/templates/mcp_server/index.html:69
+msgid "Instrukcje poniżej podłączają dostęp publiczny, bez logowania."
+msgstr ""
+
+#: mcp_server/templates/mcp_server/index.html:70
+msgid ""
+"Asystent zobaczy tylko publiczną część bibliografii — to nie pozwala wykorzystać "
+"pełnych możliwości serwera MCP (dane niepubliczne, precyzyjne zapytania o rekordy i "
+"autorów). Najlepiej postaraj się o konto w bibliografii u jej administratora w Twojej"
+" uczelni."
+msgstr ""
+
+#: mcp_server/templates/mcp_server/index.html:79
+msgid "Masz już konto?"
+msgstr ""
+
+#: mcp_server/templates/mcp_server/index.html:82
+msgid "Zaloguj się"
+msgstr ""
+
+#: mcp_server/templates/mcp_server/index.html:84
+msgid "— strona pokaże instrukcje z logowaniem."
+msgstr ""
+
+#: mcp_server/templates/mcp_server/index.html:93
+msgid "Najprościej: poproś swoje narzędzie AI"
+msgstr ""
+
+#: mcp_server/templates/mcp_server/index.html:96
+msgid ""
+"Skopiuj poniższą wiadomość i wklej ją do asystenta AI, którego używasz. Asystenci "
+"pracujący w terminalu lub edytorze (Claude Code, Codex, Cursor) zwykle dodadzą serwer"
+" sami; pozostali podpowiedzą, gdzie kliknąć."
+msgstr ""
+
+#: mcp_server/templates/mcp_server/index.html:105
+msgid "Parametry serwera"
+msgstr ""
+
+#: mcp_server/templates/mcp_server/index.html:125
+msgid "Poprosi o zalogowanie w przeglądarce. Logowanie działa obecnie w:"
+msgstr ""
+
+#: mcp_server/templates/mcp_server/index.html:127
+msgid "Pozostałe narzędzia podłączysz tylko jako dostęp publiczny:"
+msgstr ""
+
+#: mcp_server/templates/mcp_server/index.html:132
+msgid "Bez logowania. Widzi to samo, co publiczna część bibliografii."
+msgstr ""
+
+#: mcp_server/templates/mcp_server/index.html:139
+msgid "Instrukcje dla konkretnych narzędzi"
+msgstr ""
+
+#: mcp_server/templates/mcp_server/index.html:185
+msgid "Narzędzie bez obsługi zdalnych serwerów MCP?"
+msgstr ""
+
+#: mcp_server/templates/mcp_server/index.html:187
+msgid ""
+"Uruchom serwer lokalnie programem bpp-mcp — łączy się z tą samą bibliografią, a z "
+"asystentem rozmawia przez standardowe wejście i wyjście (stdio)."
+msgstr ""
+
+#: mcp_server/templates/mcp_server/wylaczony.html:15
+msgid "Serwer MCP jest wyłączony dla tej uczelni."
+msgstr ""
+
+#: nowe_raporty/query_backends.py:144
+#, python-format
+msgid "DjangoQL query is invalid (%(error)s)"
+msgstr ""
+
+#: nowe_raporty/query_backends.py:166
+#, python-format
+msgid "An error occured while trying to run the actual database query (%(error)s)"
+msgstr ""
+
+#: oauth_mcp/templates/oauth2_provider/authorize.html:8
+msgid "Autoryzacja aplikacji"
+msgstr ""
+
+#: oauth_mcp/templates/oauth2_provider/authorize.html:11
+#, python-format
+msgid "Jesteś zalogowany jako <strong>%(kto)s</strong> (%(login)s)."
+msgstr ""
+
+#: oauth_mcp/templates/oauth2_provider/authorize.html:12
+msgid ""
+"Aplikacja będzie działać w BPP z uprawnieniami tego konta. Jeśli to nie Twoje konto, "
+"wyloguj się i zaloguj ponownie."
+msgstr ""
+
+#: oauth_mcp/templates/oauth2_provider/authorize.html:18
+#, python-format
+msgid ""
+"Aplikacja <strong>%(name)s</strong>\n"
+"        prosi o <strong>ODCZYT i ZAPIS</strong> danych BPP w Twoim imieniu."
+msgstr ""
+
+#: oauth_mcp/templates/oauth2_provider/authorize.html:22
+msgid ""
+"Zapis oznacza tworzenie i poprawianie rekordów prac. Każda zmiana trafia do historii "
+"rekordu z Twoim nazwiskiem i nazwą aplikacji; można ją cofnąć. Przed zapisem asystent"
+" musi pokazać podgląd zmian."
+msgstr ""
+
+#: oauth_mcp/templates/oauth2_provider/authorize.html:29
+msgid "Asystenci AI popełniają błędy."
+msgstr ""
+
+#: oauth_mcp/templates/oauth2_provider/authorize.html:30
+msgid ""
+"Potrafią źle odczytać plik, pomylić autorów, przypisać pracę do niewłaściwego "
+"czasopisma albo wpisać nieistniejące dane. Sprawdzaj podgląd przed zatwierdzeniem i "
+"przeglądaj zapisane rekordy. Odpowiedzialność za dane w BPP pozostaje po Twojej "
+"stronie."
+msgstr ""
+
+#: oauth_mcp/templates/oauth2_provider/authorize.html:39
+msgid ""
+"Twoje konto nie ma uprawnień redaktora (grupa „wprowadzanie danych”), więc zapis i "
+"tak nie zadziała — aplikacja będzie mogła tylko czytać."
+msgstr ""
+
+#: oauth_mcp/templates/oauth2_provider/authorize.html:49
+#, python-format
+msgid ""
+"Aplikacja <strong>%(name)s</strong>\n"
+"        prosi o dostęp <strong>TYLKO DO ODCZYTU</strong> danych BPP w Twoim imieniu."
+msgstr ""
+
+#: oauth_mcp/templates/oauth2_provider/authorize.html:53
+msgid "Nie będzie mogła niczego dodać, zmienić ani usunąć."
+msgstr ""
+
+#: oauth_mcp/templates/oauth2_provider/authorize.html:59
+msgid "Adres przekierowania (dokąd trafi autoryzacja):"
+msgstr ""
+
+#: oauth_mcp/templates/oauth2_provider/authorize.html:63
+msgid ""
+"Uwaga: nazwa pochodzi od aplikacji klienckiej, która sama się zarejestrowała — BPP "
+"jej nie weryfikuje. Zezwól tylko wtedy, gdy rozpoznajesz powyższy adres."
+msgstr ""
+
+#: oauth_mcp/templates/oauth2_provider/authorize.html:69
+msgid "Zakres:"
+msgstr ""
+
+#: oauth_mcp/templates/oauth2_provider/authorize.html:79
+msgid "Żeby zezwolić na zapis, zaznacz potwierdzenie poniżej."
+msgstr ""
+
+#: oauth_mcp/templates/oauth2_provider/authorize.html:85
+msgid ""
+"Rozumiem, że asystent AI może popełniać błędy, i będę sprawdzać zmiany, które "
+"zapisuje w moim imieniu."
+msgstr ""
+
+#: oauth_mcp/templates/oauth2_provider/authorize.html:90
+msgid "Odmów"
+msgstr ""
+
+#: oauth_mcp/templates/oauth2_provider/authorize.html:93
+msgid "Zezwól na odczyt i zapis"
+msgstr ""
+
+#: oauth_mcp/templates/oauth2_provider/authorize.html:93
+msgid "Zezwól tylko na odczyt"
+msgstr ""

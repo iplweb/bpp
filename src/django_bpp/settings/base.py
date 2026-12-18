@@ -276,7 +276,10 @@ BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
 TIME_ZONE = "Europe/Warsaw"
 LANGUAGE_CODE = "pl"
-LANGUAGES = (("pl", "Polish"),)
+# FD 669: angielska wersja części publicznej. Nazwy języków w ich własnym
+# brzmieniu (tak pokazuje je przełącznik). Język wybiera się ciasteczkiem —
+# patrz ``django_bpp.jezyk``.
+LANGUAGES = (("pl", "Polski"), ("en", "English"))
 
 LOCALE_PATHS = [
     os.path.join(BASE_DIR, "locale"),
@@ -429,7 +432,8 @@ MIDDLEWARE = [
     # Pamięć na czas żądania (``bpp.util.pamiec_zadania.zapamietaj``) — na
     # zewnątrz reszty, żeby obejmowała middleware, widok i render szablonu.
     "bpp.util.pamiec_zadania.PamiecZadaniaMiddleware",
-    "django.middleware.locale.LocaleMiddleware",
+    # Język z ciasteczka (nie z Accept-Language); admin zawsze po polsku.
+    "django_bpp.jezyk.JezykInterfejsuMiddleware",
     "django.middleware.security.SecurityMiddleware",
     # Zaraz po SecurityMiddleware: nagłówek CSP trafia też do odpowiedzi
     # zwracanych wcześnie przez kolejne middleware (przekierowania, blokady).

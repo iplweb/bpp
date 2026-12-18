@@ -1,0 +1,152 @@
+"""FD 669: angielska wersja publicznej części BPP z przełącznikiem PL / EN.
+
+Język wybiera się ciasteczkiem (``django_bpp.jezyk``). Bez wyboru strona
+jest po polsku — także gdy przeglądarka prosi o angielski
+(``Accept-Language``). Panel admina zostaje po polsku zawsze.
+"""
+
+import re
+from pathlib import Path
+
+import pytest
+from babel.messages.pofile import read_po
+from django.conf import settings
+from django.core.management import call_command
+from django.urls import reverse
+
+KATALOG_EN = Path(settings.BASE_DIR) / "locale" / "en" / "LC_MESSAGES"
+
+
+def _ustaw_jezyk(client, kod):
+    client.cookies[settings.LANGUAGE_COOKIE_NAME] = kod
+
+
+def _html_lang(tresc):
+    znalezione = re.search(r"<html[^>]*\blang=\"([a-z-]+)\"", tresc)
+    assert znalezione, "brak atrybutu lang w <html>"
+    return znalezione.group(1)
+
+
+@pytest.fixture
+def strona_glowna(client, uczelnia):
+    def pobierz(jezyk=None, **naglowki):
+        if jezyk:
+            _ustaw_jezyk(client, jezyk)
+        odpowiedz = client.get("/", **naglowki)
+        assert odpowiedz.status_code == 200
+        return odpowiedz.content.decode("utf-8")
+
+    return pobierz
+
+
+# --- Przełącznik i ciasteczko --------------------------------------------------
+
+
+@pytest.mark.django_db
+def test_set_language_ustawia_ciasteczko_i_wraca_na_next(client, uczelnia):
+    odpowiedz = client.post(
+        reverse("set_language"), {"language": "en", "next": "/bpp/autorzy/"}
+    )
+    assert odpowiedz.status_code == 302
+    assert odpowiedz["Location"] == "/bpp/autorzy/"
+    assert odpowiedz.cookies[settings.LANGUAGE_COOKIE_NAME].value == "en"
+
+
+@pytest.mark.django_db
+def test_set_language_dziala_bez_tokenu_csrf(uczelnia):
+    """Formularz przełącznika nie ma tokenu (strony publiczne są cache'owane)."""
+    from django.test import Client
+
+    klient = Client(enforce_csrf_checks=True)
+    odpowiedz = klient.post(reverse("set_language"), {"language": "en", "next": "/"})
+    assert odpowiedz.status_code == 302
+    assert odpowiedz.cookies[settings.LANGUAGE_COOKIE_NAME].value == "en"
+
+
+@pytest.mark.django_db
+def test_set_language_nie_przekierowuje_poza_serwis(client, uczelnia):
+    odpowiedz = client.post(
+        reverse("set_language"),
+        {"language": "en", "next": "https://zly.example.com/"},
+    )
+    assert odpowiedz.status_code == 302
+    assert "zly.example.com" not in odpowiedz["Location"]
+
+
+@pytest.mark.django_db
+def test_przelacznik_na_stronie_glownej(strona_glowna):
+    tresc = strona_glowna()
+    assert f'action="{reverse("set_language")}"' in tresc
+    assert 'name="next" value="/"' in tresc
+    # Oba języki, każdy z własnym atrybutem lang; bieżący oznaczony.
+    assert re.search(r'value="pl" lang="pl"[^>]*aria-current="true"', tresc, re.S)
+    assert 'value="en" lang="en"' in tresc
+    assert "<form" in tresc and "csrfmiddlewaretoken" not in tresc.split(
+        'class="bpp-przelacznik-jezyka"'
+    )[1].split("</form>")[0]
+
+
+@pytest.mark.django_db
+def test_przelacznik_po_angielsku_oznacza_en(strona_glowna):
+    tresc = strona_glowna("en")
+    assert re.search(r'value="en" lang="en"[^>]*aria-current="true"', tresc, re.S)
+    assert "Page language" in tresc
+
+
+# --- Język strony --------------------------------------------------------------
+
+
+@pytest.mark.django_db
+def test_html_lang_domyslnie_pl(strona_glowna):
+    assert _html_lang(strona_glowna()) == "pl"
+
+
+@pytest.mark.django_db
+def test_html_lang_en_z_ciasteczka(strona_glowna):
+    assert _html_lang(strona_glowna("en")) == "en"
+
+
+@pytest.mark.django_db
+def test_accept_language_ignorowany(strona_glowna):
+    """Bez wyboru w przełączniku zostaje polski, nawet dla angielskiej przeglądarki."""
+    tresc = strona_glowna(HTTP_ACCEPT_LANGUAGE="en-US,en;q=0.9")
+    assert _html_lang(tresc) == "pl"
+
+
+@pytest.mark.django_db
+def test_nieznany_jezyk_w_ciasteczku_daje_polski(strona_glowna):
+    assert _html_lang(strona_glowna("xx")) == "pl"
+
+
+@pytest.mark.django_db
+def test_admin_zawsze_po_polsku(admin_client):
+    _ustaw_jezyk(admin_client, "en")
+    odpowiedz = admin_client.get("/admin/")
+    assert odpowiedz.status_code == 200
+    assert _html_lang(odpowiedz.content.decode("utf-8")) == "pl"
+
+
+# --- Plik tłumaczeń ------------------------------------------------------------
+
+
+def test_plik_en_ma_angielskie_liczby_mnogie():
+    with (KATALOG_EN / "django.po").open("rb") as plik:
+        katalog = read_po(plik)
+    assert katalog.plural_forms == "nplurals=2; plural=(n != 1);"
+
+
+def test_plik_en_kompiluje_sie_bez_bledow_formatu(tmp_path, monkeypatch, settings):
+    """Każde tłumaczenie z ``python-format`` ma te same zmienne co msgid."""
+    with (KATALOG_EN / "django.po").open("rb") as plik:
+        katalog = read_po(plik)
+    bledy = list(katalog.check())
+    assert bledy == []
+
+    # Kompilujemy KOPIĘ (chdir), żeby nie ruszać .mo w drzewie źródeł.
+    monkeypatch.chdir(tmp_path)
+    kopia = tmp_path / "locale" / "en" / "LC_MESSAGES"
+    kopia.mkdir(parents=True)
+    (kopia / "django.po").write_bytes((KATALOG_EN / "django.po").read_bytes())
+    settings.LOCALE_PATHS = [str(tmp_path / "locale")]
+    call_command("compilemessages", locale=["en"], verbosity=0)
+    assert (kopia / "django.mo").stat().st_size > 0

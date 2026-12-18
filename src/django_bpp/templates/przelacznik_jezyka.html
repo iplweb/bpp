@@ -1,0 +1,19 @@
+{% load i18n %}
+{# Przełącznik języka PL / EN (FD 669) — ostatnia pozycja menu w top_bar.html. #}
+{# POST na set_language (django_bpp.jezyk.ustaw_jezyk, bez tokenu CSRF, żeby #}
+{# nie wyłączać cache'a publicznych stron); next = ta sama strona. #}
+{# Nazwa każdego języka w jego własnym brzmieniu i z atrybutem lang (WCAG 3.1.2). #}
+{% get_current_language as LANGUAGE_CODE %}
+{% get_available_languages as LANGUAGES %}
+<li class="bpp-przelacznik-jezyka">
+    <form action="{% url "set_language" %}" method="post">
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <span class="show-for-sr">{% translate "Język strony" %}:</span>
+        {% for kod, nazwa in LANGUAGES %}
+            <button type="submit" name="language" value="{{ kod }}" lang="{{ kod }}"
+                    class="bpp-przelacznik-jezyka__przycisk"
+                    aria-label="{{ kod|upper }} – {{ nazwa }}" title="{{ nazwa }}"
+                    {% if kod == LANGUAGE_CODE %}aria-current="true"{% endif %}>{{ kod|upper }}</button>
+        {% endfor %}
+    </form>
+</li>

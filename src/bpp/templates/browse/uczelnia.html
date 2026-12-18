@@ -509,7 +509,7 @@
     {% if recently_updated or recent_abstracts %}
         <div class="grid-x grid-margin-x">
             {% if recently_updated %}
-                {% cache 3600 recent_publications uczelnia.pk %}
+                {% cache 3600 recent_publications uczelnia.pk request.LANGUAGE_CODE %}
                 <div class="small-12 large-6 cell">
                     <h3 class="section-title uczelnia__section-title--margin-top">
                         <i class="fi-book section-icon"></i>Niedawno zaktualizowane rekordy
@@ -539,7 +539,7 @@
             {% endif %}
 
             {% if recent_abstracts %}
-                {% cache 3600 recent_abstracts uczelnia.pk %}
+                {% cache 3600 recent_abstracts uczelnia.pk request.LANGUAGE_CODE %}
                 <div class="small-12 large-6 cell">
                     <h3 class="section-title uczelnia__section-title--margin-top">
                         <i class="fi-page-multiple section-icon"></i>Najnowsze rekordy ze streszczeniem

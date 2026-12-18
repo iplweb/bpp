@@ -1,0 +1,40 @@
+// =============================================================================
+// Przełącznik języka PL / EN (przelacznik_jezyka.html, FD 669)
+// =============================================================================
+//
+// Ostatnia pozycja `ul.dropdown.menu` w top_bar.html. Przyciski wyglądają jak
+// linki menu: kolor i krój dziedziczą z paska (reguły motywów), więc działa
+// to bez osobnych reguł per motyw. Rozmiar jak zwykła pozycja menu — pole
+// kliknięcia co najmniej 44 px (WCAG 2.5.5).
+
+.top-bar .bpp-przelacznik-jezyka {
+    form {
+        display: flex;
+        align-items: center;
+        margin: 0;
+    }
+
+    .bpp-przelacznik-jezyka__przycisk {
+        min-width: 44px;
+        min-height: 44px;
+        padding: 0.7rem 0.6rem;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        line-height: 1;
+        cursor: pointer;
+        opacity: 0.75;
+
+        &:hover,
+        &:focus-visible {
+            opacity: 1;
+            text-decoration: underline;
+        }
+
+        &[aria-current="true"] {
+            font-weight: bold;
+            opacity: 1;
+        }
+    }
+}
