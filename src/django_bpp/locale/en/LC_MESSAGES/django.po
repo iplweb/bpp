@@ -14040,3 +14040,2273 @@ msgstr "In BPP this abstract has no language set. Copying will replace it with t
 
 msgid "W BPP to streszczenie ma ten sam tekst, ale bez określonego języka. Przeniesienie ustawi mu język „%(jezyk)s”."
 msgstr "In BPP this abstract has the same text, but no language set. Copying will set its language to “%(jezyk)s”."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "ustawienia usługi Crossmark wydawcy"
+msgstr "the publisher's Crossmark service settings"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "data ostatniej aktualizacji metadanych w CrossRef"
+msgstr "date of the last metadata update in CrossRef"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "data zaindeksowania rekordu przez CrossRef"
+msgstr "date the record was indexed by CrossRef"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "liczba cytowań wyłącznie wśród członków CrossRef — zmienna w czasie, to nie liczba cytowań z WoS/Scopus"
+msgstr "citation count among CrossRef members only — changes over time; not the WoS/Scopus citation count"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "daty wydania zeszytu; numer zeszytu jest brany z „issue”"
+msgstr "issue publication dates; the issue number is taken from “issue”"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "numer wydawcy jako członka CrossRef"
+msgstr "the publisher's CrossRef member number"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "prefiks DOI wydawcy"
+msgstr "the publisher's DOI prefix"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "lista literatury cytowanej w pracy — BPP jej nie przechowuje"
+msgstr "list of references cited in the work — BPP does not store it"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "liczba pozycji literatury cytowanej w pracy"
+msgstr "number of references cited in the work"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "trafność wyniku wyszukiwania w API CrossRef"
+msgstr "relevance score of the CrossRef API search result"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "skrócony tytuł — BPP nie ma na niego pola"
+msgstr "short title — BPP has no field for it"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "nazwa bazy, z której pochodzi rekord (zawsze „Crossref”)"
+msgstr "name of the database the record comes from (always “Crossref”)"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Źródło danych"
+msgstr "Data source"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Identyfikator"
+msgstr "Identifier"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Dane publikacji"
+msgstr "Publication data"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "To pole jest wymagane."
+msgstr "This field is required."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Wybierz plik PDF."
+msgstr "Choose a PDF file."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Plik „%(nazwa)s” nie jest plikiem PDF."
+msgstr "The file “%(nazwa)s” is not a PDF file."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Lista numerów DOI"
+msgstr "List of DOIs"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Nie rozpoznano żadnego numeru DOI. Wklej numery w postaci 10.1234/abcd albo adresy https://doi.org/10.1234/abcd — po jednym w linii."
+msgstr "No DOI was recognised. Paste DOIs in the form 10.1234/abcd or addresses such as https://doi.org/10.1234/abcd — one per line."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Lista zawiera %(liczba)s różnych numerów DOI, a jedno zlecenie może ich mieć najwyżej %(limit)s. Podziel listę na mniejsze części i wyślij je osobno."
+msgstr "The list contains %(liczba)s distinct DOIs, but one batch can have at most %(limit)s. Split the list into smaller parts and submit them separately."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Wydawnictwo ciągłe (artykuł)"
+msgstr "Journal article"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Wydawnictwo zwarte (książka/rozdział)"
+msgstr "Book or chapter"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Patent"
+msgstr "Patent"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Rodzaj rekordu"
+msgstr "Record type"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Uzupełniony automatycznie ze źródła — popraw, jeśli błędny lub brakuje (np. rekordy CrossRef bez roku wydania)."
+msgstr "Filled in automatically from the source — correct it if it is wrong or missing (e.g. CrossRef records without a publication year)."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Numer zgłoszenia"
+msgstr "Application number"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Data zgłoszenia"
+msgstr "Application date"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Numer prawa wyłącznego"
+msgstr "Exclusive right number"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Data decyzji"
+msgstr "Decision date"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Rodzaj prawa"
+msgstr "Type of right"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Uprawniony"
+msgstr "Right holder"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Podmiot uprawniony z patentu (zapisywany w informacjach)."
+msgstr "The patent holder (saved in the information field)."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Wdrożenie"
+msgstr "Implementation"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Wydział / jednostka"
+msgstr "Faculty / unit"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Szukaj jednostki…"
+msgstr "Search for a unit…"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Źródło (czasopismo)"
+msgstr "Source (journal)"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Wybierz istniejące źródło lub pozostaw puste"
+msgstr "Choose an existing source or leave empty"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Wydawca - szczegóły"
+msgstr "Publisher - details"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Wydawnictwo nadrzędne w PBN"
+msgstr "Parent publication in PBN"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Autor w BPP"
+msgstr "Author in BPP"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Zapisany jako"
+msgstr "Recorded as"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Typ autora"
+msgstr "Author type"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "redaktor"
+msgstr "editor"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Pobieranie danych"
+msgstr "Fetching data"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Tworzenie rekordu"
+msgstr "Creating the record"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Z rekordem"
+msgstr "With a record"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Bez rekordu"
+msgstr "Without a record"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Utknięte (pobieranie lub tworzenie bez postępu > %(minuty)s min)"
+msgstr "Stalled (fetching or creating with no progress > %(minuty)s min)"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "wszystkie (bez anulowanych)"
+msgstr "all (except cancelled)"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Etap błędu"
+msgstr "Error stage"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Rekord wynikowy"
+msgstr "Resulting record"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Nr paczki"
+msgstr "Batch no."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Data od"
+msgstr "Date from"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Data do"
+msgstr "Date to"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Utworzył"
+msgstr "Created by"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Zmodyfikował"
+msgstr "Modified by"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Pobrano dane"
+msgstr "Data fetched"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Trwa pobieranie"
+msgstr "Fetching"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Trwa tworzenie rekordu"
+msgstr "Creating the record"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Błąd importu"
+msgstr "Import error"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Zweryfikowano"
+msgstr "Verified"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Dopasowano źródło"
+msgstr "Source matched"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Dopasowano autorów"
+msgstr "Authors matched"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Punktacja"
+msgstr "Scoring"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Sprawdzenie w PBN"
+msgstr "PBN check"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Do przeglądu"
+msgstr "For review"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Anulowano"
+msgstr "Cancelled"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "inny"
+msgstr "other"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "brak połączenia ze źródłem"
+msgstr "no connection to the source"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Automatyczne dokładne"
+msgstr "Automatic exact"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Automatyczne luźne"
+msgstr "Automatic loose"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Ręczne"
+msgstr "Manual"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Niedopasowany"
+msgstr "Unmatched"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Jedyna dyscyplina autora"
+msgstr "The author's only discipline"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Z aplikacji zgłoszeń publikacji"
+msgstr "From the publication submission app"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Z oświadczenia w profilu instytucji w PBN"
+msgstr "From a statement in the institution profile in PBN"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Wybór użytkownika"
+msgstr "User's choice"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "dokładne"
+msgstr "exact"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "pierwsze imię"
+msgstr "first name"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "wariant PL/EN"
+msgstr "PL/EN variant"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "ten sam ORCID"
+msgstr "same ORCID"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "W toku"
+msgstr "In progress"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Zaimportowano"
+msgstr "Imported"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Pominięty"
+msgstr "Skipped"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Uszkodzony"
+msgstr "Malformed"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Z tej sesji importu właśnie tworzy się praca — zmian nie zapisano. Poczekaj na zakończenie tworzenia."
+msgstr "A work is being created from this import session right now — the changes were not saved. Wait until it is created."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Z tej sesji importu utworzono już pracę — sesję można tylko przeglądać. Zmiany wprowadź w rekordzie w module redagowania."
+msgstr "A work has already been created from this import session — the session is read-only. Make changes to the record in the editing module."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Kod BibTeX"
+msgstr "BibTeX code"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Wklej kod BibTeX — jedną pracę lub wiele naraz."
+msgstr "Paste BibTeX code — one work or many at once."
+
+#. FD 745: importer_publikacji (kreator).
+msgid ""
+"@article{key,\n"
+"  title = {Tytuł publikacji},\n"
+"  author = {Nazwisko, Imię},\n"
+"  year = {2024},\n"
+"  ...\n"
+"}"
+msgstr ""
+"@article{key,\n"
+"  title = {Publication title},\n"
+"  author = {Surname, First name},\n"
+"  year = {2024},\n"
+"  ...\n"
+"}"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Wklej kod BibTeX. Możesz wkleić wiele wpisów naraz — każdy trafi do osobnej pozycji na liście do zaimportowania."
+msgstr "Paste BibTeX code. You can paste many entries at once — each one becomes a separate item on the list to import."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "CrossRef — wyszukiwanie po numerze DOI"
+msgstr "CrossRef — search by DOI"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Identyfikator DOI"
+msgstr "DOI"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Pobierz metadane po numerze DOI z bazy CrossRef."
+msgstr "Fetch metadata by DOI from the CrossRef database."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "DataCite — preprinty arXiv, Zenodo, RepOD (DOI lub numer arXiv)"
+msgstr "DataCite — arXiv, Zenodo, RepOD preprints (DOI or arXiv number)"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "DOI albo identyfikator arXiv"
+msgstr "DOI or arXiv identifier"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "2401.12345 lub https://arxiv.org/abs/2401.12345 lub 10.5281/zenodo.…"
+msgstr "2401.12345 or https://arxiv.org/abs/2401.12345 or 10.5281/zenodo.…"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "DOI zarejestrowany w DataCite (arXiv, Zenodo, RepOD, Figshare…) albo identyfikator arXiv: 2401.12345, 2401.12345v2, hep-th/9901001, arXiv:2401.12345 lub adres https://arxiv.org/abs/…"
+msgstr "A DOI registered with DataCite (arXiv, Zenodo, RepOD, Figshare…) or an arXiv identifier: 2401.12345, 2401.12345v2, hep-th/9901001, arXiv:2401.12345 or the address https://arxiv.org/abs/…"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Preprinty arXiv i rekordy repozytoriów (Zenodo, RepOD) po DOI z bazy DataCite."
+msgstr "arXiv preprints and repository records (Zenodo, RepOD) by DOI from the DataCite database."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "„%(identyfikator)s” nie wygląda ani na numer DOI, ani na identyfikator arXiv. Wklej DOI w postaci 10.xxxx/…, identyfikator arXiv (np. 2401.12345) albo adres https://arxiv.org/abs/…"
+msgstr "“%(identyfikator)s” looks neither like a DOI nor like an arXiv identifier. Paste a DOI in the form 10.xxxx/…, an arXiv identifier (e.g. 2401.12345) or the address https://arxiv.org/abs/…"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Adres strony WWW w repozytorium DSpace"
+msgstr "Web page address in a DSpace repository"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Pobierz dane z repozytorium DSpace po adresie strony."
+msgstr "Fetch data from a DSpace repository by page address."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "https://repozytorium.example.edu.pl/items/xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx lub /handle/123456789/123"
+msgstr "https://repository.example.edu/items/xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx or /handle/123456789/123"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Wklej URL publikacji z repozytorium DSpace (tylko https, port 443). Obsługiwane formaty: /items/{uuid} (DSpace 7+) oraz /handle/{prefix}/{suffix} (DSpace 6)"
+msgstr "Paste the URL of a publication in a DSpace repository (https only, port 443). Supported formats: /items/{uuid} (DSpace 7+) and /handle/{prefix}/{suffix} (DSpace 6)"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "EPO — patent po numerze publikacji"
+msgstr "EPO — patent by publication number"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Numer publikacji patentu"
+msgstr "Patent publication number"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "np. EP1234567B1, PL123456B1, WO2020123456"
+msgstr "e.g. EP1234567B1, PL123456B1, WO2020123456"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Numer publikacji patentu lub zgłoszenia: kod kraju, numer i opcjonalnie kod rodzaju (A1, B1…), np. EP 1 234 567 B1, PL123456B1, WO 2020/123456. Dane pobiera Europejski Urząd Patentowy (Espacenet)."
+msgstr "Publication number of the patent or application: country code, number and optionally the kind code (A1, B1…), e.g. EP 1 234 567 B1, PL123456B1, WO 2020/123456. The data comes from the European Patent Office (Espacenet)."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Patent po numerze publikacji (EP, WO, PL…) z bazy EPO."
+msgstr "A patent by publication number (EP, WO, PL…) from the EPO database."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "To nie wygląda na numer publikacji patentu. Podaj dwuliterowy kod kraju i numer, opcjonalnie z kodem rodzaju, np. EP1234567B1, PL123456B1 albo WO2020123456."
+msgstr "This does not look like a patent publication number. Enter a two-letter country code and the number, optionally with the kind code, e.g. EP1234567B1, PL123456B1 or WO2020123456."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "PBN UID lub adres URL w repozytorium PBN"
+msgstr "PBN UID or URL in the PBN repository"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Pobierz dane z Polskiej Bibliografii Naukowej (PBN UID lub URL)."
+msgstr "Fetch data from the Polish Scholarly Bibliography (PBN UID or URL)."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "np. 5e709189878c28a04737dc6f lub https://pbn.nauka.gov.pl/core/#/publication/view/..."
+msgstr "e.g. 5e709189878c28a04737dc6f or https://pbn.nauka.gov.pl/core/#/publication/view/..."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Podaj PBN UID publikacji (24-znakowy hex) lub wklej URL z pbn.nauka.gov.pl"
+msgstr "Enter the PBN UID of the publication (24 hex characters) or paste a URL from pbn.nauka.gov.pl"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Wybierz plik PDF z pełnym tekstem pracy albo przeciągnij go w dowolne miejsce okna. Tytuł, autorzy, DOI i źródło zostaną odczytane z pierwszej strony; gdy w pliku jest DOI, brakujące dane uzupełni CrossRef."
+msgstr "Choose a PDF file with the full text of the work or drag it anywhere onto the window. The title, authors, DOI and source will be read from the first page; if the file contains a DOI, CrossRef will fill in the missing data."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Tytuł, autorzy i DOI odczytane z pełnego tekstu pracy."
+msgstr "Title, authors and DOI read from the full text of the work."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "PubMed — po numerze PMID, DOI albo PMCID"
+msgstr "PubMed — by PMID, DOI or PMCID"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "PMID, DOI albo PMCID"
+msgstr "PMID, DOI or PMCID"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "38123456, PMC1234567 albo 10.1234/abcd.2024"
+msgstr "38123456, PMC1234567 or 10.1234/abcd.2024"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Numer PMID (same cyfry), PMCID (PMC i cyfry), DOI albo adres strony pracy w PubMed / PubMed Central."
+msgstr "A PMID (digits only), PMCID (PMC and digits), DOI or the address of the work page in PubMed / PubMed Central."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Pobierz opis pracy z bazy PubMed po PMID, DOI albo PMCID."
+msgstr "Fetch the description of the work from the PubMed database by PMID, DOI or PMCID."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "„%(identyfikator)s” nie wygląda na identyfikator PubMed. Wpisz PMID (same cyfry, np. 38123456), PMCID (np. PMC1234567) albo DOI (10.xxxx/…)."
+msgstr "“%(identyfikator)s” does not look like a PubMed identifier. Enter a PMID (digits only, e.g. 38123456), a PMCID (e.g. PMC1234567) or a DOI (10.xxxx/…)."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Pozostałe strony WWW"
+msgstr "Other web pages"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Adres URL strony z publikacją"
+msgstr "URL of the page with the publication"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Wyciągnij dane ze strony publikacji (meta tagi, Dublin Core, Schema.org, Omega-PSIR)."
+msgstr "Extract data from the publication page (meta tags, Dublin Core, Schema.org, Omega-PSIR)."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Wklej adres strony z danymi publikacji (tylko https, port 443). Obsługiwane źródła danych: citation_* meta tagi, Dublin Core, Schema.org JSON-LD, Omega-PSIR, OpenGraph."
+msgstr "Paste the address of the page with the publication data (https only, port 443). Supported data sources: citation_* meta tags, Dublin Core, Schema.org JSON-LD, Omega-PSIR, OpenGraph."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Odpowiednik w PBN jest już zajęty."
+msgstr "The PBN counterpart is already taken."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Praca w PBN wskazana jako odpowiednik jest powiązana z rekordem w BPP:"
+msgstr "The work in PBN chosen as the counterpart is linked to a record in BPP:"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "redaguj"
+msgstr "edit"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "To najpewniej ta sama praca — sprawdź, czy import nie tworzy duplikatu. Jeśli utworzysz rekord, <strong>nie zostanie on powiązany z PBN</strong>."
+msgstr "It is most likely the same work — check that the import does not create a duplicate. If you create the record, <strong>it will not be linked to PBN</strong>."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "(bez tytułu)"
+msgstr "(untitled)"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Znaleziono po: %(osie)s"
+msgstr "Found by: %(osie)s"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Wybierz jako odpowiednik"
+msgstr "Choose as counterpart"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Źródła danych"
+msgstr "Data sources"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Dane podstawowe pochodzą ze źródła <strong>%(nazwa_dostawcy)s</strong>. Importer sprawdza też inne źródła i uzupełnia z nich wyłącznie to, czego brakuje."
+msgstr "The main data comes from the source <strong>%(nazwa_dostawcy)s</strong>. The importer also checks other sources and takes from them only what is missing."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "praca"
+msgstr "work"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "pokaż w PBN"
+msgstr "show in PBN"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "odrzucona jako odpowiednik w kroku „Sprawdź w innych źródłach”. Dane wzięte z tej pracy (pola publikacji, identyfikatory osób, numery ORCID, dyscypliny z oświadczeń) zostały wycofane."
+msgstr "rejected as the counterpart in the “Check other sources” step. The data taken from this work (publication fields, person identifiers, ORCID iDs, disciplines from statements) has been withdrawn."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "praca wskazana przez redaktora w kroku „Sprawdź w innych źródłach”"
+msgstr "work chosen by the editor in the “Check other sources” step"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "praca jest w PBN (znaleziona po %(po)s)"
+msgstr "the work is in PBN (found by %(po)s)"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "W kroku „Sprawdź w innych źródłach” wybrano potem inny odpowiednik — rekord zostanie powiązany z nim."
+msgstr "A different counterpart was later chosen in the “Check other sources” step — the record will be linked to it."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Odpowiednik został potem usunięty w kroku „Sprawdź w innych źródłach” — rekord nie zostanie powiązany z PBN."
+msgstr "The counterpart was later removed in the “Check other sources” step — the record will not be linked to PBN."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Rekord <strong>nie zostanie powiązany</strong> z tym odpowiednikiem — ma go już inny rekord w BPP (patrz ostrzeżenie poniżej)."
+msgstr "The record <strong>will not be linked</strong> to this counterpart — another record in BPP already has it (see the warning below)."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Rekord zostanie powiązany z tym odpowiednikiem w PBN."
+msgstr "The record will be linked to this counterpart in PBN."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "praca jest w CrossRef (znaleziona po %(po)s)"
+msgstr "the work is in CrossRef (found by %(po)s)"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "praca jest w repozytorium uczelni (znaleziona po %(po)s)"
+msgstr "the work is in the university's repository (found by %(po)s)"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "pokaż w repozytorium"
+msgstr "show in the repository"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Rekord zostanie powiązany z tym odpowiednikiem — link „Repozytorium DSpace” pojawi się na stronie pracy."
+msgstr "The record will be linked to this counterpart — a “DSpace repository” link will appear on the work page."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "dyscypliny z oświadczeń ustawiono %(liczba)s autorowi (oświadczenia %(oswiadczenia)s)."
+msgid_plural "dyscypliny z oświadczeń ustawiono %(liczba)s autorom (oświadczenia %(oswiadczenia)s)."
+msgstr[0] "disciplines from statements set for %(liczba)s author (statements %(oswiadczenia)s)."
+msgstr[1] "disciplines from statements set for %(liczba)s authors (statements %(oswiadczenia)s)."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Tytuł w %(zrodlo_t)s:"
+msgstr "Title in %(zrodlo_t)s:"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "inny tytuł"
+msgstr "different title"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Tytuł w danych pracy:"
+msgstr "Title in the work data:"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Sprawdź, czy to ta sama praca."
+msgstr "Check that it is the same work."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Jeśli to inna praca, usuń ten odpowiednik w kroku „Sprawdź w innych źródłach” — inaczej rekord zostanie powiązany z cudzą pracą w PBN, a identyfikatory osób, numery ORCID i dyscypliny wzięte z niej trafią do tej pracy."
+msgstr "If it is a different work, remove this counterpart in the “Check other sources” step — otherwise the record will be linked to someone else's work in PBN, and the person identifiers, ORCID iDs and disciplines taken from it will end up in this work."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Uzupełniono: %(pola)s."
+msgstr "Filled in: %(pola)s."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Lista autorów (%(liczba)s) pochodzi z tego źródła."
+msgstr "The list of authors (%(liczba)s) comes from this source."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Identyfikatory osób w PBN uzupełniono %(liczba)s autorowi."
+msgid_plural "Identyfikatory osób w PBN uzupełniono %(liczba)s autorom."
+msgstr[0] "PBN person identifiers filled in for %(liczba)s author."
+msgstr[1] "PBN person identifiers filled in for %(liczba)s authors."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Numery ORCID uzupełniono %(liczba)s autorowi."
+msgid_plural "Numery ORCID uzupełniono %(liczba)s autorom."
+msgstr[0] "ORCID iDs filled in for %(liczba)s author."
+msgstr[1] "ORCID iDs filled in for %(liczba)s authors."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Nie było czego uzupełniać — dane podstawowe są kompletne."
+msgstr "Nothing to fill in — the main data is complete."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "nie znaleziono tej pracy w PBN."
+msgstr "this work was not found in PBN."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "CrossRef nie zna numeru DOI tej pracy."
+msgstr "CrossRef does not know the DOI of this work."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "w repozytorium uczelni nie ma pracy z tym DOI."
+msgstr "the university's repository has no work with this DOI."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "brak oświadczeń do wykorzystania dla dopasowanych autorów (oświadczenia %(oswiadczenia)s)."
+msgstr "no usable statements for the matched authors (statements %(oswiadczenia)s)."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Pokaż w PBN"
+msgstr "Show in PBN"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "nie sprawdzono."
+msgstr "not checked."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Nie przyjęto oświadczenia %(liczba)s autora: dyscyplina z PBN nie zgadza się z przypisaniem dyscyplin autora w BPP na rok pracy (ostrzeżenie przy autorze w kroku „Dopasowanie autorów”)."
+msgid_plural "Nie przyjęto oświadczeń %(liczba)s autorów: dyscyplina z PBN nie zgadza się z przypisaniem dyscyplin autora w BPP na rok pracy (ostrzeżenie przy autorze w kroku „Dopasowanie autorów”)."
+msgstr[0] "The statement of %(liczba)s author was not accepted: the discipline from PBN does not match the author's discipline assignment in BPP for the year of the work (warning next to the author in the “Author matching” step)."
+msgstr[1] "The statements of %(liczba)s authors were not accepted: the discipline from PBN does not match the author's discipline assignment in BPP for the year of the work (warning next to the author in the “Author matching” step)."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Nie przyjęto oświadczenia %(liczba)s autora: autor nie ma w BPP przypisania dyscypliny na rok pracy i nie jest autorem uczelni (uwaga przy autorze w kroku „Dopasowanie autorów”)."
+msgid_plural "Nie przyjęto oświadczeń %(liczba)s autorów: autor nie ma w BPP przypisania dyscypliny na rok pracy i nie jest autorem uczelni (uwaga przy autorze w kroku „Dopasowanie autorów”)."
+msgstr[0] "The statement of %(liczba)s author was not accepted: the author has no discipline assignment in BPP for the year of the work and is not a university author (note next to the author in the “Author matching” step)."
+msgstr[1] "The statements of %(liczba)s authors were not accepted: the author has no discipline assignment in BPP for the year of the work and is not a university author (note next to the author in the “Author matching” step)."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Nie przyjęto oświadczenia %(liczba)s autora: autor nie ma w BPP przypisania dyscypliny na rok pracy, a uczelnia wyłączyła dopisywanie dyscyplin autorom (uwaga przy autorze w kroku „Dopasowanie autorów”)."
+msgid_plural "Nie przyjęto oświadczeń %(liczba)s autorów: autor nie ma w BPP przypisania dyscypliny na rok pracy, a uczelnia wyłączyła dopisywanie dyscyplin autorom (uwaga przy autorze w kroku „Dopasowanie autorów”)."
+msgstr[0] "The statement of %(liczba)s author was not accepted: the author has no discipline assignment in BPP for the year of the work, and the university has turned off adding disciplines to authors (note next to the author in the “Author matching” step)."
+msgstr[1] "The statements of %(liczba)s authors were not accepted: the author has no discipline assignment in BPP for the year of the work, and the university has turned off adding disciplines to authors (note next to the author in the “Author matching” step)."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "pliku PDF"
+msgstr "the PDF file"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Numery ORCID w %(glowne)s i w %(zrodlo_t)s się różnią"
+msgstr "ORCID iDs in %(glowne)s and in %(zrodlo_t)s differ"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Pozycja"
+msgstr "Position"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Osoba"
+msgstr "Person"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "ORCID w %(glowne)s"
+msgstr "ORCID in %(glowne)s"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "ORCID w %(zrodlo_t)s"
+msgstr "ORCID in %(zrodlo_t)s"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Co zrobił importer"
+msgstr "What the importer did"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "%(orcid)s jest tam przy: %(osoba)s"
+msgstr "there %(orcid)s belongs to: %(osoba)s"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "wpisał ORCID z %(zrodlo_t)s"
+msgstr "entered the ORCID from %(zrodlo_t)s"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "usunął ORCID — %(zrodlo_t)s nie podaje go przy tej osobie"
+msgstr "removed the ORCID — %(zrodlo_t)s does not give it for this person"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "zostawił ORCID z %(glowne)s — sprawdź go"
+msgstr "kept the ORCID from %(glowne)s — check it"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "GROBID przypisuje ORCID-y do nazwisk po położeniu ikonek ORCID na stronie PDF-a i potrafi dać ORCID sąsiada osobie, która go nie ma. Gdy %(zrodlo_t)s podaje ten ORCID przy innej osobie, importer bierze ORCID tej osoby z %(zrodlo_t)s (albo żaden, gdy go tam nie ma)."
+msgstr "GROBID assigns ORCID iDs to names by the position of the ORCID icons on the PDF page and may give a neighbour's ORCID to a person who has none. When %(zrodlo_t)s gives this ORCID for another person, the importer takes this person's ORCID from %(zrodlo_t)s (or none, if it is not there)."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "W razie wątpliwości sprawdź ORCID na stronie pracy lub w rejestrze orcid.org."
+msgstr "If in doubt, check the ORCID on the work page or in the orcid.org registry."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Sprawdź w CrossRef"
+msgstr "Check in CrossRef"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Sprawdź w innych źródłach"
+msgstr "Check other sources"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Dane pobrano od nowa z PBN — wcześniej źródłem był <strong>%(poprzedni_dostawca)s</strong> (%(identyfikator)s)."
+msgstr "The data was fetched again from PBN — the source used to be <strong>%(poprzedni_dostawca)s</strong> (%(identyfikator)s)."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Odpowiednik w PBN: PBN UID %(pbn_uid)s"
+msgstr "Counterpart in PBN: PBN UID %(pbn_uid)s"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Jak importować tę pracę?"
+msgstr "How should this work be imported?"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Dane pracy zostaną pobrane od nowa z PBN, a %(nazwa_dostawcy)s tylko uzupełni braki. Kontynuować?"
+msgstr "The work data will be fetched again from PBN, and %(nazwa_dostawcy)s will only fill in the gaps. Continue?"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Weź dane z PBN"
+msgstr "Take the data from PBN"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Zostaw %(nazwa_dostawcy)s i uzupełnij z PBN"
+msgstr "Keep %(nazwa_dostawcy)s and fill in from PBN"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "<strong>Weź dane z PBN</strong> — tytuł, autorzy (z PBN UID) i pozostałe dane z PBN; %(nazwa_dostawcy)s uzupełni tylko braki. <strong>Zostaw</strong> — dane z %(nazwa_dostawcy)s; PBN uzupełni tylko braki. W obu przypadkach rekord zostanie powiązany z tym odpowiednikiem w PBN."
+msgstr "<strong>Take the data from PBN</strong> — the title, authors (with PBN UIDs) and other data from PBN; %(nazwa_dostawcy)s will only fill in the gaps. <strong>Keep</strong> — the data from %(nazwa_dostawcy)s; PBN will only fill in the gaps. In both cases the record will be linked to this counterpart in PBN."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "To nie ta praca — poszukaj innej"
+msgstr "Not this work — search for another one"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Praca została zaimportowana bez powiązania z odpowiednikiem w PBN."
+msgstr "The work was imported without a link to a PBN counterpart."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Nie jesteś zalogowany do PBN, więc nie można wyszukać pracy w PBN. Zaloguj się do PBN albo przejdź dalej bez powiązania z PBN."
+msgstr "You are not logged in to PBN, so the work cannot be searched for in PBN. Log in to PBN or continue without a link to PBN."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Zaloguj się do PBN"
+msgstr "Log in to PBN"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Nie znaleziono tej pracy w PBN (szukano po DOI, tytule, ISBN i stronie WWW). Możesz przejść dalej bez powiązania z PBN."
+msgstr "This work was not found in PBN (searched by DOI, title, ISBN and web page). You can continue without a link to PBN."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Importer nie powiązał pracy z PBN sam. Jeśli któryś z rekordów poniżej to ta praca, kliknij „Wybierz jako odpowiednik”."
+msgstr "The importer did not link the work to PBN by itself. If one of the records below is this work, click “Choose as counterpart”."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Potencjalne duplikaty tego rekordu w PBN"
+msgstr "Potential duplicates of this record in PBN"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Osobne rekordy w PBN (inny PBN UID) o tym samym DOI albo tytule i roku — zapewne ta sama praca wpisana do PBN więcej niż raz."
+msgstr "Separate records in PBN (a different PBN UID) with the same DOI or the same title and year — probably the same work entered into PBN more than once."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Znasz tę pracę w PBN?"
+msgstr "Do you know this work in PBN?"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Wpisz PBN UID albo wklej link do pracy w PBN:"
+msgstr "Enter the PBN UID or paste a link to the work in PBN:"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Wskaż jako odpowiednik"
+msgstr "Set as counterpart"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Żadna z tych prac — dalej bez powiązania z PBN"
+msgstr "None of these works — continue without a link to PBN"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Żadna z tych prac — wróć do importu bez powiązania z PBN"
+msgstr "None of these works — back to the import without a link to PBN"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Dalej"
+msgstr "Next"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Wróć do importu"
+msgstr "Back to the import"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "DOI / Identyfikator"
+msgstr "DOI / Identifier"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Sortowanie: %(kolumna)s, %(kierunek)s"
+msgstr "Sorting: %(kolumna)s, %(kierunek)s"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "PBN w trakcie prac serwisowych"
+msgstr "PBN is under maintenance"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "PBN nie rozpoznał zapytania o DOI (błąd 404), więc nie wiadomo, czy ta praca jest w PBN."
+msgstr "PBN did not recognise the DOI query (error 404), so it is not known whether this work is in PBN."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "tytuł"
+msgstr "title"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "strona WWW"
+msgstr "web page"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Błąd wyszukiwania w PBN: %(blad)s"
+msgstr "PBN search error: %(blad)s"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Nie rozpoznano formatu dla dostawcy „%(dostawca)s”."
+msgstr "Format not recognised for the provider “%(dostawca)s”."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Oczekiwany format: %(format)s"
+msgstr "Expected format: %(format)s"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Przykład: %(przyklad)s"
+msgstr "Example: %(przyklad)s"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Wpis uszkodzony — nie można zaimportować."
+msgstr "The entry is malformed — it cannot be imported."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Nie można pominąć zaimportowanego wpisu."
+msgstr "An imported entry cannot be skipped."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Podaj wydawcę lub wpisz szczegóły wydawcy."
+msgstr "Choose a publisher or enter publisher details."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Dla rozdziału wymagane jest wydawnictwo nadrzędne."
+msgstr "A chapter requires a parent publication."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Podaj tylko jedno: wydawnictwo nadrzędne lub wydawnictwo nadrzędne w PBN."
+msgstr "Give only one: the parent publication or the parent publication in PBN."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Źródło jest wymagane dla wydawnictwa ciągłego."
+msgstr "A source is required for a journal article."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Nie zapisano: %(autor)s ma w BPP inny PBN UID (%(pbn_uid_bpp)s) niż osoba w danych pracy (%(pbn_uid_pracy)s). Zaznacz w „Edytuj” „Tak, wybieram osobę z innym PBN UID”."
+msgstr "Not saved: %(autor)s has a different PBN UID in BPP (%(pbn_uid_bpp)s) than the person in the work data (%(pbn_uid_pracy)s). Under “Edit”, tick “Yes, I choose the person with a different PBN UID”."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Brak skonfigurowanej obcej jednostki w ustawieniach uczelni. Skontaktuj się z administratorem."
+msgstr "No external unit is configured in the university settings. Contact the administrator."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Nie można przejść dalej — pozostał %(liczba)s niedopasowany autor. Dopasuj go ręcznie lub utwórz jako nowego autora w systemie."
+msgid_plural "Nie można przejść dalej — pozostało %(liczba)s niedopasowanych autorów. Dopasuj ich ręcznie lub utwórz jako nowych autorów w systemie."
+msgstr[0] "Cannot continue — %(liczba)s author is still unmatched. Match them manually or create them as a new author in the system."
+msgstr[1] "Cannot continue — %(liczba)s authors are still unmatched. Match them manually or create them as new authors in the system."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Nie można przełączyć źródła na PBN."
+msgstr "The source cannot be switched to PBN."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Po zmianie odpowiednika w PBN wycofano dane wzięte z poprzedniej pracy. Autorów do ponownego dopasowania: %(liczba)s — importer rozpoznał ich wcześniej po identyfikatorze osoby z tamtej pracy albo mają w BPP inny PBN UID niż w nowej. Dopasuj ich i potwierdź autorów jeszcze raz."
+msgstr "After the PBN counterpart was changed, the data taken from the previous work was withdrawn. Authors to match again: %(liczba)s — the importer recognised them earlier by a person identifier from that work, or they have a different PBN UID in BPP than in the new one. Match them and confirm the authors again."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Nie rozpoznano PBN UID w „%(wpisane)s”. Wpisz PBN UID (24 znaki, cyfry i litery a–f) albo wklej link do pracy w PBN."
+msgstr "No PBN UID recognised in “%(wpisane)s”. Enter a PBN UID (24 characters, digits and letters a–f) or paste a link to the work in PBN."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Niepoprawny PBN UID — wybierz rekord z listy."
+msgstr "Invalid PBN UID — choose a record from the list."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Nie udało się wskazać rekordu PBN UID %(pbn_uid)s: nie ma go w PBN albo został tam usunięty."
+msgstr "Could not set the record with PBN UID %(pbn_uid)s: it is not in PBN or has been deleted there."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Warunki ustawienia ORCID nie są spełnione."
+msgstr "The conditions for setting the ORCID are not met."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Warunki ustawienia PBN UID nie są spełnione."
+msgstr "The conditions for setting the PBN UID are not met."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Ta podpowiedź jest już nieaktualna — odśwież listę autorów."
+msgstr "This suggestion is out of date — refresh the list of authors."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Nieprawidłowy identyfikator zgłoszenia publikacji."
+msgstr "Invalid publication submission identifier."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Wskazane zgłoszenie nie znajduje się na liście kandydatów dla tej sesji importu."
+msgstr "The chosen submission is not on the list of candidates for this import session."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "profil instytucji w PBN"
+msgstr "institution profile in PBN"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "repozytorium DSpace"
+msgstr "DSpace repository"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "typ publikacji"
+msgstr "publication type"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "tytuł źródła"
+msgstr "source title"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "skrót źródła"
+msgstr "source abbreviation"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "wydawca"
+msgstr "publisher"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "język"
+msgstr "language"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "streszczenie"
+msgstr "abstract"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "tom"
+msgstr "volume"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "numer"
+msgstr "issue"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "strony"
+msgstr "pages"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "adres WWW"
+msgstr "web address"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "licencja"
+msgstr "licence"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "słowa kluczowe"
+msgstr "keywords"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "numer artykułu"
+msgstr "article number"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "dostęp dnia"
+msgstr "accessed on"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "DOI wydawnictwa nadrzędnego"
+msgstr "DOI of the parent publication"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "dane Open Access"
+msgstr "Open Access data"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "W PBN jest kilka prac o tym numerze ISBN (%(liczba)s). Wskaż właściwą w kroku „Sprawdź w innych źródłach”."
+msgstr "PBN has several works with this ISBN (%(liczba)s). Choose the right one in the “Check other sources” step."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "W PBN jest praca o tym numerze ISBN, ale o innym tytule: „%(tytul)s”. Jeśli to ta sama praca, wskaż ją w kroku „Sprawdź w innych źródłach”."
+msgstr "PBN has a work with this ISBN, but with a different title: “%(tytul)s”. If it is the same work, choose it in the “Check other sources” step."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "PBN odmówił dostępu."
+msgstr "PBN denied access."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Dostęp do PBN nie jest skonfigurowany."
+msgstr "Access to PBN is not configured."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "W PBN jest tylko usunięty rekord tej pracy."
+msgstr "PBN only has a deleted record of this work."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Repozytorium nie odpowiedziało — spróbuj później albo wskaż odpowiednik ręcznie w formularzu pracy."
+msgstr "The repository did not respond — try again later or set the counterpart manually in the work form."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "W repozytorium jest %(liczba)s rekordów z tym DOI — odpowiednik trzeba wskazać ręcznie w formularzu pracy."
+msgstr "The repository has %(liczba)s records with this DOI — the counterpart has to be set manually in the work form."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Nieoczekiwany błąd podczas sprawdzania tego źródła."
+msgstr "Unexpected error while checking this source."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "pobrane z PBN"
+msgstr "fetched from PBN"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "z lokalnej kopii danych PBN"
+msgstr "from the local copy of PBN data"
+
+msgid "%(autor)s (%(typ)s) — pozycje %(lista)s"
+msgstr "%(autor)s (%(typ)s) — positions %(lista)s"
+
+msgid "%(poczatek)s i %(ostatnia)s"
+msgstr "%(poczatek)s and %(ostatnia)s"
+
+msgid "(brak poziomu za %(rok)s — spoza wykazu)"
+msgstr "(no level for %(rok)s — not on the list)"
+
+msgid "(poziom %(poziom)s)"
+msgstr "(level %(poziom)s)"
+
+msgid "(płatny dostęp — brak licencji Creative Commons)"
+msgstr "(paid access — no Creative Commons licence)"
+
+msgid "(wolny dostęp — licencja Creative Commons)"
+msgstr "(open access — Creative Commons licence)"
+
+msgid "* pola wymagane (dla wydawnictwa ciągłego/zwartego)"
+msgstr "* required fields (for journal articles and books or chapters)"
+
+msgid ", uzupełnione z: %(zrodlo)s"
+msgstr ", supplemented from: %(zrodlo)s"
+
+msgid "Autor w BPP ma inny PBN UID niż osoba w danych pracy — to nie jest dopasowanie. W kroku „Autorzy” kliknij „Edytuj” i wybierz właściwego autora albo zaznacz „Tak, wybieram osobę z innym PBN UID”: %(lista)s."
+msgstr "The author in BPP has a different PBN UID than the person in the work's data — this is not a match. In the “Authors” step, click “Edit” and choose the right author, or tick “Yes, I am choosing a person with a different PBN UID”: %(lista)s."
+
+msgid "Autorzy do przypisania (%(liczba)s)"
+msgstr "Authors to assign (%(liczba)s)"
+
+msgid "Autorzy z dyscyplin HST oraz nie-HST — dla rekordu wpisz punktację bazową (bez zwiększenia HST). Zwiększenie dla autorów z dyscyplin HST zostanie policzone automatycznie przy liczeniu punktów dla dyscyplin."
+msgstr "Authors from both HST and non-HST disciplines — enter the base score for the record (without the HST increase). The increase for authors from HST disciplines will be calculated automatically when points for disciplines are counted."
+
+msgid "Bieżąca sesja zostanie anulowana i zastąpiona danymi z CrossRef. Kontynuować?"
+msgstr "The current session will be cancelled and replaced with data from CrossRef. Continue?"
+
+msgid "Brak danych punktacji źródła za %(rok)s."
+msgstr "No source score data for %(rok)s."
+
+msgid "Brak roku publikacji"
+msgstr "No publication year"
+
+msgid "Brak roku publikacji w danych źródłowych — nie można utworzyć rekordu. Uzupełnij rok w źródle (BibTeX/CrossRef/PBN) i spróbuj ponownie."
+msgstr "The source data has no publication year — the record cannot be created. Add the year in the source (BibTeX/CrossRef/PBN) and try again."
+
+msgid "Brak wydawcy — nie można zaproponować punktacji"
+msgstr "No publisher — a score cannot be suggested"
+
+msgid "Charakter formalny wybierz poniżej — ten typ nie ma go przypisanego w mapowaniu typów CrossRef na BPP."
+msgstr "Choose the publication type below — this type has none assigned in the mapping of CrossRef types to BPP."
+
+msgid "Czas udostępnienia"
+msgstr "Release time"
+
+msgid "Dane pobrane z <strong>%(dostawca)s</strong> zawierają DOI. Brakujące pola importer uzupełnia z CrossRef sam, ale tytułu ani listy autorów nie zmienia. Jeśli dane z tego źródła są błędne, możesz zastąpić je w całości danymi z CrossRef."
+msgstr "The data downloaded from <strong>%(dostawca)s</strong> contains a DOI. The importer fills in missing fields from CrossRef by itself, but does not change the title or the author list. If the data from this source is wrong, you can replace it entirely with data from CrossRef."
+
+msgid "Dane pracy"
+msgstr "Work data"
+
+msgid "Dane z %(dostawca)s"
+msgstr "Data from %(dostawca)s"
+
+msgid "Data udostępnienia"
+msgstr "Release date"
+
+msgid "Dlaczego pominięte"
+msgstr "Why skipped"
+
+msgid "Domknięto zgłoszenie publikacji <strong>#%(numer)s</strong> &mdash; jest teraz oznaczone jako zaimportowane."
+msgstr "Publication submission <strong>#%(numer)s</strong> has been closed &mdash; it is now marked as imported."
+
+msgid "Dostęp dnia"
+msgstr "Accessed on"
+
+msgid "Edytuj w module redagowania"
+msgstr "Edit in the editing module"
+
+msgid "Ignorowane"
+msgstr "Ignored"
+
+msgid "Ilość miesięcy"
+msgstr "Number of months"
+
+msgid "Importuj kolejną publikację"
+msgstr "Import another publication"
+
+msgid "Kategoryzacja pól z API (%(wyodrebnione)s wyodr., %(ignorowane)s ignor., %(obce)s nieznanych)"
+msgstr "Categorisation of API fields (%(wyodrebnione)s extracted, %(ignorowane)s ignored, %(obce)s unknown)"
+
+msgid "Kategoryzacja pól z API (%(wyodrebnione)s wyodr., %(pominiete)s technicznych, %(ignorowane)s ignor., %(obce)s nieznanych)"
+msgstr "Categorisation of API fields (%(wyodrebnione)s extracted, %(pominiete)s technical, %(ignorowane)s ignored, %(obce)s unknown)"
+
+msgid "Klasyfikacja publikacji"
+msgstr "Publication classification"
+
+msgid "Kliknięcie przycisku <strong>Utwórz pracę</strong> spowoduje utworzenie nowego rekordu publikacji w bazie danych BPP z powyższymi danymi."
+msgstr "Clicking <strong>Create work</strong> will create a new publication record in the BPP database with the data above."
+
+msgid "Kraj"
+msgstr "Country"
+
+msgid "Licencja"
+msgstr "Licence"
+
+msgid "Możesz utworzyć ją ponownie z danych tej sesji."
+msgstr "You can create it again from this session's data."
+
+msgid "Możesz zmienić poniżej."
+msgstr "You can change this below."
+
+msgid "Na podstawie typu <strong>%(typ)s</strong> ustawiono: charakter formalny <strong>%(charakter)s</strong>,"
+msgstr "Based on the type <strong>%(typ)s</strong>, the following was set: publication type <strong>%(charakter)s</strong>,"
+
+msgid "Na podstawie typu <strong>%(typ)s</strong> zaznaczono rodzaj rekordu:"
+msgstr "Based on the type <strong>%(typ)s</strong>, the record type was selected:"
+
+msgid "Nazwa (dostawca)"
+msgstr "Name (provider)"
+
+msgid "Nie można utworzyć pracy — część autorów jest przypisana z afiliacją do jednostki, która nie przyjmuje afiliacji (np. wydział). Zmień jednostkę tych autorów na przyjmującą afiliację albo dopasuj ich do jednostki obcej: %(linie)s."
+msgstr "The work cannot be created — some authors are assigned with affiliation to a unit that does not accept affiliations (e.g. a faculty). Change these authors' unit to one that accepts affiliations or match them to the external unit: %(linie)s."
+
+msgid "Nie można utworzyć pracy — część autorów ma jednostkę obcą innej uczelni, a praca powstaje w uczelni %(uczelnia)s: %(linie)s. Zmień im jednostkę na jednostkę obcą tej uczelni („%(obca)s”) przyciskiem „Edytuj”."
+msgstr "The work cannot be created — some authors have another institution's external unit, while the work is being created in %(uczelnia)s: %(linie)s. Change their unit to this institution's external unit (“%(obca)s”) using the “Edit” button."
+
+msgid "Nie można zaproponować punktacji: %(powod)s. Wpisz wartość ręcznie lub pozostaw puste."
+msgstr "A score cannot be suggested: %(powod)s. Enter a value manually or leave it empty."
+
+msgid "Nie twórz — wróć"
+msgstr "Do not create — go back"
+
+msgid "Nie wszystkie pozycje listy autorów trafiły do rekordu — sprawdź listę autorów w module redagowania:"
+msgstr "Not all entries of the author list were added to the record — check the author list in the editing module:"
+
+msgid "Nieznane"
+msgstr "Unknown"
+
+msgid "Numer"
+msgstr "Number"
+
+msgid "Odpowiednik w PBN"
+msgstr "Counterpart in PBN"
+
+msgid "OpenAccess: %(etykieta)s"
+msgstr "Open Access: %(etykieta)s"
+
+msgid "Otwórz DOI"
+msgstr "Open DOI"
+
+msgid "Patent nie ma źródła — brak sugestii punktacji."
+msgstr "A patent has no source — no score suggestion."
+
+msgid "Pobierz z CrossRef (%(doi)s)"
+msgstr "Download from CrossRef (%(doi)s)"
+
+msgid "Pokaż"
+msgstr "Show"
+
+msgid "Pokaż w BPP"
+msgstr "Show in BPP"
+
+msgid "Pokaż zgłoszenie"
+msgstr "Show submission"
+
+msgid "Pominięte celowo — metadane techniczne Crossref"
+msgstr "Skipped on purpose — Crossref technical metadata"
+
+msgid "Potencjalne duplikaty w BPP:"
+msgstr "Potential duplicates in BPP:"
+
+msgid "Praca nadal jest w BPP — ponowne utworzenie da drugi rekord tej samej pracy."
+msgstr "The work is still in BPP — creating it again will produce a second record of the same work."
+
+msgid "Praca utworzona z tej sesji importu (ID %(id)s) już nie istnieje w BPP."
+msgstr "The work created from this import session (ID %(id)s) no longer exists in BPP."
+
+msgid "Praca utworzona z tej sesji importu jest w koszu."
+msgstr "The work created from this import session is in the trash."
+
+msgid "Praca utworzona z tej sesji importu już nie istnieje w BPP."
+msgstr "The work created from this import session no longer exists in BPP."
+
+msgid "Przegląd końcowy"
+msgstr "Final review"
+
+msgid "Publikacja została utworzona"
+msgstr "The publication has been created"
+
+msgid "Punktacja źródła za %(rok)s:"
+msgstr "Source score for %(rok)s:"
+
+msgid "Rekord <strong>%(record)s</strong> został pomyślnie utworzony."
+msgstr "The record <strong>%(record)s</strong> has been created successfully."
+
+msgid "Sugerowana punktacja: <strong>%(punkty)s pkt</strong>"
+msgstr "Suggested score: <strong>%(punkty)s pts</strong>"
+
+msgid "Surowe dane z API (JSON)"
+msgstr "Raw API data (JSON)"
+
+msgid "System BPP twierdzi, że prawdopodobnie dodaję teraz duplikat tej pracy, ale ja uważam inaczej. Dodaj rekord mimo to."
+msgstr "The BPP system says I am probably adding a duplicate of this work now, but I think otherwise. Add the record anyway."
+
+msgid "Ta sama osoba jest przypisana do kilku pozycji listy autorów z tym samym typem odpowiedzialności: %(opisy)s. Dopasuj zbędną pozycję do właściwej osoby, zmień jej typ na redaktora albo usuń ją z listy w kroku „Autorzy”."
+msgstr "The same person is assigned to several entries of the author list with the same type of responsibility: %(opisy)s. Match the redundant entry to the right person, change its type to editor or remove it from the list in the “Authors” step."
+
+msgid "Ta sesja utworzyła już pracę"
+msgstr "This session has already created a work"
+
+msgid "Te pola opisują rekord w rejestrze Crossref, a nie samą pracę, albo BPP nie ma na nie miejsca. Ich pominięcie nie powoduje utraty danych publikacji."
+msgstr "These fields describe the record in the Crossref registry rather than the work itself, or BPP has no place for them. Skipping them does not lose any publication data."
+
+msgid "Tryb dostępu"
+msgstr "Access mode"
+
+msgid "Tworzenie rekordu publikacji..."
+msgstr "Creating the publication record..."
+
+msgid "Ustawiono typ MNiSW <strong>%(typ_kbn)s</strong>."
+msgstr "MNiSW type set to <strong>%(typ_kbn)s</strong>."
+
+msgid "Utworzona praca została usunięta"
+msgstr "The created work has been deleted"
+
+msgid "Utworzyć ją ponownie z danych tej sesji?"
+msgstr "Create it again from this session's data?"
+
+msgid "Utwórz i dodaj do kolejki eksportu PBN"
+msgstr "Create and add to the PBN export queue"
+
+msgid "Utwórz ponownie i dodaj do kolejki eksportu PBN"
+msgstr "Create again and add to the PBN export queue"
+
+msgid "Utwórz pracę"
+msgstr "Create work"
+
+msgid "Utwórz pracę ponownie"
+msgstr "Create work again"
+
+msgid "Utwórz pracę ponownie…"
+msgstr "Create work again…"
+
+msgid "Uwagi źródła %(dostawca)s:"
+msgstr "Notes from the %(dostawca)s source:"
+
+msgid "W BPP są potencjalne duplikaty tej pracy — lista w kroku <a href=\"%(adres)s\" hx-get=\"%(adres)s\" hx-target=\"#importer-wizard\">„Dane pracy”</a>."
+msgstr "BPP contains potential duplicates of this work — see the list in the <a href=\"%(adres)s\" hx-get=\"%(adres)s\" hx-target=\"#importer-wizard\">“Work data”</a> step."
+
+msgid "Wersja tekstu"
+msgstr "Text version"
+
+msgid "Wróć do paczki (%(zaimportowane)s z %(wszystkie)s)"
+msgstr "Back to the batch (%(zaimportowane)s of %(wszystkie)s)"
+
+msgid "Wróć do zgłoszeń"
+msgstr "Back to submissions"
+
+msgid "Wszystkie dyscypliny autorów należą do dziedzin HST — sugerowana punktacja uwzględnia zwiększenie HST (np. redakcja u wydawcy z poziomu I: 40 pkt zamiast 20 pkt)."
+msgstr "All the authors' disciplines belong to HST fields — the suggested score includes the HST increase (e.g. editing with a level I publisher: 40 pts instead of 20 pts)."
+
+msgid "Wydawnictwo nadrzędne (PBN)"
+msgstr "Parent publication (PBN)"
+
+msgid "Wyodrębnione"
+msgstr "Extracted"
+
+msgid "Z tej sesji importu utworzono pracę <a href=\"%(adres)s\">%(record)s</a>."
+msgstr "This import session created the work <a href=\"%(adres)s\">%(record)s</a>."
+
+msgid "Z tej sesji importu utworzono pracę <strong>%(record)s</strong>, która jest w koszu. Zamiast tworzyć ją ponownie możesz ją przywrócić z kosza."
+msgstr "This import session created the work <strong>%(record)s</strong>, which is in the trash. Instead of creating it again, you can restore it from the trash."
+
+msgid "Z tej sesji importu utworzono pracę <strong>%(record)s</strong>."
+msgstr "This import session created the work <strong>%(record)s</strong>."
+
+msgid "brak — rekord nie zostanie powiązany z PBN"
+msgstr "none — the record will not be linked to PBN"
+
+msgid "brak — rekord nie został powiązany z PBN"
+msgstr "none — the record was not linked to PBN"
+
+msgid "nie zostanie zapisana w rekordzie"
+msgstr "will not be saved in the record"
+
+msgid "nie zostanie zapisana w rekordzie — nie ma takiej licencji w BPP"
+msgstr "will not be saved in the record — there is no such licence in BPP"
+
+msgid "nie zostanie zapisana w rekordzie — nie ma takiej wartości w słowniku BPP"
+msgstr "will not be saved in the record — there is no such value in the BPP dictionary"
+
+msgid "niedopasowany"
+msgstr "unmatched"
+
+msgid "po ORCID"
+msgstr "by ORCID"
+
+msgid "po identyfikatorze PBN"
+msgstr "by PBN identifier"
+
+msgid "po imieniu i nazwisku"
+msgstr "by first name and surname"
+
+msgid "tak,nie,—"
+msgstr "yes,no,—"
+
+msgid "typ MNiSW <strong>%(typ_kbn)s</strong>,"
+msgstr "MNiSW type <strong>%(typ_kbn)s</strong>,"
+
+msgid "wskaż odpowiednik"
+msgstr "choose a counterpart"
+
+msgid "wydawnictwo ciągłe."
+msgstr "journal article."
+
+msgid "wydawnictwo zwarte."
+msgstr "book or chapter."
+
+msgid "zmień"
+msgstr "change"
+
+msgid "Źródło dyscypliny"
+msgstr "Discipline source"
+
+msgid "Źródło podaje %(liczba)s autorów tej pracy — importer przyjmuje najwyżej %(limit)s. Sprawdź, czy adres wskazuje stronę jednej publikacji."
+msgstr "The source lists %(liczba)s authors for this work — the importer accepts at most %(limit)s. Check whether the address points to the page of a single publication."
+
+msgid "— brak —"
+msgstr "— none —"
+
+msgid "Zastąpić „%(nazwa)s” osobą z PBN: %(nazwisko)s %(imiona)s?"
+msgstr "Replace “%(nazwa)s” with the PBN person: %(nazwisko)s %(imiona)s?"
+
+msgid "W PBN bez pary została: <strong>%(nazwisko)s %(imiona)s</strong> (PBN UID: %(uid)s)"
+msgstr "Left without a match in PBN: <strong>%(nazwisko)s %(imiona)s</strong> (PBN UID: %(uid)s)"
+
+msgid "Użyj"
+msgstr "Use"
+
+msgid "Identyfikator osoby w PBN"
+msgstr "Person identifier in PBN"
+
+msgid "inny PBN UID"
+msgstr "different PBN UID"
+
+msgid "luźne"
+msgstr "loose"
+
+msgid "ręczne"
+msgstr "manual"
+
+msgid "<strong>To nie jest dopasowanie:</strong> osoba w danych pracy ma PBN UID %(uid)s. Kliknij „Edytuj” i wybierz właściwego autora albo potwierdź wybór osoby z innym PBN UID."
+msgstr "<strong>This is not a match:</strong> the person in the work data has PBN UID %(uid)s. Click “Edit” and choose the correct author or confirm the choice of a person with a different PBN UID."
+
+msgid "Osoba w danych pracy ma PBN UID %(uid)s. Redaktor potwierdził wybór."
+msgstr "The person in the work data has PBN UID %(uid)s. The editor confirmed the choice."
+
+msgid "inny PBN UID — wybór potwierdzony"
+msgstr "different PBN UID — choice confirmed"
+
+msgid "Ten autor nie jest powiązany z osobą w PBN."
+msgstr "This author is not linked to a person in PBN."
+
+msgid "Jego oświadczenia nie trafią do PBN."
+msgstr "Their statements will not reach PBN."
+
+msgid "bez odpowiednika w PBN"
+msgstr "no PBN counterpart"
+
+msgid "W modalu edycji jest %(liczba)s kandydatów do wyboru"
+msgstr "The edit dialog offers %(liczba)s candidates to choose from"
+
+msgid "%(liczba)s kandydatów"
+msgstr "%(liczba)s candidates"
+
+msgid "Nie dopasowano, bo w BPP jest autor z <strong>innym PBN UID</strong>:"
+msgstr "Not matched, because BPP has an author with a <strong>different PBN UID</strong>:"
+
+msgid "Kliknij „Edytuj”: wybierz go świadomie albo utwórz nowego autora."
+msgstr "Click “Edit”: choose them deliberately or create a new author."
+
+msgid "Autor bez jednostki nie zostanie dodany do pracy. Wybierz jednostkę w edycji autora (dla autora spoza uczelni: obcą jednostkę uczelni)."
+msgstr "An author without a unit will not be added to the work. Choose a unit when editing the author (for an author from outside the university: the university's external unit)."
+
+msgid "wybierz jednostkę"
+msgstr "choose a unit"
+
+msgid "Autor nie ma przypisanej dyscypliny na rok %(rok)s. Przy tworzeniu rekordu ta dyscyplina zostanie mu przypisana na ten rok (wpis w historii autora)."
+msgstr "The author has no discipline assigned for %(rok)s. When the record is created, this discipline will be assigned to them for that year (an entry in the author's history)."
+
+msgid "przypiszę na rok %(rok)s"
+msgstr "will be assigned for %(rok)s"
+
+msgid "Autor nie ma przypisanej dyscypliny na rok %(rok)s, a uczelnia wyłączyła dopisywanie dyscyplin autorom. Usuń dyscyplinę albo przypisz ją autorowi w edycji autora — inaczej nie da się utworzyć pracy."
+msgstr "The author has no discipline assigned for %(rok)s, and the university has turned off adding disciplines to authors. Remove the discipline or assign it to the author when editing the author — otherwise the work cannot be created."
+
+msgid "brak przypisania na rok %(rok)s"
+msgstr "not assigned for %(rok)s"
+
+msgid "brak dyscypliny"
+msgstr "no discipline"
+
+msgid "<strong>Uwaga:</strong> oświadczenie w PBN: <strong>%(pbn)s</strong>; przypisanie autora w BPP na rok %(rok)s: <strong>%(na_rok)s</strong>. Przyjęto: <strong>%(przyjeta)s</strong>. Dyscypliny spoza przypisania nie da się zapisać w rekordzie, a PBN może nie przyjąć oświadczenia z inną dyscypliną niż dotychczasowa."
+msgstr "<strong>Note:</strong> statement in PBN: <strong>%(pbn)s</strong>; the author's assignment in BPP for %(rok)s: <strong>%(na_rok)s</strong>. Accepted: <strong>%(przyjeta)s</strong>. A discipline outside the assignment cannot be saved in the record, and PBN may reject a statement with a discipline different from the previous one."
+
+msgid "<strong>Uwaga:</strong> oświadczenie w PBN: <strong>%(pbn)s</strong>. Autor nie ma w BPP przypisania dyscypliny na rok %(rok)s i nie jest autorem uczelni, więc importer nie przyjął tej dyscypliny. Przyjęto: <strong>%(przyjeta)s</strong>. Jeśli to pracownik uczelni, przypisz go do jednostki uczelni i wybierz dyscyplinę przyciskiem „Edytuj”."
+msgstr "<strong>Note:</strong> statement in PBN: <strong>%(pbn)s</strong>. The author has no discipline assigned in BPP for %(rok)s and is not an author from the university, so the importer did not accept this discipline. Accepted: <strong>%(przyjeta)s</strong>. If this is a university employee, assign them to a university unit and choose the discipline with the “Edit” button."
+
+msgid "<strong>Uwaga:</strong> oświadczenie w PBN: <strong>%(pbn)s</strong>. Autor nie ma w BPP przypisania dyscypliny na rok %(rok)s, a uczelnia wyłączyła dopisywanie dyscyplin autorom, więc importer nie przyjął tej dyscypliny. Przyjęto: <strong>%(przyjeta)s</strong>. Przypisz autorowi dyscyplinę na ten rok w edycji autora."
+msgstr "<strong>Note:</strong> statement in PBN: <strong>%(pbn)s</strong>. The author has no discipline assigned in BPP for %(rok)s, and the university has turned off adding disciplines to authors, so the importer did not accept this discipline. Accepted: <strong>%(przyjeta)s</strong>. Assign a discipline for that year to the author when editing the author."
+
+msgid "Oświadczenie w PBN: <strong>%(pbn)s</strong>; zgłoszenie publikacji: <strong>%(zgloszenie)s</strong>. Przyjęto: <strong>%(przyjeta)s</strong>."
+msgstr "Statement in PBN: <strong>%(pbn)s</strong>; publication submission: <strong>%(zgloszenie)s</strong>. Accepted: <strong>%(przyjeta)s</strong>."
+
+msgid "Ta sama osoba z tym samym typem jest też na innej pozycji listy."
+msgstr "The same person with the same type is also at another position on the list."
+
+msgid "Ustawić odpowiednik w PBN %(uid)s (%(nazwa)s) autorowi %(autor)s?"
+msgstr "Set the PBN counterpart %(uid)s (%(nazwa)s) for the author %(autor)s?"
+
+msgid "Ustaw PBN UID %(uid)s autorowi %(autor)s"
+msgstr "Set PBN UID %(uid)s for the author %(autor)s"
+
+msgid "Ustawić ORCID %(orcid)s autorowi %(autor)s?"
+msgstr "Set ORCID %(orcid)s for the author %(autor)s?"
+
+msgid "Ustaw ORCID %(orcid)s autorowi %(autor)s"
+msgstr "Set ORCID %(orcid)s for the author %(autor)s"
+
+msgid "(pusty)"
+msgstr "(empty)"
+
+msgid "Usunąć autora „%(nazwa)s” z importu? Nie zostanie dodany do publikacji."
+msgstr "Remove the author “%(nazwa)s” from the import? They will not be added to the publication."
+
+msgid "Usuń tego autora z importu"
+msgstr "Remove this author from the import"
+
+msgid "Nie można utworzyć pracy — dyscypliny autorów"
+msgstr "The work cannot be created — authors' disciplines"
+
+msgid "Poniżsi autorzy mają na rok %(rok)s przypisane dyscypliny, ale nie tę, którą wybrano w imporcie. Dane importu są zachowane — nic nie zostało zapisane."
+msgstr "The authors below have disciplines assigned for %(rok)s, but not the one chosen in the import. The import data has been kept — nothing has been saved."
+
+msgid "— wybrana dyscyplina: <strong>%(dyscyplina)s</strong>; przypisane na rok %(rok)s:"
+msgstr "— chosen discipline: <strong>%(dyscyplina)s</strong>; assigned for %(rok)s:"
+
+msgid "zmienić dyscyplinę autora na jedną z przypisanych w kroku <a href=\"%(url)s\">„Autorzy”</a>, albo"
+msgstr "change the author's discipline to one of the assigned ones in the <a href=\"%(url)s\">“Authors”</a> step, or"
+
+msgid "poprawić przypisanie dyscyplin autora (odnośnik przy nazwisku otwiera się w nowej karcie, sekcja dyscyplin autora),"
+msgstr "correct the author's discipline assignment (the link next to the name opens in a new tab, in the author's disciplines section),"
+
+msgid "a następnie kliknąć <strong>Spróbuj ponownie</strong>."
+msgstr "and then click <strong>Try again</strong>."
+
+msgid "a następnie kliknąć ponownie <strong>Utwórz publikację</strong>."
+msgstr "and then click <strong>Create publication</strong> again."
+
+msgid "Znalezieni kandydaci (%(liczba)s) — kliknij, aby wybrać:"
+msgstr "Candidates found (%(liczba)s) — click to choose:"
+
+msgid "%(liczba)s publ."
+msgstr "%(liczba)s publ."
+
+msgid "Dopasowanie autorów"
+msgstr "Author matching"
+
+msgid "(rekord usunięty)"
+msgstr "(record deleted)"
+
+msgid "Dodajesz brakujących autorów do <strong>istniejącego rekordu</strong>: „%(rekord)s”. Nowy rekord nie powstanie. Dopasuj każdą osobę (autor, jednostka, dyscyplina) i kliknij „Dodaj autorów do rekordu”. Osobę, której nie chcesz dodawać, usuń z listy."
+msgstr "You are adding missing authors to an <strong>existing record</strong>: “%(rekord)s”. No new record will be created. Match each person (author, unit, discipline) and click “Add authors to the record”. Remove from the list any person you do not want to add."
+
+msgid "Wróć do porównania bez dodawania"
+msgstr "Back to the comparison without adding"
+
+msgid "<strong>%(liczba)s</strong> autor ogółem"
+msgid_plural "<strong>%(liczba)s</strong> autorów ogółem"
+msgstr[0] "<strong>%(liczba)s</strong> author in total"
+msgstr[1] "<strong>%(liczba)s</strong> authors in total"
+
+msgid "niedopasowane"
+msgstr "unmatched"
+
+msgid "Niedopasowani, bo autor w BPP ma inny PBN UID: <strong>%(liczba)s</strong>. Zbiorcze tworzenie ich pomija — rozstrzygnij każdego przyciskiem „Edytuj”."
+msgstr "Unmatched because the author in BPP has a different PBN UID: <strong>%(liczba)s</strong>. Bulk creation skips them — resolve each one with the “Edit” button."
+
+msgid "Autor (dane dostawcy)"
+msgstr "Author (provider data)"
+
+msgid "Dopasowanie"
+msgstr "Match"
+
+msgid "Nie można przejść dalej — pozostał <strong>%(liczba)s</strong> niedopasowany autor. Dopasuj go ręcznie lub utwórz jako nowego autora w systemie."
+msgid_plural "Nie można przejść dalej — pozostało <strong>%(liczba)s</strong> niedopasowanych autorów. Dopasuj ich ręcznie lub utwórz jako nowych autorów w systemie."
+msgstr[0] "You cannot continue — <strong>%(liczba)s</strong> author is still unmatched. Match them manually or create them as a new author in the system."
+msgstr[1] "You cannot continue — <strong>%(liczba)s</strong> authors are still unmatched. Match them manually or create them as new authors in the system."
+
+msgid "Dane źródła zawierają błędne identyfikatory osób."
+msgstr "The source data contains incorrect person identifiers."
+
+msgid "Takich pozycji nie dopasowaliśmy automatycznie po ORCID-zie ani po identyfikatorze PBN — sprawdź je i w razie potrzeby wybierz osobę ręcznie."
+msgstr "We did not match such entries automatically by ORCID or by PBN identifier — check them and choose the person manually if needed."
+
+msgid "Nie można przejść dalej — autorzy z innym PBN UID niż w danych pracy: <strong>%(liczba)s</strong>. Kliknij „Edytuj” i wybierz właściwego autora albo potwierdź wybór osoby z innym PBN UID."
+msgstr "You cannot continue — authors with a PBN UID different from the work data: <strong>%(liczba)s</strong>. Click “Edit” and choose the correct author or confirm the choice of a person with a different PBN UID."
+
+msgid "Nowi autorzy zostaną przypisani do obcej jednostki."
+msgstr "New authors will be assigned to the external unit."
+
+msgid "Czy na pewno chcesz utworzyć nowego autora w systemie BPP? Nowy autor zostanie przypisany do obcej jednostki."
+msgstr "Are you sure you want to create a new author in BPP? The new author will be assigned to the external unit."
+
+msgid "Nie będzie miał odpowiednika w PBN — jego oświadczenia nie trafią do PBN, dopóki nie zostanie powiązany z osobą w PBN."
+msgstr "They will have no PBN counterpart — their statements will not reach PBN until they are linked to a person in PBN."
+
+msgid "Nie sprawdzono, czy ma odpowiednik w PBN."
+msgstr "It has not been checked whether they have a PBN counterpart."
+
+msgid "Nowy autor zostanie przypisany do obcej jednostki."
+msgstr "The new author will be assigned to the external unit."
+
+msgid "Utwórz niedopasowanego autora"
+msgstr "Create the unmatched author"
+
+msgid "Czy na pewno chcesz utworzyć %(liczba)s nowych autorów w systemie BPP? Nowi autorzy zostaną przypisani do obcej jednostki."
+msgstr "Are you sure you want to create %(liczba)s new authors in BPP? The new authors will be assigned to the external unit."
+
+msgid "Bez odpowiednika w PBN: %(bez)s z %(liczba)s — oświadczenia tych autorów nie trafią do PBN, dopóki nie zostaną powiązani z osobami w PBN."
+msgstr "Without a PBN counterpart: %(bez)s of %(liczba)s — these authors' statements will not reach PBN until they are linked to persons in PBN."
+
+msgid "Nie sprawdzono, ilu z nich ma odpowiednik w PBN (zbyt wielu autorów)."
+msgstr "It has not been checked how many of them have a PBN counterpart (too many authors)."
+
+msgid "Utwórz %(liczba)s niedopasowanych autorów"
+msgstr "Create %(liczba)s unmatched authors"
+
+msgid "Ustawić ORCIDy na podstawie danych %(zrodla)s %(liczba)s autorom, którzy nie mają ORCID w bazie BPP?"
+msgstr "Set ORCIDs using data from %(zrodla)s for %(liczba)s authors who have no ORCID in BPP?"
+
+msgid "Dotyczy tylko autorów jednoznacznie dopasowanych, posiadających ORCID od dostawcy."
+msgstr "Applies only to unambiguously matched authors who have an ORCID from the provider."
+
+msgid "Ustaw ORCIDy na podstawie danych %(zrodla)s osobom bez ORCIDów w bazie BPP (%(liczba)s)"
+msgstr "Set ORCIDs using data from %(zrodla)s for people without an ORCID in BPP (%(liczba)s)"
+
+msgid "Sprawdź ponownie"
+msgstr "Check again"
+
+msgid "ORCIDy ustawiamy tylko autorom jednoznacznie dopasowanym, posiadającym ORCID od dostawcy."
+msgstr "ORCIDs are set only for unambiguously matched authors who have an ORCID from the provider."
+
+msgid "Bez odpowiednika w PBN: <strong>%(bez)s</strong> z %(liczba)s niedopasowanych. W danych pobranych z PBN nie ma jednoznacznie pasującej osoby, więc po utworzeniu oświadczenia tych autorów nie trafią do PBN. Jeśli to pracownicy uczelni, najpierw poszukaj ich wśród autorów w BPP („Edytuj”) albo pobierz aktualne dane osób z PBN."
+msgstr "Without a PBN counterpart: <strong>%(bez)s</strong> of %(liczba)s unmatched. The data downloaded from PBN has no unambiguously matching person, so once created, these authors' statements will not reach PBN. If they are university employees, first look for them among the authors in BPP (“Edit”) or download up-to-date person data from PBN."
+
+msgid "Niedopasowanych autorów jest zbyt wielu, żeby z góry sprawdzić, ilu z nich ma odpowiednik w PBN — po utworzeniu zobaczysz to przy każdym autorze w tabeli."
+msgstr "There are too many unmatched authors to check in advance how many of them have a PBN counterpart — once they are created, you will see it next to each author in the table."
+
+msgid "Dodaj autorów do rekordu"
+msgstr "Add authors to the record"
+
+msgid "Autor w BPP:"
+msgstr "Author in BPP:"
+
+msgid "Według PBN to <strong>dwie różne osoby</strong>."
+msgstr "According to PBN, these are <strong>two different people</strong>."
+
+msgid "W danych pracy: PBN UID"
+msgstr "In the work data: PBN UID"
+
+msgid "Wybrany autor w BPP: PBN UID"
+msgstr "Selected author in BPP: PBN UID"
+
+msgid "Tak, wybieram osobę z innym PBN UID"
+msgstr "Yes, I choose the person with a different PBN UID"
+
+msgid "Zaznacz zgodę albo wybierz innego autora."
+msgstr "Tick the confirmation or choose another author."
+
+msgid "Zapisany jako (jak ma figurować w publikacji):"
+msgstr "Recorded as (as it should appear in the publication):"
+
+msgid "Typ autora:"
+msgstr "Author type:"
+
+msgid "Brak pasującego autora w BPP? Utwórz nowego z danych dostawcy (nazwisko/imiona powyżej). Zostanie przypisany do obcej jednostki."
+msgstr "No matching author in BPP? Create a new one from the provider data (surname/first names above). They will be assigned to the external unit."
+
+msgid "Utwórz nowego autora"
+msgstr "Create a new author"
+
+msgid "otwórz w module redagowania"
+msgstr "open in the editing module"
+
+msgid "otwórz stronę autora"
+msgstr "open the author's page"
+
+msgid "strona ORCID"
+msgstr "ORCID page"
+
+msgid "strona w PBN"
+msgstr "PBN page"
+
+msgid "Autor nie ma przypisanej dyscypliny na rok %(rok)s. Do wyboru: %(zrodlo)s. Wybrana dyscyplina zostanie przypisana autorowi na rok %(rok)s (wpis w historii autora) i użyta w tej pracy przy tworzeniu rekordu."
+msgstr "The author has no discipline assigned for %(rok)s. Available: %(zrodlo)s. The chosen discipline will be assigned to the author for %(rok)s (an entry in the author's history) and used in this work when the record is created."
+
+msgid "%(komunikat)s. Dyscyplinę przypisz autorowi w jego edycji."
+msgstr "%(komunikat)s. Assign the discipline to the author when editing the author."
+
+msgid "Edycja: %(nazwa)s"
+msgstr "Editing: %(nazwa)s"
+
+msgid "Nie udało się pobrać z PBN osoby o identyfikatorze %(uid)s."
+msgstr "The person with identifier %(uid)s could not be downloaded from PBN."
+
+msgid "Autor %(autor)s ma już odpowiednik w PBN (%(uid)s)."
+msgstr "The author %(autor)s already has a PBN counterpart (%(uid)s)."
+
+msgid "Osoba PBN %(uid)s jest już przypisana do autora %(autor)s."
+msgstr "The PBN person %(uid)s is already assigned to the author %(autor)s."
+
+msgid "z Crossrefu"
+msgstr "Crossref"
+
+msgid "odczytanych z pliku PDF (GROBID)"
+msgstr "the PDF file (GROBID)"
+
+msgid "pracy w PBN (%(id)s)"
+msgstr "the work in PBN (%(id)s)"
+
+msgid "ze źródła „%(dostawca)s”"
+msgstr "the source “%(dostawca)s”"
+
+msgid " i "
+msgstr " and "
+
+msgid "Nie można utworzyć pracy — część autorów nie ma na rok %(rok)s przypisania do wybranej dyscypliny: %(linie)s. Zmień dyscyplinę w kroku „Autorzy” albo popraw przypisanie dyscyplin autora i spróbuj ponownie."
+msgstr "The work cannot be created — some authors have no assignment to the chosen discipline for %(rok)s: %(linie)s. Change the discipline in the “Authors” step or correct the author's discipline assignment and try again."
+
+msgid "%(autor)s (wybrana: %(dyscyplina)s)"
+msgstr "%(autor)s (chosen: %(dyscyplina)s)"
+
+msgid "Nie można utworzyć pracy — uczelnia ma wyłączone dopisywanie dyscyplin autorom w importerze prac, a część autorów nie ma przypisania na rok %(rok)s: %(linie)s. Usuń dyscyplinę autora w kroku „Autorzy” albo przypisz mu dyscyplinę na ten rok w edycji autora i spróbuj ponownie."
+msgstr "The work cannot be created — the university has turned off adding disciplines to authors in the publication importer, and some authors have no assignment for %(rok)s: %(linie)s. Remove the author's discipline in the “Authors” step or assign them a discipline for that year when editing the author, and try again."
+
+msgid "%(autor)s (dyscyplina: %(dyscyplina)s)"
+msgstr "%(autor)s (discipline: %(dyscyplina)s)"
+
+msgid "Nie można utworzyć pracy — autorom spoza uczelni nie przypisuje się dyscypliny ze zgłoszenia: %(linie)s. Usuń dyscyplinę autora w kroku „Autorzy” (albo przypisz autora do jednostki uczelni w jego edycji) i spróbuj ponownie."
+msgstr "The work cannot be created — authors from outside the university are not assigned the discipline from the submission: %(linie)s. Remove the author's discipline in the “Authors” step (or assign the author to a university unit when editing them) and try again."
+
+msgid "Ładowanie"
+msgstr "Loading"
+
+msgid "Błąd serwera ({status}). Sprawdź logi serwera."
+msgstr "Server error ({status}). Check the server logs."
+
+msgid "Błąd połączenia z serwerem."
+msgstr "Could not connect to the server."
+
+msgid "Ten import domknie zgłoszenie publikacji"
+msgstr "This import will close publication submission"
+
+msgid "zobacz"
+msgstr "view"
+
+msgid "Odepnij"
+msgstr "Unlink"
+
+msgid "Zgłoszenia publikacji pasujące do tego DOI"
+msgstr "Publication submissions matching this DOI"
+
+msgid "Które z nich domknąć tym importem?"
+msgstr "Which of them should this import close?"
+
+msgid "Pokaż wszystkie w module redagowania"
+msgstr "Show all in the editing module"
+
+msgid "Żadne z nich"
+msgstr "None of them"
+
+msgid "Import publikacji — status zadania"
+msgstr "Publication import — task status"
+
+msgid "Import publikacji nie powiódł się"
+msgstr "Publication import failed"
+
+msgid "Trwa tworzenie pracy"
+msgstr "Creating the work"
+
+msgid "Trwa import publikacji"
+msgstr "Importing the publication"
+
+msgid "Identyfikator:"
+msgstr "Identifier:"
+
+msgid "Dostawca:"
+msgstr "Provider:"
+
+msgid "Sesje importu"
+msgstr "Import sessions"
+
+msgid "Pokazuję zapamiętane filtry i sortowanie z Twojej ostatniej wizyty na tej liście:"
+msgstr "Showing the filters and sorting saved from your last visit to this list:"
+
+msgid "Pominięto nieprawidłowe filtry:"
+msgstr "Invalid filters were ignored:"
+
+msgid "Tylko błędy importu"
+msgstr "Import errors only"
+
+msgid "Reset"
+msgstr "Reset"
+
+msgid "paczka nr %(nr)s"
+msgstr "batch no. %(nr)s"
+
+msgid "etap:"
+msgstr "stage:"
+
+msgid "pobieranie danych"
+msgstr "fetching data"
+
+msgid "tworzenie rekordu"
+msgstr "creating the record"
+
+msgid "Pokaż rekord w BPP: %(rekord)s"
+msgstr "Show the record in BPP: %(rekord)s"
+
+msgid "Edytuj rekord w module redagowania"
+msgstr "Edit the record in the editing module"
+
+msgid "Rekord o ID %(id)s został usunięty"
+msgstr "The record with ID %(id)s has been deleted"
+
+msgid "usunięty"
+msgstr "deleted"
+
+msgid "Kontynuuj"
+msgstr "Continue"
+
+msgid "Brak sesji importu spełniających wybrane filtry."
+msgstr "No import sessions match the selected filters."
+
+msgid "Brak sesji importu."
+msgstr "No import sessions."
+
+msgid "Import wielu prac (%(dostawca)s)"
+msgstr "Multiple works import (%(dostawca)s)"
+
+msgid "Zaimportowano <strong>%(zaimportowano)s z %(lacznie)s</strong>"
+msgstr "Imported <strong>%(zaimportowano)s of %(lacznie)s</strong>"
+
+msgid "(+%(pominieto)s pominiętych)"
+msgstr "(+%(pominieto)s skipped)"
+
+msgid "Importuj"
+msgstr "Import"
+
+msgid "Zobacz pracę"
+msgstr "View the work"
+
+msgid "Ponów"
+msgstr "Retry"
+
+msgid "Import wielu DOI — paczka nr %(nr)s"
+msgstr "Multiple DOI import — batch no. %(nr)s"
+
+msgid "Pozycji:"
+msgstr "Items:"
+
+msgid "Pobrano dane:"
+msgstr "Data fetched:"
+
+msgid "Już w BPP:"
+msgstr "Already in BPP:"
+
+msgid "W PBN:"
+msgstr "In PBN:"
+
+msgid "Utworzono rekordów:"
+msgstr "Records created:"
+
+msgid "%(zaimportowano)s z %(lacznie)s"
+msgstr "%(zaimportowano)s of %(lacznie)s"
+
+msgid "Trwa pobieranie danych w tle"
+msgstr "Fetching data in the background"
+
+msgid "w kolejce:"
+msgstr "queued:"
+
+msgid "Lista odświeża się sama; możesz też zamknąć tę stronę i wrócić później."
+msgstr "The list refreshes by itself; you can also close this page and come back later."
+
+msgid "Pokaż sesje importu tej paczki na liście „Sesje importu”"
+msgstr "Show this batch's import sessions in the “Import sessions” list"
+
+msgid "Nowa lista DOI"
+msgstr "New DOI list"
+
+msgid "Wznów pobieranie"
+msgstr "Resume fetching"
+
+msgid "DOI / tytuł"
+msgstr "DOI / title"
+
+msgid "Pobieranie"
+msgstr "Fetching"
+
+msgid "W BPP"
+msgstr "In BPP"
+
+msgid "W PBN"
+msgstr "In PBN"
+
+msgid "już jest w BPP"
+msgstr "already in BPP"
+
+msgid "nie znaleziono"
+msgstr "not found"
+
+msgid "nie sprawdzono"
+msgstr "not checked"
+
+msgid "jest w PBN"
+msgstr "in PBN"
+
+msgid "importuj z PBN"
+msgstr "import from PBN"
+
+msgid "nie sprawdzono:"
+msgstr "not checked:"
+
+msgid "Otwórz w kreatorze"
+msgstr "Open in the wizard"
+
+msgid "Pobierz"
+msgstr "Fetch"
+
+msgid "Import wielu DOI"
+msgstr "Multiple DOI import"
+
+msgid "Wybierz inne źródło"
+msgstr "Choose another source"
+
+msgid "Wklej numery DOI — po jednym w linii, najwyżej <strong>%(limit)s</strong> w jednym zleceniu. Dane każdej pracy zostaną pobrane z bazy CrossRef w tle, a system sprawdzi, czy praca jest już w BPP i w PBN. Żaden rekord nie powstanie automatycznie: każdą pracę otwierasz potem w kreatorze importu, poprawiasz i dopiero wtedy klikasz „Utwórz publikację”."
+msgstr "Paste DOI numbers — one per line, at most <strong>%(limit)s</strong> per request. The data of each work will be fetched from CrossRef in the background, and the system will check whether the work is already in BPP and in PBN. No record is created automatically: you then open each work in the import wizard, correct it, and only then click “Create publication”."
+
+msgid "Można wkleić sam numer (10.1234/abcd.2025.17) albo adres (https://doi.org/10.1234/abcd.2025.17). Puste linie i powtórzenia są pomijane, wielkość liter nie ma znaczenia."
+msgstr "You can paste the number alone (10.1234/abcd.2025.17) or the address (https://doi.org/10.1234/abcd.2025.17). Empty lines and duplicates are skipped; letter case does not matter."
+
+msgid "Pobierz dane"
+msgstr "Fetch data"
+
+msgid "Ostatnie listy DOI"
+msgstr "Recent DOI lists"
+
+msgid "Liczba pozycji"
+msgstr "Number of items"
+
+msgid "Status odświeża się co 3 sekundy. Możesz zostać na stronie lub wrócić — zadanie wykonuje się w tle."
+msgstr "The status refreshes every 3 seconds. You can stay on this page or come back later — the task runs in the background."
+
+msgid "Inicjalizacja zadania..."
+msgstr "Initialising the task..."
+
+msgid "Trwa rozpoczynanie. Strona odświeży się automatycznie."
+msgstr "Starting. The page will refresh automatically."
+
+msgid "Praca została już utworzona w BPP"
+msgstr "The work has already been created in BPP"
+
+msgid "„Spróbuj ponownie” poprosi o potwierdzenie utworzenia jej drugi raz."
+msgstr "“Try again” will ask you to confirm creating it a second time."
+
+msgid "Źródło chwilowo nie odpowiada. Identyfikator jest w porządku — kliknij „Spróbuj ponownie” za kilka minut."
+msgstr "The source is temporarily not responding. The identifier is fine — click “Try again” in a few minutes."
+
+msgid "Popraw i pobierz ponownie"
+msgstr "Correct and fetch again"
+
+msgid "Wróć do początku"
+msgstr "Back to the start"
+
+msgid "Sesja importu została anulowana."
+msgstr "The import session has been cancelled."
+
+msgid "Wybierz źródło danych, z którego chcesz zaimportować publikację."
+msgstr "Choose the data source you want to import the publication from."
+
+msgid "Masz plik PDF pracy? <strong>Przeciągnij go na to okno</strong> albo wybierz kafelek „Plik PDF”."
+msgstr "Have a PDF of the work? <strong>Drag it onto this window</strong> or choose the “PDF file” tile."
+
+msgid "Wklej listę numerów DOI — dane pobiorą się w tle, a każdą pracę sprawdzisz w kreatorze."
+msgstr "Paste a list of DOI numbers — the data is fetched in the background, and you check each work in the wizard."
+
+msgid "Brak importów w toku."
+msgstr "No imports in progress."
+
+msgid "Przejdź do ostatniego otwartego, nieukończonego importu"
+msgstr "Go to the last open, unfinished import"
+
+msgid "Importy w toku / ostatnie"
+msgstr "Imports in progress / recent"
+
+msgid "Dopasowanie wydawcy"
+msgstr "Publisher matching"
+
+msgid "Dopasowanie źródła"
+msgstr "Source matching"
+
+msgid "Źródło w danych dostawcy:"
+msgstr "Source in the provider's data:"
+
+msgid "Wydawca w danych dostawcy:"
+msgstr "Publisher in the provider's data:"
+
+msgid "Rozdział wymaga wydawnictwa nadrzędnego."
+msgstr "A chapter requires a parent publication."
+
+msgid "Wybierz istniejącą książkę z BPP lub publikację z PBN (jedno z dwóch)."
+msgstr "Choose an existing book from BPP or a publication from PBN (one of the two)."
+
+msgid "Według CrossRef rozdział jest częścią pracy o DOI <code>%(doi)s</code>."
+msgstr "According to CrossRef, the chapter is part of the work with DOI <code>%(doi)s</code>."
+
+msgid "Nie ma jej w BPP ani wśród publikacji PBN — wybierz ręcznie."
+msgstr "It is neither in BPP nor among PBN publications — choose manually."
+
+msgid "Wydawnictwo nadrzędne (BPP)"
+msgstr "Parent publication (BPP)"
+
+msgid "Szukaj książki..."
+msgstr "Search for a book..."
+
+msgid "Szukaj w PBN..."
+msgstr "Search in PBN..."
+
+msgid "Podaj dane publikacji"
+msgstr "Enter the publication details"
+
+msgid "Źródło danych:"
+msgstr "Data source:"
+
+msgid "Masz listę numerów DOI?"
+msgstr "Have a list of DOI numbers?"
+
+msgid "Zaimportuj wiele DOI naraz"
+msgstr "Import multiple DOIs at once"
+
+msgid "Odczytaj dane z PDF"
+msgstr "Read data from PDF"
+
+msgid "Przetwarzanie danych..."
+msgstr "Processing data..."
+
+msgid "Kroki importu"
+msgstr "Import steps"
+
+msgid "Praca została już utworzona — poniżej dane z importu, tylko do odczytu."
+msgstr "The work has already been created — below is the imported data, read-only."
+
+msgid "Pokaż rekord „%(tytul)s”"
+msgstr "Show the record “%(tytul)s”"
+
+msgid "Importuj następną pracę"
+msgstr "Import the next work"
+
+msgid "Pomiń"
+msgstr "Skip"
+
+msgid "Przywróć"
+msgstr "Restore"
+
+msgid "Czy na pewno chcesz porzucić import? Sesja zostanie anulowana."
+msgstr "Are you sure you want to abandon the import? The session will be cancelled."
+
+msgid "Porzuć import"
+msgstr "Abandon import"
+
+msgid "Wstecz"
+msgstr "Back"
+
+msgid "Retry można wywołać tylko na sesji w stanie IMPORT_FAILED."
+msgstr "Retry can only be called on a session in the IMPORT_FAILED state."
+
+msgid "Nieznany last_failed_stage: %(etap)s"
+msgstr "Unknown last_failed_stage: %(etap)s"
+
+msgid "Nie rozpoznano numeru DOI w tej linii."
+msgstr "No DOI number was recognised in this line."
+
+msgid "Utworzono rekord"
+msgstr "Record created"
+
+msgid "Pobrano"
+msgstr "Fetched"
+
+msgid "Błąd tworzenia rekordu"
+msgstr "Record creation error"
+
+msgid "Błąd pobierania"
+msgstr "Fetch error"
+
+msgid "Pobrano — %(status)s"
+msgstr "Fetched — %(status)s"
+
+msgid "Nie rozpoznano DOI"
+msgstr "DOI not recognised"
+
+msgid "Pominięto"
+msgstr "Skipped"
+
+msgid "W kolejce"
+msgstr "Queued"
+
+msgid "Nie pobrano"
+msgstr "Not fetched"
+
+msgid "Pobieram dane od dostawcy..."
+msgstr "Fetching data from the provider..."
+
+msgid "Tworzę sesję importu..."
+msgstr "Creating the import session..."
+
+msgid "Dopasowuję typ publikacji i język..."
+msgstr "Matching the publication type and language..."
+
+msgid "Dopasowuję autorów ({current}/{total})..."
+msgstr "Matching authors ({current}/{total})..."
+
+msgid "Wyszukuję zgłoszenia dla dyscyplin..."
+msgstr "Looking up submissions for disciplines..."
+
+msgid "Przygotowuję dane do zapisu..."
+msgstr "Preparing data for saving..."
+
+msgid "Tworzę rekord publikacji (autorzy, źródło, streszczenia)..."
+msgstr "Creating the publication record (authors, source, abstracts)..."
+
+msgid "Powiązanie z PBN..."
+msgstr "Linking with PBN..."
+
+msgid "Problem aplikacji: zadanie w tle trwało zbyt długo i zostało przerwane. Spróbuj ponownie; jeśli to się powtórzy, zgłoś problem."
+msgstr "Application problem: the background task took too long and was stopped. Try again; if this happens again, report the problem."
+
+msgid "Problem dostawcy: nie udało się pobrać danych. Sprawdź poprawność identyfikatora i spróbuj ponownie."
+msgstr "Provider problem: the data could not be fetched. Check that the identifier is correct and try again."
+
+msgid "Problem dostawcy: serwer nie odpowiada w wyznaczonym czasie. Spróbuj ponownie za chwilę."
+msgstr "Provider problem: the server did not respond in time. Try again in a moment."
+
+msgid "Problem dostawcy: serwer zwrócił błąd HTTP %(status)s. To problem po stronie dostawcy, nie aplikacji. Spróbuj ponownie później."
+msgstr "Provider problem: the server returned HTTP error %(status)s. This is a problem on the provider's side, not in the application. Try again later."
+
+msgid "Problem dostawcy: serwer zwrócił błąd. Spróbuj ponownie za chwilę."
+msgstr "Provider problem: the server returned an error. Try again in a moment."
+
+msgid "Problem dostawcy: nie można połączyć się z serwerem. Spróbuj ponownie za chwilę."
+msgstr "Provider problem: cannot connect to the server. Try again in a moment."
+
+msgid "Problem danych wejściowych: %(szczegoly)s"
+msgstr "Input data problem: %(szczegoly)s"
+
+msgid "Problem aplikacji: wystąpił błąd podczas pobierania danych. Administrator został powiadomiony."
+msgstr "Application problem: an error occurred while fetching data. The administrator has been notified."
+
+msgid "Problem aplikacji: wystąpił błąd podczas tworzenia rekordu. Administrator został powiadomiony."
+msgstr "Application problem: an error occurred while creating the record. The administrator has been notified."
+
+msgid "Problem dostawcy: %(powod)s"
+msgstr "Provider problem: %(powod)s"
+
+msgid "Problem: operacja trwała zbyt długo lub została przerwana. Spróbuj ponownie."
+msgstr "Problem: the operation took too long or was interrupted. Try again."
+
+msgid "Pobranie"
+msgstr "Fetch"
+
+msgid "Inne źródła"
+msgstr "Other sources"
+
+msgid "Klasyfikacja"
+msgstr "Classification"
+
+msgid "Przegląd"
+msgstr "Review"
+
+msgid "Dodanie do rekordu"
+msgstr "Adding to the record"
+
+msgid "Tworzenie pracy"
+msgstr "Creating the work"
+
+msgid "Utworzono"
+msgstr "Created"
+
+msgid "Są niedopasowani autorzy"
+msgstr "There are unmatched authors"
+
+msgid "Autorzy z innym PBN UID niż w danych pracy"
+msgstr "Authors with a different PBN UID than in the work data"
+
+msgid "Ta sama osoba na kilku pozycjach listy"
+msgstr "The same person in several places on the list"
+
+msgid "Tworzenie pracy nie powiodło się"
+msgstr "Creating the work failed"
+
+msgid "Pobieranie danych nie powiodło się"
+msgstr "Fetching data failed"
+
+msgid "%(zrodlo)s nie odpowiedział w wyznaczonym czasie (%(nazwa)s). Spróbuj ponownie później."
+msgstr "%(zrodlo)s did not respond in time (%(nazwa)s). Try again later."
+
+msgid "Nie udało się połączyć z %(zrodlo)s (%(nazwa)s). Spróbuj ponownie później; jeśli problem się powtarza, zgłoś go administratorowi."
+msgstr "Could not connect to %(zrodlo)s (%(nazwa)s). Try again later; if the problem persists, report it to the administrator."
+
+msgid "Błąd podczas sprawdzania w %(zrodlo)s (%(nazwa)s). Szczegóły w logu serwera."
+msgstr "Error while checking in %(zrodlo)s (%(nazwa)s). Details are in the server log."
+
+msgid "Pobieranie w tle zostało przerwane — %(liczba)s pozycja z listy nie ma jeszcze pobranych danych."
+msgid_plural "Pobieranie w tle zostało przerwane — %(liczba)s pozycji z listy nie ma jeszcze pobranych danych."
+msgstr[0] "Background fetching was interrupted — %(liczba)s item from the list has no data fetched yet."
+msgstr[1] "Background fetching was interrupted — %(liczba)s items from the list have no data fetched yet."
+
+msgid "Masz <strong>%(liczba)s</strong> import w toku."
+msgid_plural "Masz <strong>%(liczba)s</strong> importów w toku."
+msgstr[0] "You have <strong>%(liczba)s</strong> import in progress."
+msgstr[1] "You have <strong>%(liczba)s</strong> imports in progress."
+
+
+#. FD 745: importer_publikacji.
+msgctxt "dopasowanie autora"
+msgid "dokładne"
+msgstr "exact"
+
+#. FD 745: importer_publikacji.
+msgctxt "dopasowanie autora"
+msgid "luźne"
+msgstr "loose"
+
+#. FD 745: importer_publikacji.
+msgctxt "dopasowanie autora"
+msgid "ręczne"
+msgstr "manual"
+
+#. FD 745: importer_publikacji.
+msgctxt "dopasowanie autora"
+msgid "niedopasowany"
+msgstr "unmatched"
+
+#. FD 745: importer_publikacji.
+msgctxt "dopasowanie autora"
+msgid "niedopasowane"
+msgstr "unmatched"
+
+#. FD 745: importer_publikacji.
+msgctxt "łącznik listy źródeł"
+msgid " i "
+msgstr " and "
+
+#. FD 745: bpp/punktacja_sugestia.py (podpowiedź punktacji w importerze).
+msgid "Wydawca poziom %(poziom)s — %(rodzaj)s"
+msgstr "Publisher level %(poziom)s — %(rodzaj)s"
+
+msgid "; dyscypliny HST — zwiększenie z %(z)s pkt do %(do)s pkt"
+msgstr "; HST disciplines — increase from %(z)s pts to %(do)s pts"
+
+msgid "Brak punktowalnego autorstwa/redakcji"
+msgstr "No authorship or editorship that earns points"
+
+msgid "Rekord jest jednocześnie książką i rozdziałem"
+msgstr "The record is both a book and a chapter"
+
+msgid "monografia"
+msgstr "monograph"
+
+msgid "redakcja"
+msgstr "editorship"
+
+msgid "Brak roku publikacji — nie można dobrać punktacji źródła"
+msgstr "No publication year — the source score cannot be found"
+
+msgid "Brak punktacji źródła „%(zrodlo)s” za %(rok)s"
+msgstr "No score for the source “%(zrodlo)s” for %(rok)s"
+
+msgid "Punktacja źródła %(rok)s"
+msgstr "Source score %(rok)s"

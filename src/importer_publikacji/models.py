@@ -3,6 +3,7 @@ from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
 from django.db import models
 from django.utils import timezone
+from django.utils.translation import gettext_lazy
 
 from bpp import const
 
@@ -32,26 +33,26 @@ class ImportSession(models.Model):
         ``jest_wydawnictwem_zwartym`` (patrz ``_create_publication``).
         """
 
-        CIAGLE = "ciagle", "Wydawnictwo ciągłe"
-        ZWARTE = "zwarte", "Wydawnictwo zwarte"
-        PATENT = "patent", "Patent"
+        CIAGLE = "ciagle", gettext_lazy("Wydawnictwo ciągłe")
+        ZWARTE = "zwarte", gettext_lazy("Wydawnictwo zwarte")
+        PATENT = "patent", gettext_lazy("Patent")
 
     class Status(models.TextChoices):
-        FETCHED = "fetched", "Pobrano dane"
-        FETCHING = "fetching", "Trwa pobieranie"
-        CREATING = "creating", "Trwa tworzenie rekordu"
-        IMPORT_FAILED = "import_failed", "Błąd importu"
-        VERIFIED = "verified", "Zweryfikowano"
-        SOURCE_MATCHED = "source_matched", "Dopasowano źródło"
+        FETCHED = "fetched", gettext_lazy("Pobrano dane")
+        FETCHING = "fetching", gettext_lazy("Trwa pobieranie")
+        CREATING = "creating", gettext_lazy("Trwa tworzenie rekordu")
+        IMPORT_FAILED = "import_failed", gettext_lazy("Błąd importu")
+        VERIFIED = "verified", gettext_lazy("Zweryfikowano")
+        SOURCE_MATCHED = "source_matched", gettext_lazy("Dopasowano źródło")
         AUTHORS_MATCHED = (
             "authors_matched",
-            "Dopasowano autorów",
+            gettext_lazy("Dopasowano autorów"),
         )
-        PUNKTACJA = "punktacja", "Punktacja"
-        PBN_CHECK = "pbn_check", "Sprawdzenie w PBN"
-        REVIEW = "review", "Do przeglądu"
-        COMPLETED = "completed", "Zakończono"
-        CANCELLED = "cancelled", "Anulowano"
+        PUNKTACJA = "punktacja", gettext_lazy("Punktacja")
+        PBN_CHECK = "pbn_check", gettext_lazy("Sprawdzenie w PBN")
+        REVIEW = "review", gettext_lazy("Do przeglądu")
+        COMPLETED = "completed", gettext_lazy("Zakończono")
+        CANCELLED = "cancelled", gettext_lazy("Anulowano")
 
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -259,8 +260,8 @@ class ImportSession(models.Model):
     )
 
     class RodzajBledu(models.TextChoices):
-        INNY = "", "inny"
-        POLACZENIE = "polaczenie", "brak połączenia ze źródłem"
+        INNY = "", gettext_lazy("inny")
+        POLACZENIE = "polaczenie", gettext_lazy("brak połączenia ze źródłem")
 
     last_error_kind = models.CharField(
         "Rodzaj ostatniego błędu",
@@ -542,23 +543,26 @@ class ImportedAuthor(models.Model):
     """Stan dopasowania autora w sesji importu."""
 
     class MatchStatus(models.TextChoices):
-        AUTO_EXACT = "auto_exact", "Automatyczne dokładne"
-        AUTO_LOOSE = "auto_loose", "Automatyczne luźne"
-        MANUAL = "manual", "Ręczne"
-        UNMATCHED = "unmatched", "Niedopasowany"
+        AUTO_EXACT = "auto_exact", gettext_lazy("Automatyczne dokładne")
+        AUTO_LOOSE = "auto_loose", gettext_lazy("Automatyczne luźne")
+        MANUAL = "manual", gettext_lazy("Ręczne")
+        UNMATCHED = "unmatched", gettext_lazy("Niedopasowany")
 
     class DyscyplinaSource(models.TextChoices):
         AUTO_JEDYNA = (
             "auto_jedyna",
-            "Jedyna dyscyplina autora",
+            gettext_lazy("Jedyna dyscyplina autora"),
         )
         ZGLOSZENIE = (
             "zgloszenie",
-            "Z aplikacji zgłoszeń publikacji",
+            gettext_lazy("Z aplikacji zgłoszeń publikacji"),
         )
         # FD#512: dyscyplina z oświadczenia autora w profilu instytucji w PBN.
-        PBN_PROFIL = "pbn_profil", "Z oświadczenia w profilu instytucji w PBN"
-        MANUAL = "manual", "Wybór użytkownika"
+        PBN_PROFIL = (
+            "pbn_profil",
+            gettext_lazy("Z oświadczenia w profilu instytucji w PBN"),
+        )
+        MANUAL = "manual", gettext_lazy("Wybór użytkownika")
 
     session = models.ForeignKey(
         ImportSession,
@@ -632,8 +636,8 @@ class ImportedAuthor(models.Model):
     typ_ogolny = models.SmallIntegerField(
         "typ autora",
         choices=[
-            (const.TO_AUTOR, "autor"),
-            (const.TO_REDAKTOR, "redaktor"),
+            (const.TO_AUTOR, gettext_lazy("autor")),
+            (const.TO_REDAKTOR, gettext_lazy("redaktor")),
         ],
         default=const.TO_AUTOR,
     )
@@ -665,10 +669,10 @@ class ImportedAuthor(models.Model):
 # template-y (które importują tylko model) nie musiały sięgać do
 # import_common.core.
 POWOD_DISPLAY = {
-    "iexact": "dokładne",
-    "iexact_pierwsze_imie": "pierwsze imię",
-    "polish_english": "wariant PL/EN",
-    "orcid": "ten sam ORCID",
+    "iexact": gettext_lazy("dokładne"),
+    "iexact_pierwsze_imie": gettext_lazy("pierwsze imię"),
+    "polish_english": gettext_lazy("wariant PL/EN"),
+    "orcid": gettext_lazy("ten sam ORCID"),
 }
 
 
@@ -716,12 +720,12 @@ class ImportedAuthor_Candidate(models.Model):
 
 
 class EntryStatus(models.TextChoices):
-    PENDING = "pending", "Oczekuje"
-    IN_PROGRESS = "in_progress", "W toku"
-    IMPORTED = "imported", "Zaimportowano"
-    FAILED = "failed", "Błąd"
-    SKIPPED = "skipped", "Pominięty"
-    MALFORMED = "malformed", "Uszkodzony"
+    PENDING = "pending", gettext_lazy("Oczekuje")
+    IN_PROGRESS = "in_progress", gettext_lazy("W toku")
+    IMPORTED = "imported", gettext_lazy("Zaimportowano")
+    FAILED = "failed", gettext_lazy("Błąd")
+    SKIPPED = "skipped", gettext_lazy("Pominięty")
+    MALFORMED = "malformed", gettext_lazy("Uszkodzony")
 
 
 class MultipleWorksImport(models.Model):

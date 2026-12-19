@@ -1,3 +1,4 @@
+{% load i18n %}
 {# Ekran zbiorczy paczki z „Importu wielu DOI” (FD#483). #}
 {# Dopóki trwa pobieranie w tle, fragment odświeża się sam co 5 sekund. #}
 {# Celem podmiany jest ten element (nie #importer-wizard), żeby strona #}
@@ -13,34 +14,36 @@
      {% endif %}>
 
     <div class="callout primary">
-        <h4>Import wielu DOI — paczka nr {{ batch.pk }}</h4>
+        <h4>{% blocktranslate trimmed with nr=batch.pk %}Import wielu DOI — paczka nr {{ nr }}{% endblocktranslate %}</h4>
         <p id="paczka-doi-podsumowanie">
-            Pozycji: <strong>{{ lacznie }}</strong>.
-            Pobrano dane: <strong>{{ liczniki.pobrano }}</strong>.
+            {% translate "Pozycji:" %} <strong>{{ lacznie }}</strong>.
+            {% translate "Pobrano dane:" %} <strong>{{ liczniki.pobrano }}</strong>.
             {% if liczniki.bledy %}
-                Błędy: <strong>{{ liczniki.bledy }}</strong>.
+                {% translate "Błędy:" %} <strong>{{ liczniki.bledy }}</strong>.
             {% endif %}
-            Już w BPP: <strong>{{ liczniki.w_bpp }}</strong>.
-            W PBN: <strong>{{ liczniki.w_pbn }}</strong>.
-            Utworzono rekordów:
-            <strong>{{ progress.imported }} z {{ progress.total }}</strong>{% if progress.skipped %}
-            (+{{ progress.skipped }} pominiętych){% endif %}.
+            {% translate "Już w BPP:" %} <strong>{{ liczniki.w_bpp }}</strong>.
+            {% translate "W PBN:" %} <strong>{{ liczniki.w_pbn }}</strong>.
+            {% translate "Utworzono rekordów:" %}
+            <strong>{% blocktranslate trimmed with zaimportowano=progress.imported lacznie=progress.total %}{{ zaimportowano }} z {{ lacznie }}{% endblocktranslate %}</strong>{% if progress.skipped %}
+            {% blocktranslate trimmed with pominieto=progress.skipped %}(+{{ pominieto }} pominiętych){% endblocktranslate %}{% endif %}.
         </p>
         {% if odswiezaj %}
             <p id="paczka-doi-trwa">
                 <span class="fi-loop"></span>
-                Trwa pobieranie danych w tle{% if czekajace %} — w kolejce: {{ czekajace }}{% endif %}.
-                Lista odświeża się sama; możesz też zamknąć tę stronę
-                i wrócić później.
+                {% translate "Trwa pobieranie danych w tle" %}{% if czekajace %} — {% translate "w kolejce:" %} {{ czekajace }}{% endif %}.
+                {% blocktranslate trimmed %}
+                    Lista odświeża się sama; możesz też zamknąć tę stronę
+                    i wrócić później.
+                {% endblocktranslate %}
             </p>
         {% endif %}
         <p>
             <a href="{% url 'importer_publikacji:sessions' %}?paczka={{ batch.pk }}">
-                Pokaż sesje importu tej paczki na liście „Sesje importu”
+                {% translate "Pokaż sesje importu tej paczki na liście „Sesje importu”" %}
             </a>
             |
             <a href="{% url 'importer_publikacji:wiele-doi' %}">
-                Nowa lista DOI
+                {% translate "Nowa lista DOI" %}
             </a>
         </p>
     </div>
@@ -48,15 +51,20 @@
     {% if przerwane %}
         <div class="callout warning" id="paczka-doi-przerwane">
             <p>
-                Pobieranie w tle zostało przerwane — {{ czekajace }}
-                pozycji z listy nie ma jeszcze pobranych danych.
+                {% blocktranslate trimmed count liczba=czekajace %}
+                    Pobieranie w tle zostało przerwane — {{ liczba }}
+                    pozycja z listy nie ma jeszcze pobranych danych.
+                {% plural %}
+                    Pobieranie w tle zostało przerwane — {{ liczba }}
+                    pozycji z listy nie ma jeszcze pobranych danych.
+                {% endblocktranslate %}
             </p>
             <form method="post"
                   action="{% url 'importer_publikacji:batch-resume' batch_id=batch.pk %}">
                 {% csrf_token %}
                 <button type="submit" class="button small">
                     <span class="fi-refresh"></span>
-                    Wznów pobieranie
+                    {% translate "Wznów pobieranie" %}
                 </button>
             </form>
         </div>
@@ -68,11 +76,11 @@
         <thead>
             <tr>
                 <th>#</th>
-                <th>DOI / tytuł</th>
-                <th>Pobieranie</th>
-                <th>W BPP</th>
-                <th>W PBN</th>
-                <th>Akcja</th>
+                <th>{% translate "DOI / tytuł" %}</th>
+                <th>{% translate "Pobieranie" %}</th>
+                <th>{% translate "W BPP" %}</th>
+                <th>{% translate "W PBN" %}</th>
+                <th>{% translate "Akcja" %}</th>
             </tr>
         </thead>
         <tbody>
@@ -91,13 +99,13 @@
                             <br><small>{{ w.komunikat_bledu }}</small>
                         {% endif %}
                         {% if w.kod == "niepoprawny" %}
-                            <br><small>{{ w.entry.parse_error }}</small>
+                            <br><small>{{ w.blad_parsowania }}</small>
                         {% endif %}
                     </td>
                     <td>
                         {% if w.kod == "niepoprawny" %}
                         {% elif w.w_bpp %}
-                            <span class="label alert">już jest w BPP</span>
+                            <span class="label alert">{% translate "już jest w BPP" %}</span>
                             {% for p in w.w_bpp %}
                                 <br>
                                 <small>
@@ -110,29 +118,29 @@
                                 </small>
                             {% endfor %}
                         {% elif w.entry.sprawdzenie %}
-                            nie znaleziono
+                            {% translate "nie znaleziono" %}
                         {% elif w.session %}
-                            <small>nie sprawdzono</small>
+                            <small>{% translate "nie sprawdzono" %}</small>
                         {% endif %}
                     </td>
                     <td>
                         {% if w.kod == "niepoprawny" %}
                         {% elif w.pbn.stan == "jest" %}
-                            <span class="label warning">jest w PBN</span>
+                            <span class="label warning">{% translate "jest w PBN" %}</span>
                             <br>
                             <small>
                                 {% if w.pbn.url %}
-                                    <a href="{{ w.pbn.url }}" target="_blank">pokaż w PBN</a> |
+                                    <a href="{{ w.pbn.url }}" target="_blank">{% translate "pokaż w PBN" %}</a> |
                                 {% endif %}
                                 <a href="{% url 'importer_publikacji:index' %}?provider=PBN&amp;identifier={{ w.pbn.mongo_id|urlencode }}"
-                                   target="_blank">importuj z PBN</a>
+                                   target="_blank">{% translate "importuj z PBN" %}</a>
                             </small>
                         {% elif w.pbn.stan == "brak" %}
-                            nie znaleziono
+                            {% translate "nie znaleziono" %}
                         {% elif w.pbn.stan == "nie_sprawdzono" %}
-                            <small title="{{ w.pbn.komunikat }}">nie sprawdzono: {{ w.pbn.komunikat }}</small>
+                            <small title="{{ w.pbn.komunikat }}">{% translate "nie sprawdzono:" %} {{ w.pbn.komunikat }}</small>
                         {% elif w.session %}
-                            <small>nie sprawdzono</small>
+                            <small>{% translate "nie sprawdzono" %}</small>
                         {% endif %}
                     </td>
                     <td>
@@ -140,14 +148,14 @@
                             <a class="button tiny"
                                href="{{ w.session.get_continue_url }}">
                                 <span class="fi-fast-forward"></span>
-                                Otwórz w kreatorze
+                                {% translate "Otwórz w kreatorze" %}
                             </a>
                         {% elif w.kod == "zakonczono" %}
                             {% if w.session.created_record %}
                                 <a class="button tiny success"
                                    href="{{ w.session.created_record.get_absolute_url }}">
                                     <span class="fi-check"></span>
-                                    Zobacz pracę
+                                    {% translate "Zobacz pracę" %}
                                 </a>
                             {% endif %}
                         {% elif w.kod == "blad" %}
@@ -157,7 +165,7 @@
                                 {% csrf_token %}
                                 <button type="submit" class="button tiny alert">
                                     <span class="fi-refresh"></span>
-                                    Ponów
+                                    {% translate "Ponów" %}
                                 </button>
                             </form>
                         {% elif w.kod == "nie_pobrano" or w.kod == "anulowano" %}
@@ -167,7 +175,7 @@
                                 {% csrf_token %}
                                 <button type="submit" class="button tiny">
                                     <span class="fi-play"></span>
-                                    Pobierz
+                                    {% translate "Pobierz" %}
                                 </button>
                             </form>
                         {% endif %}

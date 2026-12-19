@@ -1,6 +1,8 @@
 from datetime import date
 from urllib.parse import urlsplit
 
+from django.utils.translation import gettext as _
+
 from crossref_bpp.models import CrossrefAPICache
 from import_common.normalization import normalize_doi, normalize_numer_zeszytu
 
@@ -111,11 +113,11 @@ class CrossRefProvider(DataProvider):
 
     @property
     def choice_label(self) -> str:
-        return "CrossRef — wyszukiwanie po numerze DOI"
+        return _("CrossRef — wyszukiwanie po numerze DOI")
 
     @property
     def identifier_label(self) -> str:
-        return "Identyfikator DOI"
+        return _("Identyfikator DOI")
 
     @property
     def icon(self) -> str:
@@ -123,7 +125,7 @@ class CrossRefProvider(DataProvider):
 
     @property
     def landing_caption(self) -> str:
-        return "Pobierz metadane po numerze DOI z bazy CrossRef."
+        return _("Pobierz metadane po numerze DOI z bazy CrossRef.")
 
     def validate_identifier(self, identifier: str) -> str | None:
         return normalize_doi(identifier)

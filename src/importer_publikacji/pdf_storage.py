@@ -17,12 +17,15 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
 from django.conf import settings
+from django.utils.translation import gettext_noop
 
 KATALOG_PDF = "importer_publikacji_pdf"
 
 #: Nazwa dostawcy „Plik PDF” (``providers.pdf.NAZWA``) — powtórzona, żeby
 #: ten moduł nie importował dostawców.
-NAZWA_DOSTAWCY = "Plik PDF"
+# Nazwa dostawcy jest kluczem w bazie (``ImportSession.provider_name``) —
+# po polsku; ``gettext_noop`` tylko dodaje ją do katalogu tłumaczeń.
+NAZWA_DOSTAWCY = gettext_noop("Plik PDF")
 
 #: Limit rozmiaru przesyłanego PDF-a. GROBID czyta tylko nagłówek, ale
 #: plik idzie do niego w całości.

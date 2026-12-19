@@ -29,6 +29,7 @@ from urllib.parse import quote
 import requests
 from django.conf import settings
 from django.core.cache import cache
+from django.utils.translation import gettext as _
 
 from bpp.util import bezpieczny_http
 from bpp.util.bezpieczny_http import json_odpowiedzi, odrzuc_dtd
@@ -556,11 +557,11 @@ class EpoProvider(DataProvider):
 
     @property
     def choice_label(self) -> str:
-        return "EPO — patent po numerze publikacji"
+        return _("EPO — patent po numerze publikacji")
 
     @property
     def identifier_label(self) -> str:
-        return "Numer publikacji patentu"
+        return _("Numer publikacji patentu")
 
     @property
     def input_mode(self) -> str:
@@ -568,11 +569,11 @@ class EpoProvider(DataProvider):
 
     @property
     def input_placeholder(self) -> str:
-        return "np. EP1234567B1, PL123456B1, WO2020123456"
+        return _("np. EP1234567B1, PL123456B1, WO2020123456")
 
     @property
     def input_help_text(self) -> str:
-        return (
+        return _(
             "Numer publikacji patentu lub zgłoszenia: kod kraju, numer "
             "i opcjonalnie kod rodzaju (A1, B1…), np. EP 1 234 567 B1, "
             "PL123456B1, WO 2020/123456. Dane pobiera Europejski Urząd "
@@ -585,14 +586,14 @@ class EpoProvider(DataProvider):
 
     @property
     def landing_caption(self) -> str:
-        return "Patent po numerze publikacji (EP, WO, PL…) z bazy EPO."
+        return _("Patent po numerze publikacji (EP, WO, PL…) z bazy EPO.")
 
     def validate_identifier(self, identifier: str) -> str | None:
         nr = normalizuj_numer(identifier)
         return str(nr) if nr else None
 
     def identifier_error(self, identifier: str) -> str | None:
-        return (
+        return _(
             "To nie wygląda na numer publikacji patentu. Podaj dwuliterowy kod "
             "kraju i numer, opcjonalnie z kodem rodzaju, np. EP1234567B1, "
             "PL123456B1 albo WO2020123456."

@@ -15,6 +15,7 @@ import re
 
 import requests
 from django.conf import settings
+from django.utils.translation import gettext as _
 from lxml import etree
 
 from bpp.util import bezpieczny_http
@@ -613,11 +614,11 @@ class PubMedProvider(DataProvider):
 
     @property
     def choice_label(self) -> str:
-        return "PubMed — po numerze PMID, DOI albo PMCID"
+        return _("PubMed — po numerze PMID, DOI albo PMCID")
 
     @property
     def identifier_label(self) -> str:
-        return "PMID, DOI albo PMCID"
+        return _("PMID, DOI albo PMCID")
 
     @property
     def icon(self) -> str:
@@ -625,29 +626,29 @@ class PubMedProvider(DataProvider):
 
     @property
     def input_placeholder(self) -> str:
-        return "38123456, PMC1234567 albo 10.1234/abcd.2024"
+        return _("38123456, PMC1234567 albo 10.1234/abcd.2024")
 
     @property
     def input_help_text(self) -> str:
-        return (
+        return _(
             "Numer PMID (same cyfry), PMCID (PMC i cyfry), DOI albo adres "
             "strony pracy w PubMed / PubMed Central."
         )
 
     @property
     def landing_caption(self) -> str:
-        return "Pobierz opis pracy z bazy PubMed po PMID, DOI albo PMCID."
+        return _("Pobierz opis pracy z bazy PubMed po PMID, DOI albo PMCID.")
 
     def validate_identifier(self, identifier: str) -> str | None:
         rozpoznany = rozpoznaj_identyfikator(identifier)
         return rozpoznany[1] if rozpoznany else None
 
     def identifier_error(self, identifier: str) -> str | None:
-        return (
-            f"„{(identifier or '').strip()[:100]}” nie wygląda na identyfikator "
+        return _(
+            "„%(identyfikator)s” nie wygląda na identyfikator "
             "PubMed. Wpisz PMID (same cyfry, np. 38123456), PMCID (np. "
             "PMC1234567) albo DOI (10.xxxx/…)."
-        )
+        ) % {"identyfikator": (identifier or "").strip()[:100]}
 
     def fetch(self, identifier: str) -> FetchedPublication | None:
         rozpoznany = rozpoznaj_identyfikator(identifier)

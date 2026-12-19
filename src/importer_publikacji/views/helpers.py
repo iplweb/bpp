@@ -15,6 +15,8 @@ from django import forms
 from django.db.models import Q
 from django.shortcuts import render
 from django.template.loader import render_to_string
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 
 from bpp.models import Crossref_Mapper
 
@@ -48,13 +50,13 @@ BREADCRUMBS_OOB = "importer_publikacji/partials/_breadcrumbs_oob.html"
 # o zapamiętanym widoku, FD#615). Kolumny tabeli niosą ``data-sort-key``
 # z tymi samymi kluczami — klik w nagłówek odsyła je w parametrze ``sort``.
 SESSIONS_SORT_LABELS = {
-    "created": "Data",
-    "normalized_data__title": "Tytuł",
-    "normalized_data__doi": "DOI / Identyfikator",
-    "provider_name": "Źródło",
-    "status": "Status",
-    "created_by__username": "Utworzył",
-    "modified_by__username": "Zmodyfikował",
+    "created": gettext_lazy("Data"),
+    "normalized_data__title": gettext_lazy("Tytuł"),
+    "normalized_data__doi": gettext_lazy("DOI / Identyfikator"),
+    "provider_name": gettext_lazy("Źródło"),
+    "status": gettext_lazy("Status"),
+    "created_by__username": gettext_lazy("Utworzył"),
+    "modified_by__username": gettext_lazy("Zmodyfikował"),
 }
 SESSIONS_ALLOWED_SORTS = {
     klucz for pole in SESSIONS_SORT_LABELS for klucz in (pole, f"-{pole}")
@@ -343,6 +345,9 @@ def _sessions_filters_description(form, sort):
                 continue
             if isinstance(pole, forms.ModelChoiceField):
                 tekst = wartosc.get_username()
+            elif nazwa == "provider_name":
+                # Nazwa dostawcy jest kluczem w bazie — tłumaczymy tylko opis.
+                tekst = _(str(wartosc))
             elif isinstance(pole, forms.ChoiceField):
                 etykiety = dict(pole.choices)
                 if isinstance(wartosc, list):
@@ -355,8 +360,11 @@ def _sessions_filters_description(form, sort):
                 tekst = str(wartosc)
             opis.append(f"{pole.label}: {tekst}")
     if sort != SESSIONS_DEFAULT_SORT:
-        kierunek = "malejąco" if sort.startswith("-") else "rosnąco"
-        opis.append(f"Sortowanie: {SESSIONS_SORT_LABELS[sort.lstrip('-')]}, {kierunek}")
+        kierunek = _("malejąco") if sort.startswith("-") else _("rosnąco")
+        opis.append(
+            _("Sortowanie: %(kolumna)s, %(kierunek)s")
+            % {"kolumna": SESSIONS_SORT_LABELS[sort.lstrip("-")], "kierunek": kierunek}
+        )
     return opis
 
 
@@ -420,16 +428,6 @@ def _in_progress_batches_count(request) -> int:
     return sum(1 for batch in qs if not batch.progress["done"])
 
 
-def _polish_plural(n: int, one: str, few: str, many: str) -> str:
-    """Polska odmiana rzeczownika po liczebniku (1 / 2-4 / 5+, z wyjątkiem
-    "nastek" 12-14, które biorą formę "many" mimo końcówki 2-4)."""
-    if n == 1:
-        return one
-    if n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14):
-        return few
-    return many
-
-
 def _landing_context(request):
     """Kontekst kafelkowej strony głównej importera: lista dostawców danych
     (z ikoną i krótkim podpisem „co i skąd") oraz licznik importów w toku
@@ -444,7 +442,6 @@ def _landing_context(request):
         # widoczny (GROBID skonfigurowany).
         "pdf_dostepny": NAZWA_PDF in providers,
         "in_progress_count": count,
-        "in_progress_label": _polish_plural(count, "import", "importy", "importów"),
         "ostatni_import": _ostatni_otwarty_import(request),
         "kontekst_qs": _kontekst_wejscia_qs(
             request.GET.get("zgloszenie"),

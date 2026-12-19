@@ -1,3 +1,5 @@
+from django.utils.translation import gettext_lazy
+
 from crossref_bpp.core import Komparator
 
 #: Pola CrossRef, które ``Komparator`` uznaje za ignorowane, a importer
@@ -17,22 +19,26 @@ UZYWANE_PRZEZ_IMPORTER = frozenset(
 #: Pola CrossRef pomijane celowo — techniczne metadane rejestru CrossRef albo
 #: dane, których BPP nie przechowuje. Klucz → powód pokazywany redaktorowi.
 POMINIETE_CELOWO = {
-    "content-domain": "ustawienia usługi Crossmark wydawcy",
-    "deposited": "data ostatniej aktualizacji metadanych w CrossRef",
-    "indexed": "data zaindeksowania rekordu przez CrossRef",
-    "is-referenced-by-count": (
+    "content-domain": gettext_lazy("ustawienia usługi Crossmark wydawcy"),
+    "deposited": gettext_lazy("data ostatniej aktualizacji metadanych w CrossRef"),
+    "indexed": gettext_lazy("data zaindeksowania rekordu przez CrossRef"),
+    "is-referenced-by-count": gettext_lazy(
         "liczba cytowań wyłącznie wśród członków CrossRef — zmienna w czasie, "
         "to nie liczba cytowań z WoS/Scopus"
     ),
-    "journal-issue": "daty wydania zeszytu; numer zeszytu jest brany z „issue”",
-    "member": "numer wydawcy jako członka CrossRef",
-    "prefix": "prefiks DOI wydawcy",
-    "reference": "lista literatury cytowanej w pracy — BPP jej nie przechowuje",
-    "reference-count": "liczba pozycji literatury cytowanej w pracy",
-    "references-count": "liczba pozycji literatury cytowanej w pracy",
-    "score": "trafność wyniku wyszukiwania w API CrossRef",
-    "short-title": "skrócony tytuł — BPP nie ma na niego pola",
-    "source": "nazwa bazy, z której pochodzi rekord (zawsze „Crossref”)",
+    "journal-issue": gettext_lazy(
+        "daty wydania zeszytu; numer zeszytu jest brany z „issue”"
+    ),
+    "member": gettext_lazy("numer wydawcy jako członka CrossRef"),
+    "prefix": gettext_lazy("prefiks DOI wydawcy"),
+    "reference": gettext_lazy(
+        "lista literatury cytowanej w pracy — BPP jej nie przechowuje"
+    ),
+    "reference-count": gettext_lazy("liczba pozycji literatury cytowanej w pracy"),
+    "references-count": gettext_lazy("liczba pozycji literatury cytowanej w pracy"),
+    "score": gettext_lazy("trafność wyniku wyszukiwania w API CrossRef"),
+    "short-title": gettext_lazy("skrócony tytuł — BPP nie ma na niego pola"),
+    "source": gettext_lazy("nazwa bazy, z której pochodzi rekord (zawsze „Crossref”)"),
 }
 
 

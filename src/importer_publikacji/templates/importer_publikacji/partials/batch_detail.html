@@ -1,12 +1,15 @@
 {# Lista „Import wielu prac” (BibTeX). „Pomiń”/„Przywróć” podmieniają tylko #}
 {# ten element (_przycisk_pomin.html), żeby strona nie skakała na górę (FD#743). #}
+{% load i18n %}
 <div id="paczka-wpisy">
 <div class="callout primary">
-    <h4>Import wielu prac ({{ batch.provider_name }})</h4>
+    <h4>{% blocktranslate trimmed with dostawca=batch.provider_name %}Import wielu prac ({{ dostawca }}){% endblocktranslate %}</h4>
     <p>
-        Zaimportowano
-        <strong>{{ progress.imported }} z {{ progress.total }}</strong>
-        {% if progress.skipped %}(+{{ progress.skipped }} pominiętych){% endif %}
+        {% blocktranslate trimmed with zaimportowano=progress.imported lacznie=progress.total %}
+            Zaimportowano
+            <strong>{{ zaimportowano }} z {{ lacznie }}</strong>
+        {% endblocktranslate %}
+        {% if progress.skipped %}{% blocktranslate trimmed with pominieto=progress.skipped %}(+{{ pominieto }} pominiętych){% endblocktranslate %}{% endif %}
     </p>
 </div>
 
@@ -16,17 +19,18 @@
     <thead>
         <tr>
             <th>#</th>
-            <th>Tytuł</th>
-            <th>Status</th>
-            <th>Akcja</th>
+            <th>{% translate "Tytuł" %}</th>
+            <th>{% translate "Status" %}</th>
+            <th>{% translate "Akcja" %}</th>
         </tr>
     </thead>
     <tbody>
         {% for entry in entries %}
             <tr>
                 <td>{{ forloop.counter }}</td>
-                <td>{{ entry.title|default:"(bez tytułu)" }}</td>
-                <td>{{ entry.status_label }}</td>
+                <td>{% if entry.title %}{{ entry.title }}{% else %}{% translate "(bez tytułu)" %}{% endif %}</td>
+                {# Etykiety stanów wpisu (EntryStatus) w języku strony. #}
+                <td>{% if entry.status == "pending" %}{% translate "Oczekuje" %}{% elif entry.status == "in_progress" %}{% translate "W toku" %}{% elif entry.status == "imported" %}{% translate "Zaimportowano" %}{% elif entry.status == "failed" %}{% translate "Błąd" %}{% elif entry.status == "skipped" %}{% translate "Pominięty" %}{% elif entry.status == "malformed" %}{% translate "Uszkodzony" %}{% else %}{{ entry.status_label }}{% endif %}</td>
                 <td>
                     {% if entry.status == "pending" %}
                         <form method="post"
@@ -35,7 +39,7 @@
                             {% csrf_token %}
                             <button type="submit" class="button tiny">
                                 <span class="fi-play"></span>
-                                Importuj
+                                {% translate "Importuj" %}
                             </button>
                         </form>
                         {% include "importer_publikacji/partials/_przycisk_pomin.html" with entry=entry pomin="1" cel="paczka-wpisy" %}
@@ -43,13 +47,13 @@
                         <a class="button tiny secondary"
                            href="{{ entry.session.get_continue_url }}">
                             <span class="fi-fast-forward"></span>
-                            Kontynuuj
+                            {% translate "Kontynuuj" %}
                         </a>
                     {% elif entry.status == "imported" %}
                         <a class="button tiny success"
                            href="{{ entry.session.created_record.get_absolute_url }}">
                             <span class="fi-check"></span>
-                            Zobacz pracę
+                            {% translate "Zobacz pracę" %}
                         </a>
                     {% elif entry.status == "failed" %}
                         <form method="post"
@@ -58,7 +62,7 @@
                             {% csrf_token %}
                             <button type="submit" class="button tiny alert">
                                 <span class="fi-refresh"></span>
-                                Ponów
+                                {% translate "Ponów" %}
                             </button>
                         </form>
                         {% include "importer_publikacji/partials/_przycisk_pomin.html" with entry=entry pomin="1" cel="paczka-wpisy" %}

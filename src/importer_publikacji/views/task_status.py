@@ -12,6 +12,7 @@ from django.views import View
 
 from ..models import ImportSession
 from ..permissions import ImporterPermissionMixin
+from ..progress import przetlumacz_komunikat, przetlumacz_postep
 
 TERMINAL_STATUSES = {
     ImportSession.Status.FETCHED,
@@ -63,7 +64,12 @@ class ImportTaskStatusView(ImporterPermissionMixin, View):
         )
         # HTMX podmienia tylko blok postępu — nagłówek strony zmieniamy
         # przez hx-swap-oob w task_error.html.
-        ctx = {"session": session, "naglowek_oob": is_htmx}
+        ctx = {
+            "session": session,
+            "naglowek_oob": is_htmx,
+            # Komunikat zapisany po polsku — w bieżącym języku interfejsu.
+            "komunikat_bledu": przetlumacz_komunikat(session.last_error_message),
+        }
         if session.last_failed_stage == "create":
             # FD#623: tworzenie rekordu odrzucone z powodu dyscyplin autorów
             # — pokaż listę z odnośnikami; po poprawce „Spróbuj ponownie".
@@ -87,7 +93,7 @@ class ImportTaskStatusView(ImporterPermissionMixin, View):
         return HttpResponseRedirect(url)
 
     def _render_progress(self, request, session, info, is_htmx):
-        ctx = {"session": session, "info": info}
+        ctx = {"session": session, "info": przetlumacz_postep(info)}
         template = (
             "importer_publikacji/partials/task_progress.html"
             if is_htmx
