@@ -74,6 +74,8 @@ window.Plotly = {
             });
         });
         cel.appendChild(svg);
+        // Plotly dokłada do elementu wykresu obsługę zdarzeń (plotly_click…).
+        cel.on = function () { return cel; };
         return Promise.resolve(cel);
     },
     Plots: {resize: function () {}},
