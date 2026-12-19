@@ -91,8 +91,10 @@ def test_rekord_poprawiony_po_przeliczeniu_bez_strzalki(admin_client, uczelnia):
     roznica = _roznica(res, "Tytuł")
     assert roznica["bpp_value"] == "Tytuł w BPP"  # stan z przeliczenia
     assert "strzalka" not in roznica
-    assert "zmienił się od przeliczenia" in roznica["bez_strzalki"]
-    assert "zmienił się od przeliczenia" in res.content.decode()
+    assert roznica["bez_strzalki"] == (
+        "Rekord zmieniony po przeliczeniu — przelicz porównanie."
+    )
+    assert "Rekord zmieniony po przeliczeniu" in res.content.decode()
 
 
 @pytest.mark.django_db
@@ -165,6 +167,11 @@ def test_strzalka_przenosi_tylko_kliknieta_roznice(admin_client, uczelnia):
         if r["key"] == "issn"
     }
     assert ustawione == {"ISSN": True, "e-ISSN": False}
+    # Kolumna „Wartość w BPP” pokazuje wartość po zapisie, nie sprzed niego.
+    wartosci = {
+        r["field"]: r["bpp_value"] for r in wiersz.roznice if r["key"] == "issn"
+    }
+    assert wartosci == {"ISSN": "1234-5678", "e-ISSN": ""}
     res = admin_client.get(URL + "?fields=issn")
     assert "strzalka" in _roznica(res, "e-ISSN")
 

@@ -436,16 +436,8 @@ class PublicationComparisonView(ListView):
         if not kandydaci or any(
             _wartosc(w.zrodlo) == roznica["pbn_value"] for w in kandydaci
         ):
-            return None, (
-                "Rekord zmienił się od przeliczenia porównania — tabela "
-                "pokazuje wartość sprzed zmiany. Przelicz porównanie albo "
-                "sprawdź pole w „Wzbogać z PBN”."
-            )
-        return None, (
-            "Dane z PBN zmieniły się od przeliczenia porównania (lokalna kopia "
-            "została odświeżona) — przelicz porównanie albo sprawdź pole "
-            "w „Wzbogać z PBN”."
-        )
+            return None, "Rekord zmieniony po przeliczeniu — przelicz porównanie."
+        return None, "Dane z PBN zmienione po przeliczeniu — przelicz porównanie."
 
     @staticmethod
     def _czemu_bez_strzalki(wiersze):
@@ -469,8 +461,7 @@ class PublicationComparisonView(ListView):
             # FD#744: puste pole w PBN to nie „inny zapis” — strzałka tylko
             # wpisuje wartości z PBN, niczego w BPP nie czyści.
             return (
-                "W PBN to pole jest puste — strzałka niczego w BPP nie usuwa. "
-                "Jeśli wartości w BPP ma nie być, usuń ją w rekordzie ręcznie."
+                "W PBN to pole jest puste. Jeżeli wartości ma nie być, usuń ją ręcznie."
             )
         if all(not w.rozni_sie for w in wiersze):
             return (
@@ -1002,6 +993,7 @@ class UstawWBppView(View):
                     klucz,
                     klucz_wiersza,
                     ETYKIETY_SILNIKA.get(klucz_wiersza, wiersze[0].etykieta),
+                    nowa_wartosc=_wartosc(wiersze[0].bpp),
                 )
         return self._powrot(request, typ, rekord_id)
 

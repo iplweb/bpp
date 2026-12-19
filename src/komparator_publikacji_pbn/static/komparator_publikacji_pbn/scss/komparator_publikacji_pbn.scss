@@ -83,10 +83,6 @@
         background-color: var(--bpp-tlo-sukces, #e6f4ea);
     }
 
-    &__ustawiono &__value-bpp {
-        text-decoration: line-through;
-    }
-
     &__ustawiono-znak {
         color: var(--bpp-tekst-sukces, #1e7e34);
         font-weight: bold;

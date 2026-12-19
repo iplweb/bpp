@@ -6,15 +6,16 @@ na profilu instytucji) — mogła więc nadpisać ręczną poprawkę zrobioną p
 przeliczeniu albo zapisać wartość z innej wersji niż pokazana. Teraz strzałka
 zapisuje wartość z tej samej (bieżącej) wersji z PBN, którą porównano, a gdy
 rekord albo lokalna kopia PBN zmieniły się od przeliczenia, strzałki nie ma
-— w kolumnie „Wartość w PBN” jest wyjaśnienie („Rekord zmienił się od
-przeliczenia porównania…”); wystarczy przeliczyć porównanie albo przenieść
-pole w „Wzbogać z PBN”. Strzałka przy różnicy pola o kilku wierszach
+— w kolumnie „Wartość w PBN” jest krótka informacja („Rekord zmieniony po
+przeliczeniu — przelicz porównanie.”). Strzałka przy różnicy pola o kilku wierszach
 przenosi już tylko ten wiersz: np. strzałka przy ISSN ustawia sam ISSN,
 a e-ISSN ma własną strzałkę (dotąd przenosiła oba, z dopiskiem „Strzałka
 ustawi: …”, który zniknął). Zapis nadal idzie przez „Wzbogać z PBN” — z tymi
-samymi uprawnieniami i wpisem w historii rekordu. Kliknięcie strzałki na
+samymi uprawnieniami i wpisem w historii rekordu. Po kliknięciu strzałki
+kolumna „Wartość w BPP” pokazuje wartość zapisaną w rekordzie (dotąd zostawała
+stara wartość, przekreślona, co wyglądało jak usunięcie). Kliknięcie strzałki na
 liście otwartej przed aktualizacją systemu niczego nie zmienia — pojawia się
 prośba o odświeżenie strony.
 Gdy pole jest puste w PBN, a wypełnione w BPP (np. e-ISSN), przy różnicy
-widać teraz „W PBN to pole jest puste — strzałka niczego w BPP nie usuwa”
-zamiast mylącego „Różni się tylko zapis…”.
+widać teraz „W PBN to pole jest puste. Jeżeli wartości ma nie być, usuń ją
+ręcznie.” zamiast mylącego „Różni się tylko zapis…”.

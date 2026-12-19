@@ -353,13 +353,17 @@ def _przelicz(przebieg, komparator, progress_callback):
     }
 
 
-def oznacz_ustawione(przebieg, typ, rekord_id, klucz, wiersz_porownania, etykieta):
+def oznacz_ustawione(
+    przebieg, typ, rekord_id, klucz, wiersz_porownania, etykieta, nowa_wartosc=None
+):
     """Zaznacz w bieżących wynikach, że różnicę w polu ``klucz`` tej pracy
     (wiersz porównania ``wiersz_porownania``, np. sam e-ISSN, FD#744)
     poprawiono strzałką „ustaw w BPP tak jak w PBN”. ``przebieg`` — numer
     przeliczenia, z którego była lista: po nowszym przeliczeniu stara karta
     niczego nie oznacza. Różnice z przeliczeń
     sprzed FD#744 nie znają wiersza — rozpoznajemy je po ``etykieta``.
+    ``nowa_wartosc`` — wartość w BPP po zapisie: tabela pokazuje ją w kolumnie
+    „Wartość w BPP” zamiast wartości sprzed zmiany.
     Wiersz zostaje na liście (redaktor widzi, co zmienił, i nie traci
     miejsca na stronie); zniknie przy następnym przeliczeniu komparatora."""
     meta = KomparatorPublikacjiMeta.get_instance()
@@ -380,4 +384,6 @@ def oznacz_ustawione(przebieg, typ, rekord_id, klucz, wiersz_porownania, etykiet
                 "wiersz" not in roznica and roznica["field"] == etykieta
             ):
                 roznica["ustawiono"] = True
+                if nowa_wartosc is not None:
+                    roznica["bpp_value"] = nowa_wartosc
         wiersz.save(update_fields=["roznice"])
