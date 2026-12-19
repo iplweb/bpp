@@ -13,8 +13,10 @@ from .constants import (
     IF_MAX_DIGITS,
     ILOSC_ZNAKOW_NA_ARKUSZ,
     alt_strony_regex,
+    numer_artykulu_regex,
     parsed_informacje_regex,
     strony_regex,
+    strony_z_litera_regex,
 )
 
 
@@ -57,6 +59,33 @@ def ImpactFactorField(*args, **kw):
     )
 
 
+def _bez_brzegow(szczegoly):
+    return szczegoly.strip().rstrip(".").rstrip()
+
+
+def _numer_artykulu(szczegoly):
+    return numer_artykulu_regex.fullmatch(_bez_brzegow(szczegoly))
+
+
+def jest_numerem_artykulu(szczegoly):
+    """Czy w „Szczegółach” jest wyłącznie numer artykułu (np. „e01726178”).
+
+    Takiej wartości nie wpisujemy do pola „Strony” — to nie są strony.
+    Do PBN numer artykułu nadal idzie jako „Zakres stron” (FD#742)."""
+    return bool(szczegoly) and _numer_artykulu(szczegoly) is not None
+
+
+def strony_do_pola_strony(szczegoly):
+    """Strony ze „Szczegółów” do wpisania w pole „Strony”.
+
+    Jak :func:`wez_zakres_stron`, ale sam numer artykułu daje ``None``:
+    przycisk „Uzupełnij” i komenda ``ustaw_tom_strony_zeszyt`` nie wpisują
+    go do „Stron”, bo to nie strony (FD#742)."""
+    if jest_numerem_artykulu(szczegoly):
+        return None
+    return wez_zakres_stron(szczegoly)
+
+
 def wez_zakres_stron(szczegoly):
     """Funkcja wycinająca informacje o stronach z pola 'Szczegóły'"""
     if not szczegoly:
@@ -72,6 +101,12 @@ def wez_zakres_stron(szczegoly):
             return "{}-{}".format(d["poczatek"], d["koniec"])
 
         return f"{d['poczatek']}"
+
+    res = _numer_artykulu(szczegoly) or strony_z_litera_regex.fullmatch(
+        _bez_brzegow(szczegoly)
+    )
+    if res is not None:
+        return ret(res)
 
     res = strony_regex.search(szczegoly)
     if res is not None:

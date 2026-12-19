@@ -392,7 +392,15 @@ class PublicationComparisonView(ListView):
         if dane_formularza and pole_do_usuniecia(praca, wiersz) is not None:
             # W PBN puste, w BPP wypełnione: „usuń w BPP” zamiast strzałki.
             roznica["usun"] = dane_formularza
-        elif not wiersz.mozna_przeniesc:
+        elif wiersz.mozna_przeniesc and wiersz.zastepuje:
+            # FD#739: zastąpienie streszczenia robi redaktor na ekranie
+            # „Wzbogać z PBN”, gdzie widzi, co i czym zastępuje.
+            roznica["bez_strzalki"] = (
+                "Streszczenie w BPP nie ma określonego języka — zastąpisz je "
+                "wersją z PBN na ekranie „Wzbogać z PBN” w formularzu rekordu."
+            )
+        elif not wiersz.mozna_przeniesc or wiersz.porzadkuje:
+            # Opcja porządkująca przy zgodnym polu (FD#739) to nie różnica.
             roznica["bez_strzalki"] = self._czemu_bez_strzalki([wiersz])
         elif dane_formularza:
             roznica["strzalka"] = {
@@ -543,14 +551,18 @@ class PublicationComparisonView(ListView):
         self._ostatnie_dane_pbn = (pbn_pub, dane)
         return dane
 
-    def _jezyk_dla_kodu(self, kod):
-        """Język BPP dla kodu z PBN — jedno wyszukiwanie na kod, nie na pracę."""
-        from importer_publikacji.wzbogacanie.pola import _znajdz_jezyk
+    @property
+    def _jezyk_dla_kodu(self):
+        """„Kod języka → język BPP” — jedno wyszukiwanie na kod, nie na pracę.
+        Także dla kodów wykrytych z treści streszczeń (FD#739): bez pamięci
+        przeliczenie tysięcy prac pytałoby bazę o język przy każdej pracy
+        ze streszczeniem bez języka (recenzja PR 1495)."""
+        from importer_publikacji.wzbogacanie.pola import JezykiZPamiecia
 
-        pamiec = self.__dict__.setdefault("_jezyki_wg_kodu", {})
-        if kod not in pamiec:
-            pamiec[kod] = _znajdz_jezyk(kod)
-        return pamiec[kod]
+        jezyki = self.__dict__.get("_jezyki")
+        if jezyki is None:
+            jezyki = self.__dict__["_jezyki"] = JezykiZPamiecia()
+        return jezyki
 
     def _roznice_silnika(self, bpp_pub, pbn_pub, field_name):
         """Różnice jednego pola wg reguł wzbogacania rekordu (FD#517) —
