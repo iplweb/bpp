@@ -51,8 +51,6 @@
     {% endif %}
 
     {% if object.stan == "określanie opcji importu" %}
-        {# szczegoly.js przechodzi pod ten adres od razu. #}
-        <div hidden data-import-przekieruj-url="{% url "import_dyscyplin:okresl_kolumny" object.pk %}"></div>
         <a href="{% url "import_dyscyplin:okresl_kolumny" object.pk %}">{% translate "Przejdź pod ten adres." %} </a>
     {% endif %}
 

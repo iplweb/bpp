@@ -1,24 +1,10 @@
 // Szczegóły importu dyscyplin (import_dyscyplin_detail.html): zlecenie
-// analizy/przetwarzania pliku, przejście do określania kolumn, tabele
-// DataTables wierszy, mignięcie po powiadomieniu, przyciski „integruj”
-// i linki filtrów. Przeniesione ze skryptów inline szablonu (CSP bez
+// analizy/przetwarzania pliku, tabele DataTables wierszy, mignięcie po
+// powiadomieniu, przyciski „integruj” i linki filtrów. Przeniesione ze skryptów inline szablonu (CSP bez
 // 'unsafe-inline'). Adresy z atrybutów data-* w szablonie, token CSRF
 // z atrybutu data-csrf tagu <script>.
 (function () {
     var csrf = document.currentScript.getAttribute("data-csrf");
-
-    // Stan „określanie opcji importu”: od razu na stronę kolumn.
-    var przekieruj = document.querySelector("[data-import-przekieruj-url]");
-    if (przekieruj) {
-        // Tylko adres z tej samej domeny (nie np. „javascript:”).
-        var cel = new URL(
-            przekieruj.getAttribute("data-import-przekieruj-url"),
-            location.href
-        );
-        if (cel.origin === location.origin) {
-            location.assign(cel.pathname + cel.search + cel.hash);
-        }
-    }
 
     $(document).ready(function () {
         // Stany „nowy” i „opcje importu określone”: okienko + zlecenie pracy.
