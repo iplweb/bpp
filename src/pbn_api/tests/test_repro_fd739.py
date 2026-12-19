@@ -3,6 +3,7 @@
 dopiero wysyłka do PBN."""
 
 import pytest
+from model_bakery import baker
 
 from pbn_api.adapters.wydawnictwo import WydawnictwoPBNAdapter
 
@@ -36,3 +37,28 @@ def test_strazniczy_inne_streszczenia_ida_bez_zmian(pbn_wydawnictwo_zwarte_ksiaz
     pbn_wydawnictwo_zwarte_ksiazka.streszczenia.create(streszczenie=zwykly)
 
     assert sorted(_teksty(pbn_wydawnictwo_zwarte_ksiazka)) == sorted([z_pbn, zwykly])
+
+
+def test_puste_po_zdjeciu_jats_nie_idzie_do_pbn(pbn_wydawnictwo_zwarte_ksiazka):
+    pbn_wydawnictwo_zwarte_ksiazka.streszczenia.create(
+        streszczenie="<jats:title>Abstract</jats:title><jats:p> </jats:p>"
+    )
+    pbn_wydawnictwo_zwarte_ksiazka.streszczenia.create(streszczenie="Tekst.")
+
+    assert _teksty(pbn_wydawnictwo_zwarte_ksiazka) == ["Tekst."]
+
+
+def test_jezyk_bez_odpowiednika_w_pbn_jak_jezyk_publikacji(
+    pbn_wydawnictwo_zwarte_ksiazka,
+):
+    """Język streszczenia (np. wykryty z treści) bez powiązania z PBN — do PBN
+    idzie z językiem publikacji zamiast błędu przy wysyłce."""
+    bez_pbn = baker.make("bpp.Jezyk", nazwa="Język bez PBN", pbn_uid=None)
+    pbn_wydawnictwo_zwarte_ksiazka.streszczenia.create(
+        streszczenie="Tekst.", jezyk_streszczenia=bez_pbn
+    )
+
+    ret = WydawnictwoPBNAdapter(pbn_wydawnictwo_zwarte_ksiazka).pbn_get_json()
+    assert ret["languageData"]["abstracts"] == [
+        {"lang": pbn_wydawnictwo_zwarte_ksiazka.jezyk.pbn_uid.code, "text": "Tekst."}
+    ]

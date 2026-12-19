@@ -99,7 +99,9 @@ wracasz do porównania i widzisz stan po zmianie.
       zamiast dokładać drugie.
 
     Streszczenie bez języka w innym języku (np. polskie, gdy źródło ma
-    angielskie) zostaje bez zmian.
+    angielskie) zostaje bez zmian, podobnie jak bardzo krótkie (poniżej
+    ok. 100 znaków), którego języka nie da się wiarygodnie rozpoznać —
+    przeniesienie dodaje wtedy streszczenie ze źródła obok.
 - **OpenAccess: data udostępnienia** to jeden wiersz dla pełnej daty
   albo samego miesiąca i roku (np. „11.2026”), zależnie od tego, co podaje
   PBN. Przeniesienie ustawia tę postać, którą ma PBN, a drugą czyści —

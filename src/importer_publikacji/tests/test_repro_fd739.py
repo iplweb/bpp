@@ -9,6 +9,7 @@
 """
 
 import copy
+import re
 
 import pytest
 from django.urls import reverse
@@ -236,8 +237,8 @@ def test_ekran_wzbogacania_opcja_jezyka_nie_jest_roznica(
 
     tresc = res.content.decode()
     assert res.status_code == 200
-    assert 'value="streszczenie-0:' in tresc
-    assert "data-porzadkuje" in tresc
+    # Atrybut na samym polu wyboru (napis „data-porzadkuje” jest też w JS).
+    assert re.search(r'<input[^>]*value="streszczenie-0:[^"]*" data-porzadkuje', tresc)
 
 
 # --- Druga runda (recenzja) --------------------------------------------------
@@ -296,3 +297,72 @@ def test_ustawienie_jezyka_nie_zmienia_tekstu(rekord, uczelnia, angielski):
 
     s = rekord.streszczenia.get()
     assert (s.streszczenie, s.jezyk_streszczenia) == (z_akapitami, angielski)
+
+
+# --- Trzecia runda (recenzja Codex) -----------------------------------------
+
+
+def test_crossref_przy_kilku_streszczeniach_zastepuje_to_bez_jezyka(
+    rekord, angielski, sample_crossref_data
+):
+    """Rekord ma polskie streszczenie (z językiem) i angielskie z CrossRef bez
+    języka; CrossRef daje zmienioną wersję angielskiego. Odpowiednik szukany
+    jest w języku wykrytym z treści — zastąpienie, nie trzecie streszczenie."""
+    polski = Jezyk.objects.get(skrot="pol.")
+    rekord.streszczenia.create(
+        streszczenie="Dorośli leczeni z powodu nowotworów hematologicznych mogą "
+        "doświadczać istotnych objawów stresu pourazowego w trakcie leczenia.",
+        jezyk_streszczenia=polski,
+    )
+    rekord.streszczenia.create(streszczenie=JATS_EN.replace("adult", "older adult"))
+    doi = "10.1234/fd739-c"
+    CrossrefAPICache.objects.create(
+        doi=doi, data=dict(sample_crossref_data, abstract=JATS_EN, DOI=doi)
+    )
+
+    w = porownaj(rekord, CrossRefProvider().fetch(doi), pola=["streszczenie"])
+    (wiersz,) = [x for x in w if x.klucz == "streszczenie-0"]
+
+    assert wiersz.status == ROZNE
+    assert "nie ma określonego języka" in wiersz.uwaga
+    zastosuj(rekord, w, [wiersz.wartosc_wyboru])
+    assert rekord.streszczenia.count() == 2
+    assert rekord.streszczenia.get(streszczenie=JATS_EN).jezyk_streszczenia == (
+        angielski
+    )
+
+
+def test_zmiana_rekordu_po_podgladzie_nie_zmienia_dodania_w_zastapienie(
+    rekord, uczelnia, angielski
+):
+    """Podgląd: „doda kolejne” (streszczenie w BPP ma język). Zanim redaktor
+    zatwierdzi, ktoś usuwa ten język — zatwierdzenie nie może teraz
+    zastąpić streszczenia, którego redaktor chciał nie ruszać."""
+    stare = rekord.streszczenia.create(
+        streszczenie=TEKST_EN.replace("adult", "older adult"),
+        jezyk_streszczenia=angielski,
+    )
+    podglad = _wiersze(rekord, uczelnia, abstracts={"eng": TEKST_EN})
+    (wiersz,) = [x for x in podglad if x.klucz.startswith("streszczenie")]
+    assert "doda kolejne" in wiersz.uwaga
+
+    rekord.streszczenia.filter(pk=stare.pk).update(jezyk_streszczenia=None)
+    teraz = _wiersze(rekord, uczelnia, abstracts={"eng": TEKST_EN})
+    zastosuj(rekord, teraz, [wiersz.wartosc_wyboru])
+
+    assert rekord.streszczenia.get(pk=stare.pk).streszczenie == stare.streszczenie
+
+
+def test_krotkie_streszczenie_bez_jezyka_nie_jest_zastepowane(
+    rekord, uczelnia, angielski
+):
+    """Za krótkie, żeby wiarygodnie rozpoznać język — zostaje, przeniesienie
+    dodaje streszczenie z PBN obok."""
+    rekord.streszczenia.create(streszczenie="Posttraumatic stress in adults.")
+
+    w = _wiersze(rekord, uczelnia, abstracts={"eng": TEKST_EN})
+    (wiersz,) = [x for x in w if x.klucz == "streszczenie-0"]
+
+    assert wiersz.status == BRAK_W_BPP
+    zastosuj(rekord, w, [wiersz.wartosc_wyboru])
+    assert rekord.streszczenia.count() == 2
