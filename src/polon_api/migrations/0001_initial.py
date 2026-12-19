@@ -12,7 +12,7 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ('bpp', '0589_autor_polon_id'),
+        ('bpp', '0590_autor_polon_id'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
