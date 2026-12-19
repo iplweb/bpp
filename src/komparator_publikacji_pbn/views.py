@@ -28,7 +28,12 @@ from bpp.util.uczelnia_scope import (
 from ewaluacja_common.okres import lata_okresu
 from importer_publikacji.providers.pbn import publikacja_z_obiektu_wersji
 from importer_publikacji.wzbogacanie import zrodla
-from importer_publikacji.wzbogacanie.pola import PUSTE, ZGODNE, porownaj
+from importer_publikacji.wzbogacanie.pola import (
+    BRAK_W_ZRODLE,
+    PUSTE,
+    ZGODNE,
+    porownaj,
+)
 from pbn_api.models import Publication
 from pbn_downloader_app.freshness import is_pbn_publications_data_fresh
 
@@ -459,6 +464,13 @@ class PublicationComparisonView(ListView):
             return (
                 "Tej wartości nie ma w danych samej pracy w PBN (pochodzi np. "
                 "z książki nadrzędnej) — jeśli pasuje, wpisz ją ręcznie."
+            )
+        if all(w.status == BRAK_W_ZRODLE for w in wiersze):
+            # FD#744: puste pole w PBN to nie „inny zapis” — strzałka tylko
+            # wpisuje wartości z PBN, niczego w BPP nie czyści.
+            return (
+                "W PBN to pole jest puste — strzałka niczego w BPP nie usuwa. "
+                "Jeśli wartości w BPP ma nie być, usuń ją w rekordzie ręcznie."
             )
         if all(not w.rozni_sie for w in wiersze):
             return (

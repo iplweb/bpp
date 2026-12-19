@@ -15,3 +15,6 @@ ustawi: …”, który zniknął). Zapis nadal idzie przez „Wzbogać z PBN” 
 samymi uprawnieniami i wpisem w historii rekordu. Kliknięcie strzałki na
 liście otwartej przed aktualizacją systemu niczego nie zmienia — pojawia się
 prośba o odświeżenie strony.
+Gdy pole jest puste w PBN, a wypełnione w BPP (np. e-ISSN), przy różnicy
+widać teraz „W PBN to pole jest puste — strzałka niczego w BPP nie usuwa”
+zamiast mylącego „Różni się tylko zapis…”.

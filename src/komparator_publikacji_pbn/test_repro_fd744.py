@@ -170,6 +170,35 @@ def test_strzalka_przenosi_tylko_kliknieta_roznice(admin_client, uczelnia):
 
 
 @pytest.mark.django_db
+def test_puste_pole_w_pbn_nie_jest_innym_zapisem(admin_client, uczelnia):
+    """e-ISSN pusty w PBN, a wypełniony w BPP: bez strzałki i bez mylącego
+    „różni się tylko zapis” — strzałka niczego w BPP nie czyści."""
+    _praca(
+        uczelnia,
+        [
+            {
+                "current": True,
+                "object": {
+                    "title": "Ta sama",
+                    "year": 2023,
+                    "journal": {"issn": "1234-5678"},
+                },
+            }
+        ],
+        tytul_oryginalny="Ta sama",
+        issn="",
+        e_issn="8765-4321",
+    )
+    core.przelicz()
+
+    res = admin_client.get(URL + "?fields=issn")
+    assert "strzalka" in _roznica(res, "ISSN")
+    e_issn = _roznica(res, "e-ISSN")
+    assert "strzalka" not in e_issn
+    assert "W PBN to pole jest puste" in e_issn["bez_strzalki"]
+
+
+@pytest.mark.django_db
 def test_wyniki_sprzed_poprawki_bez_klucza_wiersza(admin_client, uczelnia):
     """Strażnik: wyniki przeliczenia sprzed poprawki (różnice bez klucza
     wiersza) nadal dostają strzałkę, a po zapisie — „✓ ustawiono”."""
