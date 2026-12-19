@@ -58,10 +58,14 @@ def _po_angielsku(client):
 
 @pytest.fixture
 def jezyki():
-    polski = Jezyk.objects.get(skrot="pol.")
+    # Słownik bywa wyczyszczony przez wcześniejsze testy (TRUNCATE) — stąd
+    # ``get_or_create`` zamiast ``get``.
+    polski, _ = Jezyk.objects.get_or_create(skrot="pol.", defaults={"nazwa": "polski"})
     polski.nazwa_en = "Polish"
     polski.save()
-    angielski = Jezyk.objects.get(skrot="ang.")
+    angielski, _ = Jezyk.objects.get_or_create(
+        skrot="ang.", defaults={"nazwa": "angielski"}
+    )
     angielski.nazwa_en = "English"
     angielski.pbn_uid = baker.make("pbn_api.Language", code="eng")
     angielski.save()
