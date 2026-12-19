@@ -140,7 +140,7 @@ class PolonToken(models.Model):
     """Połączenie JEDNEGO użytkownika BPP z API POL-on 2.
 
     Każdy użytkownik loguje się do POL-on sam (login MCL, hasło, kod OTP)
-    — jak do PBN (:attr:`bpp.models.BppUser.pbn_token`). Przechowujemy
+    — jak do PBN (:class:`bpp.models.PBNTokenUzytkownika`). Przechowujemy
     WYŁĄCZNIE refresh token (offline, ważny 30 dni od ostatniego użycia),
     zaszyfrowany (:class:`bpp.fields.EncryptedTextField`). Hasła ani kodu
     OTP nie zapisujemy nigdzie.
