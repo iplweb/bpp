@@ -9,6 +9,7 @@ z nich przestaje obowiązywać. Trzymana jest w ``ImportedAuthor.pochodzenie``.
 """
 
 from django.core.exceptions import ValidationError
+from django.utils.translation import gettext as _
 
 from bpp import const
 from import_common.core.autor import PEWNOSC_MIN_AUTOMATYCZNA
@@ -86,12 +87,12 @@ def komunikat(problemy) -> str:
         f"(PBN UID {i.matched_autor.pbn_uid_id})"
         for i in problemy
     )
-    return (
+    return _(
         "Autor w BPP ma inny PBN UID niż osoba w danych pracy — to nie jest "
         "dopasowanie. W kroku „Autorzy” kliknij „Edytuj” i wybierz właściwego "
         "autora albo zaznacz „Tak, wybieram osobę z innym PBN UID”: "
-        f"{lista}."
-    )
+        "%(lista)s."
+    ) % {"lista": lista}
 
 
 def waliduj_pbn_uid_sesji(session) -> None:

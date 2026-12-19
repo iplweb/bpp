@@ -1,23 +1,23 @@
 {% extends "base.html" %}
+{% load i18n %}
 {# Strona demo konfiguratora wyglądu: wszystkie rodzaje komunikatów, przycisków i pól w jednym miejscu. #}
 
-{% block extratitle %}Komunikaty i przyciski — podgląd motywu{% endblock %}
+{% block extratitle %}{% translate "Komunikaty i przyciski — podgląd motywu" %}{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li class="current">Komunikaty i przyciski</li>
+    <li class="current">{% translate "Komunikaty i przyciski" %}</li>
 {% endblock %}
 
 {% block content %}
     <h1>Komunikaty i przyciski</h1>
     <p>
-        Przykładowa strona konfiguratora wyglądu. Komunikaty u góry strony
-        pojawiają się po zapisaniu zmian, błędach itp.
+        {% translate "Przykładowa strona konfiguratora wyglądu. Komunikaty u góry strony pojawiają się po zapisaniu zmian, błędach itp." %}
     </p>
 
-    <h2>Komunikaty w treści</h2>
+    <h2>{% translate "Komunikaty w treści" %}</h2>
     {% for klasa, opis in komunikaty %}
-        <div class="callout {{ klasa }}">{{ opis }} <a href="#">Przykładowy link</a>.</div>
+        <div class="callout {{ klasa }}">{{ opis }} <a href="#">{% translate "Przykładowy link" %}</a>.</div>
     {% endfor %}
 
     <h2>Przyciski</h2>
@@ -32,16 +32,16 @@
         {% endfor %}
     </p>
     <p>
-        <a href="#" class="button small">Mały</a>
-        <a href="#" class="button">Zwykły</a>
-        <a href="#" class="button large">Duży</a>
-        <a href="#" class="button disabled" aria-disabled="true">Nieaktywny</a>
+        <a href="#" class="button small">{% translate "Mały" %}</a>
+        <a href="#" class="button">{% translate "Zwykły" %}</a>
+        <a href="#" class="button large">{% translate "Duży" %}</a>
+        <a href="#" class="button disabled" aria-disabled="true">{% translate "Nieaktywny" %}</a>
         <button type="button" class="button">Przycisk formularza</button>
     </p>
     <p>
-        <a href="#" class="main-page-button-primary">Masz nową publikację? Zgłoś ją do bazy!</a>
-        <a href="#" class="main-page-button-secondary">Przeglądaj najnowsze prace</a>
-        <a href="#" class="edit-button">Edytuj</a>
+        <a href="#" class="main-page-button-primary">{% translate "Masz nową publikację? Zgłoś ją do bazy!" %}</a>
+        <a href="#" class="main-page-button-secondary">{% translate "Przeglądaj najnowsze prace" %}</a>
+        <a href="#" class="edit-button">{% translate "Edytuj" %}</a>
     </p>
 
     <h2>Etykiety</h2>
@@ -55,10 +55,10 @@
     <form action="#" onsubmit="return false;">
         <div class="grid-x grid-margin-x">
             <div class="cell medium-4">
-                <label>Tytuł pracy <input type="text" placeholder="Wpisz tytuł…"></label>
+                <label>{% translate "Tytuł pracy" %} <input type="text" placeholder="{% translate 'Wpisz tytuł…' %}"></label>
             </div>
             <div class="cell medium-4">
-                <label>Rok
+                <label>{% translate "Rok" %}
                     <select><option>2026</option><option>2025</option></select>
                 </label>
             </div>
@@ -71,7 +71,7 @@
 
     <h2>Karta</h2>
     <div class="card" style="max-width: 24rem;">
-        <div class="card-divider">Nagłówek karty</div>
-        <div class="card-section">Treść karty z przykładowym tekstem.</div>
+        <div class="card-divider">{% translate "Nagłówek karty" %}</div>
+        <div class="card-section">{% translate "Treść karty z przykładowym tekstem." %}</div>
     </div>
 {% endblock %}

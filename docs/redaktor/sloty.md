@@ -133,7 +133,9 @@ Gdy system aktualizuje już istniejącego pracownika:
   ewaluacji jakości działalności naukowej („Wartości liczb √k/m i k/m ustala się z dokładnością
   do czterech miejsc po przecinku”). Przykład: redakcja monografii za 20 pkt, 6 redaktorów,
   1 z danej dyscypliny: √(1/6) = 0,4082, więc PKd = 20 × 0,4082 = 8,1640 (a nie 8,1650,
-  co wyszłoby z niezaokrąglonego pierwiastka). Wyniki (punkty, sloty) zapisywane są
+  co wyszłoby z niezaokrąglonego pierwiastka). Tak samo dla k/m: artykuł za 20 pkt,
+  7 autorów, 1 z danej dyscypliny: k/m = 1/7 = 0,1429, więc PKd = 20 × 0,1429 = 2,8580
+  (a nie 2,8571, co wyszłoby z dzielenia 20 / 7). Wyniki (punkty, sloty) zapisywane są
   z dokładnością do czterech miejsc po przecinku.
 
 ### Próg nr 1

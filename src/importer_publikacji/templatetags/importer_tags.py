@@ -1,10 +1,12 @@
 import json
 import re
+from urllib.parse import urlencode
 
 from django import template
 from django.urls import NoReverseMatch, reverse
 from django.utils.html import conditional_escape
 from django.utils.safestring import mark_safe
+from django.utils.translation import gettext as _
 
 register = template.Library()
 
@@ -120,10 +122,10 @@ def podstawa_dopasowania(author):
     ):
         return ""
     if author.pbn_uid and autor.pbn_uid_id == author.pbn_uid:
-        return "po identyfikatorze PBN"
+        return _("po identyfikatorze PBN")
     if author.orcid and (autor.orcid or "").strip().upper() == author.orcid.upper():
-        return "po ORCID"
-    return "po imieniu i nazwisku"
+        return _("po ORCID")
+    return _("po imieniu i nazwisku")
 
 
 @register.filter(name="tytul_w_zrodle")
@@ -276,3 +278,37 @@ def kroki_zadania(session):
 
     etap = "tworzenie" if _tworzenie_pracy(session) else "dane"
     return kroki_importu(session, etap, htmx=False)
+
+
+@register.simple_tag(takes_context=True)
+def pozycje_importera_dla_admina(context):
+    """Pozycje rozwijanego menu przy przycisku „Dodaj …” na liście wydawnictw
+    w adminie: każdy kafelek strony głównej importera publikacji, w tej samej
+    kolejności, plus „Import wielu DOI”. Pusta lista, gdy użytkownik nie ma
+    dostępu do importera — wtedy zostaje zwykły przycisk „Dodaj”."""
+    from importer_publikacji.permissions import moze_uzywac_importera
+    from importer_publikacji.providers import get_providers_metadata
+
+    request = context.get("request")
+    if request is None or not moze_uzywac_importera(request.user):
+        return []
+
+    index = reverse("importer_publikacji:index")
+    pozycje = [
+        {
+            "provider": p["name"],
+            "tytul": p["choice_label"],
+            "opis": p["landing_caption"],
+            "url": index + "?" + urlencode({"provider": p["name"]}),
+        }
+        for p in get_providers_metadata().values()
+    ]
+    pozycje.append(
+        {
+            "provider": "",
+            "tytul": "Import wielu DOI",
+            "opis": "Wklej listę numerów DOI — dane pobiorą się w tle.",
+            "url": reverse("importer_publikacji:wiele-doi"),
+        }
+    )
+    return pozycje

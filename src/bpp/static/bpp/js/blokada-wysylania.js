@@ -23,14 +23,23 @@
  * nie zostaje zablokowany.
  */
 (function () {
+
     "use strict";
+
+    // FD 669: teksty po polsku jako msgid; po angielsku z katalogu
+    // jsi18n-en.js (window.gettext).
+    function _(tekst) {
+        return window.gettext ? window.gettext(tekst) : tekst;
+    }
 
     // Gdyby strona jednak nie odeszła (np. zerwane połączenie, przerwane
     // ładowanie), formularz sam wraca do użytku.
     var ODBLOKUJ_PO_MS = 60000;
-    var BLAD = "Błąd, pliku nie pobrano. Spróbuj ponownie.";
-    var BLAD_DOSTEPU = "Błąd, pliku nie pobrano. Brak dostępu — jeśli sesja " +
-        "wygasła, zaloguj się ponownie (np. w nowej karcie) i spróbuj jeszcze raz.";
+    var BLAD = _("Błąd, pliku nie pobrano. Spróbuj ponownie.");
+    var BLAD_DOSTEPU = _(
+        "Błąd, pliku nie pobrano. Brak dostępu — jeśli sesja " +
+        "wygasła, zaloguj się ponownie (np. w nowej karcie) i spróbuj jeszcze raz."
+    );
     var NAGLOWEK_POBIERANIA = "X-BPP-Pobieranie";
     // Firefox i Safari przerywają żądanie, zanim strona faktycznie odejdzie.
     var CZEKAJ_NA_ODEJSCIE_MS = 3000;
@@ -147,7 +156,7 @@
     }
 
     function stanPrzygotowywania(przycisk) {
-        var napis = "Przygotowuję…";
+        var napis = _("Przygotowuję…");
         if (przycisk.tagName === "INPUT") {
             var wartosc = przycisk.value;
             przycisk.value = napis;
@@ -181,7 +190,7 @@
         var tresc = document.createElement("span");
         var zamknij = document.createElement("button");
         zamknij.type = "button";
-        zamknij.setAttribute("aria-label", "Zamknij komunikat");
+        zamknij.setAttribute("aria-label", _("Zamknij komunikat"));
         zamknij.textContent = "×";
         zamknij.style.cssText = "all:unset;cursor:pointer;float:right;" +
             "margin-left:12px;font-size:1.3em;line-height:1;outline:revert";

@@ -8,6 +8,7 @@ from datetime import datetime
 import requests
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
+from django.utils.translation import gettext
 
 from pbn_api.exceptions import (
     AccessDeniedException,
@@ -40,22 +41,22 @@ class WersjaPBN:
     @property
     def data_tekst(self):
         if self.data is None:
-            return "bez daty"
+            return gettext("bez daty")
         return timezone.localtime(self.data).strftime("%d.%m.%Y, %H:%M")
 
     @property
     def oznaczenia(self):
         wynik = []
         if self.biezaca:
-            wynik.append("najnowsza w PBN")
+            wynik.append(gettext("najnowsza w PBN"))
         if self.przypieta:
-            wynik.append("przypięta na profilu instytucji")
+            wynik.append(gettext("przypięta na profilu instytucji"))
         return wynik
 
     @property
     def opis(self):
         """„z 12.03.2024, 10:15 (najnowsza w PBN)” — do list i historii."""
-        opis = f"z {self.data_tekst}"
+        opis = gettext("z %(data)s") % {"data": self.data_tekst}
         if self.oznaczenia:
             opis += f" ({', '.join(self.oznaczenia)})"
         return opis
@@ -247,23 +248,27 @@ def _klient_pbn_bez_ponowien(uczelnia, pbn_token=""):
 
     class TransportBezPonowien(RequestsTransport):
         def _make_get_request_with_retry(self, url, headers, max_retries=1):
-            return requests.get(
-                self.base_url + url, headers=headers, timeout=self.timeout
-            )
+            from ..pbn_siec import bezpieczny_get_pbn
+
+            return bezpieczny_get_pbn(self, url, headers)
 
         def authorize(self, base_url, app_id, app_token):
             if self.access_token:
                 return True
             raise AccessDeniedException(base_url, "Brak tokenu użytkownika PBN.")
 
-    return PBNClient(
-        TransportBezPonowien(
-            uczelnia.pbn_app_name,
-            uczelnia.pbn_app_token,
-            uczelnia.pbn_api_root,
-            user_token=pbn_token or None,
-            timeout=LIMIT_CZASU_PBN,
-            reporter=bpp_reporter,
+    from ..pbn_siec import utwardz_klienta_pbn
+
+    return utwardz_klienta_pbn(
+        PBNClient(
+            TransportBezPonowien(
+                uczelnia.pbn_app_name,
+                uczelnia.pbn_app_token,
+                uczelnia.pbn_api_root,
+                user_token=pbn_token or None,
+                timeout=LIMIT_CZASU_PBN,
+                reporter=bpp_reporter,
+            )
         )
     )
 
@@ -275,8 +280,12 @@ def odswiez_z_pbn(rekord, uczelnia) -> str:
     from pbn_api.models import Publication
     from pbn_integrator.utils.mongodb_ops import zapisz_mongodb
 
+    from ..pbn_siec import pbn_uid_lub_none
+
     if not rekord.pbn_uid_id:
         return "Rekord nie ma odpowiednika w PBN."
+    if pbn_uid_lub_none(rekord.pbn_uid_id) is None:
+        return "Rekord ma niepoprawny PBN UID."
     try:
         client = _klient_pbn_bez_ponowien(uczelnia)
     except ValueError:
@@ -325,8 +334,12 @@ def odswiez_profil_instytucji_z_pbn(rekord, uczelnia, pbn_token) -> str:
     from pbn_api.models import PublikacjaInstytucji_V2
     from pbn_integrator.utils import zapisz_publikacje_instytucji_v2
 
+    from ..pbn_siec import pbn_uid_lub_none
+
     if not rekord.pbn_uid_id or uczelnia is None or not uczelnia.pbn_uid_id:
         return ""
+    if pbn_uid_lub_none(rekord.pbn_uid_id) is None:
+        return "Rekord ma niepoprawny PBN UID."
     if not pbn_token:
         return (
             "Oznaczenie wersji przypiętej na profilu instytucji odświeża się "
@@ -434,7 +447,7 @@ def pobierz_z_pbn(rekord, uczelnia, wersja=None, pbn_publication=None) -> DaneZr
 
     dane = DaneZrodla(PBN)
     if not rekord.pbn_uid_id:
-        dane.blad = (
+        dane.blad = gettext(
             "Rekord nie ma odpowiednika w PBN. Wskaż go w polu „Odpowiednik "
             "w PBN” i zapisz rekord, a potem spróbuj ponownie."
         )
@@ -448,11 +461,13 @@ def pobierz_z_pbn(rekord, uczelnia, wersja=None, pbn_publication=None) -> DaneZr
 
     dane.wersje = wersje_pbn(pbn_publication, uczelnia)
     if not dane.wersje:
-        dane.blad = "Lokalna kopia tej publikacji z PBN nie zawiera żadnej wersji."
+        dane.blad = gettext(
+            "Lokalna kopia tej publikacji z PBN nie zawiera żadnej wersji."
+        )
         return dane
     dane.wersja = _wybierz_wersje(dane.wersje, wersja)
     if dane.wersja is None:
-        dane.blad = (
+        dane.blad = gettext(
             "Nie ma już takiej wersji tej publikacji w PBN — wybierz inną z listy."
         )
         return dane

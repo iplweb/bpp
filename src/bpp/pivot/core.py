@@ -240,7 +240,9 @@ class PivotResult:
             wiersze = list(page_obj.object_list)
 
         out = {
-            "row_header": self.row_dim.label,
+            # str(): etykiety wymiarów są tłumaczone (leniwe), a tabela idzie
+            # też do eksportu CSV/XLSX.
+            "row_header": str(self.row_dim.label),
             "col_headers": [label for _, label in self.cols],
             "has_cols": bool(self.cols),
             "rows": [

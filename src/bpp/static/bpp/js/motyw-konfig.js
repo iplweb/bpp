@@ -33,7 +33,7 @@
     var ALERT = "#cc4b37";
 
     var PROG_KONTRASTU = 4.5;
-    // Elementy graficzne (ikona UserWay: biały symbol na kolorowym kole).
+    // Elementy graficzne (słupki wykresów, szare opisy na tle).
     var PROG_KONTRASTU_GRAFIKI = 3;
 
     // Obrazek tła trafia do CSS-a jako data URL — limit trzyma wielkość
@@ -168,6 +168,15 @@
     }
 
     // --- Schemat -----------------------------------------------------------------
+
+    // Warianty przełącznika języka, które pokazują flagę języka angielskiego.
+    var WARIANTY_JEZYKA_Z_FLAGA = [
+        "flaga_nad_kodem",
+        "flaga_kod_w_ramce",
+        "nazwa",
+        "lista",
+        "flaga_kod_kreska",
+    ];
 
     // Kolejność = kolejność pól w konfiguratorze. `pokaz` — pole widoczne
     // tylko przy danej wartości innego pola.
@@ -315,6 +324,21 @@
                 ["wiekszy", "Większa"],
             ],
             domyslnie: "standardowy",
+        },
+        {
+            klucz: "szerokosc_tresci",
+            typ: "wybor",
+            grupa: "Układ",
+            etykieta: "Szerokość treści",
+            opis:
+                "Jak szeroko rozkłada się treść na dużych monitorach. Standardowa " +
+                "to 1200 px (jak dotąd), szeroka 1600 px. Na mniejszych " +
+                "ekranach bez różnicy.",
+            opcje: [
+                ["standardowa", "Standardowa (1200 px)"],
+                ["szeroka", "Szeroka (1600 px)"],
+            ],
+            domyslnie: "standardowa",
         },
         {
             klucz: "naglowki",
@@ -479,6 +503,46 @@
             grupa: "Menu",
             etykieta: "Szerokość logo uczelni (px przy wysokości 28 px)",
             domyslnie: 0,
+        },
+        {
+            // Wariant pokazuje CSS (_przelacznik-jezyka.scss) — szablon ma
+            // wszystkie części naraz, więc podgląd działa bez serwera.
+            klucz: "przelacznik_jezyka",
+            typ: "wybor",
+            grupa: "Menu",
+            etykieta: "Przełącznik języka (polski / angielski)",
+            opis:
+                "Odnośnik do wersji angielskiej (na stronie angielskiej — do " +
+                "polskiej), obok przełącznika trybu jasny/ciemny.",
+            opcje: [
+                ["flaga_nad_kodem", "Flaga nad kodem języka (domyślny)"],
+                ["kod_w_ramce", "Sam kod języka w ramce"],
+                ["flaga_kod_w_ramce", "Flaga i kod w ramce, jak przycisk"],
+                ["glob_kod", "Globus i kod języka"],
+                ["segment", "Oba języki obok siebie: „PL | EN”"],
+                ["nazwa", "Nazwa języka słownie z małą flagą („English”)"],
+                ["dymki", "Ikona dwóch dymków z kodami języków"],
+                ["plakietka", "Kod na plakietce w kolorze głównym"],
+                ["lista", "Lista rozwijana: globus i bieżący język"],
+                ["flaga_kod_kreska", "Flaga i kod, oddzielone kreską"],
+            ],
+            domyslnie: "flaga_nad_kodem",
+        },
+        {
+            klucz: "flaga_angielska",
+            typ: "wybor",
+            grupa: "Menu",
+            etykieta: "Flaga języka angielskiego",
+            opis: "Którą flagą przełącznik oznacza wersję angielską.",
+            pokaz: function (k) {
+                return WARIANTY_JEZYKA_Z_FLAGA.indexOf(k.przelacznik_jezyka) !== -1;
+            },
+            opcje: [
+                ["gb", "Brytyjska"],
+                ["us", "Amerykańska"],
+                ["gb-us", "Pół brytyjska, pół amerykańska"],
+            ],
+            domyslnie: "gb",
         },
         {
             klucz: "zaokraglenia",
@@ -758,6 +822,28 @@
             domyslnie: "",
         },
         {
+            // FD#635: wygląd liczników. Które liczniki — wybiera się w Uczelni
+            // (pole „Liczniki na stronie głównej”); strona renderuje wszystkie
+            // wersje, CSS pokazuje tę jedną ($cfg-liczniki-styl, uczelnia.scss).
+            klucz: "liczniki_styl",
+            typ: "wybor",
+            grupa: "Strona główna i wykresy",
+            etykieta: "Liczniki na stronie głównej",
+            opis:
+                "Które liczby pokazać, wybiera się w danych uczelni (Redagowanie → " +
+                "Struktura → Uczelnia, pole „Liczniki na stronie głównej”). " +
+                "Bez wybranych liczników ta opcja niczego nie zmienia.",
+            opcje: [
+                ["karty", "Karty"],
+                ["kafle", "Liczby w kafelkach „Przeglądaj bazę publikacji”"],
+                ["pasek", "Pasek w kolorze głównym"],
+                ["zdanie", "Jedno zdanie"],
+                ["duza", "Duża liczba publikacji"],
+                ["pigulki", "Pigułki"],
+            ],
+            domyslnie: "karty",
+        },
+        {
             klucz: "importer_przyciski",
             typ: "wybor",
             grupa: "Importer publikacji",
@@ -833,45 +919,6 @@
             ],
             pokaz: maObraz,
             domyslnie: "30",
-        },
-        {
-            klucz: "userway",
-            typ: "tak_nie",
-            grupa: "Przycisk dostępności (UserWay)",
-            etykieta: "Pokaż przycisk dostępności UserWay",
-            opis:
-                "Zewnętrzna nakładka (skrypt z serwerów UserWay). Wyłączona — skrypt " +
-                "w ogóle się nie wczytuje. Dostępność strony (WCAG) zapewnia sama " +
-                "strona, nie nakładka.",
-            domyslnie: true,
-        },
-        {
-            klucz: "kolor_userway",
-            typ: "kolor_auto",
-            grupa: "Przycisk dostępności (UserWay)",
-            etykieta: "Kolor przycisku",
-            pokaz: function (k) {
-                return k.userway !== false;
-            },
-            opis: "Okrągły przycisk z ludzikiem, który otwiera ustawienia dostępności.",
-            auto: "Taki sam jak kolor główny",
-            domyslnie: "",
-        },
-        {
-            klucz: "cien_userway",
-            typ: "wybor",
-            grupa: "Przycisk dostępności (UserWay)",
-            etykieta: "Cień przycisku",
-            pokaz: function (k) {
-                return k.userway !== false;
-            },
-            opcje: [
-                ["brak", "Brak"],
-                ["delikatny", "Delikatny"],
-                ["wyrazny", "Wyraźny"],
-                ["mocny", "Mocny"],
-            ],
-            domyslnie: "brak",
         },
     ];
 
@@ -1001,7 +1048,6 @@
                 kafle_styl: "wypelnione",
                 okruszki_tlo: "jak_pasek",
                 stopka_tlo: "jak_pasek",
-                cien_userway: "wyrazny",
             },
         },
         {
@@ -1119,7 +1165,6 @@
                 kolor_komunikatu_ostrzezenie: "#8a4b00",
                 kolor_komunikatu_blad: "#b00020",
                 kolor_wykresow: "#0033cc",
-                cien_userway: "wyrazny",
             },
         },
         {
@@ -1150,8 +1195,6 @@
                 stopka_tlo: "wlasny",
                 stopka_kolor: "#f3e8ff",
                 kolor_wykresow: "#a855f7",
-                kolor_userway: "#db2777",
-                cien_userway: "delikatny",
             },
         },
         {
@@ -1179,7 +1222,6 @@
                 okruszki_kolor: "#f4efe1",
                 stopka_tlo: "jak_pasek",
                 kolor_wykresow: "#8a6d1f",
-                kolor_userway: "#8a6d1f",
             },
         },
         {
@@ -1263,8 +1305,6 @@
                 okruszki_kolor: "#fff4ec",
                 stopka_tlo: "wlasny",
                 stopka_kolor: "#1f2937",
-                kolor_userway: "#0f766e",
-                cien_userway: "wyrazny",
             },
         },
     ];
@@ -1407,10 +1447,6 @@
         return BIALY;
     }
 
-    function kolorUserway(k) {
-        return k.kolor_userway || k.kolor_glowny;
-    }
-
     var RE_NAZWA = /^[a-z0-9][a-z0-9-]{1,40}$/;
     // Napis trafia do CSS (`content: "…"`), więc bez cudzysłowów i ukośników.
     var RE_NAPIS = /^[A-Za-z0-9ĄĆĘŁŃÓŚŹŻąćęłńóśźż .&-]{1,20}$/;
@@ -1418,6 +1454,12 @@
     // Zwraca listę błędów [{pole, komunikat, poprawka?}]. Pusta = konfig OK.
     // `poprawka` to wartość, którą konfigurator może podstawić jednym
     // kliknięciem.
+    // Pola usuniętych opcji. Zostają w konfigach zapisanych przez starsze
+    // wersje BPP — pomijamy je (normalizuj ich nie przepisuje), żeby te
+    // motywy dało się przebudować po aktualizacji (odswiez_motywy).
+    // UserWay: zastąpiony panelem ułatwień dostępu (panel_dostepnosci.html).
+    var WYCOFANE = ["userway", "kolor_userway", "cien_userway"];
+
     function waliduj(konfig, opcje) {
         opcje = opcje || {};
         var k = normalizuj(konfig);
@@ -1441,7 +1483,7 @@
 
         if (konfig) {
             Object.keys(konfig).forEach(function (klucz) {
-                if (!(klucz in DOMYSLNE)) {
+                if (!(klucz in DOMYSLNE) && WYCOFANE.indexOf(klucz) === -1) {
                     bledy.push({
                         pole: klucz,
                         komunikat: "Nieznane pole konfiguracji: " + klucz + ".",
@@ -1582,27 +1624,6 @@
                     poprawka: przyciemnijDoKontrastu(
                         k.kolor_wykresow,
                         [BIALY, tloW],
-                        PROG_KONTRASTU_GRAFIKI,
-                    ),
-                });
-            }
-        }
-
-        // Ikona UserWay: biały symbol na kolorowym kole (element graficzny, 3:1).
-        // Gdy kolor „jak główny”, sprawdza go już reguła wyżej (4.5:1).
-        if (k.kolor_userway && RE_KOLOR.test(k.kolor_userway)) {
-            var ku = kontrast(BIALY, k.kolor_userway);
-            if (ku < PROG_KONTRASTU_GRAFIKI) {
-                bledy.push({
-                    pole: "kolor_userway",
-                    komunikat:
-                        "Kolor przycisku dostępności jest za jasny — biały ludzik " +
-                        "byłby słabo widoczny (kontrast " +
-                        ku.toFixed(1) +
-                        ":1, wymagane 3:1).",
-                    poprawka: przyciemnijDoKontrastu(
-                        k.kolor_userway,
-                        [BIALY],
                         PROG_KONTRASTU_GRAFIKI,
                     ),
                 });
@@ -1782,7 +1803,6 @@
             czcionkiWebUrl: nazwyWeb.length
                 ? adresCzcionekWeb(nazwyWeb, k.zrodlo_czcionek)
                 : null,
-            kolorUserway: kolorUserway(k),
             komunikaty: komunikaty,
             kafleTekst: tekstNaTle(k.kolor_glowny),
             okruszki: pasekZTlem(k, k.okruszki_tlo, k.okruszki_kolor),
@@ -1809,6 +1829,26 @@
 
     function str(s) {
         return '"' + s + '"';
+    }
+
+    // Zmienne Foundation ograniczające szerokość treści (.grid-container,
+    // .row, <hr>). Standardowa (i brak klucza w starym motywie) — pusty
+    // napis, zostaje rem-calc(1200) z _settings.scss. Modale
+    // (`$reveal-max-width`) celowo bez zmian.
+    function szerokoscTresciScss(k) {
+        if (k.szerokosc_tresci !== "szeroka") {
+            return "";
+        }
+        // Jak rem-calc(1600): rem od $global-font-size (92% albo 100%
+        // z 16 px), żeby szerokość rosła z czcionką jak standardowa.
+        var podstawa = 16 * (k.rozmiar_tekstu === "wiekszy" ? 1 : 0.92);
+        var wartosc = Math.round((1600 / podstawa) * 10000) / 10000 + "rem";
+        return ["$grid-container", "$grid-row-width", "$hr-width"]
+            .map(function (z) {
+                return z + ": " + wartosc + ";";
+            })
+            .concat(["$cfg-szeroka-tresc: true;"])
+            .join("\n");
     }
 
     // Punkt wejścia SCSS dla danego konfiga. Kompilować z loadPaths:
@@ -1844,6 +1884,7 @@
             "$header-font-family: " + w.czcionkaNaglowkow.rodzina + ";",
             "$global-radius: " + promien + ";",
             "$header-font-weight: " + (k.naglowki === "pogrubione" ? "600" : "normal") + ";",
+            szerokoscTresciScss(k),
             "",
             "$cfg-czcionki-lokalne: (" + lokalne.join(", ") + (lokalne.length === 1 ? "," : "") + ");",
             "$cfg-naglowek: " + k.kolor_naglowka + ";",
@@ -1857,9 +1898,6 @@
             '$cfg-przyciski-styl: "' + k.przyciski_styl + '";',
             "$cfg-teksty-przyciskow: " + mapaScss(w.tekstyPrzyciskow) + ";",
             "$cfg-tlo-szare: " + (k.tlo_strony === "szare" || k.tlo_strony === "wlasne") + ";",
-            "$cfg-userway-kolor: " + w.kolorUserway + ";",
-            "$cfg-userway-cien: " + CIENIE[k.cien_userway] + ";",
-            "$cfg-userway: " + (k.userway !== false) + ";",
             "$cfg-tlo-obraz: " + (k.tlo_obraz ? str(k.tlo_obraz) : "null") + ";",
             "$cfg-tlo-pozycja: " + TLO_POZYCJE[k.tlo_pozycja] + ";",
             '$cfg-tlo-tryb: "' + k.tlo_pozycja + '";',
@@ -1876,11 +1914,14 @@
             "$cfg-napis-wlasny: " + str(k.napis_w_pasku === "wlasny" ? k.napis_wlasny : "") + ";",
             "$cfg-logo-uczelni: " + (k.logo_uczelni ? str(k.logo_uczelni) : "null") + ";",
             "$cfg-logo-uczelni-szerokosc: " + Math.round(k.logo_uczelni_szerokosc || 28) + "px;",
+            '$cfg-przelacznik-jezyka: "' + k.przelacznik_jezyka + '";',
+            '$cfg-flaga-angielska: "' + k.flaga_angielska + '";',
             '$cfg-kafle-styl: "' + k.kafle_styl + '";',
             '$cfg-kafle-efekt: "' + k.kafle_efekt + '";',
             "$cfg-kafle-swiatlo-kolor: " + (k.kafle_swiatlo_kolor || "null") + ";",
             '$cfg-kafle-faktura: "' + k.kafle_faktura + '";',
             '$cfg-kafle-cien: "' + k.kafle_cien + '";',
+            '$cfg-liczniki-styl: "' + k.liczniki_styl + '";',
             "$cfg-kafle-blask-kolor: " + (k.kafle_blask_kolor || "null") + ";",
             '$cfg-przyciski-napisy: "' + k.przyciski_napisy + '";',
             '$cfg-importer-przyciski: "' + k.importer_przyciski + '";',
@@ -1904,6 +1945,11 @@
                 ");",
             "",
             opcje.czcionkiUrl ? "$cfg-czcionki-url: " + str(opcje.czcionkiUrl) + ";" : "",
+            // Flagi przełącznika języka leżą obok czcionek (bpp/images/flagi
+            // przy bpp/fonts) — ten sam adres bezwzględny, bez osobnej opcji.
+            opcje.czcionkiUrl && /\/fonts$/.test(opcje.czcionkiUrl)
+                ? "$cfg-flagi-url: " + str(opcje.czcionkiUrl.replace(/\/fonts$/, "/images/flagi")) + ";"
+                : "",
             '@import "app-konfig";',
             "",
         ];

@@ -38,9 +38,12 @@ def root(request):
         return shortcuts.render(request, "browse/brak_uczelni.html")
 
     # Użyj wspólnej funkcji z browse.py aby uniknąć duplikacji kodu
+    from bpp.liczniki_strony_glownej import liczniki_do_szablonu
     from bpp.views.browse import get_uczelnia_context_data
 
     context = get_uczelnia_context_data(uczelnia)
+    # FD#635: teksty liczników w języku strony, po cache'u kontekstu.
+    context["liczniki"] = liczniki_do_szablonu(context.get("liczniki_policzone"))
     context["show_zglos_button"] = uczelnia.sprawdz_uprawnienie(
         "formularz_zglaszania_publikacji", request
     )

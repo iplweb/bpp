@@ -141,6 +141,8 @@ WEB_MENU = [
     # Wygląd strony WWW (kolory, czcionki, menu) — konfigurator wyglądu
     # (superużytkownik, grupy „web” i „administracja”: bpp.konfigurator_dostep).
     KONFIGURATOR_WYGLADU,
+    # Własne tłumaczenia napisów strony angielskiej (FD 669).
+    ("Tłumaczenia (wersja angielska)", "/admin/bpp/tlumaczenie/"),
 ]
 
 STRUKTURA_MENU = [

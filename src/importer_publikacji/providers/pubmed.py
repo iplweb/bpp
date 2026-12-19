@@ -15,9 +15,16 @@ import re
 
 import requests
 from django.conf import settings
+from django.utils.translation import gettext as _
 from lxml import etree
 
-from import_common.normalization import normalize_doi
+from bpp.util import bezpieczny_http
+from bpp.util.bezpieczny_http import json_odpowiedzi
+from import_common.normalization import (
+    NiepoprawnyDOI,
+    doi_do_zapytania,
+    normalize_doi,
+)
 
 from . import DataProvider, FetchedPublication, register_provider
 
@@ -178,7 +185,10 @@ def _parametry(**reszta) -> dict:
 
 
 def _get(url: str, params: dict) -> requests.Response:
-    resp = requests.get(url, params=_parametry(**params), timeout=TIMEOUT)
+    # Bezpieczny klient: https/443, publiczny IPv4, bez proxy, ręczne
+    # przekierowania z walidacją, limit rozmiaru i czasu (nie ufamy też
+    # odpowiedziom dostawcy).
+    resp = bezpieczny_http.get(url, params=_parametry(**params), timeout=TIMEOUT)
     resp.raise_for_status()
     return resp
 
@@ -192,6 +202,11 @@ def _blad_odpowiedzi() -> BladPubMed:
 
 def pmid_po_doi(doi: str) -> list[str]:
     """PMID-y rekordów PubMed z danym DOI (``esearch``, pole ``[doi]``)."""
+    try:
+        doi = doi_do_zapytania(doi)
+    except NiepoprawnyDOI:
+        # DOI ze znakami, które zmieniłyby wyszukiwanie (np. cudzysłów).
+        return []
     resp = _get(
         ESEARCH_URL,
         {
@@ -202,7 +217,7 @@ def pmid_po_doi(doi: str) -> list[str]:
         },
     )
     try:
-        wynik = resp.json()["esearchresult"]
+        wynik = json_odpowiedzi(resp)["esearchresult"]
     except (ValueError, KeyError, TypeError) as e:
         raise _blad_odpowiedzi() from e
     if wynik.get("ERROR"):
@@ -219,7 +234,7 @@ def pmid_po_pmcid(pmcid: str) -> list[str]:
     numer = pmcid.removeprefix("PMC")
     resp = _get(ESUMMARY_URL, {"db": "pmc", "id": numer, "retmode": "json"})
     try:
-        dokument = resp.json()["result"].get(numer) or {}
+        dokument = json_odpowiedzi(resp)["result"].get(numer) or {}
     except (ValueError, KeyError, TypeError, AttributeError) as e:
         raise _blad_odpowiedzi() from e
     for ident in dokument.get("articleids") or []:
@@ -599,11 +614,11 @@ class PubMedProvider(DataProvider):
 
     @property
     def choice_label(self) -> str:
-        return "PubMed — po numerze PMID, DOI albo PMCID"
+        return _("PubMed — po numerze PMID, DOI albo PMCID")
 
     @property
     def identifier_label(self) -> str:
-        return "PMID, DOI albo PMCID"
+        return _("PMID, DOI albo PMCID")
 
     @property
     def icon(self) -> str:
@@ -611,29 +626,29 @@ class PubMedProvider(DataProvider):
 
     @property
     def input_placeholder(self) -> str:
-        return "38123456, PMC1234567 albo 10.1234/abcd.2024"
+        return _("38123456, PMC1234567 albo 10.1234/abcd.2024")
 
     @property
     def input_help_text(self) -> str:
-        return (
+        return _(
             "Numer PMID (same cyfry), PMCID (PMC i cyfry), DOI albo adres "
             "strony pracy w PubMed / PubMed Central."
         )
 
     @property
     def landing_caption(self) -> str:
-        return "Pobierz opis pracy z bazy PubMed po PMID, DOI albo PMCID."
+        return _("Pobierz opis pracy z bazy PubMed po PMID, DOI albo PMCID.")
 
     def validate_identifier(self, identifier: str) -> str | None:
         rozpoznany = rozpoznaj_identyfikator(identifier)
         return rozpoznany[1] if rozpoznany else None
 
     def identifier_error(self, identifier: str) -> str | None:
-        return (
-            f"„{(identifier or '').strip()[:100]}” nie wygląda na identyfikator "
+        return _(
+            "„%(identyfikator)s” nie wygląda na identyfikator "
             "PubMed. Wpisz PMID (same cyfry, np. 38123456), PMCID (np. "
             "PMC1234567) albo DOI (10.xxxx/…)."
-        )
+        ) % {"identyfikator": (identifier or "").strip()[:100]}
 
     def fetch(self, identifier: str) -> FetchedPublication | None:
         rozpoznany = rozpoznaj_identyfikator(identifier)

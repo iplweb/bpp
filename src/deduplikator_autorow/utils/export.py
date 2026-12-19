@@ -6,6 +6,7 @@ import logging
 from collections import Counter
 from io import BytesIO
 
+from django.utils.translation import gettext as _
 from openpyxl.styles import Font
 from openpyxl.workbook import Workbook
 
@@ -71,7 +72,7 @@ def _build_candidate_row(candidate, site_domain, duplicate_counts, uczelnia=None
         _create_pbn_url(dup, uczelnia),
         round(candidate.confidence_percent, 2),
         duplicate_counts[candidate.main_autor_id],
-        "PBN" if candidate.scan_mode == "pbn" else "Ogólny",
+        "PBN" if candidate.scan_mode == "pbn" else _("Ogólny"),
     ]
 
 
@@ -146,25 +147,25 @@ def export_duplicates_to_xlsx(request=None):
     # Stwórz plik XLSX
     wb = Workbook()
     ws = wb.active
-    ws.title = "Duplikaty autorów"
+    ws.title = _("Duplikaty autorów")
 
     # Nagłówki
     headers = [
-        "Główny autor",
-        "ORCID głównego autora",
-        "BPP ID głównego autora",
-        "BPP URL głównego autora",
-        "PBN UID głównego autora",
-        "PBN URL głównego autora",
-        "Duplikat",
-        "ORCID duplikatu",
-        "BPP ID duplikatu",
-        "BPP URL duplikatu",
-        "PBN UID duplikatu",
-        "PBN URL duplikatu",
-        "Pewność podobieństwa",
-        "Ilość duplikatów",
-        "Tryb",
+        _("Główny autor"),
+        _("ORCID głównego autora"),
+        _("BPP ID głównego autora"),
+        _("BPP URL głównego autora"),
+        _("PBN UID głównego autora"),
+        _("PBN URL głównego autora"),
+        _("Duplikat"),
+        _("ORCID duplikatu"),
+        _("BPP ID duplikatu"),
+        _("BPP URL duplikatu"),
+        _("PBN UID duplikatu"),
+        _("PBN URL duplikatu"),
+        _("Pewność podobieństwa"),
+        _("Ilość duplikatów"),
+        _("Tryb"),
     ]
 
     ws.append(headers)

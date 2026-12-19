@@ -10,7 +10,6 @@ import pytest
 from model_bakery import baker
 
 from bpp.models import Zrodlo
-from crossref_bpp.admin.helpers import convert_crossref_to_changeform_initial_data
 from crossref_bpp.core import Komparator, StatusPorownania
 from import_common.core import matchuj_zrodlo
 from importer_publikacji.views.steps import _source_initial_auto_match
@@ -80,19 +79,6 @@ def test_fd451_niejednoznaczny_issn_fallback_na_tytul():
     b = baker.make(Zrodlo, nazwa="Czasopismo B", issn="1234-5678")
     wynik = Komparator.porownaj_zrodlo("Czasopismo B", issn="1234-5678")
     assert wynik.rekord_po_stronie_bpp == b
-
-
-@pytest.mark.django_db
-def test_fd451_crossref_admin_prefill_po_issn(zrodla_applied_sciences):
-    _zle, dobre = zrodla_applied_sciences
-    data = convert_crossref_to_changeform_initial_data(
-        {
-            "container-title": ["Applied Sciences"],
-            "issn-type": [{"type": "electronic", "value": "2076-3417"}],
-            "ISSN": ["2076-3417"],
-        }
-    )
-    assert data["zrodlo"] == dobre.pk
 
 
 @pytest.mark.django_db

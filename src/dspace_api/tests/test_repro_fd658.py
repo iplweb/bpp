@@ -9,6 +9,8 @@ from django.contrib.contenttypes.models import ContentType
 from django.urls import reverse
 from model_bakery import baker
 
+from dspace_api.tests.odpowiedz import odpowiedz_json
+
 API = "https://repo.example/server/api"
 
 
@@ -67,13 +69,10 @@ class FakeSession:
         self.headers = {}
         self.zapytania = []
 
-    def get(self, url, params=None, timeout=None):
+    def get(self, url, params=None, timeout=None, **kwargs):
         assert url == f"{API}/discover/search/objects"
         self.zapytania.append(params["query"])
-        res = mock.Mock()
-        res.raise_for_status.return_value = None
-        res.json.return_value = self.odpowiedzi(params["query"])
-        return res
+        return odpowiedz_json(self.odpowiedzi(params["query"]))
 
 
 def _klient(odpowiedzi):

@@ -1,3 +1,4 @@
+{% load i18n %}
 {# Zdjęcie autora (pływa w lewo). Następna sekcja w tej samej kolumnie #}
 {# (domyślnie biogram) opływa je z prawej; float domyka kolumna (BFC) #}
 {# i klasa `autor-page__po-zdjeciu` na zamykającym HR biogramu. #}
@@ -8,7 +9,7 @@
         <a href="{{ autor.zdjecie.url }}"
            class="autor-page__avatar-link"
            data-open="autor-zdjecie-modal"
-           title="Kliknij, aby powiększyć zdjęcie">
+           title="{% translate "Kliknij, aby powiększyć zdjęcie" %}">
             <img src="{{ autor.zdjecie.url }}"
                  alt="{{ autor }}"
                  class="autor-page__avatar"/>
@@ -26,7 +27,7 @@
              class="autor-page__avatar-pelne"/>
         <button class="close-button"
                 data-close
-                aria-label="Zamknij powiększenie"
+                aria-label="{% translate "Zamknij powiększenie" %}"
                 type="button">
             <span aria-hidden="true">&times;</span>
         </button>

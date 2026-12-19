@@ -1,31 +1,34 @@
+{% load i18n %}
 {# Punkty za artykuł w jednym okresie ewaluacji (bpp.punkty_ewaluacji). #}
 {# Oczekuje: ewaluacja = punkty_ewaluacji_zrodla(zrodlo). #}
 <div class="callout punkty-ewaluacji">
     <div class="punkty-ewaluacji__naglowek">
-        <i class="fi-trophy autor-page__icon--mr-sm"></i>Ewaluacja {{ ewaluacja.od }}–{{ ewaluacja.do }}
+        <i class="fi-trophy autor-page__icon--mr-sm"></i>{% blocktranslate with od=ewaluacja.od do=ewaluacja.do %}Ewaluacja {{ od }}–{{ do }}{% endblocktranslate %}
     </div>
     {% if ewaluacja.aktualne %}
         <p class="punkty-ewaluacji__glowne">
-            Artykuł jednego autora ({{ ewaluacja.aktualne.rok }}):
-            <strong class="punkty-ewaluacji__liczba">{{ ewaluacja.aktualne.punkty|floatformat:"-2" }} pkt</strong>
+            {% blocktranslate trimmed with rok=ewaluacja.aktualne.rok punkty=ewaluacja.aktualne.punkty|floatformat:"-2" %}
+            Artykuł jednego autora ({{ rok }}):
+            <strong class="punkty-ewaluacji__liczba">{{ punkty }} pkt</strong>
+            {% endblocktranslate %}
         </p>
         {% if ewaluacja.lata|length > 1 %}
             <ul class="punkty-ewaluacji__lata">
                 {% for wpis in ewaluacja.lata %}
-                    <li><span>{{ wpis.rok }}</span> {{ wpis.punkty|floatformat:"-2" }} pkt</li>
+                    <li><span>{{ wpis.rok }}</span> {% blocktranslate with punkty=wpis.punkty|floatformat:"-2" %}{{ punkty }} pkt{% endblocktranslate %}</li>
                 {% endfor %}
             </ul>
         {% endif %}
         <p class="punkty-ewaluacji__przypis">
-            Punktacja czasopisma z wykazu; przy kilku autorach punkty dzielą się wg zasad ewaluacji.
+            {% translate "Punktacja czasopisma z wykazu; przy kilku autorach punkty dzielą się wg zasad ewaluacji." %}
         </p>
     {% elif ewaluacja.brak_wykazu %}
         <p class="punkty-ewaluacji__glowne">
-            Punktacja czasopism za lata {{ ewaluacja.od }}–{{ ewaluacja.do }} nie została jeszcze wczytana.
+            {% blocktranslate trimmed with od=ewaluacja.od do=ewaluacja.do %}Punktacja czasopism za lata {{ od }}–{{ do }} nie została jeszcze wczytana.{% endblocktranslate %}
         </p>
     {% else %}
         <p class="punkty-ewaluacji__glowne">
-            Czasopisma nie ma w punktacji za lata {{ ewaluacja.od }}–{{ ewaluacja.do }}.
+            {% blocktranslate trimmed with od=ewaluacja.od do=ewaluacja.do %}Czasopisma nie ma w punktacji za lata {{ od }}–{{ do }}.{% endblocktranslate %}
         </p>
     {% endif %}
 </div>

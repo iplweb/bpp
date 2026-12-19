@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.utils.translation import gettext_lazy
 
 from bpp.admin.helpers.log_bez_usuwania import LogBezUsuwaniaMixin
 from bpp.admin.helpers.przemapowane_rekordy import przemapowane_publikacje_html
@@ -41,7 +42,7 @@ class PrzeMapowanieZrodlaAdmin(LogBezUsuwaniaMixin, admin.ModelAdmin):
     ]
     exclude = ["rekordy_historia"]
 
-    @admin.display(description="Przemapowane rekordy")
+    @admin.display(description=gettext_lazy("Przemapowane rekordy"))
     def przemapowane_rekordy(self, obj):
         # W logu klucz rekordu to para (content_type_id, object_id) z widoku
         # ``Rekord``; źródło mają tylko wydawnictwa ciągłe.

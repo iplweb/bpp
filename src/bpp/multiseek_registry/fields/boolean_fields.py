@@ -1,6 +1,7 @@
 """Boolean feature query objects."""
 
 from django.db.models import Q
+from django.utils.translation import gettext_lazy as _
 from multiseek.logic import (
     AUTOCOMPLETE,
     DIFFERENT,
@@ -22,17 +23,19 @@ from .constants import UNION, UNION_OPS_ALL
 from .factories import create_boolean_query_object
 
 # Simple boolean query objects created with factory functions
-RecenzowanaQueryObject = create_boolean_query_object("Praca recenzowana", "recenzowana")
+RecenzowanaQueryObject = create_boolean_query_object(
+    _("Praca recenzowana"), "recenzowana"
+)
 BazaWOS = create_boolean_query_object(
-    "Konferencja w bazie Web of Science", "konferencja__baza_wos"
+    _("Konferencja w bazie Web of Science"), "konferencja__baza_wos"
 )
 BazaSCOPUS = create_boolean_query_object(
-    "Konferencja w bazie Scopus", "konferencja__baza_scopus"
+    _("Konferencja w bazie Scopus"), "konferencja__baza_scopus"
 )
 
 
 class ObcaJednostkaQueryObject(BppMultiseekVisibilityMixin, BooleanQueryObject):
-    label = "Obca jednostka"
+    label = _("Obca jednostka")
     field_name = "obca_jednostka"
     ops = EQUALITY_OPS_FEMALE
     public = False
@@ -56,7 +59,7 @@ class ObcaJednostkaQueryObject(BppMultiseekVisibilityMixin, BooleanQueryObject):
 
 
 class AfiliujeQueryObject(BppMultiseekVisibilityMixin, BooleanQueryObject):
-    label = "Afiliuje"
+    label = _("Afiliuje")
     field_name = "afiliuje"
     djangoql_field_name = "autorzy__afiliuje"
     ops = [
@@ -77,7 +80,7 @@ class AfiliujeQueryObject(BppMultiseekVisibilityMixin, BooleanQueryObject):
 
 
 class DyscyplinaUstawionaQueryObject(BppMultiseekVisibilityMixin, BooleanQueryObject):
-    label = "Dyscyplina ustawiona"
+    label = _("Dyscyplina ustawiona")
     field_name = "dyscyplina_ustawiona"
     ops = EQUALITY_OPS_FEMALE
     public = False
@@ -105,7 +108,7 @@ class DyscyplinaUstawionaQueryObject(BppMultiseekVisibilityMixin, BooleanQueryOb
 
 
 class StronaWWWUstawionaQueryObject(BppMultiseekVisibilityMixin, BooleanQueryObject):
-    label = "Strona WWW ustawiona"
+    label = _("Strona WWW ustawiona")
     field_name = "www_ustawiona"
     ops = [
         EQUAL_FEMALE,
@@ -135,7 +138,7 @@ class StronaWWWUstawionaQueryObject(BppMultiseekVisibilityMixin, BooleanQueryObj
 class LicencjaOpenAccessUstawionaQueryObject(
     BppMultiseekVisibilityMixin, BooleanQueryObject
 ):
-    label = "OpenAccess: licencja ustawiona"
+    label = _("OpenAccess: licencja ustawiona")
     field_name = "lo_ustawiona"
     ops = EQUALITY_OPS_FEMALE
     public = False
@@ -159,7 +162,7 @@ class LicencjaOpenAccessUstawionaQueryObject(
 
 
 class PublicDostepDniaQueryObject(BppMultiseekVisibilityMixin, BooleanQueryObject):
-    label = "Dostęp dnia ustawiony"
+    label = _("Dostęp dnia ustawiony")
     field_name = "public_dostep_dnia"
     public = False
 
@@ -184,7 +187,7 @@ class PublicDostepDniaQueryObject(BppMultiseekVisibilityMixin, BooleanQueryObjec
 class KierunekStudiowQueryObject(
     BppMultiseekVisibilityMixin, ForeignKeyDescribeMixin, AutocompleteQueryObject
 ):
-    label = "Kierunek studiów"
+    label = _("Kierunek studiów")
     type = AUTOCOMPLETE
     ops = [
         EQUAL,

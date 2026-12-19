@@ -1,3 +1,4 @@
+{% load i18n %}
 {# Pasek „Porady BPP” na stronie głównej (w miejscu okruszków). #}
 {# Zamknięcie zapamiętuje przeglądarka (localStorage) razem z wersją porad — #}
 {# po zmianie treści porad pasek pojawi się ponownie. Strona jest w cache'u #}
@@ -7,21 +8,21 @@
      data-wersja-porad="{{ wersja_porad }}">
     <div class="grid-x">
         <div class="cell">
-            <div id="rotating-tips" role="region" aria-label="Porady BPP">
+            <div id="rotating-tips" role="region" aria-label="{% translate "Porady BPP" %}">
                 <div class="tip-content">
                     <i class="fi-lightbulb" aria-hidden="true"></i>
-                    <strong>Porady BPP:</strong>
+                    <strong>{% translate "Porady BPP:" %}</strong>
                     <span id="tip-text">
                         {% for porada in porady %}
                             <span class="tip-item"{% if not forloop.first %} hidden{% endif %}>
                                 {{ porada.tekst }}
-                                <a href="{{ porada.url }}" target="_blank" rel="noopener">{{ porada.link_tekst }}<span class="show-for-sr"> (otwiera się w nowym oknie)</span></a>
+                                <a href="{{ porada.url }}" target="_blank" rel="noopener">{{ porada.link_tekst }}<span class="show-for-sr"> ({% translate "otwiera się w nowym oknie" %})</span></a>
                             </span>
                         {% endfor %}
                     </span>
                 </div>
                 <button type="button" class="tips-close"
-                        aria-label="Zamknij porady" title="Zamknij porady">
+                        aria-label="{% translate "Zamknij porady" %}" title="{% translate "Zamknij porady" %}">
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>

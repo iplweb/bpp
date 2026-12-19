@@ -1,20 +1,20 @@
 {% extends "base.html" %}
-{% load crispy_forms_tags bpp_formdefaults %}
+{% load i18n crispy_forms_tags bpp_formdefaults %}
 {% load static %}
 
 {% block extratitle %}
-    Ranking autorów - wybór parametrów
+    {% translate "Ranking autorów - wybór parametrów" %}
 {% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li class="current">Ranking autorów</li>
+    <li class="current">{% translate "Ranking autorów" %}</li>
 {% endblock %}
 
 {% block content %}
     <div class="ranking-autorow-form-container">
-        <h2><span class="fi-trophy"></span> Ranking autorów</h2>
-        <p class="lead">Wygeneruj ranking autorów na podstawie ich dorobku naukowego</p>
+        <h2><span class="fi-trophy"></span> {% translate "Ranking autorów" %}</h2>
+        <p class="lead">{% translate "Wygeneruj ranking autorów na podstawie ich dorobku naukowego" %}</p>
 
         <div class="formdefaults-wrap">{% bpp_formdefaults_button form %}</div>
         {% crispy form %}

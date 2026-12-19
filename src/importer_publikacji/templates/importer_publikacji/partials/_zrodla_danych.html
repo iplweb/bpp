@@ -1,161 +1,228 @@
 {# FD#512: skąd pochodzą dane tej sesji — źródło wybrane przez redaktora #}
 {# oraz źródła sprawdzone przez importer samodzielnie po pobraniu danych. #}
+{# Nazwy źródeł, pól i komunikaty są zapisane po polsku — tłumaczą je filtry z importer_zrodla_i18n. #}
+{% load i18n %}
 {% load importer_tags %}
+{% load importer_zrodla_i18n %}
 {% with zrodla=session.normalized_data.zrodla_dodatkowe %}
     {% if zrodla %}
+        {% translate session.provider_name as nazwa_dostawcy %}
         <div class="callout primary zrodla-danych">
             <h6>
                 <span class="fi-database"></span>
-                Źródła danych
+                {% translate "Źródła danych" %}
             </h6>
             <p style="margin-bottom:.5rem">
-                Dane podstawowe pochodzą ze źródła
-                <strong>{{ session.provider_name }}</strong>.
-                Importer sprawdza też inne źródła i uzupełnia z nich
-                wyłącznie to, czego brakuje.
+                {% blocktranslate trimmed %}
+                    Dane podstawowe pochodzą ze źródła
+                    <strong>{{ nazwa_dostawcy }}</strong>.
+                    Importer sprawdza też inne źródła i uzupełnia z nich
+                    wyłącznie to, czego brakuje.
+                {% endblocktranslate %}
             </p>
             <ul style="margin-bottom:0">
                 {% for z in zrodla %}
+                    {% with zrodlo_t=z.zrodlo|tlumacz %}
                     <li class="zrodlo-{{ z.stan }}">
-                        <strong>{{ z.zrodlo|capfirst }}</strong>
+                        <strong>{{ zrodlo_t|capfirst }}</strong>
                         {% if z.wycofano %}
-                            &mdash; praca
+                            &mdash; {% translate "praca" %}
                             {% with t=z|tytul_w_zrodle:session %}
                                 {% if t %}<strong class="tytul-odrzuconej">„{{ t.tytul }}”</strong>{% endif %}
                             {% endwith %}
                             (PBN UID {{ z.identyfikator }}{% if z.url %},
-                                <a href="{{ z.url }}" target="_blank" rel="noopener">pokaż w PBN</a>{% endif %})
-                            odrzucona jako odpowiednik w kroku „Sprawdź w innych źródłach”.
-                            Dane wzięte z tej pracy (pola publikacji,
-                            identyfikatory osób, numery ORCID, dyscypliny
-                            z oświadczeń) zostały wycofane.
+                                <a href="{{ z.url }}" target="_blank" rel="noopener">{% translate "pokaż w PBN" %}</a>{% endif %})
+                            {% blocktranslate trimmed %}
+                                odrzucona jako odpowiednik w kroku „Sprawdź w innych źródłach”.
+                                Dane wzięte z tej pracy (pola publikacji,
+                                identyfikatory osób, numery ORCID, dyscypliny
+                                z oświadczeń) zostały wycofane.
+                            {% endblocktranslate %}
                         {% elif z.stan == "znaleziono" %}
                             {% if z.zrodlo == "PBN" %}
-                                &mdash; {% if z.reczny %}praca wskazana przez redaktora w kroku „Sprawdź w innych źródłach”{% else %}praca jest w PBN (znaleziona po {{ z.po }}){% endif %}{% if z.url %},
-                                    <a href="{{ z.url }}" target="_blank" rel="noopener">pokaż w PBN</a>{% endif %}.
+                                &mdash; {% if z.reczny %}{% translate "praca wskazana przez redaktora w kroku „Sprawdź w innych źródłach”" %}{% else %}{% blocktranslate trimmed with po=z.po %}praca jest w PBN (znaleziona po {{ po }}){% endblocktranslate %}{% endif %}{% if z.url %},
+                                    <a href="{{ z.url }}" target="_blank" rel="noopener">{% translate "pokaż w PBN" %}</a>{% endif %}.
                                 {# Stan bieżący: redaktor mógł zmienić wybór w kroku „Sprawdź w innych źródłach” #}
                                 {% if z.identyfikator != session.matched_data.pbn_mongo_id %}
                                     {% if session.matched_data.pbn_mongo_id %}
-                                        W kroku „Sprawdź w innych źródłach” wybrano potem inny
-                                        odpowiednik — rekord zostanie powiązany z nim.
+                                        {% blocktranslate trimmed %}
+                                            W kroku „Sprawdź w innych źródłach” wybrano potem inny
+                                            odpowiednik — rekord zostanie powiązany z nim.
+                                        {% endblocktranslate %}
                                     {% else %}
-                                        Odpowiednik został potem usunięty w kroku
-                                        „Sprawdź w innych źródłach” — rekord nie zostanie powiązany z PBN.
+                                        {% blocktranslate trimmed %}
+                                            Odpowiednik został potem usunięty w kroku
+                                            „Sprawdź w innych źródłach” — rekord nie zostanie powiązany z PBN.
+                                        {% endblocktranslate %}
                                     {% endif %}
                                 {% elif session|rekord_z_odpowiednikiem_pbn %}
-                                    Rekord <strong>nie zostanie powiązany</strong> z tym
-                                    odpowiednikiem — ma go już inny rekord w BPP
-                                    (patrz ostrzeżenie poniżej).
+                                    {% blocktranslate trimmed %}
+                                        Rekord <strong>nie zostanie powiązany</strong> z tym
+                                        odpowiednikiem — ma go już inny rekord w BPP
+                                        (patrz ostrzeżenie poniżej).
+                                    {% endblocktranslate %}
                                 {% else %}
-                                    Rekord zostanie powiązany z tym odpowiednikiem w PBN.
+                                    {% translate "Rekord zostanie powiązany z tym odpowiednikiem w PBN." %}
                                 {% endif %}
                             {% elif z.zrodlo == "CrossRef" %}
-                                &mdash; praca jest w CrossRef (znaleziona po {{ z.po }}){% if z.url %},
+                                &mdash; {% blocktranslate trimmed with po=z.po %}praca jest w CrossRef (znaleziona po {{ po }}){% endblocktranslate %}{% if z.url %},
                                     <a href="{{ z.url }}" target="_blank" rel="noopener">{{ z.identyfikator }}</a>{% endif %}.
                             {% elif z.zrodlo == "repozytorium DSpace" %}
-                                &mdash; praca jest w repozytorium uczelni (znaleziona po {{ z.po }}){% if z.url %},
-                                    <a class="odpowiednik-dspace" href="{{ z.url }}" target="_blank" rel="noopener">pokaż w repozytorium</a>{% endif %}.
-                                Rekord zostanie powiązany z tym odpowiednikiem — link
-                                „Repozytorium DSpace” pojawi się na stronie pracy.
+                                &mdash; {% blocktranslate trimmed with po=z.po %}praca jest w repozytorium uczelni (znaleziona po {{ po }}){% endblocktranslate %}{% if z.url %},
+                                    <a class="odpowiednik-dspace" href="{{ z.url }}" target="_blank" rel="noopener">{% translate "pokaż w repozytorium" %}</a>{% endif %}.
+                                {% blocktranslate trimmed %}
+                                    Rekord zostanie powiązany z tym odpowiednikiem — link
+                                    „Repozytorium DSpace” pojawi się na stronie pracy.
+                                {% endblocktranslate %}
                             {% else %}
-                                &mdash; dyscypliny z oświadczeń ustawiono
-                                {{ z.dyscypliny }} autorom (oświadczenia {{ z.oswiadczenia }}).
+                                &mdash; {% blocktranslate trimmed count liczba=z.dyscypliny with oswiadczenia=z.oswiadczenia|tlumacz %}
+                                    dyscypliny z oświadczeń ustawiono
+                                    {{ liczba }} autorowi (oświadczenia {{ oswiadczenia }}).
+                                {% plural %}
+                                    dyscypliny z oświadczeń ustawiono
+                                    {{ liczba }} autorom (oświadczenia {{ oswiadczenia }}).
+                                {% endblocktranslate %}
                             {% endif %}
                             {% with t=z|tytul_w_zrodle:session %}
                                 {% if t %}
                                     <br>
-                                    Tytuł w {{ z.zrodlo }}:
+                                    {% blocktranslate trimmed %}Tytuł w {{ zrodlo_t }}:{% endblocktranslate %}
                                     <strong class="tytul-w-zrodle">{{ t.tytul }}</strong>
                                     {% if t.inny %}
                                         <br>
-                                        <span class="label alert inny-tytul-w-zrodle">inny tytuł</span>
-                                        Tytuł w danych pracy:
+                                        <span class="label alert inny-tytul-w-zrodle">{% translate "inny tytuł" %}</span>
+                                        {% translate "Tytuł w danych pracy:" %}
                                         <strong>{{ session.normalized_data.title }}</strong>.
-                                        Sprawdź, czy to ta sama praca.
+                                        {% translate "Sprawdź, czy to ta sama praca." %}
+                                        {% if z.zrodlo == "PBN" %}
+                                            {# Strona WWW czy plik może podać DOI cudzej pracy. #}
+                                            <span class="ostrzezenie-inna-praca-pbn">
+                                                {% blocktranslate trimmed %}
+                                                    Jeśli to inna praca, usuń ten odpowiednik w kroku
+                                                    „Sprawdź w innych źródłach” — inaczej rekord zostanie
+                                                    powiązany z cudzą pracą w PBN, a identyfikatory osób,
+                                                    numery ORCID i dyscypliny wzięte z niej trafią do
+                                                    tej pracy.
+                                                {% endblocktranslate %}
+                                            </span>
+                                        {% endif %}
                                     {% endif %}
                                 {% endif %}
                             {% endwith %}
                             {% if z.pola %}
                                 <br>
-                                Uzupełniono: {{ z.pola|join:", " }}.
+                                {% blocktranslate trimmed with pola=z.pola|tlumacz_liste %}Uzupełniono: {{ pola }}.{% endblocktranslate %}
                             {% endif %}
                             {% if z.autorzy.dodani %}
                                 <br>
-                                Lista autorów ({{ z.autorzy.dodani }}) pochodzi z tego źródła.
+                                {% blocktranslate trimmed with liczba=z.autorzy.dodani %}Lista autorów ({{ liczba }}) pochodzi z tego źródła.{% endblocktranslate %}
                             {% endif %}
                             {% if z.autorzy.pbn_uid %}
                                 <br>
-                                Identyfikatory osób w PBN uzupełniono {{ z.autorzy.pbn_uid }} autorom.
+                                {% blocktranslate trimmed count liczba=z.autorzy.pbn_uid %}
+                                    Identyfikatory osób w PBN uzupełniono {{ liczba }} autorowi.
+                                {% plural %}
+                                    Identyfikatory osób w PBN uzupełniono {{ liczba }} autorom.
+                                {% endblocktranslate %}
                             {% endif %}
                             {% if z.autorzy.orcid %}
                                 <br>
-                                Numery ORCID uzupełniono {{ z.autorzy.orcid }} autorom.
+                                {% blocktranslate trimmed count liczba=z.autorzy.orcid %}
+                                    Numery ORCID uzupełniono {{ liczba }} autorowi.
+                                {% plural %}
+                                    Numery ORCID uzupełniono {{ liczba }} autorom.
+                                {% endblocktranslate %}
                             {% endif %}
                             {% if z.autorzy and not z.pola and not z.autorzy.dodani and not z.autorzy.pbn_uid and not z.autorzy.orcid %}
                                 <br>
-                                Nie było czego uzupełniać — dane podstawowe są kompletne.
+                                {% translate "Nie było czego uzupełniać — dane podstawowe są kompletne." %}
                             {% endif %}
                         {% elif z.stan == "brak" %}
                             {% if z.zrodlo == "PBN" %}
-                                &mdash; nie znaleziono tej pracy w PBN. {{ z.komunikat }}
+                                &mdash; {% translate "nie znaleziono tej pracy w PBN." %} {{ z|komunikat_zrodla }}
                             {% elif z.zrodlo == "CrossRef" %}
-                                &mdash; CrossRef nie zna numeru DOI tej pracy.
+                                &mdash; {% translate "CrossRef nie zna numeru DOI tej pracy." %}
                             {% elif z.zrodlo == "repozytorium DSpace" %}
-                                &mdash; w repozytorium uczelni nie ma pracy z tym DOI.
+                                &mdash; {% translate "w repozytorium uczelni nie ma pracy z tym DOI." %}
                             {% else %}
-                                &mdash; brak oświadczeń do wykorzystania dla
-                                dopasowanych autorów (oświadczenia {{ z.oswiadczenia }}).
+                                &mdash; {% blocktranslate trimmed with oswiadczenia=z.oswiadczenia|tlumacz %}
+                                    brak oświadczeń do wykorzystania dla
+                                    dopasowanych autorów (oświadczenia {{ oswiadczenia }}).
+                                {% endblocktranslate %}
                             {% endif %}
                         {% elif z.stan == "niejednoznaczne" %}
-                            &mdash; {{ z.komunikat }}
+                            &mdash; {{ z|komunikat_zrodla }}
                             {% if z.url %}
-                                <a href="{{ z.url }}" target="_blank" rel="noopener">Pokaż w PBN</a>
+                                <a href="{{ z.url }}" target="_blank" rel="noopener">{% translate "Pokaż w PBN" %}</a>
                             {% endif %}
                         {% else %}
-                            &mdash; nie sprawdzono. {{ z.komunikat }}
+                            &mdash; {% translate "nie sprawdzono." %} {{ z|komunikat_zrodla }}
                         {% endif %}
                         {% if z.pominiete %}
                             <br>
-                            Nie przyjęto oświadczeń {{ z.pominiete }} autorów: dyscyplina
-                            z PBN nie zgadza się z przypisaniem dyscyplin autora w BPP
-                            na rok pracy (ostrzeżenie przy autorze w kroku
-                            „Dopasowanie autorów”).
+                            {% blocktranslate trimmed count liczba=z.pominiete %}
+                                Nie przyjęto oświadczenia {{ liczba }} autora: dyscyplina
+                                z PBN nie zgadza się z przypisaniem dyscyplin autora w BPP
+                                na rok pracy (ostrzeżenie przy autorze w kroku
+                                „Dopasowanie autorów”).
+                            {% plural %}
+                                Nie przyjęto oświadczeń {{ liczba }} autorów: dyscyplina
+                                z PBN nie zgadza się z przypisaniem dyscyplin autora w BPP
+                                na rok pracy (ostrzeżenie przy autorze w kroku
+                                „Dopasowanie autorów”).
+                            {% endblocktranslate %}
                         {% endif %}
                         {% if z.pominiete_spoza %}
                             <br>
-                            Nie przyjęto oświadczeń {{ z.pominiete_spoza }} autorów:
-                            autor nie ma w BPP przypisania dyscypliny na rok pracy
-                            i nie jest autorem uczelni (uwaga przy autorze w kroku
-                            „Dopasowanie autorów”).
+                            {% blocktranslate trimmed count liczba=z.pominiete_spoza %}
+                                Nie przyjęto oświadczenia {{ liczba }} autora:
+                                autor nie ma w BPP przypisania dyscypliny na rok pracy
+                                i nie jest autorem uczelni (uwaga przy autorze w kroku
+                                „Dopasowanie autorów”).
+                            {% plural %}
+                                Nie przyjęto oświadczeń {{ liczba }} autorów:
+                                autor nie ma w BPP przypisania dyscypliny na rok pracy
+                                i nie jest autorem uczelni (uwaga przy autorze w kroku
+                                „Dopasowanie autorów”).
+                            {% endblocktranslate %}
                         {% endif %}
                         {% if z.pominiete_bez_dopisywania %}
                             <br>
-                            Nie przyjęto oświadczeń {{ z.pominiete_bez_dopisywania }}
-                            autorów: autor nie ma w BPP przypisania dyscypliny na rok
-                            pracy, a uczelnia wyłączyła dopisywanie dyscyplin autorom
-                            (uwaga przy autorze w kroku „Dopasowanie autorów”).
+                            {% blocktranslate trimmed count liczba=z.pominiete_bez_dopisywania %}
+                                Nie przyjęto oświadczenia {{ liczba }}
+                                autora: autor nie ma w BPP przypisania dyscypliny na rok
+                                pracy, a uczelnia wyłączyła dopisywanie dyscyplin autorom
+                                (uwaga przy autorze w kroku „Dopasowanie autorów”).
+                            {% plural %}
+                                Nie przyjęto oświadczeń {{ liczba }}
+                                autorów: autor nie ma w BPP przypisania dyscypliny na rok
+                                pracy, a uczelnia wyłączyła dopisywanie dyscyplin autorom
+                                (uwaga przy autorze w kroku „Dopasowanie autorów”).
+                            {% endblocktranslate %}
                         {% endif %}
                     </li>
+                    {% endwith %}
                 {% endfor %}
             </ul>
         </div>
         {% for z in zrodla %}
             {% if z.rozbieznosci_orcid %}
                 {# BPP-3V: ORCID-y źródła głównego niezgodne z Crossrefem. #}
-                {% if session.provider_name == "Plik PDF" %}{% firstof "pliku PDF" as glowne %}{% else %}{% firstof session.provider_name as glowne %}{% endif %}
+                {% if session.provider_name == "Plik PDF" %}{% translate "pliku PDF" as glowne %}{% else %}{% firstof nazwa_dostawcy as glowne %}{% endif %}
+                {% with zrodlo_t=z.zrodlo|tlumacz %}
                 <div class="callout warning rozbieznosci-orcid">
                     <h6>
                         <span class="fi-alert"></span>
-                        Numery ORCID w {{ glowne }} i w {{ z.zrodlo }} się różnią
+                        {% blocktranslate trimmed %}Numery ORCID w {{ glowne }} i w {{ zrodlo_t }} się różnią{% endblocktranslate %}
                     </h6>
                     <table>
                         <thead>
                             <tr>
-                                <th>Pozycja</th>
-                                <th>Osoba</th>
-                                <th>ORCID w {{ glowne }}</th>
-                                <th>ORCID w {{ z.zrodlo }}</th>
-                                <th>Co zrobił importer</th>
+                                <th>{% translate "Pozycja" %}</th>
+                                <th>{% translate "Osoba" %}</th>
+                                <th>{% blocktranslate trimmed %}ORCID w {{ glowne }}{% endblocktranslate %}</th>
+                                <th>{% blocktranslate trimmed %}ORCID w {{ zrodlo_t }}{% endblocktranslate %}</th>
+                                <th>{% translate "Co zrobił importer" %}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -165,19 +232,19 @@
                                     <td>{{ r.osoba }}</td>
                                     <td>{{ r.orcid_zrodla|default:"—" }}</td>
                                     <td>
-                                        {{ r.orcid_drugiego|default:"brak" }}
+                                        {% if r.orcid_drugiego %}{{ r.orcid_drugiego }}{% else %}{% translate "brak" %}{% endif %}
                                         {% if r.w_drugim_przy %}
                                             <br>
-                                            <small>{{ r.orcid_zrodla }} jest tam przy: {{ r.w_drugim_przy }}</small>
+                                            <small>{% blocktranslate trimmed with orcid=r.orcid_zrodla osoba=r.w_drugim_przy %}{{ orcid }} jest tam przy: {{ osoba }}{% endblocktranslate %}</small>
                                         {% endif %}
                                     </td>
                                     <td>
                                         {% if r.poprawiono and r.orcid_drugiego %}
-                                            wpisał ORCID z {{ z.zrodlo }}
+                                            {% blocktranslate trimmed %}wpisał ORCID z {{ zrodlo_t }}{% endblocktranslate %}
                                         {% elif r.poprawiono %}
-                                            usunął ORCID — {{ z.zrodlo }} nie podaje go przy tej osobie
+                                            {% blocktranslate trimmed %}usunął ORCID — {{ zrodlo_t }} nie podaje go przy tej osobie{% endblocktranslate %}
                                         {% else %}
-                                            zostawił ORCID z {{ glowne }} — sprawdź go
+                                            {% blocktranslate trimmed %}zostawił ORCID z {{ glowne }} — sprawdź go{% endblocktranslate %}
                                         {% endif %}
                                     </td>
                                 </tr>
@@ -186,16 +253,21 @@
                     </table>
                     <p style="margin-bottom:0">
                         {% if session.provider_name == "Plik PDF" %}
-                            GROBID przypisuje ORCID-y do nazwisk po położeniu
-                            ikonek ORCID na stronie PDF-a i potrafi dać ORCID
-                            sąsiada osobie, która go nie ma. Gdy {{ z.zrodlo }} podaje ten
-                            ORCID przy innej osobie, importer bierze ORCID tej
-                            osoby z {{ z.zrodlo }} (albo żaden, gdy go tam nie ma).
+                            {% blocktranslate trimmed %}
+                                GROBID przypisuje ORCID-y do nazwisk po położeniu
+                                ikonek ORCID na stronie PDF-a i potrafi dać ORCID
+                                sąsiada osobie, która go nie ma. Gdy {{ zrodlo_t }} podaje ten
+                                ORCID przy innej osobie, importer bierze ORCID tej
+                                osoby z {{ zrodlo_t }} (albo żaden, gdy go tam nie ma).
+                            {% endblocktranslate %}
                         {% endif %}
-                        W razie wątpliwości sprawdź ORCID na stronie pracy
-                        lub w rejestrze orcid.org.
+                        {% blocktranslate trimmed %}
+                            W razie wątpliwości sprawdź ORCID na stronie pracy
+                            lub w rejestrze orcid.org.
+                        {% endblocktranslate %}
                     </p>
                 </div>
+                {% endwith %}
             {% endif %}
         {% endfor %}
     {% endif %}

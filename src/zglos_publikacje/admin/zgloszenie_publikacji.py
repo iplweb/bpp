@@ -25,7 +25,6 @@ from bpp.admin.helpers.fieldsets import MODEL_Z_OPLATA_ZA_PUBLIKACJE
 from bpp.admin.helpers.mixins import BppSoftDeleteAdminMixin
 from bpp.admin.helpers.wersje import HistoriaWersjiMixin
 from bpp.models import Autor, Uczelnia
-from bpp.poczta import wyslij_szablon
 from bpp.util import zaloguj_polkniety_wyjatek
 from bpp.wersjonowanie import zapewnij_wersje_poczatkowa
 from bpp.zglaszanie_bledow import capture_exception
@@ -35,6 +34,7 @@ from zglos_publikacje.models import (
     Zgloszenie_Publikacji_Autor,
     Zgloszenie_Publikacji_Zalacznik,
 )
+from zglos_publikacje.powiadomienia import wyslij_do_zglaszajacego
 
 from .filters import (
     DzienTygodniaFilter,
@@ -417,14 +417,13 @@ class Zgloszenie_PublikacjiAdmin(
                     try:
                         # FD#672: nadawca i serwer SMTP uczelni z adresu,
                         # pod którym redakcja obsługuje zgłoszenie.
-                        wyslij_szablon(
+                        # FD 669: mail w języku zgłoszenia (panel jest
+                        # zawsze po polsku).
+                        wyslij_do_zglaszajacego(
                             Uczelnia.objects.get_for_request(request),
                             "zwroc_zgloszenie",
-                            [obj.email],
-                            {
-                                "object": obj,
-                                "site_url": request.get_host(),
-                            },
+                            obj,
+                            {"site_url": request.get_host()},
                             headers={"reply-to": request.user.email},
                         )
                         sent_okay = True

@@ -1,5 +1,6 @@
 from django.db import IntegrityError, transaction
 from django.db.models import Max
+from django.utils import translation
 
 from bpp.models.multiseek import BppMultiseekVisibility
 
@@ -43,6 +44,12 @@ class BppMultiseekVisibilityMixin:
             return self.bpp_multiseek_visibility_field_name
         return self.field_name
 
+    def _etykieta_pl(self):
+        """Etykieta po polsku — tę trzymamy w bazie (panel jest po polsku), bez
+        względu na język strony, z której przyszło żądanie (FD 669)."""
+        with translation.override("pl"):
+            return str(self.label)
+
     def _utworz(self, field_name):
         """Utwórz brakujący wiersz — dzieje się to RAZ w życiu bazy dla pola."""
         max_sort_order = BppMultiseekVisibility.objects.aggregate(Max("sort_order"))
@@ -50,7 +57,7 @@ class BppMultiseekVisibilityMixin:
             with transaction.atomic():
                 return BppMultiseekVisibility.objects.create(
                     field_name=field_name,
-                    label=self.label,
+                    label=self._etykieta_pl(),
                     public=self.public,
                     authenticated=True,
                     staff=True,
@@ -69,10 +76,10 @@ class BppMultiseekVisibilityMixin:
         if vis is None:
             vis = self._utworz(field_name)
             wszystkie[field_name] = vis
-        elif vis.label != self.label:
+        elif vis.label != self._etykieta_pl():
             # Etykieta zmieniona w kodzie — zapis tylko raz, potem już się
             # zgadza.
-            vis.label = self.label
+            vis.label = self._etykieta_pl()
             vis.save(update_fields=["label"])
 
         return vis

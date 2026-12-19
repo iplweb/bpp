@@ -12,6 +12,18 @@
 (function () {
     "use strict";
 
+    // FD 669: teksty po polsku jako msgid; po angielsku z katalogu
+    // jsi18n-en.js (window.gettext). ``wstaw`` — jak ``interpolate`` Django.
+    function _(tekst) {
+        return window.gettext ? window.gettext(tekst) : tekst;
+    }
+
+    function wstaw(tekst, wartosci) {
+        return tekst.replace(/%\((\w+)\)s/g, function (cale, klucz) {
+            return klucz in wartosci ? String(wartosci[klucz]) : cale;
+        });
+    }
+
     var skrypt = document.currentScript;
     var url = skrypt.dataset.url;
     var prefix = skrypt.dataset.prefix;
@@ -21,10 +33,10 @@
         !window.bpp.pdfPostep) return;
 
     var ETYKIETY = {
-        tytul_oryginalny: "tytuł",
-        rok: "rok",
-        strona_www: "link (DOI)",
-        wydawnictwo_nadrzedne_tekst: "wydawnictwo nadrzędne"
+        tytul_oryginalny: _("tytuł"),
+        rok: _("rok"),
+        strona_www: _("link (DOI)"),
+        wydawnictwo_nadrzedne_tekst: _("wydawnictwo nadrzędne")
     };
 
     function pole(nazwa) {
@@ -87,61 +99,72 @@
         })
             .then(function (odp) {
                 if (!odp.ok) {
-                    pokaz("warning", odp.blad || "Nie udało się odczytać pliku.");
+                    pokaz("warning", odp.blad || _("Nie udało się odczytać pliku."));
                     return;
                 }
                 var w = wypelnij(odp.pola || {});
                 var zdania = [];
                 if (w.wpisane.length) {
-                    zdania.push("Uzupełniono z pliku: " + w.wpisane.join(", ") +
-                        ". Sprawdź, czy dane są poprawne.");
+                    zdania.push(wstaw(_("Uzupełniono z pliku: %(pola)s. " +
+                        "Sprawdź, czy dane są poprawne."), {
+                        pola: w.wpisane.join(", ")
+                    }));
                 } else if (!w.pominiete.length) {
-                    zdania.push("Nie udało się odczytać danych z tego pliku — " +
-                        "uzupełnij pola ręcznie.");
+                    zdania.push(_("Nie udało się odczytać danych z tego pliku — " +
+                        "uzupełnij pola ręcznie."));
                 }
                 if (w.pominiete.length) {
-                    zdania.push("Pola wypełnione wcześniej zostawiono bez zmian: " +
-                        w.pominiete.join(", ") + ".");
+                    zdania.push(wstaw(_("Pola wypełnione wcześniej " +
+                        "zostawiono bez zmian: %(pola)s."), {
+                        pola: w.pominiete.join(", ")
+                    }));
                 }
                 if (odp.zrodla && odp.zrodla.length) {
-                    zdania.push("Brakujące dane pobrano po DOI z: " +
-                        odp.zrodla.join(", ") + ".");
+                    zdania.push(wstaw(_("Brakujące dane pobrano po DOI " +
+                        "z: %(zrodla)s."), { zrodla: odp.zrodla.join(", ") }));
                 }
                 var bpp = odp.autorzy_bpp || [];
                 var spoza = odp.autorzy_spoza_bpp || [];
                 if (bpp.length || spoza.length) {
                     var o = [];
                     if (bpp.length) {
-                        o.push("rozpoznani w bazie: " + bpp.join(", ") +
-                            " (sprawdź jednostki i dyscypliny)");
+                        o.push(wstaw(_("rozpoznani w bazie: %(autorzy)s " +
+                            "(sprawdź jednostki i dyscypliny)"), {
+                            autorzy: bpp.join(", ")
+                        }));
                     }
                     if (spoza.length) {
-                        o.push("spoza bazy: " + spoza.join(", ") +
-                            " (sprawdź imiona i nazwiska)");
+                        o.push(wstaw(_("spoza bazy: %(autorzy)s " +
+                            "(sprawdź imiona i nazwiska)"), {
+                            autorzy: spoza.join(", ")
+                        }));
                     }
-                    zdania.push("Autorów z pliku wpiszemy w następnym kroku, " +
-                        "w kolejności z pliku — " + o.join("; ") + ".");
+                    zdania.push(wstaw(_("Autorów z pliku wpiszemy " +
+                        "w następnym kroku, w kolejności z pliku — %(autorzy)s."), {
+                        autorzy: o.join("; ")
+                    }));
                 }
                 if (dolaczony === true) {
-                    zdania.push("Plik dołączono do zgłoszenia.");
+                    zdania.push(_("Plik dołączono do zgłoszenia."));
                 } else if (dolaczony === false && !pole("pliki")) {
-                    zdania.push("Przy otwartym dostępie plików nie dołączamy " +
-                        "do zgłoszenia — wystarczy link do publikacji.");
+                    zdania.push(_("Przy otwartym dostępie plików nie dołączamy " +
+                        "do zgłoszenia — wystarczy link do publikacji."));
                 }
                 pokaz(w.wpisane.length ? "success" : "secondary", zdania.join(" "));
             })
             .catch(function () {
-                pokaz("warning", "Nie udało się odczytać pliku — uzupełnij dane ręcznie.");
+                pokaz("warning",
+                    _("Nie udało się odczytać pliku — uzupełnij dane ręcznie."));
             });
     }
 
     window.bpp.pdfDrop({
-        napis: "Upuść plik PDF — dołączymy go i uzupełnimy dane",
+        napis: _("Upuść plik PDF — dołączymy go i uzupełnimy dane"),
         naPlik: function (file) {
             odczytaj(file, dolaczDoPlikow(file));
         },
         naZlyPlik: function () {
-            pokaz("warning", "Upuszczony plik nie jest plikiem PDF.");
+            pokaz("warning", _("Upuszczony plik nie jest plikiem PDF."));
         }
     });
 
@@ -155,7 +178,7 @@
             wybierz.value = "";
             if (!file) return;
             if (!/\.pdf$/i.test(file.name) && file.type !== "application/pdf") {
-                pokaz("warning", "Wybrany plik nie jest plikiem PDF.");
+                pokaz("warning", _("Wybrany plik nie jest plikiem PDF."));
                 return;
             }
             odczytaj(file, dolaczDoPlikow(file));

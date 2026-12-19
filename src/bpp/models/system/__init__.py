@@ -8,7 +8,12 @@ from django.db.models import CASCADE, Q
 
 from bpp import const
 from bpp.kody_jezykow import WZORZEC_KODU, podtag_podstawowy
-from bpp.models.abstract import ModelZNazwa, NazwaISkrot
+from bpp.models.abstract import (
+    ModelZNazwa,
+    NazwaAngielska,
+    NazwaISkrot,
+    SkrotAngielski,
+)
 
 from .charakter_formalny import *  # noqa
 from .crossref_mapper import *  # noqa
@@ -28,7 +33,7 @@ class Zrodlo_Informacji(ModelZNazwa):
         app_label = "bpp"
 
 
-class Typ_Odpowiedzialnosci(NazwaISkrot):
+class Typ_Odpowiedzialnosci(NazwaISkrot, NazwaAngielska, SkrotAngielski):
     typ_ogolny = models.SmallIntegerField(
         "Ogólny typ odpowiedzialności",
         choices=[
@@ -59,7 +64,7 @@ class Typ_Odpowiedzialnosci(NazwaISkrot):
         return self.nazwa
 
 
-class Jezyk(NazwaISkrot):
+class Jezyk(NazwaISkrot, NazwaAngielska, SkrotAngielski):
     skrot_crossref = models.CharField(
         max_length=10,
         verbose_name="Skrót nazwy języka wg API CrossRef",
@@ -184,7 +189,7 @@ class Jezyk(NazwaISkrot):
         return bool(zmieniono)
 
 
-class Typ_KBN(NazwaISkrot):
+class Typ_KBN(NazwaISkrot, NazwaAngielska, SkrotAngielski):
     artykul_pbn = models.BooleanField(
         "Artykuł w PBN",
         help_text="""Wydawnictwa ciągłe posiadające

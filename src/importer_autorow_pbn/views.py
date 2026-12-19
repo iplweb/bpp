@@ -10,6 +10,7 @@ from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.utils.decorators import method_decorator
 from django.utils.http import urlencode
+from django.utils.translation import gettext, ngettext
 from django.views.decorators.http import require_POST
 from django.views.generic import DetailView, ListView, TemplateView, View
 
@@ -34,12 +35,12 @@ logger = logging.getLogger(__name__)
 
 def _komunikat_inny_profil(autor):
     """Opis konfliktu: autor BPP ma już przypisany inny profil PBN (FD 716)."""
-    return (
-        f"autor {autor} ma już przypisany inny profil PBN "
-        f"({autor.pbn_uid_id}). Jeżeli to ta sama osoba, w PBN istnieje "
+    return gettext(
+        "autor %(autor)s ma już przypisany inny profil PBN "
+        "(%(pbn_uid)s). Jeżeli to ta sama osoba, w PBN istnieje "
         "zdublowany profil — zgłoś do PBN jego scalenie, a ten profil pomiń "
         "przyciskiem „Ignoruj”. Jeżeli to inna osoba, użyj „Utwórz w BPP”."
-    )
+    ) % {"autor": autor, "pbn_uid": autor.pbn_uid_id}
 
 
 def _autorzy_dla(request):
@@ -70,8 +71,11 @@ class ImporterAutorowPBNView(ListView):
         if not is_valid:
             messages.warning(
                 request,
-                f"Cache dopasowań jest nieaktualny: {message}. "
-                "Proszę przebudować cache przed kontynuowaniem.",
+                gettext(
+                    "Cache dopasowań jest nieaktualny: %(powod)s. "
+                    "Proszę przebudować cache przed kontynuowaniem."
+                )
+                % {"powod": message},
             )
             return HttpResponseRedirect(reverse("importer_autorow_pbn:rebuild"))
         return super().dispatch(request, *args, **kwargs)
@@ -424,20 +428,26 @@ def link_scientist(request, scientist_id):
 
     if not autor_id:
         return JsonResponse(
-            {"status": "error", "message": "Nie podano autora do powiązania."}
+            {
+                "status": "error",
+                "message": gettext("Nie podano autora do powiązania."),
+            }
         )
 
     try:
         autor = _autorzy_dla(request).get(pk=autor_id)
     except (Autor.DoesNotExist, ValueError):
-        return JsonResponse({"status": "error", "message": "Nie znaleziono autora."})
+        return JsonResponse(
+            {"status": "error", "message": gettext("Nie znaleziono autora.")}
+        )
 
     # Check if autor already has a different PBN UID
     if autor.pbn_uid_id and autor.pbn_uid_id != scientist_id:
         return JsonResponse(
             {
                 "status": "error",
-                "message": "Nie można powiązać: " + _komunikat_inny_profil(autor),
+                "message": gettext("Nie można powiązać: %(powod)s")
+                % {"powod": _komunikat_inny_profil(autor)},
             }
         )
 
@@ -455,7 +465,9 @@ def link_scientist(request, scientist_id):
         autor.save()
 
     messages.success(
-        request, f"Pomyślnie powiązano naukowca PBN {scientist} z autorem {autor}"
+        request,
+        gettext("Pomyślnie powiązano naukowca PBN %(naukowiec)s z autorem %(autor)s")
+        % {"naukowiec": scientist, "autor": autor},
     )
 
     return JsonResponse({"status": "success"})
@@ -479,9 +491,12 @@ def _bez_wielu_profili_do_autora(do_powiazania, errors):
             continue
         profile = ", ".join(s.pk for s, _ in pary)
         errors.append(
-            f"Pominięto autora {pary[0][1]}: dopasowano do niego kilka profili "
-            f"PBN ({profile}). Wybierz właściwy przyciskiem „Powiąż” "
-            "przy jednym z nich."
+            gettext(
+                "Pominięto autora %(autor)s: dopasowano do niego kilka profili "
+                "PBN (%(profile)s). Wybierz właściwy przyciskiem „Powiąż” "
+                "przy jednym z nich."
+            )
+            % {"autor": pary[0][1], "profile": profile}
         )
     return wynik
 
@@ -524,11 +539,21 @@ def link_all_scientists(request):
         autor = cached_matches.get(scientist.pk)
         if autor:
             if dozwoleni is not None and autor.pk not in dozwoleni:
-                errors.append(f"{scientist} - autor spoza bieżącej uczelni")
+                errors.append(
+                    gettext("%(naukowiec)s - autor spoza bieżącej uczelni")
+                    % {"naukowiec": scientist}
+                )
                 continue
             # Check if autor already has a different PBN UID
             if autor.pbn_uid_id and autor.pbn_uid_id != scientist.pk:
-                konflikty.append(f"{scientist} (autor {autor}: {autor.pbn_uid_id})")
+                konflikty.append(
+                    gettext("%(naukowiec)s (autor %(autor)s: %(pbn_uid)s)")
+                    % {
+                        "naukowiec": scientist,
+                        "autor": autor,
+                        "pbn_uid": autor.pbn_uid_id,
+                    }
+                )
                 continue
             do_powiazania.append((scientist, autor))
 
@@ -556,14 +581,27 @@ def link_all_scientists(request):
         # Jedna linia zbiorcza zamiast porady przy każdym naukowcu (FD 716);
         # te same przypadki lista importera pokazuje osobno, z opisem.
         errors.append(
-            f"Pominięto {len(konflikty)} naukowców dopasowanych do autora, który "
-            "ma już przypisany inny profil PBN (opis przy każdym na liście): "
-            + "; ".join(konflikty)
+            ngettext(
+                "Pominięto %(liczba)s naukowca dopasowanego do autora, który "
+                "ma już przypisany inny profil PBN (opis przy każdym na liście): "
+                "%(lista)s",
+                "Pominięto %(liczba)s naukowców dopasowanych do autora, który "
+                "ma już przypisany inny profil PBN (opis przy każdym na liście): "
+                "%(lista)s",
+                len(konflikty),
+            )
+            % {"liczba": len(konflikty), "lista": "; ".join(konflikty)}
         )
 
     if linked_count > 0:
         messages.success(
-            request, f"Pomyślnie powiązano {linked_count} naukowców PBN z autorami BPP"
+            request,
+            ngettext(
+                "Pomyślnie powiązano %(liczba)s naukowca PBN z autorem BPP",
+                "Pomyślnie powiązano %(liczba)s naukowców PBN z autorami BPP",
+                linked_count,
+            )
+            % {"liczba": linked_count},
         )
 
     return JsonResponse(
@@ -658,7 +696,10 @@ def create_all_unmatched_scientists(request):
                     **autor_data,
                 ):
                     errors.append(
-                        f"{scientist} - pominięto: pasujący autor jest w koszu"
+                        gettext(
+                            "%(naukowiec)s - pominięto: pasujący autor jest w koszu"
+                        )
+                        % {"naukowiec": scientist}
                     )
                     continue
                 autor = Autor.objects.create(**autor_data)
@@ -684,13 +725,22 @@ def create_all_unmatched_scientists(request):
                     do_monitoringu=True,
                 )
                 errors.append(
-                    f"{scientist} - błąd podczas tworzenia autora "
-                    "(szczegóły przekazano administratorowi)"
+                    gettext(
+                        "%(naukowiec)s - błąd podczas tworzenia autora "
+                        "(szczegóły przekazano administratorowi)"
+                    )
+                    % {"naukowiec": scientist}
                 )
 
     if created_count > 0:
         messages.success(
-            request, f"Pomyślnie utworzono {created_count} nowych autorów w BPP"
+            request,
+            ngettext(
+                "Pomyślnie utworzono %(liczba)s nowego autora w BPP",
+                "Pomyślnie utworzono %(liczba)s nowych autorów w BPP",
+                created_count,
+            )
+            % {"liczba": created_count},
         )
 
     return JsonResponse(
@@ -746,7 +796,7 @@ class StartCacheRebuildView(View):
         ).exists()
 
         if running:
-            messages.warning(request, "Przebudowa cache jest już w toku.")
+            messages.warning(request, gettext("Przebudowa cache jest już w toku."))
             return HttpResponseRedirect(reverse("importer_autorow_pbn:rebuild"))
 
         # Create new operation
@@ -761,7 +811,7 @@ class StartCacheRebuildView(View):
             lambda: rebuild_match_cache_task.delay(str(operation.pk))
         )
 
-        messages.info(request, "Rozpoczęto przebudowę cache'u dopasowań.")
+        messages.info(request, gettext("Rozpoczęto przebudowę cache'u dopasowań."))
         return HttpResponseRedirect(
             reverse("importer_autorow_pbn:rebuild_status", args=[operation.pk])
         )

@@ -1,11 +1,12 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load crispy_forms_tags bpp_formdefaults %}
 
 {% block title %}Przemapowanie prac - {{ autor }}{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url 'przemapuj_prace_autora:wybierz_autora' %}">Przemapowanie prac autora</a></li>
+    <li><a href="{% url 'przemapuj_prace_autora:wybierz_autora' %}">{% translate "Przemapowanie prac autora" %}</a></li>
     <li class="current">{{ autor }}</li>
 {% endblock %}
 

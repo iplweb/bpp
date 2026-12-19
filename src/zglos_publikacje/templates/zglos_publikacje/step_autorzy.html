@@ -1,4 +1,5 @@
 {% extends "zglos_publikacje/step_base.html" %}
+{% load i18n %}
 {% load static %}
 
 {% block wizard_content %}
@@ -7,22 +8,19 @@
 
     {% if formset.z_pdf %}
         <p class="lista-autorow__wstep">
-            Lista autorów pochodzi z wczytanego pliku PDF, w kolejności z pliku.
-            Autorom
-            <span class="autor-plakietka autor-plakietka--bpp"><span class="fi-check"></span> w bazie BPP</span>
-            wybierz dyscyplinę; autorów
-            <span class="autor-plakietka autor-plakietka--spoza"><span class="fi-torso"></span> spoza bazy BPP</span>
-            redakcja doda przy przyjmowaniu zgłoszenia. Brakującego autora
-            z uczelni dodasz przyciskiem pod listą albo wskażesz w bazie przy jego
-            wierszu.
+            {% translate "Lista autorów pochodzi z wczytanego pliku PDF, w kolejności z pliku. Autorom" %}
+            <span class="autor-plakietka autor-plakietka--bpp"><span class="fi-check"></span> {% translate "w bazie BPP" %}</span>
+            {% translate "wybierz dyscyplinę; autorów" %}
+            <span class="autor-plakietka autor-plakietka--spoza"><span class="fi-torso"></span> {% translate "spoza bazy BPP" %}</span>
+            {% translate "redakcja doda przy przyjmowaniu zgłoszenia. Brakującego autora z uczelni dodasz przyciskiem pod listą albo wskażesz w bazie przy jego wierszu." %}
         </p>
     {% else %}
         <p class="lista-autorow__wstep">
-            Podaj wszystkich autorów pracy w kolejności z publikacji. Autora
-            <span class="autor-plakietka autor-plakietka--bpp"><span class="fi-check"></span> w bazie BPP</span>
-            wyszukaj po nazwisku; osobę, której w bazie nie ma, wpisz jako autora
-            <span class="autor-plakietka autor-plakietka--spoza"><span class="fi-torso"></span> spoza bazy BPP</span>
-            — redakcja doda ją przy przyjmowaniu zgłoszenia.
+            {% translate "Podaj wszystkich autorów pracy w kolejności z publikacji. Autora" %}
+            <span class="autor-plakietka autor-plakietka--bpp"><span class="fi-check"></span> {% translate "w bazie BPP" %}</span>
+            {% translate "wyszukaj po nazwisku; osobę, której w bazie nie ma, wpisz jako autora" %}
+            <span class="autor-plakietka autor-plakietka--spoza"><span class="fi-torso"></span> {% translate "spoza bazy BPP" %}</span>
+            {% translate "— redakcja doda ją przy przyjmowaniu zgłoszenia." %}
         </p>
     {% endif %}
 
@@ -33,14 +31,13 @@
     {% elif not formset.z_pdf or formset.ma_autora_uczelni %}
         <p class="lista-autorow__wymog" id="wymog-autora-uczelni">
             <span class="fi-info"></span>
-            Co najmniej jeden autor musi być autorem uczelni z bazy BPP.
+            {% translate "Co najmniej jeden autor musi być autorem uczelni z bazy BPP." %}
         </p>
     {% endif %}
 
     {% if formset.z_pdf and not formset.ma_autora_uczelni and not formset.non_form_errors %}
         <div class="callout warning" id="brak-autora-uczelni-z-pdf">
-            Dodaj co najmniej jednego autora z uczelni (z bazy BPP). Kolejność
-            autorów sprawdzi redaktor.
+            {% translate "Dodaj co najmniej jednego autora z uczelni (z bazy BPP). Kolejność autorów sprawdzi redaktor." %}
         </div>
     {% endif %}
 
@@ -59,13 +56,13 @@
     <div class="lista-autorow__akcje">
         <button id="dodaj-autora-z-bazy" type="button" class="button">
             <span class="fi-magnifying-glass"></span>
-            Dodaj autora z bazy BPP
+            {% translate "Dodaj autora z bazy BPP" %}
         </button>
         {% if not formset.z_pdf %}
             <button id="dodaj-autora-spoza-bazy" type="button" class="button secondary">
                 <span class="fi-torso"></span>
-                Dodaj autora spoza bazy BPP
-                <small class="lista-autorow__podpowiedz">(osoba, której jeszcze nie ma w BPP)</small>
+                {% translate "Dodaj autora spoza bazy BPP" %}
+                <small class="lista-autorow__podpowiedz">{% translate "(osoba, której jeszcze nie ma w BPP)" %}</small>
             </button>
         {% endif %}
     </div>

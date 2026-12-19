@@ -41,7 +41,10 @@ TABLET = dict(
     has_touch=True,
 )
 
-POZYCJE_MENU = "#example-menu ul.dropdown.menu > li"
+# Pozycje samego menu — bez list przełącznika języka, pigułki trybu
+# kolorów i ułatwień dostępu (.bpp-pigulka-miejsce), które też są
+# ul.dropdown.menu, a przełącznik języka ma w li dwa odnośniki.
+POZYCJE_MENU = "#example-menu .top-bar-left > ul.dropdown.menu > li"
 PODMENU = "xpath=./ul | ./div"
 # Dłużej niż opóźnione chowanie podmenu po zjechaniu kursorem (500 ms):
 # podmenu otwarte dotykiem ma po tym czasie nadal być otwarte.
@@ -62,6 +65,21 @@ def _otworz_strone(page: Page, url: str) -> None:
         ikona.tap()
     page.locator("#example-menu").wait_for(state="visible")
     _czekaj_na_koniec_animacji(page)
+
+
+def _stuknij_pasek_tytulowy_obok(page: Page) -> None:
+    """Stuknięcie w puste miejsce paska tytułowego — między napisem „Menu”
+    (który sam przełącza menu) a przyciskami po prawej."""
+    x, y = page.evaluate(
+        """() => {
+        const napis = document.querySelector('.title-bar .title-bar-title')
+            .getBoundingClientRect();
+        const prawe = document.querySelector('.title-bar .bpp-pigulka-miejsce')
+            .getBoundingClientRect();
+        return [(napis.right + prawe.left) / 2, napis.top + napis.height / 2];
+    }"""
+    )
+    page.touchscreen.tap(x, y)
 
 
 # Animacje menu na telefonie (top-bar-menu-animacja.js i przejścia CSS
@@ -157,8 +175,8 @@ def test_telefon_stukniecie_obok_i_ponowne_stukniecie_zamyka_menu(
     _oczekuj_otwarte(podmenu)
     expect(operacje.locator("> a")).to_have_attribute("aria-expanded", "true")
 
-    # Stuknięcie poza menu (napis „Menu” na pasku tytułowym) zamyka.
-    admin_page.locator(".title-bar-title").tap()
+    # Stuknięcie poza menu (puste miejsce paska tytułowego) zamyka.
+    _stuknij_pasek_tytulowy_obok(admin_page)
     _oczekuj_zamkniete(podmenu)
     expect(operacje.locator("> a")).to_have_attribute("aria-expanded", "false")
 
@@ -220,7 +238,7 @@ def test_telefon_zwykle_podmenu_zamyka_ponowne_stukniecie_i_stukniecie_obok(
 
     _stuknij(przegladaj)
     _oczekuj_otwarte(podmenu)
-    admin_page.locator(".title-bar-title").tap()
+    _stuknij_pasek_tytulowy_obok(admin_page)
     _oczekuj_zamkniete(podmenu)
 
     _stuknij(przegladaj)

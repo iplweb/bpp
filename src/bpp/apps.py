@@ -65,6 +65,30 @@ class BppConfig(AppConfig):
                 sender=apps.get_model("siteblog", "Article"),
                 dispatch_uid="bpp.invalidate_uczelnia_cache_on_article_delete",
             )
+            # FD 669: tłumaczenia artykułów (siteblog >= 0.3) też zmieniają
+            # stronę główną.
+            for sygnal, nazwa in ((post_save, "change"), (post_delete, "delete")):
+                sygnal.connect(
+                    invalidate_uczelnia_cache_on_article_change,
+                    sender=apps.get_model("siteblog", "ArticleTranslation"),
+                    dispatch_uid=f"bpp.invalidate_uczelnia_cache_on_translation_{nazwa}",
+                )
+
+        # FD 669: tłumaczenia z panelu (``bpp.Tlumaczenie``) przed ``.po``.
+        from . import tlumaczenia_z_bazy
+
+        tlumaczenia_z_bazy.zainstaluj()
+        tlumaczenie_model = apps.get_model("bpp", "Tlumaczenie")
+        post_save.connect(
+            tlumaczenia_z_bazy.uniewaznij,
+            sender=tlumaczenie_model,
+            dispatch_uid="bpp.tlumaczenia_z_bazy.zapis",
+        )
+        post_delete.connect(
+            tlumaczenia_z_bazy.uniewaznij,
+            sender=tlumaczenie_model,
+            dispatch_uid="bpp.tlumaczenia_z_bazy.usuniecie",
+        )
 
         # Po każdym ``migrate``: zgłoś modele unmanaged bez tabeli/widoku
         # w bazie (patrz ``bpp.relacje_unmanaged``). Bez ``sender`` — handler
@@ -110,6 +134,15 @@ class BppConfig(AppConfig):
         from bpp.stary_slug import podepnij_receivery
 
         podepnij_receivery()
+
+        # Klient Redisa cacheops od razu, nie przy pierwszym żądaniu: równoległe
+        # pierwsze żądania w świeżym workerze zrywały sobie połączenia
+        # (szczegóły w bpp/cacheops_klient.py). Bez warunku na INSTALLED_APPS:
+        # dekorator @cached używa tego klienta także tam, gdzie aplikacji
+        # cacheops nie ma (testy, auth_server); utworzenie nie łączy z Redisem.
+        from bpp.cacheops_klient import utworz_klienta_cacheops
+
+        utworz_klienta_cacheops()
 
         # Initialize Rollbar with global hostname handler
         from bpp.rollbar_config import configure_rollbar

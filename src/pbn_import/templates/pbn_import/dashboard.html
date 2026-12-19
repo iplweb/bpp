@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load static %}
 {% load pbn_import_tags %}
 
@@ -285,7 +286,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // Initialize Select2 for jednostka dropdown
     $('#jednostka_domyslna_select').select2({
         language: 'pl',
-        placeholder: '-- Wybierz jednostkę --',
+        placeholder: '{% filter escapejs %}{% translate "-- Wybierz jednostkę --" %}{% endfilter %}',
         allowClear: true,
         width: '100%',
         dropdownParent: $('#import-config-modal')

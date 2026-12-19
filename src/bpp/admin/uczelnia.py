@@ -13,6 +13,7 @@ from dspace_api.admin_inlines import Mapowanie_Pola_DSpaceInline
 from ewaluacja_liczba_n.models import LiczbaNDlaUczelni
 from pbn_api.exceptions import PraceSerwisoweException
 
+from ..liczniki_strony_glownej import LICZNIKI_CHOICES
 from ..linki_zewnetrzne import waliduj_kolejnosc
 from ..models import MOTYW_WLASNY, MotywWlasny, Uczelnia, Ukryj_Status_Korekty
 from ..profil_autora import waliduj_uklad
@@ -25,6 +26,7 @@ from .helpers.fieldsets import ADNOTACJE_FIELDSET
 from .helpers.mixins import BppSoftDeleteAdminMixin, ZapiszZAdnotacjaMixin
 from .helpers.ror_field import czysc_ror
 from .helpers.site_filtered import SiteFilteredAdminMixin
+from .helpers.wersja_angielska import WersjaAngielskaAdminMixin
 from .helpers.wersje import HistoriaWersjiMixin
 from .widgets.kolejnosc_identyfikatorow import (
     KolejnoscIdentyfikatorowWidget,
@@ -185,6 +187,18 @@ class UczelniaAdminForm(forms.ModelForm):
             motywy.append((MOTYW_WLASNY, "Własny (z konfiguratora wyglądu)"))
         self.fields["theme_name"].choices = motywy
 
+        # FD#635: ArrayField domyślnie daje pole tekstowe z przecinkami —
+        # checkboxy są czytelniejsze, a lista liczników jest krótka.
+        if "liczniki_strony_glownej" in self.fields:
+            pole_modelu = Uczelnia._meta.get_field("liczniki_strony_glownej")
+            self.fields["liczniki_strony_glownej"] = forms.MultipleChoiceField(
+                label=pole_modelu.verbose_name.capitalize(),
+                help_text=pole_modelu.help_text,
+                choices=LICZNIKI_CHOICES,
+                widget=forms.CheckboxSelectMultiple,
+                required=False,
+            )
+
         # Multi-hosted: ``site`` jest na poziomie DB NOT NULL (migracja 0417),
         # ale to admin musi je wskazać JAWNIE — to Site wiąże uczelnię z
         # domeną (host → Site → Uczelnia), nie ma „uczelni domyślnej". Damy
@@ -284,6 +298,7 @@ class UczelniaAdminForm(forms.ModelForm):
 
 
 class UczelniaAdmin(
+    WersjaAngielskaAdminMixin,
     SiteFilteredAdminMixin,
     ConstanceUczelniaFieldsMixin,
     RestrictDeletionToAdministracjaGroupMixin,
@@ -449,6 +464,7 @@ class UczelniaAdmin(
                     "pokazuj_jednostki_na_pierwszej_stronie",
                     "pokazuj_wydzialy_na_pierwszej_stronie",
                     "kafel_wydzialy_zamiast_jednostek",
+                    "liczniki_strony_glownej",
                 ),
             },
         ),

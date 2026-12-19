@@ -1,6 +1,6 @@
 [project]
 name = "bpp_iplweb"
-version = "202612.1431"
+version = "202612.1432"
 description = ""
 authors = [
     { name = "Michał Pasternak", email = "michal.dtz@gmail.com" }
@@ -211,7 +211,7 @@ dependencies = [
     # komenda czysto informacyjna, ZAWSZE konczy sie zerem, wiec zamienilaby
     # gate w dekoracje.
     "django-pg-baseline>=0.3.2",
-    "django-site-blog>=0.2.2",
+    "django-site-blog>=0.3.0",
     "django-first-run-wizard>=0.3.0",
     "uvicorn-worker>=0.4.0",
     "mozilla-django-oidc>=5.0.2,<6",
@@ -288,7 +288,7 @@ include = [
 ]
 
 [tool.bumpver]
-current_version = "v202612.1431"
+current_version = "v202612.1432"
 version_pattern = "vYYYY0M.BUILD[-TAGNUM]"
 commit_message = "bump version {old_version} -> {new_version}"
 commit = true
@@ -755,7 +755,7 @@ dev = [
 
 [tool.towncrier]
 package = "bpp"
-version = "202612.1431"
+version = "202612.1432"
 package_dir = "src"
 filename = "HISTORY.md"
 start_string = "<!-- towncrier release notes start -->\n"

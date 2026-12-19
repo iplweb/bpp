@@ -1,4 +1,4 @@
-{% load prace importer_tags %}
+{% load i18n prace importer_tags %}
 {% kroki_importu session "done" as kroki %}
 <div class="importer-kroki-ramka">
     {% include "importer_publikacji/partials/_zakladki_krokow.html" %}
@@ -18,7 +18,7 @@
     <div class="callout alert">
         <h4>
             <span class="fi-alert"></span>
-            Błąd
+            {% translate "Błąd" %}
         </h4>
         <p>{{ error }}</p>
         {% if traceback %}
@@ -32,27 +32,29 @@
         <div class="callout warning" id="praca-usunieta">
             <h4>
                 <span class="fi-alert"></span>
-                Utworzona praca została usunięta
+                {% translate "Utworzona praca została usunięta" %}
             </h4>
             <p>
                 {% if stan_pracy == "kosz" %}
-                    Praca utworzona z tej sesji importu jest w koszu.
+                    {% translate "Praca utworzona z tej sesji importu jest w koszu." %}
                 {% else %}
-                    Praca utworzona z tej sesji importu już nie istnieje w BPP.
+                    {% translate "Praca utworzona z tej sesji importu już nie istnieje w BPP." %}
                 {% endif %}
-                Możesz utworzyć ją ponownie z danych tej sesji.
+                {% translate "Możesz utworzyć ją ponownie z danych tej sesji." %}
             </p>
         </div>
     {% else %}
     <div class="callout success">
         <h4>
             <span class="fi-check"></span>
-            Publikacja została utworzona
+            {% translate "Publikacja została utworzona" %}
         </h4>
         <p>
+            {% blocktranslate trimmed %}
             Rekord
             <strong>{{ record }}</strong>
             został pomyślnie utworzony.
+            {% endblocktranslate %}
         </p>
     </div>
     {% endif %}
@@ -62,8 +64,10 @@
     {% if session.matched_data.pominieci_autorzy %}
         <div class="callout warning" id="pominieci-autorzy">
             <span class="fi-alert"></span>
+            {% blocktranslate trimmed %}
             Nie wszystkie pozycje listy autorów trafiły do rekordu — sprawdź
             listę autorów w module redagowania:
+            {% endblocktranslate %}
             <ul>
                 {% for komunikat in session.matched_data.pominieci_autorzy %}
                     <li>{{ komunikat }}</li>
@@ -93,14 +97,16 @@
     {% if domkniete_zgloszenie %}
         <div class="callout primary">
             <span class="fi-check"></span>
+            {% blocktranslate trimmed with numer=domkniete_zgloszenie.pk %}
             Domknięto zgłoszenie publikacji
-            <strong>#{{ domkniete_zgloszenie.pk }}</strong>
+            <strong>#{{ numer }}</strong>
             &mdash; jest teraz oznaczone jako zaimportowane.
+            {% endblocktranslate %}
             <a href="{{ domkniete_zgloszenie_url }}"
                target="_blank"
                rel="noopener">
                 <span class="fi-eye"></span>
-                Pokaż zgłoszenie
+                {% translate "Pokaż zgłoszenie" %}
             </a>
         </div>
     {% endif %}
@@ -111,14 +117,14 @@
                 <a href="{{ session.created_record_admin_url }}"
                    class="button expanded">
                     <span class="fi-pencil"></span>
-                    Edytuj w module redagowania
+                    {% translate "Edytuj w module redagowania" %}
                 </a>
             </div>
             <div class="cell medium-6 large-3">
                 <a href="{{ record.get_absolute_url }}"
                    class="button expanded secondary">
                     <span class="fi-eye"></span>
-                    Pokaż w BPP
+                    {% translate "Pokaż w BPP" %}
                 </a>
             </div>
             {% if record.pbn_uid_id %}
@@ -129,7 +135,7 @@
                        class="button expanded"
                        target="_blank">
                         <span class="fi-link"></span>
-                        Pokaż w PBN
+                        {% translate "Pokaż w PBN" %}
                     </a>
                     {% endif %}
                 </div>
@@ -140,7 +146,7 @@
                        class="button expanded"
                        target="_blank">
                         <span class="fi-link"></span>
-                        Otwórz DOI
+                        {% translate "Otwórz DOI" %}
                     </a>
                 </div>
             {% endif %}
@@ -152,14 +158,17 @@
        id="importer-utworz-ponownie-link"
        class="button hollow secondary">
         <span class="fi-refresh"></span>
-        Utwórz pracę ponownie…
+        {% translate "Utwórz pracę ponownie…" %}
     </a>
 
     {% if batch %}
+        {% include "importer_publikacji/partials/_przycisk_nastepna.html" with nastepny=batch_nastepny %}
         <a href="{% url 'importer_publikacji:batch-detail' batch_id=batch.pk %}"
            class="button">
             <span class="fi-arrow-left"></span>
-            Wróć do paczki ({{ batch_progress.imported }} z {{ batch_progress.total }})
+            {% blocktranslate trimmed with zaimportowane=batch_progress.imported wszystkie=batch_progress.total %}
+            Wróć do paczki ({{ zaimportowane }} z {{ wszystkie }})
+            {% endblocktranslate %}
         </a>
     {% else %}
         {# Import zaczęty przyciskiem „Użyj importera” w module zgłoszeń: #}
@@ -169,13 +178,13 @@
                id="wroc-do-zgloszen"
                class="button">
                 <span class="fi-arrow-left"></span>
-                Wróć do zgłoszeń
+                {% translate "Wróć do zgłoszeń" %}
             </a>
         {% endif %}
         <a href="{% url 'importer_publikacji:index' %}"
            class="button hollow secondary">
             <span class="fi-arrow-left"></span>
-            Importuj kolejną publikację
+            {% translate "Importuj kolejną publikację" %}
         </a>
     {% endif %}
 {% endif %}

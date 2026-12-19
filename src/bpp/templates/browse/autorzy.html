@@ -1,9 +1,10 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 {% load columns %}
 
 {% block extratitle %}
-    Indeks autorów{% if wybrana != None %} - litera {{ wybrana }}{% endif %}
+    {% translate "Indeks autorów" %}{% if wybrana != None %} - litera {{ wybrana }}{% endif %}
 {% endblock %}
 
 
@@ -12,14 +13,14 @@
     <li {% if wybrana == None %}class="current"{% endif %}>
         {% if wybrana != None %}
             <a href="{% url "bpp:browse_autorzy" %}">
-        {% endif %}Autorzy
+        {% endif %}{% translate "Autorzy" %}
         {% if wybrana != None %}
             </a>
         {% endif %}
     </li>
 
     {% if wybrana != None %}
-        <li class="current">litera {{ wybrana }}</li>
+        <li class="current">{% translate "litera" %} {{ wybrana }}</li>
     {% endif %}
 
 {% endblock %}
@@ -34,7 +35,7 @@
 
         <div class="grid-x hide-for-print">
             <div class="large-4 medium-4 small-12 columns">
-                {% include "browse/search_form.html" with url=browse_autorzy tekst="Wpisz początek nazwiska i wciśnij ENTER..." name="search" flt=flt %}
+                {% include "browse/search_form.html" with url=browse_autorzy tekst=_("Wpisz początek nazwiska i wciśnij ENTER...") name="search" flt=flt %}
             </div>
             <div class="large-8 medium-8 small-12 columns autorzy-pagination-container">
                 {% include "pagination.html" %}
@@ -64,8 +65,8 @@
         {% endfor %}
         {% if not object_list %}
             <div class="callout warning cell">
-                <p>Nie znaleziono takich autorów.</p>
-                <a href="{% url "bpp:browse_autorzy" %}">Kliknij tutaj, aby spróbować ponownie.</a>
+                <p>{% translate "Nie znaleziono takich autorów." %}</p>
+                <a href="{% url "bpp:browse_autorzy" %}">{% translate "Kliknij tutaj, aby spróbować ponownie." %}</a>
             </div>
 
         {% endif %}

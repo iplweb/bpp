@@ -278,7 +278,9 @@ kontem Microsoft uczelni.
 **Administrator:**
 
 1. W Entra ID rejestruje aplikację z adresem zwrotnym
-   `https://<adres BPP>/microsoft/auth-callback/` i tworzy dla niej sekret.
+   `https://<adres BPP>/microsoft/auth-callback/` i tworzy dla niej sekret —
+   patrz [rejestracja aplikacji krok po kroku](#entra-id-krok-po-kroku).
+   Robi to zwykle dział IT uczelni.
 2. Wpisuje do `.env`:
 
     | Zmienna | Znaczenie |
@@ -292,6 +294,84 @@ kontem Microsoft uczelni.
     | `MICROSOFT_AUTH_EXTRA_SCOPES` | dodatkowe zakresy uprawnień (zwykle puste) |
 
 3. Restartuje aplikację.
+
+### Rejestracja aplikacji w Entra ID krok po kroku {#entra-id-krok-po-kroku}
+
+Te kroki wykonuje administrator Microsoft 365 uczelni (dział IT) w centrum
+administracyjnym [Microsoft Entra](https://entra.microsoft.com). Zajmuje to
+około 15 minut. Nazwy w portalu podajemy po polsku, w nawiasie po angielsku —
+zależą od języka konta administratora.
+
+1. **Nowa rejestracja.** *Entra ID ➡ Rejestracje aplikacji ➡ Nowa
+   rejestracja* (*App registrations ➡ New registration*; w starszym układzie
+   portalu *Tożsamość ➡ Aplikacje ➡ Rejestracje aplikacji*):
+    - **Nazwa:** dowolna, np. „BPP — Bibliografia Publikacji Pracowników”;
+      użytkownik zobaczy ją na ekranie logowania Microsoft.
+    - **Obsługiwane typy kont** (*Supported account types*): **konta tylko
+      w tym katalogu organizacyjnym** — pojedyncza dzierżawa (*Single
+      tenant*).
+    - **Identyfikator URI przekierowania** (*Redirect URI*): platforma
+      **Sieć Web** (*Web*), adres
+      `https://<adres BPP>/microsoft/auth-callback/` — dokładnie tak:
+      `https`, ze ścieżką `/microsoft/auth-callback/` i ukośnikiem na końcu.
+      Inny adres kończy logowanie błędem `AADSTS50011`.
+
+    Kliknij **Zarejestruj** (*Register*).
+
+2. **Identyfikatory.** Na stronie **Przegląd** (*Overview*) nowej aplikacji
+   skopiuj:
+    - **Identyfikator aplikacji (klienta)** (*Application (client) ID*) —
+      to `MICROSOFT_AUTH_CLIENT_ID`,
+    - **Identyfikator katalogu (dzierżawy)** (*Directory (tenant) ID*) —
+      to `MICROSOFT_AUTH_TENANT_ID`.
+
+3. **Sekret.** *Certyfikaty i wpisy tajne ➡ Wpisy tajne klienta ➡ Nowy
+   wpis tajny klienta* (*Certificates & secrets ➡ Client secrets ➡ New
+   client secret*). Opis dowolny, ważność np. 24 miesiące. Skopiuj kolumnę
+   **Wartość** (*Value*), **nie** „Identyfikator wpisu tajnego” (*Secret
+   ID*). Wartość widać tylko zaraz po utworzeniu — po odświeżeniu strony
+   trzeba utworzyć nowy sekret. To `MICROSOFT_AUTH_CLIENT_SECRET`.
+   Zapisz datę wygaśnięcia: po niej logowanie Microsoft przestaje działać,
+   dopóki nie wpiszesz nowego sekretu do `.env`.
+
+4. **Uprawnienia.** *Uprawnienia interfejsu API ➡ Dodaj uprawnienie ➡
+   Microsoft Graph ➡ Uprawnienia delegowane* (*API permissions ➡ Add a
+   permission ➡ Microsoft Graph ➡ Delegated permissions*). Zaznacz
+   **openid**, **email**, **profile** i **User.Read** — BPP prosi
+   o wszystkie cztery. Potem kliknij **Udziel zgody administratora dla
+   …** (*Grant admin consent for …*) i sprawdź, że przy każdym uprawnieniu
+   status jest zielony.
+
+    !!! warning "Wszystkie cztery uprawnienia ze zgodą administratora"
+        Gdy brakuje `openid` albo `profile` lub zgoda nie została udzielona,
+        użytkownicy przy logowaniu zamiast powrotu do BPP widzą ekran
+        Microsoftu z prośbą o zgodę administratora (*Need admin approval*).
+
+5. **Adres e-mail w tokenie.** *Konfiguracja tokenu ➡ Dodaj opcjonalne
+   oświadczenie* (*Token configuration ➡ Add optional claim*), typ tokenu
+   **ID**, zaznacz **email** i zapisz. Jeśli portal zapyta o włączenie
+   uprawnienia Microsoft Graph *email*, potwierdź. BPP dopasowuje konta po
+   tym adresie — bez niego logowanie kończy się komunikatem „Konto Microsoft
+   nie ma adresu e-mail…”.
+
+6. **Opcjonalnie — tylko wybrane osoby.** Jeśli logować się mają tylko
+   niektórzy pracownicy: *Aplikacje dla przedsiębiorstw* (*Enterprise
+   applications*) ➡ ta aplikacja ➡ **Właściwości** (*Properties*) ➡
+   **Wymagane przypisanie** (*Assignment required*) = **Tak**, a potem
+   w **Użytkownicy i grupy** (*Users and groups*) przypisz grupę. Bez tego
+   zalogować się może każde konto z katalogu uczelni.
+
+7. **Przekazanie danych administratorowi BPP:**
+    - identyfikator katalogu (dzierżawy) i identyfikator aplikacji
+      (klienta) — mogą iść e-mailem,
+    - wartość sekretu — **inną drogą niż e-mail** (SMS, telefon, menedżer
+      haseł),
+    - datę wygaśnięcia sekretu.
+
+Konta bez adresu e-mail w Entra ID (pole *Mail*, zwykle konta bez skrzynki
+pocztowej) nie zalogują się, dopóki administrator BPP nie powiąże ich
+ręcznie albo nie włączy `MICROSOFT_AUTH_UPN_JAKO_EMAIL` — patrz *Typowe
+problemy* niżej.
 
 **Dopasowanie konta:**
 

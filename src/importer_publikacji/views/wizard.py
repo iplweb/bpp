@@ -18,6 +18,8 @@ from django.http import (
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 from django.views import View
 
 from bpp.models import Uczelnia
@@ -173,7 +175,8 @@ class IndexView(ImporterPermissionMixin, View):
 
     ``?provider=`` (opcjonalnie z ``?identifier=``) jest zachowane wstecznie
     kompatybilnie — używają go istniejące linki z adminowych list zmian
-    (Wydawnictwo_Ciagle/Zwarte „Dodaj z CrossRef API") oraz przycisk
+    (menu przy „Dodaj …” na listach Wydawnictwo_Ciagle/Zwarte, przekierowania
+    dawnego „Pobierz z CrossRef”) oraz przycisk
     „Użyj importera" w adminie Zgłoszeń Publikacji. Kafle na stronie
     głównej celują w ten sam parametr, więc kliknięcie kafla renderuje
     dokładnie tę samą stronę co bezpośredni deep-link/refresh/Back.
@@ -365,11 +368,13 @@ def _invalid_identifier_message(provider, raw_input) -> str:
         return explain
     help_hint = getattr(provider, "input_help_text", "")
     placeholder = getattr(provider, "input_placeholder", "")
-    msg = f"Nie rozpoznano formatu dla dostawcy „{provider.name}”."
+    msg = _("Nie rozpoznano formatu dla dostawcy „%(dostawca)s”.") % {
+        "dostawca": _(provider.name)
+    }
     if help_hint:
-        msg += f" Oczekiwany format: {help_hint}"
+        msg += " " + _("Oczekiwany format: %(format)s") % {"format": help_hint}
     if placeholder:
-        msg += f" Przykład: {placeholder}"
+        msg += " " + _("Przykład: %(przyklad)s") % {"przyklad": placeholder}
     return msg
 
 
@@ -504,70 +509,185 @@ class MultipleWorksImportDetailView(ImporterPermissionMixin, View):
         return _render_full_page(
             request,
             BATCH_DETAIL,
-            {"batch": batch, "entries": entries, "progress": batch.progress},
+            {
+                "batch": batch,
+                "entries": entries,
+                "progress": batch.progress,
+                "nastepny": nastepny_wpis(batch, entries),
+            },
         )
+
+
+#: Statusy TERMINALNE (odwrotność in-flight): sesja w którymkolwiek z nich
+#: jest skończona/martwa, więc wolno wystartować import wpisu od nowa.
+#: NB: NIE mylić z ``ImportSession._INFLIGHT_STATUSES`` (FETCHING/CREATING),
+#: które trzyma statusy przeciwne — stąd celowo inna, jednoznaczna nazwa.
+_TERMINAL_STATUSES = (
+    ImportSession.Status.COMPLETED,
+    ImportSession.Status.IMPORT_FAILED,
+    ImportSession.Status.CANCELLED,
+)
+
+
+def _importuj_wpis(request, entry):
+    """Wystartuj (albo kontynuuj) import wpisu paczki; zwraca przekierowanie.
+
+    Wiersz wpisu jest blokowany na czas sprawdzenia i startu sesji — dwa
+    równoległe kliknięcia (albo dwie karty) nie założą dwóch sesji dla
+    jednej pracy; drugie trafi do sesji założonej przez pierwsze.
+    """
+    with transaction.atomic():
+        entry = (
+            # of=("self",): PostgreSQL nie blokuje strony NULL złączenia
+            # zewnętrznego (wpis może nie mieć sesji).
+            MultipleWorksImportEntry.objects.select_for_update(of=("self",))
+            .select_related("session", "parent")
+            .get(pk=entry.pk)
+        )
+        return _importuj_zablokowany_wpis(request, entry)
+
+
+def _importuj_zablokowany_wpis(request, entry):
+    if entry.status == EntryStatus.IMPORTED:
+        # Wpis juz zaimportowany — nie startuj kolejnej sesji (defense
+        # przed stalym formularzem "Importuj" w drugiej karcie albo
+        # powtorzonym POST-em), tylko odesle do gotowej strony wpisu.
+        return HttpResponseRedirect(entry.session.get_continue_url())
+    if entry.parse_error:
+        return HttpResponseBadRequest(_("Wpis uszkodzony — nie można zaimportować."))
+    session = entry.session
+    if (
+        session is not None
+        and session.status not in _TERMINAL_STATUSES
+        and not session.is_stalled()
+    ):
+        # Juz sie importuje — nie startuj drugiej sesji (defense double-click).
+        return HttpResponseRedirect(session.get_continue_url())
+    session = _start_import_session(
+        request, entry.parent.provider_name, entry.raw_bibtex
+    )
+    entry.session = session
+    entry.save(update_fields=["session"])
+    url = reverse(
+        "importer_publikacji:task-status",
+        kwargs={"session_id": session.pk},
+    )
+    return HttpResponseRedirect(url)
+
+
+def nastepny_wpis(batch, entries=None):
+    """Pierwszy (wg kolejności) wpis paczki, nad którym redaktor może teraz
+    pracować — dla przycisku „Importuj następną” (FD#743).
+
+    Pomija wpisy zaimportowane, pominięte, uszkodzone, z błędem (te mają
+    własny przycisk „Ponów”), anulowane w kreatorze, a także sesje w trakcie
+    pobierania/tworzenia. „Następna” to zawsze pierwsza taka praca od góry
+    listy, nie kolejna po bieżącej — porzuconą w połowie pracę przycisk
+    otworzy ponownie, dopóki redaktor jej nie skończy albo nie pominie.
+    W paczce DOI pomija też wpisy czekające w kolejce pobierania w tle —
+    chyba że pobieranie stoi (wtedy import startuje ręcznie, jak „Pobierz”).
+    Zwraca ``None``, gdy nie ma nic do zrobienia.
+    """
+    if entries is None:
+        entries = list(batch.entries.select_related("session"))
+    kolejka_dziala = False
+    if batch.jest_lista_doi:
+        from ..wiele_doi import pobieranie_przerwane
+
+        kolejka_dziala = not pobieranie_przerwane(batch, entries)
+    for entry in entries:
+        status = entry.status
+        if status == EntryStatus.PENDING:
+            if entry.session is not None:
+                # Sesja anulowana: redaktor zrezygnował z tej pracy w kreatorze
+                # („Anuluj”) — nie wracamy do niej sami; w wierszu zostaje
+                # ręczny przycisk „Importuj”/„Pobierz”.
+                continue
+            if kolejka_dziala:
+                continue  # DOI czeka na pobranie w tle
+            return entry
+        if status == EntryStatus.IN_PROGRESS:
+            if entry.session.status in (
+                ImportSession.Status.FETCHING,
+                ImportSession.Status.CREATING,
+            ):
+                continue
+            return entry
+    return None
 
 
 class BatchEntryImportView(ImporterPermissionMixin, View):
     """Wystartuj import pojedynczego wpisu paczki (leniwy drip)."""
 
-    # Statusy TERMINALNE (odwrotność in-flight): sesja w którymkolwiek z nich
-    # jest skończona/martwa, więc wolno wystartować import wpisu od nowa.
-    # NB: NIE mylić z ``ImportSession._INFLIGHT_STATUSES`` (FETCHING/CREATING),
-    # które trzyma statusy przeciwne — stąd celowo inna, jednoznaczna nazwa.
-    _TERMINAL_STATUSES = (
-        ImportSession.Status.COMPLETED,
-        ImportSession.Status.IMPORT_FAILED,
-        ImportSession.Status.CANCELLED,
-    )
-
     def post(self, request, entry_id):
         entry = self.get_scoped_or_404(
             MultipleWorksImportEntry, uczelnia_path="parent__uczelnia", pk=entry_id
         )
-        if entry.status == EntryStatus.IMPORTED:
-            # Wpis juz zaimportowany — nie startuj kolejnej sesji (defense
-            # przed stalym formularzem "Importuj" w drugiej karcie albo
-            # powtorzonym POST-em), tylko odesle do gotowej strony wpisu.
-            return HttpResponseRedirect(entry.session.get_continue_url())
-        if entry.parse_error:
-            return HttpResponseBadRequest("Wpis uszkodzony — nie można zaimportować.")
-        session = entry.session
-        if (
-            session is not None
-            and session.status not in self._TERMINAL_STATUSES
-            and not session.is_stalled()
-        ):
-            # Juz sie importuje — nie startuj drugiej sesji (defense double-click).
-            return HttpResponseRedirect(session.get_continue_url())
-        session = _start_import_session(
-            request, entry.parent.provider_name, entry.raw_bibtex
-        )
-        entry.session = session
-        entry.save(update_fields=["session"])
-        url = reverse(
-            "importer_publikacji:task-status",
-            kwargs={"session_id": session.pk},
-        )
-        return HttpResponseRedirect(url)
+        return _importuj_wpis(request, entry)
+
+
+class BatchNextView(ImporterPermissionMixin, View):
+    """„Importuj następną”: otwórz w kreatorze pierwszą pracę z paczki, która
+    czeka na redaktora (FD#743). Gdy nie ma żadnej — powrót do paczki."""
+
+    def post(self, request, batch_id):
+        batch = self.get_scoped_or_404(MultipleWorksImport, pk=batch_id)
+        entry = nastepny_wpis(batch)
+        if entry is None:
+            return HttpResponseRedirect(
+                reverse(
+                    "importer_publikacji:batch-detail",
+                    kwargs={"batch_id": batch.pk},
+                )
+            )
+        return _importuj_wpis(request, entry)
 
 
 class BatchEntrySkipView(ImporterPermissionMixin, View):
-    """Pomiń lub przywróć wpis paczki (toggle)."""
+    """Pomiń lub przywróć wpis paczki (listy DOI i BibTeX).
+
+    Pole ``pomin`` (``1``/``0``) ustawia żądany stan — powtórzone albo
+    spóźnione żądanie niczego nie odwraca (FD#743). Bez tego pola widok
+    przełącza stan, jak dotąd. Żądanie HTMX dostaje sam fragment listy,
+    więc strona nie przeładowuje się i nie skacze na górę.
+    """
 
     def post(self, request, entry_id):
         entry = self.get_scoped_or_404(
             MultipleWorksImportEntry, uczelnia_path="parent__uczelnia", pk=entry_id
         )
+        htmx = _is_htmx_partial(request)
         if entry.status == EntryStatus.IMPORTED:
-            return HttpResponseBadRequest("Nie można pominąć zaimportowanego wpisu.")
-        entry.skipped = not entry.skipped
+            if htmx:
+                # Lista była nieaktualna (rekord utworzono np. w innej karcie):
+                # pokaż świeży stan zamiast błędu, który wyczyściłby kreator.
+                return self._fragment_paczki(request, entry.parent)
+            return HttpResponseBadRequest(_("Nie można pominąć zaimportowanego wpisu."))
+        if "pomin" in request.POST:
+            entry.skipped = request.POST["pomin"] == "1"
+        else:
+            entry.skipped = not entry.skipped
         entry.save(update_fields=["skipped"])
+        if htmx:
+            return self._fragment_paczki(request, entry.parent)
         url = reverse(
             "importer_publikacji:batch-detail",
             kwargs={"batch_id": entry.parent_id},
         )
         return HttpResponseRedirect(url)
+
+    @staticmethod
+    def _fragment_paczki(request, batch):
+        entries = list(batch.entries.select_related("session"))
+        if batch.jest_lista_doi:
+            from .wiele_doi import render_paczka_doi
+
+            return render_paczka_doi(request, batch, entries)
+        return render(
+            request,
+            BATCH_DETAIL,
+            {"batch": batch, "entries": entries, "progress": batch.progress},
+        )
 
 
 class VerifyView(ImporterPermissionMixin, View):
@@ -712,7 +832,7 @@ class SourceView(ImporterPermissionMixin, View):
             if not wydawca and not wydawca_opis.strip():
                 form.add_error(
                     "wydawca",
-                    "Podaj wydawcę lub wpisz szczegóły wydawcy.",
+                    _("Podaj wydawcę lub wpisz szczegóły wydawcy."),
                 )
                 return _render_source_step(request, session, form=form)
 
@@ -723,22 +843,24 @@ class SourceView(ImporterPermissionMixin, View):
                 if not wn and not wn_pbn:
                     form.add_error(
                         "wydawnictwo_nadrzedne",
-                        "Dla rozdziału wymagane jest wydawnictwo nadrzędne.",
+                        _("Dla rozdziału wymagane jest wydawnictwo nadrzędne."),
                     )
                     return _render_source_step(request, session, form=form)
                 if wn and wn_pbn:
                     form.add_error(
                         "wydawnictwo_nadrzedne",
-                        "Podaj tylko jedno: wydawnictwo"
-                        " nadrzędne lub wydawnictwo"
-                        " nadrzędne w PBN.",
+                        _(
+                            "Podaj tylko jedno: wydawnictwo"
+                            " nadrzędne lub wydawnictwo"
+                            " nadrzędne w PBN."
+                        ),
                     )
                     return _render_source_step(request, session, form=form)
         else:
             if not form.cleaned_data.get("zrodlo"):
                 form.add_error(
                     "zrodlo",
-                    "Źródło jest wymagane dla wydawnictwa ciągłego.",
+                    _("Źródło jest wymagane dla wydawnictwa ciągłego."),
                 )
                 return _render_source_step(request, session, form=form)
 
@@ -853,12 +975,17 @@ class AuthorMatchView(ImporterPermissionMixin, View):
             {
                 "session": session,
                 "author": imported_author,
-                "row_error": (
-                    f"Nie zapisano: {wybrany} ma w BPP inny PBN UID "
-                    f"({wybrany.pbn_uid_id}) niż osoba w danych pracy "
-                    f"({imported_author.pbn_uid}). Zaznacz w „Edytuj” "
+                "row_error": _(
+                    "Nie zapisano: %(autor)s ma w BPP inny PBN UID "
+                    "(%(pbn_uid_bpp)s) niż osoba w danych pracy "
+                    "(%(pbn_uid_pracy)s). Zaznacz w „Edytuj” "
                     "„Tak, wybieram osobę z innym PBN UID”."
-                ),
+                )
+                % {
+                    "autor": wybrany,
+                    "pbn_uid_bpp": wybrany.pbn_uid_id,
+                    "pbn_uid_pracy": imported_author.pbn_uid,
+                },
             },
         )
 
@@ -1009,7 +1136,7 @@ class AuthorCreateNewView(ImporterPermissionMixin, View):
                 {
                     "session": session,
                     "author": imported_author,
-                    "row_error": (
+                    "row_error": _(
                         "Brak skonfigurowanej obcej jednostki w "
                         "ustawieniach uczelni. Skontaktuj się z "
                         "administratorem."
@@ -1018,9 +1145,11 @@ class AuthorCreateNewView(ImporterPermissionMixin, View):
             )
 
         # Korekta danych przed utworzeniem (opcjonalna).
-        nazwisko = (request.POST.get("nazwisko") or "").strip()
-        imiona = (request.POST.get("imiona") or "").strip()
-        zapisany_jako = (request.POST.get("zapisany_jako") or "").strip()
+        # Przycięte do długości pól ``ImportedAuthor`` — dłuższy tekst
+        # z formularza kończył się błędem bazy (500).
+        nazwisko = (request.POST.get("nazwisko") or "").strip()[:255]
+        imiona = (request.POST.get("imiona") or "").strip()[:255]
+        zapisany_jako = (request.POST.get("zapisany_jako") or "").strip()[:512]
         if nazwisko:
             imported_author.family_name = nazwisko
         if imiona:
@@ -1056,18 +1185,15 @@ class AuthorsConfirmView(ImporterPermissionMixin, View):
             matched_autor=None,
         ).count()
         if unmatched:
-            if unmatched == 1:
-                error = (
-                    "Nie można przejść dalej — pozostał 1 "
-                    "niedopasowany autor. Dopasuj go ręcznie "
-                    "lub utwórz jako nowego autora w systemie."
-                )
-            else:
-                error = (
-                    f"Nie można przejść dalej — pozostało {unmatched} "
-                    f"niedopasowanych autorów. Dopasuj ich ręcznie "
-                    f"lub utwórz jako nowych autorów w systemie."
-                )
+            error = ngettext(
+                "Nie można przejść dalej — pozostał %(liczba)s "
+                "niedopasowany autor. Dopasuj go ręcznie "
+                "lub utwórz jako nowego autora w systemie.",
+                "Nie można przejść dalej — pozostało %(liczba)s "
+                "niedopasowanych autorów. Dopasuj ich ręcznie "
+                "lub utwórz jako nowych autorów w systemie.",
+                unmatched,
+            ) % {"liczba": unmatched}
             return _render_authors_step(request, session, error=error)
 
         problemy = wiersze_bez_zgody(session)
@@ -1192,7 +1318,7 @@ class WezDaneZPbnView(ImporterPermissionMixin, View):
             or not mongo_id
             or mongo_id != (session.matched_data or {}).get("pbn_mongo_id")
         ):
-            return HttpResponseBadRequest("Nie można przełączyć źródła na PBN.")
+            return HttpResponseBadRequest(_("Nie można przełączyć źródła na PBN."))
 
         with transaction.atomic():
             ImportSession.objects.select_for_update().get(pk=session.pk)
@@ -1253,12 +1379,14 @@ def _po_zmianie_odpowiednika(request, session, poprzedni):
     return _render_authors_step(
         request,
         session,
-        error=(
+        error=_(
             "Po zmianie odpowiednika w PBN wycofano dane wzięte z poprzedniej "
-            f"pracy. Autorów do ponownego dopasowania: {niedopasowani} — "
+            "pracy. Autorów do ponownego dopasowania: %(liczba)s — "
             "importer rozpoznał ich wcześniej po identyfikatorze osoby z tamtej "
-            "pracy albo mają w BPP inny PBN UID niż w nowej. Dopasuj ich i potwierdź autorów jeszcze raz."
-        ),
+            "pracy albo mają w BPP inny PBN UID niż w nowej. Dopasuj ich "
+            "i potwierdź autorów jeszcze raz."
+        )
+        % {"liczba": niedopasowani},
     )
 
 
@@ -1282,24 +1410,36 @@ class PbnSelectView(ImporterPermissionMixin, View):
                 return _render(
                     request,
                     session,
-                    blad_wyboru=(
-                        f"Nie rozpoznano PBN UID w „{wpisane}”. Wpisz PBN UID "
+                    blad_wyboru=_(
+                        "Nie rozpoznano PBN UID w „%(wpisane)s”. Wpisz PBN UID "
                         "(24 znaki, cyfry i litery a–f) albo wklej link "
                         "do pracy w PBN."
-                    ),
+                    )
+                    % {"wpisane": wpisane},
                 )
         else:
-            mongo_id = (request.POST.get("mongo_id") or "").strip()
+            # Ukryte pole formularza — nie ufamy mu bardziej niż polu
+            # wpisywanemu ręcznie: tylko 24 znaki szesnastkowe.
+            from ..pbn_siec import pbn_uid_lub_none
+
+            mongo_id = pbn_uid_lub_none((request.POST.get("mongo_id") or "").strip())
+            if mongo_id is None:
+                return _render(
+                    request,
+                    session,
+                    blad_wyboru=_("Niepoprawny PBN UID — wybierz rekord z listy."),
+                )
 
         poprzedni = session.matched_data.get("pbn_mongo_id")
         if not _select_pbn_equivalent(session, request.user, mongo_id):
             return _render(
                 request,
                 session,
-                blad_wyboru=(
-                    f"Nie udało się wskazać rekordu PBN UID {mongo_id}: nie ma "
+                blad_wyboru=_(
+                    "Nie udało się wskazać rekordu PBN UID %(pbn_uid)s: nie ma "
                     "go w PBN albo został tam usunięty."
-                ),
+                )
+                % {"pbn_uid": mongo_id},
             )
         wymaga_autorow = _po_zmianie_odpowiednika(request, session, poprzedni)
         if wymaga_autorow is not None:
@@ -1342,11 +1482,10 @@ class CreateUnmatchedAuthorsView(ImporterPermissionMixin, View):
             return _render_authors_step(
                 request,
                 session,
-                error=(
-                    "Brak skonfigurowanej obcej"
-                    " jednostki w ustawieniach"
-                    " uczelni. Skontaktuj się"
-                    " z administratorem."
+                error=_(
+                    "Brak skonfigurowanej obcej jednostki w "
+                    "ustawieniach uczelni. Skontaktuj się z "
+                    "administratorem."
                 ),
             )
 
@@ -1373,7 +1512,9 @@ class AuthorSetOrcidView(ImporterPermissionMixin, View):
         )
 
         if not mozna_ustawic_orcid(imported):
-            return HttpResponseBadRequest("Warunki ustawienia ORCID nie są spełnione.")
+            return HttpResponseBadRequest(
+                _("Warunki ustawienia ORCID nie są spełnione.")
+            )
 
         _ustaw_orcid_autora(imported, request.user)
 
@@ -1400,7 +1541,7 @@ class AuthorSetPbnUidView(ImporterPermissionMixin, View):
             or imported.matched_autor.pbn_uid_id
         ):
             return HttpResponseBadRequest(
-                "Warunki ustawienia PBN UID nie są spełnione."
+                _("Warunki ustawienia PBN UID nie są spełnione.")
             )
 
         dociagnij_osoby_pbn(session, [imported])
@@ -1428,7 +1569,7 @@ class AuthorUsePbnPersonView(ImporterPermissionMixin, View):
             )
         kontekst = {"session": session, "author": imported}
         if not przyjeto:
-            kontekst["row_error"] = (
+            kontekst["row_error"] = _(
                 "Ta podpowiedź jest już nieaktualna — odśwież listę autorów."
             )
         return render(request, "importer_publikacji/partials/author_row.html", kontekst)
@@ -1675,8 +1816,10 @@ class DoneView(ImporterPermissionMixin, View):
         }
         batch_entry = getattr(session, "batch_entry", None)
         if batch_entry is not None:
-            ctx["batch"] = batch_entry.parent
-            ctx["batch_progress"] = batch_entry.parent.progress
+            batch = batch_entry.parent
+            ctx["batch"] = batch
+            ctx["batch_progress"] = batch.progress
+            ctx["batch_nastepny"] = nastepny_wpis(batch)
 
         zgloszenie = _domkniete_zgloszenie(session)
         if zgloszenie is not None:

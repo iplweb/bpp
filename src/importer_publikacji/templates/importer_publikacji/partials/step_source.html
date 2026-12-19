@@ -1,15 +1,15 @@
-{% load importer_tags %}
+{% load i18n importer_tags %}{% get_current_language as LANGUAGE_CODE %}
 {% kroki_importu session "source" as kroki %}
 <div class="callout">
     {% include "importer_publikacji/partials/_zakladki_krokow.html" %}
     <h4>
         <span class="fi-book"></span>
-        {% if session.jest_wydawnictwem_zwartym %}Dopasowanie wydawcy{% else %}Dopasowanie źródła{% endif %}
+        {% if session.jest_wydawnictwem_zwartym %}{% translate "Dopasowanie wydawcy" %}{% else %}{% translate "Dopasowanie źródła" %}{% endif %}
     </h4>
 
     {% if session.normalized_data.source_title %}
         <div class="callout secondary">
-            <strong>Źródło w danych dostawcy:</strong>
+            <strong>{% translate "Źródło w danych dostawcy:" %}</strong>
             {{ session.normalized_data.source_title }}
             {% if session.normalized_data.source_abbreviation %}
                 ({{ session.normalized_data.source_abbreviation }})
@@ -19,7 +19,7 @@
 
     {% if session.normalized_data.publisher %}
         <div class="callout secondary">
-            <strong>Wydawca w danych dostawcy:</strong>
+            <strong>{% translate "Wydawca w danych dostawcy:" %}</strong>
             {{ session.normalized_data.publisher }}
         </div>
     {% endif %}
@@ -54,24 +54,24 @@
                 </div>
             </div>
             <p class="help-text">
-                Podaj wydawcę lub wpisz szczegóły wydawcy.
+                {% translate "Podaj wydawcę lub wpisz szczegóły wydawcy." %}
             </p>
 
             {% if is_chapter %}
                 <hr>
                 <div class="callout secondary small">
                     <strong>
-                        Rozdział wymaga wydawnictwa
-                        nadrzędnego.
+                        {% translate "Rozdział wymaga wydawnictwa nadrzędnego." %}
                     </strong>
-                    Wybierz istniejącą książkę z BPP
-                    lub publikację z PBN (jedno z dwóch).
+                    {% translate "Wybierz istniejącą książkę z BPP lub publikację z PBN (jedno z dwóch)." %}
                     {% if doi_nadrzednego %}
                         <br>
-                        Według CrossRef rozdział jest częścią pracy o DOI
-                        <code>{{ doi_nadrzednego }}</code>.
+                        {% blocktranslate trimmed with doi=doi_nadrzednego %}
+                            Według CrossRef rozdział jest częścią pracy o DOI
+                            <code>{{ doi }}</code>.
+                        {% endblocktranslate %}
                         {% if not wydawnictwo_nadrzedne_obj and not wydawnictwo_nadrzedne_w_pbn_obj %}
-                            Nie ma jej w BPP ani wśród publikacji PBN — wybierz ręcznie.
+                            {% translate "Nie ma jej w BPP ani wśród publikacji PBN — wybierz ręcznie." %}
                         {% endif %}
                     {% endif %}
                 </div>
@@ -79,7 +79,7 @@
                     <div class="cell medium-6">
                         <label
                             for="id_wydawnictwo_nadrzedne">
-                            Wydawnictwo nadrzędne (BPP) *
+                            {% translate "Wydawnictwo nadrzędne (BPP)" %} *
                         </label>
                         <select
                             name="wydawnictwo_nadrzedne"
@@ -98,7 +98,7 @@
                     <div class="cell medium-6">
                         <label
                             for="id_wydawnictwo_nadrzedne_w_pbn">
-                            Wydawnictwo nadrzędne (PBN)
+                            {% translate "Wydawnictwo nadrzędne (PBN)" %}
                         </label>
                         <select
                             name="wydawnictwo_nadrzedne_w_pbn"
@@ -153,7 +153,7 @@
                     {% include "importer_publikacji/partials/_pasek_akcji_podglad.html" %}
                 {% else %}
                     <button type="submit" class="button">
-                        Dalej
+                        {% translate "Dalej" %}
                         <span class="fi-arrow-right"></span>
                     </button>
                 {% endif %}
@@ -162,7 +162,7 @@
         </div>
     </form>
     <div id="source-spinner" class="htmx-indicator">
-        <span class="fi-loop"></span> Przetwarzanie...
+        <span class="fi-loop"></span> {% translate "Przetwarzanie..." %}
     </div>
 </div>
 
@@ -188,16 +188,16 @@ $(document).ready(function() {
             minimumInputLength: 2,
             placeholder: placeholder,
             allowClear: true,
-            language: 'pl'
+            language: '{% if LANGUAGE_CODE == "en" %}en{% else %}pl{% endif %}'
         });
     }
     initSourceSelect2(
         '#id_wydawnictwo_nadrzedne',
-        'Szukaj książki...'
+        '{% filter escapejs %}{% translate "Szukaj książki..." %}{% endfilter %}'
     );
     initSourceSelect2(
         '#id_wydawnictwo_nadrzedne_w_pbn',
-        'Szukaj w PBN...'
+        '{% filter escapejs %}{% translate "Szukaj w PBN..." %}{% endfilter %}'
     );
 });
 </script>

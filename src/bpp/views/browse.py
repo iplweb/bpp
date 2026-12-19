@@ -28,6 +28,8 @@ from django.utils.http import (
     content_disposition_header,
     url_has_allowed_host_and_scheme,
 )
+from django.utils.translation import get_language, gettext_lazy
+from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 
@@ -53,6 +55,7 @@ from bpp.cache_strony_glownej import (
     generacja_strony_glownej,
     uniewaznij_strone_glowna,
 )
+from bpp.liczniki_strony_glownej import liczniki_do_szablonu, policz_liczniki
 from bpp.models import (
     Autor,
     Jednostka,
@@ -124,6 +127,13 @@ PUBLIKACJE = "publikacje"
 STRESZCZENIA = "streszczenia"
 INNE = "inne"
 TYPY = [PUBLIKACJE, STRESZCZENIA, INNE]
+#: Etykiety typów w menu „Według typu” (wartość ``typ`` idzie do wyszukiwarki
+#: po polsku, FD 669).
+ETYKIETY_TYPOW = {
+    PUBLIKACJE: gettext_lazy("publikacje"),
+    STRESZCZENIA: gettext_lazy("streszczenia"),
+    INNE: gettext_lazy("inne"),
+}
 
 
 def invalidate_uczelnia_cache_on_article_change(sender, instance, **kwargs):
@@ -152,10 +162,18 @@ def artykuly_na_stronie(uczelnia):
     return Article.objects.filter(Q(sites=site_id) | Q(sites__isnull=True)).distinct()
 
 
-def artykuly_publiczne(uczelnia):
-    """Artykuły widoczne dla odwiedzających: opublikowane, z datą <= teraz."""
-    return artykuly_na_stronie(uczelnia).filter(
-        status=Article.STATUS.published, published_on__lte=timezone.now()
+def artykuly_publiczne(uczelnia, jezyk=None):
+    """Artykuły widoczne dla odwiedzających: opublikowane, z datą <= teraz,
+    pokazywane w języku strony (``jezyk``, domyślnie bieżący).
+
+    FD 669: artykuł bez tłumaczenia na język strony jest widoczny tylko,
+    gdy ma zaznaczone „Pokazuj w innych językach, gdy brak tłumaczenia”.
+    """
+    return (
+        artykuly_na_stronie(uczelnia)
+        .filter(status=Article.STATUS.published, published_on__lte=timezone.now())
+        .visible_in_language(jezyk or get_language())
+        .prefetch_related("translations")
     )
 
 
@@ -167,8 +185,12 @@ def moze_podgladac_artykuly(user):
 # ``extra`` = generacja: unieważnianie przez ``uniewaznij_strone_glowna``,
 # NIE przez ``.invalidate()`` (patrz docstring ``bpp.cache_strony_glownej``).
 @cached(timeout=60 * 60, extra=generacja_strony_glownej)  # Cache for 1 hour
-def get_uczelnia_context_data(uczelnia, article_slug=None):
-    """Shared function to get context data for uczelnia view."""
+def get_uczelnia_context_data(uczelnia, article_slug=None, jezyk=None):
+    """Shared function to get context data for uczelnia view.
+
+    ``jezyk`` wchodzi do klucza cache'a: lista aktualności zależy od języka
+    strony (FD 669).
+    """
     context = {"object": uczelnia, "uczelnia": uczelnia}
 
     # Multi-host: filtruj artykuły po Site bieżącej uczelni. siteblog.Article
@@ -179,10 +201,14 @@ def get_uczelnia_context_data(uczelnia, article_slug=None):
     # artykuły opublikowane — również w widoku szczegółu: szkic lub artykuł
     # z datą publikacji w przyszłości daje 404, nawet gdy ktoś zna slug.
     # Podgląd dla redaktora idzie obok cache'a (``UczelniaView``).
-    visible_articles = artykuly_publiczne(uczelnia)
+    visible_articles = artykuly_publiczne(uczelnia, jezyk)
 
     if article_slug:
-        context["article"] = get_object_or_404(visible_articles, slug=article_slug)
+        # Slug artykułu albo jego tłumaczenia (FD 669).
+        artykul = visible_articles.with_slug(article_slug).first()
+        if artykul is None:
+            raise Http404
+        context["article"] = artykul
     else:
         context["news"] = visible_articles[:5]
 
@@ -239,9 +265,12 @@ def get_uczelnia_context_data(uczelnia, article_slug=None):
 
         # Bez ``.distinct()`` COUNT może pójść index-only scanem zamiast
         # hashować 49 kolumn na wiersz; dedup — jak wyżej — jest w helperze.
-        context["total_rekord_count"] = scope_rekord_do_uczelni(
-            widoczne_rekordy, uczelnia
-        ).count()
+        rekordy_uczelni = scope_rekord_do_uczelni(widoczne_rekordy, uczelnia)
+        context["total_rekord_count"] = rekordy_uczelni.count()
+        # FD#635: same liczby liczników — None, gdy uczelnia nic nie
+        # wybrała (wtedy bez żadnych dodatkowych zapytań). Teksty w języku
+        # strony składa ``UczelniaView`` już po cache'u.
+        context["liczniki_policzone"] = policz_liczniki(uczelnia, rekordy_uczelni)
         context["current_year"] = timezone.now().date().year
 
     return context
@@ -264,14 +293,34 @@ class UczelniaView(
     model = Uczelnia
     template_name = "browse/uczelnia.html"
 
+    def get(self, request, *args, **kwargs):
+        # FD 669: artykuł ma osobny slug w każdym języku. Adres innej wersji
+        # językowej niż wyświetlana → przekierowanie na slug w języku strony.
+        article_slug = kwargs.get("article_slug")
+        if article_slug:
+            self.object = self.get_object()
+            artykul = (
+                artykuly_na_stronie(self.object)
+                .with_slug(article_slug)
+                .prefetch_related("translations")
+                .first()
+            )
+            if artykul is not None and artykul.local_slug != article_slug:
+                return redirect(
+                    "bpp:browse_artykul",
+                    slug=self.object.slug,
+                    article_slug=artykul.local_slug,
+                )
+        return super().get(request, *args, **kwargs)
+
     def get_context_data(self, **kwargs):
         article_slug = self.kwargs.get("article_slug")
         if article_slug and moze_podgladac_artykuly(self.request.user):
             # Podgląd redaktora z pominięciem cache'a kontekstu (współdzielony
             # z anonimami). ``cache_publiczny`` i tak omija zalogowanych.
-            article = get_object_or_404(
-                artykuly_na_stronie(self.object), slug=article_slug
-            )
+            article = artykuly_na_stronie(self.object).with_slug(article_slug).first()
+            if article is None:
+                raise Http404
             context = {
                 "object": self.object,
                 "uczelnia": self.object,
@@ -281,7 +330,10 @@ class UczelniaView(
                 .exists(),
             }
         else:
-            context = get_uczelnia_context_data(self.object, article_slug)
+            context = get_uczelnia_context_data(
+                self.object, article_slug, jezyk=get_language()
+            )
+        context["liczniki"] = liczniki_do_szablonu(context.get("liczniki_policzone"))
         context["show_zglos_button"] = self.object.sprawdz_uprawnienie(
             "formularz_zglaszania_publikacji", self.request
         )
@@ -299,7 +351,12 @@ def przekieruj_do_artykulu(request, slug):
     artykuł nie jest na niej widoczny — pierwsza uczelnia, na której jest.
     Brak opublikowanego artykułu albo uczelni, która go pokazuje → 404.
     """
-    article = Article.objects.filter(slug=slug, status=Article.STATUS.published).first()
+    article = (
+        Article.objects.with_slug(slug)
+        .filter(status=Article.STATUS.published)
+        .prefetch_related("translations")
+        .first()
+    )
     if article is None:
         raise Http404("Nie znaleziono artykułu.")
 
@@ -311,7 +368,9 @@ def przekieruj_do_artykulu(request, slug):
             and artykuly_na_stronie(uczelnia).filter(pk=article.pk).exists()
         ):
             return redirect(
-                "bpp:browse_artykul", slug=uczelnia.slug, article_slug=article.slug
+                "bpp:browse_artykul",
+                slug=uczelnia.slug,
+                article_slug=article.local_slug,
             )
     raise Http404("Artykuł nie jest widoczny na stronie żadnej uczelni.")
 
@@ -603,7 +662,10 @@ def liczby_prac_zrodla(zrodlo, uczelnia=None, redaktor=False):
 
 #: Pozycje „Książki” / „Rozdziały” w menu przycisku prac na stronie wydawcy
 #: (``wartosc`` z ``podzial_wydawcy`` → nazwa w menu).
-RODZAJE_W_MENU_WYDAWCY = {"książka": "Książki", "rozdział": "Rozdziały"}
+RODZAJE_W_MENU_WYDAWCY = {
+    "książka": gettext_lazy("Książki"),
+    "rozdział": gettext_lazy("Rozdziały"),
+}
 
 
 def liczby_prac_wydawcy(wydawca, uczelnia=None, redaktor=False):
@@ -887,7 +949,7 @@ class AutorView(
         pk = self.object.pk
         linki = [
             {
-                "label": f"Raport za rok {rok_prac}",
+                "label": _("Raport za rok %(rok)s") % {"rok": rok_prac},
                 "url": reverse(
                     "nowe_raporty:raport_generuj",
                     args=["raport-autorow", pk, rok_prac, rok_prac],
@@ -897,7 +959,7 @@ class AutorView(
         if _opcja_uczelni_pozwala(uczelnia, "raport_autora_za_4_lata", request):
             linki.append(
                 {
-                    "label": "Raport za ostatnie 4 lata",
+                    "label": _("Raport za ostatnie 4 lata"),
                     "url": reverse(
                         "nowe_raporty:raport_generuj",
                         args=["raport-autorow", pk, rok - 3, rok],
@@ -906,7 +968,7 @@ class AutorView(
             )
         linki.append(
             {
-                "label": "Raport szczegółowy…",
+                "label": _("Raport szczegółowy…"),
                 # ?obiekt=<pk> → formularz raportu od razu z wybranym autorem
                 # (RaportFormView.get_initial czyta ten parametr).
                 "url": (
@@ -1292,7 +1354,9 @@ class AutorzyView(Browser):
                 "poprzednie_nazwiska",
                 "pokazuj_poprzednie_nazwiska",
                 "aktualna_jednostka__nazwa",
+                "aktualna_jednostka__nazwa_en",
                 "aktualna_jednostka__wydzial__nazwa",
+                "aktualna_jednostka__wydzial__nazwa_en",
                 "aktualna_jednostka__uczelnia__skrot",
             )
             .order_by("nazwisko", "imiona")
@@ -1435,7 +1499,7 @@ class JednostkiView(Browser):
         # ``Jednostka`` to predykat na jednokolumnowym tsvectorze bez JOIN-a,
         # a ``scope_jednostki_do_uczelni`` porównuje skalarny FK.
         ret = (
-            qry.only("nazwa", "slug", "wydzial")
+            qry.only("nazwa", "nazwa_en", "slug", "wydzial")
             .select_related("wydzial")
             .annotate(liczba_autorow=Count("aktualna_jednostka"))
         )
@@ -1632,7 +1696,7 @@ class WydawcaView(
             if podzial["wykresy_kategorii"]:
                 # „Książki/Rozdziały w latach” zastępują wspólny wykres prac.
                 wykresy = podzial["wykresy_kategorii"] + [
-                    w for w in wykresy if w["nazwa"] != "Publikacje w latach"
+                    w for w in wykresy if w.get("klucz") != "liczba"
                 ]
             if wykresy:
                 context["wykresy"] = {"wykresy": wykresy}
@@ -2323,6 +2387,13 @@ class WyswietlDeklaracjeDostepnosci(TemplateView):
         url = uczelnia.deklaracja_dostepnosci_url
 
         return {"tekst": tekst, "url": url, "uczelnia": uczelnia}
+
+
+class UlatwieniaDostepu(TemplateView):
+    """Ustawienia panelu ułatwień dostępu otwarte w treści strony (link
+    w stopce; przycisk na pasku menu prowadzi tu, gdy nie działa JS)."""
+
+    template_name = "browse/ulatwienia_dostepu.html"
 
 
 def _plik_bibtex(bibtex_content, praca):

@@ -1,11 +1,12 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 {% block title %}Analiza capacity-based unpinning{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url 'ewaluacja_optymalizacja:index' %}">Optymalizacja ewaluacji</a></li>
-    <li class="current">Analiza capacity</li>
+    <li><a href="{% url 'ewaluacja_optymalizacja:index' %}">{% translate "Optymalizacja ewaluacji" %}</a></li>
+    <li class="current">{% translate "Analiza capacity" %}</li>
 {% endblock %}
 
 {% block content %}
@@ -38,7 +39,7 @@
                 <li>Szacowana poprawa slotów: <strong>+{{ summary.total_slot_gain|floatformat:2 }}</strong></li>
                 <li>Szacowany zysk punktów: <strong>+{{ summary.total_point_gain|floatformat:1 }}</strong></li>
             </ul>
-            <form method="POST" action="{% url 'ewaluacja_optymalizacja:capacity-analysis-apply-all' %}"
+            <form method="post" action="{% url 'ewaluacja_optymalizacja:capacity-analysis-apply-all' %}"
                   style="margin-top: 1rem;">
                 {% csrf_token %}
                 <button type="submit" class="button alert"

@@ -20,6 +20,7 @@ from ..permissions import ImporterPermissionMixin
 from ..tasks import pobierz_paczke_doi_task
 from ..wiele_doi import (
     DOSTAWCA_DOI,
+    KOMUNIKAT_NIEROZPOZNANE_DOI,
     kontekst_paczki_doi,
     limit_doi,
     pobieranie_przerwane,
@@ -58,7 +59,7 @@ def _utworz_paczke_doi(request, surowy_tekst, lista):
             parent=batch,
             order=len(lista.doi) + i,
             raw_bibtex=linia,
-            parse_error="Nie rozpoznano numeru DOI w tej linii.",
+            parse_error=KOMUNIKAT_NIEROZPOZNANE_DOI,
         )
         for i, linia in enumerate(lista.nierozpoznane)
     ]
@@ -130,8 +131,11 @@ class BatchResumeView(ImporterPermissionMixin, View):
 def render_paczka_doi(request, batch, entries):
     """Ekran zbiorczy paczki DOI — pełna strona albo sam fragment (gdy
     strona odświeża się sama w trakcie pobierania)."""
+    from .wizard import nastepny_wpis
+
     ctx = kontekst_paczki_doi(batch, entries)
     ctx["url_paczki"] = _url_paczki(batch.pk)
+    ctx["nastepny"] = nastepny_wpis(batch, entries)
     if _is_htmx_partial(request):
         return render(request, BATCH_DETAIL_DOI, ctx)
     return _render_full_page(request, BATCH_DETAIL_DOI, ctx)

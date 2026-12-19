@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 {% block extratitle %}
     {{ title }}
@@ -6,7 +7,7 @@
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li>ewaluacja</li>
+    <li>{% translate "ewaluacja" %}</li>
     <li class="current">{{ title }}</li>
 {% endblock %}
 
@@ -17,14 +18,10 @@
             {% load crispy_forms_tags bpp_formdefaults %}
             <div class="formdefaults-wrap">{% bpp_formdefaults_button form %}</div>
             {% crispy form %}
-            <div class="callout warning"><p><strong>Uwaga dla eksportu do formatu XLSX</strong></p><p>
-                W przypadku autorów, którzy za dany okres czasu mają prace w więcej, niż jednej dyscyplinie
-                i w podglądzie w przeglądarce widoczne są u nich przynajmniej dwie tabelki, skorzystaj z opcji "wyświetl
-                w przeglądarce" a następnie klikaj linki "pobierz XLS" nad tabelami, aby otrzymać
-                eksport danej tabeli.
+            <div class="callout warning"><p>{% translate "<strong>Uwaga dla eksportu do formatu XLSX</strong>" %}</p><p>
+                {% translate 'W przypadku autorów, którzy za dany okres czasu mają prace w więcej, niż jednej dyscyplinie i w podglądzie w przeglądarce widoczne są u nich przynajmniej dwie tabelki, skorzystaj z opcji "wyświetl w przeglądarce" a następnie klikaj linki "pobierz XLS" nad tabelami, aby otrzymać eksport danej tabeli.' %}
                 </p><p>
-                W przypadku użycia od razu formatu XLSX w tym formularzu dla takich autorów zostanie
-                wyeksportowana wyłącznie pierwsza tabela, co może nie do końca odpowiadać Twoim oczekiwaniom.
+                {% translate "W przypadku użycia od razu formatu XLSX w tym formularzu dla takich autorów zostanie wyeksportowana wyłącznie pierwsza tabela, co może nie do końca odpowiadać Twoim oczekiwaniom." %}
                 </p>
             </div>
         </div>

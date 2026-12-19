@@ -17,12 +17,15 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
 from django.conf import settings
+from django.utils.translation import gettext_noop
 
 KATALOG_PDF = "importer_publikacji_pdf"
 
 #: Nazwa dostawcy „Plik PDF” (``providers.pdf.NAZWA``) — powtórzona, żeby
 #: ten moduł nie importował dostawców.
-NAZWA_DOSTAWCY = "Plik PDF"
+# Nazwa dostawcy jest kluczem w bazie (``ImportSession.provider_name``) —
+# po polsku; ``gettext_noop`` tylko dodaje ją do katalogu tłumaczeń.
+NAZWA_DOSTAWCY = gettext_noop("Plik PDF")
 
 #: Limit rozmiaru przesyłanego PDF-a. GROBID czyta tylko nagłówek, ale
 #: plik idzie do niego w całości.
@@ -56,17 +59,17 @@ def zapisz_pdf(plik) -> str:
 
 
 def poprawny_klucz(klucz: str) -> bool:
-    return bool(_KLUCZ_RE.match(klucz or ""))
+    return bool(_KLUCZ_RE.fullmatch(klucz or ""))
 
 
 def nazwa_z_klucza(klucz: str) -> str:
-    m = _KLUCZ_RE.match(klucz or "")
+    m = _KLUCZ_RE.fullmatch(klucz or "")
     return m.group(2) if m else ""
 
 
 def sciezka_pdf(klucz: str) -> str | None:
     """Ścieżka pliku dla klucza albo ``None`` (zły klucz, brak pliku)."""
-    m = _KLUCZ_RE.match(klucz or "")
+    m = _KLUCZ_RE.fullmatch(klucz or "")
     if not m:
         return None
     sciezka = os.path.join(katalog_pdf(), f"{m.group(1)}.pdf")

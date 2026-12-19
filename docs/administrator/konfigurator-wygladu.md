@@ -119,6 +119,7 @@ przycisk **↺ domyślne**. Przywraca tylko tę jedną opcję.
 
 | Ustawienie | Opis |
 |------------|------|
+| Szerokość treści | jak szeroko rozkłada się treść stron na dużych monitorach: **Standardowa (1200 px)** — domyślna, jak dotąd; **Szeroka (1600 px)**. Przy szerokiej, gdy okno komputera jest węższe niż 1600 px, treść zachowuje boczny margines około 2,5% szerokości okna (np. 38 px na laptopie 1536 px), żeby nie dochodziła do krawędzi ekranu. Na ekranach węższych od wybranej szerokości nic się nie zmienia. Okna dialogowe zostają w szerokości standardowej. Przy szerokiej podgląd „Komputer” pokazuje ekran Full HD (1920 px) zamiast 1280 px, żeby było widać różnicę |
 | Położenie paska menu | u góry z pozycjami do lewej albo na środku. Kafelki z dopiskiem „wkrótce” (pływający pasek, dok, menu na dole, po lewej, po prawej, duży panel) to zapowiedź — nie da się ich jeszcze wybrać |
 | Pasek ścieżki (okruszki) pod menu | **Osobny, jasnoszary**, **Osobny, własny kolor** albo **Połączony z menu** (w kolorze paska menu) |
 | Linia między menu a okruszkami | przy „Połączony z menu”: brak, ciągła, przerywana albo kropkowana, w wybranym kolorze |
@@ -141,7 +142,6 @@ przycisk **↺ domyślne**. Przywraca tylko tę jedną opcję.
 | Komunikaty | kolory komunikatów u góry strony: **Informacja**, **Sukces**, **Ostrzeżenie**, **Błąd**. Jasne tło i czytelny tekst wyliczają się z wybranego koloru |
 | Kolor stopki | przy stopce we własnym kolorze (krok „Szczegóły”) |
 | Kolor wykresów | słupki i linie wykresów „w latach” na stronach autorów, jednostek i źródeł; domyślnie taki sam jak kolor główny |
-| Przycisk dostępności (UserWay) | patrz [Przycisk dostępności (UserWay)](#przycisk-dostępności-userway) |
 
 Kolor wpisuje się w polu tekstowym jako kod (np. `#1f3a5f`) albo wybiera
 próbnikiem po lewej stronie pola.
@@ -209,6 +209,24 @@ nie zobaczą przechylania.
 
 ![Krok „Kształt”: kafle z gradientem, światłem pod kursorem i blaskiem](../images/administrator/konfigurator-wygladu/15-kafle.png)
 
+**Liczniki na stronie głównej** — wygląd liczników („baza w liczbach”).
+Które liczniki pokazać (publikacje, autorzy, jednostki, czasopisma, lata…),
+wybiera się w danych uczelni, w polu „Liczniki na stronie głównej” — patrz
+[Instrukcja dla administratora](ogolna.md#liczniki-na-stronie-głównej). Bez wybranych
+liczników ta opcja niczego nie zmienia.
+
+| Wygląd liczników | Opis |
+|------------------|------|
+| **Karty** (domyślnie) | równe karty w siatce (na telefonie dwie kolumny); karta z indeksem (autorzy, jednostki, czasopisma, wydawcy, lata) jest linkiem i unosi się po najechaniu |
+| Liczby w kafelkach „Przeglądaj bazę publikacji” | liczba autorów, jednostek, czasopism, wydawców i zakres lat trafiają do kafli, nad kaflami jedno zdanie o publikacjach; bez osobnej sekcji |
+| Pasek w kolorze głównym | wąski pas w kolorze głównym, liczby rozdzielone kreskami; na telefonie przewija się w bok |
+| Jedno zdanie | np. „Baza obejmuje 2 452 publikacje z lat 2003–2027, w tym 1 330 artykułów… Znajdziesz w niej 164 autorów, 43 jednostki…”, liczby pogrubione i klikalne |
+| Duża liczba publikacji | łączna liczba publikacji na pierwszym planie, pasek proporcji artykuły / książki i rozdziały (gdy oba liczniki są wybrane), obok krótka lista pozostałych |
+| Pigułki | zaokrąglone etykiety w rzędzie, każda z ikoną |
+
+Napisy są odmieniane („1 publikacja”, „3 publikacje”, „12 publikacji”).
+Kolory i zaokrąglenia liczników biorą się z motywu, działa też tryb ciemny.
+
 **Importer publikacji** — przyciski i kafle wyboru źródła danych w kreatorze
 importu (menu „Wprowadzanie danych” → „Importer publikacji”):
 
@@ -229,11 +247,37 @@ gotowe (niebieski, zielony…) mają w importerze neutralny obrys.
 | Ikona menu na telefonie | trzy paski, dwa paski, trzy paski różnej długości, trzy kropki |
 | Po otwarciu menu na telefonie | ikona zmienia się w „X” albo zostaje bez zmian |
 | Napis przy ikonie menu | „Menu”, własny napis (do 20 znaków) albo bez napisu |
+| Przełącznik języka | wygląd odnośnika do wersji angielskiej (na stronie angielskiej — do polskiej), patrz niżej |
+| Flaga języka angielskiego | brytyjska (domyślnie), amerykańska albo pół brytyjska, pół amerykańska (po przekątnej); pole widać tylko przy wyglądach z flagą |
 | Stopka | jasnoszara, w kolorze paska menu, własny kolor albo **ukryta** |
 | Grafika w tle | patrz niżej |
 | Ikona strony (favicon) | patrz niżej |
 
 Kolor tekstu i linków na pasku ścieżki i w stopce dobiera się sam.
+
+#### Przełącznik języka
+
+Przełącznik stoi na pasku menu obok przełącznika trybu jasny/ciemny i
+ikony ułatwień dostępu (na telefonie — na pasku z napisem „Menu”). Prowadzi
+do drugiej wersji językowej. Do wyboru (sekcja „Przełącznik języka” w kroku
+„Szczegóły”):
+
+| Wygląd | Opis |
+|--------|------|
+| **Flaga nad kodem języka** (domyślnie) | mała flaga, pod nią „EN” (na stronie angielskiej: flaga polska i „PL”) |
+| Sam kod języka w ramce | „EN” w prostokątnej ramce |
+| Flaga i kod w ramce, jak przycisk | flaga i „EN” w jednej ramce |
+| Globus i kod języka | ikona globusa i „EN” |
+| Oba języki obok siebie: „PL \| EN” | oba kody w ramce, bieżący wypełniony, drugi jest odnośnikiem |
+| Nazwa języka słownie z małą flagą | podkreślone „English” (na stronie angielskiej „Polski”) |
+| Ikona dwóch dymków z kodami języków | dwa nakładające się dymki z „PL” i „EN” |
+| Kod na plakietce w kolorze głównym | „EN” na kanciastej plakietce w kolorze głównym motywu |
+| Lista rozwijana: globus i bieżący język | globus, „PL” i strzałka; po najechaniu, stuknięciu albo przejściu klawiszem Tab rozwija się pozycja „English” z flagą |
+| Flaga i kod, oddzielone kreską | flaga i „EN”, pionowa kreska oddziela je od przełącznika trybu kolorów |
+
+Motywy wbudowane i motywy sprzed tej opcji mają wygląd domyślny i flagę
+brytyjską. Kolor napisów i ramek przełącznika to kolor napisów paska menu,
+także w trybie ciemnym.
 
 #### Grafika w tle
 
@@ -258,18 +302,14 @@ najmniej 64×64 px) albo ICO, do 1 MB. Konfigurator pokazuje ją na makiecie
 karty przeglądarki; **Cofnij zmianę ikony** wraca do poprzedniej. Nowa ikona
 zapisuje się razem z **Zastosuj**.
 
-### Przycisk dostępności (UserWay)
+### Ułatwienia dostępu
 
-**Pokaż przycisk dostępności UserWay** (krok „Kolory”) włącza albo wyłącza
-okrągły przycisk z ludzikiem, który otwiera nakładkę UserWay (powiększanie
-tekstu, kontrast itp.). Domyślnie jest włączony. Po wyłączeniu
-i zastosowaniu motywu skrypt UserWay w ogóle nie wczytuje się na stronach
-uczelni.
-
-Nakładka to skrypt z zewnętrznych serwerów UserWay. Nie zastępuje
-dostępności samej strony (WCAG) i nie jest wymagana przepisami — tę
-zapewnia sama strona BPP. Przy włączonym przycisku można ustawić jego kolor
-(krok „Kolory”, domyślnie kolor główny) i cień (krok „Kształt”).
+Przycisk z ludzikiem na pasku menu, obok przełącznika ☀ | ☾, otwiera
+[panel ułatwień dostępu](../uzytkownik/ulatwienia-dostepu.md). Jest przy
+każdym motywie i nie ma ustawień w konfiguratorze. Przejmuje kolor napisów
+paska menu, a wysoki kontrast z panelu działa na każdym motywie. Dawne
+opcje przycisku UserWay (włączony, kolor, cień) zostały usunięte razem
+z widgetem.
 
 ## Czytelność jest pilnowana automatycznie
 

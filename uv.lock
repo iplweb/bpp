@@ -256,7 +256,7 @@ wheels = [
 
 [[package]]
 name = "bpp-iplweb"
-version = "202612.1431"
+version = "202612.1432"
 source = { editable = "." }
 dependencies = [
     { name = "arrow" },
@@ -531,7 +531,7 @@ requires-dist = [
     { name = "django-reversion-compare", specifier = ">=0.19.2" },
     { name = "django-sendfile2", specifier = ">=0.7.2" },
     { name = "django-session-security", specifier = ">=2.6.8" },
-    { name = "django-site-blog", specifier = ">=0.2.2" },
+    { name = "django-site-blog", specifier = ">=0.3.0" },
     { name = "django-soft-delete", specifier = ">=1.0.23" },
     { name = "django-static-sitemaps", specifier = ">=5.0.0" },
     { name = "django-tables2", specifier = ">=3.0.1,<3.1" },
@@ -2270,15 +2270,15 @@ wheels = [
 
 [[package]]
 name = "django-site-blog"
-version = "0.2.2"
+version = "0.3.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "django" },
     { name = "django-model-utils" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/56/86/469a6b1e313f50b5b890922b9a4c47adb2da796a5446813c15ec4eb7d52c/django_site_blog-0.2.2.tar.gz", hash = "sha256:c3aa84915ec40962eb23b56c4e608c680fcabd8ef4906b26e41667566fd6d062", size = 13752, upload-time = "2026-08-07T08:17:59.878Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/ae/3c/3bcbc2a423e4ae3465d06c4862e7d277a4bd16b47647395327db24fc31fa/django_site_blog-0.3.0.tar.gz", hash = "sha256:d9fe8e7e89c8fc5b2973a01205309f0199fb43bb5344de1b37afe0a06b2d4644", size = 20077, upload-time = "2026-12-18T12:15:54.302Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/cb/28/1f202a365bb263f510ead4c247f5cbc339a87215004269e229fa81064c34/django_site_blog-0.2.2-py3-none-any.whl", hash = "sha256:bb75e77347c11ee20c8378418c92b28ea495efd1673e8bb21e2d742ad6b272e3", size = 13884, upload-time = "2026-08-07T08:18:01.12Z" },
+    { url = "https://files.pythonhosted.org/packages/30/cc/aa9692a223613e6cca09ea206c1d24fab3d8241a6d5aa45c79e9c0685944/django_site_blog-0.3.0-py3-none-any.whl", hash = "sha256:65b250d4099475cc3b2945bcca87dcf3350a25d73c5dc32ecb7fcd7fe70ea219", size = 20082, upload-time = "2026-12-18T12:15:53.265Z" },
 ]
 
 [[package]]

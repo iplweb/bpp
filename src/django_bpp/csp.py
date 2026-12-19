@@ -48,29 +48,27 @@ from django.conf import settings
 
 #: Umiarkowana polityka startowa. Szablony ładują skrypty/style z własnego
 #: originu; z zewnątrz tylko: Google Analytics (opcjonalny), widget
-#: dostępności UserWay, widget wsparcia Freshworks/Freshdesk i front-endowy
-#: Rollbar (wysyłka raportów). Szablony mają dużo skryptów i styli inline,
-#: a htmx/plotly korzystają z ewaluacji kodu — stąd na razie
+#: wsparcia Freshworks/Freshdesk i front-endowy Rollbar (wysyłka raportów).
+#: Szablony mają dużo skryptów i styli inline, a htmx/plotly korzystają z ewaluacji kodu — stąd na razie
 #: ``'unsafe-inline'`` i ``'unsafe-eval'``.
 DOMYSLNA_POLITYKA = "; ".join(
     [
         "default-src 'self'",
         "script-src 'self' 'unsafe-inline' 'unsafe-eval' "
-        "https://www.googletagmanager.com https://*.userway.org "
+        "https://www.googletagmanager.com "
         "https://*.freshworks.com https://*.freshdesk.com",
-        "style-src 'self' 'unsafe-inline' https://*.userway.org "
+        "style-src 'self' 'unsafe-inline' "
         "https://*.freshworks.com https://*.freshdesk.com "
         # Czcionki z internetu w motywie z konfiguratora wyglądu.
         "https://fonts.bunny.net https://fonts.googleapis.com",
         "img-src 'self' data: blob: https:",
-        "font-src 'self' data: https://*.userway.org https://*.freshworks.com "
+        "font-src 'self' data: https://*.freshworks.com "
         "https://fonts.bunny.net https://fonts.gstatic.com",
         "connect-src 'self' https://api.rollbar.com "
         "https://*.google-analytics.com https://*.analytics.google.com "
-        "https://www.googletagmanager.com https://*.userway.org "
+        "https://www.googletagmanager.com "
         "https://*.freshworks.com https://*.freshdesk.com",
-        "frame-src 'self' https://*.userway.org https://*.freshworks.com "
-        "https://*.freshdesk.com",
+        "frame-src 'self' https://*.freshworks.com https://*.freshdesk.com",
         "worker-src 'self' blob:",
         "frame-ancestors 'self'",
         "object-src 'none'",

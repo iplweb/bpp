@@ -1,4 +1,4 @@
-<!-- Global Search Modal Styles -->
+{% load i18n %}<!-- Global Search Modal Styles -->
 <style>
     /* Szklo, okno, pole, lista wynikow i pomoc: top_bar.scss. Kolory
        biora $primary-color motywu - nie wpisuj ich tu na sztywno,
@@ -129,19 +129,19 @@
      aria-labelledby="globalSearchTitle"
      aria-hidden="true">
     <div class="global-search-container">
-        <h2 id="globalSearchTitle" class="sr-only">Wyszukiwanie globalne</h2>
+        <h2 id="globalSearchTitle" class="sr-only">{% translate "Wyszukiwanie globalne" %}</h2>
         <button class="global-search-close"
                 data-action="close-global-search"
-                aria-label="Zamknij wyszukiwanie">&times;</button>
+                aria-label="{% translate "Zamknij wyszukiwanie" %}">&times;</button>
         <div class="search-hint" aria-hidden="true">
-            Naciśnij <span class="keyboard-shortcut">/</span> aby szukać
+            {% blocktranslate trimmed %}Naciśnij <span class="keyboard-shortcut">/</span> aby szukać{% endblocktranslate %}
         </div>
         <input type="text"
                id="globalSearchInput"
                class="global-search-input"
-               placeholder="Wpisz, aby wyszukać... (minimum 3 znaki)"
+               placeholder="{% translate "Wpisz, aby wyszukać... (minimum 3 znaki)" %}"
                autocomplete="off"
-               aria-label="Wpisz frazę do wyszukania"
+               aria-label="{% translate "Wpisz frazę do wyszukania" %}"
                aria-autocomplete="list"
                aria-controls="globalSearchResults">
         <div id="globalSearchResults"
@@ -150,40 +150,48 @@
              aria-live="polite"
              aria-busy="false">
             <div id="globalSearchHelp" class="global-search-help">
-                <h3>Jak wyszukiwać?</h3>
+                <h3>{% translate "Jak wyszukiwać?" %}</h3>
                 <ul>
                     <li>
                         <span class="help-icon">1</span>
-                        <strong>Wyszukiwanie od początku wyrazu:</strong>
+                        <strong>{% translate "Wyszukiwanie od początku wyrazu:" %}</strong>
                         <span class="example">
+                            {% blocktranslate trimmed %}
                             Wyraz <code>preane</code> znajdzie "preanestetyczny", ale <code>anestetyczny</code> nie znajdzie
                             tego słowa (wyszukiwanie patrzy tylko na początek wyrazów)
+                            {% endblocktranslate %}
                         </span>
                     </li>
                     <li>
                         <span class="help-icon">-</span>
-                        <strong>Wykluczanie słów (znak minus):</strong>
+                        <strong>{% translate "Wykluczanie słów (znak minus):" %}</strong>
                         <span class="example">
+                            {% blocktranslate trimmed %}
                             Poprzedzenie wyrazu znakiem <code>-</code> znajdzie wszystkie tytuły NIE zawierające danego słowa,
                             np. <code>-onkologia</code> znajdzie prace bez słowa "onkologia"
+                            {% endblocktranslate %}
                         </span>
                     </li>
                     <li>
                         <span class="help-icon">"</span>
-                        <strong>Wyszukiwanie całych fraz (cudzysłów):</strong>
+                        <strong>{% translate "Wyszukiwanie całych fraz (cudzysłów):" %}</strong>
                         <span class="example">
+                            {% blocktranslate trimmed %}
                             Cudzysłów powoduje szukanie całych ciągów znaków w tej samej kolejności.
                             Np. <code>"Uniwersytet Medyczny"</code> wyszuka tylko prace z dokładnie tą nazwą,
                             podczas gdy wpisanie bez cudzysłowu może znaleźć "Medyczny Uniwersytet"
+                            {% endblocktranslate %}
                         </span>
                     </li>
                     <li>
                         <span class="help-icon">↕</span>
-                        <strong>Nawigacja klawiaturą:</strong>
+                        <strong>{% translate "Nawigacja klawiaturą:" %}</strong>
                         <span class="example">
+                            {% blocktranslate trimmed %}
                             Użyj <code>/</code> aby otworzyć wyszukiwanie, strzałek <code>↑</code> <code>↓</code>
                             do nawigacji po wynikach, <code>ENTER</code> aby przejść do wybranej pozycji,
                             lub <code>ESC</code> aby zamknąć okno
+                            {% endblocktranslate %}
                         </span>
                     </li>
                 </ul>

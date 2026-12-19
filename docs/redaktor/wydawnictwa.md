@@ -95,6 +95,11 @@ z pól **„Rok”**, **„Tom”**, **„Nr zeszytu”** i **„Strony”**:
 
 - Puste pole nie zostawia w opisie śladu (np. bez numeru zeszytu:
   „2026, t. 26, s. 12-34”).
+- Numer zeszytu „0” jest traktowany jak puste pole. Tak Crossref
+  oznacza artykuły wydawane w trybie ciągłym, bez zeszytów; na stronie
+  publikacji przy źródle pojawia się wtedy dopisek „(publikacja w trybie
+  ciągłym)”, a w formularzu edycji pod polem „Nr zeszytu” — podpowiedź,
+  że pole można zostawić puste.
 - Jeśli wpisano „Szczegóły” (np. „s. 12-34”), strony są brane z nich,
   a nie z pola „Strony” — żeby się nie powtarzały.
 - Jeśli pole „Informacje” jest wypełnione, opis zawiera dokładnie to, co

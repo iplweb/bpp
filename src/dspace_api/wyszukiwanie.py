@@ -23,6 +23,8 @@ import requests
 from django.core.exceptions import ValidationError
 from django.utils.html import strip_tags
 
+from bpp.util import bezpieczny_http
+from bpp.util.bezpieczny_http import json_odpowiedzi
 from dspace_api.links import _frontend_base
 from dspace_api.models import PEWNOSC
 from dspace_api.polaczenie import przypnij_adres
@@ -89,6 +91,30 @@ class Kandydat:
     pewnosc: str
 
 
+def _pobierz_json(session, url, *, params=None, timeout, adres_ip=""):
+    """GET do repozytorium przez bezpieczny klient (``bpp.util.bezpieczny_http``):
+    tylko https na 443, adres z DNS sprawdzany przy każdym zapytaniu
+    (publiczny IPv4, przypięty — bez podmiany DNS między sprawdzeniem
+    a połączeniem) albo adres IP z ustawień uczelni, bez przekierowań, limit
+    rozmiaru, twardy termin całego zapytania (strażnik zamyka gniazdo, więc
+    serwer sączący odpowiedź nie trzyma workera). JSON odporny na złośliwe
+    zagnieżdżenie."""
+    res = bezpieczny_http.get(
+        url,
+        params=params,
+        headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
+        timeout=timeout,
+        deadline=2 * timeout,
+        # Wyszukiwarka nie przekierowuje; przekierowanie ominęłoby
+        # walidację adresu repozytorium.
+        max_przekierowan=0,
+        sesja=session,
+        adres_ip=adres_ip or None,
+    )
+    res.raise_for_status()
+    return json_odpowiedzi(res)
+
+
 class PublicznyKlientDSpace:
     """Anonimowy klient wyszukiwarki DSpace 7+ jednej uczelni."""
 
@@ -96,20 +122,25 @@ class PublicznyKlientDSpace:
         self.api = (api_endpoint or "").strip().rstrip("/")
         self.front = _frontend_base(self.api)
         self.timeout = timeout
-        self.session = session or requests.Session()
+        self.adres_ip = adres_ip
+        if session is None:
+            session = requests.Session()
+            # Bez HTTPS_PROXY/.netrc ze środowiska.
+            session.trust_env = False
+        self.session = session
         # Połączenie bezpośrednie po IP (``Uczelnia.dspace_adres_ip``).
         przypnij_adres(self.session, self.api, adres_ip)
         self.session.headers.setdefault("User-Agent", USER_AGENT)
         self.session.headers.setdefault("Accept", "application/json")
 
     def _discover(self, params: dict) -> dict:
-        res = self.session.get(
+        return _pobierz_json(
+            self.session,
             f"{self.api}/discover/search/objects",
             params={"dsoType": "ITEM", **params},
             timeout=self.timeout,
+            adres_ip=self.adres_ip,
         )
-        res.raise_for_status()
-        return res.json()
 
     def szukaj(self, zapytanie: str, rozmiar: int = 10) -> list[RekordDSpace]:
         return self._parsuj(self._discover({"query": zapytanie, "size": rozmiar}))
@@ -290,19 +321,24 @@ def sprawdz_api_dspace(api: str, session=None, timeout=15, adres_ip="") -> dict:
     """Sprawdź, czy pod ``api`` odpowiada REST API DSpace 7+ (główny
     dokument API zawiera klucz ``dspaceServer``). Zwraca ten dokument.
 
-    Adres musi być wcześniej zwalidowany (``waliduj_url_integracji``).
+    Adres musi być wcześniej zwalidowany (``waliduj_url_integracji``);
+    zapytanie i tak sprawdza go ponownie (https, port 443, publiczny adres).
     Przekierowań nie śledzimy — omijałyby walidację adresu. Rzuca
     ``ValidationError`` z komunikatem dla redaktora."""
-    session = przypnij_adres(session or requests.Session(), api, adres_ip)
     try:
-        res = session.get(
-            api,
-            headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
-            timeout=timeout,
-            allow_redirects=False,
-        )
-        res.raise_for_status()
-        dane = res.json()
+        bezpieczny_http.sprawdz_url(api)
+    except bezpieczny_http.NiedozwolonyAdres as e:
+        raise ValidationError(
+            f"Adres {api} jest niedozwolony: {e} Repozytorium musi być "
+            "dostępne przez https na standardowym porcie 443, pod nazwą "
+            "domenową (nie adresem IP)."
+        ) from None
+    if session is None:
+        session = requests.Session()
+        session.trust_env = False
+    session = przypnij_adres(session, api, adres_ip)
+    try:
+        dane = _pobierz_json(session, api, timeout=timeout, adres_ip=adres_ip)
     except (requests.RequestException, ValueError):
         raise ValidationError(
             f"Pod adresem {api} nie odpowiada API repozytorium DSpace. "

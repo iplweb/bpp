@@ -13,6 +13,8 @@ from django.contrib.contenttypes.models import ContentType
 from django.http import JsonResponse
 from django.shortcuts import redirect
 from django.utils import timezone
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_noop, ngettext
 from django.views.decorators.http import require_http_methods, require_POST
 
 from bpp.const import GR_WPROWADZANIE_DANYCH
@@ -23,14 +25,18 @@ from bpp.zglaszanie_bledow import capture_exception
 
 from ..models import LogScalania
 from ..utils import scal_autora
-from ..utils.merge import BLAD_SCALANIA_Z_SAMYM_SOBA
+from ..utils.merge import BLAD_DUPLIKAT_JUZ_W_KOSZU, BLAD_SCALANIA_Z_SAMYM_SOBA
 from .helpers import _read_param, _resolve_autor_id, group_required
 
-PODPOWIEDZ_NIEAKTUALNA_LISTA = (
+PODPOWIEDZ_NIEAKTUALNA_LISTA = gettext_noop(
     "Lista duplikatów jest nieaktualna. Odśwież stronę, a jeśli ta para "
     "nadal się pojawia, kliknij „Uruchom nowe skanowanie”, żeby wygenerować "
     "listę duplikatów od nowa."
 )
+
+# Stałe komunikaty z ``scal_autora`` — zapisywane po polsku, tłumaczone
+# dopiero w odpowiedzi dla przeglądarki.
+BLEDY_DO_TLUMACZENIA = (BLAD_SCALANIA_Z_SAMYM_SOBA, BLAD_DUPLIKAT_JUZ_W_KOSZU)
 
 
 def _opis_brakujacego_autora(autor_id):
@@ -41,7 +47,7 @@ def _opis_brakujacego_autora(autor_id):
     """
     husk = Autor.deleted_objects.filter(pk=autor_id).first()
     if husk is None:
-        return f"Nie znaleziono autora o ID {autor_id}."
+        return _("Nie znaleziono autora o ID %(id)s.") % {"id": autor_id}
 
     # Tylko wpis z tego samego scalenia, co OSTATNIE usunięcie: autor mógł
     # być przywrócony z kosza i usunięty ponownie już bez scalania — wtedy
@@ -69,14 +75,24 @@ def _opis_brakujacego_autora(autor_id):
     )
     if log is None:
         kiedy = timezone.localtime(husk.deleted_at).strftime("%Y-%m-%d %H:%M")
-        return f"Autor „{husk}” (ID {husk.pk}) jest w koszu (usunięty {kiedy})."
+        return _("Autor „%(autor)s” (ID %(id)s) jest w koszu (usunięty %(kiedy)s).") % {
+            "autor": husk,
+            "id": husk.pk,
+            "kiedy": kiedy,
+        }
 
     kiedy = timezone.localtime(log.created_on).strftime("%Y-%m-%d %H:%M")
-    return (
-        f"Autor „{husk}” (ID {husk.pk}) został już scalony z autorem "
-        f"„{log.main_autor}” (ID {log.main_autor.pk}) {kiedy}, "
-        f"scalał: {log.created_by}."
-    )
+    return _(
+        "Autor „%(autor)s” (ID %(id)s) został już scalony z autorem "
+        "„%(glowny)s” (ID %(glowny_id)s) %(kiedy)s, scalał: %(kto)s."
+    ) % {
+        "autor": husk,
+        "id": husk.pk,
+        "glowny": log.main_autor,
+        "glowny_id": log.main_autor.pk,
+        "kiedy": kiedy,
+        "kto": log.created_by,
+    }
 
 
 @group_required(GR_WPROWADZANIE_DANYCH)
@@ -127,7 +143,7 @@ def scal_autorow_view(request):
         return JsonResponse(
             {
                 "success": False,
-                "error": (
+                "error": _(
                     "Brak wymaganych parametrów: main_autor_id i duplicate_autor_id"
                 ),
             },
@@ -152,14 +168,16 @@ def scal_autorow_view(request):
             return JsonResponse(
                 {
                     "success": False,
-                    "error": "\n".join(bledy) + "\n\n" + PODPOWIEDZ_NIEAKTUALNA_LISTA,
+                    "error": "\n".join(bledy)
+                    + "\n\n"
+                    + _(PODPOWIEDZ_NIEAKTUALNA_LISTA),
                 },
                 status=404,
             )
 
         if main_autor.pk == duplicate_autor.pk:
             return JsonResponse(
-                {"success": False, "error": BLAD_SCALANIA_Z_SAMYM_SOBA},
+                {"success": False, "error": _(BLAD_SCALANIA_Z_SAMYM_SOBA)},
                 status=400,
             )
 
@@ -175,6 +193,8 @@ def scal_autorow_view(request):
             uczelnia=Uczelnia.objects.get_for_request(request),
         )
 
+        if result.get("error") in BLEDY_DO_TLUMACZENIA:
+            result["error"] = _(result["error"])
         return JsonResponse({"success": result.get("success", False), "result": result})
     except NotImplementedError as e:
         return JsonResponse({"success": False, "error": str(e)}, status=501)
@@ -184,7 +204,7 @@ def scal_autorow_view(request):
         return JsonResponse(
             {
                 "success": False,
-                "error": "Wystąpił wewnętrzny błąd podczas scalania autorów.",
+                "error": _("Wystąpił wewnętrzny błąd podczas scalania autorów."),
             },
             status=500,
         )
@@ -199,7 +219,10 @@ def delete_author(request):
     author_id = request.POST.get("author_id")
 
     if not author_id:
-        messages.error(request, "Brak wymaganego parametru: author_id")
+        messages.error(
+            request,
+            _("Brak wymaganego parametru: %(parametr)s") % {"parametr": "author_id"},
+        )
         return redirect("deduplikator_autorow:duplicate_authors")
 
     try:
@@ -212,19 +235,28 @@ def delete_author(request):
         if publikacje_count > 0:
             messages.error(
                 request,
-                f"Nie można usunąć autora {autor} - ma {publikacje_count} publikacji.",
+                ngettext(
+                    "Nie można usunąć autora %(autor)s - ma %(count)s publikację.",
+                    "Nie można usunąć autora %(autor)s - ma %(count)s publikacji.",
+                    publikacje_count,
+                )
+                % {"autor": autor, "count": publikacje_count},
             )
         else:
             # Usuń autora
             autor_name = str(autor)
             autor.delete()
             messages.success(
-                request, f"Usunięto autora {autor_name} (brak publikacji)."
+                request,
+                _("Usunięto autora %(autor)s (brak publikacji).")
+                % {"autor": autor_name},
             )
 
     except Autor.DoesNotExist:
-        messages.error(request, "Nie znaleziono autora o podanym ID.")
+        messages.error(request, _("Nie znaleziono autora o podanym ID."))
     except Exception as e:
-        messages.error(request, f"Błąd podczas usuwania autora: {str(e)}")
+        messages.error(
+            request, _("Błąd podczas usuwania autora: %(blad)s") % {"blad": str(e)}
+        )
 
     return redirect("deduplikator_autorow:duplicate_authors")

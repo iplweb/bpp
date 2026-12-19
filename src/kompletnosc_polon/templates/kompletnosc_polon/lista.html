@@ -1,11 +1,12 @@
 {% extends "base.html" %}
+{% load i18n %}
 
-{% block title %}Kompletność danych POL-on{% endblock %}
+{% block title %}{% translate "Kompletność danych POL-on" %}{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="/">Strona główna</a></li>
-    <li class="current">Kompletność danych POL-on</li>
+    <li><a href="/">{% translate "Strona główna" %}</a></li>
+    <li class="current">{% translate "Kompletność danych POL-on" %}</li>
 {% endblock %}
 
 {% block content %}
@@ -16,10 +17,7 @@
 
         <div class="callout secondary">
             <p>
-                Raport wskazuje, <strong>przy którym pracowniku i w którym rekordzie</strong>
-                brakuje danych wymaganych przez § 2 ust. 10 rozporządzenia Ministra Nauki
-                i Szkolnictwa Wyższego z dnia 16 czerwca 2026 r. w sprawie danych
-                przetwarzanych w POL-on (Dz. U. 2026 poz. 811).
+                {% translate "Raport wskazuje, <strong>przy którym pracowniku i w którym rekordzie</strong> brakuje danych wymaganych przez § 2 ust. 10 rozporządzenia Ministra Nauki i Szkolnictwa Wyższego z dnia 16 czerwca 2026 r. w sprawie danych przetwarzanych w POL-on (Dz. U. 2026 poz. 811)." %}
             </p>
             <p>
                 <i class="fi-calendar"></i>
@@ -44,15 +42,10 @@
             <div class="callout warning">
                 <h4><i class="fi-alert"></i> Raport nie ma czego sprawdzić</h4>
                 <p>
-                    W bazie nie ma <strong>ani jednego</strong> powiązania autora
-                    z rekordem, które miałoby przypiętą dyscyplinę naukową. Raport
-                    kompletności pracuje wyłącznie na takich powiązaniach &mdash;
-                    to one trafiają do wykazu pracowników.
+                    {% translate "W bazie nie ma <strong>ani jednego</strong> powiązania autora z rekordem, które miałoby przypiętą dyscyplinę naukową. Raport kompletności pracuje wyłącznie na takich powiązaniach &mdash; to one trafiają do wykazu pracowników." %}
                 </p>
                 <p>
-                    Zanim raport cokolwiek pokaże, trzeba przypisać autorom dyscypliny
-                    naukowe i przypiąć je do rekordów.
-                    <strong>Pusta tabela poniżej nie znaczy, że dane są kompletne.</strong>
+                    {% translate "Zanim raport cokolwiek pokaże, trzeba przypisać autorom dyscypliny naukowe i przypiąć je do rekordów. <strong>Pusta tabela poniżej nie znaczy, że dane są kompletne.</strong>" %}
                 </p>
             </div>
         {% endif %}
@@ -94,13 +87,13 @@
             <table class="hover stack">
                 <thead>
                     <tr>
-                        <th>Autor</th>
-                        <th class="text-center">Rekordów z brakami</th>
+                        <th>{% translate "Autor" %}</th>
+                        <th class="text-center">{% translate "Rekordów z brakami" %}</th>
                         <th class="text-center">
-                            <i class="fi-alert"></i> Braki wymagane
+                            <i class="fi-alert"></i> {% translate "Braki wymagane" %}
                         </th>
                         <th class="text-center">
-                            <i class="fi-info"></i> Braki warunkowe
+                            <i class="fi-info"></i> {% translate "Braki warunkowe" %}
                         </th>
                         <th class="text-center">Akcje</th>
                     </tr>
@@ -151,15 +144,12 @@
 
             <div class="callout secondary">
                 <p>
-                    <span class="label alert">Braki wymagane</span>
-                    rozporządzenie żąda tych danych bezwarunkowo &mdash; to one
-                    wymagają uzupełnienia.
+                    <span class="label alert">{% translate "Braki wymagane" %}</span>
+                    {% translate "rozporządzenie żąda tych danych bezwarunkowo &mdash; to one wymagają uzupełnienia." %}
                 </p>
                 <p>
-                    <span class="label secondary">Braki warunkowe</span>
-                    wymogi opatrzone zwrotami „jeżeli posiada”, „jeżeli są znane”.
-                    <strong>Nie są pilne</strong> i nie liczą się do braków krytycznych
-                    &mdash; raport pokazuje je tylko informacyjnie.
+                    <span class="label secondary">{% translate "Braki warunkowe" %}</span>
+                    {% translate "wymogi opatrzone zwrotami „jeżeli posiada”, „jeżeli są znane”. <strong>Nie są pilne</strong> i nie liczą się do braków krytycznych &mdash; raport pokazuje je tylko informacyjnie." %}
                 </p>
             </div>
         {% endif %}
@@ -171,30 +161,20 @@
             <div class="callout warning">
                 <h4><i class="fi-alert"></i> Nierozpoznany typ osiągnięcia</h4>
                 <p>
-                    Poniżsi autorzy mają rekordy, których <strong>charakter formalny
-                    nie jest sklasyfikowany</strong>: wydawnictwo zwarte bez
-                    <strong>charakteru dla slotów</strong> może być monografią
-                    (§ 2 ust. 10 pkt 5) albo rozdziałem (pkt 6), a wydawnictwo
-                    ciągłe bez <strong>rodzaju dla PBN</strong> &mdash; artykułem
-                    naukowym (pkt 4) albo publikacją, która osiągnięciem nie jest
-                    (streszczenie zjazdowe, list do redakcji, recenzja).
-                    W obu przypadkach nie wiadomo, jakich danych wymagać.
-                    <strong>Raport ich nie sprawdził.</strong>
+                    {% translate "Poniżsi autorzy mają rekordy, których <strong>charakter formalny nie jest sklasyfikowany</strong>: wydawnictwo zwarte bez <strong>charakteru dla slotów</strong> może być monografią (§ 2 ust. 10 pkt 5) albo rozdziałem (pkt 6), a wydawnictwo ciągłe bez <strong>rodzaju dla PBN</strong> &mdash; artykułem naukowym (pkt 4) albo publikacją, która osiągnięciem nie jest (streszczenie zjazdowe, list do redakcji, recenzja). W obu przypadkach nie wiadomo, jakich danych wymagać. <strong>Raport ich nie sprawdził.</strong>" %}
                 </p>
                 <p>
                     <i class="fi-info"></i>
                     Obie wartości ustawia się <strong>w słowniku charakterów
                     formalnych</strong>
                     (<a href="{% url 'admin:bpp_charakter_formalny_changelist' %}"
-                        target="_blank">Charakter formalny</a>),
-                    a nie w samym rekordzie &mdash; jedna poprawka obejmuje
-                    wszystkie rekordy o danym charakterze.
+                        target="_blank">Charakter formalny</a>{% translate "), a nie w samym rekordzie &mdash; jedna poprawka obejmuje wszystkie rekordy o danym charakterze." %}
                 </p>
                 <table class="hover stack">
                     <thead>
                         <tr>
-                            <th>Autor</th>
-                            <th class="text-center">Rekordów niesprawdzonych</th>
+                            <th>{% translate "Autor" %}</th>
+                            <th class="text-center">{% translate "Rekordów niesprawdzonych" %}</th>
                             <th class="text-center">Akcje</th>
                         </tr>
                     </thead>

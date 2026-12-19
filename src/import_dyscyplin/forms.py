@@ -1,6 +1,7 @@
 from crispy_forms.helper import FormHelper
 from crispy_forms_foundation.layout import Fieldset, Hidden, Layout, Submit
 from django.forms import ModelForm, inlineformset_factory
+from django.utils.translation import gettext_lazy
 
 from import_dyscyplin.models import Import_Dyscyplin, Kolumna
 
@@ -35,7 +36,11 @@ class KolumnaFormSetHelper(FormHelper):
         super().__init__(*args, **kwargs)
         self.form_method = "post"
         self.add_input(
-            Submit("submit", "Zatwierdź i przejdź dalej", css_class="button success")
+            Submit(
+                "submit",
+                gettext_lazy("Zatwierdź i przejdź dalej"),
+                css_class="button success",
+            )
         )
         self.render_required_fields = True
 
@@ -62,7 +67,7 @@ class Import_DyscyplinForm(ModelForm):
                 "plik",
                 "rok",
                 Hidden("web_page_uid", ""),
-                Submit("submit", "Wyślij", css_id="id_submit"),
+                Submit("submit", gettext_lazy("Wyślij"), css_id="id_submit"),
             )
         )
         self.helper = helper

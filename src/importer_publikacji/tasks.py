@@ -29,7 +29,9 @@ from bpp.zglaszanie_bledow import capture_exception
 
 from .bledy_polaczenia import zglos_blad_polaczenia
 from .models import ImportSession
+from .porzadkowanie import ZbytDuzoDanych, uporzadkuj_wynik
 from .progress import (
+    BLAD_DOSTAWCY,
     CREATE_STAGES,
     FETCH_STAGES,
     ProviderReturnedNothing,
@@ -130,11 +132,27 @@ def _komunikat_braku(provider) -> str:
     """Komunikat dla redaktora, gdy dostawca nic nie zwrócił."""
     powod = getattr(provider, "powod_braku", None)
     if isinstance(powod, str) and powod:
-        return f"Problem dostawcy: {powod}"
+        return BLAD_DOSTAWCY % {"powod": powod}
     komunikat = getattr(provider, "komunikat_braku", None)
     if isinstance(komunikat, str) and komunikat:
         return komunikat
     return user_safe_message(ProviderReturnedNothing(), task_kind="fetch")
+
+
+def _odmowa_wyniku(provider, result) -> str | None:
+    """Uporządkuj wynik dostawcy w miejscu; komunikat dla redaktora, gdy
+    importu nie da się kontynuować, inaczej ``None``.
+
+    Dane ze źródła (zwłaszcza dowolnej strony WWW) sprowadzamy do typów
+    i długości, które przyjmie baza i dalszy kod; za dużo autorów to odmowa
+    z komunikatem, nie godziny dopasowywania."""
+    if result is None:
+        return _komunikat_braku(provider)
+    try:
+        uporzadkuj_wynik(result)
+    except ZbytDuzoDanych as exc:
+        return str(exc)
+    return None
 
 
 @shared_task(
@@ -207,13 +225,13 @@ def fetch_session_task(self, session_id, request_user_id):
                 session.save(update_fields=_POLA_BLEDU)
             return
         czas_pobrania = time.monotonic() - start
-        if result is None:
-            # Oczekiwany failure: dostawca nie zna identyfikatora.
-            # NIE jest to bug naszego kodu — nie raise, żeby Celery nie
-            # logował ERROR-a ani @task_failure.connect nie zgłaszał do
-            # Rollbara. Status sesji wystarczy do pokazania user-owi
-            # komunikatu w widoku statusu.
-            komunikat = _komunikat_braku(provider)
+        # Oczekiwany failure (dostawca nie zna identyfikatora, za dużo
+        # danych): NIE jest to bug naszego kodu — nie raise, żeby Celery nie
+        # logował ERROR-a ani @task_failure.connect nie zgłaszał do
+        # Rollbara. Status sesji wystarczy do pokazania user-owi
+        # komunikatu w widoku statusu.
+        komunikat = _odmowa_wyniku(provider, result)
+        if komunikat is not None:
             with _jako_wlasciciel(self, session):
                 session.status = ImportSession.Status.IMPORT_FAILED
                 session.last_failed_stage = "fetch"
@@ -241,6 +259,8 @@ def fetch_session_task(self, session_id, request_user_id):
             czas_pobrania,
             time.monotonic() - start,
         )
+        # Drugie przejście: dane dołączone z PBN i CrossRef.
+        uporzadkuj_wynik(result, sprawdz_limity=False)
         with _jako_wlasciciel(self, session):
             _store_normalized_data(session, result)
             session.normalized_data[KLUCZ_ZRODEL] = zrodla

@@ -76,7 +76,7 @@ def _odpowiedz(status, content=b""):
 def test_metadane_z_pdf_wysyla_plik_bez_konsolidacji(settings):
     settings.GROBID_URL = GROBID + "/"
     with patch(
-        "import_common.grobid.requests.post",
+        "bpp.util.bezpieczny_http._wyslij_post",
         return_value=_odpowiedz(200, TEI_ARTYKUL.encode()),
     ) as post:
         meta = metadane_z_pdf(PDF_BAJTY, "praca.pdf")
@@ -90,14 +90,14 @@ def test_metadane_z_pdf_wysyla_plik_bez_konsolidacji(settings):
 
 def test_metadane_z_pdf_204_brak_naglowka(settings):
     settings.GROBID_URL = GROBID
-    with patch("import_common.grobid.requests.post", return_value=_odpowiedz(204)):
+    with patch("bpp.util.bezpieczny_http._wyslij_post", return_value=_odpowiedz(204)):
         assert metadane_z_pdf(PDF_BAJTY) is None
 
 
 def test_metadane_z_pdf_pusty_naglowek_to_none(settings):
     settings.GROBID_URL = GROBID
     with patch(
-        "import_common.grobid.requests.post",
+        "bpp.util.bezpieczny_http._wyslij_post",
         return_value=_odpowiedz(200, TEI_PUSTY.encode()),
     ):
         assert metadane_z_pdf(PDF_BAJTY) is None
@@ -107,7 +107,7 @@ def test_metadane_z_pdf_pusty_naglowek_to_none(settings):
 def test_metadane_z_pdf_bledy_http(settings, status, fragment):
     settings.GROBID_URL = GROBID
     with patch(
-        "import_common.grobid.requests.post", return_value=_odpowiedz(status, b"x")
+        "bpp.util.bezpieczny_http._wyslij_post", return_value=_odpowiedz(status, b"x")
     ):
         with pytest.raises(GrobidError, match=fragment):
             metadane_z_pdf(PDF_BAJTY)
@@ -122,7 +122,7 @@ def test_metadane_z_pdf_bledy_http(settings, status, fragment):
 )
 def test_metadane_z_pdf_bledy_polaczenia(settings, wyjatek, fragment):
     settings.GROBID_URL = GROBID
-    with patch("import_common.grobid.requests.post", side_effect=wyjatek()):
+    with patch("bpp.util.bezpieczny_http._wyslij_post", side_effect=wyjatek()):
         with pytest.raises(GrobidError, match=fragment):
             metadane_z_pdf(PDF_BAJTY)
 
@@ -137,7 +137,7 @@ def test_metadane_z_pdf_loguje_czas(settings):
     settings.GROBID_URL = GROBID
     with (
         patch(
-            "import_common.grobid.requests.post",
+            "bpp.util.bezpieczny_http._wyslij_post",
             return_value=_odpowiedz(200, TEI_ARTYKUL.encode()),
         ),
         patch("import_common.grobid.logger_czasow") as log,
@@ -153,7 +153,7 @@ def test_metadane_z_pdf_loguje_czas(settings):
 def test_metadane_z_pdf_loguje_brak_odpowiedzi(settings):
     settings.GROBID_URL = GROBID
     with (
-        patch("import_common.grobid.requests.post", side_effect=requests.Timeout()),
+        patch("bpp.util.bezpieczny_http._wyslij_post", side_effect=requests.Timeout()),
         patch("import_common.grobid.logger_czasow") as log,
         pytest.raises(GrobidError),
     ):

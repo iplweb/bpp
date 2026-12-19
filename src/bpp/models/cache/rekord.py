@@ -7,6 +7,7 @@ from django.db.models.deletion import DO_NOTHING
 from django.db.models.expressions import RawSQL
 from django.urls import reverse
 from django.utils.functional import cached_property
+from django.utils.translation import gettext_lazy as _
 from taggit.managers import TaggableManager, _TaggableManager
 
 from bpp.models.abstract import (
@@ -37,6 +38,15 @@ from bpp.util import FulltextSearchMixin
 
 from .punktacja import Cache_Punktacja_Autora, Cache_Punktacja_Dyscypliny
 from .views import SlowaKluczoweView
+
+#: Nazwy typów rekordu (polskie msgid = ``verbose_name`` modeli), FD 669.
+NAZWY_TYPOW_REKORDU = {
+    "wydawnictwo_ciagle": _("wydawnictwo ciągłe"),
+    "wydawnictwo_zwarte": _("wydawnictwo zwarte"),
+    "patent": _("patent"),
+    "praca_doktorska": _("praca doktorska"),
+    "praca_habilitacyjna": _("praca habilitacyjna"),
+}
 
 
 class RekordQuerySet(AliasyMNiSWQuerySetMixin, models.QuerySet):
@@ -326,7 +336,10 @@ class RekordBase(
 
     @cached_property
     def describe_content_type(self):
-        return self.content_type.model_class()._meta.verbose_name
+        # FD 669: nazwa typu w języku strony (``verbose_name`` modeli jest
+        # po polsku na stałe); nieznany typ → ``verbose_name``.
+        model = self.content_type.model_class()
+        return NAZWY_TYPOW_REKORDU.get(model._meta.model_name, model._meta.verbose_name)
 
     @cached_property
     def object_id(self):

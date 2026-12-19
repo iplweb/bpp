@@ -34,6 +34,7 @@ from types import SimpleNamespace
 
 import requests
 from django.conf import settings
+from django.utils.translation import gettext_noop
 from pbn_client.const import DELETED
 
 from bpp import const
@@ -46,6 +47,7 @@ from import_common.normalization import (
 from import_common.zgodnosc_osob import zapisy_zgodne
 
 from .models import ImportedAuthor, ImportSession
+from .pbn_siec import NiepoprawnyPbnUid
 from .providers import TYPY_Z_WLASNYMI_REDAKTORAMI
 
 logger = logging.getLogger(__name__)
@@ -53,12 +55,16 @@ logger = logging.getLogger(__name__)
 #: Klucz w ``ImportSession.normalized_data`` z listą sprawdzonych źródeł.
 KLUCZ_ZRODEL = "zrodla_dodatkowe"
 
+# Nazwy źródeł, nazwy pól i komunikaty poniżej trafiają do danych sesji
+# (``normalized_data[KLUCZ_ZRODEL]``) i służą do porównań — zapisujemy je
+# po polsku, a kreator tłumaczy je przy wyświetlaniu (``gettext_noop``
+# tylko oznacza je do katalogu tłumaczeń).
 ZRODLO_PBN = "PBN"
 ZRODLO_CROSSREF = "CrossRef"
-ZRODLO_PROFIL = "profil instytucji w PBN"
-ZRODLO_DSPACE = "repozytorium DSpace"
+ZRODLO_PROFIL = gettext_noop("profil instytucji w PBN")
+ZRODLO_DSPACE = gettext_noop("repozytorium DSpace")
 #: Dostawca „Plik PDF” (metadane odczytane przez GROBID).
-ZRODLO_PDF = "Plik PDF"
+ZRODLO_PDF = gettext_noop("Plik PDF")
 
 #: Klucz w ``ImportSession.matched_data`` z pewnym odpowiednikiem pracy
 #: w repozytorium DSpace uczelni (``handle``, ``uuid``, ``url``).
@@ -74,33 +80,33 @@ STAN_NIE_SPRAWDZONO = "nie_sprawdzono"
 #: redaktor rozpoznaje pracę, więc zawsze pochodzi ze źródła, które wybrał.
 POLA_DO_UZUPELNIENIA = (
     ("doi", "DOI"),
-    ("year", "rok"),
-    ("publication_type", "typ publikacji"),
-    ("source_title", "tytuł źródła"),
-    ("source_abbreviation", "skrót źródła"),
+    ("year", gettext_noop("rok")),
+    ("publication_type", gettext_noop("typ publikacji")),
+    ("source_title", gettext_noop("tytuł źródła")),
+    ("source_abbreviation", gettext_noop("skrót źródła")),
     ("issn", "ISSN"),
     ("e_issn", "e-ISSN"),
     ("isbn", "ISBN"),
     ("e_isbn", "e-ISBN"),
-    ("publisher", "wydawca"),
-    ("language", "język"),
-    ("abstract", "streszczenie"),
-    ("volume", "tom"),
-    ("issue", "numer"),
-    ("pages", "strony"),
-    ("url", "adres WWW"),
-    ("license_url", "licencja"),
-    ("keywords", "słowa kluczowe"),
+    ("publisher", gettext_noop("wydawca")),
+    ("language", gettext_noop("język")),
+    ("abstract", gettext_noop("streszczenie")),
+    ("volume", gettext_noop("tom")),
+    ("issue", gettext_noop("numer")),
+    ("pages", gettext_noop("strony")),
+    ("url", gettext_noop("adres WWW")),
+    ("license_url", gettext_noop("licencja")),
+    ("keywords", gettext_noop("słowa kluczowe")),
 )
 
 #: To samo dla kluczy słownika ``FetchedPublication.extra``.
 POLA_EXTRA_DO_UZUPELNIENIA = (
-    ("article_number", "numer artykułu"),
-    ("original_title", "tytuł oryginalny"),
-    ("dostep_dnia", "dostęp dnia"),
-    ("doi_nadrzednego", "DOI wydawnictwa nadrzędnego"),
+    ("article_number", gettext_noop("numer artykułu")),
+    ("original_title", gettext_noop("tytuł oryginalny")),
+    ("dostep_dnia", gettext_noop("dostęp dnia")),
+    ("doi_nadrzednego", gettext_noop("DOI wydawnictwa nadrzędnego")),
     # FD#722: PBN jako drugie źródło (import po DOI z CrossRef).
-    ("pbn_open_access", "dane Open Access"),
+    ("pbn_open_access", gettext_noop("dane Open Access")),
 )
 
 #: Ile wyników jednego zapytania o ISBN czytamy — do rozstrzygnięcia „jedna
@@ -129,20 +135,27 @@ def jedna_szybka_proba(client):
     który PBN-u wcale nie potrzebuje. Zmiana dotyczy tylko przekazanego
     egzemplarza; inne moduły dostają klienta z domyślnym zachowaniem.
     """
-    transport = client.transport
-    transport.timeout = timeout_drugiego_zrodla()
+    from .pbn_siec import utwardz_klienta_pbn
 
-    def jedna_proba(url, headers, max_retries=1):
-        return requests.get(
-            transport.base_url + url, headers=headers, timeout=transport.timeout
-        )
-
-    transport._make_get_request_with_retry = jedna_proba
-    return client
+    client.transport.timeout = timeout_drugiego_zrodla()
+    # Jedna próba GET i bezpieczny klient HTTP (limity rozmiaru i czasu, bez
+    # proxy ze środowiska) — także dla POST z wyszukiwania.
+    return utwardz_klienta_pbn(client)
 
 
 def _wpis(zrodlo, stan, **reszta):
     return {"zrodlo": zrodlo, "stan": stan, **reszta}
+
+
+def _komunikat(msgid, **args) -> dict:
+    """Pola wpisu z komunikatem dla redaktora.
+
+    ``komunikat`` — tekst po polsku (tak jak dotąd), ``komunikat_i18n`` —
+    szablon i dane, z których kreator składa komunikat w języku
+    oglądającego (``importer_zrodla_i18n.komunikat_zrodla``).
+    """
+    tekst = msgid % args if args else msgid
+    return {"komunikat": tekst, "komunikat_i18n": {"msgid": msgid, "args": args}}
 
 
 def _puste(wartosc) -> bool:
@@ -458,11 +471,18 @@ def _polacz(glowne, dodatkowe, wpis) -> dict:
 
 #: Znaczniki w tytułach z CrossRef (``<i>``, ``<sub>``, ``<jats:bold>``). Znak
 #: „<” w treści (np. „p < 0,05”) nie jest znacznikiem.
-_ZNACZNIK = re.compile(r"</?[a-z][\w:-]*[^<>]*>", re.IGNORECASE)
+# ``[^<>]*`` zamiast ``[\w:-]*[^<>]*``: ten sam język, ale bez nakładających
+# się kwantyfikatorów — czas liniowy także dla „<a<a<a…” bez ``>``.
+_ZNACZNIK = re.compile(r"</?[a-z][^<>]*>", re.IGNORECASE)
+
+#: Tytuły dłuższe od tego są przycinane przed porównaniem (tytuł pochodzi
+#: z pobranej strony, BibTeX-u albo PDF-a — nie ufamy jego długości).
+MAX_DLUGOSC_TYTULU = 2000
 
 
 def _uproszczony_tytul(tytul) -> str:
-    tytul = _ZNACZNIK.sub("", html.unescape(tytul or ""))
+    tytul = html.unescape((tytul or "")[: MAX_DLUGOSC_TYTULU * 2])
+    tytul = _ZNACZNIK.sub("", tytul)[:MAX_DLUGOSC_TYTULU]
     return "".join(z for z in normalize_nazwisko_do_porownania(tytul) if z.isalnum())
 
 
@@ -515,14 +535,23 @@ def _szukaj_w_pbn_po_isbn(client, uczelnia, result):
                 ZRODLO_PBN,
                 STAN_NIEJEDNOZNACZNE,
                 po="ISBN",
-                komunikat=(
-                    f"W PBN jest kilka prac o tym numerze ISBN ({len(znalezione)}). "
-                    "Wskaż właściwą w kroku „Sprawdź w innych źródłach”."
+                **_komunikat(
+                    gettext_noop(
+                        "W PBN jest kilka prac o tym numerze ISBN (%(liczba)s). "
+                        "Wskaż właściwą w kroku „Sprawdź w innych źródłach”."
+                    ),
+                    liczba=len(znalezione),
                 ),
             )
         if not znalezione:
             return None, None
-        dane = client.get_publication_by_id(znalezione[0])
+        # Identyfikator z odpowiedzi PBN — sprawdzamy, zanim trafi do ścieżki.
+        from .pbn_siec import pbn_uid_lub_none
+
+        uid = pbn_uid_lub_none(znalezione[0])
+        if uid is None:
+            return None, None
+        dane = client.get_publication_by_id(uid)
     except (
         HttpException,
         AccessDeniedException,
@@ -547,10 +576,13 @@ def _szukaj_w_pbn_po_isbn(client, uczelnia, result):
             STAN_NIEJEDNOZNACZNE,
             po="ISBN",
             url=_pbn_url(uczelnia, znalezione[0]) or "",
-            komunikat=(
-                "W PBN jest praca o tym numerze ISBN, ale o innym tytule: "
-                f"„{tytul_pbn[:200]}”. Jeśli to ta sama praca, wskaż ją "
-                "w kroku „Sprawdź w innych źródłach”."
+            **_komunikat(
+                gettext_noop(
+                    "W PBN jest praca o tym numerze ISBN, ale o innym tytule: "
+                    "„%(tytul)s”. Jeśli to ta sama praca, wskaż ją "
+                    "w kroku „Sprawdź w innych źródłach”."
+                ),
+                tytul=tytul_pbn[:200],
             ),
         )
     return dane, None
@@ -574,7 +606,9 @@ def _szukaj_w_pbn(client, uczelnia, result):
                 _wpis(
                     ZRODLO_PBN,
                     STAN_NIE_SPRAWDZONO,
-                    komunikat=(blad["pbn_error"] or "PBN odmówił dostępu.")[:300],
+                    komunikat=(
+                        blad["pbn_error"] or gettext_noop("PBN odmówił dostępu.")
+                    )[:300],
                 ),
             )
         if isinstance(dane, dict) and dane.get("mongoId"):
@@ -602,7 +636,7 @@ def _dolacz_pbn(session, result) -> dict:
         return _wpis(
             ZRODLO_PBN,
             STAN_NIE_SPRAWDZONO,
-            komunikat="Dostęp do PBN nie jest skonfigurowany.",
+            **_komunikat(gettext_noop("Dostęp do PBN nie jest skonfigurowany.")),
         )
 
     dane, po_czym, wpis = _szukaj_w_pbn(client, session.uczelnia, result)
@@ -616,7 +650,7 @@ def _dolacz_pbn(session, result) -> dict:
         return _wpis(
             ZRODLO_PBN,
             STAN_BRAK,
-            komunikat="W PBN jest tylko usunięty rekord tej pracy.",
+            **_komunikat(gettext_noop("W PBN jest tylko usunięty rekord tej pracy.")),
         )
 
     mongo_id = dane["mongoId"]
@@ -749,8 +783,12 @@ def _dolacz_dspace(session, result) -> dict | None:
         return _wpis(
             ZRODLO_DSPACE,
             STAN_NIE_SPRAWDZONO,
-            komunikat="Repozytorium nie odpowiedziało — spróbuj później "
-            "albo wskaż odpowiednik ręcznie w formularzu pracy.",
+            **_komunikat(
+                gettext_noop(
+                    "Repozytorium nie odpowiedziało — spróbuj później "
+                    "albo wskaż odpowiednik ręcznie w formularzu pracy."
+                )
+            ),
         )
     logger.info(
         "Sesja importu %s: repozytorium DSpace sprawdzone po DOI w %.1f s",
@@ -765,8 +803,13 @@ def _dolacz_dspace(session, result) -> dict | None:
         return _wpis(
             ZRODLO_DSPACE,
             STAN_NIEJEDNOZNACZNE,
-            komunikat=f"W repozytorium jest {len(zgodne)} rekordów z tym DOI — "
-            "odpowiednik trzeba wskazać ręcznie w formularzu pracy.",
+            **_komunikat(
+                gettext_noop(
+                    "W repozytorium jest %(liczba)s rekordów z tym DOI — "
+                    "odpowiednik trzeba wskazać ręcznie w formularzu pracy."
+                ),
+                liczba=len(zgodne),
+            ),
         )
 
     rekord = zgodne[0]
@@ -800,7 +843,9 @@ def _bezpiecznie(session, zrodlo, funkcja, *args):
         return _wpis(
             zrodlo,
             STAN_NIE_SPRAWDZONO,
-            komunikat="Nieoczekiwany błąd podczas sprawdzania tego źródła.",
+            **_komunikat(
+                gettext_noop("Nieoczekiwany błąd podczas sprawdzania tego źródła.")
+            ),
         )
 
 
@@ -888,8 +933,14 @@ def _pobierz_oswiadczenia_pracy(client, pub, uczelnia) -> int:
     from pbn_api.models import OswiadczenieInstytucji
     from pbn_integrator.utils import zapisz_oswiadczenie_instytucji
 
+    from .pbn_siec import pbn_uid_do_zapytania
+
+    # ``pub.pk`` trafia do zapytania (``?publicationId=`` + id) bez kodowania.
     elementy = [
-        dict(e) for e in client.get_institution_statements_of_single_publication(pub.pk)
+        dict(e)
+        for e in client.get_institution_statements_of_single_publication(
+            pbn_uid_do_zapytania(pub.pk)
+        )
     ]
 
     def lokalne():
@@ -949,11 +1000,12 @@ def _odswiez_oswiadczenia(session, user, mongo_id) -> str:
         PraceSerwisoweException,
         WillNotExportError,
         NiekompletneOswiadczenia,
+        NiepoprawnyPbnUid,
         requests.RequestException,
     ) as e:
         logger.warning("PBN: nie udało się pobrać oświadczeń pracy %s: %s", mongo_id, e)
         return lokalne
-    return "pobrane z PBN"
+    return gettext_noop("pobrane z PBN")
 
 
 def _dyscyplina_z_oswiadczenia(oswiadczenie):
@@ -1107,7 +1159,7 @@ def zastosuj_dyscypliny_z_profilu(session, tylko=None) -> dict:
     return wynik
 
 
-OSWIADCZENIA_LOKALNE = "z lokalnej kopii danych PBN"
+OSWIADCZENIA_LOKALNE = gettext_noop("z lokalnej kopii danych PBN")
 
 
 def _odpowiednik_do_profilu(session):

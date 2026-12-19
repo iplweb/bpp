@@ -14,7 +14,7 @@ from favicon.models import Favicon, FaviconImg
 from flexible_reports import models as flexible_models
 from formdefaults.models import FormFieldRepresentation, FormRepresentation
 from multiseek.models import SearchForm
-from siteblog.models import Article
+from siteblog.models import Article, ArticleTranslation
 
 from bpp.const import (
     GR_EKSPORT_DSPACE,
@@ -55,6 +55,7 @@ from bpp.models import (
     Rodzaj_Zrodla,
     RodzajJednostki,
     Status_Korekty,
+    Tlumaczenie,
     Typ_Identyfikatora_Autora,
     Typ_KBN,
     Typ_Odpowiedzialnosci,
@@ -262,7 +263,17 @@ groups = {
         ModelAdminColumn,
         ModelAdmin,
     ],
-    "web": [Site, Favicon, FaviconImg, Article, Template],
+    # Tłumaczenia tekstów interfejsu z panelu (FD 669) — wygląd strony WWW,
+    # w menu „WWW”.
+    "web": [
+        Site,
+        Favicon,
+        FaviconImg,
+        Article,
+        ArticleTranslation,
+        Template,
+        Tlumaczenie,
+    ],
     "raporty": [
         flexible_models.Report,
         flexible_models.ReportElement,

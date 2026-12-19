@@ -1,9 +1,10 @@
+{% load i18n %}
 {# Eksport publikacji autora do formatów bibliograficznych (§3.3). #}
 {# Asynchroniczne starty BibTeX/RIS/XLSX (Celery). Zawsze obecne. Link prowadzi na #}
 {# stronę z przyciskiem (POST + ALTCHA dla anonima); nofollow — boty nie chodzą. #}
 <div class="autor-page__raport-links hide-for-print">
     <h3 class="autor-page__raport-links-title">
-        <i class="fi-page-export autor-page__icon--mr-sm"></i>Eksport publikacji
+        <i class="fi-page-export autor-page__icon--mr-sm"></i>{% translate "Eksport publikacji" %}
     </h3>
     <div class="autor-page__raport-links-buttons">
         <a href="{% url 'bpp:autor_eksport_start' autor.pk 'bib' %}"
@@ -19,8 +20,8 @@
         <a href="{% url 'bpp:autor_eksport_start' autor.pk 'xlsx' %}"
            rel="nofollow"
            class="button primary"
-           title="Arkusz z listą publikacji i punktacją (IF, PK, sumy w latach)">
-            <i class="fi-page-export-csv"></i> XLSX z punktacją
+           title="{% translate "Arkusz z listą publikacji i punktacją (IF, PK, sumy w latach)" %}">
+            <i class="fi-page-export-csv"></i> {% translate "XLSX z punktacją" %}
         </a>
     </div>
 </div>

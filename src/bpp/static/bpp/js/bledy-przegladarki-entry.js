@@ -1,9 +1,9 @@
 // Punkt wejścia paczki dist/bledy-przegladarki.js (Grunt:
 // esbuildBledyPrzegladarki), ładowanej przez templates/sentry.html.
-import { captureMessage, init } from "@sentry/browser";
+import { captureEvent, init } from "@sentry/browser";
 
 import { czyRobot, opcje } from "./bledy-przegladarki.js";
-import { raportOZasobach } from "./nieudane-zasoby.js";
+import { raportOZasobach, zdarzenieRaportu } from "./nieudane-zasoby.js";
 
 const element = document.getElementById("bpp-bledy-przegladarki");
 // Robotom (Baiduspider-render, Bytespider…) nie startujemy SDK wcale — ich
@@ -12,6 +12,7 @@ if (element && !czyRobot(window.navigator.userAgent)) {
     init(opcje(JSON.parse(element.textContent)));
     const raport = raportOZasobach(window);
     if (raport) {
-        captureMessage(raport.message, { level: "error", extra: raport.extra });
+        // captureEvent, nie captureMessage — patrz zdarzenieRaportu.
+        captureEvent(zdarzenieRaportu(raport));
     }
 }

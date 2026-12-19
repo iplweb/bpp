@@ -9,6 +9,8 @@
 
 from django.contrib import messages
 from django.shortcuts import redirect
+from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 from django.views.decorators.http import require_http_methods
 
 from bpp.const import GR_WPROWADZANIE_DANYCH
@@ -34,7 +36,10 @@ def ignore_scientist(request):
     reason = request.POST.get("reason", "")
 
     if not scientist_id:
-        messages.error(request, "Brak wymaganego parametru: scientist_id")
+        messages.error(
+            request,
+            _("Brak wymaganego parametru: %(parametr)s") % {"parametr": "scientist_id"},
+        )
         return redirect("deduplikator_autorow:duplicate_authors")
 
     try:
@@ -43,7 +48,9 @@ def ignore_scientist(request):
         # Check if already ignored
         if IgnoredScientist.objects.filter(scientist=scientist).exists():
             messages.warning(
-                request, f"Autor {scientist} jest już oznaczony jako ignorowany."
+                request,
+                _("Autor %(autor)s jest już oznaczony jako ignorowany.")
+                % {"autor": scientist},
             )
         else:
             # Get the BPP author if available
@@ -55,16 +62,24 @@ def ignore_scientist(request):
                 scientist=scientist, autor=autor, reason=reason, created_by=request.user
             )
             messages.success(
-                request, f"Autor {scientist} został oznaczony jako ignorowany."
+                request,
+                _("Autor %(autor)s został oznaczony jako ignorowany.")
+                % {"autor": scientist},
             )
 
         return redirect("deduplikator_autorow:duplicate_authors")
 
     except Scientist.DoesNotExist:
-        messages.error(request, f"Nie znaleziono Scientist o ID: {scientist_id}")
+        messages.error(
+            request,
+            _("Nie znaleziono Scientist o ID: %(id)s") % {"id": scientist_id},
+        )
         return redirect("deduplikator_autorow:duplicate_authors")
     except Exception as e:
-        messages.error(request, f"Błąd podczas ignorowania autora: {str(e)}")
+        messages.error(
+            request,
+            _("Błąd podczas ignorowania autora: %(blad)s") % {"blad": str(e)},
+        )
         return redirect("deduplikator_autorow:duplicate_authors")
 
 
@@ -82,7 +97,10 @@ def ignore_autor(request):
     reason = request.POST.get("reason", "")
 
     if not autor_id:
-        messages.error(request, "Brak wymaganego parametru: autor_id")
+        messages.error(
+            request,
+            _("Brak wymaganego parametru: %(parametr)s") % {"parametr": "autor_id"},
+        )
         return redirect("deduplikator_autorow:duplicate_authors")
 
     try:
@@ -90,23 +108,32 @@ def ignore_autor(request):
 
         if IgnoredAuthor.objects.filter(autor=autor).exists():
             messages.warning(
-                request, f"Autor {autor} jest już oznaczony jako ignorowany."
+                request,
+                _("Autor %(autor)s jest już oznaczony jako ignorowany.")
+                % {"autor": autor},
             )
         else:
             IgnoredAuthor.objects.create(
                 autor=autor, reason=reason, created_by=request.user
             )
             messages.success(
-                request, f"Autor {autor} został oznaczony jako ignorowany."
+                request,
+                _("Autor %(autor)s został oznaczony jako ignorowany.")
+                % {"autor": autor},
             )
 
         return redirect("deduplikator_autorow:duplicate_authors")
 
     except Autor.DoesNotExist:
-        messages.error(request, f"Nie znaleziono autora o ID: {autor_id}")
+        messages.error(
+            request, _("Nie znaleziono autora o ID: %(id)s") % {"id": autor_id}
+        )
         return redirect("deduplikator_autorow:duplicate_authors")
     except Exception as e:
-        messages.error(request, f"Błąd podczas ignorowania autora: {str(e)}")
+        messages.error(
+            request,
+            _("Błąd podczas ignorowania autora: %(blad)s") % {"blad": str(e)},
+        )
         return redirect("deduplikator_autorow:duplicate_authors")
 
 
@@ -126,17 +153,23 @@ def _trigger_rescan_after_reset(request, reset_label):
     if get_running_scan():
         messages.info(
             request,
-            f"{reset_label}. Skanowanie duplikatów jest już w trakcie — "
-            "wyniki uwzględnią reset po jego zakończeniu.",
+            _(
+                "%(reset)s. Skanowanie duplikatów jest już w trakcie — "
+                "wyniki uwzględnią reset po jego zakończeniu."
+            )
+            % {"reset": reset_label},
         )
         return
 
-    pbn_data_fresh, pbn_stale_message, _ = is_pbn_people_data_fresh()
+    pbn_data_fresh, pbn_stale_message, _ostatnie = is_pbn_people_data_fresh()
     if not pbn_data_fresh:
         messages.warning(
             request,
-            f"{reset_label}. Uruchamiasz skanowanie na nieaktualnych danych PBN "
-            f"({pbn_stale_message}); wyniki mogą być nieaktualne.",
+            _(
+                "%(reset)s. Uruchamiasz skanowanie na nieaktualnych danych PBN "
+                "(%(powod)s); wyniki mogą być nieaktualne."
+            )
+            % {"reset": reset_label, "powod": pbn_stale_message},
         )
 
     scan_for_duplicates.delay(
@@ -144,8 +177,11 @@ def _trigger_rescan_after_reset(request, reset_label):
     )
     messages.success(
         request,
-        f"{reset_label}. Uruchomiono nowe skanowanie duplikatów w tle — "
-        "odśwież stronę za chwilę, aby zobaczyć postęp.",
+        _(
+            "%(reset)s. Uruchomiono nowe skanowanie duplikatów w tle — "
+            "odśwież stronę za chwilę, aby zobaczyć postęp."
+        )
+        % {"reset": reset_label},
     )
 
 
@@ -156,7 +192,13 @@ def reset_ignored_scientists(request):
     count = IgnoredScientist.objects.count()
     IgnoredScientist.objects.all().delete()
     _trigger_rescan_after_reset(
-        request, f"Zresetowano {count} ignorowanych autorów (PBN)"
+        request,
+        ngettext(
+            "Zresetowano %(count)s ignorowanego autora (PBN)",
+            "Zresetowano %(count)s ignorowanych autorów (PBN)",
+            count,
+        )
+        % {"count": count},
     )
     return redirect("deduplikator_autorow:duplicate_authors")
 
@@ -168,6 +210,12 @@ def reset_ignored_autorzy(request):
     count = IgnoredAuthor.objects.count()
     IgnoredAuthor.objects.all().delete()
     _trigger_rescan_after_reset(
-        request, f"Zresetowano {count} ignorowanych autorów (BPP)"
+        request,
+        ngettext(
+            "Zresetowano %(count)s ignorowanego autora (BPP)",
+            "Zresetowano %(count)s ignorowanych autorów (BPP)",
+            count,
+        )
+        % {"count": count},
     )
     return redirect("deduplikator_autorow:duplicate_authors")

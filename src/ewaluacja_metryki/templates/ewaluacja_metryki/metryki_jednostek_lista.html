@@ -1,13 +1,14 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load humanize %}
 
 {% block title %}Metryki jednostek{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="/">Strona główna</a></li>
-    <li><a href="{% url 'ewaluacja_metryki:lista' %}">Metryki ewaluacyjne</a></li>
-    <li class="current">Metryki jednostek</li>
+    <li><a href="/">{% translate "Strona główna" %}</a></li>
+    <li><a href="{% url 'ewaluacja_metryki:lista' %}">{% translate "Metryki ewaluacyjne" %}</a></li>
+    <li class="current">{% translate "Metryki jednostek" %}</li>
 {% endblock %}
 
 {% block content %}
@@ -45,7 +46,7 @@
                 <div class="input-group">
                     <input class="input-group-field" type="search" id="metryki-jednostek-q" name="q"
                            value="{{ q }}" autocomplete="off" autofocus
-                           placeholder="nazwa, skrót{% if pokaz_wydzial %} albo wydział{% endif %} — np. „klinika pediatrii”">
+                           placeholder="{% if pokaz_wydzial %}{% translate "nazwa, skrót albo wydział — np. „klinika pediatrii”" %}{% else %}{% translate "nazwa, skrót — np. „klinika pediatrii”" %}{% endif %}">
                     <div class="input-group-button">
                         <button type="submit" class="button">Szukaj</button>
                     </div>

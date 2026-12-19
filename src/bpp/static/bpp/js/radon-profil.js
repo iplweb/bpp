@@ -5,6 +5,7 @@
 // [data-radon-osiagniecia]. Cała treść trafia przez textContent (bez innerHTML)
 // — żadne pole z API nie może wstrzyknąć HTML-a. Przy braku danych/błędzie
 // kontener zostaje ukryty (degradacja bez wyjątku).
+import { _ } from "./tlumacz.js";
 import {
     createRadonClient,
     fetchAchievementsByOrcid,
@@ -20,7 +21,7 @@ function el(tag, text, className) {
 function formatPln(n) {
     if (n == null) return null;
     const grouped = String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
-    return grouped + " zł";
+    return grouped + " " + _("zł");
 }
 
 function lata(od, doo) {
@@ -88,12 +89,12 @@ export function renderRadonAchievements(container, result) {
             const czesci = [t.name, t.year].filter(Boolean);
             if (czesci.length) linie.push(czesci.join(", "));
         }
-        bloki.push(blok("Stopnie i tytuły", linie));
+        bloki.push(blok(_("Stopnie i tytuły"), linie));
     }
 
     bloki.push(
         blok(
-            "Projekty naukowe",
+            _("Projekty naukowe"),
             (result.projects || []).map((p) => {
                 const meta = [p.competition, formatPln(p.funds), lata(p.startDate, p.endDate)]
                     .filter(Boolean)
@@ -105,7 +106,7 @@ export function renderRadonAchievements(container, result) {
 
     bloki.push(
         blok(
-            "Patenty i prawa ochronne",
+            _("Patenty i prawa ochronne"),
             (result.patents || []).map((p) =>
                 [p.title, p.type].filter(Boolean).join(" — "),
             ),
@@ -114,7 +115,7 @@ export function renderRadonAchievements(container, result) {
 
     bloki.push(
         blok(
-            "Osiągnięcia artystyczne",
+            _("Osiągnięcia artystyczne"),
             (result.artisticAchievements || []).map((a) => {
                 const nagrody = (a.awards || [])
                     .map((w) => [w.competition, w.year].filter(Boolean).join(" "))

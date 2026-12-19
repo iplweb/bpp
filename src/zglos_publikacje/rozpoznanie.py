@@ -23,6 +23,7 @@ import logging
 from dataclasses import asdict, dataclass, field
 
 import requests
+from django.utils.translation import gettext
 
 from import_common.normalization import normalize_doi
 
@@ -122,26 +123,30 @@ def rozpoznaj(publikacja, typ_zrodlo="") -> Rozpoznanie:
     rodzaj = rodzaj_z_typu(publikacja.publication_type, issn=issn, isbn=isbn)
     if rodzaj:
         wynik.rodzaj = rodzaj
-        wynik.rodzaj_powod = (
-            f"typ pracy w {typ_zrodlo or 'CrossRef'}: {publikacja.publication_type}"
-        )
+        wynik.rodzaj_powod = gettext("typ pracy w %(zrodlo)s: %(typ)s") % {
+            "zrodlo": typ_zrodlo or "CrossRef",
+            "typ": publikacja.publication_type,
+        }
     elif (publikacja.source_title or issn) and not isbn:
         wynik.rodzaj = ARTYKUL
         wynik.rodzaj_powod = (
-            f"w pliku jest czasopismo „{publikacja.source_title}”"
+            gettext("w pliku jest czasopismo „%(tytul)s”")
+            % {"tytul": publikacja.source_title}
             if publikacja.source_title
-            else f"w pliku jest numer ISSN {issn}"
+            else gettext("w pliku jest numer ISSN %(issn)s") % {"issn": issn}
         )
     elif isbn:
         wynik.rodzaje_pasujace = [MONOGRAFIA, ROZDZIAL]
-        wynik.rodzaj_powod = (
-            f"w pliku jest numer ISBN {isbn} — to książka albo rozdział w książce"
-        )
+        wynik.rodzaj_powod = gettext(
+            "w pliku jest numer ISBN %(isbn)s — to książka albo rozdział w książce"
+        ) % {"isbn": isbn}
 
     forma = forma_z_licencji(publikacja.license_url)
     if forma:
         wynik.forma = forma
-        wynik.forma_powod = f"licencja Creative Commons ({publikacja.license_url})"
+        wynik.forma_powod = gettext("licencja Creative Commons (%(url)s)") % {
+            "url": publikacja.license_url
+        }
     return wynik
 
 
@@ -180,10 +185,12 @@ def _szukaj_w_crossref(tytul, nazwiska) -> list[dict]:
 
     Osobna funkcja, żeby testy mogły podstawić odpowiedź bez sieci.
     """
+    from bpp.util import bezpieczny_http
     from importer_publikacji.zrodla import timeout_drugiego_zrodla
 
-    zapytanie = " ".join([tytul, *nazwiska[:5]])
-    odp = requests.get(
+    # Tytuł i nazwiska pochodzą z przesłanego PDF-a — przycinamy.
+    zapytanie = " ".join([tytul[:500], *(n[:100] for n in nazwiska[:5])])
+    odp = bezpieczny_http.get(
         CROSSREF_WORKS_URL,
         params={
             "query.bibliographic": zapytanie,
@@ -195,7 +202,10 @@ def _szukaj_w_crossref(tytul, nazwiska) -> list[dict]:
         timeout=timeout_drugiego_zrodla(),
     )
     odp.raise_for_status()
-    return (odp.json().get("message") or {}).get("items") or []
+    dane = bezpieczny_http.json_odpowiedzi(odp)
+    if not isinstance(dane, dict):
+        return []
+    return (dane.get("message") or {}).get("items") or []
 
 
 def _tytuly_crossref(wpis) -> list[str]:

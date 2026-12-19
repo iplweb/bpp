@@ -13,6 +13,7 @@ from django.urls import reverse
 from model_bakery import baker
 
 from bpp.models import MOTYW_WLASNY, MotywWlasny
+from bpp.models.motyw_wlasny import ZNACZNIK_PRZELACZNIKA_JEZYKA
 from django_bpp.version import VERSION
 
 # --- zapamiętana kompilacja motywu ---------------------------------------------
@@ -88,6 +89,7 @@ def _zapamietana_kompilacja_motywu(monkeypatch):
         return motyw_kompilator.WynikKompilacji(**copy.deepcopy(_cache_motywu[klucz]))
 
     monkeypatch.setattr(motyw_kompilator, "_z_node", _z_node)
+
 
 # Link do CSS-a motywu z plików statycznych (w testach z haszem w nazwie).
 RE_MOTYW_STATYCZNY = re.compile(r'href="[^"]*/scss/app-[^"]*\.css"')
@@ -268,30 +270,37 @@ def test_strona_dolacza_motyw_wlasny(client, uczelnia):
 
 @pytest.mark.django_db
 @pytest.mark.parametrize(
-    "userway,oczekiwane", [(None, True), (True, True), (False, False)]
+    "css,dolaczony",
+    [
+        # Motyw sprzed FD 669 — bez reguł przełącznika języka.
+        ("body{color:red}", True),
+        (".bpp-jezyk__wnetrze{display:inline-flex}body{color:red}", False),
+    ],
 )
-def test_motyw_wlasny_wylacza_userway(client, uczelnia, userway, oczekiwane):
-    konfig = dict(KONFIG)
-    if userway is not None:
-        konfig["userway"] = userway
-    baker.make(MotywWlasny, uczelnia=uczelnia, konfig=konfig, css=CSS)
+def test_motyw_sprzed_przelacznika_jezyka_dostaje_wyglad_domyslny(
+    client, uczelnia, css, dolaczony
+):
+    baker.make(MotywWlasny, uczelnia=uczelnia, konfig=KONFIG, css=css)
     uczelnia.theme_name = MOTYW_WLASNY
     uczelnia.save()
 
-    assert client.get("/").context["USERWAY_WLACZONY"] is oczekiwane
+    html = client.get("/").content.decode()
+    assert ("scss/przelacznik-jezyka-domyslny." in html) is dolaczony
 
 
 @pytest.mark.django_db
-def test_userway_wylaczony_zostaje_w_podgladzie(superuser_client, uczelnia):
-    # W podglądzie konfiguratora przełącznik działa na żywo przez CSS motywu,
-    # więc skrypt UserWay zostaje na stronie.
-    konfig = dict(KONFIG, userway=False)
-    baker.make(MotywWlasny, uczelnia=uczelnia, konfig=konfig, css=CSS)
+def test_wyglad_domyslny_przelacznika_znika_po_przebudowie(client, uczelnia):
+    motyw = baker.make(
+        MotywWlasny, uczelnia=uczelnia, konfig=KONFIG, css="body{color:red}"
+    )
     uczelnia.theme_name = MOTYW_WLASNY
     uczelnia.save()
+    assert "przelacznik-jezyka-domyslny" in client.get("/").content.decode()
 
-    res = superuser_client.get("/?podglad_motywu=1")
-    assert res.context["USERWAY_WLACZONY"] is True
+    # Jak odswiez_motywy: nowy CSS = nowy skrót, więc nowa odpowiedź z cache.
+    motyw.css = ".bpp-jezyk__wnetrze{gap:0}"
+    motyw.save(update_fields=["css"])
+    assert "przelacznik-jezyka-domyslny" not in client.get("/").content.decode()
 
 
 @pytest.mark.django_db
@@ -314,20 +323,6 @@ def test_podglad_motywu_tylko_dla_obslugi(staff_client, uczelnia):
     html = staff_client.get("/?podglad_motywu=1").content.decode()
     assert 'id="bpp-motyw-podglad"' in html
     assert not RE_MOTYW_STATYCZNY.search(html)
-
-
-@pytest.mark.django_db
-def test_podglad_bez_userway(staff_client, uczelnia):
-    """Ramki podglądu poza pierwszą (``bez_userway``) nie wczytują widgetu
-    UserWay; parametr działa tylko w podglądzie motywu."""
-    res = staff_client.get("/?podglad_motywu=1&bez_userway=1")
-    assert res.context["PODGLAD_BEZ_USERWAY"] is True
-
-    res = staff_client.get("/?podglad_motywu=1")
-    assert res.context["PODGLAD_BEZ_USERWAY"] is False
-
-    res = Client().get("/?bez_userway=1")
-    assert res.context["PODGLAD_BEZ_USERWAY"] is False
 
 
 # --- admin uczelni ----------------------------------------------------------------
@@ -1127,3 +1122,56 @@ def test_zastosuj_odsyla_historie_z_identyfikatorami(superuser_client, uczelnia)
     # Najnowszy pierwszy, z próbkami kolorów do rozróżnienia wpisów.
     assert "#654321" in historia[0]["kolory"]
     assert "#123456" in historia[1]["kolory"]
+
+
+def test_komunikaty_nazywaja_przycisk_jak_w_konfiguratorze():
+    """Przycisk zapisu motywu to „Zastosuj” — komunikaty konfiguratora nie
+    mogą odsyłać do nieistniejącego „Zastosuj dla wszystkich” (nazwa sprzed
+    kreatora w krokach)."""
+    src = Path(__file__).resolve().parents[2]
+    szablon = (src / "bpp/templates/bpp/konfigurator_wygladu.html").read_text()
+    assert re.search(r'id="zastosuj"[^>]*>Zastosuj</button>', szablon)
+    for plik in (
+        "bpp/templates/bpp/konfigurator_wygladu.html",
+        "bpp/static/bpp/js/konfigurator-wygladu.js",
+    ):
+        assert "Zastosuj dla wszystkich" not in (src / plik).read_text(), plik
+
+
+# --- przełącznik języka ----------------------------------------------------------
+
+
+@pytest.mark.django_db
+def test_motyw_z_przelacznikiem_jezyka_lista_i_flaga_usa(superuser_client, uczelnia):
+    """Wariant przełącznika i flaga z ustawień trafiają do CSS-a motywu.
+
+    Flagi mają adres bezwzględny (obok czcionek): CSS motywu jest serwowany
+    spod /bpp/motyw-wlasny/, więc ścieżka względna by nie trafiła.
+    """
+    from django.templatetags.static import static
+
+    konfig = {**KONFIG, "przelacznik_jezyka": "lista", "flaga_angielska": "us"}
+    res = _zastosuj(superuser_client, konfig=konfig)
+    assert res.status_code == 200, res.content
+
+    css = MotywWlasny.objects.get(uczelnia=uczelnia).css
+    katalog = static("bpp/fonts").rstrip("/").removesuffix("/fonts")
+    assert f'url("{katalog}/images/flagi/us.svg")' in css
+    assert "flagi/gb.svg" not in css
+    # Po tym znaczniku bare.html poznaje motyw sprzed przełącznika języka.
+    assert ZNACZNIK_PRZELACZNIKA_JEZYKA in css
+    assert not MotywWlasny.bez_przelacznika_jezyka(MotywWlasny.objects.get().skrot)
+    assert re.search(
+        r"li\.bpp-jezyk__pozycja:focus-within>a\.bpp-jezyk__przycisk[^{]*\{opacity:1",
+        css,
+    )
+
+
+@pytest.mark.django_db
+def test_motyw_domyslnie_flaga_nad_kodem_i_flaga_brytyjska(superuser_client, uczelnia):
+    res = _zastosuj(superuser_client, konfig=KONFIG)
+    assert res.status_code == 200, res.content
+
+    css = MotywWlasny.objects.get(uczelnia=uczelnia).css
+    assert "/images/flagi/gb.svg" in css
+    assert re.search(r"\.bpp-jezyk \.bpp-jezyk__wnetrze\{flex-direction:column", css)
