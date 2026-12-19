@@ -124,3 +124,20 @@ def test_UruchomIntegracjeImport_DyscyplinView(
 
     res = csrf_exempt_wd_app.post(reverse("import_dyscyplin:integruj", args=(i.pk,)))
     assert res.json["status"] == "ok"
+
+
+def test_szczegoly_przekierowuja_do_okreslania_kolumn(wd_app, test1_xlsx, db):
+    """W stanie „określanie opcji importu” szczegóły przekierowuje serwer
+    (dawniej skrypt na stronie)."""
+    wyslij(wd_app, test1_xlsx)
+    i = Import_Dyscyplin.objects.get()
+    # Stan zmieniają tylko przejścia FSM — w teście ustawiamy go wprost w bazie.
+    Import_Dyscyplin.objects.filter(pk=i.pk).update(
+        stan=Import_Dyscyplin.STAN.OKRESLANIE_OPCJI_IMPORTU
+    )
+
+    res = wd_app.get(reverse("import_dyscyplin:detail", args=(i.pk,)))
+    assert res.status_code == 302
+    assert res.location.endswith(
+        reverse("import_dyscyplin:okresl_kolumny", args=(i.pk,))
+    )

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n static %}
 
 {% block extratitle %}Import pracowników i jednostek — log zmian{% endblock %}
 
@@ -116,16 +116,5 @@
         </table>
     </div>
 
-    <script>
-    $(function () {
-        // Audyt jest read-only po integracji — pełne DataTables (search +
-        // paging), bez per-wierszowego HTMX do zachowania. Kolumna „Zmiany”
-        // (index 2) bez sortowania.
-        $('#tabela-audyt').DataTable({
-            pageLength: 25,
-            order: [],
-            columnDefs: [{orderable: false, targets: [2]}]
-        });
-    });
-    </script>
+    <script src="{% static 'import_pracownikow/js/audyt.js' %}"></script>
 {% endblock %}

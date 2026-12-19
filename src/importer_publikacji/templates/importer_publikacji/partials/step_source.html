@@ -84,7 +84,10 @@
                         <select
                             name="wydawnictwo_nadrzedne"
                             id="id_wydawnictwo_nadrzedne"
+                            class="importer-zrodlo-select2"
                             data-url="{% url 'bpp:wydawnictwo-nadrzedne-autocomplete' %}"
+                            data-placeholder="{% translate "Szukaj książki..." %}"
+                            data-jezyk="{% if LANGUAGE_CODE == "en" %}en{% else %}pl{% endif %}"
                             style="width:100%">
                             {% if wydawnictwo_nadrzedne_obj %}
                                 <option
@@ -103,7 +106,10 @@
                         <select
                             name="wydawnictwo_nadrzedne_w_pbn"
                             id="id_wydawnictwo_nadrzedne_w_pbn"
+                            class="importer-zrodlo-select2"
                             data-url="{% url 'bpp:wydawnictwo-nadrzedne-w-pbn-autocomplete' %}"
+                            data-placeholder="{% translate "Szukaj w PBN..." %}"
+                            data-jezyk="{% if LANGUAGE_CODE == "en" %}en{% else %}pl{% endif %}"
                             style="width:100%">
                             {% if wydawnictwo_nadrzedne_w_pbn_obj %}
                                 <option
@@ -165,40 +171,3 @@
         <span class="fi-loop"></span> {% translate "Przetwarzanie..." %}
     </div>
 </div>
-
-{% if is_chapter %}
-<script>
-$(document).ready(function() {
-    function initSourceSelect2(selector, placeholder) {
-        var $el = $(selector);
-        if (!$el.length) return;
-        $el.select2({
-            ajax: {
-                url: $el.data('url'),
-                dataType: 'json',
-                delay: 300,
-                data: function(params) {
-                    // Numer strony: bez niego przewijanie dociągało w kółko stronę 1.
-                    return {q: params.term, page: params.page};
-                },
-                processResults: function(data) {
-                    return data;
-                }
-            },
-            minimumInputLength: 2,
-            placeholder: placeholder,
-            allowClear: true,
-            language: '{% if LANGUAGE_CODE == "en" %}en{% else %}pl{% endif %}'
-        });
-    }
-    initSourceSelect2(
-        '#id_wydawnictwo_nadrzedne',
-        '{% filter escapejs %}{% translate "Szukaj książki..." %}{% endfilter %}'
-    );
-    initSourceSelect2(
-        '#id_wydawnictwo_nadrzedne_w_pbn',
-        '{% filter escapejs %}{% translate "Szukaj w PBN..." %}{% endfilter %}'
-    );
-});
-</script>
-{% endif %}
