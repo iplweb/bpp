@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n static %}
 
 {% block extratitle %}
     {{ title }}
@@ -26,17 +26,5 @@
             </div>
         </div>
     </div>
-    <script type="text/javascript">
-        // modyfikacja pola 'slot' ma zaznaczyc 'zbierz prace do wysokosci slotu'
-        $(document).ready(function () {
-            $("#id_slot").change(function (v) {
-                var value = $("#id_slot").val()
-
-                if (value != "" && value != 0 && value != null)
-                    $("input[name=dzialanie][value=slot]").click();
-                else
-                    $("input[name=dzialanie][value=wszystko]").click()
-            });
-        });
-    </script>
+    <script src="{% static 'raport_slotow/js/wybor-osoby.js' %}" defer></script>
 {% endblock %}

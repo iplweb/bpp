@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from django.utils import timezone
 
 from bpp.models import (
+    Autor,
     Autor_Dyscyplina,
     Uczelnia,
     przebuduj_prace_autora_po_udanej_transakcji,
@@ -534,7 +535,35 @@ def analyze_file_import_polon(fn, parent_model: ImportPlikuPolon, p):
         p.log(error_msg)
         raise
 
-    records = data.to_dict("records")
+    return analyze_rows_import_polon(data.to_dict("records"), parent_model, p)
+
+
+def _dopasuj_autora(row):
+    """Autor dla wiersza: najpierw po identyfikatorze pracownika w POL-on
+    (kolumna ``POLON_ID`` — tylko w imporcie z API POL-on), potem jak
+    zawsze — ``matchuj_autora`` (ORCID, PBN, imię i nazwisko, tytuł)."""
+    polon_id = row.get("POLON_ID")
+    if polon_id:
+        autor = Autor.objects.filter(polon_id=polon_id).first()
+        if autor is not None:
+            return autor
+    return matchuj_autora(
+        imiona=(
+            (row.get("IMIE", "") or "") + " " + (row.get("DRUGIE", "") or "")
+        ).strip(),
+        nazwisko=row.get("NAZWISKO", ""),
+        pbn_uid_id=row.get("IDETYFIKATOR_OSOBY_PBN")
+        or row.get("IDENTYFIKATOR_OSOBY_PBN"),
+        orcid=row.get("ORCID", "") or "",
+        tytul_str=row.get(
+            "STOPIEN_TYTUL_AKTUALNY_NA_DZIEN_WYGENEROWANIA_RAPORTU", None
+        ),
+    )
+
+
+def analyze_rows_import_polon(records, parent_model: ImportPlikuPolon, p):
+    """Rdzeń importu: wiersze w formacie raportu XLSX z POL-on (z pliku albo
+    zbudowane z danych API POL-on, patrz :mod:`polon_api.import_dyscyplin`)."""
     total = len(records)
 
     # Liczniki do ``result_context`` — pokazywane na liście importów. Część z
@@ -574,18 +603,7 @@ def analyze_file_import_polon(fn, parent_model: ImportPlikuPolon, p):
 
         # Match author
         orcid = row.get("ORCID", "") or ""
-        autor = matchuj_autora(
-            imiona=(
-                (row.get("IMIE", "") or "") + " " + (row.get("DRUGIE", "") or "")
-            ).strip(),
-            nazwisko=row.get("NAZWISKO", ""),
-            pbn_uid_id=row.get("IDETYFIKATOR_OSOBY_PBN")
-            or row.get("IDENTYFIKATOR_OSOBY_PBN"),
-            orcid=orcid,
-            tytul_str=row.get(
-                "STOPIEN_TYTUL_AKTUALNY_NA_DZIEN_WYGENEROWANIA_RAPORTU", None
-            ),
-        )
+        autor = _dopasuj_autora(row)
 
         # Multi-hosted guard: nie dotykaj autora zatrudnionego w innej uczelni.
         # matchuj_autora dopasowuje globalnie, więc mógł trafić autora obcej
@@ -685,8 +703,13 @@ def analyze_file_import_polon(fn, parent_model: ImportPlikuPolon, p):
                 # identycznie…", choć jest zmianą.
                 zmieniono = any(op not in KOMUNIKATY_BEZ_ZMIAN for op in ops)
                 zmiana.pomin = not zmieniono
+                zrodlo = (
+                    "z API POL-on"
+                    if parent_model.zrodlo == parent_model.Zrodlo.API
+                    else "POLON"
+                )
                 zmiana.komentarz = (
-                    f"Import POLON nr {parent_model.pk} (rok {parent_model.rok}, "
+                    f"Import {zrodlo} nr {parent_model.pk} (rok {parent_model.rok}, "
                     f"wiersz {n_row + 1}): {', '.join(ops)}"
                 )
             statystyki["ze_zmianami" if zmieniono else "bez_zmian"] += 1
