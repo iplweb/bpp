@@ -616,7 +616,10 @@
                         {% endif %}
 
                         {% if key == "issue" %}
-                            {% if rekord_po_stronie_bpp.original.nr_zeszytu != value.original %}
+                            {# FD#742: „0” w Crossrefie to tryb ciągły, nie numer zeszytu — nie proponujemy kopiowania. #}
+                            {% if value.original == "0" %}
+                                publikacja w trybie ciągłym (bez numeru zeszytu) — nie kopiujemy
+                            {% elif rekord_po_stronie_bpp.original.nr_zeszytu != value.original %}
                                 wartość różna, po stronie BPP: {{ rekord_po_stronie_bpp.original.nr_zeszytu }}
                             {% else %}
                                 wartości zgodne
@@ -693,7 +696,7 @@
 
                         {% if key == "issue" %}
 
-                            {% if rekord_po_stronie_bpp.original.nr_zeszytu != value.original %}
+                            {% if value.original != "0" and rekord_po_stronie_bpp.original.nr_zeszytu != value.original %}
                                 <form class="ajax-form"
                                       method="post" action="{% url "bpp:api_ustaw_nr_zeszytu" %}">
                                     {% csrf_token %}

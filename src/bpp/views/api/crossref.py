@@ -12,6 +12,7 @@ from bpp.views.api.forms import (
     UstawTomRekorduForm,
 )
 from bpp.wersjonowanie import zmiana_rekordu
+from import_common.normalization import normalize_numer_zeszytu
 
 
 class UstawParametrBaseView(JSONResponseMixin, GroupRequiredMixin, BaseFormView):
@@ -86,7 +87,8 @@ class UstawNrZeszytuView(UstawParametrBaseView):
         rekord = data["rekord"]
 
         ro = rekord.original
-        ro.nr_zeszytu = data["nr_zeszytu"]
+        # „0” to tryb ciągły, nie numer zeszytu (FD#742).
+        ro.nr_zeszytu = normalize_numer_zeszytu(data["nr_zeszytu"]) or ""
         ro.save()
 
 

@@ -277,8 +277,12 @@ def merge_crossref_and_pbn_data(crossref_data: dict, pbn_data: dict) -> dict:
     _merge_pbn_fill_or_conflict(
         merged_data, data_sources, "tom", pbn_object.get("volume")
     )
+    # „0” w PBN (np. wysłane przez BPP przed FD#742) to nie numer zeszytu.
     _merge_pbn_fill_or_conflict(
-        merged_data, data_sources, "nr_zeszytu", pbn_object.get("issue")
+        merged_data,
+        data_sources,
+        "nr_zeszytu",
+        normalize_numer_zeszytu(pbn_object.get("issue")),
     )
     _merge_pbn_fill_or_conflict(
         merged_data, data_sources, "strony", pbn_object.get("pages")

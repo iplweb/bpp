@@ -4,6 +4,7 @@ import time
 
 from pbn_client.const import DELETED
 
+from import_common.normalization import normalize_numer_zeszytu
 from pbn_api.exceptions import (
     AccessDeniedException,
     HttpException,
@@ -402,7 +403,8 @@ def publikacja_z_obiektu_wersji(data: dict, obj: dict, uid: str) -> FetchedPubli
         language=obj.get("mainLanguage"),
         abstract=_extract_abstract(obj),
         volume=obj.get("volume"),
-        issue=obj.get("issue"),
+        # „0” to tryb ciągły, nie numer zeszytu (FD#742).
+        issue=normalize_numer_zeszytu(obj.get("issue")),
         pages=obj.get("pagesFromTo"),
         url=obj.get("publicUri"),
         license_url=_extract_license_url(obj),

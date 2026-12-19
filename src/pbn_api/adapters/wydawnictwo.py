@@ -528,10 +528,13 @@ class WydawnictwoPBNAdapter:
         """„Numer czasopisma” w sekcji Źródło w PBN (``journal.issue``).
 
         Samo pole ``issue`` rekordu PBN zapisuje, ale nie podpina go jako
-        numeru czasopisma (FD#742). Wysyłamy tylko, gdy rekord ma numer
-        zeszytu — artykuł z samym tomem (tryb ciągły) zostaje bez zmian.
+        numeru czasopisma (FD#742). Wysyłamy tylko, gdy rekord ma wypełnione
+        pole „Nr zeszytu” — artykuł z samym tomem (tryb ciągły) zostaje bez
+        zmian. Numeru odczytanego z pola „Informacje” tu nie bierzemy:
+        parser bywa niecelny (np. „2023 vol. 12 100234” daje „100234”, czyli
+        numer artykułu), a błędny numer założyłby w PBN zły zeszyt.
         """
-        number = self._build_issue()
+        number = normalize_numer_zeszytu(getattr(self.original, "nr_zeszytu", None))
         if not number:
             return None
         ret = {"number": number}

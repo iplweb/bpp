@@ -69,10 +69,14 @@ def test_fd742_numer_czasopisma_bez_tomu(
 
 
 @pytest.mark.django_db
-def test_fd742_numer_czasopisma_z_pola_informacje(
+def test_fd742_numer_z_pola_informacje_nie_idzie_jako_numer_czasopisma(
     pbn_wydawnictwo_ciagle_z_autorem_z_dyscyplina,
 ):
-    """Starsze rekordy mają tom i numer tylko w polu „Informacje”."""
+    """Numer z „Informacji” idzie tylko jako ``issue`` rekordu, jak dotąd.
+
+    Parser „Informacji” bywa niecelny, więc „Numer czasopisma” bierzemy
+    wyłącznie z pola „Nr zeszytu” (FD#742, recenzja).
+    """
     praca = pbn_wydawnictwo_ciagle_z_autorem_z_dyscyplina
     praca.nr_zeszytu = ""
     praca.tom = ""
@@ -81,11 +85,8 @@ def test_fd742_numer_czasopisma_z_pola_informacje(
 
     res = _json(praca)
 
-    assert res["journal"]["issue"] == {
-        "number": "4",
-        "volume": "7",
-        "year": str(praca.rok),
-    }
+    assert "issue" not in res["journal"]
+    assert res["issue"] == "4"
 
 
 @pytest.mark.django_db
@@ -130,8 +131,14 @@ def test_fd742_bez_numeru_zeszytu_nic_nie_wysylamy(
         ("e01726178", "e01726178"),
         ("  e01726178. ", "e01726178"),
         ("E123", "E123"),
+        # Zakresy z literami to strony, ale idą w całości (wcześniej „123”):
         ("e123-e130", "e123-e130"),
-        # Strażnicy — zachowanie bez zmian:
+        ("e79-e82", "e79-e82"),
+        ("S12-S19", "S12-S19"),
+        # Strażnicy — zachowanie bez zmian (recenzja: „s12” to strony):
+        ("s12", "12"),
+        ("p12", "12"),
+        ("ss15", "15"),
         ("123", "123"),
         ("123-130", "123-130"),
         ("s. e27-e53", "e27-e53"),

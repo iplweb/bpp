@@ -147,6 +147,7 @@ from .utils import (
     nie_zawiera_http_https,
     parse_informacje,
     parse_informacje_as_dict,
+    strony_do_pola_strony,
     wez_zakres_stron,
 )
 
@@ -176,6 +177,7 @@ __all__ = [
     "parse_informacje",
     "parse_informacje_as_dict",
     "jest_numerem_artykulu",
+    "strony_do_pola_strony",
     "wez_zakres_stron",
     # Models and Mixins
     "BazaModeluOdpowiedzialnosciAutorow",
