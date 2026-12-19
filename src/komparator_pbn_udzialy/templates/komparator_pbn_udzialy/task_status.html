@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n static %}
 
 {% block title %}{% translate "Status zadania" %}{% endblock %}
 
@@ -10,6 +10,12 @@
 {% endblock %}
 
 {% block content %}
+{% translate "Zadanie oczekuje w kolejce..." as js_oczekuje %}
+{% translate "Przetwarzanie..." as js_przetwarzanie %}
+{% translate "Zadanie zakończone pomyślnie!" as js_zakonczone %}
+{% translate "Błąd:" as js_blad %}
+{% translate "Nieznany błąd" as js_nieznany_blad %}
+{% translate "Błąd podczas pobierania statusu:" as js_blad_pobierania %}
 <div class="row">
     <div class="large-12 columns">
         <h2>{% translate "Status przebudowy rozbieżności" %}</h2>
@@ -17,7 +23,16 @@
         <div class="panel">
             <h3>{% blocktranslate %}Zadanie: {{ task_id }}{% endblocktranslate %}</h3>
 
-            <div id="status-container">
+            <div id="status-container"
+                 data-task-id="{{ task_id }}"
+                 data-api-url="{% url 'komparator_pbn_udzialy:task_status_api' task_id %}"
+                 data-list-url="{% url 'komparator_pbn_udzialy:list' %}"
+                 data-t-oczekuje="{{ js_oczekuje }}"
+                 data-t-przetwarzanie="{{ js_przetwarzanie }}"
+                 data-t-zakonczone="{{ js_zakonczone }}"
+                 data-t-blad="{{ js_blad }}"
+                 data-t-nieznany-blad="{{ js_nieznany_blad }}"
+                 data-t-blad-pobierania="{{ js_blad_pobierania }}">
                 <div class="alert-box info">
                     <span class="fi-loop"></span> {% translate "Sprawdzanie statusu zadania..." %}
                 </div>
@@ -103,116 +118,5 @@
 }
 </style>
 
-{% translate "Zadanie oczekuje w kolejce..." as js_oczekuje %}
-{% translate "Przetwarzanie..." as js_przetwarzanie %}
-{% translate "Zadanie zakończone pomyślnie!" as js_zakonczone %}
-{% translate "Błąd:" as js_blad %}
-{% translate "Nieznany błąd" as js_nieznany_blad %}
-{% translate "Błąd podczas pobierania statusu:" as js_blad_pobierania %}
-<script>
-let intervalId = null;
-const taskId = "{{ task_id }}";
-
-// Komunikat zadania (także treść wyjątku) wstawiamy jako tekst.
-function pokazStatus(klasa, ikona, tekst) {
-    const ramka = document.createElement('div');
-    ramka.className = 'alert-box ' + klasa;
-    const znak = document.createElement('span');
-    znak.className = ikona;
-    ramka.append(znak, ' ' + tekst);
-    document.getElementById('status-container').replaceChildren(ramka);
-}
-
-function updateUI(data) {
-    const progressContainer = document.getElementById('progress-container');
-    const statsContainer = document.getElementById('stats-container');
-    const progressBar = document.getElementById('progress-bar');
-    const progressText = document.getElementById('progress-text');
-
-    if (data.status === 'PENDING') {
-        pokazStatus('info', 'fi-clock', '{{ js_oczekuje|escapejs }}');
-        progressContainer.style.display = 'none';
-        statsContainer.style.display = 'none';
-    } else if (data.status === 'PROGRESS') {
-        pokazStatus('info', 'fi-loop', data.message || '{{ js_przetwarzanie|escapejs }}');
-
-        if (data.total > 0) {
-            progressContainer.style.display = 'block';
-            const percentage = Math.round((data.current / data.total) * 100);
-            progressBar.style.width = percentage + '%';
-            progressText.textContent = percentage + '%';
-        }
-
-        if (data.stats) {
-            statsContainer.style.display = 'block';
-            document.getElementById('stat-processed').textContent = data.stats.processed || 0;
-            document.getElementById('stat-discrepancies').textContent = data.stats.discrepancies_found || 0;
-            document.getElementById('stat-missing-publication').textContent = data.stats.missing_publication || 0;
-            document.getElementById('stat-missing-autor').textContent = data.stats.missing_autor || 0;
-            document.getElementById('stat-missing-link').textContent = data.stats.missing_link || 0;
-            document.getElementById('stat-errors').textContent = data.stats.errors || 0;
-        }
-    } else if (data.status === 'SUCCESS') {
-        pokazStatus('success', 'fi-check', data.message || '{{ js_zakonczone|escapejs }}');
-        progressContainer.style.display = 'block';
-        progressBar.style.width = '100%';
-        progressText.textContent = '100%';
-
-        if (data.stats) {
-            statsContainer.style.display = 'block';
-            document.getElementById('stat-processed').textContent = data.stats.processed || 0;
-            document.getElementById('stat-discrepancies').textContent = data.stats.discrepancies_found || 0;
-            document.getElementById('stat-missing-publication').textContent = data.stats.missing_publication || 0;
-            document.getElementById('stat-missing-autor').textContent = data.stats.missing_autor || 0;
-            document.getElementById('stat-missing-link').textContent = data.stats.missing_link || 0;
-            document.getElementById('stat-errors').textContent = data.stats.errors || 0;
-        }
-
-        // Stop auto-refresh on success
-        if (intervalId) {
-            clearInterval(intervalId);
-            intervalId = null;
-        }
-
-        // Przekieruj na stronę główną po 3 sekundach
-        setTimeout(function() {
-            window.location.href = "{% url 'komparator_pbn_udzialy:list' %}";
-        }, 3000);
-    } else if (data.status === 'FAILURE' || data.status === 'ERROR') {
-        pokazStatus('alert', 'fi-x', '{{ js_blad|escapejs }}' + ' ' + (data.message || '{{ js_nieznany_blad|escapejs }}'));
-        progressContainer.style.display = 'none';
-
-        // Stop auto-refresh on error
-        if (intervalId) {
-            clearInterval(intervalId);
-            intervalId = null;
-        }
-    }
-}
-
-function checkStatus() {
-    fetch("{% url 'komparator_pbn_udzialy:task_status_api' task_id %}")
-        .then(response => response.json())
-        .then(data => {
-            updateUI(data);
-        })
-        .catch(error => {
-            console.error('Error fetching status:', error);
-            pokazStatus('alert', 'fi-x', '{{ js_blad_pobierania|escapejs }}' + ' ' + error);
-        });
-}
-
-// Initial check
-checkStatus();
-
-// Auto-refresh every 2 seconds
-intervalId = setInterval(checkStatus, 2000);
-
-// Clean up on page unload
-window.addEventListener('beforeunload', function() {
-    if (intervalId) {
-        clearInterval(intervalId);
-    }
-});
-</script>
+<script src="{% static 'komparator_pbn_udzialy/js/task-status.js' %}"></script>
 {% endblock %}

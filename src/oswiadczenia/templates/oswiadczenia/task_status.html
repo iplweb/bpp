@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n static %}
 
 {% block title %}
     {% translate "Generowanie oświadczeń" %}
@@ -33,6 +33,7 @@
              hx-swap="innerHTML">
             {% include "oswiadczenia/_progress.html" %}
         </div>
+        <script src="{% static 'oswiadczenia/js/auto-pobieranie.js' %}"></script>
 
         <p style="margin-top: 1rem;">
             <a href="{% url 'oswiadczenia:wydruk' %}" class="button secondary">
