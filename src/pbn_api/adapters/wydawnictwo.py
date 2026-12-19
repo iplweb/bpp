@@ -10,6 +10,7 @@ from bpp.models import BazaModeluOdpowiedzialnosciAutorow, Uczelnia
 from bpp.models.wydawnictwo_ciagle import Wydawnictwo_Ciagle
 from bpp.models.wydawnictwo_zwarte import Wydawnictwo_Zwarte
 from bpp.util import strip_html
+from bpp.util.text import streszczenie_bez_jats
 from import_common.normalization import normalize_isbn, normalize_issn
 
 from ..exceptions import (
@@ -615,21 +616,19 @@ class WydawnictwoPBNAdapter:
 
         abstracts = []
         for streszczenie in self.original.streszczenia.all():
-            if streszczenie.jezyk_streszczenia_id is None:
-                streszczenie.jezyk_streszczenia = self.original.jezyk
+            jezyk = streszczenie.jezyk_streszczenia
+            # Bez języka albo w języku bez odpowiednika w PBN (FD#739: język
+            # bywa wykryty z treści) — jak język publikacji.
+            if jezyk is None or jezyk.pbn_uid_id is None:
+                jezyk = self.original.jezyk
 
-            if (
-                streszczenie.streszczenie is None
-                or not streszczenie.streszczenie.strip()
-            ):
+            # FD#739: bez znaczników JATS (streszczenia z CrossRef); inne
+            # teksty idą bez zmian. Puste po zdjęciu znaczników — pomijamy.
+            tekst = streszczenie_bez_jats(streszczenie.streszczenie)
+            if tekst is None or not tekst.strip():
                 continue
 
-            abstracts.append(
-                {
-                    "lang": streszczenie.jezyk_streszczenia.pbn_uid.code,
-                    "text": streszczenie.streszczenie,
-                }
-            )
+            abstracts.append({"lang": jezyk.pbn_uid.code, "text": tekst})
         return abstracts if abstracts else None
 
     def _build_language_data_extended(self, ret: dict) -> None:
