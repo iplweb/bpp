@@ -440,6 +440,10 @@ msgstr "abstracts"
 msgid "inne"
 msgstr "other"
 
+#: bpp/multiseek_registry/fields/publication_type_fields.py
+msgid "Rodzaj wydawnictwa"
+msgstr "Publication kind"
+
 #: bpp/multiseek_registry/fields/publication_type_fields.py:104
 msgid "Charakter formalny ogólny"
 msgstr "General publication type"

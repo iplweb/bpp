@@ -844,6 +844,19 @@
             domyslnie: "karty",
         },
         {
+            // Liczby odliczają od zera, gdy licznik pojawi się na ekranie
+            // (liczniki-strony-glownej.js czyta --liczniki-animacja z CSS).
+            klucz: "liczniki_animacja",
+            typ: "tak_nie",
+            grupa: "Strona główna i wykresy",
+            etykieta: "Animuj liczniki",
+            opis:
+                "Liczby na licznikach odliczają od zera, gdy pojawią się na " +
+                "ekranie. Przeglądarki z wyłączonymi animacjami pokazują od razu " +
+                "wynik.",
+            domyslnie: false,
+        },
+        {
             klucz: "importer_przyciski",
             typ: "wybor",
             grupa: "Importer publikacji",
@@ -1922,6 +1935,7 @@
             '$cfg-kafle-faktura: "' + k.kafle_faktura + '";',
             '$cfg-kafle-cien: "' + k.kafle_cien + '";',
             '$cfg-liczniki-styl: "' + k.liczniki_styl + '";',
+            "$cfg-liczniki-animacja: " + !!k.liczniki_animacja + ";",
             "$cfg-kafle-blask-kolor: " + (k.kafle_blask_kolor || "null") + ";",
             '$cfg-przyciski-napisy: "' + k.przyciski_napisy + '";',
             '$cfg-importer-przyciski: "' + k.importer_przyciski + '";',

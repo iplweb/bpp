@@ -67,6 +67,16 @@ $cfg-liczniki-styl: "karty" !default;
     margin: 1.5rem 0 0;
 }
 
+// Opcja konfiguratora „Animuj liczniki”: liczniki-strony-glownej.js czyta
+// tę zmienną i odlicza liczby od zera, gdy pojawią się na ekranie.
+$cfg-liczniki-animacja: false !default;
+
+@if $cfg-liczniki-animacja {
+    :root {
+        --liczniki-animacja: 1;
+    }
+}
+
 // W wersji „W kafelkach” sekcja nad kaflami jest pusta — bez jej odstępu.
 @if $cfg-liczniki-styl == "kafle" {
     .uczelnia__liczniki {
