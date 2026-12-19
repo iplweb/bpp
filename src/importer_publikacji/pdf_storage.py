@@ -56,17 +56,17 @@ def zapisz_pdf(plik) -> str:
 
 
 def poprawny_klucz(klucz: str) -> bool:
-    return bool(_KLUCZ_RE.match(klucz or ""))
+    return bool(_KLUCZ_RE.fullmatch(klucz or ""))
 
 
 def nazwa_z_klucza(klucz: str) -> str:
-    m = _KLUCZ_RE.match(klucz or "")
+    m = _KLUCZ_RE.fullmatch(klucz or "")
     return m.group(2) if m else ""
 
 
 def sciezka_pdf(klucz: str) -> str | None:
     """Ścieżka pliku dla klucza albo ``None`` (zły klucz, brak pliku)."""
-    m = _KLUCZ_RE.match(klucz or "")
+    m = _KLUCZ_RE.fullmatch(klucz or "")
     if not m:
         return None
     sciezka = os.path.join(katalog_pdf(), f"{m.group(1)}.pdf")

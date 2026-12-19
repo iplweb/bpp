@@ -247,11 +247,37 @@ gotowe (niebieski, zielony…) mają w importerze neutralny obrys.
 | Ikona menu na telefonie | trzy paski, dwa paski, trzy paski różnej długości, trzy kropki |
 | Po otwarciu menu na telefonie | ikona zmienia się w „X” albo zostaje bez zmian |
 | Napis przy ikonie menu | „Menu”, własny napis (do 20 znaków) albo bez napisu |
+| Przełącznik języka | wygląd odnośnika do wersji angielskiej (na stronie angielskiej — do polskiej), patrz niżej |
+| Flaga języka angielskiego | brytyjska (domyślnie), amerykańska albo pół brytyjska, pół amerykańska (po przekątnej); pole widać tylko przy wyglądach z flagą |
 | Stopka | jasnoszara, w kolorze paska menu, własny kolor albo **ukryta** |
 | Grafika w tle | patrz niżej |
 | Ikona strony (favicon) | patrz niżej |
 
 Kolor tekstu i linków na pasku ścieżki i w stopce dobiera się sam.
+
+#### Przełącznik języka
+
+Przełącznik stoi na pasku menu obok przełącznika trybu jasny/ciemny i
+ikony ułatwień dostępu (na telefonie — na pasku z napisem „Menu”). Prowadzi
+do drugiej wersji językowej. Do wyboru (sekcja „Przełącznik języka” w kroku
+„Szczegóły”):
+
+| Wygląd | Opis |
+|--------|------|
+| **Flaga nad kodem języka** (domyślnie) | mała flaga, pod nią „EN” (na stronie angielskiej: flaga polska i „PL”) |
+| Sam kod języka w ramce | „EN” w prostokątnej ramce |
+| Flaga i kod w ramce, jak przycisk | flaga i „EN” w jednej ramce |
+| Globus i kod języka | ikona globusa i „EN” |
+| Oba języki obok siebie: „PL \| EN” | oba kody w ramce, bieżący wypełniony, drugi jest odnośnikiem |
+| Nazwa języka słownie z małą flagą | podkreślone „English” (na stronie angielskiej „Polski”) |
+| Ikona dwóch dymków z kodami języków | dwa nakładające się dymki z „PL” i „EN” |
+| Kod na plakietce w kolorze głównym | „EN” na kanciastej plakietce w kolorze głównym motywu |
+| Lista rozwijana: globus i bieżący język | globus, „PL” i strzałka; po najechaniu, stuknięciu albo przejściu klawiszem Tab rozwija się pozycja „English” z flagą |
+| Flaga i kod, oddzielone kreską | flaga i „EN”, pionowa kreska oddziela je od przełącznika trybu kolorów |
+
+Motywy wbudowane i motywy sprzed tej opcji mają wygląd domyślny i flagę
+brytyjską. Kolor napisów i ramek przełącznika to kolor napisów paska menu,
+także w trybie ciemnym.
 
 #### Grafika w tle
 

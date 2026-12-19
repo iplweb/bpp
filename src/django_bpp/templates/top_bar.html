@@ -12,7 +12,7 @@
     <div class="title-bar-title hide-for-print" data-toggle="example-menu"><span class="bpp-napis-menu">{% translate "Menu" %}</span></div>
     {# Telefon: przełącznik języka, pigułka trybu kolorów i ułatwienia dostępu po prawej stronie paska — widoczne bez otwierania menu. #}
     <div class="bpp-pigulka-miejsce hide-for-print">
-        {% include "przelacznik_jezyka.html" %}
+        {% include "przelacznik_jezyka.html" with miejsce="telefon" %}
         {% if TRYB_KOLOROW_PRZELACZNIK %}
             {% include "tryb_kolorow_pigulka.html" %}
         {% endif %}
@@ -344,7 +344,7 @@
     </div>
     {# Komputer: przełącznik języka, pigułka trybu kolorów i ułatwienia dostępu po prawej (na telefonie są na pasku tytułowym). #}
     <div class="bpp-pigulka-miejsce show-for-medium">
-        {% include "przelacznik_jezyka.html" %}
+        {% include "przelacznik_jezyka.html" with miejsce="komputer" %}
         {% if TRYB_KOLOROW_PRZELACZNIK %}
             {% include "tryb_kolorow_pigulka.html" %}
         {% endif %}

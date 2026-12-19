@@ -104,9 +104,13 @@ def test_set_language_prefetch_nie_zmienia_jezyka(client, uczelnia):
     assert settings.LANGUAGE_COOKIE_NAME not in odpowiedz.cookies
 
 
-def _widoczny_tekst(html):
-    """Tekst między znacznikami (bez atrybutów i komentarzy)."""
-    return re.sub(r"<[^>]*>", "", html).strip()
+def _czesci(html):
+    """Teksty części przełącznika (``span.bpp-jezyk__<część>``)."""
+    return dict(re.findall(r'<span class="bpp-jezyk__([a-z-]+)">([^<]*)</span>', html))
+
+
+def _identyfikatory_masek(tresc):
+    return re.findall(r'<mask id="([^"]+)"', tresc)
 
 
 def _przelaczniki(tresc):
@@ -132,13 +136,33 @@ def test_przelacznik_na_stronie_glownej(strona_glowna):
         assert 'hreflang="en"' in przelacznik
         assert 'rel="nofollow"' in przelacznik
         assert 'aria-label="English"' in przelacznik
-        # Sama flaga: żadnego widocznego tekstu poza atrybutami.
-        assert _widoczny_tekst(przelacznik) == ""
-        # Flaga jako plik SVG (emoji flag nie działają na Windows).
-        assert "flagi/gb" in przelacznik
+        # Wszystkie części wariantów z konfiguratora wyglądu; które widać,
+        # decyduje CSS. Treść odnośnika jest ukryta przed czytnikiem
+        # (nazwę daje aria-label), bieżący język — cały.
+        assert _czesci(przelacznik) == {
+            "kod": "EN",
+            "nazwa": "English",
+            "biezacy-kod": "PL",
+        }
+        assert 'class="bpp-jezyk__wnetrze" aria-hidden="true"' in przelacznik
+        assert 'class="bpp-jezyk__biezacy" tabindex="-1" aria-hidden="true"' in (
+            przelacznik
+        )
+        # Flaga jako tło z CSS-a (emoji flag nie działają na Windows).
+        assert 'class="bpp-jezyk__flaga bpp-jezyk__flaga--en"' in przelacznik
         assert "<form" not in przelacznik
     # Przełącznika nie ma już w menu górnym.
     assert 'class="bpp-przelacznik-jezyka"' not in tresc
+
+
+@pytest.mark.django_db
+def test_przelacznik_ma_unikalne_maski_svg(strona_glowna):
+    """Dwie kopie (telefon, komputer): maska z ukrytej kopii nie zadziała."""
+    maski = _identyfikatory_masek(strona_glowna())
+    assert len(maski) == 6
+    assert len(set(maski)) == 6
+    assert "bpp-jezyk-segment-telefon" in maski
+    assert "bpp-jezyk-segment-komputer" in maski
 
 
 @pytest.mark.django_db
@@ -150,13 +174,20 @@ def test_przelacznik_wraca_na_te_sama_strone(client, uczelnia):
 
 @pytest.mark.django_db
 def test_przelacznik_po_angielsku_prowadzi_do_polskiej(strona_glowna):
-    for przelacznik in _przelaczniki(strona_glowna("en")):
+    tresc = strona_glowna("en")
+    # Bieżący język dla CSS-a (kolejność „PL | EN” w wariancie segmentu).
+    assert tresc.count('class="dropdown menu bpp-jezyk" data-jezyk="en"') == 2
+    for przelacznik in _przelaczniki(tresc):
         assert "language=pl&amp;next=/" in przelacznik
         assert "language=en" not in przelacznik
         assert 'lang="pl"' in przelacznik
         assert 'aria-label="Polski"' in przelacznik
-        assert _widoczny_tekst(przelacznik) == ""
-        assert "flagi/pl" in przelacznik
+        assert _czesci(przelacznik) == {
+            "kod": "PL",
+            "nazwa": "Polski",
+            "biezacy-kod": "EN",
+        }
+        assert 'class="bpp-jezyk__flaga bpp-jezyk__flaga--pl"' in przelacznik
 
 
 # --- Język strony --------------------------------------------------------------

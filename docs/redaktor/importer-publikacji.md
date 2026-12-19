@@ -91,7 +91,9 @@ Importer otworzysz na dwa sposoby:
         Do pola BibTeX możesz wkleić wiele wpisów jednocześnie. Importer
         utworzy wtedy listę **„Import wielu prac”**: każdą pracę
         importujesz osobno przyciskiem **„Importuj”** (tym samym
-        kreatorem co niżej) albo pomijasz.
+        kreatorem co niżej) albo pomijasz przyciskiem **„Pomiń”**
+        (cofnięcie: **„Przywróć”**). Oba przyciski zmieniają tylko dany
+        wiersz — strona się nie przeładowuje i zostaje w miejscu.
 
     !!! tip "Wiele DOI naraz"
         Listę numerów DOI wkleisz na ekranie **„Import wielu DOI”** —
@@ -566,8 +568,22 @@ importu po DOI) otwiera ekran z jednym polem **„Lista numerów DOI”**.
    tylko na liście. Po utworzeniu rekordu przycisk **„Wróć do paczki”**
    prowadzi z powrotem do tabeli.
 
+   Prace można też przechodzić po kolei przyciskiem **„Importuj następną
+   pracę”** — jest nad tabelą i na ekranie końcowym kreatora, obok „Wróć
+   do paczki”. Otwiera pierwszą od góry pracę, która czeka na Ciebie:
+   pomija prace już utworzone, pominięte, z błędem, anulowane w kreatorze
+   i te, które jeszcze się pobierają, a pracę zaczętą wcześniej otwiera
+   w miejscu, w którym skończyłeś. Przycisk zawsze bierze pierwszą taką
+   pracę od góry listy — pracy, której nie chcesz importować, nie zostawiaj
+   w połowie, tylko oznacz ją „Pomiń”. Gdy w paczce nie ma już nic do
+   zrobienia, przycisku nie ma.
+   Ten sam przycisk jest na liście **„Import wielu prac”** (wpisy BibTeX).
+
 5. **Prace, których nie chcesz importować** (np. te „już w BPP”) oznacz
    przyciskiem **„Pomiń”** — można to cofnąć przyciskiem **„Przywróć”**.
+   Oba przyciski zmieniają tylko dany wiersz i liczniki w nagłówku; strona
+   się nie przeładowuje i zostaje w miejscu, w którym pracujesz, więc
+   listę można przechodzić od góry do dołu, odhaczając kolejne prace.
    Przy błędzie pobierania jest przycisk **„Ponów”**. Nagłówek paczki
    pokazuje, ile rekordów już utworzono („Utworzono rekordów: 3 z 12”).
 

@@ -169,6 +169,11 @@ urlpatterns = [
         name="batch-resume",
     ),
     path(
+        "batch/<int:batch_id>/nastepna/",
+        views.BatchNextView.as_view(),
+        name="batch-next",
+    ),
+    path(
         "batch/<int:batch_id>/",
         views.MultipleWorksImportDetailView.as_view(),
         name="batch-detail",
