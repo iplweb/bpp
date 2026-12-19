@@ -1,0 +1,26 @@
+Komparator publikacji PBN: strzałka „← ustaw” zapisuje teraz dokładnie to, co
+widać w tabeli różnic. Wcześniej tabela pokazywała stan z ostatniego
+przeliczenia porównania, a strzałka brała wartości z aktualnego rekordu
+i z wersji publikacji wybieranej domyślnie w „Wzbogać z PBN” (np. przypiętej
+na profilu instytucji) — mogła więc nadpisać ręczną poprawkę zrobioną po
+przeliczeniu albo zapisać wartość z innej wersji niż pokazana. Teraz strzałka
+zapisuje wartość z tej samej (bieżącej) wersji z PBN, którą porównano, a gdy
+rekord albo lokalna kopia PBN zmieniły się od przeliczenia, lista nie pokazuje
+już nieaktualnych wartości tej pracy — zamiast tabeli różnic jest napis
+„Rekord zmieniony po przeliczeniu, sprawdź porównanie.”. Strzałka przy różnicy pola o kilku wierszach
+przenosi już tylko ten wiersz: np. strzałka przy ISSN ustawia sam ISSN,
+a e-ISSN ma własną strzałkę (dotąd przenosiła oba, z dopiskiem „Strzałka
+ustawi: …”, który zniknął). Zapis nadal idzie przez „Wzbogać z PBN” — z tymi
+samymi uprawnieniami i wpisem w historii rekordu. Po kliknięciu strzałki
+kolumna „Wartość w BPP” pokazuje przekreśloną wartość sprzed zmiany i obok
+nową (dotąd przekreślona była sama stara wartość, co wyglądało jak usunięcie),
+a znak „✓ ustawiono” mieści się w swojej kolumnie. Kliknięcie strzałki na
+liście otwartej przed aktualizacją systemu niczego nie zmienia — pojawia się
+prośba o odświeżenie strony.
+Nowość: gdy zwykłe pole (np. e-ISSN, DOI, strony, adres WWW) jest puste w PBN,
+a wypełnione w BPP, zamiast strzałki jest przycisk „usuń w BPP” — czyści pole
+w rekordzie (z wpisem w historii rekordu), a przy różnicy zostaje
+„✓ usunięto”. Dotąd przy takiej różnicy był mylący komunikat „Różni się tylko
+zapis…”. Słowa kluczowe, streszczenia i pola słownikowe (np. język) nadal
+usuwa się w rekordzie; wtedy przy różnicy jest „W PBN to pole jest puste.
+Jeżeli wartości ma nie być, usuń ją ręcznie.”.

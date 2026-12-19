@@ -353,21 +353,48 @@ def _przelicz(przebieg, komparator, progress_callback):
     }
 
 
-def oznacz_ustawione(typ, rekord_id, klucz):
+def oznacz_ustawione(
+    przebieg,
+    typ,
+    rekord_id,
+    klucz,
+    wiersz_porownania,
+    etykieta,
+    nowa_wartosc=None,
+    usunieto=False,
+):
     """Zaznacz w bieżących wynikach, że różnicę w polu ``klucz`` tej pracy
-    poprawiono strzałką „ustaw w BPP tak jak w PBN”. Wiersz zostaje na
-    liście (redaktor widzi, co zmienił, i nie traci miejsca na stronie);
-    zniknie przy następnym przeliczeniu komparatora."""
+    (wiersz porównania ``wiersz_porownania``, np. sam e-ISSN, FD#744)
+    poprawiono strzałką „ustaw w BPP tak jak w PBN”. ``przebieg`` — numer
+    przeliczenia, z którego była lista: po nowszym przeliczeniu stara karta
+    niczego nie oznacza. Różnice z przeliczeń
+    sprzed FD#744 nie znają wiersza — rozpoznajemy je po ``etykieta``.
+    ``nowa_wartosc`` — wartość w BPP po zapisie: kolumna „Wartość w BPP”
+    pokazuje przekreśloną wartość sprzed zmiany i obok nową. ``usunieto`` —
+    pole wyczyszczone przyciskiem „usuń w BPP” (znak „✓ usunięto”).
+    Wiersz zostaje na liście (redaktor widzi, co zmienił, i nie traci
+    miejsca na stronie); zniknie przy następnym przeliczeniu komparatora."""
     meta = KomparatorPublikacjiMeta.get_instance()
+    if przebieg != meta.przebieg:
+        return
     with transaction.atomic():
         wiersz = (
             RoznicaPublikacjiPBN.objects.select_for_update()
-            .filter(przebieg=meta.przebieg, typ=typ, rekord_id=rekord_id)
+            .filter(przebieg=przebieg, typ=typ, rekord_id=rekord_id)
             .first()
         )
         if wiersz is None:
             return
         for roznica in wiersz.roznice:
-            if roznica["key"] == klucz:
+            if roznica["key"] != klucz:
+                continue
+            if roznica.get("wiersz", None) == wiersz_porownania or (
+                "wiersz" not in roznica and roznica["field"] == etykieta
+            ):
                 roznica["ustawiono"] = True
+                if usunieto:
+                    roznica["usunieto"] = True
+                if nowa_wartosc is not None:
+                    roznica.setdefault("bpp_value_przed", roznica["bpp_value"])
+                    roznica["bpp_value"] = nowa_wartosc
         wiersz.save(update_fields=["roznice"])
