@@ -169,6 +169,15 @@
 
     // --- Schemat -----------------------------------------------------------------
 
+    // Warianty przełącznika języka, które pokazują flagę języka angielskiego.
+    var WARIANTY_JEZYKA_Z_FLAGA = [
+        "flaga_nad_kodem",
+        "flaga_kod_w_ramce",
+        "nazwa",
+        "lista",
+        "flaga_kod_kreska",
+    ];
+
     // Kolejność = kolejność pól w konfiguratorze. `pokaz` — pole widoczne
     // tylko przy danej wartości innego pola.
     var SCHEMAT = [
@@ -494,6 +503,46 @@
             grupa: "Menu",
             etykieta: "Szerokość logo uczelni (px przy wysokości 28 px)",
             domyslnie: 0,
+        },
+        {
+            // Wariant pokazuje CSS (_przelacznik-jezyka.scss) — szablon ma
+            // wszystkie części naraz, więc podgląd działa bez serwera.
+            klucz: "przelacznik_jezyka",
+            typ: "wybor",
+            grupa: "Menu",
+            etykieta: "Przełącznik języka (polski / angielski)",
+            opis:
+                "Odnośnik do wersji angielskiej (na stronie angielskiej — do " +
+                "polskiej), obok przełącznika trybu jasny/ciemny.",
+            opcje: [
+                ["flaga_nad_kodem", "Flaga nad kodem języka (domyślny)"],
+                ["kod_w_ramce", "Sam kod języka w ramce"],
+                ["flaga_kod_w_ramce", "Flaga i kod w ramce, jak przycisk"],
+                ["glob_kod", "Globus i kod języka"],
+                ["segment", "Oba języki obok siebie: „PL | EN”"],
+                ["nazwa", "Nazwa języka słownie z małą flagą („English”)"],
+                ["dymki", "Ikona dwóch dymków z kodami języków"],
+                ["plakietka", "Kod na plakietce w kolorze głównym"],
+                ["lista", "Lista rozwijana: globus i bieżący język"],
+                ["flaga_kod_kreska", "Flaga i kod, oddzielone kreską"],
+            ],
+            domyslnie: "flaga_nad_kodem",
+        },
+        {
+            klucz: "flaga_angielska",
+            typ: "wybor",
+            grupa: "Menu",
+            etykieta: "Flaga języka angielskiego",
+            opis: "Którą flagą przełącznik oznacza wersję angielską.",
+            pokaz: function (k) {
+                return WARIANTY_JEZYKA_Z_FLAGA.indexOf(k.przelacznik_jezyka) !== -1;
+            },
+            opcje: [
+                ["gb", "Brytyjska"],
+                ["us", "Amerykańska"],
+                ["gb-us", "Pół brytyjska, pół amerykańska"],
+            ],
+            domyslnie: "gb",
         },
         {
             klucz: "zaokraglenia",
@@ -1865,6 +1914,8 @@
             "$cfg-napis-wlasny: " + str(k.napis_w_pasku === "wlasny" ? k.napis_wlasny : "") + ";",
             "$cfg-logo-uczelni: " + (k.logo_uczelni ? str(k.logo_uczelni) : "null") + ";",
             "$cfg-logo-uczelni-szerokosc: " + Math.round(k.logo_uczelni_szerokosc || 28) + "px;",
+            '$cfg-przelacznik-jezyka: "' + k.przelacznik_jezyka + '";',
+            '$cfg-flaga-angielska: "' + k.flaga_angielska + '";',
             '$cfg-kafle-styl: "' + k.kafle_styl + '";',
             '$cfg-kafle-efekt: "' + k.kafle_efekt + '";',
             "$cfg-kafle-swiatlo-kolor: " + (k.kafle_swiatlo_kolor || "null") + ";",
@@ -1894,6 +1945,11 @@
                 ");",
             "",
             opcje.czcionkiUrl ? "$cfg-czcionki-url: " + str(opcje.czcionkiUrl) + ";" : "",
+            // Flagi przełącznika języka leżą obok czcionek (bpp/images/flagi
+            // przy bpp/fonts) — ten sam adres bezwzględny, bez osobnej opcji.
+            opcje.czcionkiUrl && /\/fonts$/.test(opcje.czcionkiUrl)
+                ? "$cfg-flagi-url: " + str(opcje.czcionkiUrl.replace(/\/fonts$/, "/images/flagi")) + ";"
+                : "",
             '@import "app-konfig";',
             "",
         ];

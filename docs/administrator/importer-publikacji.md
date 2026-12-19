@@ -395,6 +395,33 @@ z rozwiązaniem nazwy w DNS) ma twardy limit czasu; serwer, który odpowiada
 po bajcie, zostaje rozłączony. XML z GROBID-a i EPO z deklaracją DTD lub
 encji jest odrzucany w każdym kodowaniu (także UTF-16).
 
+Dane pobrane ze źródła — zwłaszcza z dowolnej strony WWW — importer
+porządkuje, zanim je zapisze i zacznie dopasowywać autorów:
+
+- strona WWW może mieć najwyżej 5 MB i 200 000 znaczników HTML; większą
+  importer odrzuca z komunikatem „Strona jest za duża…”, zanim zacznie ją
+  analizować;
+- praca może mieć najwyżej 5000 autorów i 200 słów kluczowych; przy większej
+  liczbie autorów import kończy się komunikatem, zamiast godzinami
+  dopasowywać osoby;
+- pola tekstowe są przycinane do długości pól rekordu (tytuł do 2000 znaków,
+  tom i numer do 50, strony do 250), a znaki sterujące usuwane; DOI dłuższy
+  niż 300 znaków, adres dłuższy niż 1024 znaki czy ISBN i ISSN dłuższy niż
+  pole rekordu są pomijane — z długiego napisu typu „1234-5678 (print),
+  2345-6789 (online)” importer bierze pierwszy ISSN;
+- wartości złego typu (np. tytuł w JSON-LD podany jako obiekt) są pomijane
+  i nie zasłaniają danych z innych meta tagów;
+- ORCID autora spoza wzorca `0000-0000-0000-000X` jest pomijany, więc nie
+  trafi do danych autora przy „Ustaw ORCID” ani „Utwórz autora”;
+- odpowiedź CrossRef, która nie jest rekordem pracy (DOI z dodatkowym
+  segmentem, np. `…/agency`, trafia w inny zasób API), jest traktowana jak
+  nieznany DOI i nie trafia do pamięci podręcznej;
+- gdy praca znaleziona w PBN po DOI ma inny tytuł niż importowana, ramka
+  „Źródła danych” ostrzega, że rekord zostanie powiązany z tamtą pracą
+  w PBN (a identyfikatory osób, ORCID i dyscypliny z niej trafią do
+  importu), i podpowiada usunięcie odpowiednika w kroku „Sprawdź w innych
+  źródłach” — strona WWW czy plik BibTeX może podać DOI cudzej pracy.
+
 Na stronie głównej importera widoczna jest także lista ostatnich sesji importu
 danego użytkownika, umożliwiając kontynuację przerwanych importów.
 

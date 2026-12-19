@@ -164,6 +164,9 @@ class WieleDoiForm(forms.Form):
 
     lista_doi = forms.CharField(
         label="Lista numerów DOI",
+        # 50 DOI to kilka KB; limit chroni przed zapisem megabajtów
+        # w ``raw_input`` zlecenia.
+        max_length=100_000,
         widget=forms.Textarea(
             attrs={
                 "rows": 12,

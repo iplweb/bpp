@@ -738,3 +738,120 @@ describe("położenie menu i ukryta stopka", () => {
         expect(scss).toContain("$cfg-stopka-ukryta: false;");
     });
 });
+
+describe("przełącznik języka", () => {
+    const pole = (klucz) => M.SCHEMAT.find((p) => p.klucz === klucz);
+    const WARIANTY = [
+        "flaga_nad_kodem",
+        "kod_w_ramce",
+        "flaga_kod_w_ramce",
+        "glob_kod",
+        "segment",
+        "nazwa",
+        "dymki",
+        "plakietka",
+        "lista",
+        "flaga_kod_kreska",
+    ];
+
+    test("dziesięć wariantów, domyślnie flaga nad kodem; flaga domyślnie brytyjska", () => {
+        const p = pole("przelacznik_jezyka");
+        expect(p.typ).toBe("wybor");
+        expect(p.grupa).toBe("Menu");
+        expect(p.opcje.map((o) => o[0])).toEqual(WARIANTY);
+        expect(p.domyslnie).toBe("flaga_nad_kodem");
+        const f = pole("flaga_angielska");
+        expect(f.opcje.map((o) => o[0])).toEqual(["gb", "us", "gb-us"]);
+        expect(f.domyslnie).toBe("gb");
+        expect(M.DOMYSLNE.przelacznik_jezyka).toBe("flaga_nad_kodem");
+        expect(M.DOMYSLNE.flaga_angielska).toBe("gb");
+    });
+
+    test("wybór flagi widać tylko przy wariantach z flagą", () => {
+        const f = pole("flaga_angielska");
+        expect(f.pokaz({ przelacznik_jezyka: "flaga_nad_kodem" })).toBe(true);
+        expect(f.pokaz({ przelacznik_jezyka: "lista" })).toBe(true);
+        expect(f.pokaz({ przelacznik_jezyka: "kod_w_ramce" })).toBe(false);
+        expect(f.pokaz({ przelacznik_jezyka: "dymki" })).toBe(false);
+    });
+
+    test.each([
+        ["przelacznik_jezyka", "11"],
+        ["przelacznik_jezyka", 8],
+        ["flaga_angielska", "au"],
+    ])("odrzuca złą wartość %s = %s", (klucz, wartosc) => {
+        const bledy = M.waliduj({ ...PEŁNY, [klucz]: wartosc });
+        expect(bledy.map((b) => b.pole)).toContain(klucz);
+    });
+
+    test("zmienne SCSS: wariant i flaga; domyślne bez konfiguracji", () => {
+        const scss = M.doScss(M.normalizuj({ przelacznik_jezyka: "lista", flaga_angielska: "gb-us" }), {});
+        expect(scss).toContain('$cfg-przelacznik-jezyka: "lista";');
+        expect(scss).toContain('$cfg-flaga-angielska: "gb-us";');
+        const domyslny = M.doScss(M.normalizuj({}), {});
+        expect(domyslny).toContain('$cfg-przelacznik-jezyka: "flaga_nad_kodem";');
+        expect(domyslny).toContain('$cfg-flaga-angielska: "gb";');
+        // Bez adresu czcionek (Grunt) — ścieżka względna z _przelacznik-jezyka.scss.
+        expect(domyslny).not.toContain("$cfg-flagi-url");
+    });
+
+    test("adres flag obok adresu czcionek (konfigurator, serwis kompilatora)", () => {
+        const scss = M.doScss(M.normalizuj({}), { czcionkiUrl: "/static/bpp/fonts" });
+        expect(scss).toContain('$cfg-flagi-url: "/static/bpp/images/flagi";');
+        // Zmienna przed importem motywu, żeby `!default` jej nie nadpisał.
+        expect(scss.indexOf("$cfg-flagi-url")).toBeLessThan(scss.indexOf('@import "app-konfig"'));
+    });
+});
+
+describe("kompilacja SCSS: przełącznik języka", () => {
+    test("domyślnie flaga nad kodem i flaga brytyjska", () => {
+        const css = kompiluj({});
+        expect(css).toContain(".bpp-jezyk__flaga--en{background-image:url(\"../bpp/images/flagi/gb.svg\")}");
+        expect(css).toContain(".bpp-jezyk__flaga--pl{background-image:url(\"../bpp/images/flagi/pl.svg\")}");
+        expect(css).toMatch(/\.bpp-jezyk \.bpp-jezyk__wnetrze\{flex-direction:column/);
+        expect(css).toContain(".bpp-jezyk .bpp-jezyk__kod{display:block}");
+        expect(css).toContain(".bpp-jezyk .bpp-jezyk__flaga{display:block}");
+        expect(css).not.toContain(".bpp-jezyk .bpp-jezyk__glob{display:block}");
+    }, 30000);
+
+    test.each([
+        ["us", "flagi/us.svg"],
+        ["gb-us", "flagi/gb-us.svg"],
+    ])("flaga angielska %s", (flaga, plik) => {
+        const css = kompiluj({ flaga_angielska: flaga });
+        expect(css).toContain(plik);
+        expect(css).not.toContain("flagi/gb.svg");
+    }, 30000);
+
+    test.each([
+        ["kod_w_ramce", /\.bpp-jezyk \.bpp-jezyk__wnetrze\{padding:4px 6px;border:1\.5px solid currentColor/],
+        ["glob_kod", /\.bpp-jezyk \.bpp-jezyk__glob\{display:block\}/],
+        ["segment", /\.bpp-jezyk\[data-jezyk=en\]>li>a\.bpp-jezyk__przycisk\{order:-1/],
+        ["nazwa", /\.bpp-jezyk \.bpp-jezyk__nazwa\{text-decoration:underline/],
+        ["dymki", /\.bpp-jezyk \.bpp-jezyk__dymki\{display:block\}/],
+        ["plakietka", /\.bpp-jezyk \.bpp-jezyk__wnetrze\{padding:5px 8px;border-radius:0;background:#284fab;color:#fefefe\}/],
+        ["lista", /li\.bpp-jezyk__pozycja:focus-within>a\.bpp-jezyk__przycisk[^{]*\{opacity:1/],
+        ["flaga_kod_kreska", /a\.bpp-jezyk__przycisk::after\{content:"";position:absolute/],
+    ])("wariant %s ma swoje reguły", (wariant, wzor) => {
+        const css = kompiluj({ ...PEŁNY, przelacznik_jezyka: wariant });
+        expect(css).toMatch(wzor);
+        // Domyślny układ w kolumnie tylko w wariancie domyślnym.
+        expect(css).not.toMatch(/\.bpp-jezyk \.bpp-jezyk__wnetrze\{flex-direction:column/);
+    }, 30000);
+});
+
+describe("kompilacja SCSS: bieżący język w wariantach segment i lista", () => {
+    test.each(["segment", "lista"])("%s: bieżący język widoczny mimo reguły bazowej", (wariant) => {
+        const css = kompiluj({ przelacznik_jezyka: wariant });
+        // Ta sama specyficzność co bazowe `display:none` (i później w arkuszu).
+        expect(css).toMatch(
+            /\.top-bar \.dropdown\.menu\.bpp-jezyk>li>a\.bpp-jezyk__biezacy,\.title-bar \.dropdown\.menu\.bpp-jezyk>li>a\.bpp-jezyk__biezacy\{display:flex/,
+        );
+    }, 30000);
+
+    test("lista: globus tylko przy bieżącym języku", () => {
+        const css = kompiluj({ przelacznik_jezyka: "lista" });
+        expect(css).toContain("a.bpp-jezyk__biezacy .bpp-jezyk__glob");
+        expect(css).not.toContain(".bpp-jezyk .bpp-jezyk__glob{display:block}");
+    }, 30000);
+});

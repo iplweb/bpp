@@ -174,7 +174,7 @@
                         </td>
                         <td class="session-identyfikator">
                             {% if s.normalized_data.doi %}
-                                {{ s.normalized_data.doi }}
+                                {{ s.normalized_data.doi|truncatechars:120 }}
                             {% elif s.normalized_data.url %}
                                 {% if s.normalized_data.url|bezpieczny_url %}
                                     <a href="{{ s.normalized_data.url|bezpieczny_url }}"

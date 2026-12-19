@@ -83,7 +83,7 @@ def _get_pbn_client(uczelnia):
 
 def _identyfikator_osoby(wartosc) -> str:
     """Identyfikator osoby w PBN, jeśli ``wartosc`` na niego wygląda."""
-    if isinstance(wartosc, str) and _PBN_UID_RE.match(wartosc.strip()):
+    if isinstance(wartosc, str) and _PBN_UID_RE.fullmatch(wartosc.strip()):
         return wartosc.strip()
     return ""
 
@@ -461,7 +461,7 @@ class PBNProvider(DataProvider):
 
     def validate_identifier(self, identifier: str) -> str | None:
         uid = identifier.strip()
-        if _PBN_UID_RE.match(uid):
+        if _PBN_UID_RE.fullmatch(uid):
             return uid
         m = _PBN_URL_RE.search(uid)
         if m:

@@ -59,6 +59,10 @@ podaje). Dane ze źródeł są odczytywane tak samo jak w
 
 1. Zaznacz pola, które chcesz przenieść (pole wyboru przy nazwie pola;
    przycisk **„☑️ Zaznacz wszystkie różnice”** zaznacza wszystkie naraz).
+   Pole wyboru bywa też przy polu „zgodnym” — wtedy przeniesienie tylko
+   porządkuje rekord (opis przy polu mówi, co zrobi — np. ustawienie
+   języka streszczenia).
+   Takich pól przycisk „Zaznacz wszystkie różnice” nie zaznacza.
 2. Kliknij **„⬇️ Przenieś zaznaczone pola do BPP”** na dolnej belce.
 
 Zmieniają się **tylko zaznaczone pola** — do bazy zapisywane są wyłącznie
@@ -80,6 +84,35 @@ wracasz do porównania i widzisz stan po zmianie.
   „różne”, gdy ma inne w tym samym języku; „brak w BPP”, gdy w tym języku
   nie ma żadnego. Przeniesienie **dodaje** streszczenie jako kolejne, we
   właściwym języku; streszczenia już wpisane w rekordzie zostają.
+  Znaczniki (np. `<jats:p>` w streszczeniach z CrossRef) i nagłówek
+  „Abstract” nie mają znaczenia przy porównaniu tekstu. W BPP streszczenie
+  z CrossRef zostaje takie, jak w CrossRef; znaczniki JATS są usuwane
+  dopiero przy wysyłce do PBN (indeks górny i potęgi we wzorach zostają
+  zapisane jako znaki w indeksie górnym, np. „10³”, a ułamki jako „1/2”,
+  żeby nie zmienić liczb).
+  Wyjątki dla streszczenia w rekordzie **bez określonego języka** (typowo
+  skopiowanego wcześniej z CrossRef):
+
+    - ma ten sam tekst — wiersz jest „zgodny”, ale z polem wyboru:
+      przeniesienie ustawia mu język; tekst w BPP się nie zmienia. Pola
+      nie ma, gdy treść jest wyraźnie w innym języku niż podany przez
+      źródło (np. angielski tekst, który PBN zwraca jako polski),
+    - ma inny, ale bardzo podobny tekst (np. ta sama praca z CrossRef
+      i z PBN, różniąca się drobiazgami) w języku streszczenia ze źródła
+      (język wykrywany z treści) — wiersz „różne”, a przeniesienie
+      **zastępuje** to streszczenie wersją ze źródła i ustawia mu język,
+      zamiast dokładać drugie.
+
+    Streszczenie bez języka w innym języku (np. polskie, gdy źródło ma
+    angielskie) zostaje bez zmian, podobnie jak bardzo krótkie (poniżej
+    ok. 100 znaków), którego języka nie da się wiarygodnie rozpoznać —
+    przeniesienie dodaje wtedy streszczenie ze źródła obok. Tak samo,
+    gdy teksty nie są do siebie podobne (np. krótki opis zamiast
+    streszczenia, streszczenie dwujęzyczne) — nic nie jest zastępowane.
+
+    Zastąpienie streszczenia robi się tylko na tym ekranie — strzałka
+    „← ustaw” w komparatorze publikacji PBN streszczenia bez języka nie
+    zastępuje, tylko odsyła tutaj.
 - **OpenAccess: data udostępnienia** to jeden wiersz dla pełnej daty
   albo samego miesiąca i roku (np. „11.2026”), zależnie od tego, co podaje
   PBN. Przeniesienie ustawia tę postać, którą ma PBN, a drugą czyści —

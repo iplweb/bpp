@@ -9,6 +9,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import Http404, HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404
 from django.urls import reverse_lazy
+from django.utils.translation import gettext, ngettext
 from django.views import View
 from django.views.decorators.http import require_POST
 
@@ -27,6 +28,15 @@ from .mixins import PBNExportQueuePermissionMixin, kolejka_dla_requestu
 logger = logging.getLogger(__name__)
 
 
+def _pominieto(skipped):
+    """Dopisek do komunikatu o liczbie pominiętych (już przetwarzanych) wpisów."""
+    if skipped <= 0:
+        return ""
+    return " " + gettext("(pominięto: %(liczba)s – już w trakcie przetwarzania)") % {
+        "liczba": skipped
+    }
+
+
 def _check_permission(user):
     """Czy ``user`` może wykonywać operacje na kolejce eksportu PBN
     (superużytkownik albo grupa „wprowadzanie danych”; samo ``is_staff`` nie
@@ -39,7 +49,7 @@ def _check_permission(user):
 def delete_from_queue(request, pk):
     """Usuń element z kolejki eksportu PBN"""
     if not _check_permission(request.user):
-        messages.error(request, "Brak uprawnień do wykonania tej operacji.")
+        messages.error(request, gettext("Brak uprawnień do wykonania tej operacji."))
         return HttpResponseRedirect(reverse_lazy("pbn_export_queue:export-queue-list"))
 
     queue_item = get_object_or_404(kolejka_dla_requestu(request), pk=pk)
@@ -50,7 +60,7 @@ def delete_from_queue(request, pk):
         return HttpResponseRedirect(
             reverse_lazy("pbn_export_queue:export-queue-detail", args=[pk])
         )
-    messages.success(request, "Usunięto element z kolejki.")
+    messages.success(request, gettext("Usunięto element z kolejki."))
     return HttpResponseRedirect(reverse_lazy("pbn_export_queue:export-queue-list"))
 
 
@@ -59,7 +69,7 @@ def delete_from_queue(request, pk):
 def resend_to_pbn(request, pk):
     """View to resend an export queue item to PBN (combines prepare and send)"""
     if not _check_permission(request.user):
-        messages.error(request, "Brak uprawnień do wykonania tej operacji.")
+        messages.error(request, gettext("Brak uprawnień do wykonania tej operacji."))
         return HttpResponseRedirect(
             reverse_lazy("pbn_export_queue:export-queue-detail", args=[pk])
         )
@@ -78,14 +88,14 @@ def resend_to_pbn(request, pk):
     except AlreadyEnqueuedError:
         messages.info(
             request,
-            "Rekord jest już w kolejce do wysyłki — nie zlecam ponownie.",
+            gettext("Rekord jest już w kolejce do wysyłki — nie zlecam ponownie."),
         )
         return HttpResponseRedirect(
             reverse_lazy("pbn_export_queue:export-queue-detail", args=[pk])
         )
     # Then trigger the send
     queue_item.sprobuj_wyslac_do_pbn()
-    messages.success(request, "Przygotowano i zlecono ponowną wysyłkę do PBN.")
+    messages.success(request, gettext("Przygotowano i zlecono ponowną wysyłkę do PBN."))
     return HttpResponseRedirect(
         reverse_lazy("pbn_export_queue:export-queue-detail", args=[pk])
     )
@@ -97,7 +107,7 @@ def resend_to_pbn(request, pk):
 def prepare_for_resend(request, pk):
     """View to prepare an export queue item for resending - DEPRECATED"""
     if not _check_permission(request.user):
-        messages.error(request, "Brak uprawnień do wykonania tej operacji.")
+        messages.error(request, gettext("Brak uprawnień do wykonania tej operacji."))
         return HttpResponseRedirect(
             reverse_lazy("pbn_export_queue:export-queue-detail", args=[pk])
         )
@@ -112,7 +122,7 @@ def prepare_for_resend(request, pk):
         return HttpResponseRedirect(
             reverse_lazy("pbn_export_queue:export-queue-detail", args=[pk])
         )
-    messages.success(request, "Przygotowano rekord do ponownej wysyłki.")
+    messages.success(request, gettext("Przygotowano rekord do ponownej wysyłki."))
     return HttpResponseRedirect(
         reverse_lazy("pbn_export_queue:export-queue-detail", args=[pk])
     )
@@ -123,7 +133,7 @@ def prepare_for_resend(request, pk):
 def try_send_to_pbn(request, pk):
     """View to trigger sending an export queue item to PBN - DEPRECATED"""
     if not _check_permission(request.user):
-        messages.error(request, "Brak uprawnień do wykonania tej operacji.")
+        messages.error(request, gettext("Brak uprawnień do wykonania tej operacji."))
         return HttpResponseRedirect(
             reverse_lazy("pbn_export_queue:export-queue-detail", args=[pk])
         )
@@ -137,7 +147,7 @@ def try_send_to_pbn(request, pk):
             reverse_lazy("pbn_export_queue:export-queue-detail", args=[pk])
         )
     queue_item.sprobuj_wyslac_do_pbn()
-    messages.success(request, "Zlecono ponowną wysyłkę do PBN.")
+    messages.success(request, gettext("Zlecono ponowną wysyłkę do PBN."))
     return HttpResponseRedirect(
         reverse_lazy("pbn_export_queue:export-queue-detail", args=[pk])
     )
@@ -148,7 +158,7 @@ def try_send_to_pbn(request, pk):
 def resend_all_waiting(request):
     """View to resend all export queue items waiting for authorization"""
     if not _check_permission(request.user):
-        messages.error(request, "Brak uprawnień do wykonania tej operacji.")
+        messages.error(request, gettext("Brak uprawnień do wykonania tej operacji."))
         return HttpResponseRedirect(reverse_lazy("pbn_export_queue:export-queue-list"))
 
     # Get items waiting for authorization (retry_after_user_authorised=True) with limit
@@ -157,7 +167,7 @@ def resend_all_waiting(request):
     )[:100]  # Limit do 100
 
     if not waiting_items:
-        messages.warning(request, "Brak rekordów oczekujących na autoryzację.")
+        messages.warning(request, gettext("Brak rekordów oczekujących na autoryzację."))
         return HttpResponseRedirect(reverse_lazy("pbn_export_queue:export-queue-list"))
 
     # Process each waiting item
@@ -191,12 +201,14 @@ def resend_all_waiting(request):
             capture_exception(sys.exc_info())
             continue
 
-    msg = (
-        f"Przygotowano i zlecono ponowną wysyłkę {count} rekordów "
-        "oczekujących na autoryzację."
-    )
-    if skipped > 0:
-        msg += f" ({skipped} pominięto - już w trakcie przetwarzania)"
+    msg = ngettext(
+        "Przygotowano i zlecono ponowną wysyłkę %(liczba)s rekordu "
+        "oczekującego na autoryzację.",
+        "Przygotowano i zlecono ponowną wysyłkę %(liczba)s rekordów "
+        "oczekujących na autoryzację.",
+        count,
+    ) % {"liczba": count}
+    msg += _pominieto(skipped)
 
     messages.success(request, msg)
     return HttpResponseRedirect(reverse_lazy("pbn_export_queue:export-queue-list"))
@@ -207,7 +219,7 @@ def resend_all_waiting(request):
 def resend_all_errors(request):
     """View to resend all export queue items with technical error status"""
     if not _check_permission(request.user):
-        messages.error(request, "Brak uprawnień do wykonania tej operacji.")
+        messages.error(request, gettext("Brak uprawnień do wykonania tej operacji."))
         return HttpResponseRedirect(reverse_lazy("pbn_export_queue:export-queue-list"))
 
     # Get items with technical errors only (rodzaj_bledu=TECHNICZNY) with limit
@@ -220,7 +232,8 @@ def resend_all_errors(request):
 
     if not error_items:
         messages.warning(
-            request, "Brak rekordów z błędami technicznymi do ponownej wysyłki."
+            request,
+            gettext("Brak rekordów z błędami technicznymi do ponownej wysyłki."),
         )
         return HttpResponseRedirect(reverse_lazy("pbn_export_queue:export-queue-list"))
 
@@ -257,12 +270,14 @@ def resend_all_errors(request):
             capture_exception(sys.exc_info())
             continue
 
-    msg = (
-        f"Przygotowano i zlecono ponowną wysyłkę {count} rekordów z błędami "
-        "technicznymi."
-    )
-    if skipped > 0:
-        msg += f" ({skipped} pominięto - już w trakcie przetwarzania)"
+    msg = ngettext(
+        "Przygotowano i zlecono ponowną wysyłkę %(liczba)s rekordu z błędem "
+        "technicznym.",
+        "Przygotowano i zlecono ponowną wysyłkę %(liczba)s rekordów z błędami "
+        "technicznymi.",
+        count,
+    ) % {"liczba": count}
+    msg += _pominieto(skipped)
 
     messages.success(request, msg)
     return HttpResponseRedirect(reverse_lazy("pbn_export_queue:export-queue-list"))
@@ -273,7 +288,7 @@ def resend_all_errors(request):
 def wake_up_queue(request):
     """View to wake up and start sending all export queue items that were never attempted"""
     if not _check_permission(request.user):
-        messages.error(request, "Brak uprawnień do wykonania tej operacji.")
+        messages.error(request, gettext("Brak uprawnień do wykonania tej operacji."))
         return HttpResponseRedirect(reverse_lazy("pbn_export_queue:export-queue-list"))
 
     # Get items that were never attempted to send (with limit)
@@ -284,7 +299,9 @@ def wake_up_queue(request):
     )[:100]  # Limit do 100 rekordów na raz
 
     if not never_sent_items:
-        messages.warning(request, "Brak rekordów oczekujących na pierwszą wysyłkę.")
+        messages.warning(
+            request, gettext("Brak rekordów oczekujących na pierwszą wysyłkę.")
+        )
         return HttpResponseRedirect(reverse_lazy("pbn_export_queue:export-queue-list"))
 
     # Process each never-sent item
@@ -313,9 +330,12 @@ def wake_up_queue(request):
             capture_exception(sys.exc_info())
             continue
 
-    msg = f"Obudzono wysyłkę dla {count} rekordów które nigdy nie były wysyłane."
-    if skipped > 0:
-        msg += f" ({skipped} pominięto - już w trakcie przetwarzania)"
+    msg = ngettext(
+        "Obudzono wysyłkę dla %(liczba)s rekordu, który nigdy nie był wysyłany.",
+        "Obudzono wysyłkę dla %(liczba)s rekordów, które nigdy nie były wysyłane.",
+        count,
+    ) % {"liczba": count}
+    msg += _pominieto(skipped)
 
     messages.success(request, msg)
     return HttpResponseRedirect(reverse_lazy("pbn_export_queue:export-queue-list"))
@@ -475,7 +495,7 @@ def _apply_filters_from_post(request):
 def resend_filtered(request):
     """View to resend all records matching current filters."""
     if not _check_permission(request.user):
-        messages.error(request, "Brak uprawnien do wykonania tej operacji.")
+        messages.error(request, gettext("Brak uprawnień do wykonania tej operacji."))
         return HttpResponseRedirect(reverse_lazy("pbn_export_queue:export-queue-list"))
 
     # Apply filters from POST data
@@ -485,7 +505,7 @@ def resend_filtered(request):
     items = list(queryset[:100])
 
     if not items:
-        messages.warning(request, "Brak rekordow pasujacych do filtra.")
+        messages.warning(request, gettext("Brak rekordów pasujących do filtra."))
         return HttpResponseRedirect(reverse_lazy("pbn_export_queue:export-queue-list"))
 
     # Process each item
@@ -514,11 +534,14 @@ def resend_filtered(request):
             capture_exception(sys.exc_info())
             continue
 
-    msg = f"Przygotowano i zlecono ponowna wysylke {count} rekordow."
-    if skipped > 0:
-        msg += f" ({skipped} pominieto - juz w trakcie przetwarzania)"
+    msg = ngettext(
+        "Przygotowano i zlecono ponowną wysyłkę %(liczba)s rekordu.",
+        "Przygotowano i zlecono ponowną wysyłkę %(liczba)s rekordów.",
+        count,
+    ) % {"liczba": count}
+    msg += _pominieto(skipped)
     if len(items) == 100:
-        msg += " (limit 100 rekordow)"
+        msg += " " + gettext("(limit: 100 rekordów)")
 
     messages.success(request, msg)
     return HttpResponseRedirect(reverse_lazy("pbn_export_queue:export-queue-list"))
@@ -537,7 +560,7 @@ def przelacz_automaty(request):
     if not bezpiecznik.przelacznik_dostepny():
         raise Http404("Przełącznik automatów PBN nie istnieje na tej instancji.")
     if not _check_permission(request.user):
-        messages.error(request, "Brak uprawnień do wykonania tej operacji.")
+        messages.error(request, gettext("Brak uprawnień do wykonania tej operacji."))
         return HttpResponseRedirect(reverse_lazy("pbn_export_queue:export-queue-list"))
 
     odblokuj = request.POST.get("stan") == "wlacz"
@@ -545,9 +568,13 @@ def przelacz_automaty(request):
     if odblokuj:
         messages.warning(
             request,
-            "Automatyczna wysyłka do PBN jest WŁĄCZONA: kolejka, watchdog "
-            "i kosz działają jak na produkcji i wysyłają do prawdziwego PBN.",
+            gettext(
+                "Automatyczna wysyłka do PBN jest WŁĄCZONA: kolejka, watchdog "
+                "i kosz działają jak na produkcji i wysyłają do prawdziwego PBN."
+            ),
         )
     else:
-        messages.success(request, "Automatyczna wysyłka do PBN jest wstrzymana.")
+        messages.success(
+            request, gettext("Automatyczna wysyłka do PBN jest wstrzymana.")
+        )
     return HttpResponseRedirect(reverse_lazy("pbn_export_queue:export-queue-list"))

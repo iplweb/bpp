@@ -41,7 +41,10 @@ TABLET = dict(
     has_touch=True,
 )
 
-POZYCJE_MENU = "#example-menu ul.dropdown.menu > li"
+# Pozycje samego menu — bez list przełącznika języka, pigułki trybu
+# kolorów i ułatwień dostępu (.bpp-pigulka-miejsce), które też są
+# ul.dropdown.menu, a przełącznik języka ma w li dwa odnośniki.
+POZYCJE_MENU = "#example-menu .top-bar-left > ul.dropdown.menu > li"
 PODMENU = "xpath=./ul | ./div"
 # Dłużej niż opóźnione chowanie podmenu po zjechaniu kursorem (500 ms):
 # podmenu otwarte dotykiem ma po tym czasie nadal być otwarte.

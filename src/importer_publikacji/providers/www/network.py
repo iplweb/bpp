@@ -19,6 +19,19 @@ MAX_REDIRECTS = bezpieczny_http.MAX_PRZEKIEROWAN
 MAX_RESPONSE_BYTES = bezpieczny_http.MAX_BAJTOW
 TOTAL_DEADLINE = bezpieczny_http.DEADLINE
 
+#: Limity dla strony HTML. Parser buduje drzewo wielokrotnie większe od
+#: tekstu: 10 MB samych ``<b>`` (10 KB po gzip) to ok. 2 GB pamięci workera
+#: i minuty pracy. Strony publikacji mają kilkaset KB i kilkadziesiąt tysięcy
+#: znaczników; ponad limit — odmowa przed parsowaniem.
+MAX_HTML_BYTES = 5 * 1024 * 1024
+MAX_ZNACZNIKOW_HTML = 200_000
+
+#: Komunikat dla redaktora, gdy strona przekracza limity.
+ZA_DUZA_STRONA_MESSAGE = (
+    "Strona jest za duża albo ma za dużo znaczników HTML, żeby importer "
+    "mógł ją przetworzyć. Podaj adres strony jednej publikacji."
+)
+
 _pin = przypinanie_dns._pin
 _pin_host = przypinanie_dns.przypnij_host
 _ip_is_public = ip_is_public
@@ -131,14 +144,29 @@ def safe_get(
     return resp
 
 
+class ZaDuzaStrona(Exception):
+    """Strona przekracza :data:`MAX_HTML_BYTES` albo
+    :data:`MAX_ZNACZNIKOW_HTML`."""
+
+
 def _fetch_page(
     url: str,
 ) -> tuple[str, BeautifulSoup] | None:
-    """Pobierz stronę i zwróć (html, soup). SSRF-guard w ``safe_get``."""
-    resp = safe_get(url)
-    if resp is None:
+    """Pobierz stronę i zwróć (html, soup). SSRF-guard w ``safe_get``.
+
+    Rzuca :class:`ZaDuzaStrona`, gdy strona przekracza limity rozmiaru
+    albo liczby znaczników (sprawdzane przed parsowaniem)."""
+    try:
+        resp = bezpieczny_http.get(url, max_bajtow=MAX_HTML_BYTES)
+    except bezpieczny_http.ZbytDuzaOdpowiedz:
+        raise ZaDuzaStrona from None
+    except (NiedozwolonyAdres, requests.RequestException):
+        return None
+    if not 200 <= resp.status_code < 300:
         return None
     html = resp.text
+    if html.count("<") > MAX_ZNACZNIKOW_HTML:
+        raise ZaDuzaStrona
     soup = BeautifulSoup(html, "html.parser")
     return html, soup
 
