@@ -1,0 +1,277 @@
+# Integracja z API POL-on — dla administratora
+
+BPP potrafi pobierać dane instytucji bezpośrednio z API systemu
+[POL-on 2](https://polon2.opi.org.pl/) prowadzonego przez OPI:
+
+- pracowników — razem ze szczegółami: dane osobowe (bez PESEL), ORCID,
+  stopień/tytuł, zatrudnienia i warunki zatrudnienia (stanowisko, grupa
+  stanowisk, wymiar etatu), oświadczenia o dyscyplinach (z udziałami
+  procentowymi) i o zaliczeniu do liczby N, stopnie i tytuły, funkcje
+  kierownicze,
+- projekty naukowe,
+- patenty i inne formy ochrony własności,
+- osiągnięcia artystyczne.
+
+Pobrane dane BPP wykorzystuje w dwóch importach, oba **z podglądem zmian
+przed zapisem**:
+
+- [**import dyscyplin**](#import-dyscyplin-autorów) — to samo, co import
+  z pliku XLSX z POL-on (Redagowanie → Import POLON), tylko bez pliku,
+- [**import autorów**](#import-autorów) — identyfikator POL-on, ORCID,
+  tytuł i dane bieżącego zatrudnienia autorów.
+
+Projekty, patenty i osiągnięcia artystyczne na razie są tylko pobierane
+(podgląd w panelu) — nie zmieniają danych BPP.
+
+Import z pliku XLSX i raport kompletności POL-on działają jak dotąd.
+
+## Wymagania
+
+1. **Konto w MCL OPI** (to samo, którym loguje się do POL-on), z nadanymi
+   w instytucji rolami podglądu dla modułów, z których BPP ma pobierać
+   dane, np. `*_PODGLAD` dla pracowników, projektów, patentów
+   i osiągnięć artystycznych. Role nadaje administrator instytucji
+   w POL-on. Brak roli w danym module nie blokuje pozostałych — tylko
+   to jedno pobranie kończy się błędem „brak uprawnień”.
+2. **Uwierzytelnianie dwuskładnikowe (OTP)** włączone na koncie —
+   przy logowaniu potrzebny jest aktualny 6-cyfrowy kod z aplikacji
+   uwierzytelniającej.
+3. Serwer BPP musi mieć dostęp do `https://mcl.opi.org.pl`
+   i `https://polon2.opi.org.pl` (port 443).
+4. Klucz szyfrowania sekretów `DJANGO_BPP_FIELD_ENCRYPTION_KEY`
+   (ten sam, którym szyfrowane są tokeny PBN) — bez niego token zostanie
+   zapisany w bazie jawnie, a `manage.py check` to zgłosi.
+
+## Uprawnienia
+
+Menu **POL-on API** i wszystkie jego ekrany widzi **superużytkownik**.
+Pobrane rekordy zawierają dane osobowe pracowników, dlatego modułu nie
+ma w żadnej grupie uprawnień; innej osobie można nadać dostęp tylko
+ręcznie — przez uprawnienia do modeli `polon_api` na jej koncie
+(do logowania, pobierania i importów: „Can add połączenie użytkownika
+z POL-on”; do przeglądania rekordów: „Can view rekord z POL-on”).
+
+## Połączenie z POL-on — każdy użytkownik osobno
+
+Do POL-on loguje się **każdy użytkownik BPP osobno, własnym kontem MCL**
+— podobnie jak do PBN. Token jest przypisany do konta w BPP; pobieranie,
+które zleca użytkownik, idzie jego tokenem, a w historii widać, czyim.
+
+1. W górnym menu wybierz **POL-on API → Moje połączenie z POL-on**.
+   Strona pokazuje stan: „Niepołączone”, „Połączono z POL-on (prod):
+   *instytucja* → uczelnia *…*”, „Token wygasł albo został unieważniony —
+   zaloguj się ponownie” itd.
+2. Kliknij **🔑 Zaloguj do POL-on** (albo **Zaloguj ponownie**). Wybierz
+   środowisko — **prod** (dane rzeczywiste) albo **demo** (środowisko
+   testowe OPI) — uczelnię (gdy w BPP jest ich kilka) i podaj login,
+   hasło oraz bieżący kod OTP.
+3. Po zalogowaniu BPP pobiera listę instytucji, w których konto ma
+   aktywne role. Jeśli jest jedna — zostaje wybrana automatycznie;
+   jeśli kilka — wybierz właściwą.
+4. **🚪 Wyloguj z POL-on** usuwa Twój token z BPP (pobrane dane zostają).
+
+BPP **nie zapisuje hasła ani kodu OTP** — służą tylko do jednorazowego
+uzyskania tokena. W bazie zostaje wyłącznie zaszyfrowany *token
+odświeżania* (offline) i data jego wygaśnięcia.
+
+Superużytkownik widzi listę wszystkich połączeń w **POL-on API →
+Połączenia użytkowników** (bez tokenów) i może je usuwać.
+
+### Uczelnia a instytucja POL-on
+
+Pobrane rekordy należą do **uczelni**, nie do użytkownika — widzą je
+wszyscy uprawnieni. Dlatego uczelnię wiąże się z jedną instytucją POL-on:
+robi to **pierwszy użytkownik**, który wybierze instytucję (komunikat
+„Uczelnię … powiązano z instytucją POL-on …”). Kolejni użytkownicy muszą
+wybrać tę samą instytucję w tym samym środowisku. Jeśli wybiorą inną,
+BPP zapisze ich token, ale pokaże ostrzeżenie „… pobieranie zablokowane”
+i nie pozwoli pobierać, dopóki nie wybiorą właściwej instytucji.
+
+Jeśli BPP zna z PBN identyfikator POL-on uczelni i różni się on od
+wybranej instytucji, przy pierwszym powiązaniu pojawia się dodatkowe
+ostrzeżenie — sprawdź wtedy, czy wybrano właściwą instytucję.
+
+Powiązania widać w **POL-on API → Uczelnie w POL-on**. Żeby je zmienić
+(np. pierwsze połączenie poszło do środowiska demo), superużytkownik
+usuwa powiązanie, a następnie użytkownik ponownie wybiera instytucję
+(**🏛️ Wybierz instytucję**).
+
+## Odnowienie co 30 dni
+
+Token odświeżania jest ważny **30 dni od ostatniego użycia** — każde
+pobranie danych jego tokenem przedłuża jego ważność. Jeśli przez 30 dni
+nic nie zostanie pobrane (albo konto zostanie zablokowane, zmieni się
+hasło lub OPI unieważni sesję), na stronie „Moje połączenie z POL-on”
+(i przy próbie pobrania) pojawi się komunikat „Token wygasł albo został
+unieważniony — zaloguj się ponownie”. Wtedy kliknij **Zaloguj ponownie**
+(login, hasło, OTP). Tokeny innych użytkowników działają dalej.
+
+Pole **Token ważny do** pokazuje termin wygaśnięcia; na 5 dni przed nim
+status zmienia się na ostrzeżenie.
+
+## Pobieranie danych
+
+- W panelu: **POL-on API → Moje połączenie z POL-on → ⬇️ Pobierz
+  teraz**. Pobieranie biegnie w tle Twoim tokenem; przebiegi (z kolumną
+  „Użytkownik (czyim tokenem)”) i ewentualne błędy widać
+  w **POL-on API → Pobrania**.
+- Z wiersza poleceń — tokenem wskazanego użytkownika (musi się wcześniej
+  zalogować w panelu):
+
+  ```bash
+  python src/manage.py polon_pobierz --uzytkownik LOGIN
+  python src/manage.py polon_pobierz --uzytkownik LOGIN --rodzaj pracownik
+  ```
+
+Dla pracowników BPP po pobraniu listy pyta jeszcze o szczegóły każdej
+osoby (ok. 11 zapytań na pracownika, więc przy dużej uczelni pobieranie
+trwa dłużej — nawet ponad godzinę). Bez szczegółów:
+`polon_pobierz --rodzaj pracownik --bez-szczegolow`. Brak roli do części
+szczegółów (np. warunków zatrudnienia) nie przerywa pobierania — ten
+rodzaj jest pomijany, a ostrzeżenie widać przy pobraniu.
+
+Dla jednej uczelni biegnie **tylko jedno pobieranie naraz** — także gdy
+zlecają je dwie różne osoby. Drugie zlecenie w tym czasie jest pomijane
+z komunikatem „pobieranie już trwa”.
+
+Pobieranie jest powtarzalne: rekord rozpoznawany jest po identyfikatorze
+z POL-on, więc ponowne pobranie aktualizuje istniejące rekordy zamiast
+tworzyć duplikaty. Data pierwszego pobrania zostaje, data ostatniego się
+zmienia.
+
+Rekordy można przeglądać w **POL-on API → Pobrane rekordy** (filtr po
+rodzaju, podgląd JSON tylko do odczytu).
+
+### Historia zmian rekordów
+
+Ponowne pobranie nadpisuje rekord, ale poprzednia treść nie ginie:
+rekord ma **historię zmian** (przycisk **Historia** na stronie rekordu).
+Nowa wersja powstaje **tylko wtedy, gdy dane rekordu albo jego szczegóły
+faktycznie się zmieniły** — pobranie bez zmian jedynie przesuwa datę
+ostatniego pobrania. Nowy rekord dostaje jedną wersję (razem ze
+szczegółami). Opis wersji podaje pobranie i użytkownika, np. „Pobranie
+z POL-on nr 12 (pracownicy, 2026-12-11 10:05) — tokenem użytkownika Jan
+Kowalski (jkowalski)”.
+
+Na stronie historii można zaznaczyć dwie wersje i **porównać** je (co się
+zmieniło w JSON-ie) albo obejrzeć dowolną wcześniejszą wersję. Rekordów
+POL-on nie da się edytować ani przywracać ręcznie — źródłem prawdy jest
+POL-on, a następne pobranie i tak nadpisze rekord.
+
+Liczbę zmienionych rekordów w danym pobraniu pokazuje kolumna
+**Zmienione rekordy** w **POL-on API → Pobrania**.
+
+## Token odświeżania a kilka procesów
+
+MCL OPI przy każdym odświeżeniu sesji wydaje **nowy** token odświeżania
+i unieważnia stary, a użycie starego tokena **odwołuje całą sesję** —
+trzeba się wtedy zalogować ponownie z kodem OTP. Dlatego BPP:
+
+- odświeża token pod blokadą wiersza tokena użytkownika w bazie — dwa
+  procesy (zadanie w tle, panel, polecenie) nigdy nie odświeżają
+  jednocześnie tego samego tokena (tokeny różnych użytkowników są
+  niezależne),
+- przed odświeżeniem czyta token z bazy ponownie (mógł go właśnie wymienić
+  inny proces),
+- nowy token zapisuje od razu, zanim wyśle kolejne zapytanie.
+
+Nie kopiuj tokena z BPP do innych narzędzi. Polecenie `polon2` (niżej)
+loguje się osobno i ma własną sesję — nie przeszkadza BPP.
+
+## Import dyscyplin autorów
+
+**POL-on API → Moje połączenie z POL-on → 🎓 Import dyscyplin**: podaj
+rok i kliknij **Przygotuj podgląd zmian**. Import dotyczy uczelni
+z Twojego połączenia z POL-on i korzysta z danych już pobranych (najpierw
+**Pobierz teraz**) — sam nie łączy się z API — i otwiera
+się na tych samych ekranach, co import z pliku XLSX (Redagowanie →
+Import POLON, nazwa pliku „API POL-on”): lista wierszy z wynikiem, filtr
+„tylko różnice”, lista autorów z dyscypliną w tym roku, których nie było
+w danych, a na końcu przycisk **Zapisz ten import do bazy danych**.
+Dopiero ten przycisk zmienia dane.
+
+Dane bierzemy według stanu **na 31 grudnia** wybranego roku, a dla roku
+bieżącego — na dziś (raport XLSX jest migawką na dzień wygenerowania).
+Uwzględniani są pracownicy zatrudnieni w tym dniu. Pola POL-on → BPP:
+
+| POL-on | BPP (dyscypliny autora w roku) |
+|---|---|
+| oświadczenie o zaliczeniu do liczby N (dyscypliny) | dyscyplina i subdyscyplina, rodzaj autora **N** |
+| oświadczenie o dyscyplinach (pierwsza, druga) | dyscyplina i subdyscyplina (gdy brak oświadczenia N) |
+| udział procentowy pierwszej dyscypliny obowiązujący w tym dniu | procent dyscypliny (reszta do 100 — subdyscypliny) |
+| warunki zatrudnienia: licznik/mianownik wymiaru (suma umów) | wymiar etatu |
+| grupa stanowisk (badawczo-dydaktyczna, badawcza…) | rodzaj autora **B** albo **Z** (wymuszenia grup stanowisk działają jak przy XLSX) |
+| okres zatrudnienia | zatrudnienie od/do |
+| ORCID | ORCID autora, gdy w BPP pusty |
+
+Autora szukamy najpierw po **identyfikatorze POL-on** (ustawia go import
+autorów), potem tak jak przy pliku XLSX (ORCID, imię i nazwisko, tytuł).
+
+## Import autorów
+
+**POL-on API → Moje połączenie z POL-on → 👤 Import autorów** →
+**Przygotuj podgląd zmian**. Po przebiegu **Zobacz zmiany**
+pokazuje dla każdego pracownika, którego autora w BPP dopasowano, co się
+zmieni i uwagi (różnice, których BPP sam nie zmienia). **Zapisz zmiany
+do bazy danych** uruchamia import ponownie, tym razem z zapisem; każda
+zmiana trafia do historii autora. Listę przebiegów widać w **POL-on API
+→ Importy autorów**.
+
+Dopasowanie: identyfikator POL-on → ORCID → imię, nazwisko i tytuł.
+Autora zatrudnionego w innej uczelni (instalacje z kilkoma uczelniami)
+oraz autora z innym identyfikatorem POL-on pomijamy. **Nowych autorów
+nie tworzymy** — niedopasowani pracownicy są tylko na liście.
+
+Import **uzupełnia wyłącznie puste pola**:
+
+| POL-on | BPP |
+|---|---|
+| `employeeId` | autor: *Identyfikator pracownika w POL-on* |
+| ORCID | autor: ORCID (gdy żaden inny autor go nie ma) |
+| aktualny stopień/tytuł | autor: tytuł (ze słownika tytułów) |
+| grupa stanowisk | bieżące zatrudnienie autora: grupa pracownicza (ze słownika) |
+| wymiar etatu | bieżące zatrudnienie: wymiar etatu (ze słownika) |
+| stanowisko | bieżące zatrudnienie: stanowisko (ze słownika) |
+| funkcja kierownicza | bieżące zatrudnienie: funkcja (ze słownika) |
+
+„Bieżące zatrudnienie” to powiązanie autora z jednostką uczelni trwające
+dziś (jedno, albo jedno oznaczone jako podstawowe miejsce pracy).
+POL-on **nie podaje jednostek organizacyjnych**, więc nowych powiązań
+autor–jednostka import nie tworzy — brak zatrudnienia w BPP jest tylko
+zgłaszany w uwagach. Inne wartości niż w BPP też są tylko zgłaszane;
+wyjątek: tytuł zmienia się po zaznaczeniu **Aktualizuj tytuły**.
+Wartości spoza słowników BPP są zgłaszane w uwagach (słowników import nie
+rozszerza).
+
+## Dane osobowe
+
+Przed zapisem do bazy BPP usuwa z pobranych danych **numery PESEL
+i numery dokumentów tożsamości** (dowodu, paszportu, karty pobytu) —
+BPP ich nie potrzebuje. Rok urodzenia, imiona i nazwiska zostają, bo
+posłużą do dopasowania pracowników do autorów. Pełna lista usuwanych pól
+jest opisana w pakiecie `polon2-client` (funkcja `strip_identity_data`,
+plik
+[`polon2_client/identity.py`](https://github.com/iplweb/polon2-client/blob/main/src/polon2_client/identity.py)).
+
+## Klient API: pakiet `polon2-client`
+
+Komunikację z MCL OPI i API POL-on (logowanie z OTP, odświeżanie tokena,
+nagłówek `institution`, stronicowanie) BPP robi przez osobny pakiet
+Pythona [`polon2-client`](https://github.com/iplweb/polon2-client)
+(licencja MIT). W BPP zostaje zapis do bazy, panel i zadania w tle.
+
+Pakiet ma też polecenie `polon2`, którym można sprawdzić konto i role
+**poza BPP**, np. na własnym komputerze, zanim zalogujesz się
+w panelu:
+
+```bash
+uv tool install polon2-client   # z PyPI
+polon2 auth login               # login, hasło (niewidoczne), kod OTP
+polon2 institutions             # instytucje, w których konto ma role
+polon2 people count             # liczba pracowników instytucji
+polon2 people disciplines ID    # oświadczenia o dyscyplinach pracownika
+polon2 auth logout              # usuwa zapisany token
+```
+
+Token jest zapisywany w `~/.config/polon2-client/` (tylko do odczytu
+dla właściciela); polecenie nigdy nie wypisuje tokena ani hasła.

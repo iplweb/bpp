@@ -344,6 +344,7 @@ class AutorForm(
             "orcid_w_pbn",
             "expertus_id",
             "system_kadrowy_id",
+            "polon_id",
             "pbn_uid",
             "adnotacje",
         ]
@@ -643,6 +644,7 @@ class AutorAdmin(
                     "pbn_id",
                     "pbn_uid",
                     "system_kadrowy_id",
+                    "polon_id",
                     "aktualna_jednostka",
                 )
             },

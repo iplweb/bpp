@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load static liveops %}
+
+{% block extratitle %}
+    Import autorów z POL-on
+{% endblock %}
+
+{% block breadcrumbs %}
+    {{ block.super }}
+    <li><a href="{% url 'admin:polon_api_importautorowpolon_changelist' %}">importy autorów z POL-on</a></li>
+    <li class="current">{% if object.zapisz_zmiany_do_bazy %}zapis{% else %}podgląd{% endif %}</li>
+{% endblock %}
+
+{% block content %}
+    <h1>Import autorów z POL-on — {% if object.zapisz_zmiany_do_bazy %}zapis do bazy{% else %}podgląd zmian{% endif %}</h1>
+
+    {# Region live-operacji (jak import POLON z pliku); hx-headers wstrzykuje #}
+    {# token CSRF dla przycisków Anuluj/Ponów liveops (CSRF_COOKIE_HTTPONLY). #}
+    <div hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+        {% live_operation object %}
+    </div>
+
+    <script src="{% static 'liveops/vendor/htmx.min.js' %}"></script>
+    <script src="{% static 'channels_broadcast/js/notifications.js' %}"></script>
+    <script src="{% static 'liveops/liveops.js' %}"></script>
+{% endblock %}
