@@ -10,7 +10,6 @@ a przeniesiony kod nadal działa.
 import re
 
 import pytest
-from django.contrib.staticfiles import finders
 from django.urls import reverse
 from model_bakery import baker
 from playwright.sync_api import Page, expect
@@ -113,39 +112,11 @@ def test_porownanie_dyscyplin_pod_ostra_polityka(
     _sprawdz_brak_naruszen(admin_page, bledy)
 
 
-CHART_JS = "chart.js/dist/chart.umd.min.js"
-
-# Minimalna atrapa Chart.js: zapamiętuje wykres pod id płótna, jak getChart().
-ATRAPA_CHART_JS = """
-(function () {
-    var wykresy = {};
-    function Chart(ctx, konfiguracja) {
-        if (!konfiguracja || !konfiguracja.data) {
-            throw new Error("Chart: brak danych wykresu");
-        }
-        wykresy[ctx.canvas.id] = this;
-    }
-    Chart.getChart = function (id) { return wykresy[id]; };
-    window.Chart = Chart;
-})();
-"""
-
-
 def test_wyniki_optymalizacji_pod_ostra_polityka(
     channels_live_server, admin_page: Page, przebieg
 ):
     """Wykresy Chart.js z danymi z json_script (run-detail.js)."""
     bledy = _wymus_ostra_polityke(admin_page)
-    if not finders.find(CHART_JS):
-        # Obraz testowy CI nie ma node_modules, więc YarnFinder nie poda
-        # Chart.js (na produkcji jest z collectstatic). Atrapa biblioteki
-        # pozwala i tak sprawdzić run-detail.js pod ostrą polityką.
-        admin_page.route(
-            f"**/{CHART_JS}",
-            lambda route: route.fulfill(
-                content_type="application/javascript", body=ATRAPA_CHART_JS
-            ),
-        )
     _otworz(
         admin_page,
         channels_live_server.url
