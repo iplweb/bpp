@@ -31,6 +31,7 @@ from .bledy_polaczenia import zglos_blad_polaczenia
 from .models import ImportSession
 from .porzadkowanie import ZbytDuzoDanych, uporzadkuj_wynik
 from .progress import (
+    BLAD_DOSTAWCY,
     CREATE_STAGES,
     FETCH_STAGES,
     ProviderReturnedNothing,
@@ -131,7 +132,7 @@ def _komunikat_braku(provider) -> str:
     """Komunikat dla redaktora, gdy dostawca nic nie zwrócił."""
     powod = getattr(provider, "powod_braku", None)
     if isinstance(powod, str) and powod:
-        return f"Problem dostawcy: {powod}"
+        return BLAD_DOSTAWCY % {"powod": powod}
     komunikat = getattr(provider, "komunikat_braku", None)
     if isinstance(komunikat, str) and komunikat:
         return komunikat

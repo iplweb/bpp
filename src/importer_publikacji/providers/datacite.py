@@ -17,6 +17,7 @@ import re
 from urllib.parse import quote
 
 import requests
+from django.utils.translation import gettext as _
 
 from bpp.util import bezpieczny_http
 from bpp.util.bezpieczny_http import json_odpowiedzi
@@ -490,11 +491,11 @@ class DataCiteProvider(DataProvider):
 
     @property
     def choice_label(self) -> str:
-        return "DataCite — preprinty arXiv, Zenodo, RepOD (DOI lub numer arXiv)"
+        return _("DataCite — preprinty arXiv, Zenodo, RepOD (DOI lub numer arXiv)")
 
     @property
     def identifier_label(self) -> str:
-        return "DOI albo identyfikator arXiv"
+        return _("DOI albo identyfikator arXiv")
 
     @property
     def icon(self) -> str:
@@ -502,11 +503,11 @@ class DataCiteProvider(DataProvider):
 
     @property
     def input_placeholder(self) -> str:
-        return "2401.12345 lub https://arxiv.org/abs/2401.12345 lub 10.5281/zenodo.…"
+        return _("2401.12345 lub https://arxiv.org/abs/2401.12345 lub 10.5281/zenodo.…")
 
     @property
     def input_help_text(self) -> str:
-        return (
+        return _(
             "DOI zarejestrowany w DataCite (arXiv, Zenodo, RepOD, Figshare…) "
             "albo identyfikator arXiv: 2401.12345, 2401.12345v2, "
             "hep-th/9901001, arXiv:2401.12345 lub adres https://arxiv.org/abs/…"
@@ -514,7 +515,7 @@ class DataCiteProvider(DataProvider):
 
     @property
     def landing_caption(self) -> str:
-        return (
+        return _(
             "Preprinty arXiv i rekordy repozytoriów (Zenodo, RepOD) po DOI "
             "z bazy DataCite."
         )
@@ -523,12 +524,12 @@ class DataCiteProvider(DataProvider):
         return normalizuj_identyfikator(identifier)
 
     def identifier_error(self, identifier: str) -> str | None:
-        return (
-            f"„{(identifier or '').strip()[:100]}” nie wygląda ani na numer DOI, "
+        return _(
+            "„%(identyfikator)s” nie wygląda ani na numer DOI, "
             "ani na identyfikator arXiv. Wklej DOI w postaci 10.xxxx/…, "
             "identyfikator arXiv (np. 2401.12345) albo adres "
             "https://arxiv.org/abs/…"
-        )
+        ) % {"identyfikator": (identifier or "").strip()[:100]}
 
     def fetch(self, identifier: str) -> FetchedPublication | None:
         doi = normalizuj_identyfikator(identifier)

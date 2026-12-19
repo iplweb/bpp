@@ -15,6 +15,12 @@
 (function () {
     "use strict";
 
+    // FD 745: teksty po polsku jako msgid; po angielsku z katalogu
+    // jsi18n-en.js (window.gettext).
+    function _(tekst) {
+        return window.gettext ? window.gettext(tekst) : tekst;
+    }
+
     var form = document.getElementById("importer-pdf-drop-form");
     var postep = document.getElementById("importer-pdf-postep");
     if (!form || !window.bpp || !window.bpp.pdfDrop) return;
@@ -55,7 +61,7 @@
 
     window.bpp.pdfDrop({
         aktywny: aktywny,
-        napis: "Upuść plik PDF, aby odczytać z niego dane publikacji",
+        napis: _("Upuść plik PDF, aby odczytać z niego dane publikacji"),
         naPlik: function (file) {
             var dt = new DataTransfer();
             dt.items.add(file);
@@ -74,7 +80,7 @@
             box.id = "importer-pdf-drop-blad";
             box.className = "callout warning";
             box.setAttribute("role", "alert");
-            box.textContent = "Upuszczony plik nie jest plikiem PDF.";
+            box.textContent = _("Upuszczony plik nie jest plikiem PDF.");
             wizard.insertBefore(box, wizard.firstChild);
         }
     });

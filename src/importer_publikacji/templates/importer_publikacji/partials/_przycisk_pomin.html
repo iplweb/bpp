@@ -4,6 +4,7 @@
 {# Stałe id przycisku: HTMX oddaje mu fokus po podmianie. Pole pomin ustawia stan zamiast przełączać, #}
 {# więc powtórzone kliknięcie niczego nie odwraca; hx-sync nie pozwala, żeby odświeżanie listy #}
 {# nadpisało wynik kliknięcia starszym stanem. Bez JS formularz działa jak zwykły POST. #}
+{% load i18n %}
 <form method="post"
       action="{% url 'importer_publikacji:batch-entry-skip' entry_id=entry.pk %}"
       hx-post="{% url 'importer_publikacji:batch-entry-skip' entry_id=entry.pk %}"
@@ -16,10 +17,10 @@
     <button type="submit" class="button tiny hollow" id="pomin-{{ entry.pk }}">
         {% if pomin == "1" %}
             <span class="fi-x"></span>
-            Pomiń
+            {% translate "Pomiń" %}
         {% else %}
             <span class="fi-refresh"></span>
-            Przywróć
+            {% translate "Przywróć" %}
         {% endif %}
     </button>
 </form>

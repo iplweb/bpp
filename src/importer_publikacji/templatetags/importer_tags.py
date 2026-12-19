@@ -5,6 +5,7 @@ from django import template
 from django.urls import NoReverseMatch, reverse
 from django.utils.html import conditional_escape
 from django.utils.safestring import mark_safe
+from django.utils.translation import gettext as _
 
 register = template.Library()
 
@@ -120,10 +121,10 @@ def podstawa_dopasowania(author):
     ):
         return ""
     if author.pbn_uid and autor.pbn_uid_id == author.pbn_uid:
-        return "po identyfikatorze PBN"
+        return _("po identyfikatorze PBN")
     if author.orcid and (autor.orcid or "").strip().upper() == author.orcid.upper():
-        return "po ORCID"
-    return "po imieniu i nazwisku"
+        return _("po ORCID")
+    return _("po imieniu i nazwisku")
 
 
 @register.filter(name="tytul_w_zrodle")

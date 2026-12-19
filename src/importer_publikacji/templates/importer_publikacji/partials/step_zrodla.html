@@ -1,23 +1,30 @@
 {% load i18n %}
 {% load importer_tags %}
+{% load importer_zrodla_i18n %}
 {% kroki_importu session "zrodla" as kroki %}
+{% translate session.provider_name as nazwa_dostawcy %}
 <div class="callout krok-zrodla">
     {% include "importer_publikacji/partials/_zakladki_krokow.html" %}
     <h4>
         <span class="fi-magnifying-glass"></span>
         {% if z_pbn_importu %}
-            Sprawdź w CrossRef
+            {% translate "Sprawdź w CrossRef" %}
         {% else %}
-            Sprawdź w innych źródłach
+            {% translate "Sprawdź w innych źródłach" %}
         {% endif %}
     </h4>
 
     {% if session.matched_data.poprzednie_zrodlo %}
         <div class="callout primary zrodlo-zmienione">
             <span class="fi-info"></span>
-            Dane pobrano od nowa z PBN — wcześniej źródłem był
-            <strong>{{ session.matched_data.poprzednie_zrodlo.provider }}</strong>
-            ({{ session.matched_data.poprzednie_zrodlo.identifier }}).
+            {% with poprzedni=session.matched_data.poprzednie_zrodlo %}
+                {% translate poprzedni.provider as poprzedni_dostawca %}
+                {% blocktranslate trimmed with identyfikator=poprzedni.identifier %}
+                    Dane pobrano od nowa z PBN — wcześniej źródłem był
+                    <strong>{{ poprzedni_dostawca }}</strong>
+                    ({{ identyfikator }}).
+                {% endblocktranslate %}
+            {% endwith %}
         </div>
     {% endif %}
 
@@ -35,10 +42,12 @@
             <div class="callout success odpowiednik-pbn">
                 <h6>
                     <span class="fi-check"></span>
-                    Odpowiednik w PBN: PBN UID {{ selected.pk }}
+                    {% blocktranslate trimmed with pbn_uid=selected.pk %}
+                        Odpowiednik w PBN: PBN UID {{ pbn_uid }}
+                    {% endblocktranslate %}
                     {% if selected_pbn_url %}
                         &mdash;
-                        <a href="{{ selected_pbn_url }}" target="_blank" rel="noopener">pokaż w PBN</a>
+                        <a href="{{ selected_pbn_url }}" target="_blank" rel="noopener">{% translate "pokaż w PBN" %}</a>
                     {% endif %}
                 </h6>
                 {% if porownanie %}
@@ -46,7 +55,7 @@
                         <thead>
                             <tr>
                                 <th></th>
-                                <th>{{ session.provider_name }}</th>
+                                <th>{{ nazwa_dostawcy }}</th>
                                 <th>PBN</th>
                             </tr>
                         </thead>
@@ -63,15 +72,15 @@
                 {% endif %}
 
                 {% if pierwsze_przejscie %}
-                    <p style="margin-bottom:.5rem">Jak importować tę pracę?</p>
+                    <p style="margin-bottom:.5rem">{% translate "Jak importować tę pracę?" %}</p>
                     <form hx-post="{% url 'importer_publikacji:zrodla-z-pbn' session.pk %}"
                           hx-target="#importer-wizard"
-                          hx-confirm="Dane pracy zostaną pobrane od nowa z PBN, a {{ session.provider_name }} tylko uzupełni braki. Kontynuować?"
+                          hx-confirm="{% blocktranslate trimmed %}Dane pracy zostaną pobrane od nowa z PBN, a {{ nazwa_dostawcy }} tylko uzupełni braki. Kontynuować?{% endblocktranslate %}"
                           style="display:inline;">
                         {% csrf_token %}
                         <input type="hidden" name="mongo_id" value="{{ selected.pk }}">
                         <button type="submit" class="button">
-                            <span class="fi-download"></span> Weź dane z PBN
+                            <span class="fi-download"></span> {% translate "Weź dane z PBN" %}
                         </button>
                     </form>
                     <form hx-post="{% url 'importer_publikacji:zrodla' session.pk %}"
@@ -79,17 +88,21 @@
                           style="display:inline;">
                         {% csrf_token %}
                         <button type="submit" class="button secondary">
-                            Zostaw {{ session.provider_name }} i uzupełnij z PBN
+                            {% blocktranslate trimmed %}
+                                Zostaw {{ nazwa_dostawcy }} i uzupełnij z PBN
+                            {% endblocktranslate %}
                             <span class="fi-arrow-right"></span>
                         </button>
                     </form>
                     <p style="margin-top:.5rem">
-                        <strong>Weź dane z PBN</strong> — tytuł, autorzy (z PBN UID)
-                        i pozostałe dane z PBN; {{ session.provider_name }}
-                        uzupełni tylko braki.
-                        <strong>Zostaw</strong> — dane z {{ session.provider_name }};
-                        PBN uzupełni tylko braki. W obu przypadkach rekord zostanie
-                        powiązany z tym odpowiednikiem w PBN.
+                        {% blocktranslate trimmed %}
+                            <strong>Weź dane z PBN</strong> — tytuł, autorzy (z PBN UID)
+                            i pozostałe dane z PBN; {{ nazwa_dostawcy }}
+                            uzupełni tylko braki.
+                            <strong>Zostaw</strong> — dane z {{ nazwa_dostawcy }};
+                            PBN uzupełni tylko braki. W obu przypadkach rekord zostanie
+                            powiązany z tym odpowiednikiem w PBN.
+                        {% endblocktranslate %}
                     </p>
                 {% endif %}
 
@@ -99,7 +112,7 @@
                           style="margin-top:.5rem;">
                         {% csrf_token %}
                         <button type="submit" class="button hollow alert">
-                            <span class="fi-x"></span> To nie ta praca — poszukaj innej
+                            <span class="fi-x"></span> {% translate "To nie ta praca — poszukaj innej" %}
                         </button>
                     </form>
                 {% endif %}
@@ -111,17 +124,19 @@
             {% if kroki.tylko_do_odczytu %}
                 <div class="callout secondary">
                     <span class="fi-info"></span>
-                    Praca została zaimportowana bez powiązania z odpowiednikiem w PBN.
+                    {% translate "Praca została zaimportowana bez powiązania z odpowiednikiem w PBN." %}
                 </div>
             {% elif not logged_in %}
                 <div class="callout warning">
                     <span class="fi-info"></span>
-                    Nie jesteś zalogowany do PBN, więc nie można wyszukać pracy
-                    w PBN. Zaloguj się do PBN albo przejdź dalej bez powiązania
-                    z PBN.
+                    {% blocktranslate trimmed %}
+                        Nie jesteś zalogowany do PBN, więc nie można wyszukać pracy
+                        w PBN. Zaloguj się do PBN albo przejdź dalej bez powiązania
+                        z PBN.
+                    {% endblocktranslate %}
                     <div style="margin-top:.75rem;">
                         <a href="{{ authorize_url }}" class="button">
-                            <span class="fi-key"></span> Zaloguj się do PBN
+                            <span class="fi-key"></span> {% translate "Zaloguj się do PBN" %}
                         </a>
                     </div>
                 </div>
@@ -135,16 +150,20 @@
                 {% if search.total_unique == 0 %}
                     <div class="callout secondary">
                         <span class="fi-info"></span>
-                        Nie znaleziono tej pracy w PBN (szukano po DOI, tytule,
-                        ISBN i stronie WWW). Możesz przejść dalej bez powiązania
-                        z PBN.
+                        {% blocktranslate trimmed %}
+                            Nie znaleziono tej pracy w PBN (szukano po DOI, tytule,
+                            ISBN i stronie WWW). Możesz przejść dalej bez powiązania
+                            z PBN.
+                        {% endblocktranslate %}
                     </div>
                 {% elif search.total_unique %}
                     <div class="callout primary">
                         <span class="fi-info"></span>
-                        Importer nie powiązał pracy z PBN sam. Jeśli któryś
-                        z rekordów poniżej to ta praca, kliknij „Wybierz jako
-                        odpowiednik”.
+                        {% blocktranslate trimmed %}
+                            Importer nie powiązał pracy z PBN sam. Jeśli któryś
+                            z rekordów poniżej to ta praca, kliknij „Wybierz jako
+                            odpowiednik”.
+                        {% endblocktranslate %}
                     </div>
                 {% endif %}
 
@@ -156,12 +175,14 @@
                              style="margin:-.5rem 0 1rem 2rem; padding-left:1rem; border-left:3px solid #ffae00;">
                             <p style="margin-bottom:.25rem">
                                 <span class="fi-alert"></span>
-                                <strong>Potencjalne duplikaty tego rekordu w PBN</strong>
+                                <strong>{% translate "Potencjalne duplikaty tego rekordu w PBN" %}</strong>
                                 <br>
                                 <small>
-                                    Osobne rekordy w PBN (inny PBN UID) o tym samym DOI
-                                    albo tytule i roku — zapewne ta sama praca wpisana
-                                    do PBN więcej niż raz.
+                                    {% blocktranslate trimmed %}
+                                        Osobne rekordy w PBN (inny PBN UID) o tym samym DOI
+                                        albo tytule i roku — zapewne ta sama praca wpisana
+                                        do PBN więcej niż raz.
+                                    {% endblocktranslate %}
                                 </small>
                             </p>
                             {% for d in grupa.duplikaty %}
@@ -178,8 +199,8 @@
                       style="margin:1rem 0;">
                     {% csrf_token %}
                     <label for="pbn-reczny-{{ session.pk }}">
-                        <strong>Znasz tę pracę w PBN?</strong>
-                        Wpisz PBN UID albo wklej link do pracy w PBN:
+                        <strong>{% translate "Znasz tę pracę w PBN?" %}</strong>
+                        {% translate "Wpisz PBN UID albo wklej link do pracy w PBN:" %}
                     </label>
                     <div class="input-group" style="margin-bottom:0;">
                         <input id="pbn-reczny-{{ session.pk }}"
@@ -190,7 +211,7 @@
                                placeholder="{% translate "np. 5e7099a246e3b2194410ee03 albo link do pracy w PBN" %}">
                         <div class="input-group-button">
                             <button type="submit" class="button">
-                                <span class="fi-check"></span> Wskaż jako odpowiednik
+                                <span class="fi-check"></span> {% translate "Wskaż jako odpowiednik" %}
                             </button>
                         </div>
                     </div>
@@ -212,13 +233,15 @@
                     <button type="submit" class="button">
                         {% if not z_pbn_importu and not selected and search.total_unique %}
                             <span class="fi-x"></span>
-                            Żadna z tych prac —
-                            {% if pierwsze_przejscie %}dalej{% else %}wróć do importu{% endif %}
-                            bez powiązania z PBN
+                            {% if pierwsze_przejscie %}
+                                {% translate "Żadna z tych prac — dalej bez powiązania z PBN" %}
+                            {% else %}
+                                {% translate "Żadna z tych prac — wróć do importu bez powiązania z PBN" %}
+                            {% endif %}
                         {% elif pierwsze_przejscie %}
-                            Dalej
+                            {% translate "Dalej" %}
                         {% else %}
-                            Wróć do importu
+                            {% translate "Wróć do importu" %}
                         {% endif %}
                         <span class="fi-arrow-right"></span>
                     </button>

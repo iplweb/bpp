@@ -616,3 +616,6 @@ msgstr "Drawing the network in 3D requires WebGL, which could not be started her
 
 msgid "Przejdź do widoku 2D"
 msgstr "Go to the 2D view"
+
+msgid "Upuść plik PDF, aby odczytać z niego dane publikacji"
+msgstr "Drop a PDF file to read the publication data from it"

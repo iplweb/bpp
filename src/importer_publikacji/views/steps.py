@@ -13,6 +13,7 @@ import json
 
 from django.shortcuts import render
 from django.urls import reverse
+from django.utils.translation import gettext as _
 
 from bpp import const
 from bpp.const import CHARAKTER_OGOLNY_ROZDZIAL
@@ -39,7 +40,7 @@ from ..providers.crossref import jest_licencja_cc
 from .authors import (
     _niedopasowani_bez_odpowiednika_pbn,
     _orcid_settable_qs,
-    skad_orcid,
+    zrodla_orcid_w_przycisku,
 )
 from .helpers import (
     STEP_AUTHORS,
@@ -96,7 +97,7 @@ def _find_duplicates(session):
                 key = (type(pub).__name__, pub.pk)
                 if key not in seen_pks:
                     seen_pks.add(key)
-                    results.append((pub, "tytuł"))
+                    results.append((pub, _("tytuł")))
 
     return results
 
@@ -484,12 +485,7 @@ def _authors_context(request, session):
     do_ustawienia = list(_orcid_settable_qs(session).select_related("session"))
     orcid_settable_count = len(do_ustawienia)
     # Napis przycisku mówi, skąd ORCID-y: „danych z Crossrefu” itd.
-    orcid_zrodla = " i ".join(
-        dict.fromkeys(
-            skad_orcid(w).removeprefix("w ").removeprefix("danych ")
-            for w in do_ustawienia
-        )
-    )
+    orcid_zrodla = zrodla_orcid_w_przycisku(do_ustawienia)
 
     return {
         "session": session,
@@ -535,7 +531,7 @@ def _render_authors_full(request, session):
 def _tytul_z_pbn(pub):
     """Tytuł pracy z bieżącej wersji w PBN."""
     wersja = pub.current_version or {}
-    return (wersja.get("object") or {}).get("title") or pub.title or "(bez tytułu)"
+    return (wersja.get("object") or {}).get("title") or pub.title or _("(bez tytułu)")
 
 
 def _review_context(request, session):
@@ -676,7 +672,7 @@ def _oblicz_sugestie(session):
             SugestiaPunktacji(
                 None,
                 rodzaj_braku=RodzajBraku.BRAK_DANYCH_ZRODLA,
-                powod_braku="Patent nie ma źródła — brak sugestii punktacji.",
+                powod_braku=_("Patent nie ma źródła — brak sugestii punktacji."),
             ),
             None,
         )
@@ -690,7 +686,7 @@ def _oblicz_sugestie(session):
             SugestiaPunktacji(
                 None,
                 rodzaj_braku=RodzajBraku.BRAK_WYDAWCY,
-                powod_braku="Brak wydawcy — nie można zaproponować punktacji",
+                powod_braku=_("Brak wydawcy — nie można zaproponować punktacji"),
             ),
             None,
         )
@@ -699,7 +695,7 @@ def _oblicz_sugestie(session):
             SugestiaPunktacji(
                 None,
                 rodzaj_braku=RodzajBraku.BRAK_ROKU,
-                powod_braku="Brak roku publikacji",
+                powod_braku=_("Brak roku publikacji"),
             ),
             None,
         )
@@ -790,12 +786,12 @@ def _porownanie_z_pbn(session, z_pbn):
         return len(osoby or [])
 
     wiersze = [
-        ("Tytuł", dane.get("title"), z_pbn.title),
-        ("Rok", dane.get("year"), z_pbn.year),
+        (_("Tytuł"), dane.get("title"), z_pbn.title),
+        (_("Rok"), dane.get("year"), z_pbn.year),
         ("DOI", dane.get("doi"), z_pbn.doi),
-        ("Źródło", dane.get("source_title"), z_pbn.source_title),
+        (_("Źródło"), dane.get("source_title"), z_pbn.source_title),
         ("ISBN", dane.get("isbn"), z_pbn.isbn),
-        ("Liczba autorów", autorzy(dane.get("authors")), autorzy(z_pbn.authors)),
+        (_("Liczba autorów"), autorzy(dane.get("authors")), autorzy(z_pbn.authors)),
     ]
     return [
         {"pole": pole, "nasze": nasze, "pbn": pbn}

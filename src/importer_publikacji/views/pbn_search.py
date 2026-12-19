@@ -22,6 +22,8 @@ import itertools
 import logging
 import re
 
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_noop
 from pbn_client.const import DELETED
 
 from import_common.normalization import normalize_doi
@@ -31,10 +33,12 @@ logger = logging.getLogger(__name__)
 # Ile pozycji maksymalnie na jedną oś wyszukiwania.
 MAX_RESULTS_PER_AXIS = 10
 
+# Wartości są kluczami (porównania, ``osie`` w wynikach) — po polsku;
+# szablon tłumaczy je przy wyświetlaniu.
 AXIS_DOI = "DOI"
-AXIS_TITLE = "tytuł"
+AXIS_TITLE = gettext_noop("tytuł")
 AXIS_ISBN = "ISBN"
-AXIS_WWW = "strona WWW"
+AXIS_WWW = gettext_noop("strona WWW")
 
 
 def _operator_pbn_logged_in(user, uczelnia) -> bool:
@@ -354,10 +358,10 @@ def _search_pbn_equivalents(session, user) -> dict:
             ):
                 result["needs_auth"] = True
             except PraceSerwisoweException:
-                result["error"] = "PBN w trakcie prac serwisowych"
+                result["error"] = _("PBN w trakcie prac serwisowych")
             except Exception as e:
                 logger.warning("Błąd wyszukiwania PBN (%s): %s", axis, e)
-                result["error"] = f"Błąd wyszukiwania w PBN: {e}"
+                result["error"] = _("Błąd wyszukiwania w PBN: %(blad)s") % {"blad": e}
 
     wszystkie = [
         r

@@ -10,26 +10,37 @@ a pełny traceback trafia do GlitchTipa/Rollbara jako ostrzeżenie.
 import logging
 
 import requests
+from django.utils.translation import gettext_noop
 
 from bpp.zglaszanie_bledow import capture_exception
 
 logger = logging.getLogger(__name__)
 
 
+# Wzory komunikatów (msgid). Komunikat zapisuje się po polsku — tłumaczy go
+# przy wyświetlaniu ``progress.przetlumacz_komunikat``.
+WZOR_TIMEOUT = gettext_noop(
+    "%(zrodlo)s nie odpowiedział w wyznaczonym czasie (%(nazwa)s). "
+    "Spróbuj ponownie później."
+)
+WZOR_POLACZENIE = gettext_noop(
+    "Nie udało się połączyć z %(zrodlo)s (%(nazwa)s). Spróbuj ponownie "
+    "później; jeśli problem się powtarza, zgłoś go administratorowi."
+)
+WZOR_INNY = gettext_noop(
+    "Błąd podczas sprawdzania w %(zrodlo)s (%(nazwa)s). Szczegóły w logu serwera."
+)
+WZORY = (WZOR_TIMEOUT, WZOR_POLACZENIE, WZOR_INNY)
+
+
 def komunikat_bledu_polaczenia(zrodlo: str, exc: BaseException) -> str:
     """Zdanie dla redaktora: co się stało i co zrobić, z nazwą błędu."""
-    nazwa = type(exc).__name__
+    argumenty = {"zrodlo": zrodlo, "nazwa": type(exc).__name__}
     if isinstance(exc, requests.Timeout):
-        return (
-            f"{zrodlo} nie odpowiedział w wyznaczonym czasie ({nazwa}). "
-            "Spróbuj ponownie później."
-        )
+        return WZOR_TIMEOUT % argumenty
     if isinstance(exc, requests.ConnectionError):
-        return (
-            f"Nie udało się połączyć z {zrodlo} ({nazwa}). Spróbuj ponownie "
-            "później; jeśli problem się powtarza, zgłoś go administratorowi."
-        )
-    return f"Błąd podczas sprawdzania w {zrodlo} ({nazwa}). Szczegóły w logu serwera."
+        return WZOR_POLACZENIE % argumenty
+    return WZOR_INNY % argumenty
 
 
 def zglos_blad_polaczenia(zrodlo: str, exc: BaseException, **extra) -> str:

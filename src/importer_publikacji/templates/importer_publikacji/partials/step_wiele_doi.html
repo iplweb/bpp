@@ -1,7 +1,8 @@
+{% load i18n %}
 <div class="callout">
     <h4>
         <span class="fi-list"></span>
-        Import wielu DOI
+        {% translate "Import wielu DOI" %}
     </h4>
 
     <p>
@@ -10,17 +11,19 @@
            hx-target="#importer-wizard"
            hx-push-url="true">
             <span class="fi-arrow-left"></span>
-            Wybierz inne źródło
+            {% translate "Wybierz inne źródło" %}
         </a>
     </p>
 
     <p>
-        Wklej numery DOI — po jednym w linii, najwyżej
-        <strong>{{ limit }}</strong> w jednym zleceniu. Dane każdej pracy
-        zostaną pobrane z bazy CrossRef w tle, a system sprawdzi, czy praca
-        jest już w BPP i w PBN. Żaden rekord nie powstanie automatycznie:
-        każdą pracę otwierasz potem w kreatorze importu, poprawiasz
-        i dopiero wtedy klikasz „Utwórz publikację”.
+        {% blocktranslate trimmed %}
+            Wklej numery DOI — po jednym w linii, najwyżej
+            <strong>{{ limit }}</strong> w jednym zleceniu. Dane każdej pracy
+            zostaną pobrane z bazy CrossRef w tle, a system sprawdzi, czy praca
+            jest już w BPP i w PBN. Żaden rekord nie powstanie automatycznie:
+            każdą pracę otwierasz potem w kreatorze importu, poprawiasz
+            i dopiero wtedy klikasz „Utwórz publikację”.
+        {% endblocktranslate %}
     </p>
 
     <form method="post"
@@ -32,30 +35,32 @@
         </label>
         {{ form.lista_doi }}
         <p class="help-text">
-            Można wkleić sam numer (10.1234/abcd.2025.17) albo adres
-            (https://doi.org/10.1234/abcd.2025.17). Puste linie
-            i powtórzenia są pomijane, wielkość liter nie ma znaczenia.
+            {% blocktranslate trimmed %}
+                Można wkleić sam numer (10.1234/abcd.2025.17) albo adres
+                (https://doi.org/10.1234/abcd.2025.17). Puste linie
+                i powtórzenia są pomijane, wielkość liter nie ma znaczenia.
+            {% endblocktranslate %}
         </p>
         {% for error in form.lista_doi.errors %}
             <p class="help-text" style="color: var(--bpp-tekst-blad, red);">{{ error }}</p>
         {% endfor %}
         <button type="submit" class="button">
             <span class="fi-magnifying-glass"></span>
-            Pobierz dane
+            {% translate "Pobierz dane" %}
         </button>
     </form>
 </div>
 
 {% if ostatnie_paczki %}
     <div class="callout secondary" id="wiele-doi-ostatnie">
-        <h5>Ostatnie listy DOI</h5>
+        <h5>{% translate "Ostatnie listy DOI" %}</h5>
         <table class="hover">
             <thead>
                 <tr>
-                    <th>Nr paczki</th>
-                    <th>Data</th>
-                    <th>Liczba pozycji</th>
-                    <th>Utworzył</th>
+                    <th>{% translate "Nr paczki" %}</th>
+                    <th>{% translate "Data" %}</th>
+                    <th>{% translate "Liczba pozycji" %}</th>
+                    <th>{% translate "Utworzył" %}</th>
                     <th></th>
                 </tr>
             </thead>
@@ -69,7 +74,7 @@
                         <td>
                             <a class="button tiny"
                                href="{% url 'importer_publikacji:batch-detail' batch_id=paczka.pk %}">
-                                Otwórz
+                                {% translate "Otwórz" %}
                             </a>
                         </td>
                     </tr>
