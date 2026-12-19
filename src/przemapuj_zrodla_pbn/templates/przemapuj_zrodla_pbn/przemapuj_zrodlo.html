@@ -3,7 +3,7 @@
 {% load prace %}
 {% load crispy_forms_tags bpp_formdefaults %}
 
-{% block title %}Przemapowanie źródła - {{ zrodlo }}{% endblock %}
+{% block title %}{% translate "Przemapowanie źródła" %} - {{ zrodlo }}{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
@@ -20,15 +20,15 @@
 {% block content %}
 <div class="row">
     <div class="medium-12 columns">
-        <h1>Przemapowanie źródła</h1>
+        <h1>{% translate "Przemapowanie źródła" %}</h1>
 
         <div class="callout secondary">
             <h4>{{ zrodlo }}</h4>
             <ul>
                 <li><strong>ISSN:</strong> {{ zrodlo.issn|default:"-" }}</li>
                 <li><strong>E-ISSN:</strong> {{ zrodlo.e_issn|default:"-" }}</li>
-                <li><strong>Status PBN:</strong> <span class="label alert">{{ zrodlo.pbn_uid.status }}</span></li>
-                <li><strong>Liczba rekordów:</strong> {{ liczba_rekordow }}</li>
+                <li><strong>{% translate "Status PBN:" %}</strong> <span class="label alert">{{ zrodlo.pbn_uid.status }}</span></li>
+                <li><strong>{% translate "Liczba rekordów:" %}</strong> {{ liczba_rekordow }}</li>
             </ul>
         </div>
 
@@ -40,14 +40,16 @@
 
             {% if not liczba_rekordow %}
                 <div class="callout warning">
-                    <p><span class="fi-info"></span> To źródło nie ma już żadnych prac — nie ma czego przemapowywać.</p>
+                    <p><span class="fi-info"></span> {% translate "To źródło nie ma już żadnych prac — nie ma czego przemapowywać." %}</p>
                 </div>
             {% endif %}
 
-            <h3>Wybierz źródło docelowe</h3>
+            <h3>{% translate "Wybierz źródło docelowe" %}</h3>
             <p>
+                {% blocktranslate trimmed %}
                 Kliknij <strong>„Wybierz”</strong> przy źródle, do którego mają trafić prace.
                 Najpierw zobaczysz podgląd — nic nie zmieni się, dopóki go nie potwierdzisz.
+                {% endblocktranslate %}
             </p>
 
             {% for grupa in grupy %}
@@ -67,9 +69,9 @@
                 {% if grupa.zwijana %}</details>{% else %}</div>{% endif %}
             {% empty %}
                 <div class="callout">
-                    <p>Nie znaleziono podobnych źródeł ani w BPP, ani w PBN.</p>
+                    <p>{% translate "Nie znaleziono podobnych źródeł ani w BPP, ani w PBN." %}</p>
                     {% if liczba_rekordow %}
-                    <p><a href="{% url 'przemapuj_zrodlo:przemapuj' zrodlo.slug %}">Przemapuj prace na dowolne źródło w BPP</a></p>
+                    <p><a href="{% url 'przemapuj_zrodlo:przemapuj' zrodlo.slug %}">{% translate "Przemapuj prace na dowolne źródło w BPP" %}</a></p>
                     {% endif %}
                 </div>
             {% endfor %}
@@ -78,20 +80,20 @@
 
             <div class="button-group">
                 <a href="{% url 'przemapuj_zrodla_pbn:lista_skasowanych_zrodel' %}" class="button secondary">
-                    <span class="fi-arrow-left"></span> Powrót do listy
+                    <span class="fi-arrow-left"></span> {% translate "Powrót do listy" %}
                 </a>
             </div>
 
             {% if historia %}
                 <hr>
-                <h3>Historia przemapowań</h3>
+                <h3>{% translate "Historia przemapowań" %}</h3>
                 <table class="hover">
                     <thead>
                         <tr>
-                            <th>Data</th>
-                            <th>Źródło nowe</th>
-                            <th>Liczba rekordów</th>
-                            <th>Wykonał</th>
+                            <th>{% translate "Data" %}</th>
+                            <th>{% translate "Źródło nowe" %}</th>
+                            <th>{% translate "Liczba rekordów" %}</th>
+                            <th>{% translate "Wykonał" %}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -110,14 +112,14 @@
         {% else %}
             <!-- Widok podglądu -->
             <div class="callout warning">
-                <h3>Podgląd zmian</h3>
-                <p>Poniżej znajduje się podgląd zmian, które zostaną wprowadzone:</p>
+                <h3>{% translate "Podgląd zmian" %}</h3>
+                <p>{% translate "Poniżej znajduje się podgląd zmian, które zostaną wprowadzone:" %}</p>
             </div>
 
             <div class="row">
                 <div class="medium-6 columns">
                     <div class="callout secondary preview-source-box">
-                        <h5><span class="fi-x-circle"></span> Ze źródła (SKASOWANE):</h5>
+                        <h5><span class="fi-x-circle"></span> {% translate "Ze źródła (SKASOWANE):" %}</h5>
                         <h6><strong>{{ zrodlo.nazwa }}</strong></h6>
 
                         <dl class="source-details">
@@ -133,20 +135,20 @@
                                     {% if zrodlo.pbn_uid.mniswId %}
                                         <span class="mnisw-id">{{ zrodlo.pbn_uid.mniswId }}</span>
                                     {% else %}
-                                        <span class="text-muted">brak</span>
+                                        <span class="text-muted">{% translate "brak" %}</span>
                                     {% endif %}
                                 </dd>
 
-                                <dt>Status PBN:</dt>
+                                <dt>{% translate "Status PBN:" %}</dt>
                                 <dd><span class="label alert">{{ zrodlo.pbn_uid.status }}</span></dd>
 
                                 {% if zrodlo.pbn_uid_id %}
-                                    <dt>Link PBN:</dt>
+                                    <dt>{% translate "Link PBN:" %}</dt>
                                     <dd>
                                         {% link_do_pbn zrodlo as pbn_url %}
                                         {% if pbn_url %}
                                         <a href="{{ pbn_url }}" target="_blank" class="button tiny">
-                                            <span class="fi-eye"></span> Zobacz w PBN
+                                            <span class="fi-eye"></span> {% translate "Zobacz w PBN" %}
                                         </a>
                                         {% endif %}
                                     </dd>
@@ -157,7 +159,7 @@
                 </div>
                 <div class="medium-6 columns">
                     <div class="callout success preview-source-box">
-                        <h5><span class="fi-check"></span> Do źródła (AKTYWNE):</h5>
+                        <h5><span class="fi-check"></span> {% translate "Do źródła (AKTYWNE):" %}</h5>
                         {% if zrodlo_nowe %}
                             <h6><strong>{{ zrodlo_nowe.nazwa }}</strong></h6>
 
@@ -174,20 +176,20 @@
                                         {% if zrodlo_nowe.pbn_uid.mniswId %}
                                             <span class="mnisw-id">{{ zrodlo_nowe.pbn_uid.mniswId }}</span>
                                         {% else %}
-                                            <span class="text-muted">brak</span>
+                                            <span class="text-muted">{% translate "brak" %}</span>
                                         {% endif %}
                                     </dd>
 
-                                    <dt>Status PBN:</dt>
+                                    <dt>{% translate "Status PBN:" %}</dt>
                                     <dd><span class="label success">{{ zrodlo_nowe.pbn_uid.status }}</span></dd>
 
                                     {% if zrodlo_nowe.pbn_uid_id %}
-                                        <dt>Link PBN:</dt>
+                                        <dt>{% translate "Link PBN:" %}</dt>
                                         <dd>
                                             {% link_do_pbn zrodlo_nowe as pbn_url %}
                                             {% if pbn_url %}
                                             <a href="{{ pbn_url }}" target="_blank" class="button tiny">
-                                                <span class="fi-eye"></span> Zobacz w PBN
+                                                <span class="fi-eye"></span> {% translate "Zobacz w PBN" %}
                                             </a>
                                             {% endif %}
                                         </dd>
@@ -196,7 +198,7 @@
                             </dl>
                         {% elif journal_docelowy %}
                             <h6><strong>{{ journal_docelowy.title }}</strong></h6>
-                            <p class="new-source-indicator">Nowe źródło zostanie utworzone w BPP</p>
+                            <p class="new-source-indicator">{% translate "Nowe źródło zostanie utworzone w BPP" %}</p>
 
                             <dl class="source-details">
                                 <dt>ISSN:</dt>
@@ -210,19 +212,19 @@
                                     {% if journal_docelowy.mniswId %}
                                         <span class="mnisw-id">{{ journal_docelowy.mniswId }}</span>
                                     {% else %}
-                                        <span class="text-muted">brak</span>
+                                        <span class="text-muted">{% translate "brak" %}</span>
                                     {% endif %}
                                 </dd>
 
-                                <dt>Status PBN:</dt>
+                                <dt>{% translate "Status PBN:" %}</dt>
                                 <dd><span class="label success">{{ journal_docelowy.status }}</span></dd>
 
-                                <dt>Link PBN:</dt>
+                                <dt>{% translate "Link PBN:" %}</dt>
                                 <dd>
                                     {% link_do_pbn journal_docelowy as pbn_url %}
                                     {% if pbn_url %}
                                     <a href="{{ pbn_url }}" target="_blank" class="button tiny">
-                                        <span class="fi-eye"></span> Zobacz w PBN
+                                        <span class="fi-eye"></span> {% translate "Zobacz w PBN" %}
                                     </a>
                                     {% endif %}
                                 </dd>
@@ -234,23 +236,23 @@
                 </div>
             </div>
 
-            <h4>Podsumowanie</h4>
+            <h4>{% translate "Podsumowanie" %}</h4>
             <ul>
-                <li>Liczba rekordów do przemapowania: <strong>{{ liczba_rekordow }}</strong></li>
+                <li>{% blocktranslate trimmed %}Liczba rekordów do przemapowania: <strong>{{ liczba_rekordow }}</strong>{% endblocktranslate %}</li>
                 {% if wysylka_do_pbn %}
-                <li>Wszystkie rekordy zostaną dodane do kolejki eksportu PBN</li>
+                <li>{% translate "Wszystkie rekordy zostaną dodane do kolejki eksportu PBN" %}</li>
                 {% endif %}
             </ul>
 
             {% if rekordy_przyklad %}
-                <h5>Przykładowe rekordy (pierwsze 10):</h5>
+                <h5>{% translate "Przykładowe rekordy (pierwsze 10):" %}</h5>
                 <ul>
                     {% for rekord in rekordy_przyklad %}
                         <li>{{ rekord.tytul_oryginalny|truncatewords:15 }} ({{ rekord.rok }})</li>
                     {% endfor %}
                 </ul>
                 {% if liczba_rekordow > 10 %}
-                    <p><em>...i {{ liczba_rekordow|add:"-10" }} więcej</em></p>
+                    <p><em>{% blocktranslate with reszta=liczba_rekordow|add:"-10" %}...i {{ reszta }} więcej{% endblocktranslate %}</em></p>
                 {% endif %}
             {% endif %}
 
@@ -263,16 +265,19 @@
                 </div>
 
                 <div class="callout alert">
-                    <p><span class="fi-alert"></span> <strong>Uwaga!</strong> Ta operacja jest nieodwracalna.
-                    Upewnij się, że wybrane źródło docelowe jest poprawne.</p>
+                    <p><span class="fi-alert"></span> <strong>{% translate "Uwaga!" %}</strong>
+                    {% blocktranslate trimmed %}
+                    Ta operacja jest nieodwracalna.
+                    Upewnij się, że wybrane źródło docelowe jest poprawne.
+                    {% endblocktranslate %}</p>
                 </div>
 
                 <div class="button-group">
                     <button type="submit" name="confirm" class="button success">
-                        <span class="fi-check"></span> Potwierdź i wykonaj przemapowanie
+                        <span class="fi-check"></span> {% translate "Potwierdź i wykonaj przemapowanie" %}
                     </button>
                     <a href="{% url 'przemapuj_zrodla_pbn:przemapuj_zrodlo' zrodlo.pk %}" class="button secondary">
-                        <span class="fi-x"></span> Anuluj
+                        <span class="fi-x"></span> {% translate "Anuluj" %}
                     </a>
                 </div>
             </form>

@@ -1,4 +1,5 @@
 import logging
+import re
 import tempfile
 import uuid
 
@@ -13,6 +14,7 @@ from django.urls import reverse
 from django.utils import timezone, translation
 from django.utils.decorators import method_decorator
 from django.utils.http import urlencode
+from django.utils.translation import gettext, gettext_lazy
 from django.views import View
 from django.views.generic import ListView
 from openpyxl import Workbook
@@ -43,24 +45,24 @@ from .usuwanie import pole_do_usuniecia, usun_w_bpp
 
 # All available comparison fields
 COMPARISON_FIELDS = {
-    "title": "Tytuł",
-    "year": "Rok",
+    "title": gettext_lazy("Tytuł"),
+    "year": gettext_lazy("Rok"),
     "doi": "DOI",
     "isbn": "ISBN",
     "issn": "ISSN",
     "url": "URL/WWW",
-    "authors": "Liczba autorów",
-    "volume": "Tom",
-    "pages": "Strony",
-    "publisher": "Wydawca",
-    "issue": "Numer zeszytu",
-    "conference": "Konferencja",
-    "keywords": "Słowa kluczowe",
-    "abstract": "Streszczenie",
-    "language": "Język",
-    "publication_place": "Miejsce wydania",
-    "series": "Seria wydawnicza",
-    "points": "Punkty",
+    "authors": gettext_lazy("Liczba autorów"),
+    "volume": gettext_lazy("Tom"),
+    "pages": gettext_lazy("Strony"),
+    "publisher": gettext_lazy("Wydawca"),
+    "issue": gettext_lazy("Numer zeszytu"),
+    "conference": gettext_lazy("Konferencja"),
+    "keywords": gettext_lazy("Słowa kluczowe"),
+    "abstract": gettext_lazy("Streszczenie"),
+    "language": gettext_lazy("Język"),
+    "publication_place": gettext_lazy("Miejsce wydania"),
+    "series": gettext_lazy("Seria wydawnicza"),
+    "points": gettext_lazy("Punkty"),
 }
 
 
@@ -82,6 +84,9 @@ POLA_SILNIKA = {
 }
 
 #: Etykiety różnic — jak dotąd w komparatorze (pola silnika → etykieta).
+#: Zwykłe polskie teksty, NIE tłumaczenia: tak zapisuje je przeliczenie
+#: w bazie i po nich dopasowuje różnice; na stronie tłumaczy je
+#: ``etykieta_do_wyswietlenia`` (FD#745).
 ETYKIETY_SILNIKA = {
     "tytul_oryginalny": "Tytuł",
     "rok": "Rok",
@@ -99,6 +104,31 @@ ETYKIETY_SILNIKA = {
     "slowa_kluczowe_eng": "Słowa kluczowe (ang.)",
     "jezyk": "Język",
 }
+
+
+#: Etykieta różnicy streszczenia z językiem, np. „Streszczenie (angielski)”.
+_STRESZCZENIE_W_JEZYKU = re.compile(r"Streszczenie \((?P<jezyk>.+)\)")
+
+
+def etykieta_do_wyswietlenia(etykieta, nazwy_jezykow=None):
+    """Etykieta różnicy zapisana przez przeliczenie (po polsku) w języku
+    interfejsu (FD#745). ``nazwy_jezykow`` — polska nazwa języka → nazwa
+    w języku interfejsu (dla etykiet streszczeń)."""
+    dopasowanie = _STRESZCZENIE_W_JEZYKU.fullmatch(etykieta)
+    if dopasowanie is not None:
+        jezyk = dopasowanie["jezyk"]
+        jezyk = (nazwy_jezykow or {}).get(jezyk, jezyk)
+        return gettext("Streszczenie (%(jezyk)s)") % {"jezyk": jezyk}
+    # Etykiety to polskie teksty z katalogu tłumaczeń (pola komparatora
+    # i silnika); nieznana etykieta zostaje bez zmian.
+    return gettext(etykieta)
+
+
+def _nazwy_jezykow():
+    """Polska nazwa języka → nazwa w języku interfejsu (słownik BPP)."""
+    from bpp.models import Jezyk
+
+    return {j.nazwa: str(j) for j in Jezyk.objects.all()}
 
 
 def _wartosc(tekst):
@@ -279,6 +309,7 @@ class PublicationComparisonView(ListView):
         # a nie osobno w każdym wierszu.
         uczelnia_linku = uczelnia or Uczelnia.objects.get_single_uczelnia_or_none()
         porownania = []
+        nazwy_jezykow = None
         for wiersz in wiersze:
             praca = prace.get((wiersz.typ, wiersz.rekord_id))
             if praca is None:
@@ -286,6 +317,15 @@ class PublicationComparisonView(ListView):
             differences = [
                 dict(r) for r in wiersz.roznice if r["key"] in enabled_fields
             ]
+            for roznica in differences:
+                # ``field`` zostaje polskie (po nim dopasowujemy strzałki).
+                if nazwy_jezykow is None and roznica["field"].startswith(
+                    "Streszczenie ("
+                ):
+                    nazwy_jezykow = _nazwy_jezykow()
+                roznica["etykieta"] = etykieta_do_wyswietlenia(
+                    roznica["field"], nazwy_jezykow
+                )
             self._dodaj_strzalki(
                 praca,
                 wiersz.typ,
@@ -355,7 +395,7 @@ class PublicationComparisonView(ListView):
             # Bieżąca wersja bez identyfikatora, a domyślnie wybrana byłaby
             # inna (przypięta) — strzałka zapisałaby nie to, co w tabeli.
             for roznica in roznice:
-                roznica["bez_strzalki"] = (
+                roznica["bez_strzalki"] = gettext(
                     "Bieżąca wersja tej publikacji w PBN nie ma identyfikatora, "
                     "a domyślnie „Wzbogać z PBN” wybrałoby inną (przypiętą na "
                     "profilu instytucji) — jeśli wartość pasuje, wpisz ją "
@@ -395,7 +435,7 @@ class PublicationComparisonView(ListView):
         elif wiersz.mozna_przeniesc and wiersz.zastepuje:
             # FD#739: zastąpienie streszczenia robi redaktor na ekranie
             # „Wzbogać z PBN”, gdzie widzi, co i czym zastępuje.
-            roznica["bez_strzalki"] = (
+            roznica["bez_strzalki"] = gettext(
                 "Streszczenie w BPP nie ma określonego języka — zastąpisz je "
                 "wersją z PBN na ekranie „Wzbogać z PBN” w formularzu rekordu."
             )
@@ -403,9 +443,10 @@ class PublicationComparisonView(ListView):
             # Opcja porządkująca przy zgodnym polu (FD#739) to nie różnica.
             roznica["bez_strzalki"] = self._czemu_bez_strzalki([wiersz])
         elif dane_formularza:
+            # Podpis przycisku w języku strony: z wiersza liczonego w nim.
             roznica["strzalka"] = {
                 **dane_formularza,
-                "opis": f"{wiersz.etykieta}: {wiersz.zrodlo}",
+                "opis": f"{w_formularzu.etykieta}: {w_formularzu.zrodlo}",
             }
 
     def _wiersze_pola(self, praca, dane, klucz):
@@ -444,7 +485,9 @@ class PublicationComparisonView(ListView):
         """Czy wiersz porównania dotyczy tej różnicy z przeliczenia. Różnice
         z przeliczeń sprzed FD#744 nie mają klucza wiersza — wtedy po
         etykiecie, którą porównujemy zawsze (wartości sprawdza wołający)."""
-        etykieta = ETYKIETY_SILNIKA.get(wiersz.klucz, wiersz.etykieta)
+        # Etykiety silnika są leniwe; różnice zapisało przeliczenie po polsku.
+        with translation.override(settings.LANGUAGE_CODE):
+            etykieta = str(ETYKIETY_SILNIKA.get(wiersz.klucz, wiersz.etykieta))
         # Etykieta zawiera np. język streszczenia — inny język w PBN przy tym
         # samym tekście to inna różnica niż pokazana w tabeli.
         if etykieta != roznica["field"]:
@@ -467,35 +510,40 @@ class PublicationComparisonView(ListView):
         if not kandydaci or any(
             _wartosc(w.zrodlo) == roznica["pbn_value"] for w in kandydaci
         ):
-            return None, "Rekord zmieniony po przeliczeniu, sprawdź porównanie."
-        return None, "Dane z PBN zmienione po przeliczeniu, sprawdź porównanie."
+            return None, gettext(
+                "Rekord zmieniony po przeliczeniu, sprawdź porównanie."
+            )
+        return None, gettext(
+            "Dane z PBN zmienione po przeliczeniu, sprawdź porównanie."
+        )
 
     @staticmethod
     def _czemu_bez_strzalki(wiersze):
         """Krótkie wyjaśnienie, czemu przy różnicy nie ma strzałki: wartość
         z PBN, której BPP nie przyjmuje (np. adres doi.org w polu WWW), albo
         różnica, która po ujednoliceniu zapisu nie jest różnicą."""
-        uwagi = [w.uwaga for w in wiersze if w.rozni_sie and w.uwaga]
+        # Uwagi silnika są leniwe — tu dostają język strony.
+        uwagi = [str(w.uwaga) for w in wiersze if w.rozni_sie and w.uwaga]
         if uwagi:
             return " ".join(dict.fromkeys(uwagi))
-        uwagi = [w.uwaga for w in wiersze if w.uwaga]
+        uwagi = [str(w.uwaga) for w in wiersze if w.uwaga]
         if uwagi:
             return " ".join(dict.fromkeys(uwagi))
         if not wiersze:
             # Np. rozdział: PBN nie ma jego adresu, komparator pokazuje adres
             # książki nadrzędnej — tego nie przenosimy do rozdziału.
-            return (
+            return gettext(
                 "Tej wartości nie ma w danych samej pracy w PBN (pochodzi np. "
                 "z książki nadrzędnej) — jeśli pasuje, wpisz ją ręcznie."
             )
         if all(w.status == BRAK_W_ZRODLE for w in wiersze):
             # FD#744: puste pole w PBN to nie „inny zapis” — strzałka tylko
             # wpisuje wartości z PBN, niczego w BPP nie czyści.
-            return (
+            return gettext(
                 "W PBN to pole jest puste. Jeżeli wartości ma nie być, usuń ją ręcznie."
             )
         if all(not w.rozni_sie for w in wiersze):
-            return (
+            return gettext(
                 "Różni się tylko zapis (wielkość liter, odstępy, myślniki, "
                 "http/https) — to ta sama wartość, nie ma czego przenosić."
             )
@@ -577,7 +625,9 @@ class PublicationComparisonView(ListView):
             if wiersz.status == ZGODNE:
                 continue
             yield {
-                "field": ETYKIETY_SILNIKA.get(wiersz.klucz, wiersz.etykieta),
+                # Tekst, nie leniwe tłumaczenie: trafia do bazy (JSON), po
+                # polsku — przeliczenie liczy w języku domyślnym.
+                "field": str(ETYKIETY_SILNIKA.get(wiersz.klucz, wiersz.etykieta)),
                 # FD#744: który wiersz porównania — strzałka przenosi tylko
                 # jego (np. sam ISSN, bez e-ISSN).
                 "wiersz": wiersz.klucz,
@@ -714,17 +764,17 @@ class PublicationComparisonView(ListView):
         # Skoroszyt w trybie „tylko zapis”: wiersze idą od razu do pliku,
         # zamiast rosnąć w pamięci procesu WWW (setki MB przy dużej bazie).
         wb = Workbook(write_only=True)
-        ws = wb.create_sheet("Porównanie publikacji BPP-PBN")
+        ws = wb.create_sheet(gettext("Porównanie publikacji BPP-PBN"))
 
         headers = [
-            "Typ",
-            "ID BPP",
-            "ID PBN",
-            "Tytuł BPP",
-            "Rok",
-            "Pole",
-            "Wartość BPP",
-            "Wartość PBN",
+            gettext("Typ"),
+            gettext("ID BPP"),
+            gettext("ID PBN"),
+            gettext("Tytuł BPP"),
+            gettext("Rok"),
+            gettext("Pole"),
+            gettext("Wartość BPP"),
+            gettext("Wartość PBN"),
         ]
         # W tym trybie szerokości kolumn trzeba podać przed pierwszym wierszem.
         for litera, szerokosc in zip(
@@ -747,7 +797,8 @@ class PublicationComparisonView(ListView):
 
         # Add data: wszystkie prace z wybranego zakresu (nie jedna strona),
         # prosto z tabeli wyników — bez zapytań na pracę.
-        typy = dict(RoznicaPublikacjiPBN.TYPY)
+        typy = {typ: gettext(nazwa) for typ, nazwa in RoznicaPublikacjiPBN.TYPY}
+        nazwy_jezykow = _nazwy_jezykow()
         for wiersz in wiersze.iterator(chunk_size=2000):
             for diff in wiersz.roznice:
                 if diff["key"] not in enabled_fields:
@@ -760,7 +811,7 @@ class PublicationComparisonView(ListView):
                             wiersz.pbn_uid_id,
                             wiersz.tytul[:100],
                             wiersz.rok,
-                            diff["field"],
+                            etykieta_do_wyswietlenia(diff["field"], nazwy_jezykow),
                             diff["bpp_value"],
                             diff["pbn_value"],
                         ]
@@ -846,15 +897,20 @@ class PrzeliczView(View):
             KomparatorPublikacjiMeta.get_instance()
             meta = KomparatorPublikacjiMeta.objects.select_for_update().get(pk=1)
             if przeliczanie_w_toku(meta):
-                messages.info(request, "Przeliczanie już trwa — poniżej jego postęp.")
+                messages.info(
+                    request, gettext("Przeliczanie już trwa — poniżej jego postęp.")
+                )
                 return redirect(
                     "komparator_publikacji_pbn:task_status", task_id=meta.task_id
                 )
             if not pbn_data_fresh:
                 messages.error(
                     request,
-                    f"Nie można przeliczyć porównania: {pbn_stale_message}. "
-                    "Pobierz aktualne dane z PBN.",
+                    gettext(
+                        "Nie można przeliczyć porównania: %(powod)s. "
+                        "Pobierz aktualne dane z PBN."
+                    )
+                    % {"powod": pbn_stale_message},
                 )
                 return redirect("komparator_publikacji_pbn:comparison_list")
 
@@ -887,11 +943,19 @@ class PrzeliczView(View):
             # Np. niedostępny broker: bez tego status „w trakcie” blokowałby
             # ponowne uruchomienie, choć żadne zadanie nie ruszyło.
             logger.exception("Nie udało się uruchomić przeliczania komparatora")
-            opis = f"Nie udało się uruchomić zadania w tle: {e}"
+            # Do bazy po polsku (stan komparatora), komunikat w języku strony.
+            with translation.override(settings.LANGUAGE_CODE):
+                opis = gettext("Nie udało się uruchomić zadania w tle: %(blad)s") % {
+                    "blad": e
+                }
             KomparatorPublikacjiMeta.objects.filter(pk=1, task_id=task_id).update(
                 status=KomparatorPublikacjiMeta.STATUS_ERROR, ostatni_blad=opis
             )
-            messages.error(request, opis)
+            messages.error(
+                request,
+                gettext("Nie udało się uruchomić zadania w tle: %(blad)s")
+                % {"blad": e},
+            )
             return redirect("komparator_publikacji_pbn:comparison_list")
 
         return redirect("komparator_publikacji_pbn:task_status", task_id=task_id)
@@ -920,8 +984,10 @@ class TaskStatusView(View):
             # Nieznane albo zastąpione zadanie — aktualny stan jest na liście.
             messages.info(
                 request,
-                "To przeliczanie zostało zastąpione nowszym albo już nie "
-                "istnieje — poniżej aktualny stan.",
+                gettext(
+                    "To przeliczanie zostało zastąpione nowszym albo już nie "
+                    "istnieje — poniżej aktualny stan."
+                ),
             )
             return self._na_liste(request)
 
@@ -941,8 +1007,11 @@ class TaskStatusView(View):
         else:
             messages.success(
                 request,
-                f"Porównywanie zakończone. Porównano prac: {meta.liczba_prac}, "
-                f"z różnicami: {meta.liczba_z_roznicami}.",
+                gettext(
+                    "Porównywanie zakończone. Porównano prac: %(prac)s, "
+                    "z różnicami: %(z_roznicami)s."
+                )
+                % {"prac": meta.liczba_prac, "z_roznicami": meta.liczba_z_roznicami},
             )
             return self._na_liste(request)
 
@@ -974,7 +1043,7 @@ class UstawWBppView(View):
         typ = request.POST.get("typ")
         rekord_id = request.POST.get("rekord", "")
         if typ not in RODZAJE_PRAC or not rekord_id.isdigit():
-            raise Http404("Nie ma takiej pracy.")
+            raise Http404(gettext("Nie ma takiej pracy."))
         model = RODZAJE_PRAC[typ]
         model_admin = admin.site._registry[model]
         klucz = request.POST.get("klucz", "")
@@ -993,9 +1062,11 @@ class UstawWBppView(View):
             # przenosiłby kilka wierszy naraz, z domyślnej wersji PBN.
             messages.error(
                 request,
-                "Nic nie zmieniono: lista różnic była otwarta przed "
-                "aktualizacją systemu. Odśwież stronę i kliknij strzałkę "
-                "jeszcze raz.",
+                gettext(
+                    "Nic nie zmieniono: lista różnic była otwarta przed "
+                    "aktualizacją systemu. Odśwież stronę i kliknij strzałkę "
+                    "jeszcze raz."
+                ),
             )
             return self._powrot(request, typ, rekord_id)
         if request.POST.get("akcja") == "usun":
@@ -1007,39 +1078,51 @@ class UstawWBppView(View):
         # (w tej samej wersji, którą pokazywała tabela).
         praca = model.objects.filter(pk=rekord_id).first()
         if praca is not None and klucz in POLA_WZBOGACANIA:
-            dane = zrodla.pobierz_z_pbn(
-                praca,
-                Uczelnia.objects.get_for_request(request),
-                wersja=request.POST.get("wersja") or "",
-            )
-            wiersze = (
-                [
-                    w
-                    for w in porownaj(
-                        praca, dane.publikacja, pola=list(POLA_WZBOGACANIA[klucz])
-                    )
-                    if w.klucz == klucz_wiersza
-                ]
-                if dane.publikacja is not None
-                else None
-            )
-            if wiersze and not any(w.rozni_sie for w in wiersze):
-                oznacz_ustawione(
-                    int(przebieg),
-                    typ,
-                    praca.pk,
-                    klucz,
-                    klucz_wiersza,
-                    ETYKIETY_SILNIKA.get(klucz_wiersza, wiersze[0].etykieta),
-                    nowa_wartosc=_wartosc(wiersze[0].bpp),
+            # W języku przeliczenia (FD#745): etykieta i nowa wartość trafiają
+            # do wyników zapisanych po polsku (np. nazwa języka) i są potem
+            # porównywane z wierszami liczonymi po polsku.
+            with translation.override(settings.LANGUAGE_CODE):
+                self._oznacz_jesli_ustawione(
+                    request, praca, typ, klucz, klucz_wiersza, przebieg
                 )
         return self._powrot(request, typ, rekord_id)
+
+    @staticmethod
+    def _oznacz_jesli_ustawione(request, praca, typ, klucz, klucz_wiersza, przebieg):
+        """Oznacz różnicę jako ustawioną, jeśli kliknięty wiersz pola jest
+        teraz zgodny z PBN (w tej samej wersji, którą pokazywała tabela)."""
+        dane = zrodla.pobierz_z_pbn(
+            praca,
+            Uczelnia.objects.get_for_request(request),
+            wersja=request.POST.get("wersja") or "",
+        )
+        wiersze = (
+            [
+                w
+                for w in porownaj(
+                    praca, dane.publikacja, pola=list(POLA_WZBOGACANIA[klucz])
+                )
+                if w.klucz == klucz_wiersza
+            ]
+            if dane.publikacja is not None
+            else None
+        )
+        if wiersze and not any(w.rozni_sie for w in wiersze):
+            oznacz_ustawione(
+                int(przebieg),
+                typ,
+                praca.pk,
+                klucz,
+                klucz_wiersza,
+                str(ETYKIETY_SILNIKA.get(klucz_wiersza, wiersze[0].etykieta)),
+                nowa_wartosc=_wartosc(wiersze[0].bpp),
+            )
 
     @staticmethod
     def _usun(request, model_admin, typ, rekord_id, klucz, wybor):
         """„Usuń w BPP”: pole puste w PBN, a wypełnione w BPP (FD#744)."""
         if klucz not in POLA_WZBOGACANIA:
-            raise Http404("Nie ma takiego pola.")
+            raise Http404(gettext("Nie ma takiego pola."))
         praca = model_admin._wzbogacany_rekord(request, rekord_id, zrodla.PBN)
         wersja = request.POST.get("wersja") or ""
         dane = zrodla.pobierz_z_pbn(
@@ -1062,20 +1145,25 @@ class UstawWBppView(View):
             return
         messages.success(
             request,
-            f"Usunięto z rekordu: {etykieta} (w PBN to pole jest puste). "
-            "Zmiana jest w historii rekordu.",
+            gettext(
+                "Usunięto z rekordu: %(pole)s (w PBN to pole jest puste). "
+                "Zmiana jest w historii rekordu."
+            )
+            % {"pole": etykieta},
         )
         klucz_wiersza = wybor.partition(":")[0]
-        oznacz_ustawione(
-            int(request.POST["przebieg"]),
-            typ,
-            praca.pk,
-            klucz,
-            klucz_wiersza,
-            ETYKIETY_SILNIKA.get(klucz_wiersza, etykieta),
-            nowa_wartosc="",
-            usunieto=True,
-        )
+        # Etykieta po polsku, jak w wynikach przeliczenia (FD#745).
+        with translation.override(settings.LANGUAGE_CODE):
+            oznacz_ustawione(
+                int(request.POST["przebieg"]),
+                typ,
+                praca.pk,
+                klucz,
+                klucz_wiersza,
+                str(ETYKIETY_SILNIKA.get(klucz_wiersza, etykieta)),
+                nowa_wartosc="",
+                usunieto=True,
+            )
 
     @staticmethod
     def _powrot(request, typ, rekord_id):

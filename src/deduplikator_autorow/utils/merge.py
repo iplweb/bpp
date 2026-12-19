@@ -9,6 +9,7 @@ from collections import defaultdict
 
 from django.contrib.contenttypes.models import ContentType
 from django.db import transaction
+from django.utils.translation import gettext_noop
 
 from bpp.models import Autor
 from bpp.models.soft_delete import manager_z_koszem, operacja_kosza
@@ -362,8 +363,10 @@ def _prace_autora(autor, authorship_models, simple_models):
     return prace
 
 
-BLAD_SCALANIA_Z_SAMYM_SOBA = "Nie można scalić autora z nim samym."
-BLAD_DUPLIKAT_JUZ_W_KOSZU = (
+# Zapisywane po polsku (wynik trafia też do logów); widok tłumaczy je
+# przy wyświetlaniu — patrz ``views.merge.BLEDY_DO_TLUMACZENIA``.
+BLAD_SCALANIA_Z_SAMYM_SOBA = gettext_noop("Nie można scalić autora z nim samym.")
+BLAD_DUPLIKAT_JUZ_W_KOSZU = gettext_noop(
     "Jeden z autorów został w międzyczasie scalony lub usunięty (np. w innej "
     "karcie albo przez inną osobę). Odśwież stronę."
 )

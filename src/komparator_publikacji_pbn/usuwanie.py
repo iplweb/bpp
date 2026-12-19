@@ -2,8 +2,11 @@
 w PBN, a wypełnione w BPP — redaktor może je wyczyścić jednym kliknięciem,
 z wpisem w historii rekordu, zamiast robić to ręcznie w formularzu."""
 
+from django.conf import settings
 from django.core.exceptions import FieldDoesNotExist
 from django.db import models, transaction
+from django.utils import translation
+from django.utils.translation import gettext
 
 from bpp.wersjonowanie import zmiana_rekordu
 from importer_publikacji.wzbogacanie import zrodla
@@ -39,7 +42,7 @@ def usun_w_bpp(request, model_admin, rekord_id, dane, wersja, pola, wybor):
     w PBN i że wartości są nadal takie, jak na liście (token). Zwraca
     ``(etykieta, "")`` po usunięciu albo ``("", powód)``."""
     klucz, _, token = wybor.partition(":")
-    zmieniony = (
+    zmieniony = gettext(
         "Nic nie zmieniono: rekord albo dane w PBN zmieniły się od "
         "wyświetlenia listy — przelicz porównanie."
     )
@@ -59,10 +62,15 @@ def usun_w_bpp(request, model_admin, rekord_id, dane, wersja, pola, wybor):
             return "", zmieniony
         pole = pole_do_usuniecia(obj, wiersz)
         if pole is None:
-            return "", "Tego pola nie da się usunąć z listy — popraw je w rekordzie."
-        komentarz = (
-            f"Usunięto w komparatorze PBN (w PBN to pole jest puste): {wiersz.etykieta}"
-        )
+            return "", gettext(
+                "Tego pola nie da się usunąć z listy — popraw je w rekordzie."
+            )
+        # Historia rekordu zawsze po polsku (FD#745).
+        with translation.override(settings.LANGUAGE_CODE):
+            komentarz = (
+                "Usunięto w komparatorze PBN (w PBN to pole jest puste): "
+                f"{wiersz.etykieta}"
+            )
         with zmiana_rekordu(request.user, obj, komentarz):
             # Pusta wartość jak z formularza rekordu: None tylko w polu null.
             setattr(obj, pole.name, None if pole.null else "")

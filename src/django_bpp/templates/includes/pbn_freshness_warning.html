@@ -13,7 +13,7 @@
         <p>{{ pbn_stale_message }}</p>
     {% endif %}
     {% if pbn_last_download %}
-    <p><strong>Ostatnie pobranie:</strong> {{ pbn_last_download|date:"Y-m-d H:i" }}</p>
+    <p><strong>{% translate "Ostatnie pobranie:" %}</strong> {{ pbn_last_download|date:"Y-m-d H:i" }}</p>
     {% endif %}
     {% if custom_message %}
     <p>{{ custom_message }}</p>

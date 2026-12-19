@@ -7,6 +7,8 @@ from django.contrib.postgres.search import TrigramSimilarity
 from django.db import models, transaction
 from django.db.models import Count, ProtectedError, Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy, ngettext
 from pbn_client.const import ACTIVE, DELETED
 
 from bpp.models import Rekord, Rodzaj_Zrodla, Uczelnia, Wydawnictwo_Ciagle, Zrodlo
@@ -477,27 +479,33 @@ def _rodzaj_czasopisma():
 _GRUPY_DOPASOWAN = [
     (
         "najlepsze",
-        "Najlepsze dopasowania",
-        "Zgadza się ISSN i nazwa, a czasopismo jest na liście ministerstwa "
-        "(ma MNISW ID).",
+        gettext_lazy("Najlepsze dopasowania"),
+        gettext_lazy(
+            "Zgadza się ISSN i nazwa, a czasopismo jest na liście ministerstwa "
+            "(ma MNISW ID)."
+        ),
         "fi-star",
         "match-type-best",
         False,
     ),
     (
         "dobre",
-        "Dobre dopasowania",
-        "Zgadza się ISSN albo początek nazwy, albo nazwa jest bardzo podobna "
-        "i czasopismo ma MNISW ID.",
+        gettext_lazy("Dobre dopasowania"),
+        gettext_lazy(
+            "Zgadza się ISSN albo początek nazwy, albo nazwa jest bardzo podobna "
+            "i czasopismo ma MNISW ID."
+        ),
         "fi-check",
         "match-type-good",
         False,
     ),
     (
         "akceptowalne",
-        "Akceptowalne dopasowania",
-        "Tylko podobna nazwa (co najmniej w połowie), bez zgodnego ISSN — to "
-        "może być zupełnie inne czasopismo, sprawdź je przed wyborem.",
+        gettext_lazy("Akceptowalne dopasowania"),
+        gettext_lazy(
+            "Tylko podobna nazwa (co najmniej w połowie), bez zgodnego ISSN — to "
+            "może być zupełnie inne czasopismo, sprawdź je przed wyborem."
+        ),
         "fi-info",
         "match-type-acceptable",
         True,
@@ -505,9 +513,9 @@ _GRUPY_DOPASOWAN = [
 ]
 
 _OPISY_DOPASOWANIA = {
-    "ISSN+NAZWA": "ISSN i nazwa",
+    "ISSN+NAZWA": gettext_lazy("ISSN i nazwa"),
     "ISSN": "ISSN",
-    "PREFIX": "początek nazwy",
+    "PREFIX": gettext_lazy("początek nazwy"),
 }
 
 
@@ -523,7 +531,7 @@ def _pozycja(typ, obiekt, dopasowanie, podobienstwo):
         "e_issn": obiekt.eissn if journal else obiekt.e_issn,
         "mnisw_id": pbn.mniswId if pbn else None,
         "dopasowanie": _OPISY_DOPASOWANIA.get(dopasowanie)
-        or f"podobna nazwa ({podobienstwo:.0%})",
+        or _("podobna nazwa (%(procent)s)") % {"procent": f"{podobienstwo:.0%}"},
     }
 
 
@@ -586,7 +594,9 @@ def _zrodlo_docelowe(request, form):
         zrodlo_nowe = form.cleaned_data["zrodlo_docelowe"]
         if zrodlo_nowe.pbn_uid and zrodlo_nowe.pbn_uid.status == DELETED:
             raise BladPrzemapowania(
-                "Nie można przemapować na źródło, które również jest skasowane w PBN!"
+                _(
+                    "Nie można przemapować na źródło, które również jest skasowane w PBN!"
+                )
             )
         return zrodlo_nowe
 
@@ -596,18 +606,22 @@ def _zrodlo_docelowe(request, form):
     )
     if journal.status == DELETED:
         raise BladPrzemapowania(
-            "Nie można przemapować na źródło, które również jest skasowane w PBN!"
+            _("Nie można przemapować na źródło, które również jest skasowane w PBN!")
         )
     if Zrodlo.objects.filter(pbn_uid=journal).exists():
         raise BladPrzemapowania(
-            "Źródło z tego czasopisma PBN właśnie zostało dodane do BPP — wybierz "
-            "je z listy."
+            _(
+                "Źródło z tego czasopisma PBN właśnie zostało dodane do BPP — "
+                "wybierz je z listy."
+            )
         )
     rodzaj = _rodzaj_czasopisma()
     if rodzaj is None:
         raise BladPrzemapowania(
-            "Nie można utworzyć źródła z czasopisma PBN: w słowniku rodzajów "
-            "źródeł nie ma pozycji „periodyk”."
+            _(
+                "Nie można utworzyć źródła z czasopisma PBN: w słowniku rodzajów "
+                "źródeł nie ma pozycji „periodyk”."
+            )
         )
     return _utworz_zrodlo_z_journala(request, journal, rodzaj)
 
@@ -663,7 +677,9 @@ def _dodaj_rekordy_do_kolejki_pbn(request, rekordy_do_wyslania):
                 f"(rekord pk={original_rekord.pk})",
                 logger=logger,
             )
-            bledy_pbn.append(f"Rekord {original_rekord.pk}: {str(e)}")
+            bledy_pbn.append(
+                _("Rekord %(pk)s: %(blad)s") % {"pk": original_rekord.pk, "blad": e}
+            )
     return sukces_pbn, bledy_pbn
 
 
@@ -677,7 +693,7 @@ def _obsluz_confirm(request, zrodlo, form):
             )
             if not rekordy_do_wyslania:
                 raise BladPrzemapowania(
-                    "To źródło nie ma już żadnych prac — nie ma czego przemapowywać."
+                    _("To źródło nie ma już żadnych prac — nie ma czego przemapowywać.")
                 )
             wstrzymaj_wysylke(rekordy_do_wyslania)
             zrodlo_nowe = _zrodlo_docelowe(request, form)
@@ -721,36 +737,54 @@ def _obsluz_confirm(request, zrodlo, form):
             if form.cleaned_data["typ_wyboru"] == PrzeMapowanieZrodlaForm.TYP_JOURNAL:
                 messages.info(
                     request,
-                    f'Utworzono nowe źródło "{zrodlo_nowe.nazwa}" na podstawie '
-                    "danych z PBN.",
+                    _('Utworzono nowe źródło "%(nazwa)s" na podstawie danych z PBN.')
+                    % {"nazwa": zrodlo_nowe.nazwa},
                 )
-            messages.success(
-                request,
-                f"Pomyślnie przemapowano {liczba_rekordow_updated} rekordów "
-                f'ze źródła "{zrodlo}" do źródła "{zrodlo_nowe}".'
-                + (
-                    f" Dodano {sukces_pbn} rekordów do kolejki eksportu PBN."
-                    if sukces_pbn
-                    else ""
-                ),
-            )
+            komunikat = ngettext(
+                'Pomyślnie przemapowano %(liczba)s rekord ze źródła "%(stare)s" '
+                'do źródła "%(nowe)s".',
+                'Pomyślnie przemapowano %(liczba)s rekordów ze źródła "%(stare)s" '
+                'do źródła "%(nowe)s".',
+                liczba_rekordow_updated,
+            ) % {
+                "liczba": liczba_rekordow_updated,
+                "stare": zrodlo,
+                "nowe": zrodlo_nowe,
+            }
+            if sukces_pbn:
+                komunikat += " " + ngettext(
+                    "Dodano %(liczba)s rekord do kolejki eksportu PBN.",
+                    "Dodano %(liczba)s rekordów do kolejki eksportu PBN.",
+                    sukces_pbn,
+                ) % {"liczba": sukces_pbn}
+            messages.success(request, komunikat)
 
             if bledy_pbn:
                 messages.warning(
                     request,
-                    f"Wystąpiły błędy przy dodawaniu {len(bledy_pbn)} rekordów do kolejki PBN. "
-                    f"Szczegóły: {'; '.join(bledy_pbn[:5])}",
+                    ngettext(
+                        "Wystąpiły błędy przy dodawaniu %(liczba)s rekordu do "
+                        "kolejki PBN. Szczegóły: %(szczegoly)s",
+                        "Wystąpiły błędy przy dodawaniu %(liczba)s rekordów do "
+                        "kolejki PBN. Szczegóły: %(szczegoly)s",
+                        len(bledy_pbn),
+                    )
+                    % {"liczba": len(bledy_pbn), "szczegoly": "; ".join(bledy_pbn[:5])},
                 )
 
             return redirect("przemapuj_zrodla_pbn:lista_skasowanych_zrodel")
 
     except (BladPrzemapowania, TrwaWysylkaDoPBN) as e:
         komunikat = str(e)
-        messages.error(request, f"Nie przemapowano źródła: {komunikat}")
+        messages.error(
+            request, _("Nie przemapowano źródła: %(blad)s") % {"blad": komunikat}
+        )
         return redirect("przemapuj_zrodla_pbn:przemapuj_zrodlo", zrodlo_id=zrodlo.pk)
     except Exception as e:
         capture_exception(sys.exc_info())
-        messages.error(request, f"Wystąpił błąd podczas przemapowania: {str(e)}")
+        messages.error(
+            request, _("Wystąpił błąd podczas przemapowania: %(blad)s") % {"blad": e}
+        )
 
     return None
 
@@ -762,7 +796,9 @@ def _obsluz_preview(request, zrodlo, form, liczba_rekordow, sugerowane):
     journal_docelowy = None
     if typ_wyboru == PrzeMapowanieZrodlaForm.TYP_JOURNAL:
         journal_docelowy = Journal.objects.get(pk=form.cleaned_data["journal_docelowy"])
-        zrodlo_nowe_nazwa = f"{journal_docelowy.title} (NOWE ze źródła PBN)"
+        zrodlo_nowe_nazwa = _("%(tytul)s (NOWE ze źródła PBN)") % {
+            "tytul": journal_docelowy.title
+        }
         zrodlo_nowe = None  # Będzie utworzone dopiero po zatwierdzeniu
     else:
         zrodlo_nowe = form.cleaned_data["zrodlo_docelowe"]
@@ -795,7 +831,8 @@ def przemapuj_zrodlo(request, zrodlo_id):
     # Sprawdź czy źródło jest faktycznie skasowane w PBN
     if not zrodlo.pbn_uid or zrodlo.pbn_uid.status != DELETED:
         messages.error(
-            request, "To źródło nie jest skasowane w PBN. Nie można go przemapować."
+            request,
+            _("To źródło nie jest skasowane w PBN. Nie można go przemapować."),
         )
         return redirect("przemapuj_zrodla_pbn:lista_skasowanych_zrodel")
 
@@ -853,7 +890,7 @@ def usun_zrodlo(request, zrodlo_id):
     # Sprawdź czy źródło jest faktycznie skasowane w PBN
     if not zrodlo.pbn_uid or zrodlo.pbn_uid.status != DELETED:
         messages.error(
-            request, "To źródło nie jest skasowane w PBN. Nie można go usunąć."
+            request, _("To źródło nie jest skasowane w PBN. Nie można go usunąć.")
         )
         return redirect("przemapuj_zrodla_pbn:lista_skasowanych_zrodel")
 
@@ -866,17 +903,30 @@ def usun_zrodlo(request, zrodlo_id):
     if liczba_rekordow > 0:
         messages.error(
             request,
-            f"To źródło ma {liczba_rekordow} rekordów. "
-            f"Nie można usunąć źródła z rekordami. Użyj funkcji przemapowania.",
+            ngettext(
+                "To źródło ma %(liczba)s rekord. Nie można usunąć źródła "
+                "z rekordami. Użyj funkcji przemapowania.",
+                "To źródło ma %(liczba)s rekordów. Nie można usunąć źródła "
+                "z rekordami. Użyj funkcji przemapowania.",
+                liczba_rekordow,
+            )
+            % {"liczba": liczba_rekordow},
         )
         return redirect("przemapuj_zrodla_pbn:lista_skasowanych_zrodel")
 
     if liczba_w_koszu > 0:
         messages.error(
             request,
-            f"Źródła nie można usunąć — używa go {liczba_w_koszu} publikacji "
-            f"w koszu. Przemapuj je na inne źródło (przywróć je z kosza) albo "
-            f"usuń je z kosza trwale, a potem usuń źródło.",
+            ngettext(
+                "Źródła nie można usunąć — używa go %(liczba)s publikacja "
+                "w koszu. Przemapuj ją na inne źródło (przywróć ją z kosza) albo "
+                "usuń ją z kosza trwale, a potem usuń źródło.",
+                "Źródła nie można usunąć — używa go %(liczba)s publikacji "
+                "w koszu. Przemapuj je na inne źródło (przywróć je z kosza) albo "
+                "usuń je z kosza trwale, a potem usuń źródło.",
+                liczba_w_koszu,
+            )
+            % {"liczba": liczba_w_koszu},
         )
         return redirect("przemapuj_zrodla_pbn:lista_skasowanych_zrodel")
 
@@ -909,7 +959,8 @@ def usun_zrodlo(request, zrodlo_id):
 
                 messages.success(
                     request,
-                    f'Pomyślnie usunięto źródło "{nazwa_zrodla}" z systemu BPP.',
+                    _('Pomyślnie usunięto źródło "%(nazwa)s" z systemu BPP.')
+                    % {"nazwa": nazwa_zrodla},
                 )
                 return redirect("przemapuj_zrodla_pbn:lista_skasowanych_zrodel")
 
@@ -920,7 +971,9 @@ def usun_zrodlo(request, zrodlo_id):
             return redirect("przemapuj_zrodla_pbn:lista_skasowanych_zrodel")
         except Exception as e:
             capture_exception(sys.exc_info())
-            messages.error(request, f"Wystąpił błąd podczas usuwania: {str(e)}")
+            messages.error(
+                request, _("Wystąpił błąd podczas usuwania: %(blad)s") % {"blad": e}
+            )
             return redirect("przemapuj_zrodla_pbn:lista_skasowanych_zrodel")
 
     # GET - pokaż stronę potwierdzenia
