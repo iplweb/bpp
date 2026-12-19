@@ -2,10 +2,32 @@
 // Przełącznik języka (przelacznik_jezyka.html, FD 669)
 // =============================================================================
 //
-// Sama flaga języka, NA KTÓRY się przełącza (bez widocznego tekstu), obok
-// pigułki trybu kolorów (`.bpp-pigulka-miejsce`). Lista
-// `ul.dropdown.menu > li > a` jak pigułka: kolor napisu dają reguły motywów
-// paska, także ciemnego. Pole kliknięcia co najmniej 44 px (WCAG 2.5.5).
+// Odnośnik do języka, NA KTÓRY się przełącza, obok pigułki trybu kolorów
+// (`.bpp-pigulka-miejsce`). Lista `ul.dropdown.menu > li > a` jak pigułka:
+// kolor napisu dają reguły motywów paska, także ciemnego. Pole kliknięcia co
+// najmniej 44 px (WCAG 2.5.5).
+//
+// Wygląd wybiera konfigurator wyglądu (opcja „Przełącznik języka”,
+// motyw-konfig.js). Szablon ma wszystkie części naraz, a tu pokazujemy tylko
+// te, których potrzebuje wybrany wariant — reszta ma `display: none`, więc
+// nie czyta jej czytnik ekranu ani nie łapie klawisz Tab. Dzięki temu podgląd
+// w konfiguratorze (CSS kompilowany w przeglądarce) działa bez serwera.
+// Motywy wbudowane: wartości domyślne niżej.
+
+// Wariant (klucze opcji `przelacznik_jezyka` w motyw-konfig.js):
+//   kod_w_ramce, flaga_kod_w_ramce, glob_kod, segment, nazwa, dymki,
+//   plakietka, flaga_nad_kodem (domyślny), lista, flaga_kod_kreska.
+$cfg-przelacznik-jezyka: "flaga_nad_kodem" !default;
+// Flaga języka angielskiego: gb, us albo gb-us (pół na pół, po przekątnej).
+$cfg-flaga-angielska: "gb" !default;
+// Katalog flag względem pliku CSS (src/bpp/static/scss/app-*.css). Motyw
+// z konfiguratora podaje adres bezwzględny (doScss, z adresu czcionek).
+$cfg-flagi-url: "../bpp/images/flagi" !default;
+
+$jezyk-wariant: $cfg-przelacznik-jezyka;
+$jezyk-ramka: 1.5px;
+// Lista na pasku — ta sama specyficzność co reguły bazowe niżej.
+$jezyk-ul: ".top-bar .dropdown.menu.bpp-jezyk, .title-bar .dropdown.menu.bpp-jezyk";
 
 .bpp-pigulka-miejsce {
     display: flex;
@@ -21,6 +43,12 @@
     // Foundation maluje `.top-bar ul` tłem paska z ustawień — tu przezroczyste.
     background: transparent;
 
+    > li.bpp-jezyk__pozycja {
+        position: relative;
+        display: flex;
+        align-items: center;
+    }
+
     > li > a.bpp-jezyk__przycisk {
         display: inline-flex;
         align-items: center;
@@ -28,7 +56,7 @@
         justify-content: center;
         min-width: 44px;
         min-height: 44px;
-        padding: 0;
+        padding: 0 0.25rem;
         line-height: 1;
         border-radius: 4px;
 
@@ -42,19 +70,365 @@
             outline-offset: -2px;
         }
     }
+
+    // Bieżący język — tylko w wariantach „segment” i „lista”.
+    > li > a.bpp-jezyk__biezacy {
+        display: none;
+        padding: 0;
+        line-height: 1;
+        outline: none;  // nie ma go w kolejności Tab; fokus tylko po stuknięciu
+        background-color: transparent;
+        -webkit-tap-highlight-color: transparent;
+    }
 }
 
-.title-bar .dropdown.menu.bpp-jezyk > li > a.bpp-jezyk__przycisk {
-    color: inherit;  // kolor napisów paska tytułowego (Foundation `a` ma kolor linków)
+// Kolor napisów paska tytułowego (Foundation `a` ma kolor linków).
+.title-bar .dropdown.menu.bpp-jezyk > li > a {
+    color: inherit;
+}
+
+// --- Części (domyślnie ukryte) ------------------------------------------------
+
+.bpp-jezyk__wnetrze {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.bpp-jezyk .bpp-jezyk__glob,
+.bpp-jezyk .bpp-jezyk__segment,
+.bpp-jezyk .bpp-jezyk__biezacy-kod,
+.bpp-jezyk .bpp-jezyk__strzalka,
+.bpp-jezyk .bpp-jezyk__dymki,
+.bpp-jezyk .bpp-jezyk__flaga,
+.bpp-jezyk .bpp-jezyk__kod,
+.bpp-jezyk .bpp-jezyk__nazwa {
+    display: none;
+    flex: 0 0 auto;
 }
 
 .bpp-jezyk__flaga {
-    display: block;
     width: 24px;
     height: 16px;
     border-radius: 2px;
+    background: center / 100% 100% no-repeat;
     transition: transform 0.15s ease;
     // Obwódka w kolorze napisu: biała część polskiej flagi nie znika na
     // jasnym pasku, a granatowa brytyjskiej — na ciemnym.
     box-shadow: 0 0 0 1px currentColor;
+}
+
+.bpp-jezyk__flaga--pl {
+    background-image: url("#{$cfg-flagi-url}/pl.svg");
+}
+
+.bpp-jezyk__flaga--en {
+    background-image: url("#{$cfg-flagi-url}/#{$cfg-flaga-angielska}.svg");
+}
+
+.bpp-jezyk__kod,
+.bpp-jezyk__biezacy-kod {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+}
+
+.bpp-jezyk__nazwa {
+    font-size: 14px;
+}
+
+// Napisy w SVG (segment, dymki) — krojem strony.
+.bpp-jezyk svg text {
+    font-family: inherit;
+}
+
+// --- Warianty ---------------------------------------------------------------
+
+@mixin jezyk-pokaz($czesci...) {
+    @each $czesc in $czesci {
+        .bpp-jezyk .bpp-jezyk__#{$czesc} {
+            display: block;
+        }
+    }
+}
+
+@if $jezyk-wariant == "kod_w_ramce" {
+    // 1. Sam kod w prostokątnej ramce.
+    @include jezyk-pokaz(kod);
+
+    .bpp-jezyk .bpp-jezyk__wnetrze {
+        padding: 4px 6px;
+        border: $jezyk-ramka solid currentColor;
+        border-radius: 4px;
+    }
+} @else if $jezyk-wariant == "flaga_kod_w_ramce" {
+    // 2. Flaga i kod w jednej ramce, jak przycisk.
+    @include jezyk-pokaz(flaga, kod);
+
+    .bpp-jezyk .bpp-jezyk__wnetrze {
+        gap: 0.35rem;
+        padding: 4px 7px 4px 5px;
+        border: $jezyk-ramka solid currentColor;
+        border-radius: 4px;
+    }
+
+    .bpp-jezyk .bpp-jezyk__flaga {
+        width: 21px;
+        height: 14px;
+    }
+} @else if $jezyk-wariant == "glob_kod" {
+    // 3. Globus i kod, bez ramki.
+    @include jezyk-pokaz(glob, kod);
+
+    .bpp-jezyk .bpp-jezyk__wnetrze {
+        gap: 0.3rem;
+    }
+} @else if $jezyk-wariant == "segment" {
+    // 4. „PL | EN”: bieżący wypełniony (napis wycięty maską — ma kolor tła
+    // paska w każdym motywie i trybie), drugi to odnośnik w obrysie.
+    // Kolejność zawsze PL, EN.
+    $wys: 22px;
+    $szer: 30px;
+
+    #{$jezyk-ul} {
+        > li > a.bpp-jezyk__biezacy {
+            display: flex;
+            align-items: center;
+            cursor: default;
+        }
+
+        > li > a.bpp-jezyk__przycisk {
+            padding: 0;
+            border-radius: 0;
+        }
+
+        .bpp-jezyk__segment {
+            display: block;
+            width: $szer;
+            height: $wys;
+        }
+
+        .bpp-jezyk__kod {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-sizing: border-box;
+            width: $szer;
+            height: $wys;
+            border: $jezyk-ramka solid currentColor;
+            font-size: 11px;
+            letter-spacing: 0.04em;
+        }
+
+        // Na stronie polskiej: [PL] wypełnione, potem odnośnik [EN].
+        &[data-jezyk="pl"] {
+            > li > a.bpp-jezyk__przycisk {
+                justify-content: flex-start;
+            }
+
+            .bpp-jezyk__segment {
+                border-radius: 4px 0 0 4px;
+            }
+
+            .bpp-jezyk__kod {
+                border-radius: 0 4px 4px 0;
+            }
+        }
+
+        // Na stronie angielskiej: odnośnik [PL], potem [EN] wypełnione.
+        &[data-jezyk="en"] {
+            > li > a.bpp-jezyk__przycisk {
+                order: -1;
+                justify-content: flex-end;
+            }
+
+            .bpp-jezyk__segment {
+                border-radius: 0 4px 4px 0;
+            }
+
+            .bpp-jezyk__kod {
+                border-radius: 4px 0 0 4px;
+            }
+        }
+    }
+} @else if $jezyk-wariant == "nazwa" {
+    // 5. Nazwa języka słownie (w języku docelowym), podkreślona, z małą flagą.
+    @include jezyk-pokaz(flaga, nazwa);
+
+    .bpp-jezyk {
+        > li > a.bpp-jezyk__przycisk {
+            padding: 0 0.4rem;
+        }
+
+        .bpp-jezyk__flaga {
+            width: 18px;
+            height: 12px;
+        }
+
+        .bpp-jezyk__nazwa {
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+    }
+} @else if $jezyk-wariant == "dymki" {
+    // 6. Dwa dymki z kodami (obrys: bieżący, wypełniony: docelowy).
+    @include jezyk-pokaz(dymki);
+
+    .bpp-jezyk .bpp-jezyk__dymki {
+        width: 34px;
+        height: 27px;
+    }
+} @else if $jezyk-wariant == "plakietka" {
+    // 7. Kanciasta plakietka w kolorze głównym motywu.
+    @include jezyk-pokaz(kod);
+
+    .bpp-jezyk .bpp-jezyk__wnetrze {
+        padding: 5px 8px;
+        border-radius: 0;
+        background: $primary-color;
+        color: color-pick-contrast($primary-color);
+    }
+
+    .bpp-jezyk .bpp-jezyk__kod {
+        font-size: 12px;
+    }
+} @else if $jezyk-wariant == "lista" {
+    // 9. Lista: globus, BIEŻĄCY kod i strzałka; pod spodem (najechanie,
+    // fokus z klawiatury albo stuknięcie — :focus-within) drugi język
+    // z flagą i nazwą. Odnośnik jest cały czas w kolejności Tab: ukrywa go
+    // przezroczystość, nie display.
+    @include jezyk-pokaz(flaga, nazwa);
+
+    // Tło rozwiniętej pozycji = tło paska (dziedziczone w dół, także
+    // w trybie ciemnym i w motywach z konfiguratora).
+    .top-bar .bpp-pigulka-miejsce,
+    .title-bar .bpp-pigulka-miejsce,
+    .top-bar .dropdown.menu.bpp-jezyk,
+    .title-bar .dropdown.menu.bpp-jezyk,
+    .bpp-jezyk > li.bpp-jezyk__pozycja {
+        background: inherit;
+    }
+
+    #{$jezyk-ul} {
+        // Globus tylko przy bieżącym języku, nie w rozwiniętej pozycji.
+        > li > a.bpp-jezyk__biezacy {
+            .bpp-jezyk__glob,
+            .bpp-jezyk__biezacy-kod,
+            .bpp-jezyk__strzalka {
+                display: block;
+            }
+        }
+
+        .bpp-jezyk__strzalka {
+            transition: transform 0.15s ease;
+        }
+
+        > li > a.bpp-jezyk__biezacy {
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+            min-height: 44px;
+            padding: 0 0.35rem;
+            cursor: pointer;
+        }
+
+        .bpp-jezyk__flaga {
+            width: 21px;
+            height: 14px;
+        }
+    }
+
+    .top-bar .dropdown.menu.bpp-jezyk > li > a.bpp-jezyk__przycisk,
+    .title-bar .dropdown.menu.bpp-jezyk > li > a.bpp-jezyk__przycisk {
+        position: absolute;
+        top: 100%;
+        right: 0;
+        z-index: 20;
+        justify-content: flex-start;
+        padding: 0 0.85rem;
+        white-space: nowrap;
+        border-radius: 0 0 4px 4px;
+        // Nie przezroczyste tło z reguł motywu `li > a:hover` — przez nie
+        // prześwitywałaby treść strony.
+        background: inherit;
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+        opacity: 0;
+        pointer-events: none;
+        transform: translateY(-4px);
+        transition: opacity 0.15s ease, transform 0.15s ease;
+
+        &:hover .bpp-jezyk__nazwa {
+            text-decoration: underline;
+        }
+
+        &:focus-visible {
+            outline-offset: -3px;
+        }
+    }
+
+    #{$jezyk-ul} {
+        > li.bpp-jezyk__pozycja:hover,
+        > li.bpp-jezyk__pozycja:focus-within {
+            > a.bpp-jezyk__przycisk {
+                opacity: 1;
+                pointer-events: auto;
+                transform: none;
+            }
+
+            .bpp-jezyk__strzalka {
+                transform: rotate(180deg);
+            }
+        }
+    }
+} @else if $jezyk-wariant == "flaga_kod_kreska" {
+    // 10. Flaga i kod bez ramki, oddzielone od pigułki i ułatwień dostępu
+    // pionową kreską (w kolorze napisów paska, przez opacity).
+    @include jezyk-pokaz(flaga, kod);
+
+    .bpp-jezyk .bpp-jezyk__wnetrze {
+        gap: 0.35rem;
+    }
+
+    .bpp-jezyk .bpp-jezyk__flaga {
+        width: 22px;
+        height: 14px;
+    }
+
+    .top-bar .dropdown.menu.bpp-jezyk,
+    .title-bar .dropdown.menu.bpp-jezyk {
+        margin-right: 0.5rem;
+
+        > li > a.bpp-jezyk__przycisk {
+            position: relative;
+
+            &::after {
+                content: "";
+                position: absolute;
+                top: 10px;
+                bottom: 10px;
+                right: -0.5rem;
+                width: 1px;
+                background: currentColor;
+                opacity: 0.35;
+            }
+        }
+    }
+} @else {
+    // 8. (domyślny) Flaga nad kodem języka, w kolumnie.
+    @include jezyk-pokaz(flaga, kod);
+
+    .bpp-jezyk .bpp-jezyk__wnetrze {
+        flex-direction: column;
+        gap: 3px;
+    }
+
+    .bpp-jezyk .bpp-jezyk__flaga {
+        width: 22px;
+        height: 14px;
+    }
+
+    .bpp-jezyk .bpp-jezyk__kod {
+        font-size: 10.5px;
+        letter-spacing: 0.08em;
+    }
 }

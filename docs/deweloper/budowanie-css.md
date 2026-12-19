@@ -157,6 +157,14 @@ dawałby układ telefonu na komputerze.
 `_app-konfig.scss` zapamiętuje wybrane zaokrąglenie w `$cfg-promien`
 i przywraca je przed importem Foundation.
 
+Przełącznik języka (`przelacznik_jezyka.html`) ma w markupie części
+wszystkich dziesięciu wariantów; `_przelacznik-jezyka.scss` pokazuje te
+z `$cfg-przelacznik-jezyka` (reszta `display: none`), a flagi są tłami
+z `$cfg-flagi-url`/`$cfg-flaga-angielska`. Domyślne wartości (`!default`)
+obowiązują w motywach wbudowanych. CSS motywu z konfiguratora leży pod
+`/bpp/motyw-wlasny/`, więc `doScss` wylicza bezwzględny `$cfg-flagi-url`
+z adresu czcionek (`…/bpp/fonts` → `…/bpp/images/flagi`).
+
 Spec: `docs/superpowers/specs/2026-11-22-konfigurator-wygladu-design.md`.
 
 Testy: `tests/js/motyw-konfig.test.js` (vitest, z prawdziwą kompilacją),

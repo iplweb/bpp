@@ -1100,3 +1100,39 @@ def test_komunikaty_nazywaja_przycisk_jak_w_konfiguratorze():
         "bpp/static/bpp/js/konfigurator-wygladu.js",
     ):
         assert "Zastosuj dla wszystkich" not in (src / plik).read_text(), plik
+
+
+# --- przełącznik języka ----------------------------------------------------------
+
+
+@pytest.mark.django_db
+def test_motyw_z_przelacznikiem_jezyka_lista_i_flaga_usa(superuser_client, uczelnia):
+    """Wariant przełącznika i flaga z ustawień trafiają do CSS-a motywu.
+
+    Flagi mają adres bezwzględny (obok czcionek): CSS motywu jest serwowany
+    spod /bpp/motyw-wlasny/, więc ścieżka względna by nie trafiła.
+    """
+    from django.templatetags.static import static
+
+    konfig = {**KONFIG, "przelacznik_jezyka": "lista", "flaga_angielska": "us"}
+    res = _zastosuj(superuser_client, konfig=konfig)
+    assert res.status_code == 200, res.content
+
+    css = MotywWlasny.objects.get(uczelnia=uczelnia).css
+    katalog = static("bpp/fonts").rstrip("/").removesuffix("/fonts")
+    assert f'url("{katalog}/images/flagi/us.svg")' in css
+    assert "flagi/gb.svg" not in css
+    assert re.search(
+        r"li\.bpp-jezyk__pozycja:focus-within>a\.bpp-jezyk__przycisk[^{]*\{opacity:1",
+        css,
+    )
+
+
+@pytest.mark.django_db
+def test_motyw_domyslnie_flaga_nad_kodem_i_flaga_brytyjska(superuser_client, uczelnia):
+    res = _zastosuj(superuser_client, konfig=KONFIG)
+    assert res.status_code == 200, res.content
+
+    css = MotywWlasny.objects.get(uczelnia=uczelnia).css
+    assert "/images/flagi/gb.svg" in css
+    assert re.search(r"\.bpp-jezyk \.bpp-jezyk__wnetrze\{flex-direction:column", css)
