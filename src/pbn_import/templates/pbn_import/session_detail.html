@@ -7,23 +7,7 @@
 {% block extrahead %}
 <link rel="stylesheet"
       href="{% static 'pbn_import/css/pbn_import.css' %}">
-
-<script>
-document.addEventListener('click', function(e) {
-    var btn = e.target.closest('[data-action="toggle-details"]');
-    if (btn) {
-        e.preventDefault();
-        var details = btn.parentElement.querySelector('.pbn-import__log-message-expanded');
-        if (details.style.display === 'none') {
-            details.style.display = 'block';
-            btn.textContent = 'Ukryj szczegóły';
-        } else {
-            details.style.display = 'none';
-            btn.textContent = 'Pokaż szczegóły';
-        }
-    }
-});
-</script>
+<script src="{% static 'pbn_import/js/session-detail.js' %}"></script>
 {% endblock %}
 
 {% block content %}
@@ -313,13 +297,4 @@ document.addEventListener('click', function(e) {
         {% endif %}
     </div>
 </div>
-{% endblock %}
-
-{% block extrajs %}
-<script>
-$(document).ready(function() {
-    // Initialize Foundation tabs
-    $(document).foundation();
-});
-</script>
 {% endblock %}
