@@ -89,6 +89,11 @@
     {% elif MOTYW_WLASNY_URL %}
         {# Motyw z konfiguratora wyglądu — z bazy, więc poza compress. #}
         <link rel="stylesheet" type="text/css" href="{{ MOTYW_WLASNY_URL }}"/>
+        {% if MOTYW_BEZ_PRZELACZNIKA_JEZYKA %}
+            {# Motyw sprzed przełącznika języka (FD 669): bez tego widać części wszystkich wariantów naraz. #}
+            {# Znika sam po przebudowie motywu (odswiez_motywy, „Zastosuj”) — patrz MotywWlasny.bez_przelacznika_jezyka. #}
+            <link rel="stylesheet" type="text/css" href="{% static "scss/przelacznik-jezyka-domyslny.css" %}"/>
+        {% endif %}
     {% endif %}
     {% compress css %}
         {% if not PODGLAD_MOTYWU and not MOTYW_WLASNY_URL %}

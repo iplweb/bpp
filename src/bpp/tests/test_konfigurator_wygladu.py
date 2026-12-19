@@ -13,6 +13,7 @@ from django.urls import reverse
 from model_bakery import baker
 
 from bpp.models import MOTYW_WLASNY, MotywWlasny
+from bpp.models.motyw_wlasny import ZNACZNIK_PRZELACZNIKA_JEZYKA
 from django_bpp.version import VERSION
 
 # --- zapamiętana kompilacja motywu ---------------------------------------------
@@ -265,6 +266,41 @@ def test_strona_dolacza_motyw_wlasny(client, uczelnia):
     html = client.get("/").content.decode()
     assert reverse("bpp:motyw_wlasny_css", args=(motyw.skrot,)) in html
     assert not RE_MOTYW_STATYCZNY.search(html)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "css,dolaczony",
+    [
+        # Motyw sprzed FD 669 — bez reguł przełącznika języka.
+        ("body{color:red}", True),
+        (".bpp-jezyk__wnetrze{display:inline-flex}body{color:red}", False),
+    ],
+)
+def test_motyw_sprzed_przelacznika_jezyka_dostaje_wyglad_domyslny(
+    client, uczelnia, css, dolaczony
+):
+    baker.make(MotywWlasny, uczelnia=uczelnia, konfig=KONFIG, css=css)
+    uczelnia.theme_name = MOTYW_WLASNY
+    uczelnia.save()
+
+    html = client.get("/").content.decode()
+    assert ("scss/przelacznik-jezyka-domyslny." in html) is dolaczony
+
+
+@pytest.mark.django_db
+def test_wyglad_domyslny_przelacznika_znika_po_przebudowie(client, uczelnia):
+    motyw = baker.make(
+        MotywWlasny, uczelnia=uczelnia, konfig=KONFIG, css="body{color:red}"
+    )
+    uczelnia.theme_name = MOTYW_WLASNY
+    uczelnia.save()
+    assert "przelacznik-jezyka-domyslny" in client.get("/").content.decode()
+
+    # Jak odswiez_motywy: nowy CSS = nowy skrót, więc nowa odpowiedź z cache.
+    motyw.css = ".bpp-jezyk__wnetrze{gap:0}"
+    motyw.save(update_fields=["css"])
+    assert "przelacznik-jezyka-domyslny" not in client.get("/").content.decode()
 
 
 @pytest.mark.django_db
@@ -1122,6 +1158,9 @@ def test_motyw_z_przelacznikiem_jezyka_lista_i_flaga_usa(superuser_client, uczel
     katalog = static("bpp/fonts").rstrip("/").removesuffix("/fonts")
     assert f'url("{katalog}/images/flagi/us.svg")' in css
     assert "flagi/gb.svg" not in css
+    # Po tym znaczniku bare.html poznaje motyw sprzed przełącznika języka.
+    assert ZNACZNIK_PRZELACZNIKA_JEZYKA in css
+    assert not MotywWlasny.bez_przelacznika_jezyka(MotywWlasny.objects.get().skrot)
     assert re.search(
         r"li\.bpp-jezyk__pozycja:focus-within>a\.bpp-jezyk__przycisk[^{]*\{opacity:1",
         css,

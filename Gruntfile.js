@@ -148,6 +148,12 @@ module.exports = function (grunt) {
                         'src/bpp/static/scss/panel-dostepnosci.scss'
                 }
             },
+            przelacznik_jezyka_domyslny: {
+                files: {
+                    'src/bpp/static/scss/przelacznik-jezyka-domyslny.css':
+                        'src/bpp/static/scss/przelacznik-jezyka-domyslny.scss'
+                }
+            },
             wysoki_kontrast: {
                 files: {
                     'src/bpp/static/scss/wysoki-kontrast.css':
@@ -281,6 +287,7 @@ module.exports = function (grunt) {
                     'sass:uafm_ciemny',
                     'sass:panel_dostepnosci',
                     'sass:wysoki_kontrast',
+                    'sass:przelacznik_jezyka_domyslny',
                     'motywy',
                     'sass:adminthemes',
                     'sass:adminfilterpanel',
