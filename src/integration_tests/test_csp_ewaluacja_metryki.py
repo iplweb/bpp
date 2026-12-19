@@ -181,3 +181,42 @@ def test_liczba_n_filtr_wysyla_formularz_pod_ostra_polityka(
         admin_page.locator("#search-input").fill("Cspow")
     assert "Cspow" in admin_page.url
     _sprawdz_brak_naruszen(admin_page, bledy)
+
+
+def test_liczba_n_komentarze_jako_etykiety_pod_ostra_polityka(
+    channels_live_server, admin_page: Page, uczelnia
+):
+    """Komentarz udziałów (lata, zaokrąglenia, bonus) zamieniany na etykiety
+    (ewaluacja_liczba_n/js/komentarze-udzialow.js) — tekst, nie HTML."""
+    from bpp.models import Autor, Dyscyplina_Naukowa
+    from ewaluacja_liczba_n.models import IloscUdzialowDlaAutoraZaCalosc
+
+    dyscyplina = baker.make(Dyscyplina_Naukowa, nazwa="Dyscyplina <b>CSP</b>")
+    IloscUdzialowDlaAutoraZaCalosc.objects.create(
+        autor=baker.make(Autor, nazwisko="Cspowski", imiona="Jan"),
+        dyscyplina_naukowa=dyscyplina,
+        uczelnia=uczelnia,
+        ilosc_udzialow=Decimal("2"),
+        ilosc_udzialow_monografie=Decimal("1"),
+        komentarz=(
+            "Lata z danymi: 2022, 2023"
+            "<br>Ilość udziałów zaokrąglona: 1.2345 → 2.0000"
+            f"<br>+1 slot (+0.5 monografie): {dyscyplina.nazwa}"
+        ),
+    )
+    bledy = _wymus_ostra_polityke(admin_page)
+    _otworz(
+        admin_page,
+        channels_live_server.url + reverse("ewaluacja_liczba_n:udzialy-za-calosc-list"),
+    )
+
+    komentarz = admin_page.locator(".komentarz-content").first
+    expect(komentarz.locator(".year-label")).to_have_text(["2022", "2023"])
+    expect(komentarz.locator(".rounded-label.total")).to_have_text(
+        "UDZIAŁY 1.23 → 2.00"
+    )
+    bonus = komentarz.locator(".rounded-label.bonus")
+    expect(bonus).to_have_text("+1 SLOT: Dyscyplina <b>CSP</b>")
+    expect(bonus.locator("b")).to_have_count(0)
+
+    _sprawdz_brak_naruszen(admin_page, bledy)
