@@ -12,4 +12,6 @@ pole w „Wzbogać z PBN”. Strzałka przy różnicy pola o kilku wierszach
 przenosi już tylko ten wiersz: np. strzałka przy ISSN ustawia sam ISSN,
 a e-ISSN ma własną strzałkę (dotąd przenosiła oba, z dopiskiem „Strzałka
 ustawi: …”, który zniknął). Zapis nadal idzie przez „Wzbogać z PBN” — z tymi
-samymi uprawnieniami i wpisem w historii rekordu.
+samymi uprawnieniami i wpisem w historii rekordu. Kliknięcie strzałki na
+liście otwartej przed aktualizacją systemu niczego nie zmienia — pojawia się
+prośba o odświeżenie strony.

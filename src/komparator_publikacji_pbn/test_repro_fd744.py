@@ -65,6 +65,7 @@ def _ustaw(client, praca, roznica):
             "klucz": roznica["key"],
             "wiersz": strzalka["wiersz"],
             "wersja": strzalka["wersja"],
+            "przebieg": strzalka["przebieg"],
             "zrodlo_id": strzalka["zrodlo_id"],
             "pole": strzalka["wybory"],
         },
@@ -190,3 +191,68 @@ def test_wyniki_sprzed_poprawki_bez_klucza_wiersza(admin_client, uczelnia):
     assert praca.tytul_oryginalny == "Tytuł w PBN"
     wiersz.refresh_from_db()
     assert next(r for r in wiersz.roznice if r["key"] == "title")["ustawiono"]
+
+
+def _issn_eissn(uczelnia):
+    return _praca(
+        uczelnia,
+        [
+            {
+                "current": True,
+                "object": {
+                    "title": "Ta sama",
+                    "year": 2023,
+                    "journal": {"issn": "1234-5678", "eissn": "8765-4321"},
+                },
+            }
+        ],
+        tytul_oryginalny="Ta sama",
+        issn="",
+        e_issn="",
+    )
+
+
+@pytest.mark.django_db
+def test_formularz_sprzed_aktualizacji_nic_nie_zmienia(admin_client, uczelnia):
+    """Strona otwarta przed aktualizacją wysyła kilka wierszy pola naraz,
+    bez wersji i wiersza — nic nie jest zapisywane, jest komunikat."""
+    praca = _issn_eissn(uczelnia)
+    core.przelicz()
+    res = admin_client.get(URL + "?fields=issn")
+    wybory = [
+        _roznica(res, "ISSN")["strzalka"]["wybory"][0],
+        _roznica(res, "e-ISSN")["strzalka"]["wybory"][0],
+    ]
+
+    res = admin_client.post(
+        URL_USTAW,
+        {
+            "typ": "ciagle",
+            "rekord": praca.pk,
+            "klucz": "issn",
+            "zrodlo_id": f"pbn:{praca.pbn_uid_id}:",
+            "pole": wybory,
+        },
+        follow=True,
+    )
+
+    praca.refresh_from_db()
+    assert (praca.issn, praca.e_issn) == ("", "")
+    assert "Odśwież stronę" in res.content.decode()
+
+
+@pytest.mark.django_db
+def test_stara_karta_po_nowym_przeliczeniu_nie_oznacza(admin_client, uczelnia):
+    """Kliknięcie na liście z poprzedniego przeliczenia nie oznacza
+    „✓ ustawiono” różnicy z nowego przeliczenia."""
+    praca = _issn_eissn(uczelnia)
+    core.przelicz()
+    roznica = _roznica(admin_client.get(URL + "?fields=issn"), "ISSN")
+    core.przelicz()
+
+    _ustaw(admin_client, praca, roznica)
+
+    praca.refresh_from_db()
+    assert praca.issn == "1234-5678"  # zapis tej samej wersji jest poprawny
+    for wiersz in RoznicaPublikacjiPBN.objects.filter(rekord_id=praca.pk):
+        assert not any(r.get("ustawiono") for r in wiersz.roznice)

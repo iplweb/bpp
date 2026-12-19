@@ -227,6 +227,7 @@
                                                         {# FD#744: ta sama wersja PBN co w tabeli i tylko ten wiersz. #}
                                                         <input type="hidden" name="wersja" value="{{ diff.strzalka.wersja }}">
                                                         <input type="hidden" name="wiersz" value="{{ diff.strzalka.wiersz }}">
+                                                        <input type="hidden" name="przebieg" value="{{ diff.strzalka.przebieg }}">
                                                         <input type="hidden" name="filtry" value="{{ request.GET.urlencode }}">
                                                         {% for wybor in diff.strzalka.wybory %}
                                                             <input type="hidden" name="pole" value="{{ wybor }}">

@@ -353,18 +353,22 @@ def _przelicz(przebieg, komparator, progress_callback):
     }
 
 
-def oznacz_ustawione(typ, rekord_id, klucz, wiersz_porownania, etykieta):
+def oznacz_ustawione(przebieg, typ, rekord_id, klucz, wiersz_porownania, etykieta):
     """Zaznacz w bieżących wynikach, że różnicę w polu ``klucz`` tej pracy
     (wiersz porównania ``wiersz_porownania``, np. sam e-ISSN, FD#744)
-    poprawiono strzałką „ustaw w BPP tak jak w PBN”. Różnice z przeliczeń
+    poprawiono strzałką „ustaw w BPP tak jak w PBN”. ``przebieg`` — numer
+    przeliczenia, z którego była lista: po nowszym przeliczeniu stara karta
+    niczego nie oznacza. Różnice z przeliczeń
     sprzed FD#744 nie znają wiersza — rozpoznajemy je po ``etykieta``.
     Wiersz zostaje na liście (redaktor widzi, co zmienił, i nie traci
     miejsca na stronie); zniknie przy następnym przeliczeniu komparatora."""
     meta = KomparatorPublikacjiMeta.get_instance()
+    if przebieg != meta.przebieg:
+        return
     with transaction.atomic():
         wiersz = (
             RoznicaPublikacjiPBN.objects.select_for_update()
-            .filter(przebieg=meta.przebieg, typ=typ, rekord_id=rekord_id)
+            .filter(przebieg=przebieg, typ=typ, rekord_id=rekord_id)
             .first()
         )
         if wiersz is None:
