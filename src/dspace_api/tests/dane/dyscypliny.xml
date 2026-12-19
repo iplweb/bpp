@@ -1,0 +1,247 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  dspace-iplweb: Polish classification of fields of science and the arts and
+  scientific and artistic disciplines ("Klasyfikacja dziedzin nauki
+  i dyscyplin naukowych oraz dyscyplin artystycznych"), the annex to the
+  regulation of the Minister of Education and Science of 11 October 2022
+  (Dz.U. 2022 poz. 2202), as amended on 14 September 2023 (Dz.U. 2023
+  poz. 1958, which repealed "ochrona dziedzictwa i konserwacja zabytków");
+  consolidated text: Dz.U. 2025 poz. 211. 10 fields, 55 disciplines, in the
+  order of the regulation.
+
+  label     the official Polish name, stored in the metadata (with
+            hierarchy.store, the default: "<field>::<discipline>")
+  hasNote   the English name, from the ministry's bilingual table
+            (https://www.gov.pl/attachment/2a837e45-4383-4c76-b39a-9b64b84100ed);
+            the UI shows it as a tooltip in the tree
+  id        disciplines: the POL-on code of the discipline (as in the PBN
+            dictionary of disciplines valid from 2022-11-11); fields:
+            "dziedzina-" and the regulation's number (Lp.)
+
+  One file for all UI languages on purpose: DSpace stores and filters by the
+  label, so a per-language file (dyscypliny_en.xml) would store and look up
+  English values next to the Polish ones (docs/site.md#subject-vocabulary).
+  Used by the stock form when SUBJECT_VOCABULARY=dyscypliny (.env).
+  The text of a Polish legal act is not subject to copyright (art. 4 of the
+  Polish Copyright Act).
+-->
+<node id="dyscypliny" label="Dziedziny nauki i sztuki oraz dyscypliny naukowe i artystyczne">
+    <hasNote>Fields of science and the arts and scientific and artistic disciplines (Poland)</hasNote>
+    <isComposedBy>
+        <node id="dziedzina-01" label="Dziedzina nauk humanistycznych">
+            <hasNote>Humanities</hasNote>
+            <isComposedBy>
+                <node id="DS010101N" label="archeologia">
+                    <hasNote>archaeology</hasNote>
+                </node>
+                <node id="DS010108N" label="etnologia i antropologia kulturowa">
+                    <hasNote>ethnology and cultural anthropology</hasNote>
+                </node>
+                <node id="DS010102N" label="filozofia">
+                    <hasNote>philosophy</hasNote>
+                </node>
+                <node id="DS010103N" label="historia">
+                    <hasNote>history</hasNote>
+                </node>
+                <node id="DS010104N" label="językoznawstwo">
+                    <hasNote>linguistics</hasNote>
+                </node>
+                <node id="DS010105N" label="literaturoznawstwo">
+                    <hasNote>literary studies</hasNote>
+                </node>
+                <node id="DS010106N" label="nauki o kulturze i religii">
+                    <hasNote>culture and religion studies</hasNote>
+                </node>
+                <node id="DS010107N" label="nauki o sztuce">
+                    <hasNote>arts studies</hasNote>
+                </node>
+                <node id="DS010109N" label="polonistyka">
+                    <hasNote>polish studies</hasNote>
+                </node>
+            </isComposedBy>
+        </node>
+        <node id="dziedzina-02" label="Dziedzina nauk inżynieryjno-technicznych">
+            <hasNote>Engineering and technology</hasNote>
+            <isComposedBy>
+                <node id="DS010201N" label="architektura i urbanistyka">
+                    <hasNote>architecture and urban planning</hasNote>
+                </node>
+                <node id="DS010213N" label="automatyka, elektronika, elektrotechnika i technologie kosmiczne">
+                    <hasNote>automation, electronics, electrical engineering and space technologies</hasNote>
+                </node>
+                <node id="DS010204N" label="informatyka techniczna i telekomunikacja">
+                    <hasNote>information and communication technology</hasNote>
+                </node>
+                <node id="DS010210N" label="inżynieria bezpieczeństwa">
+                    <hasNote>safety engineering</hasNote>
+                </node>
+                <node id="DS010202N" label="inżynieria biomedyczna">
+                    <hasNote>biomedical engineering</hasNote>
+                </node>
+                <node id="DS010205N" label="inżynieria chemiczna">
+                    <hasNote>chemical engineering</hasNote>
+                </node>
+                <node id="DS010212N" label="inżynieria lądowa, geodezja i transport">
+                    <hasNote>civil engineering, geodesy and transport</hasNote>
+                </node>
+                <node id="DS010207N" label="inżynieria materiałowa">
+                    <hasNote>materials engineering</hasNote>
+                </node>
+                <node id="DS010208N" label="inżynieria mechaniczna">
+                    <hasNote>mechanical engineering</hasNote>
+                </node>
+                <node id="DS010209N" label="inżynieria środowiska, górnictwo i energetyka">
+                    <hasNote>environmental engineering, mining and energy</hasNote>
+                </node>
+            </isComposedBy>
+        </node>
+        <node id="dziedzina-03" label="Dziedzina nauk medycznych i nauk o zdrowiu">
+            <hasNote>Medical and health sciences</hasNote>
+            <isComposedBy>
+                <node id="DS010305N" label="biologia medyczna">
+                    <hasNote>medical biology</hasNote>
+                </node>
+                <node id="DS010301N" label="nauki farmaceutyczne">
+                    <hasNote>pharmacology and pharmacy</hasNote>
+                </node>
+                <node id="DS010304N" label="nauki medyczne">
+                    <hasNote>medical sciences</hasNote>
+                </node>
+                <node id="DS010302N" label="nauki o kulturze fizycznej">
+                    <hasNote>physical culture science</hasNote>
+                </node>
+                <node id="DS010303N" label="nauki o zdrowiu">
+                    <hasNote>health sciences</hasNote>
+                </node>
+            </isComposedBy>
+        </node>
+        <node id="dziedzina-04" label="Dziedzina nauk o rodzinie">
+            <hasNote>Family studies</hasNote>
+            <isComposedBy>
+                <node id="DS010901N" label="nauki o rodzinie">
+                    <hasNote>family studies</hasNote>
+                </node>
+            </isComposedBy>
+        </node>
+        <node id="dziedzina-05" label="Dziedzina nauk rolniczych">
+            <hasNote>Agricultural sciences</hasNote>
+            <isComposedBy>
+                <node id="DS010405N" label="nauki leśne">
+                    <hasNote>forestry</hasNote>
+                </node>
+                <node id="DS010401N" label="rolnictwo i ogrodnictwo">
+                    <hasNote>agriculture and horticulture</hasNote>
+                </node>
+                <node id="DS010402N" label="technologia żywności i żywienia">
+                    <hasNote>food and nutrition technology</hasNote>
+                </node>
+                <node id="DS010404N" label="zootechnika i rybactwo">
+                    <hasNote>animal science and fisheries</hasNote>
+                </node>
+            </isComposedBy>
+        </node>
+        <node id="dziedzina-06" label="Dziedzina nauk społecznych">
+            <hasNote>Social sciences</hasNote>
+            <isComposedBy>
+                <node id="DS010501N" label="ekonomia i finanse">
+                    <hasNote>economics and finance</hasNote>
+                </node>
+                <node id="DS010502N" label="geografia społeczno-ekonomiczna i gospodarka przestrzenna">
+                    <hasNote>socio-economic geography and spatial management</hasNote>
+                </node>
+                <node id="DS010503N" label="nauki o bezpieczeństwie">
+                    <hasNote>security studies</hasNote>
+                </node>
+                <node id="DS010504N" label="nauki o komunikacji społecznej i mediach">
+                    <hasNote>social communication and media studies</hasNote>
+                </node>
+                <node id="DS010505N" label="nauki o polityce i administracji">
+                    <hasNote>political and administrative sciences</hasNote>
+                </node>
+                <node id="DS010506N" label="nauki o zarządzaniu i jakości">
+                    <hasNote>management and quality studies</hasNote>
+                </node>
+                <node id="DS010507N" label="nauki prawne">
+                    <hasNote>law</hasNote>
+                </node>
+                <node id="DS010508N" label="nauki socjologiczne">
+                    <hasNote>sociology</hasNote>
+                </node>
+                <node id="DS010509N" label="pedagogika">
+                    <hasNote>educational sciences</hasNote>
+                </node>
+                <node id="DS010510N" label="prawo kanoniczne">
+                    <hasNote>canon law</hasNote>
+                </node>
+                <node id="DS010511N" label="psychologia">
+                    <hasNote>psychology</hasNote>
+                </node>
+                <node id="DS010512N" label="stosunki międzynarodowe">
+                    <hasNote>international relations</hasNote>
+                </node>
+            </isComposedBy>
+        </node>
+        <node id="dziedzina-07" label="Dziedzina nauk ścisłych i przyrodniczych">
+            <hasNote>Natural sciences</hasNote>
+            <isComposedBy>
+                <node id="DS010607N" label="astronomia">
+                    <hasNote>astronomy</hasNote>
+                </node>
+                <node id="DS010608N" label="biotechnologia">
+                    <hasNote>biotechnology</hasNote>
+                </node>
+                <node id="DS010601N" label="informatyka">
+                    <hasNote>computer and information sciences</hasNote>
+                </node>
+                <node id="DS010602N" label="matematyka">
+                    <hasNote>mathematics</hasNote>
+                </node>
+                <node id="DS010603N" label="nauki biologiczne">
+                    <hasNote>biological sciences</hasNote>
+                </node>
+                <node id="DS010604N" label="nauki chemiczne">
+                    <hasNote>chemical sciences</hasNote>
+                </node>
+                <node id="DS010605N" label="nauki fizyczne">
+                    <hasNote>physical sciences</hasNote>
+                </node>
+                <node id="DS010606N" label="nauki o Ziemi i środowisku">
+                    <hasNote>earth and related environmental sciences</hasNote>
+                </node>
+            </isComposedBy>
+        </node>
+        <node id="dziedzina-08" label="Dziedzina nauk teologicznych">
+            <hasNote>Theology</hasNote>
+            <isComposedBy>
+                <node id="DS010702N" label="nauki biblijne">
+                    <hasNote>biblical studies</hasNote>
+                </node>
+                <node id="DS010701N" label="nauki teologiczne">
+                    <hasNote>theology</hasNote>
+                </node>
+            </isComposedBy>
+        </node>
+        <node id="dziedzina-09" label="Dziedzina nauk weterynaryjnych">
+            <hasNote>Veterinary science</hasNote>
+            <isComposedBy>
+                <node id="DS011001N" label="weterynaria">
+                    <hasNote>veterinary science</hasNote>
+                </node>
+            </isComposedBy>
+        </node>
+        <node id="dziedzina-10" label="Dziedzina sztuki">
+            <hasNote>The arts</hasNote>
+            <isComposedBy>
+                <node id="DS010801N" label="sztuki filmowe i teatralne">
+                    <hasNote>film and theatre</hasNote>
+                </node>
+                <node id="DS010802N" label="sztuki muzyczne">
+                    <hasNote>music</hasNote>
+                </node>
+                <node id="DS010803N" label="sztuki plastyczne i konserwacja dzieł sztuki">
+                    <hasNote>fine arts and art conservation</hasNote>
+                </node>
+            </isComposedBy>
+        </node>
+    </isComposedBy>
+</node>

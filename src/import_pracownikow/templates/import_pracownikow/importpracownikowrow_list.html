@@ -1,4 +1,5 @@
-{% extends "base.html" %}{% load render_table from django_tables2 %}{% load static %}
+{% extends "base.html" %}{% load i18n %}
+{% load render_table from django_tables2 %}{% load static %}
 
 {% block extratitle %}
     Import pracowników i jednostek - szczegóły {{ parent_object.nazwa_pliku }}
@@ -6,8 +7,8 @@
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "import_pracownikow:index" %}">import pracowników i jednostek</a></li>
-    <li class="current">import {{ parent_object.nazwa_pliku }}</li>
+    <li><a href="{% url "import_pracownikow:index" %}">{% translate "import pracowników i jednostek" %}</a></li>
+    <li class="current">{% translate "import" %} {{ parent_object.nazwa_pliku }}</li>
 {% endblock %}
 
 
@@ -95,7 +96,7 @@
             <label class="import-filtr-tekst">
                 Szukaj:
                 <input type="search" name="q" value="{{ szukany_tekst }}"
-                       placeholder="nazwisko / ORCID / jednostka…">
+                       placeholder="{% translate "nazwisko / ORCID / jednostka…" %}">
             </label>
             {# Rozmiar strony — paginacja jest SERWEROWA, więc opcji #}
             {# „wszystkie" nie ma: byłaby powrotem do renderowania całego #}
@@ -188,11 +189,11 @@
                         url: sel.dataset.autocompleteUrl,
                         dataType: "json",
                         delay: 250,
-                        data: function (params) { return {q: params.term}; },
+                        data: function (params) { return {q: params.term, page: params.page}; },
                         processResults: function (data) { return data; }
                     },
                     minimumInputLength: 2,
-                    placeholder: "Szukaj autora…",
+                    placeholder: "{% filter escapejs %}{% translate "Szukaj autora…" %}{% endfilter %}",
                     allowClear: true,
                     language: "pl"
                 });
@@ -221,6 +222,14 @@
                 wrap.hidden = false;
                 toggle.style.display = "none";
                 initPicker(wrap);
+            });
+
+            // Radio „Pomiń” / „Utwórz” (wiersz brak) → zdarzenie
+            // „brak-wybor”, na które formularz wiersza wysyła hx-post.
+            document.addEventListener("change", function (e) {
+                var radio = e.target.closest(".js-brak-radio-post");
+                if (!radio || !radio.form || !window.htmx) return;
+                window.htmx.trigger(radio.form, "brak-wybor");
             });
 
             // Radio „Dopasuj do istniejącego" (wiersz brak) odsłania

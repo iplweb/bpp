@@ -1,4 +1,5 @@
 {% extends "auth_server/base.html" %}
+{% load i18n %}
 
 {# Strona pokazywana zamiast gołego 403 nginksa, gdy zalogowany użytkownik #}
 {# NIE jest superuserem, a wszedł na /grafana/, /dozzle/, /flower/ lub #}
@@ -6,9 +7,9 @@
 {# `error_page 403 = /__external_auth/forbidden/` (bpp-deploy), więc adres #}
 {# w pasku przeglądarki zostaje ten, o który użytkownik prosił. #}
 
-{% block title %}Brak uprawnień — BPP{% endblock %}
-{% block naglowek %}Brak uprawnień{% endblock %}
-{% block podtytul %}To narzędzie jest dostępne tylko dla administratorów systemu{% endblock %}
+{% block title %}{% translate "Brak uprawnień — BPP" %}{% endblock %}
+{% block naglowek %}{% translate "Brak uprawnień" %}{% endblock %}
+{% block podtytul %}{% translate "To narzędzie jest dostępne tylko dla administratorów systemu" %}{% endblock %}
 
 {% block tresc %}
     {% if user.is_authenticated %}
@@ -23,17 +24,17 @@
     {# nazwa route'u — jest kontraktem z warstwą webserwera. #}
     <form method="post" action="/__external_auth/logout/">
         {% csrf_token %}
-        <button type="submit">Wyloguj się</button>
+        <button type="submit">{% translate "Wyloguj się" %}</button>
     </form>
     <p class="hint">
-        Wylogowanie zakończy również Twoją sesję w BPP.
+        {% translate "Wylogowanie zakończy również Twoją sesję w BPP." %}
     </p>
     {% else %}
     <div class="info-box">
-        Nie jesteś zalogowany albo Twoja sesja wygasła.
+        {% translate "Nie jesteś zalogowany albo Twoja sesja wygasła." %}
     </div>
-    <a class="secondary-link" href="/__external_auth/login/">Zaloguj się</a>
+    <a class="secondary-link" href="/__external_auth/login/">{% translate "Zaloguj się" %}</a>
     {% endif %}
 
-    <a class="secondary-link" href="/">Wróć do BPP</a>
+    <a class="secondary-link" href="/">{% translate "Wróć do BPP" %}</a>
 {% endblock %}

@@ -9,6 +9,18 @@
 (function () {
     "use strict";
 
+    // FD 669: teksty po polsku jako msgid; po angielsku z katalogu
+    // jsi18n-en.js (window.gettext). ``wstaw`` — jak ``interpolate`` Django.
+    function _(tekst) {
+        return window.gettext ? window.gettext(tekst) : tekst;
+    }
+
+    function wstaw(tekst, wartosci) {
+        return tekst.replace(/%\((\w+)\)s/g, function (cale, klucz) {
+            return klucz in wartosci ? String(wartosci[klucz]) : cale;
+        });
+    }
+
     var skrypt = document.currentScript;
     var url = skrypt.dataset.url;
     var status = document.getElementById("zglos-pdf-status");
@@ -58,27 +70,28 @@
         })
             .then(function (odp) {
                 if (odp.ok && odp.dalej) {
-                    pokaz("success", "Odczytano plik „" + file.name + "”. " +
-                        "Przechodzę do sprawdzenia danych…", true);
+                    pokaz("success", wstaw(_("Odczytano plik „%(plik)s”. " +
+                        "Przechodzę do sprawdzenia danych…"), { plik: file.name }),
+                    true);
                     window.location.assign(odp.dalej);
                     return;
                 }
                 koniec();
-                pokaz("warning", odp.blad || "Nie udało się odczytać pliku.");
+                pokaz("warning", odp.blad || _("Nie udało się odczytać pliku."));
             })
             .catch(function () {
                 koniec();
-                pokaz("warning", "Nie udało się odczytać pliku — spróbuj " +
-                    "ponownie albo wypełnij zgłoszenie ręcznie.");
+                pokaz("warning", _("Nie udało się odczytać pliku — spróbuj " +
+                    "ponownie albo wypełnij zgłoszenie ręcznie."));
             });
     }
 
     window.bpp.pdfDrop({
         aktywny: function () { return !trwa; },
-        napis: "Upuść plik PDF — odczytamy dane i dołączymy plik do zgłoszenia",
+        napis: _("Upuść plik PDF — odczytamy dane i dołączymy plik do zgłoszenia"),
         naPlik: wyslij,
         naZlyPlik: function () {
-            pokaz("warning", "Upuszczony plik nie jest plikiem PDF.");
+            pokaz("warning", _("Upuszczony plik nie jest plikiem PDF."));
         }
     });
 
@@ -88,7 +101,7 @@
         wybierz.value = "";
         if (!file) return;
         if (!/\.pdf$/i.test(file.name) && file.type !== "application/pdf") {
-            pokaz("warning", "Wybrany plik nie jest plikiem PDF.");
+            pokaz("warning", _("Wybrany plik nie jest plikiem PDF."));
             return;
         }
         wyslij(file);

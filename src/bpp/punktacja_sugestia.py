@@ -10,6 +10,8 @@ import enum
 from dataclasses import dataclass
 from decimal import Decimal
 
+from django.utils.translation import gettext, gettext_noop
+
 
 class RodzajBraku(enum.Enum):
     """Dlaczego nie da się zaproponować punktów.
@@ -53,7 +55,7 @@ PROGI_ZWARTE_HST = [
     {"KS": Decimal(300), "RED": Decimal(150), "ROZ": Decimal(75)},
 ]
 
-_OPIS_POZIOMU = {0: "spoza wykazu", 1: "I", 2: "II"}
+_OPIS_POZIOMU = {0: gettext_noop("spoza wykazu"), 1: "I", 2: "II"}
 
 
 def tryb_hst(flagi_hst):
@@ -105,35 +107,38 @@ def zaproponuj_punkty_zwarte(
     hst = hst is True
     progi = progi_zwarte(poziom, hst=hst)
     bazowe = progi_zwarte(poziom)
-    opis = _OPIS_POZIOMU[poziom]
+    # FD#745: opis w języku strony (liczony przy wyświetleniu, nie zapisywany).
+    opis = gettext(_OPIS_POZIOMU[poziom])
 
     def _sugestia(klucz, nazwa):
-        podstawa = f"Wydawca poziom {opis} — {nazwa}"
+        podstawa = gettext("Wydawca poziom %(poziom)s — %(rodzaj)s") % {
+            "poziom": opis,
+            "rodzaj": nazwa,
+        }
         if hst and progi[klucz] != bazowe[klucz]:
-            podstawa += (
-                f"; dyscypliny HST — zwiększenie z {bazowe[klucz]} pkt"
-                f" do {progi[klucz]} pkt"
-            )
+            podstawa += gettext(
+                "; dyscypliny HST — zwiększenie z %(z)s pkt do %(do)s pkt"
+            ) % {"z": bazowe[klucz], "do": progi[klucz]}
         return SugestiaPunktacji(progi[klucz], podstawa)
 
     if not autorstwo and not redakcja:
         return SugestiaPunktacji(
             punkty=None,
             rodzaj_braku=RodzajBraku.BRAK_AUTORSTWA,
-            powod_braku="Brak punktowalnego autorstwa/redakcji",
+            powod_braku=gettext("Brak punktowalnego autorstwa/redakcji"),
         )
     if ksiazka and rozdzial:
         return SugestiaPunktacji(
             punkty=None,
             rodzaj_braku=RodzajBraku.NIEOBSLUZONA_KOMBINACJA,
-            powod_braku="Rekord jest jednocześnie książką i rozdziałem",
+            powod_braku=gettext("Rekord jest jednocześnie książką i rozdziałem"),
         )
     if ksiazka and autorstwo:
-        return _sugestia("KS", "monografia")
+        return _sugestia("KS", gettext("monografia"))
     if ksiazka and redakcja:
-        return _sugestia("RED", "redakcja")
+        return _sugestia("RED", gettext("redakcja"))
     if rozdzial and autorstwo:
-        return _sugestia("ROZ", "rozdział")
+        return _sugestia("ROZ", gettext("rozdział"))
     return SugestiaPunktacji(
         punkty=None,
         rodzaj_braku=RodzajBraku.NIEOBSLUZONA_KOMBINACJA,
@@ -155,7 +160,9 @@ def zaproponuj_punkty_ciagle(zrodlo, rok):
         return SugestiaPunktacji(
             punkty=None,
             rodzaj_braku=RodzajBraku.BRAK_ROKU,
-            powod_braku="Brak roku publikacji — nie można dobrać punktacji źródła",
+            powod_braku=gettext(
+                "Brak roku publikacji — nie można dobrać punktacji źródła"
+            ),
         )
     try:
         pz = Punktacja_Zrodla.objects.get(zrodlo=zrodlo, rok=rok)
@@ -163,6 +170,9 @@ def zaproponuj_punkty_ciagle(zrodlo, rok):
         return SugestiaPunktacji(
             punkty=None,
             rodzaj_braku=RodzajBraku.BRAK_DANYCH_ZRODLA,
-            powod_braku=f"Brak punktacji źródła „{zrodlo}” za {rok}",
+            powod_braku=gettext("Brak punktacji źródła „%(zrodlo)s” za %(rok)s")
+            % {"zrodlo": zrodlo, "rok": rok},
         )
-    return SugestiaPunktacji(pz.punkty_kbn, f"Punktacja źródła {rok}")
+    return SugestiaPunktacji(
+        pz.punkty_kbn, gettext("Punktacja źródła %(rok)s") % {"rok": rok}
+    )

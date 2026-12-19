@@ -156,7 +156,7 @@ def test_extract_body_abstract_dedup():
     assert len(results) == 1
 
 
-@patch("importer_publikacji.providers.www.requests.get")
+@patch("bpp.util.bezpieczny_http._wyslij_get")
 def test_fetch_body_abstract_fills_extra(mock_get):
     """Integracja: body abstracts trafiają do extra."""
     html = """

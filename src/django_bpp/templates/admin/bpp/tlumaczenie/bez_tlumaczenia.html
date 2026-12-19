@@ -1,0 +1,48 @@
+{% extends "admin/base_site.html" %}
+
+{# Teksty z katalogu locale/en bez tłumaczenia angielskiego (FD 669). #}
+{% block breadcrumbs %}
+    <ul class="grp-horizontal-list">
+        <li><a href="{% url 'admin:index' %}">Strona główna</a></li>
+        <li><a href="{% url 'admin:bpp_tlumaczenie_changelist' %}">Tłumaczenia</a></li>
+        <li>{{ title }}</li>
+    </ul>
+{% endblock %}
+
+{% block content %}
+    <p class="help">{{ pomoc_tlumaczen }}</p>
+    <form method="get" class="grp-module">
+        <input type="search" name="q" value="{{ szukaj }}" placeholder="Szukaj w tekście" size="40"/>
+        <label><input type="checkbox" name="wszystkie" value="1"{% if wszystkie %} checked{% endif %}/> pokaż także przetłumaczone</label>
+        <button type="submit" class="grp-button">🔎 Szukaj</button>
+    </form>
+    <p>Tekstów: {{ wiersze|length }}</p>
+    <table class="grp-table">
+        <thead>
+            <tr>
+                <th>Tekst źródłowy</th>
+                <th>Kontekst</th>
+                <th>Tłumaczenie wbudowane</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for w in wiersze %}
+                <tr>
+                    <td>{{ w.wpis.tekst }}</td>
+                    <td>{{ w.wpis.kontekst }}</td>
+                    <td>{{ w.wpis.tlumaczenie|default:"—" }}</td>
+                    <td>
+                        {% if w.zmien %}
+                            <a href="{{ w.zmien }}">✏️ Zmień tłumaczenie z panelu</a>
+                        {% elif moze_dodawac %}
+                            <a href="{{ w.dodaj }}">➕ Dodaj tłumaczenie</a>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="4">Brak tekstów.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}

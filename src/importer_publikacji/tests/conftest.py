@@ -8,12 +8,12 @@ def _www_resolve_public(monkeypatch):
     """Guard SSRF w providerze WWW rozwiązuje host przez DNS. W testach
     domyślnie zwracamy adres publiczny (fetch-testy mockują HTTP, nie DNS),
     żeby suite był hermetyczny i nie zależał od sieci. Testy SSRF nadpisują
-    ten sam seam adresami prywatnymi. Patchujemy wąsko ``_resolve_ips`` —
+    ten sam seam adresami prywatnymi. Patchujemy wąsko ``bezpieczny_http.rozwiaz_ipv4`` —
     NIE globalny ``socket.getaddrinfo`` (ten psułby rozwiązywanie hosta
     bazy/redisa w testcontainers).
     """
     monkeypatch.setattr(
-        "importer_publikacji.providers.www.network._resolve_ips",
+        "bpp.util.bezpieczny_http.rozwiaz_ipv4",
         lambda hostname: ["93.184.216.34"],
     )
 

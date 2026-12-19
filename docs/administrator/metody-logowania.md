@@ -278,7 +278,9 @@ kontem Microsoft uczelni.
 **Administrator:**
 
 1. W Entra ID rejestruje aplikację z adresem zwrotnym
-   `https://<adres BPP>/microsoft/auth-callback/` i tworzy dla niej sekret.
+   `https://<adres BPP>/microsoft/auth-callback/` i tworzy dla niej sekret —
+   patrz [rejestracja aplikacji krok po kroku](#entra-id-krok-po-kroku).
+   Robi to zwykle dział IT uczelni.
 2. Wpisuje do `.env`:
 
     | Zmienna | Znaczenie |
@@ -288,9 +290,88 @@ kontem Microsoft uczelni.
     | `MICROSOFT_AUTH_TENANT_ID` | identyfikator (GUID) lub domena katalogu uczelni — **zalecane** |
     | `MICROSOFT_AUTH_LINK_BY_EMAIL` | `true` = wiąż także konta z uprawnieniami lub hasłem BPP po adresie e-mail (domyślnie `false`) |
     | `MICROSOFT_AUTH_MULTI_TENANT_ALLOW_LINKING` | `true` = bez `TENANT_ID` zakładaj i wiąż konta po e-mailu (domyślnie `false`) |
+    | `MICROSOFT_AUTH_UPN_JAKO_EMAIL` | `true` = konto bez adresu e-mail dopasuj po nazwie logowania (UPN), jeśli wygląda jak adres e-mail; tylko z `TENANT_ID` (domyślnie `false`) |
     | `MICROSOFT_AUTH_EXTRA_SCOPES` | dodatkowe zakresy uprawnień (zwykle puste) |
 
 3. Restartuje aplikację.
+
+### Rejestracja aplikacji w Entra ID krok po kroku {#entra-id-krok-po-kroku}
+
+Te kroki wykonuje administrator Microsoft 365 uczelni (dział IT) w centrum
+administracyjnym [Microsoft Entra](https://entra.microsoft.com). Zajmuje to
+około 15 minut. Nazwy w portalu podajemy po polsku, w nawiasie po angielsku —
+zależą od języka konta administratora.
+
+1. **Nowa rejestracja.** *Entra ID ➡ Rejestracje aplikacji ➡ Nowa
+   rejestracja* (*App registrations ➡ New registration*; w starszym układzie
+   portalu *Tożsamość ➡ Aplikacje ➡ Rejestracje aplikacji*):
+    - **Nazwa:** dowolna, np. „BPP — Bibliografia Publikacji Pracowników”;
+      użytkownik zobaczy ją na ekranie logowania Microsoft.
+    - **Obsługiwane typy kont** (*Supported account types*): **konta tylko
+      w tym katalogu organizacyjnym** — pojedyncza dzierżawa (*Single
+      tenant*).
+    - **Identyfikator URI przekierowania** (*Redirect URI*): platforma
+      **Sieć Web** (*Web*), adres
+      `https://<adres BPP>/microsoft/auth-callback/` — dokładnie tak:
+      `https`, ze ścieżką `/microsoft/auth-callback/` i ukośnikiem na końcu.
+      Inny adres kończy logowanie błędem `AADSTS50011`.
+
+    Kliknij **Zarejestruj** (*Register*).
+
+2. **Identyfikatory.** Na stronie **Przegląd** (*Overview*) nowej aplikacji
+   skopiuj:
+    - **Identyfikator aplikacji (klienta)** (*Application (client) ID*) —
+      to `MICROSOFT_AUTH_CLIENT_ID`,
+    - **Identyfikator katalogu (dzierżawy)** (*Directory (tenant) ID*) —
+      to `MICROSOFT_AUTH_TENANT_ID`.
+
+3. **Sekret.** *Certyfikaty i wpisy tajne ➡ Wpisy tajne klienta ➡ Nowy
+   wpis tajny klienta* (*Certificates & secrets ➡ Client secrets ➡ New
+   client secret*). Opis dowolny, ważność np. 24 miesiące. Skopiuj kolumnę
+   **Wartość** (*Value*), **nie** „Identyfikator wpisu tajnego” (*Secret
+   ID*). Wartość widać tylko zaraz po utworzeniu — po odświeżeniu strony
+   trzeba utworzyć nowy sekret. To `MICROSOFT_AUTH_CLIENT_SECRET`.
+   Zapisz datę wygaśnięcia: po niej logowanie Microsoft przestaje działać,
+   dopóki nie wpiszesz nowego sekretu do `.env`.
+
+4. **Uprawnienia.** *Uprawnienia interfejsu API ➡ Dodaj uprawnienie ➡
+   Microsoft Graph ➡ Uprawnienia delegowane* (*API permissions ➡ Add a
+   permission ➡ Microsoft Graph ➡ Delegated permissions*). Zaznacz
+   **openid**, **email**, **profile** i **User.Read** — BPP prosi
+   o wszystkie cztery. Potem kliknij **Udziel zgody administratora dla
+   …** (*Grant admin consent for …*) i sprawdź, że przy każdym uprawnieniu
+   status jest zielony.
+
+    !!! warning "Wszystkie cztery uprawnienia ze zgodą administratora"
+        Gdy brakuje `openid` albo `profile` lub zgoda nie została udzielona,
+        użytkownicy przy logowaniu zamiast powrotu do BPP widzą ekran
+        Microsoftu z prośbą o zgodę administratora (*Need admin approval*).
+
+5. **Adres e-mail w tokenie.** *Konfiguracja tokenu ➡ Dodaj opcjonalne
+   oświadczenie* (*Token configuration ➡ Add optional claim*), typ tokenu
+   **ID**, zaznacz **email** i zapisz. Jeśli portal zapyta o włączenie
+   uprawnienia Microsoft Graph *email*, potwierdź. BPP dopasowuje konta po
+   tym adresie — bez niego logowanie kończy się komunikatem „Konto Microsoft
+   nie ma adresu e-mail…”.
+
+6. **Opcjonalnie — tylko wybrane osoby.** Jeśli logować się mają tylko
+   niektórzy pracownicy: *Aplikacje dla przedsiębiorstw* (*Enterprise
+   applications*) ➡ ta aplikacja ➡ **Właściwości** (*Properties*) ➡
+   **Wymagane przypisanie** (*Assignment required*) = **Tak**, a potem
+   w **Użytkownicy i grupy** (*Users and groups*) przypisz grupę. Bez tego
+   zalogować się może każde konto z katalogu uczelni.
+
+7. **Przekazanie danych administratorowi BPP:**
+    - identyfikator katalogu (dzierżawy) i identyfikator aplikacji
+      (klienta) — mogą iść e-mailem,
+    - wartość sekretu — **inną drogą niż e-mail** (SMS, telefon, menedżer
+      haseł),
+    - datę wygaśnięcia sekretu.
+
+Konta bez adresu e-mail w Entra ID (pole *Mail*, zwykle konta bez skrzynki
+pocztowej) nie zalogują się, dopóki administrator BPP nie powiąże ich
+ręcznie albo nie włączy `MICROSOFT_AUTH_UPN_JAKO_EMAIL` — patrz *Typowe
+problemy* niżej.
 
 **Dopasowanie konta:**
 
@@ -306,9 +387,30 @@ kontem Microsoft uczelni.
 
 **Typowe problemy:**
 
+Gdy logowanie się nie uda, BPP wraca na formularz logowania BPP
+(`/accounts/login/local/`) i pokazuje tam komunikat z powodem; obok
+formularza jest przycisk **„Zaloguj się kontem Microsoft”**, żeby spróbować
+ponownie. Szczegóły (identyfikator konta Microsoft, kod błędu `AADSTS`) są
+w logu aplikacji.
+
 - Komunikat **„Konto Microsoft nie jest powiązane z kontem w BPP —
   skontaktuj się z administratorem.”** — konto ma uprawnienia lub hasło BPP,
   adres pasuje do kilku kont albo brakuje `MICROSOFT_AUTH_TENANT_ID`.
+- Komunikat **„Konto Microsoft nie ma adresu e-mail…”** (w logu
+  `token bez adresu e-mail`) — konto w Entra ID nie ma wypełnionego adresu
+  e-mail (pole *Mail*; zwykle konto bez skrzynki pocztowej), więc BPP nie
+  ma po czym go dopasować. Uzupełnij adres w Entra ID albo powiąż konto
+  Microsoft z kontem BPP ręcznie w module redagowania. Gdy takich kont jest
+  dużo, a nazwy logowania (UPN, np. `jan.kowalski@uczelnia.edu.pl`) mają
+  postać adresu e-mail, ustaw `MICROSOFT_AUTH_UPN_JAKO_EMAIL=true` — BPP
+  dopasuje wtedy konto po UPN według tych samych zasad co po e-mailu
+  (patrz [Wiązanie kont Microsoft](zaawansowane.md#wiazanie-kont-microsoft)).
+- Komunikat **„Nie udało się zalogować kontem Microsoft…”** — Microsoft
+  zalogował użytkownika, ale BPP nie dostało danych konta (np. token spoza
+  skonfigurowanego katalogu, błąd sieci); powód jest w logu.
+- Komunikat **„Sesja logowania wygasła albo została rozpoczęta w innej
+  przeglądarce…”** — logowanie trwało dłużej niż 5 minut albo odpowiedź
+  Microsoftu wróciła na inny adres BPP niż ten, na którym zaczęto logowanie.
 - Logowanie Microsoft nie działa razem z LDAP — patrz
   [LDAP](#ldap-active-directory).
 - Formularz BPP jest wtedy pod **zaloguj ➡ logowanie BPP** (dla kont
@@ -354,6 +456,110 @@ więc dawałyby drogę do przejęcia konta.
   w jednym nie działa w drugim. Użytkownicy muszą powiązać ORCID ponownie.
 - **Konta bez hasła BPP** (logujące się tylko przez LDAP, SSO lub
   Microsoft) nie mogą powiązać ORCID.
+
+## Przejście na inną uczelnię bez ponownego logowania {#przejscie-miedzy-uczelniami}
+
+W instalacji wielouczelnianej (jedna instalacja BPP i wspólna baza dla kilku
+uczelni, każda pod własną domeną) konta są wspólne, ale przeglądarka trzyma
+zalogowanie osobno dla każdej domeny. Żeby redaktor nie logował się
+na każdej z osobna, BPP pokazuje mu pozycje **„przejdź na <skrót uczelni>”**:
+
+- w belce strony: menu **konto**,
+- w module redagowania: menu z nazwą użytkownika (prawy górny róg),
+  pozycje z ikoną 🏛️.
+
+Po kliknięciu druga uczelnia pyta: **„Zalogować na tej uczelni jako
+<login> (<imię i nazwisko>)?”**. Przycisk **„Przejdź jako <login>”** loguje
+i otwiera tę samą stronę (ten sam adres) na domenie wybranej uczelni;
+**„Anuluj”** niczego nie zmienia. Na kliknięcie jest około 2 minut. Jeżeli takiej strony na drugiej
+uczelni nie ma (np. rekord należy do pierwszej), BPP pokaże zwykły komunikat
+o braku strony albo dostępu.
+
+**Kto widzi te pozycje:**
+
+| Konto | Uczelnie w menu |
+|---|---|
+| superużytkownik | wszystkie pozostałe uczelnie |
+| redaktor („w zespole”) z wybranymi **„Dostępnymi uczelniami”** | tylko te z wybranych, poza bieżącą |
+| redaktor bez wybranych **„Dostępnych uczelni”** | wszystkie pozostałe uczelnie |
+| zwykłe konto (bez „w zespole”) | żadne |
+
+Zasada dla redaktora bez wybranych uczelni jest taka sama jak dla dostępu
+do modułu redagowania: puste pole oznacza dostęp do wszystkich uczelni. Takie
+konto i tak może zalogować się na każdej domenie tym samym hasłem, więc
+przejście nie daje mu żadnych nowych uprawnień. Żeby ograniczyć redaktora
+do części uczelni, wybierz je w polu **„Dostępne uczelnie”** konta
+(**Administracja ➡ Użytkownicy**).
+
+W instalacji z jedną uczelnią pozycji nie ma. Nie ma ich też w trakcie
+**„zaloguj jako inny użytkownik”**.
+
+**Administrator nic nie konfiguruje.** Domenę każdej uczelni BPP bierze
+z jej powiązania z domeną (*Site*) — tego samego, po którym rozpoznaje
+uczelnię z adresu strony.
+
+Gdy na drugiej uczelni w tej przeglądarce jest już zalogowane **inne
+konto**, BPP go nie podmienia — pokazuje komunikat „Na tej uczelni jest już
+zalogowane konto …”. Żeby przejść, trzeba się z niego najpierw wylogować.
+
+**Bezpieczeństwo:**
+
+- Przejście działa tylko po kliknięciu pozycji w menu na bieżącej domenie
+  (formularz z zabezpieczeniem CSRF). Bieżąca domena zapamiętuje to
+  kliknięcie w sesji. Domena docelowa zapisuje w przeglądarce jednorazowe
+  ciasteczko powiązane z tym kliknięciem i przyjmuje odnośnik logujący
+  tylko razem z nim.
+- Nikt nie zostaje zalogowany bez kliknięcia „Przejdź jako …” na stronie,
+  która podaje nazwę konta. Gdyby ktoś próbował wymusić przejście, jego
+  ofiara zobaczy cudzą nazwę konta zamiast swojej.
+- **Odnośnik wysłany komuś innemu (e-mailem, komunikatorem) nikogo nie
+  zaloguje** — ani na konto nadawcy, ani na konto odbiorcy, ani nie
+  podmieni konta, na którym odbiorca jest już zalogowany. Dotyczy to
+  każdego adresu z przebiegu przejścia, nie tylko ostatniego.
+- Odnośnik logujący jest jednorazowy, ważny **60 sekund** i wystawiony dla
+  jednego konta i jednej domeny docelowej. Odrzucony raz (np. otwarty
+  w innej przeglądarce) przestaje działać.
+- Odnośniki prowadzą wyłącznie do domen uczelni zapisanych w BPP i obsługiwanych
+  przez tę instalację, a powrót — wyłącznie do ścieżki na tej domenie.
+- Na domenie docelowej BPP jeszcze raz sprawdza, czy konto jest aktywne
+  i ma dostęp do tej uczelni. Zmiana hasła albo zablokowanie konta w trakcie
+  przejścia unieważnia odnośnik.
+- W trakcie **„zaloguj jako inny użytkownik”** przejścia nie ma, a sesja
+  „zaloguj jako” na domenie docelowej nie jest przerywana.
+- Każde przejście i każda odmowa trafia do logów aplikacji (logger
+  `bpp.przejscie_miedzy_uczelniami`: konto, domena źródłowa i docelowa,
+  powód odmowy). Odnośnik logujący jest zamazywany w raportach błędów.
+
+**Typowe problemy:**
+
+- **„Nie udało się przejść na tę uczelnię bez logowania…”** (na stronie
+  głównej drugiej uczelni) — odnośnik wygasł (np. bardzo wolne łącze),
+  został już użyty, otwarto go w innej przeglądarce, sesja na pierwszej
+  uczelni wygasła w trakcie albo konto zalogowało się gdzieś
+  w międzyczasie. Kliknij „przejdź na …” jeszcze raz albo zaloguj się na
+  tej domenie zwykłym sposobem. Ten sam komunikat pojawi się, gdy
+  przeglądarka blokuje ciasteczka domeny docelowej.
+- **Brak pozycji „przejdź na …” pod innym adresem tej samej uczelni.**
+  Pozycje są tylko pod adresem (domeną) zapisanym przy uczelni w BPP. Pod
+  dodatkowym adresem tej samej instalacji (np. technicznym) ich nie ma —
+  przejście i tak by się stamtąd nie udało.
+- **Dwa przejścia naraz** (np. „przejdź na …” kliknięte w dwóch kartach
+  przed dokończeniem pierwszego) — udaje się najwyżej jedno, drugie kończy
+  się komunikatem o nieudanym przejściu. Wystarczy kliknąć jeszcze raz.
+- **Wylogowanie z pierwszej uczelni nie zamyka otwartej strony „Zalogować
+  jako …?”** na drugiej — przez około 2 minuty można jeszcze kliknąć
+  „Przejdź”. Na wspólnym komputerze kliknij na niej „Anuluj” albo zamknij
+  kartę.
+- **„Na tej uczelni jest już zalogowane konto …”** — w tej przeglądarce na
+  drugiej uczelni pracuje inne konto (np. wspólny komputer). Wyloguj się
+  z niego na tamtej domenie i kliknij „przejdź na …” jeszcze raz.
+- **Konto z Keycloaka lub Microsoftu.** Na drugiej domenie konto zostaje
+  przy tej samej metodzie logowania (np. nie dostaje próśb o zmianę hasła
+  BPP). Wylogowanie z drugiej domeny wylogowuje też z serwera logowania, ale
+  bez sesji z tamtej domeny — serwer może poprosić o potwierdzenie.
+- **Wylogowanie dotyczy jednej domeny.** Wylogowanie na jednej uczelni nie
+  wylogowuje z pozostałych — trzeba się wylogować na każdej, na którą się
+  przeszło.
 
 ## Zobacz też
 

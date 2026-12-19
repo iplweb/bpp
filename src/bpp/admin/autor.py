@@ -17,6 +17,7 @@ from ..models import (  # Publikacja_Habilitacyjna
     Autor_Dyscyplina,
     Autor_Jednostka,
     Dyscyplina_Naukowa,
+    Identyfikator_Autora,
     Jednostka,
     WybranaPublikacjaAutora,
 )
@@ -26,7 +27,6 @@ from ..util.edytor_biogramu import (
     BiogramFormMixin,
     TytulBiogramuInput,
 )
-from ..util.identyfikatory import IdentyfikatoryProfiliFormMixin
 from ..util.kadrowanie import ZdjecieAutoraField, ZdjecieAutoraFormMixin
 from ..wersjonowanie import przelicz_aktualna_jednostke
 from .actions import (
@@ -296,7 +296,6 @@ class Autor_JednostkaInline(admin.TabularInline):
 class AutorForm(
     ZdjecieAutoraFormMixin,
     BiogramFormMixin,
-    IdentyfikatoryProfiliFormMixin,
     forms.ModelForm,
 ):
     biogram = BiogramAdminField(
@@ -346,10 +345,6 @@ class AutorForm(
             "expertus_id",
             "system_kadrowy_id",
             "pbn_uid",
-            "wos_researcherid",
-            "scopus_author_id",
-            "google_scholar_id",
-            "url_profilu_uczelni",
             "adnotacje",
         ]
         field_classes = {"zdjecie": ZdjecieAutoraField}
@@ -422,6 +417,21 @@ class WybranaPublikacjaAutoraInline(admin.TabularInline):
         return super().formfield_for_foreignkey(db_field, request, **kwargs)
 
 
+class Identyfikator_AutoraInline(admin.TabularInline):
+    """Identyfikatory w serwisach ze słownika „Typy identyfikatorów autorów”
+    (FD#708). Wklejony adres profilu skraca do identyfikatora model."""
+
+    model = Identyfikator_Autora
+    fk_name = "autor"
+    extra = 0
+    fields = ["typ", "wartosc"]
+    verbose_name = "profil w innym serwisie"
+    verbose_name_plural = (
+        "Profile w innych serwisach (listę serwisów ustawia się w „Typy "
+        "identyfikatorów autorów”)"
+    )
+
+
 class AutorAdmin(
     SiteFilteredAdminMixin,
     BppDjangoQLSearchMixin,
@@ -440,6 +450,39 @@ class AutorAdmin(
     CompareVersionAdmin,
 ):
     uczelnia_field_path = "aktualna_jednostka__uczelnia"
+
+    def save_model(self, request, obj, form, change):
+        # ``Autor.save()`` scala przylegające okresy pracy. Tu robimy to
+        # dopiero w ``save_related``, na stanie PO zapisie „Powiązań
+        # autor-jednostka”: scalanie przed formsetem kasowało wiersz, który
+        # formset potem zapisywał (500 albo zgubiony okres; GlitchTip BPP-57).
+        obj._odloz_defragmentacje = True
+        try:
+            super().save_model(request, obj, form, change)
+        finally:
+            obj._odloz_defragmentacje = False
+
+    def save_related(self, request, form, formsets, change):
+        super().save_related(request, form, formsets, change)
+        # Jednostek, w których użytkownik właśnie zmieniał okresy, nie
+        # scalamy — np. celowo zamknięty okres i nowy od następnego dnia
+        # (inna funkcja) zniknąłby zaraz po zapisie. Resztę jak dotąd.
+        edytowane = set()
+        for formset in formsets:
+            if formset.model is not Autor_Jednostka:
+                continue
+            for obj in (
+                list(formset.new_objects)
+                + list(formset.deleted_objects)
+                + [obj for obj, _pola in formset.changed_objects]
+            ):
+                edytowane.add(obj.jednostka_id)
+            for f in formset.initial_forms:
+                if f.has_changed() and "jednostka" in f.changed_data:
+                    edytowane.add(f.initial.get("jednostka"))
+        autor = form.instance
+        for jednostka in autor.jednostki.exclude(pk__in=edytowane):
+            autor.defragmentuj_jednostke(jednostka)
 
     def filter_queryset_for_uczelnia(self, qs, uczelnia):
         # FD#390: autor jest edytowalny w panelu uczelni, jeśli był z nią
@@ -544,6 +587,7 @@ class AutorAdmin(
         Autor_AbsencjaInline,
         IloscUdzialowDlaAutoraZaRokInline,
         WybranaPublikacjaAutoraInline,
+        Identyfikator_AutoraInline,
     ]
     list_filter = [
         JednostkaFilter,
@@ -627,18 +671,6 @@ class AutorAdmin(
                     "zmarl",
                     "poprzednie_nazwiska",
                     "pokazuj_poprzednie_nazwiska",
-                ),
-            },
-        ),
-        (
-            "Profile w serwisach zewnętrznych",
-            {
-                "classes": ("grp-collapse grp-closed",),
-                "fields": (
-                    "wos_researcherid",
-                    "scopus_author_id",
-                    "google_scholar_id",
-                    "url_profilu_uczelni",
                 ),
             },
         ),

@@ -18,6 +18,7 @@ import logging
 
 from django.conf import settings
 from django.core.cache import cache
+from django.utils.translation import gettext_lazy
 
 from django_bpp.client_ip import get_client_ip
 
@@ -25,7 +26,7 @@ logger = logging.getLogger(__name__)
 
 OKNO_SEKUNDY = 60 * 60
 
-KOMUNIKAT_LIMIT_ZGLOSZEN = (
+KOMUNIKAT_LIMIT_ZGLOSZEN = gettext_lazy(
     "Przekroczono limit zgłoszeń publikacji na godzinę. Spróbuj ponownie "
     "później lub skontaktuj się z zespołem Biblioteki."
 )

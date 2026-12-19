@@ -7,6 +7,8 @@ from django.http.response import HttpResponseRedirect
 from django.urls import reverse
 from django.utils.functional import cached_property
 from django.utils.html import format_html
+from django.utils.translation import gettext
+from django.utils.translation import gettext_lazy as _
 from django.views.generic.edit import FormView
 from django_tables2 import Column
 from django_tables2.export.views import ExportMixin
@@ -46,7 +48,7 @@ class RankingAutorowDostepMixin(UczelniaSettingRequiredMixin):
 
 class RankingAutorowFormularz(RankingAutorowDostepMixin, FormView):
     form_class = RankingAutorowForm
-    nazwa_raportu = "Ranking autorów"
+    nazwa_raportu = _("Ranking autorów")
 
     template_name = "ranking_autorow/form.html"
     success_url = "."
@@ -131,16 +133,17 @@ class RankingAutorowTable(Table):
         )
 
     lp = Column(
+        _("Lp"),
         empty_values=(),
         orderable=False,
         attrs={"td": {"class": "bpp-lp-column"}},
         exclude_from_export=True,
     )
 
-    autor = Column(order_by=("autor__nazwisko", "autor__imiona"))
-    punkty_kbn_sum = Column("Punkty MNiSW", "punkty_kbn_sum")
+    autor = Column(_("Autor"), order_by=("autor__nazwisko", "autor__imiona"))
+    punkty_kbn_sum = Column(_("Punkty MNiSW"), "punkty_kbn_sum")
     impact_factor_sum = Column("Impact Factor", "impact_factor_sum")
-    liczba_cytowan_sum = Column("Liczba cytowań", "liczba_cytowan_sum")
+    liczba_cytowan_sum = Column(_("Liczba cytowań"), "liczba_cytowan_sum")
 
     def render_lp(self):
         self.lp_counter = getattr(
@@ -178,8 +181,17 @@ class RankingAutorowJednostkaWydzialTable(RankingAutorowTable):
     # verbose_name z ostatniego segmentu accessora — a oba (``jednostka__nazwa``
     # i ``jednostka__wydzial__nazwa``) rozwiązują się do pola ``Jednostka.nazwa``
     # (verbose_name „nazwa") → dwie identyczne kolumny „Nazwa".
-    jednostka = Column("Jednostka", accessor="jednostka__nazwa")
-    wydzial = Column("Wydział", accessor="jednostka__wydzial__nazwa")
+    # FD 669: wyświetlamy nazwę w języku strony, sortujemy po polskiej.
+    jednostka = Column(
+        _("Jednostka"),
+        accessor="jednostka__nazwa_wyswietlana",
+        order_by="jednostka__nazwa",
+    )
+    wydzial = Column(
+        _("Wydział"),
+        accessor="jednostka__wydzial__nazwa_wyswietlana",
+        order_by="jednostka__wydzial__nazwa",
+    )
 
 
 class RankingAutorow(RankingAutorowDostepMixin, ExportMixin, SingleTableView):
@@ -420,11 +432,13 @@ class RankingAutorow(RankingAutorowDostepMixin, ExportMixin, SingleTableView):
 
         # Build title
         if jeden_rok:
-            context["table_title"] = f"Ranking autorów za rok {context['rok']}"
+            context["table_title"] = gettext("Ranking autorów za rok %(rok)s") % {
+                "rok": context["rok"]
+            }
         else:
-            context["table_title"] = (
-                f"Ranking autorów za lata {context['od_roku']} - {context['do_roku']}"
-            )
+            context["table_title"] = gettext(
+                "Ranking autorów za lata %(od_roku)s - %(do_roku)s"
+            ) % {"od_roku": context["od_roku"], "do_roku": context["do_roku"]}
 
         # Build subtitle based on filters
         subtitle_parts = []

@@ -1,10 +1,12 @@
 import json
 import re
+from urllib.parse import urlencode
 
 from django import template
 from django.urls import NoReverseMatch, reverse
 from django.utils.html import conditional_escape
 from django.utils.safestring import mark_safe
+from django.utils.translation import gettext as _
 
 register = template.Library()
 
@@ -120,10 +122,10 @@ def podstawa_dopasowania(author):
     ):
         return ""
     if author.pbn_uid and autor.pbn_uid_id == author.pbn_uid:
-        return "po identyfikatorze PBN"
+        return _("po identyfikatorze PBN")
     if author.orcid and (autor.orcid or "").strip().upper() == author.orcid.upper():
-        return "po ORCID"
-    return "po imieniu i nazwisku"
+        return _("po ORCID")
+    return _("po imieniu i nazwisku")
 
 
 @register.filter(name="tytul_w_zrodle")
@@ -220,3 +222,93 @@ def rekord_z_odpowiednikiem_pbn(session):
         zajety = None
     session._fd512_zajety_odpowiednik = zajety
     return zajety
+
+
+@register.simple_tag(takes_context=True)
+def jest_zdublowany(context, author):
+    """BPP-3V: czy wiersz to ta sama osoba z tym samym typem co inny wiersz.
+
+    Tabela kroku „Autorzy” podaje zbiór w kontekście (``zdublowani_pk``,
+    jedno zapytanie na całą listę); wiersz odświeżany pojedynczo liczy go sam.
+    """
+    zdublowani = context.get("zdublowani_pk")
+    if zdublowani is None:
+        from importer_publikacji.views.publikacja import pk_zdublowanych_autorow
+
+        zdublowani = pk_zdublowanych_autorow(author.session)
+    return author.pk in zdublowani
+
+
+@register.filter
+def mozna_ustawic_orcid(author):
+    """Czy pokazać przy wierszu przycisk „ORCID” (BPP-3V: nie, gdy ORCID
+    ma w BPP ktoś inny albo źródło dało go kilku osobom)."""
+    from importer_publikacji.views.authors import mozna_ustawic_orcid as warunek
+
+    return warunek(author)
+
+
+@register.simple_tag
+def kroki_importu(session, biezacy, htmx=True):
+    """Zakładki kroków kreatora i adresy „Wstecz”/„Dalej” dla ekranu
+    ``biezacy`` (patrz :func:`importer_publikacji.kroki.kroki_importu`)."""
+    from ..kroki import kroki_importu as _kroki_importu
+    from ..models import ImportSession
+
+    if session is not None and not isinstance(session, ImportSession):
+        # Szablon renderowany bez prawdziwej sesji (np. testy szablonów
+        # z atrapą) — bez zakładek i bez adresów kroków.
+        return {
+            "biezacy": biezacy,
+            "zakladki": [],
+            "wstecz_url": None,
+            "dalej_url": None,
+            "dalej_htmx": True,
+            "tylko_do_odczytu": False,
+            "htmx": htmx,
+        }
+    return _kroki_importu(session, biezacy, htmx=htmx)
+
+
+@register.simple_tag
+def kroki_zadania(session):
+    """Zakładki dla strony statusu zadania (pobieranie albo tworzenie pracy):
+    bieżący etap to „Pobranie” albo „Tworzenie pracy”, linki bez HTMX."""
+    from ..kroki import _tworzenie_pracy
+
+    etap = "tworzenie" if _tworzenie_pracy(session) else "dane"
+    return kroki_importu(session, etap, htmx=False)
+
+
+@register.simple_tag(takes_context=True)
+def pozycje_importera_dla_admina(context):
+    """Pozycje rozwijanego menu przy przycisku „Dodaj …” na liście wydawnictw
+    w adminie: każdy kafelek strony głównej importera publikacji, w tej samej
+    kolejności, plus „Import wielu DOI”. Pusta lista, gdy użytkownik nie ma
+    dostępu do importera — wtedy zostaje zwykły przycisk „Dodaj”."""
+    from importer_publikacji.permissions import moze_uzywac_importera
+    from importer_publikacji.providers import get_providers_metadata
+
+    request = context.get("request")
+    if request is None or not moze_uzywac_importera(request.user):
+        return []
+
+    index = reverse("importer_publikacji:index")
+    pozycje = [
+        {
+            "provider": p["name"],
+            "tytul": p["choice_label"],
+            "opis": p["landing_caption"],
+            "url": index + "?" + urlencode({"provider": p["name"]}),
+        }
+        for p in get_providers_metadata().values()
+    ]
+    pozycje.append(
+        {
+            "provider": "",
+            "tytul": "Import wielu DOI",
+            "opis": "Wklej listę numerów DOI — dane pobiorą się w tle.",
+            "url": reverse("importer_publikacji:wiele-doi"),
+        }
+    )
+    return pozycje

@@ -25,8 +25,6 @@ const PEŁNY = {
     przyciski_styl: "obrys",
     przyciski_kolory: "jednolite",
     cien_menu: "wyrazny",
-    kolor_userway: "#aa0000",
-    cien_userway: "delikatny",
 };
 
 const PIKSEL =
@@ -170,15 +168,11 @@ describe("czcionki", () => {
     });
 });
 
-describe("UserWay i obrazek tła", () => {
-    test("kolor UserWay pusty = kolor główny", () => {
-        expect(M.wylicz({ ...PEŁNY, kolor_userway: "" }).kolorUserway).toBe("#284fab");
-    });
-
-    test("za jasny kolor UserWay: błąd z poprawką 3:1", () => {
-        const bledy = M.waliduj({ ...PEŁNY, kolor_userway: "#ffee88" });
-        expect(bledy.map((b) => b.pole)).toEqual(["kolor_userway"]);
-        expect(M.kontrast("#fefefe", bledy[0].poprawka)).toBeGreaterThanOrEqual(3);
+describe("obrazek tła", () => {
+    test("dawne opcje UserWay w zapisanym konfigu są pomijane", () => {
+        const stary = { ...PEŁNY, userway: false, kolor_userway: "#ffee88" };
+        expect(M.waliduj(stary)).toEqual([]);
+        expect(M.normalizuj(stary)).not.toHaveProperty("kolor_userway");
     });
 
     test.each([
@@ -490,6 +484,70 @@ describe("doScss", () => {
     });
 });
 
+describe("szerokość treści", () => {
+    // max-width z pierwszej reguły o dokładnie takim selektorze, która go ustawia.
+    function maxWidth(css, selektor) {
+        const esc = selektor.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const re = new RegExp("(?:^|[{}])" + esc + "\\{([^}]*)\\}", "g");
+        for (const m of css.matchAll(re)) {
+            const w = m[1].match(/max-width:([^;]+)/);
+            if (w) return w[1];
+        }
+        return undefined;
+    }
+
+    test("brak klucza (stary motyw) = standardowa 1200 px", () => {
+        expect(M.normalizuj({}).szerokosc_tresci).toBe("standardowa");
+        expect(M.doScss(PEŁNY)).not.toContain("$grid-container");
+        const css = kompiluj(PEŁNY);
+        // PEŁNY: tekst „większy” (100%), więc rem-calc(1200) = 75rem.
+        expect(maxWidth(css, ".grid-container")).toBe("75rem");
+        expect(maxWidth(css, ".row")).toBe("75rem");
+        expect(maxWidth(css, "hr")).toBe("75rem");
+        expect(maxWidth(css, ".reveal")).toBe("75rem");
+    }, 30000);
+
+    test("standardowa przy tekście 92%: też 1200 px", () => {
+        const css = kompiluj({ ...PEŁNY, rozmiar_tekstu: "standardowy" });
+        const rem = parseFloat(maxWidth(css, ".grid-container"));
+        expect(rem * 16 * 0.92).toBeCloseTo(1200, 0);
+    }, 30000);
+
+    test.each([
+        ["wiekszy", 1],
+        ["standardowy", 0.92],
+    ])("szeroka: 1600 px (tekst %s), modal bez zmian", (rozmiar, mnoznik) => {
+        const konfig = { ...PEŁNY, rozmiar_tekstu: rozmiar, szerokosc_tresci: "szeroka" };
+        expect(M.waliduj(konfig)).toEqual([]);
+        const css = kompiluj(konfig);
+        for (const selektor of [".grid-container", ".row", "hr"]) {
+            const rem = parseFloat(maxWidth(css, selektor));
+            expect(rem * 16 * mnoznik).toBeCloseTo(1600, 0);
+        }
+        expect(parseFloat(maxWidth(css, ".reveal")) * 16 * mnoznik).toBeCloseTo(1200, 0);
+    }, 30000);
+
+    test("szeroka: boczny margines rośnie z oknem, standardowa bez zmian", () => {
+        const odstep = "max(.9375rem,2.5vw - max(0px, (100vw - 100rem) / 2))";
+        const margines =
+            "@media screen and (min-width: 64em){.grid-container:not(.full)" +
+            `{padding-left:${odstep};padding-right:${odstep}}}`;
+        // PEŁNY ma tekst „większy” (100%), więc 1600 px = 100 rem.
+        expect(kompiluj({ ...PEŁNY, szerokosc_tresci: "szeroka" })).toContain(margines);
+        const standardowa = kompiluj({ ...PEŁNY, szerokosc_tresci: "standardowa" });
+        expect(standardowa).not.toContain("2.5vw");
+    }, 60000);
+
+    test("bez limitu nie jest już do wyboru", () => {
+        expect(M.waliduj({ ...PEŁNY, szerokosc_tresci: "bez_limitu" })).not.toEqual([]);
+    });
+
+    test("nieznana wartość to błąd walidacji", () => {
+        const bledy = M.waliduj({ ...PEŁNY, szerokosc_tresci: "ogromna" });
+        expect(bledy.map((b) => b.pole)).toContain("szerokosc_tresci");
+    });
+});
+
 describe("kompilacja SCSS", () => {
     test("domyślny konfig", () => {
         const css = kompiluj({});
@@ -504,7 +562,7 @@ describe("kompilacja SCSS", () => {
         expect(css).toContain("background-color:rgba(0,0,0,0)");
     }, 30000);
 
-    test("rogi, cień menu, UserWay i obrazek tła", () => {
+    test("rogi, cień menu i obrazek tła", () => {
         const css = kompiluj({
             ...PEŁNY,
             zaokraglenia: "pigulka",
@@ -513,9 +571,10 @@ describe("kompilacja SCSS", () => {
         });
         expect(css).toContain("border-radius:999px !important");
         expect(css).toMatch(/nav\.sticky-header\{[^}]*box-shadow:0 3px 10px rgba\(0, ?0, ?0, ?0?\.2\)/);
-        expect(css).toMatch(/#userwayAccessibilityIcon\.uai[^{]*\{background-color:#a00 ?!important/);
         expect(css).toMatch(/html::after\{[^}]*background-position:left top/);
-        expect(css).toContain("--bpp-userway-kolor: #aa0000");
+        expect(css).not.toContain("userway");
+        // Rozmiar bazowy dla wielkości tekstu z panelu ułatwień dostępu.
+        expect(css).toMatch(/--bpp-rozmiar-tekstu: ?100%/); // rozmiar_tekstu: "wiekszy"
     }, 30000);
 
     test.each([
@@ -611,10 +670,27 @@ describe("kompilacja SCSS", () => {
         expect(css).toMatch(/rgba\(0, ?255, ?0, ?0?\.45\)/);
     }, 30000);
 
-    test("UserWay wyłączony: przycisk ukryty", () => {
-        expect(kompiluj({ ...PEŁNY, userway: false })).toMatch(/#userwayAccessibilityIcon,#userwayLstIcon,\.uwy\{display:none ?!important\}/);
-        expect(kompiluj(PEŁNY)).not.toContain("#userwayLstIcon,.uwy{display:none");
-    }, 30000);
+    // FD#635: strona renderuje wszystkie wersje liczników, CSS ukrywa
+    // wszystkie poza wybraną.
+    test.each(["karty", "kafle", "pasek", "zdanie", "duza", "pigulki"])(
+        "liczniki w wersji %s: pozostałe wersje ukryte",
+        (wersja) => {
+            const css = kompiluj({ ...PEŁNY, liczniki_styl: wersja });
+            ["karty", "kafle", "pasek", "zdanie", "duza", "pigulki"].forEach((w) => {
+                const ukryta = new RegExp("\\.liczniki-" + w + "[,{][^}]*display:none");
+                if (w === wersja) expect(css).not.toMatch(ukryta);
+                else expect(css).toMatch(ukryta);
+            });
+        },
+        30000,
+    );
+
+    test("liczniki: brak klucza = karty, zła wartość odrzucona", () => {
+        expect(M.normalizuj({}).liczniki_styl).toBe("karty");
+        expect(M.doScss(PEŁNY)).toContain('$cfg-liczniki-styl: "karty";');
+        const bledy = M.waliduj({ ...PEŁNY, liczniki_styl: "<script>" });
+        expect(bledy.map((b) => b.pole)).toContain("liczniki_styl");
+    });
 
     test("menu bez strzałek przy rozwijanych pozycjach", () => {
         const bez = kompiluj({ ...PEŁNY, strzalki_w_menu: false });
@@ -661,4 +737,121 @@ describe("położenie menu i ukryta stopka", () => {
         expect(scss).toContain('$cfg-menu-polozenie: "lewo";');
         expect(scss).toContain("$cfg-stopka-ukryta: false;");
     });
+});
+
+describe("przełącznik języka", () => {
+    const pole = (klucz) => M.SCHEMAT.find((p) => p.klucz === klucz);
+    const WARIANTY = [
+        "flaga_nad_kodem",
+        "kod_w_ramce",
+        "flaga_kod_w_ramce",
+        "glob_kod",
+        "segment",
+        "nazwa",
+        "dymki",
+        "plakietka",
+        "lista",
+        "flaga_kod_kreska",
+    ];
+
+    test("dziesięć wariantów, domyślnie flaga nad kodem; flaga domyślnie brytyjska", () => {
+        const p = pole("przelacznik_jezyka");
+        expect(p.typ).toBe("wybor");
+        expect(p.grupa).toBe("Menu");
+        expect(p.opcje.map((o) => o[0])).toEqual(WARIANTY);
+        expect(p.domyslnie).toBe("flaga_nad_kodem");
+        const f = pole("flaga_angielska");
+        expect(f.opcje.map((o) => o[0])).toEqual(["gb", "us", "gb-us"]);
+        expect(f.domyslnie).toBe("gb");
+        expect(M.DOMYSLNE.przelacznik_jezyka).toBe("flaga_nad_kodem");
+        expect(M.DOMYSLNE.flaga_angielska).toBe("gb");
+    });
+
+    test("wybór flagi widać tylko przy wariantach z flagą", () => {
+        const f = pole("flaga_angielska");
+        expect(f.pokaz({ przelacznik_jezyka: "flaga_nad_kodem" })).toBe(true);
+        expect(f.pokaz({ przelacznik_jezyka: "lista" })).toBe(true);
+        expect(f.pokaz({ przelacznik_jezyka: "kod_w_ramce" })).toBe(false);
+        expect(f.pokaz({ przelacznik_jezyka: "dymki" })).toBe(false);
+    });
+
+    test.each([
+        ["przelacznik_jezyka", "11"],
+        ["przelacznik_jezyka", 8],
+        ["flaga_angielska", "au"],
+    ])("odrzuca złą wartość %s = %s", (klucz, wartosc) => {
+        const bledy = M.waliduj({ ...PEŁNY, [klucz]: wartosc });
+        expect(bledy.map((b) => b.pole)).toContain(klucz);
+    });
+
+    test("zmienne SCSS: wariant i flaga; domyślne bez konfiguracji", () => {
+        const scss = M.doScss(M.normalizuj({ przelacznik_jezyka: "lista", flaga_angielska: "gb-us" }), {});
+        expect(scss).toContain('$cfg-przelacznik-jezyka: "lista";');
+        expect(scss).toContain('$cfg-flaga-angielska: "gb-us";');
+        const domyslny = M.doScss(M.normalizuj({}), {});
+        expect(domyslny).toContain('$cfg-przelacznik-jezyka: "flaga_nad_kodem";');
+        expect(domyslny).toContain('$cfg-flaga-angielska: "gb";');
+        // Bez adresu czcionek (Grunt) — ścieżka względna z _przelacznik-jezyka.scss.
+        expect(domyslny).not.toContain("$cfg-flagi-url");
+    });
+
+    test("adres flag obok adresu czcionek (konfigurator, serwis kompilatora)", () => {
+        const scss = M.doScss(M.normalizuj({}), { czcionkiUrl: "/static/bpp/fonts" });
+        expect(scss).toContain('$cfg-flagi-url: "/static/bpp/images/flagi";');
+        // Zmienna przed importem motywu, żeby `!default` jej nie nadpisał.
+        expect(scss.indexOf("$cfg-flagi-url")).toBeLessThan(scss.indexOf('@import "app-konfig"'));
+    });
+});
+
+describe("kompilacja SCSS: przełącznik języka", () => {
+    test("domyślnie flaga nad kodem i flaga brytyjska", () => {
+        const css = kompiluj({});
+        expect(css).toContain(".bpp-jezyk__flaga--en{background-image:url(\"../bpp/images/flagi/gb.svg\")}");
+        expect(css).toContain(".bpp-jezyk__flaga--pl{background-image:url(\"../bpp/images/flagi/pl.svg\")}");
+        expect(css).toMatch(/\.bpp-jezyk \.bpp-jezyk__wnetrze\{flex-direction:column/);
+        expect(css).toContain(".bpp-jezyk .bpp-jezyk__kod{display:block}");
+        expect(css).toContain(".bpp-jezyk .bpp-jezyk__flaga{display:block}");
+        expect(css).not.toContain(".bpp-jezyk .bpp-jezyk__glob{display:block}");
+    }, 30000);
+
+    test.each([
+        ["us", "flagi/us.svg"],
+        ["gb-us", "flagi/gb-us.svg"],
+    ])("flaga angielska %s", (flaga, plik) => {
+        const css = kompiluj({ flaga_angielska: flaga });
+        expect(css).toContain(plik);
+        expect(css).not.toContain("flagi/gb.svg");
+    }, 30000);
+
+    test.each([
+        ["kod_w_ramce", /\.bpp-jezyk \.bpp-jezyk__wnetrze\{padding:4px 6px;border:1\.5px solid currentColor/],
+        ["glob_kod", /\.bpp-jezyk \.bpp-jezyk__glob\{display:block\}/],
+        ["segment", /\.bpp-jezyk\[data-jezyk=en\]>li>a\.bpp-jezyk__przycisk\{order:-1/],
+        ["nazwa", /\.bpp-jezyk \.bpp-jezyk__nazwa\{text-decoration:underline/],
+        ["dymki", /\.bpp-jezyk \.bpp-jezyk__dymki\{display:block\}/],
+        ["plakietka", /\.bpp-jezyk \.bpp-jezyk__wnetrze\{padding:5px 8px;border-radius:0;background:#284fab;color:#fefefe\}/],
+        ["lista", /li\.bpp-jezyk__pozycja:focus-within>a\.bpp-jezyk__przycisk[^{]*\{opacity:1/],
+        ["flaga_kod_kreska", /a\.bpp-jezyk__przycisk::after\{content:"";position:absolute/],
+    ])("wariant %s ma swoje reguły", (wariant, wzor) => {
+        const css = kompiluj({ ...PEŁNY, przelacznik_jezyka: wariant });
+        expect(css).toMatch(wzor);
+        // Domyślny układ w kolumnie tylko w wariancie domyślnym.
+        expect(css).not.toMatch(/\.bpp-jezyk \.bpp-jezyk__wnetrze\{flex-direction:column/);
+    }, 30000);
+});
+
+describe("kompilacja SCSS: bieżący język w wariantach segment i lista", () => {
+    test.each(["segment", "lista"])("%s: bieżący język widoczny mimo reguły bazowej", (wariant) => {
+        const css = kompiluj({ przelacznik_jezyka: wariant });
+        // Ta sama specyficzność co bazowe `display:none` (i później w arkuszu).
+        expect(css).toMatch(
+            /\.top-bar \.dropdown\.menu\.bpp-jezyk>li>a\.bpp-jezyk__biezacy,\.title-bar \.dropdown\.menu\.bpp-jezyk>li>a\.bpp-jezyk__biezacy\{display:flex/,
+        );
+    }, 30000);
+
+    test("lista: globus tylko przy bieżącym języku", () => {
+        const css = kompiluj({ przelacznik_jezyka: "lista" });
+        expect(css).toContain("a.bpp-jezyk__biezacy .bpp-jezyk__glob");
+        expect(css).not.toContain(".bpp-jezyk .bpp-jezyk__glob{display:block}");
+    }, 30000);
 });

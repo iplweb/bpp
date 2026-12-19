@@ -29,6 +29,11 @@ urlpatterns = [
         name="verify",
     ),
     path(
+        "<int:session_id>/klasyfikacja/",
+        views.KlasyfikacjaView.as_view(),
+        name="klasyfikacja",
+    ),
+    path(
         "<int:session_id>/zrodla/",
         views.ZrodlaView.as_view(),
         name="zrodla",
@@ -134,6 +139,11 @@ urlpatterns = [
         name="create",
     ),
     path(
+        "<int:session_id>/utworz-ponownie/",
+        views.PonowneUtworzenieView.as_view(),
+        name="create-again",
+    ),
+    path(
         "<int:session_id>/done/",
         views.DoneView.as_view(),
         name="done",
@@ -157,6 +167,11 @@ urlpatterns = [
         "batch/<int:batch_id>/wznow/",
         views.BatchResumeView.as_view(),
         name="batch-resume",
+    ),
+    path(
+        "batch/<int:batch_id>/nastepna/",
+        views.BatchNextView.as_view(),
+        name="batch-next",
     ),
     path(
         "batch/<int:batch_id>/",

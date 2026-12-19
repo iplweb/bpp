@@ -66,7 +66,7 @@ Gdzie działa kompilacja:
    i kompiluje (~1,8 s). Appserver (`bpp/motyw_kompilator.py`) wysyła mu
    tylko dane (`POST /kompiluj {konfig, czcionkiUrl}`), nigdy kod; gotowego
    CSS-a z przeglądarki nie przyjmuje. CI: ten sam `node:22-alpine` z plikami
-   wyciągniętymi z obrazu testowego (`bin/ci-motyw-kompilator.sh`). Dev bez
+   wyciągniętymi z obrazu testowego (`bin/ci/ci-motyw-kompilator.sh`). Dev bez
    serwisu: jednorazowe `node motyw-kompilator-serwer.js --jednorazowo`
    na plikach z `src/`.
 3. **Build** (opcjonalnie) — `src/bpp/static/scss/motywy/<nazwa>.json`

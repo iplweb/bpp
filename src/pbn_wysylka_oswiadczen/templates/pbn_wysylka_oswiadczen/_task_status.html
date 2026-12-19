@@ -83,7 +83,7 @@
                     hx-post="{% url 'pbn_wysylka_oswiadczen:cancel' %}"
                     hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
                     hx-swap="none"
-                    hx-on:htmx:after-request="refreshStatusPanel()">
+                    data-po-odpowiedzi="odswiez-status">
                 <span class="fi-x"></span> Anuluj
             </button>
 

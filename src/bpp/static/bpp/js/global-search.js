@@ -8,6 +8,39 @@
     var searchResults = [];
     var lastSearchTerm = '';  // Store the last search term used
 
+    // Tekst pomocy bierzemy z okna wyrenderowanego przez serwer
+    // (global_search_modal.html, już w języku strony — FD 669), zamiast
+    // trzymać jego drugą, nietłumaczoną kopię w JS. Zapamiętujemy go przy
+    // pierwszym użyciu, zanim wyniki wyszukiwania go zastąpią.
+    var zapamietanaPomoc = null;
+    function tekstPomocy() {
+        if (zapamietanaPomoc === null) {
+            var el = document.getElementById('globalSearchHelp');
+            zapamietanaPomoc = el ? el.outerHTML : '';
+        }
+        return zapamietanaPomoc;
+    }
+
+    var IKONY_GRUP = {
+        jednostka: 'fi-home',
+        autor: 'fi-torso',
+        zrodlo: 'fi-book',
+        rekord: 'fi-page'
+    };
+
+    function _(tekst) {
+        return window.gettext ? window.gettext(tekst) : tekst;
+    }
+
+    // Komunikat zamiast listy wyników (tekst, nie HTML).
+    function pokazKomunikatWynikow(kontener, tekst) {
+        var div = document.createElement('div');
+        div.className = 'global-search-no-results';
+        div.textContent = tekst;
+        kontener.textContent = '';
+        kontener.appendChild(div);
+    }
+
     // Blokada przewijania strony pod oknem. Celowo `overflow: hidden` na
     // <html> (top_bar.scss), a nie `position: fixed` na <body>: ta druga
     // wersja lamie `position: sticky` paska i breadcrumbs, wiec skacza.
@@ -173,46 +206,8 @@
         modal.setAttribute('aria-hidden', 'false');
 
         // Show help text initially
-        var helpHtml = '<div id="globalSearchHelp" class="global-search-help">' +
-            '<h3>Jak wyszukiwać?</h3>' +
-            '<ul>' +
-            '<li>' +
-            '<span class="help-icon">1</span>' +
-            '<strong>Wyszukiwanie od początku wyrazu:</strong>' +
-            '<span class="example">' +
-            'Wyraz <code>preane</code> znajdzie "preanestetyczny", ale <code>anestetyczny</code> nie znajdzie ' +
-            'tego słowa (wyszukiwanie patrzy tylko na początek wyrazów)' +
-            '</span>' +
-            '</li>' +
-            '<li>' +
-            '<span class="help-icon">-</span>' +
-            '<strong>Wykluczanie słów (znak minus):</strong>' +
-            '<span class="example">' +
-            'Poprzedzenie wyrazu znakiem <code>-</code> znajdzie wszystkie tytuły NIE zawierające danego słowa, ' +
-            'np. <code>-onkologia</code> znajdzie prace bez słowa "onkologia"' +
-            '</span>' +
-            '</li>' +
-            '<li>' +
-            '<span class="help-icon">"</span>' +
-            '<strong>Wyszukiwanie całych fraz (cudzysłów):</strong>' +
-            '<span class="example">' +
-            'Cudzysłów powoduje szukanie całych ciągów znaków w tej samej kolejności. ' +
-            'Np. <code>"Uniwersytet Medyczny"</code> wyszuka tylko prace z dokładnie tą nazwą, ' +
-            'podczas gdy wpisanie bez cudzysłowu może znaleźć "Medyczny Uniwersytet"' +
-            '</span>' +
-            '</li>' +
-            '<li>' +
-            '<span class="help-icon">↕</span>' +
-            '<strong>Nawigacja klawiaturą:</strong>' +
-            '<span class="example">' +
-            'Użyj <code>/</code> aby otworzyć wyszukiwanie, strzałek <code>↑</code> <code>↓</code> ' +
-            'do nawigacji po wynikach, <code>ENTER</code> aby przejść do wybranej pozycji, ' +
-            'lub <code>ESC</code> aby zamknąć okno' +
-            '</span>' +
-            '</li>' +
-            '</ul>' +
-            '</div>';
-        // xss-ok: helpHtml to stały tekst pomocy złożony w tym pliku
+        var helpHtml = tekstPomocy();
+        // xss-ok: helpHtml to tekst pomocy z szablonu wyrenderowanego przez serwer
         document.getElementById('globalSearchResults').innerHTML = helpHtml;
         setSearchLoading(false);
         selectedIndex = -1;
@@ -256,53 +251,16 @@
     function performSearch(query) {
         if (query.length < 3) {
             // Show help text when query is empty or too short
-            var helpHtml = '<div id="globalSearchHelp" class="global-search-help">' +
-                '<h3>Jak wyszukiwać?</h3>' +
-                '<ul>' +
-                '<li>' +
-                '<span class="help-icon">1</span>' +
-                '<strong>Wyszukiwanie od początku wyrazu:</strong>' +
-                '<span class="example">' +
-                'Wyraz <code>preane</code> znajdzie "preanestetyczny", ale <code>anestetyczny</code> nie znajdzie ' +
-                'tego słowa (wyszukiwanie patrzy tylko na początek wyrazów)' +
-                '</span>' +
-                '</li>' +
-                '<li>' +
-                '<span class="help-icon">-</span>' +
-                '<strong>Wykluczanie słów (znak minus):</strong>' +
-                '<span class="example">' +
-                'Poprzedzenie wyrazu znakiem <code>-</code> znajdzie wszystkie tytuły NIE zawierające danego słowa, ' +
-                'np. <code>-onkologia</code> znajdzie prace bez słowa "onkologia"' +
-                '</span>' +
-                '</li>' +
-                '<li>' +
-                '<span class="help-icon">"</span>' +
-                '<strong>Wyszukiwanie całych fraz (cudzysłów):</strong>' +
-                '<span class="example">' +
-                'Cudzysłów powoduje szukanie całych ciągów znaków w tej samej kolejności. ' +
-                'Np. <code>"Uniwersytet Medyczny"</code> wyszuka tylko prace z dokładnie tą nazwą, ' +
-                'podczas gdy wpisanie bez cudzysłowu może znaleźć "Medyczny Uniwersytet"' +
-                '</span>' +
-                '</li>' +
-                '<li>' +
-                '<span class="help-icon">↕</span>' +
-                '<strong>Nawigacja klawiaturą:</strong>' +
-                '<span class="example">' +
-                'Użyj <code>/</code> aby otworzyć wyszukiwanie, strzałek <code>↑</code> <code>↓</code> ' +
-                'do nawigacji po wynikach, <code>ENTER</code> aby przejść do wybranej pozycji, ' +
-                'lub <code>ESC</code> aby zamknąć okno' +
-                '</span>' +
-                '</li>' +
-                '</ul>' +
-                '</div>';
+            var helpHtml = tekstPomocy();
 
             animateHeightAroundSwap(function() {
                 if (query.length === 0) {
-                    // xss-ok: helpHtml to stały tekst pomocy złożony w tym pliku
+                    // xss-ok: helpHtml to tekst pomocy z szablonu wyrenderowanego przez serwer
                     document.getElementById('globalSearchResults').innerHTML = helpHtml;
                 } else {
-                    document.getElementById('globalSearchResults').innerHTML =
-                        '<div class="global-search-no-results">Wpisz minimum 3 znaki</div>';
+                    pokazKomunikatWynikow(
+                        document.getElementById('globalSearchResults'),
+                        _('Wpisz minimum 3 znaki'));
                 }
             });
             // Spozniona odpowiedz na dluzsze zapytanie nie moze nadpisac
@@ -348,8 +306,9 @@
                 if (xhr.statusText !== 'abort') {
                     setSearchLoading(false);
                     animateHeightAroundSwap(function() {
-                        document.getElementById('globalSearchResults').innerHTML =
-                            '<div class="global-search-no-results">Błąd podczas wyszukiwania</div>';
+                        pokazKomunikatWynikow(
+                            document.getElementById('globalSearchResults'),
+                            _('Błąd podczas wyszukiwania'));
                     });
                 }
                 currentRequest = null;
@@ -366,8 +325,7 @@
 
         if (!results || results.length === 0) {
             animateHeightAroundSwap(function() {
-                resultsContainer.innerHTML =
-                    '<div class="global-search-no-results">Brak wyników</div>';
+                pokazKomunikatWynikow(resultsContainer, _('Brak wyników'));
             });
             return;
         }
@@ -380,19 +338,9 @@
         var fragment = document.createDocumentFragment();
         results.forEach(function(group) {
             if (group.children && group.children.length > 0) {
-                var groupText = (group.text || '').toLowerCase();
-                var ikona = '';
-
-                // Map Polish category names to Foundation Icons
-                if (groupText.includes('jednostk')) {
-                    ikona = 'fi-home';
-                } else if (groupText.includes('autor')) {
-                    ikona = 'fi-torso';
-                } else if (groupText.includes('źródł') || groupText.includes('zrodl')) {
-                    ikona = 'fi-book';
-                } else if (groupText.includes('rekord')) {
-                    ikona = 'fi-page';
-                }
+                // Ikona wg stałego klucza grupy (nazwa modelu), nie wg
+                // tekstu — ten jest w języku strony (FD 669).
+                var ikona = IKONY_GRUP[group.klucz] || '';
 
                 var grupa = document.createElement('div');
                 grupa.className = 'search-result-group';

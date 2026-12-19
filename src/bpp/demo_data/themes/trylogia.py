@@ -373,7 +373,7 @@ TRYLOGIA = Theme(
         "Przeanalizowano wpływ {topic} na {subject} w trzech kampaniach.",
         "Dane zgromadzone w {context} wymagają potwierdzenia u pana Rzędziana.",
     ),
-    # Skrypty bin/docs-demo-*.py (zrzuty ekranu) szukają ich po nazwisku:
+    # Skrypty bin/zrzuty/dane/*.py (zrzuty ekranu) szukają ich po nazwisku:
     autorzy_obowiazkowi=(
         ("Aleksandra", "Billewicz"),
         ("Helena", "Kurcewicz"),

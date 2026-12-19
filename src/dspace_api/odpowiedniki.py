@@ -12,6 +12,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.db import transaction
 from django.utils import timezone
 
+from dspace_api.links import handle_do_zapisu
 from dspace_api.models import (
     PEWNOSC,
     SPOSOB_DOPASOWANIA,
@@ -20,7 +21,13 @@ from dspace_api.models import (
     Propozycja_Odpowiednika_DSpace,
     SentToDSpace,
 )
-from dspace_api.wyszukiwanie import PublicznyKlientDSpace, znajdz_kandydatow
+from dspace_api.polaczenie import adres_ip_dspace
+from dspace_api.wyszukiwanie import (
+    ROZMIAR_STRONY_REPOZYTORIUM,
+    IndeksRepozytorium,
+    PublicznyKlientDSpace,
+    znajdz_kandydatow,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -53,7 +60,8 @@ def _rekordy_do_sprawdzenia(uczelnia):
             SentToDSpace.objects.filter(
                 content_type=ct, uczelnia=uczelnia, submitted_successfully=True
             )
-            .exclude(dspace_handle="")
+            # Link do wysłanego rekordu powstaje z handle albo z UUID itemu.
+            .exclude(dspace_handle="", dspace_uuid=None)
             .values_list("object_id", flat=True)
         )
         yield ct, model.objects.exclude(pk__in=juz_powiazane).order_by("pk")
@@ -66,12 +74,86 @@ def _uuid_lub_none(wartosc):
         return None
 
 
-def przeszukaj(dopasowanie: Dopasowanie_DSpace, klient=None) -> Dopasowanie_DSpace:
+def wybierz_kierunek(liczba_bpp: int, liczba_repozytorium: int) -> str:
+    """Kierunek wyszukiwania o mniejszej liczbie zapytań do repozytorium.
+
+    Od BPP: co najmniej jedno zapytanie na rekord BPP (DOI, potem tytuł).
+    Od repozytorium: jedno zapytanie na stronę
+    ``ROZMIAR_STRONY_REPOZYTORIUM`` pozycji."""
+    stron = -(-liczba_repozytorium // ROZMIAR_STRONY_REPOZYTORIUM)
+    if stron < liczba_bpp:
+        return Dopasowanie_DSpace.KIERUNEK.OD_REPOZYTORIUM
+    return Dopasowanie_DSpace.KIERUNEK.OD_BPP
+
+
+def _przerwij(dopasowanie, opis):
+    dopasowanie.status = Dopasowanie_DSpace.STATUS.BLAD
+    dopasowanie.blad = opis
+    dopasowanie.zakonczono = timezone.now()
+    dopasowanie.save()
+    return dopasowanie
+
+
+def _zrodlo_wyszukiwania(dopasowanie, klient, kierunek):
+    """Ustal kierunek (``None`` — automatycznie) i zwróć ``(źródło, błąd)``:
+    klienta wyszukiwarki albo :class:`IndeksRepozytorium` z całym
+    repozytorium. ``błąd`` — opis, gdy repozytorium nie odpowiada."""
+    if kierunek is None:
+        try:
+            dopasowanie.pozycji_repozytorium = klient.liczba_rekordow()
+        except (requests.RequestException, ValueError) as e:
+            return None, f"Nie udało się policzyć pozycji repozytorium: {e}"
+        kierunek = wybierz_kierunek(
+            dopasowanie.do_sprawdzenia, dopasowanie.pozycji_repozytorium
+        )
+    dopasowanie.kierunek = kierunek
+    dopasowanie.save(update_fields=["kierunek", "pozycji_repozytorium"])
+    if kierunek != Dopasowanie_DSpace.KIERUNEK.OD_REPOZYTORIUM:
+        return klient, ""
+    try:
+        indeks = IndeksRepozytorium(klient.wszystkie_rekordy())
+    except (requests.RequestException, ValueError) as e:
+        return None, f"Nie udało się pobrać pozycji repozytorium: {e}"
+    dopasowanie.pozycji_repozytorium = indeks.liczba
+    dopasowanie.save(update_fields=["pozycji_repozytorium"])
+    return indeks, ""
+
+
+def _zapisz_propozycje(dopasowanie, ct, rec, kandydaci):
+    uczelnia = dopasowanie.uczelnia
+    for k in kandydaci:
+        Propozycja_Odpowiednika_DSpace.objects.create(
+            dopasowanie=dopasowanie,
+            content_type=ct,
+            object_id=rec.pk,
+            tytul_bpp=rec.tytul_oryginalny or "",
+            rok_bpp=getattr(rec, "rok", None),
+            handle=handle_do_zapisu(uczelnia, k.rekord.handle),
+            dspace_uuid=_uuid_lub_none(k.rekord.uuid),
+            url=k.rekord.url,
+            tytul_dspace=k.rekord.tytul,
+            rok_dspace=k.rekord.rok,
+            doi_dspace=", ".join(sorted(k.rekord.doi))[:255],
+            pewnosc=k.pewnosc,
+        )
+
+
+def przeszukaj(
+    dopasowanie: Dopasowanie_DSpace, klient=None, kierunek=None
+) -> Dopasowanie_DSpace:
     """Przeszukaj repozytorium uczelni pod kątem odpowiedników wszystkich
-    rekordów BPP i zapisz propozycje. Niczego nie zmienia w rekordach."""
+    rekordów BPP i zapisz propozycje. Niczego nie zmienia w rekordach.
+
+    ``kierunek`` (``Dopasowanie_DSpace.KIERUNEK``) — ``None``: wybierz
+    automatycznie po liczbie pozycji repozytorium (:func:`wybierz_kierunek`).
+    Od repozytorium: całe repozytorium trafia do :class:`IndeksRepozytorium`
+    i rekordy BPP są z nim porównywane w pamięci — te same reguły
+    dopasowania, bez zapytania na każdy rekord."""
     uczelnia = dopasowanie.uczelnia
     if klient is None:
-        klient = PublicznyKlientDSpace(uczelnia.dspace_api_endpoint)
+        klient = PublicznyKlientDSpace(
+            uczelnia.dspace_api_endpoint, adres_ip=adres_ip_dspace(uczelnia)
+        )
 
     zrodla = list(_rekordy_do_sprawdzenia(uczelnia))
     dopasowanie.status = Dopasowanie_DSpace.STATUS.TRWA
@@ -79,6 +161,10 @@ def przeszukaj(dopasowanie: Dopasowanie_DSpace, klient=None) -> Dopasowanie_DSpa
     dopasowanie.sprawdzono = 0
     dopasowanie.bez_odpowiednika = 0
     dopasowanie.save()
+
+    klient, blad = _zrodlo_wyszukiwania(dopasowanie, klient, kierunek)
+    if blad:
+        return _przerwij(dopasowanie, blad)
 
     bledy_z_rzedu = 0
     for ct, qs in zrodla:
@@ -96,34 +182,17 @@ def przeszukaj(dopasowanie: Dopasowanie_DSpace, klient=None) -> Dopasowanie_DSpa
                     e,
                 )
                 if bledy_z_rzedu >= MAX_BLEDOW_Z_RZEDU:
-                    dopasowanie.status = Dopasowanie_DSpace.STATUS.BLAD
-                    dopasowanie.blad = (
+                    return _przerwij(
+                        dopasowanie,
                         f"Przerwano po {bledy_z_rzedu} błędach z rzędu. "
-                        f"Ostatni błąd: {e}"
+                        f"Ostatni błąd: {e}",
                     )
-                    dopasowanie.zakonczono = timezone.now()
-                    dopasowanie.save()
-                    return dopasowanie
                 continue
             bledy_z_rzedu = 0
 
             if not kandydaci:
                 dopasowanie.bez_odpowiednika += 1
-            for k in kandydaci:
-                Propozycja_Odpowiednika_DSpace.objects.create(
-                    dopasowanie=dopasowanie,
-                    content_type=ct,
-                    object_id=rec.pk,
-                    tytul_bpp=rec.tytul_oryginalny or "",
-                    rok_bpp=getattr(rec, "rok", None),
-                    handle=k.rekord.handle,
-                    dspace_uuid=_uuid_lub_none(k.rekord.uuid),
-                    url=k.rekord.url,
-                    tytul_dspace=k.rekord.tytul,
-                    rok_dspace=k.rekord.rok,
-                    doi_dspace=", ".join(sorted(k.rekord.doi))[:255],
-                    pewnosc=k.pewnosc,
-                )
+            _zapisz_propozycje(dopasowanie, ct, rec, kandydaci)
 
             dopasowanie.sprawdzono += 1
             if dopasowanie.sprawdzono % CO_ILE_ZAPIS_POSTEPU == 0:
@@ -230,7 +299,7 @@ def ustaw_odpowiednik_reczny(rec, uczelnia, link) -> Odpowiednik_DSpace | None:
         object_id=rec.pk,
         uczelnia=uczelnia,
         defaults={
-            "handle": link.handle,
+            "handle": handle_do_zapisu(uczelnia, link.handle),
             "dspace_uuid": link.dspace_uuid,
             "url": link.url,
             "sposob": SPOSOB_DOPASOWANIA.RECZNIE,

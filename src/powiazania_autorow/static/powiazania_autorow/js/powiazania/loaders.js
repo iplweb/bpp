@@ -6,7 +6,7 @@
 // bieżący (== ctx.seq / ctx.seqZrodla).
 import { siecUrl, zrodlaUrl, wybraneZrodla } from "./urls.js";
 import { renderujSiec } from "./graph.js";
-import { wyczysc } from "./dom.js";
+import { t, tn, wyczysc } from "./dom.js";
 
 export function zaladujSiec(ctx) {
     const moj = ++ctx.seq;
@@ -23,7 +23,7 @@ export function zaladujSiec(ctx) {
         .catch(function (e) {
             if (moj !== ctx.seq) { return; }
             if (ctx.emptyEl) {
-                ctx.emptyEl.textContent = "Błąd: " + e.message;
+                ctx.emptyEl.textContent = t("Błąd: ") + e.message;
                 ctx.emptyEl.style.display = "block";
             }
         });
@@ -62,7 +62,9 @@ export function aktualizujLabelZrodla(ctx) {
     const sel = wybraneZrodla(ctx);
     const n = sel.z.length + sel.w.length;
     ctx.btnZrodlaToggle.textContent =
-        (n === 0 ? "Wszystkie źródła" : n + " wybrane") + " ▾";
+        (n === 0
+            ? t("Wszystkie źródła")
+            : tn("%(n)s wybrane", "%(n)s wybrane", n)) + " ▾";
 }
 
 export function filtrujListeZrodel(ctx) {
@@ -95,7 +97,7 @@ export function zaladujZrodla(ctx) {
 
             wyczysc(ctx.listaZrodla);
             if (data.zrodla && data.zrodla.length) {
-                ctx.listaZrodla.appendChild(naglowekGrupyZrodel("Źródła"));
+                ctx.listaZrodla.appendChild(naglowekGrupyZrodel(t("Źródła")));
                 data.zrodla.forEach(function (x) {
                     ctx.listaZrodla.appendChild(
                         pozycjaZrodla(x, "z", zaznaczone)
@@ -103,7 +105,7 @@ export function zaladujZrodla(ctx) {
                 });
             }
             if (data.wydawcy && data.wydawcy.length) {
-                ctx.listaZrodla.appendChild(naglowekGrupyZrodel("Wydawcy"));
+                ctx.listaZrodla.appendChild(naglowekGrupyZrodel(t("Wydawcy")));
                 data.wydawcy.forEach(function (x) {
                     ctx.listaZrodla.appendChild(
                         pozycjaZrodla(x, "w", zaznaczone)

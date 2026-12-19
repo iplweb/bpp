@@ -4,13 +4,17 @@ from django import forms
 from django.conf import settings
 from django.contrib import admin, messages
 from django.core.exceptions import ImproperlyConfigured, PermissionDenied
-from django.urls import reverse
-from django.utils.html import format_html
+from django.http import Http404, HttpResponseNotAllowed, HttpResponseRedirect
+from django.urls import path, reverse
+from django.utils.html import format_html, format_html_join
 from reversion_compare.admin import CompareVersionAdmin
 
+from dspace_api.admin_inlines import Mapowanie_Pola_DSpaceInline
 from ewaluacja_liczba_n.models import LiczbaNDlaUczelni
 from pbn_api.exceptions import PraceSerwisoweException
 
+from ..liczniki_strony_glownej import LICZNIKI_CHOICES
+from ..linki_zewnetrzne import waliduj_kolejnosc
 from ..models import MOTYW_WLASNY, MotywWlasny, Uczelnia, Ukryj_Status_Korekty
 from ..profil_autora import waliduj_uklad
 from ..util.ssrf import waliduj_url_integracji
@@ -22,7 +26,14 @@ from .helpers.fieldsets import ADNOTACJE_FIELDSET
 from .helpers.mixins import BppSoftDeleteAdminMixin, ZapiszZAdnotacjaMixin
 from .helpers.ror_field import czysc_ror
 from .helpers.site_filtered import SiteFilteredAdminMixin
+from .helpers.wersja_angielska import WersjaAngielskaAdminMixin
 from .helpers.wersje import HistoriaWersjiMixin
+from .widgets.kolejnosc_identyfikatorow import (
+    KolejnoscIdentyfikatorowWidget,
+    kolejnosc_do_zapisu,
+)
+from .widgets.kolejnosc_linkow import KolejnoscLinkowWidget
+from .widgets.podglad_znaczka import SelectZPodglademZnaczka
 from .widgets.uklad_profilu import EdytorUkladuWidget
 
 
@@ -44,14 +55,11 @@ class LiczbaNDlaUczelniInline(admin.TabularInline):
 
 
 def inline_liczby_n_dla_okresu(okres):
-    """Inline liczb N uczelni z jednego okresu ewaluacji — osobna, zwijana
-    grupa na okres, domyślnie zwinięta."""
+    """Inline liczb N uczelni z jednego okresu ewaluacji — osobna grupa na
+    okres."""
 
     class LiczbaNDlaOkresuInline(LiczbaNDlaUczelniInline):
         verbose_name_plural = f"Liczby N dla uczelni — okres ewaluacji {okres}"
-        # „grp-never-open-automatically”: skrypt w admin/change_form.html
-        # rozwija sekcje z danymi — tabele liczb N mają zostać zwinięte.
-        classes = ("grp-collapse", "grp-closed", "grp-never-open-automatically")
         exclude = ["okres"]
 
         def get_queryset(self, request):
@@ -73,6 +81,41 @@ class Ukryj_Status_KorektyInline(admin.StackedInline):
         "cerif",
     ]
     extra = 0
+
+
+#: Klasy grappelli zwijające grupę. Formularz uczelni porządkują zakładki,
+#: więc grupy w nich są zawsze rozwinięte — zwinięta sekcja w zakładce to
+#: tylko dodatkowe kliknięcie (i łatwo jej nie zauważyć).
+KLASY_ZWIJANIA = frozenset(
+    ("grp-collapse", "grp-open", "grp-closed", "grp-never-open-automatically")
+)
+
+
+def bez_zwijania(klasy):
+    """Klasy grupy bez tych, które robią z niej zwijaną sekcję."""
+    return tuple(
+        k for klasa in klasy or () for k in klasa.split() if k not in KLASY_ZWIJANIA
+    )
+
+
+#: Pola, których zmiana uzasadnia próbne połączenie z PBN przy zapisie.
+POLA_POLACZENIA_PBN = (
+    "pbn_integracja",
+    "pbn_api_root",
+    "pbn_app_name",
+    "pbn_app_token",
+    "pbn_api_user_id",
+)
+
+
+#: Pola, których zmiana oznacza nowe połączenie z DSpace — wtedy przy
+#: zapisie logujemy się i pobieramy rejestr pól metadanych.
+POLA_POLACZENIA_DSPACE = (
+    "dspace_api_endpoint",
+    "dspace_api_username",
+    "dspace_api_password",
+    "dspace_adres_ip",
+)
 
 
 #: Fieldsety z konfiguracją integracji (adresy API, poświadczenia) —
@@ -107,9 +150,19 @@ class UczelniaAdminForm(forms.ModelForm):
         # Tylko pola, które tu nadpisujemy — admin i tak regeneruje pełną
         # listę pól z fieldsets przez modelform_factory, ten Meta.fields jest
         # wtedy przesłaniany. Wystarcza do samodzielnego instancjonowania formy.
-        fields = ["theme_name", "uklad_profilu_autora"]
+        fields = [
+            "theme_name",
+            "uklad_profilu_autora",
+            "kolejnosc_linkow_zewnetrznych",
+            "kolejnosc_identyfikatorow_autora",
+        ]
         widgets = {
             "uklad_profilu_autora": EdytorUkladuWidget,
+            "kolejnosc_linkow_zewnetrznych": KolejnoscLinkowWidget,
+            "kolejnosc_identyfikatorow_autora": KolejnoscIdentyfikatorowWidget,
+            # Pod listą obrazek wybranego wyglądu znaczka (zrzut widżetu).
+            "altmetric_typ_znaczka": SelectZPodglademZnaczka("altmetric"),
+            "plumx_wyglad": SelectZPodglademZnaczka("plumx"),
             # FD#706: lista uczelni jest krótka — checkboxy zamiast listy
             # wielokrotnego wyboru z Ctrl+klik.
             "indeks_autorow_uczelnie": forms.CheckboxSelectMultiple,
@@ -133,6 +186,18 @@ class UczelniaAdminForm(forms.ModelForm):
         ):
             motywy.append((MOTYW_WLASNY, "Własny (z konfiguratora wyglądu)"))
         self.fields["theme_name"].choices = motywy
+
+        # FD#635: ArrayField domyślnie daje pole tekstowe z przecinkami —
+        # checkboxy są czytelniejsze, a lista liczników jest krótka.
+        if "liczniki_strony_glownej" in self.fields:
+            pole_modelu = Uczelnia._meta.get_field("liczniki_strony_glownej")
+            self.fields["liczniki_strony_glownej"] = forms.MultipleChoiceField(
+                label=pole_modelu.verbose_name.capitalize(),
+                help_text=pole_modelu.help_text,
+                choices=LICZNIKI_CHOICES,
+                widget=forms.CheckboxSelectMultiple,
+                required=False,
+            )
 
         # Multi-hosted: ``site`` jest na poziomie DB NOT NULL (migracja 0417),
         # ale to admin musi je wskazać JAWNIE — to Site wiąże uczelnię z
@@ -207,11 +272,33 @@ class UczelniaAdminForm(forms.ModelForm):
                 return None
         return waliduj_uklad(wartosc)
 
+    def clean_kolejnosc_linkow_zewnetrznych(self):
+        """FD#707: sanityzuj zserializowaną kolejność linków zewnętrznych.
+
+        Nieznane i zduplikowane klucze odpadają; pusto = ``None`` (kolejność
+        domyślna)."""
+        wartosc = self.cleaned_data.get("kolejnosc_linkow_zewnetrznych")
+        if isinstance(wartosc, str):
+            try:
+                wartosc = json.loads(wartosc)
+            except (ValueError, TypeError):
+                return None
+        return waliduj_kolejnosc(wartosc) or None
+
+    def clean_kolejnosc_identyfikatorow_autora(self):
+        """FD#708: kolejność i widoczność typów identyfikatorów; ustawienie
+        równe słownikowi (ta sama kolejność, wszystko widoczne) = ``None``
+        (uczelnia idzie za słownikiem)."""
+        return kolejnosc_do_zapisu(
+            self.cleaned_data.get("kolejnosc_identyfikatorow_autora")
+        )
+
     def clean_ror_id(self):
         return czysc_ror(self.cleaned_data.get("ror_id"))
 
 
 class UczelniaAdmin(
+    WersjaAngielskaAdminMixin,
     SiteFilteredAdminMixin,
     ConstanceUczelniaFieldsMixin,
     RestrictDeletionToAdministracjaGroupMixin,
@@ -234,6 +321,22 @@ class UczelniaAdmin(
         return qs
 
     autocomplete_fields = ["pbn_uid", "obca_jednostka"]
+
+    class Media:
+        # Kolorowanie składni DjangoQL w tabelce reguł kolekcji DSpace.
+        css = {
+            "all": (
+                "djangoql/css/highlight.css",
+                "dspace_api/reguly_kolekcji.css",
+            )
+        }
+        js = ("djangoql/js/highlight.js", "dspace_api/podswietl_zapytania.js")
+
+    readonly_fields = ZapiszZAdnotacjaMixin.readonly_fields + (
+        "rejestr_pol_dspace_stan",
+        "reguly_kolekcji_dspace_lista",
+        "odpowiedniki_dspace_link",
+    )
     fieldsets = (
         (
             None,
@@ -361,6 +464,7 @@ class UczelniaAdmin(
                     "pokazuj_jednostki_na_pierwszej_stronie",
                     "pokazuj_wydzialy_na_pierwszej_stronie",
                     "kafel_wydzialy_zamiast_jednostek",
+                    "liczniki_strony_glownej",
                 ),
             },
         ),
@@ -386,10 +490,17 @@ class UczelniaAdmin(
                     "pokazuj_punktacja_snip",
                     "pokazuj_altmetric",
                     "altmetric_typ_znaczka",
+                    "pokazuj_dimensions",
+                    "pokazuj_plumx",
+                    "plumx_wyglad",
+                    "pokazuj_scite",
                     "zwijaj_dlugie_listy_autorow",
                     "pokazuj_status_korekty",
                     "pokazuj_praca_recenzowana",
                     "pokazuj_tabele_slotow_na_stronie_rekordu",
+                    "kolejnosc_linkow_zewnetrznych",
+                    "etykieta_linku_repozytorium",
+                    "podpis_linku_repozytorium",
                 ),
             },
         ),
@@ -401,6 +512,7 @@ class UczelniaAdmin(
                     "indeks_autorow_uczelnie",
                     "indeks_autorow_obce_uczelnie",
                     "pokazuj_autorow_bez_jednostki_w_przegladaniu_danych",
+                    "indeks_autorow_ukryj_bylych_pracownikow",
                     "pokazuj_autorow_bez_prac_w_przegladaniu_danych",
                     "pokazuj_skrot_uczelni_przy_autorach",
                     "pokazuj_zrodla_bez_prac_w_przegladaniu_danych",
@@ -455,7 +567,7 @@ class UczelniaAdmin(
                 ),
                 "fields": (
                     "uklad_profilu_autora",
-                    "etykieta_profilu_uczelni",
+                    "kolejnosc_identyfikatorow_autora",
                     "pokazuj_historie_zatrudnienia_na_stronie_autora",
                     "pokazuj_metryki_na_stronie_autora",
                     "pokazuj_raport_autora_za_4_lata",
@@ -588,8 +700,25 @@ class UczelniaAdmin(
                     "dspace_api_username",
                     "dspace_api_password",
                     "dspace_domyslny_jezyk_dc",
+                    "dspace_authority_autorow",
+                    "dspace_uzywa_handle",
+                    "dspace_adres_ip",
                     "dspace_link_przez_hdl",
+                    "rejestr_pol_dspace_stan",
+                    "odpowiedniki_dspace_link",
                 ),
+            },
+        ),
+        (
+            "Reguły kolekcji DSpace",
+            {
+                "classes": ("grp-collapse grp-open",),
+                "description": (
+                    "Kolekcje dodatkowe, w których rekord jest widoczny "
+                    "w DSpace obok kolekcji głównej (z mapowania charakteru "
+                    "formalnego). Reguły edytuje się na osobnych stronach."
+                ),
+                "fields": ("reguly_kolekcji_dspace_lista",),
             },
         ),
         (
@@ -608,6 +737,7 @@ class UczelniaAdmin(
     inlines = [
         Ukryj_Status_KorektyInline,
         LiczbaNDlaUczelniInline,
+        Mapowanie_Pola_DSpaceInline,
     ]
 
     # Zakładki formularza (django-grappelli, ``grp_tabs``): tytuły fieldsetów
@@ -616,23 +746,25 @@ class UczelniaAdmin(
     grp_tabs = (
         ("Ogólne", (None, "Struktura uczelni", "Deklaracja dostępności")),
         (
-            "Wygląd strony",
+            "Wygląd",
             (
                 "Logo i nawigacja",
                 "Strona główna",
                 "Jednostki i wydziały",
-                "Strona rekordu",
                 "Autorzy i przeglądanie danych",
                 "Rankingi i raporty slotów",
                 "Wyszukiwanie i formularze",
                 Ukryj_Status_KorektyInline,
             ),
         ),
+        # Strona pracy: kolejność linków zewnętrznych, nazwa linku do
+        # repozytorium uczelni (FD#707) i opcje wyświetlania rekordu.
+        ("Rekord", ("Strona rekordu",)),
         (
-            "Profil autora",
+            "Profil",
             ("Profil autora (podstrona)", "Konta powiązane z autorami"),
         ),
-        ("Wydruki", ("Wydruki",)),
+        ("Druk", ("Wydruki",)),
         (
             "Redakcja",
             ("Opcje edycji", "Podpowiadanie dyscyplin", "Zgłaszanie publikacji"),
@@ -640,6 +772,16 @@ class UczelniaAdmin(
         # Liczby N: dla każdego okresu osobna podklasa inline'u.
         ("Ewaluacja", ("Ewaluacja", LiczbaNDlaUczelniInline)),
         ("PBN", ("PBN API",)),
+        # Konfiguracja DSpace z mapowaniem pól — osobna zakładka, bo
+        # tabela mapowania jest duża i ginęła między innymi integracjami.
+        (
+            "DSpace",
+            (
+                "Repozytorium DSpace (eksport i linki)",
+                "Reguły kolekcji DSpace",
+                Mapowanie_Pola_DSpaceInline,
+            ),
+        ),
         (
             "Udostępnianie danych",
             (
@@ -655,7 +797,6 @@ class UczelniaAdmin(
                 "Scopus",
                 "Clarivate Analytics API",
                 "ORCID",
-                "Repozytorium DSpace (eksport i linki)",
                 "Integracje Google",
             ),
         ),
@@ -664,8 +805,12 @@ class UczelniaAdmin(
 
     def get_inlines(self, request, obj):
         """Liczby N uczelni — osobna grupa na każdy okres ewaluacji, który
-        ma dane (od najnowszego); wszystkie domyślnie zwinięte."""
+        ma dane (od najnowszego)."""
         inlines = [i for i in super().get_inlines(request, obj)]
+        if not request.user.is_superuser:
+            # Mapowanie pól DSpace to konfiguracja integracji — jak sekcja
+            # „Repozytorium DSpace”, tylko dla superużytkownika.
+            inlines = [i for i in inlines if i is not Mapowanie_Pola_DSpaceInline]
         if obj is None or LiczbaNDlaUczelniInline not in inlines:
             return inlines
         from ewaluacja_common.models import OkresEwaluacji
@@ -678,7 +823,10 @@ class UczelniaAdmin(
         return inlines
 
     def get_fieldsets(self, request, obj=None):
-        fieldsets = super().get_fieldsets(request, obj)
+        fieldsets = [
+            (nazwa, {**opcje, "classes": bez_zwijania(opcje.get("classes"))})
+            for nazwa, opcje in super().get_fieldsets(request, obj)
+        ]
         if request.user.is_superuser:
             return fieldsets
         # Konfiguracja integracji tylko dla superużytkownika. Admin buduje
@@ -686,13 +834,168 @@ class UczelniaAdmin(
         # nadpisywane przy zapisie.
         return [fs for fs in fieldsets if fs[0] not in FIELDSETY_INTEGRACJI]
 
+    def get_inline_instances(self, request, obj=None):
+        instancje = super().get_inline_instances(request, obj)
+        for inline in instancje:
+            inline.classes = bez_zwijania(getattr(inline, "classes", None))
+        return instancje
+
     def _pola_integracji(self):
         return [
             pole
             for nazwa, opcje in self.fieldsets
             if nazwa in FIELDSETY_INTEGRACJI
             for pole in opcje["fields"]
+            if pole not in self.readonly_fields
         ]
+
+    @admin.display(description="Rejestr pól DSpace")
+    def rejestr_pol_dspace_stan(self, obj):
+        """Kiedy pobrano listę pól z rejestru metadanych DSpace i przycisk
+        „Autoryzuj ponownie”, który loguje się do DSpace i pobiera ją na
+        nowo."""
+        from dspace_api.models import Rejestr_Pol_DSpace
+        from dspace_api.rejestr import adres_api, kiedy, liczba_pol
+
+        if obj is None or obj.pk is None:
+            return "Zapisz uczelnię, żeby połączyć się z DSpace."
+        if not adres_api(obj):
+            return "Podaj adres API DSpace i zapisz formularz."
+        rejestr = Rejestr_Pol_DSpace.objects.filter(uczelnia=obj).first()
+        if rejestr is None:
+            stan = "Rejestru pól jeszcze nie pobrano."
+        elif rejestr.adres_api != adres_api(obj):
+            stan = (
+                f"Rejestr pobrano {kiedy(rejestr)} z innego adresu API "
+                f"({rejestr.adres_api}) — nie jest używany."
+            )
+        else:
+            stan = f"Pobrano {kiedy(rejestr)}, {liczba_pol(len(rejestr.pola))}."
+        return format_html(
+            '<p>{}</p><p><input type="submit" class="grp-button" '
+            'value="Autoryzuj ponownie" name="_autoryzuj_dspace" '
+            'formmethod="post" formnovalidate formaction="{}"></p>'
+            '<p class="grp-help">Loguje się do DSpace zapisanymi danymi '
+            "(adres, login, hasło) i pobiera na nowo listę pól z rejestru "
+            "metadanych — z niej korzystają podpowiedzi i sprawdzanie pól "
+            "w mapowaniu niżej. Użyj po dodaniu pola w DSpace. Niezapisane "
+            "zmiany w formularzu przepadną.</p>",
+            stan,
+            reverse("admin:bpp_uczelnia_autoryzuj_dspace", args=[obj.pk]),
+        )
+
+    @admin.display(description="Reguły")
+    def reguly_kolekcji_dspace_lista(self, obj):
+        """Lista reguł kolekcji DSpace tej uczelni z przyciskami „Przejdź”
+        do edycji reguły oraz do listy wszystkich reguł."""
+        from dspace_api.admin import kolekcja_html
+        from dspace_api.models import Regula_Kolekcji_DSpace
+
+        if obj is None or obj.pk is None:
+            return "Zapisz uczelnię, żeby dodawać reguły kolekcji DSpace."
+        reguly = Regula_Kolekcji_DSpace.objects.filter(uczelnia=obj).order_by(
+            "kolejnosc", "nazwa"
+        )
+        wiersze = format_html_join(
+            "",
+            '<tr><td>{}</td><td><code class="dql-zapytanie">{}</code></td><td>{}</td>'
+            '<td>{}</td><td><a class="grp-button" href="{}">Przejdź</a></td></tr>',
+            (
+                (
+                    r.nazwa,
+                    r.zapytanie,
+                    kolekcja_html(r),
+                    "tak" if r.aktywna else "nie",
+                    reverse(
+                        "admin:dspace_api_regula_kolekcji_dspace_change",
+                        args=[r.pk],
+                    ),
+                )
+                for r in reguly
+            ),
+        )
+        lista = reverse("admin:dspace_api_regula_kolekcji_dspace_changelist")
+        dodaj = reverse("admin:dspace_api_regula_kolekcji_dspace_add")
+        if reguly:
+            tabela = format_html(
+                '<table class="grp-table"><thead><tr><th>Nazwa</th><th>Warunek</th>'
+                "<th>Kolekcja docelowa</th><th>Aktywna</th><th></th></tr></thead>"
+                "<tbody>{}</tbody>"
+                "</table>",
+                wiersze,
+            )
+        else:
+            tabela = format_html(
+                "<p>{}</p>", "Brak reguł — rekord trafia tylko do kolekcji głównej."
+            )
+        return format_html(
+            '{}<p class="dspace-reguly-przyciski">'
+            '<a class="grp-button" href="{}?uczelnia__id__exact={}">'
+            "Przejdź do reguł kolekcji</a> "
+            '<a class="grp-button" href="{}?uczelnia={}">Dodaj regułę</a></p>',
+            tabela,
+            lista,
+            obj.pk,
+            dodaj,
+            obj.pk,
+        )
+
+    @admin.display(description="Linki do prac w repozytorium")
+    def odpowiedniki_dspace_link(self, obj):
+        """Przycisk do wyszukiwania odpowiedników prac w repozytorium uczelni
+        (formularz „Wyszukiwanie odpowiedników w DSpace” z wybraną uczelnią).
+
+        Sekcja DSpace jest tylko dla superużytkownika (``get_fieldsets``),
+        a ten ma prawo ``dspace_api.add_dopasowanie_dspace``, więc metoda
+        (bez dostępu do requestu) nie sprawdza uprawnień osobno."""
+        from dspace_api.rejestr import adres_api
+
+        if obj is None or obj.pk is None:
+            return "Zapisz uczelnię, żeby wyszukać linki do prac w repozytorium."
+        if not adres_api(obj):
+            return (
+                "Żeby wyszukać linki do prac w repozytorium, najpierw podaj "
+                "adres API DSpace i zapisz formularz."
+            )
+        return format_html(
+            '<p><a class="grp-button" href="{}?uczelnia={}">Znajdź linki do '
+            "prac w repozytorium</a></p>"
+            '<p class="grp-help">Przeszukuje repozytorium uczelni (najpierw '
+            "po DOI, potem po tytule i roku) i proponuje linki dla prac, które "
+            "jeszcze ich nie mają. Linki trafiają do prac dopiero po "
+            "zatwierdzeniu propozycji.</p>",
+            reverse("admin:dspace_api_dopasowanie_dspace_add"),
+            obj.pk,
+        )
+
+    def get_urls(self):
+        return [
+            path(
+                "<path:object_id>/autoryzuj-dspace/",
+                self.admin_site.admin_view(self.autoryzuj_dspace_view),
+                name="bpp_uczelnia_autoryzuj_dspace",
+            ),
+        ] + super().get_urls()
+
+    def autoryzuj_dspace_view(self, request, object_id):
+        """Przycisk „Autoryzuj ponownie”: zaloguj się do DSpace danymi
+        uczelni, pobierz rejestr pól i wróć do zakładki DSpace."""
+        from dspace_api.rejestr import adres_api, odswiez_z_komunikatem
+
+        if request.method != "POST":
+            return HttpResponseNotAllowed(["POST"])
+        if not request.user.is_superuser:
+            raise PermissionDenied
+        obj = self.get_object(request, object_id)
+        if obj is None:
+            raise Http404
+        if not adres_api(obj):
+            messages.error(request, "Uczelnia nie ma zapisanego adresu API DSpace.")
+        else:
+            odswiez_z_komunikatem(request, obj)
+        return HttpResponseRedirect(
+            reverse("admin:bpp_uczelnia_change", args=[obj.pk]) + "#tab-dspace"
+        )
 
     # Przywracanie wersji z historii (django-reversion) odtwarza wszystkie
     # pola, łącznie z konfiguracją integracji — tylko dla superużytkownika.
@@ -715,6 +1018,15 @@ class UczelniaAdmin(
         if not change and not form.instance.indeks_autorow_uczelnie.exists():
             form.instance.indeks_autorow_uczelnie.add(form.instance)
 
+    @staticmethod
+    def _polaczenie_dspace(obj):
+        """Adres, login, hasło i adres IP DSpace (``None`` dla brakującej
+        uczelni). Puste wartości jako ``""`` — pusty adres IP to ``None``
+        w bazie, a ``""`` z formularza."""
+        if obj is None:
+            return None
+        return tuple(getattr(obj, pole) or "" for pole in POLA_POLACZENIA_DSPACE)
+
     def save_model(self, request, obj, form, change):
         if obj.site_id is None and not change:
             from django.contrib.sites.shortcuts import get_current_site
@@ -728,9 +1040,41 @@ class UczelniaAdmin(
                 attname = obj._meta.get_field(pole).attname
                 setattr(obj, attname, getattr(zapisana, attname))
 
+        przed = None
+        if change:
+            przed = (
+                type(obj)
+                .objects.filter(pk=obj.pk)
+                .values_list(*POLA_POLACZENIA_PBN)
+                .first()
+            )
+        przed_dspace = self._polaczenie_dspace(
+            type(obj).objects.filter(pk=obj.pk).first() if change else None
+        )
+
         ret = super().save_model(request, obj, form, change)
 
-        if obj.pbn_integracja and request.user.is_superuser:
+        # Nowe dane połączenia z DSpace → zaloguj się i pobierz rejestr pól
+        # (jedyne zapytanie do DSpace przy zapisie formularza; zwykły zapis
+        # korzysta z listy zapisanej w bazie).
+        if (
+            request.user.is_superuser
+            and (obj.dspace_api_endpoint or "").strip()
+            and self._polaczenie_dspace(obj) != przed_dspace
+        ):
+            from dspace_api.rejestr import odswiez_z_komunikatem
+
+            odswiez_z_komunikatem(request, obj)
+
+        # Próbne zapytanie do PBN (sieć, kilka sekund) tylko wtedy, gdy
+        # zmieniła się konfiguracja połączenia — nie przy każdym zapisie
+        # formularza, np. po zmianie wyglądu strony.
+        po = tuple(getattr(obj, pole) for pole in POLA_POLACZENIA_PBN)
+        if (
+            obj.pbn_integracja
+            and request.user.is_superuser
+            and (przed is None or tuple(przed) != po)
+        ):
             try:
                 client = obj.pbn_client()
             except ImproperlyConfigured as e:

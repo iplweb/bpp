@@ -14,7 +14,8 @@ więc każda praca występuje raz). Zbiór prac jednego autora jest ograniczony.
 from collections import Counter
 from decimal import Decimal
 
-from django.db.models import Q, Sum
+from django.db.models import Count, Q, Sum
+from django.utils.translation import gettext_lazy as _
 
 from bpp import const
 from bpp.profil_autora import (
@@ -327,10 +328,23 @@ def _statystyki_charakter(autor, limit, request):
         for p in _indeks_prac(autor, request)
         if p.charakter_formalny_nazwa
     )
-    if not licznik:
+    # Jeden charakter (albo żaden) — tabelka miałaby jeden wiersz, który
+    # powtarza liczbę prac z podsumowania; sekcja nic nie wnosi, więc znika
+    # (sąsiad w pasie rozciąga się jak przy każdej pustej sekcji).
+    if len(licznik) <= 1:
         return None
     wiersze = sorted(licznik.items(), key=lambda x: (-x[1], x[0]))
     return {"wiersze": wiersze, "suma": sum(licznik.values())}
+
+
+def _jeden_niezerowy_rok(dane):
+    """Czy w serii ``(rok, wartosc)`` co najwyżej jeden rok ma wartość.
+
+    Wykres „w latach” z jednym słupkiem (albo z samymi zerami i jednym
+    słupkiem) nie pokazuje żadnego przebiegu — tę samą liczbę widać
+    w kaflach podsumowania.
+    """
+    return sum(1 for _rok, wartosc in dane if wartosc) <= 1
 
 
 def _wykres_lata(autor, limit, request):
@@ -338,8 +352,10 @@ def _wykres_lata(autor, limit, request):
     if not licznik:
         return None
     dane = _ostatnie_lata(sorted(licznik.items()))
+    if _jeden_niezerowy_rok(dane):
+        return None
     maks = max(w for _rok, w in dane)
-    return {"dane": dane, "maks": maks, "etykieta": "prac", "miejsca": 0}
+    return {"dane": dane, "maks": maks, "etykieta": _("prac"), "miejsca": 0}
 
 
 def _wykres_sumy_lata(autor, pole, etykieta, request, miejsca=0):
@@ -352,8 +368,8 @@ def _wykres_sumy_lata(autor, pole, etykieta, request, miejsca=0):
     dane = _ostatnie_lata(dane)
     # Auto-ukrycie liczone po OKNIE: same zera w ostatnich latach dają wykres
     # z płaskimi słupkami „0” — nie ma czego pokazywać (starsze wartości
-    # i tak są poza wykresem).
-    if not sum(w for _rok, w in dane):
+    # i tak są poza wykresem). To samo, gdy niezerowy jest tylko jeden rok.
+    if _jeden_niezerowy_rok(dane):
         return None
     maks = max(w for _rok, w in dane)
     # ``miejsca`` — miejsca po przecinku w etykietach (punkty całkowite, IF 2).
@@ -361,7 +377,7 @@ def _wykres_sumy_lata(autor, pole, etykieta, request, miejsca=0):
 
 
 def _wykres_pk_lata(autor, limit, request):
-    return _wykres_sumy_lata(autor, "punkty_kbn", "pkt", request)
+    return _wykres_sumy_lata(autor, "punkty_kbn", _("pkt"), request)
 
 
 def _wykres_if_lata(autor, limit, request):
@@ -372,9 +388,9 @@ def _wykres_if_lata(autor, limit, request):
 #: po kliknięciu roku), w kolejności na stronie. Wykresy punktowe otwierają
 #: raport „tabela” (kolumny IF/PK); ``None`` — domyślny raport (lista).
 _WYKRESY = (
-    ("Publikacje w latach", _wykres_lata, None),
-    ("Punkty MNiSW w latach", _wykres_pk_lata, "table"),
-    ("Impact Factor w latach", _wykres_if_lata, "table"),
+    (_("Publikacje w latach"), _wykres_lata, None),
+    (_("Punkty MNiSW w latach"), _wykres_pk_lata, "table"),
+    (_("Impact Factor w latach"), _wykres_if_lata, "table"),
 )
 
 
@@ -483,23 +499,108 @@ def _zrodla(autor, limit, request):
 def _wspolautorzy(autor, limit, request):
     from powiazania_autorow.models import AuthorConnection
 
-    polaczenia = (
-        # Współautor zostaje na liście niezależnie od flag ``pokazuj_*``
-        # (to fakt bibliograficzny); szablon linkuje go tylko, gdy ma
-        # publiczną stronę (``pokazuj_strone_autora``).
-        AuthorConnection.objects.filter(
-            Q(primary_author=autor) | Q(secondary_author=autor)
+    # Przy jednej pracy lista współautorów to po prostu jej lista autorów.
+    if len(_indeks_prac(autor, request)) <= 1:
+        return None
+
+    # Współautor zostaje na liście niezależnie od flag ``pokazuj_*``
+    # (to fakt bibliograficzny); szablon linkuje go tylko, gdy ma
+    # publiczną stronę (``pokazuj_strone_autora``).
+    ukryte = ukryte_statusy_podgladu(request)
+    if ukryte:
+        # ``AuthorConnection`` liczy współautorstwa globalnie, także z prac
+        # o statusach ukrytych przed oglądającym — ranking zdradzałby wspólne
+        # prace, których profil nie pokazuje. Liczymy więc na żywo z prac
+        # widocznych dla oglądającego.
+        wspolautorzy = _wspolautorzy_z_widocznych_prac(autor, limit, ukryte)
+    else:
+        polaczenia = (
+            AuthorConnection.objects.filter(
+                Q(primary_author=autor) | Q(secondary_author=autor)
+            )
+            .select_related("primary_author", "secondary_author")
+            .order_by("-shared_publications_count")[:limit]
         )
-        .select_related("primary_author", "secondary_author")
-        .order_by("-shared_publications_count")[:limit]
+        wspolautorzy = []
+        for p in polaczenia:
+            inny = (
+                p.secondary_author
+                if p.primary_author_id == autor.pk
+                else p.primary_author
+            )
+            wspolautorzy.append({"autor": inny, "liczba": p.shared_publications_count})
+    # Lista posortowana malejąco: gdy pierwszy ma jedną wspólną pracę, wszyscy
+    # mają „(1)” — ranking „najczęstszych” niczego nie wyróżnia.
+    if not wspolautorzy or wspolautorzy[0]["liczba"] <= 1:
+        return None
+    return {"wspolautorzy": wspolautorzy}
+
+
+def _wspolautorzy_z_widocznych_prac(autor, limit, ukryte):
+    """Najczęstsi współautorzy policzeni tylko z prac autora o statusach
+    spoza ``ukryte`` — ta sama semantyka co ``AuthorConnection``
+    (liczba WSPÓLNYCH prac). Dwa zapytania: ranking i autorzy."""
+    from bpp.models import Autor, Autorzy
+
+    widoczne_prace = (
+        Autorzy.objects.filter(autor=autor)
+        .exclude(rekord__status_korekty_id__in=list(ukryte))
+        .values("rekord_id")
     )
-    wspolautorzy = []
-    for p in polaczenia:
-        inny = (
-            p.secondary_author if p.primary_author_id == autor.pk else p.primary_author
-        )
-        wspolautorzy.append({"autor": inny, "liczba": p.shared_publications_count})
-    return {"wspolautorzy": wspolautorzy} if wspolautorzy else None
+    ranking = list(
+        Autorzy.objects.filter(rekord_id__in=widoczne_prace)
+        .exclude(autor_id=autor.pk)
+        .values("autor_id")
+        .annotate(liczba=Count("rekord_id", distinct=True))
+        .order_by("-liczba", "autor_id")[:limit]
+    )
+    if not ranking:
+        return []
+    autorzy = Autor.objects.in_bulk([w["autor_id"] for w in ranking])
+    return [
+        {"autor": autorzy[w["autor_id"]], "liczba": w["liczba"]}
+        for w in ranking
+        if w["autor_id"] in autorzy
+    ]
+
+
+def lata_prac(autor, request):
+    """Lata prac autora widocznych dla oglądającego — filtr „Lata”
+    w wyszukiwarce na profilu (bez lat występujących tylko w pracach
+    o ukrytych statusach)."""
+    return autor.prace_w_latach(bez_statusow=ukryte_statusy_podgladu(request))
+
+
+def jednostki_z_pracami(autor, request):
+    """Jednostki z afiliacji w pracach autora widocznych dla oglądającego —
+    filtr „Jednostki” w wyszukiwarce na profilu."""
+    return autor.jednostki_gdzie_ma_publikacje(
+        bez_statusow=ukryte_statusy_podgladu(request)
+    )
+
+
+def liczba_cytowan(autor, request, afiliowane=False):
+    """Suma cytowań prac autora widocznych dla oglądającego (sekcja
+    „Cytowania”)."""
+    ukryte = ukryte_statusy_podgladu(request)
+    if afiliowane:
+        return autor.liczba_cytowan_afiliowane(bez_statusow=ukryte)
+    return autor.liczba_cytowan(bez_statusow=ukryte)
+
+
+def prace_stopni(autor, request):
+    """Prace doktorskie i habilitacyjne autora widoczne dla oglądającego
+    (sekcja „Stopnie naukowe”) — bez prac o ukrytych statusach. Dwa
+    zapytania; manager relacji odwrotnej filtruje kosz."""
+    ukryte = list(ukryte_statusy_podgladu(request))
+    return {
+        "doktorskie": list(
+            autor.praca_doktorska_set.exclude(status_korekty_id__in=ukryte)
+        ),
+        "habilitacyjne": list(
+            autor.praca_habilitacyjna_set.exclude(status_korekty_id__in=ukryte)
+        ),
+    }
 
 
 _BUILDERY = {
@@ -533,12 +634,16 @@ def przygotuj_sekcje(autor, uczelnia=None, request=None):
       partial sam się bramkuje (``{% if %}``), a pusty wynik odrzuca dopiero
       tag ``pasy_profilu`` (przed parowaniem w pasy);
     - sekcja DATA-DRIVEN jest pomijana, gdy jej builder zwrócił ``None`` (pusta)
-      lub gdy buildera (jeszcze) nie ma.
+      lub gdy buildera (jeszcze) nie ma;
+    - każda sekcja z progiem ``min_prac`` jest pomijana, gdy autor ma mniej
+      prac (widocznych dla oglądającego — ta sama bramka statusów co listy).
     """
     from bpp.profil_autora import rozwiaz_uklad
 
     wynik = []
     for s in rozwiaz_uklad(uczelnia):
+        if s["min_prac"] and len(_indeks_prac(autor, request)) < s["min_prac"]:
+            continue
         if s["template_only"]:
             dane = None
         else:

@@ -5,6 +5,14 @@ logowania. Dane można wyszukiwać na dwa sposoby oraz przeglądać według
 autorów, jednostek, źródeł i lat. Czynności redakcyjne (dodawanie i edycja
 rekordów) opisuje osobna [Instrukcja redaktora](../redaktor/uczelnia.md).
 
+!!! note "English version"
+    Stronę można przełączyć na angielski flagą na pasku górnym, obok
+    przełącznika jasnego/ciemnego trybu (na stronie angielskiej w tym
+    miejscu jest flaga polska). Wybór zostaje zapamiętany w przeglądarce.
+    Tytuły prac i nazwy źródeł pozostają w brzmieniu oryginalnym; nazwy
+    jednostek i słowników — po angielsku, jeśli uczelnia je wpisała.
+    Szczegóły: [Wersja angielska strony](../administrator/ogolna.md#wersja-angielska).
+
 ## Gdzie szukać jakich danych
 
 | Chcę znaleźć… | Gdzie |
@@ -218,8 +226,9 @@ W układzie domyślnym, od góry:
 W sekcji afiliacji każdy identyfikator autora ma swój kafel: ORCID, PBN
 (odnośnik „Profil w PBN”, z oznaczeniem „POL-on”, gdy autor jest w systemie
 POL-on), Web of Science, Scopus, Google Scholar, profil w portalu uczelni
-(np. PPM) oraz wewnętrzny identyfikator BPP. Numer w systemie kadrowym
-widzą tylko zalogowani.
+(np. PPM), profile w serwisach ze słownika uczelni (np. Ludzie Nauki, Most
+Wiedzy) oraz wewnętrzny identyfikator BPP. Numer w systemie kadrowym
+widzą tylko zalogowani. Kolejność kafli ustala uczelnia.
 
 - **Kliknięcie w odnośnik** na kaflu (np. numer ORCID) otwiera profil
   w danym serwisie.
@@ -266,6 +275,37 @@ autora), źródłem, rokiem, charakterem formalnym, danymi Open Access
   i menedżerów bibliografii (Zotero, Mendeley, EndNote). Z zainstalowanym
   dodatkiem do przeglądarki Zotero/Mendeley pracę zapiszesz też jednym
   kliknięciem w ikonę dodatku.
+- **„Pokaż pełny rekord (Dublin Core)”** — w karcie „Szczegóły publikacji”;
+  otwiera osobną stronę (`…/rekord/<adres>/pelny-rekord/`) z tabelą
+  metadanych pracy w formacie Dublin Core (`dc.title`, `dc.contributor.author`,
+  `dc.date.issued`, `dc.identifier.doi` …), tak jak „Pokaż pełny rekord”
+  w repozytorium DSpace. Pola są te same, które BPP wysyła do DSpace —
+  z uwzględnieniem mapowania pól ustawionego dla uczelni („Mapowanie pól
+  BPP → DSpace” w module redagowania). Link „Pokaż prosty rekord” wraca
+  na stronę publikacji.
+
+### Metadane dla Google Scholar i menedżerów bibliografii {#metadane-google-scholar}
+
+Strona publikacji zawiera niewidoczne metadane (tagi `citation_*` dla
+Google Scholar, Dublin Core, PRISM i schema.org), z których korzystają
+wyszukiwarki naukowe i dodatki Zotero/Mendeley. Wynikają one wprost
+z danych rekordu:
+
+- **autorami** są osoby o typie odpowiedzialności „autor”; redaktorzy są
+  podawani osobno jako redaktorzy. Praca zbiorowa, która ma wyłącznie
+  redaktorów, jest cytowana po redaktorach;
+- **strony** artykułu i rozdziału są rozpoznawane także w zapisach
+  „s. 55–60”, „p.1-9” czy z numerem artykułu („e70158”, „art. 16579”) —
+  wtedy podawany jest numer artykułu. W książkach pole „Strony” to
+  objętość, więc nie jest podawane jako zakres stron;
+- **język** pracy jest podawany kodem z pola „Kod języka wg BCP 47”
+  w słowniku języków (np. „pl”, „en”); język bez tego kodu nie trafia do
+  metadanych;
+- rozdział podaje tytuł książki, w której się ukazał, a referat — nazwę
+  konferencji;
+- linki z pól „WWW” i „Adres publicznie dostępny” są podawane jako
+  powiązane strony, nie jako plik PDF: Google Scholar przyjmuje PDF
+  wyłącznie z tej samej witryny co strona publikacji.
 
 ## Eksport publikacji autora (BibTeX i RIS) {#eksport-publikacji-autora-bibtex-i-ris}
 

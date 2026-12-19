@@ -197,7 +197,11 @@ def test_metryki_tylko_zespol_ukrywa_przed_autorem(
 
 
 @pytest.fixture
-def raport_autorow_publiczny():
+def raport_autorow_publiczny(autor_jedno_miejsce, jednostka, wydawnictwo_ciagle):
+    # Raport autora jest na stronie tylko autora z pracami.
+    wydawnictwo_ciagle.dodaj_autora(
+        autor_jedno_miejsce, jednostka, zapisany_jako="Autor T."
+    )
     from nowe_raporty.models import DefinicjaRaportu
 
     DefinicjaRaportu.objects.filter(slug="raport-autorow").delete()

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 {% block title %}
     Komparator źródeł BPP-PBN
@@ -6,7 +7,7 @@
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li class="current">Komparator źródeł BPP-PBN</li>
+    <li class="current">{% translate "Komparator źródeł BPP-PBN" %}</li>
 {% endblock %}
 
 {% block content %}
@@ -98,7 +99,7 @@
                     <div class="medium-4 columns">
                         <label>Szukaj (nazwa/ISSN):
                             <input type="text" name="search" value="{{ search }}"
-                                   placeholder="Szukaj w nazwie/ISSN...">
+                                   placeholder="{% translate "Szukaj w nazwie/ISSN..." %}">
                         </label>
                     </div>
                     <div class="medium-4 columns">

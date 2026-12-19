@@ -3,10 +3,13 @@ from django.contrib import admin
 from bpp.models import Dyscyplina_Naukowa
 
 from .core import RestrictDeletionToAdministracjaGroupMixin
+from .helpers.wersja_angielska import WersjaAngielskaAdminMixin
 
 
 class Dyscyplina_NaukowaAdmin(
-    RestrictDeletionToAdministracjaGroupMixin, admin.ModelAdmin
+    WersjaAngielskaAdminMixin,
+    RestrictDeletionToAdministracjaGroupMixin,
+    admin.ModelAdmin,
 ):
     list_display = (
         "kod",

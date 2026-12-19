@@ -2,6 +2,7 @@ import hashlib
 import json
 import logging
 import re
+from functools import partial
 
 from cacheops import cached
 from django.contrib import messages
@@ -27,6 +28,8 @@ from django.utils.http import (
     content_disposition_header,
     url_has_allowed_host_and_scheme,
 )
+from django.utils.translation import get_language, gettext_lazy
+from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 
@@ -36,8 +39,12 @@ except ImportError:
     from django.urls import reverse
 
 from django.db.models.query_utils import Q
-from django.http import Http404, HttpResponseForbidden, HttpResponseRedirect
-from django.shortcuts import get_object_or_404, redirect
+from django.http import (
+    Http404,
+    HttpResponseForbidden,
+    HttpResponsePermanentRedirect,
+)
+from django.shortcuts import get_object_or_404, redirect, render
 from django.views.generic import DetailView, ListView, RedirectView, TemplateView
 from multiseek.logic import AND, OR, get_ordering_key_name
 from multiseek.util import make_field
@@ -48,6 +55,7 @@ from bpp.cache_strony_glownej import (
     generacja_strony_glownej,
     uniewaznij_strone_glowna,
 )
+from bpp.liczniki_strony_glownej import liczniki_do_szablonu, policz_liczniki
 from bpp.models import (
     Autor,
     Jednostka,
@@ -92,6 +100,7 @@ from bpp.sekcje_zrodla_wydawcy import sekcje_wydawcy, sekcje_zrodla
 from bpp.stary_slug import (
     PrzekierowanieZeStaregoSlugaMixin,
     obiekt_po_starym_slugu,
+    zarejestruj_trafienie,
 )
 from bpp.util import sanitize_multiseek_title
 from bpp.util.uczelnia_scope import (
@@ -118,6 +127,13 @@ PUBLIKACJE = "publikacje"
 STRESZCZENIA = "streszczenia"
 INNE = "inne"
 TYPY = [PUBLIKACJE, STRESZCZENIA, INNE]
+#: Etykiety typów w menu „Według typu” (wartość ``typ`` idzie do wyszukiwarki
+#: po polsku, FD 669).
+ETYKIETY_TYPOW = {
+    PUBLIKACJE: gettext_lazy("publikacje"),
+    STRESZCZENIA: gettext_lazy("streszczenia"),
+    INNE: gettext_lazy("inne"),
+}
 
 
 def invalidate_uczelnia_cache_on_article_change(sender, instance, **kwargs):
@@ -140,26 +156,61 @@ def invalidate_uczelnia_cache_on_article_change(sender, instance, **kwargs):
     uniewaznij_cache_publiczny(sender=sender)
 
 
+def artykuly_na_stronie(uczelnia):
+    """Artykuły (dowolny status) przypisane do Site uczelni lub do wszystkich."""
+    site_id = uczelnia.site_id
+    return Article.objects.filter(Q(sites=site_id) | Q(sites__isnull=True)).distinct()
+
+
+def artykuly_publiczne(uczelnia, jezyk=None):
+    """Artykuły widoczne dla odwiedzających: opublikowane, z datą <= teraz,
+    pokazywane w języku strony (``jezyk``, domyślnie bieżący).
+
+    FD 669: artykuł bez tłumaczenia na język strony jest widoczny tylko,
+    gdy ma zaznaczone „Pokazuj w innych językach, gdy brak tłumaczenia”.
+    """
+    return (
+        artykuly_na_stronie(uczelnia)
+        .filter(status=Article.STATUS.published, published_on__lte=timezone.now())
+        .visible_in_language(jezyk or get_language())
+        .prefetch_related("translations")
+    )
+
+
+def moze_podgladac_artykuly(user):
+    """Redaktor (uprawnienie do edycji artykułów) widzi też szkice."""
+    return user.is_authenticated and user.has_perm("siteblog.change_article")
+
+
 # ``extra`` = generacja: unieważnianie przez ``uniewaznij_strone_glowna``,
 # NIE przez ``.invalidate()`` (patrz docstring ``bpp.cache_strony_glownej``).
 @cached(timeout=60 * 60, extra=generacja_strony_glownej)  # Cache for 1 hour
-def get_uczelnia_context_data(uczelnia, article_slug=None):
-    """Shared function to get context data for uczelnia view."""
+def get_uczelnia_context_data(uczelnia, article_slug=None, jezyk=None):
+    """Shared function to get context data for uczelnia view.
+
+    ``jezyk`` wchodzi do klucza cache'a: lista aktualności zależy od języka
+    strony (FD 669).
+    """
     context = {"object": uczelnia, "uczelnia": uczelnia}
 
     # Multi-host: filtruj artykuły po Site bieżącej uczelni. siteblog.Article
     # ma M2M `sites`; pusty M2M = artykuł widoczny wszędzie (zgodnie z
     # help_textem w siteblog). on_site (CurrentSiteManager) jest strict —
     # wymusza Site_id i wyklucza puste M2M — więc używamy własnego Q.
-    site_id = uczelnia.site_id
-    visible_articles = Article.objects.filter(
-        Q(sites=site_id) | Q(sites__isnull=True)
-    ).distinct()
+    # Treść cache'owana wspólnie dla wszystkich (także anonimów), więc tylko
+    # artykuły opublikowane — również w widoku szczegółu: szkic lub artykuł
+    # z datą publikacji w przyszłości daje 404, nawet gdy ktoś zna slug.
+    # Podgląd dla redaktora idzie obok cache'a (``UczelniaView``).
+    visible_articles = artykuly_publiczne(uczelnia, jezyk)
 
     if article_slug:
-        context["article"] = get_object_or_404(visible_articles, slug=article_slug)
+        # Slug artykułu albo jego tłumaczenia (FD 669).
+        artykul = visible_articles.with_slug(article_slug).first()
+        if artykul is None:
+            raise Http404
+        context["article"] = artykul
     else:
-        context["news"] = visible_articles.filter(status=Article.STATUS.published)[:5]
+        context["news"] = visible_articles[:5]
 
         # Multi-host: zawężamy do rekordów uczelni oglądającej przez
         # scope_rekord_do_uczelni. W single-host (jedna uczelnia) helper daje
@@ -214,9 +265,12 @@ def get_uczelnia_context_data(uczelnia, article_slug=None):
 
         # Bez ``.distinct()`` COUNT może pójść index-only scanem zamiast
         # hashować 49 kolumn na wiersz; dedup — jak wyżej — jest w helperze.
-        context["total_rekord_count"] = scope_rekord_do_uczelni(
-            widoczne_rekordy, uczelnia
-        ).count()
+        rekordy_uczelni = scope_rekord_do_uczelni(widoczne_rekordy, uczelnia)
+        context["total_rekord_count"] = rekordy_uczelni.count()
+        # FD#635: same liczby liczników — None, gdy uczelnia nic nie
+        # wybrała (wtedy bez żadnych dodatkowych zapytań). Teksty w języku
+        # strony składa ``UczelniaView`` już po cache'u.
+        context["liczniki_policzone"] = policz_liczniki(uczelnia, rekordy_uczelni)
         context["current_year"] = timezone.now().date().year
 
     return context
@@ -239,9 +293,47 @@ class UczelniaView(
     model = Uczelnia
     template_name = "browse/uczelnia.html"
 
+    def get(self, request, *args, **kwargs):
+        # FD 669: artykuł ma osobny slug w każdym języku. Adres innej wersji
+        # językowej niż wyświetlana → przekierowanie na slug w języku strony.
+        article_slug = kwargs.get("article_slug")
+        if article_slug:
+            self.object = self.get_object()
+            artykul = (
+                artykuly_na_stronie(self.object)
+                .with_slug(article_slug)
+                .prefetch_related("translations")
+                .first()
+            )
+            if artykul is not None and artykul.local_slug != article_slug:
+                return redirect(
+                    "bpp:browse_artykul",
+                    slug=self.object.slug,
+                    article_slug=artykul.local_slug,
+                )
+        return super().get(request, *args, **kwargs)
+
     def get_context_data(self, **kwargs):
         article_slug = self.kwargs.get("article_slug")
-        context = get_uczelnia_context_data(self.object, article_slug)
+        if article_slug and moze_podgladac_artykuly(self.request.user):
+            # Podgląd redaktora z pominięciem cache'a kontekstu (współdzielony
+            # z anonimami). ``cache_publiczny`` i tak omija zalogowanych.
+            article = artykuly_na_stronie(self.object).with_slug(article_slug).first()
+            if article is None:
+                raise Http404
+            context = {
+                "object": self.object,
+                "uczelnia": self.object,
+                "article": article,
+                "article_podglad": not artykuly_publiczne(self.object)
+                .filter(pk=article.pk)
+                .exists(),
+            }
+        else:
+            context = get_uczelnia_context_data(
+                self.object, article_slug, jezyk=get_language()
+            )
+        context["liczniki"] = liczniki_do_szablonu(context.get("liczniki_policzone"))
         context["show_zglos_button"] = self.object.sprawdz_uprawnienie(
             "formularz_zglaszania_publikacji", self.request
         )
@@ -252,6 +344,40 @@ class UczelniaView(
         )
         context.update(kwargs)
         return super().get_context_data(**context)
+
+
+def przekieruj_do_artykulu(request, slug):
+    """Adres ``siteblog:article-detail`` → artykuł na stronie uczelni.
+
+    ``Article.get_absolute_url()`` z django-site-blog reversuje
+    ``siteblog:article-detail`` (np. „Pokaż na stronie” w module
+    redagowania), a BPP pokazuje artykuły na stronie uczelni
+    (``bpp:browse_artykul``). Najpierw uczelnia bieżącego hosta; gdy
+    artykuł nie jest na niej widoczny — pierwsza uczelnia, na której jest.
+    Brak opublikowanego artykułu albo uczelni, która go pokazuje → 404.
+    """
+    article = (
+        Article.objects.with_slug(slug)
+        .filter(status=Article.STATUS.published)
+        .prefetch_related("translations")
+        .first()
+    )
+    if article is None:
+        raise Http404("Nie znaleziono artykułu.")
+
+    kandydaci = [Uczelnia.objects.get_for_request(request)]
+    kandydaci.extend(Uczelnia.objects.order_by("pk"))
+    for uczelnia in kandydaci:
+        if (
+            uczelnia is not None
+            and artykuly_na_stronie(uczelnia).filter(pk=article.pk).exists()
+        ):
+            return redirect(
+                "bpp:browse_artykul",
+                slug=uczelnia.slug,
+                article_slug=article.local_slug,
+            )
+    raise Http404("Artykuł nie jest widoczny na stronie żadnej uczelni.")
 
 
 def browse_wydzial_redirect(request, slug):
@@ -274,6 +400,23 @@ def browse_wydzial_redirect(request, slug):
     return redirect("bpp:browse_jednostka", slug=jednostka.slug, permanent=True)
 
 
+def najblizsza_widoczna_nadrzedna(jednostka):
+    """Najbliższa widoczna (``widoczna=True``) jednostka nadrzędna tej samej
+    uczelni albo ``None``.
+
+    Idzie po ``parent`` w górę, nie po ``lft``/``rght`` MPTT (te bywają
+    nieaktualne — por. ``Jednostka._poddrzewo_jednostki``); zbiór odwiedzonych
+    chroni przed pętlą w zepsutym drzewie."""
+    odwiedzone = {jednostka.pk}
+    biezaca = jednostka.parent
+    while biezaca is not None and biezaca.pk not in odwiedzone:
+        if biezaca.widoczna and biezaca.uczelnia_id == jednostka.uczelnia_id:
+            return biezaca
+        odwiedzone.add(biezaca.pk)
+        biezaca = biezaca.parent
+    return None
+
+
 @method_decorator(cache_publiczny(), name="dispatch")
 class JednostkaView(PrzekierowanieZeStaregoSlugaMixin, DetailView):
     template_name = "browse/jednostka.html"
@@ -284,8 +427,30 @@ class JednostkaView(PrzekierowanieZeStaregoSlugaMixin, DetailView):
     #: potrzebne są tu na decyzję o przekierowaniu).
     podjednostki = None
 
+    #: Czy oglądający jest redaktorem — widzi jednostki ukryte
+    #: (``widoczna=False``) i ich strony. Ustawiane w ``get()``.
+    redaktor = False
+
+    def get_queryset(self):
+        # Multi-hosted: jednostka innej uczelni niż ta z domeny → 404 (także
+        # przy wejściu po dawnym slugu — mixin szuka w tym querysecie).
+        return scope_jednostki_do_uczelni(
+            super().get_queryset(), Uczelnia.objects.get_for_request(self.request)
+        )
+
     def get(self, request, *args, **kwargs):
         self.object = self.get_object()
+        self.redaktor = moze_wprowadzac_dane(request.user)
+
+        if not self.object.widoczna and not self.redaktor:
+            # Jednostek się nie kasuje, tylko ukrywa — stare linki nadal tu
+            # prowadzą. Zamiast strony ukrytej jednostki: najbliższa widoczna
+            # jednostka nadrzędna, a gdy jej nie ma — lista jednostek.
+            # Przekierowanie tymczasowe: jednostkę można znów odsłonić.
+            nadrzedna = najblizsza_widoczna_nadrzedna(self.object)
+            if nadrzedna is not None:
+                return redirect("bpp:browse_jednostka", slug=nadrzedna.slug)
+            return redirect("bpp:browse_jednostki")
 
         rodzaj = self.object.rodzaj
         if rodzaj is not None and rodzaj.pokazuj_strukture_podjednostek:
@@ -294,8 +459,10 @@ class JednostkaView(PrzekierowanieZeStaregoSlugaMixin, DetailView):
             # historyczną), przeskocz od razu na jej stronę -- tak jak robił
             # to dawny ``WydzialView``.
             aktualne = list(self.object.aktualne_podjednostki())
-            kola = list(self.object.kola_naukowe())
-            historyczne = list(self.object.historyczne_podjednostki())
+            kola = list(self._tylko_widoczne(self.object.kola_naukowe()))
+            historyczne = list(
+                self._tylko_widoczne(self.object.historyczne_podjednostki())
+            )
 
             wszystkie = aktualne + kola + historyczne
 
@@ -315,8 +482,24 @@ class JednostkaView(PrzekierowanieZeStaregoSlugaMixin, DetailView):
         context = self.get_context_data(object=self.object)
         return self.render_to_response(context)
 
+    def _tylko_widoczne(self, qs):
+        """Jednostki ukryte (``widoczna=False``) tylko dla redaktora."""
+        if self.redaktor:
+            return qs
+        return qs.filter(widoczna=True)
+
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(typy=TYPY, **(self.podjednostki or {}), **kwargs)
+        jednostka = self.object
+        # Karty „Wchodzi w skład” / „Jednostki podrzędne”: bez jednostek
+        # ukrytych dla nie-redaktora (nadrzędna ukryta → najbliższa widoczna).
+        if self.redaktor:
+            ctx["jednostka_nadrzedna"] = jednostka.parent
+        else:
+            ctx["jednostka_nadrzedna"] = najblizsza_widoczna_nadrzedna(jednostka)
+        # Queryset, nie lista — liczony dopiero, gdy szablon go użyje (styl
+        # strukturalny tej karty nie pokazuje).
+        ctx["jednostki_podrzedne"] = self._tylko_widoczne(jednostka.children.all())
         ctx.update(self._przycisk_prac())
         if self.podjednostki is None:
             # Wykresy w latach tylko w zwykłym widoku jednostki — styl
@@ -347,7 +530,7 @@ class JednostkaView(PrzekierowanieZeStaregoSlugaMixin, DetailView):
             "liczby_prac": liczby_prac_jednostki(
                 pks,
                 uczelnia,
-                zalogowany=request is not None and request.user.is_authenticated,
+                redaktor=request is not None and moze_wprowadzac_dane(request.user),
             ),
             "pola_prac": pola,
             "pola_prac_struktura": pola_struktura,
@@ -378,12 +561,26 @@ class JednostkaView(PrzekierowanieZeStaregoSlugaMixin, DetailView):
 LICZBA_CHARAKTEROW_W_MENU = 5
 
 
-def _liczby_prac(qs, uczelnia=None, zalogowany=False):
+def _bez_ukrytych_w_wyszukiwarce(qs, uczelnia, redaktor):
+    """``qs`` bez statusów ukrytych w multiwyszukiwarce — dla wszystkich poza
+    redaktorami, jak w ``MyMultiseekResults.get_queryset``."""
+    if redaktor or uczelnia is None:
+        return qs
+    # ``list()`` — stałe zamiast podzapytania: przy podzapytaniu planista
+    # nie zna liczby wykluczanych statusów, zawyża szacunek wierszy i czyta
+    # całą ``bpp_rekord_mat`` zamiast prac autora/jednostki. Zmierzone na
+    # bazie UML (jednostka z 3,2 tys. prac): 117 → 25 ms.
+    return qs.exclude(
+        status_korekty_id__in=list(uczelnia.ukryte_statusy("multiwyszukiwarka"))
+    )
+
+
+def _liczby_prac(qs, uczelnia=None, redaktor=False):
     """Liczby prac ze zbioru ``qs`` (``Rekord`` bez duplikatów z joinów) do
     przycisku „Pokaż wszystkie prace (N)” i jego menu: zakresy lat, typy
     i najliczniejsze charaktery formalne.
 
-    Ten sam zbiór co wyniki multiseek po kliknięciu — dla anonima bez
+    Ten sam zbiór co wyniki multiseek po kliknięciu — dla nie-redaktora bez
     statusów ukrytych w multiwyszukiwarce (por.
     ``MyMultiseekResults.get_queryset``).
 
@@ -397,20 +594,14 @@ def _liczby_prac(qs, uczelnia=None, zalogowany=False):
     "typy": [{"nazwa", "liczba"}], "charaktery": [{"nazwa", "liczba"}],
     "ma_menu": bool}`` — tylko okresy i typy z co najmniej jedną pracą.
     ``uczelnia`` — już pobrana przez widok (bez dodatkowego zapytania);
-    ``zalogowany`` — jak w multiseeku, ukryte statusy odcinamy tylko anonimowi.
+    ``redaktor`` — jak w multiseeku, ukryte statusy odcinamy wszystkim poza
+    redaktorami.
     """
     from ewaluacja_common.models import OkresEwaluacji
 
     okresy = list(OkresEwaluacji.objects.values_list("rok_od", "rok_do"))
 
-    if not zalogowany and uczelnia is not None:
-        # ``list()`` — stałe zamiast podzapytania: przy podzapytaniu planista
-        # nie zna liczby wykluczanych statusów, zawyża szacunek wierszy i czyta
-        # całą ``bpp_rekord_mat`` zamiast prac autora/jednostki. Zmierzone na
-        # bazie UML (jednostka z 3,2 tys. prac): 117 → 25 ms.
-        qs = qs.exclude(
-            status_korekty_id__in=list(uczelnia.ukryte_statusy("multiwyszukiwarka"))
-        )
+    qs = _bez_ukrytych_w_wyszukiwarce(qs, uczelnia, redaktor)
 
     agregaty = {"wszystkie": Count("*")}
     for nr, (rok_od, rok_do) in enumerate(okresy):
@@ -457,7 +648,7 @@ def _liczby_prac(qs, uczelnia=None, zalogowany=False):
     return wynik
 
 
-def liczby_prac_autora(autor, uczelnia=None, zalogowany=False):
+def liczby_prac_autora(autor, uczelnia=None, redaktor=False):
     """Liczby prac autora („autor = X”; podzapytanie po ``Autorzy`` — bez
     duplikatów z joinu). Opis wyniku: ``_liczby_prac``."""
     from bpp.models.cache import Autorzy
@@ -465,10 +656,59 @@ def liczby_prac_autora(autor, uczelnia=None, zalogowany=False):
     qs = Rekord.objects.filter(
         pk__in=Autorzy.objects.filter(autor=autor).values("rekord_id")
     )
-    return _liczby_prac(qs, uczelnia, zalogowany)
+    return _liczby_prac(qs, uczelnia, redaktor)
 
 
-def liczby_prac_jednostki(pks, uczelnia=None, zalogowany=False):
+def liczby_prac_zrodla(zrodlo, uczelnia=None, redaktor=False):
+    """Liczby prac źródła — ten sam zbiór, co przycisk „Pokaż wszystkie
+    publikacje” na jego stronie. Opis wyniku: ``_liczby_prac``."""
+    return _liczby_prac(Rekord.objects.filter(zrodlo=zrodlo), uczelnia, redaktor)
+
+
+#: Pozycje „Książki” / „Rozdziały” w menu przycisku prac na stronie wydawcy
+#: (``wartosc`` z ``podzial_wydawcy`` → nazwa w menu).
+RODZAJE_W_MENU_WYDAWCY = {
+    "książka": gettext_lazy("Książki"),
+    "rozdział": gettext_lazy("Rozdziały"),
+}
+
+
+def liczby_prac_wydawcy(wydawca, uczelnia=None, redaktor=False):
+    """Liczby prac wydawcy (razem z aliasami) do przycisku „Pokaż wszystkie
+    publikacje” i jego menu. Opis wyniku: ``_liczby_prac`` plus ``rodzaje``
+    (``[{"nazwa", "wartosc", "liczba"}]``) — książki i rozdziały, gdy wydawca
+    ma więcej niż jeden rodzaj prac.
+
+    Liczby rodzajów liczymy tak jak resztę menu — na zbiorze multiwyszukiwarki
+    (``_bez_ukrytych_w_wyszukiwarce``), nie z ``podzial_wydawcy`` (kanał
+    podglądu): inaczej „Książki (1)” mogłyby po kliknięciu dać zero wyników.
+    """
+    from bpp.podzial_wydawcy import KATEGORIE
+
+    prace = wydawca.prace()
+    wynik = _liczby_prac(prace, uczelnia, redaktor)
+    sumy = dict(
+        _bez_ukrytych_w_wyszukiwarce(prace, uczelnia, redaktor)
+        .values_list("charakter_formalny__charakter_ogolny")
+        .annotate(liczba=Count("pk"))
+        .order_by()
+    )
+    wynik["rodzaje"] = []
+    if sum(1 for kod, *_ in KATEGORIE if sumy.get(kod)) > 1:
+        wynik["rodzaje"] = [
+            {
+                "nazwa": RODZAJE_W_MENU_WYDAWCY[wartosc],
+                "wartosc": wartosc,
+                "liczba": sumy[kod],
+            }
+            for kod, wartosc, *_ in KATEGORIE
+            if wartosc in RODZAJE_W_MENU_WYDAWCY and sumy.get(kod)
+        ]
+    wynik["ma_menu"] = wynik["ma_menu"] or bool(wynik["rodzaje"])
+    return wynik
+
+
+def liczby_prac_jednostki(pks, uczelnia=None, redaktor=False):
     """Liczby prac jednostki razem z jednostkami podrzędnymi — ten sam zbiór,
     co przycisk „Pokaż wszystkie publikacje” na jej stronie (także w stylu
     wydziału: całe poddrzewo). ``pks`` — klucze jednostki i jej potomków.
@@ -478,7 +718,31 @@ def liczby_prac_jednostki(pks, uczelnia=None, zalogowany=False):
     qs = Rekord.objects.filter(
         pk__in=Autorzy.objects.filter(jednostka__in=pks).values("rekord_id")
     )
-    return _liczby_prac(qs, uczelnia, zalogowany)
+    return _liczby_prac(qs, uczelnia, redaktor)
+
+
+#: ORCID w adresie ``/bpp/autor/orcid/…/``: sam identyfikator albo pełny
+#: adres https://orcid.org/… (serwer może skleić ``//`` w ``/``); wielkość
+#: liter bez znaczenia.
+ORCID_W_ADRESIE = re.compile(
+    r"^(?:https?:/+)?(?:www\.)?(?:orcid\.org/)?"
+    r"(\d{4}-\d{4}-\d{4}-\d{3}[\dX])/?$",
+    re.IGNORECASE,
+)
+
+
+def autor_po_orcid(request, orcid):
+    """``/bpp/autor/orcid/<ORCID>/`` → 302 na stronę autora (np. link
+    z repozytorium DSpace). Brak autora albo strona autora schowana → 404,
+    tak samo jak na samej stronie autora (``widoczni_autorzy``)."""
+    dopasowanie = ORCID_W_ADRESIE.match(orcid.strip())
+    if dopasowanie is None:
+        raise Http404("Niepoprawny identyfikator ORCID")
+    autor = get_object_or_404(
+        widoczni_autorzy(Autor.objects.all(), request),
+        orcid__iexact=dopasowanie.group(1),
+    )
+    return redirect(autor.get_absolute_url())
 
 
 @method_decorator(cache_publiczny(), name="dispatch")
@@ -527,9 +791,31 @@ class AutorView(
             ).exists()
         )
 
+        from bpp import profil_autora_dane
         from bpp.profil_autora_dane import przygotuj_sekcje
 
         request = getattr(self, "request", None)
+        # Dane sekcji szablonowych zależne od statusów ukrytych przed
+        # oglądającym. ``partial`` — szablon woła je leniwie, więc sekcja
+        # wyłączona w układzie albo opcji uczelni nie kosztuje zapytania.
+        dane_widoczne = {
+            "lata_prac": partial(profil_autora_dane.lata_prac, self.object, request),
+            "jednostki_z_pracami": partial(
+                profil_autora_dane.jednostki_z_pracami, self.object, request
+            ),
+            "stopnie_autora": partial(
+                profil_autora_dane.prace_stopni, self.object, request
+            ),
+            "cytowania_autora": partial(
+                profil_autora_dane.liczba_cytowan, self.object, request
+            ),
+            "cytowania_afiliowane_autora": partial(
+                profil_autora_dane.liczba_cytowan,
+                self.object,
+                request,
+                afiliowane=True,
+            ),
+        }
         # Multi-homed: link do PBN musi znać uczelnię z requestu — szablon
         # nie umie przekazać argumentu do metody, więc liczymy go tu. Bez
         # tego ``autor.link_do_pbn`` (bezargumentowo) degraduje do
@@ -546,9 +832,10 @@ class AutorView(
             liczby_prac=liczby_prac_autora(
                 self.object,
                 uczelnia,
-                zalogowany=request is not None and request.user.is_authenticated,
+                redaktor=request is not None and moze_wprowadzac_dane(request.user),
             ),
             pola_prac=[("autor", self.object.pk)],
+            **dane_widoczne,
             **kwargs,
         )
         # NIE nadpisuj None-em sentinela ``NiezdefiniowanaUczelnia`` wstrzykiwanego
@@ -639,8 +926,13 @@ class AutorView(
     def _raport_links(self, request, uczelnia=None):
         """Linki do raportu autora — tylko gdy raport jest widoczny dla
         oglądającego (reużycie ``DefinicjaRaportu.widoczny_dla``). Trzy linki:
-        bieżący rok, ostatnie 4 lata oraz szczegółowy formularz. Link za
-        ostatnie 4 lata uczelnia może ukryć opcją (FD#698)."""
+        ostatni rok z pracami autora, ostatnie 4 lata oraz szczegółowy
+        formularz. Link za ostatnie 4 lata uczelnia może ukryć opcją (FD#698).
+
+        „Raport za rok” dotyczy ostatniego roku, w którym autor ma prace
+        widoczne dla oglądającego (ta sama bramka statusów co listy prac
+        profilu) — raport za bieżący rok autora, który ostatnio publikował
+        kilka lat temu, byłby pusty. Bez prac z rokiem — bieżący rok."""
         if request is None:
             return []
 
@@ -652,21 +944,27 @@ class AutorView(
         else:
             return []
 
+        from bpp.profil_autora_dane import _indeks_prac
+
         rok = timezone.now().date().year
+        rok_prac = max(
+            (p.rok for p in _indeks_prac(self.object, request) if p.rok is not None),
+            default=rok,
+        )
         pk = self.object.pk
         linki = [
             {
-                "label": f"Raport za rok {rok}",
+                "label": _("Raport za rok %(rok)s") % {"rok": rok_prac},
                 "url": reverse(
                     "nowe_raporty:raport_generuj",
-                    args=["raport-autorow", pk, rok, rok],
+                    args=["raport-autorow", pk, rok_prac, rok_prac],
                 ),
             },
         ]
         if _opcja_uczelni_pozwala(uczelnia, "raport_autora_za_4_lata", request):
             linki.append(
                 {
-                    "label": "Raport za ostatnie 4 lata",
+                    "label": _("Raport za ostatnie 4 lata"),
                     "url": reverse(
                         "nowe_raporty:raport_generuj",
                         args=["raport-autorow", pk, rok - 3, rok],
@@ -675,7 +973,7 @@ class AutorView(
             )
         linki.append(
             {
-                "label": "Raport szczegółowy…",
+                "label": _("Raport szczegółowy…"),
                 # ?obiekt=<pk> → formularz raportu od razu z wybranym autorem
                 # (RaportFormView.get_initial czyta ten parametr).
                 "url": (
@@ -1061,7 +1359,9 @@ class AutorzyView(Browser):
                 "poprzednie_nazwiska",
                 "pokazuj_poprzednie_nazwiska",
                 "aktualna_jednostka__nazwa",
+                "aktualna_jednostka__nazwa_en",
                 "aktualna_jednostka__wydzial__nazwa",
+                "aktualna_jednostka__wydzial__nazwa_en",
                 "aktualna_jednostka__uczelnia__skrot",
             )
             .order_by("nazwisko", "imiona")
@@ -1204,7 +1504,7 @@ class JednostkiView(Browser):
         # ``Jednostka`` to predykat na jednokolumnowym tsvectorze bez JOIN-a,
         # a ``scope_jednostki_do_uczelni`` porównuje skalarny FK.
         ret = (
-            qry.only("nazwa", "slug", "wydzial")
+            qry.only("nazwa", "nazwa_en", "slug", "wydzial")
             .select_related("wydzial")
             .annotate(liczba_autorow=Count("aktualna_jednostka"))
         )
@@ -1269,10 +1569,18 @@ class ZrodloView(
         context["has_publications"] = Wydawnictwo_Ciagle.objects.filter(
             zrodlo=self.object
         ).exists()
+        request = getattr(self, "request", None)
         if context["has_publications"]:
+            # Przycisk „Pokaż wszystkie publikacje (N)” z menu — jak u autora.
+            context["liczby_prac"] = liczby_prac_zrodla(
+                self.object,
+                Uczelnia.objects.get_for_request(request),
+                redaktor=request is not None and moze_wprowadzac_dane(request.user),
+            )
+            context["pola_prac"] = [("zrodlo", self.object.pk)]
             from bpp.wykresy_lat import wykresy_zrodla
 
-            wykresy = wykresy_zrodla(self.object, getattr(self, "request", None))
+            wykresy = wykresy_zrodla(self.object, request)
             if wykresy:
                 context["wykresy"] = {"wykresy": wykresy}
                 context["szukaj_pola"] = [("zrodlo", self.object.pk)]
@@ -1282,7 +1590,7 @@ class ZrodloView(
         )
         # Sekcje „Najczęściej publikujący autorzy” / „Jednostki” + chipy typów.
         context["typy"] = TYPY
-        context.update(sekcje_zrodla(self.object, getattr(self, "request", None)))
+        context.update(sekcje_zrodla(self.object, request))
         return context
 
 
@@ -1381,11 +1689,19 @@ class WydawcaView(
             # Książki i rozdziały osobno (licznik, przyciski, chipy, wykresy).
             podzial = podzial_wydawcy(prace, request)
             context["podzial"] = podzial["podzial"]
+            # Przycisk „Pokaż wszystkie publikacje (N)” z menu — jak u autora;
+            # książki i rozdziały są pozycjami tego menu.
+            context["liczby_prac"] = liczby_prac_wydawcy(
+                wydawca,
+                Uczelnia.objects.get_for_request(request),
+                redaktor=request is not None and moze_wprowadzac_dane(request.user),
+            )
+            context["pola_prac"] = [("wydawca", wydawca.pk)]
             wykresy = wykresy_w_latach(prace, request)
             if podzial["wykresy_kategorii"]:
                 # „Książki/Rozdziały w latach” zastępują wspólny wykres prac.
                 wykresy = podzial["wykresy_kategorii"] + [
-                    w for w in wykresy if w["nazwa"] != "Publikacje w latach"
+                    w for w in wykresy if w.get("klucz") != "liczba"
                 ]
             if wykresy:
                 context["wykresy"] = {"wykresy": wykresy}
@@ -1821,44 +2137,41 @@ class PracaViewMixin:
                 if self.object.status_korekty_id in statusy:
                     return HttpResponseForbidden("Brak uprawnień do rekordu")
 
-        if (
-            "slug" not in self.kwargs
-            and hasattr(self.object, "slug")
-            and self.object.slug
-        ):
-            return HttpResponseRedirect(
-                reverse("bpp:browse_praca_by_slug", args=(self.object.slug,))
-            )
-
-        if (
-            "slug" in self.kwargs
-            and hasattr(self.object, "slug")
-            and self.object.slug != self.kwargs["slug"]
-        ):
-            # Przy przekierowaniu z linku typu 'starytekst_32_4533'
-            # (because cool URIs don't change!)
-            return HttpResponseRedirect(
-                reverse("bpp:browse_praca_by_slug", args=(self.object.slug,))
-            )
+        # Adres kanoniczny to ten ze slugiem. Każdy inny adres rekordu —
+        # ``rekord/<typ>,<id>/``, dawny slug (dłuższy, ze źródłem i autorami,
+        # wielkimi literami), slug w innej wielkości liter — dostaje 301,
+        # żeby wyszukiwarki przeniosły pozycję na bieżący adres
+        # (because cool URIs don't change!).
+        biezacy_slug = getattr(self.object, "slug", None)
+        if biezacy_slug and self.kwargs.get("slug") != biezacy_slug:
+            url = reverse("bpp:browse_praca_by_slug", args=(biezacy_slug,))
+            if query := request.META.get("QUERY_STRING"):
+                url = f"{url}?{query}"
+            return HttpResponsePermanentRedirect(url)
 
         # Szablon strony rekordu sięga po autorów opisu i po streszczenia
         # z kilku miejsc (metadane w <head>, opis bibliograficzny, tabela
         # informacji dodatkowych). Materializujemy je raz, przed renderem.
         prefetch_dane_strony_rekordu(self.object.original)
 
-        altmetric = dane_znaczka_altmetric(
-            Uczelnia.objects.get_for_request(request), self.object.original
-        )
+        uczelnia = Uczelnia.objects.get_for_request(request)
+        altmetric = dane_znaczka_altmetric(uczelnia, self.object.original)
+        znaczki_doi = dane_znaczkow_doi(uczelnia, self.object.original)
         context = self.get_context_data(
             object=self.object,
             altmetric=altmetric,
+            znaczki_doi=znaczki_doi,
             rozdzialy_widoczne=rozdzialy_widoczne(self.object.original, request),
             nadrzedne_widoczne=nadrzedne_widoczne(self.object.original, request),
         )
         odpowiedz = self.render_to_response(context)
-        if altmetric is not None:
-            # Domeny Altmetric trafiają do CSP tylko na stronach ze znaczkiem.
-            odpowiedz[NAGLOWEK_DODATKOW] = "altmetric"
+        # Domeny serwisów metryk trafiają do CSP tylko na stronach z ich
+        # znaczkami (nagłówek przyjmuje kilka nazw po przecinku).
+        dodatki = ["altmetric"] if altmetric is not None else []
+        if znaczki_doi is not None:
+            dodatki.extend(znaczki_doi["serwisy"])
+        if dodatki:
+            odpowiedz[NAGLOWEK_DODATKOW] = ",".join(dodatki)
         return odpowiedz
 
 
@@ -1901,7 +2214,7 @@ def dane_znaczka_altmetric(uczelnia, praca):
     """
     if uczelnia is None or not getattr(uczelnia, "pokazuj_altmetric", False):
         return None
-    doi = (getattr(praca, "doi", None) or "").strip()
+    doi = _doi_dla_znaczka(praca)
     pmid = getattr(praca, "pubmed_id", None)
     if not doi and not pmid:
         return None
@@ -1912,7 +2225,97 @@ def dane_znaczka_altmetric(uczelnia, praca):
     }
 
 
+def _doi_dla_znaczka(praca):
+    """DOI rekordu w postaci dla znaczków metryk (bez odstępów; "" gdy brak).
+
+    Pole DOI nie przyjmuje adresów ``doi.org`` (walidator
+    ``nie_zawiera_adresu_doi_org``), więc wystarczy obciąć odstępy.
+    """
+    return (getattr(praca, "doi", None) or "").strip()
+
+
+#: Znaczki metryk szukające publikacji wyłącznie po DOI, w kolejności
+#: wyświetlania: nazwa (klucz w ``django_bpp.csp.DODATKI``) → pole Uczelni.
+ZNACZKI_DOI = {
+    "dimensions": "pokazuj_dimensions",
+    "plumx": "pokazuj_plumx",
+    "scite": "pokazuj_scite",
+}
+
+
+def dane_znaczkow_doi(uczelnia, praca):
+    """Znaczki Dimensions/PlumX/scite dla strony rekordu albo ``None``.
+
+    Zwraca ``{"doi": ..., "serwisy": [nazwy włączonych znaczków]}``; ``None``,
+    gdy uczelnia nie włączyła żadnego z nich albo rekord nie ma DOI (te
+    serwisy nie szukają po innych identyfikatorach).
+    """
+    if uczelnia is None:
+        return None
+    serwisy = [
+        nazwa for nazwa, pole in ZNACZKI_DOI.items() if getattr(uczelnia, pole, False)
+    ]
+    doi = _doi_dla_znaczka(praca)
+    if not serwisy or not doi:
+        return None
+    return {
+        "doi": doi,
+        "serwisy": serwisy,
+        "plumx_wyglad": getattr(uczelnia, "plumx_wyglad", "plumprint"),
+    }
+
+
 END_NUMBER_REGEX = re.compile(r"(?P<content_type_id>\d+)-(?P<object_id>\d+)$")
+
+
+def _w_zakresie_integera(*wartosci):
+    """Czy liczby z adresu mieszczą się w kolumnie ``integer`` klucza
+    rekordu. Większa i tak niczego nie znajdzie, a w zapytaniu kończyła się
+    ``OverflowError`` (500)."""
+    return all(int(w) <= MAKS_INTEGER_W_BAZIE for w in wartosci)
+
+
+def rekord_po_slugu(slug):
+    """Rekord o adresie ``slug`` — także dawnym (sprzed zmiany tytułu):
+    wtedy po identyfikatorach z końcówki sluga. Wywołujący sprawdza, czy
+    ``rekord.slug != slug``, i przekierowuje na bieżący adres. Rekord
+    w koszu → 410, brak → 404."""
+    try:
+        return Rekord.objects.get(slug=slug)
+    except (Rekord.DoesNotExist, Rekord.MultipleObjectsReturned):
+        # Sprawdź cyferki na końcu
+        res = re.search(END_NUMBER_REGEX, slug)
+        if res is not None:
+            content_type_id, object_id = None, None
+            try:
+                content_type_id, object_id = res.groups()
+            except ValueError:
+                pass
+
+            if (
+                content_type_id is not None
+                and object_id is not None
+                and _w_zakresie_integera(content_type_id, object_id)
+            ):
+                try:
+                    obj = Rekord.objects.get(pk=[content_type_id, object_id])
+                except Rekord.DoesNotExist as e:
+                    rzuc_jesli_publikacja_w_koszu_po_slugu(slug)
+                    rzuc_jesli_obiekt_w_koszu(content_type_id, object_id)
+                    raise Http404 from e
+                except Rekord.MultipleObjectsReturned as e:
+                    raise NotImplementedError("This should never happen") from e
+
+                if obj.slug != slug:
+                    # Dawny adres rekordu — wywołujący przekieruje (301)
+                    # na bieżący; tu tylko licznik.
+                    zarejestruj_trafienie(content_type_id, object_id, slug)
+                return obj
+
+        # Rekordu nie ma w ``bpp_rekord_mat`` — może jest w koszu (410).
+        rzuc_jesli_publikacja_w_koszu_po_slugu(slug)
+
+    raise Http404
 
 
 @method_decorator(cache_publiczny(), name="dispatch")
@@ -1921,34 +2324,7 @@ class PracaViewBySlug(PracaViewMixin, DetailView):
     model = Rekord
 
     def get_object(self):
-        try:
-            return Rekord.objects.get(slug=self.kwargs["slug"])
-        except (Rekord.DoesNotExist, Rekord.MultipleObjectsReturned):
-            # Sprawdź cyferki na końcu
-            res = re.search(END_NUMBER_REGEX, self.kwargs["slug"])
-            if res is not None:
-                content_type_id, object_id = None, None
-                try:
-                    content_type_id, object_id = res.groups()
-                except ValueError:
-                    pass
-
-                if content_type_id is not None and object_id is not None:
-                    try:
-                        obj = Rekord.objects.get(pk=[content_type_id, object_id])
-                    except Rekord.DoesNotExist as e:
-                        rzuc_jesli_publikacja_w_koszu_po_slugu(self.kwargs["slug"])
-                        rzuc_jesli_obiekt_w_koszu(content_type_id, object_id)
-                        raise Http404 from e
-                    except Rekord.MultipleObjectsReturned as e:
-                        raise NotImplementedError("This should never happen") from e
-
-                    return obj
-
-            # Rekordu nie ma w ``bpp_rekord_mat`` — może jest w koszu (410).
-            rzuc_jesli_publikacja_w_koszu_po_slugu(self.kwargs["slug"])
-
-        raise Http404
+        return rekord_po_slugu(self.kwargs["slug"])
 
 
 @method_decorator(cache_publiczny(), name="dispatch")
@@ -1967,6 +2343,9 @@ class PracaView(PracaViewMixin, DetailView):
             except ContentType.DoesNotExist as e:
                 raise Http404 from e
 
+        if not _w_zakresie_integera(model, self.kwargs["pk"]):
+            raise Http404
+
         try:
             obj = Rekord.objects.get(pk=[model, self.kwargs["pk"]])
         except Rekord.DoesNotExist as e:
@@ -1980,17 +2359,19 @@ class OldPracaView(RedirectView):
     permanent = True
 
     def get_redirect_url(self, *args, **kwargs):
-        return reverse(
-            "bpp:browse_praca",
-            args=(
-                ContentType.objects.get(app_label="bpp", model=self.kwargs["model"]).pk,
-                self.kwargs["pk"],
-            ),
-        )
+        # Wzorzec ``/bpp/<model>/<pk>/`` łapie każde słowo, także zgadywane
+        # przez roboty (np. ``/bpp/wydawcy/5709/``) — nieznany model to 404,
+        # nie 500 (GlitchTip BPP-4O).
+        try:
+            ct = ContentType.objects.get(app_label="bpp", model=self.kwargs["model"])
+        except ContentType.DoesNotExist as e:
+            raise Http404 from e
+        return reverse("bpp:browse_praca", args=(ct.pk, self.kwargs["pk"]))
 
 
 class RekordToPracaView(RedirectView):
     model = Rekord
+    permanent = True
 
     def get_redirect_url(self, *args, **kw):
         return reverse(
@@ -2013,6 +2394,13 @@ class WyswietlDeklaracjeDostepnosci(TemplateView):
         return {"tekst": tekst, "url": url, "uczelnia": uczelnia}
 
 
+class UlatwieniaDostepu(TemplateView):
+    """Ustawienia panelu ułatwień dostępu otwarte w treści strony (link
+    w stopce; przycisk na pasku menu prowadzi tu, gdy nie działa JS)."""
+
+    template_name = "browse/ulatwienia_dostepu.html"
+
+
 def _plik_bibtex(bibtex_content, praca):
     """Odpowiedź z plikiem .bib; nazwa jak w menedżerach bibliografii
     (nazwisko-rok-tytul.bib, patrz ``bpp.util.nazwa_pliku_bibtex``)."""
@@ -2023,6 +2411,34 @@ def _plik_bibtex(bibtex_content, praca):
         as_attachment=True, filename=nazwa_pliku_bibtex(praca)
     )
     return response
+
+
+@require_GET
+def pelny_rekord_view(request, slug):
+    """Strona „Pełny rekord” publikacji — wszystkie metadane w Dublin Core
+    w tabeli, jak „Pokaż pełny rekord” w DSpace (link z karty „Szczegóły
+    publikacji”). Te same reguły dostępu, co strona rekordu: rekord
+    o statusie ukrytym w kanale „podglad” → 403 poza redaktorami."""
+    from dspace_api.dublin_core import wiersze_dublin_core
+
+    rekord = rekord_po_slugu(slug)
+    if rekord.slug != slug:
+        # Dawny adres (sprzed zmiany tytułu) — jak zwykła strona rekordu.
+        return HttpResponsePermanentRedirect(
+            reverse("bpp:browse_praca_pelny_rekord", args=(rekord.slug,))
+        )
+    if rekord.status_korekty_id in ukryte_statusy_dla(request):
+        return HttpResponseForbidden("Brak uprawnień do rekordu")
+
+    uczelnia = Uczelnia.objects.get_for_request(request)
+    return render(
+        request,
+        "browse/pelny_rekord.html",
+        {
+            "rekord": rekord,
+            "wiersze": wiersze_dublin_core(rekord.original, uczelnia),
+        },
+    )
 
 
 def bibtex_view(request, model, pk):

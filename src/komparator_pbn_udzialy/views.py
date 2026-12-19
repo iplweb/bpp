@@ -12,6 +12,7 @@ from django.http import HttpResponseRedirect, JsonResponse
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils.decorators import method_decorator
+from django.utils.translation import gettext
 from django.views import View
 from django.views.generic import DetailView
 
@@ -422,8 +423,11 @@ class RebuildDiscrepanciesView(View):
         if not pbn_data_fresh:
             messages.error(
                 request,
-                f"Nie można przebudować rozbieżności: {pbn_stale_message}. "
-                "Pobierz aktualne dane z PBN.",
+                gettext(
+                    "Nie można przebudować rozbieżności: %(powod)s. "
+                    "Pobierz aktualne dane z PBN."
+                )
+                % {"powod": pbn_stale_message},
             )
             return HttpResponseRedirect(reverse("komparator_pbn_udzialy:list"))
 
@@ -435,8 +439,11 @@ class RebuildDiscrepanciesView(View):
 
             messages.info(
                 request,
-                f"Przebudowa rozbieżności została uruchomiona w tle. "
-                f"ID zadania: {task.id}",
+                gettext(
+                    "Przebudowa rozbieżności została uruchomiona w tle. "
+                    "ID zadania: %(task_id)s"
+                )
+                % {"task_id": task.id},
             )
 
             return HttpResponseRedirect(
@@ -450,7 +457,8 @@ class RebuildDiscrepanciesView(View):
             logger.exception("Błąd podczas uruchamiania zadania Celery")
             messages.error(
                 request,
-                f"Nie można uruchomić zadania w tle: {str(e)}",
+                gettext("Nie można uruchomić zadania w tle: %(blad)s")
+                % {"blad": str(e)},
             )
             return HttpResponseRedirect(reverse("komparator_pbn_udzialy:list"))
 
@@ -473,9 +481,12 @@ class TaskStatusAPIView(View):
     def get(self, request, task_id):
         """Zwraca status zadania w formacie JSON."""
         try:
-            from komparator_pbn_udzialy.tasks import get_task_status
+            from komparator_pbn_udzialy.tasks import (
+                get_task_status,
+                przetlumacz_komunikat,
+            )
 
-            status = get_task_status(task_id)
+            status = przetlumacz_komunikat(get_task_status(task_id))
             return JsonResponse(status)
 
         except Exception as e:

@@ -7,8 +7,9 @@ wyników po kliknięciu. Liczy JEDNO zapytanie agregujące (rok × kategoria).
 """
 
 from django.db.models import Count, F
+from django.utils.translation import get_language, ngettext
+from django.utils.translation import gettext_lazy as _
 from polish_inflection import (
-    BIERNIK,
     DOPEŁNIACZ,
     MIANOWNIK,
     MNOGA,
@@ -28,13 +29,13 @@ KATEGORIE = (
         const.CHARAKTER_OGOLNY_KSIAZKA,
         "książka",
         "książka",
-        "Książki w latach",
+        _("Książki w latach"),
     ),
     (
         const.CHARAKTER_OGOLNY_ROZDZIAL,
         "rozdział",
         "rozdział",
-        "Rozdziały w latach",
+        _("Rozdziały w latach"),
     ),
     (
         const.CHARAKTER_OGOLNY_ARTYKUL,
@@ -54,8 +55,28 @@ KATEGORIE = (
 _KOD = F("charakter_formalny__charakter_ogolny")
 
 
+#: Wersja angielska opisów „1 książka” / „5 książek” (FD 669): po polsku
+#: odmienia polish_inflection, po angielsku wystarczą dwie formy z gettext.
+def _z_liczba_en(liczba, nazwa):
+    formy = {
+        "książka": ngettext("%(liczba)s książka", "%(liczba)s książki", liczba),
+        "rozdział": ngettext("%(liczba)s rozdział", "%(liczba)s rozdziały", liczba),
+        "artykuł": ngettext("%(liczba)s artykuł", "%(liczba)s artykuły", liczba),
+        "inna praca": ngettext(
+            "%(liczba)s inna praca", "%(liczba)s inne prace", liczba
+        ),
+    }
+    return formy[nazwa] % {"liczba": liczba}
+
+
+#: Etykieta wartości wykresu (dopełniacz l.mn.) — tłumaczona dla wersji EN.
+_ETYKIETY_WYKRESU = {"książka": _("książek"), "rozdział": _("rozdziałów")}
+
+
 def _z_liczba(liczba, nazwa, przypadek=MIANOWNIK):
     """„1 książka”, „5 książek”; w bierniku „1 książkę”, „1 inną pracę”."""
+    if get_language() == "en":
+        return _z_liczba_en(liczba, nazwa)
     rzeczownik = nazwa.split()[-1]
     forma = odmiana_liczebnikowa(rzeczownik, liczba, przypadek)
     if rzeczownik != nazwa:
@@ -88,9 +109,8 @@ def podzial_wydawcy(prace, request=None):
     """Zwraca ``{"podzial": [...], "wykresy_kategorii": [...]}``.
 
     ``podzial`` — niepuste kategorie w stałej kolejności (książki, rozdziały,
-    artykuły, inne): ``{"wartosc", "liczba", "opis", "opis_biernik"}``, gdzie
-    ``wartosc`` idzie do BuildSearch jako ``charakter_ogolny``, ``opis`` to np.
-    „1 książka”, a ``opis_biernik`` — „1 książkę” (przycisk „Pokaż …”).
+    artykuły, inne): ``{"wartosc", "liczba", "opis"}``, gdzie ``wartosc`` idzie
+    do BuildSearch jako ``charakter_ogolny``, a ``opis`` to np. „1 książka”.
 
     ``wykresy_kategorii`` — wykresy „Książki w latach” / „Rozdziały w latach”
     w kształcie ``wykresy.html``; ``pola`` dokłada do kliknięcia w rok filtr
@@ -116,7 +136,6 @@ def podzial_wydawcy(prace, request=None):
                 "wartosc": wartosc,
                 "liczba": liczba,
                 "opis": _z_liczba(liczba, nazwa),
-                "opis_biernik": _z_liczba(liczba, nazwa, BIERNIK),
             }
         )
         dane = lata.get(kod, [])[-OKNO_LAT_WYKRESU:]
@@ -127,7 +146,10 @@ def podzial_wydawcy(prace, request=None):
                     "dane": {
                         "dane": dane,
                         "maks": max(wartosc_roku for _rok, wartosc_roku in dane),
-                        "etykieta": odmien_fraze(nazwa, DOPEŁNIACZ, MNOGA),
+                        "etykieta": str(
+                            _ETYKIETY_WYKRESU.get(nazwa)
+                            or odmien_fraze(nazwa, DOPEŁNIACZ, MNOGA)
+                        ),
                         "miejsca": 0,
                     },
                     "raport": None,

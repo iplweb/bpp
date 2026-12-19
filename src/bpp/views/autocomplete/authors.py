@@ -12,6 +12,7 @@ from django import http
 from django.core.exceptions import ImproperlyConfigured
 from django.db import IntegrityError, transaction
 from django.utils import timezone
+from django.utils.translation import gettext
 from queryset_sequence import QuerySetSequence
 
 from bpp.const import GR_WPROWADZANIE_DANYCH
@@ -55,14 +56,19 @@ class AutorAutocompleteBase(
 ):
     """Base autocomplete for authors with PBN indicators."""
 
+    # Kolejność grup na liście. Jednostka obca (``skupia_pracownikow=False``)
+    # nie czyni nikogo pracownikiem uczelni — trafiają do niej autorzy spoza
+    # uczelni dodawani importem i ręcznie.
     GROUP_NASZA_UCZELNIA = 1
-    GROUP_HISTORYCZNIE = 2
-    GROUP_ZEWNETRZNI = 3
+    GROUP_FEDERACJA = 2
+    GROUP_HISTORYCZNIE = 3
+    GROUP_ZEWNETRZNI = 4
 
     GROUP_LABELS = {
         GROUP_NASZA_UCZELNIA: "✅ Autorzy z naszej uczelni",
+        GROUP_FEDERACJA: "🤝 Autorzy z innych uczelni federacji",
         GROUP_HISTORYCZNIE: "🏛️ Autorzy powiązani historycznie z naszą uczelnią",
-        GROUP_ZEWNETRZNI: "🌐 Autorzy zewnętrzni",
+        GROUP_ZEWNETRZNI: "🌐 Autorzy spoza uczelni",
     }
 
     def _szukaj(self):
@@ -83,7 +89,7 @@ class AutorAutocompleteBase(
             return Autor.objects.none()
         return Autor.objects.filter(**{Autor.objects.fts_field: search_query})
 
-    def _ma_jednostke_w_uczelni(self, uczelnia):
+    def _ma_jednostke_w_uczelni(self, uczelnia, tylko_pracownicze=False):
         """Warunek „autor ma (lub miał) ``Autor_Jednostka`` w ``uczelnia``”.
 
         Przy wpisanym ``q`` to podzapytanie skalarne z ``LIMIT 1``, liczone
@@ -101,6 +107,9 @@ class AutorAutocompleteBase(
         jednostki = Autor_Jednostka.objects.filter(
             autor=OuterRef("pk"), jednostka__uczelnia=uczelnia
         )
+        if tylko_pracownicze:
+            # Wpis w jednostce obcej uczelni to nie zatrudnienie.
+            jednostki = jednostki.filter(jednostka__skupia_pracownikow=True)
         if not self.q:
             return Exists(jednostki)
         return IsNull(Subquery(jednostki.values("pk")[:1]), False)
@@ -164,10 +173,17 @@ class AutorAutocompleteBase(
                 grupa_uczelnia=Case(
                     When(
                         aktualna_jednostka__uczelnia=uczelnia,
+                        aktualna_jednostka__skupia_pracownikow=True,
                         then=Value(self.GROUP_NASZA_UCZELNIA),
                     ),
+                    # Serwer z kilkoma uczelniami: pracownik innej z nich.
                     When(
-                        self._ma_jednostke_w_uczelni(uczelnia),
+                        aktualna_jednostka__uczelnia__isnull=False,
+                        aktualna_jednostka__skupia_pracownikow=True,
+                        then=Value(self.GROUP_FEDERACJA),
+                    ),
+                    When(
+                        self._ma_jednostke_w_uczelni(uczelnia, tylko_pracownicze=True),
                         then=Value(self.GROUP_HISTORYCZNIE),
                     ),
                     default=Value(self.GROUP_ZEWNETRZNI),
@@ -190,25 +206,43 @@ class AutorAutocompleteBase(
             grp_no = getattr(result, "grupa_uczelnia", self.GROUP_ZEWNETRZNI)
             groups.setdefault(grp_no, []).append(result)
 
+        # Select2 dociąga kolejne strony przy przewijaniu i dokleja je pod
+        # poprzednie. Grupa zaczęta na poprzedniej stronie nie może dostać
+        # nagłówka drugi raz — jej pozycje idą bez nagłówka, zaraz pod nią.
+        poprzednia = self._grupa_konca_poprzedniej_strony(context)
+
         output = []
         for grp_no, items in groups.items():
             if not items:
+                continue
+            dzieci = [
+                {
+                    "id": self.get_result_value(r),
+                    "text": self.get_result_label(r),
+                    "selected_text": self.get_selected_result_label(r),
+                }
+                for r in items
+            ]
+            if grp_no == poprzednia:
+                output.extend(dzieci)
                 continue
             output.append(
                 {
                     "id": None,
                     "text": self.GROUP_LABELS.get(grp_no, ""),
-                    "children": [
-                        {
-                            "id": self.get_result_value(r),
-                            "text": self.get_result_label(r),
-                            "selected_text": self.get_selected_result_label(r),
-                        }
-                        for r in items
-                    ],
+                    "children": dzieci,
                 }
             )
         return output
+
+    def _grupa_konca_poprzedniej_strony(self, context):
+        """Grupa ostatniego autora poprzedniej strony wyników (``None`` na
+        pierwszej stronie)."""
+        page_obj = context.get("page_obj")
+        if page_obj is None or page_obj.number <= 1:
+            return None
+        poprzedni = page_obj.paginator.object_list[page_obj.start_index() - 2]
+        return getattr(poprzedni, "grupa_uczelnia", self.GROUP_ZEWNETRZNI)
 
     def get_result_label(self, result):
         # Handle error objects or non-Autor instances
@@ -648,25 +682,25 @@ class Dyscyplina_Naukowa_PrzypisanieAutocomplete(
         if isinstance(autor, int) and not isinstance(autor, bool):
             return autor, None
         if autor is None or not isinstance(autor, str) or not autor.strip():
-            return None, "Podaj autora"
+            return None, gettext("Podaj autora")
 
         try:
             return int(autor), None
         except (TypeError, ValueError):
-            return None, "Nieprawidłowe ID autora"
+            return None, gettext("Nieprawidłowe ID autora")
 
     def _validate_rok(self, rok):
         """Validate and convert rok parameter."""
         if rok is None:
-            return None, "Podaj rok"
+            return None, gettext("Podaj rok")
 
         try:
             rok_int = int(rok)
         except (TypeError, ValueError):
-            return None, "Nieprawidłowy rok"
+            return None, gettext("Nieprawidłowy rok")
 
         if rok_int < 0 or rok_int > 9999:
-            return None, "Nieprawidłowy rok"
+            return None, gettext("Nieprawidłowy rok")
 
         return rok_int, None
 
@@ -680,13 +714,14 @@ class Dyscyplina_Naukowa_PrzypisanieAutocomplete(
         try:
             ad = przypisania.get(rok=rok, autor=autor)
         except Autor_Dyscyplina.DoesNotExist:
-            return None, f"Brak przypisania dla roku {rok}"
+            return None, gettext("Brak przypisania dla roku %(rok)s") % {"rok": rok}
 
         res = set()
         for elem in ["dyscyplina_naukowa", "subdyscyplina_naukowa"]:
             disc_id = getattr(ad, f"{elem}_id")
             if disc_id is not None:
-                res.add((disc_id, getattr(ad, elem).nazwa))
+                # FD 669: w wersji angielskiej nazwa angielska (jeśli jest).
+                res.add((disc_id, getattr(ad, elem).nazwa_wyswietlana))
 
         res = list(res)
         res.sort(key=lambda obj: obj[1])
@@ -747,10 +782,15 @@ class Dyscyplina_Naukowa_PrzypisanieAutocomplete(
             return super().get(request, *args, **kwargs)
 
         rok, propozycja = wynik
-        dzieci = [{"id": d.pk, "text": d.nazwa} for d in propozycja.dyscypliny]
+        dzieci = [
+            {"id": d.pk, "text": d.nazwa_wyswietlana} for d in propozycja.dyscypliny
+        ]
         if self.q:
             dzieci = [d for d in dzieci if self.q.lower() in d["text"].lower()]
-        etykieta = f"Autor nie ma dyscypliny na rok {rok} — {propozycja.opis_zrodla()}"
+        etykieta = gettext("Autor nie ma dyscypliny na rok %(rok)s — %(opis)s") % {
+            "rok": rok,
+            "opis": propozycja.opis_zrodla(),
+        }
         return http.JsonResponse(
             {
                 "results": [{"text": etykieta, "children": dzieci}],

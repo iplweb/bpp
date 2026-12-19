@@ -27,26 +27,27 @@ from pbn_api.exceptions import (
 
 def test_operator_logged_in_true():
     user = MagicMock()
-    user.pbn_token = "tok"
+    uczelnia = MagicMock()
     user.pbn_token_possibly_valid.return_value = True
-    assert _operator_pbn_logged_in(user) is True
+    assert _operator_pbn_logged_in(user, uczelnia) is True
+    # Token sprawdzany dla aplikacji PBN TEJ uczelni.
+    user.pbn_token_possibly_valid.assert_called_once_with(uczelnia)
 
 
 def test_operator_logged_in_no_token():
     user = MagicMock()
-    user.pbn_token = ""
-    assert _operator_pbn_logged_in(user) is False
-
-
-def test_operator_logged_in_token_expired():
-    user = MagicMock()
-    user.pbn_token = "tok"
     user.pbn_token_possibly_valid.return_value = False
-    assert _operator_pbn_logged_in(user) is False
+    assert _operator_pbn_logged_in(user, MagicMock()) is False
+
+
+def test_operator_logged_in_bez_uczelni():
+    user = MagicMock()
+    user.pbn_token_possibly_valid.return_value = True
+    assert _operator_pbn_logged_in(user, None) is False
 
 
 def test_operator_logged_in_none_user():
-    assert _operator_pbn_logged_in(None) is False
+    assert _operator_pbn_logged_in(None, MagicMock()) is False
 
 
 # --- _normalize_www ----------------------------------------------------------
@@ -143,7 +144,7 @@ def _elem(mongo_id, title="T", doi="", year=2020):
 def test_search_equivalents_doi_and_title():
     session = _make_session()
     user = MagicMock()
-    user.pbn_token = "tok"
+    user.pbn_token_dla.return_value = "tok"
 
     client = MagicMock()
 
@@ -174,7 +175,7 @@ def test_search_equivalents_doi_and_title():
 def test_search_equivalents_limit_10_per_axis():
     session = _make_session(doi=None, title="wiele")
     user = MagicMock()
-    user.pbn_token = "tok"
+    user.pbn_token_dla.return_value = "tok"
 
     client = MagicMock()
     # 25 wyników — oczekujemy ucięcia do 10
@@ -188,7 +189,7 @@ def test_search_equivalents_limit_10_per_axis():
 def test_search_equivalents_needs_auth():
     session = _make_session()
     user = MagicMock()
-    user.pbn_token = "tok"
+    user.pbn_token_dla.return_value = "tok"
 
     client = MagicMock()
     client.search_publications.side_effect = NeedsPBNAuthorisationException(
@@ -203,7 +204,7 @@ def test_search_equivalents_needs_auth():
 def test_search_equivalents_prace_serwisowe():
     session = _make_session()
     user = MagicMock()
-    user.pbn_token = "tok"
+    user.pbn_token_dla.return_value = "tok"
 
     client = MagicMock()
     client.search_publications.side_effect = PraceSerwisoweException()
@@ -217,7 +218,7 @@ def test_search_equivalents_no_uczelnia_still_returns():
     session = _make_session()
     session.uczelnia = None
     user = MagicMock()
-    user.pbn_token = "tok"
+    user.pbn_token_dla.return_value = "tok"
 
     res = _search_pbn_equivalents(session, user)
     assert res["by_doi"] == []
@@ -249,7 +250,7 @@ def test_search_equivalents_www_local_cache():
     }
     session.uczelnia = None
     user = MagicMock()
-    user.pbn_token = ""
+    user.pbn_token_dla.return_value = ""
 
     res = _search_pbn_equivalents(session, user)
     assert [r["mongo_id"] for r in res["by_www"]] == ["www1"]
@@ -279,18 +280,18 @@ def test_select_pbn_equivalent_downloads_and_sets(monkeypatch):
     session = MagicMock()
     session.matched_data = {}
     client = MagicMock()
-    client.get_publication_by_id.return_value = {"mongoId": "dl1"}
+    client.get_publication_by_id.return_value = {"mongoId": "0123456789abcdef0123d111"}
     session.uczelnia.pbn_client.return_value = client
     user = MagicMock()
-    user.pbn_token = "tok"
+    user.pbn_token_dla.return_value = "tok"
 
     monkeypatch.setattr(
         "pbn_integrator.utils.zapisz_mongodb",
         lambda data, model: None,
     )
 
-    assert _select_pbn_equivalent(session, user, "dl1") is True
-    assert session.matched_data["pbn_mongo_id"] == "dl1"
+    assert _select_pbn_equivalent(session, user, "0123456789abcdef0123d111") is True
+    assert session.matched_data["pbn_mongo_id"] == "0123456789abcdef0123d111"
 
 
 @pytest.mark.django_db
@@ -299,14 +300,14 @@ def test_select_pbn_equivalent_falls_back_to_local(monkeypatch):
 
     from pbn_api.models import Publication
 
-    baker.make(Publication, mongoId="local1", title="X")
+    baker.make(Publication, mongoId="0123456789abcdef0123a001", title="X")
 
     session = MagicMock()
     session.matched_data = {}
     # Klient PBN nie działa (brak konfiguracji) — ale rekord jest lokalnie.
     session.uczelnia.pbn_client.side_effect = Exception("brak konfiguracji")
     user = MagicMock()
-    user.pbn_token = "tok"
+    user.pbn_token_dla.return_value = "tok"
 
-    assert _select_pbn_equivalent(session, user, "local1") is True
-    assert session.matched_data["pbn_mongo_id"] == "local1"
+    assert _select_pbn_equivalent(session, user, "0123456789abcdef0123a001") is True
+    assert session.matched_data["pbn_mongo_id"] == "0123456789abcdef0123a001"

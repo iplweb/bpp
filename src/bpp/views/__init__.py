@@ -1,4 +1,5 @@
 import datetime
+import sys
 from pathlib import Path
 
 from django import shortcuts
@@ -37,9 +38,12 @@ def root(request):
         return shortcuts.render(request, "browse/brak_uczelni.html")
 
     # Użyj wspólnej funkcji z browse.py aby uniknąć duplikacji kodu
+    from bpp.liczniki_strony_glownej import liczniki_do_szablonu
     from bpp.views.browse import get_uczelnia_context_data
 
     context = get_uczelnia_context_data(uczelnia)
+    # FD#635: teksty liczników w języku strony, po cache'u kontekstu.
+    context["liczniki"] = liczniki_do_szablonu(context.get("liczniki_policzone"))
     context["show_zglos_button"] = uczelnia.sprawdz_uprawnienie(
         "formularz_zglaszania_publikacji", request
     )
@@ -140,6 +144,21 @@ def handler403(request, exception=None):
 
 
 def handler500(request):
+    # Wyczerpana pula połączeń poza widokiem (np. ``SiteResolutionMiddleware``
+    # pyta o ``Site`` przed widokiem, gdzie ``process_exception`` nie działa)
+    # — też 503 z ``Retry-After`` zamiast 500. Django woła ten handler
+    # wewnątrz ``except``, więc wyjątek jest w ``sys.exc_info()``.
+    from django_bpp.pula_polaczen import (
+        czy_wyczerpana_pula_polaczen,
+        odpowiedz_przeciazenia,
+        zglos_przeciazenie,
+    )
+
+    wyjatek = sys.exc_info()[1]
+    if czy_wyczerpana_pula_polaczen(wyjatek):
+        zglos_przeciazenie(request, wyjatek)
+        return odpowiedz_przeciazenia()
+
     # Serwuje pre-renderowany 500.html z STATIC_ROOT (generuje go
     # `generate_500_page` w fazie 2 entrypointu kontenera).
     # Renderowanie 50x.html w runtime było rekurencyjne: Django stdlib

@@ -20,6 +20,7 @@ from django.db import transaction
 from django.http import HttpResponseRedirect
 from django.http.request import split_domain_port
 from django.urls import reverse
+from django.utils import translation
 from django.utils.decorators import method_decorator
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
@@ -105,11 +106,12 @@ def _wyslij_mail_resetu(user, kontekst, szablony, from_email, connection):
     c["uid"], c["timestamp"], c["signature"] = parametry_linku(user)
     c["email"] = user.email
     c["user"] = user
-    subject = loader.render_to_string(szablony["subject_template_name"], c)
+    with translation.override(c.get("jezyk") or settings.LANGUAGE_CODE):
+        subject = loader.render_to_string(szablony["subject_template_name"], c)
+        body = loader.render_to_string(szablony["email_template_name"], c)
+        html = loader.render_to_string(szablony["email_html_template_name"], c)
     # Temat nie może zawierać znaków nowej linii.
     subject = "".join(subject.splitlines())
-    body = loader.render_to_string(szablony["email_template_name"], c)
-    html = loader.render_to_string(szablony["email_html_template_name"], c)
     msg = EmailMultiAlternatives(
         subject, body, from_email, [user.email], connection=connection
     )

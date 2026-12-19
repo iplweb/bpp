@@ -147,7 +147,7 @@ def test_przeglad_pokazuje_autorow_z_odnosnikami_i_nie_startuje_taska(
     assert f'href="{url_autora}" target="_blank"' in html
     assert str(dyscyplina2) in html
     assert reverse("importer_publikacji:authors", args=(sesja.pk,)) in html
-    assert "Utwórz publikację" in html
+    assert "Utwórz pracę" in html
 
 
 @pytest.mark.django_db

@@ -2,6 +2,7 @@ import os
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.utils.translation import gettext
 
 # Limity uploadu formularza zgłaszania publikacji (finding #2 z review
 # bezpieczeństwa: anonimowy DoS przez uploady). Egzekwowane w walidacji
@@ -17,7 +18,7 @@ def validate_file_extension_pdf(value):
     ]
     if ext.lower() not in valid_extensions:
         raise ValidationError(
-            "Nieobsługiwany format pliku. Prosimy o pliki w formacie PDF."
+            gettext("Nieobsługiwany format pliku. Prosimy o pliki w formacie PDF.")
         )
 
 
@@ -25,8 +26,8 @@ def validate_file_size(value):
     """Odrzuć pojedynczy plik przekraczający MAX_ROZMIAR_PLIKU."""
     if value.size > MAX_ROZMIAR_PLIKU:
         raise ValidationError(
-            f"Plik jest za duży (maksymalny rozmiar to "
-            f"{MAX_ROZMIAR_PLIKU // (1024 * 1024)} MB)."
+            gettext("Plik jest za duży (maksymalny rozmiar to %(mb)s MB).")
+            % {"mb": MAX_ROZMIAR_PLIKU // (1024 * 1024)}
         )
 
 
@@ -44,6 +45,9 @@ def validate_laczny_rozmiar(pliki):
     limit = max_laczny_rozmiar_plikow()
     if sum(getattr(f, "size", 0) or 0 for f in pliki) > limit:
         raise ValidationError(
-            f"Łączny rozmiar plików jest za duży (maksymalnie "
-            f"{limit // (1024 * 1024)} MB na jedno zgłoszenie)."
+            gettext(
+                "Łączny rozmiar plików jest za duży (maksymalnie "
+                "%(mb)s MB na jedno zgłoszenie)."
+            )
+            % {"mb": limit // (1024 * 1024)}
         )

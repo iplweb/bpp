@@ -17,7 +17,8 @@ Przy ustawionym ``SENTRY_CLIENT_DSN`` host z tego DSN jest dopisywany do
 
 Widok może poprosić o dopisanie źródeł zewnętrznego widgetu tylko na swojej
 stronie — wewnętrznym nagłówkiem :data:`NAGLOWEK_DODATKOW` z nazwą z
-:data:`DODATKI` (np. znaczek Altmetric na stronie rekordu). Dotyczy to także
+:data:`DODATKI` (np. znaczki metryk — Altmetric, Dimensions, PlumX, scite —
+na stronie rekordu; kilka nazw rozdziela się przecinkiem). Dotyczy to także
 własnej ``BPP_CSP_POLICY``, ale tylko dyrektyw, które w niej są.
 
 Ostra polityka raportująca
@@ -47,29 +48,27 @@ from django.conf import settings
 
 #: Umiarkowana polityka startowa. Szablony ładują skrypty/style z własnego
 #: originu; z zewnątrz tylko: Google Analytics (opcjonalny), widget
-#: dostępności UserWay, widget wsparcia Freshworks/Freshdesk i front-endowy
-#: Rollbar (wysyłka raportów). Szablony mają dużo skryptów i styli inline,
-#: a htmx/plotly korzystają z ewaluacji kodu — stąd na razie
+#: wsparcia Freshworks/Freshdesk i front-endowy Rollbar (wysyłka raportów).
+#: Szablony mają dużo skryptów i styli inline, a htmx/plotly korzystają z ewaluacji kodu — stąd na razie
 #: ``'unsafe-inline'`` i ``'unsafe-eval'``.
 DOMYSLNA_POLITYKA = "; ".join(
     [
         "default-src 'self'",
         "script-src 'self' 'unsafe-inline' 'unsafe-eval' "
-        "https://www.googletagmanager.com https://*.userway.org "
+        "https://www.googletagmanager.com "
         "https://*.freshworks.com https://*.freshdesk.com",
-        "style-src 'self' 'unsafe-inline' https://*.userway.org "
+        "style-src 'self' 'unsafe-inline' "
         "https://*.freshworks.com https://*.freshdesk.com "
         # Czcionki z internetu w motywie z konfiguratora wyglądu.
         "https://fonts.bunny.net https://fonts.googleapis.com",
         "img-src 'self' data: blob: https:",
-        "font-src 'self' data: https://*.userway.org https://*.freshworks.com "
+        "font-src 'self' data: https://*.freshworks.com "
         "https://fonts.bunny.net https://fonts.gstatic.com",
         "connect-src 'self' https://api.rollbar.com "
         "https://*.google-analytics.com https://*.analytics.google.com "
-        "https://www.googletagmanager.com https://*.userway.org "
+        "https://www.googletagmanager.com "
         "https://*.freshworks.com https://*.freshdesk.com",
-        "frame-src 'self' https://*.userway.org https://*.freshworks.com "
-        "https://*.freshdesk.com",
+        "frame-src 'self' https://*.freshworks.com https://*.freshdesk.com",
         "worker-src 'self' blob:",
         "frame-ancestors 'self'",
         "object-src 'none'",
@@ -96,6 +95,36 @@ DODATKI = {
             "https://api.altmetric.com",
         ),
         "style-src": ("https://embed.altmetric.com",),
+    },
+    # Dimensions: ``badge.js`` pobiera ``fetch``-em ``/config.json`` ze swojego
+    # hosta, dociąga arkusz ``badge.css`` (czcionki w nim są ``data:``), a liczby
+    # cytowań czyta XHR-em (CORS) z ``metrics-api.dimensions.ai``. Znaczek to
+    # SVG wstawiany inline — obrazków z zewnątrz nie ma.
+    "dimensions": {
+        "script-src": ("https://badge.dimensions.ai",),
+        "style-src": ("https://badge.dimensions.ai",),
+        "connect-src": (
+            "https://badge.dimensions.ai",
+            "https://metrics-api.dimensions.ai",
+        ),
+    },
+    # PlumX: nowy widżet ``<plumx-widget>`` (``plumx-widget.js``) pobiera dane
+    # ``fetch``-em z ``api.plu.mx``, a style wstrzykuje jako ``<style>`` inline
+    # (``style-src 'unsafe-inline'`` jest w polityce). Celowo NIE stary
+    # ``cdn.plu.mx/widget-popup.js``: przy jQuery 3 na stronie dociąga jQuery
+    # 1.10.2 z ``ajax.googleapis.com`` — trzecia domena i stara biblioteka.
+    "plumx": {
+        "script-src": ("https://plumx.elsevier.com",),
+        "connect-src": ("https://api.plu.mx",),
+    },
+    # scite: skrypt z ``cdn.scite.ai`` pyta ``fetch``-em (POST) API
+    # ``api.scite.ai``, ikony bierze z czcionki na ``cdn.scite.ai``. Style
+    # wstrzykuje inline; ich ``@import`` czcionki IBM Plex z Google Fonts
+    # mieści już domyślne ``style-src``/``font-src`` (bez niej znaczek działa).
+    "scite": {
+        "script-src": ("https://cdn.scite.ai",),
+        "connect-src": ("https://api.scite.ai",),
+        "font-src": ("https://cdn.scite.ai",),
     },
     # Sekcja „Osiągnięcia (RAD-on)” na stronie autora pobiera dane
     # z RAD-on OpenData w przeglądarce (radon-profil.js, fetch).

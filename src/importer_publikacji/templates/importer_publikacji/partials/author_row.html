@@ -1,7 +1,9 @@
-{% load importer_tags %}
+{% load i18n importer_tags %}
+{% jest_zdublowany author as zdublowany %}
+{# Podgląd sesji zakończonej: wiersz nie otwiera okna edycji autora. #}
 <tr id="author-row-{{ author.pk }}"
-    class="author-row-clickable"
-    style="cursor:pointer"
+    class="{% if not session.tylko_do_odczytu %}author-row-clickable{% endif %}{% if zdublowany %} author-row-zdublowany{% endif %}"
+    style="{% if not session.tylko_do_odczytu %}cursor:pointer{% endif %}{% if zdublowany %};outline:2px solid #cc4b37;outline-offset:-2px{% endif %}"
     data-author-id="{{ author.pk }}"
     data-author-name="{{ author.display_name }}"
     data-match-url="{% url 'importer_publikacji:author-match' session.pk author.pk %}"
@@ -21,21 +23,26 @@
         {{ author.display_name }}
         {# FD#512: po obu stronach została jedna osoba bez pary — podpowiedź, nie automat #}
         {% with osoba=author|osoba_z_pbn_bez_pary:session %}
-            {% if osoba %}
+            {% if osoba and not session.tylko_do_odczytu %}
+                {% blocktranslate trimmed asvar potwierdzenie_osoby with nazwa=author.display_name nazwisko=osoba.family imiona=osoba.given %}
+                    Zastąpić „{{ nazwa }}” osobą z PBN: {{ nazwisko }} {{ imiona }}?
+                {% endblocktranslate %}
                 <form class="osoba-z-pbn"
                       hx-post="{% url 'importer_publikacji:author-use-pbn-person' session.pk author.pk %}"
                       hx-target="#author-row-{{ author.pk }}"
                       hx-swap="outerHTML"
-                      hx-confirm="Zastąpić „{{ author.display_name }}” osobą z PBN: {{ osoba.family }} {{ osoba.given }}?">
+                      hx-confirm="{{ potwierdzenie_osoby }}">
                     {% csrf_token %}
                     <input type="hidden" name="pbn_uid" value="{{ osoba.pbn_uid }}">
                     <small>
-                        W PBN bez pary została:
-                        <strong>{{ osoba.family }} {{ osoba.given }}</strong>
-                        (PBN UID: {{ osoba.pbn_uid }})
+                        {% blocktranslate trimmed with nazwisko=osoba.family imiona=osoba.given uid=osoba.pbn_uid %}
+                            W PBN bez pary została:
+                            <strong>{{ nazwisko }} {{ imiona }}</strong>
+                            (PBN UID: {{ uid }})
+                        {% endblocktranslate %}
                     </small>
                     <button type="submit" class="button tiny">
-                        <span class="fi-check"></span> Użyj
+                        <span class="fi-check"></span> {% translate "Użyj" %}
                     </button>
                 </form>
             {% endif %}
@@ -47,20 +54,20 @@
         {% endif %}
         {% if author.pbn_uid %}
             {% if author.orcid %}<br>{% endif %}
-            <small class="autor-pbn-uid" title="Identyfikator osoby w PBN">PBN UID: {{ author.pbn_uid }}</small>
+            <small class="autor-pbn-uid" title="{% translate "Identyfikator osoby w PBN" %}">PBN UID: {{ author.pbn_uid }}</small>
         {% endif %}
     </td>
     <td>
         {% if author|inny_pbn_uid == 'bez_zgody' %}
-            <span class="label alert">inny PBN UID</span>
+            <span class="label alert">{% translate "inny PBN UID" %}</span>
         {% elif author.match_status == 'auto_exact' %}
-            <span class="label success">dokładne</span>
+            <span class="label success">{% translate "dokładne" context "dopasowanie autora" %}</span>
         {% elif author.match_status == 'auto_loose' %}
-            <span class="label warning">luźne</span>
+            <span class="label warning">{% translate "luźne" context "dopasowanie autora" %}</span>
         {% elif author.match_status == 'manual' %}
-            <span class="label primary">ręczne</span>
+            <span class="label primary">{% translate "ręczne" context "dopasowanie autora" %}</span>
         {% else %}
-            <span class="label alert">niedopasowany</span>
+            <span class="label alert">{% translate "niedopasowany" context "dopasowanie autora" %}</span>
         {% endif %}
         {# FD#512: po czym importer rozpoznał autora #}
         {% with podstawa=author|podstawa_dopasowania %}
@@ -86,25 +93,32 @@
                 <div class="callout alert inny-pbn-uid"
                      style="padding:0.4rem;margin:0.3rem 0 0">
                     <small>
-                        <strong>To nie jest dopasowanie:</strong> osoba w danych
-                        pracy ma PBN UID {{ author.pbn_uid }}. Kliknij
-                        „Edytuj” i wybierz właściwego autora albo potwierdź
-                        wybór osoby z innym PBN UID.
+                        {% blocktranslate trimmed with uid=author.pbn_uid %}
+                            <strong>To nie jest dopasowanie:</strong> osoba w danych
+                            pracy ma PBN UID {{ uid }}. Kliknij
+                            „Edytuj” i wybierz właściwego autora albo potwierdź
+                            wybór osoby z innym PBN UID.
+                        {% endblocktranslate %}
                     </small>
                 </div>
             {% elif author|inny_pbn_uid == 'zgoda' %}
                 <br>
+                {% blocktranslate trimmed asvar tytul_zgody with uid=author.pbn_uid %}
+                    Osoba w danych pracy ma PBN UID {{ uid }}. Redaktor potwierdził wybór.
+                {% endblocktranslate %}
                 <span class="label warning inny-pbn-uid-zgoda"
-                      title="Osoba w danych pracy ma PBN UID {{ author.pbn_uid }}. Redaktor potwierdził wybór.">
-                    inny PBN UID — wybór potwierdzony
+                      title="{{ tytul_zgody }}">
+                    {% translate "inny PBN UID — wybór potwierdzony" %}
                 </span>
             {% endif %}
             {# FD#510: autor bez odpowiednika w PBN — oświadczenia nie trafią do PBN #}
             {% if not author.matched_autor.pbn_uid_id %}
                 <br>
+                {% translate "Ten autor nie jest powiązany z osobą w PBN." as brak_powiazania %}
+                {% translate "Jego oświadczenia nie trafią do PBN." as nie_trafia_do_pbn %}
                 <span class="label {% if author.pbn_uwagi %}alert{% else %}secondary{% endif %} bez-odpowiednika-pbn"
-                      title="{{ author.pbn_uwagi|default:'Ten autor nie jest powiązany z osobą w PBN.' }} Jego oświadczenia nie trafią do PBN.">
-                    bez odpowiednika w PBN
+                      title="{{ author.pbn_uwagi|default:brak_powiazania }} {{ nie_trafia_do_pbn }}">
+                    {% translate "bez odpowiednika w PBN" %}
                 </span>
                 {% if author.pbn_uwagi %}
                     <br>
@@ -114,9 +128,14 @@
             {% with candidates_count=author.candidates.all|length %}
                 {% if candidates_count > 1 %}
                     <br>
+                    {% blocktranslate trimmed asvar tytul_kandydatow with liczba=candidates_count %}
+                        W modalu edycji jest {{ liczba }} kandydatów do wyboru
+                    {% endblocktranslate %}
                     <span class="label warning"
-                          title="W modalu edycji jest {{ candidates_count }} kandydatów do wyboru">
-                        {{ candidates_count }} kandydatów
+                          title="{{ tytul_kandydatow }}">
+                        {% blocktranslate trimmed with liczba=candidates_count %}
+                            {{ liczba }} kandydatów
+                        {% endblocktranslate %}
                     </span>
                 {% endif %}
             {% endwith %}
@@ -127,12 +146,16 @@
                     <div class="callout warning imiennik-inny-pbn-uid"
                          style="padding:0.4rem;margin:0.3rem 0 0">
                         <small>
-                            Nie dopasowano, bo w BPP jest autor z
-                            <strong>innym PBN UID</strong>:
+                            {% blocktranslate trimmed %}
+                                Nie dopasowano, bo w BPP jest autor z
+                                <strong>innym PBN UID</strong>:
+                            {% endblocktranslate %}
                             {% for autor in imiennicy %}{{ autor }}
                             ({{ autor.pbn_uid_id }}){% if not forloop.last %}, {% endif %}{% endfor %}.
-                            Kliknij „Edytuj”: wybierz go świadomie albo
-                            utwórz nowego autora.
+                            {% blocktranslate trimmed %}
+                                Kliknij „Edytuj”: wybierz go świadomie albo
+                                utwórz nowego autora.
+                            {% endblocktranslate %}
                         </small>
                     </div>
                 {% endif %}
@@ -145,8 +168,8 @@
         {% elif author.matched_autor %}
             {# FD#640: autor bez jednostki nie trafi do rekordu pracy #}
             <span class="label alert"
-                  title="Autor bez jednostki nie zostanie dodany do pracy. Wybierz jednostkę w edycji autora (dla autora spoza uczelni: obcą jednostkę uczelni).">
-                wybierz jednostkę
+                  title="{% translate "Autor bez jednostki nie zostanie dodany do pracy. Wybierz jednostkę w edycji autora (dla autora spoza uczelni: obcą jednostkę uczelni)." %}">
+                {% translate "wybierz jednostkę" %}
             </span>
         {% else %}
             <em>-</em>
@@ -159,15 +182,30 @@
             {% if author|dyscyplina_do_przypisania:session %}
                 <br>
                 {% if author|dopisywanie_dozwolone:session %}
+                    {% blocktranslate trimmed asvar tytul_przypisania with rok=session.normalized_data.year %}
+                        Autor nie ma przypisanej dyscypliny na rok {{ rok }}. Przy tworzeniu
+                        rekordu ta dyscyplina zostanie mu przypisana na ten rok (wpis
+                        w historii autora).
+                    {% endblocktranslate %}
                     <span class="label warning"
-                          title="Autor nie ma przypisanej dyscypliny na rok {{ session.normalized_data.year }}. Przy tworzeniu rekordu ta dyscyplina zostanie mu przypisana na ten rok (wpis w historii autora).">
-                        przypiszę na rok {{ session.normalized_data.year }}
+                          title="{{ tytul_przypisania }}">
+                        {% blocktranslate trimmed with rok=session.normalized_data.year %}
+                            przypiszę na rok {{ rok }}
+                        {% endblocktranslate %}
                     </span>
                 {% else %}
                     {# Uczelnia wyłączyła dopisywanie dyscyplin autorom #}
+                    {% blocktranslate trimmed asvar tytul_braku with rok=session.normalized_data.year %}
+                        Autor nie ma przypisanej dyscypliny na rok {{ rok }}, a uczelnia
+                        wyłączyła dopisywanie dyscyplin autorom. Usuń dyscyplinę albo
+                        przypisz ją autorowi w edycji autora — inaczej nie da się
+                        utworzyć pracy.
+                    {% endblocktranslate %}
                     <span class="label alert"
-                          title="Autor nie ma przypisanej dyscypliny na rok {{ session.normalized_data.year }}, a uczelnia wyłączyła dopisywanie dyscyplin autorom. Usuń dyscyplinę albo przypisz ją autorowi w edycji autora — inaczej nie da się utworzyć pracy.">
-                        brak przypisania na rok {{ session.normalized_data.year }}
+                          title="{{ tytul_braku }}">
+                        {% blocktranslate trimmed with rok=session.normalized_data.year %}
+                            brak przypisania na rok {{ rok }}
+                        {% endblocktranslate %}
                     </span>
                 {% endif %}
             {% endif %}
@@ -175,19 +213,22 @@
             <em>-</em>
         {% endif %}
         {# FD#512: oświadczenie w PBN mówi co innego niż zgłoszenie/przypisanie #}
+        {% translate "brak dyscypliny" as brak_dyscypliny %}
         {% with uwaga=author|uwaga_o_dyscyplinie:session %}
             {% if uwaga.na_rok %}
                 <div class="callout warning uwaga-dyscyplina-pbn"
                      style="padding:0.4rem;margin:0.3rem 0 0">
                     <small>
-                        <strong>Uwaga:</strong> oświadczenie w PBN:
-                        <strong>{{ uwaga.pbn }}</strong>; przypisanie autora
-                        w BPP na rok {{ uwaga.rok }}:
-                        <strong>{{ uwaga.na_rok|join:", " }}</strong>.
-                        Przyjęto: <strong>{{ uwaga.przyjeta|default:"brak dyscypliny" }}</strong>.
-                        Dyscypliny spoza przypisania nie da się zapisać
-                        w rekordzie, a PBN może nie przyjąć oświadczenia
-                        z inną dyscypliną niż dotychczasowa.
+                        {% blocktranslate trimmed with pbn=uwaga.pbn rok=uwaga.rok na_rok=uwaga.na_rok|join:", " przyjeta=uwaga.przyjeta|default:brak_dyscypliny %}
+                            <strong>Uwaga:</strong> oświadczenie w PBN:
+                            <strong>{{ pbn }}</strong>; przypisanie autora
+                            w BPP na rok {{ rok }}:
+                            <strong>{{ na_rok }}</strong>.
+                            Przyjęto: <strong>{{ przyjeta }}</strong>.
+                            Dyscypliny spoza przypisania nie da się zapisać
+                            w rekordzie, a PBN może nie przyjąć oświadczenia
+                            z inną dyscypliną niż dotychczasowa.
+                        {% endblocktranslate %}
                     </small>
                 </div>
             {% endif %}
@@ -195,14 +236,16 @@
                 <div class="callout warning uwaga-dyscyplina-spoza"
                      style="padding:0.4rem;margin:0.3rem 0 0">
                     <small>
-                        <strong>Uwaga:</strong> oświadczenie w PBN:
-                        <strong>{{ uwaga.pbn }}</strong>. Autor nie ma w BPP
-                        przypisania dyscypliny na rok {{ uwaga.rok }} i nie
-                        jest autorem uczelni, więc importer nie przyjął tej
-                        dyscypliny. Przyjęto:
-                        <strong>{{ uwaga.przyjeta|default:"brak dyscypliny" }}</strong>.
-                        Jeśli to pracownik uczelni, przypisz go do jednostki
-                        uczelni i wybierz dyscyplinę przyciskiem „Edytuj”.
+                        {% blocktranslate trimmed with pbn=uwaga.pbn rok=uwaga.rok przyjeta=uwaga.przyjeta|default:brak_dyscypliny %}
+                            <strong>Uwaga:</strong> oświadczenie w PBN:
+                            <strong>{{ pbn }}</strong>. Autor nie ma w BPP
+                            przypisania dyscypliny na rok {{ rok }} i nie
+                            jest autorem uczelni, więc importer nie przyjął tej
+                            dyscypliny. Przyjęto:
+                            <strong>{{ przyjeta }}</strong>.
+                            Jeśli to pracownik uczelni, przypisz go do jednostki
+                            uczelni i wybierz dyscyplinę przyciskiem „Edytuj”.
+                        {% endblocktranslate %}
                     </small>
                 </div>
             {% endif %}
@@ -210,13 +253,15 @@
                 <div class="callout warning uwaga-dyscyplina-bez-dopisywania"
                      style="padding:0.4rem;margin:0.3rem 0 0">
                     <small>
-                        <strong>Uwaga:</strong> oświadczenie w PBN:
-                        <strong>{{ uwaga.pbn }}</strong>. Autor nie ma w BPP
-                        przypisania dyscypliny na rok {{ uwaga.rok }}, a uczelnia
-                        wyłączyła dopisywanie dyscyplin autorom, więc importer nie
-                        przyjął tej dyscypliny. Przyjęto:
-                        <strong>{{ uwaga.przyjeta|default:"brak dyscypliny" }}</strong>.
-                        Przypisz autorowi dyscyplinę na ten rok w edycji autora.
+                        {% blocktranslate trimmed with pbn=uwaga.pbn rok=uwaga.rok przyjeta=uwaga.przyjeta|default:brak_dyscypliny %}
+                            <strong>Uwaga:</strong> oświadczenie w PBN:
+                            <strong>{{ pbn }}</strong>. Autor nie ma w BPP
+                            przypisania dyscypliny na rok {{ rok }}, a uczelnia
+                            wyłączyła dopisywanie dyscyplin autorom, więc importer nie
+                            przyjął tej dyscypliny. Przyjęto:
+                            <strong>{{ przyjeta }}</strong>.
+                            Przypisz autorowi dyscyplinę na ten rok w edycji autora.
+                        {% endblocktranslate %}
                     </small>
                 </div>
             {% endif %}
@@ -224,10 +269,12 @@
                 <div class="callout primary uwaga-dyscyplina-zgloszenie"
                      style="padding:0.4rem;margin:0.3rem 0 0">
                     <small>
-                        Oświadczenie w PBN: <strong>{{ uwaga.pbn }}</strong>;
-                        zgłoszenie publikacji:
-                        <strong>{{ uwaga.zgloszenie }}</strong>.
-                        Przyjęto: <strong>{{ uwaga.przyjeta|default:"brak dyscypliny" }}</strong>.
+                        {% blocktranslate trimmed with pbn=uwaga.pbn zgloszenie=uwaga.zgloszenie przyjeta=uwaga.przyjeta|default:brak_dyscypliny %}
+                            Oświadczenie w PBN: <strong>{{ pbn }}</strong>;
+                            zgłoszenie publikacji:
+                            <strong>{{ zgloszenie }}</strong>.
+                            Przyjęto: <strong>{{ przyjeta }}</strong>.
+                        {% endblocktranslate %}
                     </small>
                 </div>
             {% endif %}
@@ -240,60 +287,85 @@
             </small>
         {% endif %}
     </td>
-    <td>{% if author.typ_ogolny == 1 %}redaktor{% else %}autor{% endif %}</td>
+    <td>{% if author.typ_ogolny == 1 %}{% translate "redaktor" %}{% else %}{% translate "autor" %}{% endif %}</td>
     <td>
+        {# BPP-3V: ta sama osoba z tym samym typem na kilku pozycjach #}
+        {% if zdublowany %}
+            <div class="callout alert" style="padding:0.4rem;margin-bottom:0.4rem">
+                <small>{% translate "Ta sama osoba z tym samym typem jest też na innej pozycji listy." %}</small>
+            </div>
+        {% endif %}
         {% if row_error %}
             <div class="callout alert" style="padding:0.4rem;margin-bottom:0.4rem">
                 <small>{{ row_error }}</small>
             </div>
         {% endif %}
+        {# Podgląd sesji zakończonej: bez akcji zmieniających dane. #}
+        {% if not session.tylko_do_odczytu %}
         <button type="button"
                 class="button small secondary btn-edit-author">
             <span class="fi-pencil"></span>
-            Edytuj
+            {% translate "Edytuj" %}
         </button>
         {% if author.pbn_uid and author.matched_autor and not author.matched_autor.pbn_uid_id %}
+            {% blocktranslate trimmed asvar potwierdzenie_pbn_uid with uid=author.pbn_uid nazwa=author.display_name autor=author.matched_autor %}
+                Ustawić odpowiednik w PBN {{ uid }} ({{ nazwa }}) autorowi {{ autor }}?
+            {% endblocktranslate %}
+            {% blocktranslate trimmed asvar tytul_pbn_uid with uid=author.pbn_uid autor=author.matched_autor %}
+                Ustaw PBN UID {{ uid }} autorowi {{ autor }}
+            {% endblocktranslate %}
             <form style="display:inline"
                   hx-post="{% url 'importer_publikacji:author-set-pbn-uid' session.pk author.pk %}"
                   hx-target="#author-row-{{ author.pk }}"
                   hx-swap="outerHTML"
-                  hx-confirm="Ustawić odpowiednik w PBN {{ author.pbn_uid }} ({{ author.display_name }}) autorowi {{ author.matched_autor }}?">
+                  hx-confirm="{{ potwierdzenie_pbn_uid }}">
                 {% csrf_token %}
                 <button type="submit"
                         class="button tiny success"
-                        title="Ustaw PBN UID {{ author.pbn_uid }} autorowi {{ author.matched_autor }}">
+                        title="{{ tytul_pbn_uid }}">
                     <span class="fi-check"></span>
                     PBN UID
                 </button>
             </form>
         {% endif %}
-        {% if author.orcid and author.matched_autor and not author.matched_autor.orcid and author|inny_pbn_uid != 'bez_zgody' %}
+        {% if author|mozna_ustawic_orcid %}
+            {% blocktranslate trimmed asvar potwierdzenie_orcid with orcid=author.orcid autor=author.matched_autor %}
+                Ustawić ORCID {{ orcid }} autorowi {{ autor }}?
+            {% endblocktranslate %}
+            {% blocktranslate trimmed asvar tytul_orcid with orcid=author.orcid autor=author.matched_autor %}
+                Ustaw ORCID {{ orcid }} autorowi {{ autor }}
+            {% endblocktranslate %}
             <form style="display:inline"
                   hx-post="{% url 'importer_publikacji:author-set-orcid' session.pk author.pk %}"
                   hx-target="#author-row-{{ author.pk }}"
                   hx-swap="outerHTML"
-                  hx-confirm="Ustawić ORCID {{ author.orcid }} autorowi {{ author.matched_autor }}?">
+                  hx-confirm="{{ potwierdzenie_orcid }}">
                 {% csrf_token %}
                 <button type="submit"
                         class="button tiny success"
-                        title="Ustaw ORCID {{ author.orcid }} autorowi {{ author.matched_autor }}">
+                        title="{{ tytul_orcid }}">
                     <span class="fi-check"></span>
                     ORCID
                 </button>
             </form>
         {% endif %}
         {# Freshdesk #332: usunięcie błędnego/pustego wiersza autora #}
+        {% translate "(pusty)" as pusty %}
+        {% blocktranslate trimmed asvar potwierdzenie_usuniecia with nazwa=author.display_name|default:pusty %}
+            Usunąć autora „{{ nazwa }}” z importu? Nie zostanie dodany do publikacji.
+        {% endblocktranslate %}
         <form style="display:inline"
               hx-post="{% url 'importer_publikacji:author-delete' session.pk author.pk %}"
               hx-target="#importer-wizard"
-              hx-confirm="Usunąć autora „{{ author.display_name|default:'(pusty)' }}” z importu? Nie zostanie dodany do publikacji.">
+              hx-confirm="{{ potwierdzenie_usuniecia }}">
             {% csrf_token %}
             <button type="submit"
                     class="button tiny alert btn-delete-author"
-                    title="Usuń tego autora z importu">
+                    title="{% translate "Usuń tego autora z importu" %}">
                 <span class="fi-trash"></span>
-                Usuń
+                {% translate "Usuń" %}
             </button>
         </form>
+        {% endif %}
     </td>
 </tr>

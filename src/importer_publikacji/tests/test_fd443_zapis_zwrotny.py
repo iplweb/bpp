@@ -281,8 +281,13 @@ def test_ponowienie_taska_nie_przesuwa_daty(importer_user):
     zgl.refresh_from_db()
     data_pierwsza = zgl.zaimportowano
 
-    session.status = ImportSession.Status.REVIEW
-    session.save(update_fields=["status"])
+    # Ponowne utworzenie po potwierdzeniu: zwykły ``save()`` nie cofa już
+    # statusu zakończonej sesji, więc przełączamy go UPDATE-em, jak
+    # ``CreateView``.
+    ImportSession.objects.filter(pk=session.pk).update(
+        status=ImportSession.Status.CREATING
+    )
+    session.refresh_from_db()
     _uruchom_task(session)
 
     zgl.refresh_from_db()

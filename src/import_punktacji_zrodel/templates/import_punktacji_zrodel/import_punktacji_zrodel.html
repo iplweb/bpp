@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load static liveops %}
 
 {% block extratitle %}
@@ -7,8 +8,8 @@
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "import_punktacji_zrodel:index" %}">import punktacji źródeł</a></li>
-    <li class="current">import {{ object.plik.name }}</li>
+    <li><a href="{% url "import_punktacji_zrodel:index" %}">{% translate "import punktacji źródeł" %}</a></li>
+    <li class="current">{% translate "import" %} {{ object.plik.name }}</li>
 {% endblock %}
 
 {% block content %}

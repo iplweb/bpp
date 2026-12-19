@@ -30,6 +30,17 @@ Importer otworzysz na dwa sposoby:
 
     ![Moduł redagowania: menu „Wprowadzanie danych” z pozycją „Importer publikacji”](../images/redaktor/importer-publikacji/02-menu-admin.png)
 
+Nad listą wydawnictw ciągłych i zwartych przycisk **„Dodaj wydawnictwo
+ciągłe”** (**„Dodaj wydawnictwo zwarte”**) ma z prawej strzałkę **▾**.
+Kliknięcie w napis otwiera pusty formularz, jak dotąd. Kliknięcie
+w strzałkę rozwija menu z tymi samymi źródłami, co kafelki na stronie
+importera (CrossRef po numerze DOI, PBN, BibTeX i kolejne, na końcu import
+wielu DOI) — wybór pozycji otwiera importer od razu na tym źródle. Strzałkę widzą
+użytkownicy z dostępem do importera. Dawny ekran
+„Pobierz z CrossRef” w module redagowania został usunięty — jego stare
+adresy (np. z zakładek przeglądarki) też prowadzą do importera, a numer
+DOI z adresu jest już wpisany w pole.
+
 ## Krok po kroku
 
 1. **Wybierz źródło danych.** Kliknij kafelek:
@@ -91,7 +102,9 @@ Importer otworzysz na dwa sposoby:
         Do pola BibTeX możesz wkleić wiele wpisów jednocześnie. Importer
         utworzy wtedy listę **„Import wielu prac”**: każdą pracę
         importujesz osobno przyciskiem **„Importuj”** (tym samym
-        kreatorem co niżej) albo pomijasz.
+        kreatorem co niżej) albo pomijasz przyciskiem **„Pomiń”**
+        (cofnięcie: **„Przywróć”**). Oba przyciski zmieniają tylko dany
+        wiersz — strona się nie przeładowuje i zostaje w miejscu.
 
     !!! tip "Wiele DOI naraz"
         Listę numerów DOI wkleisz na ekranie **„Import wielu DOI”** —
@@ -460,6 +473,12 @@ Importer otworzysz na dwa sposoby:
     zgadza, cofnij się przyciskiem **„Wstecz”**. Gdy wszystko jest
     w porządku, przewiń na dół i kliknij **„Utwórz publikację”**.
 
+    Dane z PBN zawierają też informacje o otwartym dostępie: obok licencji
+    podsumowanie pokazuje tryb dostępu, wersję tekstu, czas i datę
+    udostępnienia — trafią do pól „OpenAccess: …” nowego rekordu. Wartość,
+    której nie ma w słowniku BPP, ma dopisek „nie zostanie zapisana
+    w rekordzie”; uzupełnij ją później ręcznie.
+
     ![Przegląd końcowy i przycisk „Utwórz publikację”](../images/redaktor/importer-publikacji/15-przeglad.png)
 
     Jeśli uczelnia ma włączoną bieżącą wysyłkę do PBN, obok jest też
@@ -560,8 +579,22 @@ importu po DOI) otwiera ekran z jednym polem **„Lista numerów DOI”**.
    tylko na liście. Po utworzeniu rekordu przycisk **„Wróć do paczki”**
    prowadzi z powrotem do tabeli.
 
+   Prace można też przechodzić po kolei przyciskiem **„Importuj następną
+   pracę”** — jest nad tabelą i na ekranie końcowym kreatora, obok „Wróć
+   do paczki”. Otwiera pierwszą od góry pracę, która czeka na Ciebie:
+   pomija prace już utworzone, pominięte, z błędem, anulowane w kreatorze
+   i te, które jeszcze się pobierają, a pracę zaczętą wcześniej otwiera
+   w miejscu, w którym skończyłeś. Przycisk zawsze bierze pierwszą taką
+   pracę od góry listy — pracy, której nie chcesz importować, nie zostawiaj
+   w połowie, tylko oznacz ją „Pomiń”. Gdy w paczce nie ma już nic do
+   zrobienia, przycisku nie ma.
+   Ten sam przycisk jest na liście **„Import wielu prac”** (wpisy BibTeX).
+
 5. **Prace, których nie chcesz importować** (np. te „już w BPP”) oznacz
    przyciskiem **„Pomiń”** — można to cofnąć przyciskiem **„Przywróć”**.
+   Oba przyciski zmieniają tylko dany wiersz i liczniki w nagłówku; strona
+   się nie przeładowuje i zostaje w miejscu, w którym pracujesz, więc
+   listę można przechodzić od góry do dołu, odhaczając kolejne prace.
    Przy błędzie pobierania jest przycisk **„Ponów”**. Nagłówek paczki
    pokazuje, ile rekordów już utworzono („Utworzono rekordów: 3 z 12”).
 
@@ -613,7 +646,10 @@ Nad tabelą są filtry: **„Data od”**, **„Data do”**, **„Tytuł”**, 
   („paczka nr 12”); odnośnik otwiera ekran tej paczki.
 
 Przycisk **„Reset”** czyści filtry (sortowanie zostaje). Kliknięcie
-nagłówka kolumny zmienia sortowanie.
+nagłówka kolumny zmienia sortowanie. Gdy tabela nie mieści się w oknie
+(węższe okno, większy tekst), przewija się w poziomie — dalsze kolumny,
+np. „Zmodyfikował” i przycisk „Kontynuuj”, są po przewinięciu tabeli
+w prawo.
 
 Lista pamięta ustawienia. Filtry i sortowanie są w adresie strony, więc
 odświeżenie (F5) i przycisk „Wstecz” w przeglądarce pokazują ten sam

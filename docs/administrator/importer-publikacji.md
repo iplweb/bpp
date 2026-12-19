@@ -356,6 +356,72 @@ standardowym porcie 443** — także przy przekierowaniach. Adres zaczynający
 się od `http://` (bez numeru portu) jest automatycznie zamieniany na
 `https://`; adres z innym portem (np. `:8080`, `:8443`) zostanie odrzucony.
 
+Importer odrzuca też adresy, które:
+
+- zawierają nazwę użytkownika lub hasło (`https://login:haslo@serwer/…`),
+- zamiast nazwy serwera podają adres IP (`https://203.0.113.5/…`, także
+  IPv6 w nawiasach kwadratowych) albo nazwę bez domeny (`https://intranet/`),
+- zawierają odwrotny ukośnik `\`, spacje lub znaki sterujące,
+- prowadzą (bezpośrednio albo przez przekierowanie) do serwera, którego
+  nazwa wskazuje na adres niepubliczny: sieć wewnętrzną uczelni, ten sam
+  serwer, adresy chmury (169.254.169.254) — albo do serwera dostępnego
+  tylko przez IPv6.
+
+Te same zasady (HTTPS, port 443, publiczny adres IPv4, sprawdzanie
+przekierowań) obowiązują przy zapytaniach do CrossRef, DataCite, PubMed i EPO.
+Wszystkie zapytania importera mają limit rozmiaru odpowiedzi (10 MB) i czasu,
+nie korzystają z serwera proxy ustawionego w zmiennych środowiskowych, a
+identyfikatory (DOI, PBN UID) są sprawdzane przed wstawieniem do adresu —
+DOI ze znakami `"`, `?`, `#`, `%`, `\` albo z segmentem `..` jest traktowany
+jak nieznany. Wklejany tekst (np. BibTeX) może mieć najwyżej 500 000 znaków.
+
+Przekierowania od dostawców są dodatkowo ograniczone:
+
+- zapytanie z danymi logowania (token EPO, tokeny PBN, hasło) nie przejdzie
+  na inny serwer niż ten, do którego zostało wysłane — przekierowanie na
+  obcy serwer kończy się błędem, więc token nie trafi do serwera wskazanego
+  przez dostawcę;
+- usługi z adresem z ustawień (PBN, GROBID) mogą przekierować tylko w obrębie
+  tego samego serwera (ten sam schemat, nazwa i port), nigdy do innej usługi
+  w sieci wewnętrznej;
+- wyszukiwarka repozytorium DSpace uczelni nie śledzi przekierowań.
+
+Repozytorium DSpace uczelni (wyszukiwanie odpowiedników, sprawdzanie adresu
+API, sprawdzanie DOI przy imporcie) też jest pytane wyłącznie przez HTTPS na
+porcie 443, pod nazwą domenową: adres nazwy jest sprawdzany przy każdym
+zapytaniu (publiczny IPv4), chyba że uczelnia ma wpisany „Adres IP serwera
+repozytorium” — wtedy połączenie idzie na ten adres. Zapytanie (razem
+z rozwiązaniem nazwy w DNS) ma twardy limit czasu; serwer, który odpowiada
+po bajcie, zostaje rozłączony. XML z GROBID-a i EPO z deklaracją DTD lub
+encji jest odrzucany w każdym kodowaniu (także UTF-16).
+
+Dane pobrane ze źródła — zwłaszcza z dowolnej strony WWW — importer
+porządkuje, zanim je zapisze i zacznie dopasowywać autorów:
+
+- strona WWW może mieć najwyżej 5 MB i 200 000 znaczników HTML; większą
+  importer odrzuca z komunikatem „Strona jest za duża…”, zanim zacznie ją
+  analizować;
+- praca może mieć najwyżej 5000 autorów i 200 słów kluczowych; przy większej
+  liczbie autorów import kończy się komunikatem, zamiast godzinami
+  dopasowywać osoby;
+- pola tekstowe są przycinane do długości pól rekordu (tytuł do 2000 znaków,
+  tom i numer do 50, strony do 250), a znaki sterujące usuwane; DOI dłuższy
+  niż 300 znaków, adres dłuższy niż 1024 znaki czy ISBN i ISSN dłuższy niż
+  pole rekordu są pomijane — z długiego napisu typu „1234-5678 (print),
+  2345-6789 (online)” importer bierze pierwszy ISSN;
+- wartości złego typu (np. tytuł w JSON-LD podany jako obiekt) są pomijane
+  i nie zasłaniają danych z innych meta tagów;
+- ORCID autora spoza wzorca `0000-0000-0000-000X` jest pomijany, więc nie
+  trafi do danych autora przy „Ustaw ORCID” ani „Utwórz autora”;
+- odpowiedź CrossRef, która nie jest rekordem pracy (DOI z dodatkowym
+  segmentem, np. `…/agency`, trafia w inny zasób API), jest traktowana jak
+  nieznany DOI i nie trafia do pamięci podręcznej;
+- gdy praca znaleziona w PBN po DOI ma inny tytuł niż importowana, ramka
+  „Źródła danych” ostrzega, że rekord zostanie powiązany z tamtą pracą
+  w PBN (a identyfikatory osób, ORCID i dyscypliny z niej trafią do
+  importu), i podpowiada usunięcie odpowiednika w kroku „Sprawdź w innych
+  źródłach” — strona WWW czy plik BibTeX może podać DOI cudzej pracy.
+
 Na stronie głównej importera widoczna jest także lista ostatnich sesji importu
 danego użytkownika, umożliwiając kontynuację przerwanych importów.
 

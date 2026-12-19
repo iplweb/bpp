@@ -181,30 +181,28 @@ def test_kolejkowanie_i_kosz_sa_szeregowane(admin_user, monkeypatch):
 
 
 @pytest.mark.django_db
-def test_wycofanie_blokuje_przywrocenie_do_konca(
-    wydawnictwo_ciagle, pbn_publication, admin_user, bez_celery, monkeypatch
+def test_przywrocenie_anuluje_czekajace_wycofanie(
+    wydawnictwo_ciagle, pbn_publication, admin_user, bez_celery
 ):
-    """Przywrócenie jest zablokowane, dopóki wycofanie trwa; po jego
-    zakończeniu przechodzi i zleca wysyłkę — która z kolei blokuje kosz."""
+    """Decyzja właściciela: praca przywrócona z kosza, zanim wycofanie dotarło
+    do PBN — wycofanie znika z kolejki (anulowane, nie błąd), a przywrócenie
+    zleca wysyłkę, która z kolei blokuje kosz."""
+    from pbn_export_queue.operacje import TRESC_ANULOWANIA_WYCOFANIA
+
     wydawnictwo_ciagle.pbn_uid = pbn_publication
     wydawnictwo_ciagle.save()
     wydawnictwo_ciagle.delete(user=admin_user)
-    wpis = _aktywny(wydawnictwo_ciagle)
-    assert wpis.operacja == PBN_Export_Queue.Operacja.WYCOFANIE
+    wycofanie = _aktywny(wydawnictwo_ciagle)
+    assert wycofanie.operacja == PBN_Export_Queue.Operacja.WYCOFANIE
 
     w = Wydawnictwo_Ciagle.global_objects.get(pk=wydawnictwo_ciagle.pk)
-    with pytest.raises(RekordWKolejcePBN):
-        w.restore(user=admin_user)
-
-    monkeypatch.setattr(
-        PBN_Export_Queue, "_pozyskaj_klienta_pbn", lambda s: mock.Mock()
-    )
-    wpis.send_to_pbn()
-    wpis.refresh_from_db()
-    assert wpis.zakonczono_pomyslnie
-
-    w = Wydawnictwo_Ciagle.global_objects.get(pk=w.pk)
     w.restore(user=admin_user)
+
+    wycofanie.refresh_from_db()
+    assert wycofanie.wysylke_zakonczono is not None
+    assert wycofanie.wykluczone
+    assert wycofanie.rodzaj_bledu is None
+    assert TRESC_ANULOWANIA_WYCOFANIA in wycofanie.komunikat
     wysylka = _aktywny(w)
     assert wysylka.operacja == PBN_Export_Queue.Operacja.WYSYLKA
 
@@ -213,6 +211,49 @@ def test_wycofanie_blokuje_przywrocenie_do_konca(
     wysylka.error("test")
     w.delete(user=admin_user)
     assert not Wydawnictwo_Ciagle.objects.filter(pk=w.pk).exists()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_wycofanie_w_toku_blokuje_przywrocenie(
+    wydawnictwo_ciagle, pbn_publication, admin_user, bez_celery
+):
+    """Worker właśnie wycofuje (trzyma blokadę rekordu) — przywrócenie
+    odmawia jak dotąd, a wycofanie zostaje."""
+    from django.db import connections
+
+    from pbn_export_queue.models import klucz_blokady_rekordu
+
+    wydawnictwo_ciagle.pbn_uid = pbn_publication
+    wydawnictwo_ciagle.save()
+    wydawnictwo_ciagle.delete(user=admin_user)
+    wycofanie = _aktywny(wydawnictwo_ciagle)
+    klucz = klucz_blokady_rekordu(wycofanie.content_type_id, wycofanie.object_id)
+
+    trzyma, zwolnij = threading.Event(), threading.Event()
+
+    def worker():
+        try:
+            with connections["default"].cursor() as cur:
+                cur.execute("SELECT pg_advisory_lock(%s)", [klucz])
+                trzyma.set()
+                zwolnij.wait(10)
+                cur.execute("SELECT pg_advisory_unlock(%s)", [klucz])
+        finally:
+            connections["default"].close()
+
+    t = threading.Thread(target=worker)
+    t.start()
+    try:
+        assert trzyma.wait(10)
+        w = Wydawnictwo_Ciagle.global_objects.get(pk=wydawnictwo_ciagle.pk)
+        with pytest.raises(RekordWKolejcePBN):
+            w.restore(user=admin_user)
+    finally:
+        zwolnij.set()
+        t.join()
+
+    wycofanie.refresh_from_db()
+    assert wycofanie.wysylke_zakonczono is None
 
 
 @pytest.mark.django_db
@@ -266,24 +307,6 @@ def test_aktywne_wycofanie_nie_do_usuniecia_ani_ponowienia(
     with pytest.raises(WycofanieZablokowane):
         wpis.prepare_for_resend(user=admin_user)
     assert PBN_Export_Queue.objects.filter(pk=wpis.pk).exists()
-
-
-@pytest.mark.django_db
-def test_niepodjete_wycofanie_tez_blokuje_przywrocenie(
-    wydawnictwo_ciagle, pbn_publication, admin_user, bez_celery
-):
-    wydawnictwo_ciagle.pbn_uid = pbn_publication
-    wydawnictwo_ciagle.save()
-    wydawnictwo_ciagle.delete(user=admin_user)
-    w = Wydawnictwo_Ciagle.global_objects.get(pk=wydawnictwo_ciagle.pk)
-
-    with pytest.raises(RekordWKolejcePBN):
-        w.restore(user=admin_user)
-
-    # Wycofanie zakończone (choćby błędem) → przywrócenie + wysyłka.
-    _aktywny(w).error("test")
-    w.restore(user=admin_user)
-    assert _aktywny(w).operacja == PBN_Export_Queue.Operacja.WYSYLKA
 
 
 @pytest.mark.django_db

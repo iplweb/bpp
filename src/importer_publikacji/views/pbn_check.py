@@ -6,6 +6,7 @@ Logika podzielona na małe funkcje, żeby ułatwić mockowanie w testach.
 import logging
 
 from django.db import IntegrityError, transaction
+from django.utils.translation import gettext_noop
 from pbn_client.const import DELETED
 
 from import_common.normalization import normalize_doi
@@ -49,7 +50,9 @@ def _get_pbn_publication_by_doi(client, doi):
         result["pbn_needs_auth"] = True
         return None, result
     except PraceSerwisoweException:
-        result["pbn_error"] = "PBN w trakcie prac serwisowych"
+        # Komunikat trafia też do danych sesji (zadanie pobierania), więc
+        # zapisujemy go po polsku; kreator tłumaczy go przy wyświetlaniu.
+        result["pbn_error"] = gettext_noop("PBN w trakcie prac serwisowych")
         return None, result
     except PublicationNotFound:
         # PBN wprost odpowiedział, że nie zna tej pracy. Zwykłe 404 to co
@@ -58,12 +61,17 @@ def _get_pbn_publication_by_doi(client, doi):
     except HttpException as e:
         if e.status_code == 404:
             logger.error("PBN nie zna adresu zapytania o DOI (404): %s", e.url)
-            result["pbn_error"] = (
+            result["pbn_error"] = gettext_noop(
                 "PBN nie rozpoznał zapytania o DOI (błąd 404), więc nie wiadomo, "
                 "czy ta praca jest w PBN."
             )
             return None, result
-        result["pbn_error"] = f"Błąd komunikacji z PBN: {e}"
+        # Szczegóły (adres, treść odpowiedzi PBN) do logu, redaktor dostaje
+        # kod błędu.
+        logger.warning("Błąd komunikacji z PBN przy zapytaniu o DOI: %s", e)
+        result["pbn_error"] = (
+            f"Błąd komunikacji z PBN (kod {e.status_code}). Spróbuj ponownie za chwilę."
+        )
         return None, result
     except Exception as e:
         # Najczęściej brak połączenia (proxy, DNS, timeout). Redaktor dostaje

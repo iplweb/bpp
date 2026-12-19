@@ -29,7 +29,13 @@ def praca(uczelnia):
     praca = baker.make(
         Wydawnictwo_Ciagle, tytul_oryginalny="Tytuł w BPP", rok=2023, pbn_uid=pbn
     )
-    baker.make("bpp.Wydawnictwo_Ciagle_Autor", rekord=praca)
+    # Jednostka istniejącej uczelni: bez tego ``baker`` zakłada nową uczelnię,
+    # instalacja „robi się” wielouczelniana i praca znika z listy (FD#720).
+    baker.make(
+        "bpp.Wydawnictwo_Ciagle_Autor",
+        rekord=praca,
+        jednostka=baker.make("bpp.Jednostka", uczelnia=uczelnia),
+    )
     core.przelicz()
     return praca
 
@@ -48,6 +54,9 @@ def _dane(praca, strzalka, filtry="", klucz="title"):
         "rekord": praca.pk,
         "klucz": klucz,
         "zrodlo_id": strzalka["zrodlo_id"],
+        "wersja": strzalka["wersja"],
+        "wiersz": strzalka["wiersz"],
+        "przebieg": strzalka["przebieg"],
         "pole": strzalka["wybory"],
         "filtry": filtry,
     }

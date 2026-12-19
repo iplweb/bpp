@@ -210,8 +210,9 @@ class StartTaskView(View):
         # Check if user has PBN authorization
         user = request.user
         pbn_user = user.get_pbn_user()
+        uczelnia_tokenu = Uczelnia.objects.get_for_request(request)
 
-        if not pbn_user.pbn_token:
+        if not pbn_user.pbn_token_dla(uczelnia_tokenu):
             return JsonResponse(
                 {
                     "success": False,
@@ -220,7 +221,7 @@ class StartTaskView(View):
                 }
             )
 
-        if not pbn_user.pbn_token_possibly_valid():
+        if not pbn_user.pbn_token_possibly_valid(uczelnia_tokenu):
             return JsonResponse(
                 {
                     "success": False,
@@ -270,6 +271,9 @@ class StartTaskView(View):
                     }
                 )
 
+            # Entrypoint zna uczelnię z requestu i przekazuje jej id do
+            # zadania (zadanie NIE robi get_default()).
+            uczelnia = Uczelnia.objects.get_for_request(request)
             task = PbnWysylkaOswiadczenTask.objects.create(
                 user=user,
                 status="pending",
@@ -277,11 +281,9 @@ class StartTaskView(View):
                 rok_do=rok_do,
                 tytul=tytul,
                 resume_mode=resume_mode,
+                uczelnia=uczelnia,
             )
 
-        # Start Celery task — entrypoint zna uczelnię z requestu i przekazuje
-        # jej id do zadania (zadanie NIE robi get_default()).
-        uczelnia = Uczelnia.objects.get_for_request(request)
         try:
             celery_result = wysylka_oswiadczen_task.delay(
                 task.pk, uczelnia_id=uczelnia.pk if uczelnia else None

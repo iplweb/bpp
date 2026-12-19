@@ -22,26 +22,45 @@ zmienia w nim.
 
 Otwórz pracę do edycji (wydawnictwo ciągłe lub zwarte, patent, praca
 doktorska albo habilitacyjna) i przewiń na dół formularza, do sekcji
-**„Repozytorium DSpace”**. W polu **„Link do pracy w repozytorium”**
-wklej adres tej pracy z repozytorium, np.:
+**„Repozytorium DSpace”**. Sekcja to lista par **uczelnia — link do pracy
+w jej repozytorium**: wszystkie znane linki tej pracy, niezależnie od
+tego, skąd się wzięły. To te same linki, które widać na publicznej stronie
+pracy. Przy jednej uczelni w systemie jest to w praktyce jedno pole
+z nazwą uczelni.
 
-- `https://repozytorium.uczelnia.pl/items/<UUID>` — adres skopiowany
-  z paska przeglądarki na stronie pracy w repozytorium,
-- `https://repozytorium.uczelnia.pl/handle/11315/31255`,
-- `https://hdl.handle.net/11315/31255`,
-- albo sam handle `11315/31255` (wymaga ustawionego adresu repozytorium
-  uczelni — inaczej z samego handle nie da się zbudować linku).
+- **Praca wysłana z BPP** — w wierszu uczelni jest gotowy, klikalny link
+  z dopiskiem „wysłano z BPP”, bez pola do wpisania. Tego linku nie
+  zmienia się w formularzu pracy (wyznacza go wysyłka do repozytorium);
+  ma on też pierwszeństwo przed linkiem wpisanym wcześniej w BPP.
+- **Link wpisany ręcznie albo znaleziony automatycznie** — pole jest
+  wypełnione adresem, a pod nim widać, skąd link pochodzi („wpisany
+  ręcznie” albo „znaleziony automatycznie: zgodny DOI / zgodny tytuł
+  i rok”) i odnośnik „Otwórz w repozytorium”. Adres można zmienić albo
+  usunąć.
+- **Brak linku** — pole jest puste; wklej w nie adres tej pracy
+  z repozytorium, np.:
+    - `https://repozytorium.uczelnia.pl/items/<UUID>` — adres skopiowany
+      z paska przeglądarki na stronie pracy w repozytorium,
+    - `https://repozytorium.uczelnia.pl/handle/11315/31255`,
+    - `https://hdl.handle.net/11315/31255`,
+    - albo sam handle `11315/31255` (wymaga ustawionego adresu
+      repozytorium uczelni — inaczej z samego handle nie da się zbudować
+      linku; nie działa, gdy repozytorium nie używa handle).
 
-Zapisz rekord. Link od razu pojawia się na publicznej stronie pracy;
-w sekcji „Repozytorium DSpace” obok pola widać też gotowy link
-(„Zobacz w repozytorium”). Żeby link usunąć, wyczyść pole i zapisz.
-Wpisany link zastępuje powiązanie znalezione wcześniej automatycznie
-(sposób dopasowania zmienia się na „wpisany ręcznie”). Ręczny link nie
-wymaga skonfigurowanego API DSpace ani żadnych dodatkowych uprawnień —
-wystarczy prawo do edycji rekordu.
+Zapisz rekord. Link od razu pojawia się na publicznej stronie pracy.
+Żeby link usunąć, wyczyść pole i zapisz. Wpisany link zastępuje
+powiązanie znalezione wcześniej automatycznie (sposób dopasowania zmienia
+się na „wpisany ręcznie”). Ręczny link nie wymaga skonfigurowanego API
+DSpace ani żadnych dodatkowych uprawnień — wystarczy prawo do edycji
+rekordu. Wpisać lub zmienić można link uczelni, w której serwisie
+pracujesz; linki innych uczelni (w instalacji z kilkoma uczelniami) są
+tylko do odczytu. Użytkownik, który może pracę tylko oglądać, widzi same
+linki.
 
-W tej samej sekcji jest odnośnik **„Znajdź automatycznie dla wszystkich
-prac →”**, prowadzący do wyszukiwania opisanego niżej.
+Wyszukiwanie linków dla wszystkich prac naraz (opisane niżej) uruchamia
+się z menu albo przyciskiem **„Znajdź linki do prac w repozytorium”** na
+zakładce **„DSpace”** formularza uczelni (superużytkownik; przycisk jest
+widoczny, gdy uczelnia ma zapisany adres API DSpace).
 
 ## Automatyczne wyszukiwanie — wymagania
 
@@ -107,12 +126,35 @@ Każda praca jest szukana tak:
 Gdy kilka rekordów repozytorium pasuje do jednej pracy, wszystkie trafiają
 na listę jako prawdopodobne — wybierasz właściwy.
 
+**Małe repozytorium — pobierane w całości.** Na początku automat liczy
+pozycje w repozytorium. Gdy pobranie całego repozytorium (po 100 pozycji na
+zapytanie) wymaga mniej zapytań niż szukanie każdej pracy z BPP osobno —
+np. 3000 prac w BPP, a 100 pozycji w repozytorium — automat pobiera
+repozytorium w całości i porównuje je z pracami w BPP na miejscu. Reguły
+dopasowania są te same, a wyszukiwanie trwa sekundy zamiast godzin.
+Wybrany sposób i liczba pozycji repozytorium są widoczne na stronie
+przebiegu („Sposób wyszukiwania”, „Pozycji w repozytorium”).
+
 ## 2. Przejrzyj propozycje
 
 Na liście wyszukiwań kliknij **„Przejrzyj propozycje”**. Każdy wiersz
 pokazuje pracę w BPP (link do jej formularza), tytuł, rok i DOI rekordu
 w repozytorium, link do niego oraz pewność. Filtrami po prawej zawęzisz
 listę do pewnych albo prawdopodobnych propozycji.
+
+### Eksport do Excela
+
+Porównanie można przekazać do sprawdzenia poza BPP (np. bibliotece):
+kliknij **„Eksport”** w prawym górnym rogu listy propozycji. Plik XLSX
+zawiera **wszystkie** propozycje pasujące do bieżących filtrów
+i wyszukiwania (nie tylko widoczną stronę) — np. po wejściu z linku
+„Przejrzyj propozycje” są to propozycje tego przebiegu czekające na
+decyzję. Kolumny: tytuł, rok i DOI pracy w BPP, adres pracy w BPP (strona
+publiczna i formularz redagowania), tytuł, rok i DOI rekordu
+w repozytorium, jego handle i adres, pewność dopasowania, decyzja oraz
+numer propozycji (pozwala odnaleźć wiersz na liście). Link „Eksport”
+pokazuje się, gdy lista ma mniej niż 20 000 pozycji; plik tylko się
+pobiera — decyzje zapisuje się nadal akcjami na liście.
 
 ## 3. Zastosuj
 
@@ -149,6 +191,11 @@ Link powstaje z **handle** rekordu (np. `11315/31255`):
 - gdy administrator zaznaczy w ustawieniach uczelni **„Linki do
   repozytorium przez hdl.handle.net”** — przez globalny resolver
   `https://hdl.handle.net/11315/31255`.
+
+Gdy repozytorium uczelni nie używa handle (ustawienie uczelni
+**„Repozytorium używa handle”** odznaczone), BPP handle nie zapisuje ani
+nie pokazuje, a link zawsze prowadzi do strony rekordu przez UUID
+(`…/items/<UUID>`).
 
 Gdy rekord nie ma handle, link prowadzi bezpośrednio do strony rekordu
 w repozytorium (`…/items/<UUID>`) — także dla linku wpisanego ręcznie

@@ -1,8 +1,11 @@
+{% load i18n %}
 {# Sekcja obowiązkowa: formularz wyszukiwania prac autora (POST → multiseek). #}
 {# id zostaje dla zewnętrznych linków z kotwicą #wyszukaj-publikacje-autora. #}
 <div class="search-container autor-page__search-container"
      id="wyszukaj-publikacje-autora">
-    {% include "browse/_wyszukiwarka_naglowek.html" with tytul="Wyszukaj publikacje autora" podtytul="Bez zaznaczonych filtrów wyszukiwanie pokaże wszystkie prace autora. Zaznacz typy, lata lub jednostki, żeby zawęzić wyniki." %}
+    {% translate "Wyszukaj publikacje autora" as tytul_wyszukiwarki %}
+    {% translate "Bez zaznaczonych filtrów wyszukiwanie pokaże wszystkie prace autora. Zaznacz typy, lata lub jednostki, żeby zawęzić wyniki." as podtytul_wyszukiwarki %}
+    {% include "browse/_wyszukiwarka_naglowek.html" with tytul=tytul_wyszukiwarki podtytul=podtytul_wyszukiwarki %}
 
     <form method="post" data-bez-blokady
           action="{% url "bpp:browse_build_search" %}"
@@ -13,19 +16,21 @@
 
         {% include "browse/_filtr_typy.html" %}
 
-        {% with lata=autor.prace_w_latach %}
-        {% if lata %}
+        {# Lata i jednostki tylko z prac widocznych dla oglądającego (statusy). #}
+        {% with lata=lata_prac %}
+        {# Jeden rok albo jedna jednostka — filtr nie miałby czego zawężać. #}
+        {% if lata|length > 1 %}
             {% include "browse/_filtr_lata.html" %}
         {% endif %}
         {% endwith %}
 
         {# Jednostki autora — jeden queryset na warunek i pętlę. Lista w #}
         {# kolumnach: długie nazwy zawijają się pod sobą, nie pod checkboxem. #}
-        {% with jednostki_autora=autor.jednostki_gdzie_ma_publikacje %}
-        {% if jednostki_autora %}
+        {% with jednostki_autora=jednostki_z_pracami %}
+        {% if jednostki_autora|length > 1 %}
             <div class="autor-page__filtr" role="group" aria-labelledby="filtr-jednostki">
                 <div class="autor-page__filtr-tytul" id="filtr-jednostki">
-                    <i class="fi-home autor-page__icon--mr-sm"></i>Jednostki
+                    <i class="fi-home autor-page__icon--mr-sm"></i>{% translate "Jednostki" %}
                 </div>
                 <ul class="no-bullet autor-page__jednostki">
                     {% for jednostka in jednostki_autora %}
@@ -37,10 +42,10 @@
                                    class="autor-page__checkbox"/>
                             <label for="jednostka_{{ jednostka.pk }}"
                                    class="autor-page__checkbox-label">
-                                {{ jednostka.nazwa }}
+                                {{ jednostka.nazwa_wyswietlana }}
                                 <a href="{% url "bpp:browse_jednostka" jednostka.slug %}"
                                    class="autor-page__unit-link"
-                                   title="Zobacz jednostkę">
+                                   title="{% translate "Zobacz jednostkę" %}">
                                     <i class="fi-home autor-page__unit-icon"></i>
                                 </a>
                             </label>

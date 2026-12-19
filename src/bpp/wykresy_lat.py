@@ -10,6 +10,7 @@ potrafi mieć dziesiątki tysięcy prac, więc nie ciągniemy wierszy do Pythona
 """
 
 from django.db.models import Count, Sum
+from django.utils.translation import gettext_lazy as _
 
 from bpp.profil_autora_dane import OKNO_LAT_WYKRESU, ukryte_statusy_podgladu
 
@@ -22,17 +23,17 @@ MIEJSCA_IF = 2
 #: (nazwa, klucz agregatu, etykieta wartości, typ raportu po kliknięciu).
 #: Wykresy punktowe otwierają raport „tabela” (kolumny IF/PK), jak u autora.
 _WYKRESY = (
-    ("Publikacje w latach", "liczba", "prac", None),
-    ("Punkty MNiSW w latach", "punkty", "pkt", "table"),
-    ("Impact Factor w latach", "impact", "IF", "table"),
+    (_("Publikacje w latach"), "liczba", _("prac"), None),
+    (_("Punkty MNiSW w latach"), "punkty", _("pkt"), "table"),
+    (_("Impact Factor w latach"), "impact", "IF", "table"),
 )
 
 #: Strona źródła: suma punktów prac rośnie z ich liczbą, więc zamiast niej
 #: pokazujemy punktację samego czasopisma z ``Punktacja_Zrodla`` (klucz =
 #: pole modelu). Klik w rok — jak wyżej, prace źródła z tego roku.
 _WYKRESY_PUNKTACJI_ZRODLA = (
-    ("Punkty MNiSW czasopisma w latach", "punkty_kbn", "pkt", "table"),
-    ("Impact Factor czasopisma w latach", "impact_factor", "IF", "table"),
+    (_("Punkty MNiSW czasopisma w latach"), "punkty_kbn", _("pkt"), "table"),
+    (_("Impact Factor czasopisma w latach"), "impact_factor", "IF", "table"),
 )
 
 
@@ -59,7 +60,9 @@ def _zbuduj(wiersze, definicje):
     for nazwa, klucz, etykieta, raport in definicje:
         dane = _seria(wiersze, klucz, etykieta)
         if dane is not None:
-            wykresy.append({"nazwa": nazwa, "dane": dane, "raport": raport})
+            wykresy.append(
+                {"nazwa": nazwa, "klucz": klucz, "dane": dane, "raport": raport}
+            )
     return wykresy
 
 

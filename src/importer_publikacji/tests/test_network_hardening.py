@@ -22,6 +22,7 @@ from unittest.mock import MagicMock
 
 import requests
 
+from bpp.util import bezpieczny_http, przypinanie_dns
 from importer_publikacji.providers.www import network
 
 
@@ -85,7 +86,7 @@ def test_safe_get_pins_connection_to_validated_ip(monkeypatch):
     host = "rebind.example.com"
     validated = "93.184.216.34"
 
-    monkeypatch.setattr(network, "_resolve_ips", lambda h: [validated])
+    monkeypatch.setattr(bezpieczny_http, "rozwiaz_ipv4", lambda h: [validated])
 
     def _rebinding_system(h, *a, **k):
         port = a[0] if a else 0
@@ -95,7 +96,7 @@ def test_safe_get_pins_connection_to_validated_ip(monkeypatch):
         except ValueError:
             return _addrinfo("127.0.0.1", port or 0)  # nazwa → rebinding
 
-    monkeypatch.setattr(network, "_system_getaddrinfo", _rebinding_system)
+    monkeypatch.setattr(przypinanie_dns, "_system_getaddrinfo", _rebinding_system)
 
     captured = {}
 
@@ -106,7 +107,7 @@ def test_safe_get_pins_connection_to_validated_ip(monkeypatch):
         captured["ip"] = infos[0][4][0]
         return _FakeResp(chunks=[b"<html><title>ok</title></html>"])
 
-    monkeypatch.setattr(network.requests, "get", fake_get)
+    monkeypatch.setattr(bezpieczny_http, "_wyslij_get", fake_get)
 
     network.safe_get(f"https://{host}/x")
     assert captured["ip"] == validated  # pinowane, NIE 127.0.0.1
@@ -116,25 +117,25 @@ def test_safe_get_pins_connection_to_validated_ip(monkeypatch):
 
 
 def test_safe_get_aborts_on_oversized_body(monkeypatch):
-    monkeypatch.setattr(network, "_resolve_ips", lambda h: ["93.184.216.34"])
-    monkeypatch.setattr(network, "MAX_RESPONSE_BYTES", 50)
+    monkeypatch.setattr(bezpieczny_http, "rozwiaz_ipv4", lambda h: ["93.184.216.34"])
+    monkeypatch.setattr(bezpieczny_http, "MAX_BAJTOW", 50)
 
     resp = _FakeResp(chunks=[b"x" * 30, b"x" * 30])  # 60 B > 50 B
-    monkeypatch.setattr(network.requests, "get", lambda *a, **k: resp)
+    monkeypatch.setattr(bezpieczny_http, "_wyslij_get", lambda *a, **k: resp)
 
     assert network.safe_get("https://example.com/big") is None
     assert resp.closed
 
 
 def test_safe_get_aborts_on_declared_oversized_content_length(monkeypatch):
-    monkeypatch.setattr(network, "_resolve_ips", lambda h: ["93.184.216.34"])
-    monkeypatch.setattr(network, "MAX_RESPONSE_BYTES", 50)
+    monkeypatch.setattr(bezpieczny_http, "rozwiaz_ipv4", lambda h: ["93.184.216.34"])
+    monkeypatch.setattr(bezpieczny_http, "MAX_BAJTOW", 50)
 
     resp = _FakeResp(
         headers={"Content-Length": "1000000"},
         chunks=[b"x"],  # nie powinno być nawet czytane
     )
-    monkeypatch.setattr(network.requests, "get", lambda *a, **k: resp)
+    monkeypatch.setattr(bezpieczny_http, "_wyslij_get", lambda *a, **k: resp)
 
     assert network.safe_get("https://example.com/big") is None
     assert resp.closed
@@ -144,11 +145,11 @@ def test_safe_get_aborts_on_declared_oversized_content_length(monkeypatch):
 
 
 def test_safe_get_enforces_total_deadline(monkeypatch):
-    monkeypatch.setattr(network, "_resolve_ips", lambda h: ["93.184.216.34"])
-    monkeypatch.setattr(network, "TOTAL_DEADLINE", 0)  # budżet z góry wyczerpany
+    monkeypatch.setattr(bezpieczny_http, "rozwiaz_ipv4", lambda h: ["93.184.216.34"])
+    monkeypatch.setattr(bezpieczny_http, "DEADLINE", 0)  # budżet z góry wyczerpany
 
     get = MagicMock(return_value=_FakeResp(chunks=[b"ok"]))
-    monkeypatch.setattr(network.requests, "get", get)
+    monkeypatch.setattr(bezpieczny_http, "_wyslij_get", get)
 
     assert network.safe_get("https://example.com/") is None
     get.assert_not_called()
@@ -158,11 +159,11 @@ def test_safe_get_enforces_total_deadline(monkeypatch):
 
 
 def test_safe_get_returns_capped_body_for_public_host(monkeypatch):
-    monkeypatch.setattr(network, "_resolve_ips", lambda h: ["93.184.216.34"])
+    monkeypatch.setattr(bezpieczny_http, "rozwiaz_ipv4", lambda h: ["93.184.216.34"])
 
     body = b"<html><head><title>ok</title></head><body>hej</body></html>"
     resp = _FakeResp(chunks=[body[:10], body[10:]])
-    monkeypatch.setattr(network.requests, "get", lambda *a, **k: resp)
+    monkeypatch.setattr(bezpieczny_http, "_wyslij_get", lambda *a, **k: resp)
 
     got = network.safe_get("https://example.com/ok")
     assert got is resp

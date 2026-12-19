@@ -11,6 +11,7 @@ mają własne połączenia i nie widzą transakcji testu).
 Test transakcyjny: komparator czasopism PBN liczy w wątkach z własnymi
 połączeniami, które nie widzą niezatwierdzonej transakcji testu."""
 
+import shutil
 from decimal import Decimal
 
 import pytest
@@ -40,6 +41,7 @@ from bpp.models import (
     Wydawnictwo_Zwarte,
     Zrodlo,
 )
+from fixtures.dane_modulowe import dane_na_modul
 
 OD_ROKU, DO_ROKU = 2022, 2025
 
@@ -69,18 +71,37 @@ def _create(manifest, *extra):
         "--seed=11",
         f"--manifest-out={manifest}",
         "--batch-size=50",
+        # Żaden test w tym module nie sprawdza punktów, slotów ani liczby N,
+        # a przeliczenie ewaluacji to ~85% czasu generowania (~12 z ~14 s na
+        # test). Ewaluację danych demo sprawdza test_ewaluacja.py.
+        "--bez-ewaluacji",
         "--yes-i-am-sure",
         f"--confirm-db={connection.settings_dict['NAME']}",
         *extra,
     )
 
 
-@pytest.fixture
-def demo(db, tmp_path):
+def _zbuduj_demo(manifest):
     _zapewnij_slowniki()
-    manifest = tmp_path / "m.json"
     _create(manifest, "--konta-demo")
     return manifest
+
+
+@pytest.fixture(scope="module")
+def _demo_modulu(request, django_db_setup, django_db_blocker, tmp_path_factory):
+    """Dane demo budowane raz na moduł (``fixtures.dane_modulowe``). Testy,
+    które budują własne dane demo, są w ``test_dodatki_konta.py`` — tu
+    widziałyby dane modułowe."""
+    manifest = tmp_path_factory.mktemp("demo") / "m.json"
+    yield from dane_na_modul(request, django_db_blocker, lambda: _zbuduj_demo(manifest))
+
+
+@pytest.fixture
+def demo(db, _demo_modulu, tmp_path):
+    """Kopia manifestu dla testu — ``cleanup_demo_data`` zmienia nazwę pliku."""
+    kopia = tmp_path / "m.json"
+    shutil.copy(_demo_modulu, kopia)
+    return kopia
 
 
 def test_dwudyscyplinowcy(demo):
@@ -227,40 +248,6 @@ def test_konta_demo(demo):
     assert redaktor.is_staff and not redaktor.is_superuser
     assert redaktor.groups.filter(name="wprowadzanie danych").exists()
     assert User.objects.get(username="user").autor_id is not None
-
-
-@pytest.mark.django_db
-def test_konta_demo_nie_zmieniaja_istniejacego(tmp_path):
-    _zapewnij_slowniki()
-    User = get_user_model()
-    # Konto bez hasła (nieużywalne) — generator nie może ustawić mu „admin”.
-    # Bez hasła w kodzie: skaner sekretów (GitGuardian) traktuje parę
-    # login + hasło w teście jak wyciek.
-    User.objects.create_user(username="admin")
-    _create(
-        tmp_path / "m.json",
-        "--konta-demo",
-        "--dwudyscyplinowcow=0",
-        "--bez-rzadkich-typow",
-        "--bez-brudow",
-        "--bez-pbn",
-        "--zgloszen=0",
-    )
-    admin = User.objects.get(username="admin")
-    assert not admin.has_usable_password()
-    assert not admin.is_superuser
-    assert User.objects.filter(username="redaktor").exists()
-
-
-@pytest.mark.django_db
-def test_bez_kont_domyslnie(tmp_path):
-    _zapewnij_slowniki()
-    _create(tmp_path / "m.json", "--bez-pbn", "--bez-brudow")
-    assert (
-        not get_user_model()
-        .objects.filter(username__in=["admin", "redaktor", "raporty", "user"])
-        .exists()
-    )
 
 
 def test_cleanup_usuwa_dodatki(demo):

@@ -78,7 +78,8 @@ def test_po_punktacji_przeglad(importer_client, importer_user, provider):
     sesja.refresh_from_db()
     assert sesja.status == Status.PUNKTACJA
     assert sesja.get_continue_url() == _url("review", sesja)
-    assert "Krok 2" not in tresc
+    assert "Sprawdź w innych źródłach" not in tresc
+    assert "Przegląd końcowy" in tresc
 
 
 @pytest.mark.django_db
@@ -106,7 +107,7 @@ def test_dalej_prowadzi_do_weryfikacji(importer_client, importer_user):
     ).content.decode()
     sesja.refresh_from_db()
     assert sesja.matched_data[KLUCZ_ZRODLA_SPRAWDZONE] is True
-    assert "Krok 3: Weryfikacja danych publikacji" in tresc
+    assert "Dane pracy" in tresc
 
 
 @pytest.mark.django_db
@@ -115,7 +116,7 @@ def test_niezalogowany_widzi_logowanie_i_dalej(importer_client, importer_user):
     tresc = importer_client.get(
         _url("zrodla", sesja), HTTP_HX_REQUEST="true"
     ).content.decode()
-    assert "Krok 2: Sprawdź w innych źródłach" in tresc
+    assert "Sprawdź w innych źródłach" in tresc
     assert "Zaloguj się do PBN" in tresc
     assert "Dalej" in tresc
 
@@ -143,7 +144,7 @@ def test_import_z_pbn_sprawdza_crossref(importer_client, importer_user):
     tresc = importer_client.get(
         _url("zrodla", sesja), HTTP_HX_REQUEST="true"
     ).content.decode()
-    assert "Krok 2: Sprawdź w CrossRef" in tresc
+    assert "Sprawdź w CrossRef" in tresc
     assert "Weź dane z PBN" not in tresc
     assert "Zaloguj się do PBN" not in tresc
 
@@ -247,7 +248,7 @@ def test_to_nie_ta_praca_w_kroku_2_zostaje_w_kroku_2(
     sesja.refresh_from_db()
     assert sesja.status == Status.FETCHED
     assert "pbn_mongo_id" not in sesja.matched_data
-    assert "Krok 2: Sprawdź w innych źródłach" in tresc
+    assert "Sprawdź w innych źródłach" in tresc
     assert "Dopasowanie autorów" not in tresc
 
 
@@ -358,7 +359,7 @@ def test_reczne_wskazanie_brak_w_pbn(importer_client, importer_user):
     tresc, _ = _wskaz_recznie(importer_client, sesja, UID, udany=False)
 
     assert f"Nie udało się wskazać rekordu PBN UID {UID}" in tresc
-    assert "Krok 2: Sprawdź w innych źródłach" in tresc
+    assert "Sprawdź w innych źródłach" in tresc
     sesja.refresh_from_db()
     assert "pbn_mongo_id" not in sesja.matched_data
 
@@ -408,3 +409,22 @@ def test_odrzucony_odpowiednik_pokazuje_tytul(importer_user):
     assert f"PBN UID {PRACA_PBN}" in tresc
     assert "Sprawdź w innych źródłach" in tresc
     assert "Sprawdź w PBN" not in tresc
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "mongo_id",
+    ["../../api/v1/other?x=1", "abc", UID + "&x=1", UID + "/", ""],
+)
+def test_ukryte_mongo_id_jest_sprawdzane(importer_client, importer_user, mongo_id):
+    """Ukryte pole ``mongo_id`` (wybór z listy) trafiało wprost do ścieżki
+    API PBN — teraz jak pole ręczne: tylko 24 znaki szesnastkowe."""
+    sesja = _sesja(importer_user)
+    with patch("importer_publikacji.views.pbn_search._select_pbn_equivalent") as wybor:
+        tresc = importer_client.post(
+            _url("pbn-select", sesja),
+            {"mongo_id": mongo_id},
+            HTTP_HX_REQUEST="true",
+        ).content.decode()
+    wybor.assert_not_called()
+    assert "Niepoprawny PBN UID" in tresc

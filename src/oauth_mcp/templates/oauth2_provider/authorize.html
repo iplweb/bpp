@@ -68,7 +68,7 @@
     </p>
     <p>{% trans "Zakres:" %}</p>
     <ul>
-      {% for opis in scopes_descriptions %}<li>{{ opis }}</li>{% endfor %}
+      {% for opis in scopes_descriptions %}<li>{% translate opis %}</li>{% endfor %}
     </ul>
     <form method="post" action="{% url 'oauth2_provider:authorize' %}">
       {% csrf_token %}

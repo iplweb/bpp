@@ -1,173 +1,244 @@
-// External Links Section Styles
+// =============================================================================
+// Karta „Linki zewnętrzne” na stronie pracy (browse/praca_tabela_mono.html,
+// browse/_link_zewnetrzny.html)
+// =============================================================================
+//
+// Jedyny plik ze stylami tej karty (wcześniej stylowały ją naraz ten plik
+// i praca_detail.scss, każdy z własną paletą). Wszystkie wiersze wyglądają
+// tak samo: ikona w kafelku o stałej szerokości (tekst zaczyna się zawsze
+// w tym samym miejscu), kolory wyłącznie z koloru głównego motywu. Wyróżniony
+// jest tylko link do repozytorium uczelni (.link-dspace): pełny kafelek.
+//
+// Kolory siedzą w zmiennych `--lz-*` na karcie; tryb ciemny podmienia je na
+// paletę `--tc-*` (_tryb-ciemny-komponenty.scss), konfigurator wyglądu
+// przelicza je razem z resztą CSS.
+
+@use "sass:color";
+@use "sass:math";
+
+// --- Kontrast (WCAG 2.x) ------------------------------------------------------
+// Własne kopie funkcji z _tryb-ciemny.scss: motyw z konfiguratora nie
+// importuje tamtego pliku.
+
+@function lz-kanal($wartosc) {
+  $v: math.div($wartosc, 255);
+  @if $v <= 0.03928 {
+    @return math.div($v, 12.92);
+  }
+  @return math.pow(math.div($v + 0.055, 1.055), 2.4);
+}
+
+@function lz-luminancja($kolor) {
+  $r: lz-kanal(color.channel($kolor, "red", $space: rgb));
+  $g: lz-kanal(color.channel($kolor, "green", $space: rgb));
+  $b: lz-kanal(color.channel($kolor, "blue", $space: rgb));
+  @return 0.2126 * $r + 0.7152 * $g + 0.0722 * $b;
+}
+
+@function lz-kontrast($a, $b) {
+  $la: lz-luminancja($a);
+  $lb: lz-luminancja($b);
+  @return math.div(math.max($la, $lb) + 0.05, math.min($la, $lb) + 0.05);
+}
+
+// Przyciemnia `$kolor`, aż osiągnie `$min` kontrastu względem `$tlo`.
+@function lz-ciemniej-do($kolor, $tlo, $min: 4.5) {
+  $wynik: $kolor;
+  $krok: 0;
+  @while lz-kontrast($wynik, $tlo) < $min and $krok < 100 {
+    $krok: $krok + 4;
+    $wynik: color.mix(#000, $kolor, $krok * 1%);
+  }
+  @return $wynik;
+}
+
+// --- Paleta trybu jasnego -----------------------------------------------------
+
+$lz-wiersz: #f6f7f9;
+$lz-wiersz-hover: #eef1f4;
+$lz-ramka: #dfe3e7;
+$lz-tekst: #1d2329;
+$lz-przygaszony: #5b6670;
+$lz-wiersz-glowny: color.mix($primary-color, #fff, 9%);
+$lz-kafel: color.mix($primary-color, #fff, 12%);
+// Kolor główny dość ciemny dla białego napisu (przycisk, pełny kafelek)
+// i czytelny na każdym tle karty — także przy jasnych motywach (bursztyn).
+$lz-akcent: lz-ciemniej-do($primary-color, $lz-wiersz-glowny, 4.5);
+$lz-akcent: lz-ciemniej-do($lz-akcent, $lz-kafel, 4.5);
+
+// Rogi: opcja „Rogi przycisków, pól i kart” konfiguratora, poza nim
+// zaokrąglenie Foundation.
+$lz-promien: $global-radius;
+@if global-variable-exists("cfg-promien") {
+  $lz-promien: $cfg-promien;
+}
 
 .external-links-card {
-  background: white;
-  border: 1px solid #e1e4e8;
-  border-radius: 8px;
-  padding: 20px;
-  margin-bottom: 20px;
+  // Tryb ciemny: zmienne `--bpp-*` definiuje i motyw z trybem ciemnym
+  // (_tryb-ciemny.scss), i konfigurator wyglądu (ZMIENNE_KOLOROW
+  // w motyw-konfig.js); w trybie jasnym ich nie ma i zostaje kolor zapasowy.
+  --lz-wiersz: var(--bpp-tlo-pow-2, #{$lz-wiersz});
+  --lz-wiersz-hover: var(--bpp-tlo-hover, #{$lz-wiersz-hover});
+  --lz-wiersz-glowny: var(--bpp-tlo-hover, #{$lz-wiersz-glowny});
+  --lz-ramka: var(--bpp-ramka, #{$lz-ramka});
+  --lz-tekst: var(--bpp-tekst, #{$lz-tekst});
+  --lz-przygaszony: var(--bpp-tekst-przygaszony, #{$lz-przygaszony});
+  --lz-kafel: var(--bpp-tlo-info, #{$lz-kafel});
+  --lz-ikona: var(--bpp-akcent, #{$lz-akcent});
+  --lz-sukces: var(--bpp-tekst-sukces, #176c2e);
+  // Tło przycisku „Otwórz” i kafelka repozytorium (biały napis) — w obu
+  // trybach to samo.
+  --lz-akcent: #{$lz-akcent};
 
-  h3 {
-    font-size: 1.2rem;
-    margin-bottom: 15px;
-    color: #2c3e50;
-    padding-bottom: 8px;
-
-    .fi-web {
-      margin-right: 8px;
-      color: rgba($primary-color, 0.7);
-    }
+  h3 .fi-web {
+    margin-right: 8px;
+    color: $lz-akcent;
   }
 }
 
 .external-links-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: grid;
-  gap: 12px;
+  gap: 8px;
 }
 
 .external-link-item {
-  display: flex;
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr) auto;
   align-items: center;
-  padding: 10px;
-  background: #f8f9fa;
-  border-radius: 6px;
-  transition: all 0.2s ease;
+  gap: 12px;
+  margin: 0;
+  padding: 8px;
   border: 1px solid transparent;
+  border-radius: $lz-promien;
+  background: var(--lz-wiersz);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 
-  &:hover {
-    background: #f1f3f5;
-    border-color: rgba($primary-color, 0.2);
-    transform: translateX(2px);
+  &:hover,
+  &:focus-within {
+    background: var(--lz-wiersz-hover);
+    border-color: var(--lz-ramka);
   }
 
   .link-icon {
-    font-size: 1.3em;
-    margin-right: 12px;
-    color: #7f8c8d;
-    transition: color 0.2s ease;
-  }
-
-  &:hover .link-icon {
-    color: rgba($primary-color, 0.8);
+    width: 2.5rem;
+    height: 2.5rem;
+    display: grid;
+    place-items: center;
+    border-radius: $lz-promien;
+    background: var(--lz-kafel);
+    color: var(--lz-ikona);
+    font-size: 1.25rem;
+    line-height: 1;
   }
 
   .link-content {
-    flex: 1;
-    min-width: 0; // Allow truncation
+    display: block;
+    min-width: 0;
+    color: var(--lz-tekst);
+    text-decoration: none;
+  }
 
-    .link-label {
-      font-size: 0.9em;
-      font-weight: bold;
-      color: #2c3e50;
-      margin-bottom: 2px;
-    }
+  a.link-content:hover .link-label,
+  a.link-content:focus .link-label {
+    text-decoration: underline;
+  }
 
-    .link-value {
-      font-size: 0.85em;
-      color: #7f8c8d;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
+  .link-label {
+    display: block;
+    font-weight: bold;
+    font-size: 0.95rem;
+    color: var(--lz-tekst);
+  }
+
+  .link-dopisek {
+    font-style: italic;
+  }
+
+  .link-value {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--lz-przygaszony);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .link-actions {
     display: flex;
-    gap: 4px;
+    gap: 6px;
+    align-items: center;
 
     .button {
       margin: 0;
-      padding: 0.4rem 0.7rem;
+      min-height: 2.25rem;
+      min-width: 2.25rem;
+      padding: 0 0.7rem;
       font-size: 0.8rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      border-radius: $lz-promien;
+    }
 
-      &.copy-button {
-        background: #e9ecef;
-        color: #495057;
-        border: 1px solid #dee2e6;
+    .copy-button {
+      background: transparent;
+      color: var(--lz-przygaszony);
+      border: 1px solid var(--lz-ramka);
 
-        &:hover {
-          background: #dee2e6;
-          border-color: #ced4da;
-        }
-
-        &.copied {
-          background: #d4edda;
-          color: #155724;
-          border-color: #c3e6cb;
-        }
+      &:hover,
+      &:focus {
+        background: transparent;
+        color: var(--lz-tekst);
+        border-color: var(--lz-przygaszony);
       }
 
-      &.open-button {
-        background: rgba($primary-color, 0.9);
-        color: white;
+      &.copied {
+        color: var(--lz-sukces);
+        border-color: currentColor;
+      }
+    }
 
-        &:hover {
-          background: $primary-color;
-          transform: translateX(1px);
-        }
+    .open-button {
+      background: var(--lz-akcent);
+      color: #fff;
+      border: 1px solid var(--lz-akcent);
 
-        i {
-          margin-right: 3px;
-        }
+      &:hover,
+      &:focus {
+        background: var(--lz-akcent);
+        color: #fff;
+        filter: brightness(0.9);
       }
     }
   }
-}
 
-// Specific link type colors
-.external-link-item {
-  &.link-pbn {
-    .link-icon { color: #27ae60; }
-    &:hover .link-icon { color: #229954; }
-  }
-
-  &.link-doi {
-    .link-icon { color: #3498db; }
-    &:hover .link-icon { color: #2980b9; }
-  }
-
-  &.link-pubmed {
-    .link-icon { color: #e74c3c; }
-    &:hover .link-icon { color: #c0392b; }
-  }
-
-  &.link-pmc {
-    .link-icon { color: #9b59b6; }
-    &:hover .link-icon { color: #8e44ad; }
-  }
-
-  &.link-www {
-    .link-icon { color: #34495e; }
-    &:hover .link-icon { color: #2c3e50; }
-  }
-
-  &.link-pi {
-    .link-icon { color: #f39c12; }
-    &:hover .link-icon { color: #e67e22; }
-  }
-}
-
-// Responsive adjustments
-@media screen and (max-width: 640px) {
-  .external-link-item {
-    flex-direction: column;
-    align-items: flex-start;
+  // Repozytorium uczelni — jedyny wyróżniony wiersz.
+  &.link-dspace {
+    background: var(--lz-wiersz-glowny);
 
     .link-icon {
-      margin-bottom: 8px;
+      background: var(--lz-akcent);
+      color: #fff;
     }
+  }
+}
 
-    .link-content {
-      margin-bottom: 10px;
-      width: 100%;
-    }
+@media screen and (max-width: 560px) {
+  .external-link-item {
+    grid-template-columns: 2.5rem minmax(0, 1fr);
 
     .link-actions {
-      width: 100%;
-
-      .button {
-        flex: 1;
-      }
+      grid-column: 2;
     }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .external-link-item {
+    transition: none;
   }
 }

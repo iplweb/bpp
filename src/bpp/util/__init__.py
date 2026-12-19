@@ -97,6 +97,7 @@ _XLSX_LAZY_NAMES = frozenset(
         "worksheet_columns_autosize",
         "worksheet_create_table",
         "worksheet_create_urls",
+        "worksheet_create_visible_urls",
     }
 )
 
@@ -186,4 +187,5 @@ __all__ = [
     "worksheet_columns_autosize",
     "worksheet_create_table",
     "worksheet_create_urls",
+    "worksheet_create_visible_urls",
 ]

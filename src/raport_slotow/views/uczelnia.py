@@ -5,6 +5,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone
 from django.utils.functional import cached_property
+from django.utils.translation import gettext_lazy
 from django.views.generic import ListView
 from django_filters.views import FilterMixin
 from django_tables2 import RequestConfig, SingleTableMixin
@@ -65,7 +66,7 @@ class ListaRaportSlotowUczelnia(BaseRaportAuthMixin, FormDefaultsMixin, ListView
     """
 
     uczelnia_attr = "pokazuj_raport_slotow_uczelnia"
-    title = "Raport slotów - uczelnia"
+    title = gettext_lazy("Raport slotów - uczelnia")
     model = RaportSlotowUczelnia
 
     def get_queryset(self):
@@ -88,7 +89,7 @@ class UtworzRaportSlotowUczelnia(
     template_name = "raport_slotow/index.html"
     form_class = UtworzRaportSlotowUczelniaForm
     uczelnia_attr = "pokazuj_raport_slotow_uczelnia"
-    title = "Raport slotów - uczelnia"
+    title = gettext_lazy("Raport slotów - uczelnia")
     model = RaportSlotowUczelnia
 
     def form_valid(self, form):

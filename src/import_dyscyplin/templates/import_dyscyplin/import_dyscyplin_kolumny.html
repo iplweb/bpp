@@ -1,21 +1,21 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load humanize %}
 
 {% block extratitle %}
-    Import dyscyplin naukowych
+    {% translate "Import dyscyplin naukowych" %}
 {% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "import_dyscyplin:index" %}">import dyscyplin</a></li>
-    <li class="current">określ kolumny</li>
+    <li><a href="{% url "import_dyscyplin:index" %}">{% translate "import dyscyplin" %}</a></li>
+    <li class="current">{% translate "określ kolumny" %}</li>
 {% endblock %}
 
 
 {% block content %}
     <h1>Zweryfikuj kolumny</h1>
-    Dane po lewej stronie to nazwy kolumn z pliku wejściowego. Dane po prawej stronie to informacja,
-    w jaki sposób zostaną one zinterpretowane przez program importujący.
+    {% translate "Dane po lewej stronie to nazwy kolumn z pliku wejściowego. Dane po prawej stronie to informacja, w jaki sposób zostaną one zinterpretowane przez program importujący." %}
     {% load crispy_forms_tags bpp_formdefaults %}
     <div class="formdefaults-wrap">{% bpp_formdefaults_button form %}</div>
     {% crispy form %}

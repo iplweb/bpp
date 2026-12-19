@@ -1,23 +1,24 @@
 {% extends "base.html" %}
+{% load i18n %}
 
-{% block title %}Mój profil{% endblock %}
+{% block title %}{% translate "Mój profil" %}{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="/">Strona główna</a></li>
-    <li class="current">Mój profil</li>
+    <li><a href="/">{% translate "Strona główna" %}</a></li>
+    <li class="current">{% translate "Mój profil" %}</li>
 {% endblock %}
 
 {% block content %}
 {% if autor %}{% include "bpp/_podglad_okno.html" %}{% endif %}
 <div class="row">
     <div class="medium-8 medium-centered columns">
-        <h2><span class="fi-torso"></span> Mój profil</h2>
+        <h2><span class="fi-torso"></span> {% translate "Mój profil" %}</h2>
 
         <div class="callout">
             <table>
                 <tr>
-                    <th>Użytkownik</th>
+                    <th>{% translate "Użytkownik" %}</th>
                     <td>{{ request.user.get_full_name|default:request.user.username }}</td>
                 </tr>
                 <tr>
@@ -29,7 +30,7 @@
 
         {% if autor %}
             <div class="callout success">
-                <h4><span class="fi-check"></span> Powiązany autor</h4>
+                <h4><span class="fi-check"></span> {% translate "Powiązany autor" %}</h4>
                 <p>
                     Twoje konto jest powiązane z autorem:
                     <strong>
@@ -42,11 +43,11 @@
                 {# dziecka .callout, przez co drugi przycisk wypadał niżej. #}
                 <div>
                     <a href="{% url 'bpp:profil-edycja' %}" class="button">
-                        <span class="fi-pencil"></span> Edytuj swoją stronę
+                        <span class="fi-pencil"></span> {% translate "Edytuj swoją stronę" %}
                     </a>
                     <a href="{% url 'bpp:profil-podglad' %}" class="button hollow"
                        target="podglad-profilu" data-podglad-strony>
-                        <span class="fi-eye"></span> Podgląd strony
+                        <span class="fi-eye"></span> {% translate "Podgląd strony" %}
                     </a>
                 </div>
             </div>
@@ -56,9 +57,9 @@
                 <table class="hover">
                     <thead>
                         <tr>
-                            <th>Dyscyplina</th>
-                            <th>Średnia PKDaut/slot</th>
-                            <th>Wykorzystanie slotów</th>
+                            <th>{% translate "Dyscyplina" %}</th>
+                            <th>{% translate "Średnia PKDaut/slot" %}</th>
+                            <th>{% translate "Wykorzystanie slotów" %}</th>
                             <th></th>
                         </tr>
                     </thead>
@@ -70,7 +71,7 @@
                             <td>{{ metryka.procent_wykorzystania_slotow|floatformat:1 }}%</td>
                             <td>
                                 <a href="{% url 'ewaluacja_metryki:szczegoly' metryka.autor.slug metryka.dyscyplina_naukowa.kod %}" class="button small">
-                                    <span class="fi-graph-trend"></span> szczegóły
+                                    <span class="fi-graph-trend"></span> {% translate "szczegóły" %}
                                 </a>
                             </td>
                         </tr>
@@ -79,20 +80,20 @@
                 </table>
 
                 <a href="{% url 'ewaluacja_metryki:lista' %}?autor_id={{ autor.pk }}" class="button expanded">
-                    <span class="fi-graph-trend"></span> Moje metryki ewaluacyjne
+                    <span class="fi-graph-trend"></span> {% translate "Moje metryki ewaluacyjne" %}
                 </a>
             {% else %}
                 <div class="callout secondary">
                     <p>
                         <span class="fi-info"></span>
-                        Metryki ewaluacyjne nie zostały jeszcze wygenerowane dla Twojego konta.
+                        {% translate "Metryki ewaluacyjne nie zostały jeszcze wygenerowane dla Twojego konta." %}
                     </p>
                 </div>
             {% endif %}
 
         {% elif autor_niepotwierdzony %}
             <div class="callout warning">
-                <h4><span class="fi-clock"></span> Powiązanie z autorem czeka na potwierdzenie</h4>
+                <h4><span class="fi-clock"></span> {% translate "Powiązanie z autorem czeka na potwierdzenie" %}</h4>
                 <p>
                     Twoje konto dopasowano automatycznie do autora
                     <strong>{{ autor_niepotwierdzony }}</strong>.
@@ -103,50 +104,47 @@
             </div>
         {% else %}
             <div class="callout warning">
-                <h4><span class="fi-alert"></span> Brak powiązania z autorem</h4>
+                <h4><span class="fi-alert"></span> {% translate "Brak powiązania z autorem" %}</h4>
                 <p>
-                    Twoje konto nie jest powiązane z żadnym autorem w systemie.
-                    Skontaktuj się z administratorem w celu powiązania konta z autorem.
+                    {% translate "Twoje konto nie jest powiązane z żadnym autorem w systemie. Skontaktuj się z administratorem w celu powiązania konta z autorem." %}
                 </p>
             </div>
         {% endif %}
 
         {% if metryki_jednostek_dostep or metryki_jednostek_wszystkie %}
-            <h3><span class="fi-page-pdf"></span> Metryki jednostek <span class="label warning" title="Wersja testowa">beta</span></h3>
+            <h3><span class="fi-page-pdf"></span> {% translate "Metryki jednostek" %} <span class="label warning" title="{% translate 'Wersja testowa' %}">beta</span></h3>
             {% include "ewaluacja_metryki/_metryki_jednostek_beta.html" %}
             {% if metryki_jednostek_wszystkie %}
                 <p>
-                    Zestawienia PDF dla kierowników jednostek — wypełnienie slotów,
-                    punkty i wnioski dla każdej osoby w jednostce.
+                    {% translate "Zestawienia PDF dla kierowników jednostek — wypełnienie slotów, punkty i wnioski dla każdej osoby w jednostce." %}
                 </p>
                 <a href="{% url 'ewaluacja_metryki:metryki_jednostek' %}" class="button">
-                    <span class="fi-page-pdf"></span> Metryki wszystkich jednostek
+                    <span class="fi-page-pdf"></span> {% translate "Metryki wszystkich jednostek" %}
                 </a>
                 {% if metryki_wydzialow_wszystkie %}
                     <a href="{% url 'ewaluacja_metryki:metryki_wydzialow' %}" class="button">
-                        <span class="fi-page-pdf"></span> Metryki wydziałów
+                        <span class="fi-page-pdf"></span> {% translate "Metryki wydziałów" %}
                     </a>
                 {% endif %}
             {% elif metryki_jednostek %}
                 {% if metryki_wydzialow %}
-                    <p>Zestawienie dla całego wydziału:</p>
+                    <p>{% translate "Zestawienie dla całego wydziału:" %}</p>
                     <ul class="no-bullet">
                         {% for w in metryki_wydzialow %}
                             <li>
                                 <strong>{{ w.wydzial.nazwa }}</strong>
                                 <a data-pobieranie class="button small margin-0" href="{% url 'ewaluacja_metryki:metryki_wydzialu' w.wydzial.pk %}"><span class="fi-download"></span> PDF</a>
-                                <a class="button small secondary margin-0" href="{% url 'ewaluacja_metryki:metryki_wydzialu' w.wydzial.pk %}?format=html"><span class="fi-eye"></span> podgląd</a>
+                                <a class="button small secondary margin-0" href="{% url 'ewaluacja_metryki:metryki_wydzialu' w.wydzial.pk %}?format=html"><span class="fi-eye"></span> {% translate "podgląd" %}</a>
                             </li>
                         {% endfor %}
                     </ul>
                 {% endif %}
                 <p>
-                    Zestawienia PDF jednostek, do których masz wgląd — wypełnienie slotów,
-                    punkty i wnioski dla każdej osoby. Zawierają imienne oceny pracowników.
+                    {% translate "Zestawienia PDF jednostek, do których masz wgląd — wypełnienie slotów, punkty i wnioski dla każdej osoby. Zawierają imienne oceny pracowników." %}
                 </p>
                 <table class="hover">
                     <thead>
-                        <tr><th>Jednostka</th><th>Osoby</th><th></th></tr>
+                        <tr><th>{% translate "Jednostka" %}</th><th>Osoby</th><th></th></tr>
                     </thead>
                     <tbody>
                         {% for j in metryki_jednostek %}
@@ -158,7 +156,7 @@
                                         <span class="fi-download"></span> PDF
                                     </a>
                                     <a class="button small secondary margin-0" href="{% url 'ewaluacja_metryki:metryki_jednostki' j.jednostka_id %}?format=html">
-                                        <span class="fi-eye"></span> podgląd
+                                        <span class="fi-eye"></span> {% translate "podgląd" %}
                                     </a>
                                 </td>
                             </tr>
@@ -169,14 +167,13 @@
                 <div class="callout secondary">
                     <p>
                         <span class="fi-info"></span>
-                        Masz wgląd w metryki jednostek, ale w wybranym okresie ewaluacji
-                        żadna z nich nie ma jeszcze przeliczonych metryk.
+                        {% translate "Masz wgląd w metryki jednostek, ale w wybranym okresie ewaluacji żadna z nich nie ma jeszcze przeliczonych metryk." %}
                     </p>
                 </div>
             {% endif %}
         {% endif %}
 
-        <h3>Ustawienia wyświetlania</h3>
+        <h3>{% translate "Ustawienia wyświetlania" %}</h3>
         <form method="post" class="callout">
             {% csrf_token %}
             {{ ustawienia_form.non_field_errors }}
@@ -191,7 +188,7 @@
             {{ ustawienia_form.zwijaj_dlugie_listy_autorow }}
             <p class="help-text">{{ ustawienia_form.zwijaj_dlugie_listy_autorow.help_text }}</p>
             <button type="submit" class="button">
-                <span class="fi-save"></span> Zapisz ustawienia
+                <span class="fi-save"></span> {% translate "Zapisz ustawienia" %}
             </button>
         </form>
 
@@ -202,7 +199,7 @@
                     <thead>
                         <tr>
                             <th>Dostawca (issuer)</th>
-                            <th>Powiązano</th>
+                            <th>{% translate "Powiązano" %}</th>
                             <th></th>
                         </tr>
                     </thead>
@@ -216,7 +213,7 @@
                                     {% csrf_token %}
                                     <input type="hidden" name="unlink_identity" value="{{ identity.pk }}">
                                     <button type="submit" class="button small alert">
-                                        <span class="fi-x"></span> Odłącz
+                                        <span class="fi-x"></span> {% translate "Odłącz" %}
                                     </button>
                                 </form>
                             </td>
@@ -228,14 +225,14 @@
                 <div class="callout secondary">
                     <p>
                         <span class="fi-info"></span>
-                        Twoje konto nie jest jeszcze powiązane z logowaniem SSO.
+                        {% translate "Twoje konto nie jest jeszcze powiązane z logowaniem SSO." %}
                     </p>
                 </div>
             {% endif %}
             {# Przycisk „Połącz" ZAWSZE dostępny — także gdy user ma już #}
             {# tożsamość: pod wiele realmów można dołożyć kolejne powiązanie. #}
             <a href="{% url 'oidc_integration:polacz' %}" class="button">
-                <span class="fi-link"></span> Połącz konto z SSO
+                <span class="fi-link"></span> {% translate "Połącz konto z SSO" %}
             </a>
         {% endif %}
 
@@ -245,9 +242,9 @@
                 <table class="hover">
                     <thead>
                         <tr>
-                            <th>Środowisko (issuer)</th>
+                            <th>{% translate "Środowisko (issuer)" %}</th>
                             <th>ORCID iD</th>
-                            <th>Powiązano</th>
+                            <th>{% translate "Powiązano" %}</th>
                             <th></th>
                         </tr>
                     </thead>
@@ -262,7 +259,7 @@
                                     {% csrf_token %}
                                     <input type="hidden" name="unlink_orcid_identity" value="{{ identity.pk }}">
                                     <button type="submit" class="button small alert">
-                                        <span class="fi-x"></span> Odłącz
+                                        <span class="fi-x"></span> {% translate "Odłącz" %}
                                     </button>
                                 </form>
                             </td>
@@ -274,14 +271,14 @@
                 <div class="callout secondary">
                     <p>
                         <span class="fi-info"></span>
-                        Twoje konto nie jest jeszcze powiązane z ORCID.
+                        {% translate "Twoje konto nie jest jeszcze powiązane z ORCID." %}
                     </p>
                 </div>
             {% endif %}
             {# Przycisk „Połącz" ZAWSZE dostępny — sandbox i prod to osobne #}
             {# środowiska, więc konto może mieć powiązanie w każdym z nich. #}
             <a href="{% url 'orcid_integration:polacz' %}" class="button">
-                <span class="fi-link"></span> Połącz konto z ORCID
+                <span class="fi-link"></span> {% translate "Połącz konto z ORCID" %}
             </a>
         {% endif %}
 

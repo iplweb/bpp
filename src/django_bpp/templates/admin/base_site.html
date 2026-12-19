@@ -11,6 +11,9 @@
 {% block extrahead %}
     {# Zagnieżdżony blok — admin/login.html pomija extrahead z grappelli, a ten zachowuje. #}
     {% block extrahead_base_site %}
+    {# Bez tego telefon renderuje admina jak ekran ~980 px i pomniejsza całość; #}
+    {# z nim działają style wąskiego ekranu z _admin-waskie-ekrany.scss. #}
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     {{ global_nav_form.media }}
 
     <!-- HTMX for AJAX functionality -->
@@ -216,6 +219,8 @@
         {# Odstęp treści od nagłówka liczony z jego faktycznej wysokości. #}
         <script type="text/javascript" src="{{ STATIC_URL }}bpp/js/admin-wysokosc-naglowka.js"></script>
         <script type="text/javascript" src="{{ STATIC_URL }}bpp/js/admin-wylogowanie.js"></script>
+        {# Przycisk „Dodaj …” z menu importera publikacji na listach wydawnictw. #}
+        <script type="text/javascript" src="{{ STATIC_URL }}bpp/js/admin-dodaj-menu.js"></script>
         <script type="text/javascript" src="{{ STATIC_URL }}bpp/js/blokada-wysylania.js"></script>
         <script type="text/javascript" src="{{ STATIC_URL }}bpp/js/dal-blokada-podwojnego-tworzenia.js"></script>
     {% endcompress %}

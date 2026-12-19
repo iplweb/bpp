@@ -81,7 +81,9 @@ class Praca_Doktorska_Baza(
     # Cache framework by django-denorm-iplweb
     #
 
-    denorm_always_skip = ("ostatnio_zmieniony",)
+    # ``slug`` nie jest daną wejściową żadnego innego pola denorm —
+    # przeliczenie sluga nie może przeliczać opisu i punktacji rekordu.
+    denorm_always_skip = ("ostatnio_zmieniony", "slug")
 
     @denormalized(models.TextField, default="")
     @depend_on_related(
@@ -120,6 +122,8 @@ class Praca_Doktorska_Baza(
     def opis_bibliograficzny_zapisani_autorzy_cache(self):
         return f"{self.autor.nazwisko} {self.autor.imiona}"
 
+    # Slug zależy tylko od tytułu (``get_slug``) — autorzy i źródło nie
+    # zmieniają adresu strony rekordu.
     @denormalized(
         models.SlugField,
         max_length=400,
@@ -127,11 +131,6 @@ class Praca_Doktorska_Baza(
         db_index=True,
         null=True,
         blank=True,
-    )
-    @depend_on_related(
-        "bpp.Autor",
-        foreign_key="autor",
-        only=("nazwisko", "imiona"),
     )
     @depend_on_fields("tytul_oryginalny")
     def slug(self):

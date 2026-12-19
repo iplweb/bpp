@@ -1,3 +1,4 @@
+{% load i18n %}
 {# Przycisk „Udostępnij” (strona pracy i strona autora). #}
 {% load prace %}
 {# Parametry: tytul — tytuł do udostępnienia; adres — opcjonalny adres #}
@@ -16,34 +17,34 @@
             aria-haspopup="menu"
             aria-expanded="false"
             aria-controls="udostepnij-menu">
-        <i class="fi-share" aria-hidden="true"></i> Udostępnij
+        <i class="fi-share" aria-hidden="true"></i> {% translate "Udostępnij" %}
     </button>
     <ul class="menu vertical udostepnij__menu" id="udostepnij-menu" role="menu"
-        aria-label="Udostępnij" hidden>
+        aria-label="{% translate "Udostępnij" %}" hidden>
         {# Pokazywane przez skrypt tylko tam, gdzie jest navigator.share. #}
         <li role="none" hidden>
-            <a href="#" role="menuitem" data-akcja="systemowe"><i class="fi-share" aria-hidden="true"></i> Udostępnij…</a>
+            <a href="#" role="menuitem" data-akcja="systemowe"><i class="fi-share" aria-hidden="true"></i> {% translate "Udostępnij…" %}</a>
         </li>
         <li role="none">
-            <a href="#" role="menuitem" data-akcja="kopiuj"><i class="fi-link" aria-hidden="true"></i> Kopiuj link</a>
+            <a href="#" role="menuitem" data-akcja="kopiuj"><i class="fi-link" aria-hidden="true"></i> {% translate "Kopiuj link" %}</a>
         </li>
         <li role="none">
-            <a href="mailto:" role="menuitem" data-akcja="mail"><i class="fi-mail" aria-hidden="true"></i> Wyślij link mailem</a>
+            <a href="mailto:" role="menuitem" data-akcja="mail"><i class="fi-mail" aria-hidden="true"></i> {% translate "Wyślij link mailem" %}</a>
         </li>
         {% if bibtex_url %}
             <li role="separator" class="udostepnij__separator"><hr/></li>
             <li role="none">
-                <a href="#" role="menuitem" data-akcja="kopiuj-opis"><i class="fi-page-copy" aria-hidden="true"></i> Kopiuj opis bibliograficzny</a>
+                <a href="#" role="menuitem" data-akcja="kopiuj-opis"><i class="fi-page-copy" aria-hidden="true"></i> {% translate "Kopiuj opis bibliograficzny" %}</a>
             </li>
             <li role="none">
-                <a href="#" role="menuitem" data-akcja="kopiuj-bibtex"><i class="fi-clipboard-notes" aria-hidden="true"></i> Kopiuj BibTeX</a>
+                <a href="#" role="menuitem" data-akcja="kopiuj-bibtex"><i class="fi-clipboard-notes" aria-hidden="true"></i> {% translate "Kopiuj BibTeX" %}</a>
             </li>
             <li role="none">
-                <a href="{{ bibtex_url }}?pobierz=1" role="menuitem" data-akcja="pobierz-bibtex" download="{{ bibtex_nazwa }}"><i class="fi-download" aria-hidden="true"></i> Pobierz plik BibTeX (.bib)</a>
+                <a href="{{ bibtex_url }}?pobierz=1" role="menuitem" data-akcja="pobierz-bibtex" download="{{ bibtex_nazwa }}"><i class="fi-download" aria-hidden="true"></i> {% translate "Pobierz plik BibTeX (.bib)" %}</a>
             </li>
         {% endif %}
         <li role="none" class="udostepnij__pole-wiersz">
-            <label class="show-for-sr" for="udostepnij-pole">Tekst do skopiowania</label>
+            <label class="show-for-sr" for="udostepnij-pole">{% translate "Tekst do skopiowania" %}</label>
             <textarea class="udostepnij__pole" id="udostepnij-pole" rows="3"
                       readonly hidden></textarea>
         </li>

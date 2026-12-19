@@ -1,0 +1,15 @@
+// =============================================================================
+// PRZEŁĄCZNIK JĘZYKA — wygląd domyślny dla motywu sprzed przełącznika
+// =============================================================================
+//
+// Motyw z konfiguratora wyglądu to CSS zapisany w bazie, zbudowany z SCSS-a
+// wersji BPP z chwili „Zastosuj”. Motyw sprzed FD 669 nie ma reguł
+// przełącznika języka, więc pasek pokazywał naraz części wszystkich wariantów.
+// Ten arkusz (sam _przelacznik-jezyka.scss z wartościami domyślnymi) bare.html
+// dołącza tylko do takiego motywu — do czasu jego przebudowy (odswiez_motywy
+// przy starcie kontenera albo „Zastosuj”). Motywowi, który zna przełącznik,
+// arkusza nie dajemy: reguły wariantu domyślnego mieszałyby się z wybranym.
+//
+// Bez Foundation: wariant domyślny nie używa jego zmiennych ani funkcji.
+
+@import "przelacznik-jezyka";

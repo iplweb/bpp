@@ -1,9 +1,10 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block title %}Import CiteScore (Scopus) — wyniki{% endblock %}
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "import_punktacji_zrodel:index" %}">import punktacji źródeł</a></li>
-    <li class="current">wyniki importu CiteScore</li>
+    <li><a href="{% url "import_punktacji_zrodel:index" %}">{% translate "import punktacji źródeł" %}</a></li>
+    <li class="current">{% translate "wyniki importu CiteScore" %}</li>
 {% endblock %}
 {% block content %}
   <h1>Wyniki importu CiteScore (Scopus) — rok {{ rok }}</h1>

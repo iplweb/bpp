@@ -223,7 +223,7 @@ def test_przeszukaj_od_razu_stosuje_pewne(wlaczone, uczelnia_dspace):
     d = Dopasowanie_DSpace.objects.create(
         uczelnia=uczelnia_dspace, zastosuj_pewne_od_razu=wlaczone
     )
-    przeszukaj(d, klient=_Klient())
+    przeszukaj(d, klient=_Klient(), kierunek=Dopasowanie_DSpace.KIERUNEK.OD_BPP)
     d.refresh_from_db()
     assert d.status == Dopasowanie_DSpace.STATUS.ZAKONCZONE
     p = Propozycja_Odpowiednika_DSpace.objects.get()

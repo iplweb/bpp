@@ -38,7 +38,7 @@ status:
 | różne | obie strony mają wartość, ale inną |
 | brak w BPP | źródło ma wartość, pole w BPP jest puste |
 | brak w źródle | pole jest wypełnione tylko w BPP — nie ma czego przenosić |
-| nie rozpoznano | źródło podaje język albo licencję, której nie ma w słowniku BPP |
+| nie rozpoznano | źródło podaje język, licencję albo inną wartość Open Access, której nie ma w słowniku BPP |
 
 Różnice w samym zapisie nie są pokazywane jako różnice: kreski w ISSN
 i ISBN, wielkość liter w DOI, półpauza zamiast łącznika w zakresie stron,
@@ -49,13 +49,20 @@ uznawane za zgodne, z dopiskiem, w którym polu jest wartość.
 Porównywane pola: tytuł oryginalny, tytuł (z CrossRef — tytuł w języku
 oryginału), rok, DOI, tom, nr zeszytu, strony, ISSN, e-ISSN, ISBN, e-ISBN,
 adres WWW, język, licencja otwartego dostępu, słowa kluczowe
-i streszczenie. Dane ze źródeł są odczytywane tak samo jak w
+i streszczenie. Przy porównaniu z PBN dochodzą pozostałe dane otwartego
+dostępu: tryb dostępu (w PBN „Sposób udostępnienia”), wersja tekstu, czas
+udostępnienia, ilość miesięcy i data udostępnienia (CrossRef ich nie
+podaje). Dane ze źródeł są odczytywane tak samo jak w
 [importerze publikacji](importer-publikacji.md).
 
 ## Przenoszenie wybranych pól {#przenoszenie}
 
 1. Zaznacz pola, które chcesz przenieść (pole wyboru przy nazwie pola;
    przycisk **„☑️ Zaznacz wszystkie różnice”** zaznacza wszystkie naraz).
+   Pole wyboru bywa też przy polu „zgodnym” — wtedy przeniesienie tylko
+   porządkuje rekord (opis przy polu mówi, co zrobi — np. ustawienie
+   języka streszczenia).
+   Takich pól przycisk „Zaznacz wszystkie różnice” nie zaznacza.
 2. Kliknij **„⬇️ Przenieś zaznaczone pola do BPP”** na dolnej belce.
 
 Zmieniają się **tylko zaznaczone pola** — do bazy zapisywane są wyłącznie
@@ -77,6 +84,39 @@ wracasz do porównania i widzisz stan po zmianie.
   „różne”, gdy ma inne w tym samym języku; „brak w BPP”, gdy w tym języku
   nie ma żadnego. Przeniesienie **dodaje** streszczenie jako kolejne, we
   właściwym języku; streszczenia już wpisane w rekordzie zostają.
+  Znaczniki (np. `<jats:p>` w streszczeniach z CrossRef) i nagłówek
+  „Abstract” nie mają znaczenia przy porównaniu tekstu. W BPP streszczenie
+  z CrossRef zostaje takie, jak w CrossRef; znaczniki JATS są usuwane
+  dopiero przy wysyłce do PBN (indeks górny i potęgi we wzorach zostają
+  zapisane jako znaki w indeksie górnym, np. „10³”, a ułamki jako „1/2”,
+  żeby nie zmienić liczb).
+  Wyjątki dla streszczenia w rekordzie **bez określonego języka** (typowo
+  skopiowanego wcześniej z CrossRef):
+
+    - ma ten sam tekst — wiersz jest „zgodny”, ale z polem wyboru:
+      przeniesienie ustawia mu język; tekst w BPP się nie zmienia. Pola
+      nie ma, gdy treść jest wyraźnie w innym języku niż podany przez
+      źródło (np. angielski tekst, który PBN zwraca jako polski),
+    - ma inny, ale bardzo podobny tekst (np. ta sama praca z CrossRef
+      i z PBN, różniąca się drobiazgami) w języku streszczenia ze źródła
+      (język wykrywany z treści) — wiersz „różne”, a przeniesienie
+      **zastępuje** to streszczenie wersją ze źródła i ustawia mu język,
+      zamiast dokładać drugie.
+
+    Streszczenie bez języka w innym języku (np. polskie, gdy źródło ma
+    angielskie) zostaje bez zmian, podobnie jak bardzo krótkie (poniżej
+    ok. 100 znaków), którego języka nie da się wiarygodnie rozpoznać —
+    przeniesienie dodaje wtedy streszczenie ze źródła obok. Tak samo,
+    gdy teksty nie są do siebie podobne (np. krótki opis zamiast
+    streszczenia, streszczenie dwujęzyczne) — nic nie jest zastępowane.
+
+    Zastąpienie streszczenia robi się tylko na tym ekranie — strzałka
+    „← ustaw” w komparatorze publikacji PBN streszczenia bez języka nie
+    zastępuje, tylko odsyła tutaj.
+- **OpenAccess: data udostępnienia** to jeden wiersz dla pełnej daty
+  albo samego miesiąca i roku (np. „11.2026”), zależnie od tego, co podaje
+  PBN. Przeniesienie ustawia tę postać, którą ma PBN, a drugą czyści —
+  rekord nie może mieć naraz pełnej daty oraz miesiąca i roku.
 - **Adres WWW** trafia do pola „Adres WWW (płatny dostęp)”. Adresu
   w serwisie doi.org nie da się przenieść — numer DOI ma swoje pole.
 - Wartości, której BPP nie przyjmie (np. za długiej), nie da się zaznaczyć;
@@ -98,6 +138,9 @@ tabelą widać, z kiedy są pokazywane dane, i przycisk odświeżenia:
 - **PBN**: „Dane z lokalnej kopii PBN z (data)” — kopii pobieranej przy
   synchronizacji z PBN. **„🔄 Odśwież z PBN”** pobiera aktualny stan tej
   jednej publikacji (wszystkie wersje) i zapisuje go w lokalnej kopii.
+  Jeśli jesteś zalogowany do PBN, przy okazji sprawdza też, która wersja
+  jest przypięta na profilu instytucji; bez logowania pokazuje o tym
+  komunikat, a oznaczenie zostaje takie, jak przy ostatniej wysyłce do PBN.
 
 Odświeżenie to jedno krótkie zapytanie. Gdy źródło nie odpowiada, zostają
 dane pobrane wcześniej, a na górze strony jest o tym komunikat.
@@ -117,8 +160,14 @@ z **różnymi** numerami ORCID (albo identyfikatorami PBN) i osoby o różnych
 pełnych imionach (Jan i Jerzy) nigdy nie są uznawane za tę samą — nawet
 przy tym samym nazwisku i inicjale. Gdy źródło podaje sam inicjał, a w
 rekordzie jest kilku autorów o tym nazwisku i inicjale, osoba dostaje
-wynik **„do sprawdzenia”** — rozstrzygnij to w formularzu rekordu. Przy pracach z bardzo długą listą autorów pokazywane są same
-różnice.
+wynik **„do sprawdzenia”** — rozstrzygnij to w formularzu rekordu.
+„Do sprawdzenia” dostaje też osoba, której nazwisko i pełne imię się
+zgadzają, ale PBN podaje inny identyfikator osoby niż zapisany u autora
+w BPP. Jeśli w BPP jest osobny rekord autora z identyfikatorem podanym
+przez PBN, wiersz pokazuje go z linkiem do **deduplikatora autorów** —
+zwykle to ten sam człowiek zapisany w BPP dwa razy; po scaleniu
+(zob. [Duplikaty autorów](duplikaty.md)) osoba będzie zgodna. Przy pracach
+z bardzo długą listą autorów pokazywane są same różnice.
 
 ### Dodawanie brakujących autorów {#brakujacy-autorzy}
 
@@ -152,7 +201,9 @@ rekordu”).
 PBN przechowuje historię wersji każdej publikacji. W porównaniu z PBN nad
 tabelą jest lista **„Wersje tej publikacji w PBN”**: data każdej wersji
 i oznaczenia **„najnowsza w PBN”** oraz **„przypięta na profilu
-instytucji”**.
+instytucji”**. Wersję przypiętą BPP zna z ostatniej wysyłki rekordu do PBN
+(albo z „Odśwież z PBN” po zalogowaniu do PBN); jeśli rekordu jeszcze nie
+wysyłano — z danych profilu instytucji pobranych przy synchronizacji z PBN.
 
 - Domyślnie porównanie pokazuje wersję **przypiętą na profilu instytucji**,
   a gdy profil żadnej nie wskazuje — **najnowszą**.
@@ -189,4 +240,4 @@ PBN nie podaje, kto utworzył daną wersję — na liście jest tylko data.
 | „Nie przeniesiono, bo rekord albo dane w źródle zmieniły się od podglądu…” | Otwórz porównanie jeszcze raz i zaznacz pola ponownie. |
 | „Nic nie zmieniono: od otwarcia porównania zmienił się numer DOI / odpowiednik w PBN…” | Ktoś w międzyczasie zmienił DOI albo odpowiednik w PBN rekordu — porównanie dotyczyło innej publikacji. Otwórz je jeszcze raz. |
 | „Nie ma już takiej wersji tej publikacji w PBN…” | Wybierz inną wersję z listy. |
-| „Tego języka / tej licencji nie ma w słowniku…” | Dopisz pozycję w słowniku BPP albo ustaw pole ręcznie w rekordzie. |
+| „Tego języka / tej licencji / tej wartości nie ma w słowniku…” | Dopisz pozycję w słowniku BPP albo ustaw pole ręcznie w rekordzie. |

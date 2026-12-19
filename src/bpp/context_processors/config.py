@@ -51,10 +51,14 @@ def bpp_configuration(request):
     # dołączany w bare.html poza {% compress %}. Bez zapisanego motywu —
     # motyw domyślny.
     motyw_wlasny_url = None
+    # Motyw sprzed przełącznika języka (FD 669) — bare.html dokłada wygląd
+    # domyślny przełącznika, dopóki motyw nie zostanie przebudowany.
+    motyw_bez_przelacznika_jezyka = False
     if theme == MOTYW_WLASNY:
         skrot = MotywWlasny.skrot_dla(uczelnia.pk) if uczelnia else None
         if skrot:
             motyw_wlasny_url = reverse("bpp:motyw_wlasny_css", args=(skrot,))
+            motyw_bez_przelacznika_jezyka = MotywWlasny.bez_przelacznika_jezyka(skrot)
         else:
             theme = settings.THEME_NAME
 
@@ -69,17 +73,12 @@ def bpp_configuration(request):
         and moze_konfigurowac_wyglad(user)
     ) or bool(getattr(request, "podglad_motywu", False))
 
-    # Przycisk UserWay: zastosowany motyw z konfiguratora może go wyłączyć.
-    # W podglądzie i przymiarce skrypt zostaje — przycisk chowa CSS motywu,
-    # więc przełącznik działa na żywo.
-    userway_wlaczony = True
-    if theme == MOTYW_WLASNY and uczelnia and not podglad_motywu:
-        userway_wlaczony = MotywWlasny.userway_dla(uczelnia.pk)
-
     # Przymiarka (tylko ta sesja obsługi) wygrywa z motywem uczelni.
     przymiarka = przymiarka_aktywna(request) if request is not None else None
     if przymiarka:
         motyw_wlasny_url = reverse("bpp:motyw_przymiarka_css", args=(przymiarka,))
+        # Przymiarkę buduje bieżący SCSS — przełącznik zna.
+        motyw_bez_przelacznika_jezyka = False
 
     return {
         "TRYB_KOLOROW_PRZELACZNIK": przelacznik_trybu_kolorow(
@@ -87,10 +86,6 @@ def bpp_configuration(request):
         ),
         "TRYB_KOLOROW_DOMYSLNY": tryb_kolorow_domyslny(theme, uczelnia),
         "PODGLAD_MOTYWU": podglad_motywu,
-        # Ramki podglądu konfiguratora poza pierwszą — bez widgetu UserWay
-        # (zewnętrzny skrypt w każdej ramce to dużo danych i pracy przeglądarki).
-        "PODGLAD_BEZ_USERWAY": podglad_motywu and "bez_userway" in request.GET,
-        "USERWAY_WLACZONY": userway_wlaczony or bool(przymiarka),
         # Link „Konfigurator wyglądu” w menu „redagowanie” (top_bar.html).
         "MOZE_KONFIGUROWAC_WYGLAD": SimpleLazyObject(
             lambda: moze_konfigurowac_wyglad(user)
@@ -110,6 +105,7 @@ def bpp_configuration(request):
         "PRZYMIARKA_MOTYWU": bool(przymiarka) and not podglad_motywu,
         "FAVICON_WERSJA": favicon_wersja(),
         "MOTYW_WLASNY_URL": motyw_wlasny_url,
+        "MOTYW_BEZ_PRZELACZNIKA_JEZYKA": motyw_bez_przelacznika_jezyka,
         "THEME_NAME": "scss/" + theme + ".css",
         "THEME_NAME_RAW": theme,
         "ENABLE_NEW_REPORTS": settings.ENABLE_NEW_REPORTS,

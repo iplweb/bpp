@@ -14,6 +14,9 @@ from django.db import models
 # Wartość ``Uczelnia.theme_name`` oznaczająca motyw z konfiguratora.
 MOTYW_WLASNY = "app-wlasny"
 
+# Klasa, którą ma CSS każdego motywu zbudowanego z _przelacznik-jezyka.scss.
+ZNACZNIK_PRZELACZNIKA_JEZYKA = "bpp-jezyk__wnetrze"
+
 
 def _klucz_cache(uczelnia_id):
     return f"bpp:motyw_wlasny:skrot:{uczelnia_id}"
@@ -21,10 +24,6 @@ def _klucz_cache(uczelnia_id):
 
 def _klucz_cache_trybu(uczelnia_id):
     return f"bpp:motyw_wlasny:tryb:{uczelnia_id}"
-
-
-def _klucz_cache_userway(uczelnia_id):
-    return f"bpp:motyw_wlasny:userway:{uczelnia_id}"
 
 
 class MotywWlasny(models.Model):
@@ -77,7 +76,6 @@ class MotywWlasny(models.Model):
         super().save(*args, **kwargs)
         cache.delete(_klucz_cache(self.uczelnia_id))
         cache.delete(_klucz_cache_trybu(self.uczelnia_id))
-        cache.delete(_klucz_cache_userway(self.uczelnia_id))
 
     @classmethod
     def skrot_dla(cls, uczelnia_id):
@@ -92,6 +90,26 @@ class MotywWlasny(models.Model):
             ) or ""
             cache.set(klucz, skrot, 3600)
         return skrot or None
+
+    @classmethod
+    def bez_przelacznika_jezyka(cls, skrot):
+        """Czy CSS o tym skrócie powstał przed przełącznikiem języka (FD 669).
+
+        Taki motyw nie ma reguł ``.bpp-jezyk__…``, więc bare.html dokłada mu
+        wygląd domyślny (scss/przelacznik-jezyka-domyslny.css) do czasu
+        przebudowy (``odswiez_motywy``, „Zastosuj”). Klucz cache to skrót CSS,
+        więc nowy CSS sam dostaje nową odpowiedź."""
+        klucz = f"bpp:motyw_wlasny:bez_jezyka:{skrot}"
+        wynik = cache.get(klucz)
+        if wynik is None:
+            # Sprawdza baza — bez przesyłania ~300 KB CSS-a do aplikacji.
+            wynik = (
+                cls.objects.filter(skrot=skrot)
+                .exclude(css__contains=ZNACZNIK_PRZELACZNIKA_JEZYKA)
+                .exists()
+            )
+            cache.set(klucz, wynik, 3600)
+        return wynik
 
     @classmethod
     def tryb_kolorow_dla(cls, uczelnia_id):
@@ -110,23 +128,6 @@ class MotywWlasny(models.Model):
             tryb = (konfig or {}).get("tryb_kolorow") or ""
             cache.set(klucz, tryb, 3600)
         return tryb or None
-
-    @classmethod
-    def userway_dla(cls, uczelnia_id):
-        """Czy zastosowany motyw pokazuje przycisk UserWay (domyślnie tak,
-        także bez motywu) — z cache."""
-        klucz = _klucz_cache_userway(uczelnia_id)
-        wlaczony = cache.get(klucz)
-        if wlaczony is None:
-            konfig = (
-                cls.objects.filter(uczelnia_id=uczelnia_id)
-                .exclude(css="")
-                .values_list("konfig", flat=True)
-                .first()
-            )
-            wlaczony = (konfig or {}).get("userway", True) is not False
-            cache.set(klucz, wlaczony, 3600)
-        return wlaczony
 
 
 # Ile ostatnich zastosowanych wersji trzymamy na uczelnię (konfig z obrazkami

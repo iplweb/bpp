@@ -1,6 +1,6 @@
-{% extends "base.html" %}{% load static %}
+{% extends "base.html" %}{% load static i18n %}
 
-{% block extratitle %}Importer publikacji{% endblock %}
+{% block extratitle %}{% translate "Importer publikacji" %}{% endblock %}
 
 {% block breadcrumbs-html %}
     <div id="breadcrumbs-wrapper"
@@ -17,14 +17,14 @@
                     {% if session %}
                         <li>
                             <a href="{% url 'importer_publikacji:index' %}">
-                                Importer publikacji
+                                {% translate "Importer publikacji" %}
                             </a>
                         </li>
                         <li>
                             {{ session.normalized_data.title|truncatechars:60 }}
                         </li>
                     {% else %}
-                        <li>Importer publikacji</li>
+                        <li>{% translate "Importer publikacji" %}</li>
                     {% endif %}
                 </ul>
             </div>
@@ -35,19 +35,7 @@
 {% block extrahead %}
     {{ block.super }}
     <style>
-    @keyframes wizardFadeIn {
-        from {
-            opacity: 0;
-            transform: translateY(8px);
-        }
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    }
-    #importer-wizard > .callout {
-        animation: wizardFadeIn 0.3s ease-out;
-    }
+    /* Przejście między krokami: przejscia_krokow.js + _wizard_forms.scss. */
     /* Kółko na czas żądania, które zmienia krok kreatora. */
     @keyframes wizardSpin { to { transform: rotate(360deg); } }
     #importer-wizard.wizard-laduje {
@@ -84,7 +72,13 @@
             data-prefiks="{% url 'importer_publikacji:index' %}"></script>
     {# HTMX self-hostowany — bez zależności od zewnętrznego CDN-a. #}
     <script src="{% static 'liveops/vendor/htmx.min.js' %}"></script>
+    <script src="{% static 'importer_publikacji/js/przejscia_krokow.js' %}"></script>
     <script>
+    // Teksty błędów w języku strony: atrybuty data-* #importer-wizard.
+    function tekstBledu(klucz) {
+        var wizard = document.getElementById('importer-wizard');
+        return (wizard && wizard.dataset[klucz]) || '';
+    }
     function showWizardError(msg) {
         var wizard = document.getElementById(
             'importer-wizard'
@@ -136,16 +130,15 @@
     document.addEventListener('htmx:responseError',
         function(e) {
             showWizardError(
-                'Błąd serwera ('
-                + e.detail.xhr.status
-                + '). Sprawdź logi serwera.'
+                tekstBledu('bladSerwera')
+                    .replace('{status}', e.detail.xhr.status)
             );
         }
     );
     document.addEventListener('htmx:sendError',
         function() {
             showWizardError(
-                'Błąd połączenia z serwerem.'
+                tekstBledu('bladPolaczenia')
             );
         }
     );
@@ -153,8 +146,9 @@
         function(e) {
             if (e.detail.target.id !== 'importer-wizard')
                 return;
+            // Zakładki kroków stoją nad nagłówkiem kroku — przewijamy do nich.
             var heading = e.detail.target
-                .querySelector('h4')
+                .querySelector('.importer-kroki, h4')
                 || e.detail.target;
             setTimeout(function() {
                 window.bpp.scrollToVisible(heading);
@@ -170,11 +164,13 @@
     {# Forward HTMX pyta serwer o pełną stronę (patrz _is_htmx_partial), #}
     {# zamiast przywracać nieświeży snapshot z zainicjowanym select2 #}
     {# (co dawało zduplikowany „drugi select"). #}
-    <div id="wizard-kolko" role="status" aria-label="Ładowanie"></div>
+    <div id="wizard-kolko" role="status" aria-label="{% translate 'Ładowanie' %}"></div>
     {# Postęp wysyłania pliku PDF i stan „analizuję” (pdf_drop_importer.js). #}
     {# Poza #importer-wizard, który na czas żądania jest przygaszony. #}
     <div id="importer-pdf-postep" role="status" aria-live="polite" hidden></div>
-    <div id="importer-wizard" hx-history="false">
+    <div id="importer-wizard" hx-history="false"
+         data-blad-serwera="{% translate 'Błąd serwera ({status}). Sprawdź logi serwera.' %}"
+         data-blad-polaczenia="{% translate 'Błąd połączenia z serwerem.' %}">
         {% include step_template %}
     </div>
 

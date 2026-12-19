@@ -88,9 +88,9 @@ from django.core.cache import cache
 from django.db import transaction
 from django.http import HttpResponse, HttpResponseNotModified
 from django.utils.cache import patch_cache_control
-from django.utils.translation import get_language
 
 from django_bpp.csp import NAGLOWEK_DODATKOW
+from django_bpp.jezyk import jezyk_do_klucza_cache
 from django_bpp.minifikacja import ZMINIFIKOWANA, minifikuj_odpowiedz
 
 logger = logging.getLogger(__name__)
@@ -316,7 +316,8 @@ def _klucz(request):
             # dwa wpisy na tę samą stronę (marnotrawstwo, nie wyciek).
             request.get_host().lower(),
             _stan_zgody(request),
-            get_language() or "",
+            # Język; dla „en” z wersją tłumaczeń z panelu (FD 669).
+            jezyk_do_klucza_cache(),
             request.method,
             request.get_full_path(),
         ]

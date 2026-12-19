@@ -41,18 +41,25 @@ rekordów przez redaktora.
   załączniki. Przy braku plików powstaje sam rekord metadanowy.
 - Ponowna wysyłka **aktualizuje** istniejący rekord w DSpace (a nie
   tworzy duplikatu) i uzgadnia załączniki (dogrywa nowe, usuwa skasowane).
+- Przeniesienie pracy do **kosza** wycofuje jej rekord z repozytorium
+  (nie kasuje go), a przywrócenie z kosza przywraca go w repozytorium.
+  Pracy w koszu nie da się wysłać ponownie. Szczegóły:
+  [Integracja z DSpace](../administrator/integracja-dspace.md#kosz-wycofanie-z-repozytorium).
 
 ## Statusy w podsumowaniu
 
-Po wysyłce synchronicznej zobaczysz podsumowanie per uczelnia:
+Po wysyłce synchronicznej zobaczysz podsumowanie, np. „DSpace — wysłano: 2,
+zaktualizowano: 1. Kolekcje: Artykuły — 3 prace; English publications —
+1 praca”. Lista kolekcji obejmuje prace wysłane i zaktualizowane: kolekcję
+główną (z mapowania charakteru) i kolekcje dodatkowe z reguł kolekcji.
 
 | Status | Znaczenie |
 |---|---|
-| **wyslano** | Utworzono nowy rekord w DSpace. |
+| **wysłano** | Utworzono nowy rekord w DSpace. |
 | **zaktualizowano** | Zaktualizowano istniejący rekord. |
-| **bez_zmian** | Dane i pliki identyczne jak ostatnio — nic nie wysłano. |
-| **pominieto** | Wysyłka pominięta; obok podany powód (np. brak mapowania dla charakteru, uczelnia bez aktywnego DSpace). |
-| **blad** | Wystąpił błąd; szczegóły zapisane przy rekordzie. |
+| **bez zmian** | Dane i pliki identyczne jak ostatnio — nic nie wysłano. |
+| **pominięto** | Wysyłka pominięta; obok podany powód (np. brak mapowania dla charakteru, uczelnia bez aktywnego DSpace). |
+| **błąd** | Wystąpił błąd; szczegóły zapisane przy rekordzie. |
 
 ## Link „zobacz w repozytorium"
 
@@ -62,7 +69,8 @@ w repozytorium:
 - na stronie edycji rekordu — sekcja **„Repozytorium DSpace"**,
 - na **publicznej** stronie szczegółów rekordu — w karcie „Linki
   zewnętrzne" jako **„Repozytorium DSpace"** (widoczny dla wszystkich
-  odwiedzających),
+  odwiedzających; etykietę i kolejność linków można zmienić — patrz
+  [Linki zewnętrzne na stronie pracy](uczelnia.md#linki-zewnetrzne)),
 - w dzienniku **DSpace API → Informacje o wysłaniu do DSpace** (dostęp
   administracyjny).
 

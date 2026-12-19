@@ -1,8 +1,8 @@
 """Ekstrakcja danych z bloków Schema.org JSON-LD osadzonych w HTML."""
 
-import json
-
 from bs4 import BeautifulSoup
+
+from bpp.util.bezpieczny_http import wczytaj_json
 
 from .parsers import _clean_doi, _parse_author_name, _parse_year
 
@@ -13,8 +13,8 @@ def _extract_schema_jsonld(soup: BeautifulSoup) -> dict:
     scripts = soup.find_all("script", attrs={"type": "application/ld+json"})
     for script in scripts:
         try:
-            data = json.loads(script.string or "")
-        except (json.JSONDecodeError, TypeError):
+            data = wczytaj_json(script.string or "")
+        except (ValueError, TypeError):
             continue
 
         items = data if isinstance(data, list) else [data]
@@ -32,12 +32,7 @@ def _process_schema_items(items: list, result: dict) -> bool:
     for item in items:
         if not isinstance(item, dict):
             continue
-        item_type = item.get("@type", "")
-        if isinstance(item_type, list):
-            type_str = " ".join(item_type)
-        else:
-            type_str = str(item_type)
-        if "Article" not in type_str:
+        if "Article" not in _typ_jako_napis(item.get("@type", "")):
             continue
 
         _extract_schema_title(result, item)
@@ -52,6 +47,13 @@ def _process_schema_items(items: list, result: dict) -> bool:
         return True  # Found article
 
     return False
+
+
+def _typ_jako_napis(item_type) -> str:
+    """``@type`` jako napis; lista może zawierać cokolwiek (liczby, obiekty)."""
+    if isinstance(item_type, list):
+        return " ".join(str(t) for t in item_type)
+    return str(item_type)
 
 
 def _extract_schema_title(result: dict, item: dict) -> None:
@@ -79,7 +81,7 @@ def _extract_schema_authors(result: dict, item: dict) -> None:
                         "given": given,
                     }
                 )
-            elif name:
+            elif isinstance(name, str) and name:
                 authors.append(_parse_author_name(name))
         elif isinstance(a, str) and a:
             authors.append(_parse_author_name(a))

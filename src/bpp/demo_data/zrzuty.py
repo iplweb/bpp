@@ -1,7 +1,7 @@
 """Obiekty danych demo, które pokazują zrzuty ekranu dokumentacji.
 
-Wspólne dla skryptów przygotowujących dane (``bin/docs-demo-*.py``) i dla
-scenariuszy zrzutów (``bin/docs-screenshots.py``, który pobiera słownik
+Wspólne dla skryptów przygotowujących dane (``bin/zrzuty/dane/*.py``) i dla
+scenariuszy zrzutów (``bin/zrzuty/docs-screenshots.py``, który pobiera słownik
 :func:`obiekty` poleceniem ``manage.py obiekty_demo_zrzutow``). Dzięki temu
 skrypt przygotowujący dane i scenariusz zrzutu wybierają TEN SAM obiekt.
 
@@ -14,7 +14,7 @@ i czasopism zależą od puli nazw motywu i ``--seed``):
   zawsze; Aleksandra Billewicz — przez konto ``olenka``,
 - poza tym pierwsze alfabetycznie obiekty spełniające warunek (przy remisie
   niższe pk),
-- obiekty tworzone przez skrypty ``docs-demo-*`` — po tym, co skrypt
+- obiekty tworzone przez skrypty ``bin/zrzuty/dane/*.py`` — po tym, co skrypt
   ustawia (ISSN z wykazu, ORCID, stały tytuł).
 
 Brak potrzebnych danych kończy się ``SystemExit`` z czytelnym komunikatem.
@@ -38,8 +38,8 @@ from bpp.models import (
 INSTRUKCJA = "wygeneruj dane wg docs/deweloper/zrzuty-ekranu.md"
 
 # Czasopisma z wymyślonego wykazu ministerialnego (WYKAZ_DEMO_WIERSZE
-# w bin/docs-screenshots.py) — bez „Hippologii Stepowej”, której celowo
-# w BPP nie ma. bin/docs-demo-import-list-ministerialnych.py nadaje te nazwy
+# w bin/zrzuty/docs-screenshots.py) — bez „Hippologii Stepowej”, której celowo
+# w BPP nie ma. bin/zrzuty/dane/import-list-ministerialnych.py nadaje te nazwy
 # i ISSN-y kolejnym alfabetycznie czasopismom spoza wykazu.
 ZRODLA_Z_WYKAZU = [
     ("Acta Sarmackie", "6746-8071"),
@@ -52,11 +52,11 @@ ZRODLA_Z_WYKAZU = [
 ISSN_ACTA_SARMACKIE = "6746-8071"
 ISSN_FOLIA_KRESOWE = "7109-3248"
 
-# Rekord czasopisma z PBN, który bin/docs-demo-duplikaty.py podpina do
+# Rekord czasopisma z PBN, który bin/zrzuty/dane/duplikaty.py podpina do
 # zdublowanego czasopisma (rozpoznajemy po nim oryginał).
 MONGO_ID_ZDUBLOWANEGO_ZRODLA = "5e709189878c28a04737dc6f"
 
-# Tytuł pracy z 2027 r. tworzonej przez bin/docs-demo-nowy-rok.py.
+# Tytuł pracy z 2027 r. tworzonej przez bin/zrzuty/dane/nowy-rok.py.
 TYTUL_PRACY_2027 = "Fortele Zagłoby w nowym okresie ewaluacji"
 
 # Osoby spoza BPP do plików importu: pierwsza z listy, której nie ma w bazie.
@@ -179,11 +179,11 @@ def imiennicy(nazwisko, imiona):
 
 
 def autor_z_imiennikiem():
-    """Autor do przemapowania prac (bin/docs-demo-przemapowanie-prac-autora.py).
+    """Autor do przemapowania prac (bin/zrzuty/dane/przemapowanie-prac-autora.py).
 
     Pierwsze alfabetycznie imię i nazwisko noszone przez co najmniej dwie
     osoby (bez Michała Wołodyjowskiego — jego duplikaty tworzy
-    bin/docs-demo-duplikaty.py); spośród nich osoba z największą liczbą prac
+    bin/zrzuty/dane/duplikaty.py); spośród nich osoba z największą liczbą prac
     w czasopismach (przy remisie: niższe pk).
     """
     for nazwisko, imiona in grupy_imiennikow():
@@ -257,7 +257,7 @@ def autorzy_pomocniczy():
 
 def import_pracownikow():
     """Osoby do wymyślonego pliku importu pracowników (scenariusz
-    ``import-pracownikow``; bin/docs-demo-admin-import-pracownikow.py zostawia
+    ``import-pracownikow``; bin/zrzuty/dane/admin-import-pracownikow.py zostawia
     „Zarządzaj automatycznie” tylko na tej jednostce).
 
     - jednostka = obecna jednostka Heleny Kurcewicz (pierwsza osoba pliku),
@@ -335,7 +335,7 @@ def zrodlo_po_issn(issn):
     if z is None:
         brak(
             f"czasopismo o ISSN {issn} (uruchom "
-            "bin/docs-demo-import-list-ministerialnych.py)"
+            "bin/zrzuty/dane/import-list-ministerialnych.py)"
         )
     return z
 
@@ -353,7 +353,7 @@ def issn_zdublowane():
 
 
 def zrodlo_do_zdublowania():
-    """Czasopismo z największą liczbą prac (bin/docs-demo-duplikaty.py) — bez
+    """Czasopismo z największą liczbą prac (bin/zrzuty/dane/duplikaty.py) — bez
     czasopism z wykazu ministerialnego, żeby duplikat nie zmieniał zrzutów
     importu wykazu."""
     z = (
@@ -370,17 +370,17 @@ def zrodlo_do_zdublowania():
 
 
 def zrodla_zdublowane():
-    """(oryginał, duplikat) utworzone przez bin/docs-demo-duplikaty.py."""
+    """(oryginał, duplikat) utworzone przez bin/zrzuty/dane/duplikaty.py."""
     org = Zrodlo.objects.filter(pbn_uid_id=MONGO_ID_ZDUBLOWANEGO_ZRODLA).first()
     if org is None:
-        brak("zdublowane czasopismo (uruchom bin/docs-demo-duplikaty.py)")
+        brak("zdublowane czasopismo (uruchom bin/zrzuty/dane/duplikaty.py)")
     dup = (
         Zrodlo.objects.filter(issn=org.issn, nazwa=org.nazwa.upper())
         .exclude(pk=org.pk)
         .first()
     )
     if dup is None:
-        brak("duplikat czasopisma (uruchom bin/docs-demo-duplikaty.py)")
+        brak("duplikat czasopisma (uruchom bin/zrzuty/dane/duplikaty.py)")
     return org, dup
 
 
@@ -389,7 +389,7 @@ def zrodla_zdublowane():
 
 def wolodyjowski():
     """„Michał Wołodyjowski” z ORCID — główny rekord
-    z bin/docs-demo-duplikaty.py."""
+    z bin/zrzuty/dane/duplikaty.py."""
     g = (
         Autor.objects.filter(nazwisko="Wołodyjowski", imiona="Michał")
         .exclude(orcid=None)
@@ -397,12 +397,12 @@ def wolodyjowski():
         .first()
     )
     if g is None:
-        brak("Michał Wołodyjowski z ORCID (uruchom bin/docs-demo-duplikaty.py)")
+        brak("Michał Wołodyjowski z ORCID (uruchom bin/zrzuty/dane/duplikaty.py)")
     return g
 
 
 def autor_do_zdublowania():
-    """Autor, z którego bin/docs-demo-duplikaty.py robi „Michała
+    """Autor, z którego bin/zrzuty/dane/duplikaty.py robi „Michała
     Wołodyjowskiego” — nie autor obowiązkowy motywu (tych pokazują inne
     zrzuty)."""
     g = (
@@ -460,12 +460,12 @@ def rekord_ze_slotami(a):
         .first()
     )
     if r is None:
-        brak(f"praca autora {a} z policzonymi slotami (bin/docs-demo-sloty.py)")
+        brak(f"praca autora {a} z policzonymi slotami (bin/zrzuty/dane/sloty.py)")
     return r
 
 
 def rekord_oswiadczen():
-    """Praca z 2023 r. z dyscypliną Andrzeja Kmicica (bin/docs-demo-oswiadczenia.py):
+    """Praca z 2023 r. z dyscypliną Andrzeja Kmicica (bin/zrzuty/dane/oswiadczenia.py):
     pierwsza (po pk) praca trzech autorów, w której jest drugi; gdy takiej nie
     ma — pierwsza, w której jest drugi lub dalszy. Zwraca (praca, indeks
     Kmicica wśród autorów pracy)."""
@@ -492,7 +492,7 @@ def rekord_oswiadczen():
 def _dyscypliny_zgodne(rekord):
     """Czy każdy autor z dyscypliną ma ją (albo subdyscyplinę) przypisaną na
     rok pracy — inaczej formularz pracy nie da się zapisać (rozbieżności
-    tworzy np. bin/docs-demo-rozbieznosci-dyscyplin.py)."""
+    tworzy np. bin/zrzuty/dane/rozbieznosci-dyscyplin.py)."""
     from bpp.models import Autor_Dyscyplina
 
     for wa in rekord.autorzy_set.exclude(dyscyplina_naukowa=None):
@@ -530,11 +530,11 @@ def rekord_pbn():
     for r in kandydaci:
         if _dyscypliny_zgodne(r):
             return r
-    brak("artykuł z 2024 r. z autorem z dyscypliną (bin/docs-demo-sloty.py)")
+    brak("artykuł z 2024 r. z autorem z dyscypliną (bin/zrzuty/dane/sloty.py)")
 
 
 def prace_pbn():
-    """Prace z lat 2023–2024, z których bin/docs-demo-pbn.py robi kolejkę
+    """Prace z lat 2023–2024, z których bin/zrzuty/dane/pbn.py robi kolejkę
     wysyłki do PBN (pierwsze po pk): (16 artykułów, 3 prace zwarte)."""
     from bpp.models import Wydawnictwo_Zwarte
 
@@ -565,14 +565,14 @@ def rekord_czasopisma(zrodlo, rok):
 def praca_2027():
     r = Wydawnictwo_Ciagle.objects.filter(tytul_oryginalny=TYTUL_PRACY_2027).first()
     if r is None:
-        brak("praca z 2027 r. (uruchom bin/docs-demo-nowy-rok.py)")
+        brak("praca z 2027 r. (uruchom bin/zrzuty/dane/nowy-rok.py)")
     return r
 
 
 def liczba_n_autorzy(dyscyplina, ile, lata=range(2022, 2026)):
     """Pierwsi (po pk) autorzy z ``dyscyplina`` w każdym roku z ``lata``,
     liczeni do N (aktualna jednostka skupia pracowników). Po pk, nie
-    alfabetycznie: bin/docs-demo-duplikaty.py zmienia jednemu autorowi
+    alfabetycznie: bin/zrzuty/dane/duplikaty.py zmienia jednemu autorowi
     nazwisko, a wybór ma być ten sam przed tym skryptem i po nim. Bez autorów
     obowiązkowych motywu — ich pokazują inne zrzuty (np. Aleksandra Billewicz
     na pół etatu zmieniłaby jej stronę i raporty)."""
@@ -590,12 +590,12 @@ def liczba_n_autorzy(dyscyplina, ile, lata=range(2022, 2026)):
     if len(wynik) < ile:
         brak(
             f"{ile} autorów z dyscypliną „{dyscyplina}” w latach "
-            f"{lata.start}-{lata.stop - 1} (z krokiem bin/docs-demo-sloty.py)"
+            f"{lata.start}-{lata.stop - 1} (z krokiem bin/zrzuty/dane/sloty.py)"
         )
     return wynik
 
 
-# bin/docs-demo-liczba-n-faq.py: (dyscyplina, ilu autorów, lata). Osoby
+# bin/zrzuty/dane/liczba-n-faq.py: (dyscyplina, ilu autorów, lata). Osoby
 # „biotechnologii” wybieramy po latach 2024–2025, bo skrypt usuwa pierwszej
 # z nich lata 2022–2023 („zatrudniona od 2024”) — ta sama reguła wskazuje ją
 # więc i przed, i po zmianach skryptu.
@@ -616,11 +616,11 @@ def imiennicy_w_sieci(a):
             return imiona, nazwisko
     brak(
         f"dwie osoby o tym samym imieniu i nazwisku w sieci powiązań {a} "
-        "(bin/docs-demo-powiazania-autorow.py)"
+        "(bin/zrzuty/dane/powiazania-autorow.py)"
     )
 
 
-# --- duplikaty publikacji (bin/docs-demo-duplikaty-publikacji.py) -------------
+# --- duplikaty publikacji (bin/zrzuty/dane/duplikaty-publikacji.py) -------------
 
 ROK_DUPLIKATOW_PUBLIKACJI = 2024
 
@@ -641,7 +641,7 @@ def _z_autorami(qs, ile):
 
 
 def duplikaty_publikacji():
-    """Prace z 2024 r., które bin/docs-demo-duplikaty-publikacji.py wprowadza
+    """Prace z 2024 r., które bin/zrzuty/dane/duplikaty-publikacji.py wprowadza
     drugi raz: pierwsze alfabetycznie (po tytule) spełniające warunek. Reguły
     wskazują te same prace także po uruchomieniu skryptu (kopie mają mniej
     autorów albo wyższe pk)."""
@@ -708,7 +708,7 @@ def zgloszenie_artykulu():
 
 def zgloszenie_ksiazki():
     """Zgłoszenie monografii „do obsługi” (pierwsze alfabetycznie);
-    bin/docs-demo-obsluga-zgloszen.py dokłada mu plik PDF i usuwa adres WWW."""
+    bin/zrzuty/dane/obsluga-zgloszen.py dokłada mu plik PDF i usuwa adres WWW."""
     Z = _zgloszenia()
     z = _do_obslugi().filter(rodzaj_zglaszanej_publikacji=Z.Rodzaje.MONOGRAFIA).first()
     if z is None:
@@ -776,7 +776,7 @@ def slowo_tytulow():
     brak("słowo wspólne dla tytułów prac w czasopismach i książek")
 
 
-# Konta demo z docs/deweloper/zrzuty-ekranu.md i skryptów docs-demo-*.
+# Konta demo z docs/deweloper/zrzuty-ekranu.md i skryptów bin/zrzuty/dane/*.py.
 KONTA_DEMO = ("olenka", "krystyna", "skrzetuski", "zagloba")
 
 # Okres ewaluacji pokazywany na zrzutach (liczba N, metryki, optymalizacja,
@@ -816,7 +816,7 @@ def slowo_do_wyszukania(a):
     )
 
 
-# --- dla bin/docs-screenshots.py ---------------------------------------------
+# --- dla bin/zrzuty/docs-screenshots.py ---------------------------------------------
 
 
 def _autor(a):

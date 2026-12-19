@@ -29,7 +29,7 @@ from ._pubmed_provider_samples import (
     odpowiedz,
 )
 
-_GET = "importer_publikacji.providers.pubmed.requests.get"
+_GET = "bpp.util.bezpieczny_http._wyslij_get"
 
 
 # --- Rejestracja i identyfikatory ---------------------------------------------

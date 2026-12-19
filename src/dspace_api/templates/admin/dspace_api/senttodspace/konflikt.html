@@ -1,0 +1,69 @@
+{% extends "admin/base_site.html" %}
+{% load i18n admin_urls %}
+{# Podgląd różnic między tym, co BPP wysłało, a bieżącym stanem itemu w DSpace. #}
+{# Nadpisanie wymaga jawnego kliknięcia przycisku (POST z „potwierdz”). #}
+{% block breadcrumbs %}
+<ul class="grp-horizontal-list">
+    <li><a href="{% url 'admin:index' %}">{% trans "Home" %}</a></li>
+    <li><a href="{% url 'admin:dspace_api_senttodspace_changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a></li>
+    <li><a href="{{ url_rekordu }}">{{ original }}</a></li>
+    <li>Konflikt ze zmianami w DSpace</li>
+</ul>
+{% endblock %}
+{% block content %}
+<div class="g-d-c">
+    <fieldset class="module grp-module">
+        <h2>⚠️ Ktoś zmienił ten rekord w DSpace</h2>
+        <div class="grp-row">
+            <p class="grp-description">
+                Praca: <strong>{{ rekord|default:"(rekord BPP nie istnieje)" }}</strong> — {{ original.uczelnia }}.
+                {% if repozytorium_url %}<a href="{{ repozytorium_url }}" target="_blank" rel="noopener">🔗 Otwórz w repozytorium</a>{% endif %}
+            </p>
+            <p class="grp-description">
+                Wykryto {{ wykryto }}. Po ostatniej wysyłce z BPP w repozytorium zmieniono pola, którymi zarządza BPP.
+                BPP wstrzymało aktualizację, żeby nie skasować tych zmian. Eksporty automatyczne i masowe też nie
+                nadpiszą tego rekordu, dopóki konflikt trwa.
+            </p>
+            <p class="grp-description">
+                Masz dwie drogi: przenieś potrzebne poprawki z DSpace do BPP (wtedy po kolejnej wysyłce różnic
+                już nie będzie albo możesz bezpiecznie nadpisać) albo nadpisz rekord w DSpace danymi z BPP
+                — wtedy zmiany wprowadzone w DSpace w polach z tabeli przepadną.
+            </p>
+        </div>
+        <table>
+            <thead>
+                <tr>
+                    <th>Pole DSpace</th>
+                    <th>BPP wysłało ostatnio</th>
+                    <th>Obecnie w DSpace</th>
+                    <th>BPP chce wysłać</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for w in wiersze %}
+                <tr>
+                    <td><code>{{ w.pole }}</code></td>
+                    <td>{% for v in w.wyslane %}<div>{{ v }}</div>{% empty %}<em>(puste)</em>{% endfor %}</td>
+                    <td>{% for v in w.w_dspace %}<div><strong>{{ v }}</strong></div>{% empty %}<em>(puste)</em>{% endfor %}</td>
+                    <td>{% for v in w.do_wyslania %}<div>{{ v }}</div>{% empty %}<em>(puste — BPP usunie pole)</em>{% endfor %}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </fieldset>
+    {% if moze_nadpisac %}
+    <form action="" method="post">{% csrf_token %}
+        <div class="grp-module grp-submit-row grp-fixed-footer">
+            <ul>
+                <li class="grp-float-left"><a href="{{ url_rekordu }}" class="grp-button grp-cancel-link">Nie, wróć</a></li>
+                <li><input type="submit" name="potwierdz" value="Wyślij mimo zmian w DSpace (nadpisz)" class="grp-button grp-default" /></li>
+            </ul>
+        </div>
+    </form>
+    {% else %}
+    <div class="grp-module">
+        <div class="grp-row"><p class="grp-description">Nie masz uprawnień do wysyłania tego rekordu do DSpace — nadpisać może osoba z grupy eksportu do DSpace i prawem zmiany rekordu.</p></div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

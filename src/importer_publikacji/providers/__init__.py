@@ -1,6 +1,8 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 
+from django.utils.translation import gettext
+
 
 class InputMode:
     IDENTIFIER = "identifier"
@@ -129,8 +131,9 @@ class DataProvider(ABC):
         żeby od razu podpowiedzieć operatorowi, czego dane źródło wymaga
         (np. „CrossRef — wyszukiwanie po numerze DOI"). Wartość opcji
         (``value`` radia) pozostaje równa ``name`` — zmienia się tylko
-        tekst widoczny dla użytkownika."""
-        return self.name
+        tekst widoczny dla użytkownika. Nazwa w języku strony (FD#745);
+        nazwy bez tłumaczenia (np. „CrossRef”) zostają bez zmian."""
+        return gettext(self.name)
 
     @property
     def input_mode(self) -> str:

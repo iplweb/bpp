@@ -8,7 +8,7 @@ from mptt.fields import TreeForeignKey
 from mptt.models import MPTTModel
 
 from bpp import const
-from bpp.models.abstract import NazwaISkrot
+from bpp.models.abstract import NazwaAngielska, NazwaISkrot, SkrotAngielski
 
 NAZWY_PRIMO = [
     "",
@@ -85,7 +85,7 @@ CHARAKTER_OGOLNY_CHOICES = Choices(
 )
 
 
-class Charakter_Formalny(NazwaISkrot, MPTTModel):
+class Charakter_Formalny(NazwaISkrot, NazwaAngielska, SkrotAngielski, MPTTModel):
     denorm_always_skip = (
         "tree_id",
         "lft",

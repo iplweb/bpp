@@ -14,7 +14,7 @@ from favicon.models import Favicon, FaviconImg
 from flexible_reports import models as flexible_models
 from formdefaults.models import FormFieldRepresentation, FormRepresentation
 from multiseek.models import SearchForm
-from siteblog.models import Article
+from siteblog.models import Article, ArticleTranslation
 
 from bpp.const import (
     GR_EKSPORT_DSPACE,
@@ -38,6 +38,7 @@ from bpp.models import (
     Grant,
     Grant_Rekordu,
     Grupa_Pracownicza,
+    Identyfikator_Autora,
     Instytucja_Finansujaca,
     Jednostka,
     Jezyk,
@@ -54,6 +55,8 @@ from bpp.models import (
     Rodzaj_Zrodla,
     RodzajJednostki,
     Status_Korekty,
+    Tlumaczenie,
+    Typ_Identyfikatora_Autora,
     Typ_KBN,
     Typ_Odpowiedzialnosci,
     Tytul,
@@ -93,6 +96,8 @@ from dspace_api.models import (
     Mapowanie_DSpace,
     Odpowiednik_DSpace,
     Propozycja_Odpowiednika_DSpace,
+    Przeliczenie_Kolekcji_DSpace,
+    Regula_Kolekcji_DSpace,
     SentToDSpace,
 )
 from ewaluacja_common.models import Rodzaj_Autora
@@ -178,6 +183,8 @@ groups = {
         Kraj,
         Dyscyplina_Naukowa,
         Zewnetrzna_Baza_Danych,
+        # Słownik serwisów z profilami autorów (FD#708).
+        Typ_Identyfikatora_Autora,
         Grant,
         # Słownik grantodawców — jak ``Grant`` wypełniany raz i rzadko
         # zmieniany, nie przy okazji wprowadzania publikacji.
@@ -218,6 +225,8 @@ groups = {
         Zrodlo,
         Autor,
         Autor_Dyscyplina,
+        # Identyfikatory autora ze słownika typów (FD#708) — inline autora.
+        Identyfikator_Autora,
         Wydawnictwo_Ciagle,
         Wydawnictwo_Zwarte,
         Punktacja_Zrodla,
@@ -283,7 +292,17 @@ groups = {
         ModelAdminColumn,
         ModelAdmin,
     ],
-    "web": [Site, Favicon, FaviconImg, Article, Template],
+    # Tłumaczenia tekstów interfejsu z panelu (FD 669) — wygląd strony WWW,
+    # w menu „WWW”.
+    "web": [
+        Site,
+        Favicon,
+        FaviconImg,
+        Article,
+        ArticleTranslation,
+        Template,
+        Tlumaczenie,
+    ],
     "raporty": [
         flexible_models.Report,
         flexible_models.ReportElement,
@@ -303,6 +322,8 @@ groups = {
     # superuser.
     GR_EKSPORT_DSPACE: [
         Mapowanie_DSpace,
+        Regula_Kolekcji_DSpace,
+        Przeliczenie_Kolekcji_DSpace,
         SentToDSpace,
         Odpowiednik_DSpace,
         Dopasowanie_DSpace,

@@ -60,13 +60,15 @@
         width: 16%;
     }
 
+    // Bez szerokości: obie kolumny wartości dzielą po równo resztę tabeli.
     &__col-value {
-        width: 40%;
+        width: auto;
     }
 
     // Strzałka „ustaw w BPP tak jak w PBN” między wartością BPP a PBN.
+    // Mieści przycisk „usuń w BPP” i „✓ ustawiono” bez wychodzenia poza kolumnę.
     &__col-arrow {
-        width: 6.5rem;
+        width: 9.5rem;
     }
 
     &__arrow {
@@ -78,13 +80,22 @@
         }
     }
 
+    // Wartość sprzed „← ustaw” / „usuń w BPP” — przekreślona, obok nowa.
+    &__value-przed {
+        color: var(--bpp-tekst-przygaszony, #6c757d);
+        margin-right: 0.5rem;
+    }
+
+    // Rekord zmieniony po przeliczeniu — komunikat zamiast tabeli różnic.
+    &__nieaktualne {
+        text-align: center;
+        font-weight: bold;
+        padding: 2rem 1rem;
+    }
+
     // Różnica poprawiona strzałką — zostaje na liście do przeliczenia.
     &__ustawiono td {
         background-color: var(--bpp-tlo-sukces, #e6f4ea);
-    }
-
-    &__ustawiono &__value-bpp {
-        text-decoration: line-through;
     }
 
     &__ustawiono-znak {

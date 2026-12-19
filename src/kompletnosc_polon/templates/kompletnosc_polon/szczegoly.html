@@ -1,12 +1,13 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load prace %}
 
 {% block title %}Kompletność danych POL-on: {{ autor }}{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="/">Strona główna</a></li>
-    <li><a href="{% url 'kompletnosc_polon:lista' %}">Kompletność danych POL-on</a></li>
+    <li><a href="/">{% translate "Strona główna" %}</a></li>
+    <li><a href="{% url 'kompletnosc_polon:lista' %}">{% translate "Kompletność danych POL-on" %}</a></li>
     <li class="current">{{ autor }}</li>
 {% endblock %}
 
@@ -29,11 +30,11 @@
             </p>
             <p>
                 <a href="{% url 'kompletnosc_polon:lista' %}" class="button secondary">
-                    <i class="fi-arrow-left"></i> Powrót do zestawienia
+                    <i class="fi-arrow-left"></i> {% translate "Powrót do zestawienia" %}
                 </a>
                 <a href="{{ autor.get_absolute_url }}" class="button success"
                    target="_blank">
-                    <i class="fi-torso"></i> Profil autora w BPP
+                    <i class="fi-torso"></i> {% translate "Profil autora w BPP" %}
                 </a>
             </p>
         </div>
@@ -68,7 +69,7 @@
                     {% endif %}
                     <a href="{{ pozycja.url_admina }}" class="button tiny"
                        target="_blank" title="Otwórz formularz edycji rekordu">
-                        <i class="fi-pencil"></i> Popraw rekord
+                        <i class="fi-pencil"></i> {% translate "Popraw rekord" %}
                     </a>
                 </p>
 
@@ -95,8 +96,7 @@
                 {% if pozycja.warunkowe %}
                     <h5><i class="fi-info"></i> Braki warunkowe (nieobowiązkowe)</h5>
                     <p class="text-muted">
-                        Rozporządzenie żąda tych danych warunkowo &mdash; „jeżeli
-                        posiada”, „jeżeli są znane”. Brak nie jest błędem.
+                        {% translate "Rozporządzenie żąda tych danych warunkowo &mdash; „jeżeli posiada”, „jeżeli są znane”. Brak nie jest błędem." %}
                     </p>
                     <table class="hover stack kompletnosc-polon-braki-warunkowe">
                         <tbody>
@@ -120,29 +120,20 @@
             <div class="callout warning">
                 <h4><i class="fi-alert"></i> Nierozpoznany typ osiągnięcia</h4>
                 <p>
-                    Poniższe rekordy mają <strong>niesklasyfikowany charakter
-                    formalny</strong>: wydawnictwo zwarte bez <strong>charakteru
-                    dla slotów</strong> może być monografią (§ 2 ust. 10 pkt 5)
-                    albo rozdziałem (pkt 6), a wydawnictwo ciągłe bez
-                    <strong>rodzaju dla PBN</strong> &mdash; artykułem naukowym
-                    (pkt 4) albo publikacją, która osiągnięciem nie jest
-                    (streszczenie zjazdowe, list do redakcji, recenzja).
-                    <strong>Raport ich nie sprawdził.</strong>
+                    {% translate "Poniższe rekordy mają <strong>niesklasyfikowany charakter formalny</strong>: wydawnictwo zwarte bez <strong>charakteru dla slotów</strong> może być monografią (§ 2 ust. 10 pkt 5) albo rozdziałem (pkt 6), a wydawnictwo ciągłe bez <strong>rodzaju dla PBN</strong> &mdash; artykułem naukowym (pkt 4) albo publikacją, która osiągnięciem nie jest (streszczenie zjazdowe, list do redakcji, recenzja). <strong>Raport ich nie sprawdził.</strong>" %}
                 </p>
                 <p>
                     <i class="fi-info"></i>
                     Brakującą wartość uzupełnia się <strong>w słowniku charakterów
                     formalnych</strong>
                     (<a href="{% url 'admin:bpp_charakter_formalny_changelist' %}"
-                        target="_blank">Charakter formalny</a>),
-                    a nie w samym rekordzie &mdash; jedna poprawka obejmuje
-                    wszystkie rekordy o danym charakterze.
+                        target="_blank">Charakter formalny</a>{% translate "), a nie w samym rekordzie &mdash; jedna poprawka obejmuje wszystkie rekordy o danym charakterze." %}
                 </p>
                 <table class="hover stack">
                     <thead>
                         <tr>
-                            <th>Rekord</th>
-                            <th>Rodzaj</th>
+                            <th>{% translate "Rekord" %}</th>
+                            <th>{% translate "Rodzaj" %}</th>
                             <th>Charakter formalny</th>
                             <th class="text-center">Akcje</th>
                         </tr>

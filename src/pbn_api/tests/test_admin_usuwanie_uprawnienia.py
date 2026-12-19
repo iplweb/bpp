@@ -30,9 +30,11 @@ def _niepozadana_odpowiedz():
 
 
 def _redaktor(*codenames):
-    user = baker.make(
-        BppUser, username="redaktor", is_staff=True, pbn_token="tok" + "en-pbn"
-    )
+    from bpp.models import Uczelnia
+
+    user = baker.make(BppUser, username="redaktor", is_staff=True)
+    for uczelnia in Uczelnia.objects.all():
+        user.zapisz_pbn_token(uczelnia, "tok" + "en-pbn")
     user.groups.add(Group.objects.get_or_create(name=GR_WPROWADZANIE_DANYCH)[0])
     for codename in codenames:
         user.user_permissions.add(Permission.objects.get(codename=codename))

@@ -6,9 +6,9 @@
     uv run python bin/demo-dump.py zbuduj            # dump z bieżącego kodu
     uv run python bin/demo-dump.py opublikuj         # zbuduj + wyślij na GitHuba
 
-Dump to stan „glowny” z ``bin/docs-screenshots-wszystko.py``: ``create_demo_data``
-motywu Trylogia, konta demo (olenka, rzedzian, krystyna; hasło = login) i dane
-ze wszystkich skryptów ``bin/docs-demo-*.py`` poza stanami osobnymi (POLON,
+Dump to stan „glowny” z ``bin/zrzuty/docs-screenshots-wszystko.py``:
+``create_demo_data`` motywu Trylogia, konta demo (olenka, rzedzian, krystyna; hasło = login) i dane
+ze wszystkich skryptów ``bin/zrzuty/dane/*.py`` poza stanami osobnymi (POLON,
 tabela krzyżowa). Leży w GitHub Release ``demo-data`` repozytorium
 iplweb/bpp-demo-data razem z plikami media (np. PDF zgłoszenia) i ``meta.json``. ``run-site`` po
 odtworzeniu sam stosuje migracje nowsze niż dump.
@@ -91,9 +91,10 @@ print("MEDIA_ROOT=" + str(settings.MEDIA_ROOT))
 
 
 def wszystko():
-    """Moduł bin/docs-screenshots-wszystko.py (myślnik w nazwie: importlib)."""
+    """Moduł bin/zrzuty/docs-screenshots-wszystko.py (myślnik w nazwie: importlib)."""
     spec = importlib.util.spec_from_file_location(
-        "docs_screenshots_wszystko", REPO / "bin" / "docs-screenshots-wszystko.py"
+        "docs_screenshots_wszystko",
+        REPO / "bin" / "zrzuty" / "docs-screenshots-wszystko.py",
     )
     modul = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(modul)
@@ -153,7 +154,7 @@ def zbuduj(wyjscie: Path) -> None:
         "utworzono": datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"),
         "commit": sha,
         "motyw": "trylogia",
-        "stan": "glowny (bin/docs-screenshots-wszystko.py)",
+        "stan": "glowny (bin/zrzuty/docs-screenshots-wszystko.py)",
         "pliki_media": len(nazwy),
         "konta_demo": json.loads(konta.read_text()),
         "rozmiar_dumpa": (wyjscie / DUMP).stat().st_size,
@@ -178,7 +179,7 @@ def opublikuj(katalog: Path) -> None:
     meta = json.loads((katalog / META).read_text())
     notatka = (
         "Gotowa baza demo BPP (motyw Trylogia, stan po skryptach "
-        "bin/docs-demo-*.py). Użycie: `uv run python bin/demo-dump.py uruchom`.\n\n"
+        "bin/zrzuty/dane/*.py). Użycie: `uv run python bin/demo-dump.py uruchom`.\n\n"
         f"Zbudowano {meta['utworzono']} z commita {meta['commit']}.\n"
         "Release jest nadpisywany przy każdej przebudowie."
     )

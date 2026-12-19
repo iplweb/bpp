@@ -59,7 +59,7 @@ def test_rejestracja_autora_w_reversion():
     assert wersja.field_dict["biogram"] == "Biogram"
     # Zatrudnienie/dyscypliny/absencje NIE są przywracane razem z autorem
     # (cudze uczelnie, ewaluacja); dane wyliczane też nie.
-    assert FOLLOW_REVERSION[Autor] == ("wybrane_publikacje",)
+    assert FOLLOW_REVERSION[Autor] == ("wybrane_publikacje", "identyfikatory")
     w_rewizji = {
         (v.content_type.model_class(), v.object_id)
         for v in wersja.revision.version_set.all()
@@ -207,6 +207,7 @@ def _dane_formularza_admina(response):
         "autor_absencja_set",
         "iloscudzialowdlaautorazarok_set",
         "wybrane_publikacje",
+        "identyfikatory",
     ):
         dane[f"{prefix}-TOTAL_FORMS"] = "0"
         dane[f"{prefix}-INITIAL_FORMS"] = "0"

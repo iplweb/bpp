@@ -26,7 +26,7 @@
 // z koloru głównego motywu, rozjaśniając go do kontrastu >= 4.5:1
 // (WCAG AA) względem najjaśniejszej ciemnej powierzchni.
 //
-// Gdzie szukać jasnych plam po zmianach: bin/tryb-ciemny-audyt.py.
+// Gdzie szukać jasnych plam po zmianach: bin/css/tryb-ciemny-audyt.py.
 // =============================================================================
 
 @use "sass:color";
@@ -58,13 +58,18 @@
 }
 
 // Rozjaśnia `$kolor` (mieszając z białym) aż osiągnie `$min` kontrastu
-// względem tła `$tlo`.
+// względem tła `$tlo`. Na jasnym tle (wysoki kontrast w wersji jasnej,
+// wysoki-kontrast.scss) przyciemnia go, mieszając z czarnym.
 @function tc-czytelny-na($kolor, $tlo, $min: 4.5) {
+  $domieszka: #fff;
+  @if tc-luminancja($tlo) > 0.18 {
+    $domieszka: #000;
+  }
   $wynik: $kolor;
   $krok: 0;
   @while tc-kontrast($wynik, $tlo) < $min and $krok < 100 {
     $krok: $krok + 4;
-    $wynik: color.mix(#fff, $kolor, $krok * 1%);
+    $wynik: color.mix($domieszka, $kolor, $krok * 1%);
   }
   @return $wynik;
 }
@@ -94,6 +99,10 @@
 /// @param $drugi      kolor dodatkowy motywu ($secondary-color) — akcent 2
 /// @param $korzen     selektor <html>, pod którym działają reguły — np.
 ///                    `html[data-tryb-kolorow="ciemny"]` (przełącznik trybu)
+/// @param $min-kontrast kontrast akcentu (linki) i tła przycisków pod białym
+///                    tekstem: 4.5 (WCAG AA); wysoki kontrast — 7 (AAA)
+/// @param $jasny      paleta jasna zamiast ciemnej: ta sama warstwa nadpisań
+///                    daje wysoki kontrast w wersji jasnej (wysoki-kontrast.scss)
 @mixin bpp-tryb-ciemny(
   $glowny,
   $tlo: #15181d,
@@ -103,21 +112,64 @@
   $tekst: #e3e6ea,
   $przygaszony: #a9b2bd,
   $korzen: "html",
-  $drugi: null
+  $drugi: null,
+  $min-kontrast: 4.5,
+  $jasny: false
 ) {
+  // W palecie ciemnej powierzchnie „podnosi” biel, w jasnej — czerń.
+  $podnies: #fff;
+  @if $jasny {
+    $podnies: #000;
+  }
   // Akcent liczony względem tła hover (najjaśniejszej powierzchni).
-  $akcent: tc-czytelny-na($glowny, color.mix(#fff, $pow-2, 8%));
-  $akcent-tlo: tc-tlo-pod-bialy($glowny);
-  $akcent-hover: color.mix(#fff, $akcent, 20%);
+  $tlo-hover: color.mix($podnies, $pow-2, 8%);
+  $akcent: tc-czytelny-na($glowny, $tlo-hover, $min-kontrast);
+  $akcent-tlo: tc-tlo-pod-bialy($glowny, $min-kontrast);
+  $akcent-hover: color.mix($podnies, $akcent, 20%);
   $akcent-2: $akcent;
   $akcent-2-tlo: $akcent-tlo;
   @if $drugi {
-    $akcent-2: tc-czytelny-na($drugi, color.mix(#fff, $pow-2, 8%));
-    $akcent-2-tlo: tc-tlo-pod-bialy($drugi);
+    $akcent-2: tc-czytelny-na($drugi, $tlo-hover, $min-kontrast);
+    $akcent-2-tlo: tc-tlo-pod-bialy($drugi, $min-kontrast);
+  }
+
+  // Komunikaty i kolorowy tekst (statusy, ikony): w palecie ciemnej ciemne,
+  // nasycone tła i jasny tekst, w jasnej odwrotnie.
+  $statusy: (
+    sukces-tlo: #1d3326,
+    ostrzezenie-tlo: #3a3017,
+    blad-tlo: #3d1f1c,
+    sukces-ramka: #3f8f5c,
+    ostrzezenie-ramka: #a8822a,
+    blad-ramka: #b3554a,
+    fiolet-tlo: #2d2440,
+    sukces-tekst: #7fd69b,
+    ostrzezenie-tekst: #f0c96a,
+    blad-tekst: #ff9b8f,
+    fiolet-tekst: #c9a7ff,
+  );
+  @if $jasny {
+    $statusy: (
+      sukces-tlo: #e3f3e7,
+      ostrzezenie-tlo: #fff3d1,
+      blad-tlo: #fde7e4,
+      sukces-ramka: #1e6b37,
+      ostrzezenie-ramka: #7a5900,
+      blad-ramka: #a3261a,
+      fiolet-tlo: #efe8fc,
+      sukces-tekst: #0b5323,
+      ostrzezenie-tekst: #5c4300,
+      blad-tekst: #9b1c10,
+      fiolet-tekst: #4a2785,
+    );
   }
 
   #{$korzen} {
-    color-scheme: dark;
+    @if $jasny {
+      color-scheme: light;
+    } @else {
+      color-scheme: dark;
+    }
     --tc-tlo: #{$tlo};
     --tc-pow: #{$pow};
     --tc-pow-2: #{$pow-2};
@@ -132,25 +184,15 @@
     --tc-akcent-slaby: #{rgba($akcent, 0.14)};
     // Komunikaty: ciemne, nasycone tła + jasny tekst.
     --tc-info-tlo: #{color.mix($glowny, $pow, 22%)};
-    --tc-sukces-tlo: #1d3326;
-    --tc-ostrzezenie-tlo: #3a3017;
-    --tc-blad-tlo: #3d1f1c;
-    --tc-blad-tekst: #ff8a7a;
-    --tc-sukces-ramka: #3f8f5c;
-    --tc-ostrzezenie-ramka: #a8822a;
-    --tc-blad-ramka: #b3554a;
-    --tc-fiolet-tlo: #2d2440;
-    // Kolorowy tekst (statusy, ikony) — jasne odcienie czytelne na `$pow-2`.
-    --tc-sukces-tekst: #7fd69b;
-    --tc-ostrzezenie-tekst: #f0c96a;
-    --tc-blad-tekst: #ff9b8f;
-    --tc-fiolet-tekst: #c9a7ff;
+    @each $nazwa, $kolor in $statusy {
+      --tc-#{$nazwa}: #{$kolor};
+    }
     // Hover na powierzchni.
-    --tc-pow-hover: #{color.mix(#fff, $pow-2, 6%)};
+    --tc-pow-hover: #{color.mix($podnies, $pow-2, 6%)};
 
     // Zmienne kolorów dla stylów SPOZA CSS motywu: bloki <style>
     // w szablonach i osobne arkusze modułów piszą `var(--bpp-tlo-pow, #fff)`
-    // (bin/tryb-ciemny-zmienne.py). W trybie jasnym zmienne nie istnieją
+    // (bin/css/tryb-ciemny-zmienne.py). W trybie jasnym zmienne nie istnieją
     // (zostaje kolor zapasowy); tu dostają ciemne wartości. Tę samą listę
     // definiuje konfigurator wyglądu (ZMIENNE_KOLOROW w motyw-konfig.js).
     --bpp-tlo-pow: var(--tc-pow);

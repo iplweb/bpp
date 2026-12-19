@@ -15,6 +15,7 @@ from bpp.admin.filters import (
     OstatnioZmienionePrzezFilter,
     PBN_UID_IDObecnyFilter,
     PBNStatusFilter,
+    PublikacjaBiezacejUczelniFilter,
     UtworzonePrzezFilter,
     ZrodloUsunieteWPBNFilter,
 )
@@ -66,7 +67,7 @@ from bpp.models import (  # Publikacja_Habilitacyjna
 # Proste tabele
 from bpp.models.konferencja import Konferencja
 from bpp.models.wydawnictwo_ciagle import Wydawnictwo_Ciagle_Autor
-from crossref_bpp.mixins import AdminCrossrefAPIMixin, AdminCrossrefPBNAPIMixin
+from crossref_bpp.mixins import StaryCrossrefNaImporterMixin
 from dspace_api.actions import wyslij_do_dspace, wyslij_do_dspace_w_tle
 from dspace_api.admin_mixins import DSpaceLinkAdminMixin
 from importer_publikacji.wzbogacanie.admin import WzbogacanieRekorduAdminMixin
@@ -82,10 +83,6 @@ from .actions import (
     wyslij_do_pbn_w_tle,
 )
 from .core import KolumnyZeSkrotamiMixin, generuj_inline_dla_autorow
-from .crossref_api_helpers import (
-    KorzystaZCrossRefAPIStreszczenieInlineMixin,
-    UzupelniajWstepneDanePoCrossRefAPIMixin,
-)
 
 # Widget do automatycznego uzupełniania punktacji wydawnictwa ciągłego
 from .element_repozytorium import (
@@ -225,6 +222,7 @@ class Wydawnictwo_CiagleForm(
             "pubmed_id",
             "pmc_id",
             "doi",
+            "dane_badawcze",
             "recenzowana",
             "impact_factor",
             "punkty_kbn",
@@ -289,9 +287,7 @@ class Wydawnictwo_Ciagle_TytulInline(admin.StackedInline):
     fields = ["jezyk", "kod_jezyka_pbn", "tytul"]
 
 
-class Wydawnictwo_Ciagle_StreszczenieInline(
-    KorzystaZCrossRefAPIStreszczenieInlineMixin, admin.StackedInline
-):
+class Wydawnictwo_Ciagle_StreszczenieInline(admin.StackedInline):
     model = Wydawnictwo_Ciagle_Streszczenie
     form = FormularzZUkrytymiSlownikami
     extra = 0
@@ -305,6 +301,8 @@ class Wydawnictwo_Ciagle_Zewnetrzna_Baza_DanychInline(admin.StackedInline):
 
 
 class Wydawnictwo_CiagleAdmin(
+    # Pierwszy: stare adresy „Pobierz z CrossRef” → importer publikacji.
+    StaryCrossrefNaImporterMixin,
     WysylkaDoPBNAdminMixin,
     WzbogacanieRekorduAdminMixin,
     OdroczPunktyDyscyplinMixin,
@@ -321,9 +319,6 @@ class Wydawnictwo_CiagleAdmin(
     AdnotacjeZDatamiOrazPBNMixin,
     BaseBppAdminMixin,
     UzupelniajWstepneDanePoNumerzeZgloszeniaMixin,
-    UzupelniajWstepneDanePoCrossRefAPIMixin,
-    AdminCrossrefAPIMixin,
-    AdminCrossrefPBNAPIMixin,
     EksportDanychZFormatowanieMixin,
     ExportActionsMixin,
     BppDynamicColumnsMixin,
@@ -336,16 +331,6 @@ class Wydawnictwo_CiagleAdmin(
 ):
     change_list_template = "admin/bpp/wydawnictwo_ciagle/change_list.html"
     import_export_change_list_template = "admin/bpp/wydawnictwo_ciagle/change_list.html"
-
-    crossref_templates = {
-        "form": "admin/bpp/wydawnictwo_ciagle/crossref_pobierz.html",
-        "show": "admin/bpp/wydawnictwo_ciagle/crossref_pokaz.html",
-    }
-
-    crossref_pbn_templates = {
-        "form": "admin/bpp/wydawnictwo_ciagle/crossref_pbn_pobierz.html",
-        "show": "admin/bpp/wydawnictwo_ciagle/crossref_pbn_pokaz.html",
-    }
 
     resource_classes = [resources.Wydawnictwo_CiagleResource]
     bibtex_resource_class = resources.Wydawnictwo_CiagleBibTeXResource
@@ -433,6 +418,7 @@ class Wydawnictwo_CiagleAdmin(
         PBNStatusFilter,
         ZrodloUsunieteWPBNFilter,
         BezJakichkolwiekDyscyplinFilter,
+        PublikacjaBiezacejUczelniFilter,
     ]
 
     autocomplete_fields = [

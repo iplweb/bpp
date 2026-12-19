@@ -110,3 +110,59 @@ def test_jednostka_w_autorstwie_protect(autorstwo, jednostka):
         jednostka.delete()
 
     assert Wydawnictwo_Ciagle_Autor.objects.filter(pk=autorstwo.pk).exists()
+
+
+# FD#708: typ identyfikatora autora (np. „Scopus Author ID”) z wpisami
+# u autorów nie znika ze słownika razem z tymi wpisami.
+
+
+@pytest.fixture
+def typ_identyfikatora_w_uzyciu(autor_jan_kowalski):
+    from bpp.models import Identyfikator_Autora, Typ_Identyfikatora_Autora
+
+    typ = baker.make(
+        Typ_Identyfikatora_Autora,
+        nazwa="Testowy serwis",
+        szablon_url="https://example.com/{id}",
+    )
+    wpis = Identyfikator_Autora.objects.create(
+        autor=autor_jan_kowalski, typ=typ, wartosc="abc123"
+    )
+    return typ, wpis
+
+
+def test_typ_identyfikatora_w_uzyciu_admin_odmawia(
+    typ_identyfikatora_w_uzyciu, admin_z_grupa_administracja
+):
+    from bpp.models import Identyfikator_Autora, Typ_Identyfikatora_Autora
+
+    typ, wpis = typ_identyfikatora_w_uzyciu
+    client = admin_z_grupa_administracja
+    url = reverse("admin:bpp_typ_identyfikatora_autora_delete", args=[typ.pk])
+
+    res = client.post(url, {"post": "yes"})
+    assert res.status_code == 200
+    assert res.context["protected"]
+
+    assert Typ_Identyfikatora_Autora.objects.filter(pk=typ.pk).exists()
+    assert Identyfikator_Autora.objects.filter(pk=wpis.pk).exists()
+
+
+def test_typ_identyfikatora_w_uzyciu_akcja_zbiorcza_odmawia(
+    typ_identyfikatora_w_uzyciu, admin_z_grupa_administracja
+):
+    from bpp.models import Identyfikator_Autora, Typ_Identyfikatora_Autora
+
+    typ, wpis = typ_identyfikatora_w_uzyciu
+    client = admin_z_grupa_administracja
+    url = reverse("admin:bpp_typ_identyfikatora_autora_changelist")
+
+    res = client.post(
+        url,
+        {"action": "delete_selected", "_selected_action": [typ.pk], "post": "yes"},
+    )
+    assert res.status_code == 200
+    assert res.context["protected"]
+
+    assert Typ_Identyfikatora_Autora.objects.filter(pk=typ.pk).exists()
+    assert Identyfikator_Autora.objects.filter(pk=wpis.pk).exists()

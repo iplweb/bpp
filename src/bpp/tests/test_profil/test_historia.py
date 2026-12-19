@@ -44,8 +44,11 @@ def test_partial_pokazuje_obecnie_dla_otwartego_okresu():
         {
             "historia_zatrudnienia": [
                 SimpleNamespace(
-                    jednostka=SimpleNamespace(nazwa="Katedra X", slug="katedra-x"),
-                    funkcja=SimpleNamespace(nazwa="Adiunkt"),
+                    # FD 669: szablon czyta ``nazwa_wyswietlana`` (PL/EN).
+                    jednostka=SimpleNamespace(
+                        nazwa_wyswietlana="Katedra X", slug="katedra-x"
+                    ),
+                    funkcja=SimpleNamespace(nazwa_wyswietlana="Adiunkt"),
                     rozpoczal_prace=date(2020, 1, 1),
                     zakonczyl_prace=None,
                 )

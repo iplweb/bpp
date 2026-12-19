@@ -48,7 +48,10 @@ class Command(BaseCommand):
         parser.add_argument(
             "--pbn-token",
             default="",
-            help="PBN token to set for all users in BppUser table",
+            help=(
+                "Token PBN użytkownika — zapisywany kontu z --username dla "
+                "aplikacji PBN tworzonej/aktualizowanej uczelni"
+            ),
         )
         parser.add_argument(
             "--show-current",
@@ -87,8 +90,9 @@ class Command(BaseCommand):
         if not admin:
             admin = BppUser.objects.filter(is_superuser=True).first()
 
-        # Find any user with pbn_token set
-        user_with_pbn_token = BppUser.objects.exclude(pbn_token="").first()
+        # Czy ktoś ma token PBN dla tej uczelni (samej wartości nie
+        # wypisujemy — token użytkownika to osobiste poświadczenie).
+        ma_token_pbn = uczelnia.tokeny_pbn_uzytkownikow.exclude(token="").exists()
 
         # Build the command
         cmd_parts = [
@@ -104,9 +108,8 @@ class Command(BaseCommand):
         # Add Uczelnia fields
         cmd_parts.extend(self._build_uczelnia_cmd_parts(uczelnia))
 
-        # Add pbn_token if any user has it
-        if user_with_pbn_token:
-            cmd_parts.append(f'    --pbn-token "{user_with_pbn_token.pbn_token}"')
+        if ma_token_pbn:
+            cmd_parts.append('    --pbn-token "<token PBN użytkownika>"')
 
         # Output the command with backslash continuation
         output = " \\\n".join(cmd_parts)
@@ -177,11 +180,10 @@ class Command(BaseCommand):
         action = "Created" if created else "Updated"
         self.stdout.write(f"{action} Uczelnia '{options['nazwa']}'")
 
-        # Update pbn_token for all users if provided
+        # Token PBN jest osobny dla każdej uczelni i każdego konta —
+        # zapisujemy go tylko kontu z --username, dla tej uczelni.
         if options["pbn_token"]:
-            from django.utils import timezone
-
-            updated = BppUser.objects.update(
-                pbn_token=options["pbn_token"], pbn_token_updated=timezone.now()
+            admin.zapisz_pbn_token(uczelnia, options["pbn_token"])
+            self.stdout.write(
+                f"Set PBN token for user '{admin.username}' (uczelnia {uczelnia.skrot})"
             )
-            self.stdout.write(f"Set pbn_token for {updated} user(s)")

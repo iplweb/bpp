@@ -12,6 +12,7 @@ from decimal import Decimal
 import pytest
 from django.contrib.messages import get_messages
 from django.urls import reverse
+from django.utils import translation
 from model_bakery import baker
 from multiseek.logic import UnknownField
 from multiseek.models import SearchForm
@@ -30,13 +31,17 @@ STARE_TYPY = ["Typ MNiSW/MEiN", "Typ KBN"]
 
 def _formularz(etykieta, wartosc, operator=None):
     pole = registry.get_field_by_name(etykieta)
+    # Operator po polsku — tak, jak zapisuje go strona w domyślnym języku
+    # (testy mają aktywny angielski, patrz conftest.set_default_language).
+    with translation.override("pl"):
+        operator = operator or str(pole.ops[0])
     return json.dumps(
         {
             "form_data": [
                 None,
                 {
                     "field": etykieta,
-                    "operator": operator or str(pole.ops[0]),
+                    "operator": operator,
                     "value": wartosc,
                     "prev_op": None,
                 },
@@ -114,13 +119,18 @@ def test_fd527_formularz_ze_stara_etykieta_w_sesji(client, praca, etykieta):
 
 def test_fd527_stara_etykieta_w_zagniezdzonej_grupie(client, praca):
     pole = registry.get_field_by_name("Punkty MNiSW")
+    with translation.override("pl"):
+        operator = str(pole.ops[0])
     warunek = {
         "field": "Punkty MNiSW/MEiN",
-        "operator": str(pole.ops[0]),
+        "operator": operator,
         "value": 777,
         "prev_op": None,
     }
-    dane = json.dumps({"form_data": [None, [None, dict(warunek)], dict(warunek)]})
+    # Drugi warunek ramki musi mieć prev_op (inaczej multiseek odrzuca formularz).
+    dane = json.dumps(
+        {"form_data": [None, [None, dict(warunek)], dict(warunek, prev_op="and")]}
+    )
     poprawione = json.loads(popraw_formularz(dane))
     assert poprawione["form_data"][1][1]["field"] == "Punkty MNiSW"
     assert poprawione["form_data"][2]["field"] == "Punkty MNiSW"

@@ -1,12 +1,13 @@
-{% extends "base.html" %}{% load static %}
+{% extends "base.html" %}{% load i18n %}
+{% load static %}
 
 {% block extratitle %}Import pracowników i jednostek — ludzie spoza XLS{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "import_pracownikow:index" %}">import pracowników i jednostek</a></li>
-    <li><a href="{% url "import_pracownikow:przeglad" pk=parent_object.pk %}">przegląd importu</a></li>
-    <li class="current">ludzie spoza XLS</li>
+    <li><a href="{% url "import_pracownikow:index" %}">{% translate "import pracowników i jednostek" %}</a></li>
+    <li><a href="{% url "import_pracownikow:przeglad" pk=parent_object.pk %}">{% translate "przegląd importu" %}</a></li>
+    <li class="current">{% translate "ludzie spoza XLS" %}</li>
 {% endblock %}
 
 {% block content %}

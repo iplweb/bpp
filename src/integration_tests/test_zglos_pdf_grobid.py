@@ -351,7 +351,8 @@ def test_zgloszenie_od_pdf_z_doi(
     page.click("#id-wizard-submit")
     page.wait_for_load_state("domcontentloaded")
     # Od razu krok „Dane” (forma dostępu wybrana na poprzednim ekranie).
-    expect(page.locator("legend")).to_contain_text("Krok 2 z")
+    # „main”: panel ułatwień dostępu na pasku menu też ma legendy (ukryte).
+    expect(page.locator("main legend")).to_contain_text("Krok 2 z")
     assert page.input_value("[name='2-tytul_oryginalny']") == (
         "Zastosowanie metod uczenia maszynowego w bibliometrii"
     )
@@ -608,7 +609,7 @@ def test_importer_pdf_pokazuje_postep_i_analize(
 
     expect(postep).to_be_hidden(timeout=15000)
     expect(page.locator("#importer-wizard h4")).to_contain_text(
-        "Krok 2: Sprawdź w innych źródłach", timeout=15000
+        "Sprawdź w innych źródłach", timeout=15000
     )
 
 
@@ -647,5 +648,5 @@ def test_importer_pdf_upuszczony_pokazuje_postep(
     _sprawdz_historie_postepu(page, "wolny-upuszczony.pdf")
     expect(postep).to_be_hidden(timeout=15000)
     expect(page.locator("#importer-wizard h4")).to_contain_text(
-        "Krok 2: Sprawdź w innych źródłach", timeout=15000
+        "Sprawdź w innych źródłach", timeout=15000
     )

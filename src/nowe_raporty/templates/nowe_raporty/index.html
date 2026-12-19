@@ -1,27 +1,28 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li class="current">nowe raporty</li>
+    <li class="current">{% translate "nowe raporty" %}</li>
 {% endblock %}
 
 {% block content %}
-    <h2>Nowe raporty</h2>
+    <h2>{% translate "Nowe raporty" %}</h2>
     {# Data-driven lista raportow z DefinicjaRaportu (context processor #}
     {# nowe_raporty.menu.raporty_menu), spojna z menu w top_bar. #}
     {% if raporty_menu %}
-        Wybierz:
+        {% translate "Wybierz:" %}
         <ul>
             {% for raport in raporty_menu %}
                 <li>
                     <a href="{% url "nowe_raporty:raport_form" raport.slug %}" rel="nofollow">
-                        <span class="{{ raport.ikona_menu }}"></span> {{ raport.nazwa }}
+                        <span class="{{ raport.ikona_menu }}"></span> {{ raport.nazwa_wyswietlana }}
                     </a>
                 </li>
             {% endfor %}
         </ul>
     {% else %}
-        <p>Brak skonfigurowanych raportów.</p>
+        <p>{% translate "Brak skonfigurowanych raportów." %}</p>
     {% endif %}
 {% endblock %}

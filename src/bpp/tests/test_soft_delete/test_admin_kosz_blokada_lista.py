@@ -263,9 +263,11 @@ def test_przycisk_przywroc_respektuje_kolejke_pbn(
         PBN_Export_Queue,
         rekord_do_wysylki=wc,
         zamowil=superuser,
-        operacja=PBN_Export_Queue.Operacja.WYCOFANIE,
+        operacja=PBN_Export_Queue.Operacja.WYSYLKA,
         wysylke_zakonczono=None,
     )
+    # Czekające wycofanie przywrócenie anuluje; blokuje inny niezakończony
+    # wpis (tu: wysyłka, która jeszcze wisi w kolejce).
     resp = superuser_client.post(_url_przywroc(wc), follow=True)
     assert KOMUNIKAT_REKORD_W_KOLEJCE in resp.content.decode("utf-8")
     assert not Wydawnictwo_Ciagle.objects.filter(pk=wc.pk).exists()

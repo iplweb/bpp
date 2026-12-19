@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load user_in_group %}
 
 {% block extratitle %}
@@ -7,7 +8,7 @@
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "bpp:browse_zrodla" %}">Źródła</a></li>
+    <li><a href="{% url "bpp:browse_zrodla" %}">{% translate "Źródła" %}</a></li>
     <li class="current">{{ zrodlo.nazwa }}</li>
 {% endblock %}
 
@@ -30,7 +31,7 @@
                                 <a href="{% url 'przemapuj_zrodlo:przemapuj' zrodlo.slug %}"
                                    class="jednostka-edit-button"
                                    title="Przemapuj publikacje z tego źródła do innego źródła">
-                                    <span class="fi fi-arrow-right"></span>Przemapuj prace
+                                    <span class="fi fi-arrow-right"></span>{% translate "Przemapuj prace" %}
                                 </a>
                             </div>
                         {% endif %}
@@ -51,26 +52,33 @@
                 <span class="fi-alert" style="font-size: 1.5rem; margin-right: 0.5rem;"></span>
             </div>
             <div class="cell auto">
-                <p style="margin: 0;"><strong>Brak publikacji</strong></p>
-                <p style="margin: 0;">To źródło nie zawiera jeszcze żadnych prac. Możesz dodać pierwszą publikację korzystając z przycisku "Dodaj nowy rekord" powyżej.</p>
+                <p style="margin: 0;"><strong>{% translate "Brak publikacji" %}</strong></p>
+                <p style="margin: 0;">{% blocktranslate trimmed %}To źródło nie zawiera jeszcze żadnych prac. Możesz dodać pierwszą publikację korzystając z przycisku "Dodaj nowy rekord" powyżej.{% endblocktranslate %}</p>
             </div>
         </div>
     </div>
     {% endif %}
 
-    <!-- Quick Actions -->
-    <div class="source-quick-actions">
-        <form method="post" data-bez-blokady action="{% url "bpp:browse_build_search" %}" style="display: inline;">
-            {# Brak {% csrf_token %} celowo — token dosyła token-wyszukiwania.js #}
-            {# (pobiera go przy wysyłce), by strona weszła do cache. #}
-            <input type="hidden" name="zrodlo" value="{{ zrodlo.pk }}"/>
-            <input type="hidden" name="suggested-title" value="{{ zrodlo }}"/>
-            {# cel=wyniki: od razu lista wyników, bez formularza multiseek. #}
-            <input type="hidden" name="cel" value="wyniki"/>
-            <button type="submit" class="button button-show-all">
-                <i class="fi-list-bullet"></i>Pokaż wszystkie publikacje
-            </button>
-        </form>
+    {# „Pokaż wszystkie publikacje (N)” jako przycisk dzielony z menu — jak na #}
+    {# stronie autora i jednostki (browse/_menu_prac.html). #}
+    <div class="autor-page__quick-actions">
+        <div class="przycisk-prac">
+            <form method="post" data-bez-blokady action="{% url "bpp:browse_build_search" %}" class="autor-page__quick-actions-form">
+                {# Brak {% csrf_token %} celowo — token dosyła token-wyszukiwania.js #}
+                {# (pobiera go przy wysyłce), by strona weszła do cache. #}
+                <input type="hidden" name="zrodlo" value="{{ zrodlo.pk }}"/>
+                <input type="hidden" name="suggested-title" value="{{ zrodlo }}"/>
+                {# cel=wyniki: od razu lista wyników, bez formularza multiseek. #}
+                <input type="hidden" name="cel" value="wyniki"/>
+                <button type="submit"
+                        class="button primary large autor-page__show-all-btn{% if liczby_prac.ma_menu %} przycisk-prac__glowny{% endif %}">
+                    <i class="fi-list-bullet autor-page__icon--mr-lg"></i>{% translate "Pokaż wszystkie publikacje" %}{% if liczby_prac.wszystkie %} ({{ liczby_prac.wszystkie }}){% endif %}
+                </button>
+            </form>
+            {% if liczby_prac.ma_menu %}
+                {% include "browse/_menu_prac.html" with liczby=liczby_prac pola=pola_prac tytul=zrodlo klasa="button primary large autor-page__show-all-btn" kotwica="wyszukaj-publikacje" only %}
+            {% endif %}
+        </div>
     </div>
 
     {# Wykresy w latach (wspólne ze stroną autora); klik w rok → wyszukiwanie #}
@@ -86,8 +94,8 @@
         <!-- Left Column - Search Form -->
         <div class="cell {% if zrodlo.pbn_uid_id or zrodlo.issn or zrodlo.e_issn or zrodlo.dyscypliny_aktualna_ewaluacja.exists %}large-8{% else %}large-12{% endif %} medium-12">
             {# Wyszukiwarka w stylu strony autora (wspólne częściowe szablony). #}
-            <div class="search-container autor-page__search-container">
-                {% include "browse/_wyszukiwarka_naglowek.html" with tytul="Wyszukaj w źródle" podtytul="Bez zaznaczonych filtrów wyszukiwanie pokaże wszystkie prace w tym źródle. Zaznacz typy lub lata, żeby zawęzić wyniki." %}
+            <div class="search-container autor-page__search-container" id="wyszukaj-publikacje">
+                {% include "browse/_wyszukiwarka_naglowek.html" with tytul=_("Wyszukaj w źródle") podtytul=_("Bez zaznaczonych filtrów wyszukiwanie pokaże wszystkie prace w tym źródle. Zaznacz typy lub lata, żeby zawęzić wyniki.") %}
 
                 <form method="post" data-bez-blokady
                       action="{% url "bpp:browse_build_search" %}"
@@ -115,7 +123,7 @@
             {% if zrodlo.pbn_uid_id or zrodlo.issn or zrodlo.e_issn %}
                 <div class="callout external-ids-panel">
                     <h6>
-                        <i class="fi-link"></i>Identyfikatory zewnętrzne
+                        <i class="fi-link"></i>{% translate "Identyfikatory zewnętrzne" %}
                     </h6>
                     <div class="grid-x grid-margin-x">
                         {% if zrodlo.pbn_uid_id %}
@@ -129,7 +137,7 @@
                                 </a>
                                 {% if zrodlo.pbn_uid.status == "DELETED" %}
                                     <div class="deleted-notice">
-                                        ❌ Usunięty z PBN
+                                        ❌ {% translate "Usunięty z PBN" %}
                                     </div>
                                 {% endif %}
                             </div>
@@ -141,7 +149,7 @@
                                 <div class="id-label">MNiSW ID</div>
                                 <div>{{ zrodlo.pbn_uid.mniswId }}</div>
                                 <small style="font-size: 0.875rem; color: var(--bpp-tekst-przygaszony, #666); margin-top: 0.25rem; display: block;">
-                                    Czasopismo z oficjalnej listy Ministerstwa
+                                    {% translate "Czasopismo z oficjalnej listy Ministerstwa" %}
                                 </small>
                             </div>
                         </div>
@@ -170,7 +178,7 @@
             {% if zrodlo.dyscypliny_aktualna_ewaluacja.exists %}
                 <div class="callout secondary disciplines-panel">
                     <h6>
-                        <i class="fi-book"></i>Dyscypliny naukowe w ewaluacji
+                        <i class="fi-book"></i>{% translate "Dyscypliny naukowe w ewaluacji" %}
                     </h6>
                     <ul class="accordion" data-accordion data-allow-all-closed="false">
                         {% regroup zrodlo.dyscypliny_aktualna_ewaluacja by rok as disciplines_by_year %}
@@ -180,7 +188,7 @@
                             <li class="accordion-item{% if forloop.first %} is-active{% endif %}" data-accordion-item>
                                 <a href="#" class="accordion-title">
                                     <i class="fi-calendar"></i>
-                                    Rok {{ year_group.grouper }}
+                                    {% blocktranslate with rok=year_group.grouper %}Rok {{ rok }}{% endblocktranslate %}
                                     <span class="count-badge">
                                         {{ year_group.list|length }}
                                     </span>

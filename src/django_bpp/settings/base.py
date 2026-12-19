@@ -68,6 +68,7 @@ env = environ.Env(
     MICROSOFT_AUTH_EXTRA_SCOPES=(str, ""),
     MICROSOFT_AUTH_LINK_BY_EMAIL=(bool, False),
     MICROSOFT_AUTH_MULTI_TENANT_ALLOW_LINKING=(bool, False),
+    MICROSOFT_AUTH_UPN_JAKO_EMAIL=(bool, False),
     #
     # Email
     #
@@ -120,6 +121,8 @@ env = environ.Env(
     DJANGO_BPP_DB_POOL_MAX_SIZE=(int, 10),
     DJANGO_BPP_DB_POOL_TIMEOUT=(float, 10.0),
     DJANGO_BPP_DB_POOL_MAX_LIFETIME=(float, 3600.0),
+    # Nagłówek Retry-After (s) odpowiedzi 503 przy wyczerpanej puli.
+    DJANGO_BPP_DB_POOL_RETRY_AFTER=(int, 30),
     DJANGO_BPP_TEST_TEMPLATE=(str, ""),
     DJANGO_BPP_SECRET_KEY=(str, SECRET_KEY_UNSET),
     ALTCHA_HMAC_KEY=(str, ALTCHA_HMAC_KEY_UNSET),
@@ -273,7 +276,10 @@ BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
 TIME_ZONE = "Europe/Warsaw"
 LANGUAGE_CODE = "pl"
-LANGUAGES = (("pl", "Polish"),)
+# FD 669: angielska wersja części publicznej. Nazwy języków w ich własnym
+# brzmieniu (tak pokazuje je przełącznik). Język wybiera się ciasteczkiem —
+# patrz ``django_bpp.jezyk``.
+LANGUAGES = (("pl", "Polski"), ("en", "English"))
 
 LOCALE_PATHS = [
     os.path.join(BASE_DIR, "locale"),
@@ -413,6 +419,7 @@ TEMPLATES = [
                 # ``django_countdown.context_processors.countdown_context``.
                 "bpp.context_processors.countdown.countdown_context",
                 "nowe_raporty.menu.raporty_menu",
+                "django_bpp.jezyk.kontekst_jezyka",
             ],
         },
     },
@@ -426,7 +433,8 @@ MIDDLEWARE = [
     # Pamięć na czas żądania (``bpp.util.pamiec_zadania.zapamietaj``) — na
     # zewnątrz reszty, żeby obejmowała middleware, widok i render szablonu.
     "bpp.util.pamiec_zadania.PamiecZadaniaMiddleware",
-    "django.middleware.locale.LocaleMiddleware",
+    # Język z ciasteczka (nie z Accept-Language); admin zawsze po polsku.
+    "django_bpp.jezyk.JezykInterfejsuMiddleware",
     "django.middleware.security.SecurityMiddleware",
     # Zaraz po SecurityMiddleware: nagłówek CSP trafia też do odpowiedzi
     # zwracanych wcześnie przez kolejne middleware (przekierowania, blokady).
@@ -448,6 +456,7 @@ MIDDLEWARE = [
     "django_bpp.middleware.HtmxLoginRedirectMiddleware",
     "bpp.middleware.SiteResolutionMiddleware",  # After auth - resolves Site/Uczelnia from hostname
     "bpp.middleware.UzytkownikHistoriiMiddleware",  # After auth - author of history entries
+    "bpp.middleware.UzytkownikMonitoringuMiddleware",  # Po auth: kto w GlitchTipie
     "bpp.middleware.PodgladJakoGoscMiddleware",  # After auth - konfigurator wyglądu
     # After auth: okres ewaluacji z adresu URL (/ewaluacja_metryki/2026-2030/...)
     "ewaluacja_common.url_okres.OkresWUrlMiddleware",
@@ -469,6 +478,9 @@ MIDDLEWARE = [
     # Trashed record -> 410 Gone page. Below Rollbar so its process_exception
     # runs first (an expected signal, not an error to report).
     "bpp.middleware.RekordUsunietyMiddleware",
+    # Wyczerpana pula połączeń z bazą -> 503 z Retry-After. Też pod Rollbarem:
+    # przeciążenie (np. zalew scrapera) to nie błąd do zgłaszania.
+    "django_bpp.pula_polaczen.PrzeciazonaPulaPolaczenMiddleware",
     # AxesMiddleware MUSI być ostatnie — przechwytuje AxesBackendPermissionDenied
     # z backendu logowania i renderuje odpowiedź "konto zablokowane".
     "axes.middleware.AxesMiddleware",
@@ -1145,6 +1157,10 @@ if env("DJANGO_BPP_DB_POOL"):
     # dostałoby błąd bazy. Koszt: jedno krótkie zapytanie na żądanie.
     DATABASES["default"]["CONN_HEALTH_CHECKS"] = True
 
+# Wyczerpana pula (``psycopg_pool.PoolTimeout``) to przeciążenie, nie błąd:
+# ``django_bpp.pula_polaczen`` odpowiada wtedy 503 z tym ``Retry-After``.
+DJANGO_BPP_DB_POOL_RETRY_AFTER = env("DJANGO_BPP_DB_POOL_RETRY_AFTER")
+
 if (DATABASES["default"]["HOST"] in ["localhost", "127.0.0.1"]) or (
     env("DJANGO_BPP_DB_DISABLE_SSL")
 ):
@@ -1275,6 +1291,11 @@ BPP_HASLA_MIN_SILA_ZXCVBN = env("DJANGO_BPP_PASSWORD_MIN_ZXCVBN_SCORE")
 # Rotacja haseł domyślnie wyłączona (0). Instalacja, która jej potrzebuje,
 # ustawia liczbę sekund, np. 2592000 = 30 dni.
 PASSWORD_DURATION_SECONDS = int(os.getenv("DJANGO_BPP_PASSWORD_DURATION_SECONDS", "0"))
+# Krok 2 przejścia między uczelniami musi dojść do widoku także przy
+# wymuszonej zmianie hasła — widok sam odmawia i anuluje stan na drugiej
+# domenie; przekierowanie na zmianę hasła zostawiłoby ten stan żywy.
+_SCIEZKI_BEZ_WYMUSZANIA_ZMIANY = [r"^/przejdz-na-uczelnie/\d+/token/$"]
+PASSWORD_CHANGE_MIDDLEWARE_EXCLUDED_PATHS = _SCIEZKI_BEZ_WYMUSZANIA_ZMIANY
 
 PASSWORD_USE_HISTORY = env("DJANGO_BPP_USE_PASSWORD_HISTORY")
 
@@ -1627,6 +1648,10 @@ if MICROSOFT_AUTH_CLIENT_ID:
     MICROSOFT_AUTH_MULTI_TENANT_ALLOW_LINKING = env(
         "MICROSOFT_AUTH_MULTI_TENANT_ALLOW_LINKING"
     )
+    # Konto Microsoft bez skrzynki (token bez claimu ``email``): dopasuj je
+    # po UPN (``preferred_username``), o ile ma postać adresu e-mail. Tylko
+    # przy konkretnym katalogu (MICROSOFT_AUTH_TENANT_ID) — domyślnie wyłączone.
+    MICROSOFT_AUTH_UPN_JAKO_EMAIL = env("MICROSOFT_AUTH_UPN_JAKO_EMAIL")
     MICROSOFT_AUTH_LOGIN_TYPE = "ma"
     MICROSOFT_AUTH_EXTRA_SCOPES = env("MICROSOFT_AUTH_EXTRA_SCOPES")
 
@@ -2025,6 +2050,8 @@ SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SECURE = True
 
 LANGUAGE_COOKIE_SECURE = True
+# Wybór języka (FD 669) pamiętamy rok — domyślnie ciasteczko sesyjne.
+LANGUAGE_COOKIE_AGE = 365 * 24 * 60 * 60
 
 X_FRAME_OPTIONS = "SAMEORIGIN"
 

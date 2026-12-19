@@ -2,6 +2,7 @@ import hashlib
 import json
 import logging
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.cache import cache
@@ -12,6 +13,9 @@ from django.http import (
     JsonResponse,
 )
 from django.shortcuts import redirect
+from django.utils import translation
+from django.utils.translation import gettext
+from django.utils.translation import gettext_lazy as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 from django.views.generic import View
@@ -48,6 +52,8 @@ from bpp.multiseek_registry.djangoql_export import (
     za_dluga_wartosc,
     za_dlugi_element,
 )
+from bpp.permissions import moze_wprowadzac_dane
+from bpp.util.uczelnia_scope import scope_rekord_do_uczelni
 from bpp.views.cache_publiczny import generacja
 from bpp.views.multiseek_export import (
     EXTRA_TYPES,
@@ -82,25 +88,25 @@ MULTISEEK_REPORT_TITLE_SESSION_KEY = "MULTISEEK_TITLE"
 MULTISEEK_MNOZACE_ZLACZENIA = frozenset({"bpp_autorzy_mat", "bpp_zewnetrzne_bazy_view"})
 
 
-KOMUNIKAT_FORMULARZ_WYCZYSZCZONY = (
+KOMUNIKAT_FORMULARZ_WYCZYSZCZONY = _(
     "Zapamiętanego formularza wyszukiwania nie udało się odtworzyć (zawierał "
     "pole, którego nie ma już w wyszukiwarce), więc został wyczyszczony. "
     "Ustaw kryteria wyszukiwania ponownie."
 )
 
 
-KOMUNIKAT_FORMULARZ_USZKODZONY = (
+KOMUNIKAT_FORMULARZ_USZKODZONY = _(
     "Formularza wyszukiwania nie udało się odczytać (dane były uszkodzone), "
     "więc został wyczyszczony. Ustaw kryteria wyszukiwania ponownie."
 )
 
-KOMUNIKAT_FORMULARZ_ZA_DUZY = (
+KOMUNIKAT_FORMULARZ_ZA_DUZY = _(
     "Formularz wyszukiwania miał więcej warunków, niż pozwala wyszukiwarka "
     "(najwyżej {limit}), więc nie został użyty. Ustaw kryteria wyszukiwania "
     "ponownie."
 )
 
-KOMUNIKAT_POMINIETE_POLA = (
+KOMUNIKAT_POMINIETE_POLA = _(
     "Z zapamiętanego formularza wyszukiwania usunięto warunki na polach, "
     "które nie są tu dostępne: {pola}. Sprawdź kryteria wyszukiwania."
 )
@@ -267,7 +273,7 @@ def komunikat_nieczytelnego_formularza(dane_json):
     """Komunikat dla formularza odrzuconego przez ``formularz_czytelny``."""
     if za_duzo_warunkow(dane_json):
         return KOMUNIKAT_FORMULARZ_ZA_DUZY.format(limit=get_max_fields())
-    return KOMUNIKAT_FORMULARZ_USZKODZONY
+    return str(KOMUNIKAT_FORMULARZ_USZKODZONY)
 
 
 def _zglos_pominiete_pola(request, usuniete):
@@ -277,6 +283,15 @@ def _zglos_pominiete_pola(request, usuniete):
             pola=", ".join(f"„{pole}”" for pole in sorted(usuniete))
         ),
     )
+
+
+def _domyslne_tytuly():
+    """Domyślny tytuł wyników we wszystkich językach interfejsu."""
+    wynik = set()
+    for kod, _nazwa in settings.LANGUAGES:
+        with translation.override(kod):
+            wynik.add(gettext("Rezultat wyszukiwania"))
+    return wynik
 
 
 class FormularzZSesjiMixin:
@@ -391,6 +406,13 @@ class MyMultiseekResults(FormularzZSesjiMixin, MultiseekResults):
         else:
             qset = super().get_queryset()
 
+        # Multi-hosted: tylko rekordy uczelni z domeny (przy jednej uczelni
+        # w systemie no-op). Dotyczy też eksportów i wydruku usuniętych —
+        # wszystkie idą przez tę metodę.
+        qset = scope_rekord_do_uczelni(
+            qset, Uczelnia.objects.get_for_request(self.request)
+        )
+
         ukryte_statusy = statusy_ukryte_w_wyszukiwarce(self.request)
         if ukryte_statusy:
             qset = qset.exclude(status_korekty_id__in=ukryte_statusy)
@@ -415,6 +437,9 @@ class MyMultiseekResults(FormularzZSesjiMixin, MultiseekResults):
                 "punktacja_wewnetrzna",
                 "charakter_formalny__nazwa",
                 "typ_kbn__nazwa",
+                # FD 669: ``__str__`` słowników czyta ``nazwa_en``.
+                "charakter_formalny__nazwa_en",
+                "typ_kbn__nazwa_en",
                 # "zrodlo_lub_nadrzedne",
             )
 
@@ -459,7 +484,7 @@ class MyMultiseekResults(FormularzZSesjiMixin, MultiseekResults):
         """Klucz cache agregatów wyników (count + sumy) — wszystkie wejścia
         wpływające na wynik: formularz multiseek (z report_type
         i ordering), lista wyrzuconych rekordów, tryb print-removed,
-        zalogowanie (ukryte statusy) i uczelnia — oraz generacja danych
+        uprawnienia redaktorskie (ukryte statusy) i uczelnia — oraz generacja danych
         z ``cache_publiczny``, żeby zapis rekordu w adminie od razu
         unieważniał liczniki i sumy (bez niej wisiałyby do końca TTL)."""
         uczelnia = Uczelnia.objects.get_for_request(self.request)
@@ -468,7 +493,7 @@ class MyMultiseekResults(FormularzZSesjiMixin, MultiseekResults):
                 self.get_multiseek_data(),
                 sorted(str(x) for x in self.get_removed_records()),
                 bool(self.request.GET.get("print-removed", False)),
-                bool(self.request.user.is_authenticated),
+                moze_wprowadzac_dane(self.request.user),
                 getattr(uczelnia, "pk", None),
                 generacja(),
             ],
@@ -482,8 +507,10 @@ class MyMultiseekResults(FormularzZSesjiMixin, MultiseekResults):
         Wspólne dla ścieżki listy i pivota — inaczej świeża sesja lądująca
         od razu na pivocie nie miałaby bloku tytułu."""
         title = self.request.session.get("MULTISEEK_TITLE")
-        if not title:
-            self.request.session["MULTISEEK_TITLE"] = "Rezultat wyszukiwania"
+        if not title or title in _domyslne_tytuly():
+            # Domyślny tytuł w bieżącym języku — także gdy w sesji został
+            # domyślny tytuł z drugiego języka strony (FD 669).
+            self.request.session["MULTISEEK_TITLE"] = gettext("Rezultat wyszukiwania")
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data()
@@ -687,10 +714,12 @@ class MyMultiseekExport(LoginRequiredMixin, MyMultiseekResults):
 def statusy_ukryte_w_wyszukiwarce(request):
     """PK statusów korekty ukrytych w wynikach wyszukiwarki przed ``request``.
 
-    Kanał ``"multiwyszukiwarka"`` ukrywa rekordy przed niezalogowanymi;
-    zalogowani widzą wszystko (dotychczasowa reguła wyników wyszukiwania).
+    Kanał ``"multiwyszukiwarka"`` ukrywa rekordy przed wszystkimi poza
+    redaktorami (``moze_wprowadzac_dane``: superużytkownik albo grupa
+    „wprowadzanie danych”). Samo zalogowanie nie wystarcza — zwykłe konto
+    widzi wyniki tak jak anonim.
     """
-    if request.user.is_authenticated:
+    if moze_wprowadzac_dane(request.user):
         return []
     uczelnia = Uczelnia.objects.get_for_request(request)
     if uczelnia is None:
@@ -720,7 +749,9 @@ def widoczne_rekordy(request, pks):
     pks = [pk for pk in map(_para_pk, pks or []) if pk is not None]
     if not pks:
         return []
-    qs = Rekord.objects.filter(pk__in=pks)
+    qs = scope_rekord_do_uczelni(
+        Rekord.objects.filter(pk__in=pks), Uczelnia.objects.get_for_request(request)
+    )
     ukryte = statusy_ukryte_w_wyszukiwarce(request)
     if ukryte:
         qs = qs.exclude(status_korekty_id__in=ukryte)
@@ -874,7 +905,7 @@ def bpp_reenable_removed_by_hand(request):
     return redirect("multiseek:results")
 
 
-BLAD_FORMULARZ_INNEGO_UZYTKOWNIKA = (
+BLAD_FORMULARZ_INNEGO_UZYTKOWNIKA = _(
     "Formularz o tej nazwie należy do innego użytkownika — wybierz inną nazwę."
 )
 
@@ -889,7 +920,7 @@ class BppMultiseekSaveForm(MultiseekSaveForm):
         if name and not user.is_superuser:
             istniejacy = SearchForm.objects.filter(name=name).first()
             if istniejacy is not None and istniejacy.owner_id != user.pk:
-                return dict(result=BLAD_FORMULARZ_INNEGO_UZYTKOWNIKA)
+                return dict(result=str(BLAD_FORMULARZ_INNEGO_UZYTKOWNIKA))
         return super().get_context_data()
 
 

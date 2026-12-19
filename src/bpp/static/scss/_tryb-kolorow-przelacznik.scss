@@ -16,9 +16,8 @@
 $pigulka-polowka: 34px;
 $pigulka-wysokosc: 30px;
 $pigulka-ramka: 1.5px;
-// Miejsce po prawej na okrągły przycisk UserWay (44 px przy prawej krawędzi,
-// top_bar.scss) — pigułka nie może na niego wejść.
-$pigulka-miejsce-userway: 4.25rem;
+// Odstęp od prawej krawędzi paska (komputer).
+$pigulka-miejsce-prawy: 0.75rem;
 
 // Warunki „widać tryb ciemny” — te same co w CSS motywów. Domyślny tryb
 // motywu (bez wyboru odwiedzającego) podaje serwer w <html
@@ -40,10 +39,19 @@ $pigulka-miejsce-userway: 4.25rem;
 
 // --- Miejsce na pasku --------------------------------------------------------
 
-// Telefon: na pasku tytułowym zaraz za ikoną menu i napisem „Menu” (auto
-// margines zjada wolne miejsce przed justify-content: space-between paska).
+// Pigułka i przycisk ułatwień dostępu (panel_dostepnosci.html) obok siebie.
+.bpp-pigulka-miejsce {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+// Telefon: ikona menu i napis „Menu” po lewej, pigułka i ułatwienia dostępu
+// po prawej stronie paska tytułowego (auto margines z lewej zjada wolne
+// miejsce między nimi).
 .title-bar .bpp-pigulka-miejsce {
-    margin: -3px auto -3px 0.75rem;  // pasek tytułowy nie rośnie przez pigułkę
+    margin: -3px 0 -3px auto;  // pasek tytułowy nie rośnie przez pigułkę
+    padding-left: 0.75rem;
 
     // Kolor napisów paska tytułowego (Foundation `a` ma kolor linków).
     .bpp-pigulka > li > a {
@@ -51,16 +59,16 @@ $pigulka-miejsce-userway: 4.25rem;
     }
 }
 
-// Komputer: po prawej stronie paska menu, z odstępem na przycisk UserWay.
+// Komputer: po prawej stronie paska menu.
 .top-bar .bpp-pigulka-miejsce {
     flex: 0 0 auto;
-    // W osi PIERWSZEGO wiersza menu (tam stoi też UserWay), nie środka
+    // W osi PIERWSZEGO wiersza menu, nie środka
     // całego paska — przy węższym oknie menu zawija się na dwa wiersze.
     // 0.5rem = (wysokość pozycji menu 45,6 px − 30 px pigułki) / 2.
     align-self: flex-start;
     margin-top: 0.5rem;
     margin-left: auto;
-    margin-right: $pigulka-miejsce-userway;
+    margin-right: $pigulka-miejsce-prawy;
     padding-left: 0.5rem;
 }
 

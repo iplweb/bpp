@@ -12,7 +12,9 @@ from django.db import connection, transaction
 from django.http import Http404, HttpResponseRedirect
 from django.shortcuts import render
 from django.urls import reverse
+from django.utils import translation
 from django.utils.functional import cached_property
+from django.utils.translation import gettext, gettext_lazy
 from django.views.generic import TemplateView
 from formtools.wizard.forms import ManagementForm
 from formtools.wizard.views import SessionWizardView
@@ -214,29 +216,35 @@ def _send_notification_email(publication_object, request):
 
     try:
         # FD#672: nadawca i serwer SMTP uczelni, na której stronie złożono
-        # zgłoszenie.
-        wyslij_szablon(
-            Uczelnia.objects.get_for_request(request),
-            "nowe_zgloszenie",
-            recipient_list,
-            {
-                "object": publication_object,
-                "tytul_w_temacie": tytul_do_tematu(publication_object.tytul_oryginalny),
-                "site_url": request.get_host(),
-            },
-            headers={"reply-to": publication_object.email},
-        )
+        # zgłoszenie. FD 669: mail do redakcji zawsze po polsku, także gdy
+        # zgłoszenie złożono w angielskiej wersji strony.
+        with translation.override("pl"):
+            wyslij_szablon(
+                Uczelnia.objects.get_for_request(request),
+                "nowe_zgloszenie",
+                recipient_list,
+                {
+                    "object": publication_object,
+                    "tytul_w_temacie": tytul_do_tematu(
+                        publication_object.tytul_oryginalny
+                    ),
+                    "site_url": request.get_host(),
+                },
+                headers={"reply-to": publication_object.email},
+            )
     except Exception:
         capture_exception(sys.exc_info())
 
         messages.add_message(
             request,
             messages.WARNING,
-            "Z uwagi na błąd wysyłania komunikatu"
-            " z powiadomieniem, zespół Biblioteki nie"
-            " został powiadomiony o dodaniu zgłoszenia."
-            " Prosimy wysłać e-mail bądź skontaktować"
-            " się drogą telefoniczną.",
+            gettext(
+                "Z uwagi na błąd wysyłania komunikatu"
+                " z powiadomieniem, zespół Biblioteki nie"
+                " został powiadomiony o dodaniu zgłoszenia."
+                " Prosimy wysłać e-mail bądź skontaktować"
+                " się drogą telefoniczną."
+            ),
         )
 
 
@@ -273,7 +281,7 @@ PAMIEC_PRZEBIEGU_SEKUNDY = 60 * 60
 
 # Kod nie wie, dlaczego krok nie pasuje do stanu kreatora ani czy zgłoszenie
 # wcześniej wysłano — komunikaty podają możliwe przyczyny i warunek, nie fakt.
-KOMUNIKAT_NIEZGODNY_KROK = (
+KOMUNIKAT_NIEZGODNY_KROK = gettext_lazy(
     "Nie można było przyjąć wysłanego kroku zgłoszenia: nie pasuje on do danych"
     " zapamiętanych w tej sesji przeglądarki (na przykład sesja wygasła,"
     " formularz otwarto od nowa albo w drugiej karcie, albo zgłoszenie już"
@@ -281,7 +289,7 @@ KOMUNIKAT_NIEZGODNY_KROK = (
     " się od początku. Jeśli przed chwilą wysłano to zgłoszenie i pojawiło się"
     " potwierdzenie (na stronie albo e-mailem), nie trzeba wysyłać go drugi raz."
 )
-KOMUNIKAT_LINK_POPRAWY_NIEAKTUALNY = (
+KOMUNIKAT_LINK_POPRAWY_NIEAKTUALNY = gettext_lazy(
     "Nie można było przyjąć wysłanego kroku: link do poprawy zgłoszenia jest już"
     " nieaktualny. Dane z tego kroku nie zostały zapisane. Jeśli przed chwilą"
     " wysłano poprawione zgłoszenie i pojawiło się potwierdzenie (na stronie albo"
@@ -882,16 +890,16 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
             self.storage.current_step = "2"
             messages.warning(
                 self.request,
-                "Wgrane pliki wygasły — wgraj ponownie.",
+                gettext("Wgrane pliki wygasły — wgraj ponownie."),
             )
             return self.render(self.get_form("2", data=self.storage.get_step_data("2")))
         return super().render_done(form, **kwargs)
 
     RODZAJ_ETYKIETY = {
-        "ARTYKUL": "artykuł",
-        "MONOGRAFIA": "książkę / monografię",
-        "ROZDZIAL": "rozdział",
-        "POZOSTALE": "inną publikację",
+        "ARTYKUL": gettext_lazy("artykuł"),
+        "MONOGRAFIA": gettext_lazy("książkę / monografię"),
+        "ROZDZIAL": gettext_lazy("rozdział"),
+        "POZOSTALE": gettext_lazy("inną publikację"),
     }
     RODZAJ_IKONY = {
         "ARTYKUL": "📄",
@@ -900,36 +908,38 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
         "POZOSTALE": "📎",
     }
     FORMA_ETYKIETY = {
-        "OTWARTY": "w otwartym dostępie",
-        "OGRANICZONY": "w ograniczonym dostępie",
+        "OTWARTY": gettext_lazy("w otwartym dostępie"),
+        "OGRANICZONY": gettext_lazy("w ograniczonym dostępie"),
     }
 
     def _tytul_strony(self):
         step0 = self.get_cleaned_data_for_step("0") or {}
         rodzaj = step0.get("rodzaj")
         if not rodzaj:
-            return "Zgłoś publikację"
+            return gettext("Zgłoś publikację")
 
-        tytul = "Zgłaszasz: " + self.RODZAJ_ETYKIETY.get(rodzaj, rodzaj)
+        tytul = gettext("Zgłaszasz: %(rodzaj)s") % {
+            "rodzaj": self.RODZAJ_ETYKIETY.get(rodzaj, rodzaj)
+        }
 
         step1 = self.get_cleaned_data_for_step("1") or {}
         forma = step1.get("forma_dostepu")
         if forma:
-            tytul += " " + self.FORMA_ETYKIETY.get(forma, forma)
+            tytul += " " + str(self.FORMA_ETYKIETY.get(forma, forma))
 
         return tytul
 
     BREADCRUMB_LABELS = {
-        "0": "Rodzaj",
-        "1": "Dostęp",
-        "2": "Dane",
-        "3": "Autorzy",
-        "4": "Płatności",
+        "0": gettext_lazy("Rodzaj"),
+        "1": gettext_lazy("Dostęp"),
+        "2": gettext_lazy("Dane"),
+        "3": gettext_lazy("Autorzy"),
+        "4": gettext_lazy("Płatności"),
     }
 
     def _wizard_breadcrumbs(self):
         if self.ekran_pdf:
-            return [{"step": "0", "label": "Plik PDF", "current": True}]
+            return [{"step": "0", "label": gettext("Plik PDF"), "current": True}]
         current = int(self.steps.current)
         tryb_pdf = self._tryb_pdf()
         breadcrumbs = []
@@ -939,7 +949,7 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
                 continue  # forma dostępu wybrana razem z rodzajem
             label = self.BREADCRUMB_LABELS.get(step_str, step_str)
             if tryb_pdf and step_str == "0":
-                label = "Rodzaj i dostęp"
+                label = gettext("Rodzaj i dostęp")
             breadcrumbs.append(
                 {"step": step_str, "label": label, "current": i == current}
             )
@@ -1109,6 +1119,10 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
 
         if self.request.user.is_authenticated and self.object.utworzyl_id is None:
             self.object.utworzyl = self.request.user
+
+        # FD 669: maile do zgłaszającego idą w języku strony, na której
+        # złożył (albo poprawił) zgłoszenie.
+        self.object.ustaw_jezyk_z_biezacego()
 
         if self.object.tytul_oryginalny:
             self.object.tytul_oryginalny = normalize_tytul_publikacji(

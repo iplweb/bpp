@@ -180,10 +180,10 @@ RUN npx grunt build-non-interactive
 # opisuje dokładnie to, co obraz zawiera — nie może się zestarzeć.
 # Wynik ląduje poza drzewem, które nadpisuje `COPY . .` niżej.
 # `uv export` w generatorze czyta pyproject.toml + uv.lock z /app.
-COPY bin/third-party-licenses.py bin/
+COPY bin/ci/third-party-licenses.py bin/ci/
 COPY licenses/ licenses/
 RUN mkdir -p /app/.third-party && \
-    /app/.venv/bin/python bin/third-party-licenses.py \
+    /app/.venv/bin/python bin/ci/third-party-licenses.py \
         --output /app/.third-party/THIRD_PARTY_LICENSES.txt
 
 RUN rm -rf node_modules
@@ -199,7 +199,7 @@ RUN echo "Building from git commit: ${GIT_SHA}"
 
 COPY . .
 
-RUN /app/.venv/bin/python src/manage.py compilemessages -v0 -l pl --traceback
+RUN /app/.venv/bin/python src/manage.py compilemessages -v0 -l pl -l en --traceback
 
 # R5: collectstatic wymaga `node_modules` przez YarnFinder — uruchamiamy
 # go teraz, w builder stage, aby staticroot był pre-populowany, a runtime
@@ -502,14 +502,14 @@ COPY docker/bpp_base/Dockerfile /src/docker/bpp_base/Dockerfile
 # test_gunicorn_conf.py laduje prawdziwy config appservera (limit_concurrency).
 COPY docker/appserver/gunicorn_conf.py /src/docker/appserver/gunicorn_conf.py
 # test_third_party_licenses.py uruchamia generator licencji.
-COPY bin/third-party-licenses.py /src/bin/third-party-licenses.py
+COPY bin/ci/third-party-licenses.py /src/bin/ci/third-party-licenses.py
 COPY .github/workflows/build-docker-images.yml \
      .github/workflows/refresh-baseline.yml \
      .github/workflows/release-candidate.yml \
      .github/workflows/tests.yml \
      /src/.github/workflows/
 
-RUN /opt/venv/bin/python src/manage.py compilemessages -v0 -l pl --traceback
+RUN /opt/venv/bin/python src/manage.py compilemessages -v0 -l pl -l en --traceback
 
 
 ##############################################################################

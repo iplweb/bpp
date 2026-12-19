@@ -11,6 +11,7 @@ from django import forms
 from django.db import models
 from django.forms import RadioSelect
 from django.urls import reverse
+from django.utils.translation import gettext_lazy
 
 from bpp.const import PBN_MAX_ROK, PBN_MIN_ROK
 from bpp.models import Uczelnia
@@ -21,20 +22,26 @@ from . import OUTPUT_FORMATS
 
 class RaportSlotowZerowyParametryFormularz(forms.Form):
     class RodzajeRaportu(models.TextChoices):
-        KAZDY_ROK_ODDZIELNIE = "KO", "pokaż za każdy rok oddzielnie"
-        SUMA_LAT = "SL", "pokaż występujących we wszystkich latach z zakresu"
+        KAZDY_ROK_ODDZIELNIE = "KO", gettext_lazy("pokaż za każdy rok oddzielnie")
+        SUMA_LAT = (
+            "SL",
+            gettext_lazy("pokaż występujących we wszystkich latach z zakresu"),
+        )
 
     od_roku = forms.IntegerField(
-        initial=Uczelnia.objects.do_roku_default, min_value=PBN_MIN_ROK
+        label=gettext_lazy("Od roku"),
+        initial=Uczelnia.objects.do_roku_default,
+        min_value=PBN_MIN_ROK,
     )
     do_roku = forms.IntegerField(
+        label=gettext_lazy("Do roku"),
         initial=Uczelnia.objects.do_roku_default,
         min_value=PBN_MIN_ROK,
         max_value=PBN_MAX_ROK,
     )
 
     _export = forms.ChoiceField(
-        label="Format wyjściowy",
+        label=gettext_lazy("Format wyjściowy"),
         choices=OUTPUT_FORMATS,
         required=True,
         widget=RadioSelect,
@@ -42,15 +49,18 @@ class RaportSlotowZerowyParametryFormularz(forms.Form):
     )
 
     min_pk = forms.IntegerField(
-        label="Minimalna wartość PK",
+        label=gettext_lazy("Minimalna wartość PK"),
         initial=0,
-        help_text="""Nie bierz pod uwagę prac poniżej zadanego PK. Wpisz "zero" aby wyłączyć.""",
+        help_text=gettext_lazy(
+            """Nie bierz pod uwagę prac poniżej zadanego PK. Wpisz "zero" aby wyłączyć."""
+        ),
     )
 
     rodzaj_raportu = forms.ChoiceField(
+        label=gettext_lazy("Rodzaj raportu"),
         choices=RodzajeRaportu.choices,
         initial=RodzajeRaportu.SUMA_LAT,
-        help_text="""Opcja "<b>pokaż za każdy rok oddzielnie</b>" pokazuje każdy rok bycia zerowym dla autora dla
+        help_text=gettext_lazy("""Opcja "<b>pokaż za każdy rok oddzielnie</b>" pokazuje każdy rok bycia zerowym dla autora dla
         wybranego zakresu lat oddzielnie. Czyli jeżeli
         analizujemy zakres 2020-2025 i autor jest "zerowy" w latach 2021 oraz 2023 to te lata zostaną wykazane
         w raporcie.<br/><br/>Opcja "<B>pokaż występujących we wszystkich latach z zakresu</b>" z kolei wykaże wyłącznie
@@ -62,7 +72,7 @@ class RaportSlotowZerowyParametryFormularz(forms.Form):
         prace w 2020, 2021, 2022, 2023, ale nie ma za te lata deklaracji dyscyplin, ale za to ma deklarację za 2024
         i 2025 ale nie posiada prac, to będzie traktowany tak, jakby w całym czasokresie był zerowy, czyli w tej opcji
         się pojawi w wykazie.
-        """,
+        """),
     )
 
     @property
@@ -75,7 +85,7 @@ class RaportSlotowZerowyParametryFormularz(forms.Form):
         helper.form_action = reverse("raport_slotow:raport-slotow-zerowy-wyniki")
         helper.layout = Layout(
             Fieldset(
-                "Wybierz parametry",
+                gettext_lazy("Wybierz parametry"),
                 formdefaults_html_before(self),
                 Row(
                     Column("od_roku", css_class="large-6 small-6"),
@@ -89,7 +99,7 @@ class RaportSlotowZerowyParametryFormularz(forms.Form):
             ButtonHolder(
                 Submit(
                     "submit",
-                    "Wyślij formularz",
+                    gettext_lazy("Wyślij formularz"),
                     css_id="id_submit",
                     css_class="submit button",
                 ),

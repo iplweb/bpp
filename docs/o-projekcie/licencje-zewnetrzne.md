@@ -1,6 +1,6 @@
 # Licencje oprogramowania zewnętrznego
 
-<!-- Plik generowany przez bin/third-party-licenses.py — nie edytuj ręcznie. -->
+<!-- Plik generowany przez bin/ci/third-party-licenses.py — nie edytuj ręcznie. -->
 
 BPP jest udostępniany na licencji MIT (plik `LICENSE` w repozytorium,
 w obrazach Dockera `/app/LICENSE`). Razem z BPP rozpowszechniane są
@@ -37,7 +37,7 @@ request z gałęzi `bot/third-party-licenses`); lokalnie: `make third-party-lice
 | bibtexparser | 2.1.0 | MIT |
 | billiard | 4.2.2 | BSD |
 | bleach | 6.4.0 | Apache Software License |
-| bpp-mcp | 0.4.3 | MIT |
+| bpp-mcp | 0.5.0 | MIT |
 | brotli | 1.2.1 | MIT |
 | cbor2 | 6.1.5 | MIT |
 | celery | 5.6.3 | BSD-3-Clause |
@@ -58,7 +58,7 @@ request z gałęzi `bot/third-party-licenses`); lokalnie: `make third-party-lice
 | crispy-bootstrap5 | 2026.9 | MIT |
 | crispy-forms-foundation | 1.1.0 | MIT |
 | crossrefapi | 1.7.0 | UNKNOWN |
-| cryptography | 50.0.2 | Apache-2.0 OR BSD-3-Clause |
+| cryptography | 51.0.1 | Apache-2.0 OR BSD-3-Clause |
 | cssmin | 0.2.0 | UNKNOWN |
 | cssselect2 | 0.10.1 | BSD License |
 | daphne | 4.2.2 | BSD |
@@ -66,7 +66,7 @@ request z gałęzi `bot/third-party-licenses`); lokalnie: `make third-party-lice
 | decorator | 5.2.1 | BSD-2-Clause |
 | diff-match-patch | 20241021 | Apache Software License |
 | dj-pagination | 2.5.0 | BSD |
-| Django | 5.2.19 | BSD-3-Clause |
+| Django | 5.2.20 | BSD-3-Clause |
 | django-admin-sortable2 | 2.4 | MIT |
 | django-admin-tools | 0.9.4 | MIT License |
 | django-altcha | 1.0.0 | MIT |
@@ -100,7 +100,7 @@ request z gałęzi `bot/third-party-licenses`); lokalnie: `make third-party-lice
 | django-formdefaults | 0.6.5 | MIT |
 | django-formtools | 2.7 | BSD |
 | django-fsm-2 | 4.3.0 | MIT |
-| django-grappelli | 5.0.1 | BSD |
+| django-grappelli | 5.0.2 | BSD |
 | django-group-by | 0.3.1 | MIT |
 | django-import-export | 4.4.2.dev0+iplweb | BSD License |
 | django-js-asset | 4.2.0 | BSD-3-Clause |
@@ -111,8 +111,8 @@ request z gałęzi `bot/third-party-licenses`); lokalnie: `make third-party-lice
 | django-minify-html | 1.14.0 | MIT |
 | django-model-utils | 5.0.0 | BSD |
 | django-mptt | 0.22.0 | MIT-License |
-| django-multiseek | 0.10.3 | MIT |
-| django-oauth-toolkit | 3.4.1 | BSD License |
+| django-multiseek | 0.11.3 | MIT |
+| django-oauth-toolkit | 3.4.2 | BSD License |
 | django-password-policies-iplweb | 0.9.5 | BSD-3-Clause |
 | django-pbn-client | 0.2.2 | MIT |
 | django-pg-baseline | 0.3.2 | MIT |
@@ -194,13 +194,13 @@ request z gałęzi `bot/third-party-licenses`); lokalnie: `make third-party-lice
 | opentelemetry-api | 1.45.2 | Apache-2.0 |
 | ortools | 9.15.6755 | Apache 2.0 |
 | packaging | 26.3 | Apache-2.0 OR BSD-2-Clause |
-| pandas | 3.1.1 | BSD-3-Clause |
+| pandas | 3.1.2 | BSD-3-Clause |
 | parso | 0.8.5 | MIT |
 | Paste | 3.10.1 | MIT |
 | PasteDeploy | 3.1.0 | MIT |
 | PasteScript | 3.7.0 | MIT |
 | pathspec | 1.1.1 | Mozilla Public License 2.0 (MPL 2.0) |
-| pbn-client | 0.2.4 | MIT |
+| pbn-client | 0.2.5 | MIT |
 | pexpect | 4.9.0 | ISC license |
 | pillow | 13.0.0 | MIT-CMU |
 | ply | 3.11 | BSD |
@@ -210,8 +210,8 @@ request z gałęzi `bot/third-party-licenses`); lokalnie: `make third-party-lice
 | prometheus_client | 0.23.1 | Apache-2.0 AND BSD-2-Clause |
 | prompt_toolkit | 3.0.52 | BSD License |
 | protobuf | 6.33.6 | 3-Clause BSD License |
-| psycopg | 3.3.9 | LGPL-3.0-only |
-| psycopg-binary | 3.3.9 | LGPL-3.0-only |
+| psycopg | 3.3.10 | LGPL-3.0-only |
+| psycopg-binary | 3.3.10 | LGPL-3.0-only |
 | psycopg-pool | 3.3.3 | LGPL-3.0-only |
 | ptyprocess | 0.7.0 | UNKNOWN |
 | pure_eval | 0.2.3 | MIT |
@@ -226,7 +226,7 @@ request z gałęzi `bot/third-party-licenses`); lokalnie: `make third-party-lice
 | PyJWT | 2.15.1 | MIT |
 | pylatexenc | 2.11 | MIT |
 | pymed-iplweb | 0.8.11 | MIT |
-| pyOpenSSL | 26.4.0 | Apache License, Version 2.0 |
+| pyOpenSSL | 26.5.1 | Apache-2.0 |
 | pypandoc | 1.17 | MIT |
 | pypdf | 6.21.4 | BSD-3-Clause |
 | pyphen | 0.17.2 | GNU General Public License v2 or later (GPLv2+), GNU Lesser General Public License v2 or later (LGPLv2+), Mozilla Public License 1.1 (MPL 1.1) |
@@ -250,8 +250,8 @@ request z gałęzi `bot/third-party-licenses`); lokalnie: `make third-party-lice
 | rjsmin | 1.3.0 | Apache-2.0 |
 | rollbar | 1.5.0 | MIT License |
 | rpds-py | 2026.6.3 | MIT |
-| sentry-relay | 0.10.3 | FSL-1.0-Apache-2.0 |
-| sentry-sdk | 3.0.2 | MIT |
+| sentry-relay | 0.10.4 | FSL-1.0-Apache-2.0 |
+| sentry-sdk | 3.1.0 | MIT |
 | service-identity | 24.2.0 | MIT |
 | setuptools | 84.2.1 | MIT |
 | simplejson | 4.3.0 | MIT OR AFL-2.1 |
@@ -280,7 +280,7 @@ request z gałęzi `bot/third-party-licenses`); lokalnie: `make third-party-lice
 | ujson | 6.0.0 | BSD-3-Clause AND TCL |
 | Unidecode | 1.4.0 | GPL |
 | urllib3 | 2.8.0 | MIT |
-| uvicorn | 0.54.0 | BSD-3-Clause |
+| uvicorn | 0.58.0 | BSD-3-Clause |
 | uvicorn-worker | 0.4.0 | BSD-3-Clause |
 | uvloop | 0.21.0 | MIT License |
 | vine | 5.1.0 | BSD |
