@@ -763,7 +763,7 @@ Gdy BPP pobiera opis publikacji z CrossRef (importer publikacji), język pracy p
 Języki **widoczne mają pierwszeństwo** przed ukrytymi, niezależnie od pola.
 Jeśli kod pasuje wyłącznie do języka ukrytego, system wybiera ten język
 w nowym rekordzie i uprzedza, że był ukryty — w importerze publikacji pod
-polem „Język” w kroku weryfikacji. **Zapisanie rekordu w tym języku z powrotem pokazuje
+polem „Język” w kroku „Klasyfikacja”. **Zapisanie rekordu w tym języku z powrotem pokazuje
 go na listach wyboru** (język jest od tej chwili używany), z wpisem
 w „Historii” języka. Samo otwarcie formularza niczego nie zmienia; jeśli
 źródło się myli, wybierz inny język — ukryty pozostanie ukryty.
@@ -1100,7 +1100,7 @@ Aby skonfigurować mapowanie charakterów CrossRef na charaktery formalne BPP:
         puste pole oznacza, że typ MNiSW wybiera redaktor przy imporcie
     4)  Zapisz zmiany przyciskiem "Zapisz"
 
-    Typ MNiSW z mapowania jest podpowiadany w kroku „Weryfikacja” importera
+    Typ MNiSW z mapowania jest podpowiadany w kroku „Klasyfikacja” importera
     publikacji. Redaktor zawsze może go zmienić.
 
 ### Ważne zasady mapowania

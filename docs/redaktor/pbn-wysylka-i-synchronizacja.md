@@ -220,8 +220,7 @@ jest np. w czasopismach publikujących w trybie ciągłym: artykuł ma tylko
 tom i numer artykułu (np. `e01726178`), a zeszytów nie ma.
 Crossref oznacza takie artykuły numerem zeszytu „0”. BPP traktuje „0”
 jak brak numeru: nie wpisują go importer publikacji (z Crossrefu i z PBN),
-import z PBN, porównanie z Crossrefem (także przycisk „Skopiuj wartość do
-rekordu”) ani przycisk „Uzupełnij strony, tom, nr zeszytu”, a z prac, które
+import z PBN ani przycisk „Uzupełnij strony, tom, nr zeszytu”, a z prac, które
 już go mają, nie jest wysyłany do PBN.
 
 Gdy pole **„Strony”** jest puste, BPP wysyła do PBN strony odczytane z pola

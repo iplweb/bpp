@@ -35,12 +35,33 @@ def test_stary_ekran_przekierowuje_do_importera(admin_client, nazwa, sciezka):
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("nazwa", MODELE)
-def test_stary_ekran_przekazuje_doi_do_importera(admin_client, nazwa):
-    url = reverse(f"admin:bpp_{nazwa}_changelist") + "pobierz-z-crossref/"
+@pytest.mark.parametrize("sciezka", ["pobierz-z-crossref/", "pobierz-z-crossref-pbn/"])
+def test_stary_ekran_przekazuje_doi_do_importera(admin_client, nazwa, sciezka):
+    url = reverse(f"admin:bpp_{nazwa}_changelist") + sciezka
 
     _, parametry = _cel(admin_client.get(url, {"identyfikator_doi": DOI}))
 
     assert parametry == {"provider": ["CrossRef"], "identifier": [DOI]}
+
+
+@pytest.mark.django_db
+def test_stary_ekran_przekazuje_doi_wyslane_formularzem(admin_client):
+    """Karta otwarta przed aktualizacją wysyła DOI POST-em."""
+    url = reverse("admin:bpp_wydawnictwo_zwarte_changelist") + "pobierz-z-crossref/"
+
+    _, parametry = _cel(admin_client.post(url, {"identyfikator_doi": DOI}))
+
+    assert parametry == {"provider": ["CrossRef"], "identifier": [DOI]}
+
+
+@pytest.mark.django_db
+def test_doi_ze_znakami_specjalnymi_dochodzi_bez_zmian(admin_client):
+    doi = "10.1002/(SICI)1097-4636(199706)35:4<1::AID-JBM1>3.0.CO;2-#&x=1"
+    url = reverse("admin:bpp_wydawnictwo_ciagle_add")
+
+    _, parametry = _cel(admin_client.get(url, {"identyfikator_doi": doi}))
+
+    assert parametry["identifier"] == [doi]
 
 
 @pytest.mark.django_db

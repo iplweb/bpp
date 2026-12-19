@@ -41,7 +41,9 @@ class StaryCrossrefNaImporterMixin:
         return stare + super().get_urls()
 
     def przekieruj_do_importera_crossref(self, request):
-        doi = request.GET.get(const.CROSSREF_API_PARAM, "").strip()
+        # Stary ekran wysyłał DOI formularzem (POST); zakładki mają je w GET.
+        dane = request.POST if request.method == "POST" else request.GET
+        doi = dane.get(const.CROSSREF_API_PARAM, "").strip()
         return HttpResponseRedirect(adres_importera_crossref(doi))
 
     def add_view(self, request, form_url="", extra_context=None):
