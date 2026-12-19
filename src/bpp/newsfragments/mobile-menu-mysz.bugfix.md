@@ -1,1 +1,0 @@
-W wąskim oknie przeglądarki obsługiwanym myszą (bez ekranu dotykowego) kliknięcie w pozycję menu z podmenu, np. „przeglądaj” albo „zaloguj”, nic nie rozwijało. Teraz rozwija, a drugie kliknięcie zwija. Na telefonach dotykowych i na szerokim ekranie działało i działa jak dotąd.

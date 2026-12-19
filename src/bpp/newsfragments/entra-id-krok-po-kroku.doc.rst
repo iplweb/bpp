@@ -1,1 +1,0 @@
-Dokumentacja metod logowania ma instrukcję krok po kroku dla działu IT uczelni: jak zarejestrować aplikację BPP w Microsoft Entra ID (adres zwrotny, sekret, uprawnienia ze zgodą administratora, adres e-mail w tokenie) i co przekazać administratorowi BPP.

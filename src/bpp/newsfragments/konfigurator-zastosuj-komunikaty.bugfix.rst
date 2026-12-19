@@ -1,1 +1,0 @@
-Konfigurator wyglądu: komunikaty (np. „Motyw zbudowano w wersji BPP …, kliknij …”, „Nowa ikona zapisze się po kliknięciu …”, opis pola ikony karty) odsyłały do przycisku „Zastosuj dla wszystkich”, którego w konfiguratorze nie ma — przycisk nazywa się „Zastosuj”. Teraz komunikaty podają właściwą nazwę.
