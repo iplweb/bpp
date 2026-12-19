@@ -23,7 +23,7 @@
                         <h4>{% translate "Dyscyplina w BPP" %}</h4>
                         {% if rozbieznosc.dyscyplina_bpp %}
                             <p><strong>{% translate "Kod:" %}</strong> {{ rozbieznosc.dyscyplina_bpp.kod }}</p>
-                            <p><strong>{% translate "Nazwa:" %}</strong> {{ rozbieznosc.dyscyplina_bpp.nazwa }}</p>
+                            <p><strong>{% translate "Nazwa:" %}</strong> {{ rozbieznosc.dyscyplina_bpp.nazwa_wyswietlana }}</p>
                         {% else %}
                             <p><em>{% translate "Brak przypisanej dyscypliny" %}</em></p>
                         {% endif %}
@@ -34,7 +34,7 @@
                         <h4>{% translate "Dyscyplina w PBN" %}</h4>
                         {% if rozbieznosc.dyscyplina_pbn %}
                             <p><strong>{% translate "Kod:" %}</strong> {{ rozbieznosc.dyscyplina_pbn.kod }}</p>
-                            <p><strong>{% translate "Nazwa:" %}</strong> {{ rozbieznosc.dyscyplina_pbn.nazwa }}</p>
+                            <p><strong>{% translate "Nazwa:" %}</strong> {{ rozbieznosc.dyscyplina_pbn.nazwa_wyswietlana }}</p>
                         {% else %}
                             <p><em>{% translate "Brak przypisanej dyscypliny" %}</em></p>
                         {% endif %}

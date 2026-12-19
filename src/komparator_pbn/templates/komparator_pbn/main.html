@@ -18,7 +18,7 @@
             {% if tylko_biezaca_uczelnia %}
                 <div class="callout primary">
                     {# FD#720: instalacja wielouczelniana — liczniki tylko dla uczelni z domeny. #}
-                    <p><i class="fi-filter"></i> {% blocktranslate trimmed with nazwa=uczelnia.nazwa %}
+                    <p><i class="fi-filter"></i> {% blocktranslate trimmed with nazwa=uczelnia.nazwa_wyswietlana %}
                         Pokazuję tylko rekordy uczelni
                         <strong>{{ nazwa }}</strong>: prace z autorem z jej jednostek
                         oraz dane PBN przypisane do jej instytucji. Źródła i zduplikowani autorzy
@@ -137,7 +137,7 @@
                 {% translate "Praca <strong>musi</strong> mieć punkty PK, zgodnie z ustawieniami obiektu Uczelnia." %}<br/>
                 {% translate "Praca <strong>musi</strong> mieć DOI lub adres strony WWW (pole WWW lub Dostęp płatny)." %}<br/>
                 {% translate "Praca <strong>musi</strong> mieć charakter formalny jeden z:" %}
-                {% for charakter in charaktery_wysylane_do_pbn %}{{ charakter.nazwa }}, {% endfor %}
+                {% for charakter in charaktery_wysylane_do_pbn %}{{ charakter.nazwa_wyswietlana }}, {% endfor %}
             {% endif %}
             <div class="row">
                 <div class="medium-6 columns">

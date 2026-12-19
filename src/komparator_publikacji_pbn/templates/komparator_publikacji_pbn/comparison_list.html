@@ -31,7 +31,7 @@
         {% if biezaca_uczelnia %}
             {# FD#720: instalacja wielouczelniana — tylko prace uczelni z domeny. #}
             <div class="callout primary">
-                <p><i class="fi-filter"></i> {% blocktranslate trimmed with nazwa=biezaca_uczelnia.nazwa %}
+                <p><i class="fi-filter"></i> {% blocktranslate trimmed with nazwa=biezaca_uczelnia.nazwa_wyswietlana %}
                     Pokazuję tylko prace uczelni <strong>{{ nazwa }}</strong> (z co najmniej
                     jednym autorem z jej jednostek). Prace wspólne z inną uczelnią widać u obu.
                 {% endblocktranslate %}</p>

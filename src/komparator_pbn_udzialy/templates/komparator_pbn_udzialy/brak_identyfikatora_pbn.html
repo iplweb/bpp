@@ -14,7 +14,7 @@
         <h2>{% translate "Problemy PBN" %}</h2>
         <div class="callout alert" id="brak-identyfikatora-pbn">
             {% if biezaca_uczelnia %}
-                <h4>{% blocktranslate trimmed with nazwa=biezaca_uczelnia.nazwa %}
+                <h4>{% blocktranslate trimmed with nazwa=biezaca_uczelnia.nazwa_wyswietlana %}
                     Uczelnia „{{ nazwa }}” nie ma ustawionego identyfikatora PBN
                 {% endblocktranslate %}</h4>
                 <p>

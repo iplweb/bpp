@@ -77,10 +77,10 @@
                                     {{ statement.rekord.tytul_oryginalny|truncatewords:8 }}
                                 </td>
                                 <td>{{ statement.rekord.rok }}</td>
-                                <td>{{ statement.jednostka.nazwa|truncatewords:6 }}</td>
+                                <td>{{ statement.jednostka.nazwa_wyswietlana|truncatewords:6 }}</td>
                                 <td>
                                     {% if statement.dyscyplina_naukowa %}
-                                        <span class="label info">{{ statement.dyscyplina_naukowa.nazwa|truncatewords:3 }}</span>
+                                        <span class="label info">{{ statement.dyscyplina_naukowa.nazwa_wyswietlana|truncatewords:3 }}</span>
                                     {% else %}
                                         -
                                     {% endif %}

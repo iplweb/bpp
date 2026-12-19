@@ -90,3 +90,11 @@ def test_komparator_pbn_po_polsku(admin_client, uczelnia_komparatora, widok, tek
     for angielski, polski in teksty:
         assert polski in tresc
         assert angielski not in tresc
+
+
+@pytest.mark.django_db
+def test_pasek_okresu_po_angielsku(admin_client, uczelnia_komparatora):
+    """Etykieta paska wyboru okresu (ewaluacja_common) była wpisana na sztywno."""
+    assert "</i> Okres ewaluacji" not in _pobierz(admin_client, "main", "en")
+    assert "</i> Evaluation period" in _pobierz(admin_client, "main", "en")
+    assert "</i> Okres ewaluacji" in _pobierz(admin_client, "main", "pl")
