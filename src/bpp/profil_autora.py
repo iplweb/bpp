@@ -83,6 +83,8 @@ KLUCZ_DYSCYPLINY = "dyscypliny"
 KLUCZ_ZRODLA = "zrodla"
 KLUCZ_PUNKTY_LATA = "punkty_lata"
 KLUCZ_WYBRANE_PUBLIKACJE = "wybrane_publikacje"
+# FD 697: zaakceptowane, publicznie widoczne osiągnięcia artystyczne.
+KLUCZ_OSIAGNIECIA_ARTYSTYCZNE = "osiagniecia_artystyczne"
 
 # --- Limity list -----------------------------------------------------------
 
@@ -194,6 +196,13 @@ KATALOG_SEKCJI = (
         SZEROKOSC_CALA,
         ma_limit=True,
         domyslny_limit=LIMIT_LIST_PRAC,
+    ),
+    # Pusta (autor bez osiągnięć artystycznych) — znika sama.
+    TypSekcji(
+        KLUCZ_OSIAGNIECIA_ARTYSTYCZNE,
+        _("Osiągnięcia artystyczne"),
+        SZEROKOSC_CALA,
+        ma_limit=True,
     ),
     TypSekcji(KLUCZ_DYSCYPLINY, _("Udział dyscyplin"), domyslnie_widoczna=False),
     TypSekcji(
