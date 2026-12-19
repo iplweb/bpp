@@ -1,0 +1,15 @@
+Komparator publikacji PBN: strzałka „← ustaw” zapisuje teraz dokładnie to, co
+widać w tabeli różnic. Wcześniej tabela pokazywała stan z ostatniego
+przeliczenia porównania, a strzałka brała wartości z aktualnego rekordu
+i z wersji publikacji wybieranej domyślnie w „Wzbogać z PBN” (np. przypiętej
+na profilu instytucji) — mogła więc nadpisać ręczną poprawkę zrobioną po
+przeliczeniu albo zapisać wartość z innej wersji niż pokazana. Teraz strzałka
+zapisuje wartość z tej samej (bieżącej) wersji z PBN, którą porównano, a gdy
+rekord albo lokalna kopia PBN zmieniły się od przeliczenia, strzałki nie ma
+— w kolumnie „Wartość w PBN” jest wyjaśnienie („Rekord zmienił się od
+przeliczenia porównania…”); wystarczy przeliczyć porównanie albo przenieść
+pole w „Wzbogać z PBN”. Strzałka przy różnicy pola o kilku wierszach
+przenosi już tylko ten wiersz: np. strzałka przy ISSN ustawia sam ISSN,
+a e-ISSN ma własną strzałkę (dotąd przenosiła oba, z dopiskiem „Strzałka
+ustawi: …”, który zniknął). Zapis nadal idzie przez „Wzbogać z PBN” — z tymi
+samymi uprawnieniami i wpisem w historii rekordu.

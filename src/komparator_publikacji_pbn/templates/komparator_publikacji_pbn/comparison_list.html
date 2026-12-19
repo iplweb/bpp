@@ -224,6 +224,9 @@
                                                         <input type="hidden" name="rekord" value="{{ comparison.bpp_id }}">
                                                         <input type="hidden" name="klucz" value="{{ diff.key }}">
                                                         <input type="hidden" name="zrodlo_id" value="{{ diff.strzalka.zrodlo_id }}">
+                                                        {# FD#744: ta sama wersja PBN co w tabeli i tylko ten wiersz. #}
+                                                        <input type="hidden" name="wersja" value="{{ diff.strzalka.wersja }}">
+                                                        <input type="hidden" name="wiersz" value="{{ diff.strzalka.wiersz }}">
                                                         <input type="hidden" name="filtry" value="{{ request.GET.urlencode }}">
                                                         {% for wybor in diff.strzalka.wybory %}
                                                             <input type="hidden" name="pole" value="{{ wybor }}">
@@ -241,10 +244,6 @@
                                                     </span>
                                                 {% else %}
                                                     <em class="text-muted">(brak)</em>
-                                                {% endif %}
-                                                {% if diff.strzalka and diff.key == "issn" or diff.strzalka and diff.key == "isbn" %}
-                                                    {# ISSN/ISBN: strzałka przenosi też e-ISSN/e-ISBN — pokaż co. #}
-                                                    <br><small class="text-muted">Strzałka ustawi: {{ diff.strzalka.opis }}</small>
                                                 {% endif %}
                                                 {% if diff.bez_strzalki and not diff.ustawiono %}
                                                     {# Czemu nie ma strzałki: np. BPP nie przyjmuje adresu doi.org. #}

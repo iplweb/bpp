@@ -353,11 +353,13 @@ def _przelicz(przebieg, komparator, progress_callback):
     }
 
 
-def oznacz_ustawione(typ, rekord_id, klucz):
+def oznacz_ustawione(typ, rekord_id, klucz, wiersz_porownania, etykieta):
     """Zaznacz w bieżących wynikach, że różnicę w polu ``klucz`` tej pracy
-    poprawiono strzałką „ustaw w BPP tak jak w PBN”. Wiersz zostaje na
-    liście (redaktor widzi, co zmienił, i nie traci miejsca na stronie);
-    zniknie przy następnym przeliczeniu komparatora."""
+    (wiersz porównania ``wiersz_porownania``, np. sam e-ISSN, FD#744)
+    poprawiono strzałką „ustaw w BPP tak jak w PBN”. Różnice z przeliczeń
+    sprzed FD#744 nie znają wiersza — rozpoznajemy je po ``etykieta``.
+    Wiersz zostaje na liście (redaktor widzi, co zmienił, i nie traci
+    miejsca na stronie); zniknie przy następnym przeliczeniu komparatora."""
     meta = KomparatorPublikacjiMeta.get_instance()
     with transaction.atomic():
         wiersz = (
@@ -368,6 +370,10 @@ def oznacz_ustawione(typ, rekord_id, klucz):
         if wiersz is None:
             return
         for roznica in wiersz.roznice:
-            if roznica["key"] == klucz:
+            if roznica["key"] != klucz:
+                continue
+            if roznica.get("wiersz", None) == wiersz_porownania or (
+                "wiersz" not in roznica and roznica["field"] == etykieta
+            ):
                 roznica["ustawiono"] = True
         wiersz.save(update_fields=["roznice"])

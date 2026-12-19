@@ -308,38 +308,105 @@ class PublicationComparisonView(ListView):
         formularza „ustaw w BPP tak jak w PBN”. Wartości i tokeny liczy ten
         sam kod co widok „Wzbogać z PBN” (lokalna kopia PBN, bez sieci),
         a zapis idzie przez jego zatwierdzenie — te same uprawnienia,
-        blokada rekordu i wpis w historii (reversion)."""
-        klucze = [d["key"] for d in differences if d["key"] in POLA_WZBOGACANIA]
-        if not klucze:
+        blokada rekordu i wpis w historii (reversion).
+
+        FD#744: strzałka zapisuje dokładnie to, co pokazuje tabela:
+        - tę samą wersję z PBN, którą porównało przeliczenie (bieżącą),
+          a nie domyślną wersję „Wzbogać z PBN” (np. przypiętą na profilu),
+        - tylko wiersz klikniętej różnicy (np. sam ISSN, bez e-ISSN),
+        - tylko gdy obie wartości są nadal takie, jak w tabeli — rekord
+          poprawiony po przeliczeniu nie zostanie nadpisany."""
+        roznice = [d for d in differences if d["key"] in POLA_WZBOGACANIA]
+        if not roznice:
             return
         model_admin = admin.site._registry[RODZAJE_PRAC[typ]]
         if not model_admin.has_change_permission(self.request, praca):
             return
-        dane = zrodla.pobierz_z_pbn(praca, uczelnia, pbn_publication=pbn_publication)
+        dane, wersja = self._dane_wersji_z_tabeli(praca, uczelnia, pbn_publication)
         if dane.publikacja is None:
             return
-        zrodlo_id = zrodla.identyfikator(praca, zrodla.PBN)
-        for roznica in differences:
-            pola = POLA_WZBOGACANIA.get(roznica["key"])
-            if not pola:
-                continue
-            wiersze = porownaj(
-                praca,
-                dane.publikacja,
-                pola=list(pola),
-                znajdz_jezyk=self._jezyk_dla_kodu,
-            )
-            do_przeniesienia = [w for w in wiersze if w.mozna_przeniesc]
-            if not do_przeniesienia:
-                roznica["bez_strzalki"] = self._czemu_bez_strzalki(wiersze)
-            if do_przeniesienia:
+        if not dane.wersja.biezaca:
+            # Bieżąca wersja bez identyfikatora, a domyślnie wybrana byłaby
+            # inna (przypięta) — strzałka zapisałaby nie to, co w tabeli.
+            for roznica in roznice:
+                roznica["bez_strzalki"] = (
+                    "Tabela pokazuje bieżącą wersję z PBN, a „Wzbogać z PBN” "
+                    "wybrałoby inną — przenieś wartość tam, wybierając wersję "
+                    "z listy."
+                )
+            return
+        zrodlo_id = zrodla.identyfikator(praca, zrodla.PBN, wersja)
+        wiersze_pola = {}
+        for roznica in roznice:
+            klucz = roznica["key"]
+            if klucz not in wiersze_pola:
+                wiersze_pola[klucz] = porownaj(
+                    praca,
+                    dane.publikacja,
+                    pola=list(POLA_WZBOGACANIA[klucz]),
+                    znajdz_jezyk=self._jezyk_dla_kodu,
+                )
+            wiersz, zmiana = self._wiersz_roznicy(roznica, wiersze_pola[klucz])
+            if zmiana:
+                roznica["bez_strzalki"] = zmiana
+            elif not wiersz.mozna_przeniesc:
+                roznica["bez_strzalki"] = self._czemu_bez_strzalki([wiersz])
+            else:
                 roznica["strzalka"] = {
-                    "wybory": [w.wartosc_wyboru for w in do_przeniesienia],
+                    "wybory": [wiersz.wartosc_wyboru],
+                    "wiersz": wiersz.klucz,
+                    "wersja": wersja,
                     "zrodlo_id": zrodlo_id,
-                    "opis": "; ".join(
-                        f"{w.etykieta}: {w.zrodlo}" for w in do_przeniesienia
-                    ),
+                    "opis": f"{wiersz.etykieta}: {wiersz.zrodlo}",
                 }
+
+    @staticmethod
+    def _dane_wersji_z_tabeli(praca, uczelnia, pbn_publication):
+        """``(dane, wersja)``: dane „Wzbogać z PBN” dla wersji porównanej
+        przy przeliczeniu — bieżącej (``_dane_pbn``), nie domyślnej."""
+        wersja = ""
+        if pbn_publication is not None:
+            wersja = (pbn_publication.current_version or {}).get("versionHash") or ""
+        dane = zrodla.pobierz_z_pbn(
+            praca, uczelnia, wersja=wersja, pbn_publication=pbn_publication
+        )
+        return dane, wersja
+
+    @staticmethod
+    def _pasuje_do_roznicy(roznica, wiersz):
+        """Czy wiersz porównania dotyczy tej różnicy z przeliczenia. Różnice
+        z przeliczeń sprzed FD#744 nie mają klucza wiersza — wtedy po
+        etykiecie (wartości sprawdza wołający)."""
+        if "wiersz" in roznica:
+            return wiersz.klucz == roznica["wiersz"]
+        return ETYKIETY_SILNIKA.get(wiersz.klucz, wiersz.etykieta) == roznica["field"]
+
+    def _wiersz_roznicy(self, roznica, wiersze):
+        """``(wiersz, komunikat)``: wiersz porównania odpowiadający różnicy
+        pokazanej w tabeli, albo — gdy rekord lub dane w PBN zmieniły się od
+        przeliczenia — wyjaśnienie, czemu nie ma strzałki."""
+        if not wiersze:
+            return None, self._czemu_bez_strzalki(wiersze)
+        kandydaci = [w for w in wiersze if self._pasuje_do_roznicy(roznica, w)]
+        for wiersz in kandydaci:
+            if (
+                _wartosc(wiersz.bpp) == roznica["bpp_value"]
+                and _wartosc(wiersz.zrodlo) == roznica["pbn_value"]
+            ):
+                return wiersz, ""
+        if not kandydaci or any(
+            _wartosc(w.zrodlo) == roznica["pbn_value"] for w in kandydaci
+        ):
+            return None, (
+                "Rekord zmienił się od przeliczenia porównania — tabela "
+                "pokazuje wartość sprzed zmiany. Przelicz porównanie albo "
+                "sprawdź pole w „Wzbogać z PBN”."
+            )
+        return None, (
+            "Dane z PBN zmieniły się od przeliczenia porównania (lokalna kopia "
+            "została odświeżona) — przelicz porównanie albo sprawdź pole "
+            "w „Wzbogać z PBN”."
+        )
 
     @staticmethod
     def _czemu_bez_strzalki(wiersze):
@@ -439,6 +506,9 @@ class PublicationComparisonView(ListView):
                 continue
             yield {
                 "field": ETYKIETY_SILNIKA.get(wiersz.klucz, wiersz.etykieta),
+                # FD#744: który wiersz porównania — strzałka przenosi tylko
+                # jego (np. sam ISSN, bez e-ISSN).
+                "wiersz": wiersz.klucz,
                 "bpp_value": _wartosc(wiersz.bpp),
                 "pbn_value": _wartosc(wiersz.zrodlo),
             }
@@ -837,20 +907,36 @@ class UstawWBppView(View):
         model_admin = admin.site._registry[model]
         model_admin.wzbogac_view(request, rekord_id, zrodla.PBN)
 
-        # Udało się, jeśli w tym polu nie ma już czego przenosić z PBN.
+        # Udało się, jeśli w klikniętym wierszu pola nie ma już czego
+        # przenosić z PBN (w tej samej wersji, którą pokazywała tabela).
         klucz = request.POST.get("klucz", "")
+        klucz_wiersza = request.POST.get("wiersz", "")
         praca = model.objects.filter(pk=rekord_id).first()
         if praca is not None and klucz in POLA_WZBOGACANIA:
             dane = zrodla.pobierz_z_pbn(
-                praca, Uczelnia.objects.get_for_request(request)
+                praca,
+                Uczelnia.objects.get_for_request(request),
+                wersja=request.POST.get("wersja") or "",
             )
-            if dane.publikacja is not None and not any(
-                w.mozna_przeniesc
-                for w in porownaj(
-                    praca, dane.publikacja, pola=list(POLA_WZBOGACANIA[klucz])
+            wiersze = (
+                [
+                    w
+                    for w in porownaj(
+                        praca, dane.publikacja, pola=list(POLA_WZBOGACANIA[klucz])
+                    )
+                    if w.klucz == klucz_wiersza
+                ]
+                if dane.publikacja is not None
+                else None
+            )
+            if wiersze and not any(w.mozna_przeniesc for w in wiersze):
+                oznacz_ustawione(
+                    typ,
+                    praca.pk,
+                    klucz,
+                    klucz_wiersza,
+                    ETYKIETY_SILNIKA.get(klucz_wiersza, wiersze[0].etykieta),
                 )
-            ):
-                oznacz_ustawione(typ, praca.pk, klucz)
 
         # Powrót na listę z tymi samymi filtrami i stroną. Adres jest stały
         # (nasza lista), z formularza bierzemy tylko parametry zapytania.
