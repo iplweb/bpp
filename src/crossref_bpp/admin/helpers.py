@@ -2,7 +2,7 @@ import math
 
 from bpp.models import Crossref_Mapper
 from crossref_bpp.core import Komparator
-from import_common.normalization import normalize_title
+from import_common.normalization import normalize_numer_zeszytu, normalize_title
 
 
 def _komparator_pk(metoda, wartosc):
@@ -157,7 +157,7 @@ def convert_crossref_to_changeform_initial_data(z: dict) -> dict:
     return {
         "tytul_oryginalny": _extract_title(z),
         "zrodlo": _extract_zrodlo(z),
-        "nr_zeszytu": z.get("issue", ""),
+        "nr_zeszytu": normalize_numer_zeszytu(z.get("issue")) or "",
         "strony": z.get("page", ""),
         "slowa_kluczowe": ", ".join(f'"{x}"' for x in z.get("subject", [])),
         "wydawca": wydawca_idx,
@@ -277,8 +277,12 @@ def merge_crossref_and_pbn_data(crossref_data: dict, pbn_data: dict) -> dict:
     _merge_pbn_fill_or_conflict(
         merged_data, data_sources, "tom", pbn_object.get("volume")
     )
+    # „0” w PBN (np. wysłane przez BPP przed FD#742) to nie numer zeszytu.
     _merge_pbn_fill_or_conflict(
-        merged_data, data_sources, "nr_zeszytu", pbn_object.get("issue")
+        merged_data,
+        data_sources,
+        "nr_zeszytu",
+        normalize_numer_zeszytu(pbn_object.get("issue")),
     )
     _merge_pbn_fill_or_conflict(
         merged_data, data_sources, "strony", pbn_object.get("pages")

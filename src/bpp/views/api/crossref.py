@@ -4,6 +4,7 @@ from braces.views import GroupRequiredMixin, JSONResponseMixin
 from django.views.generic.edit import BaseFormView
 
 from bpp.const import GR_WPROWADZANIE_DANYCH
+from bpp.util.text import streszczenie_bez_jats, tekst_bez_html
 from bpp.views.api.forms import (
     UstawNrZeszytuRekorduForm,
     UstawORCIDAutoraForm,
@@ -12,6 +13,7 @@ from bpp.views.api.forms import (
     UstawTomRekorduForm,
 )
 from bpp.wersjonowanie import zmiana_rekordu
+from import_common.normalization import normalize_numer_zeszytu
 
 
 class UstawParametrBaseView(JSONResponseMixin, GroupRequiredMixin, BaseFormView):
@@ -86,7 +88,8 @@ class UstawNrZeszytuView(UstawParametrBaseView):
         rekord = data["rekord"]
 
         ro = rekord.original
-        ro.nr_zeszytu = data["nr_zeszytu"]
+        # „0” to tryb ciągły, nie numer zeszytu (FD#742).
+        ro.nr_zeszytu = normalize_numer_zeszytu(data["nr_zeszytu"]) or ""
         ro.save()
 
 
@@ -97,7 +100,19 @@ class UstawStreszczenieView(UstawParametrBaseView):
     def modify_object(self, data):
         rekord = data["rekord"]
 
+        from bpp.models import Jezyk
+        from importer_publikacji.views.helpers import jezyk_tekstu
+
         ro = rekord.original
-        if ro.streszczenia.filter(streszczenie=data["streszczenie"]).exists():
+        tekst = data["streszczenie"]
+        if ro.streszczenia.filter(streszczenie=tekst).exists():
             return False
-        ro.streszczenia.create(streszczenie=data["streszczenie"])
+        # FD#739: z językiem wykrytym z treści (wcześniej bez języka). Tekst
+        # zostaje taki jak w CrossRef, ze znacznikami JATS — zdejmuje je
+        # wysyłka do PBN.
+        ro.streszczenia.create(
+            streszczenie=tekst,
+            jezyk_streszczenia=Jezyk.dla_kodu(
+                jezyk_tekstu(tekst_bez_html(streszczenie_bez_jats(tekst)))
+            ),
+        )

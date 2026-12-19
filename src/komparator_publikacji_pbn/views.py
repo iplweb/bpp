@@ -41,6 +41,7 @@ from pbn_downloader_app.freshness import is_pbn_publications_data_fresh
 
 from .core import _prace, oznacz_ustawione, przeliczanie_porzucone, przeliczanie_w_toku
 from .models import KomparatorPublikacjiMeta, RoznicaPublikacjiPBN
+from .usuwanie import pole_do_usuniecia, usun_w_bpp
 
 # All available comparison fields
 COMPARISON_FIELDS = {
@@ -346,6 +347,12 @@ class PublicationComparisonView(ListView):
                     if uczelnia_linku is not None and wiersz.pbn_uid_id in pbn
                     else None,
                     "type": wiersz.typ,
+                    # FD#744: rekord albo dane z PBN zmienione po przeliczeniu
+                    # — zamiast nieaktualnych wartości tylko ten komunikat.
+                    "nieaktualne": next(
+                        (d["nieaktualna"] for d in differences if "nieaktualna" in d),
+                        "",
+                    ),
                     "differences": differences,
                     "has_differences": bool(differences),
                     "pbn_id": wiersz.pbn_uid_id,
@@ -369,7 +376,13 @@ class PublicationComparisonView(ListView):
         - tylko wiersz klikniętej różnicy (np. sam ISSN, bez e-ISSN),
         - tylko gdy obie wartości są nadal takie, jak w tabeli — rekord
           poprawiony po przeliczeniu nie zostanie nadpisany."""
-        roznice = [d for d in differences if d["key"] in POLA_WZBOGACANIA]
+        # Różnice już ustawione strzałką nie mają ani strzałki, ani kontroli,
+        # czy rekord zmienił się od przeliczenia — zmienił się, bo je ustawiono.
+        roznice = [
+            d
+            for d in differences
+            if d["key"] in POLA_WZBOGACANIA and not d.get("ustawiono")
+        ]
         if not roznice:
             return
         model_admin = admin.site._registry[RODZAJE_PRAC[typ]]
@@ -396,27 +409,44 @@ class PublicationComparisonView(ListView):
             if klucz not in wiersze_pola:
                 wiersze_pola[klucz] = self._wiersze_pola(praca, dane, klucz)
             self._strzalka_roznicy(
+                praca,
                 roznica,
                 *wiersze_pola[klucz],
                 {"przebieg": przebieg, "wersja": wersja, "zrodlo_id": zrodlo_id},
             )
 
-    def _strzalka_roznicy(self, roznica, wiersze, do_zapisu, formularz):
+    def _strzalka_roznicy(self, praca, roznica, wiersze, do_zapisu, formularz):
         """Strzałka (albo wyjaśnienie, czemu jej nie ma) dla jednej różnicy:
         tylko jej wiersz, tylko gdy wartości są nadal jak w tabeli."""
         wiersz, zmiana = self._wiersz_roznicy(roznica, wiersze)
         if zmiana:
-            roznica["bez_strzalki"] = zmiana
-        elif not wiersz.mozna_przeniesc:
+            # Szablon zakrywa wtedy całą pracę — pokazane wartości są nieaktualne.
+            roznica["nieaktualna"] = zmiana
+            return
+        w_formularzu = do_zapisu.get(wiersz.klucz)
+        dane_formularza = w_formularzu and {
+            **formularz,
+            "wybory": [w_formularzu.wartosc_wyboru],
+            "wiersz": wiersz.klucz,
+        }
+        if dane_formularza and pole_do_usuniecia(praca, wiersz) is not None:
+            # W PBN puste, w BPP wypełnione: „usuń w BPP” zamiast strzałki.
+            roznica["usun"] = dane_formularza
+        elif wiersz.mozna_przeniesc and wiersz.zastepuje:
+            # FD#739: zastąpienie streszczenia robi redaktor na ekranie
+            # „Wzbogać z PBN”, gdzie widzi, co i czym zastępuje.
+            roznica["bez_strzalki"] = gettext(
+                "Streszczenie w BPP nie ma określonego języka — zastąpisz je "
+                "wersją z PBN na ekranie „Wzbogać z PBN” w formularzu rekordu."
+            )
+        elif not wiersz.mozna_przeniesc or wiersz.porzadkuje:
+            # Opcja porządkująca przy zgodnym polu (FD#739) to nie różnica.
             roznica["bez_strzalki"] = self._czemu_bez_strzalki([wiersz])
-        elif wiersz.klucz in do_zapisu:
+        elif dane_formularza:
             # Podpis przycisku w języku strony: z wiersza liczonego w nim.
-            do_opisu = do_zapisu[wiersz.klucz]
             roznica["strzalka"] = {
-                **formularz,
-                "wybory": [do_opisu.wartosc_wyboru],
-                "wiersz": wiersz.klucz,
-                "opis": f"{do_opisu.etykieta}: {do_opisu.zrodlo}",
+                **dane_formularza,
+                "opis": f"{w_formularzu.etykieta}: {w_formularzu.zrodlo}",
             }
 
     def _wiersze_pola(self, praca, dane, klucz):
@@ -481,10 +511,10 @@ class PublicationComparisonView(ListView):
             _wartosc(w.zrodlo) == roznica["pbn_value"] for w in kandydaci
         ):
             return None, gettext(
-                "Rekord zmieniony po przeliczeniu — przelicz porównanie."
+                "Rekord zmieniony po przeliczeniu, sprawdź porównanie."
             )
         return None, gettext(
-            "Dane z PBN zmienione po przeliczeniu — przelicz porównanie."
+            "Dane z PBN zmienione po przeliczeniu, sprawdź porównanie."
         )
 
     @staticmethod
@@ -569,14 +599,18 @@ class PublicationComparisonView(ListView):
         self._ostatnie_dane_pbn = (pbn_pub, dane)
         return dane
 
-    def _jezyk_dla_kodu(self, kod):
-        """Język BPP dla kodu z PBN — jedno wyszukiwanie na kod, nie na pracę."""
-        from importer_publikacji.wzbogacanie.pola import _znajdz_jezyk
+    @property
+    def _jezyk_dla_kodu(self):
+        """„Kod języka → język BPP” — jedno wyszukiwanie na kod, nie na pracę.
+        Także dla kodów wykrytych z treści streszczeń (FD#739): bez pamięci
+        przeliczenie tysięcy prac pytałoby bazę o język przy każdej pracy
+        ze streszczeniem bez języka (recenzja PR 1495)."""
+        from importer_publikacji.wzbogacanie.pola import JezykiZPamiecia
 
-        pamiec = self.__dict__.setdefault("_jezyki_wg_kodu", {})
-        if kod not in pamiec:
-            pamiec[kod] = _znajdz_jezyk(kod)
-        return pamiec[kod]
+        jezyki = self.__dict__.get("_jezyki")
+        if jezyki is None:
+            jezyki = self.__dict__["_jezyki"] = JezykiZPamiecia()
+        return jezyki
 
     def _roznice_silnika(self, bpp_pub, pbn_pub, field_name):
         """Różnice jednego pola wg reguł wzbogacania rekordu (FD#517) —
@@ -1035,6 +1069,9 @@ class UstawWBppView(View):
                 ),
             )
             return self._powrot(request, typ, rekord_id)
+        if request.POST.get("akcja") == "usun":
+            self._usun(request, model_admin, typ, rekord_id, klucz, wybory[0])
+            return self._powrot(request, typ, rekord_id)
         model_admin.wzbogac_view(request, rekord_id, zrodla.PBN)
 
         # Udało się, jeśli kliknięty wiersz pola jest teraz zgodny z PBN
@@ -1079,6 +1116,53 @@ class UstawWBppView(View):
                 klucz_wiersza,
                 str(ETYKIETY_SILNIKA.get(klucz_wiersza, wiersze[0].etykieta)),
                 nowa_wartosc=_wartosc(wiersze[0].bpp),
+            )
+
+    @staticmethod
+    def _usun(request, model_admin, typ, rekord_id, klucz, wybor):
+        """„Usuń w BPP”: pole puste w PBN, a wypełnione w BPP (FD#744)."""
+        if klucz not in POLA_WZBOGACANIA:
+            raise Http404(gettext("Nie ma takiego pola."))
+        praca = model_admin._wzbogacany_rekord(request, rekord_id, zrodla.PBN)
+        wersja = request.POST.get("wersja") or ""
+        dane = zrodla.pobierz_z_pbn(
+            praca, Uczelnia.objects.get_for_request(request), wersja=wersja
+        )
+        if dane.publikacja is None:
+            messages.error(request, dane.blad)
+            return
+        etykieta, blad = usun_w_bpp(
+            request,
+            model_admin,
+            rekord_id,
+            dane,
+            wersja,
+            list(POLA_WZBOGACANIA[klucz]),
+            wybor,
+        )
+        if blad:
+            messages.error(request, blad)
+            return
+        messages.success(
+            request,
+            gettext(
+                "Usunięto z rekordu: %(pole)s (w PBN to pole jest puste). "
+                "Zmiana jest w historii rekordu."
+            )
+            % {"pole": etykieta},
+        )
+        klucz_wiersza = wybor.partition(":")[0]
+        # Etykieta po polsku, jak w wynikach przeliczenia (FD#745).
+        with translation.override(settings.LANGUAGE_CODE):
+            oznacz_ustawione(
+                int(request.POST["przebieg"]),
+                typ,
+                praca.pk,
+                klucz,
+                klucz_wiersza,
+                str(ETYKIETY_SILNIKA.get(klucz_wiersza, etykieta)),
+                nowa_wartosc="",
+                usunieto=True,
             )
 
     @staticmethod

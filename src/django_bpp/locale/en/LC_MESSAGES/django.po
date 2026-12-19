@@ -3114,6 +3114,10 @@ msgstr "Authors:"
 msgid "Szczegóły:"
 msgstr "Details:"
 
+#: src/bpp/templates/browse/praca_tabela_mono.html
+msgid "publikacja w trybie ciągłym"
+msgstr "continuous publication"
+
 #: bpp/templates/browse/praca_tabela.html:132
 msgid "Strona WWW:"
 msgstr "Website:"
@@ -13993,3 +13997,46 @@ msgstr "Cannot retrieve the main author data."
 #. FD 745: komparator_publikacji_pbn.
 msgid "Słowa kluczowe (ang.)"
 msgstr "Keywords (English)"
+
+#. FD 745: komparator_publikacji_pbn (po scaleniu FD 739/744).
+msgid "Rekord zmieniony po przeliczeniu, sprawdź porównanie."
+msgstr "Record changed after recalculation; check the comparison."
+
+msgid "Dane z PBN zmienione po przeliczeniu, sprawdź porównanie."
+msgstr "PBN data changed after recalculation; check the comparison."
+
+msgid "Streszczenie w BPP nie ma określonego języka — zastąpisz je wersją z PBN na ekranie „Wzbogać z PBN” w formularzu rekordu."
+msgstr "The abstract in BPP has no language set. You can replace it with the PBN version on the “Enrich from PBN” screen in the record form."
+
+msgid "Nie ma takiego pola."
+msgstr "No such field."
+
+msgid "Usunięto z rekordu: %(pole)s (w PBN to pole jest puste). Zmiana jest w historii rekordu."
+msgstr "Removed from the record: %(pole)s (this field is empty in PBN). The change is in the record history."
+
+msgid "Nic nie zmieniono: rekord albo dane w PBN zmieniły się od wyświetlenia listy — przelicz porównanie."
+msgstr "Nothing was changed: the record or the PBN data changed after the list was displayed. Recalculate the comparison."
+
+msgid "Tego pola nie da się usunąć z listy — popraw je w rekordzie."
+msgstr "This field cannot be removed from the list. Correct it in the record."
+
+msgid "Wartość usunięta z BPP"
+msgstr "Value removed from BPP"
+
+msgid "✓ usunięto"
+msgstr "✓ removed"
+
+msgid "Usuń w BPP: %(pole)s"
+msgstr "Remove in BPP: %(pole)s"
+
+msgid "W PBN to pole jest puste — usuń wartość także w BPP"
+msgstr "This field is empty in PBN. Remove the value in BPP too"
+
+msgid "usuń w BPP"
+msgstr "remove in BPP"
+
+msgid "W BPP to streszczenie nie ma określonego języka. Przeniesienie zastąpi je streszczeniem ze źródła i ustawi mu język „%(jezyk)s”."
+msgstr "In BPP this abstract has no language set. Copying will replace it with the abstract from the source and set its language to “%(jezyk)s”."
+
+msgid "W BPP to streszczenie ma ten sam tekst, ale bez określonego języka. Przeniesienie ustawi mu język „%(jezyk)s”."
+msgstr "In BPP this abstract has the same text, but no language set. Copying will set its language to “%(jezyk)s”."

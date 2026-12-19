@@ -13,6 +13,7 @@ BYŁO:
 """
 
 import pytest
+from django.contrib.admin.models import LogEntry
 from model_bakery import baker
 
 from bpp.models import Wydawnictwo_Ciagle
@@ -55,11 +56,12 @@ def _roznica(response, pole):
     raise AssertionError(f"brak różnicy „{pole}”")
 
 
-def _ustaw(client, praca, roznica):
-    strzalka = roznica["strzalka"]
+def _ustaw(client, praca, roznica, akcja="strzalka"):
+    strzalka = roznica[akcja]
     return client.post(
         URL_USTAW,
         {
+            "akcja": akcja,
             "typ": "ciagle",
             "rekord": praca.pk,
             "klucz": roznica["key"],
@@ -89,12 +91,16 @@ def test_rekord_poprawiony_po_przeliczeniu_bez_strzalki(admin_client, uczelnia):
     res = admin_client.get(URL)
 
     roznica = _roznica(res, "Tytuł")
-    assert roznica["bpp_value"] == "Tytuł w BPP"  # stan z przeliczenia
     assert "strzalka" not in roznica
-    assert roznica["bez_strzalki"] == (
-        "Rekord zmieniony po przeliczeniu — przelicz porównanie."
+    # Nieaktualnych wartości nie pokazujemy — tylko komunikat zamiast tabeli.
+    (porownanie,) = res.context["comparisons"]
+    assert porownanie["nieaktualne"] == (
+        "Rekord zmieniony po przeliczeniu, sprawdź porównanie."
     )
-    assert "Rekord zmieniony po przeliczeniu" in res.content.decode()
+    html = res.content.decode()
+    assert "Rekord zmieniony po przeliczeniu, sprawdź porównanie." in html
+    assert "Tytuł w BPP" not in html
+    assert "Tytuł w PBN" not in html
 
 
 @pytest.mark.django_db
@@ -169,18 +175,22 @@ def test_strzalka_przenosi_tylko_kliknieta_roznice(admin_client, uczelnia):
     assert ustawione == {"ISSN": True, "e-ISSN": False}
     # Kolumna „Wartość w BPP” pokazuje wartość po zapisie, nie sprzed niego.
     wartosci = {
-        r["field"]: r["bpp_value"] for r in wiersz.roznice if r["key"] == "issn"
+        r["field"]: (r.get("bpp_value_przed"), r["bpp_value"])
+        for r in wiersz.roznice
+        if r["key"] == "issn"
     }
-    assert wartosci == {"ISSN": "1234-5678", "e-ISSN": ""}
+    # Po zapisie: stara wartość (przekreślona w tabeli) i nowa.
+    assert wartosci == {"ISSN": ("", "1234-5678"), "e-ISSN": (None, "")}
     res = admin_client.get(URL + "?fields=issn")
     assert "strzalka" in _roznica(res, "e-ISSN")
 
 
 @pytest.mark.django_db
-def test_puste_pole_w_pbn_nie_jest_innym_zapisem(admin_client, uczelnia):
+def test_puste_pole_w_pbn_usun_w_bpp(admin_client, uczelnia):
     """e-ISSN pusty w PBN, a wypełniony w BPP: bez strzałki i bez mylącego
-    „różni się tylko zapis” — strzałka niczego w BPP nie czyści."""
-    _praca(
+    „różni się tylko zapis”, za to z przyciskiem „usuń w BPP”, który czyści
+    pole (z wpisem w historii) i zostawia „✓ usunięto”."""
+    praca = _praca(
         uczelnia,
         [
             {
@@ -202,7 +212,52 @@ def test_puste_pole_w_pbn_nie_jest_innym_zapisem(admin_client, uczelnia):
     assert "strzalka" in _roznica(res, "ISSN")
     e_issn = _roznica(res, "e-ISSN")
     assert "strzalka" not in e_issn
-    assert "W PBN to pole jest puste" in e_issn["bez_strzalki"]
+    assert "Różni się tylko zapis" not in e_issn.get("bez_strzalki", "")
+    # Zamiast ręcznego usuwania — przycisk „usuń w BPP”.
+    assert "usun" in e_issn
+    assert "usuń w BPP" in res.content.decode()
+
+    _ustaw(admin_client, praca, e_issn, akcja="usun")
+
+    praca.refresh_from_db()
+    assert praca.e_issn == ""
+    assert praca.issn == ""  # ISSN (ze strzałką) nietknięty
+    assert LogEntry.objects.filter(
+        object_id=str(praca.pk), change_message__contains="e-ISSN"
+    ).exists()
+    (wiersz,) = RoznicaPublikacjiPBN.objects.filter(rekord_id=praca.pk)
+    (roznica,) = [r for r in wiersz.roznice if r.get("wiersz") == "e_issn"]
+    assert roznica["ustawiono"] and roznica["usunieto"]
+    assert (roznica["bpp_value_przed"], roznica["bpp_value"]) == ("8765-4321", "")
+    res = admin_client.get(URL + "?fields=issn")
+    assert "✓ usunięto" in res.content.decode()
+    assert porownanie_widoczne(res)
+
+
+def porownanie_widoczne(res):
+    """Usunięcie przyciskiem nie zakrywa pracy jako „zmienionej po
+    przeliczeniu” — to zmiana zrobiona z tej listy."""
+    return all(not p["nieaktualne"] for p in res.context["comparisons"])
+
+
+@pytest.mark.django_db
+def test_usun_w_bpp_nie_usuwa_poprawionej_wartosci(admin_client, uczelnia):
+    """Strażnik: wartość w BPP zmieniona po wyświetleniu listy — „usuń
+    w BPP” niczego nie usuwa (token z listy nie pasuje)."""
+    praca = _praca(
+        uczelnia,
+        [{"current": True, "object": {"title": "Ta sama", "year": 2023}}],
+        tytul_oryginalny="Ta sama",
+        e_issn="8765-4321",
+    )
+    core.przelicz()
+    e_issn = _roznica(admin_client.get(URL + "?fields=issn"), "e-ISSN")
+    Wydawnictwo_Ciagle.objects.filter(pk=praca.pk).update(e_issn="1111-1111")
+
+    _ustaw(admin_client, praca, e_issn, akcja="usun")
+
+    praca.refresh_from_db()
+    assert praca.e_issn == "1111-1111"
 
 
 @pytest.mark.django_db

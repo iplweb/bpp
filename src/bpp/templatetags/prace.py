@@ -6,6 +6,8 @@ from django.utils.safestring import mark_safe
 from django.utils.translation import get_language
 from django.utils.translation import gettext as _
 
+from import_common.normalization import normalize_numer_zeszytu
+
 register = Library()
 
 
@@ -412,8 +414,9 @@ def generate_coins(praca, autorzy):  # noqa
         coins_data.append(f"rft.volume={quote(str(praca.tom))}")
 
     # Issue
-    if getattr(praca, "nr_zeszytu", None):
-        coins_data.append(f"rft.issue={quote(str(praca.nr_zeszytu))}")
+    # „0” = tryb ciągły, nie numer zeszytu (FD#742).
+    if nr_zeszytu := normalize_numer_zeszytu(getattr(praca, "nr_zeszytu", None)):
+        coins_data.append(f"rft.issue={quote(nr_zeszytu)}")
 
     # Pages — pierwsza_strona/ostatnia_strona to metody, więc trzeba je
     # wywołać; bez () do title= wyciekał repr bound-methody (FD#420).

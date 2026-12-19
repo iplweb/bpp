@@ -1,0 +1,1 @@
+Dokumentacja deweloperska: jak przed scaleniem sprawdzić poprawkę wysyłki do PBN na serwerze testowym PBN (PBN Alpha) — lokalny BPP z gałęzi, logowanie kodem OTT, wysyłka bez i z oświadczeniami, odczyt wyniku.
