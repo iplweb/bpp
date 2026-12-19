@@ -11,7 +11,9 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from django.core.exceptions import FieldDoesNotExist, ValidationError
+from django.utils.functional import lazy
 from django.utils.html import format_html
+from django.utils.translation import gettext, gettext_lazy, ngettext
 
 from bpp.admin.helpers.porownanie_wersji import diff_slow
 from bpp.models import nie_zawiera_adresu_doi_org
@@ -26,14 +28,30 @@ BRAK_W_ZRODLE = "brak_w_zrodle"
 NIEROZPOZNANE = "nierozpoznane"
 
 ETYKIETY_STATUSU = {
-    ZGODNE: "zgodne",
-    ROZNE: "różne",
-    BRAK_W_BPP: "brak w BPP",
-    BRAK_W_ZRODLE: "brak w źródle",
-    NIEROZPOZNANE: "nie rozpoznano",
+    ZGODNE: gettext_lazy("zgodne"),
+    ROZNE: gettext_lazy("różne"),
+    BRAK_W_BPP: gettext_lazy("brak w BPP"),
+    BRAK_W_ZRODLE: gettext_lazy("brak w źródle"),
+    NIEROZPOZNANE: gettext_lazy("nie rozpoznano"),
 }
 
 PUSTE = "—"
+
+
+def _leniwie(funkcja):
+    """Tekst liczony dopiero przy wyświetleniu, w języku z tej chwili.
+
+    Etykiety i uwagi wierszy są leniwe: komparator publikacji PBN liczy
+    porównanie po polsku (tak zapisane są różnice w bazie i po polsku je
+    dopasowuje), a stronę pokazuje w języku interfejsu (FD#745). Historia
+    rekordu dostaje polskie etykiety (``komentarz_historii``)."""
+    return lazy(funkcja, str)()
+
+
+def _tekst(tekst):
+    """Stały tekst etykiety (np. nazwa pola rekordu) jako leniwe tłumaczenie;
+    msgid to polski tekst."""
+    return _leniwie(lambda: gettext(tekst))
 
 
 @dataclass
@@ -84,9 +102,10 @@ class Wiersz:
 
 def _etykieta(pole):
     nazwa = str(pole.verbose_name)
-    if nazwa[1:2] == "-":  # „e-ISSN” zostaje, jak jest
-        return nazwa
-    return nazwa[:1].upper() + nazwa[1:]
+    if nazwa[1:2] != "-":  # „e-ISSN” zostaje, jak jest
+        nazwa = nazwa[:1].upper() + nazwa[1:]
+    # Nazwy pól rekordu są po polsku; tłumaczenie z katalogu (FD#745).
+    return _tekst(nazwa)
 
 
 def _pole(rekord, nazwa):
@@ -154,14 +173,18 @@ def _wiersz_prosty(
         # Wartość z BPP źródło podaje w polu bliźniaczym (np. e-ISSN z BPP
         # to w źródle ISSN) — to nie jest brak.
         if pole_alt is not None and normalizuj(wartosc_alternatywy) == b:
-            wiersz.uwaga = f"W źródle ta wartość jest w polu „{_etykieta(pole_alt)}”."
+            wiersz.uwaga = _uwaga_w_polu(
+                "W źródle ta wartość jest w polu „%(pole)s”.", pole_alt
+            )
             return wiersz
         wiersz.status = BRAK_W_ZRODLE
         return wiersz
     if z == b:
         return wiersz
     if pole_alt is not None and normalizuj(getattr(rekord, alternatywa)) == z:
-        wiersz.uwaga = f"W BPP ta wartość jest w polu „{_etykieta(pole_alt)}”."
+        wiersz.uwaga = _uwaga_w_polu(
+            "W BPP ta wartość jest w polu „%(pole)s”.", pole_alt
+        )
         return wiersz
 
     wiersz.status = ROZNE if b else BRAK_W_BPP
@@ -169,7 +192,12 @@ def _wiersz_prosty(
     nowa = do_zapisu(wartosc)
     blad = _blad_walidacji(pole, nowa, rekord, walidatory)
     if blad:
-        wiersz.uwaga = f"Tej wartości nie da się zapisać w BPP: {blad}"
+        wiersz.uwaga = _leniwie(
+            lambda: (
+                gettext("Tej wartości nie da się zapisać w BPP: %(blad)s")
+                % {"blad": blad}
+            )
+        )
         return wiersz
 
     def zastosuj(r, nazwa=nazwa, nowa=nowa):
@@ -178,6 +206,17 @@ def _wiersz_prosty(
     wiersz.zastosuj = zastosuj
     wiersz.pola_rekordu = (nazwa,)
     return wiersz
+
+
+def _uwaga_w_polu(wzor, pole):
+    """Uwaga „ta wartość jest w polu …” (leniwa); ``wzor`` ma ``%(pole)s``."""
+    etykieta = _etykieta(pole)
+    return _leniwie(lambda: gettext(wzor) % {"pole": etykieta})
+
+
+# Teksty dla katalogu tłumaczeń (``_uwaga_w_polu`` tłumaczy je w locie).
+gettext_lazy("W źródle ta wartość jest w polu „%(pole)s”.")
+gettext_lazy("W BPP ta wartość jest w polu „%(pole)s”.")
 
 
 def _brak_w_zrodle_z_alternatywy(rekord, pole, alternatywa, normalizuj):
@@ -192,8 +231,8 @@ def _brak_w_zrodle_z_alternatywy(rekord, pole, alternatywa, normalizuj):
         etykieta=_etykieta(pole),
         status=BRAK_W_ZRODLE,
         bpp=reguly.odstepy(zastepcza),
-        uwaga=(
-            f"W BPP ta wartość jest w polu „{_etykieta(_pole(rekord, alternatywa))}”."
+        uwaga=_uwaga_w_polu(
+            "W BPP ta wartość jest w polu „%(pole)s”.", _pole(rekord, alternatywa)
         ),
     )
 
@@ -302,7 +341,7 @@ def _wiersz_slow(klucz, etykieta, ze_zrodla, obecne, limit, dopisz):
     wiersz.status = ROZNE if obecne else BRAK_W_BPP
     brakujace = [x for x in ze_zrodla if x.casefold() not in _slowa(obecne)]
     if not brakujace:
-        wiersz.uwaga = (
+        wiersz.uwaga = gettext_lazy(
             "Rekord ma wszystkie słowa ze źródła i dodatkowe własne — nie ma "
             "czego przenosić."
         )
@@ -310,14 +349,23 @@ def _wiersz_slow(klucz, etykieta, ze_zrodla, obecne, limit, dopisz):
     wiersz.zmiana = format_html("<ins>{}</ins>", ", ".join(brakujace))
     za_dlugie = [x for x in brakujace if len(x) > limit]
     if za_dlugie:
-        wiersz.uwaga = (
-            f"Tych słów nie da się zapisać w BPP — słowo kluczowe może mieć "
-            f"najwyżej {limit} znaków, a w źródle jest dłuższe (zwykle kilka "
-            "słów sklejonych w jedno). Wpisz je ręcznie w formularzu rekordu."
+        wiersz.uwaga = _leniwie(
+            lambda: (
+                ngettext(
+                    "Tych słów nie da się zapisać w BPP — słowo kluczowe może mieć "
+                    "najwyżej %(limit)s znak, a w źródle jest dłuższe (zwykle kilka "
+                    "słów sklejonych w jedno). Wpisz je ręcznie w formularzu rekordu.",
+                    "Tych słów nie da się zapisać w BPP — słowo kluczowe może mieć "
+                    "najwyżej %(limit)s znaków, a w źródle jest dłuższe (zwykle kilka "
+                    "słów sklejonych w jedno). Wpisz je ręcznie w formularzu rekordu.",
+                    limit,
+                )
+                % {"limit": limit}
+            )
         )
         return wiersz
     if obecne:
-        wiersz.uwaga = (
+        wiersz.uwaga = gettext_lazy(
             "Przeniesienie dopisze brakujące słowa; słowa wpisane w BPP zostaną."
         )
 
@@ -358,7 +406,7 @@ def _wiersze_slow_kluczowych(rekord, publikacja):
     if wg_jezyka is None or not ma_eng:
         wiersz = _wiersz_slow(
             "slowa_kluczowe",
-            "Słowa kluczowe",
+            gettext_lazy("Słowa kluczowe"),
             publikacja.keywords,
             [*_tagi(rekord), *eng],
             MAKSYMALNA_DLUGOSC_SLOWA,
@@ -376,7 +424,7 @@ def _wiersze_slow_kluczowych(rekord, publikacja):
     ]
     wiersz = _wiersz_slow(
         "slowa_kluczowe",
-        "Słowa kluczowe",
+        gettext_lazy("Słowa kluczowe"),
         pozostale,
         _tagi(rekord),
         MAKSYMALNA_DLUGOSC_SLOWA,
@@ -387,7 +435,7 @@ def _wiersze_slow_kluczowych(rekord, publikacja):
         yield wiersz
     wiersz = _wiersz_slow(
         "slowa_kluczowe_eng",
-        "Słowa kluczowe (język angielski)",
+        gettext_lazy("Słowa kluczowe (język angielski)"),
         angielskie,
         eng,
         MAKSYMALNA_DLUGOSC_SLOWA_ENG,
@@ -471,7 +519,7 @@ def _wiersze_streszczen(rekord, publikacja, znajdz_jezyk):
     for nr, tekst in enumerate(obecne.niedopasowane()):
         yield Wiersz(
             klucz=f"streszczenie-bpp-{nr}",
-            etykieta="Streszczenie",
+            etykieta=gettext_lazy("Streszczenie"),
             status=BRAK_W_ZRODLE,
             bpp=reguly.odstepy(tekst),
         )
@@ -480,10 +528,16 @@ def _wiersze_streszczen(rekord, publikacja, znajdz_jezyk):
 def _wiersz_streszczenia(nr, tekst, kod, jezyk, obecne, znajdz_jezyk):
     from ..views.helpers import _detect_language
 
-    nazwa_jezyka = str(jezyk) if jezyk is not None else (kod or "")
+    def etykieta():
+        # Nazwa języka w języku interfejsu (słownik ma nazwy angielskie).
+        nazwa_jezyka = str(jezyk) if jezyk is not None else (kod or "")
+        if not nazwa_jezyka:
+            return gettext("Streszczenie")
+        return gettext("Streszczenie (%(jezyk)s)") % {"jezyk": nazwa_jezyka}
+
     wiersz = Wiersz(
         klucz=f"streszczenie-{nr}",
-        etykieta=f"Streszczenie ({nazwa_jezyka})" if nazwa_jezyka else "Streszczenie",
+        etykieta=_leniwie(etykieta),
         status=ZGODNE,
         zrodlo=tekst,
         bpp=tekst,
@@ -496,7 +550,9 @@ def _wiersz_streszczenia(nr, tekst, kod, jezyk, obecne, znajdz_jezyk):
     wiersz.bpp = reguly.odstepy(w_tym_jezyku) if w_tym_jezyku is not None else PUSTE
     wiersz.zmiana = _zmiana(wiersz.status, wiersz.bpp, tekst)
     if obecne.wszystkie:
-        wiersz.uwaga = "Przeniesienie doda kolejne streszczenie — istniejące zostaną."
+        wiersz.uwaga = gettext_lazy(
+            "Przeniesienie doda kolejne streszczenie — istniejące zostaną."
+        )
 
     def zastosuj(r):
         jezyk_zapisu = jezyk
@@ -531,10 +587,10 @@ def _wiersz_www(rekord, p):
 #: Etykiety pól Open Access na ekranie wzbogacania — jednakowe dla wydawnictw
 #: ciągłych i zwartych (w zwartych „tryb dostępu” nie ma ``verbose_name``).
 ETYKIETY_OA = {
-    "openaccess_tryb_dostepu": "OpenAccess: tryb dostępu",
-    "openaccess_wersja_tekstu": "OpenAccess: wersja tekstu",
-    "openaccess_czas_publikacji": "OpenAccess: czas udostępnienia",
-    "openaccess_ilosc_miesiecy": "OpenAccess: ilość miesięcy",
+    "openaccess_tryb_dostepu": gettext_lazy("OpenAccess: tryb dostępu"),
+    "openaccess_wersja_tekstu": gettext_lazy("OpenAccess: wersja tekstu"),
+    "openaccess_czas_publikacji": gettext_lazy("OpenAccess: czas udostępnienia"),
+    "openaccess_ilosc_miesiecy": gettext_lazy("OpenAccess: ilość miesięcy"),
 }
 
 KLUCZ_DATY_OA = "openaccess_data_udostepnienia"
@@ -558,7 +614,9 @@ def _wiersz_oa_slownikowy(rekord, p, nazwa):
         nazwa,
         oa.get(openaccess_pbn.POLA_SLOWNIKOWE[nazwa]),
         lambda kod: openaccess_pbn.znajdz_w_slowniku(type(rekord), nazwa, kod),
-        "Tej wartości nie ma w słowniku Open Access BPP (Dane systemowe).",
+        gettext_lazy(
+            "Tej wartości nie ma w słowniku Open Access BPP (Dane systemowe)."
+        ),
         etykieta=ETYKIETY_OA[nazwa],
     )
 
@@ -608,7 +666,7 @@ def _wiersz_oa_daty(rekord, p):
         return None
     wiersz = Wiersz(
         klucz=KLUCZ_DATY_OA,
-        etykieta="OpenAccess: data udostępnienia",
+        etykieta=gettext_lazy("OpenAccess: data udostępnienia"),
         status=ZGODNE,
         zrodlo=zrodlo or PUSTE,
         bpp=bpp or PUSTE,
@@ -697,14 +755,16 @@ POLA = {
         "jezyk",
         p.language,
         jezyk,
-        "Tego języka nie ma w słowniku języków BPP (Dane systemowe → Języki).",
+        gettext_lazy(
+            "Tego języka nie ma w słowniku języków BPP (Dane systemowe → Języki)."
+        ),
     ),
     "openaccess_licencja": lambda rekord, p, _jezyk: _wiersz_slownikowy(
         rekord,
         "openaccess_licencja",
         p.license_url,
         _znajdz_licencje,
-        "Tej licencji nie ma w słowniku licencji otwartego dostępu BPP.",
+        gettext_lazy("Tej licencji nie ma w słowniku licencji otwartego dostępu BPP."),
     ),
     # FD#722: pozostałe dane Open Access (tylko PBN).
     "openaccess_tryb_dostepu": lambda rekord, p, _jezyk: _wiersz_oa_slownikowy(

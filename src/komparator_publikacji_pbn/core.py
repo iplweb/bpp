@@ -9,9 +9,10 @@ Sama logika porównania pól zostaje w ``views.PublicationComparisonView``
 import logging
 from datetime import timedelta
 
+from django.conf import settings
 from django.db import transaction
 from django.db.models import Max, Prefetch
-from django.utils import timezone
+from django.utils import timezone, translation
 
 from bpp.models import Wydawnictwo_Ciagle, Wydawnictwo_Zwarte
 
@@ -243,7 +244,11 @@ def przelicz(progress_callback=None):
 
     przebieg = _zacznij_przebieg()
     try:
-        return _przelicz(przebieg, PublicationComparisonView(), progress_callback)
+        # Różnice zapisujemy po polsku (etykiety, nazwy języków) — widok po
+        # nich dopasowuje strzałki i tłumaczy je dopiero przy wyświetleniu
+        # (FD#745). Tak samo przy wywołaniu z żądania w innym języku.
+        with translation.override(settings.LANGUAGE_CODE):
+            return _przelicz(przebieg, PublicationComparisonView(), progress_callback)
     except PrzeliczaniePrzejete:
         raise
     except Exception as e:

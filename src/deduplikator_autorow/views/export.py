@@ -10,6 +10,7 @@ import sys
 from django.contrib import messages
 from django.http import HttpResponse
 from django.shortcuts import redirect
+from django.utils.translation import gettext as _
 
 from bpp.const import GR_WPROWADZANIE_DANYCH
 from bpp.zglaszanie_bledow import capture_exception
@@ -48,5 +49,8 @@ def download_duplicates_xlsx(request):
 
     except Exception as e:
         capture_exception(sys.exc_info())
-        messages.error(request, f"Błąd podczas generowania pliku XLSX: {str(e)}")
+        messages.error(
+            request,
+            _("Błąd podczas generowania pliku XLSX: %(blad)s") % {"blad": str(e)},
+        )
         return redirect("deduplikator_autorow:duplicate_authors")

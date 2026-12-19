@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load i18n %}
 
-{% block title %}Przebudowa rozbieżności PBN{% endblock %}
+{% block title %}{% translate "Przebudowa rozbieżności PBN" %}{% endblock %}
 
 {% block breadcrumbs %}
     <li><a href="/">{% translate "Strona główna" %}</a></li>
@@ -12,29 +12,33 @@
 {% block content %}
 <div class="row">
     <div class="large-12 columns">
-        <h2>Przebudowa rozbieżności PBN</h2>
+        <h2>{% translate "Przebudowa rozbieżności PBN" %}</h2>
 
         {% include "includes/pbn_freshness_warning.html" %}
 
         <div class="callout warning">
-            <h4>Czy na pewno przebudować rozbieżności?</h4>
+            <h4>{% translate "Czy na pewno przebudować rozbieżności?" %}</h4>
             <p>
+                {% blocktranslate trimmed %}
                 Operacja ta <strong>usunie wszystkie istniejące rozbieżności
                 dyscyplin PBN i braki autorów</strong>, a następnie wygeneruje
                 je ponownie na podstawie aktualnych danych z PBN.
+                {% endblocktranslate %}
             </p>
             <p>
+                {% blocktranslate trimmed %}
                 Wszystkie ręczne oznaczenia (np. „ignoruj”, opisy) zostaną
                 utracone. Operacja wykonywana jest w tle i może potrwać kilka
                 minut.
+                {% endblocktranslate %}
             </p>
         </div>
 
         {% if not pbn_data_fresh %}
         <div class="callout alert">
             <p>
-                <strong>Uwaga:</strong> {{ pbn_stale_message }}.
-                Pobierz aktualne dane z PBN przed uruchomieniem przebudowy.
+                <strong>{% translate "Uwaga:" %}</strong> {{ pbn_stale_message }}.
+                {% translate "Pobierz aktualne dane z PBN przed uruchomieniem przebudowy." %}
             </p>
         </div>
         {% endif %}
@@ -42,10 +46,10 @@
         <form method="post">
             {% csrf_token %}
             <button type="submit" class="button alert"{% if not pbn_data_fresh %} disabled{% endif %}>
-                <span class="fi-refresh"></span> Tak, przebuduj rozbieżności
+                <span class="fi-refresh"></span> {% translate "Tak, przebuduj rozbieżności" %}
             </button>
             <a href="{% url 'komparator_pbn_udzialy:list' %}" class="button secondary">
-                Anuluj
+                {% translate "Anuluj" %}
             </a>
         </form>
     </div>

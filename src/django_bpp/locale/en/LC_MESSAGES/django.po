@@ -10813,3 +10813,3183 @@ msgid "W kolejce na wysłanie do PBN czeka %(liczba)s wyedytowany przez Ciebie r
 msgid_plural "W kolejce na wysłanie do PBN czeka %(liczba)s wyedytowanych przez Ciebie rekordów, ale %(uzytkownik)s, z którego konta wysyłasz do PBN, nie jest zalogowany/a do PBN%(dla_uczelni)s. Przypomnij temu użytkownikowi, aby dokonał autoryzacji."
 msgstr[0] "%(liczba)s record you edited is waiting to be sent to PBN, but %(uzytkownik)s, whose account you use to send to PBN, is not logged in to PBN%(dla_uczelni)s. Remind this user to log in to PBN."
 msgstr[1] "%(liczba)s records you edited are waiting to be sent to PBN, but %(uzytkownik)s, whose account you use to send to PBN, is not logged in to PBN%(dla_uczelni)s. Remind this user to log in to PBN."
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Tom"
+msgstr "Volume"
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Strony"
+msgstr "Pages"
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Numer zeszytu"
+msgstr "Issue number"
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Streszczenie"
+msgstr "Abstract"
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Miejsce wydania"
+msgstr "Place of publication"
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Seria wydawnicza"
+msgstr "Publication series"
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Punkty"
+msgstr "Points"
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Streszczenie (%(jezyk)s)"
+msgstr "Abstract (%(jezyk)s)"
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Bieżąca wersja tej publikacji w PBN nie ma identyfikatora, a domyślnie „Wzbogać z PBN” wybrałoby inną (przypiętą na profilu instytucji) — jeśli wartość pasuje, wpisz ją w rekordzie ręcznie."
+msgstr "The current version of this publication in PBN has no identifier, and “Enrich from PBN” would pick another one by default (the one pinned on the institution profile). If the value is right, enter it in the record by hand."
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Rekord zmieniony po przeliczeniu — przelicz porównanie."
+msgstr "The record has changed since the recalculation. Recalculate the comparison."
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Dane z PBN zmienione po przeliczeniu — przelicz porównanie."
+msgstr "The PBN data has changed since the recalculation. Recalculate the comparison."
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Tej wartości nie ma w danych samej pracy w PBN (pochodzi np. z książki nadrzędnej) — jeśli pasuje, wpisz ją ręcznie."
+msgstr "This value is not in the PBN data of the work itself (it comes e.g. from the parent book). If it is right, enter it by hand."
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "W PBN to pole jest puste. Jeżeli wartości ma nie być, usuń ją ręcznie."
+msgstr "This field is empty in PBN. If the value should not be there, remove it by hand."
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Różni się tylko zapis (wielkość liter, odstępy, myślniki, http/https) — to ta sama wartość, nie ma czego przenosić."
+msgstr "Only the spelling differs (letter case, spaces, dashes, http/https). It is the same value, there is nothing to copy."
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Porównanie publikacji BPP-PBN"
+msgstr "BPP-PBN publication comparison"
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Typ"
+msgstr "Type"
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "ID BPP"
+msgstr "BPP ID"
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "ID PBN"
+msgstr "PBN ID"
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Tytuł BPP"
+msgstr "BPP title"
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Pole"
+msgstr "Field"
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Wartość BPP"
+msgstr "BPP value"
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Wartość PBN"
+msgstr "PBN value"
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Przeliczanie już trwa — poniżej jego postęp."
+msgstr "A recalculation is already running. Its progress is below."
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Nie można przeliczyć porównania: %(powod)s. Pobierz aktualne dane z PBN."
+msgstr "The comparison cannot be recalculated: %(powod)s. Download current data from PBN."
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Nie udało się uruchomić zadania w tle: %(blad)s"
+msgstr "The background task could not be started: %(blad)s"
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "To przeliczanie zostało zastąpione nowszym albo już nie istnieje — poniżej aktualny stan."
+msgstr "This recalculation has been replaced by a newer one or no longer exists. The current state is below."
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Porównywanie zakończone. Porównano prac: %(prac)s, z różnicami: %(z_roznicami)s."
+msgstr "Comparison finished. Works compared: %(prac)s, with differences: %(z_roznicami)s."
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Nie ma takiej pracy."
+msgstr "There is no such work."
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Nic nie zmieniono: lista różnic była otwarta przed aktualizacją systemu. Odśwież stronę i kliknij strzałkę jeszcze raz."
+msgstr "Nothing was changed: the list of differences was opened before the system was updated. Reload the page and click the arrow again."
+
+#. FD 745: wzbogacanie (silnik „Wzbogać z PBN”).
+msgid "zgodne"
+msgstr "same"
+
+#. FD 745: wzbogacanie (silnik „Wzbogać z PBN”).
+msgid "różne"
+msgstr "different"
+
+#. FD 745: wzbogacanie (silnik „Wzbogać z PBN”).
+msgid "brak w BPP"
+msgstr "missing in BPP"
+
+#. FD 745: wzbogacanie (silnik „Wzbogać z PBN”).
+msgid "brak w źródle"
+msgstr "missing in source"
+
+#. FD 745: wzbogacanie (silnik „Wzbogać z PBN”).
+msgid "nie rozpoznano"
+msgstr "not recognised"
+
+#. FD 745: wzbogacanie (silnik „Wzbogać z PBN”).
+msgid "Tej wartości nie da się zapisać w BPP: %(blad)s"
+msgstr "This value cannot be saved in BPP: %(blad)s"
+
+#. FD 745: wzbogacanie (silnik „Wzbogać z PBN”).
+msgid "W źródle ta wartość jest w polu „%(pole)s”."
+msgstr "In the source this value is in the “%(pole)s” field."
+
+#. FD 745: wzbogacanie (silnik „Wzbogać z PBN”).
+msgid "W BPP ta wartość jest w polu „%(pole)s”."
+msgstr "In BPP this value is in the “%(pole)s” field."
+
+#. FD 745: wzbogacanie (silnik „Wzbogać z PBN”).
+msgid "Rekord ma wszystkie słowa ze źródła i dodatkowe własne — nie ma czego przenosić."
+msgstr "The record has all the keywords from the source plus its own. There is nothing to copy."
+
+#. FD 745: wzbogacanie (silnik „Wzbogać z PBN”).
+msgid "Tych słów nie da się zapisać w BPP — słowo kluczowe może mieć najwyżej %(limit)s znak, a w źródle jest dłuższe (zwykle kilka słów sklejonych w jedno). Wpisz je ręcznie w formularzu rekordu."
+msgid_plural "Tych słów nie da się zapisać w BPP — słowo kluczowe może mieć najwyżej %(limit)s znaków, a w źródle jest dłuższe (zwykle kilka słów sklejonych w jedno). Wpisz je ręcznie w formularzu rekordu."
+msgstr[0] "These keywords cannot be saved in BPP: a keyword can have at most %(limit)s character, and the source has a longer one (usually several words joined into one). Enter them by hand in the record form."
+msgstr[1] "These keywords cannot be saved in BPP: a keyword can have at most %(limit)s characters, and the source has a longer one (usually several words joined into one). Enter them by hand in the record form."
+
+#. FD 745: wzbogacanie (silnik „Wzbogać z PBN”).
+msgid "Przeniesienie dopisze brakujące słowa; słowa wpisane w BPP zostaną."
+msgstr "Copying adds the missing keywords; the keywords entered in BPP stay."
+
+#. FD 745: wzbogacanie (silnik „Wzbogać z PBN”).
+msgid "Słowa kluczowe (język angielski)"
+msgstr "Keywords (English)"
+
+#. FD 745: wzbogacanie (silnik „Wzbogać z PBN”).
+msgid "Przeniesienie doda kolejne streszczenie — istniejące zostaną."
+msgstr "Copying adds another abstract; the existing ones stay."
+
+#. FD 745: wzbogacanie (silnik „Wzbogać z PBN”).
+msgid "OpenAccess: tryb dostępu"
+msgstr "Open Access: access mode"
+
+#. FD 745: wzbogacanie (silnik „Wzbogać z PBN”).
+msgid "OpenAccess: ilość miesięcy"
+msgstr "Open Access: number of months"
+
+#. FD 745: wzbogacanie (silnik „Wzbogać z PBN”).
+msgid "Tej wartości nie ma w słowniku Open Access BPP (Dane systemowe)."
+msgstr "This value is not in the BPP Open Access dictionary (System data)."
+
+#. FD 745: wzbogacanie (silnik „Wzbogać z PBN”).
+msgid "OpenAccess: data udostępnienia"
+msgstr "Open Access: release date"
+
+#. FD 745: wzbogacanie (silnik „Wzbogać z PBN”).
+msgid "Tego języka nie ma w słowniku języków BPP (Dane systemowe → Języki)."
+msgstr "This language is not in the BPP language dictionary (System data → Languages)."
+
+#. FD 745: wzbogacanie (silnik „Wzbogać z PBN”).
+msgid "Tej licencji nie ma w słowniku licencji otwartego dostępu BPP."
+msgstr "This licence is not in the BPP dictionary of Open Access licences."
+
+#. FD 745: wzbogacanie (silnik „Wzbogać z PBN”).
+msgid "Odtworzono z PBN, wersja z dnia %(data)s: pola %(pola)s"
+msgstr "Restored from PBN, version of %(data)s: fields %(pola)s"
+
+#. FD 745: wzbogacanie (silnik „Wzbogać z PBN”).
+msgid "Wzbogacono z PBN (wersja %(wersja)s): pola %(pola)s"
+msgstr "Enriched from PBN (version %(wersja)s): fields %(pola)s"
+
+#. FD 745: wzbogacanie (silnik „Wzbogać z PBN”).
+msgid "Wzbogacono z %(zrodlo)s: pola %(pola)s"
+msgstr "Enriched from %(zrodlo)s: fields %(pola)s"
+
+#. FD 745: wzbogacanie (silnik „Wzbogać z PBN”).
+msgid "Nic nie zmieniono: od otwarcia porównania zmienił się numer DOI rekordu albo porównywana wersja — dane, które widziałeś, dotyczą innej publikacji. Sprawdź porównanie jeszcze raz."
+msgstr "Nothing was changed: since the comparison was opened, the DOI of the record or the compared version has changed, so the data you saw is about another publication. Check the comparison again."
+
+#. FD 745: wzbogacanie (silnik „Wzbogać z PBN”).
+msgid "Nic nie zmieniono: od otwarcia porównania zmienił się odpowiednik w PBN rekordu albo porównywana wersja — dane, które widziałeś, dotyczą innej publikacji. Sprawdź porównanie jeszcze raz."
+msgstr "Nothing was changed: since the comparison was opened, the PBN counterpart of the record or the compared version has changed, so the data you saw is about another publication. Check the comparison again."
+
+#. FD 745: wzbogacanie (silnik „Wzbogać z PBN”).
+msgid "Nie zaznaczono żadnego pola — nic nie zmieniono."
+msgstr "No field was selected, so nothing was changed."
+
+#. FD 745: wzbogacanie (silnik „Wzbogać z PBN”).
+msgid "%(opis)s. Zmiana jest w historii rekordu."
+msgstr "%(opis)s. The change is in the record history."
+
+#. FD 745: wzbogacanie (silnik „Wzbogać z PBN”).
+msgid "Nie przeniesiono, bo rekord albo dane w źródle zmieniły się od podglądu (np. rekord poprawił w międzyczasie inny redaktor) — sprawdź porównanie jeszcze raz: %(pola)s."
+msgstr "Not copied because the record or the source data changed after the preview (e.g. another editor corrected the record in the meantime). Check the comparison again: %(pola)s."
+
+#. FD 745: wzbogacanie (silnik „Wzbogać z PBN”).
+msgid "bez daty"
+msgstr "no date"
+
+#. FD 745: wzbogacanie (silnik „Wzbogać z PBN”).
+msgid "najnowsza w PBN"
+msgstr "latest in PBN"
+
+#. FD 745: wzbogacanie (silnik „Wzbogać z PBN”).
+msgid "przypięta na profilu instytucji"
+msgstr "pinned on the institution profile"
+
+#. FD 745: wzbogacanie (silnik „Wzbogać z PBN”).
+msgid "z %(data)s"
+msgstr "of %(data)s"
+
+#. FD 745: wzbogacanie (silnik „Wzbogać z PBN”).
+msgid "Rekord nie ma odpowiednika w PBN. Wskaż go w polu „Odpowiednik w PBN” i zapisz rekord, a potem spróbuj ponownie."
+msgstr "The record has no PBN counterpart. Set it in the “PBN counterpart” field, save the record and try again."
+
+#. FD 745: wzbogacanie (silnik „Wzbogać z PBN”).
+msgid "Lokalna kopia tej publikacji z PBN nie zawiera żadnej wersji."
+msgstr "The local copy of this publication from PBN has no versions."
+
+#. FD 745: wzbogacanie (silnik „Wzbogać z PBN”).
+msgid "Nie ma już takiej wersji tej publikacji w PBN — wybierz inną z listy."
+msgstr "This version of the publication is no longer in PBN. Choose another one from the list."
+
+#. FD 745: wzbogacanie — nazwy pól rekordu (verbose_name).
+msgid "Adres WWW (płatny dostęp)"
+msgstr "Web address (paid access)"
+
+#. FD 745: wzbogacanie — nazwy pól rekordu (verbose_name).
+msgid "Adres WWW (wolny dostęp)"
+msgstr "Web address (open access)"
+
+#. FD 745: wzbogacanie — nazwy pól rekordu (verbose_name).
+msgid "Nr zeszytu"
+msgstr "Issue no."
+
+#. FD 745: wzbogacanie — nazwy pól rekordu (verbose_name).
+msgid "Openaccess tryb dostepu"
+msgstr "Open Access: access mode"
+
+#. FD 745: wzbogacanie — nazwy pól rekordu (verbose_name).
+msgid "E-ISBN"
+msgstr "E-ISBN"
+
+#. FD 745: pbn_downloader_app (świeżość danych PBN).
+msgid "Dane publikacji PBN nigdy nie były pobrane"
+msgstr "PBN publication data has never been downloaded"
+
+#. FD 745: pbn_downloader_app (świeżość danych PBN).
+msgid "Brak daty zakończenia pobierania danych publikacji PBN"
+msgstr "No end date of the PBN publication data download"
+
+#. FD 745: pbn_downloader_app (świeżość danych PBN).
+msgid "Dane publikacji PBN są nieaktualne (%(dni)s dzień)"
+msgid_plural "Dane publikacji PBN są nieaktualne (%(dni)s dni)"
+msgstr[0] "PBN publication data is out of date (%(dni)s day)"
+msgstr[1] "PBN publication data is out of date (%(dni)s days)"
+
+#. FD 745: pbn_downloader_app (świeżość danych PBN).
+msgid "Dane autorów PBN nigdy nie były pobrane"
+msgstr "PBN author data has never been downloaded"
+
+#. FD 745: pbn_downloader_app (świeżość danych PBN).
+msgid "Brak daty zakończenia pobierania danych autorów PBN"
+msgstr "No end date of the PBN author data download"
+
+#. FD 745: pbn_downloader_app (świeżość danych PBN).
+msgid "Dane autorów PBN są nieaktualne (%(dni)s dzień)"
+msgid_plural "Dane autorów PBN są nieaktualne (%(dni)s dni)"
+msgstr[0] "PBN author data is out of date (%(dni)s day)"
+msgstr[1] "PBN author data is out of date (%(dni)s days)"
+
+#. FD 745: pbn_downloader_app (świeżość danych PBN).
+msgid "Dane źródeł PBN nigdy nie były pobrane"
+msgstr "PBN source data has never been downloaded"
+
+#. FD 745: pbn_downloader_app (świeżość danych PBN).
+msgid "Brak daty zakończenia pobierania danych źródeł PBN"
+msgstr "No end date of the PBN source data download"
+
+#. FD 745: pbn_downloader_app (świeżość danych PBN).
+msgid "Dane źródeł PBN są nieaktualne (%(dni)s dzień)"
+msgid_plural "Dane źródeł PBN są nieaktualne (%(dni)s dni)"
+msgstr[0] "PBN source data is out of date (%(dni)s day)"
+msgstr[1] "PBN source data is out of date (%(dni)s days)"
+
+#. FD 745: pbn_downloader_app (świeżość danych PBN).
+msgid "Ostatnie pobranie:"
+msgstr "Last download:"
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Komparator publikacji PBN"
+msgstr "PBN publication comparator"
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Porównanie danych publikacji między BPP a PBN API — publikacje z lat %(od)s–%(do)s"
+msgstr "Comparison of publication data between BPP and the PBN API: publications from %(od)s–%(do)s"
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Pokazuję tylko prace uczelni <strong>%(nazwa)s</strong> (z co najmniej jednym autorem z jej jednostek). Prace wspólne z inną uczelnią widać u obu."
+msgstr "Showing only works of <strong>%(nazwa)s</strong> (with at least one author from its units). Works shared with another university are shown for both."
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Porównanie publikacji opiera się na lokalnej kopii danych PBN. Wyniki mogą być nieaktualne."
+msgstr "The publication comparison is based on a local copy of the PBN data. The results may be out of date."
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Porównywane pola:"
+msgstr "Compared fields:"
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Zastosuj filtry"
+msgstr "Apply filters"
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Eksportuj do XLSX"
+msgstr "Export to XLSX"
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "<strong>Trwa przeliczanie porównania</strong> (rozpoczęte %(od)s)."
+msgstr "<strong>The comparison is being recalculated</strong> (started %(od)s)."
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Poniżej wyniki poprzedniego przeliczenia — stan na %(stan)s."
+msgstr "Below are the results of the previous recalculation, as of %(stan)s."
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Pokaż postęp"
+msgstr "Show progress"
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "<strong>Ostatnie przeliczanie zostało przerwane</strong> (rozpoczęte %(od)s, bez postępu od %(postep)s). Poniższe wyniki pochodzą z poprzedniego zakończonego przeliczenia — uruchom przeliczanie ponownie."
+msgstr "<strong>The last recalculation was interrupted</strong> (started %(od)s, no progress since %(postep)s). The results below come from the previous completed recalculation. Start the recalculation again."
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "<strong>Stan na %(stan)s.</strong> Porównano wszystkie prace powiązane z PBN (%(liczba)s). Zmiany w BPP i dane pobrane z PBN po tej chwili będą widoczne po ponownym przeliczeniu."
+msgstr "<strong>As of %(stan)s.</strong> All works linked to PBN have been compared (%(liczba)s). Changes in BPP and data downloaded from PBN after that time will show after the next recalculation."
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "<strong>Porównanie nie było jeszcze przeliczane.</strong> Kliknij „Przelicz porównanie” — BPP porówna w tle wszystkie prace powiązane z PBN z lokalną kopią danych PBN (nic nie jest wysyłane do PBN)."
+msgstr "<strong>The comparison has not been calculated yet.</strong> Click “Recalculate comparison”: BPP will compare all works linked to PBN with the local copy of the PBN data in the background (nothing is sent to PBN)."
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "<strong>Nie udało się porównać: %(liczba)s</strong> (prace, w których co najmniej jedno pole ma w PBN dane w nieobsługiwanej postaci; pozostałe pola tych prac zostały porównane). Przykład: %(przyklad)s. Szczegóły są w logu serwera."
+msgstr "<strong>Could not be compared: %(liczba)s</strong> (works in which at least one field has data in PBN in an unsupported form; the other fields of these works were compared). Example: %(przyklad)s. Details are in the server log."
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Ostatnie przeliczenie zakończyło się błędem: %(blad)s"
+msgstr "The last recalculation ended with an error: %(blad)s"
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Przelicz porównanie"
+msgstr "Recalculate comparison"
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Znaleziono: <strong>%(liczba)s</strong> praca z różnicami"
+msgid_plural "Znaleziono: <strong>%(liczba)s</strong> prac z różnicami"
+msgstr[0] "Found: <strong>%(liczba)s</strong> work with differences"
+msgstr[1] "Found: <strong>%(liczba)s</strong> works with differences"
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "(strona %(numer)s z %(stron)s)"
+msgstr "(page %(numer)s of %(stron)s)"
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Publikacje z różnicami między BPP a PBN"
+msgstr "Publications with differences between BPP and PBN"
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Wydawnictwo ciągłe"
+msgstr "Journal article"
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Wydawnictwo zwarte"
+msgstr "Book or chapter"
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Wartość w BPP"
+msgstr "Value in BPP"
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Ustaw w BPP"
+msgstr "Set in BPP"
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Wartość w PBN"
+msgstr "Value in PBN"
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Wartość z PBN zapisana w BPP"
+msgstr "Value from PBN saved in BPP"
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "✓ ustawiono"
+msgstr "✓ set"
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Ustaw w BPP tak jak w PBN — %(opis)s"
+msgstr "Set in BPP as in PBN: %(opis)s"
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Ustaw w BPP tak jak w PBN: %(pole)s"
+msgstr "Set in BPP as in PBN: %(pole)s"
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "← ustaw"
+msgstr "← set"
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Edytuj w BPP"
+msgstr "Edit in BPP"
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Nie znaleziono publikacji z różnicami dla podanych kryteriów."
+msgstr "No publications with differences were found for the given criteria."
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Nie znaleziono publikacji z różnicami między BPP a PBN."
+msgstr "No publications with differences between BPP and PBN were found."
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Postęp:"
+msgstr "Progress:"
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "%(biezace)s / %(razem)s prac"
+msgstr "%(biezace)s / %(razem)s works"
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Oczekiwanie na rozpoczęcie…"
+msgstr "Waiting to start…"
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Status odświeża się automatycznie co 5 sekund."
+msgstr "The status refreshes automatically every 5 seconds."
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Przeliczanie zostało przerwane"
+msgstr "The recalculation was interrupted"
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Zadanie od kilku minut nie zgłasza postępu (np. po restarcie serwera). Wróć do listy i uruchom przeliczanie ponownie — dotychczasowe wyniki zostały zachowane."
+msgstr "The task has reported no progress for several minutes (e.g. after a server restart). Go back to the list and start the recalculation again; the existing results have been kept."
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Wystąpił błąd"
+msgstr "An error occurred"
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Zadanie zakończone pomyślnie!"
+msgstr "Task completed successfully!"
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Przekierowywanie..."
+msgstr "Redirecting..."
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Przeliczanie porównania"
+msgstr "Recalculating the comparison"
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "BPP porównuje w tle wszystkie prace powiązane z PBN z lokalną kopią danych PBN (nic nie jest wysyłane do PBN). Strona odświeża się automatycznie co 5 sekund, a po zakończeniu wrócisz do listy różnic."
+msgstr "BPP is comparing all works linked to PBN with the local copy of the PBN data in the background (nothing is sent to PBN). The page refreshes automatically every 5 seconds and takes you back to the list of differences when it is done."
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Powrót (zadanie będzie kontynuowane w tle)"
+msgstr "Back (the task will continue in the background)"
+
+#. FD 745: komparator_pbn.
+msgid "Oświadczenia autorów z BPP (przypieta=True, afiliuje=True), które nie zostały jeszcze wysłane do PBN"
+msgstr "Author statements from BPP (przypieta=True, afiliuje=True) that have not been sent to PBN yet"
+
+#. FD 745: komparator_pbn.
+msgid "Powrót do głównej"
+msgstr "Back to main page"
+
+#. FD 745: komparator_pbn.
+msgid "Typ publikacji:"
+msgstr "Publication type:"
+
+#. FD 745: komparator_pbn.
+msgid "Wydawnictwa ciągłe"
+msgstr "Journal articles"
+
+#. FD 745: komparator_pbn.
+msgid "Wydawnictwa zwarte"
+msgstr "Books and chapters"
+
+#. FD 745: komparator_pbn.
+msgid "Szukaj:"
+msgstr "Search:"
+
+#. FD 745: komparator_pbn.
+msgid "BPP oświadczenia -"
+msgstr "BPP statements -"
+
+#. FD 745: komparator_pbn.
+msgid "Publikacja"
+msgstr "Publication"
+
+#. FD 745: komparator_pbn.
+msgid "Status PBN"
+msgstr "PBN status"
+
+#. FD 745: komparator_pbn.
+msgid "Publikacja w PBN, brak oświadczenia"
+msgstr "Publication in PBN, no statement"
+
+#. FD 745: komparator_pbn.
+msgid "Nie wysłano do PBN"
+msgstr "Not sent to PBN"
+
+#. FD 745: komparator_pbn.
+msgid "Brak wyników"
+msgstr "No results"
+
+#. FD 745: komparator_pbn.
+msgid "Nie znaleziono oświadczeń pasujących do kryteriów: \"%(query)s\""
+msgstr "No statements found matching: \"%(query)s\""
+
+#. FD 745: komparator_pbn.
+msgid "Wszystkie oświadczenia BPP zostały już wysłane do PBN lub nie ma oświadczeń dla wybranego typu."
+msgstr "All BPP statements have already been sent to PBN, or there are no statements for the selected type."
+
+#. FD 745: komparator_pbn.
+msgid "Narzędzie do porównywania danych BPP z danymi PBN"
+msgstr "A tool for comparing BPP data with PBN data"
+
+#. FD 745: komparator_pbn.
+msgid "Pokazuję tylko rekordy uczelni <strong>%(nazwa)s</strong>: prace z autorem z jej jednostek oraz dane PBN przypisane do jej instytucji. Źródła i zduplikowani autorzy są wspólni dla wszystkich uczelni."
+msgstr "Showing only records of <strong>%(nazwa)s</strong>: works with an author from its units and PBN data assigned to its institution. Sources and duplicate authors are shared by all universities."
+
+#. FD 745: komparator_pbn.
+msgid "Okres ewaluacyjny: %(od)s - %(do)s"
+msgstr "Evaluation period: %(od)s - %(do)s"
+
+#. FD 745: komparator_pbn.
+msgid "Analizowane są tylko publikacje z okresu ewaluacji wybranego na pasku okresu (%(od)s-%(do)s)."
+msgstr "Only publications from the evaluation period selected in the period bar (%(od)s-%(do)s) are analysed."
+
+#. FD 745: komparator_pbn.
+msgid "<strong>UWAGA:</strong> ta funkcja wymaga pobrania świeżych danych z PBN. Analizy, które widzisz, opierają się na <strong>LOKALNEJ KOPII</strong> danych z PBN."
+msgstr "<strong>NOTE:</strong> this feature requires downloading fresh data from PBN. The analyses you see are based on a <strong>LOCAL COPY</strong> of PBN data."
+
+#. FD 745: komparator_pbn.
+msgid "Status pobierania danych z PBN"
+msgstr "PBN data download status"
+
+#. FD 745: komparator_pbn.
+msgid "Ostatnie pobieranie zakończone pomyślnie"
+msgstr "Last download completed successfully"
+
+#. FD 745: komparator_pbn.
+msgid "Data:"
+msgstr "Date:"
+
+#. FD 745: komparator_pbn.
+msgid "Użytkownik:"
+msgstr "User:"
+
+#. FD 745: komparator_pbn.
+msgid "Ostatnie pobieranie nie powiodło się"
+msgstr "Last download failed"
+
+#. FD 745: komparator_pbn.
+msgid "Błąd:"
+msgstr "Error:"
+
+#. FD 745: komparator_pbn.
+msgid "Pobieranie w toku..."
+msgstr "Download in progress..."
+
+#. FD 745: komparator_pbn.
+msgid "Rozpoczęte:"
+msgstr "Started:"
+
+#. FD 745: komparator_pbn.
+msgid "Aktualny krok:"
+msgstr "Current step:"
+
+#. FD 745: komparator_pbn.
+msgid "Przejdź do pobierania danych z PBN"
+msgstr "Go to PBN data download"
+
+#. FD 745: komparator_pbn.
+msgid "Statystyki wyświetlane poniżej mogą być nieaktualne. Zaleca się pobranie świeżych danych z PBN."
+msgstr "The statistics below may be out of date. Downloading fresh data from PBN is recommended."
+
+#. FD 745: komparator_pbn.
+msgid "Statystyki publikacji"
+msgstr "Publication statistics"
+
+#. FD 745: komparator_pbn.
+msgid "Nigdy nie wysłane do PBN"
+msgstr "Never sent to PBN"
+
+#. FD 745: komparator_pbn.
+msgid "Wydawnictwa ciągłe:"
+msgstr "Journal articles:"
+
+#. FD 745: komparator_pbn.
+msgid "Wydawnictwa zwarte:"
+msgstr "Books and chapters:"
+
+#. FD 745: komparator_pbn.
+msgid "Razem: %(liczba)s"
+msgstr "Total: %(liczba)s"
+
+#. FD 745: komparator_pbn.
+msgid "Wysłane do PBN"
+msgstr "Sent to PBN"
+
+#. FD 745: komparator_pbn.
+msgid "Publikacje nigdy nie wysłane do PBN"
+msgstr "Publications never sent to PBN"
+
+#. FD 745: komparator_pbn.
+msgid "Przeglądaj publikacje nie wysłane do PBN przez Django Admin z automatycznym filtrowaniem."
+msgstr "Browse publications not sent to PBN in Django Admin with automatic filtering."
+
+#. FD 745: komparator_pbn.
+msgid "Praca <strong>musi</strong> mieć punkty PK, zgodnie z ustawieniami obiektu Uczelnia."
+msgstr "A work <strong>must</strong> have PK points, as set in the University object."
+
+#. FD 745: komparator_pbn.
+msgid "Praca <strong>musi</strong> mieć DOI lub adres strony WWW (pole WWW lub Dostęp płatny)."
+msgstr "A work <strong>must</strong> have a DOI or a web address (the WWW or Paid access field)."
+
+#. FD 745: komparator_pbn.
+msgid "Praca <strong>musi</strong> mieć charakter formalny jeden z:"
+msgstr "A work <strong>must</strong> have one of these formal types:"
+
+#. FD 745: komparator_pbn.
+msgid "Wydawnictwa ciągłe (%(liczba)s)"
+msgstr "Journal articles (%(liczba)s)"
+
+#. FD 745: komparator_pbn.
+msgid "Publikacje ciągłe z okresu %(od)s-%(do)s nie wysłane do PBN."
+msgstr "Journal articles from %(od)s-%(do)s not sent to PBN."
+
+#. FD 745: komparator_pbn.
+msgid "Pokaż w module redagowania"
+msgstr "Show in the editing module"
+
+#. FD 745: komparator_pbn.
+msgid "Wydawnictwa zwarte (%(liczba)s)"
+msgstr "Books and chapters (%(liczba)s)"
+
+#. FD 745: komparator_pbn.
+msgid "Publikacje zwarte z okresu %(od)s-%(do)s nie wysłane do PBN."
+msgstr "Books and chapters from %(od)s-%(do)s not sent to PBN."
+
+#. FD 745: komparator_pbn.
+msgid "Publikacje - rozbieżności między PBN a BPP"
+msgstr "Publications - discrepancies between PBN and BPP"
+
+#. FD 745: komparator_pbn.
+msgid "Publikacje PBN nieistniejące w BPP"
+msgstr "PBN publications missing in BPP"
+
+#. FD 745: komparator_pbn.
+msgid "Liczba publikacji: %(liczba)s"
+msgstr "Number of publications: %(liczba)s"
+
+#. FD 745: komparator_pbn.
+msgid "Publikacje z lat %(od)s-%(do)s w bazie PBN, których PBN UID ID nie występuje w tabeli rekordów."
+msgstr "Publications from %(od)s-%(do)s in the PBN database whose PBN UID ID does not appear in the records table."
+
+#. FD 745: komparator_pbn.
+msgid "Potencjalnie:"
+msgstr "Possibly:"
+
+#. FD 745: komparator_pbn.
+msgid "mogły zostać dopisane przez użytkowników PBNu poza bazą - przez interfejs GUI,"
+msgstr "they may have been added by PBN users outside BPP - through the PBN web interface,"
+
+#. FD 745: komparator_pbn.
+msgid "mogą być to też zdublowane (po stronie PBN) rekordy, które powstały na skutek błędu podczas wysyłki do PBN."
+msgstr "they may also be duplicate records (on the PBN side) created by an error while sending to PBN."
+
+#. FD 745: komparator_pbn.
+msgid "Publikacje skasowane w PBN, a istniejące w BPP"
+msgstr "Publications deleted in PBN but present in BPP"
+
+#. FD 745: komparator_pbn.
+msgid "Publikacje z bazy BPP, które mają przypisany PBN UID wskazujący na publikację ze statusem DELETED w bazie PBN."
+msgstr "Publications in BPP whose PBN UID points to a publication with status DELETED in the PBN database."
+
+#. FD 745: komparator_pbn.
+msgid "Te publikacje zostały usunięte po stronie PBN, ale nadal istnieją w BPP z referencją do usuniętej publikacji."
+msgstr "These publications were deleted in PBN but still exist in BPP with a reference to the deleted publication."
+
+#. FD 745: komparator_pbn.
+msgid "Wymaga to przeglądu i ewentualnego:"
+msgstr "This needs a review and possibly:"
+
+#. FD 745: komparator_pbn.
+msgid "ponownego wysłania publikacji do PBN (jeśli została usunięta przez pomyłkę),"
+msgstr "sending the publication to PBN again (if it was deleted by mistake),"
+
+#. FD 745: komparator_pbn.
+msgid "usunięcia powiązania PBN UID w BPP (jeśli publikacja ma pozostać tylko w BPP),"
+msgstr "removing the PBN UID link in BPP (if the publication is to stay in BPP only),"
+
+#. FD 745: komparator_pbn.
+msgid "weryfikacji czy publikacja nie została zduplikowana w PBN z nowym ID."
+msgstr "checking whether the publication was duplicated in PBN with a new ID."
+
+#. FD 745: komparator_pbn.
+msgid "Autorzy w PBN bez odpowiednika w BPP"
+msgstr "PBN authors without a BPP counterpart"
+
+#. FD 745: komparator_pbn.
+msgid "Liczba autorów: %(liczba)s"
+msgstr "Number of authors: %(liczba)s"
+
+#. FD 745: komparator_pbn.
+msgid "Autorzy z PBN API instytucji (from_institution_api=True), których mongoId nie występuje w tabeli bpp.Autor."
+msgstr "Authors from the PBN institution API (from_institution_api=True) whose mongoId does not appear in the bpp.Autor table."
+
+#. FD 745: komparator_pbn.
+msgid "Są to autorzy pobrani z API instytucji PBN, którzy nie zostali jeszcze powiązani z autorami w systemie BPP."
+msgstr "These are authors downloaded from the PBN institution API who have not yet been linked to authors in BPP."
+
+#. FD 745: komparator_pbn.
+msgid "Przejdź do importera autorów PBN"
+msgstr "Go to the PBN author importer"
+
+#. FD 745: komparator_pbn.
+msgid "Zduplikowani autorzy"
+msgstr "Duplicate authors"
+
+#. FD 745: komparator_pbn.
+msgid "Liczba autorów z duplikatami: %(liczba)s"
+msgstr "Authors with duplicates: %(liczba)s"
+
+#. FD 745: komparator_pbn.
+msgid "Autorzy w systemie BPP, którzy prawdopodobnie mają duplikaty na podstawie analizy nazwisk, imion i innych kryteriów."
+msgstr "Authors in BPP who probably have duplicates, based on an analysis of surnames, first names and other criteria."
+
+#. FD 745: komparator_pbn.
+msgid "Wymagają przeglądu i ewentualnego scalenia duplikatów."
+msgstr "They need a review and possibly merging of the duplicates."
+
+#. FD 745: komparator_pbn.
+msgid "Przejdź do deduplikatora autorów"
+msgstr "Go to the author deduplicator"
+
+#. FD 745: komparator_pbn.
+msgid "Autorzy skasowani w PBN, a istniejący w BPP"
+msgstr "Authors deleted in PBN but present in BPP"
+
+#. FD 745: komparator_pbn.
+msgid "Autorzy w BPP, którzy mają przypisany PBN UID wskazujący na naukowca ze statusem DELETED w bazie PBN."
+msgstr "Authors in BPP whose PBN UID points to a scientist with status DELETED in the PBN database."
+
+#. FD 745: komparator_pbn.
+msgid "Ci autorzy zostali usunięci po stronie PBN, ale nadal istnieją w BPP z referencją do usuniętego naukowca."
+msgstr "These authors were deleted in PBN but still exist in BPP with a reference to the deleted scientist."
+
+#. FD 745: komparator_pbn.
+msgid "ponownego powiązania z aktywnym naukowcem PBN,"
+msgstr "linking them again to an active PBN scientist,"
+
+#. FD 745: komparator_pbn.
+msgid "usunięcia powiązania PBN UID w BPP."
+msgstr "removing the PBN UID link in BPP."
+
+#. FD 745: komparator_pbn.
+msgid "Źródła skasowane w PBN z publikacjami w BPP"
+msgstr "Sources deleted in PBN with publications in BPP"
+
+#. FD 745: komparator_pbn.
+msgid "Liczba źródeł: %(liczba)s"
+msgstr "Number of sources: %(liczba)s"
+
+#. FD 745: komparator_pbn.
+msgid "Źródła w BPP, które mają przypisany PBN UID wskazujący na czasopismo ze statusem DELETED w bazie PBN, a nadal posiadają powiązane publikacje."
+msgstr "Sources in BPP whose PBN UID points to a journal with status DELETED in the PBN database and which still have linked publications."
+
+#. FD 745: komparator_pbn.
+msgid "Te źródła zostały usunięte po stronie PBN, ale nadal istnieją w BPP z publikacjami."
+msgstr "These sources were deleted in PBN but still exist in BPP with publications."
+
+#. FD 745: komparator_pbn.
+msgid "Wymaga to przeglądu i przemapowania publikacji na aktualne źródła:"
+msgstr "This needs a review and remapping of the publications to current sources:"
+
+#. FD 745: komparator_pbn.
+msgid "znalezienia aktywnego odpowiednika źródła w PBN,"
+msgstr "finding an active counterpart of the source in PBN,"
+
+#. FD 745: komparator_pbn.
+msgid "przemapowania wszystkich publikacji do nowego źródła,"
+msgstr "remapping all publications to the new source,"
+
+#. FD 745: komparator_pbn.
+msgid "automatycznego dodania publikacji do kolejki eksportu PBN."
+msgstr "automatically adding the publications to the PBN export queue."
+
+#. FD 745: komparator_pbn.
+msgid "Przejdź do przemapowania źródeł"
+msgstr "Go to source remapping"
+
+#. FD 745: komparator_pbn.
+msgid "Różnice w udziałach PBN a BPP (%(od)s-%(do)s)"
+msgstr "Differences in shares between PBN and BPP (%(od)s-%(do)s)"
+
+#. FD 745: komparator_pbn.
+msgid "Rozbieżności dyscyplin między BPP a PBN"
+msgstr "Discipline discrepancies between BPP and PBN"
+
+#. FD 745: komparator_pbn.
+msgid "Całkowita liczba rozbieżności: %(liczba)s"
+msgstr "Total number of discrepancies: %(liczba)s"
+
+#. FD 745: komparator_pbn.
+msgid "Brak dyscypliny w BPP"
+msgstr "No discipline in BPP"
+
+#. FD 745: komparator_pbn.
+msgid "Przypadki gdzie PBN ma przypisaną dyscyplinę, ale BPP nie ma"
+msgstr "Cases where PBN has a discipline assigned but BPP does not"
+
+#. FD 745: komparator_pbn.
+msgid "Brak dyscypliny w PBN"
+msgstr "No discipline in PBN"
+
+#. FD 745: komparator_pbn.
+msgid "Przypadki gdzie BPP ma przypisaną dyscyplinę, ale PBN nie ma"
+msgstr "Cases where BPP has a discipline assigned but PBN does not"
+
+#. FD 745: komparator_pbn.
+msgid "Różne dyscypliny"
+msgstr "Different disciplines"
+
+#. FD 745: komparator_pbn.
+msgid "Przypadki gdzie obie strony mają dyscypliny, ale są różne"
+msgstr "Cases where both sides have disciplines, but they differ"
+
+#. FD 745: komparator_pbn.
+msgid "Porównanie dotyczy oświadczeń instytucji (OswiadczenieInstytucji) z PBN z rekordami autorów publikacji (Wydawnictwo_Ciagle_Autor, Wydawnictwo_Zwarte_Autor) w BPP."
+msgstr "The comparison matches institution statements (OswiadczenieInstytucji) from PBN against publication author records (Wydawnictwo_Ciagle_Autor, Wydawnictwo_Zwarte_Autor) in BPP."
+
+#. FD 745: komparator_pbn.
+msgid "Analiza obejmuje tylko publikacje z okresu %(od)s-%(do)s."
+msgstr "The analysis covers only publications from %(od)s-%(do)s."
+
+#. FD 745: komparator_pbn.
+msgid "<strong>Uwaga:</strong> Te rozbieżności mogą wynikać z:"
+msgstr "<strong>Note:</strong> These discrepancies may result from:"
+
+#. FD 745: komparator_pbn.
+msgid "Różnic w czasie aktualizacji danych między systemami"
+msgstr "Differences in when data was updated in each system"
+
+#. FD 745: komparator_pbn.
+msgid "Ręcznych korekt dokonanych tylko w jednym systemie"
+msgstr "Manual corrections made in only one system"
+
+#. FD 745: komparator_pbn.
+msgid "Błędów podczas synchronizacji danych"
+msgstr "Errors during data synchronisation"
+
+#. FD 745: komparator_pbn.
+msgid "Różnic w przypisaniu dyscyplin do autorów w różnych publikacjach"
+msgstr "Differences in disciplines assigned to authors in different publications"
+
+#. FD 745: komparator_pbn.
+msgid "Przejdź do szczegółowego komparatora udziałów"
+msgstr "Go to the detailed share comparator"
+
+#. FD 745: komparator_pbn.
+msgid "Oświadczenia instytucji z PBN, dla których nie ma odpowiadających publikacji w BPP"
+msgstr "Institution statements from PBN with no matching publications in BPP"
+
+#. FD 745: komparator_pbn.
+msgid "Oświadczenia PBN bez publikacji w BPP (%(od)s-%(do)s)"
+msgstr "PBN statements without publications in BPP (%(od)s-%(do)s)"
+
+#. FD 745: komparator_pbn.
+msgid "Data dodania"
+msgstr "Date added"
+
+#. FD 745: komparator_pbn.
+msgid "W ORCID"
+msgstr "In ORCID"
+
+#. FD 745: komparator_pbn.
+msgid "Brak danych autora"
+msgstr "No author data"
+
+#. FD 745: komparator_pbn.
+msgid "Brak tytułu"
+msgstr "No title"
+
+#. FD 745: komparator_pbn.
+msgid "Tak"
+msgstr "Yes"
+
+#. FD 745: komparator_pbn.
+msgid "Nie"
+msgstr "No"
+
+#. FD 745: komparator_pbn.
+msgid "Nie znaleziono oświadczeń PBN pasujących do kryteriów: \"%(query)s\""
+msgstr "No PBN statements found matching: \"%(query)s\""
+
+#. FD 745: komparator_pbn.
+msgid "Wszystkie oświadczenia PBN mają odpowiadające publikacje w BPP."
+msgstr "All PBN statements have matching publications in BPP."
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Autor nie istnieje w BPP"
+msgstr "Author does not exist in BPP"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Autor nie jest powiązany z publikacją"
+msgstr "Author is not linked to the publication"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Publikacja nie istnieje w BPP"
+msgstr "Publication does not exist in BPP"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Inicjalizacja..."
+msgstr "Initialising..."
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Przetwarzanie oświadczeń... (%(current)s / %(total)s)"
+msgstr "Processing statements... (%(current)s / %(total)s)"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Porównywanie zakończone pomyślnie"
+msgstr "Comparison completed successfully"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Zakończono porównywanie. Przetworzono: %(processed)s, znaleziono rozbieżności: %(discrepancies_found)s"
+msgstr "Comparison finished. Processed: %(processed)s, discrepancies found: %(discrepancies_found)s"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Zadanie oczekuje w kolejce..."
+msgstr "Task is waiting in the queue..."
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Przetwarzanie..."
+msgstr "Processing..."
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Zakończono"
+msgstr "Finished"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Nieznany błąd"
+msgstr "Unknown error"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Działania"
+msgstr "Actions"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Otwórz importer publikacji z danymi tej pracy z PBN"
+msgstr "Open the publication importer with this work’s data from PBN"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Zaimportuj pracę z PBN do BPP"
+msgstr "Import the work from PBN into BPP"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Formularz nowego autora z imieniem, nazwiskiem, ORCID i identyfikatorem PBN z PBN"
+msgstr "New author form with first name, surname, ORCID and PBN identifier from PBN"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Utwórz autora w BPP"
+msgstr "Create author in BPP"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Otwórz pracę w PBN"
+msgstr "Open the work in PBN"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Importer sam sprawdzi, czy praca nie jest już w BPP (np. pod innym tytułem albo bez powiązania z PBN)."
+msgstr "The importer checks by itself whether the work is already in BPP (e.g. under a different title or not linked to PBN)."
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Szczegóły - brakujący autor w publikacji"
+msgstr "Details - author missing in publication"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Typ problemu"
+msgstr "Problem type"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Publikacja z PBN nie istnieje w systemie BPP. Należy zaimportować publikację lub sprawdzić czy istnieje pod innym tytułem."
+msgstr "The publication from PBN does not exist in BPP. Import the publication or check whether it exists under a different title."
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Naukowiec z PBN nie ma odpowiadającego mu autora w BPP. Należy utworzyć autora lub powiązać istniejącego z PBN UID."
+msgstr "The scientist from PBN has no matching author in BPP. Create the author or link an existing one with the PBN UID."
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Autor i publikacja istnieją w BPP, ale autor nie jest powiązany z tą publikacją. Należy dodać autora do listy autorów publikacji."
+msgstr "The author and the publication exist in BPP, but the author is not linked to this publication. Add the author to the publication’s author list."
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Naukowiec PBN"
+msgstr "PBN scientist"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Imię:"
+msgstr "First name:"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Nazwisko:"
+msgstr "Surname:"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Brak danych o naukowcu PBN"
+msgstr "No data about the PBN scientist"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Autor BPP"
+msgstr "BPP author"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Imię i nazwisko:"
+msgstr "Full name:"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Edytuj autora w panelu administracyjnym"
+msgstr "Edit the author in the administration panel"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Publikacja BPP"
+msgstr "BPP publication"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Edytuj publikację"
+msgstr "Edit publication"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Publikacja PBN"
+msgstr "PBN publication"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Brak danych o publikacji PBN"
+msgstr "No data about the PBN publication"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Dyscyplina PBN"
+msgstr "PBN discipline"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Kod:"
+msgstr "Code:"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Oświadczenie PBN"
+msgstr "PBN statement"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "ID oświadczenia:"
+msgstr "Statement ID:"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Dyscypliny (JSON):"
+msgstr "Disciplines (JSON):"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Data dodania:"
+msgstr "Date added:"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Data oświadczenia:"
+msgstr "Statement date:"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Metadane"
+msgstr "Metadata"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Data wykrycia:"
+msgstr "Detected on:"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Uczelnia „%(nazwa)s” nie ma ustawionego identyfikatora PBN"
+msgstr "The institution “%(nazwa)s” has no PBN identifier set"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Ta instalacja BPP obsługuje więcej niż jedną uczelnię, a dane pobrane z PBN są dla nich wspólne. Bez identyfikatora PBN uczelni nie da się ustalić, które oświadczenia jej dotyczą, dlatego lista problemów nie jest pokazywana."
+msgstr "This BPP installation serves more than one institution, and the data downloaded from PBN is shared between them. Without the institution’s PBN identifier it is impossible to tell which statements concern it, so the list of problems is not shown."
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Administrator ustawia identyfikator w module redagowania: <strong>Uczelnia</strong> → pole <strong>„Odpowiednik w PBN”</strong>."
+msgstr "An administrator sets the identifier in the editing module: <strong>University</strong> → field <strong>“PBN counterpart”</strong>."
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Nie udało się ustalić uczelni dla tego adresu"
+msgstr "Could not determine the institution for this address"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Ta instalacja BPP obsługuje więcej niż jedną uczelnię, a adres strony nie jest przypisany do żadnej z nich. Bez tego nie da się ustalić, które oświadczenia z PBN pokazać, dlatego lista problemów nie jest pokazywana. Wejdź na stronę pod adresem swojej uczelni albo zgłoś to administratorowi."
+msgstr "This BPP installation serves more than one institution, and the page address is not assigned to any of them. Without that it is impossible to tell which PBN statements to show, so the list of problems is not shown. Open the page at your institution’s address or report this to the administrator."
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Szczegóły rozbieżności dyscyplin"
+msgstr "Discipline discrepancy details"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Dyscyplina w BPP"
+msgstr "Discipline in BPP"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Brak przypisanej dyscypliny"
+msgstr "No discipline assigned"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Dyscyplina w PBN"
+msgstr "Discipline in PBN"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Edytuj przypisanie autora"
+msgstr "Edit the author assignment"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Rok publikacji"
+msgstr "Publication year"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "ID publikacji PBN:"
+msgstr "PBN publication ID:"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "ID osoby PBN:"
+msgstr "PBN person ID:"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "ID instytucji PBN:"
+msgstr "PBN institution ID:"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Wyświetlane dane mogą być nieaktualne. Zaleca się pobranie świeżych danych z PBN."
+msgstr "The data shown may be out of date. Downloading fresh data from PBN is recommended."
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "publikacje z lat %(od)s–%(do)s"
+msgstr "publications from %(od)s–%(do)s"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Brak w BPP:"
+msgstr "Missing in BPP:"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Brak w PBN:"
+msgstr "Missing in PBN:"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Różne dyscypliny:"
+msgstr "Different disciplines:"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Brak autora:"
+msgstr "Missing author:"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Brak powiązania:"
+msgstr "Missing link:"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Brak publikacji:"
+msgstr "Missing publication:"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Wszystkie problemy:"
+msgstr "All problems:"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Filtruj:"
+msgstr "Filter:"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Brak autora w BPP"
+msgstr "Author missing in BPP"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Brak powiązania"
+msgstr "Missing link"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Przebuduj dane"
+msgstr "Rebuild data"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Sprawdź status ostatniego zadania"
+msgstr "Check the status of the last task"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Znaleziono:"
+msgstr "Found:"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "strona %(numer)s z %(liczba)s"
+msgstr "page %(numer)s of %(liczba)s"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Dyscyplina BPP"
+msgstr "BPP discipline"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Data wykrycia"
+msgstr "Detected on"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Nie znaleziono żadnych problemów."
+msgstr "No problems found."
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Pokaż wszystkie"
+msgstr "Show all"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Przebudowa rozbieżności PBN"
+msgstr "Rebuild PBN discrepancies"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Czy na pewno przebudować rozbieżności?"
+msgstr "Are you sure you want to rebuild the discrepancies?"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Operacja ta <strong>usunie wszystkie istniejące rozbieżności dyscyplin PBN i braki autorów</strong>, a następnie wygeneruje je ponownie na podstawie aktualnych danych z PBN."
+msgstr "This operation <strong>deletes all existing PBN discipline discrepancies and missing authors</strong>, and then generates them again from the current PBN data."
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Wszystkie ręczne oznaczenia (np. „ignoruj”, opisy) zostaną utracone. Operacja wykonywana jest w tle i może potrwać kilka minut."
+msgstr "All manual marks (e.g. “ignore”, descriptions) will be lost. The operation runs in the background and may take a few minutes."
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Uwaga:"
+msgstr "Note:"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Pobierz aktualne dane z PBN przed uruchomieniem przebudowy."
+msgstr "Download current data from PBN before starting the rebuild."
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Tak, przebuduj rozbieżności"
+msgstr "Yes, rebuild the discrepancies"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Status przebudowy rozbieżności"
+msgstr "Discrepancy rebuild status"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Zadanie: %(task_id)s"
+msgstr "Task: %(task_id)s"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Sprawdzanie statusu zadania..."
+msgstr "Checking task status..."
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Przetworzono:"
+msgstr "Processed:"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Znaleziono rozbieżności:"
+msgstr "Discrepancies found:"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Brak publikacji w BPP:"
+msgstr "Publication missing in BPP:"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Brak autora w BPP:"
+msgstr "Author missing in BPP:"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Błędy:"
+msgstr "Errors:"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Odśwież status"
+msgstr "Refresh status"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Błąd podczas pobierania statusu:"
+msgstr "Error while fetching the status:"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Nie można przebudować rozbieżności: %(powod)s. Pobierz aktualne dane z PBN."
+msgstr "Cannot rebuild the discrepancies: %(powod)s. Download current data from PBN."
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Przebudowa rozbieżności została uruchomiona w tle. ID zadania: %(task_id)s"
+msgstr "The discrepancy rebuild has been started in the background. Task ID: %(task_id)s"
+
+#. FD 745: komparator_pbn_udzialy.
+msgid "Nie można uruchomić zadania w tle: %(blad)s"
+msgstr "Cannot start the background task: %(blad)s"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "nowe z PBN — zostanie utworzone w BPP"
+msgstr "new from PBN — will be created in BPP"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "jest w BPP"
+msgstr "already in BPP"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Wybierz: %(nazwa)s"
+msgstr "Choose: %(nazwa)s"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Wybierz"
+msgstr "Choose"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Liczba źródeł skasowanych:"
+msgstr "Number of deleted sources:"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Łączna liczba rekordów:"
+msgstr "Total number of records:"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Nazwa źródła"
+msgstr "Source name"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Czy na pewno chcesz usunąć źródło '%(nazwa)s'? Ta operacja jest nieodwracalna!"
+msgstr "Are you sure you want to delete the source '%(nazwa)s'? This cannot be undone!"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Przemapuj"
+msgstr "Remap"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Brak skasowanych źródeł"
+msgstr "No deleted sources"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Wszystkie źródła w systemie są aktywne w PBN. Nie ma nic do przemapowania!"
+msgstr "All sources in the system are active in PBN. There is nothing to remap!"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Przemapowanie źródła"
+msgstr "Source remapping"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Status PBN:"
+msgstr "PBN status:"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Liczba rekordów:"
+msgstr "Number of records:"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "To źródło nie ma już żadnych prac — nie ma czego przemapowywać."
+msgstr "This source no longer has any publications — there is nothing to remap."
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Wybierz źródło docelowe"
+msgstr "Choose the target source"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Kliknij <strong>„Wybierz”</strong> przy źródle, do którego mają trafić prace. Najpierw zobaczysz podgląd — nic nie zmieni się, dopóki go nie potwierdzisz."
+msgstr "Click <strong>“Choose”</strong> next to the source the publications should be moved to. You will see a preview first — nothing changes until you confirm it."
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Nie znaleziono podobnych źródeł ani w BPP, ani w PBN."
+msgstr "No similar sources were found in BPP or in PBN."
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Przemapuj prace na dowolne źródło w BPP"
+msgstr "Remap the publications to any source in BPP"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Historia przemapowań"
+msgstr "Remapping history"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Data"
+msgstr "Date"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Źródło nowe"
+msgstr "New source"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Wykonał"
+msgstr "Performed by"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Podgląd zmian"
+msgstr "Preview of changes"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Poniżej znajduje się podgląd zmian, które zostaną wprowadzone:"
+msgstr "Below is a preview of the changes that will be made:"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Ze źródła (SKASOWANE):"
+msgstr "From source (DELETED):"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Link PBN:"
+msgstr "PBN link:"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Do źródła (AKTYWNE):"
+msgstr "To source (ACTIVE):"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Nowe źródło zostanie utworzone w BPP"
+msgstr "A new source will be created in BPP"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Podsumowanie"
+msgstr "Summary"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Liczba rekordów do przemapowania: <strong>%(liczba_rekordow)s</strong>"
+msgstr "Number of records to remap: <strong>%(liczba_rekordow)s</strong>"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Wszystkie rekordy zostaną dodane do kolejki eksportu PBN"
+msgstr "All records will be added to the PBN export queue"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Przykładowe rekordy (pierwsze 10):"
+msgstr "Sample records (first 10):"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "...i %(reszta)s więcej"
+msgstr "...and %(reszta)s more"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Uwaga!"
+msgstr "Warning!"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Ta operacja jest nieodwracalna. Upewnij się, że wybrane źródło docelowe jest poprawne."
+msgstr "This operation cannot be undone. Make sure the selected target source is correct."
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Potwierdź i wykonaj przemapowanie"
+msgstr "Confirm and remap"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Zamierzasz <strong>trwale usunąć</strong> następujące źródło z systemu BPP:"
+msgstr "You are about to <strong>permanently delete</strong> the following source from BPP:"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Informacje o źródle"
+msgstr "Source details"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Co się stanie po usunięciu?"
+msgstr "What happens after deletion?"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Źródło zostanie <strong>trwale usunięte</strong> z bazy danych BPP"
+msgstr "The source will be <strong>permanently deleted</strong> from the BPP database"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Operacja zostanie zapisana w historii przemapowań"
+msgstr "The operation will be recorded in the remapping history"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Źródło w PBN pozostanie niezmienione (tylko status \"deleted\")"
+msgstr "The source in PBN stays unchanged (status \"deleted\" only)"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Tej operacji nie można cofnąć!"
+msgstr "This operation cannot be undone!"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Czy NA PEWNO chcesz usunąć źródło '%(nazwa)s'?"
+msgstr "Are you REALLY sure you want to delete the source '%(nazwa)s'?"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Ta operacja jest NIEODWRACALNA!"
+msgstr "This operation is IRREVERSIBLE!"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Tak, usuń źródło"
+msgstr "Yes, delete the source"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Wróć do listy"
+msgstr "Back to the list"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Przemapowane rekordy"
+msgstr "Remapped records"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Najlepsze dopasowania"
+msgstr "Best matches"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Zgadza się ISSN i nazwa, a czasopismo jest na liście ministerstwa (ma MNISW ID)."
+msgstr "ISSN and name match, and the journal is on the ministry list (has an MNISW ID)."
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Dobre dopasowania"
+msgstr "Good matches"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Zgadza się ISSN albo początek nazwy, albo nazwa jest bardzo podobna i czasopismo ma MNISW ID."
+msgstr "ISSN or the beginning of the name matches, or the name is very similar and the journal has an MNISW ID."
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Akceptowalne dopasowania"
+msgstr "Acceptable matches"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Tylko podobna nazwa (co najmniej w połowie), bez zgodnego ISSN — to może być zupełnie inne czasopismo, sprawdź je przed wyborem."
+msgstr "Similar name only (at least half), no matching ISSN — this may be a completely different journal; check it before choosing."
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "ISSN i nazwa"
+msgstr "ISSN and name"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "początek nazwy"
+msgstr "beginning of the name"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "podobna nazwa (%(procent)s)"
+msgstr "similar name (%(procent)s)"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Nie można przemapować na źródło, które również jest skasowane w PBN!"
+msgstr "Cannot remap to a source that is also deleted in PBN!"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Źródło z tego czasopisma PBN właśnie zostało dodane do BPP — wybierz je z listy."
+msgstr "A source for this PBN journal has just been added to BPP — choose it from the list."
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Nie można utworzyć źródła z czasopisma PBN: w słowniku rodzajów źródeł nie ma pozycji „periodyk”."
+msgstr "Cannot create a source from the PBN journal: the source type dictionary has no “periodyk” entry."
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Rekord %(pk)s: %(blad)s"
+msgstr "Record %(pk)s: %(blad)s"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Utworzono nowe źródło \"%(nazwa)s\" na podstawie danych z PBN."
+msgstr "Created a new source \"%(nazwa)s\" from PBN data."
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Pomyślnie przemapowano %(liczba)s rekord ze źródła \"%(stare)s\" do źródła \"%(nowe)s\"."
+msgid_plural "Pomyślnie przemapowano %(liczba)s rekordów ze źródła \"%(stare)s\" do źródła \"%(nowe)s\"."
+msgstr[0] "Remapped %(liczba)s record from source \"%(stare)s\" to source \"%(nowe)s\"."
+msgstr[1] "Remapped %(liczba)s records from source \"%(stare)s\" to source \"%(nowe)s\"."
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Dodano %(liczba)s rekord do kolejki eksportu PBN."
+msgid_plural "Dodano %(liczba)s rekordów do kolejki eksportu PBN."
+msgstr[0] "Added %(liczba)s record to the PBN export queue."
+msgstr[1] "Added %(liczba)s records to the PBN export queue."
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Wystąpiły błędy przy dodawaniu %(liczba)s rekordu do kolejki PBN. Szczegóły: %(szczegoly)s"
+msgid_plural "Wystąpiły błędy przy dodawaniu %(liczba)s rekordów do kolejki PBN. Szczegóły: %(szczegoly)s"
+msgstr[0] "Errors occurred while adding %(liczba)s record to the PBN queue. Details: %(szczegoly)s"
+msgstr[1] "Errors occurred while adding %(liczba)s records to the PBN queue. Details: %(szczegoly)s"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Nie przemapowano źródła: %(blad)s"
+msgstr "The source was not remapped: %(blad)s"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Wystąpił błąd podczas przemapowania: %(blad)s"
+msgstr "An error occurred while remapping: %(blad)s"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "%(tytul)s (NOWE ze źródła PBN)"
+msgstr "%(tytul)s (NEW from PBN)"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "To źródło nie jest skasowane w PBN. Nie można go przemapować."
+msgstr "This source is not deleted in PBN. It cannot be remapped."
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "To źródło nie jest skasowane w PBN. Nie można go usunąć."
+msgstr "This source is not deleted in PBN. It cannot be deleted."
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "To źródło ma %(liczba)s rekord. Nie można usunąć źródła z rekordami. Użyj funkcji przemapowania."
+msgid_plural "To źródło ma %(liczba)s rekordów. Nie można usunąć źródła z rekordami. Użyj funkcji przemapowania."
+msgstr[0] "This source has %(liczba)s record. A source with records cannot be deleted. Use remapping instead."
+msgstr[1] "This source has %(liczba)s records. A source with records cannot be deleted. Use remapping instead."
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Źródła nie można usunąć — używa go %(liczba)s publikacja w koszu. Przemapuj ją na inne źródło (przywróć ją z kosza) albo usuń ją z kosza trwale, a potem usuń źródło."
+msgid_plural "Źródła nie można usunąć — używa go %(liczba)s publikacji w koszu. Przemapuj je na inne źródło (przywróć je z kosza) albo usuń je z kosza trwale, a potem usuń źródło."
+msgstr[0] "The source cannot be deleted — %(liczba)s publication in the trash uses it. Remap it to another source (restore it from the trash) or delete it from the trash permanently, then delete the source."
+msgstr[1] "The source cannot be deleted — %(liczba)s publications in the trash use it. Remap them to another source (restore them from the trash) or delete them from the trash permanently, then delete the source."
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Pomyślnie usunięto źródło \"%(nazwa)s\" z systemu BPP."
+msgstr "Source \"%(nazwa)s\" was deleted from BPP."
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Wystąpił błąd podczas usuwania: %(blad)s"
+msgstr "An error occurred while deleting: %(blad)s"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Źródło z BPP"
+msgstr "Source from BPP"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Nowe źródło z PBN"
+msgstr "New source from PBN"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Źródło docelowe (z BPP)"
+msgstr "Target source (from BPP)"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Wybierz źródło które już istnieje w BPP"
+msgstr "Choose a source that already exists in BPP"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "ID journala z PBN który zostanie utworzony jako nowe źródło"
+msgstr "ID of the PBN journal that will be created as a new source"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Wybierz źródło docelowe z BPP"
+msgstr "Choose the target source from BPP"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Wybierz źródło docelowe z PBN"
+msgstr "Choose the target source from PBN"
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Wybranego czasopisma z PBN nie ma wśród podpowiedzi — mogło już zostać dodane do BPP. Wybierz źródło jeszcze raz."
+msgstr "The selected PBN journal is not among the suggestions — it may have already been added to BPP. Choose the source again."
+
+#. FD 745: przemapuj_zrodla_pbn.
+msgid "Nieprawidłowy typ wyboru"
+msgstr "Invalid choice type"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Naukowcy z PBN bez odpowiedników w BPP"
+msgstr "PBN researchers without a counterpart in BPP"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Lista naukowców PBN opiera się na lokalnej kopii danych. Wyniki mogą być nieaktualne."
+msgstr "The list of PBN researchers is based on a local copy of the data. The results may be out of date."
+
+#. FD 745: importer_autorow_pbn.
+msgid "Cache dopasowań aktualny"
+msgstr "Match cache up to date"
+
+#. FD 745: importer_autorow_pbn.
+msgid "ostatnia przebudowa: %(data)s"
+msgstr "last rebuilt: %(data)s"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Zarządzaj cache'em"
+msgstr "Manage the cache"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Ta strona pokazuje naukowców pobranych z API instytucji PBN, którzy nie mają jeszcze odpowiedników w bazie BPP."
+msgstr "This page shows researchers downloaded from the PBN institution API who do not have a counterpart in the BPP database yet."
+
+#. FD 745: importer_autorow_pbn.
+msgid "Możesz:"
+msgstr "You can:"
+
+#. FD 745: importer_autorow_pbn.
+msgid "<strong>Utworzyć nowego autora</strong> - otworzy formularz w panelu administracyjnym z wypełnionymi danymi"
+msgstr "<strong>Create a new author</strong> - opens a pre-filled form in the admin panel"
+
+#. FD 745: importer_autorow_pbn.
+msgid "<strong>Powiązać z istniejącym</strong> - jeśli system znalazł potencjalne dopasowanie"
+msgstr "<strong>Link to an existing one</strong> - if the system found a possible match"
+
+#. FD 745: importer_autorow_pbn.
+msgid "<strong>Ignorować na zawsze</strong> - naukowiec nie będzie więcej pokazywany na tej liście"
+msgstr "<strong>Ignore forever</strong> - the researcher will no longer be shown on this list"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Nieprzypisani naukowcy:"
+msgstr "Unassigned researchers:"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Naukowcy z dopasowaniem:"
+msgstr "Researchers with a match:"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Dopasowani do autora z innym profilem PBN:"
+msgstr "Matched to an author with a different PBN profile:"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Kilka profili PBN dopasowanych do jednego autora:"
+msgstr "Several PBN profiles matched to one author:"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Naukowcy bez dopasowania:"
+msgstr "Researchers without a match:"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Ignorowani naukowcy:"
+msgstr "Ignored researchers:"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Zobacz ignorowanych"
+msgstr "View ignored"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Pokaż naukowców ze wszystkich instytucji"
+msgstr "Show researchers from all institutions"
+
+#. FD 745: importer_autorow_pbn.
+msgid "(domyślnie pokazywani są tylko pracownicy naszej uczelni)"
+msgstr "(by default only employees of our university are shown)"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Akcje masowe"
+msgstr "Bulk actions"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Powiąż wszystkich z dopasowaniem (%(liczba)s)"
+msgstr "Link all with a match (%(liczba)s)"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Utwórz wszystkich bez dopasowania (%(liczba)s)"
+msgstr "Create all without a match (%(liczba)s)"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Instytucja"
+msgstr "Institution"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Sugerowane dopasowanie"
+msgstr "Suggested match"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Możliwe dopasowanie:"
+msgstr "Possible match:"
+
+#. FD 745: importer_autorow_pbn.
+msgid "— ten autor ma już przypisany inny profil PBN (<a href=\"%(url)s\" target=\"_blank\">%(pbn_uid)s</a>), więc nie można go powiązać."
+msgstr "— this author already has a different PBN profile assigned (<a href=\"%(url)s\" target=\"_blank\">%(pbn_uid)s</a>), so they cannot be linked."
+
+#. FD 745: importer_autorow_pbn.
+msgid "Ta sama osoba: w PBN jest zdublowany profil — zgłoś do PBN jego scalenie, a ten pomiń przyciskiem „Ignoruj”. Inna osoba: użyj „Utwórz w BPP”."
+msgstr "Same person: PBN has a duplicate profile — ask PBN to merge it and skip this one with “Ignore”. Different person: use “Create in BPP”."
+
+#. FD 745: importer_autorow_pbn.
+msgid "Znaleziono dopasowanie:"
+msgstr "Match found:"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Powiąż"
+msgstr "Link"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Brak dopasowania"
+msgstr "No match"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Utwórz nowego autora w BPP"
+msgstr "Create a new author in BPP"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Utwórz w BPP"
+msgstr "Create in BPP"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Ignoruj tego naukowca na zawsze"
+msgstr "Ignore this researcher forever"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Ignoruj"
+msgstr "Ignore"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Brak nieprzypisanych naukowców"
+msgstr "No unassigned researchers"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Wszyscy naukowcy z PBN zostali przypisani do autorów w BPP lub zignorowani."
+msgstr "All PBN researchers have been assigned to BPP authors or ignored."
+
+#. FD 745: importer_autorow_pbn.
+msgid "Ignoruj naukowca"
+msgstr "Ignore researcher"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Czy na pewno chcesz zignorować naukowca <strong id=\"ignore-scientist-name\"></strong>?"
+msgstr "Are you sure you want to ignore the researcher <strong id=\"ignore-scientist-name\"></strong>?"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Naukowiec nie będzie więcej pokazywany na liście nieprzypisanych."
+msgstr "The researcher will no longer be shown on the list of unassigned researchers."
+
+#. FD 745: importer_autorow_pbn.
+msgid "Powód (opcjonalny):"
+msgstr "Reason (optional):"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Powiąż wszystkich naukowców z dopasowaniem"
+msgstr "Link all researchers with a match"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Czy na pewno chcesz automatycznie powiązać <strong>%(liczba)s</strong> naukowca PBN z jego sugerowanym odpowiednikiem w BPP?"
+msgid_plural "Czy na pewno chcesz automatycznie powiązać <strong>%(liczba)s</strong> naukowców PBN z ich sugerowanymi odpowiednikami w BPP?"
+msgstr[0] "Are you sure you want to automatically link <strong>%(liczba)s</strong> PBN researcher to their suggested counterpart in BPP?"
+msgstr[1] "Are you sure you want to automatically link <strong>%(liczba)s</strong> PBN researchers to their suggested counterparts in BPP?"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Ta operacja powiąże wszystkich naukowców, którzy mają sugerowane dopasowanie."
+msgstr "This will link all researchers who have a suggested match."
+
+#. FD 745: importer_autorow_pbn.
+msgid "Powiąż wszystkich"
+msgstr "Link all"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Utwórz wszystkich naukowców bez dopasowania"
+msgstr "Create all researchers without a match"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Czy na pewno chcesz automatycznie utworzyć <strong>%(liczba)s</strong> nowego autora w BPP?"
+msgid_plural "Czy na pewno chcesz automatycznie utworzyć <strong>%(liczba)s</strong> nowych autorów w BPP?"
+msgstr[0] "Are you sure you want to automatically create <strong>%(liczba)s</strong> new author in BPP?"
+msgstr[1] "Are you sure you want to automatically create <strong>%(liczba)s</strong> new authors in BPP?"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Ta operacja utworzy nowych autorów dla wszystkich naukowców, którzy nie mają sugerowanego dopasowania."
+msgstr "This will create new authors for all researchers who have no suggested match."
+
+#. FD 745: importer_autorow_pbn.
+msgid "Utwórz wszystkich"
+msgstr "Create all"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Powiąż naukowca z autorem"
+msgstr "Link researcher to author"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Czy na pewno chcesz powiązać naukowca PBN z autorem <strong id=\"link-autor-name\"></strong>?"
+msgstr "Are you sure you want to link the PBN researcher to the author <strong id=\"link-autor-name\"></strong>?"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Naukowiec został zignorowany."
+msgstr "The researcher has been ignored."
+
+#. FD 745: importer_autorow_pbn.
+msgid "Ten naukowiec jest już ignorowany."
+msgstr "This researcher is already ignored."
+
+#. FD 745: importer_autorow_pbn.
+msgid "Wystąpił błąd podczas ignorowania naukowca."
+msgstr "An error occurred while ignoring the researcher."
+
+#. FD 745: importer_autorow_pbn.
+msgid "Wystąpił błąd podczas powiązywania naukowca."
+msgstr "An error occurred while linking the researcher."
+
+#. FD 745: importer_autorow_pbn.
+msgid "Powiązywanie..."
+msgstr "Linking..."
+
+#. FD 745: importer_autorow_pbn.
+msgid "Powiązano naukowców:"
+msgstr "Researchers linked:"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Pomyślnie powiązano naukowców:"
+msgstr "Researchers linked successfully:"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Wystąpił błąd podczas powiązywania naukowców."
+msgstr "An error occurred while linking the researchers."
+
+#. FD 745: importer_autorow_pbn.
+msgid "Tworzenie..."
+msgstr "Creating..."
+
+#. FD 745: importer_autorow_pbn.
+msgid "Utworzono autorów:"
+msgstr "Authors created:"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Pomyślnie utworzono autorów:"
+msgstr "Authors created successfully:"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Wystąpił błąd podczas tworzenia autorów."
+msgstr "An error occurred while creating the authors."
+
+#. FD 745: importer_autorow_pbn.
+msgid "Przebudowa cache'u dopasowań"
+msgstr "Match cache rebuild"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Zarządzanie cache'em dopasowań naukowców PBN do autorów BPP"
+msgstr "Managing the cache of matches between PBN researchers and BPP authors"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Status cache'u"
+msgstr "Cache status"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Cache jest aktualny"
+msgstr "The cache is up to date"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Ostatnia przebudowa: %(data)s"
+msgstr "Last rebuilt: %(data)s"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Ostatnia operacja"
+msgstr "Last operation"
+
+#. FD 745: importer_autorow_pbn.
+msgid "%(liczba)s naukowca"
+msgid_plural "%(liczba)s naukowców"
+msgstr[0] "%(liczba)s researcher"
+msgstr[1] "%(liczba)s researchers"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Znaleziono dopasowań:"
+msgstr "Matches found:"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Przebudowa w toku"
+msgstr "Rebuild in progress"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Operacja przebudowy jest już uruchomiona."
+msgstr "A rebuild is already running."
+
+#. FD 745: importer_autorow_pbn.
+msgid "Zobacz postęp"
+msgstr "View progress"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Uruchom przebudowę"
+msgstr "Start a rebuild"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Przebudowa cache'u polega na ponownym dopasowaniu wszystkich naukowców PBN do autorów BPP. Operacja ta może potrwać kilka minut w zależności od liczby naukowców."
+msgstr "Rebuilding the cache matches all PBN researchers to BPP authors again. It may take a few minutes, depending on the number of researchers."
+
+#. FD 745: importer_autorow_pbn.
+msgid "Rozpocznij przebudowę cache'u"
+msgstr "Start the cache rebuild"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Powrót do importera"
+msgstr "Back to the importer"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Postęp przebudowy cache'u"
+msgstr "Cache rebuild progress"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Powrót do zarządzania cache'em"
+msgstr "Back to cache management"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Przebudowa zakończona pomyślnie"
+msgstr "Rebuild completed successfully"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Data zakończenia:"
+msgstr "Finished on:"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Przejdź do importera autorów"
+msgstr "Go to the author importer"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Przebudowa zakończona z błędem"
+msgstr "Rebuild failed"
+
+#. FD 745: importer_autorow_pbn.
+msgid "%(przetworzono)s / %(liczba)s naukowca"
+msgid_plural "%(przetworzono)s / %(liczba)s naukowców"
+msgstr[0] "%(przetworzono)s / %(liczba)s researcher"
+msgstr[1] "%(przetworzono)s / %(liczba)s researchers"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Szczegóły błędu"
+msgstr "Error details"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Spróbuj ponownie"
+msgstr "Try again"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Przebudowa w toku..."
+msgstr "Rebuild in progress..."
+
+#. FD 745: importer_autorow_pbn.
+msgid "Rozpoczęto:"
+msgstr "Started:"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Strona odświeża się automatycznie co 2 sekundy..."
+msgstr "The page refreshes automatically every 2 seconds..."
+
+#. FD 745: importer_autorow_pbn.
+msgid "Oczekiwanie na uruchomienie..."
+msgstr "Waiting to start..."
+
+#. FD 745: importer_autorow_pbn.
+msgid "Operacja została zlecona i wkrótce się rozpocznie."
+msgstr "The operation has been queued and will start shortly."
+
+#. FD 745: importer_autorow_pbn.
+msgid "Cache nie został jeszcze zbudowany"
+msgstr "The cache has not been built yet"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Cache wygasł (%(dni)s dzień temu)"
+msgid_plural "Cache wygasł (%(dni)s dni temu)"
+msgstr[0] "The cache expired (%(dni)s day ago)"
+msgstr[1] "The cache expired (%(dni)s days ago)"
+
+#. FD 745: importer_autorow_pbn.
+msgid "autor %(autor)s ma już przypisany inny profil PBN (%(pbn_uid)s). Jeżeli to ta sama osoba, w PBN istnieje zdublowany profil — zgłoś do PBN jego scalenie, a ten profil pomiń przyciskiem „Ignoruj”. Jeżeli to inna osoba, użyj „Utwórz w BPP”."
+msgstr "author %(autor)s already has a different PBN profile assigned (%(pbn_uid)s). If it is the same person, PBN has a duplicate profile — ask PBN to merge it and skip this profile with “Ignore”. If it is a different person, use “Create in BPP”."
+
+#. FD 745: importer_autorow_pbn.
+msgid "Cache dopasowań jest nieaktualny: %(powod)s. Proszę przebudować cache przed kontynuowaniem."
+msgstr "The match cache is out of date: %(powod)s. Please rebuild the cache before continuing."
+
+#. FD 745: importer_autorow_pbn.
+msgid "Nie podano autora do powiązania."
+msgstr "No author to link was given."
+
+#. FD 745: importer_autorow_pbn.
+msgid "Nie znaleziono autora."
+msgstr "Author not found."
+
+#. FD 745: importer_autorow_pbn.
+msgid "Nie można powiązać: %(powod)s"
+msgstr "Cannot link: %(powod)s"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Pomyślnie powiązano naukowca PBN %(naukowiec)s z autorem %(autor)s"
+msgstr "PBN researcher %(naukowiec)s linked to author %(autor)s"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Pominięto autora %(autor)s: dopasowano do niego kilka profili PBN (%(profile)s). Wybierz właściwy przyciskiem „Powiąż” przy jednym z nich."
+msgstr "Skipped author %(autor)s: several PBN profiles were matched to them (%(profile)s). Choose the right one with “Link” next to it."
+
+#. FD 745: importer_autorow_pbn.
+msgid "%(naukowiec)s - autor spoza bieżącej uczelni"
+msgstr "%(naukowiec)s - author outside the current university"
+
+#. FD 745: importer_autorow_pbn.
+msgid "%(naukowiec)s (autor %(autor)s: %(pbn_uid)s)"
+msgstr "%(naukowiec)s (author %(autor)s: %(pbn_uid)s)"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Pominięto %(liczba)s naukowca dopasowanego do autora, który ma już przypisany inny profil PBN (opis przy każdym na liście): %(lista)s"
+msgid_plural "Pominięto %(liczba)s naukowców dopasowanych do autora, który ma już przypisany inny profil PBN (opis przy każdym na liście): %(lista)s"
+msgstr[0] "Skipped %(liczba)s researcher matched to an author who already has a different PBN profile (see the description next to each on the list): %(lista)s"
+msgstr[1] "Skipped %(liczba)s researchers matched to an author who already has a different PBN profile (see the description next to each on the list): %(lista)s"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Pomyślnie powiązano %(liczba)s naukowca PBN z autorem BPP"
+msgid_plural "Pomyślnie powiązano %(liczba)s naukowców PBN z autorami BPP"
+msgstr[0] "Linked %(liczba)s PBN researcher to a BPP author"
+msgstr[1] "Linked %(liczba)s PBN researchers to BPP authors"
+
+#. FD 745: importer_autorow_pbn.
+msgid "%(naukowiec)s - pominięto: pasujący autor jest w koszu"
+msgstr "%(naukowiec)s - skipped: the matching author is in the trash"
+
+#. FD 745: importer_autorow_pbn.
+msgid "%(naukowiec)s - błąd podczas tworzenia autora (szczegóły przekazano administratorowi)"
+msgstr "%(naukowiec)s - error while creating the author (details sent to the administrator)"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Pomyślnie utworzono %(liczba)s nowego autora w BPP"
+msgid_plural "Pomyślnie utworzono %(liczba)s nowych autorów w BPP"
+msgstr[0] "Created %(liczba)s new author in BPP"
+msgstr[1] "Created %(liczba)s new authors in BPP"
+
+#. FD 745: importer_autorow_pbn.
+msgid "Przebudowa cache jest już w toku."
+msgstr "A cache rebuild is already in progress."
+
+#. FD 745: importer_autorow_pbn.
+msgid "Rozpoczęto przebudowę cache'u dopasowań."
+msgstr "Match cache rebuild started."
+
+#. FD 745: deduplikator_autorow.
+msgid "Skanowanie w toku: %(procent)s%% (%(zeskanowano)s/%(wszystkich)s autorów)"
+msgstr "Scan in progress: %(procent)s%% (%(zeskanowano)s/%(wszystkich)s authors)"
+
+#. FD 745: deduplikator_autorow.
+msgid "Brak duplikatów do sprawdzenia. Wszystkie zostały już przetworzone."
+msgstr "No duplicates to review. All of them have already been processed."
+
+#. FD 745: deduplikator_autorow.
+msgid "Brak wymaganego parametru: %(parametr)s"
+msgstr "Missing required parameter: %(parametr)s"
+
+#. FD 745: deduplikator_autorow.
+msgid "Autor %(autor)s oznaczony jako nie-duplikat."
+msgstr "Author %(autor)s marked as not a duplicate."
+
+#. FD 745: deduplikator_autorow.
+msgid "Autor %(autor)s był już oznaczony jako nie-duplikat."
+msgstr "Author %(autor)s was already marked as not a duplicate."
+
+#. FD 745: deduplikator_autorow.
+msgid "Nie znaleziono autora o podanym ID."
+msgstr "No author found with the given ID."
+
+#. FD 745: deduplikator_autorow.
+msgid "Wystąpił wewnętrzny błąd podczas oznaczania autora. Spróbuj ponownie później."
+msgstr "An internal error occurred while marking the author. Please try again later."
+
+#. FD 745: deduplikator_autorow.
+msgid "Lista pominiętych autorów i historia nawigacji zostały wyczyszczone. Rozpoczynasz od początku."
+msgstr "The list of skipped authors and the navigation history have been cleared. You are starting from the beginning."
+
+#. FD 745: deduplikator_autorow.
+msgid "Zresetowano %(count)s autora oznaczonego jako nie-duplikat"
+msgid_plural "Zresetowano %(count)s autorów oznaczonych jako nie-duplikat"
+msgstr[0] "Reset %(count)s author marked as not a duplicate"
+msgstr[1] "Reset %(count)s authors marked as not a duplicate"
+
+#. FD 745: deduplikator_autorow.
+msgid "Nie znaleziono kandydata o podanym ID."
+msgstr "No candidate found with the given ID."
+
+#. FD 745: deduplikator_autorow.
+msgid "Wystąpił wewnętrzny błąd podczas oznaczania kandydata."
+msgstr "An internal error occurred while marking the candidate."
+
+#. FD 745: deduplikator_autorow.
+msgid "Błąd podczas generowania pliku XLSX: %(blad)s"
+msgstr "Error while generating the XLSX file: %(blad)s"
+
+#. FD 745: deduplikator_autorow.
+msgid "Autor %(autor)s jest już oznaczony jako ignorowany."
+msgstr "Author %(autor)s is already marked as ignored."
+
+#. FD 745: deduplikator_autorow.
+msgid "Autor %(autor)s został oznaczony jako ignorowany."
+msgstr "Author %(autor)s has been marked as ignored."
+
+#. FD 745: deduplikator_autorow.
+msgid "Nie znaleziono Scientist o ID: %(id)s"
+msgstr "No Scientist found with ID: %(id)s"
+
+#. FD 745: deduplikator_autorow.
+msgid "Błąd podczas ignorowania autora: %(blad)s"
+msgstr "Error while ignoring the author: %(blad)s"
+
+#. FD 745: deduplikator_autorow.
+msgid "Nie znaleziono autora o ID: %(id)s"
+msgstr "No author found with ID: %(id)s"
+
+#. FD 745: deduplikator_autorow.
+msgid "%(reset)s. Skanowanie duplikatów jest już w trakcie — wyniki uwzględnią reset po jego zakończeniu."
+msgstr "%(reset)s. A duplicate scan is already in progress — its results will include the reset once it finishes."
+
+#. FD 745: deduplikator_autorow.
+msgid "%(reset)s. Uruchamiasz skanowanie na nieaktualnych danych PBN (%(powod)s); wyniki mogą być nieaktualne."
+msgstr "%(reset)s. You are starting a scan on outdated PBN data (%(powod)s); the results may be out of date."
+
+#. FD 745: deduplikator_autorow.
+msgid "%(reset)s. Uruchomiono nowe skanowanie duplikatów w tle — odśwież stronę za chwilę, aby zobaczyć postęp."
+msgstr "%(reset)s. A new duplicate scan has been started in the background — refresh the page in a moment to see the progress."
+
+#. FD 745: deduplikator_autorow.
+msgid "Zresetowano %(count)s ignorowanego autora (PBN)"
+msgid_plural "Zresetowano %(count)s ignorowanych autorów (PBN)"
+msgstr[0] "Reset %(count)s ignored author (PBN)"
+msgstr[1] "Reset %(count)s ignored authors (PBN)"
+
+#. FD 745: deduplikator_autorow.
+msgid "Zresetowano %(count)s ignorowanego autora (BPP)"
+msgid_plural "Zresetowano %(count)s ignorowanych autorów (BPP)"
+msgstr[0] "Reset %(count)s ignored author (BPP)"
+msgstr[1] "Reset %(count)s ignored authors (BPP)"
+
+#. FD 745: deduplikator_autorow.
+msgid "Lista duplikatów jest nieaktualna. Odśwież stronę, a jeśli ta para nadal się pojawia, kliknij „Uruchom nowe skanowanie”, żeby wygenerować listę duplikatów od nowa."
+msgstr "The list of duplicates is out of date. Refresh the page, and if this pair still appears, click “Start a new scan” to generate the list of duplicates again."
+
+#. FD 745: deduplikator_autorow.
+msgid "Nie znaleziono autora o ID %(id)s."
+msgstr "No author found with ID %(id)s."
+
+#. FD 745: deduplikator_autorow.
+msgid "Autor „%(autor)s” (ID %(id)s) jest w koszu (usunięty %(kiedy)s)."
+msgstr "Author “%(autor)s” (ID %(id)s) is in the trash (deleted %(kiedy)s)."
+
+#. FD 745: deduplikator_autorow.
+msgid "Autor „%(autor)s” (ID %(id)s) został już scalony z autorem „%(glowny)s” (ID %(glowny_id)s) %(kiedy)s, scalał: %(kto)s."
+msgstr "Author “%(autor)s” (ID %(id)s) has already been merged into author “%(glowny)s” (ID %(glowny_id)s) on %(kiedy)s, merged by: %(kto)s."
+
+#. FD 745: deduplikator_autorow.
+msgid "Brak wymaganych parametrów: main_autor_id i duplicate_autor_id"
+msgstr "Missing required parameters: main_autor_id and duplicate_autor_id"
+
+#. FD 745: deduplikator_autorow.
+msgid "Wystąpił wewnętrzny błąd podczas scalania autorów."
+msgstr "An internal error occurred while merging the authors."
+
+#. FD 745: deduplikator_autorow.
+msgid "Nie można usunąć autora %(autor)s - ma %(count)s publikację."
+msgid_plural "Nie można usunąć autora %(autor)s - ma %(count)s publikacji."
+msgstr[0] "Cannot delete author %(autor)s - they have %(count)s publication."
+msgstr[1] "Cannot delete author %(autor)s - they have %(count)s publications."
+
+#. FD 745: deduplikator_autorow.
+msgid "Usunięto autora %(autor)s (brak publikacji)."
+msgstr "Deleted author %(autor)s (no publications)."
+
+#. FD 745: deduplikator_autorow.
+msgid "Błąd podczas usuwania autora: %(blad)s"
+msgstr "Error while deleting the author: %(blad)s"
+
+#. FD 745: deduplikator_autorow.
+msgid "Uruchamiasz skanowanie na nieaktualnych danych PBN: %(powod)s. Wyniki mogą być nieaktualne."
+msgstr "You are starting a scan on outdated PBN data: %(powod)s. The results may be out of date."
+
+#. FD 745: deduplikator_autorow.
+msgid "Skanowanie jest już w trakcie. Poczekaj na jego zakończenie."
+msgstr "A scan is already in progress. Wait for it to finish."
+
+#. FD 745: deduplikator_autorow.
+msgid "Skanowanie duplikatów już trwa — to uruchomienie zostało pominięte. Odśwież stronę, aby zobaczyć postęp trwającego skanowania."
+msgstr "A duplicate scan is already running — this start request was skipped. Refresh the page to see the progress of the running scan."
+
+#. FD 745: deduplikator_autorow.
+msgid "Skanowanie duplikatów zostało uruchomione w tle. Odśwież stronę za chwilę, aby zobaczyć postęp."
+msgstr "The duplicate scan has been started in the background. Refresh the page in a moment to see the progress."
+
+#. FD 745: deduplikator_autorow.
+msgid "Brak aktywnego skanowania do anulowania."
+msgstr "There is no active scan to cancel."
+
+#. FD 745: deduplikator_autorow.
+msgid "Skanowanie zostało oznaczone do anulowania."
+msgstr "The scan has been marked for cancellation."
+
+#. FD 745: deduplikator_autorow.
+msgid "Ogólny"
+msgstr "General"
+
+#. FD 745: deduplikator_autorow.
+msgid "Duplikaty autorów"
+msgstr "Author duplicates"
+
+#. FD 745: deduplikator_autorow.
+msgid "Główny autor"
+msgstr "Main author"
+
+#. FD 745: deduplikator_autorow.
+msgid "ORCID głównego autora"
+msgstr "Main author ORCID"
+
+#. FD 745: deduplikator_autorow.
+msgid "BPP ID głównego autora"
+msgstr "Main author BPP ID"
+
+#. FD 745: deduplikator_autorow.
+msgid "BPP URL głównego autora"
+msgstr "Main author BPP URL"
+
+#. FD 745: deduplikator_autorow.
+msgid "PBN UID głównego autora"
+msgstr "Main author PBN UID"
+
+#. FD 745: deduplikator_autorow.
+msgid "PBN URL głównego autora"
+msgstr "Main author PBN URL"
+
+#. FD 745: deduplikator_autorow.
+msgid "Duplikat"
+msgstr "Duplicate"
+
+#. FD 745: deduplikator_autorow.
+msgid "ORCID duplikatu"
+msgstr "Duplicate ORCID"
+
+#. FD 745: deduplikator_autorow.
+msgid "BPP ID duplikatu"
+msgstr "Duplicate BPP ID"
+
+#. FD 745: deduplikator_autorow.
+msgid "BPP URL duplikatu"
+msgstr "Duplicate BPP URL"
+
+#. FD 745: deduplikator_autorow.
+msgid "PBN UID duplikatu"
+msgstr "Duplicate PBN UID"
+
+#. FD 745: deduplikator_autorow.
+msgid "PBN URL duplikatu"
+msgstr "Duplicate PBN URL"
+
+#. FD 745: deduplikator_autorow.
+msgid "Pewność podobieństwa"
+msgstr "Similarity confidence"
+
+#. FD 745: deduplikator_autorow.
+msgid "Ilość duplikatów"
+msgstr "Number of duplicates"
+
+#. FD 745: deduplikator_autorow.
+msgid "Tryb"
+msgstr "Mode"
+
+#. FD 745: deduplikator_autorow.
+msgid "Nie można scalić autora z nim samym."
+msgstr "An author cannot be merged with themselves."
+
+#. FD 745: deduplikator_autorow.
+msgid "Jeden z autorów został w międzyczasie scalony lub usunięty (np. w innej karcie albo przez inną osobę). Odśwież stronę."
+msgstr "One of the authors has been merged or deleted in the meantime (e.g. in another tab or by another person). Refresh the page."
+
+#. FD 745: deduplikator_autorow.
+msgid "RÓŻNA PŁEĆ: główny autor to %(plec_glowny)s (%(imiona_glowny)s), duplikat to %(plec_duplikat)s (%(imiona_duplikat)s) - NIE MOGĄ być tą samą osobą"
+msgstr "DIFFERENT GENDER: the main author is a %(plec_glowny)s (%(imiona_glowny)s), the duplicate is a %(plec_duplikat)s (%(imiona_duplikat)s) - they CANNOT be the same person"
+
+#. FD 745: deduplikator_autorow.
+msgid "duplikat ma więcej publikacji (%(duplikat)s) niż główny (%(glowny)s) - prawdopodobnie NIE jest duplikatem"
+msgstr "the duplicate has more publications (%(duplikat)s) than the main author (%(glowny)s) - probably NOT a duplicate"
+
+#. FD 745: deduplikator_autorow.
+msgid "wiele publikacji (%(liczba)s) - mało prawdopodobny duplikat"
+msgstr "many publications (%(liczba)s) - unlikely duplicate"
+
+#. FD 745: deduplikator_autorow.
+msgid "średnio publikacji (%(liczba)s) - możliwy duplikat"
+msgstr "moderate number of publications (%(liczba)s) - possible duplicate"
+
+#. FD 745: deduplikator_autorow.
+msgid "mało publikacji (%(liczba)s) - prawdopodobny duplikat"
+msgstr "few publications (%(liczba)s) - likely duplicate"
+
+#. FD 745: deduplikator_autorow.
+msgid "brak tytułu naukowego - prawdopodobny duplikat"
+msgstr "no academic title - likely duplicate"
+
+#. FD 745: deduplikator_autorow.
+msgid "brak tytułu naukowego u kandydata - prawdopodobny duplikat"
+msgstr "candidate has no academic title - likely duplicate"
+
+#. FD 745: deduplikator_autorow.
+msgid "identyczny tytuł naukowy"
+msgstr "identical academic title"
+
+#. FD 745: deduplikator_autorow.
+msgid "różny tytuł naukowy - mniej prawdopodobny duplikat"
+msgstr "different academic title - less likely duplicate"
+
+#. FD 745: deduplikator_autorow.
+msgid "różny tytuł naukowy"
+msgstr "different academic title"
+
+#. FD 745: deduplikator_autorow.
+msgid "brak ORCID - prawdopodobny duplikat"
+msgstr "no ORCID - likely duplicate"
+
+#. FD 745: deduplikator_autorow.
+msgid "brak ORCID u kandydata - prawdopodobny duplikat"
+msgstr "candidate has no ORCID - likely duplicate"
+
+#. FD 745: deduplikator_autorow.
+msgid "identyczny ORCID - to ten sam autor"
+msgstr "identical ORCID - the same author"
+
+#. FD 745: deduplikator_autorow.
+msgid "różny ORCID - to różni autorzy"
+msgstr "different ORCID - different authors"
+
+#. FD 745: deduplikator_autorow.
+msgid "identyczne nazwisko"
+msgstr "identical surname"
+
+#. FD 745: deduplikator_autorow.
+msgid "podobne nazwisko (zawieranie)"
+msgstr "similar surname (contained)"
+
+#. FD 745: deduplikator_autorow.
+msgid "podobne nazwisko"
+msgstr "similar surname"
+
+#. FD 745: deduplikator_autorow.
+msgid "identyczne człony nazwiska złożonego (permutacja)"
+msgstr "identical parts of a compound surname (reordered)"
+
+#. FD 745: deduplikator_autorow.
+msgid "wspólny człon nazwiska złożonego (%(czlony)s)"
+msgstr "common part of a compound surname (%(czlony)s)"
+
+#. FD 745: deduplikator_autorow.
+msgid "nazwisko figuruje w poprzednich nazwiskach drugiego autora"
+msgstr "surname appears among the other author's previous surnames"
+
+#. FD 745: deduplikator_autorow.
+msgid "wspólne poprzednie nazwisko (%(nazwiska)s)"
+msgstr "common previous surname (%(nazwiska)s)"
+
+#. FD 745: deduplikator_autorow.
+msgid "wykryto pełną zamianę imienia z nazwiskiem ('%(glowny)s' ↔ '%(duplikat)s')"
+msgstr "full first name/surname swap detected ('%(glowny)s' ↔ '%(duplikat)s')"
+
+#. FD 745: deduplikator_autorow.
+msgid "wykryto pełną zamianę imienia z nazwiskiem"
+msgstr "full first name/surname swap detected"
+
+#. FD 745: deduplikator_autorow.
+msgid "wspólne imię (%(liczba)s)"
+msgstr "common first name (%(liczba)s)"
+
+#. FD 745: deduplikator_autorow.
+msgid "podobne imię (%(liczba)s)"
+msgstr "similar first name (%(liczba)s)"
+
+#. FD 745: deduplikator_autorow.
+msgid "pasujące inicjały (%(liczba)s)"
+msgstr "matching initials (%(liczba)s)"
+
+#. FD 745: deduplikator_autorow.
+msgid "brak imion w duplikacie"
+msgstr "duplicate has no first names"
+
+#. FD 745: deduplikator_autorow.
+msgid "brak imion u kandydata"
+msgstr "candidate has no first names"
+
+#. FD 745: deduplikator_autorow.
+msgid "odrzucono: zupełnie różne imiona ('%(imiona_a)s' vs '%(imiona_b)s') — to różni autorzy"
+msgstr "rejected: completely different first names ('%(imiona_a)s' vs '%(imiona_b)s') — different authors"
+
+#. FD 745: deduplikator_autorow.
+msgid "wspólne lata publikacji: %(lata)s"
+msgstr "common publication years: %(lata)s"
+
+#. FD 745: deduplikator_autorow.
+msgid "bliskie lata publikacji (różnica %(lat)s lat) - prawdopodobny duplikat"
+msgstr "close publication years (%(lat)s years apart) - likely duplicate"
+
+#. FD 745: deduplikator_autorow.
+msgid "bliskie lata publikacji (różnica %(lat)s)"
+msgstr "close publication years (difference %(lat)s)"
+
+#. FD 745: deduplikator_autorow.
+msgid "średnia odległość lat publikacji (%(lat)s lat) - możliwy duplikat"
+msgstr "moderate gap between publication years (%(lat)s years) - possible duplicate"
+
+#. FD 745: deduplikator_autorow.
+msgid "średnia odległość lat publikacji (%(lat)s)"
+msgstr "moderate gap between publication years (%(lat)s)"
+
+#. FD 745: deduplikator_autorow.
+msgid "duża odległość lat publikacji (%(lat)s lat) - mało prawdopodobny duplikat"
+msgstr "large gap between publication years (%(lat)s years) - unlikely duplicate"
+
+#. FD 745: deduplikator_autorow.
+msgid "duża odległość lat publikacji (%(lat)s)"
+msgstr "large gap between publication years (%(lat)s)"
+
+#. FD 745: deduplikator_autorow.
+msgid "PBN potwierdza: praca duplikatu przypisana w PBN do głównego autora (%(potwierdzone)s z %(wszystkich)s prac w PBN) - to ten sam autor"
+msgstr "PBN confirms: the duplicate's work is assigned in PBN to the main author (%(potwierdzone)s of %(wszystkich)s works in PBN) - the same author"
+
+#. FD 745: deduplikator_autorow.
+msgid "mężczyzna"
+msgstr "man"
+
+#. FD 745: deduplikator_autorow.
+msgid "kobieta"
+msgstr "woman"
+
+#. FD 745: deduplikator_autorow.
+msgid "%(procent)s%% (%(zeskanowano)s/%(wszystkich)s autorów)"
+msgstr "%(procent)s%% (%(zeskanowano)s/%(wszystkich)s authors)"
+
+#. FD 745: deduplikator_autorow.
+msgid "Znaleziono duplikatów: %(liczba)s"
+msgstr "Duplicates found: %(liczba)s"
+
+#. FD 745: deduplikator_autorow.
+msgid "ETA: obliczanie..."
+msgstr "ETA: calculating..."
+
+#. FD 745: deduplikator_autorow.
+msgid "Pozostało: ~%(czas)s (zakończenie ok. %(godzina)s)"
+msgstr "Remaining: ~%(czas)s (finishing around %(godzina)s)"
+
+#. FD 745: deduplikator_autorow.
+msgid "Możliwe duplikaty"
+msgstr "Possible duplicates"
+
+#. FD 745: deduplikator_autorow.
+msgid "Autorzy zostali pomyślnie scaleni"
+msgstr "The authors have been merged successfully"
+
+#. FD 745: deduplikator_autorow.
+msgid "%(liczba)s publikacji przeniesionych"
+msgstr "%(liczba)s publications transferred"
+
+#. FD 745: deduplikator_autorow.
+msgid "%(liczba)s dyscyplin przeniesionych"
+msgstr "%(liczba)s disciplines transferred"
+
+#. FD 745: deduplikator_autorow.
+msgid "%(liczba)s ostrzeżeń"
+msgstr "%(liczba)s warnings"
+
+#. FD 745: deduplikator_autorow.
+msgid "Błąd podczas scalania autorów:"
+msgstr "Error while merging the authors:"
+
+#. FD 745: deduplikator_autorow.
+msgid "Brak odpowiedzi z serwera."
+msgstr "No response from the server."
+
+#. FD 745: deduplikator_autorow.
+msgid "Operacja nie powiodła się (success: false). Sprawdź logi serwera."
+msgstr "The operation failed (success: false). Check the server logs."
+
+#. FD 745: deduplikator_autorow.
+msgid "Nieoczekiwana odpowiedź serwera: %(odpowiedz)s"
+msgstr "Unexpected server response: %(odpowiedz)s"
+
+#. FD 745: deduplikator_autorow.
+msgid "Błąd scalania"
+msgstr "Merge error"
+
+#. FD 745: deduplikator_autorow.
+msgid "Czy jesteś pewny/a? W ten sposób przypiszesz wszystkie publikacje potencjalnego duplikatu autorowi głównemu, domyślnie z główną dyscypliną. Zostanie zlecona też wysyłka tych prac do PBN w tle. Tej operacji nie można cofnąć."
+msgstr "Are you sure? This assigns all publications of the potential duplicate to the main author, by default with the main discipline. Sending these works to PBN will also be queued in the background. This operation cannot be undone."
+
+#. FD 745: deduplikator_autorow.
+msgid "Czy jesteś pewny/a? Scalisz autorów i przypisz główną dyscyplinę autora głównego do prac bez dyscypliny. Zostanie zlecona wysyłka do PBN."
+msgstr "Are you sure? This merges the authors and assigns the main author's main discipline to works without a discipline. Sending to PBN will be queued."
+
+#. FD 745: deduplikator_autorow.
+msgid "Czy jesteś pewny/a? Scalisz autorów i przypisz subdyscyplinę autora głównego jako dyscyplinę dla prac bez dyscypliny. Zostanie zlecona wysyłka do PBN."
+msgstr "Are you sure? This merges the authors and assigns the main author's subdiscipline as the discipline of works without a discipline. Sending to PBN will be queued."
+
+#. FD 745: deduplikator_autorow.
+msgid "Czy jesteś pewny/a? W ten sposób przypiszesz wszystkie publikacje potencjalnego duplikatu autorowi głównemu, domyślnie z główną dyscypliną. Publikacje NIE zostaną wysłane do PBN. Tej operacji nie można cofnąć."
+msgstr "Are you sure? This assigns all publications of the potential duplicate to the main author, by default with the main discipline. The publications will NOT be sent to PBN. This operation cannot be undone."
+
+#. FD 745: deduplikator_autorow.
+msgid "Operacja nie powiodła się."
+msgstr "The operation failed."
+
+#. FD 745: deduplikator_autorow.
+msgid "Błąd serwera podczas oznaczania jako nie-duplikat."
+msgstr "Server error while marking as not a duplicate."
+
+#. FD 745: deduplikator_autorow.
+msgid "Czy na pewno chcesz usunąć tego autora? Ta operacja jest nieodwracalna. Ta operacja NIE USUWA DANYCH AUTORA Z PBN."
+msgstr "Are you sure you want to delete this author? This operation is irreversible. This operation DOES NOT DELETE THE AUTHOR'S DATA FROM PBN."
+
+#. FD 745: deduplikator_autorow.
+msgid "Autorzy poniżej progu 50%%:"
+msgstr "Authors below the 50%% threshold:"
+
+#. FD 745: deduplikator_autorow.
+msgid ""
+"Scalanie zbiorcze jest wyłączone dla tego głównego autora, ponieważ co najmniej jeden potencjalny duplikat ma pewność poniżej 50%%.%(lista)s\n"
+"\n"
+"Co możesz zrobić, żeby przyciski wróciły:\n"
+"  • Dodaj niepewnych autorów do \"ignorowanych\" (przycisk \"Ignoruj autora\" w nagłówku),\n"
+"  • lub scal/odrzuć ich ręcznie (przyciski w sekcji \"Decyzja\" / \"Scalanie\" przy każdej karcie).\n"
+"\n"
+"Scalanie zbiorcze jest dostępne tylko, gdy WSZYSCY kandydaci mają pewność ≥ 50%%."
+msgstr ""
+"Bulk merging is disabled for this main author because at least one potential duplicate has a confidence below 50%%.%(lista)s\n"
+"\n"
+"What you can do to bring the buttons back:\n"
+"  • Add the uncertain authors to the \"ignored\" list (the \"Ignore author\" button in the header),\n"
+"  • or merge/reject them manually (the buttons in the \"Decision\" / \"Merging\" section of each card).\n"
+"\n"
+"Bulk merging is available only when ALL candidates have a confidence ≥ 50%%."
+
+#. FD 745: deduplikator_autorow.
+msgid "Brak duplikatów do scalenia."
+msgstr "No duplicates to merge."
+
+#. FD 745: deduplikator_autorow.
+msgid "Czy na pewno chcesz scalić wszystkie %(liczba)s duplikatów?"
+msgstr "Are you sure you want to merge all %(liczba)s duplicates?"
+
+#. FD 745: deduplikator_autorow.
+msgid "Publikacje NIE zostaną wysłane do PBN."
+msgstr "The publications will NOT be sent to PBN."
+
+#. FD 745: deduplikator_autorow.
+msgid "Publikacje zostaną wysłane do PBN."
+msgstr "The publications will be sent to PBN."
+
+#. FD 745: deduplikator_autorow.
+msgid "Operacja zostanie zatrzymana na pierwszym błędzie."
+msgstr "The operation will stop at the first error."
+
+#. FD 745: deduplikator_autorow.
+msgid "Tej operacji nie można cofnąć."
+msgstr "This operation cannot be undone."
+
+#. FD 745: deduplikator_autorow.
+msgid "Błąd podczas scalania duplikatu (ID: %(id)s):"
+msgstr "Error while merging the duplicate (ID: %(id)s):"
+
+#. FD 745: deduplikator_autorow.
+msgid "Nieznany błąd. Sprawdź logi serwera."
+msgstr "Unknown error. Check the server logs."
+
+#. FD 745: deduplikator_autorow.
+msgid "Pomyślnie scalono: %(scalono)s z %(wszystkich)s duplikatów."
+msgstr "Merged successfully: %(scalono)s of %(wszystkich)s duplicates."
+
+#. FD 745: deduplikator_autorow.
+msgid "Scalanie automatyczne zatrzymane na błędzie. Scalono %(scalono)s z %(wszystkich)s duplikatów."
+msgstr "Automatic merging stopped on an error. Merged %(scalono)s of %(wszystkich)s duplicates."
+
+#. FD 745: deduplikator_autorow.
+msgid "Przeniesienie publikacji"
+msgstr "Publication transfer"
+
+#. FD 745: deduplikator_autorow.
+msgid "Przeniesienie dyscypliny"
+msgstr "Discipline transfer"
+
+#. FD 745: deduplikator_autorow.
+msgid "Usunięcie dyscypliny"
+msgstr "Discipline removal"
+
+#. FD 745: deduplikator_autorow.
+msgid "Usunięcie autora"
+msgstr "Author deletion"
+
+#. FD 745: deduplikator_autorow.
+msgid "Oczekuje"
+msgstr "Pending"
+
+#. FD 745: deduplikator_autorow.
+msgid "W trakcie"
+msgstr "In progress"
+
+#. FD 745: deduplikator_autorow.
+msgid "Zakończone"
+msgstr "Completed"
+
+#. FD 745: deduplikator_autorow.
+msgid "Częściowo zakończone (faza PBN OK, general anulowana)"
+msgstr "Partially completed (PBN phase OK, general phase cancelled)"
+
+#. FD 745: deduplikator_autorow.
+msgid "Anulowane"
+msgstr "Cancelled"
+
+#. FD 745: deduplikator_autorow.
+msgid "Faza PBN"
+msgstr "PBN phase"
+
+#. FD 745: deduplikator_autorow.
+msgid "Faza ogólna"
+msgstr "General phase"
+
+#. FD 745: deduplikator_autorow.
+msgid "Do sprawdzenia"
+msgstr "To review"
+
+#. FD 745: deduplikator_autorow.
+msgid "Scalony"
+msgstr "Merged"
+
+#. FD 745: deduplikator_autorow.
+msgid "Panel boczny z opcjami"
+msgstr "Sidebar with options"
+
+#. FD 745: deduplikator_autorow.
+msgid "Faza:"
+msgstr "Phase:"
+
+#. FD 745: deduplikator_autorow.
+msgid "Czy na pewno chcesz anulować skanowanie?"
+msgstr "Are you sure you want to cancel the scan?"
+
+#. FD 745: deduplikator_autorow.
+msgid "Ostatnie skanowanie:"
+msgstr "Last scan:"
+
+#. FD 745: deduplikator_autorow.
+msgid "Priorytet wg okresu:"
+msgstr "Priority by period:"
+
+#. FD 745: deduplikator_autorow.
+msgid "Kolejność kandydatów (priorytet: prace z lat okresu) policzono dla okresu %(okres_skanu)s, a wybrany jest okres %(rok_od)s–%(rok_do)s. Uruchom nowe skanowanie, aby przeliczyć priorytety dla wybranego okresu."
+msgstr "The candidate order (priority: works from the years of the period) was calculated for the period %(okres_skanu)s, but the selected period is %(rok_od)s–%(rok_do)s. Start a new scan to recalculate the priorities for the selected period."
+
+#. FD 745: deduplikator_autorow.
+msgid "%(liczba)s duplikat"
+msgid_plural "%(liczba)s duplikatów"
+msgstr[0] "%(liczba)s duplicate"
+msgstr[1] "%(liczba)s duplicates"
+
+#. FD 745: deduplikator_autorow.
+msgid "Do sprawdzenia:"
+msgstr "To review:"
+
+#. FD 745: deduplikator_autorow.
+msgid "Czy na pewno chcesz uruchomić nowe skanowanie? Poprzednie wyniki zostaną zastąpione."
+msgstr "Are you sure you want to start a new scan? The previous results will be replaced."
+
+#. FD 745: deduplikator_autorow.
+msgid "Uruchom nowe skanowanie"
+msgstr "Start a new scan"
+
+#. FD 745: deduplikator_autorow.
+msgid "Brak wyników skanowania. Uruchom skanowanie, aby znaleźć duplikaty autorów."
+msgstr "No scan results. Start a scan to find duplicate authors."
+
+#. FD 745: deduplikator_autorow.
+msgid "%(liczba)s duplikat do sprawdzenia"
+msgid_plural "%(liczba)s duplikatów do sprawdzenia"
+msgstr[0] "%(liczba)s duplicate to review"
+msgstr[1] "%(liczba)s duplicates to review"
+
+#. FD 745: deduplikator_autorow.
+msgid "Dane PBN"
+msgstr "PBN data"
+
+#. FD 745: deduplikator_autorow.
+msgid "Ostatnie pobieranie:"
+msgstr "Last download:"
+
+#. FD 745: deduplikator_autorow.
+msgid "Zakończone:"
+msgstr "Finished:"
+
+#. FD 745: deduplikator_autorow.
+msgid "Brak informacji o pobraniu danych z PBN"
+msgstr "No information about downloading data from PBN"
+
+#. FD 745: deduplikator_autorow.
+msgid "Pobierz dane z PBN"
+msgstr "Download data from PBN"
+
+#. FD 745: deduplikator_autorow.
+msgid "Nawigacja"
+msgstr "Navigation"
+
+#. FD 745: deduplikator_autorow.
+msgid "Prześledzileś już kilku autorów."
+msgstr "You have already gone through several authors."
+
+#. FD 745: deduplikator_autorow.
+msgid "Zacznij od początku"
+msgstr "Start from the beginning"
+
+#. FD 745: deduplikator_autorow.
+msgid "Pobierz XLSX duplikatów"
+msgstr "Download duplicates as XLSX"
+
+#. FD 745: deduplikator_autorow.
+msgid "Pobierz wszystkich autorów z duplikatami w formacie Excel."
+msgstr "Download all authors with duplicates in Excel format."
+
+#. FD 745: deduplikator_autorow.
+msgid "Nie-duplikaty"
+msgstr "Not duplicates"
+
+#. FD 745: deduplikator_autorow.
+msgid "Autorzy oznaczeni jako nie będący duplikatami."
+msgstr "Authors marked as not being duplicates."
+
+#. FD 745: deduplikator_autorow.
+msgid "Obecnie: <span id=\"not-duplicate-count-text\">%(not_duplicate_count)s</span> oznaczonych"
+msgstr "Currently: <span id=\"not-duplicate-count-text\">%(not_duplicate_count)s</span> marked"
+
+#. FD 745: deduplikator_autorow.
+msgid "Otwórz listę"
+msgstr "Open the list"
+
+#. FD 745: deduplikator_autorow.
+msgid "Czy na pewno chcesz zresetować wszystkie oznaczenia nie-duplikatów? Tej operacji nie można cofnąć."
+msgstr "Are you sure you want to reset all \"not a duplicate\" markings? This operation cannot be undone."
+
+#. FD 745: deduplikator_autorow.
+msgid "Zresetuj wszystkie"
+msgstr "Reset all"
+
+#. FD 745: deduplikator_autorow.
+msgid "Brak autorów oznaczonych jako nie-duplikaty."
+msgstr "No authors marked as not duplicates."
+
+#. FD 745: deduplikator_autorow.
+msgid "Ignorowani autorzy"
+msgstr "Ignored authors"
+
+#. FD 745: deduplikator_autorow.
+msgid "Autorzy pominięci w procesie deduplikacji."
+msgstr "Authors skipped in the deduplication process."
+
+#. FD 745: deduplikator_autorow.
+msgid "Obecnie: %(ignored_authors_count)s ignorowanych"
+msgstr "Currently: %(ignored_authors_count)s ignored"
+
+#. FD 745: deduplikator_autorow.
+msgid "Zobacz listę"
+msgstr "View the list"
+
+#. FD 745: deduplikator_autorow.
+msgid "Czy na pewno chcesz zresetować wszystkich ignorowanych autorów? Tej operacji nie można cofnąć."
+msgstr "Are you sure you want to reset all ignored authors? This operation cannot be undone."
+
+#. FD 745: deduplikator_autorow.
+msgid "Zresetuj ignorowanych"
+msgstr "Reset ignored"
+
+#. FD 745: deduplikator_autorow.
+msgid "Brak ignorowanych autorów."
+msgstr "No ignored authors."
+
+#. FD 745: deduplikator_autorow.
+msgid "Ostatnie scalenia"
+msgstr "Recent merges"
+
+#. FD 745: deduplikator_autorow.
+msgid "Główny"
+msgstr "Main"
+
+#. FD 745: deduplikator_autorow.
+msgid "%(liczba)s publikacja"
+msgid_plural "%(liczba)s publikacji"
+msgstr[0] "%(liczba)s publication"
+msgstr[1] "%(liczba)s publications"
+
+#. FD 745: deduplikator_autorow.
+msgid "%(liczba)s dyscyplina"
+msgid_plural "%(liczba)s dyscyplin"
+msgstr[0] "%(liczba)s discipline"
+msgstr[1] "%(liczba)s disciplines"
+
+#. FD 745: deduplikator_autorow.
+msgid "ostrzeżenia"
+msgstr "warnings"
+
+#. FD 745: deduplikator_autorow.
+msgid "Zobacz wszystkie"
+msgstr "View all"
+
+#. FD 745: deduplikator_autorow.
+msgid "Skanowanie częściowo zakończone:"
+msgstr "Scan partially completed:"
+
+#. FD 745: deduplikator_autorow.
+msgid "Faza ogólna została anulowana. Wyniki PBN są dostępne, ale duplikaty ogólne nie zostały przeskanowane. Uruchom skan ponownie, aby zobaczyć wszystkie duplikaty."
+msgstr "The general phase was cancelled. The PBN results are available, but general duplicates have not been scanned. Run the scan again to see all duplicates."
+
+#. FD 745: deduplikator_autorow.
+msgid "Filtr trybu wyników"
+msgstr "Result mode filter"
+
+#. FD 745: deduplikator_autorow.
+msgid "Oba"
+msgstr "Both"
+
+#. FD 745: deduplikator_autorow.
+msgid "Szukaj autora po nazwisku"
+msgstr "Search author by surname"
+
+#. FD 745: deduplikator_autorow.
+msgid "Wyczyść wyszukiwanie"
+msgstr "Clear search"
+
+#. FD 745: deduplikator_autorow.
+msgid "Wynik dla \"<strong>%(q_search)s</strong>\": %(liczba)s autor"
+msgid_plural "Wynik dla \"<strong>%(q_search)s</strong>\": %(liczba)s autorów"
+msgstr[0] "Result for \"<strong>%(q_search)s</strong>\": %(liczba)s author"
+msgstr[1] "Result for \"<strong>%(q_search)s</strong>\": %(liczba)s authors"
+
+#. FD 745: deduplikator_autorow.
+msgid "Analiza duplikatów opiera się na lokalnej kopii danych autorów z PBN. Wyniki mogą być nieaktualne."
+msgstr "The duplicate analysis is based on a local copy of author data from PBN. The results may be out of date."
+
+#. FD 745: deduplikator_autorow.
+msgid "Poprzedni autor"
+msgstr "Previous author"
+
+#. FD 745: deduplikator_autorow.
+msgid "Czy na pewno chcesz ignorować tego autora? Nie będzie więcej wyświetlany w deduplikatorze."
+msgstr "Are you sure you want to ignore this author? They will no longer be shown in the deduplicator."
+
+#. FD 745: deduplikator_autorow.
+msgid "Ignoruj autora"
+msgstr "Ignore author"
+
+#. FD 745: deduplikator_autorow.
+msgid "Następny autor"
+msgstr "Next author"
+
+#. FD 745: deduplikator_autorow.
+msgid "Poprzedni"
+msgstr "Previous"
+
+#. FD 745: deduplikator_autorow.
+msgid "Następny"
+msgstr "Next"
+
+#. FD 745: deduplikator_autorow.
+msgid "Przed rozpoczęciem pracy z deduplikatorem, należy uruchomić skanowanie bazy danych w poszukiwaniu duplikatów autorów."
+msgstr "Before working with the deduplicator, run a scan of the database for duplicate authors."
+
+#. FD 745: deduplikator_autorow.
+msgid "Skanowanie jest wykonywane w tle i może potrwać kilka minut w zależności od wielkości bazy."
+msgstr "The scan runs in the background and may take a few minutes, depending on the size of the database."
+
+#. FD 745: deduplikator_autorow.
+msgid "Uruchom skanowanie duplikatów"
+msgstr "Start duplicate scan"
+
+#. FD 745: deduplikator_autorow.
+msgid "Skanowanie w toku..."
+msgstr "Scan in progress..."
+
+#. FD 745: deduplikator_autorow.
+msgid "Proszę czekać, skanowanie bazy w poszukiwaniu duplikatów jest w trakcie."
+msgstr "Please wait, the database is being scanned for duplicates."
+
+#. FD 745: deduplikator_autorow.
+msgid "Strona odświeży się automatycznie po zakończeniu skanowania."
+msgstr "The page will refresh automatically when the scan is finished."
+
+#. FD 745: deduplikator_autorow.
+msgid "Nie znaleziono takich autorów"
+msgstr "No such authors found"
+
+#. FD 745: deduplikator_autorow.
+msgid "Nie znaleziono kandydatów dla nazwiska „%(search_lastname)s\"."
+msgstr "No candidates found for the surname “%(search_lastname)s”."
+
+#. FD 745: deduplikator_autorow.
+msgid "Gratulacje!"
+msgstr "Congratulations!"
+
+#. FD 745: deduplikator_autorow.
+msgid "Wszystkie duplikaty zostały już przetworzone."
+msgstr "All duplicates have already been processed."
+
+#. FD 745: deduplikator_autorow.
+msgid "Brak więcej duplikatów do sprawdzenia. Możesz uruchomić nowe skanowanie, aby sprawdzić czy pojawiły się nowi kandydaci."
+msgstr "There are no more duplicates to review. You can start a new scan to check whether new candidates have appeared."
+
+#. FD 745: deduplikator_autorow.
+msgid "Czy na pewno chcesz uruchomić nowe skanowanie?"
+msgstr "Are you sure you want to start a new scan?"
+
+#. FD 745: deduplikator_autorow.
+msgid "Główny rekord autora"
+msgstr "Main author record"
+
+#. FD 745: deduplikator_autorow.
+msgid "Duplikat wykryty na podstawie danych PBN"
+msgstr "Duplicate detected from PBN data"
+
+#. FD 745: deduplikator_autorow.
+msgid "Duplikat wykryty przez analizę ogólną"
+msgstr "Duplicate detected by general analysis"
+
+#. FD 745: deduplikator_autorow.
+msgid "ogólny"
+msgstr "general"
+
+#. FD 745: deduplikator_autorow.
+msgid "[brak nazwiska]"
+msgstr "[no surname]"
+
+#. FD 745: deduplikator_autorow.
+msgid "Tytuł naukowy:"
+msgstr "Academic title:"
+
+#. FD 745: deduplikator_autorow.
+msgid "Liczba publikacji:"
+msgstr "Number of publications:"
+
+#. FD 745: deduplikator_autorow.
+msgid "Dyscypliny głównego autora (%(rok_od)s–%(rok_do)s):"
+msgstr "Disciplines of the main author (%(rok_od)s–%(rok_do)s):"
+
+#. FD 745: deduplikator_autorow.
+msgid "Subdyscyplina"
+msgstr "Subdiscipline"
+
+#. FD 745: deduplikator_autorow.
+msgid "Etat"
+msgstr "Employment"
+
+#. FD 745: deduplikator_autorow.
+msgid "Brak przypisanych dyscyplin dla lat %(rok_od)s–%(rok_do)s"
+msgstr "No disciplines assigned for the years %(rok_od)s–%(rok_do)s"
+
+#. FD 745: deduplikator_autorow.
+msgid "Publikacja głównego autora:"
+msgstr "Publication of the main author:"
+
+#. FD 745: deduplikator_autorow.
+msgid "Publikacje głównego autora:"
+msgstr "Publications of the main author:"
+
+#. FD 745: deduplikator_autorow.
+msgid "%(widoczne)s z %(wszystkich)s"
+msgstr "%(widoczne)s of %(wszystkich)s"
+
+#. FD 745: deduplikator_autorow.
+msgid "Scalanie... <span id=\"merge-progress-text\">0/0</span> duplikatów"
+msgstr "Merging... <span id=\"merge-progress-text\">0/0</span> duplicates"
+
+#. FD 745: deduplikator_autorow.
+msgid "Scal wszystkie automatycznie"
+msgstr "Merge all automatically"
+
+#. FD 745: deduplikator_autorow.
+msgid "Scal wszystkie, nie wysyłaj do PBN"
+msgstr "Merge all, don't send to PBN"
+
+#. FD 745: deduplikator_autorow.
+msgid "Filtr pewności (per autor)"
+msgstr "Confidence filter (per author)"
+
+#. FD 745: deduplikator_autorow.
+msgid "Pokaż wszystkich kandydatów tego autora"
+msgstr "Show all candidates of this author"
+
+#. FD 745: deduplikator_autorow.
+msgid "Tylko kandydaci z pewnością ≥ 50%%"
+msgstr "Only candidates with confidence ≥ 50%%"
+
+#. FD 745: deduplikator_autorow.
+msgid "Pewniaki"
+msgstr "Sure matches"
+
+#. FD 745: deduplikator_autorow.
+msgid "Tylko kandydaci z pewnością < 50%%"
+msgstr "Only candidates with confidence < 50%%"
+
+#. FD 745: deduplikator_autorow.
+msgid "Słabe"
+msgstr "Weak"
+
+#. FD 745: deduplikator_autorow.
+msgid "Pewność: %(pewnosc)s%%"
+msgstr "Confidence: %(pewnosc)s%%"
+
+#. FD 745: deduplikator_autorow.
+msgid "Powody podobieństwa:"
+msgstr "Reasons for similarity:"
+
+#. FD 745: deduplikator_autorow.
+msgid "Brak szczegółowych powodów"
+msgstr "No detailed reasons"
+
+#. FD 745: deduplikator_autorow.
+msgid "Podgląd"
+msgstr "Preview"
+
+#. FD 745: deduplikator_autorow.
+msgid "Pokaż wyd. ciągłe"
+msgstr "Show journal articles"
+
+#. FD 745: deduplikator_autorow.
+msgid "Pokaż wyd. zwarte"
+msgstr "Show books and chapters"
+
+#. FD 745: deduplikator_autorow.
+msgid "Otwórz w redagowaniu"
+msgstr "Open in the editing module"
+
+#. FD 745: deduplikator_autorow.
+msgid "Otwórz na stronie głównej"
+msgstr "Open on the public site"
+
+#. FD 745: deduplikator_autorow.
+msgid "Decyzja"
+msgstr "Decision"
+
+#. FD 745: deduplikator_autorow.
+msgid "Nie jest duplikatem głównego autora"
+msgstr "Not a duplicate of the main author"
+
+#. FD 745: deduplikator_autorow.
+msgid "Usuń autora (brak publikacji)"
+msgstr "Delete author (no publications)"
+
+#. FD 745: deduplikator_autorow.
+msgid "Scalanie"
+msgstr "Merging"
+
+#. FD 745: deduplikator_autorow.
+msgid "Scal + ustaw dyscyplinę"
+msgstr "Merge + set discipline"
+
+#. FD 745: deduplikator_autorow.
+msgid "Scalanie..."
+msgstr "Merging..."
+
+#. FD 745: deduplikator_autorow.
+msgid "Scal + ustaw subdyscyplinę"
+msgstr "Merge + set subdiscipline"
+
+#. FD 745: deduplikator_autorow.
+msgid "Scal bez zmian dyscyplin"
+msgstr "Merge without changing disciplines"
+
+#. FD 745: deduplikator_autorow.
+msgid "Scal, nie wysyłaj do PBN"
+msgstr "Merge, don't send to PBN"
+
+#. FD 745: deduplikator_autorow.
+msgid "Dyscypliny duplikatu (%(rok_od)s–%(rok_do)s):"
+msgstr "Disciplines of the duplicate (%(rok_od)s–%(rok_do)s):"
+
+#. FD 745: deduplikator_autorow.
+msgid "Publikacja duplikatu:"
+msgstr "Publication of the duplicate:"
+
+#. FD 745: deduplikator_autorow.
+msgid "Publikacje duplikatu:"
+msgstr "Publications of the duplicate:"
+
+#. FD 745: deduplikator_autorow.
+msgid "Nie znaleziono duplikatów dla tego autora."
+msgstr "No duplicates found for this author."
+
+#. FD 745: deduplikator_autorow.
+msgid "Nie można pobrać danych głównego autora."
+msgstr "Cannot retrieve the main author data."
+
+#. FD 745: komparator_publikacji_pbn.
+msgid "Słowa kluczowe (ang.)"
+msgstr "Keywords (English)"

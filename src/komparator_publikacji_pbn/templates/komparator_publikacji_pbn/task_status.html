@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load i18n %}
 
-{% block title %}Przeliczanie - Komparator publikacji PBN - {{ block.super }}{% endblock %}
+{% block title %}{% translate "Przeliczanie" %} - {% translate "Komparator publikacji PBN" %} - {{ block.super }}{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
@@ -13,14 +13,14 @@
 {% block content %}
     <div class="row">
         <div class="large-12 columns">
-            <h1><span class="fi-loop"></span> Przeliczanie porównania</h1>
+            <h1><span class="fi-loop"></span> {% translate "Przeliczanie porównania" %}</h1>
 
             <div class="callout primary">
-                <p>
+                <p>{% blocktranslate trimmed %}
                     BPP porównuje w tle wszystkie prace powiązane z PBN z lokalną kopią danych PBN
                     (nic nie jest wysyłane do PBN). Strona odświeża się automatycznie co 5 sekund,
                     a po zakończeniu wrócisz do listy różnic.
-                </p>
+                {% endblocktranslate %}</p>
             </div>
 
             <div id="progress-container"
@@ -32,7 +32,7 @@
 
             <div class="button-group" style="margin-top: 1rem;">
                 <a href="{% url 'komparator_publikacji_pbn:comparison_list' %}" class="button secondary">
-                    <span class="fi-arrow-left"></span> Powrót (zadanie będzie kontynuowane w tle)
+                    <span class="fi-arrow-left"></span> {% translate "Powrót (zadanie będzie kontynuowane w tle)" %}
                 </a>
             </div>
         </div>

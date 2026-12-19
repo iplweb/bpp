@@ -2,7 +2,7 @@
 {% load i18n %}
 {% load static %}
 
-{% block title %}Postęp przebudowy cache'u - {{ block.super }}{% endblock %}
+{% block title %}{% translate "Postęp przebudowy cache'u" %} - {{ block.super }}{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
@@ -14,7 +14,7 @@
 {% block content %}
     <div class="row">
         <div class="large-12 columns">
-            <h1>Przebudowa cache'u dopasowań</h1>
+            <h1>{% translate "Przebudowa cache'u dopasowań" %}</h1>
 
             <div id="progress-container"
                  hx-get="{% url 'importer_autorow_pbn:rebuild_progress' operation.pk %}"
@@ -26,7 +26,7 @@
             <div class="panel secondary" style="margin-top: 2rem;">
                 <p>
                     <a href="{% url 'importer_autorow_pbn:rebuild' %}" class="button secondary">
-                        <span class="fi-arrow-left"></span> Powrót do zarządzania cache'em
+                        <span class="fi-arrow-left"></span> {% translate "Powrót do zarządzania cache'em" %}
                     </a>
                 </p>
             </div>

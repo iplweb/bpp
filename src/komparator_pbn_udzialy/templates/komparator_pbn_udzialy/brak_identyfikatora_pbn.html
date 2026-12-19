@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load i18n %}
 
-{% block title %}Problemy PBN{% endblock %}
+{% block title %}{% translate "Problemy PBN" %}{% endblock %}
 
 {% block breadcrumbs %}
     <li><a href="/">{% translate "Strona główna" %}</a></li>
@@ -11,26 +11,34 @@
 {% block content %}
 <div class="row">
     <div class="large-12 columns">
-        <h2>Problemy PBN</h2>
+        <h2>{% translate "Problemy PBN" %}</h2>
         <div class="callout alert" id="brak-identyfikatora-pbn">
             {% if biezaca_uczelnia %}
-                <h4>Uczelnia „{{ biezaca_uczelnia.nazwa }}” nie ma ustawionego identyfikatora PBN</h4>
+                <h4>{% blocktranslate trimmed with nazwa=biezaca_uczelnia.nazwa %}
+                    Uczelnia „{{ nazwa }}” nie ma ustawionego identyfikatora PBN
+                {% endblocktranslate %}</h4>
                 <p>
+                    {% blocktranslate trimmed %}
                     Ta instalacja BPP obsługuje więcej niż jedną uczelnię, a dane pobrane z PBN są dla nich wspólne.
                     Bez identyfikatora PBN uczelni nie da się ustalić, które oświadczenia jej dotyczą,
                     dlatego lista problemów nie jest pokazywana.
+                    {% endblocktranslate %}
                 </p>
                 <p>
+                    {% blocktranslate trimmed %}
                     Administrator ustawia identyfikator w module redagowania: <strong>Uczelnia</strong> →
                     pole <strong>„Odpowiednik w PBN”</strong>.
+                    {% endblocktranslate %}
                 </p>
             {% else %}
-                <h4>Nie udało się ustalić uczelni dla tego adresu</h4>
+                <h4>{% translate "Nie udało się ustalić uczelni dla tego adresu" %}</h4>
                 <p>
+                    {% blocktranslate trimmed %}
                     Ta instalacja BPP obsługuje więcej niż jedną uczelnię, a adres strony nie jest przypisany
                     do żadnej z nich. Bez tego nie da się ustalić, które oświadczenia z PBN pokazać,
                     dlatego lista problemów nie jest pokazywana. Wejdź na stronę pod adresem swojej uczelni
                     albo zgłoś to administratorowi.
+                    {% endblocktranslate %}
                 </p>
             {% endif %}
         </div>

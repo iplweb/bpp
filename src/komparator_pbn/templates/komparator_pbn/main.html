@@ -3,7 +3,7 @@
 {% load static %}
 {% csrf_token %}
 
-{% block title %}Komparator PBN - {{ block.super }}{% endblock %}
+{% block title %}{% translate "Komparator PBN" %} - {{ block.super }}{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
@@ -13,24 +13,31 @@
 {% block content %}
     <div class="row">
         <div class="large-12 columns">
-            <h1>Komparator PBN <span class="label alert">BETA</span></h1>
-            <p class="lead">Narzędzie do porównywania danych BPP z danymi PBN</p>
+            <h1>{% translate "Komparator PBN" %} <span class="label alert">BETA</span></h1>
+            <p class="lead">{% translate "Narzędzie do porównywania danych BPP z danymi PBN" %}</p>
             {% if tylko_biezaca_uczelnia %}
                 <div class="callout primary">
                     {# FD#720: instalacja wielouczelniana — liczniki tylko dla uczelni z domeny. #}
-                    <p><i class="fi-filter"></i> Pokazuję tylko rekordy uczelni
-                        <strong>{{ uczelnia.nazwa }}</strong>: prace z autorem z jej jednostek
+                    <p><i class="fi-filter"></i> {% blocktranslate trimmed with nazwa=uczelnia.nazwa %}
+                        Pokazuję tylko rekordy uczelni
+                        <strong>{{ nazwa }}</strong>: prace z autorem z jej jednostek
                         oraz dane PBN przypisane do jej instytucji. Źródła i zduplikowani autorzy
-                        są wspólni dla wszystkich uczelni.</p>
+                        są wspólni dla wszystkich uczelni.
+                    {% endblocktranslate %}</p>
                 </div>
             {% endif %}
             <div class="panel callout secondary">
-                <h4><i class="fi-calendar"></i> Okres ewaluacyjny: {{ evaluation_start_year }}
-                    - {{ evaluation_end_year }}</h4>
-                <p>Analizowane są tylko publikacje z okresu ewaluacji wybranego na pasku okresu
-                    ({{ evaluation_start_year }}-{{ evaluation_end_year }}).</p>
-                <strong>UWAGA:</strong> ta funkcja wymaga pobrania świeżych danych z PBN. Analizy, które widzisz,
-                opierają się na <strong>LOKALNEJ KOPII</strong> danych z PBN.
+                <h4><i class="fi-calendar"></i> {% blocktranslate trimmed with od=evaluation_start_year do=evaluation_end_year %}
+                    Okres ewaluacyjny: {{ od }} - {{ do }}
+                {% endblocktranslate %}</h4>
+                <p>{% blocktranslate trimmed with od=evaluation_start_year do=evaluation_end_year %}
+                    Analizowane są tylko publikacje z okresu ewaluacji wybranego na pasku okresu
+                    ({{ od }}-{{ do }}).
+                {% endblocktranslate %}</p>
+                {% blocktranslate trimmed %}
+                    <strong>UWAGA:</strong> ta funkcja wymaga pobrania świeżych danych z PBN. Analizy, które widzisz,
+                    opierają się na <strong>LOKALNEJ KOPII</strong> danych z PBN.
+                {% endblocktranslate %}
                 <br/><br/>
                 <div class="komparator-pbn__dont-panic">
                     <span class="komparator-pbn__dont-panic-emoji">😊</span>
@@ -40,29 +47,29 @@
 
                 {% if latest_task %}
                     <div class="komparator-pbn__task-status">
-                        <h6><i class="fi-info"></i> Status pobierania danych z PBN</h6>
+                        <h6><i class="fi-info"></i> {% translate "Status pobierania danych z PBN" %}</h6>
                         {% if latest_task.status == 'completed' %}
                             <div class="komparator-pbn__status-alert komparator-pbn__status-alert--success">
-                                <i class="fi-check komparator-pbn__status-icon--success"></i> <strong class="komparator-pbn__status-title--success">Ostatnie pobieranie zakończone pomyślnie</strong>
+                                <i class="fi-check komparator-pbn__status-icon--success"></i> <strong class="komparator-pbn__status-title--success">{% translate "Ostatnie pobieranie zakończone pomyślnie" %}</strong>
                                 <div class="komparator-pbn__status-details komparator-pbn__status-details--success">
-                                    Data: {{ latest_task.completed_at|date:"d.m.Y H:i:s" }}<br>
-                                    Użytkownik: {{ latest_task.user.username|default:"system" }}
+                                    {% translate "Data:" %} {{ latest_task.completed_at|date:"d.m.Y H:i:s" }}<br>
+                                    {% translate "Użytkownik:" %} {{ latest_task.user.username|default:"system" }}
                                 </div>
                             </div>
                         {% elif latest_task.status == 'failed' %}
                             <div class="komparator-pbn__status-alert komparator-pbn__status-alert--error">
-                                <i class="fi-alert komparator-pbn__status-icon--error"></i> <strong class="komparator-pbn__status-title--error">Ostatnie pobieranie nie powiodło się</strong>
+                                <i class="fi-alert komparator-pbn__status-icon--error"></i> <strong class="komparator-pbn__status-title--error">{% translate "Ostatnie pobieranie nie powiodło się" %}</strong>
                                 <div class="komparator-pbn__status-details komparator-pbn__status-details--error">
-                                    Data: {{ latest_task.completed_at|date:"d.m.Y H:i:s" }}<br>
-                                    Błąd: {{ latest_task.error_message|truncatewords:10 }}
+                                    {% translate "Data:" %} {{ latest_task.completed_at|date:"d.m.Y H:i:s" }}<br>
+                                    {% translate "Błąd:" %} {{ latest_task.error_message|truncatewords:10 }}
                                 </div>
                             </div>
                         {% elif latest_task.status == 'running' %}
                             <div class="komparator-pbn__status-alert komparator-pbn__status-alert--running">
-                                <i class="fi-refresh komparator-pbn__status-icon--running"></i> <strong class="komparator-pbn__status-title--running">Pobieranie w toku...</strong>
+                                <i class="fi-refresh komparator-pbn__status-icon--running"></i> <strong class="komparator-pbn__status-title--running">{% translate "Pobieranie w toku..." %}</strong>
                                 <div class="komparator-pbn__status-details komparator-pbn__status-details--running">
-                                    Rozpoczęte: {{ latest_task.started_at|date:"d.m.Y H:i:s" }}<br>
-                                    Aktualny krok: {{ latest_task.current_step }}
+                                    {% translate "Rozpoczęte:" %} {{ latest_task.started_at|date:"d.m.Y H:i:s" }}<br>
+                                    {% translate "Aktualny krok:" %} {{ latest_task.current_step }}
                                 </div>
                             </div>
                         {% endif %}
@@ -71,7 +78,7 @@
 
                 <div class="komparator-pbn__action-wrapper">
                     <a href="{% url "pbn_downloader_app:main" %}" class="button success expanded">
-                        <i class="fi-cloud-download"></i> Przejdź do pobierania danych z PBN
+                        <i class="fi-cloud-download"></i> {% translate "Przejdź do pobierania danych z PBN" %}
                     </a>
                 </div>
             </div>
@@ -80,41 +87,42 @@
 
     <div class="row">
         <div class="large-12 columns">
-            {% include "includes/pbn_freshness_warning.html" with custom_message="Statystyki wyświetlane poniżej mogą być nieaktualne. Zaleca się pobranie świeżych danych z PBN." %}
+            {% translate "Statystyki wyświetlane poniżej mogą być nieaktualne. Zaleca się pobranie świeżych danych z PBN." as komunikat_nieaktualne %}
+            {% include "includes/pbn_freshness_warning.html" with custom_message=komunikat_nieaktualne %}
         </div>
     </div>
 
     <div class="row">
         <div class="large-12 columns">
             <div class="panel callout">
-                <h3>Statystyki publikacji</h3>
+                <h3>{% translate "Statystyki publikacji" %}</h3>
                 <div class="row">
                     <div class="medium-6 columns">
                         <div class="stat-box">
-                            <h4>Nigdy nie wysłane do PBN</h4>
+                            <h4>{% translate "Nigdy nie wysłane do PBN" %}</h4>
                             <div class="row">
                                 <div class="medium-6 columns">
-                                    <strong>Wydawnictwa ciągłe:</strong> {{ ciagle_not_sent|default:0 }}
+                                    <strong>{% translate "Wydawnictwa ciągłe:" %}</strong> {{ ciagle_not_sent|default:0 }}
                                 </div>
                                 <div class="medium-6 columns">
-                                    <strong>Wydawnictwa zwarte:</strong> {{ zwarte_not_sent|default:0 }}
+                                    <strong>{% translate "Wydawnictwa zwarte:" %}</strong> {{ zwarte_not_sent|default:0 }}
                                 </div>
                             </div>
-                            <p><strong>Razem: {{ total_not_sent|default:0 }}</strong></p>
+                            <p><strong>{% blocktranslate trimmed with liczba=total_not_sent|default:0 %}Razem: {{ liczba }}{% endblocktranslate %}</strong></p>
                         </div>
                     </div>
                     <div class="medium-6 columns">
                         <div class="stat-box">
-                            <h4>Wysłane do PBN</h4>
+                            <h4>{% translate "Wysłane do PBN" %}</h4>
                             <div class="row">
                                 <div class="medium-6 columns">
-                                    <strong>Wydawnictwa ciągłe:</strong> {{ ciagle_sent|default:0 }}
+                                    <strong>{% translate "Wydawnictwa ciągłe:" %}</strong> {{ ciagle_sent|default:0 }}
                                 </div>
                                 <div class="medium-6 columns">
-                                    <strong>Wydawnictwa zwarte:</strong> {{ zwarte_sent|default:0 }}
+                                    <strong>{% translate "Wydawnictwa zwarte:" %}</strong> {{ zwarte_sent|default:0 }}
                                 </div>
                             </div>
-                            <p><strong>Razem: {{ total_sent|default:0 }}</strong></p>
+                            <p><strong>{% blocktranslate trimmed with liczba=total_sent|default:0 %}Razem: {{ liczba }}{% endblocktranslate %}</strong></p>
                         </div>
                     </div>
                 </div>
@@ -123,34 +131,38 @@
     </div>
     <div class="row">
         <div class="large-12 columns">
-            <h3>Publikacje nigdy nie wysłane do PBN</h3>
-            <p>Przeglądaj publikacje nie wysłane do PBN przez Django Admin z automatycznym filtrowaniem.</p>
+            <h3>{% translate "Publikacje nigdy nie wysłane do PBN" %}</h3>
+            <p>{% translate "Przeglądaj publikacje nie wysłane do PBN przez Django Admin z automatycznym filtrowaniem." %}</p>
             {% if uczelnia.pbn_api_nie_wysylaj_prac_bez_pk %}
-                Praca <strong>musi</strong> mieć punkty PK, zgodnie z ustawieniami obiektu Uczelnia.<br/>
-                Praca <strong>musi</strong> mieć DOI lub adres strony WWW (pole WWW lub Dostęp płatny).<br/>
-                Praca <strong>musi</strong> mieć charakter formalny jeden z:
+                {% translate "Praca <strong>musi</strong> mieć punkty PK, zgodnie z ustawieniami obiektu Uczelnia." %}<br/>
+                {% translate "Praca <strong>musi</strong> mieć DOI lub adres strony WWW (pole WWW lub Dostęp płatny)." %}<br/>
+                {% translate "Praca <strong>musi</strong> mieć charakter formalny jeden z:" %}
                 {% for charakter in charaktery_wysylane_do_pbn %}{{ charakter.nazwa }}, {% endfor %}
             {% endif %}
             <div class="row">
                 <div class="medium-6 columns">
                     <div class="panel">
-                        <h4>Wydawnictwa ciągłe ({{ ciagle_not_sent }})</h4>
-                        <p>Publikacje ciągłe z okresu {{ evaluation_start_year }}-{{ evaluation_end_year }} nie wysłane
-                            do PBN.</p>
+                        <h4>{% blocktranslate trimmed with liczba=ciagle_not_sent %}Wydawnictwa ciągłe ({{ liczba }}){% endblocktranslate %}</h4>
+                        <p>{% blocktranslate trimmed with od=evaluation_start_year do=evaluation_end_year %}
+                            Publikacje ciągłe z okresu {{ od }}-{{ do }} nie wysłane
+                            do PBN.
+                        {% endblocktranslate %}</p>
                         <a href="/admin/bpp/wydawnictwo_ciagle/?q-l=on&q=rok+%3E%3D+{{ evaluation_start_year }}+and+rok+%3C%3D+{{ evaluation_end_year }}+and+pbn_uid+%3D+None+and+%28doi%21%3D%22%22+or+www%21%3D%22%22+or+public_www%21%3D%22%22%29+and+charakter_formalny.rodzaj_pbn+%21%3D+None{% if uczelnia.pbn_api_nie_wysylaj_prac_bez_pk %}+and+punkty_kbn+%3E+0{% endif %}{{ filtr_uczelni_admin }}"
                            class="button expanded success" target="_blank">
-                            <i class="fi-list"></i> Pokaż w module redagowania
+                            <i class="fi-list"></i> {% translate "Pokaż w module redagowania" %}
                         </a>
                     </div>
                 </div>
                 <div class="medium-6 columns">
                     <div class="panel">
-                        <h4>Wydawnictwa zwarte ({{ zwarte_not_sent }})</h4>
-                        <p>Publikacje zwarte z okresu {{ evaluation_start_year }}-{{ evaluation_end_year }} nie wysłane
-                            do PBN.</p>
+                        <h4>{% blocktranslate trimmed with liczba=zwarte_not_sent %}Wydawnictwa zwarte ({{ liczba }}){% endblocktranslate %}</h4>
+                        <p>{% blocktranslate trimmed with od=evaluation_start_year do=evaluation_end_year %}
+                            Publikacje zwarte z okresu {{ od }}-{{ do }} nie wysłane
+                            do PBN.
+                        {% endblocktranslate %}</p>
                         <a href="/admin/bpp/wydawnictwo_zwarte/?q-l=on&q=rok+%3E%3D+{{ evaluation_start_year }}+and+rok+%3C%3D+{{ evaluation_end_year }}+and+pbn_uid+%3D+None+and+%28doi%21%3D%22%22+or+www%21%3D%22%22+or+public_www%21%3D%22%22%29+and+charakter_formalny.rodzaj_pbn+%21%3D+None{% if uczelnia.pbn_api_nie_wysylaj_prac_bez_pk %}+and+punkty_kbn+%3E+0{% endif %}{{ filtr_uczelni_admin }}"
                            class="button expanded info" target="_blank">
-                            <i class="fi-list"></i> Pokaż w module redagowania
+                            <i class="fi-list"></i> {% translate "Pokaż w module redagowania" %}
                         </a>
                     </div>
                 </div>
@@ -162,45 +174,47 @@
     <div class="row">
         <div class="large-12 columns">
             <div class="panel callout info">
-                <h3>Publikacje - rozbieżności między PBN a BPP</h3>
+                <h3>{% translate "Publikacje - rozbieżności między PBN a BPP" %}</h3>
                 <div class="row">
                     <div class="medium-6 columns">
                         <div class="stat-box">
-                            <h4><i class="fi-alert"></i> Publikacje PBN nieistniejące w BPP</h4>
-                            <p><strong>Liczba publikacji: {{ pbn_publications_not_in_bpp|default:0 }}</strong></p>
-                            <small>Publikacje z lat {{ evaluation_start_year }}-{{ evaluation_end_year }} w bazie PBN, których
+                            <h4><i class="fi-alert"></i> {% translate "Publikacje PBN nieistniejące w BPP" %}</h4>
+                            <p><strong>{% blocktranslate trimmed with liczba=pbn_publications_not_in_bpp|default:0 %}Liczba publikacji: {{ liczba }}{% endblocktranslate %}</strong></p>
+                            <small>{% blocktranslate trimmed with od=evaluation_start_year do=evaluation_end_year %}
+                                Publikacje z lat {{ od }}-{{ do }} w bazie PBN, których
                                 PBN UID ID nie występuje w tabeli rekordów.
-                                <br/>Potencjalnie:
+                            {% endblocktranslate %}
+                                <br/>{% translate "Potencjalnie:" %}
                                 <ul class="komparator-pbn__list">
-                                    <li>mogły zostać dopisane przez użytkowników PBNu poza bazą - przez interfejs GUI,</li>
-                                    <li>mogą być to też zdublowane (po stronie PBN) rekordy, które powstały na skutek błędu podczas wysyłki do PBN.</li>
+                                    <li>{% translate "mogły zostać dopisane przez użytkowników PBNu poza bazą - przez interfejs GUI," %}</li>
+                                    <li>{% translate "mogą być to też zdublowane (po stronie PBN) rekordy, które powstały na skutek błędu podczas wysyłki do PBN." %}</li>
                                 </ul>
                             </small>
                             <div class="komparator-pbn__action-wrapper">
                                 <a href="/admin/pbn_api/publication/?odpowiednik=brak&q=year+%3E%3D+{{ evaluation_start_year }}+and+year+%3C%3D+{{ evaluation_end_year }}+&q-l=on&status=ACTIVE{{ filtr_uczelni_admin }}"
                                    class="button expanded alert" target="_blank">
-                                    <i class="fi-list"></i> Pokaż w module redagowania
+                                    <i class="fi-list"></i> {% translate "Pokaż w module redagowania" %}
                                 </a>
                             </div>
                         </div>
                     </div>
                     <div class="medium-6 columns">
                         <div class="stat-box stat-box-deleted-pbn">
-                            <h4><i class="fi-trash"></i> Publikacje skasowane w PBN, a istniejące w BPP</h4>
-                            <p><strong>Liczba publikacji: {{ deleted_pbn_in_bpp|default:0 }}</strong></p>
-                            <small>Publikacje z bazy BPP, które mają przypisany PBN UID wskazujący na publikację ze statusem DELETED w bazie PBN.
-                                <br/>Te publikacje zostały usunięte po stronie PBN, ale nadal istnieją w BPP z referencją do usuniętej publikacji.
-                                <br/>Wymaga to przeglądu i ewentualnego:
+                            <h4><i class="fi-trash"></i> {% translate "Publikacje skasowane w PBN, a istniejące w BPP" %}</h4>
+                            <p><strong>{% blocktranslate trimmed with liczba=deleted_pbn_in_bpp|default:0 %}Liczba publikacji: {{ liczba }}{% endblocktranslate %}</strong></p>
+                            <small>{% translate "Publikacje z bazy BPP, które mają przypisany PBN UID wskazujący na publikację ze statusem DELETED w bazie PBN." %}
+                                <br/>{% translate "Te publikacje zostały usunięte po stronie PBN, ale nadal istnieją w BPP z referencją do usuniętej publikacji." %}
+                                <br/>{% translate "Wymaga to przeglądu i ewentualnego:" %}
                                 <ul class="komparator-pbn__list">
-                                    <li>ponownego wysłania publikacji do PBN (jeśli została usunięta przez pomyłkę),</li>
-                                    <li>usunięcia powiązania PBN UID w BPP (jeśli publikacja ma pozostać tylko w BPP),</li>
-                                    <li>weryfikacji czy publikacja nie została zduplikowana w PBN z nowym ID.</li>
+                                    <li>{% translate "ponownego wysłania publikacji do PBN (jeśli została usunięta przez pomyłkę)," %}</li>
+                                    <li>{% translate "usunięcia powiązania PBN UID w BPP (jeśli publikacja ma pozostać tylko w BPP)," %}</li>
+                                    <li>{% translate "weryfikacji czy publikacja nie została zduplikowana w PBN z nowym ID." %}</li>
                                 </ul>
                             </small>
                             <div class="komparator-pbn__action-wrapper">
                                 <a href="/admin/pbn_api/publication/?odpowiednik=jest&status=DELETED{{ filtr_uczelni_admin }}"
                                    class="button expanded warning" target="_blank">
-                                    <i class="fi-list"></i> Pokaż w module redagowania
+                                    <i class="fi-list"></i> {% translate "Pokaż w module redagowania" %}
                                 </a>
                             </div>
                         </div>
@@ -213,58 +227,58 @@
     <div class="row">
         <div class="large-12 columns">
             <div class="panel callout warning">
-                <h3>Autorzy</h3>
+                <h3>{% translate "Autorzy" %}</h3>
                 <div class="row">
                     <div class="medium-4 columns">
                         <div class="stat-box">
-                            <h4><i class="fi-torso"></i> Autorzy w PBN bez odpowiednika w BPP</h4>
-                            <p><strong>Liczba autorów: {{ pbn_scientists_not_in_bpp|default:0 }}</strong></p>
-                            <small>Autorzy z PBN API instytucji (from_institution_api=True), których mongoId nie występuje w tabeli bpp.Autor.
-                                <br/>Są to autorzy pobrani z API instytucji PBN, którzy nie zostali jeszcze powiązani z autorami w systemie BPP.
+                            <h4><i class="fi-torso"></i> {% translate "Autorzy w PBN bez odpowiednika w BPP" %}</h4>
+                            <p><strong>{% blocktranslate trimmed with liczba=pbn_scientists_not_in_bpp|default:0 %}Liczba autorów: {{ liczba }}{% endblocktranslate %}</strong></p>
+                            <small>{% translate "Autorzy z PBN API instytucji (from_institution_api=True), których mongoId nie występuje w tabeli bpp.Autor." %}
+                                <br/>{% translate "Są to autorzy pobrani z API instytucji PBN, którzy nie zostali jeszcze powiązani z autorami w systemie BPP." %}
                             </small>
                             <div class="komparator-pbn__action-wrapper">
                                 <a href="/admin/pbn_api/scientist/?from_institution_api__exact=1&odpowiednik=brak{{ filtr_uczelni_admin }}"
                                    class="button expanded warning" target="_blank">
-                                    <i class="fi-list"></i> Pokaż w module redagowania
+                                    <i class="fi-list"></i> {% translate "Pokaż w module redagowania" %}
                                 </a>
                                 <a href="{% url 'importer_autorow_pbn:main' %}"
                                    class="button expanded success komparator-pbn__button-mt">
-                                    <i class="fi-torsos-female-male"></i> Przejdź do importera autorów PBN
+                                    <i class="fi-torsos-female-male"></i> {% translate "Przejdź do importera autorów PBN" %}
                                 </a>
                             </div>
                         </div>
                     </div>
                     <div class="medium-4 columns">
                         <div class="stat-box">
-                            <h4><i class="fi-duplicate"></i> Zduplikowani autorzy</h4>
-                            <p><strong>Liczba autorów z duplikatami: {{ duplicate_authors_count|default:0 }}</strong></p>
-                            <small>Autorzy w systemie BPP, którzy prawdopodobnie mają duplikaty na podstawie analizy nazwisk, imion i innych kryteriów.
-                                <br/>Wymagają przeglądu i ewentualnego scalenia duplikatów.
+                            <h4><i class="fi-duplicate"></i> {% translate "Zduplikowani autorzy" %}</h4>
+                            <p><strong>{% blocktranslate trimmed with liczba=duplicate_authors_count|default:0 %}Liczba autorów z duplikatami: {{ liczba }}{% endblocktranslate %}</strong></p>
+                            <small>{% translate "Autorzy w systemie BPP, którzy prawdopodobnie mają duplikaty na podstawie analizy nazwisk, imion i innych kryteriów." %}
+                                <br/>{% translate "Wymagają przeglądu i ewentualnego scalenia duplikatów." %}
                             </small>
                             <div class="komparator-pbn__action-wrapper">
                                 <a href="{% url 'deduplikator_autorow:duplicate_authors' %}"
                                    class="button expanded secondary" target="_blank">
-                                    <i class="fi-list"></i> Przejdź do deduplikatora autorów
+                                    <i class="fi-list"></i> {% translate "Przejdź do deduplikatora autorów" %}
                                 </a>
                             </div>
                         </div>
                     </div>
                     <div class="medium-4 columns">
                         <div class="stat-box stat-box-deleted-scientists">
-                            <h4><i class="fi-trash"></i> Autorzy skasowani w PBN, a istniejący w BPP</h4>
-                            <p><strong>Liczba autorów: {{ deleted_pbn_scientists_in_bpp|default:0 }}</strong></p>
-                            <small>Autorzy w BPP, którzy mają przypisany PBN UID wskazujący na naukowca ze statusem DELETED w bazie PBN.
-                                <br/>Ci autorzy zostali usunięci po stronie PBN, ale nadal istnieją w BPP z referencją do usuniętego naukowca.
-                                <br/>Wymaga to przeglądu i ewentualnego:
+                            <h4><i class="fi-trash"></i> {% translate "Autorzy skasowani w PBN, a istniejący w BPP" %}</h4>
+                            <p><strong>{% blocktranslate trimmed with liczba=deleted_pbn_scientists_in_bpp|default:0 %}Liczba autorów: {{ liczba }}{% endblocktranslate %}</strong></p>
+                            <small>{% translate "Autorzy w BPP, którzy mają przypisany PBN UID wskazujący na naukowca ze statusem DELETED w bazie PBN." %}
+                                <br/>{% translate "Ci autorzy zostali usunięci po stronie PBN, ale nadal istnieją w BPP z referencją do usuniętego naukowca." %}
+                                <br/>{% translate "Wymaga to przeglądu i ewentualnego:" %}
                                 <ul class="komparator-pbn__list">
-                                    <li>ponownego powiązania z aktywnym naukowcem PBN,</li>
-                                    <li>usunięcia powiązania PBN UID w BPP.</li>
+                                    <li>{% translate "ponownego powiązania z aktywnym naukowcem PBN," %}</li>
+                                    <li>{% translate "usunięcia powiązania PBN UID w BPP." %}</li>
                                 </ul>
                             </small>
                             <div class="komparator-pbn__action-wrapper">
                                 <a href="/admin/pbn_api/scientist/?status=DELETED&odpowiednik=jest{{ filtr_uczelni_admin }}"
                                    class="button expanded warning" target="_blank">
-                                    <i class="fi-list"></i> Pokaż w module redagowania
+                                    <i class="fi-list"></i> {% translate "Pokaż w module redagowania" %}
                                 </a>
                             </div>
                         </div>
@@ -277,25 +291,25 @@
     <div class="row">
         <div class="large-12 columns">
             <div class="panel callout alert">
-                <h3>Źródła</h3>
+                <h3>{% translate "Źródła" %}</h3>
                 <div class="row">
                     <div class="large-12 columns">
                         <div class="stat-box stat-box-deleted-journals">
-                            <h4><span class="fi-trash"></span> Źródła skasowane w PBN z publikacjami w BPP</h4>
-                            <p><strong>Liczba źródeł: {{ deleted_pbn_journals_in_bpp|default:0 }}</strong></p>
-                            <small>Źródła w BPP, które mają przypisany PBN UID wskazujący na czasopismo ze statusem DELETED w bazie PBN, a nadal posiadają powiązane publikacje.
-                                <br/>Te źródła zostały usunięte po stronie PBN, ale nadal istnieją w BPP z publikacjami.
-                                <br/>Wymaga to przeglądu i przemapowania publikacji na aktualne źródła:
+                            <h4><span class="fi-trash"></span> {% translate "Źródła skasowane w PBN z publikacjami w BPP" %}</h4>
+                            <p><strong>{% blocktranslate trimmed with liczba=deleted_pbn_journals_in_bpp|default:0 %}Liczba źródeł: {{ liczba }}{% endblocktranslate %}</strong></p>
+                            <small>{% translate "Źródła w BPP, które mają przypisany PBN UID wskazujący na czasopismo ze statusem DELETED w bazie PBN, a nadal posiadają powiązane publikacje." %}
+                                <br/>{% translate "Te źródła zostały usunięte po stronie PBN, ale nadal istnieją w BPP z publikacjami." %}
+                                <br/>{% translate "Wymaga to przeglądu i przemapowania publikacji na aktualne źródła:" %}
                                 <ul class="komparator-pbn__list">
-                                    <li>znalezienia aktywnego odpowiednika źródła w PBN,</li>
-                                    <li>przemapowania wszystkich publikacji do nowego źródła,</li>
-                                    <li>automatycznego dodania publikacji do kolejki eksportu PBN.</li>
+                                    <li>{% translate "znalezienia aktywnego odpowiednika źródła w PBN," %}</li>
+                                    <li>{% translate "przemapowania wszystkich publikacji do nowego źródła," %}</li>
+                                    <li>{% translate "automatycznego dodania publikacji do kolejki eksportu PBN." %}</li>
                                 </ul>
                             </small>
                             <div class="komparator-pbn__action-wrapper">
                                 <a href="{% url 'przemapuj_zrodla_pbn:lista_skasowanych_zrodel' %}"
                                    class="button expanded alert">
-                                    <span class="fi-refresh"></span> Przejdź do przemapowania źródeł
+                                    <span class="fi-refresh"></span> {% translate "Przejdź do przemapowania źródeł" %}
                                 </a>
                             </div>
                         </div>
@@ -308,53 +322,55 @@
     <div class="row">
         <div class="large-12 columns">
             <div class="panel callout info">
-                <h3>Różnice w udziałach PBN a BPP ({{ evaluation_start_year }}-{{ evaluation_end_year }})</h3>
+                <h3>{% blocktranslate trimmed with od=evaluation_start_year do=evaluation_end_year %}Różnice w udziałach PBN a BPP ({{ od }}-{{ do }}){% endblocktranslate %}</h3>
                 <div class="stat-box">
-                    <h4><i class="fi-alert"></i> Rozbieżności dyscyplin między BPP a PBN</h4>
-                    <p><strong>Całkowita liczba rozbieżności: {{ total_discipline_discrepancies|default:0 }}</strong></p>
+                    <h4><i class="fi-alert"></i> {% translate "Rozbieżności dyscyplin między BPP a PBN" %}</h4>
+                    <p><strong>{% blocktranslate trimmed with liczba=total_discipline_discrepancies|default:0 %}Całkowita liczba rozbieżności: {{ liczba }}{% endblocktranslate %}</strong></p>
 
                     <div class="row komparator-pbn__row-mt">
                         <div class="medium-4 columns">
                             <div class="discipline-discrepancy-card empty-bpp">
-                                <h5><i class="fi-x-circle"></i> Brak dyscypliny w BPP</h5>
+                                <h5><i class="fi-x-circle"></i> {% translate "Brak dyscypliny w BPP" %}</h5>
                                 <p class="lead">{{ bpp_empty_disciplines|default:0 }}</p>
-                                <small>Przypadki gdzie PBN ma przypisaną dyscyplinę, ale BPP nie ma</small>
+                                <small>{% translate "Przypadki gdzie PBN ma przypisaną dyscyplinę, ale BPP nie ma" %}</small>
                             </div>
                         </div>
                         <div class="medium-4 columns">
                             <div class="discipline-discrepancy-card empty-pbn">
-                                <h5><i class="fi-x-circle"></i> Brak dyscypliny w PBN</h5>
+                                <h5><i class="fi-x-circle"></i> {% translate "Brak dyscypliny w PBN" %}</h5>
                                 <p class="lead">{{ pbn_empty_disciplines|default:0 }}</p>
-                                <small>Przypadki gdzie BPP ma przypisaną dyscyplinę, ale PBN nie ma</small>
+                                <small>{% translate "Przypadki gdzie BPP ma przypisaną dyscyplinę, ale PBN nie ma" %}</small>
                             </div>
                         </div>
                         <div class="medium-4 columns">
                             <div class="discipline-discrepancy-card different-disciplines">
-                                <h5><i class="fi-alert"></i> Różne dyscypliny</h5>
+                                <h5><i class="fi-alert"></i> {% translate "Różne dyscypliny" %}</h5>
                                 <p class="lead">{{ both_present_different|default:0 }}</p>
-                                <small>Przypadki gdzie obie strony mają dyscypliny, ale są różne</small>
+                                <small>{% translate "Przypadki gdzie obie strony mają dyscypliny, ale są różne" %}</small>
                             </div>
                         </div>
                     </div>
 
                     <small class="komparator-pbn__note">
-                        Porównanie dotyczy oświadczeń instytucji (OswiadczenieInstytucji) z PBN
-                        z rekordami autorów publikacji (Wydawnictwo_Ciagle_Autor, Wydawnictwo_Zwarte_Autor) w BPP.
-                        <br/>Analiza obejmuje tylko publikacje z okresu {{ evaluation_start_year }}-{{ evaluation_end_year }}.
+                        {% blocktranslate trimmed %}
+                            Porównanie dotyczy oświadczeń instytucji (OswiadczenieInstytucji) z PBN
+                            z rekordami autorów publikacji (Wydawnictwo_Ciagle_Autor, Wydawnictwo_Zwarte_Autor) w BPP.
+                        {% endblocktranslate %}
+                        <br/>{% blocktranslate trimmed with od=evaluation_start_year do=evaluation_end_year %}Analiza obejmuje tylko publikacje z okresu {{ od }}-{{ do }}.{% endblocktranslate %}
                         <br/>
-                        <strong>Uwaga:</strong> Te rozbieżności mogą wynikać z:
+                        {% translate "<strong>Uwaga:</strong> Te rozbieżności mogą wynikać z:" %}
                         <ul>
-                            <li>Różnic w czasie aktualizacji danych między systemami</li>
-                            <li>Ręcznych korekt dokonanych tylko w jednym systemie</li>
-                            <li>Błędów podczas synchronizacji danych</li>
-                            <li>Różnic w przypisaniu dyscyplin do autorów w różnych publikacjach</li>
+                            <li>{% translate "Różnic w czasie aktualizacji danych między systemami" %}</li>
+                            <li>{% translate "Ręcznych korekt dokonanych tylko w jednym systemie" %}</li>
+                            <li>{% translate "Błędów podczas synchronizacji danych" %}</li>
+                            <li>{% translate "Różnic w przypisaniu dyscyplin do autorów w różnych publikacjach" %}</li>
                         </ul>
                     </small>
 
                     <div class="komparator-pbn__action-wrapper">
                         <a href="{% url 'komparator_pbn_udzialy:list' %}?rok_min={{ evaluation_start_year }}&rok_max={{ evaluation_end_year }}"
                            class="button expanded">
-                            <i class="fi-magnifying-glass"></i> Przejdź do szczegółowego komparatora udziałów
+                            <i class="fi-magnifying-glass"></i> {% translate "Przejdź do szczegółowego komparatora udziałów" %}
                         </a>
                     </div>
                 </div>
