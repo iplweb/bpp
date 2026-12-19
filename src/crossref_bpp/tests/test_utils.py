@@ -2,14 +2,8 @@ import pytest
 from model_bakery import baker
 
 from bpp.models import Wydawnictwo_Ciagle
-from crossref_bpp.utils import json_format_with_wrap, perform_trigram_search
+from crossref_bpp.utils import perform_trigram_search
 from import_common.core import normalized_db_title
-
-
-def test_json_format_with_wrap():
-    x = "x" * 90
-    res = json_format_with_wrap(x)
-    assert len(res.split("\n")[0]) == 70
 
 
 @pytest.mark.django_db

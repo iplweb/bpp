@@ -4,7 +4,6 @@ językiem."""
 
 import pytest
 from django.contrib import admin
-from django.contrib.admin.models import LogEntry
 from django.core.exceptions import ValidationError
 from django.urls import reverse
 from model_bakery import baker
@@ -12,17 +11,14 @@ from model_bakery import baker
 from bpp.kody_jezykow import kod_dla_nazwy
 from bpp.models import (
     Jezyk,
-    Typ_KBN,
     Wydawnictwo_Ciagle,
     Wydawnictwo_Ciagle_Streszczenie,
     Wydawnictwo_Zwarte,
     Zrodlo,
 )
 from crossref_bpp.core import Komparator
-from crossref_bpp.models import CrossrefAPICache
 
 URL = "admin:bpp_jezyk_changelist"
-DOI = "10.1234/fd513"
 
 
 def _jezyk(skrot, **kw):
@@ -334,135 +330,6 @@ def test_komparator_ukryty_jezyk_jest_dopasowaniem_z_zapowiedzia():
     assert ukryty.nazwa in wynik.opis and "ukryty" in wynik.opis
 
 
-@pytest.mark.django_db
-def test_dodaj_z_crossref_ostrzega_o_ukrytym_jezyku(rf, admin_user, mocker):
-    from django.contrib.messages import get_messages
-    from django.contrib.messages.storage.fallback import FallbackStorage
-
-    Jezyk.objects.filter(kod_bcp47__istartswith="xq").delete()
-    ukryty = _jezyk("t-xq", kod_bcp47="xq", widoczny=False)
-    model_admin = admin.site._registry[Wydawnictwo_Ciagle]
-    mocker.patch.object(
-        model_admin, "get_crossref_api_data", return_value={"language": "xq"}
-    )
-    mocker.patch(
-        "bpp.admin.crossref_api_helpers.ostrzez_o_zduplikowanych_zrodlach_crossref"
-    )
-    mocker.patch(
-        "bpp.admin.crossref_api_helpers.convert_crossref_to_changeform_initial_data",
-        return_value={},
-    )
-    request = rf.get("/")
-    request.user = admin_user
-    request.session = {}
-    request._messages = FallbackStorage(request)
-
-    model_admin.get_changeform_initial_data(request)
-
-    komunikaty = [str(m) for m in get_messages(request)]
-    assert any(ukryty.nazwa in k and "ukryty" in k for k in komunikaty), komunikaty
-
-
-@pytest.fixture
-def ukryty_z_crossref(db):
-    Jezyk.objects.filter(kod_bcp47__istartswith="xq").delete()
-    CrossrefAPICache.objects.create(
-        doi=DOI,
-        data={
-            "DOI": DOI,
-            "language": "xq",
-            "type": "journal-article",
-            "title": ["Tytuł"],
-            "abstract": "Streszczenie",
-        },
-    )
-    return _jezyk("t-xq", kod_bcp47="xq", widoczny=False)
-
-
-def _formularz_z_doi(admin_app, nazwa, doi=DOI):
-    url = reverse(f"admin:bpp_{nazwa}_add") + f"?identyfikator_doi={doi}"
-    return admin_app.get(url).forms[f"{nazwa}_form"]
-
-
-def _wypelnij_i_zapisz(form, zrodlo, charaktery, typ, status):
-    form["tytul_oryginalny"] = "Praca"
-    form["rok"] = "2024"
-    form["zrodlo"].force_value(str(zrodlo.pk))
-    form["charakter_formalny"].force_value(str(charaktery["AC"].pk))
-    form["typ_kbn"].force_value(str(typ.pk))
-    form["status_korekty"].force_value(str(status.pk))
-    res = form.submit()
-    assert res.status_code == 302, res.html.select(".errorlist, .errornote")
-
-
-@pytest.fixture
-def slowniki(zrodlo, charaktery_formalne, typy_kbn, statusy_korekt):
-    return (
-        zrodlo,
-        charaktery_formalne,
-        Typ_KBN.objects.get(skrot="PO"),
-        list(statusy_korekt.values())[0],
-    )
-
-
-def test_zapis_rekordu_z_crossref_pokazuje_ukryty_jezyk(
-    admin_app, ukryty_z_crossref, slowniki
-):
-    inny = _jezyk("t-in", widoczny=False)
-    form = _formularz_z_doi(admin_app, "wydawnictwo_ciagle")
-    assert form["jezyk"].value == str(ukryty_z_crossref.pk)
-    assert str(inny.pk) not in [o[0] for o in form["jezyk"].options]
-    assert form["streszczenia-0-jezyk_streszczenia"].value == str(ukryty_z_crossref.pk)
-    # Samo otwarcie formularza niczego nie zmienia.
-    assert _stan(ukryty_z_crossref) == (False,)
-
-    _wypelnij_i_zapisz(form, *slowniki)
-
-    assert Wydawnictwo_Ciagle.objects.get().jezyk == ukryty_z_crossref
-    assert _stan(ukryty_z_crossref, inny) == (True, False)
-    assert LogEntry.objects.filter(
-        object_id=str(ukryty_z_crossref.pk),
-        change_message__contains="Pokazano ukryty język",
-    ).exists()
-
-
-def test_wylaczone_ustawienie_uczelni_zostawia_jezyk_ukryty(
-    admin_app, ukryty_z_crossref, slowniki, uczelnia
-):
-    uczelnia.pokazuj_ukryty_jezyk_po_uzyciu = False
-    uczelnia.save()
-    form = _formularz_z_doi(admin_app, "wydawnictwo_ciagle")
-    # Język jest wybrany; komunikat nie obiecuje pokazania.
-    assert form["jezyk"].value == str(ukryty_z_crossref.pk)
-    assert "pozostanie on UKRYTY" in form.response.text
-    assert "POKAZANY" not in form.response.text
-    _wypelnij_i_zapisz(form, *slowniki)
-
-    assert Wydawnictwo_Ciagle.objects.get().jezyk == ukryty_z_crossref
-    assert _stan(ukryty_z_crossref) == (False,)
-    assert not LogEntry.objects.filter(
-        change_message__contains="Pokazano ukryty język"
-    ).exists()
-
-
 def test_ustawienie_uczelni_jest_w_formularzu_i_domyslnie_wlaczone(admin_app, uczelnia):
     page = admin_app.get(reverse("admin:bpp_uczelnia_change", args=(uczelnia.pk,)))
     assert page.forms["uczelnia_form"]["pokazuj_ukryty_jezyk_po_uzyciu"].checked
-
-
-def test_zapis_rekordu_z_crossref_w_innym_jezyku_nie_pokazuje_ukrytego(
-    admin_app, ukryty_z_crossref, slowniki
-):
-    widoczny = _jezyk("t-wi")
-    form = _formularz_z_doi(admin_app, "wydawnictwo_ciagle")
-    form["jezyk"] = str(widoczny.pk)
-    _wypelnij_i_zapisz(form, *slowniki)
-    assert Wydawnictwo_Ciagle.objects.get().jezyk == widoczny
-    assert _stan(ukryty_z_crossref) == (False,)
-
-
-def test_formularz_zwartego_z_crossref_dopuszcza_ukryty_jezyk(
-    admin_app, ukryty_z_crossref
-):
-    form = _formularz_z_doi(admin_app, "wydawnictwo_zwarte")
-    assert form["jezyk"].value == str(ukryty_z_crossref.pk)

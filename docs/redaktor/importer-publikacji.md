@@ -30,6 +30,12 @@ Importer otworzysz na dwa sposoby:
 
     ![Moduł redagowania: menu „Wprowadzanie danych” z pozycją „Importer publikacji”](../images/redaktor/importer-publikacji/02-menu-admin.png)
 
+Przycisk **„Dodaj z CrossRef API”** nad listą wydawnictw ciągłych
+i zwartych otwiera importer od razu na źródle CrossRef. Dawny ekran
+„Pobierz z CrossRef” w module redagowania został usunięty — jego stare
+adresy (np. z zakładek przeglądarki) też prowadzą do importera, a numer
+DOI z adresu jest już wpisany w pole.
+
 ## Krok po kroku
 
 1. **Wybierz źródło danych.** Kliknij kafelek:
