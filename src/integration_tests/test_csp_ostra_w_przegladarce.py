@@ -177,6 +177,25 @@ def test_raport_autorow_pod_ostra_polityka(
     _sprawdz_brak_naruszen(page, bledy)
 
 
+def test_raport_slotow_autora_pod_ostra_polityka(
+    channels_live_server, admin_page: Page, dane_stron
+):
+    """Strona dla zalogowanych: pole „slot” przełącza rodzaj raportu
+    (raport_slotow/js/wybor-osoby.js, dawniej skrypt inline)."""
+    bledy = _wymus_ostra_polityke(admin_page)
+    _otworz(admin_page, channels_live_server.url + reverse("raport_slotow:index"))
+
+    slot = admin_page.locator("#id_slot")
+    slot.fill("2")
+    slot.blur()
+    expect(admin_page.locator("input[name=dzialanie][value=slot]")).to_be_checked()
+    slot.fill("")
+    slot.blur()
+    expect(admin_page.locator("input[name=dzialanie][value=wszystko]")).to_be_checked()
+
+    _sprawdz_brak_naruszen(admin_page, bledy)
+
+
 def test_polityka_naprawde_blokuje(channels_live_server, page: Page, dane_stron):
     """Kontrola samego testu: podmieniony nagłówek działa, a naruszenia trafiają
     na listę — inaczej powyższe testy przechodziłyby niezależnie od stron."""

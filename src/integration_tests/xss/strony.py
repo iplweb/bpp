@@ -249,7 +249,7 @@ STRONY_ZALOGOWANE = [
     _modul("przemapuj_prace_autora:wybierz_autora"),
     _modul("przemapuj_zrodla_pbn:lista_skasowanych_zrodel"),
     _modul("raport_slotow:index-upowaznienia"),
-    _modul("raport_slotow:index", SKRYPTY_INLINE),
+    _modul("raport_slotow:index"),
     _modul("raport_slotow:index-ewaluacja"),
     _modul("raport_slotow:lista-raport-slotow-uczelnia"),
     _modul("raport_slotow:utworz-raport-slotow-uczelnia"),
