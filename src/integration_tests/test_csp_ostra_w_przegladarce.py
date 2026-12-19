@@ -196,6 +196,71 @@ def test_raport_slotow_autora_pod_ostra_polityka(
     _sprawdz_brak_naruszen(admin_page, bledy)
 
 
+def test_deduplikator_autorow_pod_ostra_polityka(
+    channels_live_server, admin_page: Page, uczelnia
+):
+    """Scalanie duplikatu działa ze skryptu w pliku
+    (deduplikator_autorow/js/duplicate-authors.js, dawniej inline)."""
+    from django.utils import timezone
+
+    from bpp.models import Autor
+    from deduplikator_autorow.models import DuplicateCandidate, DuplicateScanRun
+
+    skan = DuplicateScanRun.objects.create(
+        status=DuplicateScanRun.Status.COMPLETED, finished_at=timezone.now()
+    )
+    glowny = baker.make(Autor, nazwisko="Cspowski", imiona="Jan")
+    duplikat = baker.make(Autor, nazwisko="Cspowski", imiona="Jan")
+    DuplicateCandidate.objects.create(
+        scan_run=skan,
+        main_autor=glowny,
+        duplicate_autor=duplikat,
+        confidence_score=85,
+        confidence_percent=0.85,
+        main_autor_name=str(glowny),
+        duplicate_autor_name=str(duplikat),
+        scan_mode="pbn",
+    )
+
+    bledy = _wymus_ostra_polityke(admin_page)
+    _otworz(
+        admin_page,
+        channels_live_server.url + reverse("deduplikator_autorow:duplicate_authors"),
+    )
+    admin_page.on("dialog", lambda dialog: dialog.accept())
+    with admin_page.expect_response(lambda r: "/scal-autorow/" in r.url) as info:
+        admin_page.locator(f"#merge-no-pbn-btn-{duplikat.pk}").click()
+    assert info.value.json()["success"] is True
+
+    _sprawdz_brak_naruszen(admin_page, bledy)
+
+
+def test_deduplikator_postep_skanu_pod_ostra_polityka(
+    channels_live_server, admin_page: Page, uczelnia
+):
+    """Skan w toku: strona odpytuje o postęp
+    (deduplikator_autorow/js/skan-postep.js, dawniej inline)."""
+    from deduplikator_autorow.models import DuplicateScanRun
+
+    DuplicateScanRun.objects.create(
+        status=DuplicateScanRun.Status.RUNNING,
+        total_authors_to_scan=10,
+        authors_scanned=3,
+    )
+    bledy = _wymus_ostra_polityke(admin_page)
+    with admin_page.expect_response(
+        lambda r: "/scan-status/" in r.url, timeout=10000
+    ) as info:
+        _otworz(
+            admin_page,
+            channels_live_server.url
+            + reverse("deduplikator_autorow:duplicate_authors"),
+        )
+    assert info.value.status == 200
+
+    _sprawdz_brak_naruszen(admin_page, bledy)
+
+
 def test_polityka_naprawde_blokuje(channels_live_server, page: Page, dane_stron):
     """Kontrola samego testu: podmieniony nagłówek działa, a naruszenia trafiają
     na listę — inaczej powyższe testy przechodziłyby niezależnie od stron."""
