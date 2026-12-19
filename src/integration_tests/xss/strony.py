@@ -177,6 +177,87 @@ STRONY_ADMINA = [
     ),
 ]
 
+
+#: Powód ``xfail_serwer`` stron modułów, które mają jeszcze skrypty inline.
+SKRYPTY_INLINE = "skrypty inline w szablonie — do przeniesienia do pliku .js"
+
+
+def _modul(nazwa_url, xfail_serwer=None):
+    """Strona modułu dla zalogowanych (poza panelem admina): nazwa = URL."""
+    return Strona(
+        nazwa_url, lambda d: reverse(nazwa_url), "admin", xfail_serwer=xfail_serwer
+    )
+
+
+#: Strony modułów dla zalogowanych spoza ``/admin/`` — tylko do testu CSP
+#: (``test_csp_bez_inline.py``), bez ładunków XSS. Strona, która ma jeszcze
+#: skrypty inline, dostaje ``xfail_serwer`` (``strict=True``): po
+#: przeniesieniu skryptów do plików test każe zdjąć oznaczenie, więc lista
+#: znanych naruszeń może się tylko kurczyć.
+STRONY_ZALOGOWANE = [
+    _modul("bpp:profil-uzytkownika"),
+    _modul("bpp:profil-edycja"),
+    _modul("bpp:profil-wybrane-publikacje"),
+    _modul("bpp:ranking_autorow_formularz"),
+    _modul("bpp:zapytanie", SKRYPTY_INLINE),
+    _modul("deduplikator_autorow:duplicate_authors", SKRYPTY_INLINE),
+    _modul("ewaluacja_dwudyscyplinowcy:index"),
+    _modul("ewaluacja_liczba_n:index", SKRYPTY_INLINE),
+    _modul("ewaluacja_liczba_n:autorzy-list", SKRYPTY_INLINE),
+    _modul("ewaluacja_liczba_n:udzialy-za-calosc-list", SKRYPTY_INLINE),
+    _modul("ewaluacja_liczba_n:weryfikuj-baze"),
+    _modul("ewaluacja_metryki:lista", SKRYPTY_INLINE),
+    _modul("ewaluacja_metryki:metryki_jednostek"),
+    _modul("ewaluacja_metryki:statystyki", SKRYPTY_INLINE),
+    _modul("ewaluacja_metryki:metryki_wydzialow"),
+    _modul("ewaluacja_optymalizacja:index", SKRYPTY_INLINE),
+    _modul("ewaluacja_optymalizacja:capacity-analysis-list"),
+    _modul("ewaluacja_optymalizacja:discipline-comparison"),
+    _modul("ewaluacja_optymalizacja:database-verification"),
+    _modul("ewaluacja_optymalizacja:discipline-swap-list", SKRYPTY_INLINE),
+    _modul("ewaluacja_optymalizacja:evaluation-browser", SKRYPTY_INLINE),
+    _modul("ewaluacja_optymalizuj_publikacje:index", SKRYPTY_INLINE),
+    _modul("import_dyscyplin:index"),
+    _modul("import_dyscyplin:create"),
+    _modul("importer_autorow_pbn:main"),
+    _modul("importer_publikacji:index", SKRYPTY_INLINE),
+    _modul("importer_publikacji:sessions", SKRYPTY_INLINE),
+    _modul("importer_publikacji:wiele-doi", SKRYPTY_INLINE),
+    _modul("import_list_if:index"),
+    _modul("import_list_if:new"),
+    _modul("import_list_ministerialnych:index"),
+    _modul("import_list_ministerialnych:utworz-import"),
+    _modul("import_polon:index"),
+    _modul("import_polon:utworz-import"),
+    _modul("import_polon:index-absencji"),
+    _modul("import_polon:utworz-import-absencji"),
+    _modul("import_pracownikow:index", SKRYPTY_INLINE),
+    _modul("import_pracownikow:new", SKRYPTY_INLINE),
+    _modul("import_punktacji_zrodel:index"),
+    _modul("import_punktacji_zrodel:new"),
+    _modul("komparator_pbn:main"),
+    _modul("komparator_pbn_udzialy:list"),
+    _modul("komparator_publikacji_pbn:comparison_list", SKRYPTY_INLINE),
+    _modul("pbn_komparator_zrodel:list"),
+    _modul("pbn_komparator_zrodel:dyscypliny_list"),
+    _modul("nowe_raporty:index"),
+    _modul("oswiadczenia:wydruk"),
+    _modul("pbn_downloader_app:main", SKRYPTY_INLINE),
+    _modul("pbn_import:dashboard", SKRYPTY_INLINE),
+    _modul("pbn_export_queue:export-queue-list", SKRYPTY_INLINE),
+    _modul("pbn_wysylka_oswiadczen:main", SKRYPTY_INLINE),
+    _modul("przemapuj_prace_autora:wybierz_autora"),
+    _modul("przemapuj_zrodla_pbn:lista_skasowanych_zrodel"),
+    _modul("raport_slotow:index-upowaznienia"),
+    _modul("raport_slotow:index"),
+    _modul("raport_slotow:index-ewaluacja"),
+    _modul("raport_slotow:lista-raport-slotow-uczelnia"),
+    _modul("raport_slotow:utworz-raport-slotow-uczelnia"),
+    _modul("raport_slotow:raport-slotow-zerowy-parametry"),
+    _modul("deduplikator_publikacji:duplicate_publications"),
+    _modul("deduplikator_zrodel:duplicate_sources"),
+]
+
 STRONY = STRONY_PUBLICZNE + STRONY_ADMINA
 
 

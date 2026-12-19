@@ -29,11 +29,13 @@ def test_lista_redirect_gdy_brak_uczelni(admin_client):
 
 
 @pytest.mark.django_db
-def test_lista_ok_gdy_uczelnia_zmapowana(admin_client, settings):
+def test_lista_ok_gdy_uczelnia_zmapowana(admin_client, admin_user, settings):
     """Uczelnia zmapowana na host klienta → lista działa (200)."""
     u = baker.make(Uczelnia)
     baker.make(Uczelnia)  # druga, ale host wskazuje na u
     host = ustaw_biezaca_uczelnie(u, settings)
+    # Pusta lista przekierowałaby na formularz nowego importu.
+    baker.make(ImportPracownikow, owner=admin_user, uczelnia=u)
     resp = admin_client.get(reverse("import_pracownikow:index"), HTTP_HOST=host)
     assert resp.status_code == 200
 

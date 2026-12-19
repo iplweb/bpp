@@ -542,7 +542,7 @@
                     "kafle_blask_kolor",
                 ],
             },
-            { tytul: "Liczniki na stronie głównej", pola: ["liczniki_styl"] },
+            { tytul: "Liczniki na stronie głównej", pola: ["liczniki_styl", "liczniki_animacja"] },
             { tytul: "Importer publikacji", pola: ["importer_przyciski"] },
         ],
         szczegoly: [

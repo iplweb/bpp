@@ -39,6 +39,7 @@ from bpp.models import (
     Wydawnictwo_Ciagle_Autor,
     Wydawnictwo_Zwarte_Autor,
 )
+from bpp.views.mixins import PrzekierujGdyPustaListaMixin
 from import_common.exceptions import (
     BadNoOfSheetsException,
     HeaderNotFoundException,
@@ -195,7 +196,12 @@ def oznacz_przepiecie_prac(rows, parent):
     return rows
 
 
-class ListaImportowView(GroupRequiredMixin, WymagajUczelniZRequestuMixin, ListView):
+class ListaImportowView(
+    PrzekierujGdyPustaListaMixin,
+    GroupRequiredMixin,
+    WymagajUczelniZRequestuMixin,
+    ListView,
+):
     """Lista importów bieżącego użytkownika (w zakresie bieżącej uczelni).
 
     Dawniej long_running.LongRunningOperationsView. Teraz zwykły owner-scoped
@@ -207,6 +213,7 @@ class ListaImportowView(GroupRequiredMixin, WymagajUczelniZRequestuMixin, ListVi
     group_required = GROUP_REQUIRED
     model = ImportPracownikow
     template_name = "import_pracownikow/importpracownikow_list.html"
+    url_gdy_pusta = "import_pracownikow:new"
 
     def get_queryset(self):
         return (
