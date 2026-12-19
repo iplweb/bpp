@@ -366,3 +366,160 @@ def test_krotkie_streszczenie_bez_jezyka_nie_jest_zastepowane(
     assert wiersz.status == BRAK_W_BPP
     zastosuj(rekord, w, [wiersz.wartosc_wyboru])
     assert rekord.streszczenia.count() == 2
+
+
+# --- Czwarta runda (recenzja Codex, gpt-6.3-astra xhigh) ---------------------
+
+
+def test_indeks_gorny_nie_zmienia_liczb():
+    assert (
+        streszczenie_bez_jats(
+            "<jats:p>10<jats:sup>3</jats:sup> CFU/mL, 10<jats:sup>−6</jats:sup> M, "
+            "Ca<jats:sup>2+</jats:sup>, ref<jats:sup>a</jats:sup>, "
+            "CO<jats:sub>2</jats:sub></jats:p>"
+        )
+        == "10³ CFU/mL, 10⁻⁶ M, Ca²⁺, ref^(a), CO2"
+    )
+
+
+@pytest.mark.parametrize(
+    "jats",
+    [
+        "<jats:sec><jats:title>Abstract</jats:title><jats:p>Same text.</jats:p>"
+        "</jats:sec>",
+        "<jats:title><jats:bold>Abstract</jats:bold></jats:title>"
+        "<jats:p>Same text.</jats:p>",
+    ],
+)
+def test_naglowek_abstract_w_sekcji_i_pogrubiony(jats):
+    assert streszczenie_bez_jats(jats) == "Same text."
+
+
+def test_puste_po_zdjeciu_znacznikow_nie_zastepuje_streszczenia(
+    rekord, uczelnia, angielski
+):
+    rekord.streszczenia.create(streszczenie=TEKST_EN)
+
+    w = _wiersze(
+        rekord,
+        uczelnia,
+        abstracts={"eng": "<jats:title>Abstract</jats:title><jats:p> </jats:p>"},
+    )
+
+    assert [(x.klucz, x.status) for x in w] == [("streszczenie-bpp-0", BRAK_W_ZRODLE)]
+
+
+def test_rumunski_nie_jest_rosyjskim(rekord, uczelnia, angielski):
+    """Wykryty kod „ro” nie może trafić na „ros.” (dopasowanie po początku
+    skrótu) — rumuńskie streszczenie nie zostaje zastąpione rosyjskim."""
+    rosyjski = Jezyk.objects.get(skrot="ros.")
+    rosyjski.pbn_uid = baker.make("pbn_api.Language", code="rus")
+    rosyjski.save()
+    rumunskie = (
+        "Adulții tratați pentru malignități hematologice pot prezenta simptome "
+        "semnificative de stres posttraumatic în timpul tratamentului intensiv. "
+        "Am efectuat o analiză sistematică pentru a estima prevalența acestora."
+    )
+    rekord.streszczenia.create(streszczenie=rumunskie)
+    rosyjskie = (
+        "Взрослые, получающие лечение по поводу гематологических "
+        "злокачественных новообразований, могут испытывать симптомы стресса."
+    )
+
+    w = {x.klucz: x for x in _wiersze(rekord, uczelnia, abstracts={"rus": rosyjskie})}
+
+    assert w["streszczenie-0"].status == BRAK_W_BPP
+    assert not w["streszczenie-0"].zastepuje
+    assert w["streszczenie-bpp-0"].status == BRAK_W_ZRODLE
+
+
+def test_ten_sam_tekst_ma_pierwszenstwo_przed_jezykiem(rekord, uczelnia, angielski):
+    """BPP: A bez języka. PBN: najpierw angielskie B, potem A. A paruje się
+    z identycznym A, nie z B po języku — niezależnie od kolejności."""
+    polski = Jezyk.objects.get(skrot="pol.")
+    from pbn_api.models import Language
+
+    polski.pbn_uid = Language.objects.filter(code="pol").first() or baker.make(
+        Language, code="pol"
+    )
+    polski.save()
+    rekord.streszczenia.create(streszczenie=TEKST_EN)
+    inne = TEKST_EN.replace("adult patients", "older adult patients")
+
+    w = {
+        x.klucz: x
+        for x in _wiersze(rekord, uczelnia, abstracts={"eng": inne, "pol": TEKST_EN})
+    }
+
+    assert w["streszczenie-0"].status == BRAK_W_BPP
+    assert not w["streszczenie-0"].zastepuje
+    assert w["streszczenie-1"].status == ZGODNE
+    assert "streszczenie-bpp-0" not in w
+
+
+def test_akapity_html_i_jats_to_ten_sam_tekst(rekord, uczelnia, angielski):
+    pierwsze, drugie = TEKST_EN.split(" We conducted")
+    rekord.streszczenia.create(
+        streszczenie=f"<p>{pierwsze}</p><p>We conducted{drugie}</p>",
+        jezyk_streszczenia=angielski,
+    )
+
+    w = _wiersze(
+        rekord,
+        uczelnia,
+        abstracts={
+            "eng": f"<jats:p>{pierwsze}</jats:p><jats:p>We conducted{drugie}</jats:p>"
+        },
+    )
+
+    assert [(x.klucz, x.status) for x in w] == [("streszczenie-0", ZGODNE)]
+
+
+def test_kolumna_bpp_pokazuje_tekst_rekordu(rekord, uczelnia, angielski):
+    rekord.streszczenia.create(streszczenie=JATS_EN, jezyk_streszczenia=angielski)
+
+    (wiersz,) = _wiersze(rekord, uczelnia, abstracts={"eng": TEKST_EN})
+
+    assert wiersz.status == ZGODNE
+    assert "<jats:p>" in wiersz.bpp
+
+
+def test_ustaw_jezyk_nie_trafia_w_inne_streszczenie(rekord, uczelnia, angielski):
+    """Podgląd: „ustaw język” dla streszczenia X. Ktoś je kasuje i wpisuje
+    nowe o tym samym tekście — stare zatwierdzenie go nie rusza."""
+    stare = rekord.streszczenia.create(streszczenie=TEKST_EN)
+    (wiersz,) = _wiersze(rekord, uczelnia, abstracts={"eng": TEKST_EN})
+    assert wiersz.porzadkuje
+
+    stare.delete()
+    nowe = rekord.streszczenia.create(streszczenie=TEKST_EN)
+    zastosuj(
+        rekord,
+        _wiersze(rekord, uczelnia, abstracts={"eng": TEKST_EN}),
+        [wiersz.wartosc_wyboru],
+    )
+
+    nowe.refresh_from_db()
+    assert nowe.jezyk_streszczenia is None
+
+
+def test_zmiana_akapitow_po_podgladzie_nie_jest_nadpisana(rekord, uczelnia, angielski):
+    stare = rekord.streszczenia.create(
+        streszczenie=TEKST_EN.replace("adult patients", "older adult patients")
+    )
+    (wiersz,) = [
+        x
+        for x in _wiersze(rekord, uczelnia, abstracts={"eng": TEKST_EN})
+        if x.klucz == "streszczenie-0"
+    ]
+    assert wiersz.zastepuje
+
+    poprawione = stare.streszczenie.replace(" We conducted", "\n\nWe conducted")
+    rekord.streszczenia.filter(pk=stare.pk).update(streszczenie=poprawione)
+    zastosuj(
+        rekord,
+        _wiersze(rekord, uczelnia, abstracts={"eng": TEKST_EN}),
+        [wiersz.wartosc_wyboru],
+    )
+
+    assert rekord.streszczenia.get(pk=stare.pk).streszczenie == poprawione

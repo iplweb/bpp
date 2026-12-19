@@ -543,11 +543,32 @@ def _escape_bare_angle_brackets(text):
 # wysyłce do PBN i przy porównaniu. Nagłówek „Abstract” na początku jest zbędny
 # (to tylko podpis sekcji); nagłówki części streszczenia strukturalnego
 # („Background”, „Methods”) zostają jako osobne akapity.
+# Nagłówek może stać w otwierającej sekcji (``<jats:sec><jats:title>…``)
+# i być sformatowany (``<jats:title><jats:bold>Abstract</jats:bold>…``).
 _JATS_NAGLOWEK_RE = re.compile(
-    r"^\s*<(?:jats:)?title\b[^<>]*>\s*(?:abstract|summary|streszczenie)\s*[.:]?\s*"
-    r"</(?:jats:)?title\s*>",
+    r"^\s*(?:<(?:jats:)?sec\b[^<>]*>\s*)?<(?:jats:)?title\b[^<>]*>\s*"
+    r"(?:<[a-zA-Z][^<>]*>\s*)*(?:abstract|summary|streszczenie)\s*[.:]?\s*"
+    r"(?:</[a-zA-Z][^<>]*>\s*)*</(?:jats:)?title\s*>",
     re.IGNORECASE,
 )
+# Indeks górny: bez niego „10<sup>3</sup>” zmieniłoby się w „103”.
+_JATS_INDEKS_GORNY_RE = re.compile(
+    r"<(?:jats:)?sup\b[^<>]*>(.*?)</(?:jats:)?sup\s*>", re.IGNORECASE | re.DOTALL
+)
+_ZNAKI_INDEKSU_GORNEGO = str.maketrans("0123456789+-\u2212=()", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁻⁼⁽⁾")
+
+
+def _indeks_gorny(m):
+    """``10<sup>3</sup>`` → ``10³``, ``Ca<sup>2+</sup>`` → ``Ca²⁺``; inna
+    zawartość (litery, przypisy) → ``^(a)``."""
+    tresc = "".join(html.unescape(_WELL_FORMED_TAG_RE.sub("", m.group(1))).split())
+    if not tresc:
+        return ""
+    if all(z in "0123456789+-\u2212=()" for z in tresc):
+        return tresc.translate(_ZNAKI_INDEKSU_GORNEGO)
+    return f"^({tresc})"
+
+
 _JATS_KONIEC_AKAPITU_RE = re.compile(
     r"</(?:jats:)?(?:p|title|sec)\s*>|<(?:jats:)?(?:break|br)\s*/?>", re.IGNORECASE
 )
@@ -557,13 +578,15 @@ def streszczenie_bez_jats(tekst):
     """Streszczenie w JATS (z CrossRef) jako czysty tekst: bez znaczników,
     z encjami zamienionymi na znaki, akapity rozdzielone pustą linią.
 
-    Tekst bez znaczników ``<jats:…>`` zwracany jest bez zmian — np.
+    Indeks górny zapisywany jest znakami w indeksie górnym (``10³``), żeby
+    nie zmienić liczb. Tekst bez znaczników ``<jats:…>`` zwracany jest bez zmian — np.
     streszczenia z PBN z zakodowanym HTML-em mają wrócić do PBN takie, jakie
     przyszły. Usuwane są tylko poprawne, domknięte znaczniki — „p <0,05” czy
     „<30 IU/dL” w treści zostają (ta sama reguła co przy wyświetlaniu)."""
     if not tekst or "<jats:" not in str(tekst):
         return tekst
     tekst = _JATS_NAGLOWEK_RE.sub("", str(tekst))
+    tekst = _JATS_INDEKS_GORNY_RE.sub(_indeks_gorny, tekst)
     tekst = _JATS_KONIEC_AKAPITU_RE.sub("\n\n", tekst)
     tekst = html.unescape(_WELL_FORMED_TAG_RE.sub("", tekst))
     akapity = (" ".join(a.split()) for a in re.split(r"\n\s*\n", tekst))

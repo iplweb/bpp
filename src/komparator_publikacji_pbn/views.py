@@ -330,11 +330,21 @@ class PublicationComparisonView(ListView):
                 znajdz_jezyk=self._jezyk_dla_kodu,
             )
             # Opcje porządkujące przy zgodnych polach (FD#739) nie są
-            # różnicą — strzałka „ustaw jak w PBN” ich nie przenosi.
+            # różnicą — strzałka „ustaw jak w PBN” ich nie przenosi. Nie
+            # zastępuje też streszczeń: strzałka przenosi wszystkie wiersze
+            # pola naraz, a lista bywa policzona wcześniej — zastąpienie
+            # robi redaktor na ekranie „Wzbogać z PBN”, gdzie widzi, co i czym.
             do_przeniesienia = [
-                w for w in wiersze if w.mozna_przeniesc and not w.porzadkuje
+                w
+                for w in wiersze
+                if w.mozna_przeniesc and not w.porzadkuje and not w.zastepuje
             ]
-            if not do_przeniesienia:
+            if any(w.mozna_przeniesc and w.zastepuje for w in wiersze):
+                roznica["bez_strzalki"] = (
+                    "Streszczenie w BPP nie ma określonego języka — zastąpisz je "
+                    "wersją z PBN na ekranie „Wzbogać z PBN” w formularzu rekordu."
+                )
+            elif not do_przeniesienia:
                 roznica["bez_strzalki"] = self._czemu_bez_strzalki(wiersze)
             if do_przeniesienia:
                 roznica["strzalka"] = {

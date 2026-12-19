@@ -87,6 +87,11 @@ class Wiersz:
         return hashlib.sha1(tresc.encode(), usedforsecurity=False).hexdigest()[:12]
 
     @property
+    def zastepuje(self):
+        """Przeniesienie zastępuje istniejące streszczenie (FD#739)."""
+        return self.operacja.startswith("zastap:")
+
+    @property
     def wartosc_wyboru(self):
         return f"{self.klucz}:{self.token}"
 
@@ -424,7 +429,9 @@ def _streszczenia_zrodla(publikacja):
             (a.get("text"), a.get("language"))
             for a in _build_abstracts_list(publikacja)
         ]
-    return [(reguly.odstepy(t), kod) for t, kod in pary if reguly.tekst(t)]
+    # Puste po zdjęciu znaczników (np. sam nagłówek „Abstract”) — pomijamy:
+    # nie może zastąpić pełnego streszczenia w BPP (FD#739).
+    return [(reguly.odstepy(t), kod) for t, kod in pary if t and _tekst_streszczenia(t)]
 
 
 def _tekst_streszczenia(tekst):
@@ -433,18 +440,33 @@ def _tekst_streszczenia(tekst):
     return reguly.tekst(streszczenie_bez_jats(tekst))
 
 
+def _klucz_porownania(tekst):
+    """Tekst streszczenia do porównania: bez znaczników i bez odstępów —
+    ``<p>A.</p><p>B.</p>`` i to samo w JATS to ten sam tekst (FD#739)."""
+    return "".join(_tekst_streszczenia(tekst).split())
+
+
+def _skrot(tekst):
+    return hashlib.sha1(str(tekst).encode(), usedforsecurity=False).hexdigest()[:12]
+
+
 #: Streszczenia w BPP krótszego niż to nie uznajemy za odpowiednik po
 #: wykrytym języku — wykrywanie na kilku słowach (terminy, nazwy własne,
 #: skróty) bywa przypadkowe, a od wyniku zależy, czy zostanie zastąpione.
 MINIMALNA_DLUGOSC_DO_WYKRYCIA_JEZYKA = 100
 
 
-def _wykryj_jezyk(tekst, znajdz_jezyk):
-    """Język BPP streszczenia wykryty z treści albo ``None``."""
+def _wykryj_jezyk(tekst):
+    """Język BPP streszczenia wykryty z treści albo ``None``.
+
+    Kod z detektora dopasowujemy ŚCIŚLE (kod CrossRef, BCP 47, kod ISO języka
+    PBN) — bez dopasowania po początku skrótu, które z „ro” (rumuński) robi
+    „ros.”, a z „hi” (hindi) „hiszp.”."""
+    from bpp.models import Jezyk
+
     from ..views.helpers import jezyk_tekstu
 
-    kod = jezyk_tekstu(_tekst_streszczenia(tekst))
-    return znajdz_jezyk(kod) if kod else None
+    return Jezyk.dla_kodu(jezyk_tekstu(_tekst_streszczenia(tekst)))
 
 
 @dataclass
@@ -457,14 +479,13 @@ class _Streszczenie:
 class _StreszczeniaRekordu:
     """Streszczenia rekordu; każde dopasowane do streszczenia ze źródła raz."""
 
-    def __init__(self, rekord, znajdz_jezyk):
+    def __init__(self, rekord):
         self.wszystkie = [
             _Streszczenie(s.pk, s.streszczenie, s.jezyk_streszczenia_id)
             for s in rekord.streszczenia.all()
             if reguly.tekst(s.streszczenie)
         ]
         self.wolne = list(range(len(self.wszystkie)))
-        self._znajdz_jezyk = znajdz_jezyk
         self._wykryte = {}
 
     def _wez(self, warunek):
@@ -477,8 +498,8 @@ class _StreszczeniaRekordu:
     def o_tekscie(self, tekst):
         """Streszczenie o tym samym tekście — znaczniki JATS i nagłówek
         „Abstract” bez znaczenia (FD#739)."""
-        norm = _tekst_streszczenia(tekst)
-        return self._wez(lambda s: _tekst_streszczenia(s.tekst) == norm)
+        norm = _klucz_porownania(tekst)
+        return self._wez(lambda s: _klucz_porownania(s.tekst) == norm)
 
     def w_jezyku(self, jezyk, kod):
         """Streszczenie rekordu w języku streszczenia ze źródła. Źródło bez
@@ -504,7 +525,7 @@ class _StreszczeniaRekordu:
                 len(_tekst_streszczenia(s.tekst))
                 >= MINIMALNA_DLUGOSC_DO_WYKRYCIA_JEZYKA
             ):
-                jezyk = _wykryj_jezyk(s.tekst, self._znajdz_jezyk)
+                jezyk = _wykryj_jezyk(s.tekst)
             self._wykryte[s.pk] = jezyk.pk if jezyk is not None else None
         return self._wykryte[s.pk]
 
@@ -524,10 +545,14 @@ def _wiersze_streszczen(rekord, publikacja, znajdz_jezyk):
     (FD#739): odpowiednik bez określonego języka jest zastępowany."""
     if not hasattr(rekord, "streszczenia"):
         return
-    obecne = _StreszczeniaRekordu(rekord, znajdz_jezyk)
-    for nr, (tekst, kod) in enumerate(_streszczenia_zrodla(publikacja)):
+    obecne = _StreszczeniaRekordu(rekord)
+    zrodla = _streszczenia_zrodla(publikacja)
+    # Najpierw WSZYSTKIE pary o tym samym tekście, dopiero potem parowanie po
+    # języku — inaczej wynik zależałby od kolejności streszczeń w źródle.
+    takie_same = [obecne.o_tekscie(tekst) for tekst, _kod in zrodla]
+    for nr, (tekst, kod) in enumerate(zrodla):
         jezyk = znajdz_jezyk(kod) if kod else None
-        yield _wiersz_streszczenia(nr, tekst, kod, jezyk, obecne, znajdz_jezyk)
+        yield _wiersz_streszczenia(nr, tekst, kod, jezyk, obecne, takie_same[nr])
     for nr, tekst in enumerate(obecne.niedopasowane()):
         yield Wiersz(
             klucz=f"streszczenie-bpp-{nr}",
@@ -537,7 +562,7 @@ def _wiersze_streszczen(rekord, publikacja, znajdz_jezyk):
         )
 
 
-def _wiersz_streszczenia(nr, tekst, kod, jezyk, obecne, znajdz_jezyk):
+def _wiersz_streszczenia(nr, tekst, kod, jezyk, obecne, taki_sam):
     nazwa_jezyka = str(jezyk) if jezyk is not None else (kod or "")
     wiersz = Wiersz(
         klucz=f"streszczenie-{nr}",
@@ -549,10 +574,9 @@ def _wiersz_streszczenia(nr, tekst, kod, jezyk, obecne, znajdz_jezyk):
     )
     # Język, w którym streszczenie ze źródła trafi do BPP: podany przez
     # źródło, a gdy go nie podaje (CrossRef) — wykryty z treści.
-    docelowy = jezyk if kod else _wykryj_jezyk(tekst, znajdz_jezyk)
-    odpowiednik = obecne.o_tekscie(tekst)
-    if odpowiednik is not None:
-        return _porzadkowanie_streszczenia(wiersz, odpowiednik, docelowy)
+    docelowy = jezyk if kod else _wykryj_jezyk(tekst)
+    if taki_sam is not None:
+        return _porzadkowanie_streszczenia(wiersz, taki_sam, docelowy)
 
     # Źródło bez języka (CrossRef): odpowiednika szukamy najpierw w języku
     # wykrytym z treści, potem jak dotąd (jedyne streszczenie rekordu).
@@ -572,7 +596,9 @@ def _wiersz_streszczenia(nr, tekst, kod, jezyk, obecne, znajdz_jezyk):
         and obecne.wykryty_jezyk(odpowiednik) == docelowy.pk
     ):
         zastap = odpowiednik.pk
-        wiersz.operacja = f"zastap:{zastap}"
+        # Do tokenu: które streszczenie, jaki język i pełny tekst w BPP (także
+        # podział na akapity, którego ``bpp`` po ujednoliceniu nie pokazuje).
+        wiersz.operacja = f"zastap:{zastap}:{docelowy.pk}:{_skrot(odpowiednik.tekst)}"
         wiersz.uwaga = (
             "W BPP to streszczenie nie ma określonego języka. Przeniesienie "
             f"zastąpi je streszczeniem ze źródła i ustawi mu język „{docelowy}”."
@@ -601,9 +627,12 @@ def _porzadkowanie_streszczenia(wiersz, odpowiednik, docelowy):
     """Rekord ma streszczenie o tym samym tekście (wiersz zgodny). FD#739:
     gdy nie ma ono języka, przeniesienie go ustawia — tekst z BPP zostaje
     bez zmian (także znaczniki JATS; zdejmuje je wysyłka do PBN)."""
+    # Kolumna „Rekord w BPP” — prawdziwy tekst rekordu (np. ze znacznikami
+    # JATS), nie tekst ze źródła.
+    wiersz.bpp = reguly.odstepy(odpowiednik.tekst)
     if odpowiednik.jezyk_id is not None or docelowy is None:
         return wiersz
-    wiersz.bpp = reguly.odstepy(odpowiednik.tekst)
+    wiersz.operacja = f"jezyk:{odpowiednik.pk}:{docelowy.pk}"
     wiersz.uwaga = (
         "W BPP to streszczenie ma ten sam tekst, ale bez określonego języka. "
         f"Przeniesienie ustawi mu język „{docelowy}”."

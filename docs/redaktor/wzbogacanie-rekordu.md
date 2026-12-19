@@ -87,7 +87,8 @@ wracasz do porównania i widzisz stan po zmianie.
   Znaczniki (np. `<jats:p>` w streszczeniach z CrossRef) i nagłówek
   „Abstract” nie mają znaczenia przy porównaniu tekstu. W BPP streszczenie
   z CrossRef zostaje takie, jak w CrossRef; znaczniki JATS są usuwane
-  dopiero przy wysyłce do PBN.
+  dopiero przy wysyłce do PBN (indeks górny zostaje zapisany jako znaki
+  w indeksie górnym, np. „10³”, żeby nie zmienić liczb).
   Wyjątki dla streszczenia w rekordzie **bez określonego języka** (typowo
   skopiowanego wcześniej z CrossRef):
 
@@ -102,6 +103,10 @@ wracasz do porównania i widzisz stan po zmianie.
     angielskie) zostaje bez zmian, podobnie jak bardzo krótkie (poniżej
     ok. 100 znaków), którego języka nie da się wiarygodnie rozpoznać —
     przeniesienie dodaje wtedy streszczenie ze źródła obok.
+
+    Zastąpienie streszczenia robi się tylko na tym ekranie — strzałka
+    „← ustaw” w komparatorze publikacji PBN streszczenia bez języka nie
+    zastępuje, tylko odsyła tutaj.
 - **OpenAccess: data udostępnienia** to jeden wiersz dla pełnej daty
   albo samego miesiąca i roku (np. „11.2026”), zależnie od tego, co podaje
   PBN. Przeniesienie ustawia tę postać, którą ma PBN, a drugą czyści —
