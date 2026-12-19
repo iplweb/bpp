@@ -173,7 +173,8 @@ class IndexView(ImporterPermissionMixin, View):
 
     ``?provider=`` (opcjonalnie z ``?identifier=``) jest zachowane wstecznie
     kompatybilnie — używają go istniejące linki z adminowych list zmian
-    (Wydawnictwo_Ciagle/Zwarte „Dodaj z CrossRef API") oraz przycisk
+    (menu przy „Dodaj …” na listach Wydawnictwo_Ciagle/Zwarte, przekierowania
+    dawnego „Pobierz z CrossRef”) oraz przycisk
     „Użyj importera" w adminie Zgłoszeń Publikacji. Kafle na stronie
     głównej celują w ten sam parametr, więc kliknięcie kafla renderuje
     dokładnie tę samą stronę co bezpośredni deep-link/refresh/Back.

@@ -1,12 +1,11 @@
 {% extends "admin/bpp/change_list_with_dyncol.html" %}
-{% load i18n %}
 
+{# Całe object-tools od nowa (bez block.super), żeby zamiast zwykłego #}
+{# „Dodaj …” z Grappelli był przycisk z menu importera publikacji. #}
 {% block object-tools-items %}
-    {{ block.super }}
+    {% include "admin/import_export/change_list_export_item.html" %}
     {% if has_add_permission %}
-        <li><a href="{% url 'importer_publikacji:index' %}?provider=CrossRef"
-               class="grp-add-link">
-            Dodaj z CrossRef API
-        </a></li>
+        {% include "admin/bpp/_przycisk_dodaj_z_importerem.html" %}
     {% endif %}
+    {% include "admin/bpp/_dyncol_przycisk.html" %}
 {% endblock %}

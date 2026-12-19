@@ -5,7 +5,7 @@ Ekran (``…/pobierz-z-crossref/``, ``…/pobierz-z-crossref-pbn/``) i formularz
 przekierowują do importera na źródle CrossRef, z DOI z adresu.
 """
 
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 import pytest
 from django.urls import NoReverseMatch, reverse
@@ -112,16 +112,62 @@ def test_przekierowanie_otwiera_importer_z_wpisanym_doi(importer_client, importe
     assert f'value="{DOI}"' in tresc
 
 
+def _object_tools(client, nazwa, **params):
+    tresc = client.get(reverse(f"admin:bpp_{nazwa}_changelist"), params)
+    tresc = tresc.content.decode()
+    poczatek = tresc.index('<ul class="grp-object-tools">')
+    return tresc[poczatek : tresc.index("</ul>", poczatek)]
+
+
 @pytest.mark.django_db
 @pytest.mark.parametrize("nazwa", MODELE)
-def test_przycisk_dodaj_z_crossref_otwiera_importer(admin_client, nazwa):
-    tresc = admin_client.get(reverse(f"admin:bpp_{nazwa}_changelist")).content
-    tresc = tresc.decode()
+def test_przycisk_dodaj_ma_menu_z_kafelkami_importera(admin_client, nazwa):
+    from importer_publikacji.providers import get_providers_metadata
 
-    adres = reverse("importer_publikacji:index") + "?provider=CrossRef"
-    assert f'href="{adres}"' in tresc
-    assert "Dodaj z CrossRef API" in tresc
-    assert "pobierz-z-crossref" not in tresc
+    narzedzia = _object_tools(admin_client, nazwa)
+
+    # Napis „Dodaj …” dalej otwiera pusty formularz.
+    assert f'href="{reverse(f"admin:bpp_{nazwa}_add")}"' in narzedzia
+    assert "bpp-dodaj-split__strzalka" in narzedzia
+    index = reverse("importer_publikacji:index")
+    for p in get_providers_metadata().values():
+        adres = index + "?" + urlencode({"provider": p["name"]})
+        assert f'href="{adres}"' in narzedzia
+    assert f'href="{reverse("importer_publikacji:wiele-doi")}"' in narzedzia
+    # CrossRef pierwszy, jak na stronie importera; osobnego przycisku już nie ma.
+    assert narzedzia.index("provider=CrossRef") < narzedzia.index("provider=PBN")
+    assert "Dodaj z CrossRef API" not in narzedzia
+    assert "pobierz-z-crossref" not in narzedzia
+    # Eksport i „Kolumny” zostały na swoich miejscach.
+    assert "export_link" in narzedzia
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("nazwa", MODELE)
+def test_bez_dostepu_do_importera_sam_przycisk_dodaj(client, nazwa):
+    from django.contrib.auth.models import Permission
+    from model_bakery import baker
+
+    redaktor = baker.make("bpp.BppUser", is_staff=True)
+    redaktor.user_permissions.add(
+        *Permission.objects.filter(
+            content_type__app_label="bpp",
+            codename__in=(f"view_{nazwa}", f"add_{nazwa}"),
+        )
+    )
+    client.force_login(redaktor)
+
+    narzedzia = _object_tools(client, nazwa)
+
+    assert f'href="{reverse(f"admin:bpp_{nazwa}_add")}"' in narzedzia
+    assert "bpp-dodaj-menu" not in narzedzia
+
+
+@pytest.mark.django_db
+def test_w_okienku_popup_bez_menu_importera(admin_client):
+    narzedzia = _object_tools(admin_client, "wydawnictwo_ciagle", _popup="1")
+
+    assert "bpp-dodaj-menu" not in narzedzia
 
 
 @pytest.mark.parametrize(

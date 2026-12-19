@@ -27,7 +27,6 @@ ul.grp-object-tools li a {
 /* bez ikony miały z lewej pustą dziurę.                                    */
 ul.grp-object-tools li a[href*="/add/"],
 ul.grp-object-tools li a[href*="/export/"],
-ul.grp-object-tools li a[href*="provider=CrossRef"],
 ul.grp-object-tools li a[href*="/history/"],
 ul.grp-object-tools li a[href*="_autor/"],
 ul.grp-object-tools li a[href$="/change/"],
@@ -72,14 +71,125 @@ ul.grp-object-tools li a[href*="/export/"]::before {
     font-size: 16px;
 }
 
-/* „Dodaj z CrossRef API” (importer publikacji) - 📄 */
-ul.grp-object-tools li a[href*="provider=CrossRef"]::before {
-    content: "📄";
+/* Przycisk „Dodaj …” z menu importera publikacji (listy wydawnictw):     */
+/* napis otwiera formularz, strzałka obok rozwija kafelki importera.       */
+/* Szablon: admin/bpp/_przycisk_dodaj_z_importerem.html.                    */
+/* Grappelli czyści floaty przez `overflow: hidden` na liście przycisków,  */
+/* co ucina rozwinięte menu; tu clearfix zamiast przycinania.               */
+ul.grp-object-tools:has(li.bpp-dodaj-split) {
+    overflow: visible;
+}
+
+ul.grp-object-tools:has(li.bpp-dodaj-split)::after {
+    content: "";
+    display: table;
+    clear: both;
+}
+
+ul.grp-object-tools li.bpp-dodaj-split {
+    position: relative;
+    display: inline-flex;
+    align-items: stretch;
+}
+
+ul.grp-object-tools li.bpp-dodaj-split a.grp-add-link {
+    border-top-right-radius: 0 !important;
+    border-bottom-right-radius: 0 !important;
+}
+
+ul.grp-object-tools li.bpp-dodaj-split a.bpp-dodaj-split__strzalka {
+    padding: 5px 10px !important;
+    margin-left: 1px;
+    border-top-left-radius: 0 !important;
+    border-bottom-left-radius: 0 !important;
+}
+
+/* Strzałka ma klasę grp-add-link (kolory motywów jak „Dodaj”), ale bez    */
+/* ikony „+” ze spritesheetu Grappelli w domyślnym wyglądzie.               */
+ul.grp-object-tools li.bpp-dodaj-split a.bpp-dodaj-split__strzalka.grp-add-link {
+    background: linear-gradient(
+        var(--grp-object-tools-add-gradient-from),
+        var(--grp-object-tools-add-background-color)
+    );
+}
+
+ul.grp-object-tools li.bpp-dodaj-split a.bpp-dodaj-split__strzalka.grp-add-link:hover {
+    background: linear-gradient(
+        var(--grp-object-tools-background-color-hover),
+        var(--grp-form-button-background-color)
+    );
+}
+
+.bpp-dodaj-split__sr {
     position: absolute;
-    left: 8px;
-    top: 50%;
-    transform: translateY(-50%);
-    font-size: 16px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+ul.grp-object-tools li.bpp-dodaj-split .bpp-dodaj-menu {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    z-index: 1000;
+    width: 380px;
+    max-width: 90vw;
+    margin-top: 4px;
+    padding: 6px 0;
+    background: #fff;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+    text-align: left;
+}
+
+ul.grp-object-tools li.bpp-dodaj-split .bpp-dodaj-menu[hidden] {
+    display: none;
+}
+
+ul.grp-object-tools li.bpp-dodaj-split .bpp-dodaj-menu__naglowek {
+    margin: 0;
+    padding: 4px 14px 6px;
+    color: #555;
+    font-size: 12px;
+}
+
+/* Pozycje menu to linki wewnątrz `ul.grp-object-tools li`, więc łapią      */
+/* przyciskowe style motywów (tło, ramka, ikony) - tu je cofamy.            */
+ul.grp-object-tools li.bpp-dodaj-split .bpp-dodaj-menu a.bpp-dodaj-menu__pozycja,
+ul.grp-object-tools li.bpp-dodaj-split .bpp-dodaj-menu a.bpp-dodaj-menu__pozycja:hover,
+ul.grp-object-tools li.bpp-dodaj-split .bpp-dodaj-menu a.bpp-dodaj-menu__pozycja:focus {
+    display: block !important;
+    padding: 7px 14px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    color: #222 !important;
+    white-space: normal;
+}
+
+ul.grp-object-tools li.bpp-dodaj-split .bpp-dodaj-menu a.bpp-dodaj-menu__pozycja:hover,
+ul.grp-object-tools li.bpp-dodaj-split .bpp-dodaj-menu a.bpp-dodaj-menu__pozycja:focus {
+    background: #eef3f8 !important;
+}
+
+ul.grp-object-tools li.bpp-dodaj-split .bpp-dodaj-menu a.bpp-dodaj-menu__pozycja::before {
+    content: none !important;
+}
+
+.bpp-dodaj-menu__pozycja strong {
+    display: block;
+    font-weight: bold;
+}
+
+.bpp-dodaj-menu__pozycja span {
+    display: block;
+    margin-top: 2px;
+    color: #666;
+    font-size: 11px;
 }
 
 /* History icon - używamy 📜 dla historii zmian */

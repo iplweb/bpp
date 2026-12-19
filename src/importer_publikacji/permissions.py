@@ -34,6 +34,12 @@ def scope_import_do_uczelni(qs, request, uczelnia_path="uczelnia"):
     return qs.filter(**{uczelnia_path: uczelnia})
 
 
+def moze_uzywac_importera(user):
+    """Czy użytkownik ma dostęp do importera publikacji (superuser albo grupa
+    „wprowadzanie danych”)."""
+    return user.is_superuser or user.groups.filter(name=GR_WPROWADZANIE_DANYCH).exists()
+
+
 class SesjaZakonczona(Exception):
     """Próba zmiany sesji importu, z której praca została już utworzona."""
 
@@ -54,11 +60,7 @@ class ImporterPermissionMixin(UserPassesTestMixin):
             return _odmowa_zmiany_zakonczonej(request, e.session)
 
     def test_func(self):
-        user = self.request.user
-        return (
-            user.is_superuser
-            or user.groups.filter(name=GR_WPROWADZANIE_DANYCH).exists()
-        )
+        return moze_uzywac_importera(self.request.user)
 
     def scope_do_uczelni(self, qs, uczelnia_path="uczelnia"):
         """Zawęź queryset do uczelni oglądającego (patrz
