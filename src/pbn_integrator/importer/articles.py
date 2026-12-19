@@ -14,6 +14,7 @@ from bpp.models import (
 )
 from bpp.util import safe_tytul_html
 from bpp.wersjonowanie import zarejestruj_utworzenie
+from import_common.normalization import normalize_numer_zeszytu
 from pbn_api.client import PBNClient
 from pbn_api.models import Publication
 from pbn_integrator.kosz import pomin_jesli_w_koszu
@@ -97,7 +98,8 @@ def importuj_artykul(
         jezyk=jezyk,
         strony=pbn_json.pop("pagesFromTo", None) or "",
         tom=pbn_json.pop("volume", None) or "",
-        nr_zeszytu=pbn_json.pop("issue", None) or "",
+        # „0” to tryb ciągły, nie numer zeszytu (FD#742).
+        nr_zeszytu=normalize_numer_zeszytu(pbn_json.pop("issue", None)) or "",
         doi=pbn_json.pop("doi", None),
         issn=zrodlo.issn,
         e_issn=zrodlo.e_issn,

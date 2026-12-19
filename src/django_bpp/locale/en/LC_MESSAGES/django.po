@@ -3114,6 +3114,10 @@ msgstr "Authors:"
 msgid "Szczegóły:"
 msgstr "Details:"
 
+#: src/bpp/templates/browse/praca_tabela_mono.html
+msgid "publikacja w trybie ciągłym"
+msgstr "continuous publication"
+
 #: bpp/templates/browse/praca_tabela.html:132
 msgid "Strona WWW:"
 msgstr "Website:"

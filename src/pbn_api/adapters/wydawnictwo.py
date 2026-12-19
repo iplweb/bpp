@@ -11,7 +11,11 @@ from bpp.models.wydawnictwo_ciagle import Wydawnictwo_Ciagle
 from bpp.models.wydawnictwo_zwarte import Wydawnictwo_Zwarte
 from bpp.util import strip_html
 from bpp.util.text import streszczenie_bez_jats
-from import_common.normalization import normalize_isbn, normalize_issn
+from import_common.normalization import (
+    normalize_isbn,
+    normalize_issn,
+    normalize_numer_zeszytu,
+)
 
 from ..exceptions import (
     AutorBezIdentyfikatoraPBN,
@@ -515,10 +519,30 @@ class WydawnictwoPBNAdapter:
     def _build_issue(self) -> str | None:
         """Get issue number."""
         if hasattr(self.original, "numer_wydania"):
-            nr_wydania = self.original.numer_wydania()
+            # „0” to nie numer zeszytu (tryb ciągły w Crossrefie), FD#742.
+            nr_wydania = normalize_numer_zeszytu(self.original.numer_wydania())
             if nr_wydania:
                 return nr_wydania
         return None
+
+    def _build_journal_issue(self) -> dict | None:
+        """„Numer czasopisma” w sekcji Źródło w PBN (``journal.issue``).
+
+        Samo pole ``issue`` rekordu PBN zapisuje, ale nie podpina go jako
+        numeru czasopisma (FD#742). Wysyłamy tylko, gdy rekord ma wypełnione
+        pole „Nr zeszytu” — artykuł z samym tomem (tryb ciągły) zostaje bez
+        zmian. Numeru odczytanego z pola „Informacje” tu nie bierzemy:
+        parser bywa niecelny (np. „2023 vol. 12 100234” daje „100234”, czyli
+        numer artykułu), a błędny numer założyłby w PBN zły zeszyt.
+        """
+        number = normalize_numer_zeszytu(getattr(self.original, "nr_zeszytu", None))
+        if not number:
+            return None
+        ret = {"number": number}
+        if volume := self.nr_tomu():
+            ret["volume"] = volume
+        ret["year"] = str(self.original.rok)
+        return ret
 
     def _build_series_data(self, ret: dict) -> None:
         """Add series and numberInSeries to ret dict."""
@@ -820,6 +844,8 @@ class WydawnictwoPBNAdapter:
         # Journal (for articles)
         if hasattr(self.original, "zrodlo"):
             ret["journal"] = ZrodloPBNAdapter(self.original.zrodlo).pbn_get_json()
+            if journal_issue := self._build_journal_issue():
+                ret["journal"]["issue"] = journal_issue
 
         # Authors, editors, translators, statements
         jednostki = self._build_authors_and_statements(ret)

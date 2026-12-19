@@ -292,6 +292,21 @@ def normalize_nazwa_dyscypliny(s):
     return remove_extra_spaces(fix_spaces_before_dots_and_commas(s))
 
 
+def normalize_numer_zeszytu(s: str | None) -> str | None:
+    """Numer zeszytu bez „0”, którym Crossref oznacza tryb ciągły (FD#742).
+
+    Artykuły publikowane na bieżąco w ramach tomu mają w Crossrefie
+    ``issue: "0"``; to nie jest numer zeszytu i nie powinien trafiać ani
+    do BPP, ani do PBN („Numer czasopisma: 0”).
+    """
+    if s is None:
+        return None
+    s = str(s).strip()
+    if not s or re.fullmatch(r"0+", s):
+        return None
+    return s
+
+
 def normalize_isbn(isbn: str) -> str | None:
     if isbn is None or not isinstance(isbn, str) or not isbn:
         return
