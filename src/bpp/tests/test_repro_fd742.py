@@ -89,3 +89,28 @@ def test_fd742_formularz_ma_podpowiedz(admin_client):
         reverse("admin:bpp_wydawnictwo_ciagle_change", args=(praca.pk,))
     )
     assert "bpp-nr-zeszytu-tryb-ciagly" in res.content.decode()
+
+
+@pytest.mark.parametrize(
+    "szczegoly,strony",
+    [
+        # Sam numer artykułu — „Strony” zostają puste:
+        ("e01726178", None),
+        ("  e01726178. ", None),
+        # Strażnicy — prawdziwe strony nadal są wpisywane:
+        ("s. 22-33", "22-33"),
+        ("s. e27-e53", "e27-e53"),
+        ("123-130", "123-130"),
+    ],
+)
+def test_fd742_przycisk_uzupelnij_nie_wpisuje_numeru_artykulu(szczegoly, strony):
+    """Przycisk „Uzupełnij strony, tom, nr zeszytu” w formularzu."""
+    import json
+
+    from bpp.views.api.strona_tom_nr_zeszytu import StronaTomNrZeszytuView
+
+    class FakeReq:
+        POST = {"s": szczegoly, "i": ""}
+
+    ret = json.loads(StronaTomNrZeszytuView().post(FakeReq()).content)
+    assert ret["strony"] == strony

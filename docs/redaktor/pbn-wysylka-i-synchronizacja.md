@@ -222,6 +222,9 @@ Gdy pole **„Strony”** jest puste, BPP wysyła do PBN strony odczytane z pola
 **„Szczegóły”**. Numer artykułu wpisany tam w całości (np. `e01726178`, tak
 wpisuje go importer publikacji z Crossrefu) trafia do PBN jako „Strony od–do”
 bez zmian, razem z literą na początku.
+PBN nie ma osobnego pola na numer artykułu. W samym BPP to nie są strony,
+więc przycisk „Uzupełnij strony, tom, nr zeszytu” w formularzu pracy nie
+wpisuje numeru artykułu do pola „Strony” — zostawia je puste.
 
 ### W PBN jest mniej autorów niż w BPP {#mniej-autorow-w-pbn}
 

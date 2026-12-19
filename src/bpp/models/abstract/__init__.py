@@ -142,6 +142,7 @@ from .titles import (
 from .utils import (
     ImpactFactorField,
     get_liczba_arkuszy_wydawniczych,
+    jest_numerem_artykulu,
     nie_zawiera_adresu_doi_org,
     nie_zawiera_http_https,
     parse_informacje,
@@ -174,6 +175,7 @@ __all__ = [
     "nie_zawiera_http_https",
     "parse_informacje",
     "parse_informacje_as_dict",
+    "jest_numerem_artykulu",
     "wez_zakres_stron",
     # Models and Mixins
     "BazaModeluOdpowiedzialnosciAutorow",

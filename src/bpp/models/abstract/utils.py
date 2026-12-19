@@ -58,6 +58,18 @@ def ImpactFactorField(*args, **kw):
     )
 
 
+def _numer_artykulu(szczegoly):
+    return numer_artykulu_regex.fullmatch(szczegoly.strip().rstrip(".").rstrip())
+
+
+def jest_numerem_artykulu(szczegoly):
+    """Czy w „Szczegółach” jest wyłącznie numer artykułu (np. „e01726178”).
+
+    Takiej wartości nie wpisujemy do pola „Strony” — to nie są strony.
+    Do PBN numer artykułu nadal idzie jako „Zakres stron” (FD#742)."""
+    return bool(szczegoly) and _numer_artykulu(szczegoly) is not None
+
+
 def wez_zakres_stron(szczegoly):
     """Funkcja wycinająca informacje o stronach z pola 'Szczegóły'"""
     if not szczegoly:
@@ -74,7 +86,7 @@ def wez_zakres_stron(szczegoly):
 
         return f"{d['poczatek']}"
 
-    res = numer_artykulu_regex.fullmatch(szczegoly.strip().rstrip(".").rstrip())
+    res = _numer_artykulu(szczegoly)
     if res is not None:
         return ret(res)
 
