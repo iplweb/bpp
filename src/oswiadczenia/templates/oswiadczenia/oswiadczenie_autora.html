@@ -1,3 +1,4 @@
-{% load oswiadczenia_tags %}<body width="100%" onload="window.print()" onfocus="window.close()">
+{% load oswiadczenia_tags static %}<body width="100%">
 {% include object.rok|szablon_oswiadczenia with autor=autor dyscyplina_naukowa=dyscyplina_naukowa subdyscyplina_naukowa=subdyscyplina_naukowa uczelnia=uczelnia object=object dyscyplina_pracy=dyscyplina_pracy %}
+<script src="{% static 'bpp/js/wydruk-automatyczny.js' %}"></script>
 </body>

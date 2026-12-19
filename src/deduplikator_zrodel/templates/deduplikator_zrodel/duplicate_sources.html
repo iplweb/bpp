@@ -100,10 +100,9 @@
             <p>
                 <form method="post"
                       action="{% url 'deduplikator_zrodel:reset_skipped' %}"
-                      style="display:inline;"
-                      onsubmit="return confirm('Przywrócić wszystkie odłożone pary do listy „do sprawdzenia”?');">
+                      style="display:inline;">
                     {% csrf_token %}
-                    <button type="submit" class="button tiny hollow">
+                    <button type="submit" data-confirm="Przywrócić wszystkie odłożone pary do listy „do sprawdzenia”?" class="button tiny hollow">
                         {% translate "Przywróć wszystkie odłożone" %}
                     </button>
                 </form>
@@ -178,22 +177,20 @@
                         </a>
                         <form method="post"
                               action="{% url 'deduplikator_zrodel:mark_non_duplicate' %}"
-                              style="display:inline;"
-                              onsubmit="return confirm('Oznaczyć tę parę jako NIE duplikaty? Para zniknie z listy.');">
+                              style="display:inline;">
                             {% csrf_token %}
                             <input type="hidden" name="zrodlo_id" value="{{ c.main_zrodlo.pk }}">
                             <input type="hidden" name="duplikat_id" value="{{ c.duplicate_zrodlo.pk }}">
-                            <button type="submit" class="button tiny hollow secondary">
+                            <button type="submit" data-confirm="Oznaczyć tę parę jako NIE duplikaty? Para zniknie z listy." class="button tiny hollow secondary">
                                 {% translate "Nie duplikat" %}
                             </button>
                         </form>
                         <form method="post"
                               action="{% url 'deduplikator_zrodel:ignore_source' %}"
-                              style="display:inline;"
-                              onsubmit="return confirm('Dodać to źródło do ignorowanych? Wszystkie pary z nim znikną z listy.');">
+                              style="display:inline;">
                             {% csrf_token %}
                             <input type="hidden" name="zrodlo_id" value="{{ c.duplicate_zrodlo.pk }}">
-                            <button type="submit" class="button tiny hollow secondary">
+                            <button type="submit" data-confirm="Dodać to źródło do ignorowanych? Wszystkie pary z nim znikną z listy." class="button tiny hollow secondary">
                                 Ignoruj
                             </button>
                         </form>
@@ -208,11 +205,10 @@
                         {% else %}
                             <form method="post"
                                   action="{% url 'deduplikator_zrodel:skip_candidate' %}"
-                                  style="display:inline;"
-                                  onsubmit="return confirm('Odłożyć tę parę na później?');">
+                                  style="display:inline;">
                                 {% csrf_token %}
                                 <input type="hidden" name="candidate_id" value="{{ c.pk }}">
-                                <button type="submit" class="button tiny hollow">{% translate "Odłóż" %}</button>
+                                <button type="submit" data-confirm="Odłożyć tę parę na później?" class="button tiny hollow">{% translate "Odłóż" %}</button>
                             </form>
                         {% endif %}
                     </td>

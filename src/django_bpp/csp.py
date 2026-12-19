@@ -45,6 +45,7 @@ import random
 from urllib.parse import urlsplit
 
 from django.conf import settings
+from django.core.exceptions import DisallowedHost
 
 #: Umiarkowana polityka startowa. Szablony ładują skrypty/style z własnego
 #: originu; z zewnątrz tylko: Google Analytics (opcjonalny), widget
@@ -227,13 +228,44 @@ def dopisz_dodatki(polityka, nazwy):
     return "; ".join(wynik)
 
 
-def _polityka_bez_raportow(dodatki=()):
+def dopisz_websocket(polityka, request):
+    """Dopisz do ISTNIEJĄCEGO ``connect-src`` adres WebSocketów tej strony
+    (``wss://host`` albo ``ws://host`` przy HTTP).
+
+    CSP3 zalicza ``ws(s)://`` własnego hosta do ``'self'``, ale starsze
+    przeglądarki (np. Safari sprzed 15.4) nie — blokowały połączenie
+    kanałów powiadomień i zgłaszały je jako naruszenie.
+    """
+    if request is None:
+        return polityka
+    try:
+        host = request.get_host()
+    except DisallowedHost:
+        return polityka  # Django i tak odrzuci to żądanie
+    # Średnik/przecinek/odstęp rozbiłyby nagłówek CSP na inne dyrektywy.
+    if not host or any(znak in host for znak in "; ,\t\r\n'\""):
+        return polityka
+    zrodlo = f"{'wss' if request.is_secure() else 'ws'}://{host}"
+    wynik = []
+    for czesc in polityka.split(";"):
+        czesc = czesc.strip()
+        if not czesc:
+            continue
+        if czesc.split(None, 1)[0].lower() == "connect-src" and (
+            zrodlo not in czesc.split()
+        ):
+            czesc = f"{czesc} {zrodlo}"
+        wynik.append(czesc)
+    return "; ".join(wynik)
+
+
+def _polityka_bez_raportow(dodatki=(), request=None):
     polityka = getattr(settings, "BPP_CSP_POLICY", "") or domyslna_polityka()
-    return dopisz_dodatki(polityka, dodatki)
+    return dopisz_websocket(dopisz_dodatki(polityka, dodatki), request)
 
 
-def zbuduj_polityke(dodatki=()):
-    polityka = _polityka_bez_raportow(dodatki)
+def zbuduj_polityke(dodatki=(), request=None):
+    polityka = _polityka_bez_raportow(dodatki, request)
     report_uri = getattr(settings, "BPP_CSP_REPORT_URI", "")
     if report_uri:
         polityka = f"{polityka}; report-uri {report_uri}"
@@ -282,8 +314,8 @@ def zaostrz_polityke(polityka):
     return "; ".join(wynik)
 
 
-def zbuduj_ostra_polityke(dodatki, adres):
-    polityka = zaostrz_polityke(_polityka_bez_raportow(dodatki))
+def zbuduj_ostra_polityke(dodatki, adres, request=None):
+    polityka = zaostrz_polityke(_polityka_bez_raportow(dodatki, request))
     return f"{polityka}; report-uri {adres}"
 
 
@@ -348,13 +380,13 @@ class ContentSecurityPolicyMiddleware:
         # Widok może ustawić własną politykę — nie nadpisujemy jej.
         if NAGLOWEK_WYMUSZAJACY in response or NAGLOWEK_REPORT_ONLY in response:
             return response
-        polityka = zbuduj_polityke(dodatki)
+        polityka = zbuduj_polityke(dodatki, request)
 
         ostra = None
         if czy_ostra_polityka(request, response):
             adres = adres_raportow()
             if adres:
-                ostra = zbuduj_ostra_polityke(dodatki, adres)
+                ostra = zbuduj_ostra_polityke(dodatki, adres, request)
 
         if ostra is None:
             response[naglowek] = polityka

@@ -11,6 +11,7 @@ from django.views.decorators.debug import sensitive_post_parameters
 from django.views.generic import DetailView, ListView
 from liveops.views import CreateLiveOperationView, RestartView
 
+from bpp.views.mixins import PrzekierujGdyPustaListaMixin
 from import_polon.core.import_polon import KOMUNIKATY_BEZ_ZMIAN
 from import_polon.forms import NowyImportForm, WierszImportuPlikuPolonFilterForm
 from import_polon.models import ImportPlikuPolon
@@ -70,13 +71,15 @@ class BaseImportPlikuPolonMixin(GroupRequiredMixin):
     model = ImportPlikuPolon
 
 
-class PokazImporty(BaseImportPlikuPolonMixin, ListView):
+class PokazImporty(PrzekierujGdyPustaListaMixin, BaseImportPlikuPolonMixin, ListView):
     """Lista importów bieżącego użytkownika (owner-scoped, zawężona do uczelni).
 
     Dawniej ``long_running.LongRunningOperationsView``; teraz zwykły ListView.
     Strona live (postęp/wynik) jest osobno, pod centralnym ``liveops:live``
     (link przez ``object.get_absolute_url``).
     """
+
+    url_gdy_pusta = "import_polon:utworz-import"
 
     max_previous_ops = 10
 

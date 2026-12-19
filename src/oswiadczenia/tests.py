@@ -194,7 +194,7 @@ def test_oswiadczenie_jedno(zwarte_z_dyscyplinami, admin_client):  # noqa
     )
     res = admin_client.get(url)
     assert res.status_code == 200
-    assert b"window.print" in res.content
+    assert b"wydruk-automatyczny" in res.content
 
 
 @pytest.mark.django_db
@@ -209,7 +209,7 @@ def test_oswiadczenie_druga_dyscyplina(zwarte_z_dyscyplinami, admin_client):  # 
     )
     res = admin_client.get(url)
     assert res.status_code == 200
-    assert b"window.print" in res.content
+    assert b"wydruk-automatyczny" in res.content
 
 
 @pytest.mark.django_db
@@ -222,7 +222,7 @@ def test_oswiadczenie_wiele(zwarte_z_dyscyplinami, admin_client):  # noqa
     )
     res = admin_client.get(url)
     assert res.status_code == 200
-    assert b"window.print" in res.content
+    assert b"wydruk-automatyczny" in res.content
 
 
 @pytest.mark.django_db
