@@ -297,6 +297,10 @@ tylko Google Analytics, widget wsparcia
 Freshworks/Freshdesk i wysyłkę błędów do Rollbara. Gdy ustawisz
 `SENTRY_CLIENT_DSN`, BPP sam dopisze do `connect-src` serwer GlitchTip z tego
 DSN; do własnej polityki (`DJANGO_BPP_CSP_POLICY`) musisz go dopisać ręcznie.
+Do `connect-src` (domyślnej i własnej polityki, jeśli ma tę dyrektywę) BPP
+dopisuje też adres WebSocketów własnej domeny (`wss://<domena>`, przy HTTP
+`ws://`). Nowe przeglądarki zaliczają go do `'self'`, ale starsze Safari nie
+i blokowały kanał powiadomień.
 Domeny [znaczka Altmetric](altmetric.md) oraz
 [znaczków Dimensions, PlumX i scite](znaczki-metryk.md) BPP dopisuje tylko
 w odpowiedziach stron publikacji, na których dany znaczek jest wyświetlany.
@@ -413,11 +417,24 @@ polityki):
 | `<script type="speculationrules">` | każda strona | to nie kod; ostra polityka dopuszcza go przez `'inline-speculation-rules'` |
 | `<script type="application/ld+json">` i bloki `json_script` | m.in. rekordy, lata, komunikaty | bloki danych: przeglądarka ich nie wykonuje, CSP ich nie blokuje |
 
-Skryptów inline nie porządkowano jeszcze w narzędziach dla zalogowanych
-redaktorów: ewaluacja, importy, PBN, deduplikatory, raport slotów,
-oświadczenia, zapytania DjangoQL, konfigurator wyglądu, edycja profilu
-autora. Ostra polityka obejmuje także te ścieżki, więc to one będą głównym
-źródłem raportów. Panel administracyjny jest z ostrej polityki wyłączony.
+#### Narzędzia dla zalogowanych (poza panelem administracyjnym)
+
+Strony modułów dla zalogowanych redaktorów (ewaluacja, importy, PBN,
+deduplikatory, raport slotów, oświadczenia, zapytania DjangoQL, profil
+autora i inne spoza `/admin/`) sprawdza ten sam test,
+`test_strona_zalogowanych_bez_skryptow_inline`. Lista stron to
+`STRONY_ZALOGOWANE` w `src/integration_tests/xss/strony.py`. Strony, które
+mają jeszcze skrypty inline, są tam oznaczone `SKRYPTY_INLINE` (oczekiwany
+błąd, `strict=True`). Gdy strona zostanie wyczyszczona, test każe zdjąć
+oznaczenie, więc lista znanych naruszeń może się tylko kurczyć. Nową stronę
+modułu dopisz do tej listy.
+
+Wyczyszczone są już m.in. listy importów i raportów slotów (pusta lista
+przekierowuje na formularz po stronie serwera), potwierdzenia w
+deduplikatorze źródeł i przemapowaniu prac (`data-confirm`) i wydruki
+oświadczeń (`bpp/js/wydruk-automatyczny.js`). Ostra polityka obejmuje też
+pozostałe strony modułów, więc to one będą głównym źródłem raportów. Panel
+administracyjny jest z ostrej polityki wyłączony.
 
 Żaden szablon, także w tych narzędziach i w panelu administracyjnym, nie
 używa już składni htmx, którą htmx wykonuje przez `Function()`, czyli dla

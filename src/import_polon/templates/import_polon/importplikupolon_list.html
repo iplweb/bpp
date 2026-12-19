@@ -153,10 +153,5 @@
         kolumnami. Najedź na nagłówek kolumny, żeby zobaczyć jej definicję.
     </p>
 
-    {% if object_list.count == 0 %}
-        <script>
-            location.href = "{% url "import_polon:utworz-import" %}";
-        </script>
-    {% endif %}
 
 {% endblock %}
