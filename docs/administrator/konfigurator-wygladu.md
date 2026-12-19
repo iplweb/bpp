@@ -255,7 +255,7 @@ gotowe (niebieski, zielony…) mają w importerze neutralny obrys.
 
 Kolor tekstu i linków na pasku ścieżki i w stopce dobiera się sam.
 
-#### Przełącznik języka
+#### Przełącznik języka {#przelacznik-jezyka}
 
 Przełącznik stoi na pasku menu obok przełącznika trybu jasny/ciemny i
 ikony ułatwień dostępu (na telefonie — na pasku z napisem „Menu”). Prowadzi

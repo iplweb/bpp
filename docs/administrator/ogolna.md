@@ -538,14 +538,18 @@ typu „Profil w portalu uczelni”.
 
 #### Wersja angielska strony (przełącznik języka) {#wersja-angielska}
 
-Publiczna część serwisu ma wersję angielską. Przełącznik to **flaga** na
+Publiczna część serwisu ma wersję angielską. Przełącznik to przycisk na
 pasku górnym, obok przełącznika jasnego/ciemnego trybu (w menu na telefonie
-— w tym samym miejscu): na stronie polskiej widać flagę brytyjską, na
-angielskiej — polską; kliknięcie przełącza na język z flagi. Wybór
-zapamiętuje przeglądarka odwiedzającego (na rok), a po przełączeniu wraca on
-na tę samą stronę. Bez wyboru strona jest po polsku, także dla przeglądarek
-ustawionych na angielski. Przełącznik jest zawsze widoczny i nie wymaga
-konfiguracji.
+— w tym samym miejscu). Domyślnie to **flaga z kodem języka pod nią**: na
+stronie polskiej flaga brytyjska i „EN”, na angielskiej — polska i „PL”;
+kliknięcie przełącza na ten język. Wybór zapamiętuje przeglądarka
+odwiedzającego (na rok), a po przełączeniu wraca on na tę samą stronę. Bez
+wyboru strona jest po polsku, także dla przeglądarek ustawionych na
+angielski. Przełącznik jest zawsze widoczny i nie wymaga konfiguracji.
+Wygląd przycisku (m.in. sam kod w ramce, globus z kodem, „PL | EN”, nazwa
+języka słownie, lista rozwijana) i flagę języka angielskiego (brytyjska,
+amerykańska albo pół na pół) można zmienić w konfiguratorze wyglądu — patrz
+[Przełącznik języka](konfigurator-wygladu.md#przelacznik-jezyka).
 
 W wersji angielskiej nazwa systemu to **Bibliography of Staff Publications
 (BPP)**. Po angielsku są: menu górne i stopka, okno szybkiego wyszukiwania
