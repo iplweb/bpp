@@ -1,0 +1,30 @@
+{% extends "admin/base_site.html" %}
+{% load i18n admin_urls %}
+{# Potwierdzenie zapisu importu autorów z POL-on. #}
+
+{% block title %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
+
+{% block breadcrumbs %}
+<ul class="grp-horizontal-list">
+    <li><a href="{% url 'admin:index' %}">{% translate 'Home' %}</a></li>
+    <li><a href="{% url opts|admin_urlname:'changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a></li>
+    <li>{{ title }}</li>
+</ul>
+{% endblock %}
+
+{% block content %}
+<div class="g-d-c">
+    <p>Import zostanie uruchomiony <strong>ponownie</strong>, tym razem ze
+        zmianami zapisywanymi do bazy danych (uzupełnienie pustych pól autorów
+        i ich bieżących zatrudnień). Każda zmiana trafia do historii autora.</p>
+    <p><a href="{% url 'admin:polon_api_importautorowpolon_wyniki' imp.pk %}?status=zmiany">Zobacz listę zmian</a></p>
+    <form method="post">
+        {% csrf_token %}
+        <footer class="grp-module grp-submit-row grp-fixed-footer">
+            <ul>
+                <li><input type="submit" value="Tak, zapisz do bazy danych" class="grp-button grp-default" id="id_submit"></li>
+            </ul>
+        </footer>
+    </form>
+</div>
+{% endblock %}

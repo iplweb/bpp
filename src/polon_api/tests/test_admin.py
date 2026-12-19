@@ -1,0 +1,244 @@
+import uuid
+from datetime import timedelta
+from unittest import mock
+
+import pytest
+from django.urls import reverse
+from django.utils import timezone
+from model_bakery import baker
+from polon2_client import Institution, Token
+
+from polon_api.models import PolonInstytucja, PolonRekord, PolonToken, RodzajDanych
+
+from .atrapy import tok
+from .conftest import INSTYTUCJA
+
+INNA_INSTYTUCJA = "00000000-0000-4000-0000-000000000003"
+
+
+def _token(nazwa="adm"):
+    teraz = timezone.now()
+    return Token(
+        tok("access"),
+        tok("refresh-" + nazwa),
+        teraz + timedelta(minutes=15),
+        teraz + timedelta(days=30),
+        "prod",
+    )
+
+
+def _zaloguj(client, uczelnia, login_mock, srodowisko="prod"):
+    haslo = "has" + "lo-testowe"
+    with mock.patch("polon_api.forms.login", login_mock):
+        res = client.post(
+            reverse("admin:polon_api_polontoken_zaloguj"),
+            {
+                "uczelnia": uczelnia.pk,
+                "srodowisko": srodowisko,
+                "login": "uzytkownik",
+                "haslo": haslo,
+                "kod_otp": "123456",
+            },
+        )
+    return res, haslo
+
+
+def _wybierz(client, *instytucje):
+    with mock.patch(
+        "polon2_client.PolonClient.institutions",
+        return_value=[Institution(i, f"Instytucja {i[-1]}") for i in instytucje],
+    ):
+        return client.get(reverse("admin:polon_api_polontoken_instytucja"))
+
+
+@pytest.mark.django_db
+def test_logowanie_zapisuje_token_uzytkownika_i_wiaze_uczelnie(
+    admin_client, admin_user, uczelnia
+):
+    login = mock.Mock(return_value=_token())
+    res, haslo = _zaloguj(admin_client, uczelnia, login)
+    assert res.status_code == 302
+    login.assert_called_once_with("uzytkownik", haslo, "123456", "prod")
+
+    token = PolonToken.objects.get()
+    assert token.uzytkownik == admin_user
+    assert token.refresh_token == tok("refresh-adm")
+    assert haslo not in str(PolonToken.objects.values().get())
+
+    # Jedna instytucja → wybierana automatycznie; pierwsze połączenie wiąże
+    # uczelnię z instytucją.
+    res = _wybierz(admin_client, str(INSTYTUCJA))
+    assert res.status_code == 302
+    token.refresh_from_db()
+    assert token.instytucja_uuid == INSTYTUCJA
+    powiazanie = PolonInstytucja.objects.get()
+    assert (powiazanie.uczelnia, powiazanie.instytucja_uuid) == (uczelnia, INSTYTUCJA)
+    assert token.gotowe
+
+    res = admin_client.get(reverse("admin:polon_api_polontoken_moje"))
+    tresc = res.content.decode()
+    assert "Połączono z POL-on (prod): Instytucja 2" in tresc
+    assert "Pobierz teraz" in tresc
+    assert tok("refresh-adm") not in tresc
+
+
+@pytest.mark.django_db
+def test_kazdy_uzytkownik_ma_wlasny_token(
+    client, admin_client, admin_user, uczelnia, polon_token
+):
+    inny = baker.make("bpp.BppUser", is_staff=True, is_superuser=True)
+    client.force_login(inny)
+    res = client.get(reverse("admin:polon_api_polontoken_moje"))
+    assert "Niepołączone" in res.content.decode()
+
+    _zaloguj(client, uczelnia, mock.Mock(return_value=_token("inny")))
+    assert PolonToken.objects.count() == 2
+    polon_token.refresh_from_db()
+    assert polon_token.refresh_token == tok("refresh-0")
+    assert PolonToken.objects.get(uzytkownik=inny).refresh_token == tok("refresh-inny")
+
+
+@pytest.mark.django_db
+def test_niezgodna_instytucja_ostrzega_i_blokuje(client, uczelnia, polon_instytucja):
+    inny = baker.make("bpp.BppUser", is_staff=True, is_superuser=True)
+    client.force_login(inny)
+    _zaloguj(client, uczelnia, mock.Mock(return_value=_token("inny")))
+    res = _wybierz(client, INNA_INSTYTUCJA)
+    assert res.status_code == 302
+    token = PolonToken.objects.get(uzytkownik=inny)
+    assert str(token.instytucja_uuid) == INNA_INSTYTUCJA
+    assert not token.gotowe
+    assert "pobieranie zablokowane" in token.status()
+    # Powiązanie uczelni bez zmian.
+    polon_instytucja.refresh_from_db()
+    assert polon_instytucja.instytucja_uuid == INSTYTUCJA
+
+    tresc = client.get(res["Location"]).content.decode()
+    assert "pobieranie zablokowane" in tresc
+    assert "Pobierz teraz" not in tresc
+
+
+@pytest.mark.django_db
+def test_ostrzezenie_gdy_pbn_zna_inny_identyfikator_polon(admin_client, uczelnia):
+    uczelnia.pbn_uid = baker.make("pbn_api.Institution", polonUid=INNA_INSTYTUCJA)
+    uczelnia.save()
+    _zaloguj(admin_client, uczelnia, mock.Mock(return_value=_token()))
+    res = _wybierz(admin_client, str(INSTYTUCJA))
+    tresc = admin_client.get(res["Location"]).content.decode()
+    assert "według danych z PBN" in tresc
+
+
+@pytest.mark.django_db
+def test_zly_kod_otp(admin_client, uczelnia):
+    res = admin_client.post(
+        reverse("admin:polon_api_polontoken_zaloguj"),
+        {
+            "uczelnia": uczelnia.pk,
+            "srodowisko": "prod",
+            "login": "u",
+            "haslo": "h",
+            "kod_otp": "12ab",
+        },
+    )
+    assert res.status_code == 200
+    assert "Kod OTP to 6 cyfr" in res.content.decode()
+    assert not PolonToken.objects.exists()
+
+
+@pytest.mark.django_db
+def test_pobierz_teraz_zleca_zadanie_z_id_uzytkownika(
+    admin_client, admin_user, polon_token, django_capture_on_commit_callbacks
+):
+    with mock.patch("polon_api.tasks.pobierz_dane_polon.delay") as delay:
+        with django_capture_on_commit_callbacks(execute=True):
+            res = admin_client.post(reverse("admin:polon_api_polontoken_pobierz"))
+    assert res.status_code == 302
+    delay.assert_called_once_with(admin_user.pk)
+
+
+@pytest.mark.django_db
+def test_pobierz_teraz_po_wygasnieciu_prosi_o_logowanie(admin_client, polon_token):
+    polon_token.wymaga_ponownego_logowania = True
+    polon_token.save()
+    with mock.patch("polon_api.tasks.pobierz_dane_polon.delay") as delay:
+        res = admin_client.post(
+            reverse("admin:polon_api_polontoken_pobierz"), follow=True
+        )
+    delay.assert_not_called()
+    tresc = res.content.decode()
+    assert "zaloguj się ponownie" in tresc
+    assert "Zaloguj ponownie" in tresc
+
+
+@pytest.mark.django_db
+def test_wyloguj_usuwa_tylko_wlasny_token(admin_client, polon_token, uczelnia):
+    inny = baker.make("bpp.BppUser")
+    PolonToken.objects.create(uzytkownik=inny, refresh_token=tok("x"))
+    res = admin_client.post(reverse("admin:polon_api_polontoken_wyloguj"))
+    assert res.status_code == 302
+    assert list(PolonToken.objects.values_list("uzytkownik", flat=True)) == [inny.pk]
+    assert PolonInstytucja.objects.exists()
+
+
+@pytest.mark.django_db
+def test_lista_polaczen_dla_superuzytkownika_bez_tokenow(admin_client, polon_token):
+    res = admin_client.get(reverse("admin:polon_api_polontoken_changelist"))
+    assert res.status_code == 200
+    assert tok("refresh-0") not in res.content.decode()
+
+
+@pytest.mark.django_db
+def test_rekordy_tylko_do_odczytu_z_podgladem_json(admin_client, uczelnia):
+    rekord = PolonRekord.objects.create(
+        uczelnia=uczelnia,
+        instytucja_uuid=uuid.UUID(INNA_INSTYTUCJA),
+        rodzaj=RodzajDanych.PRACOWNIK,
+        identyfikator="e1",
+        dane={"employeeId": "e1", "surname": "Zażółć"},
+        pierwsze_pobranie="2026-12-01T00:00Z",
+        ostatnie_pobranie="2026-12-01T00:00Z",
+    )
+    lista = admin_client.get(
+        reverse("admin:polon_api_polonrekord_changelist") + "?rodzaj=pracownik"
+    )
+    assert lista.status_code == 200
+    assert "Zażółć" in lista.content.decode()
+
+    res = admin_client.get(
+        reverse("admin:polon_api_polonrekord_change", args=[rekord.pk])
+    )
+    assert res.status_code == 200
+    assert "&quot;surname&quot;: &quot;Zażółć&quot;" in res.content.decode()
+
+    res = admin_client.post(
+        reverse("admin:polon_api_polonrekord_change", args=[rekord.pk]), {}
+    )
+    assert res.status_code == 403
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "nazwa",
+    [
+        "admin:polon_api_polonrekord_changelist",
+        "admin:polon_api_polontoken_changelist",
+        "admin:polon_api_polontoken_moje",
+        "admin:polon_api_polontoken_zaloguj",
+        "admin:polon_api_poloninstytucja_changelist",
+    ],
+)
+def test_zwykly_redaktor_nie_ma_dostepu(staff_client, nazwa):
+    assert staff_client.get(reverse(nazwa)).status_code == 403
+
+
+@pytest.mark.django_db
+def test_odrzucone_logowanie_po_polsku(admin_client, uczelnia):
+    from polon2_client import PolonLoginError
+
+    blad = PolonLoginError("rejected", "Invalid user credentials")
+    res, _ = _zaloguj(admin_client, uczelnia, mock.Mock(side_effect=blad))
+    assert res.status_code == 200
+    tresc = res.content.decode()
+    assert "MCL OPI odrzucił logowanie" in tresc
+    assert "Invalid user credentials" in tresc
+    assert not PolonToken.objects.exists()
