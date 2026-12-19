@@ -54,6 +54,9 @@ def _dane(praca, strzalka, filtry="", klucz="title"):
         "rekord": praca.pk,
         "klucz": klucz,
         "zrodlo_id": strzalka["zrodlo_id"],
+        "wersja": strzalka["wersja"],
+        "wiersz": strzalka["wiersz"],
+        "przebieg": strzalka["przebieg"],
         "pole": strzalka["wybory"],
         "filtry": filtry,
     }

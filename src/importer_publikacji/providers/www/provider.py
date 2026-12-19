@@ -1,6 +1,8 @@
 """Klasa ``WWWProvider`` — wpięcie ekstraktorów w pipeline DataProvider."""
 
 from bs4 import BeautifulSoup
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_noop
 
 from .. import (
     DataProvider,
@@ -32,11 +34,12 @@ from .schema_jsonld import _extract_schema_jsonld
 class WWWProvider(DataProvider):
     @property
     def name(self) -> str:
-        return "Pozostałe strony WWW"
+        # Nazwa jest kluczem (sesje w bazie) — tłumaczymy ją przy wyświetlaniu.
+        return gettext_noop("Pozostałe strony WWW")
 
     @property
     def identifier_label(self) -> str:
-        return "Adres URL strony z publikacją"
+        return _("Adres URL strony z publikacją")
 
     @property
     def icon(self) -> str:
@@ -44,7 +47,7 @@ class WWWProvider(DataProvider):
 
     @property
     def landing_caption(self) -> str:
-        return (
+        return _(
             "Wyciągnij dane ze strony publikacji (meta tagi, Dublin "
             "Core, Schema.org, Omega-PSIR)."
         )
@@ -59,7 +62,7 @@ class WWWProvider(DataProvider):
 
     @property
     def input_help_text(self) -> str:
-        return (
+        return _(
             "Wklej adres strony z danymi publikacji (tylko https, "
             "port 443). Obsługiwane źródła danych: "
             "citation_* meta tagi, Dublin Core, "

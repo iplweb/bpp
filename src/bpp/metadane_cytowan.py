@@ -20,6 +20,7 @@ from django.utils.text import Truncator
 from bpp import const
 from bpp.util.strony import liczba_stron, rozbij_strony
 from bpp.util.text import rozkoduj_zakodowany_html, tekst_bez_html
+from import_common.normalization import normalize_numer_zeszytu
 
 ARTYKUL = "artykul"
 ROZDZIAL = "rozdzial"
@@ -265,7 +266,8 @@ class MetadaneCytowan:
         self._ustaw_ksiazke(nadrzedne)
 
         self.tom = _pole(praca, "tom")
-        self.zeszyt = _pole(praca, "nr_zeszytu")
+        # „0” = tryb ciągły, nie numer zeszytu (FD#742).
+        self.zeszyt = normalize_numer_zeszytu(_pole(praca, "nr_zeszytu")) or ""
         self.doi = _pole(praca, "doi")
         self.issn = _pole(praca, "issn")
         self.e_issn = _pole(praca, "e_issn")

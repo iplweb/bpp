@@ -165,6 +165,16 @@ obowiązują w motywach wbudowanych. CSS motywu z konfiguratora leży pod
 `/bpp/motyw-wlasny/`, więc `doScss` wylicza bezwzględny `$cfg-flagi-url`
 z adresu czcionek (`…/bpp/fonts` → `…/bpp/images/flagi`).
 
+Motyw z konfiguratora zbudowany przed przełącznikiem (stary CSS w bazie,
+np. tuż po aktualizacji, zanim `odswiez_motywy` go przebuduje, albo gdy
+przebudowa się nie udała) nie ma reguł `.bpp-jezyk__…`. Wtedy `bare.html`
+dokłada `scss/przelacznik-jezyka-domyslny.css` — sam
+`_przelacznik-jezyka.scss` z wartościami domyślnymi. Rozpoznaje to
+`MotywWlasny.bez_przelacznika_jezyka()` po braku klasy
+`bpp-jezyk__wnetrze` w CSS-ie (cache po skrócie CSS-a). Motywowi, który
+zna przełącznik, arkusza nie dajemy: reguły wariantu domyślnego mieszałyby
+się z wybranym.
+
 Spec: `docs/superpowers/specs/2026-11-22-konfigurator-wygladu-design.md`.
 
 Testy: `tests/js/motyw-konfig.test.js` (vitest, z prawdziwą kompilacją),

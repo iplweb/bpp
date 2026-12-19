@@ -9,6 +9,8 @@ pobraniu danych) oraz z ``CreateUnmatchedAuthorsView.post``
 from django.db import transaction
 from django.db.models import Count, Q
 from django.db.models.functions import Upper
+from django.utils.translation import gettext as _
+from django.utils.translation import pgettext
 
 from bpp import const
 from bpp.models import Autor, Autor_Jednostka
@@ -470,7 +472,9 @@ def _ustaw_pbn_uid_autora(imported, user) -> str:
 
     uid = imported.pbn_uid
     if not Scientist.objects.filter(pk=uid).exclude(status=DELETED).exists():
-        return f"Nie udało się pobrać z PBN osoby o identyfikatorze {uid}."
+        return _("Nie udało się pobrać z PBN osoby o identyfikatorze %(uid)s.") % {
+            "uid": uid
+        }
     with transaction.atomic():
         # Blokada osoby: dwa równoczesne ustawienia nie dadzą jej dwóm autorom.
         Scientist.objects.select_for_update(no_key=True).get(pk=uid)
@@ -478,10 +482,16 @@ def _ustaw_pbn_uid_autora(imported, user) -> str:
             pk=imported.matched_autor_id
         )
         if autor.pbn_uid_id:
-            return f"Autor {autor} ma już odpowiednik w PBN ({autor.pbn_uid_id})."
+            return _("Autor %(autor)s ma już odpowiednik w PBN (%(uid)s).") % {
+                "autor": autor,
+                "uid": autor.pbn_uid_id,
+            }
         inny = Autor.objects.filter(pbn_uid_id=uid).first()
         if inny is not None:
-            return f"Osoba PBN {uid} jest już przypisana do autora {inny}."
+            return _("Osoba PBN %(uid)s jest już przypisana do autora %(autor)s.") % {
+                "uid": uid,
+                "autor": inny,
+            }
         zapewnij_wersje_poczatkowa(autor)
         autor.pbn_uid_id = uid
         autor.save(update_fields=["pbn_uid"])
@@ -788,6 +798,29 @@ def skad_orcid(wiersz):
         return f"w danych pracy w PBN ({dolozony})"
     dostawca = wiersz.session.provider_name
     return ZRODLA_ORCID.get(dostawca, f"w danych ze źródła „{dostawca}”")
+
+
+def _zrodlo_orcid_w_przycisku(wiersz):
+    """Skąd ORCID wiersza — krótko, w języku interfejsu, do napisu przycisku
+    „Ustaw ORCIDy na podstawie danych …”. Po polsku to samo, co
+    ``skad_orcid`` bez początkowego „w danych”."""
+    dolozony = (wiersz.pochodzenie or {}).get("orcid")
+    klucz = dolozony or wiersz.session.provider_name
+    if klucz == "CrossRef":
+        return _("z Crossrefu")
+    if klucz == "Plik PDF":
+        return _("odczytanych z pliku PDF (GROBID)")
+    if dolozony:
+        return _("pracy w PBN (%(id)s)") % {"id": dolozony}
+    return _("ze źródła „%(dostawca)s”") % {"dostawca": klucz}
+
+
+def zrodla_orcid_w_przycisku(wiersze):
+    """Źródła ORCID-ów do napisu przycisku zbiorczego ustawiania ORCID-ów
+    (bez powtórzeń, w kolejności wierszy)."""
+    return pgettext("łącznik listy źródeł", " i ").join(
+        dict.fromkeys(_zrodlo_orcid_w_przycisku(w) for w in wiersze)
+    )
 
 
 def niezgodne_identyfikatory(session):

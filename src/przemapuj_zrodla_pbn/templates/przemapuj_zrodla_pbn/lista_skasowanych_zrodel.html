@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load i18n %}
 
-{% block title %}Źródła skasowane w PBN{% endblock %}
+{% block title %}{% translate "Źródła skasowane w PBN" %}{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
@@ -11,13 +11,13 @@
 {% block content %}
 <div class="row">
     <div class="medium-12 columns">
-        <h1>Źródła skasowane w PBN</h1>
+        <h1>{% translate "Źródła skasowane w PBN" %}</h1>
 
         <div class="callout secondary">
-            <h4>Statystyki</h4>
+            <h4>{% translate "Statystyki" %}</h4>
             <ul>
-                <li><strong>Liczba źródeł skasowanych:</strong> {{ total_zrodla }}</li>
-                <li><strong>Łączna liczba rekordów:</strong> {{ total_rekordy }}</li>
+                <li><strong>{% translate "Liczba źródeł skasowanych:" %}</strong> {{ total_zrodla }}</li>
+                <li><strong>{% translate "Łączna liczba rekordów:" %}</strong> {{ total_rekordy }}</li>
             </ul>
         </div>
 
@@ -25,12 +25,12 @@
             <table class="hover">
                 <thead>
                     <tr>
-                        <th>Nazwa źródła</th>
+                        <th>{% translate "Nazwa źródła" %}</th>
                         <th>ISSN</th>
                         <th>E-ISSN</th>
-                        <th>Status PBN</th>
-                        <th>Liczba rekordów</th>
-                        <th>Akcje</th>
+                        <th>{% translate "Status PBN" %}</th>
+                        <th>{% translate "Liczba rekordów" %}</th>
+                        <th>{% translate "Akcje" %}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -49,13 +49,13 @@
                             {% if zrodlo.liczba_rekordow == 0 %}
                                 <a href="{% url 'przemapuj_zrodla_pbn:usun_zrodlo' zrodlo.pk %}"
                                    class="button small alert"
-                                   data-confirm="Czy na pewno chcesz usunąć źródło '{{ zrodlo.nazwa }}'? Ta operacja jest nieodwracalna!">
-                                    <span class="fi-trash"></span> Usuń
+                                   data-confirm="{% blocktranslate with nazwa=zrodlo.nazwa %}Czy na pewno chcesz usunąć źródło '{{ nazwa }}'? Ta operacja jest nieodwracalna!{% endblocktranslate %}">
+                                    <span class="fi-trash"></span> {% translate "Usuń" %}
                                 </a>
                             {% else %}
                                 <a href="{% url 'przemapuj_zrodla_pbn:przemapuj_zrodlo' zrodlo.pk %}"
                                    class="button small primary">
-                                    <span class="fi-refresh"></span> Przemapuj
+                                    <span class="fi-refresh"></span> {% translate "Przemapuj" %}
                                 </a>
                             {% endif %}
                         </td>
@@ -65,8 +65,8 @@
             </table>
         {% else %}
             <div class="callout success">
-                <h4><span class="fi-check"></span> Brak skasowanych źródeł</h4>
-                <p>Wszystkie źródła w systemie są aktywne w PBN. Nie ma nic do przemapowania!</p>
+                <h4><span class="fi-check"></span> {% translate "Brak skasowanych źródeł" %}</h4>
+                <p>{% translate "Wszystkie źródła w systemie są aktywne w PBN. Nie ma nic do przemapowania!" %}</p>
             </div>
         {% endif %}
     </div>

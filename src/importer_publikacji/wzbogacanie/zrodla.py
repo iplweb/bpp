@@ -8,6 +8,7 @@ from datetime import datetime
 import requests
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
+from django.utils.translation import gettext
 
 from pbn_api.exceptions import (
     AccessDeniedException,
@@ -40,22 +41,22 @@ class WersjaPBN:
     @property
     def data_tekst(self):
         if self.data is None:
-            return "bez daty"
+            return gettext("bez daty")
         return timezone.localtime(self.data).strftime("%d.%m.%Y, %H:%M")
 
     @property
     def oznaczenia(self):
         wynik = []
         if self.biezaca:
-            wynik.append("najnowsza w PBN")
+            wynik.append(gettext("najnowsza w PBN"))
         if self.przypieta:
-            wynik.append("przypięta na profilu instytucji")
+            wynik.append(gettext("przypięta na profilu instytucji"))
         return wynik
 
     @property
     def opis(self):
         """„z 12.03.2024, 10:15 (najnowsza w PBN)” — do list i historii."""
-        opis = f"z {self.data_tekst}"
+        opis = gettext("z %(data)s") % {"data": self.data_tekst}
         if self.oznaczenia:
             opis += f" ({', '.join(self.oznaczenia)})"
         return opis
@@ -446,7 +447,7 @@ def pobierz_z_pbn(rekord, uczelnia, wersja=None, pbn_publication=None) -> DaneZr
 
     dane = DaneZrodla(PBN)
     if not rekord.pbn_uid_id:
-        dane.blad = (
+        dane.blad = gettext(
             "Rekord nie ma odpowiednika w PBN. Wskaż go w polu „Odpowiednik "
             "w PBN” i zapisz rekord, a potem spróbuj ponownie."
         )
@@ -460,11 +461,13 @@ def pobierz_z_pbn(rekord, uczelnia, wersja=None, pbn_publication=None) -> DaneZr
 
     dane.wersje = wersje_pbn(pbn_publication, uczelnia)
     if not dane.wersje:
-        dane.blad = "Lokalna kopia tej publikacji z PBN nie zawiera żadnej wersji."
+        dane.blad = gettext(
+            "Lokalna kopia tej publikacji z PBN nie zawiera żadnej wersji."
+        )
         return dane
     dane.wersja = _wybierz_wersje(dane.wersje, wersja)
     if dane.wersja is None:
-        dane.blad = (
+        dane.blad = gettext(
             "Nie ma już takiej wersji tej publikacji w PBN — wybierz inną z listy."
         )
         return dane

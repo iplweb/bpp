@@ -34,6 +34,12 @@ def scope_import_do_uczelni(qs, request, uczelnia_path="uczelnia"):
     return qs.filter(**{uczelnia_path: uczelnia})
 
 
+def moze_uzywac_importera(user):
+    """Czy użytkownik ma dostęp do importera publikacji (superuser albo grupa
+    „wprowadzanie danych”)."""
+    return user.is_superuser or user.groups.filter(name=GR_WPROWADZANIE_DANYCH).exists()
+
+
 class SesjaZakonczona(Exception):
     """Próba zmiany sesji importu, z której praca została już utworzona."""
 
@@ -54,11 +60,7 @@ class ImporterPermissionMixin(UserPassesTestMixin):
             return _odmowa_zmiany_zakonczonej(request, e.session)
 
     def test_func(self):
-        user = self.request.user
-        return (
-            user.is_superuser
-            or user.groups.filter(name=GR_WPROWADZANIE_DANYCH).exists()
-        )
+        return moze_uzywac_importera(self.request.user)
 
     def scope_do_uczelni(self, qs, uczelnia_path="uczelnia"):
         """Zawęź queryset do uczelni oglądającego (patrz
@@ -118,6 +120,7 @@ def _odmowa_zmiany_zakonczonej(request, session):
     przekierowanie, żeby nie wstawić strony w fragment kreatora)."""
     from django.contrib import messages
     from django.http import HttpResponse, HttpResponseRedirect
+    from django.utils.translation import gettext as _
 
     from .models import ImportSession
 
@@ -125,12 +128,12 @@ def _odmowa_zmiany_zakonczonej(request, session):
     # powrotu liczymy ze stanu w bazie.
     session.refresh_from_db(fields=["status"])
     if session.status == ImportSession.Status.CREATING:
-        komunikat = (
+        komunikat = _(
             "Z tej sesji importu właśnie tworzy się praca — zmian nie "
             "zapisano. Poczekaj na zakończenie tworzenia."
         )
     else:
-        komunikat = (
+        komunikat = _(
             "Z tej sesji importu utworzono już pracę — sesję można tylko "
             "przeglądać. Zmiany wprowadź w rekordzie w module redagowania."
         )

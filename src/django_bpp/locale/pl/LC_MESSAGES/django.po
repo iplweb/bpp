@@ -250,3 +250,311 @@ msgstr[0] "W kolejce na wysłanie do PBN czeka %(liczba)s wyedytowany przez Cieb
 msgstr[1] "W kolejce na wysłanie do PBN czekają %(liczba)s wyedytowane przez Ciebie rekordy, ale %(uzytkownik)s, z którego konta wysyłasz do PBN, nie jest zalogowany/a do PBN%(dla_uczelni)s. Przypomnij temu użytkownikowi, aby dokonał autoryzacji."
 msgstr[2] "W kolejce na wysłanie do PBN czeka %(liczba)s wyedytowanych przez Ciebie rekordów, ale %(uzytkownik)s, z którego konta wysyłasz do PBN, nie jest zalogowany/a do PBN%(dla_uczelni)s. Przypomnij temu użytkownikowi, aby dokonał autoryzacji."
 msgstr[3] "W kolejce na wysłanie do PBN czeka %(liczba)s wyedytowanego przez Ciebie rekordu, ale %(uzytkownik)s, z którego konta wysyłasz do PBN, nie jest zalogowany/a do PBN%(dla_uczelni)s. Przypomnij temu użytkownikowi, aby dokonał autoryzacji."
+
+#. FD 745: polska odmiana liczebnika (msgid w kodzie po polsku).
+msgid "Znaleziono: <strong>%(liczba)s</strong> praca z różnicami"
+msgid_plural "Znaleziono: <strong>%(liczba)s</strong> prac z różnicami"
+msgstr[0] "Znaleziono: <strong>%(liczba)s</strong> praca z różnicami"
+msgstr[1] "Znaleziono: <strong>%(liczba)s</strong> prace z różnicami"
+msgstr[2] "Znaleziono: <strong>%(liczba)s</strong> prac z różnicami"
+msgstr[3] "Znaleziono: <strong>%(liczba)s</strong> pracy z różnicami"
+
+#. FD 745: polska odmiana liczebnika (msgid w kodzie po polsku).
+msgid "Tych słów nie da się zapisać w BPP — słowo kluczowe może mieć najwyżej %(limit)s znak, a w źródle jest dłuższe (zwykle kilka słów sklejonych w jedno). Wpisz je ręcznie w formularzu rekordu."
+msgid_plural "Tych słów nie da się zapisać w BPP — słowo kluczowe może mieć najwyżej %(limit)s znaków, a w źródle jest dłuższe (zwykle kilka słów sklejonych w jedno). Wpisz je ręcznie w formularzu rekordu."
+msgstr[0] "Tych słów nie da się zapisać w BPP — słowo kluczowe może mieć najwyżej %(limit)s znak, a w źródle jest dłuższe (zwykle kilka słów sklejonych w jedno). Wpisz je ręcznie w formularzu rekordu."
+msgstr[1] "Tych słów nie da się zapisać w BPP — słowo kluczowe może mieć najwyżej %(limit)s znaki, a w źródle jest dłuższe (zwykle kilka słów sklejonych w jedno). Wpisz je ręcznie w formularzu rekordu."
+msgstr[2] "Tych słów nie da się zapisać w BPP — słowo kluczowe może mieć najwyżej %(limit)s znaków, a w źródle jest dłuższe (zwykle kilka słów sklejonych w jedno). Wpisz je ręcznie w formularzu rekordu."
+msgstr[3] "Tych słów nie da się zapisać w BPP — słowo kluczowe może mieć najwyżej %(limit)s znaku, a w źródle jest dłuższe (zwykle kilka słów sklejonych w jedno). Wpisz je ręcznie w formularzu rekordu."
+
+#. FD 745: polska odmiana liczebnika (msgid w kodzie po polsku).
+msgid "Dane publikacji PBN są nieaktualne (%(dni)s dzień)"
+msgid_plural "Dane publikacji PBN są nieaktualne (%(dni)s dni)"
+msgstr[0] "Dane publikacji PBN są nieaktualne (%(dni)s dzień)"
+msgstr[1] "Dane publikacji PBN są nieaktualne (%(dni)s dni)"
+msgstr[2] "Dane publikacji PBN są nieaktualne (%(dni)s dni)"
+msgstr[3] "Dane publikacji PBN są nieaktualne (%(dni)s dnia)"
+
+#. FD 745: polska odmiana liczebnika (msgid w kodzie po polsku).
+msgid "Dane autorów PBN są nieaktualne (%(dni)s dzień)"
+msgid_plural "Dane autorów PBN są nieaktualne (%(dni)s dni)"
+msgstr[0] "Dane autorów PBN są nieaktualne (%(dni)s dzień)"
+msgstr[1] "Dane autorów PBN są nieaktualne (%(dni)s dni)"
+msgstr[2] "Dane autorów PBN są nieaktualne (%(dni)s dni)"
+msgstr[3] "Dane autorów PBN są nieaktualne (%(dni)s dnia)"
+
+#. FD 745: polska odmiana liczebnika (msgid w kodzie po polsku).
+msgid "Dane źródeł PBN są nieaktualne (%(dni)s dzień)"
+msgid_plural "Dane źródeł PBN są nieaktualne (%(dni)s dni)"
+msgstr[0] "Dane źródeł PBN są nieaktualne (%(dni)s dzień)"
+msgstr[1] "Dane źródeł PBN są nieaktualne (%(dni)s dni)"
+msgstr[2] "Dane źródeł PBN są nieaktualne (%(dni)s dni)"
+msgstr[3] "Dane źródeł PBN są nieaktualne (%(dni)s dnia)"
+
+#. FD 745: przemapuj_zrodla_pbn (polska odmiana liczebnika).
+msgid "Pomyślnie przemapowano %(liczba)s rekord ze źródła \"%(stare)s\" do źródła \"%(nowe)s\"."
+msgid_plural "Pomyślnie przemapowano %(liczba)s rekordów ze źródła \"%(stare)s\" do źródła \"%(nowe)s\"."
+msgstr[0] "Pomyślnie przemapowano %(liczba)s rekord ze źródła \"%(stare)s\" do źródła \"%(nowe)s\"."
+msgstr[1] "Pomyślnie przemapowano %(liczba)s rekordy ze źródła \"%(stare)s\" do źródła \"%(nowe)s\"."
+msgstr[2] "Pomyślnie przemapowano %(liczba)s rekordów ze źródła \"%(stare)s\" do źródła \"%(nowe)s\"."
+msgstr[3] "Pomyślnie przemapowano %(liczba)s rekordu ze źródła \"%(stare)s\" do źródła \"%(nowe)s\"."
+
+#. FD 745: przemapuj_zrodla_pbn (polska odmiana liczebnika).
+msgid "Dodano %(liczba)s rekord do kolejki eksportu PBN."
+msgid_plural "Dodano %(liczba)s rekordów do kolejki eksportu PBN."
+msgstr[0] "Dodano %(liczba)s rekord do kolejki eksportu PBN."
+msgstr[1] "Dodano %(liczba)s rekordy do kolejki eksportu PBN."
+msgstr[2] "Dodano %(liczba)s rekordów do kolejki eksportu PBN."
+msgstr[3] "Dodano %(liczba)s rekordu do kolejki eksportu PBN."
+
+#. FD 745: przemapuj_zrodla_pbn (polska odmiana liczebnika).
+msgid "Wystąpiły błędy przy dodawaniu %(liczba)s rekordu do kolejki PBN. Szczegóły: %(szczegoly)s"
+msgid_plural "Wystąpiły błędy przy dodawaniu %(liczba)s rekordów do kolejki PBN. Szczegóły: %(szczegoly)s"
+msgstr[0] "Wystąpiły błędy przy dodawaniu %(liczba)s rekordu do kolejki PBN. Szczegóły: %(szczegoly)s"
+msgstr[1] "Wystąpiły błędy przy dodawaniu %(liczba)s rekordów do kolejki PBN. Szczegóły: %(szczegoly)s"
+msgstr[2] "Wystąpiły błędy przy dodawaniu %(liczba)s rekordów do kolejki PBN. Szczegóły: %(szczegoly)s"
+msgstr[3] "Wystąpiły błędy przy dodawaniu %(liczba)s rekordu do kolejki PBN. Szczegóły: %(szczegoly)s"
+
+#. FD 745: przemapuj_zrodla_pbn (polska odmiana liczebnika).
+msgid "To źródło ma %(liczba)s rekord. Nie można usunąć źródła z rekordami. Użyj funkcji przemapowania."
+msgid_plural "To źródło ma %(liczba)s rekordów. Nie można usunąć źródła z rekordami. Użyj funkcji przemapowania."
+msgstr[0] "To źródło ma %(liczba)s rekord. Nie można usunąć źródła z rekordami. Użyj funkcji przemapowania."
+msgstr[1] "To źródło ma %(liczba)s rekordy. Nie można usunąć źródła z rekordami. Użyj funkcji przemapowania."
+msgstr[2] "To źródło ma %(liczba)s rekordów. Nie można usunąć źródła z rekordami. Użyj funkcji przemapowania."
+msgstr[3] "To źródło ma %(liczba)s rekordu. Nie można usunąć źródła z rekordami. Użyj funkcji przemapowania."
+
+#. FD 745: przemapuj_zrodla_pbn (polska odmiana liczebnika).
+msgid "Źródła nie można usunąć — używa go %(liczba)s publikacja w koszu. Przemapuj ją na inne źródło (przywróć ją z kosza) albo usuń ją z kosza trwale, a potem usuń źródło."
+msgid_plural "Źródła nie można usunąć — używa go %(liczba)s publikacji w koszu. Przemapuj je na inne źródło (przywróć je z kosza) albo usuń je z kosza trwale, a potem usuń źródło."
+msgstr[0] "Źródła nie można usunąć — używa go %(liczba)s publikacja w koszu. Przemapuj ją na inne źródło (przywróć ją z kosza) albo usuń ją z kosza trwale, a potem usuń źródło."
+msgstr[1] "Źródła nie można usunąć — używają go %(liczba)s publikacje w koszu. Przemapuj je na inne źródło (przywróć je z kosza) albo usuń je z kosza trwale, a potem usuń źródło."
+msgstr[2] "Źródła nie można usunąć — używa go %(liczba)s publikacji w koszu. Przemapuj je na inne źródło (przywróć je z kosza) albo usuń je z kosza trwale, a potem usuń źródło."
+msgstr[3] "Źródła nie można usunąć — używa go %(liczba)s publikacji w koszu. Przemapuj je na inne źródło (przywróć je z kosza) albo usuń je z kosza trwale, a potem usuń źródło."
+
+#. FD 745: importer_autorow_pbn (polska odmiana liczebnika).
+msgid "Czy na pewno chcesz automatycznie powiązać <strong>%(liczba)s</strong> naukowca PBN z jego sugerowanym odpowiednikiem w BPP?"
+msgid_plural "Czy na pewno chcesz automatycznie powiązać <strong>%(liczba)s</strong> naukowców PBN z ich sugerowanymi odpowiednikami w BPP?"
+msgstr[0] "Czy na pewno chcesz automatycznie powiązać <strong>%(liczba)s</strong> naukowca PBN z jego sugerowanym odpowiednikiem w BPP?"
+msgstr[1] "Czy na pewno chcesz automatycznie powiązać <strong>%(liczba)s</strong> naukowców PBN z ich sugerowanymi odpowiednikami w BPP?"
+msgstr[2] "Czy na pewno chcesz automatycznie powiązać <strong>%(liczba)s</strong> naukowców PBN z ich sugerowanymi odpowiednikami w BPP?"
+msgstr[3] "Czy na pewno chcesz automatycznie powiązać <strong>%(liczba)s</strong> naukowca PBN z ich sugerowanymi odpowiednikami w BPP?"
+
+#. FD 745: importer_autorow_pbn (polska odmiana liczebnika).
+msgid "Czy na pewno chcesz automatycznie utworzyć <strong>%(liczba)s</strong> nowego autora w BPP?"
+msgid_plural "Czy na pewno chcesz automatycznie utworzyć <strong>%(liczba)s</strong> nowych autorów w BPP?"
+msgstr[0] "Czy na pewno chcesz automatycznie utworzyć <strong>%(liczba)s</strong> nowego autora w BPP?"
+msgstr[1] "Czy na pewno chcesz automatycznie utworzyć <strong>%(liczba)s</strong> nowych autorów w BPP?"
+msgstr[2] "Czy na pewno chcesz automatycznie utworzyć <strong>%(liczba)s</strong> nowych autorów w BPP?"
+msgstr[3] "Czy na pewno chcesz automatycznie utworzyć <strong>%(liczba)s</strong> nowego autora w BPP?"
+
+#. FD 745: importer_autorow_pbn (polska odmiana liczebnika).
+msgid "%(liczba)s naukowca"
+msgid_plural "%(liczba)s naukowców"
+msgstr[0] "%(liczba)s naukowca"
+msgstr[1] "%(liczba)s naukowców"
+msgstr[2] "%(liczba)s naukowców"
+msgstr[3] "%(liczba)s naukowca"
+
+#. FD 745: importer_autorow_pbn (polska odmiana liczebnika).
+msgid "%(przetworzono)s / %(liczba)s naukowca"
+msgid_plural "%(przetworzono)s / %(liczba)s naukowców"
+msgstr[0] "%(przetworzono)s / %(liczba)s naukowca"
+msgstr[1] "%(przetworzono)s / %(liczba)s naukowców"
+msgstr[2] "%(przetworzono)s / %(liczba)s naukowców"
+msgstr[3] "%(przetworzono)s / %(liczba)s naukowca"
+
+#. FD 745: importer_autorow_pbn (polska odmiana liczebnika).
+msgid "Cache wygasł (%(dni)s dzień temu)"
+msgid_plural "Cache wygasł (%(dni)s dni temu)"
+msgstr[0] "Cache wygasł (%(dni)s dzień temu)"
+msgstr[1] "Cache wygasł (%(dni)s dni temu)"
+msgstr[2] "Cache wygasł (%(dni)s dni temu)"
+msgstr[3] "Cache wygasł (%(dni)s dnia temu)"
+
+#. FD 745: importer_autorow_pbn (polska odmiana liczebnika).
+msgid "Pominięto %(liczba)s naukowca dopasowanego do autora, który ma już przypisany inny profil PBN (opis przy każdym na liście): %(lista)s"
+msgid_plural "Pominięto %(liczba)s naukowców dopasowanych do autora, który ma już przypisany inny profil PBN (opis przy każdym na liście): %(lista)s"
+msgstr[0] "Pominięto %(liczba)s naukowca dopasowanego do autora, który ma już przypisany inny profil PBN (opis przy każdym na liście): %(lista)s"
+msgstr[1] "Pominięto %(liczba)s naukowców dopasowanych do autora, który ma już przypisany inny profil PBN (opis przy każdym na liście): %(lista)s"
+msgstr[2] "Pominięto %(liczba)s naukowców dopasowanych do autora, który ma już przypisany inny profil PBN (opis przy każdym na liście): %(lista)s"
+msgstr[3] "Pominięto %(liczba)s naukowca dopasowanego do autora, który ma już przypisany inny profil PBN (opis przy każdym na liście): %(lista)s"
+
+#. FD 745: importer_autorow_pbn (polska odmiana liczebnika).
+msgid "Pomyślnie powiązano %(liczba)s naukowca PBN z autorem BPP"
+msgid_plural "Pomyślnie powiązano %(liczba)s naukowców PBN z autorami BPP"
+msgstr[0] "Pomyślnie powiązano %(liczba)s naukowca PBN z autorem BPP"
+msgstr[1] "Pomyślnie powiązano %(liczba)s naukowców PBN z autorami BPP"
+msgstr[2] "Pomyślnie powiązano %(liczba)s naukowców PBN z autorami BPP"
+msgstr[3] "Pomyślnie powiązano %(liczba)s naukowca PBN z autorami BPP"
+
+#. FD 745: importer_autorow_pbn (polska odmiana liczebnika).
+msgid "Pomyślnie utworzono %(liczba)s nowego autora w BPP"
+msgid_plural "Pomyślnie utworzono %(liczba)s nowych autorów w BPP"
+msgstr[0] "Pomyślnie utworzono %(liczba)s nowego autora w BPP"
+msgstr[1] "Pomyślnie utworzono %(liczba)s nowych autorów w BPP"
+msgstr[2] "Pomyślnie utworzono %(liczba)s nowych autorów w BPP"
+msgstr[3] "Pomyślnie utworzono %(liczba)s nowego autora w BPP"
+
+#. FD 745: deduplikator_autorow.
+msgid "Zresetowano %(count)s autora oznaczonego jako nie-duplikat"
+msgid_plural "Zresetowano %(count)s autorów oznaczonych jako nie-duplikat"
+msgstr[0] "Zresetowano %(count)s autora oznaczonego jako nie-duplikat"
+msgstr[1] "Zresetowano %(count)s autorów oznaczonych jako nie-duplikat"
+msgstr[2] "Zresetowano %(count)s autorów oznaczonych jako nie-duplikat"
+msgstr[3] "Zresetowano %(count)s autora oznaczonego jako nie-duplikat"
+
+#. FD 745: deduplikator_autorow.
+msgid "Zresetowano %(count)s ignorowanego autora (PBN)"
+msgid_plural "Zresetowano %(count)s ignorowanych autorów (PBN)"
+msgstr[0] "Zresetowano %(count)s ignorowanego autora (PBN)"
+msgstr[1] "Zresetowano %(count)s ignorowanych autorów (PBN)"
+msgstr[2] "Zresetowano %(count)s ignorowanych autorów (PBN)"
+msgstr[3] "Zresetowano %(count)s ignorowanego autora (PBN)"
+
+#. FD 745: deduplikator_autorow.
+msgid "Zresetowano %(count)s ignorowanego autora (BPP)"
+msgid_plural "Zresetowano %(count)s ignorowanych autorów (BPP)"
+msgstr[0] "Zresetowano %(count)s ignorowanego autora (BPP)"
+msgstr[1] "Zresetowano %(count)s ignorowanych autorów (BPP)"
+msgstr[2] "Zresetowano %(count)s ignorowanych autorów (BPP)"
+msgstr[3] "Zresetowano %(count)s ignorowanego autora (BPP)"
+
+#. FD 745: deduplikator_autorow.
+msgid "Nie można usunąć autora %(autor)s - ma %(count)s publikację."
+msgid_plural "Nie można usunąć autora %(autor)s - ma %(count)s publikacji."
+msgstr[0] "Nie można usunąć autora %(autor)s - ma %(count)s publikację."
+msgstr[1] "Nie można usunąć autora %(autor)s - ma %(count)s publikacje."
+msgstr[2] "Nie można usunąć autora %(autor)s - ma %(count)s publikacji."
+msgstr[3] "Nie można usunąć autora %(autor)s - ma %(count)s publikacji."
+
+#. FD 745: deduplikator_autorow.
+msgid "%(liczba)s duplikat"
+msgid_plural "%(liczba)s duplikatów"
+msgstr[0] "%(liczba)s duplikat"
+msgstr[1] "%(liczba)s duplikaty"
+msgstr[2] "%(liczba)s duplikatów"
+msgstr[3] "%(liczba)s duplikatu"
+
+#. FD 745: deduplikator_autorow.
+msgid "%(liczba)s duplikat do sprawdzenia"
+msgid_plural "%(liczba)s duplikatów do sprawdzenia"
+msgstr[0] "%(liczba)s duplikat do sprawdzenia"
+msgstr[1] "%(liczba)s duplikaty do sprawdzenia"
+msgstr[2] "%(liczba)s duplikatów do sprawdzenia"
+msgstr[3] "%(liczba)s duplikatu do sprawdzenia"
+
+#. FD 745: deduplikator_autorow.
+msgid "%(liczba)s publikacja"
+msgid_plural "%(liczba)s publikacji"
+msgstr[0] "%(liczba)s publikacja"
+msgstr[1] "%(liczba)s publikacje"
+msgstr[2] "%(liczba)s publikacji"
+msgstr[3] "%(liczba)s publikacji"
+
+#. FD 745: deduplikator_autorow.
+msgid "%(liczba)s dyscyplina"
+msgid_plural "%(liczba)s dyscyplin"
+msgstr[0] "%(liczba)s dyscyplina"
+msgstr[1] "%(liczba)s dyscypliny"
+msgstr[2] "%(liczba)s dyscyplin"
+msgstr[3] "%(liczba)s dyscypliny"
+
+#. FD 745: deduplikator_autorow.
+msgid "Wynik dla \"<strong>%(q_search)s</strong>\": %(liczba)s autor"
+msgid_plural "Wynik dla \"<strong>%(q_search)s</strong>\": %(liczba)s autorów"
+msgstr[0] "Wynik dla \"<strong>%(q_search)s</strong>\": %(liczba)s autor"
+msgstr[1] "Wynik dla \"<strong>%(q_search)s</strong>\": %(liczba)s autorów"
+msgstr[2] "Wynik dla \"<strong>%(q_search)s</strong>\": %(liczba)s autorów"
+msgstr[3] "Wynik dla \"<strong>%(q_search)s</strong>\": %(liczba)s autora"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "dyscypliny z oświadczeń ustawiono %(liczba)s autorowi (oświadczenia %(oswiadczenia)s)."
+msgid_plural "dyscypliny z oświadczeń ustawiono %(liczba)s autorom (oświadczenia %(oswiadczenia)s)."
+msgstr[0] "dyscypliny z oświadczeń ustawiono %(liczba)s autorowi (oświadczenia %(oswiadczenia)s)."
+msgstr[1] "dyscypliny z oświadczeń ustawiono %(liczba)s autorom (oświadczenia %(oswiadczenia)s)."
+msgstr[2] "dyscypliny z oświadczeń ustawiono %(liczba)s autorom (oświadczenia %(oswiadczenia)s)."
+msgstr[3] "dyscypliny z oświadczeń ustawiono %(liczba)s autorowi (oświadczenia %(oswiadczenia)s)."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Identyfikatory osób w PBN uzupełniono %(liczba)s autorowi."
+msgid_plural "Identyfikatory osób w PBN uzupełniono %(liczba)s autorom."
+msgstr[0] "Identyfikatory osób w PBN uzupełniono %(liczba)s autorowi."
+msgstr[1] "Identyfikatory osób w PBN uzupełniono %(liczba)s autorom."
+msgstr[2] "Identyfikatory osób w PBN uzupełniono %(liczba)s autorom."
+msgstr[3] "Identyfikatory osób w PBN uzupełniono %(liczba)s autorowi."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Numery ORCID uzupełniono %(liczba)s autorowi."
+msgid_plural "Numery ORCID uzupełniono %(liczba)s autorom."
+msgstr[0] "Numery ORCID uzupełniono %(liczba)s autorowi."
+msgstr[1] "Numery ORCID uzupełniono %(liczba)s autorom."
+msgstr[2] "Numery ORCID uzupełniono %(liczba)s autorom."
+msgstr[3] "Numery ORCID uzupełniono %(liczba)s autorowi."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Nie przyjęto oświadczenia %(liczba)s autora: dyscyplina z PBN nie zgadza się z przypisaniem dyscyplin autora w BPP na rok pracy (ostrzeżenie przy autorze w kroku „Dopasowanie autorów”)."
+msgid_plural "Nie przyjęto oświadczeń %(liczba)s autorów: dyscyplina z PBN nie zgadza się z przypisaniem dyscyplin autora w BPP na rok pracy (ostrzeżenie przy autorze w kroku „Dopasowanie autorów”)."
+msgstr[0] "Nie przyjęto oświadczenia %(liczba)s autora: dyscyplina z PBN nie zgadza się z przypisaniem dyscyplin autora w BPP na rok pracy (ostrzeżenie przy autorze w kroku „Dopasowanie autorów”)."
+msgstr[1] "Nie przyjęto oświadczeń %(liczba)s autorów: dyscyplina z PBN nie zgadza się z przypisaniem dyscyplin autora w BPP na rok pracy (ostrzeżenie przy autorze w kroku „Dopasowanie autorów”)."
+msgstr[2] "Nie przyjęto oświadczeń %(liczba)s autorów: dyscyplina z PBN nie zgadza się z przypisaniem dyscyplin autora w BPP na rok pracy (ostrzeżenie przy autorze w kroku „Dopasowanie autorów”)."
+msgstr[3] "Nie przyjęto oświadczenia %(liczba)s autora: dyscyplina z PBN nie zgadza się z przypisaniem dyscyplin autora w BPP na rok pracy (ostrzeżenie przy autorze w kroku „Dopasowanie autorów”)."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Nie przyjęto oświadczenia %(liczba)s autora: autor nie ma w BPP przypisania dyscypliny na rok pracy i nie jest autorem uczelni (uwaga przy autorze w kroku „Dopasowanie autorów”)."
+msgid_plural "Nie przyjęto oświadczeń %(liczba)s autorów: autor nie ma w BPP przypisania dyscypliny na rok pracy i nie jest autorem uczelni (uwaga przy autorze w kroku „Dopasowanie autorów”)."
+msgstr[0] "Nie przyjęto oświadczenia %(liczba)s autora: autor nie ma w BPP przypisania dyscypliny na rok pracy i nie jest autorem uczelni (uwaga przy autorze w kroku „Dopasowanie autorów”)."
+msgstr[1] "Nie przyjęto oświadczeń %(liczba)s autorów: autor nie ma w BPP przypisania dyscypliny na rok pracy i nie jest autorem uczelni (uwaga przy autorze w kroku „Dopasowanie autorów”)."
+msgstr[2] "Nie przyjęto oświadczeń %(liczba)s autorów: autor nie ma w BPP przypisania dyscypliny na rok pracy i nie jest autorem uczelni (uwaga przy autorze w kroku „Dopasowanie autorów”)."
+msgstr[3] "Nie przyjęto oświadczenia %(liczba)s autora: autor nie ma w BPP przypisania dyscypliny na rok pracy i nie jest autorem uczelni (uwaga przy autorze w kroku „Dopasowanie autorów”)."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Nie przyjęto oświadczenia %(liczba)s autora: autor nie ma w BPP przypisania dyscypliny na rok pracy, a uczelnia wyłączyła dopisywanie dyscyplin autorom (uwaga przy autorze w kroku „Dopasowanie autorów”)."
+msgid_plural "Nie przyjęto oświadczeń %(liczba)s autorów: autor nie ma w BPP przypisania dyscypliny na rok pracy, a uczelnia wyłączyła dopisywanie dyscyplin autorom (uwaga przy autorze w kroku „Dopasowanie autorów”)."
+msgstr[0] "Nie przyjęto oświadczenia %(liczba)s autora: autor nie ma w BPP przypisania dyscypliny na rok pracy, a uczelnia wyłączyła dopisywanie dyscyplin autorom (uwaga przy autorze w kroku „Dopasowanie autorów”)."
+msgstr[1] "Nie przyjęto oświadczeń %(liczba)s autorów: autor nie ma w BPP przypisania dyscypliny na rok pracy, a uczelnia wyłączyła dopisywanie dyscyplin autorom (uwaga przy autorze w kroku „Dopasowanie autorów”)."
+msgstr[2] "Nie przyjęto oświadczeń %(liczba)s autorów: autor nie ma w BPP przypisania dyscypliny na rok pracy, a uczelnia wyłączyła dopisywanie dyscyplin autorom (uwaga przy autorze w kroku „Dopasowanie autorów”)."
+msgstr[3] "Nie przyjęto oświadczenia %(liczba)s autora: autor nie ma w BPP przypisania dyscypliny na rok pracy, a uczelnia wyłączyła dopisywanie dyscyplin autorom (uwaga przy autorze w kroku „Dopasowanie autorów”)."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Nie można przejść dalej — pozostał %(liczba)s niedopasowany autor. Dopasuj go ręcznie lub utwórz jako nowego autora w systemie."
+msgid_plural "Nie można przejść dalej — pozostało %(liczba)s niedopasowanych autorów. Dopasuj ich ręcznie lub utwórz jako nowych autorów w systemie."
+msgstr[0] "Nie można przejść dalej — pozostał %(liczba)s niedopasowany autor. Dopasuj go ręcznie lub utwórz jako nowego autora w systemie."
+msgstr[1] "Nie można przejść dalej — pozostało %(liczba)s niedopasowanych autorów. Dopasuj ich ręcznie lub utwórz jako nowych autorów w systemie."
+msgstr[2] "Nie można przejść dalej — pozostało %(liczba)s niedopasowanych autorów. Dopasuj ich ręcznie lub utwórz jako nowych autorów w systemie."
+msgstr[3] "Nie można przejść dalej — pozostał %(liczba)s niedopasowany autor. Dopasuj go ręcznie lub utwórz jako nowego autora w systemie."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "import"
+msgid_plural "importy"
+msgstr[0] "import"
+msgstr[1] "importy"
+msgstr[2] "importów"
+msgstr[3] "importu"
+
+msgid "<strong>%(liczba)s</strong> autor ogółem"
+msgid_plural "<strong>%(liczba)s</strong> autorów ogółem"
+msgstr[0] "<strong>%(liczba)s</strong> autor ogółem"
+msgstr[1] "<strong>%(liczba)s</strong> autorów ogółem"
+msgstr[2] "<strong>%(liczba)s</strong> autorów ogółem"
+msgstr[3] "<strong>%(liczba)s</strong> autorów ogółem"
+
+msgid "Nie można przejść dalej — pozostał <strong>%(liczba)s</strong> niedopasowany autor. Dopasuj go ręcznie lub utwórz jako nowego autora w systemie."
+msgid_plural "Nie można przejść dalej — pozostało <strong>%(liczba)s</strong> niedopasowanych autorów. Dopasuj ich ręcznie lub utwórz jako nowych autorów w systemie."
+msgstr[0] "Nie można przejść dalej — pozostał <strong>%(liczba)s</strong> niedopasowany autor. Dopasuj go ręcznie lub utwórz jako nowego autora w systemie."
+msgstr[1] "Nie można przejść dalej — pozostało <strong>%(liczba)s</strong> niedopasowanych autorów. Dopasuj ich ręcznie lub utwórz jako nowych autorów w systemie."
+msgstr[2] "Nie można przejść dalej — pozostało <strong>%(liczba)s</strong> niedopasowanych autorów. Dopasuj ich ręcznie lub utwórz jako nowych autorów w systemie."
+msgstr[3] "Nie można przejść dalej — pozostało <strong>%(liczba)s</strong> niedopasowanych autorów. Dopasuj ich ręcznie lub utwórz jako nowych autorów w systemie."
+
+msgid "Pobieranie w tle zostało przerwane — %(liczba)s pozycja z listy nie ma jeszcze pobranych danych."
+msgid_plural "Pobieranie w tle zostało przerwane — %(liczba)s pozycji z listy nie ma jeszcze pobranych danych."
+msgstr[0] "Pobieranie w tle zostało przerwane — %(liczba)s pozycja z listy nie ma jeszcze pobranych danych."
+msgstr[1] "Pobieranie w tle zostało przerwane — %(liczba)s pozycje z listy nie mają jeszcze pobranych danych."
+msgstr[2] "Pobieranie w tle zostało przerwane — %(liczba)s pozycji z listy nie ma jeszcze pobranych danych."
+msgstr[3] "Pobieranie w tle zostało przerwane — %(liczba)s pozycji z listy nie ma jeszcze pobranych danych."
+
+msgid "Masz <strong>%(liczba)s</strong> import w toku."
+msgid_plural "Masz <strong>%(liczba)s</strong> importów w toku."
+msgstr[0] "Masz <strong>%(liczba)s</strong> import w toku."
+msgstr[1] "Masz <strong>%(liczba)s</strong> importy w toku."
+msgstr[2] "Masz <strong>%(liczba)s</strong> importów w toku."
+msgstr[3] "Masz <strong>%(liczba)s</strong> importu w toku."

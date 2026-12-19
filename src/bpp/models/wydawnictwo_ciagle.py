@@ -56,6 +56,7 @@ from bpp.models.soft_delete import (
 )
 from bpp.models.system import Zewnetrzna_Baza_Danych
 from bpp.models.util import ZapobiegajNiewlasciwymCharakterom
+from import_common.normalization import normalize_numer_zeszytu
 
 
 class Wydawnictwo_Ciagle_Autor(
@@ -218,15 +219,18 @@ class Wydawnictwo_Ciagle(
                 pass
 
     def numer_wydania(self):  # issue
+        # „0” to nie numer zeszytu, tylko znacznik trybu ciągłego (FD#742).
         if hasattr(self, "nr_zeszytu"):
             if self.nr_zeszytu:
-                return self.nr_zeszytu.strip()
+                return normalize_numer_zeszytu(self.nr_zeszytu)
 
-        res = parse_informacje(self.informacje, "numer")
-        if res is not None:
-            return res.strip()
+        return normalize_numer_zeszytu(parse_informacje(self.informacje, "numer"))
 
-        return
+    def w_trybie_ciaglym(self):
+        """Czy „Nr zeszytu” to „0” — tak Crossref oznacza artykuły
+        publikowane na bieżąco w ramach tomu, bez zeszytów (FD#742)."""
+        nr = (self.nr_zeszytu or "").strip()
+        return bool(nr) and normalize_numer_zeszytu(nr) is None
 
     def numer_tomu(self):
         if hasattr(self, "tom"):
@@ -288,8 +292,8 @@ class Wydawnictwo_Ciagle(
             czesci.append(str(self.rok))
         if self.tom:
             czesci.append(f"t. {self.tom}")
-        if self.nr_zeszytu:
-            czesci.append(f"nr {self.nr_zeszytu}")
+        if nr_zeszytu := normalize_numer_zeszytu(self.nr_zeszytu):
+            czesci.append(f"nr {nr_zeszytu}")
         strony = (self.strony or "").strip().rstrip(".,").strip()
         if strony and not self.szczegoly:
             # „s.” tylko przed samym zakresem/numerem strony. Wartości z własnym

@@ -145,7 +145,12 @@ def test_wynik_ma_dotychczasowy_ksztalt(para_ciagle):
     assert wynik["pbn_id"] == rekord.pbn_uid_id
     assert wynik["bpp_publication"] is rekord
     assert wynik["differences"] == [
-        {"field": "Tytuł", "bpp_value": rekord.tytul_oryginalny, "pbn_value": "Inny"}
+        {
+            "field": "Tytuł",
+            "wiersz": "tytul_oryginalny",
+            "bpp_value": rekord.tytul_oryginalny,
+            "pbn_value": "Inny",
+        }
     ]
 
 

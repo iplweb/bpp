@@ -8,6 +8,7 @@ zgłoszenie, system **nie zgaduje** — operator wskazuje, które domknąć
 from django.http import HttpResponse, HttpResponseBadRequest, HttpResponseRedirect
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.translation import gettext as _
 from django.views import View
 
 from ..models import ImportSession
@@ -43,7 +44,7 @@ class ZgloszenieWyborView(ImporterPermissionMixin, View):
         raw = (request.POST.get("zgloszenie") or "").strip()
         if not raw.isdigit():
             return HttpResponseBadRequest(
-                "Nieprawidłowy identyfikator zgłoszenia publikacji."
+                _("Nieprawidłowy identyfikator zgłoszenia publikacji.")
             )
 
         # IDOR guard: id MUSI pochodzić z listy kandydatów tej sesji.
@@ -56,8 +57,10 @@ class ZgloszenieWyborView(ImporterPermissionMixin, View):
         )
         if zgloszenie is None:
             return HttpResponseBadRequest(
-                "Wskazane zgłoszenie nie znajduje się na liście kandydatów "
-                "dla tej sesji importu."
+                _(
+                    "Wskazane zgłoszenie nie znajduje się na liście kandydatów "
+                    "dla tej sesji importu."
+                )
             )
 
         session.zgloszenie = zgloszenie

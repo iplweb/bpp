@@ -1,9 +1,9 @@
-{% load humanize %}
+{% load humanize i18n %}
 {# Postęp przeliczania (HTMX, wzorem pbn_komparator_zrodel/_progress.html). #}
 
 {% if not task_ready %}
     <div class="callout warning">
-        <h4><span class="fi-loop"></span> Zadanie w trakcie wykonywania</h4>
+        <h4><span class="fi-loop"></span> {% translate "Zadanie w trakcie wykonywania" %}</h4>
 
         {% if info %}
             <div class="progress large" role="progressbar"
@@ -15,34 +15,36 @@
                 </div>
             </div>
 
-            <p><strong>Postęp:</strong>
-                {{ info.current|default:0|intcomma }} / {{ info.total|default:0|intcomma }} prac
+            <p><strong>{% translate "Postęp:" %}</strong>
+                {% blocktranslate trimmed with biezace=info.current|default:0|intcomma razem=info.total|default:0|intcomma %}
+                    {{ biezace }} / {{ razem }} prac
+                {% endblocktranslate %}
             </p>
         {% else %}
-            <p>Oczekiwanie na rozpoczęcie…</p>
+            <p>{% translate "Oczekiwanie na rozpoczęcie…" %}</p>
         {% endif %}
 
-        <p><em>Status odświeża się automatycznie co 5 sekund.</em></p>
+        <p><em>{% translate "Status odświeża się automatycznie co 5 sekund." %}</em></p>
     </div>
 
 {% elif porzucone %}
     <div class="callout alert">
-        <h4><span class="fi-x"></span> Przeliczanie zostało przerwane</h4>
-        <p>
+        <h4><span class="fi-x"></span> {% translate "Przeliczanie zostało przerwane" %}</h4>
+        <p>{% blocktranslate trimmed %}
             Zadanie od kilku minut nie zgłasza postępu (np. po restarcie serwera).
             Wróć do listy i uruchom przeliczanie ponownie — dotychczasowe wyniki zostały zachowane.
-        </p>
+        {% endblocktranslate %}</p>
     </div>
 
 {% elif error %}
     <div class="callout alert">
-        <h4><span class="fi-x"></span> Wystąpił błąd</h4>
+        <h4><span class="fi-x"></span> {% translate "Wystąpił błąd" %}</h4>
         <pre>{{ error }}</pre>
     </div>
 
 {% else %}
     <div class="callout success">
-        <h4><span class="fi-check"></span> Zadanie zakończone pomyślnie!</h4>
-        <p>Przekierowywanie...</p>
+        <h4><span class="fi-check"></span> {% translate "Zadanie zakończone pomyślnie!" %}</h4>
+        <p>{% translate "Przekierowywanie..." %}</p>
     </div>
 {% endif %}

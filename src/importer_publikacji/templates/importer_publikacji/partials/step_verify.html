@@ -1,10 +1,10 @@
-{% load importer_tags bezpieczny_url %}
+{% load i18n importer_tags bezpieczny_url %}
 {% kroki_importu session "verify" as kroki %}
 <div class="callout">
     {% include "importer_publikacji/partials/_zakladki_krokow.html" %}
     <h4>
         <span class="fi-check"></span>
-        Dane pracy
+        {% translate "Dane pracy" %}
     </h4>
 
     {# Pierwszy ekran po pobraniu danych — tu operator decyduje, które #}
@@ -20,7 +20,7 @@
         <div class="callout alert">
             <span class="fi-alert"></span>
             <strong>
-                Potencjalne duplikaty w BPP:
+                {% translate "Potencjalne duplikaty w BPP:" %}
             </strong>
             <ul>
                 {% for pub, method in existing %}
@@ -38,7 +38,7 @@
                                    target="_blank"
                                    rel="noopener">
                                     <span class="fi-pencil"></span>
-                                    redaguj
+                                    {% translate "redaguj" %}
                                 </a>
                             {% endif %}
                         {% endwith %}
@@ -55,7 +55,7 @@
     {% if session.normalized_data.uwagi_dostawcy %}
         <div class="callout warning" id="uwagi-dostawcy">
             <span class="fi-info"></span>
-            <strong>Uwagi źródła {{ session.provider_name }}:</strong>
+            <strong>{% blocktranslate trimmed with dostawca=session.provider_name %}Uwagi źródła {{ dostawca }}:{% endblocktranslate %}</strong>
             <ul>
                 {% for uwaga in session.normalized_data.uwagi_dostawcy %}
                     <li>{{ uwaga }}</li>
@@ -67,15 +67,18 @@
     {% if suggest_crossref %}
         <div class="callout warning">
             <span class="fi-info"></span>
-            Dane pobrane z <strong>{{ session.provider_name }}</strong>
+            {% blocktranslate trimmed with dostawca=session.provider_name %}
+            Dane pobrane z <strong>{{ dostawca }}</strong>
             zawierają DOI. Brakujące pola importer uzupełnia z CrossRef sam,
             ale tytułu ani listy autorów nie zmienia. Jeśli dane z tego
             źródła są błędne, możesz zastąpić je w całości danymi z CrossRef.
+            {% endblocktranslate %}
+            {% translate "Bieżąca sesja zostanie anulowana i zastąpiona danymi z CrossRef. Kontynuować?" as potwierdzenie_crossref %}
             <form style="display:inline; margin:0;"
                   hx-post="{% url 'importer_publikacji:fetch' %}"
                   hx-target="#importer-wizard"
                   hx-indicator="#verify-spinner"
-                  hx-confirm="Bieżąca sesja zostanie anulowana i zastąpiona danymi z CrossRef. Kontynuować?">
+                  hx-confirm="{{ potwierdzenie_crossref }}">
                 {% csrf_token %}
                 <input type="hidden"
                        name="provider"
@@ -87,7 +90,7 @@
                         class="button warning"
                         style="margin-bottom: 0;">
                     <span class="fi-refresh"></span>
-                    Pobierz z CrossRef ({{ crossref_doi }})
+                    {% blocktranslate trimmed with doi=crossref_doi %}Pobierz z CrossRef ({{ doi }}){% endblocktranslate %}
                 </button>
             </form>
         </div>
@@ -95,11 +98,11 @@
 
     <div class="callout secondary">
         <h6>
-            Dane z {{ session.provider_name }}{% for z in session.normalized_data.zrodla_dodatkowe %}{% if z.stan == "znaleziono" and z.pola and not z.wycofano %}, uzupełnione z: {{ z.zrodlo }}{% endif %}{% endfor %}
+            {% blocktranslate trimmed with dostawca=session.provider_name %}Dane z {{ dostawca }}{% endblocktranslate %}{% for z in session.normalized_data.zrodla_dodatkowe %}{% if z.stan == "znaleziono" and z.pola and not z.wycofano %}{% blocktranslate trimmed with zrodlo=z.zrodlo %}, uzupełnione z: {{ zrodlo }}{% endblocktranslate %}{% endif %}{% endfor %}
         </h6>
         <table>
             <tr>
-                <th>Tytuł</th>
+                <th>{% translate "Tytuł" %}</th>
                 <td>{{ session.normalized_data.title }}</td>
             </tr>
             {% if session.normalized_data.doi %}
@@ -122,7 +125,7 @@
             {% endif %}
             {% if session.normalized_data.source_title %}
                 <tr>
-                    <th>Źródło</th>
+                    <th>{% translate "Źródło" %}</th>
                     <td>
                         {{ session.normalized_data.source_title }}
                     </td>
@@ -142,7 +145,7 @@
             {% endif %}
             {% if session.normalized_data.publisher %}
                 <tr>
-                    <th>Wydawca</th>
+                    <th>{% translate "Wydawca" %}</th>
                     <td>
                         {{ session.normalized_data.publisher }}
                     </td>
@@ -150,7 +153,7 @@
             {% endif %}
             {% if session.normalized_data.publication_type %}
                 <tr>
-                    <th>Typ</th>
+                    <th>{% translate "Typ" %}</th>
                     <td>
                         {{ session.normalized_data.publication_type }}
                     </td>
@@ -158,7 +161,7 @@
             {% endif %}
             {% if session.normalized_data.language %}
                 <tr>
-                    <th>Język</th>
+                    <th>{% translate "Język" %}</th>
                     <td>
                         {{ session.normalized_data.language }}
                     </td>
@@ -166,19 +169,19 @@
             {% endif %}
             {% if session.normalized_data.volume %}
                 <tr>
-                    <th>Tom</th>
+                    <th>{% translate "Tom" %}</th>
                     <td>{{ session.normalized_data.volume }}</td>
                 </tr>
             {% endif %}
             {% if session.normalized_data.issue %}
                 <tr>
-                    <th>Numer</th>
+                    <th>{% translate "Numer" %}</th>
                     <td>{{ session.normalized_data.issue }}</td>
                 </tr>
             {% endif %}
             {% if session.normalized_data.pages %}
                 <tr>
-                    <th>Strony</th>
+                    <th>{% translate "Strony" %}</th>
                     <td>{{ session.normalized_data.pages }}</td>
                 </tr>
             {% endif %}
@@ -200,7 +203,7 @@
             {% endif %}
             {% if session.normalized_data.license_url %}
                 <tr>
-                    <th>Licencja</th>
+                    <th>{% translate "Licencja" %}</th>
                     <td>
                         {% if session.normalized_data.license_url|bezpieczny_url %}
                             <a href="{{ session.normalized_data.license_url|bezpieczny_url }}"
@@ -216,20 +219,20 @@
             {% endif %}
             {% if session.normalized_data.dostep_dnia and not is_patent %}
                 <tr>
-                    <th>Dostęp dnia</th>
+                    <th>{% translate "Dostęp dnia" %}</th>
                     <td>
                         {{ session.normalized_data.dostep_dnia }}
                         {% if dostep_dnia_wolny %}
-                            (wolny dostęp — licencja Creative Commons)
+                            {% translate "(wolny dostęp — licencja Creative Commons)" %}
                         {% else %}
-                            (płatny dostęp — brak licencji Creative Commons)
+                            {% translate "(płatny dostęp — brak licencji Creative Commons)" %}
                         {% endif %}
                     </td>
                 </tr>
             {% endif %}
             {% if session.normalized_data.keywords %}
                 <tr>
-                    <th>Słowa kluczowe</th>
+                    <th>{% translate "Słowa kluczowe" %}</th>
                     <td>
                         {{ session.normalized_data.keywords|join:", " }}
                     </td>
@@ -237,17 +240,17 @@
             {% endif %}
             {% if session.normalized_data.abstract %}
                 <tr>
-                    <th>Streszczenie</th>
+                    <th>{% translate "Streszczenie" %}</th>
                     <td>
                         <details>
-                            <summary>Pokaż</summary>
+                            <summary>{% translate "Pokaż" %}</summary>
                             {{ session.normalized_data.abstract }}
                         </details>
                     </td>
                 </tr>
             {% endif %}
             <tr>
-                <th>Autorzy</th>
+                <th>{% translate "Autorzy" %}</th>
                 <td>{{ session.authors.count }}</td>
             </tr>
         </table>
@@ -256,23 +259,29 @@
     {% if field_categories %}
         <details class="callout secondary">
             <summary>
-                Kategoryzacja p&oacute;l z API
-                ({{ field_categories.wyodrebnione|length }} wyodr.,
                 {% if field_categories.pominiete %}
-                    {{ field_categories.pominiete|length }} technicznych,
+                    {% blocktranslate trimmed with wyodrebnione=field_categories.wyodrebnione|length pominiete=field_categories.pominiete|length ignorowane=field_categories.ignorowane|length obce=field_categories.obce|length %}
+                    Kategoryzacja pól z API
+                    ({{ wyodrebnione }} wyodr., {{ pominiete }} technicznych,
+                    {{ ignorowane }} ignor., {{ obce }} nieznanych)
+                    {% endblocktranslate %}
+                {% else %}
+                    {% blocktranslate trimmed with wyodrebnione=field_categories.wyodrebnione|length ignorowane=field_categories.ignorowane|length obce=field_categories.obce|length %}
+                    Kategoryzacja pól z API
+                    ({{ wyodrebnione }} wyodr., {{ ignorowane }} ignor.,
+                    {{ obce }} nieznanych)
+                    {% endblocktranslate %}
                 {% endif %}
-                {{ field_categories.ignorowane|length }} ignor.,
-                {{ field_categories.obce|length }} nieznanych)
             </summary>
 
             {% if field_categories.wyodrebnione %}
-                <h6>Wyodr&eogon;bnione
+                <h6>{% translate "Wyodrębnione" %}
                     ({{ field_categories.wyodrebnione|length }})</h6>
                 <table>
                     <thead>
                         <tr>
-                            <th>Pole</th>
-                            <th>Warto&sacute;&cacute;</th>
+                            <th>{% translate "Pole" %}</th>
+                            <th>{% translate "Wartość" %}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -295,19 +304,21 @@
             {% endif %}
 
             {% if field_categories.pominiete %}
-                <h6>Pomini&eogon;te celowo &mdash; metadane techniczne Crossref
+                <h6>{% translate "Pominięte celowo — metadane techniczne Crossref" %}
                     ({{ field_categories.pominiete|length }})</h6>
                 <p class="help-text">
-                    Te pola opisuj&aogon; rekord w rejestrze Crossref, a nie sam&aogon; prac&eogon;,
-                    albo BPP nie ma na nie miejsca. Ich pomini&eogon;cie nie powoduje utraty
+                    {% blocktranslate trimmed %}
+                    Te pola opisują rekord w rejestrze Crossref, a nie samą pracę,
+                    albo BPP nie ma na nie miejsca. Ich pominięcie nie powoduje utraty
                     danych publikacji.
+                    {% endblocktranslate %}
                 </p>
                 <table>
                     <thead>
                         <tr>
-                            <th>Pole</th>
-                            <th>Dlaczego pomini&eogon;te</th>
-                            <th>Warto&sacute;&cacute;</th>
+                            <th>{% translate "Pole" %}</th>
+                            <th>{% translate "Dlaczego pominięte" %}</th>
+                            <th>{% translate "Wartość" %}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -331,13 +342,13 @@
             {% endif %}
 
             {% if field_categories.ignorowane %}
-                <h6>Ignorowane
+                <h6>{% translate "Ignorowane" %}
                     ({{ field_categories.ignorowane|length }})</h6>
                 <table>
                     <thead>
                         <tr>
-                            <th>Pole</th>
-                            <th>Warto&sacute;&cacute;</th>
+                            <th>{% translate "Pole" %}</th>
+                            <th>{% translate "Wartość" %}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -360,13 +371,13 @@
             {% endif %}
 
             {% if field_categories.obce %}
-                <h6>Nieznane
+                <h6>{% translate "Nieznane" %}
                     ({{ field_categories.obce|length }})</h6>
                 <table>
                     <thead>
                         <tr>
-                            <th>Pole</th>
-                            <th>Warto&sacute;&cacute;</th>
+                            <th>{% translate "Pole" %}</th>
+                            <th>{% translate "Wartość" %}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -392,7 +403,7 @@
         {% if raw_json_pretty %}
             <details class="callout secondary">
                 <summary>
-                    Surowe dane z API (JSON)
+                    {% translate "Surowe dane z API (JSON)" %}
                 </summary>
                 <pre style="max-height:400px;
                             overflow-y:auto;
@@ -413,7 +424,7 @@
                    hx-target="#importer-wizard"
                    class="button importer-dalej"
                    id="verify-dalej">
-                    Dalej
+                    {% translate "Dalej" %}
                     <span class="fi-arrow-right"></span>
                 </a>
             {% endif %}
@@ -421,6 +432,6 @@
         {% include "importer_publikacji/partials/_pasek_akcji_linki.html" %}
     </div>
     <div id="verify-spinner" class="htmx-indicator">
-        <span class="fi-loop"></span> Przetwarzanie...
+        <span class="fi-loop"></span> {% translate "Przetwarzanie..." %}
     </div>
 </div>

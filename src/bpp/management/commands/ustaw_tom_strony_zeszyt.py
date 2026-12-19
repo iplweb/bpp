@@ -8,10 +8,11 @@ from bpp.models import (
     Praca_Doktorska,
     Praca_Habilitacyjna,
     parse_informacje_as_dict,
-    wez_zakres_stron,
+    strony_do_pola_strony,
 )
 from bpp.models.wydawnictwo_ciagle import Wydawnictwo_Ciagle
 from bpp.models.wydawnictwo_zwarte import Wydawnictwo_Zwarte
+from import_common.normalization import normalize_numer_zeszytu
 
 
 class Command(BaseCommand):
@@ -62,10 +63,13 @@ class Command(BaseCommand):
                     save = True
 
                 if klass not in [Wydawnictwo_Zwarte]:
-                    if self.ustaw_atrybut(rekord, "nr_zeszytu", res.get("numer")):
+                    if self.ustaw_atrybut(
+                        rekord, "nr_zeszytu", normalize_numer_zeszytu(res.get("numer"))
+                    ):
                         save = True
 
-                strony = wez_zakres_stron(rekord.szczegoly)
+                # Bez numeru artykułu, to nie strony (FD#742).
+                strony = strony_do_pola_strony(rekord.szczegoly)
                 pole = "szczegoly"
 
                 if strony:
@@ -73,7 +77,7 @@ class Command(BaseCommand):
                         if rekord.strony != strony:
                             print(
                                 f"-{rekord.pk}: {rekord.tytul_oryginalny} strony obecnie to {rekord.strony}, "
-                                f"wartosc z pola {pole} to {strony} ({getattr(rekord,pole)}), nie zmieniam"
+                                f"wartosc z pola {pole} to {strony} ({getattr(rekord, pole)}), nie zmieniam"
                             )
                     else:
                         print(

@@ -1,6 +1,8 @@
 {# Jeden rekord z wyszukiwania w PBN. Kontekst: `r` (dict), `session`. #}
+{% load i18n %}
+{% load importer_zrodla_i18n %}
 <div class="callout secondary pbn-result">
-    <strong>{{ r.title|default:"(bez tytułu)" }}</strong>
+    <strong>{% if r.title %}{{ r.title }}{% else %}{% translate "(bez tytułu)" %}{% endif %}</strong>
     {% if r.year %}<span class="pbn-result-year">({{ r.year }})</span>{% endif %}
     {% if r.doi %}
         <br><small>DOI: {{ r.doi }}</small>
@@ -9,7 +11,7 @@
         <br><small>PBN UID: {{ r.mongo_id }}</small>
     {% endif %}
     {% if r.osie %}
-        <br><small>Znaleziono po: {{ r.osie|join:", " }}</small>
+        <br><small>{% blocktranslate trimmed with osie=r.osie|tlumacz_liste %}Znaleziono po: {{ osie }}{% endblocktranslate %}</small>
     {% endif %}
     <div class="pbn-result-actions">
         {% if r.pbn_url %}
@@ -17,7 +19,7 @@
                target="_blank"
                rel="noopener"
                class="button secondary">
-                <span class="fi-link"></span> Otwórz w PBN
+                <span class="fi-link"></span> {% translate "Otwórz w PBN" %}
             </a>
         {% endif %}
         <form hx-post="{% url 'importer_publikacji:pbn-select' session.pk %}"
@@ -26,7 +28,7 @@
             {% csrf_token %}
             <input type="hidden" name="mongo_id" value="{{ r.mongo_id }}">
             <button type="submit" class="button">
-                <span class="fi-check"></span> Wybierz jako odpowiednik
+                <span class="fi-check"></span> {% translate "Wybierz jako odpowiednik" %}
             </button>
         </form>
     </div>

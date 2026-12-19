@@ -25,6 +25,7 @@ następny do zrobienia, dalsze — niedostępne. Moduł niczego nie zapisuje.
 from dataclasses import dataclass
 
 from django.urls import reverse
+from django.utils.translation import gettext as _
 
 from .models import ImportSession
 
@@ -53,8 +54,8 @@ def _url(nazwa, session):
 
 def _etykieta_zrodla(session):
     if session.jest_wydawnictwem_zwartym:
-        return "Wydawca"
-    return "Źródło"
+        return _("Wydawca")
+    return _("Źródło")
 
 
 def _definicje(session):
@@ -64,37 +65,37 @@ def _definicje(session):
     if session is None:
         # Formularz pobrania danych — sesji jeszcze nie ma.
         return [
-            ("dane", "Pobranie", None),
-            ("zrodla", "Inne źródła", None),
-            ("verify", "Dane pracy", None),
-            ("klasyfikacja", "Klasyfikacja", None),
-            ("source", "Źródło", None),
-            ("authors", "Autorzy", None),
-            ("punktacja", "Punktacja", None),
-            ("review", "Przegląd", None),
+            ("dane", _("Pobranie"), None),
+            ("zrodla", _("Inne źródła"), None),
+            ("verify", _("Dane pracy"), None),
+            ("klasyfikacja", _("Klasyfikacja"), None),
+            ("source", _("Źródło"), None),
+            ("authors", _("Autorzy"), None),
+            ("punktacja", _("Punktacja"), None),
+            ("review", _("Przegląd"), None),
         ]
     if jest_sesja_wzbogacania(session):
         return [
-            ("authors", "Autorzy", "authors"),
-            ("dodanie", "Dodanie do rekordu", None),
+            ("authors", _("Autorzy"), "authors"),
+            ("dodanie", _("Dodanie do rekordu"), None),
         ]
     patent = session.rodzaj_rekordu == ImportSession.RodzajRekordu.PATENT
-    kroki = [("dane", "Pobranie", None)]
+    kroki = [("dane", _("Pobranie"), None)]
     if not patent:
-        kroki.append(("zrodla", "Inne źródła", "zrodla"))
-    kroki.append(("verify", "Dane pracy", "verify"))
-    kroki.append(("klasyfikacja", "Klasyfikacja", "klasyfikacja"))
+        kroki.append(("zrodla", _("Inne źródła"), "zrodla"))
+    kroki.append(("verify", _("Dane pracy"), "verify"))
+    kroki.append(("klasyfikacja", _("Klasyfikacja"), "klasyfikacja"))
     if not patent:
         kroki.append(("source", _etykieta_zrodla(session), "source"))
     kroki += [
-        ("authors", "Autorzy", "authors"),
-        ("punktacja", "Punktacja", "punktacja"),
-        ("review", "Przegląd", "review"),
+        ("authors", _("Autorzy"), "authors"),
+        ("punktacja", _("Punktacja"), "punktacja"),
+        ("review", _("Przegląd"), "review"),
     ]
     if _tworzenie_pracy(session):
-        kroki.append(("tworzenie", "Tworzenie pracy", None))
+        kroki.append(("tworzenie", _("Tworzenie pracy"), None))
     if session.status == ImportSession.Status.COMPLETED:
-        kroki.append(("done", "Utworzono", "done"))
+        kroki.append(("done", _("Utworzono"), "done"))
     return kroki
 
 
@@ -130,11 +131,11 @@ def _problem_autorow(session):
     from .views.publikacja import zdublowani_autorzy
 
     if session.authors.filter(matched_autor=None).exists():
-        return "Są niedopasowani autorzy"
+        return _("Są niedopasowani autorzy")
     if wiersze_bez_zgody(session):
-        return "Autorzy z innym PBN UID niż w danych pracy"
+        return _("Autorzy z innym PBN UID niż w danych pracy")
     if zdublowani_autorzy(session):
-        return "Ta sama osoba na kilku pozycjach listy"
+        return _("Ta sama osoba na kilku pozycjach listy")
     return ""
 
 
@@ -145,9 +146,9 @@ def _oznacz_problemy(session, zakladki, klucz_granicy):
         for zakladka in zakladki:
             if zakladka.klucz == klucz_granicy:
                 zakladka.problem = (
-                    "Tworzenie pracy nie powiodło się"
+                    _("Tworzenie pracy nie powiodło się")
                     if zakladka.klucz == "tworzenie"
-                    else "Pobieranie danych nie powiodło się"
+                    else _("Pobieranie danych nie powiodło się")
                 )
 
     if not session.tylko_do_odczytu:

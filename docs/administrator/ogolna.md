@@ -747,8 +747,7 @@ języka co akcja w panelu.
 
 ## Kody języków a pobieranie danych z CrossRef {#kody-jezykow-crossref}
 
-Gdy BPP pobiera opis publikacji z CrossRef (formularz wypełniany
-danymi z CrossRef, importer publikacji), język pracy przychodzi jako kod dwuliterowy
+Gdy BPP pobiera opis publikacji z CrossRef (importer publikacji), język pracy przychodzi jako kod dwuliterowy
 (ISO 639-1), np. `en`, `de`, `uk`. BPP szuka go w słowniku **Dane systemowe
 → Języki** kolejno w:
 
@@ -763,9 +762,8 @@ danymi z CrossRef, importer publikacji), język pracy przychodzi jako kod dwulit
 
 Języki **widoczne mają pierwszeństwo** przed ukrytymi, niezależnie od pola.
 Jeśli kod pasuje wyłącznie do języka ukrytego, system wybiera ten język
-w nowym rekordzie i uprzedza, że był ukryty — w formularzu wypełnianym
-danymi z CrossRef komunikatem u góry strony, w importerze publikacji pod polem „Język”
-w kroku weryfikacji. **Zapisanie rekordu w tym języku z powrotem pokazuje
+w nowym rekordzie i uprzedza, że był ukryty — w importerze publikacji pod
+polem „Język” w kroku „Klasyfikacja”. **Zapisanie rekordu w tym języku z powrotem pokazuje
 go na listach wyboru** (język jest od tej chwili używany), z wpisem
 w „Historii” języka. Samo otwarcie formularza niczego nie zmienia; jeśli
 źródło się myli, wybierz inny język — ukryty pozostanie ukryty.
@@ -1102,9 +1100,8 @@ Aby skonfigurować mapowanie charakterów CrossRef na charaktery formalne BPP:
         puste pole oznacza, że typ MNiSW wybiera redaktor przy imporcie
     4)  Zapisz zmiany przyciskiem "Zapisz"
 
-    Typ MNiSW z mapowania jest podpowiadany w kroku „Weryfikacja” importera
-    publikacji oraz w formularzu nowego rekordu wypełnianym przyciskiem
-    „Pobierz z CrossRef”. Redaktor zawsze może go zmienić.
+    Typ MNiSW z mapowania jest podpowiadany w kroku „Klasyfikacja” importera
+    publikacji. Redaktor zawsze może go zmienić.
 
 ### Ważne zasady mapowania
 

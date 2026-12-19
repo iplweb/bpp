@@ -26,6 +26,7 @@ blokuje utworzenie pracy (``autorzy_bez_przypisania_do_dopisania``).
 
 from django.core.exceptions import ValidationError
 from django.db.models import Q
+from django.utils.translation import gettext as _
 
 from bpp.models import Autor_Dyscyplina, Uczelnia
 from bpp.models.autor import _jednostki_uczelni_bez_sztucznych
@@ -114,13 +115,22 @@ def waliduj_dyscypliny_sesji(session):
     if not problemy:
         return
     rok = session.normalized_data.get("year")
-    linie = "; ".join(
-        f"{ia.matched_autor} (wybrana: {ia.matched_dyscyplina})" for ia in problemy
-    )
     raise ValidationError(
-        f"Nie można utworzyć pracy — część autorów nie ma na rok {rok} "
-        f"przypisania do wybranej dyscypliny: {linie}. Zmień dyscyplinę w kroku "
-        f"„Autorzy” albo popraw przypisanie dyscyplin autora i spróbuj ponownie."
+        _(
+            "Nie można utworzyć pracy — część autorów nie ma na rok %(rok)s "
+            "przypisania do wybranej dyscypliny: %(linie)s. Zmień dyscyplinę w kroku "
+            "„Autorzy” albo popraw przypisanie dyscyplin autora i spróbuj ponownie."
+        )
+        % {"rok": rok, "linie": _linie_wybranych(problemy)}
+    )
+
+
+def _linie_wybranych(problemy):
+    """Lista „autor (wybrana: dyscyplina)” do komunikatów o blokadzie."""
+    return "; ".join(
+        _("%(autor)s (wybrana: %(dyscyplina)s)")
+        % {"autor": ia.matched_autor, "dyscyplina": ia.matched_dyscyplina}
+        for ia in problemy
     )
 
 
@@ -193,14 +203,15 @@ def waliduj_dopisywanie_dyscyplin(session, rok=None):
         return
     if rok is None:
         rok = session.normalized_data.get("year")
-    linie = "; ".join(
-        f"{ia.matched_autor} (wybrana: {ia.matched_dyscyplina})" for ia in problemy
-    )
     raise ValidationError(
-        "Nie można utworzyć pracy — uczelnia ma wyłączone dopisywanie "
-        f"dyscyplin autorom w importerze prac, a część autorów nie ma przypisania na rok {rok}: "
-        f"{linie}. Usuń dyscyplinę autora w kroku „Autorzy” albo przypisz mu "
-        "dyscyplinę na ten rok w edycji autora i spróbuj ponownie."
+        _(
+            "Nie można utworzyć pracy — uczelnia ma wyłączone dopisywanie "
+            "dyscyplin autorom w importerze prac, a część autorów nie ma "
+            "przypisania na rok %(rok)s: %(linie)s. Usuń dyscyplinę autora "
+            "w kroku „Autorzy” albo przypisz mu dyscyplinę na ten rok w edycji "
+            "autora i spróbuj ponownie."
+        )
+        % {"rok": rok, "linie": _linie_wybranych(problemy)}
     )
 
 
@@ -228,13 +239,18 @@ def waliduj_dyscypliny_autorow_spoza_uczelni(session, rok=None):
     if not problemy:
         return
     linie = "; ".join(
-        f"{ia.matched_autor} (dyscyplina: {ia.matched_dyscyplina})" for ia in problemy
+        _("%(autor)s (dyscyplina: %(dyscyplina)s)")
+        % {"autor": ia.matched_autor, "dyscyplina": ia.matched_dyscyplina}
+        for ia in problemy
     )
     raise ValidationError(
-        "Nie można utworzyć pracy — autorom spoza uczelni nie przypisuje się "
-        f"dyscypliny ze zgłoszenia: {linie}. Usuń dyscyplinę autora w kroku "
-        "„Autorzy” (albo przypisz autora do jednostki uczelni w jego edycji) "
-        "i spróbuj ponownie."
+        _(
+            "Nie można utworzyć pracy — autorom spoza uczelni nie przypisuje się "
+            "dyscypliny ze zgłoszenia: %(linie)s. Usuń dyscyplinę autora w kroku "
+            "„Autorzy” (albo przypisz autora do jednostki uczelni w jego edycji) "
+            "i spróbuj ponownie."
+        )
+        % {"linie": linie}
     )
 
 

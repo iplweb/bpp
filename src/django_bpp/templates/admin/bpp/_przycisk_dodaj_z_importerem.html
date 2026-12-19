@@ -1,0 +1,31 @@
+{% load i18n admin_urls importer_tags %}
+{# Przycisk „Dodaj …” na liście wydawnictw: kliknięcie w napis otwiera pusty #}
+{# formularz, strzałka obok rozwija menu z kafelkami importera publikacji #}
+{# (CrossRef, PBN, …, import wielu DOI). Bez dostępu do importera i w okienku #}
+{# popup zostaje sam przycisk „Dodaj”. Obsługa: bpp/js/admin-dodaj-menu.js. #}
+{% url cl.opts|admin_urlname:'add' as add_url %}
+{% pozycje_importera_dla_admina as pozycje_importera %}
+<li class="bpp-dodaj-split">
+    <a href="{% add_preserved_filters add_url is_popup to_field %}"
+       class="grp-add-link grp-state-focus">{% blocktrans with cl.opts.verbose_name as name %}Add {{ name }}{% endblocktrans %}</a>
+    {% if pozycje_importera and not is_popup %}
+        <a href="#"
+           class="bpp-dodaj-split__strzalka grp-add-link grp-state-focus"
+           role="button"
+           aria-haspopup="true"
+           aria-expanded="false"
+           aria-controls="bpp-dodaj-menu"
+           title="Dodaj z importera publikacji">&#9662;<span class="bpp-dodaj-split__sr">Dodaj z importera publikacji</span></a>
+        <div class="bpp-dodaj-menu" id="bpp-dodaj-menu" hidden>
+            <p class="bpp-dodaj-menu__naglowek">Dodaj z importera publikacji:</p>
+            {% for p in pozycje_importera %}
+                <a class="bpp-dodaj-menu__pozycja"
+                   href="{{ p.url }}"{% if p.provider %}
+                   data-provider="{{ p.provider }}"{% endif %}>
+                    <strong>{{ p.tytul }}</strong>
+                    <span>{{ p.opis }}</span>
+                </a>
+            {% endfor %}
+        </div>
+    {% endif %}
+</li>
