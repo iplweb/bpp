@@ -22,12 +22,10 @@ pytestmark = pytest.mark.django_db
 
 
 @pytest.fixture
-def z_tokenem(przebieg):
+def z_tokenem(przebieg, token_pbn):
     def zrob(**pola):
         p = przebieg(**pola)
-        p.user.pbn_token = "token"
-        p.user.pbn_token_updated = timezone.now()
-        p.user.save()
+        token_pbn(p.user, p.uczelnia)
         return p
 
     return zrob

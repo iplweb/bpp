@@ -20,12 +20,11 @@ AKCJE_PRZEBIEGU = ["anuluj", "wykonaj"]
 
 
 @pytest.fixture
-def redaktor(django_user_model, client):
+def redaktor(django_user_model, client, uczelnia_pbn, token_pbn):
     from django.contrib.auth.models import Group
 
-    user = baker.make(
-        django_user_model, pbn_token="token", pbn_token_updated=timezone.now()
-    )
+    user = baker.make(django_user_model)
+    token_pbn(user, uczelnia_pbn)
     user.groups.add(Group.objects.get_or_create(name=const.GR_WPROWADZANIE_DANYCH)[0])
     client.force_login(user)
     return user
@@ -145,8 +144,7 @@ def test_drugie_uruchomienie_w_trakcie_pierwszego_jest_odrzucane(
 def test_bez_autoryzacji_w_pbn_nie_da_sie_uruchomic(
     client, redaktor, uczelnia_pbn, zlecenia
 ):
-    redaktor.pbn_token = ""
-    redaktor.save()
+    redaktor.tokeny_pbn.all().delete()
 
     odp = client.post(
         reverse("pbn_uzgadnianie:start"),
