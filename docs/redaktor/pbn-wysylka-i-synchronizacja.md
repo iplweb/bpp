@@ -202,6 +202,38 @@ obcej nie wystarcza. Podgląd pokazuje też wiersz „aktualna jednostka: X → 
 przy autorach, którym przypisanie zmieni aktualną jednostkę — np. osobie
 z jednostką innej uczelni, którą PBN podaje jako zatrudnioną także tutaj.
 
+### Tom i numer zeszytu artykułu („Numer czasopisma” w PBN) {#numer-czasopisma}
+
+Przy artykule BPP wysyła do PBN tom i numer zeszytu z pól **„Tom”**
+i **„Nr zeszytu”** (gdy są puste, odczytuje je z pola **„Informacje”**).
+Jeśli praca ma wypełnione pole **„Nr zeszytu”**, BPP wypełnia w PBN także
+**„Numer czasopisma”** w sekcji **„Źródło”** (numer, tom i rok), więc nie
+trzeba go dodawać w PBN ręcznie. Numeru odczytanego z „Informacji” BPP do
+„Numeru czasopisma” nie bierze: odczyt tego pola bywa niecelny (np. z „2023
+vol. 12 100234” wychodzi numer „100234”, a to numer artykułu), a błędny
+numer założyłby w PBN zły zeszyt. Żeby „Numer czasopisma” się wypełnił,
+wpisz numer w pole „Nr zeszytu”.
+
+Gdy pole „Nr zeszytu” jest puste, „Numer czasopisma” w PBN zostaje pusty,
+a tom trafia do PBN jak dotąd („Numer tomu” w danych podstawowych). Tak
+jest np. w czasopismach publikujących w trybie ciągłym: artykuł ma tylko
+tom i numer artykułu (np. `e01726178`), a zeszytów nie ma.
+Crossref oznacza takie artykuły numerem zeszytu „0”. BPP traktuje „0”
+jak brak numeru: nie wpisują go importer publikacji (z Crossrefu i z PBN),
+import z PBN, porównanie z Crossrefem (także przycisk „Skopiuj wartość do
+rekordu”) ani przycisk „Uzupełnij strony, tom, nr zeszytu”, a z prac, które
+już go mają, nie jest wysyłany do PBN.
+
+Gdy pole **„Strony”** jest puste, BPP wysyła do PBN strony odczytane z pola
+**„Szczegóły”**. Numer artykułu wpisany tam w całości (np. `e01726178`, tak
+wpisuje go importer publikacji z Crossrefu) trafia do PBN jako „Strony od–do”
+bez zmian, razem z literą na początku. Za numer artykułu BPP uznaje tylko
+pojedynczą wartość „e” + cyfry. Zakres z literami (np. `e79-e82`, `S12-S19`)
+to strony i trafia do PBN w całości; zapis typu `s12` to strona 12.
+PBN nie ma osobnego pola na numer artykułu. W samym BPP to nie są strony,
+więc przycisk „Uzupełnij strony, tom, nr zeszytu” w formularzu pracy nie
+wpisuje numeru artykułu do pola „Strony” — zostawia je puste.
+
 ### W PBN jest mniej autorów niż w BPP {#mniej-autorow-w-pbn}
 
 BPP wysyła do PBN **wszystkich** autorów pracy — także tych, którzy nie
