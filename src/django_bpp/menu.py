@@ -239,6 +239,17 @@ ADMIN_MENU = [
     ("Dawne adresy stron", "/admin/bpp/staryslug/"),
 ]
 
+# Integracja z API POL-on 2 — tylko superużytkownik (dane osobowe pracowników).
+POLON_API_MENU = [
+    ("Moje połączenie z POL-on", "/admin/polon_api/polontoken/moje/"),
+    ("Pobrane rekordy", "/admin/polon_api/polonrekord/"),
+    ("Pobrania", "/admin/polon_api/polonpobranie/"),
+    ("Importy autorów", "/admin/polon_api/importautorowpolon/"),
+    ("Importy dyscyplin (POLON)", "/import_polon/dane/"),
+    ("Połączenia użytkowników", "/admin/polon_api/polontoken/"),
+    ("Uczelnie w POL-on", "/admin/polon_api/poloninstytucja/"),
+]
+
 DOCKER_SERVICES_MENU = [
     ("Grafana", "/grafana/"),
     ("Dozzle (logi)", "/dozzle/"),
@@ -406,6 +417,7 @@ def _add_group_submenus(menu, user, groups, request):
     if user.is_superuser:
         for label, url in DOCKER_SERVICES_MENU:
             menu.children[-1].children.append(items.MenuItem(label, url))
+        menu.children += [submenu("POL-on API", POLON_API_MENU, "menu-icon-api")]
 
 
 def _build_user_menu(user):

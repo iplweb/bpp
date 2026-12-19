@@ -1,4 +1,7 @@
+from pathlib import Path
+
 import pytest
+from django.contrib.staticfiles import finders
 from django.http import QueryDict
 from django.urls import reverse
 from model_bakery import baker
@@ -10,6 +13,11 @@ from import_pracownikow.models import (
     ImportPracownikowRowKandydat,
 )
 from import_pracownikow.pewnosc import STATUS_BRAK, STATUS_TWARDY, STATUS_WIELU
+
+
+def _plik_statyczny(sciezka):
+    """Treść pliku statycznego (skrypty stron przeniesione z szablonów)."""
+    return Path(finders.find(sciezka)).read_text(encoding="utf-8")
 
 
 @pytest.mark.django_db
@@ -154,8 +162,11 @@ def test_podglad_ma_mostek_select2_change(admin_client, admin_user):
     )
     url = reverse("import_pracownikow:importpracownikow-results", kwargs={"pk": imp.pk})
     tresc = admin_client.get(url).content.decode("utf-8")
-    assert "select2:select" in tresc
-    assert "dispatchEvent(" in tresc
+    # Mostek w pliku dołączonym do strony (CSP bez 'unsafe-inline').
+    assert "import_pracownikow/js/wybor-autora" in tresc
+    skrypt = _plik_statyczny("import_pracownikow/js/wybor-autora.js")
+    assert "select2:select" in skrypt
+    assert "dispatchEvent(" in skrypt
 
 
 @pytest.mark.django_db

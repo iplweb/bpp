@@ -101,6 +101,16 @@ class DetailImport_Dyscyplin(
     group_required = GR_WPROWADZANIE_DANYCH
     model = Import_Dyscyplin
 
+    def get(self, request, *args, **kwargs):
+        # Import czeka na określenie kolumn: od razu na tę stronę (dawniej
+        # przekierowywał skrypt na stronie).
+        obj = self.get_object()
+        if obj.stan == Import_Dyscyplin.STAN.OKRESLANIE_OPCJI_IMPORTU:
+            return HttpResponseRedirect(
+                reverse("import_dyscyplin:okresl_kolumny", args=(obj.pk,))
+            )
+        return super().get(request, *args, **kwargs)
+
     def get_context_data(self, **kwargs):
         return super().get_context_data(
             notification=self.request.GET.get("notification", "0"), **kwargs

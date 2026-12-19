@@ -177,11 +177,13 @@ def test_modal_wysyla_id_autora_jako_napis_i_prosi_o_propozycje():
 
     import importer_publikacji
 
+    katalog = Path(importer_publikacji.__file__).parent
     szablon = (
-        Path(importer_publikacji.__file__).parent
-        / "templates/importer_publikacji/partials/step_authors.html"
+        katalog / "templates/importer_publikacji/partials/step_authors.html"
     ).read_text()
-    assert "autor: String(autorId), rok: String(rok), typowe: true" in szablon
+    # Skrypt modala w pliku (CSP bez 'unsafe-inline').
+    skrypt = (katalog / "static/importer_publikacji/js/krok_autorzy.js").read_text()
+    assert "autor: String(autorId), rok: String(rok), typowe: true" in skrypt
     assert "modal-dyscyplina-brak-przypisania" in szablon
 
 
