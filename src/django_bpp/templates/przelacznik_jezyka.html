@@ -1,17 +1,46 @@
-{% load i18n static %}
-{# Przełącznik języka (FD 669): sama flaga języka, NA KTÓRY się przełącza — bez widocznego tekstu. #}
-{# Nazwa języka tylko w aria-label i title (czytnik ekranu, dymek). #}
+{% load i18n %}
+{# Przełącznik języka (FD 669) — odnośnik do języka, NA KTÓRY się przełącza. #}
 {# Dołączany z top_bar.html obok pigułki trybu kolorów: na pasku tytułowym (telefon) i na pasku menu (komputer). #}
+{# miejsce: przyrostek identyfikatorów masek SVG — dwie kopie na stronie nie mogą ich dzielić. #}
 {# Odnośnik GET, nie formularz: patrz docstring django_bpp.jezyk.ustaw_jezyk. #}
 {# Lista ul.dropdown.menu > li > a (jak pigułka) — kolor napisu dają reguły motywów paska, także ciemnego. #}
+{# Wygląd (10 wariantów) wybiera konfigurator wyglądu. Markup ma wszystkie części, a CSS #}
+{# (_przelacznik-jezyka.scss, $cfg-przelacznik-jezyka) pokazuje potrzebne; reszta ma display: none, #}
+{# więc nie trafia ani do czytnika ekranu, ani do kolejności klawisza Tab. #}
+{# Flagi to tła z CSS — flagę angielską wybiera konfigurator ($cfg-flaga-angielska). #}
 {% get_current_language as biezacy %}
 {% if biezacy == "en" %}
-    {% firstof "pl" as kod %}{% firstof "Polski" as nazwa %}{% firstof "flagi/pl.svg" as flaga %}
+    {% firstof "pl" as kod %}{% firstof "Polski" as nazwa %}{% firstof "en" as kod_biezacy %}
 {% else %}
-    {% firstof "en" as kod %}{% firstof "English" as nazwa %}{% firstof "flagi/gb.svg" as flaga %}
+    {% firstof "en" as kod %}{% firstof "English" as nazwa %}{% firstof "pl" as kod_biezacy %}
 {% endif %}
-<ul class="dropdown menu bpp-jezyk" role="presentation">
-    <li>
+{% firstof miejsce "x" as miejsce %}
+{# djlint:off H020 #}
+<ul class="dropdown menu bpp-jezyk" data-jezyk="{{ kod_biezacy }}" role="presentation">
+    <li class="bpp-jezyk__pozycja">
+        {# Bieżący język (warianty „PL | EN” i lista rozwijana) — sam podgląd, bez href. #}
+        {# tabindex="-1": stuknięcie na dotyku daje fokus, więc lista rozwija się przez :focus-within. #}
+        <a class="bpp-jezyk__biezacy" tabindex="-1" aria-hidden="true">
+            <svg class="bpp-jezyk__glob" viewBox="0 0 24 24" width="18" height="18" focusable="false"
+                 fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                <circle cx="12" cy="12" r="9.2"/>
+                <path d="M2.8 12h18.4M12 2.8c2.6 2.7 3.9 5.8 3.9 9.2s-1.3 6.5-3.9 9.2c-2.6-2.7-3.9-5.8-3.9-9.2s1.3-6.5 3.9-9.2Z"/>
+            </svg>
+            {# Wypełniony segment z wyciętym (maska) kodem — napis ma kolor tła paska w każdym motywie. #}
+            <svg class="bpp-jezyk__segment" viewBox="0 0 30 22" width="30" height="22" focusable="false">
+                <mask id="bpp-jezyk-segment-{{ miejsce }}">
+                    <rect width="30" height="22" fill="#fff"/>
+                    <text x="15" y="11.5" fill="#000" font-size="11" font-weight="700" text-anchor="middle"
+                          dominant-baseline="central" letter-spacing=".5">{{ kod_biezacy|upper }}</text>
+                </mask>
+                <rect width="30" height="22" fill="currentColor" mask="url(#bpp-jezyk-segment-{{ miejsce }})"/>
+            </svg>
+            <span class="bpp-jezyk__biezacy-kod">{{ kod_biezacy|upper }}</span>
+            <svg class="bpp-jezyk__strzalka" viewBox="0 0 12 12" width="10" height="10" focusable="false"
+                 fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m2.5 4.5 3.5 3.5 3.5-3.5"/>
+            </svg>
+        </a>
         <a class="bpp-jezyk__przycisk"
            href="{% url "set_language" %}?language={{ kod }}&amp;next={{ request.get_full_path|urlencode }}"
            lang="{{ kod }}"
@@ -19,11 +48,37 @@
            rel="nofollow"
            aria-label="{{ nazwa }}"
            title="{{ nazwa }}">
-            <img class="bpp-jezyk__flaga"
-                 src="{% static "bpp/images/"|add:flaga %}"
-                 alt=""
-                 width="24"
-                 height="16">
+            <span class="bpp-jezyk__wnetrze" aria-hidden="true">
+                <svg class="bpp-jezyk__glob" viewBox="0 0 24 24" width="18" height="18" focusable="false"
+                     fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                    <circle cx="12" cy="12" r="9.2"/>
+                    <path d="M2.8 12h18.4M12 2.8c2.6 2.7 3.9 5.8 3.9 9.2s-1.3 6.5-3.9 9.2c-2.6-2.7-3.9-5.8-3.9-9.2s1.3-6.5 3.9-9.2Z"/>
+                </svg>
+                {# Dwa dymki: z tyłu obrys z bieżącym kodem, z przodu wypełniony z kodem docelowym (wycięty maską). #}
+                <svg class="bpp-jezyk__dymki" viewBox="0 0 38 30" width="38" height="30" focusable="false">
+                    <mask id="bpp-jezyk-dymek-tyl-{{ miejsce }}">
+                        <rect width="38" height="30" fill="#fff"/>
+                        <path d="M12.5 10.5h25.5v19.5h-25.5z" fill="#000"/>
+                    </mask>
+                    <mask id="bpp-jezyk-dymek-przod-{{ miejsce }}">
+                        <rect width="38" height="30" fill="#fff"/>
+                        <text x="25.5" y="19.2" fill="#000" font-size="9" font-weight="700" text-anchor="middle"
+                              dominant-baseline="central">{{ kod|upper }}</text>
+                    </mask>
+                    <g mask="url(#bpp-jezyk-dymek-tyl-{{ miejsce }})">
+                        <path d="M4.5 1h17a2.5 2.5 0 0 1 2.5 2.5v10a2.5 2.5 0 0 1-2.5 2.5h-13l-4 3.5V16a2.5 2.5 0 0 1-2.5-2.5v-10A2.5 2.5 0 0 1 4.5 1Z"
+                              fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                        <text x="11" y="7.6" fill="currentColor" font-size="8" font-weight="700" text-anchor="middle"
+                              dominant-baseline="central">{{ kod_biezacy|upper }}</text>
+                    </g>
+                    <path d="M16.5 12h18a2.5 2.5 0 0 1 2.5 2.5v9a2.5 2.5 0 0 1-2.5 2.5h-1v4l-4.5-4H16.5a2.5 2.5 0 0 1-2.5-2.5v-9a2.5 2.5 0 0 1 2.5-2.5Z"
+                          fill="currentColor" mask="url(#bpp-jezyk-dymek-przod-{{ miejsce }})"/>
+                </svg>
+                <span class="bpp-jezyk__flaga bpp-jezyk__flaga--{{ kod }}"></span>
+                <span class="bpp-jezyk__kod">{{ kod|upper }}</span>
+                <span class="bpp-jezyk__nazwa">{{ nazwa }}</span>
+            </span>
         </a>
     </li>
 </ul>
+{# djlint:on #}
