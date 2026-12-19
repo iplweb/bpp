@@ -191,7 +191,7 @@
                                 {{ s.identifier|truncatechars:40 }}
                             {% endif %}
                         </td>
-                        <td>{{ s.provider_name }}</td>
+                        <td>{% translate s.provider_name %}</td>
                         <td>
                             <span class="label {{ s.status_badge_class }}"
                                   {% if s.last_error_message %}title="{{ s.last_error_message }}"{% endif %}>

@@ -16282,3 +16282,31 @@ msgstr "unmatched"
 msgctxt "łącznik listy źródeł"
 msgid " i "
 msgstr " and "
+
+#. FD 745: bpp/punktacja_sugestia.py (podpowiedź punktacji w importerze).
+msgid "Wydawca poziom %(poziom)s — %(rodzaj)s"
+msgstr "Publisher level %(poziom)s — %(rodzaj)s"
+
+msgid "; dyscypliny HST — zwiększenie z %(z)s pkt do %(do)s pkt"
+msgstr "; HST disciplines — increase from %(z)s pts to %(do)s pts"
+
+msgid "Brak punktowalnego autorstwa/redakcji"
+msgstr "No authorship or editorship that earns points"
+
+msgid "Rekord jest jednocześnie książką i rozdziałem"
+msgstr "The record is both a book and a chapter"
+
+msgid "monografia"
+msgstr "monograph"
+
+msgid "redakcja"
+msgstr "editorship"
+
+msgid "Brak roku publikacji — nie można dobrać punktacji źródła"
+msgstr "No publication year — the source score cannot be found"
+
+msgid "Brak punktacji źródła „%(zrodlo)s” za %(rok)s"
+msgstr "No score for the source “%(zrodlo)s” for %(rok)s"
+
+msgid "Punktacja źródła %(rok)s"
+msgstr "Source score %(rok)s"
