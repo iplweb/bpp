@@ -97,6 +97,7 @@ from .publication_type_fields import (
     CharakterFormalnyQueryObject,
     CharakterOgolnyQueryObject,
     RodzajKonferenckjiQueryObject,
+    RodzajWydawnictwaQueryObject,
     Typ_OdpowiedzialnosciQueryObject,
     TypRekorduObject,
 )
@@ -145,6 +146,7 @@ multiseek_fields = [
     JezykQueryObject(),
     RokQueryObject(),
     TypRekorduObject(),
+    RodzajWydawnictwaQueryObject(),
     CharakterFormalnyQueryObject(),
     CharakterOgolnyQueryObject(),
     TypKBNQueryObject(),
@@ -258,6 +260,7 @@ __all__ = [
     # Publication type fields
     "Typ_OdpowiedzialnosciQueryObject",
     "TypRekorduObject",
+    "RodzajWydawnictwaQueryObject",
     "CharakterOgolnyQueryObject",
     "CharakterFormalnyQueryObject",
     "RodzajKonferenckjiQueryObject",

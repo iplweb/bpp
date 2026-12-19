@@ -62,6 +62,11 @@
                     <i class="fi-page-add"></i> {% translate "Masz nową publikację? Zgłoś ją do bazy!" %}
                 </a>
             {% endif %}
+            {% if show_zglos_osiagniecie_button %}
+                <a href="{% url "osiagniecia_artystyczne:zglos" %}" class=" main-page-button-primary">
+                    <i class="fi-paint-bucket"></i> Zgłoś osiągnięcie artystyczne
+                </a>
+            {% endif %}
             <form method="post" data-bez-blokady action="{% url 'bpp:browse_build_search' %}" class="uczelnia__form--inline">
                 {# Brak {% csrf_token %} celowo — token dosyła token-wyszukiwania.js #}
                 {# (pobiera go przy wysyłce), by strona weszła do cache. #}
@@ -111,7 +116,7 @@
                     <a href="/bpp/autorzy/" class="browse-tile">
                         <div class="uczelnia__tile">
                             <i class="fi-torsos-all uczelnia__tile-icon uczelnia__tile-icon--blue"></i>
-                            {% if liczniki.po_kluczu.autorzy %}<span class="liczniki-kafle__liczba">{{ liczniki.po_kluczu.autorzy.wartosc }}</span>{% endif %}
+                            {% if liczniki.po_kluczu.autorzy %}<span class="liczniki-kafle__liczba">{{ liczniki.po_kluczu.autorzy.html_wartosc }}</span>{% endif %}
                             <h4 class="uczelnia__tile-title">{% translate "Autorzy" %}</h4>
                             <p class="uczelnia__tile-description">{% translate "Przeglądaj według nazwiska autora" %}</p>
                         </div>
@@ -133,7 +138,7 @@
                         <a href="/bpp/jednostki/" class="browse-tile">
                             <div class="uczelnia__tile">
                                 <i class="fi-home uczelnia__tile-icon uczelnia__tile-icon--red"></i>
-                                {% if liczniki.po_kluczu.jednostki %}<span class="liczniki-kafle__liczba">{{ liczniki.po_kluczu.jednostki.wartosc }}</span>{% endif %}
+                                {% if liczniki.po_kluczu.jednostki %}<span class="liczniki-kafle__liczba">{{ liczniki.po_kluczu.jednostki.html_wartosc }}</span>{% endif %}
                                 <h4 class="uczelnia__tile-title">{% translate "Jednostki" %}</h4>
                                 <p class="uczelnia__tile-description">{% translate "Przeglądaj wg jednostki" %}</p>
                             </div>
@@ -144,7 +149,7 @@
                     <a href="/bpp/zrodla/" class="browse-tile">
                         <div class="uczelnia__tile">
                             <i class="fi-book uczelnia__tile-icon uczelnia__tile-icon--green"></i>
-                            {% if liczniki.po_kluczu.zrodla %}<span class="liczniki-kafle__liczba">{{ liczniki.po_kluczu.zrodla.wartosc }}</span>{% endif %}
+                            {% if liczniki.po_kluczu.zrodla %}<span class="liczniki-kafle__liczba">{{ liczniki.po_kluczu.zrodla.html_wartosc }}</span>{% endif %}
                             <h4 class="uczelnia__tile-title">{% translate "Źródła" %}</h4>
                             <p class="uczelnia__tile-description">{% translate "Przeglądaj czasopisma" %}</p>
                         </div>
@@ -154,7 +159,7 @@
                     <a href="{% url 'bpp:browse_wydawcy' %}" class="browse-tile">
                         <div class="uczelnia__tile">
                             <i class="fi-print uczelnia__tile-icon uczelnia__tile-icon--purple"></i>
-                            {% if liczniki.po_kluczu.wydawcy %}<span class="liczniki-kafle__liczba">{{ liczniki.po_kluczu.wydawcy.wartosc }}</span>{% endif %}
+                            {% if liczniki.po_kluczu.wydawcy %}<span class="liczniki-kafle__liczba">{{ liczniki.po_kluczu.wydawcy.html_wartosc }}</span>{% endif %}
                             <h4 class="uczelnia__tile-title">{% translate "Wydawcy" %}</h4>
                             <p class="uczelnia__tile-description">{% translate "Przeglądaj książki według wydawcy" %}</p>
                         </div>
@@ -591,4 +596,5 @@
     {% endif %}
 
     <script src="{% static 'bpp/js/kafle-uczelni.js' %}"></script>
+    {% if liczniki %}<script src="{% static 'bpp/js/liczniki-strony-glownej.js' %}"></script>{% endif %}
 {% endblock %}

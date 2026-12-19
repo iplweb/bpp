@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% load crispy_forms_tags static %}
+
+{% block extratitle %}
+    Zgłoś osiągnięcie artystyczne
+{% endblock %}
+
+{% block breadcrumbs %}
+    {{ block.super }}
+    <li><a href="{% url "osiagniecia_artystyczne:moje" %}">Moje osiągnięcia artystyczne</a></li>
+    <li class="current">{% if object %}Poprawa zgłoszenia{% else %}Zgłoś osiągnięcie artystyczne{% endif %}</li>
+{% endblock %}
+
+{% block extrahead %}
+    {{ media }}
+{% endblock %}
+
+{% block content %}
+    <h1>{% if object %}Poprawa zgłoszenia osiągnięcia artystycznego{% else %}Zgłoś osiągnięcie artystyczne{% endif %}</h1>
+    <p class="subheader">
+        Pola odpowiadają formularzowi osiągnięcia artystycznego w POL-on.
+        Zgłoszenie sprawdzi redaktor BPP; po akceptacji osiągnięcie pojawi się
+        w profilu autora i w raporcie pracownika. Osiągnięcia nie są wysyłane
+        do POL-on ani do PBN.
+    </p>
+    {% if object and object.przyczyna_zwrotu %}
+        <div class="callout warning">
+            <strong>Uwagi redaktora:</strong> {{ object.przyczyna_zwrotu|linebreaksbr }}
+        </div>
+    {% endif %}
+
+    <form method="post" id="osiagniecie-form" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+            <div class="callout alert">{{ form.non_field_errors }}</div>
+        {% endif %}
+        <fieldset class="fieldset">
+            <legend>Osiągnięcie</legend>
+            {{ form|crispy }}
+        </fieldset>
+
+        {% for sekcja in formsety %}
+            <fieldset class="fieldset oa-formset" data-prefix="{{ sekcja.prefiks }}">
+                <legend>{{ sekcja.naglowek }}</legend>
+                <p class="help-text">{{ sekcja.opis }}</p>
+                {{ sekcja.formset.management_form }}
+                {% if sekcja.formset.non_form_errors %}
+                    <div class="callout alert">{{ sekcja.formset.non_form_errors }}</div>
+                {% endif %}
+                <div class="oa-formset__wiersze">
+                    {% for f in sekcja.formset %}
+                        <div class="callout oa-formset__wiersz">{{ f|crispy }}</div>
+                    {% endfor %}
+                </div>
+                <template class="oa-formset__wzor">
+                    <div class="callout oa-formset__wiersz">{{ sekcja.formset.empty_form|crispy }}</div>
+                </template>
+                <button type="button" class="button small secondary oa-formset__dodaj">
+                    <span class="fi-plus" aria-hidden="true"></span> Dodaj wiersz
+                </button>
+            </fieldset>
+        {% endfor %}
+
+        <fieldset class="fieldset">
+            <legend>Dla redaktora</legend>
+            {{ uwagi|crispy }}
+        </fieldset>
+
+        <button type="submit" class="button primary" id="osiagniecie-wyslij">
+            <span class="fi-check" aria-hidden="true"></span>
+            {% if object %}Wyślij poprawione zgłoszenie{% else %}Wyślij zgłoszenie{% endif %}
+        </button>
+    </form>
+    <script src="{% static 'osiagniecia_artystyczne/js/formsety.js' %}"></script>
+{% endblock %}
