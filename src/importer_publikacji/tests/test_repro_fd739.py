@@ -375,10 +375,10 @@ def test_indeks_gorny_nie_zmienia_liczb():
     assert (
         streszczenie_bez_jats(
             "<jats:p>10<jats:sup>3</jats:sup> CFU/mL, 10<jats:sup>−6</jats:sup> M, "
-            "Ca<jats:sup>2+</jats:sup>, ref<jats:sup>a</jats:sup>, "
-            "CO<jats:sub>2</jats:sub></jats:p>"
+            "Ca<jats:sup>2+</jats:sup>, ref<jats:sup>1,2</jats:sup>, "
+            "19<jats:sup>th</jats:sup> century, CO<jats:sub>2</jats:sub></jats:p>"
         )
-        == "10³ CFU/mL, 10⁻⁶ M, Ca²⁺, ref^(a), CO2"
+        == "10³ CFU/mL, 10⁻⁶ M, Ca²⁺, ref^(1,2), 19th century, CO2"
     )
 
 
@@ -523,3 +523,195 @@ def test_zmiana_akapitow_po_podgladzie_nie_jest_nadpisana(rekord, uczelnia, angi
     )
 
     assert rekord.streszczenia.get(pk=stare.pk).streszczenie == poprawione
+
+
+# --- Piąta runda (recenzje Fable 5 i Codex, PR 1495) -------------------------
+
+POLSKIE = (
+    "Dorośli leczeni z powodu nowotworów hematologicznych mogą doświadczać "
+    "klinicznie istotnych objawów stresu pourazowego podczas intensywnego "
+    "leczenia. Przeprowadziliśmy przegląd systematyczny i metaanalizę, aby "
+    "oszacować częstość tych objawów u dorosłych pacjentów."
+)
+
+
+@pytest.fixture
+def polski(jezyki):
+    from pbn_api.models import Language
+
+    jezyk = Jezyk.objects.get(skrot="pol.")
+    jezyk.pbn_uid = Language.objects.filter(code="pol").first() or baker.make(
+        Language, code="pol"
+    )
+    jezyk.save()
+    return jezyk
+
+
+def _streszczenia(w):
+    return {x.klucz: x for x in w if x.klucz.startswith("streszczenie")}
+
+
+def test_spacja_w_liczbie_to_roznica(rekord, uczelnia, angielski):
+    """Granice akapitów bez znaczenia, ale spacja między liczbami tak."""
+    rekord.streszczenia.create(
+        streszczenie=TEKST_EN + " We studied 2 3-year-old patients.",
+        jezyk_streszczenia=angielski,
+    )
+
+    w = _wiersze(
+        rekord,
+        uczelnia,
+        abstracts={"eng": TEKST_EN + " We studied 23-year-old patients."},
+    )
+
+    assert _streszczenia(w)["streszczenie-0"].status == ROZNE
+
+
+def test_jezyki_z_pamiecia_pyta_baze_raz_na_kod(angielski, django_assert_num_queries):
+    from importer_publikacji.wzbogacanie.pola import JezykiZPamiecia
+
+    jezyki = JezykiZPamiecia()
+    assert jezyki.wykryty("en") == angielski
+    with django_assert_num_queries(0):
+        assert jezyki.wykryty("en") == angielski
+
+
+def test_krotkie_ze_zrodla_nie_zastepuje_dlugiego(rekord, uczelnia, angielski):
+    """Krótki tekst ze źródła (np. „Case report”) nie zastępuje pełnego
+    streszczenia — to nie jest jego wersja, tylko coś innego."""
+    rekord.streszczenia.create(streszczenie=TEKST_EN)
+
+    w = _streszczenia(
+        _wiersze(rekord, uczelnia, abstracts={"eng": "Case report of one patient."})
+    )
+
+    assert not w["streszczenie-0"].zastepuje
+    zastosuj(rekord, list(w.values()), [w["streszczenie-0"].wartosc_wyboru])
+    assert rekord.streszczenia.filter(streszczenie=TEKST_EN).exists()
+
+
+def test_dwujezyczne_nie_traci_czesci_polskiej(rekord, uczelnia, angielski):
+    """Angielski akapit z polskim zdaniem — wykrywany jako angielski, ale za
+    mało podobny do samego angielskiego z PBN, żeby go zastąpić."""
+    dwujezyczne = TEKST_EN + (
+        "\n\nDorośli leczeni z powodu nowotworów hematologicznych mogą "
+        "doświadczać istotnych objawów stresu pourazowego podczas leczenia."
+    )
+    rekord.streszczenia.create(streszczenie=dwujezyczne)
+
+    w = _streszczenia(_wiersze(rekord, uczelnia, abstracts={"eng": TEKST_EN}))
+
+    assert not w["streszczenie-0"].zastepuje
+    zastosuj(rekord, list(w.values()), [w["streszczenie-0"].wartosc_wyboru])
+    assert rekord.streszczenia.filter(streszczenie=dwujezyczne).exists()
+
+
+def test_z_kilku_bez_jezyka_zastepowane_najbardziej_podobne(
+    rekord, uczelnia, angielski
+):
+    redakcyjne = (
+        "This editorial summary describes the scope of the study, its main "
+        "limitations and the clinical relevance of the findings for the "
+        "treatment of haematological patients in Poland."
+    )
+    rekord.streszczenia.create(streszczenie=redakcyjne)
+    z_crossref = rekord.streszczenia.create(
+        streszczenie=TEKST_EN.replace("adult patients", "older adult patients")
+    )
+
+    w = _streszczenia(_wiersze(rekord, uczelnia, abstracts={"eng": TEKST_EN}))
+    assert w["streszczenie-0"].zastepuje
+    zastosuj(rekord, list(w.values()), [w["streszczenie-0"].wartosc_wyboru])
+
+    assert rekord.streszczenia.get(pk=z_crossref.pk).streszczenie == TEKST_EN
+    assert rekord.streszczenia.filter(streszczenie=redakcyjne).exists()
+
+
+def test_zakodowany_pusty_html_z_pbn_jest_pomijany(rekord, uczelnia, angielski):
+    rekord.streszczenia.create(streszczenie=TEKST_EN)
+
+    w = _wiersze(
+        rekord,
+        uczelnia,
+        abstracts={"eng": "<ns3:p>&lt;p&gt;&lt;br/&gt;&lt;/p&gt;</ns3:p>"},
+    )
+
+    assert [(x.klucz, x.status) for x in w] == [("streszczenie-bpp-0", BRAK_W_ZRODLE)]
+
+
+def test_ustaw_jezyk_nie_proponuje_jezyka_innego_niz_tekst(
+    rekord, uczelnia, angielski, polski
+):
+    """Angielski tekst bez języka, w PBN ten sam pod „pol” (dawny eksport
+    wysyłał go z językiem publikacji) — bez propozycji „ustaw polski”."""
+    rekord.streszczenia.create(streszczenie=TEKST_EN)
+
+    (wiersz,) = _wiersze(rekord, uczelnia, abstracts={"pol": TEKST_EN})
+
+    assert wiersz.status == ZGODNE
+    assert not wiersz.mozna_przeniesc
+
+
+def test_identyczne_teksty_paruja_sie_po_jezyku(rekord, uczelnia, angielski, polski):
+    rekord.streszczenia.create(streszczenie=TEKST_EN)
+    rekord.streszczenia.create(streszczenie=TEKST_EN, jezyk_streszczenia=angielski)
+
+    w = _streszczenia(
+        _wiersze(rekord, uczelnia, abstracts={"eng": TEKST_EN, "pol": TEKST_EN})
+    )
+
+    # „eng” trafia w angielskie, nie w to bez języka — nie ma propozycji
+    # zrobienia drugiego angielskiego.
+    assert w["streszczenie-0"].status == ZGODNE
+    assert not w["streszczenie-0"].porzadkuje
+
+
+def test_dodanie_w_innym_jezyku_niz_podglad_jest_pomijane(rekord, uczelnia, angielski):
+    (wiersz,) = _wiersze(rekord, uczelnia, abstracts={"eng": TEKST_EN})
+    assert wiersz.status == BRAK_W_BPP
+
+    # Między podglądem a zatwierdzeniem język znika ze słownika PBN.
+    Jezyk.objects.filter(pk=angielski.pk).update(pbn_uid=None)
+    zastosuj(
+        rekord,
+        _wiersze(rekord, uczelnia, abstracts={"eng": TEKST_EN}),
+        [wiersz.wartosc_wyboru],
+    )
+
+    assert not rekord.streszczenia.exists()
+
+
+@pytest.mark.parametrize(
+    "jats,oczekiwane",
+    [
+        (
+            "<jats:title><jats:bold>Abstract</jats:bold>:</jats:title>"
+            "<jats:p>Same text.</jats:p>",
+            "Same text.",
+        ),
+        (
+            "<jats:abstract><jats:title>Abstract</jats:title>"
+            "<jats:p>Same text.</jats:p></jats:abstract>",
+            "Same text.",
+        ),
+        (
+            "<jats:p><jats:inline-formula><mml:math><mml:msup><mml:mn>10</mml:mn>"
+            "<mml:mn>3</mml:mn></mml:msup></mml:math></jats:inline-formula> CFU, "
+            "<mml:mfrac><mml:mn>1</mml:mn><mml:mn>2</mml:mn></mml:mfrac></jats:p>",
+            "10³ CFU, 1/2",
+        ),
+        (
+            "<jats:p>Formula <jats:alternatives><jats:tex-math>$x^2$</jats:tex-math>"
+            "<mml:math><mml:msup><mml:mi>x</mml:mi><mml:mn>2</mml:mn></mml:msup>"
+            "</mml:math></jats:alternatives> end</jats:p>",
+            "Formula x² end",
+        ),
+        (
+            "<jats:list><jats:list-item>two</jats:list-item>"
+            "<jats:list-item>three</jats:list-item></jats:list>",
+            "two\n\nthree",
+        ),
+    ],
+)
+def test_wysylka_naglowki_wzory_listy(jats, oczekiwane):
+    assert streszczenie_bez_jats(jats) == oczekiwane

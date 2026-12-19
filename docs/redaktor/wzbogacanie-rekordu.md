@@ -87,14 +87,18 @@ wracasz do porównania i widzisz stan po zmianie.
   Znaczniki (np. `<jats:p>` w streszczeniach z CrossRef) i nagłówek
   „Abstract” nie mają znaczenia przy porównaniu tekstu. W BPP streszczenie
   z CrossRef zostaje takie, jak w CrossRef; znaczniki JATS są usuwane
-  dopiero przy wysyłce do PBN (indeks górny zostaje zapisany jako znaki
-  w indeksie górnym, np. „10³”, żeby nie zmienić liczb).
+  dopiero przy wysyłce do PBN (indeks górny i potęgi we wzorach zostają
+  zapisane jako znaki w indeksie górnym, np. „10³”, a ułamki jako „1/2”,
+  żeby nie zmienić liczb).
   Wyjątki dla streszczenia w rekordzie **bez określonego języka** (typowo
   skopiowanego wcześniej z CrossRef):
 
     - ma ten sam tekst — wiersz jest „zgodny”, ale z polem wyboru:
-      przeniesienie ustawia mu język; tekst w BPP się nie zmienia,
-    - ma inny tekst, ale jest napisane w języku streszczenia ze źródła
+      przeniesienie ustawia mu język; tekst w BPP się nie zmienia. Pola
+      nie ma, gdy treść jest wyraźnie w innym języku niż podany przez
+      źródło (np. angielski tekst, który PBN zwraca jako polski),
+    - ma inny, ale bardzo podobny tekst (np. ta sama praca z CrossRef
+      i z PBN, różniąca się drobiazgami) w języku streszczenia ze źródła
       (język wykrywany z treści) — wiersz „różne”, a przeniesienie
       **zastępuje** to streszczenie wersją ze źródła i ustawia mu język,
       zamiast dokładać drugie.
@@ -102,7 +106,9 @@ wracasz do porównania i widzisz stan po zmianie.
     Streszczenie bez języka w innym języku (np. polskie, gdy źródło ma
     angielskie) zostaje bez zmian, podobnie jak bardzo krótkie (poniżej
     ok. 100 znaków), którego języka nie da się wiarygodnie rozpoznać —
-    przeniesienie dodaje wtedy streszczenie ze źródła obok.
+    przeniesienie dodaje wtedy streszczenie ze źródła obok. Tak samo,
+    gdy teksty nie są do siebie podobne (np. krótki opis zamiast
+    streszczenia, streszczenie dwujęzyczne) — nic nie jest zastępowane.
 
     Zastąpienie streszczenia robi się tylko na tym ekranie — strzałka
     „← ustaw” w komparatorze publikacji PBN streszczenia bez języka nie
