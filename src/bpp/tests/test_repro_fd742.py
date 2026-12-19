@@ -151,28 +151,6 @@ def test_fd742_komenda_ustaw_tom_strony_zeszyt_bez_numeru_artykulu_i_zera():
     assert praca.strony == ""
 
 
-@pytest.mark.django_db
-def test_fd742_kopiowanie_zera_z_crossrefu_daje_puste_pole(admin_client):
-    """Przycisk „Skopiuj wartość do rekordu” na porównaniu z Crossrefem."""
-    from bpp.views.api.crossref import UstawNrZeszytuView
-
-    praca = _praca(nr_zeszytu="5")
-    UstawNrZeszytuView().modify_object(
-        {"rekord": type("R", (), {"original": praca})(), "nr_zeszytu": "0"}
-    )
-    praca.refresh_from_db()
-    assert praca.nr_zeszytu == ""
-
-
-@pytest.mark.django_db
-def test_fd742_scalanie_crossref_z_pbn_nie_przywraca_zera():
-    """Crossref „0” i PBN „0” (wysłane przez BPP przed poprawką)."""
-    from crossref_bpp.admin.helpers import merge_crossref_and_pbn_data
-
-    merged = merge_crossref_and_pbn_data({"issue": "0"}, {"object": {"issue": "0"}})
-    assert merged["nr_zeszytu"] == ""
-
-
 def test_fd742_import_z_pbn_nie_przenosi_zera():
     """Importer publikacji, źródło PBN: „0” z PBN to brak numeru zeszytu."""
     from importer_publikacji.providers.pbn import publikacja_z_obiektu_wersji

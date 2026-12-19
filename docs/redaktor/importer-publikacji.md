@@ -30,6 +30,17 @@ Importer otworzysz na dwa sposoby:
 
     ![Moduł redagowania: menu „Wprowadzanie danych” z pozycją „Importer publikacji”](../images/redaktor/importer-publikacji/02-menu-admin.png)
 
+Nad listą wydawnictw ciągłych i zwartych przycisk **„Dodaj wydawnictwo
+ciągłe”** (**„Dodaj wydawnictwo zwarte”**) ma z prawej strzałkę **▾**.
+Kliknięcie w napis otwiera pusty formularz, jak dotąd. Kliknięcie
+w strzałkę rozwija menu z tymi samymi źródłami, co kafelki na stronie
+importera (CrossRef po numerze DOI, PBN, BibTeX i kolejne, na końcu import
+wielu DOI) — wybór pozycji otwiera importer od razu na tym źródle. Strzałkę widzą
+użytkownicy z dostępem do importera. Dawny ekran
+„Pobierz z CrossRef” w module redagowania został usunięty — jego stare
+adresy (np. z zakładek przeglądarki) też prowadzą do importera, a numer
+DOI z adresu jest już wpisany w pole.
+
 ## Krok po kroku
 
 1. **Wybierz źródło danych.** Kliknij kafelek:

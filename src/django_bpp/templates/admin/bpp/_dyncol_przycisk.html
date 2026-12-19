@@ -1,0 +1,15 @@
+{% load i18n %}
+{# Przycisk „Kolumny” (django-dynamic-admin-columns) w object-tools. #}
+{% if dynamic_admin_columns %}
+<li>
+    <a href="#"
+       id="dyncol-button"
+       class="grp-state-focus{% if dynamic_admin_columns.has_personal_layout %} dyncol-personal{% endif %}"
+       data-save-url="{{ dynamic_admin_columns.save_url }}"
+       data-reset-url="{{ dynamic_admin_columns.reset_url }}"
+       data-has-personal="{{ dynamic_admin_columns.has_personal_layout|yesno:'1,0' }}"
+       data-is-superuser="{{ dynamic_admin_columns.is_superuser|yesno:'1,0' }}">
+        {% translate "Columns" %}{% if dynamic_admin_columns.has_personal_layout %} ★{% endif %}
+    </a>
+</li>
+{% endif %}

@@ -12,7 +12,6 @@ from django.db.models.fields import BLANK_CHOICE_DASH
 from django.forms import NullBooleanField
 from django.forms.widgets import HiddenInput
 
-from bpp.admin.crossref_api_helpers import KorzystaZCrossRefAPIAutorInlineMixin
 from bpp.admin.helpers import WspolneListyWyboruFormSetMixin
 from bpp.admin.helpers.autocomplete_zbiorczo import (
     AutocompleteZbiorczoFormSetMixin,
@@ -500,7 +499,6 @@ def generuj_inline_dla_autorow(baseModel, include_dyscyplina=True):
 
     class baseModel_AutorInline(
         KorzystaZNumeruZgloszeniaInlineMixin,
-        KorzystaZCrossRefAPIAutorInlineMixin,
         baseClass,
     ):
         model = baseModel

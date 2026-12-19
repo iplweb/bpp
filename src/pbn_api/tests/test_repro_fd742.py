@@ -21,7 +21,6 @@ import pytest
 from model_bakery import baker
 
 from bpp.models import wez_zakres_stron
-from crossref_bpp.admin.helpers import convert_crossref_to_changeform_initial_data
 from import_common.normalization import normalize_numer_zeszytu
 from importer_publikacji.providers.crossref import publikacja_z_danych_crossref
 from pbn_api.adapters.wydawnictwo import WydawnictwoPBNAdapter
@@ -207,9 +206,3 @@ def test_fd742_crossref_issue_zero_pomijany_w_importerze():
     )
     assert pub.issue is None
     assert pub.volume == "85"
-
-
-@pytest.mark.django_db
-def test_fd742_crossref_issue_zero_pomijany_w_porownaniu_admina():
-    ret = convert_crossref_to_changeform_initial_data({"issue": "0"})
-    assert ret["nr_zeszytu"] == ""

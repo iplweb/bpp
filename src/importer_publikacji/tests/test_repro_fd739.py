@@ -130,24 +130,6 @@ def test_strazniczy_crossref_provider_zostawia_oryginal(sample_crossref_data):
     assert CrossRefProvider().fetch(doi).abstract == JATS_EN
 
 
-def test_skopiuj_streszczenie_z_crossref_z_jezykiem(
-    admin_client, wydawnictwo_ciagle, angielski
-):
-    """Przycisk „Skopiuj wartość do rekordu” w porównaniu z CrossRef."""
-    from bpp.models import Rekord
-
-    rekord = Rekord.objects.get_original(wydawnictwo_ciagle)
-    res = admin_client.post(
-        reverse("bpp:api_ustaw_streszczenie"),
-        {"rekord": rekord.form_post_pk, "streszczenie": JATS_EN},
-    )
-
-    assert res.status_code == 200
-    s = wydawnictwo_ciagle.streszczenia.get()
-    assert s.streszczenie == JATS_EN
-    assert s.jezyk_streszczenia == angielski
-
-
 def test_streszczenie_bez_jezyka_jest_zastepowane_z_pbn(rekord, uczelnia, angielski):
     """Scenariusz ze zgłoszenia: w BPP streszczenie z CrossRef (JATS, bez
     języka), w PBN angielskie. Jeden wiersz „różne”; przeniesienie zastępuje
