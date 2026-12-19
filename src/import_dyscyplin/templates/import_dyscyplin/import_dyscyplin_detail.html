@@ -46,22 +46,13 @@
     {% if object.stan == "nowy" %}
         <p>{% translate "Plik został dodany do systemu i będzie analizowany za chwilę." %}</p>
 
-        <script type="text/javascript">
-            $(document).ready(function () {
-                $("#modal1").foundation('open');
-                $.ajax({
-                    url: "{% url "import_dyscyplin:stworz_kolumny" object.pk %}",
-                    method: "POST",
-                    headers: {"X-CSRFToken": "{{ csrf_token }}"},
-                });
-            });
-        </script>
+        {# szczegoly.js: otwiera okienko i zleca analizę pliku (POST). #}
+        <div hidden data-import-start-url="{% url "import_dyscyplin:stworz_kolumny" object.pk %}"></div>
     {% endif %}
 
     {% if object.stan == "określanie opcji importu" %}
-        <script>
-            location.href = '{% url "import_dyscyplin:okresl_kolumny" object.pk %}'
-        </script>
+        {# szczegoly.js przechodzi pod ten adres od razu. #}
+        <div hidden data-import-przekieruj-url="{% url "import_dyscyplin:okresl_kolumny" object.pk %}"></div>
         <a href="{% url "import_dyscyplin:okresl_kolumny" object.pk %}">{% translate "Przejdź pod ten adres." %} </a>
     {% endif %}
 
@@ -69,17 +60,9 @@
     {% if object.stan == "opcje importu określone" %}
         <p>{% translate "Opcje importu zostały określone - nastąpi analiza pliku." %} </p>
 
-        <script type="text/javascript">
-            $(document).ready(function () {
-                $("#modal1").foundation('open');
-                $.ajax({
-                    url: "{% url "import_dyscyplin:przetwarzaj" object.pk %}",
-                    method: "POST",
-                    headers: {"X-CSRFToken": "{{ csrf_token }}"},
-                    data: {"web_page_uid": channelsBroadcast.messageCookieId}
-                });
-            });
-        </script>
+        {# szczegoly.js: otwiera okienko i zleca przetwarzanie (POST z web_page_uid). #}
+        <div hidden data-import-start-url="{% url "import_dyscyplin:przetwarzaj" object.pk %}"
+             data-import-start-z-uid></div>
     {% endif %}
 
     {% if object.stan == "błędny" %}
@@ -132,7 +115,8 @@
                     {% endif %}
                 </h2>
 
-                <table id="do_integracji" width="100%">
+                <table id="do_integracji" width="100%"
+                       data-ajax-url="{% url "import_dyscyplin:api_do_integracji" object.pk %}">
                     <thead>
                     <tr>
                         <th>{% translate "Autor" %}</th>
@@ -164,7 +148,8 @@
                         {{ elem.info|truncatechars:"50"  }} ({{ elem.icount }})
                     </a> |
                 {% endfor %}
-                <table id="nie_do_integracji" width="100%">
+                <table id="nie_do_integracji" width="100%"
+                       data-ajax-url="{% url "import_dyscyplin:api_nie_do_integracji" object.pk %}">
                     <thead>
                     <tr>
                         <th>{% translate "Nazwisko" %}</th>
@@ -199,7 +184,8 @@
                     </a> |
                 {% endfor %}
 
-                <table id="zintegrowane" width="100%">
+                <table id="zintegrowane" width="100%"
+                       data-ajax-url="{% url "import_dyscyplin:api_zintegrowane" object.pk %}">
                     <thead>
                     <tr>
                         <th>{% translate "Autor" %}</th>
@@ -218,112 +204,8 @@
 
             </div>
         </div>
-
-
-        <script type="text/javascript">
-            $(document).ready(function () {
-                $('#do_integracji').DataTable({
-                    "serverSide": true,
-                    "ajax": "{% url "import_dyscyplin:api_do_integracji" object.pk %}",
-                    "columns": [
-                        {"data": "dopasowanie_autora"},
-                        {"data": "jednostka"},
-                        {"data": "wydzial"},
-                        {"data": "dyscyplina"},
-                        {"data": "procent_dyscypliny"},
-                        {"data": "subdyscyplina"},
-                        {"data": "procent_subdyscypliny"},
-                    ]
-                });
-
-                $('#nie_do_integracji').DataTable({
-                    "serverSide": true,
-                    "ajax": "{% url "import_dyscyplin:api_nie_do_integracji" object.pk %}",
-                    "columns": [
-                        {"data": "nazwisko"},
-                        {"data": "imiona"},
-                        {"data": "jednostka"},
-                        {"data": "wydzial"},
-                        {"data": "dyscyplina"},
-                        {"data": "procent_dyscypliny"},
-                        {"data": "subdyscyplina"},
-                        {"data": "procent_subdyscypliny"},
-                        {"data": "info"}
-                    ]
-                });
-
-                $('#zintegrowane').DataTable({
-                    "serverSide": true,
-                    "ajax": "{% url "import_dyscyplin:api_zintegrowane" object.pk %}",
-                    "columns": [
-                        {"data": "dopasowanie_autora"},
-                        {"data": "jednostka"},
-                        {"data": "wydzial"},
-                        {"data": "dyscyplina"},
-                        {"data": "procent_dyscypliny"},
-                        {"data": "subdyscyplina"},
-                        {"data": "procent_subdyscypliny"},
-                        {"data": "info"}
-                    ]
-                });
-
-
-            });
-        </script>
     {% endif %}
 
-    <script type="text/javascript">
-        $(document).ready(function () {
-            var original_color = $('div.flash-on-notification').css('background-color');
-            $('div.flash-on-notification')
-                .animate({'background-color': 'green'}, 300, 'linear')
-                .delay(200)
-                .animate({'background-color': original_color}, 300, 'easeOutCirc')
-                .delay(200)
-                .animate({'background-color': 'green'}, 300, 'linear')
-                .delay(200)
-                .animate({'background-color': original_color}, 300, 'easeOutCirc')
-                .delay(200)
-                .animate({'background-color': 'green'}, 300, 'linear')
-                .delay(200)
-                .animate({'background-color': original_color}, 300, 'easeOutCirc')
-                .delay(200);
-        });
-
-        // Event delegation handlers
-        // (data-confirm is handled globally by event-handlers.js)
-        document.addEventListener('click', function(e) {
-            // Handle integrate action
-            var integrateBtn = e.target.closest('[data-integrate-action]');
-            if (integrateBtn) {
-                e.preventDefault();
-                if (integrateBtn.dataset.wToku) return;
-                integrateBtn.dataset.wToku = "1";
-                var modalId = integrateBtn.dataset.modalId;
-                var url = integrateBtn.dataset.integrateUrl;
-                if (modalId) {
-                    $('#' + modalId).foundation('open');
-                }
-                $.ajax({
-                    url: url,
-                    method: 'POST',
-                    headers: {"X-CSRFToken": "{{ csrf_token }}"},
-                    data: {'web_page_uid': channelsBroadcast.messageCookieId}
-                }).always(function() {
-                    delete integrateBtn.dataset.wToku;
-                });
-                return;
-            }
-
-            // Handle filter links
-            var filterLink = e.target.closest('[data-filter-target]');
-            if (filterLink) {
-                e.preventDefault();
-                var target = filterLink.dataset.filterTarget;
-                var value = filterLink.dataset.filterValue || '';
-                $('#' + target + '_filter input').val(value).trigger('paste');
-                return;
-            }
-        });
-    </script>
+    <script src="{% static 'import_dyscyplin/js/szczegoly.js' %}"
+            data-csrf="{{ csrf_token }}"></script>
 {% endblock %}

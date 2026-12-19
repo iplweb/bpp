@@ -1,6 +1,7 @@
 {% load i18n importer_tags %}
 {% kroki_importu session "klasyfikacja" as kroki %}
-<div class="callout">
+{# data-importer-krok: obsługa pól zależnych od rodzaju rekordu (kroki.js). #}
+<div class="callout" data-importer-krok="klasyfikacja">
     {% include "importer_publikacji/partials/_zakladki_krokow.html" %}
     <h4>
         <span class="fi-check"></span>
@@ -225,27 +226,3 @@
         <span class="fi-loop"></span> {% translate "Przetwarzanie..." %}
     </div>
 </div>
-
-<script>
-(function () {
-    // Pokazuj grupę pól zależnie od wybranego rodzaju rekordu. Odpala się
-    // NA ZMIANIE radia ORAZ NA LOAD (po błędzie walidacji bound form z radiem
-    // PATENT musi od razu pokazać grupę patentową). Skrypt wykonuje się też
-    // po swapie HTMX (htmx wykonuje inline <script> w podmienianym fragmencie).
-    function stosujRodzaj() {
-        var zazn = document.querySelector(
-            'input[name="rodzaj_rekordu"]:checked'
-        );
-        var patent = zazn && zazn.value === 'patent';
-        var std = document.getElementById('verify-standard-fields');
-        var pat = document.getElementById('verify-patent-fields');
-        if (std) { std.style.display = patent ? 'none' : ''; }
-        if (pat) { pat.style.display = patent ? '' : 'none'; }
-    }
-    var radia = document.querySelectorAll('input[name="rodzaj_rekordu"]');
-    for (var i = 0; i < radia.length; i++) {
-        radia[i].addEventListener('change', stosujRodzaj);
-    }
-    stosujRodzaj();
-})();
-</script>
