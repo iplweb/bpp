@@ -74,6 +74,7 @@ from bpp.multiseek_registry import (
     JednostkaNadrzednaQueryObject,
     JednostkaQueryObject,
     NazwiskoIImieQueryObject,
+    RodzajWydawnictwaQueryObject,
     RokQueryObject,
     TypRekorduObject,
     WydawcaQueryObject,
@@ -2033,6 +2034,10 @@ class BuildSearch(RedirectView):
         charakter_ogolny_box = zrob_box_z_requestu(
             self.request.POST, "charakter_ogolny", CharakterOgolnyQueryObject
         )
+        # Liczniki strony głównej: „Artykuły”, „Książki i rozdziały”… (typ rekordu).
+        rodzaj_wydawnictwa_box = zrob_box_z_requestu(
+            self.request.POST, "rodzaj_wydawnictwa", RodzajWydawnictwaQueryObject
+        )
         lata_box = zrob_box_lat(self.request)
         jednostki_box = zrob_box_z_requestu(
             self.request.POST, "jednostka", JednostkaQueryObject
@@ -2094,6 +2099,7 @@ class BuildSearch(RedirectView):
             autorzy_box,
             *wspolautorzy_boxy,
             typy_box,
+            rodzaj_wydawnictwa_box,
             charakter_ogolny_box,
             charakter_box,
             jednostki_box,

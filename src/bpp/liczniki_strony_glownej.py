@@ -155,6 +155,19 @@ FORMY = {
     WYDAWCY: ("wydawca", "wydawców", "wydawców", "wydawcę"),
 }
 
+#: Liczniki publikacji prowadzą do wyszukiwania precyzyjnego (multiseek):
+#: klucz → wartość pola „Rodzaj wydawnictwa” (puste = całą bazę). Formularz
+#: buduje ``BuildSearch`` z POST-a; strona ma ukryty formularz na każdy taki
+#: licznik, a link z ``data-liczniki-szukaj`` wysyła go
+#: (``liczniki-strony-glownej.js``). Bez JS link otwiera samą wyszukiwarkę.
+SZUKAJ = {
+    REKORDY: "",
+    ARTYKULY: "wydawnictwo ciągłe",
+    KSIAZKI: "wydawnictwo zwarte",
+    DOKTORATY: "praca doktorska",
+    HABILITACJE: "praca habilitacyjna",
+}
+
 _TYPY_REKORDOW = {
     ARTYKULY: "wydawnictwo_ciagle",
     KSIAZKI: "wydawnictwo_zwarte",
@@ -240,11 +253,18 @@ def _licznik(klucz, wartosci, jez="pl"):
     tytul, ikona, nazwa_url = _WYGLAD[klucz]
     if jez == "en":
         tytul = WYGLAD_EN[klucz][0]
+    szukaj = klucz in SZUKAJ
+    if szukaj:
+        url = reverse("bpp-multiseek-index")
+    else:
+        url = reverse(nazwa_url) if nazwa_url else None
     wspolne = {
         "klucz": klucz,
         "tytul": tytul,
         "ikona": ikona,
-        "url": reverse(nazwa_url) if nazwa_url else None,
+        "url": url,
+        # id ukrytego formularza wyszukiwania (``formularze_szukaj``).
+        "szukaj": f"liczniki-szukaj-{klucz}" if szukaj else None,
         # Liczba publikacji — można do niej dopisać „z lat …”.
         "publikacje": klucz == REKORDY or klucz in RODZAJE,
     }
@@ -257,6 +277,7 @@ def _licznik(klucz, wartosci, jez="pl"):
             **wspolne,
             "liczba": None,
             "wartosc": str(od) if jeden_rok else f"{od}–{do}",
+            "html_wartosc": str(od) if jeden_rok else f"{od}–{do}",
             "opis": t["rok"] if jeden_rok else t["lata"],
             "z_lat": t["z_roku"].format(od) if jeden_rok else t["z_lat"].format(od, do),
         }
@@ -276,12 +297,30 @@ def _licznik(klucz, wartosci, jez="pl"):
         **wspolne,
         "liczba": liczba,
         "wartosc": formatuj_liczbe(liczba, jez),
+        "html_wartosc": html_liczby(liczba, jez),
         "opis": opis,
         "opis_biernik": biernik,
     }
 
 
+def html_liczby(liczba, jez="pl"):
+    """Liczba do szablonu z wartością w ``data-liczba`` — z niej odlicza
+    animacja liczników (opcja konfiguratora „Animuj liczniki”)."""
+    return format_html(
+        '<span class="liczniki__liczba" data-liczba="{}">{}</span>',
+        liczba,
+        formatuj_liczbe(liczba, jez),
+    )
+
+
 def _link(licznik, tekst):
+    if licznik["szukaj"]:
+        return format_html(
+            '<a href="{}" data-liczniki-szukaj="{}">{}</a>',
+            licznik["url"],
+            licznik["szukaj"],
+            tekst,
+        )
     if licznik["url"]:
         return format_html('<a href="{}">{}</a>', licznik["url"], tekst)
     return format_html("<b>{}</b>", tekst)
@@ -289,7 +328,10 @@ def _link(licznik, tekst):
 
 def _fraza(licznik):
     """„2 452 publikacje” w bierniku — link, gdy licznik ma swoją stronę."""
-    return _link(licznik, f"{licznik['wartosc']} {licznik['opis_biernik']}")
+    return _link(
+        licznik,
+        format_html("{} {}", licznik["html_wartosc"], licznik["opis_biernik"]),
+    )
 
 
 def _wylicz(frazy, jez="pl"):
@@ -409,6 +451,13 @@ def liczniki_do_szablonu(policzone, jez=None):
     ]
     return {
         "naglowek": TEKSTY[jez]["naglowek"],
+        # Ukryte formularze POST do ``BuildSearch`` — po jednym na licznik
+        # publikacji; linki liczników wskazują je przez ``data-liczniki-szukaj``.
+        "formularze_szukaj": [
+            {"id": x["szukaj"], "rodzaj": SZUKAJ[x["klucz"]], "tytul": x["tytul"]}
+            for x in lista
+            if x["szukaj"]
+        ],
         "lata_opis": TEKSTY[jez]["lata"],
         "lista": lista,
         "po_kluczu": po_kluczu,
