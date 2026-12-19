@@ -24,7 +24,11 @@ from django.urls import reverse
 from model_bakery import baker
 
 from integration_tests.xss.ladunki import PREFIKS
-from integration_tests.xss.strony import STRONY_PUBLICZNE, parametry
+from integration_tests.xss.strony import (
+    STRONY_PUBLICZNE,
+    STRONY_ZALOGOWANE,
+    parametry,
+)
 
 #: Typy ``<script>``, których przeglądarka nie wykonuje jako JS (bloki danych,
 #: np. ``json_script``) albo które ostra polityka dopuszcza osobnym słowem
@@ -140,6 +144,23 @@ def test_strona_publiczna_bez_skryptow_inline(
         # publicznych: menu redakcji, ostrzeżenie o wygaśnięciu sesji,
         # kanały powiadomień.
         client.force_login(admin_user)
+    url = strona.url(trujace_dane)
+    odpowiedz = client.get(url, follow=True)
+    assert odpowiedz.status_code == 200, f"{strona.nazwa} ({url})"
+    naruszenia = skrypty_inline(
+        odpowiedz.content.decode("utf-8", errors="replace"),
+        wyjatki_dla(strona.nazwa),
+    )
+    assert not naruszenia, f"{strona.nazwa} ({url}):\n" + "\n".join(naruszenia)
+
+
+@pytest.mark.parametrize("strona", parametry(STRONY_ZALOGOWANE, serwer=True))
+def test_strona_zalogowanych_bez_skryptow_inline(
+    db, client, admin_user, trujace_dane, strona
+):
+    """Strony modułów dla zalogowanych (poza ``/admin/``) — warunek
+    wymuszenia ostrej CSP poza panelem administracyjnym."""
+    client.force_login(admin_user)
     url = strona.url(trujace_dane)
     odpowiedz = client.get(url, follow=True)
     assert odpowiedz.status_code == 200, f"{strona.nazwa} ({url})"

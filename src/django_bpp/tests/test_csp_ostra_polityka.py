@@ -43,6 +43,12 @@ def _odpowiedz(sciezka="/bpp/autorzy/", response=None, los=0.0):
         return mw(RequestFactory().get(sciezka))
 
 
+def _lagodna():
+    """Łagodna polityka dla żądania z ``RequestFactory`` (host ``testserver``,
+    HTTP — stąd ``ws://testserver`` w ``connect-src``)."""
+    return csp.zbuduj_polityke(request=RequestFactory().get("/"))
+
+
 def _polityki(naglowek):
     """Lista polityk z nagłówka (CSP3: rozdzielone przecinkami)."""
     return [p.strip() for p in naglowek.split(",")]
@@ -62,7 +68,7 @@ def test_strona_publiczna_dostaje_obie_polityki(ustawienia):
     lagodna, ostra = _polityki(res[NAGLOWEK_REPORT_ONLY])
 
     # Łagodna bez zmian względem dotychczasowego zachowania.
-    assert lagodna == csp.zbuduj_polityke()
+    assert lagodna == _lagodna()
     assert "'unsafe-inline'" in _zrodla(lagodna, "script-src")
     assert "report-uri" not in lagodna
 
@@ -78,7 +84,7 @@ def test_strona_publiczna_dostaje_obie_polityki(ustawienia):
 def test_niewylosowana_odpowiedz_bez_ostrej(ustawienia):
     # random() * 100 = 50 >= 5 %
     res = _odpowiedz(los=0.5)
-    assert res[NAGLOWEK_REPORT_ONLY] == csp.zbuduj_polityke()
+    assert res[NAGLOWEK_REPORT_ONLY] == _lagodna()
 
 
 def test_procent_zero_nigdy(ustawienia):
@@ -93,7 +99,7 @@ def test_procent_zero_nigdy(ustawienia):
 )
 def test_panel_administracyjny_bez_ostrej(ustawienia, sciezka):
     res = _odpowiedz(sciezka=sciezka)
-    assert res[NAGLOWEK_REPORT_ONLY] == csp.zbuduj_polityke()
+    assert res[NAGLOWEK_REPORT_ONLY] == _lagodna()
 
 
 def test_prefiksy_konfigurowalne(ustawienia):
@@ -104,7 +110,7 @@ def test_prefiksy_konfigurowalne(ustawienia):
 
 def test_odpowiedz_nie_html_bez_ostrej(ustawienia):
     res = _odpowiedz(response=JsonResponse({"a": 1}))
-    assert res[NAGLOWEK_REPORT_ONLY] == csp.zbuduj_polityke()
+    assert res[NAGLOWEK_REPORT_ONLY] == _lagodna()
 
 
 def test_jawny_report_uri_wygrywa(ustawienia):
@@ -118,13 +124,13 @@ def test_jawny_report_uri_wygrywa(ustawienia):
 def test_bez_adresu_raportow_bez_ostrej(ustawienia):
     ustawienia.SENTRY_CLIENT_DSN = ""
     res = _odpowiedz()
-    assert res[NAGLOWEK_REPORT_ONLY] == csp.zbuduj_polityke()
+    assert res[NAGLOWEK_REPORT_ONLY] == _lagodna()
 
 
 def test_wylaczenie(ustawienia):
     ustawienia.BPP_CSP_OSTRA_RAPORTUJ = False
     res = _odpowiedz()
-    assert res[NAGLOWEK_REPORT_ONLY] == csp.zbuduj_polityke()
+    assert res[NAGLOWEK_REPORT_ONLY] == _lagodna()
 
 
 def test_csp_wylaczony_wylacza_tez_ostra(ustawienia):
@@ -137,7 +143,7 @@ def test_csp_wylaczony_wylacza_tez_ostra(ustawienia):
 def test_lagodna_wymuszajaca_ostra_w_osobnym_naglowku(ustawienia):
     ustawienia.BPP_CSP_REPORT_ONLY = False
     res = _odpowiedz()
-    assert res[NAGLOWEK_WYMUSZAJACY] == csp.zbuduj_polityke()
+    assert res[NAGLOWEK_WYMUSZAJACY] == _lagodna()
     ostra = res[NAGLOWEK_REPORT_ONLY]
     assert "," not in ostra
     assert "'unsafe-inline'" not in _zrodla(ostra, "script-src")
@@ -188,3 +194,28 @@ def test_zaostrz_bez_script_src_bierze_default_src():
 def test_zaostrz_scisla_polityka_bez_zmian_poza_regulami():
     wynik = zaostrz_polityke("default-src 'self'; script-src 'self'")
     assert wynik == "default-src 'self'; script-src 'self' 'inline-speculation-rules'"
+
+
+def test_connect_src_z_websocketem_wlasnego_hosta(ustawienia):
+    """Starsze Safari nie zaliczają ``wss://`` własnego hosta do ``'self'``."""
+    lagodna, ostra = _polityki(_odpowiedz()[NAGLOWEK_REPORT_ONLY])
+    assert "ws://testserver" in _zrodla(lagodna, "connect-src")
+    assert "ws://testserver" in _zrodla(ostra, "connect-src")
+
+
+def test_websocket_https_to_wss(ustawienia):
+    request = RequestFactory().get("/", secure=True)
+    polityka = csp.zbuduj_polityke(request=request)
+    assert "wss://testserver" in _zrodla(polityka, "connect-src")
+
+
+def test_websocket_bez_connect_src_nie_tworzy_dyrektywy(ustawienia):
+    ustawienia.BPP_CSP_POLICY = "default-src 'self'"
+    polityka = csp.zbuduj_polityke(request=RequestFactory().get("/"))
+    assert polityka == "default-src 'self'"
+
+
+def test_websocket_niedozwolony_host_bez_zmian(ustawienia):
+    ustawienia.ALLOWED_HOSTS = ["bpp.example.com"]
+    request = RequestFactory().get("/", HTTP_HOST="zly.example.com")
+    assert csp.zbuduj_polityke(request=request) == csp.zbuduj_polityke()

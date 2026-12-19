@@ -33,7 +33,7 @@ dependencies = [
     "Django>=5.2.20,<5.3",
     # Reużywalne pakiety PBN wydzielone na PyPI (github.com/iplweb/*).
     "django-pbn-client>=0.2,<0.3",
-    "pbn-client>=0.2.5,<0.3",
+    "pbn-client>=0.2.6,<0.3",
     "django-polish-inflection>=0.1.1,<0.2",
     # Klient API POL-on 2 wydzielony z polon_api (github.com/iplweb/polon2-client).
     "polon2-client>=0.2.0,<0.3",

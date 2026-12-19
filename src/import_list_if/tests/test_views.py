@@ -5,6 +5,7 @@ from django.contrib.auth.models import Group
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 from liveops.testing import MockProgress
+from model_bakery import baker
 
 from bpp.const import GR_WPROWADZANIE_DANYCH
 from import_list_if.models import ImportListIf
@@ -27,7 +28,9 @@ def _upload(path):
         return SimpleUploadedFile("testdata1.xlsx", f.read())
 
 
-def test_ListaImportowView_link(admin_app):
+def test_ListaImportowView_link(admin_app, admin_user):
+    # Pusta lista przekierowałaby na formularz nowego importu.
+    baker.make(ImportListIf, owner=admin_user)
     page = admin_app.get(reverse("import_list_if:index"))
     page = page.click("pobierz plik wzorcowy")
     assert page.status_code == 200

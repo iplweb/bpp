@@ -1,0 +1,14 @@
+{% block subject %}Zgłoszenie osiągnięcia artystycznego nie zostało przyjęte - {{ object.tytul|truncatechars:150 }}{% endblock %}
+{% block plain %}
+  Dzień dobry,
+
+  redaktor BPP nie przyjął zgłoszenia osiągnięcia artystycznego:
+
+  {{ object.tytul }}
+{% if object.przyczyna_zwrotu %}
+  Uzasadnienie:
+
+  {{ object.przyczyna_zwrotu }}
+{% endif %}
+  Ta wiadomość została wysłana automatycznie, prosimy na nią nie odpowiadać.
+{% endblock %}
